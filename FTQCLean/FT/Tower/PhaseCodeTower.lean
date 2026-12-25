@@ -577,7 +577,7 @@ theorem toleratesRate_phaseCode (C : Circuit Out) {pZ pX : ℝ} (hZ : 0 ≤ pZ) 
     (hreg : failBound 51 1 pZ pX < towerThreshold) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (CSSTower.biased (pft (tower C l))) I,
-        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out (noisy C).ideal ≤ ε :=
+        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → totalVariationDistance ν.out (noisy C).ideal ≤ ε :=
   PhaseCodeTower.toleratesRate_phaseCode_steane C (fun l => CSSTower.biased (pft (tower C l)))
     (fun l => phaseReduction (tower C l))
     (fun l j => (wir (tower C l).nodup).exRec (Le := Fin 11) (Lg := fun _ => Fin 7) j

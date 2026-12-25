@@ -11,7 +11,8 @@ import FTQCLean.FT.Lemma135General
 # The good transversal rectangles of the compiler are correct
 
 This file proves `QSpec.RectsOK` (Gottesman, Theorem 14.1 in decoded coordinates) at every
-Hadamard, `CNOT` and classically controlled Pauli location of a circuit of the family `QSpec`, for
+Hadamard, `CNOT`, classically controlled Pauli, memory-controlled one-qubit gate (`ColGate`) and
+memory-controlled `CNOT` location of a circuit of the family `QSpec`, for
 every realization of its Steane compilation with block-local CP faults seeing the selected gate
 (environments of any type, faults depending on the selected gate), in the decoded coordinates of
 all the blocks with their workspaces and environments (`Wd`, the code `cB`).
@@ -39,6 +40,8 @@ kept trailing EC gadgets.
   unchanged along the column Paulis): every Kraus operator of the decoded rectangle of a good
   location acts on the inputs passing the leading-EC filters as the ideal gate times a syndrome
   operator.
+* `QSpec.rect_u1`, `QSpec.rect_ccx`: the same for the memory-controlled one-qubit gates (the
+  column gates `ū` implementing the logical `u`, `ColGate`) and the memory-controlled `CNOT`s.
 * `QSpec.rectsOKAt_of_unitary`: `RectsOKAt` at every such location.
 * The logical gates: `cxL_submatrix`, `hadamard_submatrix_eF`, `pauliL_submatrix_eF`, `hU_hadM`,
   `hU_pauliM` (the transversal `H`, `X^x Z^z` and `CNOT` of the Steane code on the encoder).
@@ -191,11 +194,11 @@ transversal operator with the single nontrivial column `i`. -/
 theorem dsl_eq_column [DecidableEq Q] {M : Matrix ((Q × MQ → F2) × (Q × MQ → Eb))
     ((Q × MQ → F2) × (Q × MQ → Eb)) ℂ} {S : Finset Q} {i : Fin 7}
     (hM : IsBlockLocal M (S ×ˢ {dq i})) (u u' : Q → EM Eb) :
-    dsl u u' M = placeOn (X := fun _ => Fin 7 → F2) S
+    dsl u u' M = ManyBody.place (X := fun _ => Fin 7 → F2) S
       (QCode.transversalOp (X := fun _ : Fin 7 => F2)
         (Function.update (fun _ => 1) i (colKM u u' M S i))) := by
   ext y y'
-  rw [placeOn_apply, DepthOne.transversalOp_update_apply]
+  rw [ManyBody.place_apply, DepthOne.transversalOp_update_apply]
   by_cases hA : AgreeOffM S i u u'
   · by_cases hy : ∀ c k, ¬(c ∈ S ∧ k = i) → y c k = y' c k
     · have h1 : ∀ v ∉ S, y v = y' v := fun v hv => funext fun k => hy v k fun h => hv h.1
@@ -295,12 +298,13 @@ theorem colKM_ideal [DecidableEq Q] (u u' : Q → EM Eb) (S : Finset Q)
 omit [DecidableEq Q] in
 theorem placeOn_update_smulM [DecidableEq Q] (S : Finset Q) (i : Fin 7) (c : ℂ)
     (K : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) :
-    placeOn (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
+    ManyBody.place (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
       (Function.update (fun _ => 1) i (c • K))) =
-    c • placeOn (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
+    c • ManyBody.place (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
       (Function.update (fun _ => 1) i K)) := by
   ext y y'
-  simp only [placeOn_apply, DepthOne.transversalOp_update_apply, Matrix.smul_apply, smul_eq_mul]
+  simp only [ManyBody.place_apply, DepthOne.transversalOp_update_apply, Matrix.smul_apply,
+      smul_eq_mul]
   split_ifs <;> simp
 
 end Column
@@ -341,11 +345,11 @@ theorem isGaMB_of_mem_span_partG (S : Finset Q)
     (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) (hV : ∀ i, (V i)ᴴ * V i = 1)
     {U : Matrix ({c // c ∈ S} → Fin 1 → F2) ({c // c ∈ S} → Fin 1 → F2) ℂ}
     (hU : QCode.transversalOp (X := fun _ : Fin 7 => F2) V *
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * U)
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * U)
     (Fs : Finset (Fin 7)) {M : Matrix (Q → Fin 7 → F2) (Q → Fin 7 → F2) ℂ}
     (hM : M ∈ Submodule.span ℂ (partG S V Fs 7)) :
-    DepthOne.sCode.IsGaMB 1 S (Matrix.placeOn (X := fun _ => Fin 1 → F2) S U) M Fs.card := by
+    DepthOne.sCode.IsGaMB 1 S (ManyBody.place (X := fun _ => Fin 1 → F2) S U) M Fs.card := by
   induction hM using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨W, -, hW2, rfl⟩ := hx
@@ -457,7 +461,7 @@ variable {Q : Type} [DecidableEq Q]
 
 theorem place1_single {q : Q} (v : Matrix F2 F2 ℂ) :
     place1 (⟨q, Finset.mem_singleton_self q⟩ : {c // c ∈ ({q} : Finset Q)}) v =
-      piKron fun _ : {c // c ∈ ({q} : Finset Q)} => v := by
+      piKronecker fun _ : {c // c ∈ ({q} : Finset Q)} => v := by
   rw [place1]
   congr 1
   funext c
@@ -466,7 +470,7 @@ theorem place1_single {q : Q} (v : Matrix F2 F2 ℂ) :
 
 theorem place1_single' {q : Q} {Y : Type} [DecidableEq Y] (v : Matrix Y Y ℂ) :
     place1 (⟨q, Finset.mem_singleton_self q⟩ : {c // c ∈ ({q} : Finset Q)}) v =
-      piKron fun _ : {c // c ∈ ({q} : Finset Q)} => v := by
+      piKronecker fun _ : {c // c ∈ ({q} : Finset Q)} => v := by
   rw [place1]
   congr 1
   funext c
@@ -475,35 +479,35 @@ theorem place1_single' {q : Q} {Y : Type} [DecidableEq Y] (v : Matrix Y Y ℂ) :
 
 omit [DecidableEq Q] in
 theorem transversalOp_const {B : Type} [Fintype B] (v : Matrix F2 F2 ℂ) :
-    QCode.transversalOp (X := fun _ : Fin 7 => F2) (fun _ => piKron fun _ : B => v) =
-      piKron fun _ : B => piKron fun _ : Fin 7 => v := by
+    QCode.transversalOp (X := fun _ : Fin 7 => F2) (fun _ => piKronecker fun _ : B => v) =
+      piKronecker fun _ : B => piKronecker fun _ : Fin 7 => v := by
   ext σ τ
-  rw [QCode.transversalOp_apply, piKron_apply]
-  simp only [piKron_apply]
+  rw [QCode.transversalOp_apply, piKronecker_apply]
+  simp only [piKronecker_apply]
   exact Finset.prod_comm
 
 /-- **A transversal gate on one block implementing `u` on the encoder.** -/
 theorem hU_single (q : Q) (v : Matrix F2 F2 ℂ) (u : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ)
-    (h : piKron (fun _ : Fin 7 => v) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
+    (h : piKronecker (fun _ : Fin 7 => v) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
       DepthOne.sFrame.encoderMatrix DepthOne.sZero * u) :
     QCode.transversalOp (X := fun _ : Fin 7 => F2)
         (fun _ => place1 (⟨q, Finset.mem_singleton_self q⟩ : {c // c ∈ ({q} : Finset Q)}) v) *
-      piKron (fun _ : {c // c ∈ ({q} : Finset Q)} =>
+      piKronecker (fun _ : {c // c ∈ ({q} : Finset Q)} =>
         DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
-      piKron (fun _ : {c // c ∈ ({q} : Finset Q)} =>
+      piKronecker (fun _ : {c // c ∈ ({q} : Finset Q)} =>
         DepthOne.sFrame.encoderMatrix DepthOne.sZero) *
         place1 (⟨q, Finset.mem_singleton_self q⟩ : {c // c ∈ ({q} : Finset Q)}) u := by
-  rw [place1_single, place1_single', transversalOp_const, piKron_mul, piKron_mul]
-  refine congrArg piKron ?_
+  rw [place1_single, place1_single', transversalOp_const, piKronecker_mul, piKronecker_mul]
+  refine congrArg piKronecker ?_
   funext _
   exact h
 
-theorem placeOn_single [Fintype Q] (q : Q) (u : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) :
-    Matrix.placeOn (X := fun _ => Fin 1 → F2) ({q} : Finset Q)
+theorem ManyBody.place_single [Fintype Q] (q : Q) (u : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) :
+    ManyBody.place (X := fun _ => Fin 1 → F2) ({q} : Finset Q)
         (place1 (⟨q, Finset.mem_singleton_self q⟩ : {c // c ∈ ({q} : Finset Q)}) u) =
       place1 q u := by
   ext σ τ
-  rw [placeOn_apply, place1_apply', place1_apply' q]
+  rw [ManyBody.place_apply, place1_apply', place1_apply' q]
   have hu : ∀ c : {c // c ∈ ({q} : Finset Q)}, c = ⟨q, Finset.mem_singleton_self q⟩ :=
     fun c => Subtype.ext (Finset.mem_singleton.1 c.property)
   rw [ite_eq_left fun c hc => absurd (hu c) hc, mul_one]
@@ -530,7 +534,8 @@ omit [DecidableEq Q] in
 theorem hadamard_submatrix_eF :
     (Clifford.hadamard (0 : Fin 1)).submatrix eF eF = hadM := by
   ext a b
-  rw [submatrix_apply, Clifford.hadamard, Qubit.onSite, piKron_apply, Fintype.prod_unique]
+  rw [submatrix_apply, Clifford.hadamard, Qubit.onSite_eq_piKronecker, piKronecker_apply,
+      Fintype.prod_unique]
   simp only [Fin.default_eq_zero, Function.update_self]
   change Qubit.hadamard a b = hb a b
   rw [Qubit.hadamard, hb, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
@@ -564,7 +569,7 @@ theorem pauliM_eq (x z : F2) :
     simp [pauliM, Matrix.mul_apply, f2_val_one, f2_one_add_one, Matrix.one_apply]
 
 theorem hU_pauliM (x z : F2) :
-    piKron (fun _ : Fin 7 => pauliM x z) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
+    piKronecker (fun _ : Fin 7 => pauliM x z) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
       DepthOne.sFrame.encoderMatrix DepthOne.sZero * pauliL x z := by
   have hx := SteaneMagicDet.hU_xOne (z := DepthOne.sZero) DepthOne.sFrame_zbar
     DepthOne.sFrame_xbar
@@ -572,19 +577,19 @@ theorem hU_pauliM (x z : F2) :
     DepthOne.sFrame_xbar
   rw [xOne_eq] at hx
   rw [zOne_eq] at hz
-  have hX : piKron (fun _ : Fin 7 => if x = 1 then pauliM 1 0 else 1) *
+  have hX : piKronecker (fun _ : Fin 7 => if x = 1 then pauliM 1 0 else 1) *
       DepthOne.sFrame.encoderMatrix DepthOne.sZero = DepthOne.sFrame.encoderMatrix DepthOne.sZero *
         (if x = 1 then SteaneMagicDet.xL else 1) := by
     split_ifs
     · exact hx
-    · rw [piKron_one, Matrix.one_mul, Matrix.mul_one]
-  have hZ : piKron (fun _ : Fin 7 => if z = 1 then pauliM 0 1 else 1) *
+    · rw [piKronecker_one, Matrix.one_mul, Matrix.mul_one]
+  have hZ : piKronecker (fun _ : Fin 7 => if z = 1 then pauliM 0 1 else 1) *
       DepthOne.sFrame.encoderMatrix DepthOne.sZero = DepthOne.sFrame.encoderMatrix DepthOne.sZero *
         (if z = 1 then SteaneMagicT.zL else 1) := by
     split_ifs
     · exact hz
-    · rw [piKron_one, Matrix.one_mul, Matrix.mul_one]
-  rw [pauliM_eq, ← piKron_mul, Matrix.mul_assoc, hZ, ← Matrix.mul_assoc, hX, pauliL,
+    · rw [piKronecker_one, Matrix.one_mul, Matrix.mul_one]
+  rw [pauliM_eq, ← piKronecker_mul, Matrix.mul_assoc, hZ, ← Matrix.mul_assoc, hX, pauliL,
     Matrix.mul_assoc]
 
 omit [DecidableEq Q] in
@@ -613,7 +618,8 @@ theorem pauliL_submatrix_eF (x z : F2) : (pauliL x z).submatrix eF eF = pauliM x
     · exact hzL
     · exact submatrix_one_equiv eF
 
-theorem hU_hadM : piKron (fun _ : Fin 7 => hadM) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
+theorem hU_hadM : piKronecker (fun _ : Fin 7 => hadM) * DepthOne.sFrame.encoderMatrix DepthOne.sZero
+    =
     DepthOne.sFrame.encoderMatrix DepthOne.sZero * Clifford.hadamard (0 : Fin 1) :=
   SteaneFTProtocol.hU_hadOne DepthOne.sFrame_zbar DepthOne.sFrame_xbar
 
@@ -719,8 +725,8 @@ theorem colGad_isGaMB (e₀ : EM Eb) {j : Fin (n + 2)} (S : Finset Q)
     (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) (hV : ∀ i, (V i)ᴴ * V i = 1)
     {US : Matrix ({c // c ∈ S} → Fin 1 → F2) ({c // c ∈ S} → Fin 1 → F2) ℂ}
     (hU : QCode.transversalOp (X := fun _ : Fin 7 => F2) V *
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * US)
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * US)
     (hlen : 7 ≤ (A.kind j).len) (P : (Q × MQ → F2) → Prop)
     (hP : ∀ (y : Fin (A.nc + 2)), A.off j ≤ y.val → y.val < A.off j + 7 → ∀ m k, P m →
       P (A.compile.vnxt r.toViewRealization y m k))
@@ -729,7 +735,7 @@ theorem colGad_isGaMB (e₀ : EM Eb) {j : Fin (n + 2)} (S : Finset Q)
       ∀ o, (A.compile.kind (A.segLoc j i.val)).op.gate m o = liftI (colιM S i) (V i))
     (m : Q × MQ → F2) (hm : P m)
     (p : A.compile.PathIdx r.toViewRealization (finRng (A.nc + 2) (A.off j) 7)) :
-    (cB Eb e₀).IsGaMB 1 S ((Matrix.placeOn (X := fun _ => Fin 1 → F2) S US).submatrix
+    (cB Eb e₀).IsGaMB 1 S ((ManyBody.place (X := fun _ => Fin 1 → F2) S US).submatrix
         (eFQ Q) (eFQ Q))
       ((A.compile.pathOp r.toViewRealization (finRng (A.nc + 2) (A.off j) 7) m p).submatrix
         (blkM Q Eb) (blkM Q Eb)) (A.stretchFaults F' j 0 7).card := by
@@ -754,7 +760,7 @@ theorem colGad_isGaMB (e₀ : EM Eb) {j : Fin (n + 2)} (S : Finset Q)
         (by omega) _ rfl m p hm u u'))
     obtain ⟨hsupp, hgate⟩ := hcol i m' hm'
     rw [← hseg i y hy] at hsupp hgate
-    refine ⟨Matrix.IsSupportedOn.mono (r.loc_local y m' k) hsupp, fun hi => ?_⟩
+    refine ⟨ManyBody.IsSupportedOn.mono (r.loc_local y m' k) hsupp, fun hi => ?_⟩
     have hF : y ∉ F' := fun h => hi (by
       rw [colF, mem_filter]
       exact ⟨mem_univ _, by rw [← hseg i y hy]; exact h⟩)
@@ -792,7 +798,7 @@ theorem cxQ_eq_blkCX {S : Finset Q} (a b : {c // c ∈ S}) : cxQ a b = Stab.blkC
 theorem cxL_submatrix {q q' : Q} (hqq : q ≠ q') :
     (Stab.cxL q q').submatrix (eFQ Q) (eFQ Q) = cxQ q q' := by
   ext σ τ
-  simp only [Stab.cxL, submatrix_apply, placeOn_apply, cxQ, DepthOne.permM_apply, Stab.blkCX,
+  simp only [Stab.cxL, submatrix_apply, ManyBody.place_apply, cxQ, DepthOne.permM_apply, Stab.blkCX,
     Matrix.of_apply]
   have hef : ∀ a b : F2, eF a = eF b ↔ a = b := fun a b => eF.injective.eq_iff
   have hS : ∀ v, v ∈ Stab.pairBlocks q q' ↔ v = q ∨ v = q' := fun v => by
@@ -844,10 +850,10 @@ theorem rect_of_colGad (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F')
     (hV : ∀ d i, (V d i)ᴴ * V d i = 1)
     (US : (Q → F2) → Matrix ({c // c ∈ S} → Fin 1 → F2) ({c // c ∈ S} → Fin 1 → F2) ℂ)
     (hU : ∀ d, QCode.transversalOp (X := fun _ : Fin 7 => F2) (V d) *
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * US d)
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * US d)
     (U : (Q → F2) → Matrix (Q → F2) (Q → F2) ℂ)
-    (hUe : ∀ d, (Matrix.placeOn (X := fun _ => Fin 1 → F2) S (US d)).submatrix (eFQ Q) (eFQ Q) =
+    (hUe : ∀ d, (ManyBody.place (X := fun _ => Fin 1 → F2) S (US d)).submatrix (eFQ Q) (eFQ Q) =
       U d)
     (P : (Q → F2) → (Q × MQ → F2) → Prop) (hP0 : ∀ d, P d (canon d))
     (hP : ∀ d (y : Fin (A.nc + 2)), A.off j ≤ y.val → y.val < A.off j + 7 → ∀ m k, P d m →
@@ -951,7 +957,7 @@ theorem rect_had (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q : 
     (fun _ _ => place1 c0 hadM) (fun _ _ => unitary_place1 c0 hadM_unitary)
     (fun _ => place1 c0 (Clifford.hadamard (0 : Fin 1)))
     (fun _ => hU_single q hadM _ hU_hadM) (fun _ => place1 q hadM)
-    (fun _ => by rw [placeOn_single, place1_submatrix_eFQ, hadamard_submatrix_eF])
+    (fun _ => by rw [ManyBody.place_single, place1_submatrix_eFQ, hadamard_submatrix_eF])
     (fun _ _ => True) (fun _ => trivial) (fun _ _ _ _ _ _ _ => trivial) (fun d' i m _ => ?_) d p
   have hlen : i.val < (A.kind j).len := by rw [hk]; simp only [QK.len]; omega
   have hkind : A.compile.kind (A.segLoc j i.val) = QK.had (q, dq i) := by
@@ -995,7 +1001,7 @@ theorem rect_pauli (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q 
     (fun _ _ => unitary_place1 c0 (pauliM_unitary _ _))
     (fun d' => place1 c0 (pauliL (f d').1 (f d').2))
     (fun d' => hU_single q _ _ (hU_pauliM _ _)) (fun d' => place1 q (pauliM (f d').1 (f d').2))
-    (fun _ => by rw [placeOn_single, place1_submatrix_eFQ, pauliL_submatrix_eF])
+    (fun _ => by rw [ManyBody.place_single, place1_submatrix_eFQ, pauliL_submatrix_eF])
     (fun d' m => memDecQ m = d') (fun d' => memDecQ_canon d') (fun d' y hy1 hy2 m k hm => ?_)
     (fun d' i m hm => ?_) d p
   · have ht : y.val - A.off j < 7 := by omega
@@ -1010,15 +1016,143 @@ theorem rect_pauli (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q 
     rw [hm, liftI_place1 (colιM_injective _ i)]
     rfl
 
+omit [Fintype Q] [DecidableEq Q] in
+theorem segOp_u1_col (q : Q) (u : (Q → F2) → Matrix F2 F2 ℂ) (i : Fin 7) :
+    segOp (QK.u1 q u) i.val = QK.u1 (q, dq i) fun m => (u (memDecQ m)).map star := by
+  have h : fin7 i.val = i := Fin.ext (fin7_val_of_lt i.isLt)
+  rw [segOp_u1, seg1, ite_eq_left_iff.2 fun h' => absurd i.isLt h', h]
+
+omit [Fintype Q] [DecidableEq Q] in
+theorem segOp_ccx_col (q q' : Q) (c : (Q → F2) → Bool) (i : Fin 7) :
+    segOp (QK.ccx q q' c) i.val = QK.ccx (q, dq i) (q', dq i) (c ∘ memDecQ) := by
+  have h : fin7 i.val = i := Fin.ext (fin7_val_of_lt i.isLt)
+  rw [segOp_ccx, segCcx, ite_eq_left_iff.2 fun h' => absurd i.isLt h', h]
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- The memory update of a location writing no slot. -/
+theorem upd_eq_of_wr [DecidableEq Q] {a : QK Q} (ha : a.wr = ∅) (m : Q → F2) :
+    ∀ (b : QK Q), b = a → ∀ o : b.op.O, b.op.upd m o = m := by
+  rintro b rfl o
+  rw [QK.upd_eq, ha]
+  simp
+
+set_option synthInstance.maxSize 256 in
+/-- **The good rectangles of the memory-controlled one-qubit gates are correct**: the column gates
+`ū` of the decoded memory implement the logical `u` (`ColGate`), the controls reading the decoded
+memory, unchanged along the seven column gates. -/
+theorem rect_u1 (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q : Q}
+    {u : (Q → F2) → Matrix F2 F2 ℂ} (hk : A.kind j = .u1 q u) (d : Q → F2)
+    (p : (A.decRect e₀ r (A.procCut F')).P j) :
+    ∃ A' : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ,
+      (A.decRect e₀ r (A.procCut F')).op j d p *
+        ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j)) =
+        place1 q (u d) ⊗ₖ A' := by
+  set c0 : {c // c ∈ ({q} : Finset Q)} := ⟨q, Finset.mem_singleton_self q⟩
+  have hv : ∀ d', ColGate (u d') := fun d' => (hk ▸ A.valid j).colGate d'
+  have hkind : ∀ i : Fin 7, A.compile.kind (A.segLoc j i.val) =
+      QK.u1 (q, dq i) fun m => (u (memDecQ m)).map star := fun i => by
+    have hlen : i.val < (A.kind j).len := by rw [hk]; simp only [QK.len]; omega
+    rw [kind_segLoc A hlen, hk, segOp_u1_col]
+  refine A.rect_of_colGad r e₀ hj {q} (by rw [blk, hk]; rfl) (by rw [hk]; rfl)
+    (fun d' _ => place1 c0 ((u d').map star))
+    (fun d' _ => unitary_place1 c0 (hv d').map_star.unitary)
+    (fun d' => place1 c0 ((u d').submatrix (Equiv.funUnique (Fin 1) F2)
+      (Equiv.funUnique (Fin 1) F2)))
+    (fun d' => hU_single q _ _ (hv d').col) (fun d' => place1 q (u d'))
+    (fun _ => by
+      rw [ManyBody.place_single, place1_submatrix_eFQ, submatrix_submatrix,
+        show ⇑(Equiv.funUnique (Fin 1) F2) ∘ ⇑eF = id from
+          (Equiv.funUnique (Fin 1) F2).self_comp_symm, submatrix_id_id])
+    (fun d' m => memDecQ m = d') (fun d' => memDecQ_canon d') (fun d' y hy1 hy2 m k hm => ?_)
+    (fun d' i m hm => ?_) d p
+  · have ht : y.val - A.off j < 7 := by omega
+    have hy : y = A.segLoc j (y.val - A.off j) :=
+      Fin.ext (by rw [segLoc_val A (by rw [hk]; simp only [QK.len]; omega)]; omega)
+    have hk' := hkind ⟨y.val - A.off j, ht⟩
+    rw [← hy] at hk'
+    exact (congrArg memDecQ (upd_eq_of_wr rfl m _ hk' _)).trans hm
+  · refine ⟨supp_col_single q i (by rw [hkind i]; rfl),
+      gate_eq_of_kind' (a := QK.u1 (q, dq i) fun m => (u (memDecQ m)).map star) m
+        (fun o => ?_) _ (hkind i)⟩
+    change place1 (q, dq i) ((u (memDecQ m)).map star) = _
+    rw [hm, liftI_place1 (colιM_injective _ i)]
+    rfl
+
+set_option synthInstance.maxSize 256 in
+/-- **The good rectangles of the memory-controlled `CNOT`s are correct**: the seven column
+`CNOT`s, applied or not according to the control read from the decoded memory, unchanged along
+them. -/
+theorem rect_ccx (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q q' : Q}
+    {c : (Q → F2) → Bool} (hk : A.kind j = .ccx q q' c) (d : Q → F2)
+    (p : (A.decRect e₀ r (A.procCut F')).P j) :
+    ∃ A' : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ,
+      (A.decRect e₀ r (A.procCut F')).op j d p *
+        ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j)) =
+        (if c d then cxQ q q' else 1) ⊗ₖ A' := by
+  have hqq : q ≠ q' := (hk ▸ A.valid j).ccx_ne
+  set a : {c // c ∈ Stab.pairBlocks q q'} := ⟨q, Stab.mem_pairBlocks_left q q'⟩
+  set b : {c // c ∈ Stab.pairBlocks q q'} := ⟨q', Stab.mem_pairBlocks_right q q'⟩
+  have hab : a ≠ b := fun h => hqq (congrArg Subtype.val h)
+  have hkind : ∀ i : Fin 7, A.compile.kind (A.segLoc j i.val) =
+      QK.ccx (q, dq i) (q', dq i) (c ∘ memDecQ) := fun i => by
+    have hlen : i.val < (A.kind j).len := by rw [hk]; simp only [QK.len]; omega
+    rw [kind_segLoc A hlen, hk, segOp_ccx_col]
+  refine A.rect_of_colGad r e₀ hj (Stab.pairBlocks q q') (by rw [blk, hk]; rfl)
+    (by rw [hk]; rfl) (fun d' _ => if c d' then Stab.blkCX a b F2 else 1)
+    (fun d' _ => by
+      cases c d'
+      · simp
+      · exact Stab.blkCX_unitary PauliFrame.f2_add_self hab)
+    (fun d' => if c d' then Stab.blkCX a b (Fin 1 → F2) else 1)
+    (fun d' => by
+      cases c d'
+      · simp only [Bool.false_eq_true, ite_false]
+        rw [QCode.transversalOp_one, Matrix.one_mul, Matrix.mul_one]
+      · exact Stab.blkCX_mul_encoder DepthOne.sFrame DepthOne.sFrame_zbar DepthOne.sFrame_xbar
+          DepthOne.sZero hab)
+    (fun d' => if c d' then cxQ q q' else 1)
+    (fun d' => by
+      cases c d'
+      · simp only [Bool.false_eq_true, ite_false]
+        rw [ManyBody.place_one, submatrix_one_equiv]
+      · exact cxL_submatrix hqq)
+    (fun d' m => memDecQ m = d') (fun d' => memDecQ_canon d') (fun d' y hy1 hy2 m k hm => ?_)
+    (fun d' i m hm => ?_) d p
+  · have ht : y.val - A.off j < 7 := by omega
+    have hy : y = A.segLoc j (y.val - A.off j) :=
+      Fin.ext (by rw [segLoc_val A (by rw [hk]; simp only [QK.len]; omega)]; omega)
+    have hk' := hkind ⟨y.val - A.off j, ht⟩
+    rw [← hy] at hk'
+    exact (congrArg memDecQ (upd_eq_of_wr rfl m _ hk' _)).trans hm
+  · refine ⟨?_, gate_eq_of_kind' (a := QK.ccx (q, dq i) (q', dq i) (c ∘ memDecQ)) m
+      (fun o => ?_) _ (hkind i)⟩
+    · rw [hkind i]
+      intro x hx
+      simp only [QK.supp, QK.op, QOp.supp, mem_insert, mem_singleton] at hx
+      rw [mem_product, mem_singleton]
+      rcases hx with rfl | rfl
+      · exact ⟨Stab.mem_pairBlocks_left q q', rfl⟩
+      · exact ⟨Stab.mem_pairBlocks_right q q', rfl⟩
+    · change (if c (memDecQ m) then cxQ (q, dq i) (q', dq i) else 1) = _
+      rw [hm]
+      cases c d'
+      · simp only [Bool.false_eq_true, ite_false]
+        exact (liftI_one _).symm
+      · simp only [ite_true]
+        rw [← cxQ_eq_blkCX, liftI_cxQ (colιM_injective _ i)]
+        rfl
+
 /-- **Theorem 14.1 for the transversal locations of the compiler**: the good rectangles of every
-Hadamard, `CNOT` and classically controlled Pauli location are correct, for every realization
-of the compiled circuit with block-local faults seeing the selected gate. -/
+Hadamard, `CNOT`, classically controlled Pauli, memory-controlled one-qubit gate and
+memory-controlled `CNOT` location are correct, for every realization of the compiled circuit
+with block-local faults seeing the selected gate. -/
 theorem rectsOKAt_of_unitary (j : Fin (n + 2))
     (hk : (∃ q, A.kind j = .had q) ∨ (∃ q q', A.kind j = .cx q q') ∨
-      (∃ q f, A.kind j = .pauli q f)) : A.RectsOKAt j := by
+      (∃ q f, A.kind j = .pauli q f) ∨ (∃ q u, A.kind j = .u1 q u) ∨
+      (∃ q q' c, A.kind j = .ccx q q' c)) : A.RectsOKAt j := by
   refine A.rectsOKAt_of j fun Eb _ _ e₀ F' r hj => ⟨(A.decRect e₀ r (A.procCut F')).lab j,
     fun _ _ => rfl, fun d p => ?_⟩
-  rcases hk with ⟨q, hq⟩ | ⟨q, q', hq⟩ | ⟨q, f, hq⟩
+  rcases hk with ⟨q, hq⟩ | ⟨q, q', hq⟩ | ⟨q, f, hq⟩ | ⟨q, u, hq⟩ | ⟨q, q', c, hq⟩
   · obtain ⟨A', hA'⟩ := A.rect_had r e₀ hj hq d p
     refine ⟨A', hA'.trans ?_⟩
     exact congrArg (· ⊗ₖ A') (gate_eq_of_kind (a := QK.had q) (G := place1 q hadM)
@@ -1031,6 +1165,14 @@ theorem rectsOKAt_of_unitary (j : Fin (n + 2))
     refine ⟨A', hA'.trans ?_⟩
     exact congrArg (· ⊗ₖ A') (gate_eq_of_kind' (a := QK.pauli q f)
       (G := place1 q (pauliM (f d).1 (f d).2)) d (fun _ => rfl) _ hq _).symm
+  · obtain ⟨A', hA'⟩ := A.rect_u1 r e₀ hj hq d p
+    refine ⟨A', hA'.trans ?_⟩
+    exact congrArg (· ⊗ₖ A') (gate_eq_of_kind' (a := QK.u1 q u) (G := place1 q (u d)) d
+      (fun _ => rfl) _ hq _).symm
+  · obtain ⟨A', hA'⟩ := A.rect_ccx r e₀ hj hq d p
+    refine ⟨A', hA'.trans ?_⟩
+    exact congrArg (· ⊗ₖ A') (gate_eq_of_kind' (a := QK.ccx q q' c)
+      (G := if c d then cxQ q q' else 1) d (fun _ => rfl) _ hq _).symm
 
 end QSpec
 

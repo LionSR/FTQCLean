@@ -226,13 +226,13 @@ theorem flagProtocol_statDist_out_le_thresholdRate {n : ℕ} (c : Fin n → FTPr
     (ν : AdvNoise (((flagProtocol L hd j₀ hw circ r hS cs hD0 hDF).toLocated hd
       (flagLocations L hd j₀ hw circ r hS cs hD0 hDF)).ftCircuit c hdet) I)
     (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) *
+    totalVariationDistance ν.out (pointDist 0) ≤ (n + 2) *
       (thresholdRate ((flagExRecSize S L r w).choose (1 + 1)) 1 *
         (p / thresholdRate ((flagExRecSize S L r w).choose (1 + 1)) 1) ^ (1 + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := flagProtocol_levelReduces L hd j₀ hw circ r hS cs hD0 hDF c hdet I
     hp ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   have hc : (0 : ℝ) < (flagExRecSize S L r w).choose (1 + 1) :=
     by exact_mod_cast Nat.choose_pos (two_le_flagExRecSize L hd j₀ r w)
   have hform := mul_pow_sum_eq_thresholdRate hc one_ne_zero p 1

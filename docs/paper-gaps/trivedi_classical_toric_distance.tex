@@ -1,0 +1,36 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Distance of the classical toric codes}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Part~2, first remark after Definition~4.1, states that the classical code
+checked by the vertex checks of the $L\times L$ torus is a
+$[2L^2, L^2+1, 4]$ code. A horizontal line winding once around the torus is
+a codeword of weight $L$, so for $L\le 3$ the distance is below $4$.
+
+\section{The statement formalized}
+The distance is at most $\min(4, L)$; only this upper bound is formalized.
+The dimension $L^2+1$ is as printed.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{ToricLattice.minDist_ofCheck_starCheck_le},
+\leanid{ToricLattice.finrank_ofCheck_starCheck}.
+
+\begin{thebibliography}{1}
+\bibitem{T26}
+R. Trivedi.
+\emph{NAT3045: Quantum error correction and fault tolerance}.
+Course notes, Summer 2026 (local copy: \texttt{References/Trivedi/NAT3045-2026}).
+\end{thebibliography}
+\end{document}

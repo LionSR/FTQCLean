@@ -35,7 +35,7 @@ erasures as maps from qubits to qutrits), Theorem 2.10 (p. 39), Proposition 2.12
   operators supported on `S`.
 * `QCode.distGE_succ_iff_corrects_erasureErrors`: Theorem 2.10: distance at least `t + 1`
   exactly when the code corrects `t` erasure errors, with one recovery for all sets.
-* `QCode.detects_supportedOperators_iff_reducedOn`: Proposition 2.12.
+* `QCode.detects_supportedOperators_iff_regionMatrix`: Proposition 2.12.
 -/
 
 open Matrix
@@ -55,7 +55,7 @@ the operation with the Kraus operators `|⊥⟩⟨a|`, one for each basis state 
 the factors used here. -/
 def erasureOp [∀ i, DecidableEq (X i)] (S : Finset ι) (x : ∀ i, X i) :
     Matrix (∀ i, Option (X i)) (∀ i, X i) ℂ :=
-  piKron fun i ↦
+  piKronecker fun i ↦
     if i ∈ S then Matrix.single none (x i) (1 : ℂ)
     else Matrix.of fun (a : Option (X i)) (b : X i) ↦ if a = some b then 1 else 0
 
@@ -84,13 +84,13 @@ sets of erased sites agree it is the matrix unit `|x_S⟩⟨y_S|` on the erased 
 register, and otherwise it vanishes, because a flag is orthogonal to every basis state. -/
 theorem conjTranspose_erasureOp_mul_erasureOp (S T : Finset ι) (x y : ∀ i, X i) :
     (erasureOp S x)ᴴ * erasureOp T y =
-      if S = T then placeOn S (Matrix.single (fun i ↦ x i) (fun i ↦ y i) 1) else 0 := by
-  rw [erasureOp, erasureOp, piKron_conjTranspose, piKron_mul]
+      if S = T then ManyBody.place S (Matrix.single (fun i ↦ x i) (fun i ↦ y i) 1) else 0 := by
+  rw [erasureOp, erasureOp, conjTranspose_piKronecker, piKronecker_mul]
   simp only [conjTranspose_erasureFactor_mul_erasureFactor]
   split_ifs with hST
   · subst hST
     ext σ τ
-    simp only [piKron_apply, placeOn_apply, single_apply]
+    simp only [piKronecker_apply, ManyBody.place_apply, single_apply]
     by_cases h : ∀ i, (i ∈ S → x i = σ i ∧ y i = τ i) ∧ (i ∉ S → σ i = τ i)
     · rw [ite_eq_left fun v hv ↦ (h v).2 hv, ite_eq_left ⟨funext fun v ↦ ((h v).1 v.property).1,
         funext fun v ↦ ((h v).1 v.property).2⟩]
@@ -121,13 +121,13 @@ theorem conjTranspose_erasureOp_mul_erasureOp (S T : Finset ι) (x y : ∀ i, X 
 /-- A matrix unit on the sites of `S`, placed on the register, is the product `Eᴴ F` of two
 erasure errors on `S`: those labelled by `a` and `b` extended off `S` by a configuration
 `σ₀`. -/
-theorem placeOn_single_eq_conjTranspose_erasureOp_mul (S : Finset ι)
+theorem place_single_eq_conjTranspose_erasureOp_mul (S : Finset ι)
     (a b : ∀ i : {i // i ∈ S}, X i) (σ₀ : ∀ i, X i) :
-    placeOn S (Matrix.single a b 1) =
-      (erasureOp S ((Register.cut X S).symm (a, (Register.cut X S σ₀).2)))ᴴ *
-        erasureOp S ((Register.cut X S).symm (b, (Register.cut X S σ₀).2)) := by
+    ManyBody.place S (Matrix.single a b 1) =
+      (erasureOp S ((ManyBody.cutEquiv X S).symm (a, (ManyBody.cutEquiv X S σ₀).2)))ᴴ *
+        erasureOp S ((ManyBody.cutEquiv X S).symm (b, (ManyBody.cutEquiv X S σ₀).2)) := by
   rw [conjTranspose_erasureOp_mul_erasureOp, ite_eq_left rfl]
-  congr 2 <;> funext v <;> exact (Register.cut_symm_apply_of_mem _ _ v.property).symm
+  congr 2 <;> funext v <;> exact (ManyBody.cutEquiv_symm_apply_mem _ _ v.property).symm
 
 end ConjTransposeMul
 
@@ -137,15 +137,16 @@ variable [∀ i, DecidableEq (X i)]
 
 /-- A subspace of operators that contains every matrix unit on the sites of `S`, placed on
 the register, contains every operator supported on `S`. -/
-theorem IsSupportedOn.mem_of_placeOn_single_mem [∀ i, Finite (X i)] {S : Finset ι}
+theorem IsSupportedOn.mem_of_place_single_mem [∀ i, Finite (X i)] {S : Finset ι}
     {D : Submodule ℂ (Matrix (∀ i, X i) (∀ i, X i) ℂ)}
-    (hD : ∀ a b : ∀ i : {i // i ∈ S}, X i, placeOn S (Matrix.single a b 1) ∈ D)
-    {A : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hA : A.IsSupportedOn S) : A ∈ D := by
+    (hD : ∀ a b : ∀ i : {i // i ∈ S}, X i, ManyBody.place S (Matrix.single a b 1) ∈ D)
+    {A : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hA : ManyBody.IsSupportedOn A S) : A ∈ D := by
   have := fun i ↦ Fintype.ofFinite (X i)
-  obtain ⟨K, rfl⟩ := isSupportedOn_iff_exists_placeOn.mp hA
+  obtain ⟨K, rfl⟩ := ManyBody.mem_supportedOperators_iff_exists_eq_place.mp hA
   let L : Matrix (∀ i : {i // i ∈ S}, X i) (∀ i : {i // i ∈ S}, X i) ℂ →ₗ[ℂ]
       Matrix (∀ i, X i) (∀ i, X i) ℂ :=
-    { toFun := placeOn S, map_add' := placeOn_add S, map_smul' := placeOn_smul S }
+    { toFun := ManyBody.place S, map_add' := fun _ _ ↦ ManyBody.place_add _ _,
+      map_smul' := fun _ _ ↦ ManyBody.place_smul _ _ }
   change L K ∈ D
   rw [matrix_eq_sum_single K, map_sum]
   refine Submodule.sum_mem _ fun a _ ↦ ?_
@@ -173,19 +174,20 @@ variable [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)]
 every operator supported on `S` (Gottesman, proof of Proposition 2.12, p. 41: once `S` is
 fixed, correcting erasures on `S` is correcting arbitrary operators supported on `S`). -/
 theorem corrects_erasureOp_iff {Q : QCode (∀ i, X i)} {S : Finset ι} :
-    Corrects Q (Set.range (erasureOp (X := X) S)) ↔ Detects Q (supportedOperators X S) := by
+    Corrects Q (Set.range (erasureOp (X := X) S)) ↔
+      Detects Q (ManyBody.supportedOperators X S) := by
   constructor
   · intro h A hA
     cases isEmpty_or_nonempty (∀ i, X i) with
     | inl hE => exact ⟨0, fun ψ _ φ _ ↦ by simp [dotProduct, Finset.univ_eq_empty]⟩
     | inr hne =>
       obtain ⟨σ₀⟩ := hne
-      refine IsSupportedOn.mem_of_placeOn_single_mem (fun a b ↦ ?_) hA
-      rw [placeOn_single_eq_conjTranspose_erasureOp_mul S a b σ₀]
+      refine IsSupportedOn.mem_of_place_single_mem (fun a b ↦ ?_) hA
+      rw [place_single_eq_conjTranspose_erasureOp_mul S a b σ₀]
       exact h _ ⟨_, rfl⟩ _ ⟨_, rfl⟩
   · rintro h _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
     rw [conjTranspose_erasureOp_mul_erasureOp, ite_eq_left rfl]
-    exact h (isSupportedOn_placeOn _ _)
+    exact h (ManyBody.place_mem_supportedOperators _)
 
 /-- **Correction of erasure errors** (Gottesman, Theorem 2.10, p. 39): a code has distance at
 least `t + 1` exactly when it corrects the erasure errors on all sets of at most `t` sites. In
@@ -197,7 +199,7 @@ theorem distGE_succ_iff_corrects_erasureErrors {Q : QCode (∀ i, X i)} {t : ℕ
   · rintro h E ⟨S, hS, x, rfl⟩ F ⟨T, hT, y, rfl⟩
     rw [conjTranspose_erasureOp_mul_erasureOp]
     split_ifs
-    · exact h S (Nat.lt_succ_of_le hS) (isSupportedOn_placeOn _ _)
+    · exact h S (Nat.lt_succ_of_le hS) (ManyBody.place_mem_supportedOperators _)
     · exact zero_mem _
   · refine fun h S hS ↦ corrects_erasureOp_iff.mp (h.mono ?_)
     rintro _ ⟨x, rfl⟩
@@ -213,22 +215,22 @@ theorem star_dotProduct_mulVec_eq_trace (A : Matrix (∀ i, X i) (∀ i, X i) �
 erasures on the set `S`, that is, it detects every operator supported on `S`, exactly when the
 reduced state on `S` is the same for all normalized codewords. Without normalization: the
 partial trace of `|ψ⟩⟨ψ|` over the sites outside `S` is `⟨ψ, ψ⟩` times a fixed operator. -/
-theorem detects_supportedOperators_iff_reducedOn {Q : QCode (∀ i, X i)} {S : Finset ι} :
-    Detects Q (supportedOperators X S) ↔
+theorem detects_supportedOperators_iff_regionMatrix {Q : QCode (∀ i, X i)} {S : Finset ι} :
+    Detects Q (ManyBody.supportedOperators X S) ↔
       ∃ ρ₀ : Matrix (∀ i : {i // i ∈ S}, X i) (∀ i : {i // i ∈ S}, X i) ℂ, ∀ ψ ∈ Q,
-        reducedOn S (vecMulVec ψ (star ψ)) = (star ψ ⬝ᵥ ψ) • ρ₀ := by
+        ManyBody.regionMatrix (vecMulVec ψ (star ψ)) S = (star ψ ⬝ᵥ ψ) • ρ₀ := by
   constructor
   · intro h
     choose c hc using fun a b : ∀ i : {i // i ∈ S}, X i ↦
-      mem_detectable_iff_diag.mp (h (isSupportedOn_placeOn S (Matrix.single b a 1)))
+      mem_detectable_iff_diag.mp (h (ManyBody.place_mem_supportedOperators (Matrix.single b a 1)))
     refine ⟨Matrix.of c, fun ψ hψ ↦ ?_⟩
     ext a b
     rw [Matrix.smul_apply, of_apply, smul_eq_mul, mul_comm, ← hc a b ψ hψ,
-      star_dotProduct_mulVec_eq_trace, trace_placeOn_mul, trace_single_mul, one_smul]
+      star_dotProduct_mulVec_eq_trace, ManyBody.trace_place_mul, trace_single_mul, one_smul]
   · rintro ⟨ρ₀, hρ⟩ A hA
-    obtain ⟨K, rfl⟩ := isSupportedOn_iff_exists_placeOn.mp hA
+    obtain ⟨K, rfl⟩ := ManyBody.mem_supportedOperators_iff_exists_eq_place.mp hA
     refine mem_detectable_iff_diag.mpr ⟨(K * ρ₀).trace, fun ψ hψ ↦ ?_⟩
-    rw [star_dotProduct_mulVec_eq_trace, trace_placeOn_mul, hρ ψ hψ, Matrix.mul_smul,
+    rw [star_dotProduct_mulVec_eq_trace, ManyBody.trace_place_mul, hρ ψ hψ, Matrix.mul_smul,
       trace_smul, smul_eq_mul, mul_comm]
 
 end QCode

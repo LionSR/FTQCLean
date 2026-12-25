@@ -233,7 +233,7 @@ noncomputable def trivialViewLocalRealization (hgate : C.GateLocal blk) (Eb : Ty
     [DecidableEq Eb] (e₀ : B → Eb) : C.ViewLocalRealization blk Eb ∅ :=
   { C.trivialViewRealization (B → Eb) e₀ with
     loc_local := fun j m o =>
-      HilbertMB.isBlockLocal_kronecker (hgate j m o) (Matrix.isSupportedOn_one _) }
+      HilbertMB.isBlockLocal_kronecker (hgate j m o) (ManyBody.isSupportedOn_one _) }
 
 end Local
 
@@ -339,11 +339,11 @@ theorem statDist_le_cmTowerV (C : ∀ k, CMCircuit (n k) (B k → Lb k) (M k) Ou
     {I : Type*} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ thresholdRate (A.choose (t + 1)) t) (l : ℕ)
     (ν : AdvNoise ((C l).noisyViewAny (Λ l).blk) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (C 0).ideal ≤ (n 0 + 2 : ℕ) *
+    totalVariationDistance ν.out (C 0).ideal ≤ (n 0 + 2 : ℕ) *
       (thresholdRate (A.choose (t + 1)) t * (p / thresholdRate (A.choose (t + 1)) t) ^
         ((t + 1) ^ l)) := by
   classical
-  have h := statDist_le_thresholdRate_pow_of_exRecs (fun k => (C k).noisyViewAny (Λ k).blk)
+  have h := tvDist_le_thresholdRate_pow_of_exRecs (fun k => (C k).noisyViewAny (Λ k).blk)
     (fun k => (H k).levelReduction) ht hAt (fun k => (Λ k).exRecPre (H k).e)
     (fun _ _ => subset_rfl) (fun k j => ((Λ k).card_exRecPre_le (H k).e j).trans (hA k j))
     hp0 hp l ν hν

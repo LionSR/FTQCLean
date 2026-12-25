@@ -15,6 +15,8 @@ import FTQCLean.FT.GateTeleportation
 import FTQCLean.FT.Location.Basic
 import FTQCLean.FT.Threshold.StarCorrect
 import FTQCLean.Clifford.Matrix.Stabilizer
+import FTQCLean.FT.CatState
+import FTQCLean.Codes.Quantum.GHZ
 
 /-!
 # Fault-tolerant error-correction gadgets and extended-rectangle composition
@@ -176,10 +178,11 @@ theorem toMatrix_mulVec_mem_errorSpace_add {S : StabCode ι} {E : Pauli ι} {r w
     rw [Matrix.mulVec_smul]
     exact Submodule.smul_mem _ _ hφ
 
-/-- Any `w`-qubit error operator `A ∈ siteErrors _ w` maps `S.errorSpace r` into
+/-- Any `w`-qubit error operator `A ∈ ManyBody.weightAtMostOperators _ w` maps
+`S.errorSpace r` into
 `S.errorSpace (r + w)`. -/
 theorem siteErrors_mulVec_mem_errorSpace_add {S : StabCode ι} {A : Matrix (ι → F2) (ι → F2) ℂ}
-    {r w : ℕ} (hA : A ∈ siteErrors (fun _ : ι => F2) w) {ψ : (ι → F2) → ℂ}
+    {r w : ℕ} (hA : A ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) w) {ψ : (ι → F2) → ℂ}
     (hψ : ψ ∈ S.errorSpace r) : A *ᵥ ψ ∈ S.errorSpace (r + w) := by
   rw [← Pauli.span_toMatrix_weight_le] at hA
   induction hA using Submodule.span_induction with
@@ -198,7 +201,7 @@ theorem siteErrors_mulVec_mem_errorSpace_add {S : StabCode ι} {A : Matrix (ι �
 
 /-- Any `w`-qubit error operator satisfies `MapsErrorSpace S r (r + w)`. -/
 theorem mapsErrorSpace_siteErrors {S : StabCode ι} {A : Matrix (ι → F2) (ι → F2) ℂ} {r w : ℕ}
-    (hA : A ∈ siteErrors (fun _ : ι => F2) w) : MapsErrorSpace S r (r + w) A :=
+    (hA : A ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) w) : MapsErrorSpace S r (r + w) A :=
   fun _ hψ => siteErrors_mulVec_mem_errorSpace_add hA hψ
 
 /-- Any Pauli operator of weight at most `w` satisfies `MapsErrorSpace S r (r + w)`. -/
@@ -225,7 +228,7 @@ theorem transversal1_mapsErrorSpace {S : StabCode ι} {u : ι → Matrix F2 F2 �
         Unitary.star_mul_self_of_mem (FT.transversal1_mem_unitaryGroup hu), Matrix.mul_one]
     rw [Matrix.mulVec_mulVec, hconj, ← Matrix.mulVec_mulVec]
     have hsite : FT.transversal1 u * Pauli.toMatrix E * (FT.transversal1 u)ᴴ ∈
-        siteErrors (fun _ : ι => F2) r :=
+        ManyBody.weightAtMostOperators (fun _ : ι => F2) r :=
       FT.conj_transversal1_mem_siteErrors hu (Pauli.toMatrix_mem_siteErrors hE)
     have h0 : FT.transversal1 u *ᵥ χ ∈ S.errorSpace 0 := by
       have h1 : Pauli.toMatrix (1 : Pauli ι) *ᵥ (FT.transversal1 u *ᵥ χ) ∈ S.errorSpace 0 :=
@@ -588,12 +591,13 @@ theorem idealDecodeCorrect_of_blocks {S : StabCode ι} (F : S.Frame lam κ)
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- Helper: on a code of distance at least `2 t + 1` with a minimum-weight frame, any `t`-qubit
-error `B ∈ siteErrors _ t` sandwiched between `F.decodeKraus z s_out` and `F.encoderMatrix z` is a
+error `B ∈ ManyBody.weightAtMostOperators _ t` sandwiched between `F.decodeKraus z s_out` and
+`F.encoderMatrix z` is a
 scalar multiple of the logical identity. -/
 theorem exists_scalar_decodeKraus_mul_of_mem_siteErrors [Finite κ] {S : StabCode ι}
     {F : S.Frame lam κ} (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) {B : Matrix (ι → F2) (ι → F2) ℂ}
-    (hB : B ∈ siteErrors (fun _ : ι => F2) t) (s_out : κ → F2) :
+    (hB : B ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) t) (s_out : κ → F2) :
     ∃ c : ℂ, F.decodeKraus z s_out * B * F.encoderMatrix z = c • 1 := by
   have : Fintype κ := Fintype.ofFinite κ
   rw [← Pauli.span_toMatrix_weight_le] at hB
@@ -652,7 +656,7 @@ theorem idealECBranch_isEC {S : StabCode ι} {F : S.Frame lam κ} (z : F.toLogic
     have hmem : F.encoderMatrix z *ᵥ (F.decodeKraus z s_meas *ᵥ ψ) ∈ S.codeSpace :=
       F.range_encoderMatrix z ▸ LinearMap.mem_range_self (F.encoderMatrix z).mulVecLin _
     exact StabCode.toMatrix_mulVec_mem_errorSpace hE hmem
-  · have hEt : Pauli.toMatrix E_out ∈ siteErrors (fun _ : ι => F2) t :=
+  · have hEt : Pauli.toMatrix E_out ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) t :=
       Pauli.toMatrix_mem_siteErrors (hE.trans (by omega))
     choose c hc using fun s_out =>
       exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd hEt s_out
@@ -669,7 +673,8 @@ theorem idealECBranch_isEC {S : StabCode ι} {F : S.Frame lam κ} (z : F.toLogic
 
 /-- **Transversal 1-block gate fault tolerance (Gottesman, Definition 10.10 & Section 12.1)**:
 any single-block transversal unitary `U = FT.transversal1 u` inducing logical gate `U_L` on
-`S.codeSpace`, followed by any `s`-qubit fault `E_fault ∈ siteErrors _ s`, satisfies `Gadget.IsGa`
+`S.codeSpace`, followed by any `s`-qubit fault `E_fault ∈ ManyBody.weightAtMostOperators _ s`,
+satisfies `Gadget.IsGa`
 (both gate propagation AND ideal-decoder correctness) on any code of distance `≥ 2 t + 1` with a
 minimum-weight frame. This applies equally to transversal Clifford and non-Clifford gates. -/
 theorem siteErrors_mul_transversal1_isGa {S : StabCode ι} {F : S.Frame lam κ}
@@ -677,7 +682,8 @@ theorem siteErrors_mul_transversal1_isGa {S : StabCode ι} {F : S.Frame lam κ}
     {u : ι → Matrix F2 F2 ℂ} (hu : ∀ i, u i ∈ Matrix.unitaryGroup F2 ℂ)
     {U_L : Matrix (lam → F2) (lam → F2) ℂ}
     (hU : FT.transversal1 u * F.encoderMatrix z = F.encoderMatrix z * U_L)
-    {E_fault : Matrix (ι → F2) (ι → F2) ℂ} (hE : E_fault ∈ siteErrors (fun _ : ι => F2) s) :
+    {E_fault : Matrix (ι → F2) (ι → F2) ℂ} (hE : E_fault ∈
+      ManyBody.weightAtMostOperators (fun _ : ι => F2) s) :
     IsGa F z t U_L (E_fault * FT.transversal1 u) s := by
   have hcode : ∀ φ ∈ S.codeSpace, FT.transversal1 u *ᵥ φ ∈ S.codeSpace := by
     intro φ hφ
@@ -691,8 +697,9 @@ theorem siteErrors_mul_transversal1_isGa {S : StabCode ι} {F : S.Frame lam κ}
     fun r hrs => ?_⟩
   refine idealDecodeCorrect_of_blocks F z hMin fun s_in hs s_out => ?_
   have hB : E_fault * (FT.transversal1 u * Pauli.toMatrix (F.dec s_in) * (FT.transversal1 u)ᴴ) ∈
-      siteErrors (fun _ : ι => F2) t :=
-    siteErrors_mono (by omega : s + r ≤ t) (mul_mem_siteErrors hE
+      ManyBody.weightAtMostOperators (fun _ : ι => F2) t :=
+    ManyBody.weightAtMostOperators_mono (by omega : s + r ≤ t)
+        (ManyBody.mul_mem_weightAtMostOperators hE
       (FT.conj_transversal1_mem_siteErrors hu (Pauli.toMatrix_mem_siteErrors hs)))
   obtain ⟨c, hc⟩ := exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd hB s_out
   refine ⟨c, ?_⟩
@@ -2695,10 +2702,17 @@ private theorem pauli_toMatrix_mulVec {α : Type*} [Fintype α] [DecidableEq α]
   · intro habs; exact absurd (Finset.mem_univ _) habs
 
 /-- The `w`-qubit cat state `|cat_w⟩ = (|0…0⟩ + |1…1⟩) / √2`
-(Gottesman, Section 11.1, eq. (11.1), p. 180). -/
-noncomputable def catState (w : ℕ) : (Fin w → F2) → ℂ :=
-  fun s => ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ *
-    ((if s = 0 then 1 else 0) + (if s = fun _ => 1 then 1 else 0))
+(Gottesman, Section 11.1, eq. (11.1), p. 180): the cat state `FT.catState (Fin w) 0` of
+`FTQCLean.FT.CatState` on `w` qubits. -/
+noncomputable abbrev catState (w : ℕ) : (Fin w → F2) → ℂ :=
+  FT.catState (Fin w) 0
+
+/-- The amplitudes of `|cat_w⟩`. -/
+theorem catState_apply (w : ℕ) (s : Fin w → F2) :
+    catState w s = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ *
+      ((if s = 0 then 1 else 0) + (if s = fun _ => 1 then 1 else 0)) := by
+  simp only [catState, FT.catState, ZMod.val_zero, pow_zero, one_mul]
+  rfl
 
 /-- The cat state `|cat_w⟩` lies in the code space of `catStab w`. -/
 theorem catState_mem_codeSpace (w : ℕ) : catState w ∈ (catStab w).codeSpace := by
@@ -2709,7 +2723,7 @@ theorem catState_mem_codeSpace (w : ℕ) : catState w ∈ (catStab w).codeSpace 
   · ext s
     rw [pauli_toMatrix_mulVec]
     simp only [GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, ZMod.val_zero, pow_zero,
-      zero_dotProduct, one_mul, catState]
+      zero_dotProduct, one_mul, catState_apply]
     have h0 : s + (fun _ : Fin w => (1 : F2)) = 0 ↔ s = fun _ => 1 := by
       constructor
       · intro h; ext j
@@ -2729,30 +2743,16 @@ theorem catState_mem_codeSpace (w : ℕ) : catState w ∈ (catStab w).codeSpace 
     simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, ZMod.val_zero, pow_zero,
       one_mul, add_zero, add_dotProduct, single_dotProduct, one_mul]
     by_cases hs0 : s = 0
-    · subst hs0; simp [catState]
+    · subst hs0; simp [catState_apply]
     · by_cases hs1 : s = fun _ => 1
-      · subst hs1; simp [catState, F2.add_self]
-      · simp [catState, hs0, hs1]
+      · subst hs1; simp [catState_apply, F2.add_self]
+      · simp [catState_apply, hs0, hs1]
 
 /-- For `w > 0`, the cat state `|cat_w⟩` is normalized (`⟨cat_w | cat_w⟩ = 1`). -/
 theorem star_catState_dotProduct {w : ℕ} (hw : 0 < w) :
-    star (catState w) ⬝ᵥ catState w = 1 := by
-  have hne : (0 : Fin w → F2) ≠ fun _ => 1 := by
-    intro h
-    have := congrFun h ⟨0, hw⟩
-    exact zero_ne_one this
-  have hinv : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
-    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
-      Real.mul_self_sqrt (by norm_num)]
-    norm_num
-  rw [dotProduct, Finset.sum_eq_add (0 : Fin w → F2) (fun _ => 1) hne]
-  · simp only [Pi.star_apply, catState, ↓reduceIte, hne, hne.symm, add_zero, zero_add, mul_one,
-      hinv]
-    norm_num
-  · rintro s _ ⟨hs0, hs1⟩
-    simp [catState, hs0, hs1]
-  · intro habs; exact absurd (Finset.mem_univ _) habs
-  · intro habs; exact absurd (Finset.mem_univ _) habs
+    star (catState w) ⬝ᵥ catState w = 1 :=
+  haveI : Nonempty (Fin w) := ⟨⟨0, hw⟩⟩
+  FT.star_catState_dotProduct 0
 
 /-- For `w > 0`, every state in `(catStab w).codeSpace` is an explicit scalar multiple of
 `catState w`. -/
@@ -2784,12 +2784,13 @@ theorem eq_smul_catState_of_mem_codeSpace {w : ℕ} (hw : 0 < w)
   by_cases hs0 : s = 0
   · subst hs0
     have hne : (0 : Fin w → F2) ≠ fun _ => 1 := fun h => zero_ne_one (congrFun h ⟨0, hw⟩)
-    simp only [Pi.smul_apply, smul_eq_mul, catState, ↓reduceIte, hne, add_zero, mul_one]
+    simp only [Pi.smul_apply, smul_eq_mul, catState_apply, ↓reduceIte, hne, add_zero, mul_one]
     field_simp [hsqrt]
   · by_cases hs1 : s = fun _ => 1
     · subst hs1
       have hne : (fun _ : Fin w => (1 : F2)) ≠ 0 := fun h => one_ne_zero (congrFun h ⟨0, hw⟩)
-      simp only [Pi.smul_apply, smul_eq_mul, catState, hne, ↓reduceIte, zero_add, mul_one, h1eq0]
+      simp only [Pi.smul_apply, smul_eq_mul, catState_apply, hne, ↓reduceIte, zero_add, mul_one,
+        h1eq0]
       field_simp [hsqrt]
     · have hex : ∃ i : Fin w, s i ≠ s ⟨0, hw⟩ := by
         by_contra hall
@@ -2797,7 +2798,33 @@ theorem eq_smul_catState_of_mem_codeSpace {w : ℕ} (hw : 0 < w)
         rcases F2.eq_zero_or_eq_one (s ⟨0, hw⟩) with h0 | h0
         · exact hs0 (funext fun i => (hall i).trans h0)
         · exact hs1 (funext fun i => (hall i).trans h0)
-      simp [hconst s hex, catState, hs0, hs1]
+      simp [hconst s hex, catState_apply, hs0, hs1]
+
+/-- The cat state is the normalized GHZ state of `FTQCLean.Codes.Quantum.GHZ`. -/
+theorem catState_succ_eq_smul_ghzState (m : ℕ) :
+    catState (m + 1) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • GHZ.state m := by
+  funext s
+  simp only [catState_apply, GHZ.state_apply, Pi.smul_apply, smul_eq_mul]
+  rfl
+
+/-- The cat-state stabilizer, generated by `X^{⊗ w}` and `Z_0 Z_i`, equals the GHZ stabilizer
+of `FTQCLean.Codes.Quantum.GHZ`, generated by `X^{⊗ w}` and `Z_i Z_{i+1}`: both stabilize the
+line through the GHZ state, and a stabilizer is determined by its code space. -/
+theorem catStab_succ_eq_ghzStab (m : ℕ) : catStab (m + 1) = GHZ.stab m := by
+  apply StabCode.codeSpace_injective
+  have hsqrt : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (by norm_num))
+  rw [GHZ.codeSpace_stab]
+  apply le_antisymm
+  · intro φ hφ
+    rw [eq_smul_catState_of_mem_codeSpace m.succ_pos hφ, catState_succ_eq_smul_ghzState,
+      smul_smul]
+    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+  · rw [Submodule.span_singleton_le_iff_mem]
+    have h : GHZ.state m = ((Real.sqrt 2 : ℝ) : ℂ) • catState (m + 1) := by
+      rw [catState_succ_eq_smul_ghzState, smul_smul, mul_inv_cancel₀ hsqrt, one_smul]
+    rw [h]
+    exact Submodule.smul_mem _ _ (catState_mem_codeSpace _)
 
 /-- The Hadamard-transformed cat state `H^{⊗ w} |cat_w⟩` (up to positive normalization): the
 uniform superposition over all even-parity bitstrings `∑ j, s j = 0`, stabilized by `Z^{⊗ w}` and

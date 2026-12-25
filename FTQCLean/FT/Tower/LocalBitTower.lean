@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Assumptions.SpreadGadgets
-import FTQCLean.FT.Tower.Threshold
+import FTQCLean.FT.Tower.BitThreshold
 
 /-!
 # An unconditional local-architecture threshold: the concatenated bit tower on two lines
@@ -1067,7 +1067,7 @@ theorem localize_toleratesRate (C : BitCircuit Out) (pos : C.Q ↪ Fin N) {I : T
     {p : ℝ} (hp : 0 ≤ p) (hlt : p < 1 / 78975) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (noisy (tower 1 (localized C pos) l).C) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out (noisy C).ideal ≤ ε := by
+        totalVariationDistance ν.out (noisy C).ideal ≤ ε := by
   have h := local_toleratesRate_three (I := I) (localized C pos)
     (rangeLe_stripConv C pos) hp hlt
   intro ε hε
@@ -1083,7 +1083,7 @@ theorem localize_toleratesRate' (C : BitCircuit Out) {I : Type} [Fintype I] {p :
     (hp : 0 ≤ p) (hlt : p < 1 / 78975) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (noisy (tower 1 (localized C (Fintype.equivFin C.Q).toEmbedding) l).C) I,
-        (∀ L, ν.rate L ≤ p) → statDist ν.out (noisy C).ideal ≤ ε :=
+        (∀ L, ν.rate L ≤ p) → totalVariationDistance ν.out (noisy C).ideal ≤ ε :=
   localize_toleratesRate C _ hp hlt
 
 end Localize
@@ -1098,7 +1098,7 @@ theorem demo_local_toleratesRate :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (noisy (tower 1 (localized demo (Fintype.equivFin demo.Q).toEmbedding)
         l).C) Unit, (∀ L, ν.rate L ≤ 1 / 100000) →
-        statDist ν.out (PauliFrame.pointDistOn (true, false, true)) ≤ ε := by
+        totalVariationDistance ν.out (PauliFrame.pointDistOn (true, false, true)) ≤ ε := by
   have h := localize_toleratesRate' (I := Unit) demo (p := 1 / 100000) (by norm_num) (by norm_num)
   rwa [noisy_ideal, demo_outcome] at h
 

@@ -36,8 +36,8 @@ integer frames, the action of `SWAP`s on singlet pairs) by kernel `decide`:
 * **three qubits under collective noise** (`U^{⊗3}` for all `U`): the orthonormal basis `frame3`
   of `(ℂ²)^{⊗3}` made of the four Dicke states (spin `3/2`) and the four states `|j, l⟩`
   (spin `1/2`, multiplicity `l ∈ {0, 1}`) realizes `8 = 4·1 + 2·2` (`frame3_isometry`,
-  `frame3_unitary`); in it every `U^{⊗3}` is block diagonal (`frame3_conj_piKron`) and acts on
-  the spin-`1/2` sector as `(det U · U) ⊗ 1` (`piKron_mul_noiselessEncoder3`), so the
+  `frame3_unitary`); in it every `U^{⊗3}` is block diagonal (`frame3_conj_piKronecker`) and acts on
+  the spin-`1/2` sector as `(det U · U) ⊗ 1` (`piKronecker_mul_noiselessEncoder3`), so the
   two-dimensional multiplicity factor is a noiseless qubit (`collectiveNoise3_noiseless`);
 * **encoded computation in the four-qubit DFS** (`DecoherenceFree.singletSpace`, spanned by
   `|s⟩_{12}|s⟩_{34}` and `|s⟩_{13}|s⟩_{24}`): with the orthonormal codewords
@@ -49,7 +49,7 @@ integer frames, the action of `SWAP`s on singlet pairs) by kernel `decide`:
   `(2 SWAP_{23} + SWAP_{12})/√3 = X_L` (`exchange_logicalX`) and the exchange evolution
   `cos θ - i sin θ SWAP_{12}` is the logical rotation `exp(iθ Z_L)`
   (`exchangeGate_swap01_mul_dfs4Encoder`). Collective errors act as `det(U)²`
-  (`piKron_mul_dfs4Encoder`). The exchange operator is the Heisenberg coupling:
+  (`piKronecker_mul_dfs4Encoder`). The exchange operator is the Heisenberg coupling:
   `SWAP = (1 + X⊗X + Y⊗Y + Z⊗Z)/2` (`permOp_swap_eq_heisenberg`).
 
 Qubits are numbered from `0` in Lean (`Fin 4`) and from `1` in the prose: `SWAP_{12}` is
@@ -73,7 +73,8 @@ Qubits are numbered from `0` in Lean (`Fin 4`) and from `1` in the prose: `SWAP_
 * `NoiselessSubsystem.traceSys_blockNoise`: the noiseless factors of a block decomposition.
 * `NoiselessSubsystem.iSup_jointEigenspace_eq_top`, `NoiselessSubsystem.jointEigenspace_orthogonal`,
   `NoiselessSubsystem.jointEigenspace_isDecoherenceFree`: the abelian case.
-* `NoiselessSubsystem.frame3_conj_piKron`, `NoiselessSubsystem.piKron_mul_noiselessEncoder3`,
+* `NoiselessSubsystem.frame3_conj_piKronecker`,
+  `NoiselessSubsystem.piKronecker_mul_noiselessEncoder3`,
   `NoiselessSubsystem.collectiveNoise3_noiseless`: the three-qubit noiseless qubit.
 * `NoiselessSubsystem.permOp_swap01_mul_dfs4Encoder`, `NoiselessSubsystem.exchange_logicalX`,
   `NoiselessSubsystem.exchangeGate_swap01_mul_dfs4Encoder`,
@@ -423,7 +424,7 @@ theorem jointEigenspace_orthogonal {𝓔 : Set (Matrix n n ℂ)} (hstar : ∀ E 
   have hconj : χ E' = star (χ E) := by
     have h1 : star ψ ⬝ᵥ ((E : Matrix n n ℂ)ᴴ *ᵥ ψ) = χ E' * (star ψ ⬝ᵥ ψ) := by
       rw [show ((E : Matrix n n ℂ)ᴴ *ᵥ ψ) = χ E' • ψ from hψ E', dotProduct_smul, smul_eq_mul]
-    rw [star_dotProduct_conjTranspose_mulVec, hψ E, star_smul, smul_dotProduct,
+    rw [star_dotProduct_conjTranspose_mulVec_eq, hψ E, star_smul, smul_dotProduct,
       smul_eq_mul] at h1
     exact (mul_right_cancel₀ hnorm h1).symm
   have h2 : star ψ ⬝ᵥ ((E : Matrix n n ℂ) *ᵥ φ) = χ' E * (star ψ ⬝ᵥ φ) := by
@@ -674,7 +675,7 @@ theorem sum_mul_ket (c : ZMod 2 → ℂ) (z : ZMod 2) : ∑ j, c j * ket j z = c
 
 /-- `U^{⊗3} (|s⟩_{12} |j⟩_3) = det U |s⟩_{12} ⊗ U |j⟩`. -/
 theorem piKron_mulVec_singlet_ket (U : Matrix (ZMod 2) (ZMod 2) ℂ) (j : ZMod 2) :
-    Matrix.piKron (fun _ : Fin 3 ↦ U) *ᵥ (fun x ↦ singlet (x 0) (x 1) * ket j (x 2)) =
+    Matrix.piKronecker (fun _ : Fin 3 ↦ U) *ᵥ (fun x ↦ singlet (x 0) (x 1) * ket j (x 2)) =
       fun y ↦ U.det * (singlet (y 0) (y 1) * U (y 2) j) := by
   have hv : (fun x : Fin 3 → ZMod 2 ↦ singlet (x 0) (x 1) * ket j (x 2)) =
       prodVec ![ket 0, ket 1, ket j] - prodVec ![ket 1, ket 0, ket j] := by
@@ -682,7 +683,7 @@ theorem piKron_mulVec_singlet_ket (U : Matrix (ZMod 2) (ZMod 2) ℂ) (j : ZMod 2
     simp only [prodVec, Fin.prod_univ_three, Pi.sub_apply, singlet]
     simp
     ring
-  rw [hv, mulVec_sub, piKron_mulVec_prodVec, piKron_mulVec_prodVec]
+  rw [hv, mulVec_sub, piKronecker_mulVec_prodVec, piKronecker_mulVec_prodVec]
   funext y
   simp only [prodVec, Fin.prod_univ_three, Pi.sub_apply]
   simp only [Matrix.cons_val, mulVec_ket]
@@ -691,7 +692,7 @@ theorem piKron_mulVec_singlet_ket (U : Matrix (ZMod 2) (ZMod 2) ℂ) (j : ZMod 2
 /-- **Collective noise acts on the spin-`1/2` states as `det U · U` on the spin label only**:
 `U^{⊗3} |j, l⟩ = det U ∑_{j'} U_{j' j} |j', l⟩`, the multiplicity label `l` untouched. -/
 theorem piKron_mulVec_spinHalf (U : Matrix (ZMod 2) (ZMod 2) ℂ) (j : ZMod 2) (l : Fin 2) :
-    Matrix.piKron (fun _ : Fin 3 ↦ U) *ᵥ spinHalf (j, l) =
+    Matrix.piKronecker (fun _ : Fin 3 ↦ U) *ᵥ spinHalf (j, l) =
       fun y ↦ U.det * ∑ j', U j' j * spinHalf (j', l) y := by
   fin_cases l
   · simp only [Fin.zero_eta, spinHalf_zero, piKron_mulVec_singlet_ket]
@@ -710,7 +711,7 @@ theorem piKron_mulVec_spinHalf (U : Matrix (ZMod 2) (ZMod 2) ℂ) (j : ZMod 2) (
         (fun x ↦ F (x ∘ σ₁)) + fun x ↦ F (x ∘ σ₂) := by
       funext x
       simp [F, hσ₁, hσ₂]
-    rw [h1, mulVec_add, piKron_const_mulVec_perm, piKron_const_mulVec_perm,
+    rw [h1, mulVec_add, piKronecker_const_mulVec_perm, piKronecker_const_mulVec_perm,
       piKron_mulVec_singlet_ket]
     funext y
     simp only [Pi.add_apply, Function.comp_apply, hσ₁, hσ₂]
@@ -730,12 +731,12 @@ theorem noiselessEncoder3_apply (x : Fin 3 → ZMod 2) (p : ZMod 2 × Fin 2) :
 /-- **The noiseless qubit of three qubits** (Knill–Laflamme–Viola; Gottesman, Section 18.1): on
 the spin-`1/2` sector `ℂ² ⊗ ℂ²` the collective operator `U^{⊗3}` acts as `(det U · U) ⊗ 1`. It
 acts on the spin factor only; the two-dimensional multiplicity factor is untouched. -/
-theorem piKron_mul_noiselessEncoder3 (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
-    Matrix.piKron (fun _ : Fin 3 ↦ U) * noiselessEncoder3 =
+theorem piKronecker_mul_noiselessEncoder3 (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
+    Matrix.piKronecker (fun _ : Fin 3 ↦ U) * noiselessEncoder3 =
       noiselessEncoder3 * ((U.det • U) ⊗ₖ (1 : Matrix (Fin 2) (Fin 2) ℂ)) := by
   ext x ⟨j, l⟩
-  have hL : (Matrix.piKron (fun _ : Fin 3 ↦ U) * noiselessEncoder3) x (j, l) =
-      (Matrix.piKron (fun _ : Fin 3 ↦ U) *ᵥ spinHalf (j, l)) x * spinHalfNorm l := by
+  have hL : (Matrix.piKronecker (fun _ : Fin 3 ↦ U) * noiselessEncoder3) x (j, l) =
+      (Matrix.piKronecker (fun _ : Fin 3 ↦ U) *ᵥ spinHalf (j, l)) x * spinHalfNorm l := by
     simp only [Matrix.mul_apply, noiselessEncoder3_apply, mulVec, dotProduct, Finset.sum_mul,
       mul_assoc]
   rw [hL, piKron_mulVec_spinHalf, Matrix.mul_apply, Fintype.sum_prod_type]
@@ -765,7 +766,7 @@ theorem effect_of_mul_eq {n p : Type} [Fintype n] [Fintype p] [DecidableEq p] {A
 /-- The three-qubit collective noise channel with Kraus operators `U_k^{⊗3}`. -/
 def collectiveNoise3 {κ : Type} [Fintype κ] (U : κ → Matrix (ZMod 2) (ZMod 2) ℂ) :
     KrausFamily (Fin 3 → ZMod 2) (Fin 3 → ZMod 2) :=
-  ⟨κ, fun k ↦ Matrix.piKron fun _ ↦ U k⟩
+  ⟨κ, fun k ↦ Matrix.piKronecker fun _ ↦ U k⟩
 
 /-- The action `det U_k · U_k` of collective noise on the spin factor of the noiseless qubit. -/
 noncomputable def spinKraus3 {κ : Type} [Fintype κ] (U : κ → Matrix (ZMod 2) (ZMod 2) ℂ) :
@@ -780,7 +781,7 @@ theorem collectiveNoise3_map {κ : Type} [Fintype κ] (U : κ → Matrix (ZMod 2
       noiselessEncoder3 * ((spinKraus3 U).tensorOne (Fin 2)).map ρ * noiselessEncoder3ᴴ := by
   rw [KrausFamily.map_apply, KrausFamily.map_apply, Matrix.mul_sum, Matrix.sum_mul]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  exact conj_of_mul_eq (piKron_mul_noiselessEncoder3 (U k)) ρ
+  exact conj_of_mul_eq (piKronecker_mul_noiselessEncoder3 (U k)) ρ
 
 /-- If the collective channel is trace preserving, so is its action on the spin factor. -/
 theorem spinKraus3_isTP {κ : Type} [Fintype κ] {U : κ → Matrix (ZMod 2) (ZMod 2) ℂ}
@@ -796,7 +797,7 @@ theorem spinKraus3_isTP {κ : Type} [Fintype κ] {U : κ → Matrix (ZMod 2) (ZM
       simp [Matrix.sum_apply, Finset.sum_mul]
     refine Eq.trans ?_ hsum
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have := effect_of_mul_eq (piKron_mul_noiselessEncoder3 (U k)) noiselessEncoder3_isometry
+    have := effect_of_mul_eq (piKronecker_mul_noiselessEncoder3 (U k)) noiselessEncoder3_isometry
     rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.one_mul] at this
     exact this
   rw [hN, Matrix.mul_one, noiselessEncoder3_isometry] at key
@@ -820,11 +821,12 @@ theorem collectiveNoise3_noiseless {κ : Type} [Fintype κ] {U : κ → Matrix (
 of an operator on the spin-`3/2` sector `ℂ^4 ⊗ ℂ^1` and `(det U · U) ⊗ 1` on the spin-`1/2`
 sector `ℂ^2 ⊗ ℂ^2`: the decomposition `ℂ^8 = ℂ^4 ⊗ ℂ^1 ⊕ ℂ^2 ⊗ ℂ^2` of the error algebra
 generated by collective operators. -/
-theorem frame3_conj_piKron (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
-    frame3ᴴ * Matrix.piKron (fun _ : Fin 3 ↦ U) * frame3 =
-      fromBlocks (symmetricEncoder3ᴴ * Matrix.piKron (fun _ : Fin 3 ↦ U) * symmetricEncoder3) 0 0
+theorem frame3_conj_piKronecker (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
+    frame3ᴴ * Matrix.piKronecker (fun _ : Fin 3 ↦ U) * frame3 =
+      fromBlocks (symmetricEncoder3ᴴ * Matrix.piKronecker (fun _ : Fin 3 ↦ U) * symmetricEncoder3)
+          0 0
         ((U.det • U) ⊗ₖ (1 : Matrix (Fin 2) (Fin 2) ℂ)) := by
-  set P := Matrix.piKron (fun _ : Fin 3 ↦ U)
+  set P := Matrix.piKronecker (fun _ : Fin 3 ↦ U)
   have hsub : ∀ {α β : Type} [Fintype α] [Fintype β] (f : α → Fin 4 ⊕ (ZMod 2 × Fin 2))
       (g : β → Fin 4 ⊕ (ZMod 2 × Fin 2)) (i : α) (j : β),
       (frame3ᴴ * P * frame3) (f i) (g j) =
@@ -836,10 +838,10 @@ theorem frame3_conj_piKron (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
     rw [← conjTranspose_conjTranspose symmetricEncoder3, ← conjTranspose_mul, hS,
       conjTranspose_zero]
   have hPV : P * noiselessEncoder3 = noiselessEncoder3 * ((U.det • U) ⊗ₖ 1) :=
-    piKron_mul_noiselessEncoder3 U
+    piKronecker_mul_noiselessEncoder3 U
   have hPV' : Pᴴ * noiselessEncoder3 = noiselessEncoder3 * ((Uᴴ.det • Uᴴ) ⊗ₖ 1) := by
-    rw [show Pᴴ = Matrix.piKron fun _ : Fin 3 ↦ Uᴴ from Matrix.piKron_conjTranspose _]
-    exact piKron_mul_noiselessEncoder3 Uᴴ
+    rw [show Pᴴ = Matrix.piKronecker fun _ : Fin 3 ↦ Uᴴ from Matrix.conjTranspose_piKronecker _]
+    exact piKronecker_mul_noiselessEncoder3 Uᴴ
   ext (w | p) (w' | q)
   · exact hsub Sum.inl Sum.inl w w'
   · rw [hsub Sum.inl Sum.inr w q, fromBlocks_apply₁₂]
@@ -897,10 +899,11 @@ theorem permOp_swap_mul_self (i j : ι) : permOp (Equiv.swap i j) * permOp (Equi
 
 /-- **Exchange interactions commute with collective noise**: `U^{⊗ n} P_σ = P_σ U^{⊗ n}`. -/
 theorem piKron_mul_permOp (U : Matrix (ZMod 2) (ZMod 2) ℂ) (σ : Equiv.Perm ι) :
-    Matrix.piKron (fun _ : ι ↦ U) * permOp σ = permOp σ * Matrix.piKron (fun _ : ι ↦ U) := by
+    Matrix.piKronecker (fun _ : ι ↦ U) * permOp σ = permOp σ * Matrix.piKronecker (fun _ : ι ↦ U)
+        := by
   rw [ext_iff_mulVec]
   intro ψ
-  rw [← mulVec_mulVec, ← mulVec_mulVec, permOp_mulVec, piKron_const_mulVec_perm, permOp_mulVec]
+  rw [← mulVec_mulVec, ← mulVec_mulVec, permOp_mulVec, piKronecker_const_mulVec_perm, permOp_mulVec]
 
 /-- The exchange gate `cos θ - i sin θ P_σ`, equal to `exp(-iθ P_σ)` for a transposition `σ`
 since `P_σ² = 1` (`permOp_swap_mul_self`). -/
@@ -952,7 +955,7 @@ theorem dfs4Encoder_apply (x : Fin 4 → ZMod 2) (i : ZMod 2) :
   have h12 : Real.sqrt 12 = 2 * Real.sqrt 3 := by
     rw [show (12 : ℝ) = 2 ^ 2 * 3 by norm_num, Real.sqrt_mul (by norm_num),
       Real.sqrt_sq (by norm_num)]
-  rcases Matrix.zmod_two_cases i with rfl | rfl
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl
   · simp [dfs4Encoder, normalizedFrame, mul_diagonal, dfs4Norm, h4, div_eq_mul_inv]
   · simp [dfs4Encoder, normalizedFrame, mul_diagonal, dfs4Norm, h12, sqrt3, div_eq_mul_inv]
 
@@ -975,7 +978,7 @@ theorem permOp_swap01_mul_dfs4Encoder :
   rw [permOp_mul_apply, Matrix.mul_neg, Matrix.neg_apply, logicalZ, mul_diagonal,
     dfs4Encoder_apply, dfs4Encoder_apply]
   obtain ⟨h0, h1⟩ := dfs4Z_swap01 x
-  rcases Matrix.zmod_two_cases i with rfl | rfl
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl
   · simp only [↓reduceIte, h0, Int.cast_neg]
     ring
   · simp only [one_ne_zero, ↓reduceIte, h1]
@@ -996,7 +999,7 @@ theorem permOp_swap12_mul_dfs4Encoder :
     exact_mod_cast h1
   have hs := sqrt3_mul_self
   have hne := sqrt3_ne_zero
-  rcases Matrix.zmod_two_cases i with rfl | rfl
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl
   · simp only [dfs4Encoder_apply, logicalZ, logicalX, Matrix.add_apply, Matrix.smul_apply,
       diagonal_apply, Matrix.of_apply, smul_eq_mul]
     simp only [Fin.isValue, ↓reduceIte, h0']
@@ -1050,7 +1053,7 @@ theorem dfs4Encoder_col (i : ZMod 2) :
   have hne := sqrt3_ne_zero
   funext x
   rw [dfs4Encoder_apply]
-  rcases Matrix.zmod_two_cases i with rfl | rfl
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl
   · simp [dfs4Z_zero_cast, div_eq_inv_mul]
   · simp only [one_ne_zero, ↓reduceIte, dfs4Z_one_cast, Pi.sub_apply, Pi.smul_apply,
       smul_eq_mul]
@@ -1058,19 +1061,20 @@ theorem dfs4Encoder_col (i : ZMod 2) :
 
 /-- **The collective errors act on the encoded qubit as the scalar `det(U)²`**: the encoder
 `V` of the four-qubit DFS satisfies `U^{⊗4} V = det(U)² V` for every `2 × 2` matrix `U`. -/
-theorem piKron_mul_dfs4Encoder (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
-    Matrix.piKron (fun _ : Fin 4 ↦ U) * dfs4Encoder = (U.det ^ 2) • dfs4Encoder := by
+theorem piKronecker_mul_dfs4Encoder (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
+    Matrix.piKronecker (fun _ : Fin 4 ↦ U) * dfs4Encoder = (U.det ^ 2) • dfs4Encoder := by
   ext x i
   have hcol := dfs4Encoder_col i
-  have h : (Matrix.piKron (fun _ : Fin 4 ↦ U) * dfs4Encoder) x i =
-      (Matrix.piKron (fun _ : Fin 4 ↦ U) *ᵥ fun y ↦ dfs4Encoder y i) x := by
+  have h : (Matrix.piKronecker (fun _ : Fin 4 ↦ U) * dfs4Encoder) x i =
+      (Matrix.piKronecker (fun _ : Fin 4 ↦ U) *ᵥ fun y ↦ dfs4Encoder y i) x := by
     simp [Matrix.mul_apply, mulVec, dotProduct]
   rw [h, Matrix.smul_apply, show dfs4Encoder x i = (fun y ↦ dfs4Encoder y i) x from rfl, hcol]
   split_ifs
-  · rw [mulVec_smul, piKron_mulVec_singletPairs, smul_comm]
+  · rw [mulVec_smul, piKronecker_mulVec_singletPairs, smul_comm]
     rfl
-  · rw [mulVec_sub, mulVec_smul, mulVec_smul, piKron_mulVec_singletPairs,
-      piKron_mulVec_singletPairs', smul_comm _ (U.det ^ 2), smul_comm _ (U.det ^ 2), ← smul_sub]
+  · rw [mulVec_sub, mulVec_smul, mulVec_smul, piKronecker_mulVec_singletPairs,
+      piKronecker_mulVec_singletPairs', smul_comm _ (U.det ^ 2), smul_comm _ (U.det ^ 2), ←
+          smul_sub]
     rfl
 
 /-- The encoder's range is the four-qubit DFS `singletSpace` against collective noise. -/
@@ -1112,18 +1116,18 @@ def pauliY : Matrix (ZMod 2) (ZMod 2) ℂ :=
 qubits, `SWAP = (1 + X⊗X + Y⊗Y + Z⊗Z) / 2`; so the Heisenberg coupling `J S₁ · S₂` is
 `(J/2) SWAP - J/4`, and evolving under it implements the exchange gates above. -/
 theorem permOp_swap_eq_heisenberg :
-    permOp (Equiv.swap (0 : Fin 2) 1) = (1 / 2 : ℂ) • (1 + Matrix.piKron (fun _ ↦ logicalX) +
-      Matrix.piKron (fun _ ↦ pauliY) + Matrix.piKron (fun _ ↦ logicalZ)) := by
+    permOp (Equiv.swap (0 : Fin 2) 1) = (1 / 2 : ℂ) • (1 + Matrix.piKronecker (fun _ ↦ logicalX) +
+      Matrix.piKronecker (fun _ ↦ pauliY) + Matrix.piKronecker (fun _ ↦ logicalZ)) := by
   have hfun : ∀ u v : Fin 2 → ZMod 2, u = v ↔ u 0 = v 0 ∧ u 1 = v 1 := fun u v ↦
     ⟨fun h ↦ h ▸ ⟨rfl, rfl⟩, fun ⟨h₀, h₁⟩ ↦ funext fun i ↦ by fin_cases i <;> assumption⟩
   ext x y
   simp only [permOp, Matrix.of_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply,
-    Matrix.piKron_apply, Fin.prod_univ_two, hfun, Function.comp_apply, Equiv.swap_apply_left,
+    Matrix.piKronecker_apply, Fin.prod_univ_two, hfun, Function.comp_apply, Equiv.swap_apply_left,
     Equiv.swap_apply_right, logicalX, pauliY, logicalZ, diagonal_apply, smul_eq_mul]
-  rcases Matrix.zmod_two_cases (x 0) with h₁ | h₁ <;>
-    rcases Matrix.zmod_two_cases (x 1) with h₂ | h₂ <;>
-    rcases Matrix.zmod_two_cases (y 0) with h₃ | h₃ <;>
-    rcases Matrix.zmod_two_cases (y 1) with h₄ | h₄ <;>
+  rcases F2.eq_zero_or_eq_one (x 0) with h₁ | h₁ <;>
+    rcases F2.eq_zero_or_eq_one (x 1) with h₂ | h₂ <;>
+    rcases F2.eq_zero_or_eq_one (y 0) with h₃ | h₃ <;>
+    rcases F2.eq_zero_or_eq_one (y 1) with h₄ | h₄ <;>
     simp [h₁, h₂, h₃, h₄] <;> ring_nf
 
 end FourQubits

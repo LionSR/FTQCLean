@@ -139,9 +139,9 @@ theorem checkClock_run (i : Wire) (v : JointKet) (k : (checkClock i).layer.Index
   rw [show (checkClock i).layer.kraus KrausGate.ev k = _ from hm]
   funext p
   let dst : Joint := fun j => flipAt {i} j (p j)
-  have entry (q : Joint) : (Matrix.piKron (fun j => if j = i then checkCX else 1)) p q =
+  have entry (q : Joint) : (Matrix.piKronecker (fun j => if j = i then checkCX else 1)) p q =
       if q = dst then 1 else 0 := by
-    rw [← delta_product q dst, Matrix.piKron_apply]
+    rw [← delta_product q dst, Matrix.piKronecker_apply]
     apply Finset.prod_congr rfl
     intro j _
     by_cases h : j = i

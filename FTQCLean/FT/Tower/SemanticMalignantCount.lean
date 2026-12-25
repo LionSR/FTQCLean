@@ -457,8 +457,9 @@ theorem towerQ_levelReduces_sem (C : Circuit Out) (hC : PrepFirst ∅ C.prog) (k
 theorem towerQ_statDist_le_sem (C : Circuit Out) (hC : PrepFirst ∅ C.prog) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / 206985) (l : ℕ) (ν : AdvNoise (noisy (towerQ C l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (noisy C).ideal ≤ Fintype.card C.L * ((206985 * p) ^ (2 ^ l) / 206985) :=
-  statDist_out_ideal_le_of_levelReduces_sq (Loc := fun k => (towerQ C k).L)
+    totalVariationDistance ν.out (noisy C).ideal ≤ Fintype.card C.L * ((206985 * p) ^ (2 ^ l) /
+        206985) :=
+  totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (towerQ C k).L)
     (fun k => noisy (towerQ C k)) (by norm_num) hp0 hp
     (fun k q _ _ => towerQ_levelReduces_sem C hC k q) l ν hν
 
@@ -472,7 +473,8 @@ the ideal circuit `C`. No hypothesis on the levels: every level reduction is
 theorem towerQ_born_statDist_le_sem (C : Circuit Out) (hC : PrepFirst ∅ C.prog) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / 206985) (l : ℕ) (ν : AdvNoise (qnoisy (towerQ C l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (qnoisy C).ideal ≤ Fintype.card C.L * ((206985 * p) ^ (2 ^ l) / 206985) := by
+    totalVariationDistance ν.out (qnoisy C).ideal ≤ Fintype.card C.L * ((206985 * p) ^ (2 ^ l) /
+        206985) := by
   rw [← advNoiseOfQ_out (prepFirst_towerQ C hC l) ν, qnoisy_ideal, C.bornLaw_zero hC]
   exact towerQ_statDist_le_sem C hC hp0 hp l (advNoiseOfQ ν) hν
 
@@ -502,7 +504,7 @@ theorem towerQ_born_toleratesRate_of_lt_fixedThreshold_sem (C : Circuit Out)
   refine ⟨l₀, fun l hl ν hν => ?_⟩
   have := hl₀ l hl (advNoiseOfQ ν) hν
   rw [advNoiseOfQ_out (prepFirst_towerQ C hC l)] at this
-  change statDist ν.out (qnoisy C).ideal ≤ ε
+  change totalVariationDistance ν.out (qnoisy C).ideal ≤ ε
   rwa [qnoisy_ideal, C.bornLaw_zero hC]
 
 /-- **The semantic threshold of the quantum tower** (Theorem 10.4, Born rule): every
@@ -521,7 +523,7 @@ theorem towerQ_born_exists_level_card_le_pow_nine_sem (C : Circuit Out)
     (hC : PrepFirst ∅ C.prog) {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 206985) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ l : ℕ, (∀ ν : AdvNoise (qnoisy (towerQ C l)) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out (qnoisy C).ideal ≤ ε) ∧
+        totalVariationDistance ν.out (qnoisy C).ideal ≤ ε) ∧
       (Fintype.card (towerQ C l).L : ℝ) ≤ 450 *
         max 1 (Real.log (Fintype.card C.L / (206985 * ε)) / Real.log (1 / (206985 * p))) ^ 9 *
           Fintype.card C.L := by
@@ -532,7 +534,7 @@ theorem towerQ_born_exists_level_card_le_pow_nine_sem (C : Circuit Out)
   refine ⟨l, fun ν hν => ?_, h2⟩
   have := h1 (advNoiseOfQ ν) hν
   rw [advNoiseOfQ_out (prepFirst_towerQ C hC l)] at this
-  change statDist ν.out (qnoisy C).ideal ≤ ε
+  change totalVariationDistance ν.out (qnoisy C).ideal ≤ ε
   rwa [qnoisy_ideal, C.bornLaw_zero hC]
 
 end Tower

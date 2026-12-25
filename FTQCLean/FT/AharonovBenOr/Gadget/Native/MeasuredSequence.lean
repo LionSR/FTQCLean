@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Gadget.Native.ScheduleEvaluation
-import FTQCLean.Quantum.Channel.Operations
+import QICLean.Channel.KrausMap.KrausFamilyComp
+import QICLean.Channel.KrausMap.KrausFamilyMixture
+import QICLean.ManyBody.Sites.Product.ProductFamily
 import FTQCLean.FT.AharonovBenOr.Gadget.Readout.QuantumOutput
 
 /-!

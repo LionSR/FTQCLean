@@ -132,8 +132,8 @@ def pairEquiv (J Y : Type*) : (J → Fin 2 → Y) ≃ (J → Y) × (J → Y) whe
 theorem zipPairs_mulVec_mul_piKron [DecidableEq J] {Y Z : Type*} [Fintype Y] [DecidableEq Y]
     [Fintype Z] [DecidableEq Z]
     (A B : J → Matrix Y Z ℂ) (x : (J → Z) → ℂ) :
-    zipPairs (Matrix.piKron A *ᵥ x) * Matrix.piKron B =
-      Matrix.piKron (fun j => Matrix.piKron ![A j, B j]) * zipPairs x := by
+    zipPairs (Matrix.piKronecker A *ᵥ x) * Matrix.piKronecker B =
+      Matrix.piKronecker (fun j => Matrix.piKronecker ![A j, B j]) * zipPairs x := by
   ext σ z
   rw [Matrix.mul_apply, Matrix.mul_apply]
   simp only [zipPairs, Matrix.of_apply, ite_mul, mul_ite, mul_one, mul_zero, zero_mul,
@@ -141,7 +141,7 @@ theorem zipPairs_mulVec_mul_piKron [DecidableEq J] {Y Z : Type*} [Fintype Y] [De
   rw [← (pairEquiv J Z).symm.sum_comp, Fintype.sum_prod_type]
   rw [Finset.sum_comm]
   rw [Finset.sum_eq_single z]
-  · simp only [Matrix.mulVec, dotProduct, Finset.sum_mul, Matrix.piKron_apply]
+  · simp only [Matrix.mulVec, dotProduct, Finset.sum_mul, Matrix.piKronecker_apply]
     refine Finset.sum_congr rfl fun u _ => ?_
     have h0 : ∀ j, ((pairEquiv J Z).symm (u, z)) j 0 = u j := fun j => rfl
     have h1 : ∀ j, ((pairEquiv J Z).symm (u, z)) j 1 = z j := fun j => rfl
@@ -170,7 +170,8 @@ def pairErrors (X : ι → Type) [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i
     Submodule ℂ (Matrix (J → Fin 2 → ∀ i, X i) (J → Fin 2 → ∀ i, X i) ℂ) :=
   Submodule.span ℂ
     {M | ∃ E : J → Fin 2 → Matrix (∀ i, X i) (∀ i, X i) ℂ,
-      (∀ j c, E j c ∈ siteErrors X (w j c)) ∧ M = Matrix.piKron fun j => Matrix.piKron (E j)}
+      (∀ j c, E j c ∈ ManyBody.weightAtMostOperators X (w j c)) ∧ M = Matrix.piKronecker fun j =>
+          Matrix.piKronecker (E j)}
 
 variable {L : Type} [Fintype L] [DecidableEq L]
 
@@ -181,20 +182,23 @@ theorem zipPairs_mul_mem_pairErrors (U : Matrix (∀ i, X i) L ℂ) {rP rM : J �
     {WM : Matrix (J → ∀ i, X i) (J → ∀ i, X i) ℂ} (hWM : WM ∈ blockErrors X rM)
     (x : (J → L) → ℂ) :
     ∃ W ∈ pairErrors X (fun j => ![rP j, rM j]),
-      zipPairs ((WP * Matrix.piKron fun _ : J => U) *ᵥ x) * (WM * Matrix.piKron fun _ : J => U) =
-        W * Matrix.piKron (fun _ : J => Matrix.piKron fun _ : Fin 2 => U) * zipPairs x := by
+      zipPairs ((WP * Matrix.piKronecker fun _ : J => U) *ᵥ x) * (WM * Matrix.piKronecker fun _ :
+          J => U) =
+        W * Matrix.piKronecker (fun _ : J => Matrix.piKronecker fun _ : Fin 2 => U) * zipPairs x :=
+            by
   induction hWP using Submodule.span_induction with
   | mem M hM =>
     obtain ⟨EP, hEP, rfl⟩ := hM
     induction hWM using Submodule.span_induction with
     | mem N hN =>
       obtain ⟨EM, hEM, rfl⟩ := hN
-      refine ⟨Matrix.piKron fun j => Matrix.piKron ![EP j, EM j],
+      refine ⟨Matrix.piKronecker fun j => Matrix.piKronecker ![EP j, EM j],
         Submodule.subset_span ⟨fun j => ![EP j, EM j], fun j c => ?_, rfl⟩, ?_⟩
       · fin_cases c
         · exact hEP j
         · exact hEM j
-      · rw [Matrix.piKron_mul, Matrix.piKron_mul, zipPairs_mulVec_mul_piKron, Matrix.piKron_mul]
+      · rw [Matrix.piKronecker_mul, Matrix.piKronecker_mul, zipPairs_mulVec_mul_piKron,
+          Matrix.piKronecker_mul]
         congr 2
         funext j
         exact (piKron_fin_two_mul _ _ _).symm
@@ -229,19 +233,22 @@ maps every corrupted encoder of the pairs to a corrupted encoder of the blocks `
 theorem piKron_mul_pairErrors (U : Matrix (∀ i, X i) L ℂ)
     (P : J → Matrix (∀ i, X i) (Fin 2 → ∀ i, X i) ℂ) (M : J → Matrix L (Fin 2 → L) ℂ)
     {w : J → Fin 2 → ℕ} {g : J → ℕ}
-    (hP : ∀ j, ∀ E : Fin 2 → Matrix (∀ i, X i) (∀ i, X i) ℂ, (∀ c, E c ∈ siteErrors X (w j c)) →
-      ∃ F ∈ siteErrors X (g j), P j * Matrix.piKron E * Matrix.piKron (fun _ : Fin 2 => U) =
+    (hP : ∀ j, ∀ E : Fin 2 → Matrix (∀ i, X i) (∀ i, X i) ℂ, (∀ c, E c ∈
+        ManyBody.weightAtMostOperators X (w j c)) →
+      ∃ F ∈ ManyBody.weightAtMostOperators X (g j), P j * Matrix.piKronecker E * Matrix.piKronecker
+          (fun _ : Fin 2 => U) =
         F * U * M j)
     {W : Matrix (J → Fin 2 → ∀ i, X i) (J → Fin 2 → ∀ i, X i) ℂ} (hW : W ∈ pairErrors X w) :
-    ∃ F ∈ blockErrors X g, Matrix.piKron P * W *
-        Matrix.piKron (fun _ : J => Matrix.piKron fun _ : Fin 2 => U) =
-      F * Matrix.piKron (fun _ : J => U) * Matrix.piKron M := by
+    ∃ F ∈ blockErrors X g, Matrix.piKronecker P * W *
+        Matrix.piKronecker (fun _ : J => Matrix.piKronecker fun _ : Fin 2 => U) =
+      F * Matrix.piKronecker (fun _ : J => U) * Matrix.piKronecker M := by
   induction hW using Submodule.span_induction with
   | mem N hN =>
     obtain ⟨E, hE, rfl⟩ := hN
     choose F hF hPF using fun j => hP j (E j) (hE j)
-    refine ⟨Matrix.piKron F, piKron_mem_blockErrors hF, ?_⟩
-    rw [Matrix.piKron_mul, Matrix.piKron_mul, Matrix.piKron_mul, Matrix.piKron_mul]
+    refine ⟨Matrix.piKronecker F, piKron_mem_blockErrors hF, ?_⟩
+    rw [Matrix.piKronecker_mul, Matrix.piKronecker_mul, Matrix.piKronecker_mul,
+        Matrix.piKronecker_mul]
     congr 1
     funext j
     exact hPF j
@@ -291,13 +298,14 @@ theorem IsFTBlockPrep.exists_eq [Nonempty L] {v : (J → L) → ℂ} {Ψ : (J �
   obtain ⟨Y, hY, hrec⟩ := D.exists_block_reconstruct hr
   choose E hE hEY using hY
   choose c hc using h.pcp hr
-  refine ⟨∑ k, c k • Matrix.piKron (fun a => E a (k a)),
+  refine ⟨∑ k, c k • Matrix.piKronecker (fun a => E a (k a)),
     Submodule.sum_mem _ fun k _ => Submodule.smul_mem _ _ (piKron_mem_blockErrors
       fun a => hE a (k a)), ?_⟩
   conv_lhs => rw [hrec Ψ (h.ppp hr)]
   rw [Matrix.sum_mul, Matrix.sum_mulVec]
   refine Finset.sum_congr rfl fun k _ => ?_
-  rw [hc k, Matrix.mulVec_smul, Matrix.smul_mul, Matrix.smul_mulVec, blockEnc, Matrix.piKron_mul,
+  rw [hc k, Matrix.mulVec_smul, Matrix.smul_mul, Matrix.smul_mulVec, blockEnc,
+      Matrix.piKronecker_mul,
     show (fun a => Y a (k a)) = fun a => E a (k a) * D.enc.toMatrix from
       funext fun a => hEY a (k a)]
 
@@ -311,7 +319,8 @@ here it is the definition, with the GPP form proved in `IsBlockToOne.mapsTo`. -/
 def IsBlockToOne (op : Matrix (∀ i, X i) (J → ∀ i, X i) ℂ) (M : Matrix L (J → L) ℂ)
     (s : ℕ) : Prop :=
   ∀ r : J → ℕ, ∑ a, r a + s ≤ t → ∀ E ∈ blockErrors X r,
-    ∃ F ∈ siteErrors X (∑ a, r a + s), op * E * blockEnc D.enc J = F * D.enc.toMatrix * M
+    ∃ F ∈ ManyBody.weightAtMostOperators X (∑ a, r a + s), op * E * blockEnc D.enc J = F *
+        D.enc.toMatrix * M
 
 /-- **GPP of a gadget from several blocks to one**: it maps the states passing the filters `r a`
 of the blocks into the `(∑ a, r a + s)`-filter. -/
@@ -342,11 +351,11 @@ theorem blockEnc_conjTranspose_mul_mul_blockEnc {r : J → ℕ} (hr : ∀ a, r a
   | mem M hM =>
     obtain ⟨E, hE, rfl⟩ := hM
     choose c hc using fun a => D.exists_conjTranspose_enc_mul_mul_enc
-      (siteErrors_mono (hr a) (hE a))
+      (ManyBody.weightAtMostOperators_mono (hr a) (hE a))
     refine ⟨∏ a, c a, ?_⟩
-    rw [blockEnc, Matrix.piKron_conjTranspose, Matrix.piKron_mul, Matrix.piKron_mul]
+    rw [blockEnc, Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul, Matrix.piKronecker_mul]
     simp only [hc]
-    exact piKron_smul_one c
+    exact piKronecker_smul_one c
   | zero => exact ⟨0, by simp⟩
   | add E F _ _ hE hF =>
     obtain ⟨a, ha⟩ := hE
@@ -365,7 +374,8 @@ theorem isBlockToOne_ideal (M : Matrix L (J → L) ℂ) :
   have hra : ∀ a, r a ≤ t := fun a =>
     le_trans (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ a)) (by omega)
   obtain ⟨c, hc⟩ := D.blockEnc_conjTranspose_mul_mul_blockEnc hra hE
-  refine ⟨c • (1 : Matrix (∀ i, X i) (∀ i, X i) ℂ), Submodule.smul_mem _ _ (one_mem_siteErrors _),
+  refine ⟨c • (1 : Matrix (∀ i, X i) (∀ i, X i) ℂ), Submodule.smul_mem _ _
+      (ManyBody.one_mem_weightAtMostOperators _),
     ?_⟩
   calc D.enc.toMatrix * M * (blockEnc D.enc J)ᴴ * E * blockEnc D.enc J
       = D.enc.toMatrix * M * ((blockEnc D.enc J)ᴴ * E * blockEnc D.enc J) := by
@@ -380,11 +390,11 @@ theorem isFTBlockPrep_ideal [Nonempty L] (v : (J → L) → ℂ) :
   refine ⟨fun _ => ?_, fun _ k => ?_⟩
   · rw [blockFilterSpace_eq_errorRange D.enc]
     simpa using mulVec_mem_errorRange (piKron_mem_blockErrors (r := fun _ : J => 0)
-      (E := fun _ => 1) fun _ => one_mem_siteErrors 0) v
+      (E := fun _ => 1) fun _ => ManyBody.one_mem_weightAtMostOperators 0) v
   · obtain ⟨c, hc⟩ := D.blockDec_exists_scalar (B := J) (r := fun _ => 0) (fun _ => Nat.zero_le _)
-      (piKron_mem_blockErrors (E := fun _ => 1) fun _ => one_mem_siteErrors 0) k
+      (piKron_mem_blockErrors (E := fun _ => 1) fun _ => ManyBody.one_mem_weightAtMostOperators 0) k
     refine ⟨c, ?_⟩
-    rw [Matrix.piKron_one, Matrix.mul_one] at hc
+    rw [Matrix.piKronecker_one, Matrix.mul_one] at hc
     rw [Matrix.mulVec_mulVec, hc, Matrix.smul_mulVec, Matrix.one_mulVec]
 
 
@@ -421,8 +431,8 @@ theorem IsFTBlockGate.isFTBlockPrep_blockVec [Nonempty L] [Nonempty J]
   choose G hG hGψ using fun a => (hP a).exists_eq D (hsa a)
   obtain ⟨W, hW, hWe⟩ := h.exists_mul_blockEnc D hb (piKron_mem_blockErrors hG)
   refine ⟨W, hW, ?_⟩
-  have hψ : blockVec ψ = (Matrix.piKron G * blockEnc D.enc J) *ᵥ blockVec v := by
-    rw [blockEnc, Matrix.piKron_mul, piKron_mulVec_blockVec]
+  have hψ : blockVec ψ = (Matrix.piKronecker G * blockEnc D.enc J) *ᵥ blockVec v := by
+    rw [blockEnc, Matrix.piKronecker_mul, piKron_mulVec_blockVec]
     exact congrArg blockVec (funext hGψ)
   rw [hψ, Matrix.mulVec_mulVec, ← Matrix.mul_assoc, hWe, ← Matrix.mulVec_mulVec]
 
@@ -431,7 +441,7 @@ on each block): a product of operators each mapping every state into the `e j`-f
 state of the blocks, entangled or not, into the filter `e j` on every block `j`. -/
 theorem piKron_mulVec_mem_blockFilterSpace (ec : J → Matrix (∀ i, X i) (∀ i, X i) ℂ)
     {e : J → ℕ} (hec : ∀ j, ∀ ψ, ec j *ᵥ ψ ∈ filterSpace C (e j)) (Ψ : (J → ∀ i, X i) → ℂ) :
-    Matrix.piKron ec *ᵥ Ψ ∈ blockFilterSpace C e := by
+    Matrix.piKronecker ec *ᵥ Ψ ∈ blockFilterSpace C e := by
   rw [eq_sum_blockVec Ψ, Matrix.mulVec_sum]
   refine Submodule.sum_mem _ fun τ _ => ?_
   rw [Matrix.mulVec_smul, piKron_mulVec_blockVec]
@@ -441,7 +451,8 @@ theorem piKron_mulVec_mem_blockFilterSpace (ec : J → Matrix (∀ i, X i) (∀ 
 if `ψ = ∑ k, G k enc (c k • m)` with every `G k` an error on at most `s ≤ t` sites, then `ψ`
 satisfies PPP and PCP for `m` with `s` faults. -/
 theorem isFTPrep_of_eq_sum {K : Type*} [Fintype K] {m : L → ℂ} {s : ℕ}
-    {G : K → Matrix (∀ i, X i) (∀ i, X i) ℂ} (hG : ∀ k, G k ∈ siteErrors X s) (c : K → ℂ)
+    {G : K → Matrix (∀ i, X i) (∀ i, X i) ℂ} (hG : ∀ k, G k ∈ ManyBody.weightAtMostOperators X s)
+        (c : K → ℂ)
     {ψ : (∀ i, X i) → ℂ} (hψ : ψ = ∑ k, (G k * D.enc.toMatrix) *ᵥ (c k • m)) :
     D.IsFTPrep m ψ s := by
   subst hψ
@@ -460,13 +471,14 @@ EC branches `ec j` with `e j` faults, after an error of weight `r j` on block `j
 theorem piKron_ec_mul_blockEnc [Nonempty L] {ec : J → Matrix (∀ i, X i) (∀ i, X i) ℂ}
     {e : J → ℕ} (hec : ∀ j, D.IsFTEC (ec j) (e j)) {r : J → ℕ} (hre : ∀ j, r j + e j ≤ t)
     {W : Matrix (J → ∀ i, X i) (J → ∀ i, X i) ℂ} (hW : W ∈ blockErrors X r) :
-    ∃ W' ∈ blockErrors X e, Matrix.piKron ec * W * blockEnc D.enc J = W' * blockEnc D.enc J := by
+    ∃ W' ∈ blockErrors X e, Matrix.piKronecker ec * W * blockEnc D.enc J = W' * blockEnc D.enc J :=
+        by
   induction hW using Submodule.span_induction with
   | mem M hM =>
     obtain ⟨E, hE, rfl⟩ := hM
     choose G hG hGe using fun j => D.exists_ec_mul_enc (hec j) (hE j) (hre j)
-    refine ⟨Matrix.piKron G, piKron_mem_blockErrors hG, ?_⟩
-    rw [blockEnc, Matrix.piKron_mul, Matrix.piKron_mul, Matrix.piKron_mul]
+    refine ⟨Matrix.piKronecker G, piKron_mem_blockErrors hG, ?_⟩
+    rw [blockEnc, Matrix.piKronecker_mul, Matrix.piKronecker_mul, Matrix.piKronecker_mul]
     congr 1
     funext j
     exact hGe j
@@ -488,12 +500,12 @@ theorem blockDec_piKron_ec_mem [Nonempty L] {ec : J → Matrix (∀ i, X i) (∀
     {e : J → ℕ} (hec : ∀ j, D.IsFTEC (ec j) (e j)) {r : J → ℕ} (hre : ∀ j, r j + e j ≤ t)
     {W : Matrix (J → ∀ i, X i) (J → ∀ i, X i) ℂ} (hW : W ∈ blockErrors X r)
     {V : Submodule ℂ ((J → L) → ℂ)} {y : (J → L) → ℂ} (hy : y ∈ V) (k : J → D.dec.Index) :
-    (D.blockDec J).op k *ᵥ (Matrix.piKron ec *ᵥ ((W * blockEnc D.enc J) *ᵥ y)) ∈ V := by
+    (D.blockDec J).op k *ᵥ (Matrix.piKronecker ec *ᵥ ((W * blockEnc D.enc J) *ᵥ y)) ∈ V := by
   obtain ⟨W', hW', hWe⟩ := D.piKron_ec_mul_blockEnc hec hre hW
   obtain ⟨a, ha⟩ := D.blockDec_exists_scalar (fun j => le_trans (Nat.le_add_left _ _) (hre j))
     hW' k
-  have h : (D.blockDec J).op k *ᵥ (Matrix.piKron ec *ᵥ ((W * blockEnc D.enc J) *ᵥ y)) =
-      ((D.blockDec J).op k * (Matrix.piKron ec * W * blockEnc D.enc J)) *ᵥ y := by
+  have h : (D.blockDec J).op k *ᵥ (Matrix.piKronecker ec *ᵥ ((W * blockEnc D.enc J) *ᵥ y)) =
+      ((D.blockDec J).op k * (Matrix.piKronecker ec * W * blockEnc D.enc J)) *ᵥ y := by
     simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc]
   rw [h, hWe, ← Matrix.mul_assoc, ha, Matrix.smul_mulVec, Matrix.one_mulVec]
   exact V.smul_mem a hy
@@ -554,9 +566,9 @@ errors on at most `w 0` sites of the data block and `w 1` sites of the magic blo
 state; it is not assumed to be a fault-tolerant preparation. -/
 theorem TeleSlot.mul_piKron [Nonempty L] {O : Type} (S : D.TeleSlot O) {w : Fin 2 → ℕ}
     (hw : w 0 + w 1 + S.faults ≤ t) (E : Fin 2 → Matrix (∀ i, X i) (∀ i, X i) ℂ)
-    (hE : ∀ c, E c ∈ siteErrors X (w c)) :
-    ∃ F ∈ siteErrors X (w 0 + w 1 + S.sG + S.sC),
-      S.op * Matrix.piKron E * Matrix.piKron (fun _ : Fin 2 => D.enc.toMatrix) =
+    (hE : ∀ c, E c ∈ ManyBody.weightAtMostOperators X (w c)) :
+    ∃ F ∈ ManyBody.weightAtMostOperators X (w 0 + w 1 + S.sG + S.sC),
+      S.op * Matrix.piKronecker E * Matrix.piKronecker (fun _ : Fin 2 => D.enc.toMatrix) =
         F * D.enc.toMatrix * S.logical := by
   unfold TeleSlot.faults at hw
   have hsum : ∑ a, w a = w 0 + w 1 := Fin.sum_univ_two w
@@ -567,8 +579,8 @@ theorem TeleSlot.mul_piKron [Nonempty L] {O : Type} (S : D.TeleSlot O) {w : Fin 
     (f := w 0 + w 1 + S.sG) (by omega) hW
   obtain ⟨F', hF', hCF⟩ := S.isFT_corr.exists_mul_enc D (w := w 0 + w 1 + S.sG) (by omega) hF
   refine ⟨F', hF', ?_⟩
-  calc S.op * Matrix.piKron E * Matrix.piKron (fun _ : Fin 2 => D.enc.toMatrix)
-      = S.corr * (contractTwo (S.meas S.ρ) * (S.gate * Matrix.piKron E *
+  calc S.op * Matrix.piKronecker E * Matrix.piKronecker (fun _ : Fin 2 => D.enc.toMatrix)
+      = S.corr * (contractTwo (S.meas S.ρ) * (S.gate * Matrix.piKronecker E *
           blockEnc D.enc (Fin 2))) := by
         simp only [TeleSlot.op, blockEnc, Matrix.mul_assoc]
     _ = S.corr * (contractTwo (S.meas S.ρ) * W * blockEnc D.enc (Fin 2) * S.U₂) := by
@@ -589,13 +601,13 @@ blocks, apply the teleportation slots (steps 4–5) and the gadget `Dop` from th
 block (steps 6–7). -/
 noncomputable def distillOp {O : Type} (S : J → D.TeleSlot O) (ΨP : (J → ∀ i, X i) → ℂ)
     (Dop : Matrix (∀ i, X i) (J → ∀ i, X i) ℂ) : Matrix (∀ i, X i) (J → ∀ i, X i) ℂ :=
-  Dop * Matrix.piKron (fun j => (S j).op) * zipPairs ΨP
+  Dop * Matrix.piKronecker (fun j => (S j).op) * zipPairs ΨP
 
 /-- **The logical circuit of steps 3–7**: the same circuit on the logical qubits, with the logical
 data state `xP`, the logical slot maps and the logical map `Mdec` of the last gadget. -/
 noncomputable def distillLogical {O : Type} (S : J → D.TeleSlot O) (xP : (J → L) → ℂ)
     (Mdec : Matrix L (J → L) ℂ) : Matrix L (J → L) ℂ :=
-  Mdec * Matrix.piKron (fun j => (S j).logical) * zipPairs xP
+  Mdec * Matrix.piKronecker (fun j => (S j).logical) * zipPairs xP
 
 omit [DecidableEq J] in
 theorem le_of_sum_le {f : J → ℕ} {s t : ℕ} (h : ∑ j, f j + s ≤ t) (j : J) : f j ≤ t :=
@@ -621,7 +633,7 @@ theorem distillOp_mul_blockEnc [Nonempty L] {O : Type} (S : J → D.TeleSlot O)
     (hD : D.IsBlockToOne Dop Mdec sD)
     {rM : J → ℕ} {WM : Matrix (J → ∀ i, X i) (J → ∀ i, X i) ℂ} (hWM : WM ∈ blockErrors X rM)
     (hbud : ∑ j, (rP j + rM j + (S j).faults) + sD ≤ t) :
-    ∃ G ∈ siteErrors X (∑ j, (rP j + rM j + (S j).sG + (S j).sC) + sD),
+    ∃ G ∈ ManyBody.weightAtMostOperators X (∑ j, (rP j + rM j + (S j).sG + (S j).sC) + sD),
       distillOp S ΨP Dop * WM * blockEnc D.enc J =
         G * D.enc.toMatrix * distillLogical S xP Mdec := by
   have hrP : ∀ j, rP j ≤ t := fun j => by
@@ -645,15 +657,16 @@ theorem distillOp_mul_blockEnc [Nonempty L] {O : Type} (S : J → D.TeleSlot O)
   obtain ⟨G, hG, hGe⟩ := hD g hgsum F hF
   refine ⟨G, hG, ?_⟩
   calc distillOp S ((WP * blockEnc D.enc J) *ᵥ xP) Dop * WM * blockEnc D.enc J
-      = Dop * (Matrix.piKron (fun j => (S j).op) * (zipPairs ((WP * blockEnc D.enc J) *ᵥ xP) *
+      = Dop * (Matrix.piKronecker (fun j => (S j).op) * (zipPairs ((WP * blockEnc D.enc J) *ᵥ xP) *
           (WM * blockEnc D.enc J))) := by
         simp only [distillOp, Matrix.mul_assoc]
-    _ = Dop * (Matrix.piKron (fun j => (S j).op) * W *
-          Matrix.piKron (fun _ : J => Matrix.piKron fun _ : Fin 2 => D.enc.toMatrix)) *
+    _ = Dop * (Matrix.piKronecker (fun j => (S j).op) * W *
+          Matrix.piKronecker (fun _ : J => Matrix.piKronecker fun _ : Fin 2 => D.enc.toMatrix)) *
           zipPairs xP := by
         rw [blockEnc, hzip]
         simp only [Matrix.mul_assoc]
-    _ = Dop * F * blockEnc D.enc J * (Matrix.piKron (fun j => (S j).logical) * zipPairs xP) := by
+    _ = Dop * F * blockEnc D.enc J * (Matrix.piKronecker (fun j => (S j).logical) * zipPairs xP) :=
+        by
         rw [hFe, blockEnc]
         simp only [Matrix.mul_assoc]
     _ = G * D.enc.toMatrix * distillLogical S xP Mdec := by
@@ -670,30 +683,32 @@ theorem distillOp_isFTPrep_of_mul_blockEnc [Nonempty L] {O : Type} (S : J → D.
     {Dop : Matrix (∀ i, X i) (J → ∀ i, X i) ℂ} {Mdec : Matrix L (J → L) ℂ}
     {ec : J → Matrix (∀ i, X i) (∀ i, X i) ℂ} {e : J → ℕ} {σ : ℕ}
     (hec : ∀ j, D.IsFTEC (ec j) (e j)) (he : ∀ j, e j ≤ t)
-    (hop : ∀ E : J → Matrix (∀ i, X i) (∀ i, X i) ℂ, (∀ j, E j ∈ siteErrors X (e j)) →
-      ∃ G ∈ siteErrors X σ, distillOp S ΨP Dop * Matrix.piKron E * blockEnc D.enc J =
-        G * D.enc.toMatrix * distillLogical S xP Mdec)
+    (hop : ∀ E : J → Matrix (∀ i, X i) (∀ i, X i) ℂ,
+      (∀ j, E j ∈ ManyBody.weightAtMostOperators X (e j)) →
+      ∃ G ∈ ManyBody.weightAtMostOperators X σ,
+        distillOp S ΨP Dop * Matrix.piKronecker E * blockEnc D.enc J =
+          G * D.enc.toMatrix * distillLogical S xP Mdec)
     (Ψin : (J → ∀ i, X i) → ℂ) {V : Submodule ℂ ((J → L) → ℂ)}
-    (hV : ∀ k, (D.blockDec J).op k *ᵥ (Matrix.piKron ec *ᵥ Ψin) ∈ V) {m : L → ℂ}
+    (hV : ∀ k, (D.blockDec J).op k *ᵥ (Matrix.piKronecker ec *ᵥ Ψin) ∈ V) {m : L → ℂ}
     (hm : ∀ y ∈ V, ∃ c : ℂ, distillLogical S xP Mdec *ᵥ y = c • m) :
-    D.IsFTPrep m (distillOp S ΨP Dop *ᵥ (Matrix.piKron ec *ᵥ Ψin)) σ := by
+    D.IsFTPrep m (distillOp S ΨP Dop *ᵥ (Matrix.piKronecker ec *ᵥ Ψin)) σ := by
   have hmem := piKron_mulVec_mem_blockFilterSpace ec (C := C) (e := e)
     (fun j ψ => (hec j).ecrp (he j) ψ) Ψin
   obtain ⟨Y, hY, hrec⟩ := D.exists_block_reconstruct he
   choose E hE hEY using hY
-  set Ψ' := Matrix.piKron ec *ᵥ Ψin
-  have hterm : ∀ k : J → D.dec.Index, ∃ G ∈ siteErrors X σ, ∃ c : ℂ,
-        distillOp S ΨP Dop *ᵥ (Matrix.piKron (fun a => Y a (k a)) *ᵥ
+  set Ψ' := Matrix.piKronecker ec *ᵥ Ψin
+  have hterm : ∀ k : J → D.dec.Index, ∃ G ∈ ManyBody.weightAtMostOperators X σ, ∃ c : ℂ,
+        distillOp S ΨP Dop *ᵥ (Matrix.piKronecker (fun a => Y a (k a)) *ᵥ
           ((D.blockDec J).op k *ᵥ Ψ')) = (G * D.enc.toMatrix) *ᵥ (c • m) := by
     intro k
     obtain ⟨G, hG, hGe⟩ := hop _ fun a => hE a (k a)
     obtain ⟨c, hc⟩ := hm _ (hV k)
     refine ⟨G, hG, c, ?_⟩
-    calc distillOp S ΨP Dop *ᵥ (Matrix.piKron (fun a => Y a (k a)) *ᵥ
+    calc distillOp S ΨP Dop *ᵥ (Matrix.piKronecker (fun a => Y a (k a)) *ᵥ
           ((D.blockDec J).op k *ᵥ Ψ'))
-        = (distillOp S ΨP Dop * Matrix.piKron (fun a => E a (k a)) * blockEnc D.enc J) *ᵥ
+        = (distillOp S ΨP Dop * Matrix.piKronecker (fun a => E a (k a)) * blockEnc D.enc J) *ᵥ
             ((D.blockDec J).op k *ᵥ Ψ') := by
-          rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, blockEnc, Matrix.piKron_mul,
+          rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, blockEnc, Matrix.piKronecker_mul,
             show (fun a => E a (k a) * D.enc.toMatrix) = fun a => Y a (k a) from
               funext fun a => (hEY a (k a)).symm]
       _ = (G * D.enc.toMatrix) *ᵥ (distillLogical S xP Mdec *ᵥ ((D.blockDec J).op k *ᵥ Ψ')) := by
@@ -721,10 +736,10 @@ theorem distillOp_isFTPrep [Nonempty L] {O : Type} (S : J → D.TeleSlot O)
     (hD : D.IsBlockToOne Dop Mdec sD) {ec : J → Matrix (∀ i, X i) (∀ i, X i) ℂ} {e : J → ℕ}
     (hec : ∀ j, D.IsFTEC (ec j) (e j)) (Ψin : (J → ∀ i, X i) → ℂ)
     {V : Submodule ℂ ((J → L) → ℂ)}
-    (hV : ∀ k, (D.blockDec J).op k *ᵥ (Matrix.piKron ec *ᵥ Ψin) ∈ V) {m : L → ℂ}
+    (hV : ∀ k, (D.blockDec J).op k *ᵥ (Matrix.piKronecker ec *ᵥ Ψin) ∈ V) {m : L → ℂ}
     (hm : ∀ y ∈ V, ∃ c : ℂ, distillLogical S xP Mdec *ᵥ y = c • m)
     (hbud : ∑ j, (rP j + e j + (S j).faults) + sD ≤ t) :
-    D.IsFTPrep m (distillOp S ΨP Dop *ᵥ (Matrix.piKron ec *ᵥ Ψin))
+    D.IsFTPrep m (distillOp S ΨP Dop *ᵥ (Matrix.piKronecker ec *ᵥ Ψin))
       (∑ j, (rP j + e j + (S j).sG + (S j).sC) + sD) := by
   refine distillOp_isFTPrep_of_mul_blockEnc S hec (fun j => ?_)
     (fun E hE => distillOp_mul_blockEnc S hP hD (piKron_mem_blockErrors hE) hbud) Ψin hV hm
@@ -884,9 +899,9 @@ theorem slot_phase (x o : F2) :
 /-- A product of matrices vanishing off the diagonal is diagonal. -/
 theorem piKron_eq_diagonal {J : Type*} [Fintype J] (A : J → Matrix F2 F2 ℂ)
     (hA : ∀ j a b, a ≠ b → A j a b = 0) :
-    Matrix.piKron A = Matrix.diagonal fun x => ∏ j, A j (x j) (x j) := by
+    Matrix.piKronecker A = Matrix.diagonal fun x => ∏ j, A j (x j) (x j) := by
   ext x y
-  rw [Matrix.piKron_apply, Matrix.diagonal_apply]
+  rw [Matrix.piKronecker_apply, Matrix.diagonal_apply]
   split_ifs with h
   · rw [h]
   · obtain ⟨j, hj⟩ := Function.ne_iff.mp h
@@ -945,13 +960,13 @@ noncomputable def kappa (b : Q15 → F2) : ℂ :=
 the global phase `kappa b`: on the logical qubits of the 15 data and 15 magic blocks, with the
 outcomes `b`, the product of the slot maps after pairing with `|+̄⟩` is `kappa b • rest b`. -/
 theorem pairLogical_mulVec (b : Q15 → F2) (y : (Q15 → F2) → ℂ) :
-    (Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ (y ∘ eQ) =
+    (Matrix.piKronecker (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ (y ∘ eQ) =
       kappa b • ((rest b *ᵥ y) ∘ eQ) := by
   funext z
   rw [← Matrix.mulVec_mulVec, Matrix.mulVec, dotProduct]
   set σs : Q15 → Fin 2 → L1 := fun j => ![z j, (fun _ => b j) + z j]
   rw [Finset.sum_eq_single σs]
-  · rw [zipPairs_mulVec, Matrix.piKron_apply]
+  · rw [zipPairs_mulVec, Matrix.piKronecker_apply]
     simp only [slotLogical_apply, σs, Matrix.cons_val_zero, Matrix.cons_val_one, and_self,
       ite_true, mul_one, Function.comp_apply, Pi.smul_apply, smul_eq_mul, rest_mulVec]
     have hz : (fun j => z j) = z := rfl
@@ -968,7 +983,7 @@ theorem pairLogical_mulVec (b : Q15 → F2) (y : (Q15 → F2) → ℂ) :
     ring
   · intro σ _ hσ
     obtain ⟨j, hj⟩ := Function.ne_iff.mp hσ
-    rw [Matrix.piKron_apply, Finset.prod_eq_zero (Finset.mem_univ j), zero_mul]
+    rw [Matrix.piKronecker_apply, Finset.prod_eq_zero (Finset.mem_univ j), zero_mul]
     rw [slotLogical_apply]
     have : ¬ (σ j 0 = z j ∧ σ j 1 = (fun _ => b j) + z j) := fun h => hj (by
       funext c
@@ -982,13 +997,13 @@ theorem pairLogical_mulVec (b : Q15 → F2) (y : (Q15 → F2) → ℂ) :
 `protocol132Kraus b` of `FTQCLean.Codes.Quantum.DistillationHilbert`) on the logical qubits, up
 to the global phase `kappa b`. -/
 theorem distillLogical_mulVec (b : Q15 → F2) (y : (Q15 → F2) → ℂ) :
-    (decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ (y ∘ eQ) =
+    (decL * Matrix.piKronecker (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ (y ∘ eQ) =
       kappa b • ((protocol132Kraus b *ᵥ y) ∘ e1) := by
   have h : ((rest b *ᵥ y) ∘ eQ) ∘ eQ.symm = rest b *ᵥ y := by
     funext x
     simp only [Function.comp_apply, Equiv.apply_symm_apply]
-  have h2 : (decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ (y ∘ eQ) =
-      decL *ᵥ ((Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ (y ∘ eQ)) := by
+  have h2 : (decL * Matrix.piKronecker (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ (y ∘ eQ) =
+      decL *ᵥ ((Matrix.piKronecker (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ (y ∘ eQ)) := by
     rw [Matrix.mul_assoc, Matrix.mulVec_mulVec]
   rw [h2, pairLogical_mulVec, Matrix.mulVec_smul, decL, Matrix.submatrix_mulVec_equiv, h,
     protocol132Kraus_eq, Matrix.mulVec_mulVec]
@@ -1065,7 +1080,8 @@ most two blocks, the logical circuit of the Steane slots outputs a multiple of `
 (`protocol132Kraus_mulVec_of_local` through `distillLogical_mulVec`). -/
 theorem localMagic_distillLogical {E : Finset Q15} (hE : E.card ≤ 2) (b : Q15 → F2) :
     ∀ y ∈ localMagic E, ∃ c : ℂ,
-      (decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ y = c • magicL := by
+      (decL * Matrix.piKronecker (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ y = c • magicL :=
+          by
   intro y hy
   induction hy using Submodule.span_induction with
   | mem v hv =>
@@ -1098,7 +1114,7 @@ theorem steane_distillOp_mulVec (S : Q15 → SlotBranch) {ΨP : (Q15 → Fin 7 �
     {rM : Q15 → ℕ} {WM : Matrix (Q15 → Fin 7 → F2) (Q15 → Fin 7 → F2) ℂ}
     (hWM : WM ∈ blockErrors (fun _ : Fin 7 => F2) rM)
     (hbud : ∑ j, (rP j + rM j + (S j).faults) + sD ≤ 1) (y : (Q15 → F2) → ℂ) :
-    ∃ G ∈ siteErrors (fun _ : Fin 7 => F2)
+    ∃ G ∈ ManyBody.weightAtMostOperators (fun _ : Fin 7 => F2)
         (∑ j, (rP j + rM j + (S j).cx.s + (S j).corr.s) + sD),
       IdealDecoder.distillOp (fun j => (S j).toSlot (z := z) (hMin := hMin) hZ hX) ΨP Dop *ᵥ
           ((WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15) *ᵥ (y ∘ eQ)) =
@@ -1126,11 +1142,11 @@ theorem steane_distill_isFTPrep (S : Q15 → SlotBranch) {ΨP : (Q15 → Fin 7 �
     (ec : Q15 → KnillBranch) (Ψin : (Q15 → Fin 7 → F2) → ℂ) {E : Finset Q15}
     (hE : E.card ≤ 2)
     (hV : ∀ k, ((F.toIdealDecoder z hMin steane_distGE).blockDec Q15).op k *ᵥ
-      (Matrix.piKron (fun j => (ec j).op) *ᵥ Ψin) ∈ localMagic E)
+      (Matrix.piKronecker (fun j => (ec j).op) *ᵥ Ψin) ∈ localMagic E)
     (hbud : ∑ j, (rP j + (ec j).Φ.card + (S j).faults) + sD ≤ 1) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
       (IdealDecoder.distillOp (fun j => (S j).toSlot (z := z) (hMin := hMin) hZ hX) ΨP Dop *ᵥ
-        (Matrix.piKron (fun j => (ec j).op) *ᵥ Ψin))
+        (Matrix.piKronecker (fun j => (ec j).op) *ᵥ Ψin))
       (∑ j, (rP j + (ec j).Φ.card + (S j).cx.s + (S j).corr.s) + sD) :=
   IdealDecoder.distillOp_isFTPrep (fun j => (S j).toSlot (z := z) (hMin := hMin) hZ hX) hP
     hD
@@ -1149,7 +1165,7 @@ theorem steane_distillOp_ofZ (S : Q15 → SlotBranch) {ΨP : (Q15 → Fin 7 → 
     {rM : Q15 → ℕ} {WM : Matrix (Q15 → Fin 7 → F2) (Q15 → Fin 7 → F2) ℂ}
     (hWM : WM ∈ blockErrors (fun _ : Fin 7 => F2) rM)
     (hbud : ∑ j, (rP j + rM j + (S j).faults) + sD ≤ 1) (e : Q15 → F2) :
-    ∃ G ∈ siteErrors (fun _ : Fin 7 => F2)
+    ∃ G ∈ ManyBody.weightAtMostOperators (fun _ : Fin 7 => F2)
         (∑ j, (rP j + rM j + (S j).cx.s + (S j).corr.s) + sD), ∃ c : ℂ,
       IdealDecoder.distillOp (fun j => (S j).toSlot (z := z) (hMin := hMin) hZ hX) ΨP Dop *ᵥ
           ((WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15) *ᵥ
@@ -1187,7 +1203,7 @@ theorem steane_distill_isFTPrep_of_enc (S : Q15 → SlotBranch) {ΨP : (Q15 → 
     (hbud : ∑ j, (rP j + (ec j).Φ.card + (S j).faults) + sD ≤ 1) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
       (IdealDecoder.distillOp (fun j => (S j).toSlot (z := z) (hMin := hMin) hZ hX) ΨP Dop *ᵥ
-        (Matrix.piKron (fun j => (ec j).op) *ᵥ
+        (Matrix.piKronecker (fun j => (ec j).op) *ᵥ
           ((WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15) *ᵥ y)))
       (∑ j, (rP j + (ec j).Φ.card + (S j).cx.s + (S j).corr.s) + sD) :=
   steane_distill_isFTPrep hZ hX S hP hD ec _ hE
@@ -1215,7 +1231,7 @@ theorem steane_distill_hypotheses :
             (blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15)ᴴ) decL 0 ∧
         ∀ ec : Q15 → KnillBranch, (∀ j, (ec j).Φ.card ≤ 1) → ∀ k,
           ((F.toIdealDecoder z hMin steane_distGE).blockDec Q15).op k *ᵥ
-            (Matrix.piKron (fun j => (ec j).op) *ᵥ
+            (Matrix.piKronecker (fun j => (ec j).op) *ᵥ
               (blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15 *ᵥ
                 ((Clifford.transversalT Q15 *ᵥ plusState Q15) ∘ eQ))) ∈ localMagic ∅ := by
   obtain ⟨F, hZ, hX, hMin⟩ := exists_frame_transversal
@@ -1227,8 +1243,8 @@ theorem steane_distill_hypotheses :
   have h1 : (1 : Matrix (Q15 → Fin 7 → F2) (Q15 → Fin 7 → F2) ℂ) ∈
       blockErrors (fun _ : Fin 7 => F2) (fun _ : Q15 => 0) := by
     have := piKron_mem_blockErrors (X := fun _ : Fin 7 => F2) (r := fun _ : Q15 => 0)
-      (E := fun _ => 1) fun _ => one_mem_siteErrors 0
-    rwa [Matrix.piKron_one] at this
+      (E := fun _ => 1) fun _ => ManyBody.one_mem_weightAtMostOperators 0
+    rwa [Matrix.piKronecker_one] at this
   have h := IdealDecoder.blockDec_piKron_ec_mem (F.toIdealDecoder z hMin steane_distGE)
     (fun j => (ec j).isFTEC) (r := fun _ => 0) (fun j => by simpa using hec j) h1
     (magic_mem_localMagic ∅) k

@@ -3,359 +3,451 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Links
+import FTQCLean.FT.Threshold.NoisyCircuit
+import FTQCLean.Semantics.CircuitBridge
+import Mathlib.Data.List.NodupEquivFin
 
 /-!
-# Bit circuits: a circuit model of elementary locations for concatenation
+# Self-similar stabilizer circuits under Pauli noise
 
-The multi-level threshold theorem (Gottesman, Theorem 10.4 and Theorem 14.7, with the tower of
-Definition 14.9) needs a class of circuits that is closed under the fault-tolerant simulation
-`C ↦ FT(C)` of Definition 10.6: the locations of `FT(C)` must again be elementary locations of a
-circuit of the same kind, so that `FT(FT(C))` can be formed. The Pauli-frame gadgets of
-`FTQCLean.FT.FrameGadgets` and `FTQCLean.FT.ExRec` are abstract (an output frame and a set of
-faulty locations per branch), so they supply one level only. This file defines a concrete class
-of circuits of elementary locations, with its noise model, for which the concatenated simulation
-of `FTQCLean.FT.Tower.Repetition` is again a circuit of the class.
+This file sets up a family of circuits that is closed under one level of encoding, so that the
+threshold theorem can be applied to a tower of encodings of one circuit.
 
-## The model (the bit-flip model)
+## Design
 
-* **Locations.** A circuit acts on bits `Q` (qubits in the computational basis) and a perfectly
-  reliable classical register `K`. Its elementary locations (`BitTower.Instr`) are: one-bit gates
-  whose output may depend on the classical register (preparation of `|0⟩`, `X`, wait, classically
-  controlled `X`, …: `Instr.prep`, `Instr.xGate`, `Instr.wait`, `Instr.ctrlX`), two-bit gates on
-  two distinct bits (`Instr.cnot`, `Instr.swap`, and any map of two bits, such as `NAND`), and a
-  non-destructive `Z` measurement into a register cell. A circuit is a list of locations with
-  pairwise distinct labels of a finite type `L`, every label occurring (`BitTower.BitCircuit`).
-  Classical processing (the controls, and the readout of the outcome from the final register) is
-  noiseless, as in Gottesman's model (Section 10.1). All bits start in `|0⟩`.
-* **Faults.** A faulty location (`BitTower.Instr.apply` with `some v`) outputs arbitrary bits on its
-  support, and a faulty measurement in addition records an arbitrary bit. The realizations of a
-  fault path `Φ` are all assignments of such arbitrary outputs to the locations of `Φ`, the other
-  locations acting ideally (`BitTower.noisy`); an adversarial local stochastic noise
-  (`AdvNoise`, Definition 14.1) chooses the fault path and the faulty outputs, even correlated.
-* **Quantum and classical readings.** Classically, these are arbitrary circuits of one- and
-  two-bit gates with classical feedback (universal, with `NAND`), with noisy gates and wires
-  (von Neumann's setting). Quantumly, on computational basis states, the reversible ones are the
-  quantum circuits of `|0⟩` preparations, `X`, `CNOT`, `SWAP`, classically controlled `X`s and
-  `Z` measurements, and the faults are those that map computational basis states to computational
-  basis states (bit flips, resets and measurement errors, combined arbitrarily). This is the
-  restriction of the bit-flip model, and it is explicit: phase errors, faults creating
-  superpositions and gates on more than two bits (`Toffoli`) are not covered.
+**Circuits.** A circuit acts on a finite set `Q` of qubits, all initialized to `|0⟩`. It has a
+finite set of *locations*, listed in time order, and every location is one elementary operation
+on one or two of the qubits: preparation of `|0⟩` or `|+⟩`, wait, the Hadamard gate `H`, the
+phase gate `S`, the controlled-NOT, or the measurement of `Z` or of `X` on one qubit
+(Gottesman, Definition 10.1). The classical output is a function of the measurement record,
+computed without error; this is where decoding and Pauli-frame tracking happen. Preparation of
+`|0⟩` is the identity on a qubit not used before, and preparation of `|+⟩` is `H` on such a
+qubit, so a circuit is a non-adaptive stabilizer circuit in the sense of
+`FTQCLean.Circuit.Dem` with one instruction per location.
 
-## The wiring
+**Faults.** A fault at a location is a Pauli operator on the qubits of the location, applied
+after the operation, and before it for a measurement. A realization of the circuit with fault
+path `Φ` is a choice of such Pauli operators, the identity outside `Φ`; mixing realizations over
+a hidden variable gives classically correlated Pauli noise, the noise of the Steane models of
+this library. The outcome distribution of a realization is the genuine quantum one: the
+probability of each branch of the noisy circuit on the input `|0…0⟩`, pushed forward to the
+classical output (`FlatCircuit.toFaultedQICCircuit`).
 
-The *links* of a circuit (`BitTower.Link`) are the pieces of wire of a bit between a location and
-the next location acting on that bit (`BitTower.nextUse`); a bit that is not used again has no
-outgoing link. `BitTower.wiring` is the circuit graph as a `DagExRec.Wiring`, so that the
-extended rectangles, Procedure 14.1 and the disjoint witnesses of `FTQCLean.FT.ExRec.MultiBlock`
-apply verbatim. Every location has at most two incoming and two outgoing links
-(`BitTower.deg_wiring_le`).
+**Pauli frames.** Since every operation is Clifford and every fault a Pauli operator, the noisy
+measurement record is the ideal record plus a flip determined by the faults alone
+(Delfosse–Paetznick, Proposition 1; `FlatCircuit.toFaultedQICCircuit_kraus_eq`). Recording
+outcomes per location, the outcome distribution of a realization with faults `F` is
+`x ↦ ∑ s, P(s) [post (s + flip F) = x]`, where `P` is the law of the ideal record
+(`Circ.out_eq`). This is the bridge between the Pauli-frame bookkeeping of fault-tolerant gadgets
+and the quantum output distribution.
+
+**Encoding.** One level of encoding (`FTQCLean.FT.Tower.Compile`) replaces every location by a
+fixed circuit fragment on code blocks and ancillas followed by error correction on every block
+it leaves, and composes the classical output with the decoder; the result is again a circuit of
+the same kind with the same output type, so the encoding can be iterated.
+
+Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Chapter 10
+(Definitions 10.1, 10.2 and 10.9) and Section 14.3; Aliferis–Gottesman–Preskill,
+quant-ph/0504218, §§3–5.
+
+**Scope restriction:** the operations are the stabilizer operations listed above (no
+non-Clifford gate), faults are Pauli operators (classically correlated Pauli noise, not
+arbitrary local stochastic noise with arbitrary faulty operations), and the circuit is
+non-adaptive, all corrections being tracked classically in the output map.
 
 ## Main definitions
 
-* `BitTower.Instr`, `BitTower.Instr.apply`, `BitTower.run`: locations and their semantics.
-* `BitTower.firstUse`, `BitTower.nextUse`, `BitTower.outs`, `BitTower.Link`, `BitTower.wiring`.
-* `BitTower.BitCircuit`: a circuit of the class, with its readout.
-* `BitTower.noisy`: the circuit as a `NoisyCircuit`.
+* `FTQCLean.Tower.Kind`, `FTQCLean.Tower.Op`: the elementary operations.
+* `FTQCLean.Tower.Frag`: locations in time order with their operations, on a fixed set of qubits.
+* `FTQCLean.Tower.Circ`: a circuit with its qubits, locations and classical output map.
+* `FTQCLean.Tower.Frag.WellFormed`: every qubit is prepared once before use and not used after
+  measurement.
+* `FTQCLean.Tower.Frag.flip`, `FTQCLean.Tower.Frag.recLaw`: the flip of the record caused by
+  faults, and the law of the ideal record.
+* `FTQCLean.Tower.Circ.out`: the outcome distribution of the circuit with given faults.
+* `FTQCLean.Tower.pauliModel`: the circuit as a `NoisyCircuit`.
 
 ## Main statements
 
-* `BitTower.lpos_lt_of_nextUse`: links go forward in time.
-* `BitTower.link_eq_of_cons_eq`: a location has at most one incoming link per bit.
-* `BitTower.deg_wiring_le`: every location has at most four links.
-
-Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
-31 March 2026), Section 10.1 (the model of locations), Definitions 10.2, 10.6, 14.1, 14.2 and
-Section 14.7.
+* `FTQCLean.Tower.Circ.out_eq`: the outcome distribution is the ideal law shifted by the flip.
+* `FTQCLean.Tower.Circ.isProbDist_out`: outcome distributions are probability distributions.
+* `FTQCLean.Tower.Frag.flip_eq_sum`, `FTQCLean.Tower.Frag.flip_add`: the flip is linear in the
+  faults.
 -/
 
-open Finset
+open Finset Matrix QuantumCircuit FTQCLean.Semantics
 
-namespace BitTower
+namespace FTQCLean.Tower
 
-/-! ### Elementary locations and their semantics -/
+/-! ### Operations -/
 
-/-- **An elementary location** of a bit circuit on the bits `Q` with the classical register `K`:
-a one-bit gate whose output may depend on the classical register (preparation of `|0⟩`, `X`,
-wait, classically controlled `X`, …), a two-bit gate on two distinct bits (`CNOT`, `SWAP`, …,
-and in the classical reading any map of two bits, such as `NAND`), and a non-destructive `Z`
-measurement of a bit into a register cell. -/
-inductive Instr (Q K : Type) where
-  /-- The one-bit gate on `q`: its new value is `f r b`, for the register `r` and its old value
-  `b`. -/
-  | gate (q : Q) (f : (K → Bool) → Bool → Bool)
-  /-- The two-bit gate on the distinct bits `a` and `b`: their new values are `g (x a) (x b)`. -/
-  | gate2 (a b : Q) (h : a ≠ b) (g : Bool → Bool → Bool × Bool)
-  /-- The `Z` measurement of `q`, recorded in the cell `c`. -/
-  | meas (q : Q) (c : K)
+/-- The kinds of elementary operations of a stabilizer circuit (Gottesman, Definition 10.1). -/
+inductive Kind
+  /-- Preparation of `|0⟩`. -/
+  | prep0
+  /-- Preparation of `|+⟩`. -/
+  | prepPlus
+  /-- Wait (the identity). -/
+  | wait
+  /-- The Hadamard gate. -/
+  | H
+  /-- The phase gate. -/
+  | S
+  /-- The controlled-NOT; qubit `0` is the control and qubit `1` the target. -/
+  | cnot
+  /-- Destructive measurement of `Z`. -/
+  | measZ
+  /-- Destructive measurement of `X`. -/
+  | measX
+  deriving DecidableEq
 
-/-- The faulty output of a location: the bits it outputs on its (at most two) bits, the second
-one being the recorded bit for a measurement. -/
-abbrev Fault : Type := Bool × Bool
+namespace Kind
 
-/-- The state of a bit circuit: the bits and the classical register. -/
-@[ext]
-structure St (Q K : Type) where
-  /-- The bits. -/
-  x : Q → Bool
-  /-- The classical register. -/
-  r : K → Bool
+instance : Fintype Kind where
+  elems := {prep0, prepPlus, wait, H, S, cnot, measZ, measX}
+  complete k := by cases k <;> simp
 
-/-- The initial state: all bits in `|0⟩`, the register cleared. -/
-def St.init {Q K : Type} : St Q K :=
-  ⟨fun _ => false, fun _ => false⟩
+/-- The number of qubits an operation of a kind acts on. -/
+def arity : Kind → ℕ
+  | cnot => 2
+  | _ => 1
 
-namespace Instr
+theorem arity_le_two (k : Kind) : k.arity ≤ 2 := by cases k <;> decide
 
-variable {Q K : Type}
+theorem arity_pos (k : Kind) : 0 < k.arity := by cases k <;> decide
 
-/-- **Preparation** of `|0⟩`. -/
-def prep (q : Q) : Instr Q K :=
-  gate q fun _ _ => false
+/-- Measurements. -/
+def IsMeas : Kind → Prop
+  | measZ | measX => True
+  | _ => False
 
-/-- **The `X` gate.** -/
-def xGate (q : Q) : Instr Q K :=
-  gate q fun _ b => !b
+instance : DecidablePred IsMeas := fun k => by cases k <;> unfold IsMeas <;> infer_instance
 
-/-- **The wait location.** -/
-def wait (q : Q) : Instr Q K :=
-  gate q fun _ b => b
+/-- Preparations. -/
+def IsPrep : Kind → Prop
+  | prep0 | prepPlus => True
+  | _ => False
 
-/-- **The classically controlled `X`**, applied when the control `f` of the register holds. -/
-def ctrlX (q : Q) (f : (K → Bool) → Bool) : Instr Q K :=
-  gate q fun r b => xor b (f r)
+instance : DecidablePred IsPrep := fun k => by cases k <;> unfold IsPrep <;> infer_instance
 
-/-- **The `CNOT`** with control `a` and target `b`. -/
-def cnot (a b : Q) (h : a ≠ b) : Instr Q K :=
-  gate2 a b h fun x y => (x, xor y x)
+/-- The number of code blocks an operation of a kind leaves: none for a measurement, otherwise
+all the blocks it acts on. -/
+def outArity (k : Kind) : ℕ := if k.IsMeas then 0 else k.arity
 
-/-- **The `SWAP`** of `a` and `b`. -/
-def swap (a b : Q) (h : a ≠ b) : Instr Q K :=
-  gate2 a b h fun x y => (y, x)
+theorem outArity_le_arity (k : Kind) : k.outArity ≤ k.arity := by
+  unfold outArity; split_ifs <;> omega
 
-/-- The bits the location acts on. -/
-def supp : Instr Q K → List Q
-  | gate q _ => [q]
-  | gate2 a b _ _ => [a, b]
-  | meas q _ => [q]
+end Kind
 
-theorem supp_nodup (ins : Instr Q K) : ins.supp.Nodup := by
-  cases ins with
-  | gate2 a b h g => simp [supp, h]
-  | _ => simp [supp]
+/-- An elementary operation on the qubits `Q`: its kind and the qubits it acts on. -/
+structure Op (Q : Type) where
+  /-- The kind of the operation. -/
+  kind : Kind
+  /-- The qubits of the operation, without repetition. -/
+  qubit : Fin kind.arity ↪ Q
 
-theorem length_supp_le (ins : Instr Q K) : ins.supp.length ≤ 2 := by
-  cases ins <;> simp [supp]
+namespace Op
 
-section Bits
+variable {Q Q' : Type}
 
-variable [DecidableEq Q]
+/-- Relabelling the qubits of an operation along an injective map. -/
+def map (e : Q ↪ Q') (o : Op Q) : Op Q' := ⟨o.kind, o.qubit.trans e⟩
 
-/-- The ideal action on the bits, the classical register being `r`. -/
-def qact : Instr Q K → (K → Bool) → (Q → Bool) → Q → Bool
-  | gate q f, r, x => Function.update x q (f r (x q))
-  | gate2 a b _ g, _, x =>
-    Function.update (Function.update x a (g (x a) (x b)).1) b (g (x a) (x b)).2
-  | meas _ _, _, x => x
+@[simp] theorem map_kind (e : Q ↪ Q') (o : Op Q) : (o.map e).kind = o.kind := rfl
 
-/-- The action of the faulty location on the bits: arbitrary outputs on its support. -/
-def qfault : Instr Q K → Fault → (Q → Bool) → Q → Bool
-  | gate q _, v, x => Function.update x q v.1
-  | gate2 a b _ _, v, x => Function.update (Function.update x a v.1) b v.2
-  | meas q _, v, x => Function.update x q v.1
+/-- The qubits of an operation. -/
+def support [DecidableEq Q] (o : Op Q) : Finset Q := univ.map o.qubit
 
-theorem qact_of_notMem {ins : Instr Q K} {q : Q} (h : q ∉ ins.supp) (r : K → Bool)
-    (x : Q → Bool) : ins.qact r x q = x q := by
-  cases ins <;> simp_all [supp, qact]
+theorem support_map [DecidableEq Q] [DecidableEq Q'] (e : Q ↪ Q') (o : Op Q) :
+    (o.map e).support = o.support.map e := by
+  ext x
+  simp only [support, map, Function.Embedding.trans_apply, mem_map, mem_univ, true_and]
+  exact ⟨fun ⟨a, h⟩ => ⟨_, ⟨a, rfl⟩, h.2⟩, fun ⟨_, ⟨a, rfl⟩, h⟩ => ⟨a, mem_univ _, h⟩⟩
 
-theorem qfault_of_notMem {ins : Instr Q K} {q : Q} (h : q ∉ ins.supp) (v : Fault)
-    (x : Q → Bool) : ins.qfault v x q = x q := by
-  cases ins <;> simp_all [supp, qfault]
+theorem qubit_zero_ne_one (q : Fin Kind.cnot.arity ↪ Q) :
+    q ⟨0, by decide⟩ ≠ q ⟨1, by decide⟩ :=
+  q.injective.ne (by decide)
 
-/-- The ideal action on a bit of the support depends only on the bits of the support. -/
-theorem qact_congr {ins : Instr Q K} {q : Q} (hq : q ∈ ins.supp) (r : K → Bool)
-    {x y : Q → Bool} (h : ∀ q' ∈ ins.supp, x q' = y q') : ins.qact r x q = ins.qact r y q := by
-  cases ins with
-  | gate q₀ f => simp_all [supp, qact]
-  | gate2 a b hab g =>
-    simp only [supp, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-      forall_eq] at hq h
-    simp only [qact, Function.update_apply]
-    rcases hq with rfl | rfl <;> simp [h.1, h.2]
-  | meas q₀ c₀ => simp_all [supp, qact]
+/-- The circuit instruction of an operation. Preparations act on a qubit not used before, which
+is in the state `|0⟩`: preparation of `|0⟩` is the identity and preparation of `|+⟩` is `H`. -/
+def instr (o : Op Q) [DecidableEq Q] : CircuitInstr Q :=
+  match o with
+  | ⟨.prep0, _⟩ => .gate (.pauli 1)
+  | ⟨.prepPlus, q⟩ => .gate (.H (q ⟨0, by decide⟩))
+  | ⟨.wait, _⟩ => .gate (.pauli 1)
+  | ⟨.H, q⟩ => .gate (.H (q ⟨0, by decide⟩))
+  | ⟨.S, q⟩ => .gate (.S (q ⟨0, by decide⟩))
+  | ⟨.cnot, q⟩ => .gate (.CNOT (q ⟨0, by decide⟩) (q ⟨1, by decide⟩) (qubit_zero_ne_one q))
+  | ⟨.measZ, q⟩ => .mpp (Pauli.Z (q ⟨0, by decide⟩))
+  | ⟨.measX, q⟩ => .mpp (Pauli.X (q ⟨0, by decide⟩))
 
-end Bits
+end Op
 
-section Register
+/-! ### Fragments and circuits -/
 
-variable [DecidableEq K]
+/-- Locations in time order with their operations, on the qubits `Q`. -/
+structure Frag (Q : Type) where
+  /-- The locations. -/
+  Loc : Type
+  [fintypeLoc : Fintype Loc]
+  [decEqLoc : DecidableEq Loc]
+  /-- The operation at a location. -/
+  op : Loc → Op Q
+  /-- The locations in time order. -/
+  order : List Loc
+  nodup : order.Nodup
+  mem_order : ∀ l, l ∈ order
 
-/-- The ideal action on the register: a measurement records its bit. -/
-def ract : Instr Q K → (Q → Bool) → (K → Bool) → K → Bool
-  | meas q c, x, r => Function.update r c (x q)
-  | _, _, r => r
+attribute [instance] Frag.fintypeLoc Frag.decEqLoc
 
-/-- The action of the faulty location on the register: a faulty measurement records an arbitrary
-bit. -/
-def rfault : Instr Q K → Fault → (K → Bool) → K → Bool
-  | meas _ c, v, r => Function.update r c v.2
-  | _, _, r => r
-
-end Register
-
-variable [DecidableEq Q] [DecidableEq K]
-
-/-- The location with the classical register `rc` read by its gate given, ideal (`none`) or
-faulty with the outputs `v` (`some v`). -/
-def applyC (ins : Instr Q K) : Option Fault → (K → Bool) → St Q K → St Q K
-  | none, rc, s => ⟨ins.qact rc s.x, ins.ract s.x s.r⟩
-  | some v, _, s => ⟨ins.qfault v s.x, ins.rfault v s.r⟩
-
-/-- **The semantics of a location**, ideal (`none`) or faulty (`some v`). -/
-def apply (ins : Instr Q K) (o : Option Fault) (s : St Q K) : St Q K :=
-  ins.applyC o s.r s
-
-theorem applyC_x_of_notMem {ins : Instr Q K} {q : Q} (h : q ∉ ins.supp) (o : Option Fault)
-    (rc : K → Bool) (s : St Q K) : (ins.applyC o rc s).x q = s.x q := by
-  cases o with
-  | none => exact qact_of_notMem h rc s.x
-  | some v => exact qfault_of_notMem h v s.x
-
-end Instr
-
-/-! ### Circuits as lists of labelled locations -/
-
-section Lists
-
-variable {Q K L : Type} [DecidableEq Q] [DecidableEq K]
-
-/-- **The run of a circuit**: the locations act in order, the location labelled `l` with the
-fault `F l` (`none` when it is not faulty). -/
-def run (P : List (L × Instr Q K)) (F : L → Option Fault) (s : St Q K) : St Q K :=
-  P.foldl (fun s x => x.2.apply (F x.1) s) s
-
-@[simp]
-theorem run_nil (F : L → Option Fault) (s : St Q K) : run [] F s = s := rfl
-
-@[simp]
-theorem run_cons (x : L × Instr Q K) (P : List (L × Instr Q K)) (F : L → Option Fault)
-    (s : St Q K) : run (x :: P) F s = run P F (x.2.apply (F x.1) s) := rfl
-
-theorem run_append (P P' : List (L × Instr Q K)) (F : L → Option Fault) (s : St Q K) :
-    run (P ++ P') F s = run P' F (run P F s) := by
-  simp [run, List.foldl_append]
-
-/-- The run depends only on the faults of the labels of the circuit. -/
-theorem run_congr {P : List (L × Instr Q K)} {F G : L → Option Fault}
-    (h : ∀ x ∈ P, F x.1 = G x.1) (s : St Q K) : run P F s = run P G s := by
-  induction P generalizing s with
-  | nil => rfl
-  | cons x P ih =>
-    rw [run_cons, run_cons, h x List.mem_cons_self]
-    exact ih (fun y hy => h y (List.mem_cons_of_mem _ hy)) _
-
-end Lists
-
-section Wiring
-
-variable {Q K L : Type}
-
-instance : HasSupp (Instr Q K) Q := ⟨Instr.supp⟩
-
-@[simp]
-theorem hasSupp_supp (ins : Instr Q K) : HasSupp.supp ins = ins.supp := rfl
-
-/-- **Every location has at most four links**: at most two incoming (one per bit) and two
-outgoing. -/
-theorem deg_wiring_le [DecidableEq Q] [DecidableEq L] [Fintype Q] [Fintype L]
-    {P : List (L × Instr Q K)} (hP : (P.map Prod.fst).Nodup) (j : L) :
-    (wiring P hP).deg j ≤ 4 :=
-  deg_wiring_le_of Instr.length_supp_le hP j
-
-end Wiring
-
-/-! ### Bit circuits and their noise -/
-
-/-- **A bit circuit** with outcomes in `Out`: bits `Q`, a classical register `K`, a program of
-locations with pairwise distinct labels of the finite type `L`, every label occurring, and a
-noiseless classical readout of the outcome from the final register. -/
-structure BitCircuit (Out : Type) where
-  /-- The bits. -/
+/-- A circuit with classical output in `Out`: qubits, locations in time order and the classical
+output as a function of the measurement outcome recorded at every location (the outcome is `0`
+at a location that is not a measurement). -/
+structure Circ (Out : Type) where
+  /-- The qubits. -/
   Q : Type
-  /-- The cells of the classical register. -/
-  K : Type
-  /-- The labels of the locations. -/
-  L : Type
   [fintypeQ : Fintype Q]
   [decEqQ : DecidableEq Q]
-  [decEqK : DecidableEq K]
-  [fintypeL : Fintype L]
-  [decEqL : DecidableEq L]
-  /-- The locations, in the order in which they act. -/
-  prog : List (L × Instr Q K)
-  /-- Distinct locations have distinct labels. -/
-  nodup : (prog.map Prod.fst).Nodup
-  /-- Every label is the label of a location. -/
-  complete : ∀ l : L, l ∈ prog.map Prod.fst
-  /-- The classical readout of the outcome. -/
-  readout : (K → Bool) → Out
+  /-- The locations and their operations. -/
+  frag : Frag Q
+  /-- The classical output as a function of the measurement record. -/
+  post : (frag.Loc → F2) → Out
 
-attribute [instance] BitCircuit.fintypeQ BitCircuit.decEqQ BitCircuit.decEqK
-  BitCircuit.fintypeL BitCircuit.decEqL
+attribute [instance] Circ.fintypeQ Circ.decEqQ
 
-namespace BitCircuit
+/-- The locations of a circuit. -/
+abbrev Circ.Loc {Out : Type} (C : Circ Out) : Type := C.frag.Loc
 
-variable {Out : Type}
+namespace Frag
 
-/-- The number of locations of a bit circuit is the length of its program. -/
-theorem card_L (C : BitCircuit Out) : Fintype.card C.L = C.prog.length := by
-  classical
-  rw [← List.length_map (f := Prod.fst), ← List.toFinset_card_of_nodup C.nodup, ← card_univ]
+variable {Q : Type} [Fintype Q] [DecidableEq Q] (P : Frag Q)
+
+/-- The flat stabilizer circuit of a fragment: one instruction per location, in time order. -/
+def flat : FlatCircuit Q := P.order.map fun l => (P.op l).instr
+
+omit [Fintype Q] in
+theorem length_flat : P.flat.length = P.order.length := List.length_map _
+
+/-- The instruction step of a location. -/
+def step (l : P.Loc) : Fin P.flat.length :=
+  Fin.cast P.length_flat.symm ((P.nodup.getEquivOfForallMemList P.order P.mem_order).symm l)
+
+omit [Fintype Q] in
+theorem step_injective : Function.Injective P.step := by
+  intro a b h
+  have h' := congrArg (Fin.cast P.length_flat) h
+  simp only [step, Fin.cast_cast, Fin.cast_eq_self] at h'
+  exact (P.nodup.getEquivOfForallMemList P.order P.mem_order).symm.injective h'
+
+/-- The step at which the fault of a location is injected: after the operation, and before it
+for a measurement. -/
+def faultStep (l : P.Loc) : Fin (P.flat.length + 1) :=
+  if (P.op l).kind.IsMeas then (P.step l).castSucc else (P.step l).succ
+
+/-- The Pauli operators injected at every step for faults `F` at the locations (only the
+symplectic class matters, so the faults are given as symplectic vectors). -/
+def stepFault (F : P.Loc → Symp Q F2) (t : Fin (P.flat.length + 1)) : Pauli Q :=
+  GenPauli.ofSymp (∑ l with P.faultStep l = t, F l)
+
+/-- The measurement record per location: the outcome of the measurement performed at a
+location, and `0` at a location that is not a measurement. -/
+def locRecord (r : Fin P.flat.numMeas → F2) (l : P.Loc) : F2 :=
+  ∑ m with P.flat.measStep m = P.step l, r m
+
+omit [Fintype Q] in
+theorem locRecord_add (r r' : Fin P.flat.numMeas → F2) :
+    P.locRecord (r + r') = P.locRecord r + P.locRecord r' := by
+  funext l
+  simp [locRecord, sum_add_distrib]
+
+/-- The flip of the measurement record caused by the faults `F`. -/
+def flip (F : P.Loc → Symp Q F2) : P.Loc → F2 :=
+  P.locRecord (P.flat.recordShift (P.stepFault F) 0)
+
+omit [Fintype Q] in
+theorem locRecord_sum {α : Type*} (t : Finset α) (r : α → Fin P.flat.numMeas → F2) :
+    P.locRecord (∑ a ∈ t, r a) = ∑ a ∈ t, P.locRecord (r a) := by
+  funext l
+  simp only [locRecord, Finset.sum_apply]
+  exact sum_comm
+
+/-- The flip of the measurement record caused by the single fault `v` at the location `l`. -/
+def flipAt (l : P.Loc) (v : Symp Q F2) : P.Loc → F2 :=
+  P.locRecord (P.flat.pauliFlipVec (P.faultStep l) (GenPauli.ofSymp v))
+
+/-- **Linearity of the flip** (Delfosse–Paetznick, Proposition 1): the flip caused by faults at
+several locations is the sum of the flips caused by each of them. -/
+theorem flip_eq_sum (F : P.Loc → Symp Q F2) : P.flip F = ∑ l, P.flipAt l (F l) := by
+  rw [flip, FlatCircuit.recordShift_eq_sum_pauliFlipVec, add_zero]
+  simp only [stepFault, FlatCircuit.pauliFlipVec_sum]
+  simp only [flipAt]
+  rw [← P.locRecord_sum]
   congr 1
-  ext l
-  simp only [mem_univ, List.mem_toFinset, true_iff]
-  exact C.complete l
+  rw [← sum_fiberwise_of_maps_to (g := P.faultStep) (s := univ) (t := univ)
+    (fun _ _ => mem_univ _) fun l => P.flat.pauliFlipVec (P.faultStep l) (GenPauli.ofSymp (F l))]
+  refine sum_congr rfl fun t _ => sum_congr rfl fun l hl => ?_
+  rw [(mem_filter.mp hl).2]
 
-/-- The wiring of a bit circuit. -/
-abbrev wiring (C : BitCircuit Out) : DagExRec.Wiring C.L (Link C.prog) :=
-  BitTower.wiring C.prog C.nodup
+theorem flipAt_add (l : P.Loc) (v w : Symp Q F2) :
+    P.flipAt l (v + w) = P.flipAt l v + P.flipAt l w := by
+  have h := P.flat.pauliFlipVec_sum (P.faultStep l) (univ : Finset (Fin 2)) ![v, w]
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
+  rw [flipAt, flipAt, flipAt, h, P.locRecord_add]
 
-/-- The final state of a run with the faults `F`. -/
-def final (C : BitCircuit Out) (F : C.L → Option Fault) : St C.Q C.K :=
-  run C.prog F St.init
+@[simp] theorem flipAt_zero (l : P.Loc) : P.flipAt l 0 = 0 := by
+  have h := P.flipAt_add l 0 0
+  rw [add_zero] at h
+  exact (add_eq_left.mp h.symm)
 
-/-- The outcome of a run with the faults `F`. -/
-def outcome (C : BitCircuit Out) (F : C.L → Option Fault) : Out :=
-  C.readout (C.final F).r
+theorem flip_add (F F' : P.Loc → Symp Q F2) : P.flip (F + F') = P.flip F + P.flip F' := by
+  simp only [flip_eq_sum, Pi.add_apply, flipAt_add, sum_add_distrib]
 
-/-- A choice of faulty outputs confined to the fault path `Φ`: the locations outside `Φ` are
-ideal. -/
-def Confined (C : BitCircuit Out) (Φ : Finset C.L) (F : C.L → Option Fault) : Prop :=
-  ∀ l, l ∉ Φ → F l = none
+@[simp] theorem flip_zero : P.flip 0 = 0 := by
+  simp [flip_eq_sum]
 
-end BitCircuit
+/-- The input state `|0…0⟩⟨0…0|`. -/
+noncomputable def ρ₀ : Matrix (Q → F2) (Q → F2) ℂ :=
+  vecMulVec (Pi.single 0 1) (star (Pi.single 0 1))
 
-variable {Out : Type} [Fintype Out] [DecidableEq Out]
+/-- The probability of the measurement record `r` in the ideal circuit. -/
+noncomputable def law (r : Fin P.flat.numMeas → F2) : ℝ :=
+  (FlatCircuit.branchOp P.flat r * ρ₀ * (FlatCircuit.branchOp P.flat r)ᴴ).trace.re
 
-open PauliFrame in
-/-- **The noisy bit circuit**: a realization confined to the fault path `Φ` is an arbitrary
-choice of faulty outputs at the locations of `Φ`, the other locations being ideal; its outcome is
-the readout of the final register. The ideal outcome is the outcome without faults. -/
-def noisy (C : BitCircuit Out) : NoisyCircuit C.L Out where
-  Real Φ := {F : C.L → Option Fault // C.Confined Φ F}
-  out F := pointDistOn (C.outcome F.val)
-  ideal := pointDistOn (C.outcome fun _ => none)
-  isProbDist_out _ := isProbDist_pointDistOn _
-  isProbDist_ideal := isProbDist_pointDistOn _
-  out_empty F := by
-    have : F.val = fun _ => none := funext fun l => F.property l (notMem_empty l)
-    change pointDistOn (C.outcome F.val) = _
-    rw [this]
+/-- The law of the ideal measurement record, recorded per location. -/
+noncomputable def recLaw (s : P.Loc → F2) : ℝ :=
+  ∑ r with P.locRecord r = s, P.law r
 
-theorem noisy_out (C : BitCircuit Out) {Φ : Finset C.L} (F : (noisy C).Real Φ) :
-    (noisy C).out F = PauliFrame.pointDistOn (C.outcome F.val) := rfl
+/-- Faults confined to the fault path `Φ` and acting on the qubits of their locations. -/
+def Adm (Φ : Finset P.Loc) (F : P.Loc → Symp Q F2) : Prop :=
+  (∀ l ∉ Φ, F l = 0) ∧ ∀ l, Symp.support (F l) ⊆ (P.op l).support
 
-theorem noisy_ideal (C : BitCircuit Out) :
-    (noisy C).ideal = PauliFrame.pointDistOn (C.outcome fun _ => none) := rfl
+theorem Adm.eq_zero {F : P.Loc → Symp Q F2} (h : P.Adm ∅ F) : F = 0 :=
+  funext fun l => h.1 l (notMem_empty l)
 
-end BitTower
+theorem Adm.mono {Φ Ψ : Finset P.Loc} {F : P.Loc → Symp Q F2} (h : P.Adm Φ F) (hΦΨ : Φ ⊆ Ψ) :
+    P.Adm Ψ F :=
+  ⟨fun l hl => h.1 l fun h' => hl (hΦΨ h'), h.2⟩
+
+/-- The locations acting on the qubit `q`, in time order. -/
+def touching (q : Q) : List P.Loc := P.order.filter fun l => q ∈ (P.op l).support
+
+/-- A fragment is *well formed* if on every qubit the first operation is a preparation, no later
+operation is a preparation, and no operation follows a measurement: every qubit is prepared
+once, before it is used, and is not used after it is measured (Gottesman, Definition 10.1). -/
+def WellFormed : Prop :=
+  ∀ q, (∀ h : 0 < (P.touching q).length, (P.op ((P.touching q)[0])).kind.IsPrep) ∧
+    ∀ (i j : ℕ) (hi : i < (P.touching q).length) (hj : j < (P.touching q).length), i < j →
+      ¬ (P.op ((P.touching q)[j])).kind.IsPrep ∧ ¬ (P.op ((P.touching q)[i])).kind.IsMeas
+
+theorem measHermitian_flat : FlatCircuit.MeasHermitian P.flat := by
+  unfold flat
+  generalize P.order = l
+  induction l with
+  | nil => trivial
+  | cons a l ih =>
+    rcases h : P.op a with ⟨k, q⟩
+    cases k <;> simp only [List.map_cons, h, Op.instr, FlatCircuit.MeasHermitian] <;>
+      first
+      | exact ih
+      | exact ⟨Pauli.isHermitian_Z _, ih⟩
+      | exact ⟨Pauli.isHermitian_X _, ih⟩
+
+end Frag
+
+/-! ### Outcome distributions -/
+
+namespace Circ
+
+variable {Out : Type} [Fintype Out] [DecidableEq Out] (C : Circ Out)
+
+/-- The noisy circuit with faults `F`, as a circuit of `QICLean`. -/
+abbrev faulted (F : C.Loc → Symp C.Q F2) :
+    Circuit (Geometry.subsets C.Q) (StabGate C.Q) (QubitSystem C.Q) (QubitSystem C.Q) :=
+  FlatCircuit.toFaultedQICCircuit C.frag.flat (C.frag.stepFault F)
+
+/-- The classical output of a branch of the noisy circuit with faults `F`. -/
+abbrev readout (F : C.Loc → Symp C.Q F2) (p : (C.faulted F).Index) : Out :=
+  C.post (C.frag.locRecord (FlatCircuit.rawFaultedReadout C.frag.flat (C.frag.stepFault F) p))
+
+/-- The outcome distribution of the circuit with faults `F` at its locations: the probability of
+every classical output of the noisy circuit on the input `|0…0⟩`. -/
+noncomputable def out (F : C.Loc → Symp C.Q F2) (x : Out) : ℝ :=
+  (C.faulted F).outcomeProb StabGate.ev (C.readout F) Frag.ρ₀ x
+
+omit [Fintype Out] [DecidableEq Out] in
+theorem outcomeProb_raw (F : C.Loc → Symp C.Q F2) (r : Fin C.frag.flat.numMeas → F2) :
+    (C.faulted F).outcomeProb StabGate.ev
+        (FlatCircuit.rawFaultedReadout C.frag.flat (C.frag.stepFault F)) Frag.ρ₀ r =
+      C.frag.law (r + C.frag.flat.recordShift (C.frag.stepFault F) 0) := by
+  refine Circuit.outcomeProb_of_bijective StabGate.ev (C.faulted F)
+    (FlatCircuit.rawFaultedReadout_bijective _ _) (ρ := Frag.ρ₀)
+    (f := fun r => C.frag.law (r + C.frag.flat.recordShift (C.frag.stepFault F) 0))
+    (fun p => ?_) r
+  rw [Circuit.prob, FlatCircuit.toFaultedQICCircuit_kraus_eq,
+    trace_mul_left_unitary (Pauli.toMatrix_mem_unitaryGroup _)]
+  rfl
+
+omit [Fintype Out] in
+/-- **The noisy outcome distribution is the ideal law shifted by the flip of the faults**: with
+faults `F`, the probability of the output `x` is the probability under the ideal record law that
+the output of the ideal record plus the flip caused by `F` is `x` (Delfosse–Paetznick,
+Proposition 1, through `FlatCircuit.toFaultedQICCircuit_kraus_eq`). -/
+theorem out_eq (F : C.Loc → Symp C.Q F2) (x : Out) :
+    C.out F x = ∑ s, C.frag.recLaw s * if C.post (s + C.frag.flip F) = x then 1 else 0 := by
+  set sh := C.frag.flat.recordShift (C.frag.stepFault F) 0
+  have h1 : C.out F x = ∑ r with C.post (C.frag.locRecord r) = x, C.frag.law (r + sh) := by
+    unfold out
+    rw [show C.readout F = (fun r => C.post (C.frag.locRecord r)) ∘
+        FlatCircuit.rawFaultedReadout C.frag.flat (C.frag.stepFault F) from rfl,
+      outcomeProb_comp_of_bijective StabGate.ev _ (FlatCircuit.rawFaultedReadout_bijective _ _)]
+    exact sum_congr rfl fun r _ => C.outcomeProb_raw F r
+  have h2 : ∑ r with C.post (C.frag.locRecord r) = x, C.frag.law (r + sh) =
+      ∑ r, C.frag.law r * if C.post (C.frag.locRecord r + C.frag.flip F) = x then 1 else 0 := by
+    rw [sum_filter]
+    refine Fintype.sum_equiv (Equiv.addRight sh) _ _ fun r => ?_
+    have key : C.frag.locRecord (r + sh) + C.frag.flip F = C.frag.locRecord r := by
+      rw [Frag.flip, ← C.frag.locRecord_add, add_assoc, F2.vec_add_self, add_zero]
+    simp only [Equiv.coe_addRight, key]
+    split_ifs <;> simp
+  rw [h1, h2]
+  simp only [Frag.recLaw, sum_mul]
+  rw [← sum_fiberwise_of_maps_to (g := C.frag.locRecord) (s := univ) (t := univ)
+    (fun _ _ => mem_univ _)]
+  refine sum_congr rfl fun s _ => sum_congr rfl fun r hr => ?_
+  rw [(mem_filter.mp hr).2]
+
+omit [Fintype Out] in
+theorem out_nonneg (F : C.Loc → Symp C.Q F2) (x : Out) : 0 ≤ C.out F x := by
+  unfold out Circuit.outcomeProb
+  refine sum_nonneg fun p _ => ?_
+  rw [Frag.ρ₀, Circuit.prob_vecMulVec]
+  exact sum_nonneg fun _ _ => sq_nonneg _
+
+theorem sum_out (F : C.Loc → Symp C.Q F2) : ∑ x, C.out F x = 1 := by
+  unfold out
+  rw [sum_outcomeProb_eq_trace StabGate.ev _
+    (FlatCircuit.toFaultedQICCircuit_forall_isTP _ C.frag.measHermitian_flat _)]
+  simp [Frag.ρ₀, trace_vecMulVec, dotProduct, Pi.single_apply]
+
+theorem isProbDist_out (F : C.Loc → Symp C.Q F2) : IsProbDist (C.out F) :=
+  ⟨C.out_nonneg F, C.sum_out F⟩
+
+end Circ
+
+/-- The circuit `C` under Pauli noise, as a `NoisyCircuit`: a realization with fault path `Φ`
+is a choice of Pauli faults on the qubits of the locations of `Φ`, the identity elsewhere, and
+its outcome distribution is the genuine outcome distribution of the noisy circuit
+(Gottesman, Definition 10.2, for Pauli faults). -/
+noncomputable def pauliModel {Out : Type} [Fintype Out] [DecidableEq Out] (C : Circ Out) :
+    NoisyCircuit C.Loc Out where
+  Real Φ := {F : C.Loc → Symp C.Q F2 // C.frag.Adm Φ F}
+  out r := C.out r.val
+  ideal := C.out 0
+  isProbDist_out r := C.isProbDist_out r.val
+  isProbDist_ideal := C.isProbDist_out 0
+  out_empty r := by rw [r.property.eq_zero]
+
+@[simp] theorem pauliModel_out {Out : Type} [Fintype Out] [DecidableEq Out] (C : Circ Out)
+    {Φ : Finset C.Loc} (r : (pauliModel C).Real Φ) : (pauliModel C).out r = C.out r.val := rfl
+
+end FTQCLean.Tower

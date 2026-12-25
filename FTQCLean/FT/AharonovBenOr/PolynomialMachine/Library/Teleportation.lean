@@ -48,7 +48,7 @@ theorem effective_encoded [Fintype J'] [Fintype K] {A : Matrix (I → X) J' ℂ}
     {B : Matrix (I → Y) K ℂ} {W : Matrix (J' × K) J ℂ} {V : Matrix (I → X) J ℂ}
     {f : Decision I X Y} {g : K → Equiv.Perm X} {k : ℕ}
     (hB : ∀ r a, B r a ≠ 0 → ∀ s : Finset I, s.card ≤ k → ∀ w, Agrees s r w → ∀ i, f i w = g a)
-    (hV : ∀ a, ∃ c : ℂ, Matrix.piKron (fun _ : I => forwardMatrix (g a)) *
+    (hV : ∀ a, ∃ c : ℂ, Matrix.piKronecker (fun _ : I => forwardMatrix (g a)) *
       (A * W.submatrix (fun x => (x, a)) id) = c • V) :
     Effective f k (paired A B * W) V := by
   intro s hs r
@@ -75,8 +75,8 @@ theorem effective_encoded [Fintype J'] [Fintype K] {A : Matrix (I → X) J' ℂ}
   · rw [hb, zero_smul]
     exact Submodule.zero_mem _
   obtain ⟨c, hc⟩ := hV b
-  have hd : decided f r = Matrix.piKron fun _ : I => forwardMatrix (g b) :=
-    congrArg Matrix.piKron (funext fun i =>
+  have hd : decided f r = Matrix.piKronecker fun _ : I => forwardMatrix (g b) :=
+    congrArg Matrix.piKronecker (funext fun i =>
       congrArg forwardMatrix (hB r b hb ∅ (by simp) r (fun _ _ => rfl) i))
   rw [hd, hc]
   exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (window_unit _ _))

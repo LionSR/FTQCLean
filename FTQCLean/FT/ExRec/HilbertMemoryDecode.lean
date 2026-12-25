@@ -122,7 +122,7 @@ block, on the blocks `S`.** -/
 theorem isSupportedOn_blkM {N : Matrix ((Q × MQ → F2) × (Q × MQ → Eb))
     ((Q × MQ → F2) × (Q × MQ → Eb)) ℂ} {S : Finset Q}
     (h : IsBlockLocal N (univ.filter fun x : Q × MQ => x.1 ∈ S)) :
-    Matrix.IsSupportedOn (X := fun _ : Q => (Fin 7 → F2) × EM Eb)
+    ManyBody.IsSupportedOn (X := fun _ : Q => (Fin 7 → F2) × EM Eb)
       (N.submatrix (blkM Q Eb) (blkM Q Eb)) S := by
   set T := univ.filter fun x : Q × MQ => x.1 ∈ S
   let φ : (Q → (Fin 7 → F2) × EM Eb) → (Q × MQ → F2 × Eb) := fun y x =>

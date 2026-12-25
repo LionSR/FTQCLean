@@ -1,0 +1,54 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Scheduling the two-register gates of one layer}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statement}
+In the compilation of~\cite{YK} (\texttt{main\_file.tex}, lines 2351--2357) the
+two-qubit Clifford gates of one layer of depth one define a graph on the
+$\lceil W(M)/K^{(L)} \rceil$ level-$L$ registers, two registers adjacent when a
+gate connects qubits in them. Each register holds $K^{(L)}$ qubits, so the graph
+has degree at most $K^{(L)}$, and it is $(K^{(L)} + 1)$-edge colourable by
+Vizing's theorem (reference~[B22] of the source). The edges of one colour are
+disjoint pairs of registers and are served by one parallel use of the
+two-register Clifford abbreviation, so a layer takes at most $K^{(L)} + 1$
+parallel uses; the depth of the level-$L$ circuit is
+$O(K^{(L)} \log N^{(L)} \, D(M))$ (eq.~\texttt{level\_L\_time}).
+
+\section{The statement formalized}
+A finite graph of maximum degree at most $K$ has an edge colouring with
+$2(K - 1) + 1$ colours in which every colour class is a matching: colouring the
+edges greedily, an edge meets at most $2(K - 1)$ other edges. The declarations
+are \leanid{SimpleGraph.exists_edgeColoring_of_degree_le} and the greedy
+colouring \leanid{Finset.exists_coloring_of_card_filter_le}, in
+\texttt{FTQCLean/ForMathlib/Combinatorics/GreedyColoring.lean}.
+
+\section{Scope restriction: $2K - 1$ colours}
+Vizing's bound $K + 1$ is not in Mathlib. The greedy bound at most doubles the
+number of parallel uses per layer, so the depth bound
+$O(K^{(L)} \log N^{(L)} \, D(M))$ and every overhead statement of the source that
+rests on it are unchanged up to a factor $2$. The Lean module carries the marker
+\textbf{Scope restriction (edge colouring, $2K - 1$ colours)} citing this note.
+
+\section{Elimination}
+Formalize Vizing's theorem (by the fan-and-path recolouring argument), or keep
+the greedy bound, which suffices for every asymptotic claim of the source. The
+compilation itself (registers, abbreviations, on-demand operations) is not
+formalized.
+
+\begin{thebibliography}{1}
+\bibitem{YK}
+H. Yamasaki, M. Koashi.
+\emph{Time-efficient constant-space-overhead fault-tolerant quantum
+computation}. arXiv:2207.08826v3 (2025).
+\end{thebibliography}
+\end{document}

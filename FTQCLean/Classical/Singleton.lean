@@ -250,7 +250,9 @@ theorem IsMDS.dual {C : LinearCode K ι} (hC : IsMDS C) (hk : finrank K C < Fint
 /-! ### Examples -/
 
 variable (K ι) in
-/-- The repetition code: the constant words, spanned by the all-ones word. -/
+/-- The repetition code: the constant words, spanned by the all-ones word.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/q-ary_repetition> -/
 def repetitionCode : LinearCode K ι :=
   K ∙ (1 : ι → K)
 

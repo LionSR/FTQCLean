@@ -89,7 +89,8 @@ private noncomputable def zeroTensor (S : W → ℂ) :
 operator. The proof is linear in the error operator on kets. -/
 theorem correctSlice_siteErrors (sX sZ : Schedule I) (α : W) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (bX bZ : W) (E : Matrix W W ℂ) (hE : E ∈ siteErrors (fun _ : I => ZMod p) 1) :
+    (bX bZ : W) (E : Matrix W W ℂ) (hE : E ∈ ManyBody.weightAtMostOperators (fun _ : I => ZMod p) 1)
+        :
     let S := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ η : Env × Env → ℂ, ∀ u, correctSlice p sX sZ α hα h₀ d bX bZ (E *ᵥ S) u =
       fun x => polynomialLabelKet α h₀ d 0 x * η u := by

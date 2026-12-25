@@ -102,7 +102,7 @@ theorem errorSpace_catStab_le_filterSpace (s : ℕ) :
       filterSpace (X := fun _ : Fin (n + 1) => F2) (catCode (Fin (n + 1))) s := by
   rw [StabCode.errorSpace, Submodule.span_le]
   rintro _ ⟨E, hE, ψ, hψ, rfl⟩
-  exact mulVec_mem_filterSpace ((Pauli.isSupportedOn_toMatrix E).mem_siteErrors hE)
+  exact mulVec_mem_filterSpace ((Pauli.isSupportedOn_toMatrix E).mem_weightAtMostOperators hE)
     (mem_catCode_of_mem_codeSpace hψ)
 
 /-- **Every state passes the `s`-filter of the cat code once `s` reaches the number of cat
@@ -112,8 +112,8 @@ theorem filterSpace_catCode_eq_top {s : ℕ} (hs : n + 1 ≤ s) :
   refine eq_top_iff.mpr fun v _ => ?_
   set E : Matrix (Fin (n + 1) → F2) (Fin (n + 1) → F2) ℂ :=
     Matrix.of fun x y => if y = 0 then v x else 0
-  have hE : E ∈ siteErrors (fun _ : Fin (n + 1) => F2) s :=
-    (Matrix.isSupportedOn_univ E).mem_siteErrors (by simpa using hs)
+  have hE : E ∈ ManyBody.weightAtMostOperators (fun _ : Fin (n + 1) => F2) s :=
+    (ManyBody.isSupportedOn_univ E).mem_weightAtMostOperators (by simpa using hs)
   have hEv : E *ᵥ catVec (Fin (n + 1)) = v := by
     funext x
     rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single 0]
@@ -541,9 +541,10 @@ rounds of checks it is charged exactly its two faults. -/
 noncomputable def VerCat.twoFaults : VerCat 6 where
   Ψe := {Sum.inl 3, Sum.inr 1}
   Ne l := if l = Sum.inl 3 then
-      Matrix.piKron fun i => if i ∈ ({3} : Finset (Fin 7)) then Matrix.of fun _ _ => 1 else 1
+      Matrix.piKronecker fun i => if i ∈ ({3} : Finset (Fin 7)) then Matrix.of fun _ _ => 1 else 1
     else if l = Sum.inr 1 then
-      Matrix.piKron fun i => if i ∈ ({1, 2} : Finset (Fin 7)) then Matrix.of fun _ _ => 1 else 1
+      Matrix.piKronecker fun i => if i ∈ ({1, 2} : Finset (Fin 7)) then Matrix.of fun _ _ => 1 else
+          1
     else 1
   hNe := by
     refine ⟨fun l hl => ?_, fun l hl => ?_⟩
@@ -551,9 +552,13 @@ noncomputable def VerCat.twoFaults : VerCat 6 where
       have h12 : (chainPrep 6).supp (Sum.inr 1) = {1, 2} := by decide
       rcases Finset.mem_insert.mp hl with rfl | hl
       · rw [h3]
-        simpa using Matrix.isSupportedOn_piKron_ite ({3} : Finset (Fin 7)) _
+        simpa using (show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ ({3} : Finset (Fin 7))
+            then _ else 1) ({3} : Finset (Fin 7)) from
+            ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
       · rw [Finset.mem_singleton.mp hl, h12]
-        simpa using Matrix.isSupportedOn_piKron_ite ({1, 2} : Finset (Fin 7)) _
+        simpa using (show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ ({1, 2} : Finset
+            (Fin 7)) then _ else 1) ({1, 2} : Finset (Fin 7)) from
+            ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
     · have h1 : l ≠ Sum.inl 3 := fun h => hl (by simp [h])
       have h2 : l ≠ Sum.inr 1 := fun h => hl (by simp [h])
       simp only [h1, h2, ↓reduceIte]
@@ -612,13 +617,14 @@ theorem reindexVec_mem_filterSpace (e : κ ≃ ι) {s : ℕ} {γ : (κ → F2) �
   change reindexVec e (E *ᵥ ψ) ∈ filterSpace (X := fun _ : ι => F2) (catCode ι) s
   rw [reindexVec_mulVec]
   refine mulVec_mem_filterSpace ?_ ?_
-  · have hle : siteErrors (fun _ : κ => F2) s ≤ (siteErrors (fun _ : ι => F2) s).comap
+  · have hle : ManyBody.weightAtMostOperators (fun _ : κ => F2) s ≤ (ManyBody.weightAtMostOperators
+      (fun _ : ι => F2) s).comap
         ({ toFun := fun A : Matrix (κ → F2) (κ → F2) ℂ => A.submatrix (· ∘ e) (· ∘ e)
            map_add' := fun A B => by rw [Matrix.submatrix_add]; rfl
            map_smul' := fun c A => by ext; simp } :
           Matrix (κ → F2) (κ → F2) ℂ →ₗ[ℂ] Matrix (ι → F2) (ι → F2) ℂ) := by
       refine iSup_le fun S A hA => ?_
-      exact (Matrix.IsSupportedOn.submatrix_equiv hA e).mem_siteErrors
+      exact (ManyBody.IsSupportedOn.submatrix_equiv hA e).mem_weightAtMostOperators
         (by rw [Finset.card_map]; exact S.property)
     exact hle hE
   · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hψ
@@ -650,7 +656,7 @@ theorem catRounds_knill_isFTMeas {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1)
     {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
+    (hU : Matrix.piKronecker W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
     (e : Fin (m + 1) ≃ ι) (cb : ℕ → VerCat m)
     {T T' : ℕ → Finset ι} {G : ℕ → ι → Matrix (F2 × F2) (F2 × F2) ℂ}
     (hG : ∀ i, ∀ j ∉ T i, G i j = 1) {M : ℕ → ι → Matrix F2 F2 ℂ}
@@ -679,7 +685,7 @@ theorem catRounds_isFTPrep {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1)
     {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
+    (hU : Matrix.piKronecker W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
     (e : Fin (m + 1) ≃ ι) (cb : ℕ → VerCat m)
     {T T' : ℕ → Finset ι} {G : ℕ → ι → Matrix (F2 × F2) (F2 × F2) ℂ}
     (hG : ∀ i, ∀ j ∉ T i, G i j = 1) {M : ℕ → ι → Matrix F2 F2 ℂ}

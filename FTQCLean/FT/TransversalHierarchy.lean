@@ -39,7 +39,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {u : ι �
 `n ≤ (D + 1)(d - 1)`, every transversal logical gate acts on the encoded qubits as an element of
 the `D`-th level of the Clifford hierarchy. -/
 theorem logicalU_transversal_mem_hierarchy (hu : ∀ i, u i * (u i)ᴴ = 1)
-    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKron u)) {d : ℕ}
+    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKronecker u)) {d : ℕ}
     (hd : S.DistGE d) (hd0 : 0 < d) (D : ℕ) (hn : Fintype.card ι ≤ (D + 1) * (d - 1))
     (L : S.LogicalFrame lam) (z : L.ZeroState) :
     logicalU (L.encoder z) hUl ∈ Clifford.hierarchy lam D :=
@@ -50,14 +50,14 @@ theorem logicalU_transversal_mem_hierarchy (hu : ∀ i, u i * (u i)ᴴ = 1)
 stabilizer code of distance at least `2` on `n` qubits is at level `n - 1` of the logical
 Clifford hierarchy. -/
 theorem logicalLevel_transversal_of_distGE_two (hu : ∀ i, u i * (u i)ᴴ = 1)
-    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKron u)) (hd : S.DistGE 2) :
-    LogicalLevel S.codeSpace (logicalPaulis S) (Fintype.card ι - 1) (piKron u) :=
+    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKronecker u)) (hd : S.DistGE 2) :
+    LogicalLevel S.codeSpace (logicalPaulis S) (Fintype.card ι - 1) (piKronecker u) :=
   logicalLevel_transversal_of_card_le hu hu' hUl hd (by norm_num) _ (by omega)
 
 /-- Every transversal logical gate of a stabilizer code of distance at least `2` on `n` qubits
 acts on the encoded qubits as an element of the `(n - 1)`-th level of the Clifford hierarchy. -/
 theorem logicalU_transversal_mem_hierarchy_of_distGE_two (hu : ∀ i, u i * (u i)ᴴ = 1)
-    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKron u)) (hd : S.DistGE 2)
+    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKronecker u)) (hd : S.DistGE 2)
     (L : S.LogicalFrame lam) (z : L.ZeroState) :
     logicalU (L.encoder z) hUl ∈ Clifford.hierarchy lam (Fintype.card ι - 1) :=
   logicalU_transversal_mem_hierarchy hu hu' hUl hd (by norm_num) _ (by omega) L z
@@ -66,7 +66,7 @@ theorem logicalU_transversal_mem_hierarchy_of_distGE_two (hu : ∀ i, u i * (u i
 def transversalActions (L : S.LogicalFrame lam) (z : L.ZeroState) :
     Set (Matrix.unitaryGroup (lam → F2) ℂ) :=
   {W | ∃ (u : ι → Matrix F2 F2 ℂ) (_ : ∀ i, u i * (u i)ᴴ = 1) (_ : ∀ i, (u i)ᴴ * u i = 1)
-    (hUl : IsLogical S.codeSpace (piKron u)), logicalU (L.encoder z) hUl = W}
+    (hUl : IsLogical S.codeSpace (piKronecker u)), logicalU (L.encoder z) hUl = W}
 
 /-- **Transversal gates are not universal** (a weak Eastin–Knill theorem): for a code of
 distance at least `2` with at least one encoded qubit, the logical actions of the transversal

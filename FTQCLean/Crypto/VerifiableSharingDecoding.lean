@@ -515,7 +515,7 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {ι : Type} [Fintype �
   [DecidableEq ι] {ψ : AddChar F ℂ}
 
 theorem isSupportedOn_shiftOp {H : Finset ι} {a : ι → F} (ha : a ∈ offSet H) :
-    (shiftOp a).IsSupportedOn Hᶜ := by
+    ManyBody.IsSupportedOn (shiftOp a) Hᶜ := by
   rw [mem_offSet] at ha
   refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
   · simp only [shiftOp, of_apply]
@@ -531,7 +531,7 @@ theorem isSupportedOn_shiftOp {H : Finset ι} {a : ι → F} (ha : a ∈ offSet 
       · rw [h3 v hv, Pi.add_apply, ha v (by simpa using hv), add_zero]
 
 theorem isSupportedOn_phaseOp {H : Finset ι} {b : ι → F} (hb : b ∈ offSet H) :
-    (phaseOp ψ b).IsSupportedOn Hᶜ := by
+    ManyBody.IsSupportedOn (phaseOp ψ b) Hᶜ := by
   rw [mem_offSet] at hb
   refine ⟨fun σ τ ⟨v, _, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
   · exact diagonal_apply_ne _ fun h => hne (h ▸ rfl)
@@ -554,7 +554,7 @@ theorem isSupportedOn_phaseOp {H : Finset ι} {b : ι → F} (hb : b ∈ offSet 
 
 open Classical in
 theorem isSupportedOn_pauliOp {H : Finset ι} {p : (ι → F) × (ι → F)}
-    (hp : p ∈ offSet H ×ˢ offSet H) : (pauliOp ψ p.1 p.2).IsSupportedOn Hᶜ := by
+    (hp : p ∈ offSet H ×ˢ offSet H) : ManyBody.IsSupportedOn (pauliOp ψ p.1 p.2) Hᶜ := by
   rw [mem_product] at hp
   exact (isSupportedOn_shiftOp hp.1).mul (isSupportedOn_phaseOp hp.2)
 
@@ -621,9 +621,9 @@ theorem map_map_eq_map_of_consistent (hψ : ψ ≠ 1) (CX CZ : Submodule F (ι �
     {K : Type} [Fintype K] [DecidableEq K] {V : Matrix (ι → F) K ℂ}
     (hV : V * Vᴴ = diagProj (fun x => x ∈ CX) * fourierDiag ψ (fun y => y ∈ CZ))
     {D : KrausFamily (ι → F) K} (hD : D.IsTP)
-    (hdec : ∀ E : Matrix (ι → F) (ι → F) ℂ, E.IsSupportedOn Hᶜ → ∀ l, ∃ a : ℂ,
+    (hdec : ∀ E : Matrix (ι → F) (ι → F) ℂ, ManyBody.IsSupportedOn E Hᶜ → ∀ l, ∃ a : ℂ,
       D.op l * E * V = a • 1)
-    {M : KrausFamily (ι → F) (ι → F)} (hM : M.IsTP) (hMs : ∀ i, (M.op i).IsSupportedOn Hᶜ)
+    {M : KrausFamily (ι → F) (ι → F)} (hM : M.IsTP) (hMs : ∀ i, ManyBody.IsSupportedOn (M.op i) Hᶜ)
     {Y : Matrix (ι → F) (ι → F) ℂ}
     (hY : diagProj (AgreesOn CX H) * fourierPassProj ψ CZ H * Y *
       (diagProj (AgreesOn CX H) * fourierPassProj ψ CZ H) = Y) :
@@ -657,9 +657,9 @@ theorem map_eq_map_of_consistent (hψ : ψ ≠ 1) (CX CZ : Submodule F (ι → F
     {K : Type} [Fintype K] [DecidableEq K] {V : Matrix (ι → F) K ℂ}
     (hV : V * Vᴴ = diagProj (fun x => x ∈ CX) * fourierDiag ψ (fun y => y ∈ CZ))
     {D D' : KrausFamily (ι → F) K} (hD : D.IsTP) (hD' : D'.IsTP)
-    (hdec : ∀ E : Matrix (ι → F) (ι → F) ℂ, E.IsSupportedOn Hᶜ → ∀ l, ∃ a : ℂ,
+    (hdec : ∀ E : Matrix (ι → F) (ι → F) ℂ, ManyBody.IsSupportedOn E Hᶜ → ∀ l, ∃ a : ℂ,
       D.op l * E * V = a • 1)
-    (hdec' : ∀ E : Matrix (ι → F) (ι → F) ℂ, E.IsSupportedOn Hᶜ → ∀ l, ∃ a : ℂ,
+    (hdec' : ∀ E : Matrix (ι → F) (ι → F) ℂ, ManyBody.IsSupportedOn E Hᶜ → ∀ l, ∃ a : ℂ,
       D'.op l * E * V = a • 1)
     {Y : Matrix (ι → F) (ι → F) ℂ}
     (hY : diagProj (AgreesOn CX H) * fourierPassProj ψ CZ H * Y *
@@ -679,7 +679,7 @@ theorem map_eq_map_of_consistent (hψ : ψ ≠ 1) (CX CZ : Submodule F (ι → F
     refine Finset.sum_congr rfl fun p' _ => ?_
     simp only [Matrix.mul_assoc]
   have hW : ∀ (D₀ : KrausFamily (ι → F) K), (∀ E : Matrix (ι → F) (ι → F) ℂ,
-      E.IsSupportedOn Hᶜ → ∀ l, ∃ a : ℂ, D₀.op l * E * V = a • 1) →
+      ManyBody.IsSupportedOn E Hᶜ → ∀ l, ∃ a : ℂ, D₀.op l * E * V = a • 1) →
       ∀ p ∈ S, ∀ l, ∃ a : ℂ, D₀.op l * W p = a • 1 := fun D₀ h p hp l => by
     obtain ⟨a, ha⟩ := h _ (isSupportedOn_pauliOp (ψ := ψ) hp) l
     exact ⟨a, by rw [← ha, Matrix.mul_assoc]⟩
@@ -693,9 +693,9 @@ theorem map_map_eq_map_of_posSemidef (hψ : ψ ≠ 1) (CX CZ : Submodule F (ι �
     (H : Finset ι) {K : Type} [Fintype K] [DecidableEq K] {V : Matrix (ι → F) K ℂ}
     (hV : V * Vᴴ = diagProj (fun x => x ∈ CX) * fourierDiag ψ (fun y => y ∈ CZ))
     {D : KrausFamily (ι → F) K} (hD : D.IsTP)
-    (hdec : ∀ E : Matrix (ι → F) (ι → F) ℂ, E.IsSupportedOn Hᶜ → ∀ l, ∃ a : ℂ,
+    (hdec : ∀ E : Matrix (ι → F) (ι → F) ℂ, ManyBody.IsSupportedOn E Hᶜ → ∀ l, ∃ a : ℂ,
       D.op l * E * V = a • 1)
-    {M : KrausFamily (ι → F) (ι → F)} (hM : M.IsTP) (hMs : ∀ i, (M.op i).IsSupportedOn Hᶜ)
+    {M : KrausFamily (ι → F) (ι → F)} (hM : M.IsTP) (hMs : ∀ i, ManyBody.IsSupportedOn (M.op i) Hᶜ)
     {σ : Matrix (ι → F) (ι → F) ℂ} (hσ : σ.PosSemidef)
     (hX : diagProj (AgreesOn CX H) * σ = σ) (hZ : fourierPassProj ψ CZ H * σ = σ) :
     D.map (M.map σ) = D.map σ := by
@@ -730,9 +730,9 @@ theorem map_map_conj_eq_map_conj (hψ : ψ ≠ 1) (CX CZ : Submodule F (ι → F
     {K : Type} [Fintype K] [DecidableEq K] {V : Matrix (ι → F) K ℂ}
     (hV : V * Vᴴ = diagProj (fun x => x ∈ CX) * fourierDiag ψ (fun y => y ∈ CZ))
     {D : KrausFamily (ι → F) K} (hD : D.IsTP)
-    (hdec : ∀ E : Matrix (ι → F) (ι → F) ℂ, E.IsSupportedOn Hᶜ → ∀ l, ∃ a : ℂ,
+    (hdec : ∀ E : Matrix (ι → F) (ι → F) ℂ, ManyBody.IsSupportedOn E Hᶜ → ∀ l, ∃ a : ℂ,
       D.op l * E * V = a • 1)
-    {M : KrausFamily (ι → F) (ι → F)} (hM : M.IsTP) (hMs : ∀ i, (M.op i).IsSupportedOn Hᶜ)
+    {M : KrausFamily (ι → F) (ι → F)} (hM : M.IsTP) (hMs : ∀ i, ManyBody.IsSupportedOn (M.op i) Hᶜ)
     (σ : Matrix (ι → F) (ι → F) ℂ) :
     D.map (M.map (diagProj (AgreesOn CX H) * fourierPassProj ψ CZ H * σ *
         (diagProj (AgreesOn CX H) * fourierPassProj ψ CZ H))) =

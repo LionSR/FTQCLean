@@ -112,7 +112,7 @@ theorem submatrix_permM {β : Type} [DecidableEq β] (e : β ≃ α) (f : α →
 theorem placeOn_permM {ι : Type} [Fintype ι] [DecidableEq ι] {X : ι → Type}
     [∀ i, DecidableEq (X i)] (S : Finset ι)
     (g : (∀ i : {i // i ∈ S}, X i) → ∀ i : {i // i ∈ S}, X i) :
-    placeOn S (permM g) =
+    ManyBody.place S (permM g) =
       permM (fun y v => if h : v ∈ S then g (fun c => y c) ⟨v, h⟩ else y v) := by
   ext σ τ
   have key : ((∀ v ∉ S, σ v = τ v) ∧ (fun c : {i // i ∈ S} => σ c) = g (fun c => τ c)) ↔
@@ -129,7 +129,7 @@ theorem placeOn_permM {ι : Type} [Fintype ι] [DecidableEq ι] {X : ι → Type
       refine ⟨fun v hv => by rw [h]; simp [hv], funext fun c => ?_⟩
       rw [h]
       simp [c.property]
-  rw [placeOn_apply, permM_apply, permM_apply]
+  rw [ManyBody.place_apply, permM_apply, permM_apply]
   by_cases hk : σ = fun v => if h : v ∈ S then g (fun c => τ c) ⟨v, h⟩ else τ v
   · have h12 := key.2 hk
     rw [ite_eq_left h12.1, ite_eq_left h12.2, ite_eq_left hk]
@@ -209,11 +209,12 @@ theorem mat_isometry [Fintype B] : ∀ g : DGate B, (g.mat)ᴴ * g.mat = 1
   | cx _ _ h => cxL_isometry h
 
 theorem isSupportedOn_mat [Fintype B] : ∀ g : DGate B,
-    Matrix.IsSupportedOn (X := fun _ : B => Fin 1 → F2) g.mat g.blk
-  | idle S => Matrix.isSupportedOn_one S
+    ManyBody.IsSupportedOn (X := fun _ : B => Fin 1 → F2) g.mat g.blk
+  | idle S => ManyBody.isSupportedOn_one S
   | cx b₁ b₂ _ => by
     unfold mat blk cxL
-    exact Matrix.isSupportedOn_placeOn (X := fun _ : B => Fin 1 → F2) (pairBlocks b₁ b₂) _
+    exact ManyBody.place_mem_supportedOperators (X := fun _ : B => Fin 1 → F2) (D := pairBlocks b₁
+        b₂) _
 
 theorem lift_blk (i : Fin 7) : ∀ g : DGate B, (g.lift i).blk = g.blk ×ˢ {i}
   | idle _ => rfl
@@ -230,11 +231,12 @@ theorem colGate_unitary : ∀ g : DGate B, (g.colGate)ᴴ * g.colGate = 1
 transversal operator with the column gate at the position `i` and the identity elsewhere. -/
 theorem lift_mat_submatrix [Fintype B] (i : Fin 7) : ∀ g : DGate B,
     ((g.lift i).mat).submatrix (qE B).symm (qE B).symm =
-      placeOn (X := fun _ => Fin 7 → F2) g.blk (QCode.transversalOp (X := fun _ : Fin 7 => F2)
+      ManyBody.place (X := fun _ => Fin 7 → F2) g.blk (QCode.transversalOp (X := fun _ : Fin 7 =>
+          F2)
         (Function.update (fun _ => 1) i g.colGate))
   | idle S => by
     simp only [lift, mat, colGate, submatrix_one_equiv, Function.update_eq_self,
-      QCode.transversalOp_one, placeOn_one]
+      QCode.transversalOp_one, ManyBody.place_one]
   | cx b₁ b₂ h => by
     have hu : Function.update (fun _ : Fin 7 => (1 : Matrix ({c // c ∈ pairBlocks b₁ b₂} → F2)
         ({c // c ∈ pairBlocks b₁ b₂} → F2) ℂ)) i
@@ -248,11 +250,11 @@ theorem lift_mat_submatrix [Fintype B] (i : Fin 7) : ∀ g : DGate B,
         rfl
       · simp only [Function.update_of_ne hk, permM_id]
     change (cxL (b₁, i) (b₂, i)).submatrix (qE B).symm (qE B).symm =
-      placeOn (X := fun _ => Fin 7 → F2) (pairBlocks b₁ b₂) (QCode.transversalOp
+      ManyBody.place (X := fun _ => Fin 7 → F2) (pairBlocks b₁ b₂) (QCode.transversalOp
         (X := fun _ : Fin 7 => F2) (Function.update (fun _ => 1) i
           (blkCX ⟨b₁, mem_pairBlocks_left b₁ b₂⟩ ⟨b₂, mem_pairBlocks_right b₁ b₂⟩ F2)))
     rw [hu, transversalOp_permM, placeOn_permM, cxL]
-    change (placeOn _ (permM _)).submatrix _ _ = _
+    change (ManyBody.place _ (permM _)).submatrix _ _ = _
     rw [placeOn_permM, submatrix_permM]
     congr 1
     funext w b k
@@ -287,7 +289,7 @@ theorem isGaMB_gadget (hZ : F.zbar 0 = logicalZ) (hX : F.xbar 0 = logicalX)
     (hMin : F.IsMinWeight) : ∀ (g : DGate B) {Φ : Finset (Fin 7)} {s : ℕ}, Φ.card ≤ s →
     ∀ {Fo : Fin 7 → Matrix ({c // c ∈ g.blk} → F2) ({c // c ∈ g.blk} → F2) ℂ},
     (∀ i ∉ Φ, Fo i = 1) →
-    (blockCode F z).IsGaMB 1 g.blk g.mat (placeOn (X := fun _ => Fin 7 → F2) g.blk
+    (blockCode F z).IsGaMB 1 g.blk g.mat (ManyBody.place (X := fun _ => Fin 7 → F2) g.blk
       (QCode.transversalOp (X := fun _ : Fin 7 => F2) fun i => Fo i * g.colGate)) s
   | idle S, _, _, hΦ, Fo, hF => by
     simp only [colGate, Matrix.mul_one, mat]
@@ -334,15 +336,15 @@ variable [Fintype B] [DecidableEq B]
 with the single nontrivial column `m`** on the Steane blocks of `S`. -/
 theorem exists_column_of_isSupportedOn {S : Finset B} {m : Fin 7}
     {M : Matrix ((B × Fin 7) → Fin 1 → F2) ((B × Fin 7) → Fin 1 → F2) ℂ}
-    (hM : Matrix.IsSupportedOn (X := fun _ : B × Fin 7 => Fin 1 → F2) M (S ×ˢ {m})) :
+    (hM : ManyBody.IsSupportedOn (X := fun _ : B × Fin 7 => Fin 1 → F2) M (S ×ˢ {m})) :
     ∃ K : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ,
-      M.submatrix (qE B).symm (qE B).symm = placeOn (X := fun _ => Fin 7 → F2) S
+      M.submatrix (qE B).symm (qE B).symm = ManyBody.place (X := fun _ => Fin 7 → F2) S
         (QCode.transversalOp (X := fun _ : Fin 7 => F2) (Function.update (fun _ => 1) m K)) := by
   let ext : ({c // c ∈ S} → F2) → B → Fin 7 → F2 :=
     fun x b i => if h : b ∈ S ∧ i = m then x ⟨b, h.1⟩ else 0
   refine ⟨Matrix.of fun x y => M ((qE B).symm (ext x)) ((qE B).symm (ext y)), ?_⟩
   ext w w'
-  rw [submatrix_apply, placeOn_apply, transversalOp_update_apply]
+  rw [submatrix_apply, ManyBody.place_apply, transversalOp_update_apply]
   have hmem : ∀ b i, (b, i) ∈ S ×ˢ {m} ↔ b ∈ S ∧ i = m := fun b i => by
     simp only [mem_product, mem_singleton]
   by_cases hag : ∀ b i, ¬ (b ∈ S ∧ i = m) → w b i = w' b i
@@ -379,10 +381,10 @@ omit [Fintype B] [DecidableEq B] in
 `T`, read through a map `ρ` of configurations of `B` whose value at `b'` depends only on the
 site `π b'` (injectively over the fibres), is supported on `S` when `T = π⁻¹ S`. -/
 theorem isSupportedOn_submatrix_regroup {B' X X' : Type} {N : Matrix (B' → X') (B' → X') ℂ}
-    {T : Finset B'} {S : Finset B} (hN : Matrix.IsSupportedOn (X := fun _ : B' => X') N T)
+    {T : Finset B'} {S : Finset B} (hN : ManyBody.IsSupportedOn (X := fun _ : B' => X') N T)
     (π : B' → B) (g : B' → X → X') (hT : ∀ b', b' ∈ T ↔ π b' ∈ S)
     (hinj : ∀ v x x', (∀ b', π b' = v → g b' x = g b' x') → x = x') :
-    Matrix.IsSupportedOn (X := fun _ : B => X)
+    ManyBody.IsSupportedOn (X := fun _ : B => X)
       (N.submatrix (fun u b' => g b' (u (π b'))) (fun u b' => g b' (u (π b')))) S := by
   refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
   · have : ∃ b', π b' = v ∧ g b' (σ v) ≠ g b' (τ v) := by
@@ -441,7 +443,7 @@ theorem tsl_kron (e e' : (B × Fin 7) → Eb) (G : Matrix ((B × Fin 7) → Fin 
 /-- **The environment slices of a block-local operator are supported on its blocks.** -/
 theorem isSupportedOn_esl {B' Lb E : Type} {M : Matrix ((B' → Lb) × (B' → E))
     ((B' → Lb) × (B' → E)) ℂ} {T : Finset B'} (h : IsBlockLocal M T) (e e' : B' → E) :
-    Matrix.IsSupportedOn (X := fun _ : B' => Lb) (esl e e' M) T := by
+    ManyBody.IsSupportedOn (X := fun _ : B' => Lb) (esl e e' M) T := by
   by_cases he : ∀ v ∉ T, e v = e' v
   · refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
     · exact h.1 (fun b => (σ b, e b)) (fun b => (τ b, e' b))
@@ -456,7 +458,7 @@ theorem isSupportedOn_esl {B' Lb E : Type} {M : Matrix ((B' → Lb) × (B' → E
       exact h.1 (fun b => (σ b, e b)) (fun b => (τ b, e' b))
         ⟨v, hv, fun hc => hne (congrArg Prod.snd hc)⟩
     rw [h0]
-    exact Matrix.IsSupportedOn.zero T
+    exact ManyBody.IsSupportedOn.zero T
 
 end Slice
 
@@ -472,20 +474,20 @@ def partG (S : Finset B) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c 
     (Fs : Finset (Fin 7)) (m : ℕ) : Set (Matrix (B → Fin 7 → F2) (B → Fin 7 → F2) ℂ) :=
   {M | ∃ W : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ,
     (∀ i : Fin 7, m ≤ i.val → W i = 1) ∧ (∀ i : Fin 7, i.val < m → i ∉ Fs → W i = V i) ∧
-      M = placeOn (X := fun _ => Fin 7 → F2) S
+      M = ManyBody.place (X := fun _ => Fin 7 → F2) S
         (QCode.transversalOp (X := fun _ : Fin 7 => F2) W)}
 
 /-- The operators of the column `i`: the column gate if `i` is good, anything if it is faulty. -/
 def colG (S : Finset B) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
     (Fs : Finset (Fin 7)) (i : Fin 7) : Set (Matrix (B → Fin 7 → F2) (B → Fin 7 → F2) ℂ) :=
   {M | ∃ K : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ, (i ∈ Fs ∨ K = V i) ∧
-    M = placeOn (X := fun _ => Fin 7 → F2) S
+    M = ManyBody.place (X := fun _ => Fin 7 → F2) S
       (QCode.transversalOp (X := fun _ : Fin 7 => F2) (Function.update (fun _ => 1) i K))}
 
 theorem one_mem_partG (S : Finset B) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
     (Fs : Finset (Fin 7)) : 1 ∈ partG S V Fs 0 :=
   ⟨fun _ => 1, fun _ _ => rfl, fun i hi => absurd hi (Nat.not_lt_zero _), by
-    rw [QCode.transversalOp_one, placeOn_one]⟩
+    rw [QCode.transversalOp_one, ManyBody.place_one]⟩
 
 theorem colG_mul_partG (S : Finset B)
     (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) (Fs : Finset (Fin 7))
@@ -501,8 +503,8 @@ theorem colG_mul_partG (S : Finset B)
       exact hK.resolve_left hlF
     · rw [Function.update_of_ne hli]
       exact hW2 l (by have : l.val ≠ i.val := fun h => hli (Fin.ext h); omega) hlF
-  · change placeOn _ _ * placeOn _ _ = _
-    rw [← placeOn_mul, QCode.transversalOp_mul]
+  · change ManyBody.place _ _ * ManyBody.place _ _ = _
+    rw [← ManyBody.place_mul, QCode.transversalOp_mul]
     congr 2
     funext l
     by_cases hli : l = i
@@ -586,7 +588,7 @@ theorem isBlockLocal_chain {B' Lb : Type} [Fintype B'] [DecidableEq B'] [Fintype
     change IsBlockLocal 1 T
     unfold IsBlockLocal regroupOp
     rw [submatrix_one_equiv]
-    exact Matrix.isSupportedOn_one T
+    exact ManyBody.isSupportedOn_one T
   | m + 1, hm, p => (hf m (by omega) p.2).mul (isBlockLocal_chain f a0 M hf m (by omega) p.1)
 
 end Chain
@@ -729,7 +731,7 @@ noncomputable def circuit (D : DSpec B n Out) : StripCircuit n (B → Fin 1 → 
   read := D.read
 
 theorem gate_local (D : DSpec B n Out) (j : Fin (n + 2)) :
-    Matrix.IsSupportedOn (X := fun _ : B => Fin 1 → F2) (D.circuit.gate j) (D.blk j) :=
+    ManyBody.IsSupportedOn (X := fun _ : B => Fin 1 → F2) (D.circuit.gate j) (D.blk j) :=
   (D.kind j).isSupportedOn_mat
 
 /-- **A depth-one circuit has no links**: no block is acted on twice, so the fault-tolerant
@@ -810,7 +812,7 @@ theorem place1_kronecker_one {B Rb E : Type} [Fintype B] [DecidableEq B] [Decida
       (place1 b N ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)).submatrix (EnvCode.eP B Rb E)
         (EnvCode.eP B Rb E) := by
   ext σ τ
-  simp only [place1, piKron_apply, submatrix_apply, kroneckerMap_apply, EnvCode.one_apply_pi,
+  simp only [place1, piKronecker_apply, submatrix_apply, kroneckerMap_apply, EnvCode.one_apply_pi,
     ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun c _ => ?_
   by_cases hc : c = b
@@ -877,12 +879,12 @@ theorem isBlockLocal_gadChain (j : Fin (n + 2)) (p) :
   intro k
   have hloc := R.loc_local (locE n (j, ⟨i, hi⟩)) k
   rw [D.compile_blk_locE] at hloc
-  exact Matrix.IsSupportedOn.mono hloc (product_subset_product_right (subset_univ _))
+  exact ManyBody.IsSupportedOn.mono hloc (product_subset_product_right (subset_univ _))
 
 omit [Fintype Out] [DecidableEq Out] in
 /-- **The gadget of `j` acts on the Steane blocks of `j` and their environments.** -/
 theorem isSupportedOn_gadK (j : Fin (n + 2)) (a) :
-    Matrix.IsSupportedOn (X := fun _ : B => (Fin 7 → F2) × (Fin 7 → Eb)) ((gadK D R j).op a)
+    ManyBody.IsSupportedOn (X := fun _ : B => (Fin 7 → F2) × (Fin 7 → Eb)) ((gadK D R j).op a)
       (D.blk j) := by
   set M := (KFam.chain R.toRealization.locN (7 * j.val) 7).op a
   let g : B × Fin 7 → (Fin 7 → F2) × (Fin 7 → Eb) → (Fin 1 → F2) × Eb :=
@@ -891,7 +893,7 @@ theorem isSupportedOn_gadK (j : Fin (n + 2)) (a) :
       (fun u b' => g b' (u b'.1)) := by
     ext u u'
     rfl
-  have h1 : Matrix.IsSupportedOn (X := fun _ : B × Fin 7 => (Fin 1 → F2) × Eb) (regroupOp M)
+  have h1 : ManyBody.IsSupportedOn (X := fun _ : B × Fin 7 => (Fin 1 → F2) × Eb) (regroupOp M)
       (D.blk j ×ˢ univ) := isBlockLocal_gadChain D R j a
   have hT : ∀ b' : B × Fin 7, b' ∈ D.blk j ×ˢ univ ↔ b'.1 ∈ D.blk j := fun b' => by
     simp only [mem_product, mem_univ, and_true]
@@ -1192,7 +1194,8 @@ theorem statDist_le_towerSpec [Nonempty B] (D : DSpec B n Out) {I : Type} [Finty
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / 21) (l : ℕ)
     (ν : AdvNoise ((towerSpec D l).circuit.noisyLocalAny (Layout.ofUses (towerSpec D l).blk).blk)
       I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out D.circuit.ideal ≤ (n + 2 : ℕ) * (1 / 21 * (p / (1 / 21)) ^ (2 ^ l)) := by
+    totalVariationDistance ν.out D.circuit.ideal ≤ (n + 2 : ℕ) * (1 / 21 * (p / (1 / 21)) ^ (2 ^
+        l)) := by
   have h := statDist_le_hilbertTower (Lb := fun _ => Fin 1 → F2) (Le := fun _ => Empty)
     (Lg := fun _ => Fin 7) (fun k => (towerSpec D k).circuit)
     (fun k => Layout.ofUses (towerSpec D k).blk) (fun k => (towerSpec D k).hilbertLevel)

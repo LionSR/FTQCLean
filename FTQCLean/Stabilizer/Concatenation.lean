@@ -599,7 +599,9 @@ private theorem eq_one_of_toSymp_encodeTop_mul_blockProd_eq_zero {N : Pauli ι�
 /-- The concatenation of the top stabilizer `S₁` on `ι₁` qubits with the block stabilizer `S₂` on
 `ι₂` qubits equipped with a single-qubit logical frame `L : S₂.LogicalFrame Unit` (Gottesman,
 Section 9.1, Definition 9.1, p. 141). It lives on `ι₁ × ι₂`, where `(i, j)` is qubit `j` of
-block `i`. -/
+block `i`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qubit_concatenated> -/
 def concat : StabCode (ι₁ × ι₂) where
   toSubgroup := concatSubgroup S₁ S₂ L
   neg_one_notMem' := by
@@ -1079,14 +1081,15 @@ private theorem addChar_sum {α A : Type*} [AddCommMonoid A]
 
 namespace Pauli
 
-/-- The matrix of a block-wise product of Pauli operators is the `Matrix.piKron` tensor product of
-their matrices across the blocks. -/
+/-- The matrix of a block-wise product of Pauli operators is the `Matrix.piKronecker` tensor
+product of their matrices across the blocks. -/
 theorem toMatrix_blockProd (M : ι₁ → Pauli ι₂) :
     Pauli.toMatrix (Pauli.blockProd M) =
-      (Matrix.piKron fun i => Pauli.toMatrix (M i)).submatrix
-        (Register.blocks fun _ : ι₁ × ι₂ => F2) (Register.blocks fun _ : ι₁ × ι₂ => F2) := by
+      (Matrix.piKronecker fun i => Pauli.toMatrix (M i)).submatrix
+        (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × ι₂ => F2) (ManyBody.prodBlockConfigEquiv fun _
+            : ι₁ × ι₂ => F2) := by
   ext t s
-  rw [Matrix.submatrix_apply, Matrix.piKron_apply, GenPauli.toMatrix_apply]
+  rw [Matrix.submatrix_apply, Matrix.piKronecker_apply, GenPauli.toMatrix_apply]
   change _ = ∏ i, Pauli.toMatrix (M i) (fun j => t (i, j)) (fun j => s (i, j))
   by_cases h : t = s + (blockProd M).x
   · have hblk : ∀ i, (fun j => t (i, j)) = (fun j => s (i, j)) + (M i).x := fun i =>
@@ -1115,9 +1118,9 @@ theorem toMatrix_blockProd (M : ι₁ → Pauli ι₂) :
 on each block independently. -/
 theorem toMatrix_blockProd_mul_blockPower (M : ι₁ → Pauli ι₂) (V : Matrix (ι₂ → F2) F2 ℂ) :
     Pauli.toMatrix (Pauli.blockProd M) * Matrix.blockPower V =
-      (Matrix.piKron fun i => Pauli.toMatrix (M i) * V).submatrix
-        (Register.blocks fun _ : ι₁ × ι₂ => F2) id := by
-  rw [toMatrix_blockProd, Matrix.blockPower, Matrix.submatrix_mul_equiv, Matrix.piKron_mul]
+      (Matrix.piKronecker fun i => Pauli.toMatrix (M i) * V).submatrix
+        (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × ι₂ => F2) id := by
+  rw [toMatrix_blockProd, Matrix.blockPower, Matrix.submatrix_mul_equiv, Matrix.piKronecker_mul]
 
 end Pauli
 
@@ -1184,9 +1187,9 @@ theorem toMatrix_encodeTop_mul_blockPower (z : L.ZeroState) (P : Pauli ι₁) :
     have hrhs : (L.encoderMatrix z * toMatrix Q).submatrix id e = V' * qMat Q :=
       (Matrix.submatrix_mul_equiv (L.encoderMatrix z) (toMatrix Q) id e e).symm
     exact hlhs.symm.trans (hsub.trans hrhs)
-  have hP : phaseChar P.phase • Matrix.piKron (fun i => qMat (site P i)) = toMatrix P := by
+  have hP : phaseChar P.phase • Matrix.piKronecker (fun i => qMat (site P i)) = toMatrix P := by
     ext t s
-    rw [Matrix.smul_apply, Matrix.piKron_apply, GenPauli.toMatrix_apply, smul_eq_mul]
+    rw [Matrix.smul_apply, Matrix.piKronecker_apply, GenPauli.toMatrix_apply, smul_eq_mul]
     by_cases h : t = s + P.x
     · rw [ite_eq_left h]
       have hrhs : ∏ i, qMat (site P i) (t i) (s i) =
@@ -1219,11 +1222,11 @@ theorem toMatrix_encodeTop_mul_blockPower (z : L.ZeroState) (P : Pauli ι₁) :
   rw [map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mul,
     toMatrix_blockProd_mul_blockPower]
   simp_rw [hq]
-  rw [← Matrix.piKron_mul,
-    ← Matrix.submatrix_mul_equiv (Matrix.piKron fun _ : ι₁ => V')
-      (Matrix.piKron fun i => qMat (site P i))
-      (Register.blocks fun _ : ι₁ × ι₂ => F2) (Equiv.refl _) id]
-  change phaseChar P.phase • (Matrix.blockPower V' * Matrix.piKron fun i => qMat (site P i)) =
+  rw [← Matrix.piKronecker_mul,
+    ← Matrix.submatrix_mul_equiv (Matrix.piKronecker fun _ : ι₁ => V')
+      (Matrix.piKronecker fun i => qMat (site P i))
+      (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × ι₂ => F2) (Equiv.refl _) id]
+  change phaseChar P.phase • (Matrix.blockPower V' * Matrix.piKronecker fun i => qMat (site P i)) =
     Matrix.blockPower V' * toMatrix P
   rw [← Matrix.mul_smul, hP]
 

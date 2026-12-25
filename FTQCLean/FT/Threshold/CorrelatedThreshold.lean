@@ -52,7 +52,7 @@ theorem Tolerates.correlated {q : ℝ} (h : F.Tolerates q) :
           Fintype.card (F.Loc C 0) ∧
       ∀ (I : Type*) [Fintype I] (p : F.Loc C l → ℝ) (ν : CorrelatedNoise (F.tower C l) I c p),
         (∀ L, 0 ≤ p L) → (∀ L, p L ≤ 1) → (∀ L, p L ≤ q) →
-        statDist ν.out (F.tower C 0).ideal ≤ ε := by
+        totalVariationDistance ν.out (F.tower C 0).ideal ≤ ε := by
   obtain ⟨K, d, h⟩ := h
   refine ⟨K, d, fun C ε c hε hc => ?_⟩
   have hc' : 0 < 2 * c + 1 := by positivity

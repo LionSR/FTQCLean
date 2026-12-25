@@ -1,0 +1,40 @@
+\documentclass{article}
+\usepackage{amsmath}
+\input{command}
+\begin{document}
+\section*{Proof-gap ledger: complementary verifier allocations}
+\gapnote{scope-restriction}{open}
+\paragraph{Source.}
+Aharonov--Ben-Or, SIAM J. Comput., doi:10.1137/S0097539799359385,
+Sections 4.10 and 4.13.1. The paired Fourier-side test has
+dimension $m-k$ rather than $2k+1$ at source degree $k=2d$ and
+length $m=3d+1$. A proof for the old predicate is not automatically
+a proof for the recompiled lane, and recompilation shifts later
+global clock offsets.
+
+\paragraph{Fixed-report allocation semantics.}
+There are three kinds of fresh birth in the paired suffix:
+raw-copy target, private predicate workspace, and scratch.
+For a faulty fresh column $v$, insert $|v\rangle\langle 0|$
+into the native extension after the ideal blank has been
+created. Transporting it to the first touching gate establishes an
+exact equality of the unnormalized branch, with the original
+birth kept as the physical index. No separate fault on the first
+touch is charged. The physical suffix uses the complementary
+predicate in the remaining lanes and lets the existing physical
+flags choose the fallback. Alongside these active faults, one
+can resolve a wait in an already resident copy-bank, workspace,
+or scratch descriptor without claiming that every held wire has
+already been assigned such a descriptor.
+
+\paragraph{Remaining assembly.}
+Map each original late occurrence and live port to the aligned
+recompiled descriptor. In particular, handle held data, spare,
+unused probes, and generated records between allocations and
+selection, and distinguish postselection waits, which already
+have a different theorem. Then combine the prefix, suffix, and
+ideal appended rotation into one physical single-fault statement.
+Control faults in already read records, retries, and multi-fault
+normalization of the complete physical schedule remain distinct
+from the single-branch support theorem.
+\end{document}

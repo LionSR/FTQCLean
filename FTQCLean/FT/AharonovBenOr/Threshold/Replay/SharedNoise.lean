@@ -126,7 +126,7 @@ rates. -/
 theorem Accurate.statDist_advNoise {z : Rows G J A B} {x : Wire A Q} {f : Wire B Q → O}
     {ideal : O → ℝ} {q ε : ℝ} (h : z.Accurate x f ideal q ε)
     (ν : AdvNoise (z.noisyCircuit x f) I) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out ideal ≤ ε := by
+    totalVariationDistance ν.out ideal ≤ ε := by
   obtain ⟨d, hd⟩ := z.exists_law x f ν
   exact hd ▸ (h I (z.record ν) hν d).2
 
@@ -136,7 +136,8 @@ the same with different rates `p l ≤ q` for the locations. -/
 theorem Accurate.statDist_correlatedNoise {z : Rows G J A B} {x : Wire A Q} {f : Wire B Q → O}
     {ideal : O → ℝ} {q ε c : ℝ} {p : z.net.Live → ℝ} (h : z.Accurate x f ideal q ε)
     (hi : IsProbDist ideal) (ν : CorrelatedNoise (z.noisyCircuit x f) I c p) (hp₀ : ∀ l, 0 ≤ p l)
-    (hp₁ : ∀ l, p l ≤ 1) (hp : ∀ l, p l ≤ q) : statDist ν.out ideal ≤ (2 * c + 1) * ε :=
+    (hp₁ : ∀ l, p l ≤ 1) (hp : ∀ l, p l ≤ q) : totalVariationDistance ν.out ideal ≤ (2 * c + 1) *
+        ε :=
   ν.statDist_out_le hp₀ hp₁ ⟨z.passive _⟩ hi fun μ hμ => h.statDist_advNoise μ (by rwa [hμ])
 
 end Rows

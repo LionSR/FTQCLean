@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Threshold
+import FTQCLean.FT.Tower.BitThreshold
 import FTQCLean.FT.Assumptions.NonMarkovianLevelReduction
 import FTQCLean.FT.Assumptions.NonMarkovianModel
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -14,13 +14,13 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 `FTQCLean.FT.Assumptions.NonMarkovianLevelReduction` proves Theorem 15.5 for a tower of level
 reductions given as a hypothesis (`hstep`), supplied only for one level of a one-block circuit.
 This file proves it **with no hypothesis on the levels**, end to end in Hilbert space, for the
-concatenated repetition-code tower of bit circuits of `FTQCLean.FT.Tower.Threshold`: from a
+concatenated repetition-code tower of bit circuits of `FTQCLean.FT.Tower.BitThreshold`: from a
 coherent non-Markovian noise model on the level-`L` circuit to the probability of a wrong
 outcome, with the polylogarithmic overhead.
 
 ## The model
 
-* **Circuits.** The bit circuits of `FTQCLean.FT.Tower.Circuit` (one-bit gates with classical
+* **Circuits.** The bit circuits of `FTQCLean.FT.Tower.BitCircuit` (one-bit gates with classical
   control, two-bit gates, non-destructive `Z` measurements), concatenated with the repetition
   code of length `2 t + 1` (`BitTower.tower`): multi-block circuits with overlapping exRecs.
 * **Computer and bath** (Definition 15.2 at the level of locations). The state space is
@@ -89,7 +89,7 @@ outcome, with the polylogarithmic overhead.
 
 ## Restrictions (explicit)
 
-* Bit circuits (the bit-flip model of `FTQCLean.FT.Tower.Circuit`): the ideal gates map
+* Bit circuits (the bit-flip model of `FTQCLean.FT.Tower.BitCircuit`): the ideal gates map
   computational basis states to computational basis states. The noise, however, is arbitrary on
   the support of a faulty location (any operator, coherent superpositions and phases included).
 * The repetition code with `t ≥ 3` (`2 ≤ r`, `2 r ≤ t + 1`); the instance is `t = 3`.
@@ -1094,7 +1094,7 @@ omit [NormedSpace ℂ H] [Nontrivial H] in
 point distribution at `o` is the probability of the wrong outcomes. -/
 theorem statDist_outDist_eq [Fintype Out] (D : BitCircuit Out) [Fintype D.K]
     {ψ : StateSp (St D.Q D.K) H} (hψ : ‖ψ‖ = 1) (o : Out) :
-    statDist (outDist D ψ) (PauliFrame.pointDistOn o) = wrongProb D o ψ := by
+    totalVariationDistance (outDist D ψ) (PauliFrame.pointDistOn o) = wrongProb D o ψ := by
   rw [statDist_pointDistOn_eq (isProbDist_outDist D hψ)]
   have h := (isProbDist_outDist D hψ).sum_eq_one
   have hsplit : ∑ s : St D.Q D.K, ‖ψ s‖ ^ 2 = outDist D ψ o + wrongProb D o ψ := by
@@ -1113,7 +1113,7 @@ theorem statDist_tower_le [Fintype Out] (C : BitCircuit Out) (L : ℕ)
     (hth : q₀ ≤ thresholdRate (cohConst (exRecBound t) r q₀) (r - 1))
     (N : CoherentNoise (tower t C L) H q₀) (ψ₀ : StateSp (St (tower t C L).Q (tower t C L).K) H)
     (hψ₀ : ∀ s, ψ₀ s ≠ 0 → s = St.init) (hn₀ : ‖ψ₀‖ = 1) (hn : ‖N.evolution ψ₀‖ = 1) :
-    statDist (outDist (tower t C L) (N.evolution ψ₀)) (noisy C).ideal ≤
+    totalVariationDistance (outDist (tower t C L) (N.evolution ψ₀)) (noisy C).ideal ≤
       ((1 + NonMarkovianLevel.towerRate (cohConst (exRecBound t) r q₀) (r - 1) q₀ L) ^
         Fintype.card C.L - 1) ^ 2 := by
   rw [noisy_ideal, statDist_outDist_eq _ hn]

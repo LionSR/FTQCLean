@@ -78,7 +78,7 @@ omit [Fintype X] [Fintype Y] [DecidableEq Y] in
 theorem erase_cols {n : ℕ} {A : Matrix (I → X) (I → X × Y) ℂ}
     (ha : (eraseRight L M I).act n A) :
     ∃ t : Finset I, t.card ≤ n ∧ ∀ v, cols A v = 0 ∨
-      ∃ E : I → Matrix X X ℂ, (∀ i ∉ t, E i = 1) ∧ cols A v = Matrix.piKron E := by
+      ∃ E : I → Matrix X X ℂ, (∀ i ∉ t, E i = 1) ∧ cols A v = Matrix.piKronecker E := by
   let := M.unpack.symm.decidableEq
   obtain ⟨k, D, rfl, hd, rfl⟩ := (eraseBank L M I).factors ha
   let t := Finset.univ.filter fun i => k i ≠ 0
@@ -366,7 +366,7 @@ def writeBatch (I : Type) [Fintype I] [DecidableEq I] [Nonempty I]
 
 theorem writeBatch_moves [Nonempty I] (U : Matrix (I → κ × κ) J ℂ) :
     Moves (writeBatch I p).program 1 U
-      (Matrix.piKron (fun _ : I => forwardMatrix (writeSum p)) * U) :=
+      (Matrix.piKronecker (fun _ : I => forwardMatrix (writeSum p)) * U) :=
   batch_moves _ (fun _ => forward_gram _) (fun _ => writeLane_exact.line) U
 
 /-!

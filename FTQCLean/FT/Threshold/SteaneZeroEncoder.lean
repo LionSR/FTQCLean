@@ -65,7 +65,7 @@ theorem scale_ne_zero : scale ≠ 0 := by
 
 /-- The parallel H/idle layer, evaluated as a tensor product of physical one-qubit matrices. -/
 noncomputable def hadamards : Matrix Word Word ℂ :=
-  piKron fun j : Wire => if j ∈ pivots then Qubit.hadamard else 1
+  piKronecker fun j : Wire => if j ∈ pivots then Qubit.hadamard else 1
 
 private theorem hadamards_zero (x : Word) :
     hadamards x 0 = if ∀ j ∉ pivots, x j = 0 then scale else 0 := by
@@ -215,8 +215,8 @@ theorem mem_of_supported {v : Ket} (hv : ∀ x, x ∉ S → v x = 0) : v ∈ one
 /-- An arbitrary physical operator localized to one wire acts within the one-error span.
 This uses the supported-Pauli spanning theorem with the qubit phase character. -/
 theorem local_mem {M : Matrix Word Word ℂ} {j : Wire}
-    (hM : M.IsSupportedOn {j}) : M *ᵥ zeroKet ∈ oneError := by
-  have h := hM.mem_siteErrors (show ({j} : Finset Wire).card ≤ 1 by simp)
+    (hM : ManyBody.IsSupportedOn M {j}) : M *ᵥ zeroKet ∈ oneError := by
+  have h := hM.mem_weightAtMostOperators (show ({j} : Finset Wire).card ≤ 1 by simp)
   rw [← Pauli.span_toMatrix_weight_le] at h
   clear hM
   induction h using Submodule.span_induction with

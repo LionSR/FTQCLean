@@ -15,7 +15,7 @@
 
 **FTQCLean** is a [Lean 4](https://lean-lang.org/) library built on [Mathlib](https://github.com/leanprover-community/mathlib4) (Lean `v4.37.0-rc2`) and the companion quantum-information library [QICLean](https://github.com/LionSR/QICLean). It formalizes quantum error-correcting codes, stabilizer and Clifford theory, circuit-level noise models, fault-tolerant gadgets, and threshold theorems: concatenated thresholds and their overhead, the Aharonov–Ben-Or theorem for polynomial codes, Knill's C4/C6 scheme, surface-code computation by lattice surgery, and constant-overhead fault tolerance. Much of the fault-tolerance material follows D. Gottesman's book draft *Surviving as a Quantum Computer in a Classical World*.
 
-FTQCLean is the third library in the family with QICLean and [TNLean](https://github.com/LionSR/TNLean) and uses the same conventions: docstrings cite the source theorem they formalize, hypotheses match the cited statement, and discrepancies found against cited sources are written up in [`docs/paper-gaps/`](docs/paper-gaps/). It imports QICLean but not TNLean. The library has about 1,950 modules and contains no `sorry`; some theorems keep an unproved fact as an explicit hypothesis, and [`docs/assumptions.md`](docs/assumptions.md) lists them; unfinished target statements go in the separate `FTQCSkel` library under [`skeleton/`](skeleton/), which is empty at present. The entire library loads as a single import:
+FTQCLean is the third library in the family with QICLean and [TNLean](https://github.com/LionSR/TNLean) and uses the same conventions: docstrings cite the source theorem they formalize, hypotheses match the cited statement, and discrepancies found against cited sources are written up in [`docs/paper-gaps/`](docs/paper-gaps/). It imports QICLean but not TNLean. The library has about 2,850 modules and contains no `sorry`; some theorems keep an unproved fact as an explicit hypothesis, and [`docs/assumptions.md`](docs/assumptions.md) lists them; unfinished target statements go in the separate `FTQCSkel` library under [`skeleton/`](skeleton/), which is empty at present. The entire library loads as a single import:
 
 ```lean
 import FTQCLean
@@ -82,7 +82,7 @@ theorem SolovayKitaev.solovayKitaev_specialUnitary {S : Set SU[n]} (hS : IsInvCl
 
 | Path | Contents |
 | --- | --- |
-| `FTQCLean/ForMathlib` | Mathlib candidates: connected-set counting, binomial tails, Krawtchouk polynomials, statistical distance, GF(4), symplectic bases; also some information theory, concentration bounds and matrix inequalities, which the library does not use yet. |
+| `FTQCLean/ForMathlib` | Mathlib candidates: connected-set counting, binomial tails, Krawtchouk polynomials, total variation distance (stated on QICLean's), GF(4), symplectic bases; also some information theory, concentration bounds and matrix inequalities, which the library does not use yet. |
 | `FTQCLean/Binary` | Linear algebra over F₂, Edmonds' blossom algorithm, matching duality and certificates. |
 | `FTQCLean/Symplectic`, `.../Pauli`, `.../Clifford` | Symplectic spaces, qubit and qudit Pauli groups, the Clifford group, tableaux, synthesis, and the Clifford hierarchy. |
 | `FTQCLean/Classical` | Classical linear codes and their bounds. |
@@ -138,6 +138,7 @@ The first four documents are in Chinese. They were rewritten or checked against 
 | [`docs/roadmap.md`](docs/roadmap.md) | The original targets, what is proved, what comes next |
 | [`docs/references.md`](docs/references.md) | Primary sources pinned to arXiv versions, conventions, declaration-to-source map |
 | [`docs/assumptions.md`](docs/assumptions.md) | Theorems that keep a declared assumption |
+| [`docs/qiclean_reuse.md`](docs/qiclean_reuse.md) | Definitions and lemmas replaced by QICLean's, and what moves upstream next |
 | [`docs/open-gaps.md`](docs/open-gaps.md) | Open paper gaps, written by `tools/gaps.py` |
 | [`docs/coverage/`](docs/coverage/) | Theorem-by-theorem coverage of single papers |
 

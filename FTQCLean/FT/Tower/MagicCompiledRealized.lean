@@ -103,7 +103,7 @@ theorem word_statDist_le (gl : List (RGate ι)) {ψ : EuclideanSpace ℂ (ι →
     {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i *
+    totalVariationDistance (fun x => ∑ i, ν.w i *
         (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
       (born (circuitOut (gl.reverse.map RGate.mat).prod ψ)) ≤
       (3 * gl.length + Fintype.card ι) * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
@@ -162,7 +162,7 @@ theorem compiled_realized_of_compiler {f : ℝ → ℝ}
             (∀ L, ν.rate L ≤ p) →
             (3 * (T * f (ε / (2 * T))) + Fintype.card ι) *
               (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) < ε / 2 →
-            statDist (fun x => ∑ i, ν.w i *
+            totalVariationDistance (fun x => ∑ i, ν.w i *
                 (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
@@ -193,7 +193,8 @@ theorem compiled_realized_of_compiler {f : ℝ → ℝ}
         (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
     gcongr
     linarith [hgl'.trans_le hsum]
-  have h4 := (statDist_triangle _ (born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ))
+  have h4 := (totalVariationDistance_triangle _ (born (circuitOut (List.ofFn fun i =>
+      (w i).prod).prod ψ))
     _).trans (add_le_add (h1.trans h3) h2.le)
   linarith
 
@@ -221,7 +222,7 @@ theorem compiled_realized_level_of_compiler {f : ℝ → ℝ}
           ∀ {I : Type} [Fintype I]
             (ν : AdvNoise (snoisy (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).B) I),
             (∀ L, ν.rate L ≤ p) →
-            statDist (fun x => ∑ i, ν.w i *
+            totalVariationDistance (fun x => ∑ i, ν.w i *
                 (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
@@ -260,7 +261,7 @@ theorem compiled_realized :
               (∀ L, ν.rate L ≤ p) →
               (3 * (T * (K * Real.log (2 * T / ε) ^ skExponent)) + Fintype.card ι) *
                 (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) < ε / 2 →
-              statDist (fun x => ∑ i, ν.w i *
+              totalVariationDistance (fun x => ∑ i, ν.w i *
                   (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
@@ -291,7 +292,7 @@ theorem compiled_realized_level :
             ∀ {I : Type} [Fintype I]
               (ν : AdvNoise (snoisy (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).B) I),
               (∀ L, ν.rate L ≤ p) →
-              statDist (fun x => ∑ i, ν.w i *
+              totalVariationDistance (fun x => ∑ i, ν.w i *
                   (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
@@ -324,7 +325,7 @@ theorem compiled_realized_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquation
               (∀ L, ν.rate L ≤ p) →
               (3 * (T * (K * Real.log (2 * T / ε))) + Fintype.card ι) *
                 (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) < ε / 2 →
-              statDist (fun x => ∑ i, ν.w i *
+              totalVariationDistance (fun x => ∑ i, ν.w i *
                   (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
@@ -354,7 +355,7 @@ theorem compiled_realized_level_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEq
             ∀ {I : Type} [Fintype I]
               (ν : AdvNoise (snoisy (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).B) I),
               (∀ L, ν.rate L ≤ p) →
-              statDist (fun x => ∑ i, ν.w i *
+              totalVariationDistance (fun x => ∑ i, ν.w i *
                   (ilevel (circ gl.get) (inp gl.get fun u => ψ u) l).physLaw (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :

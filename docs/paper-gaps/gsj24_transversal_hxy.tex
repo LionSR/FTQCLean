@@ -1,0 +1,256 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Transversal $H_{XY}$ on color codes: only the sufficient direction}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The statement}
+Gidney, Shutty and Jones~\cite{GSJ24}, \S2.3 and errata, use that the
+transversal gate $H_{XY}^{\otimes n}$, $H_{XY}=(X+Y)/\sqrt2$, is a logical
+operation of a 2D color code. Since $H_{XY}XH_{XY}=Y$ and $H_{XY}ZH_{XY}=-Z$,
+the face check $X(f)$ is mapped to $i^{|f|}X(f)Z(f)$; so $H_{XY}^{\otimes n}$
+preserves the code with $+1$ checks if and only if $|f|\equiv0\pmod4$ for
+every face, and in general a correction $Z(c)$ with $c\cdot f\equiv|f|/2
+\pmod 2$ is needed (audit, \S8 of \texttt{docs/coverage/magic\_surgery.md}).
+
+\section{What is formalized}
+In \leanid{FTQCLean/Stabilizer/ColorCodeHXY.lean}:
+\begin{itemize}
+\item \leanid{HXY.hxy_mulVec_apply}: the action
+  $(Z(c)H_{XY}^{\otimes n}\psi)(y)=\omega^{4(c\cdot y)+n+6|y+1|}\psi(y+1)$
+  for $H_{XY}=\begin{pmatrix}0&\omega^7\\ \omega&0\end{pmatrix}$, $\omega^4=-1$.
+\item \leanid{HXY.mem_codeSpace_hxy}: for a CSS code with $1\in C_Z^\perp$ and
+  $C_X\subseteq C_Z$, and $c$ with $|u|+2(c\cdot u)\equiv0\pmod4$ for all
+  $u\in C_X$, $Z(c)H_{XY}^{\otimes n}$ maps the code space into itself.
+\item \leanid{HXY.swap_mulVec_cnot_mulVec_plus}: $\mathrm{CNOT}_{p\to d}
+  (|+\rangle_p\otimes|\psi\rangle)$ is invariant under the swap of $p$ and $d$.
+\item \leanid{HXY.hxy_mem_codeSpace_colorCode}: the case $c=0$ for a color
+  code whose faces have sizes divisible by $4$.
+\end{itemize}
+
+\section{Converse, face form and logical action}
+In \leanid{FTQCLean/Stabilizer/ColorCodeHXYLogical.lean}:
+\begin{itemize}
+\item \leanid{HXY.four_dvd_of_span} and
+  \leanid{HXY.hxy_mem_codeSpace_colorCode_of_faces}: the face form. If
+  $4\mid|f|+2(c\cdot f)$ for every face $f$ of a color code, then
+  $Z(c)H_{XY}^{\otimes n}$ maps the code space into itself; the condition
+  spreads from the faces to their span by
+  $|u+v|=|u|+|v|-2|u\wedge v|$ and the evenness of overlaps.
+\item \leanid{HXY.hxy_xMat_mulVec_eq_neg} and
+  \leanid{HXY.hxy_not_mem_codeSpace}: the converse. For a CSS code with
+  $C_X\subseteq C_Z$, $\omega^4=-1$, $u\in C_X$ with
+  $|u|+2(c\cdot u)\equiv2\pmod4$ and $\psi$ in the code space,
+  $X(u)\,Z(c)H_{XY}^{\otimes n}\psi=-Z(c)H_{XY}^{\otimes n}\psi$; so for
+  $\psi\neq0$ the image is not in the code space.
+\item \leanid{HXY.hxy_preserves_codeSpace_colorCode_iff}: for every color
+  code, $H_{XY}^{\otimes n}$ maps the code space into itself if and only if
+  every face has size divisible by $4$.
+\item \leanid{HXY.hxy_mulVec_xMat_one}, \leanid{HXY.hxy_mulVec_zMat_one}:
+  with $U=Z(c)H_{XY}^{\otimes n}$,
+  $UX(1)=\omega^{2n+4|c|}X(1)Z(1)U$ and $UZ(1)=\omega^{4n}Z(1)U$; on an odd
+  color code with logical operators $X(1)$, $Z(1)$ this is the logical
+  $H_{XY}$ up to phases.
+\item Instances: \leanid{HXY.hxy_mem_codeSpace_tri7},
+  \leanid{HXY.hxy_not_preserves_tri19} (the $d=5$ code has a face of size
+  $6$) and \leanid{HXY.hxy_mem_codeSpace_tri19} (corrected by
+  $c=e_0$).
+\end{itemize}
+
+\section{The GHZ-controlled measurement}
+In \leanid{FTQCLean/Stabilizer/GHZControlledMeasurement.lean}:
+\leanid{GHZCheck.parityProj_ctrl_ghz} (for a controlled family $M$ with
+$M(0)=1$, projecting $\mathrm{ctrl}\,M(|\mathrm{GHZ}_0\rangle\otimes\psi)$
+onto the ancilla parity $b$ gives
+$|\mathrm{GHZ}_b\rangle\otimes(\psi+(-1)^bM(1)\psi)/2$),
+\leanid{GHZCheck.mulVec_eigenProj} (that factor is a $(-1)^b$ eigenvector of
+$U$ when $U^2=1$) and \leanid{GHZCheck.parityProj_ctrlTransversal_ghz} (the
+instance $U=H_{XY}^{\otimes n}$).
+
+\section{The double check with faults}
+In \leanid{FTQCLean/Stabilizer/GHZDoubleCheckTri7.lean}, the double check of
+the figure \texttt{cat-check-d3} of \cite{GSJ24} (\S3) is a flat stabilizer
+circuit on $13$ qubits (\leanid{GHZDoubleCheck.circuit}): ideal readout of
+$\bar Y=Y^{\otimes7}$ and of the six face checks of the input (the faces are
+those of $\mathrm{tri7}$, \leanid{GHZDoubleCheck.faceMask_eq}); the six
+partners prepared in $|+\rangle$; $S^\dagger$ on the data, twelve
+controlled-NOT gates (partner to data, then the spanning tree into the root),
+the root measured in the $X$ basis; the same twelve gates in reverse order,
+$S$ on the data, the partners measured in the $X$ basis; ideal readout of the
+output face checks and $\bar Y$. The detectors are the first outcome against
+the input $\bar Y$ (with the preparations of four partners), the six partner
+flags and the six output face checks against the input ones; the observable is
+the output $\bar Y$ against the input $\bar Y$. Detectors and observable are
+deterministic for every input (\leanid{GHZDoubleCheck.isDeterministic},
+\leanid{GHZDoubleCheck.obs_deterministic}). The faults
+(\leanid{GHZDoubleCheck.Λ}) are every single-qubit Pauli before every step of
+the check, every two-qubit Pauli after each controlled-NOT gate, and every
+readout flip except that of the final $\bar Y$.
+\leanid{GHZDoubleCheck.single_fault_detected_or_harmless}: every such fault
+flips a detector or does not flip the observable. The enumeration runs in the
+kernel on bit masks; the propagation on masks agrees with
+\leanid{FlatCircuit.pauliFlipVec} by
+\leanid{MaskFlip.pauliFlipVec_eq_bitAt}
+(\leanid{FTQCLean/Circuit/MaskFlip.lean}).
+
+\section{Faults at every step, the final readout included}
+In \leanid{FTQCLean/Stabilizer/GHZDoubleCheckTri7Full.lean} the fault model is
+extended to every step of the circuit, the ideal output readout included, and
+to the flip of every outcome (\leanid{GHZDoubleCheck.ΛFull}). The statement
+``detected or harmless'' does not survive, and the exceptions are computed
+exactly (\leanid{GHZDoubleCheck.undetected_harmful_iff}): a single fault flips
+the observable and no detector if and only if it is the flip of the final
+outcome $\bar Y$ or one of $37$ single-qubit faults during the output readout
+(steps $66$ to $71$, \leanid{GHZDoubleCheck.readoutFaults}): an $X$ or $Z$ on a
+data qubit that commutes with every output face check still to be measured.
+Every exceptional fault lies in the output readout
+(\leanid{GHZDoubleCheck.readoutStart_lt_of_exceptional}), so every single fault
+at or before the start of the readout, and every readout flip but that of the
+final $\bar Y$, is detected or harmless
+(\leanid{GHZDoubleCheck.single_fault_detected_or_harmless_full}). The
+undetected faults are those of a single unrepeated readout of $\bar Y$, not of
+the check.
+
+\section{The restriction}
+Classification: scope restriction. The fault enumeration is for the Clifford
+form of the circuit, with $S$ in place of $T$, as in the figure of
+\cite{GSJ24} (``replace $S$ gates with $T$ gates to double-check $T|+\rangle$'').
+With $T$ gates a Pauli fault before a $T$ gate does not propagate as a Pauli
+operator, so the flat-circuit fault model does not apply. Missing: the fault
+analysis of the $T$ circuit and the postselection statistics. What the $T$
+form needs: a fault model on operators rather than Pauli frames (a Pauli $P$
+before $T^\dagger$ becomes $T^\dagger P T$, a Clifford combination such as
+$(X\pm Y)/\sqrt2$); a reduction of single faults to the Clifford proxy would
+expand $T^\dagger P T$ as a sum of two Pauli operators and use linearity of
+the detector-and-observable outcome in the injected operator, which requires a
+Hilbert-space semantics of the flat circuit with non-Pauli insertions. The
+reduction is not proved; for faults of the Clifford core the section below
+replaces it by a direct analysis of the $T$ circuit.
+
+Why the reduction does not go through, made precise in
+\texttt{FTQCLean/Stabilizer/GHZDoubleCheckTGate.lean}. Since $T=T^\dagger S$
+and $T^\dagger=S^\dagger T$ (\leanid{GHZDoubleCheckT.tM_eq},
+\leanid{GHZDoubleCheckT.conjTranspose_tM_eq}), conjugation by $T$ is
+conjugation by $S$ followed by $T^\dagger\cdot T$
+(\leanid{GHZDoubleCheckT.conj_eq_conj_proxy}); on the data register the $T$
+circuit is therefore the Clifford proxy conjugated by the transversal $T$, and
+its observable $H_{XY}=TXT^\dagger$ is mapped to $Y$
+(\leanid{GHZDoubleCheckT.tM_mul_xM_mul_conjTranspose},
+\leanid{GHZDoubleCheckT.tM_conj_hxyM}). Two obstructions remain. First, a
+Pauli fault in the core whose propagated data part has $X$-support $A$ reaches
+the output as a superposition of $2^{|A|}$ Pauli operators, those obtained by
+multiplying by $Z$ on subsets of $A$, since
+$H_{XY}=\bar\omega\bigl(\tfrac{1+i}{2}X+\tfrac{1-i}{2}ZX\bigr)$
+(\leanid{GHZDoubleCheckT.hxyM_eq}); the proxy follows one component, and the
+others are not single faults of the proxy model, so the proxy enumeration does
+not cover them. Second, the observable $\bar H_{XY}$ is not a Pauli operator:
+an undetected residual $\bar X$ or $\bar Y$ does not flip it but makes its
+outcome uniformly random, so the proxy criterion ``does not flip $\bar Y$''
+is not the right notion of harmless. The fault model needed is an arbitrary
+operator at one location, with the property that the postselected output (all
+detectors zero) is proportional to the ideal output. That property is linear
+in the fault operator and reduces to the Pauli basis at each location of the
+$T$ circuit itself, but there it requires every undetected Pauli component to
+act as a stabilizer of the output, a stronger enumeration than the proxy's, and
+a Hilbert-space semantics of the circuit with the $T$ layers.
+
+\section{Faults of the core of the $T$ circuit}
+In \leanid{FTQCLean/Stabilizer/GHZDoubleCheckTFaults.lean} the $T$ circuit is
+treated directly, without the proxy. A branch of the check is
+$T_D K_r T_D^\dagger$, with $K_r$ the Kraus operator of the Clifford core
+(partner preparations, folding gates, root and partner measurements) in the
+library's Hilbert-space semantics of flat circuits and $T_D$ the transversal
+$T$ on the data. For a Pauli fault $E$ at any step of the core, with
+propagation $P$ to the end of the core and record flips $s$, the faulted branch
+is
+\[
+  T_D K^{E}_r T_D^\dagger
+  =\bigl(T_D P T_D^\dagger\bigr)\,T_D K_{r+s} T_D^\dagger
+\]
+(\leanid{FlatCircuit.conj_toFaultedQICCircuit_kraus}). The $T$-conjugate of
+$P$ is $P$ when the $X$ part of $P$ vanishes on the data
+(\leanid{GHZDoubleCheckT.tLayer_conj_toMatrix_of_x_zero}) and
+$(PX_D)\bar H_{XY}$ when it is $1$ on every data qubit
+(\leanid{GHZDoubleCheckT.tLayer_conj_toMatrix_of_x_one}); $Z$-type operators
+commute with $T_D$ (\leanid{GHZDoubleCheckT.tLayer_conj_anticomm_ofZ}).
+\leanid{GHZDoubleCheckT.tCheck_single_fault}: for every single-qubit Pauli
+before any of the $37$ steps of the core or after the last, and every
+two-qubit Pauli after any of its $24$ controlled-NOT gates, either a detector
+of the core flips, or $P$ anticommutes with a face check $Z(f)$, or the data
+$X$ part of $P$ is $0$ or all of the data and its data $Z$ part has odd
+overlap with a face or agrees on the data with an element of the span of the
+faces. The enumeration runs in the kernel on bit masks
+(\leanid{GHZDoubleCheckT.classify_all}), with the mask propagation justified by
+\leanid{MaskFlip.toSymp_cliffordBetween_length}. The dichotomy of the
+obstructions above is thereby avoided: a core fault with a mixed data $X$ part,
+the case that expands into a superposition, is always caught by a detector or
+a face check.
+
+\section{The noiseless check and data faults at the $T$ layers}
+In \leanid{FTQCLean/Stabilizer/GHZDoubleCheckTNoiseless.lean}, for every state
+$v$ with the partners in $|+\rangle$ and every record $r$,
+\[
+  T_D K_r T_D^\dagger\, v =
+  \begin{cases}
+    \tfrac12\bigl(v+(-1)^{r_{\mathrm{root}}}\bar H_{XY} v\bigr)
+      & \text{if every record but the root is } 0,\\
+    0 & \text{otherwise}
+  \end{cases}
+\]
+(\leanid{GHZDoubleCheckT.tBranch_mulVec}), so the noiseless check is the
+eigenprojection of $\bar H_{XY}$ with eigenvalue $(-1)^{r_{\mathrm{root}}}$
+(\leanid{GHZDoubleCheckT.hbarXY_mulVec_tBranch}). In the third case of the
+single-fault statement, a fault whose propagated operator $P$ has data $X$ part
+$0$ or all of the data gives the output $\pm Q$ times the ideal output of the
+shifted record, where $Q$ has no $X$ part on the data and the data $Z$ part of
+$P$ (\leanid{GHZDoubleCheckT.tCheck_mulVec_of_x_const}): a $Z$-type operator on
+the data whose support, by the third case, has odd overlap with a face or lies
+in the span of the faces.
+
+Data faults at the $T$ layers. A $Z$-type fault commutes with $T_D$, so before
+$T^\dagger$ or after $T$ it is a fault of the core at its first or last step
+(\leanid{GHZDoubleCheckT.tLayer_conj_mul_of_x_zero}). For $X_q$ on a data qubit
+before $T^\dagger$,
+\[
+  T K T^\dagger X_q = \tfrac{\omega+\bar\omega}{2}\, T(KX_q)T^\dagger
+    + \tfrac{\bar\omega-\omega}{2}\, T(KX_qZ_q)T^\dagger
+\]
+(\leanid{GHZDoubleCheckT.tLayer_conj_mul_X}): a combination of the two core
+faults $X_q$ and $X_qZ_q$ at the first step, each covered by
+\leanid{GHZDoubleCheckT.tCheck_single_fault}. A fault after $T$ acts on the
+output as a Pauli operator.
+
+For a doubly even set $c$ of data qubits, $\bar H_{XY}$ preserves the joint
+fixed space of $Z(c)$ and $X(c)$ (\leanid{GHZDoubleCheckT.hbarXY_mulVec_mem});
+hence the branch output of a code state is a code state
+(\leanid{GHZDoubleCheckT.isGridCodeState_tBranch}), and the branch is accepted
+with probability $\tfrac12(\langle v,v\rangle \pm \langle v,\bar H_{XY}v\rangle)$
+(\leanid{GHZDoubleCheckT.norm_sq_tBranch_mulVec}). In the third case the
+faulted output is fixed by every face $Z(f)$ and is an eigenvector of every
+face $X(f)$ with eigenvalue $(-1)^{\langle P_z, f\rangle}$
+(\leanid{GHZDoubleCheckT.tCheck_mulVec_faces}).
+
+Still missing for the single-fault statement of the $T$ circuit: the combination
+of faults at the $T$ layers with core faults into one statement, and the
+identification of the branch operator with a fault at step $0$ with the faulted
+Kraus operator of the circuit semantics.
+
+The injection
+and growth stages of cultivation are excluded or open in the coverage file.
+The noiseless GHZ measurement for $\mathrm{tri7}$ is
+\leanid{GHZCheck.parityProj_ctrlTransversal_ghz_tri7}
+(\leanid{FTQCLean/Stabilizer/GHZCheckTri7.lean}).
+
+\begin{thebibliography}{9}
+\bibitem{GSJ24} C.~Gidney, N.~Shutty, C.~Jones, \emph{Magic state
+  cultivation: growing T states as cheap as CNOT gates}, arXiv:2409.17595.
+\end{thebibliography}
+\end{document}

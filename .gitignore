@@ -1,3 +1,18 @@
 /.lake/
 .lake
 .DS_Store
+References/arXiv/
+# Build output of `texra-blueprint paper-gaps build` and of the site.
+docs/paper-gaps/*.pdf
+docs/paper-gaps/*.aux
+docs/paper-gaps/*.log
+docs/paper-gaps/*.out
+docs/paper-gaps/*.fls
+docs/paper-gaps/*.fdb_latexmk
+docs/paper-gaps/*.bbl
+docs/paper-gaps/*.blg
+/_site/
+home_page/_site/
+home_page/.jekyll-cache/
+home_page/Gemfile.lock
+__pycache__/

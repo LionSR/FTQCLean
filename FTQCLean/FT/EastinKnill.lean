@@ -31,7 +31,7 @@ The proof proceeds in three stages, following Eastin–Knill (2009) and Gottesma
 
 1. **Transversal unitaries and logical action**: define the compact topological group
    `LocalUnitary X` of site-local unitaries, its representation `LocalUnitary.toMatrix` via
-   `Matrix.piKron`, the closed subgroup `TransversalGroup Q` preserving `Q` (commuting with
+   `Matrix.piKronecker`, the closed subgroup `TransversalGroup Q` preserving `Q` (commuting with
    `Q.projMatrix`, equivalently `Q.map U.mulVecLin = Q`), the logical unitary homomorphism
    `logicalUnitaryHom V` relative to an encoder `V : Encoder Q κ`, and the closed normal subgroup
    `ScalarKernel Q` of transversal unitaries acting as a global phase on `Q`.
@@ -126,18 +126,18 @@ namespace LocalUnitary
 
 /-- The global product unitary `⨂ i, u i` associated to a local unitary `u : LocalUnitary X`. -/
 def toMatrix (u : LocalUnitary X) : Matrix (∀ i, X i) (∀ i, X i) ℂ :=
-  Matrix.piKron fun i ↦ (u i : Matrix (X i) (X i) ℂ)
+  Matrix.piKronecker fun i ↦ (u i : Matrix (X i) (X i) ℂ)
 
 @[simp]
 theorem toMatrix_one : (1 : LocalUnitary X).toMatrix = 1 := by
-  simp [toMatrix, Matrix.piKron_one]
+  simp [toMatrix, Matrix.piKronecker_one]
 
 theorem toMatrix_mul [DecidableEq ι] (u v : LocalUnitary X) :
     (u * v).toMatrix = u.toMatrix * v.toMatrix := by
-  simp [toMatrix, Matrix.piKron_mul]
+  simp [toMatrix, Matrix.piKronecker_mul]
 
 theorem toMatrix_inv (u : LocalUnitary X) : u⁻¹.toMatrix = u.toMatrixᴴ := by
-  simp only [toMatrix, Matrix.piKron_conjTranspose, Pi.inv_apply]
+  simp only [toMatrix, Matrix.conjTranspose_piKronecker, Pi.inv_apply]
   rfl
 
 /-- The product operator of a local unitary is unitary on the full register. -/
@@ -669,10 +669,10 @@ variable {X : ι → Type*} [∀ i, DecidableEq (X i)]
 
 /-- Embed a single-site operator `M` on site `i` as `M ⊗ 1` on the full register `X`. -/
 def onSite (i : ι) (M : Matrix (X i) (X i) ℂ) : Matrix (∀ j, X j) (∀ j, X j) ℂ :=
-  Matrix.piKron (Function.update (fun _ ↦ (1 : Matrix _ _ ℂ)) i M)
+  Matrix.piKronecker (Function.update (fun _ ↦ (1 : Matrix _ _ ℂ)) i M)
 
 theorem onSite_isSupportedOn (i : ι) (M : Matrix (X i) (X i) ℂ) :
-    (onSite (X := X) i M).IsSupportedOn {i} := by
+    ManyBody.IsSupportedOn (onSite (X := X) i M) {i} := by
   let B : ∀ j, Matrix (X j) (X j) ℂ := Function.update (fun _ ↦ 1) i M
   have hB : Function.update (fun _ ↦ (1 : Matrix _ _ ℂ)) i M =
       fun j ↦ if j ∈ ({i} : Finset ι) then B j else 1 := by
@@ -681,23 +681,32 @@ theorem onSite_isSupportedOn (i : ι) (M : Matrix (X i) (X i) ℂ) :
     · subst h; simp [B]
     · simp [B, h]
   rw [onSite, hB]
-  exact Matrix.isSupportedOn_piKron_ite {i} B
+  have hm : ∀ j ∉ ({i} : Finset ι), (if j ∈ ({i} : Finset ι) then B j else 1) = 1 :=
+    fun _ hj ↦ ite_eq_right hj
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ ↦ ?_, fun σ τ σ' τ' h1 h2 h3 h4 ↦ ?_⟩
+  · rw [Matrix.piKronecker_apply]
+    exact Finset.prod_eq_zero (Finset.mem_univ v) (by rw [hm v hv, Matrix.one_apply_ne hne])
+  · simp only [Matrix.piKronecker_apply]
+    refine Finset.prod_congr rfl fun v _ ↦ ?_
+    by_cases hv : v ∈ ({i} : Finset ι)
+    · rw [h1 v hv, h2 v hv]
+    · rw [hm v hv, h3 v hv, h4 v hv, Matrix.one_apply_eq, Matrix.one_apply_eq]
 
 theorem onSite_zero (i : ι) : onSite (X := X) i 0 = 0 := by
   ext x y
-  rw [onSite, Matrix.piKron_update_apply]
+  rw [onSite, Matrix.piKronecker_update_apply]
   simp
 
 theorem onSite_one (i : ι) : onSite (X := X) i 1 = 1 := by
-  simp [onSite, Function.update_eq_self, Matrix.piKron_one]
+  simp [onSite, Function.update_eq_self, Matrix.piKronecker_one]
 
 theorem onSite_add (i : ι) (M N : Matrix (X i) (X i) ℂ) :
     onSite (X := X) i (M + N) = onSite i M + onSite i N :=
-  Matrix.piKron_update_add _ i M N
+  Matrix.piKronecker_update_add _ i M N
 
 theorem onSite_smul (i : ι) (c : ℂ) (M : Matrix (X i) (X i) ℂ) :
     onSite (X := X) i (c • M) = c • onSite i M :=
-  Matrix.piKron_update_smul _ i c M
+  Matrix.piKronecker_update_smul_eq_smul _ i c M
 
 theorem onSite_real_smul (i : ι) (r : ℝ) (M : Matrix (X i) (X i) ℂ) :
     onSite (X := X) i (r • M) = r • onSite i M := by
@@ -705,7 +714,7 @@ theorem onSite_real_smul (i : ι) (r : ℝ) (M : Matrix (X i) (X i) ℂ) :
 
 theorem onSite_conjTranspose (i : ι) (M : Matrix (X i) (X i) ℂ) :
     (onSite (X := X) i M)ᴴ = onSite i Mᴴ := by
-  rw [onSite, onSite, Matrix.piKron_conjTranspose]
+  rw [onSite, onSite, Matrix.conjTranspose_piKronecker]
   congr 1
   funext j
   by_cases h : j = i
@@ -715,7 +724,7 @@ theorem onSite_conjTranspose (i : ι) (M : Matrix (X i) (X i) ℂ) :
 theorem continuous_onSite (i : ι) : Continuous (onSite (X := X) i) := by
   refine continuous_matrix fun x y ↦ ?_
   change Continuous fun M : Matrix (X i) (X i) ℂ ↦ onSite i M x y
-  simp_rw [onSite, Matrix.piKron_update_apply]
+  simp_rw [onSite, Matrix.piKronecker_update_apply]
   exact (continuous_id.matrix_elem (x i) (y i)).mul continuous_const
 
 end OnSite
@@ -725,7 +734,7 @@ variable {X : ι → Type*} [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)]
 
 theorem onSite_mul (i : ι) (M N : Matrix (X i) (X i) ℂ) :
     onSite (X := X) i (M * N) = onSite i M * onSite i N := by
-  rw [onSite, onSite, onSite, Matrix.piKron_mul]
+  rw [onSite, onSite, onSite, Matrix.piKronecker_mul]
   congr 1
   funext j
   by_cases h : j = i
@@ -737,7 +746,7 @@ theorem commute_onSite {i j : ι} (hij : i ≠ j)
     (M : Matrix (X i) (X i) ℂ) (N : Matrix (X j) (X j) ℂ) :
     Commute (onSite (X := X) i M) (onSite (X := X) j N) := by
   change onSite i M * onSite j N = onSite j N * onSite i M
-  rw [onSite, onSite, Matrix.piKron_mul, Matrix.piKron_mul]
+  rw [onSite, onSite, Matrix.piKronecker_mul, Matrix.piKronecker_mul]
   congr 1
   funext k
   by_cases hki : k = i
@@ -763,15 +772,15 @@ theorem onSite_exp (i : ι) (M : Matrix (X i) (X i) ℂ) :
 
 /-- The product of `onSite i (K i)` over a finset `s` equals the Kronecker product placing `K i`
 on `s` and `1` outside `s`. -/
-private theorem noncommProd_onSite_eq_piKron (K : ∀ i, Matrix (X i) (X i) ℂ) (s : Finset ι)
+private theorem noncommProd_onSite_eq_piKronecker (K : ∀ i, Matrix (X i) (X i) ℂ) (s : Finset ι)
     (hcomm : (s : Set ι).Pairwise fun i j ↦ Commute (onSite (X := X) i (K i)) (onSite j (K j))) :
     s.noncommProd (fun i ↦ onSite (X := X) i (K i)) hcomm =
-      Matrix.piKron fun i ↦ if i ∈ s then K i else 1 := by
+      Matrix.piKronecker fun i ↦ if i ∈ s then K i else 1 := by
   induction s using Finset.induction with
-  | empty => simp [Matrix.piKron_one]
+  | empty => simp [Matrix.piKronecker_one]
   | insert a s ha ih =>
     rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, ih]
-    rw [onSite, Matrix.piKron_mul]
+    rw [onSite, Matrix.piKronecker_mul]
     congr 1
     funext i
     by_cases hia : i = a
@@ -785,7 +794,7 @@ def sumLocalOp (A : ∀ i, Matrix (X i) (X i) ℂ) : Matrix (∀ i, X i) (∀ i,
 /-- The smooth one-parameter transversal operator path `t ↦ ⨂ i, exp (t • A i)`. -/
 noncomputable def transversalExp (A : ∀ i, Matrix (X i) (X i) ℂ) (t : ℝ) :
     Matrix (∀ i, X i) (∀ i, X i) ℂ :=
-  Matrix.piKron fun i ↦ NormedSpace.exp (t • A i)
+  Matrix.piKronecker fun i ↦ NormedSpace.exp (t • A i)
 
 /-- A one-parameter transversal product of exponentials equals the exponential of the sum of
 single-site generators: `⨂ i, exp (t • A i) = exp (t • ∑ i, onSite i (A i))`. -/
@@ -811,7 +820,7 @@ theorem transversalExp_eq_exp_sumLocalOp (A : ∀ i, Matrix (X i) (X i) ℂ) (t 
       hcomm_exp =
       Finset.univ.noncommProd (fun i ↦ onSite (X := X) i (NormedSpace.exp (t • A i))) hcomm' :=
     (Finset.noncommProd_congr rfl (fun i _ ↦ onSite_exp i (t • A i)) hcomm').symm
-  rw [hcongr, noncommProd_onSite_eq_piKron]
+  rw [hcongr, noncommProd_onSite_eq_piKronecker]
   simp [transversalExp]
 
 omit [DecidableEq ι] in
@@ -1026,7 +1035,7 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
       funext fun i ↦ Unitary.mul_star_self_of_mem (u.val i).property⟩)
     (isClosed_scalarKernel Q) fun B γ hB hγ t ↦ ?_
   have hmat : ∀ t, (γ t).val.toMatrix = transversalExp B t := fun t ↦
-    congrArg Matrix.piKron ((hγ t).trans (funext (Pi.coe_exp _)))
+    congrArg Matrix.piKronecker ((hγ t).trans (funext (Pi.coe_exp _)))
   rw [mem_scalarKernel_iff, hmat]
   exact oneParam_mem_scalarKernel hDist B (congrFun hB)
     (fun s ↦ hmat s ▸ (γ s).property) t

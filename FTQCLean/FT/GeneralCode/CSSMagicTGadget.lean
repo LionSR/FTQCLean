@@ -96,7 +96,8 @@ theorem sig_one_eq : sig 1 = Complex.I * sig 0 := by
 theorem phaseGate_fin1 :
     Clifford.phaseGate (0 : Fin 1) = Matrix.diagonal fun x => sig (x 0) := by
   ext x y
-  simp only [Clifford.phaseGate, Clifford.rot, Qubit.onSite, Matrix.piKron_apply,
+  simp only [Clifford.phaseGate, Clifford.rot, Qubit.onSite_eq_piKronecker,
+      Matrix.piKronecker_apply,
     Fin.prod_univ_one, Function.update_self, Qubit.rot, Matrix.diagonal_apply, sig]
   by_cases h : x = y
   · subst h
@@ -273,7 +274,7 @@ theorem corr_isFTGate (b : MagicTBranch src) :
   by_cases h : b.meas.outcome t = 0
   · simp only [h, ↓reduceIte]
     exact F.transversal1_isFTGate z hMin hd (fun _ => SteaneFTProtocol.one_unitary)
-      (by rw [FT.transversal1, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]) b.eb.hE
+      (by rw [FT.transversal1, Matrix.piKronecker_one, Matrix.one_mul, Matrix.mul_one]) b.eb.hE
   · simp only [h, ↓reduceIte]
     exact b.sb.isFTGate F z hMin hd
 
@@ -399,7 +400,7 @@ theorem corr_isFTGate (b : L135Branch C m) :
   by_cases h : b.outcome t = 0
   · simp only [h, ↓reduceIte, sgn_zero, one_pow, phL_one]
     exact F.transversal1_isFTGate z hMin hd (fun _ => SteaneFTProtocol.one_unitary)
-      (by rw [FT.transversal1, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]) b.eb.hE
+      (by rw [FT.transversal1, Matrix.piKronecker_one, Matrix.one_mul, Matrix.mul_one]) b.eb.hE
   · have h1 : b.outcome t = 1 := F2.eq_one_of_ne_zero h
     simp only [h1, sgn_one]
     rw [show ((-1 : ℂ)) ^ 3 = -1 by norm_num]
@@ -411,7 +412,7 @@ include hu hv in
 states**: if `⨂ W` (`W_i² = 1`) is the logical `T̄ X̄ T̄† = e^{-iπ/4} S̄ X̄`, every branch is a
 fault-tolerant preparation of `T|+⟩` (PPP and PCP), whatever the outcomes. -/
 theorem isFTPrep {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1)
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * tBar) (e : Fin (m + 1) ≃ ι)
+    (hU : Matrix.piKronecker W * F.encoderMatrix z = F.encoderMatrix z * tBar) (e : Fin (m + 1) ≃ ι)
     (b : L135Branch C m) :
     (F.toIdealDecoder z hMin hd).IsFTPrep tPlus (b.state t v W e) (b.faults t) := by
   refine F.catBlocks_correct_isFTPrep z hMin hd (k := 1) (W := fun _ => W) (fun _ => hW)
@@ -438,7 +439,7 @@ variable (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState)
 /-- **The Lemma 13.5 magic source of a CSS code with a transversal `T̄ X̄ T̄†`**: the branches
 `L135Branch` (verified cat states of `m + 1` qubits relabelled by `e`). -/
 noncomputable def lemma135Source {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1)
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * tBar) {m : ℕ}
+    (hU : Matrix.piKronecker W * F.encoderMatrix z = F.encoderMatrix z * tBar) {m : ℕ}
     (e : Fin (m + 1) ≃ ι) : MagicSource F z hMin hd where
   m := tPlus
   hm := by simp [tPlus]

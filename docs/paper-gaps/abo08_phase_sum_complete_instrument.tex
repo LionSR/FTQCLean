@@ -1,0 +1,46 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Complete instrument at a replaced phase-extraction SUM}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{Complete instrument at a replaced phase-extraction SUM}
+The fixed-record conclusion of the preceding note does not show that the
+selected branches are the full physical instrument.  The completeness
+proof keeps the two native source alternatives, both pre-existing report
+banks, the two-port Kraus alternative at the named SUM, both new report banks,
+and the two final ideal raw syndromes.  Each index is summed exactly once.
+No term of the local Weyl expansion is introduced as a measurement outcome.
+
+\texttt{sumPort} places the replacement on the two original extraction
+sites and preserves its Kraus effect.  The compiled half first loads
+normalized coherent targets, then applies the actual pre-gates,
+replacement, and post-gates, then loads the reserve and applies the
+private tail.  Reserve loading is a column isometry.
+\texttt{phaseReplacementRound\_sum\_dot} proves Gram preservation on
+arbitrary joint inputs after summing the physical alternatives and
+readouts.  Gram preservation is separate from the code-range condition:
+the final polynomial label adjoint is applied only once the particular
+branch is known to be encoded.
+
+\texttt{nativePhaseSUM\_referenceTP} then proves a normalized reference
+instrument for arbitrary grouping of the complete record.
+\texttt{nativePhaseSUM\_logicalEntry} preserves every entry of the
+unobserved logical marginal, including off-diagonal entries of a state
+entangled with the reference.  It does not assert equality of
+normalized selective logical states.
+
+This covers a marked native initializer source and a replacement at a
+specified compiled phase-extraction SUM followed by a fresh \emph{ideal}
+pair.  It does not cover an arbitrary joint replacement across the source and SUM,
+simultaneous arbitrary faults in that fresh
+pair, noisy stored classical records, an off-clock location, or the
+recursive assignment of good physical rectangles.  In particular it
+does not formalize the full threshold theorem.
+
+\end{document}

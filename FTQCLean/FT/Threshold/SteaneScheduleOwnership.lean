@@ -79,8 +79,8 @@ theorem joint_compatible {Q : Type*} [Fintype Q] [DecidableEq Q] {X : Q → Type
     [∀ q, Fintype (X q)] [∀ q, DecidableEq (X q)] (Φ : Finset (Site E n)) (edges : Finset E)
     (D : E → Matrix (∀ q, X q) (∀ q, X q) ℂ) (G : Fin n → Matrix (∀ q, X q) (∀ q, X q) ℂ)
     (wireSupport : E → Finset Q) (gateSupport : Fin n → Finset Q)
-    (wireLocal : ∀ e, (D e).IsSupportedOn (wireSupport e))
-    (gateLocal : ∀ i, (G i).IsSupportedOn (gateSupport i))
+    (wireLocal : ∀ e, ManyBody.IsSupportedOn (D e) (wireSupport e))
+    (gateLocal : ∀ i, ManyBody.IsSupportedOn (G i) (gateSupport i))
     (separate : ∀ k, ((s.boundaries Φ edges).pending k : Set E).Pairwise
       (fun e f => Disjoint (wireSupport e) (wireSupport f)))
     (passes : ∀ i e, e ∈ (s.boundaries Φ edges).through i.val →

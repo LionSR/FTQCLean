@@ -1,0 +1,44 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Check weights of the hypergraph product}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Part~2, Theorem~6.7 states that the checks of the hypergraph product of the
+codes checked by $H_A$ and $H_B$ have weight at most the larger of the row and
+column weights of $H_A$ and $H_B$. The $X$-check indexed by a check $i$ of
+$H_A$ and a bit $j$ of $H_B$ is supported on the bits of row $i$ of $H_A$ and
+on the checks of column $j$ of $H_B$, so its weight is the sum of the two.
+For two repetition codes of length $3$ every row has weight $2$, every column
+of weight at most $2$, and an $X$-check has weight $4$.
+
+\section{The statement formalized}
+An $X$-check has weight at most $w_r(H_A) + w_c(H_B)$ and a $Z$-check at most
+$w_c(H_A) + w_r(H_B)$. The bound by the maximum is correct for the other
+count: every bit lies in at most $\max(w_c(H_A), w_r(H_B))$ $X$-checks and
+$\max(w_r(H_A), w_c(H_B))$ $Z$-checks. The product is still LDPC when the two
+codes are.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{rowWeightLe_hgpHX},
+\leanid{rowWeightLe_hgpHZ},
+\leanid{colWeightLe_hgpHX},
+\leanid{colWeightLe_hgpHZ}.
+
+\begin{thebibliography}{1}
+\bibitem{T26}
+R. Trivedi.
+\emph{NAT3045: Quantum error correction and fault tolerance}.
+Course notes, Summer 2026 (local copy: \texttt{References/Trivedi/NAT3045-2026}).
+\end{thebibliography}
+\end{document}

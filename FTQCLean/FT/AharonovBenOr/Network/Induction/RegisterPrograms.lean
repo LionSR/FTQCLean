@@ -424,7 +424,7 @@ structure Batch (P : I → Program G L M) (t : ℕ) where
   time : program.time = t
   factors : ∀ {n F}, program.act n F →
     ∃ (k : I → ℕ) (A : I → Matrix Y X ℂ),
-      (∑ i, k i) = n ∧ (∀ i, (P i).act (k i) (A i)) ∧ F = Matrix.piKron A
+      (∑ i, k i) = n ∧ (∀ i, (P i).act (k i) (A i)) ∧ F = Matrix.piKronecker A
 
 namespace Batch
 
@@ -436,7 +436,7 @@ def single (P : Unit → Program G L M) (ht : ∀ i, (P i).time = t) : Batch P t
     refine ⟨fun _ => _, fun _ => A, ?_, fun _ => ha, ?_⟩
     · rw [Fintype.sum_unique]
     ext x y
-    rw [Matrix.piKron_apply, Fintype.prod_unique]
+    rw [Matrix.piKronecker_apply, Fintype.prod_unique]
     rfl
 
 def pair (P : I ⊕ J → Program G L M)
@@ -456,7 +456,7 @@ def pair (P : I ⊕ J → Program G L M)
       · exact hk i
       exact hl j
     ext x y
-    rw [Matrix.piKron_apply, Fintype.prod_sum_type]
+    rw [Matrix.piKronecker_apply, Fintype.prod_sum_type]
     rfl
 
 def changeOrder (P : I → Program G L M) (e : I ≃ J)
@@ -471,7 +471,7 @@ def changeOrder (P : I → Program G L M) (e : I ≃ J)
       have hv := hk (e i)
       rwa [Equiv.symm_apply_apply] at hv
     ext x y
-    rw [Matrix.submatrix_apply, Matrix.piKron_apply, Matrix.piKron_apply,
+    rw [Matrix.submatrix_apply, Matrix.piKronecker_apply, Matrix.piKronecker_apply,
       ← Equiv.prod_comp e]
     refine prod_congr rfl fun i _ => ?_
     change A (e i) (x (e.symm (e i))) (y (e.symm (e i))) = _
@@ -519,14 +519,14 @@ theorem count_failed (k : I → ℕ) : (univ.filter fun i => k i ≠ 0).card ≤
 
 omit [DecidableEq I] in
 theorem tensor_scale (z : I → ℂ) (A : I → Matrix Y X ℂ) :
-    Matrix.piKron (fun i => z i • A i) = (∏ i, z i) • Matrix.piKron A := by
+    Matrix.piKronecker (fun i => z i • A i) = (∏ i, z i) • Matrix.piKronecker A := by
   ext x y
-  simp only [Matrix.piKron_apply, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
+  simp only [Matrix.piKronecker_apply, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
 
 namespace Batch
 
 theorem quiet (u : Batch P t) (h : u.program.act 0 F) :
-    ∃ B, (∀ i, (P i).act 0 (B i)) ∧ F = Matrix.piKron B := by
+    ∃ B, (∀ i, (P i).act 0 (B i)) ∧ F = Matrix.piKronecker B := by
   obtain ⟨k, B, hk, hb, rfl⟩ := u.factors h
   have he : ∀ i, k i = 0 := fun i =>
     Nat.eq_zero_of_le_zero ((single_le_sum (f := k) (fun _ _ => Nat.zero_le _) (mem_univ i)).trans
@@ -534,14 +534,14 @@ theorem quiet (u : Batch P t) (h : u.program.act 0 F) :
   exact ⟨B, fun i => he i ▸ hb i, rfl⟩
 
 theorem exact_all (u : Batch P t) (h : ∀ i, (P i).Exact (A i)) :
-    u.program.Exact (Matrix.piKron A) := by
+    u.program.Exact (Matrix.piKronecker A) := by
   intro F hF
   obtain ⟨B, hb, rfl⟩ := u.quiet hF
   rw [show B = A from funext fun i => h i _ (hb i)]
 
 theorem spread (u : Batch P t) (h : ∀ i, (P i).Line (A i)) (hf : u.program.act n F) :
     ∃ (s : Finset I) (B : I → Matrix Y X ℂ) (z : ℂ),
-      s.card ≤ n ∧ (∀ i ∉ s, B i = A i) ∧ F = z • Matrix.piKron B := by
+      s.card ≤ n ∧ (∀ i ∉ s, B i = A i) ∧ F = z • Matrix.piKronecker B := by
   obtain ⟨k, R, hk, hr, rfl⟩ := u.factors hf
   let s := univ.filter fun i => k i ≠ 0
   let B (i : I) := if i ∈ s then R i else A i
@@ -554,10 +554,10 @@ theorem spread (u : Batch P t) (h : ∀ i, (P i).Line (A i)) (hf : u.program.act
     exact h i _ (he ▸ hr i)
   choose z hz using hv
   refine ⟨s, B, ∏ i, z i, (count_failed k).trans hk.le, fun i hi => ite_eq_right hi, ?_⟩
-  exact (congrArg Matrix.piKron (funext hz)).trans (tensor_scale z B)
+  exact (congrArg Matrix.piKronecker (funext hz)).trans (tensor_scale z B)
 
 theorem line_all (u : Batch P t) (h : ∀ i, (P i).Line (A i)) :
-    u.program.Line (Matrix.piKron A) := by
+    u.program.Line (Matrix.piKronecker A) := by
   intro F hf
   obtain ⟨s, B, z, hs, he, rfl⟩ := u.spread h hf
   have hz := Finset.card_eq_zero.mp (Nat.eq_zero_of_le_zero hs)
@@ -618,7 +618,7 @@ theorem encoded_mul [Fintype Y] (E : Mat Ωb Q) (V : Act Q M.ports L.ports) :
   rw [encoded, readGate, Matrix.submatrix_mul_equiv]
 
 theorem read_weave (D : Γi → Act Q L.ports L.ports) :
-    readStage I L L (weave D) = Matrix.piKron (fun i => readGate L L (D i)) := rfl
+    readStage I L L (weave D) = Matrix.piKronecker (fun i => readGate L L (D i)) := rfl
 
 theorem read_one [DecidableEq X] :
     readGate L L 1 = 1 := Matrix.submatrix_one_equiv _

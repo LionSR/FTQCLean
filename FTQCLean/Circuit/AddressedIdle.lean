@@ -117,7 +117,7 @@ theorem Slot.run_one {live : Finset S} {address : G → Gate X} {gs : List G}
 
 /-- A local operator commutes through a chronological gap that omits its wire. -/
 theorem commute_gap (address : G → Gate X) (gap : List G) {s : S}
-    {E : Matrix (Config X) (Config X) ℂ} (hE : E ∈ supportedOperators X {s})
+    {E : Matrix (Config X) (Config X) ℂ} (hE : E ∈ ManyBody.supportedOperators X {s})
     (hd : ∀ g ∈ gap, s ∉ (address g).ports) :
     Commute (eval (gap.map address)) E := by
   induction gap with
@@ -134,7 +134,7 @@ structure Replacement (address : G → Gate X) (gs : List G) where
   after : List G
   cut : gs = before ++ gate :: after
   op : Matrix (Config X) (Config X) ℂ
-  supported : op ∈ supportedOperators X (address gate).ports
+  supported : op ∈ ManyBody.supportedOperators X (address gate).ports
 
 /-- Run the original addressed stage with only this gate replaced. -/
 def Replacement.run {address : G → Gate X} {gs : List G} (r : Replacement address gs) :
@@ -164,7 +164,7 @@ theorem exists_first_touch (address : G → Gate X) (gs : List G) (s : S)
 gate, or into the last preceding touch if there is no subsequent one.
 Only the ports of the absorbing gate are used. -/
 theorem relocate (address : G → Gate X) (pre post : List G) {s : S}
-    {E : Matrix (Config X) (Config X) ℂ} (hE : E ∈ supportedOperators X {s})
+    {E : Matrix (Config X) (Config X) ℂ} (hE : E ∈ ManyBody.supportedOperators X {s})
     (ht : ∃ g ∈ pre ++ post, s ∈ (address g).ports) :
     ∃ r : Replacement address (pre ++ post),
       r.run = eval (post.map address) * E * eval (pre.map address) := by
@@ -173,7 +173,7 @@ theorem relocate (address : G → Gate X) (pre post : List G) {s : S}
     let r : Replacement address (pre ++ post) :=
       ⟨pre ++ gap, g, after, by rw [hcut, List.append_assoc], (address g).op * E,
         mul_mem (address g).supported
-          (supportedOperators_mono (Finset.singleton_subset_iff.mpr hg) hE)⟩
+          (ManyBody.supportedOperators_mono (Finset.singleton_subset_iff.mpr hg) hE)⟩
     refine ⟨r, ?_⟩
     simp only [r, Replacement.run, List.map_append, eval_append]
     rw [hcut, List.map_append, eval_append, List.map_cons, eval]
@@ -189,7 +189,8 @@ theorem relocate (address : G → Gate X) (pre post : List G) {s : S}
     let r : Replacement address (pre ++ post) :=
       ⟨revBefore.reverse, g, revGap.reverse ++ post, by rw [hpre, List.append_assoc]; rfl,
         E * (address g).op, mul_mem
-          (supportedOperators_mono (Finset.singleton_subset_iff.mpr hg) hE) (address g).supported⟩
+          (ManyBody.supportedOperators_mono (Finset.singleton_subset_iff.mpr hg) hE)
+              (address g).supported⟩
     refine ⟨r, ?_⟩
     have hgap := commute_gap address revGap.reverse hE (fun v hv => hd v (List.mem_reverse.mp hv))
     simp only [r, Replacement.run, List.map_append, eval_append]
@@ -202,7 +203,7 @@ theorem relocate (address : G → Gate X) (pre post : List G) {s : S}
 gate replacement in that same stage. No addition to the gate's ports is needed. -/
 theorem Slot.relocate {live : Finset S} {address : G → Gate X} {gs : List G}
     (j : Slot live address gs) {E : Matrix (Config X) (Config X) ℂ}
-    (hE : E ∈ supportedOperators X {j.wire}) (ht : ∃ g ∈ gs, j.wire ∈ (address g).ports) :
+    (hE : E ∈ ManyBody.supportedOperators X {j.wire}) (ht : ∃ g ∈ gs, j.wire ∈ (address g).ports) :
     ∃ r : Replacement address gs, r.run = j.run E := by
   let n := j.tick.val + 1
   have hsplit : gs.take n ++ gs.drop n = gs := List.take_append_drop n gs
@@ -214,7 +215,7 @@ theorem Slot.relocate {live : Finset S} {address : G → Gate X} {gs : List G}
 local operator. Its output boundary still determines what is observable. -/
 theorem Slot.run_untouched {live : Finset S} {address : G → Gate X} {gs : List G}
     (j : Slot live address gs) {E : Matrix (Config X) (Config X) ℂ}
-    (hE : E ∈ supportedOperators X {j.wire}) (hu : ∀ g ∈ gs, j.wire ∉ (address g).ports) :
+    (hE : E ∈ ManyBody.supportedOperators X {j.wire}) (hu : ∀ g ∈ gs, j.wire ∉ (address g).ports) :
     j.run E = E * eval (gs.map address) := by
   rw [j.run_eq, Matrix.mul_assoc, ← Matrix.mul_assoc,
     (commute_gap address _ hE (fun g hg => hu g (List.mem_of_mem_drop hg))).eq, Matrix.mul_assoc,

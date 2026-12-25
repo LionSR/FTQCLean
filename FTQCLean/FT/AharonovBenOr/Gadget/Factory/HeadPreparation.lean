@@ -365,7 +365,8 @@ theorem lift_mulVec {A B S X Y : Type} [DecidableEq S] [Fintype X] [Fintype A] [
       fun z => u z.1 * v z.2 := by
     funext z
     simp
-  rw [h, Matrix.kronecker_mulVec_prod, Matrix.one_mulVec]
+  rw [h, show (fun z : A × S => u z.1 * v z.2) = Matrix.vecKronecker u v from rfl,
+    Matrix.kronecker_mulVec_vecKronecker, Matrix.one_mulVec]
   rfl
 
 /-- Multiplication of gates embedded in the same basis keeps the untouched register fixed. -/
@@ -694,7 +695,8 @@ theorem rotate13_tensor (w : I → (ZMod p)ˣ) (ψ : R → ℂ) (a b c d e : Wor
     lift_mulVec ((weightedFourierCircuit p w).op ⊗ₖ (weightedFourierCircuit p w).op)
       (firstThird (R := R) p) (firstThird p) (fun z => a z.1 * c z.2)
     (fun z => ψ z.1.1.1 * b z.1.1.2 * e z.1.2 * d z.2),
-    Matrix.kronecker_mulVec_prod]
+    show (fun z : Word I p × Word I p => a z.1 * c z.2) = Matrix.vecKronecker a c from rfl,
+    Matrix.kronecker_mulVec_vecKronecker]
   funext t
   dsimp [firstThird, headTensor]
   ring

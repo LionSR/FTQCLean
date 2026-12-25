@@ -1,0 +1,93 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The threshold theorem for growing codes: the case $t = 1$}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statement}
+Theorem \texttt{general\_logical\_error\_rate} of~\cite{YK} considers
+concatenations of $[[n_l, k_l, 2t+1]]$ codes with $t \ge 1$ and
+$n_l = \exp(O(\mathrm{poly}\, l))$, and states that the logical error rate
+at level $l$ is at most $(p_0/p_{\mathrm{th}})^{(t+1)^l} p_{\mathrm{th}}$.
+The fault-tolerance conditions of the gadgets, and the recursion
+$p_l \le A(l)\, p_{l-1}^2$ on which the proof rests, are given only for
+$t = 1$; the recursion $p_l \le \binom{|\mathrm{exRec}|}{t+1} p_{l-1}^{t+1}$
+for general $t$ is not carried out. The hypothesis on $n_l$ is not used:
+what the proof uses is the bound $A(l) \le 2^{\alpha l}$, or
+$A(l) \le 2^{\alpha l^2}$, on the number of malignant pairs of the
+level-$l$ extended rectangles.
+
+Proposition~1 of the main text writes the logical error rate as
+$\exp(-O(2^L))$; eq.~\texttt{p\_L} gives
+$p_L \le (p_0/p_{\mathrm{th}})^{2^L} p_{\mathrm{th}}$, which is
+$\exp(-\Omega(2^L))$.
+
+\section{The statement formalized}
+The case $t = 1$. For a nonnegative sequence with
+$q_l \le c_l\, q_{l-1}^2$:
+\begin{itemize}
+\item if $c_l \le 2^{\alpha l}$ then
+  $q_L \le (2^{2\alpha} q_0)^{2^L} / 2^{\alpha(L+2)}$, and with
+  $p_{\mathrm{th}} = 2^{-2\alpha}$ (for $\alpha \ge 0$),
+  $q_L \le (q_0/p_{\mathrm{th}})^{2^L} p_{\mathrm{th}}$;
+\item if $c_l \le 2^{\alpha l^2}$ the same holds with $g(l) = \alpha(l^2+4l+6)$
+  and $p_{\mathrm{th}} = 2^{-6\alpha}$;
+\item if $c_l > 0$ and $\sum_{l \ge 1} 2^{-l} \log c_l$ converges, some
+  $p_{\mathrm{th}} > 0$ gives
+  $q_L \le (q_0/p_{\mathrm{th}})^{2^L} p_{\mathrm{th}}$ for all $L$. This is
+  the sharp form of the growth hypothesis (Lemma \texttt{concat-threshold}
+  of~\cite{NP} for squaring).
+\end{itemize}
+Against the abstract interface of level reductions, a chain of circuits whose
+level $m$ reduces the rate $q$ to $c_{m+1} q^2$ has, under noise of rate $p$,
+total variation distance from the ideal output at most
+$T (2^{2\alpha} p)^{2^L} / 2^{\alpha(L+2)}$.
+
+The deviation is a local fix: the formalized statement is the one the
+argument of the source proves. The general-$t$ statement, and the gadget-level
+hypotheses (the concatenation tower with level-dependent codes), are not
+formalized here. The declarations concerned are
+\leanid{totalVariationDistance_out_ideal_le_levelRate},
+\leanid{two_rpow_mul_le_of_rec},
+\leanid{le_div_two_rpow_of_rec_le_two_rpow_mul},
+\leanid{le_threshold_of_rec_le_two_rpow_mul},
+\leanid{le_div_two_rpow_of_rec_le_two_rpow_sq},
+\leanid{le_threshold_of_rec_le_two_rpow_sq},
+\leanid{exists_threshold_of_summable_log},
+\leanid{totalVariationDistance_out_ideal_le_of_le_two_rpow_mul}.
+
+\section{The bound on $A(l)$}
+The source bounds the number of level-$(l-1)$ locations of a level-$l$
+extended rectangle by
+$[8(N_{r_l}+8) + 4(N_{r_{l+1}}+8)(3N_{r_l}+2)]\,G(l)$ (eq.~\texttt{exrec\_bound},
+lines 2178--2225), with $G(l) = O(\mathrm{poly}(N_{r_l}))$, and concludes
+$A(l) \le 2^{\alpha l}$. For $r_l = l + 2$ and $G(l) \le a N_{r_l}^b$, $a \ge 1$,
+the bracket is at most $70 \cdot 4^{l+2}$, so the count is at most
+$70 a\, 2^{(b+2)(l+2)}$ and $A(l) \le 2^{\alpha l}$ for $l \ge 1$ with
+$\alpha = 6(\log_2(70a) + b + 2)$. The count of locations itself (registers per
+gadget, error-correction gadgets per period, the depth $G(l)$) is a hypothesis:
+the source's gadgets are not constructed. This is a scope restriction. The
+declarations concerned are
+\leanid{FTQCLean.Tower.ykExRecFactor},
+\leanid{FTQCLean.Tower.ykExRecFactor_mul_le},
+\leanid{FTQCLean.Tower.choose_two_le_of_ykExRec}.
+
+\begin{thebibliography}{2}
+\bibitem{YK}
+H. Yamasaki, M. Koashi.
+\emph{Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum Computation}.
+arXiv:2207.08826v3 (2025).
+\bibitem{NP}
+Q. T. Nguyen, C. A. Pattison.
+\emph{Quantum fault tolerance with constant-space and logarithmic-time overheads}.
+arXiv:2411.03632v2 (2025).
+\end{thebibliography}
+\end{document}

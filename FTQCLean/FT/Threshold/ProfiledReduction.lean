@@ -77,16 +77,16 @@ theorem reduceTower_rate_profile
 /-- A bound on the actual classical output distance, not just on the
 synthetic level-zero rates. Weighted orders zero are allowed, but do
 not suppress the corresponding exposed locations. -/
-theorem statDist_reduceTower_profile [Fintype (Loc 0)]
+theorem totalVariationDistance_reduceTower_profile [Fintype (Loc 0)]
     (base : ∀ j, Loc j → ℝ) (order : ∀ j, Loc j → ℕ) (growth : ℕ)
     (H : ∀ j, FTQCLean.WitnessProfile (R j).malignant (base (j + 1)) (base j)
       (order (j + 1)) (order j) growth)
     (hb : ∀ j a, 0 ≤ base j a) {x : ℝ} (hx : 0 ≤ x) (hx₁ : x ≤ 1)
     (n d : ℕ) (hd : ∀ a, d ≤ order 0 a) (ν : AdvNoise (N n) I)
     (hν : ∀ a, ν.rate a ≤ base n a * x ^ order n a) :
-    statDist ν.out (N 0).ideal ≤ (∑ a, base 0 a) * x ^ (d * growth ^ n) := by
+    totalVariationDistance ν.out (N 0).ideal ≤ (∑ a, base 0 a) * x ^ (d * growth ^ n) := by
   rw [← reduceTower_out R ν]
-  refine (reduceTower R n ν).statDist_out_ideal_le_sum_rate.trans ?_
+  refine (reduceTower R n ν).totalVariationDistance_out_ideal_le_sum_rate.trans ?_
   refine FTQCLean.sum_le_profile univ (order 0) hx hx₁ (growth ^ n) d
     (fun a _ => hb 0 a) (fun a _ => ?_) (fun a _ => hd a)
   simpa only [Nat.mul_one] using
@@ -105,7 +105,7 @@ theorem exists_depth_profiled_accuracy [∀ j, Fintype (Loc j)]
     {x ε : ℝ} (hx : 0 < x) (hx₁ : x < 1) (hε : 0 < ε) :
     ∃ n : ℕ,
       (∀ ν : AdvNoise (N n) I, (∀ a, ν.rate a ≤ base n a * x ^ order n a) →
-        statDist ν.out (N 0).ideal ≤ ε) ∧
+        totalVariationDistance ν.out (N 0).ideal ≤ ε) ∧
       (Fintype.card (Loc n) : ℝ) ≤
         expansion * FTQCLean.profileDemand (∑ a, base 0 a) x ε ^
           Real.logb growth expansion * Fintype.card (Loc 0) := by
@@ -114,7 +114,8 @@ theorem exists_depth_profiled_accuracy [∀ j, Fintype (Loc j)]
   have hg' : 1 < (growth : ℝ) := by exact_mod_cast hg
   have hz : 1 ≤ z := le_max_left _ _
   refine ⟨n, fun ν hν => ?_, ?_⟩
-  · have hacc := statDist_reduceTower_profile R base order growth H hb hx.le hx₁.le n 1 hd ν hν
+  · have hacc := totalVariationDistance_reduceTower_profile R base order growth H hb hx.le hx₁.le
+      n 1 hd ν hν
     rw [one_mul] at hacc
     refine hacc.trans (FTQCLean.mass_mul_pow_le_of_profileDemand
       hx hx₁ hε ?_)

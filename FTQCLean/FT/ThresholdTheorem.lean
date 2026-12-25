@@ -31,7 +31,8 @@ This file establishes three tightly connected pillars of fault-tolerant quantum 
      `N * S ^ L ≤ N * (2 * log (N / (C * ε)) / log (1 / (C * p))) ^ (log S / log 2)`.
 
 2. **Total Variation Distance & Composable HNP Fault Tolerance (`namespace ComposableFT`)**:
-   - Finite-support total variation distance `tvDist` (agreeing with `statDist`) with metric
+   - Finite-support total variation distance `tvDist` (agreeing with `totalVariationDistance`) with
+       metric
      properties, the Data Processing Inequality (`tvDist_pushforward_le`), and the Mixture Coupling
      Lemma (`tvDist_mixture_le`).
    - Heralded-abort output distributions `OptionOutLaw Out` (`none` = abort, `some o` = accepted
@@ -519,36 +520,40 @@ section TVDist
 variable {α β ι : Type*} [Fintype α]
 
 /-- Total variation distance between two real-valued distributions on a finite type `α`:
-half of their `ℓ¹` distance. On probability distributions it lies in `[0, 1]` and agrees
-definitionally with `statDist`. -/
+half of their `ℓ¹` distance. On probability distributions it lies in `[0, 1]`. It is QICLean's
+`totalVariationDistance`. -/
 noncomputable def tvDist (μ ν : α → ℝ) : ℝ :=
-  (1 / 2) * ∑ x, |μ x - ν x|
+  totalVariationDistance μ ν
 
-theorem tvDist_eq_statDist (μ ν : α → ℝ) : tvDist μ ν = statDist μ ν :=
+theorem tvDist_eq_totalVariationDistance (μ ν : α → ℝ) :
+    tvDist μ ν = totalVariationDistance μ ν :=
   rfl
 
+theorem tvDist_eq_half_mul (μ ν : α → ℝ) : tvDist μ ν = (1 / 2) * ∑ x, |μ x - ν x| :=
+  totalVariationDistance_eq_half_mul μ ν
+
 theorem tvDist_nonneg (μ ν : α → ℝ) : 0 ≤ tvDist μ ν :=
-  statDist_nonneg μ ν
+  totalVariationDistance_nonneg μ ν
 
 @[simp]
 theorem tvDist_self (μ : α → ℝ) : tvDist μ μ = 0 :=
-  statDist_self μ
+  totalVariationDistance_self μ
 
 theorem tvDist_comm (μ ν : α → ℝ) : tvDist μ ν = tvDist ν μ :=
-  statDist_comm μ ν
+  totalVariationDistance_comm μ ν
 
 theorem tvDist_triangle (μ ν ξ : α → ℝ) : tvDist μ ξ ≤ tvDist μ ν + tvDist ν ξ :=
-  statDist_triangle μ ν ξ
+  totalVariationDistance_triangle μ ν ξ
 
 theorem tvDist_le_one {μ ν : α → ℝ} (hμ : IsProbDist μ) (hν : IsProbDist ν) :
     tvDist μ ν ≤ 1 :=
-  statDist_le_one hμ hν
+  totalVariationDistance_le_one hμ hν
 
 theorem tvDist_le_one' {μ ν : α → ℝ}
     (hμ0 : ∀ x, 0 ≤ μ x) (hμ1 : ∑ x, μ x = 1)
     (hν0 : ∀ x, 0 ≤ ν x) (hν1 : ∑ x, ν x = 1) :
     tvDist μ ν ≤ 1 :=
-  statDist_le_one ⟨hμ0, hμ1⟩ ⟨hν0, hν1⟩
+  totalVariationDistance_le_one ⟨hμ0, hμ1⟩ ⟨hν0, hν1⟩
 
 /-- Pushforward (marginal / classical post-processing) of a finite distribution `μ` along a
 deterministic map `g : α → β`. -/
@@ -567,7 +572,7 @@ theorem isProbDist_pushforward [Fintype β] [DecidableEq β] (g : α → β) {μ
 total variation distance. -/
 theorem tvDist_pushforward_le [Fintype β] [DecidableEq β] (g : α → β) (μ ν : α → ℝ) :
     tvDist (pushforward g μ) (pushforward g ν) ≤ tvDist μ ν :=
-  statDist_map_le g μ ν
+  totalVariationDistance_map_le g μ ν
 
 /-- **Mixture Coupling Lemma (predicate form)**: if `μ = ∑ f, w f • μ_f` is a mixture of
 probability distributions agreeing with `ν` outside a bad event `bad`, then
@@ -577,7 +582,7 @@ theorem tvDist_mixture_le_pred [Fintype ι] {w : ι → ℝ} (hw0 : ∀ f, 0 ≤
     {ν : α → ℝ} (hν : IsProbDist ν) (bad : ι → Prop) [DecidablePred bad]
     (hgood : ∀ f, ¬ bad f → μ f = ν) :
     tvDist (fun x => ∑ f, w f * μ f x) ν ≤ ∑ f with bad f, w f :=
-  statDist_mixture_le hw0 hw1 hμ hν bad hgood
+  totalVariationDistance_mixture_le hw0 hw1 hμ hν bad hgood
 
 /-- **Mixture Coupling Lemma (`Finset` form)**: if `μ = ∑ f, w f • μ_f` is a mixture of
 probability distributions agreeing with `ν` for every `f ∉ B`, then
@@ -646,7 +651,7 @@ theorem abortProb_le_tvDist [Fintype Out] {law : OptionOutLaw Out} {ideal : Out 
     abortProb law ≤ tvDist law (liftIdeal ideal) := by
   have hmass : ∑ x : Option Out, law x = ∑ x : Option Out, liftIdeal ideal x := by
     rw [hlaw.sum_eq_one, (isProbDist_liftIdeal hideal).sum_eq_one]
-  have habs := abs_sum_sub_le_statDist hmass ({none} : Finset (Option Out))
+  have habs := abs_eventDifference_le_totalVariationDistance hmass ({none} : Finset (Option Out))
   simp only [sum_singleton, liftIdeal_none, sub_zero, abs_of_nonneg (hlaw.nonneg none)] at habs
   exact habs
 

@@ -46,9 +46,9 @@ variable {lam : Type} [Fintype lam] [DecidableEq lam]
 `c` and the identity elsewhere. -/
 theorem applyOnBlock_eq_piKron {L : Type} [DecidableEq L] {N : ℕ} (c : Fin N)
     (K : Matrix L L ℂ) :
-    applyOnBlock c K = Matrix.piKron (Function.update (fun _ => (1 : Matrix L L ℂ)) c K) := by
+    applyOnBlock c K = Matrix.piKronecker (Function.update (fun _ => (1 : Matrix L L ℂ)) c K) := by
   ext σ τ
-  rw [applyOnBlock, Matrix.of_apply, Matrix.piKron_apply, Fintype.prod_eq_mul_prod_compl c,
+  rw [applyOnBlock, Matrix.of_apply, Matrix.piKronecker_apply, Fintype.prod_eq_mul_prod_compl c,
     Function.update_self]
   congr 1
   have h : ∏ d ∈ ({c}ᶜ : Finset (Fin N)),
@@ -79,14 +79,15 @@ theorem qubitBlocks_update {N : ℕ} (τ : Fin N → lam → F2) (c : Fin N) (q 
 theorem reindex_onSite_pair {N : ℕ} (c : Fin N) (q : lam) (K : Matrix F2 F2 ℂ) :
     Matrix.reindex (qubitBlocks (Fin N) lam) (qubitBlocks (Fin N) lam) (Qubit.onSite (c, q) K) =
       applyOnBlock c (Qubit.onSite q K) := by
-  rw [applyOnBlock_eq_piKron, Qubit.onSite, Matrix.piKron_prod, Matrix.reindex_apply,
+  rw [applyOnBlock_eq_piKron, Qubit.onSite_eq_piKronecker, Matrix.piKronecker_prod,
+      Matrix.reindex_apply,
     Matrix.submatrix_submatrix]
   simp only [Equiv.self_comp_symm, Matrix.submatrix_id_id]
   congr 1
   funext d
   by_cases hd : d = c
   · subst hd
-    rw [Function.update_self, Qubit.onSite]
+    rw [Function.update_self, Qubit.onSite_eq_piKronecker]
     congr 1
     funext i
     by_cases hi : i = q
@@ -98,7 +99,7 @@ theorem reindex_onSite_pair {N : ℕ} (c : Fin N) (q : lam) (K : Matrix F2 F2 �
         fun _ => 1 := by
       funext i
       rw [Function.update_of_ne (by simp [hd])]
-    rw [this, Matrix.piKron_one]
+    rw [this, Matrix.piKronecker_one]
 
 /-- **A `CNOT` between two logical qubits of block `c`**, read on the blocks, is the `CNOT` of
 block `c`. -/

@@ -334,7 +334,7 @@ theorem accuracy_of_refinement {LocP : ℕ → Type*} [∀ k, Fintype (LocP k)]
     (P : ∀ k, NoisyCircuit (LocP k) Out) (F : ∀ k, LocationRefinement (P k) (N k)) {A : ℕ}
     (hA : ∀ k L, #((F k).fiber L) ≤ A) {p : ℝ} (hp : 0 ≤ p) (htol : ToleratesRate I N (A * p)) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (P l) I,
-      (∀ x, ν.rate x ≤ p) → statDist ν.out (N 0).ideal ≤ ε := by
+      (∀ x, ν.rate x ≤ p) → totalVariationDistance ν.out (N 0).ideal ≤ ε := by
   intro ε hε
   obtain ⟨l₀, hl₀⟩ := htol ε hε
   refine ⟨l₀, fun l hl ν hν => ?_⟩
@@ -352,7 +352,7 @@ theorem accuracy_of_refinement_of_lt [Finite (Loc 0)] {LocP : ℕ → Type*}
     (hred : ∀ k q, 0 ≤ q → q ≤ A * p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ 2))
     (hlt : p < 1 / c / A) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (P l) I,
-      (∀ x, ν.rate x ≤ p) → statDist ν.out (N 0).ideal ≤ ε := by
+      (∀ x, ν.rate x ≤ p) → totalVariationDistance ν.out (N 0).ideal ≤ ε := by
   have hA' : (0 : ℝ) < A := by exact_mod_cast hA0
   refine accuracy_of_refinement N P F hA hp
     (toleratesRate_of_levelReduces N (t := 1) hc.le (by positivity) ?_ (by simpa using hred))

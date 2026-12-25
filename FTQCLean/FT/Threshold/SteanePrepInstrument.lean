@@ -60,8 +60,8 @@ private theorem finish_run (a : Axis) (v : BareRead.Bank) (p : (finish a v).Inde
     (finish a v).kraus KrausGate.ev p *ᵥ d = act (BareRead.whole v) (basisMap a d) := by
   unfold finish at p ⊢
   rw [Layer.kraus_ofOnsite]
-  change (piKron fun j => Bare.matrix (v j) * BareRead.basis a) *ᵥ d = _
-  rw [← piKron_mul (fun j => Bare.matrix (v j)) (fun _ : Wire => BareRead.basis a),
+  change (piKronecker fun j => Bare.matrix (v j) * BareRead.basis a) *ᵥ d = _
+  rw [← piKronecker_mul (fun j => Bare.matrix (v j)) (fun _ : Wire => BareRead.basis a),
     BareRead.signed_matrix, ← mulVec_mulVec]
   cases a
   · simp [BareRead.basis, basisMap, act]

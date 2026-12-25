@@ -551,7 +551,7 @@ theorem owner_mix [Finite J] (law : FaultRecordLaw I Ω) (owner : I → J)
     (hq : 0 ≤ q) (hq1 : q ≤ 1) (out : Finset I × Ω → O → ℝ)
     (hout : ∀ x, IsProbDist (out x)) {ideal : O → ℝ} (hi : IsProbDist ideal)
     (he : ∀ x, coarse wire k (x.1.image owner) = ∅ → out x = ideal) :
-    statDist (mix law out) ideal ≤ Fintype.card K * bound m k q r := by
+    totalVariationDistance (mix law out) ideal ≤ Fintype.card K * bound m k q r := by
   let := Fintype.ofFinite J
   let p := law.pushLaw (fun F _ => F.image owner) (fun _ => q) (push law owner hb)
   have hs := coarse_stochastic p wire k hw hq hq1 (fun _ => (pow_one q).symm.le)
@@ -561,7 +561,7 @@ theorem owner_mix [Finite J] (law : FaultRecordLaw I Ω) (owner : I → J)
     rw [sum_pairs law marked Finset.Nonempty]
     simpa only [sum_const, card_univ, nsmul_eq_mul, p, marked,
       FaultRecordLaw.pushJoint_pushLaw] using hs.sum_nonempty_le
-  exact (statDist_mixture_le (fun _ => law.joint_nonneg _ _)
+  exact (totalVariationDistance_mixture_le (fun _ => law.joint_nonneg _ _)
     (by rw [Fintype.sum_prod_type]; exact law.stochastic.sum_eq_one) hout hi
     (fun x => (marked x.1).Nonempty) (fun x h => he x (not_nonempty_iff_eq_empty.mp h))).trans hm
 
@@ -632,7 +632,7 @@ def law {Ω : Type} [Fintype Ω] [DecidableEq O] (x : Wire A Q) (f : Wire B Q �
 def Accurate [Fintype O] [DecidableEq O] (x : Wire A Q) (f : Wire B Q → O)
     (ideal : O → ℝ) (q ε : ℝ) : Prop :=
   ∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw r.net.Live Ω), (∀ i, p.rates i ≤ q) →
-    ∀ d, IsProbDist (r.law x f p d) ∧ statDist (r.law x f p d) ideal ≤ ε
+    ∀ d, IsProbDist (r.law x f p d) ∧ totalVariationDistance (r.law x f p d) ideal ≤ ε
 
 end Rows
 

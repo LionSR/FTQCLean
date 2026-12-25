@@ -1,0 +1,62 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The running time of minimum-weight matching (Section 5.1)}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The passage}
+Section~5.1 (toric.tex lines 773--775) states that the minimal chain
+$E_{\min}$ ``can be determined on a classical computer, using standard
+algorithms, in a time bounded by a polynomial of the number of lattice
+sites'', citing Edmonds and Barahona et al.
+
+\section{What is proved}
+The algorithm is Edmonds' blossom algorithm in the form of Gottesman's
+Algorithm~17.6, formalized as a step relation whose runs terminate in a
+maximum-weight matching (\leanid{Edmonds.Blossom.algorithm_correct}); the
+reduction of minimum-weight pairing to maximum-weight matching is
+\leanid{MatchingDecoder.chainOf_minimum_of_isMaxWeight_complete}, on the torus
+\leanid{Toric.decode_via_maxWeight}.
+
+Every step decreases a lexicographic measure of five natural numbers: the
+unmatched vertices of positive weight ($\le n$), a flag for the root ($\le1$),
+the vertices outside outer nodes ($\le n$), the blossoms not inside the outer
+part ($\le 2n$) and a flag for a pending event ($\le1$), $n=|V|$. The bound
+$2n$ holds because the blossoms form a laminar family of nonempty sets, and a
+laminar family of nonempty subsets of an $n$-set has at most $2n$ members
+(\leanid{Finset.card_le_two_mul_of_laminar},
+\leanid{Edmonds.Blossom.card_Omega_le}, spelled with the Greek letter in
+Lean). A mixed-radix encoding turns the measure into a natural number below
+$4(n+1)^2(2n+1)$ that every step decreases
+(\leanid{Edmonds.Blossom.encode_lt}), so every run from step~1 has fewer
+than $4(n+1)^2(2n+1)$ steps (\leanid{Edmonds.Blossom.run_length_lt}).
+
+\section{Scope restriction: the cost of one step}
+A step of the relation is not a machine operation: finding a tight edge, the
+least weight adjustment $\Delta$, or the cycle of a new blossom inspects the
+edges and blossoms of the current state, polynomially many in $n$, but no
+cost model is fixed in the library and this cost is not bounded. The
+remaining ingredient is a bound on the cost of one step in a machine model;
+with any polynomial bound $c(n)$ the running time is below
+$4(n+1)^2(2n+1)\,c(n)$. Lean marker: \textbf{Scope restriction (cost of one
+step)} in \texttt{FTQCLean/Binary/BlossomRunLength.lean}.
+
+\begin{thebibliography}{1}
+\bibitem{DKLP02}
+E. Dennis, A. Kitaev, A. Landahl and J. Preskill.
+\emph{Topological quantum memory}.
+J. Math. Phys. 43 (2002) 4452, arXiv:quant-ph/0110143
+(local copy: \texttt{References/arXiv/quant-ph-0110143/toric.tex}).
+\bibitem{G26}
+D. Gottesman. \emph{Surviving as a Quantum Computer in a Classical World},
+2026 draft, \S17.2.2.
+\end{thebibliography}
+\end{document}

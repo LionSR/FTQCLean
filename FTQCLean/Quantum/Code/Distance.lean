@@ -62,14 +62,14 @@ every operator of weight less than `d` is detectable (`QCode.distGE_iff_opWeight
 The reading that makes Corollary 2.8 and Theorem 2.9 true is: `F` is not detectable, that is,
 there is no constant `c` for which the equation holds for all pairs of codewords. -/
 def DistGE (Q : QCode (∀ i, X i)) (d : ℕ) : Prop :=
-  ∀ S : Finset ι, S.card < d → Detects Q (supportedOperators X S)
+  ∀ S : Finset ι, S.card < d → Detects Q (ManyBody.supportedOperators X S)
 
 /-- Distance at least `d` in terms of weight: every operator of weight less than `d` is
 detectable. -/
 theorem distGE_iff_opWeight {Q : QCode (∀ i, X i)} {d : ℕ} :
     DistGE Q d ↔ ∀ E : Matrix (∀ i, X i) (∀ i, X i) ℂ, E.opWeight < d → E ∈ detectable Q :=
   ⟨fun h E hE ↦ h E.opSupport hE (isSupportedOn_opSupport E),
-    fun h _ hS _ hE ↦ h _ ((Matrix.IsSupportedOn.opWeight_le hE).trans_lt hS)⟩
+    fun h _ hS _ hE ↦ h _ ((ManyBody.IsSupportedOn.opWeight_le hE).trans_lt hS)⟩
 
 /-- Distance at least `d` implies distance at least every `d' ≤ d`. -/
 theorem DistGE.mono {Q : QCode (∀ i, X i)} {d d' : ℕ} (h : DistGE Q d) (hd : d' ≤ d) :
@@ -89,31 +89,18 @@ theorem distGE_zero (Q : QCode (∀ i, X i)) : DistGE Q 0 :=
 /-- **Detection of `d` errors** (Gottesman, Theorem 2.9, second part, p. 38): a code has
 distance at least `d + 1` exactly when it detects every `d`-site error. -/
 theorem distGE_succ_iff_siteErrors_le {Q : QCode (∀ i, X i)} {d : ℕ} :
-    DistGE Q (d + 1) ↔ siteErrors X d ≤ detectable Q := by
+    DistGE Q (d + 1) ↔ ManyBody.weightAtMostOperators X d ≤ detectable Q := by
   constructor
   · exact fun h ↦ iSup_le fun S ↦ h S (Nat.lt_succ_of_le S.property)
-  · exact fun h S hS E hE ↦ h (Matrix.IsSupportedOn.mem_siteErrors hE (Nat.lt_succ_iff.mp hS))
-
-omit [DecidableEq ι] [∀ i, Fintype (X i)] in
-/-- An operator supported on the empty set of sites is a multiple of the identity: its entries
-vanish off the diagonal and are constant on it. -/
-theorem _root_.Matrix.IsSupportedOn.exists_eq_smul_one_of_empty
-    {A : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hA : A.IsSupportedOn ∅) : ∃ c : ℂ, A = c • 1 := by
-  rcases isEmpty_or_nonempty (∀ i, X i) with h | ⟨⟨σ₀⟩⟩
-  · exact ⟨0, Subsingleton.elim _ _⟩
-  refine ⟨A σ₀ σ₀, Matrix.ext fun σ τ ↦ ?_⟩
-  by_cases hστ : σ = τ
-  · subst hστ
-    simpa using hA.2 σ σ σ₀ σ₀ (by simp) (by simp) (by simp) (by simp)
-  · obtain ⟨v, hv⟩ := Function.ne_iff.mp hστ
-    simp [hA.apply_eq_zero (Finset.notMem_empty v) hv, hστ]
+  · exact fun h S hS E hE ↦ h (ManyBody.IsSupportedOn.mem_weightAtMostOperators hE
+      (Nat.lt_succ_iff.mp hS))
 
 /-- Every code has distance at least `1`: the operators of weight `0` are the multiples of the
 identity. -/
 theorem distGE_one (Q : QCode (∀ i, X i)) : DistGE Q 1 := by
   intro S hS E hE
   obtain rfl : S = ∅ := Finset.card_eq_zero.mp (Nat.lt_one_iff.mp hS)
-  obtain ⟨c, rfl⟩ := Matrix.IsSupportedOn.exists_eq_smul_one_of_empty hE
+  obtain ⟨c, rfl⟩ := ManyBody.IsSupportedOn.exists_eq_smul_one_of_empty hE
   exact Submodule.smul_mem _ c (one_mem_detectable Q)
 
 /-- **Error correction from distance** (Gottesman, Corollary 2.8, p. 37, and its converse,
@@ -125,12 +112,14 @@ errors.
 `Eᴴ F` with `E`, `F` of weight at most `t` have weight at most `2 t`, and it is their span,
 all errors of weight at most `2 t`, that the argument needs and that is used here. -/
 theorem distGE_iff_corrects_siteErrors {Q : QCode (∀ i, X i)} {t : ℕ} :
-    DistGE Q (2 * t + 1) ↔ Corrects Q (siteErrors X t : Set (Matrix (∀ i, X i) _ ℂ)) := by
+    DistGE Q (2 * t + 1) ↔
+      Corrects Q (ManyBody.weightAtMostOperators X t : Set (Matrix (∀ i, X i) _ ℂ)) := by
   rw [distGE_succ_iff_siteErrors_le, two_mul]
   constructor
-  · exact fun h E hE F hF ↦ h (mul_mem_siteErrors (conjTranspose_mem_siteErrors hE) hF)
+  · exact fun h E hE F hF ↦ h (ManyBody.mul_mem_weightAtMostOperators
+      (ManyBody.conjTranspose_mem_weightAtMostOperators hE) hF)
   · intro h
-    refine (siteErrors_add_le_span_mul t t).trans (Submodule.span_le.mpr ?_)
+    refine (ManyBody.weightAtMostOperators_add_le_span_mul t t).trans (Submodule.span_le.mpr ?_)
     rintro _ ⟨E, hE, F, hF, rfl⟩
     exact h E hE F hF
 
@@ -139,7 +128,8 @@ theorem distGE_iff_corrects_siteErrors {Q : QCode (∀ i, X i)} {t : ℕ} :
 theorem DistGE.corrects {Q : QCode (∀ i, X i)} {t : ℕ} (h : DistGE Q (2 * t + 1))
     {𝓔 : Set (Matrix (∀ i, X i) (∀ i, X i) ℂ)} (h𝓔 : ∀ E ∈ 𝓔, E.opWeight ≤ t) :
     Corrects Q 𝓔 :=
-  (distGE_iff_corrects_siteErrors.mp h).mono fun E hE ↦ mem_siteErrors_of_opWeight_le (h𝓔 E hE)
+  (distGE_iff_corrects_siteErrors.mp h).mono fun E hE ↦
+      ManyBody.mem_weightAtMostOperators_of_opWeight_le (h𝓔 E hE)
 
 /-- **Correction of located errors** (Gottesman, Theorem 2.10, p. 39, in the form with
 errors on the physical space): a code has distance at least `d` exactly when, for every set
@@ -149,7 +139,7 @@ erasure errors that map into a larger space is `QCode.distGE_succ_iff_corrects_e
 -/
 theorem distGE_iff_corrects_supportedOperators {Q : QCode (∀ i, X i)} {d : ℕ} :
     DistGE Q d ↔ ∀ S : Finset ι, S.card < d →
-      Corrects Q (supportedOperators X S : Set (Matrix (∀ i, X i) _ ℂ)) := by
+      Corrects Q (ManyBody.supportedOperators X S : Set (Matrix (∀ i, X i) _ ℂ)) := by
   constructor
   · exact fun h S hS E hE F hF ↦ h S hS (mul_mem (star_mem hE) hF)
   · exact fun h S hS ↦ (h S hS).detects (one_mem _)

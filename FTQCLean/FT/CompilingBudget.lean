@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.Assumptions.NonMarkovian
-import FTQCLean.ForMathlib.Probability.StatDist
+import QICLean.Channel.POVM.Helstrom
 import Mathlib.Analysis.CStarAlgebra.Matrix
 
 /-!
@@ -28,7 +28,7 @@ gates with fault-tolerant gadgets.
    is the output distribution of the approximate circuit. Since the final state of the
    approximate circuit is within `δ T` of the ideal one (`norm_prod_ofFn_sub_le`), the
    distribution `D''` is within `δ T` of the ideal distribution `D` in statistical distance
-   (`statDist_born_le`, `statDist_born_circuit_le`), and the total distance is at most
+   (`tvDist_born_le`, `statDist_born_circuit_le`), and the total distance is at most
    `p_l m_δ T + δ T` (`statDist_compiled_le`). Choosing `δ < ε / (2T)` and
    `p_l < ε / (2 m_δ T)` makes it less than `ε` (`statDist_compiled_lt`).
 
@@ -49,7 +49,7 @@ Section 15.1.2 (Theorems 15.1 and 15.2 and the polylogarithmic overhead).
 
 ## Main statements
 
-* `CompilingBudget.statDist_born_le`: `statDist (born ψ) (born φ) ≤ ‖ψ - φ‖`.
+* `CompilingBudget.tvDist_born_le`: `totalVariationDistance (born ψ) (born φ) ≤ ‖ψ - φ‖`.
 * `CompilingBudget.statDist_born_circuit_le`: approximate gates move the output distribution
   by at most `T δ`.
 * `CompilingBudget.statDist_mixture_two_le`, `CompilingBudget.statDist_compiled_le`,
@@ -105,8 +105,8 @@ theorem isProbDist_born {ψ : EuclideanSpace ℂ n} (hψ : ‖ψ‖ = 1) : IsPro
 
 /-- **Close states have close measurement distributions**: for unit vectors `ψ`, `φ`, the
 statistical distance of the Born distributions is at most `‖ψ - φ‖`. -/
-theorem statDist_born_le {ψ φ : EuclideanSpace ℂ n} (hψ : ‖ψ‖ = 1) (hφ : ‖φ‖ = 1) :
-    statDist (born ψ) (born φ) ≤ ‖ψ - φ‖ := by
+theorem tvDist_born_le {ψ φ : EuclideanSpace ℂ n} (hψ : ‖ψ‖ = 1) (hφ : ‖φ‖ = 1) :
+    totalVariationDistance (born ψ) (born φ) ≤ ‖ψ - φ‖ := by
   have hterm : ∀ x, |born ψ x - born φ x| ≤ ‖ψ x - φ x‖ * (‖ψ x‖ + ‖φ x‖) := by
     intro x
     change |‖ψ x‖ ^ 2 - ‖φ x‖ ^ 2| ≤ _
@@ -125,7 +125,7 @@ theorem statDist_born_le {ψ φ : EuclideanSpace ℂ n} (hψ : ‖ψ‖ = 1) (h�
       _ = 4 := by rw [sum_add_distrib, ← mul_sum, ← mul_sum, h1, h2]; norm_num
   have hsq : √(∑ x, (‖ψ x‖ + ‖φ x‖) ^ 2) ≤ 2 := by
     rw [Real.sqrt_le_left (by norm_num)]; linarith
-  unfold statDist
+  simp only [totalVariationDistance_eq_half_mul]
   calc 1 / 2 * ∑ x, |born ψ x - born φ x|
       ≤ 1 / 2 * ∑ x, ‖ψ x - φ x‖ * (‖ψ x‖ + ‖φ x‖) := by
         gcongr with x; exact hterm x
@@ -172,11 +172,12 @@ most `T δ` in statistical distance. -/
 theorem statDist_born_circuit_le {T : ℕ} {U U' : Fin T → Matrix n n ℂ}
     (hU : ∀ i, U i ∈ unitary (Matrix n n ℂ)) (hU' : ∀ i, U' i ∈ unitary (Matrix n n ℂ))
     {δ : ℝ} (hδ : ∀ i, ‖U' i - U i‖ ≤ δ) {ψ : EuclideanSpace ℂ n} (hψ : ‖ψ‖ = 1) :
-    statDist (born (circuitOut (List.ofFn U').prod ψ)) (born (circuitOut (List.ofFn U).prod ψ))
+    totalVariationDistance (born (circuitOut (List.ofFn U').prod ψ)) (born (circuitOut (List.ofFn
+        U).prod ψ))
       ≤ T * δ := by
   have hmem := SolovayKitaev.list_prod_ofFn_mem_unitary hU
   have hmem' := SolovayKitaev.list_prod_ofFn_mem_unitary hU'
-  refine (statDist_born_le (by rw [norm_circuitOut_of_unitary hmem', hψ])
+  refine (tvDist_born_le (by rw [norm_circuitOut_of_unitary hmem', hψ])
     (by rw [norm_circuitOut_of_unitary hmem, hψ])).trans ?_
   rw [circuitOut_sub]
   calc ‖circuitOut ((List.ofFn U').prod - (List.ofFn U).prod) ψ‖
@@ -194,11 +195,13 @@ section Budget
 
 variable {Ω : Type*} [Fintype Ω]
 
-/-- A two-component mixture `q D' + (1 - q) D''` is within `q + statDist D'' D` of `D`. -/
+/-- A two-component mixture `q D' + (1 - q) D''` is within `q + totalVariationDistance D'' D` of
+`D`. -/
 theorem statDist_mixture_two_le {D D' D'' : Ω → ℝ} (hD : IsProbDist D) (hD' : IsProbDist D')
     {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :
-    statDist (fun x => q * D' x + (1 - q) * D'' x) D ≤ q + statDist D'' D := by
-  have hD'D := statDist_le_one hD' hD
+    totalVariationDistance (fun x => q * D' x + (1 - q) * D'' x) D ≤ q + totalVariationDistance D''
+        D := by
+  have hD'D := totalVariationDistance_le_one hD' hD
   have key : ∀ x, |q * D' x + (1 - q) * D'' x - D x| ≤
       q * |D' x - D x| + (1 - q) * |D'' x - D x| := by
     intro x
@@ -207,15 +210,15 @@ theorem statDist_mixture_two_le {D D' D'' : Ω → ℝ} (hD : IsProbDist D) (hD'
       _ ≤ |q * (D' x - D x)| + |(1 - q) * (D'' x - D x)| := abs_add_le _ _
       _ = q * |D' x - D x| + (1 - q) * |D'' x - D x| := by
           rw [abs_mul, abs_mul, abs_of_nonneg hq0, abs_of_nonneg (show (0 : ℝ) ≤ 1 - q by linarith)]
-  have hsum : statDist (fun x => q * D' x + (1 - q) * D'' x) D ≤
-      q * statDist D' D + (1 - q) * statDist D'' D := by
-    unfold statDist
+  have hsum : totalVariationDistance (fun x => q * D' x + (1 - q) * D'' x) D ≤
+      q * totalVariationDistance D' D + (1 - q) * totalVariationDistance D'' D := by
+    simp only [totalVariationDistance_eq_half_mul]
     calc 1 / 2 * ∑ x, |q * D' x + (1 - q) * D'' x - D x|
         ≤ 1 / 2 * ∑ x, (q * |D' x - D x| + (1 - q) * |D'' x - D x|) := by
           gcongr with x; exact key x
       _ = q * (1 / 2 * ∑ x, |D' x - D x|) + (1 - q) * (1 / 2 * ∑ x, |D'' x - D x|) := by
           rw [sum_add_distrib, ← mul_sum, ← mul_sum]; ring
-  have h0 := statDist_nonneg D'' D
+  have h0 := totalVariationDistance_nonneg D'' D
   nlinarith
 
 /-- **The compiling budget** (Gottesman, Section 15.1.1): suppose a fault-tolerant simulation
@@ -224,17 +227,17 @@ outputs, with probability `q ≤ p_l m_δ T`, some distribution `D'` (a logical 
 `δ T` of the ideal distribution `D`. Then the output is within `p_l m_δ T + δ T` of `D`. -/
 theorem statDist_compiled_le {D D' D'' : Ω → ℝ} (hD : IsProbDist D) (hD' : IsProbDist D')
     {q pl m T δ : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hq : q ≤ pl * m * T)
-    (hD'' : statDist D'' D ≤ δ * T) :
-    statDist (fun x => q * D' x + (1 - q) * D'' x) D ≤ pl * m * T + δ * T :=
+    (hD'' : totalVariationDistance D'' D ≤ δ * T) :
+    totalVariationDistance (fun x => q * D' x + (1 - q) * D'' x) D ≤ pl * m * T + δ * T :=
   (statDist_mixture_two_le hD hD' hq0 hq1).trans (add_le_add hq hD'')
 
 /-- **Choosing the accuracy and the level** (Gottesman, Section 15.1.1): with `δ < ε / (2T)` and
 `p_l < ε / (2 m_δ T)` the output is within `ε` of the ideal distribution. -/
 theorem statDist_compiled_lt {D D' D'' : Ω → ℝ} (hD : IsProbDist D) (hD' : IsProbDist D')
     {q pl m T δ ε : ℝ} (hT : 0 < T) (hm : 0 < m) (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
-    (hq : q ≤ pl * m * T) (hD'' : statDist D'' D ≤ δ * T) (hδ : δ < ε / (2 * T))
+    (hq : q ≤ pl * m * T) (hD'' : totalVariationDistance D'' D ≤ δ * T) (hδ : δ < ε / (2 * T))
     (hpl : pl < ε / (2 * m * T)) :
-    statDist (fun x => q * D' x + (1 - q) * D'' x) D < ε := by
+    totalVariationDistance (fun x => q * D' x + (1 - q) * D'' x) D < ε := by
   refine (statDist_compiled_le hD hD' hq0 hq1 hq hD'').trans_lt ?_
   have h1 : pl * m * T < ε / 2 := by
     rw [lt_div_iff₀ (by positivity)] at hpl
@@ -326,7 +329,7 @@ theorem cliffordT_compiled_statDist_lt :
       ∃ w : Fin T → List SU[F2], (∀ i, IsWord cliffordTGateSet (w i)) ∧
         (∀ i, ((w i).length : ℝ) ≤ K * Real.log (2 * T / ε) ^ skExponent) ∧
         ∀ (ψ : EuclideanSpace ℂ F2), ‖ψ‖ = 1 →
-          statDist (born (circuitOut
+          totalVariationDistance (born (circuitOut
               (List.ofFn fun i => (((w i).prod : SU[F2]) : Matrix F2 F2 ℂ)).prod ψ))
             (born (circuitOut (List.ofFn fun i => (U i : Matrix F2 F2 ℂ)).prod ψ)) < ε / 2 ∧
           ∀ (D' D'' : F2 → ℝ) (q pl : ℝ), IsProbDist D' → 0 ≤ q → q ≤ 1 →
@@ -334,7 +337,7 @@ theorem cliffordT_compiled_statDist_lt :
             D'' = born (circuitOut
               (List.ofFn fun i => (((w i).prod : SU[F2]) : Matrix F2 F2 ℂ)).prod ψ) →
             pl * (T * (K * Real.log (2 * T / ε) ^ skExponent)) < ε / 2 →
-            statDist (fun x => q * D' x + (1 - q) * D'' x)
+            totalVariationDistance (fun x => q * D' x + (1 - q) * D'' x)
               (born (circuitOut (List.ofFn fun i => (U i : Matrix F2 F2 ℂ)).prod ψ)) < ε := by
   obtain ⟨K, hK⟩ := solovayKitaev_cliffordT_circuit
   refine ⟨K, fun T U ε hT hε hε1 => ?_⟩
@@ -349,10 +352,10 @@ theorem cliffordT_compiled_statDist_lt :
   have hW : (List.ofFn fun i => (((w i).prod : SU[F2]) : Matrix F2 F2 ℂ)).prod ∈
       unitary (Matrix F2 F2 ℂ) :=
     list_prod_ofFn_mem_unitary fun i => coe_mem_unitary _
-  have hdist : statDist (born (circuitOut
+  have hdist : totalVariationDistance (born (circuitOut
         (List.ofFn fun i => (((w i).prod : SU[F2]) : Matrix F2 F2 ℂ)).prod ψ))
       (born (circuitOut (List.ofFn fun i => (U i : Matrix F2 F2 ℂ)).prod ψ)) < ε / 2 := by
-    refine (statDist_born_le (by rw [norm_circuitOut_of_unitary hW, hψ])
+    refine (tvDist_born_le (by rw [norm_circuitOut_of_unitary hW, hψ])
       (by rw [norm_circuitOut_of_unitary hU, hψ])).trans_lt ?_
     rw [circuitOut_sub]
     calc _ ≤ ‖(List.ofFn fun i => (((w i).prod : SU[F2]) : Matrix F2 F2 ℂ)).prod -

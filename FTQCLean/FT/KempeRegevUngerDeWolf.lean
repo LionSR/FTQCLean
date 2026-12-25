@@ -580,11 +580,11 @@ theorem sum_ite_update_eq' {M : Type*} [AddCommMonoid M] (i : ι) (G : (ι → Z
     refine sum_congr rfl fun z _ => ?_
     have hz : (flipAt i z) i = z i + 1 := by simp [flipAt]
     have hiff : (z i + 1 = c) ↔ z i = c + 1 := by
-      rcases Matrix.zmod_two_cases (z i) with h | h <;>
-        rcases Matrix.zmod_two_cases c with rfl | rfl <;> rw [h] <;> decide
+      rcases F2.eq_zero_or_eq_one (z i) with h | h <;>
+        rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> rw [h] <;> decide
     rw [update_flipAt, hz]
     exact if_congr hiff rfl rfl
-  rcases Matrix.zmod_two_cases c with rfl | rfl <;> rcases Matrix.zmod_two_cases d with rfl | rfl
+  rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> rcases F2.eq_zero_or_eq_one d with rfl | rfl
   · rfl
   · exact hstep 0
   · rw [hstep 1]; rfl

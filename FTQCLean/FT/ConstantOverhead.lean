@@ -1421,7 +1421,9 @@ def ofFullRowRank
 abbrev HGPQubit (E : ClassicalExpanderFamily) (m : ℕ) : Type :=
   (Fin (E.N m) × Fin (E.N m)) ⊕ (Fin (E.M m) × Fin (E.M m))
 
-/-- The symmetric hypergraph product CSS code `CSSCode.hgp (E.H m) (E.H m)`. -/
+/-- The symmetric hypergraph product CSS code `CSSCode.hgp (E.H m) (E.H m)`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/quantum_expander> -/
 def hgpCode (E : ClassicalExpanderFamily) (m : ℕ) : CSSCode (E.HGPQubit m) :=
   CSSCode.hgp (E.H m) (E.H m)
 

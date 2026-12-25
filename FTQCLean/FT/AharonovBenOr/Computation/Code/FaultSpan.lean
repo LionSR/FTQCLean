@@ -177,12 +177,12 @@ theorem overwrite_action (s : Finset A) (d b : BadPart Q s) (E : Act Q A X) :
   rw [overwrite_patch, ← patch_mul, Matrix.one_mul]
 
 theorem overwrite_supported (s : Finset A) (d : BadPart Q s) (i : (overwrite s d).Index) :
-    Matrix.IsSupportedOn (X := fun _ : A => Q) ((overwrite s d).op i) s := by
+    ManyBody.IsSupportedOn (X := fun _ : A => Q) ((overwrite s d).op i) s := by
   change BadPart Q s × Unit at i
   obtain ⟨b, ⟨⟩⟩ := i
   have he := (overwrite_patch s d b).trans (placed_unit s d b)
   exact (congrArg (fun M : Act Q A A =>
-    Matrix.IsSupportedOn (X := fun _ : A => Q) M s) he).mpr (Matrix.isSupportedOn_placeOn _ _)
+    ManyBody.IsSupportedOn (X := fun _ : A => Q) M s) he).mpr (ManyBody.isSupportedOn_place _ _)
 
 end
 

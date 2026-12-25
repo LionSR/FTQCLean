@@ -1,0 +1,104 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: The asymmetric budget at a final data-only location}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+% Copyright (c) 2026 FTQCLean contributors.
+% Released under Apache 2.0 license as described in the file LICENSE.
+\section{The asymmetric budget at a final data-only location}
+The native one-source expansion is uniform in the entangled logical input:
+the reference coefficients are chosen from fixed source columns before
+specifying the logical state. With the second source clean, each resulting
+term carries a translation at the marked target coordinate and no phase
+on the retained data. An operator at one later data site may affect that
+site in either basis. The joint bound is two dit coordinates and one
+phase coordinate, not a weight-two error in both halves.
+
+In the Weyl expansion of the later operator, commuting the earlier
+translation through the later phase contributes a character factor.
+The proof retains that factor and the original raw-bank amplitudes.
+An ideal trailing recovery at length \(3d+1\) with \(d\ge2\)
+removes both errors in each fixed new raw-record branch.
+The entire resulting branch equals the encoder applied after a linear
+map on the reference alone. The same reference map works for every
+logical input, even if it is entangled with the reference. This is an
+identity action on the logical factor, not a claim that postselecting
+the reference preserves the normalized logical marginal.
+
+\textbf{Scope.} The later operator is on data only; it does not change
+the reports or reserve and can be one unnormalized Kraus operator.
+The trailing recovery is ideal. This does not identify a corrupted
+extraction gate, a multiport fault, an incorrect reserve choice, or
+a classical record fault with this terminal model. It is not the
+two-fault good-rectangle theorem or a local-stochastic threshold.
+
+\paragraph{Physical output and selective Kraus map.}
+The terminal operator is at the declared wait on compiled output port
+\((i,\operatorname{inr}0)\). Splitting the actual output word into data
+and the remaining ports identifies the action with the same one-site
+operator on the data, before or after masking the two existing raw
+banks. The adjoint of the polynomial label encoder now recovers every
+logical label: distinct constant-term fibers are disjoint by polynomial
+interpolation, and each translated fiber is normalized.
+
+Each distinct fine Kraus outcome (including the native source columns,
+the retained bank configurations, the wait operator, and the new ideal
+raw pair) gives a decoded operator of the form \(A_e\otimes I\).
+Coarsening applies the reference Kraus map to each logical block of
+an arbitrary input matrix, including the off-diagonal blocks.
+The logical marginal entry of a selected outcome is the trace pairing
+with that outcome's reference effect. Only the summed trace-preserving
+case yields unconditional marginal preservation. The branch theorem
+does not count repeated indices as independent faults and does not
+supply trace preservation for an arbitrary chosen family of outcomes.
+This proves the stated endpoint slice of the sparse-path obligation
+in \S7.5, not the induction over noisy working periods.
+
+\paragraph{Normalization before the new ideal correction.}
+The two-source prefix is an actual Kraus family on the data and the
+shared live reference. Each source includes the initializer, its own
+verification outcomes, and the supplied target. The addressed first
+half completes only the unfilled target sites; the complementary half
+is an isometry even when the data and the first bank are entangled.
+Composing these maps gives completeness for a trace-preserving
+initializer disturbance and clean complementary preparation.
+
+A trace-preserving Kraus family at the named terminal data port leaves
+the effect of each earlier source report unchanged. At any fixed
+pair of raw recovery banks it also preserves the summed cross term
+between arbitrary input columns. This checks conditional weights without
+assuming the two sources or output banks are independent.
+The final ideal correction and label decoder are not needed
+for this intermediate completeness result. The recursive sparse-path and
+noisy good-rectangle obligations of \S7.5 remain separate.
+
+\paragraph{Normalization of the canonical decoded endpoint.}
+Count the first and second native source alternatives, the local wait
+Kraus index, the two complete physical bank configurations, and the two
+fresh raw words once each. At fixed earlier banks and fixed physical
+alternatives, summing the new raw pair preserves the cross term of any
+two inputs: each ideal half consists of an isometric syndrome extraction
+and reversible feedback, with weighted Fourier conjugation for the
+phase half. The final label adjoint preserves the cross term only
+because the earlier branch theorem puts the corrected outputs in the
+joint polynomial encoder image. In particular no condition is imposed
+on the state before the fresh correction.
+
+The original target prefix and addressed wait are complete when their
+physical Kraus families are complete. Combining their Gram identities
+with the fresh correction and restricted adjoint yields a complete
+decoded instrument. Its individual operators have identity logical
+action, so the total reference effect is the identity. The unconditional
+logical marginal is unchanged, entrywise, even for an entangled input.
+A selected reported event uses only its own reference effect and can
+change the conditional logical marginal. No transport of an internal
+fault through the recovery circuit or claim about noisy trailing
+recovery follows from this endpoint normalization.
+
+\end{document}

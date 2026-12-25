@@ -206,7 +206,7 @@ variable [Fintype B]
 theorem place1_apply_update {Y : Type} [DecidableEq Y] (b : B) (N : Matrix Y Y ℂ)
     (σ : B → Y) (z z' : Y) :
     place1 b N (Function.update σ b z) (Function.update σ b z') = N z z' := by
-  rw [place1, piKron_apply, Finset.prod_eq_single b (fun c _ hc => by
+  rw [place1, piKronecker_apply, Finset.prod_eq_single b (fun c _ hc => by
     rw [Function.update_of_ne hc, Function.update_of_ne hc, Function.update_of_ne hc,
       one_apply_eq]) (fun h => absurd (mem_univ b) h)]
   simp
@@ -245,7 +245,7 @@ theorem gate_proj : ∀ (a : AKind B) (m : B → F2), (KFam.mk a.O (a.gate m)).I
 
 /-- The ideal Kraus operators act on the blocks of their location. -/
 theorem gate_local : ∀ (a : AKind B) m o,
-    Matrix.IsSupportedOn (X := fun _ : B => Fin 1 → F2) (a.gate m o) a.blk
+    ManyBody.IsSupportedOn (X := fun _ : B => Fin 1 → F2) (a.gate m o) a.blk
   | ctl S f hf, m, _ => hf m ▸ (f m).isSupportedOn_mat
   | meas b, _, o => isSupportedOn_place1 b _
 
@@ -414,15 +414,15 @@ syndromes. -/
 theorem meas_gcp {W : Fin 7 → Matrix F2 F2 ℂ} {w : Fin 7 → F2} {Fs : Finset (Fin 7)}
     (hFs : Fs.card ≤ 1) (hW : ∀ i ∉ Fs, W i = projF2 (w i)) :
     ∃ A : Matrix (Fin Steane713.code.rank → F2) (Fin Steane713.code.rank → F2) ℂ,
-      sCode.D * piKron W * sCode.Dᴴ * ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ
+      sCode.D * piKronecker W * sCode.Dᴴ * ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ
         sCode.filt 0) = projL (decodeBit w) ⊗ₖ A := by
   set o := decodeBit w
-  set M := sCode.D * piKron W * sCode.Dᴴ * ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ
+  set M := sCode.D * piKronecker W * sCode.Dᴴ * ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ
     sCode.filt 0) with hM
   have key : ∀ x s x' s', M (x, s) (x', s') ≠ 0 → x 0 = o ∧ x' 0 = o := by
     intro x s x' s' hne
     have e1 : M (x, s) (x', s') = if s' = 0 then
-        ∑ y, ∑ y', star (sFrame.embed sZero y (x, s)) * piKron W y y' *
+        ∑ y, ∑ y', star (sFrame.embed sZero y (x, s)) * piKronecker W y y' *
           sFrame.embed sZero y' (x', 0) else 0 := by
       rw [hM, Matrix.mul_apply, Fintype.sum_prod_type]
       rw [Finset.sum_eq_single x' (fun x'' _ hx'' => Finset.sum_eq_zero fun s'' _ => by
@@ -451,7 +451,7 @@ theorem meas_gcp {W : Fin 7 → Matrix F2 F2 ℂ} {w : Fin 7 → F2} {Fs : Finse
         exact h3 rfl
       have hagree : ∀ i ∉ Fs, y i = w i ∧ y' i = w i := by
         intro i hi
-        rw [piKron_apply] at h2
+        rw [piKronecker_apply] at h2
         have := Finset.prod_ne_zero_iff.1 h2 i (mem_univ i)
         rw [hW i hi, projF2_apply] at this
         by_contra hc
@@ -536,7 +536,7 @@ variable (Q) in
 theorem gcp0_place1 {U : Matrix Lb Lb ℂ} {N : Matrix Y Y ℂ} {A : Matrix Rb Rb ℂ}
     (h : Q.D * N * Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt 0) = U ⊗ₖ A) (b : B) :
     Gcp0 Q {b} (place1 b U) (place1 b N) := by
-  refine ⟨piKron (Function.update (fun c => if c ∈ ({b} : Finset B) then Q.filt 0 else 1)
+  refine ⟨piKronecker (Function.update (fun c => if c ∈ ({b} : Finset B) then Q.filt 0 else 1)
     b A), ?_⟩
   rw [gDec_conj, one_kronecker_gFilt, piKron_place1_conj Q.D_unitary, submatrix_mul_equiv,
     place1_mul_piKron, place1, ← piKron_kronecker_submatrix]
@@ -618,7 +618,7 @@ theorem place1_projL_submatrix (b : B) (i : Fin 7) (o : F2) :
 blocks, acts on the qubit `i` of the block `b`. -/
 theorem exists_place1_of_isSupportedOn {b : B} {i : Fin 7}
     {M : Matrix ((B × Fin 7) → Fin 1 → F2) ((B × Fin 7) → Fin 1 → F2) ℂ}
-    (hM : Matrix.IsSupportedOn (X := fun _ : B × Fin 7 => Fin 1 → F2) M {(b, i)}) :
+    (hM : ManyBody.IsSupportedOn (X := fun _ : B × Fin 7 => Fin 1 → F2) M {(b, i)}) :
     ∃ K : Matrix F2 F2 ℂ, M.submatrix (qE B).symm (qE B).symm = place1 b (place1 i K) := by
   let base : F2 → B → Fin 7 → F2 := fun a c j => if c = b ∧ j = i then a else 0
   refine ⟨Matrix.of fun a a' => M ((qE B).symm (base a)) ((qE B).symm (base a')), ?_⟩
@@ -658,7 +658,7 @@ theorem exists_place1_of_isSupportedOn {b : B} {i : Fin 7}
 def partM (b : B) (w : Fin 7 → F2) (Fs : Finset (Fin 7)) (m : ℕ) :
     Set (Matrix (B → Fin 7 → F2) (B → Fin 7 → F2) ℂ) :=
   {N | ∃ W : Fin 7 → Matrix F2 F2 ℂ, (∀ i : Fin 7, m ≤ i.val → W i = 1) ∧
-    (∀ i : Fin 7, i.val < m → i ∉ Fs → W i = projF2 (w i)) ∧ N = place1 b (piKron W)}
+    (∀ i : Fin 7, i.val < m → i ∉ Fs → W i = projF2 (w i)) ∧ N = place1 b (piKronecker W)}
 
 /-- The operators of the column `i` of the measurement gadget with the raw bit `o`. -/
 def colM (b : B) (o : F2) (Fs : Finset (Fin 7)) (i : Fin 7) :
@@ -667,7 +667,7 @@ def colM (b : B) (o : F2) (Fs : Finset (Fin 7)) (i : Fin 7) :
 
 theorem one_mem_partM (b : B) (w : Fin 7 → F2) (Fs : Finset (Fin 7)) : 1 ∈ partM b w Fs 0 :=
   ⟨fun _ => 1, fun _ _ => rfl, fun i hi => absurd hi (Nat.not_lt_zero _), by
-    rw [piKron_one, place1_one]⟩
+    rw [piKronecker_one, place1_one]⟩
 
 theorem partM_congr {b : B} {w w' : Fin 7 → F2} {Fs : Finset (Fin 7)} {m : ℕ}
     (h : ∀ i : Fin 7, i.val < m → w i = w' i) : partM b w Fs m = partM b w' Fs m := by
@@ -691,7 +691,7 @@ theorem colM_mul_partM (b : B) (w : Fin 7 → F2) (Fs : Finset (Fin 7)) (i : Fin
       exact hK.resolve_left hlF
     · rw [Function.update_of_ne hli]
       exact hW2 l (by have : l.val ≠ i.val := fun h => hli (Fin.ext h); omega) hlF
-  · change place1 b (place1 i K) * place1 b (piKron W) = _
+  · change place1 b (place1 i K) * place1 b (piKronecker W) = _
     rw [place1_mul, place1_mul_piKron, hW1 i le_rfl, Matrix.mul_one]
 
 /-- **Every operator in the span of the complete measurement gadgets with at most one faulty
@@ -735,7 +735,7 @@ theorem isBlockLocal_cmChain {B' Lb E : Type} [Fintype B'] [DecidableEq B'] [Fin
     change IsBlockLocal 1 T
     unfold IsBlockLocal regroupOp
     rw [submatrix_one_equiv]
-    exact Matrix.isSupportedOn_one T
+    exact ManyBody.isSupportedOn_one T
   | m + 1, hm, mr, ⟨p, k⟩ => (hf m (by omega) _ k).mul
     (isBlockLocal_cmChain f a0 N hf m (by omega) mr p)
 
@@ -925,7 +925,7 @@ theorem seg_meas (j : Fin (n + 2)) {b : B} (hk : A.kind j = AKind.meas b) :
 
 /-- **The gadget of `j` acts on the Steane blocks of `j` and their environments.** -/
 theorem isSupportedOn_segOp (j : Fin (n + 2)) (mr : r.Mr) (p : ((segK A r j).fam mr).idx) :
-    Matrix.IsSupportedOn (X := fun _ : B => (Fin 7 → F2) × (Fin 7 → Eb)) (segOp A r j mr p)
+    ManyBody.IsSupportedOn (X := fun _ : B => (Fin 7 → F2) × (Fin 7 → Eb)) (segOp A r j mr p)
       (A.kind j).blk := by
   have h1 : IsBlockLocal (((segK A r j).fam mr).op p) ((A.kind j).blk ×ˢ univ) := by
     refine isBlockLocal_cmChain _ _ 7 (fun i hi mr' k => ?_) 7 le_rfl mr p
@@ -936,7 +936,7 @@ theorem isSupportedOn_segOp (j : Fin (n + 2)) (mr : r.Mr) (p : ((segK A r j).fam
     intro k
     have hloc := r.loc_local (locE n (j, ⟨i, hi⟩)) mr' k
     rw [A.compile_blk_locE] at hloc
-    exact Matrix.IsSupportedOn.mono hloc (product_subset_product_right (subset_univ _))
+    exact ManyBody.IsSupportedOn.mono hloc (product_subset_product_right (subset_univ _))
   set M := ((segK A r j).fam mr).op p
   let g : B × Fin 7 → (Fin 7 → F2) × (Fin 7 → Eb) → (Fin 1 → F2) × Eb :=
     fun q y => ((fun _ => y.1 q.2), y.2 q.2)
@@ -1228,28 +1228,29 @@ environments only.** -/
 theorem isBlockLocal_simLoc (j : Fin (n + 2)) (q : r.Mr × (B → F2))
     (x : ((simLoc A r e₀ j).fam q).idx) :
     IsBlockLocal (((simLoc A r e₀ j).fam q).op x) (A.blk j) := by
-  have hpf : Matrix.IsSupportedOn (X := fun _ : B => RS Eb) (pf A e₀ j) (A.blk j) :=
-    Matrix.isSupportedOn_piKron_ite _ _
+  have hpf : ManyBody.IsSupportedOn (X := fun _ : B => RS Eb) (pf A e₀ j) (A.blk j) :=
+    (show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ _ then _ else 1) _ from
+        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
   have hdS : ∀ p, IsBlockLocal (dS A r e₀ j q.1 p) (A.blk j) := fun p =>
     isBlockLocal_gDec_conj _ (isSupportedOn_segOp A r j q.1 p)
   have h0 : IsBlockLocal (0 : Matrix ((B → Fin 1 → F2) × (B → RS Eb))
       ((B → Fin 1 → F2) × (B → RS Eb)) ℂ) (A.blk j) := by
     unfold IsBlockLocal regroupOp
     rw [submatrix_zero]
-    exact Matrix.IsSupportedOn.zero _
-  have hcompl : Matrix.IsSupportedOn (X := fun _ : B => RS Eb) (compl A r e₀ j q) (A.blk j) := by
+    exact ManyBody.IsSupportedOn.zero _
+  have hcompl : ManyBody.IsSupportedOn (X := fun _ : B => RS Eb) (compl A r e₀ j q) (A.blk j) := by
     unfold compl
     split_ifs
-    · exact Matrix.IsSupportedOn.zero _
-    · exact (Matrix.isSupportedOn_one _).sub hpf
-    · exact Matrix.isSupportedOn_one _
+    · exact ManyBody.IsSupportedOn.zero _
+    · exact (ManyBody.isSupportedOn_one _).sub hpf
+    · exact ManyBody.isSupportedOn_one _
   change IsBlockLocal (simOp A r e₀ j q x) _
   rcases x with p | o
   · change IsBlockLocal (if q.2 = memDec (r.proj q.1) then (if j ∈ badSet A F' then _ else _)
       else 0) _
     split_ifs
     · exact hdS p
-    · exact (hdS p).mul (isBlockLocal_kronecker (Matrix.isSupportedOn_one _) hpf)
+    · exact (hdS p).mul (isBlockLocal_kronecker (ManyBody.isSupportedOn_one _) hpf)
     · exact h0
   · exact isBlockLocal_kronecker ((A.kind j).gate_local _ _) hcompl
 
@@ -1345,7 +1346,8 @@ theorem gFilt_envExt (S : Finset B) (k : B → ℕ) :
     split_ifs
     · rfl
     · rw [one_kronecker_one]
-  simp only [gFilt, submatrix_apply, kroneckerMap_apply, piKron_apply, hf, EnvCode.one_apply_pi,
+  simp only [gFilt, submatrix_apply, kroneckerMap_apply, piKronecker_apply, hf,
+      EnvCode.one_apply_pi,
     Finset.prod_mul_distrib]
   rfl
 
@@ -1451,7 +1453,9 @@ theorem fresh_inv : ∀ t, t ≤ n + 2 → ∀ S : Finset B,
     set G := ((1 : Matrix (B → Fin 1 → F2) (B → Fin 1 → F2) ℂ) ⊗ₖ
       (sCode.envExt (Fin 7 → Eb) e₀).gFilt S (fun _ => 0))
     have hGl : IsBlockLocal G S :=
-      isBlockLocal_kronecker (Matrix.isSupportedOn_one _) (Matrix.isSupportedOn_piKron_ite _ _)
+      isBlockLocal_kronecker (ManyBody.isSupportedOn_one _) ((show ManyBody.IsSupportedOn
+          (piKronecker fun i ↦ if i ∈ _ then _ else 1) _ from
+          ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi))
     have hcomm : ∀ mr p, G * dec e₀ (((CKFam.chain r.toRealization.locN (7 * t) 7).fam mr).op p) =
         dec e₀ (((CKFam.chain r.toRealization.locN (7 * t) 7).fam mr).op p) * G := by
       intro mr p
@@ -1747,7 +1751,8 @@ theorem statDist_le_towerSpec [Nonempty B] (A : ASpec B n Out) {I : Type} [Finty
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / 21) (l : ℕ)
     (ν : AdvNoise ((towerSpec A l).circuit.noisyLocalAny (Layout.ofUses (towerSpec A l).blk).blk)
       I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.circuit.ideal ≤ (n + 2 : ℕ) * (1 / 21 * (p / (1 / 21)) ^ (2 ^ l)) := by
+    totalVariationDistance ν.out A.circuit.ideal ≤ (n + 2 : ℕ) * (1 / 21 * (p / (1 / 21)) ^ (2 ^
+        l)) := by
   have h := statDist_le_cmTower (Lb := fun _ => Fin 1 → F2) (Le := fun _ => Empty)
     (Lg := fun _ => Fin 7) (fun k => (towerSpec A k).circuit)
     (fun k => Layout.ofUses (towerSpec A k).blk) (fun k => (towerSpec A k).cmLevel)

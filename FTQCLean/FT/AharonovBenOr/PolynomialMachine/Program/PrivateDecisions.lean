@@ -46,11 +46,11 @@ variable [Fintype I] [DecidableEq I] [Fintype X] [DecidableEq X]
 def Window (s : Finset I) (U : Matrix (I → X) J ℂ) :
     Submodule ℂ (Matrix (I → X) J ℂ) :=
   Submodule.span ℂ {V | ∃ E : I → Matrix X X ℂ, (∀ i ∉ s, E i = 1) ∧
-    V = Matrix.piKron E * U}
+    V = Matrix.piKronecker E * U}
 
 theorem window_unit (U : Matrix (I → X) J ℂ) (s : Finset I) : U ∈ Window s U := by
   refine Submodule.subset_span ⟨fun _ => 1, fun _ _ => rfl, ?_⟩
-  rw [Matrix.piKron_one, Matrix.one_mul]
+  rw [Matrix.piKronecker_one, Matrix.one_mul]
 
 theorem window_mono (h : s ⊆ t) (U : Matrix (I → X) J ℂ) :
     Window s U ≤ Window t U := by
@@ -64,16 +64,16 @@ theorem empty_window (h : A ∈ Window ∅ U) : ∃ c : ℂ, A = c • U := by
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨E, he, rfl⟩
   rw [show E = fun _ => 1 from funext fun i => he i (notMem_empty i),
-    Matrix.piKron_one, Matrix.one_mul]
+    Matrix.piKronecker_one, Matrix.one_mul]
   exact Submodule.subset_span (Set.mem_singleton U)
 
 theorem window_site {E : I → Matrix X X ℂ} (he : ∀ i ∉ s, E i = 1)
-    (h : A ∈ Window t U) : Matrix.piKron E * A ∈ Window (s ∪ t) U := by
+    (h : A ∈ Window t U) : Matrix.piKronecker E * A ∈ Window (s ∪ t) U := by
   let W := Window (s ∪ t) U
-  refine Submodule.span_induction (p := fun M _ => Matrix.piKron E * M ∈ W)
+  refine Submodule.span_induction (p := fun M _ => Matrix.piKronecker E * M ∈ W)
     ?_ ?_ ?_ ?_ h
   · rintro _ ⟨D, hd, rfl⟩
-    rw [← Matrix.mul_assoc, Matrix.piKron_mul]
+    rw [← Matrix.mul_assoc, Matrix.piKronecker_mul]
     refine Submodule.subset_span ⟨_, fun i hi => ?_, rfl⟩
     rw [he i (fun hi' => hi (mem_union_left _ hi')),
       hd i (fun hi' => hi (mem_union_right _ hi')), Matrix.one_mul]
@@ -122,10 +122,10 @@ variable [Fintype I] [DecidableEq I] [Fintype X] [DecidableEq X]
 
 theorem window_factor (hf : ∀ i, (F i)ᴴ * F i = 1) (hd : ∀ i ∉ s, D i = F i)
     (U : Matrix (I → X) J ℂ) :
-    Matrix.piKron D * U ∈ Window s (Matrix.piKron F * U) := by
+    Matrix.piKronecker D * U ∈ Window s (Matrix.piKronecker F * U) := by
   let E (i : I) := if i ∈ s then D i * (F i)ᴴ else 1
   refine Submodule.subset_span ⟨E, fun i hi => ite_eq_right hi, ?_⟩
-  rw [← Matrix.mul_assoc, Matrix.piKron_mul]
+  rw [← Matrix.mul_assoc, Matrix.piKronecker_mul]
   congr 2
   funext i
   by_cases hi : i ∈ s
@@ -134,12 +134,12 @@ theorem window_factor (hf : ∀ i, (F i)ᴴ * F i = 1) (hd : ∀ i ∉ s, D i = 
 
 theorem window_run (hf : ∀ i, (F i)ᴴ * F i = 1) (hd : ∀ i ∉ s, D i = F i)
     (ht : T ∈ Window t U) :
-    Matrix.piKron D * T ∈ Window (s ∪ t) (Matrix.piKron F * U) := by
-  let W := Window (s ∪ t) (Matrix.piKron F * U)
-  refine Submodule.span_induction (p := fun M _ => Matrix.piKron D * M ∈ W)
+    Matrix.piKronecker D * T ∈ Window (s ∪ t) (Matrix.piKronecker F * U) := by
+  let W := Window (s ∪ t) (Matrix.piKronecker F * U)
+  refine Submodule.span_induction (p := fun M _ => Matrix.piKronecker D * M ∈ W)
     ?_ ?_ ?_ ?_ ht
   · rintro _ ⟨E, he, rfl⟩
-    rw [← Matrix.mul_assoc, Matrix.piKron_mul]
+    rw [← Matrix.mul_assoc, Matrix.piKronecker_mul]
     refine window_factor hf (fun i hi => ?_) _
     rw [he i (fun hi' => hi (mem_union_right _ hi')), Matrix.mul_one,
       hd i (fun hi' => hi (mem_union_left _ hi'))]
@@ -153,7 +153,7 @@ theorem window_run (hf : ∀ i, (F i)ᴴ * F i = 1) (hd : ∀ i ∉ s, D i = F i
 
 theorem window_perm (f : I → Equiv.Perm X) {R : I → Matrix X X ℂ}
     (hr : ∀ i ∉ s, R i = forwardMatrix (f i)) (U : Matrix (I → X) J ℂ) :
-    Matrix.piKron R * U ∈ Window s (Matrix.piKron (fun i => forwardMatrix (f i)) * U) :=
+    Matrix.piKronecker R * U ∈ Window s (Matrix.piKronecker (fun i => forwardMatrix (f i)) * U) :=
   window_factor (fun i => forward_gram (f i)) hr U
 
 theorem window_batch {G : Alphabet Σp} {L : Layout Σp X} {M : Layout Σp Y}
@@ -161,7 +161,7 @@ theorem window_batch {G : Alphabet Σp} {L : Layout Σp X} {M : Layout Σp Y}
     (hf : ∀ i, (F i)ᴴ * F i = 1) (hp : ∀ i, (P i).Line (F i))
     {R : Matrix (I → Y) (I → X) ℂ} (h : b.program.act n R) :
     ∃ s : Finset I, s.card ≤ n ∧ ∀ {t} (U T : Matrix (I → X) J ℂ),
-      T ∈ Window t U → R * T ∈ Window (s ∪ t) (Matrix.piKron F * U) := by
+      T ∈ Window t U → R * T ∈ Window (s ∪ t) (Matrix.piKronecker F * U) := by
   obtain ⟨s, D, z, hs, hd, rfl⟩ := b.spread hp h
   refine ⟨s, hs, ?_⟩
   intro t U T ht
@@ -204,8 +204,8 @@ theorem resolve (V : Matrix Z (I → X × Y) ℂ) (U : Matrix (I → X × Y) J �
 
 theorem resolve_left (D : I → Matrix (X × Y) (X × Y) ℂ)
     (U : Matrix (I → X × Y) J ℂ) (v : I → Y) :
-    rows (Matrix.piKron D * U) v =
-      ∑ w, Matrix.piKron (fun i =>
+    rows (Matrix.piKronecker D * U) v =
+      ∑ w, Matrix.piKronecker (fun i =>
         (D i).submatrix (fun x => (x, v i)) (fun y => (y, w i))) * rows U w := by
   ext u j
   rw [rows, Matrix.submatrix_apply, Matrix.mul_apply, ← Equiv.sum_comp (combineEquiv I X Y),
@@ -214,7 +214,7 @@ theorem resolve_left (D : I → Matrix (X × Y) (X × Y) ℂ)
 
 omit [DecidableEq I] [Fintype X] [Fintype Y] in
 theorem piKron_dead {F : I → Matrix X Y ℂ} {i : I} (h : F i = 0) :
-    Matrix.piKron F = 0 := by
+    Matrix.piKronecker F = 0 := by
   ext x y
   exact prod_eq_zero (mem_univ i) (by rw [h]; rfl)
 
@@ -222,7 +222,7 @@ omit [DecidableEq I] [Fintype X] [Fintype Y] in
 theorem restrict_record [DecidableEq X] [DecidableEq Y] {s : Finset I}
     {D : I → Matrix (X × Y) (X × Y) ℂ} (h : ∀ i ∉ s, D i = 1) (v w : I → Y) :
     let E := fun i => (D i).submatrix (fun x => (x, v i)) (fun y => (y, w i))
-    Matrix.piKron E = 0 ∨ (Agrees s v w ∧ ∀ i ∉ s, E i = 1) := by
+    Matrix.piKronecker E = 0 ∨ (Agrees s v w ∧ ∀ i ∉ s, E i = 1) := by
   intro E
   by_cases he : Agrees s v w
   · refine Or.inr ⟨he, ?_⟩
@@ -256,13 +256,13 @@ variable [Fintype I] [DecidableEq I] [Fintype X] [DecidableEq X]
 def response (s : Finset I) (f : Decision I X Y) (v : I → Y) :
     Submodule ℂ (Matrix (I → X) (I → X) ℂ) :=
   Submodule.span ℂ {V | ∃ B : I → Matrix X X ℂ,
-    (∀ i ∉ s, ∃ w, Agrees s v w ∧ B i = forwardMatrix (f i w)) ∧ V = Matrix.piKron B}
+    (∀ i ∉ s, ∃ w, Agrees s v w ∧ B i = forwardMatrix (f i w)) ∧ V = Matrix.piKronecker B}
 
 def LocalDecisions (s : Finset I) (f : Decision I X Y)
     (V : Matrix (I → X) (I → X × Y) ℂ) : Prop := ∀ v, cols V v ∈ response s f v
 
 def decided (f : Decision I X Y) (r : I → Y) : Matrix (I → X) (I → X) ℂ :=
-  Matrix.piKron fun i => forwardMatrix (f i r)
+  Matrix.piKronecker fun i => forwardMatrix (f i r)
 
 def Reliable (s : Finset I) (f : Decision I X Y) (r : I → Y) : Prop :=
   ∀ i ∉ s, ∀ w, Agrees s r w → f i w = f i r
@@ -272,7 +272,7 @@ variable {s t : Finset I} {f : Decision I X Y} {v r : I → Y}
 omit [DecidableEq I] [Fintype X] in
 theorem response_scaled {B : I → Matrix X X ℂ}
     (h : ∀ i ∉ s, ∃ w, Agrees s v w ∧ ∃ c : ℂ, B i = c • forwardMatrix (f i w)) :
-    Matrix.piKron B ∈ response s f v := by
+    Matrix.piKronecker B ∈ response s f v := by
   classical
   have hn (i : I) : ∃ (M : Matrix X X ℂ) (z : ℂ), B i = z • M ∧
       (i ∉ s → ∃ w, Agrees s v w ∧ M = forwardMatrix (f i w)) := by
@@ -288,12 +288,12 @@ theorem response_reliable {V : Matrix (I → X) (I → X) ℂ}
     (hv : V ∈ response s f v) (hr : Reliable (s ∪ t) f r)
     (ha : Agrees t v r) {E : I → Matrix X X ℂ} (he : ∀ i ∉ t, E i = 1)
     (T : Matrix (I → X) J ℂ) :
-    V * (Matrix.piKron E * T) ∈ Window (s ∪ t) (decided f r * T) := by
+    V * (Matrix.piKronecker E * T) ∈ Window (s ∪ t) (decided f r * T) := by
   let W := Window (s ∪ t) (decided f r * T)
-  refine Submodule.span_induction (p := fun M _ => M * (Matrix.piKron E * T) ∈ W)
+  refine Submodule.span_induction (p := fun M _ => M * (Matrix.piKronecker E * T) ∈ W)
     ?_ ?_ ?_ ?_ hv
   · rintro _ ⟨B, hb, rfl⟩
-    rw [← Matrix.mul_assoc, Matrix.piKron_mul]
+    rw [← Matrix.mul_assoc, Matrix.piKronecker_mul]
     apply window_perm (fun i => f i r)
     intro i hi
     obtain ⟨w, hw, heq⟩ := hb i (fun hi' => hi (mem_union_left _ hi'))
@@ -468,16 +468,16 @@ def atLane (B : Matrix X (X × Bundle I Y) ℂ) (t : Bundle I Y) :
 theorem crossed [Fintype I] [DecidableEq I] [Fintype X] [Fintype Y]
     (A : I → Matrix (X × Bundle I Y) (X × Y) ℂ)
     (B : I → Matrix X (X × Bundle I Y) ℂ) (v : I → Y) :
-    cols ((Matrix.piKron B).submatrix id handed * Matrix.piKron A) v =
-      ∑ t : I → Bundle I Y, Matrix.piKron fun i =>
+    cols ((Matrix.piKronecker B).submatrix id handed * Matrix.piKronecker A) v =
+      ∑ t : I → Bundle I Y, Matrix.piKronecker fun i =>
         atLane (B i) (exchange t i) * atCopy (A i) (t i) (v i) := by
   rw [resolve]
   ext x y
   simp only [cols, Matrix.submatrix_apply, Matrix.sum_apply]
   apply Finset.sum_congr rfl
   intro t _
-  rw [Matrix.mul_apply, Matrix.piKron_apply]
-  simp only [Matrix.mul_apply, rows, Matrix.submatrix_apply, Matrix.piKron_apply,
+  rw [Matrix.mul_apply, Matrix.piKronecker_apply]
+  simp only [Matrix.mul_apply, rows, Matrix.submatrix_apply, Matrix.piKronecker_apply,
     ← Finset.prod_mul_distrib]
   rw [Fintype.prod_sum]
   rfl
@@ -581,7 +581,7 @@ theorem feed_columns {s : Finset I}
     {B : I → Matrix X (X × Bundle I Y) ℂ}
     (ha : ∀ i ∉ s, (forkColumn L M I).act 0 (A i))
     (hb : ∀ i ∉ s, (decisionLane L M f i).act 0 (B i)) :
-    LocalDecisions s f ((Matrix.piKron B).submatrix id handed * Matrix.piKron A) := by
+    LocalDecisions s f ((Matrix.piKronecker B).submatrix id handed * Matrix.piKronecker A) := by
   intro v
   rw [crossed]
   refine Submodule.sum_mem _ fun t _ => ?_
@@ -660,7 +660,7 @@ theorem private_letter (i : I) {B : Matrix X (X × Bundle I Y) ℂ}
 variable [Nonempty I]
 
 omit [Occupied L] [Occupied M] [Nonempty I] [DecidableEq I] in
-theorem fork_tensor : Matrix.piKron (fun _ : I =>
+theorem fork_tensor : Matrix.piKronecker (fun _ : I =>
     columnsOf fun z : X × Y => (z.1, identical I z.2)) =
     columnsOf (fun z : I → X × Y => fun i => ((z i).1, identical I (z i).2)) := by
   ext x y
@@ -682,7 +682,7 @@ theorem feed_support {V : Matrix (I → X) (I → X × Y) ℂ}
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hv
   ext x y
   rw [fork_tensor, Matrix.mul_smul, cols, Matrix.submatrix_apply, Matrix.smul_apply,
-    post_map, Matrix.submatrix_apply, Matrix.piKron_apply]
+    post_map, Matrix.submatrix_apply, Matrix.piKronecker_apply]
   refine (congrArg (fun w => z • w) (prod_eq_zero (mem_univ i) ?_)).trans (smul_zero _)
   exact hr i (x i) (y i) (v i, v) hi
 
@@ -696,7 +696,7 @@ theorem feed_resolved [Fintype X] [Fintype Y]
   subst s
   have ht := response_reliable (t := ∅) (hu r) (by simpa using reliable_empty f r)
     (r := r) (fun _ _ => rfl) (E := fun _ => 1) (fun _ _ => rfl) (rows U r)
-  rw [Finset.empty_union, Matrix.piKron_one, Matrix.one_mul] at ht
+  rw [Finset.empty_union, Matrix.piKronecker_one, Matrix.one_mul] at ht
   obtain ⟨c, hc⟩ := empty_window ht
   refine ⟨r, c, ?_⟩
   rw [resolve, Finset.sum_eq_single r]
@@ -765,7 +765,7 @@ theorem split_columns (D : I → Matrix (X × Y) (X × Y) ℂ) (s : Finset I)
       (A : (I → PairEntry X Y) → I → Matrix X X ℂ)
       (B : (I → PairEntry X Y) → I → Matrix Y Y ℂ),
       (∀ z i, i ∉ s → A z i = 1 ∧ B z i = 1) ∧
-      Matrix.piKron D = ∑ z, c z • Matrix.piKron (fun i => A z i ⊗ₖ B z i) := by
+      Matrix.piKronecker D = ∑ z, c z • Matrix.piKronecker (fun i => A z i ⊗ₖ B z i) := by
   let b := fun i => decide (i ∈ s)
   let w := fun i => pairWeight (D i) (b i)
   let A := fun (z : I → PairEntry X Y) i => sideUnit (b i) Prod.fst (z i)
@@ -781,7 +781,7 @@ theorem split_columns (D : I → Matrix (X × Y) (X × Y) ℂ) (s : Finset I)
     have ht := pair_sum (D i) (b i) (fun h => hd i (of_decide_eq_false h))
     simpa only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul] using
       congrArg (fun M : Matrix (X × Y) (X × Y) ℂ => M (x i) (y i)) ht.symm
-  simp only [Matrix.piKron_apply, he, Fintype.prod_sum, Matrix.sum_apply,
+  simp only [Matrix.piKronecker_apply, he, Fintype.prod_sum, Matrix.sum_apply,
     Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib, A, B]
 
 end

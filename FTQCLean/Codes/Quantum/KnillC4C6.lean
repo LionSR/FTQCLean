@@ -215,7 +215,9 @@ theorem isWeaklySelfDual_classicalCode : classicalCode.IsWeaklySelfDual :=
 def css : CSSCode (Fin 3 × Fin 2) :=
   CSSCode.ofWeaklySelfDual classicalCode isWeaklySelfDual_classicalCode
 
-/-- The stabilizer of `C6`. -/
+/-- The stabilizer of `C6`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/stab_6_2_2> -/
 def code : StabCode (Fin 3 × Fin 2) :=
   css.toStabCode
 
@@ -414,7 +416,9 @@ theorem HZ_mul_rightInvZ : HZ * rightInvZ = 1 := by
 def css : CSSCode (Fin 3 × Fin 4) :=
   CSSCode.ofCheck HX HZ HX_mul_transpose_HZ
 
-/-- The stabilizer of the level-2 code. -/
+/-- The stabilizer of the level-2 code.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qubit_concatenated> -/
 def code : StabCode (Fin 3 × Fin 4) :=
   css.toStabCode
 

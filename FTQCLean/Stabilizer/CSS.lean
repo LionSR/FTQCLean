@@ -65,7 +65,9 @@ open Finset Matrix Module
 
 /-- A CSS code on the qubits `ι`: two binary linear codes `C_X` and `C_Z` whose codewords are
 mutually orthogonal (`C_X ≤ C_Z.dual`), defining the `X`-type and `Z`-type stabilizer generators
-respectively (Gottesman, Definition 5.1, p. 78). -/
+respectively (Gottesman, Definition 5.1, p. 78).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qubit_css> -/
 @[ext]
 structure CSSCode (ι : Type*) [Fintype ι] where
   /-- The binary linear code of `X`-type stabilizer vectors. -/

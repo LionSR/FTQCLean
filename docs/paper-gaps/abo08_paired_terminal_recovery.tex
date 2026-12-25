@@ -1,0 +1,51 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Section 7: clean terminal recovery of both SUM outputs}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+% Source: Aharonov--Ben-Or, SIAM J. Comput., DOI 10.1137/S0097539799359385.
+\subsection{Section 7: clean terminal recovery of both SUM outputs}
+\label{gap:abo-paired-terminal-recovery}
+Every supported two-block Pauli has an exact expression as the product
+of its control and target Weyl words times its original scalar phase
+(\texttt{splitPauli}). Restriction to a block cannot add a charged
+column. In the terminal calculation the phases remain in the amplitudes,
+rather than being discarded at the level of individual paths.
+
+\texttt{TerminalBlock.run} uses the actual no-fault dit and weighted
+phase correction, together with its physical target states and
+reserves, and then reindexes the retained workspaces. The classical
+distance and radius hypotheses are stated on both frames. The
+rectangular matrix evaluates that same map independently of any
+reference; it is not a replacement by perfect syndrome information.
+
+\texttt{history\_then\_cleanTerminals} applies this pair of terminal
+circuits after the noisy two-block SUM. Whenever the union of the
+incoming residual and marked SUM columns fits both terminal blocks'
+budgets, the output factors as the ideal encoded SUM state with its
+arbitrary reference times a single joint environment ket. That ket
+includes both earlier selected workspaces and both terminal workspaces.
+The factor is not assumed to split between blocks or between old and
+new workspaces. \texttt{retainedFactor\_trace} gives the exact
+reduced cross operator in terms of the joint environment overlap.
+The two physical terminal maps preserve the full pairing on every
+slice, including bad inputs. For a normalized ideal ket,
+\texttt{terminalMatrices\_factoredMass} therefore identifies the
+record weight with the actual incoming slice weight, not a product
+of independently assigned block weights.
+
+\paragraph{Remaining obligations.}
+The terminal circuits are fault-free. This is not yet the output of a
+noisy extended rectangle. The complete physical sum over native
+reports and Kraus histories under the same local-stochastic draw, fault propagation at the next owned boundary, and the
+verified supply of the native resource states remain separate
+obligations. No postselection or assumption of independent faults
+is used for the factorization, and no threshold conclusion is claimed.
+
+\end{document}

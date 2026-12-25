@@ -18,11 +18,11 @@ open Steane713.Syndrome.Extraction Steane713.Ancilla.Preparation.Nested
 namespace Steane713.Ancilla.Preparation.Outer.Retry
 
 private theorem clean_read (a : Axis) :
-    BareRead.Nested.readTwice a 1 = piKron fun _ : Wire => basisBlock a := by
+    BareRead.Nested.readTwice a 1 = piKronecker fun _ : Wire => basisBlock a := by
   have one : Bare.matrix 1 = 1 := by
     ext x y
     simp [Bare.matrix,Matrix.one_apply,funext_iff]
-  apply congrArg piKron
+  apply congrArg piKronecker
   funext j
   ext m x
   unfold BareRead.Nested.rows BareRead.circuit
@@ -30,7 +30,7 @@ private theorem clean_read (a : Axis) :
   unfold BareRead.layer
   rw [Layer.kraus_ofOnsite]
   change (∏ i, (BareRead.basis a * Bare.matrix 1) (m i) (x i)) = _
-  simp [one,basisBlock,piKron_apply]
+  simp [one,basisBlock,piKronecker_apply]
 
 private theorem twice_basis (a : Axis) : BareRead.basis a * BareRead.basis a = 1 := by
   cases a
@@ -49,16 +49,16 @@ private theorem twice_basis (a : Axis) : BareRead.basis a * BareRead.basis a = 1
 theorem read_target (a : Axis) (E : Frames) :
     BareRead.Nested.readTwice a 1 *ᵥ applyFrames E (target a) =
       applyFrames (fun j => inBasis a (E j)) zero := by
-  let B := piKron fun _ : Wire => basisBlock a
+  let B := piKronecker fun _ : Wire => basisBlock a
   have square : B * B = 1 := by
-    simp only [B,basisBlock,piKron_mul,twice_basis,piKron_one]
+    simp only [B,basisBlock,piKronecker_mul,twice_basis,piKronecker_one]
   have turn (j : Wire) : basisBlock a * Pauli.toMatrix (E j) =
       Pauli.toMatrix (inBasis a (E j)) * basisBlock a := by
     cases a
     · simp [basisBlock,BareRead.basis,inBasis]
     · exact Clifford.transversalH_mul_toMatrix _
   have commute : B * frameMatrix E = frameMatrix (fun j => inBasis a (E j)) * B := by
-    simp only [B,frameMatrix,piKron_mul,turn]
+    simp only [B,frameMatrix,piKronecker_mul,turn]
   rw [← frames_matrix,clean_read,← basis_zero a,mulVec_mulVec]
   change (B * frameMatrix E) *ᵥ (B *ᵥ _) = _
   rw [commute,mulVec_mulVec,Matrix.mul_assoc,square,Matrix.mul_one,frames_matrix]

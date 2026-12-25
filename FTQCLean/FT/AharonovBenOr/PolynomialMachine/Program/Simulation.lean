@@ -184,7 +184,7 @@ theorem blanks_source (L : Layout (fieldPorts p) X) [Occupied L] [Nonempty I] (k
   let u : Matrix (I → Unit) Unit ℂ := Matrix.of fun _ _ => 1
   have h := hm (t := ∅) u _ (window_unit _ _)
   rw [union_empty] at h
-  have h₁ : Matrix.piKron (fun _ : I => freshState (origin L)) * u =
+  have h₁ : Matrix.piKronecker (fun _ : I => freshState (origin L)) * u =
       freshState fun _ : I => origin L := by
     ext x i
     rw [Matrix.mul_apply, Fintype.sum_unique]
@@ -259,7 +259,7 @@ theorem Moves.route {X' Y' : Type} [Fintype X'] [DecidableEq X'] [Fintype Y'] [D
     · rintro _ ⟨E, he, rfl⟩
       refine Submodule.subset_span ⟨fun i => (E i).submatrix e e, fun i hi => ?_, ?_⟩
       · exact (congrArg (·.submatrix e e) (he i hi)).trans (Matrix.submatrix_one_equiv e)
-      rw [← Matrix.submatrix_mul_equiv (Matrix.piKron E) U _
+      rw [← Matrix.submatrix_mul_equiv (Matrix.piKronecker E) U _
         (Equiv.piCongrRight fun _ : I => e) id]
       rfl
     · exact W.zero_mem
@@ -373,7 +373,7 @@ theorem Moves.wires {E : Mat (words (Ports.of I) (fieldPorts p)) (fieldPorts p)}
 /-- A permutation applied in every column, on encoded basis states. -/
 theorem transversal_perm {E : Matrix (I → X) J ℂ} (e : I → Equiv.Perm X)
     (g : Equiv.Perm J) (h : ∀ x a, E (fun i => (e i).symm (x i)) a = E x (g a)) :
-    Matrix.piKron (fun i => forwardMatrix (e i)) * E = E * forwardMatrix g := by
+    Matrix.piKronecker (fun i => forwardMatrix (e i)) * E = E * forwardMatrix g := by
   ext x a
   rw [perm_pull, post_perm, h]
 

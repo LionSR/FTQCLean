@@ -433,7 +433,8 @@ noncomputable abbrev hL : Matrix L1 L1 ℂ := Clifford.hadamard (0 : Fin 1)
 noncomputable abbrev sq2inv : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
 
 theorem hL_apply (x y : L1) : hL x y = sq2inv * (-1 : ℂ) ^ ((x 0).val * (y 0).val) := by
-  simp [hL, Clifford.hadamard, Qubit.onSite, Matrix.piKron_apply, Qubit.hadamard]
+  simp [hL, Clifford.hadamard, Qubit.onSite_eq_piKronecker, Matrix.piKronecker_apply,
+      Qubit.hadamard]
 
 theorem hL_zero_left (y : L1) : hL 0 y = sq2inv := by
   rw [hL_apply]
@@ -456,7 +457,7 @@ theorem sq2inv_pow_five : sq2inv ^ 5 = sq2inv * 4⁻¹ := by
 
 /-- Logical Hadamards on the blocks of `S`. -/
 noncomputable def hadOnL (S : Finset Q15) : Matrix (Q15 → L1) (Q15 → L1) ℂ :=
-  Matrix.piKron fun a => if a ∈ S then hL else 1
+  Matrix.piKronecker fun a => if a ∈ S then hL else 1
 
 theorem l1_ext {x y : L1} : x = y ↔ x 0 = y 0 :=
   ⟨fun h => h ▸ rfl, fun h => funext fun i => by fin_cases i; exact h⟩
@@ -473,7 +474,7 @@ theorem prod_ite_mem (S : Finset Q15) (c : ℂ) (P : Q15 → Prop) [DecidablePre
 
 theorem hadOnL_apply_zero_right (S : Finset Q15) (τ : Q15 → L1) :
     hadOnL S τ 0 = sq2inv ^ S.card * if ∀ a, a ∉ S → τ a = 0 then 1 else 0 := by
-  rw [← prod_ite_mem S sq2inv (fun a => τ a = 0), hadOnL, Matrix.piKron_apply]
+  rw [← prod_ite_mem S sq2inv (fun a => τ a = 0), hadOnL, Matrix.piKronecker_apply]
   refine Finset.prod_congr rfl fun a _ => ?_
   by_cases ha : a ∈ S
   · simp only [ha, ↓reduceIte, Pi.zero_apply, hL_zero_right]
@@ -482,7 +483,7 @@ theorem hadOnL_apply_zero_right (S : Finset Q15) (τ : Q15 → L1) :
 theorem hadOnL_apply_of_left (S : Finset Q15) {τ : Q15 → L1} (hτ : ∀ a ∈ S, τ a = 0)
     (ρ : Q15 → L1) :
     hadOnL S τ ρ = sq2inv ^ S.card * if ∀ a, a ∉ S → τ a = ρ a then 1 else 0 := by
-  rw [← prod_ite_mem S sq2inv (fun a => τ a = ρ a), hadOnL, Matrix.piKron_apply]
+  rw [← prod_ite_mem S sq2inv (fun a => τ a = ρ a), hadOnL, Matrix.piKronecker_apply]
   refine Finset.prod_congr rfl fun a _ => ?_
   by_cases ha : a ∈ S
   · simp only [ha, ↓reduceIte, hτ a ha, hL_zero_left]
@@ -650,11 +651,11 @@ theorem td_ne_zero (a : F2) : td a ≠ 0 := by
 theorem transversalT_mulVec_apply (ξ : (Q15 → F2) → ℂ) (y : Q15 → F2) :
     (Clifford.transversalT Q15 *ᵥ ξ) y = (∏ j, td (y j)) * ξ y := by
   rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single y]
-  · rw [Clifford.transversalT, Matrix.piKron_apply]
+  · rw [Clifford.transversalT, Matrix.piKronecker_apply]
     rfl
   · intro y' _ hy'
     obtain ⟨j, hj⟩ := Function.ne_iff.1 hy'
-    rw [Clifford.transversalT, Matrix.piKron_apply, Finset.prod_eq_zero (Finset.mem_univ j),
+    rw [Clifford.transversalT, Matrix.piKronecker_apply, Finset.prod_eq_zero (Finset.mem_univ j),
       zero_mul]
     rw [Qubit.rot, Matrix.diagonal_apply_ne _ (Ne.symm hj)]
   · simp
@@ -698,7 +699,7 @@ variable {κ : Type} [Fintype κ] [DecidableEq κ] {F : Steane713.code.Frame (Fi
 
 /-- Physical Hadamards on the qubits of the blocks of `S` (one position of the blocks). -/
 noncomputable def hadPos (S : Finset Q15) : Matrix (Q15 → F2) (Q15 → F2) ℂ :=
-  Matrix.piKron fun a => if a ∈ S then hadOne else 1
+  Matrix.piKronecker fun a => if a ∈ S then hadOne else 1
 
 theorem hadPos_unitary (S : Finset Q15) : (hadPos S)ᴴ * hadPos S = 1 := by
   have h : FT.transversal1 (fun a : Q15 => if a ∈ S then hadOne else 1) ∈
@@ -720,17 +721,17 @@ theorem transversalOp_hadPos_mul_blockEnc (S : Finset Q15) :
         blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15 =
       blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15 * hadOnL S := by
   have h1 : QCode.transversalOp (X := fun _ : Fin 7 => F2) (fun _ => hadPos S) =
-      Matrix.piKron fun a : Q15 =>
-        Matrix.piKron fun _ : Fin 7 => (if a ∈ S then hadOne else 1 : Matrix F2 F2 ℂ) := by
+      Matrix.piKronecker fun a : Q15 =>
+        Matrix.piKronecker fun _ : Fin 7 => (if a ∈ S then hadOne else 1 : Matrix F2 F2 ℂ) := by
     rw [piKron_piKron_eq_transversalOp]
     rfl
-  rw [h1, blockEnc, Matrix.piKron_mul, hadOnL, Matrix.piKron_mul]
+  rw [h1, blockEnc, Matrix.piKronecker_mul, hadOnL, Matrix.piKronecker_mul]
   refine congrArg _ ?_
   funext a
   by_cases ha : a ∈ S
   · simp only [ha, ↓reduceIte]
     exact hU_hadOne (z := z) hZ hX
-  · simp only [ha, ↓reduceIte, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]
+  · simp only [ha, ↓reduceIte, Matrix.piKronecker_one, Matrix.one_mul, Matrix.mul_one]
 
 include hZ hX in
 /-- **A transversal CNOT network of the Steane code** is the logical network. -/
@@ -868,7 +869,7 @@ noncomputable def DecBranch.op (b : DecBranch) : Matrix (Fin 7 → F2) (Q15 → 
   contractExcept pAll (fun a => zMeasOp (b.meas a) (b.ρ a)) *
     QCode.transversalOp (X := fun _ : Fin 7 => F2)
       (fun i => b.Fo i * (hadPos hSet * permMat Dmat F2)) *
-    Matrix.piKron fun a => (b.ec a).op
+    Matrix.piKronecker fun a => (b.ec a).op
 
 /-- The faults of a branch of steps 6–7 other than its EC: the network and the measurements. -/
 def DecBranch.sDec (b : DecBranch) : ℕ := b.s + ∑ a ∈ univ.erase pAll, (b.meas a).faults
@@ -910,7 +911,7 @@ noncomputable def RoundBranch.op (b : RoundBranch) :
     Matrix (Fin 7 → F2) (Q15 → Fin 7 → F2) ℂ :=
   QCode.IdealDecoder.distillOp (fun j => (b.slot j).toSlot (z := z) (hMin := hMin) hZ hX)
       b.prep.state b.dec.op *
-    Matrix.piKron fun j => (b.ec j).op
+    Matrix.piKronecker fun j => (b.ec j).op
 
 /-- The faults of a round on the block `j`: all of step 3, the EC of step 2 and of steps 6–7 on
 the block, and the slot. -/
@@ -931,7 +932,7 @@ with output errors of weight at most the faults of steps 6–7. -/
 theorem RoundBranch.isFTPrep (b : RoundBranch) (Ψin : (Q15 → Fin 7 → F2) → ℂ)
     {E : Finset Q15} (hE : E.card ≤ 2)
     (hV : ∀ k, ((F.toIdealDecoder z hMin steane_distGE).blockDec Q15).op k *ᵥ
-      (Matrix.piKron (fun j => (b.ec j).op) *ᵥ Ψin) ∈ localMagic E)
+      (Matrix.piKronecker (fun j => (b.ec j).op) *ᵥ Ψin) ∈ localMagic E)
     (hblk : ∀ j, b.blockFaults j ≤ 1) (hout : b.outFaults ≤ 1) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
       (b.op (z := z) (hMin := hMin) hZ hX *ᵥ Ψin)
@@ -948,7 +949,7 @@ include hZ hX in
 theorem RoundBranch.isFTPrep_of_total (b : RoundBranch) (Ψin : (Q15 → Fin 7 → F2) → ℂ)
     {E : Finset Q15} (hE : E.card ≤ 2)
     (hV : ∀ k, ((F.toIdealDecoder z hMin steane_distGE).blockDec Q15).op k *ᵥ
-      (Matrix.piKron (fun j => (b.ec j).op) *ᵥ Ψin) ∈ localMagic E)
+      (Matrix.piKronecker (fun j => (b.ec j).op) *ᵥ Ψin) ∈ localMagic E)
     (hbud : b.prep.faults + ∑ j, ((b.ec j).Φ.card + (b.slot j).faults) + b.outFaults ≤ 1) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
       (b.op (z := z) (hMin := hMin) hZ hX *ᵥ Ψin)
@@ -989,7 +990,7 @@ theorem blockDec_mem_localMagic_of_isFTPrep {ψ : Q15 → (Fin 7 → F2) → ℂ
     (ec : Q15 → KnillBranch) (hr : ∀ j, j ∉ E → r j + (ec j).Φ.card ≤ 1)
     (k : Q15 → (F.toIdealDecoder z hMin steane_distGE).dec.Index) :
     ((F.toIdealDecoder z hMin steane_distGE).blockDec Q15).op k *ᵥ
-      (Matrix.piKron (fun j => (ec j).op) *ᵥ blockVec ψ) ∈ localMagic E := by
+      (Matrix.piKronecker (fun j => (ec j).op) *ᵥ blockVec ψ) ∈ localMagic E := by
   rw [QCode.piKron_mulVec_blockVec, QCode.IdealDecoder.blockDec_op, QCode.piKron_mulVec_blockVec]
   refine blockVec_mem_localMagic fun j hj => ?_
   have hrj := hr j hj
@@ -1091,7 +1092,7 @@ theorem steane_protocol134_hypotheses :
   let zb : ZeroBranch := ⟨0, kb, mb, hmb⟩
   let nb : NetBranch := ⟨fun _ => zb, ∅, 0, le_rfl, fun _ => 1, fun _ _ => rfl⟩
   let sb : SlotBranch := ⟨⟨∅, 0, le_rfl, fun _ => 1, fun _ _ => rfl⟩, mb, 0,
-    ⟨1, 0, one_mem_siteErrors 0⟩⟩
+    ⟨1, 0, ManyBody.one_mem_weightAtMostOperators 0⟩⟩
   let db : DecBranch := ⟨fun _ => kb, ∅, 0, le_rfl, fun _ => 1, fun _ _ => rfl, fun _ => mb,
     fun _ _ => hmb, fun _ => 0⟩
   refine ⟨F, z, hMin, hZ, hX, ⟨nb, fun _ => kb, fun _ => sb, db⟩, fun j => ?_, ?_⟩

@@ -1,0 +1,49 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: A replaced active data Fourier factor in a fresh correction pair}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\paragraph{A replaced active data Fourier factor in a fresh correction pair.}
+The paper's CSS description (published \S4.6) changes to the conjugate
+code, corrects the complementary syndrome, and then changes back
+bitwise. The polynomial procedure refers back to this pattern in
+\S5.1.3. Replace one weight-\(c_i\) gate, not a stored syndrome.
+For ideal inverse factor \(U_i\) and replacement \(F_i\), the actual
+layer is the ideal layer followed at the data port by \(F_i U_i^\dagger\).
+For a forward replacement the useful identity is instead the ideal
+layer preceded at that port by \(U_i^\dagger F_i\). Both identities
+are per Kraus term; they do not split a Kraus term into independent
+alternatives. A complete replacement family stays complete under
+either unitary change of representation.
+
+The inverse replacement on the fresh pair of the native endpoint
+leaves exactly a one-site residual on the certified encoded ket at
+every fixed old-bank and new syndrome record. It does not imply the
+faulty ket is still in the code image. A separate ideal correction
+pair removes this residual at each of its fixed raw words, leaving
+the same input-independent reference map up to a complex scalar.
+This needs that extra ideal pair; the bare label adjoint is not a
+guaranteed trace-preserving continuation on the faulty ket.
+
+For a forward replacement, the old phase profile and the new local
+phase contribution must fit the \emph{joint} distance budget. On the
+length-\(3d+1\) polynomial block this is
+\(2\,\operatorname{wt}(z+s e_i)\le d\) for every phase label \(s\)
+in the Weyl expansion. On coincidence of the sites \(d\ge2\) is
+enough, whereas the general two-site estimate needs \(d\ge4\).
+The companion forward branch proves the fixed-record statement under
+this joint radius condition for a phase-only input after a clean dit
+half. It does not show the condition for all native histories. In the \(d=2,\ p=11\) arithmetic
+regression a two-site rotated shift matches the two parity checks
+of one weight-one leader; subtraction gives a degree-four word of
+constant term \(2\). This guards against claiming radius one for
+two phase sites; it is not a realization of all earlier native
+factory records, nor a two-fault good-rectangle theorem.
+
+\end{document}

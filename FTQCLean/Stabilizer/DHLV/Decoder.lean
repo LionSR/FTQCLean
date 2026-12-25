@@ -37,7 +37,7 @@ is the source's.
 The source ends the construction at Step 6 and does not prove that its output is in
 `c₁ + im ∂₂`. The proof here supplies this step: the output plus `c₁` is the boundary of the
 array of faces read from the corrected local arrays at the vertices of `V₀₀`
-(`DHLV.decOut_add`). See `docs/paper-gaps/dhlv_decoder_robust.tex`.
+(`DHLV.decOut_add`). See `docs/paper-gaps/dhlv22_decoder_robust.tex`.
 
 The running time is not formalized. The decoder makes one call of `codec`; every other value is
 computed from a bounded neighbourhood of an edge or a vertex, by a search over local arrays.
@@ -511,7 +511,7 @@ co-decoder of the dual complex up to `T` edges (it maps `δ¹ c¹` into `c¹ + i
 
 The source states the robustness for the pair `(C_A^⊥, C_B^⊥)` of its codes; its proof
 (Lemma `lem:robust-testability`) uses it for the kernels of the maps `H_A`, `H_B` of the complex,
-which is the hypothesis here (`docs/paper-gaps/dhlv_decoder_robust.tex`). -/
+which is the hypothesis here (`docs/paper-gaps/dhlv22_decoder_robust.tex`). -/
 theorem decoder_correct {ka kb : ℕ} {HA : Matrix (Fin ma) A F2} {HB : Matrix (Fin mb) B F2}
     {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin kb) B F2}
     (hA : LinearIndependent F2 HA.row) (hB : LinearIndependent F2 HB.row)

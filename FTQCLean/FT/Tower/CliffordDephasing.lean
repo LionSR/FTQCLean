@@ -160,7 +160,7 @@ provided `p + 2 p_z ≤ p_th = 1 / 327645`. -/
 theorem towerS_deph_born_statDist_le (C : Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
     {p pz : ℝ} (hp0 : 0 ≤ p) (h0 : 0 ≤ pz) (h1 : pz ≤ 1) (hth : p + 2 * pz ≤ towerThreshold)
     (l : ℕ) (ν : AdvNoise (snoisy (towerS C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (dephOutS (towerS C l) pz ν) (snoisy C).ideal ≤
+    totalVariationDistance (dephOutS (towerS C l) pz ν) (snoisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * ((p + 2 * pz) / towerThreshold) ^ (2 ^ l)) := by
   obtain ⟨ν', hrate, hout⟩ := exists_advNoise_dephS (towerS C l) h0 h1 ν
   rw [← hout]
@@ -175,7 +175,8 @@ theorem towerS_deph_born_threshold (C : Circuit Out) (hC : PrepFirstH C.gates �
     {p pz : ℝ} (hp0 : 0 ≤ p) (h0 : 0 ≤ pz) (h1 : pz ≤ 1) (hth : p + 2 * pz < towerThreshold)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (J : Type) [Fintype J] (ν : AdvNoise (snoisy (towerS C l)) J),
-      (∀ L, ν.rate L ≤ p) → statDist (dephOutS (towerS C l) pz ν) (snoisy C).ideal ≤ ε := by
+      (∀ L, ν.rate L ≤ p) → totalVariationDistance (dephOutS (towerS C l) pz ν) (snoisy C).ideal ≤
+          ε := by
   obtain ⟨l₀, hl₀⟩ := exists_level_le 1 one_ne_zero (Nat.cast_nonneg (Fintype.card C.L))
     (thresholdRate_pos (by exact_mod_cast Nat.choose_pos (by norm_num : 2 ≤ 810)))
     (by linarith : 0 ≤ p + 2 * pz) hth hε
@@ -251,7 +252,8 @@ local stochastic Pauli noise of rate `10⁻⁶`, every level `l` of its tower is
 `5 p_th (p' / p_th) ^ (2 ^ l)` of the ideal outcome, `p' = 3 · 10⁻⁶ < p_th = 1 / 327645`. -/
 theorem phaseMinus_towerS_deph (l : ℕ) (ν : AdvNoise (snoisy (towerS phaseMinus l)) I)
     (hν : ∀ L, ν.rate L ≤ 1 / 1000000) :
-    statDist (dephOutS (towerS phaseMinus l) (1 / 1000000) ν) (fun b => if b then 1 else 0) ≤
+    totalVariationDistance (dephOutS (towerS phaseMinus l) (1 / 1000000) ν) (fun b => if b then 1
+        else 0) ≤
       5 * (towerThreshold * ((3 / 1000000) / towerThreshold) ^ (2 ^ l)) := by
   have h := towerS_deph_born_statDist_le phaseMinus prepFirstH_phaseMinus (p := 1 / 1000000)
     (pz := 1 / 1000000) (by norm_num) (by norm_num) (by norm_num)
@@ -286,7 +288,7 @@ Born law, if `p + 2 p_z ≤ p_th = 1 / 327645`. -/
 theorem adaptive_deph_statDist_le {p pz : ℝ} (hp0 : 0 ≤ p) (h0 : 0 ≤ pz) (h1 : pz ≤ 1)
     (hth : p + 2 * pz ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (snoisy (level A l).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (dephPhysLaw (level A l) pz ν) A.bornLaw ≤
+    totalVariationDistance (dephPhysLaw (level A l) pz ν) A.bornLaw ≤
       Fintype.card A.C.L * (towerThreshold * ((p + 2 * pz) / towerThreshold) ^ (2 ^ l)) := by
   obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins (level A l).B ν (fun _ => zCoin pz)
     (fun _ => zCoin_nonneg h0 h1) (fun _ => sum_zCoin pz) (fun _ => zFault) (fun _ => 2 * pz)

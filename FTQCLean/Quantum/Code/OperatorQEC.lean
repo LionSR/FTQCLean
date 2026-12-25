@@ -79,8 +79,8 @@ says that every `Uᴴ Eᴴ F U` commutes with all `A ⊗ 1`
   Quantum Inf. Comput. 6, 382 (2006), quant-ph/0504189, Theorem 3.
 * D. Poulin, *Stabilizer formalism for operator quantum error correction*, Phys. Rev. Lett. 95,
   230504 (2005).
-* D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 9.3 (subsystem
-  codes) and Chapter 18, Section 18.3 (draft of 2026).
+* D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, Chapter 18,
+  Section 18.3 (subsystem coding; only the section title in the draft of 2026).
 -/
 
 open Matrix

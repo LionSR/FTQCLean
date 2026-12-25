@@ -477,23 +477,24 @@ noncomputable def predicateLocationBeforeTail (α : CodeWord)
 
 /-- The weighted onsite Fourier layer preserves the support of first-block operators. -/
 theorem weightedFourier_conjugate_supported {S : Finset I} (w : I → (ZMod p)ˣ)
-    (E : Matrix CodeWord CodeWord ℂ) (hE : E.IsSupportedOn S) :
+    (E : Matrix CodeWord CodeWord ℂ) (hE : ManyBody.IsSupportedOn E S) :
     let U := weightedFourierCircuit p w
-    (U.adjoint.op * E * U.op).IsSupportedOn S := by
-  change ((weightedFourierCircuit p w).adjoint.op * E *
-    (weightedFourierCircuit p w).op).IsSupportedOn S
+    ManyBody.IsSupportedOn (U.adjoint.op * E * U.op) S := by
+  change ManyBody.IsSupportedOn ((weightedFourierCircuit p w).adjoint.op * E *
+    (weightedFourierCircuit p w).op) S
   rw [QuantumCircuit.UnitaryCircuit.op_adjoint, weightedFourierCircuit,
     QuantumCircuit.UnitaryCircuit.op_onsite, Matrix.conjTranspose_piKronecker]
-  apply hE.piKron_mul_mul_piKron
+  apply hE.piKronecker_mul_mul_piKronecker
   intro i
   exact Matrix.mem_unitaryGroup_iff'.mp (weightedFourier_unitary p (w i))
 
 private theorem conjugate_dit_filter (w : I → (ZMod p)ˣ) (j : I) (q : ZMod p → ℂ) :
     let U := weightedFourierCircuit p w
-    (U.adjoint.op * Matrix.diagonal (fun x : CodeWord => q (x j)) * U.op).IsSupportedOn {j} := by
+    ManyBody.IsSupportedOn (U.adjoint.op * Matrix.diagonal (fun x : CodeWord => q (x j)) * U.op)
+        {j} := by
   classical
   let E : Matrix CodeWord CodeWord ℂ := Matrix.diagonal fun x : CodeWord => q (x j)
-  have hE : E.IsSupportedOn {j} := by
+  have hE : ManyBody.IsSupportedOn E {j} := by
     constructor
     · intro x y ⟨i, _, hi⟩
       exact Matrix.diagonal_apply_ne _ (fun h => hi (congrFun h i))
@@ -525,7 +526,7 @@ theorem predicateLocation_beforeTail_with_pass_of_lt (α : CodeWord)
     (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
     (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
+    ∃ E : Matrix CodeWord CodeWord ℂ, ManyBody.IsSupportedOn E {j} ∧
       firstSlice p (predicateLocationBeforeTail p α ha h₀ e j loc *ᵥ ψ) s y w bank =
         E *ᵥ syndromeTarget C ∧
       (E ≠ 0 → PairedReplacement.reject p (zeroLabelCode α h₀ d)
@@ -542,7 +543,7 @@ theorem predicateLocation_beforeTail_with_pass_of_lt (α : CodeWord)
       polynomialFourier_zeroLabel_eq_target α ha h₀ hd
   rw [predicateLocationBeforeTail, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     ← Matrix.mulVec_mulVec, nativeHead_mulVec_of_lt p α ha h₀ e hd]
-  change ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
+  change ∃ E : Matrix CodeWord CodeWord ℂ, ManyBody.IsSupportedOn E {j} ∧
     firstSlice p (undoFirst p weights *ᵥ (nativeControl p (Spectators R I p) 1 *ᵥ
       (prepareWithPredicateLane p (C : Set _) j K *ᵥ
         headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
@@ -585,7 +586,7 @@ theorem predicateLocation_beforeTail_with_pass_of_lt (α : CodeWord)
   · push Not at hb
     obtain ⟨i, hij, hi⟩ := hb
     have hz : φ w bank = 0 := predicateLaneWeight_zero p C j K w bank i hij hi
-    refine ⟨0, Matrix.IsSupportedOn.zero _, ?_, fun h => (h rfl).elim⟩
+    refine ⟨0, ManyBody.IsSupportedOn.zero _, ?_, fun h => (h rfl).elim⟩
     rw [Matrix.zero_mulVec]
     have hslice : firstSlice p (nativeControl p (Spectators R I p) 1 *ᵥ
         liveTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
@@ -602,7 +603,7 @@ theorem predicateLocation_beforeTail_with_pass (α : CodeWord)
     (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
     (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
+    ∃ E : Matrix CodeWord CodeWord ℂ, ManyBody.IsSupportedOn E {j} ∧
       firstSlice p (predicateLocationBeforeTail p α ha h₀ e j loc *ᵥ ψ) s y w bank =
         E *ᵥ syndromeTarget C ∧
       (E ≠ 0 → PairedReplacement.reject p (zeroLabelCode α h₀ d)
@@ -621,7 +622,7 @@ theorem predicateLocation_beforeTail (α : CodeWord)
     (loc : PredicateLocation p (zeroLabelCode α h₀ d : Set CodeWord))
     (ψ : R → ℂ) (s : Spectators R I p) (y w : CodeWord) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
+    ∃ E : Matrix CodeWord CodeWord ℂ, ManyBody.IsSupportedOn E {j} ∧
       firstSlice p (predicateLocationBeforeTail p α ha h₀ e j loc *ᵥ ψ) s y w bank =
         E *ᵥ syndromeTarget C := by
   obtain ⟨E, hE, hslice, _⟩ := predicateLocation_beforeTail_with_pass p α ha h₀ e hm
@@ -696,7 +697,7 @@ theorem factoryWithPredicateLocation_accepted [Nonempty I] (α : CodeWord)
       (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) :
     let C := zeroLabelCode α h₀ d
     let D := reedSolomon α (2 * d + 1)
-    ∃ E : Matrix CodeWord CodeWord ℂ, E.IsSupportedOn {j} ∧
+    ∃ E : Matrix CodeWord CodeWord ℂ, ManyBody.IsSupportedOn E {j} ∧
       (fun x => (factoryWithPredicateLocation p α ha h₀ e j loc 0 *ᵥ ψ)
         (keepEmbedding p (C : Set CodeWord) (D : Set CodeWord)
           (tailLayout p ((((s, x), y), w), bank)))) =

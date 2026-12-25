@@ -66,7 +66,8 @@ theorem eq_zero_or_eq_one (a : F2) : a = 0 ∨ a = 1 := by
 theorem eq_one_of_ne_zero {a : F2} (h : a ≠ 0) : a = 1 :=
   (eq_zero_or_eq_one a).resolve_left h
 
-/-- A sum over `F2` has two terms. -/
+/-- A sum over `F2` has two terms; the `F2` spelling of `Fin.sum_univ_two`, which `rw` cannot
+apply to `ZMod 2` directly. -/
 theorem sum_eq {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ a, f a = f 0 + f 1 :=
   Fin.sum_univ_two f
 

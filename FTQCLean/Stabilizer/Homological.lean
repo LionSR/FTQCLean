@@ -1889,18 +1889,26 @@ def circleComplex (L : ℕ) (hL : 2 ≤ L) : BasedComplex :=
 
 /-- The `D`-dimensional torus of linear size `L ≥ 2`, as the `D`-fold homological tensor power
 of `circleComplex L hL` (starting from `pointComplex`). Its `k`-cells are the `k`-dimensional
-cubes of the periodic cubic lattice `(ℤ / L)^D`. -/
+cubes of the periodic cubic lattice `(ℤ / L)^D`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/higher_dimensional_surface> -/
 def toricComplex (L : ℕ) (hL : 2 ≤ L) : ℕ → BasedComplex
   | 0 => pointComplex
   | D + 1 => (toricComplex L hL D).tensor (circleComplex L hL)
 
-/-- The 2D toric complex. -/
+/-- The 2D toric complex.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/toric> -/
 abbrev toric2D (L : ℕ) (hL : 2 ≤ L) : BasedComplex := toricComplex L hL 2
 
-/-- The 3D toric complex. -/
+/-- The 3D toric complex.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/3d_surface> -/
 abbrev toric3D (L : ℕ) (hL : 2 ≤ L) : BasedComplex := toricComplex L hL 3
 
-/-- The 4D toric complex. -/
+/-- The 4D toric complex.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/4d_surface> -/
 abbrev toric4D (L : ℕ) (hL : 2 ≤ L) : BasedComplex := toricComplex L hL 4
 
 theorem card_cell_pointComplex : ∀ k, Fintype.card (pointComplex.Cell k) = Nat.choose 0 k

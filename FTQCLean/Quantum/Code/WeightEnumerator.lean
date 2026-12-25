@@ -771,7 +771,9 @@ theorem weightCoeff_pos_of_trace_ne_zero (hQ : Q ≠ ⊥) {v : Symp ι F2}
     positivity
   rw [weightCoeff]
   refine mul_pos hK (lt_of_lt_of_le (Complex.normSq_pos.2 hv) ?_)
-  exact single_le_sum (fun _ _ => Complex.normSq_nonneg _) (by simp)
+  exact single_le_sum (f := fun w => Complex.normSq (sigma w * Q.projMatrix).trace)
+    (s := {w : Symp ι F2 | Symp.weight w = Symp.weight v})
+    (fun _ _ => Complex.normSq_nonneg _) (Finset.mem_filter.2 ⟨Finset.mem_univ v, rfl⟩)
 
 /-- A code in which some Pauli operator of weight `0 < j < d` has a nonzero expectation value
 `tr (σ_v Π)` is impure: for instance a degenerate stabilizer code, where some stabilizer element

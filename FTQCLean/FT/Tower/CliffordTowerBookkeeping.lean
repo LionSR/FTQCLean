@@ -72,11 +72,13 @@ theorem exists_level_statDist_le_and_card_le_pow_nine [∀ k, Fintype (Loc k)]
     (N : ∀ k, NoisyCircuit (Loc k) Out) {c p : ℝ} (hc : 0 < c) (hp0 : 0 < p) (hp : p < 1 / c)
     (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ 2))
     (hB : ∀ k, Fintype.card (Loc (k + 1)) ≤ 450 * Fintype.card (Loc k)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ l : ℕ, (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ p) → statDist ν.out (N 0).ideal ≤ ε) ∧
+    ∃ l : ℕ, (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ p) → totalVariationDistance ν.out (N 0).ideal
+        ≤ ε) ∧
       (Fintype.card (Loc l) : ℝ) ≤ 450 *
         max 1 (Real.log (Fintype.card (Loc 0) / (c * ε)) / Real.log (1 / (c * p))) ^ 9 *
           Fintype.card (Loc 0) := by
-  obtain ⟨l, h1, h2⟩ := exists_level_statDist_le_and_card_le N hc hp0 hp hred (B := 450)
+  obtain ⟨l, h1, h2⟩ := exists_level_totalVariationDistance_le_and_card_le N hc hp0 hp hred (B :=
+      450)
     (by norm_num) hB hε
   refine ⟨l, h1, h2.trans ?_⟩
   set x := max 1 (Real.log (Fintype.card (Loc 0) / (c * ε)) / Real.log (1 / (c * p)))

@@ -133,7 +133,8 @@ theorem pauli_disturbed (P : QuditPauli p I) : QuditPauli.toMatrix P * f.encodeW
   rw [he, Matrix.smul_mul, disturbed]
 
 theorem site_sector {T : Matrix W W ℂ} {n : ℕ}
-    (ht : T ∈ siteErrors (fun _ : I => ZMod p) n) : T * f.encodeWord ∈ f.sector n := by
+    (ht : T ∈ ManyBody.weightAtMostOperators (fun _ : I => ZMod p) n) : T * f.encodeWord ∈ f.sector
+        n := by
   rw [← GenPauli.span_toMatrix_weight_le (ι := I) (QuditPauli.phaseChar p)
     (QuditPauli.isPrimitive_phaseChar_id p) n] at ht
   refine Submodule.span_induction (p := fun (M : Matrix W W ℂ) _ => M * f.encodeWord ∈ f.sector n)
@@ -311,6 +312,7 @@ theorem raw_delay_excluded (hp : 0 < f.degree) (U : Space Σp one one) :
     · rintro _ ⟨L, R, G, _, hr, _, rfl⟩
       rw [Matrix.mul_assoc, Matrix.mul_apply]
       refine sum_eq_zero fun a _ => mul_eq_zero_of_left ?_ _
+      rw [Network.bank, Matrix.piKronecker_apply]
       exact Finset.prod_eq_zero (mem_univ ()) (hx _ (hr () rfl) (a ()))
     · rfl
     · intro M N _ _ hm hn
@@ -543,7 +545,7 @@ theorem sector_as_sites (n : ℕ) :
     exact hz ((mem_wordSupport _ _).mpr ht)
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨s, R, hs, hr, rfl⟩
-  exact f.site_sector ((product_support hr).mem_siteErrors hs)
+  exact f.site_sector ((product_support hr).mem_weightAtMostOperators hs)
 
 variable [Nonempty I] (hp : 0 < f.degree) (hk : 0 < f.budget)
     {G : Alphabet (fieldPorts p)} {m : ℕ} {A B : Ports}
@@ -707,7 +709,7 @@ theorem polynomial_book_threshold (hp : 0 < f.degree) (hk : 0 < f.budget)
       ∀ (law : FaultRecordLaw L Ξ), (∀ a, law.rates a ≤ cap m 1 ^ μ) →
       ∀ (d : Finset L × Ξ → Network.Hardware G (sites m r J)),
         IsProbDist (P.average (f.polynomialCoding hp hk) r u read wire law d) ∧
-          statDist (P.average (f.polynomialCoding hp hk) r u read wire law d)
+          totalVariationDistance (P.average (f.polynomialCoding hp hk) r u read wire law d)
             (u.expected read) ≤ ε := by
   have hc : P.LocalRule (f.polynomialCoding hp hk).cut 1 := localProof
   exact hc.stochastic_threshold hs hw hb hm (by decide) u hu hn ht read hε μ

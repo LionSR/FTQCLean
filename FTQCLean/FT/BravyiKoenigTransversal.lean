@@ -38,20 +38,20 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- **Transversal gates preserve supports.** Conjugation by a product `⨂ᵢ uᵢ` of single-qubit
 unitaries maps every operator supported on `S` to one supported on `S`. -/
 theorem isSupportedOn_piKron_conj (u : ι → Matrix F2 F2 ℂ) (hu : ∀ i, u i * (u i)ᴴ = 1)
-    {A : Op ι} {S : Finset ι} (hA : A.IsSupportedOn S) :
-    (piKron u * A * (piKron u)ᴴ).IsSupportedOn S := by
-  set R : Op ι := piKron fun i => if i ∈ S then u i else 1
-  set C : Op ι := piKron fun i => if i ∈ Finset.univ \ S then u i else 1
-  have hRC : piKron u = R * C := by
-    rw [piKron_mul]
+    {A : Op ι} {S : Finset ι} (hA : ManyBody.IsSupportedOn A S) :
+    ManyBody.IsSupportedOn (piKronecker u * A * (piKronecker u)ᴴ) S := by
+  set R : Op ι := piKronecker fun i => if i ∈ S then u i else 1
+  set C : Op ι := piKronecker fun i => if i ∈ Finset.univ \ S then u i else 1
+  have hRC : piKronecker u = R * C := by
+    rw [piKronecker_mul]
     congr 1
     funext i
     by_cases hi : i ∈ S <;> simp [hi]
-  have hR : R.IsSupportedOn S := isSupportedOn_piKron_ite S u
-  have hC : C.IsSupportedOn (Finset.univ \ S) := isSupportedOn_piKron_ite _ u
+  have hR : ManyBody.IsSupportedOn R S := ManyBody.isSupportedOn_piKronecker_ite S u
+  have hC : ManyBody.IsSupportedOn C (Finset.univ \ S) := ManyBody.isSupportedOn_piKronecker_ite _ u
   have hcomm : C * A = A * C := hC.commute_of_disjoint hA Finset.sdiff_disjoint
   have hCC : C * Cᴴ = 1 := by
-    rw [piKron_conjTranspose, piKron_mul, ← piKron_one]
+    rw [conjTranspose_piKronecker, piKronecker_mul, ← piKronecker_one]
     congr 1
     funext i
     by_cases hi : i ∈ Finset.univ \ S
@@ -68,12 +68,12 @@ theorem isSupportedOn_piKron_conj (u : ι → Matrix F2 F2 ℂ) (hu : ∀ i, u i
 
 /-- A transversal gate is locality preserving with the trivial enlargement. -/
 theorem isLocal_piKron (u : ι → Matrix F2 F2 ℂ) (hu : ∀ i, u i * (u i)ᴴ = 1)
-    (hu' : ∀ i, (u i)ᴴ * u i = 1) : IsLocal (piKron u) id := by
+    (hu' : ∀ i, (u i)ᴴ * u i = 1) : IsLocal (piKronecker u) id := by
   refine ⟨fun S => subset_rfl, fun S A hA => isSupportedOn_piKron_conj u hu hA,
     fun S A hA => ?_⟩
   have h := isSupportedOn_piKron_conj (fun i => (u i)ᴴ)
     (fun i => by rw [Matrix.conjTranspose_conjTranspose, hu']) hA
-  rwa [← piKron_conjTranspose, Matrix.conjTranspose_conjTranspose] at h
+  rwa [← conjTranspose_piKronecker, Matrix.conjTranspose_conjTranspose] at h
 
 section Stabilizer
 
@@ -81,9 +81,9 @@ variable {S : StabCode ι} {u : ι → Matrix F2 F2 ℂ}
 
 /-- **Transversal gates of codes covered by two correctable sets are logical Paulis.** -/
 theorem logicalLevel_one_transversal (hu : ∀ i, u i * (u i)ᴴ = 1)
-    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKron u)) {d : ℕ}
+    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKronecker u)) {d : ℕ}
     (hd : S.DistGE d) (A B : Finset ι) (hAB : A ∪ B = Finset.univ) (hA : A.card < d)
-    (hB : B.card < d) : LogicalLevel S.codeSpace (logicalPaulis S) 1 (piKron u) := by
+    (hB : B.card < d) : LogicalLevel S.codeSpace (logicalPaulis S) 1 (piKronecker u) := by
   refine logicalLevel_one_of_correctsErasure hUl (isLocal_piKron u hu hu') monotone_id A
     (StabCode.correctsErasure_of_card_lt hd hA) (StabCode.correctsErasure_of_card_lt hd ?_)
   refine lt_of_le_of_lt (Finset.card_le_card fun i hi => ?_) hB
@@ -94,10 +94,10 @@ theorem logicalLevel_one_transversal (hu : ∀ i, u i * (u i)ᴴ = 1)
 
 /-- **Transversal gates of codes covered by three correctable sets are logical Cliffords.** -/
 theorem logicalLevel_two_transversal (hu : ∀ i, u i * (u i)ᴴ = 1)
-    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKron u)) {d : ℕ}
+    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKronecker u)) {d : ℕ}
     (hd : S.DistGE d) (A B C : Finset ι) (hABC : A ∪ B ∪ C = Finset.univ) (hA : A.card < d)
     (hB : B.card < d) (hC : C.card < d) :
-    LogicalLevel S.codeSpace (logicalPaulis S) 2 (piKron u) := by
+    LogicalLevel S.codeSpace (logicalPaulis S) 2 (piKronecker u) := by
   refine logicalLevel_two_of_distGE hUl (isLocal_piKron u hu hu') monotone_id hd A B hA hB ?_
   refine lt_of_le_of_lt (Finset.card_le_card fun i hi => ?_) hC
   obtain ⟨h1, h2⟩ := Finset.mem_inter.mp hi
@@ -125,9 +125,9 @@ theorem card_block_le (e : ι ≃ Fin (Fintype.card ι)) (a b : ℕ) : (block e 
 /-- **Pastawski–Yoshida: transversal gates of `[[n, k, d]]` codes with `n ≤ 3 (d - 1)` are
 logical Cliffords.** -/
 theorem logicalLevel_two_transversal_of_card_le (hu : ∀ i, u i * (u i)ᴴ = 1)
-    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKron u)) {d : ℕ}
+    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKronecker u)) {d : ℕ}
     (hd : S.DistGE d) (hd0 : 0 < d) (hn : Fintype.card ι ≤ 3 * (d - 1)) :
-    LogicalLevel S.codeSpace (logicalPaulis S) 2 (piKron u) := by
+    LogicalLevel S.codeSpace (logicalPaulis S) 2 (piKronecker u) := by
   set e := Fintype.equivFin ι
   refine logicalLevel_two_transversal hu hu' hUl hd (block e 0 (d - 1))
     (block e (d - 1) (2 * (d - 1))) (block e (2 * (d - 1)) (3 * (d - 1))) ?_
@@ -140,9 +140,9 @@ theorem logicalLevel_two_transversal_of_card_le (hu : ∀ i, u i * (u i)ᴴ = 1)
 
 /-- **Transversal gates of `[[n, k, d]]` codes with `n ≤ 2 (d - 1)` are logical Paulis.** -/
 theorem logicalLevel_one_transversal_of_card_le (hu : ∀ i, u i * (u i)ᴴ = 1)
-    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKron u)) {d : ℕ}
+    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKronecker u)) {d : ℕ}
     (hd : S.DistGE d) (hd0 : 0 < d) (hn : Fintype.card ι ≤ 2 * (d - 1)) :
-    LogicalLevel S.codeSpace (logicalPaulis S) 1 (piKron u) := by
+    LogicalLevel S.codeSpace (logicalPaulis S) 1 (piKronecker u) := by
   set e := Fintype.equivFin ι
   refine logicalLevel_one_transversal hu hu' hUl hd (block e 0 (d - 1))
     (block e (d - 1) (2 * (d - 1))) ?_ ((card_block_le e _ _).trans_lt (by omega))

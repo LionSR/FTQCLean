@@ -8,7 +8,7 @@ import FTQCLean.Binary.PeelingML
 import FTQCLean.Binary.UnionFindRadius
 
 /-!
-# Peeling and union-find decoding of surface codes with boundaries
+# Peeling decoding of surface codes with boundaries
 
 Delfosse–Zémor's "Surfaces with boundaries" (arXiv:1703.01517v1, Algorithm 2, Theorem 2) treat
 a surface code whose open boundary vertices carry no `X_v` check. In the library this is

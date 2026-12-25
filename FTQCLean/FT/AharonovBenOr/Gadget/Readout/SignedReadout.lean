@@ -139,7 +139,7 @@ theorem Response.reindex {U V : Type} [Fintype U] [DecidableEq U] (h : Response 
 
 theorem pi_entry {J : Type} [Fintype J] [DecidableEq J] (D : J → KrausFamily X Y)
     (x x' : J → X) (y y' : J → Y) :
-    (KrausFamily.pi D).map (Matrix.single x x' 1) y y' =
+    (ManyBody.prodFamily D).map (Matrix.single x x' 1) y y' =
       ∏ i, (D i).map (Matrix.single (x i) (x' i) 1) (y i) (y' i) := by
   simp only [KrausFamily.map_matrixUnit_apply]
   change (∑ j : ∀ i, (D i).Index, (∏ i, (D i).op (j i) (y i) (x i)) *
@@ -151,7 +151,7 @@ theorem pi_entry {J : Type} [Fintype J] [DecidableEq J] (D : J → KrausFamily X
 theorem Response.parallel {J : Type} [Fintype J] [DecidableEq J] {L : J → Prop}
     (D : J → Mode → KrausFamily X Y) (h : ∀ j, Response (L j) δ (D j))
     (hd : ∀ i j, L i → L j → i = j) :
-    Response (∃ i, L i) δ (fun t => KrausFamily.pi (fun i => D i t)) := by
+    Response (∃ i, L i) δ (fun t => ManyBody.prodFamily (fun i => D i t)) := by
   intro x x' y y'
   simp only [pi_entry]
   exact Entry.product _ (fun j => h j (x j) (x' j) (y j) (y' j)) hd

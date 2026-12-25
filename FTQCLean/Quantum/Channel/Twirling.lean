@@ -645,26 +645,26 @@ omit [DecidableEq ι] in
 /-- A product operator with scalar multiples as factors is the product of the scalars times the
 product operator. -/
 theorem piKron_smul' {X Y : ι → Type} (c : ι → ℂ) (A : ∀ i, Matrix (X i) (Y i) ℂ) :
-    piKron (fun i ↦ c i • A i) = (∏ i, c i) • piKron A := by
+    piKronecker (fun i ↦ c i • A i) = (∏ i, c i) • piKronecker A := by
   ext x y
-  simp only [piKron_apply, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
+  simp only [piKronecker_apply, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
 
 /-- The tensor product of Hermitian error bases on the sites of a register: the operator of
 `j : ∀ i, V i` is `⨂ i, σ_{j i}` (Gottesman, Definition 1.7, p. 17: tensor products of `I`,
 `X`, `Y`, `Z`). -/
 noncomputable def pi (F : ∀ i, HermitianErrorBasis (V i) (n i)) :
     HermitianErrorBasis (∀ i, V i) (∀ i, n i) where
-  op j := piKron fun i ↦ (F i).op (j i)
+  op j := piKronecker fun i ↦ (F i).op (j i)
   sign u v := ∏ i, (F i).sign (u i) (v i)
   conjTranspose_op j := by
-    rw [piKron_conjTranspose]
-    exact congrArg piKron (funext fun i ↦ (F i).conjTranspose_op _)
+    rw [conjTranspose_piKronecker]
+    exact congrArg piKronecker (funext fun i ↦ (F i).conjTranspose_op _)
   op_mul_self j := by
-    rw [piKron_mul]
-    exact (congrArg piKron (funext fun i ↦ (F i).op_mul_self _)).trans piKron_one
+    rw [piKronecker_mul]
+    exact (congrArg piKronecker (funext fun i ↦ (F i).op_mul_self _)).trans piKronecker_one
   op_mul_op_mul_op u v := by
-    rw [piKron_mul, piKron_mul, ← piKron_smul']
-    exact congrArg piKron (funext fun i ↦ (F i).op_mul_op_mul_op _ _)
+    rw [piKronecker_mul, piKronecker_mul, ← piKron_smul']
+    exact congrArg piKronecker (funext fun i ↦ (F i).op_mul_op_mul_op _ _)
   sum_sign_mul_star v w := by
     have h : ∀ u : ∀ i, V i, (∏ i, (F i).sign (u i) (v i)) * star (∏ i, (F i).sign (u i) (w i)) =
         ∏ i, (F i).sign (u i) (v i) * star ((F i).sign (u i) (w i)) := fun u ↦ by
@@ -680,7 +680,7 @@ noncomputable def pi (F : ∀ i, HermitianErrorBasis (V i) (n i)) :
       simp only [hvw, ↓reduceIte]
       exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
   trace_op_mul_op v w := by
-    rw [piKron_mul, trace_piKron]
+    rw [piKronecker_mul, trace_piKronecker]
     simp_rw [(F _).trace_op_mul_op]
     rw [Fintype.card_pi, Nat.cast_prod]
     by_cases hvw : v = w
@@ -694,7 +694,7 @@ noncomputable def pi (F : ∀ i, HermitianErrorBasis (V i) (n i)) :
     exact Finset.prod_congr rfl fun i _ ↦ (F i).card_eq
 
 theorem pi_op (F : ∀ i, HermitianErrorBasis (V i) (n i)) (j : ∀ i, V i) :
-    (pi F).op j = piKron fun i ↦ (F i).op (j i) :=
+    (pi F).op j = piKronecker fun i ↦ (F i).op (j i) :=
   rfl
 
 /-- **An independent product of Pauli channels is a Pauli channel** (Gottesman, Definitions 1.7
@@ -702,13 +702,13 @@ and 1.8, p. 17): the product of the Pauli channels `E_{p_i}` on the sites is the
 of the product basis whose probability of `⨂ i, σ_{j i}` is `∏ i, p_i (j i)`. -/
 theorem map_pi_pauliMixture (F : ∀ i, HermitianErrorBasis (V i) (n i)) {p : ∀ i, V i → ℝ}
     (hp : ∀ i v, 0 ≤ p i v) (ρ : Matrix (∀ i, n i) (∀ i, n i) ℂ) :
-    (KrausFamily.pi fun i ↦ (F i).pauliMixture (p i)).map ρ =
+    (ManyBody.prodFamily fun i ↦ (F i).pauliMixture (p i)).map ρ =
       ((pi F).pauliMixture fun j ↦ ∏ i, p i (j i)).map ρ := by
   rw [map_pauliMixture _ fun j ↦ Finset.prod_nonneg fun i _ ↦ hp i (j i), KrausFamily.map_apply]
   refine Finset.sum_congr rfl fun (j : ∀ i, V i) _ ↦ ?_
-  have hop : (KrausFamily.pi fun i ↦ (F i).pauliMixture (p i)).op j =
+  have hop : (ManyBody.prodFamily fun i ↦ (F i).pauliMixture (p i)).op j =
       ((∏ i, √(p i (j i)) : ℝ) : ℂ) • (pi F).op j := by
-    change piKron (fun i ↦ ((√(p i (j i)) : ℝ) : ℂ) • (F i).op (j i)) = _
+    change piKronecker (fun i ↦ ((√(p i (j i)) : ℝ) : ℂ) • (F i).op (j i)) = _
     rw [piKron_smul', Complex.ofReal_prod]
     rfl
   rw [hop, Matrix.conjTranspose_smul, (pi F).conjTranspose_op]
@@ -836,7 +836,7 @@ theorem isTP_correlatedDephasingChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
 /-- The coefficient of an error on at most `t` qubits on the all-`Z` operator vanishes when
 `t < n`. -/
 theorem coeff_allZ_eq_zero_of_mem_siteErrors {t : ℕ} (ht : t < Fintype.card ι)
-    {A : Matrix (ι → F2) (ι → F2) ℂ} (hA : A ∈ siteErrors (fun _ : ι ↦ F2) t) :
+    {A : Matrix (ι → F2) (ι → F2) ℂ} (hA : A ∈ ManyBody.weightAtMostOperators (fun _ : ι ↦ F2) t) :
     (Pauli.hermBasis ι).coeff A (allZ ι) = 0 := by
   rw [← Pauli.span_toMatrix_weight_le] at hA
   refine (Pauli.hermBasis ι).coeff_eq_zero_of_mem_span ?_ hA

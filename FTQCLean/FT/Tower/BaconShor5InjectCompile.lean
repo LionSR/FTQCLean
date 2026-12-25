@@ -360,7 +360,8 @@ theorem winj_statDist_le (A : UCirc Out) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ BS5Tower.towerThreshold / 2) (n : ℕ)
     (ν : AdvNoise (pnoisy (jlevel (MagicU.waits A) n).lv (jgood_level (MagicU.waits A) n).ug) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (jlevel (MagicU.waits A) n).lv.physLaw (ν.real i).val x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (jlevel (MagicU.waits A) n).lv.physLaw (ν.real
+        i).val x)
         A.bornLaw ≤
       (Fintype.card A.C.L + Fintype.card A.C.Q) *
           (BS5Tower.towerThreshold * (p / BS5Tower.towerThreshold) ^ (3 ^ n)) +
@@ -379,7 +380,7 @@ causal realizations at every level (`BS5Causal.cjReduction`). -/
 theorem cwinj_statDist_le (A : UCirc Out) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ BS5Tower.towerThreshold / 2) (n : ℕ)
     (ν : AdvNoise (BS5Causal.jcn (MagicU.waits A) n) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.bornLaw ≤
+    totalVariationDistance ν.out A.bornLaw ≤
       (Fintype.card A.C.L + Fintype.card A.C.Q) *
           (BS5Tower.towerThreshold * (p / BS5Tower.towerThreshold) ^ (3 ^ n)) +
         Fintype.card A.C.Q * (100 * p) := by
@@ -411,7 +412,7 @@ theorem word_inj_statDist_le (g : Fin k → CTGate ι) (ψ : (ι → F2) → ℂ
     (hψ : ∑ u, ‖ψ u‖ ^ 2 = 1) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ BS5Tower.towerThreshold / 2)
     (n : ℕ) (ν : AdvNoise (pnoisy (jlevel (MagicU.waits (ucirc g ψ hψ)) n).lv
       (jgood_level (MagicU.waits (ucirc g ψ hψ)) n).ug) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i *
+    totalVariationDistance (fun x => ∑ i, ν.w i *
         (jlevel (MagicU.waits (ucirc g ψ hψ)) n).lv.physLaw (ν.real i).val x)
         (fun y => ‖word g ψ y‖ ^ 2) ≤
       (9 * k + 2 * Fintype.card ι) *

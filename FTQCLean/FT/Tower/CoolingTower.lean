@@ -540,7 +540,7 @@ theorem towerS_cool_statDist_le (C : STower.Circuit Out) (hC : PrepFirstH C.gate
     {p q : ℝ} (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hth : p + q ≤ towerThreshold) (l : ℕ)
     (e : (towerS C l).L → ℝ) (he0 : ∀ x, 0 ≤ e x) (he : ∀ x, e x ≤ q) (he1 : ∀ x, e x ≤ 1)
     (ν : AdvNoise (snoisy (towerS C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (coolOut (towerS C l) e ν) (snoisy C).ideal ≤
+    totalVariationDistance (coolOut (towerS C l) e ν) (snoisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * ((p + q) / towerThreshold) ^ (2 ^ l)) := by
   obtain ⟨ν', hrate, hout⟩ := exists_advNoise_cool (towerS C l) e he0 he1 ν
   rw [← hout]
@@ -558,7 +558,8 @@ theorem towerS_gad_cool_statDist_le (C : STower.Circuit Out) (hC : PrepFirstH C.
     (hth : p + ((1 - η) + (1 - γ) ^ k) ≤ towerThreshold) (l : ℕ)
     (η₀ : (towerS C l).L → ℝ) (h0 : ∀ x, 0 ≤ η₀ x) (h1 : ∀ x, η₀ x ≤ 1)
     (ν : AdvNoise (snoisy (towerS C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (coolOut (towerS C l) (fun x => coolPop γ η k (η₀ x)) ν) (snoisy C).ideal ≤
+    totalVariationDistance (coolOut (towerS C l) (fun x => coolPop γ η k (η₀ x)) ν) (snoisy C).ideal
+        ≤
       Fintype.card C.L *
         (towerThreshold * ((p + ((1 - η) + (1 - γ) ^ k)) / towerThreshold) ^ (2 ^ l)) :=
   towerS_cool_statDist_le C hC hp0 (by have := pow_nonneg (by linarith : 0 ≤ 1 - γ) k; linarith)
@@ -574,7 +575,8 @@ theorem towerS_ad_cool_threshold (C : STower.Circuit Out) (hC : PrepFirstH C.gat
     (hε : 0 < ε) :
     ∃ k l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (η₀ : (towerS C l).L → ℝ), (∀ x, 0 ≤ η₀ x) → (∀ x, η₀ x ≤ 1) →
       ∀ (J : Type) [Fintype J] (ν : AdvNoise (snoisy (towerS C l)) J), (∀ L, ν.rate L ≤ p) →
-        statDist (coolOut (towerS C l) (fun x => coolPop γ 1 k (η₀ x)) ν) (snoisy C).ideal ≤
+        totalVariationDistance (coolOut (towerS C l) (fun x => coolPop γ 1 k (η₀ x)) ν)
+            (snoisy C).ideal ≤
           ε := by
   obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (sub_pos.mpr hp) (by linarith : 1 - γ < 1)
   have hs0 : 0 ≤ (1 - γ) ^ k := pow_nonneg (by linarith) k
@@ -591,7 +593,7 @@ its tower with no preparation at all, every stored qubit starting maximally mixe
 `30` steps by amplitude damping `1 / 2`, and any adversarial noise of rate `10⁻⁶`. -/
 theorem phaseMinus_cool (l : ℕ) (ν : AdvNoise (snoisy (towerS phaseMinus l)) I)
     (hν : ∀ L, ν.rate L ≤ 1 / 1000000) :
-    statDist (coolOut (towerS phaseMinus l) (fun _ => coolPop (1 / 2) 1 30 (1 / 2)) ν)
+    totalVariationDistance (coolOut (towerS phaseMinus l) (fun _ => coolPop (1 / 2) 1 30 (1 / 2)) ν)
       (fun b => if b then 1 else 0) ≤
       5 * (towerThreshold * ((1 / 1000000 + 1 / 2 ^ 30) / towerThreshold) ^ (2 ^ l)) := by
   have h := towerS_gad_cool_statDist_le phaseMinus prepFirstH_phaseMinus (p := 1 / 1000000)
@@ -650,7 +652,7 @@ theorem magic_cool_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} (
     {p q : ℝ} (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hth : p + q ≤ towerThreshold) (l : ℕ)
     (e : (ilevel A ρ l).B.L → ℝ) (he0 : ∀ x, 0 ≤ e x) (he : ∀ x, e x ≤ q) (he1 : ∀ x, e x ≤ 1)
     (ν : AdvNoise (snoisy (ilevel A ρ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun o => ∑ i, ν.w i * coolPhysLaw (ilevel A ρ l) e (ν.real i).val o)
+    totalVariationDistance (fun o => ∑ i, ν.w i * coolPhysLaw (ilevel A ρ l) e (ν.real i).val o)
       (A.adaptLaw ρ) ≤
       Fintype.card A.C.L * (towerThreshold * ((p + q) / towerThreshold) ^ (2 ^ l)) := by
   obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins (ilevel A ρ l).B ν
@@ -679,7 +681,7 @@ theorem magic_gad_cool_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) �
     (hth : p + ((1 - η) + (1 - γ) ^ k) ≤ towerThreshold) (l : ℕ)
     (η₀ : (ilevel A ρ l).B.L → ℝ) (h0 : ∀ x, 0 ≤ η₀ x) (h1 : ∀ x, η₀ x ≤ 1)
     (ν : AdvNoise (snoisy (ilevel A ρ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun o => ∑ i, ν.w i *
+    totalVariationDistance (fun o => ∑ i, ν.w i *
         coolPhysLaw (ilevel A ρ l) (fun x => coolPop γ η k (η₀ x)) (ν.real i).val o)
       (A.adaptLaw ρ) ≤ Fintype.card A.C.L *
         (towerThreshold * ((p + ((1 - η) + (1 - γ) ^ k)) / towerThreshold) ^ (2 ^ l)) :=
@@ -695,7 +697,7 @@ theorem tInj_ad_cool_statDist_le {p γ : ℝ} (hp0 : 0 ≤ p) (hγ : 0 ≤ γ) (
     (hth : p + (1 - γ) ^ k ≤ towerThreshold) (l : ℕ) (η₀ : (ilevel tInj rhoA l).B.L → ℝ)
     (h0 : ∀ x, 0 ≤ η₀ x) (h1 : ∀ x, η₀ x ≤ 1) (ν : AdvNoise (snoisy (ilevel tInj rhoA l).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun o => ∑ i, ν.w i *
+    totalVariationDistance (fun o => ∑ i, ν.w i *
         coolPhysLaw (ilevel tInj rhoA l) (fun x => coolPop γ 1 k (η₀ x)) (ν.real i).val o)
       (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
         6 * (towerThreshold * ((p + (1 - γ) ^ k) / towerThreshold) ^ (2 ^ l)) := by

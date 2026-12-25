@@ -266,7 +266,9 @@ theorem checkMatrix_mul_transpose_eq_zero (K : ColorComplex2D V F) :
   change colorIndicator (K.face f₁) ⬝ᵥ colorIndicator (K.face f₂) = 0
   exact (dotProduct_colorIndicator_eq_zero_iff (K.face f₁) (K.face f₂)).2 (K.even_inter f₁ f₂)
 
-/-- The self-dual CSS code defined by a 2D color complex, with `H_X = H_Z = checkMatrix`. -/
+/-- The self-dual CSS code defined by a 2D color complex, with `H_X = H_Z = checkMatrix`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/2d_color> -/
 def toCSSCode (K : ColorComplex2D V F) : CSSCode V :=
   CSSCode.ofCheck K.checkMatrix K.checkMatrix K.checkMatrix_mul_transpose_eq_zero
 
@@ -623,7 +625,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- Single-block transversal alternating phase gate `⨂ i, (if bip i then S† else S)`, applying
 `R_{π/4}` on sublattice `false` and `R_{-π/4}` on sublattice `true`. -/
 noncomputable def transversalAltS (bip : ι → Bool) : Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.piKron fun i => Qubit.rot (if bip i then -(Real.pi / 4) else Real.pi / 4)
+  Matrix.piKronecker fun i => Qubit.rot (if bip i then -(Real.pi / 4) else Real.pi / 4)
 
 /-- `Clifford.transversalAltS bip` is unitary. -/
 theorem transversalAltS_mem_unitaryGroup (bip : ι → Bool) :
@@ -797,7 +799,10 @@ namespace ColorCode2D
 /-! #### 2.1: The `[[7, 1, 3]]` triangular color code (equal to `Steane713`) -/
 
 /-- The `[[7, 1, 3]]` triangular 2D color code on `Fin 7` with three weight-4 faces of colors
-red (`0`), green (`1`), and blue (`2`), matching the rows of `Hamming743.checkMatrix`. -/
+red (`0`), green (`1`), and blue (`2`), matching the rows of `Hamming743.checkMatrix`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/steane>
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/triangular_color> -/
 def tri7 : ColorComplex2D (Fin 7) (Fin 3) where
   face := ![({0, 1, 2, 3} : Finset (Fin 7)), {0, 1, 4, 5}, {0, 2, 4, 6}]
   color := ![0, 1, 2]
@@ -867,7 +872,9 @@ theorem tri7_transversalS :
 /-- The `[[17, 1, 5]]` `4.8.8` triangular 2D color code on `Fin 17` with `8` faces:
 one central weight-8 Red octagon (`F0`) and seven weight-4 squares (`F1`–`F7`), properly
 3-colored with 2 Red, 3 Green, and 3 Blue faces (Bombin & Martin-Delgado 2006; Landahl et al.
-2011). -/
+2011).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/stab_17_1_5> -/
 def tri17 : ColorComplex2D (Fin 17) (Fin 8) where
   face := ![
     ({0, 1, 2, 3, 4, 5, 6, 7} : Finset (Fin 17)),
@@ -960,7 +967,9 @@ theorem tri17_transversalS_logicalX :
 
 /-- The `[[19, 1, 5]]` `6.6.6` triangular 2D color code on `Fin 19` with `9` faces:
 three central weight-6 hexagons (one of each color) and six boundary weight-4 squares (two of each
-color), with 3-fold rotational symmetry around vertex `0` (Bombin & Martin-Delgado 2006). -/
+color), with 3-fold rotational symmetry around vertex `0` (Bombin & Martin-Delgado 2006).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/triangular_color> -/
 def tri19 : ColorComplex2D (Fin 19) (Fin 9) where
   face := ![
     ({0, 1, 2, 4, 5, 6} : Finset (Fin 19)),
@@ -1205,7 +1214,10 @@ end HexArithmetic
 
 /-- The periodic 2D `6.6.6` toric honeycomb color code family on a `3m × 3n` torus (`m, n ≥ 1`),
 with `18 * m * n` physical qubits and `9 * m * n` weight-6 hexagonal faces properly 3-colored by
-`(a - b) mod 3` (Bombin & Martin-Delgado 2006; Gottesman, Chapter 19). -/
+`(a - b) mod 3` (Bombin & Martin-Delgado 2006; Gottesman, Chapter 19).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/2d_color>
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/stab_18_4_4> -/
 def hex666 (m n : ℕ) [NeZero m] [NeZero n] :
     ColorComplex2D (HexVert m n) (HexFace m n) where
   face := hexFace m n
@@ -1662,7 +1674,9 @@ theorem checkMatrixX_mul_transpose_Z_eq_zero (K : ColorComplex3D V C F) :
   exact (dotProduct_colorIndicator_eq_zero_iff (K.cell c) (K.face f)).2
     (K.even_cell_face_inter c f)
 
-/-- The CSS code associated to a 3D color complex (`C_X` from 3-cells, `C_Z` from 2-faces). -/
+/-- The CSS code associated to a 3D color complex (`C_X` from 3-cells, `C_Z` from 2-faces).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/3d_color> -/
 def toCSSCode (K : ColorComplex3D V C F) : CSSCode V :=
   CSSCode.ofCheck K.checkMatrixX K.checkMatrixZ K.checkMatrixX_mul_transpose_Z_eq_zero
 
@@ -1946,7 +1960,9 @@ abbrev Tetra15Face : Type := {p : Fin 4 × Fin 4 × F2 // p.1 ≠ p.2.1 ∧ (p.2
 /-- The `[[15, 1, 3]]` 3D tetrahedral color code (`tetra15`): 15 qubits, 4 weight-8 3-cells
 (hyperplanes `x_c = 1`), and 18 weight-4 2-faces (`x_i = 1 ∧ x_j = b`), yielding the exact
 punctured quantum Reed-Muller code `QRM15` (Bombin & Martin-Delgado, PRL 98, 160502 (2007);
-Kubica, Yoshida, and Pastawski, 2015). -/
+Kubica, Yoshida, and Pastawski, 2015).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/stab_15_1_3> -/
 def tetra15 : ColorComplex3D Tetra15Vert (Fin 4) Tetra15Face where
   cell c := Finset.univ.filter fun v : Tetra15Vert => v.val c = 1
   face f := Finset.univ.filter fun v : Tetra15Vert =>
@@ -2118,7 +2134,9 @@ theorem tetra15_transversalCCZ_logical (a b c : F2) :
 /-- The `[[8, 3, 2]]` 3D cube color code (`cube8`): 8 vertices `Fin 3 → ZMod 2`, 1 weight-8
 3-cube cell, and 6 weight-4 2-faces (`x_k = b`), coinciding with `quantumReedMuller_0_1_3` and
 supporting intra-block transversal logical `CCZ` via alternating `T / T†` (Bluvstein et al.,
-Nature 2023/2025). -/
+Nature 2023/2025).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/stab_8_3_2> -/
 def cube8 : ColorComplex3D (Fin 3 → ZMod 2) (Fin 1) (Fin 3 × F2) where
   cell _ := Finset.univ
   face f := Finset.univ.filter fun v : Fin 3 → ZMod 2 => v f.1 = f.2

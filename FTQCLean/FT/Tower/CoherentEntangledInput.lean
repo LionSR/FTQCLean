@@ -717,7 +717,7 @@ theorem statDist_ff_ent_aux (A : FCircuit Out) {n : ℕ} (ψ : Fin n → (A.C.Q 
     (L : ℕ) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2)
     (hth : q₀ ≤ thresholdRate cohS 1) (N : FFNoise (ilevel A ρ L) H q₀)
     (hN : ∀ κ, (N.N κ).IsIsometric) (hB : ∀ κ, (N.N κ).BathIndep) :
-    statDist (outDistQ (fun p => A.C.readout ((ilevel A ρ L).dec
+    totalVariationDistance (outDistQ (fun p => A.C.readout ((ilevel A ρ L).dec
         (regRec (ilevel A ρ L).B.prog p.1)))
         (N.evolution (∑ k, vec 0 (encN A ρ L (ψ k)) (e k))))
       (A.adaptLaw ρ) ≤
@@ -852,7 +852,7 @@ theorem statDist_ff_ent_aux (A : FCircuit Out) {n : ℕ} (ψ : Fin n → (A.C.Q 
       _ = ε * (2 + ε) := by rw [← Finset.mul_sum, hP1, mul_one]
   have hb' : ‖Bf‖ * (2 * ‖Gf‖ + ‖Bf‖) ≤ ε * (2 * (1 + ε) + ε) := by gcongr
   rw [hev]
-  unfold statDist
+  simp only [totalVariationDistance_eq_half_mul]
   calc 1 / 2 * ∑ x, |outDistQ (fun p => A.C.readout (f p)) (Gf + Bf) x - A.adaptLaw ρ x|
         ≤ 1 / 2 * ∑ x, (|outDistQ (fun p => A.C.readout (f p)) (Gf + Bf) x -
             outDistQ (fun p => A.C.readout (f p)) Gf x| +
@@ -879,7 +879,8 @@ theorem statDist_ff_ent (A : FCircuit Out) {n : ℕ} (ψ : Fin n → (A.C.Q → 
     (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2) (hth : q₀ ≤ thresholdRate cohS 1)
     (N : FFNoise (ilevel A (∑ k, vecMulVec (ψ k) (star (ψ k))) L) H q₀)
     (hN : ∀ κ, (N.N κ).IsIsometric) (hB : ∀ κ, (N.N κ).BathIndep) :
-    statDist (outDistQ (fun p => A.C.readout ((ilevel A (∑ k, vecMulVec (ψ k) (star (ψ k))) L).dec
+    totalVariationDistance (outDistQ (fun p => A.C.readout ((ilevel A (∑ k, vecMulVec (ψ k)
+        (star (ψ k))) L).dec
         (regRec (ilevel A (∑ k, vecMulVec (ψ k) (star (ψ k))) L).B.prog p.1)))
         (N.evolution (∑ k, vec 0 (encN A (∑ k, vecMulVec (ψ k) (star (ψ k))) L (ψ k)) (e k))))
       (A.adaptLaw (∑ k, vecMulVec (ψ k) (star (ψ k)))) ≤
@@ -899,7 +900,7 @@ theorem statDist_ff_ent_of_near (A : FCircuit Out) {n : ℕ} (ψ : Fin n → (A.
     (hN : ∀ κ, (N.N κ).IsIsometric) (hB : ∀ κ, (N.N κ).BathIndep) {η : ℝ}
     (Ψ₀ : StateSp (Cfg (ilevel A ρ L).B.L (ilevel A ρ L).B.Q) H)
     (hΨ₀ : ‖Ψ₀ - ∑ k, vec 0 (encN A ρ L (ψ k)) (e k)‖ ≤ η) :
-    statDist (outDistQ (fun p => A.C.readout ((ilevel A ρ L).dec
+    totalVariationDistance (outDistQ (fun p => A.C.readout ((ilevel A ρ L).dec
         (regRec (ilevel A ρ L).B.prog p.1))) (N.evolution Ψ₀)) (A.adaptLaw ρ) ≤
       2 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1) *
         (1 + ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1)) +
@@ -928,16 +929,16 @@ theorem statDist_ff_ent_of_near (A : FCircuit Out) {n : ℕ} (ψ : Fin n → (A.
     generalize ‖N.evolution (Ψ₀ - v)‖ = x at h0 hd ⊢
     calc x * (2 * 1 + x) ≤ η * (2 * 1 + x) := mul_le_mul_of_nonneg_right hd (by positivity)
       _ ≤ η * (2 + η) := mul_le_mul_of_nonneg_left (by linarith only [hd]) hη
-  have htri : statDist (outDistQ f (N.evolution Ψ₀)) (A.adaptLaw ρ) ≤
+  have htri : totalVariationDistance (outDistQ f (N.evolution Ψ₀)) (A.adaptLaw ρ) ≤
       1 / 2 * ∑ o, |outDistQ f (N.evolution Ψ₀) o - outDistQ f (N.evolution v) o| +
-        statDist (outDistQ f (N.evolution v)) (A.adaptLaw ρ) := by
-    unfold statDist
+        totalVariationDistance (outDistQ f (N.evolution v)) (A.adaptLaw ρ) := by
+    simp only [totalVariationDistance_eq_half_mul]
     rw [← mul_add, ← sum_add_distrib]
     gcongr with o
     exact abs_sub_le _ _ _
   refine htri.trans ?_
   have h4 := mul_le_mul_of_nonneg_left (h2.trans h3) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-  generalize statDist (outDistQ f (N.evolution v)) (A.adaptLaw ρ) = a at h1 ⊢
+  generalize totalVariationDistance (outDistQ f (N.evolution v)) (A.adaptLaw ρ) = a at h1 ⊢
   generalize 1 / 2 * ∑ o, |outDistQ f (N.evolution Ψ₀) o - outDistQ f (N.evolution v) o| = b
     at h4 ⊢
   generalize (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1 = e
@@ -990,7 +991,7 @@ theorem exists_level_polylog_statDist_ff_ent (A : FCircuit Out) {q : ℝ} (hq : 
       ∀ e : Fin n → H, Orthonormal ℂ e →
       ∀ N : FFNoise (ilevel A (∑ k, vecMulVec (ψ k) (star (ψ k))) L) H q,
         (∀ κ, (N.N κ).IsIsometric) → (∀ κ, (N.N κ).BathIndep) →
-          statDist (outDistQ (fun p => A.C.readout
+          totalVariationDistance (outDistQ (fun p => A.C.readout
               ((ilevel A (∑ k, vecMulVec (ψ k) (star (ψ k))) L).dec
               (regRec (ilevel A (∑ k, vecMulVec (ψ k) (star (ψ k))) L).B.prog p.1)))
               (N.evolution

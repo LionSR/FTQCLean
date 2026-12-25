@@ -22,7 +22,7 @@ structure Gate (X : S → Type) [∀ s, Fintype (X s)] [∀ s, DecidableEq (X s)
   ports : Finset S
   op : Matrix (Config X) (Config X) ℂ
   unitary : op ∈ Matrix.unitaryGroup (Config X) ℂ
-  supported : op ∈ supportedOperators X ports
+  supported : op ∈ ManyBody.supportedOperators X ports
 
 /-- The leftmost gate runs first. -/
 def eval : List (Gate X) → Matrix (Config X) (Config X) ℂ
@@ -74,25 +74,25 @@ theorem forward_subset_of_closed (gs : List (Gate X)) {R T : Finset S}
       exact Finset.union_subset hR hports
 
 private theorem gate_conj_mem (g : Gate X) {R : Finset S}
-    {E : Matrix (Config X) (Config X) ℂ} (hE : E ∈ supportedOperators X R) :
-    g.op * E * g.opᴴ ∈ supportedOperators X (advance R g.ports) := by
+    {E : Matrix (Config X) (Config X) ℂ} (hE : E ∈ ManyBody.supportedOperators X R) :
+    g.op * E * g.opᴴ ∈ ManyBody.supportedOperators X (advance R g.ports) := by
   unfold advance
   split
   · rename_i hd
     have hcomm := commute_of_mem_supportedOperators_of_disjoint g.supported hE hd.symm
     have hu : g.op * g.opᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp g.unitary
     rwa [hcomm.eq, Matrix.mul_assoc, hu, Matrix.mul_one]
-  · have hu : g.op ∈ supportedOperators X (R ∪ g.ports) :=
-      supportedOperators_mono Finset.subset_union_right g.supported
-    have he : E ∈ supportedOperators X (R ∪ g.ports) :=
-      supportedOperators_mono Finset.subset_union_left hE
+  · have hu : g.op ∈ ManyBody.supportedOperators X (R ∪ g.ports) :=
+      ManyBody.supportedOperators_mono Finset.subset_union_right g.supported
+    have he : E ∈ ManyBody.supportedOperators X (R ∪ g.ports) :=
+      ManyBody.supportedOperators_mono Finset.subset_union_left hE
     exact mul_mem (mul_mem hu he) (star_mem hu)
 
 /-- Exact conjugation transports an arbitrary operator through an ideal
 suffix, with forward support bounded by the addressed gate list. -/
 theorem eval_conj_mem_forward (gs : List (Gate X)) {R : Finset S}
-    {E : Matrix (Config X) (Config X) ℂ} (hE : E ∈ supportedOperators X R) :
-    eval gs * E * (eval gs)ᴴ ∈ supportedOperators X (forward gs R) := by
+    {E : Matrix (Config X) (Config X) ℂ} (hE : E ∈ ManyBody.supportedOperators X R) :
+    eval gs * E * (eval gs)ᴴ ∈ ManyBody.supportedOperators X (forward gs R) := by
   induction gs generalizing R E with
   | nil => simpa [eval, forward] using hE
   | cons g gs ih =>
@@ -103,10 +103,10 @@ theorem eval_conj_mem_forward (gs : List (Gate X)) {R : Finset S}
 fixed Kraus index this transports its entire unnormalized contribution
 to an output operator multiplying the ideal circuit on the left. -/
 theorem replace_one (before after : List (Gate X)) (g : Gate X)
-    (F : Matrix (Config X) (Config X) ℂ) (hF : F ∈ supportedOperators X g.ports) :
-    ∃ E ∈ supportedOperators X (forward after g.ports),
+    (F : Matrix (Config X) (Config X) ℂ) (hF : F ∈ ManyBody.supportedOperators X g.ports) :
+    ∃ E ∈ ManyBody.supportedOperators X (forward after g.ports),
       eval after * F * eval before = E * eval (before ++ g :: after) := by
-  have hlocal : F * g.opᴴ ∈ supportedOperators X g.ports :=
+  have hlocal : F * g.opᴴ ∈ ManyBody.supportedOperators X g.ports :=
     mul_mem hF (star_mem g.supported)
   have hafter : (eval after)ᴴ * eval after = 1 :=
     Matrix.mem_unitaryGroup_iff'.mp (eval_unitary after)

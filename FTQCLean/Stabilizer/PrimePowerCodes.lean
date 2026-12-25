@@ -991,7 +991,9 @@ theorem dual_reedSolomon_three_le :
 p. 138: "There is also a variant with `q = 5`"): the polynomial codes need `n` distinct nonzero
 evaluation points, of which `GF(5)` has only four (`FiveRegister.not_exists_five_nodes`); using
 all five points of `GF(5)`, including `0`, the CSS code of `C₁ = C₂ = RS₃` (polynomials of
-degree less than three) is self-orthogonal, `RS₃^⊥ = RS₂ ≤ RS₃`. -/
+degree less than three) is self-orthogonal, `RS₃^⊥ = RS₂ ≤ RS₃`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/galois_5_1_3> -/
 noncomputable def polynomialFive : FieldStabCode 5 (ZMod 5) (ZMod 5) :=
   ofCSS dual_reedSolomon_three_le
 

@@ -787,9 +787,9 @@ record), the outcome distribution is within `T p_loc (p / p_loc) ^ (2 ^ l)` of t
 theorem mtower_statDist_le (X : MPlaced A) {r₀ : ℕ} (h0 : RangeOK X.pos X.lv.B.prog r₀) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate (localConst r₀) 1) (l : ℕ)
     (ν : AdvNoise (anoisyI (mtower X l).lv (mtower X l).good) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (anoisyI X.lv X.good).ideal ≤ Fintype.card X.lv.B.L *
+    totalVariationDistance ν.out (anoisyI X.lv X.good).ideal ≤ Fintype.card X.lv.B.L *
       (thresholdRate (localConst r₀) 1 * (p / thresholdRate (localConst r₀) 1) ^ (2 ^ l)) := by
-  have h := statDist_le_thresholdRate_pow (Loc := fun k => (mtower X k).lv.B.L)
+  have h := tvDist_le_thresholdRate_pow (Loc := fun k => (mtower X k).lv.B.L)
     (fun k => anoisyI (mtower X k).lv (mtower X k).good) (localConst_pos r₀) one_ne_zero hp0 hp
     (fun k q hq _ => (mRed X k).levelReduces fun L => ?_) l ν hν
   · simp only [Nat.reduceAdd] at h
@@ -812,7 +812,7 @@ decoding the logical record in time order and applying the gates chosen on it. -
 theorem mtower_physLaw_statDist_le (X : MPlaced A) {r₀ : ℕ} (h0 : RangeOK X.pos X.lv.B.prog r₀)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate (localConst r₀) 1) (l : ℕ)
     (ν : AdvNoise (snoisy (mtower X l).lv.B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (mtower X l).lv.physLaw (ν.real i).val x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (mtower X l).lv.physLaw (ν.real i).val x)
         (anoisyI X.lv X.good).ideal ≤ Fintype.card X.lv.B.L *
       (thresholdRate (localConst r₀) 1 * (p / thresholdRate (localConst r₀) 1) ^ (2 ^ l)) := by
   have hg := (mtower X l).good
@@ -890,7 +890,8 @@ theorem localize_magic_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) �
     (pos : A.C.Q → Fin N) (hpos : Function.Injective pos) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ 1 / 708971684445) (l : ℕ)
     (ν : AdvNoise (snoisy (mtower (mlocalized A hρ pos) l).lv.B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (mtower (mlocalized A hρ pos) l).lv.physLaw (ν.real i).val x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (mtower (mlocalized A hρ pos) l).lv.physLaw
+        (ν.real i).val x)
         (A.adaptLaw ρ) ≤ Fintype.card (mlocalized A hρ pos).lv.B.L *
       (1 / 708971684445 * (p / (1 / 708971684445)) ^ (2 ^ l)) := by
   have h := mtower_physLaw_statDist_le (mlocalized A hρ pos) (rangeOK_mlocalized hρ pos) hp0
@@ -905,7 +906,7 @@ theorem localize_magic_toleratesRate {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) 
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (anoisyI (mtower (mlocalized A hρ pos) l).lv
         (mtower (mlocalized A hρ pos) l).good) I,
-        (∀ L, ν.rate L ≤ p) → statDist ν.out (A.adaptLaw ρ) ≤ ε := by
+        (∀ L, ν.rate L ≤ p) → totalVariationDistance ν.out (A.adaptLaw ρ) ≤ ε := by
   set θ : ℝ := 1 / 708971684445 with hθ
   have hθ0 : 0 < θ := by norm_num [hθ]
   have hq : p / θ < 1 := (div_lt_one hθ0).mpr hp
@@ -942,7 +943,7 @@ theorem tInj_localize :
       ∀ ν : AdvNoise (anoisyI (mtower (mlocalized tInj isDensity_rhoA id) l).lv
         (mtower (mlocalized tInj isDensity_rhoA id) l).good) Unit,
         (∀ L, ν.rate L ≤ 1 / 10 ^ 12) →
-        statDist ν.out (fun x : Bool =>
+        totalVariationDistance ν.out (fun x : Bool =>
           if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤ ε := by
   have h := localize_magic_toleratesRate (A := tInj) (I := Unit) (N := 2) isDensity_rhoA id
     Function.injective_id (p := 1 / 10 ^ 12) (by norm_num) (by norm_num)

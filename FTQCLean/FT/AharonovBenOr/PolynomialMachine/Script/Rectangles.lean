@@ -52,7 +52,7 @@ theorem read_insert (E : Mat Ωb Q) (R : L.ports → Γi → Mat Q Q)
   refine Submodule.subset_span ⟨_, ?_, rfl⟩
   intro i hi
   rw [show (fun a => R a i) = fun _ => 1 from funext (fun a => hr a i hi)]
-  rw [bank, Matrix.piKron_one, read_one]
+  rw [bank, Matrix.piKronecker_one, read_one]
 
 omit [Fintype X] [DecidableEq X] in
 theorem leave_window {c : Coding Q Γi} {ℓ : ℕ} (hc : SiteCode c ℓ)
@@ -65,9 +65,9 @@ theorem leave_window {c : Coding Q Γi} {ℓ : ℕ} (hc : SiteCode c ℓ)
     N.submatrix (M.byColumn I) L.unpack ∈ W) ?_ ?_ ?_ ?_ h
   · rintro _ ⟨D, hd, rfl⟩
     let F : Γi → Act Q M.ports M.ports := fun i => (D i).submatrix M.unpack M.unpack
-    have he : Matrix.piKron D = readStage I M M (weave F) := by
+    have he : Matrix.piKronecker D = readStage I M M (weave F) := by
       rw [read_weave F]
-      apply congrArg Matrix.piKron
+      apply congrArg Matrix.piKronecker
       funext i
       ext a b
       change D i a b = D i (M.unpack (M.unpack.symm a)) (M.unpack (M.unpack.symm b))
@@ -403,9 +403,9 @@ theorem Layout.read_gram {D : Act Q L.ports L.ports} (h : Dᴴ * D = 1) :
 omit [DecidableEq X] in
 theorem Encodes.packed {D : Ports.of I → Act Q L.ports L.ports} {V : Act Q L.ports L.ports}
     (h : Encodes E D V) :
-    Matrix.piKron (fun i : I => L.readGate L (D i)) * L.encoded E =
+    Matrix.piKronecker (fun i : I => L.readGate L (D i)) * L.encoded E =
       L.encoded E * L.readGate L V := by
-  have he : Matrix.piKron (fun i : I => L.readGate L (D i)) =
+  have he : Matrix.piKronecker (fun i : I => L.readGate L (D i)) =
       Layout.readStage I L L (weave D) := (Layout.read_weave (L := L) (I := I) D).symm
   rw [Layout.encoded_mul, he, Layout.encoded,
     Layout.readStage_mul, h.clean]
@@ -782,7 +782,7 @@ theorem window_sector {s : Finset I} {n : ℕ} (hs : s.card ≤ n)
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨D, hd, rfl⟩
   have hu := product_support (Q := fieldPorts p) (S := positionsOf I) (s := s) (R := D) hd
-  exact f.site_sector (hu.mem_siteErrors hs)
+  exact f.site_sector (hu.mem_weightAtMostOperators hs)
 
 variable [Nonempty I]
 
@@ -847,7 +847,7 @@ section
 local notation "ZeroC" => zeroLabelCode f.points f.nz f.degree
 
 theorem transfer_repetition (a : κ) :
-    Matrix.piKron (fun _ : I => forwardMatrix (writeSum p)) *
+    Matrix.piKronecker (fun _ : I => forwardMatrix (writeSum p)) *
       besideFresh (freshState (fun _ : I => a)) (uniformColumn ZeroC) =
     besideFresh (f.encodeWord * freshState a) (freshState (fun _ : I => a)) := by
   ext x j

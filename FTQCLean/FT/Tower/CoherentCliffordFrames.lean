@@ -592,7 +592,8 @@ theorem statDist_tower_le_of_gramDecodes [Fintype Out] [Nontrivial H] (C : STowe
     (L : ℕ) (hG : GramDecodes C L) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2)
     (hth : q₀ ≤ thresholdRate cohS 1) (N : QNoise (towerS C L) H q₀) (hN : N.IsIsometric)
     (hB : N.BathIndep) (h₀ : H) (hn₀ : ‖h₀‖ = 1) :
-    statDist (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀))) (C.bornLaw 0) ≤
+    totalVariationDistance (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀))) (C.bornLaw
+        0) ≤
       ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1) *
         (2 + 3 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1)) :=
   statDist_tower_le_of_decodesIdeal C L hq₀ hsmall hth N hN h₀ hn₀
@@ -608,7 +609,7 @@ theorem exists_level_statDist_le_of_gramDecodes [Fintype Out] [Nontrivial H]
     (hlt : q₀ < 1 / 10484640) {ε : ℝ} (hε : 0 < ε) :
     ∃ L₀, ∀ L ≥ L₀, ∀ (N : QNoise (towerS C L) H q₀), N.IsIsometric → N.BathIndep →
       ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀)))
+        totalVariationDistance (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀)))
           (C.bornLaw 0) ≤ ε := by
   have hth : q₀ < thresholdRate cohS 1 := by rw [thresholdRate_cohS]; exact hlt
   set δ := min 1 (ε / 5) with hδ

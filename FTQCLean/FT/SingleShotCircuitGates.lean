@@ -31,6 +31,8 @@ the decoder reads the measured outcome corrected by that frame, and adds its cor
   faults do not depend on the gates, so `isLocalStochastic_circuitFaults` gives their law.
 * `prob_circuitG_logicalError_eq`: the probability of a logical error of the circuit is that of
   `LogicalErrorG` under that law.
+* `HGPSSF.hgp_circuit_blocks_gates_threshold`: the same for one code `H` with the expansion key
+  at width `W`; the existential below instantiates it on Gallager codes.
 * `HGPSSF.exists_hgp_circuit_blocks_gates_threshold`: blocks of `hgp H H` with block-linear gates
   and circuit noise below `p_circ(r, a, d, S) = p_th(r, a, d) ^ (r + 1) / extK (2r) S`.
 
@@ -226,6 +228,52 @@ theorem extRate_le_pthGate {r a d S : ℕ} (hr : 1 ≤ r) (ha : 1 ≤ a) {p : �
           field_simp
         rw [this, Real.rpow_one]
 
+-- The location space is a nested sum of products.
+set_option synthInstance.maxSize 2048 in
+/-- **Transversal gates on blocks of the hypergraph product of one code under circuit noise**
+(Fawzi–Grospellier–Leverrier, Theorem 1 with Section 2, per code). Let `H` have column and row
+weights at most `r`, let the small-set-flip decoder of `hgp H H` satisfy the expansion key at
+width `W`, and let `hgp H H` have `Z`-distance at least `W`. Take blocks `β`, block-linear gates
+`Ms s` with at most `a ≥ 1` nonzero entries per row and `d ≥ 1` per column, any schedule `τ` of
+depth `S` of the extraction circuit of the blocks, any `t ≥ 1` with `(11 + 10 r) t ≤ W`, and
+stopped decoder states `decS` of the blocks. Let the faulty locations be local stochastic with
+rate `p ≤ p_circ(r, a, d, S)` and do anything (the kernel `ad`). Then the circuit with gates,
+Pauli-frame single-shot decoding and a final perfect round has a logical error with probability
+at most `(T + 1) · 2 |V_B| / (e Δ_G) · (1/2)^t`. -/
+theorem hgp_circuit_blocks_gates_threshold {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
+    [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
+    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
+    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {S t T : ℕ} (ht1 : 1 ≤ t)
+    (ht : (11 + 10 * r) * t ≤ W) (β : Type*) [Fintype β] [DecidableEq β]
+    (Ms : ℕ → Matrix β β F2) {a d : ℕ} (ha1 : 1 ≤ a) (hd1 : 1 ≤ d)
+    (ha : ∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a)
+    (hd : ∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d)
+    (τ : β × (κ × ι) → β × Qb κ ι → Fin S)
+    (decS : (β × (κ × ι) → F2) → (β × (κ × ι) → F2) × (β × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    {w : Finset (ExtLoc (β × Qb κ ι) (β × (κ × ι)) S T) → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ pcircGate r a d S)
+    (ad : Finset (ExtLoc (β × Qb κ ι) (β × (κ × ι)) S T) →
+      (ExtLoc (β × Qb κ ι) (β × (κ × ι)) S T → F2) → ℝ)
+    (had0 : ∀ ω x, 0 ≤ ad ω x) (had1 : ∀ ω, ∑ x, ad ω x = 1) :
+    ∑ ω, ∑ x, (if CircLogicalErrorG (bdiag (hgpHX H H)) τ (fun s => blin (Ms s))
+          (bstab (stab H)) decS (restrictTo ω x)
+        then w ω * ad ω x else 0) ≤
+      ((T : ℝ) + 1) * (2 * (Fintype.card ((β × Qb κ ι) ⊕ (β × (κ × ι))) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
+  have hrow : ∀ j, hammingNorm ((bdiag (hgpHX H H) :
+      Matrix (β × (κ × ι)) (β × Qb κ ι) F2).row j) ≤ r + r :=
+    fun j => card_row_bdiag_le (card_row_hgpHX_le hcn hrn) j
+  have hcol : ∀ q, hammingNorm ((bdiag (hgpHX H H) :
+      Matrix (β × (κ × ι)) (β × Qb κ ι) F2).col q) ≤ r :=
+    fun q => card_nbr_bdiag_le (card_nbr_hgpHX_le hcn hrn) q
+  obtain ⟨hrate', hKp⟩ := extRate_le_pthGate (d := d) hr ha1 hp0 hp
+  have hLS := isLocalStochastic_circuitFaults (bdiag (hgpHX H H)) τ hrow hcol hw had0 had1 hp0 hKp
+  rw [prob_circuitG_logicalError_eq _ _ _ (fun s => blin_add (Ms s))]
+  exact hgp_blocks_gates_threshold hr hkey hdist hcn hrn ht1 ht β Ms ha1 hd1 ha hd decS hdecS hLS
+    fun _ => hrate'
+
 -- The location space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **Transversal gates on blocks of hypergraph-product codes under circuit noise**
@@ -264,21 +312,12 @@ theorem exists_hgp_circuit_blocks_gates_threshold {b r c A : ℕ} (hc121 : 121 �
           ((T : ℝ) + 1) * (2 * (Fintype.card (SingleShotCSS.BQ β c b r ⊕
               SingleShotCSS.BX β c b r) : ℝ) /
               (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
-  have hr : 1 ≤ r := by omega
-  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_blocks_gates_threshold hc121 hc hA
-  refine ⟨H, hcn, hrn, hrate, hdistX, hdist,
-    fun S t T ht1 ht β _ _ Ms a d ha1 hd1 ha hd τ decS hdecS w p hw hp0 hp ad had0 had1 => ?_⟩
-  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
-  have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
-  have hrow : ∀ j, hammingNorm ((bdiag (hgpHX H H) :
-      Matrix (SingleShotCSS.BX β c b r) (SingleShotCSS.BQ β c b r) F2).row j) ≤ r + r :=
-    fun j => card_row_bdiag_le (card_row_hgpHX_le hcn' hrn') j
-  have hcol : ∀ q, hammingNorm ((bdiag (hgpHX H H) :
-      Matrix (SingleShotCSS.BX β c b r) (SingleShotCSS.BQ β c b r) F2).col q) ≤ r :=
-    fun q => card_nbr_bdiag_le (card_nbr_hgpHX_le hcn' hrn') q
-  obtain ⟨hrate', hKp⟩ := extRate_le_pthGate (d := d) hr ha1 hp0 hp
-  have hLS := isLocalStochastic_circuitFaults (bdiag (hgpHX H H)) τ hrow hcol hw had0 had1 hp0 hKp
-  rw [prob_circuitG_logicalError_eq _ _ _ (fun s => blin_add (Ms s))]
-  exact hmem t T ht1 ht β Ms a d ha1 hd1 ha hd decS hdecS _ _ hLS fun _ => hrate'
+  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
+    exists_gallager_uniq40 (b := b) hc121 hc hA
+  exact ⟨H, hcn, hrn, hrate, hdistX, hdist,
+    fun S t T ht1 ht β _ _ Ms a d ha1 hd1 ha hd τ decS hdecS w p hw hp0 hp ad had0 had1 =>
+      hgp_circuit_blocks_gates_threshold (by omega) (key40 hUA40 hUB40) hdist
+        (fun q => (hcn q).trans_le hc) (fun i => (hrn i).le) ht1 ht β Ms ha1 hd1 ha hd τ decS
+        hdecS hw hp0 hp ad had0 had1⟩
 
 end HGPSSF

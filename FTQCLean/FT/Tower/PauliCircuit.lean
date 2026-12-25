@@ -3,13 +3,13 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Threshold
+import FTQCLean.FT.Tower.BitThreshold
 import Mathlib.Algebra.Ring.BooleanRing
 
 /-!
 # CSS circuits in the Pauli-frame (phase-space) model
 
-The concatenated threshold theorem of `FTQCLean.FT.Tower.Threshold` is for bit circuits protected
+The concatenated threshold theorem of `FTQCLean.FT.Tower.BitThreshold` is for bit circuits protected
 by the repetition code. This file sets up a class of genuinely quantum circuits, closed under the
 fault-tolerant simulation by the 7-qubit Steane code (`FTQCLean.FT.Tower.Steane`), for which the
 tower theorem is proved in `FTQCLean.FT.Tower.QuantumThreshold`.
@@ -147,7 +147,7 @@ theorem supp_nodup (op : Op Q) : op.supp.Nodup := by
   | cnot a b h => simp [supp, h]
   | _ => simp [supp]
 
-/-- The bit-circuit skeleton of a location (`FTQCLean.FT.Tower.Circuit`), which carries its
+/-- The bit-circuit skeleton of a location (`FTQCLean.FT.Tower.BitCircuit`), which carries its
 support and hence the wiring. -/
 def toBit : Op Q → BitTower.Instr Q Unit
   | prep q => .gate q fun _ b => b

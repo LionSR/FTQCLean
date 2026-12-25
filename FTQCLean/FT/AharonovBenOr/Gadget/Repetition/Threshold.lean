@@ -160,7 +160,7 @@ theorem accuracy (hm : 4 * k < m) (p : Program n m t) (z : Data n m)
     (hr : ∀ a, law.rates a ≤ q) (d : Record n m t r Ω → Plant n m t r)
     (ρ : Record n m t r Ω → Matrix (State n m r) (State n m r) ℂ)
     (hρ : ∀ x, (ρ x).PosSemidef) (ht : ∀ x, (ρ x).trace.re = 1) :
-    statDist (output p z law d ρ) (point (computeProgram p z)) ≤
+    totalVariationDistance (output p z law d ρ) (point (computeProgram p z)) ≤
       roots n m t * bound (width m) k q r := by
   rw [← card_root]
   have hw : ReuseLE (some : Clock n m t r → Option _) 1 :=
@@ -188,7 +188,7 @@ theorem threshold (hk : 0 < k) (hm : 4 * k < m) (p : Program n m t) (z : Data n 
         (ρ : Record n m t r Ω → Matrix (State n m r) (State n m r) ℂ),
         (∀ x, (ρ x).PosSemidef) → (∀ x, (ρ x).trace.re = 1) →
         IsProbDist (output p z law d ρ) ∧
-          statDist (output p z law d ρ) (point (computeProgram p z)) ≤ ε := by
+          totalVariationDistance (output p z law d ρ) (point (computeProgram p z)) ≤ ε := by
   intro v r
   refine ⟨cap_pos _ _, ?_, ?_⟩
   · rw [card_clock]
@@ -236,7 +236,7 @@ inductive Cost (m : ℕ) : {X Y : Type} → KrausFamily X Y → ℕ → ℕ → 
       Cost m (L.comp K) (a + d) (b + e) (max c f)
   | bank {ι X Y : Type} [Fintype ι] [DecidableEq ι] {K : ι → KrausFamily X Y}
       {a b c : ℕ} (h : ∀ i, Cost m (K i) a b c) :
-      Cost m (KrausFamily.pi K) (Fintype.card ι * a) b (Fintype.card ι * c)
+      Cost m (ManyBody.prodFamily K) (Fintype.card ι * a) b (Fintype.card ι * c)
   | le {X Y : Type} {K : KrausFamily X Y} {a b c d e f : ℕ}
       (h : Cost m K a b c) (hv : a ≤ d) (ht : b ≤ e) (hp : c ≤ f) :
       Cost m K d e f
@@ -710,7 +710,7 @@ theorem empty (n m t r k : ℕ) : classify k (∅ : Finset (Clock n m t r)) = �
 choice of accuracy and circuit resources. -/
 theorem error (hk : 0 < k) (hm : 4 * k < m)
     (hd : ∀ i, 2 * b.scale i ≤ limit (width m)) (hρ : ρ.PosSemidef) (ht : ρ.trace.re = 1) :
-    statDist (b.observe p z ρ (fun _ => .actual)) (point (computeProgram p z)) ≤
+    totalVariationDistance (b.observe p z ρ (fun _ => .actual)) (point (computeProgram p z)) ≤
       (1 / 2) * ((1 + rate (width m) k (limit (width m)) r) ^ roots n m t - 1) := by
   rw [← card_root]
   exact readout_le _ hk (b.difference p z ρ) b.nonneg hd (b.output_dist p z ρ hρ ht)
@@ -798,7 +798,7 @@ theorem stochastic_threshold (hk : 0 < k) (hm : 4 * k < m)
         (ρ : Record n m t r Ω → Matrix (State n m r) (State n m r) ℂ),
         (∀ x, (ρ x).PosSemidef) → (∀ x, (ρ x).trace.re = 1) →
         IsProbDist (output p z law d ρ) ∧
-          statDist (output p z law d ρ) (point (computeProgram p z)) ≤ ε := by
+          totalVariationDistance (output p z law d ρ) (point (computeProgram p z)) ≤ ε := by
   have h := threshold hk hm p z hε
   exact ⟨h.1, resources hk (by omega) p z ε, h.2.2⟩
 
@@ -811,7 +811,8 @@ theorem signed_threshold (hk : 0 < k) (hm : 4 * k < m)
     ∀ (b : Perturbation n m t r), (∀ i, 2 * b.scale i ≤ SignedClock.limit (width m)) →
       ∀ (ρ : Matrix (State n m r) (State n m r) ℂ), ρ.PosSemidef → ρ.trace.re = 1 →
         IsProbDist (b.observe p z ρ (fun _ => .actual)) ∧
-        statDist (b.observe p z ρ (fun _ => .actual)) (point (computeProgram p z)) ≤ ε := by
+        totalVariationDistance (b.observe p z ρ (fun _ => .actual)) (point (computeProgram p z)) ≤
+            ε := by
   intro r
   refine ⟨SignedClock.limit_pos _, resources hk (by omega) p z _, ?_⟩
   intro b hd ρ hρ ht
@@ -905,7 +906,7 @@ theorem rotations_threshold {n m k t : ℕ} (hk : 0 < k) (hm : 4 * k < m)
     ∀ (angles : Clock n m t r → Turn),
       (∀ i, 2 * (angles i).sine ≤ limit (width m)) →
       ∀ (ρ : Matrix (State n m r) (State n m r) ℂ), ρ.PosSemidef → ρ.trace.re = 1 →
-        statDist ((rotations angles).observe p z ρ (fun _ => .actual))
+        totalVariationDistance ((rotations angles).observe p z ρ (fun _ => .actual))
           (point (computeProgram p z)) ≤ ε := by
   intro r angles h ρ hρ ht
   exact ((signed_threshold hk hm p z hε).2.2 (rotations angles) h ρ hρ ht).2

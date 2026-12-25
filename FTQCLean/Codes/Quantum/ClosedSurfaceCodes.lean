@@ -371,7 +371,9 @@ theorem starCheck_mul_faceCheck_transpose : M.starCheck * M.faceCheckᵀ = 0 := 
   exact F2.add_self _
 
 /-- The surface code of the map: qubits on the edges, `X_v` on the stars and `Z_f` on the face
-boundaries (Eqs. (17.1)–(17.2), §17.1.4). -/
+boundaries (Eqs. (17.1)–(17.2), §17.1.4).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/surface> -/
 def code : CSSCode M.Edge :=
   CSSCode.ofCheck M.starCheck M.faceCheck M.starCheck_mul_faceCheck_transpose
 

@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.Recovery
-import FTQCLean.Quantum.Channel.Operations
+import QICLean.Channel.KrausMap.KrausFamilyComp
+import QICLean.Channel.KrausMap.KrausFamilyMixture
+import QICLean.ManyBody.Sites.Product.ProductFamily
 import FTQCLean.Quantum.Code.Singleton
 import QICLean.Algebra.PartialTrace
 
@@ -777,7 +779,7 @@ of `S` (Gottesman, proof of Theorem 9.5, p. 155: "discarding `E` as an erasure e
 environment of this channel is the set `S`. -/
 def traceOut (S : Finset ι) : KrausFamily (∀ i, X i) (∀ i : {i // i ∉ S}, X i) :=
   ⟨∀ i : {i // i ∈ S}, X i,
-    fun a ↦ of fun y σ ↦ if σ = (Register.cut X S).symm (a, y) then 1 else 0⟩
+    fun a ↦ of fun y σ ↦ if σ = (ManyBody.cutEquiv X S).symm (a, y) then 1 else 0⟩
 
 instance (S : Finset ι) : DecidableEq (traceOut (X := X) S).Index :=
   inferInstanceAs (DecidableEq (∀ i : {i // i ∈ S}, X i))
@@ -790,7 +792,7 @@ theorem star_ite_one_zero (p : Prop) [Decidable p] :
 
 theorem traceOut_op_apply (S : Finset ι) (a : ∀ i : {i // i ∈ S}, X i)
     (y : ∀ i : {i // i ∉ S}, X i) (σ : ∀ i, X i) :
-    (traceOut (X := X) S).op a y σ = if σ = (Register.cut X S).symm (a, y) then 1 else 0 :=
+    (traceOut (X := X) S).op a y σ = if σ = (ManyBody.cutEquiv X S).symm (a, y) then 1 else 0 :=
   rfl
 
 /-- The entries of `K_a ρ K_bᴴ` for the erasure of `S`: the entry of `ρ` between the
@@ -798,10 +800,10 @@ configurations `(a, y)` and `(b, y')`. -/
 theorem traceOut_op_mul_mul_apply (S : Finset ι) (a b : ∀ i : {i // i ∈ S}, X i)
     (ρ : Matrix (∀ i, X i) (∀ i, X i) ℂ) (y y' : ∀ i : {i // i ∉ S}, X i) :
     ((traceOut (X := X) S).op a * ρ * ((traceOut (X := X) S).op b)ᴴ) y y' =
-      ρ ((Register.cut X S).symm (a, y)) ((Register.cut X S).symm (b, y')) := by
+      ρ ((ManyBody.cutEquiv X S).symm (a, y)) ((ManyBody.cutEquiv X S).symm (b, y')) := by
   simp only [Matrix.mul_apply, conjTranspose_apply]
-  change ∑ j, (∑ j₁, (if j₁ = (Register.cut X S).symm (a, y) then (1 : ℂ) else 0) * ρ j₁ j) *
-    star (if j = (Register.cut X S).symm (b, y') then (1 : ℂ) else 0) = _
+  change ∑ j, (∑ j₁, (if j₁ = (ManyBody.cutEquiv X S).symm (a, y) then (1 : ℂ) else 0) * ρ j₁ j) *
+    star (if j = (ManyBody.cutEquiv X S).symm (b, y') then (1 : ℂ) else 0) = _
   simp only [star_ite_one_zero, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true, mul_ite, mul_one, mul_zero]
 
@@ -810,7 +812,7 @@ theorem map_traceOut_apply (S : Finset ι) (ρ : Matrix (∀ i, X i) (∀ i, X i
     (y y' : ∀ i : {i // i ∉ S}, X i) :
     (traceOut (X := X) S).map ρ y y' =
       ∑ a : ∀ i : {i // i ∈ S}, X i,
-        ρ ((Register.cut X S).symm (a, y)) ((Register.cut X S).symm (a, y')) := by
+        ρ ((ManyBody.cutEquiv X S).symm (a, y)) ((ManyBody.cutEquiv X S).symm (a, y')) := by
   rw [map_apply, Matrix.sum_apply]
   exact Finset.sum_congr rfl fun a _ ↦ traceOut_op_mul_mul_apply S a a ρ y y'
 
@@ -818,13 +820,15 @@ theorem map_traceOut_apply (S : Finset ι) (ρ : Matrix (∀ i, X i) (∀ i, X i
 theorem isTP_traceOut (S : Finset ι) : (traceOut (X := X) S).IsTP := by
   rw [isTP_iff_effect_eq_one]
   ext σ τ
-  obtain ⟨⟨a₁, y₁⟩, rfl⟩ := (Register.cut X S).symm.surjective σ
-  obtain ⟨⟨a₂, y₂⟩, rfl⟩ := (Register.cut X S).symm.surjective τ
+  obtain ⟨⟨a₁, y₁⟩, rfl⟩ := (ManyBody.cutEquiv X S).symm.surjective σ
+  obtain ⟨⟨a₂, y₂⟩, rfl⟩ := (ManyBody.cutEquiv X S).symm.surjective τ
   simp only [effect, Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply]
   change ∑ a : (∀ i : {i // i ∈ S}, X i), ∑ y,
-    star (if (Register.cut X S).symm (a₁, y₁) = (Register.cut X S).symm (a, y) then (1 : ℂ)
+    star (if (ManyBody.cutEquiv X S).symm (a₁, y₁) = (ManyBody.cutEquiv X S).symm (a,
+        y) then (1 : ℂ)
       else 0) *
-    (if (Register.cut X S).symm (a₂, y₂) = (Register.cut X S).symm (a, y) then 1 else 0) = _
+    (if (ManyBody.cutEquiv X S).symm (a₂, y₂) = (ManyBody.cutEquiv X S).symm (a,
+        y) then 1 else 0) = _
   simp only [star_ite_one_zero, Equiv.apply_eq_iff_eq, Prod.mk.injEq, Matrix.one_apply]
   rw [Finset.sum_eq_single a₁ (fun a _ ha ↦ Finset.sum_eq_zero fun y _ ↦ by simp [Ne.symm ha])
     (by simp), Finset.sum_eq_single y₁ (fun y _ hy ↦ by simp [Ne.symm hy]) (by simp)]
@@ -833,7 +837,7 @@ theorem isTP_traceOut (S : Finset ι) : (traceOut (X := X) S).IsTP := by
 /-- **The complementary channel of an erasure is the reduced state on the erased sites**: the
 environment of the erasure of `S` receives `tr_{Sᶜ} ρ`. -/
 theorem complementary_traceOut (S : Finset ι) (ρ : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
-    (traceOut (X := X) S).complementary ρ = reducedOn S ρ := by
+    (traceOut (X := X) S).complementary ρ = ManyBody.regionMatrix ρ S := by
   ext a b
   rw [complementary_apply, trace]
   exact Finset.sum_congr rfl fun y _ ↦ traceOut_op_mul_mul_apply S a b ρ y y
@@ -851,8 +855,9 @@ on `S`. The proof is the general criterion `QCode.corrects_iff_complementary`: t
 complementary channel of the erasure is the reduced state on `S`, which must not depend on the
 codeword. -/
 theorem corrects_traceOut_iff_detects {Q : QCode (∀ i, X i)} (S : Finset ι) :
-    Corrects Q (Set.range (traceOut (X := X) S).op) ↔ Detects Q (supportedOperators X S) := by
-  rw [corrects_iff_complementary, detects_supportedOperators_iff_reducedOn]
+    Corrects Q (Set.range (traceOut (X := X) S).op) ↔
+      Detects Q (ManyBody.supportedOperators X S) := by
+  rw [corrects_iff_complementary, detects_supportedOperators_iff_regionMatrix]
   simp only [complementary_traceOut]
   rfl
 
@@ -866,9 +871,9 @@ theorem exists_recovery_traceOut_iff {Q : QCode (∀ i, X i)} {k : Type} [Fintyp
     (∃ D : KrausFamily (∀ i : {i // i ∉ S}, X i) k, D.IsTP ∧
         ∀ ρ, D.map ((traceOut S).map (U.toMatrix * ρ * U.toMatrixᴴ)) = ρ) ↔
       ∃ ρ₀ : Matrix (∀ i : {i // i ∈ S}, X i) (∀ i : {i // i ∈ S}, X i) ℂ, ∀ ψ ∈ Q,
-        reducedOn S (vecMulVec ψ (star ψ)) = (star ψ ⬝ᵥ ψ) • ρ₀ := by
+        ManyBody.regionMatrix (vecMulVec ψ (star ψ)) S = (star ψ ⬝ᵥ ψ) • ρ₀ := by
   rw [exists_recovery_iff_corrects U.isometry (isTP_traceOut S), U.range_eq,
-    corrects_traceOut_iff_detects, detects_supportedOperators_iff_reducedOn]
+    corrects_traceOut_iff_detects, detects_supportedOperators_iff_regionMatrix]
 
 /-- The same in terms of detection: the sites outside `S` restore the code exactly when the
 code detects every operator supported on `S`. -/
@@ -876,8 +881,8 @@ theorem exists_recovery_traceOut_iff_detects {Q : QCode (∀ i, X i)} {k : Type}
     [DecidableEq k] [Nonempty k] (U : Encoder Q k) (S : Finset ι) :
     (∃ D : KrausFamily (∀ i : {i // i ∉ S}, X i) k, D.IsTP ∧
         ∀ ρ, D.map ((traceOut S).map (U.toMatrix * ρ * U.toMatrixᴴ)) = ρ) ↔
-      Detects Q (supportedOperators X S) := by
-  rw [exists_recovery_traceOut_iff U S, detects_supportedOperators_iff_reducedOn]
+      Detects Q (ManyBody.supportedOperators X S) := by
+  rw [exists_recovery_traceOut_iff U S, detects_supportedOperators_iff_regionMatrix]
 
 /-- **No-cloning for erasures**: an encoder of at least two logical states cannot be restored
 both from the sites outside `S` and from the sites of `S`. -/
@@ -899,7 +904,7 @@ sites can restore a code of dimension at least two, that is, the code detects ev
 supported on the complement of any `t` sites, then the register has fewer than `2 t` sites.
 Otherwise two disjoint sets of `t` sites would each restore the code. -/
 theorem card_lt_of_threshold {Q : QCode (∀ i, X i)} (hK : 2 ≤ Module.finrank ℂ Q) {t : ℕ}
-    (h : ∀ A : Finset ι, A.card = t → Detects Q (supportedOperators X Aᶜ)) :
+    (h : ∀ A : Finset ι, A.card = t → Detects Q (ManyBody.supportedOperators X Aᶜ)) :
     Fintype.card ι < 2 * t := by
   by_contra hlt
   push Not at hlt
@@ -909,8 +914,8 @@ theorem card_lt_of_threshold {Q : QCode (∀ i, X i)} (hK : 2 ≤ Module.finrank
     (by rw [Finset.card_compl]; omega)
   have hAB : A ⊆ Bᶜ := fun i hi ↦ Finset.mem_compl.mpr fun hiB ↦
     Finset.mem_compl.mp (hBA hiB) hi
-  have hdA : Detects Q (supportedOperators X A) :=
-    (h B hB).mono (SetLike.coe_subset_coe.mpr (supportedOperators_mono hAB))
+  have hdA : Detects Q (ManyBody.supportedOperators X A) :=
+    (h B hB).mono (SetLike.coe_subset_coe.mpr (ManyBody.supportedOperators_mono hAB))
   have := finrank_le_one_of_detects_compl hdA (h A hA)
   omega
 

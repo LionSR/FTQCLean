@@ -647,9 +647,9 @@ assumed: they are `levelReductionS` refined by the conversion. -/
 theorem qtower_statDist_le (X : QPlaced Out) {r₀ : ℕ} (h0 : RangeOK X.pos X.C.prog r₀) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate (localConst r₀) 1) (l : ℕ)
     (ν : AdvNoise (snoisy (qtower X l).C) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (snoisy X.C).ideal ≤ Fintype.card X.C.L *
+    totalVariationDistance ν.out (snoisy X.C).ideal ≤ Fintype.card X.C.L *
       (thresholdRate (localConst r₀) 1 * (p / thresholdRate (localConst r₀) 1) ^ (2 ^ l)) := by
-  have h := statDist_le_thresholdRate_pow (Loc := fun k => (qtower X k).C.L)
+  have h := tvDist_le_thresholdRate_pow (Loc := fun k => (qtower X k).C.L)
     (fun k => snoisy (qtower X k).C) (localConst_pos r₀) one_ne_zero hp0 hp
     (fun k q hq _ => ((levelReductionS (qtower X k).C (qtower X k).prep).refine
       (qRef X k)).levelReduces fun L => ?_) l ν hν
@@ -788,7 +788,7 @@ theorem localize_toleratesRate (C : STower.Circuit Out) (pos : C.Q → Fin N)
     (hp : p < 1 / 708971684445) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (snoisy (qtower (localized C pos hC) l).C) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out (snoisy C).ideal ≤ ε := by
+        totalVariationDistance ν.out (snoisy C).ideal ≤ ε := by
   have h := qtower_toleratesRate (I := I) (localized C pos hC)
     (rangeOK_conv_strip C pos) hp0 (by rwa [thresholdRate_localConst_two])
   intro ε hε
@@ -805,7 +805,7 @@ theorem localize_statDist_le (C : STower.Circuit Out) (pos : C.Q → Fin N)
     (hpos : Function.Injective pos) (hC : PrepFirstH C.gates ∅ C.prog) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ 1 / 708971684445) (l : ℕ)
     (ν : AdvNoise (snoisy (qtower (localized C pos hC) l).C) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (snoisy C).ideal ≤ Fintype.card (localized C pos hC).C.L *
+    totalVariationDistance ν.out (snoisy C).ideal ≤ Fintype.card (localized C pos hC).C.L *
       (1 / 708971684445 * (p / (1 / 708971684445)) ^ (2 ^ l)) := by
   have h := qtower_statDist_le (localized C pos hC) (rangeOK_conv_strip C pos) hp0
     (by rwa [thresholdRate_localConst_two]) l ν hν
@@ -824,7 +824,7 @@ theorem phaseMinus_localize :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (snoisy (qtower (localized phaseMinus id prepFirstH_phaseMinus) l).C) Unit,
         (∀ L, ν.rate L ≤ 1 / 10 ^ 12) →
-        statDist ν.out (fun b : Bool => if b then (1 : ℝ) else 0) ≤ ε := by
+        totalVariationDistance ν.out (fun b : Bool => if b then (1 : ℝ) else 0) ≤ ε := by
   have h := localize_toleratesRate (I := Unit) phaseMinus id Function.injective_id
     prepFirstH_phaseMinus (p := 1 / 10 ^ 12) (by norm_num) (by norm_num)
   rwa [phaseMinus_ideal] at h

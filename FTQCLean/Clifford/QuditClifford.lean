@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Matrix.Group
-import FTQCLean.Quantum.Register.Basic
+import QICLean.ManyBody.Sites.Placement.Basic
+import QICLean.ManyBody.Sites.RegionMatrix
+import QICLean.Algebra.Kronecker.PiKronecker
 import FTQCLean.Stabilizer.Qudit
 import Mathlib.Algebra.Group.Subgroup.Ker
 import Mathlib.Analysis.Real.Sqrt
@@ -937,20 +939,20 @@ noncomputable def matXZ (p : ℕ) [Fact p.Prime] : Matrix (ZMod p) (ZMod p) ℂ 
 identity on all other sites. -/
 noncomputable def onSite {ι : Type*} [Fintype ι] [DecidableEq ι] (j : ι)
     (K : Matrix (ZMod p) (ZMod p) ℂ) : Matrix (ι → ZMod p) (ι → ZMod p) ℂ :=
-  Matrix.piKron (Function.update (fun _ => (1 : Matrix (ZMod p) (ZMod p) ℂ)) j K)
+  Matrix.piKronecker (Function.update (fun _ => (1 : Matrix (ZMod p) (ZMod p) ℂ)) j K)
 
 omit [Fact p.Prime] in
 @[simp] theorem onSite_one {ι : Type*} [Fintype ι] [DecidableEq ι] (j : ι) :
     onSite (p := p) j 1 = 1 := by
   unfold onSite
   rw [Function.update_eq_self_iff.2 rfl]
-  exact Matrix.piKron_one
+  exact Matrix.piKronecker_one
 
 theorem onSite_mul {ι : Type*} [Fintype ι] [DecidableEq ι] (j : ι)
     (K L : Matrix (ZMod p) (ZMod p) ℂ) :
     onSite j K * onSite j L = onSite j (K * L) := by
   unfold onSite
-  rw [Matrix.piKron_mul]
+  rw [Matrix.piKronecker_mul]
   congr 1
   funext i
   by_cases h : i = j
@@ -962,7 +964,7 @@ theorem onSite_conjTranspose {ι : Type*} [Fintype ι] [DecidableEq ι] (j : ι)
     (K : Matrix (ZMod p) (ZMod p) ℂ) :
     (onSite j K)ᴴ = onSite j Kᴴ := by
   unfold onSite
-  rw [Matrix.piKron_conjTranspose]
+  rw [Matrix.conjTranspose_piKronecker]
   congr 1
   funext i
   by_cases h : i = j
@@ -974,7 +976,7 @@ theorem onSite_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (j : ι)
     (K : Matrix (ZMod p) (ZMod p) ℂ) (t s : ι → ZMod p) :
     onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
   unfold onSite
-  rw [Matrix.piKron_update_apply]
+  rw [Matrix.piKronecker_update_apply]
   simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
     Finset.mem_singleton, mul_ite, mul_one, mul_zero]
 
@@ -982,7 +984,7 @@ theorem onSite_mul_comm {ι : Type*} [Fintype ι] [DecidableEq ι] {i j : ι} (h
     (K L : Matrix (ZMod p) (ZMod p) ℂ) :
     onSite i K * onSite j L = onSite j L * onSite i K := by
   unfold onSite
-  rw [Matrix.piKron_mul, Matrix.piKron_mul]
+  rw [Matrix.piKronecker_mul, Matrix.piKronecker_mul]
   congr 1
   funext k
   by_cases hki : k = i

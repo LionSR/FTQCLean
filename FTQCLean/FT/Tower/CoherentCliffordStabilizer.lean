@@ -1165,7 +1165,8 @@ theorem statDist_tower_le_of_liftStab {H : Type*} [NormedAddCommGroup H] [InnerP
     (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2) (hth : q₀ ≤ thresholdRate cohS 1)
     (N : QNoise (towerS C L) H q₀) (hN : N.IsIsometric) (hB : N.BathIndep) (h₀ : H)
     (hn₀ : ‖h₀‖ = 1) :
-    statDist (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀))) (C.bornLaw 0) ≤
+    totalVariationDistance (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀))) (C.bornLaw
+        0) ≤
       ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1) *
         (2 + 3 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1)) :=
   statDist_tower_le_of_periodic C hC L (gramPeriodic_of_liftStab C hL L) hq₀ hsmall hth N hN hB
@@ -1180,7 +1181,7 @@ theorem exists_level_statDist_le_of_liftStab {H : Type*} [NormedAddCommGroup H]
     (hε : 0 < ε) :
     ∃ L₀, ∀ L ≥ L₀, ∀ (N : QNoise (towerS C L) H q₀), N.IsIsometric → N.BathIndep →
       ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀)))
+        totalVariationDistance (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀)))
           (C.bornLaw 0) ≤ ε :=
   exists_level_statDist_le_of_periodic (L₁ := 0) C hC
     (fun L _ => gramPeriodic_of_liftStab C hL L) hq₀ hlt hε

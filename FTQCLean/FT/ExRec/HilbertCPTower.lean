@@ -175,7 +175,7 @@ structure HilbertLevel {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] 
   /-- The location of `FT(C)` of each location of `C'`. -/
   e : Fin (n' + 2) ↪ Site n Lk Le Lg
   /-- The gates of `C` act on their blocks. -/
-  gate_local : ∀ j, Matrix.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j)
+  gate_local : ∀ j, ManyBody.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j)
   /-- Every realization of `C'` with block-local faults is a realization of `FT(C)`. -/
   sim : ∀ {F' : Finset (Fin (n' + 2))} (r : C'.AnyLocalRealization blk' F'),
     Nonempty (LevelWitness C Λ t Le Lg (F'.map e) r.real.toRealization.out)
@@ -256,10 +256,10 @@ theorem statDist_le_hilbertTower (C : ∀ k, StripCircuit (n k) (B k → Lb k) O
     {I : Type*} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ thresholdRate (A.choose (t + 1)) t) (l : ℕ)
     (ν : AdvNoise ((C l).noisyLocalAny (Λ l).blk) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (C 0).ideal ≤ (n 0 + 2 : ℕ) *
+    totalVariationDistance ν.out (C 0).ideal ≤ (n 0 + 2 : ℕ) *
       (thresholdRate (A.choose (t + 1)) t * (p / thresholdRate (A.choose (t + 1)) t) ^
         ((t + 1) ^ l)) := by
-  have h := statDist_le_thresholdRate_pow_of_exRecs (fun k => (C k).noisyLocalAny (Λ k).blk)
+  have h := tvDist_le_thresholdRate_pow_of_exRecs (fun k => (C k).noisyLocalAny (Λ k).blk)
     (fun k => (H k).levelReduction) ht hAt (fun k => (Λ k).exRecPre (H k).e)
     (fun _ _ => subset_rfl) (fun k j => ((Λ k).card_exRecPre_le (H k).e j).trans (hA k j))
     hp0 hp l ν hν

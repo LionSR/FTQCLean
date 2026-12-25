@@ -8,6 +8,7 @@ import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import QICLean.Algebra.Matrix.MatrixAux
 
 /-!
 # The inner product of complex vectors in matrix style
@@ -16,7 +17,9 @@ For vectors `ψ φ : n → ℂ` the inner product, antilinear in the first argum
 `star ψ ⬝ᵥ φ`, and the adjoint of a matrix is `ᴴ`. This file collects the few identities that
 move a matrix or its adjoint across this inner product, the polarization identity on a
 subspace, and the facts about isometries (matrices with `Uᴴ * U = 1`) that the theory of codes
-uses. With these, statements about codes stay in matrix style and never mention a norm.
+uses. With these, statements about codes stay in matrix style and never mention a norm. The
+identity `⟨ψ, A φ⟩ = ⟨Aᴴ ψ, φ⟩` itself is `Matrix.star_dotProduct_mulVec` of the channel library
+(`QICLean.Algebra.Matrix.MatrixAux`).
 
 Two pitfalls of the setting are worth recording. The norm that Lean finds on `n → ℂ` is the
 supremum norm, not the Hilbert-space norm, and `Matrix m n ℂ` carries no norm unless one of
@@ -68,19 +71,14 @@ theorem star_mulVec_dotProduct_mulVec [Fintype m] [Fintype n] [Fintype k] (A : M
   rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, ← dotProduct_mulVec]
 
 /-- `⟨ψ, Aᴴ φ⟩ = ⟨A ψ, φ⟩`. -/
-theorem star_dotProduct_conjTranspose_mulVec [Fintype m] [Fintype n] (A : Matrix m n ℂ)
+theorem star_dotProduct_conjTranspose_mulVec_eq [Fintype m] [Fintype n] (A : Matrix m n ℂ)
     (ψ : n → ℂ) (φ : m → ℂ) : star ψ ⬝ᵥ (Aᴴ *ᵥ φ) = star (A *ᵥ ψ) ⬝ᵥ φ := by
   rw [star_mulVec, dotProduct_mulVec]
-
-/-- `⟨ψ, A φ⟩ = ⟨Aᴴ ψ, φ⟩`. -/
-theorem star_dotProduct_mulVec [Fintype m] [Fintype n] (A : Matrix m n ℂ)
-    (ψ : m → ℂ) (φ : n → ℂ) : star ψ ⬝ᵥ (A *ᵥ φ) = star (Aᴴ *ᵥ ψ) ⬝ᵥ φ := by
-  rw [star_mulVec, conjTranspose_conjTranspose, dotProduct_mulVec]
 
 /-- Conjugate symmetry: the conjugate of `⟨ψ, A φ⟩` is `⟨φ, Aᴴ ψ⟩`. -/
 theorem star_star_dotProduct_mulVec [Fintype m] [Fintype n] (A : Matrix m n ℂ)
     (ψ : m → ℂ) (φ : n → ℂ) : star (star ψ ⬝ᵥ (A *ᵥ φ)) = star φ ⬝ᵥ (Aᴴ *ᵥ ψ) := by
-  rw [star_dotProduct_conjTranspose_mulVec, ← star_dotProduct]
+  rw [star_dotProduct_conjTranspose_mulVec_eq, ← star_dotProduct]
 
 /-- The entry `A i j` is the value of the sesquilinear form of `A` at two basis vectors. -/
 theorem star_single_dotProduct_mulVec_single [Fintype m] [Fintype n] [DecidableEq m]

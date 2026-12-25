@@ -493,15 +493,16 @@ for an encoder `V` with any logical basis type. -/
 theorem toMatrix_blockProd_mul_blockPower' {α : Type*} (M : ι₁ → Pauli ι₂)
     (V : Matrix (ι₂ → F2) α ℂ) :
     toMatrix (blockProd M) * Matrix.blockPower V =
-      (Matrix.piKron fun i => toMatrix (M i) * V).submatrix
-        (Register.blocks fun _ : ι₁ × ι₂ => F2) id := by
-  rw [toMatrix_blockProd, Matrix.blockPower, Matrix.submatrix_mul_equiv, Matrix.piKron_mul]
+      (Matrix.piKronecker fun i => toMatrix (M i) * V).submatrix
+        (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × ι₂ => F2) id := by
+  rw [toMatrix_blockProd, Matrix.blockPower, Matrix.submatrix_mul_equiv, Matrix.piKronecker_mul]
 
 /-- The matrix of a qubit Pauli on `ι₁ × ι₂` in block form. -/
-theorem toMatrix_eq_smul_piKron (Q : Pauli (ι₁ × ι₂)) :
+theorem toMatrix_eq_smul_piKronecker (Q : Pauli (ι₁ × ι₂)) :
     toMatrix Q = phaseChar Q.phase •
-      (Matrix.piKron fun i => toMatrix (blockSlice Q i)).submatrix
-        (Register.blocks fun _ : ι₁ × ι₂ => F2) (Register.blocks fun _ : ι₁ × ι₂ => F2) := by
+      (Matrix.piKronecker fun i => toMatrix (blockSlice Q i)).submatrix
+        (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × ι₂ => F2) (ManyBody.prodBlockConfigEquiv fun _ :
+            ι₁ × ι₂ => F2) := by
   conv_lhs => rw [← scalar_mul_blockProd_blockSlice Q]
   rw [map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, toMatrix_blockProd]
 
@@ -518,18 +519,18 @@ V^{⊗ ι₁} · Q`, with `Q` acting on the logical qubits `ι₁ → κ → F2`
 theorem toMatrix_encodeBlocks_mul_blockPower (z : L.ZeroState) (Q : Pauli (ι₁ × κ)) :
     toMatrix (encodeBlocks L Q) * Matrix.blockPower (L.encoderMatrix z) =
       Matrix.blockPower (L.encoderMatrix z) *
-        (toMatrix Q).submatrix (Register.blocks fun _ : ι₁ × κ => F2).symm
-          (Register.blocks fun _ : ι₁ × κ => F2).symm := by
+        (toMatrix Q).submatrix (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × κ => F2).symm
+          (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × κ => F2).symm := by
   rw [encodeBlocks, map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul,
     Matrix.smul_mul, toMatrix_blockProd_mul_blockPower']
   simp_rw [L.toMatrix_toHom_mul_encoderMatrix z]
-  have hQ : (toMatrix Q).submatrix (Register.blocks fun _ : ι₁ × κ => F2).symm
-      (Register.blocks fun _ : ι₁ × κ => F2).symm =
-        phaseChar Q.phase • Matrix.piKron fun i => toMatrix (blockSlice Q i) := by
-    rw [toMatrix_eq_smul_piKron Q]
+  have hQ : (toMatrix Q).submatrix (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × κ => F2).symm
+      (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × κ => F2).symm =
+        phaseChar Q.phase • Matrix.piKronecker fun i => toMatrix (blockSlice Q i) := by
+    rw [toMatrix_eq_smul_piKronecker Q]
     ext a b
     simp
-  rw [← Matrix.piKron_mul, hQ, Matrix.mul_smul]
+  rw [← Matrix.piKronecker_mul, hQ, Matrix.mul_smul]
   congr 1
 
 end Pauli

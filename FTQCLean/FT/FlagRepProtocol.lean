@@ -161,12 +161,12 @@ theorem flagRepProtocol_statDist_out_le (ht : t ≠ 0) {n : ℕ}
     (ν : AdvNoise (((flagRepProtocol L hd j₀ circ r δ N hFT).toLocated hd
       (flagRepLocations L hd j₀ circ r δ N hFT)).ftCircuit c hdet) I)
     (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) *
+    totalVariationDistance ν.out (pointDist 0) ≤ (n + 2) *
       (thresholdRate ((flagRepExRecSize S L t N r w).choose (t + 1)) t *
         (p / thresholdRate ((flagRepExRecSize S L t N r w).choose (t + 1)) t) ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := flagRepProtocol_levelReduces L hd j₀ circ r δ N hFT c hdet I hp ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   have hc : (0 : ℝ) < (flagRepExRecSize S L t N r w).choose (t + 1) :=
     by exact_mod_cast Nat.choose_pos (succ_le_flagRepExRecSize L hd j₀ N r w)
   have hform := mul_pow_sum_eq_thresholdRate hc ht p 1

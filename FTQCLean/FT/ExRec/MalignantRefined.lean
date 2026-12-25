@@ -800,11 +800,11 @@ theorem malStatDist_out_le_dist (D : (Fin m → F2) → ℝ) (hD : P.IsIdealDist
     [Fintype I] {p₀ θ : ℝ} (hp₀ : 0 < p₀)
     (hθ : ∀ j, ∑ M ∈ P.minMal op j, p₀ ^ M.card ≤ θ * p₀) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ p₀)
     (ν : AdvNoise (P.ftCircuitDist op D hD) I) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out D ≤ (2 * m + n) * (θ / p₀ ^ t * q ^ (t + 1)) := by
+    totalVariationDistance ν.out D ≤ (2 * m + n) * (θ / p₀ ^ t * q ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ :=
     P.malLevelReduces_dist_of_enumerator_le op D hD I hp₀ hθ hq0 hq ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   rw [MBLoc.card_eq] at h
   exact_mod_cast h
 

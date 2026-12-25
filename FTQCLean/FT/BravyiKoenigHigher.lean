@@ -42,8 +42,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Q : QCode (ι → F2)}
 
 /-- Conjugation of an operator supported on `S` by `P†` stays supported on `S`. -/
 theorem isSupportedOn_conjTranspose_toMatrix_mul (P : Pauli ι) {A : Op ι} {S : Finset ι}
-    (hA : A.IsSupportedOn S) :
-    ((Pauli.toMatrix P)ᴴ * A * Pauli.toMatrix P).IsSupportedOn S := by
+    (hA : ManyBody.IsSupportedOn A S) :
+    ManyBody.IsSupportedOn ((Pauli.toMatrix P)ᴴ * A * Pauli.toMatrix P) S := by
   have := isSupportedOn_toMatrix_mul_conjTranspose P⁻¹ hA
   rwa [← Pauli.conjTranspose_toMatrix, Matrix.conjTranspose_conjTranspose] at this
 
@@ -74,10 +74,10 @@ theorem IsLocal.gcomm {U : Op ι} {enl : Finset ι → Finset ι} (hU : IsLocal 
 /-- **Support of a commutator.** If `K` is supported on `T` and locality preserving with
 enlargement `f`, then `[K, R]` is supported on `T ∩ f(supp R)`. -/
 theorem isSupportedOn_gcomm_of_isLocal {K : Op ι} {T : Finset ι} {f : Finset ι → Finset ι}
-    (hK : K.IsSupportedOn T) (hKl : IsLocal K f) (R : Pauli ι) :
-    (BravyiKoenig.gcomm K (Pauli.toMatrix R)).IsSupportedOn (T ∩ f R.support) := by
+    (hK : ManyBody.IsSupportedOn K T) (hKl : IsLocal K f) (R : Pauli ι) :
+    ManyBody.IsSupportedOn (BravyiKoenig.gcomm K (Pauli.toMatrix R)) (T ∩ f R.support) := by
   set r := Pauli.toMatrix R
-  refine Matrix.IsSupportedOn.inter ?_ ?_
+  refine ManyBody.IsSupportedOn.inter ?_ ?_
   · have h : BravyiKoenig.gcomm K r = K * (r * Kᴴ * rᴴ) := by
       simp only [BravyiKoenig.gcomm, Matrix.mul_assoc]
     rw [h]
@@ -103,9 +103,9 @@ variable {𝓟 : Set (Op ι)}
 /-- **The iterated Bravyi–König argument.** -/
 theorem logicalLevel_of_core (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P) :
     ∀ (As : List (Finset ι)) (f : Finset ι → Finset ι) (T : Finset ι) (K : Op ι),
-      Monotone f → IsLogical Q K → IsLocal K f → K.IsSupportedOn T →
+      Monotone f → IsLogical Q K → IsLocal K f → ManyBody.IsSupportedOn K T →
       (∀ A ∈ As, Cleanable Q 𝓟 A) →
-      QCode.Detects Q (supportedOperators (fun _ : ι => F2) (core f As T)) →
+      QCode.Detects Q (ManyBody.supportedOperators (fun _ : ι => F2) (core f As T)) →
       LogicalLevel Q 𝓟 As.length K
   | [], _, _, _, _, hK, _, hT, _, hdet =>
     logicalLevel_zero.2 (exists_smul_of_detectable (hdet hT) hK.preserves)
@@ -132,9 +132,10 @@ operator can be cleaned. If the core region `(A₁ᶜ)⁺ ∩ (A₂ᶜ)⁺⁺ �
 theorem logicalLevel_of_regionList {U : Op ι} {enl : Finset ι → Finset ι}
     (hUl : IsLogical Q U) (hU : IsLocal U enl) (hmono : Monotone enl)
     (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P) (As : List (Finset ι)) (hAs : ∀ A ∈ As, Cleanable Q 𝓟 A)
-    (hdet : QCode.Detects Q (supportedOperators (fun _ : ι => F2) (core enl As Finset.univ))) :
+    (hdet : QCode.Detects Q (ManyBody.supportedOperators (fun _ : ι => F2) (core enl As
+        Finset.univ))) :
     LogicalLevel Q 𝓟 As.length U :=
-  logicalLevel_of_core h𝓟 As enl Finset.univ U hmono hUl hU (Matrix.isSupportedOn_univ U) hAs
+  logicalLevel_of_core h𝓟 As enl Finset.univ U hmono hUl hU (ManyBody.isSupportedOn_univ U) hAs
     hdet
 
 /-! ### Stabilizer codes -/

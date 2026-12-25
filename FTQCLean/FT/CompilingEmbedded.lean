@@ -400,12 +400,12 @@ theorem compiled_budget {T : ℕ} (hT : 0 < T) (U : Fin T → Matrix.unitaryGrou
       (∀ i, ∀ M ∈ w i, M ∈ cliffordTRegisterGates ι) ∧ (∀ i, ((w i).length : ℝ) ≤ g) ∧
       (∑ i, ((w i).length : ℝ) ≤ T * g) ∧
       ∀ ψ : EuclideanSpace ℂ (ι → F2), ‖ψ‖ = 1 →
-        statDist (born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ))
+        totalVariationDistance (born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ))
             (born (circuitOut (List.ofFn fun i =>
               (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε / 2 ∧
         ∀ (D' : (ι → F2) → ℝ) (q pl : ℝ), IsProbDist D' → 0 ≤ q → q ≤ 1 →
           q ≤ pl * ∑ i, ((w i).length : ℝ) → pl * (T * g) < ε / 2 →
-          statDist (fun x => q * D' x +
+          totalVariationDistance (fun x => q * D' x +
               (1 - q) * born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ) x)
             (born (circuitOut (List.ofFn fun i =>
               (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
@@ -469,13 +469,13 @@ theorem embedded_budget_of_compiler {f : ℝ → ℝ}
       (∀ i, ((w i).length : ℝ) ≤ f (ε / (2 * T))) ∧
       (∑ i, ((w i).length : ℝ) ≤ T * f (ε / (2 * T))) ∧
       ∀ ψ : EuclideanSpace ℂ (ι → F2), ‖ψ‖ = 1 →
-        statDist (born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ))
+        totalVariationDistance (born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ))
             (born (circuitOut (List.ofFn fun i =>
               ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                 Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε / 2 ∧
         ∀ (D' : (ι → F2) → ℝ) (q pl : ℝ), IsProbDist D' → 0 ≤ q → q ≤ 1 →
           q ≤ pl * ∑ i, ((w i).length : ℝ) → pl * (T * f (ε / (2 * T))) < ε / 2 →
-          statDist (fun x => q * D' x +
+          totalVariationDistance (fun x => q * D' x +
               (1 - q) * born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ) x)
             (born (circuitOut (List.ofFn fun i =>
               ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
@@ -501,14 +501,14 @@ theorem embedded_compiled_statDist_lt :
         (∀ i, ((w i).length : ℝ) ≤ K * Real.log (2 * T / ε) ^ skExponent) ∧
         (∑ i, ((w i).length : ℝ) ≤ T * (K * Real.log (2 * T / ε) ^ skExponent)) ∧
         ∀ ψ : EuclideanSpace ℂ (ι → F2), ‖ψ‖ = 1 →
-          statDist (born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ))
+          totalVariationDistance (born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ))
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε / 2 ∧
           ∀ (D' : (ι → F2) → ℝ) (q pl : ℝ), IsProbDist D' → 0 ≤ q → q ≤ 1 →
             q ≤ pl * ∑ i, ((w i).length : ℝ) →
             pl * (T * (K * Real.log (2 * T / ε) ^ skExponent)) < ε / 2 →
-            statDist (fun x => q * D' x +
+            totalVariationDistance (fun x => q * D' x +
                 (1 - q) * born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ) x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
@@ -533,14 +533,14 @@ theorem embedded_compiled_statDist_lt_log {A B : ℝ} (h : CliffordTExact.NormEq
         (∀ i, ((w i).length : ℝ) ≤ K * Real.log (2 * T / ε)) ∧
         (∑ i, ((w i).length : ℝ) ≤ T * (K * Real.log (2 * T / ε))) ∧
         ∀ ψ : EuclideanSpace ℂ (ι → F2), ‖ψ‖ = 1 →
-          statDist (born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ))
+          totalVariationDistance (born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ))
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε / 2 ∧
           ∀ (D' : (ι → F2) → ℝ) (q pl : ℝ), IsProbDist D' → 0 ≤ q → q ≤ 1 →
             q ≤ pl * ∑ i, ((w i).length : ℝ) →
             pl * (T * (K * Real.log (2 * T / ε))) < ε / 2 →
-            statDist (fun x => q * D' x +
+            totalVariationDistance (fun x => q * D' x +
                 (1 - q) * born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ) x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :

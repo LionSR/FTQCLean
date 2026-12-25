@@ -157,11 +157,11 @@ theorem isLocalMat_pmat [Fintype Q] [DecidableEq Q] {S : Finset Q} {a b : Q → 
 theorem isLocalMat_onSite [Fintype Q] [DecidableEq Q] (j : Q) (K : Matrix F2 F2 ℂ) :
     IsLocalMat {j} (Qubit.onSite j K) := by
   refine ⟨fun x y ⟨q, hq, hxy⟩ => ?_, fun x y z hz => ?_⟩
-  · rw [Qubit.onSite, piKron_apply]
+  · rw [Qubit.onSite_eq_piKronecker, piKronecker_apply]
     refine prod_eq_zero (mem_univ q) ?_
     have hqj : q ≠ j := fun h => hq (by simp [h])
     rw [Function.update_of_ne hqj, one_apply_ne hxy]
-  · rw [Qubit.onSite, piKron_apply, piKron_apply]
+  · rw [Qubit.onSite_eq_piKronecker, piKronecker_apply, piKronecker_apply]
     refine prod_congr rfl fun i _ => ?_
     by_cases hij : i = j
     · subst hij

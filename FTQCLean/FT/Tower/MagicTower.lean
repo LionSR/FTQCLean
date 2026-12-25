@@ -387,10 +387,10 @@ its input. -/
 theorem magic_statDist_le_of_advNoise {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ}
     (hρ : IsDensity ρ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (anoisyI (ilevel A ρ l) (igood_level hρ l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (A.adaptLaw ρ) ≤
+    totalVariationDistance ν.out (A.adaptLaw ρ) ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   rw [← anoisyI_level_zero_ideal hρ]
-  exact statDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (ilevel A ρ k).B.L) (A := 810)
+  exact tvDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (ilevel A ρ k).B.L) (A := 810)
     (fun k => anoisyI (ilevel A ρ k) (igood_level hρ k))
     (fun k => ilevelReduction (ilevel A ρ k) (igood_level hρ k)) one_ne_zero (by norm_num)
     (fun k j => (wir (ilevel A ρ k).B.nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j
@@ -410,7 +410,9 @@ hypothesis on the levels. -/
 theorem magic_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} (hρ : IsDensity ρ) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (ilevel A ρ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).val x) (A.adaptLaw ρ) ≤
+    totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).val x)
+        (A.adaptLaw
+        ρ) ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   have hg := igood_level hρ l
   let ν' : AdvNoise (anoisyI (ilevel A ρ l) hg) I :=
@@ -657,7 +659,7 @@ physical outcome distribution is within `6 p_th (p / p_th) ^ (2 ^ l)` of the dis
 theorem tInj_statDist_le {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (snoisy (ilevel tInj rhoA l).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (ilevel tInj rhoA l).physLaw (ν.real i).val x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel tInj rhoA l).physLaw (ν.real i).val x)
       (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
         6 * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   have h := magic_statDist_le (A := tInj) isDensity_rhoA hp0 hp l ν hν

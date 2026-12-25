@@ -18,7 +18,7 @@ register `X` (`QCode (∀ i, X i)`, qudits of any local dimensions) and proves t
 definitions are instances.
 
 * The `r`-filter (Definition 10.7) is the orthogonal projector onto `filterSpace C r`, the span of
-  the codewords acted on by errors on at most `r` sites (`siteErrors`).
+  the codewords acted on by errors on at most `r` sites (`ManyBody.weightAtMostOperators`).
 * An ideal decoder (Definition 10.8) is an encoder of `C` together with a quantum channel that
   corrects every error on at most `t` sites of an encoded state (`IsQECCWith`, Definition 2.1). It
   exists exactly when `C` has distance at least `2 t + 1`.
@@ -376,7 +376,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*} [∀ i, F
 /-- **Definition 10.7: the range of the `r`-filter** of the code `C` (Gottesman, p. 166): the
 span of the states `E ψ` with `ψ` a codeword and `E` an error on at most `r` sites. -/
 def filterSpace (C : QCode (∀ i, X i)) (r : ℕ) : QCode (∀ i, X i) :=
-  Submodule.span ℂ {φ | ∃ E ∈ siteErrors X r, ∃ ψ ∈ C, φ = E *ᵥ ψ}
+  Submodule.span ℂ {φ | ∃ E ∈ ManyBody.weightAtMostOperators X r, ∃ ψ ∈ C, φ = E *ᵥ ψ}
 
 /-- **Definition 10.7: the `r`-filter** of the code `C`, eq. (10.6): the orthogonal projector
 onto `filterSpace C r`. -/
@@ -385,21 +385,23 @@ noncomputable def filterProj (C : QCode (∀ i, X i)) (r : ℕ) : Matrix (∀ i,
 
 variable {C : QCode (∀ i, X i)} {r s w : ℕ}
 
-theorem mulVec_mem_filterSpace {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X r)
+theorem mulVec_mem_filterSpace {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈
+    ManyBody.weightAtMostOperators X r)
     {ψ : (∀ i, X i) → ℂ} (hψ : ψ ∈ C) : E *ᵥ ψ ∈ filterSpace C r :=
   Submodule.subset_span ⟨E, hE, ψ, hψ, rfl⟩
 
 /-- Every codeword passes the `r`-filter unchanged (Gottesman, p. 166). -/
 theorem le_filterSpace (C : QCode (∀ i, X i)) (r : ℕ) : C ≤ filterSpace C r := fun ψ hψ => by
-  simpa using mulVec_mem_filterSpace (one_mem_siteErrors r) hψ
+  simpa using mulVec_mem_filterSpace (ManyBody.one_mem_weightAtMostOperators r) hψ
 
 theorem filterSpace_mono (C : QCode (∀ i, X i)) (h : r ≤ s) : filterSpace C r ≤ filterSpace C s :=
-  Submodule.span_mono fun _ ⟨E, hE, ψ, hψ, hφ⟩ => ⟨E, siteErrors_mono h hE, ψ, hψ, hφ⟩
+  Submodule.span_mono fun _ ⟨E, hE, ψ, hψ, hφ⟩ => ⟨E, ManyBody.weightAtMostOperators_mono h hE, ψ,
+      hψ, hφ⟩
 
 /-- The errors on no site are the scalars. -/
 theorem exists_eq_smul_one_of_mem_siteErrors_zero {E : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hE : E ∈ siteErrors X 0) : ∃ c : ℂ, E = c • 1 := by
-  rw [siteErrors_eq_span] at hE
+    (hE : E ∈ ManyBody.weightAtMostOperators X 0) : ∃ c : ℂ, E = c • 1 := by
+  rw [ManyBody.weightAtMostOperators_eq_span] at hE
   induction hE using Submodule.span_induction with
   | mem A hA => exact Matrix.opSupport_eq_empty_iff.mp (Finset.card_eq_zero.mp (Nat.le_zero.mp hA))
   | zero => exact ⟨0, by simp⟩
@@ -422,13 +424,13 @@ theorem filterSpace_zero (C : QCode (∀ i, X i)) : filterSpace C 0 = C := by
 
 /-- An error on `w` sites moves a state through the `r`-filter into the `(r + w)`-filter. -/
 theorem mulVec_mem_filterSpace_add {E : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hE : E ∈ siteErrors X w) {ψ : (∀ i, X i) → ℂ} (hψ : ψ ∈ filterSpace C r) :
+    (hE : E ∈ ManyBody.weightAtMostOperators X w) {ψ : (∀ i, X i) → ℂ} (hψ : ψ ∈ filterSpace C r) :
     E *ᵥ ψ ∈ filterSpace C (r + w) := by
   induction hψ using Submodule.span_induction with
   | mem φ hφ =>
     obtain ⟨F, hF, χ, hχ, rfl⟩ := hφ
     rw [Matrix.mulVec_mulVec]
-    exact mulVec_mem_filterSpace (add_comm w r ▸ mul_mem_siteErrors hE hF) hχ
+    exact mulVec_mem_filterSpace (add_comm w r ▸ ManyBody.mul_mem_weightAtMostOperators hE hF) hχ
   | zero => simp
   | add φ χ _ _ h₁ h₂ =>
     rw [Matrix.mulVec_add]
@@ -457,7 +459,7 @@ theorem filterProj_mul_self (C : QCode (∀ i, X i)) (r : ℕ) :
 
 /-- With an encoder, the `r`-filter space is the span of the corrupted encoded states. -/
 theorem filterSpace_eq_errorRange {L : Type*} [Fintype L] [DecidableEq L] (U : Encoder C L)
-    (r : ℕ) : filterSpace C r = errorRange U.toMatrix (siteErrors X r) := by
+    (r : ℕ) : filterSpace C r = errorRange U.toMatrix (ManyBody.weightAtMostOperators X r) := by
   refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
   · rintro _ ⟨E, hE, ψ, hψ, rfl⟩
     obtain ⟨x, rfl⟩ := U.exists_eq_mulVec hψ
@@ -499,7 +501,7 @@ theorem MapsFilter.comp {op₁ op₂ : Matrix (∀ i, X i) (∀ i, X i) ℂ} {r�
 
 /-- An error on `w` sites maps the `r`-filter space into the `(r + w)`-filter space. -/
 theorem mapsFilter_of_mem_siteErrors {E : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hE : E ∈ siteErrors X w) : MapsFilter C r (r + w) E :=
+    (hE : E ∈ ManyBody.weightAtMostOperators X w) : MapsFilter C r (r + w) E :=
   fun _ hψ => mulVec_mem_filterSpace_add hE hψ
 
 /-- The operators mapping the `r`-filter space into the `s`-filter space, a subspace. -/
@@ -553,7 +555,8 @@ structure IdealDecoder (C : QCode (∀ i, X i)) (t : ℕ) (L : Type) [Fintype L]
   /-- The decoding channel. -/
   dec : KrausFamily (∀ i, X i) L
   /-- The decoder corrects every error on at most `t` sites. -/
-  isQECCWith : IsQECCWith enc.toMatrix dec (siteErrors X t : Set (Matrix (∀ i, X i) _ ℂ))
+  isQECCWith : IsQECCWith enc.toMatrix dec (ManyBody.weightAtMostOperators X t : Set (Matrix (∀ i,
+      X i) _ ℂ))
 
 namespace IdealDecoder
 
@@ -566,18 +569,20 @@ theorem isTP : D.dec.IsTP :=
 
 /-- Every Kraus operator of the ideal decoder acts on a codeword with an error on at most `t`
 sites as a scalar. -/
-theorem exists_scalar {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X t)
+theorem exists_scalar {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ ManyBody.weightAtMostOperators
+    X t)
     (j : D.dec.Index) : ∃ a : ℂ, D.dec.op j * E * D.enc.toMatrix = a • 1 :=
   D.isQECCWith.exists_scalar hE j
 
 theorem exists_scalar_of_le {r : ℕ} (hr : r ≤ t) {E : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hE : E ∈ siteErrors X r) (j : D.dec.Index) :
+    (hE : E ∈ ManyBody.weightAtMostOperators X r) (j : D.dec.Index) :
     ∃ a : ℂ, D.dec.op j * E * D.enc.toMatrix = a • 1 :=
-  D.exists_scalar (siteErrors_mono hr hE) j
+  D.exists_scalar (ManyBody.weightAtMostOperators_mono hr hE) j
 
 /-- **Eq. (10.8):** the ideal decoder corrects an error on at most `t` sites of an encoded state
 and returns the logical state, up to the factor that is the probability of the error. -/
-theorem map_conj {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X t) :
+theorem map_conj {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ ManyBody.weightAtMostOperators X t)
+    :
     ∃ c : ℂ, ∀ ρ : Matrix L L ℂ,
       D.dec.map (E * D.enc.toMatrix * ρ * D.enc.toMatrixᴴ * Eᴴ) = c • ρ :=
   D.isQECCWith.map_conj hE
@@ -585,16 +590,17 @@ theorem map_conj {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErro
 /-- On codewords the operators `Uᴴ E U` of errors on at most `t` sites are scalars (the errors
 are detectable). -/
 theorem exists_conjTranspose_enc_mul_mul_enc {E : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hE : E ∈ siteErrors X t) :
+    (hE : E ∈ ManyBody.weightAtMostOperators X t) :
     ∃ c : ℂ, D.enc.toMatrixᴴ * E * D.enc.toMatrix = c • 1 :=
   exists_conjTranspose_mul_mul_eq_smul_one D.isTP
-    (fun j => by simpa using D.exists_scalar (one_mem_siteErrors t) j) (D.exists_scalar hE)
+    (fun j => by simpa using D.exists_scalar (ManyBody.one_mem_weightAtMostOperators t) j)
+        (D.exists_scalar hE)
 
 /-- **The ideal decoder decodes:** on encoded states it returns the logical state exactly. -/
 theorem map_encode [Nonempty L] (ρ : Matrix L L ℂ) :
     D.dec.map (D.enc.toMatrix * ρ * D.enc.toMatrixᴴ) = ρ := by
   obtain ⟨x₀⟩ := ‹Nonempty L›
-  choose a ha using D.exists_scalar (one_mem_siteErrors t)
+  choose a ha using D.exists_scalar (ManyBody.one_mem_weightAtMostOperators t)
   have ha' : ∀ j, D.dec.op j * D.enc.toMatrix = a j • 1 := fun j => by simpa using ha j
   have h1 := D.dec.map_mul_mul_conjTranspose_eq_smul ha ρ
   rw [conjTranspose_one, Matrix.mul_one, Matrix.one_mul] at h1
@@ -614,7 +620,8 @@ an encoder of a nonzero code, a decoding channel correcting every error on at mo
 exists exactly when the code has distance at least `2 t + 1`. -/
 theorem exists_isQECCWith_iff [Nonempty L] (U : Encoder C L) :
     (∃ dec : KrausFamily (∀ i, X i) L,
-        IsQECCWith U.toMatrix dec (siteErrors X t : Set (Matrix (∀ i, X i) _ ℂ))) ↔
+        IsQECCWith U.toMatrix dec (ManyBody.weightAtMostOperators X t : Set (Matrix (∀ i, X i) _
+            ℂ))) ↔
       DistGE C (2 * t + 1) := by
   rw [distGE_iff_corrects_siteErrors, ← U.isQECC_iff]
   rfl
@@ -786,7 +793,8 @@ is a logical operator conjugated by the encoder satisfies the hypothesis of
 `decodeCorrectWith_of_forall`. -/
 theorem decodeCorrect_of_forall [Nonempty L] {r : ℕ} (hr : r ≤ t) {U : Matrix L L ℂ}
     {op : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (h : ∀ E ∈ siteErrors X r, ∀ k, ∃ a : ℂ, D.dec.op k * op * E * D.enc.toMatrix = a • U) :
+    (h : ∀ E ∈ ManyBody.weightAtMostOperators X r, ∀ k, ∃ a : ℂ, D.dec.op k * op * E *
+        D.enc.toMatrix = a • U) :
     D.DecodeCorrect r U op :=
   decodeCorrectWith_of_forall D.isTP (fun _ hE j => D.exists_scalar_of_le hr hE j)
     (fun v => filterSpace_eq_errorRange D.enc r ▸ filterProj_mulVec_mem C r v) h
@@ -799,9 +807,9 @@ theorem isFTGate_encode [Nonempty L] (U : Matrix L L ℂ) :
   refine ⟨fun r _ ψ _ => ?_, fun r hr => D.decodeCorrect_of_forall (by omega) fun E hE k => ?_⟩
   · simp only [← Matrix.mulVec_mulVec]
     exact le_filterSpace C _ (D.enc.mulVec_mem _)
-  · choose a ha using D.exists_scalar (one_mem_siteErrors t)
+  · choose a ha using D.exists_scalar (ManyBody.one_mem_weightAtMostOperators t)
     obtain ⟨c, hc⟩ := D.exists_conjTranspose_enc_mul_mul_enc
-      (siteErrors_mono (by omega : r ≤ t) hE)
+      (ManyBody.weightAtMostOperators_mono (by omega : r ≤ t) hE)
     refine ⟨a k * c, ?_⟩
     have ha' : D.dec.op k * D.enc.toMatrix = a k • 1 := by simpa using ha k
     calc D.dec.op k * (D.enc.toMatrix * U * D.enc.toMatrixᴴ) * E * D.enc.toMatrix
@@ -825,7 +833,7 @@ theorem isFTPrep_encode (v : L → ℂ) : D.IsFTPrep v (D.enc.toMatrix *ᵥ v) 0
   refine ⟨fun _ => ?_, fun _ k => ?_⟩
   · rw [filterSpace_zero]
     exact D.enc.mulVec_mem v
-  · obtain ⟨a, ha⟩ := D.exists_scalar (one_mem_siteErrors t) k
+  · obtain ⟨a, ha⟩ := D.exists_scalar (ManyBody.one_mem_weightAtMostOperators t) k
     refine ⟨a, ?_⟩
     rw [Matrix.mulVec_mulVec, show D.dec.op k * D.enc.toMatrix = a • 1 by simpa using ha,
       Matrix.smul_mulVec, Matrix.one_mulVec]
@@ -845,7 +853,7 @@ theorem isFTEC_encode_mul_dec (k : D.dec.Index) :
   refine ⟨fun _ ψ => ?_, fun r _ => ?_⟩
   · rw [filterSpace_zero, ← Matrix.mulVec_mulVec]
     exact D.enc.mulVec_mem _
-  · choose a ha using D.exists_scalar (one_mem_siteErrors t)
+  · choose a ha using D.exists_scalar (ManyBody.one_mem_weightAtMostOperators t)
     refine ⟨fun m j => if j = k then a m else 0, fun m => ?_⟩
     have ha' : D.dec.op m * D.enc.toMatrix = a m • 1 := by simpa using ha m
     rw [← Matrix.mul_assoc, ha']

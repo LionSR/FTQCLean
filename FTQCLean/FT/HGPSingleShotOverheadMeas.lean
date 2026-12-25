@@ -43,30 +43,31 @@ decoder of the blocks and of one block, every physical circuit with locations `�
 elementary locations per physical location, at most `K'` physical locations per elementary
 location) together with the read-out locations, every local stochastic law of rate `p` of the
 faulty locations, and every joint adversary. Failure means a wrong measured outcome or a final
-logical error in either sector. -/
-def MeasBound {c b r : ℕ} (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2)
+logical error in either sector. The code is `hgp H H` for any `H : Matrix κ ι F2`. -/
+def MeasBound {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
+    (H : Matrix κ ι F2)
     (S T B s K' : ℕ) (p ε : ℝ) (Ms : ℕ → Matrix (Fin B) (Fin B) F2) : Prop :=
   ∀ (Meas : Finset (Fin (T + 1) × Fin B))
-    (τX : BX (Fin B) c b r → BQ (Fin B) c b r → Fin S)
-    (τZ : BZ (Fin B) c b r → BQ (Fin B) c b r → Fin S)
-    (decS : (BX (Fin B) c b r → F2) → (BX (Fin B) c b r → F2) × (BQ (Fin B) c b r → F2)),
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2)),
     (∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
       Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ)) →
-  ∀ (decS₁ : (KX c b r → F2) → (KX c b r → F2) × (QG c b r → F2)),
+  ∀ (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)),
     (∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
       Terminal (hgpHX H H) (gen H) 5 (decS₁ σ)) →
   ∀ (Λ : Type) [Fintype Λ] [DecidableEq Λ]
-    (effX : Λ → Finset (ExtLoc (BQ (Fin B) c b r) (BX (Fin B) c b r) S T))
-    (effZ : Λ → Finset (ExtLoc (BQ (Fin B) c b r) (BZ (Fin B) c b r) S T)),
+    (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
+    (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T)),
     (∀ l, #(effX l) ≤ s) → (∀ l, #(effZ l) ≤ s) →
     (∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K') →
     (∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K') →
-  ∀ (w : Finset (Λ ⊕ RLoc (Fin B) (QG c b r) T) → ℝ), IsLocalStochastic w (fun _ => p) →
-  ∀ (ad : Finset (Λ ⊕ RLoc (Fin B) (QG c b r) T) →
-      ((ExtLoc (BQ (Fin B) c b r) (BX (Fin B) c b r) S T → F2) ×
-        (RLoc (Fin B) (QG c b r) T → F2)) ×
-      ((ExtLoc (BQ (Fin B) c b r) (BZ (Fin B) c b r) S T → F2) ×
-        (RLoc (Fin B) (QG c b r) T → F2)) → ℝ),
+  ∀ (w : Finset (Λ ⊕ RLoc (Fin B) (Qb κ ι) T) → ℝ), IsLocalStochastic w (fun _ => p) →
+  ∀ (ad : Finset (Λ ⊕ RLoc (Fin B) (Qb κ ι) T) →
+      ((ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T → F2) ×
+        (RLoc (Fin B) (Qb κ ι) T → F2)) ×
+      ((ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T → F2) ×
+        (RLoc (Fin B) (Qb κ ι) T → F2)) → ℝ),
     (∀ ω x, 0 ≤ ad ω x) → (∀ ω, ∑ x, ad ω x = 1) →
     ∑ ω, ∑ x, (if (CircLogicalErrorG (bdiag (hgpHX H H)) τX (fun s => blin (Ms s))
             (bstab (stab H)) decS (restrictTo (ω.toLeft.biUnion effX) x.1.1) ∨
@@ -86,8 +87,8 @@ def MeasBound {c b r : ℕ} (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2)
 /-- **Every circuit with block-linear gates and noisy transversal measurements on `B` blocks of
 `hgp H H` fails with probability at most `ε`** (`MeasBound`), for every sequence of gates `Ms s`
 with at most `a` nonzero entries per row and `d` per column. -/
-def GatesMeasBound {c b r : ℕ} (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2)
-    (S T B a d s K' : ℕ) (p ε : ℝ) : Prop :=
+def GatesMeasBound {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
+    (H : Matrix κ ι F2) (S T B a d s K' : ℕ) (p ε : ℝ) : Prop :=
   ∀ Ms : ℕ → Matrix (Fin B) (Fin B) F2, (∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a) →
     (∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d) → MeasBound H S T B s K' p ε Ms
 

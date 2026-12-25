@@ -63,9 +63,9 @@ Everything after the general theory of `QCode.IsDecoherenceFree` lives in the na
 * `QCode.IsDecoherenceFree.detects`, `QCode.IsDecoherenceFree.mulVec_mem`: a DFS detects its
   errors and is invariant under them.
 * `weightSpace_isDecoherenceFree`, `finrank_weightSpace`, `finrank_weightSpace_two`,
-  `piKron_diagonal_mem`, `collectiveZ_eq`, `exp_smul_collectiveZ_mem`,
+  `piKronecker_diagonal_mem`, `collectiveZ_eq`, `exp_smul_collectiveZ_mem`,
   `weightSpace_map_eq_self`: collective dephasing.
-* `piKron_mulVec_singletPairs`, `singletSpace_isDecoherenceFree`, `finrank_singletSpace`:
+* `piKronecker_mulVec_singletPairs`, `singletSpace_isDecoherenceFree`, `finrank_singletSpace`:
   collective noise on four qubits.
 * `KrausFamily.map_tensorOne_kronecker`, `traceSys_map_tensorOne`, `commute_kronecker_one_iff`:
   noiseless subsystems.
@@ -364,7 +364,7 @@ theorem prod_eq_pow_bitWeight (d : ZMod 2 → ℂ) (x : ι → ZMod 2) :
   have h0 : ∏ i ∈ Finset.univ.filter (fun i ↦ ¬x i = 1), d (x i) =
       d 0 ^ (Fintype.card ι - bitWeight x) := by
     rw [Finset.prod_congr rfl fun i hi ↦ by
-      rw [(Matrix.zmod_two_cases (x i)).resolve_right (Finset.mem_filter.mp hi).2],
+      rw [(F2.eq_zero_or_eq_one (x i)).resolve_right (Finset.mem_filter.mp hi).2],
       Finset.prod_const]
     congr 1
     have := Finset.card_filter_add_card_filter_not (s := Finset.univ) (fun i ↦ x i = 1)
@@ -394,11 +394,11 @@ theorem weightSpace_isDecoherenceFree (w : ℕ) :
 
 omit [DecidableEq ι] in
 /-- A product of diagonal single-qubit operators is diagonal with the product of the entries. -/
-theorem piKron_diagonal (d : ι → ZMod 2 → ℂ) :
-    Matrix.piKron (fun i ↦ diagonal (d i)) = diagonal fun x ↦ ∏ i, d i (x i) := by
+theorem piKronecker_diagonal (d : ι → ZMod 2 → ℂ) :
+    Matrix.piKronecker (fun i ↦ diagonal (d i)) = diagonal fun x ↦ ∏ i, d i (x i) := by
   classical
   ext x y
-  rw [Matrix.piKron_apply]
+  rw [Matrix.piKronecker_apply]
   by_cases hxy : x = y
   · subst hxy
     simp
@@ -412,21 +412,21 @@ theorem piKron_diagonal (d : ι → ZMod 2 → ℂ) :
 omit [DecidableEq ι] in
 /-- **Collective diagonal noise `U^{⊗ n}`** with `U` diagonal (for instance a collective phase
 rotation) is collective dephasing. -/
-theorem piKron_diagonal_mem (d : ZMod 2 → ℂ) :
-    Matrix.piKron (fun _ : ι ↦ diagonal d) ∈ collectiveDephasingOps ι :=
+theorem piKronecker_diagonal_mem (d : ZMod 2 → ℂ) :
+    Matrix.piKronecker (fun _ : ι ↦ diagonal d) ∈ collectiveDephasingOps ι :=
   ⟨fun w ↦ d 0 ^ (Fintype.card ι - w) * d 1 ^ w, by
-    rw [piKron_diagonal]
+    rw [piKronecker_diagonal]
     exact congrArg diagonal (funext fun x ↦ prod_eq_pow_bitWeight d x)⟩
 
 variable (ι) in
 /-- The collective dephasing Hamiltonian `∑_j Z_j`. -/
 noncomputable def collectiveZ : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ :=
-  ∑ j, Matrix.piKron (Function.update (fun _ ↦ (1 : Matrix (ZMod 2) (ZMod 2) ℂ)) j pauliZ)
+  ∑ j, Matrix.piKronecker (Function.update (fun _ ↦ (1 : Matrix (ZMod 2) (ZMod 2) ℂ)) j pauliZ)
 
 /-- `∑_j Z_j` is diagonal with eigenvalue `n - 2 w` on the states of weight `w`. -/
 theorem collectiveZ_eq :
     collectiveZ ι = diagonal fun x ↦ (Fintype.card ι : ℂ) - 2 * bitWeight x := by
-  have hZ : ∀ j, Matrix.piKron (Function.update (fun _ : ι ↦ (1 : Matrix (ZMod 2) (ZMod 2) ℂ))
+  have hZ : ∀ j, Matrix.piKronecker (Function.update (fun _ : ι ↦ (1 : Matrix (ZMod 2) (ZMod 2) ℂ))
       j pauliZ) = diagonal fun x ↦ if x j = 1 then -1 else 1 := by
     intro j
     have : Function.update (fun _ : ι ↦ (1 : Matrix (ZMod 2) (ZMod 2) ℂ)) j pauliZ =
@@ -437,12 +437,12 @@ theorem collectiveZ_eq :
       · subst hij
         simp [pauliZ]
       · simp [Function.update_of_ne hij]
-    rw [this, piKron_diagonal]
+    rw [this, piKronecker_diagonal]
     congr 1
     funext x
     rw [Finset.prod_eq_single j (fun i _ hij ↦ by simp [Function.update_of_ne hij])
       (by simp), Function.update_self]
-    rcases Matrix.zmod_two_cases (x j) with h | h <;> simp [h]
+    rcases F2.eq_zero_or_eq_one (x j) with h | h <;> simp [h]
   rw [collectiveZ, Finset.sum_congr rfl fun j _ ↦ hZ j]
   ext x y
   rw [Matrix.sum_apply]
@@ -468,7 +468,7 @@ def bitWeightEquiv (w : ℕ) :
     rw [bitWeight, this, S.property]⟩
   left_inv x := by
     refine Subtype.ext (funext fun i ↦ ?_)
-    rcases Matrix.zmod_two_cases (x.val i) with h | h <;> simp [h]
+    rcases F2.eq_zero_or_eq_one (x.val i) with h | h <;> simp [h]
   right_inv S := by
     refine Subtype.ext (Finset.ext fun i ↦ ?_)
     by_cases hi : i ∈ S.val <;> simp [hi]
@@ -552,8 +552,8 @@ theorem singlet_det (U : Matrix (ZMod 2) (ZMod 2) ℂ) (x y : ZMod 2) :
     U x 0 * U y 1 - U x 1 * U y 0 = U.det * singlet x y := by
   have hdet : U.det = U 0 0 * U 1 1 - U 0 1 * U 1 0 := Matrix.det_fin_two U
   rw [hdet]
-  rcases Matrix.zmod_two_cases x with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases y with rfl | rfl <;> simp [singlet, ket] <;> ring
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> simp [singlet, ket] <;> ring
 
 theorem mulVec_ket (U : Matrix (ZMod 2) (ZMod 2) ℂ) (c : ZMod 2) : U *ᵥ ket c = fun x ↦ U x c := by
   funext x
@@ -566,19 +566,19 @@ def prodVec (f : ι → ZMod 2 → ℂ) : (ι → ZMod 2) → ℂ :=
   fun x ↦ ∏ i, f i (x i)
 
 /-- A product operator maps a product vector to the product of the images. -/
-theorem piKron_mulVec_prodVec (K : ι → Matrix (ZMod 2) (ZMod 2) ℂ) (f : ι → ZMod 2 → ℂ) :
-    Matrix.piKron K *ᵥ prodVec f = prodVec fun i ↦ K i *ᵥ f i := by
+theorem piKronecker_mulVec_prodVec (K : ι → Matrix (ZMod 2) (ZMod 2) ℂ) (f : ι → ZMod 2 → ℂ) :
+    Matrix.piKronecker K *ᵥ prodVec f = prodVec fun i ↦ K i *ᵥ f i := by
   funext x
-  simp only [mulVec, dotProduct, Matrix.piKron_apply, prodVec, ← Finset.prod_mul_distrib]
+  simp only [mulVec, dotProduct, Matrix.piKronecker_apply, prodVec, ← Finset.prod_mul_distrib]
   exact (Fintype.prod_sum fun i a ↦ K i (x i) a * f i a).symm
 
 /-- A collective operator `U^{⊗ n}` commutes with permutations of the qubits. -/
-theorem piKron_const_mulVec_perm (σ : Equiv.Perm ι) (U : Matrix (ZMod 2) (ZMod 2) ℂ)
+theorem piKronecker_const_mulVec_perm (σ : Equiv.Perm ι) (U : Matrix (ZMod 2) (ZMod 2) ℂ)
     (ψ : (ι → ZMod 2) → ℂ) :
-    Matrix.piKron (fun _ : ι ↦ U) *ᵥ (fun x ↦ ψ (x ∘ σ)) =
-      fun y ↦ (Matrix.piKron (fun _ : ι ↦ U) *ᵥ ψ) (y ∘ σ) := by
+    Matrix.piKronecker (fun _ : ι ↦ U) *ᵥ (fun x ↦ ψ (x ∘ σ)) =
+      fun y ↦ (Matrix.piKronecker (fun _ : ι ↦ U) *ᵥ ψ) (y ∘ σ) := by
   funext y
-  simp only [mulVec, dotProduct, Matrix.piKron_apply]
+  simp only [mulVec, dotProduct, Matrix.piKronecker_apply]
   refine Fintype.sum_equiv (Equiv.arrowCongr σ.symm (Equiv.refl _)) _ _ fun x ↦ ?_
   have : (Equiv.arrowCongr σ.symm (Equiv.refl (ZMod 2))) x = x ∘ σ := by
     funext i
@@ -609,10 +609,10 @@ theorem singletPairs'_eq : singletPairs' = fun x ↦ singletPairs (x ∘ Equiv.s
 
 /-- **The singlet pairs are invariant under collective noise**:
 `U^{⊗ 4} |s⟩_{12}|s⟩_{34} = det(U)² |s⟩_{12}|s⟩_{34}` for every `2 × 2` matrix `U`. -/
-theorem piKron_mulVec_singletPairs (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
-    Matrix.piKron (fun _ : Fin 4 ↦ U) *ᵥ singletPairs = (U.det ^ 2) • singletPairs := by
+theorem piKronecker_mulVec_singletPairs (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
+    Matrix.piKronecker (fun _ : Fin 4 ↦ U) *ᵥ singletPairs = (U.det ^ 2) • singletPairs := by
   conv_lhs => rw [singletPairs_eq]
-  simp only [mulVec_sub, mulVec_add, piKron_mulVec_prodVec]
+  simp only [mulVec_sub, mulVec_add, piKronecker_mulVec_prodVec]
   funext y
   simp only [prodVec, Fin.prod_univ_four, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
     singletPairs]
@@ -623,15 +623,15 @@ theorem piKron_mulVec_singletPairs (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
   ring
 
 /-- The other pairing: `U^{⊗ 4} |s⟩_{13}|s⟩_{24} = det(U)² |s⟩_{13}|s⟩_{24}`. -/
-theorem piKron_mulVec_singletPairs' (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
-    Matrix.piKron (fun _ : Fin 4 ↦ U) *ᵥ singletPairs' = (U.det ^ 2) • singletPairs' := by
-  rw [singletPairs'_eq, piKron_const_mulVec_perm, piKron_mulVec_singletPairs]
+theorem piKronecker_mulVec_singletPairs' (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
+    Matrix.piKronecker (fun _ : Fin 4 ↦ U) *ᵥ singletPairs' = (U.det ^ 2) • singletPairs' := by
+  rw [singletPairs'_eq, piKronecker_const_mulVec_perm, piKronecker_mulVec_singletPairs]
   rfl
 
 variable (ι) in
 /-- The collective errors `U^{⊗ n}`, for all single-qubit operators `U`. -/
 def collectiveOps : Set (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) :=
-  Set.range fun U : Matrix (ZMod 2) (ZMod 2) ℂ ↦ Matrix.piKron fun _ : ι ↦ U
+  Set.range fun U : Matrix (ZMod 2) (ZMod 2) ℂ ↦ Matrix.piKronecker fun _ : ι ↦ U
 
 /-- The span of the two four-qubit singlet-pair states. -/
 def singletSpace : QCode (Fin 4 → ZMod 2) :=
@@ -646,8 +646,8 @@ theorem singletSpace_isDecoherenceFree :
   refine ⟨U.det ^ 2, fun ψ hψ ↦ ?_⟩
   obtain ⟨c, d, rfl⟩ := Submodule.mem_span_pair.mp hψ
   simp only at *
-  rw [mulVec_add, mulVec_smul, mulVec_smul, piKron_mulVec_singletPairs,
-    piKron_mulVec_singletPairs', smul_add, smul_comm c, smul_comm d]
+  rw [mulVec_add, mulVec_smul, mulVec_smul, piKronecker_mulVec_singletPairs,
+    piKronecker_mulVec_singletPairs', smul_add, smul_comm c, smul_comm d]
 
 /-- The two singlet-pair states are linearly independent, so the four-qubit DFS against
 collective noise is two-dimensional: it encodes one qubit. -/

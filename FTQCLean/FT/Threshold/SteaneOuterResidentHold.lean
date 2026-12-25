@@ -20,12 +20,12 @@ abbrev Holds (n : ℕ) := Fin n → Labels
 abbrev HoldPaths {n : ℕ} (l : Holds n) := ∀ k, FinishPath .bit (l k)
 
 theorem wait_matrix (l : Labels) (p : FinishPath .bit l) : finalRows .bit l p = leaves l := by
-  apply congrArg piKron
+  apply congrArg piKronecker
   funext j
   generalize p j = q
   unfold finish at q ⊢
   rw [Layer.kraus_ofOnsite]
-  change piKron (fun i => Bare.matrix (l j i) * (1 : Matrix F2 F2 ℂ)) = _
+  change piKronecker (fun i => Bare.matrix (l j i) * (1 : Matrix F2 F2 ℂ)) = _
   simp
 
 def held {n : ℕ} (l : Holds n) (E : Frames) : Frames :=

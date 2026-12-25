@@ -8,6 +8,7 @@ import FTQCLean.Clifford.Encoding
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.Generators
+import FTQCLean.Stabilizer.GraphState
 
 /-!
 # Counting stabilizer codes and the sharp quantum Gilbert-Varshamov bound
@@ -334,9 +335,6 @@ theorem mapAut_mul_eq_mapAut_mapAut (φ ψ : PauliAut ι) (S : StabCode ι) :
     S.mapAut (φ * ψ) = (S.mapAut ψ).mapAut φ := by
   ext P
   simp [mul_inv_rev]
-
-@[simp] theorem rank_mapAut (φ : PauliAut ι) (S : StabCode ι) : (S.mapAut φ).rank = S.rank :=
-  rank_map _ _ _
 
 /-- Orbit-stabilizer for the action of the Clifford group modulo phases on stabilizer codes:
 since the Clifford group acts transitively on the stabilizers with `r` generators (Gottesman,

@@ -1403,7 +1403,8 @@ noiselessly encoded state `ψ` is within statistical distance `ε (2 + 3 ε)` of
 theorem statDist_readout_le {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 512)
     (N : QNoise (rdC n β m) H q) (hN : N.IsIsometric) (hB : N.BathIndep)
     {ψ : (Fin n → Bool) → ℂ} (hψ : ∑ a, ‖ψ a‖ ^ 2 = 1) (h₀ : H) (hn₀ : ‖h₀‖ = 1) :
-    statDist (outDistQ (readQ (rdC n β m)) (N.evolution (vec 0 (encA m ψ) h₀))) (bornR β ψ) ≤
+    totalVariationDistance (outDistQ (readQ (rdC n β m)) (N.evolution (vec 0 (encA m ψ) h₀)))
+        (bornR β ψ) ≤
       ((1 + rrate m q) ^ n - 1) * (2 + 3 * ((1 + rrate m q) ^ n - 1)) := by
   set v : StateSp (Cfg (rdC n β m).L (rdC n β m).Q) H := vec 0 (encA m ψ) h₀
   have hv1 : ‖v‖ = 1 := by
@@ -1452,7 +1453,7 @@ theorem exists_level_statDist_readout_le (β : Fin n → Bool) {q : ℝ} (hq0 : 
     (hq : q < 1 / 512) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀, ∀ m ≥ m₀, ∀ (N : QNoise (rdC n β m) H q), N.IsIsometric → N.BathIndep →
       ∀ ψ : (Fin n → Bool) → ℂ, ∑ a, ‖ψ a‖ ^ 2 = 1 → ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (outDistQ (readQ (rdC n β m)) (N.evolution (vec 0 (encA m ψ) h₀)))
+        totalVariationDistance (outDistQ (readQ (rdC n β m)) (N.evolution (vec 0 (encA m ψ) h₀)))
           (bornR β ψ) ≤ ε := by
   set g : ℝ → ℝ := fun r => ((1 + r) ^ n - 1) * (2 + 3 * ((1 + r) ^ n - 1))
   have hg : Continuous g := by fun_prop
@@ -1526,7 +1527,7 @@ every location is within statistical distance `ε` of the non-stabilizer distrib
 theorem exists_level_magic_rot {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [Nontrivial H] {θ : ℝ} (hθ : |θ| < 1 / 512) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀, ∀ m ≥ m₀, ∀ h₀ : H, ‖h₀‖ = 1 →
-      statDist (outDistQ (readQ (rdC 1 (fun _ => true) m))
+      totalVariationDistance (outDistQ (readQ (rdC 1 (fun _ => true) m))
         ((rotNoise (H := H) (rdC 1 (fun _ => true) m) θ).evolution (vec 0 (encA m psiA) h₀)))
         (bornR (fun _ => true) psiA) ≤ ε := by
   obtain ⟨m₀, hm₀⟩ := exists_level_statDist_readout_le (H := H) (fun _ : Fin 1 => true)

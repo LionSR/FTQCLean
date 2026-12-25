@@ -874,7 +874,7 @@ theorem _root_.Clifford.transversalH_apply' (s t : ι → F2) :
     Clifford.transversalH ι s t =
       ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι * (-1) ^ (s ⬝ᵥ t).val := by
   classical
-  rw [Clifford.transversalH, Matrix.piKron_apply]
+  rw [Clifford.transversalH, Matrix.piKronecker_apply]
   simp only [Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
     Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
   congr 1

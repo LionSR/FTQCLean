@@ -1031,8 +1031,8 @@ theorem tGate_eq : Clifford.tGate (0 : Fin 1) =
   have ht : ∀ s : Fin 1 → F2, s = t ↔ s 0 = t 0 := fun s =>
     ⟨fun h => h ▸ rfl, fun h => funext fun i => by rw [Fin.fin_one_eq_zero i]; exact h⟩
   have hT : (Clifford.tGate (0 : Fin 1) *ᵥ v) t = tau (t 0) * v t := by
-    simp only [Clifford.tGate, Clifford.rot, Qubit.onSite, Matrix.mulVec, dotProduct,
-      Matrix.piKron_apply, Fin.prod_univ_one, Function.update_self, Qubit.rot,
+    simp only [Clifford.tGate, Clifford.rot, Qubit.onSite_eq_piKronecker, Matrix.mulVec, dotProduct,
+      Matrix.piKronecker_apply, Fin.prod_univ_one, Function.update_self, Qubit.rot,
       Matrix.diagonal_apply]
     rw [Finset.sum_eq_single t]
     · simp [tau, Qubit.rot]

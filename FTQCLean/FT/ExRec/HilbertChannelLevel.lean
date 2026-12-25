@@ -211,10 +211,10 @@ structure GoodDataCh {Φ : Finset (Site n Lk Le Lg)} (r : P.Realization Φ) (j :
   A : (r.rectK j cut).idx → Matrix (B → Rb) (B → Rb) ℂ
   Pf_herm : Pf.IsHermitian
   Pf_idem : Pf * Pf = Pf
-  Pf_local : Matrix.IsSupportedOn (X := fun _ : B => Rb) Pf (Λ.blk j)
-  lead : ∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ (Q k).IsSupportedOn {Λ.lblk k} ∧
+  Pf_local : ManyBody.IsSupportedOn (X := fun _ : B => Rb) Pf (Λ.blk j)
+  lead : ∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ ManyBody.IsSupportedOn (Q k) {Λ.lblk k} ∧
     ∀ a, Q k * (r.ec k).op a = (r.ec k).op a
-  fresh : ∀ b ∈ Λ.blk j, Λ.Fresh j b → (Qi b).IsHermitian ∧ (Qi b).IsSupportedOn {b} ∧
+  fresh : ∀ b ∈ Λ.blk j, Λ.Fresh j b → (Qi b).IsHermitian ∧ ManyBody.IsSupportedOn (Qi b) {b} ∧
     Qi b * P.initState = P.initState
   filt : ∀ σ : Matrix (B → Y) (B → Y) ℂ, (∀ k, Λ.W.cons k = j → Q k * σ = σ) →
     (∀ b ∈ Λ.blk j, Λ.Fresh j b → Qi b * σ = σ) →
@@ -341,11 +341,11 @@ theorem Realization.simLocCh_local (Q : BlockCode Y Lb Rb) (hdec : P.dec = Q.gDe
         rw [← hPP, ← Matrix.mul_assoc, d.rect k, ← mul_kronecker_mul, Matrix.mul_one]
       rw [← hW, hdec]
       refine IsBlockLocal.mul (isBlockLocal_gDec_conj Q ?_)
-        (isBlockLocal_kronecker (Matrix.isSupportedOn_one _) d.Pf_local)
+        (isBlockLocal_kronecker (ManyBody.isSupportedOn_one _) d.Pf_local)
       have h := r.suppOn_pieceK (Λ.W.badBy Bad Φ) j
       rw [r.pieceK_of_not_bad hj] at h
       exact h k
-    · exact isBlockLocal_kronecker (hgate j a) ((Matrix.isSupportedOn_one _).sub d.Pf_local)
+    · exact isBlockLocal_kronecker (hgate j a) ((ManyBody.isSupportedOn_one _).sub d.Pf_local)
 
 variable (Bad) in
 /-- **The realization of the noisy channel circuit `C` with block-local faults that simulates
@@ -583,7 +583,9 @@ theorem mbSimCh_correctL (hff : Λ.FedOrFresh) (hσf : ∀ b, place1 b (Q.filt 0
             filt := fun σ hσ hσi => ?_
             rect := hA }⟩
   · -- the syndrome filter acts on the blocks of the location
-    exact Matrix.isSupportedOn_piKron_ite S fun b => Q.filt (ρ b)
+    exact (show ManyBody.IsSupportedOn (piKronecker fun b ↦ if b ∈ S then Q.filt (ρ b) else 1) S
+        from
+        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
   · -- the filter of a leading EC gadget is Hermitian
     exact Q.isHermitian_place1_conj _ (Q.isHermitian_one_kronecker_filt _)
   · exact isSupportedOn_place1 _ _
@@ -610,11 +612,11 @@ theorem mbSimCh_correctL (hff : Λ.FedOrFresh) (hσf : ∀ b, place1 b (Q.filt 0
       ← mul_kronecker_mul, place1_one, Matrix.one_mul, hσf b]
   · -- the inputs passing the leading and fresh filters decode into the filter of the exRec
     have h1' : (1 : Matrix (B → Lb) (B → Lb) ℂ) =
-        piKron fun b => if b ∈ S then (1 : Matrix Lb Lb ℂ) else 1 := by
-      simp only [ite_self, piKron_one]
+        piKronecker fun b => if b ∈ S then (1 : Matrix Lb Lb ℂ) else 1 := by
+      simp only [ite_self, piKronecker_one]
     rw [h1']
-    change ((piKron fun b => if b ∈ S then (1 : Matrix Lb Lb ℂ) else 1) ⊗ₖ
-      piKron fun b => if b ∈ S then Q.filt (ρ b) else 1) * (Q.gDec B * σ * (Q.gDec B)ᴴ) = _
+    change ((piKronecker fun b => if b ∈ S then (1 : Matrix Lb Lb ℂ) else 1) ⊗ₖ
+      piKronecker fun b => if b ∈ S then Q.filt (ρ b) else 1) * (Q.gDec B * σ * (Q.gDec B)ᴴ) = _
     refine piKron_ite_kronecker_mul_eq _ _ fun b hb => ?_
     rcases hff j b hb with ⟨k, hk, hkb⟩ | hfr
     · -- a fed block
@@ -644,7 +646,7 @@ omit [Fintype Lb] [Fintype Lk] [DecidableEq Lk] in
 theorem freshProj_const_one (Λ : Layout n B Lk) (j : Fin (n + 2)) :
     freshProj Λ (fun _ : B => (1 : Matrix Lb Lb ℂ)) j = 1 := by
   rw [freshProj_eq]
-  simp only [ite_self, piKron_one]
+  simp only [ite_self, piKronecker_one]
 
 omit [Fintype Lk] in
 /-- **A realization of the simulation of a unitary circuit by a code is a realization of the

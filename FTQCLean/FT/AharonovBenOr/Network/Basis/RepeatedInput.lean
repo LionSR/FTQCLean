@@ -122,7 +122,7 @@ theorem bundle_word (z : Wire (grid A S) Q) :
 
 theorem void_bank (D : start → Mat Q S) (a : Wire start Q) (b : Wire start S) :
     bank D a b = 1 := by
-  rw [bank, Matrix.piKron_apply, Fintype.prod_empty]
+  rw [bank, Matrix.piKronecker_apply, Fintype.prod_empty]
 
 theorem read_bundle (c : Coding Q S) (i : (c.read B).Index)
     (N : Act Q (grid B S) start) :
@@ -150,7 +150,7 @@ theorem writer_word (c : Coding Q S) (x : Wire A Q) (β : A → Bool)
   have hm : (bank E * loadWord x) y default = bank E y x := by
     simp [Matrix.mul_apply, loadWord]
   rw [hm]
-  rw [bank, bank, Matrix.piKron_apply, Matrix.piKron_apply]
+  rw [bank, bank, Matrix.piKronecker_apply, Matrix.piKronecker_apply]
   exact prod_congr rfl fun i _ => hh i _
 
 end Entrance

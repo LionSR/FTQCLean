@@ -35,7 +35,7 @@ noncomputable def Gate.circuit (g : Gate) : QuantumCircuit.Circuit (Geometry.sit
     KrausGate (fun _ => F2) (fun _ => F2) :=
   QuantumCircuit.Circuit.ofLayer (Layer.ofOnsite fun i => KrausFamily.single (g.siteOp i))
 
-noncomputable def Gate.matrix (g : Gate) : Matrix Word Word ℂ := piKron g.siteOp
+noncomputable def Gate.matrix (g : Gate) : Matrix Word Word ℂ := piKronecker g.siteOp
 
 /-- Equality of the actual seven-site Kraus matrix, before it acts on any input. -/
 theorem Gate.kraus_eq (g : Gate) (p : g.circuit.Index) :
@@ -46,7 +46,8 @@ theorem Gate.kraus_eq (g : Gate) (p : g.circuit.Index) :
 
 theorem Gate.matrix_fault (i : Wire) (F : Matrix F2 F2 ℂ) :
     (Gate.fault i F).matrix = (onWire i F).val * H := by
-  exact (piKron_mul _ _).symm
+  rw [show (onWire i F).val = Qubit.onSite i F from rfl, Qubit.onSite_eq_piKronecker]
+  exact (piKronecker_mul _ _).symm
 
 theorem hadamard_encoded {ψ : Ket} (hψ : ψ ∈ code.codeSpace) : H *ᵥ ψ ∈ code.codeSpace := by
   rw [← Steane713.map_codeSpace_transversalH]

@@ -235,7 +235,8 @@ theorem hT_phase_statDist_le {I : Type} [Fintype I] (l : ℕ)
     (ν : AdvNoise (pnoisy (ilevel hT rhoA l) (igood_level isDensity_rhoA l)
       (hadK_ilevel hFree_hT rhoA l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate (1 / 100000) 0 x) :
-    statDist ν.out (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
+    totalVariationDistance ν.out (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) /
+        4) ≤
       11 * (towerThreshold * (3 * failBound 51 1 (1 / 100000) 0 / towerThreshold) ^ (2 ^ l)) := by
   have h := adaptive_statDist_le hFree_hT isDensity_rhoA (by norm_num) le_rfl
     three_failBound_lt.le l ν hν

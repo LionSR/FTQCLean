@@ -555,10 +555,10 @@ record), the outcome distribution is within `|L| p_th (p / p_th) ^ (3 ^ l)` of t
 adaptive Born law of the circuit on its input. -/
 theorem universal_statDist_le_of_advNoise {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold)
     (l : ℕ) (ν : AdvNoise (unoisy (ulevel A l) (ugood_level l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.bornLaw ≤
+    totalVariationDistance ν.out A.bornLaw ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (3 ^ l)) := by
   rw [← unoisy_level_zero_ideal]
-  exact statDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (ulevel A k).B.L) (A := 5785)
+  exact tvDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (ulevel A k).B.L) (A := 5785)
     (t := 2) (fun k => unoisy (ulevel A k) (ugood_level k))
     (fun k => ulevelReduction (ulevel A k) (ugood_level k)) two_ne_zero (by norm_num)
     (fun k j => (wir ((ulevel A k).slice 0).nodup).exRec (Le := ELab) (Lg := fun _ => Pos) j
@@ -587,7 +587,7 @@ measurement bases on the decoded record) is within `|L| p_th (p / p_th) ^ (3 ^ l
 adaptive Born law of the circuit. No hypothesis on the levels. -/
 theorem universal_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (pnoisy (ulevel A l) (ugood_level l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (ulevel A l).physLaw (ν.real i).val x) A.bornLaw ≤
+    totalVariationDistance (fun x => ∑ i, ν.w i * (ulevel A l).physLaw (ν.real i).val x) A.bornLaw ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (3 ^ l)) := by
   have hg := ugood_level (A := A) l
   let ν' : AdvNoise (unoisy (ulevel A l) hg) I :=
@@ -1117,12 +1117,13 @@ theorem uline_statDist_le_of_advNoise {N₀ : ℕ} (e₀ : A.C.Q ≃ Fin N₀)
     (h0 : CSSLine.LineNN e₀ A.C.prog) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / BS5Line.lineConstQ)
     (l : ℕ) (ν : AdvNoise (unoisy (ultower A e₀ l).lv (ugood_ultower e₀ l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.bornLaw ≤
+    totalVariationDistance ν.out A.bornLaw ≤
       Fintype.card A.C.L * ((BS5Line.lineConstQ * p) ^ (2 ^ l) / BS5Line.lineConstQ) := by
   have hc : 0 < BS5Line.lineConstQ := zero_lt_one.trans_le BS5Line.one_le_lineConstQ
   have hp1 : p ≤ 1 := hp.trans ((div_le_one hc).mpr BS5Line.one_le_lineConstQ)
   rw [← unoisy_ultower_zero_ideal e₀]
-  exact statDist_out_ideal_le_of_levelReduces_sq (Loc := fun k => (ultower A e₀ k).lv.B.L)
+  exact totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (ultower A e₀
+      k).lv.B.L)
     (fun k => unoisy (ultower A e₀ k).lv (ugood_ultower e₀ k)) hc hp0 hp
     (fun k q hq hqp => ultower_levelReduces e₀ h0 k hq (hqp.trans hp1)) l ν hν
 
@@ -1134,7 +1135,8 @@ theorem uline_statDist_le {N₀ : ℕ} (e₀ : A.C.Q ≃ Fin N₀) (h0 : CSSLine
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / BS5Line.lineConstQ) (l : ℕ)
     (ν : AdvNoise (pnoisy (ultower A e₀ l).lv (ugood_ultower e₀ l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (ultower A e₀ l).lv.physLaw (ν.real i).val x) A.bornLaw ≤
+    totalVariationDistance (fun x => ∑ i, ν.w i * (ultower A e₀ l).lv.physLaw (ν.real i).val x)
+        A.bornLaw ≤
       Fintype.card A.C.L * ((BS5Line.lineConstQ * p) ^ (2 ^ l) / BS5Line.lineConstQ) := by
   have hg := ugood_ultower e₀ l
   let ν' : AdvNoise (unoisy (ultower A e₀ l).lv hg) I :=
@@ -1295,7 +1297,7 @@ theorem uline_localize_toleratesRate (A : UCirc Out) (e : A.C.Q ≃ Fin N) {p : 
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / 10 ^ 27) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (unoisy (ultower (A.loc e) e l).lv (ugood_ultower (A := A.loc e) e l)) I,
-        (∀ L, ν.rate L ≤ p) → statDist ν.out A.bornLaw ≤ ε := by
+        (∀ L, ν.rate L ≤ p) → totalVariationDistance ν.out A.bornLaw ≤ ε := by
   have h := uline_toleratesRate (I := I) (A := A.loc e) e
     (CSSLine.isNN_lineConv A.C e) hp0 hp
   intro ε hε
@@ -1401,7 +1403,8 @@ single-line tower, has probability within `(c p)^(2^l) / c` of `(2 + √2) / 4`.
 theorem mx_uline_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / BS5Line.lineConstQ) (l : ℕ)
     (ν : AdvNoise (unoisy (ultower mxU (Equiv.refl (Fin 2)) l).lv
       (ugood_ultower (A := mxU) (Equiv.refl (Fin 2)) l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (fun x : Bool => (1 + (if x then -1 else 1) * (Real.sqrt 2)⁻¹) / 2) ≤
+    totalVariationDistance ν.out (fun x : Bool => (1 + (if x then -1 else 1) * (Real.sqrt 2)⁻¹) / 2)
+        ≤
       (BS5Line.lineConstQ * p) ^ (2 ^ l) / BS5Line.lineConstQ := by
   have h := uline_statDist_le_of_advNoise (A := mxU) (Equiv.refl (Fin 2))
     (fun x hx a b h hc => by simp only [List.mem_singleton] at hx; subst hx; cases hc) hp0 hp l ν hν

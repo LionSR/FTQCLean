@@ -431,7 +431,7 @@ theorem Trial.distance (t : Chain m w r U) (s : Chain m w r V)
     funext j
     simp [enabled, active]
   rw [Net.noisy, ← ha, two_mul]
-  exact (statDist_triangle _ (Y (active J)) _).trans (add_le_add h₁ h₂)
+  exact (totalVariationDistance_triangle _ (Y (active J)) _).trans (add_le_add h₁ h₂)
 
 end
 

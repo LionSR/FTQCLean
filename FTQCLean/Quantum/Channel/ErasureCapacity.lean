@@ -63,10 +63,10 @@ supported on `T`) as soon as no nontrivial logical operator is supported on `T`:
 of `N̂(S)` supported on `T` lies in `Ŝ` (Gottesman, Theorem 3.4 and Corollary 2.5). -/
 theorem detects_supportedOperators_codeSpace {S : StabCode ι} {T : Finset ι}
     (h : ∀ v : Symp ι F2, Symp.support v ⊆ T → v ∈ Symp.dual S.hat → v ∈ S.hat) :
-    QCode.Detects S.codeSpace (supportedOperators (fun _ : ι ↦ F2) T) := by
+    QCode.Detects S.codeSpace (ManyBody.supportedOperators (fun _ : ι ↦ F2) T) := by
   have hspan := GenPauli.span_toMatrix_support_subset Pauli.phaseChar
     Pauli.isPrimitive_phaseChar_toPhase T
-  have hset : (supportedOperators (fun _ : ι ↦ F2) T : Set (Matrix (ι → F2) (ι → F2) ℂ)) =
+  have hset : (ManyBody.supportedOperators (fun _ : ι ↦ F2) T : Set (Matrix (ι → F2) (ι → F2) ℂ)) =
       (Submodule.span ℂ (Pauli.toMatrix '' {P : Pauli ι | P.support ⊆ T}) : Set _) := by
     rw [hspan]
     rfl
@@ -290,7 +290,7 @@ theorem exists_capacityCode_erasureChannel_fidelity_ge {p : ℝ} (hp : 0 ≤ p) 
     v ∈ Symp.dual S.hat ∧ v ∉ S.hat
   have hgood : ∑ T ∈ univ.filter (fun T : Finset (Fin n) ↦ ¬ bad T), erasureWeight p T ≤
       ∑ T ∈ univ.filter (fun T : Finset (Fin n) ↦
-        QCode.Detects S.codeSpace (supportedOperators (fun _ : Fin n ↦ F2) T)),
+        QCode.Detects S.codeSpace (ManyBody.supportedOperators (fun _ : Fin n ↦ F2) T)),
         erasureWeight p T := by
     refine Finset.sum_le_sum_of_subset_of_nonneg (fun T hT ↦ ?_)
       fun T _ _ ↦ erasureWeight_nonneg hp hp1 T

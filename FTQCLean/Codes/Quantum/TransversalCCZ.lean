@@ -449,8 +449,8 @@ conjugation by `Clifford.transversalCCZ ι` it is supported on
 `Finset.univ ×ˢ S.image Prod.snd`. Consequently, within each of the three blocks, errors remain
 confined to `S.image Prod.snd` and never propagate between distinct qubit indices. -/
 theorem isSupportedOn_conj_transversalCCZ {E : Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ}
-    {S : Finset (Fin 3 × ι)} (hE : E.IsSupportedOn S) :
-    (Clifford.transversalCCZ ι * E * (Clifford.transversalCCZ ι)ᴴ).IsSupportedOn
+    {S : Finset (Fin 3 × ι)} (hE : ManyBody.IsSupportedOn E S) :
+    ManyBody.IsSupportedOn (Clifford.transversalCCZ ι * E * (Clifford.transversalCCZ ι)ᴴ)
       ((Finset.univ : Finset (Fin 3)) ×ˢ (S.image Prod.snd)) := by
   set T : Finset (Fin 3 × ι) := (Finset.univ : Finset (Fin 3)) ×ˢ (S.image Prod.snd)
   let d : (Fin 3 × ι → F2) → ℂ := fun s =>
@@ -494,7 +494,7 @@ theorem isSupportedOn_conj_transversalCCZ {E : Matrix (Fin 3 × ι → F2) (Fin 
 transversal `CCZ` is at most `(S.image Prod.snd).card` (hence at most `#S`). -/
 theorem card_filter_block_conj_transversalCCZ_le
     {E : Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ} {S : Finset (Fin 3 × ι)}
-    (hE : E.IsSupportedOn S) (k : Fin 3) :
+    (hE : ManyBody.IsSupportedOn E S) (k : Fin 3) :
     ((Clifford.transversalCCZ ι * E * (Clifford.transversalCCZ ι)ᴴ).opSupport.filter
       (fun p => p.1 = k)).card ≤ (S.image Prod.snd).card := by
   have hsub := Matrix.opSupport_subset_iff.2 (isSupportedOn_conj_transversalCCZ hE)
@@ -955,7 +955,7 @@ vertices), implementing intra-block transversal logical `CCZ` on the `[[8, 3, 2]
 `quantumReedMuller_0_1_3` (Bluvstein et al., Nature 2023/2025). -/
 noncomputable def transversalAltT :
     Matrix ((Fin 3 → ZMod 2) → F2) ((Fin 3 → ZMod 2) → F2) ℂ :=
-  Matrix.piKron fun x : Fin 3 → ZMod 2 =>
+  Matrix.piKronecker fun x : Fin 3 → ZMod 2 =>
     Qubit.rot (if x 0 + x 1 + x 2 = 0 then Real.pi / 8 else -(Real.pi / 8))
 
 /-- `Cube832.transversalAltT` is unitary. -/

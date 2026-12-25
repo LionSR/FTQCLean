@@ -78,13 +78,13 @@ variable {ι : Type*} [Fintype ι] {X Y : ι → Type*}
 def Matrix.piKronML (X Y : ι → Type*) :
     MultilinearMap (RingHom.id ℂ) (fun i => Matrix (X i) (Y i) ℂ)
       (Matrix (∀ i, X i) (∀ i, Y i) ℂ) where
-  toFun K := Matrix.piKron K
-  map_update_add' K i M N := Matrix.piKron_update_add K i M N
-  map_update_smul' K i c M := Matrix.piKron_update_smul K i c M
+  toFun K := Matrix.piKronecker K
+  map_update_add' K i M N := Matrix.piKronecker_update_add K i M N
+  map_update_smul' K i c M := Matrix.piKronecker_update_smul_eq_smul K i c M
 
 @[simp]
 theorem Matrix.piKronML_apply (K : ∀ i, Matrix (X i) (Y i) ℂ) :
-    Matrix.piKronML X Y K = Matrix.piKron K :=
+    Matrix.piKronML X Y K = Matrix.piKronecker K :=
   rfl
 
 end Multilinear
@@ -117,12 +117,12 @@ theorem blockVecML_apply {Y : Type*} (ψ : B → Y → ℂ) : blockVecML B Y ψ 
 /-- A product operator acts on a product state factor by factor. -/
 theorem piKron_mulVec_blockVec [DecidableEq B] {Y Z : Type*} [Fintype Z] (K : B → Matrix Y Z ℂ)
     (ψ : B → Z → ℂ) :
-    Matrix.piKron K *ᵥ blockVec ψ = blockVec fun a => K a *ᵥ ψ a := by
+    Matrix.piKronecker K *ᵥ blockVec ψ = blockVec fun a => K a *ᵥ ψ a := by
   funext σ
   simp only [Matrix.mulVec, dotProduct, blockVec]
   rw [Fintype.prod_sum]
   refine Finset.sum_congr rfl fun τ _ => ?_
-  rw [Finset.prod_mul_distrib, Matrix.piKron_apply]
+  rw [Finset.prod_mul_distrib, Matrix.piKronecker_apply]
 
 /-- The product of basis states is the basis state of the product configuration. -/
 theorem blockVec_single {Y : Type*} [DecidableEq Y] (τ : B → Y) :
@@ -145,10 +145,10 @@ theorem eq_sum_blockVec [DecidableEq B] {Y : Type*} [Fintype Y] [DecidableEq Y] 
 
 /-- A product operator whose factors are scalar multiples of the identity is the product of the
 scalars times the identity. -/
-theorem piKron_smul_one {Y : Type*} [DecidableEq Y] (c : B → ℂ) :
-    Matrix.piKron (fun a => c a • (1 : Matrix Y Y ℂ)) = (∏ a, c a) • 1 := by
+theorem piKronecker_smul_one {Y : Type*} [DecidableEq Y] (c : B → ℂ) :
+    Matrix.piKronecker (fun a => c a • (1 : Matrix Y Y ℂ)) = (∏ a, c a) • 1 := by
   ext σ τ
-  simp only [Matrix.piKron_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite,
+  simp only [Matrix.piKronecker_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite,
     mul_one, mul_zero]
   by_cases h : σ = τ
   · subst h
@@ -172,18 +172,21 @@ the errors `E_j` of eq. (11.1) (`wt E_j|_{block a} ≤ r_a`). -/
 def blockErrors (X : ι → Type) [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)] (r : B → ℕ) :
     Submodule ℂ (Matrix (B → ∀ i, X i) (B → ∀ i, X i) ℂ) :=
   Submodule.span ℂ
-    {M | ∃ E : B → Matrix (∀ i, X i) (∀ i, X i) ℂ, (∀ a, E a ∈ siteErrors X (r a)) ∧
-      M = Matrix.piKron E}
+    {M | ∃ E : B → Matrix (∀ i, X i) (∀ i, X i) ℂ, (∀ a, E a ∈ ManyBody.weightAtMostOperators X (r
+        a)) ∧
+      M = Matrix.piKronecker E}
 
 omit [DecidableEq B] in
 theorem piKron_mem_blockErrors {r : B → ℕ} {E : B → Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hE : ∀ a, E a ∈ siteErrors X (r a)) : Matrix.piKron E ∈ blockErrors X r :=
+    (hE : ∀ a, E a ∈ ManyBody.weightAtMostOperators X (r a)) : Matrix.piKronecker E ∈ blockErrors X
+        r :=
   Submodule.subset_span ⟨E, hE, rfl⟩
 
 omit [DecidableEq B] in
 theorem blockErrors_mono {r r' : B → ℕ} (h : ∀ a, r a ≤ r' a) :
     blockErrors (B := B) X r ≤ blockErrors X r' :=
-  Submodule.span_mono fun _ ⟨E, hE, hM⟩ => ⟨E, fun a => siteErrors_mono (h a) (hE a), hM⟩
+  Submodule.span_mono fun _ ⟨E, hE, hM⟩ => ⟨E, fun a => ManyBody.weightAtMostOperators_mono (h a)
+      (hE a), hM⟩
 
 /-- The codewords of `C` on the blocks `B`: the span of the products of codewords, a possibly
 entangled state of valid codewords on all blocks (the states `|ψ_j⟩` of eq. (11.1)). -/
@@ -200,7 +203,7 @@ def blockFilterSpace (C : QCode (∀ i, X i)) (r : B → ℕ) : QCode (B → ∀
 /-- The product `⨂ a, Π_{r a}` of the filters on the blocks. -/
 noncomputable def blockFilterProj (C : QCode (∀ i, X i)) (r : B → ℕ) :
     Matrix (B → ∀ i, X i) (B → ∀ i, X i) ℂ :=
-  Matrix.piKron fun a => filterProj C (r a)
+  Matrix.piKronecker fun a => filterProj C (r a)
 
 variable {C : QCode (∀ i, X i)} {r r' : B → ℕ}
 
@@ -236,12 +239,12 @@ theorem blockFilterProj_mulVec_eq_self_iff {Ψ : (B → ∀ i, X i) → ℂ} :
 
 theorem blockFilterProj_mul_self :
     blockFilterProj C r * blockFilterProj C r = blockFilterProj C r := by
-  rw [blockFilterProj, Matrix.piKron_mul]
+  rw [blockFilterProj, Matrix.piKronecker_mul]
   simp only [filterProj_mul_self]
 
 omit [DecidableEq B] in
 theorem blockFilterProj_isHermitian : (blockFilterProj C r).IsHermitian := by
-  rw [Matrix.IsHermitian, blockFilterProj, Matrix.piKron_conjTranspose]
+  rw [Matrix.IsHermitian, blockFilterProj, Matrix.conjTranspose_piKronecker]
   simp only [(filterProj_isHermitian C _).eq]
 
 omit [DecidableEq B] in
@@ -252,14 +255,14 @@ theorem blockFilterSpace_mono (h : ∀ a, r a ≤ r' a) :
 /-- The product encoder of the blocks. -/
 def blockEnc {L : Type} [Fintype L] [DecidableEq L] (U : Encoder C L) (B : Type) [Fintype B] :
     Matrix (B → ∀ i, X i) (B → L) ℂ :=
-  Matrix.piKron fun _ : B => U.toMatrix
+  Matrix.piKronecker fun _ : B => U.toMatrix
 
 variable {L : Type} [Fintype L] [DecidableEq L]
 
 omit [∀ i, DecidableEq (X i)] in
 theorem blockEnc_isometry (U : Encoder C L) : (blockEnc U B)ᴴ * blockEnc U B = 1 := by
-  rw [blockEnc, Matrix.piKron_conjTranspose, Matrix.piKron_mul]
-  simp only [U.isometry, Matrix.piKron_one]
+  rw [blockEnc, Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul]
+  simp only [U.isometry, Matrix.piKronecker_one]
 
 omit [∀ i, DecidableEq (X i)] in
 theorem blockEnc_mulVec_mem_tensorCode (U : Encoder C L) (x : (B → L) → ℂ) :
@@ -291,7 +294,8 @@ theorem blockFilterSpace_eq_errorRange (U : Encoder C L) :
   · rintro _ ⟨φ, hφ, rfl⟩
     rw [← blockVecML_apply]
     refine (blockVecML B _).mem_of_forall_mem_span _
-      (fun a => {ψ | ∃ E ∈ siteErrors X (r a), ∃ x : L → ℂ, ψ = E *ᵥ (U.toMatrix *ᵥ x)})
+      (fun a => {ψ | ∃ E ∈ ManyBody.weightAtMostOperators X (r a), ∃ x : L → ℂ, ψ = E *ᵥ
+          (U.toMatrix *ᵥ x)})
       (fun g hg => ?_) φ fun a => ?_
     · choose E hE x hx using hg
       rw [blockVecML_apply, show g = fun a => E a *ᵥ (U.toMatrix *ᵥ x a) from funext hx,
@@ -382,20 +386,20 @@ variable {C : QCode (∀ i, X i)} {t : ℕ} {L : Type} [Fintype L] [DecidableEq 
 /-- The ideal decoder applied to each block of `B` (the decoders on the right of eq. (10.14)):
 its Kraus operators are the products `⨂ a, dec (k a)`. -/
 def blockDec (B : Type) [Fintype B] [DecidableEq B] : KrausFamily (B → ∀ i, X i) (B → L) :=
-  ⟨B → D.dec.Index, fun k => Matrix.piKron fun a => D.dec.op (k a)⟩
+  ⟨B → D.dec.Index, fun k => Matrix.piKronecker fun a => D.dec.op (k a)⟩
 
 theorem blockDec_op (k : B → D.dec.Index) :
-    (D.blockDec B).op k = Matrix.piKron fun a => D.dec.op (k a) :=
+    (D.blockDec B).op k = Matrix.piKronecker fun a => D.dec.op (k a) :=
   rfl
 
 /-- The ideal decoder on the blocks is a quantum channel. -/
 theorem blockDec_isTP : (D.blockDec B).IsTP := by
-  change ∑ k : B → D.dec.Index, (Matrix.piKron fun a => D.dec.op (k a))ᴴ *
-    Matrix.piKron (fun a => D.dec.op (k a)) = 1
-  simp only [Matrix.piKron_conjTranspose, Matrix.piKron_mul]
-  rw [Matrix.piKron_sum (fun (_ : B) j => (D.dec.op j)ᴴ * D.dec.op j)]
+  change ∑ k : B → D.dec.Index, (Matrix.piKronecker fun a => D.dec.op (k a))ᴴ *
+    Matrix.piKronecker (fun a => D.dec.op (k a)) = 1
+  simp only [Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul]
+  rw [Matrix.sum_piKronecker (fun (_ : B) j => (D.dec.op j)ᴴ * D.dec.op j)]
   have h : ∑ j, (D.dec.op j)ᴴ * D.dec.op j = 1 := D.isTP
-  simp only [h, Matrix.piKron_one]
+  simp only [h, Matrix.piKronecker_one]
 
 /-- The ideal decoder on the blocks corrects every error on at most `t` sites of each block. -/
 theorem blockDec_exists_scalar {r : B → ℕ} (hr : ∀ a, r a ≤ t)
@@ -407,10 +411,11 @@ theorem blockDec_exists_scalar {r : B → ℕ} (hr : ∀ a, r a ≤ t)
     obtain ⟨E, hE, rfl⟩ := hM
     choose c hc using fun a => D.exists_scalar_of_le (hr a) (hE a) (k a)
     refine ⟨∏ a, c a, ?_⟩
-    change Matrix.piKron (fun a => D.dec.op (k a)) * Matrix.piKron E * blockEnc D.enc B = _
-    rw [blockEnc, Matrix.piKron_mul, Matrix.piKron_mul]
+    change Matrix.piKronecker (fun a => D.dec.op (k a)) * Matrix.piKronecker E * blockEnc D.enc B =
+        _
+    rw [blockEnc, Matrix.piKronecker_mul, Matrix.piKronecker_mul]
     simp only [hc]
-    exact piKron_smul_one c
+    exact piKronecker_smul_one c
   | zero => exact ⟨0, by simp⟩
   | add E F _ _ hE hF =>
     obtain ⟨a, ha⟩ := hE
@@ -482,7 +487,7 @@ theorem isFTBlockGate_encode [Nonempty L] (U : Matrix (B → L) (B → L) ℂ) :
       le_trans (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ a)) (by omega)
     have h1 : ∀ j, ∃ a : ℂ, (D.blockDec B).op j * blockEnc D.enc B = a • 1 := fun j => by
       simpa using D.blockDec_exists_scalar (B := B) (r := fun _ => 0) (fun _ => Nat.zero_le _)
-        (piKron_mem_blockErrors fun _ => one_mem_siteErrors 0) j
+        (piKron_mem_blockErrors fun _ => ManyBody.one_mem_weightAtMostOperators 0) j
     obtain ⟨c, hc⟩ := exists_conjTranspose_mul_mul_eq_smul_one (D.blockDec_isTP (B := B)) h1
       (D.blockDec_exists_scalar hr' hE)
     obtain ⟨a, ha⟩ := h1 k
@@ -507,7 +512,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {X : ι → Type} [∀ i, Fin
 
 /-- A product operator on two blocks is the Kronecker product of its two factors. -/
 theorem piKron_fin_two {Y Z : Type*} (K : Fin 2 → Matrix Y Z ℂ) :
-    Matrix.piKron K = Matrix.piKron ![K 0, K 1] := by
+    Matrix.piKronecker K = Matrix.piKronecker ![K 0, K 1] := by
   congr 1
   funext a
   fin_cases a <;> rfl
@@ -519,9 +524,9 @@ pass the filter `r₁ + r₂ + s`:
 def IsGPP₂ (C : QCode (∀ i, X i)) (t : ℕ) (op : Matrix (Fin 2 → ∀ i, X i) (Fin 2 → ∀ i, X i) ℂ)
     (s : ℕ) : Prop :=
   ∀ r₁ r₂ : ℕ, r₁ + r₂ + s ≤ t →
-    Matrix.piKron ![filterProj C (r₁ + r₂ + s), filterProj C (r₁ + r₂ + s)] * op *
-        Matrix.piKron ![filterProj C r₁, filterProj C r₂] =
-      op * Matrix.piKron ![filterProj C r₁, filterProj C r₂]
+    Matrix.piKronecker ![filterProj C (r₁ + r₂ + s), filterProj C (r₁ + r₂ + s)] * op *
+        Matrix.piKronecker ![filterProj C r₁, filterProj C r₂] =
+      op * Matrix.piKronecker ![filterProj C r₁, filterProj C r₂]
 
 namespace IdealDecoder
 
@@ -537,10 +542,10 @@ def IsGCP₂ (U : Matrix (Fin 2 → L) (Fin 2 → L) ℂ)
     (op : Matrix (Fin 2 → ∀ i, X i) (Fin 2 → ∀ i, X i) ℂ) (s : ℕ) : Prop :=
   ∀ r₁ r₂ : ℕ, r₁ + r₂ + s ≤ t →
     ∃ A : Matrix (Fin 2 → D.dec.Index) (Fin 2 → D.dec.Index) ℂ, ∀ k : Fin 2 → D.dec.Index,
-      Matrix.piKron ![D.dec.op (k 0), D.dec.op (k 1)] * op *
-          Matrix.piKron ![filterProj C r₁, filterProj C r₂] =
-        ∑ j, A k j • (U * Matrix.piKron ![D.dec.op (j 0), D.dec.op (j 1)] *
-          Matrix.piKron ![filterProj C r₁, filterProj C r₂])
+      Matrix.piKronecker ![D.dec.op (k 0), D.dec.op (k 1)] * op *
+          Matrix.piKronecker ![filterProj C r₁, filterProj C r₂] =
+        ∑ j, A k j • (U * Matrix.piKronecker ![D.dec.op (j 0), D.dec.op (j 1)] *
+          Matrix.piKronecker ![filterProj C r₁, filterProj C r₂])
 
 /-- **The two-block GPP and GCP are the multi-block properties for two blocks**: a gadget on two
 blocks satisfies eqs. (10.12) and (10.14) exactly when it satisfies `IsFTBlockGate` for the
@@ -549,10 +554,10 @@ theorem isFTBlockGate_fin_two_iff {U : Matrix (Fin 2 → L) (Fin 2 → L) ℂ}
     {op : Matrix (Fin 2 → ∀ i, X i) (Fin 2 → ∀ i, X i) ℂ} {s : ℕ} :
     D.IsFTBlockGate U op s ↔ IsGPP₂ C t op s ∧ D.IsGCP₂ U op s := by
   have hP : ∀ r : Fin 2 → ℕ,
-      blockFilterProj C r = Matrix.piKron ![filterProj C (r 0), filterProj C (r 1)] :=
+      blockFilterProj C r = Matrix.piKronecker ![filterProj C (r 0), filterProj C (r 1)] :=
     fun r => piKron_fin_two _
   have hD : ∀ k : Fin 2 → D.dec.Index, (D.blockDec (Fin 2)).op k =
-      Matrix.piKron ![D.dec.op (k 0), D.dec.op (k 1)] := fun k => piKron_fin_two _
+      Matrix.piKronecker ![D.dec.op (k 0), D.dec.op (k 1)] := fun k => piKron_fin_two _
   have hr : ∀ r₁ r₂ : ℕ, ∑ a, (![r₁, r₂] : Fin 2 → ℕ) a = r₁ + r₂ := fun r₁ r₂ => by
     simp [Fin.sum_univ_two]
   constructor
@@ -603,7 +608,7 @@ product `⨂ i, V i` in which `V i` acts on the `i`-th sites of all blocks (a sp
 `q^m` for `m` blocks of qudits of dimension `q`). -/
 def transversalOp (V : ∀ i, Matrix (B → X i) (B → X i) ℂ) :
     Matrix (B → ∀ i, X i) (B → ∀ i, X i) ℂ :=
-  (Matrix.piKron V).submatrix (colEquiv B X) (colEquiv B X)
+  (Matrix.piKronecker V).submatrix (colEquiv B X) (colEquiv B X)
 
 theorem transversalOp_apply (V : ∀ i, Matrix (B → X i) (B → X i) ℂ) (σ τ : B → ∀ i, X i) :
     transversalOp V σ τ = ∏ i, V i (fun a => σ a i) (fun a => τ a i) :=
@@ -611,19 +616,19 @@ theorem transversalOp_apply (V : ∀ i, Matrix (B → X i) (B → X i) ℂ) (σ 
 
 theorem transversalOp_conjTranspose (V : ∀ i, Matrix (B → X i) (B → X i) ℂ) :
     (transversalOp V)ᴴ = transversalOp fun i => (V i)ᴴ := by
-  rw [transversalOp, Matrix.conjTranspose_submatrix, Matrix.piKron_conjTranspose]
+  rw [transversalOp, Matrix.conjTranspose_submatrix, Matrix.conjTranspose_piKronecker]
   rfl
 
 theorem transversalOp_mul [Fintype B] [DecidableEq B] [DecidableEq ι] [∀ i, Fintype (X i)]
     (V W : ∀ i, Matrix (B → X i) (B → X i) ℂ) :
     transversalOp V * transversalOp W = transversalOp fun i => V i * W i := by
-  rw [transversalOp, transversalOp, Matrix.submatrix_mul_equiv, Matrix.piKron_mul]
+  rw [transversalOp, transversalOp, Matrix.submatrix_mul_equiv, Matrix.piKronecker_mul]
   rfl
 
 @[simp]
 theorem transversalOp_one [Fintype B] [∀ i, DecidableEq (X i)] :
     transversalOp (fun i => (1 : Matrix (B → X i) (B → X i) ℂ)) = 1 := by
-  rw [transversalOp, Matrix.piKron_one, Matrix.submatrix_one_equiv]
+  rw [transversalOp, Matrix.piKronecker_one, Matrix.submatrix_one_equiv]
 
 /-- The transversal operator as a multilinear function of its factors. -/
 def transversalOpML (B : Type) (X : ι → Type) :
@@ -649,23 +654,24 @@ omit [DecidableEq B] [DecidableEq ι] [∀ i, Fintype (X i)] [∀ i, DecidableEq
 error `⨂ a, ⨂ i, e a i` is `⨂ i, (⨂ a, e a i)` (the decomposition `E_j = ⨂ i, E_{ij}` of the proof
 of Proposition 11.1). -/
 theorem piKron_piKron_eq_transversalOp (e : B → ∀ i, Matrix (X i) (X i) ℂ) :
-    Matrix.piKron (fun a => Matrix.piKron (e a)) =
-      transversalOp fun i => (Matrix.piKron fun a => e a i : Matrix (B → X i) (B → X i) ℂ) := by
+    Matrix.piKronecker (fun a => Matrix.piKronecker (e a)) =
+      transversalOp fun i => (Matrix.piKronecker fun a => e a i : Matrix (B → X i) (B → X i) ℂ) :=
+          by
   ext σ τ
   rw [transversalOp_apply]
-  simp only [Matrix.piKron_apply]
+  simp only [Matrix.piKronecker_apply]
   exact Finset.prod_comm
 
 omit [DecidableEq B] in
 /-- The operators on `B → Y` are spanned by the product operators over the blocks. -/
 theorem mem_span_range_piKron {Y : Type} [Finite Y] (M : Matrix (B → Y) (B → Y) ℂ) :
-    M ∈ Submodule.span ℂ (Set.range fun h : B → Matrix Y Y ℂ => Matrix.piKron h) := by
+    M ∈ Submodule.span ℂ (Set.range fun h : B → Matrix Y Y ℂ => Matrix.piKronecker h) := by
   classical
   cases nonempty_fintype Y
   rw [Matrix.matrix_eq_sum_single M]
   refine Submodule.sum_mem _ fun σ _ => Submodule.sum_mem _ fun τ _ => ?_
   rw [show Matrix.single σ τ (M σ τ) = M σ τ • Matrix.single σ τ (1 : ℂ) by
-    rw [Matrix.smul_single, smul_eq_mul, mul_one], Matrix.single_one_eq_piKron]
+    rw [Matrix.smul_single, smul_eq_mul, mul_one], Matrix.single_eq_piKronecker]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
 
 omit [DecidableEq B] in
@@ -676,11 +682,11 @@ theorem transversalOp_mem_blockErrors {T : Finset ι} {G : ∀ i, Matrix (B → 
     (hG : ∀ i ∉ T, G i = 1) : transversalOp G ∈ blockErrors X (fun _ : B => T.card) := by
   classical
   let Gen : ∀ i, Set (Matrix (B → X i) (B → X i) ℂ) := fun i =>
-    if i ∈ T then Set.range fun h : B → Matrix (X i) (X i) ℂ => Matrix.piKron h else {1}
+    if i ∈ T then Set.range fun h : B → Matrix (X i) (X i) ℂ => Matrix.piKronecker h else {1}
   rw [← transversalOpML_apply]
   refine (transversalOpML B X).mem_of_forall_mem_span _ Gen (fun g hg => ?_) G fun i => ?_
   · have hex : ∀ i, ∃ h : B → Matrix (X i) (X i) ℂ,
-        g i = Matrix.piKron fun a => if i ∈ T then h a else 1 := by
+        g i = Matrix.piKronecker fun a => if i ∈ T then h a else 1 := by
       intro i
       by_cases hi : i ∈ T
       · have h1 := hg i
@@ -692,10 +698,13 @@ theorem transversalOp_mem_blockErrors {T : Finset ι} {G : ∀ i, Matrix (B → 
         exact ⟨fun _ => 1, by simp [hi, h1]⟩
     choose h hh using hex
     rw [transversalOpML_apply,
-      show g = fun i => Matrix.piKron fun a => if i ∈ T then h i a else 1 from funext hh,
+      show g = fun i => Matrix.piKronecker fun a => if i ∈ T then h i a else 1 from funext hh,
       ← piKron_piKron_eq_transversalOp fun a i => if i ∈ T then h i a else 1]
     exact piKron_mem_blockErrors fun a =>
-      (Matrix.isSupportedOn_piKron_ite T fun i => h i a).mem_siteErrors le_rfl
+      ManyBody.IsSupportedOn.mem_weightAtMostOperators
+        (ManyBody.piKronecker_mem_supportedOperators (D := T)
+          (m := fun i => if i ∈ T then h i a else 1) fun _ hv =>
+          ite_eq_right_iff.mpr fun h => absurd h hv) le_rfl
   · by_cases hi : i ∈ T
     · simp only [Gen, hi, ↓reduceIte]
       exact mem_span_range_piKron (G i)
@@ -706,12 +715,17 @@ theorem transversalOp_mem_blockErrors {T : Finset ι} {G : ∀ i, Matrix (B → 
 /-- The errors on at most `r` sites are spanned by the product operators that are the identity
 off a set of at most `r` sites. -/
 theorem mem_span_piKron_of_mem_siteErrors {r : ℕ} {E : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hE : E ∈ siteErrors X r) :
+    (hE : E ∈ ManyBody.weightAtMostOperators X r) :
     E ∈ Submodule.span ℂ {M | ∃ S : Finset ι, S.card ≤ r ∧ ∃ b : ∀ i, Matrix (X i) (X i) ℂ,
-      M = Matrix.piKron fun i => if i ∈ S then b i else 1} := by
-  refine (iSup_le fun S => ?_ : siteErrors X r ≤ _) hE
-  rw [supportedOperators_eq_span_piKron]
-  exact Submodule.span_mono fun _ ⟨b, hb⟩ => ⟨S.val, S.property, b, hb.symm⟩
+      M = Matrix.piKronecker fun i => if i ∈ S then b i else 1} := by
+  refine (iSup_le fun S => ?_ : ManyBody.weightAtMostOperators X r ≤ _) hE
+  rw [ManyBody.supportedOperators_toSubmodule_eq_span]
+  refine Submodule.span_mono fun _ ⟨m, hm, hA⟩ => ⟨S.val, S.property, m, hA.trans ?_⟩
+  congr 1
+  funext i
+  split_ifs with h
+  · rfl
+  · exact hm i h
 
 omit [DecidableEq B] in
 /-- **Reduction to product errors** (the step "we can also assume `E_j` is a tensor product" of
@@ -721,7 +735,7 @@ sites of every block `a`. -/
 theorem blockErrors_le_of_forall {r : B → ℕ}
     {P : Submodule ℂ (Matrix (B → ∀ i, X i) (B → ∀ i, X i) ℂ)}
     (h : ∀ S : B → Finset ι, (∀ a, (S a).card ≤ r a) → ∀ e : B → ∀ i, Matrix (X i) (X i) ℂ,
-      (∀ a, ∀ i ∉ S a, e a i = 1) → Matrix.piKron (fun a => Matrix.piKron (e a)) ∈ P) :
+      (∀ a, ∀ i ∉ S a, e a i = 1) → Matrix.piKronecker (fun a => Matrix.piKronecker (e a)) ∈ P) :
     blockErrors X r ≤ P := by
   classical
   refine Submodule.span_le.mpr ?_
@@ -729,11 +743,11 @@ theorem blockErrors_le_of_forall {r : B → ℕ}
   rw [← Matrix.piKronML_apply]
   refine (Matrix.piKronML _ _).mem_of_forall_mem_span P
     (fun a => {M | ∃ S : Finset ι, S.card ≤ r a ∧ ∃ b : ∀ i, Matrix (X i) (X i) ℂ,
-      M = Matrix.piKron fun i => if i ∈ S then b i else 1}) (fun g hg => ?_) E
+      M = Matrix.piKronecker fun i => if i ∈ S then b i else 1}) (fun g hg => ?_) E
     fun a => mem_span_piKron_of_mem_siteErrors (hE a)
   choose S hS b hb using hg
   rw [Matrix.piKronML_apply,
-    show g = fun a => Matrix.piKron fun i => if i ∈ S a then b a i else 1 from funext hb]
+    show g = fun a => Matrix.piKronecker fun i => if i ∈ S a then b a i else 1 from funext hb]
   exact h S hS (fun a i => if i ∈ S a then b a i else 1) fun a i hi => by simp [hi]
 
 /-- **Eq. (11.2)–(11.3):** a faulty transversal gadget `⨂ i, F i V i` after a product error
@@ -741,9 +755,9 @@ theorem blockErrors_le_of_forall {r : B → ℕ}
 `⨂ i, F i V i E_i V iᴴ`, `E_i = ⨂ a, e a i`. -/
 theorem transversalOp_mul_piKron_piKron {V F : ∀ i, Matrix (B → X i) (B → X i) ℂ}
     (hV : ∀ i, (V i)ᴴ * V i = 1) (e : B → ∀ i, Matrix (X i) (X i) ℂ) :
-    transversalOp (fun i => F i * V i) * Matrix.piKron (fun a => Matrix.piKron (e a)) =
+    transversalOp (fun i => F i * V i) * Matrix.piKronecker (fun a => Matrix.piKronecker (e a)) =
       transversalOp (fun i => F i * V i *
-        (Matrix.piKron (fun a => e a i) : Matrix (B → X i) (B → X i) ℂ) * (V i)ᴴ) *
+        (Matrix.piKronecker (fun a => e a i) : Matrix (B → X i) (B → X i) ℂ) * (V i)ᴴ) *
         transversalOp V := by
   rw [piKron_piKron_eq_transversalOp, transversalOp_mul, transversalOp_mul]
   congr 1
@@ -757,12 +771,13 @@ theorem propagated_eq_one {V F : ∀ i, Matrix (B → X i) (B → X i) ℂ}
     (hV : ∀ i, (V i)ᴴ * V i = 1) {Φ : Finset ι} (hF : ∀ i ∉ Φ, F i = 1) {S : B → Finset ι}
     {e : B → ∀ i, Matrix (X i) (X i) ℂ} (he : ∀ a, ∀ i ∉ S a, e a i = 1) :
     ∀ i ∉ Φ ∪ Finset.univ.biUnion S,
-      F i * V i * (Matrix.piKron (fun a => e a i) : Matrix (B → X i) (B → X i) ℂ) * (V i)ᴴ = 1 := by
+      F i * V i * (Matrix.piKronecker (fun a => e a i) : Matrix (B → X i) (B → X i) ℂ) * (V i)ᴴ = 1
+          := by
   intro i hi
   simp only [Finset.mem_union, Finset.mem_biUnion, Finset.mem_univ, true_and, not_or,
     not_exists] at hi
   rw [hF i hi.1, show (fun a => e a i) = fun _ => (1 : Matrix (X i) (X i) ℂ) from
-    funext fun a => he a i (hi.2 a), Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]
+    funext fun a => he a i (hi.2 a), Matrix.piKronecker_one, Matrix.one_mul, Matrix.mul_one]
   exact mul_eq_one_comm.mp (hV i)
 
 omit [DecidableEq B] [Fintype ι] in
@@ -855,16 +870,16 @@ theorem transversal_blockDecodeCorrect [Nonempty L] {V F : ∀ i, Matrix (B → 
     (transversalOp_mem_blockErrors (propagated_eq_one hV hF he)) k
   refine ⟨c, ?_⟩
   change (D.blockDec B).op k * (transversalOp fun i => F i * V i) *
-    Matrix.piKron (fun a => Matrix.piKron (e a)) * blockEnc D.enc B = c • U
+    Matrix.piKronecker (fun a => Matrix.piKronecker (e a)) * blockEnc D.enc B = c • U
   rw [Matrix.mul_assoc ((D.blockDec B).op k), transversalOp_mul_piKron_piKron hV]
   calc (D.blockDec B).op k * (transversalOp (fun i => F i * V i *
-          (Matrix.piKron (fun a => e a i) : Matrix (B → X i) (B → X i) ℂ) * (V i)ᴴ) *
+          (Matrix.piKronecker (fun a => e a i) : Matrix (B → X i) (B → X i) ℂ) * (V i)ᴴ) *
           transversalOp V) * blockEnc D.enc B
       = (D.blockDec B).op k * transversalOp (fun i => F i * V i *
-          (Matrix.piKron (fun a => e a i) : Matrix (B → X i) (B → X i) ℂ) * (V i)ᴴ) *
+          (Matrix.piKronecker (fun a => e a i) : Matrix (B → X i) (B → X i) ℂ) * (V i)ᴴ) *
           (transversalOp V * blockEnc D.enc B) := by simp only [Matrix.mul_assoc]
     _ = ((D.blockDec B).op k * transversalOp (fun i => F i * V i *
-          (Matrix.piKron (fun a => e a i) : Matrix (B → X i) (B → X i) ℂ) * (V i)ᴴ) *
+          (Matrix.piKronecker (fun a => e a i) : Matrix (B → X i) (B → X i) ℂ) * (V i)ᴴ) *
           blockEnc D.enc B) * U := by rw [hU]; simp only [Matrix.mul_assoc]
     _ = c • U := by rw [hc, Matrix.smul_mul, Matrix.one_mul]
 

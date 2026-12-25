@@ -1,0 +1,48 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: One faulty initializer is not two faulty target words (\S4.10--4.13)}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\paragraph{One faulty initializer is not two faulty target words (\S4.10--4.13).}
+The recovery circuit may consume two named complementary-degree
+factories.  A fault budget for this circuit is a budget on the native
+locations, not an assertion about the marginal states of the two outputs.
+Fix the two source alternatives (including the actual flag records and
+traced workspace coordinates).  If the first source has one arbitrary
+initializer replacement and the second initializer prepares its prescribed
+zero dit, the second target column is exactly a scalar times the ideal
+syndrome word.  The full joint column is a coherent sum of one-site Weyl
+operators on the first target, with a common intermediate reference summed
+in the coefficients.  No normalization or independence assertion is needed.
+
+The raw shifts are bounded per addressed target and the complementary
+decoder is charged for the sum of their phase back-actions.  Since the
+clean source contributes neither a shift nor a phase, its presence consumes
+none of the second bound.  The resulting data translations are supported
+on the first target's addressed coordinate, with the two banks and live
+reference still in the output.  This statement starts with an encoded
+input and a clean second recovery half.  It does not justify treating two
+arbitrary faulty sources as a single fault, replacing a dirty reserve by
+a clean one, or reducing overlapping extended rectangles.
+
+\paragraph{Diagnostic outside the one-fault hypothesis.}
+At the seven nonzero points $1,\ldots,7$ in $\mathbb F_{11}$, choose
+shifts $X^2$ and $X^{10}$ on the selected terminal idles at points
+$5$ and $6$ in distinct otherwise ideal factories.  The appended Fourier
+rotations turn these into $Z^9$ and $Z^7$.  At radius one the resulting
+phase-half shift $(0,0,0,0,2,10,0)$ is accepted with leader
+$(0,0,0,0,0,0,3)$.  The residual degree-four word has value $2$
+at zero. Interpolation gives a logical phase $\chi(-2x(0))$ on every
+degree-at-most-two input polynomial $x$, which a test on logical zero
+alone cannot distinguish from the ideal action.  These two replacements
+are outside the initializer-only hypothesis.  The field calculation
+and its placement in the native schedule are a diagnostic, not an
+integrated Lean replay of the faulty two-source circuit.
+
+\end{document}

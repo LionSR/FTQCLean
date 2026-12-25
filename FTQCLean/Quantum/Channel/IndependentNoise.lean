@@ -26,7 +26,9 @@ identity in the diamond norm, `‖E_i - I‖_◇ ≤ ε`, for general (not only 
   remainder `Gᴴ G`, whose rows give the other operators. This gives better constants than the
   book's, from which the book's statement follows.
 * **Theorem 1.1.** The independent channel is close to a `t`-site error map, built as in the
-  book from the decompositions of Lemma 1.3.
+  book from the decompositions of Lemma 1.3, with a weaker bound than the printed one; the
+  printed statement is `theorem_1_1` (`FTQCLean.Quantum.Channel.IndependentNoiseBook`), which
+  derives it from the bound here.
 
 ## Book errata and gaps
 
@@ -63,9 +65,9 @@ identity in the diamond norm, `‖E_i - I‖_◇ ≤ ε`, for general (not only 
 * `truncFamily`, `isSiteErrors_truncFamily`: the approximating `t`-site error map.
 * `exists_siteErrors_approx`: **Theorem 1.1** from per-site Kraus decompositions,
   `‖E - F‖_◇ ≤ (1 + (1 + a)^n) ∑_{j > t} C(n, j) (a + b)^j`.
-* `theorem_1_1`, `theorem_1_1_choose`, `theorem_1_1_qubit`: **Theorem 1.1** with the constants
-  of Lemma 1.3; for qubits, `‖E - F‖_◇ ≤ (1 + (1 + 3ε)^n) C(n, t + 1) (4eε)^(t+1)` when
-  `ε ≤ 1/3` and `4ε(n - t - 1) ≤ t + 1`.
+* `exists_siteErrors_approx_of_card_le`, `exists_siteErrors_approx_choose_of_card_le`: the bound
+  of `exists_siteErrors_approx` with the constants of Lemma 1.3, for sites of dimension at most
+  `D`; the second under the hypothesis of Lemma 1.2 (b).
 -/
 
 open Matrix
@@ -105,7 +107,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {X : ι → Type} [∀ i, Fin
 /-- An independent channel splits as the sum over the sets `S` of sites of the products of the
 deviations `E_i - I` on `S` and the identity elsewhere (Gottesman, eqs. (2.45)-(2.47)). -/
 theorem map_pi_eq_sum_piMap (K : ∀ i, KrausFamily (X i) (X i)) :
-    (KrausFamily.pi K).map = ∑ S : Finset ι,
+    (ManyBody.prodFamily K).map = ∑ S : Finset ι,
       piMap (S.piecewise (fun i => (K i).map - LinearMap.id) fun _ => LinearMap.id) := by
   rw [map_pi_eq_piMap]
   have h : (fun i => (K i).map) = (fun i => (K i).map - LinearMap.id) + fun _ => LinearMap.id := by
@@ -118,15 +120,15 @@ theorem map_pi_eq_sum_piMap (K : ∀ i, KrausFamily (X i) (X i)) :
 a `t`-site error map. -/
 theorem isSiteErrors_pi_piecewise (K : ∀ i, KrausFamily (X i) (X i)) {S : Finset ι} {t : ℕ}
     (hS : S.card ≤ t) :
-    (KrausFamily.pi (S.piecewise K fun _ => KrausFamily.single 1)).IsSiteErrors t := by
-  refine KrausFamily.isSiteErrors_pi hS fun i hi => ?_
+    (ManyBody.prodFamily (S.piecewise K fun _ => KrausFamily.single 1)).IsSiteErrors t := by
+  refine KrausFamily.isSiteErrors_prodFamily hS fun i hi => ?_
   have h : S.piecewise K (fun _ => KrausFamily.single 1) i = KrausFamily.single 1 :=
     Finset.piecewise_eq_of_notMem _ _ _ hi
   rw [h]
   exact fun _ => ⟨1, by simp⟩
 
 theorem map_pi_piecewise (K : ∀ i, KrausFamily (X i) (X i)) (S : Finset ι) :
-    (KrausFamily.pi (S.piecewise K fun _ => KrausFamily.single 1)).map =
+    (ManyBody.prodFamily (S.piecewise K fun _ => KrausFamily.single 1)).map =
       piMap (S.piecewise (fun i => (K i).map) fun _ => LinearMap.id) := by
   rw [map_pi_eq_piMap]
   congr 1
@@ -155,7 +157,8 @@ deviations `E_i - I` on a set of at most `t` sites (and the identity elsewhere) 
 combination of `t`-site error maps, so a code correcting `t`-site errors undoes it up to a
 scalar. -/
 theorem piMap_deviation_mem_correctedMaps {k : Type} [Fintype k] {V : Matrix (∀ i, X i) k ℂ}
-    {D : KrausFamily (∀ i, X i) k} {t : ℕ} (hD : IsQECCWith V D (siteErrors X t))
+    {D : KrausFamily (∀ i, X i) k} {t : ℕ} (hD : IsQECCWith V D (ManyBody.weightAtMostOperators X
+        t))
     (K : ∀ i, KrausFamily (X i) (X i)) {S : Finset ι} (hS : S.card ≤ t) :
     piMap (S.piecewise (fun i => (K i).map - LinearMap.id) fun _ => LinearMap.id) ∈
       correctedMaps V D := by
@@ -206,8 +209,9 @@ theorem diamondNorm_logical_sub_id_le {K : ∀ i, KrausFamily (X i) (X i)} (hK :
     {ε : ℝ} (hε0 : 0 ≤ ε) (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ ε) {t : ℕ}
     (hεt : ((Fintype.card ι : ℝ) - t - 1) * ε ≤ t + 1)
     {k : Type} [Fintype k] [DecidableEq k] {V : Matrix (∀ i, X i) k ℂ} (hV : Vᴴ * V = 1)
-    {D : KrausFamily (∀ i, X i) k} (hD : IsQECCWith V D (siteErrors X t)) :
-    diamondNorm (D.map ∘ₗ (KrausFamily.pi K).map ∘ₗ (KrausFamily.single V).map - LinearMap.id) ≤
+    {D : KrausFamily (∀ i, X i) k} (hD : IsQECCWith V D (ManyBody.weightAtMostOperators X t)) :
+    diamondNorm (D.map ∘ₗ (ManyBody.prodFamily K).map ∘ₗ (KrausFamily.single V).map - LinearMap.id)
+        ≤
       2 * ((Fintype.card ι).choose (t + 1) * (Real.exp 1 * ε) ^ (t + 1)) := by
   set δ := (Fintype.card ι).choose (t + 1) * (Real.exp 1 * ε) ^ (t + 1) with hδ
   have hδ0 : 0 ≤ δ := by positivity
@@ -216,7 +220,7 @@ theorem diamondNorm_logical_sub_id_le {K : ∀ i, KrausFamily (X i) (X i)} (hK :
     with hT
   set F := ∑ S ∈ Finset.univ.filter (fun S : Finset ι => S.card ≤ t), T S with hF
   set G := ∑ S ∈ Finset.univ.filter (fun S : Finset ι => ¬ S.card ≤ t), T S with hG
-  have hEFG : (KrausFamily.pi K).map = F + G := by
+  have hEFG : (ManyBody.prodFamily K).map = F + G := by
     rw [map_pi_eq_sum_piMap, Finset.sum_filter_add_sum_filter_not]
   -- the part with more than `t` deviations is small (eqs. (2.50)-(2.52))
   have hGle : diamondNorm G ≤ δ := by
@@ -242,7 +246,7 @@ theorem diamondNorm_logical_sub_id_le {K : ∀ i, KrausFamily (X i) (X i)} (hK :
     rw [KrausFamily.effect_single, hV]
   have hDFV : D.map ∘ₗ F ∘ₗ Vm = c • LinearMap.id :=
     LinearMap.ext fun ρ => by simp [Vm, KrausFamily.map_single, hc]
-  have hsplit : D.map ∘ₗ (KrausFamily.pi K).map ∘ₗ Vm - LinearMap.id =
+  have hsplit : D.map ∘ₗ (ManyBody.prodFamily K).map ∘ₗ Vm - LinearMap.id =
       (c - 1) • LinearMap.id + D.map ∘ₗ G ∘ₗ Vm := by
     rw [hEFG, LinearMap.add_comp, LinearMap.comp_add, hDFV, sub_smul, one_smul]
     abel
@@ -254,7 +258,7 @@ theorem diamondNorm_logical_sub_id_le {K : ∀ i, KrausFamily (X i) (X i)} (hK :
     exact (mul_le_mul hGle (diamondNorm_map_le_one hVm) (diamondNorm_nonneg _) hδ0).trans_eq
       (mul_one δ)
   rcases isEmpty_or_nonempty k with hk | hk
-  · have h0 : D.map ∘ₗ (KrausFamily.pi K).map ∘ₗ Vm - LinearMap.id = 0 :=
+  · have h0 : D.map ∘ₗ (ManyBody.prodFamily K).map ∘ₗ Vm - LinearMap.id = 0 :=
       LinearMap.ext fun ρ => Subsingleton.elim _ _
     rw [h0, diamondNorm_zero]
     positivity
@@ -264,8 +268,8 @@ theorem diamondNorm_logical_sub_id_le {K : ∀ i, KrausFamily (X i) (X i)} (hK :
     set ρ : Matrix k k ℂ := single a a 1
     have hρ1 : rectangularTraceNorm ρ = 1 := rectangularTraceNorm_single_one_eq_one a a
     have htrρ : ρ.trace = 1 := by simp [ρ]
-    have htr : (D.map ((KrausFamily.pi K).map (Vm ρ))).trace = 1 := by
-      rw [KrausFamily.trace_map hD.isTP, KrausFamily.trace_map (KrausFamily.isTP_pi hK),
+    have htr : (D.map ((ManyBody.prodFamily K).map (Vm ρ))).trace = 1 := by
+      rw [KrausFamily.trace_map hD.isTP, KrausFamily.trace_map (KrausFamily.IsTP.prodFamily hK),
         KrausFamily.trace_map hVm, htrρ]
     have htrG : ((D.map ∘ₗ G ∘ₗ Vm) ρ).trace = 1 - c := by
       have h := congrArg (fun L => (L ρ).trace) hsplit
@@ -830,9 +834,10 @@ theorem prod_ite_eq_mul (T : Finset ι) (f g : ι → ℂ) :
 omit [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)] in
 /-- The product of sums of single-site operators expands over the sets of sites. -/
 theorem piKron_add_eq_sum (P Q : ∀ i, Matrix (X i) (X i) ℂ) :
-    piKron (fun i => P i + Q i) = ∑ T : Finset ι, piKron fun i => if i ∈ T then P i else Q i := by
+    piKronecker (fun i => P i + Q i) = ∑ T : Finset ι, piKronecker fun i => if i ∈ T then P i else
+        Q i := by
   ext x y
-  simp only [piKron_apply, Matrix.add_apply, Matrix.sum_apply]
+  simp only [piKronecker_apply, Matrix.add_apply, Matrix.sum_apply]
   rw [Fintype.prod_add]
   refine Finset.sum_congr rfl fun T _ => ?_
   exact (prod_ite_eq_mul T (fun i => P i (x i) (y i)) fun i => Q i (x i) (y i)).symm.trans
@@ -840,10 +845,10 @@ theorem piKron_add_eq_sum (P Q : ∀ i, Matrix (X i) (X i) ℂ) :
 
 /-- `⨂ i, (X ↦ Bᵢ X Bᵢᴴ)` is `X ↦ (⨂ Bᵢ) X (⨂ Bᵢ)ᴴ`. -/
 theorem piMap_sandwich (B : ∀ i, Matrix (X i) (X i) ℂ) :
-    piMap (fun i => sandwich (B i) (B i)) = sandwich (piKron B) (piKron B) := by
+    piMap (fun i => sandwich (B i) (B i)) = sandwich (piKronecker B) (piKronecker B) := by
   refine linearMap_ext_single fun x y => ?_
-  rw [piMap_single, sandwich_apply, Matrix.single_one_eq_piKron, piKron_conjTranspose,
-    piKron_mul, piKron_mul]
+  rw [piMap_single, sandwich_apply, Matrix.single_eq_piKronecker, conjTranspose_piKronecker,
+    piKronecker_mul, piKronecker_mul]
   rfl
 
 theorem sandwich_sub_sandwich {k l : Type} [Fintype k] (M M' : Matrix l k ℂ) :
@@ -864,8 +869,8 @@ noncomputable def truncFamily (B : ∀ i, KrausFamily (X i) (X i))
     (M' : Finset ι → Matrix (∀ i, X i) (∀ i, X i) ℂ) (t : ℕ) :
     KrausFamily (∀ i, X i) (∀ i, X i) :=
   ⟨Σ S : {S : Finset ι // S.card ≤ t},
-      (KrausFamily.pi (S.val.piecewise B fun _ => KrausFamily.single 1)).Index,
-    fun p => (KrausFamily.pi (p.1.val.piecewise B fun _ => KrausFamily.single 1)).op p.2 *
+      (ManyBody.prodFamily (S.val.piecewise B fun _ => KrausFamily.single 1)).Index,
+    fun p => (ManyBody.prodFamily (p.1.val.piecewise B fun _ => KrausFamily.single 1)).op p.2 *
       M' p.1.val⟩
 
 theorem map_truncFamily (B : ∀ i, KrausFamily (X i) (X i))
@@ -876,7 +881,7 @@ theorem map_truncFamily (B : ∀ i, KrausFamily (X i) (X i))
   refine LinearMap.ext fun ρ => ?_
   rw [KrausFamily.map_apply]
   change ∑ p : (Σ S : {S : Finset ι // S.card ≤ t},
-      (KrausFamily.pi (S.val.piecewise B fun _ => KrausFamily.single 1)).Index), _ = _
+      (ManyBody.prodFamily (S.val.piecewise B fun _ => KrausFamily.single 1)).Index), _ = _
   rw [Fintype.sum_sigma, LinearMap.sum_apply,
     Finset.sum_subtype (Finset.univ.filter (fun S : Finset ι => S.card ≤ t))
       (p := fun S : Finset ι => S.card ≤ t) (fun S => by simp)]
@@ -888,10 +893,11 @@ theorem map_truncFamily (B : ∀ i, KrausFamily (X i) (X i))
 
 theorem isSiteErrors_truncFamily (B : ∀ i, KrausFamily (X i) (X i))
     {M' : Finset ι → Matrix (∀ i, X i) (∀ i, X i) ℂ} {t : ℕ}
-    (hM' : ∀ S : Finset ι, M' S ∈ siteErrors X (t - S.card)) :
+    (hM' : ∀ S : Finset ι, M' S ∈ ManyBody.weightAtMostOperators X (t - S.card)) :
     (truncFamily B M' t).IsSiteErrors t := by
   rintro ⟨⟨S, hS⟩, J⟩
-  have h := mul_mem_siteErrors (isSiteErrors_pi_piecewise B (le_refl S.card) J) (hM' S)
+  have h := ManyBody.mul_mem_weightAtMostOperators (isSiteErrors_pi_piecewise B (le_refl S.card) J)
+      (hM' S)
   rwa [Nat.add_sub_cancel' hS] at h
 
 /-- `∑_{T ≠ ∅} a^{|T|} = (1 + a)^n - 1`. -/
@@ -921,7 +927,7 @@ theorem exists_siteErrors_approx {K : ∀ i, KrausFamily (X i) (X i)} (hK : ∀ 
       (∀ ρ, (K i).map ρ = A₀ * ρ * A₀ᴴ + ∑ j, A j * ρ * (A j)ᴴ) ∧
       ‖A₀ - 1‖ ≤ a ∧ ∑ j, ‖A j‖ ^ 2 ≤ b) (t : ℕ) :
     ∃ F : KrausFamily (∀ i, X i) (∀ i, X i), F.IsSiteErrors t ∧
-      diamondNorm ((KrausFamily.pi K).map - F.map) ≤
+      diamondNorm ((ManyBody.prodFamily K).map - F.map) ≤
         (1 + (1 + a) ^ Fintype.card ι) *
           ∑ j ∈ Finset.Ico (t + 1) (Fintype.card ι + 1),
             ((Fintype.card ι).choose j : ℝ) * (a + b) ^ j := by
@@ -941,24 +947,28 @@ theorem exists_siteErrors_approx {K : ∀ i, KrausFamily (X i) (X i)} (hK : ∀ 
     simp [hmap i, ℬ, 𝒜, L, KrausFamily.map_apply, add_comm]
   let Δ : Finset ι → ∀ i, Matrix (X i) (X i) ℂ := fun S i => if i ∈ S then 0 else A₀ i - 1
   let N : Finset ι → Finset ι → Matrix (∀ i, X i) (∀ i, X i) ℂ :=
-    fun S T => piKron fun i => if i ∈ T then Δ S i else 1
+    fun S T => piKronecker fun i => if i ∈ T then Δ S i else 1
   let M : Finset ι → Matrix (∀ i, X i) (∀ i, X i) ℂ :=
-    fun S => piKron fun i => if i ∈ S then 1 else A₀ i
+    fun S => piKronecker fun i => if i ∈ S then 1 else A₀ i
   let M' : Finset ι → Matrix (∀ i, X i) (∀ i, X i) ℂ :=
     fun S => ∑ T ∈ Finset.univ.filter (fun T : Finset ι => T.card ≤ t - S.card), N S T
   let T' : Finset ι → (Matrix (∀ i, X i) (∀ i, X i) ℂ →ₗ[ℂ] Matrix (∀ i, X i) (∀ i, X i) ℂ) :=
     fun S => piMap (S.piecewise ℬ fun _ => LinearMap.id)
   refine ⟨truncFamily L M' t, isSiteErrors_truncFamily L fun S => ?_, ?_⟩
   · refine Submodule.sum_mem _ fun T hT => ?_
-    exact (isSupportedOn_piKron_ite T _).mem_siteErrors (Finset.mem_filter.mp hT).2
+    exact ManyBody.IsSupportedOn.mem_weightAtMostOperators
+      (ManyBody.piKronecker_mem_supportedOperators (D := T)
+        (m := fun i => if i ∈ T then Δ S i else 1) fun _ hv =>
+          ite_eq_right_iff.mpr fun h => absurd h hv)
+      (Finset.mem_filter.mp hT).2
   -- the expansion of the channel
   have hMN : ∀ S, M S = ∑ T, N S T := fun S => by
     rw [← piKron_add_eq_sum]
-    change piKron (fun i => if i ∈ S then 1 else A₀ i) = _
+    change piKronecker (fun i => if i ∈ S then 1 else A₀ i) = _
     congr 1
     funext i
     by_cases hi : i ∈ S <;> simp [Δ, hi]
-  have hE : (KrausFamily.pi K).map = ∑ S : Finset ι, T' S ∘ₗ sandwich (M S) (M S) := by
+  have hE : (ManyBody.prodFamily K).map = ∑ S : Finset ι, T' S ∘ₗ sandwich (M S) (M S) := by
     rw [map_pi_eq_piMap, hKAB, ← piMapMultilinear_apply, MultilinearMap.map_add_univ]
     refine Finset.sum_congr rfl fun S _ => ?_
     rw [piMapMultilinear_apply, ← piMap_sandwich, piMap_comp]
@@ -1115,17 +1125,18 @@ theorem exists_siteErrors_approx {K : ∀ i, KrausFamily (X i) (X i)} (hK : ∀ 
       le_mul_of_one_le_left (by positivity) (by linarith)
     linarith
 
-/-- **Gottesman, Theorem 1.1** (sites of dimension at most `D`, explicit constants). Let
+/-- **The construction of Gottesman's Theorem 1.1 with explicit constants** (sites of dimension
+at most `D`; weaker than the printed statement, which is `theorem_1_1`). Let
 `E = ⨂ i, E_i` be an independent channel on `n` sites with `‖E_i - I‖_◇ ≤ ε ≤ 1`. With
 `a = √D ε / √(1 - ε/2) + ε/2` and `b = D ε / 2` (Lemma 1.3), there is a `t`-site error map `F`
 with `‖E - F‖_◇ ≤ (1 + (1 + a)^n) ∑_{j > t} C(n, j) (a + b)^j`, and if moreover
 `(n - t - 1)(a + b) ≤ t + 1`, then `‖E - F‖_◇ ≤ (1 + (1 + a)^n) C(n, t + 1) (e (a + b))^(t+1)`
 (Lemma 1.2 (b)). -/
-theorem theorem_1_1 {K : ∀ i, KrausFamily (X i) (X i)} [∀ i, Nonempty (X i)]
+theorem exists_siteErrors_approx_of_card_le {K : ∀ i, KrausFamily (X i) (X i)} [∀ i, Nonempty (X i)]
     (hK : ∀ i, (K i).IsTP) {D : ℕ} (hD : ∀ i, Fintype.card (X i) ≤ D) {ε : ℝ} (hε0 : 0 ≤ ε)
     (hε1 : ε ≤ 1) (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ ε) (t : ℕ) :
     ∃ F : KrausFamily (∀ i, X i) (∀ i, X i), F.IsSiteErrors t ∧
-      diamondNorm ((KrausFamily.pi K).map - F.map) ≤
+      diamondNorm ((ManyBody.prodFamily K).map - F.map) ≤
         (1 + (1 + ((√(1 - ε / 2))⁻¹ * (√(D : ℝ) * ε) + ε / 2)) ^ Fintype.card ι) *
           ∑ j ∈ Finset.Ico (t + 1) (Fintype.card ι + 1), ((Fintype.card ι).choose j : ℝ) *
             ((√(1 - ε / 2))⁻¹ * (√(D : ℝ) * ε) + ε / 2 + D * (ε / 2)) ^ j := by
@@ -1138,56 +1149,24 @@ theorem theorem_1_1 {K : ∀ i, KrausFamily (X i) (X i)} [∀ i, Nonempty (X i)]
     nlinarith [mul_le_mul_of_nonneg_right h hε0]
   · exact mul_le_mul_of_nonneg_right hDi (by positivity)
 
-/-- **Gottesman, Theorem 1.1** with Lemma 1.2 (b): under `(n - t - 1)(a + b) ≤ t + 1` the bound
-of `theorem_1_1` is at most `(1 + (1 + a)^n) C(n, t + 1) (e (a + b))^(t+1)`. -/
-theorem theorem_1_1_choose {K : ∀ i, KrausFamily (X i) (X i)} [∀ i, Nonempty (X i)]
-    (hK : ∀ i, (K i).IsTP) {D : ℕ} (hD : ∀ i, Fintype.card (X i) ≤ D) {ε : ℝ} (hε0 : 0 ≤ ε)
-    (hε1 : ε ≤ 1) (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ ε) (t : ℕ)
+/-- The bound of Gottesman's Theorem 1.1 with Lemma 1.2 (b): under `(n - t - 1)(a + b) ≤ t + 1`
+the bound of `exists_siteErrors_approx_of_card_le` is at most
+`(1 + (1 + a)^n) C(n, t + 1) (e (a + b))^(t+1)`. -/
+theorem exists_siteErrors_approx_choose_of_card_le {K : ∀ i, KrausFamily (X i) (X i)}
+    [∀ i, Nonempty (X i)] (hK : ∀ i, (K i).IsTP) {D : ℕ} (hD : ∀ i, Fintype.card (X i) ≤ D)
+    {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ ε)
+    (t : ℕ)
     (hnt : ((Fintype.card ι : ℝ) - t - 1) *
       ((√(1 - ε / 2))⁻¹ * (√(D : ℝ) * ε) + ε / 2 + D * (ε / 2)) ≤ t + 1) :
     ∃ F : KrausFamily (∀ i, X i) (∀ i, X i), F.IsSiteErrors t ∧
-      diamondNorm ((KrausFamily.pi K).map - F.map) ≤
+      diamondNorm ((ManyBody.prodFamily K).map - F.map) ≤
         (1 + (1 + ((√(1 - ε / 2))⁻¹ * (√(D : ℝ) * ε) + ε / 2)) ^ Fintype.card ι) *
           ((Fintype.card ι).choose (t + 1) *
             (Real.exp 1 * ((√(1 - ε / 2))⁻¹ * (√(D : ℝ) * ε) + ε / 2 + D * (ε / 2))) ^
               (t + 1)) := by
-  obtain ⟨F, hF, hbound⟩ := theorem_1_1 hK hD hε0 hε1 hε t
+  obtain ⟨F, hF, hbound⟩ := exists_siteErrors_approx_of_card_le hK hD hε0 hε1 hε t
   exact ⟨F, hF, hbound.trans (mul_le_mul_of_nonneg_left
     (sum_choose_mul_pow_le _ _ (by positivity) hnt) (by positivity))⟩
-
-/-- **Gottesman, Theorem 1.1 for qubits**: for an independent channel of qubit channels with
-`‖E_i - I‖_◇ ≤ ε ≤ 1/3` and `4 ε (n - t - 1) ≤ t + 1` there is a `t`-qubit error map `F` with
-`‖E - F‖_◇ ≤ (1 + (1 + 3ε)^n) C(n, t + 1) (4 e ε)^(t+1)`. (The book states
-`5 C(n, t + 1) ((4e + 2) ε)^(t+1)` under `ε ≤ (t + 1)/(n - t - 1)` alone; see the module
-documentation for the gaps in its proof.) -/
-theorem theorem_1_1_qubit {ι : Type} [Fintype ι] [DecidableEq ι]
-    {K : ι → KrausFamily (ZMod 2) (ZMod 2)} (hK : ∀ i, (K i).IsTP) {ε : ℝ} (hε0 : 0 ≤ ε)
-    (hε13 : ε ≤ 1 / 3) (hε : ∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ ε) (t : ℕ)
-    (hnt : ((Fintype.card ι : ℝ) - t - 1) * (4 * ε) ≤ t + 1) :
-    ∃ F : KrausFamily (ι → ZMod 2) (ι → ZMod 2), F.IsSiteErrors t ∧
-      diamondNorm ((KrausFamily.pi K).map - F.map) ≤
-        (1 + (1 + 3 * ε) ^ Fintype.card ι) *
-          ((Fintype.card ι).choose (t + 1) * (Real.exp 1 * (4 * ε)) ^ (t + 1)) := by
-  obtain ⟨F, hF, hbound⟩ := theorem_1_1 (X := fun _ : ι => ZMod 2) hK (D := 2)
-    (fun _ => by simp) hε0 (by linarith) hε t
-  refine ⟨F, hF, hbound.trans ?_⟩
-  set a := (√(1 - ε / 2))⁻¹ * (√((2 : ℕ) : ℝ) * ε) + ε / 2 with ha
-  have hs : (√(1 - ε / 2))⁻¹ ≤ √2 := by
-    rw [inv_le_comm₀ (Real.sqrt_pos.mpr (by linarith)) (Real.sqrt_pos.mpr two_pos),
-      ← Real.sqrt_inv]
-    exact Real.sqrt_le_sqrt (by linarith)
-  have ha0 : 0 ≤ a := by positivity
-  have ha3 : a ≤ 3 * ε := by
-    have h2 : √(2 : ℝ) * √2 = 2 := Real.mul_self_sqrt zero_le_two
-    have h3 : (√(1 - ε / 2))⁻¹ * (√((2 : ℕ) : ℝ) * ε) ≤ √2 * (√2 * ε) := by
-      push_cast
-      exact mul_le_mul_of_nonneg_right hs (by positivity)
-    nlinarith
-  have hab : a + ((2 : ℕ) : ℝ) * (ε / 2) ≤ 4 * ε := by push_cast; linarith
-  have hsum := sum_choose_mul_pow_le (Fintype.card ι) t (ε := 4 * ε) (by positivity) hnt
-  refine mul_le_mul (by gcongr) ((Finset.sum_le_sum fun j _ => ?_).trans hsum) (by positivity)
-    (by positivity)
-  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hab j) (by positivity)
 
 end Theorem11
 

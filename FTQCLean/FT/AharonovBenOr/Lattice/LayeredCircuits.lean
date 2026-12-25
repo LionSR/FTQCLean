@@ -180,17 +180,17 @@ theorem theorem15_layeredCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
         ∀ x : V → X, let law := fun y =>
           (((Circuit.seq Ls).krausFamily KrausGate.ev).map (single x x 1) y y).re
         (∀ (Ω : Type) [Fintype Ω] (ν : AdvNoise (z.noisyCircuit (load x) read) Ω),
-          (∀ l, ν.rate l ≤ η) → statDist ν.out law ≤ ε) ∧
+          (∀ l, ν.rate l ≤ η) → totalVariationDistance ν.out law ≤ ε) ∧
         (∀ (Ω : Type) [Fintype Ω] (c : ℝ) (r : z.net.Live → ℝ)
           (ν : CorrelatedNoise (z.noisyCircuit (load x) read) Ω c r),
           (∀ l, 0 ≤ r l) → (∀ l, r l ≤ 1) → (∀ l, r l ≤ η) →
-          statDist ν.out law ≤ (2 * c + 1) * ε) ∧
+          totalVariationDistance ν.out law ≤ (2 * c + 1) * ε) ∧
         ∀ (E : I → ∀ g : (latticeAlphabet Y d).Symbol, (latticeAlphabet Y d).output g →
             KrausFamily T T) (hE : ∀ j g b, (E j g b).IsTP) (δ : ℝ), 0 ≤ δ →
           spread Y * δ < η →
           (∀ j g b, IndependentNoise.diamondNorm ((E j g b).map - LinearMap.id) ≤ δ) →
           let out := z.net.noisy (PostGate.onWires E hE).after (density (load x)) read
-          IsProbDist out ∧ statDist out law ≤ ε := by
+          IsProbDist out ∧ totalVariationDistance out law ≤ ε := by
   obtain ⟨η, hη, h⟩ := theorem15 Y hY d
   refine ⟨η, hη, fun X _ => ?_⟩
   obtain ⟨O, h⟩ := h X
@@ -219,17 +219,20 @@ theorem theorem15_layeredCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
     rw [hk] at hh
     exact hh.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _))
   · have hh := hz.statDist_advNoise x id ν hν
-    exact (congrArg (statDist ν.out) ((hb.expected x).trans (law_eq_map _ x))).symm.trans_le
+    exact (congrArg (totalVariationDistance ν.out) ((hb.expected x).trans (law_eq_map _
+        x))).symm.trans_le
       (hh.trans (half_le_self hε.le))
   · have hh := hz.statDist_correlatedNoise x id ν hr₀ hr₁ hr
     have hc : 0 ≤ 2 * c + 1 := by
       by_contra hc
-      have := (statDist_nonneg ν.out _).trans hh
+      have := (totalVariationDistance_nonneg ν.out _).trans hh
       nlinarith
-    exact (congrArg (statDist ν.out) ((hb.expected x).trans (law_eq_map _ x))).symm.trans_le
+    exact (congrArg (totalVariationDistance ν.out) ((hb.expected x).trans (law_eq_map _
+        x))).symm.trans_le
       (hh.trans (mul_le_mul_of_nonneg_left (half_le_self hε.le) hc))
   obtain ⟨h₁, h₂⟩ := hz.statDist_onWires x id hE hδ hδη hd
-  exact ⟨h₁, (congrArg (statDist _) ((hb.expected x).trans (law_eq_map _ x))).symm.trans_le
+  exact ⟨h₁, (congrArg (totalVariationDistance _) ((hb.expected x).trans (law_eq_map _
+      x))).symm.trans_le
     (h₂.trans (half_le_self hε.le))⟩
 
 /-- **Theorem 15 of Aharonov and Ben-Or for the unitary circuits of `QICLean`**, on lattices of
@@ -264,17 +267,17 @@ theorem theorem15_unitaryCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
         (z.net.events.length : ℝ) ≤ (n * t : ℕ) * C.size.cost (n * t) ε ∧
         ∀ x : V → X,
         (∀ (Ω : Type) [Fintype Ω] (ν : AdvNoise (z.noisyCircuit (load x) read) Ω),
-          (∀ l, ν.rate l ≤ η) → statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ ε) ∧
+          (∀ l, ν.rate l ≤ η) → totalVariationDistance ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ ε) ∧
         (∀ (Ω : Type) [Fintype Ω] (κ : ℝ) (r : z.net.Live → ℝ)
           (ν : CorrelatedNoise (z.noisyCircuit (load x) read) Ω κ r),
           (∀ l, 0 ≤ r l) → (∀ l, r l ≤ 1) → (∀ l, r l ≤ η) →
-          statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ (2 * κ + 1) * ε) ∧
+          totalVariationDistance ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ (2 * κ + 1) * ε) ∧
         ∀ (E : I → ∀ g : (latticeAlphabet Y d).Symbol, (latticeAlphabet Y d).output g →
             KrausFamily T T) (hE : ∀ j g b, (E j g b).IsTP) (δ : ℝ), 0 ≤ δ →
           spread Y * δ < η →
           (∀ j g b, IndependentNoise.diamondNorm ((E j g b).map - LinearMap.id) ≤ δ) →
           let out := z.net.noisy (PostGate.onWires E hE).after (density (load x)) read
-          IsProbDist out ∧ statDist out (fun y => ‖c.op y x‖ ^ 2) ≤ ε := by
+          IsProbDist out ∧ totalVariationDistance out (fun y => ‖c.op y x‖ ^ 2) ≤ ε := by
   obtain ⟨η, hη, h⟩ := theorem15_layeredCircuit Y hY d
   refine ⟨η, hη, fun X _ => ?_⟩
   obtain ⟨O, h⟩ := h X
@@ -286,11 +289,12 @@ theorem theorem15_unitaryCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
   refine ⟨N, I, A', B', z, p', q', load, read, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁,
     fun x => ?_⟩
   have hl := ((law_eq_map _ x).symm).trans (funext fun y => law_unitaryCircuit c y x)
-  refine ⟨fun Ω _ ν hν => (congrArg (statDist ν.out) hl).symm.trans_le ((h₁₂ x).1 Ω ν hν),
-    fun Ω _ κ r ν hr₀ hr₁ hr => (congrArg (statDist ν.out) hl).symm.trans_le
+  refine ⟨fun Ω _ ν hν => (congrArg (totalVariationDistance ν.out) hl).symm.trans_le ((h₁₂ x).1 Ω ν
+      hν),
+    fun Ω _ κ r ν hr₀ hr₁ hr => (congrArg (totalVariationDistance ν.out) hl).symm.trans_le
       ((h₁₂ x).2.1 Ω κ r ν hr₀ hr₁ hr), fun E hE δ hδ hδη hd => ?_⟩
   obtain ⟨h₁, h₂⟩ := (h₁₂ x).2.2 E hE δ hδ hδη hd
-  exact ⟨h₁, (congrArg (statDist _) hl).symm.trans_le h₂⟩
+  exact ⟨h₁, (congrArg (totalVariationDistance _) hl).symm.trans_le h₂⟩
 
 end Lattice
 

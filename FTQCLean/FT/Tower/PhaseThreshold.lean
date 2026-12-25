@@ -463,9 +463,9 @@ the tower of `C`, the Born-rule outcome distribution of the noisy level `l` is w
 theorem towerS_born_statDist_le (C : Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (snoisy (towerS C l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (snoisy C).ideal ≤
+    totalVariationDistance ν.out (snoisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) :=
-  statDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (towerS C k).L) (A := 810)
+  tvDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (towerS C k).L) (A := 810)
     (fun k => snoisy (towerS C k))
     (fun k => levelReductionS (towerS C k) (prepFirstH_towerS C hC k)) one_ne_zero (by norm_num)
     (fun k j => (wir (towerS C k).fixC.nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j
@@ -545,7 +545,7 @@ stochastic Pauli noise of rate `p`, gives `1` up to `5 * (1 / 327645) * (327645 
 statistical distance. -/
 theorem phaseMinus_towerS_born (p : ℝ) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 327645) (l : ℕ)
     (ν : AdvNoise (snoisy (towerS phaseMinus l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (fun b : Bool => if b then 1 else 0) ≤
+    totalVariationDistance ν.out (fun b : Bool => if b then 1 else 0) ≤
       5 * (1 / 327645 * (327645 * p) ^ (2 ^ l)) := by
   have h := towerS_born_statDist_le phaseMinus prepFirstH_phaseMinus hp0
     (towerThreshold_eq ▸ hp) l ν hν

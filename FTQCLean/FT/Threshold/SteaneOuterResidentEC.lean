@@ -29,7 +29,7 @@ theorem row_apply (v : Six) (r : ECRaw) (d : Ket) : ecMatrix v r *ᵥ d = native
     exact congrFun (normalized_ec v r (Pi.single x 1)) y
   rw [mat,LinearMap.toMatrix'_mulVec,normalized_ec]
 
-noncomputable def rows (v : Banks) (r : Readings) := piKron fun j => ecMatrix (v j) (r j)
+noncomputable def rows (v : Banks) (r : Readings) := piKronecker fun j => ecMatrix (v j) (r j)
 
 noncomputable def rowWeight (v : Banks) (E : Frames) (r : Readings) :=
   ∏ j, (normalizedEC (v j)).amp (E j) (r j)
@@ -51,9 +51,9 @@ theorem parallel_transfer (v : Banks) (r : Readings) (E : Frames) (z : Ket) :
     rows v r *ᵥ applyFrames E (inner *ᵥ z) =
       rowWeight v E r • applyFrames (outgoing v E) (inner *ᵥ z) := by
   rw [← frames_matrix,← frames_matrix]
-  simp only [rows,frameMatrix,Nested.inner,mulVec_mulVec,piKron_mul]
+  simp only [rows,frameMatrix,Nested.inner,mulVec_mulVec,piKronecker_mul]
   simp_rw [← Matrix.mul_assoc,encoded_row]
-  rw [piKron_smul,Matrix.smul_mulVec]
+  rw [piKronecker_pi_smul,Matrix.smul_mulVec]
   rfl
 
 theorem target_transfer (v : Banks) (r : Readings) (E : Frames) (a : Axis) :

@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Codes.Quantum.Distillation
 import FTQCLean.FT.LogicalClifford
 import FTQCLean.FT.HierarchyTeleportation
+import FTQCLean.FT.TransversalPiEighth
 
 /-!
 # 15-to-1 magic-state distillation in Hilbert space
@@ -77,7 +78,7 @@ States are vectors on bit strings, operators are matrices, as in
 `FTQCLean.FT.GateTeleportation`. The teleportation register is `Bool × ι` (data `false`,
 magic states `true`); a Kraus operator includes the post-selection on the trivial syndrome and
 the ancilla outcome. Inputs are twirled as in `MagicTwirl.twirlT`, whose product is the
-independent `Z`-error model by `Distillation.piKron_twirlT_eq_sum`.
+independent `Z`-error model by `Distillation.piKronecker_twirlT_eq_sum`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
 Section 13.5.1 (Protocols 13.2 and 13.3, eqs. (13.20)–(13.26), pp. 237–239) and Section 13.5.2.
@@ -444,32 +445,24 @@ open MagicTwirl GateTeleportation DistillationHilbert
 
 local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 
-private theorem exp_sub_two_pi (z : ℂ) :
-    Complex.exp (z - 2 * Real.pi * Complex.I) = Complex.exp z := by
-  rw [Complex.exp_sub, Complex.exp_two_pi_mul_I, div_one]
+/-- The encoder of the 15-qubit code is the encoder with logical representative `1` of the
+general CSS construction, since `|C_X|^{-1/2} = 1/4`. -/
+theorem encoder_eq_encoderOne : encoder = QRM15.encoderOne 1 := by
+  ext y a
+  have h4 : Real.sqrt 16 = 4 := by
+    rw [show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  rw [encoder, CSSCode.encoderOne, Matrix.of_apply, Matrix.of_apply, logicalKet, natCard_C_X,
+    Pi.smul_apply, smul_eq_mul, Nat.cast_ofNat, h4]
+  norm_num
 
 /-- **Transversal `R_{π/8}` is the logical `R_{-π/8}`, exactly** (Gottesman, eq. (13.22)):
-`R_{π/8}^{⊗ 15} E = E R_{-π/8}`, with no global phase. This is the exact form of
-`QRM15.transversalT_mulVec_cosetState_zero` and `QRM15.transversalT_mulVec_cosetState_one`. -/
+`R_{π/8}^{⊗ 15} E = E R_{-π/8}`, with no global phase. The case `n = 15` of
+`CSSCode.transversalT_mul_encoderOne_one_of_mod_sixteen_eq_fifteen`. -/
 theorem transversalT_mul_encoder :
     Clifford.transversalT Q15 * encoder = encoder * Qubit.rot (-(Real.pi / 8)) := by
-  ext y a
-  rw [mul_encoder_apply, Qubit.rot, encoder_mul_diagonal_apply]
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · rw [logicalKet_zero, Matrix.mulVec_smul, transversalT_mulVec_cosetState_zero, smul_comm,
-      Pi.smul_apply, smul_eq_mul]
-    refine congrArg (· * _) ?_
-    rw [show (-(15 : ℂ) * (Real.pi / 8) * Complex.I) =
-      ((-1 : ℂ) ^ ((0 : F2).val + 1) * ((-(Real.pi / 8) : ℝ) : ℂ) * Complex.I) -
-        2 * Real.pi * Complex.I by
-          simp only [show (0 : F2).val = 0 from rfl]; push_cast; ring, exp_sub_two_pi]
-  · rw [logicalKet_one, Matrix.mulVec_smul, transversalT_mulVec_cosetState_one, smul_comm,
-      Pi.smul_apply, smul_eq_mul, ← Complex.exp_add]
-    refine congrArg (· * _) ?_
-    rw [show (-(15 : ℂ) * (Real.pi / 8) * Complex.I + -(Real.pi / 4) * Complex.I) =
-      ((-1 : ℂ) ^ ((1 : F2).val + 1) * ((-(Real.pi / 8) : ℝ) : ℂ) * Complex.I) -
-        2 * Real.pi * Complex.I by
-          simp only [show (1 : F2).val = 1 from rfl]; push_cast; ring, exp_sub_two_pi]
+  rw [encoder_eq_encoderOne]
+  exact CSSCode.transversalT_mul_encoderOne_one_of_mod_sixteen_eq_fifteen QRM15
+    QRM15.eight_dvd_hammingNorm_C_X (by rw [QRM15.card])
 
 /-- `R_{-π/8}^{⊗ 15} E = E R_{π/8}`: derived from `transversalT_mul_encoder` and unitarity. -/
 theorem conjTranspose_transversalT_mul_encoder :
@@ -497,12 +490,13 @@ open MagicTwirl GateTeleportation
 /-- The transversal `R_{-π/4} = R_{π/4}†` gate `(R_{-π/4})^{⊗ n}` (Protocol 13.2, step 4). -/
 noncomputable def transversalSdg (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.piKron fun _ => Qubit.rot (-(Real.pi / 4))
+  Matrix.piKronecker fun _ => Qubit.rot (-(Real.pi / 4))
 
 /-- `R_{-π/4}^{⊗ n} = (R_{-π/8}^{⊗ n})^2`. -/
 theorem transversalSdg_eq (ι : Type*) [Fintype ι] [DecidableEq ι] :
     transversalSdg ι = (Clifford.transversalT ι)ᴴ * (Clifford.transversalT ι)ᴴ := by
-  rw [transversalSdg, Clifford.transversalT, Matrix.piKron_conjTranspose, Matrix.piKron_mul]
+  rw [transversalSdg, Clifford.transversalT, Matrix.conjTranspose_piKronecker,
+      Matrix.piKronecker_mul]
   congr 1
   funext _
   rw [rot_conjTranspose, rot_mul_rot]
@@ -966,9 +960,9 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 omit [DecidableEq ι] in
 /-- `|v⟩⟨v|^{⊗ n} = |v^{⊗ n}⟩⟨v^{⊗ n}|`. -/
 theorem piKron_ketBra (v : F2 → ℂ) :
-    Matrix.piKron (fun _ : ι => ketBra v) = ketBra (fun y => ∏ j, v (y j)) := by
+    Matrix.piKronecker (fun _ : ι => ketBra v) = ketBra (fun y => ∏ j, v (y j)) := by
   ext x y
-  rw [Matrix.piKron_apply]
+  rw [Matrix.piKronecker_apply]
   simp only [ketBra, Matrix.vecMulVec_apply, Pi.star_apply, Finset.prod_mul_distrib, star_prod]
 
 private theorem sqrt_two_pow (k : ℕ) : Real.sqrt ((2 : ℝ) ^ k) = Real.sqrt 2 ^ k := by
@@ -981,7 +975,7 @@ theorem magicState_transversalT :
     magicState (Clifford.transversalT ι) = fun y => ∏ j, magicStateT (y j) := by
   funext y
   rw [magicState, Matrix.mulVec, dotProduct, Finset.sum_eq_single y]
-  · rw [Clifford.transversalT, Matrix.piKron_apply, plusState]
+  · rw [Clifford.transversalT, Matrix.piKronecker_apply, plusState]
     simp only [magicStateT_apply, Finset.prod_mul_distrib]
     congr 1
     · refine Finset.prod_congr rfl fun j _ => ?_
@@ -994,7 +988,7 @@ theorem magicState_transversalT :
       by_contra h
       push Not at h
       exact hsy (funext h).symm
-    rw [Clifford.transversalT, Matrix.piKron_apply,
+    rw [Clifford.transversalT, Matrix.piKronecker_apply,
       Finset.prod_eq_zero (Finset.mem_univ j) (by simp [Qubit.rot, hj]), zero_mul]
   · intro h
     exact absurd (Finset.mem_univ y) h
@@ -1074,11 +1068,11 @@ theorem sum_faultWeight_smul_outcome (ε : ℝ) :
 /-- The twirled noisy input as a mixture of phase errors on `|T⟩^{⊗ 15}`. -/
 theorem piKron_twirlT_eq_sum_ketBra {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
-    Matrix.piKron (fun _ : Q15 => twirlT ρ) =
+    Matrix.piKronecker (fun _ : Q15 => twirlT ρ) =
       ∑ Φ : Finset Q15, (faultWeight (fun _ => ε) Φ : ℂ) •
         ketBra (Pauli.toMatrix (Pauli.ofZ (faultVec Φ)) *ᵥ
           magicState (Clifford.transversalT Q15)) := by
-  rw [Distillation.piKron_twirlT_eq_sum hρ hε]
+  rw [Distillation.piKronecker_twirlT_eq_sum hρ hε]
   refine Finset.sum_congr rfl fun Φ _ => ?_
   rw [← Distillation.toMatrix_ofZ_faultVec, piKron_ketBra, ← magicState_transversalT,
     ← mul_ketBra_mul_conjTranspose, conjTranspose_toMatrix_ofZ]
@@ -1102,11 +1096,11 @@ logical-error weights of `FTQCLean.Codes.Quantum.Distillation`
 (`(1 + 15 (1 - 2ε)^8)/16` and `(1 + 15 λ⁸ - 15 λ⁷ - λ¹⁵)/32` with `λ = 1 - 2ε`). -/
 theorem protocol132_output {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
-    ∑ b, protocol132Kraus b * Matrix.piKron (fun _ : Q15 => twirlT ρ) *
+    ∑ b, protocol132Kraus b * Matrix.piKronecker (fun _ : Q15 => twirlT ρ) *
         (protocol132Kraus b)ᴴ =
       ((QRM15.acceptProb ε - QRM15.logicalZErrProb ε : ℝ) : ℂ) • ketBra magicStateT +
         (QRM15.logicalZErrProb ε : ℂ) • ketBra magicStateTPerp := by
-  have hK : ∀ b, protocol132Kraus b * Matrix.piKron (fun _ : Q15 => twirlT ρ) *
+  have hK : ∀ b, protocol132Kraus b * Matrix.piKronecker (fun _ : Q15 => twirlT ρ) *
       (protocol132Kraus b)ᴴ = ∑ Φ : Finset Q15, (faultWeight (fun _ => ε) Φ : ℂ) •
         ketBra (protocol132Kraus b *ᵥ (Pauli.toMatrix (Pauli.ofZ (faultVec Φ)) *ᵥ
           magicState (Clifford.transversalT Q15))) := fun b => by
@@ -1137,7 +1131,7 @@ theorem trace_ketBra_magicStateTPerp : (ketBra magicStateTPerp).trace = 1 := by
 `QRM15.acceptProb ε`. -/
 theorem trace_protocol132_output {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
-    (∑ b, protocol132Kraus b * Matrix.piKron (fun _ : Q15 => twirlT ρ) *
+    (∑ b, protocol132Kraus b * Matrix.piKronecker (fun _ : Q15 => twirlT ρ) *
         (protocol132Kraus b)ᴴ).trace = QRM15.acceptProb ε := by
   rw [protocol132_output hρ hε, Matrix.trace_add, Matrix.trace_smul, Matrix.trace_smul,
     trace_ketBra_magicStateT, trace_ketBra_magicStateTPerp]
@@ -1150,7 +1144,7 @@ error `Distillation.distill15Step ε` (`≈ 35 ε³`). -/
 theorem protocol132_output_error {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
     star magicStateTPerp ⬝ᵥ ((∑ b, protocol132Kraus b *
-        Matrix.piKron (fun _ : Q15 => twirlT ρ) * (protocol132Kraus b)ᴴ) *ᵥ magicStateTPerp) =
+        Matrix.piKronecker (fun _ : Q15 => twirlT ρ) * (protocol132Kraus b)ᴴ) *ᵥ magicStateTPerp) =
       QRM15.logicalZErrProb ε := by
   have h01 : star magicStateTPerp ⬝ᵥ magicStateT = 0 := tBasis_orthonormal true false
   have h11 : star magicStateTPerp ⬝ᵥ magicStateTPerp = 1 := tBasis_orthonormal true true
@@ -1370,7 +1364,7 @@ Z|T⟩⟨T|Z)`. The output error after normalization is the same, but even perfe
 the `Z` checks only with probability `2^{-10}` (the book's remark after eq. (13.26)). -/
 theorem protocol133_output {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
-    protocol133Kraus * Matrix.piKron (fun _ : Q15 => twirlT ρ) * protocol133Krausᴴ =
+    protocol133Kraus * Matrix.piKronecker (fun _ : Q15 => twirlT ρ) * protocol133Krausᴴ =
       (1024 : ℂ)⁻¹ • (((QRM15.acceptProb ε - QRM15.logicalZErrProb ε : ℝ) : ℂ) •
         ketBra magicStateT + (QRM15.logicalZErrProb ε : ℂ) • ketBra magicStateTPerp) := by
   rw [piKron_twirlT_eq_sum_ketBra hρ hε, mul_sum_ketBra_mul, ← sum_faultWeight_smul_outcome,

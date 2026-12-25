@@ -783,7 +783,7 @@ suppressed doubly exponentially; every injected magic state carries an error `O(
 independent of `n` (Section 13.2: injection is not fault tolerant). -/
 theorem jinj_statDist_le_of_advNoise {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ BS5Tower.towerThreshold / 2)
     (n : ℕ) (ν : AdvNoise (jnoisy M n) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.bornLaw ≤
+    totalVariationDistance ν.out A.bornLaw ≤
       Fintype.card A.C.L * (BS5Tower.towerThreshold * (p / BS5Tower.towerThreshold) ^ (3 ^ n)) +
         #M.R * (100 * p) := by
   have hth := thresholdRate_pos (t := 2) kC_pos
@@ -793,7 +793,7 @@ theorem jinj_statDist_le_of_advNoise {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ BS5To
     have := kC_pos
     nlinarith
   rw [← jnoisy_zero_ideal M, ← redTo_out M n ν]
-  refine (AdvNoise.statDist_out_ideal_le_sum_rate _).trans ?_
+  refine (AdvNoise.totalVariationDistance_out_ideal_le_sum_rate _).trans ?_
   obtain ⟨hC, hΩ⟩ := rate_redTo M n ν hp0 hp0 (fun l _ => hν l) fun r _ => hν _
   have hω : ωR n p p ≤ 100 * p := by
     have := ωR_le n p hp0 hK
@@ -825,7 +825,9 @@ order and choosing the transversal bases on the decoded record — is within
 `|L| p_th (p / p_th) ^ (3 ^ n) + 100 |R| p` of the ideal adaptive Born law of `A`. -/
 theorem jinj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ BS5Tower.towerThreshold / 2) (n : ℕ)
     (ν : AdvNoise (pnoisy (jlevel M n).lv (jgood_level M n).ug) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (jlevel M n).lv.physLaw (ν.real i).val x) A.bornLaw ≤
+    totalVariationDistance (fun x => ∑ i, ν.w i * (jlevel M n).lv.physLaw
+        (ν.real i).val x) A.bornLaw
+        ≤
       Fintype.card A.C.L * (BS5Tower.towerThreshold * (p / BS5Tower.towerThreshold) ^ (3 ^ n)) +
         #M.R * (100 * p) := by
   have hg := (jgood_level M n).ug
@@ -942,7 +944,7 @@ every local stochastic Pauli noise of rate at most `p ≤ p_th / 2` on all locat
 theorem exU_inj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ BS5Tower.towerThreshold / 2)
     (n : ℕ) (ν : AdvNoise (pnoisy (jlevel exM n).lv (jgood_level exM n).ug) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (jlevel exM n).lv.physLaw (ν.real i).val x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (jlevel exM n).lv.physLaw (ν.real i).val x)
         (fun x : Bool => (1 + (if x then -1 else 1) * (Real.sqrt 2)⁻¹) / 2) ≤
       2 * (BS5Tower.towerThreshold * (p / BS5Tower.towerThreshold) ^ (3 ^ n)) + 100 * p := by
   have h := jinj_statDist_le exM hp0 hp n ν hν

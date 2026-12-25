@@ -87,7 +87,7 @@ theorem submatrix_equiv_inj {α β : Type} {M N : Matrix α α ℂ} (e : β ≃ 
 
 theorem one_apply_pi [Fintype B] [DecidableEq E] (u v : B → E) :
     (1 : Matrix (B → E) (B → E) ℂ) u v = ∏ b, (1 : Matrix E E ℂ) (u b) (v b) := by
-  rw [← piKron_one (X := fun _ : B => E)]
+  rw [← piKronecker_one (ι := fun _ : B => E)]
   rfl
 
 end EnvCode
@@ -160,7 +160,7 @@ theorem one_kronecker_gFilt_envExt (e₀ : E) (S : Finset B) (r : B → ℕ) :
     split_ifs
     · rfl
     · rw [one_kronecker_one]
-  simp only [gFilt, submatrix_apply, kroneckerMap_apply, piKron_apply, hf, one_apply_pi,
+  simp only [gFilt, submatrix_apply, kroneckerMap_apply, piKronecker_apply, hf, one_apply_pi,
     Finset.prod_mul_distrib]
   simp only [Equiv.coe_trans, Function.comp_apply, Equiv.prodCongr_apply, Equiv.coe_refl,
     Prod.map_apply, id_eq, Equiv.prodAssoc_symm_apply]
@@ -187,7 +187,7 @@ environments, supported on `S`, whose environment slices all satisfy the multi-b
 GCP of `Q`, satisfies them for the code with environments. -/
 theorem isGaMB_envExt {t : ℕ} (e₀ : E) {S : Finset B} {U : Matrix (B → Lb) (B → Lb) ℂ}
     {op : Matrix (B → Y × E) (B → Y × E) ℂ} {s : ℕ}
-    (hsupp : Matrix.IsSupportedOn (X := fun _ : B => Y × E) op S)
+    (hsupp : ManyBody.IsSupportedOn (X := fun _ : B => Y × E) op S)
     (h : ∀ u u' : B → E,
       Q.IsGaMB t S U (esl u u' (op.submatrix (eP B Y E).symm (eP B Y E).symm)) s) :
     (Q.envExt E e₀).IsGaMB t S U op s := by

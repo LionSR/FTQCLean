@@ -293,7 +293,7 @@ theorem sTower_statDist_le (C : STower.Circuit Out) (hH : ∀ l, C.had l = false
     (hX : 0 ≤ pX) (hreg : 3 * failBound 51 1 pZ pX ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (PhaseInput.ibiased (sTowerI C l) (sInputI C ρ l) (isDensity_sInputI C hρ l))
       I) (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist ν.out (bornLawI C ρ 0) ≤ Fintype.card C.L *
+    totalVariationDistance ν.out (bornLawI C ρ 0) ≤ Fintype.card C.L *
       (towerThreshold * (3 * failBound 51 1 pZ pX / towerThreshold) ^ (2 ^ l)) := by
   set R := sReduction (towerI C l) (had_towerI C hH l) (isDensity_inputI C hρ l)
   have hf : 0 ≤ 3 * failBound 51 1 pZ pX := by unfold failBound; positivity
@@ -312,7 +312,8 @@ theorem sTower_toleratesRate (C : STower.Circuit Out) (hH : ∀ l, C.had l = fal
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (PhaseInput.ibiased (sTowerI C l) (sInputI C ρ l)
         (isDensity_sInputI C hρ l)) I,
-        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out (bornLawI C ρ 0) ≤ ε := by
+        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → totalVariationDistance ν.out (bornLawI C ρ 0) ≤ ε :=
+            by
   have hf : 0 ≤ 3 * failBound 51 1 pZ pX := by unfold failBound; positivity
   exact toleratesRate_of_bottom (Loc := fun k => (towerI C k).L) (I := I)
     (fun k => MTower.inoisy (towerI C k) (inputI C ρ k) (isDensity_inputI C hρ k))
@@ -454,7 +455,7 @@ theorem adaptive_statDist_le (hA : HFree A) {ρ : Matrix (A.C.Q → F2) (A.C.Q �
     (hreg : 3 * failBound 51 1 pZ pX ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (pnoisy (ilevel A ρ l) (igood_level hρ l) (hadK_ilevel hA ρ l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist ν.out (A.adaptLaw ρ) ≤ Fintype.card A.C.L *
+    totalVariationDistance ν.out (A.adaptLaw ρ) ≤ Fintype.card A.C.L *
       (towerThreshold * (3 * failBound 51 1 pZ pX / towerThreshold) ^ (2 ^ l)) := by
   set R := aReduction (ilevel A ρ l) (igood_level hρ l) (hadK_ilevel hA ρ l)
   have hf : 0 ≤ 3 * failBound 51 1 pZ pX := by unfold failBound; positivity
@@ -472,7 +473,7 @@ theorem adaptive_toleratesRate (hA : HFree A) {ρ : Matrix (A.C.Q → F2) (A.C.Q
     (hreg : 3 * failBound 51 1 pZ pX < towerThreshold) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (pnoisy (ilevel A ρ l) (igood_level hρ l) (hadK_ilevel hA ρ l)) I,
-        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out (A.adaptLaw ρ) ≤ ε := by
+        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → totalVariationDistance ν.out (A.adaptLaw ρ) ≤ ε := by
   have hf : 0 ≤ 3 * failBound 51 1 pZ pX := by unfold failBound; positivity
   have h := toleratesRate_of_bottom (Loc := fun k => (ilevel A ρ k).B.L) (I := I)
     (fun k => anoisyI (ilevel A ρ k) (igood_level hρ k))
@@ -529,7 +530,8 @@ theorem tC_phase_statDist_le (l : ℕ)
       (sInputI (MTower.tC true) MTower.rhoA l)
       (isDensity_sInputI (MTower.tC true) MTower.isDensity_rhoA l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate (1 / 100000) 0 x) :
-    statDist ν.out (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
+    totalVariationDistance ν.out (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) /
+        4) ≤
       6 * (towerThreshold * (3 * failBound 51 1 (1 / 100000) 0 / towerThreshold) ^ (2 ^ l)) := by
   have h := sTower_statDist_le (MTower.tC true) (fun _ => rfl) MTower.isDensity_rhoA
     (by norm_num) le_rfl three_failBound_lt.le l ν hν
@@ -549,7 +551,8 @@ theorem tInj_phase_statDist_le (l : ℕ)
     (ν : AdvNoise (pnoisy (ilevel MTower.tInj MTower.rhoA l)
       (igood_level MTower.isDensity_rhoA l) (hadK_ilevel hFree_tInj MTower.rhoA l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate (1 / 100000) 0 x) :
-    statDist ν.out (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
+    totalVariationDistance ν.out (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) /
+        4) ≤
       6 * (towerThreshold * (3 * failBound 51 1 (1 / 100000) 0 / towerThreshold) ^ (2 ^ l)) := by
   have h := adaptive_statDist_le hFree_tInj MTower.isDensity_rhoA (by norm_num) le_rfl
     three_failBound_lt.le l ν hν

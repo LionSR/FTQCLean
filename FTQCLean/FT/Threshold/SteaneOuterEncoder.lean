@@ -21,14 +21,14 @@ abbrev Clocks := Fin 9 → Labels
 def words (l : Labels) : Frames := fun j => BareRead.whole (l j)
 
 noncomputable def leaves (l : Labels) :=
-  piKron fun j => piKron fun i => Bare.matrix (l j i)
+  piKronecker fun j => piKronecker fun i => Bare.matrix (l j i)
 
 theorem leaves_eq (l : Labels) : leaves l = frameMatrix (words l) := by
   simp only [leaves,BareRead.signed_matrix,frameMatrix,words]
 
 theorem frames_mul (E F : Frames) (v : Vector) :
     applyFrames E (applyFrames F v) = applyFrames (E*F) v := by
-  simp only [← frames_matrix,mulVec_mulVec,frameMatrix,piKron_mul,map_mul,Pi.mul_apply]
+  simp only [← frames_matrix,mulVec_mulVec,frameMatrix,piKronecker_mul,map_mul,Pi.mul_apply]
 
 theorem frames_smul (E : Frames) (c : ℂ) (v : Vector) :
     applyFrames E (c • v) = c • applyFrames E v := by

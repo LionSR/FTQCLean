@@ -111,11 +111,12 @@ end Criteria
 
 /-! ### Diagonal operators on the register -/
 
-theorem piKron_diagonal {ι : Type} [Fintype ι] (f : ι → F2 → ℂ) :
-    (piKron fun i => Matrix.diagonal (f i)) = Matrix.diagonal fun σ : ι → F2 => ∏ i, f i (σ i) := by
+theorem piKronecker_diagonal {ι : Type} [Fintype ι] (f : ι → F2 → ℂ) :
+    (piKronecker fun i => Matrix.diagonal (f i)) = Matrix.diagonal fun σ : ι → F2 => ∏ i, f i
+        (σ i) := by
   classical
   ext σ τ
-  rw [piKron_apply]
+  rw [piKronecker_apply]
   by_cases h : σ = τ
   · subst h
     simp
@@ -291,8 +292,9 @@ theorem zmeasOp_conj_mul (t : ℕ) (m : F2) (r : Fin 7 → F2) :
     (zmeasOp t m r)ᴴ * zmeasOp t m r = Matrix.diagonal fun σ : Reg =>
       if σ (Sum.inl (sV t)) = m ∧ ∀ q : RIdx, idxR q = t → σ (Sum.inr q) = r q.2.2 then 1
       else 0 := by
-  rw [zmeasOp, kr_conjTranspose, kr_mul, piKron_conjTranspose, piKron_mul, piKron_conjTranspose,
-    piKron_mul]
+  rw [zmeasOp, kr_conjTranspose, kr_mul, conjTranspose_piKronecker, piKronecker_mul,
+      conjTranspose_piKronecker,
+    piKronecker_mul]
   have hA : (fun q : Fin 3 × Fin 7 => (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) (sV t)
       (hZ m) q)ᴴ * Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) (sV t) (hZ m) q) =
       fun q => Matrix.diagonal fun a => if q = sV t then (if a = m then 1 else 0) else 1 := by
@@ -313,7 +315,7 @@ theorem zmeasOp_conj_mul (t : ℕ) (m : F2) (r : Fin 7 → F2) :
       rw [wrF_conj_mul, hZ_eq_diagonal]
     · simp only [ite_eq_right hq]
       rw [conjTranspose_one, Matrix.one_mul, ← diagonal_one]
-  rw [hA, hB, piKron_diagonal, piKron_diagonal, kr_diagonal]
+  rw [hA, hB, piKronecker_diagonal, piKronecker_diagonal, kr_diagonal]
   refine congrArg diagonal ?_
   funext σ
   simp only [Function.comp_apply]
@@ -398,7 +400,7 @@ theorem hadM_conjTranspose : hadMᴴ = hadM := by
 noncomputable def hAt (s : Fin 3 × Fin 7) : Matrix Reg Reg ℂ := kr (onQ s hadM) 1
 
 theorem hAt_conjTranspose (s : Fin 3 × Fin 7) : (hAt s)ᴴ = hAt s := by
-  rw [hAt, kr_conjTranspose, conjTranspose_one, onQ, piKron_conjTranspose]
+  rw [hAt, kr_conjTranspose, conjTranspose_one, onQ, conjTranspose_piKronecker]
   congr 2
   funext q
   by_cases hq : q = s
@@ -424,7 +426,7 @@ theorem hX_eq (m : F2) : hX m = hZ m * hadM := by
 theorem measOp_eq {t : ℕ} (m : F2) (r : Fin 7 → F2) :
     measOp t m r = zmeasOp t m r * (if t < 7 then hAt (sV t) else 1) := by
   by_cases ht : t < 7
-  · rw [ite_eq_left ht, measOp, zmeasOp, hAt, kr_mul, Matrix.mul_one, onQ, piKron_mul, mF,
+  · rw [ite_eq_left ht, measOp, zmeasOp, hAt, kr_mul, Matrix.mul_one, onQ, piKronecker_mul, mF,
       ite_eq_left ht, hX_eq]
     congr 2
     funext q

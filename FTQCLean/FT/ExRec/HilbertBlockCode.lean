@@ -38,7 +38,7 @@ by a code, block by block, for every `t`.
 
 ## The argument
 
-Operators on single blocks and on sets of blocks are product operators (`place1`, `placeOn`);
+Operators on single blocks and on sets of blocks are product operators (`place1`, `ManyBody.place`);
 in decoded coordinates they remain so (`piKron_place1_conj`, `piKron_placeOn_conj`), and a
 product of Kronecker products is a Kronecker product of products
 (`piKron_kronecker_submatrix`). A gadget property of one block or of a set of blocks transfers to
@@ -100,23 +100,24 @@ abbrev pairEquiv (B Lb Rb : Type) : (B → Lb × Rb) ≃ (B → Lb) × (B → Rb
 decoded register of the blocks, `⨂ b, (U b ⊗ A b) = (⨂ b, U b) ⊗ (⨂ b, A b)`. -/
 theorem piKron_kronecker_submatrix {Lb Rb Lb' Rb' : Type} (U : B → Matrix Lb' Lb ℂ)
     (A : B → Matrix Rb' Rb ℂ) :
-    (piKron fun b => U b ⊗ₖ A b).submatrix (pairEquiv B Lb' Rb').symm (pairEquiv B Lb Rb).symm =
-      piKron U ⊗ₖ piKron A := by
+    (piKronecker fun b => U b ⊗ₖ A b).submatrix (pairEquiv B Lb' Rb').symm (pairEquiv B Lb Rb).symm
+        =
+      piKronecker U ⊗ₖ piKronecker A := by
   ext ⟨l, s⟩ ⟨l', s'⟩
-  simp only [submatrix_apply, piKron_apply, kroneckerMap_apply]
+  simp only [submatrix_apply, piKronecker_apply, kroneckerMap_apply]
   exact Finset.prod_mul_distrib
 
 theorem one_kronecker_piKron {Lb Rb : Type} [DecidableEq Lb] (A : B → Matrix Rb Rb ℂ) :
-    (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKron A =
-      (piKron fun b => (1 : Matrix Lb Lb ℂ) ⊗ₖ A b).submatrix (pairEquiv B Lb Rb).symm
+    (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKronecker A =
+      (piKronecker fun b => (1 : Matrix Lb Lb ℂ) ⊗ₖ A b).submatrix (pairEquiv B Lb Rb).symm
         (pairEquiv B Lb Rb).symm := by
-  rw [piKron_kronecker_submatrix, piKron_one]
+  rw [piKron_kronecker_submatrix, piKronecker_one]
 
 variable [DecidableEq B]
 
 /-- **An operator on one block**: `N` on the block `b`, the identity on the others. -/
 def place1 {Y : Type} [DecidableEq Y] (b : B) (N : Matrix Y Y ℂ) : Matrix (B → Y) (B → Y) ℂ :=
-  piKron (Function.update (fun _ => (1 : Matrix Y Y ℂ)) b N)
+  piKronecker (Function.update (fun _ => (1 : Matrix Y Y ℂ)) b N)
 
 variable {Y W : Type} [DecidableEq Y]
 
@@ -131,15 +132,22 @@ theorem update_one_eq_ite (b : B) (N : Matrix Y Y ℂ) :
   · simp [hc]
 
 theorem isSupportedOn_place1 (b : B) (N : Matrix Y Y ℂ) :
-    (place1 b N).IsSupportedOn ({b} : Finset B) := by
+    ManyBody.IsSupportedOn (place1 b N) ({b} : Finset B) := by
   rw [place1, update_one_eq_ite]
-  exact Matrix.isSupportedOn_piKron_ite {b} fun _ => N
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ ↦ ?_, fun σ τ σ' τ' h1 h2 h3 h4 ↦ ?_⟩
+  · rw [piKronecker_apply]
+    exact Finset.prod_eq_zero (Finset.mem_univ v) (by rw [ite_eq_right hv, Matrix.one_apply_ne hne])
+  · simp only [piKronecker_apply]
+    refine Finset.prod_congr rfl fun v _ ↦ ?_
+    by_cases hv : v ∈ ({b} : Finset B)
+    · rw [h1 v hv, h2 v hv]
+    · rw [ite_eq_right hv, h3 v hv, h4 v hv, Matrix.one_apply_eq, Matrix.one_apply_eq]
 
 theorem place1_one (b : B) : place1 b (1 : Matrix Y Y ℂ) = 1 := by
-  rw [place1, Function.update_eq_self_iff.2 rfl, piKron_one]
+  rw [place1, Function.update_eq_self_iff.2 rfl, piKronecker_one]
 
 theorem place1_conjTranspose (b : B) (N : Matrix Y Y ℂ) : (place1 b N)ᴴ = place1 b Nᴴ := by
-  rw [place1, place1, piKron_conjTranspose]
+  rw [place1, place1, conjTranspose_piKronecker]
   congr 1
   funext c
   by_cases hc : c = b
@@ -148,14 +156,14 @@ theorem place1_conjTranspose (b : B) (N : Matrix Y Y ℂ) : (place1 b N)ᴴ = pl
   · simp [hc]
 
 theorem place1_smul (b : B) (c : ℂ) (N : Matrix Y Y ℂ) : place1 b (c • N) = c • place1 b N :=
-  piKron_update_smul (X := fun _ => Y) (Y := fun _ => Y) _ b c N
+  piKronecker_update_smul_eq_smul (ι := fun _ => Y) (κ := fun _ => Y) _ b c N
 
 variable [Fintype Y]
 
 /-- A product operator times an operator on one block. -/
 theorem place1_mul_piKron (b : B) (N : Matrix Y Y ℂ) (K : B → Matrix Y Y ℂ) :
-    place1 b N * piKron K = piKron (Function.update K b (N * K b)) := by
-  rw [place1, piKron_mul]
+    place1 b N * piKronecker K = piKronecker (Function.update K b (N * K b)) := by
+  rw [place1, piKronecker_mul]
   congr 1
   funext c
   by_cases hc : c = b
@@ -164,8 +172,8 @@ theorem place1_mul_piKron (b : B) (N : Matrix Y Y ℂ) (K : B → Matrix Y Y ℂ
   · simp [hc]
 
 theorem piKron_mul_place1 (b : B) (N : Matrix Y Y ℂ) (K : B → Matrix Y Y ℂ) :
-    piKron K * place1 b N = piKron (Function.update K b (K b * N)) := by
-  rw [place1, piKron_mul]
+    piKronecker K * place1 b N = piKronecker (Function.update K b (K b * N)) := by
+  rw [place1, piKronecker_mul]
   congr 1
   funext c
   by_cases hc : c = b
@@ -175,7 +183,7 @@ theorem piKron_mul_place1 (b : B) (N : Matrix Y Y ℂ) (K : B → Matrix Y Y ℂ
 
 theorem place1_mul (b : B) (N N' : Matrix Y Y ℂ) :
     place1 b N * place1 b N' = place1 b (N * N') := by
-  rw [show place1 b N' = piKron (Function.update (fun _ => (1 : Matrix Y Y ℂ)) b N') from rfl,
+  rw [show place1 b N' = piKronecker (Function.update (fun _ => (1 : Matrix Y Y ℂ)) b N') from rfl,
     place1_mul_piKron, place1]
   congr 1
   funext c
@@ -188,8 +196,9 @@ theorem place1_mul (b : B) (N N' : Matrix Y Y ℂ) :
 `(⨂ D) (N on b) (⨂ D)† = (D N D†) on b`. -/
 theorem piKron_place1_conj [DecidableEq W] {D : Matrix W Y ℂ} (hD : D * Dᴴ = 1)
     (b : B) (N : Matrix Y Y ℂ) :
-    piKron (fun _ : B => D) * place1 b N * (piKron fun _ : B => D)ᴴ = place1 b (D * N * Dᴴ) := by
-  rw [place1, piKron_mul, piKron_conjTranspose, piKron_mul, place1]
+    piKronecker (fun _ : B => D) * place1 b N * (piKronecker fun _ : B => D)ᴴ = place1 b (D * N *
+        Dᴴ) := by
+  rw [place1, piKronecker_mul, conjTranspose_piKronecker, piKronecker_mul, place1]
   congr 1
   funext c
   by_cases hc : c = b
@@ -200,19 +209,19 @@ theorem piKron_place1_conj [DecidableEq W] {D : Matrix W Y ℂ} (hD : D * Dᴴ =
 
 /-- A product operator split along a set `S` of blocks. -/
 theorem piKron_eq_cut {X Z : Type} (S : Finset B) (K : B → Matrix X Z ℂ) :
-    piKron K = (piKron (fun c : {c // c ∈ S} => K c) ⊗ₖ
-      piKron (fun c : {c // c ∉ S} => K c)).submatrix (Register.cut (fun _ => X) S)
-        (Register.cut (fun _ => Z) S) := by
+    piKronecker K = (piKronecker (fun c : {c // c ∈ S} => K c) ⊗ₖ
+      piKronecker (fun c : {c // c ∉ S} => K c)).submatrix (ManyBody.cutEquiv (fun _ => X) S)
+        (ManyBody.cutEquiv (fun _ => Z) S) := by
   ext x y
-  simp only [submatrix_apply, kroneckerMap_apply, piKron_apply, Register.cut_apply_fst,
-    Register.cut_apply_snd]
+  simp only [submatrix_apply, kroneckerMap_apply, piKronecker_apply,
+    Equiv.piEquivPiSubtypeProd_apply]
   convert (Fintype.prod_subtype_mul_prod_subtype (· ∈ S) fun c => K c (x c) (y c)).symm
 
 /-- An operator on one block between two product operators. -/
 theorem piKron_place1_piKron (K₁ K₂ : B → Matrix Y Y ℂ) (b : B) (X : Matrix Y Y ℂ) :
-    piKron K₁ * place1 b X * piKron K₂ =
-      piKron (Function.update (fun c => K₁ c * K₂ c) b (K₁ b * X * K₂ b)) := by
-  rw [Matrix.mul_assoc, place1_mul_piKron, piKron_mul]
+    piKronecker K₁ * place1 b X * piKronecker K₂ =
+      piKronecker (Function.update (fun c => K₁ c * K₂ c) b (K₁ b * X * K₂ b)) := by
+  rw [Matrix.mul_assoc, place1_mul_piKron, piKronecker_mul]
   congr 1
   funext c
   by_cases hc : c = b
@@ -223,21 +232,23 @@ theorem piKron_place1_piKron (K₁ K₂ : B → Matrix Y Y ℂ) (b : B) (X : Mat
 omit [Fintype Y] in
 theorem placeOn_eq_submatrix (S : Finset B)
     (M : Matrix ({c // c ∈ S} → Y) ({c // c ∈ S} → Y) ℂ) :
-    placeOn (X := fun _ => Y) S M =
+    ManyBody.place (X := fun _ => Y) S M =
       (M ⊗ₖ (1 : Matrix ({c // c ∉ S} → Y) ({c // c ∉ S} → Y) ℂ)).submatrix
-        (Register.cut (fun _ => Y) S) (Register.cut (fun _ => Y) S) :=
+        (ManyBody.cutEquiv (fun _ => Y) S) (ManyBody.cutEquiv (fun _ => Y) S) :=
   rfl
 
 /-- **An operator on a set of blocks, in decoded coordinates**: for a decoder `D` with
 `D D† = 1`, `(⨂ D) (M ⊗ 1) (⨂ D)† = ((⨂_S D) M (⨂_S D)†) ⊗ 1`. -/
 theorem piKron_placeOn_conj [DecidableEq W] {D : Matrix W Y ℂ} (hD : D * Dᴴ = 1)
     (S : Finset B) (M : Matrix ({c // c ∈ S} → Y) ({c // c ∈ S} → Y) ℂ) :
-    piKron (fun _ : B => D) * placeOn (X := fun _ => Y) S M * (piKron fun _ : B => D)ᴴ =
-      placeOn (X := fun _ => W) S (piKron (fun _ : {c // c ∈ S} => D) * M *
-        (piKron fun _ : {c // c ∈ S} => D)ᴴ) := by
-  have hc : (piKron fun _ : {c // c ∉ S} => D) * (piKron fun _ : {c // c ∉ S} => D)ᴴ = 1 := by
-    rw [piKron_conjTranspose, piKron_mul]
-    simp only [hD, piKron_one]
+    piKronecker (fun _ : B => D) * ManyBody.place (X := fun _ => Y) S M * (piKronecker fun _ : B =>
+        D)ᴴ =
+      ManyBody.place (X := fun _ => W) S (piKronecker (fun _ : {c // c ∈ S} => D) * M *
+        (piKronecker fun _ : {c // c ∈ S} => D)ᴴ) := by
+  have hc : (piKronecker fun _ : {c // c ∉ S} => D) * (piKronecker fun _ : {c // c ∉ S} => D)ᴴ =
+      1 := by
+    rw [conjTranspose_piKronecker, piKronecker_mul]
+    simp only [hD, piKronecker_one]
   rw [piKron_eq_cut S (fun _ : B => D), placeOn_eq_submatrix, placeOn_eq_submatrix,
     conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, conjTranspose_kronecker,
     ← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.mul_one, hc]
@@ -247,11 +258,11 @@ in regrouped global coordinates, `(U ⊗ 1) ⊗ (A ⊗ 1)`. -/
 theorem placeOn_submatrix_kronecker {Lb Rb : Type} [DecidableEq Lb] [DecidableEq Rb]
     (S : Finset B) (U : Matrix ({c // c ∈ S} → Lb) ({c // c ∈ S} → Lb) ℂ)
     (A : Matrix ({c // c ∈ S} → Rb) ({c // c ∈ S} → Rb) ℂ) :
-    (placeOn (X := fun _ => Lb × Rb) S ((U ⊗ₖ A).submatrix (pairEquiv _ Lb Rb)
+    (ManyBody.place (X := fun _ => Lb × Rb) S ((U ⊗ₖ A).submatrix (pairEquiv _ Lb Rb)
         (pairEquiv _ Lb Rb))).submatrix (pairEquiv B Lb Rb).symm (pairEquiv B Lb Rb).symm =
-      placeOn (X := fun _ => Lb) S U ⊗ₖ placeOn (X := fun _ => Rb) S A := by
+      ManyBody.place (X := fun _ => Lb) S U ⊗ₖ ManyBody.place (X := fun _ => Rb) S A := by
   ext ⟨l, s⟩ ⟨l', s'⟩
-  simp only [submatrix_apply, kroneckerMap_apply, placeOn_apply]
+  simp only [submatrix_apply, kroneckerMap_apply, ManyBody.place_apply]
   have hiff : (∀ v ∉ S,
       ((pairEquiv B Lb Rb).symm (l, s)) v = ((pairEquiv B Lb Rb).symm (l', s')) v) ↔
       (∀ v ∉ S, l v = l' v) ∧ ∀ v ∉ S, s v = s' v := by
@@ -359,40 +370,40 @@ variable {B : Type} [Fintype B] [DecidableEq B]
 /-- **The \*-decoder of the blocks `B`**: the product of the decoders of the blocks, regrouped
 as the logical register `B → Lb` and the syndrome register `B → Rb`. -/
 def gDec (B : Type) [Fintype B] : Matrix ((B → Lb) × (B → Rb)) (B → Y) ℂ :=
-  (piKron fun _ : B => Q.D).submatrix (pairEquiv B Lb Rb).symm id
+  (piKronecker fun _ : B => Q.D).submatrix (pairEquiv B Lb Rb).symm id
 
 theorem gDec_conj (M : Matrix (B → Y) (B → Y) ℂ) :
     Q.gDec B * M * (Q.gDec B)ᴴ =
-      (piKron (fun _ : B => Q.D) * M * (piKron fun _ : B => Q.D)ᴴ).submatrix
+      (piKronecker (fun _ : B => Q.D) * M * (piKronecker fun _ : B => Q.D)ᴴ).submatrix
         (pairEquiv B Lb Rb).symm (pairEquiv B Lb Rb).symm := by
   ext x y
   simp only [gDec, Matrix.mul_apply, submatrix_apply, conjTranspose_apply, id]
 
 theorem gDec_isometry : (Q.gDec B)ᴴ * Q.gDec B = 1 := by
-  have h : (piKron fun _ : B => Q.D)ᴴ * piKron (fun _ : B => Q.D) = 1 := by
-    rw [piKron_conjTranspose, piKron_mul]
-    simp only [Q.D_isometry, piKron_one]
+  have h : (piKronecker fun _ : B => Q.D)ᴴ * piKronecker (fun _ : B => Q.D) = 1 := by
+    rw [conjTranspose_piKronecker, piKronecker_mul]
+    simp only [Q.D_isometry, piKronecker_one]
   rw [gDec, conjTranspose_submatrix, submatrix_mul_equiv, h, submatrix_id_id]
 
 theorem gDec_unitary : Q.gDec B * (Q.gDec B)ᴴ = 1 := by
   have h := Q.gDec_conj (B := B) 1
-  rw [Matrix.mul_one, Matrix.mul_one, piKron_conjTranspose, piKron_mul] at h
+  rw [Matrix.mul_one, Matrix.mul_one, conjTranspose_piKronecker, piKronecker_mul] at h
   rw [h]
-  simp only [Q.D_unitary, piKron_one, submatrix_one_equiv]
+  simp only [Q.D_unitary, piKronecker_one, submatrix_one_equiv]
 
 /-- **The filters of several blocks**: the `r b`-filter on each block `b ∈ S`, no filter on the
 other blocks. -/
 def gFilt (S : Finset B) (r : B → ℕ) : Matrix (B → Rb) (B → Rb) ℂ :=
-  piKron fun b => if b ∈ S then Q.filt (r b) else 1
+  piKronecker fun b => if b ∈ S then Q.filt (r b) else 1
 
 theorem one_kronecker_gFilt (S : Finset B) (r : B → ℕ) :
     (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S r =
-      (piKron fun b => (1 : Matrix Lb Lb ℂ) ⊗ₖ (if b ∈ S then Q.filt (r b) else 1)).submatrix
+      (piKronecker fun b => (1 : Matrix Lb Lb ℂ) ⊗ₖ (if b ∈ S then Q.filt (r b) else 1)).submatrix
         (pairEquiv B Lb Rb).symm (pairEquiv B Lb Rb).symm :=
   one_kronecker_piKron _
 
 theorem gFilt_isHermitian (S : Finset B) (r : B → ℕ) : (Q.gFilt S r).IsHermitian := by
-  rw [IsHermitian, gFilt, piKron_conjTranspose]
+  rw [IsHermitian, gFilt, conjTranspose_piKronecker]
   congr 1
   funext b
   split_ifs
@@ -401,7 +412,7 @@ theorem gFilt_isHermitian (S : Finset B) (r : B → ℕ) : (Q.gFilt S r).IsHermi
 
 theorem gFilt_mono {S : Finset B} {r r' : B → ℕ} (h : ∀ b ∈ S, r b ≤ r' b) :
     Q.gFilt S r' * Q.gFilt S r = Q.gFilt S r := by
-  rw [gFilt, gFilt, piKron_mul]
+  rw [gFilt, gFilt, piKronecker_mul]
   congr 1
   funext b
   split_ifs with hb
@@ -423,7 +434,7 @@ theorem gFilt_mulVec_single (S : Finset B) (r : B → ℕ) :
     Q.gFilt S r *ᵥ Pi.single (fun _ => Q.zero) 1 = Pi.single (fun _ => Q.zero) 1 := by
   funext s
   rw [gFilt, mulVec, dotProduct]
-  simp only [piKron_apply, Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+  simp only [piKronecker_apply, Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
     Finset.mem_univ, ↓reduceIte]
   by_cases hs : s = fun _ => Q.zero
   · subst hs
@@ -461,7 +472,7 @@ on the blocks `b ∈ S` with `∑_{b ∈ S} r b + s ≤ t` (no filter on the oth
   `B → Lb`) times an operator on the syndrome register. -/
 structure IsGaMB (S : Finset B) (U : Matrix (B → Lb) (B → Lb) ℂ) (op : Matrix (B → Y) (B → Y) ℂ)
     (s : ℕ) : Prop where
-  supp : Matrix.IsSupportedOn (X := fun _ : B => Y) op S
+  supp : ManyBody.IsSupportedOn (X := fun _ : B => Y) op S
   gpp : ∀ r : B → ℕ, ∑ b ∈ S, r b + s ≤ t →
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S fun _ => ∑ b ∈ S, r b + s) *
         (Q.gDec B * op * (Q.gDec B)ᴴ) * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S r) =
@@ -518,7 +529,7 @@ theorem IsGab.isGaMB_place1 {U : Matrix Lb Lb ℂ} {N : Matrix Y Y ℂ} {s : ℕ
     · simp [hc]
   · rw [Finset.sum_singleton] at hr
     obtain ⟨A, hA⟩ := h.correct (r b) hr
-    refine ⟨piKron (Function.update (fun c => if c ∈ ({b} : Finset B) then Q.filt (r c) else 1)
+    refine ⟨piKronecker (Function.update (fun c => if c ∈ ({b} : Finset B) then Q.filt (r c) else 1)
       b A), ?_⟩
     rw [gDec_conj, one_kronecker_gFilt, piKron_place1_conj Q.D_unitary, submatrix_mul_equiv,
       place1_mul_piKron, place1, ← piKron_kronecker_submatrix]
@@ -532,7 +543,7 @@ theorem IsGab.isGaMB_place1 {U : Matrix Lb Lb ℂ} {N : Matrix Y Y ℂ} {s : ℕ
 /-- **The fault-free wait gadget on the blocks `S`** satisfies the multi-block properties. -/
 theorem isGaMB_one (S : Finset B) (s : ℕ) :
     Q.IsGaMB t S (1 : Matrix (B → Lb) (B → Lb) ℂ) (1 : Matrix (B → Y) (B → Y) ℂ) s := by
-  refine ⟨Matrix.isSupportedOn_one S, fun r hr => ?_, fun r _ => ⟨Q.gFilt S r, ?_⟩⟩
+  refine ⟨ManyBody.isSupportedOn_one S, fun r hr => ?_, fun r _ => ⟨Q.gFilt S r, ?_⟩⟩
   · rw [Matrix.mul_one, Q.gDec_unitary, Matrix.mul_one, Matrix.one_mul, ← mul_kronecker_mul,
       Matrix.one_mul]
     congr 1
@@ -548,16 +559,16 @@ inside `B`, for the logical gate `U ⊗ 1`. -/
 theorem IsGaMB.place {S : Finset B} {U : Matrix ({c // c ∈ S} → Lb) ({c // c ∈ S} → Lb) ℂ}
     {M : Matrix ({c // c ∈ S} → Y) ({c // c ∈ S} → Y) ℂ} {s : ℕ}
     (h : Q.IsGaMB t univ U M s) :
-    Q.IsGaMB t S (Matrix.placeOn (X := fun _ => Lb) S U) (Matrix.placeOn (X := fun _ => Y) S M)
+    Q.IsGaMB t S (ManyBody.place (X := fun _ => Lb) S U) (ManyBody.place (X := fun _ => Y) S M)
       s := by
   have hsum : ∀ r : B → ℕ, ∑ c : {c // c ∈ S}, r c = ∑ b ∈ S, r b :=
     fun r => Finset.sum_coe_sort S r
   -- the filters of `S` are placed filters
-  have hF : ∀ r : B → ℕ, (piKron fun b => (1 : Matrix Lb Lb ℂ) ⊗ₖ
-      (if b ∈ S then Q.filt (r b) else 1)) = Matrix.placeOn (X := fun _ => Lb × Rb) S
-        (piKron fun c : {c // c ∈ S} => (1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (r c)) := by
+  have hF : ∀ r : B → ℕ, (piKronecker fun b => (1 : Matrix Lb Lb ℂ) ⊗ₖ
+      (if b ∈ S then Q.filt (r b) else 1)) = ManyBody.place (X := fun _ => Lb × Rb) S
+        (piKronecker fun c : {c // c ∈ S} => (1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (r c)) := by
     intro r
-    rw [placeOn_piKron]
+    rw [ManyBody.place_piKronecker]
     congr 1
     funext b
     by_cases hb : b ∈ S
@@ -565,34 +576,37 @@ theorem IsGaMB.place {S : Finset B} {U : Matrix ({c // c ∈ S} → Lb) ({c // c
     · simp [hb]
   -- the local filters
   have hL : ∀ ρ : {c // c ∈ S} → ℕ, (1 : Matrix ({c // c ∈ S} → Lb) ({c // c ∈ S} → Lb) ℂ) ⊗ₖ
-      Q.gFilt univ ρ = (piKron fun c : {c // c ∈ S} =>
+      Q.gFilt univ ρ = (piKronecker fun c : {c // c ∈ S} =>
         (1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (ρ c)).submatrix (pairEquiv _ Lb Rb).symm
           (pairEquiv _ Lb Rb).symm := by
     intro r
     rw [one_kronecker_gFilt]
     simp only [Finset.mem_univ, ↓reduceIte]
-  set X := piKron (fun _ : {c // c ∈ S} => Q.D) * M * (piKron fun _ : {c // c ∈ S} => Q.D)ᴴ
+  set X := piKronecker (fun _ : {c // c ∈ S} => Q.D) * M * (piKronecker fun _ : {c // c ∈ S} =>
+      Q.D)ᴴ
   have hX : Q.gDec {c // c ∈ S} * M * (Q.gDec {c // c ∈ S})ᴴ =
       X.submatrix (pairEquiv _ Lb Rb).symm (pairEquiv _ Lb Rb).symm := Q.gDec_conj M
-  refine ⟨Matrix.isSupportedOn_placeOn (X := fun _ => Y) S M, fun r hr => ?_, fun r hr => ?_⟩
+  refine ⟨ManyBody.place_mem_supportedOperators (X := fun _ => Y) (D := S) M, fun r hr => ?_, fun r
+      hr =>
+      ?_⟩
   · have hloc := h.gpp (fun c => r c) (by rw [hsum]; exact hr)
     rw [hsum, hX, hL, hL, submatrix_mul_equiv, submatrix_mul_equiv, submatrix_mul_equiv] at hloc
     have hloc' := congrArg (fun Z => Z.submatrix (pairEquiv {c // c ∈ S} Lb Rb)
       (pairEquiv {c // c ∈ S} Lb Rb)) hloc
     simp only [submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id] at hloc'
     rw [gDec_conj, one_kronecker_gFilt, one_kronecker_gFilt, piKron_placeOn_conj Q.D_unitary,
-      hF, hF, submatrix_mul_equiv, submatrix_mul_equiv, submatrix_mul_equiv, ← placeOn_mul,
-      ← placeOn_mul, ← placeOn_mul]
-    exact congrArg (fun Z => (Matrix.placeOn (X := fun _ => Lb × Rb) S Z).submatrix
+      hF, hF, submatrix_mul_equiv, submatrix_mul_equiv, submatrix_mul_equiv, ← ManyBody.place_mul,
+      ← ManyBody.place_mul, ← ManyBody.place_mul]
+    exact congrArg (fun Z => (ManyBody.place (X := fun _ => Lb × Rb) S Z).submatrix
       (pairEquiv B Lb Rb).symm (pairEquiv B Lb Rb).symm) hloc'
   · obtain ⟨A, hA⟩ := h.gcp (fun c => r c) (by rw [hsum]; exact hr)
     rw [hX, hL, submatrix_mul_equiv] at hA
     have hA' := congrArg (fun Z => Z.submatrix (pairEquiv {c // c ∈ S} Lb Rb)
       (pairEquiv {c // c ∈ S} Lb Rb)) hA
     simp only [submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id] at hA'
-    refine ⟨placeOn (X := fun _ => Rb) S A, ?_⟩
+    refine ⟨ManyBody.place (X := fun _ => Rb) S A, ?_⟩
     rw [gDec_conj, one_kronecker_gFilt, piKron_placeOn_conj Q.D_unitary, hF, submatrix_mul_equiv,
-      ← placeOn_mul, hA', placeOn_submatrix_kronecker]
+      ← ManyBody.place_mul, hA', placeOn_submatrix_kronecker]
 
 /-! ### Relabelling the blocks -/
 
@@ -613,9 +627,9 @@ def blkEquiv (X : Type) : (J' → X) ≃ (J → X) where
 
 omit [DecidableEq J] [DecidableEq J'] in
 theorem piKron_relabel {X Z : Type} (K : J' → Matrix X Z ℂ) :
-    piKron K = (piKron fun j => K (e j)).submatrix (blkEquiv e X) (blkEquiv e Z) := by
+    piKronecker K = (piKronecker fun j => K (e j)).submatrix (blkEquiv e X) (blkEquiv e Z) := by
   ext x y
-  simp only [submatrix_apply, piKron_apply]
+  simp only [submatrix_apply, piKronecker_apply]
   exact (Equiv.prod_comp e fun j' => K j' (x j') (y j')).symm
 
 /-- The regrouped decoded registers of `J'` and `J`. -/
@@ -631,8 +645,8 @@ theorem gDec_conj_relabel (M : Matrix (J → Y) (J → Y) ℂ) :
 
 omit [Fintype Lb] [Fintype Rb] [DecidableEq Rb] [DecidableEq J] [DecidableEq J'] in
 theorem one_kronecker_piKron_relabel (φ : J' → Matrix Rb Rb ℂ) :
-    (1 : Matrix (J' → Lb) (J' → Lb) ℂ) ⊗ₖ piKron φ =
-      ((1 : Matrix (J → Lb) (J → Lb) ℂ) ⊗ₖ piKron fun j => φ (e j)).submatrix
+    (1 : Matrix (J' → Lb) (J' → Lb) ℂ) ⊗ₖ piKronecker φ =
+      ((1 : Matrix (J → Lb) (J → Lb) ℂ) ⊗ₖ piKronecker fun j => φ (e j)).submatrix
         (pairRelabel e Lb Rb) (pairRelabel e Lb Rb) := by
   have hpm : ⇑(pairRelabel e Lb Rb) = Prod.map ⇑(blkEquiv e Lb) ⇑(blkEquiv e Rb) := rfl
   rw [hpm, ← kroneckerMap_submatrix_submatrix, submatrix_one_equiv, ← piKron_relabel]
@@ -651,7 +665,7 @@ theorem IsGaMB.relabel {t : ℕ} {U : Matrix (J → Lb) (J → Lb) ℂ} {M : Mat
     intro r'
     simp only [gFilt, Finset.mem_univ, ↓reduceIte]
     rw [one_kronecker_piKron_relabel e]
-  refine ⟨Matrix.isSupportedOn_univ _, fun r' hr => ?_, fun r' hr => ?_⟩
+  refine ⟨ManyBody.isSupportedOn_univ _, fun r' hr => ?_, fun r' hr => ?_⟩
   · have h1 := h.gpp (fun j => r' (e j)) (by rw [hsum]; exact hr)
     rw [hsum] at h1
     rw [gDec_conj_relabel, hF, hF]
@@ -685,7 +699,7 @@ with `s'` faults and `m + s' ≤ t`, then on the states passing the filter `m` o
 the layer acts as the logical identity times an operator on the syndrome register. -/
 theorem ecLayer_correct {S : Finset B} {m : ℕ} (K : B → Matrix Y Y ℂ)
     (hK : ∀ c, K c = 1 ∨ (c ∈ S ∧ ∃ s', m + s' ≤ t ∧ Q.IsECb t (K c) s')) :
-    ∃ A : Matrix (B → Rb) (B → Rb) ℂ, Q.gDec B * piKron K * (Q.gDec B)ᴴ *
+    ∃ A : Matrix (B → Rb) (B → Rb) ℂ, Q.gDec B * piKronecker K * (Q.gDec B)ᴴ *
       ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S fun _ => m) = 1 ⊗ₖ A := by
   have hc : ∀ c, ∃ A : Matrix Rb Rb ℂ, Q.D * K c * Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ
       (if c ∈ S then Q.filt m else 1)) = 1 ⊗ₖ A := by
@@ -696,11 +710,12 @@ theorem ecLayer_correct {S : Finset B} {m : ℕ} (K : B → Matrix Y Y ℂ)
     · rw [ite_eq_left hcS]
       exact hEC.eccp m hs'
   choose A hA using hc
-  refine ⟨piKron A, ?_⟩
-  rw [gDec_conj, one_kronecker_gFilt, submatrix_mul_equiv, piKron_conjTranspose, piKron_mul,
-    piKron_mul, piKron_mul]
+  refine ⟨piKronecker A, ?_⟩
+  rw [gDec_conj, one_kronecker_gFilt, submatrix_mul_equiv, conjTranspose_piKronecker,
+      piKronecker_mul,
+    piKronecker_mul, piKronecker_mul]
   simp only [hA]
-  rw [piKron_kronecker_submatrix, piKron_one]
+  rw [piKron_kronecker_submatrix, piKronecker_one]
 
 /-- **Theorem 14.1 for an exRec of several blocks, in decoded coordinates** (Gottesman,
 Theorem 14.1, eqs. (14.9)–(14.14), and Definitions 14.5, 14.8): let the gadget `G` on the blocks
@@ -713,7 +728,7 @@ theorem rect_correct {S : Finset B} {U : Matrix (B → Lb) (B → Lb) ℂ}
     {G : Matrix (B → Y) (B → Y) ℂ} {s : ℕ} (hG : Q.IsGaMB t S U G s) {r : B → ℕ}
     (hr : ∑ b ∈ S, r b + s ≤ t) (K : B → Matrix Y Y ℂ)
     (hK : ∀ c, K c = 1 ∨ (c ∈ S ∧ ∃ s', ∑ b ∈ S, r b + s + s' ≤ t ∧ Q.IsECb t (K c) s')) :
-    ∃ A : Matrix (B → Rb) (B → Rb) ℂ, Q.gDec B * (piKron K * G) * (Q.gDec B)ᴴ *
+    ∃ A : Matrix (B → Rb) (B → Rb) ℂ, Q.gDec B * (piKronecker K * G) * (Q.gDec B)ᴴ *
       ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S r) = U ⊗ₖ A := by
   obtain ⟨A, hA⟩ := hG.gcp r hr
   obtain ⟨A', hA'⟩ := Q.ecLayer_correct (S := S) (m := ∑ b ∈ S, r b + s) K hK
@@ -724,10 +739,11 @@ theorem rect_correct {S : Finset B} {U : Matrix (B → Lb) (B → Lb) ℂ}
 /-- A layer of EC gadgets outputs filtered states (ECRP on several blocks). -/
 theorem ecLayer_filter {S : Finset B} (K : B → Matrix Y Y ℂ) (sK : B → ℕ)
     (hK : ∀ c, (c ∈ S → sK c ≤ t ∧ Q.IsECb t (K c) (sK c)) ∧ (c ∉ S → K c = 1)) :
-    ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S sK) * (Q.gDec B * piKron K * (Q.gDec B)ᴴ) =
-      Q.gDec B * piKron K * (Q.gDec B)ᴴ := by
-  rw [gDec_conj, one_kronecker_gFilt, submatrix_mul_equiv, piKron_conjTranspose, piKron_mul,
-    piKron_mul, piKron_mul]
+    ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S sK) * (Q.gDec B * piKronecker K * (Q.gDec B)ᴴ) =
+      Q.gDec B * piKronecker K * (Q.gDec B)ᴴ := by
+  rw [gDec_conj, one_kronecker_gFilt, submatrix_mul_equiv, conjTranspose_piKronecker,
+      piKronecker_mul,
+    piKronecker_mul, piKronecker_mul]
   congr 2
   funext c
   by_cases hc : c ∈ S
@@ -750,8 +766,8 @@ theorem exRec_correct {S : Finset B} {U : Matrix (B → Lb) (B → Lb) ℂ}
     (hout : ∀ c, (c ∈ S → Q.IsECb t (Kout c) (sOut c)) ∧ (c ∉ S → Kout c = 1))
     (hgood : ∑ c ∈ S, sIn c + s + ∑ c ∈ S, sOut c ≤ t) :
     ∃ A : Matrix (B → Rb) (B → Rb) ℂ,
-      Q.gDec B * (piKron Kout * G * piKron Kin) * (Q.gDec B)ᴴ =
-        (U ⊗ₖ A) * (Q.gDec B * piKron Kin * (Q.gDec B)ᴴ) := by
+      Q.gDec B * (piKronecker Kout * G * piKronecker Kin) * (Q.gDec B)ᴴ =
+        (U ⊗ₖ A) * (Q.gDec B * piKronecker Kin * (Q.gDec B)ᴴ) := by
   have hle : ∀ c ∈ S, sIn c ≤ t := fun c hc => by
     have := Finset.single_le_sum (fun c _ => Nat.zero_le (sIn c)) hc
     omega
@@ -765,10 +781,10 @@ theorem exRec_correct {S : Finset B} {U : Matrix (B → Lb) (B → Lb) ℂ}
     ⟨fun hc => ⟨hle c hc, (hin c).1 hc⟩, (hin c).2⟩
   refine ⟨A, ?_⟩
   rw [gDec_conj_mul]
-  calc Q.gDec B * (piKron Kout * G) * (Q.gDec B)ᴴ * (Q.gDec B * piKron Kin * (Q.gDec B)ᴴ)
-      = Q.gDec B * (piKron Kout * G) * (Q.gDec B)ᴴ * (((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
-          Q.gFilt S sIn) * (Q.gDec B * piKron Kin * (Q.gDec B)ᴴ)) := by rw [hfilt]
-    _ = (U ⊗ₖ A) * (Q.gDec B * piKron Kin * (Q.gDec B)ᴴ) := by rw [← Matrix.mul_assoc, hA]
+  calc Q.gDec B * (piKronecker Kout * G) * (Q.gDec B)ᴴ * (Q.gDec B * piKronecker Kin * (Q.gDec B)ᴴ)
+      = Q.gDec B * (piKronecker Kout * G) * (Q.gDec B)ᴴ * (((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+          Q.gFilt S sIn) * (Q.gDec B * piKronecker Kin * (Q.gDec B)ᴴ)) := by rw [hfilt]
+    _ = (U ⊗ₖ A) * (Q.gDec B * piKronecker Kin * (Q.gDec B)ᴴ) := by rw [← Matrix.mul_assoc, hA]
 
 /-- **Corollary 14.4 for an exRec of several blocks, as an equality of CP maps** (Gottesman,
 Corollary 14.4 and Definition 14.5 read as CP maps, for a fixed fault path): let the rectangle be
@@ -872,14 +888,15 @@ theorem exists_listComp_op_eq {X : Type} [Fintype X] [DecidableEq X]
     (hec : ∀ k a, (ec k).op a = 1 ∨ ∃ b N, (ec k).op a = φ (place1 b N) ∧ P k b N) {s : Finset Lk}
     (hs : ∀ k ∈ s, ∀ k' ∈ s, ∀ b N N', P k b N → P k' b N' → k = k')
     (a : (KFam.listComp (s.toList.map ec)).idx) :
-    ∃ K : B → Matrix Y Y ℂ, (KFam.listComp (s.toList.map ec)).op a = φ (piKron K) ∧
+    ∃ K : B → Matrix Y Y ℂ, (KFam.listComp (s.toList.map ec)).op a = φ (piKronecker K) ∧
       ∀ c, K c = 1 ∨ ∃ k ∈ s, P k c (K c) := by
   have key : ∀ l : List Lk, l.Nodup → (∀ k ∈ l, k ∈ s) → ∀ a : (KFam.listComp (l.map ec)).idx,
-      ∃ K : B → Matrix Y Y ℂ, (KFam.listComp (l.map ec)).op a = φ (piKron K) ∧
+      ∃ K : B → Matrix Y Y ℂ, (KFam.listComp (l.map ec)).op a = φ (piKronecker K) ∧
         ∀ c, K c = 1 ∨ ∃ k ∈ l, P k c (K c) := by
     intro l
     induction l with
-    | nil => exact fun _ _ a => ⟨fun _ => 1, by rw [piKron_one, map_one]; rfl, fun _ => Or.inl rfl⟩
+    | nil => exact fun _ _ a => ⟨fun _ => 1, by rw [piKronecker_one, map_one]; rfl, fun _ => Or.inl
+        rfl⟩
     | cons k₀ l ih =>
       intro hnd hsub a
       obtain ⟨hk₀, hnd⟩ := List.nodup_cons.1 hnd
@@ -909,7 +926,7 @@ the identity or the Kraus operator of the EC gadget of a link of `s` on the bloc
 theorem listK_op_eq {Φ : Finset (Site n Lk Le Lg)} (r : (Q.mbSim C Λ t Le Lg).Realization Φ)
     (s : Finset Lk) (hs : ∀ k ∈ s, ∀ k' ∈ s, Λ.lblk k = Λ.lblk k' → k = k')
     (a : (r.listK s).idx) :
-    ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = piKron K ∧
+    ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = piKronecker K ∧
       ∀ c, K c = 1 ∨ ∃ k ∈ s, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card :=
   exists_listComp_op_eq (MonoidHom.id _)
     (P := fun k b N => Λ.lblk k = b ∧ Q.IsECb t N (ecFaults Φ k).card)
@@ -943,8 +960,8 @@ theorem IsECb.filter_mul {N : Matrix Y Y ℂ} {m : ℕ} (h : Q.IsECb t N m) (hm 
 theorem gDec_conj_place1_filter (b : B) (m : ℕ) :
     Q.gDec B * place1 b (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m) * Q.D) * (Q.gDec B)ᴴ =
       (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
-        piKron (Function.update (fun _ => (1 : Matrix Rb Rb ℂ)) b (Q.filt m)) := by
-  rw [gDec_conj, piKron_place1_conj Q.D_unitary, ← piKron_one (X := fun _ : B => Lb),
+        piKronecker (Function.update (fun _ => (1 : Matrix Rb Rb ℂ)) b (Q.filt m)) := by
+  rw [gDec_conj, piKron_place1_conj Q.D_unitary, ← piKronecker_one (ι := fun _ : B => Lb),
     ← piKron_kronecker_submatrix, place1]
   have hD : Q.D * (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m) * Q.D) * Q.Dᴴ =
       (1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m := by
@@ -961,16 +978,17 @@ theorem gDec_conj_place1_filter (b : B) (m : ℕ) :
 theorem one_kronecker_gFilt_mul_eq {S : Finset B} (φ : B → Matrix Rb Rb ℂ)
     {X : Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ}
     (h : ∀ b ∈ S, ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
-      piKron (Function.update (fun _ => (1 : Matrix Rb Rb ℂ)) b (φ b))) * X = X) :
-    ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKron fun b => if b ∈ S then φ b else 1) * X = X := by
+      piKronecker (Function.update (fun _ => (1 : Matrix Rb Rb ℂ)) b (φ b))) * X = X) :
+    ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKronecker fun b => if b ∈ S then φ b else 1) * X = X :=
+        by
   induction S using Finset.induction_on with
   | empty =>
-    simp only [Finset.notMem_empty, ↓reduceIte, piKron_one, one_kronecker_one, Matrix.one_mul]
+    simp only [Finset.notMem_empty, ↓reduceIte, piKronecker_one, one_kronecker_one, Matrix.one_mul]
   | insert b S hb ih =>
-    have hsplit : (piKron fun c => if c ∈ insert b S then φ c else 1) =
-        piKron (Function.update (fun _ => (1 : Matrix Rb Rb ℂ)) b (φ b)) *
-          piKron (fun c => if c ∈ S then φ c else 1) := by
-      rw [piKron_mul]
+    have hsplit : (piKronecker fun c => if c ∈ insert b S then φ c else 1) =
+        piKronecker (Function.update (fun _ => (1 : Matrix Rb Rb ℂ)) b (φ b)) *
+          piKronecker (fun c => if c ∈ S then φ c else 1) := by
+      rw [piKronecker_mul]
       congr 1
       funext c
       by_cases hc : c = b
@@ -1023,7 +1041,7 @@ theorem mbSim_correct (hfed : Λ.Fed) :
   · -- the inputs passing the leading filters decode into the filter of the exRec
     have hQ : StripSim.inProj C j = 1 := by simp [StripSim.inProj, hj0]
     rw [hQ]
-    change ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKron fun b =>
+    change ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKronecker fun b =>
       if b ∈ S then Q.filt (ρ b) else 1) * (Q.gDec B * σ * (Q.gDec B)ᴴ) = _
     refine one_kronecker_gFilt_mul_eq (fun b => Q.filt (ρ b)) fun b hb => ?_
     obtain ⟨k, hk, hkb⟩ := hfed j hj0 b hb
@@ -1105,8 +1123,8 @@ theorem mbSim_statDist_le (hfed : Λ.Fed) {A : ℕ}
     {I : Type*} [Fintype I] (ν : AdvNoise ((Q.mbSim C Λ t Le Lg).ftNoisy _
       (Q.mbSim_correct C Λ hfed) MBSim.not_countBad_empty) I) {q : ℝ} (hq : 0 ≤ q)
     (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out C.ideal ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) :=
-  MBSim.statDist_out_le (Q.mbSim_correct C Λ hfed) hA ν hq hν
+    totalVariationDistance ν.out C.ideal ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) :=
+  MBSim.totalVariationDistance_out_le (Q.mbSim_correct C Λ hfed) hA ν hq hν
 
 end LevelReduction
 
@@ -1122,7 +1140,7 @@ variable {B : Type} [Fintype B] [DecidableEq B] {Y : Type} [Fintype Y] [Decidabl
 def place1Hom (b : B) : Matrix Y Y ℂ →+ Matrix (B → Y) (B → Y) ℂ where
   toFun := place1 b
   map_zero' := by simpa using place1_smul (B := B) b 0 (1 : Matrix Y Y ℂ)
-  map_add' M N := piKron_update_add (X := fun _ => Y) (Y := fun _ => Y) _ b M N
+  map_add' M N := piKronecker_update_add (ι := fun _ => Y) (κ := fun _ => Y) _ b M N
 
 /-- **A map on one block**: the Kraus operators `K a` on the block `b`. -/
 def placeFam1 (b : B) (K : HilbertStrip.KFam Y) : HilbertStrip.KFam (B → Y) :=
@@ -1137,18 +1155,19 @@ theorem placeFam1_isTP (b : B) {K : HilbertStrip.KFam Y} (hK : K.IsTP) :
   exact (map_sum (place1Hom (B := B) b) _ _).symm
 
 /-- **A map on a set of blocks**: the Kraus operators `K a ⊗ 1`. -/
-def placeFamOn (S : Finset B) (K : HilbertStrip.KFam ({c // c ∈ S} → Y)) :
+noncomputable def placeFamOn (S : Finset B) (K : HilbertStrip.KFam ({c // c ∈ S} → Y)) :
     HilbertStrip.KFam (B → Y) :=
-  ⟨K.idx, fun a => placeOn (X := fun _ => Y) S (K.op a)⟩
+  ⟨K.idx, fun a => ManyBody.place (X := fun _ => Y) S (K.op a)⟩
 
 theorem placeFamOn_isTP (S : Finset B) {K : HilbertStrip.KFam ({c // c ∈ S} → Y)}
     (hK : K.IsTP) : (placeFamOn S K).IsTP := by
-  change ∑ a, (placeOn (X := fun _ => Y) S (K.op a))ᴴ * placeOn (X := fun _ => Y) S (K.op a) = 1
+  change ∑ a, (ManyBody.place (X := fun _ => Y) S (K.op a))ᴴ * ManyBody.place (X := fun _ => Y) S
+      (K.op a) = 1
   have h : ∑ a, (K.op a)ᴴ * K.op a = 1 := hK
-  simp only [placeOn_conjTranspose, ← placeOn_mul]
-  rw [← placeOn_one (X := fun _ => Y) S, ← h]
-  exact (map_sum (AddMonoidHom.mk' (placeOn (X := fun _ => Y) S)
-    (placeOn_add (X := fun _ => Y) S)) _ _).symm
+  simp only [← ManyBody.place_conjTranspose, ← ManyBody.place_mul]
+  rw [← ManyBody.place_one (X := fun _ => Y) (D := S), ← h]
+  exact (map_sum (AddMonoidHom.mk' (ManyBody.place (X := fun _ => Y) S)
+    (ManyBody.place_add (X := fun _ => Y) (D := S))) _ _).symm
 
 end Fam
 

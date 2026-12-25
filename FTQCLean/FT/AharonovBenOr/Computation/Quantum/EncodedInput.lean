@@ -459,7 +459,7 @@ variable [DecidableEq J] [Fintype J] [Nonempty S] [Nonempty B]
 def StateLocal (z : Net G I A B) (ρ : Act Q A A) (f : Wire B Q → O)
     (ideal : O → ℝ) (q ε : ℝ) : Prop :=
   ∀ d : Hardware G I, d.Close q →
-    IsProbDist (z.noisy d ρ f) ∧ statDist (z.noisy d ρ f) ideal ≤ ε
+    IsProbDist (z.noisy d ρ f) ∧ totalVariationDistance (z.noisy d ρ f) ideal ≤ ε
 
 theorem AlignedTests.local_bound [Nonempty Q]
     (h : AlignedTests c v P R u o w r) (hr : RecoveryRange c v)
@@ -499,7 +499,7 @@ theorem AlignedTests.local_bound [Nonempty Q]
     funext i
     simp [enabled, active]
   rw [Net.noisy, (T.timeline_spec b hn).run d, ← ha, two_mul]
-  exact (statDist_triangle _ (Y (active _)) _).trans (add_le_add h₁ h₂)
+  exact (totalVariationDistance_triangle _ (Y (active _)) _).trans (add_le_add h₁ h₂)
 
 end
 

@@ -521,7 +521,9 @@ theorem xChecks_mul_zChecks_transpose : K.xChecks R * (K.zChecks S)ᵀ = 0 := by
 
 /-- **The surface code with boundaries** (§17.1.4): qubits on the edges, `X_v` on the stars of
 the vertices not in `R` (the rough boundaries) and `Z_f` on the faces not in `S` (the smooth
-boundaries). -/
+boundaries).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/surface> -/
 def code : CSSCode E :=
   CSSCode.ofCheck (K.xChecks R) (K.zChecks S) (K.xChecks_mul_zChecks_transpose R S)
 

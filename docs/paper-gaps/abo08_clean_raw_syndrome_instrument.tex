@@ -1,0 +1,38 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Clean private raw extraction before the reserve guard (published
+\S4.11 and \S7.5 Lemma 9(2))}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\paragraph{Clean private raw extraction before the reserve guard (published
+\S4.11 and \S7.5 Lemma 9(2)).}
+After the clean controlled addition, for a fixed raw word $r$, the target
+argument is $r-x$. A uniform target on $\ker H$ thus multiplies the data
+amplitude by its constant coefficient exactly when $Hr=Hx$. Repeated clean
+extraction gives the product of those multipliers; nonzero branches have one
+common syndrome on both matrix indices. This statement includes an arbitrary
+untouched reference, and all private decisions depending only on the syndrome
+agree on the support. The exact normalization factor is $|\ker H|$ times the
+squared coefficient. When the target is normalized, the full sum is trace
+preserving, each branch is positive, and the sum over outcomes removes only
+coherence between different syndrome sectors (for at least one extraction).
+
+The F11 checks verify two weight-two words with syndrome $(0,1)$ and that
+no one-site word has that syndrome. This is a distinction between the bounded
+guard and an arbitrary total coset-leader decoder, not a fault-path example.
+
+\emph{Still open:} identify the current scheduled private SUM/readout
+semantics with the amplitude formula, and compose
+\texttt{RecoveryCosetReserve.compiled\_common\_coset} with the joint branch
+formula. On rejection use the actual supplied reserve and trace old data only
+at the output boundary. Do not equate that channel on rejected words with a
+logical-preserving total retraction. The rotated half, native noisy targets,
+faulty spread and recursive coded-range guarantee remain unproved.
+
+\end{document}

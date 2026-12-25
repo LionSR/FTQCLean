@@ -97,14 +97,24 @@ This ties the partial-trace test to the register support convention
 used by the stabilizer and polynomial code developments.
 -/
 
+/-- Entries of `K ⊗ 1` at configurations given by their cuts along `S`. -/
+private theorem place_cutEquiv_symm_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {X : ι → Type*} [∀ i, DecidableEq (X i)] (S : Finset ι)
+    (K : Matrix (ManyBody.RegionConfig X S) (ManyBody.RegionConfig X S) ℂ)
+    (a b : ManyBody.RegionConfig X S) (y z : ManyBody.ComplConfig X S) :
+    ManyBody.place S K ((ManyBody.cutEquiv X S).symm (a, y))
+        ((ManyBody.cutEquiv X S).symm (b, z)) =
+      if y = z then K a b else 0 := by
+  simp [ManyBody.place, Matrix.one_apply]
+
 theorem placed_unit (s : Finset S) (d b : BadPart Q s) :
     patch (apart Q s) d b (1 : Mat (words S Q) (words S Q)) =
-      Matrix.placeOn (X := fun _ : S => Q) s (Matrix.single d b (1 : ℂ)) := by
+      ManyBody.place (X := fun _ : S => Q) s (Matrix.single d b (1 : ℂ)) := by
   let e := apart Q s
   ext x y
   obtain ⟨⟨x, u⟩, rfl⟩ := e.symm.surjective x
   obtain ⟨⟨y, v⟩, rfl⟩ := e.symm.surjective y
-  have ht := Matrix.placeOn_cut_apply (X := fun _ : S => Q)
+  have ht := place_cutEquiv_symm_apply (X := fun _ : S => Q)
     s (Matrix.single d b (1 : ℂ)) x y u v
   refine Eq.trans ?_ ht.symm
   change (if (e (e.symm (x, u))).1 = d then
@@ -119,15 +129,16 @@ theorem placed_unit (s : Finset S) (d b : BadPart Q s) :
 theorem patch_site (s : Finset S) (d b : BadPart Q s) (E : Mat (words S Q) Q) :
     patch (apart Q s) d b E =
       (show Mat (words S Q) (words S Q) from
-        Matrix.placeOn (X := fun _ : S => Q) s (Matrix.single d b (1 : ℂ))) * E := by
+        ManyBody.place (X := fun _ : S => Q) s (Matrix.single d b (1 : ℂ))) * E := by
   rw [← placed_unit, ← patch_mul, Matrix.one_mul]
 
 theorem covers_of_siteErrors {c : Coding Q S} {ℓ : ℕ}
     (h : ∀ T : Mat (words S Q) (words S Q),
-      T ∈ siteErrors (fun _ : S => Q) ℓ → c.cut.write (T * c.encode)) : Covers c ℓ := by
+      T ∈ ManyBody.weightAtMostOperators (fun _ : S => Q) ℓ → c.cut.write (T * c.encode)) : Covers c
+          ℓ := by
   intro s hs d b
   rw [patch_site]
-  exact h _ ((Matrix.isSupportedOn_placeOn _ _).mem_siteErrors hs)
+  exact h _ ((ManyBody.isSupportedOn_place _ _).mem_weightAtMostOperators hs)
 
 /-!
 ## Incoming and outgoing support on common physical columns
@@ -157,26 +168,26 @@ def SiteCode (c : Coding Q S) (n : ℕ) : Prop :=
   ∀ R, c.cut.write R ↔ R ∈ siteImages c.encode n
 
 theorem product_support {s : Finset S} {R : S → Mat Q Q} (h : ∀ i, i ∉ s → R i = 1) :
-    Matrix.IsSupportedOn (X := fun _ : S => Q) (bank R) s := by
+    ManyBody.IsSupportedOn (X := fun _ : S => Q) (bank R) s := by
   have he : (fun i => if i ∈ s then R i else 1) = R := by
     funext i
     by_cases hi : i ∈ s
     · exact ite_eq_left hi
     exact (ite_eq_right hi).trans (h i hi).symm
-  have hs := Matrix.isSupportedOn_piKron_ite (X := fun _ : S => Q) s R
+  have hs := ManyBody.isSupportedOn_piKronecker_ite (X := fun _ : S => Q) s R
   rwa [he] at hs
 
 theorem site_images_local (E : Mat (words S Q) Q) (n : ℕ)
     {s : Finset S} (hs : s.card ≤ n) {R : Mat (words S Q) (words S Q)}
-    (hr : Matrix.IsSupportedOn (X := fun _ : S => Q) R s) : R * E ∈ siteImages E n := by
+    (hr : ManyBody.IsSupportedOn (X := fun _ : S => Q) R s) : R * E ∈ siteImages E n := by
   change R ∈ Subalgebra.toSubmodule
-    (supportedOperators (fun _ : S => Q) s).toSubalgebra at hr
-  rw [supportedOperators_eq_span_piKron] at hr
+    (ManyBody.supportedOperators (fun _ : S => Q) s).toSubalgebra at hr
+  rw [ManyBody.supportedOperators_toSubmodule_eq_span] at hr
   let U := siteImages E n
   refine Submodule.span_induction (p := fun (T : Mat (words S Q) (words S Q)) _ => T * E ∈ U)
     ?_ ?_ ?_ ?_ hr
-  · rintro _ ⟨M, rfl⟩
-    exact Submodule.subset_span ⟨s, _, hs, fun _ hi => ite_eq_right hi, rfl⟩
+  · rintro _ ⟨M, hM, rfl⟩
+    exact Submodule.subset_span ⟨s, M, hs, hM, rfl⟩
   · simp
   · intro M N _ _ hm hn
     rw [Matrix.add_mul]
@@ -580,7 +591,7 @@ theorem clean_columns {T : Act (words S Q) A A}
       unfold L cleanBank
       rw [bank_mul, funext ha]
       ext x y
-      simp only [bank, Matrix.piKron_apply, Matrix.smul_apply, smul_eq_mul, prod_mul_distrib]
+      simp only [bank, Matrix.piKronecker_apply, Matrix.smul_apply, smul_eq_mul, prod_mul_distrib]
     rw [he]
     exact W.smul_mem _ (cleanBank_mem _ _ _)
   · simp

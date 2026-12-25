@@ -819,10 +819,10 @@ theorem field_environment {S : Subfield ℂ} (hs : ∀ z ∈ S, star z ∈ S)
   classical
   let B := basisInclusion j
   have hb : Bᴴ * B = 1 := basisInclusion_isIsometry j
-  let W := ((1 : Matrix Y Y ℂ) ⊗ₖ B) * stinespringVGen T.op
+  let W := ((1 : Matrix Y Y ℂ) ⊗ₖ B) * stinespringV T.op
   have hw : Wᴴ * W = Aᴴ * A := by
     rw [ha, ← KrausFamily.isTP_iff_effect_eq_one.mp ht,
-      ← KrausFamily.stinespringVGen_conjTranspose_mul]
+      ← KrausFamily.stinespringV_conjTranspose_mul]
     simp only [W, conjTranspose_mul, conjTranspose_kronecker, conjTranspose_one,
       Matrix.mul_assoc]
     rw [← Matrix.mul_assoc (1 ⊗ₖ Bᴴ), ← mul_kronecker_mul, Matrix.one_mul, hb,
@@ -842,7 +842,7 @@ theorem field_environment {S : Subfield ℂ} (hs : ∀ z ∈ S, star z ∈ S)
     rw [← hu, conjTranspose_mul]
     simp only [V, Matrix.mul_assoc]
   have hf : W * D * Wᴴ = (1 ⊗ₖ B) *
-      (stinespringVGen T.op * D * (stinespringVGen T.op)ᴴ) * (1 ⊗ₖ B)ᴴ := by
+      (stinespringV T.op * D * (stinespringV T.op)ᴴ) * (1 ⊗ₖ B)ᴴ := by
     simp only [W, conjTranspose_mul, Matrix.mul_assoc]
   rw [LinearMap.comp_apply, LinearMap.comp_apply, KrausFamily.map_single,
     KrausFamily.map_single, KrausFamily.map_traceRight, he, hf,

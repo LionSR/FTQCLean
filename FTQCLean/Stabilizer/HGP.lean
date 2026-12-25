@@ -29,8 +29,9 @@ each with check weights at most `4`.
 
 Source: J.-P. Tillich and G. Zémor, *Quantum LDPC codes with positive rate and minimum distance
 proportional to the square root of the blocklength*, arXiv:0903.0566v2 (Definition 3,
-Propositions 4 and 14, Theorem 15); D. Gottesman, *Surviving as a Quantum Computer in a Classical
-World* (draft of 7 May 2024), Chapter 20.
+Propositions 4 and 14, Theorem 15); for the toric and surface codes, D. Gottesman, *Surviving as
+a Quantum Computer in a Classical World* (draft of 31 March 2026), Section 17.1 (the draft does
+not treat hypergraph product codes).
 
 ## Main definitions
 
@@ -209,7 +210,9 @@ theorem hgpHX_eq_submatrix_hgpHZ {r₁ n₁ r₂ n₂ : Type*}
   ext ⟨i₁, j₂⟩ (⟨j₁, j₂'⟩ | ⟨i₁', i₂⟩) <;> simp [hgpSwapEquiv]
 
 /-- The Tillich–Zémor hypergraph product CSS code built from two binary parity-check matrices
-`H₁` and `H₂` (Tillich–Zémor, Definition 3; Gottesman, Chapter 20). -/
+`H₁` and `H₂` (Tillich–Zémor, Definition 3).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/hypergraph_product> -/
 def CSSCode.hgp {r₁ n₁ r₂ n₂ : Type*}
     [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
     [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
@@ -455,7 +458,9 @@ theorem hammingNorm_col_hgpHZ_inr {r₁ n₁ r₂ n₂ : Type*}
     rfl
   rw [hcol, hammingNorm_comp_equiv, hammingNorm_col_hgpHX_inr]
 
-/-- LDPC row-weight preservation for `hgpHX`. -/
+/-- LDPC row-weight preservation for `hgpHX`: a check has weight at most the sum of a row weight
+of `H₁` and a column weight of `H₂`. Trivedi's notes (NAT3045 (2026), Part 2, Theorem 6.7) print
+the maximum instead of the sum; recorded in `docs/paper-gaps/trivedi_hgp_check_weight.tex`. -/
 theorem rowWeightLe_hgpHX {r₁ n₁ r₂ n₂ : Type*}
     [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
     [DecidableEq r₁] [DecidableEq n₂]
@@ -1005,7 +1010,9 @@ theorem colWeightLe_openRepCheck (m : ℕ) : (openRepCheck m).ColWeightLe 2 := b
   simp [Matrix.col, openRepCheck, h1, h2]
 
 /-- The unrotated surface code of distance `L = m + 1`, constructed as the hypergraph product
-`CSSCode.hgp (openRepCheck m) (openRepCheck m)` on `(m + 1)^2 + m^2` qubits. -/
+`CSSCode.hgp (openRepCheck m) (openRepCheck m)` on `(m + 1)^2 + m^2` qubits.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/surface> -/
 def surfaceCode (m : ℕ) : CSSCode ((Fin (m + 1) × Fin (m + 1)) ⊕ (Fin m × Fin m)) :=
   CSSCode.hgp (openRepCheck m) (openRepCheck m)
 
@@ -1238,7 +1245,9 @@ theorem colWeightLe_ringRepCheck (L : ℕ) (hL : 2 ≤ L) : (ringRepCheck L hL).
   simp [Matrix.col, ringRepCheck, h1, h2]
 
 /-- The Kitaev toric code of linear size `L ≥ 2`, constructed as the hypergraph product
-`CSSCode.hgp (ringRepCheck L hL) (ringRepCheck L hL)` on `2 * L^2` qubits. -/
+`CSSCode.hgp (ringRepCheck L hL) (ringRepCheck L hL)` on `2 * L^2` qubits.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/toric> -/
 def toricCode (L : ℕ) (hL : 2 ≤ L) : CSSCode ((Fin L × Fin L) ⊕ (Fin L × Fin L)) :=
   CSSCode.hgp (ringRepCheck L hL) (ringRepCheck L hL)
 

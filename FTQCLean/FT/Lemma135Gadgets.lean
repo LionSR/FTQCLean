@@ -158,7 +158,7 @@ structure IsCtrlImpl (U : Matrix (∀ i, X i) (∀ i, X i) ℂ)
   act_mem : ∀ p (a : ZMod r), act g θ p a ∈ locOps p
   faultProp : ∀ (A : Finset (Fin n)) (a : ZMod r) (R : Fin n → Matrix (∀ i, X i) (∀ i, X i) ℂ),
     (∀ p ∉ A, R p = act g θ p a) → (∀ p ∈ A, R p ∈ locOps p) →
-      ∃ F ∈ siteErrors X A.card, (List.ofFn R).prod = F * zpowMod U a
+      ∃ F ∈ ManyBody.weightAtMostOperators X A.card, (List.ofFn R).prod = F * zpowMod U a
 
 /-- **The Kraus operator of one round of the controlled-gadget measurement**, for the cat
 state `γ` (on `n` qudits, one per location) and the readout record `m` (after the inverse
@@ -200,21 +200,21 @@ theorem round_piKron_catVec {U : Matrix (∀ i, X i) (∀ i, X i) ℂ}
     {Λ : Fin n → ZMod r → ZMod r → Matrix (∀ i, X i) (∀ i, X i) ℂ}
     (hΛ : ∀ p ∉ T, IsClean g θ p (Λ p)) (hΛT : ∀ p ∈ T, ∀ x y, Λ p x y ∈ locOps p) :
     IsQuditRound U (S.card + T.card) (∑ p, m p)
-      (round Λ (Matrix.piKron N *ᵥ QuditCat.catVec r (Fin n)) m) := by
+      (round Λ (Matrix.piKronecker N *ᵥ QuditCat.catVec r (Fin n)) m) := by
   set A := S ∪ T
   obtain ⟨L, hL⟩ : ∃ L : Fin n → ZMod r → Matrix (∀ i, X i) (∀ i, X i) ℂ,
       L = fun p y => ∑ x, QuditCat.qAmp (m p) x • Λ p x y := ⟨_, rfl⟩
   obtain ⟨Rr, hRr⟩ : ∃ Rr : ZMod r → Fin n → Matrix (∀ i, X i) (∀ i, X i) ℂ,
       Rr = fun a p => ∑ y, N p y a • L p y := ⟨_, rfl⟩
   -- the cat state, branch by branch
-  have hγ : ∀ c, (Matrix.piKron N *ᵥ QuditCat.catVec r (Fin n)) c = ∑ a, ∏ p, N p (c p) a := by
+  have hγ : ∀ c, (Matrix.piKronecker N *ᵥ QuditCat.catVec r (Fin n)) c = ∑ a, ∏ p, N p (c p) a := by
     intro c
     rw [QuditCat.catVec_eq_sum_blockVec, Matrix.mulVec_sum, Finset.sum_apply]
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [piKron_mulVec_blockVec, blockVec_apply]
     refine Finset.prod_congr rfl fun p _ => ?_
     simp [Matrix.mulVec, dotProduct, Pi.single_apply]
-  have hround : round Λ (Matrix.piKron N *ᵥ QuditCat.catVec r (Fin n)) m =
+  have hround : round Λ (Matrix.piKronecker N *ᵥ QuditCat.catVec r (Fin n)) m =
       ∑ a, (List.ofFn fun p => Rr a p).prod := by
     simp only [round, hγ, Finset.sum_smul]
     rw [Finset.sum_comm]
@@ -265,7 +265,8 @@ theorem round_piKron_catVec {U : Matrix (∀ i, X i) (∀ i, X i) ℂ}
     have hcc : ∀ a, ∏ p, cc a p = ∏ p, QuditCat.qAmp (m p) a :=
       fun a => Finset.prod_congr rfl fun p _ => by simp [cc, hA]
     refine ⟨fun a => (∏ p, QuditCat.qAmp (m p) a) • 1,
-      fun a => Submodule.smul_mem _ _ (siteErrors_mono (Nat.zero_le _) (one_mem_siteErrors 0)),
+      fun a => Submodule.smul_mem _ _ (ManyBody.weightAtMostOperators_mono (Nat.zero_le _)
+          (ManyBody.one_mem_weightAtMostOperators 0)),
       ?_, fun _ a => ?_⟩
     · rw [hround]
       refine Finset.sum_congr rfl fun a _ => ?_
@@ -281,7 +282,8 @@ theorem round_piKron_catVec {U : Matrix (∀ i, X i) (∀ i, X i) ℂ}
   · choose F hF hFR using fun a : ZMod r => hI.faultProp A a (R a)
       (fun p hp => by simp [R, hp]) (fun p hp => by simpa [R, hp] using hRon a p hp)
     refine ⟨fun a => (∏ p, cc a p) • F a,
-      fun a => Submodule.smul_mem _ _ (siteErrors_mono hcard (hF a)), ?_, fun hs => absurd hs ?_⟩
+      fun a => Submodule.smul_mem _ _ (ManyBody.weightAtMostOperators_mono hcard (hF a)), ?_,
+          fun hs => absurd hs ?_⟩
     · rw [hround]
       refine Finset.sum_congr rfl fun a _ => ?_
       rw [hsplit, hFR, Matrix.smul_mul]
@@ -304,10 +306,12 @@ theorem round_isQuditRound {U : Matrix (∀ i, X i) (∀ i, X i) ℂ}
     { toFun := fun E => E *ᵥ QuditCat.catVec r (Fin n)
       map_add' := fun E E' => Matrix.add_mulVec E E' _
       map_smul' := fun c E => Matrix.smul_mulVec c E _ }
-  have hgen : siteErrors (fun _ : Fin n => ZMod r) s ≤ P.comap ev := by
+  have hgen : ManyBody.weightAtMostOperators (fun _ : Fin n => ZMod r) s ≤ P.comap ev := by
     refine iSup_le fun S => ?_
-    rw [supportedOperators_eq_span_piKron, Submodule.span_le]
-    rintro _ ⟨B, rfl⟩
+    rw [ManyBody.supportedOperators_toSubmodule_eq_span, Submodule.span_le]
+    rintro _ ⟨B, hB, rfl⟩
+    rw [show B = fun i => if i ∈ S.val then B i else 1 from
+      funext fun i => (ite_eq_left_iff.2 fun hi => (hB i hi).symm).symm]
     exact (round_piKron_catVec hI m (S := S.val) (fun p => if p ∈ S.val then B p else 1)
       (fun p hp => by simp [hp]) hΛ hΛT).mono (by have := S.property; omega)
   have hle : filterSpace (X := fun _ : Fin n => ZMod r) (QuditCat.catCode r (Fin n)) s ≤ P := by
@@ -374,11 +378,11 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-- The one-qubit operator `B` on the qubit `i` of the block. -/
 def embed (i : ι) (B : Matrix F2 F2 ℂ) : Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.piKron fun j => if j = i then B else 1
+  Matrix.piKronecker fun j => if j = i then B else 1
 
 theorem embed_apply (i : ι) (B : Matrix F2 F2 ℂ) (x y : ι → F2) :
     embed i B x y = B (x i) (y i) * ∏ j ∈ ({i}ᶜ : Finset ι), (1 : Matrix F2 F2 ℂ) (x j) (y j) := by
-  rw [embed, Matrix.piKron_apply, Fintype.prod_eq_mul_prod_compl i]
+  rw [embed, Matrix.piKronecker_apply, Fintype.prod_eq_mul_prod_compl i]
   simp only [↓reduceIte]
   congr 1
   refine Finset.prod_congr rfl fun j hj => ?_
@@ -387,7 +391,7 @@ theorem embed_apply (i : ι) (B : Matrix F2 F2 ℂ) (x y : ι → F2) :
 
 theorem embed_one (i : ι) : embed i 1 = 1 := by
   simp only [embed, ite_self]
-  exact Matrix.piKron_one
+  exact Matrix.piKronecker_one
 
 /-- `embed i` as a linear map. -/
 noncomputable def embedLin (i : ι) : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix (ι → F2) (ι → F2) ℂ where
@@ -404,11 +408,11 @@ noncomputable def embedLin (i : ι) : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix (ι �
 on each qubit.** -/
 theorem prod_ofFn_embed : ∀ {n : ℕ} (site : Fin n → ι) (B : Fin n → Matrix F2 F2 ℂ),
     (List.ofFn fun p => embed (site p) (B p)).prod =
-      Matrix.piKron fun i => (List.ofFn fun p => if i = site p then B p else 1).prod
-  | 0, site, B => by simp only [List.ofFn_zero, List.prod_nil]; exact Matrix.piKron_one.symm
+      Matrix.piKronecker fun i => (List.ofFn fun p => if i = site p then B p else 1).prod
+  | 0, site, B => by simp only [List.ofFn_zero, List.prod_nil]; exact Matrix.piKronecker_one.symm
   | n + 1, site, B => by
     rw [List.ofFn_succ, List.prod_cons, prod_ofFn_embed (fun p => site p.succ) (fun p => B p.succ),
-      embed, Matrix.piKron_mul]
+      embed, Matrix.piKronecker_mul]
     congr 1
     funext i
     rw [List.ofFn_succ, List.prod_cons]
@@ -462,7 +466,7 @@ qubits `site '' A`. -/
 theorem isCtrlImpl {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 1) (site : Fin n → ι)
     (θ : Fin n → ℕ)
     (hcount : ∀ i (a : ZMod r), (univ.filter fun p => i = site p ∧ θ p < a.val).card = a.val) :
-    IsCtrlImpl (r := r) (Matrix.piKron W) (fun p => embed (site p) (W (site p))) θ
+    IsCtrlImpl (r := r) (Matrix.piKronecker W) (fun p => embed (site p) (W (site p))) θ
       (fun p => LinearMap.range (embedLin (site p))) where
   prod_act a := by
     simp only [act_eq, prod_ofFn_embed, prod_site hcount]
@@ -491,9 +495,11 @@ theorem isCtrlImpl {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 1) (site
       · have hp : p ∉ A := fun hp => hi (Finset.mem_image.2 ⟨p, hp, h1.symm⟩)
         simp only [h1, ↓reduceIte, B, hp, ↓reduceDIte]
       · simp only [h1, ↓reduceIte]
-    refine ⟨Matrix.piKron fun i => if i ∈ A.image site then P i * zpowMod (W i) (-a) else 1,
-      (Matrix.isSupportedOn_piKron_ite _ _).mem_siteErrors Finset.card_image_le, ?_⟩
-    rw [hR, prod_ofFn_embed, zpowMod, ← CliffordMeasurement.piKron_pow, Matrix.piKron_mul]
+    refine ⟨Matrix.piKronecker fun i => if i ∈ A.image site then P i * zpowMod (W i) (-a) else 1,
+      ((show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ _ then _ else 1) _ from
+          ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
+        ).mem_weightAtMostOperators Finset.card_image_le, ?_⟩
+    rw [hR, prod_ofFn_embed, zpowMod, ← CliffordMeasurement.piKron_pow, Matrix.piKronecker_mul]
     congr 1
     funext i
     split_ifs with hi
@@ -532,7 +538,7 @@ staircase (arbitrary faults at the locations `T i`, cat states passing the `sc i
 theorem rounds_isFTMeas {S : StabCode ι} (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState)
     (hMin : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ}
     (hW : ∀ i, W i ^ r = 1) {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar) (site : Fin n → ι)
+    (hU : Matrix.piKronecker W * F.encoderMatrix z = F.encoderMatrix z * Ubar) (site : Fin n → ι)
     (θ : Fin n → ℕ)
     (hcount : ∀ i (a : ZMod r), (univ.filter fun p => i = site p ∧ θ p < a.val).card = a.val)
     {γ : ℕ → (Fin n → ZMod r) → ℂ} {sc : ℕ → ℕ}
@@ -856,7 +862,7 @@ theorem tPlus_derived_isFTPrep {γ : ℕ → (Fin 7 → F2) → ℂ} {sc : ℕ �
     {B₀ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} {f₀ : ℕ}
     (hB₀ : (F.toIdealDecoder z hMin steane_distGE).IsFTEC B₀ f₀)
     {E : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} {s : ℕ}
-    (hE : E ∈ siteErrors (fun _ : Fin 7 => F2) s) (ψ : (Fin 7 → F2) → ℂ) :
+    (hE : E ∈ ManyBody.weightAtMostOperators (fun _ : Fin 7 => F2) s) (ψ : (Fin 7 → F2) → ℂ) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep tPlus
       ((E * FT.transversal1 (fun _ => phOne (sgn (qmaj 1 fun i => ∑ j, mm i j)))) *ᵥ
         (IdealDecoder.measBlocks (fun _ i => round (fun _ => wOne) (γ i) (G i) (M i) (mm i))
@@ -875,7 +881,7 @@ theorem tPlus_derived_isFTPrep {γ : ℕ → (Fin 7 → F2) → ℂ} {sc : ℕ �
         rcases F2.eq_zero_or_eq_one b with h | h <;> rw [h] <;> simp [sgn_one]))
       (transversal1_phOne_mul_encoderMatrix (z := z) (c := sgn b) hZ hX hσ) hE
   have hU : ∀ a < 1, (F.toIdealDecoder z hMin steane_distGE).IsLogicalOrder 2
-      (Matrix.piKron fun _ : Fin 7 => wOne) (conjOps (phL omega8) (fun _ => xP) a) := by
+      (Matrix.piKronecker fun _ : Fin 7 => wOne) (conjOps (phL omega8) (fun _ => xP) a) := by
     intro a _
     rw [conjOps_tL_xP]
     exact IdealDecoder.isLogicalOrder_piKron (fun _ => by rw [pow_two, wOne_mul_self])

@@ -767,13 +767,13 @@ variable {ι : Type} [Fintype ι] [instDecι : DecidableEq ι] {X : ι → Type}
 matrix units by `E_{xy} ↦ ⨂ i, Φ i (E_{x_i y_i})`. -/
 noncomputable def piMap (Φ : ∀ i, Matrix (X i) (X i) ℂ →ₗ[ℂ] Matrix (X i) (X i) ℂ) :
     Matrix (∀ i, X i) (∀ i, X i) ℂ →ₗ[ℂ] Matrix (∀ i, X i) (∀ i, X i) ℂ where
-  toFun ρ := ∑ x, ∑ y, ρ x y • piKron fun i => Φ i (single (x i) (y i) 1)
+  toFun ρ := ∑ x, ∑ y, ρ x y • piKronecker fun i => Φ i (single (x i) (y i) 1)
   map_add' ρ σ := by simp [add_smul, Finset.sum_add_distrib]
   map_smul' c ρ := by simp [Finset.smul_sum, smul_smul]
 
 theorem piMap_single (Φ : ∀ i, Matrix (X i) (X i) ℂ →ₗ[ℂ] Matrix (X i) (X i) ℂ)
     (x y : ∀ i, X i) :
-    piMap Φ (single x y 1) = piKron fun i => Φ i (single (x i) (y i) 1) := by
+    piMap Φ (single x y 1) = piKronecker fun i => Φ i (single (x i) (y i) 1) := by
   change ∑ x', ∑ y', single x y (1 : ℂ) x' y' • _ = _
   simp only [single_apply, ite_smul, one_smul, zero_smul]
   rw [Finset.sum_eq_single x (fun b _ hb => by simp [Ne.symm hb]) (by simp)]
@@ -806,10 +806,10 @@ theorem map_apply_eq_sum {k l : Type} [Fintype k] [DecidableEq k]
 /-- `(⨂ Φ i)(⨂ ρ i) = ⨂ Φ i (ρ i)`. -/
 theorem piMap_piKron (Φ : ∀ i, Matrix (X i) (X i) ℂ →ₗ[ℂ] Matrix (X i) (X i) ℂ)
     (ρ : ∀ i, Matrix (X i) (X i) ℂ) :
-    piMap Φ (piKron ρ) = piKron fun i => Φ i (ρ i) := by
+    piMap Φ (piKronecker ρ) = piKronecker fun i => Φ i (ρ i) := by
   ext p q
-  change (∑ x, ∑ y, piKron ρ x y • piKron fun i => Φ i (single (x i) (y i) 1)) p q = _
-  simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, piKron_apply]
+  change (∑ x, ∑ y, piKronecker ρ x y • piKronecker fun i => Φ i (single (x i) (y i) 1)) p q = _
+  simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, piKronecker_apply]
   rw [Finset.prod_congr rfl fun i _ => map_apply_eq_sum (Φ i) (ρ i) (p i) (q i)]
   rw [Fintype.prod_sum]
   refine Finset.sum_congr rfl fun x _ => ?_
@@ -827,15 +827,15 @@ theorem piMap_comp (Φ Ψ : ∀ i, Matrix (X i) (X i) ℂ →ₗ[ℂ] Matrix (X 
 theorem piMap_id : piMap (fun i => (LinearMap.id : Matrix (X i) (X i) ℂ →ₗ[ℂ] _)) =
     LinearMap.id := by
   refine linearMap_ext_single fun x y => ?_
-  rw [piMap_single, LinearMap.id_apply, Matrix.single_one_eq_piKron]
+  rw [piMap_single, LinearMap.id_apply, Matrix.single_eq_piKronecker]
   rfl
 
 /-- The map of an independent product of Kraus families is the tensor product of the maps
 (Gottesman, Definition 1.8). -/
 theorem map_pi_eq_piMap (K : ∀ i, KrausFamily (X i) (X i)) :
-    (KrausFamily.pi K).map = piMap fun i => (K i).map := by
+    (ManyBody.prodFamily K).map = piMap fun i => (K i).map := by
   refine linearMap_ext_single fun x y => ?_
-  rw [piMap_single, Matrix.single_one_eq_piKron, KrausFamily.map_pi_piKron]
+  rw [piMap_single, Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker]
 
 omit [∀ i, Fintype (X i)] in
 /-- One factor of a product of entries replaced by `χ`. -/
@@ -861,7 +861,7 @@ noncomputable def piMapMultilinear :
     refine linearMap_ext_single fun x y => ?_
     ext p q
     rw [LinearMap.add_apply, Matrix.add_apply, piMap_single, piMap_single, piMap_single,
-      piKron_apply, piKron_apply, piKron_apply, prod_update_apply, prod_update_apply,
+      piKronecker_apply, piKronecker_apply, piKronecker_apply, prod_update_apply, prod_update_apply,
       prod_update_apply, LinearMap.add_apply, Matrix.add_apply, add_mul]
   map_update_smul' := by
     intro inst Φ a c φ
@@ -870,7 +870,7 @@ noncomputable def piMapMultilinear :
     refine linearMap_ext_single fun x y => ?_
     ext p q
     rw [LinearMap.smul_apply, Matrix.smul_apply, piMap_single, piMap_single,
-      piKron_apply, piKron_apply, prod_update_apply, prod_update_apply,
+      piKronecker_apply, piKronecker_apply, prod_update_apply, prod_update_apply,
       LinearMap.smul_apply, Matrix.smul_apply, smul_eq_mul, smul_eq_mul, mul_assoc,
       RingHom.id_apply]
 
@@ -895,7 +895,7 @@ theorem piMap_update_id (a : ι) (φ : Matrix (X a) (X a) ℂ →ₗ[ℂ] Matrix
         (blockExtLin φ (∀ j : {j // j ≠ a}, X j)) := by
   refine linearMap_ext_single fun x y => ?_
   ext p q
-  rw [piMap_single, piKron_apply, prod_update_apply, reindexConj_apply]
+  rw [piMap_single, piKronecker_apply, prod_update_apply, reindexConj_apply]
   simp only [reindex_apply, submatrix_single_equiv, Equiv.symm_symm, submatrix_apply,
     blockExtLin_apply, blockExt_apply, Equiv.piSplitAt_apply, blk_single, LinearMap.id_apply,
     single_apply, Finset.prod_boole, Finset.mem_erase, Finset.mem_univ, and_true]

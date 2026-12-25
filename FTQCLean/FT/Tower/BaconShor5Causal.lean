@@ -705,7 +705,7 @@ the ideal adaptive Born law, and the reduction to the level `0` keeps the faults
 faults reaching the raw magic states are fixed Pauli errors (`causal_wl_const`). -/
 theorem cinj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ BS5Tower.towerThreshold / 2)
     (n : ℕ) (ν : AdvNoise (jcn M n) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.bornLaw ≤
+    totalVariationDistance ν.out A.bornLaw ≤
       Fintype.card A.C.L * (BS5Tower.towerThreshold * (p / BS5Tower.towerThreshold) ^ (3 ^ n)) +
         #M.R * (100 * p) := by
   have hth := thresholdRate_pos (t := 2) kC_pos
@@ -715,7 +715,7 @@ theorem cinj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ BS5Tower.towerThr
     have := kC_pos
     nlinarith
   rw [← jcn_zero_ideal M, ← credTo_out M n ν]
-  refine (AdvNoise.statDist_out_ideal_le_sum_rate _).trans ?_
+  refine (AdvNoise.totalVariationDistance_out_ideal_le_sum_rate _).trans ?_
   obtain ⟨hC, hΩ⟩ := rate_credTo M n ν hp0 hp0 (fun l _ => hν l) fun r _ => hν _
   have hω : ωR n p p ≤ 100 * p := by
     have := ωR_le n p hp0 hK

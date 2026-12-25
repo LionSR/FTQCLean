@@ -49,7 +49,7 @@ theorem parents [Finite J] (t : Chain m w r U) (s : Chain m w r V)
     (hout : ∀ x, IsProbDist (out x)) {ideal : O → ℝ} (hi : IsProbDist ideal)
     (he : ∀ x, t.coarse wire (x.1.image owner) = ∅ →
       s.coarse wire (x.1.image owner) = ∅ → out x = ideal) :
-    statDist (mix law out) ideal ≤ 2 * amount m w r (Fintype.card K) := by
+    totalVariationDistance (mix law out) ideal ≤ 2 * amount m w r (Fintype.card K) := by
   let := Fintype.ofFinite J
   let p := law.pushLaw (fun F _ => F.image owner) (fun _ => strength m w)
     (Draw.push law owner hb)
@@ -62,7 +62,7 @@ theorem parents [Finite J] (t : Chain m w r U) (s : Chain m w r V)
     refine le_of_eq (sum_congr rfl fun F _ => ?_)
     change (if bad F then ∑ o, p.joint F o else 0) = ∑ o, if bad F then p.joint F o else 0
     by_cases h : bad F <;> simp [h]
-  refine le_trans (statDist_mixture_le (fun _ => law.joint_nonneg _ _)
+  refine le_trans (totalVariationDistance_mixture_le (fun _ => law.joint_nonneg _ _)
     (by rw [Fintype.sum_prod_type]; exact law.stochastic.sum_eq_one) hout hi _ ?_) hm
   intro x hx
   unfold bad at hx
@@ -165,7 +165,7 @@ theorem digit_distance [Nonempty Q] (hr : RecoveryRange c v)
     (hy : InputMap.value j y = a.load (repetition S r x))
     (d : Hardware (InputMap.alphabet (a.gates G)) (Occurrence P L R r u))
     (hd : d.Close (strength m w)) :
-    statDist (((a.expand (physical P L R r u)).primeInputs j).noisy d (density y)
+    totalVariationDistance (((a.expand (physical P L R r u)).primeInputs j).noisy d (density y)
       (f ∘ R.ballot r B ∘ a.read)) (expected u x f) ≤ 2 * amount m w r (volume u) := by
   let z := (a.expand (physical P L R r u)).primeInputs j
   let b := (a.expand (holding P L R r u)).primeInputs j
@@ -200,9 +200,9 @@ theorem digit_distance [Nonempty Q] (hr : RecoveryRange c v)
     unfold Z
     rw [Net.reports, hh]
     rfl
-  change statDist (z.noisy d _ _) _ ≤ _
+  change totalVariationDistance (z.noisy d _ _) _ ≤ _
   rw [← hh, volume_eq u hn, two_mul]
-  exact (statDist_triangle _ (U (active _)) _).trans (add_le_add h₁ h₂)
+  exact (totalVariationDistance_triangle _ (U (active _)) _).trans (add_le_add h₁ h₂)
 
 end
 
@@ -245,7 +245,7 @@ theorem compiled_joint {u : Net K J A B} {v : Net G I A B}
   have hμ : 0 < min ε 1 := lt_min he zero_lt_one
   intro Ω _ law hb e
   obtain ⟨ht, hδ⟩ := hg Ω law hb e
-  refine ⟨ht, (statDist_triangle _ (expected v x f) _).trans ?_⟩
+  refine ⟨ht, (totalVariationDistance_triangle _ (expected v x f) _).trans ?_⟩
   refine (add_le_add hδ (source_error u v h.translation.close hμ.le x f)).trans ?_
   rw [← volume_eq v h.translation.numbered, h.depth_eq]
   exact (add_le_add (amount_at_depth m a (volume v) he)
@@ -273,7 +273,7 @@ theorem compiled_local (g : Adapter Q (words E T)) {u : Net K J A B} {v : Net G 
   intro η _ hη d hd
   refine ⟨Net.noisy_dist _ _ (density_psd _) ?_ _, ?_⟩
   · rw [density_trace, Complex.one_re]
-  refine (statDist_triangle _ (expected v x f) _).trans ?_
+  refine (totalVariationDistance_triangle _ (expected v x f) _).trans ?_
   have hδ := digit_distance hr h₁ h₂ h.translation.numbered hn g x f j y hy d
     (hd.mono (hη.le.trans (limit_strength _ _)))
   refine (add_le_add hδ (source_error u v h.translation.close hμ.le x f)).trans ?_

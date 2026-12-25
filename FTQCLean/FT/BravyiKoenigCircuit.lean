@@ -77,7 +77,7 @@ structure Gate (ι : Type*) [Fintype ι] [DecidableEq ι] where
   /-- The qubits the gate acts on. -/
   supp : Finset ι
   unitary : mat ∈ Matrix.unitaryGroup (ι → F2) ℂ
-  isSupportedOn : mat.IsSupportedOn supp
+  isSupportedOn : ManyBody.IsSupportedOn mat supp
 
 /-- The set `S` enlarged by the support `T` of a gate, if the gate meets it. -/
 def gateEnl (T S : Finset ι) : Finset ι := if Disjoint S T then S else S ∪ T

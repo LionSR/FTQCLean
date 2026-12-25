@@ -128,7 +128,7 @@ theorem fill_weight (before after : List (FeedbackGate I p)) (g : FeedbackGate I
   have hc := ((h.ports g.ports).start (isometry_mul hv hu)).follow ht
   refine weight_from_matrix p _ hc _ ?_
   intro j x
-  let B : Matrix W W ℂ := Matrix.placeOn (X := fun _ : I => D) g.ports (M j)
+  let B : Matrix W W ℂ := ManyBody.place (X := fun _ : I => D) g.ports (M j)
   change (T * (B * (V * U)) : Matrix W W ℂ) x 0 =
     (T *ᵥ (B *ᵥ (V *ᵥ (fun y => U y 0)))) x
   rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]

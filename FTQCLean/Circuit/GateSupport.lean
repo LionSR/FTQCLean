@@ -19,18 +19,12 @@ namespace CliffordGate
 variable {Q : Type*} [Fintype Q] [DecidableEq Q]
 
 private theorem isSupportedOn_onSite (j : Q) (K : Matrix F2 F2 ℂ) :
-    (Qubit.onSite j K).IsSupportedOn {j} := by
-  have h : Qubit.onSite j K = Matrix.piKron fun i => if i ∈ ({j} : Finset Q) then K else 1 := by
-    unfold Qubit.onSite
-    congr 1
-    funext i
-    by_cases hi : i = j
-    · subst hi; simp
-    · simp [hi]
-  exact h ▸ Matrix.isSupportedOn_piKron_ite {j} fun _ => K
+    ManyBody.IsSupportedOn (Qubit.onSite j K) {j} :=
+  ManyBody.placeAt_mem_supportedOperators _ _
 
 /-- Every elementary Clifford gate matrix `g.toMatrix` is supported on `g.support`. -/
-theorem isSupportedOn_toMatrix (g : CliffordGate Q) : g.toMatrix.IsSupportedOn g.support := by
+theorem isSupportedOn_toMatrix (g : CliffordGate Q) : ManyBody.IsSupportedOn g.toMatrix g.support :=
+    by
   cases g with
   | H j => exact isSupportedOn_onSite j _
   | S j => exact isSupportedOn_onSite j _

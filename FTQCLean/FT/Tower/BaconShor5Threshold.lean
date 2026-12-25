@@ -1436,9 +1436,9 @@ code, the outcome distribution is within `T * p_th * (p / p_th) ^ (3 ^ l)` of th
 distribution of `C`. Every level is `BS5Tower.levelReduction`. -/
 theorem tower_statDist_le (C : Circuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold)
     (l : ℕ) (ν : AdvNoise (noisy (tower C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (noisy C).ideal ≤
+    totalVariationDistance ν.out (noisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ (3 ^ l)) :=
-  statDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (tower C k).L) (A := 5785) (t := 2)
+  tvDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (tower C k).L) (A := 5785) (t := 2)
     (fun k => noisy (tower C k)) (fun k => levelReduction false (tower C k)) two_ne_zero
     (by norm_num)
     (fun k j => (wir (tower C k).nodup).exRec (Le := ELab) (Lg := fun _ => Pos) j
@@ -1467,7 +1467,7 @@ of the Bell circuit outputs `(0, 0)` and `(1, 1)` with probability `1 / 2` each,
 `5 * p_th * (p / p_th) ^ (3 ^ l)` in statistical distance. -/
 theorem bell_tower (p : ℝ) (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (noisy (tower bell l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (fun x : Bool × Bool => if x.1 = x.2 then 1 / 2 else 0) ≤
+    totalVariationDistance ν.out (fun x : Bool × Bool => if x.1 = x.2 then 1 / 2 else 0) ≤
       5 * (towerThreshold * (p / towerThreshold) ^ (3 ^ l)) := by
   have h := tower_statDist_le bell hp0 hp l ν hν
   rwa [bell_ideal, show Fintype.card bell.L = 5 from rfl, Nat.cast_ofNat] at h

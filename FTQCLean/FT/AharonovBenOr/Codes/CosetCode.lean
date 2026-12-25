@@ -5,7 +5,9 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Codes.BasicErrors
 import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.FourierSyndrome
-import FTQCLean.Quantum.Channel.Operations
+import QICLean.Channel.KrausMap.KrausFamilyComp
+import QICLean.Channel.KrausMap.KrausFamilyMixture
+import QICLean.ManyBody.Sites.Product.ProductFamily
 import FTQCLean.Stabilizer.GaloisCodewords
 
 /-!

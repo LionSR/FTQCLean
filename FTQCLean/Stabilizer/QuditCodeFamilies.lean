@@ -750,7 +750,8 @@ private theorem toMatrix_eq_smul_sigma (P : Pauli ι) :
 
 /-- The Pauli coefficients of an error on at most `t` qubits vanish above weight `t`. -/
 private theorem trace_sigma_mul_eq_zero {t : ℕ} {E : Matrix (ι → F2) (ι → F2) ℂ}
-    (hE : E ∈ siteErrors (fun _ : ι => F2) t) {u : Symp ι F2} (hu : t < Symp.weight u) :
+    (hE : E ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) t) {u : Symp ι F2} (hu : t <
+        Symp.weight u) :
     (sigma u * E).trace = 0 := by
   rw [← span_toMatrix_weight_le] at hE
   induction hE using Submodule.span_induction with

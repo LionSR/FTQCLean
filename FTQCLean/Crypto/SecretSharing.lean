@@ -75,7 +75,7 @@ Sources:
 * `FieldStabCode.corrects_polynomialCode_iff`, `FieldStabCode.exists_corrects_polynomialCode_iff`:
   polynomial codes correct `t` errors exactly when `2 t + 1 ≤ k₁ ≤ n - 2 t`, possible exactly
   when `n ≥ 4 t + 1`.
-* `QutritSharing.expectation_placeOn`, `QutritSharing.reducedOn_eq`: each share of the qutrit
+* `QutritSharing.expectation_place`, `QutritSharing.regionMatrix_eq`: each share of the qutrit
   scheme is maximally mixed; `QutritSharing.canRecover_pair`: any two shares recover the
   secret; `QutritSharing.isThresholdScheme`: it is a `((2, 3))` threshold scheme.
 -/
@@ -102,18 +102,18 @@ normalization: the partial trace of `|ψ⟩⟨ψ|` over the shares outside `A` i
 fixed operator. -/
 def LearnsNothing (Q : QCode (∀ i, X i)) (A : Finset ι) : Prop :=
   ∃ ρ₀ : Matrix (∀ i : {i // i ∈ A}, X i) (∀ i : {i // i ∈ A}, X i) ℂ, ∀ ψ ∈ Q,
-    reducedOn A (vecMulVec ψ (star ψ)) = (star ψ ⬝ᵥ ψ) • ρ₀
+    ManyBody.regionMatrix (vecMulVec ψ (star ψ)) A = (star ψ ⬝ᵥ ψ) • ρ₀
 
 /-- A set is unauthorized exactly when the code detects every operator acting on it
 (Gottesman, Proposition 2.12). -/
 theorem learnsNothing_iff_detects {A : Finset ι} :
-    LearnsNothing Q A ↔ Detects Q (supportedOperators X A) :=
-  detects_supportedOperators_iff_reducedOn.symm
+    LearnsNothing Q A ↔ Detects Q (ManyBody.supportedOperators X A) :=
+  detects_supportedOperators_iff_regionMatrix.symm
 
 /-- A set is authorized exactly when the code detects every operator acting on its complement
 (Gottesman, Theorem 9.5 for erasures). -/
 theorem canRecover_iff_detects [Nonempty k] (U : Encoder Q k) (A : Finset ι) :
-    CanRecover U A ↔ Detects Q (supportedOperators X Aᶜ) :=
+    CanRecover U A ↔ Detects Q (ManyBody.supportedOperators X Aᶜ) :=
   exists_recovery_traceOut_iff_detects U Aᶜ
 
 /-- **Pure-state schemes: authorized ⇔ complement unauthorized** (Gottesman, *Theory of quantum
@@ -134,7 +134,7 @@ theorem LearnsNothing.anti {A B : Finset ι} (h : LearnsNothing Q A) (hBA : B �
     LearnsNothing Q B := by
   classical
   rw [learnsNothing_iff_detects] at h ⊢
-  exact h.mono (SetLike.coe_subset_coe.mpr (supportedOperators_mono hBA))
+  exact h.mono (SetLike.coe_subset_coe.mpr (ManyBody.supportedOperators_mono hBA))
 
 /-- Supersets of authorized sets are authorized. -/
 theorem CanRecover.mono [Nonempty k] {U : Encoder Q k} {A B : Finset ι} (h : CanRecover U A)
@@ -320,7 +320,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {X : ι → Type} [∀ i, Fin
 /-- **The `n > 4 t` bound** (Crépeau-Gottesman-Smith 2002): a code of dimension at least two
 that corrects every error on `t` sites has at least `4 t + 1` sites. -/
 theorem four_mul_add_one_le_card_of_corrects (hK : 2 ≤ Module.finrank ℂ Q) {t : ℕ}
-    (h : Corrects Q (siteErrors X t : Set (Matrix (∀ i, X i) (∀ i, X i) ℂ))) :
+    (h : Corrects Q (ManyBody.weightAtMostOperators X t : Set (Matrix (∀ i, X i) (∀ i, X i) ℂ))) :
     4 * t + 1 ≤ Fintype.card ι := by
   have hd : DistGE Q (2 * t + 1) := distGE_iff_corrects_siteErrors.mpr h
   have := two_mul_add_one_le_card_of_distGE (δ := 2 * t) hK hd
@@ -329,14 +329,16 @@ theorem four_mul_add_one_le_card_of_corrects (hK : 2 ≤ Module.finrank ℂ Q) {
 /-- In a sharing scheme correcting `t` arbitrary errors, every set of at most `2 t` shares learns
 nothing about the secret. -/
 theorem learnsNothing_of_corrects {t : ℕ}
-    (h : Corrects Q (siteErrors X t : Set (Matrix (∀ i, X i) (∀ i, X i) ℂ))) {A : Finset ι}
+    (h : Corrects Q (ManyBody.weightAtMostOperators X t : Set (Matrix (∀ i, X i) (∀ i, X i) ℂ)))
+    {A : Finset ι}
     (hA : A.card ≤ 2 * t) : LearnsNothing Q A :=
   learnsNothing_iff_detects.mpr (distGE_iff_corrects_siteErrors.mpr h A (by omega))
 
 /-- In a sharing scheme correcting `t` arbitrary errors, every set of all but at most `2 t`
 shares can recover the secret. -/
 theorem canRecover_of_corrects [Nonempty k] (U : Encoder Q k) {t : ℕ}
-    (h : Corrects Q (siteErrors X t : Set (Matrix (∀ i, X i) (∀ i, X i) ℂ))) {A : Finset ι}
+    (h : Corrects Q (ManyBody.weightAtMostOperators X t : Set (Matrix (∀ i, X i) (∀ i, X i) ℂ)))
+    {A : Finset ι}
     (hA : Fintype.card ι ≤ A.card + 2 * t) : CanRecover U A := by
   rw [canRecover_iff_learnsNothing_compl]
   exact learnsNothing_of_corrects h (by rw [Finset.card_compl]; omega)
@@ -356,7 +358,7 @@ variable {p : ℕ} [Fact p.Prime] {F : Type} [Field F] [Fintype F] [DecidableEq 
 theorem corrects_polynomialCode_iff {α : ι → F} (hinj : Function.Injective α)
     (h0 : ∀ i, α i ≠ 0) {k₁ : ℕ} (hk : 1 ≤ k₁) (hn : k₁ ≤ Fintype.card ι) {t : ℕ} :
     Corrects (polynomialCode (p := p) α h0 k₁ 1 hk).codeSpace
-        (siteErrors (fun _ : ι ↦ F) t : Set (Matrix (ι → F) (ι → F) ℂ)) ↔
+        (ManyBody.weightAtMostOperators (fun _ : ι ↦ F) t : Set (Matrix (ι → F) (ι → F) ℂ)) ↔
       2 * t + 1 ≤ k₁ ∧ k₁ + 2 * t ≤ Fintype.card ι := by
   rw [← distGE_iff_corrects_siteErrors, ← QCode.le_distance_iff, distance_codeSpace,
     distance_polynomialCode hinj le_rfl hn, Nat.cast_le, le_min_iff]
@@ -369,7 +371,7 @@ theorem exists_corrects_polynomialCode_iff {α : ι → F} (hinj : Function.Inje
     (h0 : ∀ i, α i ≠ 0) {t : ℕ} :
     (∃ (k₁ : ℕ) (hk : 1 ≤ k₁), k₁ ≤ Fintype.card ι ∧
         Corrects (polynomialCode (p := p) α h0 k₁ 1 hk).codeSpace
-          (siteErrors (fun _ : ι ↦ F) t : Set (Matrix (ι → F) (ι → F) ℂ))) ↔
+          (ManyBody.weightAtMostOperators (fun _ : ι ↦ F) t : Set (Matrix (ι → F) (ι → F) ℂ))) ↔
       4 * t + 1 ≤ Fintype.card ι := by
   constructor
   · rintro ⟨k₁, hk, hn, h⟩
@@ -484,7 +486,7 @@ theorem finrank_code : Module.finrank ℂ code = 3 := by
 /-- For an operator `E` acting on the share `j` alone, the entries of `E` between two lines
 vanish unless the lines coincide (two points determine a line). -/
 theorem apply_line_line_eq_zero {j : Fin 3} {E : Matrix (Fin 3 → ZMod 3) (Fin 3 → ZMod 3) ℂ}
-    (hE : E.IsSupportedOn {j}) {a s b t : ZMod 3} (h : ¬ (a = b ∧ s = t)) :
+    (hE : ManyBody.IsSupportedOn E {j}) {a s b t : ZMod 3} (h : ¬ (a = b ∧ s = t)) :
     E (line a s) (line b t) = 0 := by
   obtain ⟨v, hv, hne⟩ : ∃ v, v ≠ j ∧ line a s v ≠ line b t v := by
     by_contra hcon
@@ -495,7 +497,7 @@ theorem apply_line_line_eq_zero {j : Fin 3} {E : Matrix (Fin 3 → ZMod 3) (Fin 
 /-- For an operator `E` acting on the share `j` alone, the diagonal entry at a line depends only
 on the value of the line at `j`. -/
 theorem apply_line_line_self {j : Fin 3} {E : Matrix (Fin 3 → ZMod 3) (Fin 3 → ZMod 3) ℂ}
-    (hE : E.IsSupportedOn {j}) (a s : ZMod 3) :
+    (hE : ManyBody.IsSupportedOn E {j}) (a s : ZMod 3) :
     E (line a s) (line a s) =
       E (line (a + (j.val : ZMod 3) * s) 0) (line (a + (j.val : ZMod 3) * s) 0) := by
   refine hE.apply_eq (fun v hv ↦ ?_) (fun v hv ↦ ?_) fun v _ ↦ by simp
@@ -507,7 +509,7 @@ theorem apply_line_line_self {j : Fin 3} {E : Matrix (Fin 3 → ZMod 3) (Fin 3 �
 /-- **Every operator on one share is detected**, with the constant
 `(1/3) ∑_x E(|xxx⟩, |xxx⟩)`: the compression `Uᴴ E U` is a scalar matrix. -/
 theorem conjTranspose_mul_mul_eq {j : Fin 3} {E : Matrix (Fin 3 → ZMod 3) (Fin 3 → ZMod 3) ℂ}
-    (hE : E.IsSupportedOn {j}) :
+    (hE : ManyBody.IsSupportedOn E {j}) :
     encoderMatrixᴴ * E * encoderMatrix =
       ((1 / 3 : ℂ) * ∑ x : ZMod 3, E (line x 0) (line x 0)) • 1 := by
   ext s t
@@ -528,15 +530,15 @@ theorem conjTranspose_mul_mul_eq {j : Fin 3} {E : Matrix (Fin 3 → ZMod 3) (Fin
 
 /-- **Every single share learns nothing**: the code detects every operator acting on one share. -/
 theorem detects_single (j : Fin 3) :
-    Detects code (supportedOperators (fun _ : Fin 3 ↦ ZMod 3) {j}) := by
+    Detects code (ManyBody.supportedOperators (fun _ : Fin 3 ↦ ZMod 3) {j}) := by
   intro E hE
-  rw [SetLike.mem_coe, mem_supportedOperators_iff] at hE
+  rw [SetLike.mem_coe, ManyBody.mem_supportedOperators_iff] at hE
   exact encoder.mem_detectable_iff.mpr ⟨_, conjTranspose_mul_mul_eq hE⟩
 
 /-- Expectation values of operators on one share, for every codeword `ψ`:
 `⟨ψ, E ψ⟩ = (1/3) (∑_x E(|xxx⟩, |xxx⟩)) ⟨ψ, ψ⟩`. -/
 theorem star_dotProduct_mulVec {j : Fin 3} {E : Matrix (Fin 3 → ZMod 3) (Fin 3 → ZMod 3) ℂ}
-    (hE : E.IsSupportedOn {j}) {ψ : (Fin 3 → ZMod 3) → ℂ} (hψ : ψ ∈ code) :
+    (hE : ManyBody.IsSupportedOn E {j}) {ψ : (Fin 3 → ZMod 3) → ℂ} (hψ : ψ ∈ code) :
     star ψ ⬝ᵥ (E *ᵥ ψ) = ((1 / 3 : ℂ) * ∑ x : ZMod 3, E (line x 0) (line x 0)) *
       (star ψ ⬝ᵥ ψ) := by
   obtain ⟨φ, rfl⟩ := encoder.exists_eq_mulVec hψ
@@ -554,14 +556,14 @@ instance (j : Fin 3) : Unique {i // i ∈ ({j} : Finset (Fin 3))} :=
 /-- **Each share is maximally mixed**: for every codeword `ψ` and every operator `K` on the share
 `j`, the expectation of `K ⊗ 1` is that of `K` in the maximally mixed state,
 `⟨ψ, (K ⊗ 1) ψ⟩ = (tr K / 3) ⟨ψ, ψ⟩`. -/
-theorem expectation_placeOn (j : Fin 3)
+theorem expectation_place (j : Fin 3)
     (K : Matrix ({i // i ∈ ({j} : Finset (Fin 3))} → ZMod 3)
       ({i // i ∈ ({j} : Finset (Fin 3))} → ZMod 3) ℂ)
     {ψ : (Fin 3 → ZMod 3) → ℂ} (hψ : ψ ∈ code) :
-    star ψ ⬝ᵥ (placeOn {j} K *ᵥ ψ) = (K.trace / 3) * (star ψ ⬝ᵥ ψ) := by
-  rw [star_dotProduct_mulVec (isSupportedOn_placeOn {j} K) hψ]
+    star ψ ⬝ᵥ (ManyBody.place {j} K *ᵥ ψ) = (K.trace / 3) * (star ψ ⬝ᵥ ψ) := by
+  rw [star_dotProduct_mulVec (ManyBody.place_mem_supportedOperators K) hψ]
   congr 1
-  simp only [placeOn_apply, implies_true, ↓reduceIte]
+  simp only [ManyBody.place_apply, implies_true, ↓reduceIte]
   rw [trace, ← Fintype.sum_equiv (Equiv.funUnique {i // i ∈ ({j} : Finset (Fin 3))}
     (ZMod 3)).symm (fun x ↦ K (fun _ ↦ x) (fun _ ↦ x)) _ (fun x ↦ rfl)]
   simp only [line, mul_zero, add_zero]
@@ -569,11 +571,11 @@ theorem expectation_placeOn (j : Fin 3)
 
 /-- **The reduced state of one share is maximally mixed**, whatever the secret: for every
 codeword `ψ`, the partial trace of `|ψ⟩⟨ψ|` over the other two shares is `(⟨ψ, ψ⟩ / 3) 1`. -/
-theorem reducedOn_eq (j : Fin 3) {ψ : (Fin 3 → ZMod 3) → ℂ} (hψ : ψ ∈ code) :
-    reducedOn {j} (vecMulVec ψ (star ψ)) = ((star ψ ⬝ᵥ ψ) / 3) • 1 := by
+theorem regionMatrix_eq (j : Fin 3) {ψ : (Fin 3 → ZMod 3) → ℂ} (hψ : ψ ∈ code) :
+    ManyBody.regionMatrix (vecMulVec ψ (star ψ)) {j} = ((star ψ ⬝ᵥ ψ) / 3) • 1 := by
   ext a b
-  have h := expectation_placeOn j (Matrix.single b a 1) hψ
-  rw [QCode.star_dotProduct_mulVec_eq_trace, trace_placeOn_mul, trace_single_mul,
+  have h := expectation_place j (Matrix.single b a 1) hψ
+  rw [QCode.star_dotProduct_mulVec_eq_trace, ManyBody.trace_place_mul, trace_single_mul,
     one_smul] at h
   rw [h, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
   by_cases hab : a = b

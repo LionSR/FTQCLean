@@ -338,9 +338,9 @@ corrects the erasure operators `Matrix.erasureOp L` if and only if `S.CorrectsEr
 theorem correctsErasure_iff_codeSpace [DecidableEq ι] {S : StabCode ι} {L : Finset ι} :
     QCode.Corrects S.codeSpace (Set.range (Matrix.erasureOp (X := fun _ : ι => F2) L)) ↔
       S.CorrectsErasure L := by
-  rw [QCode.corrects_erasureOp_iff, show (supportedOperators (fun _ : ι => F2) L :
+  rw [QCode.corrects_erasureOp_iff, show (ManyBody.supportedOperators (fun _ : ι => F2) L :
       Set (Matrix (ι → F2) (ι → F2) ℂ)) =
-      (Subalgebra.toSubmodule (supportedOperators (fun _ : ι => F2) L).toSubalgebra :
+      (Subalgebra.toSubmodule (ManyBody.supportedOperators (fun _ : ι => F2) L).toSubalgebra :
         Set (Matrix (ι → F2) (ι → F2) ℂ)) from rfl,
     ← GenPauli.span_toMatrix_support_subset (φ := F2.toPhase) Pauli.phaseChar
       Pauli.isPrimitive_phaseChar_toPhase L,
@@ -872,19 +872,19 @@ private theorem ofSymp_conj_apply (x z : ι → F2) (ρ : Matrix (ι → F2) (ι
 /-- **Pauli twirl / partial-trace identity**: averaging over all `4 ^ |L|` Pauli operators
 supported on `L` completely depolarizes the qubits in `L`, replacing them with the maximally
 mixed state `I_L / 2^|L|` tensored with the partial trace `Tr_L(ρ)` over `L`:
-`pauliDepolarize L ρ = (2 ^ |L|)⁻¹ • placeOn Lᶜ (reducedOn Lᶜ ρ)`
+`pauliDepolarize L ρ = (2 ^ |L|)⁻¹ • ManyBody.place Lᶜ (ManyBody.regionMatrix ρ Lᶜ)`
 (Liu et al. `2603.04156v3`, Section 2 & Theorem 1). -/
 theorem pauliDepolarize_eq_partialTrace_tensor_id (L : Finset ι)
     (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
     pauliDepolarize L ρ =
       ((2 : ℂ) ^ L.card)⁻¹ •
-        Matrix.placeOn (X := fun _ : ι => F2) Lᶜ
-          (Matrix.reducedOn (X := fun _ : ι => F2) Lᶜ ρ) := by
+        ManyBody.place (X := fun _ : ι => F2) Lᶜ
+          (ManyBody.regionMatrix (β := fun _ : ι => F2) ρ Lᶜ) := by
   let extL : ({i // i ∈ L} → F2) → (ι → F2) :=
     fun f i => if h : i ∈ L then f ⟨i, h⟩ else 0
   ext t s
   rw [pauliDepolarize_eq_ofSymp, Matrix.smul_apply, Matrix.sum_apply, Matrix.smul_apply,
-    Matrix.placeOn_apply]
+    ManyBody.place_apply]
   have hreidx :
       (∑ v : {v : Symp ι F2 // Symp.support v ⊆ L},
         (Pauli.toMatrix (Pauli.ofSymp v.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp v.val))ᴴ) t s) =
@@ -944,11 +944,11 @@ theorem pauliDepolarize_eq_partialTrace_tensor_id (L : Finset ι)
   rw [if_congr hcond rfl rfl]
   by_cases hts : ∀ i ∈ L, t i = s i
   · rw [ite_eq_left hts, ite_eq_left hts]
-    simp only [smul_eq_mul, Matrix.reducedOn_apply]
+    simp only [smul_eq_mul, ManyBody.regionMatrix_apply]
     have hxsum : (∑ x' : {i // i ∈ L} → F2, ρ (t + extL x') (s + extL x')) =
         ∑ y : {i // i ∉ Lᶜ} → F2,
-          ρ ((Register.cut (fun _ : ι => F2) Lᶜ).symm (fun v => t v.val, y))
-            ((Register.cut (fun _ : ι => F2) Lᶜ).symm (fun v => s v.val, y)) := by
+          ρ ((ManyBody.cutEquiv (fun _ : ι => F2) Lᶜ).symm (fun v => t v.val, y))
+            ((ManyBody.cutEquiv (fun _ : ι => F2) Lᶜ).symm (fun v => s v.val, y)) := by
       let e : ({i // i ∈ L} → F2) ≃ ({i // i ∉ Lᶜ} → F2) :=
         { toFun := fun x' i => t i.val + x' ⟨i.val, Finset.notMem_compl.mp i.property⟩
           invFun := fun y i => t i.val + y ⟨i.val, Finset.notMem_compl.mpr i.property⟩
@@ -961,18 +961,18 @@ theorem pauliDepolarize_eq_partialTrace_tensor_id (L : Finset ι)
       · funext i
         by_cases hi : i ∈ L
         · have hi' : i ∉ Lᶜ := Finset.notMem_compl.mpr hi
-          rw [Register.cut_symm_apply_of_notMem _ _ hi']
+          rw [ManyBody.cutEquiv_symm_apply_not_mem _ _ hi']
           simp [e, extL, hi]
         · have hi' : i ∈ Lᶜ := Finset.mem_compl.mpr hi
-          rw [Register.cut_symm_apply_of_mem _ _ hi']
+          rw [ManyBody.cutEquiv_symm_apply_mem _ _ hi']
           simp [extL, hi]
       · funext i
         by_cases hi : i ∈ L
         · have hi' : i ∉ Lᶜ := Finset.notMem_compl.mpr hi
-          rw [Register.cut_symm_apply_of_notMem _ _ hi']
+          rw [ManyBody.cutEquiv_symm_apply_not_mem _ _ hi']
           simp [e, extL, hi, hts i hi]
         · have hi' : i ∈ Lᶜ := Finset.mem_compl.mpr hi
-          rw [Register.cut_symm_apply_of_mem _ _ hi']
+          rw [ManyBody.cutEquiv_symm_apply_mem _ _ hi']
           simp [extL, hi]
     rw [hxsum, ← mul_assoc]
     congr 1
@@ -1044,8 +1044,8 @@ theorem pauliDepolarize_singleton_eq_partialTrace_tensor_id (q : ι)
         Pauli.toMatrix (Pauli.Y q) * ρ * (Pauli.toMatrix (Pauli.Y q))ᴴ +
         Pauli.toMatrix (Pauli.Z q) * ρ * (Pauli.toMatrix (Pauli.Z q))ᴴ) =
       (2 : ℂ)⁻¹ •
-        Matrix.placeOn (X := fun _ : ι => F2) ({q}ᶜ)
-          (Matrix.reducedOn (X := fun _ : ι => F2) ({q}ᶜ) ρ) := by
+        ManyBody.place (X := fun _ : ι => F2) ({q}ᶜ)
+          (ManyBody.regionMatrix (β := fun _ : ι => F2) ρ ({q}ᶜ)) := by
   rw [← pauliDepolarize_singleton, pauliDepolarize_eq_partialTrace_tensor_id,
     Finset.card_singleton, pow_one]
 
@@ -1056,14 +1056,15 @@ theorem pauliDepolarize_univ (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
         (1 : Matrix (ι → F2) (ι → F2) ℂ) := by
   rw [pauliDepolarize_eq_partialTrace_tensor_id, Finset.compl_univ, Finset.card_univ]
   ext t s
-  simp only [Matrix.smul_apply, Matrix.placeOn_apply, Finset.notMem_empty, not_false_eq_true,
-    forall_const, Matrix.reducedOn_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  simp only [Matrix.smul_apply, ManyBody.place_apply, Finset.notMem_empty, not_false_eq_true,
+    forall_const, ManyBody.regionMatrix_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one,
+        mul_zero]
   by_cases hts : t = s
   · subst hts
     rw [ite_eq_left (fun _ => rfl), ite_eq_left rfl]
     congr 1
     simp only [Matrix.trace, Matrix.diag_apply]
-    rw [Register.sum_cut (X := fun _ : ι => F2) (∅ : Finset ι) (fun σ => ρ σ σ)]
+    rw [ManyBody.sum_cutEquiv (β := fun _ : ι => F2) (∅ : Finset ι) (fun σ => ρ σ σ)]
     have huniq : ∀ a : {i // i ∈ (∅ : Finset ι)} → F2,
         a = fun v => t v.val := fun a => funext fun v => (Finset.notMem_empty v.val v.property).elim
     rw [Finset.sum_eq_single (fun v : {i // i ∈ (∅ : Finset ι)} => t v.val)

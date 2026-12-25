@@ -50,7 +50,8 @@ theorem exists_level_polylog_statDist_clifford {Out : Type} [Fintype Out] [Decid
     (hq1 : q < 1 / 10484640) {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     ∃ L : ℕ, (∀ (N : QNoise (towerS C L) H q), N.IsIsometric → N.BathIndep → ∀ h₀ : H,
         ‖h₀‖ = 1 →
-        statDist (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀))) (C.bornLaw 0) ≤
+        totalVariationDistance (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀)))
+            (C.bornLaw 0) ≤
           5 * δ) ∧
       (Fintype.card (towerS C L).L : ℝ) ≤ 450 *
         max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (10484640 * δ)) /

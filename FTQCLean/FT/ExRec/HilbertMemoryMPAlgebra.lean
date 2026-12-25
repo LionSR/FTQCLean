@@ -212,8 +212,8 @@ theorem projL_submatrix_eF (o : F2) : (projL o).submatrix eF eF = projF2 o := by
 logical qubit as `F2`. -/
 theorem rp_sCodeF {W : Fin 7 → Matrix F2 F2 ℂ} {w : Fin 7 → F2} {Fs : Finset (Fin 7)} {r : ℕ}
     (hr : r + Fs.card ≤ 1) (hW : ∀ i ∉ Fs, ∀ z z', W i z z' ≠ 0 → z' = w i) :
-    sCodeF.D * piKron W * sCodeF.Dᴴ * ((1 : Matrix F2 F2 ℂ) ⊗ₖ sCodeF.filt r) =
-      sCodeF.D * piKron W * sCodeF.Dᴴ * ((1 : Matrix F2 F2 ℂ) ⊗ₖ sCodeF.filt r) *
+    sCodeF.D * piKronecker W * sCodeF.Dᴴ * ((1 : Matrix F2 F2 ℂ) ⊗ₖ sCodeF.filt r) =
+      sCodeF.D * piKronecker W * sCodeF.Dᴴ * ((1 : Matrix F2 F2 ℂ) ⊗ₖ sCodeF.filt r) *
         (projF2 (decodeBit w) ⊗ₖ (1 : Matrix (κS → F2) (κS → F2) ℂ)) := by
   rw [sCodeF_conj, one_kron_sCodeF_filt, submatrix_mul_equiv, ← projL_submatrix_eF,
     ← kron_submatrix_eFS, submatrix_mul_equiv, ← rp_sCode hr hW]
@@ -231,7 +231,7 @@ theorem isGab_sCodeF {t : ℕ} {U : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ}
 
 /-- **The transversal Hadamard of a Steane block**, fault-free: the GPP and GCP for the logical
 Hadamard (Proposition 11.1). -/
-theorem isGab_had : sCodeF.IsGab 1 hadM (piKron fun _ : Fin 7 => hadM) 0 := by
+theorem isGab_had : sCodeF.IsGab 1 hadM (piKronecker fun _ : Fin 7 => hadM) 0 := by
   have hu : ∀ _ : Fin 7, hadM ∈ Matrix.unitaryGroup F2 ℂ := fun _ =>
     Matrix.mem_unitaryGroup_iff'.2 hadM_unitary
   have h := Gadget.transversal1_isGa (t := 1) DepthOne.sZero DepthOne.sFrame_isMinWeight
@@ -241,8 +241,9 @@ theorem isGab_had : sCodeF.IsGab 1 hadM (piKron fun _ : Fin 7 => hadM) 0 := by
   exact h2
 
 /-- The fault-free identity of a Steane block. -/
-theorem isGab_one_sCodeF : sCodeF.IsGab 1 1 (piKron fun _ : Fin 7 => (1 : Matrix F2 F2 ℂ)) 0 := by
-  rw [piKron_one]
+theorem isGab_one_sCodeF : sCodeF.IsGab 1 1 (piKronecker fun _ : Fin 7 =>
+    (1 : Matrix F2 F2 ℂ)) 0 := by
+  rw [piKronecker_one]
   refine ⟨fun r _ => ?_, fun r _ => ⟨sCodeF.filt r, ?_⟩⟩
   · rw [Matrix.mul_one, sCodeF.D_unitary, Matrix.mul_one, ← mul_kronecker_mul, Matrix.one_mul,
       add_zero, sCodeF.filt_mul_self, Matrix.one_mul]
@@ -279,8 +280,8 @@ theorem actQ_eq_mulVec (q : Fin 7) (e : Matrix F2 F2 ℂ) (φ : (Fin 7 → F2) �
 theorem actQ_mem_errorSpace (q : Fin 7) (e : Matrix F2 F2 ℂ) :
     actQ q e sxInd ∈ Steane713.code.errorSpace 1 := by
   rw [actQ_eq_mulVec]
-  have hA : place1 q e ∈ siteErrors (fun _ : Fin 7 => F2) 1 :=
-    (isSupportedOn_place1 q e).mem_siteErrors (by simp)
+  have hA : place1 q e ∈ ManyBody.weightAtMostOperators (fun _ : Fin 7 => F2) 1 :=
+    (isSupportedOn_place1 q e).mem_weightAtMostOperators (by simp)
   simpa using Gadget.siteErrors_mulVec_mem_errorSpace_add hA
     (codeSpace_le_errorSpace_zero sxInd_mem_codeSpace)
 
@@ -459,10 +460,10 @@ theorem gDec_conjT_plD {B Y Lb Rb : Type} [Fintype B] [DecidableEq B] [Fintype Y
     (Qc : BlockCode Y Lb Rb) (b : B) (Z : Matrix (Lb × Rb) (Lb × Rb) ℂ) :
     (Qc.gDec B)ᴴ * plD b Z * Qc.gDec B = place1 b (Qc.Dᴴ * Z * Qc.D) := by
   rw [plD, BlockCode.gDec, conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv,
-    submatrix_mul_equiv, Equiv.coe_refl, submatrix_id_id, piKron_conjTranspose]
+    submatrix_mul_equiv, Equiv.coe_refl, submatrix_id_id, conjTranspose_piKronecker]
   have h2 := piKron_place1_conj (B := B) (D := Qc.Dᴴ)
     (by rw [conjTranspose_conjTranspose]; exact Qc.D_isometry) b Z
-  rw [piKron_conjTranspose, conjTranspose_conjTranspose] at h2
+  rw [conjTranspose_piKronecker, conjTranspose_conjTranspose] at h2
   convert h2 using 2
 
 /-- **A decoded operator of one block, in raw coordinates**: an operator on its seven data
@@ -661,19 +662,20 @@ theorem rawOp_one (b : Q) :
   rw [← place1_submatrix_blkM, one_kronecker_one, place1_one, submatrix_one_equiv]
 
 /-- **The input projection of the measurement and reset columns, decoded**: if the raw input of
-`M` on the data qubits of `q` is projected by `piKron W` (the good columns reading the bits `w`),
+`M` on the data qubits of `q` is projected by `piKronecker W` (the good columns reading the bits
+`w`),
 then on the inputs passing the `r`-filter (`r + #faulty columns ≤ 1`) `M` reads only the logical
 value `decodeBit w`. -/
 theorem rp_decoded (e₀ : EM Eb) (q : Q) {W : Fin 7 → Matrix F2 F2 ℂ} {w : Fin 7 → F2}
     {Fs : Finset (Fin 7)} {r : Q → ℕ} (hr : r q + Fs.card ≤ 1)
     (hW : ∀ i ∉ Fs, ∀ z z', W i z z' ≠ 0 → z' = w i)
     {M : Matrix ((Q × MQ → F2) × (Q × MQ → Eb)) ((Q × MQ → F2) × (Q × MQ → Eb)) ℂ}
-    (hM : M * rawOp (piKron W) q = M) :
+    (hM : M * rawOp (piKronecker W) q = M) :
     Wd Q e₀ * M * (Wd Q e₀)ᴴ * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt {q} r) =
       Wd Q e₀ * M * (Wd Q e₀)ᴴ * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt {q} r) *
         (place1 q (projF2 (decodeBit w)) ⊗ₖ (1 : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ)) := by
   have hP : Wd Q e₀ * M * (Wd Q e₀)ᴴ =
-      Wd Q e₀ * M * (Wd Q e₀)ᴴ * plD q (envE Eb (sCodeF.D * piKron W * sCodeF.Dᴴ)) := by
+      Wd Q e₀ * M * (Wd Q e₀)ᴴ * plD q (envE Eb (sCodeF.D * piKronecker W * sCodeF.Dᴴ)) := by
     rw [← Wd_rawOp, ← Wd_conj_mul, hM]
   rw [← plD_envE_filt e₀ q r, ← plD_envE_log, hP]
   simp only [Matrix.mul_assoc, plD_mul, envE_mul]
@@ -698,14 +700,14 @@ theorem prep_decoded (e₀ : EM Eb) (q : Q) {k : ℕ}
 /-- **A fault-free transversal gate on the data qubits of `q`, decoded**: the GPP and GCP on the
 filtered inputs. -/
 theorem twist_decoded (e₀ : EM Eb) (q : Q) {T : Fin 7 → Matrix F2 F2 ℂ} {t : Matrix F2 F2 ℂ}
-    (hT : sCodeF.IsGab 1 t (piKron T) 0) {r : Q → ℕ} (hr : r q ≤ 1) :
+    (hT : sCodeF.IsGab 1 t (piKronecker T) 0) {r : Q → ℕ} (hr : r q ≤ 1) :
     ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt {q} r) *
-        (Wd Q e₀ * rawOp (piKron T) q * (Wd Q e₀)ᴴ) *
+        (Wd Q e₀ * rawOp (piKronecker T) q * (Wd Q e₀)ᴴ) *
         ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt {q} r) =
-      Wd Q e₀ * rawOp (piKron T) q * (Wd Q e₀)ᴴ *
+      Wd Q e₀ * rawOp (piKronecker T) q * (Wd Q e₀)ᴴ *
         ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt {q} r) ∧
     ∃ A : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ,
-      Wd Q e₀ * rawOp (piKron T) q * (Wd Q e₀)ᴴ *
+      Wd Q e₀ * rawOp (piKronecker T) q * (Wd Q e₀)ᴴ *
         ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt {q} r) = place1 q t ⊗ₖ A := by
   rw [← plD_envE_filt e₀ q r, Wd_rawOp, plD_mul, plD_mul, plD_mul, envE_mul, envE_mul, envE_mul]
   have hp := hT.prop (r q) (by omega)

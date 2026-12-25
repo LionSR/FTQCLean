@@ -3,8 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.Operations
-import FTQCLean.ForMathlib.Probability.StatDist
+import QICLean.Channel.KrausMap.KrausFamilyComp
+import QICLean.Channel.KrausMap.KrausFamilyMixture
+import QICLean.ManyBody.Sites.Product.ProductFamily
+import QICLean.Channel.POVM.Helstrom
 import QICLean.Channel.KrausMap.KrausFamilyProd
 
 /-!
@@ -76,8 +78,8 @@ draw, and puts no product hypothesis on the law of the draw. -/
 def parallel {ι : Type} [Fintype ι] [DecidableEq ι] {S : ι → X → Y → Prop}
     (K : ∀ i, SupportedChannel (S i)) :
     SupportedChannel (fun (x : ι → X) (y : ι → Y) => ∀ i, S i (x i) (y i)) where
-  channel := KrausFamily.pi (fun i => (K i).channel)
-  tp := KrausFamily.isTP_pi fun i => (K i).tp
+  channel := ManyBody.prodFamily (fun i => (K i).channel)
+  tp := KrausFamily.IsTP.prodFamily fun i => (K i).tp
   support a x y ha i := by
     change (∏ j, (K j).channel.op (a j) (y j) (x j)) ≠ 0 at ha
     exact (K i).support (a i) (x i) (y i) (prod_ne_zero_iff.mp ha i (mem_univ i))

@@ -1,0 +1,60 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Model note: a printed statement and its formalization}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+% A model for notes in docs/paper-gaps/; see policy.tex and README.md.
+% Name the real note <key>_<topic>.tex with a key registered in
+% texra-blueprint.toml. Replace the abstract assertion below by the source's
+% assertion in its own notation. Keep the verdict line directly after
+% \maketitle, with the kind and status that the conclusion of the note states.
+
+\section{The printed statement}
+Section~X of~\cite{S00}, Theorem~Y, states that under the hypotheses
+$\mathcal H$ the conclusion $C$ holds:
+\begin{align}
+  \mathcal H &\Longrightarrow C.
+  \label{eq:model_source_claim}
+\end{align}
+Name the theorem, lemma or equation as printed, and the line range of the local
+copy of the source when the note works from one.
+
+\section{The statement formalized}
+The formal theorem proves
+\begin{align}
+  \mathcal H \wedge \mathcal K &\Longrightarrow C,
+  \label{eq:model_formal_claim}
+\end{align}
+where $\mathcal K$ is stated here in the notation of the source. Show the step
+of the argument at which $\mathcal K$ enters, with the intermediate equalities
+when the step is a calculation. The declarations concerned are
+\leanid{Namespace.theorem_name}, in \texttt{FTQCLean/Path/To/Module.lean}.
+
+\section{Scope restriction: the hypothesis $\mathcal K$}
+Say why (\ref{eq:model_formal_claim}) is a special case of
+(\ref{eq:model_source_claim}), and that the Lean module carries the marker
+\textbf{Scope restriction (\ldots)} citing this note. For a wrong printed
+constant the section is \emph{Local fix: \ldots}; for a printed claim that fails
+on nondegenerate data it is \emph{Corrected (false-source): \ldots} and gives the
+counterexample explicitly.
+
+\section{Elimination}
+State what remains to prove the source statement
+(\ref{eq:model_source_claim}) itself, or why the restriction is permanent.
+
+\begin{thebibliography}{1}
+\bibitem{S00}
+A. Author and B. Author.
+\emph{Title of the source}. Journal \textbf{1} (2000) 1--10,
+arXiv:0000.00000v1.
+\end{thebibliography}
+\end{document}

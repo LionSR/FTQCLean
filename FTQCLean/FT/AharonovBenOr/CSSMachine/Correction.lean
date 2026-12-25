@@ -77,7 +77,7 @@ theorem Corrects.pre [Fintype J] {P : Program G (L.many I) (M.many I)} {a : ℕ}
   refine mul_span ?_ hT
   rintro _ ⟨D, hD, rfl⟩
   obtain ⟨z, hz⟩ := h hA s hs _ (Submodule.subset_span ⟨D, hD, rfl⟩)
-  rw [← Matrix.mul_assoc (piKron D), ← Matrix.mul_assoc, hz, Matrix.smul_mul]
+  rw [← Matrix.mul_assoc (piKronecker D), ← Matrix.mul_assoc, hz, Matrix.smul_mul]
   exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
 
 omit [DecidableEq X'] [DecidableEq Y'] [Fintype X'] [Fintype Y'] in
@@ -111,8 +111,8 @@ theorem window_pauli {s : Finset I} {U T : Matrix (I → ZMod p) J ℂ} (h : T �
       A = translated e (syndromePhaseError p z * U)} := by
   refine (Submodule.span_le (p := Submodule.span ℂ _)).mpr ?_ h
   rintro _ ⟨D, hD, rfl⟩
-  have hs : piKron D ∈ Subalgebra.toSubmodule
-      (supportedOperators (fun _ : I => ZMod p) s).toSubalgebra :=
+  have hs : piKronecker D ∈ Subalgebra.toSubmodule
+      (ManyBody.supportedOperators (fun _ : I => ZMod p) s).toSubalgebra :=
     product_support (Q := fieldPorts p) (S := positionsOf I) (s := s) (R := D) hD
   rw [← GenPauli.span_toMatrix_support_subset (QuditPauli.phaseChar p)
     (QuditPauli.isPrimitive_phaseChar_id p)] at hs
@@ -134,13 +134,14 @@ theorem window_pauli {s : Finset I} {U T : Matrix (I → ZMod p) J ℂ} (h : T �
 
 /-- An operator supported on the columns `s` sends `U` into the window of these columns. -/
 theorem support_window {s : Finset I} {A : Matrix (I → X) (I → X) ℂ}
-    (h : Matrix.IsSupportedOn (X := fun _ : I => X) A s) (U : Matrix (I → X) J ℂ) :
+    (h : ManyBody.IsSupportedOn (X := fun _ : I => X) A s) (U : Matrix (I → X) J ℂ) :
     A * U ∈ Window s U := by
-  change A ∈ Subalgebra.toSubmodule (supportedOperators (fun _ : I => X) s).toSubalgebra at h
-  rw [supportedOperators_eq_span_piKron] at h
+  change A ∈ Subalgebra.toSubmodule
+    (ManyBody.supportedOperators (fun _ : I => X) s).toSubalgebra at h
+  rw [ManyBody.supportedOperators_toSubmodule_eq_span] at h
   refine (Submodule.span_le (p := (Window s U).comap (mulRightLinearMap (I → X) ℂ U))).mpr ?_ h
-  rintro _ ⟨B, rfl⟩
-  exact Submodule.subset_span ⟨_, fun i hi => ite_eq_right hi, rfl⟩
+  rintro _ ⟨B, hB, rfl⟩
+  exact Submodule.subset_span ⟨B, hB, rfl⟩
 
 /-! ### Recovery -/
 

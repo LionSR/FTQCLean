@@ -1,0 +1,34 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The product code is a span}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Hypergraph product notes, equation~(2.6) defines $C_1\otimes C_2$ as the
+set of words $x_1\otimes x_2$ with $x_i\in C_i$. This set is not closed under
+addition, while the notes then use it as a linear code.
+
+\section{The statement formalized}
+The product code is the span of these words.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{LinearCode.productCodeSpan},
+\leanid{LinearCode.productCodeSpan_eq_span}.
+
+\begin{thebibliography}{1}
+\bibitem{T7038}
+R. Trivedi.
+\emph{NAT7038: High rate codes}.
+Course notes, Winter 2026 (local copy: \texttt{References/Trivedi/NAT7038}).
+\end{thebibliography}
+\end{document}

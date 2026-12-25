@@ -118,7 +118,7 @@ theorem corrected_upstream {n} {h : History n} {Φ : Finset (Site n)} (ins : Con
   rw [transfer]
   change _ • applyFrames E (target a) = _
   rw [← frames_matrix,frameMatrix]
-  simp only [mat,piKron_smul,piKron_one,Matrix.smul_mulVec,one_mulVec,smul_smul]
+  simp only [mat,piKronecker_pi_smul,piKronecker_one,Matrix.smul_mulVec,one_mulVec,smul_smul]
   rfl
 
 end Steane713.Ancilla.Preparation.Outer.Resident

@@ -188,12 +188,12 @@ section Product
 /-- The product state `⊗_i v_i` of 15 one-qubit states. -/
 noncomputable def prodVec (v : Q15 → F2 → ℂ) : (Q15 → F2) → ℂ := fun x => ∏ i, v i (x i)
 
-theorem piKron_mulVec_prodVec {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem piKronecker_mulVec_prodVec {ι : Type*} [Fintype ι] [DecidableEq ι]
     (A : ι → Matrix F2 F2 ℂ) (w : ι → F2 → ℂ) :
-    Matrix.piKron A *ᵥ (fun x : ι → F2 => ∏ i, w i (x i)) =
+    Matrix.piKronecker A *ᵥ (fun x : ι → F2 => ∏ i, w i (x i)) =
       fun x => ∏ i, (A i *ᵥ w i) (x i) := by
   funext x
-  simp only [Matrix.mulVec, dotProduct, Matrix.piKron_apply]
+  simp only [Matrix.mulVec, dotProduct, Matrix.piKronecker_apply]
   rw [Finset.prod_univ_sum]
   simp only [Fintype.piFinset_univ, Finset.prod_mul_distrib]
 
@@ -212,7 +212,7 @@ theorem prodVec_eq_transversalT (v : Q15 → F2 → ℂ) (E : Finset Q15)
     by_cases hi : i ∈ E
     · rw [h i hi]
     · simp only [hw, hi, ↓reduceIte, Pi.smul_apply, ketPlus]
-  · rw [Clifford.transversalT, piKron_mulVec_prodVec]
+  · rw [Clifford.transversalT, piKronecker_mulVec_prodVec]
     funext x
     refine Finset.prod_congr rfl fun i _ => ?_
     by_cases hi : i ∈ E

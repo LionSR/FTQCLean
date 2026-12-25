@@ -1,0 +1,50 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Two-syndrome selection among four target preparations}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\subsection{Two-syndrome selection among four target preparations}
+\label{gap:abo-factory-pair-selector}
+At complementary degree (2d) and length (3d+1), the two
+weighted check rows vanish on the code and distinguish every nonzero
+error of weight at most two from the zero word. The reference-free
+arithmetic statement is about the actual backacting component, not
+about whether two arbitrary computational-basis reports agree.
+
+Suppose four factory outputs have nonnegative integer charge counts
+with total at most two, and that each output's kick weight is bounded
+by its own charge. Compare the syndromes of the primary pair and
+retain them only when their two syndromes match. In that case the
+primary kicks are equal, and each occupies at most one site.
+Otherwise at least one charge was spent in the discarded primary
+pair, so the two untouched reserve kicks have aggregate weight at
+most one. A componentwise combination that vanishes on two zeros
+inherits the one-site bound in either case. Independence of the
+faults or reports is not assumed.
+
+Lean checks the \(\mathbb F_{11}\) radius-one alias, including the
+erroneous site-seven leader and residual polynomial with value two
+at zero. The two check rows distinguish the corresponding individual
+kicks. The contract still requires the physical control to read the
+right component after its last relevant fault and before data
+coupling, to select reliably, and to establish the charge-to-weight
+bound for jointly faulty native preparations. It is not a proof
+that the present factory already implements that contract.
+
+\paragraph{Charged classical control.}
+The clean-control certificate need hold only when the control has no
+charges. If control consumes at least one of the same two charges, the
+true source kicks have aggregate weight at most one. A misroute can
+then only select from this one-site union, even if it takes different
+source components at different coordinates, provided it introduces
+no new data error by itself. This is a frame-component contract, not
+a physical guarantee that a faulty switch, swap or measurement
+has no uncharged back-action.
+
+\end{document}

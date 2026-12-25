@@ -454,10 +454,10 @@ distance of the inputs. -/
 theorem statDist_adaptLaw_le [Fintype Out] [DecidableEq Out] (ψ φ : (A.C.Q → F2) → ℂ)
     (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1)
     (hφ : ∑ τ, ‖φ τ‖ ^ 2 = 1) :
-    statDist (A.adaptLaw (vecMulVec ψ (star ψ))) (A.adaptLaw (vecMulVec φ (star φ))) ≤
+    totalVariationDistance (A.adaptLaw (vecMulVec ψ (star ψ))) (A.adaptLaw (vecMulVec φ (star φ))) ≤
       Real.sqrt (∑ τ, ‖(ψ - φ) τ‖ ^ 2) := by
   have h := sum_abs_adaptLaw_sub_le A ψ φ hψ hφ
-  unfold statDist
+  simp only [totalVariationDistance_eq_half_mul]
   linarith
 
 end Cont
@@ -637,7 +637,7 @@ theorem sum_norm_aRot (φ : ℝ) : ∑ b, ‖aRot φ b‖ ^ 2 = 1 := by
 /-- **The fidelity amplitude of the over-rotated state** is `cos φ`. -/
 theorem amp_aRot (φ : ℝ) : amp magicStateT (aRot φ) = Real.cos φ := by
   unfold amp aRot
-  rw [sum_F2]
+  rw [F2.sum_eq]
   simp only [ite_true, show (1 : F2) ≠ 0 by decide, ite_false]
   have e : ∀ (z : ℂ) (b : F2), star (magicStateT b) * (z * magicStateT b) = z * 2⁻¹ :=
     fun z b => by rw [← star_mul_magicStateT b]; ring
@@ -870,7 +870,7 @@ coherent errors add in amplitude. -/
 theorem comp_statDist_le_coh (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ) (hn : ∑ τ, ‖ψ τ‖ ^ 2 = 1)
     (hz : ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt ψ (.inl q)) {p : ℝ} (hp : 0 ≤ p)
     (hL : LeafStoch (leafQ A M F) ψ p) :
-    statDist ((comp A M F).adaptLaw (vecMulVec ψ (star ψ)))
+    totalVariationDistance ((comp A M F).adaptLaw (vecMulVec ψ (star ψ)))
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       2 * Real.sqrt (Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep))) := by
   classical

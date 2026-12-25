@@ -36,7 +36,7 @@ noise of rate `1 / 38923 ≈ 2.569 · 10⁻⁵` (`AGP.statDist_le`, `AGP.tolerat
   none of a verified ancilla before its coupling, and none of the data block while the ancilla is
   measured. At the level `k + 1`, a block has no rest while the gadget of another block runs.
 
-See `docs/paper-gaps/agp_cnot_exrec_order.tex`.
+See `docs/paper-gaps/agp05_cnot_exrec_order.tex`.
 
 Source: P. Aliferis, D. Gottesman, J. Preskill, *Quantum accuracy threshold for concatenated
 distance-3 codes*, arXiv:quant-ph/0504218v3, Theorem 3 and Section 8.
@@ -120,14 +120,15 @@ faults. -/
 theorem statDist_le_of_static (C : ACircuit Out) (hC : ∀ F, C.ctx F = C.ctx 0) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / 38923) (k : ℕ) (ν : AdvNoise (noisyA (tower C k)) I)
     (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (noisyA C).ideal ≤ Fintype.card C.L * ((38923 * p) ^ (2 ^ k) / 38923) := by
+    totalVariationDistance ν.out (noisyA C).ideal ≤ Fintype.card C.L * ((38923 * p) ^ (2 ^ k) /
+        38923) := by
   obtain ⟨ν₁, h1, hr1⟩ := exists_ctx_noise (tower C k) ν hp0 hν
   obtain ⟨ν₂, h2, hr2⟩ := exists_advNoise_zero_of_levelReduces
     (Loc := fun k => (tower C k).L × Cx (tower C k).L) (fun k => noisyCtx (tower C k))
     (c := 38923) (t := 1) (by norm_num) k hp0
     (by rw [pow_one]; linarith) (fun j q h0 hq => tower_levelReduces C j h0 (hq.trans hp)) ν₁ hr1
   obtain ⟨ν₃, h3, hr3⟩ := exists_noise_of_ctx C hC ν₂ hr2
-  have h := ν₃.statDist_out_ideal_le_card_mul hr3
+  have h := ν₃.totalVariationDistance_out_ideal_le_card_mul hr3
   rw [← iterate_mul_pow 38923 1 p k, iterate_sq_eq (by norm_num) p k] at h
   rwa [h3.trans (h2.trans h1)] at h
 
@@ -246,7 +247,8 @@ level `k` of the tower of `C`, the outcome distribution is within
 theorem statDist_le (C : Circuit Out) (hC : Reset ∅ C.prog) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ 1 / 38923) (k : ℕ) (ν : AdvNoise (noisyA (tower (ofCircuit C) k)) I)
     (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (noisy C).ideal ≤ Fintype.card C.L * ((38923 * p) ^ (2 ^ k) / 38923) := by
+    totalVariationDistance ν.out (noisy C).ideal ≤ Fintype.card C.L * ((38923 * p) ^ (2 ^ k) /
+        38923) := by
   have : (noisyA (ofCircuit C)).ideal = (noisy C).ideal :=
     congrArg lawOf (funext (ofCircuit_outcome C hC 0))
   rw [← this]
@@ -256,7 +258,8 @@ theorem statDist_le (C : Circuit Out) (hC : Reset ∅ C.prog) {p : ℝ} (hp0 : 0
 theorem born_statDist_le (C : Circuit Out) (hC : Reset ∅ C.prog) (hP : PrepFirst ∅ C.prog) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / 38923) (k : ℕ) (ν : AdvNoise (noisyA (tower (ofCircuit C) k)) I)
     (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (C.bornLaw 0) ≤ Fintype.card C.L * ((38923 * p) ^ (2 ^ k) / 38923) := by
+    totalVariationDistance ν.out (C.bornLaw 0) ≤ Fintype.card C.L * ((38923 * p) ^ (2 ^ k) /
+        38923) := by
   rw [C.bornLaw_zero hP]
   exact statDist_le C hC hp0 hp k ν hν
 
@@ -267,7 +270,7 @@ most `747 x ^ 10 T` locations, where
 theorem exists_level_length_le (C : Circuit Out) (hC : Reset ∅ C.prog) {p : ℝ} (hp0 : 0 < p)
     (hp : p < 1 / 38923) {ε : ℝ} (hε : 0 < ε) :
     ∃ k : ℕ, (∀ ν : AdvNoise (noisyA (tower (ofCircuit C) k)) I, (∀ l, ν.rate l ≤ p) →
-        statDist ν.out (noisy C).ideal ≤ ε) ∧
+        totalVariationDistance ν.out (noisy C).ideal ≤ ε) ∧
       ((labels (tower (ofCircuit C) k).prog).length : ℝ) ≤ 747 *
         max 1 (Real.log (Fintype.card C.L / (38923 * ε)) / Real.log (1 / (38923 * p))) ^ 10 *
           Fintype.card C.L := by

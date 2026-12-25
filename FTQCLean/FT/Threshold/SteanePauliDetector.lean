@@ -31,7 +31,7 @@ theorem verifier_mass (v : Label) : mass (verifier v) = 1 :=
 
 /-- The seven verifier Paulis follow the seven check CNOTs and precede Z readout. -/
 noncomputable def detectorFactory (v : Label) (m : Word) : Ket :=
-  read m (fun p => (piKron (fun i => localMatrix (v.1 i) (v.2 i)) *ᵥ
+  read m (fun p => (piKronecker (fun i => localMatrix (v.1 i) (v.2 i)) *ᵥ
     (fun y => couple univ (product zeroKet zeroKet) (config (fun i => (p i).1) y)))
     (fun i => (p i).2))
 

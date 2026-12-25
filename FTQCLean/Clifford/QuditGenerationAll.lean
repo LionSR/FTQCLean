@@ -372,7 +372,7 @@ theorem fourier_two_eq_hadamard : Qudit.fourier 2 = Qubit.hadamard := by
 against eq. (6.5)). -/
 theorem fourierMatrix_two_eq_hadamard (j : ι) :
     fourierMatrix (p := 2) j = Clifford.hadamard j := by
-  rw [fourierMatrix, fourier_two_eq_hadamard]
+  rw [fourierMatrix, fourier_two_eq_hadamard, Clifford.hadamard, Qubit.onSite_eq_piKronecker]
   rfl
 
 /-- For `p = 2`, the gate `SUM_{c, t}` is the controlled-NOT with control `c` and target `t`
@@ -405,8 +405,9 @@ theorem sGate_two_eq :
 theorem phaseGateMatrix_two_eq (j : ι) :
     phaseGateMatrix (p := 2) j =
       Complex.exp (Real.pi / 4 * Complex.I) • Clifford.phaseGate j := by
-  rw [phaseGateMatrix_two, sGate_two_eq, Clifford.phaseGate, Clifford.rot]
-  exact Matrix.piKron_update_smul _ j _ _
+  rw [phaseGateMatrix_two, sGate_two_eq, Clifford.phaseGate, Clifford.rot,
+    Qubit.onSite_eq_piKronecker]
+  exact Matrix.piKronecker_update_smul_eq_smul _ j _ _
 
 /-- The Fourier gate preserves the lines of Pauli matrices. -/
 theorem preservesPauliLines_fourierMatrix (j : ι) :

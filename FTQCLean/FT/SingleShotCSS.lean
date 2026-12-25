@@ -6,27 +6,24 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.HGPSingleShotThreshold
 
 /-!
-# Both Pauli sectors of the single-shot memory
+# Both Pauli sectors: local stochastic noise, relabellings and the other sector of `hgp H H`
 
 The single-shot memory of `FTQCLean.FT.SingleShotMemory` decodes one Pauli sector: errors
 detected by the checks `HX`, up to the stabilizers `S`. A CSS memory must also correct the
-other sector. On `hgp H H` the other sector is the first one after relabelling:
+other sector. This file collects what the two-sector statements share: restricting local
+stochastic noise of both sectors to one sector, the relabelled decoder and stabilizers, and the
+description of the other sector of `hgp H H` as the first one after relabelling:
 `hgpHZ H H = (hgpHX H H).submatrix Prod.swap (hgpSwapEquiv …)` (`hgpHZ_eq_submatrix_hgpHX`).
+The threshold theorems for both sectors are in `FTQCLean.FT.CSSMemory` and its companions.
 
 ## Results
 
 * `isLocalStochastic_equiv`, `isLocalStochastic_toLeft`, `isLocalStochastic_toRight`: relabelling
   the locations, or restricting to one summand, keeps local stochastic noise local stochastic.
-* `phys_reindex`, `physFinal_reindex`, `logicalError_reindex`, `sum_logicalError_reindex`: the
-  single-shot rounds commute with relabellings `eC : κ' ≃ κ` of the checks and `eQ : Q' ≃ Q` of
-  the qubits. The decoder of the relabelled code is the relabelled decoder `decR`.
-* `stabZ_eq_comap`: the stabilizers of the other sector of `hgp H H` (the span of the rows of
-  `hgpHX H H`) are the relabelled stabilizers `stab H`.
-* `exists_hgp_css_memory_threshold`: **a CSS quantum memory.** Let the faults of both sectors
-  (qubit and syndrome errors of each type, possibly correlated with each other) be local
-  stochastic with rate at most `p_th(r)`. Decode each sector single-shot with the small-set-flip
-  decoder. Then a logical error in either sector after `T` noisy rounds and a final perfect round
-  has probability at most `2 (T + 1) · 2 |V| / (e Δ_G) · 2^{-t}`.
+* `decR`, `stabR`: the decoder and the stabilizers relabelled by `eC : κ' ≃ κ` of the checks and
+  `eQ : Q' ≃ Q` of the qubits.
+* `hgpHZ_eq`, `stabZ_eq_comap`: the checks and the stabilizers of the other sector of `hgp H H`
+  (the span of the rows of `hgpHX H H`) are the relabelled checks and stabilizers `stab H`.
 
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
 quantum expander codes*, arXiv:1808.03821, Theorem 1.
@@ -104,95 +101,29 @@ end LS
 section Reindex
 
 variable {κ Q κ' Q' : Type*} [Fintype κ] [Fintype Q] [DecidableEq κ] [DecidableEq Q]
-  [Fintype κ'] [Fintype Q'] [DecidableEq κ'] [DecidableEq Q'] {T : ℕ}
+  [Fintype κ'] [Fintype Q'] [DecidableEq κ'] [DecidableEq Q']
   (HX : Matrix κ Q F2) (eC : κ' ≃ κ) (eQ : Q' ≃ Q)
-
-/-- The relabelling of the faults. -/
-def eF : Fin T × (Q' ⊕ κ') ≃ Fin T × (Q ⊕ κ) :=
-  Equiv.prodCongr (Equiv.refl _) (Equiv.sumCongr eQ eC)
 
 /-- The relabelled decoder. -/
 def decR (decS : (κ → F2) → (κ → F2) × (Q → F2)) : (κ' → F2) → (κ' → F2) × (Q' → F2) :=
   fun σ => ((decS (σ ∘ eC.symm)).1 ∘ eC, (decS (σ ∘ eC.symm)).2 ∘ eQ)
 
-theorem errQ_slice_map (t : ℕ) (Φ : Finset (Fin T × (Q' ⊕ κ'))) :
-    errQ (slice t ((eF eC eQ).finsetCongr Φ)) ∘ eQ = errQ (slice t Φ) := by
-  funext q
-  simp [errQ, mem_slice, Equiv.finsetCongr_apply, mem_map_equiv, eF]
-
-theorem errC_slice_map (t : ℕ) (Φ : Finset (Fin T × (Q' ⊕ κ'))) :
-    errC (slice t ((eF eC eQ).finsetCongr Φ)) ∘ eC = errC (slice t Φ) := by
-  funext k
-  simp [errC, mem_slice, Equiv.finsetCongr_apply, mem_map_equiv, eF]
-
 omit [Fintype κ] [DecidableEq κ] [DecidableEq Q] [Fintype κ'] [DecidableEq Q'] [DecidableEq κ'] in
+/-- The syndrome of a relabelled vector under the relabelled checks is the relabelled syndrome. -/
 theorem submatrix_mulVec_comp (v : Q → F2) :
     HX.submatrix eC eQ *ᵥ (v ∘ eQ) = (HX *ᵥ v) ∘ eC := by
   rw [submatrix_mulVec_equiv]
   funext k
   simp [Function.comp_def]
 
-/-- **The single-shot rounds commute with relabellings.** -/
-theorem phys_reindex (decS : (κ → F2) → (κ → F2) × (Q → F2)) (Φ : Finset (Fin T × (Q' ⊕ κ'))) :
-    ∀ t, phys (HX.submatrix eC eQ) (decR eC eQ decS) t Φ =
-      phys HX decS t ((eF eC eQ).finsetCongr Φ) ∘ eQ := by
-  intro t
-  induction t with
-  | zero => rfl
-  | succ t ih =>
-    change phys (HX.submatrix eC eQ) (decR eC eQ decS) t Φ + errQ (slice t Φ) +
-      (decR eC eQ decS (HX.submatrix eC eQ *ᵥ (phys (HX.submatrix eC eQ) (decR eC eQ decS) t Φ +
-        errQ (slice t Φ)) + errC (slice t Φ))).2 =
-      (phys HX decS t ((eF eC eQ).finsetCongr Φ) + errQ (slice t ((eF eC eQ).finsetCongr Φ)) +
-        (decS (HX *ᵥ (phys HX decS t ((eF eC eQ).finsetCongr Φ) +
-          errQ (slice t ((eF eC eQ).finsetCongr Φ))) +
-            errC (slice t ((eF eC eQ).finsetCongr Φ)))).2) ∘ eQ
-    rw [ih, ← errQ_slice_map eC eQ t Φ, ← errC_slice_map eC eQ t Φ, ← Pi.add_comp,
-      submatrix_mulVec_comp, ← Pi.add_comp]
-    funext q
-    simp [decR, Function.comp_def]
-    rfl
-
-theorem physFinal_reindex (decS : (κ → F2) → (κ → F2) × (Q → F2))
-    (Φ : Finset (Fin T × (Q' ⊕ κ'))) :
-    physFinal (HX.submatrix eC eQ) (decR eC eQ decS) Φ =
-      physFinal HX decS ((eF eC eQ).finsetCongr Φ) ∘ eQ := by
-  unfold physFinal
-  rw [phys_reindex, submatrix_mulVec_comp]
-  funext q
-  simp [decR, Function.comp_def]
-
 /-- The relabelled stabilizers. -/
 def stabR (S : Submodule F2 (Q → F2)) : Submodule F2 (Q' → F2) :=
   S.comap (LinearMap.funLeft F2 F2 eQ.symm)
 
 omit [Fintype Q] [Fintype Q'] [DecidableEq Q] [DecidableEq Q'] in
+/-- A vector is a relabelled stabilizer exactly when the vector relabelled back is a stabilizer. -/
 theorem mem_stabR {S : Submodule F2 (Q → F2)} {v : Q' → F2} :
     v ∈ stabR eQ S ↔ v ∘ eQ.symm ∈ S := Iff.rfl
-
-theorem logicalError_reindex (S : Submodule F2 (Q → F2))
-    (decS : (κ → F2) → (κ → F2) × (Q → F2)) (Φ : Finset (Fin T × (Q' ⊕ κ'))) :
-    LogicalError (HX.submatrix eC eQ) (stabR eQ S) (decR eC eQ decS) Φ ↔
-      LogicalError HX S decS ((eF eC eQ).finsetCongr Φ) := by
-  unfold LogicalError
-  rw [mem_stabR, physFinal_reindex]
-  have : physFinal HX decS ((eF eC eQ).finsetCongr Φ) ∘ eQ ∘ eQ.symm =
-      physFinal HX decS ((eF eC eQ).finsetCongr Φ) := by
-    funext q
-    simp
-  rw [← Function.comp_assoc] at this
-  rw [this]
-
-/-- **The logical error of the relabelled memory** is the logical error of the memory under the
-relabelled noise. -/
-theorem sum_logicalError_reindex (S : Submodule F2 (Q → F2))
-    (decS : (κ → F2) → (κ → F2) × (Q → F2)) (w : Finset (Fin T × (Q' ⊕ κ')) → ℝ) :
-    ∑ Φ with LogicalError (HX.submatrix eC eQ) (stabR eQ S) (decR eC eQ decS) Φ, w Φ =
-      ∑ Φ with LogicalError HX S decS Φ, w ((eF eC eQ).symm.finsetCongr Φ) := by
-  rw [sum_filter, sum_filter]
-  refine Fintype.sum_equiv (eF eC eQ).finsetCongr _ _ fun Φ => ?_
-  rw [← Equiv.finsetCongr_symm, Equiv.symm_apply_apply]
-  exact if_congr (logicalError_reindex HX eC eQ S decS Φ) rfl rfl
 
 end Reindex
 
@@ -209,6 +140,8 @@ variable {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq
 abbrev stabZ : Submodule F2 (Qb κ ι → F2) := LinearCode.ofGenerator (hgpHX H H)
 
 omit [Fintype κ] [Fintype ι] in
+/-- The checks of the other sector of `hgp H H` are the checks `hgpHX H H` relabelled by the swap
+of the two factors. -/
 theorem hgpHZ_eq :
     hgpHZ H H = (hgpHX H H).submatrix (Equiv.prodComm ι κ) (hgpSwapEquiv κ ι κ ι) := by
   rw [hgpHZ_eq_submatrix_hgpHX]
@@ -250,72 +183,6 @@ theorem stabZ_eq_comap : stabZ H = stabR (hgpSwapEquiv κ ι κ ι) (stab H) := 
       simp
     rwa [h3] at h2
 
-/-- **The other sector of `hgp H H` is the first one, relabelled**: its logical error is the
-logical error of the first sector under the relabelled noise, when it is decoded by the
-relabelled decoder. -/
-theorem sum_logicalErrorZ_eq {T : ℕ} (decS : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
-    (w : Finset (Fin T × (Qb κ ι ⊕ (ι × κ))) → ℝ) :
-    ∑ Φ with LogicalError (hgpHZ H H) (stabZ H)
-        (decR (Equiv.prodComm ι κ) (hgpSwapEquiv κ ι κ ι) decS) Φ, w Φ =
-      ∑ Φ with LogicalError (hgpHX H H) (stab H) decS Φ,
-        w ((eF (Equiv.prodComm ι κ) (hgpSwapEquiv κ ι κ ι)).symm.finsetCongr Φ) := by
-  have h := sum_logicalError_reindex (hgpHX H H) (Equiv.prodComm ι κ) (hgpSwapEquiv κ ι κ ι)
-    (stab H) decS w
-  simp only [← hgpHZ_eq, ← stabZ_eq_comap] at h
-  exact h
-
 end HGP
-
-open HGPSSF
-
--- The noise space is a nested sum of products of `Fin` types.
-set_option synthInstance.maxSize 2048 in
-/-- **A CSS quantum memory on hypergraph products of Gallager codes** (a step toward
-Fawzi–Grospellier–Leverrier, Theorem 1). For `121 ≤ c ≤ r` and `4 · 36^r · r² · A ≤ n = b r`, some
-Gallager code `H` (bit degree `c`, check degree `r`) has a hypergraph product with at least
-`(n - c b)²` logical qubits and both distances greater than `A`, such that the following holds. The
-faults `Φ` of both sectors are labelled by `Φ.toLeft` (qubit errors detected by the `X`-checks
-`hgpHX H H`, and their syndrome errors) and `Φ.toRight` (qubit errors detected by the `Z`-checks
-`hgpHZ H H`, and their syndrome errors). They may be correlated, and are local stochastic with
-rates at most `p_th(r)`. The first sector is decoded by stopped small-set-flip states `decS`, the
-second by the same decoder relabelled (`decR`). Then for every `t ≥ 1` with
-`(11 + 10 r) t ≤ A + 1`, a logical error in either sector after `T` noisy rounds and a final
-perfect round has probability at most `2 (T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`. -/
-theorem exists_hgp_css_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
-    (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
-    ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
-      (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
-      (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
-      ∀ t T : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
-      ∀ (decS : ((Fin c × Fin b) × (Fin b × Fin r) → F2) →
-          ((Fin c × Fin b) × (Fin b × Fin r) → F2) × (Qb (Fin c × Fin b) (Fin b × Fin r) → F2)),
-        (∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
-          Terminal (hgpHX H H) (gen H) 5 (decS σ)) →
-      ∀ (w : Finset ((Fin T × (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
-            ((Fin c × Fin b) × (Fin b × Fin r)))) ⊕
-          (Fin T × (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
-            ((Fin b × Fin r) × (Fin c × Fin b))))) → ℝ)
-        (p : (Fin T × (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
-            ((Fin c × Fin b) × (Fin b × Fin r)))) ⊕
-          (Fin T × (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
-            ((Fin b × Fin r) × (Fin c × Fin b)))) → ℝ),
-        IsLocalStochastic w p → (∀ l, p l ≤ pth r) →
-        ∑ Φ with (LogicalError (hgpHX H H) (stab H) decS Φ.toLeft ∨
-            LogicalError (hgpHZ H H) (stabZ H)
-              (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS) Φ.toRight), w Φ ≤
-          2 * (((T : ℝ) + 1) * (2 * (Fintype.card (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
-              ((Fin c × Fin b) × (Fin b × Fin r))) : ℝ) /
-              (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t)) := by
-  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_memory_threshold hc121 hc hA
-  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht decS hdecS w p h hp => ?_⟩
-  refine (Finset.sum_filter_or_le h.nonneg _ _).trans ?_
-  rw [two_mul]
-  refine add_le_add ?_ ?_
-  · rw [← sum_push_filter w Finset.toLeft (LogicalError (hgpHX H H) (stab H) decS)]
-    exact hmem t T ht1 ht decS hdecS _ _ (isLocalStochastic_toLeft h) fun _ => hp _
-  · rw [← sum_push_filter w Finset.toRight, sum_logicalErrorZ_eq]
-    exact hmem t T ht1 ht decS hdecS _ _
-      (isLocalStochastic_equiv (isLocalStochastic_toRight h) _) fun _ => hp _
 
 end SingleShotCSS

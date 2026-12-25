@@ -667,7 +667,8 @@ theorem Chain.distance (c : Chain m w r H) (wire : J × Address m r → Option I
     (hu : SignedClock.Bounded (variation O) (paths U (active I)) 1 (strength m w))
     (he : ∀ F, c.coarse wire F = ∅ →
       ∀ E ⊆ F, T (mask (active I) E) = U (mask (active I) E)) :
-    statDist (T (active I)) (U (active I)) ≤ amount m w r (Fintype.card J) := by
+    totalVariationDistance (T (active I)) (U (active I)) ≤ amount m w r (Fintype.card J) := by
+  rw [totalVariationDistance_eq_half_mul]
   change 1 / 2 * (variation O).size (T (active I) - U (active I)) ≤ _
   rw [cancellation T U (fun F => (c.coarse wire F).Nonempty)
     (fun F hF => he F (not_nonempty_iff_eq_empty.mp hF))]

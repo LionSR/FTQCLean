@@ -148,7 +148,7 @@ theorem allocate_act (h : Definition20 G W S q ℓ) {e : A ≃ Unit ⊕ D}
   refine ⟨a, b, L, T, rfl, wait_bound hl, ht, ?_⟩
   rw [funext he]
   intro x y
-  rw [Matrix.submatrix_apply, Matrix.kroneckerMap_apply, Matrix.piKron_apply]
+  rw [Matrix.submatrix_apply, Matrix.kroneckerMap_apply, Matrix.piKronecker_apply]
   rfl
 
 theorem release_act (W : SetUp Q) {e : A ≃ Unit ⊕ D}
@@ -161,7 +161,7 @@ theorem release_act (W : SetUp Q) {e : A ≃ Unit ⊕ D}
   obtain ⟨b, R, rfl, _, rfl⟩ := (spreadOut (erase W S) D).factors hn
   refine ⟨a, L, fun j => R j (), Nat.le_add_right _ _, wait_bound hl, ?_⟩
   intro x y
-  rw [Matrix.submatrix_apply, Matrix.kroneckerMap_apply, Matrix.piKron_apply]
+  rw [Matrix.submatrix_apply, Matrix.kroneckerMap_apply, Matrix.piKronecker_apply]
   rfl
 
 omit [Nonempty S] in

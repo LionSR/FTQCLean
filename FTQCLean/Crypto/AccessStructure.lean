@@ -100,7 +100,7 @@ variable {ι : Type*} [Fintype ι] {J : ι → Type*} [∀ i, Fintype (J i)]
 product operators of the blocks. -/
 theorem piKron_sigma {Y Z : ∀ i, J i → Type*}
     (M : ∀ p : Σ i, J i, Matrix (Y p.1 p.2) (Z p.1 p.2) ℂ) :
-    piKron M = (piKron fun i ↦ piKron fun j ↦ M ⟨i, j⟩).submatrix (Equiv.piCurry Y)
+    piKronecker M = (piKronecker fun i ↦ piKronecker fun j ↦ M ⟨i, j⟩).submatrix (Equiv.piCurry Y)
       (Equiv.piCurry Z) := by
   ext x y
   simp [Fintype.prod_sigma, Equiv.piCurry, Sigma.curry]
@@ -110,7 +110,7 @@ theorem piKron_sigma {Y Z : ∀ i, J i → Type*}
 lives on the sites `Σ i, J i`. -/
 def sigmaKron {X : ι → Type*} {Y : ∀ i, J i → Type*} (V : ∀ i, Matrix (∀ j, Y i j) (X i) ℂ) :
     Matrix (∀ p : Σ i, J i, Y p.1 p.2) (∀ i, X i) ℂ :=
-  (piKron V).submatrix (Equiv.piCurry Y) id
+  (piKronecker V).submatrix (Equiv.piCurry Y) id
 
 variable [DecidableEq ι] [∀ i, DecidableEq (J i)] {X : ι → Type*} {Y : ∀ i, J i → Type*}
   [∀ i j, Fintype (Y i j)]
@@ -118,18 +118,18 @@ variable [DecidableEq ι] [∀ i, DecidableEq (J i)] {X : ι → Type*} {Y : ∀
 /-- The tensor product of isometries is an isometry. -/
 theorem sigmaKron_isometry [∀ i, DecidableEq (X i)] {V : ∀ i, Matrix (∀ j, Y i j) (X i) ℂ}
     (hV : ∀ i, (V i)ᴴ * V i = 1) : (sigmaKron V)ᴴ * sigmaKron V = 1 := by
-  rw [sigmaKron, conjTranspose_submatrix, submatrix_mul_equiv, piKron_conjTranspose,
-    piKron_mul]
-  simp only [hV, piKron_one, submatrix_id_id]
+  rw [sigmaKron, conjTranspose_submatrix, submatrix_mul_equiv, conjTranspose_piKronecker,
+    piKronecker_mul]
+  simp only [hV, piKronecker_one, submatrix_id_id]
 
 /-- The compression of a product of block operators by `⨂ i, V i` is the product of the
 compressions. -/
 theorem conjTranspose_sigmaKron_mul_mul (V : ∀ i, Matrix (∀ j, Y i j) (X i) ℂ)
     (A : ∀ i, Matrix (∀ j, Y i j) (∀ j, Y i j) ℂ) :
-    (sigmaKron V)ᴴ * (piKron A).submatrix (Equiv.piCurry Y) (Equiv.piCurry Y) * sigmaKron V =
-      piKron fun i ↦ (V i)ᴴ * A i * V i := by
+    (sigmaKron V)ᴴ * (piKronecker A).submatrix (Equiv.piCurry Y) (Equiv.piCurry Y) * sigmaKron V =
+      piKronecker fun i ↦ (V i)ᴴ * A i * V i := by
   rw [sigmaKron, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
-    piKron_conjTranspose, piKron_mul, piKron_mul, submatrix_id_id]
+    conjTranspose_piKronecker, piKronecker_mul, piKronecker_mul, submatrix_id_id]
 
 end Matrix
 
@@ -179,20 +179,20 @@ the sites `W`, and for every site `i` outside `W` the block code of `i` detects 
 supported on the part of `S` in the block `i`, then the concatenated code detects every operator
 supported on `S`. -/
 theorem detects_sigmaConcat (V : ∀ i, Encoder (R i) (X i)) {W : Finset ι}
-    {S : Finset (Σ i, J i)} (hW : Detects Q (supportedOperators X W))
-    (hS : ∀ i ∉ W, Detects (R i) (supportedOperators (Y i) (blockSites S i))) :
+    {S : Finset (Σ i, J i)} (hW : Detects Q (ManyBody.supportedOperators X W))
+    (hS : ∀ i ∉ W, Detects (R i) (ManyBody.supportedOperators (Y i) (blockSites S i))) :
     Detects (sigmaConcat Q fun i ↦ (V i).toMatrix)
-      (supportedOperators (fun p : Σ i, J i ↦ Y p.1 p.2) S) := by
+      (ManyBody.supportedOperators (fun p : Σ i, J i ↦ Y p.1 p.2) S) := by
   intro E hE
-  obtain ⟨K, rfl⟩ := isSupportedOn_iff_exists_placeOn.mp hE
+  obtain ⟨K, rfl⟩ := ManyBody.mem_supportedOperators_iff_exists_eq_place.mp hE
   refine mem_detectable_map_of (sigmaKron_isometry fun i ↦ (V i).isometry) ?_
-  rw [placeOn_eq_sum_piKron]
+  rw [place_eq_sum_piKronecker]
   simp only [Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul]
   refine Submodule.sum_mem _ fun a _ ↦ Submodule.sum_mem _ fun b _ ↦
     Submodule.smul_mem _ _ ?_
   rw [piKron_sigma, conjTranspose_sigmaKron_mul_mul]
-  refine hW (isSupportedOn_piKron _ fun i hi ↦ ?_)
-  refine (V i).mem_detectable_iff.mp (hS i hi (isSupportedOn_piKron _ fun j hj ↦ ⟨1, ?_⟩))
+  refine hW (isSupportedOn_piKronecker _ fun i hi ↦ ?_)
+  refine (V i).mem_detectable_iff.mp (hS i hi (isSupportedOn_piKronecker _ fun j hj ↦ ⟨1, ?_⟩))
   rw [mem_blockSites] at hj
   simp [hj]
 

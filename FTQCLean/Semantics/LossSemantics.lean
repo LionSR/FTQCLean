@@ -157,52 +157,60 @@ section PartialTraceHelpers
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
+private theorem place_cutEquiv_apply (S : Finset Q)
+    (K : Matrix (RegionConfig (QubitSystem Q) S) (RegionConfig (QubitSystem Q) S) ℂ)
+    (a b : RegionConfig (QubitSystem Q) S) (y z : ∀ i : {i // i ∉ S}, QubitSystem Q i) :
+    ManyBody.place (X := QubitSystem Q) S K ((ManyBody.cutEquiv (QubitSystem Q) S).symm (a, y))
+        ((ManyBody.cutEquiv (QubitSystem Q) S).symm (b, z)) =
+      if y = z then K a b else 0 := by
+  simp [ManyBody.place, Matrix.one_apply]
+
 /-- Pulling a left-placed operator `K ⊗ 1` out of the partial trace `reducedOn S`. -/
 theorem reducedOn_placeOn_mul (S : Finset Q)
     (K : Matrix (RegionConfig (QubitSystem Q) S) (RegionConfig (QubitSystem Q) S) ℂ)
     (M : Matrix (Q → F2) (Q → F2) ℂ) :
-    Matrix.reducedOn (X := QubitSystem Q) S (Matrix.placeOn (X := QubitSystem Q) S K * M) =
-      K * Matrix.reducedOn (X := QubitSystem Q) S M := by
+    ManyBody.regionMatrix (β := QubitSystem Q) (ManyBody.place (X := QubitSystem Q) S K * M) S =
+      K * ManyBody.regionMatrix (β := QubitSystem Q) M S := by
   ext a b
-  rw [Matrix.reducedOn_apply, Matrix.mul_apply]
+  rw [ManyBody.regionMatrix_apply, Matrix.mul_apply]
   have hterm : ∀ y : (∀ i : {i // i ∉ S}, QubitSystem Q i),
-      (Matrix.placeOn (X := QubitSystem Q) S K * M)
-          ((Register.cut (QubitSystem Q) S).symm (a, y))
-          ((Register.cut (QubitSystem Q) S).symm (b, y)) =
+      (ManyBody.place (X := QubitSystem Q) S K * M)
+          ((ManyBody.cutEquiv (QubitSystem Q) S).symm (a, y))
+          ((ManyBody.cutEquiv (QubitSystem Q) S).symm (b, y)) =
         ∑ c : RegionConfig (QubitSystem Q) S,
-          K a c * M ((Register.cut (QubitSystem Q) S).symm (c, y))
-            ((Register.cut (QubitSystem Q) S).symm (b, y)) := fun y => by
-    rw [Matrix.mul_apply, Register.sum_cut (X := QubitSystem Q) S]
+          K a c * M ((ManyBody.cutEquiv (QubitSystem Q) S).symm (c, y))
+            ((ManyBody.cutEquiv (QubitSystem Q) S).symm (b, y)) := fun y => by
+    rw [Matrix.mul_apply, ManyBody.sum_cutEquiv (β := QubitSystem Q) S]
     refine Finset.sum_congr rfl fun c _ => ?_
-    simp only [Matrix.placeOn_cut_apply, ite_mul, zero_mul]
+    simp only [place_cutEquiv_apply, ite_mul, zero_mul]
     rw [Finset.sum_eq_single y (fun z _ hz => by simp [Ne.symm hz])
       (fun h => absurd (Finset.mem_univ _) h)]
     simp
   simp_rw [hterm]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun c _ => ?_
-  rw [← Finset.mul_sum, Matrix.reducedOn_apply]
+  rw [← Finset.mul_sum, ManyBody.regionMatrix_apply]
 
 /-- Pulling a right-placed operator `K ⊗ 1` out of the partial trace `reducedOn S`. -/
 theorem reducedOn_mul_placeOn (S : Finset Q)
     (M : Matrix (Q → F2) (Q → F2) ℂ)
     (K : Matrix (RegionConfig (QubitSystem Q) S) (RegionConfig (QubitSystem Q) S) ℂ) :
-    Matrix.reducedOn (X := QubitSystem Q) S (M * Matrix.placeOn (X := QubitSystem Q) S K) =
-      Matrix.reducedOn (X := QubitSystem Q) S M * K := by
+    ManyBody.regionMatrix (β := QubitSystem Q) (M * ManyBody.place (X := QubitSystem Q) S K) S =
+      ManyBody.regionMatrix (β := QubitSystem Q) M S * K := by
   have h := congrArg Matrix.conjTranspose
     (reducedOn_placeOn_mul S Kᴴ Mᴴ)
-  rw [Matrix.reducedOn_conjTranspose, Matrix.conjTranspose_mul, Matrix.placeOn_conjTranspose,
+  rw [ManyBody.regionMatrix_conjTranspose, Matrix.conjTranspose_mul, ← ManyBody.place_conjTranspose,
     Matrix.conjTranspose_conjTranspose, Matrix.conjTranspose_conjTranspose,
-    Matrix.conjTranspose_mul, Matrix.reducedOn_conjTranspose,
+    Matrix.conjTranspose_mul, ManyBody.regionMatrix_conjTranspose,
     Matrix.conjTranspose_conjTranspose, Matrix.conjTranspose_conjTranspose] at h
   exact h
 
 /-- Complete Pauli depolarization on `L` preserves the reduced density matrix on `Lᶜ`. -/
 theorem reducedOn_pauliDepolarize (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ) :
-    Matrix.reducedOn (X := QubitSystem Q) Lᶜ (pauliDepolarize L M) =
-      Matrix.reducedOn (X := QubitSystem Q) Lᶜ M := by
-  rw [pauliDepolarize_eq_partialTrace_tensor_id, Matrix.reducedOn_smul,
-    Matrix.reducedOn_placeOn, smul_smul]
+    ManyBody.regionMatrix (β := QubitSystem Q) (pauliDepolarize L M) Lᶜ =
+      ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ := by
+  rw [pauliDepolarize_eq_partialTrace_tensor_id, ManyBody.regionMatrix_smul,
+    ManyBody.regionMatrix_place, smul_smul]
   have hcard : Fintype.card (∀ i : {i // i ∉ Lᶜ}, QubitSystem Q i) = 2 ^ L.card := by
     have heq : {i // i ∉ Lᶜ} ≃ {i // i ∈ L} :=
       { toFun := fun i => ⟨i.val, Finset.notMem_compl.mp i.property⟩
@@ -220,11 +228,11 @@ noncomputable def gateRestrictOn (g : CliffordGate Q) (S : Finset Q) :
 
 /-- Placing `gateRestrictOn g S` on `S ⊇ g.support` recovers `g.toMatrix` identically. -/
 theorem placeOn_gateRestrictOn (g : CliffordGate Q) {S : Finset Q} (hS : g.support ⊆ S) :
-    Matrix.placeOn (X := QubitSystem Q) S (gateRestrictOn g S) = g.toMatrix := by
-  have hsupp : Matrix.IsSupportedOn (X := QubitSystem Q) g.toMatrix S :=
+    ManyBody.place (X := QubitSystem Q) S (gateRestrictOn g S) = g.toMatrix := by
+  have hsupp : ManyBody.IsSupportedOn (X := QubitSystem Q) g.toMatrix S :=
     g.isSupportedOn_toMatrix.mono hS
   ext σ τ
-  rw [Matrix.placeOn_apply]
+  rw [ManyBody.place_apply]
   split_ifs with h
   · exact hsupp.2 _ _ _ _ (fun v hv => by simp [hv]) (fun v hv => by simp [hv])
       (fun v hv => by simp [hv]) h
@@ -232,18 +240,11 @@ theorem placeOn_gateRestrictOn (g : CliffordGate Q) {S : Finset Q} (hS : g.suppo
     obtain ⟨v, hv, hne⟩ := h
     exact (hsupp.1 σ τ ⟨v, hv, hne⟩).symm
 
-/-- `ManyBody.place` agrees with `Matrix.placeOn` on `QubitSystem Q`. -/
-theorem place_eq_placeOn (S : Finset Q)
-    (K : Matrix (RegionConfig (QubitSystem Q) S) (RegionConfig (QubitSystem Q) S) ℂ) :
-    ManyBody.place (X := QubitSystem Q) S K = Matrix.placeOn (X := QubitSystem Q) S K := by
-  ext σ τ
-  rw [ManyBody.place_apply, Matrix.placeOn_apply]
-
 /-- `gateRestrictOn g S` is unitary whenever `g.support ⊆ S`. -/
 theorem gateRestrictOn_mem_unitaryGroup (g : CliffordGate Q) {S : Finset Q} (hS : g.support ⊆ S) :
     gateRestrictOn g S ∈ Matrix.unitaryGroup (RegionConfig (QubitSystem Q) S) ℂ := by
   rw [← ManyBody.place_mem_unitaryGroup_iff (X := QubitSystem Q) (D := S),
-    place_eq_placeOn, placeOn_gateRestrictOn g hS]
+    placeOn_gateRestrictOn g hS]
   exact g.toMatrix_mem_unitaryGroup
 
 /-- Promote any `CliffordCircuit Q` to an element of the Clifford group `Clifford Q`. -/
@@ -517,16 +518,17 @@ theorem sectorIsometry_mul_conjTranspose (L : Finset Q) :
     split_ifs <;> rfl
 
 /-- Lift a 2-level density matrix `M` on `Q → F2` into the 3-level loss sector `L`: traces out
-the lost qubits `L` (`reducedOn Lᶜ M`) and embeds the surviving qubits `Lᶜ` with `|2⟩⟨2|` on `L`. -/
-def sectorLift3 (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ) :
+the lost qubits `L` (`ManyBody.regionMatrix M Lᶜ`) and embeds the surviving qubits `Lᶜ` with
+`|2⟩⟨2|` on `L`. -/
+noncomputable def sectorLift3 (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ) :
     Matrix (Config (LossSystem Q)) (Config (LossSystem Q)) ℂ :=
-  sectorIsometry L * Matrix.reducedOn (X := QubitSystem Q) Lᶜ M * (sectorIsometry L)ᴴ
+  sectorIsometry L * ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ * (sectorIsometry L)ᴴ
 
 theorem sectorLift3_apply (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ)
     (τ σ : Config (LossSystem Q)) :
     sectorLift3 L M τ σ =
       if lostSet τ = L ∧ lostSet σ = L then
-        Matrix.reducedOn (X := QubitSystem Q) Lᶜ M
+        ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ
           (fun q => toBit (τ q.val)) (fun q => toBit (σ q.val))
       else 0 := by
   unfold sectorLift3
@@ -560,7 +562,7 @@ theorem sectorLift3_apply (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ)
     refine Finset.sum_eq_zero fun b _ => ?_
     have hsum0 : (∑ a : RegionConfig (QubitSystem Q) Lᶜ,
         (if τ = sectorConfig L a then (1 : ℂ) else 0) *
-          Matrix.reducedOn (X := QubitSystem Q) Lᶜ M a b) = 0 :=
+          ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ a b) = 0 :=
       Finset.sum_eq_zero fun a _ => by
         have hne : τ ≠ sectorConfig L a := fun h => hτ (by rw [h, lostSet_sectorConfig])
         simp [hne]
@@ -590,7 +592,7 @@ theorem sectorLift3_empty (M : Matrix (Q → F2) (Q → F2) ℂ) :
       rw [Finset.sum_eq_single (projBit σ)]
       · rw [ite_eq_left hσe, star_one, mul_one]
         rw [Finset.sum_eq_single (projBit τ)]
-        · rw [ite_eq_left hτe, one_mul, Matrix.reducedOn_apply]
+        · rw [ite_eq_left hτe, one_mul, ManyBody.regionMatrix_apply]
           have huniq : ∀ y : (∀ i : {i // i ∉ (∅ : Finset Q)ᶜ}, QubitSystem Q i),
               y = fun i => absurd (Finset.mem_compl.mpr (Finset.notMem_empty i.val)) i.property :=
             fun y => funext fun i =>
@@ -599,7 +601,7 @@ theorem sectorLift3_empty (M : Matrix (Q → F2) (Q → F2) ℂ) :
             (fun i => absurd (Finset.mem_compl.mpr (Finset.notMem_empty i.val)) i.property)
             (fun y _ hy => absurd (huniq y) hy) (fun h => absurd (Finset.mem_univ _) h)]
           congr 1 <;> funext q <;>
-            rw [Register.cut_symm_apply_of_mem _ _
+            rw [ManyBody.cutEquiv_symm_apply_mem _ _
               (Finset.mem_compl.mpr (Finset.notMem_empty q))] <;>
             rfl
         · intro x _ hx
@@ -637,25 +639,25 @@ theorem sectorLift3_pauliDepolarize (L : Finset Q) (M : Matrix (Q → F2) (Q →
 
 theorem sectorLift3_add (L : Finset Q) (M₁ M₂ : Matrix (Q → F2) (Q → F2) ℂ) :
     sectorLift3 L (M₁ + M₂) = sectorLift3 L M₁ + sectorLift3 L M₂ := by
-  simp [sectorLift3, Matrix.reducedOn_add, Matrix.mul_add, Matrix.add_mul]
+  simp [sectorLift3, ManyBody.regionMatrix_add, Matrix.mul_add, Matrix.add_mul]
 
 theorem sectorLift3_smul (L : Finset Q) (c : ℂ) (M : Matrix (Q → F2) (Q → F2) ℂ) :
     sectorLift3 L (c • M) = c • sectorLift3 L M := by
-  simp [sectorLift3, Matrix.reducedOn_smul, Matrix.mul_smul, Matrix.smul_mul]
+  simp [sectorLift3, ManyBody.regionMatrix_smul, Matrix.mul_smul, Matrix.smul_mul]
 
 /-- The partial trace over `L` of the matrix unit `|u⟩⟨v|`. -/
 theorem reducedOn_compl_single (L : Finset Q) (u v : Q → F2)
     (a b : RegionConfig (QubitSystem Q) Lᶜ) :
-    Matrix.reducedOn (X := QubitSystem Q) Lᶜ (Matrix.single u v 1) a b =
+    ManyBody.regionMatrix (β := QubitSystem Q) (Matrix.single u v 1) Lᶜ a b =
       if (∀ q ∈ L, u q = v q) ∧ (∀ q : {q // q ∈ Lᶜ}, u q = a q) ∧
         ∀ q : {q // q ∈ Lᶜ}, v q = b q then 1 else 0 := by
-  rw [Matrix.reducedOn_apply]
+  rw [ManyBody.regionMatrix_apply]
   simp_rw [Matrix.single_apply, ← Equiv.symm_apply_eq, Equiv.symm_symm, Prod.ext_iff]
-  rw [Finset.sum_eq_single (Register.cut (QubitSystem Q) Lᶜ u).2
+  rw [Finset.sum_eq_single (ManyBody.cutEquiv (QubitSystem Q) Lᶜ u).2
     (fun y _ hy => ite_eq_right fun h => hy h.1.2.symm)
     (fun h => absurd (Finset.mem_univ _) h)]
   refine if_congr ?_ rfl rfl
-  simp only [funext_iff, Subtype.forall, Register.cut_apply_fst, Register.cut_apply_snd,
+  simp only [funext_iff, Subtype.forall, ManyBody.cutEquiv, Equiv.piEquivPiSubtypeProd_apply,
     Finset.mem_compl, not_not, and_true]
   constructor
   · exact fun h => ⟨fun q hq => (h.2.2 q hq).symm, h.1, h.2.1⟩
@@ -682,7 +684,7 @@ theorem sectorLift3_single (L : Finset Q) (u v : Q → F2) :
         simp [siteSector, hq, huv, Matrix.single_apply, eq_comm (a := (2 : Fin 3))]
     · simp only [siteSector, hq, ↓reduceIte, Matrix.single_apply, embedBit_eq_iff]
       exact if_congr (by tauto) rfl rfl
-  have hred : Matrix.reducedOn (X := QubitSystem Q) Lᶜ (Matrix.single u v 1)
+  have hred : ManyBody.regionMatrix (β := QubitSystem Q) (Matrix.single u v 1) Lᶜ
         (fun q => toBit (τ q.val)) (fun q => toBit (σ q.val)) =
       if (∀ q ∈ L, u q = v q) ∧ ∀ q ∉ L, u q = toBit (τ q) ∧ v q = toBit (σ q) then 1 else 0 := by
     rw [reducedOn_compl_single]
@@ -695,14 +697,14 @@ theorem trace_sectorLift3 (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ) 
     (sectorLift3 L M).trace = M.trace := by
   calc (sectorLift3 L M).trace
       = ((sectorIsometry L)ᴴ * (sectorIsometry L *
-          Matrix.reducedOn (X := QubitSystem Q) Lᶜ M)).trace := by
+          ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ)).trace := by
         rw [sectorLift3, Matrix.trace_mul_comm]
     _ = (((sectorIsometry L)ᴴ * sectorIsometry L) *
-          Matrix.reducedOn (X := QubitSystem Q) Lᶜ M).trace := by
+          ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ).trace := by
         simp only [Matrix.mul_assoc]
-    _ = (Matrix.reducedOn (X := QubitSystem Q) Lᶜ M).trace := by
+    _ = (ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ).trace := by
         rw [sectorIsometry_conjTranspose_mul_self, Matrix.one_mul]
-    _ = M.trace := Matrix.trace_reducedOn (X := QubitSystem Q) Lᶜ M
+    _ = M.trace := by rw [ManyBody.trace_regionMatrix]
 
 /-- Regional computational embedding
 `RegionConfig (QubitSystem Q) S ↪ RegionConfig (LossSystem Q) S`. -/
@@ -943,7 +945,7 @@ theorem gateDelete3_on_sector_disjoint (g : CliffordGate Q) {L : Finset Q}
     (hdisj : Disjoint g.support L) :
     gateDelete3 g * sectorIsometry L = sectorIsometry L * gateRestrictOn g Lᶜ := by
   have hsub : g.support ⊆ Lᶜ := Finset.subset_compl_iff_disjoint_right.mpr hdisj
-  have hsupp : Matrix.IsSupportedOn (X := QubitSystem Q) g.toMatrix Lᶜ :=
+  have hsupp : ManyBody.IsSupportedOn (X := QubitSystem Q) g.toMatrix Lᶜ :=
     g.isSupportedOn_toMatrix.mono hsub
   ext τ b
   simp only [Matrix.mul_apply, sectorIsometry, Matrix.of_apply]
@@ -1038,24 +1040,24 @@ theorem gateDelete3_conj_sectorLift3_of_disjoint (g : CliffordGate Q) {L : Finse
     gateDelete3 g * sectorLift3 L M * (gateDelete3 g)ᴴ =
       sectorLift3 L (g.toMatrix * M * g.toMatrixᴴ) := by
   have hsub : g.support ⊆ Lᶜ := Finset.subset_compl_iff_disjoint_right.mpr hdisj
-  have hplace : g.toMatrix = Matrix.placeOn (X := QubitSystem Q) Lᶜ (gateRestrictOn g Lᶜ) :=
+  have hplace : g.toMatrix = ManyBody.place (X := QubitSystem Q) Lᶜ (gateRestrictOn g Lᶜ) :=
     (placeOn_gateRestrictOn g hsub).symm
-  have hred : Matrix.reducedOn (X := QubitSystem Q) Lᶜ (g.toMatrix * M * g.toMatrixᴴ) =
-      gateRestrictOn g Lᶜ * Matrix.reducedOn (X := QubitSystem Q) Lᶜ M *
+  have hred : ManyBody.regionMatrix (β := QubitSystem Q) (g.toMatrix * M * g.toMatrixᴴ) Lᶜ =
+      gateRestrictOn g Lᶜ * ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ *
         (gateRestrictOn g Lᶜ)ᴴ := by
     conv_lhs => rw [hplace]
-    rw [Matrix.placeOn_conjTranspose, reducedOn_mul_placeOn, reducedOn_placeOn_mul]
+    rw [← ManyBody.place_conjTranspose, reducedOn_mul_placeOn, reducedOn_placeOn_mul]
   unfold sectorLift3
   rw [hred]
-  calc gateDelete3 g * (sectorIsometry L * Matrix.reducedOn (X := QubitSystem Q) Lᶜ M *
+  calc gateDelete3 g * (sectorIsometry L * ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ *
           (sectorIsometry L)ᴴ) * (gateDelete3 g)ᴴ
-      = (gateDelete3 g * sectorIsometry L) * Matrix.reducedOn (X := QubitSystem Q) Lᶜ M *
+      = (gateDelete3 g * sectorIsometry L) * ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ *
           (gateDelete3 g * sectorIsometry L)ᴴ := by
         simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-    _ = (sectorIsometry L * gateRestrictOn g Lᶜ) * Matrix.reducedOn (X := QubitSystem Q) Lᶜ M *
+    _ = (sectorIsometry L * gateRestrictOn g Lᶜ) * ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ *
           (sectorIsometry L * gateRestrictOn g Lᶜ)ᴴ := by
         rw [gateDelete3_on_sector_disjoint g hdisj]
-    _ = sectorIsometry L * (gateRestrictOn g Lᶜ * Matrix.reducedOn (X := QubitSystem Q) Lᶜ M *
+    _ = sectorIsometry L * (gateRestrictOn g Lᶜ * ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ *
           (gateRestrictOn g Lᶜ)ᴴ) * (sectorIsometry L)ᴴ := by
         simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
 
@@ -1065,12 +1067,13 @@ theorem gateDelete3_conj_sectorLift3_of_not_disjoint (g : CliffordGate Q) {L : F
     (hdrop : ¬ Disjoint g.support L) (M : Matrix (Q → F2) (Q → F2) ℂ) :
     gateDelete3 g * sectorLift3 L M * (gateDelete3 g)ᴴ = sectorLift3 L M := by
   unfold sectorLift3
-  calc gateDelete3 g * (sectorIsometry L * Matrix.reducedOn (X := QubitSystem Q) Lᶜ M *
+  calc gateDelete3 g * (sectorIsometry L * ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ *
           (sectorIsometry L)ᴴ) * (gateDelete3 g)ᴴ
-      = (gateDelete3 g * sectorIsometry L) * Matrix.reducedOn (X := QubitSystem Q) Lᶜ M *
+      = (gateDelete3 g * sectorIsometry L) * ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ *
           (gateDelete3 g * sectorIsometry L)ᴴ := by
         simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-    _ = sectorIsometry L * Matrix.reducedOn (X := QubitSystem Q) Lᶜ M * (sectorIsometry L)ᴴ := by
+    _ = sectorIsometry L * ManyBody.regionMatrix (β := QubitSystem Q) M Lᶜ * (sectorIsometry L)ᴴ :=
+        by
         rw [gateDelete3_on_sector_dropped g hdrop]
 
 end Part1SectorsAndGateDelete
@@ -1924,9 +1927,10 @@ theorem sectorLift3_diag_eq_sum_maskLoss (L : Finset Q) (M : Matrix (Q → F2) (
       ∑ x ∈ Finset.univ.filter (fun x : Q → F2 => maskLoss L x = r), (M x x).re := by
   rw [sectorLift3_apply]
   by_cases hL : lostSet (readoutToConfig r) = L
-  · simp only [hL, and_self, ↓reduceIte, Matrix.reducedOn_apply, Complex.re_sum]
+  · simp only [hL, and_self, ↓reduceIte, ManyBody.regionMatrix_apply, Complex.re_sum]
     set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (readoutToConfig r q.val)
-    refine Finset.sum_bij (fun y _ => (Register.cut (QubitSystem Q) Lᶜ).symm (a, y)) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun y _ => (ManyBody.cutEquiv (QubitSystem Q) Lᶜ).symm (a,
+        y)) ?_ ?_ ?_ ?_
     · intro y _
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, funext fun q => ?_⟩
       by_cases hq : q ∈ L
@@ -1936,24 +1940,24 @@ theorem sectorLift3_diag_eq_sum_maskLoss (L : Finset Q) (M : Matrix (Q → F2) (
         exact hmem.2.symm
       · have hqc : q ∈ Lᶜ := Finset.mem_compl.mpr hq
         simp only [maskLoss, hq, ↓reduceIte]
-        rw [Register.cut_symm_apply_of_mem _ _ hqc]
+        rw [ManyBody.cutEquiv_symm_apply_mem _ _ hqc]
         have hnot : q ∉ lostSet (readoutToConfig r) := fun h => hq (hL ▸ h)
         rw [lostSet_readoutToConfig, Finset.mem_filter] at hnot
         cases hr : r q with
         | none => exact absurd ⟨Finset.mem_univ q, hr⟩ hnot
         | some b => simp [a, readoutToConfig, hr]
     · intro y₁ _ y₂ _ heq
-      exact congrArg Prod.snd ((Register.cut (QubitSystem Q) Lᶜ).symm.injective heq)
+      exact congrArg Prod.snd ((ManyBody.cutEquiv (QubitSystem Q) Lᶜ).symm.injective heq)
     · intro x hx
       have hmask : maskLoss L x = r := (Finset.mem_filter.mp hx).2
-      refine ⟨(Register.cut (QubitSystem Q) Lᶜ x).2, Finset.mem_univ _, ?_⟩
+      refine ⟨(ManyBody.cutEquiv (QubitSystem Q) Lᶜ x).2, Finset.mem_univ _, ?_⟩
       funext q
       by_cases hqc : q ∈ Lᶜ
-      · rw [Register.cut_symm_apply_of_mem _ _ hqc]
+      · rw [ManyBody.cutEquiv_symm_apply_mem _ _ hqc]
         have hq : q ∉ L := Finset.mem_compl.mp hqc
         have hrq : r q = some (x q) := by simpa [maskLoss, hq] using (congrFun hmask q).symm
         simp [a, readoutToConfig, hrq]
-      · rw [Register.cut_symm_apply_of_notMem _ _ hqc]; rfl
+      · rw [ManyBody.cutEquiv_symm_apply_not_mem _ _ hqc]; rfl
     · intro _ _; rfl
   · simp only [hL, and_self, ↓reduceIte, Complex.zero_re]
     refine (Finset.sum_eq_zero fun x hx => ?_).symm
@@ -2032,8 +2036,8 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 def sectorLift3Kraus (L : Finset Q) : KrausFamily (Q → F2) (Config (LossSystem Q)) where
   Index := ∀ i : {i // i ∉ Lᶜ}, QubitSystem Q i
   op y := Matrix.of fun σ x =>
-    if (Register.cut (QubitSystem Q) Lᶜ x).2 = y ∧
-        σ = sectorConfig L (Register.cut (QubitSystem Q) Lᶜ x).1
+    if (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x).2 = y ∧
+        σ = sectorConfig L (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x).1
     then 1 else 0
 
 theorem isTP_sectorLift3Kraus (L : Finset Q) : (sectorLift3Kraus L).IsTP := by
@@ -2043,22 +2047,28 @@ theorem isTP_sectorLift3Kraus (L : Finset Q) : (sectorLift3Kraus L).IsTP := by
       ((sectorLift3Kraus L).op y)ᴴ * (sectorLift3Kraus L).op y) x₁ x₂ = (1 : Matrix _ _ ℂ) x₁ x₂
   simp only [sectorLift3Kraus, Matrix.sum_apply, Matrix.mul_apply, Matrix.conjTranspose_apply,
     Matrix.of_apply, Matrix.one_apply]
-  rw [Finset.sum_eq_single (Register.cut (QubitSystem Q) Lᶜ x₁).2]
-  · rw [Finset.sum_eq_single (sectorConfig L (Register.cut (QubitSystem Q) Lᶜ x₁).1)]
+  rw [Finset.sum_eq_single (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x₁).2]
+  · rw [Finset.sum_eq_single (sectorConfig L (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x₁).1)]
     · simp only [and_self, ↓reduceIte, star_one, one_mul]
-      have hiff : (Register.cut (QubitSystem Q) Lᶜ x₂).2 = (Register.cut (QubitSystem Q) Lᶜ x₁).2 ∧
-          sectorConfig L (Register.cut (QubitSystem Q) Lᶜ x₁).1 =
-            sectorConfig L (Register.cut (QubitSystem Q) Lᶜ x₂).1 ↔ x₁ = x₂ := by
+      have hiff : (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x₂).2 = (ManyBody.cutEquiv (QubitSystem Q)
+          Lᶜ x₁).2 ∧
+          sectorConfig L (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x₁).1 =
+            sectorConfig L (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x₂).1 ↔ x₁ = x₂ := by
         constructor
         · rintro ⟨h2, h1⟩
-          apply (Register.cut (QubitSystem Q) Lᶜ).injective
+          apply (ManyBody.cutEquiv (QubitSystem Q) Lᶜ).injective
           exact Prod.ext ((sectorConfig L).injective h1) h2.symm
         · rintro rfl; exact ⟨rfl, rfl⟩
       exact if_congr hiff rfl rfl
-    · intro σ _ hσ; simp [hσ]
+    · intro σ _ hσ; simp_all
     · intro h; exact absurd (Finset.mem_univ _) h
   · intro y _ hy
-    exact Finset.sum_eq_zero fun σ _ => by simp [Ne.symm hy]
+    exact Finset.sum_eq_zero fun σ _ => by
+      simp only [Equiv.piEquivPiSubtypeProd_apply, RCLike.star_def,
+        MonoidWithZeroHom.map_ite_one_zero, mul_ite, mul_one, mul_zero, ite_eq_right_iff,
+        one_ne_zero, imp_false, not_and, and_imp] at hy ⊢
+      intro _ _ h
+      exact absurd h.symm hy
   · intro h; exact absurd (Finset.mem_univ _) h
 
 theorem map_sectorLift3Kraus (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ) :
@@ -2068,36 +2078,36 @@ theorem map_sectorLift3Kraus (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) �
   change (∑ y : (∀ i : {i // i ∉ Lᶜ}, QubitSystem Q i),
       ((sectorLift3Kraus L).op y * M * ((sectorLift3Kraus L).op y)ᴴ) τ σ) = _
   by_cases hvalid : lostSet τ = L ∧ lostSet σ = L
-  · simp only [hvalid, and_self, ↓reduceIte, Matrix.reducedOn_apply]
+  · simp only [hvalid, and_self, ↓reduceIte, ManyBody.regionMatrix_apply]
     set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (τ q.val)
     set b : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (σ q.val)
     have hτa : τ = sectorConfig L a := eq_sectorConfig_of_lostSet_eq hvalid.1
     have hσb : σ = sectorConfig L b := eq_sectorConfig_of_lostSet_eq hvalid.2
     refine Finset.sum_congr rfl fun y _ => ?_
     simp only [sectorLift3Kraus, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.of_apply]
-    rw [Finset.sum_eq_single ((Register.cut (QubitSystem Q) Lᶜ).symm (b, y))]
+    rw [Finset.sum_eq_single ((ManyBody.cutEquiv (QubitSystem Q) Lᶜ).symm (b, y))]
     · simp only [Equiv.apply_symm_apply, hσb, and_self, ↓reduceIte, star_one, mul_one]
-      rw [Finset.sum_eq_single ((Register.cut (QubitSystem Q) Lᶜ).symm (a, y))]
+      rw [Finset.sum_eq_single ((ManyBody.cutEquiv (QubitSystem Q) Lᶜ).symm (a, y))]
       · simp [hτa]
       · intro x _ hx
-        have hnot : ¬ ((Register.cut (QubitSystem Q) Lᶜ x).2 = y ∧
-            τ = sectorConfig L (Register.cut (QubitSystem Q) Lᶜ x).1) := by
+        have hnot : ¬ ((ManyBody.cutEquiv (QubitSystem Q) Lᶜ x).2 = y ∧
+            τ = sectorConfig L (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x).1) := by
           rintro ⟨hyx, hτx⟩
           apply hx
-          apply (Register.cut (QubitSystem Q) Lᶜ).injective
+          apply (ManyBody.cutEquiv (QubitSystem Q) Lᶜ).injective
           rw [Equiv.apply_symm_apply]
           exact Prod.ext ((sectorConfig L).injective (hτa.symm.trans hτx)).symm hyx
-        simp [hnot]
+        simp_all
       · intro h; exact absurd (Finset.mem_univ _) h
     · intro x _ hx
-      have hnot : ¬ ((Register.cut (QubitSystem Q) Lᶜ x).2 = y ∧
-          σ = sectorConfig L (Register.cut (QubitSystem Q) Lᶜ x).1) := by
+      have hnot : ¬ ((ManyBody.cutEquiv (QubitSystem Q) Lᶜ x).2 = y ∧
+          σ = sectorConfig L (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x).1) := by
         rintro ⟨hyx, hσx⟩
         apply hx
-        apply (Register.cut (QubitSystem Q) Lᶜ).injective
+        apply (ManyBody.cutEquiv (QubitSystem Q) Lᶜ).injective
         rw [Equiv.apply_symm_apply]
         exact Prod.ext ((sectorConfig L).injective (hσb.symm.trans hσx)).symm hyx
-      simp [hnot]
+      simp_all
     · intro h; exact absurd (Finset.mem_univ _) h
   · simp only [hvalid, ↓reduceIte]
     refine Finset.sum_eq_zero fun y _ => ?_
@@ -2106,18 +2116,18 @@ theorem map_sectorLift3Kraus (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) �
     · have hτ : lostSet τ ≠ L := fun h => hvalid ⟨h, hσ⟩
       refine Finset.sum_eq_zero fun x₂ _ => ?_
       have h0 : (∑ x₁ : Q → F2,
-          (if (Register.cut (QubitSystem Q) Lᶜ x₁).2 = y ∧
-              τ = sectorConfig L (Register.cut (QubitSystem Q) Lᶜ x₁).1 then (1 : ℂ) else 0) *
+          (if (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x₁).2 = y ∧
+              τ = sectorConfig L (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x₁).1 then (1 : ℂ) else 0) *
             M x₁ x₂) = 0 :=
         Finset.sum_eq_zero fun x₁ _ => by
-          have hne : τ ≠ sectorConfig L (Register.cut (QubitSystem Q) Lᶜ x₁).1 := fun h =>
+          have hne : τ ≠ sectorConfig L (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x₁).1 := fun h =>
             hτ (by rw [h, lostSet_sectorConfig])
-          simp [hne]
+          simp_all
       rw [h0, zero_mul]
     · refine Finset.sum_eq_zero fun x₂ _ => ?_
-      have hne : σ ≠ sectorConfig L (Register.cut (QubitSystem Q) Lᶜ x₂).1 := fun h =>
+      have hne : σ ≠ sectorConfig L (ManyBody.cutEquiv (QubitSystem Q) Lᶜ x₂).1 := fun h =>
         hσ (by rw [h, lostSet_sectorConfig])
-      simp [hne]
+      simp_all
 
 /-- Conditional 3-level Kraus family corresponding to a fixed delayed loss history `τ`:
 executes `C.given (delayedLossPattern τ)` on `Q → F2`, applies complete Pauli depolarization on
@@ -2257,19 +2267,19 @@ theorem reloadToQubitLayer_map_sectorLift3 (L : Finset Q) (M : Matrix (Q → F2)
   induction M using Matrix.induction_on' with
   | h_zero =>
     have h0 : sectorLift3 L 0 = 0 := by simpa using sectorLift3_smul L 0 0
-    have h1 := Matrix.reducedOn_smul (X := QubitSystem Q) Lᶜ 0 0
+    have h1 := ManyBody.regionMatrix_smul (β := QubitSystem Q) 0 0 Lᶜ
     rw [zero_smul, zero_smul] at h1
     ext t s
-    simp [h0, h1, Matrix.placeOn_apply]
+    simp [h0, h1]
   | h_add M N hM hN =>
-    rw [sectorLift3_add, map_add, hM, hN, ← smul_add, Matrix.reducedOn_add]
+    rw [sectorLift3_add, map_add, hM, hN, ← smul_add, ManyBody.regionMatrix_add]
     congr 1
     ext t s
-    simp only [Matrix.add_apply, Matrix.placeOn_apply]
+    simp only [Matrix.add_apply, ManyBody.place_apply]
     split_ifs <;> simp
   | h_std_basis u v c =>
     rw [← mul_one c, ← smul_eq_mul, ← Matrix.smul_single, sectorLift3_smul, map_smul,
-      Matrix.reducedOn_smul, sectorLift3_single, Circuit.map_ofLayer]
+      ManyBody.regionMatrix_smul, sectorLift3_single, Circuit.map_ofLayer]
     ext t s
     rw [show (reloadToQubitLayer (Q := Q)) = Layer.ofOnsite fun _ => reloadToQubitKraus from rfl,
       Layer.map_krausFamily_ofOnsite]
@@ -2284,7 +2294,7 @@ theorem reloadToQubitLayer_map_sectorLift3 (L : Finset Q) (M : Matrix (Q → F2)
           simp [siteSector, hq, huv, hsite_lost]
       · simp [siteSector, hq, hsite_comp, eq_comm]
     rw [Finset.prod_congr rfl fun q _ => hsite q, Finset.prod_mul_distrib, Fintype.prod_boole]
-    rw [Matrix.smul_apply, Matrix.placeOn_apply]
+    rw [Matrix.smul_apply, ManyBody.place_apply]
     have hpow : (∏ q, if q ∈ L then (2 : ℂ)⁻¹ else 1) = ((2 : ℂ) ^ L.card)⁻¹ := by
       rw [Finset.prod_ite_mem, Finset.univ_inter, Finset.prod_const, inv_pow]
     rw [hpow]

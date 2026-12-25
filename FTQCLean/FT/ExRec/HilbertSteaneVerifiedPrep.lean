@@ -500,8 +500,8 @@ noncomputable def vcorrOp (i : Fin 7) : Matrix Reg Reg ℂ :=
 qubit `t - 7` of the second copy otherwise) with the outcome `m`, written into the seven copies
 `idxR q = t` of its record, which held `r`. -/
 noncomputable def zmeasOp (t : ℕ) (m : F2) (r : Fin 7 → F2) : Matrix Reg Reg ℂ :=
-  kr (piKron (Function.update (fun _ => 1) (sV t) (hZ m)))
-    (piKron fun q => if idxR q = t then wrF m (r q.2.2) else 1)
+  kr (piKronecker (Function.update (fun _ => 1) (sV t) (hZ m)))
+    (piKronecker fun q => if idxR q = t then wrF m (r q.2.2) else 1)
 
 /-- **The ideal channel of the location `l` of the verified preparation** (`l < 38`): the
 preparations of the kept block `0` and of its copies `1`, `2` in `|0̄⟩` (`0, 1, 2`), the `CNOT`s
@@ -666,12 +666,12 @@ theorem XP_apply (φ : Fin 3 → (Fin 7 → F2) → ℂ) (x : Fin 3 → Fin 7 �
 
 /-- **The measurement projector** of the qubits of `T` onto the outcomes `mm`. -/
 noncomputable def projT (T : Finset (Fin 3 × Fin 7)) (mm : Fin 3 × Fin 7 → F2) : Matrix V V ℂ :=
-  piKron fun q => if q ∈ T then hZ (mm q) else 1
+  piKronecker fun q => if q ∈ T then hZ (mm q) else 1
 
 theorem projT_mul_apply (T : Finset (Fin 3 × Fin 7)) (mm : Fin 3 × Fin 7 → F2) (W : Matrix V V ℂ)
     (v v' : V) : (projT T mm * W) v v' = (if ∀ q ∈ T, v q = mm q then W v v' else 0) := by
   rw [Matrix.mul_apply, Finset.sum_eq_single v]
-  · rw [projT, piKron_apply]
+  · rw [projT, piKronecker_apply]
     by_cases h : ∀ q ∈ T, v q = mm q
     · rw [ite_eq_left h, Finset.prod_eq_one, one_mul]
       intro q _
@@ -683,7 +683,7 @@ theorem projT_mul_apply (T : Finset (Fin 3 × Fin 7)) (mm : Fin 3 × Fin 7 → F
       obtain ⟨q, hq, hne⟩ := h
       rw [Finset.prod_eq_zero (mem_univ q) (by simp [hq, hZ, hne]), zero_mul]
   · intro w _ hw
-    rw [projT, piKron_apply]
+    rw [projT, piKronecker_apply]
     obtain ⟨q, hq⟩ := Function.ne_iff.1 (Ne.symm hw)
     rw [Finset.prod_eq_zero (mem_univ q), zero_mul]
     by_cases hT : q ∈ T
@@ -729,23 +729,24 @@ theorem vsl_projT_XP (T : Finset (Fin 3 × Fin 7)) (hT : ∀ q ∈ T, q.1 ≠ 0)
 /-! ### Single-qubit operators on the blocks -/
 
 theorem mem_span_piKron_of_isSupportedOn {ι : Type} [Fintype ι] [DecidableEq ι]
-    {A : Matrix (ι → F2) (ι → F2) ℂ} {S : Finset ι} (h : A.IsSupportedOn S) :
+    {A : Matrix (ι → F2) (ι → F2) ℂ} {S : Finset ι} (h : ManyBody.IsSupportedOn A S) :
     A ∈ Submodule.span ℂ (Set.range fun B : ι → Matrix F2 F2 ℂ =>
-      piKron fun i => if i ∈ S then B i else 1) := by
-  rw [← supportedOperators_eq_span_piKron]
+      piKronecker fun i => if i ∈ S then B i else 1) := by
+  rw [HilbertMB.SteaneCh.span_range_piKronecker_ite]
   exact h
 
 /-- The single-qubit operator `e` on the qubit `s` of the blocks. -/
 noncomputable def onQ (s : Fin 3 × Fin 7) (e : Matrix F2 F2 ℂ) : Matrix V V ℂ :=
-  piKron (Function.update (fun _ => 1) s e)
+  piKronecker (Function.update (fun _ => 1) s e)
 
 theorem isSupportedOn_onQ (s : Fin 3 × Fin 7) (e : Matrix F2 F2 ℂ) :
-    (onQ s e).IsSupportedOn {s} := by
+    ManyBody.IsSupportedOn (onQ s e) {s} := by
   rw [onQ, piKron_update_eq_ite]
-  exact Matrix.isSupportedOn_piKron_ite _ _
+  exact (show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ _ then _ else 1) _ from
+      ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
 
 theorem resetV_isSupportedOn' (c : Fin 3) (φ : (Fin 7 → F2) → ℂ) (x : Fin 7 → F2) :
-    (resetV c φ x).IsSupportedOn (blkSet c) :=
+    ManyBody.IsSupportedOn (resetV c φ x) (blkSet c) :=
   resetV_isSupportedOn c φ x
 
 theorem onQ_mul_resetV_self (c : Fin 3) (q : Fin 7) (e : Matrix F2 F2 ℂ)
@@ -756,7 +757,7 @@ theorem onQ_mul_resetV_self (c : Fin 3) (q : Fin 7) (e : Matrix F2 F2 ℂ)
     by_contra hne
     exact hu (by rw [(isSupportedOn_onQ (c, q) e).apply_eq_zero (by simpa using hi)
       (Ne.symm hne), zero_mul]))]
-  simp only [onQ, piKron_update_apply, resetV, Matrix.of_apply, actQ]
+  simp only [onQ, piKronecker_update_apply, resetV, Matrix.of_apply, actQ]
   have hoff : ∀ z, (∀ q' : Fin 3 × Fin 7, q'.1 ≠ c → Function.update w (c, q) z q' = v q') ↔
       ∀ q' : Fin 3 × Fin 7, q'.1 ≠ c → w q' = v q' := fun z => by
     refine forall₂_congr fun q' hq' => ?_
@@ -787,9 +788,9 @@ theorem onQ_commute_resetV {s : Fin 3 × Fin 7} {c : Fin 3} (hs : s.1 ≠ c) (e 
 def colQ (q : Fin 7) : Finset (Fin 3 × Fin 7) := {(0, q), (1, q), (2, q)}
 
 theorem piKron_colQ (q : Fin 7) (B : Fin 3 × Fin 7 → Matrix F2 F2 ℂ) :
-    (piKron fun s => if s ∈ colQ q then B s else 1) =
+    (piKronecker fun s => if s ∈ colQ q then B s else 1) =
       onQ (0, q) (B (0, q)) * onQ (1, q) (B (1, q)) * onQ (2, q) (B (2, q)) := by
-  rw [onQ, onQ, onQ, piKron_mul, piKron_mul]
+  rw [onQ, onQ, onQ, piKronecker_mul, piKronecker_mul]
   congr 1
   funext ⟨c, i⟩
   by_cases hi : i = q
@@ -804,7 +805,7 @@ theorem piKron_colQ (q : Fin 7) (B : Fin 3 × Fin 7 → Matrix F2 F2 ℂ) :
 prepared states. -/
 theorem piKron_colQ_mul_R3 (q : Fin 7) (B : Fin 3 × Fin 7 → Matrix F2 F2 ℂ)
     (φ : Fin 3 → (Fin 7 → F2) → ℂ) (x : Fin 3 → Fin 7 → F2) :
-    (piKron fun s => if s ∈ colQ q then B s else 1) * R3 φ x =
+    (piKronecker fun s => if s ∈ colQ q then B s else 1) * R3 φ x =
       R3 (fun c => actQ q (B (c, q)) (φ c)) x := by
   rw [piKron_colQ, R3, R3]
   have h01 := onQ_commute_resetV (s := (0, q)) (c := 1) (by simp)
@@ -817,7 +818,7 @@ theorem piKron_colQ_mul_R3 (q : Fin 7) (B : Fin 3 × Fin 7 → Matrix F2 F2 ℂ)
     ← Matrix.mul_assoc (onQ (0, q) _), h01, Matrix.mul_assoc, onQ_mul_resetV_self]
 
 /-- **An operator on the block `c` is a combination of preparations of the block.** -/
-theorem eq_sum_resetV {c : Fin 3} {W : Matrix V V ℂ} (hW : W.IsSupportedOn (blkSet c)) :
+theorem eq_sum_resetV {c : Fin 3} {W : Matrix V V ℂ} (hW : ManyBody.IsSupportedOn W (blkSet c)) :
     W = ∑ x, resetV c (fun y => W (setB c 0 y) (setB c 0 x)) x := by
   ext w v
   rw [Matrix.sum_apply, Finset.sum_eq_single (fun i => v (c, i))]
@@ -938,7 +939,9 @@ theorem prep_mem {F : Finset ℕ} {Y : ℕ → Matrix Reg Reg ℂ}
     obtain ⟨B, hB⟩ := h
     simp only at hB
     rw [← hB, piKron_disjSum_empty,
-      eq_sum_resetV (Matrix.isSupportedOn_piKron_ite (blkSet c) (fun q => B (Sum.inl q))),
+      eq_sum_resetV ((show ManyBody.IsSupportedOn (piKronecker fun q ↦ if q ∈ (blkSet c) then B
+          (Sum.inl q) else 1) (blkSet c) from
+          ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)),
       kr_sum_left]
     exact Submodule.sum_mem _ fun x _ =>
       Submodule.subset_span ⟨_, x, fun h => absurd hc h, rfl⟩
@@ -974,16 +977,18 @@ theorem prep_stage_mem {F : Finset ℕ} {Y : ℕ → Matrix Reg Reg ℂ}
 theorem cx_chunk_fault_right {c g : Fin 3} (h : c ≠ g) (Z : ℕ → Matrix Reg Reg ℂ) {t0 : ℕ}
     (ht0 : t0 < 7) (hZ : ∀ t < 7, t ≠ t0 → Z t = cxOp c g (fin7 t))
     (h0 : Z t0 ∈ faultSet ((({(c, fin7 t0), (g, fin7 t0)} : Finset (Fin 3 × Fin 7))).disjSum ∅)) :
-    ∃ N : Matrix V V ℂ, N.IsSupportedOn {(c, fin7 t0), (g, fin7 t0)} ∧
+    ∃ N : Matrix V V ℂ, ManyBody.IsSupportedOn N {(c, fin7 t0), (g, fin7 t0)} ∧
       prodUpTo Z 7 = kr (cnotMat c g * N) 1 := by
   obtain ⟨B, hB⟩ := h0
   simp only at hB
   rw [piKron_disjSum_empty] at hB
-  set Xv := piKron fun q => if q ∈ ({(c, fin7 t0), (g, fin7 t0)} : Finset (Fin 3 × Fin 7)) then
+  set Xv := piKronecker fun q => if q ∈ ({(c, fin7 t0), (g, fin7 t0)} : Finset (Fin 3 × Fin 7)) then
     B (Sum.inl q) else 1
-  have hXv : Xv.IsSupportedOn {(c, fin7 t0), (g, fin7 t0)} := Matrix.isSupportedOn_piKron_ite _ _
+  have hXv : ManyBody.IsSupportedOn Xv {(c, fin7 t0), (g, fin7 t0)} :=
+      (show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ _ then _ else 1) _ from
+          ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
   set N := cx1 c g (fin7 t0) * Xv
-  have hN : N.IsSupportedOn {(c, fin7 t0), (g, fin7 t0)} := (isSupportedOn_cx1 _).mul hXv
+  have hN : ManyBody.IsSupportedOn N {(c, fin7 t0), (g, fin7 t0)} := (isSupportedOn_cx1 _).mul hXv
   refine ⟨N, hN, ?_⟩
   set U : ℕ → Matrix Reg Reg ℂ := fun t => if t < 7 then cxOp c g (fin7 t) else 1
   have hZU : ∀ t < 7, Z t = Function.update U t0 (U t0 * kr N 1) t := by
@@ -1020,8 +1025,8 @@ theorem colQ_sub_02 (q : Fin 7) : ({(0, q), (2, q)} : Finset (Fin 3 × Fin 7)) �
 /-- **A fault between the two transversal `CNOT`s** moves before the first one, on the column of
 its qubit pair. -/
 theorem mul_cnotMat01_eq {N : Matrix V V ℂ} {t0 : ℕ} (ht0 : t0 < 7)
-    (hN : N.IsSupportedOn {(0, fin7 t0), (2, fin7 t0)}) :
-    ∃ N' : Matrix V V ℂ, N'.IsSupportedOn (colQ (fin7 t0)) ∧
+    (hN : ManyBody.IsSupportedOn N {(0, fin7 t0), (2, fin7 t0)}) :
+    ∃ N' : Matrix V V ℂ, ManyBody.IsSupportedOn N' (colQ (fin7 t0)) ∧
       N * cnotMat 0 1 = cnotMat 0 1 * N' := by
   set U : ℕ → Matrix V V ℂ := fun t => if t < 7 then cx1 0 1 (fin7 t) else 1
   have hU : cnotMat 0 1 = prodUpTo U 7 := by
@@ -1029,12 +1034,12 @@ theorem mul_cnotMat01_eq {N : Matrix V V ℂ} {t0 : ℕ} (ht0 : t0 < 7)
     exact prodUpTo_congr fun t ht => by simp [U, ht]
   have hUq : U t0 = cx1 0 1 (fin7 t0) := by simp [U, ht0]
   set N' := U t0 * N * U t0 with hN'def
-  have hN' : N'.IsSupportedOn (colQ (fin7 t0)) := by
+  have hN' : ManyBody.IsSupportedOn N' (colQ (fin7 t0)) := by
     rw [hN'def, hUq]
     exact (((isSupportedOn_cx1 _).mono (colQ_sub_01 _)).mul (hN.mono (colQ_sub_02 _))).mul
       ((isSupportedOn_cx1 _).mono (colQ_sub_01 _))
   refine ⟨N', hN', ?_⟩
-  have hcomm : ∀ (M : Matrix V V ℂ), M.IsSupportedOn (colQ (fin7 t0)) →
+  have hcomm : ∀ (M : Matrix V V ℂ), ManyBody.IsSupportedOn M (colQ (fin7 t0)) →
       ∀ t, t ≠ t0 → M * U t = U t * M := by
     intro M hM t ht
     by_cases ht7 : t < 7
@@ -1056,7 +1061,7 @@ one column of the blocks (the identity without fault). -/
 theorem x_stage {F : Finset ℕ} (hF1 : F.card ≤ 1) {Y : ℕ → Matrix Reg Reg ℂ}
     (hY : ∀ l < 38, Y l ∈ vLocSet F l) :
     ∃ N : Matrix V V ℂ, ((∀ l, 3 ≤ l → l < 17 → l ∉ F) → N = 1) ∧
-      (N = 1 ∨ ∃ q, N.IsSupportedOn (colQ q) ∧ ∃ l ∈ F, 3 ≤ l ∧ l < 17) ∧
+      (N = 1 ∨ ∃ q, ManyBody.IsSupportedOn N (colQ q) ∧ ∃ l ∈ F, 3 ≤ l ∧ l < 17) ∧
       prodUpTo (fun t => Y (10 + t)) 7 * prodUpTo (fun t => Y (3 + t)) 7 =
         kr (cnotMat 0 2 * cnotMat 0 1 * N) 1 := by
   have hB : ∀ t < 7, 3 + t ∉ F → Y (3 + t) = cxOp 0 1 (fin7 t) := fun t ht h => by
@@ -1349,7 +1354,7 @@ def Tm (t0 : Option ℕ) : Finset (Fin 3 × Fin 7) :=
 
 /-- The writes of the records, but the hole `t0`. -/
 noncomputable def Bm (t0 : Option ℕ) (m : ℕ → F2) (ro : ℕ → Fin 7 → F2) : Matrix Rg Rg ℂ :=
-  piKron fun q => if some (idxR q) = t0 then 1 else wrF (m (idxR q)) (ro (idxR q) q.2.2)
+  piKronecker fun q => if some (idxR q) = t0 then 1 else wrF (m (idxR q)) (ro (idxR q) q.2.2)
 
 theorem m_stage (Z : ℕ → Matrix Reg Reg ℂ) (m : ℕ → F2) (ro : ℕ → Fin 7 → F2) (t0 : Option ℕ)
     (hZt : ∀ t < 14, Z t = if some t = t0 then 1 else zmeasOp t (m t) (ro t)) :
@@ -1358,7 +1363,7 @@ theorem m_stage (Z : ℕ → Matrix Reg Reg ℂ) (m : ℕ → F2) (ro : ℕ → 
     (fun t q => if some t = t0 then 1 else wrF (m t) (ro t q.2.2)) (fun t ht => ?_)]
   · refine congrArg₂ kr ?_ rfl
     · rw [projT]
-      refine congrArg piKron ?_
+      refine congrArg piKronecker ?_
       funext q
       by_cases h : idxV q < 14
       · by_cases h' : some (idxV q) = t0
@@ -1369,28 +1374,31 @@ theorem m_stage (Z : ℕ → Matrix Reg Reg ℂ) (m : ℕ → F2) (ro : ℕ → 
     by_cases h : some t = t0
     · have e1 : Function.update (fun _ : Fin 3 × Fin 7 => (1 : Matrix F2 F2 ℂ)) (sV t) 1 =
           fun _ => 1 := Function.update_eq_self _ _
-      simp only [h, ite_true, ite_self, e1, piKron_one, kr_one]
+      simp only [h, ite_true, ite_self, e1, piKronecker_one, kr_one]
     · simp only [h, ite_false, zmeasOp]
 
 theorem isSupportedOn_zmeasOp (t : ℕ) (m : F2) (r : Fin 7 → F2) :
-    (zmeasOp t m r).IsSupportedOn (({sV t} : Finset (Fin 3 × Fin 7)).disjSum
+    ManyBody.IsSupportedOn (zmeasOp t m r) (({sV t} : Finset (Fin 3 × Fin 7)).disjSum
       (univ.filter fun q : RIdx => idxR q = t)) := by
   refine kr_isSupportedOn ?_ ?_
   · rw [piKron_update_eq_ite]
-    exact Matrix.isSupportedOn_piKron_ite _ _
-  · have e : (piKron fun q : RIdx => if idxR q = t then wrF m (r q.2.2) else 1) =
-        piKron fun q => if q ∈ univ.filter (fun q : RIdx => idxR q = t) then
+    exact (show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ _ then _ else 1) _ from
+        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
+  · have e : (piKronecker fun q : RIdx => if idxR q = t then wrF m (r q.2.2) else 1) =
+        piKronecker fun q => if q ∈ univ.filter (fun q : RIdx => idxR q = t) then
           wrF m (r q.2.2) else 1 := by
       congr 1
       funext q
       simp
     rw [e]
-    exact Matrix.isSupportedOn_piKron_ite _ (fun q : RIdx => wrF m (r q.2.2))
+    exact ManyBody.piKronecker_mem_supportedOperators
+      (D := univ.filter fun q : RIdx => idxR q = t) fun _ hi ↦ ite_eq_right hi
 
 theorem isSupportedOn_of_mem_faultSet {M : Matrix Reg Reg ℂ} {T : Finset ECQ}
-    (h : M ∈ faultSet T) : M.IsSupportedOn T := by
+    (h : M ∈ faultSet T) : ManyBody.IsSupportedOn M T := by
   obtain ⟨B, rfl⟩ := h
-  exact Matrix.isSupportedOn_piKron_ite _ _
+  exact (show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ _ then _ else 1) _ from
+      ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
 
 theorem sV_injective {t t' : ℕ} (ht : t < 14) (ht' : t' < 14) (h : sV t = sV t') : t = t' := by
   have := (sV_eq_iff ht (sV t')).1 h
@@ -1421,7 +1429,7 @@ theorem m_stage_mem {F : Finset ℕ} (hF1 : F.card ≤ 1) {Y : ℕ → Matrix Re
   by_cases hf : ∃ t0 < 14, 17 + t0 ∈ F
   · obtain ⟨t0, ht0, hF0⟩ := hf
     set Z : ℕ → Matrix Reg Reg ℂ := fun t => if t < 14 then Y (17 + t) else 1
-    have hsupp0 : (Y (17 + t0)).IsSupportedOn (vSupp (17 + t0)) :=
+    have hsupp0 : ManyBody.IsSupportedOn (Y (17 + t0)) (vSupp (17 + t0)) :=
       isSupportedOn_of_mem_faultSet (vLocSet_fault (hY _ (by omega)) hF0)
     rw [vSupp_meas ht0] at hsupp0
     have hcomm : ∀ t, t ≠ t0 → Z t0 * Z t = Z t * Z t0 := by
@@ -1499,7 +1507,7 @@ theorem k_stage (Z : ℕ → Matrix Reg Reg ℂ) (H : Finset ℕ)
   · rw [ite_eq_right h, ite_eq_left h, this]
 
 theorem isSupportedOn_xw_single (i : Fin 7) (b : F2) :
-    Matrix.IsSupportedOn (X := fun _ : Fin 7 => F2) (xw (Pi.single i b)) {i} := by
+    ManyBody.IsSupportedOn (X := fun _ : Fin 7 => F2) (xw (Pi.single i b)) {i} := by
   refine isSupportedOn_permM _ _ (fun τ q hq => ?_) (fun τ τ' h q hq => ?_)
   · have : q ≠ i := by simpa using hq
     simp [Pi.single_eq_of_ne this]
@@ -1507,7 +1515,7 @@ theorem isSupportedOn_xw_single (i : Fin 7) (b : F2) :
     rw [h q hq]
 
 theorem isSupportedOn_vcorrOp (i : Fin 7) :
-    (vcorrOp i).IsSupportedOn (({(0, i)} : Finset (Fin 3 × Fin 7)).disjSum
+    ManyBody.IsSupportedOn (vcorrOp i) (({(0, i)} : Finset (Fin 3 × Fin 7)).disjSum
       (univ.filter fun q : RIdx => q.2.2 = i)) := by
   refine ctrl_isSupportedOn (fun ρ => lift0_isSupportedOn (isSupportedOn_xw_single _ _))
     (fun ρ ρ' h => ?_)
@@ -1532,7 +1540,7 @@ theorem k_stage_mem {F : Finset ℕ} (hF1 : F.card ≤ 1) {Y : ℕ → Matrix Re
   by_cases hf : ∃ t0 < 7, 31 + t0 ∈ F
   · obtain ⟨t0, ht0, hF0⟩ := hf
     set Z : ℕ → Matrix Reg Reg ℂ := fun t => if t < 7 then Y (31 + t) else 1
-    have hsupp0 : (Y (31 + t0)).IsSupportedOn (vSupp (31 + t0)) :=
+    have hsupp0 : ManyBody.IsSupportedOn (Y (31 + t0)) (vSupp (31 + t0)) :=
       isSupportedOn_of_mem_faultSet (vLocSet_fault (hY _ (by omega)) hF0)
     rw [vSupp_corr ht0] at hsupp0
     have hcomm : ∀ t, t ≠ t0 → Z t0 * Z t = Z t * Z t0 := by
@@ -1598,7 +1606,7 @@ theorem wrF_ne_zero {m r0 x y : F2} (h : wrF m r0 x y ≠ 0) : x = m ∧ y = r0 
 
 theorem Bm_ne_zero {t0 : Option ℕ} {m : ℕ → F2} {ro : ℕ → Fin 7 → F2} {r r' : Rg}
     (h : Bm t0 m ro r r' ≠ 0) (q : RIdx) (hq : some (idxR q) ≠ t0) : r q = m (idxR q) := by
-  rw [Bm, piKron_apply] at h
+  rw [Bm, piKronecker_apply] at h
   have h1 := (Finset.prod_ne_zero_iff.1 h) q (mem_univ q)
   rw [ite_eq_right hq] at h1
   exact (wrF_ne_zero h1).1
@@ -1660,8 +1668,8 @@ theorem slice_caseA (P : Submodule ℂ ((Fin 7 → F2) → ℂ)) (m : ℕ → F2
 /-! ### Slices of operators supported on few qubits -/
 
 theorem rslR_isSupportedOn {M : Matrix Reg Reg ℂ} {SV : Finset (Fin 3 × Fin 7)}
-    {SR : Finset RIdx} (hM : M.IsSupportedOn (SV.disjSum SR)) (r r' : Rg) :
-    (rslR r r' M).IsSupportedOn SV := by
+    {SR : Finset RIdx} (hM : ManyBody.IsSupportedOn M (SV.disjSum SR)) (r r' : Rg) :
+    ManyBody.IsSupportedOn (rslR r r' M) SV := by
   refine ⟨fun σ τ ⟨v, hv, hne⟩ => hM.1 _ _ ⟨Sum.inl v, by simpa using hv, by simpa using hne⟩,
     fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
   by_cases hr : ∀ q, q ∉ SR → r q = r' q
@@ -1684,7 +1692,7 @@ theorem rslR_isSupportedOn {M : Matrix Reg Reg ℂ} {SV : Finset (Fin 3 × Fin 7
       hM.1 _ _ ⟨Sum.inr q, by simpa using hq, hne⟩]
 
 theorem rslR_eq_zero_of_ne {M : Matrix Reg Reg ℂ} {SV : Finset (Fin 3 × Fin 7)}
-    {SR : Finset RIdx} (hM : M.IsSupportedOn (SV.disjSum SR)) {r r' : Rg} {q : RIdx}
+    {SR : Finset RIdx} (hM : ManyBody.IsSupportedOn M (SV.disjSum SR)) {r r' : Rg} {q : RIdx}
     (hq : q ∉ SR) (hne : r q ≠ r' q) : rslR r r' M = 0 := by
   ext v v'
   exact hM.1 _ _ ⟨Sum.inr q, by simpa using hq, hne⟩
@@ -1703,7 +1711,7 @@ theorem update_gl_anc {s : Fin 3 × Fin 7} (hs : s.1 ≠ 0) (d b c : Fin 7 → F
 
 /-- **An operator on one qubit of the copies**: a combination of slices at the updated records. -/
 theorem vsl_mul_anc {s : Fin 3 × Fin 7} (hs : s.1 ≠ 0) {W : Matrix V V ℂ}
-    (hW : W.IsSupportedOn {s}) (N : Matrix V V ℂ) (b c b' c' : Fin 7 → F2) :
+    (hW : ManyBody.IsSupportedOn W {s}) (N : Matrix V V ℂ) (b c b' c' : Fin 7 → F2) :
     vsl b c b' c' (W * N) = ∑ z, W (gl 0 b c) (Function.update (gl 0 b c) s z) •
       vsl (b1 (Function.update (gl 0 b c) s z)) (b2 (Function.update (gl 0 b c) s z)) b' c' N := by
   ext d d'
@@ -1752,7 +1760,7 @@ theorem sum_V_blk0 (f : V → ℂ) (b c : Fin 7 → F2) (hf : ∀ v, f v ≠ 0 �
     exact absurd (mem_univ _) h
 
 /-- **An operator on one qubit of the kept block**, at fixed records of the copies. -/
-theorem vsl_mul_blk0 {i : Fin 7} {W : Matrix V V ℂ} (hW : W.IsSupportedOn {(0, i)})
+theorem vsl_mul_blk0 {i : Fin 7} {W : Matrix V V ℂ} (hW : ManyBody.IsSupportedOn W {(0, i)})
     (N : Matrix V V ℂ) (b c b' c' : Fin 7 → F2) :
     vsl b c b' c' (W * N) = blk0Op W b c * vsl b c b' c' N := by
   ext d d'
@@ -1766,8 +1774,8 @@ theorem vsl_mul_blk0 {i : Fin 7} {W : Matrix V V ℂ} (hW : W.IsSupportedOn {(0,
       zero_mul])
   exact ⟨funext fun j => (hoff (1, j) (by simp)).symm, funext fun j => (hoff (2, j) (by simp)).symm⟩
 
-theorem isSupportedOn_blk0Op {i : Fin 7} {W : Matrix V V ℂ} (hW : W.IsSupportedOn {(0, i)})
-    (b c : Fin 7 → F2) : Matrix.IsSupportedOn (X := fun _ : Fin 7 => F2) (blk0Op W b c) {i} := by
+theorem isSupportedOn_blk0Op {i : Fin 7} {W : Matrix V V ℂ} (hW : ManyBody.IsSupportedOn W {(0, i)})
+    (b c : Fin 7 → F2) : ManyBody.IsSupportedOn (X := fun _ : Fin 7 => F2) (blk0Op W b c) {i} := by
   refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
   · exact hW.1 _ _ ⟨(0, v), by simpa using hv, by simpa using hne⟩
   · refine hW.2 _ _ _ _ (fun v hv => ?_) (fun v hv => ?_) (fun v hv => ?_) (fun v hv => ?_)
@@ -1796,10 +1804,11 @@ theorem actQ_smul (q : Fin 7) (e : Matrix F2 F2 ℂ) (k : ℂ) (φ : (Fin 7 → 
 
 /-- **A single-qubit operator on the kept block acts on the columns.** -/
 theorem mul_colOp_of_isSupportedOn {E : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} {i : Fin 7}
-    (hE : Matrix.IsSupportedOn (X := fun _ : Fin 7 => F2) E {i}) :
+    (hE : ManyBody.IsSupportedOn (X := fun _ : Fin 7 => F2) E {i}) :
     ∃ e : Matrix F2 F2 ℂ, ∀ f x, E * colOp f x = colOp (actQ i e f) x := by
   set e : Matrix F2 F2 ℂ := Matrix.of fun x y => E (Function.update 0 i x) (Function.update 0 i y)
-  have hEq : E = piKron (Function.update (fun _ => 1) i e) := eq_piKron_update_of_isSupportedOn hE
+  have hEq : E = piKronecker (Function.update (fun _ => 1) i e) := eq_piKron_update_of_isSupportedOn
+      hE
   refine ⟨e, fun f x => ?_⟩
   ext d d'
   rw [Matrix.mul_apply, sum_eq_sum_update _ d i (fun u hu j hj => by
@@ -1809,7 +1818,7 @@ theorem mul_colOp_of_isSupportedOn {E : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ
   by_cases hd : d' = x
   · simp only [ite_eq_left hd]
     refine Finset.sum_congr rfl fun z _ => ?_
-    rw [hEq, piKron_update_apply, Finset.prod_eq_one (fun j hj => by
+    rw [hEq, piKronecker_update_apply, Finset.prod_eq_one (fun j hj => by
       rw [Function.update_of_ne (by simpa using hj)]
       simp), mul_one, Function.update_self]
   · simp [hd]
@@ -1851,7 +1860,7 @@ theorem sV_fst_ne_zero (t0 : ℕ) : (sV t0).1 ≠ 0 := by
 /-- **A fault on a measurement of a copy**: the other copy agrees with `C_X`, so no correction is
 applied, and the kept block stays in `C_X`. -/
 theorem slice_caseB {t0 : ℕ} (ht0 : t0 < 14) {W : Matrix Reg Reg ℂ}
-    (hW : W.IsSupportedOn (({sV t0} : Finset (Fin 3 × Fin 7)).disjSum
+    (hW : ManyBody.IsSupportedOn W (({sV t0} : Finset (Fin 3 × Fin 7)).disjSum
       (univ.filter fun q : RIdx => idxR q = t0)))
     (m : ℕ → F2) (ro : ℕ → Fin 7 → F2) (x : Fin 3 → Fin 7 → F2) (b c b' c' : Fin 7 → F2)
     (r r' : Rg) :
@@ -1914,7 +1923,7 @@ theorem slice_caseB {t0 : ℕ} (ht0 : t0 < 14) {W : Matrix Reg Reg ℂ}
 /-- **A fault on a correction of the kept block**: the records are consistent and in `C_X`, the
 other corrections are trivial, and the faulty one is a single-qubit operator on `|0̄⟩`. -/
 theorem slice_caseC {t0 : ℕ} {W : Matrix Reg Reg ℂ}
-    (hW : W.IsSupportedOn (({(0, fin7 t0)} : Finset (Fin 3 × Fin 7)).disjSum
+    (hW : ManyBody.IsSupportedOn W (({(0, fin7 t0)} : Finset (Fin 3 × Fin 7)).disjSum
       (univ.filter fun q : RIdx => q.2.2 = fin7 t0)))
     (m : ℕ → F2) (ro : ℕ → Fin 7 → F2) (x : Fin 3 → Fin 7 → F2) (b c b' c' : Fin 7 → F2)
     (r r' : Rg) :

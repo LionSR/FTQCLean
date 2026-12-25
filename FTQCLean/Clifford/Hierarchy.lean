@@ -628,7 +628,7 @@ theorem rot_eq_diagonal (θ : ℝ) (j : ι) :
     rot θ j = Matrix.diagonal fun s : ι → F2 =>
       Complex.exp ((-1 : ℂ) ^ ((s j).val + 1) * θ * Complex.I) := by
   ext t s
-  rw [rot, Qubit.onSite, Matrix.piKron_update_apply, Matrix.diagonal_apply]
+  rw [rot, Qubit.onSite_eq_piKronecker, Matrix.piKronecker_update_apply, Matrix.diagonal_apply]
   by_cases hts : t = s
   · subst hts
     simp [Qubit.rot]

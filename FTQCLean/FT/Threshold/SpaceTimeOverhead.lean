@@ -272,7 +272,8 @@ theorem exists_level_statDist_le_and_overheads_le (N : ∀ k, NoisyCircuit (Loc 
     (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ 2))
     {B : ℕ} (hB1 : 1 ≤ B) (hB : ∀ k, Fintype.card (Loc (k + 1)) ≤ B * Fintype.card (Loc k))
     (hW : 1 ≤ W) (hD : 1 ≤ D) (σ : ∀ k, Sim (S (k + 1)) (S k) W D) {ε : ℝ} (hε : 0 < ε) :
-    ∃ l : ℕ, (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ p) → statDist ν.out (N 0).ideal ≤ ε) ∧
+    ∃ l : ℕ, (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ p) → totalVariationDistance ν.out (N
+        0).ideal ≤ ε) ∧
       let x := max 1 (Real.log (Fintype.card (Loc 0) / (c * ε)) / Real.log (1 / (c * p)))
       (Fintype.card (Loc l) : ℝ) ≤ B * x ^ Real.logb 2 B * Fintype.card (Loc 0) ∧
       ((S l).qubitCount : ℝ) ≤ W * x ^ Real.logb 2 W * (S 0).qubitCount ∧
@@ -281,7 +282,7 @@ theorem exists_level_statDist_le_and_overheads_le (N : ∀ k, NoisyCircuit (Loc 
     with hx
   have hx1 : 1 ≤ x := le_max_left _ _
   refine ⟨⌈Real.logb 2 x⌉₊, fun ν hν => ?_, ?_, ?_, ?_⟩
-  · refine statDist_out_ideal_le_of_log_div_log_le N hc hp0 hp hred hε ?_ ν hν
+  · refine totalVariationDistance_out_ideal_le_of_log_div_log_le N hc hp0 hp hred hε ?_ ν hν
     calc Real.log (Fintype.card (Loc 0) / (c * ε)) / Real.log (1 / (c * p)) ≤ x :=
           le_max_right _ _
       _ = (2 : ℝ) ^ Real.logb 2 x :=

@@ -134,16 +134,17 @@ def pack (A : Ports) : KrausFamily (Wire A Q) (Wire A T) :=
   KrausFamily.embed (a.inclusion A)
 
 def unpack (A : Ports) : KrausFamily (Wire A T) (Wire A Q) :=
-  KrausFamily.pi (fun _ : A => a.decoder)
+  ManyBody.prodFamily (fun _ : A => a.decoder)
 
 theorem pack_tp (A : Ports) : (a.pack A).IsTP := KrausFamily.isTP_embed _
 
-theorem unpack_tp (A : Ports) : (a.unpack A).IsTP := KrausFamily.isTP_pi fun _ => a.decoder_tp
+theorem unpack_tp (A : Ports) : (a.unpack A).IsTP := KrausFamily.IsTP.prodFamily fun _ =>
+    a.decoder_tp
 
 theorem inclusion_bank (A : Ports) :
     Matrix.basisInclusion (a.inclusion A) = bank (fun _ : A => Matrix.basisInclusion a.embed) := by
   ext x y
-  simp only [bank, Matrix.piKron_apply, Matrix.basisInclusion, Matrix.submatrix_apply,
+  simp only [bank, Matrix.piKronecker_apply, Matrix.basisInclusion, Matrix.submatrix_apply,
     Matrix.one_apply, id_eq, Fintype.prod_boole, ← funext_iff]
   rfl
 

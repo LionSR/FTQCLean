@@ -5,7 +5,9 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.DiamondNorm
 import FTQCLean.Quantum.Channel.IndependentNoise
-import FTQCLean.Quantum.Channel.Operations
+import QICLean.Channel.KrausMap.KrausFamilyComp
+import QICLean.Channel.KrausMap.KrausFamilyMixture
+import QICLean.ManyBody.Sites.Product.ProductFamily
 import FTQCLean.FT.Assumptions.NonMarkovianModel
 import QICLean.Analysis.Exponential.HermitianDilation
 import QICLean.Analysis.TraceNorm.OptimizedPureStateTraceError

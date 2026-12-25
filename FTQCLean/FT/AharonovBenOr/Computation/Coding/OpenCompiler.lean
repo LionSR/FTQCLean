@@ -39,15 +39,15 @@ variable (c : Coding Q S)
 theorem read_bank (M : A → Mat Q Q) :
     blocks ((c.read A).adjoint.map (bank M)) =
       bank (Q := words S Q) (X := words S Q) (fun i => c.decode.adjoint.map (M i)) := by
-  let L := KrausFamily.pi (fun _ : A => c.decode)
+  let L := ManyBody.prodFamily (fun _ : A => c.decode)
   have he : blocks ((c.read A).adjoint.map (bank M)) = L.adjoint.map (bank M) := by
     have hh := pull_reindex L (collect A S Q) (Equiv.refl _) (bank M)
     exact congrArg (blocks (S := S) (B := A) (A := A) (Q := Q)) hh
   rw [he]
-  change (∑ j : A → c.decode.Index, (Matrix.piKron fun i => c.decode.op (j i))ᴴ *
-    Matrix.piKron M * ((Matrix.piKron fun i => c.decode.op (j i))ᴴ)ᴴ) = _
-  simp only [Matrix.piKron_conjTranspose, Matrix.piKron_mul]
-  exact KrausFamily.sum_piKron (fun i j => (c.decode.op j)ᴴ * M i * ((c.decode.op j)ᴴ)ᴴ)
+  change (∑ j : A → c.decode.Index, (Matrix.piKronecker fun i => c.decode.op (j i))ᴴ *
+    Matrix.piKronecker M * ((Matrix.piKronecker fun i => c.decode.op (j i))ᴴ)ᴴ) = _
+  simp only [Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul]
+  exact Matrix.sum_piKronecker (fun i j => (c.decode.op j)ᴴ * M i * ((c.decode.op j)ᴴ)ᴴ)
 
 theorem read_product {i : A → B} (hi : Function.Injective i) (M : A → Mat Q Q) :
     (c.read B).adjoint.map (expose i (bank M)) =

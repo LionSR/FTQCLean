@@ -6,13 +6,14 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.ExRec.HilbertMemoryMPAlgebra
 
 /-!
-# The good measurement and preparation rectangles, and the unconditional multi-level threshold
+# The good measurement and preparation rectangles, and the multi-level threshold
 
 `FTQCLean.FT.ExRec.HilbertMemoryRectsMeas` reduces the multi-level threshold of the tower of
 Steane compilations (`towerSpec`, verified preparations and EC gadgets on every link, noiseless
 classical memory, block-local CP faults seeing the selected gate) to the correctness of the good
 rectangles (`QSpec.RectsOKAt`) at the preparation and measurement locations. This file proves it
-there, so the threshold holds unconditionally.
+there, so the threshold holds with no hypothesis beyond the absence of raw preparations
+(`QSpec.NoRaw`), whose injection gadgets tolerate no fault.
 
 ## The argument
 
@@ -36,11 +37,13 @@ resets found (`QSpec.rectsOKAt_of`).
 
 * `QSpec.rectsOKAt_measZ`, `QSpec.rectsOKAt_measX`, `QSpec.rectsOKAt_prep` (**Theorem 14.1 for
   the measurement and preparation locations of the compiler**).
-* `QSpec.rectsOK` (**every good rectangle of every circuit of the family is correct**) and
-  `QSpec.levelReduces_compile` (one level of Theorem 10.4 with EC, unconditionally).
+* `QSpec.rectsOK` (**every good rectangle of every circuit of the family without raw
+  preparations is correct**) and `QSpec.levelReduces_compile` (one level of Theorem 10.4 with
+  EC).
 * `toleratesRate_towerSpec_ec`, `statDist_le_towerSpec_ec`, `toleratesRate_feedTower_ec`
-  (**the multi-level threshold theorem with EC between the levels, unconditionally**, Theorems
-  10.4, 14.6, 14.7: every rate below `thresholdRate (C(1363, 2)) 1`).
+  (**the multi-level threshold theorem with EC between the levels**, Theorems 10.4, 14.6, 14.7:
+  every rate below `thresholdRate (C(1363, 2)) 1`, for a specification without raw
+  preparations).
 
 ## Restrictions
 
@@ -92,7 +95,7 @@ def colSet (q : Q) (N : ℕ) : Finset (Q × MQ) :=
 omit [Fintype Eb] in
 theorem isBlockLocal_colT (q : Q) (T : Fin 7 → Matrix F2 F2 ℂ) (i : Fin 7) :
     IsBlockLocal (colT Eb q T i) {(q, dq i)} :=
-  isBlockLocal_kronecker (isSupportedOn_place1 _ _) (Matrix.isSupportedOn_one _)
+  isBlockLocal_kronecker (isSupportedOn_place1 _ _) (ManyBody.isSupportedOn_one _)
 
 theorem isBlockLocal_twP (q : Q) (T : Fin 7 → Matrix F2 F2 ℂ) :
     ∀ N, IsBlockLocal (twP Eb q T N) (colSet q N)
@@ -101,8 +104,8 @@ theorem isBlockLocal_twP (q : Q) (T : Fin 7 → Matrix F2 F2 ℂ) :
     have h := isBlockLocal_twP q T N
     rw [twP]
     split_ifs with hN
-    · refine IsBlockLocal.mul (Matrix.IsSupportedOn.mono h fun x hx => ?_)
-        (Matrix.IsSupportedOn.mono (isBlockLocal_colT q T ⟨N, hN⟩) fun x hx => ?_)
+    · refine IsBlockLocal.mul (ManyBody.IsSupportedOn.mono h fun x hx => ?_)
+        (ManyBody.IsSupportedOn.mono (isBlockLocal_colT q T ⟨N, hN⟩) fun x hx => ?_)
       · obtain ⟨i, hi, rfl⟩ := (mem_filter.1 hx).2
         exact mem_filter.2 ⟨mem_univ _, i, by omega, rfl⟩
       · rw [mem_singleton] at hx
@@ -147,17 +150,17 @@ theorem colT_eq_rawOp (q : Q) (T : Fin 7 → Matrix F2 F2 ℂ) (i : Fin 7) :
 
 theorem twP_eq_rawOp (q : Q) (T : Fin 7 → Matrix F2 F2 ℂ) :
     ∀ N, N ≤ 7 → twP Eb q T N =
-      rawOp (piKron fun i : Fin 7 => if i.val < N then T i else 1) q
+      rawOp (piKronecker fun i : Fin 7 => if i.val < N then T i else 1) q
   | 0, _ => by
     rw [twP]
-    simp only [Nat.not_lt_zero, ↓reduceIte, piKron_one]
+    simp only [Nat.not_lt_zero, ↓reduceIte, piKronecker_one]
     exact (rawOp_one q).symm
   | N + 1, hN => by
     rw [twP, dite_eq_left (show N < 7 by omega), twP_eq_rawOp q T N (by omega),
       colT_eq_rawOp, rawOp_mul]
     refine congrArg (rawOp · q) ?_
     rw [piKron_mul_place1]
-    refine congrArg piKron ?_
+    refine congrArg piKronecker ?_
     funext i
     by_cases hi : i = ⟨N, by omega⟩
     · subst hi
@@ -169,13 +172,13 @@ theorem twP_eq_rawOp (q : Q) (T : Fin 7 → Matrix F2 F2 ℂ) :
       · rw [ite_eq_right h, ite_eq_right (by omega)]
 
 theorem twP_seven (q : Q) (T : Fin 7 → Matrix F2 F2 ℂ) :
-    twP Eb q T 7 = rawOp (piKron T) q := by
+    twP Eb q T 7 = rawOp (piKronecker T) q := by
   rw [twP_eq_rawOp q T 7 le_rfl]
   simp
 
 theorem twP_mul_self (q : Q) {T : Fin 7 → Matrix F2 F2 ℂ} (hT : ∀ i, T i * T i = 1) :
     twP Eb q T 7 * twP Eb q T 7 = 1 := by
-  rw [twP_seven, rawOp_mul, piKron_mul]
+  rw [twP_seven, rawOp_mul, piKronecker_mul]
   simp [hT, rawOp_one]
 
 theorem twP_one (q : Q) : ∀ N, twP Eb q (fun _ => (1 : Matrix F2 F2 ℂ)) N = 1
@@ -191,13 +194,13 @@ omit [DecidableEq Eb] in
 theorem mul_rawOp_proj (q : Q) (w : Fin 7 → F2) (G : Fin 7 → Prop) [DecidablePred G]
     {M : Matrix ((Q × MQ → F2) × (Q × MQ → Eb)) ((Q × MQ → F2) × (Q × MQ → Eb)) ℂ}
     (h : ∀ σ τ, M σ τ ≠ 0 → ∀ i, G i → τ.1 (q, dq i) = w i) :
-    M * rawOp (piKron fun i => if G i then projF2 (w i) else 1) q = M := by
+    M * rawOp (piKronecker fun i => if G i then projF2 (w i) else 1) q = M := by
   classical
-  have hR : rawOp (Eb := Eb) (piKron fun i => if G i then projF2 (w i) else 1) q =
+  have hR : rawOp (Eb := Eb) (piKronecker fun i => if G i then projF2 (w i) else 1) q =
       diagonal fun τ => if ∀ i, G i → τ.1 (q, dq i) = w i then 1 else 0 := by
     ext ρ τ
     unfold rawOp
-    rw [diagonal_apply, piKron_apply]
+    rw [diagonal_apply, piKronecker_apply]
     by_cases hρτ : ρ = τ
     · subst hρτ
       rw [ite_eq_left ⟨fun _ _ => rfl, rfl⟩, ite_eq_left rfl]
@@ -360,6 +363,9 @@ def ov : (a : QK X) → a.op.O → F2
   | .had _, _ => 0
   | .cx _ _, _ => 0
   | .pauli _ _, _ => 0
+  | .u1 _ _, _ => 0
+  | .ccx _ _ _, _ => 0
+  | .raw _ _, o => o
 
 /-- The column locations: a reset or a `Z` measurement read directly, an `X` measurement through
 a Hadamard. -/
@@ -628,8 +634,8 @@ theorem colGadAt (e₀ : EM Eb) {j : Fin (n + 2)} (s0 : ℕ) (S : Finset Q)
     (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) (hV : ∀ i, (V i)ᴴ * V i = 1)
     {US : Matrix ({c // c ∈ S} → Fin 1 → F2) ({c // c ∈ S} → Fin 1 → F2) ℂ}
     (hU : QCode.transversalOp (X := fun _ : Fin 7 => F2) V *
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
-      piKron (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * US)
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) =
+      piKronecker (fun _ : {c // c ∈ S} => DepthOne.sFrame.encoderMatrix DepthOne.sZero) * US)
     (hlen : s0 + 7 ≤ (A.kind j).len) (P : (Q × MQ → F2) → Prop)
     (hP : ∀ (y : Fin (A.nc + 2)), A.off j + s0 ≤ y.val → y.val < A.off j + s0 + 7 → ∀ m k,
       P m → P (A.compile.vnxt r.toViewRealization y m k))
@@ -638,7 +644,7 @@ theorem colGadAt (e₀ : EM Eb) {j : Fin (n + 2)} (s0 : ℕ) (S : Finset Q)
       ∀ o, (A.compile.kind (A.segLoc j (s0 + i.val))).op.gate m o = liftI (colιM S i) (V i))
     (m : Q × MQ → F2) (hm : P m)
     (p : A.compile.PathIdx r.toViewRealization (finRng (A.nc + 2) (A.off j + s0) 7)) :
-    (cB Eb e₀).IsGaMB 1 S ((Matrix.placeOn (X := fun _ => Fin 1 → F2) S US).submatrix
+    (cB Eb e₀).IsGaMB 1 S ((ManyBody.place (X := fun _ => Fin 1 → F2) S US).submatrix
         (eFQ Q) (eFQ Q))
       ((A.compile.pathOp r.toViewRealization (finRng (A.nc + 2) (A.off j + s0) 7) m p).submatrix
         (blkM Q Eb) (blkM Q Eb)) (A.stretchFaults F' j s0 7).card := by
@@ -663,7 +669,7 @@ theorem colGadAt (e₀ : EM Eb) {j : Fin (n + 2)} (s0 : ℕ) (S : Finset Q)
         (fun i y hy m' hm' k => ?_) 7 le_rfl (by omega) _ rfl m p hm u u'))
     obtain ⟨hsupp, hgate⟩ := hcol i m' hm'
     rw [← hseg i y hy] at hsupp hgate
-    refine ⟨Matrix.IsSupportedOn.mono (r.loc_local y m' k) hsupp, fun hi => ?_⟩
+    refine ⟨ManyBody.IsSupportedOn.mono (r.loc_local y m' k) hsupp, fun hi => ?_⟩
     have hF : y ∉ F' := fun h => hi (by
       rw [colFAt, mem_filter]
       exact ⟨mem_univ _, by rw [← hseg i y hy]; exact h⟩)
@@ -734,7 +740,7 @@ theorem gad_meas (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q : 
     (hk : A.kind j = .measZ q ∨ A.kind j = .measX q) (T : Fin 7 → Matrix F2 F2 ℂ)
     (t : Matrix F2 F2 ℂ) (hT : ∀ i : Fin 7, IsColK (segOp (A.kind j) i.val) (q, dq i) (T i))
     (hT' : ∀ i : Fin 7, segOp (A.kind j) i.val ≠ .prep (q, dq i)) (hTT : ∀ i, T i * T i = 1)
-    (hTg : sCodeF.IsGab 1 t (piKron T) 0)
+    (hTg : sCodeF.IsGab 1 t (piKronecker T) 0)
     (p1 : A.compile.PathIdx r.toViewRealization
       (finRng (A.nc + 2) (A.off j) (gLen (A.kind j)))) :
     ∃ w : Fin 7 → F2, (∀ (M : Q × MQ → F2) (i : Fin 7),
@@ -790,7 +796,7 @@ theorem gad_meas (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q : 
       rw [Nat.zero_add, ← A.segLoc_eq_of_val (by omega) hy]; exact hyF⟩)
   set W : Fin 7 → Matrix F2 F2 ℂ := fun i => if i ∉ Fs then projF2 (w i) else 1
   have hproj : ∀ m, A.compile.pathOp r.toViewRealization (finRng (A.nc + 2) (A.off j) 7) m pM *
-      twP Eb q T 7 * rawOp (piKron W) q =
+      twP Eb q T 7 * rawOp (piKronecker W) q =
       A.compile.pathOp r.toViewRealization (finRng (A.nc + 2) (A.off j) 7) m pM *
         twP Eb q T 7 := fun m =>
     mul_rawOp_proj q w (fun i => i ∉ Fs) fun σ τ h i hi => (hw m).1 σ τ h i i.isLt (hgood i hi)
@@ -883,7 +889,7 @@ theorem gad_meas (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q : 
         change place1 (q, dq i) (pauliM (memDecQ m q) 0) = _
         rw [hm, liftI_place1 (colιM_injective _ i)]
         rfl) _ (hkx i)⟩) m2 hm2 pX
-  rw [placeOn_single, place1_submatrix_eFQ, pauliL_submatrix_eF] at hXg
+  rw [ManyBody.place_single, place1_submatrix_eFQ, pauliL_submatrix_eF] at hXg
   obtain ⟨Ax, hAx⟩ := hXg.gcp (fun _ => sv) (by rw [sum_singleton]; omega)
   have hXp := hXg.gpp (fun _ => sv) (by rw [sum_singleton]; omega)
   simp only [sum_singleton] at hXp
@@ -901,8 +907,8 @@ theorem gad_meas (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q : 
         exact mem_filter.2 ⟨mem_univ _, by rw [hblk]; exact mem_singleton_self q⟩
     rw [hblk] at h1 h2 h3
     refine ((isBlockLocal_Wd_conj e₀ h1).mul (isBlockLocal_Wd_conj e₀ (h2.mul h3))).mul ?_
-    exact isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
-      (Matrix.isSupportedOn_piKron_ite _ _)
+    exact isBlockLocal_kronecker (ManyBody.isSupportedOn_one _)
+      (ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
   obtain ⟨⟨A0, hA0⟩, hgpp⟩ := core_meas (cB Eb e₀) hAx hXp hVd hrp hHp hHc hloc
   have hGd : Wd Q e₀ * A.compile.pathOp r.toViewRealization
       (finRng (A.nc + 2) (A.off j) (gLen (A.kind j))) (canon d) p1 * (Wd Q e₀)ᴴ =
@@ -983,7 +989,7 @@ theorem gad_prep (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q : 
       rw [Nat.zero_add, ← A.segLoc_eq_of_val (by omega) hy]; exact hyF⟩)
   set W : Fin 7 → Matrix F2 F2 ℂ := fun i => if i ∉ Fs then projF2 (w i) else 1
   have hproj : ∀ m, A.compile.pathOp r.toViewRealization (finRng (A.nc + 2) (A.off j) 7) m pR *
-      rawOp (piKron W) q =
+      rawOp (piKronecker W) q =
       A.compile.pathOp r.toViewRealization (finRng (A.nc + 2) (A.off j) 7) m pR := fun m => by
     have h := mul_rawOp_proj (Eb := Eb) q w (fun i => i ∉ Fs) (M :=
       A.compile.pathOp r.toViewRealization (finRng (A.nc + 2) (A.off j) 7) m pR *
@@ -1044,8 +1050,8 @@ theorem gad_prep (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q : 
       ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt {q} (A.sLead F' j))) {q} := by
     have h1 := A.isBlockLocal_seg r j 0 92 (by omega) _ (by simp [hgL]) (canon d) p1
     rw [hblk] at h1
-    exact (isBlockLocal_Wd_conj e₀ h1).mul (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
-      (Matrix.isSupportedOn_piKron_ite _ _))
+    exact (isBlockLocal_Wd_conj e₀ h1).mul (isBlockLocal_kronecker (ManyBody.isSupportedOn_one _)
+      (ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi))
   obtain ⟨⟨A0, hA0⟩, hgpp⟩ := core_prep (cB Eb e₀) hVd hR hloc
   refine ⟨⟨A0, hA0⟩, fun b hb => ?_⟩
   rw [mem_singleton] at hb
@@ -1076,7 +1082,7 @@ theorem rectsOKAt_meas (j : Fin (n + 2)) {q : Q} (hk : A.kind j = .measZ q ∨ A
     (T : Fin 7 → Matrix F2 F2 ℂ) (t : Matrix F2 F2 ℂ)
     (hT : ∀ i : Fin 7, IsColK (segOp (A.kind j) i.val) (q, dq i) (T i))
     (hT' : ∀ i : Fin 7, segOp (A.kind j) i.val ≠ .prep (q, dq i)) (hTT : ∀ i, T i * T i = 1)
-    (hTg : sCodeF.IsGab 1 t (piKron T) 0)
+    (hTg : sCodeF.IsGab 1 t (piKronecker T) 0)
     (hgate : ∀ (d : Q → F2) (M : Q × MQ → F2),
       (A.kind j).op.gate d (decOut (A.kind j) M) = place1 q (hZ (memDecQ M q) * t)) :
     A.RectsOKAt j := by
@@ -1138,8 +1144,10 @@ theorem rectsOKAt_prep (j : Fin (n + 2)) {q : Q} (hk : A.kind j = .prep q) : A.R
   obtain ⟨Aop, h⟩ := hX p d
   exact ⟨Aop, h.trans (congrArg (· ⊗ₖ Aop) (hf d (X p)).symm)⟩
 
-/-- **The good measurement and preparation rectangles are correct.** -/
-theorem rectsOKAt_mp (j : Fin (n + 2)) (h : (A.kind j).IsMP) : A.RectsOKAt j := by
+/-- **The good measurement and preparation rectangles are correct**, the raw preparations
+excepted. -/
+theorem rectsOKAt_mp (j : Fin (n + 2)) (h : (A.kind j).IsMP) (hr : (A.kind j).isRaw = false) :
+    A.RectsOKAt j := by
   cases hk : A.kind j with
   | prep q => exact A.rectsOKAt_prep j hk
   | measZ q => exact A.rectsOKAt_measZ j hk
@@ -1147,49 +1155,57 @@ theorem rectsOKAt_mp (j : Fin (n + 2)) (h : (A.kind j).IsMP) : A.RectsOKAt j := 
   | had q => rw [hk] at h; exact h.elim
   | cx q q' => rw [hk] at h; exact h.elim
   | pauli q f => rw [hk] at h; exact h.elim
+  | u1 q u => rw [hk] at h; exact h.elim
+  | ccx q q' c => rw [hk] at h; exact h.elim
+  | raw q ψ => rw [hk] at hr; cases hr
 
-/-- **Theorem 14.1 for the Steane compilation, unconditionally**: every good rectangle of every
-circuit of the family is correct, for every realization of its compilation with block-local CP
-faults seeing the selected gate. -/
-theorem rectsOK : A.RectsOK :=
-  A.rectsOK_of_mp fun j hj => A.rectsOKAt_mp j hj
+/-- **Theorem 14.1 for the Steane compilation**: every good rectangle of every
+circuit of the family without raw preparations is correct, for every realization of its
+compilation with block-local CP faults seeing the selected gate. -/
+theorem rectsOK (hN : A.NoRaw) : A.RectsOK :=
+  A.rectsOK_of_mp fun j hj => A.rectsOKAt_mp j hj (hN j)
 
-/-- **One level of Theorem 10.4 with EC between the locations, unconditionally** (Gottesman,
-Theorems 14.1, 14.6, eq. (14.49)): noise of rate `q` on the Steane compilation of any circuit of
-the family is simulated by noise of rate `C(1363, 2) q²` on the circuit. -/
-theorem levelReduces_compile [Nonempty Q] [Fintype Out] [DecidableEq Out] (I : Type*) [Fintype I]
-    {q : ℝ}
-    (hq : 0 ≤ q) :
+/-- **One level of Theorem 10.4 with EC between the locations** (Gottesman, Theorems 14.1, 14.6,
+eq. (14.49)): noise of rate `q` on the Steane compilation of any circuit of the family without
+raw preparations is simulated by noise of rate `C(1363, 2) q²` on the circuit. -/
+theorem levelReduces_compile [Nonempty Q] [Fintype Out] [DecidableEq Out] (hN : A.NoRaw)
+    (I : Type*) [Fintype I] {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I (A.compile.circuit.noisyViewAny A.compile.blk)
       (A.circuit.noisyViewAny A.layout.blk) q ((1363).choose (1 + 1) * q ^ (1 + 1)) :=
-  (A.cmLevelV A.rectsOK).levelReduces (fun j => A.card_exRec_le j _) I hq
+  (A.cmLevelV hN (A.rectsOK hN)).levelReduces (fun j => A.card_exRec_le j _) I hq
 
 end QSpec
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} [Fintype Out]
   [DecidableEq Out]
 
-/-- **The multi-level threshold theorem with EC between the levels, unconditionally** (Gottesman,
-Theorem 10.4 with Theorems 14.1, 14.6, 14.7): for every circuit of the family (preparations,
-Hadamards, `CNOT`s, `Z` and `X` measurements, classically controlled Paulis, noiseless classical
-memory), its tower of Steane compilations, with verified preparations and EC gadgets on every
-link, tolerates every rate of block-local CP faults seeing the selected gate below
-`thresholdRate (C(1363, 2)) 1`. -/
-theorem toleratesRate_towerSpec_ec [Nonempty Q] (A : QSpec Q n Out) (I : Type) [Fintype I] {p : ℝ}
-    (hp0 : 0 ≤ p) (hp : p < thresholdRate ((1363).choose 2) 1) :
+/-- **The multi-level threshold theorem with EC between the levels** (Gottesman,
+Theorem 10.4 with Theorems 14.1, 14.6, 14.7): for every circuit of the family (preparations of
+`|0⟩`, Hadamards, `CNOT`s, `Z` and `X` measurements, classically controlled Paulis,
+memory-controlled one-qubit gates with a transversal implementation (`ColGate`: for instance `S`,
+`S†`), memory-controlled `CNOT`s, noiseless classical memory; no raw preparation, `NoRaw`), its
+tower of Steane compilations, with verified preparations and EC gadgets on every link, tolerates
+every rate of block-local CP faults seeing the selected gate below `thresholdRate (C(1363, 2)) 1`.
+-/
+theorem toleratesRate_towerSpec_ec [Nonempty Q] (A : QSpec Q n Out) (hN : A.NoRaw) (I : Type)
+    [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p < thresholdRate ((1363).choose 2) 1) :
     ToleratesRate I (fun k => (towerSpec A k).2.circuit.noisyViewAny
       (towerSpec A k).2.layout.blk) p :=
-  toleratesRate_towerSpec_of A (fun k => (towerSpec A k).2.rectsOK) I hp0 hp
+  toleratesRate_towerSpec_of A hN (fun k => (towerSpec A k).2.rectsOK (towerSpec_noRaw hN k)) I
+    hp0 hp
 
-/-- **The accuracy of the level `l` of the tower, unconditionally** (Theorem 14.7,
-eq. (14.57)). -/
-theorem statDist_le_towerSpec_ec [Nonempty Q] (A : QSpec Q n Out) {I : Type} [Fintype I] {p : ℝ}
+/-- **The accuracy of the level `l` of the tower** (Theorem 14.7,
+eq. (14.57)), for a circuit without raw preparations. -/
+theorem statDist_le_towerSpec_ec [Nonempty Q] (A : QSpec Q n Out) (hN : A.NoRaw) {I : Type}
+    [Fintype I] {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate ((1363).choose 2) 1) (l : ℕ)
     (ν : AdvNoise ((towerSpec A l).2.circuit.noisyViewAny (towerSpec A l).2.layout.blk) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.circuit.ideal ≤ (n + 2 : ℕ) * (thresholdRate ((1363).choose 2) 1 *
+    totalVariationDistance ν.out A.circuit.ideal ≤ (n + 2 : ℕ) * (thresholdRate
+        ((1363).choose 2) 1 *
       (p / thresholdRate ((1363).choose 2) 1) ^ ((1 + 1) ^ l)) :=
-  statDist_le_towerSpec_of A (fun k => (towerSpec A k).2.rectsOK) hp0 hp l ν hν
+  statDist_le_towerSpec_of A hN (fun k => (towerSpec A k).2.rectsOK (towerSpec_noRaw hN k)) hp0
+    hp l ν hν
 
 /-- **The instance, unconditionally**: the tower of the measurement-controlled `X` (`feedQ`:
 preparation, Hadamard, `Z` measurement, controlled Pauli), compiled at every level, tolerates every
@@ -1197,7 +1213,7 @@ rate below `thresholdRate (C(1363, 2)) 1`. -/
 theorem toleratesRate_feedTower_ec (I : Type) [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < thresholdRate ((1363).choose 2) 1) :
     ToleratesRate I (fun k => (feedTower k).2.circuit.noisyViewAny (feedTower k).2.layout.blk) p :=
-  toleratesRate_towerSpec_ec feedQ I hp0 hp
+  toleratesRate_towerSpec_ec feedQ feedQ_noRaw I hp0 hp
 
 end MemTower
 

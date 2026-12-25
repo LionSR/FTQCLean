@@ -141,7 +141,7 @@ theorem Corrects.intertwines [Nonempty Q] (hc : Corrects c q v) (hr : RecoveryRa
     (ht : Allows (cut c k).write β T) (hm : M ∈ U) (hd : CommutesOn U β D) :
     (groupedRead c v B).adjoint.map D * (bank T * M) = bank T * (D * M) := by
   have hp : (groupedRead c v B).IsTP :=
-    KrausFamily.isTP_pi (fun _ : B => hr.use_tp)
+    KrausFamily.IsTP.prodFamily (fun _ : B => hr.use_tp)
   apply pull_intertwining (X := words S Q) hp
   intro j
   let L : B → Mat Q (words S Q) := fun i => (useBlock c v).op (j i)
@@ -606,7 +606,7 @@ theorem Corrects.coherent_error [Fintype O] (hc : Corrects c q v) (hr : Recovery
     (hk : 0 < k) (u : Net G J start B) (hu : Completed D (front u))
     (hn : (executed P R r u).events.Nodup) (f : Wire B Q → O)
     (d : Hardware G (Occurrence P R r u)) (hd : d.Close (limit m)) :
-    statDist (measured P R r u f d) (u.expected f) ≤
+    totalVariationDistance (measured P R r u f d) (u.expected f) ≤
       (1 / 2) * ((1 + rate m k (limit m) r) ^ Fintype.card (J ⊕ B) - 1) := by
   refine Net.noisy_error (locate P R r u) (once P R r u) hk (physical P R r u)
     (physical_numbered P R hn).once d hd 1 ?_ _ (u.expected f)

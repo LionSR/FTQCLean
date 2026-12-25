@@ -83,7 +83,7 @@ theorem expose_bank {i : A → B} (hi : Function.Injective i)
         intro b _ hb
         have hn : ∀ a, i a ≠ b := fun a e => hb (mem_image.mpr ⟨a, mem_univ _, e⟩)
         rw [h₀ _ hn, he _ hn, Matrix.one_apply_eq])
-    rw [bank, bank, Matrix.piKron_apply, Matrix.piKron_apply, ← ht,
+    rw [bank, bank, Matrix.piKronecker_apply, Matrix.piKronecker_apply, ← ht,
       Finset.prod_image hi.injOn]
     simp only [h, Function.comp_apply]
   rw [ite_eq_right he]
@@ -162,7 +162,7 @@ variable {c : Code Q S} {v : Script H S S}
 -/
 
 def groupedRead (c : Code Q S) (v : Script H S S) (A : Ports) :=
-  KrausFamily.pi (fun _ : A => useBlock c v)
+  ManyBody.prodFamily (fun _ : A => useBlock c v)
 
 theorem grouped_pull (c : Code Q S) (v : Script H S S) (M : Act Q A A) :
     blocks ((compareBlocks c v A).adjoint.map M) =
@@ -175,10 +175,10 @@ theorem compare_bank (c : Code Q S) (v : Script H S S) (M : A → Mat Q Q) :
       bank (Q := words S Q) (X := words S Q) (fun i => (useBlock c v).adjoint.map (M i)) := by
   rw [grouped_pull]
   let D := useBlock c v
-  change (∑ j : A → D.Index, (Matrix.piKron fun i => D.op (j i))ᴴ *
-    Matrix.piKron M * ((Matrix.piKron fun i => D.op (j i))ᴴ)ᴴ) = _
-  simp only [Matrix.piKron_conjTranspose, Matrix.piKron_mul]
-  exact KrausFamily.sum_piKron (fun i j => (D.op j)ᴴ * M i * ((D.op j)ᴴ)ᴴ)
+  change (∑ j : A → D.Index, (Matrix.piKronecker fun i => D.op (j i))ᴴ *
+    Matrix.piKronecker M * ((Matrix.piKronecker fun i => D.op (j i))ᴴ)ᴴ) = _
+  simp only [Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul]
+  exact Matrix.sum_piKronecker (fun i j => (D.op j)ᴴ * M i * ((D.op j)ᴴ)ᴴ)
 
 theorem RecoveryRange.use_one [Nonempty Q] (hr : RecoveryRange c v) :
     (useBlock c v).adjoint.map 1 = 1 := by

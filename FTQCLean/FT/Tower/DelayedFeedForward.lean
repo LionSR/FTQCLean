@@ -272,7 +272,8 @@ theorem delayed_statDist_le [Fintype Out] [DecidableEq Out] {I : Type} [Fintype 
     (hν : ∀ L, ν.rate L ≤ p) :
     PosLatent (level A l).B (fun ρ => (level A l).hadK ((level A l).dec ρ))
         (fun ρ => (level A l).phK ((level A l).dec ρ)) D ∧
-      statDist (fun x => ∑ i, ν.w i * (level A l).physLaw (ν.real i).val x) A.bornLaw ≤
+      totalVariationDistance (fun x => ∑ i, ν.w i * (level A l).physLaw
+          (ν.real i).val x) A.bornLaw ≤
         Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) :=
   ⟨posLatent_level hT hD hL l, adaptive_statDist_le hp0 hp l ν hν⟩
 
@@ -446,7 +447,7 @@ theorem injS_statDist_le (p : ℝ) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 327645) (l : 
     (ν : AdvNoise (snoisy (level injS l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
     PosLatent (level injS l).B (fun ρ => (level injS l).hadK ((level injS l).dec ρ))
         (fun ρ => (level injS l).phK ((level injS l).dec ρ)) 2 ∧
-      statDist (fun x => ∑ i, ν.w i * (level injS l).physLaw (ν.real i).val x)
+      totalVariationDistance (fun x => ∑ i, ν.w i * (level injS l).physLaw (ν.real i).val x)
         (fun x : Bool => if x then 1 else 0) ≤
       12 * (1 / 327645 * (327645 * p) ^ (2 ^ l)) := by
   obtain ⟨h1, h⟩ := delayed_statDist_le injS_timeStamped (by norm_num) injS_latent hp0

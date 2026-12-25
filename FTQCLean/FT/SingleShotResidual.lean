@@ -590,7 +590,7 @@ theorem exists_residual_localStochastic [Finite ι] [DecidableRel (clusterGraph 
     (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ) (ht : (1 + 2 * K * (Δ + 1)) * t ≤ W) (ht1 : 1 ≤ t)
     (hΔG : ∀ v, ((clusterGraph HX G).neighborFinset v).card ≤ ΔG) (hΔG1 : 1 ≤ ΔG)
     {w : Finset (Q ⊕ κ) → ℝ} {p : Q ⊕ κ → ℝ} (h : IsLocalStochastic w p) {q₀ q : ℝ}
-    (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1) (hp₀ : ∀ l, p l ≤ q₀ ^ ((1 + 2 * K) * (1 + Δ)))
+    (hq₀0 : 0 ≤ q₀) (_hq₀1 : q₀ ≤ 1) (hp₀ : ∀ l, p l ≤ q₀ ^ ((1 + 2 * K) * (1 + Δ)))
     (hr₀ : 2 * Real.exp 1 * (ΔG : ℝ) * q₀ < 1)
     (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : ∀ k, p (.inr k) ≤ q ^ (20 * K + 1))
     (hr : 2 * Real.exp 1 * (ΔG : ℝ) * q < 1)
@@ -609,9 +609,9 @@ theorem exists_residual_localStochastic [Finite ι] [DecidableRel (clusterGraph 
   · have h' := h.mono hp₀
     refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => h.nonneg _)
       (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G)
-        (M := (1 + 2 * K) * (1 + Δ))
+        (k := (1 + 2 * K) * (1 + Δ))
         (Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))) hΔG hΔG1 ht1 h'
-        (pow_nonneg hq₀0 _) hq₀0 hq₀1 le_rfl hr₀)
+        hq₀0 le_rfl hr₀)
     intro Φ hΦ
     simp only [mem_filter, mem_univ, true_and, NoFrac, not_forall, not_lt] at hΦ ⊢
     obtain ⟨C, h1, h2, h3⟩ := hΦ

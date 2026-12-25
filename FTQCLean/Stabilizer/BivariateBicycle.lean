@@ -175,7 +175,9 @@ theorem twoBlockMatrixHX_mul_twoBlockMatrixHZ_transpose {A B : Matrix ι ι F2}
   have h2 : (∑ j : ι, B i j * A j k) = (B * A) i k := rfl
   rw [h1, h2, hAB, F2.add_self]
 
-/-- The two-block CSS code on `ι ⊕ ι` built from commuting binary square matrices `A` and `B`. -/
+/-- The two-block CSS code on `ι ⊕ ι` built from commuting binary square matrices `A` and `B`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/two_block_quantum> -/
 def CSSCode.ofCommuting (A B : Matrix ι ι F2) (hAB : A * B = B * A) : CSSCode (ι ⊕ ι) :=
   CSSCode.ofCheck (twoBlockMatrixHX A B) (twoBlockMatrixHZ A B)
     (twoBlockMatrixHX_mul_twoBlockMatrixHZ_transpose hAB)
@@ -466,7 +468,9 @@ theorem twoBlockHX_mul_twoBlockHZ_transpose (a b : G → F2) :
     twoBlockHX a b * (twoBlockHZ a b)ᵀ = 0 :=
   twoBlockMatrixHX_mul_twoBlockMatrixHZ_transpose (leftRegMatrix_mul_rightRegMatrix a b)
 
-/-- The Lin–Pryadko two-block group algebra (2BGA) CSS code over an arbitrary finite group `G`. -/
+/-- The Lin–Pryadko two-block group algebra (2BGA) CSS code over an arbitrary finite group `G`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/2bga> -/
 def CSSCode.twoBlockGroupAlgebra (a b : G → F2) : CSSCode (G ⊕ G) :=
   CSSCode.ofCommuting (leftRegMatrix a) (rightRegMatrix b)
     (leftRegMatrix_mul_rightRegMatrix a b)
@@ -707,7 +711,9 @@ theorem circTwoBlockHX_mul_circTwoBlockHZ_transpose (a b : G → F2) :
     circTwoBlockHX a b * (circTwoBlockHZ a b)ᵀ = 0 :=
   twoBlockMatrixHX_mul_twoBlockMatrixHZ_transpose (circMatrix_mul_comm a b)
 
-/-- The additive abelian two-block circulant CSS code on `G ⊕ G`. -/
+/-- The additive abelian two-block circulant CSS code on `G ⊕ G`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/abelian_2bga> -/
 def CSSCode.abelianTwoBlock (a b : G → F2) : CSSCode (G ⊕ G) :=
   CSSCode.ofCommuting (circMatrix a) (circMatrix b) (circMatrix_mul_comm a b)
 
@@ -807,7 +813,9 @@ theorem bbHX_mul_bbHZ_transpose (ℓ m : ℕ) [NeZero ℓ] [NeZero m]
   circTwoBlockHX_mul_circTwoBlockHZ_transpose (bbPoly ℓ m A) (bbPoly ℓ m B)
 
 /-- The bivariate bicycle (BB) CSS code on `(ZMod ℓ × ZMod m) ⊕ (ZMod ℓ × ZMod m)` defined by
-bivariate polynomials with supports `A` and `B` (Bravyi et al., Nature 627, 778–782, 2024). -/
+bivariate polynomials with supports `A` and `B` (Bravyi et al., Nature 627, 778–782, 2024).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qcga> -/
 def CSSCode.bivariateBicycle (ℓ m : ℕ) [NeZero ℓ] [NeZero m]
     (A B : Finset (ZMod ℓ × ZMod m)) :
     CSSCode ((ZMod ℓ × ZMod m) ⊕ (ZMod ℓ × ZMod m)) :=
@@ -1160,7 +1168,9 @@ def A : Finset (ZMod 3 × ZMod 3) :=
 def B : Finset (ZMod 3 × ZMod 3) :=
   {(0, 0), (2, 0), (0, 2)}
 
-/-- The `[[18, 4, 4]]` weight-6 bivariate bicycle CSS code. -/
+/-- The `[[18, 4, 4]]` weight-6 bivariate bicycle CSS code.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/stab_18_4_4> -/
 def css : CSSCode ((ZMod 3 × ZMod 3) ⊕ (ZMod 3 × ZMod 3)) :=
   CSSCode.bivariateBicycle 3 3 A B
 
@@ -1318,7 +1328,9 @@ def A : Finset (ZMod 12 × ZMod 6) :=
 def B : Finset (ZMod 12 × ZMod 6) :=
   {(0, 3), (1, 0), (2, 0)}
 
-/-- The `[[144, 12, 12]]` gross code of Bravyi et al. (Nature 627, 778–782, 2024). -/
+/-- The `[[144, 12, 12]]` gross code of Bravyi et al. (Nature 627, 778–782, 2024).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/gross> -/
 def css : CSSCode ((ZMod 12 × ZMod 6) ⊕ (ZMod 12 × ZMod 6)) :=
   CSSCode.bivariateBicycle 12 6 A B
 

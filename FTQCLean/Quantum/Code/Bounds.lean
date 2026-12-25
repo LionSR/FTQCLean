@@ -205,41 +205,13 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 informal remark. The predicate here takes `t` as an argument and makes no choice. -/
 def IsDegenerateFor {X : ι → Type*} [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)]
     (Q : QCode (∀ i, X i)) (t : ℕ) : Prop :=
-  IsDegenerate Q (siteErrors X t : Set (Matrix (∀ i, X i) (∀ i, X i) ℂ))
+  IsDegenerate Q (ManyBody.weightAtMostOperators X t : Set (Matrix (∀ i, X i) (∀ i, X i) ℂ))
 
 end Register
 
 end QCode
 
 namespace Matrix
-
-section PiKronSpan
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*}
-
-omit [DecidableEq ι] in
-/-- Scalars factor out of a product operator: `⨂ i, c i • K i = (∏ i, c i) • ⨂ i, K i`. -/
-theorem piKron_smul {Y : ι → Type*} (c : ι → ℂ) (K : ∀ i, Matrix (X i) (Y i) ℂ) :
-    piKron (fun i ↦ c i • K i) = (∏ i, c i) • piKron K := by
-  ext x y
-  simp [Finset.prod_mul_distrib]
-
-variable [∀ i, DecidableEq (X i)]
-
-omit [DecidableEq ι] [∀ i, DecidableEq (X i)] in
-/-- The product operators span all operators on the register. -/
-theorem span_range_piKron [∀ i, Finite (X i)] :
-    Submodule.span ℂ (Set.range fun K : ∀ i, Matrix (X i) (X i) ℂ ↦ piKron K) = ⊤ := by
-  classical
-  have := fun i ↦ Fintype.ofFinite (X i)
-  refine eq_top_iff.mpr fun A _ ↦ ?_
-  rw [matrix_eq_sum_single A]
-  refine Submodule.sum_mem _ fun x _ ↦ Submodule.sum_mem _ fun y _ ↦ ?_
-  rw [show single x y (A x y) = A x y • single x y 1 by rw [smul_single, smul_eq_mul, mul_one],
-    Matrix.single_one_eq_piKron]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
-
-end PiKronSpan
 
 section BasisWithOne
 
@@ -301,28 +273,28 @@ variable {ι : Type*} [Fintype ι] {α β : Type*}
 
 /-- Expansion of a product operator in the product basis built from a basis `e` of the
 single-site matrices. -/
-theorem Matrix.piKron_eq_sum_basis [DecidableEq ι] [Fintype β] (e : Module.Basis β ℂ (Matrix α α ℂ))
-    (M : ι → Matrix α α ℂ) :
-    piKron M = ∑ s : ι → β, (∏ i, e.repr (M i) (s i)) • piKron fun i ↦ e (s i) := by
+theorem Matrix.piKronecker_eq_sum_basis [DecidableEq ι] [Fintype β]
+    (e : Module.Basis β ℂ (Matrix α α ℂ)) (M : ι → Matrix α α ℂ) :
+    piKronecker M = ∑ s : ι → β, (∏ i, e.repr (M i) (s i)) • piKronecker fun i ↦ e (s i) := by
   conv_lhs => rw [show M = fun i ↦ ∑ k, e.repr (M i) k • e k from
     funext fun i ↦ (e.sum_repr (M i)).symm]
-  rw [← piKron_sum]
-  simp only [piKron_smul]
+  rw [← sum_piKronecker]
+  simp only [piKronecker_pi_smul]
 
 /-- The products `⨂ i, e (s i)` of the members of a basis `e` of the single-site matrices are
 linearly independent. -/
-theorem Matrix.linearIndependent_piKron_basis [Finite α] [Finite β]
+theorem Matrix.linearIndependent_piKronecker_basis [Finite α] [Finite β]
     (e : Module.Basis β ℂ (Matrix α α ℂ)) :
-    LinearIndependent ℂ fun s : ι → β ↦ piKron fun i ↦ e (s i) := by
+    LinearIndependent ℂ fun s : ι → β ↦ piKronecker fun i ↦ e (s i) := by
   classical
   have := Fintype.ofFinite α
   have := Fintype.ofFinite β
   apply linearIndependent_of_top_le_span_of_card_eq_finrank
-  · rw [← span_range_piKron]
+  · rw [← span_range_piKronecker]
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨M, rfl⟩
     dsimp only
-    rw [piKron_eq_sum_basis e]
+    rw [piKronecker_eq_sum_basis e]
     exact Submodule.sum_mem _ fun s _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨s, rfl⟩)
   · rw [Fintype.card_fun, ← Module.finrank_eq_card_basis e]
     simp [Module.finrank_matrix, mul_pow]
@@ -378,23 +350,23 @@ theorem card_filter_card_ne_le [DecidableEq ι] [Fintype β] [DecidableEq β] (b
 
 /-- The `t`-site errors are spanned by the products of members of `Matrix.basisWithOne a₀` with
 at most `t` factors different from the identity. -/
-theorem siteErrors_eq_span_piKron_basisWithOne [DecidableEq ι] [Fintype α] [DecidableEq α]
+theorem siteErrors_eq_span_piKronecker_basisWithOne [DecidableEq ι] [Fintype α] [DecidableEq α]
     (a₀ : α) (t : ℕ) :
-    siteErrors (fun _ : ι ↦ α) t = Submodule.span ℂ (Set.range
+    ManyBody.weightAtMostOperators (fun _ : ι ↦ α) t = Submodule.span ℂ (Set.range
       fun s : {s : ι → α × α // (Finset.univ.filter fun i ↦ s i ≠ (a₀, a₀)).card ≤ t} ↦
-        piKron fun i ↦ Matrix.basisWithOne a₀ (s.val i)) := by
+        piKronecker fun i ↦ Matrix.basisWithOne a₀ (s.val i)) := by
   set e := Matrix.basisWithOne a₀
   apply le_antisymm
   · refine iSup_le fun S A hA ↦ ?_
-    obtain ⟨K, rfl⟩ := Matrix.isSupportedOn_iff_exists_placeOn.mp hA
+    obtain ⟨K, rfl⟩ := ManyBody.mem_supportedOperators_iff_exists_eq_place.mp hA
     clear hA
-    have hK : K ∈ Submodule.span ℂ (Set.range fun L ↦ piKron L) := by
-      rw [span_range_piKron]
+    have hK : K ∈ Submodule.span ℂ (Set.range fun L ↦ piKronecker L) := by
+      rw [span_range_piKronecker]
       trivial
     induction hK using Submodule.span_induction with
     | mem K hK =>
       obtain ⟨L, rfl⟩ := hK
-      rw [placeOn_piKron, piKron_eq_sum_basis e]
+      rw [ManyBody.place_piKronecker, piKronecker_eq_sum_basis e]
       refine Submodule.sum_mem _ fun s _ ↦ ?_
       by_cases hs : (Finset.univ.filter fun i ↦ s i ≠ (a₀, a₀)).card ≤ t
       · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨s, hs⟩, rfl⟩)
@@ -408,16 +380,17 @@ theorem siteErrors_eq_span_piKron_basisWithOne [DecidableEq ι] [Fintype α] [De
             Finsupp.single_apply, ite_eq_right (Ne.symm hi)]), zero_smul]
         exact zero_mem _
     | zero =>
-      rw [← zero_smul ℂ (0 : Matrix _ _ ℂ), placeOn_smul, zero_smul]
+      rw [← zero_smul ℂ (0 : Matrix _ _ ℂ), ManyBody.place_smul, zero_smul]
       exact zero_mem _
-    | add K L _ _ hK hL => rw [placeOn_add]; exact add_mem hK hL
-    | smul c K _ hK => rw [placeOn_smul]; exact Submodule.smul_mem _ _ hK
+    | add K L _ _ hK hL => rw [ManyBody.place_add]; exact add_mem hK hL
+    | smul c K _ hK => rw [ManyBody.place_smul]; exact Submodule.smul_mem _ _ hK
   · refine Submodule.span_le.mpr ?_
     rintro _ ⟨⟨s, hs⟩, rfl⟩
-    refine Matrix.IsSupportedOn.mem_siteErrors ?_ hs
-    have : (piKron fun i ↦ e (s i)) =
-        placeOn (Finset.univ.filter fun i ↦ s i ≠ (a₀, a₀)) (piKron fun v ↦ e (s v)) := by
-      rw [placeOn_piKron]
+    refine ManyBody.IsSupportedOn.mem_weightAtMostOperators ?_ hs
+    have : (piKronecker fun i ↦ e (s i)) =
+        ManyBody.place (Finset.univ.filter fun i ↦ s i ≠ (a₀, a₀))
+          (piKronecker fun v ↦ e (s v)) := by
+      rw [ManyBody.place_piKronecker]
       congr 1
       funext i
       split_ifs with h
@@ -425,7 +398,7 @@ theorem siteErrors_eq_span_piKron_basisWithOne [DecidableEq ι] [Fintype α] [De
       · rw [show s i = (a₀, a₀) by simpa using h, Matrix.basisWithOne_self]
     dsimp only
     rw [this]
-    exact isSupportedOn_placeOn _ _
+    exact ManyBody.place_mem_supportedOperators _
 
 end ProductBasis
 
@@ -437,14 +410,14 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : Type*} [Fintype α] [D
 `∑ j ≤ t, (n choose j) (q² - 1)^j` (Gottesman, proof of Theorem 7.2, p. 111, where the
 count is made with Pauli operators for `q = 2`). -/
 theorem finrank_siteErrors [Nonempty α] (t : ℕ) :
-    Module.finrank ℂ (siteErrors (fun _ : ι ↦ α) t) =
+    Module.finrank ℂ (ManyBody.weightAtMostOperators (fun _ : ι ↦ α) t) =
       ∑ j ∈ Finset.range (t + 1),
         (Fintype.card ι).choose j * (Fintype.card α ^ 2 - 1) ^ j := by
   obtain ⟨a₀⟩ := ‹Nonempty α›
-  rw [siteErrors_eq_span_piKron_basisWithOne a₀, finrank_span_eq_card
+  rw [siteErrors_eq_span_piKronecker_basisWithOne a₀, finrank_span_eq_card
     (b := fun s : {s : ι → α × α // (Finset.univ.filter fun i ↦ s i ≠ (a₀, a₀)).card ≤ t} ↦
-      piKron fun i ↦ Matrix.basisWithOne a₀ (s.val i))
-    ((Matrix.linearIndependent_piKron_basis _).comp _ Subtype.val_injective),
+      piKronecker fun i ↦ Matrix.basisWithOne a₀ (s.val i))
+    ((Matrix.linearIndependent_piKronecker_basis _).comp _ Subtype.val_injective),
     card_filter_card_ne_le, Fintype.card_prod, sq]
 
 end Count

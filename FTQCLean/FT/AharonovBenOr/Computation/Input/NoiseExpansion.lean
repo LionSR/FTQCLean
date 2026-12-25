@@ -148,7 +148,7 @@ theorem Corrects.input_error [Fintype O]
     (hk : 0 < k) (u : Net G J A B) (hu : Completed D (front u))
     (hn : (executed P L R r u).events.Nodup) (a : Wire A Q) (f : Wire B Q → O)
     (d : Hardware G (Occurrence P L R r u)) (hd : d.Close (limit m)) :
-    statDist (measured P L R r u a f d) (expected u a f) ≤
+    totalVariationDistance (measured P L R r u a f d) (expected u a f) ≤
       (1 / 2) * ((1 + rate m k (limit m) r) ^ Fintype.card ((J ⊕ A) ⊕ B) - 1) := by
   refine Net.noisy_error (locate P L R r u) (once P L R r u) hk (physical P L R r u)
     (physical_numbered P L R hn).once d hd (density (repetition S r a)) ?_ _ (expected u a f)

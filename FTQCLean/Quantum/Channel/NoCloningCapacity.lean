@@ -319,18 +319,18 @@ theorem isTP_symmExtPow {Γ : KrausFamily α (β × β)} (hΓ : Γ.IsTP) (n : �
 omit [Fintype α] [DecidableEq α] [DecidableEq β] in
 /-- The partial trace of a regrouped product operator is the product of the partial traces. -/
 theorem partialTraceRight_submatrix_piKron {n : ℕ} (A : Fin n → Matrix (β × β) (β × β) ℂ) :
-    partialTraceRight ((piKron A).submatrix (pairsEquiv β n).symm (pairsEquiv β n).symm) =
-      piKron fun i ↦ partialTraceRight (A i) := by
+    partialTraceRight ((piKronecker A).submatrix (pairsEquiv β n).symm (pairsEquiv β n).symm) =
+      piKronecker fun i ↦ partialTraceRight (A i) := by
   ext b b'
-  simp only [partialTraceRight_apply, submatrix_apply, piKron_apply]
+  simp only [partialTraceRight_apply, submatrix_apply, piKronecker_apply]
   exact (Fintype.prod_sum fun i c ↦ A i (b i, c) (b' i, c)).symm
 
 omit [Fintype α] [DecidableEq α] [DecidableEq β] in
 theorem partialTraceLeft_submatrix_piKron {n : ℕ} (A : Fin n → Matrix (β × β) (β × β) ℂ) :
-    partialTraceLeft ((piKron A).submatrix (pairsEquiv β n).symm (pairsEquiv β n).symm) =
-      piKron fun i ↦ partialTraceLeft (A i) := by
+    partialTraceLeft ((piKronecker A).submatrix (pairsEquiv β n).symm (pairsEquiv β n).symm) =
+      piKronecker fun i ↦ partialTraceLeft (A i) := by
   ext b b'
-  simp only [partialTraceLeft_apply, submatrix_apply, piKron_apply]
+  simp only [partialTraceLeft_apply, submatrix_apply, piKronecker_apply]
   exact (Fintype.prod_sum fun i c ↦ A i (c, b i) (c, b' i)).symm
 
 omit [DecidableEq β] in
@@ -342,16 +342,18 @@ theorem IsSymmExt.pow {Γ : KrausFamily α (β × β)} {N : KrausFamily α β} (
   refine ⟨isTP_symmExtPow h.isTP n, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
   · have := IndependentNoise.linearMap_ext_single (L := ptRightLM ∘ₗ (symmExtPow Γ n).map)
       (L' := (N.tensorPow n).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPow, Matrix.single_one_eq_piKron,
-          KrausFamily.tensorPow, KrausFamily.map_pi_piKron,
-          partialTraceRight_submatrix_piKron, KrausFamily.tensorPow, KrausFamily.map_pi_piKron]
+        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPow, Matrix.single_eq_piKronecker,
+          KrausFamily.tensorPow, ManyBody.map_prodFamily_piKronecker,
+          partialTraceRight_submatrix_piKron, KrausFamily.tensorPow,
+              ManyBody.map_prodFamily_piKronecker]
         simp only [h.left]
     exact congrArg (· ρ) this
   · have := IndependentNoise.linearMap_ext_single (L := ptLeftLM ∘ₗ (symmExtPow Γ n).map)
       (L' := (N.tensorPow n).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPow, Matrix.single_one_eq_piKron,
-          KrausFamily.tensorPow, KrausFamily.map_pi_piKron,
-          partialTraceLeft_submatrix_piKron, KrausFamily.tensorPow, KrausFamily.map_pi_piKron]
+        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPow, Matrix.single_eq_piKronecker,
+          KrausFamily.tensorPow, ManyBody.map_prodFamily_piKronecker,
+          partialTraceLeft_submatrix_piKron, KrausFamily.tensorPow,
+              ManyBody.map_prodFamily_piKronecker]
         simp only [h.right]
     exact congrArg (· ρ) this
 
@@ -741,7 +743,8 @@ theorem isSymmExt_clonerExt : IsSymmExt clonerExt (depolarizingChannel (1 / 4)) 
   have hw : ∀ _ : ZMod 2, (0 : ℝ) ≤ 1 / 6 := fun _ ↦ by norm_num
   refine ⟨isTP_mixture_of_sum hw ?_, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
   · refine qubit_ext ?_ ?_ ?_ ?_ <;>
-      simp [clonerOp, Matrix.mul_apply, sum_zmod_two, Fintype.sum_prod_type, Matrix.sum_apply] <;>
+      simp [clonerOp, Matrix.mul_apply, F2.sum_eq, Fintype.sum_prod_type,
+          Matrix.sum_apply] <;>
       norm_num
   all_goals
     rw [clonerExt]
@@ -752,16 +755,16 @@ theorem isSymmExt_clonerExt : IsSymmExt clonerExt (depolarizingChannel (1 / 4)) 
       (by norm_num) ρ
     refine qubit_ext ?_ ?_ ?_ ?_
     · rw [h00]
-      simp [clonerOp, Matrix.mul_apply, sum_zmod_two, Matrix.sum_apply]
+      simp [clonerOp, Matrix.mul_apply, F2.sum_eq, Matrix.sum_apply]
       ring
     · rw [h01]
-      simp [clonerOp, Matrix.mul_apply, sum_zmod_two, Matrix.sum_apply]
+      simp [clonerOp, Matrix.mul_apply, F2.sum_eq, Matrix.sum_apply]
       ring
     · rw [h10]
-      simp [clonerOp, Matrix.mul_apply, sum_zmod_two, Matrix.sum_apply]
+      simp [clonerOp, Matrix.mul_apply, F2.sum_eq, Matrix.sum_apply]
       ring
     · rw [h11]
-      simp [clonerOp, Matrix.mul_apply, sum_zmod_two, Matrix.sum_apply]
+      simp [clonerOp, Matrix.mul_apply, F2.sum_eq, Matrix.sum_apply]
       ring
 
 /-- The qubit vector with components `a`, `b`. -/
@@ -800,7 +803,7 @@ theorem isSymmExt_pauliFlipExt : IsSymmExt pauliFlipExt (depolarizingChannel 1) 
   have hw : ∀ j, 0 ≤ pauliWeight j := fun j ↦ by fin_cases j <;> simp [pauliWeight]
   refine ⟨isTP_mixture_of_sum hw ?_, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
   · refine qubit_ext ?_ ?_ ?_ ?_ <;>
-      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, sum_zmod_two,
+      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, F2.sum_eq,
         Fintype.sum_prod_type, Matrix.sum_apply, Fin.sum_univ_succ, Complex.ext_iff] <;>
       norm_num
   all_goals
@@ -812,25 +815,25 @@ theorem isSymmExt_pauliFlipExt : IsSymmExt pauliFlipExt (depolarizingChannel 1) 
       (by norm_num) ρ
     refine qubit_ext ?_ ?_ ?_ ?_
     · rw [h00]
-      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, sum_zmod_two,
+      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, F2.sum_eq,
         Matrix.sum_apply, Fin.sum_univ_succ]
       ring_nf
       simp only [Complex.I_sq]
       ring
     · rw [h01]
-      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, sum_zmod_two,
+      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, F2.sum_eq,
         Matrix.sum_apply, Fin.sum_univ_succ]
       ring_nf
       simp only [Complex.I_sq]
       ring
     · rw [h10]
-      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, sum_zmod_two,
+      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, F2.sum_eq,
         Matrix.sum_apply, Fin.sum_univ_succ]
       ring_nf
       simp only [Complex.I_sq]
       ring
     · rw [h11]
-      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, sum_zmod_two,
+      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, F2.sum_eq,
         Matrix.sum_apply, Fin.sum_univ_succ]
       ring_nf
       simp only [Complex.I_sq]

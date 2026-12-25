@@ -42,7 +42,8 @@ theorem tvDist_delta {α : Type*} [Fintype α] [DecidableEq α] {μ : α → ℝ
       rw [delta_self, abs_of_nonpos (by linarith)]
       ring
     · rw [delta_of_ne hx, sub_zero, abs_of_nonneg (hμ.nonneg x), add_zero]
-  simp only [tvDist, h, sum_add_distrib, hμ.sum_eq_one, sum_ite_eq', mem_univ, ↓reduceIte]
+  simp only [tvDist, totalVariationDistance_eq_half_mul, h, sum_add_distrib, hμ.sum_eq_one,
+    sum_ite_eq', mem_univ, ↓reduceIte]
   ring
 
 variable {Q D O : Type} [Fintype Q] [DecidableEq Q] [Fintype D] [Fintype O] [DecidableEq D]

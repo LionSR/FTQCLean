@@ -8,7 +8,7 @@ import FTQCLean.Binary.PeelingML
 import FTQCLean.Binary.UnionFindRadius
 
 /-!
-# Peeling and union-find decoding of the toric code
+# Peeling decoding of the toric code
 
 The toric code of the library (`toricCode L hL`, vertex boundary `Toric.boundary`) is the
 surface code of the periodic square lattice, the setting of Delfosse–Zémor and

@@ -104,14 +104,15 @@ def Idle (s : Finset I) (r : I → Y) : Prop :=
 def LaneRule (s : Finset I) (K : Matrix (I → X) (I → X) ℂ →ₗ[ℂ]
     Matrix (I → X × Bundle I Y) (I → X × Bundle I Y) ℂ) : Prop :=
   ∀ x : I → Matrix X X ℂ, (∀ i ∈ s, x i = 1) →
-    K (Matrix.piKron x) = Matrix.piKron fun i => (decisionLane L M f i).pull (x i)
+    K (Matrix.piKronecker x) = Matrix.piKronecker fun i => (decisionLane L M f i).pull (x i)
 
 /-- Columns outside `s` copy their letters; the others are arbitrary unital maps. -/
 def ForkRule (s : Finset I) (K : Matrix (I → X × Bundle I Y) (I → X × Bundle I Y) ℂ →ₗ[ℂ]
     Matrix (I → X × Y) (I → X × Y) ℂ) : Prop :=
   ∃ E : I → Matrix (X × Bundle I Y) (X × Bundle I Y) ℂ →ₗ[ℂ] Matrix (X × Y) (X × Y) ℂ,
     (∀ i, E i 1 = 1) ∧ (∀ i ∉ s, ∀ z a b, E i z a b = z (a.1, identical I a.2)
-      (b.1, identical I b.2)) ∧ ∀ z, K (Matrix.piKron z) = Matrix.piKron fun i => E i (z i)
+      (b.1, identical I b.2)) ∧ ∀ z, K (Matrix.piKronecker z) = Matrix.piKronecker fun i => E i (z
+          i)
 
 omit [DecidableEq Y] in
 theorem laneRule_pull (s : Finset I) : LaneRule L M f s (privateBank L M f).program.pull :=
@@ -190,14 +191,14 @@ def cutLane (x : I → Matrix X X ℂ) (T : I → Bundle I Y) (i : I) : Matrix X
 
 theorem lanes_split (k : I → Matrix (X × Bundle I Y) (X × Bundle I Y) ℂ) (x : I → Matrix X X ℂ)
     (hk : ∀ i a b, k i a b = if a.2 = b.2 then x i (f i a.2.2 a.1) (f i a.2.2 b.1) else 0) :
-    (Matrix.piKron k).submatrix handed handed =
-      ∑ T : I → Bundle I Y, Matrix.piKron fun i =>
+    (Matrix.piKronecker k).submatrix handed handed =
+      ∑ T : I → Bundle I Y, Matrix.piKronecker fun i =>
         cutLane (f := f) x T i ⊗ₖ Matrix.single (T i) (T i) (1 : ℂ) := by
   ext u v
-  rw [Matrix.sum_apply, Matrix.submatrix_apply, Matrix.piKron_apply]
+  rw [Matrix.sum_apply, Matrix.submatrix_apply, Matrix.piKronecker_apply]
   by_cases h : ∀ i, (u i).2 = (v i).2
   · rw [Finset.sum_eq_single fun i => (u i).2]
-    · rw [Matrix.piKron_apply]
+    · rw [Matrix.piKronecker_apply]
       refine prod_congr rfl fun i _ => ?_
       have h' : (handed u i).2 = (handed v i).2 := by
         refine Prod.ext ?_ (funext fun j => ?_)
@@ -209,7 +210,7 @@ theorem lanes_split (k : I → Matrix (X × Bundle I Y) (X × Bundle I Y) ℂ) (
       rfl
     · intro T _ hT
       obtain ⟨i, hi⟩ := Function.ne_iff.mp hT
-      rw [Matrix.piKron_apply]
+      rw [Matrix.piKronecker_apply]
       refine prod_eq_zero (mem_univ i) ?_
       rw [Matrix.kroneckerMap_apply, Matrix.single_apply, ite_eq_right (fun h => hi h.1), mul_zero]
     simp
@@ -227,16 +228,17 @@ theorem lanes_split (k : I → Matrix (X × Bundle I Y) (X × Bundle I Y) ℂ) (
   intro T _
   push Not at h
   obtain ⟨i, hi⟩ := h
-  rw [Matrix.piKron_apply]
+  rw [Matrix.piKronecker_apply]
   refine prod_eq_zero (mem_univ i) ?_
   rw [Matrix.kroneckerMap_apply, Matrix.single_apply,
     ite_eq_right (fun h => hi (h.1.symm.trans h.2)), mul_zero]
 
 omit [Fintype Y] [DecidableEq Y] in
 theorem tensor_total {Z W : Type} [Fintype Z] (g : I → Z → Matrix W W ℂ) :
-    ∑ T : I → Z, Matrix.piKron (fun i => g i (T i)) = Matrix.piKron fun i => ∑ t, g i t := by
+    ∑ T : I → Z, Matrix.piKronecker (fun i => g i (T i)) = Matrix.piKronecker fun i => ∑ t, g i t :=
+        by
   ext u v
-  simp only [Matrix.sum_apply, Matrix.piKron_apply, Fintype.prod_sum]
+  simp only [Matrix.sum_apply, Matrix.piKronecker_apply, Fintype.prod_sum]
 
 variable [Fintype X] [DecidableEq X] [Nonempty I] {L : Layout (fieldPorts p) X}
   {M : Layout (fieldPorts p) Y} [Occupied L] [Occupied M] {s : Finset I}
@@ -249,13 +251,13 @@ theorem feed_rule {F : Matrix (I → X) (I → X) ℂ →ₗ[ℂ]
     (hF : LaneRule L M f s F) (hK : ForkRule s K) {x : I → Matrix X X ℂ}
     (hx : ∀ i ∈ s, x i = 1) {B : Matrix (I → X × Y) J ℂ}
     (hB : ∀ u j, B u j ≠ 0 → Idle f s fun i => (u i).2) :
-    K ((F (Matrix.piKron x)).submatrix handed handed) * B =
-      Matrix.piKron (fun i => x i ⊗ₖ (1 : Matrix Y Y ℂ)) * B := by
+    K ((F (Matrix.piKronecker x)).submatrix handed handed) * B =
+      Matrix.piKronecker (fun i => x i ⊗ₖ (1 : Matrix Y Y ℂ)) * B := by
   obtain ⟨E, h1, hc, hE⟩ := hK
   rw [hF x hx, lanes_split _ x fun i a b => lane_pull L M f i (x i) a b, map_sum]
-  have hT : ∀ T : I → Bundle I Y, K (Matrix.piKron fun i =>
+  have hT : ∀ T : I → Bundle I Y, K (Matrix.piKronecker fun i =>
       cutLane (f := f) x T i ⊗ₖ Matrix.single (T i) (T i) (1 : ℂ)) * B =
-        Matrix.piKron (fun i => E i (x i ⊗ₖ Matrix.single (T i) (T i) (1 : ℂ))) * B := by
+        Matrix.piKronecker (fun i => E i (x i ⊗ₖ Matrix.single (T i) (T i) (1 : ℂ))) * B := by
     intro T
     rw [hE]
     ext u j
@@ -264,7 +266,7 @@ theorem feed_rule {F : Matrix (I → X) (I → X) ℂ →ₗ[ℂ]
     by_cases hb : B v j = 0
     · rw [hb, mul_zero, mul_zero]
     congr 1
-    rw [Matrix.piKron_apply, Matrix.piKron_apply]
+    rw [Matrix.piKronecker_apply, Matrix.piKronecker_apply]
     by_cases ht : ∀ i ∉ s, T i = identical I (v i).2
     · refine prod_congr rfl fun i _ => ?_
       suffices h : cutLane (f := f) x T i = x i by rw [h]
@@ -311,7 +313,7 @@ def FeedRule (s : Finset I) (K : Matrix (I → X) (I → X) ℂ →ₗ[ℂ]
     Matrix (I → X × Y) (I → X × Y) ℂ) : Prop :=
   ∀ x : I → Matrix X X ℂ, (∀ i ∈ s, x i = 1) → ∀ B : Matrix (I → X × Y) J ℂ,
     (∀ u j, B u j ≠ 0 → Idle f s fun i => (u i).2) →
-      K (Matrix.piKron x) * B = Matrix.piKron (fun i => x i ⊗ₖ (1 : Matrix Y Y ℂ)) * B
+      K (Matrix.piKronecker x) * B = Matrix.piKronecker (fun i => x i ⊗ₖ (1 : Matrix Y Y ℂ)) * B
 
 variable (L M)
 

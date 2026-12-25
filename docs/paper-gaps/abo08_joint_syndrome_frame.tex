@@ -1,0 +1,32 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Joint coded range via a shared syndrome frame (\S7.5, Lemma 8(2)
+in the preprint)}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\paragraph{Joint coded range via a shared syndrome frame (\S7.5, Lemma 8(2)
+in the preprint).}
+For a frame labeled by $L\times(X\times Z)$, a reset of $X$ retains $L$ and
+$Z$; a reset of $Z$ retains $L$ and $X$. Applying both, in either order, gives
+the same map as tracing out the pair of reports and re-encoding at the two
+target syndromes. The surviving logical block is the sum over the joint
+report table. No independence is assumed and no report is discarded.
+The result is transported through a supplied unitary, including that unitary
+tensored with the identity on any finite untouched reference.
+Thus a joint syndrome frame gives a sufficient mathematical contract for
+arbitrary-input coded range, not merely a guarantee on inputs near a codeword.
+
+\emph{Still open:} construct the actual polynomial CSS frame with the
+paper's normalizations, then identify each scheduled recovery half with the
+corresponding report reset or establish the same range by a direct argument.
+The equivalence does not follow from separate bounded-radius decoder
+contracts. Faulty spread, target preparation, and the recursive
+working-period argument remain separate obligations.
+
+\end{document}

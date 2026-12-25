@@ -116,7 +116,7 @@ theorem Installed.certified (hi : Installed D a L k j u z)
   refine ⟨charge_total hp hb, Launch.Simulates.physical ?_⟩
   intro b O _ _ f
   apply (hy b O f).transfer (δ := 0)
-  · simp [statDist]
+  · simp [totalVariationDistance]
   rw [add_zero]
   exact hp.local _ _
 

@@ -374,9 +374,9 @@ record), the outcome distribution is within `T p_loc (p / p_loc) ^ (2 ^ l)` of t
 theorem atower_statDist_le (X : APlaced A) {r₀ : ℕ} (h0 : RangeOK X.pos X.lv.B.prog r₀) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate (localConst r₀) 1) (l : ℕ)
     (ν : AdvNoise (anoisy (atower X l).lv (atower X l).good) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (anoisy X.lv X.good).ideal ≤ Fintype.card X.lv.B.L *
+    totalVariationDistance ν.out (anoisy X.lv X.good).ideal ≤ Fintype.card X.lv.B.L *
       (thresholdRate (localConst r₀) 1 * (p / thresholdRate (localConst r₀) 1) ^ (2 ^ l)) := by
-  have h := statDist_le_thresholdRate_pow (Loc := fun k => (atower X k).lv.B.L)
+  have h := tvDist_le_thresholdRate_pow (Loc := fun k => (atower X k).lv.B.L)
     (fun k => anoisy (atower X k).lv (atower X k).good) (localConst_pos r₀) one_ne_zero hp0 hp
     (fun k q hq _ => (aRed X k).levelReduces fun L => ?_) l ν hν
   · simp only [Nat.reduceAdd] at h
@@ -399,7 +399,7 @@ decoding the logical record in time order and applying the gates chosen on it. -
 theorem atower_physLaw_statDist_le (X : APlaced A) {r₀ : ℕ} (h0 : RangeOK X.pos X.lv.B.prog r₀)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate (localConst r₀) 1) (l : ℕ)
     (ν : AdvNoise (snoisy (atower X l).lv.B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (atower X l).lv.physLaw (ν.real i).val x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (atower X l).lv.physLaw (ν.real i).val x)
         (anoisy X.lv X.good).ideal ≤ Fintype.card X.lv.B.L *
       (thresholdRate (localConst r₀) 1 * (p / thresholdRate (localConst r₀) 1) ^ (2 ^ l)) := by
   have hg := (atower X l).good
@@ -469,7 +469,8 @@ nearest neighbours of two lines (`isNN_localized`, `isNN_atower`). -/
 theorem localize_adaptive_statDist_le (pos : A.C.Q → Fin N) (hpos : Function.Injective pos)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 708971684445) (l : ℕ)
     (ν : AdvNoise (snoisy (atower (localized A pos) l).lv.B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (atower (localized A pos) l).lv.physLaw (ν.real i).val x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (atower (localized A pos) l).lv.physLaw (ν.real
+        i).val x)
         A.bornLaw ≤ Fintype.card (localized A pos).lv.B.L *
       (1 / 708971684445 * (p / (1 / 708971684445)) ^ (2 ^ l)) := by
   have h := atower_physLaw_statDist_le (localized A pos) (rangeOK_localized pos) hp0
@@ -482,7 +483,7 @@ theorem localize_adaptive_toleratesRate (pos : A.C.Q → Fin N) (hpos : Function
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p < 1 / 708971684445) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (anoisy (atower (localized A pos) l).lv (atower (localized A pos) l).good) I,
-        (∀ L, ν.rate L ≤ p) → statDist ν.out A.bornLaw ≤ ε := by
+        (∀ L, ν.rate L ≤ p) → totalVariationDistance ν.out A.bornLaw ≤ ε := by
   set θ : ℝ := 1 / 708971684445 with hθ
   have hθ0 : 0 < θ := by norm_num [hθ]
   have hq : p / θ < 1 := (div_lt_one hθ0).mpr hp
@@ -518,7 +519,7 @@ theorem ffZ_localize :
       ∀ ν : AdvNoise (anoisy (atower (localized ffZ id) l).lv
         (atower (localized ffZ id) l).good) Unit,
         (∀ L, ν.rate L ≤ 1 / 10 ^ 12) →
-        statDist ν.out (fun b : Bool => if b then (0 : ℝ) else 1) ≤ ε := by
+        totalVariationDistance ν.out (fun b : Bool => if b then (0 : ℝ) else 1) ≤ ε := by
   have h := localize_adaptive_toleratesRate (A := ffZ) (I := Unit) (N := 2) id
     Function.injective_id (p := 1 / 10 ^ 12) (by norm_num) (by norm_num)
   rwa [ffZ_bornLaw] at h

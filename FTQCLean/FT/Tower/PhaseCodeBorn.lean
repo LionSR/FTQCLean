@@ -370,7 +370,7 @@ the ideal quantum circuit `C`. No hypothesis on the levels. -/
 theorem phaseCode_born_statDist_le (C : Circuit Out) (hC : PrepFirst ∅ C.prog) {pZ pX : ℝ}
     (hZ : 0 ≤ pZ) (hX : 0 ≤ pX) (hreg : failBound 51 1 pZ pX ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (qbiased (phaseTowerQ C l)) I) (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist ν.out (C.bornLaw 0) ≤
+    totalVariationDistance ν.out (C.bornLaw 0) ≤
       Fintype.card C.L * (towerThreshold * (failBound 51 1 pZ pX / towerThreshold) ^ (2 ^ l)) := by
   set R := phaseReductionQ (towerQ C l) (prepFirst_towerQ C hC l)
   have hf : 0 ≤ failBound 51 1 pZ pX := by unfold failBound; positivity
@@ -389,7 +389,7 @@ theorem toleratesRate_phaseCode_born (C : Circuit Out) (hC : PrepFirst ∅ C.pro
     (hZ : 0 ≤ pZ) (hX : 0 ≤ pX) (hreg : failBound 51 1 pZ pX < towerThreshold) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (qbiased (phaseTowerQ C l)) I,
-        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out (C.bornLaw 0) ≤ ε := by
+        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → totalVariationDistance ν.out (C.bornLaw 0) ≤ ε := by
   have hf : 0 ≤ failBound 51 1 pZ pX := by unfold failBound; positivity
   have h := toleratesRate_of_bottom (Loc := fun k => (towerQ C k).L) (I := I)
     (fun k => qnoisy (towerQ C k)) (fun k => qbiased (phaseTowerQ C k))
@@ -404,7 +404,7 @@ distribution of every level `l` gives `(0, 0)` and `(1, 1)` probability `1 / 2` 
 `5 p_th (p_b / p_th) ^ (2 ^ l)` with `p_b = C(51, 2) 10⁻¹⁰ < p_th`. -/
 theorem bell_phaseCode_born (l : ℕ) (ν : AdvNoise (qbiased (phaseTowerQ bell l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate (1 / 100000) 0 x) :
-    statDist ν.out (fun x : Bool × Bool => if x.1 = x.2 then 1 / 2 else 0) ≤
+    totalVariationDistance ν.out (fun x : Bool × Bool => if x.1 = x.2 then 1 / 2 else 0) ≤
       5 * (towerThreshold * (failBound 51 1 (1 / 100000) 0 / towerThreshold) ^ (2 ^ l)) := by
   have h := phaseCode_born_statDist_le bell prepFirst_bell (by norm_num) le_rfl
     exists_rate_above_steane.2.le l ν hν

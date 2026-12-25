@@ -1279,3 +1279,20 @@ theorem constant_overhead_with_factories {F : ConstantOverhead.GoodLDPCFamily}
 end Factories
 
 end ConstantOverheadCircuit
+
+namespace CircuitMemory
+
+open ConstantOverheadCircuit
+
+/-- Equality of locations is decidable (stated once, so that instance search stays small for
+nested qubit types such as those of hypergraph products). -/
+instance instDecidableEqExtLoc (Q C : Type*) [DecidableEq Q] [DecidableEq C] (L T : ℕ) :
+    DecidableEq (ExtLoc Q C L T) :=
+  inferInstanceAs (DecidableEq ((Q × Fin (L + 1) × Fin T) ⊕ (C × Fin T) ⊕ Q))
+
+/-- The locations form a finite type. -/
+instance instFintypeExtLoc (Q C : Type*) [Fintype Q] [Fintype C] (L T : ℕ) :
+    Fintype (ExtLoc Q C L T) :=
+  inferInstanceAs (Fintype ((Q × Fin (L + 1) × Fin T) ⊕ (C × Fin T) ⊕ Q))
+
+end CircuitMemory

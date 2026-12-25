@@ -724,13 +724,14 @@ theorem readout_le (T : (B × Address m r → Mode) → O → ℝ) (hk : 0 < k)
     (hδ : ∀ i, 2 * δ i ≤ limit m) (ht : ∀ x, IsProbDist (T x))
     (h₀ : classify k (∅ : Finset (B × Address m r)) = ∅)
     (u : O → ℝ) (hg : ∀ F, classify k F = ∅ → T (mask (fun _ => .actual) F) = u) :
-    statDist (T (fun _ => .actual)) u ≤
+    totalVariationDistance (T (fun _ => .actual)) u ≤
       (1 / 2) * ((1 + rate m k (limit m) r) ^ Fintype.card B - 1) := by
   have hw := bounded_of_difference T (variation O) h hd (limit_pos m).le zero_le_one hδ
     variation_le (fun x => (variation_prob (ht x)).le)
   have he := error_expansion T (fun _ => .actual) (fun F => (classify k F).Nonempty)
     (fun _ _ hFG hh => hh.mono (classify_mono hFG)) (by simp [h₀]) u
     (fun F hF => hg F (not_nonempty_iff_eq_empty.mp hF))
+  rw [totalVariationDistance_eq_half_mul]
   change (1 / 2 : ℝ) * (variation O).size (T (fun _ => .actual) - u) ≤ _
   rw [he, ← push_sum _ _ Finset.Nonempty]
   apply mul_le_mul_of_nonneg_left _ (by norm_num)

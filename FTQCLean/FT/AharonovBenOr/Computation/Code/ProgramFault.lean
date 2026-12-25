@@ -249,31 +249,32 @@ namespace Batch
 /-- Observables on the rows pull back row by row, and a fault affects one row. -/
 structure Local {P : I → Program G L M} (b : Batch P t) : Prop where
   pull : ∀ x : I → Matrix Y Y ℂ,
-    b.program.pull (Matrix.piKron x) = Matrix.piKron fun i => (P i).pull (x i)
+    b.program.pull (Matrix.piKronecker x) = Matrix.piKronecker fun i => (P i).pull (x i)
   hit : ∀ K, b.program.Hit K → ∃ j F, (P j).Hit F ∧ ∀ x : I → Matrix Y Y ℂ,
-    K (Matrix.piKron x) = Matrix.piKron fun i => if i = j then F (x i) else (P i).pull (x i)
+    K (Matrix.piKronecker x) = Matrix.piKronecker fun i => if i = j then F (x i) else (P i).pull (x
+        i)
   spot : ∀ S, b.program.Spot S → ∃ j S', (P j).Spot S' ∧ ∀ F ∈ S, ∃ a : I → Matrix Y X ℂ,
-    (∀ i, i ≠ j → (P i).act 0 (a i)) ∧ a j ∈ S' ∧ F = Matrix.piKron a
+    (∀ i, i ≠ j → (P i).act 0 (a i)) ∧ a j ∈ S' ∧ F = Matrix.piKronecker a
 
 theorem single_local (P : Unit → Program G L M) (ht : ∀ i, (P i).time = t) :
     (single P ht).Local where
   pull x := by
     refine (pull_route _ _ _ _).trans ?_
     ext a b
-    simp only [Matrix.submatrix_apply, Matrix.piKron_apply, Fintype.prod_unique]
+    simp only [Matrix.submatrix_apply, Matrix.piKronecker_apply, Fintype.prod_unique]
     refine congrArg (fun R => (P ()).pull R (a ()) (b ())) ?_
     ext c d
-    simp only [Matrix.submatrix_apply, Matrix.piKron_apply, Fintype.prod_unique]
+    simp only [Matrix.submatrix_apply, Matrix.piKronecker_apply, Fintype.prod_unique]
     rfl
   hit K hk := by
     obtain ⟨F, hf, hr⟩ := hk.route
     refine ⟨(), F, hf, fun x => ?_⟩
     rw [hr]
     ext a b
-    simp only [Matrix.submatrix_apply, Matrix.piKron_apply, Fintype.prod_unique, ite_true]
+    simp only [Matrix.submatrix_apply, Matrix.piKronecker_apply, Fintype.prod_unique, ite_true]
     refine congrArg (fun R => F R (a ()) (b ())) ?_
     ext c d
-    simp only [Matrix.submatrix_apply, Matrix.piKron_apply, Fintype.prod_unique]
+    simp only [Matrix.submatrix_apply, Matrix.piKronecker_apply, Fintype.prod_unique]
     rfl
   spot S hs := by
     obtain ⟨S', hs', h⟩ := hs.route
@@ -281,21 +282,22 @@ theorem single_local (P : Unit → Program G L M) (ht : ∀ i, (P i).time = t) :
     obtain ⟨a, ha, rfl⟩ := h F hF
     refine ⟨fun _ => a, fun i hi => (hi rfl).elim, ha, ?_⟩
     ext x y
-    rw [Matrix.piKron_apply, Fintype.prod_unique]
+    rw [Matrix.piKronecker_apply, Fintype.prod_unique]
     rfl
 
 theorem append_tensor (x : I ⊕ J → Matrix Y X ℂ) :
-    (Matrix.piKron x).submatrix (Wiring.append I J M).basis.symm (Wiring.append I J L).basis.symm =
-      Matrix.piKron (fun i => x (.inl i)) ⊗ₖ Matrix.piKron fun j => x (.inr j) := by
+    (Matrix.piKronecker x).submatrix (Wiring.append I J M).basis.symm (Wiring.append I J
+        L).basis.symm =
+      Matrix.piKronecker (fun i => x (.inl i)) ⊗ₖ Matrix.piKronecker fun j => x (.inr j) := by
   ext a b
-  rw [Matrix.submatrix_apply, Matrix.piKron_apply, Fintype.prod_sum_type]
+  rw [Matrix.submatrix_apply, Matrix.piKronecker_apply, Fintype.prod_sum_type]
   rfl
 
 theorem append_join (x : I ⊕ J → Matrix Y X ℂ) :
-    (Matrix.piKron (fun i => x (.inl i)) ⊗ₖ Matrix.piKron fun j => x (.inr j)).submatrix
-      (Wiring.append I J M).basis (Wiring.append I J L).basis = Matrix.piKron x := by
+    (Matrix.piKronecker (fun i => x (.inl i)) ⊗ₖ Matrix.piKronecker fun j => x (.inr j)).submatrix
+      (Wiring.append I J M).basis (Wiring.append I J L).basis = Matrix.piKronecker x := by
   ext a b
-  rw [Matrix.piKron_apply, Fintype.prod_sum_type]
+  rw [Matrix.piKronecker_apply, Fintype.prod_sum_type]
   rfl
 
 theorem Local.pair {P : I ⊕ J → Program G L M} {u : Batch (fun i => P (.inl i)) t}
@@ -344,17 +346,19 @@ theorem Local.pair {P : I ⊕ J → Program G L M} {u : Batch (fun i => P (.inl 
     exact ha' i fun h => hi (congrArg _ h)
 
 theorem reindex_tensor (e : I ≃ J) (x : I → Matrix Y X ℂ) :
-    (Matrix.piKron x).submatrix (Wiring.reindex e M).basis.symm (Wiring.reindex e L).basis.symm =
-      Matrix.piKron fun j => x (e.symm j) := by
+    (Matrix.piKronecker x).submatrix (Wiring.reindex e M).basis.symm (Wiring.reindex e L).basis.symm
+        =
+      Matrix.piKronecker fun j => x (e.symm j) := by
   ext a b
-  rw [Matrix.submatrix_apply, Matrix.piKron_apply, Matrix.piKron_apply, ← Equiv.prod_comp e]
+  rw [Matrix.submatrix_apply, Matrix.piKronecker_apply, Matrix.piKronecker_apply, ← Equiv.prod_comp
+      e]
   refine prod_congr rfl fun i _ => ?_
   rw [Equiv.symm_apply_apply]
   rfl
 
 theorem reindex_join (e : I ≃ J) (x : I → Matrix Y X ℂ) :
-    (Matrix.piKron fun j => x (e.symm j)).submatrix (Wiring.reindex e M).basis
-      (Wiring.reindex e L).basis = Matrix.piKron x := by
+    (Matrix.piKronecker fun j => x (e.symm j)).submatrix (Wiring.reindex e M).basis
+      (Wiring.reindex e L).basis = Matrix.piKronecker x := by
   rw [← reindex_tensor (L := L) (M := M), Matrix.submatrix_submatrix]
   ext a b
   simp only [Matrix.submatrix_apply, Function.comp, Equiv.symm_apply_apply]

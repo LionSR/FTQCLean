@@ -503,7 +503,7 @@ theorem Moves.pre [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] [Finty
   let W := Window (s ∪ t) (V * B)
   refine Submodule.span_induction (p := fun M _ => A * M ∈ W) ?_ ?_ ?_ ?_ hm
   · rintro _ ⟨E, he, rfl⟩
-    rw [← Matrix.mul_assoc (Matrix.piKron E), ← Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc (Matrix.piKronecker E), ← Matrix.mul_assoc]
     exact window_after (h _ ht (Submodule.subset_span ⟨_, he, rfl⟩)) _
   · simp
   · intro C D _ _ hc hd
@@ -523,9 +523,9 @@ theorem spin_time (w : I → κˣ) : (spin w).time = 1 :=
 
 omit [Nonempty I] in
 theorem fourier_tensor (w : I → κˣ) :
-    Matrix.piKron (fun i => weightedFourier p (w i)) = (weightedFourierCircuit p w).op := by
+    Matrix.piKronecker (fun i => weightedFourier p (w i)) = (weightedFourierCircuit p w).op := by
   ext x y
-  rw [Matrix.piKron_apply, weightedFourierCircuit_op]
+  rw [Matrix.piKronecker_apply, weightedFourierCircuit_op]
   exact prod_congr rfl fun i _ => weightedFourier_apply _ _ _ _
 
 theorem spin_moves (w : I → κˣ) (U : Matrix (I → κ) J ℂ) :
@@ -596,7 +596,7 @@ theorem spin_high : (Rot f.weights).op * f.encodeWord = f.highEncoding * Qudit.f
   exact Finset.sum_congr rfl fun b _ => mul_comm _ _
 
 theorem rescale_encoding (c : κˣ) :
-    Matrix.piKron (fun _ : I => forwardMatrix c.mulLeft) * f.encodeWord =
+    Matrix.piKronecker (fun _ : I => forwardMatrix c.mulLeft) * f.encodeWord =
       f.encodeWord * forwardMatrix c.mulLeft := by
   ext x a
   rw [perm_pull, post_perm]
@@ -612,9 +612,9 @@ theorem spin_weighted_high (c : κˣ) :
     (Rot (fun i => f.weights i * c)).op * f.encodeWord =
       f.highEncoding * weightedFourier p c := by
   have hs : (Rot (fun i => f.weights i * c)).op = (Rot f.weights).op *
-      Matrix.piKron (fun _ : I => forwardMatrix c.mulLeft) := by
-    rw [← fourier_tensor, ← fourier_tensor, Matrix.piKron_mul]
-    exact congrArg Matrix.piKron (funext fun _ => rescale_weight c _)
+      Matrix.piKronecker (fun _ : I => forwardMatrix c.mulLeft) := by
+    rw [← fourier_tensor, ← fourier_tensor, Matrix.piKronecker_mul]
+    exact congrArg Matrix.piKronecker (funext fun _ => rescale_weight c _)
   have he : Qudit.permMatrix c.mulLeft = forwardMatrix c.mulLeft := by
     ext x y
     rw [Qudit.permMatrix_apply, fwd]

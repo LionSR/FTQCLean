@@ -292,7 +292,7 @@ private theorem fill_wait_resolve (α : W) (ha : Function.Injective α) (h₀ : 
     ManyBody.placeAt_mem_supportedOperators _ _
   by_cases hs : ∃ g ∈ pre ++ post, s ∈ g.addressed.ports
   · obtain ⟨r, hr⟩ := AddressedIdle.relocate FeedbackGate.addressed pre post hE hs
-    obtain ⟨F, hF⟩ := (Matrix.isSupportedOn_iff_exists_placeOn
+    obtain ⟨F, hF⟩ := (ManyBody.isSupportedOn_iff_exists_place
       (X := fun _ : I => ZMod p)).mp (ManyBody.mem_supportedOperators_iff.mp r.supported)
     refine ⟨.fill r.before r.after r.gate (h.symm.trans r.cut), F, ?_⟩
     change (_ * E * _ * _) *ᵥ _ = _

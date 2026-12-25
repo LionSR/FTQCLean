@@ -1289,7 +1289,9 @@ def isgWithOutcome (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
   StabCode.ofChecks (isgGen m n r s) (isg_well_defined m n r s hs)
 
 /-- The canonical **Instantaneous Stabilizer Group `ISG r`** of the Hastings–Haah honeycomb code at
-round `r : Fin 3` on the `3m × 3n` torus (`18 * m * n` qubits). -/
+round `r : Fin 3` on the `3m × 3n` torus (`18 * m * n` qubits).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/honeycomb_floquet> -/
 def isg (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3) : StabCode (HexVert m n) :=
   isgWithOutcome m n r (canonicalOutcome m n) (sum_canonicalOutcome m n)
 

@@ -135,8 +135,8 @@ theorem exchangeGate_swap01_mul_dfs4Encoder_eq_rotAxis (θ : ℝ) :
   rw [exchangeGate_swap01_mul_dfs4Encoder]
   congr 1
   ext a b
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     apply Complex.ext <;>
     simp [rotAxis, su2OfAxis, ez, logicalZ, Real.cos_neg, Real.sin_neg, Complex.cos_ofReal_re,
       Complex.sin_ofReal_re]
@@ -161,8 +161,8 @@ theorem exchangeGate_swap12_mul_dfs4Encoder_eq_rotAxis (θ : ℝ) :
   have h : rotAxis nAxis θ = (Real.cos θ : ℂ) • 1 - (Complex.I * Real.sin θ) •
       ((1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalX) := by
     ext a b
-    rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-      rcases Matrix.zmod_two_cases b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       apply Complex.ext <;>
       simp [rotAxis, su2OfAxis, nAxis, logicalZ, logicalX, sqrt3, Complex.cos_ofReal_re,
         Complex.sin_ofReal_re]
@@ -246,8 +246,8 @@ open scoped Kronecker
 /-- **Exchange gates commute with collective noise** `U^{⊗ n}`. -/
 theorem piKron_mul_exchangeGate {ι : Type} [Fintype ι] [DecidableEq ι]
     (U : Matrix (ZMod 2) (ZMod 2) ℂ) (σ : Equiv.Perm ι) (θ : ℝ) :
-    Matrix.piKron (fun _ : ι ↦ U) * exchangeGate σ θ =
-      exchangeGate σ θ * Matrix.piKron (fun _ : ι ↦ U) := by
+    Matrix.piKronecker (fun _ : ι ↦ U) * exchangeGate σ θ =
+      exchangeGate σ θ * Matrix.piKronecker (fun _ : ι ↦ U) := by
   rw [exchangeGate, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_smul,
     Matrix.smul_mul, Matrix.smul_mul, piKron_mul_permOp, Matrix.mul_one, Matrix.one_mul]
 

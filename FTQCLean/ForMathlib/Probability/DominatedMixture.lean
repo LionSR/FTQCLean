@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.Probability.StatDist
+import QICLean.Channel.POVM.Helstrom
 import Mathlib.Data.Fintype.Lattice
 import Mathlib.Data.Fintype.Option
 
@@ -23,7 +23,7 @@ variable {O ι κ : Type*} [Fintype O] [Fintype ι] [Fintype κ]
 /-- Two functions of the same total mass are within `ε` in statistical distance if no event has a
 probability larger by more than `ε` under the first one. -/
 theorem statDist_le_of_forall_event {f g : O → ℝ} (h : ∑ o, f o = ∑ o, g o) {ε : ℝ}
-    (hE : ∀ E : Finset O, ∑ o ∈ E, (f o - g o) ≤ ε) : statDist f g ≤ ε := by
+    (hE : ∀ E : Finset O, ∑ o ∈ E, (f o - g o) ≤ ε) : totalVariationDistance f g ≤ ε := by
   classical
   let E := univ.filter fun o => g o ≤ f o
   have hc := sum_add_sum_compl E fun o => f o - g o
@@ -35,14 +35,14 @@ theorem statDist_le_of_forall_event {f g : O → ℝ} (h : ∑ o, f o = ∑ o, g
     refine sum_congr rfl fun o ho => abs_of_nonpos ?_
     have : ¬ g o ≤ f o := fun hh => mem_compl.mp ho (mem_filter.mpr ⟨mem_univ _, hh⟩)
     linarith
-  rw [statDist, ← sum_add_sum_compl E, h₁, h₂]
+  rw [totalVariationDistance, ← sum_add_sum_compl E, h₁, h₂]
   linarith [hE E]
 
 /-- An event has a probability larger by at most the statistical distance. -/
 theorem sum_sub_le_statDist {f g : O → ℝ} (h : ∑ o, f o = ∑ o, g o) (E : Finset O) :
-    ∑ o ∈ E, (f o - g o) ≤ statDist f g := by
+    ∑ o ∈ E, (f o - g o) ≤ totalVariationDistance f g := by
   rw [sum_sub_distrib]
-  exact (le_abs_self _).trans (abs_sum_sub_le_statDist h E)
+  exact (le_abs_self _).trans (abs_eventDifference_le_totalVariationDistance h E)
 
 /-- Let `W` be weights on labels, and choose for every label `k` one of the laws `out i` with
 `π i = k`, or the fixed law `e`. Suppose that for every such choice the mixture is within `ε` of
@@ -53,8 +53,8 @@ theorem statDist_dominated_le [DecidableEq κ] {π : ι → κ} {W : κ → ℝ}
     (hd : ∀ k, ∑ i with π i = k, w i ≤ c * W k) {out : ι → O → ℝ} {e g : O → ℝ}
     (ho : ∀ i, ∑ o, out i o = 1) (he : ∑ o, e o = 1) (hg : ∑ o, g o = 1)
     (h : ∀ a : ∀ k, Option {i // π i = k},
-      statDist (fun o => ∑ k, W k * (a k).elim e (fun i => out i) o) g ≤ ε) :
-    statDist (fun o => ∑ i, w i * out i o) g ≤ (2 * c + 1) * ε := by
+      totalVariationDistance (fun o => ∑ k, W k * (a k).elim e (fun i => out i) o) g ≤ ε) :
+    totalVariationDistance (fun o => ∑ i, w i * out i o) g ≤ (2 * c + 1) * ε := by
   have hs (a : ∀ k, Option {i // π i = k}) :
       ∑ o, ∑ k, W k * (a k).elim e (fun i => out i) o = 1 := by
     rw [sum_comm, ← hW]
@@ -74,13 +74,14 @@ theorem statDist_dominated_le [DecidableEq κ] {π : ι → κ} {W : κ → ℝ}
   have hn : (fun o => ∑ k, W k * e o) = e := by
     funext o
     rw [← sum_mul, hW, one_mul]
-  have hn' : statDist e g ≤ ε := by
+  have hn' : totalVariationDistance e g ≤ ε := by
     have hh := h fun _ => none
     simp only [Option.elim_none] at hh
     rwa [hn] at hh
   have hq : ∑ o ∈ E, (e o - g o) ≤ ε := (sum_sub_le_statDist (he.trans hg.symm) E).trans hn'
   have hq' : ∑ o ∈ E, (g o - e o) ≤ ε :=
-    (sum_sub_le_statDist (hg.trans he.symm) E).trans ((statDist_comm g e).trans_le hn')
+    (sum_sub_le_statDist (hg.trans he.symm) E).trans ((totalVariationDistance_comm g e).trans_le
+        hn')
   have hv : ∑ k, W k * v k (a k) ≤ 2 * ε := by
     have hh := (sum_sub_le_statDist ((hs a).trans hg.symm) E).trans (h a)
     have eq : ∑ k, W k * v k (a k) =

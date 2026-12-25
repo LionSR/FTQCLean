@@ -3,13 +3,13 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Circuit
+import FTQCLean.FT.Tower.BitCircuit
 
 /-!
 # The fault-tolerant simulation by the repetition code, as a bit circuit
 
 This file constructs, for every `t`, the fault-tolerant simulation `FT(C)` (Gottesman,
-Definition 10.6) of a bit circuit `C` (`FTQCLean.FT.Tower.Circuit`) by the repetition code of
+Definition 10.6) of a bit circuit `C` (`FTQCLean.FT.Tower.BitCircuit`) by the repetition code of
 length `n = 2 t + 1`, which corrects `t` bit flips, and shows that `FT(C)` is again a bit circuit
 (`BitTower.ft`). Its locations are exactly the elementary locations of the gadgets: the
 `DagExRec.Site`s of the wiring of `C`, the locations `a` of the EC gadget on every link and the

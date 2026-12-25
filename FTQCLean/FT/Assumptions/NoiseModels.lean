@@ -783,8 +783,10 @@ theorem isTP_qubitLeakChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect]
   change ∑ i : Fin 2, _ = _
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    simp [Fin.sum_univ_two, qubitLeakChannel, Matrix.mul_apply, Fintype.sum_sum_type, sum_zmod_two,
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [Fin.sum_univ_two, qubitLeakChannel, Matrix.mul_apply, Fintype.sum_sum_type,
+        F2.sum_eq,
       ← Complex.ofReal_mul, Real.mul_self_sqrt hp,
       Real.mul_self_sqrt (sub_nonneg.mpr hp1)]
 
@@ -798,9 +800,10 @@ theorem swapLRU_comp_qubitLeakChannel_map (p : ℝ) (ρ : Matrix (ZMod 2) (ZMod 
       (amplitudeDampingChannel p).map ρ := by
   rw [KrausFamily.map_comp, swapLRU_map]
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [KrausFamily.map_apply, Fin.sum_univ_two, qubitLeakChannel, amplitudeDampingChannel,
-      Matrix.mul_apply, Fintype.sum_sum_type, sum_zmod_two, single_apply, leakProb]
+      Matrix.mul_apply, Fintype.sum_sum_type, F2.sum_eq, single_apply, leakProb]
 
 /-! ### Leaked qubits spoil the locations until the next LRU -/
 
@@ -918,8 +921,10 @@ theorem cnot_mul_one_kronecker_pauliZ_mul_cnot :
     cnot * ((1 : Matrix (ZMod 2) (ZMod 2) ℂ) ⊗ₖ pauliZ) * cnot = pauliZ ⊗ₖ pauliZ := by
   ext ⟨a, b⟩ ⟨c, d⟩
   rw [cnot_mul_mul_cnot_apply, kronecker_cnotPerm_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    rcases zmod_two_cases c with rfl | rfl <;> rcases zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     simp [pauliZ, zmod_two_one_add_one']
 
 /-- A `Z` error on the control commutes with the CNOT. -/
@@ -927,8 +932,10 @@ theorem cnot_mul_pauliZ_kronecker_one_mul_cnot :
     cnot * (pauliZ ⊗ₖ (1 : Matrix (ZMod 2) (ZMod 2) ℂ)) * cnot = pauliZ ⊗ₖ 1 := by
   ext ⟨a, b⟩ ⟨c, d⟩
   rw [cnot_mul_mul_cnot_apply, kronecker_cnotPerm_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    rcases zmod_two_cases c with rfl | rfl <;> rcases zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     simp [pauliZ, Matrix.one_apply, zmod_two_one_add_one']
 
 /-- **CNOT propagation of a control bit flip** (Gottesman, Section 15.7.1, p. 300): an `X`
@@ -937,8 +944,10 @@ theorem cnot_mul_pauliX_kronecker_one_mul_cnot :
     cnot * (pauliX ⊗ₖ (1 : Matrix (ZMod 2) (ZMod 2) ℂ)) * cnot = pauliX ⊗ₖ pauliX := by
   ext ⟨a, b⟩ ⟨c, d⟩
   rw [cnot_mul_mul_cnot_apply, kronecker_cnotPerm_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    rcases zmod_two_cases c with rfl | rfl <;> rcases zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     simp [pauliX, Matrix.one_apply, zmod_two_one_add_one']
 
 /-- An `X` error on the target commutes with the CNOT. -/
@@ -946,8 +955,10 @@ theorem cnot_mul_one_kronecker_pauliX_mul_cnot :
     cnot * ((1 : Matrix (ZMod 2) (ZMod 2) ℂ) ⊗ₖ pauliX) * cnot = 1 ⊗ₖ pauliX := by
   ext ⟨a, b⟩ ⟨c, d⟩
   rw [cnot_mul_mul_cnot_apply, kronecker_cnotPerm_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    rcases zmod_two_cases c with rfl | rfl <;> rcases zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     simp [pauliX, zmod_two_one_add_one']
 
 /-- The Hadamard gate. -/
@@ -964,14 +975,16 @@ private theorem sqrt_two_inv_mul_self : (((√2)⁻¹ : ℝ) : ℂ) * (((√2)�
 theorem hadamard_mul_pauliZ_mul_hadamard : hadamard * pauliZ * hadamard = pauliX := by
   simp only [hadamard, Matrix.smul_mul, Matrix.mul_smul, smul_smul, sqrt_two_inv_mul_self]
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    simp [pauliZ, pauliX, Matrix.mul_apply, sum_zmod_two, zmod_two_one_add_one'] <;> norm_num
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [pauliZ, pauliX, Matrix.mul_apply, F2.sum_eq, zmod_two_one_add_one'] <;> norm_num
 
 theorem hadamard_mul_pauliX_mul_hadamard : hadamard * pauliX * hadamard = pauliZ := by
   simp only [hadamard, Matrix.smul_mul, Matrix.mul_smul, smul_smul, sqrt_two_inv_mul_self]
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    norm_num [pauliZ, pauliX, Matrix.mul_apply, sum_zmod_two]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    norm_num [pauliZ, pauliX, Matrix.mul_apply, F2.sum_eq]
 
 /-! ### Implementing the CNOT by a Hamiltonian -/
 
@@ -981,8 +994,10 @@ theorem cnot_eq_hamiltonian :
     cnot = ((2⁻¹ : ℂ) • (1 + pauliZ)) ⊗ₖ (1 : Matrix (ZMod 2) (ZMod 2) ℂ) +
       ((2⁻¹ : ℂ) • (1 - pauliZ)) ⊗ₖ pauliX := by
   ext ⟨a, b⟩ ⟨c, d⟩
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    rcases zmod_two_cases c with rfl | rfl <;> rcases zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     simp [cnot, cnotPerm, pauliZ, pauliX, zmod_two_one_add_one'] <;> norm_num
 
 /-- The evolution `exp (-i t CNOT) = cos t - i sin t CNOT` under the CNOT Hamiltonian. -/
@@ -1043,9 +1058,11 @@ theorem smul_commutator_cnot :
   ext ⟨a, b⟩ ⟨c, d⟩
   simp only [Matrix.smul_apply, Matrix.sub_apply, Matrix.neg_apply, mul_cnot_apply,
     cnot_mul_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    rcases zmod_two_cases c with rfl | rfl <;> rcases zmod_two_cases d with rfl | rfl <;>
-    simp [cnotPerm, pauliZ, pauliY, pauliX, Matrix.mul_apply, sum_zmod_two,
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
+    simp [cnotPerm, pauliZ, pauliY, pauliX, Matrix.mul_apply, F2.sum_eq,
       zmod_two_one_add_one'] <;> ring
 
 private theorem cos_pi_div_four_sq : ((Real.cos (π / 4) : ℝ) : ℂ) ^ 2 = 2⁻¹ := by
@@ -1086,7 +1103,7 @@ theorem not_isDiag_midCnotError :
         - (1 - pauliZ) ⊗ₖ pauliY + pauliZ ⊗ₖ pauliZ)) := by
   intro h
   have h1 := @h ((1 : ZMod 2), (0 : ZMod 2)) ((1 : ZMod 2), (1 : ZMod 2)) (by decide)
-  simp [pauliZ, pauliY, pauliX, Matrix.mul_apply, sum_zmod_two,
+  simp [pauliZ, pauliY, pauliX, Matrix.mul_apply, F2.sum_eq,
     zmod_two_one_add_one']
     at h1
 
@@ -1228,14 +1245,14 @@ noncomputable def plusState : ZMod 2 → ℂ := fun _ => (((√2)⁻¹ : ℝ) : 
 error on `|+⟩` is a `Z` error, since `X` does nothing"). -/
 theorem pauliX_mulVec_plusState : pauliX *ᵥ plusState = plusState := by
   ext a
-  rcases zmod_two_cases a with rfl | rfl <;>
-    simp [pauliX, plusState, mulVec, dotProduct, sum_zmod_two, zmod_two_one_add_one']
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    simp [pauliX, plusState, mulVec, dotProduct, F2.sum_eq, zmod_two_one_add_one']
 
 /-- A phase flip does change `|+⟩`. -/
 theorem pauliZ_mulVec_plusState_ne : pauliZ *ᵥ plusState ≠ plusState := by
   intro h
   have h1 := congrFun h 1
-  simp only [pauliZ, plusState, mulVec, dotProduct, sum_zmod_two, diagonal_apply] at h1
+  simp only [pauliZ, plusState, mulVec, dotProduct, F2.sum_eq, diagonal_apply] at h1
   norm_num at h1
   have h2 : (((√2 : ℝ)) : ℂ)⁻¹ = 0 := by linear_combination -h1 / 2
   simp at h2
@@ -1250,7 +1267,8 @@ theorem trace_xProj_mul_pauliX_conj (s : Bool) (ρ : Matrix (ZMod 2) (ZMod 2) �
     (xProj s * (pauliX * ρ * pauliXᴴ)).trace = (xProj s * ρ).trace := by
   have hXh : pauliXᴴ = (pauliX : Matrix (ZMod 2) (ZMod 2) ℂ) := by
     ext a b
-    rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       simp [pauliX, zmod_two_one_add_one']
   have hcomm : xProj s * pauliX = pauliX * xProj s := by
     simp only [xProj, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add,
@@ -1279,7 +1297,7 @@ theorem majority_add_eq_iff (t : ℕ) (b : ZMod 2) (e : Fin (2 * t + 1) → ZMod
   have hcard := card_filter_add_card_filter_not (s := (univ : Finset (Fin (2 * t + 1))))
     (fun i => e i = 1)
   rw [card_univ, Fintype.card_fin] at hcard
-  rcases Matrix.zmod_two_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · simp only [zero_add, majority]
     split_ifs with h
     · simp only [one_ne_zero, false_iff, not_le]
@@ -1288,7 +1306,7 @@ theorem majority_add_eq_iff (t : ℕ) (b : ZMod 2) (e : Fin (2 * t + 1) → ZMod
       omega
   · have hfl : (univ.filter fun i => (1 : ZMod 2) + e i = 1) = univ.filter fun i => ¬ e i = 1 := by
       ext i
-      rcases Matrix.zmod_two_cases (e i) with h | h <;> simp [h]
+      rcases F2.eq_zero_or_eq_one (e i) with h | h <;> simp [h]
     simp only [majority, hfl]
     split_ifs with h
     · simp only [true_iff]

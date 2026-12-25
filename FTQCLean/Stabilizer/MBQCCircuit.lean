@@ -311,8 +311,8 @@ theorem onSite_toF2_mulVec [Fintype ι] [DecidableEq ι] (j : ι) (A : Matrix (F
   have hent : ∀ s : ι → F2, Qubit.onSite j (toF2 A) y s =
       if ∀ i ≠ j, y i = s i then A (y j) (s j) else 0 := by
     intro s
-    unfold Qubit.onSite
-    rw [Matrix.piKron_update_apply]
+    simp only [Qubit.onSite_eq_piKronecker]
+    rw [Matrix.piKronecker_update_apply]
     simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
       Finset.mem_singleton, mul_ite, mul_one, mul_zero, toF2_apply]
   simp only [mulVec, dotProduct, hent, ite_mul, zero_mul]

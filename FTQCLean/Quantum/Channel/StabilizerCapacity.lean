@@ -95,7 +95,7 @@ theorem pauliDist_depolarizing (p : ℝ) :
     pauliDist ![1 - p, p / 3, p / 3, p / 3] = depolarizingDist p := by
   funext a
   obtain ⟨x, z⟩ := a
-  rcases zmod_two_cases x with rfl | rfl <;> rcases zmod_two_cases z with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
     simp [pauliDist, pauliIndex, depolarizingDist]
 
 theorem zmod_two_val_one : (1 : ZMod 2).val = 1 :=
@@ -114,7 +114,7 @@ theorem qubitPauli_eq (i : Fin 4) :
     (![1, pauliX, pauliY, pauliZ] : Fin 4 → Matrix (ZMod 2) (ZMod 2) ℂ) i =
       (![1, 1, Complex.I, 1] : Fin 4 → ℂ) i • qubitKraus (pauliIndex.symm i) := by
   fin_cases i <;> refine qubit_ext ?_ ?_ ?_ ?_ <;>
-    simp [qubitKraus_apply, pauliIndex, pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod_two,
+    simp [qubitKraus_apply, pauliIndex, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_eq,
       zmod_two_val_one, zmod_two_one_add_one']
 
 /-- The Pauli channel as the mixture of the matrices `qubitKraus a` with the probabilities
@@ -158,9 +158,9 @@ theorem addChar_map_sum {α A : Type*} [AddCommMonoid A] (χ : AddChar A ℂ) (s
 single-qubit matrices `qubitKraus (v_x i, v_z i)`. -/
 theorem toMatrix_ofSymp_eq_piKron (v : Symp ι F2) :
     toMatrix (GenPauli.ofSymp v : Pauli ι) =
-      piKron fun i ↦ qubitKraus (v (Sum.inl i), v (Sum.inr i)) := by
+      piKronecker fun i ↦ qubitKraus (v (Sum.inl i), v (Sum.inr i)) := by
   ext t s
-  rw [toMatrix_apply, piKron_apply]
+  rw [toMatrix_apply, piKronecker_apply]
   simp only [GenPauli.ofSymp_x, GenPauli.ofSymp_z, GenPauli.ofSymp_phase, ZMod.val_zero,
     pow_zero, one_mul, qubitKraus_apply]
   by_cases h : t = s + Symp.x v
@@ -189,10 +189,10 @@ theorem qubitMix_tensorPow_op (p : Fin 4 → ℝ) (n : ℕ) (j : Fin n → F2 ×
     ((qubitMix p).tensorPow n).op j =
       (((∏ i, √(pauliDist p (j i)) : ℝ)) : ℂ) •
         toMatrix (GenPauli.ofSymp (sympEquivPi.symm j) : Pauli (Fin n)) := by
-  change piKron (fun i ↦ ((√(pauliDist p (j i)) : ℝ) : ℂ) • qubitKraus (j i)) = _
+  change piKronecker (fun i ↦ ((√(pauliDist p (j i)) : ℝ) : ℂ) • qubitKraus (j i)) = _
   rw [toMatrix_ofSymp_eq_piKron]
   ext t s
-  simp only [piKron_apply, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib,
+  simp only [piKronecker_apply, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib,
     Complex.ofReal_prod]
   rfl
 

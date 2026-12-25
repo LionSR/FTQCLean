@@ -38,12 +38,13 @@ proof in Section 14.3.2 (eqs. (14.54)-(14.59)), Theorem 14.7 and Definition 14.1
 ## Main statements
 
 * `exists_advNoise_zero_of_levelReduces`: iterated level reduction.
-* `statDist_out_ideal_le_of_levelReduces`: the accuracy of the level `l` simulation.
+* `totalVariationDistance_out_ideal_le_of_levelReduces`: the accuracy of the level `l` simulation.
 * `toleratesRate_of_levelReduces`: below the threshold every accuracy is reached.
-* `statDist_out_ideal_le_of_levelReduces_sq`: the case `t = 1` in the form of Theorem 10.4.
-* `statDist_out_ideal_le_of_log_div_log_le`: the number of levels of eq. (14.58).
+* `totalVariationDistance_out_ideal_le_of_levelReduces_sq`: the case `t = 1` in the form of
+  Theorem 10.4.
+* `totalVariationDistance_out_ideal_le_of_log_div_log_le`: the number of levels of eq. (14.58).
 * `card_loc_le_pow_mul`: the size of the level `l` simulation.
-* `exists_level_statDist_le_and_card_le`: accuracy `ε` with polylogarithmic overhead.
+* `exists_level_totalVariationDistance_le_and_card_le`: accuracy `ε` with polylogarithmic overhead.
 * `toleratesRate_of_choose`: the threshold from the size of the largest extended rectangle.
 * `toleratesRate_of_enumerator_le`: the threshold from the enumerators of malignant sets.
 -/
@@ -79,7 +80,7 @@ threshold of a fault-tolerant protocol is the supremum of the rates tolerated by
 (Gottesman, Definition 14.10, p. 274). -/
 def ToleratesRate (I : Type*) [Fintype I] (N : ∀ k, NoisyCircuit (Loc k) Out) (p : ℝ) : Prop :=
   ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (N l) I,
-    (∀ L, ν.rate L ≤ p) → statDist ν.out (N 0).ideal ≤ ε
+    (∀ L, ν.rate L ≤ p) → totalVariationDistance ν.out (N 0).ideal ≤ ε
 
 /-- Iterated level reduction. If, at every level of a tower, noise of rate `q ≤ p` is simulated
 by noise of rate `c * q ^ (t + 1)` one level down, and `c * p ^ t ≤ 1`, then noise of rate `p`
@@ -117,16 +118,16 @@ the outcome distribution of `N l` under noise of rate `p` is within
 `T * p * (c * p ^ t) ^ G l` of the ideal outcome distribution of `N 0`, where `T` is the number
 of locations of `N 0` (Gottesman, Theorem 10.4, p. 173, and eqs. (14.57), (14.59),
 pp. 271-272, for a code correcting `t` errors). -/
-theorem statDist_out_ideal_le_of_levelReduces [Fintype (Loc 0)]
+theorem totalVariationDistance_out_ideal_le_of_levelReduces [Fintype (Loc 0)]
     (N : ∀ k, NoisyCircuit (Loc k) Out) {c p : ℝ} {t : ℕ} (hc : 0 ≤ c) (hp : 0 ≤ p)
     (hθ : c * p ^ t ≤ 1)
     (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ (t + 1)))
     (l : ℕ) (ν : AdvNoise (N l) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (N 0).ideal
+    totalVariationDistance ν.out (N 0).ideal
       ≤ Fintype.card (Loc 0) * (p * (c * p ^ t) ^ ∑ j ∈ range l, (t + 1) ^ j) := by
   obtain ⟨ν₀, hout₀, hrate₀⟩ := exists_advNoise_zero_of_levelReduces N hc l hp hθ hred ν hν
   rw [← hout₀]
-  exact ν₀.statDist_out_ideal_le_card_mul hrate₀
+  exact ν₀.totalVariationDistance_out_ideal_le_card_mul hrate₀
 
 /-- The threshold theorem against the abstract interface: a tower whose levels reduce the rate
 `q ≤ p` to `c * q ^ (t + 1)` tolerates the physical rate `p` as soon as `c * p ^ t < 1`
@@ -145,37 +146,38 @@ theorem toleratesRate_of_levelReduces [Finite (Loc 0)]
       (Fintype.card (Loc 0) : ℝ)
   obtain ⟨l₀, hl₀⟩ := Filter.eventually_atTop.mp (hlim.eventually (gt_mem_nhds hε))
   exact ⟨l₀, fun l hl ν hν =>
-    (statDist_out_ideal_le_of_levelReduces N hc hp hθ.le hred l ν hν).trans (hl₀ l hl).le⟩
+    (totalVariationDistance_out_ideal_le_of_levelReduces N hc hp hθ.le hred l ν hν).trans
+      (hl₀ l hl).le⟩
 
 /-- The case `t = 1` in the form of the book: if every level reduces the rate `q ≤ p` to
 `c * q ^ 2` and `p` is below the threshold `p_T = 1 / c`, the level `l` of the tower is within
 `T * p_T * (p / p_T) ^ (2 ^ l)` of the ideal outcome distribution
 (Gottesman, Theorem 10.4, p. 173, and eq. (14.57), p. 271). -/
-theorem statDist_out_ideal_le_of_levelReduces_sq [Fintype (Loc 0)]
+theorem totalVariationDistance_out_ideal_le_of_levelReduces_sq [Fintype (Loc 0)]
     (N : ∀ k, NoisyCircuit (Loc k) Out) {c p : ℝ}
     (hc : 0 < c) (hp0 : 0 ≤ p) (hp : p ≤ 1 / c)
     (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ 2))
     (l : ℕ) (ν : AdvNoise (N l) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (N 0).ideal ≤ Fintype.card (Loc 0) * ((c * p) ^ (2 ^ l) / c) := by
+    totalVariationDistance ν.out (N 0).ideal ≤ Fintype.card (Loc 0) * ((c * p) ^ (2 ^ l) / c) := by
   have hθ : c * p ^ 1 ≤ 1 := by
     rw [pow_one]
     calc c * p ≤ c * (1 / c) := mul_le_mul_of_nonneg_left hp hc.le
       _ = 1 := mul_one_div_cancel hc.ne'
-  have h := statDist_out_ideal_le_of_levelReduces N hc.le hp0 hθ hred l ν hν
+  have h := totalVariationDistance_out_ideal_le_of_levelReduces N hc.le hp0 hθ hred l ν hν
   rwa [← iterate_mul_pow c 1 p l, iterate_sq_eq hc.ne' p l] at h
 
 /-- The number of levels that reaches the accuracy `ε` when `t = 1`: it suffices that
 `2 ^ l ≥ log (T p_T / ε) / log (p_T / p)` with `p_T = 1 / c`
 (Gottesman, eq. (14.58), p. 272). -/
-theorem statDist_out_ideal_le_of_log_div_log_le [Fintype (Loc 0)]
+theorem totalVariationDistance_out_ideal_le_of_log_div_log_le [Fintype (Loc 0)]
     (N : ∀ k, NoisyCircuit (Loc k) Out) {c p : ℝ}
     (hc : 0 < c) (hp0 : 0 < p) (hp : p < 1 / c)
     (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ 2))
     {ε : ℝ} (hε : 0 < ε) {l : ℕ}
     (hl : Real.log (Fintype.card (Loc 0) / (c * ε)) / Real.log (1 / (c * p)) ≤ 2 ^ l)
     (ν : AdvNoise (N l) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (N 0).ideal ≤ ε := by
-  have h := statDist_out_ideal_le_of_levelReduces_sq N hc hp0.le hp.le hred l ν hν
+    totalVariationDistance ν.out (N 0).ideal ≤ ε := by
+  have h := totalVariationDistance_out_ideal_le_of_levelReduces_sq N hc hp0.le hp.le hred l ν hν
   refine h.trans ?_
   rcases Nat.eq_zero_or_pos (Fintype.card (Loc 0)) with hT | hT
   · simp [hT, hε.le]
@@ -205,12 +207,13 @@ Section 14.3.2, pp. 271-272).
 **Book ambiguity:** the book writes the number of levels as a logarithm of a ratio of
 logarithms, which is negative or undefined when `ε ≥ T p_T`; the maximum with `1` covers that
 case, in which no encoding is needed. -/
-theorem exists_level_statDist_le_and_card_le [∀ k, Fintype (Loc k)]
+theorem exists_level_totalVariationDistance_le_and_card_le [∀ k, Fintype (Loc k)]
     (N : ∀ k, NoisyCircuit (Loc k) Out) {c p : ℝ} (hc : 0 < c) (hp0 : 0 < p) (hp : p < 1 / c)
     (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ 2))
     {B : ℕ} (hB1 : 1 ≤ B) (hB : ∀ k, Fintype.card (Loc (k + 1)) ≤ B * Fintype.card (Loc k))
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ l : ℕ, (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ p) → statDist ν.out (N 0).ideal ≤ ε) ∧
+    ∃ l : ℕ, (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ p) →
+        totalVariationDistance ν.out (N 0).ideal ≤ ε) ∧
       (Fintype.card (Loc l) : ℝ) ≤ B *
         max 1 (Real.log (Fintype.card (Loc 0) / (c * ε)) / Real.log (1 / (c * p)))
           ^ Real.logb 2 B * Fintype.card (Loc 0) := by
@@ -219,7 +222,7 @@ theorem exists_level_statDist_le_and_card_le [∀ k, Fintype (Loc k)]
   have hx1 : 1 ≤ x := le_max_left _ _
   have hx0 : 0 < x := lt_of_lt_of_le one_pos hx1
   refine ⟨⌈Real.logb 2 x⌉₊, fun ν hν => ?_, ?_⟩
-  · refine statDist_out_ideal_le_of_log_div_log_le N hc hp0 hp hred hε ?_ ν hν
+  · refine totalVariationDistance_out_ideal_le_of_log_div_log_le N hc hp0 hp hred hε ?_ ν hν
     calc Real.log (Fintype.card (Loc 0) / (c * ε)) / Real.log (1 / (c * p)) ≤ x :=
           le_max_right _ _
       _ = (2 : ℝ) ^ Real.logb 2 x := (Real.rpow_logb two_pos (by norm_num) hx0).symm

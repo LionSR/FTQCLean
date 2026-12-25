@@ -57,10 +57,10 @@ of the edge weights.
   large enough, maximum-weight matchings are exactly the perfect matchings of minimum total
   cost `d`. `isMaxWeight_complete_iff_minCost` is the version on a complete graph, where
   `C` only has to exceed every distance.
-* `book_boundary_graph_fails`, `boundary_maxWeight_minPairing`: on the graph with one
-  virtual boundary node per defect described in §17.2.1, a maximum-weight matching can send
-  two nearby defects to a distant boundary. Joining the virtual nodes to each other at
-  distance zero (`boundaryGraph`) restores the reduction: every maximum-weight matching
+* `boundary_maxWeight_minPairing`: on the graph with one virtual boundary node per defect
+  described in §17.2.1, a maximum-weight matching can send two nearby defects to a distant
+  boundary (`MatchingDecoder.printedBoundaryGraph_fails`). Joining the virtual nodes to each
+  other at distance zero (`boundaryGraph`) restores the reduction: every maximum-weight matching
   induces a pairing of minimum cost, counting distances to the boundary for unpaired defects.
 
 The decoder content of §17.2.1 for the toric code itself is in
@@ -1397,70 +1397,6 @@ theorem isMaxWeight_complete_iff_minCost (hcard : Even (Fintype.card V)) {d : Sy
 end Reduction
 
 /-! ### §17.2.1: matching defects to a boundary -/
-
-section BookBoundary
-
-/-- The graph printed in §17.2.1 for two defects `0, 1` near each other but far from the
-rough boundary: each defect is joined to the other and to its own virtual boundary node
-(`2` for `0`, `3` for `1`). -/
-def bookBoundaryGraph : Finset (Sym2 (Fin 4)) := {s(0, 1), s(0, 2), s(1, 3)}
-
-/-- Distances: the defects are `1` apart and each is `5` from the boundary. -/
-def bookBoundaryDist (e : Sym2 (Fin 4)) : ℚ := if e = s(0, 1) then 1 else 5
-
-/-- **The boundary graph printed in §17.2.1 does not reduce decoding to maximum-weight
-matching.** With the weights `C - d` and `C = 20` (larger than every distance), no
-maximum-weight matching pairs the two defects with each other, although that pairing costs
-`1`. The maximum-weight matching sends both defects to the boundary at total cost `10`. -/
-theorem book_boundary_graph_fails :
-    IsMaxWeight bookBoundaryGraph (fun e => 20 - bookBoundaryDist e) {s(0, 2), s(1, 3)} ∧
-      weight bookBoundaryDist {s(0, 1)} < weight bookBoundaryDist {s(0, 2), s(1, 3)} ∧
-      ∀ M, IsMaxWeight bookBoundaryGraph (fun e => 20 - bookBoundaryDist e) M →
-        s(0, 1) ∉ M := by
-  have hloop : Loopless bookBoundaryGraph := by simp [Loopless, bookBoundaryGraph]
-  have h02 : s((0 : Fin 4), 2) ≠ s(1, 3) := by decide
-  have hM : IsMatching bookBoundaryGraph {s(0, 2), s(1, 3)} := by
-    refine ⟨by simp [bookBoundaryGraph], ?_⟩
-    simp only [mem_insert, mem_singleton]
-    rintro e (rfl | rfl) f (rfl | rfl) v hv hv' <;> try rfl
-    all_goals simp [Sym2.mem_iff] at hv hv'; omega
-  have hmax : IsMaxWeight bookBoundaryGraph (fun e => 20 - bookBoundaryDist e)
-      {s(0, 2), s(1, 3)} := by
-    refine isMaxWeight_of_vertex_certificate ![15, 15, 0, 0] hloop hM
-      (by intro v; fin_cases v <;> simp) ?_ ?_ ?_
-    · simp only [bookBoundaryGraph, mem_insert, mem_singleton]
-      rintro e (rfl | rfl | rfl) <;> rw [pot_mk _ (by decide)] <;>
-        norm_num [bookBoundaryDist, Sym2.eq_iff]
-    · simp only [mem_insert, mem_singleton]
-      rintro e (rfl | rfl) <;> rw [pot_mk _ (by decide)] <;>
-        norm_num [bookBoundaryDist, Sym2.eq_iff]
-    · intro v hv
-      exfalso
-      apply hv
-      fin_cases v <;> simp [mem_cover, Sym2.mem_iff]
-  have hw : weight (fun e => 20 - bookBoundaryDist e) {s(0, 2), s(1, 3)} = 30 := by
-    rw [weight, sum_pair h02]
-    norm_num [bookBoundaryDist, Sym2.eq_iff]
-  refine ⟨hmax, ?_, ?_⟩
-  · rw [weight, weight, sum_pair h02, sum_singleton]
-    norm_num [bookBoundaryDist, Sym2.eq_iff]
-  · rintro M ⟨hMm, hMmax⟩ h01
-    have hsub : M ⊆ {s(0, 1)} := by
-      intro e he
-      have heE := hMm.subset he
-      simp only [bookBoundaryGraph, mem_insert, mem_singleton] at heE
-      rcases heE with rfl | rfl | rfl
-      · simp
-      · exact absurd (hMm.disjoint _ he _ h01 0 (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _))
-          (by decide)
-      · exact absurd (hMm.disjoint _ he _ h01 1 (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _))
-          (by decide)
-    have hMeq : M = {s(0, 1)} := subset_antisymm hsub (singleton_subset_iff.mpr h01)
-    have := hMmax _ hM
-    rw [hw, hMeq, weight, sum_singleton] at this
-    norm_num [bookBoundaryDist] at this
-
-end BookBoundary
 
 section Boundary
 

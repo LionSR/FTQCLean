@@ -1,0 +1,743 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Errata in Breuckmann--Eberhardt, \emph{Quantum low-density parity-check codes}}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+This note collects the errors of the review \cite{BE21} that bear on the statements formalized
+in units BE-1 to BE-19 of \texttt{docs/coverage/breuckmann\_eberhardt.md}, and the
+scope restrictions of those units. The labels E1, E2,
+E4, E5, E7, E9, E10, E11, E12, E13, E18 and E19 are those of the ledger; line numbers refer to
+\texttt{main.tex} of the arXiv
+source of version~2. Each deviation is a local fix: the formalized statement is the corrected
+one, and the argument of the review (or of its primary source) proves it. The sections on
+BE-15, BE-16, BE-17 and BE-19 record scope restrictions as well (BE-11, BE-13 and BE-14 record
+completed formalizations). The exception is
+E13, a printed claim that is false: it is recorded with a formal counterexample, and the
+formalized statement is the corrected one.
+
+\section*{E1: the cellulation of the projective plane (\S2.2.3, L293)}
+\paragraph{Printed.} ``Four of the faces are adjacent to two edges and hence give rise to
+$Z$-checks of weight two. One face is adjacent to six edges.''
+\paragraph{Correct.} The cellulation has $3$ vertices, $9$ edges and $7$ faces, and every
+edge lies on two faces, so the face weights add up to $18$. Six faces are bigons and one is a
+hexagon: $6 \cdot 2 + 6 = 18$. Four bigons and one hexagon give only $5$ faces and $14$
+incidences. The Tanner graph of Fig.~3 (source \texttt{shorcodetannertikz.tex}) has indeed six
+$Z$-checks of weight two and one of weight six.
+\paragraph{Lean.} \leanid{ShorProjectivePlane.card_faces_weight_two},
+\leanid{ShorProjectivePlane.code_eq_shor}.
+
+\section*{E2: regular tessellations (\S3.1.1, L343)}
+\paragraph{Printed.} ``Regular polygons with $r$ sides and $s$ polygons meeting at each edge.''
+\paragraph{Correct.} Two polygons meet at each edge; $s$ is the number of polygons at each
+vertex. With $n$ edges, $rF = 2n = sV$, and $k = 2 - \chi = (1 - 2/r - 2/s)n + 2$, or
+$rs\,k = (rs - 2r - 2s)n + 2rs$. The count holds for every connected closed surface, orientable
+or not, because $k = \dim H_1(\Sigma; \mathbb{F}_2) = 2 - \chi$.
+\paragraph{Scope.} For orientable surfaces the statement is proved on combinatorial maps with no
+further hypothesis. For arbitrary cellulations, orientable or not and with loops or edges
+occurring twice on a face, it is proved from natural-number incidence multiplicities $N_1(v,e)$
+and $N_2(f,e)$ (a loop counts twice at its vertex, so its column in the $\mathbb{F}_2$
+incidence matrix is zero): every column of each multiplicity matrix sums to $2$, the rows sum
+to $s$ and $r$, the reductions mod $2$ compose to zero, and connectedness of the surface is the
+hypothesis that the only vectors annihilated by the two boundary maps are $0$ and the all-ones
+vector. That hypothesis is derived from graph connectivity: if every column of $N$ sums to $2$,
+a column with nonzero entries at two distinct rows has entries $1$ there and $0$ elsewhere, so a
+vector $a$ with $aN = 0$ is constant across every edge of the graph on the rows in which two
+rows are adjacent when they share a column; if that graph is connected, $a$ is $0$ or the
+all-ones vector, and conversely the all-ones vector is annihilated since the column sums are
+even. For $N_1$ the graph is the 1-skeleton, for $N_2$ the dual graph. So the count is proved
+under connectivity of the 1-skeleton and of the dual graph, which is what connectedness of the
+cellulated surface means. This is the counting argument of the review. Instances on $\mathbb{RP}^2$: one vertex, one loop and one face ($[[1,1,1]]$), and the
+hemicube $\{4,3\}$ ($[[6,1,2]]$, $X$-distance $2$, $Z$-distance $3$).
+\paragraph{Lean.} \leanid{SurfaceCode.CombinatorialMap.mul_numLogical_of_isRegular},
+\leanid{SurfaceCode.CombinatorialMap.numLogical_eq_of_isRegular},
+\leanid{SurfaceCode.mul_numLogical_of_regular},
+\leanid{SurfaceCode.mul_numLogical_of_regular_incidence},
+\leanid{SurfaceCode.RP2Loop.numLogical_code}, \leanid{SurfaceCode.HemiCube.numLogical_code},
+\leanid{SurfaceCode.HemiCube.distance_code}
+(\texttt{Codes/Quantum/RegularSurfaceLoops.lean}); \leanid{SurfaceCode.incidenceGraph},
+\leanid{SurfaceCode.vecMul_eq_zero_iff_of_connected},
+\leanid{SurfaceCode.mul_numLogical_of_regular_incidence_of_connected}
+(\texttt{Codes/Quantum/RegularSurfaceConnected.lean}).
+
+\section*{E4: distance of the hypergraph product (\S4.1, L502)}
+\paragraph{Printed.} The hypergraph product of $[n_i, k_i, d_i]$ codes with $r_i$ independent
+checks is an $[[n_1n_2 + r_1r_2, k_1k_2, \min\{d_1, d_2\}]]$ code.
+\paragraph{Correct.} The number of qubits and of logical qubits is right. The distance is at
+least $\min\{d_1, d_2\}$ in all cases, and equal to it when $k_1, k_2 \ge 1$; if $k_1 = 0$ the
+code encodes nothing (its distance is $\top$ by convention). Without independent checks the
+logical count is $k_1k_2 + k_1^Tk_2^T$ (Tillich--Z\'emor \cite{TZ09}, Proposition~14).
+\paragraph{Lean.} \leanid{CSSCode.hgp_parameters},
+\leanid{CSSCode.distance_hgp_of_linearIndependent}.
+
+\section*{E9: logical qubits of the lifted product (App.~A.5, L1062)}
+\paragraph{Printed.} Compared with the hypergraph product of the expanded matrices, the lifted
+product has $\ell$ times fewer $X$-checks, $Z$-checks and logical qubits.
+\paragraph{Correct.} True for checks and physical qubits, false for logical qubits. The
+review's own Fig.~6 code, the lifted product over $\mathbb{F}_2[\mathbb{Z}_3]$ of $(1 + x)$ and
+$\left(\begin{smallmatrix}1 & x\\ 1 & 1\end{smallmatrix}\right)$, is a $[[12, 2, 3]]$ code, while
+the hypergraph product of the $3$-cycle and the $6$-cycle is the $[[36, 2, 3]]$ toric code.
+\paragraph{Lean.} \leanid{TwistedToric.twistedToric_vs_hgpCycles}.
+
+\section*{E18: the tensor product double complex (App.~A.3, L974--975)}
+\paragraph{Printed.} $(C \boxtimes D)_{p,q} = C_p \otimes C_q$, $\partial^v = \partial^C \otimes
+\mathrm{id}_D$, $\partial^h = \mathrm{id}_C \otimes \partial^D$.
+\paragraph{Correct.} $(C \boxtimes D)_{p,q} = C_p \otimes D_q$, and with the review's own
+convention $\partial^v : E_{p,q} \to E_{p,q-1}$ (L929), $\partial^v = \mathrm{id}_C \otimes
+\partial^D$ and $\partial^h = \partial^C \otimes \mathrm{id}_D$. Over $\mathbb{F}_2$ no signs
+are needed, and $\mathrm{Tot}(C \boxtimes D) = C \otimes D$.
+\paragraph{Lean.} \leanid{DoubleComplex.boxTensor}, \leanid{DoubleComplex.totBoxTensorEquiv}.
+
+\section*{E5: distance balancing (\S4.1, L510)}
+\paragraph{Printed.} A quantum $[[n, k, d_X, d_Z]]$ code with $r_X$ $X$-checks tensored with a
+classical $[m, l, d]$ code with $r$ checks is an $[[nm + r_Xr, kl, d_X, d_Zd]]$ code.
+\paragraph{Correct.} The qubit count $nm + r_Xr$ fixes the qubits $C_1 \otimes \mathbb{F}_2^m
+\oplus C_0 \otimes \mathbb{F}_2^r$ of $C \otimes A$, $A = (\mathbb{F}_2^r \xrightarrow{H^T}
+\mathbb{F}_2^m)$. In this orientation the logical classes containing $x \otimes c$ with $c$ a
+classical codeword are cohomology (logical $X$) classes, and the multiplied distance is the
+$X$-distance: $d_X' \ge d_X d$. Evra--Kaufman--Z\'emor \cite{EKZ20} (Theorem \texttt{thm:product})
+assume that the classical checks are independent ($H_2(Y) = 0$), and then $k' = kl$; in general
+the K\"unneth formula gives $k' = kl + (r_X - \operatorname{rank} H_X)(r - \operatorname{rank} H)$.
+They state the theorem for the co-complex, which exchanges the roles of $X$ and $Z$.
+\paragraph{Lean.} \leanid{DistanceBalancing.code}, \leanid{DistanceBalancing.card_qubits},
+\leanid{DistanceBalancing.xDistGE_code}, \leanid{DistanceBalancing.le_xDistance_code}; the
+logical count \leanid{DistanceBalancing.numLogical_code} (general K\"unneth form) and
+\leanid{DistanceBalancing.numLogical_code_of_rank} ($k' = kl$ for independent classical checks),
+through \leanid{DistanceBalancing.numLogical_code_eq_tensor}; and $d_Z' = d_Z$:
+\leanid{DistanceBalancing.zDistGE_code}, \leanid{DistanceBalancing.zDistance_code_le},
+\leanid{DistanceBalancing.zDistance_code} (independent classical checks and $l \ge 1$).
+
+\section*{E7: the collapse map of the lifted product (\S4.3, L551--552; App.~A.5, L1054--1060)}
+\paragraph{Printed.} The lifted product collapses each $\ell^2 \times \ell^2$ block of the
+hypergraph product of the expanded matrices to an $\ell \times \ell$ block ``by adding all of
+its $\ell \times \ell$ submatrices''.
+\paragraph{Correct.} For a block $u \otimes v$ the sum of its $\ell \times \ell$ subblocks is
+$|u| \cdot v$ (mod $2$), where $|u|$ is the number of ones of $u$; for $a \otimes I$ it forgets
+$a$, and for $I \otimes b$ it is $\ell b$, which vanishes for even $\ell$. The correct collapse
+is the quotient by the diagonal group action, $u \otimes v \mapsto uv$, so that
+$x^a \otimes x^b \mapsto x^{a+b}$. With this collapse the balanced product of the expanded
+matrices over $G$ is the lifted product over $\mathbb{F}_2[G]$ of Panteleev--Kalachev, whose check
+matrices are those of E8 (the review's own matrices of L1047--1052 are not orthogonal in
+general).
+\paragraph{Lean.} \leanid{BalancedLifted.collapse_eq_iff},
+\leanid{BalancedLifted.balancedProduct_d_zero}, \leanid{BalancedLifted.balancedProduct_d_one},
+\leanid{BalancedLifted.balancedProductCSS_eq_groupLiftedProduct},
+\leanid{TwistedToric.balancedProductCSS_eq_code}.
+
+\section*{E10: the boundary maps of a fibre bundle (App.~A.4, L1023)}
+\paragraph{Printed.} The boundary maps of $B \otimes_\varphi F$ are
+$\left(\begin{smallmatrix}\partial_\varphi \\ \mathrm{id}_{B_1} \otimes \partial^F_1
+\end{smallmatrix}\right)$ and $(\partial_\varphi,\ \partial^B_1 \otimes \mathrm{id}_{F_0})$.
+\paragraph{Correct.} The map $\partial_\varphi$ is defined on $B_1 \otimes F$ and replaces
+$\partial^B \otimes \mathrm{id}$; the map out of $B_1 \otimes F_0 \oplus B_0 \otimes F_1$ is
+$(\partial_\varphi,\ \mathrm{id}_{B_0} \otimes \partial^F_1)$. The relation $\partial^2 = 0$ holds
+when every $\varphi(b^1, b^0)$ is a chain map of the fibre, $\partial^F \varphi_1 = \varphi_0
+\partial^F$; with the trivial twist the code is the hypergraph product.
+\paragraph{Lean.} \leanid{FiberBundle.Twist}, \leanid{FiberBundle.complex},
+\leanid{FiberBundle.d0_mul_d1}, \leanid{FiberBundle.css_trivialTwist}.
+
+\section*{E11: the homology of a fibre bundle (App.~A.4, L1031--1033)}
+\paragraph{Printed.} $H^1(B \otimes_\varphi F) = H^1(B)$ when $\partial^B_1$ is surjective ``and
+some additional technical conditions''.
+\paragraph{Correct.} Already for the trivial twist the K\"unneth formula gives
+$H^1(B \otimes F) \cong H^1(B) \otimes H^0(F)$ when $\partial^B$ is surjective, so a condition on
+the fibre is needed. A sufficient one, proved here: the fibre has one-dimensional homology at
+both ends, $\ker \partial^F = \langle u \rangle$ and $\operatorname{im} \partial^F = \ker \omega$
+with $u, \omega \ne 0$, and every twist fixes $u$ and $\omega$. Then $\dim H_1(B \otimes_\varphi
+F) = |B_1| - |B_0| = \dim \ker \partial^B$. This covers the cyclic repetition fibre of
+Hastings--Haah--O'Donnell \cite{HHO20} with twists by permutation matrices, in particular cyclic
+shifts.
+\paragraph{Lean.} \leanid{FiberBundle.betti_one_complex},
+\leanid{FiberBundle.numLogical_css_complex},
+\leanid{FiberBundle.betti_one_complex_ringRepCheck}.
+
+\section*{BE-11: the balanced K\"unneth formula (App.~A.6, L1081--1082)}
+\paragraph{Printed.} For a finite group $G$ of odd order,
+$H_n(C \otimes_G D) = \bigoplus_{p+q=n} H_p(C) \otimes_G H_q(D)$.
+\paragraph{Formalized (no deviation).} The printed statement is formalized, without a freeness
+hypothesis. The first step is the reduction of the left side to the invariant homology of $C \otimes D$: for $|G|$
+odd, pulling back chains along the orbit map is an injective chain map from $E/G$ onto the
+$G$-invariant chains of a complex $E$, so
+$\dim H_n(E/G) = \dim (Z_n(E) \cap E_n^G) - \dim (B_n(E) \cap E_n^G)$; and, averaging over the
+group, the cycles $W_n = \{z \in Z_n \mid gz + z \in B_n \text{ for all } g\}$ whose homology
+class is invariant satisfy $W_n = (Z_n \cap E_n^G) + B_n$, so
+$\dim H_n(E/G) = \dim W_n - \dim B_n = \dim H_n(E)^G$. With $E = C \otimes D$ and
+$C \otimes_G D = (C \otimes D)/G$: $H_n(C \otimes_G D) \cong H_n(C \otimes D)^G$.
+Odd order is used three times: stabilizers and orbits have odd size, so the pullback commutes
+with the boundaries and inverts the orbit sums on invariant chains, and $|G| \equiv 1$ makes the
+average of an invariant class a representative of it. It is needed: $\mathbb{Z}/2$ acting
+freely on $\mathbb{F}_2[\mathbb{Z}/2] \xrightarrow{1+g} \mathbb{F}_2[\mathbb{Z}/2]$ gives a
+quotient with zero boundary and $b_0 = 1$, while every invariant $0$-chain is a boundary
+(formalized: \leanid{ComplexAction.OrderTwo.betti_quotient_ne}). The second step,
+$H_n(C \otimes D)^G \cong \bigoplus_{p+q=n} (H_p(C) \otimes H_q(D))_G$, is formalized through a
+K\"unneth isomorphism for based complexes of arbitrary length: the cross product
+$[z] \otimes [w] \mapsto [z \times w]$ is injective on $\bigoplus_{p+q=n} H_p(C) \otimes H_q(D)$,
+since the cross products of cocycles pair with cross products of cycles as products of the two
+pairings and cocycles separate homology classes; it is bijective because both sides have the
+same dimension (the dimension-only K\"unneth formula). The map commutes with the diagonal
+action, so $\dim H_n(C \otimes D)^G = \sum_{p+q=n} \dim (H_p(C) \otimes H_q(D))^G$. For $|G|$ odd
+the sum over the group identifies invariants and coinvariants of any finite-dimensional
+representation over $\mathbb{F}_2$, and $M \otimes_{\mathbb{F}_2[G]} N$ is the space of
+coinvariants of $M \otimes N$. The isomorphism is obtained from the dimension count.
+\paragraph{Lean (second step).} \leanid{BasedComplex.cross},
+\leanid{BasedComplex.cross_dotProduct_cross}, \leanid{BasedComplex.kunnethMap_injective},
+\leanid{BasedComplex.kunnethEquiv} (\texttt{Stabilizer/KunnethCross.lean},
+\texttt{Stabilizer/KunnethHomology.lean});
+\leanid{Representation.finrank_coinvariants_eq_finrank_invariants},
+\leanid{ComplexAction.kunnethMap_tprod},
+\leanid{ComplexAction.finrank_invariants_homologyRep_tensor},
+\leanid{ComplexAction.betti_balancedProduct_eq_sum},
+\leanid{ComplexAction.numLogical_balancedProductCSS},
+\leanid{ComplexAction.nonempty_homology_balancedProduct_equiv}
+(\texttt{Stabilizer/BalancedKunnethFormula.lean}).
+The second step is also packaged as one linear equivalence: the K\"unneth isomorphism
+restricted to invariants, followed on each summand by the map sending an invariant vector to
+its class among the coinvariants, which is bijective for $|G|$ odd (its composite with the sum
+over the group is multiplication by $|G| = 1$, and the sum over the group vanishes on the
+coinvariant kernel). The identification of $H_n(C \otimes_G D)$ with $H_n(C \otimes D)^G$ is
+the natural map $[y] \mapsto [\pi^* y]$, where $\pi^*$ is the pullback along the orbit map: it
+sends cycles to cycles and boundaries to boundaries, lands in the invariant classes, and is
+injective because a pullback that is a boundary is the pullback of a boundary (averaging over
+the group, $|G|$ odd); it is bijective by the dimension count. Composed with the previous
+equivalence this gives one linear equivalence
+$H_n(C \otimes_G D) \cong \prod_{p+q=n} (H_p(C) \otimes H_q(D))_G$:
+\leanid{Representation.invariantsEquivCoinvariants},
+\leanid{ComplexAction.invariantsKunnethEquiv}, \leanid{ComplexAction.balancedKunnethEquiv},
+\leanid{ComplexAction.finrank_balancedProduct_homology_eq}
+(\texttt{Stabilizer/BalancedKunnethEquiv.lean}); \leanid{ComplexAction.pullbackHomology},
+\leanid{ComplexAction.quotientHomologyMap_injective},
+\leanid{ComplexAction.quotientHomologyEquiv},
+\leanid{ComplexAction.balancedProductHomologyEquiv},
+\leanid{ComplexAction.balancedKunnethHomologyEquiv},
+\leanid{ComplexAction.balancedKunnethHomologyEquiv_mk}
+(\texttt{Stabilizer/BalancedKunnethNatural.lean}).
+\paragraph{Lean.} \leanid{ComplexAction.betti_quotient},
+\leanid{ComplexAction.betti_balancedProduct}, \leanid{ComplexAction.map_pullback_cycles},
+\leanid{ComplexAction.map_pullback_boundaries}, \leanid{ComplexAction.range_pullback};
+the invariant-homology step \leanid{ComplexAction.invariantClasses},
+\leanid{ComplexAction.invariantClasses_eq}, \leanid{ComplexAction.betti_quotient_eq_invariant},
+\leanid{ComplexAction.betti_balancedProduct_eq_invariant}
+(\texttt{Stabilizer/BalancedKunnethInvariant.lean});
+the order-two example \leanid{ComplexAction.OrderTwo.isFree},
+\leanid{ComplexAction.OrderTwo.betti_zero_quotient},
+\leanid{ComplexAction.OrderTwo.cycles_inf_invariants_zero},
+\leanid{ComplexAction.OrderTwo.betti_quotient_ne}.
+
+\section*{BE-13: the Klein quartic code (\S3.1.1, L345, Fig.~5)}
+\paragraph{Printed.} The Klein quartic code has $n = 84$, $k = 6$, $d_X = 4$, $d_Z = 8$;
+hyperbolic surface codes with check weights five and four exist.
+\paragraph{Formalized (no deviation).} A connected $\{7,3\}$ map on $168$ darts (rotation group
+$\mathrm{PSL}(2,7)$) with $84$ edges, $k = 6$, check weights $7$ and $3$, and $d_Z = 8$,
+$d_X = 4$, $d = 4$; and a connected $\{5,4\}$ map on $120$ darts (rotation group $S_5$) with
+$60$ edges, $k = 8$, check weights $5$ and $4$, $d_Z = 6$, $d_X = 4$, $d = 4$. The upper bounds
+come from a nontrivial cycle and a nontrivial dual cycle meeting in one edge. The lower bounds
+come from a generic certificate: cocycles $x_i$ and cycles $z_j$ with $z_j \cdot x_i =
+\delta_{ij}$, as many as the logical qubits, detect homology (the pairing is perfect); for every
+vertex $a$ a function $t_a$, zero at $a$ and changing by at most one along every edge, and a
+potential $f_a$ with $x_i(uw) = f_a(u)_i + f_a(w)_i$ on every edge with
+$t_a(u) + t_a(w) + 2 \le L$. A simple loop of length $\ell < L$ through $a$ has all its edges in
+that region (walking along it in both directions), so it is orthogonal to every $x_i$ and is a
+boundary; hence $d_Z \ge L$, and $d_X \ge L$ from the dual map. The tables (breadth-first
+distances and potentials for every vertex, resp.\ face) are checked by \texttt{decide +kernel}.
+\paragraph{Lean.} \leanid{SurfaceCode.KleinQuartic.map_isRegular},
+\leanid{SurfaceCode.KleinQuartic.numLogical_code},
+\leanid{SurfaceCode.KleinQuartic.zDistance_code_le},
+\leanid{SurfaceCode.KleinQuartic.xDistance_code_le},
+\leanid{SurfaceCode.KleinQuartic.le_zDistance_code},
+\leanid{SurfaceCode.KleinQuartic.le_xDistance_code},
+\leanid{SurfaceCode.KleinQuartic.zDistance_code},
+\leanid{SurfaceCode.KleinQuartic.xDistance_code},
+\leanid{SurfaceCode.KleinQuartic.distance_code}, and the same names in
+\leanid{SurfaceCode.BringSurface}; the certificate
+\leanid{SurfaceCode.CombinatorialMap.le_zDistance_of_potential},
+\leanid{SurfaceCode.CombinatorialMap.le_zDistance_of_dartPotential},
+\leanid{CSSCode.mem_C_Z_of_dotProduct_eq_zero}
+(\texttt{Codes/Quantum/SurfaceSystole.lean},
+\texttt{Codes/Quantum/HyperbolicSurfaceDistance.lean}).
+
+\section*{BE-14 and E20: XYZ product codes (\S4.6, L617--623)}
+\paragraph{Printed.} ``Leverrier--Alpers--Vuillot''; the Chamon code, the XYZ product of three
+repetition codes with block lengths $n_1, n_2, n_3$, encodes $4\gcd(n_1, n_2, n_3)$ qubits.
+\paragraph{Correct.} The authors are Leverrier, Apers and Vuillot (E20, a typo). The repetition
+codes are the cyclic ones, with $n_i$ bits and $n_i$ checks; their XYZ product has
+$4 n_1 n_2 n_3$ qubits, the even sites of the $2n_1 \times 2n_2 \times 2n_3$ torus of
+Bravyi--Leemhuis--Terhal.
+\paragraph{Formalized (complete).} The construction for three arbitrary check matrices, the
+commutation of the generators, the number of physical qubits, the Chamon code with its
+$4n_1n_2n_3$ qubits, and its number of logical qubits $k = 4\gcd(n_1, n_2, n_3)$ for all
+$n_i \ge 2$, with no further hypothesis. The proof: for any XYZ product,
+$k + \#\text{odd cells} = \#\text{even cells} + \dim R$, where $R$ is the kernel of
+$c \mapsto \sum_x c_x\,\mathrm{gen}_x$, and the Chamon code has as many generators as qubits, so
+$k = \dim R$. The Tanner graph of the cyclic repetition code of length $L$ is the cycle
+$\mathbb{Z}_{2L}$ (bit $b \mapsto 2b$, check $c \mapsto 2c+1$), so $R$ is the space of functions $r$
+on the odd sites of the $2n_1 \times 2n_2 \times 2n_3$ torus with $Xr = Yr = Zr$ at the even sites,
+$X, Y, Z$ the sums over the two neighbours along each axis. Extending by zero, these are the
+solutions of $Xr = Yr = Zr$ on the whole torus supported on the odd sites; the equations at a site
+involve only sites of the other parity, and a translation exchanges the parities, so $\dim R$ is
+half the dimension of all solutions. That dimension is $8\gcd(n_1,n_2,n_3)$, by a transfer
+argument along each axis: over $\mathbb{F}_2$, the solutions on $\mathbb{Z}_{2L}$ of
+$r(j+1) + r(j-1) = \psi\, r(j)$ with values in a $\psi$-invariant subspace $W$ form a space of
+dimension $2\dim(W \cap \ker D_L(\psi))$, where $D_n$ is the Dickson polynomial
+($D_n(x + x^{-1}) = x^n + x^{-n}$, $D_0 = 0$, $D_1 = s$, $D_{n+2} = sD_{n+1} + D_n$): every solution
+satisfies $D_n(\psi)\,r(j) = r(j+n) + r(j-n)$, and on $\mathbb{Z}_{2L}$, $j + L = j - L$.
+Along the first axis $\psi = Y$ on the planar solutions, where $Y = Z$ pointwise; along the
+second $\psi = Z$ with $W = \ker D_{n_1}(Z)$; on $\mathbb{Z}_{2n_3}$, $\ker D_a(Z)$ is the space of
+functions of period $2a$, and two of them meet in the functions of period $2\gcd(n_1, n_2, n_3)$
+(B\'ezout), a space of that dimension. Hence $2 \cdot 2 \cdot 2\gcd = 8\gcd$ solutions and
+$k = 4\gcd$. The argument needs no semisimplicity, so even $\gcd$ is covered; it replaces the
+explicit relations (functions of the four diagonal coordinates and sublattice indicators),
+which do not span $R$ when the $\gcd$ is even.
+\paragraph{Lean.} \leanid{XYZProduct.form_gen}, \leanid{XYZProduct.code},
+\leanid{XYZProduct.hat_code}, \leanid{XYZProduct.card_qubit}, \leanid{XYZProduct.chamon},
+\leanid{XYZProduct.card_qubit_chamon}; \leanid{XYZProduct.genMap},
+\leanid{XYZProduct.range_genMap}, \leanid{XYZProduct.card_check},
+\leanid{XYZProduct.numLogical_code_add_card_check}, \leanid{XYZProduct.card_check_chamon},
+\leanid{XYZProduct.numLogical_chamon_eq_finrank_relations}
+(\texttt{FTQCLean/Stabilizer/XYZProductRelations.lean});
+\leanid{CycleTransfer.chebD_apply_of_recurrence}, \leanid{CycleTransfer.finrank_perSol},
+\leanid{CycleTransfer.finrank_perFun}, \leanid{CycleTransfer.ker_chebD_inf_ker_chebD},
+\leanid{CycleTransfer.finrank_torusSol}
+(\texttt{FTQCLean/Stabilizer/ChamonTransfer.lean});
+\leanid{CycleTransfer.axisEquiv}, \leanid{CycleTransfer.finrank_oddSol},
+\leanid{XYZProduct.mem_ker_genMap_iff}, \leanid{XYZProduct.map_ker_genMap},
+\leanid{XYZProduct.numLogical_chamon}
+(\texttt{FTQCLean/Stabilizer/ChamonCount.lean}). The module docstrings of
+\texttt{XYZProduct.lean} and \texttt{XYZProductRelations.lean} still carry the scope-restriction
+marker written before this count was formalized; it is superseded by
+\leanid{XYZProduct.numLogical_chamon}.
+
+\section*{BE-15 and E19: Panteleev--Kalachev codes (\S4.3, L557--563; App.~A.5, L1066--1067)}
+\paragraph{Printed.} The lifted product of the Tanner code of a cyclic $\ell$-lift with ``the
+adjacency matrix of the cycle graph of size $\ell$''; parameters $k \in \Theta(n^\alpha \log n)$,
+$d \in \Omega(n^{1-\alpha/2}/\log n)$ (with E3).
+\paragraph{Correct (E19, local fix).} The second factor is the incidence (boundary) matrix
+$1 + x$ of the cycle, the check matrix of the cyclic repetition code, as the appendix (L1067)
+and Panteleev--Kalachev have it; the adjacency matrix is $x + x^{-1}$.
+\paragraph{Formalized.} For a finite group $G$ generated by one element $s$ and any matrix $A$
+over $\mathbb{F}_2[G]$, the lifted product of $A$ with $1 + s$ encodes exactly
+$k = \dim\ker A(1) + \dim\ker A(1)^T$ qubits, $A(1)$ the image of $A$ under the augmentation
+$\mathbb{F}_2[G] \to \mathbb{F}_2$: a vector in the left kernel of either check matrix is
+invariant under right multiplication by $s$, hence constant along $G$. For the Tanner matrix of
+a $G$-voltage graph with a local code with $r$ checks this gives $n = (|E| + r|V|)|G|$,
+$k \ge |E| - r|V|$ and bounded row and column weights.
+\paragraph{Formalized (distance, upper half).} If $s$ generates $G$ and $A(1)b = 0$ with
+$b_{j_0} = 1$, the vector equal to $1$ on the $|G|$ qubits $(j_0, g)$ of the left block commutes
+with every $Z$-check (each meets the left block in the repetition check $1 + s$ of one row) and
+is not a product of $X$-checks: a combination of $X$-checks vanishing on the right block is
+constant along $G$ in every row, and then reads $A(1)^T y$ on the left block, orthogonal to $b$.
+Hence $d_X \le |G|$; symmetrically $d_Z \le |G|$ when $\ker A(1)^T \neq 0$, and $d \le |G|$
+whenever $k \ge 1$. For the Panteleev--Kalachev code, $d \le |G|$ as soon as the base Tanner
+code is nonzero. This is the upper half of their $d = \Theta(\ell)$.
+\paragraph{Formalized (distance, lower half).} Proposition~2, part~1, of Panteleev--Kalachev
+(arXiv:2012.04068v2, \S V), the distance argument behind their Theorem~1: if $s$ generates $G$
+(so $G \cong \mathbb{Z}_\ell$), the binary block matrix $B(A)$, $B(A)_{(i,g),(j,h)} =
+A_{ij}(gh^{-1})$, is $w$-limited, and $B(A)$ and $B(A)^T$ are $(\alpha,\beta)$-expanding
+($|x| \le \alpha \cdot \#\text{columns} \Rightarrow |Hx| \ge \beta|x|$) with $\alpha, \beta > 0$,
+then $d(\mathrm{LP}(A, 1+s)) \ge \lceil\gamma\ell\rceil$ with
+$\gamma = \min(\alpha/2, \alpha\beta/4, \alpha\min(\beta,1)/(4w))$. The proof is theirs: a
+$Z$-logical $[u, v]$ has $B(A)u = (1+s)v$; if some row sum of $u$ is nonzero, the partial sums
+$j_t u$ cross the expansion threshold $\alpha\ell n$ and force $|u| \ge \alpha\ell n/2$ or
+$|v| \ge \alpha\beta\ell n/4$; otherwise $u = (1+s)h$ with rows of $h$ of weight at most $\ell/2$,
+their Lemma~5 gives a shift $t$ with $|(1+x^t)h| \ge |h|$, and expansion at the first large shift
+contradicts $|u| + |v| < \gamma_2\ell$. The $X$-side is the same argument for $B(A)^T$ and $s^{-1}$.
+\paragraph{Remark ($\alpha \le 1$).} The proof of case~2 uses $\alpha < 1$, which the statement
+of Proposition~2 does not assume. For the two-sided statement nothing is lost: when $\alpha > 1$
+both $B(A)$ and $B(A)^T$ are injective, hence bijective, every logical candidate is a stabilizer
+and $d = \infty$; the Lean statement carries no hypothesis $\alpha \le 1$. The one-sided bounds
+($d_Z$ from expansion of $B(A)$ alone, $d_X$ from $B(A)^T$ alone) do need it: for
+$A = (1, 1)^T$ over $\mathbb{F}_2[\mathbb{Z}_\ell]$, $B(A)$ is $(\alpha, 2)$-expanding for every
+$\alpha$ with $w = 2$, while $[0, j_\ell e_1]$ is a nontrivial $Z$-logical of weight
+$\ell < \alpha\ell/8 = \gamma\ell$ once $\alpha > 8$.
+\paragraph{Parts 2 and 3.} Formalized as printed
+(\leanid{CSSCode.pk_prop2_part2}, \leanid{CSSCode.pk_prop2_part3},
+\texttt{Stabilizer/LiftedExpanderFullRank.lean}): $d_Z \ge \lceil\gamma\ell n\rceil$ when
+$\ker A(1)^T = 0$ and $d_X \ge \lceil\gamma\ell m\rceil$ when $\ker A(1) = 0$. If the kernel is
+trivial every $G$-constant vector is the image of a constant vector, so case~2 of the proof
+cannot occur; the bound then holds with the case-1 constant $\min(\alpha/2, \alpha\beta/4)$,
+from $\beta > 0$ and the expansion of one matrix alone, with no hypothesis $\alpha \le 1$
+(\leanid{CSSCode.le_zDistance_groupLiftedProduct_onePlus_of_ker_transpose},
+\leanid{CSSCode.le_xDistance_groupLiftedProduct_onePlus_of_ker}).
+\paragraph{Scope restriction (BE-15, distance).} Not formalized: the existence of $w$-limited
+$A$ with $A$ and $A^T$ expanding for random lifts (their Proposition~1 and Theorem~1), so the
+printed parameters (E3) stay excluded. The
+module docstring of \texttt{LiftedExpanderDistance.lean} still says that the lower bound is not
+formalized; it is superseded by \leanid{CSSCode.le_distance_groupLiftedProduct_onePlus}.
+Elimination: formalize Proposition~1 (a probabilistic count over random lifts).
+\paragraph{Scope restriction (BE-15, random matrices).} The first-moment count is formalized for
+random binary matrices with $w$ ones in every column, uniform over the $\binom{m}{w}^n$ families
+of $w$-subsets (\texttt{FTQCLean/Stabilizer/LiftedExpanderRandom.lean}): by the unique-neighbour
+bound $2|N(S)| \le |Hx| + w|S|$, a vector $x$ of weight $s$ with $|Hx| < \beta s$ forces the
+neighbourhood of its support into a set of size $k_s = \min(\lfloor (w+\beta)s/2 \rfloor, m)$, so
+if $\sum_{s=1}^{\lfloor \alpha n \rfloor} \binom{n}{s}\binom{m}{k_s}\binom{k_s}{w}^s
+\binom{m}{w}^{n-s} < \binom{m}{w}^n$ some such matrix is $(\alpha, \beta)$-expanding. Not
+formalized: the same count for the block matrices $B(A_\sigma)$ of random lifts, the simultaneous
+expansion of the transpose, and an asymptotic estimate showing that the sum is small for fixed
+$w$ and suitable $\alpha, \beta > 0$. Lean: \leanid{LiftedExpanderBound.two_mul_card_nbhd_le},
+\leanid{LiftedExpanderBound.exists_isExpanding_of_sum_lt}.
+\paragraph{Lean.} \leanid{CSSCode.numLogical_groupLiftedProduct_onePlus},
+\leanid{CSSCode.numLogical_groupLiftedProduct_onePlus_eq}, \leanid{LiftedExpander.tannerLift},
+\leanid{LiftedExpander.pkCode}, \leanid{LiftedExpander.card_qubits_pkCode},
+\leanid{LiftedExpander.numLogical_pkCode_eq}, \leanid{LiftedExpander.card_sub_le_numLogical_pkCode},
+\leanid{LiftedExpander.rowWeightLe_pkCode_X}, \leanid{LiftedExpander.rowWeightLe_pkCode_Z}
+(\texttt{FTQCLean/Stabilizer/LiftedExpander.lean});
+\leanid{LiftedExpander.alongX_notMem_C_X}, \leanid{LiftedExpander.alongZ_notMem_C_Z},
+\leanid{CSSCode.xDistance_groupLiftedProduct_onePlus_le},
+\leanid{CSSCode.zDistance_groupLiftedProduct_onePlus_le},
+\leanid{CSSCode.distance_groupLiftedProduct_onePlus_le},
+\leanid{LiftedExpander.pkCode_distance_le}
+(\texttt{FTQCLean/Stabilizer/LiftedExpanderDistance.lean});
+\leanid{LiftedExpanderBound.le_hammingNorm_add}, \leanid{LiftedExpanderBound.caseOne},
+\leanid{LiftedExpanderBound.caseTwo},
+\leanid{LiftedExpanderBound.exists_le_hammingNorm_add_rt},
+\leanid{CSSCode.le_zDistance_groupLiftedProduct_onePlus},
+\leanid{CSSCode.le_xDistance_groupLiftedProduct_onePlus},
+\leanid{CSSCode.le_distance_groupLiftedProduct_onePlus}
+(\texttt{FTQCLean/Stabilizer/LiftedExpanderLowerBound.lean}).
+
+\section*{BE-16 and E12: Breuckmann--Eberhardt balanced product codes (\S4.4, L584--585,
+L605--607; App.~A.6, L1085)}
+\paragraph{Printed.} The balanced product of the Tanner code of an LPS Cayley graph of
+$\mathrm{PSL}(2,q)$ (\S4.4) or $\mathrm{PGL}(2,q)$ (App.~A.6), ``whose automorphism[s] are exactly
+this group'', with a cyclic repetition code over a cyclic subgroup $H$ has
+$k \in \Theta(n^{4/5})$ and $d \in \Omega(n^{3/5})$; non-abelian balanced products of two such
+Tanner codes have linear rate.
+\paragraph{Correct (E12, local fix).} The LPS graphs are Cayley graphs of $\mathrm{PSL}(2,q)$ or
+$\mathrm{PGL}(2,q)$ according to a Legendre symbol, and the automorphism group of a Cayley graph
+is in general larger than the group. The construction uses only that the group acts freely on
+the graph by right translations, so it is formalized for every finite group and every subgroup.
+\paragraph{Formalized.} The quotient of the Cayley graph of $(G, t)$ by $H$, in coset
+coordinates $(xH, h) \mapsto \mathrm{rep}(xH)\,h$, is an $H$-voltage graph whose lift is the
+Cayley graph (Gross--Tucker); the code is its lifted product with $1 + s$, which equals the
+balanced product over $H$ with the cyclic repetition code. It has $n = (|J| + r)|G|$,
+$(|J| - r)|G| \le k|H| \le (|J| + r)|G|$ when $s$ generates $H$ (so $k \in \Theta(n/|H|)$), and
+bounded weights. The balanced product over $G$ of the Tanner codes of two Cayley graphs has
+$k \ge (|J| - r)(|J'| - r')|G|$, linear in $n$.
+\paragraph{Scope restriction (BE-16, distance).} The bound $d \in \Omega(n^{3/5})$, and with it
+the specific exponent $4/5$, which follow from the Ramanujan property of the LPS graphs (quoted)
+and the expansion argument of arXiv:2012.09271, are not formalized. Formalized in conditional
+form: if the Tanner matrix $T$ of the Cayley multigraph has row and column weights at most $w$
+and both $T$ and $T^{\mathsf T}$ are $(\alpha,\beta)$-small-set expanding, then
+$d \ge \lceil \min(\alpha/2,\ \alpha\beta/4,\ \alpha\min(\beta,1)/(4w))\,|H| \rceil$; the
+lifted voltage matrix is $T$ after reindexing $G \times \cdot$ as
+$((G/H) \times \cdot) \times H$, and small-set expansion and the weights are invariant under
+reindexing, so the Panteleev--Kalachev bound applies. The bound is linear in the lift size
+$|H|$, not in $|G|$. Also formalized: the expander mixing lemma for a regular multigraph given
+by a symmetric real matrix with a spectral bound on the complement of the constants, applied to
+the Cayley multigraph (regular of degree $\Delta = 2|J|$).
+\paragraph{Formalized (expansion from a spectral bound).} The Sipser--Spielman argument, run
+over the half-edges of the Cayley multigraph (loops, repeated and involutive generators allowed;
+every edge has exactly two half-edges, exchanged by a fixed-point-free involution). Let the
+adjacency matrix satisfy $|\langle f, A f\rangle| \le \lambda \langle f, f\rangle$ for
+$\sum f = 0$, with $\lambda \ge 0$; let the local code $\ker h$ have distance $d \ge 1$, and let
+$|h^{\mathsf T} z| \ge d'$ for every $z \neq 0$ (the $r$ rows of $h$ are independent and span a
+code of distance $d'$). For a set $X$ of at most $\alpha |G||J|$ edges, the vertices meeting $X$
+in at least $d$ half-edges number at most $2|X|/d$, the half-edges among them are bounded by the
+mixing lemma, and every other vertex meeting $X$ carries a violated check; this gives
+$(d - \lambda - \alpha\Delta^2/d)|X| \le d(d-1)|TX|$, so $T$ is
+$(\alpha, (d - \lambda - \alpha\Delta^2/d)/d^2)$-expanding. For a set of checks, the vertices
+$W$ carrying a nonzero syndrome emit at least $d'|W|$ nonzero half-edges, at most
+$\Delta|W|^2/|G| + \lambda|W|$ of them inside $W$, and the others give distinct nonzero entries;
+so $T^{\mathsf T}$ is $(\alpha, (d' - \lambda - \alpha\Delta r)/r)$-expanding. With row weight
+$2|J|$ and column weight $2r$, the Panteleev--Kalachev bound gives
+$d \ge \lceil\gamma|H|\rceil$ whenever $\lambda + \alpha\Delta^2/d < d$,
+$\lambda + \alpha\Delta r < d'$ and $r \ge 1$; choosing
+$\alpha = (\min(d,d') - \lambda)/(2\max(\Delta^2/d, \Delta r))$ makes $\gamma > 0$ a function of
+$\Delta, \lambda, d, d', r$ alone, for $\lambda < \min(d, d')$. The condition on the dual local
+code is needed for the transpose and is not stated in the review.
+\paragraph{Scope restriction (BE-16, remaining).} The spectral bound is a hypothesis (the
+Ramanujan property $\lambda \le 2\sqrt{\Delta - 1}$ of the LPS graphs is quoted, not proved).
+For the code itself the bound $d \ge \lceil\gamma|H|\rceil$ is sharp up to the constant
+($d \le |H|$) and $k \in \Theta(n/|H|)$, so $kd = O(n)$: the unbalanced code does not have
+$k \in \Theta(n^{4/5})$ and $d \in \Omega(n^{3/5})$ for any choice of $|H|$.
+\paragraph{Formalized (the exponents $4/5$ and $3/5$, independent quotient checks).} The
+primary source (arXiv:2012.09271v3, Theorem \texttt{thm:distho}, Corollaries
+\texttt{cor:distanceboundssybsystemcode} and \texttt{cor:explicitfamily}) reaches the exponents
+in three steps, all formalized in \texttt{FTQCLean/Stabilizer/BalancedProductParameters.lean}.
+(1) A $Z$-logical whose horizontal part (its sum over the $H$-orbits, a vector of the quotient
+Tanner code) is nonzero has weight at least $\min(\alpha/2, \alpha\beta/4)\,|J||G|$, linear in
+$|G|$ (Panteleev--Kalachev, case 1); this is proved as stated. (2) The source makes the classes
+with zero horizontal part gauge qubits of a subsystem code; they do not exist when the checks of
+the quotient Tanner code are independent, $\ker T(X/H)^{\mathsf T} = 0$, and then
+$d_Z \ge \lceil\min(\alpha/2,\alpha\beta/4)|J||G|\rceil$ for the stabilizer code itself.
+(3) The Evra--Kaufman--Z\'emor distance balancing of the balanced product complex with a
+classical code $\ker H_c$ of length $m$, dimension $l$ and distance $d_c$ ($H_c$ of full row
+rank) has $N = (|J|+r)|G|m + r|G|\,\mathrm{rows}(H_c)$,
+$(|J|-r)|G|l \le K|H| \le (|J|+r)|G|l$ and
+$D \ge \min(\lceil\gamma|H|\rceil d_c,\ \lceil\min(\alpha/2,\alpha\beta/4)|J||G|\rceil)$.
+With $|G| \asymp |H|^3$ (as for $\mathrm{PGL}(2,q)$ and its unipotent subgroup of order $q$),
+$m \asymp |H|^2$, $l \ge \rho m$ and $d_c \ge \delta m$, this gives, as explicit polynomial
+inequalities with constants, $K^5 \gtrsim N^4$, $K^5 \lesssim N^4$ and $D^5 \gtrsim N^3$, so
+$K \in \Theta(N^{4/5})$ and $D \in \Omega(N^{3/5})$. The review's claim is therefore correct
+for the distance-balanced code of the source, not for the balanced product code itself, which
+the review does not distinguish.
+\paragraph{Scope restriction (BE-16, remaining).} The spectral bound is a hypothesis (the
+Ramanujan property $\lambda \le 2\sqrt{\Delta - 1}$ of the LPS graphs is quoted, not proved), as
+are the existence of good classical codes of the required lengths and the relations
+$|G| \asymp |H|^3$, $m \asymp |H|^2$. For the stabilizer code the exponents are formalized only
+when the quotient Tanner code has independent checks; whether this holds for the LPS family is
+not settled here. For the subsystem code of the source the hypothesis is replaced by $|H|$ odd,
+the source's own standing assumption ($\ell$ odd, \S\texttt{sec:subsystemofourthing}), see the
+next paragraph. Elimination: the LPS graphs.
+\paragraph{Formalized (the subsystem code, and balancing respects the splitting).} In
+\texttt{FTQCLean/Stabilizer/BalancedProductSubsystem.lean}: an abstract horizontal split of a CSS
+code (gauge spaces $V_X \le C_Z^\perp$, $V_Z \le C_X^\perp$ and horizontal qubits $P$ with $V_X$
+vanishing on $P$, and for every $Z$-logical candidate $z$ some $y$ supported on $P$ with
+$z + y \in C_Z + V_Z$) gives the subsystem code with gauge group $(C_X + V_X, C_Z + V_Z)$,
+whose $X$-stabilizers are exactly $C_X$; for the lifted product with $1 + s$, $s$ generating $G$
+and $|G|$ odd, the vertical classes (zero horizontal part) form such a split, a candidate lies in
+$C_Z + V_Z$ iff its orbit sums vanish, and the subsystem code encodes exactly
+$\dim\ker A(1)$ qubits. For the Breuckmann--Eberhardt code ($|H|$ odd) this gives
+$K = \dim\ker T(X/H)$, $(|J|-r)|G| \le K|H| \le (|J|+r)|G|$ and dressed distance at least
+$\min(\lceil\gamma|H|\rceil, \lceil\min(\alpha/2,\alpha\beta/4)|J||G|\rceil)$ with no hypothesis
+on the quotient checks (Corollary \texttt{cor:distanceboundssybsystemcode}).
+The statement that distance balancing respects the splitting (\texttt{sec\_explicit.tex}, line 6,
+given without proof) is proved in
+\texttt{FTQCLean/Stabilizer/BalancedProductSubsystemBalancing.lean} in the following precise form.
+If $S = (V_X, V_Z, P)$ is a horizontal split of the code of a complex $C$ at degree $1$ and $H_c$
+has full row rank, then on $(C_1 \times [m]) \sqcup (C_0 \times [r])$ the spaces
+$V_Z' = V_Z \otimes \mathbb F_2^m$ and $V_X' = (V_X \otimes \mathbb F_2^m) \cap (C_1 \otimes \ker
+H_c)$ (both zero on $C_0 \times [r]$) and $P'(c, a) = P(c)$, $P'$ true on $C_0 \times [r]$, form a
+horizontal split of the balanced code. The key identity: for a basis $g_i$ of $\ker H_c$ and a
+biorthogonal family $e_i$, every cycle $x$ satisfies $x + \sum_i \kappa_{g_i}(x) \otimes e_i \in
+C_Z'$, where $\kappa_g(x) = \sum_a g(a)\,x(\cdot, a)$ is a cycle of $C$ of weight at most $|x|$.
+Consequently the dressed $Z$-condition transfers unchanged, the balanced subsystem code encodes at
+least $K l$ qubits, and its dressed distance is at least $\min(d_X d_c, d_Z)$. For the
+Breuckmann--Eberhardt family with $|H|$ odd this gives
+$(|J|-r)|G|l \le K|H| \le (|J|+r)|G|l$, dressed distance at least
+$\min(\lceil\gamma|H|\rceil d_c, \lceil\min(\alpha/2,\alpha\beta/4)|J||G|\rceil)$, and the
+same polynomial inequalities $K^5 \gtrsim N^4$, $K^5 \lesssim N^4$, $D^5 \gtrsim N^3$ as above,
+without the hypothesis $\ker T(X/H)^{\mathsf T} = 0$.
+\paragraph{Scope restriction (BE-16, odd lift).} The subsystem statements assume $|H|$ odd; the
+source assumes $\ell$ odd throughout \S\texttt{sec:subsystemofourthing}. For $|H|$ even the
+constant lift of a quotient cycle has zero orbit sums and the split used here fails; the source
+does not treat that case.
+\paragraph{Lean.} \leanid{BalancedProductCodes.liftA_tannerLift_quot},
+\leanid{BalancedProductCodes.beCode}, \leanid{BalancedProductCodes.beCode_eq_balancedProduct},
+\leanid{BalancedProductCodes.card_qubits_beCode},
+\leanid{BalancedProductCodes.card_sub_mul_card_le_numLogical_beCode},
+\leanid{BalancedProductCodes.numLogical_beCode_mul_card_le},
+\leanid{CSSCode.card_le_numLogical_groupLiftedProduct},
+\leanid{BalancedProductCodes.card_mul_le_numLogical_cayleyBalanced}
+(\texttt{FTQCLean/Stabilizer/BalancedProductCodes.lean});
+\leanid{BalancedProductCodes.blockMatrix_tannerLift_quot},
+\leanid{LiftedExpanderBound.IsExpanding.submatrix_equiv},
+\leanid{BalancedProductCodes.le_distance_beCode}
+(\texttt{FTQCLean/Stabilizer/BalancedProductDistance.lean});
+\leanid{Matrix.IsSpectralBound.sum_within_le_sharp},
+\leanid{Matrix.IsSpectralBound.le_sum_boundary}, \leanid{Matrix.cayleyAdj_mulVec_one},
+\leanid{SimpleGraph.IsSpectralExpander.card_adj_within_le_sharp_of_matrix}
+(\texttt{FTQCLean/ForMathlib/Combinatorics/ExpanderMixingMatrix.lean});
+\leanid{BalancedProductCodes.cayleyEdge_eq_iff}, \leanid{BalancedProductCodes.sum_card_within_le},
+\leanid{BalancedProductCodes.isExpanding_tannerMatrix_cayley},
+\leanid{BalancedProductCodes.isExpanding_tannerMatrix_cayley_transpose},
+\leanid{BalancedProductCodes.le_distance_beCode_of_isSpectralBound},
+\leanid{BalancedProductCodes.le_distance_beCode_of_isSpectralBound'}
+(\texttt{FTQCLean/Stabilizer/BalancedProductExpansion.lean});
+\leanid{BalancedProductCodes.le_hammingNorm_of_horizontal},
+\leanid{BalancedProductCodes.le_zDistance_beCode_of_ker},
+\leanid{BalancedProductCodes.beComplex}, \leanid{BalancedProductCodes.beBalanced},
+\leanid{BalancedProductCodes.numLogical_beBalanced},
+\leanid{BalancedProductCodes.le_xDistance_beBalanced},
+\leanid{BalancedProductCodes.le_zDistance_beBalanced},
+\leanid{BalancedProductCodes.parameters_beBalanced},
+\leanid{BalancedProductCodes.scaling_beBalanced}
+(\texttt{FTQCLean/Stabilizer/BalancedProductParameters.lean});
+\leanid{CSSCode.HorizontalSplit}, \leanid{CSSCode.HorizontalSplit.stabX_eq},
+\leanid{CSSCode.HorizontalSplit.dressedDistGE}, \leanid{BalancedProductCodes.liftedSplit},
+\leanid{BalancedProductCodes.numLogical_liftedSplit},
+\leanid{BalancedProductCodes.parameters_beSubsystem}
+(\texttt{FTQCLean/Stabilizer/BalancedProductSubsystem.lean});
+\leanid{DistanceBalancing.add_sum_tensorVec_mem}, \leanid{DistanceBalancing.balancedSplit},
+\leanid{DistanceBalancing.dressedZ_balancedSplit},
+\leanid{DistanceBalancing.numLogical_mul_finrank_le_balanced},
+\leanid{DistanceBalancing.dressedDistGE_balancedSplit},
+\leanid{BalancedProductCodes.parameters_beBalancedSubsystem},
+\leanid{BalancedProductCodes.scaling_beBalancedSubsystem}
+(\texttt{FTQCLean/Stabilizer/BalancedProductSubsystemBalancing.lean}).
+
+\section*{BE-18: Bravyi--Poulin--Terhal in $D$ dimensions (\S3.4, L452)}
+\paragraph{Printed.} $k d^{2/(D-1)} \le O(n)$ for stabilizer codes with local generators on a
+$D$-dimensional lattice.
+\paragraph{Formalized (no deviation).} For every $D \ge 2$, a stabilizer code on $[L]^D$ (open
+boundary) whose generators have extent less than $w$ in each coordinate and whose distance is at
+least $d$ satisfies $k^{D-1} d^2 \le (2Dw)^2 (324 D^2 w^2 L^D)^{D-1}$, that is
+$k d^{2/(D-1)} \le c_D(w)\, n$ with an explicit, unoptimized $c_D(w)$; and the Bravyi--Terhal
+bound $d \le w L^{D-1}$ when $k \ge 1$. The earlier restriction to $D = 2$ is removed. (The
+module docstring of \texttt{BPT/LatticeD.lean} predates the tradeoff and still describes only the
+distance bound; the tradeoff is in \texttt{BPT/LatticeDTradeoff.lean}.)
+\paragraph{Lean.} \leanid{StabCode.numLogical_pow_mul_sq_le},
+\leanid{StabCode.numLogical_mul_sq_le}, \leanid{StabCode.le_mul_pow_of_isLocal}.
+
+\section*{BE-19: the Fetaya and Delfosse bounds (\S3.4, L449--450)}
+\paragraph{Printed.} Surface codes satisfy $d^2 \le O(n)$ (Fetaya) and
+$k d^2 \le O((\log k)^2 n)$ (Delfosse).
+\paragraph{Formalized.} For the code of a connected combinatorial map (a graph cellularly
+embedded in a closed orientable surface of genus $g$, $k = 2g$), the distance is
+$\min(\mathrm{sys}(G), \mathrm{sys}(G^*))$, the smaller of the combinatorial homological
+systoles of the graph and of the dual graph. If $\mathrm{sys}(G)\,\mathrm{sys}(G^*) \le c\,n$,
+then $d^2 \le c\,n$; if $g\,\mathrm{sys}(G)\,\mathrm{sys}(G^*) \le c (\log g)^2 n$ with
+$c \ge 0$, then $k d^2 \le 2c (\log k)^2 n$ (from $k = 2g$ and $0 \le \log g \le \log k$).
+\paragraph{Scope restriction (BE-19, systolic inputs).} The two systolic inequalities, a
+combinatorial Loewner inequality (Fetaya's input) and a combinatorial form of Gromov's
+$\mathrm{sys}^2 \le C (\log g)^2 \mathrm{Area}/g$ (Delfosse's input, proved by the exponential
+growth of balls of radius below half the systole), are hypotheses, not theorems. They are
+specific to surfaces: for a graph that is not embedded in a surface, the product of the least
+weight of a representative of a cohomology class and the least length of a cycle pairing oddly
+with it is not expected to be $O(n)$ (for random signings of expanders the first is of order
+$n$ and the second of order $\log n$), so no argument from the graph alone can give them. Surfaces with boundary and non-orientable surfaces are not
+treated. Elimination: formalize the planarity of small balls in a surface graph and the growth
+argument.
+\paragraph{Lean.} \leanid{SurfaceCode.CombinatorialMap.systole},
+\leanid{SurfaceCode.CombinatorialMap.zDistance_eq_systole},
+\leanid{SurfaceCode.CombinatorialMap.xDistance_eq_systole_dual},
+\leanid{SurfaceCode.CombinatorialMap.le_systole_of_le_distance},
+\leanid{SurfaceCode.CombinatorialMap.SystolicProductLe},
+\leanid{SurfaceCode.CombinatorialMap.GromovSystolicLe},
+\leanid{SurfaceCode.CombinatorialMap.sq_le_of_systolicProductLe},
+\leanid{SurfaceCode.CombinatorialMap.numLogical_mul_sq_le_of_gromovSystolicLe}
+(\texttt{FTQCLean/Codes/Quantum/SurfaceTradeoff.lean}).
+
+\section*{E13: the number of qubits of Yoder's codes (\S5.2, L659)}
+\paragraph{Printed.} For full-rank generator matrices $G_1$, $G_2$ of $[n_1, k, d_1]$ and
+$[n_2, k, d_2]$ codes and a full-rank $Q$, the Bravyi--Bacon--Shor code of $A = G_1^T Q G_2$
+has between $\min\{n_1d_2, d_1n_2\}$ and $n_1n_2$ physical qubits.
+\paragraph{Correct.} Every nonzero row of $A$ is a nonzero codeword of $C_2$, and the nonzero rows
+are indexed by the support of $C_1$, so $|A| \ge s_1 d_2$ and symmetrically $|A| \ge s_2 d_1$,
+where $s_i$ is the number of coordinates on which some codeword of $C_i$ is nonzero. When no
+coordinate vanishes on every codeword, $|A| \ge \max\{n_1d_2, n_2d_1\}$, which implies the printed
+bound. Without that assumption the printed bound fails: $G_1 = G_2 = (1\ 1\ 0)$ and $Q = (1)$
+give $A$ with four ones, while $\min\{n_1d_2, d_1n_2\} = 6$. The counts $k = \operatorname{rank}
+A$ and $d = \min\{d_1, d_2\}$ hold as printed.
+\paragraph{Lean.} \leanid{BravyiBaconShor.supportCard_mul_le_card},
+\leanid{BravyiBaconShor.yoder_max_le_card_qubits},
+\leanid{BravyiBaconShor.yoder_min_le_card_qubits},
+\leanid{BravyiBaconShor.printed_qubit_bound_false}.
+
+\section*{BE-17: the small-set-flip decoder (\S4.1, L504; \S6.3, L776)}
+\paragraph{Printed.} Quantum expander codes are decoded by the small-set-flip decoder of
+Leverrier, Tillich and Z\'emor against adversarial errors of weight a constant fraction of the
+distance \cite{LTZ15}, and satisfy Gottesman's hypotheses for local stochastic noise (L724).
+\paragraph{Formalized.} The adversarial theorem, for the hypergraph product of two check matrices
+$H_1, H_2$ rather than of one graph with itself: if every column of $H_1$ has weight $\Delta_1$,
+every row of $H_2$ weight $\Delta_2$, sets of at most $m_1$ columns of $H_1$ (of at most $m_2$
+rows of $H_2$) have at least $(1-\delta_i)\Delta_i|S|$ neighbours with $\delta_i < 1/6$, and no
+row of $H_1$ and no column of $H_2$ is zero, then every $Z$-error $e$ with
+$(1 + 3\max(\Delta_1,\Delta_2))|e| \le \min(m_1, m_2)$ is corrected up to a $Z$-stabilizer. For
+$H_1 = H_2$ these are the hypotheses of \cite[Thm.~1]{LTZ15} (biregularity gives the nonzero rows
+and columns), and with their convention $\Delta_A \le \Delta_B$ their condition
+$3(1+\Delta_B)|e| < \min(\gamma_A n_A, \gamma_B n_B)$ implies ours. No deviation from the source.
+The $X$-errors are corrected by exchanging the two factors: the $Z$-check matrix of
+$\mathrm{HGP}(H_1, H_2)$ is the $X$-check matrix of $\mathrm{HGP}(H_2, H_1)$ after relabelling,
+and robustness and distance are invariant under relabelling; so under the same hypotheses for
+the pair $(H_2, H_1)$ (columns of $H_2$, rows of $H_1$) every $X$-error $e$ with
+$(1 + 3\max(\Delta_1,\Delta_2))|e| \le \min(m_1, m_2)$ is corrected up to an $X$-stabilizer by
+the decoder run on $H_Z e$ with flips inside one $X$-generator.
+\paragraph{Formalized (local stochastic noise, perfect syndrome).} Write the decoder's output
+as the sum of the flips it applies, and let $U$ be the union of the fault set $\Phi$ and the
+supports of the applied flips. In the graph on the qubits in which two qubits are adjacent when
+they share a check or a flip, every connected component $K$ of $U$ satisfies
+$|K| \le (1 + M\Delta)\,|K \cap \Phi|$, where $M$ bounds the weight of a flip and $\Delta$ the
+column weight of the check matrix: a flip meeting $K$ lies in $K$, it lowers the syndrome near
+$K$, and that syndrome is at most $\Delta |K \cap \Phi|$. Hence, if $\Phi$ contains no connected
+set $C$ with $d \le |C| \le (1 + M\Delta)|C \cap \Phi|$, $d$ one more than the adversarial
+radius, every component is below that radius; robustness on a component with nonzero syndrome
+gives an improving flip, so the decoder stops only at zero syndrome, and the residual is the sum
+over components of low-weight vectors with zero syndrome, each a stabilizer. With
+$k = 1 + M\Delta$, the Peierls bound at density $1/k$ and the count $(eD)^{m-1}$ of connected
+sets through a vertex give: for local stochastic faults of rate $p \le q^k$ with $2eDq < 1$ and
+errors supported on the faults, the failure probability is at most
+$n/(eD)\cdot(2eDq)^d/(1-2eDq)$. For the $Z$-errors of quantum expander codes,
+$M = \Delta_1 + \Delta_2$, $\Delta = \max(\Delta_1,\Delta_2)$, $d = \min(m_1,m_2) + 1$ and $D$
+is bounded by the row and column weights.
+\paragraph{Formalized (syndrome errors, deterministic core).} Let the data error be supported
+in $\Phi$ and the syndrome error in a set $\Psi$ of checks, with every qubit of a check of $\Psi$
+in $\Phi$, and run the decoder on $He + D$. The syndrome next to a component $K$ of $U$ now comes
+from checks acting on $K \cap \Phi$ (those of $\Psi$ by the hypothesis, the others carry the
+syndrome of $e$ restricted to $K$), so again $|K| \le (1 + M\Delta)|K \cap \Phi|$ and $|K| < d$
+when $\Phi$ is sparse. A component on which no check of $\Psi$ acts sees only the syndrome of
+its own residual, which robustness forces to vanish; its residual is a stabilizer. Hence the
+residual after one round is equivalent modulo the stabilizers to a vector supported on connected
+sets $C$ with $|C| < d$ and $|C| \le (1 + M\Delta)|C \cap \Phi|$, each acted on by a check of
+$\Psi$. Instance: the $Z$-errors of quantum expander codes.
+\paragraph{Formalized (single-shot: many rounds).} Call a random set $X$ local stochastic of
+rate $p$ when $\Pr(A \subseteq X) \le p^{|A|}$ for every $A$. Two facts about such sets are
+proved: if $X$ and $Y$ have rates $a$ and $b$ (no independence assumed) then $X \cup Y$ has rate
+$\sqrt a + \sqrt b$; and if every location has a neighbourhood of at most $V$ sites, every site
+lies in at most $V$ neighbourhoods, and the faulty sites have rate $p \le s^V$
+($0 \le s \le 1$), then the set of locations whose neighbourhood meets a fault has rate $2^V s$.
+The iteration over rounds follows Fawzi, Grospellier and Leverrier \cite{FGL18} (Lemmas~18
+and~19, Theorem~6): after a round that does not fail, the residual is equivalent modulo
+stabilizers to a reduced error every subset of whose support has a witness among the checks with
+a syndrome error, and such a region is local stochastic of rate $e\,2^b\sigma$ when the checks
+with a syndrome error have rate $p_s \le \sigma^c$ ($b$ the column weight, $c$ the witness
+constant), whatever the incoming residual. If in every round the data faults have rate $p_d$ and
+the qubits of the faulty checks rate $p_q$, with no independence between rounds, and
+$\sqrt{\sqrt{e\,2^b\sigma} + \sqrt{p_d}} + \sqrt{p_q} \le q^{k}$ with $2eDq < 1$, then after $T$
+rounds, except with the initial failure probability plus $T$ times the Peierls bound, the
+residual lies modulo stabilizers in a region local stochastic of rate $e\,2^b\sigma$; no
+hypothesis involves the radius $d$. The witness property of one round is proved for the
+$Z$-errors and the $X$-errors of $\mathrm{HGP}(H_1, H_2)$ at defect $\delta < 1/16$.
+\paragraph{Scope restriction (single-shot, remaining).} A syndrome fault is charged to the
+qubits of its check, so the rates are hypotheses on these charged sets. The running time is not
+formalized; the use of the residual law in Gottesman's construction (L724) is carried by the
+constant-overhead development recorded in \texttt{docs/coverage/hgp\_constant\_overhead.md}.
+\paragraph{Lean.} \leanid{SmallSetFlip.decoder},
+\leanid{SmallSetFlip.add_decoder_mem_of_robust_of_colWeight},
+\leanid{SmallSetFlip.exists_card_uniqueNbr_ge}, \leanid{SmallSetFlip.exists_local_flip},
+\leanid{SmallSetFlip.IsLTZExpanding}, \leanid{CSSCode.exists_flip_hgp},
+\leanid{CSSCode.add_ssfDecoder_hgp}; for $X$-errors
+\leanid{SmallSetFlip.robust_submatrix}, \leanid{CSSCode.hgpFlipsX},
+\leanid{CSSCode.exists_flipX_hgp}, \leanid{CSSCode.add_ssfDecoderX_hgp},
+\leanid{CSSCode.add_ssfDecoder_hgp_both}
+(\texttt{Stabilizer/SmallSetFlipHGPDual.lean}); for random noise
+\leanid{SimpleGraph.card_connectedFinset_mem_le}, \leanid{SmallSetFlip.run},
+\leanid{SmallSetFlip.decoder_eq_sum_run}, \leanid{SmallSetFlip.add_decoder_mem_of_sparse}
+(\texttt{Stabilizer/SmallSetFlipClusters.lean}), \leanid{SmallSetFlip.checkGraph},
+\leanid{SmallSetFlip.card_neighborFinset_checkGraph_le},
+\leanid{SmallSetFlip.sum_decoder_fail_le}, \leanid{CSSCode.sum_ssfDecoder_hgp_fail_le}
+(\texttt{Stabilizer/SmallSetFlipStochastic.lean}); with syndrome errors
+\leanid{SmallSetFlip.exists_add_decoder_noisy_of_sparse},
+\leanid{CSSCode.exists_ssfDecoder_hgp_noisy_of_sparse}
+(\texttt{Stabilizer/SmallSetFlipNoisyClusters.lean}); single-shot
+\leanid{SmallSetFlip.IsLocalStochasticSet}, \leanid{SmallSetFlip.IsLocalStochasticSet.union},
+\leanid{SmallSetFlip.sum_subset_nbhd_le} (\texttt{Stabilizer/LocalStochasticSet.lean}),
+\leanid{SmallSetFlip.isLocalStochasticSet_of_witness} (\texttt{FT/Decoding/SSFWitness.lean}),
+\leanid{SmallSetFlip.exists_isWitness_of_stopped}
+(\texttt{FT/Decoding/SSFWitnessComponents.lean}), \leanid{CSSCode.hasWitnessedRounds_hgp}
+(\texttt{FT/Decoding/SSFWitnessDeterministic.lean}), \leanid{CSSCode.hasWitnessedRoundsX_hgp}
+(\texttt{FT/Decoding/SSFWitnessDual.lean}), \leanid{SmallSetFlip.residual_rounds_witnessed}
+(\texttt{FT/Decoding/SSFWitnessRounds.lean}).
+
+\begin{thebibliography}{9}
+\bibitem{BE21}
+N.~P. Breuckmann and J.~N. Eberhardt.
+\emph{Quantum low-density parity-check codes}.
+PRX Quantum 2, 040101 (2021), arXiv:2103.06309v2.
+\bibitem{TZ09}
+J.-P. Tillich and G. Z\'emor.
+\emph{Quantum LDPC codes with positive rate and minimum distance proportional to the square
+root of the blocklength}. arXiv:0903.0566.
+\bibitem{EKZ20}
+S.~Evra, T.~Kaufman and G.~Z\'emor.
+\emph{Decodable quantum LDPC codes beyond the $\sqrt{n}$ distance barrier using high dimensional
+expanders}. arXiv:2004.07935.
+\bibitem{HHO20}
+M.~B. Hastings, J.~Haah and R.~O'Donnell.
+\emph{Fiber bundle codes: breaking the $N^{1/2}\operatorname{polylog}(N)$ barrier for quantum
+LDPC codes}. arXiv:2009.03921.
+\bibitem{LTZ15}
+A.~Leverrier, J.-P. Tillich and G.~Z\'emor.
+\emph{Quantum expander codes}. arXiv:1504.00822.
+\bibitem{FGL18}
+O.~Fawzi, A.~Grospellier and A.~Leverrier.
+\emph{Constant overhead quantum fault-tolerance with quantum expander codes}. arXiv:1808.03821.
+\end{thebibliography}
+\end{document}

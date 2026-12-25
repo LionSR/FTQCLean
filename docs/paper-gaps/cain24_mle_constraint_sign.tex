@@ -1,0 +1,57 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The sign in the parity constraint of most-likely-error decoding}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Section~III.A of~\cite{C25} writes most-likely-error decoding as an integer
+program. The program has binary variables $E_j$, one for each error mechanism,
+and nonnegative integer slack variables $K_i$, one for each detector. Each
+detector $C_i \in \{\pm 1\}$ contributes the constraint
+\[
+  \sum_{j \in I(C_i)} E_j - 2K_i = \tfrac12\,(1 + C_i).
+\]
+Here $I(C_i)$ is the set of error mechanisms that flip $C_i$. The same section
+states that $C_i = +1$ means an even number of errors in $I(C_i)$. It also
+prints the congruence $\sum_{j \in I(C_i)} E_j \equiv \tfrac12(1 + C_i)
+\pmod 2$, with the same sign (source file \texttt{correlated\_decoding.tex},
+lines 359--368).
+
+\section{The correct statement}
+Under the convention printed there, $C_i = +1$ requires the left-hand side to
+be even. The printed right-hand side then equals $1$, which is odd. The
+constraint therefore selects exactly the error configurations that disagree
+with every detector. The correct right-hand side is
+\[
+  \tfrac12\,(1 - C_i) = \sigma_i \in \{0, 1\},
+\]
+which is the syndrome bit $\sigma_i$ of Section~III.B, where
+$C_i = (-1)^{\sigma_i}$. With this right-hand side, slack variables $K_i$
+satisfying every constraint exist exactly when $H E = \sigma$ over
+$\mathbb F_2$. For uniform error probabilities $q \in (0, \tfrac12)$, the
+optimum of the program is then a minimum-weight solution.
+
+The deviation is a local fix: the objective, the variables and the claim that
+the program solves most-likely-error decoding are all unchanged. The
+declarations concerned are \leanid{DistProblem.IPFeasible},
+\leanid{DistProblem.exists_ipFeasible_iff},
+\leanid{DistProblem.isIPOptimal_const_iff} and
+\leanid{DistProblem.isMinWeight_of_isIPOptimal}, in the module
+\texttt{FTQCLean/FT/Decoding/IntegerProgram.lean}.
+
+\begin{thebibliography}{1}
+\bibitem{C25}
+M. Cain et al.
+\emph{Correlated decoding of logical algorithms with transversal gates}.
+arXiv:2403.03272v2.
+\end{thebibliography}
+\end{document}

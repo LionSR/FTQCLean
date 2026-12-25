@@ -234,7 +234,7 @@ theorem general_noise (v : Net (polynomialAlphabet 17) J Network.start B)
     ∀ η : ℝ, 0 ≤ η → η < (limit synchronized.slots) →
       ∀ d : PostGate (polynomialAlphabet 17) (secured.Occurrence r v), d.Within η →
         let out := secured.executed comparison r v read d.after
-        IsProbDist out ∧ statDist out (v.expected read) ≤ ε := by
+        IsProbDist out ∧ totalVariationDistance out (v.expected read) ≤ ε := by
   intro r
   obtain ⟨hq, ho, hn, ht, h⟩ := local_approximation v hn ht read hε
   exact ⟨hq, ho, hn, ht, fun _ h₀ h₁ _ hd => Book.CoherentAccuracy.post h h₀ h₁ _ hd⟩
@@ -421,7 +421,7 @@ theorem theorem12_polynomial (u : Net (polynomialAlphabet 17) J A B)
           Entrance.Joint sourceBook sourceLoader sourceDecoder r z ho.timed F,
         let out := independent η fun F =>
           Entrance.conditional sourceBook sourceLoader sourceDecoder r z ho.timed a g F (d F)
-        IsProbDist out ∧ statDist out (Entrance.expected u a g) ≤ ε := by
+        IsProbDist out ∧ totalVariationDistance out (Entrance.expected u a g) ≤ ε := by
   intro z r
   obtain ⟨h, ho, he, ha⟩ := stochastic_basis u ht hε
   refine ⟨h, ho, he, ?_⟩
@@ -455,7 +455,7 @@ theorem stochastic_threshold (v : Net (polynomialAlphabet 17) J Network.start B)
       ∀ d : Finset (recipes.Occurrence r v) × Ω →
         Network.Hardware (polynomialAlphabet 17) (sites scripts.slots r J),
       IsProbDist (recipes.measured comparison r v read law d) ∧
-        statDist (recipes.measured comparison r v read law d) (v.expected read) ≤ ε :=
+        totalVariationDistance (recipes.measured comparison r v read law d) (v.expected read) ≤ ε :=
   ⟨rate_pos, (frame.machine_total positive radius Thirteen.single).2 ε hε v
     hn ht read⟩
 
@@ -575,7 +575,7 @@ theorem theorem13_polynomial (u : Net (polynomialAlphabet 17) J A B)
         (Entrance.Occurrence sourceBook sourceLoader sourceDecoder r z),
         d.Within η →
         let out := Entrance.measured sourceBook sourceLoader sourceDecoder r z a g d.after
-        IsProbDist out ∧ statDist out (Entrance.expected u a g) ≤ ε := by
+        IsProbDist out ∧ totalVariationDistance out (Entrance.expected u a g) ≤ ε := by
   intro z r
   obtain ⟨h, ho, hn, ht', ha⟩ := coherent_basis u ht hε
   refine ⟨h, ho, hn, ht', ?_⟩
@@ -631,14 +631,14 @@ theorem clean_erase {B : Matrix Wd (I → κ × κ) ℂ}
   intro T
   ext x j
   rw [Matrix.mul_apply, Finset.sum_eq_single (fun i => (x i, v i))]
-  · rw [Matrix.piKron_apply, Finset.prod_eq_one, one_mul]
+  · rw [Matrix.piKronecker_apply, Finset.prod_eq_one, one_mul]
     · rfl
     intro i _
     rw [hv i]
     simp [selectRow]
   · intro y _ hy
     obtain ⟨i, hi⟩ := Function.ne_iff.mp hy
-    rw [Matrix.piKron_apply, Finset.prod_eq_zero (mem_univ i), zero_mul]
+    rw [Matrix.piKronecker_apply, Finset.prod_eq_zero (mem_univ i), zero_mul]
     rw [hv i]
     exact ite_eq_right fun he => hi (Prod.ext he.1.symm he.2.symm)
   simp

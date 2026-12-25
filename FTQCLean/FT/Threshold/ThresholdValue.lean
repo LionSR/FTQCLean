@@ -40,7 +40,7 @@ This file makes precise what "the threshold" is and computes with it.
    this bound is a hypothesis; the library constructs no such family. Its concatenated 7-qubit
    towers have other constants (`1 / 206985` for CSS circuits,
    `CSSTower.SemMal.towerQ_born_toleratesRate_sem`; `1 / 38923` with the gadgets of Aliferis,
-   Gottesman and Preskill, `AGP.statDist_le`).
+   Gottesman and Preskill, `AGP.tvDist_le`).
 5. **Table 14.1.** The maximum length and the overhead of `l` levels of the 7-qubit code for
    `l = 0, …, 5`, with `p_T = 2.7 × 10⁻⁵`, `p = 0.1 p_T`, `ε = 0.01`, `B = 492`
    (`Steane7Threshold.table_14_1_maxLength`, `Steane7Threshold.table_14_1_overhead`; the corrected
@@ -116,7 +116,7 @@ def Tolerates (p : ℝ) : Prop :=
     (Fintype.card (F.Loc C l) : ℝ) ≤
       K * max 1 (Real.log (Fintype.card (F.Loc C 0) / ε)) ^ d * Fintype.card (F.Loc C 0) ∧
     ∀ (I : Type) [Fintype I] (ν : AdvNoise (F.tower C l) I), (∀ L, ν.rate L ≤ p) →
-      statDist ν.out (F.tower C 0).ideal ≤ ε
+      totalVariationDistance ν.out (F.tower C 0).ideal ≤ ε
 
 /-- **The threshold of the family** (Gottesman, Definition 14.10, p. 274): the supremum of the
 rates in `[0, 1]` it tolerates, `0` if it tolerates none. -/
@@ -237,7 +237,7 @@ theorem tolerates_of_levelReduces {c p : ℝ} (hc : 0 < c) (hp0 : 0 < p) (hp : p
     refine h1.trans ?_
     calc (B : ℝ) * X ^ d * T ≤ B * (M ^ d * max 1 (Real.log (T / ε)) ^ d) * T := by gcongr
       _ = B * M ^ d * max 1 (Real.log (T / ε)) ^ d * T := by ring
-  · refine statDist_out_ideal_le_of_log_div_log_le (F.tower C) hc hp0 hp
+  · refine totalVariationDistance_out_ideal_le_of_log_div_log_le (F.tower C) hc hp0 hp
       (fun k q hq hq' => hred I C k q hq hq') hε ?_ ν hν
     calc Real.log (T / (c * ε)) / Real.log (1 / (c * p)) ≤ X := le_max_right _ _
       _ = (2 : ℝ) ^ Real.logb 2 X :=
@@ -684,10 +684,10 @@ theorem statDist_le_of_le_maxLength {Out : Type*} [Fintype Out] {Loc : ℕ → T
     (hB : ∀ k, Fintype.card (Loc (k + 1)) ≤ 492 * Fintype.card (Loc k)) (l : ℕ)
     (hT : (Fintype.card (Loc 0) : ℝ) ≤ maxLength l) :
     (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ 27 / 10000000) →
-      statDist ν.out (N 0).ideal ≤ 1 / 100) ∧
+      totalVariationDistance ν.out (N 0).ideal ≤ 1 / 100) ∧
       Fintype.card (Loc l) ≤ 492 ^ l * Fintype.card (Loc 0) := by
   refine ⟨fun ν hν => ?_, card_loc_le_pow_mul hB l⟩
-  have h := statDist_out_ideal_le_of_levelReduces_sq N (c := 1000000 / 27)
+  have h := totalVariationDistance_out_ideal_le_of_levelReduces_sq N (c := 1000000 / 27)
     (p := 27 / 10000000) (by norm_num) (by norm_num) (by norm_num) hred l ν hν
   refine h.trans ?_
   have hc : (1000000 / 27 : ℝ) * (27 / 10000000) = 1 / 10 := by norm_num

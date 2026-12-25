@@ -1,0 +1,234 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.Tower.UnencodeRecState
+
+/-!
+# The output state of a circuit and its stabilizers
+
+This file reduces a matrix on all qubits of a circuit to the designated output qubits by the
+partial trace over the other qubits (`FTQCLean.Tower.outTrace`, along an embedding of the output
+qubits), and shows that conjugating by a Pauli operator before the partial trace is conjugating
+the reduced matrix by the Pauli operator restricted to the outputs (`outTrace_conj`). It defines
+the symplectic vectors of the Pauli operators that fix a state (`stateStab`).
+
+A `Z`-type input error that flips no record, as in a circuit without measurements, has its final
+error on the outputs in the stabilizer of the corrected output at every record
+(`OutCirc.comap_outFrame_mem_stateStab`; Gottesman, `arXiv:1310.2984v3`, Section 6,
+lines 449–502): for a measurement-free logical circuit this is the hypothesis at level `0` from
+which `FT/Tower/UnencodeStab.lean` derives the stabilizer hypothesis of unencoding at every level.
+
+## Main definitions
+
+* `FTQCLean.Tower.outTrace`: the partial trace onto the image of an embedding.
+* `FTQCLean.Tower.stateStab`: the symplectic vectors of the Pauli operators fixing a state.
+
+## Main statements
+
+* `FTQCLean.Tower.outTrace_conj`: the partial trace of a Pauli conjugate.
+* `FTQCLean.Tower.OutCirc.comap_outFrame_mem_stateStab`: a `Z`-type input error that flips no
+  record stabilizes the output.
+-/
+
+open Matrix Finset
+
+namespace FTQCLean.Tower
+
+variable {Q O : Type}
+
+/-! ### Signs -/
+
+theorem f2_neg_one_pow_val_add (a b : F2) :
+    (-1 : ℂ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : ZMod 2).val = 1 from rfl]
+
+theorem f2_neg_one_pow_val_mul_self (a : F2) : (-1 : ℂ) ^ a.val * (-1) ^ a.val = 1 := by
+  rw [← f2_neg_one_pow_val_add]
+  simp [show a + a = 0 from CharTwo.add_self_eq_zero a]
+
+/-- **The entries of a Pauli conjugate**: conjugating by a Pauli operator shifts both
+configurations by its `X` part and multiplies by the two signs of its `Z` part. -/
+theorem pauli_toMatrix_conj_apply {ι : Type} [Fintype ι] [DecidableEq ι] (P : Pauli ι)
+    (A : Matrix (ι → F2) (ι → F2) ℂ) (t s : ι → F2) :
+    (Pauli.toMatrix P * A * (Pauli.toMatrix P)ᴴ) t s =
+      (-1 : ℂ) ^ (P.z ⬝ᵥ (t + P.x)).val * (-1) ^ (P.z ⬝ᵥ (s + P.x)).val *
+        A (t + P.x) (s + P.x) := by
+  have hx : ∀ u : ι → F2, (t = u + P.x ↔ u = t + P.x) := fun u => by
+    constructor <;> rintro rfl <;> funext i <;> simp [add_assoc, CharTwo.add_self_eq_zero]
+  have hx' : ∀ u : ι → F2, (s = u + P.x ↔ u = s + P.x) := fun u => by
+    constructor <;> rintro rfl <;> funext i <;> simp [add_assoc, CharTwo.add_self_eq_zero]
+  have h1 : ∀ w, (Pauli.toMatrix P * A) t w =
+      Complex.I ^ P.phase.val * (-1) ^ (P.z ⬝ᵥ (t + P.x)).val * A (t + P.x) w := fun w => by
+    rw [Matrix.mul_apply, Finset.sum_eq_single (t + P.x)]
+    · rw [Pauli.toMatrix_apply, ite_eq_left ((hx _).2 rfl)]
+    · intro u _ hu
+      rw [Pauli.toMatrix_apply, ite_eq_right fun h => hu ((hx u).1 h), zero_mul]
+    · exact fun h => absurd (mem_univ _) h
+  rw [Matrix.mul_apply, Finset.sum_eq_single (s + P.x)]
+  · rw [h1, Matrix.conjTranspose_apply, Pauli.toMatrix_apply, ite_eq_left ((hx' _).2 rfl)]
+    have hI : Complex.I ^ P.phase.val * star Complex.I ^ P.phase.val = 1 := by
+      rw [← mul_pow, Complex.star_def, Complex.mul_conj, Complex.normSq_I]
+      simp
+    simp only [star_mul', star_pow, star_neg, star_one]
+    linear_combination (-1 : ℂ) ^ (P.z ⬝ᵥ (t + P.x)).val * (-1) ^ (P.z ⬝ᵥ (s + P.x)).val *
+      A (t + P.x) (s + P.x) * hI
+  · intro u _ hu
+    rw [Matrix.conjTranspose_apply, Pauli.toMatrix_apply, ite_eq_right fun h => hu ((hx' u).1 h),
+      star_zero, mul_zero]
+  · exact fun h => absurd (mem_univ _) h
+
+/-! ### The partial trace onto the output qubits -/
+
+section Join
+
+variable [Fintype O] [DecidableEq Q] (out : O ↪ Q)
+
+/-- The qubits outside the image of `out`. -/
+abbrev OutRest := {q : Q // ∀ o, out o ≠ q}
+
+/-- The configuration equal to `a` on the image of `out` and to `c` elsewhere. -/
+noncomputable def outJoin (a : O → F2) (c : OutRest out → F2) : Q → F2 := fun q =>
+  if h : ∃ o, out o = q then a h.choose else c ⟨q, fun o ho => h ⟨o, ho⟩⟩
+
+variable {out}
+
+@[simp] theorem outJoin_out (a : O → F2) (c : OutRest out → F2) (o : O) :
+    outJoin out a c (out o) = a o := by
+  have h : ∃ o', out o' = out o := ⟨o, rfl⟩
+  rw [outJoin, dite_eq_left h, out.injective h.choose_spec]
+
+@[simp] theorem outJoin_rest (a : O → F2) (c : OutRest out → F2) (r : OutRest out) :
+    outJoin out a c r.val = c r := by
+  have h : ¬ ∃ o, out o = r.val := fun ⟨o, ho⟩ => r.property o ho
+  rw [outJoin, dite_eq_right h]
+
+theorem outJoin_add (a a' : O → F2) (c c' : OutRest out → F2) :
+    outJoin out a c + outJoin out a' c' = outJoin out (a + a') (c + c') := by
+  funext q
+  by_cases h : ∃ o, out o = q
+  · obtain ⟨o, rfl⟩ := h
+    simp
+  · simp [outJoin, dite_eq_right h]
+
+theorem eq_outJoin (t : Q → F2) : t = outJoin out (fun o => t (out o)) fun r => t r.val := by
+  funext q
+  by_cases h : ∃ o, out o = q
+  · obtain ⟨o, rfl⟩ := h
+    simp
+  · exact (outJoin_rest (fun o => t (out o)) (fun r => t r.val) ⟨q, fun o ho => h ⟨o, ho⟩⟩).symm
+
+end Join
+
+variable [Fintype Q] [DecidableEq Q] [Fintype O] {out : O ↪ Q}
+
+theorem dotProduct_outJoin (z : Q → F2) (a : O → F2) (c : OutRest out → F2) :
+    z ⬝ᵥ outJoin out a c = (fun o => z (out o)) ⬝ᵥ a + (fun r : OutRest out => z r.val) ⬝ᵥ c := by
+  simp only [dotProduct]
+  rw [← Fintype.sum_subtype_add_sum_subtype (p := fun q => ∃ o, out o = q)
+    (f := fun q => z q * outJoin out a c q)]
+  congr 1
+  · exact (Fintype.sum_equiv (Equiv.ofBijective (fun o => (⟨out o, o, rfl⟩ : {q // ∃ o, out o = q}))
+      ⟨fun _ _ h => out.injective (congrArg Subtype.val h), fun ⟨_, o, ho⟩ => ⟨o, Subtype.ext ho⟩⟩)
+      (fun o => z (out o) * a o)
+      (fun q => z q.val * outJoin out a c q.val) fun o =>
+        (congrArg (z (out o) * ·) (outJoin_out a c o)).symm).symm
+  · exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun q => not_exists :
+      {q // ¬ ∃ o, out o = q} ≃ OutRest out) (fun q => z q.val * outJoin out a c q.val)
+      (fun r => z r.val * c r) fun q =>
+        congrArg (z q.val * ·) (outJoin_rest a c ((Equiv.subtypeEquivRight fun q => not_exists) q))
+
+variable (out)
+
+/-- **The partial trace onto the image of `out`**: the sum over the configurations of the other
+qubits. -/
+noncomputable def outTrace (A : Matrix (Q → F2) (Q → F2) ℂ) : Matrix (O → F2) (O → F2) ℂ :=
+  fun a b => ∑ c : OutRest out → F2, A (outJoin out a c) (outJoin out b c)
+
+theorem outTrace_smul (k : ℂ) (A : Matrix (Q → F2) (Q → F2) ℂ) :
+    outTrace out (k • A) = k • outTrace out A := by
+  ext a b
+  simp [outTrace, Finset.mul_sum]
+
+/-- **The partial trace of a Pauli conjugate** is the conjugate of the partial trace by the
+Pauli operator restricted to the outputs. -/
+theorem outTrace_conj [DecidableEq O] (P : Pauli Q) (A : Matrix (Q → F2) (Q → F2) ℂ) :
+    outTrace out (Pauli.toMatrix P * A * (Pauli.toMatrix P)ᴴ) =
+      Pauli.toMatrix (GenPauli.ofSymp (Symp.comap out P.toSymp) : Pauli O) * outTrace out A *
+        (Pauli.toMatrix (GenPauli.ofSymp (Symp.comap out P.toSymp) : Pauli O))ᴴ := by
+  ext a b
+  rw [pauli_toMatrix_conj_apply, outTrace, outTrace, Finset.mul_sum]
+  set xO : O → F2 := fun o => P.x (out o)
+  set xR : OutRest out → F2 := fun r => P.x r.val
+  set zO : O → F2 := fun o => P.z (out o)
+  set zR : OutRest out → F2 := fun r => P.z r.val
+  have hPx : P.x = outJoin out xO xR := eq_outJoin _
+  have hPz : P.z = outJoin out zO zR := eq_outJoin _
+  have hxO : (GenPauli.ofSymp (Symp.comap out P.toSymp) : Pauli O).x = xO := rfl
+  have hzO : (GenPauli.ofSymp (Symp.comap out P.toSymp) : Pauli O).z = zO := rfl
+  rw [hxO, hzO]
+  refine Fintype.sum_equiv (Equiv.addRight xR) _ _ fun c => ?_
+  rw [pauli_toMatrix_conj_apply]
+  simp only [Equiv.coe_addRight]
+  rw [hPx, outJoin_add, outJoin_add, dotProduct_outJoin, dotProduct_outJoin,
+    f2_neg_one_pow_val_add, f2_neg_one_pow_val_add]
+  have hzO' : (fun o => P.z (out o)) = zO := rfl
+  have hzR' : (fun r : OutRest out => P.z r.val) = zR := rfl
+  rw [hzO', hzR']
+  linear_combination (-1 : ℂ) ^ (zO ⬝ᵥ (a + xO)).val * (-1) ^ (zO ⬝ᵥ (b + xO)).val *
+    A (outJoin out (a + xO) (c + xR)) (outJoin out (b + xO) (c + xR)) *
+      f2_neg_one_pow_val_mul_self (zR ⬝ᵥ (c + xR))
+
+/-! ### The stabilizers of a state -/
+
+variable [DecidableEq O]
+
+/-- **The stabilizer of a state**: the symplectic vectors of the Pauli operators that fix `ρ`
+under conjugation. -/
+def stateStab (ρ : Matrix (O → F2) (O → F2) ℂ) : AddSubgroup (Symp O F2) where
+  carrier := {e | ∃ P : Pauli O, P.toSymp = e ∧
+    Pauli.toMatrix P * ρ * (Pauli.toMatrix P)ᴴ = ρ}
+  zero_mem' := ⟨1, GenPauli.toSymp_one, by simp⟩
+  add_mem' := by
+    rintro _ _ ⟨P, rfl, hP⟩ ⟨P', rfl, hP'⟩
+    refine ⟨P * P', GenPauli.toSymp_mul _ _, ?_⟩
+    rw [map_mul, Matrix.conjTranspose_mul]
+    calc Pauli.toMatrix P * Pauli.toMatrix P' * ρ *
+          ((Pauli.toMatrix P')ᴴ * (Pauli.toMatrix P)ᴴ) =
+        Pauli.toMatrix P * (Pauli.toMatrix P' * ρ * (Pauli.toMatrix P')ᴴ) *
+          (Pauli.toMatrix P)ᴴ := by simp only [Matrix.mul_assoc]
+      _ = ρ := by rw [hP', hP]
+  neg_mem' := by
+    rintro _ ⟨P, rfl, hP⟩
+    refine ⟨P, ?_, hP⟩
+    rw [ZModModule.neg_eq_self]
+
+/-! ### A `Z`-type input error that flips no record stabilizes the output -/
+
+namespace OutCirc
+
+variable {Out : Type} (X : OutCirc Out O)
+
+/-- **A `Z`-type input error that flips no record stabilizes the output** (Gottesman
+`1310.2984v3`, Section 6, lines 449–502): if the input error `v` of `Z` type flips no record (as
+in a circuit without measurements, `Frag.flipIn_eq_zero_of_not_isMeas`), its final error on the
+outputs is the symplectic vector of a Pauli operator fixing the output corrected by any tracking
+rule `fr`, traced onto the outputs, at every record. With `fr = 0` this is the hypothesis at
+level `0` of `Gadgets.Unenc.isSound_levW` for the sector of the stabilizer of the output state of
+a measurement-free logical circuit. -/
+theorem comap_outFrame_mem_stateStab (fr : (X.circ.Loc → F2) → Symp O F2)
+    {v : Symp X.circ.Q F2} (hv : Symp.x v = 0) (hflip : X.circ.frag.flipIn v 0 = 0)
+    (r : X.circ.Loc → F2) :
+    Symp.comap X.out (X.circ.frag.outFrame v 0) ∈
+      stateStab (outTrace X.out (X.outState fr r)) := by
+  have h := congrArg (outTrace X.out) (X.conj_outState_add_flipIn fr hv r)
+  have hst : X.stabTerm fr v r = Symp.comap X.out (X.circ.frag.outFrame v 0) := by
+    rw [stabTerm, hflip, add_zero, add_assoc, ZModModule.add_self, add_zero]
+  rw [hflip, add_zero, outTrace_conj, X.comap_toSymp_stabPauli, hst] at h
+  exact ⟨GenPauli.ofSymp _, GenPauli.toSymp_ofSymp _, h⟩
+
+end OutCirc
+
+end FTQCLean.Tower

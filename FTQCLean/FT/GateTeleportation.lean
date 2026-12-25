@@ -89,9 +89,6 @@ namespace GateTeleportation
 
 /-! ### Computational, `|+⟩`, and magic states -/
 
-private theorem sum_F2 (f : F2 → ℂ) : ∑ x : F2, f x = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 private theorem star_single_one_dotProduct {α : Type*} [Fintype α] [DecidableEq α] (a : α) :
     star (Pi.single a (1 : ℂ)) ⬝ᵥ Pi.single a (1 : ℂ) = 1 := by
   rw [← Pi.single_star, star_one, single_one_dotProduct, Pi.single_eq_same]
@@ -109,9 +106,8 @@ noncomputable def ketPlus : F2 → ℂ := fun _ => ((Real.sqrt 2 : ℝ) : ℂ)�
 noncomputable def magicStateT : F2 → ℂ := Qubit.rot (Real.pi / 8) *ᵥ ketPlus
 
 private theorem star_inv_sqrt_mul_self {r : ℝ} (hr : 0 ≤ r) :
-    star (((Real.sqrt r : ℝ) : ℂ)⁻¹) * ((Real.sqrt r : ℝ) : ℂ)⁻¹ = (r : ℂ)⁻¹ := by
-  rw [star_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
-    Real.mul_self_sqrt hr]
+    star (((Real.sqrt r : ℝ) : ℂ)⁻¹) * ((Real.sqrt r : ℝ) : ℂ)⁻¹ = (r : ℂ)⁻¹ :=
+  (congrArg (· * Complex.invSqrt r) (Complex.star_invSqrt r)).trans (Complex.invSqrt_mul_self hr)
 
 private theorem qubit_rot_mem_unitaryGroup (θ : ℝ) :
     Qubit.rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
@@ -133,7 +129,7 @@ theorem star_ketOne_dotProduct : star ketOne ⬝ᵥ ketOne = 1 :=
 
 /-- `|+⟩` has unit squared norm. -/
 theorem star_ketPlus_dotProduct : star ketPlus ⬝ᵥ ketPlus = 1 := by
-  rw [dotProduct, sum_F2]
+  rw [dotProduct, F2.sum_eq]
   simp only [Pi.star_apply, ketPlus, star_inv_sqrt_mul_self (by norm_num : (0 : ℝ) ≤ 2)]
   norm_num
 

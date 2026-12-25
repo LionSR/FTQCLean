@@ -416,7 +416,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 (`R_{π/8}`) where `sgn q = true` and `T†` (`R_{-π/8}`) where `sgn q = false`. -/
 noncomputable def transversalSignedT (sgn : ι → Bool) :
     Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.piKron fun q => Qubit.rot ((signOfBool (sgn q) : ℝ) * (Real.pi / 8))
+  Matrix.piKronecker fun q => Qubit.rot ((signOfBool (sgn q) : ℝ) * (Real.pi / 8))
 
 /-- Global phase angle `-(∑ q, ±1) * (π / 8)` of `Clifford.transversalSignedT sgn`. -/
 noncomputable def signedTGlobalAngle (sgn : ι → Bool) : ℝ :=
@@ -517,7 +517,9 @@ def fullMatrix (T : TriorthogonalMatrix κ σ ι) : Matrix (κ ⊕ σ) ι F2 :=
 
 /-- The CSS code associated to a triorthogonal matrix `T`: `C_X = rowSpace G₀` and
 `C_Z = (rowSpace G)⊥`, so `C_Z⊥ = rowSpace G = rowSpace G₁ ⊕ rowSpace G₀` (Bravyi–Haah,
-Section II). -/
+Section II).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/quantum_triorthogonal> -/
 def toCSSCode (T : TriorthogonalMatrix κ σ ι) : CSSCode ι where
   C_X := LinearCode.ofGenerator T.G₀
   C_Z := (LinearCode.ofGenerator T.fullMatrix).dual
@@ -1299,7 +1301,9 @@ def bravyiHaahTriorthogonal (m : ℕ) :
   rfl
 
 /-- The explicit infinite Bravyi–Haah `[[6m + 8, 2m, 2]]` CSS magic-state distillation code
-family (Bravyi–Haah, PRA 86, 052329 (2012), Section III). -/
+family (Bravyi–Haah, PRA 86, 052329 (2012), Section III).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/small_triorthogonal> -/
 def bravyiHaah (m : ℕ) : CSSCode (BHQubit m) :=
   (bravyiHaahTriorthogonal m).toCSSCode
 
@@ -2197,7 +2201,9 @@ end Distillation
 
 namespace BH14
 
-/-- The `[[14, 2, 2]]` Bravyi–Haah CSS code. -/
+/-- The `[[14, 2, 2]]` Bravyi–Haah CSS code.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/small_triorthogonal> -/
 abbrev code : CSSCode (BHQubit 1) := bravyiHaah 1
 
 /-- `BH14` lives on `14` physical qubits. -/
@@ -2253,7 +2259,9 @@ end BH14
 
 namespace BH20
 
-/-- The `[[20, 4, 2]]` Bravyi–Haah CSS code. -/
+/-- The `[[20, 4, 2]]` Bravyi–Haah CSS code.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/small_triorthogonal> -/
 abbrev code : CSSCode (BHQubit 2) := bravyiHaah 2
 
 /-- `BH20` lives on `20` physical qubits. -/
@@ -2292,7 +2300,9 @@ end BH20
 
 namespace BH26
 
-/-- The `[[26, 6, 2]]` Bravyi–Haah CSS code. -/
+/-- The `[[26, 6, 2]]` Bravyi–Haah CSS code.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/small_triorthogonal> -/
 abbrev code : CSSCode (BHQubit 3) := bravyiHaah 3
 
 /-- `BH26` lives on `26` physical qubits. -/

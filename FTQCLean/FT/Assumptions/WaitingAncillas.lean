@@ -164,7 +164,8 @@ noncomputable def cohMap : M2 →ₗ[ℂ] M2 :=
 theorem m2_ext {A B : M2} (h00 : A 0 0 = B 0 0) (h01 : A 0 1 = B 0 1) (h10 : A 1 0 = B 1 0)
     (h11 : A 1 1 = B 1 1) : A = B := by
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;> assumption
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+      assumption
 
 theorem popMap_apply (η : ℝ) (X : M2) :
     popMap η X = ((η : ℂ) * X 1 1 - ((1 - η : ℝ) : ℂ) * X 0 0) • zdiff := by

@@ -77,7 +77,7 @@ def res (b : B) (g0 : B → W) (N : Matrix (B → W) (B → W) ℂ) : Matrix W W
 
 theorem place1_apply (b : B) (N : Matrix W W ℂ) (σ τ : B → W) :
     place1 b N σ τ = if ∀ c, c ≠ b → σ c = τ c then N (σ b) (τ b) else 0 := by
-  rw [place1, piKron_apply, ← Finset.mul_prod_erase univ _ (mem_univ b), Function.update_self]
+  rw [place1, piKronecker_apply, ← Finset.mul_prod_erase univ _ (mem_univ b), Function.update_self]
   have h : ∀ c ∈ univ.erase b, (Function.update (fun _ => (1 : Matrix W W ℂ)) b N c) (σ c)
       (τ c) = if σ c = τ c then 1 else 0 := by
     intro c hc
@@ -95,7 +95,7 @@ theorem res_place1 (b : B) (g0 : B → W) (N : Matrix W W ℂ) : res b g0 (place
 
 /-- **An operator on the block `b` is `place1 b` of its restriction.** -/
 theorem eq_place1_res {N : Matrix (B → W) (B → W) ℂ} {b : B}
-    (h : Matrix.IsSupportedOn (X := fun _ : B => W) N {b}) (g0 : B → W) :
+    (h : ManyBody.IsSupportedOn (X := fun _ : B => W) N {b}) (g0 : B → W) :
     N = place1 b (res b g0 N) := by
   ext σ τ
   rw [place1_apply]
@@ -113,8 +113,8 @@ omit [DecidableEq W] in
 /-- **The restriction of a product of operators on the block `b`** is the product of the
 restrictions. -/
 theorem res_mul [Fintype W] {N N' : Matrix (B → W) (B → W) ℂ} {b : B}
-    (h : Matrix.IsSupportedOn (X := fun _ : B => W) N {b})
-    (h' : Matrix.IsSupportedOn (X := fun _ : B => W) N' {b}) (g0 : B → W) :
+    (h : ManyBody.IsSupportedOn (X := fun _ : B => W) N {b})
+    (h' : ManyBody.IsSupportedOn (X := fun _ : B => W) N' {b}) (g0 : B → W) :
     res b g0 (N * N') = res b g0 N * res b g0 N' := by
   classical
   conv_lhs => rw [eq_place1_res h g0, eq_place1_res h' g0, place1_mul, res_place1]
@@ -131,8 +131,8 @@ theorem place1_submatrix_piCongr (b : B) (N : Matrix W W ℂ) (e : Y ≃ W) :
 
 omit [Fintype B] [DecidableEq B] [DecidableEq W] [DecidableEq Y] in
 theorem isSupportedOn_submatrix_piCongr {N : Matrix (B → W) (B → W) ℂ} {S : Finset B}
-    (h : Matrix.IsSupportedOn (X := fun _ : B => W) N S) (e : Y ≃ W) :
-    Matrix.IsSupportedOn (X := fun _ : B => Y)
+    (h : ManyBody.IsSupportedOn (X := fun _ : B => W) N S) (e : Y ≃ W) :
+    ManyBody.IsSupportedOn (X := fun _ : B => Y)
       (N.submatrix (Equiv.piCongrRight fun _ : B => e) (Equiv.piCongrRight fun _ : B => e)) S :=
   ⟨fun σ τ ⟨v, hv, hne⟩ => h.1 _ _ ⟨v, hv, fun h' => hne (e.injective h')⟩,
     fun σ τ σ' τ' h1 h2 h3 h4 => h.2 _ _ _ _ (fun v hv => by simp [h1 v hv])
@@ -171,15 +171,15 @@ environments acts, grouped by block, on the blocks of `S`.** -/
 theorem isSupportedOn_gOp [Finite Q]
     {M : Matrix ((B × Q → F2) × (B × Q → E)) ((B × Q → F2) × (B × Q → E)) ℂ}
     {T : Finset (B × Q)} {S : Finset B} (hM : IsBlockLocal M T) (hT : ∀ x ∈ T, x.1 ∈ S) :
-    Matrix.IsSupportedOn (X := fun _ : B => (Q → F2) × (Q → E)) (gOp M) S := by
+    ManyBody.IsSupportedOn (X := fun _ : B => (Q → F2) × (Q → E)) (gOp M) S := by
   have := Fintype.ofFinite Q
   let g : B × Q → (Q → F2) × (Q → E) → F2 × E := fun p y => (y.1 p.2, y.2 p.2)
   have hE : gOp M = (regroupOp M).submatrix (fun u b' => g b' (u b'.1))
       (fun u b' => g b' (u b'.1)) := by
     ext u u'
     rfl
-  have h1 : Matrix.IsSupportedOn (X := fun _ : B × Q => F2 × E) (regroupOp M) (S ×ˢ univ) :=
-    Matrix.IsSupportedOn.mono hM fun x hx => mem_product.2 ⟨hT x hx, mem_univ _⟩
+  have h1 : ManyBody.IsSupportedOn (X := fun _ : B × Q => F2 × E) (regroupOp M) (S ×ˢ univ) :=
+    ManyBody.IsSupportedOn.mono hM fun x hx => mem_product.2 ⟨hT x hx, mem_univ _⟩
   rw [hE]
   exact isSupportedOn_submatrix_regroup h1 Prod.fst g (fun b' => by simp)
     fun v x x' hx => Prod.ext (funext fun q => congrArg Prod.fst (hx (v, q) rfl))
@@ -437,11 +437,11 @@ omit [Fintype Eb] [DecidableEq Eb] in
 transversal operator with the single nontrivial column `i`.** -/
 theorem dslice_eq_column {M : Matrix (L1 B Eb) (L1 B Eb) ℂ} {S : Finset B} {i : Fin 7}
     (hM : IsBlockLocal M (S ×ˢ {dq i})) (u u' : B → EnvE2 Eb) :
-    dslice u u' M = placeOn (X := fun _ => Fin 7 → F2) S
+    dslice u u' M = ManyBody.place (X := fun _ => Fin 7 → F2) S
       (QCode.transversalOp (X := fun _ : Fin 7 => F2)
         (Function.update (fun _ => 1) i (colK u u' M S i))) := by
   ext y y'
-  rw [placeOn_apply, transversalOp_update_apply]
+  rw [ManyBody.place_apply, transversalOp_update_apply]
   by_cases hA : AgreeOff S i u u'
   · by_cases hy : ∀ c k, ¬(c ∈ S ∧ k = i) → y c k = y' c k
     · have h1 : ∀ v ∉ S, y v = y' v := fun v hv => funext fun k => hy v k fun h => hv h.1
@@ -541,12 +541,12 @@ theorem colK_ideal (u u' : B → EnvE2 Eb) (S : Finset B) (i : Fin 7)
 omit [Fintype Eb] [DecidableEq Eb] in
 theorem placeOn_update_smul (S : Finset B) (i : Fin 7) (c : ℂ)
     (K : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) :
-    placeOn (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
+    ManyBody.place (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
       (Function.update (fun _ => 1) i (c • K))) =
-    c • placeOn (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
+    c • ManyBody.place (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
       (Function.update (fun _ => 1) i K)) := by
   ext y y'
-  simp only [placeOn_apply, transversalOp_update_apply, Matrix.smul_apply, smul_eq_mul]
+  simp only [ManyBody.place_apply, transversalOp_update_apply, Matrix.smul_apply, smul_eq_mul]
   split_ifs <;> simp
 
 omit [Fintype Eb] [DecidableEq Eb] in
@@ -655,7 +655,7 @@ noncomputable def circuit : StripCircuit n (B → Fin 1 → F2) Out where
   read := D.read
 
 theorem gate_local (j : Fin (n + 2)) :
-    Matrix.IsSupportedOn (X := fun _ : B => Fin 1 → F2) (D.circuit.gate j) (D.blk j) :=
+    ManyBody.IsSupportedOn (X := fun _ : B => Fin 1 → F2) (D.circuit.gate j) (D.blk j) :=
   (D.kind j).isSupportedOn_mat
 
 /-- The links of the circuit: a location and a block it acts on, if a later location acts on

@@ -152,13 +152,13 @@ private theorem erasedCut_join (x : Word) (b : F2) :
     (Register.erasureCut InSystem erased).symm
       ((Register.erasureCut InSystem erased x).1, bitOnErased b) = setLast x b := by
   funext i
-  change (Register.cut InSystem erased).symm (bitOnErased b, fun j => x j) i = setLast x b i
+  change (ManyBody.cutEquiv InSystem erased).symm (bitOnErased b, fun j => x j) i = setLast x b i
   by_cases hi : i = 3
   · subst i
-    rw [Register.cut_symm_apply_of_mem (X := InSystem) (S := erased) _ _
+    rw [ManyBody.cutEquiv_symm_apply_mem (X := InSystem) (D := erased) _ _
       (show (3 : Site) ∈ erased from lastValue.property)]
     simp [setLast, bitOnErased]
-  · rw [Register.cut_symm_apply_of_notMem (X := InSystem) (S := erased) _ _
+  · rw [ManyBody.cutEquiv_symm_apply_not_mem (X := InSystem) (D := erased) _ _
       (fun hm => hi (Finset.mem_singleton.mp hm))]
     simp [setLast, Function.update_of_ne hi]
 

@@ -42,11 +42,11 @@ open scoped ComplexOrder
 variable {c : Code Q S} {v : Script H S S}
 
 theorem supported_hurt {s : Finset A} {M : Act Q A A}
-    (hm : Matrix.IsSupportedOn (X := fun _ : A => Q) M s) :
+    (hm : ManyBody.IsSupportedOn (X := fun _ : A => Q) M s) :
     M ∈ hurt Q fun a => decide (a ∈ s) := by
-  refine Matrix.IsSupportedOn.mem_of_placeOn_single_mem (fun d b => ?_) hm
+  refine Matrix.IsSupportedOn.mem_of_place_single_mem (fun d b => ?_) hm
   have he : (show Act Q A A from
-      Matrix.placeOn (X := fun _ : A => Q) s (Matrix.single d b 1)) = bank (factors s d b) :=
+      ManyBody.place (X := fun _ : A => Q) s (Matrix.single d b 1)) = bank (factors s d b) :=
     ((placed_unit s d b).symm.trans (overwrite_patch s d b).symm).trans (overwrite_bank s d b).symm
   refine Eq.subst (motive := (· ∈ hurt Q fun a => decide (a ∈ s))) he.symm (hurt_bank ?_)
   exact fun a ha => ⟨1, (dite_eq_right (of_decide_eq_false ha)).trans (one_smul ℂ _).symm⟩

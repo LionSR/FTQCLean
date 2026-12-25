@@ -507,7 +507,7 @@ theorem Cov.reindex {U V : Type} {K : KrausFamily X Y} {a : X → X} {b : Y → 
 
 theorem Cov.parallel {ι : Type} [Fintype ι] [DecidableEq ι] {K : ι → KrausFamily X Y}
     (a : ι → X → X) (b : ι → Y → Y) (h : ∀ i, Cov (K i) (a i) (b i)) :
-    Cov (KrausFamily.pi K) (fun x i => a i (x i)) (fun y i => b i (y i)) := by
+    Cov (ManyBody.prodFamily K) (fun x i => a i (x i)) (fun y i => b i (y i)) := by
   intro j y x
   change (∏ i, (K i).op (j i) (b i (y i)) (a i (x i))) =
     ∏ i, (K i).op (j i) (y i) (x i)

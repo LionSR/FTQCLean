@@ -183,9 +183,9 @@ theorem exists_coloring_of_erasureFailProb {m : ℕ} (hm : 1 ≤ m)
 Clifford hierarchy. -/
 theorem logicalLevel_transversal_of_erasureFailProb {u : ι → Matrix F2 F2 ℂ}
     (hu : ∀ i, u i * (u i)ᴴ = 1) (hu' : ∀ i, (u i)ᴴ * u i = 1)
-    (hUl : IsLogical S.codeSpace (Matrix.piKron u)) {m : ℕ} (hm : 1 ≤ m)
+    (hUl : IsLogical S.codeSpace (Matrix.piKronecker u)) {m : ℕ} (hm : 1 ≤ m)
     (hfail : erasureFailProb S (1 / m) < 1 / m) :
-    LogicalLevel S.codeSpace (logicalPaulis S) (m - 1) (Matrix.piKron u) := by
+    LogicalLevel S.codeSpace (logicalPaulis S) (m - 1) (Matrix.piKronecker u) := by
   obtain ⟨c, hc⟩ := exists_coloring_of_erasureFailProb hm hfail
   set Rs : List (Finset ι) :=
     (List.finRange m).filterMap fun j => if j.val + 1 < m then some (colorClass c j) else none

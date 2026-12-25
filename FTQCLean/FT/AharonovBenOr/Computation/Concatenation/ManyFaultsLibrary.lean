@@ -162,12 +162,14 @@ theorem polynomial_shift (f : PolynomialFrame I p) (hd : 0 < f.degree) (a : fiel
   refine (e.trans h).trans ?_
   rw [Matrix.mul_apply, Fintype.sum_eq_single z]
   · have h₁ : bank (fun _ : one => (PrimeInput.shift p a).val) z y = 1 := by
+      rw [Network.bank, Matrix.piKronecker_apply]
       refine (Fintype.prod_unique (ι := Unit) _).trans ?_
       exact (PolynomialMachine.fwd _ _ _).trans (ite_eq_left rfl)
     rw [h₁, mul_one]
     rfl
   · intro w hw
     have h₁ : bank (fun _ : one => (PrimeInput.shift p a).val) w y = 0 := by
+      rw [Network.bank, Matrix.piKronecker_apply]
       refine (Fintype.prod_unique (ι := Unit) _).trans ?_
       refine (PolynomialMachine.fwd _ _ _).trans (ite_eq_right fun hh => hw ?_)
       exact funext fun _ => hh
@@ -177,7 +179,9 @@ theorem shift_blank (a : fieldPorts p) :
     bank (fun _ : one => (PrimeInput.shift p a).val) *
       loadWord (A := one) (fun _ => (primeSetUp p).blank) = loadWord (A := one) fun _ => a := by
   ext x i
-  refine (Entrance.mul_word _ _ _ _).trans ((Fintype.prod_unique (ι := Unit) _).trans ?_)
+  refine (Entrance.mul_word _ _ _ _).trans ?_
+  rw [Network.bank, Matrix.piKronecker_apply]
+  refine (Fintype.prod_unique (ι := Unit) _).trans ?_
   refine (PolynomialMachine.fwd (Equiv.addRight (FieldGate.letter a)) (FieldGate.letter (x ()))
     0).trans ?_
   have h : (0 : ZMod p) + FieldGate.letter a = FieldGate.letter a := zero_add _

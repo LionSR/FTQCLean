@@ -141,9 +141,9 @@ one physical bra per wire. Each good slot spans the computational measurement. -
 noncomputable def circuit : LocCircuit ℂ (fun _ : Fin 7 => LocalOp) (Matrix Word Word ℂ) where
   good _ := ℂ ∙ (1 : LocalOp)
   eval :=
-    { toFun := fun N => piKron N
-      map_update_add' := fun N i A B => piKron_update_add N i A B
-      map_update_smul' := fun N i c A => piKron_update_smul N i c A }
+    { toFun := fun N => piKronecker N
+      map_update_add' := fun N i A B => piKronecker_update_add N i A B
+      map_update_smul' := fun N i c A => piKronecker_update_smul_eq_smul N i c A }
 
 /-- The record-by-logical-input matrix of a preceding physical error followed by readout. -/
 noncomputable def run (N : Fin 7 → LocalOp) (E : Matrix Word Word ℂ) : Matrix Word F2 ℂ :=
@@ -151,8 +151,8 @@ noncomputable def run (N : Fin 7 → LocalOp) (E : Matrix Word Word ℂ) : Matri
 
 /-- With no input error and seven ideal measurements the raw amplitudes are the encoder rows. -/
 @[simp] theorem run_ideal : run (fun _ => 1) 1 = encode := by
-  change piKron (fun _ : Fin 7 => (1 : LocalOp)) * 1 * encode = encode
-  rw [piKron_one, Matrix.mul_one, Matrix.one_mul]
+  change piKronecker (fun _ : Fin 7 => (1 : LocalOp)) * 1 * encode = encode
+  rw [piKronecker_one, Matrix.mul_one, Matrix.one_mul]
 
 private theorem agree_of_entry {Φ : Finset (Fin 7)} {N : Fin 7 → LocalOp}
     (hN : circuit.Supported Φ N) {m y : Word} (hne : circuit.eval N m y ≠ 0)
@@ -165,7 +165,7 @@ private theorem agree_of_entry {Φ : Finset (Fin 7)} {N : Fin 7 → LocalOp}
   simp [hne'] at h
 
 private theorem distance_of_entry {R Φ : Finset (Fin 7)} {N : Fin 7 → LocalOp}
-    {E : Matrix Word Word ℂ} (hN : circuit.Supported Φ N) (hE : E.IsSupportedOn R)
+    {E : Matrix Word Word ℂ} (hN : circuit.Supported Φ N) (hE : ManyBody.IsSupportedOn E R)
     (hbudget : R.card + Φ.card ≤ 1) {m x : Word} (hne : (circuit.eval N * E) m x ≠ 0) :
     hammingNorm (m - x) ≤ 1 := by
   obtain ⟨y, _, hy⟩ := Finset.exists_ne_zero_of_sum_ne_zero
@@ -181,7 +181,7 @@ private theorem distance_of_entry {R Φ : Finset (Fin 7)} {N : Fin 7 → LocalOp
   simp [hmy, hyx]
 
 private theorem decode_of_run_ne_zero {R Φ : Finset (Fin 7)} {N : Fin 7 → LocalOp}
-    {E : Matrix Word Word ℂ} (hN : circuit.Supported Φ N) (hE : E.IsSupportedOn R)
+    {E : Matrix Word Word ℂ} (hN : circuit.Supported Φ N) (hE : ManyBody.IsSupportedOn E R)
     (hbudget : R.card + Φ.card ≤ 1) {m : Word} {b : F2} (hne : run N E m b ≠ 0) :
     decode m = b := by
   obtain ⟨x, _, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero
@@ -194,7 +194,7 @@ private theorem decode_of_run_ne_zero {R Φ : Finset (Fin 7)} {N : Fin 7 → Loc
 /-- The conditional logical map for the full raw record is a scalar times the ideal
 logical measurement bra. The scalar is exactly the surviving matrix entry, including phase. -/
 theorem branch_correct {R Φ : Finset (Fin 7)} {N : Fin 7 → LocalOp} {E : Matrix Word Word ℂ}
-    (hN : circuit.Supported Φ N) (hE : E.IsSupportedOn R) (hbudget : R.card + Φ.card ≤ 1)
+    (hN : circuit.Supported Φ N) (hE : ManyBody.IsSupportedOn E R) (hbudget : R.card + Φ.card ≤ 1)
     (m : Word) : (run N E).row m = run N E m (decode m) • Pi.single (decode m) 1 := by
   funext b
   by_cases h : b = decode m
@@ -241,7 +241,7 @@ theorem jointBranch_starCorrect {I O : Type*} [Fintype I] [DecidableEq I] (i : F
     change run (singleFault i _) 1 m a = 0
     by_contra hn
     exact h (decode_of_run_ne_zero (supported_singleFault i _)
-      (Matrix.isSupportedOn_one (X := fun _ : Fin 7 => F2) ∅) (by simp) hn).symm
+      (ManyBody.isSupportedOn_one (X := fun _ : Fin 7 => F2) ∅) (by simp) hn).symm
 
 /-- For one faulty physical measurement the amplitude is its actual matrix entry times the
 coset amplitude. This covers diagonal faults, bit flips, both phases of Y, and arbitrary bras. -/
@@ -257,8 +257,8 @@ theorem singleFault_amplitude (i : Fin 7) (A : LocalOp) {x m : Word} {b : F2}
       apply Finset.prod_eq_one
       intro j hj
       exact Matrix.one_apply.trans (ite_eq_left (hm j (by simpa using hj)))
-    change piKron (Function.update (fun _ : Fin 7 => (1 : LocalOp)) i A) m x * encode x b = _
-    rw [piKron_update_apply, hprod]
+    change piKronecker (Function.update (fun _ : Fin 7 => (1 : LocalOp)) i A) m x * encode x b = _
+    rw [piKronecker_update_apply, hprod]
     simp [encode, CSSCode.cosetState, hx]
   · intro y _ hyx
     by_contra h
@@ -267,7 +267,7 @@ theorem singleFault_amplitude (i : Fin 7) (A : LocalOp) {x m : Word} {b : F2}
       have he := right_ne_zero_of_mul h
       simp [encode, CSSCode.cosetState, hnot] at he
     have hdist := distance_of_entry (supported_singleFault i A)
-      (Matrix.isSupportedOn_one (X := fun _ : Fin 7 => F2) ∅) (by simp)
+      (ManyBody.isSupportedOn_one (X := fun _ : Fin 7 => F2) ∅) (by simp)
       (show (circuit.eval (singleFault i A) * (1 : Matrix Word Word ℂ)) m y ≠ 0 by
         simpa using left_ne_zero_of_mul h)
     exact hyx ((correct_eq (word_mem_of_coset hy) hdist).symm.trans hmx)
@@ -297,7 +297,7 @@ def outcome {ι : Type*} [DecidableEq ι] (f : ι → F2) (b : F2) : Matrix ι �
 
 /-- Coarse-graining all records which decode to a bit intertwines with its logical projector. -/
 theorem outcome_run {R Φ : Finset (Fin 7)} {N : Fin 7 → LocalOp} {E : Matrix Word Word ℂ}
-    (hN : circuit.Supported Φ N) (hE : E.IsSupportedOn R) (hbudget : R.card + Φ.card ≤ 1)
+    (hN : circuit.Supported Φ N) (hE : ManyBody.IsSupportedOn E R) (hbudget : R.card + Φ.card ≤ 1)
     (b : F2) : outcome decode b * run N E = run N E * outcome id b := by
   ext m a
   rw [outcome, outcome, diagonal_mul, mul_diagonal]
@@ -310,7 +310,7 @@ theorem outcome_run {R Φ : Finset (Fin 7)} {N : Fin 7 → LocalOp} {E : Matrix 
 refers to the physical Kraus operators before encoding and is the trace-preservation condition. -/
 theorem corrected_effect {κ : Type*} [Fintype κ] (N : κ → Fin 7 → LocalOp)
     (E : κ → Matrix Word Word ℂ) (R Φ : κ → Finset (Fin 7))
-    (hN : ∀ k, circuit.Supported (Φ k) (N k)) (hE : ∀ k, (E k).IsSupportedOn (R k))
+    (hN : ∀ k, circuit.Supported (Φ k) (N k)) (hE : ∀ k, ManyBody.IsSupportedOn (E k) (R k))
     (hbudget : ∀ k, (R k).card + (Φ k).card ≤ 1)
     (hcomplete : ∑ k, (circuit.eval (N k) * E k)ᴴ * (circuit.eval (N k) * E k) = 1)
     (b : F2) : ∑ k, (run (N k) (E k))ᴴ * (outcome decode b * run (N k) (E k)) =
@@ -338,14 +338,16 @@ theorem singleFault_effect (i : Fin 7) (K : KrausFamily F2 F2) (hK : K.IsTP) (b 
     ∑ k, (run (singleFault i (K.op k)) 1)ᴴ *
       (outcome decode b * run (singleFault i (K.op k)) 1) = outcome id b := by
   apply corrected_effect _ _ (fun _ => ∅) (fun _ => {i})
-    (fun k => supported_singleFault i (K.op k)) (fun _ => Matrix.isSupportedOn_one ∅)
+    (fun k => supported_singleFault i (K.op k)) (fun _ => ManyBody.isSupportedOn_one ∅)
     (fun _ => by simp)
   simp only [Matrix.mul_one]
-  change ∑ k, (Qubit.onSite i (K.op k))ᴴ * Qubit.onSite i (K.op k) = 1
-  simp_rw [Qubit.onSite_conjTranspose, Qubit.onSite_mul]
+  change ∑ k, (piKronecker (Function.update (fun _ => (1 : LocalOp)) i (K.op k)))ᴴ *
+    piKronecker (Function.update (fun _ => (1 : LocalOp)) i (K.op k)) = 1
+  simp_rw [← Qubit.onSite_eq_piKronecker, Qubit.onSite_conjTranspose, Qubit.onSite_mul,
+    Qubit.onSite_eq_piKronecker]
   let lift := circuit.eval.toLinearMap (fun _ => 1) i
   change ∑ k, lift ((K.op k)ᴴ * K.op k) = 1
   rw [← map_sum, hK]
-  exact Qubit.onSite_one i
+  exact (Qubit.onSite_eq_piKronecker i 1).symm.trans (Qubit.onSite_one i)
 
 end Steane713.Readout

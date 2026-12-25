@@ -1,0 +1,53 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\title{Coarse laws from one physical fault-and-record law}
+\date{}
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\paragraph{Source and correspondence.}
+Aharonov--Ben-Or, \emph{Fault-Tolerant Quantum Computation with Constant
+Error Rate}, journal sections 4.13 and 7
+(\href{https://doi.org/10.1137/S0097539799359385}{DOI 10.1137/S0097539799359385}).
+The physical five-block factory in section 4.13 has an in-circuit fallback.
+The probability calculation here is a general local-stochastic reduction
+interface, not a renormalization lemma for the source's quantum
+system--bath model.
+
+Let a single finite joint law carry the original fault locations and the
+whole output record. Its fault marginal satisfies the local-stochastic
+inclusion bounds. A coarse operation is marked faulty by its record. To
+bound the chance of any specified set of marked operations, each marked
+operation in a positive-mass branch must supply a physical witness inside
+its own region, all in the \emph{same} original fault set. If the regions are
+disjoint, \texttt{coarseWeight\_localStochastic} proves that the induced coarse
+fault set obeys the full family of local-stochastic inclusion bounds. It is
+not enough to multiply separately established marginal failure bounds.
+
+Two interfaces are proved here:
+\begin{itemize}
+\item If an operation is correct with at most one regional fault, use the
+region's two-element subsets as witnesses. The rate is the sum of products
+of the two rates over distinct physical pairs. The coarse theorem allows
+different fault tolerances and regions, with binomial specialization for
+uniform physical rates.
+\item For a capped ordered bank, exhaustion charges every rejected slot.
+The first accepted bad output charges its own witness plus one rejection
+witness per preceding slot. The proof takes the union of each such choice,
+giving a family of physical witnesses rather than a scalar budget.
+Disjoint banks can now be composed; no assumption about the fault law
+conditioned on earlier rejection is needed.
+\end{itemize}
+
+\paragraph{What remains.}
+This does not construct the physical fault-and-record law for the paper's
+five-block preparation, or show that every timed physical zero- and
+one-fault execution decodes correctly. It does not turn the in-circuit
+fallback into an external bank of retries. A shared selector, overlap
+between regions, or a coarse fault not witnessed inside its region needs
+a separate proof. For coherent faults there is in general no classical
+probability law on fault paths; the theorem does not apply.
+\end{document}

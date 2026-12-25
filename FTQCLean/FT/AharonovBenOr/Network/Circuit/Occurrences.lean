@@ -53,23 +53,23 @@ variable (c : Coding Q S)
 
 /-- First compare the actual output alphabet wire by wire. -/
 def read (A : Ports) : KrausFamily (Wire (grid A S) Q) (Wire A Q) :=
-  (KrausFamily.pi (fun _ : A => c.decode)).reindex (collect A S Q) (Equiv.refl _)
+  (ManyBody.prodFamily (fun _ : A => c.decode)).reindex (collect A S Q) (Equiv.refl _)
 
 def write (A : Ports) : KrausFamily (Wire A Q) (Wire (grid A S) Q) :=
-  (KrausFamily.pi (fun _ : A => KrausFamily.single c.encode)).reindex
+  (ManyBody.prodFamily (fun _ : A => KrausFamily.single c.encode)).reindex
     (Equiv.refl _) (collect A S Q)
 
 def classicalRead (A : Ports) (x : Wire (grid A S) Q) : Wire A Q :=
   fun i => c.report (collect A S Q x i)
 
 theorem read_tp (A : Ports) : (c.read A).IsTP :=
-  (KrausFamily.isTP_pi fun _ : A => c.tp).reindex _ _
+  (KrausFamily.IsTP.prodFamily fun _ : A => c.tp).reindex _ _
 
 theorem write_tp (A : Ports) : (c.write A).IsTP := by
   have h : (KrausFamily.single c.encode).IsTP := by
     rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single]
     exact c.gram
-  exact (KrausFamily.isTP_pi fun _ : A => h).reindex _ _
+  exact (KrausFamily.IsTP.prodFamily fun _ : A => h).reindex _ _
 
 theorem read_support (A : Ports) (a : (c.read A).Index) (x : Wire (grid A S) Q) (y : Wire A Q)
     (h : (c.read A).op a y x ≠ 0) : c.classicalRead A x = y := by

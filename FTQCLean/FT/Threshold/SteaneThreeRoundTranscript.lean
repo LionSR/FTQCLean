@@ -24,7 +24,7 @@ theorem onWire_flip (i : Wire) :
     (onWire i dataBitFlip).val = Pauli.toMatrix (Pauli.X i) := by
   ext t s
   change Qubit.onSite i dataBitFlip t s = _
-  rw [Qubit.onSite, Matrix.piKron_update_apply, Pauli.toMatrix_X_apply]
+  rw [Qubit.onSite_eq_piKronecker, Matrix.piKronecker_update_apply, Pauli.toMatrix_X_apply]
   simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
     Finset.mem_singleton, mul_ite, mul_one, mul_zero, dataBitFlip, Matrix.of_apply]
   have h : t = s + Pi.single i 1 ↔ (∀ j ≠ i, t j = s j) ∧ t i = s i + 1 := by

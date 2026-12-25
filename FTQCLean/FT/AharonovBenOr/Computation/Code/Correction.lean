@@ -315,7 +315,7 @@ theorem split_single (s : Finset S) (x y : Wire S Q) :
     (bank (portion s y x))ᴴ * bank (portion sᶜ x y) = Matrix.single x y 1 := by
   rw [← bank_single]
   unfold bank
-  rw [Matrix.piKron_conjTranspose, Matrix.piKron_mul]
+  rw [Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul]
   congr 1
   funext i
   by_cases hi : i ∈ s <;> simp [portion, factors, hi]
@@ -710,7 +710,7 @@ theorem bank_span {D : A → Set (Mat X Y)} {L : A → Mat X Y}
   let R := fun (t : ∀ i, s i) i => (t i).val.val
   have he : bank L = ∑ t : ∀ i, s i, a t • bank (R t) := by
     ext x y
-    rw [bank, Matrix.piKron_apply, Matrix.sum_apply]
+    rw [bank, Matrix.piKronecker_apply, Matrix.sum_apply]
     simp only [hf, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
     rw [Fintype.prod_sum]
     exact sum_congr rfl fun t _ => prod_mul_distrib

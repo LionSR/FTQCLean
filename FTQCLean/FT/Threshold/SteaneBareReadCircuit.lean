@@ -23,7 +23,7 @@ def exponents (v : Bank) : Label := (fun j => (v j).x (), fun j => (v j).z ())
 
 def whole (v : Bank) : Pauli Wire := signed (exponents v) (fun j => (v j).phase)
 
-theorem signed_matrix (v : Bank) : piKron (fun j => Bare.matrix (v j)) =
+theorem signed_matrix (v : Bank) : piKronecker (fun j => Bare.matrix (v j)) =
     Pauli.toMatrix (whole v) := by
   rw [whole, ← signed_columns]
   congr 1
@@ -69,7 +69,7 @@ theorem kraus_row (a : Axis) (v : Bank) (p : (circuit a v).Index) (E : Pauli Wir
       coefficient P m * basisMap a d (m - P.x) := by
   let m := records a v p
   have row : ((circuit a v).kraus KrausGate.ev p).row (fun _ => ()) =
-      (piKron fun i : Wire => basis a * Bare.matrix (v i)).row m := by
+      (piKronecker fun i : Wire => basis a * Bare.matrix (v i)).row m := by
     unfold circuit at p ⊢
     rw [Circuit.kraus_ofLayer]
     unfold layer
@@ -77,15 +77,15 @@ theorem kraus_row (a : Axis) (v : Bank) (p : (circuit a v).Index) (E : Pauli Wir
     rfl
   change ((_) ⬝ᵥ act E d) = _
   rw [show (fun j => (circuit a v).kraus KrausGate.ev p (fun _ => ()) j) = _ from row]
-  change ((piKron fun i : Wire => basis a * Bare.matrix (v i)) *ᵥ act E d) m = _
-  rw [← piKron_mul (fun _ : Wire => basis a) (fun i => Bare.matrix (v i)),
+  change ((piKronecker fun i : Wire => basis a * Bare.matrix (v i)) *ᵥ act E d) m = _
+  rw [← piKronecker_mul (fun _ : Wire => basis a) (fun i => Bare.matrix (v i)),
     signed_matrix, ← mulVec_mulVec]
   have combine : Pauli.toMatrix (whole v) *ᵥ act E d = act (whole v * E) d := by
     simp only [act, mulVec_mulVec, map_mul]
   rw [combine]
-  have changeBasis (k : Ket) : (piKron fun _ : Wire => basis a) *ᵥ k = basisMap a k := by
+  have changeBasis (k : Ket) : (piKronecker fun _ : Wire => basis a) *ᵥ k = basisMap a k := by
     cases a
-    · simp [basis, basisMap, piKron_one]
+    · simp [basis, basisMap, piKronecker_one]
     · rfl
   rw [changeBasis]
   exact measured_pauli a _ _ _

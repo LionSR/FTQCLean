@@ -274,13 +274,13 @@ theorem repair_procedure (hd : 2 ≤ f.degree) :
 /-- **Theorem 6**, error correction: without faults it corrects every noise on at most `d / 2`
 letters of a block. The noise is an arbitrary channel on the letters `s`. -/
 theorem repair_channel {s : Finset I} (hs : 2 * s.card ≤ f.degree) {N : KrausFamily Wd Wd}
-    (hN : N.IsTP) (hn : ∀ i, Matrix.IsSupportedOn (X := fun _ : I => κ) (N.op i) s)
+    (hN : N.IsTP) (hn : ∀ i, ManyBody.IsSupportedOn (X := fun _ : I => κ) (N.op i) s)
     (ρ : Matrix κ κ ℂ) :
     f.physicalRepair.ideal.map (N.map (f.encodeWord * ρ * (f.encodeWord)ᴴ)) =
       f.encodeWord * ρ * (f.encodeWord)ᴴ := by
   refine noise_corrected f.encodeWord_gram hN (fun T hT i => ?_) ρ
   exact f.sector_zero (f.repair_sector (a := s.card) (by omega) (by omega) hT
-    (f.site_sector ((hn i).mem_siteErrors le_rfl)))
+    (f.site_sector ((hn i).mem_weightAtMostOperators le_rfl)))
 
 end
 

@@ -190,7 +190,7 @@ theorem jointLift_seenBy {s : B → Bool} {K : Device Q (active s) (active s)} (
         rw [← Fintype.prod_subtype_mul_prod_subtype (fun b => s b = true)
           (fun b => X b (x b) (y b))]
         congr 1
-        rw [← bank_one, bank, Matrix.piKron_apply]
+        rw [← bank_one, bank, Matrix.piKronecker_apply]
         refine Finset.prod_congr rfl fun b _ => ?_
         rw [hx b.val fun hb => by simpa [b.property] using hs _ hb]
         rfl

@@ -144,7 +144,7 @@ norm `√κ`), then the outcome distribution of `G + B` is within statistical di
 theorem statDist_outDistQ_le_of_factor [Fintype Out] (f : X → Out) {G B : StateSp X H}
     (hn : ‖G + B‖ = 1) {ε : ℝ} (hB : ‖B‖ ≤ ε) {P : Out → ℝ} (hP : IsProbDist P) {κ : ℝ}
     (hG : ∀ o, outDistQ f G o = κ * P o) :
-    statDist (outDistQ f (G + B)) P ≤ ε * (2 + 3 * ε) := by
+    totalVariationDistance (outDistQ f (G + B)) P ≤ ε * (2 + 3 * ε) := by
   have hε : 0 ≤ ε := (norm_nonneg _).trans hB
   have hG1 : ‖G‖ ≤ 1 + ε := by
     have h := norm_sub_le (G + B) B
@@ -163,7 +163,7 @@ theorem statDist_outDistQ_le_of_factor [Fintype Out] (f : X → Out) {G B : Stat
   have h3 := abs_norm_add_sq_sub_le G B
   have hb : ‖B‖ * (2 * ‖G‖ + ‖B‖) ≤ ε * (2 * (1 + ε) + ε) := by
     gcongr
-  unfold statDist
+  simp only [totalVariationDistance_eq_half_mul]
   calc 1 / 2 * ∑ o, |outDistQ f (G + B) o - P o|
         ≤ 1 / 2 * ∑ o, (|outDistQ f (G + B) o - outDistQ f G o| + |κ * P o - P o|) := by
         gcongr with o
@@ -182,7 +182,8 @@ theorem statDist_outDistQ_le_of_factor [Fintype Out] (f : X → Out) {G B : Stat
 probability of the other outcomes. -/
 theorem statDist_outDistQ_point [Fintype Out] (f : X → Out) {Ψ : StateSp X H} (hΨ : ‖Ψ‖ = 1)
     (o : Out) :
-    statDist (outDistQ f Ψ) (PauliFrame.pointDistOn o) = ∑ p with f p ≠ o, ‖Ψ p‖ ^ 2 := by
+    totalVariationDistance (outDistQ f Ψ) (PauliFrame.pointDistOn o) = ∑ p with f p ≠ o, ‖Ψ p‖ ^
+        2 := by
   rw [BitTower.statDist_pointDistOn_eq (isProbDist_outDistQ f hΨ)]
   have hsplit : ∑ p, ‖Ψ p‖ ^ 2 = outDistQ f Ψ o + ∑ p with f p ≠ o, ‖Ψ p‖ ^ 2 :=
     (sum_filter_add_sum_filter_not _ _ _).symm
@@ -443,7 +444,8 @@ theorem statDist_tower_le_of_decodesIdeal [Fintype Out] (C : STower.Circuit Out)
     (hth : q₀ ≤ thresholdRate cohS 1) (N : QNoise (towerS C L) H q₀) (hN : N.IsIsometric)
     (h₀ : H) (hn₀ : ‖h₀‖ = 1)
     (hdec : DecodesIdeal C (towerS C L) (goodOp C L N (initVec _ _ h₀))) :
-    statDist (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀))) (C.bornLaw 0) ≤
+    totalVariationDistance (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀))) (C.bornLaw
+        0) ≤
       ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1) *
         (2 + 3 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1)) := by
   obtain ⟨κ, hκ⟩ := hdec
@@ -519,7 +521,8 @@ theorem statDist_tower_le_det [Fintype Out] (C : STower.Circuit Out)
     (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2) (hth : q₀ ≤ thresholdRate cohS 1)
     (N : QNoise (towerS C L) H q₀) (hN : N.IsIsometric) (h₀ : H) (hn₀ : ‖h₀‖ = 1) {o : Out}
     (hdet : ∀ o', o' ≠ o → C.bornLaw 0 o' = 0) :
-    statDist (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀))) (C.bornLaw 0) ≤
+    totalVariationDistance (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀))) (C.bornLaw
+        0) ≤
       ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1) ^ 2 := by
   have hn : ‖N.evolution (initVec _ _ h₀)‖ = 1 := by
     rw [N.norm_evolution_initVec hN, hn₀]
@@ -536,7 +539,8 @@ theorem exists_level_statDist_le_det [Fintype Out] (C : STower.Circuit Out)
     (hC : PrepFirstH C.gates ∅ C.prog) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < 1 / 10484640)
     {o : Out} (hdet : ∀ o', o' ≠ o → C.bornLaw 0 o' = 0) {ε : ℝ} (hε : 0 < ε) :
     ∃ L₀, ∀ L ≥ L₀, ∀ (N : QNoise (towerS C L) H q₀), N.IsIsometric → ∀ h₀ : H, ‖h₀‖ = 1 →
-      statDist (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀))) (C.bornLaw 0) ≤
+      totalVariationDistance (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀)))
+          (C.bornLaw 0) ≤
         ε := by
   obtain ⟨L₀, hL₀⟩ := exists_level_wrongProbQ (H := H) C hC hq₀ hlt (Real.sqrt_pos.mpr hε)
   refine ⟨L₀, fun L hL N hN h₀ hn₀ => ?_⟩
@@ -558,7 +562,8 @@ theorem exists_level_polylog_statDist_det [Fintype Out] (C : STower.Circuit Out)
     (hC : PrepFirstH C.gates ∅ C.prog) {q : ℝ} (hq : 0 < q) (hq1 : q < 1 / 10484640) {δ : ℝ}
     (hδ : 0 < δ) (hδ1 : δ ≤ 1) {o : Out} (hdet : ∀ o', o' ≠ o → C.bornLaw 0 o' = 0) :
     ∃ L : ℕ, (∀ (N : QNoise (towerS C L) H q), N.IsIsometric → ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀))) (C.bornLaw 0) ≤
+        totalVariationDistance (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀)))
+            (C.bornLaw 0) ≤
           δ ^ 2) ∧
       (Fintype.card (towerS C L).L : ℝ) ≤ 450 *
         max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (10484640 * δ)) /
@@ -616,7 +621,7 @@ on, the outcome distribution of the simulation is within statistical distance `�
 one, for every normalized initial bath state. -/
 theorem phaseMinus_rot_statDist {θ : ℝ} (hθ : |θ| < 1 / 10484640) {ε : ℝ} (hε : 0 < ε) :
     ∃ L₀, ∀ L ≥ L₀, ∀ h₀ : H, ‖h₀‖ = 1 →
-      statDist (outDistQ (readQ (towerS phaseMinus L))
+      totalVariationDistance (outDistQ (readQ (towerS phaseMinus L))
         ((rotNoise (towerS phaseMinus L) θ).evolution (initVec _ _ h₀)))
         (phaseMinus.bornLaw 0) ≤ ε := by
   have hdet : ∀ o', o' ≠ true → phaseMinus.bornLaw 0 o' = 0 := by

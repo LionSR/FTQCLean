@@ -21,12 +21,12 @@ namespace Steane713.Syndrome.WaitHistory
 
 theorem onsite_slice {B : Type*} [Fintype B] [DecidableEq B] (i : Wire) (M : Matrix B B ℂ)
     (v : (Wire → B) → ℂ) (x : Wire → B) :
-    ((piKron (Function.update (fun _ : Wire => 1) i M)) *ᵥ v) x =
+    ((piKronecker (Function.update (fun _ : Wire => 1) i M)) *ᵥ v) x =
       ∑ a : B, M (x i) a * v (Function.update x i a) := by
-  have entries (y : Wire → B) : (piKron (Function.update (fun _ : Wire => 1) i M)) x y * v y =
+  have entries (y : Wire → B) : (piKronecker (Function.update (fun _ : Wire => 1) i M)) x y * v y =
       ∑ a : B, if y = Function.update x i a then M (x i) a * v y else 0 := by
     rw [sum_eq_single (y i)]
-    · rw [piKron_update_apply]
+    · rw [piKronecker_update_apply]
       simp only [Matrix.one_apply, prod_ite_zero, prod_const_one, mem_compl, mem_singleton,
         mul_ite, mul_one, mul_zero]
       have iff : y = Function.update x i (y i) ↔ ∀ j ≠ i, x j = y j := by
@@ -44,7 +44,7 @@ theorem onsite_slice {B : Type*} [Fintype B] [DecidableEq B] (i : Wire) (M : Mat
         ne (by simpa using (congrFun eq i).symm)
       simp [diff]
     · simp
-  change (∑ y, (piKron (Function.update (fun _ : Wire => 1) i M)) x y * v y) = _
+  change (∑ y, (piKronecker (Function.update (fun _ : Wire => 1) i M)) x y * v y) = _
   simp_rw [entries]
   rw [sum_comm]
   simp
@@ -52,7 +52,8 @@ theorem onsite_slice {B : Type*} [Fintype B] [DecidableEq B] (i : Wire) (M : Mat
 private theorem read_data (i : Wire) (M : Matrix F2 F2 ℂ) (u : JointKet) (m : Word) :
     read m (pairAt i (M ⊗ₖ 1) u) = (onWire i M).val *ᵥ read m u := by
   funext x
-  change _ = ((piKron (Function.update (fun _ : Wire => 1) i M)) *ᵥ read m u) x
+  rw [show (onWire i M).val = piKronecker (Function.update (fun _ : Wire => 1) i M) from
+    Qubit.onSite_eq_piKronecker i M]
   rw [onsite_slice]
   have conf (a : F2) : Function.update (config x m) i (a,m i) =
       config (Function.update x i a) m := by
@@ -119,8 +120,9 @@ private theorem local_id : localMatrix 0 0 = 1 := by
 
 theorem single_matrix (j : Wire) (x z : F2) :
     (onWire j (localMatrix x z)).val = Pauli.toMatrix (pauli (Pi.single j x,Pi.single j z)) := by
-  rw [← columns_matrix]
-  change piKron _ = piKron _
+  rw [← columns_matrix, show (onWire j (localMatrix x z)).val = _ from
+    Qubit.onSite_eq_piKronecker j _]
+  change piKronecker _ = piKronecker _
   congr 1
   funext i
   by_cases eq : i = j <;> simp [eq, Function.update_of_ne, Pi.single_eq_of_ne, local_id]

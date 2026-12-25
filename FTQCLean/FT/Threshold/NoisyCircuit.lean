@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.Probability.StatDist
+import QICLean.Channel.POVM.Helstrom
 import FTQCLean.FT.Noise.LocalStochastic
 
 /-!
@@ -41,8 +41,8 @@ Definition 14.1 and Section 14.3.2 (eq. (14.59)).
 ## Main statements
 
 * `AdvNoise.isLocalStochastic_pathWeight`: the fault path is local stochastic.
-* `AdvNoise.statDist_out_ideal_le_sum_rate`: the outcome distribution is within the sum of the
-  rates of the ideal one.
+* `AdvNoise.totalVariationDistance_out_ideal_le_sum_rate`: the outcome distribution is within the
+  sum of the rates of the ideal one.
 -/
 
 open Finset
@@ -150,23 +150,24 @@ theorem rate_nonneg (ν : AdvNoise N I) (l : Loc) : 0 ≤ ν.rate l := by
   exact (sum_nonneg fun i _ => ν.w_nonneg i).trans h
 
 /-- The outcome distribution of a noisy circuit is within the sum of the error rates of its
-locations of the ideal outcome distribution, in statistical distance: the two differ only when
+locations of the ideal outcome distribution, in total variation distance: the two differ only when
 some location is faulty (Gottesman, eq. (14.59), p. 272). -/
-theorem statDist_out_ideal_le_sum_rate [Fintype Loc] (ν : AdvNoise N I) :
-    statDist ν.out N.ideal ≤ ∑ l, ν.rate l :=
-  calc statDist ν.out N.ideal
+theorem totalVariationDistance_out_ideal_le_sum_rate [Fintype Loc] (ν : AdvNoise N I) :
+    totalVariationDistance ν.out N.ideal ≤ ∑ l, ν.rate l :=
+  calc totalVariationDistance ν.out N.ideal
       ≤ ∑ i with (ν.path i).Nonempty, ν.w i :=
-        statDist_mixture_le ν.w_nonneg ν.w_sum (fun i => N.isProbDist_out (ν.real i))
+        totalVariationDistance_mixture_le ν.w_nonneg ν.w_sum (fun i => N.isProbDist_out (ν.real i))
           N.isProbDist_ideal (fun i => (ν.path i).Nonempty)
           fun i hi => N.out_eq_ideal (ν.real i) (not_nonempty_iff_eq_empty.mp hi)
     _ = ∑ Φ with Φ.Nonempty, ν.pathWeight Φ := (ν.sum_pathWeight fun Φ => Φ.Nonempty).symm
     _ ≤ ∑ l, ν.rate l := ν.isLocalStochastic_pathWeight.sum_nonempty_le
 
-/-- If every rate is at most `q`, the statistical distance to the ideal outcome distribution is
+/-- If every rate is at most `q`, the total variation distance to the ideal outcome distribution is
 at most the number of locations times `q`. -/
-theorem statDist_out_ideal_le_card_mul [Fintype Loc] (ν : AdvNoise N I) {q : ℝ}
-    (hq : ∀ l, ν.rate l ≤ q) : statDist ν.out N.ideal ≤ Fintype.card Loc * q :=
-  calc statDist ν.out N.ideal ≤ ∑ l, ν.rate l := ν.statDist_out_ideal_le_sum_rate
+theorem totalVariationDistance_out_ideal_le_card_mul [Fintype Loc] (ν : AdvNoise N I) {q : ℝ}
+    (hq : ∀ l, ν.rate l ≤ q) : totalVariationDistance ν.out N.ideal ≤ Fintype.card Loc * q :=
+  calc totalVariationDistance ν.out N.ideal ≤ ∑ l, ν.rate l :=
+        ν.totalVariationDistance_out_ideal_le_sum_rate
     _ ≤ ∑ _l : Loc, q := sum_le_sum fun l _ => hq l
     _ = Fintype.card Loc * q := by rw [sum_const, card_univ, nsmul_eq_mul]
 

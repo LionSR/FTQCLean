@@ -1375,7 +1375,7 @@ theorem word_line_toleratesRate (g : Fin k → CTGate ι) (ψ : (ι → F2) → 
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (unoisy (ultower ((ucirc g ψ hψ).loc e) e l).lv
           (ugood_ultower (A := (ucirc g ψ hψ).loc e) e l)) I,
-        (∀ L, ν.rate L ≤ p) → statDist ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤ ε := by
+        (∀ L, ν.rate L ≤ p) → totalVariationDistance ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤ ε := by
   rw [← bornLaw_ucirc g ψ hψ]
   exact uline_localize_toleratesRate (ucirc g ψ hψ) e hp0 hp
 

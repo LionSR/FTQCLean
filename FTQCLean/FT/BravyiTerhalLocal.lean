@@ -93,7 +93,7 @@ theorem exists_finset_generators {dist : ι → ι → ℕ} {r : ℕ} {S : StabC
       refine LinearIndepOn.mono (s := b) hbind fun v hv => ?_
       exact hbF.mp (Finset.mem_filter.mp (Finset.mem_coe.mp hv)).1
     have h2 : c.card ≤ 2 * B.card := by
-      rw [← finrank_span_finset_eq_card hind, ← Symp.finrank_supported B]
+      rw [← finrank_span_finset_eq_card hind, ← Symp.finrank_supported (K := F2) B]
       refine Submodule.finrank_mono (Submodule.span_le.mpr fun v hv => ?_)
       obtain ⟨hvb, hqv⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hv)
       obtain ⟨g, hg, rfl⟩ := hbt (hbF.mp hvb)

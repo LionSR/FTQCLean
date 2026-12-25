@@ -673,7 +673,7 @@ theorem OnHardware.guarantee (hz : Z.Ready h)
   have hh := panel_report g a P R u p W.blank h.range (clocked_arity h.universal) hz.2
     ho ha D b y f hc hp
   refine hh.transfer (δ := 0) ?_ ?_
-  · simp [statDist]
+  · simp [totalVariationDistance]
   rw [add_zero]
   exact amount_at_depth _ _ _ he
 

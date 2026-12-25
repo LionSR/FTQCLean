@@ -253,14 +253,14 @@ theorem erasureChannel_map_single_apply {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
 unerased parts, when `x` and `x'` agree on `S`. -/
 theorem traceOut_single (S : Finset ι) (x x' : ι → α) :
     (KrausFamily.traceOut (X := fun _ : ι ↦ α) S).map (Matrix.single x x' 1) =
-      if (Register.cut (fun _ : ι ↦ α) S x).1 = (Register.cut (fun _ : ι ↦ α) S x').1 then
-        Matrix.single (Register.cut (fun _ : ι ↦ α) S x).2
-          (Register.cut (fun _ : ι ↦ α) S x').2 1 else 0 := by
+      if (ManyBody.cutEquiv (fun _ : ι ↦ α) S x).1 = (ManyBody.cutEquiv (fun _ : ι ↦ α) S x').1 then
+        Matrix.single (ManyBody.cutEquiv (fun _ : ι ↦ α) S x).2
+          (ManyBody.cutEquiv (fun _ : ι ↦ α) S x').2 1 else 0 := by
   ext z z'
   rw [KrausFamily.map_traceOut_apply]
   simp only [Matrix.single_apply, Equiv.eq_symm_apply, Prod.ext_iff]
-  set c := Register.cut (fun _ : ι ↦ α) S x
-  set c' := Register.cut (fun _ : ι ↦ α) S x'
+  set c := ManyBody.cutEquiv (fun _ : ι ↦ α) S x
+  set c' := ManyBody.cutEquiv (fun _ : ι ↦ α) S x'
   rw [Finset.sum_eq_single c.1 (fun a _ ha ↦ by simp [Ne.symm ha]) (by simp)]
   by_cases h : c.1 = c'.1
   · simp [h, Matrix.single_apply, eq_comm]
@@ -285,23 +285,24 @@ theorem prod_erasure_factor (p : ℝ) (S : Finset ι) (x x' : ι → α) (y y' :
     (∏ i, if i ∈ S then (p : ℂ) * (if x i = x' i ∧ y i = none ∧ y' i = none then 1 else 0)
       else ((1 - p : ℝ) : ℂ) * (if y i = some (x i) ∧ y' i = some (x' i) then 1 else 0)) =
       (erasureWeight p S : ℂ) *
-        (if (Register.cut (fun _ : ι ↦ α) S x).1 = (Register.cut (fun _ : ι ↦ α) S x').1 ∧
-          flagConfig S (Register.cut (fun _ : ι ↦ α) S x).2 = y ∧
-          flagConfig S (Register.cut (fun _ : ι ↦ α) S x').2 = y' then 1 else 0) := by
+        (if (ManyBody.cutEquiv (fun _ : ι ↦ α) S x).1 = (ManyBody.cutEquiv (fun _ : ι ↦ α) S x').1 ∧
+          flagConfig S (ManyBody.cutEquiv (fun _ : ι ↦ α) S x).2 = y ∧
+          flagConfig S (ManyBody.cutEquiv (fun _ : ι ↦ α) S x').2 = y' then 1 else 0) := by
   set g : ι → ℂ := fun i ↦ if i ∈ S then
     (if x i = x' i ∧ y i = none ∧ y' i = none then 1 else 0)
     else (if y i = some (x i) ∧ y' i = some (x' i) then 1 else 0) with hg
-  have hind : (if (Register.cut (fun _ : ι ↦ α) S x).1 = (Register.cut (fun _ : ι ↦ α) S x').1 ∧
-      flagConfig S (Register.cut (fun _ : ι ↦ α) S x).2 = y ∧
-      flagConfig S (Register.cut (fun _ : ι ↦ α) S x').2 = y' then (1 : ℂ) else 0) =
+  have hind : (if (ManyBody.cutEquiv (fun _ : ι ↦ α) S x).1 = (ManyBody.cutEquiv (fun _ : ι ↦ α) S
+      x').1 ∧
+      flagConfig S (ManyBody.cutEquiv (fun _ : ι ↦ α) S x).2 = y ∧
+      flagConfig S (ManyBody.cutEquiv (fun _ : ι ↦ α) S x').2 = y' then (1 : ℂ) else 0) =
       ∏ i, g i := by
-    have hC : ((Register.cut (fun _ : ι ↦ α) S x).1 = (Register.cut (fun _ : ι ↦ α) S x').1 ∧
-        flagConfig S (Register.cut (fun _ : ι ↦ α) S x).2 = y ∧
-        flagConfig S (Register.cut (fun _ : ι ↦ α) S x').2 = y') ↔
+    have hC : ((ManyBody.cutEquiv (fun _ : ι ↦ α) S x).1 = (ManyBody.cutEquiv (fun _ : ι ↦ α) S
+        x').1 ∧
+        flagConfig S (ManyBody.cutEquiv (fun _ : ι ↦ α) S x).2 = y ∧
+        flagConfig S (ManyBody.cutEquiv (fun _ : ι ↦ α) S x').2 = y') ↔
         ∀ i, (i ∈ S → x i = x' i ∧ y i = none ∧ y' i = none) ∧
           (i ∉ S → y i = some (x i) ∧ y' i = some (x' i)) := by
-      simp only [funext_iff, Subtype.forall, Register.cut_apply_fst, flagConfig,
-        Register.cut_apply_snd]
+      simp only [funext_iff, Subtype.forall, Equiv.piEquivPiSubtypeProd_apply, flagConfig]
       constructor
       · rintro ⟨h1, h2, h3⟩ i
         refine ⟨fun hi ↦ ⟨h1 i hi, ?_, ?_⟩, fun hi ↦ ⟨?_, ?_⟩⟩
@@ -353,26 +354,27 @@ theorem map_flaggedErasure (S : Finset ι) (ρ : Matrix (ι → α) (ι → α) 
 out, and marks them with the flag:
 `E_p^{⊗n}(ρ) = ∑_S p^{|S|} (1 - p)^{n - |S|} V_S (tr_S ρ) V_Sᴴ`. -/
 theorem map_pi_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    (KrausFamily.pi fun _ : ι ↦ erasureChannel α p).map =
+    (ManyBody.prodFamily fun _ : ι ↦ erasureChannel α p).map =
       ∑ S : Finset ι, (erasureWeight p S : ℂ) • (flaggedErasure (α := α) S).map := by
   refine IndependentNoise.linearMap_ext_single fun x x' ↦ ?_
-  have hL : (KrausFamily.pi fun _ : ι ↦ erasureChannel α p).map (Matrix.single x x' 1) =
-      piKron fun i ↦ (erasureChannel α p).map (Matrix.single (x i) (x' i) 1) := by
-    rw [Matrix.single_one_eq_piKron, KrausFamily.map_pi_piKron]
+  have hL : (ManyBody.prodFamily fun _ : ι ↦ erasureChannel α p).map (Matrix.single x x' 1) =
+      piKronecker fun i ↦ (erasureChannel α p).map (Matrix.single (x i) (x' i) 1) := by
+    rw [Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker]
   rw [hL]
   ext y y'
-  simp only [piKron_apply, erasureChannel_map_single_apply hp hp1, LinearMap.sum_apply,
+  simp only [piKronecker_apply, erasureChannel_map_single_apply hp hp1, LinearMap.sum_apply,
     LinearMap.smul_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
     map_flaggedErasure, traceOut_single]
   rw [← sum_prod_ite_mem]
   refine Finset.sum_congr rfl fun S _ ↦ ?_
   rw [prod_erasure_factor]
   congr 1
-  by_cases h : (Register.cut (fun _ : ι ↦ α) S x).1 = (Register.cut (fun _ : ι ↦ α) S x').1
+  by_cases h : (ManyBody.cutEquiv (fun _ : ι ↦ α) S x).1 = (ManyBody.cutEquiv (fun _ : ι ↦ α) S
+      x').1
   · rw [ite_eq_left h, flagEmbed_mul_single_mul, Matrix.single_apply]
     simp only [h, true_and]
   · rw [ite_eq_right h, Matrix.mul_zero, Matrix.zero_mul, Matrix.zero_apply]
-    simp [h]
+    exact ite_eq_right fun h' ↦ h h'.1
 
 end Decomposition
 
@@ -467,14 +469,14 @@ theorem exists_capacityCode_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤
     [NeZero M] {Q : QCode (Fin n → α)} (U : Encoder Q (Fin M)) :
     ∃ C : CapacityCode (erasureChannel α p) n M,
       ∑ S ∈ univ.filter (fun S : Finset (Fin n) ↦
-          QCode.Detects Q (supportedOperators (fun _ : Fin n ↦ α) S)),
+          QCode.Detects Q (ManyBody.supportedOperators (fun _ : Fin n ↦ α) S)),
         erasureWeight p S ≤ C.fidelity := by
   have hrec : ∀ S : Finset (Fin n), ∃ D : KrausFamily ({i // i ∉ S} → α) (Fin M), D.IsTP ∧
-      (QCode.Detects Q (supportedOperators (fun _ : Fin n ↦ α) S) →
+      (QCode.Detects Q (ManyBody.supportedOperators (fun _ : Fin n ↦ α) S) →
         ∀ ρ, D.map ((KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map
           (U.toMatrix * ρ * U.toMatrixᴴ)) = ρ) := by
     intro S
-    by_cases h : QCode.Detects Q (supportedOperators (fun _ : Fin n ↦ α) S)
+    by_cases h : QCode.Detects Q (ManyBody.supportedOperators (fun _ : Fin n ↦ α) S)
     · obtain ⟨D, hD, hDr⟩ := (QCode.exists_recovery_traceOut_iff_detects U S).2 h
       exact ⟨D, hD, fun _ ↦ hDr⟩
     · exact ⟨(prepareFin 0).comp (discardFin _), (isTP_prepareFin _).comp (isTP_discardFin _),
@@ -490,12 +492,12 @@ theorem exists_capacityCode_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤
     with hΛ
   have hch : C.channel = ∑ S, (erasureWeight p S : ℂ) • Λ S := by
     refine LinearMap.ext fun ρ ↦ ?_
-    change (flagDecoder D).map ((KrausFamily.pi fun _ : Fin n ↦ erasureChannel α p).map
+    change (flagDecoder D).map ((ManyBody.prodFamily fun _ : Fin n ↦ erasureChannel α p).map
       (enc.map ρ)) = _
     rw [map_pi_erasureChannel hp hp1]
     simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul,
       map_flagDecoder_flaggedErasure, hΛ, LinearMap.comp_apply]
-  have hgood : ∀ S, QCode.Detects Q (supportedOperators (fun _ : Fin n ↦ α) S) →
+  have hgood : ∀ S, QCode.Detects Q (ManyBody.supportedOperators (fun _ : Fin n ↦ α) S) →
       entFidelity (Λ S) = 1 := by
     intro S hS
     have : Λ S = LinearMap.id := LinearMap.ext fun ρ ↦ by
@@ -511,15 +513,15 @@ theorem exists_capacityCode_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤
     exact entFidelity_map_nonneg _
   rw [CapacityCode.fidelity, hch, entFidelity_sum_smul,
     ← Finset.sum_filter_add_sum_filter_not univ (fun S : Finset (Fin n) ↦
-      QCode.Detects Q (supportedOperators (fun _ : Fin n ↦ α) S))]
+      QCode.Detects Q (ManyBody.supportedOperators (fun _ : Fin n ↦ α) S))]
   have h1 : ∑ S ∈ univ.filter (fun S : Finset (Fin n) ↦
-      QCode.Detects Q (supportedOperators (fun _ : Fin n ↦ α) S)),
+      QCode.Detects Q (ManyBody.supportedOperators (fun _ : Fin n ↦ α) S)),
         erasureWeight p S * entFidelity (Λ S) =
       ∑ S ∈ univ.filter (fun S : Finset (Fin n) ↦
-        QCode.Detects Q (supportedOperators (fun _ : Fin n ↦ α) S)), erasureWeight p S :=
+        QCode.Detects Q (ManyBody.supportedOperators (fun _ : Fin n ↦ α) S)), erasureWeight p S :=
     Finset.sum_congr rfl fun S hS ↦ by rw [hgood S (Finset.mem_filter.1 hS).2, mul_one]
   have h2 : 0 ≤ ∑ S ∈ univ.filter (fun S : Finset (Fin n) ↦
-      ¬ QCode.Detects Q (supportedOperators (fun _ : Fin n ↦ α) S)),
+      ¬ QCode.Detects Q (ManyBody.supportedOperators (fun _ : Fin n ↦ α) S)),
         erasureWeight p S * entFidelity (Λ S) :=
     Finset.sum_nonneg fun S _ ↦ mul_nonneg (erasureWeight_nonneg hp hp1 S) (hnonneg S)
   linarith

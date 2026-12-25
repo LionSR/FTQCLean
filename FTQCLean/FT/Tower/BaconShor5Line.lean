@@ -1011,11 +1011,11 @@ below, under every adversarial local stochastic noise of rate at most `p ≤ 1 /
 theorem lineTower_statDist_le (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / lineConstQ) (l : ℕ)
     (ν : AdvNoise (noisy (lineTower X l).C) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (noisy X.C).ideal ≤
+    totalVariationDistance ν.out (noisy X.C).ideal ≤
       Fintype.card X.C.L * ((lineConstQ * p) ^ (2 ^ l) / lineConstQ) := by
   have hc : 0 < lineConstQ := zero_lt_one.trans_le one_le_lineConstQ
   have hp1 : p ≤ 1 := hp.trans ((div_le_one hc).mpr one_le_lineConstQ)
-  exact statDist_out_ideal_le_of_levelReduces_sq (Loc := fun k => (lineTower X k).C.L)
+  exact totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (lineTower X k).C.L)
     (fun k => noisy (lineTower X k).C) hc hp0 hp
     (fun k q hq hqp => lineTower_levelReduces X h0 k hq (hqp.trans hp1)) l ν hν
 
@@ -1059,7 +1059,7 @@ theorem lineLocalize_toleratesRate {N : ℕ} (C : Circuit Out) (e : C.Q ≃ Fin 
     (hp0 : 0 ≤ p) (hp : p ≤ 1 / 10 ^ 27) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (noisy (lineTower (lineLocalized C e) l).C) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out (noisy C).ideal ≤ ε := by
+        totalVariationDistance ν.out (noisy C).ideal ≤ ε := by
   have h := lineTower_toleratesRate' (I := I) (lineLocalized C e) (isNN_lineConv C e) hp0 hp
   intro ε hε
   obtain ⟨l₀, hl₀⟩ := h ε hε
@@ -1076,7 +1076,8 @@ theorem bell_line_toleratesRate {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 10 ^ 2
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (noisy (lineTower (lineLocalized bell (Fintype.equivFin bell.Q)) l).C) I,
         (∀ L, ν.rate L ≤ p) →
-        statDist ν.out (fun x : Bool × Bool => if x.1 = x.2 then 1 / 2 else 0) ≤ ε := by
+        totalVariationDistance ν.out (fun x : Bool × Bool => if x.1 = x.2 then 1 / 2 else 0) ≤ ε :=
+            by
   have h := lineLocalize_toleratesRate (I := I) bell (Fintype.equivFin bell.Q) hp0 hp
   rwa [bell_ideal] at h
 

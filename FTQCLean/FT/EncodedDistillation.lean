@@ -24,7 +24,7 @@ distillation code `D` (the 15-qubit code `QRM15` in the book) is a CSS code on `
   followed by a fault-tolerant EC gadget `Ec` (ECRP and ECCP). After the twirl of
   Section 13.5.2 the logical state of each block is the magic state or its `Z̄` image, so the
   block decodes, with as many errors as the EC gadget has faults, to `b • Z̄` for a bit `b`
-  (hypothesis `htwirl`; `Distillation.piKron_twirlT_eq_sum` is the Hilbert-space statement).
+  (hypothesis `htwirl`; `Distillation.piKronecker_twirlT_eq_sum` is the Hilbert-space statement).
 * **Steps 3–7** (`PauliFrame.DistillGadget.IsEncodedDistill`): the fault-tolerant `Q`-gadgets
   simulate the logical circuit of Protocol 13.3 (Theorem 10.1 / GPP, GCP, MCP): if the blocks
   decode to the logical `Z̄` pattern `b` with `r_j` errors and the gadgets have `s` faults,

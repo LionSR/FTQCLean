@@ -166,7 +166,7 @@ theorem retained_threshold (v : Net (polynomialAlphabet 17) J Network.start B)
       ∀ d : Finset (recipes.Occurrence r v) × Ω →
         Network.Hardware (polynomialAlphabet 17) (sites scripts.slots r J),
       IsProbDist (recipes.measured comparison r v read law d) ∧
-        statDist (recipes.measured comparison r v read law d) (v.expected read) ≤ ε :=
+        totalVariationDistance (recipes.measured comparison r v read law d) (v.expected read) ≤ ε :=
   ⟨rate_pos, (frame.machine_threshold positive radius Thirteen.single).2 ε hε v
     (retains_simple hv) hn ht read⟩
 
@@ -335,7 +335,7 @@ theorem keep_moves : Moves (keepBody I p w) 1 f.encodeWord f.encodeWord := by
     intro n R hn ha
     have hh := batch_moves (k := 1) (lastIdle I p) (F := fun _ => 1)
       (fun _ => by simp) (fun _ => idle_matrix.line) f.encodeWord hn ha
-    simpa only [Matrix.piKron_one, Matrix.one_mul] using hh
+    simpa only [Matrix.piKronecker_one, Matrix.one_mul] using hh
   intro n A hn ha
   exact Moves.seq (delay_moves (w - 1) f.encodeWord) hk hn ha
 
@@ -533,7 +533,7 @@ theorem independent_stochastic (v : Net (polynomialAlphabet 17) J Network.start 
     ∀ η : ℝ, 0 ≤ η → η < jointRate →
       ∀ d : ∀ F : Finset (secured.Occurrence r v), secured.Joint r v clock F,
       let out := independent η fun F => secured.conditional comparison r v clock read F (d F)
-      IsProbDist out ∧ statDist out (v.expected read) ≤ ε := by
+      IsProbDist out ∧ totalVariationDistance out (v.expected read) ≤ ε := by
   intro r clock
   obtain ⟨h, ho, he, ha⟩ := joint_stochastic v hn ht read hε
   exact ⟨h, ho, he, fun _ h₀ h₁ => ha.independent h₀ (h₁.le.trans (cap_le_one _ _)) h₁.le⟩
@@ -653,7 +653,7 @@ theorem readout_independent (u : Net (polynomialAlphabet 17) J Network.start B)
         Release.Joint withReader decoder r u ho.timed F,
       let out := independent η fun F =>
         Release.conditional withReader decoder r u ho.timed g F (d F)
-      IsProbDist out ∧ statDist out (u.expected g) ≤ ε := by
+      IsProbDist out ∧ totalVariationDistance out (u.expected g) ≤ ε := by
   intro r
   obtain ⟨h, ho, he, ha⟩ := readout_stochastic u hn ht g hε
   refine ⟨h, ho, he, ?_⟩
@@ -724,7 +724,7 @@ theorem readout_coherent (u : Net (polynomialAlphabet 17) J Network.start B)
       ∀ d : PostGate (polynomialAlphabet 17) (Release.Occurrence withReader decoder r u),
         d.Within η →
         let out := Release.measured withReader decoder r u g d.after
-        IsProbDist out ∧ statDist out (u.expected g) ≤ ε := by
+        IsProbDist out ∧ totalVariationDistance out (u.expected g) ≤ ε := by
   intro r
   obtain ⟨ho, hn, ht, h⟩ := frame.release_coherent positive radius Thirteen.single u hn ht g hε
   exact ⟨limit_pos _, ho, hn, ht, fun η hη hr d hd => h η hη hr d.after (hd.close hη)⟩

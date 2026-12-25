@@ -110,22 +110,22 @@ theorem gOp_one [DecidableEq E] :
 and its restriction to the block is the chain of the restrictions.** -/
 theorem res_chain [Fintype E] [DecidableEq E] (b : B) (g0 : B → (Q → F2) × (Q → E))
     (f : ℕ → KFam ((B × Q → F2) × (B × Q → E))) (a0 N : ℕ)
-    (hf : ∀ i < N, ∀ x, Matrix.IsSupportedOn (X := fun _ : B => (Q → F2) × (Q → E))
+    (hf : ∀ i < N, ∀ x, ManyBody.IsSupportedOn (X := fun _ : B => (Q → F2) × (Q → E))
       (gOp ((f (a0 + i)).op x)) {b}) :
-    ∀ m ≤ N, ∀ p, Matrix.IsSupportedOn (X := fun _ : B => (Q → F2) × (Q → E))
+    ∀ m ≤ N, ∀ p, ManyBody.IsSupportedOn (X := fun _ : B => (Q → F2) × (Q → E))
         (gOp ((KFam.chain f a0 m).op p)) {b} ∧
       ∃ p', res b g0 (gOp ((KFam.chain f a0 m).op p)) =
         (KFam.chain (fun l => resK b g0 (f l)) a0 m).op p'
   | 0, _, _ => by
-    change Matrix.IsSupportedOn (gOp 1) {b} ∧ ∃ _p' : Unit, res b g0 (gOp 1) = 1
+    change ManyBody.IsSupportedOn (gOp 1) {b} ∧ ∃ _p' : Unit, res b g0 (gOp 1) = 1
     rw [gOp_one]
-    refine ⟨Matrix.isSupportedOn_one _, (), ?_⟩
+    refine ⟨ManyBody.isSupportedOn_one _, (), ?_⟩
     conv_lhs => rw [← place1_one (B := B) b]
     exact res_place1 b g0 1
   | m + 1, hm, p => by
     obtain ⟨h1, p', h2⟩ := res_chain b g0 f a0 N hf m (by omega) p.1
     refine ⟨?_, (p', p.2), ?_⟩
-    · change Matrix.IsSupportedOn (gOp ((f (a0 + m)).op p.2 * (KFam.chain f a0 m).op p.1)) {b}
+    · change ManyBody.IsSupportedOn (gOp ((f (a0 + m)).op p.2 * (KFam.chain f a0 m).op p.1)) {b}
       rw [gOp_mul]
       exact (hf m (by omega) p.2).mul h1
     · change res b g0 (gOp ((f (a0 + m)).op p.2 * (KFam.chain f a0 m).op p.1)) =
@@ -158,7 +158,7 @@ theorem isECb_chain (e₀ : EnvE2 Eb) (f : ℕ → KFam (Reg2 × (ECQ2 → Eb)))
         Submodule.span ℂ (prodSet (ftLocSet F) 118) := by
       refine esl_chain_mem f a0 (ftLocSet F) 118 (fun l hl k e e' => ?_) 118 le_rfl p
       by_cases hF : l ∈ F
-      · rw [ftLocSet, ite_eq_left hF, faultSet2, ← supportedOperators_eq_span_piKron]
+      · rw [ftLocSet, ite_eq_left hF, faultSet2, HilbertMB.SteaneCh.span_range_piKronecker_ite]
         exact DepthOne.isSupportedOn_esl (hloc l hl hF k) e e'
       · rw [ftLocSet, ite_eq_right hF]
         obtain ⟨g, A, hK⟩ := hid l hl hF k
@@ -310,7 +310,7 @@ theorem isBlockLocal_gadChain (j : Fin (n + 2)) (a) :
   intro k
   have hloc := r.loc_local (D.pos j (Sum.inl ⟨i, hi⟩)) k
   rw [blk1_pos] at hloc
-  exact Matrix.IsSupportedOn.mono hloc (product_subset_product_right (subset_univ _))
+  exact ManyBody.IsSupportedOn.mono hloc (product_subset_product_right (subset_univ _))
 
 set_option maxRecDepth 10000 in
 theorem ecK_op (k : D.Lk) (a) : (ecK r k).op a =
@@ -359,7 +359,7 @@ theorem ecK_adm (e₀ : EnvE2 Eb) (g0 : B → (ECQ2 → F2) × (ECQ2 → Eb)) (k
     rw [blk1_pos] at hloc
     change IsBlockLocal _ ({D.lay.lblk (D.seg (D.lay.W.prod k) (D.segIdx k))} ×ˢ ftSupp l) at hloc
     rwa [seg_segIdx] at hloc
-  have hsupp : ∀ i < 118, ∀ x, Matrix.IsSupportedOn
+  have hsupp : ∀ i < 118, ∀ x, ManyBody.IsSupportedOn
       (X := fun _ : B => (ECQ2 → F2) × (ECQ2 → Eb)) (gOp ((locR r (D.ecStart k + i)).op x))
       {b} := fun i hi x =>
     isSupportedOn_gOp (hlocal ⟨i, hi⟩ x) fun y hy => (mem_product.1 hy).1
@@ -695,10 +695,10 @@ distribution is within `(n + 2) C(236 m + 7, 2) q²` of the ideal outcome distri
 theorem statDist_le_compileEC [Nonempty B] {m : ℕ} (hm : ∀ j, (D.blk j).card ≤ m) {I : Type*}
     [Fintype I] (ν : AdvNoise (D.compileEC.noisyLocalAny D.blk1) I) {q : ℝ} (hq : 0 ≤ q)
     (hν : ∀ L, ν.rate L ≤ q) :
-    statDist ν.out D.circuit.ideal ≤ (n + 2) * ((236 * m + 7).choose 2 * q ^ 2) := by
+    totalVariationDistance ν.out D.circuit.ideal ≤ (n + 2) * ((236 * m + 7).choose 2 * q ^ 2) := by
   obtain ⟨ν', hout, hrate⟩ := D.levelReduces_compileEC hm I hq ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   rw [Fintype.card_fin] at h
   have hid : (D.circuit.toCh.noisyLocalAny D.lay.blk).ideal = D.circuit.ideal :=
     StripCircuit.toCh_ideal _
@@ -714,14 +714,14 @@ column gates on the column of their blocks, the locations of the EC gadgets on t
 location in the block of the link. -/
 theorem slotGate_local (v : Fin (n + 2)) :
     ∀ (s : D.Slot v) (a : (D.slotGate v s).idx),
-      Matrix.IsSupportedOn (X := fun _ : B × ECQ2 => F2) ((D.slotGate v s).op a) (D.slotBlk v s)
+      ManyBody.IsSupportedOn (X := fun _ : B × ECQ2 => F2) ((D.slotGate v s).op a) (D.slotBlk v s)
   | Sum.inl i, _ => by
-    refine Matrix.IsSupportedOn.mono (isSupportedOn_liftI (colι_injective _ i)
-      (Matrix.isSupportedOn_univ _)) fun x hx => ?_
+    refine ManyBody.IsSupportedOn.mono (isSupportedOn_liftI (colι_injective _ i)
+      (ManyBody.isSupportedOn_univ _)) fun x hx => ?_
     obtain ⟨c, -, rfl⟩ := Finset.mem_map.1 hx
     exact mem_product.2 ⟨c.property, mem_singleton_self _⟩
   | Sum.inr (m, l), a => by
-    refine Matrix.IsSupportedOn.mono (isSupportedOn_liftI (fun q q' h =>
+    refine ManyBody.IsSupportedOn.mono (isSupportedOn_liftI (fun q q' h =>
       (Prod.mk.injEq _ _ _ _ ▸ h).2) (ftGate_local l.isLt a)) fun x hx => ?_
     obtain ⟨q, hq, rfl⟩ := Finset.mem_map.1 hx
     exact mem_product.2 ⟨mem_singleton_self _, hq⟩
@@ -761,7 +761,7 @@ block-local CP noise of rate at most `q` gives an outcome distribution within
 theorem statDist_le_cxIdleCx {I : Type*} [Fintype I]
     (ν : AdvNoise (cxIdleCx.compileEC.noisyLocalAny cxIdleCx.blk1) I) {q : ℝ} (hq : 0 ≤ q)
     (hν : ∀ L, ν.rate L ≤ q) :
-    statDist ν.out cxIdleCx.circuit.ideal ≤ 3 * (Nat.choose 479 2 * q ^ 2) := by
+    totalVariationDistance ν.out cxIdleCx.circuit.ideal ≤ 3 * (Nat.choose 479 2 * q ^ 2) := by
   have h := cxIdleCx.statDist_le_compileEC cxIdleCx_blk_card ν hq hν
   rw [show 236 * 2 + 7 = 479 from rfl, Nat.cast_one, show (1 : ℝ) + 2 = 3 by norm_num] at h
   exact h

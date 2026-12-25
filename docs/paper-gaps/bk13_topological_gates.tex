@@ -1,0 +1,149 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Locality-preserving logical gates of topological stabilizer codes}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statements}
+Bravyi and K\"onig~\cite{BK13}, Theorem~1 and its general form: if $U$ is a
+morphism $U\Pi_1U^\dagger=\Pi_2$ between $D$-dimensional topological stabilizer
+codes on $[1,L]^D$ and $U$ is a constant-depth circuit of short-range gates,
+then $J_2^\dagger UJ_1\in\mathcal P_D$ for all large enough $L$. Corollary~1:
+for a family with fixed $k$, $\langle\mathcal G_{h,L}\rangle\subseteq\mathcal
+P_D$ for large $L$.
+
+\section{Two gaps in the printed proof}
+\emph{Supports of commutators.} The sketch for $D>2$ argues that
+$K_j=P_j^\dagger K_{j-1}P_jK_{j-1}^\dagger$ acts trivially on
+$\bigcup_{k\le j}\Lambda_k$ ``using the causality argument''. A group
+commutator of local operators is not in general supported on the intersection
+of their supports ($\mathrm{CNOT}_{12}\mathrm{CNOT}_{23}\mathrm{CNOT}_{12}
+\mathrm{CNOT}_{23}$ acts on qubits $1$ and $3$). What holds, and is used here:
+conjugation by a Pauli operator preserves the support of every operator, so
+$N P N^\dagger P^\dagger=N\cdot(PN^\dagger P^\dagger)$ stays where $N$ is;
+and if $N$ is locality preserving with radius $m$, then $NPN^\dagger
+P^\dagger$ is supported in $N_m(\operatorname{supp}P)$ and is locality
+preserving with radius $2m$. Hence once a representative $P_j$ avoids the
+$2^{j-1}m$-neighbourhood of $\Lambda_j$, every later commutator acts trivially
+on $\Lambda_j$. The radius $R\ge 2^{D-1}\rho$ is explicit.
+
+\emph{Corollary~1.} The proof needs that $\mathcal G_{h,L}$ is closed under
+inverses (the adjoint circuit has the same depth and is again a morphism) and
+an explicit $s_*$: with $N=|\mathcal P_D/U(1)|$, if all products of at most
+$N+1$ elements of a set lie in $\mathcal P_D$ then all products do, since the
+phase classes of products of length $\le n$ form an increasing chain in a set
+of $N$ elements.
+
+\section{What is formalized}
+In \texttt{FTQCLean/Stabilizer/BPT/TopologicalGates.lean}, for codes given by
+encoding isometries $J_1,J_2$ on qubits at the vertices of any graph:
+\leanid{BravyiKoenig.mem_hierarchy_of_forall_compress} (algebraic part:
+scalars on the nested commutators give $\mathcal P_D$),
+\leanid{BravyiKoenig.physNested_avoid} (propagation of supports),
+\leanid{BravyiKoenig.isLocalityPreserving_circuit} (a depth-$h$ circuit of
+range-$r$ gates is locality preserving with radius $hr$),
+\leanid{BravyiKoenig.mem_hierarchy_of_isLocalityPreserving} (Theorem~1, general
+form), \leanid{BravyiKoenig.list_prod_mem_hierarchy_of_bounded} and
+\leanid{BravyiKoenig.closure_protectedGates_subset_hierarchy} (Corollary~1).
+
+\section{Stabilizer codes on the lattice}
+In \texttt{FTQCLean/Stabilizer/BPT/TopologicalGatesStab.lean} the encoding
+isometry $J=$ \leanid{StabCode.LogicalFrame.encoderMatrix} of a stabilizer
+code is connected with \leanid{StabCode.IsCorrectable}: cleaning a logical
+Pauli off a correctable set
+(\leanid{StabCode.IsCorrectable.exists_toMatrix_mul_encoderMatrix}), an
+operator supported on a correctable set compresses to a scalar
+(\leanid{StabCode.IsCorrectable.exists_compress_eq_smul}, by expansion in
+Pauli operators), and $\Pi=JJ^\dagger$
+(\leanid{StabCode.LogicalFrame.projector_eq}). Together they give
+\leanid{BravyiKoenig.mem_hierarchy_of_isLocalityPreserving_stabCode}, whose
+only geometric hypotheses are correctability of $N_R(\Lambda_j)$ and of $C$
+and the cover.
+
+In \texttt{FTQCLean/Stabilizer/BPT/TopologicalGatesLattice.lean} these are
+derived on $[1,L]^D$ (\texttt{Fin D → Fin L}) for codes whose generators are
+local of width $w>0$ (\leanid{StabCode.IsLocal}) and whose distance is at
+least $d$. In place of the simplicial partition of the paper, the lattice is
+cut into cubical cells of side $p=(2D+3)g$, $g=2R+w$; colour $m\le D$ consists
+of the points none of whose coordinates lies, modulo $p$, within $g$ of the
+offsets $mg$ and $p-mg$ (\leanid{BravyiKoenig.colourRegion}); by pigeonhole
+every point has some colour (\leanid{BravyiKoenig.exists_mem_colourRegion}).
+Two chunks of one colour in different cells are more than $w$ apart after
+thickening by $R$, so by the union lemma
+(\leanid{BravyiKoenig.isCorrectable_thicken_colourRegion}) a colour class is
+correctable once every cube of side $2wt$ is
+(\leanid{BravyiKoenig.isCorrectable_boxD_of_lt}). The graph distance of a
+graph whose edges change each coordinate by at most one is bounded by the
+$\ell^\infty$ distance (\leanid{BravyiKoenig.graphNeighborhood_subset_thicken}).
+The results are \leanid{BravyiKoenig.mem_hierarchy_of_isLocalityPreserving_lattice}
+(Theorem~1 for every $D\ge1$, in particular $D=2$) and
+\leanid{BravyiKoenig.closure_protectedGates_subset_hierarchy_lattice}
+(Corollary~1).
+
+\section{The remaining deviation}
+Classification: local fix (asymptotic condition made explicit). The paper
+asks for $L$ large, or $\xi,hr\ll d^{1/D}$. The Lean statements carry the
+explicit conditions, with $R=2^{D-1}\rho$ ($\rho=s_*hr$ in Corollary~1),
+\[
+  (2D+3)(2R+w)+2R\le 2wt,\qquad D\cdot 2w(2wt)^{D-1}<d,
+\]
+for some $t$: the first makes a cell plus its thickening fit in a cube of
+side $2wt$, the second makes such cubes correctable. For a family with
+$d$ growing as $L$ and fixed $w$, $D$, $\rho$ they hold for $L$ large, which
+is the paper's condition. The lattice graph hypothesis (every edge moves each
+coordinate by at most one) is the paper's geometric locality. The
+\leanid{IsLocal2D} form on \texttt{Fin L × Fin L} is not connected to the
+lattice theorem; the planar and toric instances below use the periodic
+theorem instead.
+
+\section{The toric-code example}
+The paper's example (the transversal gates of the toric code are Clifford) is
+the case $D=2$, but it does not follow from the open-grid lattice theorem:
+the plaquette and star generators of \leanid{toricLatticeCode} wrap around
+the boundary, so read on an open grid their width grows with $L$.
+
+Now formalized, in \leanid{FTQCLean/Stabilizer/BPT/TopologicalGatesTorus.lean},
+is the periodic version of the argument, proved once for every $D$. Sites
+carry a position $\mathrm{pos}:V\to(\mathrm{Fin}\,D\to\mathrm{Fin}\,L)$
+with at most $\mu$ sites at each position; generators are local of width
+$w$ in the cyclic distance (\leanid{BravyiKoenig.IsCycLocal}); the graph
+$\Gamma$ moves each coordinate by at most one cyclically. Cells have length
+$p=(2D+3)(2R+w)$ and the last cell is merged with the first
+(\leanid{BravyiKoenig.cycPiece}), so $p$ need not divide $L$. Each thickened
+cell then meets at most $2p+2R$ values of each coordinate, and the size
+condition is
+\[
+  \mu\,\bigl(2(2D+3)(2R+w)+2R\bigr)^D<d,\qquad R=2^{D-1}\rho,
+\]
+which is the paper's $(hr+\xi)^D\ll d$ made explicit. The theorems are
+\leanid{BravyiKoenig.mem_hierarchy_of_isLocalityPreserving_torus} and
+\leanid{BravyiKoenig.closure_protectedGates_subset_hierarchy_torus}
+(Corollary~1, with $\rho=s_*hr$). The open-grid theorem is unchanged.
+
+The instances are in
+\leanid{FTQCLean/Stabilizer/BPT/TopologicalGatesSurface.lean}:
+\leanid{BravyiKoenig.mem_clifford_of_isLocalityPreserving_rotatedSurfaceCode}
+(rotated surface code on $[1,2m+1]^2$, $\mu=1$, $w=2$, distance $2m+1$,
+condition $(60\rho+28)^2<2m+1$) and
+\leanid{BravyiKoenig.mem_clifford_of_isLocalityPreserving_toricCode}
+(toric code on the edges of $(\mathbb Z/L)^2$, edges placed at their base
+vertex, $\mu=2$, $w=2$, distance $L$, condition $2(60\rho+28)^2<L$). In both,
+the logical gate of a locality-preserving unitary carrying the code space
+to itself is Clifford. Classification: local fix (the size condition is
+explicit; the graph hypothesis is the paper's geometric locality).
+
+\begin{thebibliography}{1}
+\bibitem{BK13}
+S. Bravyi and R. K\"onig.
+\emph{Classification of topologically protected gates for local stabilizer
+codes}. Phys. Rev. Lett. 110, 170503 (2013), arXiv:1206.1609v1.
+\end{thebibliography}
+\end{document}

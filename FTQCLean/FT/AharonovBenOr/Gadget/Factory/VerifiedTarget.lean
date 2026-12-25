@@ -39,27 +39,27 @@ local notation "W" => I → ZMod p
 local notation "DitOp" => Matrix (ZMod p) (ZMod p) ℂ
 
 private theorem product_mem_siteErrors (dir : FourierDirection) (c : I → (ZMod p)ˣ) {r : ℕ}
-    {E : Matrix W W ℂ} (hE : E ∈ siteErrors (fun _ : I => ZMod p) r) :
+    {E : Matrix W W ℂ} (hE : E ∈ ManyBody.weightAtMostOperators (fun _ : I => ZMod p) r) :
     fourierLayer dir c * E * (fourierLayer dir c)ᴴ ∈
-      siteErrors (fun _ : I => ZMod p) r := by
+      ManyBody.weightAtMostOperators (fun _ : I => ZMod p) r := by
   let U := fourierLayer dir c
   let L : Matrix W W ℂ →ₗ[ℂ] Matrix W W ℂ :=
     { toFun := fun E => U * E * Uᴴ
       map_add' := fun E F => by rw [Matrix.mul_add, Matrix.add_mul]
       map_smul' := fun a E => by rw [Matrix.mul_smul, Matrix.smul_mul]; rfl }
-  change E ∈ (siteErrors (fun _ : I => ZMod p) r).comap L
-  apply (show siteErrors (fun _ : I => ZMod p) r ≤ _ from ?_) hE
-  rw [siteErrors_eq_span]
+  change E ∈ (ManyBody.weightAtMostOperators (fun _ : I => ZMod p) r).comap L
+  apply (show ManyBody.weightAtMostOperators (fun _ : I => ZMod p) r ≤ _ from ?_) hE
+  rw [ManyBody.weightAtMostOperators_eq_span]
   refine Submodule.span_le.mpr fun A hA => ?_
   have hs := isSupportedOn_opSupport A
   have hu (i : I) : dir.factor (c i) * (dir.factor (c i))ᴴ = 1 :=
     Matrix.mem_unitaryGroup_iff.mp (dir.factor_unitary (c i))
-  have hout := hs.piKron_mul_mul_piKron hu
+  have hout := hs.piKronecker_mul_mul_piKronecker hu
   change U * A * Uᴴ ∈ Submodule.span ℂ {M | M.opWeight ≤ r}
-  rw [← siteErrors_eq_span]
+  rw [← ManyBody.weightAtMostOperators_eq_span]
   rw [show U = Matrix.piKronecker (fun i => dir.factor (c i)) from rfl,
     Matrix.conjTranspose_piKronecker]
-  exact hout.mem_siteErrors hA
+  exact hout.mem_weightAtMostOperators hA
 
 /-- The weighted Fourier acts on the selected word alone, including
 when the input is a coherent sum of errors on different sites. -/
@@ -688,14 +688,14 @@ theorem verification_phase_pullback (c : I → (ZMod p)ˣ)
 one from the support of a ket, including with coherent errors. -/
 private theorem one_site_vanishes (C : AddSubgroup W) (a : W)
     (hfar : ∀ x ∈ C, 1 < hammingNorm (a - x)) (E : Matrix W W ℂ)
-    (hE : E ∈ siteErrors (fun _ : I => ZMod p) 1) :
+    (hE : E ∈ ManyBody.weightAtMostOperators (fun _ : I => ZMod p) 1) :
     (E *ᵥ syndromeTarget C) a = 0 := by
   let L : Matrix W W ℂ →ₗ[ℂ] ℂ :=
     { toFun := fun E => (E *ᵥ syndromeTarget C) a
       map_add' := fun F G => congrFun (Matrix.add_mulVec F G _) _
       map_smul' := fun z F => congrFun (Matrix.smul_mulVec z F _) _ }
-  have h : siteErrors (fun _ : I => ZMod p) 1 ≤ LinearMap.ker L := by
-    rw [siteErrors_eq_span]
+  have h : ManyBody.weightAtMostOperators (fun _ : I => ZMod p) 1 ≤ LinearMap.ker L := by
+    rw [ManyBody.weightAtMostOperators_eq_span]
     refine Submodule.span_le.mpr fun F hF => ?_
     classical
     change (F *ᵥ syndromeTarget C) a = 0
@@ -852,7 +852,7 @@ private theorem lastFill_output_replacement (α : W) (ha : Function.Injective α
     (h₀ : ∀ i, α i ≠ 0) {k : ℕ} (e : Fin k ↪ I)
     (pre : List (FeedbackGate I p)) (g : FeedbackGate I p)
     (cut : ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = pre ++ [g])
-    (E : Matrix W W ℂ) (hE : E.IsSupportedOn g.ports) :
+    (E : Matrix W W ℂ) (hE : ManyBody.IsSupportedOn E g.ports) :
     let l : NativePreparationLocation p α ha h₀ e := .fill pre [] g cut
     ∃ K : Matrix (l.Local p) (l.Local p) ℂ, locatedPreparation p α ha h₀ e l K =
       E *ᵥ syndromeTarget (zeroLabelCode α h₀ k).toAddSubgroup := by
@@ -1046,7 +1046,7 @@ theorem dit_target_source_support {R : Type} [Fintype R] [DecidableEq R]
   have he' := he ψ
   simp only [hdim] at he'
   have hs : SelectedSupport p (syndromeTarget C) (ψ r • (E *ᵥ syndromeTarget C)) := by
-    refine ⟨ψ r • E, (hE.smul _).mem_siteErrors hJ, ?_⟩
+    refine ⟨ψ r • E, (hE.smul _).mem_weightAtMostOperators hJ, ?_⟩
     rw [Matrix.smul_mulVec]
   have hout := rotate_support p .forward c hs
   have hU : (weightedFourierCircuit p c).op *ᵥ syndromeTarget C = syndromeTarget D := by

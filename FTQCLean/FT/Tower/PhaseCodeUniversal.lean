@@ -48,7 +48,7 @@ normalized (`PhaseCausal.PBot.isProbDist_physLaw`).
   `PhaseTower.phaseReduction` (two phase faults or one other fault in an extended rectangle of at
   most `51` locations); `PhaseUniv.rate_reduction_le`: rate at most
   `p_b = C(51, 2) p_Z² + 51 p_X`.
-* `PhaseUniv.statDist_le_of_advNoise` and **`PhaseUniv.statDist_le` (physical form)**: for a
+* `PhaseUniv.statDist_le_of_advNoise` and **`PhaseUniv.tvDist_le` (physical form)**: for a
   universal circuit `A` and `p_b ≤ p_th = C(5785, 3) ^ (-1/2)`, every local stochastic biased
   noise of rates `p_Z`, `p_X` on the bottom of the level `l`, the controller decoding in time
   order and choosing the gadgets on the decoded record, leaves the outcome distribution within
@@ -189,7 +189,7 @@ theorem statDist_le_of_advNoise {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (hreg : failBound 51 1 pZ pX ≤ BS5Tower.towerThreshold) (l : ℕ)
     (ν : AdvNoise ((bot (ulevel A l)).anoisy A.C.readout (bgood l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist ν.out A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
+    totalVariationDistance ν.out A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
       (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ l)) := by
   set R := reduction (ulevel A l) (ugood_level l)
   have hf : 0 ≤ failBound 51 1 pZ pX := by unfold failBound; positivity
@@ -210,11 +210,12 @@ order (through the phase-code decoders and the decoders of the `[[25, 1, 5]]` le
 chooses the gadgets of the phase code on it. Then the outcome distribution
 (`∑ w_i physLaw F_i`) is within `|L| p_th (p_b / p_th) ^ (3 ^ l)` of the ideal adaptive Born law
 of `A`. No hypothesis on the levels. -/
-theorem statDist_le {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
+theorem tvDist_le {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (hreg : failBound 51 1 pZ pX ≤ BS5Tower.towerThreshold) (l : ℕ)
     (ν : AdvNoise ((bot (ulevel A l)).pnoisy A.C.readout (bgood l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist (fun x => ∑ i, ν.w i * (bot (ulevel A l)).physLaw A.C.readout (ν.real i).val x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (bot (ulevel A l)).physLaw A.C.readout (ν.real
+        i).val x)
       A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
         (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ l)) := by
   have h := statDist_le_of_advNoise hZ hX hreg l (PBot.advOf _ (bgood l) ν) hν
@@ -226,7 +227,7 @@ theorem toleratesRate {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (hreg : failBound 51 1 pZ pX < BS5Tower.towerThreshold) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise ((bot (ulevel A l)).anoisy A.C.readout (bgood l)) I,
-        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out A.bornLaw ≤ ε := by
+        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → totalVariationDistance ν.out A.bornLaw ≤ ε := by
   have hf : 0 ≤ failBound 51 1 pZ pX := by unfold failBound; positivity
   have h := toleratesRate_of_bottom (Loc := fun k => (ulevel A k).B.L) (I := I)
     (fun k => unoisy (ulevel A k) (ugood_level k))
@@ -241,7 +242,7 @@ theorem toleratesRate_phys {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (hreg : failBound 51 1 pZ pX < BS5Tower.towerThreshold) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise ((bot (ulevel A l)).pnoisy A.C.readout (bgood l)) I,
-        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out A.bornLaw ≤ ε := by
+        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → totalVariationDistance ν.out A.bornLaw ≤ ε := by
   intro ε hε
   obtain ⟨l₀, hl₀⟩ := toleratesRate (I := I) (A := A) hZ hX hreg ε hε
   refine ⟨l₀, fun l hl ν hν => ?_⟩
@@ -270,11 +271,11 @@ theorem word_statDist_le (g : Fin k → CTGate ι) (ψ : (ι → F2) → ℂ)
     (hreg : failBound 51 1 pZ pX ≤ BS5Tower.towerThreshold) (l : ℕ)
     (ν : AdvNoise ((bot (ulevel (ucirc g ψ hψ) l)).pnoisy (ucirc g ψ hψ).C.readout (bgood l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤
+    totalVariationDistance ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤
       Fintype.card (ucirc g ψ hψ).C.L * (BS5Tower.towerThreshold *
         (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ l)) := by
   rw [← bornLaw_ucirc g ψ hψ]
-  exact statDist_le hZ hX hreg l ν hν
+  exact tvDist_le hZ hX hreg l ν hν
 
 /-- **Theorem 10.4 for every Clifford + `T` circuit on the phase code** (physical form): if
 `C(51, 2) p_Z² + 51 p_X < C(5785, 3) ^ (-1/2)`, the high levels reproduce `|(g_k ⋯ g_1 ψ)(y)|²`
@@ -286,7 +287,7 @@ theorem word_toleratesRate (g : Fin k → CTGate ι) (ψ : (ι → F2) → ℂ)
       ∀ ν : AdvNoise ((bot (ulevel (ucirc g ψ hψ) l)).pnoisy (ucirc g ψ hψ).C.readout
         (bgood l)) I,
         (∀ x, ν.rate x ≤ biasedRate pZ pX x) →
-          statDist ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤ ε := by
+          totalVariationDistance ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤ ε := by
   rw [← bornLaw_ucirc g ψ hψ]
   exact toleratesRate_phys hZ hX hreg
 
@@ -323,7 +324,7 @@ theorem exW_statDist_le (l : ℕ)
     (hν : ∀ x, ν.rate x ≤ biasedRate (1 / 100000) 0 x) :
     |ν.out 0 - (2 - Real.sqrt 2) / 4| ≤ 25 * (BS5Tower.towerThreshold *
         (failBound 51 1 (1 / 100000) 0 / BS5Tower.towerThreshold) ^ (3 ^ l)) := by
-  have h := statDist_le (A := ucirc exW e0 e0_norm) (by norm_num) le_rfl rate_above.2.le l ν hν
+  have h := tvDist_le (A := ucirc exW e0 e0_norm) (by norm_num) le_rfl rate_above.2.le l ν hν
   have hL : Fintype.card (ucirc exW e0 e0_norm).C.L = 25 := by
     change Fintype.card (Fin 4 × Fin 6 ⊕ Fin 1) = 25
     simp
@@ -333,7 +334,7 @@ theorem exW_statDist_le (l : ℕ)
     exact NoisyCircuit.isProbDist_ideal _
   have hs : ∑ x, ν.out x = ∑ x, (ucirc exW e0 e0_norm).bornLaw x := by
     rw [ν.isProbDist_out.sum_eq_one, hP.sum_eq_one]
-  have h1 := abs_sum_sub_le_statDist hs {0}
+  have h1 := abs_eventDifference_le_totalVariationDistance hs {0}
   simp only [Finset.sum_singleton] at h1
   rw [← bornLaw_exW]
   exact h1.trans h

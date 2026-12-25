@@ -21,9 +21,9 @@ namespace Steane713.Syndrome.CNOT
 def reindex (M : Matrix Joint Joint ℂ) := M.submatrix columns.symm columns.symm
 
 /-- The seven-pair layer in the computational register coordinates of the CSS code. -/
-theorem ideal_matrix : reindex (piKron fun _ : Wire => checkCX) = U := by
+theorem ideal_matrix : reindex (piKronecker fun _ : Wire => checkCX) = U := by
   ext s t
-  simp only [reindex, submatrix_apply, piKron_apply, checkCX_entry, Clifford.transversalCNOT,
+  simp only [reindex, submatrix_apply, piKronecker_apply, checkCX_entry, Clifford.transversalCNOT,
     Matrix.of_apply]
   rw [delta_product]
   congr 1
@@ -58,7 +58,7 @@ noncomputable def Gate.siteOp : Gate → Wire → Matrix Cell Cell ℂ
 noncomputable def Gate.circuit (g : Gate) :=
   QuantumCircuit.Circuit.ofLayer (onsite g.siteOp).layer
 
-noncomputable def Gate.matrix (g : Gate) := reindex (piKron g.siteOp)
+noncomputable def Gate.matrix (g : Gate) := reindex (piKronecker g.siteOp)
 
 theorem Gate.kraus_eq (g : Gate) (p : g.circuit.Index) :
     reindex (g.circuit.kraus KrausGate.ev p) = g.matrix := by
@@ -84,20 +84,20 @@ theorem Gate.siteOp_replacement (i : Wire) (M : Matrix Cell Cell ℂ) :
 
 /-- Embed the local fault matrix linearly before expanding its sixteen matrix entries. -/
 noncomputable def column (i : Wire) : Matrix Cell Cell ℂ →ₗ[ℂ] EndPair where
-  toFun F := (reindex (piKron (Function.update (fun _ : Wire => 1) i F))).mulVecLin
+  toFun F := (reindex (piKronecker (Function.update (fun _ : Wire => 1) i F))).mulVecLin
   map_add' F G := by
     ext d s
-    simp [piKron_update_add, reindex]
+    simp [piKronecker_update_add, reindex]
   map_smul' c F := by
     ext d s
-    simp [piKron_update_smul, reindex]
+    simp [piKronecker_update_smul_eq_smul, reindex]
 
 theorem Gate.fault_apply (i : Wire) (F : Matrix Cell Cell ℂ) (d : State) :
     (Gate.fault i F).matrix *ᵥ d = column i F (U *ᵥ d) := by
   rw [← ideal_matrix]
-  change (reindex (piKron fun j => _ * checkCX)) *ᵥ d =
-    (reindex (piKron (Function.update (fun _ : Wire => 1) i F))) *ᵥ (_ *ᵥ d)
-  rw [← piKron_mul, mulVec_mulVec]
+  change (reindex (piKronecker fun j => _ * checkCX)) *ᵥ d =
+    (reindex (piKronecker (Function.update (fun _ : Wire => 1) i F))) *ᵥ (_ *ᵥ d)
+  rw [← piKronecker_mul, mulVec_mulVec]
   simp only [reindex, submatrix_mul_equiv]
 
 theorem column_product (i : Wire) (A B : Matrix F2 F2 ℂ) (x y : Ket) :
@@ -108,8 +108,10 @@ theorem column_product (i : Wire) (A B : Matrix F2 F2 ℂ) (x y : Ket) :
       fun j => K A j ⊗ₖ K B j := by
     funext j
     by_cases h : j = i <;> simp [K, h, Function.update_of_ne]
-  change reindex (piKron _) *ᵥ _ = _
-  rw [factors, onsite_banks, reindex, submatrix_mulVec_equiv]
+  change reindex (piKronecker _) *ᵥ _ = _
+  rw [factors, onsite_banks, reindex, submatrix_mulVec_equiv,
+    show (Layout.onWire i A).val = piKronecker (K A) from Qubit.onSite_eq_piKronecker i A,
+    show (Layout.onWire i B).val = piKronecker (K B) from Qubit.onSite_eq_piKronecker i B]
   exact congrArg (fun v : JointKet => v ∘ columns.symm) (banks_product _ _ x y)
 
 /-- The factorization into the same wire on both blocks holds as an operator

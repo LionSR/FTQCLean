@@ -105,7 +105,7 @@ theorem re_star_dotProduct_projMatrix_mulVec_le (Q : Submodule ℂ (n → ℂ)) 
   have h1 : star x ⬝ᵥ (P *ᵥ x) = star (P *ᵥ x) ⬝ᵥ (P *ᵥ x) := by
     rw [star_mulVec_dotProduct_mulVec, hPH, hPP]
   have h2 : star (P *ᵥ x) ⬝ᵥ x = star (P *ᵥ x) ⬝ᵥ (P *ᵥ x) := by
-    rw [← star_dotProduct_conjTranspose_mulVec, hPH, h1]
+    rw [← star_dotProduct_conjTranspose_mulVec_eq, hPH, h1]
   have h3 : star (x - P *ᵥ x) ⬝ᵥ (x - P *ᵥ x) = star x ⬝ᵥ x - star x ⬝ᵥ (P *ᵥ x) := by
     simp only [star_sub, sub_dotProduct, dotProduct_sub]
     rw [h2, ← h1]
@@ -426,7 +426,7 @@ theorem norm_sq_le_acceptDamaged (V : Matrix c m ℂ) (U : Matrix c c ℂ)
     rw [star_dotProduct_conjTranspose_mul_mul_mulVec, conjTranspose_conjTranspose, sub_mulVec,
       one_mulVec, vecMulVec_mulVec, op_smul_eq_smul, dotProduct_sub, dotProduct_smul,
       smul_eq_mul, star_dotProduct (Vᴴ *ᵥ y) χ, mul_comm]
-  have hχ' : star χ' ⬝ᵥ z = star (V *ᵥ χ') ⬝ᵥ y := star_dotProduct_conjTranspose_mulVec V χ' y
+  have hχ' : star χ' ⬝ᵥ z = star (V *ᵥ χ') ⬝ᵥ y := star_dotProduct_conjTranspose_mulVec_eq V χ' y
   have hB := norm_sq_add_norm_sq_le h1 h2 h12 z
   rw [hz, Complex.sub_re, Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow,
     Complex.ofReal_re]

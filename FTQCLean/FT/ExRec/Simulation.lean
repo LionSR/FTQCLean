@@ -71,7 +71,8 @@ properties (ECRP, ECCP, GPP, GCP, PPP, PCP, MCP), through Theorem 14.1 of
   `∑_{S ⊆ exRec, #S = t + 1} ∏_{l ∈ S} p_l`.
 * `PauliFrame.LocatedProtocol.levelReduces` (eq. (14.49)): rate `q` on `FT(C)` becomes rate at
   most `A.choose (t + 1) * q ^ (t + 1)` on `C`, for exRecs of at most `A` locations.
-* `PauliFrame.LocatedProtocol.statDist_out_le`: one level of fault tolerance, the outcome of
+* `PauliFrame.LocatedProtocol.tvDist_out_le`: one level of fault tolerance, the
+  outcome of
   `FT(C)` under noise of rate `q` is within `(n + 2) * A.choose (t + 1) * q ^ (t + 1)` of ideal.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -720,14 +721,14 @@ theorem levelReduces (hdet : P.IsDeterministic c) [DecidableEq Le] [DecidableEq 
 flip is `0` except with probability at most `(n + 2) * A.choose (t + 1) * q ^ (t + 1)`, where
 `n + 2` is the number of locations of `C` (Gottesman, Section 14.6.2, eqs. (14.49) and (14.59)
 for one level). -/
-theorem statDist_out_le (hdet : P.IsDeterministic c) [DecidableEq Le] [DecidableEq Lp]
+theorem totalVariationDistance_out_le (hdet : P.IsDeterministic c) [DecidableEq Le] [DecidableEq Lp]
     [DecidableEq Lm] [∀ g, DecidableEq (Lg g)] {I : Type*} [Fintype I] {A : ℕ}
     (hA : ExRecSizeLE Le Lp Lm Lg A) {q : ℝ} (hq : 0 ≤ q) (ν : AdvNoise (P.ftCircuit c hdet) I)
     (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) := by
+    totalVariationDistance ν.out (pointDist 0) ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := P.levelReduces c hdet I hA hq ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   simpa [logCircuit] using h
 
 end LocatedProtocol

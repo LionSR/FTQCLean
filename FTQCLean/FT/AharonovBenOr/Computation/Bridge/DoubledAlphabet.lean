@@ -199,14 +199,14 @@ def border : Boundary (grid Q Q) (grid T T) where
 theorem matrix_unpack (A : Ports) :
     matrix (a.unpack A).adjoint.map = bank (fun _ : A => enter a) := by
   ext x y
-  rw [matrix_apply, a.unpack_pull, Matrix.single_apply, bank, Matrix.piKron_apply]
+  rw [matrix_apply, a.unpack_pull, Matrix.single_apply, bank, Matrix.piKronecker_apply]
   simp only [enter, Matrix.of_apply, Fintype.prod_boole, forall_and, ← funext_iff, ← ite_and]
   rfl
 
 theorem matrix_pack (A : Ports) :
     matrix (a.pack A).adjoint.map = bank (fun _ : A => leave a) := by
   ext x y
-  rw [matrix_apply, a.pack_pull, Matrix.single_apply, bank, Matrix.piKron_apply]
+  rw [matrix_apply, a.pack_pull, Matrix.single_apply, bank, Matrix.piKronecker_apply]
   simp only [leave, Matrix.of_apply, Fintype.prod_boole, forall_and,
     ← funext_iff]
   rfl

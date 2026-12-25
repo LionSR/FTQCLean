@@ -411,8 +411,8 @@ theorem trace_pick (s : Finset A) (x y : GoodPart Q s) (T : Act Q A A) :
   have hp (d d' : BadPart Q s) (v u : GoodPart Q s) :
       pickOutside s x y (e.symm (d', v)) (e.symm (d, u)) =
         if d' = d ∧ v = y ∧ u = x then 1 else 0 := by
-    change Matrix.piKron _ _ _ = _
-    rw [Matrix.piKron_apply, ← Fintype.prod_subtype_mul_prod_subtype (fun a => a ∈ s)]
+    change Matrix.piKronecker _ _ _ = _
+    rw [Matrix.piKronecker_apply, ← Fintype.prod_subtype_mul_prod_subtype (fun a => a ∈ s)]
     have h₁ : (∏ i : {a // a ∈ s}, (if h : i.val ∈ s then (1 : Mat Q Q) else
         Matrix.single (y ⟨i, h⟩) (x ⟨i, h⟩) 1) (e.symm (d', v) i) (e.symm (d, u) i)) =
         if d' = d then 1 else 0 := by

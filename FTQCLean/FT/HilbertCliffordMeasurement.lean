@@ -104,7 +104,7 @@ the ideal decoder, such that every state `w` passing the `r`-filter is
 `w = ∑ k, Y k (D_k w)`: the decoder outcome amplitudes of a filtered state determine it. -/
 theorem exists_reconstruct [Nonempty L] {r : ℕ} (hr : r ≤ t) :
     ∃ Y : D.dec.Index → Matrix (∀ i, X i) L ℂ,
-      (∀ k, ∃ E ∈ siteErrors X r, Y k = E * D.enc.toMatrix) ∧
+      (∀ k, ∃ E ∈ ManyBody.weightAtMostOperators X r, Y k = E * D.enc.toMatrix) ∧
         ∀ w ∈ filterSpace C r, w = ∑ k, Y k *ᵥ (D.dec.op k *ᵥ w) := by
   classical
   obtain ⟨x₀⟩ := ‹Nonempty L›
@@ -112,7 +112,7 @@ theorem exists_reconstruct [Nonempty L] {r : ℕ} (hr : r ≤ t) :
     { toFun := fun E => E * D.enc.toMatrix
       map_add' := fun E F => Matrix.add_mul E F _
       map_smul' := fun c E => Matrix.smul_mul c E _ }
-  let M : Submodule ℂ (Matrix (∀ i, X i) L ℂ) := (siteErrors X r).map μ
+  let M : Submodule ℂ (Matrix (∀ i, X i) L ℂ) := (ManyBody.weightAtMostOperators X r).map μ
   have hM : ∀ Y ∈ M, ∀ k, D.dec.op k * Y = (D.dec.op k * Y) x₀ x₀ • (1 : Matrix L L ℂ) := by
     rintro _ ⟨E, hE, rfl⟩ k
     obtain ⟨c, hc⟩ := D.exists_scalar_of_le hr hE k
@@ -182,7 +182,8 @@ of the logical projector `Pl` (`K E enc Pl = K E enc`), then `K` is measurement-
 `r`-filtered states for `Pl` (Definition 10.15). -/
 theorem measCorrect_of_forall [Nonempty L] {r : ℕ} (hr : r ≤ t) {Pl : Matrix L L ℂ} {O : Type*}
     {K : Matrix O (∀ i, X i) ℂ}
-    (h : ∀ E ∈ siteErrors X r, K * E * D.enc.toMatrix * Pl = K * E * D.enc.toMatrix) :
+    (h : ∀ E ∈ ManyBody.weightAtMostOperators X r, K * E * D.enc.toMatrix * Pl = K * E *
+        D.enc.toMatrix) :
     D.MeasCorrect r Pl K := by
   obtain ⟨Y, hY, hrec⟩ := D.exists_reconstruct hr
   intro ψ hψ hPl
@@ -197,11 +198,11 @@ column of `V` passes the `f`-filter (`f ≤ t`) and every Kraus operator of the 
 `V` to a scalar, then `V = G enc` for an error `G` on at most `f` sites. -/
 theorem exists_eq_mul_enc [Nonempty L] {f : ℕ} (hf : f ≤ t) {V : Matrix (∀ i, X i) L ℂ}
     (hV : ∀ x, V *ᵥ x ∈ filterSpace C f) (ha : ∀ k, ∃ a : ℂ, D.dec.op k * V = a • 1) :
-    ∃ G ∈ siteErrors X f, V = G * D.enc.toMatrix := by
+    ∃ G ∈ ManyBody.weightAtMostOperators X f, V = G * D.enc.toMatrix := by
   classical
   obtain ⟨x₀⟩ := ‹Nonempty L›
   choose a ha using ha
-  have key : ∀ w ∈ filterSpace C f, ∃ G ∈ siteErrors X f, ∀ k,
+  have key : ∀ w ∈ filterSpace C f, ∃ G ∈ ManyBody.weightAtMostOperators X f, ∀ k,
       (D.dec.op k *ᵥ w) x₀ = (D.dec.op k * G * D.enc.toMatrix) x₀ x₀ := by
     intro w hw
     rw [filterSpace_eq_errorRange D.enc] at hw
@@ -249,9 +250,10 @@ EC branch with `f` faults (ECRP and ECCP) and `G` an error on at most `w` sites 
 error up to a new error of weight at most its number of faults, and acts on the logical state as
 the identity. -/
 theorem exists_ec_mul_enc [Nonempty L] {B : Matrix (∀ i, X i) (∀ i, X i) ℂ} {f w : ℕ}
-    (hB : D.IsFTEC B f) {G : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hG : G ∈ siteErrors X w)
+    (hB : D.IsFTEC B f) {G : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hG : G ∈
+        ManyBody.weightAtMostOperators X w)
     (hwf : w + f ≤ t) :
-    ∃ G' ∈ siteErrors X f, B * G * D.enc.toMatrix = G' * D.enc.toMatrix := by
+    ∃ G' ∈ ManyBody.weightAtMostOperators X f, B * G * D.enc.toMatrix = G' * D.enc.toMatrix := by
   refine D.exists_eq_mul_enc (by omega) (fun x => ?_) (fun k => ?_)
   · rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec]
     exact hB.ecrp (by omega) _
@@ -335,7 +337,8 @@ Kraus operator is `F₀ + F₁ U` for two errors `F₀, F₁` on at most `s` sit
 measurement onto the reported outcome. -/
 def IsCliffRound (U : Matrix (∀ i, X i) (∀ i, X i) ℂ) (s : ℕ) (o : F2)
     (K : Matrix (∀ i, X i) (∀ i, X i) ℂ) : Prop :=
-  ∃ F₀ ∈ siteErrors X s, ∃ F₁ ∈ siteErrors X s, K = F₀ + F₁ * U ∧ (s = 0 → F₁ = sgn o • F₀)
+  ∃ F₀ ∈ ManyBody.weightAtMostOperators X s, ∃ F₁ ∈ ManyBody.weightAtMostOperators X s, K = F₀ + F₁
+      * U ∧ (s = 0 → F₁ = sgn o • F₀)
 
 /-- The rounds with `s` faults reporting `o` form a subspace. -/
 def cliffRoundSpace (U : Matrix (∀ i, X i) (∀ i, X i) ℂ) (s : ℕ) (o : F2) :
@@ -358,7 +361,8 @@ theorem mem_cliffRoundSpace {U : Matrix (∀ i, X i) (∀ i, X i) ℂ} {s : ℕ}
 theorem IsCliffRound.mono {U K : Matrix (∀ i, X i) (∀ i, X i) ℂ} {s s' : ℕ} {o : F2}
     (h : IsCliffRound U s o K) (hs : s ≤ s') : IsCliffRound U s' o K := by
   obtain ⟨F₀, hF₀, F₁, hF₁, hK, h0⟩ := h
-  exact ⟨F₀, siteErrors_mono hs hF₀, F₁, siteErrors_mono hs hF₁, hK,
+  exact ⟨F₀, ManyBody.weightAtMostOperators_mono hs hF₀, F₁, ManyBody.weightAtMostOperators_mono hs
+      hF₁, hK,
     fun hs' => h0 (by omega)⟩
 
 namespace IdealDecoder
@@ -373,7 +377,8 @@ structure IsLogicalInvolution (U : Matrix (∀ i, X i) (∀ i, X i) ℂ) (Ubar :
     Prop where
   mul_self : U * U = 1
   mul_enc : U * D.enc.toMatrix = D.enc.toMatrix * Ubar
-  conj_mem : ∀ r, ∀ E ∈ siteErrors X r, U * E * U ∈ siteErrors X r
+  conj_mem : ∀ r, ∀ E ∈ ManyBody.weightAtMostOperators X r, U * E * U ∈
+      ManyBody.weightAtMostOperators X r
 
 variable {D}
 
@@ -396,14 +401,16 @@ eigenspace `c` of `Ū`, `K G enc Π̄_c = G' enc Π̄_c` for an error `G'` on at
 when the round is reliable (no fault and no input error) and reports `o ≠ c`, `G' = 0`. -/
 theorem IsLogicalInvolution.round_step {U : Matrix (∀ i, X i) (∀ i, X i) ℂ} {Ubar : Matrix L L ℂ}
     (hU : D.IsLogicalInvolution U Ubar) {s w : ℕ} {o : F2} {K : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hK : IsCliffRound U s o K) {G : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hG : G ∈ siteErrors X w)
+    (hK : IsCliffRound U s o K) {G : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hG : G ∈
+        ManyBody.weightAtMostOperators X w)
     (c : F2) :
-    ∃ G' ∈ siteErrors X (s + w), K * G * D.enc.toMatrix * logProj Ubar c =
+    ∃ G' ∈ ManyBody.weightAtMostOperators X (s + w), K * G * D.enc.toMatrix * logProj Ubar c =
       G' * D.enc.toMatrix * logProj Ubar c ∧ (s = 0 → w = 0 → o ≠ c → G' = 0) := by
   obtain ⟨F₀, hF₀, F₁, hF₁, rfl, h0⟩ := hK
   have hUG := hU.conj_mem w G hG
   refine ⟨F₀ * G + sgn c • (F₁ * (U * G * U)),
-    add_mem (mul_mem_siteErrors hF₀ hG) (Submodule.smul_mem _ _ (mul_mem_siteErrors hF₁ hUG)),
+    add_mem (ManyBody.mul_mem_weightAtMostOperators hF₀ hG) (Submodule.smul_mem _ _
+        (ManyBody.mul_mem_weightAtMostOperators hF₁ hUG)),
     ?_, fun hs hw hoc => ?_⟩
   · have e : U * G * D.enc.toMatrix * logProj Ubar c =
         sgn c • (U * G * U * D.enc.toMatrix * logProj Ubar c) := by
@@ -451,10 +458,11 @@ reliable round (no fault, no input error) reported `o ≠ c`. -/
 theorem IsLogicalInvolution.repProd_chain [Nonempty L] {U : Matrix (∀ i, X i) (∀ i, X i) ℂ}
     {Ubar : Matrix L L ℂ} (hU : D.IsLogicalInvolution U Ubar)
     {A B : ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ} {sA sB : ℕ → ℕ} {oA : ℕ → F2} {r : ℕ}
-    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X r) (c : F2) (n : ℕ)
+    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ ManyBody.weightAtMostOperators X r) (c : F2) (n :
+        ℕ)
     (hA : ∀ i ≤ n, IsCliffRound U (sA i) (oA i) (A i)) (hB : ∀ j < n, D.IsFTEC (B j) (sB j))
     (hw : ∀ j < n, roundInput r sB j + sA j + sB j ≤ t) :
-    (∃ G ∈ siteErrors X (sA n + roundInput r sB n),
+    (∃ G ∈ ManyBody.weightAtMostOperators X (sA n + roundInput r sB n),
       repProd A B n * E * D.enc.toMatrix * logProj Ubar c =
         G * D.enc.toMatrix * logProj Ubar c) ∧
       ((∃ i ≤ n, sA i = 0 ∧ roundInput r sB i = 0 ∧ oA i ≠ c) →
@@ -517,8 +525,8 @@ theorem IsLogicalInvolution.repProd_mul_enc [Nonempty L] {U : Matrix (∀ i, X i
     (hA : ∀ i ≤ 2 * t, IsCliffRound U (sA i) (oA i) (A i))
     (hB : ∀ j < 2 * t, D.IsFTEC (B j) (sB j))
     (hrs : r + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j) ≤ t)
-    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X r) :
-    ∃ G ∈ siteErrors X (sA (2 * t) + roundInput r sB (2 * t)),
+    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ ManyBody.weightAtMostOperators X r) :
+    ∃ G ∈ ManyBody.weightAtMostOperators X (sA (2 * t) + roundInput r sB (2 * t)),
       repProd A B (2 * t) * E * D.enc.toMatrix =
         G * D.enc.toMatrix * logProj Ubar (majority (2 * t + 1) oA) := by
   have hw : ∀ j < 2 * t, roundInput r sB j + sA j + sB j ≤ t := by
@@ -672,19 +680,23 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- **A transversal operator `⨂ W i` with `W i² = 1` conjugates errors into errors of the same
 support**: `U E U` is an error on at most `r` sites when `E` is. -/
 theorem piKron_conj_mem_siteErrors {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1) {r : ℕ}
-    {E : Matrix (ι → F2) (ι → F2) ℂ} (hE : E ∈ siteErrors (fun _ : ι => F2) r) :
-    Matrix.piKron W * E * Matrix.piKron W ∈ siteErrors (fun _ : ι => F2) r := by
+    {E : Matrix (ι → F2) (ι → F2) ℂ} (hE : E ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) r) :
+    Matrix.piKronecker W * E * Matrix.piKronecker W ∈ ManyBody.weightAtMostOperators (fun _ : ι =>
+        F2) r := by
   let φ : Matrix (ι → F2) (ι → F2) ℂ →ₗ[ℂ] Matrix (ι → F2) (ι → F2) ℂ :=
-    { toFun := fun E => Matrix.piKron W * E * Matrix.piKron W
+    { toFun := fun E => Matrix.piKronecker W * E * Matrix.piKronecker W
       map_add' := fun E F => by rw [Matrix.mul_add, Matrix.add_mul]
       map_smul' := fun c E => by rw [Matrix.mul_smul, Matrix.smul_mul]; rfl }
-  have h : siteErrors (fun _ : ι => F2) r ≤ (siteErrors (fun _ : ι => F2) r).comap φ := by
+  have h : ManyBody.weightAtMostOperators (fun _ : ι => F2) r ≤ (ManyBody.weightAtMostOperators
+      (fun _ : ι => F2) r).comap φ := by
     refine iSup_le fun S => ?_
-    rw [supportedOperators_eq_span_piKron, Submodule.span_le]
-    rintro _ ⟨B, rfl⟩
-    change Matrix.piKron W * Matrix.piKron (fun i => if i ∈ S.val then B i else 1) *
-      Matrix.piKron W ∈ siteErrors (fun _ : ι => F2) r
-    rw [Matrix.piKron_mul, Matrix.piKron_mul]
+    rw [ManyBody.supportedOperators_toSubmodule_eq_span, Submodule.span_le]
+    rintro _ ⟨B, hB, rfl⟩
+    rw [show B = fun i => if i ∈ S.val then B i else 1 from
+      funext fun i => (ite_eq_left_iff.2 fun hi => (hB i hi).symm).symm]
+    change Matrix.piKronecker W * Matrix.piKronecker (fun i => if i ∈ S.val then B i else 1) *
+      Matrix.piKronecker W ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) r
+    rw [Matrix.piKronecker_mul, Matrix.piKronecker_mul]
     have he : (fun i => W i * (if i ∈ S.val then B i else 1) * W i) =
         fun i => if i ∈ S.val then W i * B i * W i else 1 := by
       funext i
@@ -692,7 +704,10 @@ theorem piKron_conj_mem_siteErrors {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W 
       · rfl
       · rw [Matrix.mul_one, hW]
     rw [he]
-    exact (Matrix.isSupportedOn_piKron_ite S.val _).mem_siteErrors S.property
+    exact ((show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ S.val then _ else 1) S.val from
+        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right
+            hi)).mem_weightAtMostOperators
+            S.property
   exact h hE
 
 /-- **A transversal involution implementing a logical operator is a logical involution** for the
@@ -702,9 +717,9 @@ theorem StabCode.Frame.piKron_isLogicalInvolution {lam κ : Type} [Fintype lam] 
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1)
     {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar) :
-    (F.toIdealDecoder z hMin hd).IsLogicalInvolution (Matrix.piKron W) Ubar where
-  mul_self := by rw [Matrix.piKron_mul]; simp only [hW, Matrix.piKron_one]
+    (hU : Matrix.piKronecker W * F.encoderMatrix z = F.encoderMatrix z * Ubar) :
+    (F.toIdealDecoder z hMin hd).IsLogicalInvolution (Matrix.piKronecker W) Ubar where
+  mul_self := by rw [Matrix.piKronecker_mul]; simp only [hW, Matrix.piKronecker_one]
   mul_enc := hU
   conj_mem _ _ hE := piKron_conj_mem_siteErrors hW hE
 
@@ -787,9 +802,9 @@ theorem catEmbed_smul (c : ℂ) (γ : (ι → F2) → ℂ) : catEmbed (c • γ)
 omit [DecidableEq ι] in
 /-- A product cat state is brought in site by site. -/
 theorem catEmbed_blockVec (v : ι → F2 → ℂ) :
-    catEmbed (blockVec v) = Matrix.piKron fun i => catIn (v i) := by
+    catEmbed (blockVec v) = Matrix.piKronecker fun i => catIn (v i) := by
   ext σ x
-  simp only [catEmbed, catIn, Matrix.of_apply, Matrix.piKron_apply, blockVec_apply]
+  simp only [catEmbed, catIn, Matrix.of_apply, Matrix.piKronecker_apply, blockVec_apply]
   by_cases h : (fun i => (σ i).1) = x
   · simp only [h, ↓reduceIte]
     exact Finset.prod_congr rfl fun i _ => by simp [← congrFun h i]
@@ -812,8 +827,8 @@ with result `m i`. The reported bit is `∑ m`. A fault-free location carries th
 noncomputable def round (W : ι → Matrix F2 F2 ℂ) (γ : (ι → F2) → ℂ)
     (G : ι → Matrix (F2 × F2) (F2 × F2) ℂ) (M : ι → Matrix F2 F2 ℂ) (m : ι → F2) :
     Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.piKron (fun i => catOut (m i)) * Matrix.piKron (fun i => onCat (M i)) *
-    Matrix.piKron G * Matrix.piKron (fun i => ctrlW (W i)) * catEmbed γ
+  Matrix.piKronecker (fun i => catOut (m i)) * Matrix.piKronecker (fun i => onCat (M i)) *
+    Matrix.piKronecker G * Matrix.piKronecker (fun i => ctrlW (W i)) * catEmbed γ
 
 /-- The round as a linear function of the cat state. -/
 noncomputable def roundLin (W : ι → Matrix F2 F2 ℂ) (G : ι → Matrix (F2 × F2) (F2 × F2) ℂ)
@@ -828,15 +843,15 @@ set `T` of sites, are `h b i • W i ^ b`, is `F₀ + F₁ ⨂ W` with `F₀, F�
 theorem sum_piKron_eq {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1)
     (A : F2 → ι → Matrix F2 F2 ℂ) (h : F2 → ι → ℂ) (T : Finset ι)
     (hA : ∀ b, ∀ i ∉ T, A b i = h b i • wpow (W i) b) :
-    ∑ b, Matrix.piKron (A b) =
-      Matrix.piKron (fun i => if i ∈ T then A 0 i * wpow (W i) 0 else h 0 i • 1) +
-        Matrix.piKron (fun i => if i ∈ T then A 1 i * wpow (W i) 1 else h 1 i • 1) *
-          Matrix.piKron W := by
-  have key : ∀ b, Matrix.piKron (A b) =
-      Matrix.piKron (fun i => if i ∈ T then A b i * wpow (W i) b else h b i • 1) *
-        Matrix.piKron (fun i => wpow (W i) b) := by
+    ∑ b, Matrix.piKronecker (A b) =
+      Matrix.piKronecker (fun i => if i ∈ T then A 0 i * wpow (W i) 0 else h 0 i • 1) +
+        Matrix.piKronecker (fun i => if i ∈ T then A 1 i * wpow (W i) 1 else h 1 i • 1) *
+          Matrix.piKronecker W := by
+  have key : ∀ b, Matrix.piKronecker (A b) =
+      Matrix.piKronecker (fun i => if i ∈ T then A b i * wpow (W i) b else h b i • 1) *
+        Matrix.piKronecker (fun i => wpow (W i) b) := by
     intro b
-    rw [Matrix.piKron_mul]
+    rw [Matrix.piKronecker_mul]
     congr 1
     funext i
     split_ifs with hi
@@ -849,19 +864,23 @@ theorem sum_piKron_eq {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1)
 /-- A product operator whose factors off `T` are scalar multiples of the identity is supported on
 `T`. -/
 theorem piKron_ite_smul_mem_siteErrors (B : ι → Matrix F2 F2 ℂ) (c : ι → ℂ) (T : Finset ι) :
-    Matrix.piKron (fun i => if i ∈ T then B i else c i • 1) ∈
-      siteErrors (fun _ : ι => F2) T.card := by
+    Matrix.piKronecker (fun i => if i ∈ T then B i else c i • 1) ∈
+      ManyBody.weightAtMostOperators (fun _ : ι => F2) T.card := by
   have h : (fun i => if i ∈ T then B i else c i • (1 : Matrix F2 F2 ℂ)) =
       fun i => (if i ∈ T then 1 else c i) • (if i ∈ T then B i else 1) := by
     funext i
     split_ifs <;> simp
-  have hs : (Matrix.piKron fun i => (if i ∈ T then 1 else c i) •
+  have hs : (Matrix.piKronecker fun i => (if i ∈ T then 1 else c i) •
       (if i ∈ T then B i else (1 : Matrix F2 F2 ℂ))) =
-      (∏ i, if i ∈ T then 1 else c i) • Matrix.piKron (fun i => if i ∈ T then B i else 1) := by
+      (∏ i, if i ∈ T then 1 else c i) • Matrix.piKronecker (fun i => if i ∈ T then B i else 1) := by
     ext x y
-    simp only [Matrix.piKron_apply, Matrix.smul_apply, smul_eq_mul, ← Finset.prod_mul_distrib]
+    simp only [Matrix.piKronecker_apply, Matrix.smul_apply, smul_eq_mul, ← Finset.prod_mul_distrib]
   rw [h, hs]
-  exact Submodule.smul_mem _ _ ((Matrix.isSupportedOn_piKron_ite T B).mem_siteErrors le_rfl)
+  exact Submodule.smul_mem _ _ (((show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ T then B i
+      else 1) T from
+      ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right
+          hi)).mem_weightAtMostOperators
+          le_rfl)
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem prod_sgn (s : Finset ι) (m : ι → F2) : ∏ i ∈ s, sgn (m i) = sgn (∑ i ∈ s, m i) := by
@@ -878,8 +897,8 @@ theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i
     {S : Finset ι} (N : ι → Matrix F2 F2 ℂ) (hN : ∀ i ∉ S, N i = 1) {T : Finset ι}
     {G : ι → Matrix (F2 × F2) (F2 × F2) ℂ} (hG : ∀ i ∉ T, G i = 1) {T' : Finset ι}
     {M : ι → Matrix F2 F2 ℂ} (hM : ∀ i ∉ T', M i = 1) :
-    IsCliffRound (Matrix.piKron W) (S.card + T.card + T'.card) (∑ i, m i)
-      (round W (Matrix.piKron N *ᵥ PauliFrame.CatMeasCircuit.catVec ι) G M m) := by
+    IsCliffRound (Matrix.piKronecker W) (S.card + T.card + T'.card) (∑ i, m i)
+      (round W (Matrix.piKronecker N *ᵥ PauliFrame.CatMeasCircuit.catVec ι) G M m) := by
   set T₀ := S ∪ T ∪ T'
   set A : F2 → ι → Matrix F2 F2 ℂ := fun b i =>
     catOut (m i) * onCat (M i) * G i * ctrlW (W i) * catIn (N i *ᵥ Pi.single b 1)
@@ -887,15 +906,16 @@ theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i
       ∑ b : F2, blockVec (fun _ : ι => (Pi.single b 1 : F2 → ℂ)) := by
     rw [sum_F2, blockVec_single, blockVec_single]
     rfl
-  have hround : round W (Matrix.piKron N *ᵥ PauliFrame.CatMeasCircuit.catVec ι) G M m =
-      ∑ b, Matrix.piKron (A b) := by
+  have hround : round W (Matrix.piKronecker N *ᵥ PauliFrame.CatMeasCircuit.catVec ι) G M m =
+      ∑ b, Matrix.piKronecker (A b) := by
     rw [hcat, Matrix.mulVec_sum]
     change roundLin W G M m _ = _
     rw [map_sum]
     refine Finset.sum_congr rfl fun b _ => ?_
     change round W _ G M m = _
-    rw [piKron_mulVec_blockVec, round, catEmbed_blockVec, Matrix.piKron_mul, Matrix.piKron_mul,
-      Matrix.piKron_mul, Matrix.piKron_mul]
+    rw [piKron_mulVec_blockVec, round, catEmbed_blockVec, Matrix.piKronecker_mul,
+        Matrix.piKronecker_mul,
+      Matrix.piKronecker_mul, Matrix.piKronecker_mul]
   have hA : ∀ b, ∀ i ∉ T₀, A b i = hAmp (m i) b • wpow (W i) b := by
     intro b i hi
     have hiS : i ∉ S := fun h => hi (by simp [T₀, h])
@@ -906,13 +926,14 @@ theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i
   have hcard : T₀.card ≤ S.card + T.card + T'.card :=
     (Finset.card_union_le _ _).trans (by have := Finset.card_union_le S T; omega)
   rw [hround, sum_piKron_eq hW A (fun b i => hAmp (m i) b) T₀ hA]
-  refine ⟨_, siteErrors_mono hcard (piKron_ite_smul_mem_siteErrors _ _ _), _,
-    siteErrors_mono hcard (piKron_ite_smul_mem_siteErrors _ _ _), rfl, fun h0 => ?_⟩
+  refine ⟨_, ManyBody.weightAtMostOperators_mono hcard (piKron_ite_smul_mem_siteErrors _ _ _), _,
+    ManyBody.weightAtMostOperators_mono hcard (piKron_ite_smul_mem_siteErrors _ _ _), rfl, fun h0 =>
+        ?_⟩
   have hT₀ : T₀ = ∅ := by
     rw [← Finset.card_eq_zero]
     omega
   simp only [hT₀, Finset.notMem_empty, ↓reduceIte]
-  rw [piKron_smul_one, piKron_smul_one, smul_smul]
+  rw [piKronecker_smul_one, piKronecker_smul_one, smul_smul]
   congr 1
   simp only [hAmp, mul_zero, sgn_zero, mul_one, Finset.prod_mul_distrib, prod_sgn]
   ring
@@ -925,17 +946,19 @@ theorem round_isCliffRound {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i 
     {s : ℕ} {γ : (ι → F2) → ℂ} (hγ : γ ∈ filterSpace (X := fun _ : ι => F2) (catCode ι) s)
     {T : Finset ι} {G : ι → Matrix (F2 × F2) (F2 × F2) ℂ} (hG : ∀ i ∉ T, G i = 1)
     {T' : Finset ι} {M : ι → Matrix F2 F2 ℂ} (hM : ∀ i ∉ T', M i = 1) :
-    IsCliffRound (Matrix.piKron W) (s + T.card + T'.card) (∑ i, m i) (round W γ G M m) := by
-  set P := (cliffRoundSpace (X := fun _ : ι => F2) (Matrix.piKron W) (s + T.card + T'.card)
+    IsCliffRound (Matrix.piKronecker W) (s + T.card + T'.card) (∑ i, m i) (round W γ G M m) := by
+  set P := (cliffRoundSpace (X := fun _ : ι => F2) (Matrix.piKronecker W) (s + T.card + T'.card)
     (∑ i, m i)).comap (roundLin W G M m)
   let ev : Matrix (ι → F2) (ι → F2) ℂ →ₗ[ℂ] ((ι → F2) → ℂ) :=
     { toFun := fun E => E *ᵥ PauliFrame.CatMeasCircuit.catVec ι
       map_add' := fun E E' => Matrix.add_mulVec E E' _
       map_smul' := fun c E => Matrix.smul_mulVec c E _ }
-  have hgen : siteErrors (fun _ : ι => F2) s ≤ P.comap ev := by
+  have hgen : ManyBody.weightAtMostOperators (fun _ : ι => F2) s ≤ P.comap ev := by
     refine iSup_le fun S => ?_
-    rw [supportedOperators_eq_span_piKron, Submodule.span_le]
-    rintro _ ⟨B, rfl⟩
+    rw [ManyBody.supportedOperators_toSubmodule_eq_span, Submodule.span_le]
+    rintro _ ⟨B, hB, rfl⟩
+    rw [show B = fun i => if i ∈ S.val then B i else 1 from
+      funext fun i => (ite_eq_left_iff.2 fun hi => (hB i hi).symm).symm]
     have h1 := (round_piKron_catVec hW m (S := S.val) (fun i => if i ∈ S.val then B i else 1)
       (fun i hi => by simp [hi]) hG hM).mono (s' := s + T.card + T'.card)
       (by have := S.property; omega)
@@ -973,7 +996,7 @@ theorem StabCode.Frame.catRounds_isFTMeas {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1)
     {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
+    (hU : Matrix.piKronecker W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
     {γ : ℕ → (ι → F2) → ℂ} {sc : ℕ → ℕ}
     (hγ : ∀ i, γ i ∈ filterSpace (X := fun _ : ι => F2) (catCode ι) (sc i))
     {T T' : ℕ → Finset ι} {G : ℕ → ι → Matrix (F2 × F2) (F2 × F2) ℂ}
@@ -997,7 +1020,7 @@ theorem StabCode.Frame.catRounds_isFTPrep {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1)
     {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
+    (hU : Matrix.piKronecker W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
     {γ : ℕ → (ι → F2) → ℂ} {sc : ℕ → ℕ}
     (hγ : ∀ i, γ i ∈ filterSpace (X := fun _ : ι => F2) (catCode ι) (sc i))
     {T T' : ℕ → Finset ι} {G : ℕ → ι → Matrix (F2 × F2) (F2 × F2) ℂ}
@@ -1024,7 +1047,7 @@ theorem StabCode.Frame.catRounds_knill_isFTMeas {S : StabCode ι} (F : S.Frame l
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1)
     {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
+    (hU : Matrix.piKronecker W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
     {γ : ℕ → (ι → F2) → ℂ} {sc : ℕ → ℕ}
     (hγ : ∀ i, γ i ∈ filterSpace (X := fun _ : ι => F2) (catCode ι) (sc i))
     {T T' : ℕ → Finset ι} {G : ℕ → ι → Matrix (F2 × F2) (F2 × F2) ℂ}
@@ -1077,14 +1100,14 @@ theorem hadOne_mul_self : hadOne * hadOne = 1 := by
 /-- The ideal cat state passes the `0`-filter of the cat code. -/
 theorem catVec_mem_filterSpace {ι : Type} [Fintype ι] [DecidableEq ι] :
     PauliFrame.CatMeasCircuit.catVec ι ∈ filterSpace (X := fun _ : ι => F2) (catCode ι) 0 := by
-  simpa using mulVec_mem_filterSpace (C := catCode ι) (one_mem_siteErrors 0)
+  simpa using mulVec_mem_filterSpace (C := catCode ι) (ManyBody.one_mem_weightAtMostOperators 0)
     (Submodule.mem_span_singleton_self (PauliFrame.CatMeasCircuit.catVec ι))
 
 open HilbertStrip.CodeSim in
 /-- **The transversal Hadamard of the Steane code is `H^⊗7`** as a product operator. -/
-theorem hadMat_eq_piKron : hadMat = Matrix.piKron fun _ : Fin 7 => hadOne := by
+theorem hadMat_eq_piKron : hadMat = Matrix.piKronecker fun _ : Fin 7 => hadOne := by
   ext c a
-  simp only [hadMat, Matrix.of_apply, Matrix.piKron_apply, hadOne, hAmp,
+  simp only [hadMat, Matrix.of_apply, Matrix.piKronecker_apply, hadOne, hAmp,
     PauliFrame.ECCircuit.hadRow, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
     Fintype.card_fin, prod_sgn, dotProduct]
 

@@ -12,7 +12,7 @@ The second statement of Theorem `thm:co-expansion-implies-expansion` of Dinur, H
 Vidick (arXiv:2206.07750): if `X(C_A^⊥, C_B^⊥)` is a small-set co-boundary expander, then
 `X(C_A, C_B)` is a small-set boundary expander (`DHLV.smallSetBoundary_of_dual`). The constant
 `β'` is the source's; the small-set bound and `γ'` are weaker, for the reason in
-`docs/paper-gaps/dhlv_systolic_step1.tex`.
+`docs/paper-gaps/dhlv22_systolic_step1.tex`.
 
 The proof follows the source, with the notation of `FTQCLean.Stabilizer.DHLV.Systolic`. Let `x`
 be a chain of `X(C_A, C_B)`.
@@ -484,7 +484,7 @@ Norms count nonzero edges, vertices and faces.
 For `|A| = |B| = Δ` the first constant is `Δ² + Δ + Δ³ / β`, as in the source. The source has
 `Δ + Δ² γ` for the second, and counted in edges its proof keeps the small-set bound, where here
 it is divided by `4Δ`. Its proof uses `‖s₂(V₀₀, E_{*0})‖_F ≤ Δ ‖c₁‖_E` and `‖c¹‖_E ≤ ‖c₁‖_E`,
-which are not justified (`docs/paper-gaps/dhlv_systolic_step1.tex`). The source divides by `β`,
+which are not justified (`docs/paper-gaps/dhlv22_systolic_step1.tex`). The source divides by `β`,
 so `0 < β` here. -/
 theorem smallSetBoundary_of_dual {ka kb : ℕ} {HA : Matrix (Fin ma) A F2}
     {HB : Matrix (Fin mb) B F2} {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin kb) B F2}

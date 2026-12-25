@@ -234,7 +234,7 @@ theorem comp_statDist_le_mix {n : ℕ} (ψ : Fin n → (A.C.Q ⊕ (Rm × F.Q) �
     (hn : ∑ k, ∑ τ, ‖ψ k τ‖ ^ 2 = 1)
     (hz : ∀ k q, (∀ r, M.ι r ≠ q) → ZeroAt (ψ k) (.inl q)) {p : ℝ} (hp : 0 ≤ p)
     (hL : LeafStochMix (leafQ A M F) ψ p) :
-    statDist ((comp A M F).adaptLaw (∑ k, vecMulVec (ψ k) (star (ψ k))))
+    totalVariationDistance ((comp A M F).adaptLaw (∑ k, vecMulVec (ψ k) (star (ψ k))))
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Real.sqrt (Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep))) +
         Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep)) / 2 := by
@@ -273,7 +273,7 @@ theorem comp_statDist_le_mix {n : ℕ} (ψ : Fin n → (A.C.Q ⊕ (Rm × F.Q) �
       _ ≤ 2 * Real.sqrt X + X := by
           rw [hw, Real.sqrt_one, mul_one]
           gcongr
-  unfold statDist
+  simp only [totalVariationDistance_eq_half_mul]
   linarith
 
 end Distill
@@ -302,7 +302,7 @@ theorem statDist_distill_ff_ent {n : ℕ} (ψ : Fin n → (A.C.Q ⊕ (Rm × F.Q)
     (hth : q₀ ≤ thresholdRate cohS 1)
     (N : FFNoise (ilevel (comp A M F) (∑ k, vecMulVec (ψ k) (star (ψ k))) L) H q₀)
     (hN : ∀ κ, (N.N κ).IsIsometric) (hB : ∀ κ, (N.N κ).BathIndep) :
-    statDist (outDistQ (fun x => (comp A M F).C.readout
+    totalVariationDistance (outDistQ (fun x => (comp A M F).C.readout
         ((ilevel (comp A M F) (∑ k, vecMulVec (ψ k) (star (ψ k))) L).dec
           (regRec (ilevel (comp A M F) (∑ k, vecMulVec (ψ k) (star (ψ k))) L).B.prog x.1)))
         (N.evolution (∑ k, vec 0
@@ -313,7 +313,7 @@ theorem statDist_distill_ff_ent {n : ℕ} (ψ : Fin n → (A.C.Q ⊕ (Rm × F.Q)
           1)) +
         (Real.sqrt (Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep))) +
           Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep)) / 2) :=
-  (statDist_triangle _ _ _).trans (add_le_add
+  (totalVariationDistance_triangle _ _ _).trans (add_le_add
     (statDist_ff_ent_aux (comp A M F) ψ hn he rfl L hq₀ hsmall hth N hN hB)
     (comp_statDist_le_mix A M F ψ hn hz hp hL))
 
@@ -332,7 +332,7 @@ theorem statDist_distill_ff_ent_of_near {n : ℕ} (ψ : Fin n → (A.C.Q ⊕ (Rm
       (ilevel (comp A M F) (∑ k, vecMulVec (ψ k) (star (ψ k))) L).B.Q) H)
     (hΨ₀ : ‖Ψ₀ - ∑ k, vec 0
       (encN (comp A M F) (∑ k, vecMulVec (ψ k) (star (ψ k))) L (ψ k)) (e k)‖ ≤ η) :
-    statDist (outDistQ (fun x => (comp A M F).C.readout
+    totalVariationDistance (outDistQ (fun x => (comp A M F).C.readout
         ((ilevel (comp A M F) (∑ k, vecMulVec (ψ k) (star (ψ k))) L).dec
           (regRec (ilevel (comp A M F) (∑ k, vecMulVec (ψ k) (star (ψ k))) L).B.prog x.1)))
         (N.evolution Ψ₀))
@@ -342,7 +342,7 @@ theorem statDist_distill_ff_ent_of_near {n : ℕ} (ψ : Fin n → (A.C.Q ⊕ (Rm
           1)) + η * (2 + η) / 2 +
         (Real.sqrt (Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep))) +
           Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep)) / 2) :=
-  (statDist_triangle _ _ _).trans (add_le_add
+  (totalVariationDistance_triangle _ _ _).trans (add_le_add
     (statDist_ff_ent_of_near (comp A M F) ψ hn he rfl L hq₀ hsmall hth N hN hB Ψ₀ hΨ₀)
     (comp_statDist_le_mix A M F ψ hn hz hp hL))
 
@@ -403,7 +403,7 @@ theorem exists_distill_ff_ent {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < 1 
       LeafStochMix (leafQ A M (Fac.depth r)) ψ p → ∀ e : Fin n → H, Orthonormal ℂ e →
       ∀ N : FFNoise (ilevel (comp A M (Fac.depth r)) (∑ k, vecMulVec (ψ k) (star (ψ k))) L) H q₀,
         (∀ κ, (N.N κ).IsIsometric) → (∀ κ, (N.N κ).BathIndep) →
-        statDist (outDistQ (fun x => (comp A M (Fac.depth r)).C.readout
+        totalVariationDistance (outDistQ (fun x => (comp A M (Fac.depth r)).C.readout
             ((ilevel (comp A M (Fac.depth r)) (∑ k, vecMulVec (ψ k) (star (ψ k))) L).dec
               (regRec (ilevel (comp A M (Fac.depth r))
                 (∑ k, vecMulVec (ψ k) (star (ψ k))) L).B.prog x.1)))
@@ -494,7 +494,7 @@ and `L₀` such that at every level `L ≥ L₀` the outcome distribution is wit
 theorem exists_tInj_distill_ent {θ : ℝ} (hθ : |θ| < 1 / 10484640) {φ : ℝ}
     (hφ : 105 * Real.sin φ ^ 2 < 1) {δ : ℝ} (hδ : 0 < δ) :
     ∃ r L₀, ∀ L ≥ L₀, ∀ e : Fin 2 → H, Orthonormal ℂ e →
-      statDist (outDistQ (fun x => (comp (MInj.withWaits MTower.tInj tMag) tMagicD
+      totalVariationDistance (outDistQ (fun x => (comp (MInj.withWaits MTower.tInj tMag) tMagicD
           (Fac.depth r)).C.readout
           ((ilevel (comp (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r))
             (∑ k, vecMulVec (tEnt r φ k) (star (tEnt r φ k))) L).dec

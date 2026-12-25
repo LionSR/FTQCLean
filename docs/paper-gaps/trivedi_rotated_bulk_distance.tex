@@ -1,0 +1,38 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Distance of the rotated code before the boundary checks}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Part~2, \S5.6 states that the rotated code with the checks of the
+$(L-1)^2$ faces of the grid, before the weight-two boundary checks are added,
+has distance $2$. A corner qubit lies in a single face, so the single-qubit
+operator of the other type at that corner commutes with every check. It
+anticommutes with the row of $Z$ along the top boundary, which also commutes
+with every check. It is therefore a nontrivial logical operator of weight $1$.
+
+\section{The statement formalized}
+For $L\ge 1$ the distance of that code is $1$; its number of logical qubits
+$2L-1$ is as printed.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{Rotated.distance_rotatedBulkCode},
+\leanid{Rotated.numLogical_rotatedBulkCode}.
+
+\begin{thebibliography}{1}
+\bibitem{T26}
+R. Trivedi.
+\emph{NAT3045: Quantum error correction and fault tolerance}.
+Course notes, Summer 2026 (local copy: \texttt{References/Trivedi/NAT3045-2026}).
+\end{thebibliography}
+\end{document}

@@ -3,7 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.Operations
+import QICLean.Channel.KrausMap.KrausFamilyComp
+import QICLean.Channel.KrausMap.KrausFamilyMixture
+import QICLean.ManyBody.Sites.Product.ProductFamily
 import FTQCLean.Quantum.Channel.Recovery
 import FTQCLean.Stabilizer.Qudit
 import QICLean.Channel.KrausMap.KrausFamily
@@ -109,16 +111,16 @@ def DetectsBasic (R : KrausFamily (I → ZMod p) (I → ZMod p)) (C : QCode (I �
 def CorrectsNoise (R : KrausFamily (I → ZMod p) (I → ZMod p)) (C : QCode (I → ZMod p)) (t : ℕ) :
     Prop :=
   ∀ s : Finset I, s.card ≤ t → ∀ N : KrausFamily (I → ZMod p) (I → ZMod p), N.IsTP →
-    (∀ i, Matrix.IsSupportedOn (X := fun _ : I => ZMod p) (N.op i) s) → ∀ α ∈ C, ∀ β ∈ C,
+    (∀ i, ManyBody.IsSupportedOn (X := fun _ : I => ZMod p) (N.op i) s) → ∀ α ∈ C, ∀ β ∈ C,
       R.map (N.map (vecMulVec α (star β))) = vecMulVec α (star β)
 
 /-- Every operator on the qudits `s` is a combination of the basic errors on `s`. -/
 theorem supported_span {s : Finset I} {A : Matrix (I → ZMod p) (I → ZMod p) ℂ}
-    (h : Matrix.IsSupportedOn (X := fun _ : I => ZMod p) A s) :
+    (h : ManyBody.IsSupportedOn (X := fun _ : I => ZMod p) A s) :
     A ∈ Submodule.span ℂ (Set.range fun x : {x : Wd × Wd // Within s x.fst ∧ Within s x.snd} =>
       basicError x.val.fst x.val.snd) := by
   change A ∈ Subalgebra.toSubmodule
-    (supportedOperators (fun _ : I => ZMod p) s).toSubalgebra at h
+    (ManyBody.supportedOperators (fun _ : I => ZMod p) s).toSubalgebra at h
   rw [← GenPauli.span_toMatrix_support_subset (QuditPauli.phaseChar p)
     (QuditPauli.isPrimitive_phaseChar_id p)] at h
   refine Submodule.span_le.mpr ?_ h
@@ -151,8 +153,9 @@ theorem theorem2 {R : KrausFamily (I → ZMod p) (I → ZMod p)} (hR : R.IsTP)
       (fun he => h (Subtype.ext he)) α hα β hβ
 
 theorem basicError_supported {s : Finset I} {e z : I → ZMod p} (he : Within s e)
-    (hz : Within s z) : Matrix.IsSupportedOn (X := fun _ : I => ZMod p) (basicError e z) s := by
-  change _ ∈ Subalgebra.toSubmodule (supportedOperators (fun _ : I => ZMod p) s).toSubalgebra
+    (hz : Within s z) : ManyBody.IsSupportedOn (X := fun _ : I => ZMod p) (basicError e z) s := by
+  change _ ∈ Subalgebra.toSubmodule (ManyBody.supportedOperators (fun _ : I => ZMod p)
+      s).toSubalgebra
   rw [← GenPauli.span_toMatrix_support_subset (QuditPauli.phaseChar p)
     (QuditPauli.isPrimitive_phaseChar_id p)]
   refine Submodule.subset_span ⟨_, fun i hi => ?_, rfl⟩
@@ -167,7 +170,8 @@ theorem CorrectsNoise.distGE {R : KrausFamily (I → ZMod p) (I → ZMod p)} (hR
   rw [QCode.distGE_iff_corrects_siteErrors]
   let 𝓔 : Set (Matrix (I → ZMod p) (I → ZMod p) ℂ) :=
     {E | ∃ s : Finset I, s.card ≤ t ∧ ∃ e z, Within s e ∧ Within s z ∧ E = basicError e z}
-  have hs : (siteErrors (fun _ : I => ZMod p) t : Set (Matrix (I → ZMod p) (I → ZMod p) ℂ)) ⊆
+  have hs : (ManyBody.weightAtMostOperators (fun _ : I => ZMod p) t : Set (Matrix (I → ZMod p) (I →
+      ZMod p) ℂ)) ⊆
       Submodule.span ℂ 𝓔 := by
     refine SetLike.coe_subset_coe.mpr (iSup_le fun s A hA => ?_)
     refine Submodule.span_mono ?_ (supported_span hA)

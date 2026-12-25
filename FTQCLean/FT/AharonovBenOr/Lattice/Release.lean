@@ -226,9 +226,9 @@ theorem dropBook_schedule
 theorem through_drop [Nonempty Q] (c : Coding Q S) (M : Act (words S Q) start A) :
     M ∈ c.cut.through (Clean A) (Clean start)
       (Submodule.span ℂ (Set.range (traceWord Q A).op)) := by
-  let F := KrausFamily.pi (fun _ : A => c.decode)
+  let F := ManyBody.prodFamily (fun _ : A => c.decode)
   have he : F.effect = 1 := KrausFamily.isTP_iff_effect_eq_one.mp
-    (KrausFamily.isTP_pi (fun _ : A => c.tp))
+    (KrausFamily.IsTP.prodFamily (fun _ : A => c.tp))
   rw [← Matrix.mul_one M, ← he, KrausFamily.effect, Matrix.mul_sum]
   refine Submodule.sum_mem _ (fun i _ => ?_)
   rw [← Matrix.mul_assoc]

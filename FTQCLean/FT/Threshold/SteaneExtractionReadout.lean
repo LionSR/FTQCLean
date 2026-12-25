@@ -34,8 +34,9 @@ theorem read_words (q b : Bool) (j : Wire) (v : F2 × F2) (k : ZMod 4) (a : Axis
 private theorem onsite_read (j : Wire) (v : F2 × F2) (k : ZMod 4) :
     (Layout.onWire j (Pauli.phaseChar k • localMatrix v.1 v.2)).val =
       Pauli.toMatrix (readPauli j v k) := by
-  rw [readPauli, ← signed_columns]
-  change piKron _ = piKron _
+  rw [readPauli, ← signed_columns, show (Layout.onWire j _).val = _ from
+    Qubit.onSite_eq_piKronecker j _]
+  change piKronecker _ = piKronecker _
   congr 1
   funext i
   have iden : localMatrix 0 0 = 1 := by ext x y; simp [localMatrix, Matrix.one_apply]
@@ -55,9 +56,7 @@ theorem original_readout (b : Bool) (j : Wire) (v : F2 × F2) (k : ZMod 4) (a : 
     intro d c
     rw [error_product, blocks_product, show (Layout.onWire j M).val = Pauli.toMatrix P from
       onsite_read j v k]
-    have iden : (Layout.onWire j 1).val = 1 := by
-      change piKron (Function.update (fun _ : Wire => 1) j 1) = _
-      simp
+    have iden : (Layout.onWire j 1).val = 1 := Qubit.onSite_one j
     simp [iden, act]
   obtain ⟨dx,ca,_⟩ := read_words b b j v k a
   rw [coupled_eq, dx, ca, ite_eq_left rfl, pair, row_measure, cells_column]

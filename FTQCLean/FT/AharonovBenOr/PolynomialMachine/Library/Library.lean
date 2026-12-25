@@ -143,8 +143,8 @@ theorem paired_mul {X' Y' : Type} (C : Matrix (I → X') (I → X) ℂ)
 
 theorem paired_error (E : I → Matrix X X ℂ) (F : I → Matrix Y Y ℂ)
     (U : Matrix (I → X) J ℂ) (V : Matrix (I → Y) K ℂ) :
-    Matrix.piKron (fun i => E i ⊗ₖ F i) * paired U V =
-      paired (Matrix.piKron E * U) (Matrix.piKron F * V) :=
+    Matrix.piKronecker (fun i => E i ⊗ₖ F i) * paired U V =
+      paired (Matrix.piKronecker E * U) (Matrix.piKronecker F * V) :=
   (zip_apply E F (U.submatrix id Prod.fst) (V.submatrix id Prod.snd)).symm
 
 variable [DecidableEq X] [DecidableEq Y]
@@ -520,7 +520,7 @@ def tripleAdd (p : ℕ) :
     Equiv.Perm ((ZMod p × ZMod p) × ZMod p) := controlledAdd (fun x => x.1 * x.2)
 
 theorem raised_product :
-    Matrix.piKron (fun _ : I => forwardMatrix (tripleAdd p)) * f.raised =
+    Matrix.piKronecker (fun _ : I => forwardMatrix (tripleAdd p)) * f.raised =
       f.raised * forwardMatrix (tripleAdd p) := by
   ext u j
   rw [perm_pull, post_perm]

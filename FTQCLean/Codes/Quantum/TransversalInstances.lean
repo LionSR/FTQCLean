@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.FT.Noise.LocalStochastic
-import FTQCLean.FT.Transversal
+import FTQCLean.FT.TransversalPiEighth
 import FTQCLean.Stabilizer.HGP
 
 /-!
@@ -65,7 +65,6 @@ al. (2023, 2025).
   `toricCode_mapAut_transversalCNOT`, `toricCode_map_codeSpace_transversalCNOT`: transversal `CNOT`
   on the surface and toric codes.
 * `QRM15.mapAut_transversalCNOT`, `QRM15.map_codeSpace_transversalCNOT`,
-  `QRM15.transversalT_mulVec_cosetState_zero`, `QRM15.transversalT_mulVec_cosetState_one`,
   `QRM15.map_codeSpace_transversalT`: transversal `CNOT` and non-Clifford `T` on `[[15, 1, 3]]`.
 * `QRM15.even_hammingNorm_C_Z`, `QRM15.card_logicalZ_weight_lt_three`,
   `QRM15.card_logicalZ_weight_three`, `QRM15.acceptProb_ge`,
@@ -276,34 +275,18 @@ theorem map_codeSpace_transversalCNOT :
       QRM15.twoBlock.toStabCode.codeSpace :=
   CSSCode.map_codeSpace_transversalCNOT QRM15
 
-/-- Transversal `T = R_{π/8}` acts on the logical `|0̄⟩` coset state of `QRM15` by the exact
-eigenphase `e^{-15 i π / 8}`. -/
-theorem transversalT_mulVec_cosetState_zero :
-    Clifford.transversalT {x : Fin 4 → ZMod 2 // x ≠ 0} *ᵥ QRM15.cosetState 0 =
-      Complex.exp (-(15 : ℂ) * (Real.pi / 8) * Complex.I) • QRM15.cosetState 0 := by
-  have h := CSSCode.transversalT_mulVec_cosetState_zero QRM15 QRM15.hammingNorm_mod_eight
-  simpa [QRM15.card] using h
-
-/-- Transversal `T = R_{π/8}` acts on the logical `|1̄⟩` coset state of `QRM15` by the eigenphase
-`e^{-15 i π / 8} e^{-i π / 4}`, imparting relative phase `e^{-i π / 4}` with respect to `|0̄⟩`
-(logical `T†`). -/
-theorem transversalT_mulVec_cosetState_one :
-    Clifford.transversalT {x : Fin 4 → ZMod 2 // x ≠ 0} *ᵥ QRM15.cosetState 1 =
-      (Complex.exp (-(15 : ℂ) * (Real.pi / 8) * Complex.I) *
-        Complex.exp (-(Real.pi / 4) * Complex.I)) • QRM15.cosetState 1 := by
-  have h := CSSCode.transversalT_mulVec_cosetState_of_mod_eight_eq_seven QRM15 1
-    QRM15.hammingNorm_one_add_mod_eight
-  simpa [QRM15.card] using h
-
 /-- Transversal non-Clifford `T = R_{π/8}` preserves the code space of `QRM15` (Gottesman,
-Chapter 13; Bravyi–Kitaev 2005). -/
+Chapter 13; Bravyi–Kitaev 2005): `C_Z⊥ = R*(1, 4)` is spanned by `C_X` and the all-ones word, and
+every word of `C_X` has weight `0 mod 8`. -/
 theorem map_codeSpace_transversalT :
     QRM15.toStabCode.codeSpace.map
         (Clifford.transversalT {x : Fin 4 → ZMod 2 // x ≠ 0}).mulVecLin =
       QRM15.toStabCode.codeSpace :=
-  CSSCode.map_codeSpace_transversalT_of_numLogical_eq_one QRM15 1
-    QRM15.numLogical_eq QRM15.one_mem_dual_C_Z
-    QRM15.hammingNorm_mod_eight QRM15.hammingNorm_one_add_mod_eight
+  CSSCode.map_codeSpace_transversalT_of_dual_le_sup_one QRM15 QRM15.eight_dvd_hammingNorm_C_X
+    (by
+      rw [dual_C_Z_eq_puncturedReedMuller_one, puncturedReedMuller_eq_span_insert_one,
+        Submodule.span_insert, Submodule.span_eq, sup_comm]
+      exact le_rfl)
 
 /-! ### Part 5: 15-to-1 Bravyi–Kitaev magic-state distillation error suppression on `QRM15` -/
 

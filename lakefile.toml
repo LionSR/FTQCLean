@@ -19,10 +19,12 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
 rev = "v4.37.0-rc2"
 
+# The finite-dimensional quantum information theory (channels, Kraus families, norms, fidelity,
+# entropies, gates) is developed in QICLean and is not duplicated here.
 [[require]]
 name = "QICLean"
 git = "https://github.com/LionSR/QICLean.git"
-rev = "476c99ebf3866f2ef16565926945b9892886720e"
+rev = "f80443ac99f76823982b2c0ff1270f95d6736e43"
 
 [[lean_lib]]
 name = "FTQCLean"

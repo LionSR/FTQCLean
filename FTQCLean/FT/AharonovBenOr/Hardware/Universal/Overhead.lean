@@ -217,7 +217,7 @@ theorem approximation (h : T.Valid) (b : ℕ) :
       ∃ (I : Ports) (v : Net (alphabet T) I A B),
         Entrance.Translation u v w d (min ε 1) ∧
         ∀ (x : Wire A Q) (O : Type) [Fintype O] [DecidableEq O] (g : Wire B Q → O),
-          statDist (Entrance.expected v x g) (Entrance.expected u x g) ≤ ε / 2 := by
+          totalVariationDistance (Entrance.expected v x g) (Entrance.expected u x g) ≤ ε / 2 := by
   obtain ⟨w, d, hw, hall⟩ := (complete T h).libraries b
   refine ⟨w, d, hw, ?_⟩
   intro K hk J A B u ht ε hε
@@ -525,9 +525,9 @@ accuracy changes the constants of the three resource bounds.
 
 def variation [Fintype O] (f g : O → ℝ) : ℝ := ∑ i, |f i - g i|
 
-theorem variation_le [Fintype O] {f g : O → ℝ} (h : statDist f g ≤ ε / 2) :
+theorem variation_le [Fintype O] {f g : O → ℝ} (h : totalVariationDistance f g ≤ ε / 2) :
     variation f g ≤ ε := by
-  unfold statDist at h
+  unfold totalVariationDistance at h
   unfold variation
   linarith
 

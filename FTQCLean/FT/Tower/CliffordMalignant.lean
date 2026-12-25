@@ -751,8 +751,9 @@ ideal one. -/
 theorem towerS_born_statDist_le_pruned (C : Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 231681) (l : ℕ) (ν : AdvNoise (snoisy (towerS C l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (snoisy C).ideal ≤ Fintype.card C.L * ((231681 * p) ^ (2 ^ l) / 231681) :=
-  statDist_out_ideal_le_of_levelReduces_sq (Loc := fun k => (towerS C k).L)
+    totalVariationDistance ν.out (snoisy C).ideal ≤ Fintype.card C.L * ((231681 * p) ^ (2 ^ l) /
+        231681) :=
+  totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (towerS C k).L)
     (fun k => snoisy (towerS C k)) (by norm_num) hp0 hp
     (fun k q _ _ => towerS_levelReduces_pruned C hC k q) l ν hν
 
@@ -796,7 +797,7 @@ theorem towerS_born_exists_level_card_le_pow_nine_pruned (C : Circuit Out)
     (hC : PrepFirstH C.gates ∅ C.prog) {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 231681) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ l : ℕ, (∀ ν : AdvNoise (snoisy (towerS C l)) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out (snoisy C).ideal ≤ ε) ∧
+        totalVariationDistance ν.out (snoisy C).ideal ≤ ε) ∧
       (Fintype.card (towerS C l).L : ℝ) ≤ 450 *
         max 1 (Real.log (Fintype.card C.L / (231681 * ε)) / Real.log (1 / (231681 * p))) ^ 9 *
           Fintype.card C.L :=
@@ -859,9 +860,10 @@ distribution of the level `l` is within `|L| (231681 p) ^ (2 ^ l) / 231681` of t
 law. -/
 theorem adaptive_statDist_le_pruned {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 231681) (l : ℕ)
     (ν : AdvNoise (anoisy (level A l) (good_level l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.bornLaw ≤ Fintype.card A.C.L * ((231681 * p) ^ (2 ^ l) / 231681) := by
+    totalVariationDistance ν.out A.bornLaw ≤ Fintype.card A.C.L * ((231681 * p) ^ (2 ^ l) /
+        231681) := by
   rw [← anoisy_level_zero_ideal]
-  exact statDist_out_ideal_le_of_levelReduces_sq (Loc := fun k => (level A k).B.L)
+  exact totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (level A k).B.L)
     (fun k => anoisy (level A k) (good_level k)) (by norm_num) hp0 hp
     (fun k q _ _ => adaptive_levelReduces_pruned k q) l ν hν
 
@@ -880,7 +882,7 @@ theorem adaptive_toleratesRate_of_lt_pruned {p : ℝ} (hp0 : 0 < p) (hp : p < 1 
 theorem adaptive_exists_level_card_le_pow_nine_pruned {p : ℝ} (hp0 : 0 < p)
     (hp : p < 1 / 231681) {ε : ℝ} (hε : 0 < ε) :
     ∃ l : ℕ, (∀ ν : AdvNoise (anoisy (level A l) (good_level l)) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out A.bornLaw ≤ ε) ∧
+        totalVariationDistance ν.out A.bornLaw ≤ ε) ∧
       (Fintype.card (level A l).B.L : ℝ) ≤ 450 *
         max 1 (Real.log (Fintype.card A.C.L / (231681 * ε)) / Real.log (1 / (231681 * p))) ^ 9 *
           Fintype.card A.C.L := by
@@ -954,9 +956,10 @@ distribution of the level `l` on the input encoded `l` times is within
 theorem magic_statDist_le_pruned (hρ : IsDensity ρ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 231681)
     (l : ℕ) (ν : AdvNoise (anoisyI (ilevel A ρ l) (igood_level hρ l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (A.adaptLaw ρ) ≤ Fintype.card A.C.L * ((231681 * p) ^ (2 ^ l) / 231681) := by
+    totalVariationDistance ν.out (A.adaptLaw ρ) ≤ Fintype.card A.C.L * ((231681 * p) ^ (2 ^ l) /
+        231681) := by
   rw [← anoisyI_level_zero_ideal hρ]
-  exact statDist_out_ideal_le_of_levelReduces_sq (Loc := fun k => (ilevel A ρ k).B.L)
+  exact totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (ilevel A ρ k).B.L)
     (fun k => anoisyI (ilevel A ρ k) (igood_level hρ k)) (by norm_num) hp0 hp
     (fun k q _ _ => magic_levelReduces_pruned hρ k q) l ν hν
 
@@ -976,7 +979,7 @@ theorem magic_toleratesRate_of_lt_pruned (hρ : IsDensity ρ) {p : ℝ} (hp0 : 0
 theorem magic_exists_level_card_le_pow_nine_pruned (hρ : IsDensity ρ) {p : ℝ} (hp0 : 0 < p)
     (hp : p < 1 / 231681) {ε : ℝ} (hε : 0 < ε) :
     ∃ l : ℕ, (∀ ν : AdvNoise (anoisyI (ilevel A ρ l) (igood_level hρ l)) I,
-        (∀ L, ν.rate L ≤ p) → statDist ν.out (A.adaptLaw ρ) ≤ ε) ∧
+        (∀ L, ν.rate L ≤ p) → totalVariationDistance ν.out (A.adaptLaw ρ) ≤ ε) ∧
       (Fintype.card (ilevel A ρ l).B.L : ℝ) ≤ 450 *
         max 1 (Real.log (Fintype.card A.C.L / (231681 * ε)) / Real.log (1 / (231681 * p))) ^ 9 *
           Fintype.card A.C.L := by

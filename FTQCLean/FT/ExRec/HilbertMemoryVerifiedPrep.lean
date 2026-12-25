@@ -175,9 +175,9 @@ theorem idxR_eq_iff {t : ℕ} (ht : t < 14) (q : RIdx) : idxR q = t ↔ (q.1, q.
 
 /-- **The record part of a measurement of the channel gadget, read from consistent records.** -/
 theorem wz_apply {t : ℕ} (ht : t < 14) (m : F2) (r : R1) (c : Rg) :
-    (piKron fun q : RIdx => if idxR q = t then wrF m (r (vSlot t)) else 1) c (enc1 r) =
+    (piKronecker fun q : RIdx => if idxR q = t then wrF m (r (vSlot t)) else 1) c (enc1 r) =
       if c = enc1 (Function.update r (vSlot t) m) then 1 else 0 := by
-  rw [piKron_apply]
+  rw [piKronecker_apply]
   have hf : ∀ q : RIdx, (if idxR q = t then wrF m (r (vSlot t)) else 1) (c q) (enc1 r q) =
       if c q = enc1 (Function.update r (vSlot t) m) q then 1 else 0 := by
     intro q
@@ -199,10 +199,12 @@ theorem wz_apply {t : ℕ} (ht : t < 14) (m : F2) (r : R1) (c : Rg) :
     rfl
 
 theorem isSupportedOn_wz (t : ℕ) (W : RIdx → Matrix F2 F2 ℂ) :
-    (piKron fun q : RIdx => if idxR q = t then W q else 1).IsSupportedOn
+    ManyBody.IsSupportedOn (piKronecker fun q : RIdx => if idxR q = t then W q else 1)
       (univ.filter fun q : RIdx => idxR q = t) := by
-  have h := isSupportedOn_piKron_ite (X := fun _ : RIdx => F2)
-    (univ.filter fun q : RIdx => idxR q = t) W
+  have h := (show ManyBody.IsSupportedOn (X := fun _ : RIdx => F2) (piKronecker fun i ↦ if i ∈
+      (univ.filter fun q : RIdx => idxR q = t) then W i else 1) (univ.filter fun q : RIdx => idxR q
+      = t) from
+      ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
   convert h using 2
   funext q
   simp
@@ -232,7 +234,8 @@ theorem kr_smul_right (c : ℂ) (A : Matrix V V ℂ) (B : Matrix Rg Rg ℂ) :
 operators on them.** -/
 theorem kr_mem_span_faultSet {A : Matrix V V ℂ} {B : Matrix Rg Rg ℂ}
     {S : Finset (Fin 3 × Fin 7)} {T : Finset RIdx} {U : Finset ECQ}
-    (hA : A.IsSupportedOn S) (hB : B.IsSupportedOn T) (hS : ∀ a ∈ S, Sum.inl a ∈ U)
+    (hA : ManyBody.IsSupportedOn A S) (hB : ManyBody.IsSupportedOn B T) (hS : ∀ a ∈ S, Sum.inl a ∈
+        U)
     (hT : ∀ b ∈ T, Sum.inr b ∈ U) : kr A B ∈ Submodule.span ℂ (faultSet U) := by
   refine mem_of_span_of_linear (fun A => kr A B) (fun A A' => kr_add_left A A' B)
     (fun c A => kr_smul_left' c A B) (mem_span_piKron_of_isSupportedOn hA) ?_
@@ -277,8 +280,8 @@ theorem encOp_supp_sub (c : Fin 3) (i : ℕ) :
 
 theorem isSupportedOn_prodUpTo_of {X : Type} [Fintype X] [DecidableEq X] {S : Finset X}
     (Y : ℕ → Matrix (X → F2) (X → F2) ℂ) :
-    ∀ n, (∀ i < n, (Y i).IsSupportedOn S) → (prodUpTo Y n).IsSupportedOn S
-  | 0, _ => Matrix.isSupportedOn_one S
+    ∀ n, (∀ i < n, ManyBody.IsSupportedOn (Y i) S) → ManyBody.IsSupportedOn (prodUpTo Y n) S
+  | 0, _ => ManyBody.isSupportedOn_one S
   | n + 1, h => (h n (by omega)).mul (isSupportedOn_prodUpTo_of Y n fun i hi => h i (by omega))
 
 /-- **An encoder stretch of the memory gadget**: the records do not change, and the product of its
@@ -305,7 +308,7 @@ theorem encGroup_key {F F' : Finset ℕ} (l : ℕ) (hl : l < 3)
       intro o _
       exact encOp_upd _ i _ o
   refine ⟨hrs 19 le_rfl, ?_⟩
-  have hsupp : ∀ i < 19, (Y (19 * l + i)).IsSupportedOn (blkSet c0) := fun i hi => by
+  have hsupp : ∀ i < 19, ManyBody.IsSupportedOn (Y (19 * l + i)) (blkSet c0) := fun i hi => by
     have h := mLocSet_supp (hY i hi)
     rw [hop i hi] at h
     exact h.mono (encOp_supp_sub c0 i)
@@ -313,7 +316,7 @@ theorem encGroup_key {F F' : Finset ℕ} (l : ℕ) (hl : l < 3)
   · refine ⟨kr (prodUpTo (fun i => Y (19 * l + i)) 19) 1, ?_, fun c => rslR_kr_one _ _ _⟩
     rw [vLocSet, ite_eq_left hlF, show l = c0.val from rfl, vSupp_prep c0]
     exact kr_mem_span_faultSet (isSupportedOn_prodUpTo_of _ 19 hsupp)
-      (Matrix.isSupportedOn_one (∅ : Finset RIdx)) (fun a ha => by simpa using ha)
+      (ManyBody.isSupportedOn_one (∅ : Finset RIdx)) (fun a ha => by simpa using ha)
       (fun b hb => absurd hb (Finset.notMem_empty b))
   · have hgood : ∀ i < 19, ∃ W, Y (19 * l + i) = liftI (blkQ c0) W ∧
         ∃ o, W = (encOp i : QOp (Fin 7) R1).gate (rs (19 * l + i)) o := by
@@ -346,7 +349,7 @@ to `Y' ⊗ B o`. -/
 theorem lift_loc {op : ℕ → QOp (Fin 3 × Fin 7) R1} {F F' : Finset ℕ} {m l : ℕ}
     {a : QOp (Fin 3 × Fin 7) R1} (ha : op m = a) (hFF : m ∈ F → l ∈ F') {K : KFam Reg}
     {U : Finset ECQ} {r r' : R1} {Y' : Matrix V V ℂ} (hY : Y' ∈ mLocSet op F m r r')
-    (T : Finset RIdx) (B : a.O → Matrix Rg Rg ℂ) (hBT : ∀ o, (B o).IsSupportedOn T)
+    (T : Finset RIdx) (B : a.O → Matrix Rg Rg ℂ) (hBT : ∀ o, ManyBody.IsSupportedOn (B o) T)
     (hB : ∀ o c, B o c (enc1 r) = if c = enc1 (a.upd r o) then 1 else 0)
     (hU : a.supp.disjSum T ⊆ U)
     (hK : ∀ o, ∃ k, ∀ c, rslR c (enc1 r) (K.op k) =
@@ -376,7 +379,7 @@ theorem lift_unitary {op : ℕ → QOp (Fin 3 × Fin 7) R1} {F F' : Finset ℕ} 
     (hA : ∀ o c, rslR c (enc1 r) A = if c = enc1 r then a.gate r o else 0) :
     ∃ Z, Z ∈ Submodule.span ℂ (if l ∈ F' then faultSet U else Set.range (KFam.unitFam A).op) ∧
       ∀ c, rslR c (enc1 r) Z = if c = enc1 r' then Y' else 0 :=
-  lift_loc ha hFF hY ∅ (fun _ => 1) (fun _ => Matrix.isSupportedOn_one _)
+  lift_loc ha hFF hY ∅ (fun _ => 1) (fun _ => ManyBody.isSupportedOn_one _)
     (fun o c => by rw [hu, Matrix.one_apply]) hU fun o => ⟨(), fun c => by rw [hu]; exact hA o c⟩
 
 /-- **A location of the memory gadget after the encoders** is, between the record configurations

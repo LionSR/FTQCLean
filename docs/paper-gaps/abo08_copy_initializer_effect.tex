@@ -1,0 +1,51 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Resident copy initialization before the first SUM}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{Resident copy initialization before the first SUM}
+In the compiled paired verifier for Aharonov--Ben--Or, Sections
+4.10--4.12, a replaced resident initializer is a finite Kraus family
+from the singleton input of one new qudit. The source and all other
+resident wires are present before the copy list. The physical source
+embedding $J$ appends zero to the entire raw bank, and the addressed
+blank projector $P$ of the selected wire fixes $J$. The effect after
+the initialization is therefore $J^\dagger P J=I$. The complete
+addressed SUM list is unitary, and the row equivalence to the
+source--raw layout does not affect this equality.
+
+The identity lift on the spectator holds as a matrix effect, not
+only for product density operators. After bank allocation and the
+literal predicate and selection programs, the resulting operator for
+every environment alternative and every true flag word agrees with
+the previously supported physical branch. Both source and raw output
+words have their original labels. In particular, preparing the
+designated zero column recovers the old clean circuit exactly.
+
+The phase output of degree $d$ for $m=3d+1$ and $d\ge 2$ is
+trace-preserving after the supported decoder. It retains the mass of
+each true report and factors out logical zero. The dit output uses
+source degree $2d$ and the ideal weighted Fourier on the selected
+data, with the reference unchanged: completeness and report effects
+are preserved, and each output column has the known one-site residual
+support. No alternate fault on the Fourier gate, corrupt classical
+report, simultaneous faults, or Section 7.5 level reduction is
+inferred. The generic rectangular copy-channel lemma also applies
+to the earlier copy list, but does not by itself verify that entire
+earlier factory location and its reported output.
+
+The common instrument takes the existing three-constructor physical
+birth location and dispatches to the corresponding copy, workspace,
+or scratch operator. Its alternatives retain the original environment
+index, and its exact report-operator equality holds for the same
+location parameter used by the existing support and birth-clock
+results. The common theorem is still about exactly one of those
+locations, not the composition of three noisy preparations.
+
+\end{document}

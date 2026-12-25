@@ -237,7 +237,7 @@ theorem accuracy_padded {m : ℕ → ℕ} (N : ∀ l, Fin (m l) → Op Q G)
       ∀ ν : AdvNoise (syncCircuit (N l) (B l) (dur l) T (obs l)).toNoisy I,
         (∀ x, x.2.val < (B l x.1).length → ν.rate x ≤ pG) →
         (∀ x, (B l x.1).length ≤ x.2.val → ν.rate x ≤ pS) →
-        statDist ν.out (Circuit.ofFn (N 0) (obs 0)).toNoisy.ideal ≤ ε := by
+        totalVariationDistance ν.out (Circuit.ofFn (N 0) (obs 0)).toNoisy.ideal ≤ ε := by
   intro ε hε
   obtain ⟨l₀, hl₀⟩ := htol ε hε
   refine ⟨l₀, fun l hl ν hpG hpS => ?_⟩
@@ -260,7 +260,7 @@ theorem accuracy_padded_gates {m : ℕ → ℕ} (N : ∀ l, Fin (m l) → Op Q G
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (syncCircuit (N l) (fun k => [N l k]) (dur l) T (obs l)).toNoisy I,
         (∀ x, x.2.val < 1 → ν.rate x ≤ pG) → (∀ x, 1 ≤ x.2.val → ν.rate x ≤ pS) →
-        statDist ν.out (Circuit.ofFn (N 0) (obs 0)).toNoisy.ideal ≤ ε :=
+        totalVariationDistance ν.out (Circuit.ofFn (N 0) (obs 0)).toNoisy.ideal ≤ ε :=
   accuracy_padded N (fun l k => [N l k]) dur T obs (fun _ _ => prop_singleton _)
     (fun _ _ => absorbs_singleton _) (fun l k => by
       have h1 : #(N l k).supp * (T - dur l k) ≤ 2 * (T - 1) :=

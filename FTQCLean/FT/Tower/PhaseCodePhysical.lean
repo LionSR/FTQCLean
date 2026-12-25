@@ -279,7 +279,8 @@ theorem adaptive_phys_statDist_le (hA : HFree A) {ρ : Matrix (A.C.Q → F2) (A.
     (hreg : 3 * failBound 51 1 pZ pX ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise ((bA (ilevel A ρ l)).pnoisy A.C.readout (bA_good (igood_level hρ l))) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist (fun x => ∑ i, ν.w i * (bA (ilevel A ρ l)).physLaw A.C.readout (ν.real i).val x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (bA (ilevel A ρ l)).physLaw A.C.readout (ν.real
+        i).val x)
       (A.adaptLaw ρ) ≤ Fintype.card A.C.L *
         (towerThreshold * (3 * failBound 51 1 pZ pX / towerThreshold) ^ (2 ^ l)) := by
   have h := adaptive_statDist_le hA hρ hZ hX hreg l
@@ -293,7 +294,7 @@ theorem adaptive_phys_toleratesRate (hA : HFree A) {ρ : Matrix (A.C.Q → F2) (
     (hreg : 3 * failBound 51 1 pZ pX < towerThreshold) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise ((bA (ilevel A ρ l)).pnoisy A.C.readout (bA_good (igood_level hρ l))) I,
-        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out (A.adaptLaw ρ) ≤ ε := by
+        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → totalVariationDistance ν.out (A.adaptLaw ρ) ≤ ε := by
   intro ε hε
   obtain ⟨l₀, hl₀⟩ := adaptive_toleratesRate (I := I) hA hρ hZ hX hreg ε hε
   refine ⟨l₀, fun l hl ν hν => ?_⟩
@@ -309,7 +310,8 @@ theorem tInj_phase_phys_statDist_le (l : ℕ)
     (ν : AdvNoise ((bA (ilevel MTower.tInj MTower.rhoA l)).pnoisy MTower.tInj.C.readout
       (bA_good (igood_level MTower.isDensity_rhoA l))) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate (1 / 100000) 0 x) :
-    statDist ν.out (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
+    totalVariationDistance ν.out (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) /
+        4) ≤
       6 * (towerThreshold * (3 * failBound 51 1 (1 / 100000) 0 / towerThreshold) ^ (2 ^ l)) := by
   have h := adaptive_phys_statDist_le hFree_tInj MTower.isDensity_rhoA (by norm_num) le_rfl
     three_failBound_lt.le l ν hν

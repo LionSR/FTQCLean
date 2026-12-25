@@ -140,7 +140,7 @@ def Realization.CorrectAt {Φ : Finset (Site n Lk Le Lg)} (r : P.Realization Φ)
     (cut : Lk → Bool) : Prop :=
   ∃ (Pf : Matrix R R ℂ) (Q : Lk → Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ),
     Pf.IsHermitian ∧ Pf * Pf = Pf ∧ (j.val = 0 → Pf * P.initEnv = P.initEnv) ∧
-    (∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ (Q k).IsSupportedOn {Λ.lblk k} ∧
+    (∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ ManyBody.IsSupportedOn (Q k) {Λ.lblk k} ∧
       ∀ a, Q k * (r.ec k).op a = (r.ec k).op a) ∧
     (j.val ≠ 0 → ∀ σ : Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ,
       (∀ k, Λ.W.cons k = j → Q k * σ = σ) →
@@ -324,10 +324,10 @@ theorem malStatDist_out_le [Fintype Out] [DecidableEq Out] {t : ℕ}
     (hBad : ∀ j cut, ¬ P.Malignant j cut ∅) {I : Type*} [Fintype I] {p₀ θ : ℝ} (hp₀ : 0 < p₀)
     (hθ : ∀ j, ∑ M ∈ P.minMal j, p₀ ^ M.card ≤ θ * p₀) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ p₀)
     (ν : AdvNoise (P.ftNoisy P.Malignant P.correct_malignant hBad) I) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out C.ideal ≤ (n + 2) * (θ / p₀ ^ t * q ^ (t + 1)) := by
+    totalVariationDistance ν.out C.ideal ≤ (n + 2) * (θ / p₀ ^ t * q ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := malLevelReduces_of_enumerator_le hP hBad I hp₀ hθ hq0 hq ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   rw [Fintype.card_fin] at h
   exact_mod_cast h
 
@@ -465,7 +465,7 @@ theorem mbSim_correct_outBad (hfed : Λ.Fed) :
     rw [hN, place1_mul, hEC.filter_mul (hsk_le k (mem_filter.2 ⟨mem_univ _, hk⟩))]
   · have hQ : StripSim.inProj C j = 1 := by simp [StripSim.inProj, hj0]
     rw [hQ]
-    change ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKron fun b =>
+    change ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKronecker fun b =>
       if b ∈ S then Q.filt (ρ b) else 1) * (Q.gDec B * σ * (Q.gDec B)ᴴ) = _
     refine one_kronecker_gFilt_mul_eq (fun b => Q.filt (ρ b)) fun b hb => ?_
     obtain ⟨k, hk, hkb⟩ := hfed j hj0 b hb

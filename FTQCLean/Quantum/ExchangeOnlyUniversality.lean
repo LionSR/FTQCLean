@@ -58,10 +58,10 @@ section Ctrl
 theorem ctrlGate_mul (k k' : ZMod 2 → Matrix (ZMod 2) (ZMod 2) ℂ) :
     ctrlGate k * ctrlGate k' = ctrlGate fun a ↦ k a * k' a := by
   ext ⟨a, b⟩ ⟨c, d⟩
-  rw [Matrix.mul_apply, Fintype.sum_prod_type, sum_zmod_two, sum_zmod_two, sum_zmod_two]
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
-    simp [ctrlGate, Matrix.mul_apply, sum_zmod_two]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, F2.sum_eq, F2.sum_eq, F2.sum_eq]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    simp [ctrlGate, Matrix.mul_apply, F2.sum_eq]
 
 theorem ctrlGate_one : ctrlGate (fun _ ↦ 1) = 1 := by
   ext ⟨a, b⟩ ⟨c, d⟩
@@ -98,10 +98,10 @@ theorem toPair_cz_eq_ctrlGate :
     toPair (Clifford.cz (0 : Fin 2) 1) = ctrlGate fun a ↦ if a = 0 then 1 else logicalZ := by
   rw [toPair_cz]
   ext ⟨a, b⟩ ⟨c, d⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     simp [ctrlGate, logicalZ]
 
 end Ctrl
@@ -113,8 +113,8 @@ section Quaternion
 theorem pulseL_neg_logicalZ (θ : ℝ) :
     pulseL (-logicalZ) θ = su2OfAxis (Real.cos θ) 0 0 (-Real.sin θ) := by
   ext a b
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     apply Complex.ext <;>
     simp [pulseL, logicalZ, Complex.cos_ofReal_re, Complex.sin_ofReal_re]
 
@@ -122,8 +122,8 @@ theorem pulseL_nGate (θ : ℝ) :
     pulseL nGate θ =
       su2OfAxis (Real.cos θ) (Real.sin θ * (Real.sqrt 3 / 2)) 0 (Real.sin θ * (1 / 2)) := by
   ext a b
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     apply Complex.ext <;>
     simp [pulseL, nGate, logicalZ, logicalX, sqrt3, Complex.cos_ofReal_re,
       Complex.sin_ofReal_re]
@@ -132,8 +132,8 @@ theorem pulseL_mGate (θ : ℝ) :
     pulseL mGate θ =
       su2OfAxis (Real.cos θ) 0 (Real.sin θ * (Real.sqrt 3 / 2)) (Real.sin θ * (1 / 2)) := by
   ext a b
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     apply Complex.ext <;>
     simp [pulseL, mGate, logicalZ, logicalY, sqrt3, Complex.cos_ofReal_re,
       Complex.sin_ofReal_re]
@@ -325,7 +325,7 @@ theorem rotAxis_mul_pulseL_entL :
   rw [blockGate_true_eq_ctrlGate, entL, pulseL_ctrlGate, ctrlGate_mul]
   congr 1
   funext a
-  rcases Matrix.zmod_two_cases a with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp only [↓reduceIte]
     rw [pulseL_neg_logicalZ, rotAxis, ez, z0, z1, z2, su2OfAxis_mul, ← su2OfAxis_one]
     congr 1 <;> first | ring1 | linear_combination Real.sin_sq_add_cos_sq thetaStar
@@ -358,7 +358,7 @@ theorem sixRealizes_ctrlMinusIZ : SixRealizes ctrlMinusIZ := by
       ctrlGate_mul, ctrlGate_mul, ctrlMinusIZ]
     congr 1
     funext a
-    rcases Matrix.zmod_two_cases a with rfl | rfl
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl
     · simp [hWW']
     · simp only [one_ne_zero, ↓reduceIte]
       rw [← hconj, ← Matrix.mul_assoc,
@@ -379,7 +379,7 @@ theorem phaseOneI_mem_unitaryGroup : phaseOneI ∈ Matrix.unitaryGroup (ZMod 2) 
     Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
   congr 1
   funext i
-  rcases Matrix.zmod_two_cases i with rfl | rfl <;> simp
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> simp
 
 /-- **The controlled-`Z`**: `CZ = (diag(1, i) ⊗ 1) · ctrl(-iZ)`. -/
 theorem toPair_cz_eq_ctrlMinusIZ :
@@ -387,11 +387,11 @@ theorem toPair_cz_eq_ctrlMinusIZ :
   rw [toPair_cz_eq_ctrlGate, phaseOneI, blockGate_false_diagonal, ctrlMinusIZ, ctrlGate_mul]
   congr 1
   funext a
-  rcases Matrix.zmod_two_cases a with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp
   · ext b c
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
-      rcases Matrix.zmod_two_cases c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
       apply Complex.ext <;> simp [logicalZ]
 
 theorem sixPhaseRealizes_cz : SixPhaseRealizes (toPair (Clifford.cz (0 : Fin 2) 1)) := by
@@ -575,13 +575,13 @@ theorem ctrlMinusIZ_mul_self :
   rw [ctrlMinusIZ, ctrlGate_mul]
   congr 1
   funext a
-  rcases Matrix.zmod_two_cases a with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp
   · simp only [one_ne_zero, ↓reduceIte]
     rw [su2OfAxis_mul, neg_one_smul, ← su2OfAxis_one]
     ext b c
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
-      rcases Matrix.zmod_two_cases c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
       apply Complex.ext <;> simp
 
 /-- `-1 ∈ SU(2)`. -/
@@ -609,7 +609,7 @@ theorem sixRealizes_I : SixRealizes (Complex.I • 1) := by
     ← ctrlGate_one]
   congr 2
   funext a
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;> simp
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
 
 /-- The fourth roots of unity. -/
 theorem eq_of_pow_four_eq_one {c : ℂ} (h : c ^ 4 = 1) :

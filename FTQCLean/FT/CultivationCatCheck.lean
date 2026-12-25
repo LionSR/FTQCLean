@@ -193,7 +193,7 @@ theorem checkSpan_mono {M : Matrix (∀ i, X i) (∀ i, X i) ℂ} {S T : Finset 
 /-- The product of the factors `hᵢ`, `i ∈ G`, of a transversal operator. -/
 noncomputable def partProd (h : ∀ i, Matrix (X i) (X i) ℂ) (G : Finset ι) :
     Matrix (∀ i, X i) (∀ i, X i) ℂ :=
-  piKron fun i => if i ∈ G then h i else 1
+  piKronecker fun i => if i ∈ G then h i else 1
 
 variable {h : ∀ i, Matrix (X i) (X i) ℂ}
 
@@ -202,12 +202,12 @@ theorem partProd_empty : partProd h ∅ = 1 := by
   simp [partProd]
 
 omit [∀ i, Fintype (X i)] in
-theorem partProd_univ : partProd h Finset.univ = piKron h := by
+theorem partProd_univ : partProd h Finset.univ = piKronecker h := by
   simp [partProd]
 
 theorem partProd_mul_single {G : Finset ι} {j : ι} (hj : j ∉ G) :
     partProd h G * partProd h {j} = partProd h (insert j G) := by
-  rw [partProd, partProd, partProd, piKron_mul]
+  rw [partProd, partProd, partProd, piKronecker_mul]
   congr 1
   funext i
   by_cases hi : i = j
@@ -216,8 +216,8 @@ theorem partProd_mul_single {G : Finset ι} {j : ι} (hj : j ∉ G) :
   · by_cases hiG : i ∈ G <;> simp [hi, hiG]
 
 theorem partProd_compl (hsq : ∀ i, h i * h i = 1) (G : Finset ι) :
-    partProd h Gᶜ = partProd h G * piKron h := by
-  rw [partProd, partProd, piKron_mul]
+    partProd h Gᶜ = partProd h G * piKronecker h := by
+  rw [partProd, partProd, piKronecker_mul]
   congr 1
   funext i
   by_cases hi : i ∈ G
@@ -235,8 +235,16 @@ theorem isTransversalCheck_partProd (hh : ∀ i, (h i)ᴴ = h i) (hsq : ∀ i, h
     · rw [ite_eq_right hi, Matrix.one_mul]
 
 omit [∀ i, Fintype (X i)] in
-theorem isSupportedOn_partProd (G : Finset ι) : (partProd h G).IsSupportedOn G :=
-  Matrix.isSupportedOn_piKron_ite G h
+theorem isSupportedOn_partProd (G : Finset ι) : ManyBody.IsSupportedOn (partProd h G) G := by
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+  · rw [partProd, piKronecker_apply]
+    exact Finset.prod_eq_zero (Finset.mem_univ v) (by simp [hv, one_apply_ne hne])
+  · rw [partProd, piKronecker_apply, piKronecker_apply]
+    refine Finset.prod_congr rfl fun v _ => ?_
+    by_cases hv : v ∈ G
+    · simp [hv, h1 v hv, h2 v hv]
+    · simp only [hv, ite_false]
+      rw [h3 v hv, h4 v hv, Matrix.one_apply_eq, Matrix.one_apply_eq]
 
 /-! ### Branch operators -/
 
@@ -260,7 +268,7 @@ noncomputable def catKraus (h : ∀ i, Matrix (X i) (X i) ℂ) (c : List (CatSte
 
 /-- All data faults of the circuit are supported on `S`. -/
 def CatFaultsOn (S : Finset ι) (c : List (CatStep X)) : Prop :=
-  ∀ A, CatStep.fault A ∈ c → A.IsSupportedOn S
+  ∀ A, CatStep.fault A ∈ c → ManyBody.IsSupportedOn A S
 
 /-- **The branch operators**: with distinct gate sites and data faults on `S`, the operator of
 branch `b` is an operator on `S` times the product of the `hᵢ` of the gates acting in the
@@ -268,9 +276,9 @@ branch. -/
 theorem branchOp_eq (hh : ∀ i, (h i)ᴴ = h i) (hsq : ∀ i, h i * h i = 1) {S : Finset ι}
     (b : Bool) :
     ∀ {c : List (CatStep X)}, (gateSites c).Nodup → CatFaultsOn S c →
-      ∃ A : Matrix (∀ i, X i) (∀ i, X i) ℂ, A.IsSupportedOn S ∧
+      ∃ A : Matrix (∀ i, X i) (∀ i, X i) ℂ, ManyBody.IsSupportedOn A S ∧
         branchOp h b c = A * partProd h (branchSites b c)
-  | [], _, _ => ⟨1, Matrix.isSupportedOn_one S, by simp [branchOp, branchSites, partProd_empty]⟩
+  | [], _, _ => ⟨1, ManyBody.isSupportedOn_one S, by simp [branchOp, branchSites, partProd_empty]⟩
   | .gate j flip :: c, hnd, hf => by
     rw [gateSites, List.nodup_cons] at hnd
     obtain ⟨A, hA, hc⟩ := branchOp_eq hh hsq b hnd.2 fun A' hA' =>
@@ -299,7 +307,7 @@ faults are supported on `S`, the Kraus operator of either outcome lies in the ch
 `S ∪ F`, `F` the set of flipped cat qubits. -/
 theorem catKraus_mem_checkSpan (hh : ∀ i, (h i)ᴴ = h i) (hsq : ∀ i, h i * h i = 1)
     {S : Finset ι} {c : List (CatStep X)} (hc : IsComplete c) (hf : CatFaultsOn S c)
-    (o : Bool) : catKraus h c o ∈ checkSpan (piKron h) (S ∪ flipped c) := by
+    (o : Bool) : catKraus h c o ∈ checkSpan (piKronecker h) (S ∪ flipped c) := by
   obtain ⟨A₀, hA₀, h₀⟩ := branchOp_eq hh hsq false hc.1 hf
   obtain ⟨A₁, hA₁, h₁⟩ := branchOp_eq hh hsq true hc.1 hf
   have hF := isSupportedOn_partProd (h := h) (flipped c)
@@ -335,7 +343,7 @@ theorem branchOp_true_idealCircuit :
 operators are the projections onto the `±1` eigenspaces of `M = ⨂ᵢ hᵢ`. -/
 theorem catKraus_ideal {l : List ι} (hl : l.Nodup) (hu : ∀ i, i ∈ l) (o : Bool) :
     catKraus h (idealCircuit (X := X) l) o =
-      if o then GaugeFixing.proj (piKron h) else GaugeFixing.projNeg (piKron h) := by
+      if o then GaugeFixing.proj (piKronecker h) else GaugeFixing.projNeg (piKronecker h) := by
   have hl' : l.toFinset = Finset.univ :=
     Finset.eq_univ_of_forall fun i => List.mem_toFinset.2 (hu i)
   rw [catKraus, branchOp_false_idealCircuit, branchOp_true_idealCircuit l hl, hl',
@@ -356,7 +364,7 @@ faults in the check span of `T`. -/
 theorem catSteps_faultsIn (hh : ∀ i, (h i)ᴴ = h i) (hsq : ∀ i, h i * h i = 1) {T : Finset ι}
     {l : List (List (CatStep X) × Bool)}
     (hl : ∀ p ∈ l, IsComplete p.1 ∧ ∃ S, S ∪ flipped p.1 ⊆ T ∧ CatFaultsOn S p.1) :
-    FaultsIn (piKron h) T (l.map fun p => catStep h p.1 p.2) := by
+    FaultsIn (piKronecker h) T (l.map fun p => catStep h p.1 p.2) := by
   intro A hA
   obtain ⟨p, hp, hpA⟩ := List.mem_map.1 hA
   cases hpA
@@ -369,13 +377,13 @@ check with outcome `+1`, acts on a code state as the check projection, up to a s
 `|⋃ₖ (Sₖ ∪ Fₖ)| < d`. -/
 theorem cat_run_postselect {Q : Submodule ℂ ((∀ i, X i) → ℂ)} {d : ℕ}
     (hh : ∀ i, (h i)ᴴ = h i) (hsq : ∀ i, h i * h i = 1)
-    (hMQ : ∀ ψ ∈ Q, piKron h *ᵥ ψ ∈ Q) (hQ : QCode.DistGE Q d) {T : Finset ι}
+    (hMQ : ∀ ψ ∈ Q, piKronecker h *ᵥ ψ ∈ Q) (hQ : QCode.DistGE Q d) {T : Finset ι}
     (hT : T.card < d) {l : List (List (CatStep X) × Bool)}
     (hl : ∀ p ∈ l, IsComplete p.1 ∧ ∃ S, S ∪ flipped p.1 ⊆ T ∧ CatFaultsOn S p.1)
     {ψ : (∀ i, X i) → ℂ} (hψ : ψ ∈ Q) :
     ∃ c : ℂ, ∀ φ ∈ Q, star φ ⬝ᵥ
-        (run (piKron h) (l.map (fun p => catStep h p.1 p.2) ++ [.check true]) *ᵥ ψ) =
-      c * (star φ ⬝ᵥ (GaugeFixing.proj (piKron h) *ᵥ ψ)) :=
+        (run (piKronecker h) (l.map (fun p => catStep h p.1 p.2) ++ [.check true]) *ᵥ ψ) =
+      c * (star φ ⬝ᵥ (GaugeFixing.proj (piKronecker h) *ᵥ ψ)) :=
   run_postselect (isTransversalCheck_piKron h hh hsq) hMQ hQ hT (catSteps_faultsIn hh hsq hl) hψ
 
 end Cultivation

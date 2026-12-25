@@ -507,7 +507,7 @@ shift group) distribution: `2 * A.choose 2 * q ^ 2` with `A = 42`, that is `1722
 theorem plus_statDist_out_le {I : Type*} [Fintype I] {q : ℝ} (hq : 0 ≤ q)
     (ν : AdvNoise (plusProtocol.ftCircuitDist plusCircuit (plusProtocol.uniformDist plusCircuit 0)
       (plusProtocol.isIdealDist_uniformDist plusCircuit 0)) I) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (plusProtocol.uniformDist plusCircuit 0) ≤ 1722 * q ^ 2 := by
+    totalVariationDistance ν.out (plusProtocol.uniformDist plusCircuit 0) ≤ 1722 * q ^ 2 := by
   have h := idealMBProtocolOn_statDist_out_le iso dist plusTarget le_sup_left plusTarget_le_dual
     Empty.elim (fun g => g.elim) Empty.elim (fun g => g.elim) zBar_mem_dual plusCircuit _ _ hq ν hν
   have hc : (max (6 * Fintype.card (Fin 7)) (Fintype.card (Fin 7) + (2 * 1 + 1))).choose (1 + 1) =

@@ -152,7 +152,7 @@ theorem inverseGate_beforeTail_of_lt (α : W) (ha : Function.Injective α)
     (j : I) (F : Matrix Dit Dit ℂ) (ψ : R → ℂ) (s : Spectators R I p)
     (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
+    ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {j} ∧
       firstSlice p (inverseGateBeforeTail p α ha h₀ e j F *ᵥ ψ) s y w bank =
         E *ᵥ syndromeTarget C ∧
       (E ≠ 0 → PrivateRejectionFlags.flags p bank = 0 ∧
@@ -165,8 +165,7 @@ theorem inverseGate_beforeTail_of_lt (α : W) (ha : Function.Injective α)
   let E := ManyBody.placeAt (X := fun _ : I => Dit) j
     (F * weightedFourier p (polynomialFourierWeights p α ha h₀ j))
   let g := ψ s.1.1 * S s.1.2 * T y * probeProfile p C 0 w bank * S s.2
-  have hE : E.IsSupportedOn {j} := by
-    change ManyBody.IsSupportedOn E {j}
+  have hE : ManyBody.IsSupportedOn E {j} := by
     exact (ManyBody.mem_supportedOperators_iff (X := fun _ : I => Dit)).mp
       (ManyBody.placeAt_mem_supportedOperators (X := fun _ : I => Dit) j _)
   have hclean : firstSlice p (nativeBeforeTail p R α ha h₀ e 0 *ᵥ ψ) s y w bank = g • S := by
@@ -202,7 +201,7 @@ theorem lateGate_beforeTail_of_lt (α : W) (ha : Function.Injective α)
     (fault : LateGateFault I p) (ψ : R → ℂ) (s : Spectators R I p)
     (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ E : Matrix W W ℂ, E.IsSupportedOn {fault.coordinate p} ∧
+    ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {fault.coordinate p} ∧
       firstSlice p (lateGateBeforeTail p α ha h₀ e fault *ᵥ ψ) s y w bank =
         E *ᵥ syndromeTarget C ∧
       (E ≠ 0 → (∀ i ≠ fault.coordinate p, PrivateRejectionFlags.flags p bank i = 0) ∧
@@ -215,7 +214,7 @@ theorem lateGate_beforeTail_of_lt (α : W) (ha : Function.Injective α)
     obtain ⟨hflags, hpair⟩ := hrecord hn
     exact ⟨fun i _ => congrFun hflags i, hpair⟩
   | couplingGate j fault =>
-    change ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
+    change ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {j} ∧
       firstSlice p (elementaryGateBeforeTail p α ha h₀ e j fault *ᵥ ψ) s y w bank = _ ∧ _
     rw [elementaryGateBeforeTail_eq]
     exact couplingCell_beforeTail_of_lt p α ha h₀ e hd j (fault.cellMatrix p j) ψ s y w bank
@@ -225,7 +224,7 @@ theorem lateGate_beforeTail (α : W) (ha : Function.Injective α)
     (fault : LateGateFault I p) (ψ : R → ℂ) (s : Spectators R I p)
     (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ E : Matrix W W ℂ, E.IsSupportedOn {fault.coordinate p} ∧
+    ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {fault.coordinate p} ∧
       firstSlice p (lateGateBeforeTail p α ha h₀ e fault *ᵥ ψ) s y w bank =
         E *ᵥ syndromeTarget C ∧
       (E ≠ 0 → (∀ i ≠ fault.coordinate p, PrivateRejectionFlags.flags p bank i = 0) ∧
@@ -278,7 +277,7 @@ theorem factoryWithLateGateFault_accepted (α : W) (ha : Function.Injective α)
       (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) :
     let C := zeroLabelCode α h₀ d
     let D := reedSolomon α (2 * d + 1)
-    ∃ E : Matrix W W ℂ, E.IsSupportedOn {fault.coordinate p} ∧
+    ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {fault.coordinate p} ∧
       (fun x => (factoryWithLateGateFault p α ha h₀ e fault 0 *ᵥ ψ)
         (keepEmbedding p (C : Set W) (D : Set W) (tailLayout p ((((s, x), y), w), bank)))) =
           E *ᵥ syndromeTarget C.toAddSubgroup := by

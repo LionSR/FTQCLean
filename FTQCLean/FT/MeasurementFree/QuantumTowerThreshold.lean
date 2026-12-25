@@ -1377,9 +1377,9 @@ measurement-free Bacon–Shor simulation of `C`, the outcome distribution is wit
 theorem towerM_statDist_le {C : Circuit Out} (hD : C.DetIn) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThresholdM) (l : ℕ) (ν : AdvNoise (noisy (towerM C l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (noisy C).ideal ≤
+    totalVariationDistance ν.out (noisy C).ideal ≤
       Fintype.card C.L * (towerThresholdM * (p / towerThresholdM) ^ (2 ^ l)) :=
-  statDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (towerM C k).L) (A := 813)
+  tvDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (towerM C k).L) (A := 813)
     (fun k => noisy (towerM C k)) (fun k => levelReductionM false (towerM C k) (detIn_towerM hD k))
     one_ne_zero (by norm_num)
     (fun k j => (wir (nodup_sk (towerM C k).nodup)).exRec (Le := ELm) (Lg := fun _ => CGL) j
@@ -1404,7 +1404,7 @@ ideal outcome distribution of `C`. -/
 theorem towerM_statDist_le' {C : Circuit Out} (hD : C.DetIn) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ 1 / 330078) (l : ℕ) (ν : AdvNoise (noisy (towerM C l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (noisy C).ideal ≤
+    totalVariationDistance ν.out (noisy C).ideal ≤
       Fintype.card C.L * (1 / 330078 * (330078 * p) ^ (2 ^ l)) := by
   have h := towerM_statDist_le hD hp0 (towerThresholdM_eq ▸ hp) l ν hν
   rw [towerThresholdM_eq] at h
@@ -1416,7 +1416,7 @@ theorem towerM_statDist_le' {C : Circuit Out} (hD : C.DetIn) {p : ℝ} (hp0 : 0 
 with the bound of `towerM_statDist_le'`, relative to its own ideal outcome distribution. -/
 theorem towerM_ofCSS {C : CSSTower.Circuit Out} {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 330078)
     (l : ℕ) (ν : AdvNoise (noisy (towerM (Circuit.ofCSS C) l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (CSSTower.noisy C).ideal ≤
+    totalVariationDistance ν.out (CSSTower.noisy C).ideal ≤
       Fintype.card C.L * (1 / 330078 * (330078 * p) ^ (2 ^ l)) := by
   have h := towerM_statDist_le' (Circuit.detIn_ofCSS C) hp0 hp l ν hν
   rwa [Circuit.noisy_ofCSS_ideal] at h
@@ -1426,7 +1426,7 @@ measurement-free simulation of the Bell circuit outputs `(0, 0)` and `(1, 1)` wi
 `1 / 2` each, up to `5 * (1 / 330078) * (330078 p) ^ (2 ^ l)`. -/
 theorem bell_towerM {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 330078) (l : ℕ)
     (ν : AdvNoise (noisy (towerM (Circuit.ofCSS CSSTower.bell) l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (fun x : Bool × Bool => if x.1 = x.2 then 1 / 2 else 0) ≤
+    totalVariationDistance ν.out (fun x : Bool × Bool => if x.1 = x.2 then 1 / 2 else 0) ≤
       5 * (1 / 330078 * (330078 * p) ^ (2 ^ l)) := by
   have h := towerM_ofCSS hp0 hp l ν hν
   rwa [CSSTower.bell_ideal, show Fintype.card CSSTower.bell.L = 5 from rfl, Nat.cast_ofNat]
@@ -1485,7 +1485,7 @@ the level `l` measurement-free Bacon–Shor simulation of `clsC` outputs `(1, 1)
 stochastic noise of rate `p`. -/
 theorem clsC_towerM {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 330078) (l : ℕ)
     (ν : AdvNoise (noisy (towerM clsC l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (fun x : Bool × Bool => if x = (true, true) then 1 else 0) ≤
+    totalVariationDistance ν.out (fun x : Bool × Bool => if x = (true, true) then 1 else 0) ≤
       6 * (1 / 330078 * (330078 * p) ^ (2 ^ l)) := by
   have h := towerM_statDist_le' clsC_detIn hp0 hp l ν hν
   rwa [clsC_ideal, show Fintype.card clsC.L = 6 from rfl, Nat.cast_ofNat] at h

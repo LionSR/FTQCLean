@@ -44,7 +44,7 @@ variable {ι K A : Type*} [Fintype ι] [DecidableEq ι] [CommRing K] [Fintype K]
 /-- The matrix of an element of a Pauli group is supported on the support of the element
 (Gottesman, Definition 1.9, p. 18, and Section 3.2, p. 45). -/
 theorem isSupportedOn_toMatrix (χ : AddChar A ℂ) (P : GenPauli ι φ) :
-    Matrix.IsSupportedOn (X := fun _ : ι => K) (toMatrix χ P) P.support := by
+    ManyBody.IsSupportedOn (X := fun _ : ι => K) (toMatrix χ P) P.support := by
   refine ⟨fun t s ⟨v, hv, hne⟩ => ?_, fun t s t' s' h1 h2 h3 h4 => ?_⟩
   · have hvx : P.x v = 0 := (by simpa [mem_support] using hv : P.x v = 0 ∧ P.z v = 0).1
     rw [toMatrix_apply, ite_eq_right]
@@ -69,7 +69,7 @@ theorem isSupportedOn_toMatrix (χ : AddChar A ℂ) (P : GenPauli ι φ) :
 support of the element is contained in it (Gottesman, Definition 1.9, p. 18). -/
 theorem isSupportedOn_toMatrix_iff (χ : AddChar A ℂ)
     (hψ : (χ.compAddMonoidHom φ).IsPrimitive) (P : GenPauli ι φ) (T : Finset ι) :
-    Matrix.IsSupportedOn (X := fun _ : ι => K) (toMatrix χ P) T ↔ P.support ⊆ T := by
+    ManyBody.IsSupportedOn (X := fun _ : ι => K) (toMatrix χ P) T ↔ P.support ⊆ T := by
   refine ⟨fun hM => ?_, fun h => (isSupportedOn_toMatrix χ P).mono h⟩
   have hPx : ∀ v ∉ T, P.x v = 0 := fun v hv => by
     by_contra hxv
@@ -110,7 +110,7 @@ theorem opWeight_toMatrix (χ : AddChar A ℂ) (hψ : (χ.compAddMonoidHom φ).I
 private theorem trace_toMatrix_mul_eq_zero_of_not_subset (χ : AddChar A ℂ)
     (hψ : (χ.compAddMonoidHom φ).IsPrimitive) {P : GenPauli ι φ} {T : Finset ι}
     (hP : ¬ P.support ⊆ T) {M : Matrix (ι → K) (ι → K) ℂ}
-    (hM : Matrix.IsSupportedOn (X := fun _ : ι => K) M T) :
+    (hM : ManyBody.IsSupportedOn (X := fun _ : ι => K) M T) :
     (toMatrix χ P * M).trace = 0 := by
   have htr : (toMatrix χ P * M).trace =
       χ P.phase * ∑ s : ι → K, χ (φ (P.z ⬝ᵥ s)) * M s (s + P.x) := by
@@ -167,7 +167,7 @@ operators supported on `T` (Gottesman, Corollary 2.5, p. 33). -/
 theorem span_toMatrix_support_subset [Finite A] (χ : AddChar A ℂ)
     (hψ : (χ.compAddMonoidHom φ).IsPrimitive) (T : Finset ι) :
     Submodule.span ℂ ((fun P : GenPauli ι φ => toMatrix χ P) '' {P | P.support ⊆ T}) =
-      Subalgebra.toSubmodule (supportedOperators (fun _ : ι => K) T).toSubalgebra := by
+      Subalgebra.toSubmodule (ManyBody.supportedOperators (fun _ : ι => K) T).toSubalgebra := by
   refine le_antisymm (Submodule.span_le.mpr ?_) fun M hM => ?_
   · rintro _ ⟨P, hP, rfl⟩
     exact (isSupportedOn_toMatrix χ P).mono hP
@@ -187,8 +187,8 @@ most `t` sites (Gottesman, Corollary 2.5 and the remark after it, pp. 33-34). -/
 theorem span_toMatrix_weight_le [Finite A] (χ : AddChar A ℂ)
     (hψ : (χ.compAddMonoidHom φ).IsPrimitive) (t : ℕ) :
     Submodule.span ℂ ((fun P : GenPauli ι φ => toMatrix χ P) '' {P | P.weight ≤ t}) =
-      siteErrors (fun _ : ι => K) t := by
-  unfold siteErrors
+      ManyBody.weightAtMostOperators (fun _ : ι => K) t := by
+  unfold ManyBody.weightAtMostOperators
   simp_rw [← span_toMatrix_support_subset (φ := φ) χ hψ, ← Submodule.span_iUnion,
     ← Set.image_iUnion]
   refine congrArg (Submodule.span ℂ) (congrArg _ ?_)
@@ -205,7 +205,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The matrix of a Pauli operator on qubits is supported on the support of the operator. -/
 theorem isSupportedOn_toMatrix (P : Pauli ι) :
-    Matrix.IsSupportedOn (X := fun _ : ι => F2) (toMatrix P) P.support :=
+    ManyBody.IsSupportedOn (X := fun _ : ι => F2) (toMatrix P) P.support :=
   GenPauli.isSupportedOn_toMatrix phaseChar P
 
 /-- The weight of a Pauli matrix on qubits is the weight of the Pauli operator. -/
@@ -215,14 +215,14 @@ theorem opWeight_toMatrix (P : Pauli ι) :
 
 /-- A Pauli matrix of weight at most `t` is an error on at most `t` qubits. -/
 theorem toMatrix_mem_siteErrors {P : Pauli ι} {t : ℕ} (h : P.weight ≤ t) :
-    toMatrix P ∈ siteErrors (fun _ : ι => F2) t :=
-  (isSupportedOn_toMatrix P).mem_siteErrors h
+    toMatrix P ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) t :=
+  (isSupportedOn_toMatrix P).mem_weightAtMostOperators h
 
 /-- The Pauli matrices of weight at most `t` span the errors on at most `t` qubits (Gottesman,
 Corollary 2.5 and the remark after it, pp. 33-34). -/
 theorem span_toMatrix_weight_le (t : ℕ) :
     Submodule.span ℂ (toMatrix '' {P : Pauli ι | P.weight ≤ t}) =
-      siteErrors (fun _ : ι => F2) t :=
+      ManyBody.weightAtMostOperators (fun _ : ι => F2) t :=
   GenPauli.span_toMatrix_weight_le phaseChar isPrimitive_phaseChar_toPhase t
 
 end Pauli
@@ -239,7 +239,8 @@ corrects the Pauli operators of weight at most `t` (Gottesman, Corollary 2.5, p.
 of the remark after it). -/
 theorem corrects_siteErrors_iff_genPauli (hχ : (χ.compAddMonoidHom φ).IsPrimitive)
     {Q : QCode (ι → K)} {t : ℕ} :
-    Corrects Q (siteErrors (fun _ : ι => K) t : Set (Matrix (ι → K) (ι → K) ℂ)) ↔
+    Corrects Q (ManyBody.weightAtMostOperators (fun _ : ι => K) t :
+        Set (Matrix (ι → K) (ι → K) ℂ)) ↔
       Corrects Q (GenPauli.toMatrix χ '' {P : GenPauli ι φ | P.weight ≤ t}) := by
   rw [← GenPauli.span_toMatrix_weight_le χ hχ, corrects_span_iff]
 
@@ -265,7 +266,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 Pauli operators of weight at most `t`
 (Gottesman, Corollary 2.5, p. 33, in the form of the remark after it). -/
 theorem corrects_siteErrors_iff_pauli {Q : QCode (ι → F2)} {t : ℕ} :
-    Corrects Q (siteErrors (fun _ : ι => F2) t : Set (Matrix (ι → F2) (ι → F2) ℂ)) ↔
+    Corrects Q (ManyBody.weightAtMostOperators (fun _ : ι => F2) t :
+        Set (Matrix (ι → F2) (ι → F2) ℂ)) ↔
       Corrects Q (Pauli.toMatrix '' {P : Pauli ι | P.weight ≤ t}) :=
   corrects_siteErrors_iff_genPauli Pauli.phaseChar Pauli.isPrimitive_phaseChar_toPhase
 

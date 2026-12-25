@@ -47,7 +47,7 @@ theorem sum_not_noFrac_mk_le [DecidableRel (clusterGraph HX G).Adj] {M t ΔG : �
     (hΔG : ∀ v, ((clusterGraph HX G).neighborFinset v).card ≤ ΔG) (hΔG1 : 1 ≤ ΔG) (ht1 : 1 ≤ t)
     {Ω : Type*} [Fintype Ω] [DecidableEq Ω] {w : Finset Ω → ℝ} {p : Ω → ℝ}
     (h : IsLocalStochastic w p) (v : Finset Ω → Q → F2) {ρ q₀ : ℝ} (hρ0 : 0 ≤ ρ)
-    (hρM : ρ ≤ q₀ ^ M) (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1)
+    (hρM : ρ ≤ q₀ ^ M) (hq₀0 : 0 ≤ q₀) (_hq₀1 : q₀ ≤ 1)
     (hr₀ : 2 * Real.exp 1 * (ΔG : ℝ) * q₀ < 1)
     (hv : ∀ A : Finset Q, ∑ Φ with ∀ x ∈ A, v Φ x ≠ 0, w Φ ≤ ρ ^ #A) :
     ∑ Φ with ¬ NoFrac HX G M t (mk (v Φ) ∅), w Φ ≤
@@ -76,8 +76,8 @@ theorem sum_not_noFrac_mk_le [DecidableRel (clusterGraph HX G).Adj] {M t ΔG : �
       positivity
   rw [← sum_push_filter w fin fun B => ¬ NoFrac HX G M t B]
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => hlaw.nonneg _)
-    (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G) (M := M)
-      hM hΔG hΔG1 ht1 hlaw (pow_nonneg hq₀0 _) hq₀0 hq₀1 le_rfl hr₀)
+    (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G) (k := M)
+      hM hΔG hΔG1 ht1 hlaw hq₀0 le_rfl hr₀)
   intro B hB
   simp only [mem_filter, mem_univ, true_and, NoFrac, not_forall, not_lt] at hB ⊢
   obtain ⟨C, h1, h2, h3⟩ := hB

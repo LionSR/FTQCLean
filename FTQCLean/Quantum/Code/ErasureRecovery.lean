@@ -102,7 +102,7 @@ abbrev Retained (S : Finset ι) := ∀ i : {i // i ∉ S}, X i
 
 /-- Put the retained sites first and the selected sites last. -/
 def erasureCut (S : Finset ι) : (∀ i, X i) ≃ Retained X S × Erased X S :=
-  (cut X S).trans (Equiv.prodComm _ _)
+  (ManyBody.cutEquiv X S).trans (Equiv.prodComm _ _)
 
 /-- Move only the erased sites past the reference, keeping all the other sites
 and the reference in a single first factor. -/
@@ -129,14 +129,16 @@ theorem isTP_resetSites (S : Finset ι) (b₀ : Erased X S) : (resetSites X S b�
     (KrausFamily.isTP_resetBasis b₀)).reindex _ _
 
 theorem resetSites_op (S : Finset ι) (b₀ : Erased X S) (i : (resetSites X S b₀).Index) :
-    (resetSites X S b₀).op i = placeOn S (Matrix.single b₀ i.2 1) := by
+    (resetSites X S b₀).op i = ManyBody.place S (Matrix.single b₀ i.2 1) := by
   change Unit × Erased X S at i
   ext a b
   change
-    (1 : Matrix (Retained X S) (Retained X S) ℂ) ((cut X S a).2) ((cut X S b).2) *
-      Matrix.single b₀ i.2 (1 : ℂ) ((cut X S a).1) ((cut X S b).1) =
-    Matrix.single b₀ i.2 (1 : ℂ) ((cut X S a).1) ((cut X S b).1) *
-      (1 : Matrix (Retained X S) (Retained X S) ℂ) ((cut X S a).2) ((cut X S b).2)
+    (1 : Matrix (Retained X S) (Retained X S) ℂ) ((ManyBody.cutEquiv X S a).2)
+        ((ManyBody.cutEquiv X S b).2) *
+      Matrix.single b₀ i.2 (1 : ℂ) ((ManyBody.cutEquiv X S a).1) ((ManyBody.cutEquiv X S b).1) =
+    Matrix.single b₀ i.2 (1 : ℂ) ((ManyBody.cutEquiv X S a).1) ((ManyBody.cutEquiv X S b).1) *
+      (1 : Matrix (Retained X S) (Retained X S) ℂ) ((ManyBody.cutEquiv X S a).2)
+        ((ManyBody.cutEquiv X S b).2)
   exact mul_comm _ _
 
 
@@ -249,21 +251,21 @@ theorem corrects_resetSites_iff {Q : QCode (∀ i, X i)} {S : Finset ι}
   rw [corrects_erasureOp_iff]
   have prod (a b : Register.Erased X S) :
       ((Register.resetSites X S b₀).op ((), a))ᴴ * (Register.resetSites X S b₀).op ((), b) =
-        placeOn S (Matrix.single a b 1) := by
-    have ha : (Register.resetSites X S b₀).op ((), a) = placeOn S (Matrix.single b₀ a 1) :=
+        ManyBody.place S (Matrix.single a b 1) := by
+    have ha : (Register.resetSites X S b₀).op ((), a) = ManyBody.place S (Matrix.single b₀ a 1) :=
       Register.resetSites_op X S b₀ ((), a)
-    have hb : (Register.resetSites X S b₀).op ((), b) = placeOn S (Matrix.single b₀ b 1) :=
+    have hb : (Register.resetSites X S b₀).op ((), b) = ManyBody.place S (Matrix.single b₀ b 1) :=
       Register.resetSites_op X S b₀ ((), b)
-    rw [ha, hb, placeOn_conjTranspose, ← placeOn_mul,
+    rw [ha, hb, ← ManyBody.place_conjTranspose, ← ManyBody.place_mul,
       conjTranspose_single, star_one, single_mul_single_same, mul_one]
   constructor
   · intro h A hA
-    refine IsSupportedOn.mem_of_placeOn_single_mem (fun a b => ?_) hA
+    refine IsSupportedOn.mem_of_place_single_mem (fun a b => ?_) hA
     rw [← prod a b]
     exact h _ ⟨_, rfl⟩ _ ⟨_, rfl⟩
   · rintro h _ ⟨⟨⟨⟩, a⟩, rfl⟩ _ ⟨⟨⟨⟩, b⟩, rfl⟩
     rw [prod a b]
-    exact h (isSupportedOn_placeOn _ _)
+    exact h (ManyBody.place_mem_supportedOperators _)
 
 end QCode
 

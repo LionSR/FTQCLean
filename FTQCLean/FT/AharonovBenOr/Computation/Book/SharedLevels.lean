@@ -168,9 +168,9 @@ theorem Corrects.statDist_encoded (hc : Corrects c q v) (hr : RecoveryRange c v)
     {σ : Act Q A A} (hσ : σ.PosSemidef) (ht : σ.trace = 1) (f : Wire B Q → O) (r : ℕ)
     {η : ℝ} (hη : 0 ≤ η)
     (ν : AdvNoise (encodedCircuit hc hr hk hp e hw hσ ht f r) I) (hν : ∀ l, ν.rate l ≤ η) :
-    statDist ν.out (born f (u.ideal.map σ)) ≤ Fintype.card J * bound m k η r := by
+    totalVariationDistance ν.out (born f (u.ideal.map σ)) ≤ Fintype.card J * bound m k η r := by
   obtain ⟨ν', he, h⟩ := hc.levelReduces hr hk hp e hw hσ ht f r hη ν hν
-  exact he ▸ ν'.statDist_out_ideal_le_card_mul h
+  exact he ▸ ν'.totalVariationDistance_out_ideal_le_card_mul h
 
 /-!
 ## The threshold of a code
@@ -203,7 +203,8 @@ theorem Corrects.statDist_encoded_thresholdRate (hc : Corrects c q v) (hr : Reco
     (hk₀ : k ≠ 0) (hm : k < m) {η : ℝ} (hη : 0 ≤ η)
     (ν : AdvNoise (encodedCircuit hc hr hk hp e hw hσ ht f r) I) (hν : ∀ l, ν.rate l ≤ η) :
     let p := thresholdRate (m.choose (k + 1) : ℝ) k
-    statDist ν.out (born f (u.ideal.map σ)) ≤ Fintype.card J * (p * (η / p) ^ (k + 1) ^ r) := by
+    totalVariationDistance ν.out (born f (u.ideal.map σ)) ≤ Fintype.card J * (p * (η / p) ^ (k + 1)
+        ^ r) := by
   refine (hc.statDist_encoded hr hk hp e hw hσ ht f r hη ν hν).trans_eq ?_
   rw [bound_eq, mul_pow_sum_eq_thresholdRate (Nat.cast_pos.mpr (Nat.choose_pos hm)) hk₀]
 

@@ -192,7 +192,7 @@ def two : Matrix (I → κ₂) κ₂ ℂ := paired E E
 def three : Matrix (I → κ₃) κ₃ ℂ := paired C.two E
 
 theorem fix_controls (u : κ₂) :
-    Matrix.piKron (fun _ : I => forwardMatrix (fixControls u)) * C.three =
+    Matrix.piKronecker (fun _ : I => forwardMatrix (fixControls u)) * C.three =
       C.three * forwardMatrix (fixControls u) := by
   refine transversal_perm _ _ fun x j => ?_
   obtain ⟨⟨a, b⟩, c⟩ := j
@@ -208,7 +208,7 @@ theorem fix_controls (u : κ₂) :
   decide
 
 theorem fix_target (w : κ) :
-    Matrix.piKron (fun _ : I => forwardMatrix (fixTarget w)) * C.three =
+    Matrix.piKronecker (fun _ : I => forwardMatrix (fixTarget w)) * C.three =
       C.three * forwardMatrix (fixTarget w) := by
   refine transversal_perm _ _ fun x j => ?_
   obtain ⟨⟨a, b⟩, c⟩ := j
@@ -218,7 +218,7 @@ theorem fix_target (w : κ) :
   rw [C.encode_shift, C.encode_add]
 
 theorem add_controls :
-    Matrix.piKron (fun _ : I => forwardMatrix addControls) * paired C.three C.two =
+    Matrix.piKronecker (fun _ : I => forwardMatrix addControls) * paired C.three C.two =
       paired C.three C.two * forwardMatrix addControls := by
   refine transversal_perm _ _ fun x j => ?_
   obtain ⟨⟨⟨a, b⟩, c⟩, y, z⟩ := j
@@ -234,7 +234,7 @@ theorem add_controls :
       E (fun i => (x i).1.2) c * E (fun i => (x i).2.1) (y + a)) * h₂
 
 theorem add_target :
-    Matrix.piKron (fun _ : I => forwardMatrix addTarget) * paired C.three E =
+    Matrix.piKronecker (fun _ : I => forwardMatrix addTarget) * paired C.three E =
       paired C.three E * forwardMatrix addTarget := by
   refine transversal_perm _ _ fun x j => ?_
   obtain ⟨⟨⟨a, b⟩, c⟩, z⟩ := j

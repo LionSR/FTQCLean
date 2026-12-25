@@ -29,9 +29,9 @@ noncomputable def localMatrix (a b : F2) : Matrix F2 F2 ℂ :=
 
 /-- The whole Pauli is precisely the tensor product of the prescribed one-site labels. -/
 theorem columns_matrix (v : Label) :
-    piKron (fun i => localMatrix (v.1 i) (v.2 i)) = Pauli.toMatrix (pauli v) := by
+    piKronecker (fun i => localMatrix (v.1 i) (v.2 i)) = Pauli.toMatrix (pauli v) := by
   ext t s
-  rw [piKron_apply, GenPauli.toMatrix_apply]
+  rw [piKronecker_apply, GenPauli.toMatrix_apply]
   simp only [pauli, xz, GenPauli.mul_x, GenPauli.mul_z, GenPauli.ofX_x, GenPauli.ofX_z,
     GenPauli.ofZ_x, GenPauli.ofZ_z, add_zero, zero_add, GenPauli.mul_phase, GenPauli.ofX_phase,
     GenPauli.ofZ_phase, zero_dotProduct, map_zero]
@@ -59,7 +59,7 @@ theorem hLayer_kraus (v : Label) (k : (hLayer v).Index) :
     (hLayer v).kraus KrausGate.ev k = Pauli.toMatrix (pauli v) * H := by
   unfold hLayer at k ⊢
   rw [Circuit.kraus_ofLayer, Layer.kraus_ofOnsite, ← columns_matrix]
-  exact (piKron_mul _ _).symm
+  exact (piKronecker_mul _ _).symm
 
 noncomputable def cxLayer (v w : Label) := Circuit.ofLayer
   (onsite fun i => (localMatrix (v.1 i) (v.2 i) ⊗ₖ localMatrix (w.1 i) (w.2 i)) * checkCX).layer
@@ -68,16 +68,16 @@ theorem cxLayer_kraus (v w : Label) (k : (cxLayer v w).Index) :
     (CNOT.reindex ((cxLayer v w).kraus KrausGate.ev k)).mulVecLin =
       (CNOT.errorOp (pauli v) (pauli w)).comp CNOT.U.mulVecLin := by
   unfold cxLayer at k ⊢
-  rw [Circuit.kraus_ofLayer, onsite_kraus, ← piKron_mul]
+  rw [Circuit.kraus_ofLayer, onsite_kraus, ← piKronecker_mul]
   change (CNOT.reindex (_ * _)).mulVecLin = _
   rw [CNOT.reindex, ← submatrix_mul_equiv _ _ _ CNOT.columns.symm _]
-  change (_ * CNOT.reindex (piKron fun _ : Wire => checkCX)).mulVecLin = _
+  change (_ * CNOT.reindex (piKronecker fun _ : Wire => checkCX)).mulVecLin = _
   rw [CNOT.ideal_matrix, Matrix.mulVecLin_mul]
   refine congrArg (fun f : CNOT.EndPair => f.comp CNOT.U.mulVecLin) ?_
   apply CNOT.product_ext
   intro x y
   rw [CNOT.error_product]
-  change (CNOT.reindex (piKron _) *ᵥ GateTeleportation.tensorBlock x y) = _
+  change (CNOT.reindex (piKronecker _) *ᵥ GateTeleportation.tensorBlock x y) = _
   rw [onsite_banks, CNOT.reindex, submatrix_mulVec_equiv]
   exact (congrArg (fun d : JointKet => d ∘ CNOT.columns.symm)
     (banks_product _ _ x y)).trans (by rw [columns_matrix, columns_matrix]; rfl)

@@ -812,14 +812,14 @@ and every injected magic state carries an error of order `p` (Section 13.2: inje
 fault-tolerant; distillation reduces it). -/
 theorem inj_statDist_le_of_advNoise {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2)
     (n : ℕ) (ν : AdvNoise (jnoisy M hσ n) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (A.adaptLaw (embed M.ι σ)) ≤
+    totalVariationDistance ν.out (A.adaptLaw (embed M.ι σ)) ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
         Fintype.card R * (37 * p) := by
   have hK : 327645 * p ≤ 1 / 2 := by
     rw [towerThreshold_eq] at hp
     linarith
   rw [← jnoisy_zero_ideal M hσ, ← redTo_out M hσ n ν]
-  refine (AdvNoise.statDist_out_ideal_le_sum_rate _).trans ?_
+  refine (AdvNoise.totalVariationDistance_out_ideal_le_sum_rate _).trans ?_
   obtain ⟨hC, hΩ⟩ := rate_reduceTower M hσ n ν hp0 (fun l _ => hν l) fun r => hν _
   have hc0 : 0 ≤ cRate n p := by
     rw [cRate_eq]
@@ -856,7 +856,7 @@ elsewhere), its controller decoding in time order, is within
 `|L| p_th (p / p_th) ^ (2 ^ n) + 37 |R| p` of the adaptive Born law of `A` on `σ`. -/
 theorem inj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2) (n : ℕ)
     (ν : AdvNoise (snoisy (jlevel M n).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * ((jlevel M n).toI σ).physLaw (ν.real i).val x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * ((jlevel M n).toI σ).physLaw (ν.real i).val x)
         (A.adaptLaw (embed M.ι σ)) ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
         Fintype.card R * (37 * p) := by
@@ -1062,7 +1062,8 @@ every local stochastic Pauli noise of rate at most `p` on all the locations of t
 theorem tInj_inj_statDist_le {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold / 2) (n : ℕ) (ν : AdvNoise (snoisy (jlevel tMagic n).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * ((jlevel tMagic n).toI rhoA).physLaw (ν.real i).val x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * ((jlevel tMagic n).toI rhoA).physLaw
+        (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
       8 * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) + 2 * (37 * p) := by
   have h := inj_statDist_le tMagic isDensity_rhoA hp0 hp n ν hν

@@ -397,7 +397,7 @@ theorem nativeHeadWithFault_controlled_firstSlice_of_lt (α : W) (ha : Function.
     (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : Spectators R I p)
     (y w : W) (bank : PreBank I p) :
     let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
-    ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
+    ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {j} ∧
       firstSlice p (PrivateRejectionFlags.prepareAndControl p (Spectators R I p)
         (zeroLabelCode α h₀ d) 1 *ᵥ (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ))
         s y w bank = E *ᵥ syndromeTarget D := by
@@ -410,8 +410,7 @@ theorem nativeHeadWithFault_controlled_firstSlice_of_lt (α : W) (ha : Function.
   obtain ⟨E, hE⟩ := nativeHeadWithFault_mulVec_of_lt (R := R) p α ha h₀ e hd j fault
   let A := headControlContraction p E C D j b y w
   let M := ManyBody.placeAt (X := fun _ : I => Dit) j A
-  have hM : M.IsSupportedOn {j} := by
-    change ManyBody.IsSupportedOn M {j}
+  have hM : ManyBody.IsSupportedOn M {j} := by
     exact (ManyBody.mem_supportedOperators_iff (X := fun _ : I => Dit)).mp
       (ManyBody.placeAt_mem_supportedOperators (X := fun _ : I => Dit) j A)
   let θ := nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ
@@ -472,7 +471,7 @@ theorem nativeHeadWithFault_controlled_firstSlice_of_lt (α : W) (ha : Function.
       ring
     · have hz : T aOld = 0 := ite_eq_right haOld
       simp [hz]
-  · refine ⟨0, Matrix.IsSupportedOn.zero _, ?_⟩
+  · refine ⟨0, ManyBody.IsSupportedOn.zero _, ?_⟩
     rw [Matrix.zero_mulVec]
     funext x
     exact ite_eq_right hb
@@ -484,7 +483,7 @@ theorem beforeTailWithHeadFault_firstSlice_of_lt (α : W) (ha : Function.Injecti
     (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : Spectators R I p)
     (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
+    ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {j} ∧
       firstSlice p (beforeTailWithHeadFault p α ha h₀ e j fault *ᵥ ψ) s y w bank =
         E *ᵥ syndromeTarget C := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
@@ -507,7 +506,7 @@ theorem beforeTailWithHeadFault_firstSlice (α : W) (ha : Function.Injective α)
     (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (s : Spectators R I p)
     (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
+    ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {j} ∧
       firstSlice p (beforeTailWithHeadFault p α ha h₀ e j fault *ᵥ ψ) s y w bank =
         E *ᵥ syndromeTarget C := by
   exact beforeTailWithHeadFault_firstSlice_of_lt p α ha h₀ e (by omega) j fault ψ s y w bank
@@ -548,7 +547,7 @@ theorem factoryWithHeadFault_accepted (α : W) (ha : Function.Injective α)
       (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) :
     let C := zeroLabelCode α h₀ d
     let D := reedSolomon α (2 * d + 1)
-    ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
+    ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {j} ∧
       (fun x => (factoryWithHeadFault p α ha h₀ e j fault 0 *ᵥ ψ)
         (keepEmbedding p (C : Set W) (D : Set W) (tailLayout p ((((s, x), y), w), bank)))) =
           E *ᵥ syndromeTarget C.toAddSubgroup := by

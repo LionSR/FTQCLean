@@ -117,7 +117,7 @@ theorem pull_fixed {N : Device Q A B} (hn : N.IsTP) {t : Finset B} {z : Wire B Q
       ?_ ?_ ?_ ?_ hm
     · rintro _ ⟨X, hx, rfl⟩
       rw [← bank_one]
-      simp only [bank, Matrix.piKron_apply, ← Finset.prod_mul_distrib]
+      simp only [bank, Matrix.piKronecker_apply, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun b _ => ?_
       by_cases hb : b ∈ t
       · rw [hx b (not_not.mpr hb), Matrix.one_apply_eq, one_mul]

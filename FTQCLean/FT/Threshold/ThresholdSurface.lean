@@ -74,7 +74,7 @@ is at most `r k`. -/
 def ToleratesProfile (I : Type*) [Fintype I] (N : ∀ k, NoisyCircuit (Loc k) Out)
     (kind : ∀ k, Loc k → K) (r : K → ℝ) : Prop :=
   ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (N l) I,
-    (∀ L, ν.rate L ≤ r (kind l L)) → statDist ν.out (N 0).ideal ≤ ε
+    (∀ L, ν.rate L ≤ r (kind l L)) → totalVariationDistance ν.out (N 0).ideal ≤ ε
 
 /-- **The threshold region** (Gottesman, Section 10.3: "a surface in the 4-dimensional space of
 error rates `(p_P, p_G, p_S, p_M)`"): the nonnegative rate profiles the tower tolerates. Its
@@ -263,7 +263,7 @@ theorem toleratesProfile_of_insideThresholdSurface [Finite (Loc 0)]
   refine ⟨l₀, fun l hl ν hν => ?_⟩
   obtain ⟨ν₀, hout, hrate⟩ := exists_advNoise_zero_of_profileReduces hmaps hred l x hx ν hν
   rw [← hout]
-  exact ν₀.statDist_out_ideal_le_sum_rate.trans
+  exact ν₀.totalVariationDistance_out_ideal_le_sum_rate.trans
     ((sum_le_sum fun L _ => hrate L).trans (hl₀ l hl))
 
 end Flow

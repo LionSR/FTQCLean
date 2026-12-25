@@ -388,7 +388,7 @@ def sector (n : ℕ) (s : ZMod 2) : JointOp n R :=
   Matrix.diagonal fun a => if parity 2 a.2 = s then 1 else 0
 
 def SectorLocal (D : Finset (Index n)) (s : ZMod 2) (B : JointOp n R) : Prop :=
-  ∃ E : DataOp n, Matrix.IsSupportedOn (X := fun _ => ZMod 2) E D ∧
+  ∃ E : DataOp n, ManyBody.IsSupportedOn (X := fun _ => ZMod 2) E D ∧
     B * sector R n s = ((1 : Matrix R R ℂ) ⊗ₖ E) * sector R n s
 
 theorem masked_apply (w v r : Bits n) (a b : Joint n R) :
@@ -422,7 +422,7 @@ theorem factor_eq (w v r x : Bits n) (t : ZMod 2) :
 
 theorem supported_diagonal (D : Finset (Index n)) (f : Bits n → ℂ)
     (hf : ∀ x y, (∀ i ∈ D, x i = y i) → f x = f y) :
-    Matrix.IsSupportedOn (X := fun _ => ZMod 2) (Matrix.diagonal f) D := by
+    ManyBody.IsSupportedOn (X := fun _ => ZMod 2) (Matrix.diagonal f) D := by
   constructor
   · rintro x y ⟨i, _, hi⟩
     exact Matrix.diagonal_apply_ne _ (fun h => hi (congrFun h i))
@@ -485,7 +485,7 @@ variable {R : Type} [Fintype R] [DecidableEq R]
 variable {D : Finset (Index n)} {s : ZMod 2} {B : JointOp n R}
 
 theorem SectorLocal.post (h : SectorLocal R D s B) (A : DataOp n)
-    (hA : Matrix.IsSupportedOn (X := fun _ => ZMod 2) A D) :
+    (hA : ManyBody.IsSupportedOn (X := fun _ => ZMod 2) A D) :
     SectorLocal R D s (((1 : Matrix R R ℂ) ⊗ₖ A) * B) := by
   obtain ⟨E, hE, h⟩ := h
   refine ⟨A * E, hA.mul hE, ?_⟩
@@ -495,7 +495,7 @@ def sectorSpace (R : Type) [Fintype R] [DecidableEq R] (D : Finset (Index n)) (s
     Submodule ℂ (JointOp n R) where
   carrier := {A | SectorLocal R D s A}
   zero_mem' := by
-    refine ⟨0, Matrix.IsSupportedOn.zero D, ?_⟩
+    refine ⟨0, ManyBody.IsSupportedOn.zero D, ?_⟩
     rw [Matrix.kronecker_zero]
   add_mem' := by
     rintro A B ⟨E, hE, hA⟩ ⟨G, hG, hB⟩

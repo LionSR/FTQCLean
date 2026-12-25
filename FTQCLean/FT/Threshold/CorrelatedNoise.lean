@@ -79,8 +79,8 @@ with rates `p`, then it is within `(2 * c + 1) * ε` of `g` under correlated noi
 a realization without faults. -/
 theorem statDist_out_le (ν : CorrelatedNoise N I c p) (hp₀ : ∀ l, 0 ≤ p l) (hp₁ : ∀ l, p l ≤ 1)
     (h₀ : Nonempty (N.Real ∅)) {g : Out → ℝ} (hg : IsProbDist g)
-    (h : ∀ ν : AdvNoise N (Finset Loc), ν.rate = p → statDist ν.out g ≤ ε) :
-    statDist ν.out g ≤ (2 * c + 1) * ε := by
+    (h : ∀ ν : AdvNoise N (Finset Loc), ν.rate = p → totalVariationDistance ν.out g ≤ ε) :
+    totalVariationDistance ν.out g ≤ (2 * c + 1) * ε := by
   obtain ⟨r⟩ := h₀
   refine statDist_dominated_le (π := ν.path) (W := faultWeight p) (sum_faultWeight p) ν.w_nonneg
     ν.w_sum (zero_le_one.trans ν.one_le) ν.sum_path_le
@@ -110,7 +110,7 @@ theorem statDist_out_le (ν : CorrelatedNoise N I c p) (hp₀ : ∀ l, 0 ≤ p l
           (monotone_filter_right _ fun Φ _ (hS : S ⊆ (run Φ).1) => hS.trans (hs Φ))
           fun Φ _ _ => faultWeight_nonneg hp₀ hp₁ Φ).trans
         ((isLocalStochastic_faultWeight hp₀ hp₁).sum_superset_le S) }
-  refine le_of_eq_of_le (congrArg (statDist · g) ?_) (h μ rfl)
+  refine le_of_eq_of_le (congrArg (totalVariationDistance · g) ?_) (h μ rfl)
   funext o
   exact sum_congr rfl fun Φ _ => congrArg _ (congrFun (hr Φ) o).symm
 

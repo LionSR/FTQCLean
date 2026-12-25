@@ -5,7 +5,9 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Crypto.BB84Classical
 import FTQCLean.Quantum.EntanglementDistillation
-import FTQCLean.Quantum.Channel.Operations
+import QICLean.ManyBody.Sites.Product.ProductFamily
+import QICLean.Channel.KrausMap.KrausFamilyComp
+import QICLean.Channel.KrausMap.KrausFamilyMixture
 import QICLean.Analysis.TraceNorm.PureStateTraceDistance
 
 /-!

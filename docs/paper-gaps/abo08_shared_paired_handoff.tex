@@ -1,0 +1,44 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Two consecutive native SUM handoffs with an overlap}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\paragraph{Two consecutive native SUM handoffs with an overlap.}
+Use one original injective clock consisting of three stages, each
+an incoming recovery pair followed by an addressed SUM. Aharonov--Ben-Or \S7.1--7.2 use a preceding recovery followed
+by a gate as the ordinary working-period unit. The extended
+windows here, used to certify the outgoing handoff, are not
+two independent ordinary rectangles. The
+first and second windows use stages (1,2) and (2,3) respectively.
+The first window's outgoing recovery and the second window's
+incoming recovery match at the level of occurrence tags, selected
+physical histories, and masks on the same fault draw. The middle
+instrument is not applied twice. Its actual output and private
+records feed the next SUM. If both full-window tests pass, the
+fixed branch is in the outgoing recorded Weyl span of the ideal
+composition of the two SUMs. The mixed Gram sum is preserved
+on all draws, including failed ones, when the second native gate
+pattern depends on the earlier branch labels.
+
+For a separate right-first counting test, the later window keeps
+its whole search region and the earlier window keeps only its
+nonoverlapping first stage. If these two retained-region tests
+both fail, native headroom \(r\) and \(s\) require at least
+\(r+1\) and \(s+1\) marks in disjoint physical subsets of the
+same draw. Thus the joint probability is bounded by the product
+of their two binomial witness budgets with total fault order
+\(r+s+2\). This is a joint-law witness bound, not an independence
+assumption or a justification for replacing a failed physical
+instrument by an ideal one. In particular, passing a truncated
+test does not assert the full original window's quantum action
+was good. A general truncated bad-rectangle replacement rule,
+all noisy factories and recursive universal level reduction remain
+open for the published threshold theorem.
+
+\end{document}

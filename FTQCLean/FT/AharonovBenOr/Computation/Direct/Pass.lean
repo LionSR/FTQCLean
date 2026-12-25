@@ -128,23 +128,23 @@ theorem beside_inner {X Y : Type} [Fintype X] [Fintype Y] [DecidableEq I]
 
 omit [DecidableEq I] in
 theorem shift_apply [DecidableEq I] (d : Wd) (φ : Matrix (I → κ × κ) Unit ℂ) (y : I → κ × κ) :
-    (Matrix.piKron (fun i => bothShift (d i)) * φ) y () =
+    (Matrix.piKronecker (fun i => bothShift (d i)) * φ) y () =
       φ (fun i => ((y i).1 + d i, (y i).2 + d i)) () := by
   rw [Matrix.mul_apply, Finset.sum_eq_single fun i => ((y i).1 + d i, (y i).2 + d i)]
-  · rw [Matrix.piKron_apply, prod_eq_one, one_mul]
+  · rw [Matrix.piKronecker_apply, prod_eq_one, one_mul]
     intro i _
     exact ite_eq_left rfl
   · intro z _ hz
     obtain ⟨i, hi⟩ := Function.ne_iff.mp hz
-    rw [Matrix.piKron_apply, prod_eq_zero (mem_univ i), zero_mul]
+    rw [Matrix.piKronecker_apply, prod_eq_zero (mem_univ i), zero_mul]
     exact ite_eq_right hi
   simp
 
 omit [DecidableEq I] in
 theorem beside_mul {X Y : Type} [Fintype X] [Fintype Y] [DecidableEq I]
     (E : I → Matrix X X ℂ) (F : I → Matrix Y Y ℂ) (A : Matrix (I → X) J ℂ)
-    (φ : Matrix (I → Y) Unit ℂ) : Matrix.piKron (fun i => E i ⊗ₖ F i) * besideFresh A φ =
-      besideFresh (Matrix.piKron E * A) (Matrix.piKron F * φ) :=
+    (φ : Matrix (I → Y) Unit ℂ) : Matrix.piKronecker (fun i => E i ⊗ₖ F i) * besideFresh A φ =
+      besideFresh (Matrix.piKronecker E * A) (Matrix.piKronecker F * φ) :=
   (zip_apply E F A _).symm
 
 /-- The coupling with a good source has no effect on the expectation values off `s`. -/
@@ -152,15 +152,15 @@ theorem coupled_same {ι β : Type} [Fintype ι] [Fintype β] {V : Matrix Wd J �
     (hV : SupportedRows C V) {B : ι → Matrix Wd J ℂ} (hB : Same s B V)
     {φ : β → Matrix (I → κ × κ) Unit ℂ} (hφ : ∀ b, Fair C s (φ b)) (h1 : ∑ b, (φ b)ᴴ * φ b = 1)
     {x : I → Matrix κ κ ℂ} (hx : ∀ i ∈ s, x i = 1) :
-    ∑ a, ∑ b, (besideFresh (B a) (φ b))ᴴ * (Matrix.piKron fun i =>
+    ∑ a, ∑ b, (besideFresh (B a) (φ b))ᴴ * (Matrix.piKronecker fun i =>
       (forwardMatrix (sumTwo p))ᴴ * (x i ⊗ₖ (1 : Matrix (κ × κ) (κ × κ) ℂ)) *
-        forwardMatrix (sumTwo p)) * besideFresh (B a) (φ b) = Vᴴ * Matrix.piKron x * V := by
-  let g (d : Wd) : ℂ := ∑ b, ((φ b)ᴴ * (Matrix.piKron (fun i => bothShift (d i)) * φ b)) () ()
-  let m (d : Wd) : Matrix Wd Wd ℂ := Matrix.piKron fun i => shiftPart (d i) (x i)
-  have hsum : ∑ d, m d = Matrix.piKron x := by
+        forwardMatrix (sumTwo p)) * besideFresh (B a) (φ b) = Vᴴ * Matrix.piKronecker x * V := by
+  let g (d : Wd) : ℂ := ∑ b, ((φ b)ᴴ * (Matrix.piKronecker (fun i => bothShift (d i)) * φ b)) () ()
+  let m (d : Wd) : Matrix Wd Wd ℂ := Matrix.piKronecker fun i => shiftPart (d i) (x i)
+  have hsum : ∑ d, m d = Matrix.piKronecker x := by
     rw [tensor_total fun i d => shiftPart d (x i)]
     simp only [shift_sum]
-  have hT (T : Matrix Wd J ℂ) : ∑ b, (besideFresh T (φ b))ᴴ * (Matrix.piKron fun i =>
+  have hT (T : Matrix Wd J ℂ) : ∑ b, (besideFresh T (φ b))ᴴ * (Matrix.piKronecker fun i =>
       (forwardMatrix (sumTwo p))ᴴ * (x i ⊗ₖ (1 : Matrix (κ × κ) (κ × κ) ℂ)) *
         forwardMatrix (sumTwo p)) * besideFresh T (φ b) = ∑ d, g d • (Tᴴ * m d * T) := by
     simp only [coupled_sum]
@@ -177,7 +177,7 @@ theorem coupled_same {ι β : Type} [Fintype ι] [Fintype β] {V : Matrix Wd J �
   · rw [hB (fun i => shiftPart (d i) (x i)) fun i hi => ?_]
     · by_cases hdC : d ∈ C
       · have : g d = 1 := by
-          have h : ∀ b, Matrix.piKron (fun i => bothShift (d i)) * φ b = φ b := by
+          have h : ∀ b, Matrix.piKronecker (fun i => bothShift (d i)) * φ b = φ b := by
             intro b
             ext y ⟨⟩
             rw [shift_apply, (hφ b).2 d hdC hds]
@@ -196,7 +196,7 @@ theorem coupled_same {ι β : Type} [Fintype ι] [Fintype β] {V : Matrix Wd J �
               by_contra! hn
               exact hdC (by rw [← funext hn]; exact C.sub_mem hu hv)
             rw [show m d u v = 0 from ?_, mul_zero, zero_mul]
-            refine (Matrix.piKron_apply _ _ _).trans (prod_eq_zero (mem_univ i) ?_)
+            refine (Matrix.piKronecker_apply _ _ _).trans (prod_eq_zero (mem_univ i) ?_)
             exact ite_eq_right hi
           rw [Matrix.conjTranspose_apply, hV u hu, star_zero, zero_mul, zero_mul]
         rw [hV v hv, mul_zero]
@@ -208,7 +208,7 @@ theorem coupled_same {ι β : Type} [Fintype ι] [Fintype β] {V : Matrix Wd J �
   obtain ⟨i, hi, hne⟩ := hds
   have : m d = 0 := by
     ext u v
-    refine (Matrix.piKron_apply _ _ _).trans (prod_eq_zero (mem_univ i) ?_)
+    refine (Matrix.piKronecker_apply _ _ _).trans (prod_eq_zero (mem_univ i) ?_)
     rw [hx i hi, shiftPart, Matrix.of_apply, Matrix.one_apply]
     split
     · rw [ite_eq_right]
@@ -225,8 +225,8 @@ theorem same_near {ι : Type} [Fintype ι] {V : Matrix Wd J ℂ} (hV : Supported
   classical
   by_contra hn
   let x : I → Matrix κ κ ℂ := fun i => if i ∈ s then 1 else Matrix.single (y i) (y i) 1
-  have hx (u v : Wd) : Matrix.piKron x u v = if u = v ∧ Agrees s u y then 1 else 0 := by
-    rw [Matrix.piKron_apply]
+  have hx (u v : Wd) : Matrix.piKronecker x u v = if u = v ∧ Agrees s u y then 1 else 0 := by
+    rw [Matrix.piKronecker_apply]
     split
     · rename_i h
       refine prod_eq_one fun i _ => ?_
@@ -248,7 +248,7 @@ theorem same_near {ι : Type} [Fintype ι] {V : Matrix Wd J ℂ} (hV : Supported
     · simp only [x, ite_eq_left hi, Matrix.one_apply_ne hne]
     simp only [x, ite_eq_right hi, Matrix.single_apply]
     exact ite_eq_right fun h => hne (h.1.symm.trans h.2)
-  have key (T : Matrix Wd J ℂ) : (Tᴴ * Matrix.piKron x * T) j j =
+  have key (T : Matrix Wd J ℂ) : (Tᴴ * Matrix.piKronecker x * T) j j =
       ∑ u, if Agrees s u y then ((‖T u j‖ ^ 2 : ℝ) : ℂ) else 0 := by
     rw [Matrix.mul_apply]
     refine sum_congr rfl fun v _ => ?_

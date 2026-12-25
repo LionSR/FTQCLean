@@ -17,7 +17,7 @@ open Steane713.Syndrome.HadamardRect
 
 namespace Steane713.Ancilla.Preparation.Nested
 
-noncomputable def frameMatrix (E : Frames) := piKron fun j => Pauli.toMatrix (E j)
+noncomputable def frameMatrix (E : Frames) := piKronecker fun j => Pauli.toMatrix (E j)
 
 theorem frames_matrix (E : Frames) (v : Vector) : frameMatrix E *ᵥ v = applyFrames E v := by
   funext u
@@ -29,7 +29,7 @@ theorem frames_matrix (E : Frames) (v : Vector) : frameMatrix E *ᵥ v = applyFr
     by_cases h : x = t-P.x <;> simp [Pauli.toMatrix_apply,coefficient,eq,h]
   have row (x : Words) : frameMatrix E u x =
       if x = pre then ∏ j, coefficient (E j) (u j) else 0 := by
-    simp only [frameMatrix,piKron_apply,localRow,Fintype.prod_ite_zero,
+    simp only [frameMatrix,piKronecker_apply,localRow,Fintype.prod_ite_zero,
       funext_iff (f := x) (g := pre),pre]
     congr
   simp [mulVec,dotProduct,row,ite_mul,applyFrames,pre]
@@ -40,16 +40,16 @@ theorem recover_frames (E : Frames) (v : Vector)
     (small : ∀ j, (normal (E j)).val = Pauli.scalar (E j).phase) :
     frameMatrix (recovery fun j => syndromeOf (E j)) *ᵥ applyFrames E v =
       (∏ j, Pauli.phaseChar (E j).phase) • v := by
-  rw [← frames_matrix,mulVec_mulVec,frameMatrix,frameMatrix,piKron_mul]
+  rw [← frames_matrix,mulVec_mulVec,frameMatrix,frameMatrix,piKronecker_mul]
   have localEq (j : Wire) := congrArg Pauli.toMatrix (small j)
   change ∀ j, Pauli.toMatrix ((representative (syndromeOf (E j)))⁻¹ * E j) = _ at localEq
   simp only [map_mul,Pauli.toMatrix_scalar,← Pauli.phaseChar_apply] at localEq
   simp only [recovery,localEq]
-  have mat : (piKron fun j => Pauli.phaseChar (E j).phase • (1 : Matrix Word Word ℂ)) =
+  have mat : (piKronecker fun j => Pauli.phaseChar (E j).phase • (1 : Matrix Word Word ℂ)) =
       (∏ j, Pauli.phaseChar (E j).phase) • (1 : Matrix Words Words ℂ) := by
     ext x y
-    simp only [piKron_apply,Matrix.smul_apply,smul_eq_mul,prod_mul_distrib]
-    exact congrArg (_ * ·) (congrFun (congrFun (piKron_one (X := fun _ : Wire => Word)) x) y)
+    simp only [piKronecker_apply,Matrix.smul_apply,smul_eq_mul,prod_mul_distrib]
+    exact congrArg (_ * ·) (congrFun (congrFun (piKronecker_one (ι := fun _ : Wire => Word)) x) y)
   rw [mat,Matrix.smul_mulVec,one_mulVec]
 
 /-- Fixed-sector recovery is a comparison on the output, with no extra

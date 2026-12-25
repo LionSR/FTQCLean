@@ -338,7 +338,7 @@ theorem Simulation.joint_digits {u : Net K J A B} {v : Net G I A B}
   have hμ : 0 < min ε 1 := lt_min he zero_lt_one
   intro Ω _ law hb e
   obtain ⟨ht, hδ⟩ := hg Ω law hb e
-  refine ⟨ht, (statDist_triangle _ (expected v x f) _).trans ?_⟩
+  refine ⟨ht, (totalVariationDistance_triangle _ (expected v x f) _).trans ?_⟩
   refine (add_le_add hδ (source_error u v h.translation.close hμ.le x f)).trans ?_
   rw [← volume_eq v h.translation.numbered, h.depth_eq]
   have hp := bound_at_depth m (volume v) (by decide : 0 < 1)

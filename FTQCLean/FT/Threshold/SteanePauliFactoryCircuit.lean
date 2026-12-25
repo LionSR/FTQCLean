@@ -29,7 +29,7 @@ noncomputable def readLayer (v : Label) : Layer geometry KrausGate PairSystem (f
 
 private theorem readLayer_matrix (v : Label) (k : (readLayer v).Index) :
     (readLayer v).kraus KrausGate.ev k =
-      measureLayer.kraus KrausGate.ev k * piKron (detectorOp v) := by
+      measureLayer.kraus KrausGate.ev k * piKronecker (detectorOp v) := by
   rw [show (readLayer v).kraus KrausGate.ev k = _ from
     Layer.kraus_ofOnsite (Γ := geometry) KrausGate.ev (noisyDetector v) k,
     show measureLayer.kraus KrausGate.ev k = _ from
@@ -88,10 +88,10 @@ theorem detector_kraus (v : Label) (p : (detectorCircuit v).Index) :
   rw [Matrix.col_mul_eq_mulVec_col, init_ket, Circuit.kraus_comp KrausGate.ev body last,
     ← Matrix.mulVec_mulVec, Circuit.kraus_ofLayer, readLayer_matrix, ← Matrix.mulVec_mulVec,
     measure_run q.2.1]
-  change read (raw q.2.1) (piKron (detectorOp v) *ᵥ (body.kraus KrausGate.ev q.1 *ᵥ _)) = _
-  rw [body_run q.1, show piKron (detectorOp v) = _ from
+  change read (raw q.2.1) (piKronecker (detectorOp v) *ᵥ (body.kraus KrausGate.ev q.1 *ᵥ _)) = _
+  rw [body_run q.1, show piKronecker (detectorOp v) = _ from
     onsite_banks (fun _ => 1) (fun i => localMatrix (v.1 i) (v.2 i)), banks_product,
-    columns_matrix, Matrix.piKron_one, one_mulVec, detectorFactory_eq]
+    columns_matrix, Matrix.piKronecker_one, one_mulVec, detectorFactory_eq]
   funext x
   exact mul_comm ..
 

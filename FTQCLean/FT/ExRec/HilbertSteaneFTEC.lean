@@ -212,9 +212,9 @@ theorem dite_choose {X : Type} {ι : α → β} (hι : Function.Injective ι) (g
 /-- **Product operators placed on the image.** -/
 theorem liftI_piKron {ι : α → β} (hι : Function.Injective ι)
     (K : α → Matrix F2 F2 ℂ) :
-    liftI ι (piKron K) = piKron fun b => if h : ∃ a, ι a = b then K h.choose else 1 := by
+    liftI ι (piKronecker K) = piKronecker fun b => if h : ∃ a, ι a = b then K h.choose else 1 := by
   ext σ τ
-  simp only [liftI, Matrix.of_apply, piKron_apply]
+  simp only [liftI, Matrix.of_apply, piKronecker_apply]
   rw [← Finset.prod_compl_mul_prod (s := univ.image ι)]
   have himg : ∏ b ∈ univ.image ι, (if h : ∃ a, ι a = b then K h.choose else 1) (σ b) (τ b) =
       ∏ a, K a (σ (ι a)) (τ (ι a)) := by
@@ -240,8 +240,8 @@ theorem liftI_piKron {ι : α → β} (hι : Function.Injective ι)
 
 theorem liftI_piKron_ite [DecidableEq α] {ι : α → β} (hι : Function.Injective ι) (S : Finset α)
     (B : β → Matrix F2 F2 ℂ) :
-    (piKron fun b => if b ∈ S.map ⟨ι, hι⟩ then B b else 1) =
-      liftI ι (piKron fun a => if a ∈ S then B (ι a) else 1) := by
+    (piKronecker fun b => if b ∈ S.map ⟨ι, hι⟩ then B b else 1) =
+      liftI ι (piKronecker fun a => if a ∈ S then B (ι a) else 1) := by
   rw [liftI_piKron hι]
   congr 1
   funext b
@@ -259,11 +259,12 @@ theorem liftI_piKron_ite [DecidableEq α] {ι : α → β} (hι : Function.Injec
 
 theorem isSupportedOn_liftI {ι : α → β} (hι : Function.Injective ι)
     {M : Matrix (α → F2) (α → F2) ℂ}
-    {S : Finset α} (hM : M.IsSupportedOn S) : (liftI ι M).IsSupportedOn (S.map ⟨ι, hι⟩) := by
+    {S : Finset α} (hM : ManyBody.IsSupportedOn M S) : ManyBody.IsSupportedOn (liftI ι M) (S.map ⟨ι,
+        hι⟩) := by
   classical
   have h := mem_span_piKron_of_isSupportedOn hM
   have h2 : liftI ι M ∈ Submodule.span ℂ (Set.range fun B : β → Matrix F2 F2 ℂ =>
-      piKron fun b => if b ∈ S.map ⟨ι, hι⟩ then B b else 1) := by
+      piKronecker fun b => if b ∈ S.map ⟨ι, hι⟩ then B b else 1) := by
     refine mem_of_span_of_linear (liftI ι) (liftI_add ι) (liftI_smul ι) h ?_
     rintro _ ⟨B, rfl⟩
     refine Submodule.subset_span ⟨fun b => if h : ∃ a, ι a = b then B h.choose else 1, ?_⟩
@@ -272,7 +273,7 @@ theorem isSupportedOn_liftI {ι : α → β} (hι : Function.Injective ι)
     congr 2
     funext a
     rw [dite_choose hι B 1 a]
-  rw [← supportedOperators_eq_span_piKron] at h2
+  rw [HilbertMB.SteaneCh.span_range_piKronecker_ite] at h2
   exact h2
 
 end LiftI
@@ -529,11 +530,11 @@ theorem liftI_blk_colOp (c : Fin 3) (f : (Fin 7 → F2) → ℂ) (y : Fin 7 → 
     | rw [ite_eq_right (fun h => h1 (hoff.1 h).1), ite_eq_right (fun h => h1 h.2), zero_mul]
 
 theorem kr_piKron_one (A : Fin 3 × Fin 7 → Matrix F2 F2 ℂ) :
-    kr (piKron A) 1 = piKron (Sum.elim A fun _ => 1) := by
-  rw [piKron_ECQ, Sum.elim_comp_inl, Sum.elim_comp_inr, piKron_one]
+    kr (piKronecker A) 1 = piKronecker (Sum.elim A fun _ => 1) := by
+  rw [piKron_ECQ, Sum.elim_comp_inl, Sum.elim_comp_inr, piKronecker_one]
 
 theorem liftI_blk_onQ (c : Fin 3) (q : Fin 7) (e : Matrix F2 F2 ℂ) :
-    liftI (blkι c) (piKron (Function.update (fun _ => 1) q e)) = kr (onQ (c, q) e) 1 := by
+    liftI (blkι c) (piKronecker (Function.update (fun _ => 1) q e)) = kr (onQ (c, q) e) 1 := by
   rw [liftI_piKron (blkι_injective c), onQ, kr_piKron_one]
   congr 1
   funext b
@@ -559,12 +560,13 @@ theorem liftI_blk_onQ (c : Fin 3) (q : Fin 7) (e : Matrix F2 F2 ℂ) :
 
 theorem onQ7_mul_colOp (q : Fin 7) (e : Matrix F2 F2 ℂ) (f : (Fin 7 → F2) → ℂ)
     (y : Fin 7 → F2) :
-    piKron (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) q e) * colOp f y =
+    piKronecker (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) q e) * colOp f y =
       colOp (actQ q e f) y := by
-  have hE : Matrix.IsSupportedOn (X := fun _ : Fin 7 => F2)
-      (piKron (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) q e)) {q} := by
+  have hE : ManyBody.IsSupportedOn (X := fun _ : Fin 7 => F2)
+      (piKronecker (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) q e)) {q} := by
     rw [piKron_update_eq_ite]
-    exact Matrix.isSupportedOn_piKron_ite _ _
+    exact (show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ _ then _ else 1) _ from
+        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
   ext d d'
   rw [Matrix.mul_apply, sum_eq_sum_update _ d q (fun u hu j hj => by
     by_contra hne
@@ -573,7 +575,7 @@ theorem onQ7_mul_colOp (q : Fin 7) (e : Matrix F2 F2 ℂ) (f : (Fin 7 → F2) �
   by_cases hd : d' = y
   · simp only [ite_eq_left hd]
     refine Finset.sum_congr rfl fun z _ => ?_
-    rw [piKron_update_apply, Finset.prod_eq_one (fun j hj => by
+    rw [piKronecker_update_apply, Finset.prod_eq_one (fun j hj => by
       have hjq : j ≠ q := by simpa using hj
       rw [Function.update_of_ne hjq]
       exact Matrix.one_apply_eq _), mul_one, Function.update_self]
@@ -617,7 +619,7 @@ theorem liftI_blk_mem (c : Fin 3) {M : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ}
 
 theorem onQ_one (s : Fin 3 × Fin 7) : onQ s 1 = 1 := by
   rw [onQ, show Function.update (fun _ : Fin 3 × Fin 7 => (1 : Matrix F2 F2 ℂ)) s 1 = fun _ => 1
-    from Function.update_eq_self _ _, piKron_one]
+    from Function.update_eq_self _ _, piKronecker_one]
 
 theorem liftI_blk_mem_ideal (c : Fin 3) {M : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ}
     (hM : M ∈ colSub (Submodule.span ℂ {sxInd})) :
@@ -645,11 +647,11 @@ theorem hadM_mul_self : hadM * hadM = 1 := by
 noncomputable def hOp (i : Fin 7) : Matrix Reg Reg ℂ := kr (onQ (2, i) hadM) 1
 
 /-- The transversal Hadamard on the block `2`. -/
-noncomputable def hadB2 : Matrix V V ℂ := piKron fun q => if q.1 = 2 then hadM else 1
+noncomputable def hadB2 : Matrix V V ℂ := piKronecker fun q => if q.1 = 2 then hadM else 1
 
 theorem onQ_mul_onQ (s : Fin 3 × Fin 7) (e e' : Matrix F2 F2 ℂ) :
     onQ s e * onQ s e' = onQ s (e * e') := by
-  rw [onQ, onQ, onQ, piKron_mul]
+  rw [onQ, onQ, onQ, piKronecker_mul]
   congr 1
   funext s'
   by_cases hs : s' = s
@@ -658,8 +660,8 @@ theorem onQ_mul_onQ (s : Fin 3 × Fin 7) (e e' : Matrix F2 F2 ℂ) :
   · simp [Function.update_of_ne hs]
 
 theorem isSupportedOn_hOp (i : Fin 7) :
-    (hOp i).IsSupportedOn (({(2, i)} : Finset (Fin 3 × Fin 7)).disjSum ∅) :=
-  kr_isSupportedOn (isSupportedOn_onQ _ _) (Matrix.isSupportedOn_one _)
+    ManyBody.IsSupportedOn (hOp i) (({(2, i)} : Finset (Fin 3 × Fin 7)).disjSum ∅) :=
+  kr_isSupportedOn (isSupportedOn_onQ _ _) (ManyBody.isSupportedOn_one _)
 
 theorem prodUpTo_hOp : prodUpTo (fun t => hOp (fin7 t)) 7 = kr hadB2 1 := by
   simp only [hOp]
@@ -684,7 +686,7 @@ theorem prodUpTo_hOp : prodUpTo (fun t => hOp (fin7 t)) 7 = kr hadB2 1 := by
 /-- **Single-qubit operators pass through the transversal Hadamard.** -/
 theorem hadB2_mul_onQ (q : Fin 7) (e : Matrix F2 F2 ℂ) :
     hadB2 * onQ (2, q) e = onQ (2, q) (hadM * e * hadM) * hadB2 := by
-  rw [hadB2, onQ, onQ, piKron_mul, piKron_mul]
+  rw [hadB2, onQ, onQ, piKronecker_mul, piKronecker_mul]
   congr 1
   funext s
   by_cases hs : s = (2, q)
@@ -695,7 +697,7 @@ theorem hadB2_mul_onQ (q : Fin 7) (e : Matrix F2 F2 ℂ) :
 
 theorem hadB2_apply_gl (w : V) (d a b : Fin 7 → F2) :
     hadB2 w (gl d a b) = (if b0 w = d ∧ b1 w = a then 1 else 0) * hadRow (b2 w) b := by
-  rw [hadB2, piKron_apply, Fintype.prod_prod_type, Fin.prod_univ_three, hadRow_eq_prod]
+  rw [hadB2, piKronecker_apply, Fintype.prod_prod_type, Fin.prod_univ_three, hadRow_eq_prod]
   simp only [Fin.isValue, show (0 : Fin 3) ≠ 2 by decide, show (1 : Fin 3) ≠ 2 by decide,
     ite_false, ite_true, Matrix.one_apply, gl_zero, gl_one, gl_two, hadM, Matrix.of_apply]
   rw [Finset.prod_boole, Finset.prod_boole]
@@ -794,7 +796,7 @@ theorem h_stage {FH : Finset ℕ} (hFH : FH.card ≤ 1) (Z : ℕ → Matrix Reg 
     obtain ⟨B, hB⟩ := hF t0 ht0 hF0
     simp only at hB
     rw [piKron_disjSum_empty] at hB
-    have hW : (piKron fun q => if q ∈ ({(2, fin7 t0)} : Finset (Fin 3 × Fin 7)) then
+    have hW : (piKronecker fun q => if q ∈ ({(2, fin7 t0)} : Finset (Fin 3 × Fin 7)) then
         B (Sum.inl q) else 1) = onQ (2, fin7 t0) (B (Sum.inl (2, fin7 t0))) := by
       rw [onQ, piKron_update_eq_ite]
       congr 1
@@ -917,7 +919,7 @@ theorem ecY_update (Z : ℕ → Matrix Reg Reg ℂ) (x1 x2 : Fin 7 → F2) (k : 
 /-- **One fault on the qubit `2 + k` slot of the EC gadget with ideal ancillas**: combinations of
 Kraus operators of `steaneEC` with one fault. -/
 theorem fc_slot {Z : ℕ → Matrix Reg Reg ℂ} (hZ : ∀ t < 35, Z t ∈ Set.range (ecGate (2 + t)).op)
-    {k : ℕ} (hk : k < 35) {W : Matrix Reg Reg ℂ} (hW : W.IsSupportedOn (ecSupp (2 + k)))
+    {k : ℕ} (hk : k < 35) {W : Matrix Reg Reg ℂ} (hW : ManyBody.IsSupportedOn W (ecSupp (2 + k)))
     (x1 x2 a b a' b' : Fin 7 → F2) (r r' : Rg) :
     vsl a b a' b' (rslR r r' (prodUpTo (Function.update (ecY Z x1 x2) (2 + k) W) 37)) ∈
       Submodule.span ℂ (Stab.steaneECOps 1) := by
@@ -932,7 +934,8 @@ theorem fc_slot {Z : ℕ → Matrix Reg Reg ℂ} (hZ : ∀ t < 35, Z t ∈ Set.r
     (mem_span_piKron_of_isSupportedOn hW) ?_
   rintro _ ⟨B, rfl⟩
   have h := restSl_mem (F := {2 + k}) (by simp) (by simp; omega) (by simp; omega)
-    (Function.update (ecY Z x1 x2) (2 + k) (piKron fun q => if q ∈ ecSupp (2 + k) then B q else 1))
+    (Function.update (ecY Z x1 x2) (2 + k) (piKronecker fun q => if q ∈ ecSupp (2 + k) then B q else
+        1))
     (fun l hl => ?_) a b a' b' r r'
   · simpa using h
   · by_cases hlk : l = 2 + k
@@ -945,12 +948,12 @@ theorem fc_slot {Z : ℕ → Matrix Reg Reg ℂ} (hZ : ∀ t < 35, Z t ∈ Set.r
       rwa [locSet, ite_eq_right (Finset.notMem_empty _)] at hm
 
 theorem kr_onQ_isSupportedOn (s : Fin 3 × Fin 7) (e : Matrix F2 F2 ℂ) :
-    (kr (onQ s e) 1).IsSupportedOn (({s} : Finset (Fin 3 × Fin 7)).disjSum ∅) :=
-  kr_isSupportedOn (isSupportedOn_onQ _ _) (Matrix.isSupportedOn_one _)
+    ManyBody.IsSupportedOn (kr (onQ s e) 1) (({s} : Finset (Fin 3 × Fin 7)).disjSum ∅) :=
+  kr_isSupportedOn (isSupportedOn_onQ _ _) (ManyBody.isSupportedOn_one _)
 
 theorem cxOp_isSupportedOn (c g : Fin 3) (k : Fin 7) :
-    (cxOp c g k).IsSupportedOn (({(c, k), (g, k)} : Finset (Fin 3 × Fin 7)).disjSum ∅) :=
-  kr_isSupportedOn (isSupportedOn_cx1 _) (Matrix.isSupportedOn_one _)
+    ManyBody.IsSupportedOn (cxOp c g k) (({(c, k), (g, k)} : Finset (Fin 3 × Fin 7)).disjSum ∅) :=
+  kr_isSupportedOn (isSupportedOn_cx1 _) (ManyBody.isSupportedOn_one _)
 
 theorem Z_cx1 {Z : ℕ → Matrix Reg Reg ℂ} (hZ : ∀ t < 35, Z t ∈ Set.range (ecGate (2 + t)).op)
     {t : ℕ} (ht : t < 7) : Z t = cxOp 1 0 (fin7 t) := by
@@ -1082,7 +1085,7 @@ def ftSupp (l : ℕ) : Finset ECQ2 :=
 
 /-- The product operators acting on the qubits of `T` of the gadget. -/
 def faultSet2 (T : Finset ECQ2) : Set (Matrix Reg2 Reg2 ℂ) :=
-  Set.range fun B : ECQ2 → Matrix F2 F2 ℂ => piKron fun q => if q ∈ T then B q else 1
+  Set.range fun B : ECQ2 → Matrix F2 F2 ℂ => piKronecker fun q => if q ∈ T then B q else 1
 
 /-- The environment slices of the maps at the location `l` of the gadget. -/
 noncomputable def ftLocSet (F : Finset ℕ) (l : ℕ) : Set (Matrix Reg2 Reg2 ℂ) :=
@@ -1395,7 +1398,7 @@ theorem esl_ftLoc_mem {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F : Finset ℕ}
     {l : ℕ} (hl : l < 118) (k : (R.f (R.a0 + l)).idx) (e e' : ECQ2 → Eb) :
     esl e e' ((R.f (R.a0 + l)).op k) ∈ Submodule.span ℂ (ftLocSet F l) := by
   by_cases hF : l ∈ F
-  · rw [ftLocSet, ite_eq_left hF, faultSet2, ← supportedOperators_eq_span_piKron]
+  · rw [ftLocSet, ite_eq_left hF, faultSet2, HilbertMB.SteaneCh.span_range_piKronecker_ite]
     exact DepthOne.isSupportedOn_esl (R.loc_local l hl k) e e'
   · rw [ftLocSet, ite_eq_right hF]
     obtain ⟨lab, A, hK, -⟩ := R.loc_ideal l hl hF
@@ -1498,14 +1501,14 @@ theorem ftGad_isECb {κ : Type} [Fintype κ] [DecidableEq κ] {Fr : Steane713.co
 
 /-- **The ideal channels of the verified preparation act on the qubits of their locations.** -/
 theorem vGate_local {l : ℕ} (hl : l < 38) (k : (vGate l).idx) :
-    ((vGate l).op k).IsSupportedOn (vSupp l) := by
+    ManyBody.IsSupportedOn ((vGate l).op k) (vSupp l) := by
   by_cases hp : l < 3
   · obtain ⟨c, rfl⟩ : ∃ c : Fin 3, l = c.val := ⟨⟨l, hp⟩, rfl⟩
     rw [vSupp_prep]
     revert k
     rw [vGate_prep]
     intro k
-    exact kr_isSupportedOn (resetV_isSupportedOn _ _ _) (Matrix.isSupportedOn_one _)
+    exact kr_isSupportedOn (resetV_isSupportedOn _ _ _) (ManyBody.isSupportedOn_one _)
   by_cases hc1 : l < 10
   · obtain ⟨t, rfl⟩ : ∃ t, l = 3 + t := ⟨l - 3, by omega⟩
     rw [vSupp_cxB (by omega)]
@@ -1536,7 +1539,7 @@ theorem vGate_local {l : ℕ} (hl : l < 38) (k : (vGate l).idx) :
 
 /-- **The ideal channels of the gadget act on the qubits of their locations.** -/
 theorem ftGate_local {l : ℕ} (hl : l < 118) (k : (ftGate l).idx) :
-    ((ftGate l).op k).IsSupportedOn (ftSupp l) := by
+    ManyBody.IsSupportedOn ((ftGate l).op k) (ftSupp l) := by
   by_cases h0 : l < 38
   · obtain ⟨t, rfl⟩ : ∃ t, l = 0 + t := ⟨l, by omega⟩
     rw [ftSupp_ver0 (by omega)]
@@ -1573,7 +1576,7 @@ noncomputable def idealFTReal (Eb : Type) [Fintype Eb] [DecidableEq Eb] (F : Fin
   a0 := 0
   loc_local l hl := by
     rw [Nat.zero_add]
-    exact fun k => isBlockLocal_kronecker (ftGate_local hl k) (Matrix.isSupportedOn_one _)
+    exact fun k => isBlockLocal_kronecker (ftGate_local hl k) (ManyBody.isSupportedOn_one _)
   loc_ideal l _ _ := by
     rw [Nat.zero_add]
     exact KFam.idealOn_extOne _

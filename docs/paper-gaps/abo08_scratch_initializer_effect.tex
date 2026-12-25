@@ -1,0 +1,63 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: A faulty birth inside the selection implementation}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+% Source-map fragment for Aharonov--Ben-Or, SIAM J. Comput.
+% DOI 10.1137/S0097539799359385.
+\section{A faulty birth inside the selection implementation}
+The elementary swap implementation of the verifier's selection
+(related to published \S4.10) allocates one zero-valued scratch dit at
+each coordinate.  Faulting its birth is a replacement of a preparation,
+not an arbitrary square error on an already live dit.  The implementation
+models the birth as a Kraus family $V_a:\mathbb C\to\mathcal H_{\rm dit}$,
+with $\sum_a V_a^\dagger V_a=1$.  A single $V_a$ need not have norm one.
+
+For the fixed physical scratch index, transport the square
+representation $\widehat V_a=V_a\langle0|$ to the actual grid.  If $C$
+is the clean prefix through the initial scratch allocation, the
+addressed projector $P=|0\rangle\langle0|$ on that index satisfies
+$PC=C$.  The exact suffix $U$ is unitary on the whole grid, including
+nonbinary flags.  No clean control simplification applies after the
+fault.  Therefore
+\[
+  \sum_a (U\widehat V_a C)^\dagger(U\widehat V_a C)
+  = C^\dagger P C = I .
+\]
+The square family alone is generally not trace preserving;
+\texttt{blankFamily\_isTP\_iff} makes this distinction explicit.
+
+\texttt{FactoryScratchInstrument.scratchPrefix\_branch} identifies
+each original report branch with the previously defined
+\texttt{RecoveryComplementaryBirth.tailBranch} at that same allocation
+coordinate, without erasing the physical environment label.  In the
+ideal case the prefix is exactly the existing clean native matrix.
+Consequently the one-site support result applies to every measured
+Kraus column.  The previously checked label decoder then preserves each
+report's trace and the decoded instrument is complete; each true
+report factors out logical zero, while the external reference and
+the syndrome spectator stay quantum.
+
+This covers one scratch birth in the native dit-grid selection
+implementation at the stated block size and source degree.  It does
+not yet certify a fault at an earlier bank or resource birth, two
+faults in one schedule, or arbitrary correlated noise across rectangles.
+It is not the published threshold theorem or the inductive good-path
+claim of \S7.5.
+
+For the complementary dit target, use a source of degree $2d$ and
+the existing ideal weighted Fourier on the selected output word,
+tensor the identity on the untouched reference, and retain the same
+report index.  The extended instrument is complete with the same
+effect for each actual report.  The selected column then satisfies
+the dit-target Reed--Solomon syndrome error-space bound.  This is
+not a claim that the dit syndrome word is decoded by the phase-half
+label adjoint, nor does it permit a second fault at the rotation.
+
+\end{document}

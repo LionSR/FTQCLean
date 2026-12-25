@@ -1,0 +1,48 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Windowed noise and waiting for a slow decoder}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+In the paragraph of eq.~\texttt{growing\_runtime} of~\cite{YK}, local
+stochastic noise of rate $p$ is realized by putting exactly one fault in every
+period of $1/p$ steps of every qubit, uniformly at random in the period; it is
+stated that when the decoder runs longer than $1/p$ steps, the waiting qubits
+all suffer an error with probability one.
+
+A wait of $T > 1/p$ steps contains a whole period only when it is aligned with
+the periods. A wait that starts in the middle of a period and lasts fewer than
+$2m - 1$ steps, with $m = \lceil 1/p \rceil$, may miss the faults of the two
+periods it meets.
+
+\section{The statement formalized}
+With periods of $m$ steps and the faulty step of every period chosen
+uniformly and independently, the fault paths form a local stochastic
+distribution with rate $1/m$, hence with rate $p$ when $m = \lceil 1/p \rceil$.
+Every wait that contains a whole period, in particular a wait of at least $m$
+steps starting at the beginning of a period, and every wait of at least
+$2m - 1$ steps, has a fault on every qubit with probability one.
+
+The deviation is a local fix. The declarations concerned are
+\leanid{WindowedNoise.isLocalStochastic_weight},
+\leanid{WindowedNoise.isLocalStochastic_weight_natCeil},
+\leanid{WindowedNoise.sum_weight_faulty_window},
+\leanid{WindowedNoise.sum_weight_faulty_wait_of_window_le},
+\leanid{WindowedNoise.sum_weight_faulty_wait}.
+
+\begin{thebibliography}{1}
+\bibitem{YK}
+H. Yamasaki, M. Koashi.
+\emph{Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum Computation}.
+arXiv:2207.08826v3 (2025).
+\end{thebibliography}
+\end{document}

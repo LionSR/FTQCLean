@@ -132,7 +132,8 @@ theorem idle_seat {f : S → V} (hf : f.Injective) : idle Q V ≤ (idle Q S).sea
     have he : slice f f t s (bank N) =
         (∏ v ∈ (univ.map ⟨f, hf⟩)ᶜ, N v (s v) (t v)) • bank fun a => N (f a) := by
       ext y x
-      rw [slice_apply, bank, Matrix.piKron_apply, Matrix.smul_apply, bank, Matrix.piKron_apply,
+      rw [slice_apply, bank, Matrix.piKronecker_apply, Matrix.smul_apply, bank,
+          Matrix.piKronecker_apply,
         ← Finset.prod_mul_prod_compl (univ.map ⟨f, hf⟩), Finset.prod_map, mul_comm, smul_eq_mul]
       refine congrArg₂ _ (Finset.prod_congr rfl fun v hv => ?_)
         (Finset.prod_congr rfl fun a _ => ?_)

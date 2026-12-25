@@ -70,7 +70,7 @@ theorem block_oneSite (hd : 0 < f.degree) {P : Program (polynomialAlphabet p) Le
     (h₀ : ∀ {M}, P.act 0 M → ∃ z : ℂ, M * f.encodeWord = z • V)
     (h₁ : ∀ {K}, P.Hit K → ∃ s : Finset I, s.card ≤ 1 ∧ ∀ x : I → Matrix (ZMod p) (ZMod p) ℂ,
       (∀ i ∈ s, x i = 1) →
-        f.encodeWordᴴ * K (Matrix.piKron x) * f.encodeWord = Vᴴ * Matrix.piKron x * V) :
+        f.encodeWordᴴ * K (Matrix.piKronecker x) * f.encodeWord = Vᴴ * Matrix.piKronecker x * V) :
     OneSite ((physical p).script (onBlock P)) (polynomialCode f hd).embed
       (Matrix.submatrix V (Equiv.refl _) (oneBasis (fieldPorts p))) := by
   let e : Wire one (fieldPorts p) ≃ ZMod p := oneBasis (fieldPorts p)

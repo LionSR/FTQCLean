@@ -40,7 +40,7 @@ def columns (A S Q : Ports) : Wire (grid A S) Q ≃ (S → Wire A Q) where
   right_inv _ := rfl
 
 def weave (L : S → Act Q B A) : Act Q (grid B S) (grid A S) :=
-  (Matrix.piKron L).submatrix
+  (Matrix.piKronecker L).submatrix
     (columns B S Q) (columns A S Q)
 
 theorem weave_entry (L : S → Act Q B A) (x : Wire (grid B S) Q) (y : Wire (grid A S) Q) :
@@ -48,11 +48,11 @@ theorem weave_entry (L : S → Act Q B A) (x : Wire (grid B S) Q) (y : Wire (gri
 
 theorem weave_mul (L : S → Act Q C B) (R : S → Act Q B A) :
     weave L * weave R = weave (fun i => L i * R i) := by
-  rw [weave, weave, Matrix.submatrix_mul_equiv, Matrix.piKron_mul]
+  rw [weave, weave, Matrix.submatrix_mul_equiv, Matrix.piKronecker_mul]
   rfl
 
 theorem weave_one : weave (fun _ : S => (1 : Act Q A A)) = 1 := by
-  rw [weave, Matrix.piKron_one, Matrix.submatrix_one_equiv]
+  rw [weave, Matrix.piKronecker_one, Matrix.submatrix_one_equiv]
 
 theorem weave_rows (L : S → A → Mat Q Q) :
     blocks (weave (fun i => bank (L i))) =

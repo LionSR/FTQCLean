@@ -21,7 +21,7 @@ Without the change of `\input@path`, set the search path when you compile. The c
 the standard path. From the root of the repository:
 
 ```bash
-TEXINPUTS=docs/tex: pdflatex -output-directory /tmp docs/paper-gaps/NOTE.tex
+TEXINPUTS=docs/tex: pdflatex -output-directory /tmp docs/paper-gaps/dn17_cluster_diameter.tex
 ```
 
 The package loads `quantikz2`, which defines `\ket` and `\bra`. Do not define them again.

@@ -1,0 +1,390 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Homomorphic gadgets, ancilla patches and single-shot conditions for
+hypergraph product codes: local fixes}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+This note records the deviations of the formalization of Xu et
+al.~\cite{X24} (homomorphic CNOT, puncturing and augmenting, the canonical
+logical basis, horizontal Pauli product measurements, single-shot state
+preparation) and of Xu et al.~\cite{X23} (confinement from local greedy
+decoders, the hypergraph-product ancilla patch), together with the
+homomorphic-measurement fault distance of \cite{S26}. Every deviation is a
+local fix or a scope restriction: the statement formalized is correct and is
+the statement the source proves, after the change described, or a part of
+it.
+
+\section{Puncture--augment homomorphism: the rank of $H$}
+\textbf{Printed.} \cite[Prop.~Puncturing--Augmenting homomorphism]{X24}
+writes $\gamma_0 = (I_{n-k}, 0)$ and states $H\gamma_1 = H^{\mathbb S} =
+\gamma_0 H^{\mathbb S,+H_0}$, which presumes that $H$ has $n-k$ rows, that
+is, full row rank. The canonical logical basis of a hypergraph product
+(\S III.D.1) makes the same assumption on $H_1$ and $H_2$.
+
+\textbf{Formalized.} With $\gamma_0 = (I_r, 0)$ for the actual number $r$
+of rows the identity holds for every $H$
+(\leanid{mul_punctureIncl_eq}); the homomorphic CNOT built from it
+(\leanid{mapAut_homCNOT_hgp_punctureAugment}) needs no rank hypothesis.
+The canonical logical basis is stated for arbitrary information sets
+(\leanid{hgp_canonical_dotProduct},
+\leanid{hgp_canonical_X_independent}); only its completeness,
+\leanid{card_canonical_eq_numLogical_hgp}, carries the hypothesis that
+$\ker A^{T}$ or $\ker B^{T}$ is zero, which is the source's full-rank
+hypothesis.
+
+\section{Puncturing preserves distance for every punctured set}
+\textbf{Printed.} \S II.E states that puncturing on information bits does
+not decrease the distance.
+
+\textbf{Formalized.} Puncturing on any set $S$ and augmenting by any checks
+$H_0$ does not decrease the distance
+(\leanid{minDist_le_minDist_punctureAugment}). The restriction to
+information bits controls the dimension:
+$\dim\ker H|_{[n]\setminus S} + |S| = \dim\ker H$ when $S$ lies in an
+information set (\leanid{finrank_ofCheck_puncture_add_card}).
+
+\section{Single-shot state preparation: typos}
+\textbf{Printed.} \cite[App.~D, Lemma~soundness\_imply\_singleshot]{X24}
+prepares $\lvert 0\rangle_L$ by measuring $H_X$, but the proof writes
+$\lvert H_Z E\rvert$ for the syndrome of the residual error and $|E|^r$ for
+its reduced weight; the statement names $\lvert 1\rangle_L$ where the
+mirrored case prepares $\lvert +\rangle_L$. The bound
+$q = \tfrac12\min\{t, d_{SS}\}$ may be a half-integer.
+
+\textbf{Formalized.} The measured check matrix $H$ is used throughout, the
+reduced weight is $|E|_H$, and the condition $|s_e| < q$ is written
+$2|s_e| < \min\{t, d_{SS}\}$ (\leanid{FTQC.Greedy.IsSingleShotPrep},
+\leanid{FTQC.Greedy.isSingleShotPrep_of_isSound}). The single-shot distance
+$d_{SS}$ is the hypothesis that every vector of weight less than $d_{SS}$
+satisfying the metachecks is a syndrome (\leanid{IsExactBelow}); the
+soundness function is used through its monotonicity only.
+
+\section{Confinement: the weight of the syndrome}
+\textbf{Printed.} \cite[SI, Def.~Confinement]{X23} requires
+$|\sigma(E)|_R \ge \alpha |E|_R$, applying the reduced weight, which is
+defined for Pauli operators modulo the stabilizer group, to a syndrome. The
+proof of Lemma~\emph{Local greedy decoders imply confinement} bounds the
+plain syndrome weight $|\sigma(E)|$.
+
+\textbf{Formalized.} Confinement is stated with a syndrome weight
+$|\sigma(E)|$ (\leanid{FTQC.Greedy.IsLinearConfined}); the lemma is
+\leanid{FTQC.Greedy.isLinearConfined_of_isLocalGreedyDecoder}, from the
+bound $|E|_R \le c\,|\sigma(E)|$
+(\leanid{FTQC.Greedy.reducedWeight_le_mul_of_isLocalGreedyDecoder}).
+
+\section{Ancilla patch: the restricted kernel}
+\textbf{Printed.} \cite[SI, proof of Prop.~ancilla-patch-params]{X23}
+argues that a nonzero element of $\ker H_{\bar A}$ of weight less than
+$|\overline{X}_A|$ contradicts the minimality of $\overline X_A$, and that
+elements of $\ker H_{\bar A}$ ``are bit strings of length at most
+$\ker H_{\bar A}$'', concluding $\ker H_{\bar A} = \{0, \mathbf 1\}$. The
+first step does not separate a kernel vector that extends to an
+$X$-stabilizer, which does not contradict minimality, from one that extends
+to a nontrivial logical operator; the second is a typo for the length
+$m_A = |\operatorname{supp}\overline X_A|$.
+
+\textbf{Formalized.} For $v \in \ker H_{\bar A}$ with $v \notin \{0,
+\mathbf 1\}$, both $v$ and $\mathbf 1 + v$ extend by zero to elements of
+$\ker H_Z$ of weight less than $m_A$; their sum is $\overline X_A$, which
+is not a stabilizer, so one of them is a nontrivial logical operator,
+contradicting minimality. This gives $\ker H_{\bar A} = \{0, \mathbf 1\}$
+with no further hypothesis
+(\leanid{HGPSurgery.mem_ker_restrictToSupport_iff},
+\leanid{HGPSurgery.finrank_ker_restrictToSupport}). The restricted checks
+may be any family of $Z$-checks containing every check that meets
+$\operatorname{supp}\overline X_A$.
+
+\section{Steane readout: transversal measurements and parities}
+The readout of \cite[Fig.~homomorphic\_measurement(c)]{X24} measures every
+ancilla qubit in the $Z$ basis and computes the parities of the outcomes on
+the supports of the ancilla logicals $\bar Z'_{t,b}$. For one measured
+ancilla operator $Z^{z}$ that stabilizes the state, measuring $Z^{z}$ after
+the homomorphic CNOT $\gamma$ gives the same post-measurement classes as
+measuring $Z^{\gamma z}$ on the data before it and then applying the CNOT
+(\leanid{StabCode.hat_measure_mapAut_homCNOT_ofZ_inr},
+\leanid{HorizontalHyperedges.hat_measure_ancillaZ}).
+
+The transversal measurement is now formalized at the level of classes.
+Measuring a list of pairwise commuting Paulis with classes spanning $W$ on
+a stabilizer with classes $V$ gives $W + (V\cap W^\perp)$, which depends only
+on $W$ (\leanid{StabCode.foldl_measureHat_eq},
+\leanid{StabCode.foldl_measureHat_eq_of_span_eq}): measuring every ancilla
+qubit in the $Z$ basis is measuring all parities of the outcomes, jointly.
+After the CNOT and the transversal measurement, $Z^{\gamma z}$ on the data
+is a class of the state for every $z$ whose ancilla operator $Z^z$ was a
+class before the CNOT, for all such $z$ at once
+(\leanid{StabCode.mem_foldl_measureHat_targetZ}). The model is at the level
+of classes: outcomes and Pauli frames are not tracked. This is a scope
+restriction.
+
+\section{Grid Pauli product measurements: the mask step}
+Algorithm \emph{HGP grid PPMs} of \cite[\S IV.A]{X24} first prepares the
+ancilla in $|\bar 0\rangle$, then measures with the mask code the vertical
+$X$-PPMs (step 4), so that its state is stabilized by
+$\sum_{b\in F_s}\bar Z'_{t,b}$, and then measures this operator through the
+homomorphic CNOT (step 5). The step-5 statement
+\leanid{HorizontalHyperedges.hat_measure_gridAncillaZ} keeps the stabilizing
+property as a hypothesis. It is now discharged at the level of classes: step
+4 measures $\bar X'_{t,b}\bar X'_{t,b'}$ for $b, b'$ in a common row
+hyperedge and $\bar X'_{t,b}$ for $b$ in no row hyperedge; for pairwise
+disjoint row hyperedges these are orthogonal to every
+$\sum_{b\in F_s}\bar Z'_{t,b}$, so this class survives
+(\leanid{HorizontalHyperedges.form_isMaskX_gridAncillaZ},
+\leanid{HorizontalHyperedges.gridAncillaZ_mem_foldl_mask}). Combined with
+the joint readout, after steps 1, 4 and 5 every grid product
+$\prod_{(a,b)\in E_t\times F_s}\bar Z_{a,b}$ is a class of the final state
+(\leanid{HorizontalHyperedges.gridZ_mem_readout}). The grid operator is the
+product over the grid
+(\leanid{HorizontalHyperedges.ppmMap_mulVec_gridAncillaZ},
+\leanid{HorizontalHyperedges.canonicalX_dotProduct_gridZ}).
+
+Scope restriction (mask-code realization): step 4 is modelled as the direct
+measurement of the listed logical $X$ classes of the ancilla. Their
+realization with the mask code and vertical homomorphic gadgets, its fault
+tolerance and the outcome bookkeeping are not formalized; the row
+hyperedges are assumed pairwise disjoint, as in the source.
+
+\section{Homomorphic measurement: the bound $d_Z\le d$}
+In the proof of Prop.~\emph{fd} of \cite{S26}, the bound $d_Z\le d$ is
+justified by taking a minimum-weight data logical as a $Z$ fault set. Such
+a fault set is harmful only if it lies outside the space $T$ of $Z$ errors
+that act trivially on the measured logicals, here
+$\operatorname{rowspace}H_Z + W$. The formalized bound
+(\leanid{HomMeasFault.zFaultDist_le}) is stated for data logicals outside
+$T$. The conclusion $\min(d, d_X, d_Z)$ for the fault distance
+(\leanid{HomMeasFault.xFaultDist_eq_min},
+\leanid{HomMeasFault.faultDist_eq_min_of_split}) does not use $d_Z\le d$.
+The $X$-type statement takes as a hypothesis the source's
+Prop.~\emph{chain}: the CNOT pattern maps data $X$-stabilizers to ancilla
+vectors that pass the ancilla checks and do not flip the readout. This is a
+local fix.
+
+For the horizontal and grid gadgets of \cite{X24} the hypothesis
+Prop.~\emph{chain} is proved: the homomorphic CNOT maps the data
+$X$-stabilizers of $\mathrm{hgp}(A,B)$ into the ancilla $X$-stabilizers of
+$\mathrm{hgp}(A',B)$ (\leanid{HorizontalHyperedges.ppmMap_transpose_mulVec_mem}).
+Hence the $X$-type fault distance of reading out $\bar Z'_{t,b}$ or
+$\sum_{b\in F_s}\bar Z'_{t,b}$ is $\min(d,d_X)$
+(\leanid{HorizontalHyperedges.xFaultDist_ancillaZ_eq_min},
+\leanid{HorizontalHyperedges.xFaultDist_gridAncillaZ_eq_min}).
+
+The source's conclusion that these gadgets are fault-tolerant (the ancilla
+$\mathrm{hgp}(A',B)$ has distance at least $d$, since ``$H_2'$ is still
+full-rank'') is proved in this fault model; no correction is needed. The
+homomorphic CNOT identifies qubits with equal coordinates, so every row and
+column of the CNOT pattern has at most one nonzero entry and copies errors
+without increasing their weight in either direction
+(\leanid{HorizontalHyperedges.hammingNorm_ppmMap_transpose_mulVec_le},
+\leanid{HorizontalHyperedges.hammingNorm_ppmMap_mulVec_le}). For an
+information set $I_A$ of $\ker A$ containing the hyperedges, a vector of
+$\ker A'^{T}$ vanishes on the repetition checks and restricts to a vector of
+$\ker A^{T}$, so $d(\ker A^{T})\le d(\ker A'^{T})$
+(\leanid{HorizontalHyperedges.minDist_transpose_le_ancillaCheck}). With the
+Tillich--Z\'emor bounds this gives, for every read-out logical in the dual of
+the ancilla $X$-stabilizers,
+$d_X \ge \min(d(\ker B), d(\ker A^{T}))$ and an $X$-type fault distance at
+least $\min(d(\ker B), d(\ker A^{T}))$
+(\leanid{HomMeasFault.le_dX}, \leanid{HorizontalHyperedges.le_xFaultDist},
+\leanid{HorizontalHyperedges.le_xFaultDist_gridAncillaZ}); a $Z$-type fault
+distance at least $\min(d(\ker A), d(\ker B^{T}))$ for every $T$ containing
+the $Z$-stabilizers (\leanid{HomMeasFault.le_zFaultDist},
+\leanid{HorizontalHyperedges.le_zFaultDist}); and a combined fault distance
+at least the minimum of the four classical distances
+(\leanid{HorizontalHyperedges.le_faultDist}), which is $d=\min(d_A,d_B)$ when
+$A$ and $B$ have full rank, as in the source. Scope restriction: one
+read-out logical, and the single-round fault model of Prop.~\emph{fd}; the
+$d$ rounds of ancilla preparation, the mask step and the outcome
+bookkeeping are not modelled.
+
+\section{Merged patch: logical count and dressed distance}
+\cite[SI \S IV, Def.~Merged Patch]{X23} uses without statement that the
+merge removes one logical qubit. For the ancilla patch of
+\leanid{HGPSurgery.mergedCode} with $\ker H_{\bar A} = \ker H_{\bar B} =
+\{0,\mathbf 1\}$, $\ker H_{\bar B}^{T} = 0$ and $\bar X_A$ not an
+$X$-stabilizer, the merged patch encodes exactly $k_A$ qubits
+(\leanid{HGPSurgery.numLogical_mergedCode}), by rank--nullity for
+$H_{\bar A}$ and $H_{\bar A}^{T}$
+(\leanid{HGPSurgery.finrank_ofGenerator_mergedHX},
+\leanid{HGPSurgery.finrank_ofGenerator_mergedHZ}).
+
+\cite[SI \S IV, Thm.~Subsystem Code Distance]{X23} bounds the dressed
+distance of the surgery subsystem code by $\min(d_A, d_B)$ with a parity
+argument on the rows of the ancilla. The formalization states it for two
+CSS codes joined along a logical
+(\leanid{HGPSurgery.dressedDistGE_surgery},
+\leanid{HGPSurgery.min_le_dressedDistance_surgery}): the $X$ part needs
+only $d\le d_X(A)$, through the row-parity map
+$v\mapsto v_A + e_*(\rho(v_C))$
+(\leanid{HGPSurgery.xPart_dressedDistGE}); the $Z$ part needs
+$d\le d_Z(A)$ and $d\le d_Z(C)$. The hypergraph-product instance
+(\leanid{HGPSurgery.dressedDistGE_hgpSurgery},
+\leanid{HGPSurgery.min_le_dressedDistance_hgpSurgery}) gives
+$\min(d_A, m_B)$ with the $X$-gauge code equal to the row space of the
+merged $X$-checks and the $Z$-gauge code equal to
+$S_S\cup S_M\cup\{\bar Z_A\}$ (\leanid{HGPSurgery.gaugeZ_hgp_eq}). The
+gauge group is taken in CSS form, with every single-qubit $Z$ on the
+interface, which the merged and split $Z$-checks generate as in the
+source's description of $\mathcal G_Z$. No hypothesis beyond the source's
+construction is added.
+
+\section{Repeated noisy syndrome rounds}
+\leanid{FTQC.MultiRound.residual} models repeated rounds: a data error is
+added to the residual, the syndrome is read with a syndrome error, and the
+decoder's correction is applied. If one round contracts
+(\leanid{FTQC.MultiRound.IsRoundContracting}) with a monotone bound $f$
+and $f(W+p, q)\le W$, the residual weight stays at most $W$ in every round
+(\leanid{FTQC.MultiRound.residual_le}). Two instances are proved: for a
+$(t,f)$-sound check matrix with metachecks exact below $d_{SS}$ the
+single-shot decoder of \cite[App.~D]{X24} keeps the residual reduced
+weight at most $f(2q)$ in every round, for syndrome errors of weight at
+most $q$ with $2q<\min(t,d_{SS})$
+(\leanid{FTQC.MultiRound.checkReducedWeight_residual_le_of_isSound}); and
+with perfect syndromes an $(s,c)$-local greedy decoder keeps the residual
+in the stabilizer group when every new error has weight at most $s$
+(\leanid{FTQC.MultiRound.reducedWeight_residual_eq_zero_of_isLocalGreedyDecoder}).
+
+A third instance is the small-set-flip decoder of hypergraph products of
+expanders under syndrome noise, in the adversarial form of
+\cite[\S 3.2]{FGL18}. For $(\Delta_1,\Delta_2,m_1,m_2,\delta,\delta)$-expanding
+factors with $\delta\ge 0$, a $Z$ error $e$ and a syndrome error $D$ with
+$\max(\Delta_1,\Delta_2)(|e| + (\Delta_1+\Delta_2)(\max(\Delta_1,\Delta_2)|e|
++ |D|)) \le \min(\Delta_1,\Delta_2)\min(m_1,m_2)$, the decoder leaves a residual
+$r$ equivalent modulo $Z$-stabilizers to one of weight $w$ with
+$(1-16\delta)\min(\Delta_1,\Delta_2)\,w\le 4|D|$
+(\leanid{CSSCode.exists_residual_hgp_of_le}), through the robustness bound
+$(1-8\delta)N(e)\le 2|H_Xe|$ for reduced errors with the weighted weight
+$N(e)=\Delta_1|e_V|+\Delta_2|e_C|$ (\leanid{CSSCode.robust_hgp}). The decoder
+is the one of \cite{LTZ}, without the parameter $\beta$ of \cite{FGL18};
+the constant matches \cite[Prop.~error\_qubits\_syn]{FGL18} at $\beta=0$.
+Hence one round contracts with $f(a,b)=Cb$ for any
+$C\ge 4/((1-16\delta)\min(\Delta_1,\Delta_2))$
+(\leanid{FTQC.MultiRound.isRoundContracting_ssf_hgp}), and the reduced
+weight of the residual stays at most $W$ in every round when $Cq\le W$,
+$W+p$ satisfies the size condition, data errors have weight at most $p$ and
+syndrome errors at most $q$
+(\leanid{FTQC.MultiRound.reducedWeight_residual_le_ssf_hgp}).
+
+Scope restriction (adversarial noise, $Z$ errors): the source statements
+\cite[SI \S II]{X23} are thresholds for local stochastic noise; the model is
+adversarial, with every data and syndrome error bounded in weight. The
+small-set-flip instance is stated for $Z$ errors, read by $H_X$, with both
+expansion parameters equal to $\delta$.
+
+\section{Constant-overhead parallel teleportation and circuit noise}
+Reference~\cite[SI, \S\ Parallel teleportation]{X23} counts the qubits of the
+code $\mathrm{HGP}(H,H)$ of a classical code of rate $R$ with
+$\ker H^{T} = 0$ and of the ancilla patches that teleport its $k_0$ lines of
+logical qubits. The library proves the counts: $n_0^2 + r_0^2$ qubits,
+$k = k_0^2$ and $n_0^2+r_0^2 \le (2/R^2)k$
+(\leanid{HGPTeleport.numLogical_hgp_self},
+\leanid{HGPTeleport.card_qubits_le}); with $m$ patches of at most $c k_0 d$
+qubits and $m d\le k_0$ the total is at most $(2/R^2+c)k$
+(\leanid{HGPTeleport.total_qubits_le}); and the canonical logicals of
+different lines have disjoint supports
+(\leanid{HGPTeleport.pairwise_disjoint_of_injective}), which is what lets
+the source run the surgeries simultaneously. Module:
+\texttt{FTQCLean/FT/HGPParallelTeleport.lean}. Scope restriction: the merged
+code of the simultaneous surgeries and the logical action of the circuit are
+not formalized; in the library's convention the logical $\bar X_{(a,b)}$ lies
+on a row of the grid, where the source says column.
+
+Definition \texttt{defn:circuit-noise} of \cite[SI]{X23} (circuit-level
+depolarizing noise) is formalized as a product distribution of Pauli errors
+and measurement flips (\leanid{CircuitNoise.depolarizing},
+\leanid{CircuitNoise.measFlip}); the set of faulty locations is local
+stochastic with rate $p$ per location
+(\leanid{CircuitNoise.isLocalStochastic_circuitDepolarizing}; module
+\texttt{FTQCLean/FT/CircuitDepolarizingNoise.lean}).
+
+Theorem \texttt{thm:circuit-is-local-stochastic} (Theorem 5.4 of Pattison
+et al., cited) states that after the depth-$\Delta$ syndrome extraction
+circuit this is local stochastic syndrome-data noise at rate
+$\Delta 2^{\Delta+1}p^{1/(2\Delta+2)}$. The propagation is formalized with a
+different rate (module
+\texttt{FTQCLean/FT/SyndromeExtractionNoisePropagation.lean}).
+\begin{itemize}
+\item Abstract propagation
+  (\leanid{CircuitNoise.IsLocalStochastic.propagate}): if the fault supports
+  are local stochastic at rate $p\le1$, every output position of a fault set
+  lies in the light cone of one of its faults, every light cone has at most
+  $K$ positions, and every position lies in at most $M$ light cones, then the
+  output supports are local stochastic at rate $Mp^{1/K}$.
+\item Layered circuits (\leanid{CircuitNoise.Layered.isLocalStochastic_output}):
+  $\Delta$ time steps, each a qubit involution $\pi_t$ (the wiring of the
+  two-qubit gates) and an additive local error map; a fault at time
+  $\tau\le\Delta$ on at most two wires; at most $c$ fault locations per time
+  step and qubit. Then the supports of the final errors are local stochastic at
+  rate $c(\Delta+1)2^\Delta\,p^{1/2^{\Delta+1}}$. With circuit-level
+  depolarizing noise:
+  \leanid{CircuitNoise.Layered.isLocalStochastic_output_depolarizing}.
+\end{itemize}
+\textbf{Local fix (the rate).} In a general depth-$\Delta$ circuit of
+two-qubit gates the light cone of a fault doubles at each step, so $K$ is of
+order $2^{\Delta+1}$. The printed exponent $1/(2\Delta+2)$ corresponds to
+light cones of at most $2\Delta+2$ positions, which is what the specific
+extraction schedule is expected to give. That linear bound for the HGP
+extraction circuit is not proved; given it, the printed exponent follows from \leanid{CircuitNoise.IsLocalStochastic.propagate}
+with $K = 2\Delta+2$.
+
+\section{Not formalized}
+\begin{itemize}
+\item Parallel teleportation \cite[\S III]{X24}: the source describes an
+architecture and states no theorem beyond the PPM logical action, which is
+formalized.
+\item The single-shot threshold of Quintavalle et al., Thm~2, cited in
+\cite[SI \S II]{X23}. It is a probabilistic threshold over many rounds of
+local stochastic noise, proved by a percolation argument on the
+syndrome-and-data error clusters. Only the adversarial multi-round model
+above is formalized; confinement alone does not make one adversarial round
+contract unless the confinement constant exceeds one, which is why the
+source uses the stochastic argument.
+\item The mask-code realization of step 4 of the GPPM algorithm, and the
+fault distance of the PPM gadgets over the $d$ rounds of ancilla
+preparation.
+\item The stochastic threshold of the small-set-flip decoder under
+syndrome noise for local stochastic noise \cite{FGL18}.
+\end{itemize}
+
+\section{Elimination}
+None needed for the statements above. The lower bound $m_B$ on the
+$Z$-distance of the ancilla patch is proved by the source's
+disjoint-representatives argument, so its distance is $\min(m_A, m_B)$; the
+merged patch is formalized with commuting stabilizers and $\bar X_A \bar
+X_C$ in its stabilizer group, its logical count and its dressed distance.
+The completeness of the ancilla logical basis of \cite[\S III]{X24} is
+proved (\leanid{HorizontalHyperedges.isInfoSet_rootSet},
+\leanid{HorizontalHyperedges.card_ancillaLogical_eq_numLogical}). The
+remaining scope restrictions are removed by formalizing the mask code with
+its vertical gadgets, the outcome bookkeeping of the transversal readout,
+and a stochastic noise model for the repeated rounds.
+
+\begin{thebibliography}{5}
+\bibitem{X23}
+Q. Xu, J. P. Bonilla Ataides, C. A. Pattison, N. Raveendran, D. Bluvstein,
+J. Wurtz, B. Vasi\'c, M. D. Lukin, L. Jiang, H. Zhou,
+\emph{Constant-overhead fault-tolerant quantum computation with
+reconfigurable atom arrays}, arXiv:2308.08648v1 (2023).
+\bibitem{X24}
+Q. Xu, H. Zhou, G. Zheng, D. Bluvstein, J. P. Bonilla Ataides, M. D. Lukin,
+L. Jiang, \emph{Fast and parallelizable logical computation with
+homological product codes}, arXiv:2407.18490v1 (2024).
+\bibitem{S26}
+\emph{Single-shot magic state factories for quantum LDPC codes},
+arXiv:2610.10731v1 (2026).
+\bibitem{FGL18}
+O. Fawzi, A. Grospellier, A. Leverrier, \emph{Constant overhead quantum
+fault-tolerance with quantum expander codes}, arXiv:1808.03821 (2018).
+\bibitem{LTZ}
+A. Leverrier, J.-P. Tillich, G. Z\'emor, \emph{Quantum expander codes},
+arXiv:1504.00822 (2015).
+\end{thebibliography}
+\end{document}

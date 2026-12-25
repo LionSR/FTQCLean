@@ -34,6 +34,6 @@ example : (polynomialCSS points points_nonzero 6).distance = 1 :=
   polynomialCSS_distance points points_nonzero points_injective (by decide)
 
 example : QCode.Corrects (polynomialCSS points points_nonzero 2).codeSpace
-    (siteErrors (fun _ : Fin 7 => ZMod 11) 1 :
+    (ManyBody.weightAtMostOperators (fun _ : Fin 7 => ZMod 11) 1 :
       Set (Matrix (Fin 7 → ZMod 11) (Fin 7 → ZMod 11) ℂ)) :=
   polynomialCSS_corrects_siteErrors points points_nonzero points_injective (by decide)

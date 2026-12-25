@@ -199,8 +199,8 @@ theorem gDec_mul_apply {Z : Type} (M : Matrix (B → ι → F2) Z ℂ) (l : B �
   have hrow : ∀ y, (blockCode F z).gDec B (l, k) y =
       ((F.toIdealDecoder z hMin hd).blockDec B).op k l y := by
     intro y
-    change _ = (piKron fun a => F.decodeKraus z (k a)) l y
-    simp [BlockCode.gDec, piKron_apply, F.decodeKraus_eq_submatrix z]
+    change _ = (piKronecker fun a => F.decodeKraus z (k a)) l y
+    simp [BlockCode.gDec, piKronecker_apply, F.decodeKraus_eq_submatrix z]
   simp only [Matrix.mul_apply, hrow]
 
 /-- **The filters of the blocks in decoded coordinates**: `⨂ a, Π_{r a}` is `1 ⊗ ⨂ a, f (r a)`
@@ -210,7 +210,7 @@ theorem gDec_conj_blockFilterProj (r : B → ℕ) :
         ((blockCode F z).gDec B)ᴴ =
       (1 : Matrix (B → lam → F2) (B → lam → F2) ℂ) ⊗ₖ (blockCode F z).gFilt univ r := by
   rw [BlockCode.gDec_conj, BlockCode.one_kronecker_gFilt, QCode.blockFilterProj,
-    piKron_conjTranspose, piKron_mul, piKron_mul]
+    conjTranspose_piKronecker, piKronecker_mul, piKronecker_mul]
   congr 2
   funext b
   rw [← StabCode.projMatrix_errorSpace_eq_filterProj, F.projMatrix_errorSpace z]
@@ -229,7 +229,7 @@ theorem isGaMB_of_isFTBlockGate {U : Matrix (B → lam → F2) (B → lam → F2
     (blockCode F z).IsGaMB t univ U op s := by
   set Q := blockCode F z
   set Pr := QCode.blockFilterProj (B := B) (X := fun _ : ι => F2) S.codeSpace
-  refine ⟨Matrix.isSupportedOn_univ _, fun r hr => ?_, fun r hr => ?_⟩
+  refine ⟨ManyBody.isSupportedOn_univ _, fun r hr => ?_, fun r hr => ?_⟩
   · have h1 := QCode.mapsBlockFilter_iff_blockFilterProj.1 (h.gpp r hr)
     have h2 := congrArg (fun M => Q.gDec B * M * (Q.gDec B)ᴴ) h1
     rw [BlockCode.gDec_conj_mul, BlockCode.gDec_conj_mul, BlockCode.gDec_conj_mul,
@@ -271,7 +271,8 @@ the fault path `Φ`, `#Φ ≤ s`) satisfies the decoded multi-block GPP and GCP.
 theorem transversal_isGaMB {V Fo : ι → Matrix (B → F2) (B → F2) ℂ} (hV : ∀ i, (V i)ᴴ * V i = 1)
     {U : Matrix (B → lam → F2) (B → lam → F2) ℂ}
     (hU : QCode.transversalOp (X := fun _ : ι => F2) V *
-      piKron (fun _ : B => F.encoderMatrix z) = piKron (fun _ : B => F.encoderMatrix z) * U)
+      piKronecker (fun _ : B => F.encoderMatrix z) = piKronecker (fun _ : B => F.encoderMatrix z) *
+          U)
     {Φ : Finset ι} {s : ℕ} (hΦ : Φ.card ≤ s) (hF : ∀ i ∉ Φ, Fo i = 1) :
     (blockCode F z).IsGaMB t univ U (QCode.transversalOp (X := fun _ : ι => F2)
       fun i => Fo i * V i) s :=
@@ -332,11 +333,11 @@ theorem protocol_gate₁_admissible {j : Fin (n + 2)} {b : B} (g : P.Gate₁)
 blocks of the location through a labelling `e` of the blocks, for the placed logical gate. -/
 theorem protocol_gate_admissible {j : Fin (n + 2)} (g : P.Gate)
     (e : Fin (P.arity g) ≃ {c // c ∈ Λ.blk j})
-    (hj : C.gate j = placeOn (X := fun _ => lam → F2) (Λ.blk j)
+    (hj : C.gate j = ManyBody.place (X := fun _ => lam → F2) (Λ.blk j)
       ((P.gateLogical g).submatrix (blkEquiv e (lam → F2)) (blkEquiv e (lam → F2))))
     {Fs : Finset Lg} {K : KFam (B → ι → F2)} (hTP : K.IsTP)
     (hK : ∀ a, ∃ (br : (P.gate g).Branch) (c : ℂ), (P.gate g).faults br ≤ Fs.card ∧
-      K.op a = c • placeOn (X := fun _ => ι → F2) (Λ.blk j)
+      K.op a = c • ManyBody.place (X := fun _ => ι → F2) (Λ.blk j)
         (((P.gate g).op br).submatrix (blkEquiv e (ι → F2)) (blkEquiv e (ι → F2)))) :
     ((blockCode F z).mbSim C Λ t Le Lg).admGad j Fs K := by
   refine ⟨hTP, fun a => ?_⟩
@@ -471,11 +472,12 @@ theorem blkCX_mul_encoder {κ : Type} (F : Steane713.code.Frame (Fin 1) κ)
     (hZ : F.zbar 0 = logicalZ) (hX : F.xbar 0 = logicalX) (z : F.toLogicalFrame.ZeroState)
     (hj : j₁ ≠ j₂) :
     QCode.transversalOp (X := fun _ : Fin 7 => F2) (fun _ => blkCX j₁ j₂ F2) *
-        piKron (fun _ : J => F.encoderMatrix z) =
-      piKron (fun _ : J => F.encoderMatrix z) * blkCX j₁ j₂ (Fin 1 → F2) := by
+        piKronecker (fun _ : J => F.encoderMatrix z) =
+      piKronecker (fun _ : J => F.encoderMatrix z) * blkCX j₁ j₂ (Fin 1 → F2) := by
   rw [transversalOp_blkCX]
   ext x l
-  rw [blkCX_mul_apply PauliFrame.f2_add_self hj, mul_blkCX_apply, piKron_apply, piKron_apply]
+  rw [blkCX_mul_apply PauliFrame.f2_add_self hj, mul_blkCX_apply, piKronecker_apply,
+      piKronecker_apply]
   have h₂ : j₂ ∈ (univ : Finset J) := Finset.mem_univ _
   have h₁ : j₁ ∈ (univ : Finset J).erase j₂ := Finset.mem_erase.2 ⟨hj, Finset.mem_univ _⟩
   rw [← Finset.mul_prod_erase _ _ h₂, ← Finset.mul_prod_erase _ _ h₁,
@@ -533,7 +535,7 @@ theorem mem_pairBlocks_right (b₁ b₂ : B) : b₂ ∈ pairBlocks b₁ b₂ :=
 /-- **The logical `CNOT` from the qubit of block `b₁` to the qubit of block `b₂`** on the logical
 register `B → Fin 1 → F2` of the encoded circuit. -/
 noncomputable def cxL (b₁ b₂ : B) : Matrix (B → Fin 1 → F2) (B → Fin 1 → F2) ℂ :=
-  placeOn (X := fun _ => Fin 1 → F2) (pairBlocks b₁ b₂)
+  ManyBody.place (X := fun _ => Fin 1 → F2) (pairBlocks b₁ b₂)
     (blkCX ⟨b₁, mem_pairBlocks_left b₁ b₂⟩ ⟨b₂, mem_pairBlocks_right b₁ b₂⟩ (Fin 1 → F2))
 
 /-- **The noisy transversal `CNOT` gadget** from the block `b₁` to the block `b₂`: the `CNOT` on
@@ -542,7 +544,7 @@ the `i`-th qubits of the two blocks followed by the operator `Fo i` on these two
 noncomputable def cxGad (b₁ b₂ : B)
     (Fo : Fin 7 → Matrix ({c // c ∈ pairBlocks b₁ b₂} → F2) ({c // c ∈ pairBlocks b₁ b₂} → F2) ℂ) :
     Matrix (B → Fin 7 → F2) (B → Fin 7 → F2) ℂ :=
-  placeOn (X := fun _ => Fin 7 → F2) (pairBlocks b₁ b₂) (QCode.transversalOp
+  ManyBody.place (X := fun _ => Fin 7 → F2) (pairBlocks b₁ b₂) (QCode.transversalOp
     (X := fun _ : Fin 7 => F2) fun i =>
       Fo i * blkCX ⟨b₁, mem_pairBlocks_left b₁ b₂⟩ ⟨b₂, mem_pairBlocks_right b₁ b₂⟩ F2)
 
@@ -569,12 +571,12 @@ identity. -/
 theorem steaneWait_isGaMB (hMin : F.IsMinWeight) (S : Finset B) {Φ : Finset (Fin 7)} {s : ℕ}
     (hΦ : Φ.card ≤ s) {Fo : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ}
     (hF : ∀ i ∉ Φ, Fo i = 1) :
-    (blockCode F z).IsGaMB 1 S 1 (placeOn (X := fun _ => Fin 7 → F2) S
+    (blockCode F z).IsGaMB 1 S 1 (ManyBody.place (X := fun _ => Fin 7 → F2) S
       (QCode.transversalOp (X := fun _ : Fin 7 => F2) Fo)) s := by
   have h := IsGaMB.place (S := S) (transversal_isGaMB (z := z) (t := 1) (V := fun _ => 1)
     (Fo := Fo) hMin distGE_code (fun _ => by rw [conjTranspose_one, Matrix.one_mul])
     (U := 1) (by rw [QCode.transversalOp_one, Matrix.one_mul, Matrix.mul_one]) hΦ hF)
-  simp only [Matrix.mul_one, placeOn_one] at h
+  simp only [Matrix.mul_one, ManyBody.place_one] at h
   exact h
 
 /-- **The Steane EC gadget on one block** (Theorem 12.5, `t = 1`, arbitrary CP faults) satisfies
@@ -620,8 +622,9 @@ variable {B : Type} [Fintype B] [DecidableEq B] {κ : Type} [Fintype κ] [Decida
 theorem place1_mul_place1 {Y : Type} [Fintype Y] [DecidableEq Y] {b₁ b₂ : B} (hb : b₁ ≠ b₂)
     (N₁ N₂ : Matrix Y Y ℂ) :
     place1 b₁ N₁ * place1 b₂ N₂ =
-      piKron fun c => if c = b₁ then N₁ else if c = b₂ then N₂ else 1 := by
-  rw [show place1 b₂ N₂ = piKron (Function.update (fun _ => (1 : Matrix Y Y ℂ)) b₂ N₂) from rfl,
+      piKronecker fun c => if c = b₁ then N₁ else if c = b₂ then N₂ else 1 := by
+  rw [show place1 b₂ N₂ = piKronecker (Function.update (fun _ => (1 : Matrix Y Y ℂ)) b₂ N₂) from
+      rfl,
     place1_mul_piKron]
   congr 1
   funext c
@@ -814,7 +817,7 @@ theorem steaneMB_wait_admissible (hMin : F.IsMinWeight) {j : Fin (n + 2)} (hj : 
     (hK : ∀ a, ∃ (Ψ' : Finset (Fin 7))
       (Fo : Fin 7 → Matrix ({c // c ∈ Λ.blk j} → F2) ({c // c ∈ Λ.blk j} → F2) ℂ) (c : ℂ),
       Ψ'.card ≤ Ψ.card ∧ (∀ i ∉ Ψ', Fo i = 1) ∧
-        K.op a = c • placeOn (X := fun _ => Fin 7 → F2) (Λ.blk j)
+        K.op a = c • ManyBody.place (X := fun _ => Fin 7 → F2) (Λ.blk j)
           (QCode.transversalOp (X := fun _ : Fin 7 => F2) Fo)) :
     (steaneMB C Λ F z).admGad j Ψ K := by
   refine ⟨hTP, fun a => ?_⟩
@@ -911,7 +914,7 @@ theorem steaneMB_levelReduces (hfed : Λ.Fed) (I : Type*) [Fintype I] {q : ℝ} 
 theorem steaneMB_statDist_le (hfed : Λ.Fed) {I : Type*} [Fintype I]
     (ν : AdvNoise ((steaneMB C Λ F z).ftNoisy _ (steaneMB_correct C Λ F z hfed)
       MBSim.not_countBad_empty) I) {q : ℝ} (hq : 0 ≤ q) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out C.ideal ≤ (n + 2) * ((steaneMBA B).choose (1 + 1) * q ^ (1 + 1)) :=
+    totalVariationDistance ν.out C.ideal ≤ (n + 2) * ((steaneMBA B).choose (1 + 1) * q ^ (1 + 1)) :=
   (blockCode F z).mbSim_statDist_le hfed (fun j => Λ.card_exRec_le j _) ν hq hν
 
 end SteaneSim
@@ -933,8 +936,8 @@ theorem place1_isometry {U : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ}
 theorem cxL_isometry {b₁ b₂ : B} (hb : b₁ ≠ b₂) : (cxL b₁ b₂)ᴴ * cxL b₁ b₂ = 1 := by
   have hj : (⟨b₁, mem_pairBlocks_left b₁ b₂⟩ : {c // c ∈ pairBlocks b₁ b₂}) ≠
       ⟨b₂, mem_pairBlocks_right b₁ b₂⟩ := fun h => hb (congrArg Subtype.val h)
-  rw [cxL, placeOn_conjTranspose, ← placeOn_mul, blkCX_unitary PauliFrame.f2_add_self hj,
-    placeOn_one]
+  rw [cxL, ← ManyBody.place_conjTranspose, ← ManyBody.place_mul,
+    blkCX_unitary PauliFrame.f2_add_self hj, ManyBody.place_one]
 
 variable {n : ℕ} {Out : Type} [Fintype Out] [DecidableEq Out]
 

@@ -1757,9 +1757,9 @@ distribution of the ideal circuit `C` (both on `|0…0⟩`). No hypothesis on th
 theorem towerH_born_statDist_le (C : Circuit Out) (hC : PrepFirstH C.had ∅ C.prog) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (hnoisy (towerH C l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (hnoisy C).ideal ≤
+    totalVariationDistance ν.out (hnoisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) :=
-  statDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (towerH C k).L) (A := 810)
+  tvDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (towerH C k).L) (A := 810)
     (fun k => hnoisy (towerH C k))
     (fun k => levelReductionH (towerH C k) (prepFirstH_towerH C hC k)) one_ne_zero (by norm_num)
     (fun k j => (wir ((towerH C k).fixC).nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j
@@ -1828,7 +1828,7 @@ stochastic Pauli noise of rate `p`, gives `0` up to `3 * (1 / 327645) * (327645 
 statistical distance. -/
 theorem hadPlus_towerH_born (p : ℝ) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 327645) (l : ℕ)
     (ν : AdvNoise (hnoisy (towerH hadPlus l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (fun b : Bool => if b then 0 else 1) ≤
+    totalVariationDistance ν.out (fun b : Bool => if b then 0 else 1) ≤
       3 * (1 / 327645 * (327645 * p) ^ (2 ^ l)) := by
   have h := towerH_born_statDist_le hadPlus prepFirstH_hadPlus hp0 (towerThreshold_eq ▸ hp) l ν
     hν

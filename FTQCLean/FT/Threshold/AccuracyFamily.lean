@@ -62,7 +62,7 @@ theorem tolerates_ofAccurate {c p : ℝ} {d : ℕ} (hc : 0 ≤ c)
     (hs : ∀ C k, (Fintype.card (L C k) : ℝ) ≤ Fintype.card (L₀ C) *
       (c * Real.log (Fintype.card (L₀ C) / (1 / 2) ^ (k + 1)) ^ d))
     (ha : ∀ C k (I : Type) [Fintype I] (ν : AdvNoise (sim C k) I), (∀ l, ν.rate l ≤ p) →
-      statDist ν.out (base C).ideal ≤ (1 / 2) ^ (k + 1)) :
+      totalVariationDistance ν.out (base C).ideal ≤ (1 / 2) ^ (k + 1)) :
     (ofAccurate base sim hbase hsim).Tolerates p := by
   have he (k : ℕ) : (0 : ℝ) < (1 / 2) ^ (k + 1) := by positivity
   refine ⟨max 1 (c * 2 ^ d), d, fun (C : Circ) ε hε => ?_⟩
@@ -77,7 +77,8 @@ theorem tolerates_ofAccurate {c p : ℝ} {d : ℕ} (hc : 0 ≤ c)
   · refine ⟨0, ?_, fun I _ ν _ => ?_⟩
     · refine le_mul_of_one_le_left hv.le ?_
       exact one_le_mul_of_one_le_of_one_le (le_max_left _ _) (one_le_pow₀ hm₁)
-    exact (statDist_le_one ν.isProbDist_out (NoisyCircuit.isProbDist_ideal _)).trans h₁
+    exact (totalVariationDistance_le_one ν.isProbDist_out (NoisyCircuit.isProbDist_ideal _)).trans
+        h₁
   obtain ⟨k, hk, hk'⟩ := exists_nat_pow_near_of_lt_one hε h₁.le (by norm_num : (0 : ℝ) < 1 / 2)
     (by norm_num)
   refine ⟨k + 1, (hs C k).trans ?_, fun I _ ν hν => (ha C k I ν hν).trans hk.le⟩

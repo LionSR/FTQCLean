@@ -1452,7 +1452,7 @@ theorem phaseInput_statDist_le (C : STower.Circuit Out) (hC : IsCSS C)
     (hX : 0 ≤ pX) (hreg : failBound 51 1 pZ pX ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (ibiased (phaseTowerI C l) (phaseInputI C ρ l)
       (isDensity_phaseInputI C hρ l)) I) (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist ν.out (MTower.bornLawI C ρ 0) ≤
+    totalVariationDistance ν.out (MTower.bornLawI C ρ 0) ≤
       Fintype.card C.L * (towerThreshold * (failBound 51 1 pZ pX / towerThreshold) ^ (2 ^ l)) := by
   set R := phaseReductionI (MTower.towerI C l) (isCSS_towerI C hC l)
     (MTower.isDensity_inputI C hρ l)
@@ -1474,7 +1474,8 @@ theorem phaseInput_toleratesRate (C : STower.Circuit Out) (hC : IsCSS C)
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (ibiased (phaseTowerI C l) (phaseInputI C ρ l)
         (isDensity_phaseInputI C hρ l)) I,
-        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out (MTower.bornLawI C ρ 0) ≤ ε := by
+        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → totalVariationDistance ν.out (MTower.bornLawI C ρ 0)
+            ≤ ε := by
   have hf : 0 ≤ failBound 51 1 pZ pX := by unfold failBound; positivity
   exact toleratesRate_of_bottom (Loc := fun k => (MTower.towerI C k).L) (I := I)
     (fun k => MTower.inoisy (MTower.towerI C k) (MTower.inputI C ρ k)
@@ -1562,7 +1563,8 @@ theorem tCSS_phaseCode_statDist_le {I : Type} [Fintype I] (l : ℕ)
     (ν : AdvNoise (ibiased (phaseTowerI tCSS l) (phaseInputI tCSS MTower.rhoA l)
       (isDensity_phaseInputI tCSS MTower.isDensity_rhoA l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate (1 / 100000) 0 x) :
-    statDist ν.out (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
+    totalVariationDistance ν.out (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) /
+        4) ≤
       6 * (towerThreshold * (failBound 51 1 (1 / 100000) 0 / towerThreshold) ^ (2 ^ l)) := by
   have h := phaseInput_statDist_le tCSS isCSS_tCSS MTower.isDensity_rhoA (by norm_num) le_rfl
     PhaseTower.exists_rate_above_steane.2.le l ν hν

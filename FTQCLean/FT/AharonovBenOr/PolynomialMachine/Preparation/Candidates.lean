@@ -367,7 +367,7 @@ theorem check_gram : (checkTurn p)ᴴ * checkTurn p = 1 := by
     (Matrix.kronecker_mem_unitary h (weightedFourier_unitary p 1)))
 
 def examined (U : Matrix (I → FiveField p) J ℂ) :=
-  Matrix.piKron (fun _ : I => checkTurn p) * couple (comparePerm p) U
+  Matrix.piKronecker (fun _ : I => checkTurn p) * couple (comparePerm p) U
 
 variable [Nonempty I]
 
@@ -419,14 +419,14 @@ theorem phase_kernel (z b : Wd) :
 
 omit [DecidableEq I] in
 theorem fifth_entry (x v x' v' : Pairs) (z b : Wd) :
-    (Matrix.piKron fun _ : I => checkTurn p) (staged x v z) (staged x' v' b) =
+    (Matrix.piKronecker fun _ : I => checkTurn p) (staged x v z) (staged x' v' b) =
       (if x = x' then (1 : ℂ) else 0) *
         ((if v = v' then (1 : ℂ) else 0) * phaseKernel z b) := by
-  simp only [Matrix.piKron_apply, checkTurn, staged, Matrix.kroneckerMap_apply,
+  simp only [Matrix.piKronecker_apply, checkTurn, staged, Matrix.kroneckerMap_apply,
     Matrix.one_apply, Finset.prod_mul_distrib, delta_product, phase_kernel]
 
 theorem fifth_sum (U : Matrix Words J ℂ) (x v : Pairs) (z : Wd) (j : J) :
-    (Matrix.piKron (fun _ : I => checkTurn p) * U) (staged x v z) j =
+    (Matrix.piKronecker (fun _ : I => checkTurn p) * U) (staged x v z) j =
       ∑ b, phaseKernel z b * U (staged x v b) j := by
   rw [Matrix.mul_apply, ← Equiv.sum_comp stageOrder, Fintype.sum_prod_type]
   refine (Finset.sum_eq_single x ?_ (by simp)).trans ?_
@@ -436,17 +436,17 @@ theorem fifth_sum (U : Matrix Words J ℂ) (x v : Pairs) (z : Wd) (j : J) :
     intro v' _
     apply Finset.sum_eq_zero
     intro b _
-    change Matrix.piKron _ _ (staged x' v' b) * _ = _
+    change Matrix.piKronecker _ _ (staged x' v' b) * _ = _
     rw [fifth_entry, ite_eq_right (Ne.symm hx), zero_mul, zero_mul]
   rw [Fintype.sum_prod_type]
   refine (Finset.sum_eq_single v ?_ (by simp)).trans ?_
   · intro v' _ hv
     apply Finset.sum_eq_zero
     intro b _
-    change Matrix.piKron _ _ (staged x v' b) * _ = _
+    change Matrix.piKronecker _ _ (staged x v' b) * _ = _
     rw [fifth_entry, ite_eq_right (Ne.symm hv), zero_mul, mul_zero, zero_mul]
   refine Finset.sum_congr rfl fun b _ => ?_
-  change Matrix.piKron _ _ (staged x v b) * U (staged x v b) j = _
+  change Matrix.piKronecker _ _ (staged x v b) * U (staged x v b) j = _
   rw [fifth_entry, ite_eq_left rfl, ite_eq_left rfl, one_mul, one_mul]
 
 /-!
@@ -475,7 +475,7 @@ theorem examined_rows (a : Lot I p) (r : Records) :
   let x : Wd := fun i => (u i).1
   let y : Wd := fun i => (u i).2
   let v : Pairs := fun i => (r i).1
-  change (Matrix.piKron (fun _ : I => checkTurn p) * couple (comparePerm p) a.state)
+  change (Matrix.piKronecker (fun _ : I => checkTurn p) * couple (comparePerm p) a.state)
     (staged u v (viewPhase r)) () =
       (∑ b, compareTerm a r x b) * a.spare y ()
   rw [fifth_sum, Finset.sum_mul]
@@ -580,14 +580,14 @@ theorem kick_zero : kick (0 : κ) 0 = 1 := by
 
 omit [DecidableEq I] in
 theorem kick_entry (e z x y : Wd) :
-    (Matrix.piKron fun i => kick (e i) (z i)) x y =
+    (Matrix.piKronecker fun i => kick (e i) (z i)) x y =
       (if x - e = y then 1 else 0) * phase z y := by
-  simp only [Matrix.piKron_apply, kick, Matrix.of_apply, Finset.prod_mul_distrib,
+  simp only [Matrix.piKronecker_apply, kick, Matrix.of_apply, Finset.prod_mul_distrib,
     ← AddChar.map_sum_eq_prod]
   exact congrArg (fun w : ℂ => w * phase z y) (delta_product (x - e) y)
 
 theorem kick_apply (e z x : Wd) (T : Matrix Wd J ℂ) (j : J) :
-    (Matrix.piKron (fun i => kick (e i) (z i)) * T) x j =
+    (Matrix.piKronecker (fun i => kick (e i) (z i)) * T) x j =
       phase z (x - e) * T (x - e) j := by
   simp only [Matrix.mul_apply, kick_entry]
   simp
@@ -619,7 +619,7 @@ theorem eigen_window (h : SupportCoset C v A) (g : Eigen C z A)
     intro i hi
     simp only [R, e, w, Pi.sub_apply, hv i hi, hz i hi, sub_self, kick_zero]
   have hm : A = (A e () / syndromeAmplitude C.toAddSubgroup) •
-      (Matrix.piKron R * uniformColumn C) := by
+      (Matrix.piKronecker R * uniformColumn C) := by
     ext x j
     rw [Matrix.smul_apply, kick_apply, uniformColumn, Matrix.of_apply, syndromeTarget]
     by_cases hx : x - e ∈ C

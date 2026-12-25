@@ -50,8 +50,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- `V` keeps supports: conjugation by `V` and by `V†` maps every operator supported on `S` to
 one supported on `S`. -/
 def KeepsSupport (V : Op ι) : Prop :=
-  ∀ (S : Finset ι) (A : Op ι), A.IsSupportedOn S →
-    (V * A * Vᴴ).IsSupportedOn S ∧ (Vᴴ * A * V).IsSupportedOn S
+  ∀ (S : Finset ι) (A : Op ι), ManyBody.IsSupportedOn A S →
+    ManyBody.IsSupportedOn (V * A * Vᴴ) S ∧ ManyBody.IsSupportedOn (Vᴴ * A * V) S
 
 theorem KeepsSupport.conjTranspose {V : Op ι} (hV : KeepsSupport V) : KeepsSupport Vᴴ :=
   fun S A hA => by
@@ -76,7 +76,7 @@ theorem keepsSupport_toMatrix (P : Pauli ι) : KeepsSupport (Pauli.toMatrix P) :
 
 /-- Transversal gates keep supports. -/
 theorem keepsSupport_piKron (u : ι → Matrix F2 F2 ℂ) (hu : ∀ i, u i * (u i)ᴴ = 1)
-    (hu' : ∀ i, (u i)ᴴ * u i = 1) : KeepsSupport (piKron u) := fun _ _ hA =>
+    (hu' : ∀ i, (u i)ᴴ * u i = 1) : KeepsSupport (piKronecker u) := fun _ _ hA =>
   ⟨(isLocal_piKron u hu hu').conj _ _ hA, (isLocal_piKron u hu hu').conj' _ _ hA⟩
 
 theorem KeepsSupport.gcomm {V W : Op ι} (hV : KeepsSupport V) (hW : KeepsSupport W) :
@@ -86,10 +86,10 @@ theorem KeepsSupport.gcomm {V W : Op ι} (hV : KeepsSupport V) (hW : KeepsSuppor
 /-- **The commutator of a support-keeping unitary with a Pauli operator.** If `V` keeps
 supports and is supported on `T`, then `V P V† P†` is supported on `T ∩ supp P`. -/
 theorem KeepsSupport.isSupportedOn_gcomm {V : Op ι} {T : Finset ι} (hV : KeepsSupport V)
-    (hVT : V.IsSupportedOn T) (P : Pauli ι) :
-    (BravyiKoenig.gcomm V (Pauli.toMatrix P)).IsSupportedOn (T ∩ P.support) := by
+    (hVT : ManyBody.IsSupportedOn V T) (P : Pauli ι) :
+    ManyBody.IsSupportedOn (BravyiKoenig.gcomm V (Pauli.toMatrix P)) (T ∩ P.support) := by
   have hP := Pauli.isSupportedOn_toMatrix P
-  refine Matrix.IsSupportedOn.inter ?_ ?_
+  refine ManyBody.IsSupportedOn.inter ?_ ?_
   · have h : BravyiKoenig.gcomm V (Pauli.toMatrix P) =
         V * (Pauli.toMatrix P * Vᴴ * (Pauli.toMatrix P)ᴴ) := by
       simp only [BravyiKoenig.gcomm, Matrix.mul_assoc]
@@ -127,10 +127,10 @@ region in the list `Rs`, and `T \ R₁ \ ⋯ \ R_k` is correctable, then every s
 logical unitary supported on `T` is at level `k` of the logical hierarchy. -/
 theorem logicalLevel_of_keepsSupport (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P) :
     ∀ (Rs : List (Finset ι)) (V : Op ι) (T : Finset ι), IsLogical Q V → KeepsSupport V →
-      V.IsSupportedOn T →
+      ManyBody.IsSupportedOn V T →
       (∀ R ∈ Rs, ∀ P ∈ 𝓟, ∃ P' : Pauli ι, Preserves Q (Pauli.toMatrix P') ∧
         EqOn Q P (Pauli.toMatrix P') ∧ Disjoint P'.support R) →
-      QCode.Detects Q (supportedOperators (fun _ : ι => F2) (removeAll T Rs)) →
+      QCode.Detects Q (ManyBody.supportedOperators (fun _ : ι => F2) (removeAll T Rs)) →
       LogicalLevel Q 𝓟 Rs.length V
   | [], V, T, hVl, _, hVT, _, hdet => exists_smul_of_detectable (hdet hVT) hVl.preserves
   | R :: Rs, V, T, hVl, hV, hVT, hclean, hdet => fun P hP => by
@@ -153,12 +153,12 @@ variable {S : StabCode ι} {u : ι → Matrix F2 F2 ℂ}
 `R₁, …, R_D` and the complement of their union are correctable, every transversal logical gate
 is at level `D` of the logical hierarchy. -/
 theorem logicalLevel_transversal_of_correctsErasure (hu : ∀ i, u i * (u i)ᴴ = 1)
-    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKron u))
+    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKronecker u))
     (Rs : List (Finset ι)) (hRs : ∀ R ∈ Rs, S.CorrectsErasure R)
     (hrest : S.CorrectsErasure (removeAll Finset.univ Rs)) :
-    LogicalLevel S.codeSpace (logicalPaulis S) Rs.length (piKron u) := by
+    LogicalLevel S.codeSpace (logicalPaulis S) Rs.length (piKronecker u) := by
   refine logicalLevel_of_keepsSupport isLogical_of_mem_logicalPaulis Rs _ Finset.univ hUl
-    (keepsSupport_piKron u hu hu') (Matrix.isSupportedOn_univ _) ?_
+    (keepsSupport_piKron u hu hu') (ManyBody.isSupportedOn_univ _) ?_
     (detects_supportedOperators_iff.2 hrest)
   rintro R hR _ ⟨N, hN, rfl⟩
   obtain ⟨N', hN', heq, hd⟩ := exists_clean (hRs R hR) hN
@@ -167,9 +167,9 @@ theorem logicalLevel_transversal_of_correctsErasure (hu : ∀ i, u i * (u i)ᴴ 
 /-- **Pastawski–Yoshida.** Every transversal logical gate of a stabilizer code of distance at
 least `d` on `n ≤ (D + 1)(d - 1)` qubits lies at level `D` of the logical Clifford hierarchy. -/
 theorem logicalLevel_transversal_of_card_le (hu : ∀ i, u i * (u i)ᴴ = 1)
-    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKron u)) {d : ℕ}
+    (hu' : ∀ i, (u i)ᴴ * u i = 1) (hUl : IsLogical S.codeSpace (piKronecker u)) {d : ℕ}
     (hd : S.DistGE d) (hd0 : 0 < d) (D : ℕ) (hn : Fintype.card ι ≤ (D + 1) * (d - 1)) :
-    LogicalLevel S.codeSpace (logicalPaulis S) D (piKron u) := by
+    LogicalLevel S.codeSpace (logicalPaulis S) D (piKronecker u) := by
   set e := Fintype.equivFin ι
   set Rs := (List.range D).map fun j => block e ((j + 1) * (d - 1)) ((j + 2) * (d - 1))
   have hlen : Rs.length = D := by simp [Rs]
@@ -209,9 +209,9 @@ end Stabilizer
 gate acts on its code space as a logical Clifford gate (`5 ≤ 3 · 2`). -/
 theorem fiveQubit_transversal_clifford {u : Fin 5 → Matrix F2 F2 ℂ}
     (hu : ∀ i, u i * (u i)ᴴ = 1) (hu' : ∀ i, (u i)ᴴ * u i = 1)
-    (hUl : IsLogical FiveQubit513.cyclic.codeSpace (piKron u)) :
+    (hUl : IsLogical FiveQubit513.cyclic.codeSpace (piKronecker u)) :
     LogicalLevel FiveQubit513.cyclic.codeSpace (logicalPaulis FiveQubit513.cyclic) 2
-      (piKron u) :=
+      (piKronecker u) :=
   logicalLevel_transversal_of_card_le hu hu' hUl FiveQubit513.distGE_cyclic (by norm_num) 2
     (by simp)
 
@@ -219,8 +219,8 @@ theorem fiveQubit_transversal_clifford {u : Fin 5 → Matrix F2 F2 ℂ}
 logical Clifford hierarchy (`7 ≤ 4 · 2`). -/
 theorem steane_transversal_levelThree {u : Fin 7 → Matrix F2 F2 ℂ}
     (hu : ∀ i, u i * (u i)ᴴ = 1) (hu' : ∀ i, (u i)ᴴ * u i = 1)
-    (hUl : IsLogical Steane713.code.codeSpace (piKron u)) :
-    LogicalLevel Steane713.code.codeSpace (logicalPaulis Steane713.code) 3 (piKron u) :=
+    (hUl : IsLogical Steane713.code.codeSpace (piKronecker u)) :
+    LogicalLevel Steane713.code.codeSpace (logicalPaulis Steane713.code) 3 (piKronecker u) :=
   logicalLevel_transversal_of_card_le hu hu' hUl Steane713.distGE_code (by norm_num) 3
     (by simp)
 
@@ -228,8 +228,8 @@ theorem steane_transversal_levelThree {u : Fin 7 → Matrix F2 F2 ℂ}
 logical Clifford hierarchy (`9 ≤ 5 · 2`). -/
 theorem shor_transversal_levelFour {u : Fin 3 × Fin 3 → Matrix F2 F2 ℂ}
     (hu : ∀ i, u i * (u i)ᴴ = 1) (hu' : ∀ i, (u i)ᴴ * u i = 1)
-    (hUl : IsLogical Shor913.code.codeSpace (piKron u)) :
-    LogicalLevel Shor913.code.codeSpace (logicalPaulis Shor913.code) 4 (piKron u) :=
+    (hUl : IsLogical Shor913.code.codeSpace (piKronecker u)) :
+    LogicalLevel Shor913.code.codeSpace (logicalPaulis Shor913.code) 4 (piKronecker u) :=
   logicalLevel_transversal_of_card_le hu hu' hUl Shor913.distGE_code (by norm_num) 4
     (by simp)
 

@@ -240,7 +240,9 @@ theorem rotHX_mul_rotHZ_transpose (m : ℕ) : rotHX m * (rotHZ m)ᵀ = 0 := by
   · rw [sum_rotXRowInd_mul_rotXColInd_rev_eq_zero_of_odd m a b i h1, zero_mul]
 
 /-- The rotated surface CSS code of distance `2m + 1` on `(2m + 1)²` qubits
-(Bombín–Martin-Delgado 2007; Tomita–Svore 2014). -/
+(Bombín–Martin-Delgado 2007; Tomita–Svore 2014).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/rotated_surface> -/
 def rotatedSurfaceCode (m : ℕ) : CSSCode (Fin (2 * m + 1) × Fin (2 * m + 1)) :=
   CSSCode.ofCheck (rotHX m) (rotHZ m) (rotHX_mul_rotHZ_transpose m)
 
@@ -775,7 +777,9 @@ theorem checkerboardH_mem_localClifford (m : ℕ) :
 
 /-- The XZZX surface code of distance `2m + 1` (Bonilla Ataides et al., *Nature Communications*
 12, 2172 (2021), `arXiv:2009.07851`), obtained from `rotatedSurfaceCode m` by applying `H` on the
-odd checkerboard sublattice. -/
+odd checkerboard sublattice.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/xzzx> -/
 def xzzxSurfaceCode (m : ℕ) : StabCode (Fin (2 * m + 1) × Fin (2 * m + 1)) :=
   (rotatedSurfaceCode m).toStabCode.mapAut (checkerboardH m)
 

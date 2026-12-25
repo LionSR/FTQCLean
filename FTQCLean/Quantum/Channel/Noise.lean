@@ -4,8 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.Correction
-import FTQCLean.Quantum.Channel.Operations
+import QICLean.ManyBody.Sites.Product.ProductFamily
+import QICLean.Channel.KrausMap.KrausFamilyComp
+import QICLean.Channel.KrausMap.KrausFamilyMixture
 import FTQCLean.Quantum.Code.Erasure
+import FTQCLean.Binary.F2
 import Mathlib.Data.ZMod.Basic
 
 /-!
@@ -15,7 +18,7 @@ The standard noise channels on one qubit, as Kraus families: the Pauli channels,
 dephasing and depolarizing channels as special cases, the amplitude damping channel and the
 erasure channel. For a register, the channels all of whose Kraus operators are errors on at
 most `t` sites, and the erasure channels, are singled out by predicates on Kraus families.
-The independent channel on a register is `KrausFamily.pi`.
+The independent channel on a register is `ManyBody.prodFamily`.
 
 A qubit has the basis type `ZMod 2`. The erasure channel maps a system with basis `α` to the
 system with basis `Option α`, where `none` is the flag state of an erased system.
@@ -38,7 +41,7 @@ Section 1.3, Definitions 1.6-1.10 (pp. 17-19).
 * `isTP_pauliChannel`, `isTP_dephasingChannel`, `isTP_depolarizingChannel`,
   `isTP_amplitudeDampingChannel`, `isTP_erasureChannel`: these are quantum channels.
 * `map_dephasingChannel`, `map_depolarizingChannel`: the formulas (1.11) and (1.20).
-* `KrausFamily.IsSiteErrors.comp`, `KrausFamily.isSiteErrors_pi`: compositions and
+* `KrausFamily.IsSiteErrors.comp`, `KrausFamily.isSiteErrors_prodFamily`: compositions and
   independent products of error maps on few sites.
 * `KrausFamily.IsSiteErrors.exists_map_map_eq_smul`: a decoder for all `t`-site errors undoes
   every `t`-site error map up to a scalar (the algebraic half of Theorem 2.6).
@@ -68,41 +71,33 @@ def pauliZ : Matrix (ZMod 2) (ZMod 2) ℂ :=
 def pauliY : Matrix (ZMod 2) (ZMod 2) ℂ :=
   Complex.I • (pauliX * pauliZ)
 
-/-- A sum over the two basis states of a qubit. -/
-theorem sum_zmod_two (f : ZMod 2 → ℂ) : ∑ a, f a = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
-/-- Every basis state of a qubit is `0` or `1`. -/
-theorem zmod_two_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
-  revert a
-  decide
-
 private theorem zmod_two_one_add_one : (1 : ZMod 2) + 1 = 0 :=
   rfl
 
 /-- The Pauli matrix `X` is unitary. -/
 theorem pauliX_conjTranspose_mul_self : pauliXᴴ * pauliX = 1 := by
   ext a b
-  simp only [Matrix.mul_apply, sum_zmod_two, pauliX, conjTranspose_apply, of_apply,
+  simp only [Matrix.mul_apply, F2.sum_eq, pauliX, conjTranspose_apply, of_apply,
     Matrix.one_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [zmod_two_one_add_one]
 
 /-- The Pauli matrix `Z` is unitary. -/
 theorem pauliZ_conjTranspose_mul_self : pauliZᴴ * pauliZ = 1 := by
   ext a b
-  simp only [Matrix.mul_apply, sum_zmod_two, pauliZ, conjTranspose_apply, diagonal_apply,
+  simp only [Matrix.mul_apply, F2.sum_eq, pauliZ, conjTranspose_apply, diagonal_apply,
     Matrix.one_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;> simp
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp
 
 /-- The Pauli matrix `Y` is unitary. -/
 theorem pauliY_conjTranspose_mul_self : pauliYᴴ * pauliY = 1 := by
   ext a b
   simp only [pauliY, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
     Matrix.smul_apply]
-  simp only [Matrix.mul_apply, sum_zmod_two, pauliZ, pauliX, conjTranspose_apply, diagonal_apply,
+  simp only [Matrix.mul_apply, F2.sum_eq, pauliZ, pauliX, conjTranspose_apply, diagonal_apply,
     Matrix.one_apply, of_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [zmod_two_one_add_one]
 
 end Matrix
@@ -205,9 +200,9 @@ theorem isTP_amplitudeDampingChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   change ∑ i : Fin 2, _ = _
   rw [Fin.sum_univ_two]
   ext a b
-  simp only [amplitudeDampingChannel, Matrix.add_apply, Matrix.mul_apply, sum_zmod_two,
+  simp only [amplitudeDampingChannel, Matrix.add_apply, Matrix.mul_apply, F2.sum_eq,
     conjTranspose_apply, Matrix.one_apply]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [← Complex.ofReal_mul, Real.mul_self_sqrt hp,
       Real.mul_self_sqrt (sub_nonneg.mpr hp1)]
 
@@ -267,7 +262,7 @@ supported on at most `t` sites (Gottesman, Definition 1.9, p. 18). A trace-prese
 of this kind is a `t`-site error channel, and a general one a `t`-site error map. The
 property belongs to the family; a map has it when some Kraus family of the map does. -/
 def KrausFamily.IsSiteErrors (K : KrausFamily (∀ i, X i) (∀ i, X i)) (t : ℕ) : Prop :=
-  ∀ j, K.op j ∈ siteErrors X t
+  ∀ j, K.op j ∈ ManyBody.weightAtMostOperators X t
 
 omit [∀ i, Fintype (X i)] in
 /-- Every Kraus operator of the family erases a definite set of at most `t` sites: it is a
@@ -281,33 +276,22 @@ def KrausFamily.IsErasures (K : KrausFamily (∀ i, X i) (∀ i, Option (X i))) 
 map: the weights of the Kraus operators add (Gottesman, Definition 1.9, p. 18). -/
 theorem KrausFamily.IsSiteErrors.comp {L K : KrausFamily (∀ i, X i) (∀ i, X i)} {s t : ℕ}
     (hL : L.IsSiteErrors s) (hK : K.IsSiteErrors t) : (L.comp K).IsSiteErrors (s + t) :=
-  fun p ↦ mul_mem_siteErrors (hL p.1) (hK p.2)
-
-omit [∀ i, Fintype (X i)] in
-/-- A product operator whose factors off `S` are multiples of the identity is a multiple of
-the product operator with the same factors on `S` and the identity elsewhere. -/
-theorem piKron_eq_smul_piKron_ite (S : Finset ι) (B : ∀ i, Matrix (X i) (X i) ℂ) (c : ι → ℂ)
-    (hc : ∀ i ∉ S, B i = c i • 1) :
-    piKron B = (∏ i, if i ∈ S then 1 else c i) • piKron fun i ↦ if i ∈ S then B i else 1 := by
-  ext x y
-  simp only [piKron_apply, Matrix.smul_apply, smul_eq_mul, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  by_cases hi : i ∈ S
-  · simp [hi]
-  · simp [hi, hc i hi, Matrix.one_apply]
+  fun p ↦ ManyBody.mul_mem_weightAtMostOperators (hL p.1) (hK p.2)
 
 /-- An independent product of Kraus families in which every site outside a set `S` of at most
 `t` sites carries only multiples of the identity is a `t`-site error map
 (Gottesman, Definitions 1.8 and 1.9, pp. 17-18). -/
-theorem KrausFamily.isSiteErrors_pi {K : ∀ i, KrausFamily (X i) (X i)} {S : Finset ι} {t : ℕ}
+theorem KrausFamily.isSiteErrors_prodFamily {K : ∀ i, KrausFamily (X i) (X i)} {S : Finset ι}
+    {t : ℕ}
     (hS : S.card ≤ t) (hK : ∀ i ∉ S, ∀ k, ∃ c : ℂ, (K i).op k = c • 1) :
-    (KrausFamily.pi K).IsSiteErrors t := by
+    (ManyBody.prodFamily K).IsSiteErrors t := by
   intro j
   choose c hc using hK
-  change piKron (fun i ↦ (K i).op (j i)) ∈ _
-  rw [piKron_eq_smul_piKron_ite S _
+  change piKronecker (fun i ↦ (K i).op (j i)) ∈ _
+  rw [piKronecker_eq_smul_piKronecker_ite S _
     (fun i ↦ if h : i ∈ S then 1 else c i h (j i)) fun i hi ↦ by simp [hi, hc i hi]]
-  exact ((isSupportedOn_piKron_ite S _).smul _).mem_siteErrors hS
+  exact (ManyBody.IsSupportedOn.smul _ (ManyBody.piKronecker_mem_supportedOperators
+    fun i hi ↦ ite_eq_right hi)).mem_weightAtMostOperators hS
 
 /-- A decoder for the errors `𝓔` acts on encoded states, after any Kraus family whose
 operators lie in `𝓔`, as multiplication by one scalar (Gottesman, Proposition 2.2, p. 31,
@@ -328,7 +312,8 @@ Theorem 2.6, p. 34): a decoder for all `t`-site errors undoes, on encoded states
 one scalar, every map whose Kraus operators are errors on at most `t` sites. -/
 theorem KrausFamily.IsSiteErrors.exists_map_map_eq_smul {k : Type} [Fintype k]
     {U : Matrix (∀ i, X i) k ℂ} {D : KrausFamily (∀ i, X i) k} {t : ℕ}
-    (hD : IsQECCWith U D (siteErrors X t)) {K : KrausFamily (∀ i, X i) (∀ i, X i)}
+    (hD : IsQECCWith U D (ManyBody.weightAtMostOperators X t))
+    {K : KrausFamily (∀ i, X i) (∀ i, X i)}
     (hK : K.IsSiteErrors t) :
     ∃ c : ℂ, ∀ ρ : Matrix k k ℂ, D.map (K.map (U * ρ * Uᴴ)) = c • ρ :=
   hD.exists_map_map_eq_smul hK
@@ -352,7 +337,7 @@ theorem QCode.DistGE.corrects_of_isErasures {Q : QCode (∀ i, X i)} {t : ℕ}
   obtain ⟨y, rfl⟩ := hF
   rw [conjTranspose_erasureOp_mul_erasureOp]
   split_ifs
-  · exact h (S i) (Nat.lt_succ_of_le (hS i)) (isSupportedOn_placeOn _ _)
+  · exact h (S i) (Nat.lt_succ_of_le (hS i)) (ManyBody.place_mem_supportedOperators _)
   · exact zero_mem _
 
 end Register

@@ -115,7 +115,7 @@ theorem detects_doubled {d₁ d₂ : ℕ} (hQ : DistGE (X := fun _ : ι ↦ A) Q
     (hR : DistGE (X := fun _ : ι ↦ A) R d₂) {Rw C : Finset ι} (hRw : Rw.card < d₁)
     (hC : C.card < d₂) :
     Detects (doubled Q V)
-      (supportedOperators (fun _ : Σ _ : ι, ι ↦ A) (rowsCols Rw C)) := by
+      (ManyBody.supportedOperators (fun _ : Σ _ : ι, ι ↦ A) (rowsCols Rw C)) := by
   refine detects_sigmaConcat (X := fun _ : ι ↦ A) (J := fun _ ↦ ι) (Y := fun _ _ ↦ A)
     (fun _ ↦ V) (hQ Rw hRw) fun i hi ↦ ?_
   rw [blockSites_rowsCols C hi]
@@ -126,7 +126,7 @@ operators on at most `t` whole blocks (the re-sharings of the cheaters' own shar
 shares held by at most `t` players. -/
 def cheaterErrors (ι A : Type) [Fintype ι] [DecidableEq ι] [Fintype A] [DecidableEq A] (t : ℕ) :
     Set (Matrix ((Σ _ : ι, ι) → A) ((Σ _ : ι, ι) → A) ℂ) :=
-  {E | ∃ Rw C : Finset ι, Rw.card ≤ t ∧ C.card ≤ t ∧ E.IsSupportedOn (rowsCols Rw C)}
+  {E | ∃ Rw C : Finset ι, Rw.card ≤ t ∧ C.card ≤ t ∧ ManyBody.IsSupportedOn E (rowsCols Rw C)}
 
 /-- **Share-error correction of the doubly encoded code** (Crépeau-Gottesman-Smith 2002): if the
 top code and the block code both correct `t` arbitrary errors (distance `2 t + 1`), then the
@@ -136,7 +136,7 @@ theorem corrects_doubled {t : ℕ} (hQ : DistGE (X := fun _ : ι ↦ A) Q (2 * t
     (V : Encoder R A) (hR : DistGE (X := fun _ : ι ↦ A) R (2 * t + 1)) :
     Corrects (doubled Q V) (cheaterErrors ι A t) := by
   rintro E ⟨Rw₁, C₁, hR₁, hC₁, hE⟩ F ⟨Rw₂, C₂, hR₂, hC₂, hF⟩
-  have hsupp : (Eᴴ * F).IsSupportedOn (rowsCols (Rw₁ ∪ Rw₂) (C₁ ∪ C₂)) :=
+  have hsupp : ManyBody.IsSupportedOn (Eᴴ * F) (rowsCols (Rw₁ ∪ Rw₂) (C₁ ∪ C₂)) :=
     ((hE.mono (rowsCols_mono Finset.subset_union_left Finset.subset_union_left)).conjTranspose).mul
       (hF.mono (rowsCols_mono Finset.subset_union_right Finset.subset_union_right))
   refine detects_doubled hQ V hR ?_ ?_ hsupp

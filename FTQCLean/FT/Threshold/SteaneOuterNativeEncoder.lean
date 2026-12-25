@@ -24,14 +24,14 @@ abbrev TickPath (g : Wire × Wire) (l : Labels) :=
 
 noncomputable def nativeTick (g : Wire × Wire) (l : Labels) (p : TickPath g l) :
     Matrix Words Words ℂ := Matrix.of fun u x =>
-  (∏ j ∈ (univ.erase g.2).erase g.1, piKron (fun i => Bare.matrix (l j i)) (u j) (x j)) *
+  (∏ j ∈ (univ.erase g.2).erase g.1, piKronecker (fun i => Bare.matrix (l j i)) (u j) (x j)) *
     reindex ((pairClock (l g.1) (l g.2)).layer.kraus KrausGate.ev p)
       (pack (u g.1) (u g.2)) (pack (x g.1) (x g.2))
 
 private theorem tick_entry (g : Wire × Wire) (ne : g.1 ≠ g.2) (l : Labels)
     (p : TickPath g l) (u x : Words) :
     nativeTick g l p u x = leaves l u (updated g x) := by
-  simp only [nativeTick,Matrix.of_apply,pair_clock_entry,leaves,piKron_apply]
+  simp only [nativeTick,Matrix.of_apply,pair_clock_entry,leaves,piKronecker_apply]
   rw [separate g ne (fun j => ∏ i, Bare.matrix (l j i) (u j i) ((updated g x) j i))]
   apply congrArg₂ (· * ·)
   · apply prod_congr rfl

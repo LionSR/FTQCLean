@@ -114,7 +114,7 @@ variable {Q Loc W : Type*} [Fintype Q] [DecidableEq Q] [AddCommMonoid W] [Module
 operator acts on the qubits of its location, and off `Φ` it is a multiple of the identity
 (a fault-free location). -/
 def IsFaultFamily (Φ : Finset Loc) (N : Loc → Matrix (Q → F2) (Q → F2) ℂ) : Prop :=
-  (∀ l ∈ Φ, (N l).IsSupportedOn (G.supp l)) ∧
+  (∀ l ∈ Φ, ManyBody.IsSupportedOn (N l) (G.supp l)) ∧
     ∀ l ∉ Φ, N l ∈ Submodule.span ℂ {(1 : Matrix (Q → F2) (Q → F2) ℂ)}
 
 /-- A Pauli branch on the fault path `Φ`: a Pauli operator acting on the qubits of each faulty
@@ -141,7 +141,7 @@ theorem IsFaultFamily.mono {Φ Ψ : Finset Loc} {N : Loc → Matrix (Q → F2) (
   · exact h.1 l hlΦ
   · obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (h.2 l hlΦ)
     rw [← hc]
-    exact (Matrix.isSupportedOn_one (G.supp l)).smul c
+    exact (ManyBody.isSupportedOn_one (G.supp l)).smul c
 
 /-- **Theorem 10.1 (linearity of a gadget in one faulty location).** Replacing the operator at
 one location `L` by a linear combination `α E + β F` gives the same linear combination of the
@@ -168,7 +168,7 @@ theorem mem_of_update_linearComb [DecidableEq Loc] {P : Submodule ℂ W}
 /-- The Pauli matrices supported on `T` span the operators supported on `T`
 (Gottesman, Corollary 2.5). -/
 theorem isSupportedOn_mem_span_pauli {T : Finset Q} {A : Matrix (Q → F2) (Q → F2) ℂ}
-    (hA : A.IsSupportedOn T) :
+    (hA : ManyBody.IsSupportedOn A T) :
     A ∈ Submodule.span ℂ (Pauli.toMatrix '' {P : Pauli Q | P.support ⊆ T}) := by
   have h := GenPauli.span_toMatrix_support_subset (φ := F2.toPhase) Pauli.phaseChar
     Pauli.isPrimitive_phaseChar_toPhase T

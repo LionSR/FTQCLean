@@ -462,12 +462,12 @@ theorem stdProtocol_statDist_out_le_thresholdRate (hd : S.DistGE (2 * t + 1)) (j
     {I : Type*} [Fintype I] {p : ℝ} (hp : 0 ≤ p)
     (ν : AdvNoise (((stdProtocol S L hd j₀).toLocated hd (stdLocations S L hd j₀)).ftCircuit c
       hdet) I) (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) *
+    totalVariationDistance ν.out (pointDist 0) ≤ (n + 2) *
       (thresholdRate ((stdExRecSize S L t).choose (t + 1)) t *
         (p / thresholdRate ((stdExRecSize S L t).choose (t + 1)) t) ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := stdProtocol_levelReduces hd j₀ c hdet I hp ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   have hc : (0 : ℝ) < (stdExRecSize S L t).choose (t + 1) :=
     by exact_mod_cast Nat.choose_pos (t_add_one_le_stdExRecSize hd j₀)
   have hform := mul_pow_sum_eq_thresholdRate hc ht p 1
@@ -543,10 +543,10 @@ theorem stdCSSProtocol_statDist_out_le_thresholdRate (ht : t ≠ 0) {m n : ℕ}
     (hdet : (stdCSSProtocol C L hd j₀).IsDeterministic op) {I : Type*} [Fintype I] {p : ℝ}
     (hp : 0 ≤ p) (ν : AdvNoise ((stdCSSProtocol C L hd j₀).ftCircuit op hdet) I)
     (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (pointDistOn 0) ≤ (2 * m + n) *
+    totalVariationDistance ν.out (pointDistOn 0) ≤ (2 * m + n) *
       (thresholdRate ((stdCSSExRecSize C L t).choose (t + 1)) t *
         (p / thresholdRate ((stdCSSExRecSize C L t).choose (t + 1)) t) ^ (t + 1)) :=
-  (stdCSSProtocol C L hd j₀).statDist_out_le_thresholdRate op hdet (exRecSizeLE_stdCSS C L) ht
+  (stdCSSProtocol C L hd j₀).tvDist_out_le_thresholdRate op hdet (exRecSizeLE_stdCSS C L) ht
     ((t_add_one_le_stdExRecSize hd j₀).trans (le_max_left _ _)) hp ν hν
 
 /-- Multi-block circuits of waits have deterministic ideal outcomes for the concrete multi-block

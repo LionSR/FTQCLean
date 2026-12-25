@@ -450,7 +450,8 @@ theorem polynomialCSS_corrects_siteErrors [DecidableEq I] (α : I → ZMod p) (h
     (hinj : Function.Injective α) {d t : ℕ}
     (ht : 2 * t + 1 ≤ min (Fintype.card I - d) (d + 1)) :
     QCode.Corrects (polynomialCSS α h0 d).codeSpace
-      (siteErrors (fun _ : I => ZMod p) t : Set (Matrix (I → ZMod p) (I → ZMod p) ℂ)) := by
+      (ManyBody.weightAtMostOperators (fun _ : I => ZMod p) t : Set (Matrix (I → ZMod p) (I → ZMod
+          p) ℂ)) := by
   apply QCode.corrects_siteErrors_iff_quditPauli.mpr
   apply QuditStabCode.corrects_codeSpace_iff.mpr
   apply QuditStabCode.distGE_iff_correctsPaulis.mp

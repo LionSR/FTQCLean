@@ -744,10 +744,10 @@ theorem stdMBProtocol_statDist_out_le_thresholdRate (ht : t ≠ 0) {m n : ℕ}
     (hdet : (stdMBProtocol S L hd j₀).IsDeterministic op) {I : Type*} [Fintype I] {p : ℝ}
     (hp : 0 ≤ p) (ν : AdvNoise ((stdMBProtocol S L hd j₀).ftCircuit op hdet) I)
     (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (pointDistOn 0) ≤ (2 * m + n) *
+    totalVariationDistance ν.out (pointDistOn 0) ≤ (2 * m + n) *
       (thresholdRate ((stdMBExRecSize S L t).choose (t + 1)) t *
         (p / thresholdRate ((stdMBExRecSize S L t).choose (t + 1)) t) ^ (t + 1)) :=
-  (stdMBProtocol S L hd j₀).statDist_out_le_thresholdRate op hdet (exRecSizeLE_stdMB S L) ht
+  (stdMBProtocol S L hd j₀).tvDist_out_le_thresholdRate op hdet (exRecSizeLE_stdMB S L) ht
     ((t_add_one_le_stdExRecSize hd j₀).trans (le_max_left _ _)) hp ν hν
 
 /-- Multi-block circuits of waits have deterministic ideal outcomes for the multi-block protocol

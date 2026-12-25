@@ -31,14 +31,14 @@ trivial on `s`. -/
 def Same {ι : Type} [Fintype ι] (s : Finset I) (B : ι → Matrix (I → X) J ℂ)
     (V : Matrix (I → X) J ℂ) : Prop :=
   ∀ x : I → Matrix X X ℂ, (∀ i ∈ s, x i = 1) →
-    ∑ a, (B a)ᴴ * Matrix.piKron x * B a = Vᴴ * Matrix.piKron x * V
+    ∑ a, (B a)ᴴ * Matrix.piKronecker x * B a = Vᴴ * Matrix.piKronecker x * V
 
 /-- The pullback `K` carries words equal to `U` off `s` to words equal to `V` off `s`. -/
 def Carries (s : Finset I) (K : Matrix (I → Y) (I → Y) ℂ →ₗ[ℂ] Matrix (I → X) (I → X) ℂ)
     (U : Matrix (I → X) J ℂ) (V : Matrix (I → Y) J ℂ) : Prop :=
   ∀ (ι : Type) [Fintype ι] (B : ι → Matrix (I → X) J ℂ), Same s B U →
     ∀ x : I → Matrix Y Y ℂ, (∀ i ∈ s, x i = 1) →
-      ∑ a, (B a)ᴴ * K (Matrix.piKron x) * B a = Vᴴ * Matrix.piKron x * V
+      ∑ a, (B a)ᴴ * K (Matrix.piKronecker x) * B a = Vᴴ * Matrix.piKronecker x * V
 
 omit [DecidableEq X] [DecidableEq Y] in
 theorem nested_ops {ι β : Type} [Fintype ι] [Fintype β]
@@ -98,11 +98,11 @@ theorem Keeps.seq {P : Program G (L.many I) (M.many I)} {P' : Program G (M.many 
 theorem carries_sites {s : Finset I} {F : I → Matrix Y X ℂ} (hF : ∀ i, (F i)ᴴ * F i = 1)
     {K : Matrix (I → Y) (I → Y) ℂ →ₗ[ℂ] Matrix (I → X) (I → X) ℂ}
     (hK : ∀ x : I → Matrix Y Y ℂ, (∀ i ∈ s, x i = 1) →
-      K (Matrix.piKron x) = Matrix.piKron fun i => (F i)ᴴ * x i * F i)
-    (U : Matrix (I → X) J ℂ) : Carries s K U (Matrix.piKron F * U) := by
+      K (Matrix.piKronecker x) = Matrix.piKronecker fun i => (F i)ᴴ * x i * F i)
+    (U : Matrix (I → X) J ℂ) : Carries s K U (Matrix.piKronecker F * U) := by
   intro ι _ B hB x hx
-  rw [hK x hx, hB _ fun i hi => by rw [hx i hi, Matrix.mul_one, hF], ← Matrix.piKron_mul,
-    ← Matrix.piKron_mul, ← Matrix.piKron_conjTranspose, Matrix.conjTranspose_mul]
+  rw [hK x hx, hB _ fun i hi => by rw [hx i hi, Matrix.mul_one, hF], ← Matrix.piKronecker_mul,
+    ← Matrix.piKronecker_mul, ← Matrix.conjTranspose_piKronecker, Matrix.conjTranspose_mul]
   simp only [Matrix.mul_assoc]
 
 omit [Fintype X] in
@@ -110,9 +110,9 @@ omit [Fintype X] in
 theorem local_sites {P : I → Program G L M} {t : ℕ} {b : Program.Batch P t} (hb : b.Local)
     {F : I → Matrix Y X ℂ} (hF : ∀ i, (F i)ᴴ * F i = 1) (hP : ∀ i, (P i).Line (F i)) :
     (∀ x : I → Matrix Y Y ℂ,
-      b.program.pull (Matrix.piKron x) = Matrix.piKron fun i => (F i)ᴴ * x i * F i) ∧
+      b.program.pull (Matrix.piKronecker x) = Matrix.piKronecker fun i => (F i)ᴴ * x i * F i) ∧
     ∀ K, b.program.Hit K → ∃ j, ∀ x : I → Matrix Y Y ℂ, x j = 1 →
-      K (Matrix.piKron x) = Matrix.piKron fun i => (F i)ᴴ * x i * F i := by
+      K (Matrix.piKronecker x) = Matrix.piKronecker fun i => (F i)ᴴ * x i * F i := by
   constructor
   · intro x
     rw [hb.pull]
@@ -126,7 +126,7 @@ theorem local_sites {P : I → Program G L M} {t : ℕ} {b : Program.Batch P t} 
 
 theorem batch_keeps {P : I → Program G L M} {t : ℕ} {b : Program.Batch P t} (hb : b.Local)
     {F : I → Matrix Y X ℂ} (hF : ∀ i, (F i)ᴴ * F i = 1) (hP : ∀ i, (P i).Line (F i))
-    (U : Matrix (I → X) J ℂ) : Keeps b.program U (Matrix.piKron F * U) := by
+    (U : Matrix (I → X) J ℂ) : Keeps b.program U (Matrix.piKronecker F * U) := by
   obtain ⟨h, h'⟩ := local_sites hb hF hP
   refine ⟨fun s _ => carries_sites hF (fun x _ => h x) U, fun K hK => ?_⟩
   obtain ⟨j, hj⟩ := h' K hK
@@ -144,7 +144,7 @@ theorem spin_keeps [Nonempty I] (w : I → (ZMod p)ˣ) (U : Matrix (I → ZMod p
 theorem Keeps.hit {P : Program G (L.many I) (M.many I)} {U : Matrix (I → X) J ℂ}
     {V : Matrix (I → Y) J ℂ} (h : Keeps P U V) {K} (hK : P.Hit K) :
     ∃ s : Finset I, s.card ≤ 1 ∧ ∀ x : I → Matrix Y Y ℂ, (∀ i ∈ s, x i = 1) →
-      Uᴴ * K (Matrix.piKron x) * U = Vᴴ * Matrix.piKron x * V := by
+      Uᴴ * K (Matrix.piKronecker x) * U = Vᴴ * Matrix.piKronecker x * V := by
   obtain ⟨s, hs, hc⟩ := h.fault K hK
   refine ⟨s, hs, fun x hx => ?_⟩
   simpa using hc Unit (fun _ => U) (fun y _ => by simp) x hx

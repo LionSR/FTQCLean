@@ -292,7 +292,7 @@ theorem map_amplitudeDamping_ground {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     (amplitudeDampingChannel p).map ground = ground := by
   obtain ⟨h0, h01, h10, h1⟩ := map_amplitudeDampingChannel_apply hp hp1 ground
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rw [h0]; simp [ground]
   · rw [h01]; simp [ground]
   · rw [h10]; simp [ground]
@@ -381,7 +381,7 @@ noncomputable def thermal (η : ℝ) : Matrix (ZMod 2) (ZMod 2) ℂ :=
 theorem thermal_eq (η : ℝ) :
     thermal η = (η : ℂ) • ground + ((1 - η : ℝ) : ℂ) • (pauliX * ground * pauliXᴴ) := by
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [thermal, ground, pauliX, Matrix.mul_apply, sum_zmod2, Matrix.single_apply]
 
 theorem thermal_apply (η : ℝ) :
@@ -394,7 +394,7 @@ theorem map_gadChannel_thermal {p η : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hη 
   obtain ⟨h0, h1, h01, h10⟩ := map_gadChannel_apply hp hp1 hη hη1 (thermal η)
   obtain ⟨t0, t1, t01, t10⟩ := thermal_apply η
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rw [h0, t0, t1]; push_cast; ring
   · rw [h01, t01, mul_zero]
   · rw [h10, t10, mul_zero]
@@ -496,7 +496,7 @@ theorem marg0_compress (δ : ℝ) :
   rw [biasState3, compU_mul_diagonal_mul]
   have h01 : (0 : ZMod 2) ≠ 1 := by decide
   ext a a'
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases a' with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a' with rfl | rfl <;>
     simp [marg0, biasState, sum_zmod2, compPerm, Equiv.swap_apply_def, pr,
       coolBias, h01, h01.symm] <;> ring
 

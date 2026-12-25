@@ -3,7 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.Operations
+import FTQCLean.Quantum.Channel.KrausFamily
+import QICLean.Channel.KrausMap.KrausFamilyComp
+import QICLean.Channel.KrausMap.KrausFamilyMixture
+import QICLean.ManyBody.Sites.Product.ProductFamily
 import FTQCLean.FT.GateTeleportation
 
 /-!
@@ -21,7 +24,7 @@ Theorem 13.6).
    random power `r_a ∈ {0, …, m a - 1}` maps every `ρ` to `∑ i, P i ρ P i`; for an orthonormal
    eigenbasis `ψ i` this is the book's `ρ' = ∑ i, ⟨ψ i|ρ|ψ i⟩ |ψ i⟩⟨ψ i|`. The weights
    `tr (P i ρ)` are preserved, the twirl preserves the trace, and each averaging step is the
-   uniform mixture channel `KrausFamily.mixture` of `FTQCLean.Quantum.Channel.Operations`.
+   uniform mixture channel `KrausFamily.mixture` of `QICLean.Channel.KrausMap.KrausFamilyMixture`.
 2. **The `T`-type twirl** (Section 13.5.2, p. 241). The magic state `|T⟩ = R_{π/8} |+⟩` is the
    `+1` eigenstate of `U = X R_{π/4}†` and `Z|T⟩ = R_{π/8} |-⟩` the `-1` eigenstate; applying `U`
    with probability `1/2` maps a state of fidelity `1 - ε` with `|T⟩` to

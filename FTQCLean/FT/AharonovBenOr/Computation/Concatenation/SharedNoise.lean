@@ -33,11 +33,11 @@ theorem ComputationCode.Launch.Physical.statDist_advNoise {G H : Alphabet T} {A 
     {J : Type} {u : Net G J A B} {z : Seam.Panel H A B} {μ ε : ℝ} (h : Launch.Physical z u μ ε)
     (x : Wire A T) {O : Type} [Fintype O] [DecidableEq O] (f : Wire B T → O) {I : Type}
     [Fintype I] (ν : AdvNoise (z.rows.noisyCircuit (x ∘ z.source) (f ∘ z.read)) I)
-    (hν : ∀ l, ν.rate l ≤ μ) : statDist ν.out (expected u x f) ≤ ε := by
+    (hν : ∀ l, ν.rate l ≤ μ) : totalVariationDistance ν.out (expected u x f) ≤ ε := by
   obtain ⟨d, hd⟩ := z.rows.exists_law _ _ ν
   have hh := ((h x O f).1 I (z.rows.record ν) hν d).2
   rw [hd] at hh
-  rw [statDist]
+  rw [totalVariationDistance_eq_half_mul]
   exact (mul_le_of_le_one_left (sum_nonneg fun _ _ => abs_nonneg _) (by norm_num)).trans hh
 
 /-- A compiled circuit with the estimates of `Launch.Physical` is accurate under exponentially
@@ -48,7 +48,7 @@ theorem ComputationCode.Launch.Physical.statDist_correlatedNoise {G H : Alphabet
     [Fintype I] {c : ℝ} {p : z.rows.net.Live → ℝ}
     (ν : CorrelatedNoise (z.rows.noisyCircuit (x ∘ z.source) (f ∘ z.read)) I c p)
     (hp₀ : ∀ l, 0 ≤ p l) (hp₁ : ∀ l, p l ≤ 1) (hp : ∀ l, p l ≤ μ) :
-    statDist ν.out (expected u x f) ≤ (2 * c + 1) * ε :=
+    totalVariationDistance ν.out (expected u x f) ≤ (2 * c + 1) * ε :=
   ν.statDist_out_le hp₀ hp₁ ⟨z.rows.passive _⟩ (expected_dist u x f)
     fun ν' hν => h.statDist_advNoise x f ν' (by rwa [hν])
 
@@ -73,7 +73,7 @@ theorem theorem14_advNoise {Y : SetUp T} (hw : Y.Valid) :
             (I : Type) [Fintype I]
             (ν : AdvNoise (z.rows.noisyCircuit (x ∘ z.source) (f ∘ z.read)) I),
             (∀ l, ν.rate l ≤ μ) →
-            statDist ν.out (expected u x f) ≤ ε := by
+            totalVariationDistance ν.out (expected u x f) ≤ ε := by
   obtain ⟨μ, V, hμ, h⟩ := theorem14 hw
   refine ⟨μ, V, hμ, fun L hl => ?_⟩
   obtain ⟨C, hC⟩ := h L hl
@@ -105,7 +105,7 @@ theorem theorem14_decaying {Y : SetUp T} (hw : Y.Valid) :
             (I : Type) [Fintype I] (p : z.rows.net.Live → ℝ)
             (ν : CorrelatedNoise (z.rows.noisyCircuit (x ∘ z.source) (f ∘ z.read)) I c p),
             (∀ l, 0 ≤ p l) → (∀ l, p l ≤ 1) → (∀ l, p l ≤ μ) →
-            statDist ν.out (expected u x f) ≤ ε := by
+            totalVariationDistance ν.out (expected u x f) ≤ ε := by
   obtain ⟨μ, V, hμ, h⟩ := theorem14 hw
   refine ⟨μ, V, hμ, fun L hl => ?_⟩
   obtain ⟨C, hC⟩ := h L hl

@@ -407,8 +407,8 @@ theorem PostGate.Within.change {d : PostGate G J} (h : d.Within q) (hq : 0 ≤ q
 wire `b`. -/
 def PostGate.onWires (K : J → ∀ g : G.Symbol, G.output g → KrausFamily Q Q)
     (hK : ∀ j g b, (K j g b).IsTP) : PostGate G J where
-  noise j g := KrausFamily.pi (K j g)
-  complete j g := KrausFamily.isTP_pi (hK j g)
+  noise j g := ManyBody.prodFamily (K j g)
+  complete j g := KrausFamily.IsTP.prodFamily (hK j g)
 
 omit [DecidableEq J] in
 /-- Wires with noise at distance at most `q` from the identity give gates with noise at distance
@@ -555,7 +555,7 @@ theorem signed_error [Fintype O] (wire : J × Address m r → Option I)
     (T : (I → Mode) → O → ℝ) (u : O → ℝ)
     (ht : Bounded (variation O) (paths T (fun _ => .actual)) 1 (limit m ^ μ))
     (hg : ∀ F, coarse wire k F = ∅ → T (mask (fun _ => .actual) F) = u) :
-    statDist (T (fun _ => .actual)) u ≤
+    totalVariationDistance (T (fun _ => .actual)) u ≤
       (1 / 2) * ((1 + rate m k (limit m) r) ^ Fintype.card J - 1) := by
   have h₀ : coarse wire k ∅ = ∅ := by
     have he : pull wire ∅ = ∅ := by ext; simp [mem_pull]
@@ -563,6 +563,7 @@ theorem signed_error [Fintype O] (wire : J × Address m r → Option I)
   have he := error_expansion T (fun _ => .actual) (fun F => (coarse wire k F).Nonempty)
     (fun _ _ hFG hF => hF.mono (coarse_mono wire hFG)) (by simp [h₀]) u
     (fun F hF => hg F (not_nonempty_iff_eq_empty.mp hF))
+  rw [totalVariationDistance_eq_half_mul]
   change (1 / 2 : ℝ) * (variation O).size (T (fun _ => .actual) - u) ≤ _
   rw [he]
   apply mul_le_mul_of_nonneg_left _ (by norm_num)
@@ -679,7 +680,8 @@ theorem Net.claim_nine (u : Net G J A B) (L : Device Q A B)
 
 theorem measured_error [Fintype O] [DecidableEq O] {L R : Device Q start B}
     (h : Diamond (L.map - R.map) q) (f : Wire B Q → O) :
-    statDist (born f (L.map 1)) (born f (R.map 1)) ≤ (1 / 2) * q := by
+    totalVariationDistance (born f (L.map 1)) (born f (R.map 1)) ≤ (1 / 2) * q := by
+  rw [totalVariationDistance_eq_half_mul]
   change (1 / 2 : ℝ) * (variation O).size (born f (L.map 1) - born f (R.map 1)) ≤ _
   rw [← read_sub]
   have he := h.plain 1
@@ -796,7 +798,7 @@ theorem noisy_error [Finite J] {I : Type} [Fintype I] [DecidableEq I]
     (d : Hardware G J) (h : d.Close (limit m))
     (M : Act Q A A) (ht : rectangularTraceNorm M = 1) (f : Wire B Q → O) (v : O → ℝ)
     (hg : ∀ F, coarse wire k F = ∅ → u.reports d M f (mask (fun _ => .actual) F) = v) :
-    statDist (u.noisy d M f) v ≤
+    totalVariationDistance (u.noisy d M f) v ≤
       (1 / 2) * ((1 + rate m k (limit m) r) ^ Fintype.card I - 1) := by
   let := Fintype.ofFinite J
   have he : enabled (fun _ : J => .actual) = (fun _ => true) := by
@@ -831,7 +833,8 @@ def CoherentAccuracy [Fintype O] (P : Book G S m) (c : Coding Q S) (r : ℕ)
     (u : Net G J start B) (f : Wire B Q → O) (q ε : ℝ) : Prop :=
   ∀ η : ℝ, 0 ≤ η → η < q →
     ∀ d : Hardware G (P.Occurrence r u), d.Close η →
-    IsProbDist (P.executed c r u f d) ∧ statDist (P.executed c r u f d) (u.expected f) ≤ ε
+    IsProbDist (P.executed c r u f d) ∧ totalVariationDistance (P.executed c r u f d) (u.expected f)
+        ≤ ε
 
 variable [Fintype J] [Fintype O] {R : Companion G}
 
@@ -850,7 +853,7 @@ theorem LocalRule.masked (h : P.LocalRule c.cut k)
 theorem LocalRule.coherent_error (h : P.LocalRule c.cut k) (hk : 0 < k)
     (u : Net G J start B) (hu : Completed R u) (hn : (P.compile r u).events.Nodup)
     (f : Wire B Q → O) (d : Hardware G (P.Occurrence r u)) (hd : d.Close (limit m)) :
-    statDist (P.executed c r u f d) (u.expected f) ≤
+    totalVariationDistance (P.executed c r u f d) (u.expected f) ≤
       (1 / 2) * ((1 + rate m k (limit m) r) ^ Fintype.card J - 1) := by
   refine Net.noisy_error (P.locate r u) (P.locate_once _ _) hk (P.physical r u)
     (P.physical_numbered hn).once d hd 1 ?_ _ (u.expected f) (h.masked u hu f d)
@@ -882,7 +885,7 @@ theorem CoherentAccuracy.post {u : Net G J start B} {f : Wire B Q → O} {q ε :
     (h : P.CoherentAccuracy c r u f q ε) {η : ℝ} (hη : 0 ≤ η) (hr : η < q)
     (d : PostGate G (P.Occurrence r u)) (hd : d.Within η) :
     IsProbDist (P.executed c r u f d.after) ∧
-      statDist (P.executed c r u f d.after) (u.expected f) ≤ ε :=
+      totalVariationDistance (P.executed c r u f d.after) (u.expected f) ≤ ε :=
   h η hη hr d.after (hd.close hη)
 
 theorem LocalRule.coherent_threshold [Fintype J] {R : Companion G}

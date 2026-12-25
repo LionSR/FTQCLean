@@ -1,0 +1,178 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Bare-ancilla syndrome extraction reading the $X$ sector first}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\noindent\textbf{Verdict: scope restriction (bare ancillas, $X$-sector first).} The physical
+syndrome extraction of the formal development uses one bare ancilla per check, with its hook
+errors, and runs, inside the slot of a block, every $\mathrm{CNOT}$ of the $Z$-type checks before
+every $\mathrm{CNOT}$ of the $X$-type checks. The source measures each generator with a verified
+cat state (Shor's method) and mentions the bare-ancilla method as an alternative with a smaller
+threshold. The ordering of the two kinds of checks is a sufficient condition for the records to be
+the syndromes; without some such condition the record of a check can be a uniformly random bit.
+Both restrictions change constants (the fault spread, the multiplicity of a coordinate, the depth
+of a slot), not the form of the statements.
+
+\section{The printed statement}
+
+Gottesman~\cite{G14}, \S5 (Error Correction, lines 365--434 of \texttt{main.tex}), chooses Shor
+error correction: the syndrome bit of a generator $M$ of weight at most $r$ is measured with a cat
+state $\ket{0}^{\otimes r}+\ket{1}^{\otimes r}$, built and tested before it is coupled
+transversally to the code block (line 370 and the figure \texttt{fig:ShorEC}); ``any set of
+generators which are non-overlapping can be done in parallel'', so one measurement of the full
+syndrome of an $(r,c)$-LDPC code has depth $O(r'c)$, $r'$ the number of qubits of a cat state and
+its tests (line 430). Line 432 describes the alternative used here: ``just use a single ancilla
+qubit for each syndrome bit and do the same set of controlled-Pauli gates all controlled by that
+ancilla qubit''; a single fault can then propagate to at most $r$ data qubits, and ``the results of
+that section therefore still apply but with a smaller threshold error rate''. The source keeps
+Shor's method. In \S7 (lines 530--545) a fault of the extraction is charged to one data qubit and
+at most $\lceil c/2\rceil$ syndrome bits, with the data rate $p_P=(cA/(1-pA)+c+sl)\,p$, $l$ the
+number of time steps of one syndrome measurement and $s$ the stagger period.
+
+The formal development has cited the extraction as ``Section~3'' of~\cite{G14} in some module
+docstrings; the section on error correction is \S5, \texttt{sec:FTEC}.
+
+\section{The statement formalized}
+
+Let $H_X$ (the $Z$-type checks, which read $X$ errors) and $H_Z$ (the $X$-type checks, which read
+$Z$ errors) be the check matrices of a CSS code with $H_XH_Z^{\mathsf T}=0$. A slot has $S_0$ time
+steps; step $0$ prepares the ancillas and step $S_0-1$ measures them. The ancilla of a check $c$
+of $H_X$ is prepared in $\ket0$, is the target of a $\mathrm{CNOT}$ from each data qubit $q$ of
+$c$ at the step $\tau_X(c,q)$ and is measured in the $Z$ basis; the ancilla of a check $c'$ of
+$H_Z$ is prepared in $\ket+$, is the control of a $\mathrm{CNOT}$ onto each data qubit $q$ of $c'$
+at the step $\tau_Z(c',q)$ and is measured in the $X$ basis. The condition
+\leanid{ExtractionSchedule.XFirst} asks that both schedules be valid (an ancilla or a data qubit
+is in at most one $\mathrm{CNOT}$ per step), that every $\mathrm{CNOT}$ lie strictly between the
+preparation and the measurement, and that
+\begin{equation}
+  \tau_X(c,q) < \tau_Z(c',q') \qquad\text{for all checks } c, c' \text{ and qubits } q, q'.
+  \label{eq:xfirst}
+\end{equation}
+Two valid schedules of depth $S_1$ give such a slot of $2S_1+2$ steps
+(\leanid{ExtractionSchedule.XFirst.slot}); for $\mathrm{hgp}(H,H)$ with bits and checks of degree
+at most $D$, greedy edge colouring gives $S_1=3D-1$, so $S_0=2(3D-1)+2=6D$
+(\leanid{HGPSSF.exists_xfirst_hgp}, \texttt{FTQCLean/FT/ExtractionCompat.lean}).
+
+In the $X$ picture of a CSS circuit a $\ket+$ preparation carries a fresh uniform tape bit $w'$,
+a $\ket0$ preparation carries $0$, and the $Z$ picture is the reverse. Under~(\ref{eq:xfirst})
+the slot program of \texttt{FTQCLean/FT/Tower/ExtractionProgramCSS.lean} satisfies, without
+faults,
+\begin{align*}
+  \mathrm{rec}(c) &= \textstyle\sum_q (H_X)_{cq}\,x_q, &
+  x &\mapsto x + \textstyle\sum_{c'} w'_{c'}\,(H_Z)_{c'},\\
+  \mathrm{rec}(c') &= \textstyle\sum_q (H_Z)_{c'q}\,z_q, &
+  z &\mapsto z + \textstyle\sum_{c} w_{c}\,(H_X)_{c}
+\end{align*}
+(\leanid{CSSTower.ExtProg.slot_run_zero_x}, \leanid{CSSTower.ExtProg.slot_run_zero_z}): the
+records are the exact syndromes of the incoming data and the data move by stabilizers. With
+faults alone, the record of a check is the parity of the flips of its data qubits strictly before
+its $\mathrm{CNOT}$ plus the faults of its own ancilla, and a flip of a data qubit at a step is the
+fault of its wait, the data part of the fault of its $\mathrm{CNOT}$, or a hook error: the faults of
+the writing ancilla at the earlier steps (\leanid{CSSTower.ExtProg.flipX},
+\leanid{CSSTower.ExtProg.slot_run_fault_x}, \leanid{CSSTower.ExtProg.slot_run_fault_z}).
+
+The fault spreads of the counted locations (one per qubit and time step) onto the error
+coordinates of the single-shot engine are \leanid{PhysEff.effX} and \leanid{PhysEff.effZ}
+(\texttt{FTQCLean/FT/SingleShotPhysEff.lean}): every spread has at most $\max(2,r)$ coordinates,
+$r$ the row weight of the checks of the other sector (\leanid{PhysEff.card_effX_le}), and every
+coordinate is reached from at most $S_0$ locations (\leanid{PhysEff.mult_effX_le}); for
+$\mathrm{hgp}(H,H)$ this is $\mathrm{sc}=2D$ and $K'=S_0$ (\leanid{PhysEff.exists_hgp_eff}).
+
+The physical circuit of the whole engine uses this slot
+(\leanid{SingleShotBlocks.Phys.Spec}, \texttt{FTQCLean/FT/Tower/PhysCircuit.lean}): in every
+round the transversal measurements of the boundary, the gate step, and the slot of every live
+block, with a fresh bare ancilla for every check, block and round. The syndromes its controller
+reads from the record are the engine's measured syndromes of the error vectors of the fault
+pattern (\leanid{SingleShotBlocks.Phys.Spec.synX_record},
+\leanid{SingleShotBlocks.Phys.Spec.synZ_record}), and, when the pairs are the outputs of faulted
+towers, the law of the controller's read-outs is within $\varepsilon$ in total variation of the
+Born law of the logical circuit (\leanid{SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le}); for the constant-overhead protocol,
+with the slot of \leanid{HGPSSF.exists_xfirst_hgp} and the spreads and multiplicities above,
+this is \leanid{SingleShotCSS.CSSProtocol.PhysBound}, satisfied by the family at every rate
+below its threshold (\leanid{SingleShotCSSFamily.constant_overhead_protocol_phys}). The other
+restrictions of that statement are recorded in \texttt{docs/paper-gaps/gottesman\_unencoding.tex}.
+
+\section{Scope restriction: bare ancillas and the order of the two kinds of checks}
+
+\paragraph{Bare ancillas.} A fault on the ancilla of a check of $H_Z$ before its $\mathrm{CNOT}$s
+propagates as an $X$ error onto every data qubit of the check whose $\mathrm{CNOT}$ comes later,
+up to $r$ data qubits, as line 432 of~\cite{G14} says. This is the hook error; it is carried by the
+effects of the ancilla locations, which is why the spread is $\max(2,r)$ and not the source's one
+data qubit plus syndrome bits. There are no cat states, no verification of ancillas and no
+post-selection, so the factor $1/(1-pA)$ of the source does not occur.
+
+\paragraph{The order of the two kinds of checks.} Consider, in the $X$ picture, a check $c$ of
+$H_X$ and a check $c'$ of $H_Z$ that share qubits. The ancilla of $c'$ carries its uniform tape bit
+$w'_{c'}$ and its $\mathrm{CNOT}$ onto a shared qubit $q$ adds $w'_{c'}$ to $x_q$. The ancilla of
+$c$ reads $x_q$ at the step $\tau_X(c,q)$. Without faults its record is therefore
+\[
+  \mathrm{rec}(c) = \sum_q (H_X)_{cq}\,x_q
+    + \sum_{c'} w'_{c'}\,\bigl|\{q : (H_X)_{cq}=(H_Z)_{c'q}=1,\ \tau_Z(c',q)<\tau_X(c,q)\}\bigr|
+    \pmod 2 .
+\]
+If the count is odd for some $c'$, the record of $c$ is a uniform bit independent of the
+syndrome, and the statement ``syndrome $=$ check matrix times error plus outcome flips'' on which
+the single-shot engine rests is false. Two checks sharing the qubits $q_1,q_2$, with $c'$ before
+$c$ on $q_1$ and after it on $q_2$, give such a pair. The records are exact precisely when, for
+every pair $(c,c')$, the number of shared qubits on which $c'$ precedes $c$ is even, and the same
+holds in the $Z$ picture with the roles exchanged.
+
+Under~(\ref{eq:xfirst}) the count is $0$ for every record of a check of $H_X$, and for a check
+$c'$ of $H_Z$ the ancillas of $H_X$ have acted on all shared qubits, so the count is
+$|\operatorname{supp} c\cap\operatorname{supp}c'|$, which is even because
+$H_XH_Z^{\mathsf T}=0$ (\leanid{HGPSSF.hgp_overlap}). The source's schedule satisfies the parity
+condition as well: a cat state couples to all qubits of its generator in one transversal step and
+overlapping generators are measured in different steps, so for every pair one check entirely
+precedes the other. A valid edge colouring of the bare-ancilla $\mathrm{CNOT}$s, which interleaves
+the checks arbitrarily, need not; this is why a condition is needed here and the source states
+none.
+
+\paragraph{Consequences for the constants.} The ancillas of a block live only during the $S_0$
+steps of its slot, so a coordinate of the engine is reached from at most $S_0$ counted locations:
+an outcome flip from the $S_0$ locations of its ancilla, a data flip after a step of the slot from
+the wait of the qubit or from the locations, up to that step, of the one ancilla acting on it at
+that step, and a data flip after the gate step from at most two gate locations. The multiplicity
+$K'=S_0=6D$ does not depend on the stagger period $s$; the period enters only through the $s S_0$
+idle steps of a data qubit per round, as the term $sl$ of $p_P$ in the source. The spread is
+$\mathrm{sc}=2D$, the row weight of the checks of $\mathrm{hgp}(H,H)$. The slot has
+$S_0=2(3D-1)+2=6D$ steps. One valid colouring of the $\mathrm{CNOT}$s of both kinds together
+(rows of weight at most $2D$, at most $2D$ checks on a qubit) has depth $4D-1$ by the same greedy
+bound and would give a slot of $4D+1$ steps, if it satisfied the parity condition; so the time
+per round and the multiplicity are about $3/2$ times those of such an interleaved slot, and the
+threshold of the engine, which decreases with both, is smaller by a constant factor.
+
+\section{Elimination}
+
+The restrictions change constants only, and line 432 of~\cite{G14} endorses the bare-ancilla
+method for the theorem. What remains for the source's extraction: (i) replacing~(\ref{eq:xfirst})
+by the parity condition above, which admits the source's layered schedule and interleaved slots
+such as those of one colouring of all $\mathrm{CNOT}$s when it satisfies the condition; (ii) Shor's verified cat-state ancillas, with the post-selection factor
+$1/(1-pA)$, which the circuit formalism of the development does not model. The physical circuit
+of the whole engine (gate steps, read-out, the staggered slots of all blocks), whose locations
+these effects are for, is assembled from the slot program and realises the engine's records
+(the section on the statement formalized). The scope restriction on the extraction is cited by
+\texttt{FTQCLean/FT/Tower/ExtractionProgramCSS.lean}, \texttt{FTQCLean/FT/SingleShotPhysEff.lean},
+\texttt{FTQCLean/FT/Tower/PhysCircuit.lean}, \texttt{FTQCLean/FT/Tower/PhysCircuitLaw.lean},
+\texttt{FTQCLean/FT/HGPSingleShotPhysLaw.lean}, \texttt{FTQCLean/FT/HGPSingleShotPhysProtocol.lean}
+and \texttt{FTQCLean/FT/HGPSingleShotPhysGuarantee.lean}.
+
+\begin{thebibliography}{2}
+\bibitem{G14}
+D. Gottesman.
+\emph{Fault-tolerant quantum computation with constant overhead}.
+Quantum Inf. Comput. 14 (2014) 1338--1372; arXiv:1310.2984v3.
+\bibitem{Shor96}
+P. W. Shor.
+\emph{Fault-tolerant quantum computation}.
+Proc. 37th Symp. on Foundations of Computer Science (1996) 56--65; arXiv:quant-ph/9605011.
+\end{thebibliography}
+\end{document}

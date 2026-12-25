@@ -125,7 +125,9 @@ theorem two_pow_sub_one_dvd_hammingNorm_reedMuller_one {m : ℕ} (hm : 1 ≤ m)
 
 /-- The quantum Reed-Muller CSS code `QRM(r₁, r₂, m)` on `2 ^ m` qubits for `r₁ + r₂ < m`, with
 `X`-stabilizers `R(r₁, m)` and `Z`-stabilizers `R(r₂, m)`. Since `r₁ ≤ m - r₂ - 1`,
-`R(r₁, m) ≤ R(m - r₂ - 1, m) = R(r₂, m)⊥` (Gottesman, Section 5.1 / Chapter 13). -/
+`R(r₁, m) ≤ R(m - r₂ - 1, m) = R(r₂, m)⊥` (Gottesman, Section 5.1 / Chapter 13).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/quantum_reed_muller> -/
 def quantumReedMuller (r₁ r₂ m : ℕ) (h : r₁ + r₂ < m) : CSSCode (Fin m → ZMod 2) where
   C_X := reedMuller r₁ m
   C_Z := reedMuller r₂ m
@@ -258,7 +260,9 @@ theorem distance_quantumReedMuller (r₁ r₂ m : ℕ) (h : r₁ + r₂ + 1 < m)
 /-! #### Notable instances: the `[[16, 6, 4]]` hypercube code and `[[8, 3, 2]]` 3D cube code -/
 
 /-- The `[[16, 6, 4]]` self-dual doubly-even quantum Reed-Muller hypercube code `QRM(1, 1, 4)`
-(used in neutral-atom fault-tolerant demonstrations, e.g. Bluvstein et al. 2025). -/
+(used in neutral-atom fault-tolerant demonstrations, e.g. Bluvstein et al. 2025).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/stab_16_6_4> -/
 abbrev quantumReedMuller_1_1_4 : CSSCode (Fin 4 → ZMod 2) :=
   quantumReedMuller 1 1 4 (by omega)
 
@@ -301,7 +305,9 @@ theorem distance_quantumReedMuller_1_1_4 :
     quantumReedMuller_1_1_4.toStabCode.distance = 4 := by
   simpa using distance_quantumReedMuller 1 1 4 (by omega)
 
-/-- The `[[8, 3, 2]]` 3D cube quantum Reed-Muller code `QRM(0, 1, 3)`. -/
+/-- The `[[8, 3, 2]]` 3D cube quantum Reed-Muller code `QRM(0, 1, 3)`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/stab_8_3_2> -/
 abbrev quantumReedMuller_0_1_3 : CSSCode (Fin 3 → ZMod 2) :=
   quantumReedMuller 0 1 3 (by omega)
 
@@ -761,7 +767,9 @@ def puncturedQuantumReedMuller (r₁ r₂ m : ℕ) (h : r₁ + r₂ < m) :
 /-- The `[[15, 1, 3]]` punctured quantum Reed-Muller code, indexed by the 15 nonzero vectors of
 `Fin 4 → ZMod 2`. Its `X`-stabilizers form the `[15, 4, 8]` simplex code (dual of the `[15, 11, 3]`
 binary Hamming code) and its `Z`-stabilizers form the `[15, 10, 4]` even punctured second-order
-Reed-Muller code (Gottesman, Chapter 13; Bravyi–Kitaev 2005). -/
+Reed-Muller code (Gottesman, Chapter 13; Bravyi–Kitaev 2005).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/stab_15_1_3> -/
 def QRM15 : CSSCode {x : Fin 4 → ZMod 2 // x ≠ 0} :=
   puncturedQuantumReedMuller 1 2 4 (by omega)
 

@@ -116,7 +116,7 @@ private def replaceBit (i : Wire) (a : F2) (f : F2 → ℂ) : Matrix Word Word �
   of fun x y => if y = Function.update x i a then f (x i) else 0
 
 private theorem replaceBit_local (i : Wire) (a : F2) (f : F2 → ℂ) :
-    (replaceBit i a f).IsSupportedOn {i} := by
+    ManyBody.IsSupportedOn (replaceBit i a f) {i} := by
   constructor
   · rintro x y ⟨j, hj, hne⟩
     have hji : j ≠ i := by simpa using hj
@@ -153,11 +153,11 @@ private theorem update_snd (x m : Word) (i : Wire) (u : Cell) :
 /-- Slicing an arbitrary two-wire fault on a product state induces one matrix on the
 corresponding data wire. Its coefficients depend only on the fault, ancilla and record. -/
 theorem read_pair_product (v : Ket) (i : Wire) (F : Matrix Cell Cell ℂ) (m : Word) :
-    ∃ K : Matrix Word Word ℂ, K.IsSupportedOn {i} ∧
+    ∃ K : Matrix Word Word ℂ, ManyBody.IsSupportedOn K {i} ∧
       ∀ d : Ket, read m (pairAt i F (product d v)) = K *ᵥ d := by
   let A (u : Cell) := replaceBit i u.1 fun a => F (a, m i) u * v (Function.update m i u.2)
   refine ⟨∑ u, A u, ?_, ?_⟩
-  · exact (supportedOperators (fun _ : Wire => F2) {i}).sum_mem fun u _ =>
+  · exact (ManyBody.supportedOperators (fun _ : Wire => F2) {i}).sum_mem fun u _ =>
       replaceBit_local i u.1 _
   · intro d
     rw [Matrix.sum_mulVec]
@@ -194,7 +194,8 @@ def EncoderLoc.sites : EncoderLoc → Finset Wire
     if j = c then {c,t} else {j}
 
 /-- The full seven-wire matrix of a fault is restricted to its one or two physical wires. -/
-def EncoderLoc.Error (l : EncoderLoc) := {M : Matrix Word Word ℂ // M.IsSupportedOn l.sites}
+def EncoderLoc.Error (l : EncoderLoc) := {M : Matrix Word Word ℂ // ManyBody.IsSupportedOn M
+    l.sites}
 
 /-- Insert the local deviation at its actual clock, retaining the ideal prefix and suffix. -/
 noncomputable def damagedEncoder (l : EncoderLoc) (F : l.Error) : Ket :=

@@ -40,7 +40,7 @@ The basic properties proved here are finite and elementary:
   achievable with vanishing worst-case error are achievable, and the worst-case capacity is at
   most `Q(N)`.
 
-The tensor powers `N^{⊗n}` are the independent products `KrausFamily.pi` of the library; the
+The tensor powers `N^{⊗n}` are the independent products `ManyBody.prodFamily` of the library; the
 needed facts about them (the product of compositions is the composition of products, and the
 product depends only on the maps of the factors) are proved on matrix units.
 
@@ -405,21 +405,23 @@ section TensorProducts
 theorem _root_.KrausFamily.map_pi_comp {ι : Type} [Fintype ι] [DecidableEq ι]
     {X Y Z : ι → Type} [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)]
     (L : ∀ i, KrausFamily (Y i) (Z i)) (K : ∀ i, KrausFamily (X i) (Y i)) :
-    (KrausFamily.pi fun i ↦ (L i).comp (K i)).map =
-      (KrausFamily.pi L).map ∘ₗ (KrausFamily.pi K).map := by
+    (ManyBody.prodFamily fun i ↦ (L i).comp (K i)).map =
+      (ManyBody.prodFamily L).map ∘ₗ (ManyBody.prodFamily K).map := by
   classical
   refine IndependentNoise.linearMap_ext_single fun x x' ↦ ?_
-  rw [Matrix.single_one_eq_piKron, LinearMap.comp_apply, KrausFamily.map_pi_piKron,
-    KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
+  rw [Matrix.single_eq_piKronecker, LinearMap.comp_apply, ManyBody.map_prodFamily_piKronecker,
+    ManyBody.map_prodFamily_piKronecker, ManyBody.map_prodFamily_piKronecker]
   simp only [KrausFamily.map_comp]
 
 /-- **The product of channels depends only on their maps.** -/
 theorem _root_.KrausFamily.map_pi_congr {ι : Type} [Fintype ι] [DecidableEq ι]
     {X Y : ι → Type} [∀ i, Fintype (X i)] {K L : ∀ i, KrausFamily (X i) (Y i)}
-    (h : ∀ i, (K i).map = (L i).map) : (KrausFamily.pi K).map = (KrausFamily.pi L).map := by
+    (h : ∀ i, (K i).map = (L i).map) :
+    (ManyBody.prodFamily K).map = (ManyBody.prodFamily L).map := by
   classical
   refine IndependentNoise.linearMap_ext_single fun x x' ↦ ?_
-  rw [Matrix.single_one_eq_piKron, KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
+  rw [Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker,
+      ManyBody.map_prodFamily_piKronecker]
   simp only [h]
 
 end TensorProducts
@@ -432,11 +434,11 @@ variable {α β γ : Type}
 
 /-- The tensor power `N^{⊗n}`: `n` independent uses of the channel `N`. -/
 def tensorPow (N : KrausFamily α β) (n : ℕ) : KrausFamily (Fin n → α) (Fin n → β) :=
-  pi fun _ ↦ N
+  ManyBody.prodFamily fun _ ↦ N
 
 theorem isTP_tensorPow [DecidableEq α] [Fintype β] {N : KrausFamily α β}
     (hN : N.IsTP) (n : ℕ) : (N.tensorPow n).IsTP :=
-  isTP_pi fun _ ↦ hN
+  KrausFamily.IsTP.prodFamily fun _ ↦ hN
 
 theorem map_tensorPow_comp [Fintype α] [Fintype β] (L : KrausFamily β γ)
     (N : KrausFamily α β) (n : ℕ) :
@@ -451,7 +453,7 @@ theorem map_tensorPow_congr [Fintype α] {N N' : KrausFamily α β} (h : N.map =
 theorem map_tensorPow_idFamily [Fintype α] [DecidableEq α] (n : ℕ) :
     ((Capacity.idFamily α).tensorPow n).map = LinearMap.id := by
   refine IndependentNoise.linearMap_ext_single fun x x' ↦ ?_
-  rw [Matrix.single_one_eq_piKron, tensorPow, map_pi_piKron]
+  rw [Matrix.single_eq_piKronecker, tensorPow, ManyBody.map_prodFamily_piKronecker]
   simp only [Capacity.map_idFamily, LinearMap.id_apply]
 
 end KrausFamily

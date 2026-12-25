@@ -450,10 +450,10 @@ for every circuit of one- and two-block gates, deterministic or not. -/
 theorem statDist_out_le_dist {I : Type*} [Fintype I] {A : ℕ}
     (hA : ExRecSizeLE Le Lp Lm Lg₁ Lg₂ A) {q : ℝ} (hq : 0 ≤ q)
     (ν : AdvNoise (P.ftCircuitDist op D hD) I) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out D ≤ (2 * m + n) * (A.choose (t + 1) * q ^ (t + 1)) := by
+    totalVariationDistance ν.out D ≤ (2 * m + n) * (A.choose (t + 1) * q ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := P.levelReduces_dist op D hD I hA hq ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   rw [MBLoc.card_eq] at h
   exact_mod_cast h
 
@@ -464,7 +464,7 @@ of the ideal one. -/
 theorem statDist_out_le_dist_thresholdRate {I : Type*} [Fintype I] {A : ℕ}
     (hA : ExRecSizeLE Le Lp Lm Lg₁ Lg₂ A) (ht : t ≠ 0) (hAt : t + 1 ≤ A) {p : ℝ} (hp : 0 ≤ p)
     (ν : AdvNoise (P.ftCircuitDist op D hD) I) (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out D ≤ (2 * m + n) * (thresholdRate (A.choose (t + 1)) t *
+    totalVariationDistance ν.out D ≤ (2 * m + n) * (thresholdRate (A.choose (t + 1)) t *
       (p / thresholdRate (A.choose (t + 1)) t) ^ (t + 1)) := by
   have hc : (0 : ℝ) < A.choose (t + 1) := by exact_mod_cast Nat.choose_pos hAt
   have h := P.statDist_out_le_dist op D hD hA hp ν hν
@@ -517,7 +517,7 @@ theorem idealMBProtocolOn_statDist_out_le [DecidableEq ι] (hV : V ≤ Symp.dual
     (ν : AdvNoise ((idealMBProtocolOn hV hd T hVT hT act hact act₂ hact₂ hP).ftCircuitDist op D
       hD) I)
     (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out D ≤ (2 * m + n) *
+    totalVariationDistance ν.out D ≤ (2 * m + n) *
       ((max (6 * Fintype.card ι) (Fintype.card ι + (2 * t + 1))).choose (t + 1) *
         q ^ (t + 1)) :=
   (idealMBProtocolOn hV hd T hVT hT act hact act₂ hact₂ hP).statDist_out_le_dist op D hD

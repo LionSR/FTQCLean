@@ -210,7 +210,7 @@ many bits as the distance. The noise is an arbitrary channel on the bits `s`. -/
 theorem repair_channel {s : Finset I}
     (hs : ((2 * s.card + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C.punctured : Set (I → ZMod 2)))
     {N : KrausFamily (I → κ) (I → κ)} (hN : N.IsTP)
-    (hn : ∀ i, Matrix.IsSupportedOn (X := fun _ : I => κ) (N.op i) s) (ρ : Matrix κ κ ℂ) :
+    (hn : ∀ i, ManyBody.IsSupportedOn (X := fun _ : I => κ) (N.op i) s) (ρ : Matrix κ κ ℂ) :
     C.correct.ideal.map (N.map (E * ρ * Eᴴ)) = E * ρ * Eᴴ :=
   noise_corrected C.encode_gram hN (fun _ hT i => recovery_corrects C.encode_supported
     C.encode_fourier hs hT s le_rfl _ (support_window (hn i) _)) ρ

@@ -75,13 +75,13 @@ pp. 237–244); S. Bravyi and A. Kitaev, PRA 71, 022316 (2005), `quant-ph/040302
   `Distillation.distill15Step_eq`, `Distillation.tendsto_distill15Step_div_cube`,
   `Distillation.distill15Step_lt_iff`, `Distillation.distill15Step_lt_self`,
   `Distillation.lt_distill15Step`: exact 15-to-1 analysis.
-* `Distillation.piKron_mix_eq_sum`, `Distillation.piKron_twirlT_eq_sum`,
+* `Distillation.piKronecker_mix_eq_sum`, `Distillation.piKronecker_twirlT_eq_sum`,
   `Distillation.toMatrix_ofZ_faultVec`: the twirled input is the independent `Z`-error model.
-* `FaceDistillation.toMatrix_eq_smul_piKron`,
-  `FaceDistillation.trace_piKron_faceState_mul_toMatrix`: Pauli expectations in product states.
+* `FaceDistillation.toMatrix_eq_smul_piKronecker`,
+  `FaceDistillation.trace_piKronecker_faceState_mul_toMatrix`: Pauli expectations in product states.
 * `FaceDistillation.projector_cyclic`, `FaceDistillation.hsign_stabElt`,
-  `FaceDistillation.trace_piKron_faceState_mul_projector`,
-  `FaceDistillation.trace_piKron_faceState_mul_logical`,
+  `FaceDistillation.trace_piKronecker_faceState_mul_projector`,
+  `FaceDistillation.trace_piKronecker_faceState_mul_logical`,
   `FaceDistillation.trace_perfect_mul_projector`,
   `FaceDistillation.trace_oneError_mul_projector`: the five-qubit projector.
 * `FaceDistillation.trace_toMatrix_mul_decode`, `FaceDistillation.decode_faceState`: decoding.
@@ -421,17 +421,17 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-- The operator `Z` applied on every qubit of the fault set `Φ`. -/
 noncomputable def zOn (Φ : Finset ι) : Matrix (ι → F2) (ι → F2) ℂ :=
-  piKron fun q => if q ∈ Φ then sigmaZ else 1
+  piKronecker fun q => if q ∈ Φ then sigmaZ else 1
 
 /-- Expanding a product of two-outcome mixtures over the fault sets: for
 `σ = (1 - p) A + p B` on every site,
 `σ^{⊗ ι} = ∑_Φ p^|Φ| (1 - p)^(|ι| - |Φ|) ⨂_q (B if q ∈ Φ else A)`. -/
-theorem piKron_mix_eq_sum (A B : Matrix F2 F2 ℂ) (p : ℝ) :
-    piKron (fun _ : ι => ((1 - p : ℝ) : ℂ) • A + (p : ℂ) • B) =
+theorem piKronecker_mix_eq_sum (A B : Matrix F2 F2 ℂ) (p : ℝ) :
+    piKronecker (fun _ : ι => ((1 - p : ℝ) : ℂ) • A + (p : ℂ) • B) =
       ∑ Φ : Finset ι, (faultWeight (fun _ => p) Φ : ℂ) •
-        piKron (fun q => if q ∈ Φ then B else A) := by
+        piKronecker (fun q => if q ∈ Φ then B else A) := by
   ext x y
-  simp only [piKron_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.sum_apply]
+  simp only [piKronecker_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.sum_apply]
   rw [Finset.prod_congr rfl fun i _ => add_comm _ _, Finset.prod_add, Finset.powerset_univ]
   refine Finset.sum_congr rfl fun Φ _ => ?_
   have hite : ∀ i, (if i ∈ Φ then B else A) (x i) (y i) =
@@ -445,10 +445,10 @@ theorem piKron_mix_eq_sum (A B : Matrix F2 F2 ℂ) (p : ℝ) :
   ring
 
 /-- `⨂_q (Z A Z if q ∈ Φ else A) = Z_Φ A^{⊗ ι} Z_Φ`. -/
-theorem piKron_ite_conj (A : Matrix F2 F2 ℂ) (Φ : Finset ι) :
-    piKron (fun q => if q ∈ Φ then sigmaZ * A * sigmaZ else A) =
-      zOn Φ * piKron (fun _ => A) * zOn Φ := by
-  rw [zOn, piKron_mul, piKron_mul]
+theorem piKronecker_ite_conj (A : Matrix F2 F2 ℂ) (Φ : Finset ι) :
+    piKronecker (fun q => if q ∈ Φ then sigmaZ * A * sigmaZ else A) =
+      zOn Φ * piKronecker (fun _ => A) * zOn Φ := by
+  rw [zOn, piKronecker_mul, piKronecker_mul]
   congr 1
   funext q
   split_ifs <;> simp
@@ -458,11 +458,11 @@ if every input of a distillation circuit is a copy of a single-qubit state `ρ` 
 fidelity `⟨T|ρ|T⟩ = 1 - ε`, then after the `T`-type twirl the joint input is the mixture
 `∑_Φ faultWeight ε Φ · Z_Φ |T⟩⟨T|^{⊗ ι} Z_Φ` of `Z` errors on independent sets of qubits, each
 qubit faulty with probability `ε`. -/
-theorem piKron_twirlT_eq_sum {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
+theorem piKronecker_twirlT_eq_sum {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
-    piKron (fun _ : ι => twirlT ρ) =
+    piKronecker (fun _ : ι => twirlT ρ) =
       ∑ Φ : Finset ι, (faultWeight (fun _ => ε) Φ : ℂ) •
-        (zOn Φ * piKron (fun _ => ketBra magicStateT) * zOn Φ) := by
+        (zOn Φ * piKronecker (fun _ => ketBra magicStateT) * zOn Φ) := by
   have h : twirlT ρ = ((1 - ε : ℝ) : ℂ) • ketBra magicStateT +
       (ε : ℂ) • (sigmaZ * ketBra magicStateT * sigmaZ) := by
     rw [twirlT_eq_zError hρ, hε]
@@ -470,8 +470,8 @@ theorem piKron_twirlT_eq_sum {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : 
     ring_nf
   rw [show (fun _ : ι => twirlT ρ) = fun _ : ι => ((1 - ε : ℝ) : ℂ) • ketBra magicStateT +
       (ε : ℂ) • (sigmaZ * ketBra magicStateT * sigmaZ) from funext fun _ => h,
-    piKron_mix_eq_sum]
-  simp_rw [piKron_ite_conj]
+    piKronecker_mix_eq_sum]
+  simp_rw [piKronecker_ite_conj]
 
 end ZErrorModel
 
@@ -501,10 +501,10 @@ theorem signChar_sum (s : Finset ι) (f : ι → F2) :
 
 /-- The matrix of a qubit Pauli operator `i^k X^x Z^z` is `i^k` times the product operator
 `⨂ j, X^(x j) Z^(z j)`. -/
-theorem toMatrix_eq_smul_piKron (P : Pauli ι) :
-    toMatrix P = phaseChar P.phase • piKron fun j => xzMat (P.x j) (P.z j) := by
+theorem toMatrix_eq_smul_piKronecker (P : Pauli ι) :
+    toMatrix P = phaseChar P.phase • piKronecker fun j => xzMat (P.x j) (P.z j) := by
   ext t s
-  rw [GenPauli.toMatrix_apply, Matrix.smul_apply, piKron_apply, smul_eq_mul]
+  rw [GenPauli.toMatrix_apply, Matrix.smul_apply, piKronecker_apply, smul_eq_mul]
   by_cases h : t = s + P.x
   · simp only [h, ↓reduceIte]
     congr 1
@@ -524,11 +524,11 @@ theorem toMatrix_eq_smul_piKron (P : Pauli ι) :
 
 /-- The expectation value of a Pauli operator in a product operator factorizes:
 `tr ((⨂ ρ j) P) = i^k ∏ j, tr (ρ j X^(x j) Z^(z j))`. -/
-theorem trace_piKron_mul_toMatrix (ρ : ι → Matrix F2 F2 ℂ) (P : Pauli ι) :
-    (piKron ρ * toMatrix P).trace =
+theorem trace_piKronecker_mul_toMatrix (ρ : ι → Matrix F2 F2 ℂ) (P : Pauli ι) :
+    (piKronecker ρ * toMatrix P).trace =
       phaseChar P.phase * ∏ j, (ρ j * xzMat (P.x j) (P.z j)).trace := by
-  rw [toMatrix_eq_smul_piKron, Matrix.mul_smul, piKron_mul, Matrix.trace_smul, trace_piKron,
-    smul_eq_mul]
+  rw [toMatrix_eq_smul_piKronecker, Matrix.mul_smul, piKronecker_mul, Matrix.trace_smul,
+    trace_piKronecker, smul_eq_mul]
 
 /-- The single-qubit expectation values of the face state `½ (1 + c (X + Y + Z))`:
 `⟨1⟩ = 1`, `⟨X⟩ = ⟨Z⟩ = c`, `⟨XZ⟩ = -i ⟨Y⟩ = -i c`. -/
@@ -566,10 +566,10 @@ theorem prod_faceFactor (c : ι → ℂ) (P : Pauli ι) :
 
 /-- **Expectation of a Pauli operator in a product of face states**: for `ρ = ⨂ j,
 ½ (1 + c j (X + Y + Z))`, `tr (ρ P) = i^(hsign P) ∏_{j ∈ supp P} c j` (Gottesman, eq. (13.34)). -/
-theorem trace_piKron_faceState_mul_toMatrix (c : ι → ℂ) (P : Pauli ι) :
-    (piKron (fun j => faceState (c j)) * toMatrix P).trace =
+theorem trace_piKronecker_faceState_mul_toMatrix (c : ι → ℂ) (P : Pauli ι) :
+    (piKronecker (fun j => faceState (c j)) * toMatrix P).trace =
       phaseChar (hsign P) * ∏ j ∈ GenPauli.support P, c j := by
-  rw [trace_piKron_mul_toMatrix]
+  rw [trace_piKronecker_mul_toMatrix]
   simp_rw [trace_faceState_mul_xzMat]
   rw [prod_faceFactor, hsign, AddChar.map_add_eq_mul, ← mul_assoc]
   congr 2
@@ -719,11 +719,12 @@ theorem sum_fiber {f : (Fin 4 → F2) → Finset (Fin 5)} {cnt : Finset (Fin 5) 
 /-- **Acceptance probability of the five-qubit code projection on a product of face states**
 (Gottesman, eqs. (13.34)-(13.37)): for `ρ = ⨂ⱼ ½ (1 + cⱼ (X + Y + Z))`,
 `tr (ρ Π₅) = (1 + 3 e₄(c)) / 16`, where `e₄` is the fourth elementary symmetric polynomial. -/
-theorem trace_piKron_faceState_mul_projector (c : Fin 5 → ℂ) :
-    (piKron (fun j => faceState (c j)) * cyclic.projector).trace =
+theorem trace_piKronecker_faceState_mul_projector (c : Fin 5 → ℂ) :
+    (piKronecker (fun j => faceState (c j)) * cyclic.projector).trace =
       (1 + 3 * ∑ T ∈ Finset.powersetCard 4 Finset.univ, ∏ j ∈ T, c j) / 16 := by
   rw [projector_cyclic, Matrix.mul_smul, Matrix.mul_sum, Matrix.trace_smul, Matrix.trace_sum]
-  simp_rw [trace_piKron_faceState_mul_toMatrix, hsign_stabElt, AddChar.map_zero_eq_one, one_mul]
+  simp_rw [trace_piKronecker_faceState_mul_toMatrix, hsign_stabElt, AddChar.map_zero_eq_one,
+    one_mul]
   rw [sum_fiber card_stabElt_support (fun T => ∏ j ∈ T, c j)]
   have h : ∀ T : Finset (Fin 5), ((if T = ∅ then 1 else if #T = 4 then 3 else 0 : ℕ) : ℂ) *
       ∏ j ∈ T, c j = (if T = ∅ then 1 else 0) + 3 * (if #T = 4 then ∏ j ∈ T, c j else 0) := by
@@ -740,12 +741,12 @@ theorem trace_piKron_faceState_mul_projector (c : Fin 5 → ℂ) :
 /-- **Logical expectation values on the five-qubit code** for a product of face states:
 for each transversal logical Pauli `L̄ ∈ {X̄, Ȳ, Z̄}`,
 `tr (ρ L̄ Π₅) = (6 e₅(c) - e₃(c)) / 16`. -/
-theorem trace_piKron_faceState_mul_logical (c : Fin 5 → ℂ) (k : Fin 3) :
-    (piKron (fun j => faceState (c j)) * (toMatrix (logicalOp k) * cyclic.projector)).trace =
+theorem trace_piKronecker_faceState_mul_logical (c : Fin 5 → ℂ) (k : Fin 3) :
+    (piKronecker (fun j => faceState (c j)) * (toMatrix (logicalOp k) * cyclic.projector)).trace =
       (6 * ∏ j, c j - ∑ T ∈ Finset.powersetCard 3 Finset.univ, ∏ j ∈ T, c j) / 16 := by
   rw [projector_cyclic, Matrix.mul_smul, Matrix.mul_sum, Matrix.mul_smul, Matrix.mul_sum,
     Matrix.trace_smul, Matrix.trace_sum]
-  simp_rw [← map_mul, trace_piKron_faceState_mul_toMatrix, hsign_logicalOp_mul_stabElt]
+  simp_rw [← map_mul, trace_piKronecker_faceState_mul_toMatrix, hsign_logicalOp_mul_stabElt]
   rw [sum_fiber (card_logicalOp_mul_stabElt_support k)
     (fun T => phaseChar (if #T = 5 then 0 else 2) * ∏ j ∈ T, c j)]
   have h : ∀ T : Finset (Fin 5), ((if #T = 5 then 6 else if #T = 3 then 1 else 0 : ℕ) : ℂ) *
@@ -941,7 +942,7 @@ onto the five-qubit code, the code is decoded with the encoder of the transversa
 noncomputable def protocol135Output (z : cyclicTransversalFrame.ZeroState)
     (ρ : Matrix F2 F2 ℂ) : Matrix F2 F2 ℂ :=
   corrYH * toQubit ((cyclicTransversalFrame.encoderMatrix z)ᴴ *
-    (cyclic.projector * piKron (fun _ : Fin 5 => twirlR ρ) * cyclic.projector) *
+    (cyclic.projector * piKronecker (fun _ : Fin 5 => twirlR ρ) * cyclic.projector) *
       cyclicTransversalFrame.encoderMatrix z) * corrYHᴴ
 
 theorem sum_powersetCard_prod_const (k : ℕ) (c : ℂ) :
@@ -956,28 +957,28 @@ theorem sum_powersetCard_prod_const (k : ℕ) (c : ℂ) :
 `B = (6 c⁵ - 10 c³)/16`. -/
 theorem decode_faceState (z : cyclicTransversalFrame.ZeroState) (c : ℂ) :
     toQubit ((cyclicTransversalFrame.encoderMatrix z)ᴴ *
-      (cyclic.projector * piKron (fun _ : Fin 5 => faceState c) * cyclic.projector) *
+      (cyclic.projector * piKronecker (fun _ : Fin 5 => faceState c) * cyclic.projector) *
         cyclicTransversalFrame.encoderMatrix z) =
       (2 : ℂ)⁻¹ • (((1 + 15 * c ^ 4) / 16) • (1 : Matrix F2 F2 ℂ) +
         ((6 * c ^ 5 - 10 * c ^ 3) / 16) • sigmaSum) := by
   rw [decode_projector]
   set σ := toQubit ((cyclicTransversalFrame.encoderMatrix z)ᴴ *
-    piKron (fun _ : Fin 5 => faceState c) * cyclicTransversalFrame.encoderMatrix z) with hσ
+    piKronecker (fun _ : Fin 5 => faceState c) * cyclicTransversalFrame.encoderMatrix z) with hσ
   have hlog : ∀ k : Fin 3, (toQubit (toMatrix (match k with
       | 0 => Pauli.X (0 : Fin 1)
       | 1 => Pauli.Y 0
       | 2 => Pauli.Z 0)) * σ).trace = (6 * c ^ 5 - 10 * c ^ 3) / 16 := by
     intro k
     rw [hσ, ← toQubit_mul, trace_toQubit, trace_toMatrix_mul_decode, toHom_logicalOp,
-      trace_piKron_faceState_mul_logical, sum_powersetCard_prod_const, Finset.prod_const,
+      trace_piKronecker_faceState_mul_logical, sum_powersetCard_prod_const, Finset.prod_const,
       Finset.card_univ, Fintype.card_fin, show Nat.choose 5 3 = 10 from rfl]
     norm_num
   have htr : σ.trace = (1 + 15 * c ^ 4) / 16 := by
     have h1 := trace_toMatrix_mul_decode cyclicTransversalFrame z
-      (piKron (fun _ : Fin 5 => faceState c)) 1
+      (piKronecker (fun _ : Fin 5 => faceState c)) 1
     simp only [map_one, Matrix.one_mul] at h1
-    rw [hσ, trace_toQubit, h1, trace_piKron_faceState_mul_projector, sum_powersetCard_prod_const,
-      show Nat.choose 5 4 = 5 from rfl]
+    rw [hσ, trace_toQubit, h1, trace_piKronecker_faceState_mul_projector,
+      sum_powersetCard_prod_const, show Nat.choose 5 4 = 5 from rfl]
     push_cast
     ring
   have hX := hlog 0
@@ -1166,21 +1167,21 @@ theorem err5_lt_self_iff_lt_threshold {ε : ℝ} (hε0 : 0 < ε) (hε : ε < 1 /
 /-- Five perfect face states, all `|R+⟩` or all `|R-⟩`, are accepted with probability `1/6`
 (Gottesman, eq. (13.37): `A(±1/√3)/16 = 1/6` for the weight enumerator `A(x) = 1 + 15 x⁴`). -/
 theorem trace_perfect_mul_projector {c : ℂ} (hc : c = invSqrt3 ∨ c = -invSqrt3) :
-    (piKron (fun _ : Fin 5 => faceState c) * cyclic.projector).trace = 1 / 6 := by
+    (piKronecker (fun _ : Fin 5 => faceState c) * cyclic.projector).trace = 1 / 6 := by
   have h4 : c ^ 4 = 9⁻¹ := by
     have : c ^ 4 = (invSqrt3 ^ 2) ^ 2 := by rcases hc with rfl | rfl <;> ring
     rw [this, invSqrt3_sq]
     norm_num
-  rw [trace_piKron_faceState_mul_projector, sum_powersetCard_prod_const,
+  rw [trace_piKronecker_faceState_mul_projector, sum_powersetCard_prod_const,
     show Nat.choose 5 4 = 5 from rfl, h4]
   norm_num
 
 /-- A single wrong input is always rejected (Gottesman, eq. (13.42)): five face states, one of
 which is `|R-⟩` and four `|R+⟩`, have zero overlap with the five-qubit code. -/
 theorem trace_oneError_mul_projector (k : Fin 5) :
-    (piKron (fun j => faceState (if j = k then -invSqrt3 else invSqrt3)) *
+    (piKronecker (fun j => faceState (if j = k then -invSqrt3 else invSqrt3)) *
       cyclic.projector).trace = 0 := by
-  rw [trace_piKron_faceState_mul_projector]
+  rw [trace_piKronecker_faceState_mul_projector]
   have hT : ∀ T ∈ Finset.powersetCard 4 (Finset.univ : Finset (Fin 5)),
       ∏ j ∈ T, (if j = k then -invSqrt3 else invSqrt3) =
         (if k ∈ T then -1 else 1) * invSqrt3 ^ 4 := by
@@ -1228,7 +1229,7 @@ open MagicTwirl
 /-- The `Z`-error operator of a fault set is the matrix of the Pauli operator `Z^{faultVec Φ}`. -/
 theorem toMatrix_ofZ_faultVec (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) :
     Pauli.toMatrix (GenPauli.ofZ (QRM15.faultVec Φ)) = zOn Φ := by
-  rw [FaceDistillation.toMatrix_eq_smul_piKron, zOn]
+  rw [FaceDistillation.toMatrix_eq_smul_piKronecker, zOn]
   simp only [GenPauli.ofZ, AddChar.map_zero_eq_one, one_smul]
   congr 1
   funext q

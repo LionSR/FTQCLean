@@ -259,11 +259,11 @@ omit [DecidableEq ι] in
 /-- A product operator over the sites, with the sites split by a predicate `p`, is the
 Kronecker product of the product operators over the two parts. -/
 theorem piKron_submatrix_split (A : ∀ i, Matrix (X i) (Y i) ℂ) :
-    (piKron A).submatrix (Equiv.piEquivPiSubtypeProd p X).symm
+    (piKronecker A).submatrix (Equiv.piEquivPiSubtypeProd p X).symm
         (Equiv.piEquivPiSubtypeProd p Y).symm =
-      piKron (fun i : {i // p i} ↦ A i) ⊗ₖ piKron (fun i : {i // ¬p i} ↦ A i) := by
+      piKronecker (fun i : {i // p i} ↦ A i) ⊗ₖ piKronecker (fun i : {i // ¬p i} ↦ A i) := by
   ext ⟨u₁, u₂⟩ ⟨v₁, v₂⟩
-  simp only [submatrix_apply, piKron_apply, kroneckerMap_apply]
+  simp only [submatrix_apply, piKronecker_apply, kroneckerMap_apply]
   rw [← Fintype.prod_subtype_mul_prod_subtype p]
   congr 1
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
@@ -278,24 +278,25 @@ omit [∀ i, DecidableEq (X i)] [∀ i, Fintype (Y i)] [∀ i, DecidableEq (Y i)
 /-- **Splitting a product channel**: after regrouping the sites into those that satisfy `p`
 and the others, the product `⨂ᵢ Kᵢ` is the tensor product of the two partial products. -/
 theorem map_pi_split (K : ∀ i, KrausFamily (X i) (Y i)) (ρ : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
-    (KrausFamily.pi K).map ρ =
-      (((KrausFamily.pi fun i : {i // p i} ↦ K i).prod
-          (KrausFamily.pi fun i : {i // ¬p i} ↦ K i)).map
+    (ManyBody.prodFamily K).map ρ =
+      (((ManyBody.prodFamily fun i : {i // p i} ↦ K i).prod
+          (ManyBody.prodFamily fun i : {i // ¬p i} ↦ K i)).map
         (ρ.submatrix (Equiv.piEquivPiSubtypeProd p X).symm
           (Equiv.piEquivPiSubtypeProd p X).symm)).submatrix
         (Equiv.piEquivPiSubtypeProd p Y) (Equiv.piEquivPiSubtypeProd p Y) := by
   classical
   set eX := Equiv.piEquivPiSubtypeProd p X
   set eY := Equiv.piEquivPiSubtypeProd p Y
-  have h := IndependentNoise.linearMap_ext_single (L := (KrausFamily.pi K).map)
+  have h := IndependentNoise.linearMap_ext_single (L := (ManyBody.prodFamily K).map)
     (L' := (reindexLinearEquiv ℂ ℂ eY.symm eY.symm).toLinearMap ∘ₗ
-      ((KrausFamily.pi fun i : {i // p i} ↦ K i).prod
-          (KrausFamily.pi fun i : {i // ¬p i} ↦ K i)).map ∘ₗ
+      ((ManyBody.prodFamily fun i : {i // p i} ↦ K i).prod
+          (ManyBody.prodFamily fun i : {i // ¬p i} ↦ K i)).map ∘ₗ
       (reindexLinearEquiv ℂ ℂ eX eX).toLinearMap) fun x x' ↦ by
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_reindexLinearEquiv,
       reindex_apply, Equiv.symm_symm]
-    rw [Matrix.single_one_eq_piKron, KrausFamily.map_pi_piKron, piKron_submatrix_split,
-      KrausFamily.map_prod, KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron,
+    rw [Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker, piKron_submatrix_split,
+      KrausFamily.map_prod, ManyBody.map_prodFamily_piKronecker,
+      ManyBody.map_prodFamily_piKronecker,
       ← piKron_submatrix_split p (fun i ↦ (K i).map (Matrix.single (x i) (x' i) 1)),
       submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id]
   exact congrArg (· ρ) h
@@ -312,12 +313,12 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {α β : Type} [Fintype α] [
 /-- A product of channels `Γᵢ : α → β × β` over the sites, with the outputs regrouped into the
 first copies and the second copies. -/
 def symmExtPi (Γ : ι → KrausFamily α (β × β)) : KrausFamily (ι → α) ((ι → β) × (ι → β)) :=
-  ⟨(KrausFamily.pi Γ).Index, fun j ↦ ((KrausFamily.pi Γ).op j).submatrix
+  ⟨(ManyBody.prodFamily Γ).Index, fun j ↦ ((ManyBody.prodFamily Γ).op j).submatrix
     (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm id⟩
 
 omit [DecidableEq α] [Fintype β] [DecidableEq β] in
 theorem map_symmExtPi (Γ : ι → KrausFamily α (β × β)) (ρ : Matrix (ι → α) (ι → α) ℂ) :
-    (symmExtPi Γ).map ρ = ((KrausFamily.pi Γ).map ρ).submatrix
+    (symmExtPi Γ).map ρ = ((ManyBody.prodFamily Γ).map ρ).submatrix
       (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm
       (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm := by
   ext y y'
@@ -327,12 +328,12 @@ theorem map_symmExtPi (Γ : ι → KrausFamily α (β × β)) (ρ : Matrix (ι �
 omit [Fintype α] [DecidableEq β] in
 theorem isTP_symmExtPi {Γ : ι → KrausFamily α (β × β)} (hΓ : ∀ i, (Γ i).IsTP) :
     (symmExtPi Γ).IsTP := by
-  have h := KrausFamily.isTP_iff_effect_eq_one.mp (KrausFamily.isTP_pi hΓ)
+  have h := KrausFamily.isTP_iff_effect_eq_one.mp (KrausFamily.IsTP.prodFamily hΓ)
   rw [KrausFamily.isTP_iff_effect_eq_one, ← h, KrausFamily.effect, KrausFamily.effect]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  change (((KrausFamily.pi Γ).op j).submatrix
+  change (((ManyBody.prodFamily Γ).op j).submatrix
       (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm id)ᴴ *
-    ((KrausFamily.pi Γ).op j).submatrix
+    ((ManyBody.prodFamily Γ).op j).submatrix
       (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm id = _
   rw [conjTranspose_submatrix, ← Matrix.submatrix_mul _ _ _ _ _
     (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm.bijective]
@@ -342,24 +343,24 @@ omit [DecidableEq β] in
 /-- **Symmetric extensions of products**: the product of symmetric extensions of `Nᵢ` is a
 symmetric extension of `⨂ᵢ Nᵢ`. -/
 theorem IsSymmExt.pi {Γ : ι → KrausFamily α (β × β)} {N : ι → KrausFamily α β}
-    (h : ∀ i, IsSymmExt (Γ i) (N i)) : IsSymmExt (symmExtPi Γ) (KrausFamily.pi N) := by
+    (h : ∀ i, IsSymmExt (Γ i) (N i)) : IsSymmExt (symmExtPi Γ) (ManyBody.prodFamily N) := by
   classical
   refine ⟨isTP_symmExtPi fun i ↦ (h i).isTP, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
   · have := IndependentNoise.linearMap_ext_single (L := ptRightLM ∘ₗ (symmExtPi Γ).map)
-      (L' := (KrausFamily.pi N).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPi, Matrix.single_one_eq_piKron,
-          KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
+      (L' := (ManyBody.prodFamily N).map) fun x x' ↦ by
+        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPi, Matrix.single_eq_piKronecker,
+          ManyBody.map_prodFamily_piKronecker, ManyBody.map_prodFamily_piKronecker]
         ext b b'
-        simp only [partialTraceRight_apply, submatrix_apply, piKron_apply, ← (h _).left]
+        simp only [partialTraceRight_apply, submatrix_apply, piKronecker_apply, ← (h _).left]
         exact (Fintype.prod_sum fun i (c : β) ↦
           (Γ i).map (Matrix.single (x i) (x' i) 1) (b i, c) (b' i, c)).symm
     exact congrArg (· ρ) this
   · have := IndependentNoise.linearMap_ext_single (L := ptLeftLM ∘ₗ (symmExtPi Γ).map)
-      (L' := (KrausFamily.pi N).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPi, Matrix.single_one_eq_piKron,
-          KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
+      (L' := (ManyBody.prodFamily N).map) fun x x' ↦ by
+        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPi, Matrix.single_eq_piKronecker,
+          ManyBody.map_prodFamily_piKronecker, ManyBody.map_prodFamily_piKronecker]
         ext b b'
-        simp only [partialTraceLeft_apply, submatrix_apply, piKron_apply, ← (h _).right]
+        simp only [partialTraceLeft_apply, submatrix_apply, piKronecker_apply, ← (h _).right]
         exact (Fintype.prod_sum fun i (c : β) ↦
           (Γ i).map (Matrix.single (x i) (x' i) 1) (c, b i) (c, b' i)).symm
     exact congrArg (· ρ) this
@@ -508,7 +509,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {α β : Type} [Fintype α] [
 
 /-- The **pattern channel**: `K` on the sites of `S` and `L` on the others. -/
 def patternChannel (K L : KrausFamily α β) (S : Finset ι) : KrausFamily (ι → α) (ι → β) :=
-  KrausFamily.pi fun i ↦ if i ∈ S then K else L
+  ManyBody.prodFamily fun i ↦ if i ∈ S then K else L
 
 /-- The pattern bound for the sites satisfying a predicate `p` (see
 `neg_refCondEntropy_blockExt_pattern_le`). -/
@@ -516,24 +517,25 @@ theorem neg_refCondEntropy_blockExt_pi_ite_le (p : ι → Prop) [DecidablePred p
     {A : KrausFamily α α} (hA : A.IsTP) {Γ : KrausFamily α (α × α)} (hΓ : IsSymmExt Γ A)
     {R : Type} [Fintype R] [DecidableEq R] {ρ : Matrix ((ι → α) × R) ((ι → α) × R) ℂ}
     (hρ : ρ.PosSemidef) (hρ1 : ρ.trace = 1) :
-    -refCondEntropy (blockExt (KrausFamily.pi fun i ↦ if p i then idFamily α else A).map R ρ) ≤
+    -refCondEntropy (blockExt (ManyBody.prodFamily fun i ↦ if p i then idFamily α else A).map R ρ) ≤
       Fintype.card {i // p i} * Real.log (Fintype.card α) := by
   let F : ι → KrausFamily α α := fun i ↦ if p i then idFamily α else A
   let e := Equiv.piEquivPiSubtypeProd p fun _ : ι ↦ α
   have hsplit := fun σ ↦ map_pi_split (X := fun _ ↦ α) (Y := fun _ ↦ α) p F σ
-  have hK : ∀ σ, (KrausFamily.pi fun i : {i // p i} ↦ F i).map σ = σ := by
-    have : (KrausFamily.pi fun i : {i // p i} ↦ F i).map = LinearMap.id :=
+  have hK : ∀ σ, (ManyBody.prodFamily fun i : {i // p i} ↦ F i).map σ = σ := by
+    have : (ManyBody.prodFamily fun i : {i // p i} ↦ F i).map = LinearMap.id :=
       IndependentNoise.linearMap_ext_single fun x x' ↦ by
-        rw [Matrix.single_one_eq_piKron, KrausFamily.map_pi_piKron, LinearMap.id_apply]
+        rw [Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker, LinearMap.id_apply]
         congr 1
         funext i
         simp only [F, ite_eq_left i.property, map_idFamily]
     exact fun σ ↦ by rw [this, LinearMap.id_apply]
-  have hN : (KrausFamily.pi fun i : {i // ¬p i} ↦ F i).IsTP := KrausFamily.isTP_pi fun i ↦ by
+  have hN : (ManyBody.prodFamily fun i : {i // ¬p i} ↦ F i).IsTP := KrausFamily.IsTP.prodFamily
+      fun i ↦ by
     simp only [F, ite_eq_right i.property]
     exact hA
   have hNΓ : IsSymmExt (symmExtPi fun _ : {i // ¬p i} ↦ Γ)
-      (KrausFamily.pi fun i : {i // ¬p i} ↦ F i) :=
+      (ManyBody.prodFamily fun i : {i // ¬p i} ↦ F i) :=
     IsSymmExt.pi fun i ↦ by
       simp only [F, ite_eq_right i.property]
       exact hΓ
@@ -565,14 +567,15 @@ omit [DecidableEq α] [Fintype β] [DecidableEq β] in
 /-- **The tensor power of a mixture is a mixture of patterns**:
 `(t K + (1 - t) L)^{⊗n} = ∑_S t^{|S|} (1 - t)^{n - |S|} K^{⊗S} ⊗ L^{⊗Sᶜ}`. -/
 theorem map_pi_mix2 {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (K L : KrausFamily α β) :
-    (KrausFamily.pi fun _ : ι ↦ mix2 t K L).map =
+    (ManyBody.prodFamily fun _ : ι ↦ mix2 t K L).map =
       ∑ S : Finset ι, (erasureWeight t S : ℂ) • (patternChannel K L S).map := by
   classical
   refine IndependentNoise.linearMap_ext_single fun x x' ↦ ?_
-  rw [Matrix.single_one_eq_piKron, KrausFamily.map_pi_piKron, LinearMap.sum_apply]
-  simp only [LinearMap.smul_apply, patternChannel, KrausFamily.map_pi_piKron, map_mix2 ht0 ht1]
+  rw [Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker, LinearMap.sum_apply]
+  simp only [LinearMap.smul_apply, patternChannel, ManyBody.map_prodFamily_piKronecker, map_mix2 ht0
+      ht1]
   ext y y'
-  simp only [piKron_apply, Matrix.sum_apply, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul,
+  simp only [piKronecker_apply, Matrix.sum_apply, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul,
     erasureWeight]
   have hite : ∀ (S : Finset ι) (i : ι), (if i ∈ S then K else L).map
       (Matrix.single (x i) (x' i) 1) (y i) (y' i) =
@@ -640,7 +643,7 @@ theorem sum_erasureWeight_mul_card {ι : Type} [Fintype ι] [DecidableEq ι] (t 
   have h := sum_prod_mul_card_compl (ι := ι) ((1 - t) / 2)
   rw [show 2 * ((1 - t) / 2) = 1 - t by ring, show 1 - (1 - t) = t by ring] at h
   rw [← h]
-  refine Fintype.sum_equiv (Equiv.mk compl compl compl_compl compl_compl) _ _ fun S ↦ ?_
+  refine Fintype.sum_equiv (Equiv.mk Compl.compl Compl.compl compl_compl compl_compl) _ _ fun S ↦ ?_
   simp only [Equiv.coe_fn_mk, compl_compl, erasureWeight, Finset.mem_compl, ite_not]
 
 variable {α : Type} [Fintype α] [DecidableEq α]

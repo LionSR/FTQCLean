@@ -91,11 +91,11 @@ theorem sum_fin_two_fun [Fintype Y] (f : (Fin 2 → Y) → ℂ) :
 theorem contractTwo_mul_piKron [DecidableEq Y] [Fintype Y] [Fintype Z] [DecidableEq Z]
     (κ : Y → ℂ)
     (A : Fin 2 → Matrix Y Z ℂ) :
-    contractTwo κ * Matrix.piKron A = A 0 * contractTwo (κ ᵥ* A 1) := by
+    contractTwo κ * Matrix.piKronecker A = A 0 * contractTwo (κ ᵥ* A 1) := by
   classical
   ext x τ
   rw [Matrix.mul_apply, Matrix.mul_apply, sum_fin_two_fun]
-  simp only [contractTwo, Matrix.of_apply, Matrix.piKron_apply, Fin.prod_univ_two,
+  simp only [contractTwo, Matrix.of_apply, Matrix.piKronecker_apply, Fin.prod_univ_two,
     Matrix.cons_val_zero, Matrix.cons_val_one]
   rw [Finset.sum_eq_single x]
   · rw [Finset.sum_eq_single (τ 0)]
@@ -112,11 +112,11 @@ theorem contractTwo_mul_piKron [DecidableEq Y] [Fintype Y] [Fintype Z] [Decidabl
 /-- **Inserting a prepared state**: `(B m) ⊗ ·` after `A` is `(A ⊗ B)` after `m ⊗ ·`. -/
 theorem injectTwo_mulVec_mul [DecidableEq Y] [Fintype Y] [Fintype Z] [DecidableEq Z]
     (B : Matrix Y Z ℂ) (m : Z → ℂ) (A : Matrix Y Z ℂ) :
-    injectTwo (B *ᵥ m) * A = Matrix.piKron ![A, B] * injectTwo m := by
+    injectTwo (B *ᵥ m) * A = Matrix.piKronecker ![A, B] * injectTwo m := by
   classical
   ext σ y
   rw [Matrix.mul_apply, Matrix.mul_apply, sum_fin_two_fun]
-  simp only [injectTwo, Matrix.of_apply, Matrix.piKron_apply, Fin.prod_univ_two,
+  simp only [injectTwo, Matrix.of_apply, Matrix.piKronecker_apply, Fin.prod_univ_two,
     Matrix.cons_val_zero, Matrix.cons_val_one]
   rw [Finset.sum_eq_single (σ 0)]
   · rw [Finset.sum_eq_single y]
@@ -132,9 +132,9 @@ theorem injectTwo_mulVec_mul [DecidableEq Y] [Fintype Y] [Fintype Z] [DecidableE
 
 theorem piKron_fin_two_mul {W : Type*} [Fintype Z] (A B : Matrix Y Z ℂ)
     (C : Matrix Z W ℂ) :
-    Matrix.piKron ![A, B] * Matrix.piKron (fun _ : Fin 2 => C) =
-      Matrix.piKron ![A * C, B * C] := by
-  rw [Matrix.piKron_mul]
+    Matrix.piKronecker ![A, B] * Matrix.piKronecker (fun _ : Fin 2 => C) =
+      Matrix.piKronecker ![A * C, B * C] := by
+  rw [Matrix.piKronecker_mul]
   congr 1
   funext a
   fin_cases a <;> rfl
@@ -154,7 +154,7 @@ variable (D : IdealDecoder C t L)
 
 /-- A corrupted encoder maps into the filter of its error. -/
 theorem mul_enc_mulVec_mem {r : ℕ} {E : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hE : E ∈ siteErrors X r) (x : L → ℂ) :
+    (hE : E ∈ ManyBody.weightAtMostOperators X r) (x : L → ℂ) :
     (E * D.enc.toMatrix) *ᵥ x ∈ filterSpace C r := by
   rw [← Matrix.mulVec_mulVec]
   exact mulVec_mem_filterSpace hE (D.enc.mulVec_mem x)
@@ -164,7 +164,8 @@ theorem mul_enc_mulVec_mem {r : ℕ} {E : Matrix (∀ i, X i) (∀ i, X i) ℂ}
 sites, then `op` is a gate branch for `U` with `s` faults. -/
 theorem isFTGate_of_forall_mul_enc [Nonempty L] {U : Matrix L L ℂ}
     {op : Matrix (∀ i, X i) (∀ i, X i) ℂ} {s : ℕ}
-    (h : ∀ w, w + s ≤ t → ∀ E ∈ siteErrors X w, ∃ G ∈ siteErrors X (w + s),
+    (h : ∀ w, w + s ≤ t → ∀ E ∈ ManyBody.weightAtMostOperators X w, ∃ G ∈
+        ManyBody.weightAtMostOperators X (w + s),
       op * E * D.enc.toMatrix = G * D.enc.toMatrix * U) :
     D.IsFTGate U op s := by
   refine ⟨fun w hw ψ hψ => ?_, fun w hw => D.decodeCorrect_of_forall (by omega)
@@ -194,7 +195,7 @@ theorem isFTGate_of_forall_mul_enc [Nonempty L] {U : Matrix L L ℂ}
 faults is `G enc v` for an error `G` on at most `s` sites. -/
 theorem IsFTPrep.exists_eq [Nonempty L] {v : L → ℂ} {ψ : (∀ i, X i) → ℂ} {s : ℕ}
     (h : D.IsFTPrep v ψ s) (hs : s ≤ t) :
-    ∃ G ∈ siteErrors X s, ψ = (G * D.enc.toMatrix) *ᵥ v := by
+    ∃ G ∈ ManyBody.weightAtMostOperators X s, ψ = (G * D.enc.toMatrix) *ᵥ v := by
   obtain ⟨Y, hY, hrec⟩ := D.exists_reconstruct hs
   choose E hE hEY using hY
   choose c hc using h.pcp hs
@@ -209,8 +210,10 @@ faults for `U` and an error `E` on `w` sites with `w + s ≤ t`, `op E enc = G e
 most `w + s` sites. -/
 theorem IsFTGate.exists_mul_enc [Nonempty L] {U : Matrix L L ℂ}
     {op : Matrix (∀ i, X i) (∀ i, X i) ℂ} {s : ℕ} (h : D.IsFTGate U op s) {w : ℕ}
-    (hw : w + s ≤ t) {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X w) :
-    ∃ G ∈ siteErrors X (w + s), op * E * D.enc.toMatrix = G * D.enc.toMatrix * U := by
+    (hw : w + s ≤ t) {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ ManyBody.weightAtMostOperators X
+        w) :
+    ∃ G ∈ ManyBody.weightAtMostOperators X (w + s), op * E * D.enc.toMatrix = G * D.enc.toMatrix *
+        U := by
   obtain ⟨Y, hY, hrec⟩ := D.exists_reconstruct hw
   choose F hF hFY using hY
   obtain ⟨A, hA⟩ := h.gcp w hw
@@ -249,7 +252,7 @@ theorem IsFTGate.isFTPrep_mulVec [Nonempty L] {U : Matrix L L ℂ}
     {op : Matrix (∀ i, X i) (∀ i, X i) ℂ} {s : ℕ} (h : D.IsFTGate U op s) {v : L → ℂ}
     {ψ : (∀ i, X i) → ℂ} {sP : ℕ} (hP : D.IsFTPrep v ψ sP) :
     D.IsFTPrep (U *ᵥ v) (op *ᵥ ψ) (sP + s) := by
-  have key : sP + s ≤ t → ∃ G ∈ siteErrors X (sP + s),
+  have key : sP + s ≤ t → ∃ G ∈ ManyBody.weightAtMostOperators X (sP + s),
       op *ᵥ ψ = (G * D.enc.toMatrix) *ᵥ (U *ᵥ v) := by
     intro hs
     obtain ⟨G, hG, rfl⟩ := hP.exists_eq D (by omega)
@@ -271,7 +274,8 @@ faults only sees the range of `Pl` on every corrupted encoder `E enc` with `E` o
 `f + s ≤ t`. -/
 theorem IsFTMeas.mul_enc_mul_proj [Nonempty L] {Pl : Matrix L L ℂ} (hPl : Pl * Pl = Pl)
     {O : Type*} {K : Matrix O (∀ i, X i) ℂ} {s : ℕ} (hK : D.IsFTMeas Pl K s) {f : ℕ}
-    (hf : f + s ≤ t) {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X f) :
+    (hf : f + s ≤ t) {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ ManyBody.weightAtMostOperators X
+        f) :
     K * E * D.enc.toMatrix * Pl = K * E * D.enc.toMatrix := by
   refine PauliFrame.matrix_eq_of_forall_mulVec fun x => ?_
   have hzero : K *ᵥ ((E * D.enc.toMatrix) *ᵥ (x - Pl *ᵥ x)) = 0 := by
@@ -308,15 +312,15 @@ blocks such that every state passing the filters is
 `Ψ = ∑ k, (⨂ a, Y a (k a)) (⨂ a, D_{k a}) Ψ`. -/
 theorem exists_block_reconstruct [Nonempty L] {r : B → ℕ} (hr : ∀ a, r a ≤ t) :
     ∃ Y : B → D.dec.Index → Matrix (∀ i, X i) L ℂ,
-      (∀ a k, ∃ E ∈ siteErrors X (r a), Y a k = E * D.enc.toMatrix) ∧
+      (∀ a k, ∃ E ∈ ManyBody.weightAtMostOperators X (r a), Y a k = E * D.enc.toMatrix) ∧
         ∀ Ψ ∈ blockFilterSpace C r, Ψ = ∑ k : B → D.dec.Index,
-          Matrix.piKron (fun a => Y a (k a)) *ᵥ ((D.blockDec B).op k *ᵥ Ψ) := by
+          Matrix.piKronecker (fun a => Y a (k a)) *ᵥ ((D.blockDec B).op k *ᵥ Ψ) := by
   choose Y hY hrec using fun a => D.exists_reconstruct (hr a)
   refine ⟨Y, hY, fun Ψ hΨ => ?_⟩
   induction hΨ using Submodule.span_induction with
   | mem φ hφ =>
     obtain ⟨φ, hφ, rfl⟩ := hφ
-    have hprod : ∀ k : B → D.dec.Index, Matrix.piKron (fun a => Y a (k a)) *ᵥ
+    have hprod : ∀ k : B → D.dec.Index, Matrix.piKronecker (fun a => Y a (k a)) *ᵥ
         ((D.blockDec B).op k *ᵥ blockVec φ) =
           blockVec fun a => Y a (k a) *ᵥ (D.dec.op (k a) *ᵥ φ a) := by
       intro k
@@ -372,7 +376,7 @@ theorem IsFTBlockGate.exists_mul_blockEnc [Nonempty L] {U : Matrix (B → L) (B 
           simp only [Matrix.smul_mul, Matrix.mul_assoc, hfix]
       _ = (∑ j, A k j * a j) • U := by
           simp only [ha, Matrix.mul_smul, Matrix.mul_one, smul_smul, Finset.sum_smul]
-  refine ⟨∑ k : B → D.dec.Index, (∑ j, A k j * a j) • Matrix.piKron (fun b => F b (k b)),
+  refine ⟨∑ k : B → D.dec.Index, (∑ j, A k j * a j) • Matrix.piKronecker (fun b => F b (k b)),
     Submodule.sum_mem _ fun k _ => Submodule.smul_mem _ _
       (piKron_mem_blockErrors fun b => hF b (k b)), ?_⟩
   refine PauliFrame.matrix_eq_of_forall_mulVec fun x => ?_
@@ -381,10 +385,10 @@ theorem IsFTBlockGate.exists_mul_blockEnc [Nonempty L] {U : Matrix (B → L) (B 
     refine h.gpp w hw _ ?_
     rw [blockFilterSpace_eq_errorRange D.enc, ← Matrix.mulVec_mulVec]
     exact mulVec_mem_errorRange hE x
-  have hY' : ∀ k : B → D.dec.Index, Matrix.piKron (fun b => Y b (k b)) =
-      Matrix.piKron (fun b => F b (k b)) * blockEnc D.enc B := by
+  have hY' : ∀ k : B → D.dec.Index, Matrix.piKronecker (fun b => Y b (k b)) =
+      Matrix.piKronecker (fun b => F b (k b)) * blockEnc D.enc B := by
     intro k
-    rw [blockEnc, Matrix.piKron_mul]
+    rw [blockEnc, Matrix.piKronecker_mul]
     congr 1
     funext b
     exact hFY b (k b)
@@ -418,7 +422,7 @@ theorem IsFTMeas.contractTwo_mul_blockEnc [Nonempty L] {l : L} {O : Type*}
     {K : Matrix O (∀ i, X i) ℂ} {s : ℕ} (hK : D.IsFTMeas (Matrix.single l l 1) K s) (ρ : O)
     {f : ℕ} (hf : f + s ≤ t) {W : Matrix (Fin 2 → ∀ i, X i) (Fin 2 → ∀ i, X i) ℂ}
     (hW : W ∈ blockErrors X (fun _ : Fin 2 => f)) :
-    ∃ F ∈ siteErrors X f, contractTwo (K ρ) * W * blockEnc D.enc (Fin 2) =
+    ∃ F ∈ ManyBody.weightAtMostOperators X f, contractTwo (K ρ) * W * blockEnc D.enc (Fin 2) =
       F * D.enc.toMatrix * contractTwo (Pi.single l 1) := by
   have hPl : (Matrix.single l l (1 : ℂ)) * Matrix.single l l 1 = Matrix.single l l 1 := by
     rw [Matrix.single_mul_single_same, mul_one]
@@ -442,7 +446,7 @@ theorem IsFTMeas.contractTwo_mul_blockEnc [Nonempty L] {l : L} {O : Type*}
         simp [Ne.symm hb]
       · simp
     refine ⟨(K * E 1 * D.enc.toMatrix) ρ l • E 0, Submodule.smul_mem _ _ (hE 0), ?_⟩
-    rw [blockEnc, Matrix.mul_assoc, Matrix.piKron_mul, contractTwo_mul_piKron, hrow,
+    rw [blockEnc, Matrix.mul_assoc, Matrix.piKronecker_mul, contractTwo_mul_piKron, hrow,
       contractTwo_smul,
       Matrix.mul_smul, Matrix.smul_mul, Matrix.smul_mul]
   | zero => exact ⟨0, zero_mem _, by simp⟩
@@ -481,11 +485,11 @@ theorem oneBitTeleport_isFTGate [Nonempty L] {m : L → ℂ} {φ : (∀ i, X i) 
   obtain ⟨GP, hGP, rfl⟩ := hP.exists_eq D (by omega)
   -- the ancilla next to the data
   have hinj : injectTwo ((GP * D.enc.toMatrix) *ᵥ m) * (E * D.enc.toMatrix) =
-      Matrix.piKron ![E, GP] * blockEnc D.enc (Fin 2) * injectTwo m := by
+      Matrix.piKronecker ![E, GP] * blockEnc D.enc (Fin 2) * injectTwo m := by
     rw [injectTwo_mulVec_mul, blockEnc, piKron_fin_two_mul]
   -- the two-block gate
   have hsum : ∑ a, (![w, sP] : Fin 2 → ℕ) a = w + sP := by simp [Fin.sum_univ_two]
-  have hEb : Matrix.piKron ![E, GP] ∈ blockErrors X (![w, sP] : Fin 2 → ℕ) :=
+  have hEb : Matrix.piKronecker ![E, GP] ∈ blockErrors X (![w, sP] : Fin 2 → ℕ) :=
     piKron_mem_blockErrors fun a => by fin_cases a <;> assumption
   obtain ⟨W, hW, hGW⟩ := hG.exists_mul_blockEnc D (by rw [hsum]; omega) hEb
   rw [hsum] at hW
@@ -493,14 +497,14 @@ theorem oneBitTeleport_isFTGate [Nonempty L] {m : L → ℂ} {φ : (∀ i, X i) 
   obtain ⟨F, hF, hKF⟩ := hK.contractTwo_mul_blockEnc D ρ (f := w + sP + sG) (by omega) hW
   -- the correction
   obtain ⟨F', hF', hCF⟩ := hC.exists_mul_enc D (w := w + sP + sG) (by omega) hF
-  refine ⟨c • F', Submodule.smul_mem _ _ (siteErrors_mono (by omega) hF'), ?_⟩
+  refine ⟨c • F', Submodule.smul_mem _ _ (ManyBody.weightAtMostOperators_mono (by omega) hF'), ?_⟩
   set e : L → ℂ := Pi.single l 1
   calc Cop * contractTwo (K ρ) * Gop * injectTwo ((GP * D.enc.toMatrix) *ᵥ m) * E *
         D.enc.toMatrix
       = Cop * contractTwo (K ρ) * Gop *
           (injectTwo ((GP * D.enc.toMatrix) *ᵥ m) * (E * D.enc.toMatrix)) := by
         simp only [Matrix.mul_assoc]
-    _ = Cop * contractTwo (K ρ) * (Gop * Matrix.piKron ![E, GP] * blockEnc D.enc (Fin 2)) *
+    _ = Cop * contractTwo (K ρ) * (Gop * Matrix.piKronecker ![E, GP] * blockEnc D.enc (Fin 2)) *
           injectTwo m := by
         rw [hinj]
         simp only [Matrix.mul_assoc]

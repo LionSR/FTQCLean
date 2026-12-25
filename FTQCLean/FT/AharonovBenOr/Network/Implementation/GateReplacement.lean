@@ -302,20 +302,20 @@ variable [Fintype O] [DecidableEq O]
 
 def Reliable (u : Net G J A B) (read : Wire B Q → O) (p : O → ℝ) (q ε : ℝ) : Prop :=
   ∀ η : ℝ, 0 ≤ η → η < q → ∀ d : Hardware G J, d.Close η →
-    IsProbDist (u.noisy d 1 read) ∧ statDist (u.noisy d 1 read) p ≤ ε
+    IsProbDist (u.noisy d 1 read) ∧ totalVariationDistance (u.noisy d 1 read) p ≤ ε
 
 theorem Reliable.post {u : Net G J A B} {read : Wire B Q → O} {p : O → ℝ}
     (h : u.Reliable read p q ε) (hη : 0 ≤ η) (hr : η < q)
     (d : PostGate G J) (hd : d.Within η) :
-    IsProbDist (u.noisy d.after 1 read) ∧ statDist (u.noisy d.after 1 read) p ≤ ε :=
+    IsProbDist (u.noisy d.after 1 read) ∧ totalVariationDistance (u.noisy d.after 1 read) p ≤ ε :=
   h η hη hr d.after (hd.close hη)
 
 theorem Reliable.transfer {u : Net G J A B} {read : Wire B Q → O} {p z : O → ℝ}
-    (h : u.Reliable read p q ε) {ν b : ℝ} (hp : statDist p z ≤ ν) (he : ε + ν ≤ b) :
+    (h : u.Reliable read p q ε) {ν b : ℝ} (hp : totalVariationDistance p z ≤ ν) (he : ε + ν ≤ b) :
     u.Reliable read z q b := by
   intro η hη hr d hd
   obtain ⟨ht, hs⟩ := h η hη hr d hd
-  exact ⟨ht, (statDist_triangle _ p z).trans ((add_le_add hs hp).trans he)⟩
+  exact ⟨ht, (totalVariationDistance_triangle _ p z).trans ((add_le_add hs hp).trans he)⟩
 
 end Net
 
@@ -369,7 +369,7 @@ variable [DecidableEq J] [Fintype O] [DecidableEq O]
 theorem Fits.source {L : Implementation K G s} (h : L.Fits t w) (u : Net K J start B)
     (hε : 0 < ε) (ha : L.Approximates (sourceTolerance u.events.length ε))
     (read : Wire B Q → O) :
-    statDist ((L.compile u).expected read) (u.expected read) ≤ ε / 2 := by
+    totalVariationDistance ((L.compile u).expected read) (u.expected read) ≤ ε / 2 := by
   have hh := measured_error (h.translate ha (sourceTolerance_pos _ hε).le u) read
   rw [Net.expected, Implementation.compile, Net.packed_ideal]
   exact hh.trans (by linarith [total_tolerance u.events.length hε])

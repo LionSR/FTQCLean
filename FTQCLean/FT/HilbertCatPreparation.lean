@@ -579,8 +579,9 @@ theorem catVec_mem_codeSpace : catVec (Fin (n + 1)) ∈ (Gadget.catStab (n + 1))
     funext x
     have hs : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 := by
       exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
-    simp only [catVec, Pi.add_apply, Pi.single_apply, Pi.smul_apply, smul_eq_mul,
-      Gadget.catState, ← mul_assoc, mul_inv_cancel₀ hs, one_mul]
+    rw [Pi.smul_apply, smul_eq_mul, Gadget.catState_apply, ← mul_assoc, mul_inv_cancel₀ hs,
+      one_mul]
+    simp only [catVec, Pi.add_apply, Pi.single_apply]
     rfl
   rw [h]
   exact Submodule.smul_mem _ _ (Gadget.catState_mem_codeSpace _)

@@ -323,12 +323,12 @@ theorem isBlockLocal_pathOp {Eb : Type} [Fintype Eb] [DecidableEq Eb]
       IsBlockLocal (A.pathOp r.toViewRealization ys m p) S
   | [], _, _, _ => by
     unfold IsBlockLocal regroupOp
-    change Matrix.IsSupportedOn ((1 : Matrix _ _ ℂ).submatrix _ _) S
+    change ManyBody.IsSupportedOn ((1 : Matrix _ _ ℂ).submatrix _ _) S
     rw [Matrix.submatrix_one_equiv]
-    exact Matrix.isSupportedOn_one S
+    exact ManyBody.isSupportedOn_one S
   | y :: ys, h, m, p =>
     (isBlockLocal_pathOp r S ys (fun y' hy' => h y' (List.mem_cons_of_mem _ hy')) _ p.2).mul
-      (Matrix.IsSupportedOn.mono (r.loc_local y m p.1) (h y List.mem_cons_self))
+      (ManyBody.IsSupportedOn.mono (r.loc_local y m p.1) (h y List.mem_cons_self))
 
 end QSpec
 
@@ -336,38 +336,39 @@ end QSpec
 
 section Records
 
-/-- A gadget location which is not a classically controlled Pauli. -/
+/-- A gadget location controlled by the memory: a Pauli, a one-qubit gate or a `CNOT` chosen by
+the memory. -/
+def isCtl {α R : Type} : QOp α R → Bool
+  | .pauli _ _ => true
+  | .u1 _ _ => true
+  | .ccx _ _ _ => true
+  | _ => false
+
+/-- A gadget location which is not controlled by the memory. -/
 def NoCtl {α R : Type} (a : QOp α R) : Prop :=
-  ∀ x f, a ≠ .pauli x f
+  isCtl a = false
 
 theorem noCtl_map {α β R : Type} (j : α → β) {a : QOp α R} (h : NoCtl a) : NoCtl (a.map j) := by
-  intro x f e
-  cases a with
-  | pauli y g => exact h y g rfl
-  | _ => cases e
+  cases a <;> exact h
 
 theorem noCtl_mapMem {α R R' : Type} (get : R' → R) (set : R' → R → R') {a : QOp α R}
     (h : NoCtl a) : NoCtl (a.mapMem get set) := by
-  intro x f e
-  cases a with
-  | pauli y g => exact h y g rfl
-  | _ => cases e
+  cases a <;> exact h
 
 theorem encOp_noCtl {R : Type} (s : ℕ) : NoCtl (encOp s : QOp (Fin 7) R) := by
-  intro x f e
-  unfold encOp at e
-  split at e <;> cases e
+  unfold encOp
+  split <;> exact rfl
 
 theorem vOp_noCtl {l : ℕ} (hl : l < 85) : NoCtl (vOp l) := by
   unfold vOp
   split_ifs with h
   · exact noCtl_map _ (encOp_noCtl _)
   · unfold vTail
-    split_ifs <;> first | omega | (intro x f e; cases e)
+    split_ifs <;> first | omega | exact rfl
 
 theorem eTail_noCtl {t : ℕ} (ht : t < 35) : NoCtl (eTail t) := by
   rw [eTail]
-  split_ifs <;> first | omega | (intro x f e; cases e)
+  split_ifs <;> first | omega | exact rfl
 
 variable {Q' : Type} {α R R' : Type}
 
@@ -385,7 +386,8 @@ theorem conv_reads_of_noCtl (ι : α → Q') (rd : (Q' → F2) → R) {a : QOp �
   | cx _ _ => exact QK.readsOn_cx _ _ _
   | meas _ _ => exact QK.readsOn_measZ _ _
   | measX _ _ => exact QK.readsOn_measX _ _
-  | pauli y g => exact absurd rfl (h y g)
+  | prepS _ _ => exact QK.readsOn_raw _ _ _
+  | pauli _ _ | u1 _ _ | ccx _ _ _ => exact absurd h (by simp [NoCtl, isCtl])
 
 /-- A gadget location reading its memory through a lens reads the memory of the circuit through
 the lens. -/
@@ -401,6 +403,13 @@ theorem conv_mapMem_reads (ι : α → Q') (rd : (Q' → F2) → R') (get : R' �
   | .pauli _ f => QK.readsOn_pauli _ fun m m' hm => by
       change f (get (rd m)) = f (get (rd m'))
       rw [h m m' hm]
+  | .u1 _ u => QK.readsOn_u1 _ fun m m' hm => by
+      change u (get (rd m)) = u (get (rd m'))
+      rw [h m m' hm]
+  | .ccx _ _ c => QK.readsOn_ccx _ _ fun m m' hm => by
+      change c (get (rd m)) = c (get (rd m'))
+      rw [h m m' hm]
+  | .prepS _ _ => QK.readsOn_raw _ _ _
 
 theorem vOp_meas_pos {u : ℕ} (hu : u < 14) :
     vOp (71 + u) = .meas (sV u) fun r o => Function.update r (vSlot u) o := by
@@ -553,6 +562,18 @@ theorem vK_wr (q : Q) (l : ℕ) : ∀ x ∈ (vK q l).wr, x.1 = q ∧ ∀ i, x.2 
   simp only [ιP, dq, Sum.inl.injEq] at h
   exact congrArg Prod.fst h
 
+/-- The injection of a raw preparation writes no slot. -/
+theorem injK_wr (ψ : F2 → ℂ) (q : Q) (t : ℕ) : (injK ψ q t).wr = ∅ := by
+  unfold injK injOp
+  split_ifs
+  · rfl
+  · unfold encOp
+    split <;> rfl
+  · rfl
+  · rfl
+  · unfold encOp
+    split <;> rfl
+
 /-- **Only the column measurements of a measurement segment write data slots.** -/
 theorem segOp_wr_data {a : QK Q} {t : ℕ} {x : Q × MQ} (hx : x ∈ (segOp a t).wr) {i : Fin 7}
     (hi : x.2 = dq i) : t < 7 ∧ (a = .measZ x.1 ∨ a = .measX x.1) := by
@@ -599,33 +620,33 @@ theorem segOp_wr_data {a : QK Q} {t : ℕ} {x : Q × MQ} (hx : x ∈ (segOp a t)
     split_ifs at hx
     · simp [QK.wr] at hx
     · exact (hec q _ hx).elim
+  | u1 q u =>
+    simp only [segOp, seg1] at hx
+    split_ifs at hx
+    · simp [QK.wr] at hx
+    · exact (hec q _ hx).elim
+  | ccx q q' c =>
+    simp only [segOp, segCcx] at hx
+    split_ifs at hx
+    · simp [QK.wr] at hx
+    · exact (hec q _ hx).elim
+    · generalize t - 233 = u at hx
+      exact (hec q' u hx).elim
+  | raw q ψ =>
+    simp only [segOp, segRaw] at hx
+    split_ifs at hx
+    · rw [injK_wr] at hx
+      exact absurd hx (notMem_empty _)
+    · exact (hec q _ hx).elim
 
 /-- **The positions of an EC gadget in a segment**: the location `l' ≤ l` of the EC gadget at
 the position `t` of the location `l` is at the position `t - (l - l')`. -/
 theorem ecPos_shift {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x) {l' : ℕ}
     (hl : l' ≤ x.2.val) : ecPos a (t - (x.2.val - l')) = some (x.1, ⟨l', by omega⟩) := by
-  cases a with
-  | cx q q' =>
-    simp only [ecPos] at h ⊢
-    split_ifs at h with hh hh'
-    · cases h
-      simp only at hl ⊢
-      rw [dite_eq_left ⟨by omega, by omega⟩]
-      simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]
-      omega
-    · cases h
-      simp only at hl ⊢
-      rw [dite_eq_right (by omega), dite_eq_left ⟨by omega, by omega⟩]
-      simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]
-      omega
-  | _ =>
-    simp only [ecPos] at h ⊢
-    split_ifs at h with hh
-    cases h
-    simp only at hl ⊢
-    rw [dite_eq_left ⟨by omega, by omega⟩]
-    simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]
-    omega
+  rw [ecPos_eq_some_iff]
+  rcases (ecPos_eq_some_iff a t x).1 h with ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+  · exact Or.inl ⟨h1, by dsimp only; omega⟩
+  · exact Or.inr ⟨h1, by dsimp only; omega⟩
 
 theorem ecPos_none_of_le {a : QK Q} {t t' : ℕ} (h : ecPos a t = none) (ht : t' ≤ t)
     (hlen : t < a.len) : ecPos a t' = none := by
@@ -642,6 +663,9 @@ theorem eq_meas_of_mem_wr : ∀ {a : QK Q} {q : Q}, q ∈ a.wr → a = .measZ q 
   | .had _, _, h => absurd h (notMem_empty _)
   | .cx _ _, _, h => absurd h (notMem_empty _)
   | .pauli _ _, _, h => absurd h (notMem_empty _)
+  | .u1 _ _, _, h => absurd h (notMem_empty _)
+  | .ccx _ _ _, _, h => absurd h (notMem_empty _)
+  | .raw _ _, _, h => absurd h (notMem_empty _)
 
 variable [DecidableEq Q]
 
@@ -653,6 +677,9 @@ def decOut : (a : QK Q) → (Q × MQ → F2) → a.op.O
   | .had _, _ => ()
   | .cx _ _, _ => ()
   | .pauli _ _, _ => ()
+  | .u1 _ _, _ => ()
+  | .ccx _ _ _, _ => ()
+  | .raw _ _, _ => (0 : F2)
 
 theorem wv_decOut : ∀ (a : QK Q) (M : Q × MQ → F2) {q : Q}, q ∈ a.wr →
     a.wv (decOut a M) = memDecQ M q
@@ -662,6 +689,9 @@ theorem wv_decOut : ∀ (a : QK Q) (M : Q × MQ → F2) {q : Q}, q ∈ a.wr →
   | .had _, _, _, h => absurd h (notMem_empty _)
   | .cx _ _, _, _, h => absurd h (notMem_empty _)
   | .pauli _ _, _, _, h => absurd h (notMem_empty _)
+  | .u1 _ _, _, _, h => absurd h (notMem_empty _)
+  | .ccx _ _ _, _, _, h => absurd h (notMem_empty _)
+  | .raw _ _, _, _, h => absurd h (notMem_empty _)
 
 variable [Fintype Q]
 
@@ -679,27 +709,49 @@ theorem pauliM_inj {x z x' z' : F2} (h : pauliM x z = pauliM x' z') : x = x' ∧
     rcases f2_cases z with rfl | rfl <;> rcases f2_cases z' with rfl | rfl <;>
     simp [pauliM, f2_one_add_one, f2_val_one] at h1 h2 ⊢ <;> norm_num at h1 h2
 
+/-- Placing an operator on one block is injective (formerly `CompiledEC.place1_injective`,
+which main removed as unused). -/
+private theorem place1_injective {B W : Type} [Fintype B] [DecidableEq B] [DecidableEq W]
+    (b : B) {N N' : Matrix W W ℂ} (h : place1 b N = place1 b N') : N = N' := by
+  ext z z'
+  have h' := congrArg (CompiledEC.res b fun _ => z) h
+  rw [CompiledEC.res_place1, CompiledEC.res_place1] at h'
+  rw [h']
+
 /-- **A classically controlled Pauli placed on a qubit determines its Pauli.** -/
-theorem pauli_eq_of_gate_eq {a : QK Q} {q : Q} {f : (Q → F2) → F2 × F2} (ha : a = .pauli q f)
-    {d d' : Q → F2} (h : a.op.gate d = a.op.gate d') : f d = f d' := by
-  subst ha
-  have h1 := congrFun h ()
-  change place1 q (pauliM (f d).1 (f d).2) = place1 q (pauliM (f d').1 (f d').2) at h1
-  have h2 : pauliM (f d).1 (f d).2 = pauliM (f d').1 (f d').2 := by
-    ext u v
-    rw [← AdaptiveCM.AKind.place1_apply_update q (pauliM (f d).1 (f d).2) (fun _ => 0) u v, h1,
-      AdaptiveCM.AKind.place1_apply_update]
-  obtain ⟨hx, hz⟩ := pauliM_inj h2
+theorem pauli_eq_of_gate_eq {q : Q} {f : (Q → F2) → F2 × F2} {d d' : Q → F2}
+    (h : (QK.pauli q f).op.gate d = (QK.pauli q f).op.gate d') : f d = f d' := by
+  obtain ⟨hx, hz⟩ := pauliM_inj (place1_injective q (congrFun h ()))
   exact Prod.ext hx hz
+
+omit [DecidableEq Q] in
+/-- A `CNOT` is never the identity (on equal qubits it resets the qubit to `0`). -/
+theorem cxQ_ne_one [DecidableEq Q] (q q' : Q) : cxQ q q' ≠ 1 := fun e => by
+  have h1 := congrFun (congrFun e (cxMap q q' fun _ => 1)) fun _ => 1
+  have hne : cxMap q q' (fun _ => 1) ≠ fun _ => 1 := fun e' => by
+    have := congrFun e' q'
+    simp only [MemEC.cxMap, Function.update_self] at this
+    exact absurd this (by decide)
+  rw [cxQ, DepthOne.permM_apply, ite_eq_left rfl, Matrix.one_apply_ne hne] at h1
+  exact one_ne_zero h1
+
+/-- **A memory-controlled `CNOT` determines its control.** -/
+theorem ccx_eq_of_gate_eq {q q' : Q} {c : (Q → F2) → Bool} {d d' : Q → F2}
+    (h : (QK.ccx q q' c).op.gate d = (QK.ccx q q' c).op.gate d') : c d = c d' := by
+  have e : (if c d then cxQ q q' else 1) = if c d' then cxQ q q' else 1 := congrFun h ()
+  cases h1 : c d <;> cases h2 : c d' <;> simp only [h1, h2, Bool.false_eq_true,
+    Bool.true_eq_false, ite_true, ite_false] at e ⊢
+  · exact cxQ_ne_one q q' e.symm
+  · exact cxQ_ne_one q q' e
 
 /-- **The gadget part of a segment reads the memory through the relation**: its locations read
 only the records written before them in the segment, the data slots of the measured block after
-the column measurements, and (for a classically controlled Pauli) the decoded memory before any
-data slot is written. -/
+the column measurements, and (for a location writing no slot, such as a memory-controlled gate)
+the decoded memory before any data slot is written. -/
 theorem segOp_gate_of_rel {a : QK Q} {t : ℕ} (ht : t < a.len) (hnone : ecPos a t = none)
     {E : (Q → F2) → (Q → F2) → Prop} {W : Finset (Q × MQ)}
     (hW : ∀ t' < t, (segOp a t').wr ⊆ W)
-    (hP : ∀ q f, a = .pauli q f → (∀ x ∈ W, ∀ i, x.2 ≠ dq i) ∧ ∀ d d', E d d' → f d = f d')
+    (hP : a.wr = ∅ → (∀ x ∈ W, ∀ i, x.2 ≠ dq i) ∧ ∀ d d', E d d' → a.op.gate d = a.op.gate d')
     {m m' : Q × MQ → F2} (h : RelE E W m m') :
     (segOp a t).op.gate m = (segOp a t).op.gate m' := by
   have hvK : ∀ q (s : ℕ), (∀ l < 92, segOp a (s + l) = vK q l) → ∀ l, l < 92 → s + l = t →
@@ -801,28 +853,54 @@ theorem segOp_gate_of_rel {a : QK Q} {t : ℕ} (ht : t < a.len) (hnone : ecPos a
       by_contra hc
       rw [dite_eq_left ⟨by omega, ht⟩] at hnone
       cases hnone
-    obtain ⟨hWd, hE⟩ := hP q f rfl
+    obtain ⟨hWd, hE⟩ := hP rfl
     change (seg1 (fun x => .pauli x (f ∘ memDecQ)) q t).op.gate m =
       (seg1 (fun x => .pauli x (f ∘ memDecQ)) q t).op.gate m'
     rw [seg1, ite_eq_left h7]
     funext o
     change place1 (q, dq (fin7 t)) (pauliM (f (memDecQ m)).1 (f (memDecQ m)).2) =
       place1 (q, dq (fin7 t)) (pauliM (f (memDecQ m')).1 (f (memDecQ m')).2)
-    rw [hE _ _ (h.2 hWd)]
-
-omit [DecidableEq Q] [Fintype Q] in
-theorem ecPos_val_le {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x) :
-    x.2.val ≤ t := by
-  cases a with
-  | cx q q' =>
-    simp only [ecPos] at h
-    split_ifs at h with hh hh' <;> cases h <;> simp only <;> omega
-  | _ =>
-    simp only [ecPos] at h
-    split_ifs at h with hh
-    cases h
-    simp only
-    omega
+    rw [pauli_eq_of_gate_eq (hE _ _ (h.2 hWd))]
+  | u1 q u =>
+    simp only [ecPos, QK.len] at hnone ht
+    have h7 : t < 7 := by
+      by_contra hc
+      rw [dite_eq_left ⟨by omega, ht⟩] at hnone
+      cases hnone
+    obtain ⟨hWd, hE⟩ := hP rfl
+    change (seg1 (fun x => .u1 x fun m => (u (memDecQ m)).map star) q t).op.gate m =
+      (seg1 (fun x => .u1 x fun m => (u (memDecQ m)).map star) q t).op.gate m'
+    rw [seg1, ite_eq_left h7]
+    funext o
+    change place1 (q, dq (fin7 t)) ((u (memDecQ m)).map star) =
+      place1 (q, dq (fin7 t)) ((u (memDecQ m')).map star)
+    rw [place1_injective q (congrFun (hE _ _ (h.2 hWd)) ())]
+  | ccx q q' c =>
+    simp only [ecPos, QK.len] at hnone ht
+    have h7 : t < 7 := by
+      by_contra hc
+      by_cases h233 : t < 233
+      · rw [dite_eq_left ⟨by omega, h233⟩] at hnone
+        cases hnone
+      · rw [dite_eq_right (by omega), dite_eq_left ⟨by omega, ht⟩] at hnone
+        cases hnone
+    obtain ⟨hWd, hE⟩ := hP rfl
+    change (segCcx c q q' t).op.gate m = (segCcx c q q' t).op.gate m'
+    rw [segCcx, ite_eq_left h7]
+    funext o
+    change (if c (memDecQ m) then cxQ (q, dq (fin7 t)) (q', dq (fin7 t)) else 1) =
+      if c (memDecQ m') then cxQ (q, dq (fin7 t)) (q', dq (fin7 t)) else 1
+    rw [ccx_eq_of_gate_eq (hE _ _ (h.2 hWd))]
+  | raw q ψ =>
+    simp only [ecPos, QK.len] at hnone ht
+    have h21 : t < 21 := by
+      by_contra hc
+      rw [dite_eq_left ⟨by omega, ht⟩] at hnone
+      cases hnone
+    change (segRaw ψ q t).op.gate m = (segRaw ψ q t).op.gate m'
+    rw [segRaw, ite_eq_left h21]
+    exact conv_reads (ιD q) (S := ∅) (fun _ _ _ => rfl) (injOp ψ t) m m'
+      fun x hx => absurd hx (Set.notMem_empty x)
 
 omit [DecidableEq Q] [Fintype Q] in
 theorem ecPos_none_of_meas {a : QK Q} {q : Q} (h : a = .measZ q ∨ a = .measX q) {t : ℕ}
@@ -922,8 +1000,8 @@ theorem rect_respects (j : Fin (n + 2)) :
         omega
       · rw [compile_kind]
         exact hz
-    · intro q f hk
-      refine ⟨fun z hz i hi => ?_, fun d d' hdd => pauli_eq_of_gate_eq hk hdd⟩
+    · intro hwr
+      refine ⟨fun z hz i hi => ?_, fun d d' hdd => hdd⟩
       obtain ⟨y'', hy'', -, hz''⟩ := (A.compile.mem_wrBefore).1 hz
       obtain ⟨⟨j'', t''⟩, rfl⟩ := A.locEq.surjective y''
       rw [compile_kind] at hz''
@@ -935,8 +1013,7 @@ theorem rect_respects (j : Fin (n + 2)) :
       rw [A.tgt_of_none cut hnone''] at h3
       have hj'' : j'' = j' := Fin.ext (by omega)
       subst hj''
-      rw [hk] at hmeas
-      rcases hmeas with h | h <;> cases h
+      rcases hmeas with h | h <;> rw [h] at hwr <;> simp [QK.wr] at hwr
   · rw [segOp_of_ecPos hx]
     refine ecK_reads_before x.1 x.2.isLt a b fun z ⟨l', hl', hz⟩ => hab.1 z ?_
     rw [mem_wrBefore]
@@ -1196,14 +1273,21 @@ theorem out_eq_rect [DecidableEq Out] {Eb : Type} [Fintype Eb] [DecidableEq Eb]
 
 /-! ### The truncation of Procedure 14.1 -/
 
-/-- **The truncation of Procedure 14.1** for the faults `F'` of the compiled circuit (at most one
-fault per good exRec): the trailing EC gadget of `j` on the block `q` is cut when the next
-location acting on `q` is bad. -/
+/-- **The criterion of Procedure 14.1 at the location `j`** (Gottesman, Definition 14.4, with the
+number of faults tolerated at each location): its exRec is bad when it contains more faults than
+it tolerates, `(A.kind j).shape.tol` (one for the fault-tolerant gadgets, none for the injection
+of a raw preparation). -/
+abbrev crit (j : Fin (n + 2)) (_ : Layout.ULink A.blk → Bool)
+    (S : Finset (Site n (Layout.ULink A.blk) (Fin 226) (Fin 459))) : Prop :=
+  (A.kind j).shape.tol + 1 ≤ S.card
+
+/-- **The truncation of Procedure 14.1** for the faults `F'` of the compiled circuit (with the
+criterion `crit`): the trailing EC gadget of `j` on the block `q` is cut when the next location
+acting on `q` is bad. -/
 def procCut (F' : Finset (Fin (A.nc + 2))) (j : Fin (n + 2)) (q : Q) : Prop :=
   ∃ h : Layout.HasNext A.blk j.val q,
     (⟨Layout.nextUse A.blk j.val q h, Layout.nextUse_lt A.blk _ _ h⟩ : Fin (n + 2)) ∈
-      A.layout.W.badBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1)
-        (F'.map A.siteE)
+      A.layout.W.badBy A.crit (F'.map A.siteE)
 
 noncomputable instance (F' : Finset (Fin (A.nc + 2))) (j : Fin (n + 2)) (q : Q) :
     Decidable (A.procCut F' j q) := by
@@ -1214,8 +1298,7 @@ noncomputable instance (F' : Finset (Fin (A.nc + 2))) (j : Fin (n + 2)) (q : Q) 
 the layout. -/
 theorem procCut_iff (F' : Finset (Fin (A.nc + 2))) (j : Fin (n + 2)) (q : Q)
     (hq : q ∈ A.blk j) (h : Layout.HasNext A.blk j.val q) :
-    A.procCut F' j q ↔ A.layout.W.cutBy (DagExRec.Wiring.countBad (Le := Fin 226)
-      (Lg := fun _ => Fin 459) 1) (F'.map A.siteE) j ⟨(j, q), hq, h⟩ = true := by
+    A.procCut F' j q ↔ A.layout.W.cutBy A.crit (F'.map A.siteE) j ⟨(j, q), hq, h⟩ = true := by
   rw [DagExRec.Wiring.cutBy_eq_true_iff]
   exact ⟨fun ⟨_, hb⟩ => ⟨rfl, hb⟩, fun ⟨_, hb⟩ => ⟨h, hb⟩⟩
 

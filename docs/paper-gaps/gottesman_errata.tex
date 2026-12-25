@@ -1,0 +1,251 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Errata in Gottesman, \emph{Surviving as a Quantum Computer in a Classical World}}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{false-source}{open}
+
+This note collects the errors of the draft of 31 March 2026 of the book \cite{Got26} that the
+formal development corrects. Each section gives the printed claim, the reason it fails, the
+statement that is formalized, and the formal declarations. Line numbers $L\cdots$ refer to the
+text extracted by \texttt{pdftotext -layout} from the local copy
+\texttt{References/Gottesman/QECCbook-2026.pdf}, as in the ledger
+\texttt{docs/coverage/gottesman.md}. Most items are false printed claims with a permanent
+corrected statement (\emph{false-source, resolved}); Theorem~1.1 has gaps in the printed proof,
+and its printed statement is formalized by another argument (\emph{resolved}); Lemma~15.7 is a gap
+in the printed proof, where the formalized statement is weaker than the printed one
+(\emph{open}).
+
+\section*{Theorem 1.1: gaps in the proof (L730--L1060; resolved)}
+\paragraph{Printed.} For an $n$-qubit independent channel $\mathcal E=\bigotimes_i\mathcal E_i$
+with $\|\mathcal E_i-\mathcal I\|_\diamond<\epsilon\le (t+1)/(n-t-1)$ and $\epsilon\le 1/3$,
+there is a $t$-qubit error map $\tilde{\mathcal E}$ with
+$\|\mathcal E-\tilde{\mathcal E}\|_\diamond<5\binom{n}{t+1}[(4e+2)\epsilon]^{t+1}$ (eq.~(1.30)).
+\paragraph{Why the proof fails.} Eq.~(1.60) applies Lemma~1.2(b) to $2\epsilon$ and eq.~(1.63)
+to $4\epsilon$ on $n-r$ sites; the hypothesis $\epsilon\le(t+1)/(n-t-1)$ gives neither
+$(n-t-1)\,2\epsilon\le t+1$ nor $(n-t-1)\,4\epsilon\le t+1-r$. Eq.~(1.65) bounds the truncated
+Kraus operator $A'_{\{k_i\}}$ by the product of the error factors alone, but the truncated
+expansion of $\bigotimes_i(I+\delta A_i)$ can have norm up to $(1+4\epsilon)^{n-r}$. The
+printed statement is not refuted; it is not proved by the printed argument.
+\paragraph{Formalized.} The printed statement. The construction of the proof, with the
+constants of Lemma~1.3, gives the weaker bound
+$\|\mathcal E-\tilde{\mathcal E}\|_\diamond\le(1+(1+a)^n)\binom{n}{t+1}(e(a+b))^{t+1}$
+under $(n-t-1)(a+b)\le t+1$. When the printed bound is at most $1$, the inequality
+$(n/(t+1))^{t+1}\le\binom{n}{t+1}$ forces $(4e+2)\epsilon n<t+1$, which gives that hypothesis
+and absorbs the prefactor; otherwise the zero map is a $t$-qubit error map within the printed
+bound.
+\paragraph{Lean.} \leanid{theorem_1_1}, \leanid{theorem_1_1_of_succ_le}
+(\texttt{FTQCLean/Quantum/Channel/IndependentNoiseBook.lean}); the weaker bound
+\leanid{exists_siteErrors_approx_of_card_le},
+\leanid{exists_siteErrors_approx_choose_of_card_le}
+(\texttt{FTQCLean/Quantum/Channel/IndependentNoise.lean}).
+
+\section*{Theorem 2.6: the strict inequality (L1602)}
+\paragraph{Printed.} With $\|\mathcal E_i-\mathcal I\|_\diamond<\epsilon\le(t+1)/(n-t-1)$ and a
+code correcting $t$-qubit errors, $\|\mathcal D\circ\mathcal E\circ\mathcal U-\mathcal
+I\|_\diamond<2\binom{n}{t+1}(e\epsilon)^{t+1}$ (eq.~(2.44)).
+\paragraph{Why it fails.} When $t\ge n$ the binomial coefficient vanishes and both sides are
+$0$, so the strict inequality is false. The proof also bounds $|1-c|$ in eq.~(2.53) through
+$\|c\,\mathcal I\|_\diamond=c$, which presumes $c\ge0$ and only bounds $|c|$.
+\paragraph{Corrected.} The same bound with $\le$, under $\|\mathcal E_i-\mathcal
+I\|_\diamond\le\epsilon$ and $(n-t-1)\epsilon\le t+1$, for sites of any dimension; $|1-c|$ is
+bounded through the trace.
+\paragraph{Lean.} \leanid{IndependentNoise.diamondNorm_logical_sub_id_le}
+(\texttt{FTQCLean/Quantum/Channel/IndependentNoise.lean}).
+
+\section*{Theorem 3.11: the presentation of the logical Pauli group (L2586, proof at L2855)}
+\paragraph{Printed.} $N(\mathcal S)/\mathcal S\cong\mathcal P_k$, proved by choosing coset
+representatives $\bar X_i,\bar Z_i$ with the commutation relations (3.26)--(3.28), on the
+ground that $\mathcal P_k$ ``is determined \dots\ by its generators and relations''.
+\paragraph{Why the proof fails.} The commutation relations (3.26)--(3.28) are not a presentation
+of $\mathcal P_k$: representatives with the right commutation relations may square to $-I$
+(replace $\bar X_1$ by $i\bar X_1$), and then $\bar X_i,\bar Z_i\mapsto X_i,Z_i$ does not extend
+to a homomorphism. The isomorphism holds, but it requires Hermitian representatives and it
+depends on the chosen logical frame.
+\paragraph{Corrected.} For every logical frame (Hermitian representatives with the commutation
+relations) the induced map $N(\mathcal S)/\mathcal S\to\mathcal P_k$ is an isomorphism.
+\paragraph{Lean.} \leanid{StabCode.LogicalFrame.quotientEquiv}
+(\texttt{FTQCLean/Stabilizer/Logical.lean}).
+
+\section*{Theorem 3.12: syndromes of a nondegenerate code (L2602)}
+\paragraph{Printed.} ``If $\mathcal S$ is a non-degenerate stabilizer code, the error syndromes
+of all errors in the correctable error set $\mathcal E$ are distinct.''
+\paragraph{Why it fails.} The five-qubit code is nondegenerate (Definition~3.9: every nontrivial
+stabilizer element has weight $4\ge d=3$). The set $\{I,M\}$, with $M$ a generator, is
+correctable, since $I^\dagger M=M\in\mathcal S$, but both errors have the trivial syndrome.
+\paragraph{Corrected.} For a correctable set, $E$ and $F$ have the same syndrome iff
+$\hat E^\dagger\hat F\in\hat{\mathcal S}$ (the second sentence of the theorem, for every code);
+for a code of distance at least $2t+1$ that is not degenerate for the errors of weight at most
+$t$, two such errors with the same syndrome have the same class.
+\paragraph{Lean.} \leanid{StabCode.CorrectsPaulis.syndrome_eq_iff},
+\leanid{StabCode.syndrome_injOn_of_not_isDegenerateFor}
+(\texttt{FTQCLean/Stabilizer/Distance.lean}).
+
+\section*{Proposition 9.3: ``for all $j$'' (L7744)}
+\paragraph{Printed.} The distance of every code $Q_j$ of a quantum convolutional code is less
+than $c=r\lceil(3t+r)/s\rceil$, for all $j$.
+\paragraph{Why it fails.} The first codes are produced by the arbitrary initial unitary $W$; for
+small $j$ the code $Q_j$ is an arbitrary block code, whose distance is not bounded by $c$. The
+proof needs $j$ large enough for the bottleneck to appear.
+\paragraph{Corrected.} With $\ell=\lfloor2(t-r)/s\rfloor+1$, every $Q_{j+1}$ with $j\ge\ell+1$
+has distance at most $r\ell$; choosing the erased region as whole emitted blocks gives this
+constant, which is strictly smaller than $c$. (The bound for $j\ge\ell+1$ is the
+restriction recorded in the ledger.)
+\paragraph{Lean.} \leanid{Encoder.distance_code_le}, \leanid{Encoder.not_distGE_code}
+(\texttt{FTQCLean/Stabilizer/ConvolutionalGeneral.lean}).
+
+\section*{Definition 9.4: catastrophic codes (L7797)}
+\paragraph{Printed.} A decoder is catastrophic if some finite-weight Pauli $Q$ has $R_Q$ of
+unbounded weight; ``a stabilizer convolutional code is catastrophic if all decoders for it are
+catastrophic''.
+\paragraph{Why it fails.} The decoder returning a lowest-weight Pauli with the measured syndrome
+has $\operatorname{wt}R_Q\le2\operatorname{wt}Q$, so it is never catastrophic; with the printed
+definition no stabilizer convolutional code is catastrophic.
+\paragraph{Corrected.} The notion is kept for decoders (\leanid{Decoder.IsCatastrophic}); the
+code-level notion is formalized as printed together with the proof that it is vacuous.
+\paragraph{Lean.} \leanid{QConvCode.IsCatastrophic}, \leanid{QConvCode.not_isCatastrophic}
+(\texttt{FTQCLean/Stabilizer/ConvolutionalDecoding.lean}).
+
+\section*{Theorem 10.3: eqs.~(10.28) and (10.31) (L8653, proof at L8690--L8756)}
+\paragraph{Printed.} Writing a unitary interaction as $U_i=\sum_P P\otimes V_{i,P}$ (10.25),
+the proof asserts $\sum_P V_{i,P}^\dagger V_{i,PQ}=0$ for $Q\ne I$ (10.28) and
+$\operatorname{tr}\rho\,(\sum_{P,Q}V_{i,P}^\dagger V_{i,Q})=\operatorname{tr}\rho$ (10.31).
+\paragraph{Why it fails.} Both drop the phases of the products of Pauli operators. For
+$U=(X+Z)/\sqrt2$ on one qubit with a trivial environment, $V_X=V_Z=1/\sqrt2$, so
+$\sum_{P,Q}V_P^\dagger V_Q=2\neq1$, and for $Q=XZ$ the sum in (10.28) is $1\ne0$.
+\paragraph{Corrected.} Only (10.27), $\sum_P V_{i,P}^\dagger V_{i,P}=I$, is used: it gives the
+trace preservation of the environment's dynamics, and the operator form of the fault-tolerance
+properties needs no trace computation. Theorem~10.3 holds as printed.
+\paragraph{Lean.} \leanid{PersistentEnv.SeqGadget.envBlock_mem_of_forall_pauli}; counterexample
+\leanid{eq_10_31_counterexample} (\texttt{FTQCLean/FT/PersistentEnvironment.lean}).
+
+\section*{Protocol 13.3: the normalization in eq.~(13.25) (L11895, L11935)}
+\paragraph{Printed.} $\Pi_{15,Z}|+\rangle^{\otimes15}=\Pi_{15,Z}\Pi_{15,X}|+\rangle^{\otimes15}
+=|\bar+\rangle$.
+\paragraph{Why it fails.} $\Pi_{15,Z}$ is a projector and $|\bar+\rangle$ is normalized, but the
+projection of $|+\rangle^{\otimes15}$ is $2^{-5}|\bar+\rangle$, of norm $2^{-5}$, and Protocol~13.3, which keeps only the trivial syndrome of all $14$
+generators, accepts even perfect magic states with probability $2^{-10}$ (the remark after
+eq.~(13.26)).
+\paragraph{Corrected.} $\Pi_{15,Z}|+\rangle^{\otimes15}=2^{-5}|\bar+\rangle$; the accepted output
+of Protocol~13.3 on twirled inputs is $2^{-10}$ times that of Protocol~13.2, with the same
+normalized output error.
+\paragraph{Lean.} \leanid{DistillationHilbert.projZ_mulVec_plusState},
+\leanid{DistillationHilbert.protocol133Kraus}, \leanid{DistillationHilbert.protocol133_output}
+(\texttt{FTQCLean/Codes/Quantum/DistillationHilbert.lean}).
+
+\section*{Lemma 13.5: finiteness of the Clifford group (L11703)}
+\paragraph{Printed.} In the proof: ``any $U\in\mathcal C_n$ has finite order $r$, since
+$\mathcal C_n$ is a finite group''.
+\paragraph{Why it fails.} By Definition~6.1, $\mathcal C_n$ is the normalizer of $\mathcal P_n$
+in $U(2^n)$; it contains every global phase $e^{i\theta}I$ and is infinite, and $e^{i\theta}I$
+with $\theta/\pi$ irrational has infinite order.
+\paragraph{Corrected.} Every $U\in\mathcal C_n$ has a power that is a scalar multiple of the
+identity, which is what the proof uses.
+\paragraph{Lean.} \leanid{clifford_not_finite}, \leanid{exists_pow_eq_smul_one_of_mem_clifford}
+(\texttt{FTQCLean/FT/CliffordMeasurement.lean}).
+
+\section*{Section 14.5.3: $280$ locations, not $282$ (L13238--L13302)}
+\paragraph{Printed.} The $R_{\pi/8}|+\rangle$ preparation and checking (with its EC step) has
+$47$ single-qubit Clifford gates, $15$ $R_{\pi/8}$ gates, $49$ waits, $43$ preparations, $36$
+measurements and $90$ CNOTs, ``a total of $282$ locations''; eq.~(14.41) has the factor
+$(1-282p)$.
+\paragraph{Why it fails.} $47+15+49+43+36+90=280$, and the total $672$ of the $\pi/8$ exRec is
+consistent with $280$.
+\paragraph{Corrected.} $280$ locations, and the factor $(1-280p)$ in eq.~(14.41).
+\paragraph{Lean.} \leanid{Steane7Counts.magicPrepCheck_total},
+\leanid{Steane7Counts.piEightExRec_total} (\texttt{FTQCLean/FT/MalignantCounts.lean}).
+
+\section*{Theorem 14.7: where the fixed point lies (L13723)}
+\paragraph{Printed.} After the theorem: ``there always is at least one unstable fixed point
+between $0$ and $1$ provided we use a QECC that corrects at least one error''.
+\paragraph{Why it fails.} For a single malignant set of $t+1$ locations, $\sum_r M_rp^r=p^{t+1}$,
+whose fixed points are $0$ and $1$ only: none lies strictly between them. Without malignant sets
+the enumerator vanishes and there is no positive fixed point.
+\paragraph{Corrected.} If there is a malignant set ($\sum_rM_r\ge1$) and $t\ge1$, there is a
+fixed point in $(0,1]$.
+\paragraph{Lean.} \leanid{MalignantEnumerator.exists_fixedPoint}
+(\texttt{FTQCLean/FT/Threshold/EnumeratorFixedPoint.lean}).
+
+\section*{Lemma 15.7: eq.~(15.72) with truncated extended rectangles (L15755; open)}
+\paragraph{Printed.} In the proof, $\{\Phi\mid\exists\,\Xi\supseteq\Omega,\ \Phi\mapsto\Xi\}
+=\{\Phi\mid\Phi\cap C_\Omega\mapsto\Omega\}$ (15.72): whether the exRecs of $\Omega$ are bad is
+determined by the faults inside them.
+\paragraph{Why it fails.} With the truncation of Procedure~14.1, badness of an exRec depends on
+whether the next exRec is bad. For a code with $t=1$, the fault paths $\{\mathrm{prep},
+\mathrm{ec}\}$ and $\{\mathrm{prep},\mathrm{ec},\mathrm{meas}\}$ agree on the preparation exRec,
+which is bad for the first and good (truncated) for the second.
+\paragraph{Corrected.} The indicator of the bad set is expanded along chains
+$[j\text{ bad}]=[b_j]-[c_j][j+1\text{ bad}]$ of events local to the exRecs they cross; the level
+map acquires the factor $\rho(1+2\rho)$, $\rho=(1+2q)^A$, which is at most $5$ for
+$q\le1/(8A)$. The lemma is proved for one-block located protocols and multi-block bit circuits.
+\paragraph{Lean.} \leanid{NonMarkovianLevel.badness_not_local},
+\leanid{StripCoherent.norm_sum_superset_bad_le},
+\leanid{PauliFrame.LocatedProtocol.nonMarkovian_levelReduction}
+(\texttt{FTQCLean/FT/Assumptions/NonMarkovianLevelReduction.lean}).
+
+\section*{Table 14.1: the rectangle size $B=492$ (L13838, L13879)}
+\paragraph{Printed.} The largest rectangle of the concatenated $7$-qubit code is the
+$R_{\pi/8}$ rectangle, with ``$B=492$ locations in total''; the overhead column of Table~14.1 is
+$B^l$: $1$, $492$, $242{,}064$, $1.2\times10^8$, $5.9\times10^{10}$, $2.9\times10^{13}$.
+\paragraph{Why it fails.} The rectangle is the checked magic state with its EC step, the
+injection and one trailing EC step. The magic-state part has $47+15+49+43+36+90=280$ locations,
+not the printed $282$ (the erratum to Section~14.5.3 above), the injection $28$ and an EC step
+$182$ (the exRec total $672=280+28+2\cdot182$), so $B=280+28+182=490$; $492$ inherits the
+miscount. The other rectangles are smaller ($371$ for the CNOT, $245$ for a preparation, $189$
+for a one-qubit gate).
+\paragraph{Corrected.} $B=490$ and the overheads $1$, $490$, $240{,}100$, $1.2\times10^8$,
+$5.8\times10^{10}$, $2.8\times10^{13}$; the maximum lengths, which do not depend on $B$, are as
+printed.
+\paragraph{Lean.} \leanid{Steane7Threshold.rectangle_totals},
+\leanid{Steane7Threshold.table_14_1_overhead_corrected}; the printed values
+\leanid{Steane7Threshold.table_14_1_overhead}, \leanid{Steane7Threshold.table_14_1_maxLength}
+(\texttt{FTQCLean/FT/Threshold/ThresholdValue.lean}).
+
+\section*{Eqs.~(14.67)--(14.68): the level-2 rates (L13976--L13978)}
+\paragraph{Printed.} Starting from $(p_{G,0},p_{\mathrm{CNOT},0})=(0,2.88\times10^{-5})$, the
+recursion (14.64) gives $p_{G,2}=1.41\times10^{-5}$ and $p_{\mathrm{CNOT},2}=5.77\times10^{-5}$.
+\paragraph{Why it fails.} These are the numerators of (14.64) evaluated at the level-1 rates
+$p_{G,1}\approx6.761\times10^{-6}$, $p_{\mathrm{CNOT},1}\approx2.874\times10^{-5}$, without the
+factors $(1-Q_2)^{-4}$ and $(1-Q_2)^{-8}$, $Q_2=38p_{G,1}+25p_{\mathrm{CNOT},1}$. With them,
+$p_{G,2}\approx1.416\times10^{-5}$ and $p_{\mathrm{CNOT},2}\approx5.812\times10^{-5}$.
+\paragraph{Corrected.} $1.415\times10^{-5}<p_{G,2}<1.416\times10^{-5}$ and
+$5.811\times10^{-5}<p_{\mathrm{CNOT},2}<5.812\times10^{-5}$. The conclusion drawn from them, that
+both rates increase from level~1 to level~2 and $(0,2.88\times10^{-5})$ lies outside the
+threshold surface, is unaffected.
+\paragraph{Lean.} \leanid{Steane7Surface.level_two_bounds},
+\leanid{Steane7Surface.level_two_numerators}, \leanid{Steane7Surface.not_inside_pseudothreshold}
+(\texttt{FTQCLean/FT/Threshold/ThresholdSurface.lean}).
+
+\section*{Section 17.3.2: classical distance of a surface-code patch (L17447)}
+\paragraph{Printed.} For the rectangular patches with two rough and two smooth boundaries used in
+the rest of Section~17.3, ``the two classical codes comprising the surface code have very low
+distance (just 4) as classical codes''.
+\paragraph{Why it fails.} The cycle code (the kernel of the vertex checks) contains every face
+check, and a face at a rough boundary has only three edges; dually, the cocycle code contains the
+three-edge vertex check at a smooth boundary. Both codes therefore have distance at most $3$
+(exactly $3$ for patches of distance $3$, $4$, $5$ by enumeration; $2$ for the patch of
+distance~$2$). The value $4$ holds on the torus of side $L\ge4$, where every face and vertex check
+has four edges.
+\paragraph{Corrected.} For a patch with boundaries both classical codes have distance at most
+$3$; on the $L\times L$ torus with $L\ge4$ both have distance exactly $4$. The decoding argument of
+the paragraph is unaffected.
+\paragraph{Lean.} \leanid{Planar.minDist_cycleCode_le_three},
+\leanid{Planar.minDist_cocycleCode_le_three}; the torus \leanid{Toric.minDist_cycleCode},
+\leanid{Toric.minDist_cocycleCode}, and \leanid{Toric.minDist_cycleCode_three} for $L=3$
+(\texttt{FTQCLean/Codes/Quantum/SurfaceClassicalDistance.lean}). The bound $3$ is formalized,
+not the equality.
+
+\begin{thebibliography}{9}
+\bibitem{Got26}
+D.~Gottesman.
+\emph{Surviving as a Quantum Computer in a Classical World}. Book draft of 31 March 2026, local
+copy \texttt{References/Gottesman/QECCbook-2026.pdf}.
+\end{thebibliography}
+\end{document}

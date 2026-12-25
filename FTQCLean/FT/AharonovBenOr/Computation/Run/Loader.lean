@@ -609,7 +609,7 @@ theorem bank_column (c : Code Q S) (k : ℕ) (x : Wire A Q) (β : A → Bool)
   have hm : (bank E * loadWord x) y default = bank E y x := by
     simp [Matrix.mul_apply, loadWord]
   rw [hm]
-  rw [bank, bank, Matrix.piKron_apply, Matrix.piKron_apply]
+  rw [bank, bank, Matrix.piKronecker_apply, Matrix.piKronecker_apply]
   exact prod_congr rfl fun i _ => hh i _
 
 end

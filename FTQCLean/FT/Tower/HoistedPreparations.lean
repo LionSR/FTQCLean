@@ -1062,7 +1062,7 @@ theorem towerS_hoist_deph_statDist_le (C : STower.Circuit Out)
     (hth : p + 2 * pz ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (snoisy (towerS C l)) I)
     (hν : ∀ L, ν.rate L ≤ p) {J : Type} [Fintype J] (μ : J → ℝ) (hμ : ∑ j, μ j = 1)
     (G : J → (towerS C l).L → Fault) (hG : ∀ j x, (G j x).1.1.1 = false) :
-    statDist (hoistDephOut (towerS C l) pz ν μ G) (snoisy C).ideal ≤
+    totalVariationDistance (hoistDephOut (towerS C l) pz ν μ G) (snoisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * ((p + 2 * pz) / towerThreshold) ^ (2 ^ l)) := by
   rw [hoistDephOut_eq _ _ _ _ hμ _ hG]
   exact towerS_deph_born_statDist_le C hC hp0 h0 h1 hth l ν hν
@@ -1076,7 +1076,7 @@ theorem towerS_hoist_deph_threshold (C : STower.Circuit Out) (hC : PrepFirstH C.
     ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I] (ν : AdvNoise (snoisy (towerS C l)) I),
       (∀ L, ν.rate L ≤ p) → ∀ (J : Type) [Fintype J] (μ : J → ℝ), ∑ j, μ j = 1 →
         ∀ G : J → (towerS C l).L → Fault, (∀ j x, (G j x).1.1.1 = false) →
-          statDist (hoistDephOut (towerS C l) pz ν μ G) (snoisy C).ideal ≤ ε := by
+          totalVariationDistance (hoistDephOut (towerS C l) pz ν μ G) (snoisy C).ideal ≤ ε := by
   obtain ⟨l₀, hl₀⟩ := towerS_deph_born_threshold C hC hp0 h0 h1 hth hε
   refine ⟨l₀, fun l hl I _ ν hν J _ μ hμ G hG => ?_⟩
   rw [hoistDephOut_eq _ _ _ _ hμ _ hG]
@@ -1088,7 +1088,7 @@ adversarial noise of rate `10⁻⁶`, and the stored wires completely dephased (
 `1 / 2` on every stored wire, independently). -/
 theorem phaseMinus_hoist_deph (l : ℕ) (ν : AdvNoise (snoisy (towerS phaseMinus l)) I)
     (hν : ∀ L, ν.rate L ≤ 1 / 1000000) :
-    statDist (hoistDephOut (towerS phaseMinus l) (1 / 1000000) ν
+    totalVariationDistance (hoistDephOut (towerS phaseMinus l) (1 / 1000000) ν
         (fun z : (towerS phaseMinus l).L → Bool => ∏ x, (if z x then (1 : ℝ) / 2 else 1 / 2))
         (fun z x => WaitReset.zFault (z x, false)))
       (fun b => if b then 1 else 0) ≤
@@ -1156,7 +1156,7 @@ theorem adaptive_hoist_deph_statDist_le {p pz : ℝ} (hp0 : 0 ≤ p) (h0 : 0 ≤
     (hth : p + 2 * pz ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (snoisy (level A l).B) I)
     (hν : ∀ L, ν.rate L ≤ p) {J : Type} [Fintype J] (μ : J → ℝ) (hμ : ∑ j, μ j = 1)
     (G : J → (level A l).B.L → Fault) (hG : ∀ j x, (G j x).1.1.1 = false) :
-    statDist (hDephPhysLaw (level A l) pz ν μ G) A.bornLaw ≤
+    totalVariationDistance (hDephPhysLaw (level A l) pz ν μ G) A.bornLaw ≤
       Fintype.card A.C.L * (towerThreshold * ((p + 2 * pz) / towerThreshold) ^ (2 ^ l)) := by
   have e : hDephPhysLaw (level A l) pz ν μ G = dephPhysLaw (level A l) pz ν := by
     funext o
@@ -1318,7 +1318,7 @@ theorem magic_hoist_deph_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) 
     (hth : p + 2 * pz ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (snoisy (ilevel A ρ l).B) I)
     (hν : ∀ L, ν.rate L ≤ p) {J : Type} [Fintype J] (μ : J → ℝ) (hμ : ∑ j, μ j = 1)
     (G : J → (ilevel A ρ l).B.L → Fault) (hG : ∀ j x, (G j x).1.1.1 = false) :
-    statDist (hDephPhysLawI (ilevel A ρ l) pz ν μ G) (A.adaptLaw ρ) ≤
+    totalVariationDistance (hDephPhysLawI (ilevel A ρ l) pz ν μ G) (A.adaptLaw ρ) ≤
       Fintype.card A.C.L * (towerThreshold * ((p + 2 * pz) / towerThreshold) ^ (2 ^ l)) := by
   obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins (ilevel A ρ l).B ν
     (fun _ => WaitReset.zCoin pz) (fun _ => WaitReset.zCoin_nonneg h0 h1)
@@ -1342,7 +1342,7 @@ statistics of `T† |+⟩` measured in the `X` basis. -/
 theorem tInj_hoist_deph_statDist_le {p pz : ℝ} (hp0 : 0 ≤ p) (h0 : 0 ≤ pz) (h1 : pz ≤ 1)
     (hth : p + 2 * pz ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (snoisy (ilevel tInj rhoA l).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (hDephPhysLawI (ilevel tInj rhoA l) pz ν
+    totalVariationDistance (hDephPhysLawI (ilevel tInj rhoA l) pz ν
         (fun z : (ilevel tInj rhoA l).B.L → Bool => ∏ x, (if z x then (1 : ℝ) / 2 else 1 / 2))
         (fun z x => WaitReset.zFault (z x, false)))
       (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤

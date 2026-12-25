@@ -226,7 +226,9 @@ theorem linearIndependent_cwsVec (G : SimpleGraph ι) [DecidableRel G.Adj] :
   exact h
 
 /-- The Codeword Stabilized (CWS) quantum code associated with a simple graph `G` and a
-classical binary code `C : Finset (ι → F2)`. -/
+classical binary code `C : Finset (ι → F2)`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/cws> -/
 noncomputable def cwsCode (G : SimpleGraph ι) [DecidableRel G.Adj] (C : Finset (ι → F2)) :
     QCode (ι → F2) :=
   Submodule.span ℂ (cwsVec G '' (C : Set (ι → F2)))
@@ -860,7 +862,9 @@ def codewords : Finset (Fin 5 → F2) :=
 theorem card_codewords : codewords.card = 6 := by
   rw [codewords, Finset.card_image_of_injective _ word_injective, Finset.card_fin]
 
-/-- The `((5, 6, 2))` Rains–Hardin–Shor–Sloane nonadditive quantum code in CWS form on `C₅`. -/
+/-- The `((5, 6, 2))` Rains–Hardin–Shor–Sloane nonadditive quantum code in CWS form on `C₅`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qubit_5_6_2> -/
 noncomputable def code : QCode (Fin 5 → F2) :=
   CWS.cwsCode cycle5 codewords
 

@@ -16,7 +16,7 @@ open Steane713.Ancilla.Preparation.Nested
 
 namespace Steane713.Ancilla.Preparation.Outer
 
-noncomputable def basisBlock (a : Axis) := piKron fun _ : Wire => BareRead.basis a
+noncomputable def basisBlock (a : Axis) := piKronecker fun _ : Wire => BareRead.basis a
 
 private theorem basis_apply (a : Axis) (d : Ket) : basisBlock a *ᵥ d = basisMap a d := by
   cases a
@@ -36,11 +36,11 @@ private theorem intertwine (a : Axis) :
 
 noncomputable def target (a : Axis) := BareRead.Nested.encodeTwice *ᵥ basisKet a
 
-theorem basis_zero (a : Axis) : (piKron fun _ : Wire => basisBlock a) *ᵥ zero = target a := by
+theorem basis_zero (a : Axis) : (piKronecker fun _ : Wire => basisBlock a) *ᵥ zero = target a := by
   unfold zero target
-  rw [BareRead.Nested.encodeTwice,col_mul_eq_mulVec_col,mulVec_mulVec,piKron_mul]
+  rw [BareRead.Nested.encodeTwice,col_mul_eq_mulVec_col,mulVec_mulVec,piKronecker_mul]
   simp only [intertwine]
-  rw [← piKron_mul (fun _ : Wire => BareRead.Nested.encoder) (fun _ => BareRead.basis a),
+  rw [← piKronecker_mul (fun _ : Wire => BareRead.Nested.encoder) (fun _ => BareRead.basis a),
     ← mulVec_mulVec,← mulVec_mulVec]
   apply congrArg (_ *ᵥ ·)
   change (basisBlock a * BareRead.Nested.encoder).col 0 = _
@@ -49,7 +49,7 @@ theorem basis_zero (a : Axis) : (piKron fun _ : Wire => basisBlock a) *ᵥ zero 
 abbrev FinishPath (a : Axis) (l : Labels) := ∀ j, (finish a (l j)).Index
 
 noncomputable def finalRows (a : Axis) (l : Labels) (p : FinishPath a l) :=
-  piKron fun j => (finish a (l j)).kraus KrausGate.ev (p j)
+  piKronecker fun j => (finish a (l j)).kraus KrausGate.ev (p j)
 
 def finalFrame (a : Axis) (l : Labels) (E : Frames) : Frames := words l * fun j => inBasis a (E j)
 
@@ -60,21 +60,21 @@ theorem final_run (a : Axis) (l : Labels) (p : FinishPath a l) (E : Frames) :
     generalize p j = q
     unfold finish at q ⊢
     rw [Layer.kraus_ofOnsite]
-    change piKron (fun i => Bare.matrix (l j i) * BareRead.basis a) = _
-    rw [← piKron_mul _ _,BareRead.signed_matrix]
+    change piKronecker (fun i => Bare.matrix (l j i) * BareRead.basis a) = _
+    rw [← piKronecker_mul _ _,BareRead.signed_matrix]
     rfl
   have commute (j : Wire) : basisBlock a * Pauli.toMatrix (E j) =
       Pauli.toMatrix (inBasis a (E j)) * basisBlock a := by
     cases a
     · simp [basisBlock,BareRead.basis,inBasis]
     · exact Clifford.transversalH_mul_toMatrix _
-  simp only [finalRows,onsite,← frames_matrix,mulVec_mulVec,frameMatrix,piKron_mul,
+  simp only [finalRows,onsite,← frames_matrix,mulVec_mulVec,frameMatrix,piKronecker_mul,
     Matrix.mul_assoc,commute]
-  rw [← basis_zero a,mulVec_mulVec,piKron_mul]
+  rw [← basis_zero a,mulVec_mulVec,piKronecker_mul]
   simp only [finalFrame,Pi.mul_apply,map_mul,Matrix.mul_assoc]
 
 theorem native_read (l : Labels) : BareRead.Nested.readTwice .bit l = leaves l := by
-  apply congrArg piKron
+  apply congrArg piKronecker
   funext j
   ext m x
   unfold BareRead.Nested.rows BareRead.circuit
@@ -82,7 +82,7 @@ theorem native_read (l : Labels) : BareRead.Nested.readTwice .bit l = leaves l :
   unfold BareRead.layer
   rw [Layer.kraus_ofOnsite]
   change (∏ i, (BareRead.basis .bit * Bare.matrix (l j i)) (m i) (x i)) = _
-  simp [BareRead.basis,piKron_apply]
+  simp [BareRead.basis,piKronecker_apply]
 
 theorem read_run (l : Labels) (F : Frames) (m : Words) :
     (BareRead.Nested.readTwice .bit l *ᵥ applyFrames F zero) m =

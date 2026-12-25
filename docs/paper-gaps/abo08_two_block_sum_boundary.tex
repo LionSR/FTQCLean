@@ -1,0 +1,48 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Section 7: two-block SUM handoff before terminal correction}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+% Source: Aharonov--Ben-Or, SIAM J. Comput., DOI 10.1137/S0097539799359385.
+\subsection{Section 7: two-block SUM handoff before terminal correction}
+\label{gap:abo-two-block-sum-boundary}
+In the Section~7.3 CNOT example, the physical rectangle starts with a
+correction on each input block, then the encoded gate. For the SUM
+suffix we specialize the actually addressed copy-SUM circuit to one
+target block. Both wires in a column are data. A complete list, without
+repeat visits, gives the target-minus-control pullback on amplitudes
+with any untouched reference. \texttt{sum\_encodedPair} also identifies
+the ideal physical output with the logical SUM on the existing
+polynomial fibers, not merely its action on separate logical inputs.
+
+\texttt{eval\_intertwine} is an exact matrix equality, not just
+a propagation of classical flags. Its frame coordinates obey
+$x_t\leftarrow x_t+x_c$ and $z_c\leftarrow z_c-z_t$ on a complete
+list. Repeated visits instead use their signed multiplicities.
+\texttt{History.factor} allows arbitrary replaced operators supported
+on both ports at each actual location. An ideal suffix cannot expand
+the union of marked coordinate columns, which gives one supported
+operator times the ideal chronological layer.
+
+\texttt{History.mem\_handoff} transports a coherent linear span of
+incoming two-block Pauli errors on one (possibly entangled) reference
+ket. At the output, the support is bounded by the union of incoming
+columns and marked SUM columns, relative to the ideal SUM of that
+same ket. The result neither inserts a clean terminal correction nor
+averages over Pauli labels before a later continuation.
+
+\paragraph{Remaining obligations.}
+The support span at the start of this theorem is a premise. One must
+show that both actual incoming noisy recoveries jointly land in it
+with their true records and workspaces, then pass the residual support to the next
+actual correction boundary. History marks and operators are supplied;
+no noisy factory, full rectangle or recursive threshold is asserted
+here. General non-Clifford gates are not covered by this argument.
+
+\end{document}

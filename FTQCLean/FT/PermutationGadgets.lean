@@ -30,13 +30,10 @@ logical SWAP. A circuit of physical SWAP gates, however, spreads faults: a fault
 both of its qubits, so `s` faulty gates turn `r` input errors into at most `r + 2 s` errors
 (eq. (11.40)).
 
-**Book erratum (Figure 11.2).** The book proposes to swap two data qubits through a single
-ancilla with three SWAP gates, none of which touches both data qubits, and states that one
-faulty gate then damages only one data qubit. This fails: the middle gate swaps the ancilla,
-which by then carries the first data qubit, with the second data qubit, and a fault there
-damages both data qubits (`SwapCircuit.viaAncilla_not_faultTolerant`, and likewise for the other
-order of the gates). Moving the two data qubits through two ancillas with four SWAP gates does
-have the property (`SwapCircuit.viaTwoAncillas_faultTolerant`).
+Figure 11.2 swaps two data qubits through one ancilla with three SWAP gates, none of which acts
+on both data states; that circuit and its single-fault property are in
+`FTQCLean.FT.SafeSwapFigure`. Moving the two data qubits through two ancillas with four SWAP
+gates has the same property (`SwapCircuit.viaTwoAncillas_faultTolerant`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
 Section 11.4 (Theorem 11.5 and the argument before it) and Section 11.5.2 (transversal gates
@@ -65,8 +62,8 @@ plus permutations, eqs. (11.39)–(11.40), Figure 11.2).
   `[[4, 2, 2]]` code.
 * `SwapCircuit.card_propagate_le`: eq. (11.40); `SwapCircuit.card_propagate_noFault`:
   eq. (11.39) for permutations.
-* `SwapCircuit.viaAncilla_not_faultTolerant`, `SwapCircuit.viaTwoAncillas_faultTolerant`,
-  `SwapCircuit.card_data_viaTwoAncillas_le`: the erratum and its correction.
+* `SwapCircuit.viaTwoAncillas_faultTolerant`, `SwapCircuit.card_data_viaTwoAncillas_le`: a SWAP
+  through two ancillas in which one faulty gate damages at most one data qubit.
 -/
 
 open Finset
@@ -581,33 +578,6 @@ theorem propagate_eq_image_union : ∀ (c : List ((W × W) × Bool)) (A : Finset
 def singleFault (c : List (W × W)) (j : ℕ) : List ((W × W) × Bool) :=
   c.mapIdx fun i g => (g, decide (i = j))
 
-/-- The circuit of Figure 11.2: wire `0` is the ancilla, wires `1` and `2` the data qubits, and
-the three SWAP gates go through the ancilla. -/
-def viaAncilla : List (Fin 3 × Fin 3) := [(0, 1), (0, 2), (0, 1)]
-
-/-- The same circuit with the data qubits in the other order. -/
-def viaAncilla' : List (Fin 3 × Fin 3) := [(0, 2), (0, 1), (0, 2)]
-
-/-- The circuit of Figure 11.2 swaps the two data qubits and leaves the ancilla in place. -/
-theorem netPerm_viaAncilla : netPerm viaAncilla = Equiv.swap 1 2 := by
-  decide
-
-theorem netPerm_viaAncilla' : netPerm viaAncilla' = Equiv.swap 1 2 := by
-  decide
-
-/-- **Book erratum (Gottesman, Section 11.5.2, Figure 11.2).** In the SWAP of two data qubits
-through one ancilla with three SWAP gates, a single fault in the middle gate damages both data
-qubits: that gate swaps the second data qubit with the ancilla, which then carries the first data
-qubit. -/
-theorem viaAncilla_not_faultTolerant :
-    #((propagate (singleFault viaAncilla 1) ∅).filter fun w => w ≠ 0) = 2 := by
-  decide
-
-/-- The erratum for the other order of the gates. -/
-theorem viaAncilla'_not_faultTolerant :
-    #((propagate (singleFault viaAncilla' 1) ∅).filter fun w => w ≠ 0) = 2 := by
-  decide
-
 /-- A SWAP of the data qubits `0` and `1` through the two ancillas `2` and `3`: each data qubit is
 first moved to its own ancilla, then to the other data wire, so that no gate ever acts on two
 data qubits. -/
@@ -618,7 +588,7 @@ theorem netPerm_viaTwoAncillas_data :
     netPerm viaTwoAncillas 0 = 1 ∧ netPerm viaTwoAncillas 1 = 0 := by
   decide
 
-/-- **Corrected Figure 11.2.** In `viaTwoAncillas`, a single faulty gate damages at most one data
+/-- In `viaTwoAncillas`, a single faulty gate damages at most one data
 qubit. -/
 theorem viaTwoAncillas_faultTolerant (j : ℕ) :
     #((propagate (singleFault viaTwoAncillas j) ∅).filter fun w => w = 0 ∨ w = 1) ≤ 1 := by

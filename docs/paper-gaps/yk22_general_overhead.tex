@@ -1,0 +1,71 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The space overhead of a concatenation of growing codes}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Theorem \texttt{general\_overhead} of~\cite{YK} assumes the hypotheses of
+Theorems \texttt{general\_rate} and \texttt{general\_logical\_error\_rate},
+with $n_l + O(1)$ level-$(l-1)$ registers per level-$l$ register, and
+concludes constant space overhead. Its proof uses
+$\sum_l (n_l + c - k_l)/k_l < \infty$ (eq.~\texttt{infinite\_sum\_plus\_ten}),
+which does not follow from $\sum_l (n_l - k_l)/n_l < \infty$ alone: the
+term $c/k_l$ need not be summable.
+
+It does follow for codes of distance at least $3$, which is the case
+$t \ge 1$ of Theorem \texttt{general\_logical\_error\_rate}: the quantum
+Singleton bound gives $n_l - k_l \ge 4$, so $4/n_l \le (n_l - k_l)/n_l$ is
+summable, and $(n_l - k_l)/n_l \to 0$ gives $n_l \le 2 k_l$ for large $l$.
+
+Two further remarks. The choice $r_l = \lceil \beta \log_2 l \rceil$ of
+eq.~\texttt{r\_l\_log} gives $r_1 = 0$ and $r_l < 3$ for small $l$, where
+$2^r - 1 - 2r \le 0$; the choice is meaningful only from the first $l$ with
+$r_l \ge 3$, or with $\max(3, r_l)$. The asymptotic statements
+$L_M = \Theta(\log\log(M/\varepsilon))$ and $\exp(O(L^2))$ are formalized as
+explicit inequalities.
+
+\section{The statement formalized}
+\begin{itemize}
+\item If $1 \le k_l$, $k_l + 4 \le n_l$ and
+  $\sum (n_l - k_l)/n_l < \infty$, then $\sum (n_l + c - k_l)/k_l < \infty$
+  for every $c \ge 0$; for stabilizer codes, the hypothesis $k_l + 4 \le n_l$
+  is replaced by distance at least $3$.
+\item $W_{\mathrm{FT}} \le 11 (N_1/K_1)\prod_{l=2}^{L}((N_l+10)/K_l)
+  (1 + K^{(L)}/W)\, W$, and one constant $C$ with $W_{\mathrm{FT}} \le C W$
+  for all $L \ge 1$ and $W \ge K^{(L)}$.
+\item If $\log(CWDp_{\mathrm{th}}/\varepsilon) + 2\log L \le
+  2^L \log(p_{\mathrm{th}}/p)$ then
+  $(p/p_{\mathrm{th}})^{2^L} p_{\mathrm{th}} \le \varepsilon/(CWDL^2)$; an
+  explicit $L \le \log_2\max(1, 2\log Y/\lambda) + 1 + L_1$ meets the
+  condition, where $L_1$ depends only on $\lambda = \log(p_{\mathrm{th}}/p)$.
+\item For $r_l = l + 2$ and gadget depths $G_l \le a N_{r_l}^b$, the depth
+  factor $K^{(L)} \log_2 N^{(L)} \prod G_l$ is at most
+  $s\, a^L 2^{(1+b)s}$ with $2s = L(L+5)$; for $r_l \le \beta\log_2 l + 1$,
+  $N^{(L)} \le (2 L^\beta)^L$.
+\end{itemize}
+The deviation is a local fix. The declarations concerned are
+\leanid{ConcatOverhead.summable_add_sub_div_of_add_four_le},
+\leanid{ConcatOverhead.summable_add_sub_div_of_distGE},
+\leanid{ConcatOverhead.spaceFT_le},
+\leanid{ConcatOverhead.exists_spaceFT_le},
+\leanid{ConcatOverhead.rate_le_of_two_pow_mul_log_ge},
+\leanid{ConcatOverhead.log_add_le_two_pow_mul},
+\leanid{ConcatOverhead.hamming_depthFactor_le},
+\leanid{ConcatOverhead.prod_hammingN_le_of_le_logb}.
+
+\begin{thebibliography}{1}
+\bibitem{YK}
+H. Yamasaki, M. Koashi.
+\emph{Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum Computation}.
+arXiv:2207.08826v3 (2025).
+\end{thebibliography}
+\end{document}

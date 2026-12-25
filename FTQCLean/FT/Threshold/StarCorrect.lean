@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.Basic.Complex.Basic
 import Mathlib.Algebra.Module.Submodule.Defs
+import QICLean.Algebra.Kronecker.Vectors
 
 /-!
 # Correctness of a simulation as an operator identity
@@ -44,7 +45,8 @@ Theorem 14.2 and Section 14.2.1 (correctness for the ideal decoder that keeps th
 * `mem_starCorrect_iff_of_idempotent`: correctness for an idempotent filter as agreement with
   `G ⊗ A` on the filtered inputs.
 * `kronecker_mem_starCorrect`: two correct blocks side by side are correct.
-* `Matrix.kronecker_mulVec_prod`: a Kronecker product acts factorwise on product vectors.
+* `Matrix.kronecker_mulVec_vecKronecker`: a Kronecker product acts factorwise on product
+  vectors.
 * `exists_mulVec_prod_of_mem_starCorrect`: a correct operator maps filtered product vectors to
   product vectors with logical factor `G ψ`.
 * `sum_normSq_mul`: the logical outcome statistics of a product vector.
@@ -207,17 +209,6 @@ section Vectors
 
 variable [Fintype L] [Fintype R]
 
-/-- A Kronecker product of matrices acts factorwise on a product vector. -/
-theorem Matrix.kronecker_mulVec_prod (G : Matrix L' L ℂ) (A : Matrix R' R ℂ) (ψ : L → ℂ)
-    (a : R → ℂ) :
-    (G ⊗ₖ A) *ᵥ (fun i : L × R => ψ i.1 * a i.2)
-      = fun i : L' × R' => (G *ᵥ ψ) i.1 * (A *ᵥ a) i.2 := by
-  funext i
-  simp only [mulVec, dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun r _ => ?_
-  rw [kroneckerMap_apply]
-  ring
-
 /-- A correct operator maps a product vector whose rest passes the filter to a product vector
 whose logical factor is the image under `G` of the logical factor of the input; the rest factor
 of the output does not depend on the logical input. -/
@@ -225,13 +216,12 @@ theorem exists_mulVec_prod_of_mem_starCorrect [DecidableEq L] {P : Matrix R R �
     {G : Matrix L' L ℂ} {W : Matrix (L' × R') (L × R) ℂ} (hW : W ∈ starCorrect P G)
     {a : R → ℂ} (ha : P *ᵥ a = a) :
     ∃ a' : R' → ℂ, ∀ ψ : L → ℂ,
-      W *ᵥ (fun i : L × R => ψ i.1 * a i.2) = fun i : L' × R' => (G *ᵥ ψ) i.1 * a' i.2 := by
+      W *ᵥ vecKronecker ψ a = vecKronecker (G *ᵥ ψ) a' := by
   obtain ⟨A, hA⟩ := hW
   refine ⟨A *ᵥ a, fun ψ => ?_⟩
-  have h1 : (fun i : L × R => ψ i.1 * a i.2)
-      = ((1 : Matrix L L ℂ) ⊗ₖ P) *ᵥ (fun i : L × R => ψ i.1 * a i.2) := by
-    rw [Matrix.kronecker_mulVec_prod, one_mulVec, ha]
-  rw [h1, mulVec_mulVec, hA, Matrix.kronecker_mulVec_prod]
+  have h1 : vecKronecker ψ a = ((1 : Matrix L L ℂ) ⊗ₖ P) *ᵥ vecKronecker ψ a := by
+    rw [Matrix.kronecker_mulVec_vecKronecker, one_mulVec, ha]
+  rw [h1, mulVec_mulVec, hA, Matrix.kronecker_mulVec_vecKronecker]
 
 /-- The statistics of the logical factor of a product vector: summing the squared moduli over
 the rest gives the squared modulus of the logical amplitude times the squared norm of the rest

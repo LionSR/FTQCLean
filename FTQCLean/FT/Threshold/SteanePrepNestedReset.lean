@@ -20,7 +20,7 @@ abbrev Old := Wire → Joint
 abbrev Path (v : Batch) := ∀ j, (instrument (axis j) (v j)).Index
 
 noncomputable def resetRows (v : Batch) (p : Path v) : Matrix Words Old ℂ :=
-  piKron fun j => (instrument (axis j) (v j)).kraus KrausGate.ev (p j)
+  piKronecker fun j => (instrument (axis j) (v j)).kraus KrausGate.ev (p j)
 
 noncomputable def old (v : Batch) (p : Path v) : Old :=
   fun j => (records (axis j) (v j) (p j)).1
@@ -57,7 +57,7 @@ theorem branch (v : Batch) (p : Path v) (d : Old → ℂ) :
   funext u
   have row (x : Old) : resetRows v p u x = if x = old v p then amplitude v (reports v p) *
       (∏ j, act (frame (axis j) (v j)) (ideal (axis j)) (u j)) else 0 := by
-    simp only [resetRows,piKron_apply,instrument_entry,Fintype.prod_ite_zero,prod_mul_distrib]
+    simp only [resetRows,piKronecker_apply,instrument_entry,Fintype.prod_ite_zero,prod_mul_distrib]
     simp only [funext_iff (f := x) (g := old v p),old,amplitude,reports]
   simp [mulVec,dotProduct,row,mul_comm,mul_assoc]
 

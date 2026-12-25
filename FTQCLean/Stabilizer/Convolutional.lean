@@ -531,7 +531,9 @@ end TbPauli
 /-- A shift-invariant stabilizer convolutional code with finite-weight generators
 (Gottesman, Section 9.2.1, pp. 146–149): `|ι| = r` qubits per block and `|κ| = r - s`
 generators `M_j(D)` given by their polynomial symplectic vectors, all of whose shifts `D^i M_j`
-commute, i.e. `M_i(D) ⊙ M_j(D⁻¹) = 0` (Proposition 9.2). -/
+commute, i.e. `M_i(D) ⊙ M_j(D⁻¹) = 0` (Proposition 9.2).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/quantum_convolutional> -/
 structure QConvCode (ι κ : Type*) [Fintype ι] where
   /-- The polynomial generators `M_j(D)`. -/
   gen : κ → Symp ι F2[ℤ]

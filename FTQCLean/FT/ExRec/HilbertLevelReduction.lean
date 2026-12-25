@@ -63,8 +63,10 @@ hypothesis is the conclusion of Theorem 14.1 in Hilbert space: good exRecs are c
 * `HilbertStrip.StripSim.exists_reduced_noise` (**Theorem 14.6**, eq. (14.42)) and
   `HilbertStrip.StripSim.levelReduces_count` (eq. (14.49)): noise of rate `q` on `FT(C)` is
   simulated by noise of rate `A.choose (t + 1) * q ^ (t + 1)` on `C`.
-* `HilbertStrip.StripSim.statDist_out_le`: one level of the threshold theorem for circuits with
-  arbitrary gates, `statDist ≤ (n + 2) * A.choose (t + 1) * q ^ (t + 1)` (eq. (14.59)).
+* `HilbertStrip.StripSim.totalVariationDistance_out_le`: one level of the threshold theorem for
+  circuits with
+  arbitrary gates, `totalVariationDistance ≤ (n + 2) * A.choose (t + 1) * q ^ (t + 1)` (eq.
+  (14.59)).
 * `HilbertStrip.StripSim.toleratesRate_tower` (**Theorem 10.4**, with Theorem 14.7): a tower whose
   level `1` is `FT(C)` of a universal circuit `C` and whose higher levels are assumed level
   reductions of the usual shape tolerates every rate below `A.choose (t + 1) ^ (-1 / t)`.
@@ -1220,15 +1222,15 @@ Theorem 10.4 and eq. (14.59), one level of concatenation): under the hypotheses 
 `levelReduces_count`, every adversarial local stochastic noise of rate at most `q` on `FT(C)`
 gives an outcome distribution within `(n + 2) * A.choose (t + 1) * q ^ (t + 1)` of the ideal
 outcome distribution of `C`, in statistical distance. -/
-theorem statDist_out_le (hP : P.Correct (StripExRec.countBad t)) {A : ℕ}
+theorem totalVariationDistance_out_le (hP : P.Correct (StripExRec.countBad t)) {A : ℕ}
     (hA : ∀ j : Fin (n + 2), (StripExRec.exRec (Lp := Lg) (Lm := Lg) (Le := Le)
       (Lg := fun _ => Lg) j false).card ≤ A) {I : Type*} [Fintype I]
     (ν : AdvNoise (P.ftNoisy (StripExRec.countBad t) hP not_countBad_empty) I) {q : ℝ}
     (hq : 0 ≤ q) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out C.ideal ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) := by
+    totalVariationDistance ν.out C.ideal ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := levelReduces_count hP hA I hq ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   rw [Fintype.card_fin] at h
   exact_mod_cast h
 

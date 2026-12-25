@@ -310,7 +310,7 @@ theorem piMap_update_sub_id (a : ι) (φ : Matrix (X a) (X a) ℂ →ₗ[ℂ] Ma
 
 /-- Independent noise is as far from the identity as the noises of its sites together. -/
 theorem diamondNorm_pi_sub_id_le {K : ∀ i, KrausFamily (X i) (X i)} (hK : ∀ i, (K i).IsTP) :
-    diamondNorm ((KrausFamily.pi K).map - LinearMap.id) ≤
+    diamondNorm ((ManyBody.prodFamily K).map - LinearMap.id) ≤
       ∑ i, diamondNorm ((K i).map - LinearMap.id) := by
   suffices h : ∀ S : Finset ι,
       diamondNorm (piMap (fun i => if i ∈ S then (K i).map else LinearMap.id) - LinearMap.id) ≤

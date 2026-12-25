@@ -340,7 +340,7 @@ theorem toleratesRate_of_bottom {LocM : ℕ → Type*} [∀ k, DecidableEq (LocM
     (R : ∀ k, LevelReduction (M k) (N k)) (w : ∀ k, LocM k → ℝ) {q : ℝ}
     (hq : ∀ k L, (R k).rate (w k) L ≤ q) (htol : ToleratesRate I N q) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (M l) I,
-      (∀ x, ν.rate x ≤ w l x) → statDist ν.out (N 0).ideal ≤ ε := by
+      (∀ x, ν.rate x ≤ w l x) → totalVariationDistance ν.out (N 0).ideal ≤ ε := by
   intro ε hε
   obtain ⟨l₀, hl₀⟩ := htol ε hε
   refine ⟨l₀, fun l hl ν hν => ?_⟩
@@ -380,7 +380,7 @@ theorem phaseOnly_tower_statDist_le (C : Circuit Out) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise ((noisy (tower C l)).restrict (phaseOnly (tower C l))) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (noisy C).ideal ≤
+    totalVariationDistance ν.out (noisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) :=
   tower_statDist_le C hp0 hp l ν.lift hν
 
@@ -457,7 +457,7 @@ theorem biased_tower_toleratesRate (C : Circuit Out) {pZ pX : ℝ} (hZ : 0 ≤ p
     (h : pZ + pX < towerThreshold) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (biased (tower C l)) I,
       (∀ x, ν.rate x ≤ PhaseCodeThreshold.biasedRate pZ pX x) →
-        statDist ν.out (noisy C).ideal ≤ ε :=
+        totalVariationDistance ν.out (noisy C).ideal ≤ ε :=
   toleratesRate_of_bottom (Loc := fun k => (tower C k).L) (fun k => noisy (tower C k))
     (fun k => biased (tower C k)) (fun k => biasedReduction (tower C k))
     (fun _ => PhaseCodeThreshold.biasedRate pZ pX)
@@ -511,7 +511,7 @@ noise of rate `p ≤ 1 / 327645` on the level `l` simulation of `C`, the outcome
 within `T * p_th * (p / p_th) ^ (2 ^ l)` of the ideal one. -/
 theorem erasure_tower_statDist_le (C : Circuit Out) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold) (l : ℕ) :
-    statDist (erasureNoise (tower C l) hp0 (hp.trans (by
+    totalVariationDistance (erasureNoise (tower C l) hp0 (hp.trans (by
       rw [towerThreshold_eq]; norm_num))).out (noisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) :=
   tower_statDist_le C hp0 hp l _ fun _ => le_rfl
@@ -578,7 +578,8 @@ theorem toleratesRate_phaseCode_steane (C : CSSTower.Circuit Out) {Lp : ℕ → 
     {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (hreg : failBound A t pZ pX < CSSTower.towerThreshold) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (M l) I,
-      (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out (CSSTower.noisy C).ideal ≤ ε := by
+      (∀ x, ν.rate x ≤ biasedRate pZ pX x) → totalVariationDistance ν.out (CSSTower.noisy C).ideal
+          ≤ ε := by
   have hnn : ∀ l (S : Finset (Lp l ⊕ Lp l)), 0 ≤ ∏ x ∈ S, biasedRate pZ pX x := fun l S =>
     prod_nonneg fun x _ => by cases x <;> simp [biasedRate, hZ, hX]
   have hf : 0 ≤ failBound A t pZ pX := by unfold failBound; positivity
@@ -611,7 +612,8 @@ theorem toleratesRate_phaseCode_steane_zero (C : CSSTower.Circuit Out) {pZ pX : 
     (hX : 0 ≤ pX) (h : failBound 1 0 pZ pX < CSSTower.towerThreshold) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l →
       ∀ ν : AdvNoise (CSSTower.biased (CSSTower.tower C l)) I,
-        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out (CSSTower.noisy C).ideal ≤ ε :=
+        (∀ x, ν.rate x ≤ biasedRate pZ pX x) → totalVariationDistance ν.out (CSSTower.noisy
+            C).ideal ≤ ε :=
   toleratesRate_phaseCode_steane C (fun l => CSSTower.biased (CSSTower.tower C l))
     (fun l => CSSTower.biasedReduction (CSSTower.tower C l)) (fun _ L => {L})
     (fun l L => (exMal_biasedReduction (CSSTower.tower C l) L).le) (fun _ _ => by simp) hZ hX h

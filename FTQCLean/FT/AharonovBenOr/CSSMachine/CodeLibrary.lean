@@ -142,7 +142,7 @@ theorem Finds.entry (h : Finds E f) {T : Matrix (I → ZMod p) (ZMod p) ℂ}
   suffices damaged E 1 ≤ LinearMap.ker (Matrix.entryLinearMap ℂ ℂ x a) from this hT
   refine iSup_le fun s => Submodule.span_le.mpr ?_
   rintro _ ⟨D, hD, rfl⟩
-  change (piKron D * E) x a = 0
+  change (piKronecker D * E) x a = 0
   rw [Matrix.mul_apply]
   refine sum_eq_zero fun y _ => by_contra fun hy => hf ?_
   refine h (right_ne_zero_of_mul hy) s.property fun i hi => ?_

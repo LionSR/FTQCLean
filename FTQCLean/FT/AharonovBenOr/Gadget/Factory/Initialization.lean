@@ -97,7 +97,7 @@ theorem nonseed_preparation_eq (α : Word I p) (ha : Function.Injective α)
     ∃ K : Matrix (Ports p f.gate.ports) (Ports p f.gate.ports) ℂ,
       FifthPreparation.preparationOp p α ha h₀ e *ᵥ seedInitializationKet p s a =
         locatedPreparation p α ha h₀ e (.fill f.before f.after f.gate f.cut) K := by
-  obtain ⟨K, hK⟩ := (Matrix.isSupportedOn_iff_exists_placeOn
+  obtain ⟨K, hK⟩ := (ManyBody.isSupportedOn_iff_exists_place
     (X := fun _ : I => ZMod p)).mp
     ((ManyBody.mem_supportedOperators_iff (X := fun _ : I => ZMod p)).mp
       (f.replacement_supported a))
@@ -105,7 +105,7 @@ theorem nonseed_preparation_eq (α : Word I p) (ha : Function.Injective α)
   rw [FifthPreparation.preparationOp, blankKet, Matrix.mulVec_mulVec, Matrix.mul_assoc,
     (seed_commutes p e s hs a).eq, ← Matrix.mul_assoc, f.eval_replacement]
   change _ = eval (f.after.map FeedbackGate.addressed) *ᵥ
-    (Matrix.placeOn f.gate.ports K *ᵥ (eval (f.before.map FeedbackGate.addressed) *ᵥ
+    (ManyBody.place f.gate.ports K *ᵥ (eval (f.before.map FeedbackGate.addressed) *ᵥ
       (fun y => (FifthPreparation.seedFourier p e).op y 0)))
   rw [hK, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     ← Matrix.mulVec_mulVec, Matrix.mulVec_single_one]

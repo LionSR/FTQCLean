@@ -57,7 +57,7 @@ theorem controlledRow_blocks (d : Memory) (t : Bool) : controlledRow d t =
     have eq : (Layout.onWire (0 : Wire) 0).val = 0 := by
       ext y x
       change Qubit.onSite (0 : Wire) 0 y x = 0
-      rw [Qubit.onSite, Matrix.piKron_update_apply]
+      rw [Qubit.onSite_eq_piKronecker, Matrix.piKronecker_update_apply]
       simp
     simp [eq]
   · simp

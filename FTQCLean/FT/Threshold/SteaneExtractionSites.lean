@@ -37,7 +37,8 @@ theorem cells_column (j : Wire) (M : Matrix Cell Cell ℂ) (u : State) :
   have ev (x : Joint) (w : State) : cells w x = w (columns x) := rfl
   funext x
   rw [ev]
-  change ((CNOT.reindex (piKron (Function.update (fun _ : Wire => 1) j M))) *ᵥ u) (columns x) = _
+  change ((CNOT.reindex (piKronecker (Function.update (fun _ : Wire => 1) j M))) *ᵥ u) (columns x)
+      = _
   rw [CNOT.reindex, submatrix_mulVec_equiv]
   simpa only [Function.comp_apply, Equiv.symm_apply_apply, Equiv.symm_symm, pairAt, ev] using
     (onsite_slice j M (u ∘ columns) x)
@@ -57,7 +58,7 @@ theorem joint_layer (j : Wire) (d c : F2 × F2) (k : ZMod 4) (b : Bool) :
     (pairLayer (f .gateData b) (f .gateAncilla b)
       (f.phase .gateData b) (f.phase .gateAncilla b)).mulVecLin = column j (jointMatrix d c k) := by
   dsimp only
-  change (CNOT.reindex (piKron _)).mulVecLin = (CNOT.reindex (piKron _)).mulVecLin
+  change (CNOT.reindex (piKronecker _)).mulVecLin = (CNOT.reindex (piKronecker _)).mulVecLin
   congr 3
   funext i
   by_cases eq : i = j

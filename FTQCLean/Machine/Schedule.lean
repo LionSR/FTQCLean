@@ -20,7 +20,7 @@ This file formalizes Roadmap A2 (compilation soundness for neutral-atom schedule
    defines `CircuitInstr.support`, moments `Moment Q`, conflict-free moments `Moment.IsDisjoint`,
    layered moment circuits `MomentCircuit Q`, within-moment permutation equivalence `MomentEquiv`,
    and a kernel-computable checker `momentEquivB` with soundness theorem `momentEquivB_sound`.
-   Using register operator support (`Matrix.IsSupportedOn`), we prove that disjoint-support
+   Using register operator support (`ManyBody.IsSupportedOn`), we prove that disjoint-support
    elementary Clifford gates and Pauli measurement projectors commute
    (`cliffordGate_commute_of_disjoint`, `cliffordGate_measProj_commute_of_disjoint`,
    `measProj_commute_of_disjoint`), and deduce exact `QICLean.Circuit` channel equality
@@ -418,12 +418,12 @@ variable {Q : Type*} [Fintype Q] [DecidableEq Q]
 
 /-- Every Pauli measurement projector `Pauli.measProj P b` is supported on `P.support`. -/
 theorem Pauli.isSupportedOn_measProj (P : Pauli Q) (b : F2) :
-    (Pauli.measProj P b).IsSupportedOn P.support := by
+    ManyBody.IsSupportedOn (Pauli.measProj P b) P.support := by
   have hsupp : (Pauli.signed b P).support = P.support := by
     simp [GenPauli.support_def, Pauli.toSymp_signed]
-  have hP : (Pauli.toMatrix (Pauli.signed b P)).IsSupportedOn P.support :=
+  have hP : ManyBody.IsSupportedOn (Pauli.toMatrix (Pauli.signed b P)) P.support :=
     hsupp ▸ Pauli.isSupportedOn_toMatrix (Pauli.signed b P)
-  exact ((Matrix.isSupportedOn_one P.support).add hP).smul _
+  exact ((ManyBody.isSupportedOn_one P.support).add hP).smul _
 
 /-- Elementary Clifford gates with disjoint supports have commuting matrices. -/
 theorem cliffordGate_commute_of_disjoint {g₁ g₂ : CliffordGate Q}

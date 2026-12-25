@@ -146,7 +146,9 @@ open Pauli
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The stabilizer of the graph state associated with a simple graph `G` (Gottesman,
-Section 5.3). -/
+Section 5.3).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/cluster_state> -/
 def ofGraph (G : SimpleGraph ι) [DecidableRel G.Adj] : StabCode ι :=
   ofGenerators (graphGen G) (isHermitian_graphGen G) (commute_graphGen G)
     (linearIndependent_toSymp_graphGen G)

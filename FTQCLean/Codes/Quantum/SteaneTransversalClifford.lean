@@ -314,17 +314,17 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 omit [DecidableEq ι] in
 /-- A product of scalar multiples is the product of the scalars times the product. -/
-theorem piKron_smul (c : ι → ℂ) (K : ι → Matrix F2 F2 ℂ) :
-    piKron (fun j => c j • K j) = (∏ j, c j) • piKron K := by
+theorem piKronecker_smul (c : ι → ℂ) (K : ι → Matrix F2 F2 ℂ) :
+    piKronecker (fun j => c j • K j) = (∏ j, c j) • piKronecker K := by
   ext t s
-  simp only [piKron_apply, Matrix.smul_apply, smul_eq_mul, prod_mul_distrib]
+  simp only [piKronecker_apply, Matrix.smul_apply, smul_eq_mul, prod_mul_distrib]
 
 /-- Conjugating a Pauli matrix by a product operator. -/
 theorem piKron_mul_toMatrix_mul (U : ι → Matrix F2 F2 ℂ) (P : Pauli ι) :
-    piKron U * toMatrix P * (piKron U)ᴴ =
-      phaseChar P.phase • piKron fun j => U j * xzMat (P.x j) (P.z j) * (U j)ᴴ := by
-  rw [FaceDistillation.toMatrix_eq_smul_piKron, Matrix.mul_smul, Matrix.smul_mul,
-    piKron_conjTranspose, piKron_mul, piKron_mul]
+    piKronecker U * toMatrix P * (piKronecker U)ᴴ =
+      phaseChar P.phase • piKronecker fun j => U j * xzMat (P.x j) (P.z j) * (U j)ᴴ := by
+  rw [FaceDistillation.toMatrix_eq_smul_piKronecker, Matrix.mul_smul, Matrix.smul_mul,
+    conjTranspose_piKronecker, piKronecker_mul, piKronecker_mul]
 
 /-- If `W` maps the code space onto itself, then for every stabilizer element `g` the operator
 `W g W†` fixes the code space pointwise: `W g W† Π = Π`. -/
@@ -490,10 +490,10 @@ theorem rowPauli_ne (i : Fin 3) {x₀ z₀ x₁ z₁ : F2} (h : x₀ ≠ x₁ �
 
 /-- The trace of `⨂ ρⱼ` against `X^{x₀ a} Z^{z₀ a}`: `8 ∏_{j ∈ A} tr (ρ'ⱼ X^{x₀} Z^{z₀})`. -/
 theorem trace_piKron_mul_rowPauli (hU' : ∀ j, U j * (U j)ᴴ = 1) (i : Fin 3) (sx sz x₀ z₀ : F2) :
-    (piKron (fun j => U j * xzMat (sx * row i j) (sz * row i j) * (U j)ᴴ) *
+    (piKronecker (fun j => U j * xzMat (sx * row i j) (sz * row i j) * (U j)ᴴ) *
         toMatrix (rowPauli i x₀ z₀)).trace =
       (∏ j ∈ {j | row i j = 1}, ((U j * xzMat sx sz * (U j)ᴴ) * xzMat x₀ z₀).trace) * 8 := by
-  rw [FaceDistillation.trace_piKron_mul_toMatrix]
+  rw [FaceDistillation.trace_piKronecker_mul_toMatrix]
   simp only [rowPauli, AddChar.map_zero_eq_one, one_mul]
   rw [prod_congr rfl fun j _ => trace_factor_mul hU' i sx sz x₀ z₀ j, prod_ite, prod_const,
     card_row_ne_one]
@@ -504,24 +504,24 @@ then for every row `a` of the check matrix (support `A`) and `σ = X^{sx} Z^{sz}
 `ρⱼ = Uⱼ σ Uⱼ†`:
 `∏_{j ∈ A} tr (ρⱼ X) + ∏_{j ∈ A} tr (ρⱼ Z) + ∏_{j ∈ A} tr (ρⱼ X Z) = 16`. -/
 theorem sum_prod_trace_eq (hU : ∀ j, (U j)ᴴ * U j = 1)
-    (hmap : Steane713.code.codeSpace.map (piKron U).mulVecLin = Steane713.code.codeSpace)
+    (hmap : Steane713.code.codeSpace.map (piKronecker U).mulVecLin = Steane713.code.codeSpace)
     (i : Fin 3) {sx sz : F2} (hs : ¬ (sx = 0 ∧ sz = 0)) :
     ∏ j ∈ {j | row i j = 1}, ((U j * xzMat sx sz * (U j)ᴴ) * xzMat 1 0).trace +
         ∏ j ∈ {j | row i j = 1}, ((U j * xzMat sx sz * (U j)ᴴ) * xzMat 0 1).trace +
         ∏ j ∈ {j | row i j = 1}, ((U j * xzMat sx sz * (U j)ᴴ) * xzMat 1 1).trace = 16 := by
   have hU' : ∀ j, U j * (U j)ᴴ = 1 := fun j => mul_eq_one_comm.1 (hU j)
-  have hW : (piKron U)ᴴ * piKron U = 1 := by
-    rw [piKron_conjTranspose, piKron_mul]
+  have hW : (piKronecker U)ᴴ * piKronecker U = 1 := by
+    rw [conjTranspose_piKronecker, piKronecker_mul]
     simp only [hU]
-    exact piKron_one
+    exact piKronecker_one
   -- `U g U† = ⨂ ρⱼ` fixes the code space
-  have hV : piKron U * toMatrix (rowPauli i sx sz) * (piKron U)ᴴ =
-      piKron (fun j => U j * xzMat (sx * row i j) (sz * row i j) * (U j)ᴴ) := by
+  have hV : piKronecker U * toMatrix (rowPauli i sx sz) * (piKronecker U)ᴴ =
+      piKronecker (fun j => U j * xzMat (sx * row i j) (sz * row i j) * (U j)ᴴ) := by
     rw [piKron_mul_toMatrix_mul]
     simp [rowPauli]
   have hfix := conj_mul_projMatrix hW hmap (rowPauli_mem i sx sz)
   rw [hV] at hfix
-  have htr : (piKron (fun j => U j * xzMat (sx * row i j) (sz * row i j) * (U j)ᴴ) *
+  have htr : (piKronecker (fun j => U j * xzMat (sx * row i j) (sz * row i j) * (U j)ᴴ) *
       Steane713.code.codeSpace.projMatrix).trace = 2 := by
     rw [hfix, Submodule.trace_projMatrix, StabCode.finrank_codeSpace, Steane713.numLogical_code]
     norm_num
@@ -534,12 +534,12 @@ theorem sum_prod_trace_eq (hU : ∀ j, (U j)ᴴ * U j = 1)
     rcases hP with h | h | h <;> rw [h] <;> exact mem_stabFinset.2 (rowPauli_mem _ _ _)
   have hzero : ∀ P ∈ stabFinset Steane713.code,
       P ∉ ({rowPauli i 1 0, rowPauli i 0 1, rowPauli i 1 1} : Finset _) →
-        (piKron (fun j => U j * xzMat (sx * row i j) (sz * row i j) * (U j)ᴴ) *
+        (piKronecker (fun j => U j * xzMat (sx * row i j) (sz * row i j) * (U j)ᴴ) *
           toMatrix P).trace = 0 := by
     intro P hP hPT
     have hP' := mem_stabFinset.1 hP
     by_contra hne
-    rw [FaceDistillation.trace_piKron_mul_toMatrix, (mem_code_iff.1 hP').2.2,
+    rw [FaceDistillation.trace_piKronecker_mul_toMatrix, (mem_code_iff.1 hP').2.2,
       AddChar.map_zero_eq_one, one_mul] at hne
     have h := eq_rowPauli_of_prod_ne_zero hU hU' i hs hP' fun j =>
       prod_ne_zero_iff.1 hne j (mem_univ j)
@@ -560,7 +560,7 @@ theorem sum_prod_trace_eq (hU : ∀ j, (U j)ᴴ * U j = 1)
 matrices.** If `⨂ Uⱼ` maps the code space of the 7-qubit code onto itself, then for each qubit
 `j` and `σ ∈ {X, Z}`, `Uⱼ σ Uⱼ†` is `±X`, `±Y` or `±Z`. -/
 theorem isPhasedPauli_conj (hU : ∀ j, (U j)ᴴ * U j = 1)
-    (hmap : Steane713.code.codeSpace.map (piKron U).mulVecLin = Steane713.code.codeSpace)
+    (hmap : Steane713.code.codeSpace.map (piKronecker U).mulVecLin = Steane713.code.codeSpace)
     {sx sz : F2} (hs1 : sx * sz = 0) (hs : ¬ (sx = 0 ∧ sz = 0)) (j : Fin 7) :
     IsPhasedPauli (U j * xzMat sx sz * (U j)ᴴ) := by
   have hU' : ∀ j, U j * (U j)ᴴ = 1 := fun j => mul_eq_one_comm.1 (hU j)
@@ -612,7 +612,7 @@ theorem isPhasedPauli_conj (hU : ∀ j, (U j)ᴴ * U j = 1)
 
 /-- **Each factor of a transversal gate of the 7-qubit code is a single-qubit Clifford.** -/
 theorem isCliffordMat_of_map_codeSpace (hU : ∀ j, (U j)ᴴ * U j = 1)
-    (hmap : Steane713.code.codeSpace.map (piKron U).mulVecLin = Steane713.code.codeSpace)
+    (hmap : Steane713.code.codeSpace.map (piKronecker U).mulVecLin = Steane713.code.codeSpace)
     (j : Fin 7) : IsCliffordMat (U j) :=
   isCliffordMat_of_X_Z (hU j) (isPhasedPauli_conj hU hmap (by simp) (by simp) j)
     (isPhasedPauli_conj hU hmap (by simp) (by simp) j)
@@ -626,17 +626,17 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {U : ι → Matrix F2 F2 ℂ}
 /-- A product of single-qubit Clifford unitaries is a Clifford unitary. -/
 theorem piKron_mem_clifford (hU : ∀ j, U j ∈ Matrix.unitaryGroup F2 ℂ)
     (hC : ∀ j, IsCliffordMat (U j)) :
-    (⟨piKron U, FT.transversal1_mem_unitaryGroup hU⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈
+    (⟨piKronecker U, FT.transversal1_mem_unitaryGroup hU⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈
       Clifford ι := by
   rw [Clifford.mem_iff]
   intro P
   have h := fun j => hC j (P.x j) (P.z j)
   choose k x' z' hk using h
   refine ⟨⟨x', z', P.phase + ∑ j, k j⟩, ?_⟩
-  change piKron U * toMatrix P * (piKron U)ᴴ = _
-  rw [piKron_mul_toMatrix_mul, FaceDistillation.toMatrix_eq_smul_piKron]
+  change piKronecker U * toMatrix P * (piKronecker U)ᴴ = _
+  rw [piKron_mul_toMatrix_mul, FaceDistillation.toMatrix_eq_smul_piKronecker]
   simp only [hk]
-  rw [piKron_smul, smul_smul, ← AddChar.map_sum_eq_prod phaseChar, ← AddChar.map_add_eq_mul]
+  rw [piKronecker_smul, smul_smul, ← AddChar.map_sum_eq_prod phaseChar, ← AddChar.map_add_eq_mul]
 
 end Clifford
 
@@ -649,8 +649,8 @@ Section 11.3, p. 185: "this is the full list of transversal gate gadgets for the
 If a product `⨂ Uⱼ` of arbitrary single-qubit unitaries maps the code space of the 7-qubit code
 onto itself, then it is a Clifford unitary. -/
 theorem piKron_mem_clifford_of_map_codeSpace (hU : ∀ j, U j ∈ Matrix.unitaryGroup F2 ℂ)
-    (hmap : Steane713.code.codeSpace.map (piKron U).mulVecLin = Steane713.code.codeSpace) :
-    (⟨piKron U, FT.transversal1_mem_unitaryGroup hU⟩ : Matrix.unitaryGroup (Fin 7 → F2) ℂ) ∈
+    (hmap : Steane713.code.codeSpace.map (piKronecker U).mulVecLin = Steane713.code.codeSpace) :
+    (⟨piKronecker U, FT.transversal1_mem_unitaryGroup hU⟩ : Matrix.unitaryGroup (Fin 7 → F2) ℂ) ∈
       Clifford (Fin 7) :=
   piKron_mem_clifford hU fun j => isCliffordMat_of_map_codeSpace
     (fun j => Unitary.star_mul_self_of_mem (hU j)) hmap j
@@ -658,7 +658,7 @@ theorem piKron_mem_clifford_of_map_codeSpace (hU : ∀ j, U j ∈ Matrix.unitary
 /-- The Clifford action on the Pauli group of a code-preserving product unitary preserves the
 stabilizer of the 7-qubit code (Theorem 11.3). -/
 theorem mapAut_code_eq (hU : ∀ j, U j ∈ Matrix.unitaryGroup F2 ℂ)
-    (hmap : Steane713.code.codeSpace.map (piKron U).mulVecLin = Steane713.code.codeSpace) :
+    (hmap : Steane713.code.codeSpace.map (piKronecker U).mulVecLin = Steane713.code.codeSpace) :
     Steane713.code.mapAut
         (Clifford.conjAut ⟨_, piKron_mem_clifford_of_map_codeSpace hU hmap⟩) =
       Steane713.code :=
@@ -673,9 +673,9 @@ of the encoded qubit, whose action on the logical Pauli group is the induced log
 theorem exists_logical_clifford {lam : Type} [Fintype lam] [DecidableEq lam]
     (L : Steane713.code.LogicalFrame lam) (z : L.ZeroState)
     (hU : ∀ j, U j ∈ Matrix.unitaryGroup F2 ℂ)
-    (hmap : Steane713.code.codeSpace.map (piKron U).mulVecLin = Steane713.code.codeSpace) :
+    (hmap : Steane713.code.codeSpace.map (piKronecker U).mulVecLin = Steane713.code.codeSpace) :
     ∃ V : Clifford lam, Clifford.conjAut V = L.autLogical (mapAut_code_eq hU hmap) ∧
-      piKron U * L.encoderMatrix z =
+      piKronecker U * L.encoderMatrix z =
         L.encoderMatrix z * ((V : Matrix.unitaryGroup (lam → F2) ℂ) :
           Matrix (lam → F2) (lam → F2) ℂ) :=
   L.exists_clifford_mul_encoderMatrix z _ (mapAut_code_eq hU hmap)
@@ -684,7 +684,7 @@ theorem exists_logical_clifford {lam : Type} [Fintype lam] [DecidableEq lam]
 `U` is a single-qubit Clifford unitary: it conjugates every Pauli matrix to a Pauli matrix up to
 a phase. -/
 theorem isCliffordMat_of_tensorPow {V : Matrix F2 F2 ℂ} (hV : V ∈ Matrix.unitaryGroup F2 ℂ)
-    (hmap : Steane713.code.codeSpace.map (piKron fun _ : Fin 7 => V).mulVecLin =
+    (hmap : Steane713.code.codeSpace.map (piKronecker fun _ : Fin 7 => V).mulVecLin =
       Steane713.code.codeSpace) : IsCliffordMat V :=
   isCliffordMat_of_map_codeSpace (U := fun _ => V)
     (fun _ => Unitary.star_mul_self_of_mem hV) hmap 0

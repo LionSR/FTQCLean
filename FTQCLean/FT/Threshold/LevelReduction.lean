@@ -31,8 +31,8 @@ noise `R.reduce ν` on `N₀`, whose rate at `L` is the sum over the malignant s
 products of the rates of `ν`. If every malignant set has `t + 1` elements and there are at most
 `c` of them per location, the rate `q` becomes at most `c * q ^ (t + 1)`.
 
-Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 14.3
-(Lemma 14.5, Procedure 14.1, Theorem 14.6, Theorem 14.7).
+Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 14.6
+(Procedure 14.1, Lemma 14.5, Theorem 14.6) and Section 14.7.2 (Theorem 14.7).
 
 ## Main definitions
 
@@ -88,7 +88,7 @@ def LevelReduces [DecidableEq Loc₁] [DecidableEq Loc₀] (I : Type*) [Fintype 
     ∃ ν' : AdvNoise N₀ I, ν'.out = ν.out ∧ ∀ L, ν'.rate L ≤ q'
 
 /-- What one level of a fault-tolerant simulation of `N₀` by `N₁` provides to the threshold
-theorem (Gottesman, Section 14.3: `sim` is Lemma 14.5, p. 266; `bad` and
+theorem (Gottesman, Section 14.6: `sim` is Lemma 14.5, p. 266; `bad` and
 `exists_disjoint_witness` are the specification of Procedure 14.1, p. 265; `malignant` is the
 family of malignant sets of the extended rectangle of a location, Definition 14.7, p. 252). -/
 structure LevelReduction (N₁ : NoisyCircuit Loc₁ Out) (N₀ : NoisyCircuit Loc₀ Out) where

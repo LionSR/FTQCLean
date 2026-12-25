@@ -632,7 +632,8 @@ variable {W : SetUp Q} {ε μ : ℝ} {Y : NativeCompiler W S 1}
 theorem source_mass (h : Diamond (y.ideal.map - u.ideal.map) ε)
     {ρ : Act Q A A} (hp : ρ.PosSemidef) (ht : ρ.trace.re = 1)
     [Fintype O] [DecidableEq O] (f : Wire B Q → O) :
-    statDist (born f (y.ideal.map ρ)) (born f (u.ideal.map ρ)) ≤ ε / 2 := by
+    totalVariationDistance (born f (y.ideal.map ρ)) (born f (u.ideal.map ρ)) ≤ ε / 2 := by
+  rw [totalVariationDistance_eq_half_mul]
   change (1 / 2 : ℝ) * (SignedClock.variation O).size
     (born f (y.ideal.map ρ) - born f (u.ideal.map ρ)) ≤ _
   rw [← read_sub, show ε / 2 = 1 / 2 * ε by ring]
@@ -651,10 +652,10 @@ theorem Encoded.translate [Fintype I] {z : LoadedRun W S A B}
   constructor
   · intro Ω _ law hq e
     obtain ⟨hd, hs⟩ := hl Ω law hq e
-    exact ⟨hd, (statDist_triangle _ _ _).trans ((add_le_add hs hx).trans hb)⟩
+    exact ⟨hd, (totalVariationDistance_triangle _ _ _).trans ((add_le_add hs hx).trans hb)⟩
   intro d hd
   obtain ⟨hh, hs⟩ := hr d hd
-  exact ⟨hh, (statDist_triangle _ _ _).trans ((add_le_add hs hx).trans hb)⟩
+  exact ⟨hh, (totalVariationDistance_triangle _ _ _).trans ((add_le_add hs hx).trans hb)⟩
 
 theorem EncodedMap.translate [Fintype I] [DecidableEq L]
     {x : Rows G L (region S r A) (region S r B)}

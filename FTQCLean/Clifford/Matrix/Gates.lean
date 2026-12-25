@@ -6,8 +6,10 @@ Authors: FTQCLean contributors
 import FTQCLean.Clifford.Matrix.BasisMap
 import FTQCLean.Clifford.Matrix.Group
 import FTQCLean.Clifford.Circuit
-import FTQCLean.Quantum.Register.Basic
+import QICLean.Algebra.Kronecker.PiKronecker
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import QICLean.Analysis.Real.ComplexSqrt
+import QICLean.ManyBody.Sites.Placement.PlaceAlong
 
 /-!
 # The matrices of the standard Clifford gates
@@ -60,46 +62,36 @@ noncomputable def rot (θ : ℝ) : Matrix F2 F2 ℂ :=
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The one-qubit matrix `K` acting on qubit `j` of the register `ι`, with the identity on the
-other qubits. -/
-noncomputable def onSite (j : ι) (K : Matrix F2 F2 ℂ) : Matrix (ι → F2) (ι → F2) ℂ :=
-  Matrix.piKron (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) j K)
+other qubits: QICLean's placement `ManyBody.placeAt` of `K` at the site `j`. -/
+noncomputable abbrev onSite (j : ι) (K : Matrix F2 F2 ℂ) : Matrix (ι → F2) (ι → F2) ℂ :=
+  ManyBody.placeAt (X := fun _ : ι ↦ F2) j K
 
-@[simp] theorem onSite_one (j : ι) : onSite j (1 : Matrix F2 F2 ℂ) = 1 := by
-  unfold onSite
-  rw [Function.update_eq_self_iff.2 rfl]
-  exact Matrix.piKron_one
-
-theorem onSite_mul (j : ι) (K L : Matrix F2 F2 ℂ) : onSite j K * onSite j L = onSite j (K * L) := by
-  unfold onSite
-  rw [Matrix.piKron_mul]
-  congr 1
-  funext i
-  by_cases h : i = j
-  · subst h; simp
-  · simp [Function.update_of_ne h]
-
-theorem onSite_conjTranspose (j : ι) (K : Matrix F2 F2 ℂ) : (onSite j K)ᴴ = onSite j Kᴴ := by
-  unfold onSite
-  rw [Matrix.piKron_conjTranspose]
-  congr 1
-  funext i
-  by_cases h : i = j
-  · subst h; simp
-  · simp [Function.update_of_ne h]
+/-- A one-qubit matrix on qubit `j` is the product operator with `K` at `j` and the identity
+elsewhere. -/
+theorem onSite_eq_piKronecker (j : ι) (K : Matrix F2 F2 ℂ) :
+    onSite j K = Matrix.piKronecker (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) j K) :=
+  ManyBody.placeAt_eq_piKronecker (X := fun _ : ι ↦ F2) j K
 
 /-- The entries of `onSite j K`: `K` on the bit `j`, the identity on the other bits. -/
 theorem onSite_apply (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
-    onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
+    onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 :=
+  ManyBody.placeAt_apply (X := fun _ : ι ↦ F2) j K t s
 
-/-- Gates on different qubits commute. -/
+@[simp] theorem onSite_one (j : ι) : onSite j (1 : Matrix F2 F2 ℂ) = 1 :=
+  ManyBody.placeAt_one (X := fun _ : ι ↦ F2) j
+
+theorem onSite_mul (j : ι) (K L : Matrix F2 F2 ℂ) : onSite j K * onSite j L = onSite j (K * L) :=
+  (ManyBody.placeAt_mul (X := fun _ : ι ↦ F2) j K L).symm
+
+theorem onSite_conjTranspose (j : ι) (K : Matrix F2 F2 ℂ) : (onSite j K)ᴴ = onSite j Kᴴ :=
+  (ManyBody.placeAt_conjTranspose (X := fun _ : ι ↦ F2) j K).symm
+
+/-- Gates on different qubits commute. To move upstream to QICLean
+(`ManyBody/Sites/Placement/PlaceAlong.lean`, as a commutation lemma for `placeAt`). -/
 theorem onSite_mul_comm {i j : ι} (hij : i ≠ j) (K L : Matrix F2 F2 ℂ) :
     onSite i K * onSite j L = onSite j L * onSite i K := by
-  unfold onSite
-  rw [Matrix.piKron_mul, Matrix.piKron_mul]
+  rw [onSite_eq_piKronecker, onSite_eq_piKronecker, Matrix.piKronecker_mul,
+    Matrix.piKronecker_mul]
   congr 1
   funext k
   by_cases hki : k = i
@@ -143,21 +135,14 @@ def swap (a b : ι) : Matrix (ι → F2) (ι → F2) ℂ :=
 
 /-! ### Unitarity -/
 
-private theorem sum_F2 (f : F2 → ℂ) : ∑ x : F2, f x = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
-private theorem inv_sqrt_two_mul_self :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 private theorem qubit_hadamard_conjTranspose_mul_self :
     Qubit.hadamardᴴ * Qubit.hadamard = 1 := by
   have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
     rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
   ext a b
   rw [Qubit.hadamard, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-    hstar, inv_sqrt_two_mul_self, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, sum_F2]
+    hstar, Complex.ofReal_sqrt_inv_mul_self 2 zero_le_two, Complex.ofReal_ofNat,
+    Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, F2.sum_eq]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Matrix.conjTranspose_apply, show (1 : F2).val = 1 from rfl] <;>
@@ -319,7 +304,7 @@ theorem hadamard_mul_toMatrix (j : ι) (P : Pauli ι) :
         Qubit.onSite_mul, Qubit.onSite_mul]
       congr 1
       ext a b
-      rw [Matrix.mul_apply, Matrix.mul_apply, sum_F2, sum_F2]
+      rw [Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq, F2.sum_eq]
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
         simp [Qubit.hadamard, qubitX, qubitZ, show (1 : F2).val = 1 from rfl,
@@ -332,7 +317,7 @@ theorem hadamard_mul_toMatrix (j : ι) (P : Pauli ι) :
         Qubit.onSite_mul, Qubit.onSite_mul]
       congr 1
       ext a b
-      rw [Matrix.mul_apply, Matrix.mul_apply, sum_F2, sum_F2]
+      rw [Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq, F2.sum_eq]
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
         simp [Qubit.hadamard, qubitX, qubitZ, show (1 : F2).val = 1 from rfl,
@@ -359,7 +344,7 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
         rw [Complex.exp_mul_I]
         simp
       ext a b
-      rw [Matrix.mul_apply, Matrix.mul_apply, sum_F2, sum_F2]
+      rw [Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq, F2.sum_eq]
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl
       · simp [Qubit.rot, qubitX, qubitY, show (1 : F2) + 1 = 0 by decide]
@@ -499,7 +484,8 @@ theorem cz_eq (a b : ι) (h : a ≠ b) : cz a b = hadamard b * cnot a b * hadama
             (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * z) * (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * w)
           = (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * (x * y + z * w) := by
               ring
-        _ = (2 : ℂ)⁻¹ * (x * y + z * w) := by rw [inv_sqrt_two_mul_self]
+        _ = (2 : ℂ)⁻¹ * (x * y + z * w) := by
+              rw [Complex.ofReal_sqrt_inv_mul_self 2 zero_le_two, Complex.ofReal_ofNat]
     rw [hfac]
     generalize t b = tb; generalize s a = sa; generalize s b = sb
     rcases F2.eq_zero_or_eq_one tb with rfl | rfl <;>

@@ -63,32 +63,33 @@ structure IsTransversalCheck [∀ i, DecidableEq (X i)] (M : Matrix (∀ i, X i)
     Prop where
   herm : Mᴴ = M
   sq : M * M = 1
-  conj_supp : ∀ (S : Finset ι) (A : Matrix (∀ i, X i) (∀ i, X i) ℂ), A.IsSupportedOn S →
-    (M * A * M).IsSupportedOn S
+  conj_supp : ∀ (S : Finset ι) (A : Matrix (∀ i, X i) (∀ i, X i) ℂ), ManyBody.IsSupportedOn A S →
+    ManyBody.IsSupportedOn (M * A * M) S
 
 /-- The span of the operators `A` and `A M` with `A` supported on `S`. -/
 noncomputable def checkSpan (M : Matrix (∀ i, X i) (∀ i, X i) ℂ) (S : Finset ι) :
     Submodule ℂ (Matrix (∀ i, X i) (∀ i, X i) ℂ) :=
-  Submodule.span ℂ {B | ∃ A : Matrix (∀ i, X i) (∀ i, X i) ℂ, A.IsSupportedOn S ∧
+  Submodule.span ℂ {B | ∃ A : Matrix (∀ i, X i) (∀ i, X i) ℂ, ManyBody.IsSupportedOn A S ∧
     (B = A ∨ B = A * M)}
 
 variable {M : Matrix (∀ i, X i) (∀ i, X i) ℂ} {S : Finset ι}
 
 theorem mem_checkSpan_of_isSupportedOn {A : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hA : A.IsSupportedOn S) : A ∈ checkSpan M S :=
+    (hA : ManyBody.IsSupportedOn A S) : A ∈ checkSpan M S :=
   Submodule.subset_span ⟨A, hA, Or.inl rfl⟩
 
 theorem mul_mem_checkSpan_of_isSupportedOn {A : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hA : A.IsSupportedOn S) : A * M ∈ checkSpan M S :=
+    (hA : ManyBody.IsSupportedOn A S) : A * M ∈ checkSpan M S :=
   Submodule.subset_span ⟨A, hA, Or.inr rfl⟩
 
 theorem self_mem_checkSpan : M ∈ checkSpan M S := by
   classical
-  have h := mul_mem_checkSpan_of_isSupportedOn (M := M) (Matrix.isSupportedOn_one S)
+  have h := mul_mem_checkSpan_of_isSupportedOn (M := M) (ManyBody.isSupportedOn_one S)
   rwa [Matrix.one_mul] at h
 
 /-- The check span is closed under left multiplication by operators on `S`. -/
-theorem isSupportedOn_mul_mem {A W : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hA : A.IsSupportedOn S)
+theorem isSupportedOn_mul_mem {A W : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hA : ManyBody.IsSupportedOn A
+    S)
     (hW : W ∈ checkSpan M S) : A * W ∈ checkSpan M S := by
   induction hW using Submodule.span_induction with
   | mem B hB =>
@@ -103,7 +104,7 @@ theorem isSupportedOn_mul_mem {A W : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hA :
 variable [∀ i, DecidableEq (X i)]
 
 theorem one_mem_checkSpan : (1 : Matrix (∀ i, X i) (∀ i, X i) ℂ) ∈ checkSpan M S :=
-  mem_checkSpan_of_isSupportedOn (Matrix.isSupportedOn_one S)
+  mem_checkSpan_of_isSupportedOn (ManyBody.isSupportedOn_one S)
 
 /-- The check span is closed under left multiplication by the check. -/
 theorem check_mul_mem (hM : IsTransversalCheck M) {W : Matrix (∀ i, X i) (∀ i, X i) ℂ}
@@ -175,7 +176,7 @@ theorem run_append (l₁ l₂ : List (Step X)) : run M (l₁ ++ l₂) = run M l�
 
 /-- All faults of the run are supported on `S`. -/
 def FaultsOn (S : Finset ι) (l : List (Step X)) : Prop :=
-  ∀ A, Step.fault A ∈ l → A.IsSupportedOn S
+  ∀ A, Step.fault A ∈ l → ManyBody.IsSupportedOn A S
 
 /-- All faults of the run lie in the check span: an operator on `S`, or an operator on `S`
 times the check. The second kind is a hook fault of a transversal check circuit, which applies
@@ -220,7 +221,7 @@ private theorem star_mulVec_dotProduct_of_herm {n : Type*} [Fintype n]
 /-- On code states, the operators of the check span followed by the check projector act as
 multiples of `P`. -/
 theorem proj_mul_postselect (hM : IsTransversalCheck M) (hMQ : ∀ ψ ∈ Q, M *ᵥ ψ ∈ Q)
-    (hdet : QCode.Detects Q (supportedOperators X S)) {W : Matrix (∀ i, X i) (∀ i, X i) ℂ}
+    (hdet : QCode.Detects Q (ManyBody.supportedOperators X S)) {W : Matrix (∀ i, X i) (∀ i, X i) ℂ}
     (hW : W ∈ checkSpan M S) {ψ : (∀ i, X i) → ℂ} (hψ : ψ ∈ Q) :
     ∃ c : ℂ, ∀ φ ∈ Q, star φ ⬝ᵥ ((GaugeFixing.proj M * W) *ᵥ ψ) =
       c * (star φ ⬝ᵥ (GaugeFixing.proj M *ᵥ ψ)) := by
@@ -232,7 +233,7 @@ theorem proj_mul_postselect (hM : IsTransversalCheck M) (hMQ : ∀ ψ ∈ Q, M *
   have hmove : ∀ (V : Matrix (∀ i, X i) (∀ i, X i) ℂ) (φ χ : (∀ i, X i) → ℂ),
       star φ ⬝ᵥ ((GaugeFixing.proj M * V) *ᵥ χ) =
         star (GaugeFixing.proj M *ᵥ φ) ⬝ᵥ (V *ᵥ χ) := fun V φ χ => by
-    rw [← mulVec_mulVec, ← star_dotProduct_conjTranspose_mulVec, hP]
+    rw [← mulVec_mulVec, ← star_dotProduct_conjTranspose_mulVec_eq, hP]
   induction hW using Submodule.span_induction with
   | mem B hB =>
     obtain ⟨A, hA, rfl | rfl⟩ := hB
@@ -351,7 +352,7 @@ def numFaults : List (Step X) → ℕ
 omit [Fintype ι] [DecidableEq ι] [∀ i, DecidableEq (X i)] in
 /-- Weight-one faults of a run lie on a set of at most as many sites as there are faults. -/
 theorem exists_faultsOn_card_le :
-    ∀ {l : List (Step X)}, (∀ A, Step.fault A ∈ l → ∃ i, A.IsSupportedOn {i}) →
+    ∀ {l : List (Step X)}, (∀ A, Step.fault A ∈ l → ∃ i, ManyBody.IsSupportedOn A {i}) →
       ∃ S : Finset ι, S.card ≤ numFaults l ∧ FaultsOn S l
   | [], _ => ⟨∅, le_rfl, fun _ h => absurd h List.not_mem_nil⟩
   | .check b :: l, h => by
@@ -379,7 +380,7 @@ final outcomes is less than `d`, the projection of the final state onto the code
 multiple of `P ψ`. -/
 theorem fault_distance {d : ℕ} (hM : IsTransversalCheck M) (hMQ : ∀ ψ ∈ Q, M *ᵥ ψ ∈ Q)
     (hQ : QCode.DistGE Q d) {l : List (Step X)}
-    (hl : ∀ A, Step.fault A ∈ l → ∃ i, A.IsSupportedOn {i}) {bs : List Bool}
+    (hl : ∀ A, Step.fault A ∈ l → ∃ i, ManyBody.IsSupportedOn A {i}) {bs : List Bool}
     (hlen : d ≤ bs.length) (hf : numFaults l + bs.count false < d) {ψ : (∀ i, X i) → ℂ}
     (hψ : ψ ∈ Q) :
     ∃ c : ℂ, ∀ φ ∈ Q, star φ ⬝ᵥ (run M (l ++ bs.map Step.check) *ᵥ ψ) =

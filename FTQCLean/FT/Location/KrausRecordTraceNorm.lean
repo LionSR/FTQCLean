@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import Mathlib.LinearAlgebra.Matrix.Kronecker
-import QICLean.Analysis.TraceNorm.TraceNormContractivity
+import QICLean.Channel.TraceNormContractivity
+import QICLean.Analysis.TraceNorm.JordanSupport
 import QICLean.Analysis.TraceNorm.Variational
 
 /-!

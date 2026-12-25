@@ -57,8 +57,8 @@ private noncomputable def localPhase : Matrix P P ℂ :=
 example (before after : List Gate) (ρ : Matrix Bool Bool ℂ) (f : W)
     (x y : TailInput Bool Site 7) :
     ∃ K : Matrix P P ℂ,
-      Matrix.placeOn fanout.ports localPhase * fanout.addressed.op =
-        Matrix.placeOn fanout.ports K ∧
+      ManyBody.place fanout.ports localPhase * fanout.addressed.op =
+        ManyBody.place fanout.ports K ∧
       let B := replacementBranchLinear 7 Bool α hα hα₀ info before after fanout f
       let A := coherentOutputCoefficient 7 α hα hα₀ 1
         (fourthReplacement 7 info before after fanout K) f

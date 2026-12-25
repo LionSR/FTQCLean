@@ -319,7 +319,9 @@ theorem hat_map_gf4Equiv_le_traceHermDual (S : StabCode ι) :
 
 /-- A stabilizer code constructed from a trace-Hermitian self-orthogonal additive (`F2`-linear)
 code `C` over `GF4`, by lifting a basis of its symplectic preimage via `Pauli.herm`
-(Gottesman, Section 5.2.3, p. 83). -/
+(Gottesman, Section 5.2.3, p. 83).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/stabilizer_over_gf4> -/
 noncomputable def ofAdditiveGF4 (C : Submodule F2 (ι → GF4))
     (h : C ≤ LinearCode.traceHermDual C) : StabCode ι :=
   let V := C.comap (Symp.gf4Equiv ι).toLinearMap

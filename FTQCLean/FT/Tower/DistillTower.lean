@@ -850,11 +850,11 @@ ideal one, if every realization whose fault path contains no malignant set is id
 theorem statDist_le_of_good {N : NoisyCircuit Loc Out} {I : Type} [Fintype I]
     (ν : AdvNoise N I) (𝓜 : Finset (Finset Loc))
     (h : ∀ i, (∀ S ∈ 𝓜, ¬ S ⊆ ν.path i) → N.out (ν.real i) = N.ideal) :
-    statDist ν.out N.ideal ≤ ∑ S ∈ 𝓜, ∏ l ∈ S, ν.rate l := by
+    totalVariationDistance ν.out N.ideal ≤ ∑ S ∈ 𝓜, ∏ l ∈ S, ν.rate l := by
   classical
-  calc statDist ν.out N.ideal
+  calc totalVariationDistance ν.out N.ideal
       ≤ ∑ i with (∃ S ∈ 𝓜, S ⊆ ν.path i), ν.w i :=
-        statDist_mixture_le ν.w_nonneg ν.w_sum (fun i => N.isProbDist_out (ν.real i))
+        totalVariationDistance_mixture_le ν.w_nonneg ν.w_sum (fun i => N.isProbDist_out (ν.real i))
           N.isProbDist_ideal _ fun i hi => h i fun S hS hsub => hi ⟨S, hS, hsub⟩
     _ ≤ ∑ i with (∃ S ∈ 𝓜, S ⊆ ν.path i), ∑ S ∈ 𝓜, if S ⊆ ν.path i then ν.w i else 0 := by
         refine Finset.sum_le_sum fun i hi => ?_
@@ -1437,7 +1437,7 @@ theorem distill_statDist_le_of_causal (n : ℕ)
     (H : CausalTower (compMagic A M F) (isDensity_sigmaL F (Rm := Rm)) n) {I : Type} [Fintype I]
     (ν : AdvNoise (cn (compMagic A M F) (isDensity_sigmaL F (Rm := Rm)) n) I) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
+    totalVariationDistance ν.out (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (compW A M F).C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
         Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (37 * p) ^ (2 ^ F.dep)) := by
   have hσ := isDensity_sigmaL F (Rm := Rm)
@@ -1465,7 +1465,7 @@ theorem distill_statDist_le (n : ℕ)
     (H : CausalTower (compMagic A M F) (isDensity_sigmaL F (Rm := Rm)) n) {I : Type} [Fintype I]
     (ν : AdvNoise (snoisy (MInj.jlevel (compMagic A M F) n).B) I) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i *
+    totalVariationDistance (fun x => ∑ i, ν.w i *
         ((MInj.jlevel (compMagic A M F) n).toI sigmaT).physLaw (ν.real i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (compW A M F).C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
@@ -1495,7 +1495,7 @@ the form of `distill_statDist_le` at `n = 0`, whose causal hypothesis is empty. 
 theorem distill_statDist_le_zero {I : Type} [Fintype I]
     (ν : AdvNoise (snoisy (MInj.jlevel (compMagic A M F) 0).B) I) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i *
+    totalVariationDistance (fun x => ∑ i, ν.w i *
         ((MInj.jlevel (compMagic A M F) 0).toI sigmaT).physLaw (ν.real i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (compW A M F).C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ 0)) +
@@ -1639,7 +1639,8 @@ theorem tInj_distilled_statDist_le (r n : ℕ)
     (ν : AdvNoise (snoisy (MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag) tMagicD
       (Fac.depth r)) n).B) I) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * ((MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag)
+    totalVariationDistance (fun x => ∑ i, ν.w i * ((MInj.jlevel (compMagic (MInj.withWaits
+        MTower.tInj tMag)
         tMagicD (Fac.depth r)) n).toI sigmaT).physLaw (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
       Fintype.card (compW (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r)).C.L *
@@ -1659,7 +1660,8 @@ theorem tInj_distilled_statDist_le_zero (r : ℕ) {I : Type} [Fintype I]
     (ν : AdvNoise (snoisy (MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag) tMagicD
       (Fac.depth r)) 0).B) I) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * ((MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag)
+    totalVariationDistance (fun x => ∑ i, ν.w i * ((MInj.jlevel (compMagic (MInj.withWaits
+        MTower.tInj tMag)
         tMagicD (Fac.depth r)) 0).toI sigmaT).physLaw (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
       Fintype.card (compW (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r)).C.L *

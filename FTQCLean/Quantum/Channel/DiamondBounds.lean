@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import QICLean.ManyBody.Sites.Product.ProductFamily
 import FTQCLean.Quantum.Channel.ErrorModels
 import QICLean.Analysis.TraceNorm.TraceDistance
 
@@ -257,11 +258,11 @@ theorem traceDistance_logical_le {K : ∀ i, KrausFamily (X i) (X i)}
     (hK : ∀ i k, (K i).op k = ((√(w i k) : ℝ) : ℂ) • U i k) (g : ∀ i, (K i).Index)
     (hg : ∀ i, U i (g i) = 1) {ε : ℝ} (hε : ∀ i, 1 - w i (g i) ≤ ε) {t : ℕ}
     {k : Type} [Fintype k] [DecidableEq k] {V : Matrix (∀ i, X i) k ℂ} (hV : Vᴴ * V = 1)
-    {D : KrausFamily (∀ i, X i) k} (hD : IsQECCWith V D (siteErrors X t))
+    {D : KrausFamily (∀ i, X i) k} (hD : IsQECCWith V D (ManyBody.weightAtMostOperators X t))
     (R : Type) [Fintype R] [DecidableEq R] {Y : Matrix (k × R) (k × R) ℂ}
     (hY : Y.PosSemidef) (hY1 : Y.trace = 1) :
     Matrix.traceDistance
-        (blockExt (D.map ∘ₗ (KrausFamily.pi K).map ∘ₗ (KrausFamily.single V).map) R Y) Y ≤
+        (blockExt (D.map ∘ₗ (ManyBody.prodFamily K).map ∘ₗ (KrausFamily.single V).map) R Y) Y ≤
       (Fintype.card ι).choose (t + 1) * ε ^ (t + 1) := by
   classical
   obtain ⟨F, G, hF, -, hsplit, q, hq0, hqle, htrG⟩ :=
@@ -273,28 +274,28 @@ theorem traceDistance_logical_le {K : ∀ i, KrausFamily (X i) (X i)}
     simp only [hK, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hU,
       Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul, Real.mul_self_sqrt (hw _ _)]
     rw [← Finset.sum_smul, ← Complex.ofReal_sum, hsum, Complex.ofReal_one, one_smul]
-  have hNtp : (KrausFamily.pi K).IsTP := isTP_pi hTP
+  have hNtp : (ManyBody.prodFamily K).IsTP := KrausFamily.IsTP.prodFamily hTP
   set ΦF := D.map ∘ₗ F.map ∘ₗ (KrausFamily.single V).map with hΦF
   set ΦG := D.map ∘ₗ G.map ∘ₗ (KrausFamily.single V).map with hΦG
-  have hsplitΦ : D.map ∘ₗ (KrausFamily.pi K).map ∘ₗ (KrausFamily.single V).map = ΦF + ΦG := by
+  have hsplitΦ : D.map ∘ₗ (ManyBody.prodFamily K).map ∘ₗ (KrausFamily.single V).map = ΦF + ΦG := by
     refine LinearMap.ext fun ρ => ?_
     simp only [hΦF, hΦG, LinearMap.comp_apply, LinearMap.add_apply, hsplit, map_add]
   have hFc : ∀ ρ, ΦF ρ = c • ρ := fun ρ => by
     simp only [hΦF, LinearMap.comp_apply, KrausFamily.map_single, hc]
   -- traces
-  have htrΦ : ∀ ρ, ((D.map ∘ₗ (KrausFamily.pi K).map ∘ₗ (KrausFamily.single V).map) ρ).trace =
+  have htrΦ : ∀ ρ, ((D.map ∘ₗ (ManyBody.prodFamily K).map ∘ₗ (KrausFamily.single V).map) ρ).trace =
       ρ.trace := fun ρ => by
     simp only [LinearMap.comp_apply, KrausFamily.map_single, trace_map hDtp, trace_map hNtp,
       trace_conj_isometry hV]
   have htrΦG : ∀ ρ, (ΦG ρ).trace = q * ρ.trace := fun ρ => by
     simp only [hΦG, LinearMap.comp_apply, KrausFamily.map_single, trace_map hDtp, htrG,
       trace_conj_isometry hV]
-  set E := blockExt (D.map ∘ₗ (KrausFamily.pi K).map ∘ₗ (KrausFamily.single V).map) R Y
+  set E := blockExt (D.map ∘ₗ (ManyBody.prodFamily K).map ∘ₗ (KrausFamily.single V).map) R Y
   set P := blockExt ΦG R Y with hP
   have hE : E = c • Y + P := by
     simp only [E, hsplitΦ, blockExt_add, blockExt_of_eq_smul hFc, hP]
   have htrE : E.trace = 1 := by
-    have h := trace_blockExt (D.map ∘ₗ (KrausFamily.pi K).map ∘ₗ (KrausFamily.single V).map) Y
+    have h := trace_blockExt (D.map ∘ₗ (ManyBody.prodFamily K).map ∘ₗ (KrausFamily.single V).map) Y
     simp only [htrΦ] at h
     rw [h, ← trace_eq_sum_blk, hY1]
   have htrP : P.trace = q := by

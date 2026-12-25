@@ -30,7 +30,7 @@ private theorem onWire_phase (i : Wire) :
     (Layout.onWire i phaseMatrix).val = Pauli.toMatrix (Pauli.Z i) := by
   ext t s
   change Qubit.onSite i phaseMatrix t s = _
-  rw [Qubit.onSite, Matrix.piKron_update_apply, Pauli.toMatrix_Z_apply]
+  rw [Qubit.onSite, Matrix.piKronecker_update_apply, Pauli.toMatrix_Z_apply]
   have eq : t = s ↔ (∀ j ≠ i, t j = s j) ∧ t i = s i := by
     constructor
     · rintro rfl; simp

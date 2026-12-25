@@ -1,0 +1,118 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\title{Bravyi--Kitaev Theorems 1 and 2: what the threshold assembly covers}
+\date{}
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\paragraph{Source.}
+S.~Bravyi, A.~Kitaev, \emph{Universal quantum computation with ideal Clifford
+gates and noisy ancillas}, quant-ph/0403025v2, Theorems~1 and~2, \S\S IV and VI.
+
+\paragraph{Source statements.}
+Theorem~1: if the fidelity of a one-qubit state $\rho$ with the $T$-type magic
+state satisfies $F_T(\rho)^2 > \tfrac12\bigl(1+\sqrt{3/7}\bigr)$, then Clifford
+operations together with copies of $\rho$ allow universal quantum computation.
+Theorem~2: the same for the $H$-type magic state with $F_H(\rho) > F_H^* \approx
+0.927$. The proof twirls $\rho$ into a state diagonal in the magic basis with
+error $\varepsilon = 1 - F^2$, runs a distillation subroutine (five-to-one for
+$T$, fifteen-to-one for $H$) recursively on fresh independent copies, observes
+that the error decreases to zero below the fixed point $\varepsilon_0$ of the
+error map, and concludes universality from the density of the Clifford group
+together with one non-Clifford gate.
+
+\paragraph{What is formalized.}
+\begin{itemize}
+\item A general lemma: a continuous map of $[0,x]$ which is nonnegative, fixes
+$0$ and strictly lowers every point of $(0,x]$ has iterates tending to $0$.
+\item $T$-type: the iterated five-to-one error tends to $0$ for
+$0 \le \varepsilon < \varepsilon_0 = \tfrac12(1-\sqrt{3/7})$, and $\varepsilon_0$
+is fixed. At the level of density matrices, the recursion which feeds each round
+five copies of the normalized output of the previous round has, after $r+1$
+rounds, the output $(1-\varepsilon_{r+1})|T_0\rangle\langle T_0| +
+\varepsilon_{r+1}|T_1\rangle\langle T_1|$; every round accepts with positive
+probability; the outputs converge to $|T_0\rangle\langle T_0|$.
+\item $H$-type: the threshold $\varepsilon_H$ is defined as the root of
+$\varepsilon_{\mathrm{out}}(\varepsilon) = \varepsilon$ in $(0,1/2)$, shown
+unique there and located in $(0.141, 0.142)$; $\sqrt{1-\varepsilon_H} \in
+(0.926, 0.927)$. Below $\varepsilon_H$ one round lowers the error, above it one
+round raises it, and the iterated error tends to $0$.
+\end{itemize}
+
+\paragraph{Scope restriction.}
+\begin{enumerate}
+\item The rounds are not composed into a single adaptive Clifford circuit acting
+on $\rho^{\otimes N}$; the recursion is stated round by round, each round on
+independent copies of the previous output, as in the source's argument.
+\item For the $H$-type protocol, one round is the exact post-selected logical
+error of the twirled independent $Z$-error model; the decoded output density
+matrix of the fifteen-qubit round is not computed.
+\item The final step, that distilled magic states with Clifford operations are
+universal, is the separate density theorem for the Clifford group with the
+$\pi/8$ gate; it is not combined with the convergence statements into a single
+``universal quantum computation'' statement. The source's notion of
+universality is itself informal.
+\end{enumerate}
+All three are restrictions of packaging, not of mathematical content: each
+missing step is a composition of proved statements.
+
+\paragraph{Update (decoded fifteen-qubit round).}
+Item 2 is now addressed for the rotated measurement of the source's \S6: with
+$A = U_T$, for every $\sigma^z$-syndrome $w$ the branch of measuring the rotated
+code on the twirled input $\rho^{\otimes 15}$, followed by the decoder, outputs
+$2^{-10}\big((P_{\mathrm{acc}}-\varepsilon_L)|T\rangle\langle T|
++ \varepsilon_L |T^{\perp}\rangle\langle T^{\perp}|\big)$, and summing one
+representative per syndrome gives the decoded output of the standard protocol,
+of trace $P_{\mathrm{acc}}$. The decoder is the fifteen-to-one decoder of the
+library followed by the rotation $R_{\pi/4}$, not the source's choice of logical
+frame $\hat Z = -\sigma^{z\otimes 15}$; the two differ by a fixed logical
+Clifford. Items 1 and 3 are unchanged.
+
+\paragraph{Update (composed recursion).}
+Item 1 is now addressed at the level of maps. The $r$-level protocol is the
+linear map on $\rho^{\otimes k^r}$ obtained by applying the unnormalized round
+map to the tensor product of $k$ outputs of the previous level ($k = 5$ for the
+$T$-type round, $k = 15$ for the $H$-type round, which twirls each input and
+applies the post-selected fifteen-qubit Kraus map). Its output on
+$\rho^{\otimes k^r}$ is the product of the acceptance probabilities of all
+rounds times the normalized iterate of the recursion; every level accepts with
+positive probability, and below the thresholds the normalized output converges
+to the magic state. Item 3 is unchanged.
+
+\paragraph{Update (universality).}
+Item 3 is now addressed. For a register of qubits, every unitary $U$ and every
+$\delta>0$, the statements give a gate list and a depth $R$ such that for every
+$r \ge R$ the $r$-level protocol accepts with positive probability and the
+channel $\Phi_r$ implemented with its normalized accepted outputs satisfies
+$\|\Phi_r(X) - UXU^\dagger\| \le \delta\|X\|$ for every $X$, in the operator
+norm. For the $H$-type state, each $\pi/8$ gate of a Clifford$+T$ list is
+teleported with the distilled state (controlled-NOT to the ancilla, $Z$
+measurement, correction $R_{b\pi/4}$, sum over the outcome $b$); with the ideal
+state the gadget is exactly conjugation by the $\pi/8$ gate. For the $T$-type
+state, the route of the source's \S3 is followed: two copies are converted, on
+the outcome $+1$ of the $Z\otimes Z$ measurement (normalized by its
+probability, as the source repeats a failed attempt), into
+$|A_{-\pi/6}\rangle$; the gadget $\theta$ is repeated as a random walk on
+$\mathbb{Z}_{12}$ with a step budget, aborting at the budget with no
+post-selection, and the abort weight decays exponentially in the budget. The
+gate $\Lambda(e^{-i\pi/6})$ is not Clifford, so with the Clifford group it
+generates a dense subgroup. In both cases the error of the distilled state is
+carried through by continuity of the implemented channel in the ancilla state.
+Both statements carry exactly the hypotheses of the convergence theorems.
+Item 1 remains a matter of representation: the $r$-level protocol is a linear
+map on $\rho^{\otimes k^r}$, not a gate-level circuit.
+
+\paragraph{Elimination plan.}
+(i) Define the $r$-level protocol as a Clifford circuit with post-selection on
+$5^r$ (respectively $15^r$) inputs and prove that its normalized output equals
+the recursion. (ii) Compute the decoded density matrix of the fifteen-qubit
+round, as was done for the five-qubit round. (iii) State universality as:
+for every target unitary and every $\delta>0$ there are $N$ and a protocol whose
+accepted output implements the target within $\delta$, combining (i) with the
+density theorem and the teleportation of the $\pi/8$ gate.
+
+\end{document}

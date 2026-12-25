@@ -1,0 +1,38 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Sign of the angle in ZZ-measurement teleportation}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Part~3, \S2: measuring $Z\otimes Z$ on $|\psi\rangle\otimes|A_\theta\rangle$
+with outcome $-1$ and applying CNOT is printed as giving
+$R_\theta|\psi\rangle\otimes|1\rangle$. The vector the notes compute,
+$e^{i\theta}(a|0\rangle + b e^{-i\theta}|1\rangle)$, is
+$e^{i\theta}R_{-\theta}|\psi\rangle$.
+
+\section{The statement formalized}
+The outcome $-1$ gives $e^{i\theta}R_{-\theta}|\psi\rangle\otimes|1\rangle$;
+the correction $R_{2\theta}$ then gives $R_\theta|\psi\rangle$ up to the
+global phase. The protocol is unchanged.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{FT.Magic.zz_teleportation_one},
+\leanid{FT.Magic.phaseRot_two_mul_phaseRot_neg}.
+
+\begin{thebibliography}{1}
+\bibitem{T26}
+R. Trivedi.
+\emph{NAT3045: Quantum error correction and fault tolerance}.
+Course notes, Summer 2026 (local copy: \texttt{References/Trivedi/NAT3045-2026}).
+\end{thebibliography}
+\end{document}

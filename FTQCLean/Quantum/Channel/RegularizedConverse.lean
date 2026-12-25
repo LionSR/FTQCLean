@@ -325,7 +325,7 @@ theorem tensorPow_op_append (N : KrausFamily α β) {m n : ℕ} (j₁ : Fin m �
     (x₂ : Fin n → α) :
     (N.tensorPow (m + n)).op (Fin.append j₁ j₂) (Fin.append y₁ y₂) (Fin.append x₁ x₂) =
       (N.tensorPow m).op j₁ y₁ x₁ * (N.tensorPow n).op j₂ y₂ x₂ := by
-  simp [KrausFamily.tensorPow, KrausFamily.pi_op, piKron_apply, Fin.prod_univ_add]
+  simp [KrausFamily.tensorPow, ManyBody.prodFamily_op, piKronecker_apply, Fin.prod_univ_add]
 
 /-- Entries of a reindexed matrix at relabelled indices. -/
 theorem reindex_apply_apply {m n : Type} (e : m ≃ n) (A : Matrix m m ℂ) (x y : m) :
@@ -608,7 +608,7 @@ noncomputable def unflagChannel : KrausFamily (Option (ZMod 2)) (ZMod 2) :=
 theorem unflagChannel_op_none_mul_someIncl :
     unflagChannel.op none * someIncl (ZMod 2) = 1 := by
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [unflagChannel, someIncl, Matrix.mul_apply]
 
 theorem unflagChannel_op_some_mul_someIncl (b : ZMod 2) :
@@ -664,8 +664,8 @@ theorem map_unflagChannel_comp_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p 
     unflagChannel_op_none_mul_someIncl, unflagChannel_op_some_mul_someIncl, Matrix.zero_mul,
     conjTranspose_one, Matrix.one_mul, Matrix.mul_one, smul_zero, zero_add]
   refine qubit_ext ?_ ?_ ?_ ?_ <;>
-    simp [unflagChannel, Matrix.mul_apply, Matrix.single_apply, Fintype.sum_option, sum_zmod_two,
-      Matrix.sum_apply, trace, Complex.conj_ofReal] <;>
+    simp [unflagChannel, Matrix.mul_apply, Matrix.single_apply, Fintype.sum_option, F2.sum_eq,
+      trace, Complex.conj_ofReal] <;>
     ring_nf <;> rw [hsq] <;> ring
 
 /-- **An upper bound on the quantum capacity of the depolarizing channel**:

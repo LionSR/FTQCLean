@@ -23,7 +23,7 @@ noncomputable def pairClock (A B : BareRead.Bank) :=
 abbrev CheckPath (A B : Labels) := ∀ j, (pairClock (A j) (B j)).layer.Index
 
 noncomputable def checkRows (A B : Labels) (p : CheckPath A B) : Matrix JointWords JointWords ℂ :=
-  (piKron fun j => reindex ((pairClock (A j) (B j)).layer.kraus KrausGate.ev (p j))).submatrix
+  (piKronecker fun j => reindex ((pairClock (A j) (B j)).layer.kraus KrausGate.ev (p j))).submatrix
     weave weave
 
 private theorem gate_entry (A B : Matrix F2 F2 ℂ) (u v : Cell) :
@@ -39,11 +39,11 @@ private theorem gate_entry (A B : Matrix F2 F2 ℂ) (u v : Cell) :
 
 theorem pair_clock_entry (A B : BareRead.Bank) (p : (pairClock A B).layer.Index)
     (c t x y : Word) : reindex ((pairClock A B).layer.kraus KrausGate.ev p)
-      (pack c t) (pack x y) = piKron (fun i => Bare.matrix (A i)) c x *
-        piKron (fun i => Bare.matrix (B i)) t (y+x) := by
+      (pack c t) (pack x y) = piKronecker (fun i => Bare.matrix (A i)) c x *
+        piKronecker (fun i => Bare.matrix (B i)) t (y+x) := by
   have col : (pairClock A B).layer.kraus KrausGate.ev p =
-      piKron (fun i => (Bare.matrix (A i) ⊗ₖ Bare.matrix (B i)) * checkCX) := onsite_kraus _ _
-  simp only [col,CNOT.reindex,submatrix_apply,piKron_apply,gate_entry,prod_mul_distrib]
+      piKronecker (fun i => (Bare.matrix (A i) ⊗ₖ Bare.matrix (B i)) * checkCX) := onsite_kraus _ _
+  simp only [col,CNOT.reindex,submatrix_apply,piKronecker_apply,gate_entry,prod_mul_distrib]
   rfl
 
 def xor (w : JointWords) : JointWords := (w.1,w.2+w.1)
@@ -58,7 +58,7 @@ theorem xor_invol (w : JointWords) : xor (xor w) = w := by
 private theorem native_entry (A B : Labels) (p : CheckPath A B) (u v : JointWords) :
     checkRows A B p u v = leaves A u.1 v.1 * leaves B u.2 (xor v).2 := by
   unfold checkRows
-  simp only [submatrix_apply,piKron_apply,weave,pair_clock_entry,leaves,prod_mul_distrib]
+  simp only [submatrix_apply,piKronecker_apply,weave,pair_clock_entry,leaves,prod_mul_distrib]
   rfl
 
 private theorem ideal_entry (p : Wire → Gate.ideal.circuit.Index) (u v : JointWords) :

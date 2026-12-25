@@ -160,7 +160,7 @@ theorem projMatrix_eq_mul_conjTranspose {k : Type*} [Fintype k] [DecidableEq k]
   refine eq_of_forall_star_dotProduct_eq (Q.projMatrix_mulVec_mem ψ) (hmem _) fun φ hφ ↦ ?_
   obtain ⟨c, rfl⟩ : φ ∈ LinearMap.range V.mulVecLin := hQ ▸ hφ
   rw [Q.star_dotProduct_projMatrix_mulVec hφ, Matrix.mulVecLin_apply,
-    star_mulVec_dotProduct_mulVec, hV, one_mulVec, star_dotProduct_conjTranspose_mulVec]
+    star_mulVec_dotProduct_mulVec, hV, one_mulVec, star_dotProduct_conjTranspose_mulVec_eq]
 
 /-- The trace of the orthogonal projection onto a subspace is its dimension. -/
 theorem trace_projMatrix (Q : Submodule ℂ (n → ℂ)) :

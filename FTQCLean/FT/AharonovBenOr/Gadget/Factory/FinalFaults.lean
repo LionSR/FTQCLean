@@ -194,7 +194,7 @@ omit [Fintype R] [DecidableEq R] in
 private theorem firstOperator_supported (j : I) (E : Matrix Basis Basis ℂ)
     (hE : E ∈ ManyBody.supportedOperators Sys (ElementarySwap.cell j))
     (η : Residue → Rest → ℂ) (out : Residue) (s : Rest) :
-    (firstOperator p E η out s).IsSupportedOn {j} := by
+    ManyBody.IsSupportedOn (firstOperator p E η out s) {j} := by
   constructor
   · intro x u ⟨i, hi, hne⟩
     have hport : (i, some FlaggedCoupling.Port.data) ∉ ElementarySwap.cell j :=
@@ -509,7 +509,7 @@ theorem branch_outputSlice (C D : Set Word) (fault : Fault p C D) (a : Word → 
     (η : R → Probe I p → Word → ℂ)
     (hη : ∀ r raw v, η r raw v ≠ 0 → PairedReplacement.reject p C D raw = 0) :
     ∃ j, fault.onCoordinate p j ∧
-      ∀ f out s, ∃ M : Matrix Word Word ℂ, M.IsSupportedOn {j} ∧
+      ∀ f out s, ∃ M : Matrix Word Word ℂ, ManyBody.IsSupportedOn M {j} ∧
         outputSlice p (branch p C D fault f *ᵥ inputKet p a η) out s = M *ᵥ a ∧
         (¬ flagScratchZeroOutside p j out → M = 0) := by
   classical
@@ -535,7 +535,7 @@ theorem branch_outputSlice (C D : Set Word) (fault : Fault p C D) (a : Word → 
     exact ⟨_, firstOperator_supported p j E hE _ _ _, rfl,
       firstOperator_outside p j E hE _ _ _ hlocal⟩
   · rw [ite_eq_right hf]
-    exact ⟨0, Matrix.IsSupportedOn.zero _, (Matrix.zero_mulVec _).symm, fun _ => rfl⟩
+    exact ⟨0, ManyBody.IsSupportedOn.zero _, (Matrix.zero_mulVec _).symm, fun _ => rfl⟩
 
 /-- The common physical embedding of the ideal elementary schedule
 agrees with the earlier factory interface, on all input flag words. -/
@@ -583,7 +583,7 @@ theorem factoryBranch_outputSlice (α : Word) (ha : Function.Injective α)
     (fault : Fault p (zeroLabelCode α h₀ d : Set Word) (reedSolomon α (2 * d + 1) : Set Word))
     (ψ : R → ℂ) :
     ∃ j, fault.onCoordinate p j ∧
-      ∀ f out s, ∃ M : Matrix Word Word ℂ, M.IsSupportedOn {j} ∧
+      ∀ f out s, ∃ M : Matrix Word Word ℂ, ManyBody.IsSupportedOn M {j} ∧
         outputSlice p (factoryBranch p α ha h₀ e fault f *ᵥ ψ) out s =
           M *ᵥ syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup ∧
         (¬ flagScratchZeroOutside p j out → M = 0) := by

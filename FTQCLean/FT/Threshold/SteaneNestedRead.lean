@@ -45,7 +45,7 @@ private theorem inner_row (a : Axis) (v : Bank) (m : Word) (b : F2) :
 
 /-- Two uses of the same encoding, first on the logical qubit and then on
 each of its seven wires. Preparation of this input is external to the read. -/
-noncomputable def encodeTwice : Matrix Raw F2 ℂ := (piKron fun _ : Wire => encoder) * encoder
+noncomputable def encodeTwice : Matrix Raw F2 ℂ := (piKronecker fun _ : Wire => encoder) * encoder
 
 private theorem encoder_isometry : encoderᴴ * encoder = 1 := by
   ext a b
@@ -67,17 +67,17 @@ private theorem encoder_isometry : encoderᴴ * encoder = 1 := by
       simp [hb]
 
 theorem twice_isometry : encodeTwiceᴴ * encodeTwice = 1 := by
-  let innerEnc := piKron fun _ : Wire => encoder
+  let innerEnc := piKronecker fun _ : Wire => encoder
   have unit : innerEncᴴ * innerEnc = 1 := by
-    change (piKron _)ᴴ * piKron _ = _
-    rw [piKron_conjTranspose, piKron_mul]
-    simp only [encoder_isometry, piKron_one]
+    change (piKronecker _)ᴴ * piKronecker _ = _
+    rw [conjTranspose_piKronecker, piKronecker_mul]
+    simp only [encoder_isometry, piKronecker_one]
   change (innerEnc * encoder)ᴴ * (innerEnc * encoder) = _
   rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc innerEncᴴ, unit, Matrix.one_mul,
     encoder_isometry]
 
 noncomputable def readTwice (a : Axis) (v : Seed) : Matrix Raw Raw ℂ :=
-  piKron fun j => rows a (v j)
+  piKronecker fun j => rows a (v j)
 
 /-- The leaf matrix acts directly on the twice-encoded input. -/
 noncomputable def branch {R : Type*} (a : Axis) (v : Seed) (m : Raw)
@@ -97,15 +97,15 @@ def flips (a : Axis) (v : Seed) : Word := fun j => reported (inner a v j).x
 def display (m : Raw) : F2 := reported fun j => reported (m j)
 
 private theorem basis_product (a : Axis) (k : Ket) :
-    (piKron fun _ : Wire => basis a) *ᵥ k = basisMap a k := by
+    (piKronecker fun _ : Wire => basis a) *ᵥ k = basisMap a k := by
   cases a
   · simp [basis, basisMap]
   · rfl
 
 private theorem outer_row (a : Axis) (v : Seed) (m : Raw) (k : Ket) :
-    (readTwice a v *ᵥ ((piKron fun _ : Wire => encoder) *ᵥ k)) m =
+    (readTwice a v *ᵥ ((piKronecker fun _ : Wire => encoder) *ᵥ k)) m =
       factor a v m * basisMap a k (word a v m) := by
-  rw [mulVec_mulVec, readTwice, piKron_mul, ← basis_product]
+  rw [mulVec_mulVec, readTwice, piKronecker_mul, ← basis_product]
   change (∑ x : Word, (∏ j, (rows a (v j) * encoder) (m j) (x j)) * k x) =
     _ * ∑ x : Word, (∏ j, basis a (word a v m j) (x j)) * k x
   rw [mul_sum]

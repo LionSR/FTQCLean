@@ -210,7 +210,7 @@ causal level reductions are `CTower.causalSim`. -/
 theorem distill_statDist_le_adv (n : ℕ) {I : Type} [Fintype I]
     (ν : AdvNoise (cn (compMagic A M F) (isDensity_sigmaL F (Rm := Rm)) n) I) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
+    totalVariationDistance ν.out (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (compW A M F).C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
         Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (37 * p) ^ (2 ^ F.dep)) :=
   distill_statDist_le_of_causal A M F n (causalTower _ _ n) ν hp0 hp hν
@@ -221,7 +221,7 @@ controller decoding the logical record in time order and applying the gates chos
 theorem distill_statDist_le (n : ℕ) {I : Type} [Fintype I]
     (ν : AdvNoise (snoisy (MInj.jlevel (compMagic A M F) n).B) I) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i *
+    totalVariationDistance (fun x => ∑ i, ν.w i *
         ((MInj.jlevel (compMagic A M F) n).toI sigmaT).physLaw (ν.real i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (compW A M F).C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
@@ -237,7 +237,7 @@ theorem distill_lt {p ε : ℝ} (hp0 : 0 ≤ p) (hp : p < towerThreshold / 2) (h
     ∃ r n : ℕ, ∀ {I : Type} [Fintype I]
       (ν : AdvNoise (snoisy (MInj.jlevel (compMagic A M (Fac.depth r)) n).B) I),
       (∀ L, ν.rate L ≤ p) →
-      statDist (fun x => ∑ i, ν.w i *
+      totalVariationDistance (fun x => ∑ i, ν.w i *
           ((MInj.jlevel (compMagic A M (Fac.depth r)) n).toI sigmaT).physLaw (ν.real i).val x)
           (A.adaptLaw (MInj.embed M.ι sigmaT)) < ε := by
   obtain ⟨r, n, h⟩ := exists_depth_level (Rm := Rm)
@@ -261,7 +261,8 @@ theorem tInj_distilled_statDist_le (r n : ℕ) {I : Type} [Fintype I]
     (ν : AdvNoise (snoisy (MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag) tMagicD
       (Fac.depth r)) n).B) I) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * ((MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag)
+    totalVariationDistance (fun x => ∑ i, ν.w i * ((MInj.jlevel (compMagic (MInj.withWaits
+        MTower.tInj tMag)
         tMagicD (Fac.depth r)) n).toI sigmaT).physLaw (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
       Fintype.card (compW (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r)).C.L *
@@ -276,7 +277,8 @@ theorem tInj_distilled_lt {p ε : ℝ} (hp0 : 0 ≤ p) (hp : p < towerThreshold 
     ∃ r n : ℕ, ∀ {I : Type} [Fintype I]
       (ν : AdvNoise (snoisy (MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag) tMagicD
         (Fac.depth r)) n).B) I), (∀ L, ν.rate L ≤ p) →
-      statDist (fun x => ∑ i, ν.w i * ((MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag)
+      totalVariationDistance (fun x => ∑ i, ν.w i * ((MInj.jlevel (compMagic (MInj.withWaits
+          MTower.tInj tMag)
           tMagicD (Fac.depth r)) n).toI sigmaT).physLaw (ν.real i).val x)
           (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) < ε := by
   obtain ⟨r, n, h⟩ := exists_depth_level (Rm := Unit)

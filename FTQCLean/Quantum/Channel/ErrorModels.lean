@@ -98,19 +98,19 @@ private theorem zmod_two_one_add_one' : (1 : ZMod 2) + 1 = 0 :=
 @[simp] theorem pauliZ_apply_one_one : pauliZ 1 1 = -1 := by simp [pauliZ]
 
 @[simp] theorem pauliY_apply_zero_zero : pauliY 0 0 = 0 := by
-  simp [pauliY, Matrix.mul_apply, sum_zmod_two]
+  simp [pauliY, Matrix.mul_apply, F2.sum_eq]
 @[simp] theorem pauliY_apply_zero_one : pauliY 0 1 = -Complex.I := by
-  simp [pauliY, Matrix.mul_apply, sum_zmod_two]
+  simp [pauliY, Matrix.mul_apply, F2.sum_eq]
 @[simp] theorem pauliY_apply_one_zero : pauliY 1 0 = Complex.I := by
-  simp [pauliY, Matrix.mul_apply, sum_zmod_two]
+  simp [pauliY, Matrix.mul_apply, F2.sum_eq]
 @[simp] theorem pauliY_apply_one_one : pauliY 1 1 = 0 := by
-  simp [pauliY, Matrix.mul_apply, sum_zmod_two]
+  simp [pauliY, Matrix.mul_apply, F2.sum_eq]
 
 /-- Two qubit matrices are equal when their four entries are. -/
 theorem qubit_ext {A B : Matrix (ZMod 2) (ZMod 2) ℂ} (h00 : A 0 0 = B 0 0)
     (h01 : A 0 1 = B 0 1) (h10 : A 1 0 = B 1 0) (h11 : A 1 1 = B 1 1) : A = B := by
   ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     assumption
 
 @[simp] theorem one_apply_zero_one' : (1 : Matrix (ZMod 2) (ZMod 2) ℂ) 0 1 = 0 := by
@@ -144,28 +144,32 @@ theorem pauliZ_mul_self : pauliZ * pauliZ = 1 := by
 
 /-- `X Y = i Z`. -/
 theorem pauliX_mul_pauliY : pauliX * pauliY = Complex.I • pauliZ :=
-  qubit_ext (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])
-    (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])
+  qubit_ext (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply,
+      F2.sum_eq])
+    (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply, F2.sum_eq])
 
 /-- `Y Z = i X`. -/
 theorem pauliY_mul_pauliZ : pauliY * pauliZ = Complex.I • pauliX :=
-  qubit_ext (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])
-    (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])
+  qubit_ext (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply,
+      F2.sum_eq])
+    (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply, F2.sum_eq])
 
 /-- `Z X = i Y`. -/
 theorem pauliZ_mul_pauliX : pauliZ * pauliX = Complex.I • pauliY :=
-  qubit_ext (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])
-    (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])
+  qubit_ext (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply,
+      F2.sum_eq])
+    (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply, F2.sum_eq])
 
 /-- `X` and `Z` anticommute: a bit flip and a phase flip anticommute (Gottesman, eq. (1.8),
 p. 11). -/
 theorem pauliX_mul_pauliZ : pauliX * pauliZ = -(pauliZ * pauliX) :=
-  qubit_ext (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])
-    (by simp [Matrix.mul_apply, sum_zmod_two]) (by simp [Matrix.mul_apply, sum_zmod_two])
+  qubit_ext (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply,
+      F2.sum_eq])
+    (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply, F2.sum_eq])
 
-theorem trace_pauliX : pauliX.trace = 0 := by simp [trace, sum_zmod_two]
-theorem trace_pauliY : pauliY.trace = 0 := by simp [trace, sum_zmod_two]
-theorem trace_pauliZ : pauliZ.trace = 0 := by simp [trace, sum_zmod_two]
+theorem trace_pauliX : pauliX.trace = 0 := by simp [trace, F2.sum_eq]
+theorem trace_pauliY : pauliY.trace = 0 := by simp [trace, F2.sum_eq]
+theorem trace_pauliZ : pauliZ.trace = 0 := by simp [trace, F2.sum_eq]
 
 end Matrix
 
@@ -193,12 +197,12 @@ noncomputable def qubitBasis : HermitianErrorBasis (Fin 4) (ZMod 2) where
   op_mul_op_mul_op u v := by
     fin_cases u <;> fin_cases v <;>
       refine qubit_ext ?_ ?_ ?_ ?_ <;>
-      simp [qubitPauli, qubitSign, Matrix.mul_apply, sum_zmod_two]
+      simp [qubitPauli, qubitSign, Matrix.mul_apply, F2.sum_eq]
   sum_sign_mul_star v w := by
     fin_cases v <;> fin_cases w <;> simp [qubitSign, Fin.sum_univ_four] <;> norm_num
   trace_op_mul_op v w := by
     fin_cases v <;> fin_cases w <;>
-      simp [qubitPauli, trace, Matrix.mul_apply, sum_zmod_two, ZMod.card] <;> norm_num
+      simp [qubitPauli, trace, Matrix.mul_apply, F2.sum_eq, ZMod.card] <;> norm_num
   card_eq := by simp [ZMod.card]
 
 @[simp] theorem qubitBasis_op (v : Fin 4) : qubitBasis.op v = qubitPauli v :=
@@ -266,8 +270,8 @@ theorem map_dephasingChannel_apply {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
     (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) (a b : ZMod 2) :
     (dephasingChannel p).map ρ a b = if a = b then ρ a b else (1 - 2 * p : ℝ) * ρ a b := by
   rw [map_dephasingChannel hp hp1, pauliZ_conjTranspose]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    simp [Matrix.mul_apply, sum_zmod_two] <;> ring
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [Matrix.mul_apply, F2.sum_eq] <;> ring
 
 /-- The completely dephasing channel `R_{1/2}` removes the off-diagonal entries
 (Gottesman, p. 12). -/
@@ -350,7 +354,7 @@ theorem t2Dephasing_comp {T s t : ℝ} (hT : 0 < T) (hs : 0 ≤ s) (ht : 0 ≤ t
 theorem pauli_twirl_sum (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
     pauliX * ρ * pauliX + pauliY * ρ * pauliY + pauliZ * ρ * pauliZ =
       (2 * ρ.trace) • (1 : Matrix (ZMod 2) (ZMod 2) ℂ) - ρ := by
-  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, sum_zmod_two, trace] <;> ring_nf <;>
+  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, F2.sum_eq, trace] <;> ring_nf <;>
     simp [Complex.I_sq] <;> ring
 
 /-- **The depolarizing channel as replacement by the maximally mixed state**
@@ -374,7 +378,7 @@ theorem map_depolarizingChannel_apply {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
     (depolarizingChannel p).map ρ 1 0 = (1 - 4 * p / 3 : ℝ) * ρ 1 0 ∧
     (depolarizingChannel p).map ρ 1 1 = (1 - 2 * p / 3 : ℝ) * ρ 1 1 + (2 * p / 3 : ℝ) * ρ 0 0 := by
   rw [map_depolarizingChannel' hp hp1]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [trace, sum_zmod_two] <;> ring
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [trace, F2.sum_eq] <;> ring
 
 /-- The completely depolarizing channel `D_{3/4}` replaces every state by the maximally mixed
 state (Gottesman, Definition 1.3 and p. 14). -/
@@ -462,7 +466,7 @@ theorem map_amplitudeDampingChannel_one (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
     (amplitudeDampingChannel 1).map ρ = ρ.trace • Matrix.single 0 0 1 := by
   obtain ⟨h00, h01, h10, h11⟩ := map_amplitudeDampingChannel_apply (p := 1) (by norm_num)
     le_rfl ρ
-  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp_all [trace, sum_zmod_two]
+  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp_all [trace, F2.sum_eq]
 
 /-- **Composition of amplitude damping channels**: `A_p ∘ A_q = A_{1 - (1 - p)(1 - q)}`; the
 survival probabilities `1 - p` multiply, as in a decay with time constant `T₁`
@@ -593,7 +597,7 @@ theorem map_rotationMixture (θ : ℝ) (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
     Fin.sum_univ_two, Real.cos_two_mul']
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.add_apply,
     Matrix.smul_apply, smul_eq_mul, hd]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp only [Qubit.rot_apply_zero_zero, Qubit.rot_apply_one_one, Real.cos_neg, Real.sin_neg,
       Complex.ofReal_neg, star_sub, star_add, star_mul', star_neg, Complex.star_def,
       Complex.conj_ofReal, Complex.conj_I, ↓reduceIte, zero_ne_one, one_ne_zero] <;>
@@ -648,8 +652,8 @@ theorem map_measureBasis_eq_dephasing (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
   rw [map_dephasingChannel_half_apply, KrausFamily.map_apply]
   change (∑ c : ZMod 2, (Matrix.single c c 1 * ρ * (Matrix.single c c 1)ᴴ :
     Matrix (ZMod 2) (ZMod 2) ℂ)) a b = _
-  rw [Matrix.sum_apply, sum_zmod_two]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+  rw [Matrix.sum_apply, F2.sum_eq]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Matrix.mul_apply, Matrix.single_apply]
 
 /-- The phase damping channel with parameter `γ`: Kraus operators `diag(1, √(1 - γ))` and
@@ -681,8 +685,8 @@ theorem map_phaseDampingChannel {γ : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1)
     show (1 - 2 * ((1 - √(1 - γ)) / 2) : ℝ) = √(1 - γ) by ring]
   change (∑ i : Fin 2, (_ : Matrix (ZMod 2) (ZMod 2) ℂ)) a b = _
   rw [Fin.sum_univ_two]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    simp [phaseDampingChannel, Matrix.mul_apply, sum_zmod_two, Complex.conj_ofReal, hA, hB] <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [phaseDampingChannel, Matrix.mul_apply, F2.sum_eq, Complex.conj_ofReal, hA, hB] <;>
     ring
 
 /-- The phase damping channel is a quantum channel. -/
@@ -711,13 +715,13 @@ theorem chiDiag_amplitudeDampingChannel {p : ℝ} (hp : 0 ≤ p) :
     intro v
     fin_cases v <;>
       simp [HermitianErrorBasis.coeff, amplitudeDampingChannel, qubitPauli, trace, Matrix.mul_apply,
-        sum_zmod_two, ZMod.card] <;> ring
+        F2.sum_eq, ZMod.card] <;> ring
   have h1 : ∀ v, qubitBasis.coeff ((amplitudeDampingChannel p).op (1 : Fin 2)) v =
       ![0, ((√p / 2 : ℝ) : ℂ), Complex.I * ((√p / 2 : ℝ) : ℂ), 0] v := by
     intro v
     fin_cases v <;>
       simp [HermitianErrorBasis.coeff, amplitudeDampingChannel, qubitPauli, trace, Matrix.mul_apply,
-        sum_zmod_two, ZMod.card, Matrix.single_apply] <;> ring
+        F2.sum_eq, ZMod.card, Matrix.single_apply] <;> ring
   have hpp : √p * √p = p := Real.mul_self_sqrt hp
   funext v
   change ∑ i : Fin 2, Complex.normSq (qubitBasis.coeff ((amplitudeDampingChannel p).op i) v) = _
@@ -767,7 +771,7 @@ def pauliCycle : Equiv.Perm (Fin 4) where
 
 theorem cycleClifford_mul_conjTranspose : cycleClifford * cycleCliffordᴴ = 1 := by
   refine qubit_ext ?_ ?_ ?_ ?_ <;>
-    simp [Matrix.mul_apply, sum_zmod_two, conjTranspose_apply, Complex.ext_iff,
+    simp [Matrix.mul_apply, F2.sum_eq, conjTranspose_apply, Complex.ext_iff,
       map_ofNat] <;> norm_num
 
 /-- `C σ_v Cᴴ = σ_{cycle v}`: `C` cycles `X → Y → Z → X`. -/
@@ -777,7 +781,7 @@ theorem cycleClifford_conj (v : Fin 4) :
   · simpa [qubitPauli, pauliCycle] using cycleClifford_mul_conjTranspose
   all_goals
     refine qubit_ext ?_ ?_ ?_ ?_ <;>
-    simp [qubitPauli, pauliCycle, Matrix.mul_apply, sum_zmod_two, conjTranspose_apply,
+    simp [qubitPauli, pauliCycle, Matrix.mul_apply, F2.sum_eq, conjTranspose_apply,
       Complex.ext_iff, map_ofNat] <;> norm_num
 
 /-- The three powers `1`, `C`, `C²` of the cycling Clifford rotation. -/
@@ -907,8 +911,8 @@ theorem qubit_hadamard_mul_conjTranspose : Qubit.hadamard * Qubit.hadamardᴴ = 
   have h := hadamard_conj_eq 1
   rw [Matrix.mul_one] at h
   rw [h]
-  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, sum_zmod_two,
-    conjTranspose_apply] <;> norm_num
+  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, F2.sum_eq,
+      conjTranspose_apply] <;> norm_num
 
 /-- The relabelling `X ↔ Z` of the Pauli matrices by the Hadamard gate. -/
 def hadamardPerm : Equiv.Perm (Fin 4) :=
@@ -928,7 +932,7 @@ theorem hadamard_conj (v : Fin 4) :
   fin_cases v <;>
     refine qubit_ext ?_ ?_ ?_ ?_ <;>
     simp [qubitPauli, hadamardSign, hadamardPerm, Equiv.swap_apply_of_ne_of_ne, Matrix.mul_apply,
-      sum_zmod_two, conjTranspose_apply] <;>
+      F2.sum_eq, conjTranspose_apply] <;>
     ring
 
 /-- **A Hadamard gate exchanges the `X` and `Z` error probabilities of a Pauli channel**
@@ -1019,18 +1023,18 @@ variable {X : ι → Type} [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)]
 operators `⨂ i, K_{j i}` with `j i ≠ g i` for at most `t` sites (the map `F` in the proof of
 Gottesman, Theorem 1.1, p. 22). -/
 def lowWeightPart (g : ∀ i, (K i).Index) (t : ℕ) : KrausFamily (∀ i, X i) (∀ i, X i) :=
-  (KrausFamily.pi K).restrict fun j ↦ (errorSet g j).card ≤ t
+  (ManyBody.prodFamily K).restrict fun j ↦ (errorSet g j).card ≤ t
 
 /-- The part of an independent channel with errors on more than `t` sites. -/
 def highWeightPart (g : ∀ i, (K i).Index) (t : ℕ) : KrausFamily (∀ i, X i) (∀ i, X i) :=
-  (KrausFamily.pi K).restrict fun j ↦ ¬ (errorSet g j).card ≤ t
+  (ManyBody.prodFamily K).restrict fun j ↦ ¬ (errorSet g j).card ≤ t
 
 omit [∀ i, DecidableEq (X i)] in
 /-- An independent channel is the sum of its parts with at most and with more than `t`
 errors. -/
 theorem map_pi_eq_low_add_high (g : ∀ i, (K i).Index) (t : ℕ)
     (ρ : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
-    (KrausFamily.pi K).map ρ = (lowWeightPart K g t).map ρ + (highWeightPart K g t).map ρ :=
+    (ManyBody.prodFamily K).map ρ = (lowWeightPart K g t).map ρ + (highWeightPart K g t).map ρ :=
   map_eq_restrict_add _ _ ρ
 
 /-- **The part with at most `t` errors is a `t`-site error map** (Gottesman, proof of
@@ -1042,18 +1046,19 @@ theorem isSiteErrors_lowWeightPart (g : ∀ i, (K i).Index)
     (lowWeightPart K g t).IsSiteErrors t := by
   choose c hc using hg
   intro j
-  change piKron (fun i ↦ (K i).op (j.val i)) ∈ _
+  change piKronecker (fun i ↦ (K i).op (j.val i)) ∈ _
   have hoff : ∀ i ∉ errorSet g j.val, (K i).op (j.val i) = c i • 1 := fun i hi ↦ by
     have hi' : j.val i = g i := by simpa [errorSet] using hi
     rw [hi', hc]
-  rw [piKron_eq_smul_piKron_ite (errorSet g j.val) _ c hoff]
-  exact ((isSupportedOn_piKron_ite (errorSet g j.val) _).smul _).mem_siteErrors j.property
+  rw [piKronecker_eq_smul_piKronecker_ite (errorSet g j.val) _ c hoff]
+  exact (ManyBody.IsSupportedOn.smul _ (ManyBody.piKronecker_mem_supportedOperators
+    fun i hi ↦ ite_eq_right hi)).mem_weightAtMostOperators j.property
 
 /-- The part with at most `t` errors of an independent channel is trace nonincreasing. -/
 theorem isTraceNonincreasing_lowWeightPart {K : ∀ i, KrausFamily (X i) (X i)}
     [∀ i, DecidableEq (K i).Index] (hK : ∀ i, (K i).IsTP) (g : ∀ i, (K i).Index) (t : ℕ) :
     (lowWeightPart K g t).IsTraceNonincreasing :=
-  (isTP_pi hK).restrict _
+  (KrausFamily.IsTP.prodFamily hK).restrict _
 
 /-- For an independent channel of mixtures of isometries, `K_{i k} = √(w_{i k}) U_{i k}`, the
 trace of the part of the channel with Kraus operators indexed by `s` is the probability of `s`
@@ -1061,20 +1066,21 @@ under the product distribution, times the trace of the input. -/
 theorem trace_map_restrict_pi {K : ∀ i, KrausFamily (X i) (X i)} (w : ∀ i, (K i).Index → ℝ)
     (U : ∀ i, (K i).Index → Matrix (X i) (X i) ℂ) (hw : ∀ i k, 0 ≤ w i k)
     (hU : ∀ i k, (U i k)ᴴ * U i k = 1) (hK : ∀ i k, (K i).op k = ((√(w i k) : ℝ) : ℂ) • U i k)
-    (s : (KrausFamily.pi K).Index → Prop) [DecidablePred s]
+    (s : (ManyBody.prodFamily K).Index → Prop) [DecidablePred s]
     (ρ : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
-    (((KrausFamily.pi K).restrict s).map ρ).trace =
+    (((ManyBody.prodFamily K).restrict s).map ρ).trace =
       ((∑ j : {j // s j}, ∏ i, w i (j.val i) : ℝ) : ℂ) * ρ.trace := by
   rw [trace_map_eq_trace_effect_mul, effect, Matrix.sum_mul, Matrix.trace_sum,
     Complex.ofReal_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  change ((piKron fun i ↦ (K i).op (j.val i))ᴴ * piKron (fun i ↦ (K i).op (j.val i)) * ρ).trace = _
-  rw [piKron_conjTranspose, piKron_mul]
+  change ((piKronecker fun i ↦ (K i).op (j.val i))ᴴ * piKronecker (fun i ↦ (K i).op (j.val i)) *
+      ρ).trace = _
+  rw [conjTranspose_piKronecker, piKronecker_mul]
   have h : ∀ i, ((K i).op (j.val i))ᴴ * (K i).op (j.val i) = (w i (j.val i) : ℂ) • 1 := fun i ↦ by
     rw [hK, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hU,
       Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul, Real.mul_self_sqrt (hw _ _)]
   simp only [h]
-  rw [HermitianErrorBasis.piKron_smul', piKron_one, Matrix.smul_mul, Matrix.one_mul,
+  rw [HermitianErrorBasis.piKron_smul', piKronecker_one, Matrix.smul_mul, Matrix.one_mul,
     Matrix.trace_smul, smul_eq_mul, Complex.ofReal_prod]
 
 end Register
@@ -1251,7 +1257,7 @@ theorem independent_approx_siteErrors {K : ∀ i, KrausFamily (X i) (X i)} (w : 
     (hK : ∀ i k, (K i).op k = ((√(w i k) : ℝ) : ℂ) • U i k) (g : ∀ i, (K i).Index)
     (hg : ∀ i, U i (g i) = 1) {ε : ℝ} (hε : ∀ i, 1 - w i (g i) ≤ ε) (t : ℕ) :
     ∃ F G : KrausFamily (∀ i, X i) (∀ i, X i), F.IsSiteErrors t ∧ F.IsTraceNonincreasing ∧
-      (∀ ρ, (KrausFamily.pi K).map ρ = F.map ρ + G.map ρ) ∧
+      (∀ ρ, (ManyBody.prodFamily K).map ρ = F.map ρ + G.map ρ) ∧
       ∃ q : ℝ, 0 ≤ q ∧ q ≤ (Fintype.card ι).choose (t + 1) * ε ^ (t + 1) ∧
         ∀ ρ, (G.map ρ).trace = q * ρ.trace := by
   classical

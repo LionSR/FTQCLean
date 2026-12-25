@@ -151,13 +151,7 @@ theorem Record.both_reject (r : Record) (h : accepts r.used = false) :
 
 /-- Convert a local two-by-two matrix into the one-wire operator used by the syndrome API. -/
 noncomputable def onWire (i : Wire) (F : Matrix F2 F2 ℂ) : Local i :=
-  ⟨Qubit.onSite i F, by
-    have eq : Function.update (fun _ : Wire => (1 : Matrix F2 F2 ℂ)) i F =
-        fun j => if j ∈ ({i} : Finset Wire) then F else 1 := by
-      funext j
-      by_cases hj : j = i <;> simp [hj, Function.update_of_ne]
-    rw [Qubit.onSite, eq]
-    exact Matrix.isSupportedOn_piKron_ite {i} (fun _ => F)⟩
+  ⟨Qubit.onSite i F, ManyBody.placeAt_mem_supportedOperators _ _⟩
 
 /-- Relative positions inside the resident circuit. Only one component carries a fault. -/
 inductive Event

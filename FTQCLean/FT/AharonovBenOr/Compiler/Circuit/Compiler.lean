@@ -307,7 +307,7 @@ theorem tolerance_error (v : ℕ) (h : 0 < ε) : (v : ℝ) * tolerance v ε ≤ 
 theorem source_error {I : Type} (u : Net K J A B) (v : Net G I A B)
     (h : Diamond (v.ideal.map - u.ideal.map) ε) (hp : 0 ≤ ε)
     (x : Wire A Q) [Fintype O] [DecidableEq O] (g : Wire B Q → O) :
-    statDist (expected v x g) (expected u x g) ≤ ε / 2 := by
+    totalVariationDistance (expected v x g) (expected u x g) ≤ ε / 2 := by
   have he : Diamond ((v.ideal.comp (prepare x)).map -
       (u.ideal.comp (prepare x)).map) ε := by
     have ha : (v.ideal.comp (prepare x)).map = v.ideal.map.comp (prepare x).map :=
@@ -604,15 +604,15 @@ def LocalOutput (z : Net G J A B) (x : Wire A Q) (f : Wire B Q → O)
     (p : O → ℝ) (q ε : ℝ) : Prop :=
   ∀ η : ℝ, 0 ≤ η → η < q → ∀ d : Hardware G J, d.Close η →
     IsProbDist (z.noisy d (Entrance.density x) f) ∧
-      statDist (z.noisy d (Entrance.density x) f) p ≤ ε
+      totalVariationDistance (z.noisy d (Entrance.density x) f) p ≤ ε
 
 theorem LocalOutput.transfer {z : Net G J A B} {x : Wire A Q}
     {f : Wire B Q → O} {p p' : O → ℝ}
-    (h : z.LocalOutput x f p q ε) (hp : statDist p p' ≤ δ) (he : ε + δ ≤ μ) :
+    (h : z.LocalOutput x f p q ε) (hp : totalVariationDistance p p' ≤ δ) (he : ε + δ ≤ μ) :
     z.LocalOutput x f p' q μ := by
   intro η hη hr d hd
   obtain ⟨ht, hs⟩ := h η hη hr d hd
-  exact ⟨ht, (statDist_triangle _ p p').trans ((add_le_add hs hp).trans he)⟩
+  exact ⟨ht, (totalVariationDistance_triangle _ p p').trans ((add_le_add hs hp).trans he)⟩
 
 end Net
 
@@ -629,7 +629,7 @@ def JointOutput (r : ℕ) (v : Net G I A B)
   ∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw (Occurrence P L R r v) Ω),
     (∀ i, law.rates i ≤ q) →
     ∀ d, IsProbDist (mixture P L R r v ht a f law d) ∧
-      statDist (mixture P L R r v ht a f law d) p ≤ ε
+      totalVariationDistance (mixture P L R r v ht a f law d) p ≤ ε
 
 variable {u : Net K J A B} {v : Net G I A B} {a : Wire A Q} {f : Wire B Q → O}
 
@@ -639,7 +639,7 @@ theorem joint_output (tr : Translation u v w d ε) (hp : 0 < ε) (he : ε ≤ μ
     JointOutput P L R r v ht a f (expected u a f) q μ := by
   intro Ω _ law hq d
   obtain ⟨ht', hs⟩ := h Ω law hq d
-  refine ⟨ht', (statDist_triangle _ (expected v a f) _).trans ?_⟩
+  refine ⟨ht', (totalVariationDistance_triangle _ (expected v a f) _).trans ?_⟩
   exact (add_le_add hs (source_error u v tr.close hp.le a f)).trans (by linarith)
 
 theorem local_output (tr : Translation u v w d ε) (hp : 0 < ε) (he : ε ≤ μ)

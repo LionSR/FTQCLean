@@ -1,0 +1,57 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The threshold conditions of Gottesman's constant-overhead protocol}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+In \S5 of~\cite{G} (lines 530--584 of \texttt{main.tex}) the physical rate $p$
+gives the data-qubit rate $p_P = (cA/(1-pA) + c + sl)\,p$ and the direct
+syndrome-bit rate $p_B = (A/(1-pA) + 3r)\,p$. The rates of the simplified model
+must satisfy
+\[
+  p_D\, q^{\lceil c/2 \rceil} \ge \frac{2^{\lceil c/2 \rceil} p_P}{1 - p_B},
+  \qquad q \ge \frac{2 p_B}{1 - p_B},
+\]
+and it is stated that ``it suffices'' to take $p_D = \sqrt{p_P}/(1 - p_B)$ and
+$q = \max\bigl(2 p_P^{1/(c+1)}, 2 p_B/(1-p_B)\bigr)$. The threshold $p_T$ is
+chosen so that $p_D < p_1$, $q < p_2$,
+$2p_0/3 + (B+4)p < p_0$ and $p_0/3 + 2(B+4)p < p_0$ hold for every $p < p_T$.
+
+\section{The deviation}
+The first sufficient condition reduces to $p_P^{1/2 + \lceil c/2\rceil/(c+1)}
+\ge p_P$. The exponent is at most $1$, with equality exactly for odd $c$, so the
+choice works when $0 \le p_P \le 1$ (and $p_B < 1$ for the signs), and fails for
+$p_P > 1$ and even $c$: for $c = 2$ and $p_B = 0$ the left side is
+$2 p_P^{5/6} < 2 p_P$. These hypotheses are not printed; they hold below the
+threshold, since $p_D < p_1 \le 1$ forces $p_P < 1$. The two gate conditions
+are both equivalent to $3(B+4)p < p_0$.
+
+\section{The statement formalized}
+Under $0 \le p_P \le 1$ and $p_B < 1$ the choice of $p_D$ and $q$ meets both
+sufficient conditions; both gate conditions are equivalent to
+$3(B+4)p < p_0$; and for all positive $p_0, p_1, p_2$ and all constants
+$A, B, c, r, s, l$ there is $p_T > 0$ such that every $0 \le p < p_T$ satisfies
+the four threshold conditions (every rate is continuous at $p = 0$ and vanishes
+there). The deviation is a local fix. The declarations concerned are
+\leanid{GottesmanConditions.cnot_condition_iff},
+\leanid{GottesmanConditions.magic_condition_iff},
+\leanid{GottesmanConditions.exists_threshold},
+\leanid{GottesmanConditions.le_q},
+\leanid{GottesmanConditions.pow_le_pD_mul_q_pow}.
+
+\begin{thebibliography}{1}
+\bibitem{G}
+D. Gottesman.
+\emph{Fault-Tolerant Quantum Computation with Constant Overhead}.
+arXiv:1310.2984v3 (2014).
+\end{thebibliography}
+\end{document}

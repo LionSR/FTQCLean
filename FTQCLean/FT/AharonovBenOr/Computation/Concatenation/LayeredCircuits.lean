@@ -172,11 +172,11 @@ theorem theorem14_layeredCircuit {Y : SetUp T} (hw : Y.Valid) :
           ∀ x : V → T, let law := fun y =>
             (((Circuit.seq Ls).krausFamily KrausGate.ev).map (single x x 1) y y).re
           (∀ (I : Type) [Fintype I] (ν : AdvNoise (z.rows.noisyCircuit (x ∘ z.source) z.read) I),
-            (∀ l, ν.rate l ≤ μ) → statDist ν.out law ≤ ε) ∧
+            (∀ l, ν.rate l ≤ μ) → totalVariationDistance ν.out law ≤ ε) ∧
           (∀ (I : Type) [Fintype I] (c : ℝ) (p : z.rows.net.Live → ℝ)
             (ν : CorrelatedNoise (z.rows.noisyCircuit (x ∘ z.source) z.read) I c p),
             (∀ l, 0 ≤ p l) → (∀ l, p l ≤ 1) → (∀ l, p l ≤ μ) →
-            statDist ν.out law ≤ (2 * c + 1) * ε) ∧
+            totalVariationDistance ν.out law ≤ (2 * c + 1) * ε) ∧
           ∀ (K : z.names → ∀ g : (alphabet Y).Symbol, (alphabet Y).output g → KrausFamily T T)
             (hK : ∀ j g b, (K j g b).IsTP) (δ : ℝ), 0 ≤ δ → maxPorts Y * δ < μ →
             (∀ j g b, IndependentNoise.diamondNorm ((K j g b).map - LinearMap.id) ≤ δ) →
@@ -213,8 +213,9 @@ theorem theorem14_layeredCircuit {Y : SetUp T} (hw : Y.Valid) :
     rw [hk] at hh
     exact hh.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _))
   all_goals have hl := (hb.expected x).trans (law_eq_map _ x)
-  · exact (congrArg (statDist ν.out) hl).symm.trans_le (hz.statDist_advNoise x id ν hν)
-  · exact (congrArg (statDist ν.out) hl).symm.trans_le
+  · exact (congrArg (totalVariationDistance ν.out) hl).symm.trans_le (hz.statDist_advNoise x id ν
+      hν)
+  · exact (congrArg (totalVariationDistance ν.out) hl).symm.trans_le
       (hz.statDist_correlatedNoise x id ν hp₀ hp₁ hp)
   have hh := (hz x (V → T) id).2 (maxPorts Y * δ) (by positivity) hδμ _
     (PostGate.onWires_within hK hδ hd (output_card_le Y))
@@ -248,11 +249,11 @@ theorem theorem14_unitaryCircuit {Y : SetUp T} (hw : Y.Valid) :
           (∃ r, R.Reads r z.read) ∧
           ∀ x : V → T,
           (∀ (I : Type) [Fintype I] (ν : AdvNoise (z.rows.noisyCircuit (x ∘ z.source) z.read) I),
-            (∀ l, ν.rate l ≤ μ) → statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ ε) ∧
+            (∀ l, ν.rate l ≤ μ) → totalVariationDistance ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ ε) ∧
           (∀ (I : Type) [Fintype I] (κ : ℝ) (p : z.rows.net.Live → ℝ)
             (ν : CorrelatedNoise (z.rows.noisyCircuit (x ∘ z.source) z.read) I κ p),
             (∀ l, 0 ≤ p l) → (∀ l, p l ≤ 1) → (∀ l, p l ≤ μ) →
-            statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ (2 * κ + 1) * ε) ∧
+            totalVariationDistance ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ (2 * κ + 1) * ε) ∧
           ∀ (K : z.names → ∀ g : (alphabet Y).Symbol, (alphabet Y).output g → KrausFamily T T)
             (hK : ∀ j g b, (K j g b).IsTP) (δ : ℝ), 0 ≤ δ → maxPorts Y * δ < μ →
             (∀ j g b, IndependentNoise.diamondNorm ((K j g b).map - LinearMap.id) ≤ δ) →
@@ -267,8 +268,9 @@ theorem theorem14_unitaryCircuit {Y : SetUp T} (hw : Y.Valid) :
     h V Γ c.layers (fun L hL => (c.isUnitary L hL).mono fun _ hK => hK.isTP) hΓ ε hε
   refine ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, fun x => ?_⟩
   have hl := ((law_eq_map _ x).symm).trans (funext fun y => law_unitaryCircuit c y x)
-  refine ⟨fun I _ ν hν => (congrArg (statDist ν.out) hl).symm.trans_le ((h₉ x).1 I ν hν),
-    fun I _ κ p ν hp₀ hp₁ hp => (congrArg (statDist ν.out) hl).symm.trans_le
+  refine ⟨fun I _ ν hν => (congrArg (totalVariationDistance ν.out) hl).symm.trans_le ((h₉ x).1 I ν
+      hν),
+    fun I _ κ p ν hp₀ hp₁ hp => (congrArg (totalVariationDistance ν.out) hl).symm.trans_le
       ((h₉ x).2.1 I κ p ν hp₀ hp₁ hp), fun K hK δ hδ hδμ hd => ?_⟩
   have hh := (h₉ x).2.2 K hK δ hδ hδμ hd
   obtain ⟨h₁, h₂⟩ := hh
@@ -303,12 +305,12 @@ theorem theorem14_layeredCircuit_dimensions {Y : SetUp T} (hw : Y.Valid) :
             (((Circuit.seq Ls).krausFamily KrausGate.ev).map (single x x 1) y y).re
           (∀ (I : Type) [Fintype I]
             (ν : AdvNoise (z.rows.noisyCircuit (a.load x ∘ z.source) (a.read ∘ z.read)) I),
-            (∀ l, ν.rate l ≤ μ) → statDist ν.out law ≤ ε) ∧
+            (∀ l, ν.rate l ≤ μ) → totalVariationDistance ν.out law ≤ ε) ∧
           (∀ (I : Type) [Fintype I] (c : ℝ) (p : z.rows.net.Live → ℝ)
             (ν : CorrelatedNoise (z.rows.noisyCircuit (a.load x ∘ z.source) (a.read ∘ z.read))
               I c p),
             (∀ l, 0 ≤ p l) → (∀ l, p l ≤ 1) → (∀ l, p l ≤ μ) →
-            statDist ν.out law ≤ (2 * c + 1) * ε) ∧
+            totalVariationDistance ν.out law ≤ (2 * c + 1) * ε) ∧
           ∀ (K : z.names → ∀ g : (alphabet Y).Symbol, (alphabet Y).output g → KrausFamily T T)
             (hK : ∀ j g b, (K j g b).IsTP) (δ : ℝ), 0 ≤ δ → maxPorts Y * δ < μ →
             (∀ j g b, IndependentNoise.diamondNorm ((K j g b).map - LinearMap.id) ≤ δ) →
@@ -360,8 +362,9 @@ theorem theorem14_layeredCircuit_dimensions {Y : SetUp T} (hw : Y.Valid) :
     rw [hgrid] at hh
     exact hh.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _))
   all_goals have hl := ((a.expected u x id).trans (hb.expected x)).trans (law_eq_map _ x)
-  · exact (congrArg (statDist ν.out) hl).symm.trans_le (hz.statDist_advNoise (a.load x) a.read ν hν)
-  · exact (congrArg (statDist ν.out) hl).symm.trans_le
+  · exact (congrArg (totalVariationDistance ν.out) hl).symm.trans_le (hz.statDist_advNoise (a.load
+      x) a.read ν hν)
+  · exact (congrArg (totalVariationDistance ν.out) hl).symm.trans_le
       (hz.statDist_correlatedNoise (a.load x) a.read ν hp₀ hp₁ hp)
   have hh := (hz (a.load x) (V → X) a.read).2 (maxPorts Y * δ) (by positivity) hδμ _
     (PostGate.onWires_within hK hδ hd (output_card_le Y))
@@ -393,12 +396,12 @@ theorem theorem14_unitaryCircuit_dimensions {Y : SetUp T} (hw : Y.Valid) :
           ∀ x : V → X,
           (∀ (I : Type) [Fintype I]
             (ν : AdvNoise (z.rows.noisyCircuit (a.load x ∘ z.source) (a.read ∘ z.read)) I),
-            (∀ l, ν.rate l ≤ μ) → statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ ε) ∧
+            (∀ l, ν.rate l ≤ μ) → totalVariationDistance ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ ε) ∧
           (∀ (I : Type) [Fintype I] (κ : ℝ) (p : z.rows.net.Live → ℝ)
             (ν : CorrelatedNoise (z.rows.noisyCircuit (a.load x ∘ z.source) (a.read ∘ z.read))
               I κ p),
             (∀ l, 0 ≤ p l) → (∀ l, p l ≤ 1) → (∀ l, p l ≤ μ) →
-            statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ (2 * κ + 1) * ε) ∧
+            totalVariationDistance ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ (2 * κ + 1) * ε) ∧
           ∀ (K : z.names → ∀ g : (alphabet Y).Symbol, (alphabet Y).output g → KrausFamily T T)
             (hK : ∀ j g b, (K j g b).IsTP) (δ : ℝ), 0 ≤ δ → maxPorts Y * δ < μ →
             (∀ j g b, IndependentNoise.diamondNorm ((K j g b).map - LinearMap.id) ≤ δ) →
@@ -415,8 +418,9 @@ theorem theorem14_unitaryCircuit_dimensions {Y : SetUp T} (hw : Y.Valid) :
     h V Γ c.layers (fun L hL => (c.isUnitary L hL).mono fun _ hK => hK.isTP) hΓ ε hε
   refine ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, fun x => ?_⟩
   have hl := ((law_eq_map _ x).symm).trans (funext fun y => law_unitaryCircuit c y x)
-  refine ⟨fun I _ ν hν => (congrArg (statDist ν.out) hl).symm.trans_le ((h₉ x).1 I ν hν),
-    fun I _ κ p ν hp₀ hp₁ hp => (congrArg (statDist ν.out) hl).symm.trans_le
+  refine ⟨fun I _ ν hν => (congrArg (totalVariationDistance ν.out) hl).symm.trans_le ((h₉ x).1 I ν
+      hν),
+    fun I _ κ p ν hp₀ hp₁ hp => (congrArg (totalVariationDistance ν.out) hl).symm.trans_le
       ((h₉ x).2.1 I κ p ν hp₀ hp₁ hp), fun K hK δ hδ hδμ hd => ?_⟩
   obtain ⟨h₁, h₂⟩ := (h₉ x).2.2 K hK δ hδ hδμ hd
   exact ⟨h₁, hl ▸ h₂⟩

@@ -40,12 +40,12 @@ variable {ι : Type*} [Fintype ι]
 
 /-- The explicit diagonal form of a transversal `Z`-rotation. -/
 theorem piKron_rot_eq_diagonal (θ : ι → ℝ) :
-    Matrix.piKron (fun i => Qubit.rot (θ i)) = Matrix.diagonal fun s : ι → F2 =>
+    Matrix.piKronecker (fun i => Qubit.rot (θ i)) = Matrix.diagonal fun s : ι → F2 =>
       Complex.exp (-(∑ i, (θ i : ℂ)) * Complex.I) *
         Complex.exp ((∑ i, 2 * (θ i : ℂ) * (s i).val) * Complex.I) := by
   classical
   ext t s
-  rw [Matrix.piKron_apply, Matrix.diagonal_apply]
+  rw [Matrix.piKronecker_apply, Matrix.diagonal_apply]
   split_ifs with hts
   · subst hts
     simp only [Qubit.rot, Matrix.diagonal_apply_eq]
@@ -65,8 +65,8 @@ variable [DecidableEq ι]
 
 /-- A transversal `Z`-rotation commutes with `Z j`. -/
 theorem piKron_rot_mul_toMatrix_Z (θ : ι → ℝ) (j : ι) :
-    Matrix.piKron (fun i => Qubit.rot (θ i)) * toMatrix (Z j) =
-      toMatrix (Z j) * Matrix.piKron (fun i => Qubit.rot (θ i)) := by
+    Matrix.piKronecker (fun i => Qubit.rot (θ i)) * toMatrix (Z j) =
+      toMatrix (Z j) * Matrix.piKronecker (fun i => Qubit.rot (θ i)) := by
   ext t s
   rw [piKron_rot_eq_diagonal, Matrix.diagonal_mul, Matrix.mul_diagonal, toMatrix_Z_apply]
   split_ifs with hts
@@ -75,8 +75,8 @@ theorem piKron_rot_mul_toMatrix_Z (θ : ι → ℝ) (j : ι) :
 
 /-- A transversal `Z`-rotation conjugates `X j` to `R_{2 θ j} X j`. -/
 theorem piKron_rot_mul_toMatrix_X (θ : ι → ℝ) (j : ι) :
-    Matrix.piKron (fun i => Qubit.rot (θ i)) * toMatrix (X j) =
-      rot (2 * θ j) j * toMatrix (X j) * Matrix.piKron (fun i => Qubit.rot (θ i)) := by
+    Matrix.piKronecker (fun i => Qubit.rot (θ i)) * toMatrix (X j) =
+      rot (2 * θ j) j * toMatrix (X j) * Matrix.piKronecker (fun i => Qubit.rot (θ i)) := by
   ext t s
   rw [piKron_rot_eq_diagonal, rot_eq_diagonal, Matrix.diagonal_mul, Matrix.mul_diagonal,
     Matrix.diagonal_mul, toMatrix_X_apply]
@@ -121,7 +121,7 @@ theorem rot_neg_pi_div_four_mem_clifford (j : ι) :
 level `C_3` of the Clifford hierarchy. -/
 theorem piKron_rot_mem_hierarchy_three {θ : ι → ℝ}
     (hθ : ∀ i, θ i = Real.pi / 8 ∨ θ i = -(Real.pi / 8))
-    (hU : Matrix.piKron (fun i => Qubit.rot (θ i)) ∈ Matrix.unitaryGroup (ι → F2) ℂ) :
+    (hU : Matrix.piKronecker (fun i => Qubit.rot (θ i)) ∈ Matrix.unitaryGroup (ι → F2) ℂ) :
     (⟨_, hU⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ hierarchy ι 3 := by
   rw [mem_hierarchy_three_iff_generators]
   refine ⟨fun j => ?_, fun j => ?_⟩

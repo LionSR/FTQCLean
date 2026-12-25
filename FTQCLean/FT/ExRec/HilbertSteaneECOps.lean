@@ -485,10 +485,10 @@ noncomputable def measK (m m' : Fin 7 → F2) (q : Fin 3 × Fin 7) : Matrix F2 F
 /-- **Reading the ancillas after an operator acting site by site on them.** -/
 theorem sel_mul_piKron (a b : Fin 7 → F2) (K : Fin 3 × Fin 7 → Matrix F2 F2 ℂ)
     (hK : ∀ i, K (0, i) = 1) (d : Fin 7 → F2) (v : V) :
-    (sel a b * piKron K) d v = (if b0 v = d then 1 else 0) *
+    (sel a b * piKronecker K) d v = (if b0 v = d then 1 else 0) *
       ((∏ i, K (1, i) (a i) (b1 v i)) * ∏ i, K (2, i) (b i) (b2 v i)) := by
   rw [Matrix.mul_apply, Finset.sum_eq_single (gl d a b)]
-  · rw [sel_apply, ite_eq_left rfl, one_mul, piKron_apply, Fintype.prod_prod_type,
+  · rw [sel_apply, ite_eq_left rfl, one_mul, piKronecker_apply, Fintype.prod_prod_type,
       Fin.prod_univ_three]
     simp only [hK, Matrix.one_apply, gl_zero, gl_one, gl_two]
     rw [Finset.prod_ite_zero]
@@ -522,7 +522,7 @@ theorem prod_hZ (m' b y : Fin 7 → F2) :
 /-- **The ideal measurements of the ancillas, read out**, are the transversal measurement
 `PauliFrame.ECCircuit.contract` of the records, if the readout agrees with them. -/
 theorem sel_mul_measAll (a b m m' : Fin 7 → F2) :
-    sel a b * piKron (measK m m') =
+    sel a b * piKronecker (measK m m') =
       (if a = m ∧ b = m' then (1 : ℂ) else 0) • contract (steaneEquiv (Fin 7)) m m' := by
   ext d v
   rw [sel_mul_piKron _ _ _ (fun i => by simp [measK])]
@@ -542,7 +542,7 @@ theorem prod_erase_ite_zero {p : Fin 7 → Prop} [DecidablePred p] (j : Fin 7) (
 /-- **An arbitrary operator on the qubit `j` of the `|0̄⟩` ancilla before its measurement**, read
 out: a combination of the two ideal outcomes of its `X` measurement. -/
 theorem sel_mul_measK_update_one (a b m m' : Fin 7 → F2) (j : Fin 7) (f : Matrix F2 F2 ℂ) :
-    sel a b * piKron (Function.update (measK m m') (1, j) f) =
+    sel a b * piKronecker (Function.update (measK m m') (1, j) f) =
       (if (∀ i, i ≠ j → a i = m i) ∧ b = m' then (1 : ℂ) else 0) • ∑ w : F2,
         (∑ y, f (a j) y * hb w y) • contract (steaneEquiv (Fin 7)) (Function.update m j w) m' := by
   ext d v
@@ -595,7 +595,7 @@ theorem sel_mul_measK_update_one (a b m m' : Fin 7 → F2) (j : Fin 7) (f : Matr
 /-- **An arbitrary operator on the qubit `j` of the `|+̄⟩` ancilla before its measurement**, read
 out: a combination of the two ideal outcomes of its `Z` measurement. -/
 theorem sel_mul_measK_update_two (a b m m' : Fin 7 → F2) (j : Fin 7) (f : Matrix F2 F2 ℂ) :
-    sel a b * piKron (Function.update (measK m m') (2, j) f) =
+    sel a b * piKronecker (Function.update (measK m m') (2, j) f) =
       (if a = m ∧ ∀ i, i ≠ j → b i = m' i then (1 : ℂ) else 0) • ∑ w : F2,
         f (b j) w • contract (steaneEquiv (Fin 7)) m (Function.update m' j w) := by
   ext d v
@@ -668,11 +668,11 @@ theorem sel_mul_measK_update_two (a b m m' : Fin 7 → F2) (j : Fin 7) (f : Matr
 /-- **An operator supported on one site is a product operator.** -/
 theorem eq_piKron_update_of_isSupportedOn {ι : Type} [Fintype ι] [DecidableEq ι]
     {F : Matrix (ι → F2) (ι → F2) ℂ} {s0 : ι}
-    (hF : Matrix.IsSupportedOn (X := fun _ : ι => F2) F {s0}) :
-    F = piKron (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) s0
+    (hF : ManyBody.IsSupportedOn (X := fun _ : ι => F2) F {s0}) :
+    F = piKronecker (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) s0
       (Matrix.of fun x y => F (Function.update 0 s0 x) (Function.update 0 s0 y))) := by
   ext w v
-  rw [piKron_update_apply]
+  rw [piKronecker_update_apply]
   simp only [Matrix.of_apply, Matrix.one_apply]
   by_cases h : ∀ q, q ≠ s0 → w q = v q
   · rw [Finset.prod_eq_one (fun q hq => ite_eq_left (h q (by simpa using hq))), mul_one]
@@ -689,7 +689,7 @@ is supported on `S`. -/
 theorem isSupportedOn_permM {ι : Type} [Fintype ι] (f : (ι → F2) → ι → F2)
     (S : Finset ι) (h1 : ∀ τ q, q ∉ S → f τ q = τ q)
     (h2 : ∀ τ τ', (∀ q ∈ S, τ q = τ' q) → ∀ q ∈ S, f τ q = f τ' q) :
-    Matrix.IsSupportedOn (X := fun _ : ι => F2) (DepthOne.permM f) S := by
+    ManyBody.IsSupportedOn (X := fun _ : ι => F2) (DepthOne.permM f) S := by
   classical
   refine ⟨fun σ τ ⟨q, hq, hne⟩ => ?_, fun σ τ σ' τ' e1 e2 e3 e4 => ?_⟩
   · rw [DepthOne.permM_apply, ite_eq_right]
@@ -812,11 +812,11 @@ theorem prodUpTo_lift0 (g : ℕ → Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) :
   | n + 1 => by rw [prodUpTo_succ, prodUpTo_lift0 g n, lift0_mul]; rfl
 
 theorem prodUpTo_piKron {ι : Type} [Fintype ι] [DecidableEq ι] (K : ℕ → ι → Matrix F2 F2 ℂ) :
-    ∀ n, prodUpTo (fun t => piKron (K t)) n = piKron fun q => prodUpTo (fun t => K t q) n
+    ∀ n, prodUpTo (fun t => piKronecker (K t)) n = piKronecker fun q => prodUpTo (fun t => K t q) n
   | 0 => by
     rw [prodUpTo_zero]
-    exact piKron_one.symm
-  | n + 1 => by rw [prodUpTo_succ, prodUpTo_piKron K n, piKron_mul]; rfl
+    exact piKronecker_one.symm
+  | n + 1 => by rw [prodUpTo_succ, prodUpTo_piKron K n, piKronecker_mul]; rfl
 
 theorem prodUpTo_permM {α : Type} [Fintype α] [DecidableEq α] (f : ℕ → α → α) (g : ℕ → α → α)
     (hg0 : g 0 = id) (hg : ∀ t, f t ∘ g t = g (t + 1)) :
@@ -899,7 +899,7 @@ theorem prodUpTo_cx1 {c g : Fin 3} (h : c ≠ g) :
   rw [cnotMat_eq_permM h, ← cnotUpTo_seven, prodUpTo_cx1_le h 7 le_rfl]
 
 theorem isSupportedOn_cx1 {c g : Fin 3} (k : Fin 7) :
-    Matrix.IsSupportedOn (X := fun _ : Fin 3 × Fin 7 => F2) (cx1 c g k) {(c, k), (g, k)} := by
+    ManyBody.IsSupportedOn (X := fun _ : Fin 3 × Fin 7 => F2) (cx1 c g k) {(c, k), (g, k)} := by
   refine isSupportedOn_permM _ _ (fun τ q hq => ?_) (fun τ τ' he q hq => ?_)
   · have : q ≠ (g, k) := fun h' => hq (by simp [h'])
     simp [cnot1Map, this]
@@ -1098,14 +1098,15 @@ theorem prodUpTo_corr (ρ : Rg) (a : ℕ) : ∀ n, a + n ≤ 7 →
 /-! ### Product operators on the register -/
 
 theorem piKron_ECQ (K : ECQ → Matrix F2 F2 ℂ) :
-    piKron K = kr (piKron (K ∘ Sum.inl)) (piKron (K ∘ Sum.inr)) := by
+    piKronecker K = kr (piKronecker (K ∘ Sum.inl)) (piKronecker (K ∘ Sum.inr)) := by
   ext σ τ
-  simp only [piKron_apply, kr_apply, Fintype.prod_sum_type, Function.comp_apply]
+  simp only [piKronecker_apply, kr_apply, Fintype.prod_sum_type, Function.comp_apply]
 
 theorem piKron_block0 (F : Fin 7 → Matrix F2 F2 ℂ) :
-    piKron (fun q : Fin 3 × Fin 7 => if q.1 = 0 then F q.2 else 1) = lift0 (piKron F) := by
+    piKronecker (fun q : Fin 3 × Fin 7 => if q.1 = 0 then F q.2 else 1) = lift0 (piKronecker F) :=
+        by
   ext w v
-  simp only [piKron_apply, lift0, Matrix.of_apply, Fintype.prod_prod_type, Fin.prod_univ_three]
+  simp only [piKronecker_apply, lift0, Matrix.of_apply, Fintype.prod_prod_type, Fin.prod_univ_three]
   simp only [Fin.isValue, ite_true, Fin.reduceEq, ite_false, Matrix.one_apply]
   rw [Finset.prod_ite_zero, Finset.prod_ite_zero]
   simp only [Finset.prod_const_one, Finset.mem_univ, forall_const]

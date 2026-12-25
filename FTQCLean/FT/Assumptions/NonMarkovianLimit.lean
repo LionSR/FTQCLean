@@ -618,7 +618,7 @@ theorem cliffordT_compiled_overhead :
             q ≤ (c * p) ^ (2 ^ l) / c * ∑ i, ((w i).length : ℝ) →
             D'' = born (circuitOut (List.ofFn fun i =>
               (((w i).prod : Matrix.specialUnitaryGroup F2 ℂ) : Matrix F2 F2 ℂ)).prod ψ) →
-            statDist (fun x => q * D' x + (1 - q) * D'' x)
+            totalVariationDistance (fun x => q * D' x + (1 - q) * D'' x)
               (born (circuitOut (List.ofFn fun i =>
                 (U i : Matrix F2 F2 ℂ)).prod ψ)) < ε := by
   obtain ⟨K, hK⟩ := cliffordT_compiled_statDist_lt

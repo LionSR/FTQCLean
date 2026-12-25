@@ -83,7 +83,7 @@ noncomputable def onsite (U : Wire → Matrix Cell Cell ℂ) : Clock where
     (funext fun _ => @Subsingleton.elim Unit _ _ _)
 
 theorem onsite_kraus (U : Wire → Matrix Cell Cell ℂ) (i : (onsite U).layer.Index) :
-    (onsite U).layer.kraus KrausGate.ev i = Matrix.piKron U := by
+    (onsite U).layer.kraus KrausGate.ev i = Matrix.piKronecker U := by
   exact QuantumCircuit.Layer.kraus_ofOnsite KrausGate.ev _ i
 
 abbrev Bits (ι : Type) := ι → F2
@@ -106,9 +106,10 @@ theorem banks_product (U V : Matrix Word Word ℂ) (u v : Ket) :
 
 open Kronecker in
 theorem onsite_banks (U V : Wire → Matrix F2 F2 ℂ) :
-    Matrix.piKron (fun j => U j ⊗ₖ V j) = banks (Matrix.piKron U) (Matrix.piKron V) := by
+    Matrix.piKronecker (fun j => U j ⊗ₖ V j) = banks (Matrix.piKronecker U) (Matrix.piKronecker V)
+        := by
   ext p q
-  simp [Matrix.piKron_apply, banks, Finset.prod_mul_distrib]
+  simp [Matrix.piKronecker_apply, banks, Finset.prod_mul_distrib]
 
 noncomputable def Hfactor (j : Wire) : Matrix F2 F2 ℂ := if j ∈ pivots then Qubit.hadamard else 1
 
@@ -138,16 +139,16 @@ noncomputable def regional (D : Finset Wire)
 
 private theorem banks_place (D : Finset Wire) (U V : Matrix (Bits ↥D) (Bits ↥D) ℂ) :
     place (X := PairSystem) D (banks U V) =
-      banks (Matrix.placeOn D U) (Matrix.placeOn D V) := by
+      banks (ManyBody.place D U) (ManyBody.place D V) := by
   ext p q
-  simp only [place_apply, banks, Matrix.of_apply, Matrix.placeOn_apply]
+  simp only [place_apply, banks, Matrix.of_apply, ManyBody.place_apply]
   split_ifs with hp hx hz <;>
     first | rfl | simp_all [Prod.ext_iff]
 
 theorem regional_run (D : Finset Wire) (U V : Matrix (Bits ↥D) (Bits ↥D) ℂ)
     (u v : Ket) (i : (regional D U V).layer.Index) :
     (regional D U V).layer.kraus KrausGate.ev i *ᵥ product u v =
-      product (Matrix.placeOn D U *ᵥ u) (Matrix.placeOn D V *ᵥ v) := by
+      product (ManyBody.place D U *ᵥ u) (ManyBody.place D V *ᵥ v) := by
   have h := Layer.kraus_single (Γ := geometry) (X := PairSystem) KrausGate.ev D
     (KrausFamily.single (banks U V)) i
   have eq : (regional D U V).layer.kraus KrausGate.ev i = _ := h.trans (banks_place D U V)
@@ -166,10 +167,10 @@ noncomputable def localCNOT (g : Wire × Wire) : Matrix (Bits ↥(pins g)) (Bits
   else 1
 
 theorem place_localCNOT (g : Wire × Wire) (h : g.1 ≠ g.2) :
-    Matrix.placeOn (pins g) (localCNOT g) = Clifford.cnot g.1 g.2 := by
+    ManyBody.place (pins g) (localCNOT g) = Clifford.cnot g.1 g.2 := by
   rw [localCNOT, dite_eq_left h, StabGate.kraus_cliffLayer]
   ext x y
-  rw [Matrix.placeOn_apply]
+  rw [ManyBody.place_apply]
   simp only [CliffordGate.toMatrix, Clifford.cnot, Matrix.of_apply]
   by_cases out : ∀ j ∉ pins g, x j = y j
   · rw [ite_eq_left out]
@@ -215,11 +216,11 @@ theorem CX_run (gs : List (Wire × Wire)) (hg : ∀ g ∈ gs, g.1 ≠ g.2) (u v 
     · exact ih (fun k hk => hg k (List.mem_cons_of_mem _ hk)) _ _
 
 noncomputable def localError (l : EncoderLoc) (F : l.Error) :=
-  (Matrix.isSupportedOn_iff_exists_placeOn.mp F.property).choose
+  (ManyBody.mem_supportedOperators_iff_exists_eq_place.mp F.property).choose
 
 private theorem error_eq (l : EncoderLoc) (F : l.Error) :
-    Matrix.placeOn l.sites (localError l F) = F.val :=
-  (Matrix.isSupportedOn_iff_exists_placeOn.mp F.property).choose_spec.symm
+    ManyBody.place l.sites (localError l F) = F.val :=
+  (ManyBody.mem_supportedOperators_iff_exists_eq_place.mp F.property).choose_spec.symm
 
 noncomputable def errorClock (bank : Bool) (l : EncoderLoc) (F : l.Error) : Clock :=
   if bank then regional l.sites 1 (localError l F) else regional l.sites (localError l F) 1
@@ -230,10 +231,10 @@ theorem errorClock_run (bank : Bool) (l : EncoderLoc) (F : l.Error) (u v : Ket)
       if bank then product u (F.val *ᵥ v) else product (F.val *ᵥ u) v := by
   cases bank
   · have hr := regional_run l.sites (localError l F) 1 u v i
-    rw [error_eq, Matrix.placeOn_one, Matrix.one_mulVec] at hr
+    rw [error_eq, ManyBody.place_one, Matrix.one_mulVec] at hr
     exact hr
   · have hr := regional_run l.sites 1 (localError l F) u v i
-    rw [error_eq, Matrix.placeOn_one, Matrix.one_mulVec] at hr
+    rw [error_eq, ManyBody.place_one, Matrix.one_mulVec] at hr
     exact hr
 
 end Steane713.Ancilla.QIC

@@ -1,0 +1,56 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Simultaneous target Weyls and interference at fixed raw reports}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+% Included by the Aharonov--Ben--Or paper-gap campaign if a master is used.
+\section{Simultaneous target Weyls and interference at fixed raw reports}
+Consider the addressed polynomial-code correction in the fixed
+incoming data shift/phase frame \((e,z)\), with a separately supplied
+target bank. Give target copy \(j\) a Weyl translation \(a_j\) and
+phase exponent word \(t_j\), evaluated before the translation. The SUMs
+send \((x,y_j)_j\) to \((x,y_j+x)_j\). Hence the target translations
+are unchanged, and the exponent on the output basis is
+\[
+ \sum_j t_j\mathbin{\cdot}(y_j+x)
+ - \left(\sum_j t_j\right)\mathbin{\cdot}x
+ = \sum_j t_j\mathbin{\cdot}y_j.
+\]
+This exact matrix identity leaves the data shift label unchanged and
+adds the phase word \(-\sum_j t_j\) on the data.
+
+The ideal dit tail needs the combined shift \(a_j+e\) to be within
+the decoding radius for each copy separately. It does not need
+the union of all displaced coordinates to fit in a single radius.
+The observed word of copy \(j\) is in \(e+a_j+C_X\).
+The outgoing data displacement at coordinate \(i\) is \(-a_i(i)\),
+because lane \(i\) subtracts the leader of report \(i\).
+The rotated phase-code report depends on \(z-\sum_j t_j\) through
+the existing weighted Fourier displacement. The formula retains
+every data and reference coefficient and every actual bank index.
+
+In particular, when the kicks sum to zero, the selected output
+differs from that of the zero-phase bank with the same shifts by
+the character of
+\[
+ \sum_j t_j\mathbin{\cdot}(r_{X,j}-e-a_j).
+\]
+The scalar also factors through a coherent sum under the linear
+supplied-bank map. Opposite phases on different copies can therefore
+have the same selected amplitude in a fixed incoming frame;
+there is no justification for replacing these labels by a classical
+mixture. In the clean frame, the zero raw pair is not merely
+admissible: on its two intact bank configurations the amplitude is
+the live ideal data/reference coefficient times both nonzero target
+amplitudes. For opposite phases, the selected complex coefficients
+add at precisely this same branch. The formula is for the exact supplied-bank inputs and the
+clean compiled tail and phase half. It does not establish the
+fault distribution of the factories or overlapping level reduction.
+
+\end{document}

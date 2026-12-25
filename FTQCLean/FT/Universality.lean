@@ -3190,7 +3190,8 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
           mul_mem (honSite a (hu a)) hV, ?_⟩
         change Qubit.onSite a (u a) * V.val = _
         have hon : Qubit.onSite a (u a) =
-            Matrix.piKronecker (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) a (u a)) := rfl
+            Matrix.piKronecker (Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) a (u a)) :=
+          Qubit.onSite_eq_piKronecker a (u a)
         rw [hon, hVeq, Matrix.piKronecker_mul]
         congr 1; funext j
         by_cases hj : j = a
@@ -3727,7 +3728,7 @@ theorem exists_toUnitaryCircuit_eq {ι : Type} [Fintype ι] [DecidableEq ι]
         (Clifford.tGate j) ^ n = Qubit.onSite j ((Qubit.rot (Real.pi / 8)) ^ n) := by
       intro n
       induction n with
-      | zero => simp [Qubit.onSite_one]
+      | zero => simp
       | succ n ih => rw [pow_succ, pow_succ, ih, Clifford.tGate, Clifford.rot, Qubit.onSite_mul]
     rw [hpow, hrot16, Qubit.onSite_one]
   have hCNOT_invol : ∀ {c t : ι} (h : c ≠ t), Clifford.cnot c t * Clifford.cnot c t = 1 := by

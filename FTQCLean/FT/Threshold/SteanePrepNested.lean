@@ -20,7 +20,7 @@ namespace Steane713.Ancilla.Preparation.Nested
 abbrev Words := Wire → Word
 abbrev Vector := Words → ℂ
 
-noncomputable def inner := piKron fun _ : Wire => BareRead.Nested.encoder
+noncomputable def inner := piKronecker fun _ : Wire => BareRead.Nested.encoder
 
 def updated (g : Wire × Wire) (u : Words) : Words :=
   Function.update u g.2 (u g.2 + u g.1)
@@ -110,9 +110,9 @@ private theorem start : (fun u : Words => ∏ j, ideal (axis j) (u j)) =
     inner *ᵥ hadamards.col 0 := by
   rw [← col_mul_eq_mulVec_col]
   unfold inner hadamards
-  rw [piKron_mul]
+  rw [piKronecker_mul]
   funext u
-  simp only [Matrix.col_apply,piKron_apply,Pi.zero_apply]
+  simp only [Matrix.col_apply,piKronecker_apply,Pi.zero_apply]
   apply prod_congr rfl
   intro j _
   have eq := ideal_encoded (axis j)

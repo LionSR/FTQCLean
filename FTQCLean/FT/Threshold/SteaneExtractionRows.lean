@@ -97,16 +97,17 @@ noncomputable def localPauli (v : Label) (k : Wire → ZMod 4) (j : Wire) :=
   Pauli.phaseChar (k j) • localMatrix (v.1 j) (v.2 j)
 
 theorem signed_columns (v : Label) (k : Wire → ZMod 4) :
-    piKron (localPauli v k) = Pauli.toMatrix (signed v k) := by
+    piKronecker (localPauli v k) = Pauli.toMatrix (signed v k) := by
   have ph (s : Finset Wire) :
       Pauli.phaseChar (∑ j ∈ s, k j) = ∏ j ∈ s, Pauli.phaseChar (k j) := by
     induction s using Finset.induction_on with
     | empty => simp
     | insert j s hj ih => rw [sum_insert hj, prod_insert hj, AddChar.map_add_eq_mul, ih]
-  have eq : piKron (localPauli v k) = Pauli.phaseChar (∑ j, k j) • Pauli.toMatrix (pauli v) := by
+  have eq : piKronecker (localPauli v k) = Pauli.phaseChar (∑ j,
+      k j) • Pauli.toMatrix (pauli v) := by
     rw [← columns_matrix, ph]
     ext x y
-    simp [piKron_apply, localPauli, prod_mul_distrib]
+    simp [piKronecker_apply, localPauli, prod_mul_distrib]
   rw [eq]
   ext x y
   simp only [Matrix.smul_apply, smul_eq_mul, GenPauli.toMatrix_apply, signed]
@@ -116,14 +117,14 @@ theorem signed_columns (v : Label) (k : Wire → ZMod 4) :
 /-- Seven physical pair Paulis following the seven disjoint extraction CNOTs.
 The data and candidate factors at a column share one two-qubit location. -/
 noncomputable def pairLayer (d c : Label) (p q : Wire → ZMod 4) :=
-  CNOT.reindex (piKron (fun j : Wire => localPauli d p j ⊗ₖ localPauli c q j))
+  CNOT.reindex (piKronecker (fun j : Wire => localPauli d p j ⊗ₖ localPauli c q j))
 
 theorem pairLayer_eq (d c : Label) (p q : Wire → ZMod 4) :
     (pairLayer d c p q).mulVecLin = errorOp (signed d p) (signed c q) := by
   apply product_ext
   intro x y
   rw [error_product]
-  change (CNOT.reindex (piKron _) *ᵥ tensorBlock x y) = _
+  change (CNOT.reindex (piKronecker _) *ᵥ tensorBlock x y) = _
   rw [Ancilla.QIC.onsite_banks, CNOT.reindex, submatrix_mulVec_equiv]
   exact (congrArg (fun u : JointKet => u ∘ CNOT.columns.symm)
     (Ancilla.QIC.banks_product _ _ x y)).trans (by rw [signed_columns, signed_columns]; rfl)

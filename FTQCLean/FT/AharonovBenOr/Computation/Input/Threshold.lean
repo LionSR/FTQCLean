@@ -356,7 +356,8 @@ theorem Output.transfer [Fintype I] (h : z.Output y μ (ε / 2))
   refine ⟨?_, hr.transfer hx hb⟩
   intro Ω _ law hp e
   obtain ⟨hd, hs⟩ := hl Ω law hp e
-  exact ⟨hd, (statDist_triangle _ (expected y x f) _).trans ((add_le_add hs hx).trans hb)⟩
+  exact ⟨hd, (totalVariationDistance_triangle _ (expected y x f) _).trans ((add_le_add hs hx).trans
+      hb)⟩
 
 end LoadedRun
 

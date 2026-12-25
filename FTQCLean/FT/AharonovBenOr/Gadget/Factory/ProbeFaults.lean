@@ -170,7 +170,7 @@ private theorem cellSlice_supported (j : I)
     (hE : E ∈ ManyBody.supportedOperators (FlaggedCoupling.System I p)
       ((FlaggedCoupling.geometry I).cell j))
     (fout vout : CodeWord) (weight : CodeWord → CodeWord → ℂ) :
-    (cellSlice p E fout vout weight).IsSupportedOn {j} := by
+    ManyBody.IsSupportedOn (cellSlice p E fout vout weight) {j} := by
   constructor
   · intro x u ⟨i, hi, hne⟩
     have hni : (i, FlaggedCoupling.Port.data) ∉ (FlaggedCoupling.geometry I).cell j := by
@@ -278,7 +278,7 @@ theorem couplingCell_beforeTail_of_lt (α : CodeWord) (ha : Function.Injective �
     (j : I) (A : FlaggedCoupling.CellMatrix p j) (ψ : R → ℂ) (s : Spectators R I p)
     (y w : CodeWord) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ T : Matrix CodeWord CodeWord ℂ, T.IsSupportedOn {j} ∧
+    ∃ T : Matrix CodeWord CodeWord ℂ, ManyBody.IsSupportedOn T {j} ∧
       firstSlice p (couplingCellBeforeTail p α ha h₀ e j A *ᵥ ψ) s y w bank =
         T *ᵥ syndromeTarget C ∧
       (T ≠ 0 → (∀ i ≠ j, flags p bank i = 0) ∧
@@ -362,7 +362,7 @@ theorem couplingCell_beforeTail (α : CodeWord) (ha : Function.Injective α)
     (j : I) (A : FlaggedCoupling.CellMatrix p j) (ψ : R → ℂ) (s : Spectators R I p)
     (y w : CodeWord) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ T : Matrix CodeWord CodeWord ℂ, T.IsSupportedOn {j} ∧
+    ∃ T : Matrix CodeWord CodeWord ℂ, ManyBody.IsSupportedOn T {j} ∧
       firstSlice p (couplingCellBeforeTail p α ha h₀ e j A *ᵥ ψ) s y w bank =
         T *ᵥ syndromeTarget C ∧
       (T ≠ 0 → (∀ i ≠ j, flags p bank i = 0) ∧
@@ -423,7 +423,7 @@ theorem factoryWithCouplingCell_accepted [Nonempty I] (α : CodeWord)
       (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p s.1.2 y) = 0) :
     let C := zeroLabelCode α h₀ d
     let D := reedSolomon α (2 * d + 1)
-    ∃ T : Matrix CodeWord CodeWord ℂ, T.IsSupportedOn {j} ∧
+    ∃ T : Matrix CodeWord CodeWord ℂ, ManyBody.IsSupportedOn T {j} ∧
       (fun x => (factoryWithCouplingCell p α ha h₀ e j A 0 *ᵥ ψ)
         (keepEmbedding p (C : Set CodeWord) (D : Set CodeWord)
           (tailLayout p ((((s, x), y), w), bank)))) =

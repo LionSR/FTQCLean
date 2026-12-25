@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Threshold
+import FTQCLean.FT.Tower.BitThreshold
 import FTQCLean.FT.Tower.QuantumThreshold
 import FTQCLean.FT.Assumptions.WaitingAncillas
 
@@ -79,7 +79,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 ## Restrictions (explicit)
 
-* **Amplitude damping is analysed in the bit-flip model** of `FTQCLean.FT.Tower.Circuit`: the
+* **Amplitude damping is analysed in the bit-flip model** of `FTQCLean.FT.Tower.BitCircuit`: the
   qubits of the repetition-code tower are in computational basis states, on which damping is the
   stochastic process `gad_pow_single`. Coherent superpositions, on which damping is not
   stochastic, are not in this class; for them only the diamond-norm transfer of
@@ -327,7 +327,7 @@ theorem gad_pow_single {p η : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hη : 0 ≤ 
   obtain ⟨t0, t1, t01, t10⟩ := thermal_apply η
   simp only [LinearMap.add_apply, LinearMap.smul_apply, prepMap_apply, popMap_apply,
     cohMap_apply, trace_qubit]
-  rcases zmod_two_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     apply m2_ext <;> simp [zdiff, t0, t1, t01, t10, h10, h10.symm] <;> ring
 
 /-- The law of a damped bit: with probability `1 - r` it keeps its value (coin `0`), otherwise it
@@ -582,7 +582,7 @@ theorem ad_tower_statDist_le (C : BitCircuit Out) (ht : t ≠ 0) (l : ℕ) (R : 
     {p pd η : ℝ} (k : ℕ) (hp0 : 0 ≤ p) (hpd : 0 ≤ pd) (hpd1 : pd ≤ 1) (hη : 0 ≤ η) (hη1 : η ≤ 1)
     (hth : p + max (2 * pd) ((1 - pd) ^ k + (1 - η)) ≤ towerThreshold t)
     (ν : AdvNoise (noisy (tower t C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (adOut (tower t C l) R pd η k ν) (noisy C).ideal ≤
+    totalVariationDistance (adOut (tower t C l) R pd η k ν) (noisy C).ideal ≤
       Fintype.card C.L * (towerThreshold t *
         ((p + max (2 * pd) ((1 - pd) ^ k + (1 - η))) / towerThreshold t) ^ ((t + 1) ^ l)) := by
   obtain ⟨ν', hrate, hout⟩ := exists_advNoise_ad (tower t C l) R k hpd hpd1 hη hη1 ν
@@ -625,7 +625,7 @@ theorem ad_threshold (C : BitCircuit Out) (ht : t ≠ 0) {p pd : ℝ} (hp0 : 0 �
     (hpd1 : pd ≤ 1) (hth : p + 2 * pd < towerThreshold t) :
     ∃ k : ℕ, ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (R : Finset (tower t C l).L)
       (J : Type) [Fintype J] (ν : AdvNoise (noisy (tower t C l)) J), (∀ L, ν.rate L ≤ p) →
-        statDist (adOut (tower t C l) R pd 1 k ν) (noisy C).ideal ≤ ε := by
+        totalVariationDistance (adOut (tower t C l) R pd 1 k ν) (noisy C).ideal ≤ ε := by
   obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (by linarith : (0 : ℝ) < 2 * pd)
     (by linarith : 1 - pd < 1)
   have hmax : max (2 * pd) ((1 - pd) ^ k + (1 - 1)) = 2 * pd :=
@@ -723,7 +723,7 @@ adversarial local stochastic noise of rate `p`, gives an outcome distribution wi
 theorem deph_tower_statDist_le (C : Circuit Out) {p pz : ℝ} (hp0 : 0 ≤ p) (h0 : 0 ≤ pz)
     (h1 : pz ≤ 1) (hth : p + 2 * pz ≤ CSSTower.towerThreshold) (l : ℕ)
     (ν : AdvNoise (noisy (CSSTower.tower C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (dephOut (CSSTower.tower C l) pz ν) (noisy C).ideal ≤
+    totalVariationDistance (dephOut (CSSTower.tower C l) pz ν) (noisy C).ideal ≤
       Fintype.card C.L * (CSSTower.towerThreshold *
         ((p + 2 * pz) / CSSTower.towerThreshold) ^ (2 ^ l)) := by
   obtain ⟨ν', hrate, hout⟩ := exists_advNoise_deph (CSSTower.tower C l) h0 h1 ν

@@ -35,9 +35,12 @@ the transversal Hadamard and the `T` gadget by magic-state injection.
 * `HilbertStrip.CodeSim.codeSim_correct` (**Theorem 14.1 in the form of `StripSim.Correct`**):
   from the gadget properties, every good exRec of `codeSim` is correct for \*-decoding; the
   faults of an exRec split between its gadgets (`lead_add_gad_add_trail_le`).
+* `HilbertStrip.CodeSim.transCircuit_realizesGatePauli`: the Pauli branches of the transversal
+  gadget `transCircuit V` of a physical operator `V` realize the encoded gate when conjugation by
+  `V` does not increase the weight of Pauli operators, for every stabilizer code.
 * `HilbertStrip.CodeSim.hadMat_mul_encoderMatrix`: `H^⊗7` is the logical Hadamard of the Steane
-  code; `HilbertStrip.CodeSim.steaneH_isGa`: GPP and GCP of the transversal Hadamard gadget under
-  arbitrary faults.
+  code; `HilbertStrip.CodeSim.steaneH_isGa`: GPP and GCP of the transversal Hadamard gadget
+  `hCircuit = transCircuit hadMat` under arbitrary faults.
 * `HilbertStrip.CodeSim.steaneSim_correct`, `HilbertStrip.CodeSim.steane_levelReduces`
   (**Theorem 14.6 for the Steane simulation**, eqs. (14.42), (14.49), `t = 1`) and
   `HilbertStrip.CodeSim.steane_statDist_le` (one level of the threshold theorem, eq. (14.59)).
@@ -457,6 +460,54 @@ theorem codeSim_correct :
 end Correct
 
 
+/-! ### Transversal gadgets on one block -/
+
+section Transversal
+
+open TInjection ECCircuit
+
+/-- **The transversal gadget of a physical operator** `V` on one block: `V` followed by a fault
+location on each qubit (Gottesman, Section 11.2, with the locations of Definition 10.2). -/
+noncomputable def transCircuit (V : Matrix (ι → F2) (ι → F2) ℂ) :
+    LocGadget ι ι (Matrix (ι → F2) (ι → F2) ℂ) where
+  supp i := {i}
+  eval := (LinearMap.mulRight ℂ V).compMultilinearMap (prodML ι _)
+
+theorem transCircuit_pauliBranch (V : Matrix (ι → F2) (ι → F2) ℂ) (Pf : ι → Pauli ι) :
+    (transCircuit V).pauliBranch Pf = Pauli.toMatrix (lprod Pf) * V := by
+  change prodML ι _ (fun i => Pauli.toMatrix (Pf i)) * V = _
+  rw [prodML_toMatrix_lprod]
+
+/-- **The Pauli branches of a transversal gadget realize the encoded gate up to Pauli errors**:
+if conjugation by `V` sends every Pauli operator `P` to a Pauli operator `conj P` of no larger
+weight, up to a scalar, with the encoded gate `Ubar` on the code space, the Pauli faults after
+`V` add at most `#Ψ` to the weight of the error. -/
+theorem transCircuit_realizesGatePauli
+    {V Ubar : Matrix (ι → F2) (ι → F2) ℂ} {conj : Pauli ι → Pauli ι}
+    (hw : ∀ P, (conj P).weight ≤ P.weight)
+    (hV : ∀ P : Pauli ι, ∃ c : ℂ, ∀ χ ∈ S.codeSpace,
+      V *ᵥ (Pauli.toMatrix P *ᵥ χ) = c • (Pauli.toMatrix (conj P) *ᵥ (Ubar *ᵥ χ)))
+    {Ψ : Finset ι} {Pf : ι → Pauli ι} (hPf : (transCircuit V).IsPauliFault Ψ Pf) (t : ℕ) :
+    RealizesGatePauli S Ubar t Ψ.card ((transCircuit V).pauliBranch Pf) := by
+  intro E _
+  have hsupp : (lprod Pf).support ⊆ Ψ := by
+    intro q hq
+    obtain ⟨l, hl, hql⟩ := mem_support_lprod (supp := fun q => {q}) hPf.1 hPf.2 hq
+    rw [Finset.mem_singleton.1 hql]
+    exact hl
+  obtain ⟨c, hc⟩ := hV E
+  refine ⟨lprod Pf * conj E, ?_, c, fun χ hχ => ?_⟩
+  · calc (lprod Pf * conj E).weight ≤ (lprod Pf).weight + (conj E).weight :=
+          GenPauli.weight_mul_le _ _
+      _ ≤ Ψ.card + E.weight := by
+          rw [GenPauli.weight_eq_card_support (lprod Pf)]
+          exact Nat.add_le_add (Finset.card_le_card hsupp) (hw E)
+      _ = E.weight + Ψ.card := by ring
+  · rw [transCircuit_pauliBranch, ← Matrix.mulVec_mulVec, hc χ hχ, Matrix.mulVec_smul,
+      Matrix.mulVec_mulVec, ← map_mul]
+
+end Transversal
+
 /-! ### The transversal Hadamard gadget of the Steane code -/
 
 section Hadamard
@@ -502,35 +553,8 @@ theorem hadMat_mulVec_toMatrix (P : Pauli (Fin 7)) (ψ : (Fin 7 → F2) → ℂ)
 
 /-- **The transversal Hadamard gadget** of one block: `H^⊗7` followed by a fault location on each
 qubit. -/
-noncomputable def hCircuit : LocGadget (Fin 7) (Fin 7) (Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) where
-  supp i := {i}
-  eval := (LinearMap.mulRight ℂ hadMat).compMultilinearMap (prodML (Fin 7) _)
-
-theorem hCircuit_pauliBranch (Pf : Fin 7 → Pauli (Fin 7)) :
-    hCircuit.pauliBranch Pf = Pauli.toMatrix (lprod Pf) * hadMat := by
-  change prodML (Fin 7) _ (fun i => Pauli.toMatrix (Pf i)) * hadMat = _
-  rw [prodML_toMatrix_lprod]
-
-/-- **The Pauli branches of the Hadamard gadget realize `H^⊗7` up to Pauli errors.** -/
-theorem hCircuit_realizesGatePauli {Ψ : Finset (Fin 7)} {Pf : Fin 7 → Pauli (Fin 7)}
-    (hPf : hCircuit.IsPauliFault Ψ Pf) (t : ℕ) :
-    RealizesGatePauli Steane713.code hadMat t Ψ.card (hCircuit.pauliBranch Pf) := by
-  intro E _
-  have hsupp : (lprod Pf).support ⊆ Ψ := by
-    intro q hq
-    obtain ⟨l, hl, hql⟩ := mem_support_lprod (supp := fun q => {q}) hPf.1 hPf.2 hq
-    rw [Finset.mem_singleton.1 hql]
-    exact hl
-  refine ⟨lprod Pf * hConj E, ?_, sgn (E.x ⬝ᵥ E.z), fun χ _ => ?_⟩
-  · calc (lprod Pf * hConj E).weight ≤ (lprod Pf).weight + (hConj E).weight :=
-          GenPauli.weight_mul_le _ _
-      _ ≤ Ψ.card + E.weight := by
-          rw [GenPauli.weight_eq_card_support, GenPauli.weight_eq_card_support (hConj E),
-            support_hConj, ← GenPauli.weight_eq_card_support]
-          exact Nat.add_le_add_right (Finset.card_le_card hsupp) _
-      _ = E.weight + Ψ.card := by ring
-  · rw [hCircuit_pauliBranch, ← Matrix.mulVec_mulVec, hadMat_mulVec_toMatrix,
-      Matrix.mulVec_smul, Matrix.mulVec_mulVec, ← map_mul]
+noncomputable def hCircuit : LocGadget (Fin 7) (Fin 7) (Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) :=
+  transCircuit hadMat
 
 set_option maxRecDepth 100000 in
 /-- The words of `C_X`, the dual Hamming code: the even words of the Hamming code. -/
@@ -676,7 +700,8 @@ theorem encoderMatrix_apply {κ : Type} (F : Steane713.code.Frame (Fin 1) κ)
 
 theorem hadamard_one_apply (s t : Fin 1 → F2) :
     Clifford.hadamard (0 : Fin 1) s t = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sgn (s 0 * t 0) := by
-  simp only [Clifford.hadamard, Qubit.onSite, Matrix.piKron_apply, Fin.prod_univ_one,
+  simp only [Clifford.hadamard, Qubit.onSite_eq_piKronecker, Matrix.piKronecker_apply,
+      Fin.prod_univ_one,
     Function.update_self, Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
   congr 1
   rcases F2.eq_zero_or_eq_one (s 0) with h | h <;>
@@ -807,7 +832,10 @@ theorem steaneH_isGa {κ : Type} [Fintype κ] [DecidableEq κ]
     {N : Fin 7 → Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} (hN : hCircuit.IsFaultFamily Ψ N) :
     Gadget.IsGa F z 1 (Clifford.hadamard (0 : Fin 1)) (hCircuit.eval N) Ψ.card :=
   isGa_of_realizesGatePauli hCircuit F z hMin distGE_code (hadMat_mul_encoderMatrix F hZ hX z)
-    (fun _ hP => hCircuit_realizesGatePauli hP 1) hN
+    (fun _ hP => transCircuit_realizesGatePauli (V := hadMat) (conj := hConj)
+      (fun P => by rw [GenPauli.weight_eq_card_support, support_hConj,
+        ← GenPauli.weight_eq_card_support])
+      (fun P => ⟨sgn (P.x ⬝ᵥ P.z), fun χ _ => hadMat_mulVec_toMatrix P χ⟩) hP 1) hN
 
 /-- Frames of least weight with the transversal logical operators exist. -/
 theorem exists_frame_transversal :
@@ -989,8 +1017,9 @@ outcome distribution of `C`. -/
 theorem steane_statDist_le {I : Type*} [Fintype I]
     (ν : AdvNoise ((steaneSim C F z).ftNoisy (StripExRec.countBad 1) (steaneSim_correct C F z)
       StripSim.not_countBad_empty) I) {q : ℝ} (hq : 0 ≤ q) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out C.ideal ≤ (n + 2) * (steaneA.choose (1 + 1) * q ^ (1 + 1)) :=
-  StripSim.statDist_out_le (steaneSim_correct C F z) (card_steaneExRec_le (n := n)) ν hq hν
+    totalVariationDistance ν.out C.ideal ≤ (n + 2) * (steaneA.choose (1 + 1) * q ^ (1 + 1)) :=
+  StripSim.totalVariationDistance_out_le (steaneSim_correct C F z) (card_steaneExRec_le (n := n)) ν
+      hq hν
 
 end Steane
 

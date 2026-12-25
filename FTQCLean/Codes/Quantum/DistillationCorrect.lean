@@ -458,7 +458,7 @@ theorem star_gT_mul (a : F2) : star (gT a) * gT a = 1 := by
 theorem transversalT_eq_prod :
     Clifford.transversalT Q15 = Matrix.diagonal fun x => ∏ p, gT (x p) := by
   ext t s
-  rw [Clifford.transversalT, Matrix.piKron_apply, Matrix.diagonal_apply]
+  rw [Clifford.transversalT, Matrix.piKronecker_apply, Matrix.diagonal_apply]
   split_ifs with h
   · subst h
     rfl
@@ -683,11 +683,11 @@ output of the protocol summed over all outcomes is `(1 - q) |T⟩⟨T| + q Z|T�
 `q = failProb ε`: a state of trace `1` (nothing is discarded) whose error is `failProb ε`. -/
 theorem output {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
-    ∑ b, ∑ s, kraus b s * Matrix.piKron (fun _ : Q15 => twirlT ρ) * (kraus b s)ᴴ =
+    ∑ b, ∑ s, kraus b s * Matrix.piKronecker (fun _ : Q15 => twirlT ρ) * (kraus b s)ᴴ =
       ((1 - failProb ε : ℝ) : ℂ) • ketBra magicStateT +
         (failProb ε : ℂ) • ketBra magicStateTPerp := by
   classical
-  have hK : ∀ b s, kraus b s * Matrix.piKron (fun _ : Q15 => twirlT ρ) * (kraus b s)ᴴ =
+  have hK : ∀ b s, kraus b s * Matrix.piKronecker (fun _ : Q15 => twirlT ρ) * (kraus b s)ᴴ =
       ∑ Φ : Finset Q15, (faultWeight (fun _ => ε) Φ : ℂ) •
         ketBra (kraus b s *ᵥ (Pauli.toMatrix (Pauli.ofZ (QRM15.faultVec Φ)) *ᵥ
           magicState (Clifford.transversalT Q15))) := fun b s => by

@@ -755,7 +755,7 @@ theorem passing_support (C D : Set W) (S : W → ℂ)
     (passing_support_image p C D S M ψ t.report h) t.reference t.other t.probes t.bank t.scratch
 
 private theorem slice_contract {S : W → ℂ} {q : Prop} {a : W → ℂ} {j : I}
-    {E : Matrix W W ℂ} (hs : E.IsSupportedOn {j}) (he : a = E *ᵥ S)
+    {E : Matrix W W ℂ} (hs : ManyBody.IsSupportedOn E {j}) (he : a = E *ᵥ S)
     (hq : E ≠ 0 → q) : SelectedSupport p S a ∧ (a ≠ 0 → q) := by
   refine ⟨SelectedSupport.of_site p hs he, fun hn => hq ?_⟩
   intro h
@@ -881,7 +881,7 @@ private theorem preparation_image_support (α : W) (ha : Function.Injective α)
         (selectedSourceRecord p C D ((r, w), bank) q y v x))
     obtain ⟨J, E, hJ, hE, he⟩ := nativeSource_complement_selected_supported p α ha h₀ e hk
       b l K f r q y w v bank
-    refine ⟨ψ r • E, (hE.smul _).mem_siteErrors hJ, ?_⟩
+    refine ⟨ψ r • E, (hE.smul _).mem_weightAtMostOperators hJ, ?_⟩
     rw [Matrix.smul_mulVec]
     simpa only [Submodule.coe_toAddSubgroup] using he ψ
   | inr b =>

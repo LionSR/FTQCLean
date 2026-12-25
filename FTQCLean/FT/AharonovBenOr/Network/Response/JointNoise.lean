@@ -612,7 +612,7 @@ def Book.Accurate (P : Book G S m) (c : Coding Q S) (r : ℕ) (u : Net G J start
     (∀ a, law.rates a ≤ η) →
     ∀ d : Finset (P.Occurrence r u) × Ω → Hardware G (sites m r J),
       IsProbDist (P.measured c r u f law d) ∧
-        statDist (P.measured c r u f law d) (u.expected f) ≤ ε
+        totalVariationDistance (P.measured c r u f law d) (u.expected f) ≤ ε
 
 theorem Book.LocalRule.physical_threshold (h : P.LocalRule c.cut k) (hs : P.Schedule w p)
     (hw : 1 ≤ w) (hp : 1 ≤ p) (hm : 1 ≤ m) (hk : 0 < k)
@@ -724,7 +724,7 @@ theorem Book.Accurate.after [Fintype O] {u : Net G J start B} {f : Wire B Q → 
     {ε q : ℝ} (h : P.Accurate c r u f q ε) (h₀ : 0 ≤ η) (h₁ : η ≤ 1) (hq : η ≤ q)
     (d : Finset (P.Occurrence r u) → PostGate G (sites m r J)) :
     IsProbDist (P.after_law c r u f η d) ∧
-      statDist (P.after_law c r u f η d) (u.expected f) ≤ ε := by
+      totalVariationDistance (P.after_law c r u f η d) (u.expected f) ≤ ε := by
   rw [Book.after_law, independent_eq h₀ h₁]
   exact h Unit (coins _ η h₀ h₁) (fun _ => hq) (fun x => (d x.1).after)
 
@@ -793,7 +793,7 @@ def JointAccuracy [Fintype O] (P : Book G S m) (c : Coding Q S) (r : ℕ)
     (∀ i, law.rates i ≤ q) →
     ∀ d : ∀ F : Finset (P.Occurrence r u), Ω → P.Joint r u ht F,
       IsProbDist (P.jointLaw c r u ht f law d) ∧
-        statDist (P.jointLaw c r u ht f law d) (u.expected f) ≤ ε
+        totalVariationDistance (P.jointLaw c r u ht f law d) (u.expected f) ≤ ε
 
 end Book
 
@@ -842,7 +842,7 @@ theorem JointAccuracy.independent {u : Net G J start B} {ht : (P.compile r u).Ti
     (h₀ : 0 ≤ η) (h₁ : η ≤ 1) (hq : η ≤ q)
     (d : ∀ F : Finset (P.Occurrence r u), P.Joint r u ht F) :
     let out := Network.independent η fun F => P.conditional c r u ht f F (d F)
-    IsProbDist out ∧ statDist out (u.expected f) ≤ ε := by
+    IsProbDist out ∧ totalVariationDistance out (u.expected f) ≤ ε := by
   dsimp only
   rw [independent_eq h₀ h₁]
   exact h Unit (coins _ η h₀ h₁) (fun _ => hq) (fun F _ => d F)

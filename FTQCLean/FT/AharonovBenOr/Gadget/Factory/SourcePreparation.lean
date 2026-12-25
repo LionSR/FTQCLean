@@ -162,7 +162,7 @@ private theorem sourceError_entry (weights : I → (ZMod p)ˣ) (u v a b : W) :
 are nonzero on a single site. -/
 theorem sourceError_supported (weights : I → (ZMod p)ˣ) (u v : W) (J : Finset I)
     (hu : ∀ i ∉ J, u i = 0) (hv : ∀ i ∉ J, v i = 0) :
-    (sourceError p weights u v).IsSupportedOn J := by
+    ManyBody.IsSupportedOn (sourceError p weights u v) J := by
   constructor
   · intro a b ⟨i, hi, hne⟩
     rw [sourceError_entry, ite_eq_right]
@@ -485,7 +485,7 @@ theorem source_accept_supported_of_lt (α : W) (ha : Function.Injective α) (h�
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
     let ks := source.kets p (syndromeTarget C) β
-    ∃ (J : Finset I) (E : Matrix W W ℂ), J.card ≤ 1 ∧ E.IsSupportedOn J ∧
+    ∃ (J : Finset I) (E : Matrix W W ℂ), J.card ≤ 1 ∧ ManyBody.IsSupportedOn E J ∧
       sourceFirst p (polynomialFourierWeights p α ha h₀) D ks.1 ks.2.1 q y =
         E *ᵥ syndromeTarget C := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
@@ -581,7 +581,7 @@ theorem nativeSource_complement_selected_supported (α : W) (ha : Function.Injec
     (f : W) (r : R) (q y w other : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
-    ∃ (J : Finset I) (E : Matrix W W ℂ), J.card ≤ 1 ∧ E.IsSupportedOn J ∧
+    ∃ (J : Finset I) (E : Matrix W W ℂ), J.card ≤ 1 ∧ ManyBody.IsSupportedOn E J ∧
       ∀ ψ : R → ℂ, (fun x =>
         (nativeSourceBranchWithPredicate p R α ha h₀ e (D : Set W) source loc K f *ᵥ ψ)
         (selectedSourceRecord p (C : Set W) (D : Set W) ((r, w), bank) q y other x)) =
@@ -620,20 +620,20 @@ theorem nativeSource_complement_selected_supported (α : W) (ha : Function.Injec
     · cases source with
       | first | second =>
         refine ⟨∅, (A * first other) • (1 : Matrix W W ℂ), by simp,
-          (Matrix.isSupportedOn_one ∅).smul _, ?_⟩
+          (ManyBody.isSupportedOn_one ∅).smul _, ?_⟩
         intro ψ
         funext x
         rw [hrecord, ite_eq_left hf, ite_eq_left hr, Matrix.smul_mulVec, Matrix.one_mulVec]
         change (ψ r * A * S x) * first other = ψ r * ((A * first other) * S x)
         ring
       | spare =>
-        refine ⟨∅, 0, by simp, Matrix.IsSupportedOn.zero _, ?_⟩
+        refine ⟨∅, 0, by simp, ManyBody.IsSupportedOn.zero _, ?_⟩
         intro ψ
         funext x
         rw [Matrix.zero_mulVec, smul_zero]
         exact nativeSource_complement_spare_reject_zero p α ha h₀ e hd loc K ψ f
           r q y w other x bank hr
-  · refine ⟨∅, 0, by simp, Matrix.IsSupportedOn.zero _, ?_⟩
+  · refine ⟨∅, 0, by simp, ManyBody.IsSupportedOn.zero _, ?_⟩
     intro ψ
     funext x
     rw [hrecord, ite_eq_right hf, Matrix.zero_mulVec, smul_zero]
@@ -649,7 +649,7 @@ theorem nativeSource_selected_supported (α : W) (ha : Function.Injective α)
     (f : W) (r : R) (q y w other : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
     let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
-    ∃ (J : Finset I) (E : Matrix W W ℂ), J.card ≤ 1 ∧ E.IsSupportedOn J ∧
+    ∃ (J : Finset I) (E : Matrix W W ℂ), J.card ≤ 1 ∧ ManyBody.IsSupportedOn E J ∧
       ∀ ψ : R → ℂ, (fun x => (nativeSourceBranch p R α ha h₀ e source loc K f *ᵥ ψ)
         (selectedSourceRecord p (C : Set W) (D : Set W) ((r, w), bank) q y other x)) =
           ψ r • (E *ᵥ syndromeTarget C) := by

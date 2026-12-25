@@ -188,7 +188,7 @@ theorem hold_exact [DecidableEq X] : (hold T L).Exact 1 := by
   intro M h
   obtain ⟨A, ha, rfl⟩ := Program.route_act h
   rw [(broadcast T L (waiting T)).exact_all (fun _ => idle_matrix T) _ ha,
-    Matrix.piKron_one, Matrix.submatrix_one_equiv]
+    Matrix.piKronecker_one, Matrix.submatrix_one_equiv]
 
 end
 
@@ -327,7 +327,7 @@ theorem unload_row {M : Matrix Unit X ℂ} (h : (unload T L).act 0 M) :
   choose y hy using fun i => drop_matrix T (hb i)
   refine ⟨L.unpack y, ?_⟩
   ext x j
-  rw [Matrix.submatrix_apply, Matrix.piKron_apply]
+  rw [Matrix.submatrix_apply, Matrix.piKronecker_apply]
   simp only [hy, Matrix.of_apply, delta_product, report]
   change (if y = (flatten L).basis j then (1 : ℂ) else 0) =
     if L.unpack y = j then 1 else 0

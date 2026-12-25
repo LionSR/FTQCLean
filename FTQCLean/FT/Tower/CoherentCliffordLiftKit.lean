@@ -213,7 +213,7 @@ theorem exists_level_statDist_le_of_liftSymp {H : Type*} [NormedAddCommGroup H]
     (hε : 0 < ε) :
     ∃ L₀, ∀ L ≥ L₀, ∀ (N : QNoise (towerS C L) H q₀), N.IsIsometric → N.BathIndep →
       ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀)))
+        totalVariationDistance (outDistQ (readQ (towerS C L)) (N.evolution (initVec _ _ h₀)))
           (C.bornLaw 0) ≤ ε :=
   exists_level_statDist_le_of_liftStab C hC (fun k => liftStab_of_liftSymp _ (hL k)) hq₀ hlt hε
 

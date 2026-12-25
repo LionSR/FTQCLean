@@ -17,7 +17,7 @@ number of Section 8.2 of the paper, and every malignant pair is one of them
 This number is not used for the threshold: a block of a concatenated circuit is the control of one
 `CNOT` and the target of the next, so the order of the figure cannot hold for all rectangles; see
 `FTQCLean.FT.Tower.AGP.MalignantPairs` for the count with one order, and
-`docs/paper-gaps/agp_cnot_exrec_order.tex`.
+`docs/paper-gaps/agp05_cnot_exrec_order.tex`.
 
 An error correction with the ancilla `|+̄⟩` first is the one with `|0̄⟩` first after the exchange
 of the `X` and `Z` pictures; the locations of `AGP.UE` are named by their position in time.

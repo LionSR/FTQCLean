@@ -69,9 +69,9 @@ theorem errorSpan_le_filter {ψ : Ket} (hψ : ψ ∈ code.codeSpace) :
   rintro _ ⟨P, hP, rfl⟩
   exact StabCode.toMatrix_mulVec_mem_errorSpace hP hψ
 
-theorem local_act_mem {A : Matrix Word Word ℂ} {i : Wire} (h : A.IsSupportedOn {i})
+theorem local_act_mem {A : Matrix Word Word ℂ} {i : Wire} (h : ManyBody.IsSupportedOn A {i})
     (ψ : Ket) : A *ᵥ ψ ∈ errorSpan ψ := by
-  have hA := h.mem_siteErrors (show ({i} : Finset Wire).card ≤ 1 by simp)
+  have hA := h.mem_weightAtMostOperators (show ({i} : Finset Wire).card ≤ 1 by simp)
   rw [← Pauli.span_toMatrix_weight_le] at hA
   clear h
   induction hA using Submodule.span_induction with
@@ -173,11 +173,11 @@ noncomputable def afterPair (a : Axis) (m : Word) (i : Wire) (F : Matrix Cell Ce
 /-- Even a coherent two-qubit CNOT fault induces a single matrix on the *specified*
 data site for a fixed raw record. The same matrix works on every logical input. -/
 theorem pair_effective (a : Axis) (m : Word) (i : Wire) (F : Matrix Cell Cell ℂ) :
-    ∃ K : Matrix Word Word ℂ, K.IsSupportedOn {i} ∧
+    ∃ K : Matrix Word Word ℂ, ManyBody.IsSupportedOn K {i} ∧
       ∀ ψ ∈ code.codeSpace, afterPair a m i F ψ (ancilla a) = K *ᵥ ψ := by
   choose A hA h using read_pair_product (ancilla a) i F
   refine ⟨∑ y, bra a m y • A y, ?_, ?_⟩
-  · exact (supportedOperators (fun _ : Wire => F2) {i}).sum_mem fun y _ => (hA y).smul _
+  · exact (ManyBody.supportedOperators (fun _ : Wire => F2) {i}).sum_mem fun y _ => (hA y).smul _
   · intro ψ hψ
     simp only [afterPair, gate_clean a hψ, cells_product, measure, h, Matrix.sum_mulVec,
       Matrix.smul_mulVec]
@@ -199,7 +199,7 @@ inductive FaultSite
   | readout (onAncilla : Bool) (i : Wire)
   deriving DecidableEq, Fintype
 
-def Local (i : Wire) := {A : Matrix Word Word ℂ // A.IsSupportedOn {i}}
+def Local (i : Wire) := {A : Matrix Word Word ℂ // ManyBody.IsSupportedOn A {i}}
 
 def FaultSite.Error : FaultSite → Type
   | .factory l => l.Error

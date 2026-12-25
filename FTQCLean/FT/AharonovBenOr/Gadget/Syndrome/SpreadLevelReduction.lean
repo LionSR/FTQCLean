@@ -1003,10 +1003,11 @@ theorem levelReduces (hdet : P.IsDeterministic pk op mk) (I : Type*) [Fintype I]
 theorem statDist_out_le (hdet : P.IsDeterministic pk op mk) {I : Type*} [Fintype I] {A : ℕ}
     (hA : ExRecSizeLE Le Lp L₁ L₂ Lm A) {q : ℝ} (hq : 0 ≤ q)
     (ν : AdvNoise (P.ftCircuit pk op mk hdet) I) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (pointDistOn 0) ≤ (2 * m + n) * (A.choose (P.F + 1) * q ^ (P.F + 1)) := by
+    totalVariationDistance ν.out (pointDistOn 0) ≤ (2 * m + n) * (A.choose (P.F + 1) * q ^ (P.F +
+        1)) := by
   obtain ⟨ν', hout, hrate⟩ := P.levelReduces pk op mk hdet I hA hq ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   rw [MBLoc.card_eq] at h
   exact_mod_cast h
 

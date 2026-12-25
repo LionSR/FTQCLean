@@ -219,11 +219,11 @@ theorem transversalOp_permMat_mul_cosetEnc {ι lam : Type} [Fintype ι] [Decidab
     {U : (lam → F2) →+ (ι → F2)} {c : ℂ} {enc : Matrix (ι → F2) (lam → F2) ℂ}
     (henc : ∀ x l, enc x l = c * if x + U l ∈ S then 1 else 0)
     (h1 : Minv * M = 1) (h2 : M * Minv = 1) :
-    transversalOp (X := fun _ : ι => F2) (fun _ => permMat M F2) * piKron (fun _ : J => enc) =
-      piKron (fun _ : J => enc) * permMat M (lam → F2) := by
+    transversalOp (X := fun _ : ι => F2) (fun _ => permMat M F2) * piKronecker (fun _ : J => enc) =
+      piKronecker (fun _ : J => enc) * permMat M (lam → F2) := by
   rw [transversalOp_permMat]
   ext x l
-  rw [permMat_mul_apply h1 h2, mul_permMat_apply, piKron_apply, piKron_apply]
+  rw [permMat_mul_apply h1 h2, mul_permMat_apply, piKronecker_apply, piKronecker_apply]
   simp only [henc]
   rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_boole, Finset.prod_boole]
   set w : J → ι → F2 := x + blkLin M (fun b => U (l b))
@@ -285,10 +285,10 @@ theorem contractExcept_smul (p : J) (c : J → ℂ) (κ : J → Y → ℂ) :
 `(⨂_{a ≠ p} ⟨κ a|) (⨂ a, A a) = A p (⨂_{a ≠ p} ⟨κ a A a|)`. -/
 theorem contractExcept_mul_piKron [Fintype Y] {Z : Type*} [Fintype Z] [DecidableEq Z] (p : J)
     (κ : J → Y → ℂ) (A : J → Matrix Y Z ℂ) :
-    contractExcept p κ * Matrix.piKron A = A p * contractExcept p (fun a => κ a ᵥ* A a) := by
+    contractExcept p κ * Matrix.piKronecker A = A p * contractExcept p (fun a => κ a ᵥ* A a) := by
   ext x τ
   rw [Matrix.mul_apply, Matrix.mul_apply]
-  simp only [contractExcept_apply, Matrix.piKron_apply, ← Finset.prod_mul_distrib]
+  simp only [contractExcept_apply, Matrix.piKronecker_apply, ← Finset.prod_mul_distrib]
   rw [← Fintype.prod_sum (fun a y => (if a = p then (if y = x then 1 else 0) else κ a y) *
     A a y (τ a))]
   have hp : ∀ y, (∏ a, if a = p then (if τ a = y then (1 : ℂ) else 0) else (κ a ᵥ* A a) (τ a)) =
@@ -331,7 +331,7 @@ variable (D : IdealDecoder C t L)
 `K E enc` is a multiple of `⟨l|` when `K` satisfies the MCP for `|l⟩⟨l|`. -/
 theorem IsFTMeas.row_eq [Nonempty L] {l : L} {O : Type*} {K : Matrix O (∀ i, X i) ℂ} {s : ℕ}
     (hK : D.IsFTMeas (Matrix.single l l 1) K s) (ρ : O) {f : ℕ} (hf : f + s ≤ t)
-    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X f) :
+    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ ManyBody.weightAtMostOperators X f) :
     K ρ ᵥ* (E * D.enc.toMatrix) = (K * E * D.enc.toMatrix) ρ l • (Pi.single l 1 : L → ℂ) := by
   have hPl : (Matrix.single l l (1 : ℂ)) * Matrix.single l l 1 = Matrix.single l l 1 := by
     rw [Matrix.single_mul_single_same, mul_one]
@@ -360,7 +360,8 @@ theorem contractExcept_mul_blockEnc [Nonempty L] (p : J) {O : Type*} {l : J → 
     (hK : ∀ a, a ≠ p → D.IsFTMeas (Matrix.single (l a) (l a) 1) (K a) (sM a)) (ρ : J → O)
     {f : ℕ} (hf : ∀ a, a ≠ p → f + sM a ≤ t)
     {W : Matrix (J → ∀ i, X i) (J → ∀ i, X i) ℂ} (hW : W ∈ blockErrors X (fun _ : J => f)) :
-    ∃ F ∈ siteErrors X f, contractExcept p (fun a => K a (ρ a)) * W * blockEnc D.enc J =
+    ∃ F ∈ ManyBody.weightAtMostOperators X f, contractExcept p (fun a => K a (ρ a)) * W * blockEnc
+        D.enc J =
       F * D.enc.toMatrix * contractExcept p (fun a => (Pi.single (l a) 1 : L → ℂ)) := by
   induction hW using Submodule.span_induction with
   | mem M hM =>
@@ -372,7 +373,7 @@ theorem contractExcept_mul_blockEnc [Nonempty L] (p : J) {O : Type*} {l : J → 
       rw [(hK a ha).row_eq D (ρ a) (hf a ha) (hE a)]
       simp only [c, ite_eq_right ha]
     refine ⟨(∏ a, if a = p then 1 else c a) • E p, Submodule.smul_mem _ _ (hE p), ?_⟩
-    rw [blockEnc, Matrix.mul_assoc, Matrix.piKron_mul, contractExcept_mul_piKron, hrows,
+    rw [blockEnc, Matrix.mul_assoc, Matrix.piKronecker_mul, contractExcept_mul_piKron, hrows,
       contractExcept_smul, Matrix.mul_smul, Matrix.smul_mul, Matrix.smul_mul]
   | zero => exact ⟨0, zero_mem _, by simp⟩
   | add M N _ _ hM hN =>
@@ -395,14 +396,15 @@ errors are not summed over the blocks. -/
 def IsBlockToOneLocal (op : Matrix (∀ i, X i) (J → ∀ i, X i) ℂ) (M : Matrix L (J → L) ℂ)
     (e : J → ℕ) (s : ℕ) : Prop :=
   ∀ r : J → ℕ, (∀ a, r a + e a ≤ t) → ∑ a, e a + s ≤ t → ∀ E ∈ blockErrors X r,
-    ∃ F ∈ siteErrors X (∑ a, e a + s), op * E * blockEnc D.enc J = F * D.enc.toMatrix * M
+    ∃ F ∈ ManyBody.weightAtMostOperators X (∑ a, e a + s), op * E * blockEnc D.enc J = F *
+        D.enc.toMatrix * M
 
 /-- **EC on every block, then a gadget to one block**: the composite tolerates per-block input
 errors. -/
 theorem IsBlockToOne.isBlockToOneLocal_ec [Nonempty L] {op : Matrix (∀ i, X i) (J → ∀ i, X i) ℂ}
     {M : Matrix L (J → L) ℂ} {s : ℕ} (hD : D.IsBlockToOne op M s)
     {ec : J → Matrix (∀ i, X i) (∀ i, X i) ℂ} {e : J → ℕ} (hec : ∀ a, D.IsFTEC (ec a) (e a)) :
-    D.IsBlockToOneLocal (op * Matrix.piKron ec) M e s := by
+    D.IsBlockToOneLocal (op * Matrix.piKronecker ec) M e s := by
   intro r hr hs E hE
   obtain ⟨W, hW, hWe⟩ := D.piKron_ec_mul_blockEnc hec hr hE
   obtain ⟨F, hF, hFe⟩ := hD e hs W hW
@@ -427,7 +429,7 @@ theorem isBlockToOne_contract_gate [Nonempty L] (p : J) {U : Matrix (J → L) (J
       (Finset.mem_erase.2 ⟨ha, Finset.mem_univ a⟩)
     omega
   obtain ⟨F, hF, hFe⟩ := D.contractExcept_mul_blockEnc p hK ρ hf hW
-  refine ⟨F, siteErrors_mono (by omega) hF, ?_⟩
+  refine ⟨F, ManyBody.weightAtMostOperators_mono (by omega) hF, ?_⟩
   rw [Matrix.mul_assoc _ G, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc G, hWe,
     ← Matrix.mul_assoc, ← Matrix.mul_assoc, hFe]
   simp only [Matrix.mul_assoc]
@@ -461,7 +463,7 @@ theorem distillOp_mul_blockEnc_local [Nonempty L] {O : Type} (S : J → D.TeleSl
     (hD : D.IsBlockToOneLocal Dop Mdec e sD)
     {rM : J → ℕ} {WM : Matrix (J → ∀ i, X i) (J → ∀ i, X i) ℂ} (hWM : WM ∈ blockErrors X rM)
     (hblk : ∀ j, rP j + rM j + (S j).faults + e j ≤ t) (hsum : ∑ j, e j + sD ≤ t) :
-    ∃ G ∈ siteErrors X (∑ j, e j + sD),
+    ∃ G ∈ ManyBody.weightAtMostOperators X (∑ j, e j + sD),
       distillOp S ΨP Dop * WM * blockEnc D.enc J =
         G * D.enc.toMatrix * distillLogical S xP Mdec := by
   have hrP : ∀ j, rP j ≤ t := fun j => by
@@ -484,15 +486,16 @@ theorem distillOp_mul_blockEnc_local [Nonempty L] {O : Type} (S : J → D.TeleSl
   obtain ⟨G, hG, hGe⟩ := hD g hg hsum F hF
   refine ⟨G, hG, ?_⟩
   calc distillOp S ((WP * blockEnc D.enc J) *ᵥ xP) Dop * WM * blockEnc D.enc J
-      = Dop * (Matrix.piKron (fun j => (S j).op) * (zipPairs ((WP * blockEnc D.enc J) *ᵥ xP) *
+      = Dop * (Matrix.piKronecker (fun j => (S j).op) * (zipPairs ((WP * blockEnc D.enc J) *ᵥ xP) *
           (WM * blockEnc D.enc J))) := by
         simp only [distillOp, Matrix.mul_assoc]
-    _ = Dop * (Matrix.piKron (fun j => (S j).op) * W *
-          Matrix.piKron (fun _ : J => Matrix.piKron fun _ : Fin 2 => D.enc.toMatrix)) *
+    _ = Dop * (Matrix.piKronecker (fun j => (S j).op) * W *
+          Matrix.piKronecker (fun _ : J => Matrix.piKronecker fun _ : Fin 2 => D.enc.toMatrix)) *
           zipPairs xP := by
         rw [blockEnc, hzip]
         simp only [Matrix.mul_assoc]
-    _ = Dop * F * blockEnc D.enc J * (Matrix.piKron (fun j => (S j).logical) * zipPairs xP) := by
+    _ = Dop * F * blockEnc D.enc J * (Matrix.piKronecker (fun j => (S j).logical) * zipPairs xP) :=
+        by
         rw [hFe, blockEnc]
         simp only [Matrix.mul_assoc]
     _ = G * D.enc.toMatrix * distillLogical S xP Mdec := by
@@ -511,10 +514,10 @@ theorem distillOp_isFTPrep_local [Nonempty L] {O : Type} (S : J → D.TeleSlot O
     (hD : D.IsBlockToOneLocal Dop Mdec e sD) {ec : J → Matrix (∀ i, X i) (∀ i, X i) ℂ}
     {e₂ : J → ℕ} (hec : ∀ j, D.IsFTEC (ec j) (e₂ j)) (Ψin : (J → ∀ i, X i) → ℂ)
     {V : Submodule ℂ ((J → L) → ℂ)}
-    (hV : ∀ k, (D.blockDec J).op k *ᵥ (Matrix.piKron ec *ᵥ Ψin) ∈ V) {m : L → ℂ}
+    (hV : ∀ k, (D.blockDec J).op k *ᵥ (Matrix.piKronecker ec *ᵥ Ψin) ∈ V) {m : L → ℂ}
     (hm : ∀ y ∈ V, ∃ c : ℂ, distillLogical S xP Mdec *ᵥ y = c • m)
     (hblk : ∀ j, rP j + e₂ j + (S j).faults + e j ≤ t) (hsum : ∑ j, e j + sD ≤ t) :
-    D.IsFTPrep m (distillOp S ΨP Dop *ᵥ (Matrix.piKron ec *ᵥ Ψin)) (∑ j, e j + sD) := by
+    D.IsFTPrep m (distillOp S ΨP Dop *ᵥ (Matrix.piKronecker ec *ᵥ Ψin)) (∑ j, e j + sD) := by
   refine distillOp_isFTPrep_of_mul_blockEnc S hec (fun j => ?_) (fun E hE =>
     distillOp_mul_blockEnc_local S hP hD (piKron_mem_blockErrors hE) hblk hsum) Ψin hV hm
   have := hblk j
@@ -544,8 +547,8 @@ theorem transversalOp_permMat_mul_encoder {L : C.toStabCode.LogicalFrame lam}
     (hv : ∀ j, L.zbar j = Pauli.ofZ (v j)) (z : L.ZeroState) {J : Type} [Fintype J]
     [DecidableEq J] {M Minv : Matrix J J F2} (h1 : Minv * M = 1) (h2 : M * Minv = 1) :
     QCode.transversalOp (X := fun _ : ι => F2) (fun _ => permMat M F2) *
-        piKron (fun _ : J => L.encoderMatrix z) =
-      piKron (fun _ : J => L.encoderMatrix z) * permMat M (lam → F2) :=
+        piKronecker (fun _ : J => L.encoderMatrix z) =
+      piKronecker (fun _ : J => L.encoderMatrix z) * permMat M (lam → F2) :=
   transversalOp_permMat_mul_cosetEnc (encoderMatrix_apply hu hv z) h1 h2
 
 /-- **A faulty transversal CNOT circuit of a CSS code is a fault-tolerant gate on the blocks**

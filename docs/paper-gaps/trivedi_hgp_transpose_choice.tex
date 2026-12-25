@@ -1,0 +1,40 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The second code of the quantum expander construction}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Hypergraph product notes, \S3.1 take $C_A = C$ and $C_B = C^{T}$, the code
+checked by $H^{T}$, and claim $k_Q = k^2$. When $H$ has independent rows,
+$\dim C^{T} = 0$, and by the notes' Proposition~2.3 this product encodes
+$k\cdot 0 + 0\cdot k = 0$ qubits. The same section gives $n_Q = 2n(n-k)$
+qubits; for the product of $C$ with itself the count is $n^2 + (n-k)^2$.
+
+\section{The statement formalized}
+The quantum expander code is the hypergraph product of $C$ with itself,
+which is also the setting of Lemma~3.1. It has $n^2+(n-k)^2$ qubits, encodes
+$k^2$ qubits and has distance at least $d$. The printed choice is formalized
+separately, with $k_Q = 0$.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{CSSCode.numLogical_hgp_transpose_eq_zero},
+\leanid{CSSCode.hgp_self_of_linearIndependent},
+\leanid{CSSCode.exists_hgp_tannerCode}.
+
+\begin{thebibliography}{1}
+\bibitem{T7038}
+R. Trivedi.
+\emph{NAT7038: High rate codes}.
+Course notes, Winter 2026 (local copy: \texttt{References/Trivedi/NAT7038}).
+\end{thebibliography}
+\end{document}

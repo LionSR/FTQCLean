@@ -48,7 +48,7 @@ theorem batch_spot {G : Alphabet Σp} {L : Layout Σp X} {M : Layout Σp Y}
     {F : I → Matrix Y X ℂ} (hf : ∀ i, (F i)ᴴ * F i = 1) (hp : ∀ i, (P i).Line (F i))
     {S : Set (Matrix (I → Y) (I → X) ℂ)} (h : b.program.Spot S) :
     ∃ j, ∀ φ ∈ S, ∀ U T : Matrix (I → X) J ℂ,
-      T ∈ Window {j} U → φ * T ∈ Window {j} (Matrix.piKron F * U) := by
+      T ∈ Window {j} U → φ * T ∈ Window {j} (Matrix.piKronecker F * U) := by
   obtain ⟨j, S', _, h⟩ := hb.spot S h
   refine ⟨j, fun φ hφ U T hT => ?_⟩
   obtain ⟨a, ha, _, rfl⟩ := h φ hφ
@@ -80,14 +80,14 @@ variable [Nonempty I] (L : Layout (fieldPorts p) X) [Occupied L]
 omit [Fintype X] in
 theorem delay_exact (n : ℕ) : (delay L I n).Exact (1 : Matrix (I → X) (I → X) ℂ) := by
   have := (delayBank L I n).exact_all fun _ => wait_exact _ (hold_exact L) n
-  rwa [Matrix.piKron_one] at this
+  rwa [Matrix.piKronecker_one] at this
 
 theorem delay_spot {n : ℕ} {S : Set (Matrix (I → X) (I → X) ℂ)} (h : (delay L I n).Spot S) :
     ∃ j, ∀ φ ∈ S, ∀ U : Matrix (I → X) J ℂ, φ * U ∈ Window {j} U := by
   obtain ⟨j, h⟩ := batch_spot (J := J) (b := delayBank L I n) (Program.Batch.assemble_local _ _)
     (F := fun _ => 1) (by simp) (fun _ => (wait_exact _ (hold_exact L) n).line) h
   refine ⟨j, fun φ hφ U => ?_⟩
-  simpa only [Matrix.piKron_one, Matrix.one_mul] using h φ hφ U U (window_unit _ _)
+  simpa only [Matrix.piKronecker_one, Matrix.one_mul] using h φ hφ U U (window_unit _ _)
 
 omit [DecidableEq X] [Fintype Y] [DecidableEq Y] [Nonempty I] [Occupied L] [Occupied M] in
 theorem attach_mul (C : Matrix (I → X) (I → X) ℂ) (D : Matrix (I → Y) Unit ℂ)
@@ -432,7 +432,7 @@ theorem window_invariant {U A : Matrix Wd J ℂ} {s : Finset I} (hA : A ∈ Wind
     obtain ⟨E, hE, rfl⟩ := hA
     rw [Matrix.mul_apply, Matrix.mul_apply, ← Equiv.sum_comp (Equiv.addRight c)]
     refine sum_congr rfl fun y _ => ?_
-    rw [Equiv.coe_addRight, hU y c hc, Matrix.piKron_apply, Matrix.piKron_apply]
+    rw [Equiv.coe_addRight, hU y c hc, Matrix.piKronecker_apply, Matrix.piKronecker_apply]
     congr 1
     refine prod_congr rfl fun i _ => ?_
     by_cases hi : i ∈ s

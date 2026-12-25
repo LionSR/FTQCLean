@@ -52,7 +52,9 @@ def checkMatrix : Matrix (Fin 2) (Fin 5) GF4 :=
   !![0, 1, 1, 1, 1;
      1, 0, 1, ω, ω ^ 2]
 
-/-- The [5,3,3] Hamming code over `GF4`: the words annihilated by the matrix (4.15). -/
+/-- The [5,3,3] Hamming code over `GF4`: the words annihilated by the matrix (4.15).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/q-ary_hamming> -/
 def code : LinearCode GF4 (Fin 5) :=
   LinearCode.ofCheck checkMatrix
 

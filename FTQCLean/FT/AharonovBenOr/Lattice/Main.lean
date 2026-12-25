@@ -63,7 +63,7 @@ theorem Simulates.statDist_advNoise {X A B A' B' : Ports} {J I : Type} [Decidabl
     (h : Simulates u R p q z N p' q' load read η ε) (x : Wire A X) {O : Type} [Fintype O]
     [DecidableEq O] (f : Wire B X → O) {Ω : Type} [Fintype Ω]
     (ν : AdvNoise (z.noisyCircuit (load x) (f ∘ read)) Ω) (hν : ∀ l, ν.rate l ≤ η) :
-    statDist ν.out (expected u x f) ≤ ε :=
+    totalVariationDistance ν.out (expected u x f) ≤ ε :=
   (h.robust x O f).1.statDist_advNoise ν hν
 
 /-- The simulations of Theorem 15 tolerate exponentially decaying correlations: a fault path has
@@ -78,7 +78,7 @@ theorem Simulates.statDist_correlatedNoise {X A B A' B' : Ports} {J I : Type} [D
     [DecidableEq O] (f : Wire B X → O) {Ω : Type} [Fintype Ω] {r : z.net.Live → ℝ}
     (ν : CorrelatedNoise (z.noisyCircuit (load x) (f ∘ read)) Ω c r) (h₀ : ∀ l, 0 ≤ r l)
     (h₁ : ∀ l, r l ≤ 1) (hr : ∀ l, r l ≤ η) :
-    statDist ν.out (expected u x f) ≤ (2 * c + 1) * ε :=
+    totalVariationDistance ν.out (expected u x f) ≤ (2 * c + 1) * ε :=
   (h.robust x O f).1.statDist_correlatedNoise (expected_dist u x f) ν h₀ h₁ hr
 
 /-- The gates of the lattice have at most `spread V` output sites. -/
@@ -109,7 +109,7 @@ theorem Simulates.statDist_onWires {X A B A' B' : Ports} {J I : Type} [Decidable
     (hE : ∀ j g b, (E j g b).IsTP) {δ : ℝ} (h₀ : 0 ≤ δ) (hδ : spread V * δ < η)
     (hd : ∀ j g b, IndependentNoise.diamondNorm ((E j g b).map - LinearMap.id) ≤ δ) :
     let out := z.net.noisy (PostGate.onWires E hE).after (density (load x)) (f ∘ read)
-    IsProbDist out ∧ statDist out (expected u x f) ≤ ε :=
+    IsProbDist out ∧ totalVariationDistance out (expected u x f) ≤ ε :=
   (h.robust x O f).2 _ (by positivity) hδ _
     ((PostGate.onWires_within hE h₀ hd (output_card_le_spread V d)).close (by positivity))
 

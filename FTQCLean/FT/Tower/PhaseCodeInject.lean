@@ -90,7 +90,7 @@ theorem inj_statDist_le_of_advNoise {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX
     (ν : AdvNoise ((bot (jlevel M n).lv).anoisy A.C.readout
       (bot_good (jgood_level M n).ug)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist ν.out A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
+    totalVariationDistance ν.out A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
       (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ n)) +
         #M.R * (100 * failBound 51 1 pZ pX) := by
   set R := reduction (jlevel M n).lv (jgood_level M n).ug
@@ -109,7 +109,7 @@ theorem inj_statDist_le {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (ν : AdvNoise ((bot (jlevel M n).lv).pnoisy A.C.readout
       (bot_good (jgood_level M n).ug)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist ν.out A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
+    totalVariationDistance ν.out A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
       (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ n)) +
         #M.R * (100 * failBound 51 1 pZ pX) := by
   have h := inj_statDist_le_of_advNoise M hZ hX hreg n (PBot.advOf _ _ ν) hν
@@ -145,7 +145,7 @@ theorem word_inj_statDist_le (g : Fin k → CTGate ι) (ψ : (ι → F2) → ℂ
     (ν : AdvNoise ((wbot g ψ hψ n).pnoisy (ucirc g ψ hψ).withWaits.C.readout
       (wbot_good g ψ hψ n)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
-    statDist ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤
+    totalVariationDistance ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤
       (9 * k + 2 * Fintype.card ι) * (BS5Tower.towerThreshold *
         (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ n)) +
         (3 * k + Fintype.card ι) * (100 * failBound 51 1 pZ pX) := by
@@ -248,7 +248,7 @@ omit [DecidableEq K] in
 distribution of the bottom with noisy encoders is within `∑_{e ∈ E} rate e` of that of the
 bottom with the ideal encoded input under the same faults. -/
 theorem statDist_enoisy_le (ν : AdvNoise (enoisy out b hg E) I) :
-    statDist ν.out (bottomOf out b hg E ν).out ≤ ∑ e, ν.rate (Sum.inr e) := by
+    totalVariationDistance ν.out (bottomOf out b hg E ν).out ≤ ∑ e, ν.rate (Sum.inr e) := by
   classical
   set bad : I → Prop := fun i => ∃ e, Sum.inr e ∈ ν.path i
   have hgood : ∀ i, ¬ bad i → (enoisy out b hg E).out (ν.real i) =
@@ -262,8 +262,9 @@ theorem statDist_enoisy_le (ν : AdvNoise (enoisy out b hg E) I) :
     (enoisy out b hg E).isProbDist_out _
   have hpd' : ∀ i, IsProbDist ((b.pnoisy out hg).out ((bottomOf out b hg E ν).real i)) :=
     fun i => (b.pnoisy out hg).isProbDist_out _
-  have step1 : statDist ν.out (bottomOf out b hg E ν).out ≤ ∑ i with bad i, ν.w i := by
-    unfold statDist AdvNoise.out
+  have step1 : totalVariationDistance ν.out (bottomOf out b hg E ν).out ≤ ∑ i with bad i, ν.w i :=
+      by
+    simp only [totalVariationDistance_eq_half_mul]; unfold AdvNoise.out
     have e1 : ∀ x, |∑ i, ν.w i * (enoisy out b hg E).out (ν.real i) x -
         ∑ i, ν.w i * (b.pnoisy out hg).out ((bottomOf out b hg E ν).real i) x| ≤
         ∑ i with bad i, ν.w i * |(enoisy out b hg E).out (ν.real i) x -
@@ -282,9 +283,9 @@ theorem statDist_enoisy_le (ν : AdvNoise (enoisy out b hg E) I) :
           (b.pnoisy out hg).out ((bottomOf out b hg E ν).real i) x| := by
           gcongr with x
           exact e1 x
-      _ = ∑ i with bad i, ν.w i * statDist ((enoisy out b hg E).out (ν.real i))
+      _ = ∑ i with bad i, ν.w i * totalVariationDistance ((enoisy out b hg E).out (ν.real i))
           ((b.pnoisy out hg).out ((bottomOf out b hg E ν).real i)) := by
-          unfold statDist
+          simp only [totalVariationDistance_eq_half_mul]
           rw [Finset.sum_comm, Finset.mul_sum]
           refine Finset.sum_congr rfl fun i _ => ?_
           rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
@@ -293,7 +294,7 @@ theorem statDist_enoisy_le (ν : AdvNoise (enoisy out b hg E) I) :
       _ ≤ ∑ i with bad i, ν.w i * 1 := by
           gcongr with i hi
           · exact ν.w_nonneg i
-          · exact statDist_le_one (hpd i) (hpd' i)
+          · exact totalVariationDistance_le_one (hpd i) (hpd' i)
       _ = ∑ i with bad i, ν.w i := by simp
   refine step1.trans ?_
   calc ∑ i with bad i, ν.w i ≤ ∑ e, ∑ i with Sum.inr e ∈ ν.path i, ν.w i := by
@@ -336,14 +337,15 @@ theorem word_inj_enc_statDist_le (g : Fin k → CTGate ι) (ψ : (ι → F2) →
     (ν : AdvNoise (enoisy (ucirc g ψ hψ).withWaits.C.readout (wbot g ψ hψ n)
       (wbot_good g ψ hψ n) E) I)
     (hν : ∀ x, ν.rate (Sum.inl x) ≤ biasedRate pZ pX x) :
-    statDist ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤
+    totalVariationDistance ν.out (fun y => ‖word g ψ y‖ ^ 2) ≤
       (9 * k + 2 * Fintype.card ι) * (BS5Tower.towerThreshold *
         (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ n)) +
         (3 * k + Fintype.card ι) * (100 * failBound 51 1 pZ pX) +
         ∑ e, ν.rate (Sum.inr e) := by
   have h1 := statDist_enoisy_le _ _ _ E ν
   have h2 := word_inj_statDist_le g ψ hψ hZ hX hreg n (bottomOf _ _ _ E ν) hν
-  have h3 := statDist_triangle ν.out (bottomOf _ _ _ E ν).out (fun y => ‖word g ψ y‖ ^ 2)
+  have h3 := totalVariationDistance_triangle ν.out (bottomOf _ _ _ E ν).out (fun y => ‖word g ψ y‖ ^
+      2)
   linarith
 
 /-- **The hypotheses are satisfiable at a phase rate above the threshold of the `[[25, 1, 5]]`

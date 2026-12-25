@@ -66,7 +66,7 @@ theorem fair_window {φ U : Matrix (I → κ × κ) Unit ℂ} (hU : Fair C ∅ U
         intro i hi
         by_contra hn
         refine hz ?_
-        rw [Matrix.piKron_apply, prod_eq_zero (mem_univ i) (by
+        rw [Matrix.piKronecker_apply, prod_eq_zero (mem_univ i) (by
           rw [hE i hi, Matrix.one_apply_ne hn]), zero_mul]
       refine (hU.1 z (right_ne_zero_of_mul hz)).imp ?_ ?_ <;>
         exact fun ⟨c, hc, ha⟩ => ⟨c, hc, fun i hi =>
@@ -78,7 +78,7 @@ theorem fair_window {φ U : Matrix (I → κ × κ) Unit ℂ} (hU : Fair C ∅ U
     refine sum_congr rfl fun z _ => ?_
     rw [show U (e z) () = U z () from hU.2 d hd (by simp) z]
     congr 1
-    rw [Matrix.piKron_apply, Matrix.piKron_apply]
+    rw [Matrix.piKronecker_apply, Matrix.piKronecker_apply]
     refine prod_congr rfl fun i _ => ?_
     by_cases hi : i ∈ s
     · simp [he, hs i hi]
@@ -220,13 +220,14 @@ theorem couple_pull (s : Finset I) :
     ∃ (β : Type) (_ : Fintype β) (G : β → Matrix (I → κ × κ × κ) (I → κ × κ × κ) ℂ),
       (∀ b, Aligned s (G b)) ∧ (∀ R, (coupling p I).pull R = ∑ b, (G b)ᴴ * R * G b) ∧
         ∀ y : I → Matrix (κ × κ × κ) (κ × κ × κ) ℂ,
-          (coupling p I).pull (Matrix.piKron y) = Matrix.piKron fun i => Stepᴴ * y i * Step := by
+          (coupling p I).pull (Matrix.piKronecker y) = Matrix.piKronecker fun i => Stepᴴ * y i *
+              Step := by
   obtain ⟨β, _, G, hG, hr, -⟩ := (coupling p I).pull_ops
   refine ⟨β, inferInstance, G, fun b u v h i _ => ?_, hr, ?_⟩
   · obtain ⟨c, hc⟩ := (apply_moves (k := 0) ((cell p).pair (duo p)) (sumTwo p)
       (1 : Matrix (I → κ × κ × κ) (I → κ × κ × κ) ℂ)).line (hG b)
     rw [Matrix.mul_one, Matrix.mul_one] at hc
-    rw [hc, Matrix.smul_apply, Matrix.piKron_apply] at h
+    rw [hc, Matrix.smul_apply, Matrix.piKronecker_apply] at h
     by_contra hn
     refine h ?_
     rw [prod_eq_zero (mem_univ i) (by rw [fwd, ite_eq_right hn]), smul_zero]
@@ -238,7 +239,7 @@ theorem couple_hit {K} (hK : (coupling p I).Hit K) :
     ∃ j, ∃ (β : Type) (_ : Fintype β) (G : β → Matrix (I → κ × κ × κ) (I → κ × κ × κ) ℂ),
       (∀ b, Aligned {j} (G b)) ∧ (∀ R, K R = ∑ b, (G b)ᴴ * R * G b) ∧
         ∀ y : I → Matrix (κ × κ × κ) (κ × κ × κ) ℂ, y j = 1 →
-          K (Matrix.piKron y) = Matrix.piKron fun i => Stepᴴ * y i * Step := by
+          K (Matrix.piKronecker y) = Matrix.piKronecker fun i => Stepᴴ * y i * Step := by
   obtain ⟨S, hS, β, _, G, hG, hr, h1⟩ := hK.ops
   obtain ⟨j, S', -, hj⟩ := (Program.Batch.assemble_local (t := (reversible _ (sumTwo p)).time)
     (fun _ : I => reversible ((cell p).pair (duo p)) (sumTwo p)) fun _ => rfl).spot S hS
@@ -246,13 +247,14 @@ theorem couple_hit {K} (hK : (coupling p I).Hit K) :
   · obtain ⟨a, ha, -, h'⟩ := hj _ (hG b)
     obtain ⟨c, hc⟩ := reversible_line _ _ _ (ha i fun h => hi (mem_singleton.mpr h))
     by_contra hn
-    rw [h', Matrix.piKron_apply] at h
+    rw [h', Matrix.piKronecker_apply] at h
     refine h (prod_eq_zero (mem_univ i) ?_)
     rw [hc, Matrix.smul_apply, fwd, ite_eq_right hn, smul_zero]
   have hu : Step * Stepᴴ = 1 := mul_eq_one_comm.mp (forward_gram _)
-  have hc (b : β) : Matrix.piKron y * G b = G b * Matrix.piKron fun i => Stepᴴ * y i * Step := by
+  have hc (b : β) : Matrix.piKronecker y * G b = G b * Matrix.piKronecker fun i => Stepᴴ * y i *
+      Step := by
     obtain ⟨a, ha, -, h'⟩ := hj _ (hG b)
-    rw [h', Matrix.piKron_mul, Matrix.piKron_mul]
+    rw [h', Matrix.piKronecker_mul, Matrix.piKronecker_mul]
     congr 1
     funext i
     by_cases hi : i = j
@@ -260,7 +262,7 @@ theorem couple_hit {K} (hK : (coupling p I).Hit K) :
     obtain ⟨c, hc⟩ := reversible_line _ _ _ (ha i hi)
     rw [hc, Matrix.mul_smul, Matrix.smul_mul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hu,
       Matrix.one_mul]
-  rw [hr, ← Matrix.one_mul (Matrix.piKron fun i => Stepᴴ * y i * Step), ← h1, Matrix.sum_mul]
+  rw [hr, ← Matrix.one_mul (Matrix.piKronecker fun i => Stepᴴ * y i * Step), ← h1, Matrix.sum_mul]
   exact sum_congr rfl fun b _ => by rw [Matrix.mul_assoc, hc, Matrix.mul_assoc]
 
 omit [Nonempty I] in
@@ -277,7 +279,7 @@ theorem pass_carries (hd : ((3 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : S
       Matrix (I → κ × κ × κ) (I → κ × κ × κ) ℂ}
     (h₂ : ∀ R, K₂ R = ∑ c, (G c)ᴴ * R * G c)
     (h₂' : ∀ y : I → Matrix (κ × κ × κ) (κ × κ × κ) ℂ, (∀ i ∈ s, y i = 1) →
-      K₂ (Matrix.piKron y) = Matrix.piKron fun i => Stepᴴ * y i * Step)
+      K₂ (Matrix.piKronecker y) = Matrix.piKronecker fun i => Stepᴴ * y i * Step)
     {K₃ : Matrix Wd Wd ℂ →ₗ[ℂ] Matrix (I → κ × κ × κ) (I → κ × κ × κ) ℂ}
     (h₃ : FeedRule (J := J) (doubleDecision C) s K₃) :
     Carries s (K₁ ∘ₗ K₂ ∘ₗ K₃) V V := by
@@ -286,8 +288,8 @@ theorem pass_carries (hd : ((3 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : S
   refine sum_congr rfl fun a _ => ?_
   rw [LinearMap.comp_apply, LinearMap.comp_apply, h₁, Matrix.mul_sum, Matrix.sum_mul]
   refine sum_congr rfl fun b _ => ?_
-  have key : K₂ (K₃ (Matrix.piKron x)) * besideFresh (B a) (φ b) =
-      K₂ (Matrix.piKron fun i => x i ⊗ₖ (1 : Matrix (κ × κ) (κ × κ) ℂ)) *
+  have key : K₂ (K₃ (Matrix.piKronecker x)) * besideFresh (B a) (φ b) =
+      K₂ (Matrix.piKronecker fun i => x i ⊗ₖ (1 : Matrix (κ × κ) (κ × κ) ℂ)) *
         besideFresh (B a) (φ b) := by
     rw [h₂, h₂, Matrix.sum_mul, Matrix.sum_mul]
     refine sum_congr rfl fun c _ => ?_
@@ -343,7 +345,7 @@ theorem pass_keeps (hd : ((3 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set
         obtain ⟨-, -, β, _, O, -, hO, -⟩ := hE.ops
         have h₀ := carries_sites (s := {j}) (F := fun _ => 1) (by simp)
           (fun x hx => hj x (hx j (mem_singleton_self j))) V
-        rw [Matrix.piKron_one, Matrix.one_mul] at h₀
+        rw [Matrix.piKronecker_one, Matrix.one_mul] at h₀
         refine ⟨{j}, (card_singleton j).le, ?_⟩
         refine (congrArg (Carries {j} · V V) (LinearMap.ext fun R => ?_)).mp
           (h₀.comp hO (hc {j} (card_singleton j).le))

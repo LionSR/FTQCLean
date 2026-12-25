@@ -1,0 +1,141 @@
+name: Site
+
+# Builds the project site: the paper-gap notes (reference and naming check,
+# PDFs, index page, paper-gaps.bib) and the Jekyll homepage, and hands them to
+# deploy-pages.yml as the site-home component.
+#
+# Adapted from the site parts of the blueprint workflows of TNLean and QICLean,
+# without the blueprint and doc-gen4 parts, which FTQCLean does not have yet.
+# Nothing here builds Lean: the paper-gap check reads the Lean sources as text
+# to resolve their references to notes. When a blueprint or API documentation
+# is added, its workflow uploads site-blueprint or site-docs, which
+# deploy-pages.yml already fetches and scripts/assemble-pages-site.sh already
+# copies when present, and home_page/_config.yml switches on its header links.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'FTQCLean/**'
+      - 'home_page/**'
+      - 'texra-blueprint.toml'
+      - 'scripts/assemble-pages-site.sh'
+      - 'scripts/fetch-latest-artifact.sh'
+      - '.github/workflows/site.yml'
+      - '.github/workflows/deploy-pages.yml'
+  pull_request:
+    paths:
+      - 'docs/paper-gaps/**'
+      - 'FTQCLean/**'
+      - 'home_page/**'
+      - 'texra-blueprint.toml'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+
+# A run on another ref builds in its own group and never deploys.
+concurrency:
+  group: site-build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    name: Build site components
+    steps:
+      # Full history: a note without a \date is dated by its last commit.
+      - name: Checkout project
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install texra-blueprint
+        run: python3 -m pip install --disable-pip-version-check 'git+https://github.com/LionSR/texra-blueprint@v0.3.8'
+
+      # Every reference to a note resolves, every note is named <key>_<topic>
+      # with a registered key, and every note carries a verdict marker.
+      - name: Check paper-gap notes
+        run: texra-blueprint paper-gaps check
+
+      - name: Configure apt retries
+        run: |
+          printf '%s\n' 'Acquire::Retries "3";' 'Acquire::http::Timeout "60";' \
+            'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
+
+      # The notes load amsmath, amssymb, hyperref and geometry only.
+      - name: Install TeX
+        timeout-minutes: 15
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            latexmk texlive-latex-base texlive-latex-recommended \
+            texlive-latex-extra texlive-fonts-recommended
+
+      - name: Build paper-gap PDFs
+        run: texra-blueprint --root . paper-gaps build
+
+      - name: Write paper-gap index
+        run: |
+          mkdir -p site-home
+          texra-blueprint --root . paper-gaps site site-home/paper-gaps
+
+      - name: Write badges
+        run: |
+          mkdir -p site-badges
+          python3 - <<'EOF'
+          import json, pathlib, re
+          out = pathlib.Path("site-badges")
+          lean = pathlib.Path("lean-toolchain").read_text().strip().split(":")[-1]
+          lake = pathlib.Path("lakefile.toml").read_text()
+          m = re.search(r'name = "mathlib"\s*\ngit = "[^"]*"\s*\nrev = "([^"]+)"', lake)
+          badges = {"lean": ("Lean", lean), "mathlib": ("Mathlib", m.group(1) if m else "unknown")}
+          for name, (label, message) in badges.items():
+              (out / f"{name}.json").write_text(json.dumps(
+                  {"schemaVersion": 1, "label": label, "message": message, "color": "blue"},
+                  indent=2) + "\n")
+          EOF
+
+      # Runs in Docker and produces root-owned output; keep it after the
+      # other steps so it only writes into the pre-created directory.
+      - name: Build homepage
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: home_page
+          destination: site-home/homepage
+
+      # deploy-pages.yml fetches the newest artifact of each name, so only
+      # main may publish site components.
+      - name: Upload site component
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-home
+          path: site-home
+          retention-days: 30
+
+      - name: Upload badges component
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-badges
+          path: site-badges
+          retention-days: 30
+
+  deploy:
+    name: Deploy Pages site
+    needs: site
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    uses: ./.github/workflows/deploy-pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      actions: read

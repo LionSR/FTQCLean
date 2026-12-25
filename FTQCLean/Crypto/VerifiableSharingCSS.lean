@@ -415,7 +415,7 @@ theorem IsLabelEncoder.doubled {C : Submodule F (ι → F)} {lam : (ι → F) �
   have hW' : ∀ x s, W x s = if x ∈ C ∧ lam x = s then a else 0 := hW
   intro z s
   rw [Matrix.mul_apply]
-  simp only [sigmaKron, submatrix_apply, piKron_apply, id]
+  simp only [sigmaKron, submatrix_apply, piKronecker_apply, id]
   set σ : ι → F := fun i => lam fun j => z ⟨i, j⟩ with hσ
   have hrow : ∀ i, (Equiv.piCurry fun _ _ => F) z i = fun j => z ⟨i, j⟩ := fun _ => rfl
   rw [Finset.sum_eq_single σ]
@@ -648,7 +648,7 @@ theorem exists_vqss_doubled_css (hα : Function.Injective α) (h0 : ∀ i, α i 
             (doubledShareMat α (2 * t + 1) r)ᴴ)) = ρ) ∧
       ∀ B : Finset ι, B.card ≤ t →
         ∀ M : KrausFamily ((Σ _ : ι, ι) → F) ((Σ _ : ι, ι) → F), M.IsTP →
-          (∀ i, (M.op i).IsSupportedOn (rowsCols B B)) →
+          (∀ i, ManyBody.IsSupportedOn (M.op i) (rowsCols B B)) →
           ∀ σ : Matrix ((Σ _ : ι, ι) → F) ((Σ _ : ι, ι) → F) ℂ, σ.PosSemidef → σ.trace = 1 →
             traceDistance (D.map (M.map σ)) (D.map σ) ≤
               2 * √((diagProj (fun x => ¬ AgreesOn (doubledCX α (2 * t + 1) r)
@@ -670,7 +670,7 @@ theorem exists_vqss_doubled_css (hα : Function.Injective α) (h0 : ∀ i, α i 
   have hHc : Hᶜ = rowsCols B B := compl_compl _
   have hPH := conjTranspose_consistentProj hψ _ _ H hV
   have hPP := consistentProj_mul_self hψ _ _ H hV
-  have hdec : ∀ E : Matrix ((Σ _ : ι, ι) → F) ((Σ _ : ι, ι) → F) ℂ, E.IsSupportedOn Hᶜ →
+  have hdec : ∀ E : Matrix ((Σ _ : ι, ι) → F) ((Σ _ : ι, ι) → F) ℂ, ManyBody.IsSupportedOn E Hᶜ →
       ∀ l, ∃ a : ℂ, D.op l * E * doubledShareMat α (2 * t + 1) r = a • 1 :=
     fun E hE l => hD.exists_scalar ⟨B, B, hB, hB, hHc ▸ hE⟩ l
   have hbind := map_map_conj_eq_map_conj hψ _ _ H hV hD.isTP hdec hM

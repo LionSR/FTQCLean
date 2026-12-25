@@ -111,45 +111,48 @@ theorem bw₁_apply (K : Matrix F2 F2 ℂ) (a b : F2) : bw₁ K a b =
 /-- The matrix of an operator on the register in the tensor power of the Barnes–Wall basis. -/
 noncomputable def bw : Matrix (ι → F2) (ι → F2) ℂ →ₐ[ℂ] Matrix (ι → F2) (ι → F2) ℂ :=
   AlgHom.ofLinearMap
-    ((LinearMap.mulLeft ℂ (piKron fun _ => bwInv)) ∘ₗ LinearMap.mulRight ℂ (piKron fun _ => bwCol))
+    ((LinearMap.mulLeft ℂ (piKronecker fun _ => bwInv)) ∘ₗ LinearMap.mulRight ℂ (piKronecker
+        fun _ => bwCol))
     (by
-      change piKron (fun _ => bwInv) * (1 * piKron fun _ => bwCol) =
+      change piKronecker (fun _ => bwInv) * (1 * piKronecker fun _ => bwCol) =
         (1 : Matrix (ι → F2) (ι → F2) ℂ)
-      rw [one_mul, piKron_mul, bwInv_mul_bwCol]
-      exact piKron_one)
+      rw [one_mul, piKronecker_mul, bwInv_mul_bwCol]
+      exact piKronecker_one)
     (fun A B => by
-      change piKron (fun _ => bwInv) * (A * B * piKron fun _ => bwCol) =
-        piKron (fun _ => bwInv) * (A * piKron fun _ => bwCol) *
-          (piKron (fun _ => bwInv) * (B * piKron fun _ => bwCol))
-      have h : (piKron fun _ : ι => bwCol) * (piKron fun _ : ι => bwInv) = 1 := by
-        rw [piKron_mul, bwCol_mul_bwInv]
-        exact piKron_one
+      change piKronecker (fun _ => bwInv) * (A * B * piKronecker fun _ => bwCol) =
+        piKronecker (fun _ => bwInv) * (A * piKronecker fun _ => bwCol) *
+          (piKronecker (fun _ => bwInv) * (B * piKronecker fun _ => bwCol))
+      have h : (piKronecker fun _ : ι => bwCol) * (piKronecker fun _ : ι => bwInv) = 1 := by
+        rw [piKronecker_mul, bwCol_mul_bwInv]
+        exact piKronecker_one
       simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc (piKron fun _ : ι => bwCol) (piKron fun _ : ι => bwInv), h, one_mul])
+      rw [← Matrix.mul_assoc (piKronecker fun _ : ι => bwCol) (piKronecker fun _ : ι => bwInv), h,
+          one_mul])
 
 theorem bw_apply (A : Matrix (ι → F2) (ι → F2) ℂ) :
-    bw A = piKron (fun _ => bwInv) * A * piKron fun _ => bwCol :=
+    bw A = piKronecker (fun _ => bwInv) * A * piKronecker fun _ => bwCol :=
   (Matrix.mul_assoc _ _ _).symm
 
 theorem bw_injective : Function.Injective (bw (ι := ι)) := by
-  have h : (piKron fun _ : ι => bwCol) * (piKron fun _ : ι => bwInv) = 1 := by
-    rw [piKron_mul, bwCol_mul_bwInv]
-    exact piKron_one
-  refine Function.LeftInverse.injective (g := fun B => piKron (fun _ => bwCol) * B *
-    piKron fun _ => bwInv) fun A => ?_
+  have h : (piKronecker fun _ : ι => bwCol) * (piKronecker fun _ : ι => bwInv) = 1 := by
+    rw [piKronecker_mul, bwCol_mul_bwInv]
+    exact piKronecker_one
+  refine Function.LeftInverse.injective (g := fun B => piKronecker (fun _ => bwCol) * B *
+    piKronecker fun _ => bwInv) fun A => ?_
   rw [bw_apply]
-  calc _ = (piKron (fun _ : ι => bwCol) * piKron fun _ : ι => bwInv) * A *
-        (piKron (fun _ : ι => bwCol) * piKron fun _ : ι => bwInv) := by
+  calc _ = (piKronecker (fun _ : ι => bwCol) * piKronecker fun _ : ι => bwInv) * A *
+        (piKronecker (fun _ : ι => bwCol) * piKronecker fun _ : ι => bwInv) := by
         simp only [Matrix.mul_assoc]
     _ = A := by rw [h, one_mul, mul_one]
 
-theorem bw_piKron (K : ι → Matrix F2 F2 ℂ) : bw (piKron K) = piKron fun j => bw₁ (K j) := by
-  rw [bw_apply, piKron_mul, piKron_mul]
+theorem bw_piKron (K : ι → Matrix F2 F2 ℂ) : bw (piKronecker K) = piKronecker fun j => bw₁ (K j) :=
+    by
+  rw [bw_apply, piKronecker_mul, piKronecker_mul]
   rfl
 
 theorem bw_onSite (j : ι) (K : Matrix F2 F2 ℂ) :
     bw (Qubit.onSite j K) = Qubit.onSite j (bw₁ K) := by
-  rw [Qubit.onSite, bw_piKron, Qubit.onSite]
+  rw [Qubit.onSite_eq_piKronecker, bw_piKron, Qubit.onSite_eq_piKronecker]
   congr 1
   funext i
   by_cases h : i = j
@@ -190,13 +193,13 @@ def site (a b : F2) : Matrix F2 F2 ℂ :=
   Matrix.of fun t s => if t = s + a then (-1) ^ (b * s).val else 0
 
 theorem toMatrix_eq_smul_piKron (P : Pauli ι) :
-    toMatrix P = Complex.I ^ P.phase.val • piKron fun j => site (P.x j) (P.z j) := by
+    toMatrix P = Complex.I ^ P.phase.val • piKronecker fun j => site (P.x j) (P.z j) := by
   ext t s
   have hdot : ((-1 : ℂ)) ^ (P.z ⬝ᵥ s).val = ∏ j, (-1 : ℂ) ^ (P.z j * s j).val := by
     simp only [← phaseChar_toPhase]
     exact map_prod (phaseChar.compAddMonoidHom F2.toPhase).toMonoidHom
       (fun j => Multiplicative.ofAdd (P.z j * s j)) Finset.univ
-  rw [toMatrix_apply, Matrix.smul_apply, piKron_apply, hdot]
+  rw [toMatrix_apply, Matrix.smul_apply, piKronecker_apply, hdot]
   simp only [site, Matrix.of_apply, Finset.prod_ite_zero, funext_iff, Pi.add_apply, smul_eq_mul,
     mul_ite, mul_zero, Finset.mem_univ, true_implies]
 
@@ -296,8 +299,8 @@ theorem val_bw_toMatrix_sub_one_le (h2 : v 2 < 1) (P : Pauli ι) (x y : ι → F
       rcases F2.eq_zero_or_eq_one t with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
       simp [ZMod.val_one, h11, h3]
-  have hker : v ((piKron (fun j => bw₁ (site (P.x j) (P.z j))) - 1) x y) ≤ ϖ := by
-    rw [← piKron_one, Matrix.sub_apply, piKron_apply, piKron_apply]
+  have hker : v ((piKronecker (fun j => bw₁ (site (P.x j) (P.z j))) - 1) x y) ≤ ϖ := by
+    rw [← piKronecker_one, Matrix.sub_apply, piKronecker_apply, piKronecker_apply]
     exact val_prod_sub_prod_le _ (val_sqrt_two_lt_one h2).le
       (fun j => val_one_apply_le _ _) (fun j => hsite _ _ _ _)
   rw [toMatrix_eq_smul_piKron, map_smul, bw_piKron,
@@ -316,7 +319,8 @@ theorem toSymp_eq_zero_of_val_lt {Q : Pauli ι}
       v ((bw (toMatrix Q) - 1) x y) = ∏ j, v (bw₁ (site (Q.x j) (Q.z j)) (x j) (y j)) := by
     intro x y hxy
     rw [Matrix.sub_apply, Matrix.one_apply_ne hxy, sub_zero, toMatrix_eq_smul_piKron, map_smul,
-      bw_piKron, Matrix.smul_apply, piKron_apply, smul_eq_mul, v.map_mul, map_pow, val_I, one_pow,
+      bw_piKron, Matrix.smul_apply, piKronecker_apply, smul_eq_mul, v.map_mul, map_pow, val_I,
+          one_pow,
       one_mul, map_prod]
   have h00 : ∀ a b : F2, v (bw₁ (site a b) 0 0) = 1 := fun a b => by simp [bw₁_site]
   have hne : ∀ j : ι, (Pi.single j 1 : ι → F2) ≠ 0 := fun j => by simp
@@ -375,11 +379,11 @@ theorem single_mem {S : Subalgebra v.integer (Matrix (ι → F2) (ι → F2) ℂ
   -- the one-qubit matrices whose copies on the qubit `j` lie in `S`
   have hadd : ∀ {j : ι} {K L : Matrix F2 F2 ℂ}, Qubit.onSite j K ∈ S → Qubit.onSite j L ∈ S →
       Qubit.onSite j (K + L) ∈ S := fun {j K L} hK hL => by
-    rw [Qubit.onSite, piKron_update_add]
+    rw [Qubit.onSite, ManyBody.placeAt_add]
     exact S.add_mem hK hL
   have hsm : ∀ {j : ι} {c : ℂ} {K : Matrix F2 F2 ℂ}, v c ≤ 1 → Qubit.onSite j K ∈ S →
       Qubit.onSite j (c • K) ∈ S := fun {j c K} hc hK => by
-    rw [Qubit.onSite, piKron_update_smul]
+    rw [Qubit.onSite, ManyBody.placeAt_smul]
     exact hsmul hc hK
   have hmul : ∀ {j : ι} {K L : Matrix F2 F2 ℂ}, Qubit.onSite j K ∈ S → Qubit.onSite j L ∈ S →
       Qubit.onSite j (K * L) ∈ S := fun {j K L} hK hL => by
@@ -445,21 +449,21 @@ theorem single_mem {S : Subalgebra v.integer (Matrix (ι → F2) (ι → F2) ℂ
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> assumption
   -- the matrix units of the register are products of those of the qubits
   have hprod : ∀ s : Finset ι,
-      (piKron fun j => if j ∈ s then Matrix.single (x j) (y j) (1 : ℂ) else 1) ∈ S := by
+      (piKronecker fun j => if j ∈ s then Matrix.single (x j) (y j) (1 : ℂ) else 1) ∈ S := by
     intro s
     induction s using Finset.induction_on with
     | empty =>
-      simp only [Finset.notMem_empty, ite_false, piKron_one]
+      simp only [Finset.notMem_empty, ite_false, piKronecker_one]
       exact S.one_mem
     | insert i s hi ih =>
       have h := S.mul_mem ih (hsite i (x i) (y i))
-      rw [Qubit.onSite, piKron_mul] at h
+      rw [Qubit.onSite, ManyBody.placeAt_eq_piKronecker, piKronecker_mul] at h
       convert h using 2
       funext j
       by_cases hj : j = i
       · subst hj; simp [hi]
       · simp [Finset.mem_insert, hj]
-  simpa [single_one_eq_piKron] using hprod Finset.univ
+  simpa [Matrix.single_eq_piKronecker] using hprod Finset.univ
 
 omit v in
 theorem phaseGate_pow_eight (j : ι) : Clifford.phaseGate j ^ 8 = 1 := by

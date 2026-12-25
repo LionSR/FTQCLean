@@ -18,7 +18,9 @@ Theorem 14.1 for the six gadgets of the compiler).
 
 ## Main definitions
 
-* `QSpec.badSet`, `QSpec.before`, `QSpec.sLead`: the bad locations of Procedure 14.1, the earlier
+* `QSpec.badSet`, `QSpec.before`, `QSpec.sLead`: the bad locations of Procedure 14.1 (more faults
+  in the exRec than its gadgets tolerate, `QSpec.crit`: one for the fault-tolerant gadgets, none
+  for the injection gadget of a raw preparation), the earlier
   locations acting on a block, and the number of faults of the leading EC gadget of a block.
 * `rawFilt s b`: the `s`-filter of the Steane code on the data qubits of the block `b`, the
   identity on everything else (raw coordinates); `psiB`: the coordinates of `QSpec.ec_isECb`.
@@ -51,7 +53,9 @@ Theorem 14.1 for the six gadgets of the compiler).
 * `QSpec.exists_sim` (**Lemma 14.5 for the compiler**): with `RectsOK`, every realization of the
   compiled circuit has the outcome distribution of a realization of `A` with block-local faults
   seeing the selected gate, confined to the bad locations of Procedure 14.1.
-* `QSpec.cmLevelV`: one level of the tower in the class (`HilbertMB.CMLevelV`).
+* `QSpec.cmLevelV`: one level of the tower in the class (`HilbertMB.CMLevelV`), for a
+  specification without raw preparations (`QSpec.NoRaw`), whose bad locations are those with at
+  least two faults in the exRec (`QSpec.crit_eq_of_noRaw`).
 * `toleratesRate_towerSpec_of`, `statDist_le_towerSpec_of` (**the multi-level threshold with EC
   between the levels**, Theorem 10.4 with eqs. (14.50), (14.57)): with `RectsOK` at every level,
   the tower `towerSpec A` tolerates every rate below `thresholdRate (C(1363, 2)) 1`.
@@ -178,10 +182,10 @@ theorem gDec_conj_place1 {B Y Lb Rb : Type} [Fintype B] [DecidableEq B] [Fintype
       simp
     · simp [hc]
   rw [h1, BlockCode.gDec, conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv,
-    submatrix_mul_equiv, Equiv.coe_refl, submatrix_id_id, piKron_conjTranspose]
+    submatrix_mul_equiv, Equiv.coe_refl, submatrix_id_id, conjTranspose_piKronecker]
   have h2 := piKron_place1_conj (B := B) (D := Qc.Dᴴ)
     (by rw [conjTranspose_conjTranspose]; exact Qc.D_isometry) b ((1 : Matrix Lb Lb ℂ) ⊗ₖ G)
-  rw [piKron_conjTranspose, conjTranspose_conjTranspose] at h2
+  rw [conjTranspose_piKronecker, conjTranspose_conjTranspose] at h2
   convert h2 using 2
 
 variable {Q : Type} {Eb : Type}
@@ -246,7 +250,7 @@ theorem restEq_iff (b : Q) (p p' : (Q × MQ → F2) × (Q × MQ → Eb)) :
 theorem place1_apply' {Y : Type} [DecidableEq Y] [Fintype Q] [DecidableEq Q] (b : Q)
     (X : Matrix Y Y ℂ) (y y' : Q → Y) :
     place1 b X y y' = X (y b) (y' b) * if ∀ c, c ≠ b → y c = y' c then 1 else 0 := by
-  rw [place1, piKron_apply, ← Finset.mul_prod_erase univ _ (mem_univ b)]
+  rw [place1, piKronecker_apply, ← Finset.mul_prod_erase univ _ (mem_univ b)]
   simp only [Function.update_self]
   congr 1
   rw [Finset.prod_congr rfl fun c hc => by rw [Function.update_of_ne (ne_of_mem_erase hc)],
@@ -426,7 +430,7 @@ theorem gDec_conj_place1_log {B Y Lb Rb : Type} [Fintype B] [DecidableEq B] [Fin
   have h1 : place1 b L ⊗ₖ (1 : Matrix (B → Rb) (B → Rb) ℂ) =
       (place1 b (L ⊗ₖ (1 : Matrix Rb Rb ℂ))).submatrix (pairEquiv B Lb Rb).symm
         (pairEquiv B Lb Rb).symm := by
-    rw [place1, ← piKron_one (X := fun _ : B => Rb), ← piKron_kronecker_submatrix, place1]
+    rw [place1, ← piKronecker_one (ι := fun _ : B => Rb), ← piKron_kronecker_submatrix, place1]
     congr 2
     funext c
     by_cases hc : c = b
@@ -434,10 +438,10 @@ theorem gDec_conj_place1_log {B Y Lb Rb : Type} [Fintype B] [DecidableEq B] [Fin
       simp
     · simp [hc]
   rw [h1, BlockCode.gDec, conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv,
-    submatrix_mul_equiv, Equiv.coe_refl, submatrix_id_id, piKron_conjTranspose]
+    submatrix_mul_equiv, Equiv.coe_refl, submatrix_id_id, conjTranspose_piKronecker]
   have h2 := piKron_place1_conj (B := B) (D := Qc.Dᴴ)
     (by rw [conjTranspose_conjTranspose]; exact Qc.D_isometry) b (L ⊗ₖ (1 : Matrix Rb Rb ℂ))
-  rw [piKron_conjTranspose, conjTranspose_conjTranspose] at h2
+  rw [conjTranspose_piKronecker, conjTranspose_conjTranspose] at h2
   convert h2 using 2
 
 /-- **A logical operator of a code with environments, pulled back.** -/
@@ -567,11 +571,11 @@ theorem eq_one_kronecker_of_commute {L S : Type} [Fintype L] [DecidableEq L] [Fi
     simp only [ha, ite_false, zero_mul]
     simpa [ha'] using h1
 
-theorem single_eq_piKron {B Y : Type} [Fintype B] [DecidableEq Y]
+theorem single_eq_piKronecker {B Y : Type} [Fintype B] [DecidableEq Y]
     (x y : B → Y) :
-    Matrix.single x y (1 : ℂ) = piKron fun c => Matrix.single (x c) (y c) (1 : ℂ) := by
+    Matrix.single x y (1 : ℂ) = piKronecker fun c => Matrix.single (x c) (y c) (1 : ℂ) := by
   ext a a'
-  rw [piKron_apply, Matrix.single_apply]
+  rw [piKronecker_apply, Matrix.single_apply]
   simp only [Matrix.single_apply]
   rw [Finset.prod_ite_zero, Finset.prod_const_one]
   congr 1
@@ -585,17 +589,17 @@ theorem commute_piKron_of_place1 {B Y S : Type} [Fintype B] [DecidableEq B] [Fin
     [DecidableEq Y] [Fintype S] [DecidableEq S] {M : Matrix ((B → Y) × S) ((B → Y) × S) ℂ}
     (h : ∀ c (L : Matrix Y Y ℂ), M * (place1 c L ⊗ₖ (1 : Matrix S S ℂ)) =
       (place1 c L ⊗ₖ (1 : Matrix S S ℂ)) * M) (K : B → Matrix Y Y ℂ) :
-    M * (piKron K ⊗ₖ (1 : Matrix S S ℂ)) = (piKron K ⊗ₖ (1 : Matrix S S ℂ)) * M := by
-  suffices hT : ∀ T : Finset B, M * (piKron (fun c => if c ∈ T then K c else 1) ⊗ₖ
-      (1 : Matrix S S ℂ)) = (piKron (fun c => if c ∈ T then K c else 1) ⊗ₖ
+    M * (piKronecker K ⊗ₖ (1 : Matrix S S ℂ)) = (piKronecker K ⊗ₖ (1 : Matrix S S ℂ)) * M := by
+  suffices hT : ∀ T : Finset B, M * (piKronecker (fun c => if c ∈ T then K c else 1) ⊗ₖ
+      (1 : Matrix S S ℂ)) = (piKronecker (fun c => if c ∈ T then K c else 1) ⊗ₖ
       (1 : Matrix S S ℂ)) * M by
     simpa using hT univ
   intro T
   induction T using Finset.induction_on with
-  | empty => simp [piKron_one]
+  | empty => simp [piKronecker_one]
   | insert c T hc ih =>
-    have hins : piKron (fun d => if d ∈ insert c T then K d else 1) =
-        place1 c (K c) * piKron (fun d => if d ∈ T then K d else 1) := by
+    have hins : piKronecker (fun d => if d ∈ insert c T then K d else 1) =
+        place1 c (K c) * piKronecker (fun d => if d ∈ T then K d else 1) := by
       rw [place1_mul_piKron]
       congr 1
       funext d
@@ -651,45 +655,31 @@ def ecOff {Q : Type} [DecidableEq Q] : QK Q → Q → ℕ
   | .measZ _, _ => 106
   | .measX _, _ => 106
   | .pauli _ _, _ => 7
+  | .u1 _ _, _ => 7
+  | .ccx q _ _, b => if b = q then 7 else 233
+  | .raw _ _, _ => 21
+
+theorem ecOff_eq {Q : Type} [DecidableEq Q] (a : QK Q) (b : Q) :
+    ecOff a b = if b = a.shape.b1 ∨ a.shape.b2 = none then gLen a else gLen a + 226 := by
+  cases a <;> simp [ecOff, QK.shape, gLen]
 
 theorem mem_ecStarts_ecOff {Q : Type} [DecidableEq Q] :
-    ∀ (a : QK Q) {b : Q}, b ∈ a.supp → (b, ecOff a b) ∈ ecStarts a
-  | .prep q, b, h => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp [ecStarts, ecOff]
-  | .had q, b, h => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp [ecStarts, ecOff]
-  | .cx q q', b, h => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_insert, mem_singleton] at h
-    by_cases hb : b = q
-    · subst hb
-      simp [ecStarts, ecOff]
-    · rcases h with h | h
-      · exact absurd h hb
-      · subst h
-        simp [ecStarts, ecOff, hb]
-  | .measZ q, b, h => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp [ecStarts, ecOff]
-  | .measX q, b, h => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp [ecStarts, ecOff]
-  | .pauli q f, b, h => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp [ecStarts, ecOff]
+    ∀ (a : QK Q) {b : Q}, b ∈ a.supp → (b, ecOff a b) ∈ ecStarts a := by
+  intro a b h
+  rw [ecOff_eq, ecStarts_eq, List.mem_cons]
+  by_cases h1 : b = a.shape.b1
+  · subst h1
+    exact Or.inl (by rw [ite_eq_left (Or.inl rfl)])
+  · have hb := ((QK.mem_supp_iff a b).1 h).resolve_left h1
+    rw [ite_eq_right (by simp [h1, hb])]
+    exact Or.inr (List.mem_map.2 ⟨b, Option.mem_toList.2 hb, rfl⟩)
 
 theorem isBlockLocal_one' {B Lb E : Type} [Fintype B] [DecidableEq Lb]
     [DecidableEq E] (T : Finset B) :
     IsBlockLocal (1 : Matrix ((B → Lb) × (B → E)) ((B → Lb) × (B → E)) ℂ) T := by
   unfold IsBlockLocal regroupOp
   rw [submatrix_one_equiv]
-  exact Matrix.isSupportedOn_one T
+  exact ManyBody.isSupportedOn_one T
 
 /-- **A chain of block-local memory-controlled instruments is block-local.** -/
 theorem isBlockLocal_chainOp {B Lb E M : Type} [Fintype B] [DecidableEq B] [Fintype Lb]
@@ -704,101 +694,27 @@ theorem isBlockLocal_chainOp {B Lb E M : Type} [Fintype B] [DecidableEq B] [Fint
 
 theorem ecPos_ecOff {Q : Type} [DecidableEq Q] :
     ∀ (a : QK Q), a.Valid → ∀ {b : Q}, b ∈ a.supp → ∀ (l : ℕ) (hl : l < 226),
-      ecPos a (ecOff a b + l) = some (b, ⟨l, hl⟩)
-  | .prep q, _, b, h, l, hl => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    change ecPos (QK.prep b) (92 + l) = _
-    simp only [ecPos]
-    split_ifs <;> first | omega |
-      (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
-  | .had q, _, b, h, l, hl => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    change ecPos (QK.had b) (7 + l) = _
-    simp only [ecPos]
-    split_ifs <;> first | omega |
-      (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
-  | .cx q q', hv, b, h, l, hl => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_insert, mem_singleton] at h
-    by_cases hb : b = q
-    · subst hb
-      rw [show ecOff (QK.cx b q') b = 7 by simp [ecOff]]
-      simp only [ecPos]
-      split_ifs <;> first | omega |
-        (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
-    · have hb' : b = q' := h.resolve_left hb
-      subst hb'
-      rw [show ecOff (QK.cx q b) b = 233 by simp [ecOff, hb]]
-      simp only [ecPos]
-      split_ifs <;> first | omega |
-        (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
-  | .measZ q, _, b, h, l, hl => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    change ecPos (QK.measZ b) (106 + l) = _
-    simp only [ecPos]
-    split_ifs <;> first | omega |
-      (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
-  | .measX q, _, b, h, l, hl => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    change ecPos (QK.measX b) (106 + l) = _
-    simp only [ecPos]
-    split_ifs <;> first | omega |
-      (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
-  | .pauli q f, _, b, h, l, hl => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    change ecPos (QK.pauli b f) (7 + l) = _
-    simp only [ecPos]
-    split_ifs <;> first | omega |
-      (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
+      ecPos a (ecOff a b + l) = some (b, ⟨l, hl⟩) := fun _ _ _ h l hl =>
+  ecPos_of_mem_ecStarts (mem_ecStarts_ecOff _ h) l hl
 
 set_option maxRecDepth 8000 in
 /-- **After the EC gadget of `b`, a segment acts on other blocks only** (the EC gadget of the
 second block of a `CNOT`). -/
 theorem segOp_supp_late {Q : Type} [DecidableEq Q] :
     ∀ (a : QK Q), a.Valid → ∀ {b : Q}, b ∈ a.supp → ∀ t, ecOff a b + 226 ≤ t → t < a.len →
-      ∀ x ∈ (segOp a t).supp, x.1 ≠ b
-  | .prep q, _, b, h, t, h1, h2, _, _ => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp only [ecOff, QK.len] at h1 h2
+      ∀ x ∈ (segOp a t).supp, x.1 ≠ b := by
+  intro a hv b _ t h1 h2 x hx
+  have hl := QK.len_eq a
+  rw [ecOff_eq] at h1
+  rcases hb : a.shape.b2 with _ | q'
+  · simp only [hb, Option.isSome_none, Bool.false_eq_true, ite_false, or_true, ite_true] at hl h1
     omega
-  | .had q, _, b, h, t, h1, h2, _, _ => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp only [ecOff, QK.len] at h1 h2
-    omega
-  | .cx q q', hv, b, h, t, h1, h2, x, hx => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_insert, mem_singleton] at h
-    by_cases hb : b = q
-    · subst hb
-      simp only [ecOff, ite_true] at h1
-      have e1 : segOp (QK.cx b q') t = ecK q' (t - 233) := by
-        rw [segOp_cx, segCx, ite_eq_right_of_eq_false _ _ (eq_false (show ¬ t < 7 by omega)),
-          ite_eq_right_of_eq_false _ _ (eq_false (show ¬ t < 233 by omega))]
-      rw [e1] at hx
-      have hq : x.1 = q' := ecK_supp q' (t - 233) x hx
-      exact fun h' => hv.ne (hq.symm.trans h').symm
-    · simp only [ecOff, hb, ite_false, QK.len] at h1 h2
-      omega
-  | .measZ q, _, b, h, t, h1, h2, _, _ => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp only [ecOff, QK.len] at h1 h2
-    omega
-  | .measX q, _, b, h, t, h1, h2, _, _ => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp only [ecOff, QK.len] at h1 h2
-    omega
-  | .pauli q f, _, b, h, t, h1, h2, _, _ => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp only [ecOff, QK.len] at h1 h2
-    omega
+  · simp only [hb, Option.isSome_some, ite_true, reduceCtorEq, or_false] at hl h1
+    split_ifs at h1 with h3
+    · rw [segOp_eq, ite_eq_right (by omega), QK.Shape.ec_of_le _ hb (by omega)] at hx
+      rw [ecK_supp q' _ x hx, h3]
+      exact (QK.shape_b1_ne hv hb).symm
+    · omega
 
 namespace QSpec
 
@@ -806,11 +722,11 @@ set_option synthInstance.maxSize 256
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} (A : QSpec Q n Out)
 
-/-- **The bad locations of Procedure 14.1** for the faults `F'` of the compiled circuit (at most
-one fault per good exRec). -/
+/-- **The bad locations of Procedure 14.1** for the faults `F'` of the compiled circuit (the
+criterion `crit`: at most one fault per good exRec, none in the good exRec of a raw
+preparation). -/
 noncomputable abbrev badSet (F' : Finset (Fin (A.nc + 2))) : Finset (Fin (n + 2)) :=
-  A.layout.W.badBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1)
-    (F'.map A.siteE)
+  A.layout.W.badBy A.crit (F'.map A.siteE)
 
 /-- **Without faults every location is good.** -/
 theorem badSet_empty : A.badSet ∅ = ∅ := by
@@ -821,9 +737,8 @@ theorem badSet_empty : A.badSet ∅ = ∅ := by
   have h3 : ∀ c, (A.layout.W.faultsIn (Le := Fin 226) (Lg := fun _ => Fin 459)
       (Finset.map A.siteE ∅) j c).card = 0 := fun c => Finset.card_eq_zero.2
     (Finset.subset_empty.1 (by simpa using A.layout.W.faultsIn_subset (Finset.map A.siteE ∅) j c))
-  have h4 : 1 + 1 ≤ (A.layout.W.faultsIn (Le := Fin 226) (Lg := fun _ => Fin 459)
-      (Finset.map A.siteE ∅) j (A.layout.W.cutBy (DagExRec.Wiring.countBad (Le := Fin 226)
-        (Lg := fun _ => Fin 459) 1) (Finset.map A.siteE ∅) j)).card := h'
+  have h4 : (A.kind j).shape.tol + 1 ≤ (A.layout.W.faultsIn (Le := Fin 226) (Lg := fun _ => Fin 459)
+      (Finset.map A.siteE ∅) j (A.layout.W.cutBy A.crit (Finset.map A.siteE ∅) j)).card := h'
   rw [h3] at h4
   omega
 
@@ -944,13 +859,14 @@ theorem card_stretchFaults_le {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {b : Q}
     (A.stretchFaults F' ((A.before j b).max' hne)
       (ecOff (A.kind ((A.before j b).max' hne)) b) 226).card ≤ 1 := by
   set u := (A.before j b).max' hne
-  have hbad : ¬ (1 + 1 ≤ (A.layout.W.faultsIn (F'.map A.siteE) j
-      (A.layout.W.cutBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1)
-        (F'.map A.siteE) j)).card) := fun h => hj (A.layout.W.mem_badBy_iff.2 h)
+  have hbad : ¬ ((A.kind j).shape.tol + 1 ≤ (A.layout.W.faultsIn (F'.map A.siteE) j
+      (A.layout.W.cutBy A.crit (F'.map A.siteE) j)).card) :=
+    fun h => hj (A.layout.W.mem_badBy_iff.2 h)
+  have htol := QK.tol_le_one (A.kind j)
   obtain ⟨-, hbu⟩ := A.before_max_lt hne
   have hst := ecStarts_spec (A.kind u) _ (mem_ecStarts_ecOff (A.kind u) hbu)
   refine le_trans (card_le_card_of_injOn (t := A.layout.W.faultsIn (F'.map A.siteE) j
-    (A.layout.W.cutBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1)
+    (A.layout.W.cutBy A.crit
       (F'.map A.siteE) j)) (fun l => A.siteE (A.segLoc u (ecOff (A.kind u) b + l)))
     (fun l hl => ?_) (fun l hl l' hl' h => ?_)) (by omega)
   · simp only [Finset.mem_coe, stretchFaults, filtF, mem_filter, mem_range] at hl
@@ -1039,10 +955,10 @@ theorem rawFilt_commute (e₀ : EM Eb) (s : ℕ) {b : Q}
   set W := Wd Q e₀
   set P := (1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 b ((cB Eb e₀).filt s)
   have hN' : IsBlockLocal N (univ.filter fun x : Q × MQ => x.1 ∈ univ.erase b) :=
-    Matrix.IsSupportedOn.mono hN fun x hx =>
+    ManyBody.IsSupportedOn.mono hN fun x hx =>
       mem_filter.2 ⟨mem_univ _, mem_erase.2 ⟨hT x hx, mem_univ _⟩⟩
   have hc : P * (W * N * Wᴴ) = (W * N * Wᴴ) * P :=
-    commute_of_isBlockLocal (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
+    commute_of_isBlockLocal (isBlockLocal_kronecker (ManyBody.isSupportedOn_one _)
       (isSupportedOn_place1 b _)) (isBlockLocal_Wd_conj e₀ hN')
       (Finset.disjoint_singleton_left.2 (Finset.notMem_erase b univ))
   have hWW : Wᴴ * W = 1 := Wd_isometry Q e₀
@@ -1250,7 +1166,7 @@ theorem leadInv : A.LeadInv := by
   set R := A.decRect e₀ r (A.procCut F')
   set P := (1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 b ((cB Eb e₀).filt (A.sLead F' j b))
   have hPl : IsBlockLocal P {b} :=
-    isBlockLocal_kronecker (Matrix.isSupportedOn_one _) (isSupportedOn_place1 b _)
+    isBlockLocal_kronecker (ManyBody.isSupportedOn_one _) (isSupportedOn_place1 b _)
   have hcomm : ∀ t, (∀ ht : t < n + 2, b ∉ A.blk ⟨t, ht⟩) → ∀ (h : t < n + 2) m p,
       P * R.op ⟨t, h⟩ m p = R.op ⟨t, h⟩ m p * P := fun t ht h m p =>
     commute_of_isBlockLocal hPl (R.loc_local ⟨t, h⟩ m p)
@@ -1296,7 +1212,7 @@ theorem isBlockLocal_chain_ec (rl : A.compile.circuit.LocalRealization A.compile
   revert k
   rw [hloc]
   intro k
-  refine Matrix.IsSupportedOn.mono (rl.loc_local ⟨_, hv⟩ mr' k) fun x hx => ?_
+  refine ManyBody.IsSupportedOn.mono (rl.loc_local ⟨_, hv⟩ mr' k) fun x hx => ?_
   change x ∈ (A.compile.kind ⟨_, hv⟩).supp at hx
   rw [hy, kind_segLoc A hlt, hst.2 l hl] at hx
   exact mem_filter.2 ⟨mem_univ _, mem_singleton.2 (ecK_supp b l x hx)⟩
@@ -1327,16 +1243,16 @@ theorem eccp_decoded (e₀ : EM Eb) (rl : A.compile.circuit.LocalRealization A.c
       (A.off u + ecOff (A.kind u) b) 226).fam mr).op p * (Wd Q e₀)ᴴ *
       ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 b ((cB Eb e₀).filt rin))) {b} :=
     (isBlockLocal_Wd_conj e₀ (A.isBlockLocal_chain_ec rl u hbu mr p)).mul
-      (isBlockLocal_kronecker (Matrix.isSupportedOn_one _) (isSupportedOn_place1 b _))
+      (isBlockLocal_kronecker (ManyBody.isSupportedOn_one _) (isSupportedOn_place1 b _))
   apply eq_one_kronecker_of_commute
   intro x y
-  rw [single_eq_piKron]
+  rw [single_eq_piKronecker]
   refine commute_piKron_of_place1 (fun c L => ?_) _
   by_cases hc : c = b
   · subst hc
     exact decoded_commute_log e₀ c rin _ hraw L
   · exact commute_of_isBlockLocal hM (isBlockLocal_kronecker (isSupportedOn_place1 c L)
-      (Matrix.isSupportedOn_one _)) (Finset.disjoint_singleton.2 (Ne.symm hc))
+      (ManyBody.isSupportedOn_one _)) (Finset.disjoint_singleton.2 (Ne.symm hc))
 
 set_option synthInstance.maxSize 256 in
 /-- **The ECRP of the EC gadget of `b`, in the decoded coordinates of all the blocks**: with at
@@ -1394,17 +1310,35 @@ theorem exists_sim [DecidableEq Out] (hR : A.RectsOK) {Eb : Type} [Fintype Eb]
     A.out_eq_decRect e₀ r (A.procCut F') o]
   rfl
 
+/-- **Without raw preparations the criterion is that of Definition 14.4 with `t = 1`**: every
+exRec tolerates one fault. -/
+theorem crit_eq_of_noRaw (h : A.NoRaw) :
+    A.crit = DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1 := by
+  funext j c S
+  simp only [crit, DagExRec.Wiring.countBad, QK.tol_eq_one (h j)]
+
 /-- **One level of the tower with EC between the levels, in the class of faults seeing the
 selected gate** (`HilbertMB.CMLevelV`, Lemma 14.5 with Procedure 14.1, `t = 1`), from the
-correctness of the good rectangles. -/
-noncomputable def cmLevelV [Nonempty Q] [Fintype Out] [DecidableEq Out] (hR : A.RectsOK) :
+correctness of the good rectangles, for a circuit without raw preparations (whose exRecs
+tolerate no fault, so that `t = 1` does not hold at them). -/
+noncomputable def cmLevelV [Nonempty Q] [Fintype Out] [DecidableEq Out] (hN : A.NoRaw)
+    (hR : A.RectsOK) :
     CMLevelV A.compile.circuit A.compile.blk A.circuit A.layout 1 (Fin 226) (Fin 459) where
   e := A.siteE
   sim {F'} r := by
     obtain ⟨f⟩ := DepthOne.nonempty_of_trace_eq_one r.real.toViewRealization.env_trace
     obtain ⟨q₀⟩ := ‹Nonempty Q›
     let e₀ : EM r.Eb := (0, fun _ => f (q₀, dq 0))
-    obtain ⟨r0, h0⟩ := A.exists_sim hR e₀ r.real
+    have key : ∀ B : Finset (Fin (n + 2)), B = A.badSet F' →
+        ∃ r0 : A.circuit.ViewLocalRealization A.blk (Sb r.Eb) B,
+          r0.toViewRealization.out = r.real.toViewRealization.out := by
+      rintro B rfl
+      exact A.exists_sim hR e₀ r.real
+    obtain ⟨r0, h0⟩ := key (A.layout.W.badBy (DagExRec.Wiring.countBad (Le := Fin 226)
+      (Lg := fun _ => Fin 459) 1) (F'.map A.siteE)) (by
+        change _ = A.layout.W.badBy A.crit (F'.map A.siteE)
+        congr 1
+        exact (A.crit_eq_of_noRaw hN).symm)
     exact ⟨⟨Sb r.Eb, r0⟩, h0⟩
 
 end QSpec
@@ -1430,32 +1364,34 @@ theorem card_exRec_towerSpec_le (A : QSpec Q n Out) (k : ℕ) (j : Fin ((towerSp
 (Gottesman, Theorem 10.4 with Definition 10.1 item 5, Definitions 10.2, 10.3, 10.6,
 Theorems 14.6, 14.7, eq. (14.50), `t = 1`, exRecs of at most `1363` locations): if the good
 rectangles of every level are correct (`RectsOK`, Theorem 14.1 for the gadgets of the compiler),
-the tower of Steane compilations `towerSpec A`, with verified preparations and EC gadgets on every
-link, under block-local CP faults seeing the selected gate, tolerates every rate below
-`thresholdRate (C(1363, 2)) 1`. -/
-theorem toleratesRate_towerSpec_of [Nonempty Q] (A : QSpec Q n Out)
+the tower of Steane compilations `towerSpec A` of a circuit without raw preparations, with
+verified preparations and EC gadgets on every link, under block-local CP faults seeing the
+selected gate, tolerates every rate below `thresholdRate (C(1363, 2)) 1`. -/
+theorem toleratesRate_towerSpec_of [Nonempty Q] (A : QSpec Q n Out) (hN : A.NoRaw)
     (hR : ∀ k, (towerSpec A k).2.RectsOK) (I : Type) [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < thresholdRate ((1363).choose 2) 1) :
     ToleratesRate I (fun k => (towerSpec A k).2.circuit.noisyViewAny
       (towerSpec A k).2.layout.blk) p :=
   toleratesRate_cmTowerV (Lb := fun _ => F2) (Le := fun _ => Fin 226) (Lg := fun _ => Fin 459)
     (fun k => (towerSpec A k).2.circuit) (fun k => (towerSpec A k).2.layout)
-    (fun k => (towerSpec A k).2.cmLevelV (hR k)) one_ne_zero (by norm_num)
-    (card_exRec_towerSpec_le A) I hp0 hp
+    (fun k => (towerSpec A k).2.cmLevelV (towerSpec_noRaw hN k) (hR k)) one_ne_zero
+    (by norm_num) (card_exRec_towerSpec_le A) I hp0 hp
 
 /-- **The accuracy of the level `l` of the tower** (Gottesman, Theorem 14.7, eq. (14.57)), from
-the correctness of the good rectangles of every level. -/
-theorem statDist_le_towerSpec_of [Nonempty Q] (A : QSpec Q n Out)
+the correctness of the good rectangles of every level, for a circuit without raw
+preparations. -/
+theorem statDist_le_towerSpec_of [Nonempty Q] (A : QSpec Q n Out) (hN : A.NoRaw)
     (hR : ∀ k, (towerSpec A k).2.RectsOK) {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ thresholdRate ((1363).choose 2) 1) (l : ℕ)
     (ν : AdvNoise ((towerSpec A l).2.circuit.noisyViewAny (towerSpec A l).2.layout.blk) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.circuit.ideal ≤ (n + 2 : ℕ) * (thresholdRate ((1363).choose 2) 1 *
+    totalVariationDistance ν.out A.circuit.ideal ≤ (n + 2 : ℕ) * (thresholdRate ((1363).choose 2) 1
+        *
       (p / thresholdRate ((1363).choose 2) 1) ^ ((1 + 1) ^ l)) :=
   statDist_le_cmTowerV (Lb := fun _ => F2) (Le := fun _ => Fin 226) (Lg := fun _ => Fin 459)
     (fun k => (towerSpec A k).2.circuit) (fun k => (towerSpec A k).2.layout)
-    (fun k => (towerSpec A k).2.cmLevelV (hR k)) one_ne_zero (by norm_num)
-    (card_exRec_towerSpec_le A) hp0 hp l ν hν
+    (fun k => (towerSpec A k).2.cmLevelV (towerSpec_noRaw hN k) (hR k)) one_ne_zero
+    (by norm_num) (card_exRec_towerSpec_le A) hp0 hp l ν hν
 
 omit [Fintype Out] [DecidableEq Out] in
 set_option synthInstance.maxSize 256 in

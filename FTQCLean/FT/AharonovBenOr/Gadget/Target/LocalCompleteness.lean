@@ -606,8 +606,8 @@ theorem MatrixTP.region {I : Type} [Fintype I] [DecidableEq I] (S : Finset I)
 
 theorem MatrixTP.ports {I : Type} [Fintype I] [DecidableEq I] (S : Finset I)
     {M : J → Matrix (S → X) (S → X) ℂ} (h : MatrixTP M) :
-    MatrixTP (fun j => Matrix.placeOn (X := fun _ : I => X) S (M j)) :=
-  h.lift (Register.cut (fun _ : I => X) S) (Register.cut (fun _ : I => X) S)
+    MatrixTP (fun j => ManyBody.place (X := fun _ : I => X) S (M j)) :=
+  h.lift (ManyBody.cutEquiv (fun _ : I => X) S) (ManyBody.cutEquiv (fun _ : I => X) S)
 
 end
 

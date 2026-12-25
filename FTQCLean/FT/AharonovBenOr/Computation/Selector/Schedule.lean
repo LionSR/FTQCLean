@@ -521,7 +521,9 @@ theorem Converts.distance (h : Converts φ δ (Seam.strength m w))
     (hu : SignedClock.Bounded (variation O) (paths U (Seam.active I)) 1 δ)
     (he : ∀ F, c.coarse wire (φ F) = ∅ →
       ∀ E ⊆ F, T (mask (Seam.active I) E) = U (mask (Seam.active I) E)) :
-    statDist (T (Seam.active I)) (U (Seam.active I)) ≤ Seam.amount m w r (Fintype.card L) := by
+    totalVariationDistance (T (Seam.active I)) (U (Seam.active I)) ≤ Seam.amount m w r (Fintype.card
+        L) := by
+  rw [totalVariationDistance_eq_half_mul]
   change 1 / 2 * (variation O).size (T (Seam.active I) - U (Seam.active I)) ≤ _
   rw [Seam.cancellation T U (fun F => (c.coarse wire (φ F)).Nonempty)
     (fun F hF => he F (not_nonempty_iff_eq_empty.mp hF))]
@@ -551,7 +553,7 @@ theorem Converts.parents (h : Converts φ δ (Seam.strength m w))
     (hout : ∀ x, IsProbDist (out x)) {ideal : O → ℝ} (hi : IsProbDist ideal)
     (he : ∀ x, t.coarse wire (φ (x.1.image owner)) = ∅ →
       s.coarse wire (φ (x.1.image owner)) = ∅ → out x = ideal) :
-    statDist (mix law out) ideal ≤ 2 * Seam.amount m w r (Fintype.card L) := by
+    totalVariationDistance (mix law out) ideal ≤ 2 * Seam.amount m w r (Fintype.card L) := by
   let p := law.pushLaw (fun F _ => F.image owner) (fun _ => δ) (Draw.push law owner hb)
   let bad (F : Finset I) := (t.coarse wire (φ F)).Nonempty ∨ (s.coarse wire (φ F)).Nonempty
   have ht := h.estimate t wire hw (Seam.marginal_bound p (fun _ => le_rfl))
@@ -566,7 +568,7 @@ theorem Converts.parents (h : Converts φ δ (Seam.strength m w))
     change (if bad F then ∑ o, p.joint F o else 0) ≤ _
     unfold bad
     split_ifs <;> first | linarith | tauto
-  refine le_trans (statDist_mixture_le (fun _ => law.joint_nonneg _ _)
+  refine le_trans (totalVariationDistance_mixture_le (fun _ => law.joint_nonneg _ _)
     (by rw [Fintype.sum_prod_type]; exact law.stochastic.sum_eq_one) hout hi _ ?_) hm
   intro x hx
   unfold bad at hx

@@ -127,13 +127,13 @@ theorem ExtractionHistory.mem {n : ℕ} (H : ExtractionHistory s p) (h : H.coord
   Submodule.subset_span ⟨H, h, rfl⟩
 
 theorem extractionSpace_one {n : ℕ} {A E : Op}
-    (hA : A ∈ extractionSpace s p n) (hE : E ∈ siteErrors Reg 1) :
+    (hA : A ∈ extractionSpace s p n) (hE : E ∈ ManyBody.weightAtMostOperators Reg 1) :
     A * E ∈ extractionSpace s p (n + 1) := by
   change A ∈ (extractionSpace s p (n + 1)).comap (LinearMap.mulRight ℂ E)
   refine (Submodule.span_le.mpr ?_) hA
   rintro _ ⟨H, hH, rfl⟩
   change E ∈ (extractionSpace s p (n + 1)).comap (LinearMap.mulLeft ℂ (evalHistory H.steps))
-  rw [siteErrors_eq_span] at hE
+  rw [ManyBody.weightAtMostOperators_eq_span] at hE
   refine (Submodule.span_le.mpr ?_) hE
   intro B hB
   change B.opSupport.card ≤ 1 at hB
@@ -256,7 +256,7 @@ def deliverySpace (s : Schedule I) (C : LinearCode (ZMod p) I) (n : ℕ) :
     Submodule ℂ Row :=
   (extractionSpace s p n).map (pre (install (stock C)))
 
-private theorem digit {i : I} {E : Matrix W W ℂ} (hE : E.IsSupportedOn {i}) :
+private theorem digit {i : I} {E : Matrix W W ℂ} (hE : ManyBody.IsSupportedOn E {i}) :
     ∃ B : Matrix (ZMod p) (ZMod p) ℂ, E = ManyBody.placeAt i B := by
   obtain ⟨B, hB⟩ := ManyBody.exists_eq_place_of_mem_supportedOperators
     (X := fun _ : I => ZMod p) hE
@@ -304,7 +304,7 @@ theorem deliver (C : LinearCode (ZMod p) I) (D : Finset I) (τ : I → W → ℂ
       simp [σ]
     rw [← ht, card_insert_of_notMem hj, show n + (D.card + 1) = n + 1 + D.card by omega]
     change E ∈ (deliverySpace s C (n + 1 + D.card)).comap ((post A).comp (vary σ j))
-    rw [siteErrors_eq_span] at hE
+    rw [ManyBody.weightAtMostOperators_eq_span] at hE
     refine (Submodule.span_le.mpr ?_) hE
     intro B hB
     have : Nonempty I := ⟨j⟩
@@ -314,10 +314,10 @@ theorem deliver (C : LinearCode (ZMod p) I) (D : Finset I) (τ : I → W → ℂ
     rw [vary_site, ← Matrix.mul_assoc]
     apply ih σ hs hf
     apply extractionSpace_one hA
-    have hl : (LoadFault.target j i K).inputOp.IsSupportedOn {(some j, i)} :=
+    have hl : ManyBody.IsSupportedOn (LoadFault.target j i K).inputOp {(some j, i)} :=
       ManyBody.placeAt_mem_supportedOperators (X := fun _ : RepeatedExtraction.Site I I =>
         ZMod p) (some j, i) K
-    exact hl.mem_siteErrors (by simp)
+    exact hl.mem_weightAtMostOperators (by simp)
 
 end
 

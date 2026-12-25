@@ -373,7 +373,9 @@ theorem isHammingMatrix_binaryHammingMatrix : (binaryHammingMatrix κ).IsHamming
 variable [Fintype κ] [DecidableEq κ]
 
 /-- The binary Hamming code with checks indexed by `κ`
-(Gottesman, Definition 4.8, p. 66). -/
+(Gottesman, Definition 4.8, p. 66).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/hamming> -/
 def binaryHammingCode : LinearCode (ZMod 2) {v : κ → ZMod 2 // v ≠ 0} :=
   LinearCode.ofCheck (binaryHammingMatrix κ)
 

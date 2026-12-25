@@ -67,7 +67,8 @@ theorem Code.columns_gram (A : Ports) : (c.columns A)ᴴ * c.columns A = 1 := by
   let E := bank (fun _ : A => T)
   have h : Eᴴ * E = 1 := by
     unfold E T bank
-    rw [Matrix.piKron_conjTranspose, Matrix.piKron_mul, c.block_gram, Matrix.piKron_one]
+    rw [Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul, c.block_gram,
+        Matrix.piKronecker_one]
   change (E.submatrix (collect A S Q) id)ᴴ * E.submatrix (collect A S Q) id = _
   rw [Matrix.conjTranspose_submatrix, Matrix.submatrix_mul_equiv, h, Matrix.submatrix_id_id]
 
@@ -119,18 +120,18 @@ theorem group_error (c : Code Q S) (L : grid A S → Mat Q Q) :
 -/
 
 theorem supported_sector (c : Code Q S) {s : Finset S} (hs : s.card ≤ k)
-    {M : Act Q S S} (hm : Matrix.IsSupportedOn (X := fun _ : S => Q) M s) :
+    {M : Act Q S S} (hm : ManyBody.IsSupportedOn (X := fun _ : S => Q) M s) :
     M * c.embed ∈ sector c k := by
   let L : Act Q S S →ₗ[ℂ] Act Q S one :=
     { toFun := fun N => N * c.embed
       map_add' := fun _ _ => Matrix.add_mul _ _ _
       map_smul' := fun a N => Matrix.smul_mul a N _ }
   change M ∈ (sector c k).comap L
-  refine Matrix.IsSupportedOn.mem_of_placeOn_single_mem (fun d b => ?_) hm
+  refine Matrix.IsSupportedOn.mem_of_place_single_mem (fun d b => ?_) hm
   change (show Act Q S S from
-    Matrix.placeOn (X := fun _ : S => Q) s (Matrix.single d b 1)) * c.embed ∈ sector c k
+    ManyBody.place (X := fun _ : S => Q) s (Matrix.single d b 1)) * c.embed ∈ sector c k
   have he : (show Act Q S S from
-      Matrix.placeOn (X := fun _ : S => Q) s (Matrix.single d b 1)) = (overwrite s d).op (b, ()) :=
+      ManyBody.place (X := fun _ : S => Q) s (Matrix.single d b 1)) = (overwrite s d).op (b, ()) :=
     (placed_unit s d b).symm.trans (overwrite_patch s d b).symm
   rw [he, overwrite_action]
   exact patch_mem c hs d b
@@ -387,14 +388,14 @@ def useBlock (c : Code Q S) (u : Script G S S) : KrausFamily (words S Q) Q :=
 
 def compareBlocks (c : Code Q S) (u : Script G S S) (A : Ports) :
     Device Q (grid A S) A :=
-  (KrausFamily.pi (fun _ : A => useBlock c u)).reindex (collect A S Q) (Equiv.refl _)
+  (ManyBody.prodFamily (fun _ : A => useBlock c u)).reindex (collect A S Q) (Equiv.refl _)
 
 theorem RecoveryRange.use_tp [Nonempty Q] (hr : RecoveryRange c u) : (useBlock c u).IsTP :=
   hr.logical_tp.reindex _ _
 
 theorem RecoveryRange.compare_tp [Nonempty Q] (hr : RecoveryRange c u) (A : Ports) :
     (compareBlocks c u A).IsTP :=
-  (KrausFamily.isTP_pi (fun _ : A => hr.use_tp)).reindex _ _
+  (KrausFamily.IsTP.prodFamily (fun _ : A => hr.use_tp)).reindex _ _
 
 theorem Corrects.use_reads (hc : Corrects c q u) (hk : k ≤ q) (i : (useBlock c u).Index) :
     (cut c k).read ((useBlock c u).op i) :=
@@ -444,7 +445,7 @@ theorem columns_correlated (c : Code Q S) (k : ℕ) (A : Ports) :
 theorem supported_correlated (c : Code Q S)
     {s : Finset (grid A S)} (hs : Limited (blocksOf A S) k s)
     {M : Act Q (grid A S) (grid A S)}
-    (hm : Matrix.IsSupportedOn (X := fun _ : grid A S => Q) M s) :
+    (hm : ManyBody.IsSupportedOn (X := fun _ : grid A S => Q) M s) :
     groupOutputs (M * c.columns A) ∈ correlated c k A := by
   let L : Act Q (grid A S) (grid A S) →ₗ[ℂ]
       Matrix (Wire A (words S Q)) (Wire A Q) ℂ :=
@@ -452,11 +453,11 @@ theorem supported_correlated (c : Code Q S)
       map_add' := by intros; rw [Matrix.add_mul]; rfl
       map_smul' := by intros; rw [Matrix.smul_mul]; rfl }
   change M ∈ (correlated c k A).comap L
-  refine Matrix.IsSupportedOn.mem_of_placeOn_single_mem (fun d b => ?_) hm
+  refine Matrix.IsSupportedOn.mem_of_place_single_mem (fun d b => ?_) hm
   have he := (placed_unit s d b).symm.trans ((overwrite_patch s d b).symm.trans
     (overwrite_bank s d b).symm)
   change groupOutputs ((show Act Q (grid A S) (grid A S) from
-    Matrix.placeOn (X := fun _ : grid A S => Q) s (Matrix.single d b 1)) *
+    ManyBody.place (X := fun _ : grid A S => Q) s (Matrix.single d b 1)) *
     c.columns A) ∈ correlated c k A
   rw [he, group_error]
   exact Submodule.subset_span ⟨_, factors_write c hs d b, rfl⟩

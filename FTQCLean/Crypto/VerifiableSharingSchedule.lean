@@ -391,7 +391,7 @@ theorem vqss_doubled_schedule (hα : Function.Injective α) (h0 : ∀ i, α i �
             (doubledShareMat α (2 * t + 1) r)ᴴ)) = ρ) ∧
       ∀ B : Finset ι, B.card ≤ t →
         ∀ M : KrausFamily ((Σ _ : ι, ι) → F) ((Σ _ : ι, ι) → F), M.IsTP →
-          (∀ i, (M.op i).IsSupportedOn (rowsCols B B)) →
+          (∀ i, ManyBody.IsSupportedOn (M.op i) (rowsCols B B)) →
           ∀ ρ : Matrix (RegistersK F (Σ _ : ι, ι) E m k) (RegistersK F (Σ _ : ι, ι) E m k) ℂ,
             ρ.PosSemidef → ρ.trace = 1 →
             (((Fintype.card F : ℝ) ^ (k + 1)) ^ m * (Fintype.card F : ℝ) ^ k)⁻¹ *

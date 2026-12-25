@@ -44,11 +44,11 @@ and double-row `Z` checks, and whose exact parameters are `[[m * n, 1, min m n]]
 `m = n = 3` this yields the `[[9, 1, 3]]` Bacon–Shor code with `4` gauge qubits, where
 `stab.distance = 2 < 3 = dressedDistance`.
 
-Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
-2024), Section 9.3 (Subsystem Codes and the Bacon–Shor Code); D. Poulin, *Stabilizer Formalism
-for Operator Quantum Error Correction*, Phys. Rev. Lett. 95, 230504 (2005), quant-ph/0508131;
-D. Bacon, *Operator quantum error-correcting subsystems for self-correcting quantum memories*,
-Phys. Rev. A 73, 012340 (2006).
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
+Section 18.3 (Subsystem Coding; only the section title in that draft); D. Poulin, *Stabilizer
+Formalism for Operator Quantum Error Correction*, Phys. Rev. Lett. 95, 230504 (2005),
+quant-ph/0508131; D. Bacon, *Operator quantum error-correcting subsystems for self-correcting
+quantum memories*, Phys. Rev. A 73, 012340 (2006).
 
 ## Main definitions
 
@@ -93,9 +93,11 @@ Phys. Rev. A 73, 012340 (2006).
 open Finset Matrix Module
 open LinearMap (BilinForm)
 
-/-- A stabilizer subsystem code on the qubits `ι` (Gottesman, Section 9.3; Poulin 2005):
+/-- A stabilizer subsystem code on the qubits `ι` (Gottesman, Section 18.3; Poulin 2005):
 a stabilizer `stab` contained in a gauge group `gauge ≤ stab.normalizer` that contains all Pauli
-phases and whose center is `⟨i⟩ stab`. -/
+phases and whose center is `⟨i⟩ stab`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/qubit_subsystem_stabilizer> -/
 structure SubsystemCode (ι : Type*) [Fintype ι] where
   /-- The stabilizer group `S` (abelian and not containing `-1`). -/
   stab : StabCode ι
@@ -273,12 +275,12 @@ theorem even_finrank_gaugeHat_sub (C : SubsystemCode ι) :
   exact C.gaugeForm_isAlt.even_finrank_of_nondegenerate C.gaugeForm_nondegenerate
 
 /-- The number `g` of gauge qubits of a subsystem code: `2 * g = dim G.hat - r`
-(Gottesman, Section 9.3; Poulin 2005). -/
+(Gottesman, Section 18.3; Poulin 2005). -/
 noncomputable def numGauge (C : SubsystemCode ι) : ℕ :=
   (finrank F2 C.gaugeHat - C.stab.rank) / 2
 
 /-- The number `k` of logical qubits of a subsystem code: `k = S.numLogical - g = n - r - g`
-(Gottesman, Section 9.3; Poulin 2005). -/
+(Gottesman, Section 18.3; Poulin 2005). -/
 noncomputable def numLogical (C : SubsystemCode ι) : ℕ :=
   C.stab.numLogical - C.numGauge
 
@@ -308,7 +310,7 @@ theorem numGauge_add_numLogical (C : SubsystemCode ι) :
     C.numGauge + C.numLogical = C.stab.numLogical :=
   Nat.add_sub_cancel' C.numGauge_le_stab_numLogical
 
-/-- The subsystem code parameter identity: `r + g + k = n` (Gottesman, Section 9.3). -/
+/-- The subsystem code parameter identity: `r + g + k = n` (Gottesman, Section 18.3). -/
 theorem rank_add_numGauge_add_numLogical (C : SubsystemCode ι) :
     C.stab.rank + C.numGauge + C.numLogical = Fintype.card ι := by
   rw [add_assoc, C.numGauge_add_numLogical, C.stab.rank_add_numLogical]
@@ -369,13 +371,13 @@ theorem exists_gaugeSymplecticFamily (C : SubsystemCode ι) :
 /-! ### Bare and dressed normalizers -/
 
 /-- The *bare normalizer* `N(G)` of a subsystem code: the Pauli operators commuting with every
-element of the gauge group (Gottesman, Section 9.3). These act trivially on the gauge
+element of the gauge group (Gottesman, Section 18.3). These act trivially on the gauge
 subsystem. -/
 def bareNormalizer (C : SubsystemCode ι) : Subgroup (Pauli ι) :=
   Subgroup.centralizer (C.gauge : Set (Pauli ι))
 
 /-- The *dressed normalizer* `N(S)` of a subsystem code: the Pauli operators commuting with every
-element of the stabilizer (Gottesman, Section 9.3). -/
+element of the stabilizer (Gottesman, Section 18.3). -/
 def dressedNormalizer (C : SubsystemCode ι) : Subgroup (Pauli ι) :=
   C.stab.normalizer
 
@@ -428,7 +430,7 @@ theorem mem_gauge_of_mem_bareNormalizer_iff {C : SubsystemCode ι} {P : Pauli ι
   exact ⟨fun hG => ⟨hG, mem_bareNormalizer_iff_toSymp.1 hP⟩, fun h => h.1⟩
 
 /-- Every dressed logical operator factors as the product of a bare logical operator and a gauge
-operator (Gottesman, Section 9.3). -/
+operator (Gottesman, Section 18.3). -/
 theorem exists_bare_mul_gauge_of_mem_dressedNormalizer {C : SubsystemCode ι} {P : Pauli ι}
     (hP : P ∈ C.dressedNormalizer) :
     ∃ L ∈ C.bareNormalizer, ∃ G ∈ C.gauge, P = L * G := by
@@ -474,12 +476,12 @@ theorem card_bareNormalizer (C : SubsystemCode ι) :
 /-! ### Error detection, error correction, dressed distance, and bare distance -/
 
 /-- The subsystem code `C` detects the set `𝓔` of Pauli errors: every member of `𝓔` that
-commutes with the stabilizer lies in the gauge group (Gottesman, Section 9.3). -/
+commutes with the stabilizer lies in the gauge group (Gottesman, Section 18.3). -/
 def DetectsPaulis (C : SubsystemCode ι) (𝓔 : Set (Pauli ι)) : Prop :=
   ∀ E ∈ 𝓔, E ∈ C.stab.normalizer → E.toSymp ∈ C.gaugeHat
 
 /-- The subsystem code `C` corrects the set `𝓔` of Pauli errors: for `E, F ∈ 𝓔`, whenever
-`E⁻¹ * F` commutes with the stabilizer, it lies in the gauge group (Gottesman, Section 9.3). -/
+`E⁻¹ * F` commutes with the stabilizer, it lies in the gauge group (Gottesman, Section 18.3). -/
 def CorrectsPaulis (C : SubsystemCode ι) (𝓔 : Set (Pauli ι)) : Prop :=
   ∀ E ∈ 𝓔, ∀ F ∈ 𝓔, E⁻¹ * F ∈ C.stab.normalizer → (E⁻¹ * F).toSymp ∈ C.gaugeHat
 
@@ -493,12 +495,12 @@ theorem correctsPaulis_iff_detectsPaulis {C : SubsystemCode ι} {𝓔 : Set (Pau
     exact h _ ⟨E, hE, F, hF, rfl⟩
 
 /-- The subsystem code `C` has dressed distance at least `d`: every element of the dressed
-normalizer `N(S)` of weight less than `d` lies in the gauge group (Gottesman, Section 9.3). -/
+normalizer `N(S)` of weight less than `d` lies in the gauge group (Gottesman, Section 18.3). -/
 def DressedDistGE (C : SubsystemCode ι) (d : ℕ) : Prop :=
   ∀ P ∈ C.stab.normalizer, P.weight < d → P.toSymp ∈ C.gaugeHat
 
 /-- The dressed distance of a subsystem code: the least weight of a nontrivial dressed logical
-operator in `N(S) \ G` (Gottesman, Section 9.3). It is `⊤` when `k = 0`. -/
+operator in `N(S) \ G` (Gottesman, Section 18.3). It is `⊤` when `k = 0`. -/
 noncomputable def dressedDistance (C : SubsystemCode ι) : ℕ∞ :=
   ⨅ v : {v : Symp ι F2 // v ∈ Symp.dual C.stab.hat ∧ v ∉ C.gaugeHat}, (Symp.weight v.val : ℕ∞)
 
@@ -763,7 +765,7 @@ def cssSympSubmodule (G_X G_Z : LinearCode F2 ι) : Submodule F2 (Symp ι F2) wh
 
 /-- Any pair of binary linear codes `(G_X, G_Z)` defines a CSS subsystem code with `X`-gauge
 operators from `G_X`, `Z`-gauge operators from `G_Z`, `X`-stabilizers `G_X ⊓ G_Z.dual`, and
-`Z`-stabilizers `G_Z ⊓ G_X.dual` (Gottesman, Section 9.3; Poulin 2005). -/
+`Z`-stabilizers `G_Z ⊓ G_X.dual` (Gottesman, Section 18.3; Poulin 2005). -/
 def ofCSS (G_X G_Z : LinearCode F2 ι) : SubsystemCode ι where
   stab := (ofCSSCode G_X G_Z).toStabCode
   gauge := Pauli.ofSympSubmodule (cssSympSubmodule G_X G_Z)
@@ -1100,7 +1102,9 @@ def baconShorCSS (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) : CSSCode (Fin m × F
 /-- The `m × n` **Bacon–Shor subsystem code** on `Fin m × Fin n` (`1 ≤ m`, `1 ≤ n`), encoding
 `k = 1` logical qubit with `r = (m - 1) + (n - 1)` stabilizer generators,
 `g = (m - 1) * (n - 1)` gauge qubits, weight-2 gauge checks, and exact dressed distance
-`min m n` (Gottesman, Section 9.3; Bacon 2006). -/
+`min m n` (Gottesman, Section 18.3; Bacon 2006).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/bacon_shor> -/
 def baconShor (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) : SubsystemCode (Fin m × Fin n) where
   stab := (baconShorCSS m n hm hn).toStabCode
   gauge := Pauli.ofSympSubmodule (cssSympSubmodule (baconShorGX m n) (baconShorGZ m n))
@@ -1835,7 +1839,7 @@ theorem baconShor_bareDistance_le (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) :
   · simpa [min_eq_right h] using hle_n
 
 /-- The exact dressed distance of the `m × n` Bacon–Shor code is `min m n`
-(Gottesman, Section 9.3; Bacon 2006). -/
+(Gottesman, Section 18.3; Bacon 2006). -/
 theorem baconShor_dressedDistance (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) :
     (baconShor m n hm hn).dressedDistance = min m n := by
   refine le_antisymm ?_ (le_dressedDistance_iff.2 (baconShor_dressedDistGE m n hm hn))
@@ -1917,7 +1921,9 @@ theorem baconShor_stab_distance {m n : ℕ} (hm : 2 ≤ m) (hn : 2 ≤ n) :
 
 /-- The `[[9, 1, 3]]` Bacon–Shor subsystem code on a `3 × 3` grid, with `4` stabilizer
 generators, `4` gauge qubits, weight-2 gauge checks, dressed distance `3`, and underlying
-stabilizer distance `2`. -/
+stabilizer distance `2`.
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/bacon_shor_9> -/
 def baconShor33 : SubsystemCode (Fin 3 × Fin 3) :=
   baconShor 3 3 (by omega) (by omega)
 

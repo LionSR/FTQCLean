@@ -140,7 +140,7 @@ theorem fixedSpace_eq_bot_of_scalar_mem {T : Set (EvenFieldPauli F ι)} {a : ZMo
 registers. -/
 theorem span_toMatrix_weight_le (t : ℕ) :
     Submodule.span ℂ (toMatrix '' {P : EvenFieldPauli F ι | P.weight ≤ t}) =
-      siteErrors (fun _ : ι => F) t :=
+      ManyBody.weightAtMostOperators (fun _ : ι => F) t :=
   GenPauli.span_toMatrix_weight_le Pauli.phaseChar (isPrimitive_phaseChar_trace F) t
 
 end EvenFieldPauli

@@ -61,7 +61,7 @@ qubit `c`. -/
 theorem applyOnBlock_eq_onSite {N : ℕ} (c : Fin N) (K : Matrix F2 F2 ℂ) :
     applyOnBlock c K = Qubit.onSite c K := by
   ext σ τ
-  rw [applyOnBlock, Matrix.of_apply, Qubit.onSite, Matrix.piKron_apply,
+  rw [applyOnBlock, Matrix.of_apply, Qubit.onSite_eq_piKronecker, Matrix.piKronecker_apply,
     Fintype.prod_eq_mul_prod_compl c, Function.update_self]
   congr 1
   have h : ∏ d ∈ ({c}ᶜ : Finset (Fin N)),
@@ -281,7 +281,8 @@ def fin1Equiv : F2 ≃ (Fin 1 → F2) := (Equiv.funUnique (Fin 1) F2).symm
 theorem reindex_fin1Equiv (K : Matrix F2 F2 ℂ) :
     Matrix.reindex fin1Equiv fin1Equiv K = Qubit.onSite (0 : Fin 1) K := by
   ext s t
-  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Qubit.onSite, Matrix.piKron_apply,
+  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Qubit.onSite_eq_piKronecker,
+      Matrix.piKronecker_apply,
     Fin.prod_univ_one, Function.update_self, fin1Equiv, Equiv.symm_symm,
     Equiv.funUnique_apply]
   rfl

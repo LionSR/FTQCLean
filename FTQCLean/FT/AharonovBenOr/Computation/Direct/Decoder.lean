@@ -60,9 +60,11 @@ theorem sum_repeated {ι : Type} [Fintype ι] {O : ι → Matrix Wd κ ℂ} {j :
     (h₁ : ∀ i o a, O i o a ≠ 0 → ∀ k ≠ j, o k = a)
     (h₂ : ∀ i o o' a b, O i o a ≠ 0 → O i o' b ≠ 0 → o j = o' j → a = b)
     (h : ∑ i, (O i)ᴴ * O i = 1) {x : I → Matrix κ κ ℂ} (hx : x j = 1) :
-    ∑ i, (O i)ᴴ * Matrix.piKron x * O i = repeatedLetterᴴ * Matrix.piKron x * repeatedLetter := by
+    ∑ i, (O i)ᴴ * Matrix.piKronecker x * O i = repeatedLetterᴴ * Matrix.piKronecker x *
+        repeatedLetter := by
   ext a b
-  have ht (i : ι) : ((O i)ᴴ * Matrix.piKron x * O i) a b = (∏ k, x k a b) * ((O i)ᴴ * O i) a b := by
+  have ht (i : ι) : ((O i)ᴴ * Matrix.piKronecker x * O i) a b = (∏ k, x k a b) * ((O i)ᴴ * O i) a
+      b := by
     rw [← Matrix.mul_one (O i)ᴴ, Matrix.mul_apply, Matrix.mul_apply, mul_sum]
     refine sum_congr rfl fun o' _ => ?_
     rw [Matrix.mul_one, Matrix.mul_apply, Matrix.conjTranspose_apply, sum_mul]
@@ -76,7 +78,7 @@ theorem sum_repeated {ι : Type} [Fintype ι] {O : ι → Matrix Wd κ ℂ} {j :
         by_cases hk : k = j
         · rw [hk, hx, Matrix.one_apply_eq, Matrix.one_apply_eq]
         rw [h₁ i _ _ ha k hk]
-      rw [Matrix.conjTranspose_apply, Matrix.piKron_apply, this]
+      rw [Matrix.conjTranspose_apply, Matrix.piKronecker_apply, this]
       ring
     · intro o _ ho
       by_contra hn
@@ -92,7 +94,7 @@ theorem sum_repeated {ι : Type} [Fintype ι] {O : ι → Matrix Wd κ ℂ} {j :
       · rw [hk, hj]
       rw [h₁ i _ _ ha k hk, h₁ i _ _ hb k hk]
     simp
-  rw [Matrix.sum_apply, repeated_sandwich, Matrix.piKron_apply, sum_congr rfl fun i _ => ht i,
+  rw [Matrix.sum_apply, repeated_sandwich, Matrix.piKronecker_apply, sum_congr rfl fun i _ => ht i,
     ← mul_sum, ← Matrix.sum_apply, h]
   by_cases hab : a = b
   · rw [hab, Matrix.one_apply_eq, mul_one]
@@ -154,7 +156,7 @@ omit [Nonempty I] in
 theorem decoder_support {A : I → Matrix (κ × Bundle I κ) κ ℂ}
     {B : I → Matrix κ (κ × Bundle I κ) ℂ} {y : I → Bundle I κ} {c : I → ℂ}
     (hb : ∀ k a u, B k a u = if splitLabel d u = (a, y k) then c k else 0) {o : Wd} {a : κ}
-    (h : ((Matrix.piKron B).submatrix id handed * Matrix.piKron A * E) o a ≠ 0) :
+    (h : ((Matrix.piKronecker B).submatrix id handed * Matrix.piKronecker A * E) o a ≠ 0) :
     ∃ x u, E x a ≠ 0 ∧ (∀ k, A k (u k) (x k) ≠ 0) ∧
       ∀ k, splitLabel d (handed u k) = (o k, y k) := by
   rw [Matrix.mul_apply] at h
@@ -187,18 +189,18 @@ theorem decoder_clean (hd : ∀ x a, E x a ≠ 0 → d x = a)
   obtain ⟨B, hB', rfl⟩ := Program.Batch.quiet _ hD
   choose y c hb using fun i => decodeLane_clean (hB' i)
   let C : Matrix Wd Wd ℂ :=
-    (Matrix.piKron B).submatrix id handed *
-      Matrix.piKron fun _ : I => columnsOf fun x => ((0 : κ), identical I x)
+    (Matrix.piKronecker B).submatrix id handed *
+      Matrix.piKronecker fun _ : I => columnsOf fun x => ((0 : κ), identical I x)
   have hC (o x : Wd) : C o x = ∏ k, B k (o k) (0, x k, x) := by
-    have : (Matrix.piKron fun _ : I => columnsOf fun x => ((0 : κ), identical I x)) =
+    have : (Matrix.piKronecker fun _ : I => columnsOf fun x => ((0 : κ), identical I x)) =
         columnsOf fun (x : Wd) k => ((0 : κ), identical I (x k)) := by
       ext u x
       exact delta_product u fun k => ((0 : κ), identical I (x k))
-    rw [show C = (Matrix.piKron B).submatrix id handed * _ from
-      congrArg ((Matrix.piKron B).submatrix id handed * ·) this, post_map]
+    rw [show C = (Matrix.piKronecker B).submatrix id handed * _ from
+      congrArg ((Matrix.piKronecker B).submatrix id handed * ·) this, post_map]
     rfl
   refine ⟨w * (C * E) (fun _ => 0) 0, ?_⟩
-  change (Matrix.piKron B).submatrix id handed * (w • _) * E = _
+  change (Matrix.piKronecker B).submatrix id handed * (w • _) * E = _
   rw [Matrix.mul_smul, Matrix.smul_mul, ← smul_smul]
   refine congrArg (w • ·) (Matrix.ext fun o a => ?_)
   change (C * E) o a = _
@@ -233,7 +235,8 @@ theorem decoder_hit (hd : ∀ x a, E x a ≠ 0 → ∀ j c, (∀ k ≠ j, c k = 
     (he : ∀ x a, E (x + fun _ => a) a = E x 0) (hi : Eᴴ * E = 1)
     {K : Matrix Wd Wd ℂ →ₗ[ℂ] Matrix Wd Wd ℂ} (hk : (coherentDecoder d).Hit K) :
     ∃ j : I, ∀ x : I → Matrix κ κ ℂ, x j = 1 →
-      Eᴴ * K (Matrix.piKron x) * E = repeatedLetterᴴ * Matrix.piKron x * repeatedLetter := by
+      Eᴴ * K (Matrix.piKronecker x) * E = repeatedLetterᴴ * Matrix.piKronecker x * repeatedLetter :=
+          by
   have hc (x a) (h : E x a ≠ 0) : d x = a := hd x a h (Classical.arbitrary I) x fun _ _ => rfl
   have h₁ := hk.one
   rcases hk.seq with ⟨F, hf, hF⟩ | ⟨F, hf, hF⟩
@@ -287,7 +290,7 @@ theorem decoder_hit (hd : ∀ x a, E x a ≠ 0 → ∀ j c, (∀ k ≠ j, c k = 
   obtain ⟨F', hf', hF'⟩ := hf.route
   obtain ⟨j, D, hD, hj⟩ := (Program.Batch.assemble_local _ _).hit _ hf'
   refine ⟨j, fun x hx => ?_⟩
-  have hp : K (Matrix.piKron x) = (coherentDecoder d).pull (Matrix.piKron x) := by
+  have hp : K (Matrix.piKronecker x) = (coherentDecoder d).pull (Matrix.piKronecker x) := by
     rw [hF, coherentDecoder, Program.pull_seq, hF', Program.pull_route]
     refine congrArg (fun R => Program.pull _ (Matrix.submatrix R _ _)) ?_
     refine (hj x).trans (Eq.trans ?_ ((Program.Batch.assemble_local _ _).pull x).symm)
@@ -359,8 +362,8 @@ coherently, as seen by all observables away from one site which depends only on 
 theorem coherentRead_hit (hd : 0 < f.degree) {K : Matrix Wd Wd ℂ →ₗ[ℂ] Matrix Wd Wd ℂ}
     (hk : f.coherentRead.Hit K) :
     ∃ s : Finset I, s.card ≤ 1 ∧ ∀ x : I → Matrix κ κ ℂ, (∀ i ∈ s, x i = 1) →
-      f.encodeWordᴴ * K (Matrix.piKron x) * f.encodeWord =
-        repeatedLetterᴴ * Matrix.piKron x * repeatedLetter := by
+      f.encodeWordᴴ * K (Matrix.piKronecker x) * f.encodeWord =
+        repeatedLetterᴴ * Matrix.piKronecker x * repeatedLetter := by
   obtain ⟨j, hj⟩ := decoder_hit (fun x a hx j c h => f.reportWord_near hx (s := {j})
     (by rw [card_singleton]; omega) fun k hk => h k (by simpa using hk))
       f.encodeWord_translate f.encodeWord_gram hk

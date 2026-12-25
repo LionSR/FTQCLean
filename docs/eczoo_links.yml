@@ -1,0 +1,2585 @@
+# Links between FTQCLean code definitions and entries of the Error Correction Zoo
+# (https://errorcorrectionzoo.org, data repository errorcorrectionzoo/eczoo_data).
+#
+# Only the Zoo `code_id`, the entry name and the site URL https://errorcorrectionzoo.org/c/<code_id>
+# are used here; no Zoo text is copied (the Zoo text is CC BY-SA).
+#
+# One record per link. Fields:
+#   group     heading of docs/eczoo.md under which the link is listed
+#   code_id   Zoo entry (checked against a Zoo data checkout by tools/eczoo_check.py)
+#   relation  same | equivalent | instance | family | special-case | generalization
+#               same            the Lean definition is the Zoo code
+#               equivalent      the Lean definition is a different presentation of the Zoo code,
+#                               proved equivalent to it by an explicit Clifford map
+#               instance        the Lean definition is one specific member of the Zoo family
+#               family          the Lean family is the Zoo family
+#               special-case    the Lean family is a proper subfamily of the Zoo family
+#               generalization  the Lean family contains the Zoo code or family
+#   file      the file of the code definition (the first `lean` name)
+#   lean      fully qualified names: the code definition first, then the main theorems
+#   proved    what the theorems establish, each with the theorem names
+#   params    the parameters the Lean theorems state, in the form [[n,k,d]] (only when numeric)
+#   docstring edited | pending (the Zoo link line in the docstring of the code definition)
+#   crosscheck          optional: comparison of the Lean parameters with the Zoo entry name
+#   scope               optional: what the Lean statements do not cover
+#   threshold           optional: the threshold the Lean theorems state
+#   threshold_zoo       optional: the threshold value the Zoo entry quotes (number only)
+#   threshold_verdict   optional: agreement or disagreement of the two
+#
+# Regenerate docs/eczoo.md with `python3 tools/eczoo_check.py <zoo-data-checkout> --write-md`.
+
+links:
+
+# ---------------------------------------------------------------------------------------------
+# Small quantum codes
+# ---------------------------------------------------------------------------------------------
+
+- group: Small quantum codes
+  code_id: steane
+  relation: same
+  file: FTQCLean/Codes/Quantum/Small.lean
+  lean: [Steane713.code, Steane713.numLogical_code, Steane713.distance_code,
+         Steane713.isSelfDual, Steane713.map_codeSpace_transversalH,
+         Steane713.map_codeSpace_transversalS, Steane713.map_codeSpace_transversalCNOT]
+  proved:
+    - what: "parameters [[7,1,3]]"
+      by: [Steane713.numLogical_code, Steane713.distance_code]
+    - what: self-dual CSS
+      by: [Steane713.isSelfDual]
+    - what: transversal H, S and CNOT
+      by: [Steane713.map_codeSpace_transversalH, Steane713.map_codeSpace_transversalS,
+           Steane713.map_codeSpace_transversalCNOT]
+  params: "[[7,1,3]]"
+  docstring: edited
+
+- group: Small quantum codes
+  code_id: steane
+  relation: same
+  file: FTQCLean/Stabilizer/ColorCode.lean
+  lean: [ColorCode2D.tri7, ColorCode2D.tri7_toCSSCode_eq_steane, ColorCode2D.tri7_numLogical,
+         ColorCode2D.tri7_distance, ColorCode2D.tri7_transversalH, ColorCode2D.tri7_transversalS]
+  proved:
+    - what: the triangular 4.8.8/6.6.6 color code with 7 qubits is the Steane code
+      by: [ColorCode2D.tri7_toCSSCode_eq_steane]
+    - what: "parameters [[7,1,3]]"
+      by: [ColorCode2D.tri7_card, ColorCode2D.tri7_numLogical, ColorCode2D.tri7_distance]
+    - what: transversal H and S
+      by: [ColorCode2D.tri7_transversalH, ColorCode2D.tri7_transversalS]
+  params: "[[7,1,3]]"
+  docstring: edited
+
+- group: Small quantum codes
+  code_id: shor_nine
+  relation: same
+  file: FTQCLean/Codes/Quantum/Small.lean
+  lean: [Shor913.code, Shor913.numLogical_code, Shor913.distance_code,
+         Shor913.corrects_pauli_weight_le_one]
+  proved:
+    - what: "parameters [[9,1,3]]"
+      by: [Shor913.numLogical_code, Shor913.distance_code]
+    - what: corrects every single-qubit Pauli error (Hilbert-space form)
+      by: [Shor913.corrects_pauli_weight_le_one]
+  params: "[[9,1,3]]"
+  docstring: edited
+
+- group: Small quantum codes
+  code_id: real_projective_plane
+  relation: instance
+  file: FTQCLean/Codes/Quantum/ShorProjectivePlane.lean
+  lean: [ShorProjectivePlane.code, ShorProjectivePlane.code_eq_shor,
+         ShorProjectivePlane.numLogical_code, ShorProjectivePlane.distance_code]
+  proved:
+    - what: the Shor code as a surface code on a cellulation of the projective plane
+      by: [ShorProjectivePlane.code_eq_shor]
+    - what: "k = 1, d = 3"
+      by: [ShorProjectivePlane.numLogical_code, ShorProjectivePlane.distance_code]
+  docstring: edited
+
+- group: Small quantum codes
+  code_id: stab_4_2_2
+  relation: same
+  file: FTQCLean/Codes/Quantum/Small.lean
+  lean: [Code422.code, Code422.numLogical_code, Code422.distance_code,
+         Code422.map_codeSpace_transversalH, Code422.map_codeSpace_transversalCNOT]
+  proved:
+    - what: "parameters [[4,2,2]]"
+      by: [Code422.numLogical_code, Code422.distance_code]
+    - what: transversal H and CNOT preserve the code space
+      by: [Code422.map_codeSpace_transversalH, Code422.map_codeSpace_transversalCNOT]
+  params: "[[4,2,2]]"
+  docstring: edited
+
+- group: Small quantum codes
+  code_id: stab_5_1_3
+  relation: same
+  file: FTQCLean/Codes/Quantum/Small.lean
+  lean: [FiveQubit513.cyclic, FiveQubit513.numLogical_cyclic, FiveQubit513.distance_cyclic]
+  proved:
+    - what: "parameters [[5,1,3]] of the cyclic presentation XZZXI"
+      by: [FiveQubit513.numLogical_cyclic, FiveQubit513.distance_cyclic]
+  params: "[[5,1,3]]"
+  docstring: edited
+
+- group: Small quantum codes
+  code_id: stab_5_1_3
+  relation: equivalent
+  file: FTQCLean/Codes/Quantum/Small.lean
+  lean: [FiveQubit513.ofGF4, FiveQubit513.numLogical_ofGF4, FiveQubit513.distance_ofGF4,
+         FiveQubit513.hat_map_equivalenceAut, FiveQubit513.hat_ofGF4_ne_hat_cyclic,
+         FiveQubit513.isEquivalent_ofGF4_cyclic]
+  proved:
+    - what: "parameters [[5,1,3]] of the GF(4) presentation"
+      by: [FiveQubit513.numLogical_ofGF4, FiveQubit513.distance_ofGF4]
+    - what: "a different stabilizer group from the cyclic one, carried onto it by swapping
+        qubits 2 and 3 and applying S H on both"
+      by: [FiveQubit513.hat_ofGF4_ne_hat_cyclic, FiveQubit513.hat_map_equivalenceAut,
+           FiveQubit513.isEquivalent_ofGF4_cyclic]
+  params: "[[5,1,3]]"
+  docstring: edited
+
+- group: Small quantum codes
+  code_id: stab_6_2_2
+  relation: same
+  file: FTQCLean/Codes/Quantum/KnillC4C6.lean
+  lean: [KnillC6.code, KnillC6.numLogical_code, KnillC6.distance_code]
+  proved:
+    - what: "parameters [[6,2,2]]"
+      by: [KnillC6.numLogical_code, KnillC6.distance_code]
+  params: "[[6,2,2]]"
+  docstring: edited
+
+- group: Small quantum codes
+  code_id: quantum_repetition
+  relation: instance
+  file: FTQCLean/Codes/Quantum/Repetition.lean
+  lean: [BitFlip3.stab, BitFlip3.numLogical_stab, BitFlip3.corrects_bitFlipErrors,
+         BitFlip3.isQECCWith_majorityDecoder]
+  proved:
+    - what: one logical qubit
+      by: [BitFlip3.numLogical_stab]
+    - what: corrects single bit flips; majority-vote recovery
+      by: [BitFlip3.corrects_bitFlipErrors, BitFlip3.isQECCWith_majorityDecoder]
+  docstring: edited
+
+- group: Small quantum codes
+  code_id: quantum_repetition
+  relation: instance
+  file: FTQCLean/Stabilizer/ConcatDecoding.lean
+  lean: [BitFlip3.code, PhaseFlip3.code, BitFlip3.numLogical_code, BitFlip3.distance_code,
+         PhaseFlip3.numLogical_code, BitFlip3.correctsPaulis_singleX,
+         PhaseFlip3.correctsPaulis_singleZ]
+  proved:
+    - what: "three-qubit bit-flip and phase-flip codes, one logical qubit each"
+      by: [BitFlip3.numLogical_code, PhaseFlip3.numLogical_code]
+    - what: "distance 1 as stabilizer codes; correct single X (resp. Z) errors"
+      by: [BitFlip3.distance_code, BitFlip3.correctsPaulis_singleX,
+           PhaseFlip3.correctsPaulis_singleZ]
+    - what: "the bit-flip code is the Z-type CSS code of the classical repetition code; the
+        phase-flip code is its dual"
+      by: [CodeRelations.bitFlip3_css_eq_zType_repetitionCode,
+           CodeRelations.bitFlip3_code_eq_toStabCode_zType_repetitionCode,
+           CodeRelations.phaseFlip3_css_eq_dual_zType_repetitionCode]
+  docstring: edited
+
+- group: Small quantum codes
+  code_id: qubit_5_6_2
+  relation: same
+  file: FTQCLean/Stabilizer/CWS.lean
+  lean: [Code562.code, Code562.hasParams, Code562.distance_eq_two]
+  proved:
+    - what: "parameters ((5,6,2))"
+      by: [Code562.hasParams, Code562.distance_eq_two]
+  params: "((5,6,2))"
+  docstring: edited
+
+- group: Small quantum codes
+  code_id: ea_3_1_3-2
+  relation: same
+  file: FTQCLean/Stabilizer/EAQECC.lean
+  lean: [EA3132.code, EA3132.numLogical_code, EA3132.ebits_code, EA3132.distance_code]
+  proved:
+    - what: "parameters [[3,1,3;2]]"
+      by: [EA3132.numLogical_code, EA3132.ebits_code, EA3132.distance_code]
+  params: "[[3,1,3;2]]"
+  docstring: edited
+
+- group: Small quantum codes
+  code_id: css_4_1_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.LNCY412.code, Zoo.LNCY412.numLogical_code, Zoo.LNCY412.distance_code,
+         Zoo.LNCY412.xDistance_code, Zoo.LNCY412.zDistance_code, Zoo.LNCY412.isCSS_code,
+         Zoo.LNCY412.not_isDegenerate]
+  proved:
+    - what: "parameters [[4,1,2]]"
+      by: [Zoo.LNCY412.numLogical_code, Zoo.LNCY412.distance_code]
+    - what: "CSS, d_X = 2, d_Z = 2"
+      by: [Zoo.LNCY412.isCSS_code, Zoo.LNCY412.xDistance_code, Zoo.LNCY412.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.LNCY412.not_isDegenerate]
+  params: "[[4,1,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[4,1,2]]; Lean [[4,1,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_4_1_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.TwistDefect412.code, Zoo.TwistDefect412.numLogical_code,
+         Zoo.TwistDefect412.distance_code, Zoo.TwistDefect412.not_isCSS,
+         Zoo.TwistDefect412.not_isDegenerate]
+  proved:
+    - what: "parameters [[4,1,2]]"
+      by: [Zoo.TwistDefect412.numLogical_code, Zoo.TwistDefect412.distance_code]
+    - what: "not CSS"
+      by: [Zoo.TwistDefect412.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.TwistDefect412.not_isDegenerate]
+  params: "[[4,1,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[4,1,2]]; Lean [[4,1,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_5_1_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.RotatedSurface512.code, Zoo.RotatedSurface512.numLogical_code,
+         Zoo.RotatedSurface512.distance_code, Zoo.RotatedSurface512.xDistance_code,
+         Zoo.RotatedSurface512.zDistance_code, Zoo.RotatedSurface512.isCSS_code,
+         Zoo.RotatedSurface512.not_isDegenerate]
+  proved:
+    - what: "parameters [[5,1,2]]"
+      by: [Zoo.RotatedSurface512.numLogical_code, Zoo.RotatedSurface512.distance_code]
+    - what: "CSS, d_X = 2, d_Z = 2"
+      by: [Zoo.RotatedSurface512.isCSS_code, Zoo.RotatedSurface512.xDistance_code,
+           Zoo.RotatedSurface512.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.RotatedSurface512.not_isDegenerate]
+  params: "[[5,1,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[5,1,2]]; Lean [[5,1,2]]; agree"
+
+- group: Small quantum codes
+  code_id: css_6_1_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.SemiSelfDual612.code, Zoo.SemiSelfDual612.numLogical_code,
+         Zoo.SemiSelfDual612.distance_code, Zoo.SemiSelfDual612.xDistance_code,
+         Zoo.SemiSelfDual612.zDistance_code, Zoo.SemiSelfDual612.isCSS_code,
+         Zoo.SemiSelfDual612.not_isDegenerate]
+  proved:
+    - what: "parameters [[6,1,2]]"
+      by: [Zoo.SemiSelfDual612.numLogical_code, Zoo.SemiSelfDual612.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 2"
+      by: [Zoo.SemiSelfDual612.isCSS_code, Zoo.SemiSelfDual612.xDistance_code,
+           Zoo.SemiSelfDual612.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.SemiSelfDual612.not_isDegenerate]
+  params: "[[6,1,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[6,1,2]]; Lean [[6,1,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_6_1_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.SixQubit613.code, Zoo.SixQubit613.numLogical_code, Zoo.SixQubit613.distance_code,
+         Zoo.SixQubit613.not_isCSS, Zoo.SixQubit613.isDegenerate]
+  proved:
+    - what: "parameters [[6,1,3]]"
+      by: [Zoo.SixQubit613.numLogical_code, Zoo.SixQubit613.distance_code]
+    - what: "not CSS"
+      by: [Zoo.SixQubit613.not_isCSS]
+    - what: "degenerate"
+      by: [Zoo.SixQubit613.isDegenerate]
+  params: "[[6,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[6,1,3]]; Lean [[6,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: bare_7_1_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.Bare713.code, Zoo.Bare713.numLogical_code, Zoo.Bare713.distance_code,
+         Zoo.Bare713.not_isCSS, Zoo.Bare713.isDegenerate]
+  proved:
+    - what: "parameters [[7,1,3]]"
+      by: [Zoo.Bare713.numLogical_code, Zoo.Bare713.distance_code]
+    - what: "not CSS"
+      by: [Zoo.Bare713.not_isCSS]
+    - what: "degenerate"
+      by: [Zoo.Bare713.isDegenerate]
+  params: "[[7,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[7,1,3]]; Lean [[7,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: hgp_7_2_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.HGPPhantom722.code, Zoo.HGPPhantom722.numLogical_code,
+         Zoo.HGPPhantom722.distance_code, Zoo.HGPPhantom722.xDistance_code,
+         Zoo.HGPPhantom722.zDistance_code, Zoo.HGPPhantom722.isCSS_code,
+         Zoo.HGPPhantom722.not_isDegenerate]
+  proved:
+    - what: "parameters [[7,2,2]]"
+      by: [Zoo.HGPPhantom722.numLogical_code, Zoo.HGPPhantom722.distance_code]
+    - what: "CSS, d_X = 2, d_Z = 2"
+      by: [Zoo.HGPPhantom722.isCSS_code, Zoo.HGPPhantom722.xDistance_code,
+           Zoo.HGPPhantom722.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.HGPPhantom722.not_isDegenerate]
+  params: "[[7,2,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[7,2,2]]; Lean [[7,2,2]]; agree"
+
+- group: Small quantum codes
+  code_id: qetc_7_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.QETC722.code, Zoo.QETC722.numLogical_code, Zoo.QETC722.distance_code,
+         Zoo.QETC722.not_isCSS, Zoo.QETC722.not_isDegenerate]
+  proved:
+    - what: "parameters [[7,2,2]]"
+      by: [Zoo.QETC722.numLogical_code, Zoo.QETC722.distance_code]
+    - what: "not CSS"
+      by: [Zoo.QETC722.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.QETC722.not_isDegenerate]
+  params: "[[7,2,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[7,2,2]]; Lean [[7,2,2]]; agree"
+
+- group: Small quantum codes
+  code_id: twist_defect_7_1_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.TwistDefect713.code, Zoo.TwistDefect713.numLogical_code,
+         Zoo.TwistDefect713.distance_code, Zoo.TwistDefect713.not_isCSS,
+         Zoo.TwistDefect713.isDegenerate]
+  proved:
+    - what: "parameters [[7,1,3]]"
+      by: [Zoo.TwistDefect713.numLogical_code, Zoo.TwistDefect713.distance_code]
+    - what: "not CSS"
+      by: [Zoo.TwistDefect713.not_isCSS]
+    - what: "degenerate"
+      by: [Zoo.TwistDefect713.isDegenerate]
+  params: "[[7,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[7,1,3]]; Lean [[7,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: xzzx_7_1_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.XZZXCyclic713.code, Zoo.XZZXCyclic713.numLogical_code,
+         Zoo.XZZXCyclic713.distance_code, Zoo.XZZXCyclic713.not_isCSS,
+         Zoo.XZZXCyclic713.not_isDegenerate]
+  proved:
+    - what: "parameters [[7,1,3]]"
+      by: [Zoo.XZZXCyclic713.numLogical_code, Zoo.XZZXCyclic713.distance_code]
+    - what: "not CSS"
+      by: [Zoo.XZZXCyclic713.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.XZZXCyclic713.not_isDegenerate]
+  params: "[[7,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[7,1,3]]; Lean [[7,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: cubic_surface
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.CubeSurface832.code, Zoo.CubeSurface832.numLogical_code,
+         Zoo.CubeSurface832.distance_code, Zoo.CubeSurface832.not_isCSS,
+         Zoo.CubeSurface832.not_isDegenerate]
+  proved:
+    - what: "parameters [[8,3,2]]"
+      by: [Zoo.CubeSurface832.numLogical_code, Zoo.CubeSurface832.distance_code]
+    - what: "not CSS"
+      by: [Zoo.CubeSurface832.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.CubeSurface832.not_isDegenerate]
+  params: "[[8,3,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[8,3,2]]; Lean [[8,3,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_8_1_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.ShenWangCao812.code, Zoo.ShenWangCao812.numLogical_code,
+         Zoo.ShenWangCao812.distance_code, Zoo.ShenWangCao812.xDistance_code,
+         Zoo.ShenWangCao812.zDistance_code, Zoo.ShenWangCao812.isCSS_code,
+         Zoo.ShenWangCao812.not_isDegenerate]
+  proved:
+    - what: "parameters [[8,1,2]]"
+      by: [Zoo.ShenWangCao812.numLogical_code, Zoo.ShenWangCao812.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 2"
+      by: [Zoo.ShenWangCao812.isCSS_code, Zoo.ShenWangCao812.xDistance_code,
+           Zoo.ShenWangCao812.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.ShenWangCao812.not_isDegenerate]
+  params: "[[8,1,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[8,1,2]]; Lean [[8,1,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_8_1_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.PermHadamard813.code, Zoo.PermHadamard813.numLogical_code,
+         Zoo.PermHadamard813.distance_code, Zoo.PermHadamard813.not_isCSS,
+         Zoo.PermHadamard813.isDegenerate]
+  proved:
+    - what: "parameters [[8,1,3]]"
+      by: [Zoo.PermHadamard813.numLogical_code, Zoo.PermHadamard813.distance_code]
+    - what: "not CSS"
+      by: [Zoo.PermHadamard813.not_isCSS]
+    - what: "degenerate"
+      by: [Zoo.PermHadamard813.isDegenerate]
+  params: "[[8,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[8,1,3]]; Lean [[8,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_8_2_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.ProjPlaneColor822.code, Zoo.ProjPlaneColor822.numLogical_code,
+         Zoo.ProjPlaneColor822.distance_code, Zoo.ProjPlaneColor822.xDistance_code,
+         Zoo.ProjPlaneColor822.zDistance_code, Zoo.ProjPlaneColor822.isCSS_code,
+         Zoo.ProjPlaneColor822.not_isDegenerate]
+  proved:
+    - what: "parameters [[8,2,2]]"
+      by: [Zoo.ProjPlaneColor822.numLogical_code, Zoo.ProjPlaneColor822.distance_code]
+    - what: "CSS, d_X = 2, d_Z = 2"
+      by: [Zoo.ProjPlaneColor822.isCSS_code, Zoo.ProjPlaneColor822.xDistance_code,
+           Zoo.ProjPlaneColor822.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.ProjPlaneColor822.not_isDegenerate]
+  params: "[[8,2,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[8,2,2]]; Lean [[8,2,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_8_2_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.Hermitian823.code, Zoo.Hermitian823.numLogical_code, Zoo.Hermitian823.distance_code,
+         Zoo.Hermitian823.not_isCSS, Zoo.Hermitian823.not_isDegenerate]
+  proved:
+    - what: "parameters [[8,2,3]]"
+      by: [Zoo.Hermitian823.numLogical_code, Zoo.Hermitian823.distance_code]
+    - what: "not CSS"
+      by: [Zoo.Hermitian823.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Hermitian823.not_isDegenerate]
+  params: "[[8,2,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[8,2,3]]; Lean [[8,2,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_8_3_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small4to8.lean
+  lean: [Zoo.Gottesman833.code, Zoo.Gottesman833.numLogical_code, Zoo.Gottesman833.distance_code,
+         Zoo.Gottesman833.not_isCSS, Zoo.Gottesman833.not_isDegenerate]
+  proved:
+    - what: "parameters [[8,3,3]]"
+      by: [Zoo.Gottesman833.numLogical_code, Zoo.Gottesman833.distance_code]
+    - what: "not CSS"
+      by: [Zoo.Gottesman833.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Gottesman833.not_isDegenerate]
+    - what: "locally Clifford equivalent to Gottesman.shiftCode 3 after a qubit relabelling"
+      by: [CodeRelations.lcEquiv_shiftCode_three_gottesman833]
+  params: "[[8,3,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[8,3,3]]; Lean [[8,3,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_9_2_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.AutMaximal923.code, Zoo.AutMaximal923.numLogical_code,
+         Zoo.AutMaximal923.distance_code, Zoo.AutMaximal923.not_isCSS,
+         Zoo.AutMaximal923.not_isDegenerate]
+  proved:
+    - what: "parameters [[9,2,3]]"
+      by: [Zoo.AutMaximal923.numLogical_code, Zoo.AutMaximal923.distance_code]
+    - what: "not CSS"
+      by: [Zoo.AutMaximal923.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.AutMaximal923.not_isDegenerate]
+  params: "[[9,2,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[9,2,3]]; Lean [[9,2,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_9_3_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.Quadric933.code, Zoo.Quadric933.numLogical_code, Zoo.Quadric933.distance_code,
+         Zoo.Quadric933.not_isCSS, Zoo.Quadric933.not_isDegenerate]
+  proved:
+    - what: "parameters [[9,3,3]]"
+      by: [Zoo.Quadric933.numLogical_code, Zoo.Quadric933.distance_code]
+    - what: "not CSS"
+      by: [Zoo.Quadric933.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Quadric933.not_isDegenerate]
+  params: "[[9,3,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[9,3,3]]; Lean [[9,3,3]]; agree"
+
+- group: Small quantum codes
+  code_id: surface-17
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.Surface17.code, Zoo.Surface17.numLogical_code, Zoo.Surface17.distance_code,
+         Zoo.Surface17.xDistance_code, Zoo.Surface17.zDistance_code, Zoo.Surface17.isCSS_code,
+         Zoo.Surface17.isDegenerate]
+  proved:
+    - what: "parameters [[9,1,3]]"
+      by: [Zoo.Surface17.numLogical_code, Zoo.Surface17.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 3"
+      by: [Zoo.Surface17.isCSS_code, Zoo.Surface17.xDistance_code, Zoo.Surface17.zDistance_code]
+    - what: "degenerate"
+      by: [Zoo.Surface17.isDegenerate]
+  params: "[[9,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[9,1,3]]; Lean [[9,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_10_1_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.VasmerKubica1012.code, Zoo.VasmerKubica1012.numLogical_code,
+         Zoo.VasmerKubica1012.distance_code, Zoo.VasmerKubica1012.xDistance_code,
+         Zoo.VasmerKubica1012.zDistance_code, Zoo.VasmerKubica1012.isCSS_code,
+         Zoo.VasmerKubica1012.not_isDegenerate]
+  proved:
+    - what: "parameters [[10,1,2]]"
+      by: [Zoo.VasmerKubica1012.numLogical_code, Zoo.VasmerKubica1012.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 2"
+      by: [Zoo.VasmerKubica1012.isCSS_code, Zoo.VasmerKubica1012.xDistance_code,
+           Zoo.VasmerKubica1012.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.VasmerKubica1012.not_isDegenerate]
+  params: "[[10,1,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[10,1,2]]; Lean [[10,1,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_10_2_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.BinarizedGalois1023.code, Zoo.BinarizedGalois1023.numLogical_code,
+         Zoo.BinarizedGalois1023.distance_code, Zoo.BinarizedGalois1023.xDistance_code,
+         Zoo.BinarizedGalois1023.zDistance_code, Zoo.BinarizedGalois1023.isCSS_code,
+         Zoo.BinarizedGalois1023.not_isDegenerate]
+  proved:
+    - what: "parameters [[10,2,3]]"
+      by: [Zoo.BinarizedGalois1023.numLogical_code, Zoo.BinarizedGalois1023.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 3"
+      by: [Zoo.BinarizedGalois1023.isCSS_code, Zoo.BinarizedGalois1023.xDistance_code,
+           Zoo.BinarizedGalois1023.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.BinarizedGalois1023.not_isDegenerate]
+  params: "[[10,2,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[10,2,3]]; Lean [[10,2,3]]; agree"
+
+- group: Small quantum codes
+  code_id: xzzx_10_2_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.RotatedToric1023.code, Zoo.RotatedToric1023.numLogical_code,
+         Zoo.RotatedToric1023.distance_code, Zoo.RotatedToric1023.xDistance_code,
+         Zoo.RotatedToric1023.zDistance_code, Zoo.RotatedToric1023.isCSS_code,
+         Zoo.RotatedToric1023.not_isDegenerate]
+  proved:
+    - what: "parameters [[10,2,3]]"
+      by: [Zoo.RotatedToric1023.numLogical_code, Zoo.RotatedToric1023.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 3"
+      by: [Zoo.RotatedToric1023.isCSS_code, Zoo.RotatedToric1023.xDistance_code,
+           Zoo.RotatedToric1023.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.RotatedToric1023.not_isDegenerate]
+  params: "[[10,2,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[10,2,3]]; Lean [[10,2,3]]; agree"
+
+- group: Small quantum codes
+  code_id: carbon
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.Carbon1224.code, Zoo.Carbon1224.numLogical_code, Zoo.Carbon1224.distance_code,
+         Zoo.Carbon1224.xDistance_code, Zoo.Carbon1224.zDistance_code, Zoo.Carbon1224.isCSS_code,
+         Zoo.Carbon1224.not_isDegenerate]
+  proved:
+    - what: "parameters [[12,2,4]]"
+      by: [Zoo.Carbon1224.numLogical_code, Zoo.Carbon1224.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 4"
+      by: [Zoo.Carbon1224.isCSS_code, Zoo.Carbon1224.xDistance_code, Zoo.Carbon1224.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Carbon1224.not_isDegenerate]
+  params: "[[12,2,4]]"
+  docstring: edited
+  crosscheck: "Zoo [[12,2,4]]; Lean [[12,2,4]]; agree"
+
+- group: Small quantum codes
+  code_id: css_12_1_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.CE1213.code, Zoo.CE1213.numLogical_code, Zoo.CE1213.distance_code,
+         Zoo.CE1213.xDistance_code, Zoo.CE1213.zDistance_code, Zoo.CE1213.isCSS_code,
+         Zoo.CE1213.isDegenerate]
+  proved:
+    - what: "parameters [[12,1,3]]"
+      by: [Zoo.CE1213.numLogical_code, Zoo.CE1213.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 3"
+      by: [Zoo.CE1213.isCSS_code, Zoo.CE1213.xDistance_code, Zoo.CE1213.zDistance_code]
+    - what: "degenerate"
+      by: [Zoo.CE1213.isDegenerate]
+  params: "[[12,1,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[12,1,3]]; Lean [[12,1,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_12_2_2
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small9to12.lean
+  lean: [Zoo.CSS1222.code, Zoo.CSS1222.numLogical_code, Zoo.CSS1222.distance_code,
+         Zoo.CSS1222.xDistance_code, Zoo.CSS1222.zDistance_code, Zoo.CSS1222.isCSS_code,
+         Zoo.CSS1222.not_isDegenerate]
+  proved:
+    - what: "parameters [[12,2,2]]"
+      by: [Zoo.CSS1222.numLogical_code, Zoo.CSS1222.distance_code]
+    - what: "CSS, d_X = 6, d_Z = 2"
+      by: [Zoo.CSS1222.isCSS_code, Zoo.CSS1222.xDistance_code, Zoo.CSS1222.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.CSS1222.not_isDegenerate]
+  params: "[[12,2,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[12,2,2]]; Lean [[12,2,2]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_11_1_5
+  relation: same
+  file: FTQCLean/Codes/Zoo/Distance5.lean
+  lean: [Zoo.Dodecacode1115.code, Zoo.Dodecacode1115.numLogical_code,
+         Zoo.Dodecacode1115.distance_code, Zoo.Dodecacode1115.not_isCSS,
+         Zoo.Dodecacode1115.not_isDegenerate]
+  proved:
+    - what: "parameters [[11,1,5]]"
+      by: [Zoo.Dodecacode1115.numLogical_code, Zoo.Dodecacode1115.distance_code]
+    - what: "not CSS"
+      by: [Zoo.Dodecacode1115.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Dodecacode1115.not_isDegenerate]
+  params: "[[11,1,5]]"
+  docstring: edited
+  crosscheck: "Zoo [[11,1,5]]; Lean [[11,1,5]]; agree"
+
+- group: Small quantum codes
+  code_id: quad_residue_13_1_5
+  relation: same
+  file: FTQCLean/Codes/Zoo/Distance5.lean
+  lean: [Zoo.QuantumQR1315.code, Zoo.QuantumQR1315.numLogical_code,
+         Zoo.QuantumQR1315.distance_code, Zoo.QuantumQR1315.not_isCSS,
+         Zoo.QuantumQR1315.not_isDegenerate]
+  proved:
+    - what: "parameters [[13,1,5]]"
+      by: [Zoo.QuantumQR1315.numLogical_code, Zoo.QuantumQR1315.distance_code]
+    - what: "not CSS"
+      by: [Zoo.QuantumQR1315.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.QuantumQR1315.not_isDegenerate]
+  params: "[[13,1,5]]"
+  docstring: edited
+  crosscheck: "Zoo [[13,1,5]]; Lean [[13,1,5]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_13_1_5
+  relation: same
+  file: FTQCLean/Codes/Zoo/Distance5.lean
+  lean: [Zoo.TwistedToric1315.code, Zoo.TwistedToric1315.numLogical_code,
+         Zoo.TwistedToric1315.distance_code, Zoo.TwistedToric1315.not_isCSS,
+         Zoo.TwistedToric1315.isDegenerate]
+  proved:
+    - what: "parameters [[13,1,5]]"
+      by: [Zoo.TwistedToric1315.numLogical_code, Zoo.TwistedToric1315.distance_code]
+    - what: "not CSS"
+      by: [Zoo.TwistedToric1315.not_isCSS]
+    - what: "degenerate"
+      by: [Zoo.TwistedToric1315.isDegenerate]
+  params: "[[13,1,5]]"
+  docstring: edited
+  crosscheck: "Zoo [[13,1,5]]; Lean [[13,1,5]]; agree"
+
+- group: Small quantum codes
+  code_id: phantom_14_3_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.CEPhantom1433.code, Zoo.CEPhantom1433.numLogical_code,
+         Zoo.CEPhantom1433.distance_code, Zoo.CEPhantom1433.xDistance_code,
+         Zoo.CEPhantom1433.zDistance_code, Zoo.CEPhantom1433.isCSS_code,
+         Zoo.CEPhantom1433.isDegenerate]
+  proved:
+    - what: "parameters [[14,3,3]]"
+      by: [Zoo.CEPhantom1433.numLogical_code, Zoo.CEPhantom1433.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 4"
+      by: [Zoo.CEPhantom1433.isCSS_code, Zoo.CEPhantom1433.xDistance_code,
+           Zoo.CEPhantom1433.zDistance_code]
+    - what: "degenerate"
+      by: [Zoo.CEPhantom1433.isDegenerate]
+  params: "[[14,3,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[14,3,3]]; Lean [[14,3,3]]; agree"
+
+- group: Small quantum codes
+  code_id: rhombic_dodecahedron_surface
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.RhombicDodecahedron1433.code, Zoo.RhombicDodecahedron1433.numLogical_code,
+         Zoo.RhombicDodecahedron1433.distance_code, Zoo.RhombicDodecahedron1433.not_isCSS,
+         Zoo.RhombicDodecahedron1433.not_isDegenerate]
+  proved:
+    - what: "parameters [[14,3,3]]"
+      by: [Zoo.RhombicDodecahedron1433.numLogical_code, Zoo.RhombicDodecahedron1433.distance_code]
+    - what: "not CSS"
+      by: [Zoo.RhombicDodecahedron1433.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.RhombicDodecahedron1433.not_isDegenerate]
+  params: "[[14,3,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[14,3,3]]; Lean [[14,3,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_15_4_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.HammingSubcode1543.code, Zoo.HammingSubcode1543.numLogical_code,
+         Zoo.HammingSubcode1543.distance_code, Zoo.HammingSubcode1543.xDistance_code,
+         Zoo.HammingSubcode1543.zDistance_code, Zoo.HammingSubcode1543.isCSS_code,
+         Zoo.HammingSubcode1543.not_isDegenerate]
+  proved:
+    - what: "parameters [[15,4,3]]"
+      by: [Zoo.HammingSubcode1543.numLogical_code, Zoo.HammingSubcode1543.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 4"
+      by: [Zoo.HammingSubcode1543.isCSS_code, Zoo.HammingSubcode1543.xDistance_code,
+           Zoo.HammingSubcode1543.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.HammingSubcode1543.not_isDegenerate]
+  params: "[[15,4,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[15,4,3]]; Lean [[15,4,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_15_6_3
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.HammingSubcode1563.code, Zoo.HammingSubcode1563.numLogical_code,
+         Zoo.HammingSubcode1563.distance_code, Zoo.HammingSubcode1563.xDistance_code,
+         Zoo.HammingSubcode1563.zDistance_code, Zoo.HammingSubcode1563.isCSS_code,
+         Zoo.HammingSubcode1563.not_isDegenerate]
+  proved:
+    - what: "parameters [[15,6,3]]"
+      by: [Zoo.HammingSubcode1563.numLogical_code, Zoo.HammingSubcode1563.distance_code]
+    - what: "CSS, d_X = 3, d_Z = 4"
+      by: [Zoo.HammingSubcode1563.isCSS_code, Zoo.HammingSubcode1563.xDistance_code,
+           Zoo.HammingSubcode1563.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.HammingSubcode1563.not_isDegenerate]
+  params: "[[15,6,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[15,6,3]]; Lean [[15,6,3]]; agree"
+
+- group: Small quantum codes
+  code_id: biplane_16_4_4
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.Biplane1644.code, Zoo.Biplane1644.numLogical_code, Zoo.Biplane1644.distance_code,
+         Zoo.Biplane1644.xDistance_code, Zoo.Biplane1644.zDistance_code,
+         Zoo.Biplane1644.isCSS_code, Zoo.Biplane1644.not_isDegenerate]
+  proved:
+    - what: "parameters [[16,4,4]]"
+      by: [Zoo.Biplane1644.numLogical_code, Zoo.Biplane1644.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 4"
+      by: [Zoo.Biplane1644.isCSS_code, Zoo.Biplane1644.xDistance_code,
+           Zoo.Biplane1644.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Biplane1644.not_isDegenerate]
+  params: "[[16,4,4]]"
+  docstring: edited
+  crosscheck: "Zoo [[16,4,4]]; Lean [[16,4,4]]; agree"
+
+- group: Small quantum codes
+  code_id: copycup_16_6_4
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.CopyCup1664.code, Zoo.CopyCup1664.numLogical_code, Zoo.CopyCup1664.distance_code,
+         Zoo.CopyCup1664.xDistance_code, Zoo.CopyCup1664.zDistance_code,
+         Zoo.CopyCup1664.isCSS_code, Zoo.CopyCup1664.not_isDegenerate]
+  proved:
+    - what: "parameters [[16,6,4]]"
+      by: [Zoo.CopyCup1664.numLogical_code, Zoo.CopyCup1664.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 4"
+      by: [Zoo.CopyCup1664.isCSS_code, Zoo.CopyCup1664.xDistance_code,
+           Zoo.CopyCup1664.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.CopyCup1664.not_isDegenerate]
+  params: "[[16,6,4]]"
+  docstring: edited
+  crosscheck: "Zoo [[16,6,4]]; Lean [[16,6,4]]; agree"
+
+- group: Small quantum codes
+  code_id: quantum_dodecahedron
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.Dodecahedral1643.code, Zoo.Dodecahedral1643.numLogical_code,
+         Zoo.Dodecahedral1643.distance_code, Zoo.Dodecahedral1643.not_isCSS,
+         Zoo.Dodecahedral1643.not_isDegenerate]
+  proved:
+    - what: "parameters [[16,4,3]]"
+      by: [Zoo.Dodecahedral1643.numLogical_code, Zoo.Dodecahedral1643.distance_code]
+    - what: "not CSS"
+      by: [Zoo.Dodecahedral1643.not_isCSS]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Dodecahedral1643.not_isDegenerate]
+  params: "[[16,4,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[16,4,3]]; Lean [[16,4,3]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_16_4_4
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.TwistedColor1644.code, Zoo.TwistedColor1644.numLogical_code,
+         Zoo.TwistedColor1644.distance_code, Zoo.TwistedColor1644.xDistance_code,
+         Zoo.TwistedColor1644.zDistance_code, Zoo.TwistedColor1644.isCSS_code,
+         Zoo.TwistedColor1644.not_isDegenerate]
+  proved:
+    - what: "parameters [[16,4,4]]"
+      by: [Zoo.TwistedColor1644.numLogical_code, Zoo.TwistedColor1644.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 4"
+      by: [Zoo.TwistedColor1644.isCSS_code, Zoo.TwistedColor1644.xDistance_code,
+           Zoo.TwistedColor1644.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.TwistedColor1644.not_isDegenerate]
+  params: "[[16,4,4]]"
+  docstring: edited
+  crosscheck: "Zoo [[16,4,4]]; Lean [[16,4,4]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_18_2_5
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.BCC1825.code, Zoo.BCC1825.numLogical_code, Zoo.BCC1825.distance_code,
+         Zoo.BCC1825.xDistance_code, Zoo.BCC1825.zDistance_code, Zoo.BCC1825.isCSS_code]
+  proved:
+    - what: "parameters [[18,2,5]]"
+      by: [Zoo.BCC1825.numLogical_code, Zoo.BCC1825.distance_code]
+    - what: "CSS, d_X = 5, d_Z = 5"
+      by: [Zoo.BCC1825.isCSS_code, Zoo.BCC1825.xDistance_code, Zoo.BCC1825.zDistance_code]
+  params: "[[18,2,5]]"
+  docstring: edited
+  crosscheck: "Zoo [[18,2,5]]; Lean [[18,2,5]]; agree"
+
+- group: Small quantum codes
+  code_id: stab_22_8_4
+  relation: same
+  file: FTQCLean/Codes/Zoo/Small14to22.lean
+  lean: [Zoo.GrasslRoetteler2284.code, Zoo.GrasslRoetteler2284.numLogical_code,
+         Zoo.GrasslRoetteler2284.distance_code, Zoo.GrasslRoetteler2284.xDistance_code,
+         Zoo.GrasslRoetteler2284.zDistance_code, Zoo.GrasslRoetteler2284.isCSS_code,
+         Zoo.GrasslRoetteler2284.not_isDegenerate]
+  proved:
+    - what: "parameters [[22,8,4]]"
+      by: [Zoo.GrasslRoetteler2284.numLogical_code, Zoo.GrasslRoetteler2284.distance_code]
+    - what: "CSS, d_X = 4, d_Z = 4"
+      by: [Zoo.GrasslRoetteler2284.isCSS_code, Zoo.GrasslRoetteler2284.xDistance_code,
+           Zoo.GrasslRoetteler2284.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.GrasslRoetteler2284.not_isDegenerate]
+  params: "[[22,8,4]]"
+  docstring: edited
+  crosscheck: "Zoo [[22,8,4]]; Lean [[22,8,4]]; agree"
+
+- group: Small quantum codes
+  code_id: iceberg
+  relation: family
+  file: FTQCLean/Codes/Zoo/Iceberg.lean
+  lean: [Zoo.Iceberg.code, Zoo.Iceberg.numLogical_code, Zoo.Iceberg.distance_code,
+         Zoo.Iceberg.xDistance_css, Zoo.Iceberg.zDistance_css, Zoo.Iceberg.isCSS_code,
+         Zoo.Iceberg.isSelfDual, Zoo.Iceberg.not_isDegenerate]
+  proved:
+    - what: "parameters [[2m,2m-2,2]] for every m >= 2"
+      by: [Zoo.Iceberg.numLogical_code, Zoo.Iceberg.distance_code]
+    - what: "self-dual CSS, d_X = d_Z = 2"
+      by: [Zoo.Iceberg.isCSS_code, Zoo.Iceberg.isSelfDual, Zoo.Iceberg.xDistance_css,
+           Zoo.Iceberg.zDistance_css]
+    - what: "not degenerate (pure)"
+      by: [Zoo.Iceberg.not_isDegenerate]
+  params: "[[2m,2m-2,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[2m,2m-2,2]]; Lean the same for all m >= 2; agree"
+
+- group: Small quantum codes
+  code_id: stab_6_4_2
+  relation: instance
+  file: FTQCLean/Codes/Zoo/Iceberg.lean
+  lean: [Zoo.Iceberg.code, Zoo.Iceberg.params_six]
+  proved:
+    - what: "parameters [[6,4,2]] (the iceberg code with m = 3)"
+      by: [Zoo.Iceberg.params_six]
+  params: "[[6,4,2]]"
+  docstring: edited
+  crosscheck: "Zoo [[6,4,2]]; Lean [[6,4,2]]; agree"
+
+- group: Small quantum codes
+  code_id: qubit_golay
+  relation: same
+  file: FTQCLean/Codes/Zoo/QuantumGolay.lean
+  lean: [Zoo.QuantumGolay.code, Zoo.QuantumGolay.numLogical_code, Zoo.QuantumGolay.distance_code,
+         Zoo.QuantumGolay.xDistance_code, Zoo.QuantumGolay.zDistance_code,
+         Zoo.QuantumGolay.isCSS_code, Zoo.QuantumGolay.not_isDegenerate]
+  proved:
+    - what: "parameters [[23,1,7]]"
+      by: [Zoo.QuantumGolay.numLogical_code, Zoo.QuantumGolay.distance_code]
+    - what: "CSS, d_X = d_Z = 7"
+      by: [Zoo.QuantumGolay.isCSS_code, Zoo.QuantumGolay.xDistance_code,
+           Zoo.QuantumGolay.zDistance_code]
+    - what: "not degenerate (pure)"
+      by: [Zoo.QuantumGolay.not_isDegenerate]
+  params: "[[23,1,7]]"
+  docstring: edited
+  crosscheck: "Zoo [[23,1,7]]; Lean [[23,1,7]]; agree"
+
+# ---------------------------------------------------------------------------------------------
+# Concatenated codes
+# ---------------------------------------------------------------------------------------------
+
+- group: Concatenated codes
+  code_id: qubit_concatenated
+  relation: family
+  file: FTQCLean/Stabilizer/Concatenation.lean
+  lean: [StabCode.concat, StabCode.numLogical_concat, StabCode.mul_distance_le_distance_concat]
+  proved:
+    - what: number of logical qubits of a concatenation
+      by: [StabCode.numLogical_concat]
+    - what: distance at least the product of the distances
+      by: [StabCode.mul_distance_le_distance_concat]
+  docstring: edited
+
+- group: Concatenated codes
+  code_id: qubit_concatenated
+  relation: instance
+  file: FTQCLean/Stabilizer/ConcatFiveQubit.lean
+  lean: [FiveQubit513.code125, FiveQubit513.code25, FiveQubit513.numLogical_code125,
+         FiveQubit513.distance_code125, FiveQubit513.distance_code25]
+  proved:
+    - what: "the five-qubit code concatenated two and three times: [[25,1,9]] and [[125,1,27]]"
+      by: [FiveQubit513.distance_code25, FiveQubit513.numLogical_code125,
+           FiveQubit513.distance_code125]
+  docstring: edited
+
+- group: Concatenated codes
+  code_id: qubit_concatenated
+  relation: instance
+  file: FTQCLean/Codes/Quantum/KnillC4C6.lean
+  lean: [KnillC4C6.code, KnillC4C6.numLogical_code, KnillC4C6.distance_code]
+  proved:
+    - what: "Knill's C4/C6 concatenated code: two logical qubits, distance 4"
+      by: [KnillC4C6.numLogical_code, KnillC4C6.distance_code]
+  docstring: edited
+
+- group: Concatenated codes
+  code_id: qubit_concatenated
+  relation: instance
+  file: FTQCLean/Codes/Quantum/BinaryHamming.lean
+  lean: [BinaryHamming.ykCode, BinaryHamming.numLogical_ykCode, BinaryHamming.distGE_ykCode]
+  proved:
+    - what: "Yamasaki-Koashi concatenated quantum Hamming codes: logical qubits and distance >= 3^L"
+      by: [BinaryHamming.numLogical_ykCode, BinaryHamming.distGE_ykCode]
+  docstring: edited
+
+# ---------------------------------------------------------------------------------------------
+# Hamming-type quantum codes
+# ---------------------------------------------------------------------------------------------
+
+- group: Quantum Hamming codes
+  code_id: quantum_hamming_css
+  relation: family
+  file: FTQCLean/Codes/Quantum/BinaryHamming.lean
+  lean: [BinaryHamming.css, BinaryHamming.numLogical_css, BinaryHamming.distance_css,
+         BinaryHamming.mapAut_transversalH]
+  proved:
+    - what: "parameters [[2^r-1, 2^r-2r-1, 3]]"
+      by: [BinaryHamming.numLogical_css, BinaryHamming.distance_css]
+    - what: transversal H
+      by: [BinaryHamming.mapAut_transversalH]
+  crosscheck: "Zoo [[2^r-1, 2^r-2r-1, 3]]; Lean the same; agree"
+  docstring: edited
+
+- group: Quantum Hamming codes
+  code_id: stab_15_7_3
+  relation: same
+  file: FTQCLean/FT/Tower/Hamming/Q15Code.lean
+  lean: [FTQCLean.Tower.Hamming.Q15.code]
+  proved:
+    - what: "the [[15,7,3]] member r = 4 with an explicit logical basis (via BinaryHamming.css)"
+      by: [BinaryHamming.numLogical_css, BinaryHamming.distance_css]
+  params: "[[15,7,3]]"
+  docstring: pending
+
+- group: Quantum Hamming codes
+  code_id: quantum_hamming
+  relation: family
+  file: FTQCLean/Codes/Families/Gottesman.lean
+  lean: [Gottesman.code, Gottesman.IsAdmissible, Gottesman.card_qubits,
+         Gottesman.numLogical_code, Gottesman.distance_code]
+  proved:
+    - what: "for every linear F and r >= 3: n = 2^r, k = 2^r - r - 2"
+      by: [Gottesman.card_qubits, Gottesman.numLogical_code]
+    - what: "d = 3 for every admissible F (F c = 0 or F c = c only at c = 0)"
+      by: [Gottesman.distance_code]
+  params: "[[2^r,2^r-r-2,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[2^r,2^r-r-2,3]]; Lean [[2^r,2^r-r-2,3]]; agree"
+  scope: "F ranges over admissible linear maps; the specific F of arXiv:quant-ph/9604038 is not
+    identified with any of them"
+
+- group: Quantum Hamming codes
+  code_id: quantum_hamming
+  relation: family
+  file: FTQCLean/Codes/Families/Gottesman.lean
+  lean: [Gottesman.shiftCode, Gottesman.shiftMap, Gottesman.isAdmissible_shiftMap,
+         Gottesman.numLogical_shiftCode, Gottesman.distance_shiftCode]
+  proved:
+    - what: "the shift map is admissible; an explicit member [[2^r, 2^r-r-2, 3]] for each r >= 3"
+      by: [Gottesman.isAdmissible_shiftMap, Gottesman.numLogical_shiftCode,
+           Gottesman.distance_shiftCode]
+  params: "[[2^r,2^r-r-2,3]]"
+  docstring: edited
+  crosscheck: "Zoo [[2^r,2^r-r-2,3]]; Lean [[2^r,2^r-r-2,3]]; agree"
+
+- group: Quantum Hamming codes
+  code_id: quantum_perfect
+  relation: special-case
+  file: FTQCLean/Codes/Quantum/HammingFamily.lean
+  lean: [Matrix.IsHammingMatrix.quantumHamming,
+         Matrix.IsHammingMatrix.numLogical_quantumHamming_add,
+         Matrix.IsHammingMatrix.distance_quantumHamming]
+  proved:
+    - what: "GF(4) quantum Hamming codes [[(4^r-1)/3, (4^r-1)/3-2r, 3]]"
+      by: [Matrix.IsHammingMatrix.numLogical_quantumHamming_add,
+           Matrix.IsHammingMatrix.distance_quantumHamming]
+  docstring: edited
+
+- group: Quantum Hamming codes
+  code_id: quantum_perfect
+  relation: special-case
+  file: FTQCLean/Stabilizer/PrimePower.lean
+  lean: [GF4Hamming.code, GF4Hamming.hasParams_code, GF4Hamming.not_isDegenerate_code]
+  proved:
+    - what: "GF(4) quantum Hamming codes [[(4^r-1)/3, (4^r-1)/3-2r, 3]], nondegenerate"
+      by: [GF4Hamming.hasParams_code, GF4Hamming.not_isDegenerate_code]
+  crosscheck: "Lean [[(4^r-1)/3, (4^r-1)/3-2r, 3]] is perfect (quantum Hamming bound with equality); agree"
+  docstring: edited
+
+# ---------------------------------------------------------------------------------------------
+# Quantum Reed-Muller and triorthogonal codes
+# ---------------------------------------------------------------------------------------------
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: quantum_reed_muller
+  relation: family
+  file: FTQCLean/Codes/Quantum/ReedMuller.lean
+  lean: [quantumReedMuller, numLogical_quantumReedMuller_add, distance_quantumReedMuller_ge,
+         distance_quantumReedMuller]
+  proved:
+    - what: number of logical qubits of QRM(r1, r2, m)
+      by: [numLogical_quantumReedMuller_add]
+    - what: "distance min(2^(r1+1), 2^(r2+1)), exact when r1 + r2 + 1 < m"
+      by: [distance_quantumReedMuller_ge, distance_quantumReedMuller]
+  docstring: edited
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: stab_15_1_3
+  relation: same
+  file: FTQCLean/Codes/Quantum/ReedMuller.lean
+  lean: [QRM15, QRM15.numLogical_eq, QRM15.distance_eq, QRM15.map_codeSpace_transversalT,
+         QRM15.transversalCCZ_logical, BravyiKitaevThresholds.bk15Threshold_mem]
+  proved:
+    - what: "parameters [[15,1,3]] (X-distance 7, Z-distance 3)"
+      by: [QRM15.numLogical_eq, QRM15.distance_eq, QRM15.xDistance_eq, QRM15.zDistance_eq]
+    - what: transversal T and CCZ
+      by: [QRM15.map_codeSpace_transversalT, QRM15.transversalCCZ_logical]
+    - what: the CSS code of a triorthogonal matrix (all-ones row and four coordinate rows)
+      by: [CodeRelations.qrm15Triorthogonal_toCSSCode]
+    - what: "15-to-1 distillation threshold in (0.141, 0.142)"
+      by: [BravyiKitaevThresholds.bk15Threshold_mem,
+           BravyiKitaevThresholds.distill15Step_bk15Threshold]
+  params: "[[15,1,3]]"
+  threshold: "15-to-1 distillation fixed point in (0.141, 0.142)"
+  threshold_zoo: "no distillation threshold stated in the entry"
+  threshold_verdict: "Lean: 15-to-1 distillation fixed point in (0.141, 0.142) (Bravyi-Kitaev value about 0.141); nothing to compare"
+  docstring: edited
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: stab_15_1_3
+  relation: same
+  file: FTQCLean/Stabilizer/ColorCode.lean
+  lean: [ColorCode3D.tetra15, ColorCode3D.tetra15_toCSSCode_eq_QRM15,
+         ColorCode3D.tetra15_numLogical, ColorCode3D.tetra15_distance,
+         ColorCode3D.tetra15_map_codeSpace_transversalT]
+  proved:
+    - what: the tetrahedral 3D color code with 15 qubits is QRM15
+      by: [ColorCode3D.tetra15_toCSSCode_eq_QRM15]
+    - what: "parameters [[15,1,3]]; transversal T"
+      by: [ColorCode3D.tetra15_numLogical, ColorCode3D.tetra15_distance,
+           ColorCode3D.tetra15_map_codeSpace_transversalT]
+  params: "[[15,1,3]]"
+  docstring: edited
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: stab_8_3_2
+  relation: same
+  file: FTQCLean/Codes/Quantum/ReedMuller.lean
+  lean: [quantumReedMuller_0_1_3, numLogical_quantumReedMuller_0_1_3,
+         distance_quantumReedMuller_0_1_3, Cube832.map_codeSpace_transversalAltT]
+  proved:
+    - what: "parameters [[8,3,2]]"
+      by: [numLogical_quantumReedMuller_0_1_3, distance_quantumReedMuller_0_1_3]
+    - what: transversal alternating T (logical CCZ)
+      by: [Cube832.map_codeSpace_transversalAltT]
+  params: "[[8,3,2]]"
+  docstring: edited
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: stab_8_3_2
+  relation: same
+  file: FTQCLean/Stabilizer/ColorCode.lean
+  lean: [ColorCode3D.cube8, ColorCode3D.cube8_toCSSCode_eq_quantumReedMuller,
+         ColorCode3D.cube8_numLogical, ColorCode3D.cube8_distance,
+         ColorCode3D.cube8_map_codeSpace_transversalAltT]
+  proved:
+    - what: the cube 3D color code is QRM(0,1,3)
+      by: [ColorCode3D.cube8_toCSSCode_eq_quantumReedMuller]
+    - what: "parameters [[8,3,2]]; transversal alternating T"
+      by: [ColorCode3D.cube8_numLogical, ColorCode3D.cube8_distance,
+           ColorCode3D.cube8_map_codeSpace_transversalAltT]
+  params: "[[8,3,2]]"
+  docstring: edited
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: stab_16_6_4
+  relation: same
+  file: FTQCLean/Codes/Quantum/ReedMuller.lean
+  lean: [quantumReedMuller_1_1_4, numLogical_quantumReedMuller_1_1_4,
+         distance_quantumReedMuller_1_1_4]
+  proved:
+    - what: "parameters [[16,6,4]]"
+      by: [numLogical_quantumReedMuller_1_1_4, distance_quantumReedMuller_1_1_4]
+  params: "[[16,6,4]]"
+  docstring: edited
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: quantum_triorthogonal
+  relation: family
+  file: FTQCLean/Codes/Quantum/MagicFactories.lean
+  lean: [TriorthogonalMatrix.toCSSCode, TriorthogonalMatrix.numLogical_eq,
+         TriorthogonalMatrix.map_codeSpace_transversalSignedT,
+         TriorthogonalMatrix.transversalT_logical]
+  proved:
+    - what: number of logical qubits
+      by: [TriorthogonalMatrix.numLogical_eq]
+    - what: transversal T up to Clifford corrections
+      by: [TriorthogonalMatrix.map_codeSpace_transversalSignedT,
+           TriorthogonalMatrix.transversalT_logical]
+  docstring: edited
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: quantum_triorthogonal
+  relation: instance
+  file: FTQCLean/Codes/Relations/TriorthogonalQRM15.lean
+  lean: [CodeRelations.qrm15Triorthogonal, CodeRelations.qrm15Triorthogonal_toCSSCode]
+  proved:
+    - what: "the 5 x 15 triorthogonal matrix whose CSS code is the [[15,1,3]] code QRM15"
+      by: [CodeRelations.qrm15Triorthogonal_toCSSCode]
+  docstring: edited
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: small_triorthogonal
+  relation: family
+  file: FTQCLean/Codes/Quantum/MagicFactories.lean
+  lean: [bravyiHaah, bravyiHaah_card, bravyiHaah_numLogical, bravyiHaah_distance,
+         bravyiHaah_transversalT_logical]
+  proved:
+    - what: "parameters [[6m+8, 2m, 2]] (the Zoo's [[3k+8, k, 2]] with k = 2m)"
+      by: [bravyiHaah_card, bravyiHaah_numLogical, bravyiHaah_distance]
+    - what: transversal T
+      by: [bravyiHaah_transversalT_logical]
+  crosscheck: "Zoo [[3k+8, k, 2]]; Lean [[6m+8, 2m, 2]], the even k = 2m only; agree"
+  docstring: edited
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: small_triorthogonal
+  relation: instance
+  file: FTQCLean/Codes/Quantum/MagicFactories.lean
+  lean: [BH14.code, BH14.card, BH14.numLogical_eq, BH14.distance_eq,
+         BH14.map_codeSpace_transversalT]
+  proved:
+    - what: "parameters [[14,2,2]]; transversal T"
+      by: [BH14.card, BH14.numLogical_eq, BH14.distance_eq, BH14.map_codeSpace_transversalT]
+  params: "[[14,2,2]]"
+  crosscheck: "[[14,2,2]] is the Zoo family at k = 2; agree"
+  docstring: edited
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: small_triorthogonal
+  relation: instance
+  file: FTQCLean/Codes/Quantum/MagicFactories.lean
+  lean: [BH20.code, BH20.card, BH20.numLogical_eq, BH20.distance_eq,
+         BH20.map_codeSpace_transversalT]
+  proved:
+    - what: "parameters [[20,4,2]]; transversal T"
+      by: [BH20.card, BH20.numLogical_eq, BH20.distance_eq, BH20.map_codeSpace_transversalT]
+  params: "[[20,4,2]]"
+  docstring: edited
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: small_triorthogonal
+  relation: instance
+  file: FTQCLean/Codes/Quantum/MagicFactories.lean
+  lean: [BH26.code, BH26.card, BH26.numLogical_eq, BH26.distance_eq,
+         BH26.map_codeSpace_transversalT]
+  proved:
+    - what: "parameters [[26,6,2]]; transversal T"
+      by: [BH26.card, BH26.numLogical_eq, BH26.distance_eq, BH26.map_codeSpace_transversalT]
+  params: "[[26,6,2]]"
+  docstring: edited
+
+- group: Quantum Reed-Muller and triorthogonal codes
+  code_id: stab_49_1_5
+  relation: same
+  file: FTQCLean/Codes/Quantum/BH49.lean
+  lean: [BH49.bh49, BH49.bh49_numLogical, BH49.bh49_zDistGE_five,
+         BH49.bh49_exists_logical_weight_five, BH49.bh49_transversalT_logical]
+  proved:
+    - what: "one logical qubit; Z-distance exactly 5 (X-distance not stated)"
+      by: [BH49.bh49_numLogical, BH49.bh49_zDistGE_five, BH49.bh49_exists_logical_weight_five]
+    - what: transversal T is the logical T
+      by: [BH49.bh49_transversalT_logical]
+  crosscheck: "n = 49, k = 1 and d_Z = 5 proved; d_X, hence d = 5, not stated"
+  docstring: edited
+
+# ---------------------------------------------------------------------------------------------
+# Color codes
+# ---------------------------------------------------------------------------------------------
+
+- group: Color codes
+  code_id: 2d_color
+  relation: family
+  file: FTQCLean/Stabilizer/ColorCode.lean
+  lean: [ColorComplex2D.toCSSCode, ColorComplex2D.transversalH_preserves_codeSpace,
+         ColorComplex2D.transversalS_preserves_codeSpace,
+         ColorComplex2D.transversalCNOT_preserves_codeSpace]
+  proved:
+    - what: transversal H, S and CNOT for doubly even face sets
+      by: [ColorComplex2D.transversalH_preserves_codeSpace,
+           ColorComplex2D.transversalS_preserves_codeSpace,
+           ColorComplex2D.transversalCNOT_preserves_codeSpace]
+    - what: self-dual CSS
+      by: [ColorComplex2D.isSelfDual]
+    - what: "closed 3-colourable 3-valent cellulation: k >= 4 - 2 chi"
+      by: [ColorComplex2D.IsClosed, ColorComplex2D.colorVec_vecMul_checkMatrix,
+           ColorComplex2D.card_add_four_le_numLogical_add,
+           ColorComplex2D.four_sub_two_mul_eulerChar_le_numLogical]
+    - what: "connected closed complex with nonempty faces: k = 4 - 2 chi"
+      by: [ColorComplex2D.mem_span_of_vecMul_checkMatrix_eq_zero,
+           ColorComplex2D.numLogical_add_two_mul_card_eq,
+           ColorComplex2D.numLogical_eq_four_sub_two_mul_eulerChar]
+  docstring: edited
+  crosscheck: "Zoo k = 4 - 2 chi on closed surfaces; Lean proves k >= 4 - 2 chi for every closed
+    complex and k = 4 - 2 chi when it is connected with nonempty faces; agree"
+  scope: "connectedness is stated as: any two vertices are joined by a path of vertices sharing
+    two faces"
+
+- group: Color codes
+  code_id: stab_17_1_5
+  relation: same
+  file: FTQCLean/Stabilizer/ColorCode.lean
+  lean: [ColorCode2D.tri17, ColorCode2D.tri17_numLogical, ColorCode2D.tri17_distance,
+         ColorCode2D.tri17_transversalS, FTQCLean.Tower.D5.distGE_five,
+         FTQCLean.Tower.D5.isWordDecoder_synDec]
+  proved:
+    - what: "parameters [[17,1,5]]"
+      by: [ColorCode2D.tri17_card, ColorCode2D.tri17_numLogical, ColorCode2D.tri17_distance]
+    - what: transversal S
+      by: [ColorCode2D.tri17_transversalS]
+    - what: syndrome-table decoder correcting two errors
+      by: [FTQCLean.Tower.D5.isWordDecoder_synDec, FTQCLean.Tower.D5.distGE_five]
+  params: "[[17,1,5]]"
+  docstring: edited
+
+- group: Color codes
+  code_id: triangular_color
+  relation: instance
+  file: FTQCLean/Stabilizer/ColorCode.lean
+  lean: [ColorCode2D.tri7, ColorCode2D.tri7_toCSSCode_eq_steane]
+  proved:
+    - what: "the distance-3 triangular color code is the Steane code [[7,1,3]]"
+      by: [ColorCode2D.tri7_toCSSCode_eq_steane]
+  params: "[[7,1,3]]"
+  docstring: edited
+
+- group: Color codes
+  code_id: triangular_color
+  relation: instance
+  file: FTQCLean/Stabilizer/ColorCode.lean
+  lean: [ColorCode2D.tri19, ColorCode2D.tri19_numLogical, ColorCode2D.tri19_distance,
+         ColorCode2D.tri19_transversalAltS]
+  proved:
+    - what: "the distance-5 triangular 6.6.6 color code [[19,1,5]]"
+      by: [ColorCode2D.tri19_card, ColorCode2D.tri19_numLogical, ColorCode2D.tri19_distance]
+    - what: transversal alternating S
+      by: [ColorCode2D.tri19_transversalAltS]
+  params: "[[19,1,5]]"
+  docstring: edited
+
+- group: Color codes
+  code_id: 2d_color
+  relation: special-case
+  file: FTQCLean/Stabilizer/ColorCode.lean
+  lean: [ColorCode2D.hex666, ColorCode2D.hex666_numLogical_eq_four, ColorCode2D.hex666_transversalH]
+  proved:
+    - what: the 6.6.6 color code on a 3m x 3n torus encodes four logical qubits
+      by: [ColorCode2D.hex666_numLogical_eq_four]
+    - what: transversal H
+      by: [ColorCode2D.hex666_transversalH]
+    - what: "closed on the torus, chi = 0, and k = 4 = 4 - 2 chi"
+      by: [ColorCode2D.hex666_isClosed, ColorCode2D.hex666_eulerChar,
+           ColorCode2D.hex666_numLogical_eq_four_sub_two_mul_eulerChar]
+  docstring: edited
+  crosscheck: "Zoo k = 4 on the torus; Lean k = 4; agree"
+
+- group: Color codes
+  code_id: stab_18_4_4
+  relation: generalization
+  file: FTQCLean/Stabilizer/ColorCode.lean
+  lean: [ColorCode2D.hex666, ColorCode2D.hex666_1_1_card, ColorCode2D.hex666_1_1_numLogical,
+         ColorCode2D.hex666_1_1_distance]
+  proved:
+    - what: "the smallest member hex666 1 1 has parameters [[18,4,4]]"
+      by: [ColorCode2D.hex666_1_1_card, ColorCode2D.hex666_1_1_numLogical,
+           ColorCode2D.hex666_1_1_distance]
+    - what: "hex666 1 1 is the bivariate bicycle code BB18.css under an explicit qubit
+        bijection"
+      by: [CodeRelations.hex666_one_one_eq_reindex_bb18]
+  params: "[[18,4,4]]"
+  docstring: edited
+
+- group: Color codes
+  code_id: 3d_color
+  relation: family
+  file: FTQCLean/Stabilizer/ColorCode.lean
+  lean: [ColorComplex3D.toCSSCode, ColorCode3D.tetra15_map_codeSpace_transversalT]
+  proved:
+    - what: "3D color codes from 3D color complexes; transversal T on the tetrahedral member"
+      by: [ColorCode3D.tetra15_map_codeSpace_transversalT]
+  docstring: edited
+
+- group: Color codes
+  code_id: honeycomb_floquet
+  relation: same
+  file: FTQCLean/Stabilizer/Floquet.lean
+  lean: [Floquet.isg, Floquet.isg_numLogical_eq_two]
+  proved:
+    - what: the instantaneous stabilizer groups of the honeycomb schedule encode two qubits
+      by: [Floquet.isg_numLogical_eq_two, Floquet.isgWithOutcome_numLogical_eq_two]
+  docstring: edited
+
+# ---------------------------------------------------------------------------------------------
+# Toric and surface codes
+# ---------------------------------------------------------------------------------------------
+
+- group: Toric and surface codes
+  code_id: toric
+  relation: family
+  file: FTQCLean/Stabilizer/HGP.lean
+  lean: [toricCode, card_qubits_toricCode, numLogical_toricCode, distance_toricCode,
+         Toric.minCorrection_corrects, Toric.decodeMatching_corrects,
+         Toric.prob_minWeight_failure_le, Toric.Spacetime.prob_logicalFailure_le_of_polygonCount_five]
+  proved:
+    - what: "parameters [[2L^2, 2, L]]"
+      by: [card_qubits_toricCode, numLogical_toricCode, distance_toricCode]
+    - what: minimum-weight and matching decoders correct the correctable errors
+      by: [Toric.minCorrection_corrects, Toric.decodeMatching_corrects, Toric.corrects_of_weight_le]
+    - what: "code-capacity threshold of minimum-weight decoding, p < 0.0286 (DKLP Peierls count)"
+      by: [Toric.prob_minWeight_failure_le]
+    - what: "phenomenological threshold p, q <= 0.0101 (DKLP, crude walk count)"
+      by: [Toric.Spacetime.prob_logicalFailure_le_of_polygonCount_five]
+  threshold: "code capacity p < 0.0286 (minimum weight); phenomenological p, q <= 0.0101"
+  crosscheck: "Lean [[2L^2, 2, L]]; agrees with the Zoo family"
+  threshold_zoo: "MWPM code capacity p_X = 10.31% (numerical)"
+  threshold_verdict: "consistent: Lean proves rigorous lower bounds p < 0.0286 (code capacity, minimum weight) and p, q <= 0.0101 (phenomenological), below the numerical value"
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: toric
+  relation: family
+  file: FTQCLean/Codes/Quantum/ToricLattice.lean
+  lean: [ToricLattice.toricLatticeCode, ToricLattice.numLogical_toricLatticeCode,
+         ToricLattice.distance_toricLatticeCode]
+  proved:
+    - what: "the toric code on the L x L lattice, [[2L^2, 2, L]]"
+      by: [ToricLattice.card_edge, ToricLattice.numLogical_toricLatticeCode,
+           ToricLattice.distance_toricLatticeCode]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: toric
+  relation: family
+  file: FTQCLean/Stabilizer/Homological.lean
+  lean: [BasedComplex.toric2D, BasedComplex.card_qubits_toric2D, BasedComplex.numLogical_toric2D_css,
+         CodeRelations.toric2D_css_eq_reindex_toricCode, CodeRelations.distance_toric2D_css]
+  proved:
+    - what: the toric code as the homological code of the 2D toric complex
+      by: [BasedComplex.card_qubits_toric2D, BasedComplex.numLogical_toric2D_css]
+    - what: "the homological code of the 2D toric complex is toricCode, relabelled; distance L"
+      by: [CodeRelations.toric2D_css_eq_reindex_toricCode, CodeRelations.distance_toric2D_css]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: lifted_product
+  relation: instance
+  file: FTQCLean/Codes/Quantum/TwistedToric.lean
+  lean: [TwistedToric.code, TwistedToric.card_qubits, TwistedToric.numLogical,
+         TwistedToric.distance]
+  proved:
+    - what: "the [[12,2,3]] twisted toric code as a lifted product over Z_3"
+      by: [TwistedToric.card_qubits, TwistedToric.numLogical, TwistedToric.distance]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: fiber_bundle
+  relation: instance
+  file: FTQCLean/Codes/Quantum/TwistedToricBundle.lean
+  lean: [TwistedToricBundle.code, TwistedToricBundle.code_eq_reindex,
+         TwistedToricBundle.numLogical_code, TwistedToricBundle.distance_code]
+  proved:
+    - what: the twisted toric code as a fibre bundle code, with its parameters
+      by: [TwistedToricBundle.code_eq_reindex, TwistedToricBundle.numLogical_code,
+           TwistedToricBundle.distance_code]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: surface
+  relation: special-case
+  file: FTQCLean/Stabilizer/HGP.lean
+  lean: [surfaceCode, card_qubits_surfaceCode, numLogical_surfaceCode, distance_surfaceCode,
+         Fowler.threshold_exact]
+  proved:
+    - what: "planar surface code [[(m+1)^2 + m^2, 1, m+1]] as a hypergraph product"
+      by: [card_qubits_surfaceCode, numLogical_surfaceCode, distance_surfaceCode]
+    - what: "Fowler's matching threshold, p < 5/6776 (about 7.379e-4)"
+      by: [Fowler.threshold_exact, Fowler.exact_threshold_tight_bounds,
+           Fowler.rounded_74e_neg4_exceeds_threshold]
+  threshold: "p < 5/6776 (Fowler matching bound)"
+  threshold_zoo: "rigorous circuit-noise threshold p < 7.4e-4 (arXiv:1206.0800)"
+  threshold_verdict: "**disagree (rounding)**: Lean proves p < 5/6776 = 7.3790e-4, and Fowler.rounded_74e_neg4_exceeds_threshold shows that 7.4e-4 exceeds 5/6776; the printed value is rounded up"
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: surface
+  relation: special-case
+  file: FTQCLean/Codes/Quantum/Planar.lean
+  lean: [planarCode, card_qubits_planarCode, numLogical_planarCode, distance_planarCode,
+         PlanarSpacetime.prob_logicalFailure_le]
+  proved:
+    - what: "rectangular planar code, distance min(m+1, n+1)"
+      by: [card_qubits_planarCode, numLogical_planarCode, distance_planarCode]
+    - what: phenomenological-noise failure bound of minimum-cost decoding
+      by: [PlanarSpacetime.prob_logicalFailure_le]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: surface
+  relation: special-case
+  file: FTQCLean/Codes/Quantum/ClosedSurfaceCodes.lean
+  lean: [SurfaceCode.CombinatorialMap.code, SurfaceCode.CombinatorialMap.numLogical_eq_two_mul_genus,
+         SurfaceCode.CombinatorialMap.distance_eq_min_systole]
+  proved:
+    - what: surface codes of closed orientable surfaces encode 2g qubits
+      by: [SurfaceCode.CombinatorialMap.numLogical_eq_two_mul_genus]
+    - what: distance is the minimum of the systole and the dual systole
+      by: [SurfaceCode.CombinatorialMap.distance_eq_min_systole,
+           SurfaceCode.CombinatorialMap.numLogical_mul_sq_le_of_gromovSystolicLe]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: surface
+  relation: special-case
+  file: FTQCLean/Codes/Quantum/BoundedSurfaceCodes.lean
+  lean: [BoundedSurface.Cellulation.code, BoundedSurface.Cellulation.numLogical_add,
+         BoundedSurface.Cellulation.distance_eq]
+  proved:
+    - what: surface codes of cellulations with rough and smooth boundaries
+      by: [BoundedSurface.Cellulation.numLogical_add, BoundedSurface.Cellulation.distance_eq]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: surface
+  relation: instance
+  file: FTQCLean/Codes/Quantum/PlanarHoles.lean
+  lean: [PlanarHole.planarRectHoleCode, PlanarHole.RectHole.numLogical_planarRectHoleCode,
+         PlanarHole.RectHole.distance_planarRectHoleCode]
+  proved:
+    - what: planar code with a rectangular hole, logical qubits and distance
+      by: [PlanarHole.RectHole.numLogical_planarRectHoleCode,
+           PlanarHole.RectHole.distance_planarRectHoleCode]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: rotated_surface
+  relation: family
+  file: FTQCLean/Codes/Quantum/SurfaceCodes.lean
+  lean: [rotatedSurfaceCode, rotatedSurfaceCode_numLogical, rotatedSurfaceCode_distance]
+  proved:
+    - what: "rotated surface code [[(2m+1)^2, 1, 2m+1]] (odd distance)"
+      by: [rotatedSurfaceCode_numLogical, rotatedSurfaceCode_distance]
+    - what: "equal to Rotated.rotatedCode (2m+1) after transposing the qubit coordinates"
+      by: [CodeRelations.rotatedSurfaceCode_eq_reindex_rotatedCode]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: rotated_surface
+  relation: family
+  file: FTQCLean/Codes/Quantum/Rotated.lean
+  lean: [Rotated.rotatedCode, Rotated.numLogical_rotatedCode, Rotated.distance_rotatedCode]
+  proved:
+    - what: "rotated surface code [[L^2, 1, L]] for every L >= 1"
+      by: [Rotated.numLogical_rotatedCode, Rotated.distance_rotatedCode]
+    - what: "for odd L, equal to rotatedSurfaceCode after transposing the qubit coordinates"
+      by: [CodeRelations.rotatedSurfaceCode_eq_reindex_rotatedCode]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: xzzx
+  relation: special-case
+  file: FTQCLean/Codes/Quantum/SurfaceCodes.lean
+  lean: [xzzxSurfaceCode, xzzxSurfaceCode_numLogical, xzzxSurfaceCode_distance]
+  proved:
+    - what: "planar XZZX code, equivalent to the rotated surface code, distance 2m+1"
+      by: [xzzxSurfaceCode_numLogical, xzzxSurfaceCode_distance]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: hurwitz_surface
+  relation: instance
+  file: FTQCLean/Codes/Quantum/KleinQuartic.lean
+  lean: [SurfaceCode.KleinQuartic.map, SurfaceCode.KleinQuartic.numLogical_code,
+         SurfaceCode.KleinQuartic.xDistance_code, SurfaceCode.KleinQuartic.zDistance_code,
+         SurfaceCode.KleinQuartic.distance_code]
+  proved:
+    - what: "84 qubits, 6 logical qubits, d_X = 4, d_Z = 8, d = 4"
+      by: [SurfaceCode.KleinQuartic.numLogical_code, SurfaceCode.KleinQuartic.xDistance_code,
+           SurfaceCode.KleinQuartic.zDistance_code, SurfaceCode.KleinQuartic.distance_code]
+  params: "[[84,6,4]]"
+  crosscheck: "Klein quartic {7,3} code: Lean [[84,6,4]] (d_X = 4, d_Z = 8); the Zoo gives no numbers for the family"
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: hyperbolic_surface
+  relation: instance
+  file: FTQCLean/Codes/Quantum/KleinQuartic.lean
+  lean: [SurfaceCode.BringSurface.map, SurfaceCode.BringSurface.numLogical_code,
+         SurfaceCode.BringSurface.distance_code]
+  proved:
+    - what: "the {5,4} surface code on Bring's surface: 8 logical qubits, distance 4"
+      by: [SurfaceCode.BringSurface.numLogical_code, SurfaceCode.BringSurface.distance_code]
+  crosscheck: "Lean {5,4} code on Bring's surface: [[60,8,4]]; differs from the Zoo [[30,8,3]] Bring code (stellated_dodecahedron_css, the {5,5/2} tiling), which is not formalized"
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: real_projective_plane
+  relation: instance
+  file: FTQCLean/Codes/Quantum/RegularSurfaceLoops.lean
+  lean: [SurfaceCode.HemiCube.code, SurfaceCode.HemiCube.numLogical_code,
+         SurfaceCode.HemiCube.distance_code]
+  proved:
+    - what: "surface code of the hemicube on the projective plane: k = 1, d = 2"
+      by: [SurfaceCode.HemiCube.numLogical_code, SurfaceCode.HemiCube.distance_code]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: real_projective_plane
+  relation: instance
+  file: FTQCLean/Codes/Quantum/RegularSurfaceLoops.lean
+  lean: [SurfaceCode.RP2Loop.code, SurfaceCode.RP2Loop.numLogical_code,
+         SurfaceCode.RP2Loop.distance_code]
+  proved:
+    - what: "a one-face cellulation of the projective plane: k = 1, d = 1"
+      by: [SurfaceCode.RP2Loop.numLogical_code, SurfaceCode.RP2Loop.distance_code]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: 3d_surface
+  relation: special-case
+  file: FTQCLean/Stabilizer/Homological.lean
+  lean: [BasedComplex.toric3D, BasedComplex.card_qubits_toric3D, BasedComplex.numLogical_toric3D_css]
+  proved:
+    - what: the 3D toric code encodes three logical qubits
+      by: [BasedComplex.card_qubits_toric3D, BasedComplex.numLogical_toric3D_css]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: 4d_surface
+  relation: family
+  file: FTQCLean/Stabilizer/Homological.lean
+  lean: [BasedComplex.toric4D, BasedComplex.toric4D_css_parameters,
+         BasedComplex.distance_toric4D_css]
+  proved:
+    - what: "the (2,2) 4D toric code [[6L^4, 6, L^2]]"
+      by: [BasedComplex.toric4D_css_parameters, BasedComplex.distance_toric4D_css]
+  docstring: edited
+
+- group: Toric and surface codes
+  code_id: higher_dimensional_surface
+  relation: special-case
+  file: FTQCLean/Stabilizer/Homological.lean
+  lean: [BasedComplex.toricComplex, BasedComplex.numLogical_toricComplex_css,
+         BasedComplex.distance_toricComplex_css]
+  proved:
+    - what: "D-dimensional toric codes: logical qubits (binomial) and distance"
+      by: [BasedComplex.numLogical_toricComplex_css, BasedComplex.distance_toricComplex_css]
+  docstring: edited
+
+# ---------------------------------------------------------------------------------------------
+# Subsystem codes
+# ---------------------------------------------------------------------------------------------
+
+- group: Subsystem codes
+  code_id: bacon_shor
+  relation: family
+  file: FTQCLean/Stabilizer/Subsystem.lean
+  lean: [SubsystemCode.baconShor, SubsystemCode.baconShor_numLogical,
+         SubsystemCode.baconShor_numGauge, SubsystemCode.baconShor_dressedDistance,
+         SubsystemCode.baconShor_bareDistance]
+  proved:
+    - what: "m x n Bacon-Shor code: one logical qubit, (m-1)(n-1) gauge qubits"
+      by: [SubsystemCode.baconShor_numLogical, SubsystemCode.baconShor_numGauge]
+    - what: "dressed distance min(m, n); bare distance"
+      by: [SubsystemCode.baconShor_dressedDistance, SubsystemCode.baconShor_bareDistance]
+    - what: correction from row and column gauge measurements
+      by: [BaconShorExtraction.baconShor_correctsPaulis_rowColErrors]
+    - what: "its gauge codes are those of the Bravyi-Bacon-Shor code of the all-ones matrix"
+      by: [CodeRelations.gaugeX_allOnes_eq_comap_baconShorGX,
+           CodeRelations.gaugeZ_allOnes_eq_comap_baconShorGZ]
+  docstring: edited
+
+- group: Subsystem codes
+  code_id: bacon_shor_9
+  relation: same
+  file: FTQCLean/Stabilizer/Subsystem.lean
+  lean: [SubsystemCode.baconShor33, SubsystemCode.baconShor33_numLogical,
+         SubsystemCode.baconShor33_dressedDistance, SubsystemCode.baconShor33_bareDistance]
+  proved:
+    - what: "nine-qubit Bacon-Shor code: one logical qubit, dressed distance 3"
+      by: [SubsystemCode.baconShor33_numLogical, SubsystemCode.baconShor33_dressedDistance,
+           SubsystemCode.baconShor_numGauge]
+    - what: "fixing its Z gauge operators gives Shor's code"
+      by: [CodeRelations.shor913_reindex_C_X, CodeRelations.shor913_reindex_C_Z]
+  params: "[[9,1,4,3]]"
+  docstring: edited
+
+- group: Subsystem codes
+  code_id: bravyi_bacon_shor
+  relation: family
+  file: FTQCLean/Stabilizer/BravyiBaconShor.lean
+  lean: [BravyiBaconShor.code, BravyiBaconShor.numLogical_code,
+         BravyiBaconShor.dressedDistance_code]
+  proved:
+    - what: "k = rank A; dressed distance the smaller of the row- and column-code distances"
+      by: [BravyiBaconShor.numLogical_code, BravyiBaconShor.dressedDistance_code]
+  docstring: edited
+
+- group: Subsystem codes
+  code_id: qubit_subsystem_stabilizer
+  relation: family
+  file: FTQCLean/Stabilizer/Subsystem.lean
+  lean: [SubsystemCode, SubsystemCode.rank_add_numGauge_add_numLogical,
+         SubsystemCode.dressedDistGE_iff_correctsPaulis]
+  proved:
+    - what: "n = s + g + k for stabilizer, gauge and logical qubits"
+      by: [SubsystemCode.rank_add_numGauge_add_numLogical]
+    - what: dressed distance and error correction
+      by: [SubsystemCode.dressedDistGE_iff_correctsPaulis]
+  docstring: edited
+
+# ---------------------------------------------------------------------------------------------
+# Product and quantum LDPC codes
+# ---------------------------------------------------------------------------------------------
+
+- group: Product and quantum LDPC codes
+  code_id: hypergraph_product
+  relation: family
+  file: FTQCLean/Stabilizer/HGP.lean
+  lean: [CSSCode.hgp, CSSCode.numLogical_hgp, CSSCode.min_minDist_le_distance_hgp,
+         CSSCode.hgp_parameters, CSSCode.exists_hgp_decoders]
+  proved:
+    - what: number of logical qubits of the hypergraph product
+      by: [CSSCode.numLogical_hgp, CSSCode.hgp_parameters]
+    - what: distance lower bound from the classical distances (exact for independent checks)
+      by: [CSSCode.min_minDist_le_distance_hgp, CSSCode.distance_hgp_of_linearIndependent]
+    - what: decoders from classical decoders
+      by: [CSSCode.exists_hgp_decoders]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: quantum_expander
+  relation: family
+  file: FTQCLean/FT/ConstantOverhead.lean
+  lean: [ConstantOverhead.ClassicalExpanderFamily.hgpCode,
+         ConstantOverhead.ClassicalExpanderFamily.hgp_rate_ge,
+         ConstantOverhead.ClassicalExpanderFamily.hgp_distance_ge,
+         ConstantOverhead.hgp_constant_overhead_threshold]
+  proved:
+    - what: "constant rate, distance of order sqrt(n)"
+      by: [ConstantOverhead.ClassicalExpanderFamily.hgp_rate_ge,
+           ConstantOverhead.ClassicalExpanderFamily.hgp_distance_ge,
+           ConstantOverhead.ClassicalExpanderFamily.hgp_sqrt_distance]
+    - what: constant-overhead threshold theorem (Gottesman)
+      by: [ConstantOverhead.hgp_constant_overhead_threshold]
+    - what: "[[n^2 + (n-k)^2, k^2, >= d]] from good LDPC codes"
+      by: [CSSCode.hgp_self_of_linearIndependent, CSSCode.exists_hgp_tannerCode]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: lifted_product
+  relation: family
+  file: FTQCLean/Stabilizer/PermLift.lean
+  lean: [CSSCode.liftedProduct, CSSCode.groupLiftedProduct, CSSCode.numLogical_liftedProduct_unit,
+         CSSCode.numLogical_groupLiftedProduct_onePlus,
+         CSSCode.le_distance_groupLiftedProduct_onePlus,
+         CSSCode.distance_groupLiftedProduct_onePlus_le]
+  proved:
+    - what: reduces to the hypergraph product at the trivial lift
+      by: [CSSCode.numLogical_liftedProduct_unit]
+    - what: "logical qubits of LP(A, 1 + s); distance bounds"
+      by: [CSSCode.numLogical_groupLiftedProduct_onePlus,
+           CSSCode.le_distance_groupLiftedProduct_onePlus,
+           CSSCode.distance_groupLiftedProduct_onePlus_le]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: lifted_product
+  relation: special-case
+  file: FTQCLean/Stabilizer/LiftedExpander.lean
+  lean: [LiftedExpander.pkCode, LiftedExpander.card_qubits_pkCode,
+         LiftedExpander.numLogical_pkCode, LiftedExpander.pkCode_distance_le]
+  proved:
+    - what: "Panteleev-Kalachev codes LP(A, 1 + x): qubits and exact logical count"
+      by: [LiftedExpander.card_qubits_pkCode, LiftedExpander.numLogical_pkCode]
+    - what: distance upper bound by the lift size
+      by: [LiftedExpander.pkCode_distance_le]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: kasai
+  relation: family
+  file: FTQCLean/Stabilizer/PermLift.lean
+  lean: [CSSCode.kasaiApm, CSSCode.numLogical_kasaiApm_ge, ApmSmall64.css, ApmSmall64.numLogical,
+         ApmSmall64.distance]
+  proved:
+    - what: lower bound on the logical qubits of Kasai's APM codes
+      by: [CSSCode.numLogical_kasaiApm_ge]
+    - what: "a 64-qubit instance with its exact parameters"
+      by: [ApmSmall64.card_qubits, ApmSmall64.numLogical, ApmSmall64.distance]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: kasai_1152
+  relation: same
+  file: FTQCLean/Stabilizer/PermLift.lean
+  lean: [ApmZhao1152.css, ApmZhao1152.card_qubits, ApmZhao1152.numLogical_ge,
+         ApmZhao1152.four_le_distance]
+  proved:
+    - what: "1152 qubits, at least 580 logical qubits, distance at least 4"
+      by: [ApmZhao1152.card_qubits, ApmZhao1152.numLogical_ge, ApmZhao1152.four_le_distance]
+  crosscheck: "n = 1152 and k >= 580 proved (Zoo: k = 580); d >= 4 proved, Zoo: d <= 12; consistent"
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: balanced_product
+  relation: family
+  file: FTQCLean/Stabilizer/BalancedProduct.lean
+  lean: [ComplexAction.balancedProductCSS, BalancedLifted.numLogical_balancedProductCSS,
+         BalancedLifted.distance_balancedProductCSS]
+  proved:
+    - what: balanced product equals the lifted product for the regular action
+      by: [BalancedLifted.numLogical_balancedProductCSS, BalancedLifted.distance_balancedProductCSS]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: balanced_product
+  relation: instance
+  file: FTQCLean/Stabilizer/BalancedProductParameters.lean
+  lean: [BalancedProductCodes.beBalanced, BalancedProductCodes.parameters_beBalanced,
+         BalancedProductCodes.le_distance_beCode, BalancedProductCodes.scaling_rate,
+         BalancedProductCodes.scaling_distance]
+  proved:
+    - what: Breuckmann-Eberhardt balanced product codes, parameters and distance bound
+      by: [BalancedProductCodes.parameters_beBalanced, BalancedProductCodes.le_distance_beCode]
+    - what: "K in Theta(N^{4/5}), D in Omega(N^{3/5}) scaling"
+      by: [BalancedProductCodes.scaling_rate, BalancedProductCodes.scaling_distance]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: qcga
+  relation: family
+  file: FTQCLean/Stabilizer/BivariateBicycle.lean
+  lean: [CSSCode.bivariateBicycle, CSSCode.numLogical_bivariateBicycle,
+         CSSCode.distance_bivariateBicycle]
+  proved:
+    - what: "k = 2 dim(ker A cap ker B); d = d_X = d_Z"
+      by: [CSSCode.numLogical_bivariateBicycle, CSSCode.xDistance_eq_zDistance_bivariateBicycle,
+           CSSCode.distance_bivariateBicycle]
+    - what: "n = 2 l m"
+      by: [card_bivariateBicycle]
+    - what: "distance upper bound from bit masks of an anticommuting pair of logical operators"
+      by: [BivariateBicycleTable.distance_le_of_masks]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: gross
+  relation: same
+  file: FTQCLean/Stabilizer/BivariateBicycle.lean
+  lean: [GrossCode.css, GrossCode.card_qubits, GrossCode.numLogical, GrossCode.distance_le_twelve]
+  proved:
+    - what: "144 qubits, 12 logical qubits, distance at most 12 (lower bound not proved)"
+      by: [GrossCode.card_qubits, GrossCode.numLogical, GrossCode.distance_le_twelve]
+  crosscheck: "n = 144, k = 12 and d <= 12 proved; d >= 12 not proved"
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: bb72
+  relation: same
+  file: FTQCLean/Codes/Families/BivariateBicycleTable.lean
+  lean: [BB72.css, BB72.card_qubits, BB72.numLogical, BB72.xDistance_eq_zDistance,
+         BB72.distance_le]
+  proved:
+    - what: "n = 72, k = 12, d_X = d_Z, d <= 6 (lower bound not proved)"
+      by: [BB72.card_qubits, BB72.numLogical, BB72.xDistance_eq_zDistance,
+           BB72.distance_le]
+  docstring: edited
+  crosscheck: "Zoo [[72,12,6]]; Lean n = 72, k = 12, d <= 6; agree on n, k; d >= 6 not
+    proved"
+
+- group: Product and quantum LDPC codes
+  code_id: bb90
+  relation: same
+  file: FTQCLean/Codes/Families/BivariateBicycleTable.lean
+  lean: [BB90.css, BB90.card_qubits, BB90.numLogical, BB90.xDistance_eq_zDistance,
+         BB90.distance_le]
+  proved:
+    - what: "n = 90, k = 8, d_X = d_Z, d <= 10 (lower bound not proved)"
+      by: [BB90.card_qubits, BB90.numLogical, BB90.xDistance_eq_zDistance,
+           BB90.distance_le]
+  docstring: edited
+  crosscheck: "Zoo [[90,8,10]]; Lean n = 90, k = 8, d <= 10; agree on n, k; d >= 10 not
+    proved"
+
+- group: Product and quantum LDPC codes
+  code_id: bb108
+  relation: same
+  file: FTQCLean/Codes/Families/BivariateBicycleTable.lean
+  lean: [BB108.css, BB108.card_qubits, BB108.numLogical, BB108.xDistance_eq_zDistance,
+         BB108.distance_le]
+  proved:
+    - what: "n = 108, k = 8, d_X = d_Z, d <= 10 (lower bound not proved)"
+      by: [BB108.card_qubits, BB108.numLogical, BB108.xDistance_eq_zDistance,
+           BB108.distance_le]
+  docstring: edited
+  crosscheck: "Zoo [[108,8,10]]; Lean n = 108, k = 8, d <= 10; agree on n, k; d >= 10 not
+    proved"
+
+- group: Product and quantum LDPC codes
+  code_id: bb288
+  relation: same
+  file: FTQCLean/Codes/Families/BivariateBicycleTable.lean
+  lean: [BB288.css, BB288.card_qubits, BB288.numLogical, BB288.xDistance_eq_zDistance,
+         BB288.distance_le]
+  proved:
+    - what: "n = 288, k = 12, d_X = d_Z, d <= 18 (lower bound not proved)"
+      by: [BB288.card_qubits, BB288.numLogical, BB288.xDistance_eq_zDistance,
+           BB288.distance_le]
+  docstring: edited
+  crosscheck: "Zoo [[288,12,18]]; Lean n = 288, k = 12, d <= 18; agree on n, k; d >= 18 not
+    proved"
+
+- group: Product and quantum LDPC codes
+  code_id: stab_18_4_4
+  relation: same
+  file: FTQCLean/Stabilizer/BivariateBicycle.lean
+  lean: [BB18.css, BB18.card_qubits, BB18.numLogical, BB18.distance]
+  proved:
+    - what: "the [[18,4,4]] bivariate bicycle code, self-dual"
+      by: [BB18.card_qubits, BB18.numLogical, BB18.distance, BB18.isSelfDual]
+    - what: "equal, under an explicit qubit bijection, to the 6.6.6 color code hex666 1 1"
+      by: [CodeRelations.hex666_one_one_eq_reindex_bb18]
+  params: "[[18,4,4]]"
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: 2bga
+  relation: family
+  file: FTQCLean/Stabilizer/BivariateBicycle.lean
+  lean: [CSSCode.twoBlockGroupAlgebra, CSSCode.numLogical_twoBlockGroupAlgebra]
+  proved:
+    - what: logical qubits of two-block group-algebra codes over any finite group
+      by: [CSSCode.numLogical_twoBlockGroupAlgebra]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: abelian_2bga
+  relation: family
+  file: FTQCLean/Stabilizer/BivariateBicycle.lean
+  lean: [CSSCode.abelianTwoBlock, CSSCode.numLogical_abelianTwoBlock,
+         CSSCode.distance_abelianTwoBlock]
+  proved:
+    - what: "k = 2 dim(ker A cap ker B) and d_X = d_Z for abelian groups"
+      by: [CSSCode.numLogical_abelianTwoBlock, CSSCode.xDistance_eq_zDistance_abelianTwoBlock,
+           CSSCode.distance_abelianTwoBlock]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: two_block_quantum
+  relation: family
+  file: FTQCLean/Stabilizer/BivariateBicycle.lean
+  lean: [CSSCode.ofCommuting, CSSCode.numLogical_ofCommuting]
+  proved:
+    - what: logical qubits of the two-block code of commuting matrices
+      by: [CSSCode.numLogical_ofCommuting]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: tricycle
+  relation: family
+  file: FTQCLean/Stabilizer/TricycleCode.lean
+  lean: [Tricycle.code, Tricycle.card_qubits, Tricycle.hX_mul_hZ_transpose]
+  proved:
+    - what: "number of qubits; the check matrices commute (metachecks included)"
+      by: [Tricycle.card_qubits, Tricycle.hX_mul_hZ_transpose, Tricycle.meta_mul_hZ]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: xyz_product
+  relation: family
+  file: FTQCLean/Stabilizer/XYZProduct.lean
+  lean: [XYZProduct.code, XYZProduct.card_qubit, XYZProduct.numLogical_code_add]
+  proved:
+    - what: qubit count and a logical-qubit formula
+      by: [XYZProduct.card_qubit, XYZProduct.numLogical_code_add,
+           XYZProduct.numLogical_code_add_card_check]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: chamon
+  relation: same
+  file: FTQCLean/Stabilizer/XYZProduct.lean
+  lean: [XYZProduct.chamon, XYZProduct.card_qubit_chamon, XYZProduct.numLogical_chamon]
+  proved:
+    - what: the Chamon code as an XYZ product of cyclic repetition codes; qubits and logical qubits
+      by: [XYZProduct.card_qubit_chamon, XYZProduct.numLogical_chamon]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: quantum_tanner
+  relation: family
+  file: FTQCLean/Stabilizer/QuantumTanner.lean
+  lean: [QuantumTanner.code, QuantumTanner.card_qubits, QuantumTanner.card_le_numLogical_add]
+  proved:
+    - what: "n = |G||A||B| and a lower bound on the logical qubits"
+      by: [QuantumTanner.card_qubits, QuantumTanner.card_le_numLogical_add]
+    - what: "CSS condition and the rate bound"
+      by: [QuantumTanner.checkX_le_dual_checkZ, QuantumTanner.rate_bound]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: distance_balanced
+  relation: family
+  file: FTQCLean/Stabilizer/DistanceBalancing.lean
+  lean: [DistanceBalancing.code, DistanceBalancing.card_qubits, DistanceBalancing.numLogical_code,
+         DistanceBalancing.le_xDistance_code, DistanceBalancing.zDistance_code]
+  proved:
+    - what: Evra-Kaufman-Zemor distance balancing, qubits, logical qubits and distances
+      by: [DistanceBalancing.card_qubits, DistanceBalancing.numLogical_code,
+           DistanceBalancing.le_xDistance_code, DistanceBalancing.zDistance_code]
+  docstring: edited
+
+- group: Product and quantum LDPC codes
+  code_id: fiber_bundle
+  relation: family
+  file: FTQCLean/Stabilizer/FiberBundle.lean
+  lean: [FiberBundle.complex, FiberBundle.css_trivialTwist, FiberBundle.numLogical_css_complex]
+  proved:
+    - what: trivial twist gives the hypergraph product; logical qubits for cyclic fibres
+      by: [FiberBundle.css_trivialTwist, FiberBundle.numLogical_css_complex,
+           FiberBundle.betti_one_complex]
+  docstring: edited
+
+# ---------------------------------------------------------------------------------------------
+# Qudit, Galois-qudit and other quantum codes
+# ---------------------------------------------------------------------------------------------
+
+- group: Qudit and Galois-qudit codes
+  code_id: qudit_stabilizer
+  relation: special-case
+  file: FTQCLean/Stabilizer/Qudit.lean
+  lean: [QuditStabCode, QuditStabCode.rank_add_numLogical, QuditStabCode.distGE_iff_correctsPaulis,
+         QuditStabCode.hasParams_codeSpace]
+  proved:
+    - what: "prime-dimension qudit stabilizer codes: n = s + k, distance and correction"
+      by: [QuditStabCode.rank_add_numLogical, QuditStabCode.distGE_iff_correctsPaulis,
+           QuditStabCode.hasParams_codeSpace]
+  docstring: edited
+
+- group: Qudit and Galois-qudit codes
+  code_id: qudit_stabilizer
+  relation: special-case
+  file: FTQCLean/Stabilizer/QuditFull.lean
+  lean: [FullQuditStabCode, FullQuditStabCode.rank_add_numLogical,
+         FullQuditStabCode.equivQuditStabCode, FullQuditStabCode.equivStabCode]
+  proved:
+    - what: "prime-dimension qudit stabilizer codes with full phases, every prime: n = s + k"
+      by: [FullQuditStabCode.rank_add_numLogical]
+    - what: "agrees with the odd-prime qudit and the qubit stabilizer codes"
+      by: [FullQuditStabCode.equivQuditStabCode, FullQuditStabCode.equivStabCode]
+  scope: "prime local dimension only"
+  docstring: edited
+
+- group: Qudit and Galois-qudit codes
+  code_id: stab_3_1_2
+  relation: same
+  file: FTQCLean/Stabilizer/Qudit.lean
+  lean: [Qutrit312.code, Qutrit312.numLogical_code, Qutrit312.distance_code]
+  proved:
+    - what: "parameters [[3,1,2]]_3"
+      by: [Qutrit312.numLogical_code, Qutrit312.distance_code]
+  params: "[[3,1,2]]"
+  docstring: edited
+
+- group: Qudit and Galois-qudit codes
+  code_id: qudit_5_1_3
+  relation: special-case
+  file: FTQCLean/Stabilizer/Qudit.lean
+  lean: [FiveQudit513.code, FiveQudit513.numLogical_code, FiveQudit513.distance_code]
+  proved:
+    - what: "parameters [[5,1,3]]_p for every prime p"
+      by: [FiveQudit513.numLogical_code, FiveQudit513.distance_code]
+  params: "[[5,1,3]]"
+  docstring: edited
+
+- group: Qudit and Galois-qudit codes
+  code_id: galois_stabilizer
+  relation: family
+  file: FTQCLean/Stabilizer/PrimePower.lean
+  lean: [FieldStabCode, FieldStabCode.rankF_add_numLogicalF, FieldStabCode.distGE_iff_symp,
+         FieldStabCode.exists_hasParams_of_gilbertVarshamov]
+  proved:
+    - what: "GF(q) stabilizer codes, n = s + k over GF(q); distance in symplectic form"
+      by: [FieldStabCode.rankF_add_numLogicalF, FieldStabCode.distGE_iff_symp]
+    - what: quantum Gilbert-Varshamov bound
+      by: [FieldStabCode.exists_hasParams_of_gilbertVarshamov]
+  docstring: edited
+
+- group: Qudit and Galois-qudit codes
+  code_id: galois_polynomial
+  relation: family
+  file: FTQCLean/Stabilizer/PrimePower.lean
+  lean: [FieldStabCode.polynomialCode, FieldStabCode.hasParams_codeSpace_polynomialCode,
+         FieldStabCode.distance_polynomialCode]
+  proved:
+    - what: "polynomial (quantum Reed-Solomon) codes, parameters and distance"
+      by: [FieldStabCode.hasParams_codeSpace_polynomialCode, FieldStabCode.distance_polynomialCode,
+           FieldStabCode.not_isDegenerate_polynomialCode]
+  docstring: edited
+
+- group: Qudit and Galois-qudit codes
+  code_id: galois_polynomial
+  relation: special-case
+  file: FTQCLean/FT/AharonovBenOr/PolynomialCSS.lean
+  lean: [FTQCLean.AharonovBenOr.polynomialCSS, FTQCLean.AharonovBenOr.polynomialCSS_numLogical,
+         FTQCLean.AharonovBenOr.polynomialCSS_distance,
+         FTQCLean.AharonovBenOr.polynomialCSS_corrects_siteErrors]
+  proved:
+    - what: Aharonov-Ben-Or polynomial CSS codes, logical qudits, distance, correction
+      by: [FTQCLean.AharonovBenOr.polynomialCSS_numLogical,
+           FTQCLean.AharonovBenOr.polynomialCSS_distance,
+           FTQCLean.AharonovBenOr.polynomialCSS_corrects_siteErrors]
+  docstring: edited
+
+- group: Qudit and Galois-qudit codes
+  code_id: galois_5_1_3
+  relation: instance
+  file: FTQCLean/Stabilizer/PrimePowerCodes.lean
+  lean: [FieldStabCode.polynomialFive, FieldStabCode.hasParams_codeSpace_polynomialFive,
+         FieldStabCode.distance_polynomialFive]
+  proved:
+    - what: "the q = 5 polynomial code [[5,1,3]]_5"
+      by: [FieldStabCode.hasParams_codeSpace_polynomialFive, FieldStabCode.distance_polynomialFive]
+  params: "[[5,1,3]]"
+  docstring: edited
+
+# ---------------------------------------------------------------------------------------------
+# Codes saturating bounds (see docs/eczoo_bounds.md)
+# ---------------------------------------------------------------------------------------------
+
+- group: Codes saturating bounds
+  code_id: quantum_mds
+  relation: family
+  file: FTQCLean/Codes/Bounds/QuantumMDS.lean
+  lean: [StabCode.IsQuantumMDS, QCode.IsQuantumMDS, StabCode.isQuantumMDS_codeSpace_iff,
+         StabCode.IsQuantumMDS.distance_eq, QCode.IsQuantumMDS.distance_eq]
+  proved:
+    - what: "the stabilizer and Hilbert-space forms agree; the distance is exactly delta + 1"
+      by: [StabCode.isQuantumMDS_codeSpace_iff, StabCode.IsQuantumMDS.distance_eq,
+           QCode.IsQuantumMDS.distance_eq]
+    - what: "[[5,1,3]], [[4,2,2]] and the [[n,n-2,2]] codes are quantum MDS"
+      by: [FiveQubit513.isQuantumMDS_cyclic, Code422.isQuantumMDS_code,
+           EvenQubitDistTwo.isQuantumMDS_code]
+    - what: "the Steane and Shor codes are not quantum MDS"
+      by: [Steane713.not_isQuantumMDS, Shor913.not_isQuantumMDS]
+  docstring: edited
+
+- group: Codes saturating bounds
+  code_id: quantum_perfect
+  relation: family
+  file: FTQCLean/Codes/Bounds/QuantumMDS.lean
+  lean: [StabCode.IsQuantumPerfect, QCode.IsQuantumPerfect,
+         StabCode.isQuantumPerfect_codeSpace_iff, StabCode.isQuantumPerfect_iff_le,
+         QCode.isQuantumPerfect_iff_le]
+  proved:
+    - what: "the stabilizer and Hilbert-space forms agree"
+      by: [StabCode.isQuantumPerfect_codeSpace_iff]
+    - what: "[[5,1,3]] and the GF(4) quantum Hamming codes are quantum perfect"
+      by: [FiveQubit513.isQuantumPerfect_cyclic, GF4Hamming.isQuantumPerfect_code]
+    - what: "the Steane and Shor codes are not quantum perfect"
+      by: [Steane713.not_isQuantumPerfect, Shor913.not_isQuantumPerfect]
+  docstring: edited
+
+# ---------------------------------------------------------------------------------------------
+# General frameworks
+# ---------------------------------------------------------------------------------------------
+
+- group: General frameworks
+  code_id: qubit_stabilizer
+  relation: family
+  file: FTQCLean/Stabilizer/Basic.lean
+  lean: [StabCode, StabCode.distGE_iff_correctsPaulis, StabCode.finrank_codeSpace]
+  proved:
+    - what: "distance and error correction; code space of dimension 2^k"
+      by: [StabCode.distGE_iff_correctsPaulis, StabCode.finrank_codeSpace]
+  docstring: edited
+
+- group: General frameworks
+  code_id: qubit_css
+  relation: family
+  file: FTQCLean/Stabilizer/CSS.lean
+  lean: [CSSCode, CSSCode.numLogical_toStabCode_add, CSSCode.distance_toStabCode,
+         CSSCode.min_minDist_le_distance]
+  proved:
+    - what: "k = n - dim C_X - dim C_Z; d = min(d_X, d_Z) >= classical dual distances"
+      by: [CSSCode.numLogical_toStabCode_add, CSSCode.distance_toStabCode,
+           CSSCode.min_minDist_le_distance]
+  docstring: edited
+
+- group: General frameworks
+  code_id: stabilizer_over_gf4
+  relation: same
+  file: FTQCLean/Stabilizer/GF4.lean
+  lean: [StabCode.ofAdditiveGF4, StabCode.numLogical_ofAdditiveGF4_add,
+         StabCode.distGE_ofAdditiveGF4_iff]
+  proved:
+    - what: stabilizer codes from additive trace-Hermitian self-orthogonal GF(4) codes
+      by: [StabCode.numLogical_ofAdditiveGF4_add, StabCode.distGE_ofAdditiveGF4_iff,
+           StabCode.minDist_traceHermDual_le_distance]
+  docstring: edited
+
+- group: General frameworks
+  code_id: cluster_state
+  relation: family
+  file: FTQCLean/Stabilizer/GraphState.lean
+  lean: [StabCode.ofGraph, StabCode.numLogical_ofGraph, StabCode.finrank_codeSpace_ofGraph]
+  proved:
+    - what: graph-state stabilizers, zero logical qubits (a one-dimensional code space)
+      by: [StabCode.numLogical_ofGraph, StabCode.finrank_codeSpace_ofGraph]
+  docstring: edited
+
+- group: General frameworks
+  code_id: cws
+  relation: family
+  file: FTQCLean/Stabilizer/CWS.lean
+  lean: [CWS.cwsCode, CWS.finrank_cwsCode, CWS.cwsCode_distGE_iff]
+  proved:
+    - what: dimension and the classical distance criterion of CWS codes
+      by: [CWS.finrank_cwsCode, CWS.cwsCode_distGE_iff]
+  docstring: edited
+
+- group: General frameworks
+  code_id: eastab
+  relation: family
+  file: FTQCLean/Stabilizer/EAQECC.lean
+  lean: [EAQECC, EAQECC.numLogical_add_isoRank_add_ebits, EAQECC.distGE_iff_correctsPaulis]
+  proved:
+    - what: "n = s + e + k accounting with ebits; distance and correction"
+      by: [EAQECC.numLogical_add_isoRank_add_ebits, EAQECC.distGE_iff_correctsPaulis]
+  docstring: edited
+
+- group: General frameworks
+  code_id: quantum_convolutional
+  relation: family
+  file: FTQCLean/Stabilizer/Convolutional.lean
+  lean: [Convolutional.QConvCode, Convolutional.QConvCode.numLogical_tailBiting,
+         Convolutional.QConvCode.viterbiDecoder_isValid_isMinWeight]
+  proved:
+    - what: tail-biting truncations, logical qubits
+      by: [Convolutional.QConvCode.numLogical_tailBiting]
+    - what: Viterbi decoding is minimum weight and non-catastrophic
+      by: [Convolutional.QConvCode.viterbiDecoder_isValid_isMinWeight,
+           Convolutional.QConvCode.viterbiDecoder_not_isCatastrophic]
+  docstring: edited
+
+# ---------------------------------------------------------------------------------------------
+# Classical codes
+# ---------------------------------------------------------------------------------------------
+
+- group: Classical codes
+  code_id: hamming
+  relation: family
+  file: FTQCLean/Classical/HammingCode.lean
+  lean: [binaryHammingCode, binaryHammingCode_hasParams, hasParams_dual_binaryHammingCode]
+  proved:
+    - what: "parameters [2^r-1, 2^r-r-1, 3]; the dual is the simplex code"
+      by: [binaryHammingCode_hasParams, hasParams_dual_binaryHammingCode]
+  crosscheck: "Zoo [2^r-1, 2^r-r-1, 3]; Lean the same; agree"
+  docstring: edited
+
+- group: Classical codes
+  code_id: hamming743
+  relation: same
+  file: FTQCLean/Codes/Classical/Hamming743.lean
+  lean: [Hamming743.code, Hamming743.hasParams, Hamming743.isSyndromeDecoder_decoder]
+  proved:
+    - what: "parameters [7,4,3]; syndrome decoder"
+      by: [Hamming743.hasParams, Hamming743.isSyndromeDecoder_decoder]
+  params: "[7,4,3]"
+  docstring: edited
+
+- group: Classical codes
+  code_id: hamming844
+  relation: same
+  file: FTQCLean/Codes/Classical/Small.lean
+  lean: [ExtendedHamming844.code, ExtendedHamming844.hasParams, ExtendedHamming844.isSelfDual_code]
+  proved:
+    - what: "parameters [8,4,4]; self-dual"
+      by: [ExtendedHamming844.hasParams, ExtendedHamming844.isSelfDual_code]
+  params: "[8,4,4]"
+  docstring: edited
+
+- group: Classical codes
+  code_id: q-ary_hamming
+  relation: instance
+  file: FTQCLean/Codes/Classical/HammingGF4.lean
+  lean: [HammingGF4.code, HammingGF4.hasParams, HammingGF4.isSyndromeDecoder_decoder]
+  proved:
+    - what: "a GF(4) Hamming code with parameters and syndrome decoder"
+      by: [HammingGF4.hasParams, HammingGF4.isSyndromeDecoder_decoder]
+  docstring: edited
+
+- group: Classical codes
+  code_id: simplex
+  relation: family
+  file: FTQCLean/Codes/Quantum/BinaryHamming.lean
+  lean: [BinaryHamming.simplex, BinaryHamming.finrank_simplex]
+  proved:
+    - what: dimension r
+      by: [BinaryHamming.finrank_simplex]
+  crosscheck: "Zoo [2^m-1, m, 2^(m-1)]; Lean proves the length and dimension m; distance not stated"
+  docstring: edited
+
+- group: Classical codes
+  code_id: repetition
+  relation: instance
+  file: FTQCLean/Codes/Classical/Small.lean
+  lean: [Repetition3.code, Repetition3.hasParams, Repetition3.isSyndromeDecoder_decoder]
+  proved:
+    - what: "parameters [3,1,3]; syndrome decoder"
+      by: [Repetition3.hasParams, Repetition3.isSyndromeDecoder_decoder]
+  params: "[3,1,3]"
+  docstring: edited
+
+- group: Classical codes
+  code_id: q-ary_repetition
+  relation: family
+  file: FTQCLean/Classical/Singleton.lean
+  lean: [LinearCode.repetitionCode, LinearCode.finrank_repetitionCode,
+         LinearCode.minDist_repetitionCode]
+  proved:
+    - what: "parameters [n, 1, n] over any field"
+      by: [LinearCode.finrank_repetitionCode, LinearCode.minDist_repetitionCode]
+  docstring: edited
+
+- group: Classical codes
+  code_id: reed_muller
+  relation: family
+  file: FTQCLean/Classical/ReedMuller/Basic.lean
+  lean: [reedMuller, finrank_reedMuller, minDist_reedMuller, reedMuller_hasParams]
+  proved:
+    - what: "parameters [2^m, sum_{i<=r} C(m,i), 2^(m-r)]"
+      by: [finrank_reedMuller, minDist_reedMuller, reedMuller_hasParams]
+  docstring: edited
+
+- group: Classical codes
+  code_id: spc_4_3_2
+  relation: same
+  file: FTQCLean/Codes/Classical/Small.lean
+  lean: [ReedMuller12.code, ReedMuller12.hasParams]
+  proved:
+    - what: "R(1,2) has parameters [4,3,2]"
+      by: [ReedMuller12.hasParams]
+  params: "[4,3,2]"
+  docstring: edited
+
+- group: Classical codes
+  code_id: parity_check
+  relation: instance
+  file: FTQCLean/Codes/Classical/Small.lean
+  lean: [ReedMuller23.code, ReedMuller23.hasParams]
+  proved:
+    - what: "R(2,3) has parameters [8,7,2]"
+      by: [ReedMuller23.hasParams]
+  params: "[8,7,2]"
+  docstring: edited
+
+- group: Classical codes
+  code_id: reed_solomon
+  relation: family
+  file: FTQCLean/Classical/ReedSolomon.lean
+  lean: [reedSolomon, finrank_reedSolomon, minDist_reedSolomon, reedSolomon_hasParams]
+  proved:
+    - what: "parameters [n, k, n-k+1] (MDS)"
+      by: [finrank_reedSolomon, minDist_reedSolomon, reedSolomon_hasParams]
+  docstring: edited
+
+- group: Classical codes
+  code_id: tanner
+  relation: family
+  file: FTQCLean/Classical/Tanner.lean
+  lean: [LinearCode.tannerCode, LinearCode.mul_card_le_two_mul_finrank_tannerCode_add]
+  proved:
+    - what: dimension lower bound of Tanner codes
+      by: [LinearCode.card_edgeSet_le_finrank_tannerCode_add,
+           LinearCode.mul_card_le_two_mul_finrank_tannerCode_add]
+    - what: iterative bit-flip decoding
+      by: [LinearCode.hammingDist_bitFlipStep_iterate_le]
+  docstring: edited
+
+- group: Classical codes
+  code_id: expander
+  relation: generalization
+  file: FTQCLean/Classical/Tanner.lean
+  lean: [LinearCode.tannerCode, LinearCode.exists_good_tannerCode,
+         LinearCode.isSyndromeDecoder_bitFlipSyndromeDecoder]
+  proved:
+    - what: Tanner codes of spectral expanders are good LDPC codes
+      by: [LinearCode.exists_check_tannerCode, LinearCode.exists_good_tannerCode]
+    - what: bit-flip syndrome decoding
+      by: [LinearCode.isSyndromeDecoder_bitFlipSyndromeDecoder]
+  docstring: edited
+
+- group: Classical codes
+  code_id: tensor
+  relation: family
+  file: FTQCLean/Classical/ProductCode.lean
+  lean: [LinearCode.productCode, LinearCode.finrank_productCode]
+  proved:
+    - what: dimension of the product code
+      by: [LinearCode.finrank_productCode]
+  docstring: edited
+
+- group: Classical codes
+  code_id: convolutional
+  relation: family
+  file: FTQCLean/Classical/Convolutional.lean
+  lean: [Convolutional.ofGenerator, Convolutional.freeDist_le_minDist_terminated,
+         Convolutional.viterbiDecode_spec]
+  proved:
+    - what: free distance bounds the distance of terminated codes
+      by: [Convolutional.freeDist_le_minDist_terminated, Convolutional.iInf_minDist_terminated]
+    - what: Viterbi decoding
+      by: [Convolutional.viterbiDecode_spec, Viterbi.Trellis.decode_maximizes_likelihood]
+  docstring: edited
+
+- group: Classical codes
+  code_id: golay
+  relation: same
+  file: FTQCLean/Codes/Zoo/ClassicalSmall.lean
+  lean: [Zoo.Golay.code, Zoo.Golay.hasParams, Zoo.Golay.code_eq_ofGenerator]
+  proved:
+    - what: "parameters [23,12,7]"
+      by: [Zoo.Golay.hasParams]
+    - what: "generated by the literature generator matrix"
+      by: [Zoo.Golay.code_eq_ofGenerator]
+  params: "[23,12,7]"
+  docstring: edited
+  crosscheck: "Zoo [23,12,7]; Lean [23,12,7]; agree"
+
+- group: Classical codes
+  code_id: extended_golay
+  relation: same
+  file: FTQCLean/Codes/Zoo/ClassicalSmall.lean
+  lean: [Zoo.ExtendedGolay.code, Zoo.ExtendedGolay.hasParams, Zoo.ExtendedGolay.code_eq_ofGenerator]
+  proved:
+    - what: "parameters [24,12,8]"
+      by: [Zoo.ExtendedGolay.hasParams]
+    - what: "generated by the literature generator matrix"
+      by: [Zoo.ExtendedGolay.code_eq_ofGenerator]
+  params: "[24,12,8]"
+  docstring: edited
+  crosscheck: "Zoo [24,12,8]; Lean [24,12,8]; agree"
+
+- group: Classical codes
+  code_id: petersen
+  relation: same
+  file: FTQCLean/Codes/Zoo/ClassicalSmall.lean
+  lean: [Zoo.Petersen.code, Zoo.Petersen.hasParams, Zoo.Petersen.code_eq_ofGenerator]
+  proved:
+    - what: "parameters [15,6,5]"
+      by: [Zoo.Petersen.hasParams]
+    - what: "generated by the literature generator matrix"
+      by: [Zoo.Petersen.code_eq_ofGenerator]
+  params: "[15,6,5]"
+  docstring: edited
+  crosscheck: "Zoo [15,6,5]; Lean [15,6,5]; agree"
+
+- group: Classical codes
+  code_id: simplex734
+  relation: same
+  file: FTQCLean/Codes/Zoo/ClassicalSmall.lean
+  lean: [Zoo.Simplex734.code, Zoo.Simplex734.hasParams, Zoo.Simplex734.code_eq_ofGenerator]
+  proved:
+    - what: "parameters [7,3,4]"
+      by: [Zoo.Simplex734.hasParams]
+    - what: "generated by the literature generator matrix"
+      by: [Zoo.Simplex734.code_eq_ofGenerator]
+  params: "[7,3,4]"
+  docstring: edited
+  crosscheck: "Zoo [7,3,4]; Lean [7,3,4]; agree"
+
+- group: Classical codes
+  code_id: simplex_15_4_8
+  relation: same
+  file: FTQCLean/Codes/Zoo/ClassicalSmall.lean
+  lean: [Zoo.Simplex1548.code, Zoo.Simplex1548.hasParams, Zoo.Simplex1548.code_eq_ofGenerator]
+  proved:
+    - what: "parameters [15,4,8]"
+      by: [Zoo.Simplex1548.hasParams]
+    - what: "generated by the literature generator matrix"
+      by: [Zoo.Simplex1548.code_eq_ofGenerator]
+  params: "[15,4,8]"
+  docstring: edited
+  crosscheck: "Zoo [15,4,8]; Lean [15,4,8]; agree"
+
+- group: Classical codes
+  code_id: rm_16_5_8
+  relation: same
+  file: FTQCLean/Codes/Zoo/ClassicalSmall.lean
+  lean: [Zoo.ReedMuller1658.code, Zoo.ReedMuller1658.hasParams,
+         Zoo.ReedMuller1658.code_eq_ofGenerator]
+  proved:
+    - what: "parameters [16,5,8]"
+      by: [Zoo.ReedMuller1658.hasParams]
+    - what: "generated by the literature generator matrix"
+      by: [Zoo.ReedMuller1658.code_eq_ofGenerator]
+  params: "[16,5,8]"
+  docstring: edited
+  crosscheck: "Zoo [16,5,8]; Lean [16,5,8]; agree"
+
+- group: Classical codes
+  code_id: griesmer
+  relation: family
+  file: FTQCLean/Codes/Bounds/ClassicalSaturation.lean
+  lean: [LinearCode.MeetsGriesmer, LinearCode.meetsGriesmer_of_hasParams,
+         LinearCode.IsMDS.meetsGriesmer, LinearCode.meetsGriesmer_repetitionCode,
+         LinearCode.meetsGriesmer_reedSolomon, meetsGriesmer_dual_binaryHammingCode,
+         Hamming743.meetsGriesmer, Hamming743.meetsGriesmer_dual]
+  proved:
+    - what: "MDS codes, repetition codes and Reed-Solomon codes meet the Griesmer bound"
+      by: [LinearCode.IsMDS.meetsGriesmer, LinearCode.meetsGriesmer_repetitionCode,
+           LinearCode.meetsGriesmer_reedSolomon]
+    - what: "binary simplex codes and the [7,4,3] Hamming code meet the Griesmer bound"
+      by: [meetsGriesmer_dual_binaryHammingCode, Hamming743.meetsGriesmer,
+           Hamming743.meetsGriesmer_dual]
+  docstring: edited
+
+# ---------------------------------------------------------------------------------------------
+# Phantom codes
+# ---------------------------------------------------------------------------------------------
+
+- group: Phantom codes
+  code_id: hypercube_quantum
+  relation: family
+  file: FTQCLean/Codes/PhantomCodes.lean
+  lean: [CSSCode.hypercubeCode, CSSCode.numLogical_hypercubeCode]
+  proved:
+    - what: "the hypercube code on 2^(m+2) qubits encodes m + 2 qubits"
+      by: [CSSCode.numLogical_hypercubeCode]
+  crosscheck: "Zoo [[2^D, D, 2]]; Lean n = 2^D and k = D (D = m+2); distance not proved"
+  docstring: edited
+
+- group: Phantom codes
+  code_id: xz_7_3_2
+  relation: generalization
+  file: FTQCLean/Codes/PhantomPuncturedHypercube.lean
+  lean: [CSSCode.puncturedHypercubeCode, CSSCode.numLogical_puncturedHypercubeCode,
+         CSSCode.distance_puncturedHypercubeCode]
+  proved:
+    - what: "punctured hypercube codes [[2^(m+2)-1, m+2, 2]]; m = 1 is [[7,3,2]]"
+      by: [CSSCode.numLogical_puncturedHypercubeCode, CSSCode.distance_puncturedHypercubeCode]
+  params: "[[7,3,2]]"
+  crosscheck: "m = 1 member is [[7,3,2]]"
+  docstring: edited
+
+- group: Phantom codes
+  code_id: phantom
+  relation: instance
+  file: FTQCLean/Codes/PhantomQRM.lean
+  lean: [CSSCode.phantomQRM64, CSSCode.numLogical_phantomQRM64, CSSCode.distance_phantomQRM64]
+  proved:
+    - what: "a [[64,4,8]] phantom quantum Reed-Muller code"
+      by: [CSSCode.numLogical_phantomQRM64, CSSCode.distance_phantomQRM64]
+  docstring: edited
+
+- group: Phantom codes
+  code_id: phantom
+  relation: instance
+  file: FTQCLean/Codes/PhantomBalanced64.lean
+  lean: [CSSCode.balancedQRM64, CSSCode.numLogical_balancedQRM64, CSSCode.distance_balancedQRM64]
+  proved:
+    - what: "a balanced [[64,4,8]] phantom code"
+      by: [CSSCode.numLogical_balancedQRM64, CSSCode.distance_balancedQRM64]
+  docstring: edited
+
+- group: Phantom codes
+  code_id: phantom
+  relation: family
+  file: FTQCLean/Codes/PhantomCodes.lean
+  lean: [CSSCode.IsPhantom]
+  proved: []
+  docstring: edited

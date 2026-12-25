@@ -80,20 +80,20 @@ def move (Q : Ports) (e : B ≃ A) : Wire B Q ≃ Wire A Q where
   right_inv _ := by funext; simp
 
 /-- Lift a family of wire operators, allowing a change of alphabet. -/
-def bank (L : A → Mat Q X) : Matrix (Wire A Q) (Wire A X) ℂ := Matrix.piKron L
+def bank (L : A → Mat Q X) : Matrix (Wire A Q) (Wire A X) ℂ := Matrix.piKronecker L
 
 theorem bank_mul (L : A → Mat Q X) (R : A → Mat X Y) :
     bank L * bank R = bank (fun i => L i * R i) :=
-  Matrix.piKron_mul L R
+  Matrix.piKronecker_mul L R
 
 theorem bank_one : bank (fun _ : A => (1 : Mat Q Q)) = 1 :=
-  Matrix.piKron_one
+  Matrix.piKronecker_one
 
 theorem bank_scalar (c : A → ℂ) :
     bank (fun i => c i • (1 : Mat Q Q)) = (∏ i, c i) • (1 : Act Q A A) := by
   conv_rhs => rw [← bank_one]
   ext
-  simp only [bank, Matrix.piKron_apply, Matrix.smul_apply, smul_eq_mul,
+  simp only [bank, Matrix.piKronecker_apply, Matrix.smul_apply, smul_eq_mul,
     Finset.prod_mul_distrib]
 
 /-- A tensor product in the actual disjoint-sum wire basis. -/
@@ -130,7 +130,7 @@ theorem rename_mul (e : D ≃ B) (d : C ≃ A) (g : F ≃ E)
 theorem rename_bank (e : B ≃ A) (L : A → Mat Q X) :
     rename e e (bank L) = bank (fun i => L (e i)) := by
   ext x y
-  rw [rename, Matrix.submatrix_apply, bank, Matrix.piKron_apply, ← Equiv.prod_comp e]
+  rw [rename, Matrix.submatrix_apply, bank, Matrix.piKronecker_apply, ← Equiv.prod_comp e]
   simp only [move, Equiv.coe_fn_mk, Equiv.symm_apply_apply]
   rfl
 
@@ -543,7 +543,7 @@ section
 theorem bank_single (x : Wire A Q) (y : Wire A X) :
     bank (fun i => Matrix.single (x i) (y i) (1 : ℂ)) = Matrix.single x y (1 : ℂ) := by
   ext u v
-  simp only [bank, Matrix.piKron_apply, Matrix.single_apply, Fintype.prod_boole,
+  simp only [bank, Matrix.piKronecker_apply, Matrix.single_apply, Fintype.prod_boole,
     forall_and, ← funext_iff]
 
 theorem Boundary.broken (b : Boundary Q X) (q : Q) (V : Space X B A) :

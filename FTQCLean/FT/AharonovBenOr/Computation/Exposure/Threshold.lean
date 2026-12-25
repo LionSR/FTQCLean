@@ -290,7 +290,8 @@ theorem signed_distance [Nonempty Q] (hr : RecoveryRange c v)
     (hs : Observed c v P R (front u) (Terminal.root _ (final J A B)) s) (hn : u.Numbered)
     (ho : (executed P L R r u).events.Nodup) (x : Wire A Q) (f : Wire B Q → O)
     (d : Hardware G (Occurrence P L R r u)) (hd : d.Close (strength m w)) :
-    statDist (measured P L R r u x f d) (expected u x f) ≤ 2 * amount m w r (volume u) := by
+    totalVariationDistance (measured P L R r u x f d) (expected u x f) ≤ 2 * amount m w r (volume
+        u) := by
   let T := (physical P L R r u).reports d (density (repetition S r x)) (f ∘ R.ballot r B)
   let U := intermediate c v u d x f
   let wire := locate P L R r u
@@ -315,7 +316,7 @@ theorem signed_distance [Nonempty Q] (hr : RecoveryRange c v)
     rw [Net.reports, hh]
     rfl
   rw [← hh, volume_eq u hn, two_mul]
-  exact (statDist_triangle _ (U (active _)) _).trans (add_le_add h₁ h₂)
+  exact (totalVariationDistance_triangle _ (U (active _)) _).trans (add_le_add h₁ h₂)
 
 end
 
@@ -389,7 +390,7 @@ def stateLaw [DecidableEq I] {Ω : Type} [Fintype Ω] (z : Rows G I A B)
 def StateBound [DecidableEq I] (z : Rows G I A B)
     (ρ : Act Q A A) (f : Wire B Q → O) (ideal : O → ℝ) (q ε : ℝ) : Prop :=
   ∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω), (∀ i, p.rates i ≤ q) →
-    ∀ d, IsProbDist (stateLaw z ρ f p d) ∧ statDist (stateLaw z ρ f p d) ideal ≤ ε
+    ∀ d, IsProbDist (stateLaw z ρ f p d) ∧ totalVariationDistance (stateLaw z ρ f p d) ideal ≤ ε
 
 theorem state_mixture (t : Chain m w r U) (s : Chain m w r V) (z : Rows G (sites m r J) A B)
     (ρ : Act Q A A) (hp : ρ.PosSemidef) (ht : ρ.trace.re = 1)
@@ -407,7 +408,7 @@ theorem state_mixture (t : Chain m w r U) (s : Chain m w r V) (z : Rows G (sites
     rw [KrausFamily.trace_map (d y.1 y.2).channel_tp, ht]
   refine ⟨mix_isProbDist law out hd, ?_⟩
   refine le_trans ?_ (t.failures s _ (rowLocation_once z) law hq)
-  refine statDist_mixture_le (fun _ => law.joint_nonneg _ _)
+  refine totalVariationDistance_mixture_le (fun _ => law.joint_nonneg _ _)
     (by rw [Fintype.sum_prod_type]; exact law.stochastic.sum_eq_one) hd hi _ ?_
   intro y hy
   rw [not_or, not_nonempty_iff_eq_empty, not_nonempty_iff_eq_empty] at hy

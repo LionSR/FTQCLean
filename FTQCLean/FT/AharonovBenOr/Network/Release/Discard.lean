@@ -375,7 +375,7 @@ def Coherent (r : ℕ) (u : Net G J start B) (f : Wire B Q → O) (q ε : ℝ) :
   ∀ η : ℝ, 0 ≤ η → η < q →
     ∀ d : Hardware G (Occurrence P R r u), d.Close η →
     IsProbDist (measured P R r u f d) ∧
-      statDist (measured P R r u f d) (u.expected f) ≤ ε
+      totalVariationDistance (measured P R r u f d) (u.expected f) ≤ ε
 
 variable [Fintype J] {D : Companion G} {w p : ℕ}
 
@@ -383,7 +383,7 @@ theorem coherent_error (l : P.LocalRule c.cut k) (hc : c.Margin) (hr : R.Correct
     (hk : 0 < k) (u : Net G J start B) (hu : Completed D (front u))
     (hn : (executed P R r u).events.Nodup) (f : Wire B Q → O)
     (d : Hardware G (Occurrence P R r u)) (hd : d.Close (limit m)) :
-    statDist (measured P R r u f d) (u.expected f) ≤
+    totalVariationDistance (measured P R r u f d) (u.expected f) ≤
       (1 / 2) * ((1 + rate m k (limit m) r) ^ Fintype.card (J ⊕ B) - 1) := by
   refine Net.noisy_error (locate P R r u) (once P R r u) hk (physical P R r u)
     (physical_numbered P R hn).once d hd 1 ?_ _ (u.expected f) (masked P R l hc hr u hu f d)
@@ -464,7 +464,7 @@ def Accuracy [Fintype O] (r : ℕ) (u : Net G J start B)
   ∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw (Occurrence P R r u) Ω),
     (∀ i, law.rates i ≤ q) →
     ∀ d, IsProbDist (mixture P R r u ht f law d) ∧
-      statDist (mixture P R r u ht f law d) (u.expected f) ≤ ε
+      totalVariationDistance (mixture P R r u ht f law d) (u.expected f) ≤ ε
 
 end
 
@@ -511,7 +511,7 @@ theorem independent {u : Net G J start B} {ht : (executed P R r u).Timed}
     (h₀ : 0 ≤ η) (h₁ : η ≤ 1) (hq : η ≤ q)
     (d : ∀ F : Finset (Occurrence P R r u), Joint P R r u ht F) :
     let out := Network.independent η fun F => conditional P R r u ht f F (d F)
-    IsProbDist out ∧ statDist out (u.expected f) ≤ ε := by
+    IsProbDist out ∧ totalVariationDistance out (u.expected f) ≤ ε := by
   dsimp only
   rw [independent_eq h₀ h₁]
   exact h Unit (coins _ η h₀ h₁) (fun _ => hq) (fun F _ => d F)
@@ -553,7 +553,7 @@ theorem Book.LocalRule.retained_accuracy {μ : ℕ} {L Ω : Type}
     (wire : J × Address m r → Option L) (hw : ReuseLE wire μ) (law : FaultRecordLaw L Ω)
     {q : ℝ} (hq : 0 ≤ q) (hq1 : q ≤ 1) (hr : ∀ a, law.rates a ≤ q ^ μ)
     (d : Finset L × Ω → Hardware G (sites m r J)) :
-    statDist (P.average c r u f wire law d) (u.expected f) ≤
+    totalVariationDistance (P.average c r u f wire law d) (u.expected f) ≤
       (Fintype.card J : ℝ) * bound m k q r := by
   refine mix_le law wire k hw hq hq1 hr
     (fun x => P.output c r u f (marks (pull wire x.1)) (d x))

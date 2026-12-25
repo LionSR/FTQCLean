@@ -62,30 +62,24 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*} [∀ i, F
 
 /-- **A product of single-site Hermitian involutions is a transversal check.** -/
 theorem isTransversalCheck_piKron (h : ∀ i, Matrix (X i) (X i) ℂ) (hh : ∀ i, (h i)ᴴ = h i)
-    (hsq : ∀ i, h i * h i = 1) : IsTransversalCheck (piKron h) where
+    (hsq : ∀ i, h i * h i = 1) : IsTransversalCheck (piKronecker h) where
   herm := by
-    rw [piKron_conjTranspose]
-    exact congrArg piKron (funext hh)
+    rw [conjTranspose_piKronecker]
+    exact congrArg piKronecker (funext hh)
   sq := by
-    rw [piKron_mul, show (fun i => h i * h i) = fun i => (1 : Matrix (X i) (X i) ℂ) from
-      funext hsq, piKron_one]
+    rw [piKronecker_mul, show (fun i => h i * h i) = fun i => (1 : Matrix (X i) (X i) ℂ) from
+      funext hsq, piKronecker_one]
   conj_supp S A hA := by
-    have hmem : A ∈ Subalgebra.toSubmodule (supportedOperators X S).toSubalgebra := hA
-    rw [supportedOperators_eq_span_piKron] at hmem
+    have hmem : A ∈ Subalgebra.toSubmodule (ManyBody.supportedOperators X S).toSubalgebra := hA
+    rw [ManyBody.supportedOperators_toSubmodule_eq_span] at hmem
     clear hA
     induction hmem using Submodule.span_induction with
     | mem B hB =>
-      obtain ⟨K, rfl⟩ := hB
-      rw [piKron_mul, piKron_mul]
-      have : (fun i => h i * (if i ∈ S then K i else 1) * h i) =
-          fun i => if i ∈ S then h i * K i * h i else 1 := by
-        funext i
-        split_ifs
-        · rfl
-        · rw [Matrix.mul_one, hsq]
-      rw [this]
-      exact Matrix.isSupportedOn_piKron_ite S _
-    | zero => rw [Matrix.mul_zero, Matrix.zero_mul]; exact Matrix.IsSupportedOn.zero S
+      obtain ⟨K, hK, rfl⟩ := hB
+      rw [piKronecker_mul, piKronecker_mul]
+      exact ManyBody.piKronecker_mem_supportedOperators fun v hv => by
+        rw [hK v hv, Matrix.mul_one, hsq]
+    | zero => rw [Matrix.mul_zero, Matrix.zero_mul]; exact ManyBody.IsSupportedOn.zero S
     | add x y _ _ hx hy => rw [Matrix.mul_add, Matrix.add_mul]; exact hx.add hy
     | smul c x _ hx => rw [Matrix.mul_smul, Matrix.smul_mul]; exact hx.smul c
 
@@ -93,17 +87,17 @@ theorem isTransversalCheck_piKron (h : ∀ i, Matrix (X i) (X i) ℂ) (hh : ∀ 
 operator on the complement of `A` times the check. -/
 theorem piKron_ite_mem_checkSpan (h : ∀ i, Matrix (X i) (X i) ℂ) (hsq : ∀ i, h i * h i = 1)
     (A : Finset ι) :
-    piKron (fun i => if i ∈ A then h i else 1) ∈ checkSpan (piKron h) Aᶜ := by
-  have : piKron (fun i => if i ∈ A then h i else 1) =
-      piKron (fun i => if i ∈ Aᶜ then h i else 1) * piKron h := by
-    rw [piKron_mul]
+    piKronecker (fun i => if i ∈ A then h i else 1) ∈ checkSpan (piKronecker h) Aᶜ := by
+  have : piKronecker (fun i => if i ∈ A then h i else 1) =
+      piKronecker (fun i => if i ∈ Aᶜ then h i else 1) * piKronecker h := by
+    rw [piKronecker_mul]
     congr 1
     funext i
     by_cases hi : i ∈ A
     · rw [ite_eq_left hi, ite_eq_right (Finset.notMem_compl.2 hi), Matrix.one_mul]
     · rw [ite_eq_right hi, ite_eq_left (Finset.mem_compl.2 hi), hsq]
   rw [this]
-  exact mul_mem_checkSpan_of_isSupportedOn (Matrix.isSupportedOn_piKron_ite _ _)
+  exact mul_mem_checkSpan_of_isSupportedOn (ManyBody.isSupportedOn_piKronecker_ite _ _)
 
 end PiKron
 
@@ -163,7 +157,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The transversal check `H_XY^{⊗ n}`. -/
 noncomputable def hxyN (ι : Type*) [Fintype ι] [DecidableEq ι] : Matrix (ι → F2) (ι → F2) ℂ :=
-  piKron fun _ : ι => hxy
+  piKronecker fun _ : ι => hxy
 
 theorem isTransversalCheck_hxyN : IsTransversalCheck (X := fun _ : ι => F2) (hxyN ι) :=
   isTransversalCheck_piKron _ (fun _ => hxy_conjTranspose) fun _ => hxy_mul_self
@@ -171,7 +165,7 @@ theorem isTransversalCheck_hxyN : IsTransversalCheck (X := fun _ : ι => F2) (hx
 /-- `H_XY^{⊗ n}` flips every qubit with the phase `ω^{-n} i^{|σ|}`. -/
 theorem hxyN_mulVec_apply (v : (ι → F2) → ℂ) (σ : ι → F2) :
     (hxyN ι *ᵥ v) σ = omega⁻¹ ^ Fintype.card ι * Complex.I ^ hammingNorm σ * v (σ + 1) := by
-  simp only [Matrix.mulVec, dotProduct, hxyN, piKron_apply]
+  simp only [Matrix.mulVec, dotProduct, hxyN, piKronecker_apply]
   rw [Finset.sum_eq_single (σ + 1)]
   · congr 1
     have h : ∀ i, hxy (σ i) ((σ + 1) i) =
@@ -236,7 +230,7 @@ theorem hxyN_mulVec_cosetState_one (hDE : C.IsDoublyEven) :
 
 /-- A hook fault of the check: `H_XY` applied on the qubits of `A` only. -/
 theorem hxyN_partial_mem_checkSpan (A : Finset ι) :
-    piKron (fun i : ι => if i ∈ A then hxy else 1) ∈ checkSpan (hxyN ι) Aᶜ :=
+    piKronecker (fun i : ι => if i ∈ A then hxy else 1) ∈ checkSpan (hxyN ι) Aᶜ :=
   piKron_ite_mem_checkSpan (X := fun _ : ι => F2) (fun _ => hxy) (fun _ => hxy_mul_self) A
 
 /-- The encoded magic state `|0̄⟩ + ω^n |1̄⟩`. -/

@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.Capacity
 import FTQCLean.Quantum.Channel.DiamondBounds
-import QICLean.Entropy.Conditional.ConditionalContinuity
+import FTQCLean.Quantum.Channel.QuantumSSA
 import QICLean.Channel.Entanglement.MaxEntangledOverlap
 
 /-!

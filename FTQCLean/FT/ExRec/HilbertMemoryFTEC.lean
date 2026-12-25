@@ -460,7 +460,9 @@ theorem liftI_mem_ftLocSet {ι : ECQ → ECQ2} (hι : Function.Injective ι) {L 
   by_cases hp : P
   · rw [ite_eq_left hp] at hM
     obtain ⟨B, rfl⟩ := hM
-    have h1 := isSupportedOn_liftI hι (isSupportedOn_piKron_ite (X := fun _ : ECQ => F2) S B)
+    have h1 := isSupportedOn_liftI hι ((show ManyBody.IsSupportedOn (X := fun _ : ECQ => F2)
+        (piKronecker fun i ↦ if i ∈ S then B i else 1) S from
+        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi))
     rw [← hs] at h1
     rw [ftLocSet, ite_eq_left (hP.1 hp), faultSet2]
     exact mem_span_piKron_of_isSupportedOn h1

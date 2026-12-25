@@ -459,8 +459,9 @@ theorem mfProtocol_statDist_out_le {n : ℕ} (c : Fin n → Gt) {I : Type*} [Fin
     (ν : AdvNoise ((mfProtocol Np act hact hP).ftCircuit c
       (mfProtocol_isDeterministic Np act hact hP c)) I)
     (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) * ((mfExRecSize Np).choose (1 + 1) * q ^ (1 + 1)) := by
-  have h := (mfProtocol Np act hact hP).statDist_out_le c
+    totalVariationDistance ν.out (pointDist 0) ≤
+      (n + 2) * ((mfExRecSize Np).choose (1 + 1) * q ^ (1 + 1)) := by
+  have h := (mfProtocol Np act hact hP).totalVariationDistance_out_le c
     (mfProtocol_isDeterministic Np act hact hP c) (exRecSizeLE_mfProtocol Np) hq ν hν
   convert h using 4
 
@@ -474,9 +475,10 @@ theorem mfProtocol_statDist_out_le_thresholdRate {n : ℕ} (c : Fin n → Gt) {I
     (ν : AdvNoise ((mfProtocol Np act hact hP).ftCircuit c
       (mfProtocol_isDeterministic Np act hact hP c)) I)
     (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) * (thresholdRate ((mfExRecSize Np).choose (1 + 1)) 1 *
-      (q / thresholdRate ((mfExRecSize Np).choose (1 + 1)) 1) ^ (1 + 1)) := by
-  have h := (mfProtocol Np act hact hP).statDist_out_le_thresholdRate c
+    totalVariationDistance ν.out (pointDist 0) ≤
+      (n + 2) * (thresholdRate ((mfExRecSize Np).choose (1 + 1)) 1 *
+        (q / thresholdRate ((mfExRecSize Np).choose (1 + 1)) 1) ^ (1 + 1)) := by
+  have h := (mfProtocol Np act hact hP).tvDist_out_le_thresholdRate c
     (mfProtocol_isDeterministic Np act hact hP c) (exRecSizeLE_mfProtocol Np) one_ne_zero
     (two_le_mfExRecSize Np) hq ν hν
   convert h using 6

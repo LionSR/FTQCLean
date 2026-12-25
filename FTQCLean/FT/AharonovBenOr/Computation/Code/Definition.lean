@@ -267,7 +267,7 @@ variable (c : Code Q S)
 /-- Definition 9 on the logical matrix units. -/
 def Corrects (q : ℕ) (R : Script G S S) :=
   ∀ s : Finset S, s.card ≤ q → ∀ N : Device Q S S, N.IsTP →
-    (∀ i, Matrix.IsSupportedOn (X := fun _ : S => Q) (N.op i) s) →
+    (∀ i, ManyBody.IsSupportedOn (X := fun _ : S => Q) (N.op i) s) →
     ∀ i j : Wire one Q,
       let M := c.embed * Matrix.single i j (1 : ℂ) * c.embedᴴ
       R.ideal.map (N.map M) = M
@@ -744,7 +744,7 @@ theorem Code.channel (c : Code Q S) : (KrausFamily.single c.embed).IsTP := by
 
 theorem Corrects.exact (h : Corrects c q u) (s : Finset S) (hs : s.card ≤ q)
     (N : Device Q S S) (ht : N.IsTP)
-    (hl : ∀ i, Matrix.IsSupportedOn (X := fun _ : S => Q) (N.op i) s) :
+    (hl : ∀ i, ManyBody.IsSupportedOn (X := fun _ : S => Q) (N.op i) s) :
     (u.ideal.comp (N.comp (KrausFamily.single c.embed))).map =
       (KrausFamily.single c.embed).map := by
   apply Calibrate.table_injective
@@ -757,7 +757,7 @@ theorem Corrects.exact (h : Corrects c q u) (s : Finset S) (hs : s.card ≤ q)
 theorem Corrects.clean (h : Corrects c q u) :
     (u.ideal.comp (KrausFamily.single c.embed)).map =
       (KrausFamily.single c.embed).map := by
-  have hp : Matrix.IsSupportedOn (X := fun _ : S => Q) (1 : Act Q S S) ∅ := by
+  have hp : ManyBody.IsSupportedOn (X := fun _ : S => Q) (1 : Act Q S S) ∅ := by
     have e := product_support (s := (∅ : Finset S)) (R := fun _ => (1 : Mat Q Q))
       (fun _ _ => rfl)
     rwa [bank_one] at e

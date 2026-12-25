@@ -1,0 +1,43 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Stored classical reports and the consumer-lane boundary}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{clarification}{resolved}
+
+\paragraph{Stored classical reports and the consumer-lane boundary.}
+The journal theorem describes coherent private controller circuits:
+\S4.6 warns explicitly against a single shared check bit or a single
+decoded syndrome controlling the entire output. Its numerical threshold
+estimate in \S7 assumes noiseless classical processing; treating a
+classically stored report as faulty is a separate model.
+
+The new basis calculation is before use. If the symbol in private raw
+row \(j\), column \(i\) is overwritten, this is exactly an update
+of the compiled input port \(\operatorname{rawSite}(j,i)\). After
+the actual compiled report and terminal feedback, every data
+coordinate other than \(j\) is unchanged relative to the perfect
+controller on the same input and reserve. The result is independent
+of whether that lane accepts or swaps its reserve. A binary
+corruption of one private guard at the terminal input has the same
+off-consumer property. It is not corruption of a data wire, noise on
+the coherent unread copy, or post-use relabeling of a reported outcome.
+
+Distinguish a shared pre-fanout fault. If the same corrupted reject
+bit is supplied to all terminal guards, the real gate list can swap
+all seven data coordinates with their reserve over \(\mathbb F_{11}\)
+without faulty quantum gates. Three agreeing copies after a shared
+overwrite simply vote for the wrong value. Three \emph{independent}
+stored reports permit majority on the decoded coset leaders when
+at least two true copies differ from the error only by codewords.
+Two unlabelled copies cannot identify which one was corrupted.
+This voter is a mathematical controller specification, not a
+fault-tolerant implementation of the voter or its guard delivery.
+No joint local-stochastic law, internal voter location, or full
+rectangle certificate follows from these deterministic updates.
+
+\end{document}

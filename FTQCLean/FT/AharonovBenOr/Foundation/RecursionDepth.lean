@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Foundation.Majority
 import FTQCLean.FT.Threshold.RecordedRectangleReduction
-import FTQCLean.ForMathlib.Probability.StatDist
+import QICLean.Channel.POVM.Helstrom
 
 /-!
 # Physical clocks and the choice of the recursion depth
@@ -427,9 +427,9 @@ theorem mix_le (law : FaultRecordLaw A Ω) (wire : B × Address m r → Option A
     (hr : ∀ a, law.rates a ≤ q ^ μ) (out : Finset A × Ω → O → ℝ)
     (hout : ∀ x, IsProbDist (out x)) {ideal : O → ℝ} (hi : IsProbDist ideal)
     (he : ∀ x, coarse wire k x.1 = ∅ → out x = ideal) :
-    statDist (mix law out) ideal ≤ Fintype.card B * bound m k q r := by
+    totalVariationDistance (mix law out) ideal ≤ Fintype.card B * bound m k q r := by
   apply le_trans _ (bad_mass law wire k hm hq hq1 hr)
-  exact statDist_mixture_le (fun _ => law.joint_nonneg _ _)
+  exact totalVariationDistance_mixture_le (fun _ => law.joint_nonneg _ _)
     (by rw [Fintype.sum_prod_type]; exact law.stochastic.sum_eq_one) hout hi
     (fun x => (coarse wire k x.1).Nonempty) (fun x h => he x (not_nonempty_iff_eq_empty.mp h))
 

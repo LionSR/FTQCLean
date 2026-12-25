@@ -1,0 +1,33 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The B-edges of the left--right Cayley complex}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Quantum Tanner notes, \S1 list the $B$-edges as $((g,00),(gb,10))$ and
+$((g,10),(gb,11))$. Diagram~(1.2) of the same section has the edge from
+$(ag,01)$ to $(agb,11)$, so the second family is $((g,01),(gb,11))$.
+
+\section{The statement formalized}
+The $B$-edges join $(g,0j)$ to $(gb,1j)$ for $b\in B$ and $j\in\{0,1\}$.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{LeftRightCayley.edgesB}.
+
+\begin{thebibliography}{1}
+\bibitem{T7038}
+R. Trivedi.
+\emph{NAT7038: High rate codes}.
+Course notes, Winter 2026 (local copy: \texttt{References/Trivedi/NAT7038}).
+\end{thebibliography}
+\end{document}

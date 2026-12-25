@@ -65,7 +65,7 @@ theorem signed_nonzero {x : I → κ₃} {q : κ} (h : (C.three * signedStates) 
 theorem signed_flip (x : I → κ₃) (q : κ) :
     (C.three * signedStates) (fun i => (flipThird q).symm (x i)) q =
       (C.three * signedStates) x 0 := by
-  have h : Matrix.piKron (fun _ : I => forwardMatrix (flipThird q)) * C.three =
+  have h : Matrix.piKronecker (fun _ : I => forwardMatrix (flipThird q)) * C.three =
       C.three * forwardMatrix (flipThird q) := by
     refine transversal_perm _ _ fun x j => ?_
     have h₀ := C.encode_shift (fun i => (x i).2) j.2 q

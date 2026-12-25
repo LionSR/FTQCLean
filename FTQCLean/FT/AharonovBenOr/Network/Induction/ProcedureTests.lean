@@ -513,7 +513,7 @@ theorem patch_bank (s : B → Finset S) (d b : ∀ i, BadPart Q (s i)) (E : Mat 
     patch (apartAll Q s) d b (bank (fun _ : B => E)) =
       bank (fun i => patch (apart Q (s i)) (d i) (b i) E) := by
   ext x a
-  simp only [bank, Matrix.piKron_apply, patch, Fintype.prod_ite_zero, ← funext_iff]
+  simp only [bank, Matrix.piKronecker_apply, patch, Fintype.prod_ite_zero, ← funext_iff]
   rfl
 
 /-- All matrix units on up to ℓ sites are correctable. -/
@@ -660,7 +660,7 @@ theorem encodedRun_tp (c : Coding Q S) (u : Stage G m S A B) (h : Fin m → Bool
     (d : Hardware G (Fin m)) : (encodedRun c u h d).IsTP := by
   refine (grouped_tp u h d).comp ?_
   rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single, bank,
-    Matrix.piKron_conjTranspose, Matrix.piKron_mul, c.gram, Matrix.piKron_one]
+    Matrix.conjTranspose_piKronecker, Matrix.piKronecker_mul, c.gram, Matrix.piKronecker_one]
 
 def Deviates (c : Coding Q S) (ℓ : ℕ) (u : Stage G m S A B) (V : Device Q A B) :=
   ∀ h : Fin m → Bool, tally h ≤ 1 → ∀ d,

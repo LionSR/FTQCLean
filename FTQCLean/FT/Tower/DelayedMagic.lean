@@ -155,7 +155,8 @@ theorem delayed_magic_statDist_le [Fintype Out] [DecidableEq Out] {I : Type} [Fi
     (ν : AdvNoise (snoisy (ilevel A ρ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
     PosLatent (ilevel A ρ l).B (fun r => (ilevel A ρ l).hadK ((ilevel A ρ l).dec r))
         (fun r => (ilevel A ρ l).phK ((ilevel A ρ l).dec r)) D ∧
-      statDist (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).val x) (A.adaptLaw ρ) ≤
+      totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).val x)
+          (A.adaptLaw ρ) ≤
         Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) :=
   ⟨posLatent_ilevel hρ hT hD hL l, magic_statDist_le hρ hp0 hp l ν hν⟩
 
@@ -290,7 +291,7 @@ theorem tInjD_statDist_le {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     PosLatent (ilevel tInjD rhoA l).B
         (fun r => (ilevel tInjD rhoA l).hadK ((ilevel tInjD rhoA l).dec r))
         (fun r => (ilevel tInjD rhoA l).phK ((ilevel tInjD rhoA l).dec r)) 2 ∧
-      statDist (fun x => ∑ i, ν.w i * (ilevel tInjD rhoA l).physLaw (ν.real i).val x)
+      totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel tInjD rhoA l).physLaw (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
           7 * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   obtain ⟨h1, h⟩ := delayed_magic_statDist_le isDensity_rhoA tInjD_stamped (by norm_num)

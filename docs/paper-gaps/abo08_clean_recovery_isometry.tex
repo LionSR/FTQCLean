@@ -1,0 +1,36 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Checked statement}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+% Aharonov--Ben-Or, published Sec. 4.10: normalization of clean execution.
+\paragraph{Checked statement.}
+The supplied target tuple has unit norm, and the full clean extraction
+and report/terminal schedule acts by the actual computational basis
+embedding. The embedded basis index records the input and targets
+injectively, even on rejection. Weighted Fourier and reindexing of
+the retained workspaces preserve joint inner products. The clean
+two-half circuit with all physical ports retained therefore preserves
+inner products for arbitrary inputs, including subnormalized noisy
+histories on entry and nontrivial entanglement with the reference.
+For a unit prescribed logical/reference ket, each good factored history
+therefore gives exactly the old unnormalized history weight times the
+original joint operator after tracing all physical workspaces. This
+holds on off-diagonal entries, not just on total probability.
+
+\paragraph{Scope.}
+The result does not assign probabilities to the good-path set of
+the noisy prefix; it proves that the appended clean circuit does
+not change that weight. No postselection, condition on incoming code
+support, or normalized-per-record assumption is used here. The
+circuit still receives clean targets and a fixed reserve. Correlated
+fault counting, dirty target factories, and level reduction need
+separate proofs.
+
+\end{document}

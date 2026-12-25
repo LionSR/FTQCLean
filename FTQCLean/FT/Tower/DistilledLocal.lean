@@ -741,7 +741,7 @@ theorem local_distill_statDist_le_adv (n : ℕ)
     (ν : AdvNoise (cnoisy (dlev A M F pos hpos n).lv (dlev A M F pos hpos n).good
       (isDensity_sigmaL F (Rm := Rm))) I) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : 708971684445 * p ≤ 1 / 2) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
+    totalVariationDistance ν.out (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (dX A M F pos hpos).lv.B.L * lc n p +
         Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (50017 * p) ^ (2 ^ F.dep)) := by
   have hσ := isDensity_sigmaL F (Rm := Rm)
@@ -812,7 +812,7 @@ gates chosen on it. -/
 theorem local_distill_statDist_le (n : ℕ)
     (ν : AdvNoise (snoisy (dlev A M F pos hpos n).lv.B) I) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : 708971684445 * p ≤ 1 / 2) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i *
+    totalVariationDistance (fun x => ∑ i, ν.w i *
         ((dlev A M F pos hpos n).lv.toI sigmaT).physLaw (ν.real i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (dX A M F pos hpos).lv.B.L * lc n p +
@@ -875,7 +875,8 @@ theorem local_distill_lt {p ε : ℝ} (hp0 : 0 ≤ p) (hp : 708971684445 * p < 1
     (hε : 0 < ε) :
     ∃ r n : ℕ, ∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (clev A M r n).lv.B) I),
       (∀ L, ν.rate L ≤ p) →
-      statDist (fun x => ∑ i, ν.w i * ((clev A M r n).lv.toI sigmaT).physLaw (ν.real i).val x)
+      totalVariationDistance (fun x => ∑ i, ν.w i * ((clev A M r n).lv.toI sigmaT).physLaw (ν.real
+          i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) < ε := by
   have hq : 105 * (50017 * p) < 1 := by linarith
   obtain ⟨r, hr⟩ := exists_mul_pow_two_pow_lt (Nat.cast_nonneg (Fintype.card Rm))
@@ -914,7 +915,8 @@ theorem tInj_local_distilled_lt {ε : ℝ} (hε : 0 < ε) :
     ∃ r n : ℕ, ∀ {I : Type} [Fintype I]
       (ν : AdvNoise (snoisy (clev (MInj.withWaits MTower.tInj tMag) tMagicD r n).lv.B) I),
       (∀ L, ν.rate L ≤ 1 / 10 ^ 13) →
-      statDist (fun x => ∑ i, ν.w i * ((clev (MInj.withWaits MTower.tInj tMag) tMagicD r n).lv.toI
+      totalVariationDistance (fun x => ∑ i, ν.w i * ((clev (MInj.withWaits MTower.tInj tMag) tMagicD
+          r n).lv.toI
           sigmaT).physLaw (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) < ε := by
   have e : (MInj.withWaits MTower.tInj tMag).adaptLaw (MInj.embed tMagicD.ι sigmaT) =
@@ -961,7 +963,7 @@ theorem compiled_local_distilled_of_compiler {f : ℝ → ℝ}
           ∀ {I : Type} [Fintype I]
             (ν : AdvNoise (snoisy (clev (ccirc gl.get) (cmag gl.get) r n).lv.B) I),
             (∀ L, ν.rate L ≤ p) →
-            statDist (fun x => ∑ i, ν.w i *
+            totalVariationDistance (fun x => ∑ i, ν.w i *
                 ((clev (ccirc gl.get) (cmag gl.get) r n).lv.toI sigmaT).physLaw (ν.real i).val x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
@@ -988,7 +990,8 @@ theorem compiled_local_distilled_of_compiler {f : ℝ → ℝ}
     (adaptLaw_ccirc_word gl).trans hborn
   rw [e1] at h1
   have h2 := (hψ _ h0).1
-  have h3 := (statDist_triangle _ (born (circuitOut (List.ofFn fun i => (w i).prod).prod
+  have h3 := (totalVariationDistance_triangle _ (born (circuitOut (List.ofFn fun i =>
+      (w i).prod).prod
     (EuclideanSpace.single 0 1))) _).trans_lt (add_lt_add h1 h2)
   linarith
 
@@ -1009,7 +1012,7 @@ theorem compiled_local_distilled_level :
             ∀ {I : Type} [Fintype I]
               (ν : AdvNoise (snoisy (clev (ccirc gl.get) (cmag gl.get) r n).lv.B) I),
               (∀ L, ν.rate L ≤ p) →
-              statDist (fun x => ∑ i, ν.w i *
+              totalVariationDistance (fun x => ∑ i, ν.w i *
                   ((clev (ccirc gl.get) (cmag gl.get) r n).lv.toI sigmaT).physLaw
                     (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>

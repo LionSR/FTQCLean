@@ -643,8 +643,8 @@ theorem prob_fails_le [Finite ι] {S : Submodule F2 (Q → F2)} {W t ΔG : ℕ}
     (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ) (ht : (1 + 2 * K * (Δ + 1)) * t ≤ W) (ht1 : 1 ≤ t)
     [DecidableRel (clusterGraph HX G).Adj]
     (hΔG : ∀ v, ((clusterGraph HX G).neighborFinset v).card ≤ ΔG) (hΔG1 : 1 ≤ ΔG)
-    {w : Finset (Q ⊕ κ) → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
-    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ ((1 + 2 * K) * (1 + Δ)))
+    {w : Finset (Q ⊕ κ) → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p)) (_hp0 : 0 ≤ p)
+    (hq0 : 0 ≤ q) (_hq1 : q ≤ 1) (hpq : p ≤ q ^ ((1 + 2 * K) * (1 + Δ)))
     (hr : 2 * Real.exp 1 * (ΔG : ℝ) * q < 1) :
     ∑ Φ with Fails HX G K S Φ, w Φ ≤
       (Fintype.card (Q ⊕ κ) : ℝ) / (Real.exp 1 * (ΔG : ℝ)) *
@@ -652,9 +652,9 @@ theorem prob_fails_le [Finite ι] {S : Submodule F2 (Q → F2)} {W t ΔG : ℕ}
   classical
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => h.nonneg _)
     (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G)
-      (M := (1 + 2 * K) * (1 + Δ))
-      (Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))) hΔG hΔG1 ht1 h hp0
-      hq0 hq1 hpq hr)
+      (k := (1 + 2 * K) * (1 + Δ))
+      (Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))) hΔG hΔG1 ht1 h hq0
+      hpq hr)
   intro Φ hΦ
   simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
   obtain ⟨s, hrun, hterm, hfar⟩ := hΦ

@@ -70,14 +70,15 @@ theorem pull_rows_ext {L R : Pull Q X (grid A S)}
 
 /-- A device on every block. -/
 def rowsDevice (N : A → Device Q F C) : Device Q (grid A F) (grid A C) :=
-  (KrausFamily.pi fun a => (N a : KrausFamily (words F Q) (words C Q))).reindex
+  (ManyBody.prodFamily fun a => (N a : KrausFamily (words F Q) (words C Q))).reindex
     (collect A F Q) (collect A C Q)
 
 theorem rowsDevice_op (N : A → Device Q F C) (j : (rowsDevice N).Index) :
     (rowsDevice N).op j = tensorRows fun a => (N a).op (j a) := rfl
 
 theorem rowsDevice_tp {N : A → Device Q F C} (h : ∀ a, (N a).IsTP) : (rowsDevice N).IsTP :=
-  (KrausFamily.isTP_pi (K := fun a => (N a : KrausFamily (words F Q) (words C Q))) h).reindex _ _
+  (KrausFamily.IsTP.prodFamily (K := fun a => (N a : KrausFamily (words F Q) (words C Q)))
+      h).reindex _ _
 
 theorem tensorRows_star (T : A → Act Q F C) : (tensorRows T)ᴴ = tensorRows fun a => (T a)ᴴ := by
   ext x y

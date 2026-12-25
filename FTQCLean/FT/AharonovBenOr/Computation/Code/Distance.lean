@@ -34,8 +34,10 @@ variable {c : Code Q S} {v : Script G S S}
 
 /-- Recovery followed by the inverse of the encoding decodes all errors on `q` sites. -/
 theorem Corrects.isQECCWith [Nonempty Q] (hc : Corrects c q v) (hr : RecoveryRange c v) :
-    IsQECCWith c.embed (logical c v) (siteErrors (fun _ : S => Q) q : Set (Act Q S S)) := by
-  rw [siteErrors_eq_span, isQECCWith_span_iff, isQECCWith_iff_forall_exists_scalar]
+    IsQECCWith c.embed (logical c v) (ManyBody.weightAtMostOperators (fun _ : S => Q) q : Set (Act Q
+        S S)) := by
+  rw [ManyBody.weightAtMostOperators_eq_span, isQECCWith_span_iff,
+      isQECCWith_iff_forall_exists_scalar]
   refine ⟨hr.logical_tp, fun N hN i => ?_⟩
   rw [Matrix.mul_assoc]
   exact hc.logical_reads le_rfl i _ (supported_sector c hN (isSupportedOn_opSupport N))
@@ -50,7 +52,8 @@ def Corrects.idealDecoder [Nonempty Q] (hc : Corrects c q v) (hr : RecoveryRange
 
 /-- A code that corrects `q` sites has distance at least `2q + 1`. -/
 theorem Corrects.distGE [Nonempty Q] (hc : Corrects c q v) : c.space.DistGE (2 * q + 1) := by
-  rw [QCode.distGE_iff_corrects_siteErrors, siteErrors_eq_span, QCode.corrects_span_iff, Code.space,
+  rw [QCode.distGE_iff_corrects_siteErrors, ManyBody.weightAtMostOperators_eq_span,
+      QCode.corrects_span_iff, Code.space,
     QCode.corrects_range_iff c.gram]
   have h (E : Act Q S S) (hE : E.opWeight ≤ q) (i : v.ideal.Index) :
       ∃ z : ℂ, v.ideal.op i * E * c.embed = z • c.embed := by
@@ -73,7 +76,7 @@ theorem Code.not_distGE [Nontrivial Q] (c : Code Q S) {s : Finset S} (g : Wire S
   intro h
   obtain ⟨a, b, hab⟩ := exists_pair_ne Q
   let D : Act Q S S := Matrix.diagonal fun x => if g x = a then 1 else 0
-  have hD : D ∈ supportedOperators (fun _ : S => Q) s :=
+  have hD : D ∈ ManyBody.supportedOperators (fun _ : S => Q) s :=
     ManyBody.diagonal_mem_supportedOperators fun x y hxy => by rw [hg x y hxy]
   obtain ⟨z, hz⟩ := (QCode.mem_detectable_range_iff c.gram).mp (h s (Nat.lt_succ_self _) hD)
   have he : D * c.embed =

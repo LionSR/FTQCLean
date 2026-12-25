@@ -228,21 +228,21 @@ noncomputable def fourthReplacement (e : Fin d ↪ I) (before after : List (Feed
     (g : FeedbackGate I p) (K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ) :
     Word I p → ℂ :=
   eval (after.map FeedbackGate.addressed) *ᵥ
-    (Matrix.placeOn g.ports K *ᵥ (eval (before.map FeedbackGate.addressed) *ᵥ
+    (ManyBody.place g.ports K *ᵥ (eval (before.map FeedbackGate.addressed) *ᵥ
       (fun y => (FifthPreparation.seedFourier p e).op y 0)))
 
 theorem fourthReplacement_supported (g : FeedbackGate I p)
     (K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ) :
-    Matrix.placeOn g.ports K ∈ ManyBody.supportedOperators (fun _ : I => ZMod p) g.ports :=
-  Matrix.isSupportedOn_placeOn _ _
+    ManyBody.place g.ports K ∈ ManyBody.supportedOperators (fun _ : I => ZMod p) g.ports :=
+  ManyBody.isSupportedOn_place _ _
 
 /-- A supported after-location phase, Weyl, or general operator is a
 special case of replacing the addressed gate by a local Kraus matrix. -/
 theorem afterLocation_as_replacement (g : FeedbackGate I p) (E : Matrix (Word I p) (Word I p) ℂ)
     (hE : E ∈ ManyBody.supportedOperators (fun _ : I => ZMod p) g.ports) :
     ∃ K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ,
-      E * g.addressed.op = Matrix.placeOn g.ports K := by
-  exact (Matrix.isSupportedOn_iff_exists_placeOn (X := fun _ : I => ZMod p)
+      E * g.addressed.op = ManyBody.place g.ports K := by
+  exact (ManyBody.isSupportedOn_iff_exists_place (X := fun _ : I => ZMod p)
     (A := E * g.addressed.op) (S := g.ports)).mp (mul_mem hE g.addressed.supported)
 
 /-- For a cut in the actual native schedule, the replacement is
@@ -259,7 +259,7 @@ theorem fourthReplacement_boundary (α : Word I p) (ha : Function.Injective α)
       fourthReplacement p e before after g K =
         E *ᵥ (fun x => FifthPreparation.preparationOp p α ha h₀ e x 0) := by
   obtain ⟨E, hE, he⟩ := replace_one (before.map FeedbackGate.addressed)
-    (after.map FeedbackGate.addressed) g.addressed (Matrix.placeOn g.ports K)
+    (after.map FeedbackGate.addressed) g.addressed (ManyBody.place g.ports K)
     (fourthReplacement_supported p g K)
   refine ⟨E, hE, ?_⟩
   rw [fourthReplacement, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, he]
@@ -310,10 +310,10 @@ noncomputable def fillReplacementLinear (e : Fin d ↪ I)
     Matrix (Ports p g.ports) (Ports p g.ports) ℂ →ₗ[ℂ] (Word I p → ℂ) where
   toFun := fourthReplacement p e before after g
   map_add' K L := by
-    rw [fourthReplacement, Matrix.placeOn_add, Matrix.add_mulVec, Matrix.mulVec_add]
+    rw [fourthReplacement, ManyBody.place_add, Matrix.add_mulVec, Matrix.mulVec_add]
     rfl
   map_smul' c K := by
-    rw [RingHom.id_apply, fourthReplacement, Matrix.placeOn_smul, Matrix.smul_mulVec,
+    rw [RingHom.id_apply, fourthReplacement, ManyBody.place_smul, Matrix.smul_mulVec,
       Matrix.mulVec_smul]
     rfl
 
@@ -422,9 +422,10 @@ theorem zeroLabelFourier_invariant_of_lt (α : Word I p) (ha : Function.Injectiv
   have hi := referenceFourier_invariant_of_support (R := Unit) c D C ho
     (fun x => (1 : ℂ) * k x.2) hs () (y - t) t ht
   rw [sub_add_cancel, referenceWeightedFourier,
-    Matrix.kronecker_mulVec_prod (1 : Matrix Unit Unit ℂ) _ (fun _ => 1) k,
+    show (fun x : Unit × Word I p => (1 : ℂ) * k x.2) = Matrix.vecKronecker (fun _ => 1) k from rfl,
+    Matrix.kronecker_mulVec_vecKronecker (1 : Matrix Unit Unit ℂ) _ (fun _ => 1) k,
     Matrix.one_mulVec] at hi
-  simpa only [one_mul, c] using hi.symm
+  simpa only [Matrix.vecKronecker_apply, one_mul, c] using hi.symm
 
 theorem rotatedThirdSlice_invariant_of_lt (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (hd : d < Fintype.card I)

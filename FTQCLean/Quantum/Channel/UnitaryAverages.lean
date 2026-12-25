@@ -134,7 +134,7 @@ survive, the off-diagonal entries average to zero. -/
 theorem integral_rot_conj_apply (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) (a b : ZMod 2) :
     ∫ θ in (0 : ℝ)..Real.pi, (Qubit.rot θ * ρ * (Qubit.rot θ)ᴴ) a b =
       if a = b then (Real.pi : ℂ) * ρ a b else 0 := by
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · simp_rw [fun θ => (rot_conj_apply_eq θ ρ).1]
     simp [intervalIntegral.integral_const, Complex.real_smul]
   · simp_rw [fun θ => (rot_conj_apply_eq θ ρ).2.1]
@@ -239,7 +239,7 @@ noncomputable def suIZ : specialUnitaryGroup (ZMod 2) ℂ :=
   ⟨Complex.I • pauliZ, by
     refine mem_specialUnitaryGroup_iff.2 ⟨mem_unitaryGroup_iff.2 ?_, ?_⟩
     · rw [star_eq_conjTranspose]
-      refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, sum_zmod_two]
+      refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, F2.sum_eq]
     · refine (det_fin_two _).trans ?_
       change (Complex.I • pauliZ : Matrix (ZMod 2) (ZMod 2) ℂ) 0 0 *
           (Complex.I • pauliZ : Matrix (ZMod 2) (ZMod 2) ℂ) 1 1 -
@@ -252,7 +252,7 @@ noncomputable def suIX : specialUnitaryGroup (ZMod 2) ℂ :=
   ⟨Complex.I • pauliX, by
     refine mem_specialUnitaryGroup_iff.2 ⟨mem_unitaryGroup_iff.2 ?_, ?_⟩
     · rw [star_eq_conjTranspose]
-      refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, sum_zmod_two]
+      refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, F2.sum_eq]
     · refine (det_fin_two _).trans ?_
       change (Complex.I • pauliX : Matrix (ZMod 2) (ZMod 2) ℂ) 0 0 *
           (Complex.I • pauliX : Matrix (ZMod 2) (ZMod 2) ℂ) 1 1 -
@@ -265,14 +265,14 @@ private theorem suIZ_mul_apply (U : specialUnitaryGroup (ZMod 2) ℂ) (c : ZMod 
       Complex.I * (U : Matrix (ZMod 2) (ZMod 2) ℂ) 0 c ∧
     ((suIZ * U : specialUnitaryGroup (ZMod 2) ℂ) : Matrix (ZMod 2) (ZMod 2) ℂ) 1 c =
       -Complex.I * (U : Matrix (ZMod 2) (ZMod 2) ℂ) 1 c := by
-  simp [suIZ, Matrix.mul_apply, sum_zmod_two]
+  simp [suIZ, Matrix.mul_apply, F2.sum_eq]
 
 private theorem suIX_mul_apply (U : specialUnitaryGroup (ZMod 2) ℂ) (c : ZMod 2) :
     ((suIX * U : specialUnitaryGroup (ZMod 2) ℂ) : Matrix (ZMod 2) (ZMod 2) ℂ) 0 c =
       Complex.I * (U : Matrix (ZMod 2) (ZMod 2) ℂ) 1 c ∧
     ((suIX * U : specialUnitaryGroup (ZMod 2) ℂ) : Matrix (ZMod 2) (ZMod 2) ℂ) 1 c =
       Complex.I * (U : Matrix (ZMod 2) (ZMod 2) ℂ) 0 c := by
-  simp [suIX, Matrix.mul_apply, sum_zmod_two]
+  simp [suIX, Matrix.mul_apply, F2.sum_eq]
 
 variable (μ : Measure (specialUnitaryGroup (ZMod 2) ℂ)) [IsFiniteMeasure μ]
   [μ.IsMulLeftInvariant]
@@ -295,7 +295,7 @@ private theorem integral_moment_of_ne (c d : ZMod 2) :
     funext U
     obtain ⟨h0, h1⟩ := suIZ_mul_apply U c
     obtain ⟨h0', h1'⟩ := suIZ_mul_apply U d
-    rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · exact absurd rfl hab
     · simp only [moment, h0, h1']
       simp only [star_mul', star_neg, Complex.star_def, Complex.conj_I]
@@ -340,7 +340,7 @@ private theorem integral_moment_add (c d : ZMod 2) :
     have hU : star (U : Matrix (ZMod 2) (ZMod 2) ℂ) * (U : Matrix (ZMod 2) (ZMod 2) ℂ) = 1 :=
       mem_unitaryGroup_iff'.1 (mem_specialUnitaryGroup_iff.1 U.property).1
     have h := congrFun (congrFun hU d) c
-    rw [Matrix.mul_apply, sum_zmod_two, Matrix.one_apply] at h
+    rw [Matrix.mul_apply, F2.sum_eq, Matrix.one_apply] at h
     simp only [star_apply] at h
     simp only [moment]
     rw [show (U : Matrix (ZMod 2) (ZMod 2) ℂ) 0 c * star ((U : Matrix (ZMod 2) (ZMod 2) ℂ) 0 d) +
@@ -369,11 +369,11 @@ theorem integral_entry_mul_star_entry (a b c d : ZMod 2) :
       rw [← h1] at h2
       split_ifs at h2 ⊢ <;> linear_combination h2 / 2
     intro a
-    rcases zmod_two_cases a with rfl | rfl
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl
     · exact h0
     · rw [← h1, h0]
   obtain ⟨h01, h10⟩ := integral_moment_of_ne μ c d
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rw [hdiag]; simp
   · rw [h01]; simp
   · rw [h10]; simp
@@ -411,10 +411,10 @@ theorem unitaryAverage_eq (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
   change ∑ c, ∑ d, ρ c d * ∫ U, (U : Matrix (ZMod 2) (ZMod 2) ℂ) a c *
     star ((U : Matrix (ZMod 2) (ZMod 2) ℂ) b d) ∂μ = _
   simp_rw [integral_entry_mul_star_entry]
-  rw [Matrix.smul_apply, smul_eq_mul, Matrix.one_apply, trace, sum_zmod_two, sum_zmod_two,
-    sum_zmod_two]
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    simp [sum_zmod_two] <;> ring
+  rw [Matrix.smul_apply, smul_eq_mul, Matrix.one_apply, trace, F2.sum_eq, F2.sum_eq,
+      F2.sum_eq]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [F2.sum_eq] <;> ring
 
 /-- **The depolarizing channel as a Haar average** (Gottesman, eq. (1.23), p. 15), with the Haar
 probability measure on `SU(2)`: `D_p(ρ) = (1 - 4p/3) ρ + (4p/3) ∫ U ρ U† dU`. -/

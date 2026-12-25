@@ -232,7 +232,7 @@ end
 -/
 
 def LimitedSites (M : Act Q S S) (k : ℕ) :=
-  ∃ s : Finset S, s.card ≤ k ∧ Matrix.IsSupportedOn (X := fun _ : S => Q) M s
+  ∃ s : Finset S, s.card ≤ k ∧ ManyBody.IsSupportedOn (X := fun _ : S => Q) M s
 
 theorem LimitedSites.mul {M N : Act Q S S} (hm : LimitedSites M n) (hn : LimitedSites N b) :
     LimitedSites (M * N) (n + b) := by
@@ -409,9 +409,9 @@ theorem through_discard [Nonempty Q] {c : Code Q S} {u : Script G S S}
     (M : Act (words S Q) start A) :
     M ∈ (cut c k).through (Clean A) (Clean start)
       (Submodule.span ℂ (Set.range (traceWord Q A).op)) := by
-  let D := KrausFamily.pi (fun _ : A => useBlock c u)
+  let D := ManyBody.prodFamily (fun _ : A => useBlock c u)
   have he : D.effect = 1 := KrausFamily.isTP_iff_effect_eq_one.mp
-    (KrausFamily.isTP_pi (fun _ : A => hr.use_tp))
+    (KrausFamily.IsTP.prodFamily (fun _ : A => hr.use_tp))
   rw [← Matrix.mul_one M, ← he, KrausFamily.effect, Matrix.mul_sum]
   refine Submodule.sum_mem _ (fun i _ => ?_)
   rw [← Matrix.mul_assoc]
@@ -635,7 +635,7 @@ variable {D : Control G} {a o : Q}
 
 theorem scalar_support {s : Finset S} {K : S → Mat Q Q}
     (h : ∀ i ∉ s, ∃ z : ℂ, K i = z • (1 : Mat Q Q)) :
-    Matrix.IsSupportedOn (X := fun _ : S => Q) (bank K) s := by
+    ManyBody.IsSupportedOn (X := fun _ : S => Q) (bank K) s := by
   have he (i : S) : ∃ (z : ℂ) (R : Mat Q Q), (i ∉ s → R = 1) ∧ K i = z • R := by
     by_cases hi : i ∈ s
     · exact ⟨1, K i, fun hn => (hn hi).elim, (one_smul _ _).symm⟩
@@ -645,7 +645,7 @@ theorem scalar_support {s : Finset S} {K : S → Mat Q Q}
   have e : bank K = (∏ i, z i) • bank R := by
     rw [funext hz]
     ext
-    simp only [bank, Matrix.piKron_apply, Matrix.smul_apply, smul_eq_mul, prod_mul_distrib]
+    simp only [bank, Matrix.piKronecker_apply, Matrix.smul_apply, smul_eq_mul, prod_mul_distrib]
   exact e.symm ▸ (product_support hr).smul (∏ i, z i)
 
 theorem shift_damage {K : S → Mat Q Q} {M : Act Q S S} {s : Finset S} (U : Matrix.unitaryGroup Q ℂ)
@@ -668,7 +668,7 @@ theorem shift_damage {K : S → Mat Q Q} {M : Act Q S S} {s : Finset S} (U : Mat
     exact ⟨z, by rw [hz, Matrix.smul_mul, ur]⟩
   have h₂ : LimitedSites (V * M * W) n := by
     obtain ⟨t, ht, h⟩ := hm
-    exact ⟨t, ht, h.piKron_mul_mul_piKron (fun _ => ur)⟩
+    exact ⟨t, ht, h.piKronecker_mul_mul_piKronecker (fun _ => ur)⟩
   refine ⟨_, h₁.mul h₂, ?_⟩
   rw [Matrix.mul_assoc (bank K * W), Matrix.mul_assoc (V * M), e, Matrix.mul_one,
     ← Matrix.mul_assoc, Matrix.mul_assoc (bank K), e, Matrix.mul_one]

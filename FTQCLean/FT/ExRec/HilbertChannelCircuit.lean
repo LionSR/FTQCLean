@@ -458,7 +458,7 @@ variable {B Lb : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
 /-- The Kraus operators of the ideal channel of every location act on the blocks of the
 location. -/
 def GateLocal : Prop :=
-  ∀ j a, Matrix.IsSupportedOn (X := fun _ : B => Lb) ((C.gate j).op a) (blk j)
+  ∀ j a, ManyBody.IsSupportedOn (X := fun _ : B => Lb) ((C.gate j).op a) (blk j)
 
 /-- **A realization of `C` with block-local faults** (Definitions 10.2, 10.3 and 14.1 with a
 persistent environment per block): every location, faulty or not, acts only on its blocks and
@@ -503,7 +503,7 @@ def trivialLocalRealization (hgate : C.GateLocal blk) (Eb : Type) [Fintype Eb] [
     (e₀ : B → Eb) : C.LocalRealization blk Eb ∅ :=
   { C.trivialRealization (B → Eb) e₀ with
     loc_local := fun j a =>
-      HilbertMB.isBlockLocal_kronecker (hgate j a) (Matrix.isSupportedOn_one _) }
+      HilbertMB.isBlockLocal_kronecker (hgate j a) (ManyBody.isSupportedOn_one _) }
 
 end Local
 
@@ -732,11 +732,11 @@ theorem statDist_le_chTower (C : ∀ k, ChCircuit (n k) (B k → Lb k) Out)
     {I : Type*} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ thresholdRate (A.choose (t + 1)) t) (l : ℕ)
     (ν : AdvNoise ((C l).noisyLocalAny (Λ l).blk) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (C 0).ideal ≤ (n 0 + 2 : ℕ) *
+    totalVariationDistance ν.out (C 0).ideal ≤ (n 0 + 2 : ℕ) *
       (thresholdRate (A.choose (t + 1)) t * (p / thresholdRate (A.choose (t + 1)) t) ^
         ((t + 1) ^ l)) := by
   classical
-  have h := statDist_le_thresholdRate_pow_of_exRecs (fun k => (C k).noisyLocalAny (Λ k).blk)
+  have h := tvDist_le_thresholdRate_pow_of_exRecs (fun k => (C k).noisyLocalAny (Λ k).blk)
     (fun k => (H k).levelReduction) ht hAt (fun k => (Λ k).exRecPre (H k).e)
     (fun _ _ => subset_rfl) (fun k j => ((Λ k).card_exRecPre_le (H k).e j).trans (hA k j))
     hp0 hp l ν hν

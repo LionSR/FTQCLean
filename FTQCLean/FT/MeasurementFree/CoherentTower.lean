@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.Threshold
+import FTQCLean.FT.Tower.BitThreshold
 
 /-!
 # A measurement-free concatenated threshold theorem: coherent majority-vote error correction
@@ -1588,9 +1588,9 @@ distribution is within `T * p_th * (p / p_th) ^ (2 ^ l)` of the ideal outcome di
 `C`. No level reduction is assumed: every level is `MFTower.levelReduction`. -/
 theorem tower_statDist_le (C : MCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold)
     (l : ℕ) (ν : AdvNoise (noisy (tower C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (noisy C).ideal ≤
+    totalVariationDistance ν.out (noisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ ((1 + 1) ^ l)) :=
-  statDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (tower C k).L)
+  tvDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (tower C k).L)
     (A := exRecBound)
     (fun k => noisy (tower C k)) (fun k => levelReduction (tower C k)) one_ne_zero
     (by simp only [exRecBound]; omega)
@@ -1602,7 +1602,8 @@ measurement-free circuit `C` with `T` locations is within `T * (1 / 16653) * (16
 of the ideal outcome distribution of `C`. -/
 theorem tower_statDist_le_num (C : MCircuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 16653)
     (l : ℕ) (ν : AdvNoise (noisy (tower C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (noisy C).ideal ≤ Fintype.card C.L * (1 / 16653 * (16653 * p) ^ (2 ^ l)) := by
+    totalVariationDistance ν.out (noisy C).ideal ≤ Fintype.card C.L * (1 / 16653 * (16653 * p) ^ (2
+        ^ l)) := by
   have h := tower_statDist_le C hp0 (towerThreshold_eq ▸ hp) l ν hν
   rw [towerThreshold_eq] at h
   convert h using 4
@@ -1753,7 +1754,8 @@ of `demo` outputs `1` except with probability at most `7 * (1 / 16653) * (16653 
 is coherent (`tower_isCoherent`). -/
 theorem demo_statDist_le {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 16653)
     (l : ℕ) (ν : AdvNoise (noisy (tower demo l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (PauliFrame.pointDistOn true) ≤ 7 * (1 / 16653 * (16653 * p) ^ (2 ^ l)) := by
+    totalVariationDistance ν.out (PauliFrame.pointDistOn true) ≤ 7 * (1 / 16653 * (16653 * p) ^ (2 ^
+        l)) := by
   have h := tower_statDist_le_num demo hp0 hp l ν hν
   rwa [noisy_ideal, demo_outcome, show Fintype.card demo.L = 7 from rfl, Nat.cast_ofNat] at h
 

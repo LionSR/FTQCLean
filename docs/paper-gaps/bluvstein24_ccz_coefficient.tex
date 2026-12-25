@@ -1,0 +1,60 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The coefficient in the propagation of $X$ through $\mathrm{CCZ}$}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+The Methods of~\cite{B24}, paragraph ``Clifford and non-Clifford gates, and
+universality'', state that conjugating the stabilizer $X\otimes I\otimes I$ by
+$\mathrm{CCZ}$ gives
+\[
+  \tfrac14\,(XII + XZI + XIZ - XZZ),
+\]
+and that the controlled-$Z$ matrix is
+$\tfrac14\,(II + ZI + IZ - ZZ)$.
+
+\section{The correct statement}
+Both coefficients are $\tfrac12$. On a computational basis state with bits
+$s_1, s_2$ the operator $II + ZI + IZ - ZZ$ has the eigenvalue
+$1 + (-1)^{s_1} + (-1)^{s_2} - (-1)^{s_1+s_2}$, which is $2$ unless
+$s_1 = s_2 = 1$, where it is $-2$. Hence
+\[
+  \mathrm{CZ} = \tfrac12\,(II + ZI + IZ - ZZ),
+  \qquad
+  \mathrm{CCZ}\,(XII)\,\mathrm{CCZ}^\dagger = X\otimes\mathrm{CZ}
+  = \tfrac12\,(XII + XZI + XIZ - XZZ).
+\]
+The second identity with the coefficient $\tfrac12$ is the one printed
+in~\cite{C25}, Fig.~5(a). With the coefficient $\tfrac14$ the right-hand side
+equals $\tfrac12 X\otimes\mathrm{CZ}$, which is not unitary, so the printed
+identity fails for every choice of three distinct qubits.
+
+The deviation is a local fix: the qualitative claim of the paragraph (one
+$X$ error before a $\mathrm{CCZ}$ becomes a combination of four Pauli strings)
+is unchanged. The declarations concerned are
+\leanid{Clifford.cz_eq_pauli_sum},
+\leanid{Clifford.ccz_conj_X_eq_pauli_sum}
+and the refutation of the printed coefficient
+\leanid{Clifford.ccz_conj_X_ne_quarter}
+(module \texttt{FTQCLean/Clifford/CCZPropagation.lean}).
+
+\begin{thebibliography}{2}
+\bibitem{B24}
+D. Bluvstein et al.
+\emph{Logical quantum processor based on reconfigurable atom arrays}.
+arXiv:2312.03982v1; Nature 626, 58--65 (2024).
+\bibitem{C25}
+M. Cain et al.
+\emph{Correlated decoding of logical algorithms with transversal gates}.
+arXiv:2403.03272v2.
+\end{thebibliography}
+\end{document}

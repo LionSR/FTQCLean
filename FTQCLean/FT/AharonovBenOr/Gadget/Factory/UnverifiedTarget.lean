@@ -448,7 +448,7 @@ noncomputable def fillPhaseOp (g : FeedbackGate I p) (a : ZMod p) : Matrix W W �
 
 theorem fillPhase_at_location (g : FeedbackGate I p) (a : ZMod p) :
     ∃ K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ,
-      fillPhaseOp g a * g.addressed.op = Matrix.placeOn g.ports K := by
+      fillPhaseOp g a * g.addressed.op = ManyBody.place g.ports K := by
   apply afterLocation_as_replacement p g (fillPhaseOp g a)
   exact ManyBody.supportedOperators_mono (Finset.singleton_subset_iff.mpr g.target_mem_ports)
     (ManyBody.placeAt_mem_supportedOperators _ _)
@@ -460,7 +460,7 @@ theorem fillPhase_ket (α : W) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (seeds : Fin k ↪ I) (before after : List (FeedbackGate I p))
     (g : FeedbackGate I p) (cut : TargetFill α hα h₀ seeds = before ++ g :: after)
     (a : ZMod p) (K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ)
-    (hK : fillPhaseOp g a * g.addressed.op = Matrix.placeOn g.ports K) (x : W) :
+    (hK : fillPhaseOp g a * g.addressed.op = ManyBody.place g.ports K) (x : W) :
     (TargetFault.fill before after g cut K : TargetFault α hα h₀ seeds).ket x =
       QuditPauli.phaseChar p (a * (schedulePerm after).symm (scaleByNodes α h₀ x) g.target) *
         syndromeTarget (reedSolomon α k).toAddSubgroup x := by
@@ -486,13 +486,13 @@ theorem fillPhase_ket (α : W) (hα : Function.Injective α)
     rw [eval_addressed, Qudit.permMatrix_mul_apply]
     rfl
   have hstep :
-      Matrix.placeOn g.ports K *ᵥ (B *ᵥ (fun x => U x 0)) = fillPhaseOp g a *ᵥ β := by
+      ManyBody.place g.ports K *ᵥ (B *ᵥ (fun x => U x 0)) = fillPhaseOp g a *ᵥ β := by
     rw [← hK]
     change (fillPhaseOp g a * G) *ᵥ (B *ᵥ fun x => U x 0) =
       fillPhaseOp g a *ᵥ ((G * B) *ᵥ fun x => U x 0)
     simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc]
   change (nodeUnscale α h₀ *ᵥ (eval (after.map FeedbackGate.addressed) *ᵥ
-    (Matrix.placeOn g.ports K *ᵥ (B *ᵥ fun x => U x 0)))) x = _
+    (ManyBody.place g.ports K *ᵥ (B *ᵥ fun x => U x 0)))) x = _
   rw [hstep, nodeUnscale_eq, perm_mulVec, eval_addressed, perm_mulVec]
   change (fillPhaseOp g a *ᵥ β) y = _
   rw [fillPhaseOp, ManyBody.placeAt_diagonal, Matrix.mulVec_diagonal, hclean]

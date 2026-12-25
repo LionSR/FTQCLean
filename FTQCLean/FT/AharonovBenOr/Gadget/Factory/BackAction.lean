@@ -98,7 +98,7 @@ This is a statement on amplitudes, including arbitrary interference
 between error operators on distinct sites. -/
 theorem correctSlice_siteErrors (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (E : Matrix W W ℂ) (hE : E ∈ siteErrors (fun _ : I => ZMod p) 1) :
+    (E : Matrix W W ℂ) (hE : E ∈ ManyBody.weightAtMostOperators (fun _ : I => ZMod p) 1) :
     let S := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ η : W × W → ℂ, correctSlice p α ha h₀ d (E *ᵥ S) =
       fun out => S out.1.1 * η (out.1.2, out.2) := by
@@ -182,9 +182,9 @@ K can depend on any fixed output of the readout environment. -/
 theorem flagReadoutFault_siteErrors {S : W → ℂ} (j : I)
     (K : Matrix (ZMod p) (ZMod p) ℂ) (a : W → R → W → ℂ)
     (E : W → R → Matrix W W ℂ)
-    (hE : ∀ f r, E f r ∈ siteErrors (fun _ : I => ZMod p) 1)
+    (hE : ∀ f r, E f r ∈ ManyBody.weightAtMostOperators (fun _ : I => ZMod p) 1)
     (ha : ∀ f r, a f r = E f r *ᵥ S) (report : W) (r : R) :
-    ∃ F : Matrix W W ℂ, F ∈ siteErrors (fun _ : I => ZMod p) 1 ∧
+    ∃ F : Matrix W W ℂ, F ∈ ManyBody.weightAtMostOperators (fun _ : I => ZMod p) 1 ∧
       flagReadoutFault p j K a report r = F *ᵥ S := by
   refine ⟨∑ b, K (report j) b • E (Function.update report j b) r, ?_, ?_⟩
   · exact Submodule.sum_mem _ fun b _ => Submodule.smul_mem _ _ (hE _ _)

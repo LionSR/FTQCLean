@@ -1,0 +1,187 @@
+\documentclass{article}
+
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+\setlength{\emergencystretch}{2em}
+
+\title{Policy for Paper-Gap Notes}
+\author{}
+\date{2026-12-09}
+
+\input{command}
+\begin{document}
+\maketitle
+
+\section{Purpose}
+
+FTQCLean formalizes quantum error correction and fault-tolerant quantum
+computation from a fixed set of sources: Gottesman's book draft
+\emph{Surviving as a Quantum Computer in a Classical World}, Trivedi's course
+notes, the threshold proofs of Aharonov--Ben-Or, Aliferis--Gottesman--Preskill
+and Dennis--Kitaev--Landahl--Preskill, the review of quantum low-density
+parity-check codes by Breuckmann and Eberhardt, the transversal and
+constant-overhead constructions of the Harvard--QuEra papers, and papers on
+magic-state distillation, cultivation and lattice surgery. Each source is pinned
+to an exact version, usually an arXiv version, and cited by printed label or line
+range.
+
+A paper-gap note records a mathematical discrepancy between such a source and
+the statement, proof or route of the formal development. The source itself is
+never edited. The note is a mathematical document first: it should be readable
+by a mathematician or physicist who has not seen the Lean code, the issue or the
+pull request. Declaration names, module paths and line numbers support the
+exposition; they do not govern it.
+
+\section{When a note is needed}
+
+A theorem is \emph{formalized} only when its formal statement has no hypothesis
+absent from the cited statement. Suppose the source claims
+\begin{align}
+    \mathcal H &\Longrightarrow C,
+    \label{eq:policy_source_implication}
+\end{align}
+while the formal proof establishes only
+\begin{align}
+    \mathcal H\wedge\mathcal K &\Longrightarrow C.
+    \label{eq:policy_formal_implication}
+\end{align}
+Then $\mathcal K$ must be accounted for: either it follows from $\mathcal H$,
+or it is a harmless local correction, or (\ref{eq:policy_formal_implication}) is
+a restricted theorem relative to (\ref{eq:policy_source_implication}) and is
+marked as such. Typical instances in this library are a fault model narrower
+than the source's (Pauli faults instead of arbitrary operations on the faulty
+locations, one fault location with every other location ideal, ideal syndrome
+extraction), a sub-case of the code family (CSS codes, symmetric hypergraph
+products, $t=1$), a range of the noise rate left implicit in the source, and a
+non-adaptive circuit in place of one with feed-forward.
+
+A note is also needed when a printed constant, sign, coefficient, exponent or
+count is wrong; when a printed claim fails on nondegenerate data; and when the
+formal proof follows a different route from the source, or cannot follow a
+step of the source that is not justified there. A theorem stated in the source
+for all parameters but proved there only in one case is a gap of the source,
+and the note says which case is proved.
+
+A note is \emph{not} an invitation to model a degenerate reading. When a
+definition read literally admits a case its authors do not intend, such as an
+unnormalized codeword in a statement about states or an empty block, adopt the
+intended reading as the library's convention and write it into the definition.
+One short note of kind \path{local-correction} records the reading. The
+degenerate case receives no parallel definition, counterexample or hypothesis
+repeated on downstream statements. Reserve the kind \path{false-source} for a
+printed claim that fails on nondegenerate data. Before reading a qualifier into
+a definition, check whether the source attaches that qualifier explicitly at
+comparable statements; if it does, its absence is a choice, and the unrestricted
+reading is the faithful one.
+
+\section{Mathematical presentation}
+
+Identify the source passage precisely: authors, title, version, section, printed
+theorem or equation label, and for a local copy of the source the file and line
+range. State the printed assertion in the special case under discussion, state
+the formalized or corrected assertion, and compare their hypotheses and
+conclusions. Define every symbol before its first use. Use precise, concise and
+mathematically direct prose; long quotations are rarely needed.
+
+A display that the prose discusses again is written in an \verb|align|
+environment with a semantic label of the form
+\verb|\label{eq:<note-slug>_<content>}|, and referenced through \verb|\ref| or
+\verb|\eqref|; a label describes the mathematical content, not the position of
+the display. A short display that is not referred to may be written with
+\verb|\[|\ldots\verb|\]|. Do not refer to ``the equation above''. When the gap
+lies inside a calculation, show the intermediate equalities, so that the reader
+sees the step at which the extra hypothesis enters or the printed value fails.
+A printed claim refuted by a counterexample is accompanied by the
+counterexample in explicit form.
+
+Every note ends with a \verb|thebibliography| giving each source cited, with
+authors, title, journal reference where one exists, and the pinned arXiv
+identifier and version.
+
+\section{Formal traceability}
+
+Formal identifiers are written with \verb|\leanid| and module paths with
+\verb|\texttt|; they appear after the mathematics they support, in the running
+text of the relevant section or in a footnote. Explain a replacement theorem in
+ordinary mathematics and verify its hypotheses in the notation of the note
+before naming its formal declaration. A result taken from QICLean or Mathlib is
+stated as a mathematical assertion first.
+
+Each formal declaration whose statement or proof carries the deviation names it
+in its docstring, or once in its module docstring when the whole module carries
+it, and cites the note by its repository path
+\path{docs/paper-gaps/<slug>.tex}. The markers are
+\textbf{Scope restriction (\ldots):} and \textbf{Local fix (\ldots):} for the
+medium-severity kinds below, \textbf{Corrected (false-source, \ldots):} for a
+refuted printed claim with a permanent corrected statement, and
+\textbf{Unfaithful:} for a theorem that relies on a hypothesis the source does
+not provide, together with the elimination plan. The last marker propagates to
+every theorem whose proof uses an unfaithful one.
+
+\section{Shared commands}
+
+Every note loads \path{docs/paper-gaps/command.tex} with \verb|\input{command}|
+on the line directly before \verb|\begin{document}|. The file defines every
+command with \verb|\providecommand|, so a definition in the note's own preamble
+stays authoritative, and it loads no package. Shared notation belongs there,
+including the verdict marker \verb|\gapnote|.
+
+\section{Naming}
+
+A note's file name has the form \path{<key>_<topic>.tex}. The key names the
+source: the authors' initials, up to four authors, or the first author's surname
+for a larger collaboration or a single author, followed by the two-digit year
+of the version the notes follow---the journal year when the notes follow the
+published article, as in \path{abo08} and \path{dklp02}, and otherwise the year
+of the arXiv identifier, as in \path{yk22} and \path{zhou24}. Course notes and
+books keep an established short name, such as \path{trivedi}. A note that audits
+the formal development itself, with no single external source, takes the key
+\path{ftqclean}. The registry of keys is the table
+\path{[paper_gaps.sources]} of the repository configuration
+\path{texra-blueprint.toml}; the checker rejects an unregistered key.
+
+The topic states the mathematical subject, not the history of the note. A file
+name is permanent once another document cites it, and version suffixes are not
+used: a note is revised in place.
+
+\section{Classification}
+
+The note gives a verdict. It declares the verdict machine-readably with
+\verb|\gapnote{<kind>}{<status>}| on the line directly after
+\verb|\maketitle|. The kind is one of
+\begin{itemize}
+    \item \path{clarification}: the reading or notation of the source is made
+    precise and nothing changes;
+    \item \path{local-correction}: a typo, a sign, a constant, an off-by-one count,
+    or a degenerate-reading convention, where the corrected statement is what the
+    source's argument proves;
+    \item \path{scope-restriction}: the formal theorem is a special case of the
+    source theorem, or keeps a hypothesis the source proves;
+    \item \path{false-source}: a printed claim fails on nondegenerate data
+    satisfying its hypotheses;
+    \item \path{unfaithful}: a formal proof relies on a hypothesis or result the
+    source does not provide, and would be wrong or unproved without further work;
+    \item \path{open-gap}: a step of the source argument is not justified, and
+    neither the source nor the formal development yet supplies it.
+\end{itemize}
+The status is one of \path{open}, \path{wip} (elimination actively underway),
+\path{resolved} and \path{historical}. Severity is derived from the kind:
+\path{unfaithful}, \path{false-source} and \path{open-gap} are high,
+\path{scope-restriction} and \path{local-correction} are medium,
+\path{clarification} is low. A resolved note keeps its kind and changes only its
+status. A note that records several deviations declares the most severe one that
+is still live, or, when none is live, the most severe resolved one; its sections
+describe the others, each under a heading that names its classification. The
+published index lists live notes first and dims resolved ones.
+
+\section{Revision}
+
+A note may begin provisionally, but revisions keep it a coherent account of the
+present mathematical understanding rather than a chronological log. If later
+work derives $\mathcal K$ from $\mathcal H$, rewrite the note to show the
+derivation and change the status. If later work shows the extra hypothesis to be
+unavoidable, state the restricted theorem explicitly. Keep equation labels
+stable when their content is unchanged, so that references from other documents
+remain valid.
+
+\end{document}

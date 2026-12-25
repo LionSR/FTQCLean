@@ -1,0 +1,61 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The output error of 20-to-4 distillation}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Litinski~\cite{L19}, \S3.2, says that the 20-to-4 protocol built on the
+$[[20,4,2]]$ code of Bravyi and Haah~\cite{BH12} has output error $22p^2$, and
+that it is ``treated as $5.5p^2$ per magic state''.
+
+\section{The correct statement}
+Under independent $Z$ errors of rate $p$ on the twenty inputs, an undetected
+error of weight two is a pair of qubits whose columns agree in the stabilizer
+rows $G_0$; it is a logical error when the two columns differ in the logical
+rows $G_1$. There are $22$ such pairs, so the probability that the syndrome is
+trivial and \emph{some} output is wrong is $22p^2+O(p^3)$; after
+post-selection it is still $22p^2+O(p^3)$, because the acceptance probability
+is $1-20p+O(p^2)$.
+
+The error of one output $a$ is governed by the pairs whose columns differ in
+row $a$ of $G_1$. There are $13 = 1+3k$ of them for $k=4$: the three pairs
+$\{(a,t),(b,t)\}$ for each other output $b$ and each $t$, and the four pairs
+of core qubits $\{d, d+4\}$. So each output has error $13p^2+O(p^3)$, in
+agreement with Bravyi and Haah's $q_a=(1+3k)p^2$. The number $5.5=22/4$ is
+neither the marginal error of one output nor the probability that some output
+fails; the four outputs fail in a correlated way.
+
+For the $[[14,2,2]]$ code ($k=2$) the two numbers coincide: $7p^2$ for some
+output and $7p^2=(1+3k)p^2$ for each output, since every undetected weight-two
+logical error flips both outputs.
+
+The deviation is a local fix of the bookkeeping, not of the protocol. The Lean
+statements are
+\leanid{bravyiHaah_two_logicalZErrProb_expansion} and
+\leanid{bravyiHaah_two_postSelected_expansion} ($22p^2$),
+\leanid{bravyiHaah_two_outputErrProb_expansion} ($13p^2$ per output), and
+\leanid{bravyiHaah_one_logicalZErrProb_expansion},
+\leanid{bravyiHaah_one_outputErrProb_expansion} ($7p^2$), in
+\texttt{FTQCLean/Codes/Quantum/BravyiHaahOutputErrors.lean}; the counts are
+checked by \texttt{decide}.
+
+\begin{thebibliography}{2}
+\bibitem{BH12}
+S. Bravyi and J. Haah.
+\emph{Magic state distillation with low overhead}. Phys. Rev. A 86 (2012)
+052329, arXiv:1209.2426v1.
+\bibitem{L19}
+D. Litinski.
+\emph{A Game of Surface Codes: large-scale quantum computing with lattice
+surgery}. Quantum 3 (2019) 128, arXiv:1808.02892v3.
+\end{thebibliography}
+\end{document}

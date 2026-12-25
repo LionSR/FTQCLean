@@ -499,12 +499,12 @@ theorem verProtocol_statDist_out_le_thresholdRate (ht : t ≠ 0) {n : ℕ}
     {I : Type*} [Fintype I] {p : ℝ} (hp : 0 ≤ p)
     (ν : AdvNoise (((verProtocol L hd j₀).toLocated hd (verLocations L hd j₀)).ftCircuit c
       hdet) I) (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) *
+    totalVariationDistance ν.out (pointDist 0) ≤ (n + 2) *
       (thresholdRate ((verExRecSize S L t).choose (t + 1)) t *
         (p / thresholdRate ((verExRecSize S L t).choose (t + 1)) t) ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := verProtocol_levelReduces L hd j₀ c hdet I hp ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   have hc : (0 : ℝ) < (verExRecSize S L t).choose (t + 1) :=
     by exact_mod_cast Nat.choose_pos (t_add_one_le_verExRecSize L hd j₀)
   have hform := mul_pow_sum_eq_thresholdRate hc ht p 1

@@ -780,7 +780,7 @@ theorem fill_displacement (α : Word I p) (ha : Function.Injective α)
     (cut : ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = before ++ g :: after)
     (u : Word I p) (hport : ∀ i ∉ g.ports, u i = 0) :
     ∃ K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ,
-      forwardMatrix (Equiv.addRight u) * g.addressed.op = Matrix.placeOn g.ports K ∧
+      forwardMatrix (Equiv.addRight u) * g.addressed.op = ManyBody.place g.ports K ∧
       fourthReplacement p e before after g K =
         shifted p (zeroLabelCode α h₀ d).toAddSubgroup (FeedbackGate.schedulePerm after u) := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
@@ -806,7 +806,7 @@ theorem lastFill_displacement (α : Word I p) (ha : Function.Injective α)
     (cut : ZeroLabelEncoder.schedule e (ZeroLabelEncoder.encode α ha h₀ e) = before ++ [g])
     (u : Word I p) (hport : ∀ i ∉ g.ports, u i = 0) :
     ∃ K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ,
-      forwardMatrix (Equiv.addRight u) * g.addressed.op = Matrix.placeOn g.ports K ∧
+      forwardMatrix (Equiv.addRight u) * g.addressed.op = ManyBody.place g.ports K ∧
       fourthReplacement p e before [] g K =
         shifted p (zeroLabelCode α h₀ d).toAddSubgroup u :=
   fill_displacement p α ha h₀ e before [] g cut u hport

@@ -515,7 +515,7 @@ theorem accuracy_localize {m : ℕ → ℕ} (S : ∀ l, Fin (m l) → Gate2 D G)
     {p : ℝ} (hp : 0 ≤ p)
     (htol : ToleratesRate I (fun l => (source (S l) (obs l)).toNoisy) (A * p)) :
     ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (Λ.localize (S l) (obs l)).toNoisy I,
-      (∀ x, ν.rate x ≤ p) → statDist ν.out (source (S 0) (obs 0)).toNoisy.ideal ≤ ε :=
+      (∀ x, ν.rate x ≤ p) → totalVariationDistance ν.out (source (S 0) (obs 0)).toNoisy.ideal ≤ ε :=
   accuracy_of_refinement (fun l => (source (S l) (obs l)).toNoisy)
     (fun l => (Λ.localize (S l) (obs l)).toNoisy) (fun l => Λ.refinement (S l) (obs l))
     (fun l k => (Λ.card_fiber_refinement (S l) (obs l) k).trans_le (hA l k)) hp htol

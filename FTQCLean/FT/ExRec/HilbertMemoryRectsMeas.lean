@@ -9,10 +9,10 @@ import FTQCLean.FT.ExRec.HilbertMemoryColumns
 # Correct good rectangles, from the measurement and preparation rectangles
 
 `FTQCLean.FT.ExRec.HilbertMemoryColumns` proves the correctness of the good rectangles
-(`QSpec.RectsOKAt`) at every Hadamard, `CNOT` and classically controlled Pauli location. This file
-proves that the hypothesis `QSpec.RectsOK` of the multi-level threshold follows from the same
-statement at the measurement and preparation locations. `FTQCLean.FT.ExRec.HilbertMemoryMPRects`
-proves it there.
+(`QSpec.RectsOKAt`) at every unitary location (`QK.IsUnitary`: Hadamard, `CNOT`, classically
+controlled Pauli, memory-controlled one-qubit gate and `CNOT`). This file proves that the
+hypothesis `QSpec.RectsOK` of the multi-level threshold follows from the same statement at the
+measurement and preparation locations. `FTQCLean.FT.ExRec.HilbertMemoryMPRects` proves it there.
 
 ## Main results
 
@@ -49,12 +49,12 @@ open Steane713 Hamming743 AdaptiveCM
 `r`-filter, `r + #Fs ≤ 1`, only through their logical component `decodeBit w`. -/
 theorem rp_sCode {W : Fin 7 → Matrix F2 F2 ℂ} {w : Fin 7 → F2} {Fs : Finset (Fin 7)} {r : ℕ}
     (hr : r + Fs.card ≤ 1) (hW : ∀ i ∉ Fs, ∀ z z', W i z z' ≠ 0 → z' = w i) :
-    DepthOne.sCode.D * piKron W * DepthOne.sCode.Dᴴ *
+    DepthOne.sCode.D * piKronecker W * DepthOne.sCode.Dᴴ *
         ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ DepthOne.sCode.filt r) =
-      DepthOne.sCode.D * piKron W * DepthOne.sCode.Dᴴ *
+      DepthOne.sCode.D * piKronecker W * DepthOne.sCode.Dᴴ *
         ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ DepthOne.sCode.filt r) *
         (projL (decodeBit w) ⊗ₖ (1 : Matrix (κS → F2) (κS → F2) ℂ)) := by
-  set M := DepthOne.sCode.D * piKron W * DepthOne.sCode.Dᴴ *
+  set M := DepthOne.sCode.D * piKronecker W * DepthOne.sCode.Dᴴ *
     ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ DepthOne.sCode.filt r) with hM
   have key : ∀ x s x' s', M (x, s) (x', s') ≠ 0 → x' 0 = decodeBit w := by
     intro x s x' s' hne
@@ -76,7 +76,7 @@ theorem rp_sCode {W : Fin 7 → Matrix F2 F2 ℂ} {w : Fin 7 → F2} {Fs : Finse
     rw [Matrix.mul_apply] at hy'
     obtain ⟨y, hy⟩ := Finset.exists_ne_zero_of_sum_ne_zero (left_ne_zero_of_mul hy'.2)
     have hWyy := right_ne_zero_of_mul hy.2
-    rw [piKron_apply] at hWyy
+    rw [piKronecker_apply] at hWyy
     have hagree : ∀ i ∉ Fs, y' i = w i := fun i hi =>
       hW i hi _ _ (Finset.prod_ne_zero_iff.1 hWyy i (mem_univ i))
     have hdec : decodeBit y' = x'' 0 := by
@@ -119,19 +119,23 @@ end Block
 
 /-! ### The good rectangles of the compiler: what is proved and what remains -/
 
-/-- **The measurement and preparation locations**, whose good rectangles are not covered by
-`QSpec.rectsOKAt_of_unitary`. -/
+/-- **The measurement and preparation locations** (raw preparations included), whose good
+rectangles are not covered by `QSpec.rectsOKAt_of_unitary`. -/
 def QK.IsMP {Q : Type} : QK Q → Prop
   | .prep _ => True
   | .measZ _ => True
   | .measX _ => True
+  | .raw _ _ => True
   | _ => False
 
-/-- The unitary locations: Hadamard, `CNOT`, classically controlled Pauli. -/
+/-- The unitary locations: Hadamard, `CNOT`, classically controlled Pauli, memory-controlled
+one-qubit gate and memory-controlled `CNOT`. -/
 def QK.IsUnitary {Q : Type} : QK Q → Prop
   | .had _ => True
   | .cx _ _ => True
   | .pauli _ _ => True
+  | .u1 _ _ => True
+  | .ccx _ _ _ => True
   | _ => False
 
 namespace QSpec
@@ -145,13 +149,16 @@ theorem rectsOKAt_of_isUnitary {j : Fin (n + 2)} (hk : (A.kind j).IsUnitary) :
   cases A.kind j with
   | had q => exact fun _ => Or.inl ⟨q, rfl⟩
   | cx q q' => exact fun _ => Or.inr (Or.inl ⟨q, q', rfl⟩)
-  | pauli q f => exact fun _ => Or.inr (Or.inr ⟨q, f, rfl⟩)
+  | pauli q f => exact fun _ => Or.inr (Or.inr (Or.inl ⟨q, f, rfl⟩))
+  | u1 q u => exact fun _ => Or.inr (Or.inr (Or.inr (Or.inl ⟨q, u, rfl⟩)))
+  | ccx q q' c => exact fun _ => Or.inr (Or.inr (Or.inr (Or.inr ⟨q, q', c, rfl⟩)))
   | prep _ => exact fun h => h.elim
   | measZ _ => exact fun h => h.elim
   | measX _ => exact fun h => h.elim
+  | raw _ _ => exact fun h => h.elim
 
 /-- **`RectsOK` reduced to the measurement and preparation locations**: the good rectangles of
-every Hadamard, `CNOT` and classically controlled Pauli location are correct
+every unitary location (`QK.IsUnitary`) are correct
 (`rectsOKAt_of_unitary`), so the correctness of all the good rectangles follows from that of the
 good rectangles of the measurements and preparations. -/
 theorem rectsOK_of_mp (h : ∀ j, (A.kind j).IsMP → A.RectsOKAt j) : A.RectsOK := by
@@ -161,6 +168,12 @@ theorem rectsOK_of_mp (h : ∀ j, (A.kind j).IsMP → A.RectsOKAt j) : A.RectsOK
   rcases hc with hc | hc
   · exact A.rectsOKAt_of_isUnitary hc
   · exact h j hc
+
+/-- The circuits of unitary locations have no raw preparation. -/
+theorem noRaw_of_isUnitary (h : ∀ j, (A.kind j).IsUnitary) : A.NoRaw := fun j => by
+  have hj := h j
+  revert hj
+  cases A.kind j <;> simp [QK.IsUnitary, QK.isRaw]
 
 end QSpec
 

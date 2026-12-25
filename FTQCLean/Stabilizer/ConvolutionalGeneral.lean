@@ -374,7 +374,7 @@ theorem linearIndependent_of_inner_eq {X n : Type*} [Fintype n] [DecidableEq X] 
 `S`. -/
 theorem isSupportedOn_diagonal_of {ι : Type*} [Fintype ι] {S : Finset ι}
     {d : (ι → ZMod 2) → ℂ} (hd : ∀ σ τ, (∀ v ∈ S, σ v = τ v) → d σ = d τ) :
-    (diagonal d).IsSupportedOn S := by
+    ManyBody.IsSupportedOn (diagonal d) S := by
   refine ⟨fun σ τ ⟨v, _, hne⟩ => diagonal_apply_ne _ fun h => hne (h ▸ rfl),
     fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
   by_cases hστ : σ = τ
@@ -601,7 +601,7 @@ theorem card_regionR (ℓ i : ℕ) : (regionR (a := a) (r := r) (t := t) ℓ i).
     (Sum.inl_injective (Sum.inr_injective h)), card_univ, card_bSite]
 
 theorem isSupportedOn_projR (ℓ i : ℕ) (β : BSite r ℓ → ZMod 2) :
-    (projR (a := a) (t := t) ℓ i β).IsSupportedOn (regionR ℓ i) := by
+    ManyBody.IsSupportedOn (projR (a := a) (t := t) ℓ i β) (regionR ℓ i) := by
   refine isSupportedOn_diagonal_of fun σ τ h => ?_
   have : truncB ℓ (i + 1) (pb σ) = truncB ℓ (i + 1) (pb τ) := by
     rw [truncB_eq, truncB_eq]
@@ -652,7 +652,7 @@ theorem not_distGE_code (ℓ i : ℕ) (hℓ : 2 * (t - r) < s * ℓ) :
   have hmem : ∀ y, cw y ∈ E.code (ℓ + i + 1) := fun y => Submodule.subset_span ⟨_, rfl⟩
   have hdet : ∀ β, projR ℓ i β ∈ QCode.detectable (E.code (ℓ + i + 1)) := fun β =>
     hD (regionR ℓ i) (by rw [card_regionR]; omega)
-      (mem_supportedOperators_iff.2 (isSupportedOn_projR ℓ i β))
+      (ManyBody.mem_supportedOperators_iff.2 (isSupportedOn_projR ℓ i β))
   choose c hc using fun β => QCode.mem_detectable_iff.1 (hdet β)
   have hc' : ∀ β y y', star (cw y) ⬝ᵥ (projR ℓ i β *ᵥ cw y') = if y = y' then c β else 0 :=
     fun β y y' => by

@@ -1349,9 +1349,9 @@ stochastic noise of rate at most `p` (Pauli faults) on the level `l` Bacon–Sho
 distribution of `C`. Every level is `BSTower.levelReduction`. -/
 theorem tower_statDist_le (C : Circuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold)
     (l : ℕ) (ν : AdvNoise (noisy (tower C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (noisy C).ideal ≤
+    totalVariationDistance ν.out (noisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) :=
-  statDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (tower C k).L) (A := 399)
+  tvDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (tower C k).L) (A := 399)
     (fun k => noisy (tower C k)) (fun k => levelReduction false (tower C k)) one_ne_zero
     (by norm_num)
     (fun k j => (wir (tower C k).nodup).exRec (Le := ELab) (Lg := fun _ => GLab) j
@@ -1376,7 +1376,7 @@ simulation of a CSS circuit `C` with `T` locations is within `T * (1 / 79401) * 
 of the ideal outcome distribution of `C`. -/
 theorem tower_statDist_le' (C : Circuit Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 79401)
     (l : ℕ) (ν : AdvNoise (noisy (tower C l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (noisy C).ideal ≤
+    totalVariationDistance ν.out (noisy C).ideal ≤
       Fintype.card C.L * (1 / 79401 * (79401 * p) ^ (2 ^ l)) := by
   have h := tower_statDist_le C hp0 (towerThreshold_eq ▸ hp) l ν hν
   rw [towerThreshold_eq] at h
@@ -1389,7 +1389,7 @@ simulation of the Bell circuit (`|+⟩`, `|0⟩`, `CNOT`, two `Z` measurements) 
 statistical distance, under every adversarial local stochastic noise of rate `p`. -/
 theorem bell_tower (p : ℝ) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 79401) (l : ℕ)
     (ν : AdvNoise (noisy (tower bell l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (fun x : Bool × Bool => if x.1 = x.2 then 1 / 2 else 0) ≤
+    totalVariationDistance ν.out (fun x : Bool × Bool => if x.1 = x.2 then 1 / 2 else 0) ≤
       5 * (1 / 79401 * (79401 * p) ^ (2 ^ l)) := by
   have h := tower_statDist_le' bell hp0 hp l ν hν
   rwa [bell_ideal, show Fintype.card bell.L = 5 from rfl, Nat.cast_ofNat] at h

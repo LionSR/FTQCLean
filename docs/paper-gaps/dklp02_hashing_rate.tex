@@ -1,0 +1,75 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The CSS rate $1-2H_2(p)$ and its zero (Section 4.6)}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The passage}
+Section~4.6 (toric.tex lines 685--692) states that if $X$ and $Z$ errors each
+occur with probability $p$, CSS codes exist with asymptotic rate
+$R=1-2H_2(p)$ for which error recovery succeeds with probability arbitrarily
+close to one, and that this rate hits zero at $p_c=.1100$. The later sentence
+that ``the numerical data on the random-bond Ising model indicate that
+$p_c<.11$'' (line 698) is a numerical observation, not a statement with a
+proof, and is not formalized.
+
+\section{What is proved}
+The errors are independent: each qubit undergoes $X$ with probability $p$ and,
+independently, $Z$ with probability $p$
+(\leanid{DKLPHashing.xzDist}); the entropy of this law is $2h(p)$
+(\leanid{DKLPHashing.entropy_xzDist}).
+
+\paragraph{The CSS rate.} The codes are those of the random CSS ensemble of
+the Shor--Preskill argument already in the library: an invertible matrix $M$
+over $\mathbb F_2$, $Z$ checks the rows $R_Z$ of $M$ and $X$ checks the rows
+$R_X$ of $(M^{-1})^{T}$. Each syndrome is decoded to a word of weight at most
+$t$ with that syndrome. For every law of the errors, some code of the
+ensemble fails with probability at most
+\[
+P(\text{more than $t$ flips of one kind})+V(n,t)\bigl(2^{-|R_Z|}+2^{-|R_X|}\bigr)
+\]
+(\leanid{DKLPHashing.exists_code_failure_le}); for the independent law the
+first term is at most $2np(1-p)/(t+1-pn)^2$ by Chebyshev's inequality
+(\leanid{DKLPHashing.sum_not_isTypical_le}). With $t=\lfloor (p+\gamma)n\rfloor$
+and $|R_X|=|R_Z|=\lfloor(1-R)n/2\rfloor$ this gives the source's statement:
+for $0\le p\le 1/2$, $R\ge0$ and $R<1-2H_2(p)$, for every $\varepsilon>0$ and
+all large $n$ there is an $[[n,k\ge Rn]]$ CSS code that recovers the error
+exactly with probability at least $1-\varepsilon$
+(\leanid{DKLPHashing.css_rate}). The same rate for maximum-likelihood decoding
+of stabilizer codes follows from the hashing bound
+(\leanid{DKLPHashing.stabilizer_rate}).
+
+\paragraph{The zero.} By series bounds for $\log(1-x)$ and
+$0.6931471803<\log 2<0.6931471808$,
+$2h(0.11)<\log 2<2h(0.1101)$ in natural units
+(\leanid{DKLPHashing.two_binEntropy_at_lt},
+\leanid{DKLPHashing.lt_two_binEntropy_at}). Since $h$ increases on $[0,1/2]$,
+the rate $1-2H_2(p)$ is positive on $[0,0.1100]$ and negative on
+$[0.1101,1/2]$ (\leanid{DKLPHashing.two_binEntropy_lt_log_two},
+\leanid{DKLPHashing.log_two_lt_two_binEntropy}); its zero is $0.11003$ to five
+digits, which the source prints as $.1100$. Codes of positive rate exist for
+every $p\le0.1100$ (\leanid{DKLPHashing.css_rate_pos}).
+
+\section{Local fix: the range of $p$}
+The source leaves $p\le 1/2$ implicit. For $p>1/2$ the expression
+$1-2H_2(p)$ is positive again near $p=1$, but the flips are then typical
+rather than rare and the statement is not meant. The Lean statement carries
+$p\le1/2$; this is a local fix (Lean marker \textbf{Local fix (range of $p$)}
+in \texttt{FTQCLean/FT/Counting/DKLPHashingRate.lean}).
+
+\begin{thebibliography}{1}
+\bibitem{DKLP02}
+E. Dennis, A. Kitaev, A. Landahl and J. Preskill.
+\emph{Topological quantum memory}.
+J. Math. Phys. 43 (2002) 4452, arXiv:quant-ph/0110143
+(local copy: \texttt{References/arXiv/quant-ph-0110143/toric.tex}).
+\end{thebibliography}
+\end{document}

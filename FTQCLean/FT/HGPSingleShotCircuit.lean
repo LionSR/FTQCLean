@@ -19,6 +19,11 @@ schedule `τ` of depth `S` therefore turns circuit noise of rate `p` into faults
 `extRate (2r) r S p = (extK (2r) S · p) ^ (1 / (r + 1))`. This rate is at most `p_th(r)` once
 `p ≤ p_circ(r, S) = p_th(r) ^ (r + 1) / extK (2r) S`, with `extK (2r) S = (2r + 1)(S + 1) + 1`.
 
+`hgp_circuit_memory_threshold` and `hgp_composite_memory_threshold` state the results for one
+code `H` with the expansion key at width `W` (`(11 + 10 r) t ≤ W`); the existentials
+`exists_hgp_circuit_memory_threshold` and `exists_hgp_composite_memory_threshold` instantiate them
+on Gallager codes, with `W = A + 1`.
+
 `exists_hgp_circuit_memory_threshold` states the result: below `p_circ(r, S) > 0`, `T` rounds of
 noisy extraction, each decoded by the small-set-flip decoder, followed by a final perfect round
 have logical-error probability `≤ (T + 1) · 2 |V| / (e Δ_G) · 2^{-t}` for every
@@ -72,6 +77,42 @@ theorem extRate_le_pth {r S : ℕ} (hr : 1 ≤ r) {p : ℝ} (hp0 : 0 ≤ p) (hp 
           field_simp
         rw [this, Real.rpow_one]
 
+-- The location space is a nested sum of products.
+set_option synthInstance.maxSize 1024 in
+/-- **A circuit-level threshold for the single-shot memory on the hypergraph product of one code**
+(Fawzi–Grospellier–Leverrier, Theorem 1 with Section 2, per code). Let `H` have column and row
+weights at most `r`, let the small-set-flip decoder of `hgp H H` satisfy the expansion key at
+width `W`, and let `hgp H H` have `Z`-distance at least `W`. Take any schedule `τ` of depth `S`
+of the `X`-check extraction circuit, any `t ≥ 1` with `(11 + 10 r) t ≤ W`, and any stopped
+decoder states `decS`. Let the faulty locations be local stochastic with rate
+`p ≤ p_circ(r, S)`, and let them do anything (the kernel `ad`). Then the circuit with
+Pauli-frame single-shot decoding and a final perfect round has a logical error with probability
+at most `(T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`. -/
+theorem hgp_circuit_memory_threshold {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
+    [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
+    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
+    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {S t T : ℕ} (ht1 : 1 ≤ t)
+    (ht : (11 + 10 * r) * t ≤ W) (τ : κ × ι → Qb κ ι → Fin S)
+    (decS : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS σ))
+    {w : Finset (ExtLoc (Qb κ ι) (κ × ι) S T) → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ pcirc r S)
+    (ad : Finset (ExtLoc (Qb κ ι) (κ × ι) S T) → (ExtLoc (Qb κ ι) (κ × ι) S T → F2) → ℝ)
+    (had0 : ∀ ω x, 0 ≤ ad ω x) (had1 : ∀ ω, ∑ x, ad ω x = 1) :
+    ∑ ω, ∑ x, (if CircLogicalError (hgpHX H H) τ (stab H) decS (restrictTo ω x)
+        then w ω * ad ω x else 0) ≤
+      ((T : ℝ) + 1) * (2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
+  have hrow : ∀ j, hammingNorm ((hgpHX H H).row j) ≤ r + r := fun j =>
+    card_row_hgpHX_le hcn hrn j
+  have hcol : ∀ q, hammingNorm ((hgpHX H H).col q) ≤ r := fun q =>
+    card_nbr_hgpHX_le hcn hrn q
+  obtain ⟨hrate', hKp⟩ := extRate_le_pth hr hp0 hp
+  have hLS := isLocalStochastic_circuitFaults (hgpHX H H) τ hrow hcol hw had0 had1 hp0 hKp
+  rw [prob_circuit_logicalError_eq]
+  exact hgp_memory_threshold hr hkey hdist hcn hrn ht1 ht decS hdecS hLS fun _ => hrate'
+
 -- The location space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 1024 in
 /-- **A circuit-level threshold for the single-shot memory on hypergraph products of Gallager
@@ -109,20 +150,13 @@ theorem exists_hgp_circuit_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) 
           ((T : ℝ) + 1) * (2 * (Fintype.card (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
               ((Fin c × Fin b) × (Fin b × Fin r))) : ℝ) /
               (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
-  have hr : 1 ≤ r := by omega
-  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_memory_threshold hc121 hc hA
-  refine ⟨H, hcn, hrn, hrate, hdistX, hdist,
-    fun S t T ht1 ht τ decS hdecS w p hw hp0 hp ad had0 had1 => ?_⟩
-  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
-  have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
-  have hrow : ∀ j, hammingNorm ((hgpHX H H).row j) ≤ r + r := fun j =>
-    card_row_hgpHX_le hcn' hrn' j
-  have hcol : ∀ q, hammingNorm ((hgpHX H H).col q) ≤ r := fun q =>
-    card_nbr_hgpHX_le hcn' hrn' q
-  obtain ⟨hrate', hKp⟩ := extRate_le_pth hr hp0 hp
-  have hLS := isLocalStochastic_circuitFaults (hgpHX H H) τ hrow hcol hw had0 had1 hp0 hKp
-  rw [prob_circuit_logicalError_eq]
-  exact hmem t T ht1 ht decS hdecS _ _ hLS fun _ => hrate'
+  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
+    exists_gallager_uniq40 (b := b) hc121 hc hA
+  exact ⟨H, hcn, hrn, hrate, hdistX, hdist,
+    fun S t T ht1 ht τ decS hdecS w p hw hp0 hp ad had0 had1 =>
+      hgp_circuit_memory_threshold (by omega) (key40 hUA40 hUB40) hdist
+        (fun q => (hcn q).trans_le hc) (fun i => (hrn i).le) ht1 ht τ decS hdecS hw hp0 hp ad
+        had0 had1⟩
 
 /-! ### Composite faults (hook errors) -/
 
@@ -161,6 +195,42 @@ theorem compRate_le_pth {r S s K' : ℕ} (hr : 1 ≤ r) (hs : 1 ≤ s) (hK' : 1 
           field_simp
         rw [this, Real.rpow_one]
 
+-- The location space is a nested sum of products.
+set_option synthInstance.maxSize 1024 in
+/-- **The circuit-level threshold on the hypergraph product of one code under composite faults**
+(per code). Same hypotheses on `H` and conclusion as `hgp_circuit_memory_threshold`, for a
+physical circuit with locations `Λ` in which a fault at `λ` flips (as the adversary chooses) only
+the elementary locations `eff λ`, with `#(eff λ) ≤ s`, every elementary location in at most `K'`
+of them, and rate `p ≤ p_comp(r, S, s, K')`. -/
+theorem hgp_composite_memory_threshold {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
+    [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
+    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
+    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {S t T : ℕ} (ht1 : 1 ≤ t)
+    (ht : (11 + 10 * r) * t ≤ W) {s K' : ℕ} (hs1 : 1 ≤ s)
+    (hK1 : 1 ≤ K') (τ : κ × ι → Qb κ ι → Fin S)
+    (decS : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS σ))
+    (Λ : Type*) [Fintype Λ] [DecidableEq Λ] (eff : Λ → Finset (ExtLoc (Qb κ ι) (κ × ι) S T))
+    (hs : ∀ l, #(eff l) ≤ s) (hK : ∀ e, #(univ.filter fun l : Λ => e ∈ eff l) ≤ K')
+    {w : Finset Λ → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ pcomp r S s K')
+    (ad : Finset Λ → (ExtLoc (Qb κ ι) (κ × ι) S T → F2) → ℝ)
+    (had0 : ∀ ω x, 0 ≤ ad ω x) (had1 : ∀ ω, ∑ x, ad ω x = 1) :
+    ∑ ω, ∑ x, (if CircLogicalError (hgpHX H H) τ (stab H) decS
+        (restrictTo (ω.biUnion eff) x) then w ω * ad ω x else 0) ≤
+      ((T : ℝ) + 1) * (2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
+  have hrow : ∀ j, hammingNorm ((hgpHX H H).row j) ≤ r + r := fun j =>
+    card_row_hgpHX_le hcn hrn j
+  have hcol : ∀ q, hammingNorm ((hgpHX H H).col q) ≤ r := fun q =>
+    card_nbr_hgpHX_le hcn hrn q
+  obtain ⟨hrate', hKp⟩ := compRate_le_pth hr hs1 hK1 hp0 hp
+  have hLS := isLocalStochastic_compositeFaults (hgpHX H H) τ eff hrow hcol hs1 hs hK hw had0
+    had1 hp0 hKp
+  rw [prob_composite_logicalError_eq]
+  exact hgp_memory_threshold hr hkey hdist hcn hrn ht1 ht decS hdecS hLS fun _ => hrate'
+
 -- The location space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 1024 in
 /-- **A circuit-level threshold for the single-shot memory under composite faults** (hook errors
@@ -195,20 +265,12 @@ theorem exists_hgp_composite_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c
           ((T : ℝ) + 1) * (2 * (Fintype.card (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
               ((Fin c × Fin b) × (Fin b × Fin r))) : ℝ) /
               (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
-  have hr : 1 ≤ r := by omega
-  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_memory_threshold hc121 hc hA
-  refine ⟨H, hcn, hrn, hrate, hdistX, hdist,
-    fun S t T s K' ht1 ht hs1 hK1 τ decS hdecS Λ _ _ eff hs hK w p hw hp0 hp ad had0 had1 => ?_⟩
-  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
-  have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
-  have hrow : ∀ j, hammingNorm ((hgpHX H H).row j) ≤ r + r := fun j =>
-    card_row_hgpHX_le hcn' hrn' j
-  have hcol : ∀ q, hammingNorm ((hgpHX H H).col q) ≤ r := fun q =>
-    card_nbr_hgpHX_le hcn' hrn' q
-  obtain ⟨hrate', hKp⟩ := compRate_le_pth hr hs1 hK1 hp0 hp
-  have hLS := isLocalStochastic_compositeFaults (hgpHX H H) τ eff hrow hcol hs1 hs hK hw had0
-    had1 hp0 hKp
-  rw [prob_composite_logicalError_eq]
-  exact hmem t T ht1 ht decS hdecS _ _ hLS fun _ => hrate'
+  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
+    exists_gallager_uniq40 (b := b) hc121 hc hA
+  exact ⟨H, hcn, hrn, hrate, hdistX, hdist,
+    fun S t T s K' ht1 ht hs1 hK1 τ decS hdecS Λ _ _ eff hs hK w p hw hp0 hp ad had0 had1 =>
+      hgp_composite_memory_threshold (by omega) (key40 hUA40 hUB40) hdist
+        (fun q => (hcn q).trans_le hc) (fun i => (hrn i).le) ht1 ht hs1 hK1 τ decS hdecS Λ eff
+        hs hK hw hp0 hp ad had0 had1⟩
 
 end HGPSSF

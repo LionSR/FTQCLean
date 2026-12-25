@@ -496,7 +496,7 @@ theorem single_shot_rounds_gates [Finite ι] [DecidableRel (clusterGraph HX G).A
     {w : Finset (Fin T × (Q ⊕ κ)) → ℝ} {p : Fin T × (Q ⊕ κ) → ℝ} (h : IsLocalStochastic w p)
     {pQ pD q₀ q σ : ℝ} (hpQ0 : 0 ≤ pQ) (hpD0 : 0 ≤ pD)
     (hpQ : ∀ s x, p (s, .inl x) ≤ pQ) (hpD : ∀ s k, p (s, .inr k) ≤ pD)
-    (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1) (hr₀ : 2 * Real.exp 1 * (ΔG : ℝ) * q₀ < 1)
+    (hq₀0 : 0 ≤ q₀) (_hq₀1 : q₀ ≤ 1) (hr₀ : 2 * Real.exp 1 * (ΔG : ℝ) * q₀ < 1)
     (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hr : 2 * Real.exp 1 * (ΔG : ℝ) * q < 1)
     (hσ0 : 0 ≤ σ) (hσ1 : σ ≤ 1)
     (hρσ : 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q) ≤ σ ^ b)
@@ -575,9 +575,9 @@ theorem single_shot_rounds_gates [Finite ι] [DecidableRel (clusterGraph HX G).A
   rw [← sum_push_filter w (effG rep L s) fun B => ¬ NoFrac HX G ((1 + 2 * K) * (1 + Δ)) t B]
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => hlaw.nonneg _)
     (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G)
-      (M := (1 + 2 * K) * (1 + Δ))
+      (k := (1 + 2 * K) * (1 + Δ))
       (Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))) hΔG hΔG1 ht1 hlaw'
-      (pow_nonneg hq₀0 _) hq₀0 hq₀1 le_rfl hr₀)
+      hq₀0 le_rfl hr₀)
   intro B hB
   simp only [mem_filter, mem_univ, true_and, NoFrac, not_forall, not_lt] at hB ⊢
   obtain ⟨C, h1, h2, h3⟩ := hB

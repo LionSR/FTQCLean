@@ -107,10 +107,10 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- **A Hermitian Pauli operator without sign is transversal**: `herm v` is the tensor product
 of the single-qubit Hermitian Pauli matrices `i^{x_i z_i} X^{x_i} Z^{z_i}`. -/
 theorem piKron_siteHerm (v : Symp ι F2) :
-    Matrix.piKron (fun i => siteHerm (Symp.x v i) (Symp.z v i)) =
+    Matrix.piKronecker (fun i => siteHerm (Symp.x v i) (Symp.z v i)) =
       Pauli.toMatrix (Pauli.herm v) := by
   ext t s
-  rw [Matrix.piKron_apply, GenPauli.toMatrix_apply]
+  rw [Matrix.piKronecker_apply, GenPauli.toMatrix_apply]
   simp only [siteHerm, Matrix.of_apply]
   rw [Finset.prod_ite_zero]
   split_ifs with h1 h2 h2
@@ -127,7 +127,7 @@ theorem piKron_siteHerm (v : Symp ι F2) :
 `W_i` single-qubit Hermitian Pauli matrices, `W_i² = 1`. -/
 theorem exists_toMatrix_eq_sgn_smul_piKron {P : Pauli ι} (hP : P.IsHermitian) :
     ∃ f : F2, Pauli.toMatrix P = sgn f •
-      Matrix.piKron (fun i => siteHerm (Symp.x P.toSymp i) (Symp.z P.toSymp i)) := by
+      Matrix.piKronecker (fun i => siteHerm (Symp.x P.toSymp i) (Symp.z P.toSymp i)) := by
   rw [piKron_siteHerm]
   rcases Pauli.isHermitian_iff_eq_herm.1 hP with h | h
   · refine ⟨0, ?_⟩
@@ -155,8 +155,8 @@ theorem logProj_sgn_smul {L : Type} [DecidableEq L] (U : Matrix L L ℂ) (f b : 
 if `Z̄ = sgn f · ⨂ W_i`, then `⨂ W_i` acts on the encoder as `sgn f · zL`. -/
 theorem piKron_mul_encoderMatrix {S : StabCode ι} (L : S.LogicalFrame (Fin 1)) (z : L.ZeroState)
     {W : ι → Matrix F2 F2 ℂ} {f : F2}
-    (hf : Pauli.toMatrix (L.zbar 0) = sgn f • Matrix.piKron W) :
-    Matrix.piKron W * L.encoderMatrix z = L.encoderMatrix z * (sgn f • zL) := by
+    (hf : Pauli.toMatrix (L.zbar 0) = sgn f • Matrix.piKronecker W) :
+    Matrix.piKronecker W * L.encoderMatrix z = L.encoderMatrix z * (sgn f • zL) := by
   have h := L.toMatrix_toHom_mul_encoderMatrix z (Pauli.Z 0)
   rw [StabCode.LogicalFrame.toHom_Z, hf, Matrix.smul_mul, toMatrix_Z_fin1] at h
   rw [Matrix.mul_smul, ← h, smul_smul, sgn_mul_self, one_smul]
@@ -345,10 +345,10 @@ noncomputable def zW : ι → Matrix F2 F2 ℂ :=
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The logical `Z̄` of a frame is `±` the transversal operator `zW`. -/
-theorem exists_zbar_eq : ∃ f : F2, Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (zW F) :=
+theorem exists_zbar_eq : ∃ f : F2, Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKronecker (zW F) :=
   exists_toMatrix_eq_sgn_smul_piKron (F.toLogicalFrame.isHermitian_zbar 0)
 
-variable {f : F2} (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (zW F))
+variable {f : F2} (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKronecker (zW F))
 
 include hf in
 /-- **Lemma 13.5 for the logical `Z̄` of a stabilizer code**: every Kraus operator of the repeated
@@ -411,7 +411,7 @@ least weight of a code of distance at least `2 t + 1` (with `Z̄ = sgn f · ⨂ 
 of least weight of two blocks whose logical frame is that of `F` on each block. -/
 noncomputable def protocol [Finite κ'] (F : S.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState)
     (hMin : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1)) {f : F2}
-    (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (zW F))
+    (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKronecker (zW F))
     (F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin 1) κ') (z₂ : F₂.toLogicalFrame.ZeroState)
     (hMin₂ : F₂.IsMinWeight) (hF₂ : F₂.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 2)) :
     FTProtocol S.codeSpace t (Fin 1 → F2) where
@@ -450,7 +450,7 @@ noncomputable def protocol [Finite κ'] (F : S.Frame (Fin 1) κ) (z : F.toLogica
   storage := ⟨CSSProtocol.ErrBranch ι, fun b => b.E * FT.transversal1 (fun _ => 1),
     CSSProtocol.ErrBranch.s⟩
   storage_ft b := F.transversal1_isFTGate z hMin hd (fun _ => SteaneFTProtocol.one_unitary)
-    (by rw [FT.transversal1, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]) b.hE
+    (by rw [FT.transversal1, Matrix.piKronecker_one, Matrix.one_mul, Matrix.mul_one]) b.hE
   ec := ⟨KnillBranch S, KnillBranch.op, fun b => b.Φ.card⟩
   ec_ft b := b.isFTEC F z hMin hd
   switch := none
@@ -517,7 +517,7 @@ theorem nonempty_branches (S : StabCode ι) {κ κ' : Type}
       fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩,
     ⟨⟨0, 0, ∅, fun _ => 1, ⟨fun l hl => absurd hl (Finset.notMem_empty l),
       fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩,
-    ⟨⟨1, 0, one_mem_siteErrors 0⟩⟩⟩
+    ⟨⟨1, 0, ManyBody.one_mem_weightAtMostOperators 0⟩⟩⟩
 
 omit [DecidableEq ι] in
 /-- **Every stabilizer code with one logical qubit has a frame of least weight** with the logical
@@ -538,7 +538,7 @@ teleported `CNOT` between two blocks, Knill EC) is defined. -/
 theorem exists_protocol (S : StabCode ι) (hk : S.numLogical = 1) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) :
     ∃ (F : S.Frame (Fin 1) (Fin S.rank)) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
-      (f : F2) (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (zW F))
+      (f : F2) (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKronecker (zW F))
       (F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin 1) (Fin (S.blockPower (Fin 2)).rank))
       (z₂ : F₂.toLogicalFrame.ZeroState) (hMin₂ : F₂.IsMinWeight)
       (hF₂ : F₂.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 2)),
@@ -593,11 +593,12 @@ error `E` on at most `r` sites with `r + ∑_{j < n} s j ≤ t`, `M_{n-1} ⋯ M_
 G enc P_{n-1} ⋯ P_0` with an error `G` on at most `r + ∑_{j < n} s j` sites. -/
 theorem seqProd_mul_enc {M : ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ} {P : ℕ → Matrix L L ℂ}
     {s : ℕ → ℕ} {n : ℕ}
-    (hM : ∀ j < n, ∀ r, r + s j ≤ t → ∀ E ∈ siteErrors X r,
-      ∃ G ∈ siteErrors X (r + s j), M j * E * D.enc.toMatrix = G * D.enc.toMatrix * P j)
+    (hM : ∀ j < n, ∀ r, r + s j ≤ t → ∀ E ∈ ManyBody.weightAtMostOperators X r,
+      ∃ G ∈ ManyBody.weightAtMostOperators X (r + s j), M j * E * D.enc.toMatrix = G *
+          D.enc.toMatrix * P j)
     {r : ℕ} (hr : r + ∑ j ∈ range n, s j ≤ t) {E : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hE : E ∈ siteErrors X r) :
-    ∃ G ∈ siteErrors X (r + ∑ j ∈ range n, s j),
+    (hE : E ∈ ManyBody.weightAtMostOperators X r) :
+    ∃ G ∈ ManyBody.weightAtMostOperators X (r + ∑ j ∈ range n, s j),
       seqProd M n * E * D.enc.toMatrix = G * D.enc.toMatrix * seqProd P n := by
   induction n with
   | zero => exact ⟨E, by simpa using hE, by simp [seqProd]⟩
@@ -620,8 +621,9 @@ theorem seqProd_mul_enc {M : ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ} {P : 
 branches satisfies the MCP for it, with the total number of faults. -/
 theorem seqProd_isFTMeas [Nonempty L] {M : ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ}
     {P : ℕ → Matrix L L ℂ} {s : ℕ → ℕ} {n : ℕ}
-    (hM : ∀ j < n, ∀ r, r + s j ≤ t → ∀ E ∈ siteErrors X r,
-      ∃ G ∈ siteErrors X (r + s j), M j * E * D.enc.toMatrix = G * D.enc.toMatrix * P j)
+    (hM : ∀ j < n, ∀ r, r + s j ≤ t → ∀ E ∈ ManyBody.weightAtMostOperators X r,
+      ∃ G ∈ ManyBody.weightAtMostOperators X (r + s j), M j * E * D.enc.toMatrix = G *
+          D.enc.toMatrix * P j)
     (hP : seqProd P n * seqProd P n = seqProd P n) :
     D.IsFTMeas (seqProd P n) (seqProd M n) (∑ j ∈ range n, s j) := by
   intro r hr
@@ -635,8 +637,9 @@ if `P_{n-1} ⋯ P_0` maps every logical state into `ℂ v`, the output is a faul
 preparation of `v` (Definitions 10.13–10.14) with the total number of faults. -/
 theorem seqProd_isFTPrep {M : ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ} {P : ℕ → Matrix L L ℂ}
     {s : ℕ → ℕ} {n : ℕ}
-    (hM : ∀ j < n, ∀ r, r + s j ≤ t → ∀ E ∈ siteErrors X r,
-      ∃ G ∈ siteErrors X (r + s j), M j * E * D.enc.toMatrix = G * D.enc.toMatrix * P j)
+    (hM : ∀ j < n, ∀ r, r + s j ≤ t → ∀ E ∈ ManyBody.weightAtMostOperators X r,
+      ∃ G ∈ ManyBody.weightAtMostOperators X (r + s j), M j * E * D.enc.toMatrix = G *
+          D.enc.toMatrix * P j)
     {B₀ : Matrix (∀ i, X i) (∀ i, X i) ℂ} {f₀ : ℕ} (hB₀ : D.IsFTEC B₀ f₀) {v : L → ℂ}
     (hv : ∀ y, ∃ a : ℂ, seqProd P n *ᵥ y = a • v) (ψ : (∀ i, X i) → ℂ) :
     D.IsFTPrep v (seqProd M n *ᵥ (B₀ *ᵥ ψ)) (f₀ + ∑ j ∈ range n, s j) :=
@@ -671,12 +674,13 @@ theorem IsLogicalInvolution.repProd_mul_enc_le [Nonempty L]
     (hA : ∀ i ≤ 2 * t, IsCliffRound U (sA i) (oA i) (A i))
     (hB : ∀ j < 2 * t, D.IsFTEC (B j) (sB j)) (r : ℕ)
     (hr : r + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j) ≤ t)
-    (E : Matrix (∀ i, X i) (∀ i, X i) ℂ) (hE : E ∈ siteErrors X r) :
-    ∃ G ∈ siteErrors X (r + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j)),
+    (E : Matrix (∀ i, X i) (∀ i, X i) ℂ) (hE : E ∈ ManyBody.weightAtMostOperators X r) :
+    ∃ G ∈ ManyBody.weightAtMostOperators X (r + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 *
+        t), sB j)),
       repProd A B (2 * t) * E * D.enc.toMatrix =
         G * D.enc.toMatrix * logProj Ubar (majority (2 * t + 1) oA) := by
   obtain ⟨G, hG, hY⟩ := hU.repProd_mul_enc hA hB hr hE
-  exact ⟨G, siteErrors_mono (roundInput_le r t) hG, hY⟩
+  exact ⟨G, ManyBody.weightAtMostOperators_mono (roundInput_le r t) hG, hY⟩
 
 end Chain
 
@@ -696,8 +700,8 @@ variable {ι lam : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableE
 `Z̄_j = sgn f · ⨂ W_i`, then `⨂ W_i` acts on the encoder as `sgn f · Z_j`. -/
 theorem piKron_mul_encoderMatrix {S : StabCode ι} (L : S.LogicalFrame lam) (z : L.ZeroState)
     (j : lam) {W : ι → Matrix F2 F2 ℂ} {f : F2}
-    (hf : Pauli.toMatrix (L.zbar j) = sgn f • Matrix.piKron W) :
-    Matrix.piKron W * L.encoderMatrix z =
+    (hf : Pauli.toMatrix (L.zbar j) = sgn f • Matrix.piKronecker W) :
+    Matrix.piKronecker W * L.encoderMatrix z =
       L.encoderMatrix z * (sgn f • Pauli.toMatrix (Pauli.Z j)) := by
   have h := L.toMatrix_toHom_mul_encoderMatrix z (Pauli.Z j)
   rw [StabCode.LogicalFrame.toHom_Z, hf, Matrix.smul_mul] at h
@@ -954,13 +958,14 @@ noncomputable def zWj (j : Fin k) : ι → Matrix F2 F2 ℂ :=
 omit [Fintype κ] [DecidableEq κ] in
 /-- Every logical `Z̄_j` of a frame is `±` the transversal operator `zWj`. -/
 theorem exists_zbar_eq :
-    ∃ f : Fin k → F2, ∀ j, Pauli.toMatrix (F.zbar j) = sgn (f j) • Matrix.piKron (zWj F j) := by
+    ∃ f : Fin k → F2, ∀ j, Pauli.toMatrix (F.zbar j) = sgn (f j) • Matrix.piKronecker (zWj F j) :=
+        by
   choose f hf using fun j =>
     exists_toMatrix_eq_sgn_smul_piKron (F.toLogicalFrame.isHermitian_zbar j)
   exact ⟨f, hf⟩
 
 variable [NeZero k] {f : Fin k → F2}
-  (hf : ∀ j, Pauli.toMatrix (F.zbar j) = sgn (f j) • Matrix.piKron (zWj F j))
+  (hf : ∀ j, Pauli.toMatrix (F.zbar j) = sgn (f j) • Matrix.piKronecker (zWj F j))
 
 /-- The transversal operators measured at the steps of the sequential measurement. -/
 noncomputable def zWs (m : ℕ) : ι → Matrix F2 F2 ℂ := zWj F (qIdx k m)
@@ -971,8 +976,8 @@ measurement of `Z̄_{m mod k}`, with the output error bounded by the input weigh
 of the step. -/
 theorem MeasBranch.step_mul_enc (b : MeasBranch S) (m : ℕ) (r : ℕ)
     (hr : r + b.stepFaults t m ≤ t) (E : Matrix (ι → F2) (ι → F2) ℂ)
-    (hE : E ∈ siteErrors (fun _ : ι => F2) r) :
-    ∃ G ∈ siteErrors (fun _ : ι => F2) (r + b.stepFaults t m),
+    (hE : E ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) r) :
+    ∃ G ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) (r + b.stepFaults t m),
       b.step t (zWs F) m * E * (F.toIdealDecoder z hMin hd).enc.toMatrix =
         G * (F.toIdealDecoder z hMin hd).enc.toMatrix *
           logProj (Pauli.toMatrix (Pauli.Z (qIdx k m) : Pauli (Fin k)))
@@ -1068,7 +1073,7 @@ inside a block by Clifford teleportation; `T_j` by magic-state injection; the `C
 logical qubits of two blocks by Clifford teleportation on the code of two blocks; Knill EC. -/
 noncomputable def protocol [Finite κ'] (F : S.Frame (Fin k) κ) (z : F.toLogicalFrame.ZeroState)
     (hMin : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1)) {f : Fin k → F2}
-    (hf : ∀ j, Pauli.toMatrix (F.zbar j) = sgn (f j) • Matrix.piKron (zWj F j))
+    (hf : ∀ j, Pauli.toMatrix (F.zbar j) = sgn (f j) • Matrix.piKronecker (zWj F j))
     (F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin k) κ') (z₂ : F₂.toLogicalFrame.ZeroState)
     (hMin₂ : F₂.IsMinWeight) (hF₂ : F₂.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 2)) :
     FTProtocol S.codeSpace t (Fin k → F2) where
@@ -1109,7 +1114,7 @@ noncomputable def protocol [Finite κ'] (F : S.Frame (Fin k) κ) (z : F.toLogica
   storage := ⟨CSSProtocol.ErrBranch ι, fun b => b.E * FT.transversal1 (fun _ => 1),
     CSSProtocol.ErrBranch.s⟩
   storage_ft b := F.transversal1_isFTGate z hMin hd (fun _ => SteaneFTProtocol.one_unitary)
-    (by rw [FT.transversal1, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]) b.hE
+    (by rw [FT.transversal1, Matrix.piKronecker_one, Matrix.one_mul, Matrix.mul_one]) b.hE
   ec := ⟨KnillBranch S, KnillBranch.op, fun b => b.Φ.card⟩
   ec_ft b := knill_isFTEC F z hMin hd b
   switch := none
@@ -1165,7 +1170,7 @@ theorem nonempty_branches (S : StabCode ι) {k : ℕ} [NeZero k] {κ κ' : Type}
       fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩,
     ⟨⟨0, 0, ∅, fun _ => 1, ⟨fun l hl => absurd hl (Finset.notMem_empty l),
       fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩,
-    ⟨⟨1, 0, one_mem_siteErrors 0⟩⟩⟩
+    ⟨⟨1, 0, ManyBody.one_mem_weightAtMostOperators 0⟩⟩⟩
 
 omit [DecidableEq ι] in
 /-- **Every stabilizer code with `k` logical qubits has a frame of least weight** with the
@@ -1185,7 +1190,8 @@ protocol `protocol` is defined. -/
 theorem exists_protocol (S : StabCode ι) {k : ℕ} [NeZero k] (hk : S.numLogical = k) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) :
     ∃ (F : S.Frame (Fin k) (Fin S.rank)) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
-      (f : Fin k → F2) (hf : ∀ j, Pauli.toMatrix (F.zbar j) = sgn (f j) • Matrix.piKron (zWj F j))
+      (f : Fin k → F2) (hf : ∀ j, Pauli.toMatrix (F.zbar j) = sgn (f j) • Matrix.piKronecker (zWj F
+          j))
       (F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin k) (Fin (S.blockPower (Fin 2)).rank))
       (z₂ : F₂.toLogicalFrame.ZeroState) (hMin₂ : F₂.IsMinWeight)
       (hF₂ : F₂.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 2)),

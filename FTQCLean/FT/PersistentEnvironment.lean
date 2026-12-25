@@ -237,7 +237,7 @@ with an arbitrary operator on the environment (its free evolution). -/
 def interactions (Φ : Finset (Fin n)) (i : Fin n) :
     Submodule ℂ (Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ) :=
   Submodule.span ℂ {M | ∃ (A : Matrix (Q → F2) (Q → F2) ℂ) (V : Matrix E E ℂ),
-    (i ∈ Φ → A.IsSupportedOn (C.supp i)) ∧ (i ∉ Φ → A = 1) ∧ M = A ⊗ₖ V}
+    (i ∈ Φ → ManyBody.IsSupportedOn A (C.supp i)) ∧ (i ∉ Φ → A = 1) ∧ M = A ⊗ₖ V}
 
 /-- **Theorem 10.3 (Gottesman, p. 171), operator form.** Let a fault-tolerance property be a
 subspace `Sp` of operators of the gadget (each property of Definitions 10.13–10.18 is one,
@@ -253,7 +253,7 @@ theorem envBlock_mem_of_forall_pauli {Sp : Submodule ℂ (Matrix Y X ℂ)} {Φ :
     (e e' : E) : envBlock (C.envEval U) e e' ∈ Sp := by
   refine ((envBlockLM e e').compMultilinearMap C.envEval).mem_of_forall_mem_span Sp
     (fun i => {M | ∃ (A : Matrix (Q → F2) (Q → F2) ℂ) (V : Matrix E E ℂ),
-      (i ∈ Φ → A.IsSupportedOn (C.supp i)) ∧ (i ∉ Φ → A = 1) ∧ M = A ⊗ₖ V})
+      (i ∈ Φ → ManyBody.IsSupportedOn A (C.supp i)) ∧ (i ∉ Φ → A = 1) ∧ M = A ⊗ₖ V})
     (fun M hM => ?_) U hU
   choose A V hA₁ hA₂ hM using hM
   have hMeq : M = fun i => A i ⊗ₖ V i := funext hM
@@ -346,7 +346,7 @@ theorem envCoeff_sum (V : Symp Q F2 → Matrix E E ℂ) (v : Symp Q F2) :
 
 /-- The trace of `σ_v A` vanishes when `A` acts on the qubits `T` and `σ_v` does not. -/
 theorem trace_sigma_mul_eq_zero {T : Finset Q} {A : Matrix (Q → F2) (Q → F2) ℂ}
-    (hA : A.IsSupportedOn T) {v : Symp Q F2} (hv : ¬ Symp.support v ⊆ T) :
+    (hA : ManyBody.IsSupportedOn A T) {v : Symp Q F2} (hv : ¬ Symp.support v ⊆ T) :
     (sigma v * A).trace = 0 := by
   have hspan := LocGadget.isSupportedOn_mem_span_pauli hA
   refine Submodule.span_induction (p := fun A _ => (sigma v * A).trace = 0) ?_ ?_ ?_ ?_ hspan
@@ -366,7 +366,7 @@ theorem trace_sigma_mul_eq_zero {T : Finset Q} {A : Matrix (Q → F2) (Q → F2)
 /-- The interactions on the qubits `T`: linear combinations of `A ⊗ V` with `A` acting on `T`. -/
 def interactionsOn (T : Finset Q) : Submodule ℂ (Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ) :=
   Submodule.span ℂ {M | ∃ (A : Matrix (Q → F2) (Q → F2) ℂ) (V : Matrix E E ℂ),
-    A.IsSupportedOn T ∧ M = A ⊗ₖ V}
+    ManyBody.IsSupportedOn A T ∧ M = A ⊗ₖ V}
 
 /-- **Eq. (10.25) with the support of the location**: an interaction of the environment with the
 qubits `T` of a location is `∑ σ_v ⊗ V_v` over the Pauli operators `σ_v` acting on `T` only. -/

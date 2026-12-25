@@ -90,12 +90,13 @@ theorem IsLogicalInvolution.repProd_mul_enc' [Nonempty L] {U : Matrix (∀ i, X 
     (hA : ∀ i ≤ 2 * t, IsCliffRound U (sA i) (oA i) (A i))
     (hB : ∀ j < 2 * t, D.IsFTEC (B j) (sB j))
     (hrs : r + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j) ≤ t)
-    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X r) :
-    ∃ G ∈ siteErrors X (r + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j)),
+    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ ManyBody.weightAtMostOperators X r) :
+    ∃ G ∈ ManyBody.weightAtMostOperators X (r + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 *
+        t), sB j)),
       repProd A B (2 * t) * E * D.enc.toMatrix =
         G * D.enc.toMatrix * logProj Ubar (majority (2 * t + 1) oA) := by
   obtain ⟨G, hG, hY⟩ := hU.repProd_mul_enc hA hB hrs hE
-  refine ⟨G, siteErrors_mono ?_ hG, hY⟩
+  refine ⟨G, ManyBody.weightAtMostOperators_mono ?_ hG, hY⟩
   have hsA : sA (2 * t) ≤ ∑ i ∈ range (2 * t + 1), sA i :=
     Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
   rcases Nat.eq_zero_or_pos t with ht | ht
@@ -117,7 +118,8 @@ every corrupted encoder `E enc` (`E` on at most `f₀` sites) to a corrupted enc
 (Definitions 10.13–10.14) with `f₀ + s` faults. -/
 theorem isFTPrep_of_forall_mul_enc {K : Matrix (∀ i, X i) (∀ i, X i) ℂ}
     {P : Matrix L L ℂ} {s f₀ : ℕ}
-    (hK : f₀ + s ≤ t → ∀ E ∈ siteErrors X f₀, ∃ G ∈ siteErrors X (f₀ + s),
+    (hK : f₀ + s ≤ t → ∀ E ∈ ManyBody.weightAtMostOperators X f₀, ∃ G ∈
+        ManyBody.weightAtMostOperators X (f₀ + s),
       K * E * D.enc.toMatrix = G * D.enc.toMatrix * P)
     {v : L → ℂ} (hv : ∀ y, ∃ a : ℂ, P *ᵥ y = a • v) {B₀ : Matrix (∀ i, X i) (∀ i, X i) ℂ}
     (hB₀ : D.IsFTEC B₀ f₀) (ψ : (∀ i, X i) → ℂ) :
@@ -183,8 +185,8 @@ theorem measBlocks_mul_enc [Nonempty L] {U : ℕ → Matrix (∀ i, X i) (∀ i,
     (hA : ∀ a < k, ∀ i ≤ 2 * t, IsCliffRound (U a) (sA a i) (oA a i) (A a i))
     (hB : ∀ a < k, ∀ j < 2 * t, D.IsFTEC (B a j) (sB a j)) {r : ℕ}
     (hrs : r + blockFaults sA sB t k ≤ t) {E : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hE : E ∈ siteErrors X r) :
-    ∃ G ∈ siteErrors X (r + blockFaults sA sB t k),
+    (hE : E ∈ ManyBody.weightAtMostOperators X r) :
+    ∃ G ∈ ManyBody.weightAtMostOperators X (r + blockFaults sA sB t k),
       measBlocks A B t k * E * D.enc.toMatrix = G * D.enc.toMatrix * blockProj oA Ubar t k := by
   induction k with
   | zero =>
@@ -328,7 +330,7 @@ theorem StabCode.Frame.catBlocks_isFTPrep {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t k : ℕ}
     (hd : S.DistGE (2 * t + 1)) {W : ℕ → ι → Matrix F2 F2 ℂ} (hW : ∀ a i, W a i * W a i = 1)
     {Ubar : ℕ → Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : ∀ a, Matrix.piKron (W a) * F.encoderMatrix z = F.encoderMatrix z * Ubar a)
+    (hU : ∀ a, Matrix.piKronecker (W a) * F.encoderMatrix z = F.encoderMatrix z * Ubar a)
     {γ : ℕ → ℕ → (ι → F2) → ℂ} {sc : ℕ → ℕ → ℕ}
     (hγ : ∀ a i, γ a i ∈ filterSpace (X := fun _ : ι => F2) (catCode ι) (sc a i))
     {T T' : ℕ → ℕ → Finset ι} {G : ℕ → ℕ → ι → Matrix (F2 × F2) (F2 × F2) ℂ}
@@ -357,7 +359,7 @@ theorem StabCode.Frame.catBlocks_correct_isFTPrep {S : StabCode ι} (F : S.Frame
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t k : ℕ}
     (hd : S.DistGE (2 * t + 1)) {W : ℕ → ι → Matrix F2 F2 ℂ} (hW : ∀ a i, W a i * W a i = 1)
     {Ubar : ℕ → Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : ∀ a, Matrix.piKron (W a) * F.encoderMatrix z = F.encoderMatrix z * Ubar a)
+    (hU : ∀ a, Matrix.piKronecker (W a) * F.encoderMatrix z = F.encoderMatrix z * Ubar a)
     {γ : ℕ → ℕ → (ι → F2) → ℂ} {sc : ℕ → ℕ → ℕ}
     (hγ : ∀ a i, γ a i ∈ filterSpace (X := fun _ : ι => F2) (catCode ι) (sc a i))
     {T T' : ℕ → ℕ → Finset ι} {G : ℕ → ℕ → ι → Matrix (F2 × F2) (F2 × F2) ℂ}
@@ -493,15 +495,15 @@ variable (hZ : F.zbar 0 = Steane713.logicalZ) (hX : F.xbar 0 = Steane713.logical
 omit [Fintype κ] [DecidableEq κ] in
 include hZ hX in
 /-- The transversal `X^⊗7` is the logical `X̄` of the Steane code. -/
-theorem hU_xOne : Matrix.piKron (fun _ : Fin 7 => xOne) * F.encoderMatrix z =
+theorem hU_xOne : Matrix.piKronecker (fun _ : Fin 7 => xOne) * F.encoderMatrix z =
     F.encoderMatrix z * xL := by
   have hh := hU_hadOne (z := z) hZ hX
   have hz := hU_zOne (z := z) hZ hX
   rw [FT.transversal1] at hh
-  have hsplit : Matrix.piKron (fun _ : Fin 7 => xOne) =
-      Matrix.piKron (fun _ : Fin 7 => hadOne) * Matrix.piKron (fun _ : Fin 7 => zOne) *
-        Matrix.piKron (fun _ : Fin 7 => hadOne) := by
-    simp only [Matrix.piKron_mul, hadOne_zOne_hadOne]
+  have hsplit : Matrix.piKronecker (fun _ : Fin 7 => xOne) =
+      Matrix.piKronecker (fun _ : Fin 7 => hadOne) * Matrix.piKronecker (fun _ : Fin 7 => zOne) *
+        Matrix.piKronecker (fun _ : Fin 7 => hadOne) := by
+    simp only [Matrix.piKronecker_mul, hadOne_zOne_hadOne]
   rw [hsplit, Matrix.mul_assoc, hh, ← Matrix.mul_assoc, Matrix.mul_assoc _ _ (F.encoderMatrix z),
     hz, ← Matrix.mul_assoc, hh]
   simp only [xL, Matrix.mul_assoc]
@@ -510,7 +512,7 @@ omit [Fintype κ] [DecidableEq κ] in
 include hZ hX in
 /-- **The transversal `W^⊗7`, `W = e^{iπ/4} S† X`, is the logical `T̄ X̄ T̄†` of the Steane
 code**, a logical involution whose `+1` eigenvector is the magic state `T|+⟩`. -/
-theorem hU_wOne : Matrix.piKron (fun _ : Fin 7 => wOne) * F.encoderMatrix z =
+theorem hU_wOne : Matrix.piKronecker (fun _ : Fin 7 => wOne) * F.encoderMatrix z =
     F.encoderMatrix z * tBar := by
   have hp := transversal1_phOne_mul_encoderMatrix (z := z) hZ hX (c := -Complex.I)
     (by rw [neg_pow, Complex.I_pow_four]; norm_num)
@@ -518,12 +520,12 @@ theorem hU_wOne : Matrix.piKron (fun _ : Fin 7 => wOne) * F.encoderMatrix z =
   rw [show (-Complex.I) ^ 3 = Complex.I by rw [neg_pow, hI3]; ring] at hp
   rw [FT.transversal1] at hp
   have hx := hU_xOne (z := z) hZ hX
-  have hsplit : Matrix.piKron (fun _ : Fin 7 => wOne) = omega8 ^ 7 •
-      (Matrix.piKron (fun _ : Fin 7 => phOne (-Complex.I)) *
-        Matrix.piKron (fun _ : Fin 7 => xOne)) := by
-    rw [Matrix.piKron_mul]
+  have hsplit : Matrix.piKronecker (fun _ : Fin 7 => wOne) = omega8 ^ 7 •
+      (Matrix.piKronecker (fun _ : Fin 7 => phOne (-Complex.I)) *
+        Matrix.piKronecker (fun _ : Fin 7 => xOne)) := by
+    rw [Matrix.piKronecker_mul]
     ext a b
-    simp [wOne, Matrix.piKron_apply, Finset.prod_mul_distrib]
+    simp [wOne, Matrix.piKronecker_apply, Finset.prod_mul_distrib]
   rw [hsplit, Matrix.smul_mul, Matrix.mul_assoc, hx, ← Matrix.mul_assoc, hp, tBar,
     Matrix.mul_smul, Matrix.mul_assoc]
 
@@ -545,7 +547,8 @@ theorem tPlus_isFTPrep (cb : ℕ → VerCat 6) {T T' : ℕ → Finset (Fin 7)}
     (hB : ∀ j < 2, (F.toIdealDecoder z hMin steane_distGE).IsFTEC (B j) (sB j))
     {B₀ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} {f₀ : ℕ}
     (hB₀ : (F.toIdealDecoder z hMin steane_distGE).IsFTEC B₀ f₀)
-    {E : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} {s : ℕ} (hE : E ∈ siteErrors (fun _ : Fin 7 => F2) s)
+    {E : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} {s : ℕ} (hE : E ∈ ManyBody.weightAtMostOperators (fun _
+        : Fin 7 => F2) s)
     (ψ : (Fin 7 → F2) → ℂ) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep tPlus
       ((E * FT.transversal1 (fun _ => phOne (sgn (majority (2 * 1 + 1) fun i => ∑ j, mm i j)))) *ᵥ

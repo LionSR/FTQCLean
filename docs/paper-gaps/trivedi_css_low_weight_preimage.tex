@@ -1,0 +1,36 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Decoders for CSS correction}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Part~2, \S2.3 assumes that every syndrome $s$ of $H_Z$ has a preimage
+$\tilde e$ with $2|\tilde e|\le d_Z$. A syndrome need not be the syndrome of any
+word when $H_Z$ does not have full rank, nor of a light word.
+
+\section{The statement formalized}
+The proof of Theorem~2.4 only uses $|\tilde e_X + e_X| < d_Z^\perp$, which
+holds as soon as the decoder returns a word with the same syndrome as the
+error and no heavier than it, as a minimum-weight decoder does. The theorem
+is stated with that hypothesis on the decoders.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{CSSCode.exists_toMatrix_mulVec_eq_of_two_mul_lt}.
+
+\begin{thebibliography}{1}
+\bibitem{T26}
+R. Trivedi.
+\emph{NAT3045: Quantum error correction and fault tolerance}.
+Course notes, Summer 2026 (local copy: \texttt{References/Trivedi/NAT3045-2026}).
+\end{thebibliography}
+\end{document}

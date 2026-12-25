@@ -447,7 +447,8 @@ variable [Fintype J] [Nonempty A] {u : Net G J A B}
 theorem translated_error [Fintype O] [DecidableEq O] (hg : G.Bounded k) (hn : u.Numbered)
     (ht : L.Fits t w) (ha : L.Approximates (perGate k u.events.length ε)) (he : 0 < ε)
     (b : Wire A Q) (f : Wire B Q → O) :
-    statDist ((chosenRun (L.expand (first G J x A)) x b (L.expand (rest x u))).expected f)
+    totalVariationDistance ((chosenRun (L.expand (first G J x A)) x b (L.expand (rest x
+        u))).expected f)
       (Entrance.expected u b f) ≤ ε / 2 := by
   let v := chosenRun (first G J x A) x b (rest x u)
   have hc : Diamond ((L.expand v).ideal.map - v.ideal.map) ε :=
@@ -525,7 +526,7 @@ theorem LaidOut.guarantee (hz : Z.Ready h)
   have hh := layout_report P R u p W.blank h.range (clocked_arity h.universal) hz.2 ho ht'
     ha Z.device b y f hc
   refine hh.transfer (δ := 0) ?_ ?_
-  · simp [statDist]
+  · simp [totalVariationDistance]
   rw [add_zero]
   exact amount_at_depth _ _ _ he
 

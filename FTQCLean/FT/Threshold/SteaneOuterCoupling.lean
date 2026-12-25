@@ -24,7 +24,7 @@ def prodKet (a b : Vector) : JointVector := fun u => a u.1 * b u.2
 def weave (u : JointWords) (j : Wire) := pack (u.1 j) (u.2 j)
 
 noncomputable def pairRows (p : Wire → Gate.ideal.circuit.Index) : Matrix JointWords JointWords ℂ :=
-  (piKron fun j => reindex (Gate.ideal.circuit.kraus KrausGate.ev (p j))).submatrix weave weave
+  (piKronecker fun j => reindex (Gate.ideal.circuit.kraus KrausGate.ev (p j))).submatrix weave weave
 
 theorem pair_rows (p : Wire → Gate.ideal.circuit.Index) (d : JointVector) (x y : Words) :
     (pairRows p *ᵥ d) (x,y) = d (x,y+x) := by
@@ -42,7 +42,8 @@ theorem pair_rows (p : Wire → Gate.ideal.circuit.Index) (d : JointVector) (x y
       · rintro ⟨rfl,rfl⟩; rfl
     simpa [Pi.single_apply,eq] using h
   have entry (w : JointWords) : pairRows p (x,y) w = if w = (x,y+x) then 1 else 0 := by
-    simp only [pairRows,submatrix_apply,piKron_apply,weave,col,Fintype.prod_ite_zero,prod_const_one]
+    simp only
+        [pairRows,submatrix_apply,piKronecker_apply,weave,col,Fintype.prod_ite_zero,prod_const_one]
     have eq : (∀ j, w.1 j = x j ∧ w.2 j = y j+x j) ↔ w = (x,y+x) :=
       ⟨fun h => Prod.ext (funext fun j => (h j).1) (funext fun j => (h j).2),
         fun h j => ⟨congrFun (congrArg Prod.fst h) j,congrFun (congrArg Prod.snd h) j⟩⟩

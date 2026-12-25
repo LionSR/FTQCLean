@@ -93,7 +93,8 @@ theorem exists_level_statDist_le_and_overheads_le_of_inside [Finite K]
     (hW : 1 ≤ W) (hD : 1 ≤ D) (σ : ∀ k, Sim (S (k + 1)) (S k) W D)
     {x : K → ℝ} (hx : 0 ≤ x) (hin : InsideThresholdSurface F x) :
     ∃ l₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ l : ℕ,
-      (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ x (kind l L)) → statDist ν.out (N 0).ideal ≤ ε) ∧
+      (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ x (kind l L)) → totalVariationDistance ν.out (N
+          0).ideal ≤ ε) ∧
       let X := max 1 (Real.log (Fintype.card (Loc 0) / (c * ε)) / Real.log (1 / (c * p)))
       (Fintype.card (Loc l) : ℝ) ≤ B ^ l₀ * (B * X ^ Real.logb 2 B) * Fintype.card (Loc 0) ∧
       ((S l).qubitCount : ℝ) ≤ W ^ l₀ * (W * X ^ Real.logb 2 W) * (S 0).qubitCount ∧

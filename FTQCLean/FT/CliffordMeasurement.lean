@@ -273,10 +273,10 @@ variable {r : ℕ} [NeZero r] {κ : Type*} [Fintype κ] [DecidableEq κ] {Q : κ
 
 /-- The transversal implementation of a power: `⨂_a W_a^k = (⨂_a W_a)^k`. -/
 theorem piKron_pow (W : ∀ a, Matrix (Q a) (Q a) ℂ) (k : ℕ) :
-    Matrix.piKron (fun a => W a ^ k) = Matrix.piKron W ^ k := by
+    Matrix.piKronecker (fun a => W a ^ k) = Matrix.piKronecker W ^ k := by
   induction k with
-  | zero => simp only [pow_zero]; exact Matrix.piKron_one
-  | succ k ih => rw [pow_succ, ← ih, Matrix.piKron_mul]; simp only [pow_succ]
+  | zero => simp only [pow_zero]; exact Matrix.piKronecker_one
+  | succ k ih => rw [pow_succ, ← ih, Matrix.piKronecker_mul]; simp only [pow_succ]
 
 /-- **The qudit cat state** `∑_b |b b … b⟩` (unnormalized) next to the data `ψ`. -/
 noncomputable def catInit (ψ : (∀ a, Q a) → ℂ) : (κ → ZMod r) × (∀ a, Q a) → ℂ :=
@@ -286,7 +286,7 @@ noncomputable def catInit (ψ : (∀ a, Q a) → ℂ) : (κ → ZMod r) × (∀ 
 block, all at once: on the cat basis state `c` they apply `⨂_a W_a^{c_a}`. -/
 noncomputable def ctrlW (W : ∀ a, Matrix (Q a) (Q a) ℂ) :
     Matrix ((κ → ZMod r) × (∀ a, Q a)) ((κ → ZMod r) × (∀ a, Q a)) ℂ :=
-  Matrix.of fun p q => if p.1 = q.1 then Matrix.piKron (fun a => zpowMod (W a) (p.1 a)) p.2 q.2
+  Matrix.of fun p q => if p.1 = q.1 then Matrix.piKronecker (fun a => zpowMod (W a) (p.1 a)) p.2 q.2
     else 0
 
 /-- The (unnormalized) inverse quantum Fourier transform of one qudit:
@@ -296,7 +296,7 @@ noncomputable def qftInv : Matrix (ZMod r) (ZMod r) ℂ :=
 
 /-- The transversal inverse Fourier transform of the cat register. -/
 noncomputable def qftAll : Matrix (κ → ZMod r) (κ → ZMod r) ℂ :=
-  Matrix.piKron fun _ : κ => (qftInv : Matrix (ZMod r) (ZMod r) ℂ)
+  Matrix.piKronecker fun _ : κ => (qftInv : Matrix (ZMod r) (ZMod r) ℂ)
 
 /-- **The state before the final measurement** of the cat qudits: the cat state, the gates
 `C−W_a`, and the transversal inverse Fourier transform. -/
@@ -321,7 +321,8 @@ theorem kronecker_one_mulVec_apply' {α β : Type*} [Fintype α] [Fintype β] [D
 theorem ctrlW_mulVec_catInit (W : ∀ a, Matrix (Q a) (Q a) ℂ) (ψ : (∀ a, Q a) → ℂ)
     (p : (κ → ZMod r) × (∀ a, Q a)) :
     (ctrlW W *ᵥ catInit ψ) p =
-      ∑ b : ZMod r, if p.1 = (fun _ => b) then (zpowMod (Matrix.piKron W) b *ᵥ ψ) p.2 else 0 := by
+      ∑ b : ZMod r, if p.1 = (fun _ => b) then (zpowMod (Matrix.piKronecker W) b *ᵥ ψ) p.2 else 0
+          := by
   simp only [mulVec, dotProduct, ctrlW, Matrix.of_apply, Fintype.sum_prod_type, ite_mul,
     zero_mul]
   rw [Finset.sum_eq_single p.1]
@@ -339,7 +340,7 @@ omit [DecidableEq κ] in
 /-- The inverse Fourier transform of `|b … b⟩` at the outcome `m`: `ω^{-(∑ m) b}`. -/
 theorem qftAll_const (m : κ → ZMod r) (b : ZMod r) :
     (qftAll (r := r) (κ := κ)) m (fun _ => b) = ω (-((∑ a, m a) * b)) := by
-  rw [qftAll, Matrix.piKron_apply, Finset.sum_mul, ← Finset.sum_neg_distrib,
+  rw [qftAll, Matrix.piKronecker_apply, Finset.sum_mul, ← Finset.sum_neg_distrib,
     AddChar.map_sum_eq_prod]
   rfl
 
@@ -349,7 +350,7 @@ readout): the amplitude at the measured cat values `m` and the data `x` is `r` t
 `ω^{∑ m}`. -/
 theorem catReadout_apply (W : ∀ a, Matrix (Q a) (Q a) ℂ) (ψ : (∀ a, Q a) → ℂ)
     (m : κ → ZMod r) (x : ∀ a, Q a) :
-    catReadout W ψ (m, x) = (r : ℂ) * (eigProj (Matrix.piKron W) (∑ a, m a) *ᵥ ψ) x := by
+    catReadout W ψ (m, x) = (r : ℂ) * (eigProj (Matrix.piKronecker W) (∑ a, m a) *ᵥ ψ) x := by
   rw [catReadout, kronecker_one_mulVec_apply']
   simp_rw [ctrlW_mulVec_catInit, Finset.mul_sum, mul_ite, mul_zero]
   rw [Finset.sum_comm]
@@ -363,7 +364,7 @@ theorem catReadout_apply (W : ∀ a, Matrix (Q a) (Q a) ℂ) (ψ : (∀ a, Q a) 
 has nonzero amplitude only when `∑_a m_a = c`, and then the data is undisturbed: the sum of the
 measured values modulo `r` is `c`. -/
 theorem catReadout_of_eigen (W : ∀ a, Matrix (Q a) (Q a) ℂ) {ψ : (∀ a, Q a) → ℂ} {c : ZMod r}
-    (h : Matrix.piKron W *ᵥ ψ = ω c • ψ) (m : κ → ZMod r) (x : ∀ a, Q a) :
+    (h : Matrix.piKronecker W *ᵥ ψ = ω c • ψ) (m : κ → ZMod r) (x : ∀ a, Q a) :
     catReadout W ψ (m, x) = if ∑ a, m a = c then (r : ℂ) * ψ x else 0 := by
   rw [catReadout_apply, eigProj_mulVec_of_eigen h]
   split_ifs <;> simp
@@ -371,7 +372,7 @@ theorem catReadout_of_eigen (W : ∀ a, Matrix (Q a) (Q a) ℂ) {ψ : (∀ a, Q 
 /-- **The circuit is the projective measurement of `U`**: an outcome whose sum `c` has
 `Π_c ψ = 0` never occurs. -/
 theorem catReadout_eq_zero_of_eigProj_eq_zero (W : ∀ a, Matrix (Q a) (Q a) ℂ)
-    {ψ : (∀ a, Q a) → ℂ} {m : κ → ZMod r} (h : eigProj (Matrix.piKron W) (∑ a, m a) *ᵥ ψ = 0)
+    {ψ : (∀ a, Q a) → ℂ} {m : κ → ZMod r} (h : eigProj (Matrix.piKronecker W) (∑ a, m a) *ᵥ ψ = 0)
     (x : ∀ a, Q a) : catReadout W ψ (m, x) = 0 := by
   rw [catReadout_apply, h]
   simp
@@ -383,10 +384,10 @@ by the operator `⨂_a F_a` with `F_a = 1` off `A`: each faulty cat qudit causes
 site of the block only. -/
 theorem ctrlBlock_eq_error_mul_pow {W : ∀ a, Matrix (Q a) (Q a) ℂ} (hW : ∀ a, W a ^ r = 1)
     (c : κ → ZMod r) (b : ZMod r) :
-    Matrix.piKron (fun a => zpowMod (W a) (c a)) =
-      Matrix.piKron (fun a => if c a = b then 1 else zpowMod (W a) (c a - b)) *
-        zpowMod (Matrix.piKron W) b := by
-  rw [zpowMod, ← piKron_pow, Matrix.piKron_mul]
+    Matrix.piKronecker (fun a => zpowMod (W a) (c a)) =
+      Matrix.piKronecker (fun a => if c a = b then 1 else zpowMod (W a) (c a - b)) *
+        zpowMod (Matrix.piKronecker W) b := by
+  rw [zpowMod, ← piKron_pow, Matrix.piKronecker_mul]
   congr 1
   funext a
   split_ifs with h
@@ -412,7 +413,7 @@ theorem catReadout_phaseFault (W : ∀ a, Matrix (Q a) (Q a) ℂ) (ψ : (∀ a, 
   refine Finset.sum_congr rfl fun c _ => ?_
   simp only [phaseFault, ← mul_assoc]
   congr 1
-  simp only [qftAll, Matrix.piKron_apply, qftInv, Matrix.of_apply, ← AddChar.map_sum_eq_prod,
+  simp only [qftAll, Matrix.piKronecker_apply, qftInv, Matrix.of_apply, ← AddChar.map_sum_eq_prod,
     ← AddChar.map_add_eq_mul]
   congr 1
   have hs : ∑ a, (Pi.single a₀ k : κ → ZMod r) a * c a = k * c a₀ := by
@@ -435,11 +436,13 @@ noncomputable def outcomeWeight (W : ∀ a, Matrix (Q a) (Q a) ℂ) (ψ : (∀ a
 theorem outcomeWeight_eq (W : ∀ a, Matrix (Q a) (Q a) ℂ) (ψ : (∀ a, Q a) → ℂ) (c : ZMod r) :
     outcomeWeight W ψ c = (r : ℂ) ^ 2 *
       (univ.filter (fun m : κ → ZMod r => ∑ a, m a = c)).card *
-      (star (eigProj (Matrix.piKron W) c *ᵥ ψ) ⬝ᵥ (eigProj (Matrix.piKron W) c *ᵥ ψ)) := by
+      (star (eigProj (Matrix.piKronecker W) c *ᵥ ψ) ⬝ᵥ (eigProj (Matrix.piKronecker W) c *ᵥ ψ)) :=
+          by
   have hterm : ∀ m ∈ univ.filter (fun m : κ → ZMod r => ∑ a, m a = c),
       ∑ x, star (catReadout W ψ (m, x)) * catReadout W ψ (m, x) =
         (r : ℂ) ^ 2 *
-          (star (eigProj (Matrix.piKron W) c *ᵥ ψ) ⬝ᵥ (eigProj (Matrix.piKron W) c *ᵥ ψ)) := by
+          (star (eigProj (Matrix.piKronecker W) c *ᵥ ψ) ⬝ᵥ (eigProj (Matrix.piKronecker W) c *ᵥ ψ))
+              := by
     intro m hm
     have hmc : ∑ a, m a = c := (Finset.mem_filter.1 hm).2
     simp only [catReadout_apply, hmc, dotProduct, Finset.mul_sum]
@@ -479,17 +482,19 @@ theorem card_fiber_eq [Nonempty κ] (c c' : ZMod r) :
 measurement of `U`): the outcome weights are proportional to `‖Π_c ψ‖²` with a constant
 independent of `c`. -/
 theorem outcome_prob [Nonempty κ] (W : ∀ a, Matrix (Q a) (Q a) ℂ)
-    (hUu : Matrix.piKron W ∈ Matrix.unitaryGroup (∀ a, Q a) ℂ) (hU : Matrix.piKron W ^ r = 1)
+    (hUu : Matrix.piKronecker W ∈ Matrix.unitaryGroup (∀ a, Q a) ℂ) (hU : Matrix.piKronecker W ^ r
+        = 1)
     (ψ : (∀ a, Q a) → ℂ) (c : ZMod r) :
     outcomeWeight W ψ c / ∑ c' : ZMod r, outcomeWeight W ψ c' =
-      (star (eigProj (Matrix.piKron W) c *ᵥ ψ) ⬝ᵥ (eigProj (Matrix.piKron W) c *ᵥ ψ)) /
+      (star (eigProj (Matrix.piKronecker W) c *ᵥ ψ) ⬝ᵥ (eigProj (Matrix.piKronecker W) c *ᵥ ψ)) /
         (star ψ ⬝ᵥ ψ) := by
   set N := (univ.filter (fun m : κ → ZMod r => ∑ a, m a = 0)).card
   have hN : (N : ℂ) ≠ 0 := by
     refine Nat.cast_ne_zero.2 (Finset.card_ne_zero.2 ⟨0, ?_⟩)
     simp
   have hw : ∀ c' : ZMod r, outcomeWeight W ψ c' = (r : ℂ) ^ 2 * N *
-      (star (eigProj (Matrix.piKron W) c' *ᵥ ψ) ⬝ᵥ (eigProj (Matrix.piKron W) c' *ᵥ ψ)) := by
+      (star (eigProj (Matrix.piKronecker W) c' *ᵥ ψ) ⬝ᵥ (eigProj (Matrix.piKronecker W) c' *ᵥ ψ))
+          := by
     intro c'
     rw [outcomeWeight_eq, card_fiber_eq c' 0]
   simp_rw [hw, ← Finset.mul_sum, sum_eigProj_dot hUu hU]

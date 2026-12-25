@@ -102,8 +102,8 @@ theorem support_restrC_disjoint (S : Finset ι) (P : Pauli ι) : Disjoint (restr
 
 /-- **Conjugation by a Pauli matrix keeps supports.** -/
 theorem isSupportedOn_toMatrix_mul_conjTranspose (P : Pauli ι) {A : Op ι} {S : Finset ι}
-    (hA : A.IsSupportedOn S) :
-    (Pauli.toMatrix P * A * (Pauli.toMatrix P)ᴴ).IsSupportedOn S := by
+    (hA : ManyBody.IsSupportedOn A S) :
+    ManyBody.IsSupportedOn (Pauli.toMatrix P * A * (Pauli.toMatrix P)ᴴ) S := by
   have hR := (Pauli.isSupportedOn_toMatrix (restr S P)).mono (support_restr_subset S P)
   have hC := Pauli.isSupportedOn_toMatrix (restrC S P)
   have hcomm : Pauli.toMatrix (restrC S P) * A = A * Pauli.toMatrix (restrC S P) :=
@@ -238,35 +238,37 @@ theorem logicalLevel_zero_congr {𝓟 : Set (Op ι)} {V V' : Op ι} (h : EqOn Q 
 every operator supported on `S` to one supported on `enl S`, and `S ⊆ enl S`. -/
 structure IsLocal (U : Op ι) (enl : Finset ι → Finset ι) : Prop where
   subset : ∀ S, S ⊆ enl S
-  conj : ∀ (S : Finset ι) (A : Op ι), A.IsSupportedOn S → (U * A * Uᴴ).IsSupportedOn (enl S)
-  conj' : ∀ (S : Finset ι) (A : Op ι), A.IsSupportedOn S → (Uᴴ * A * U).IsSupportedOn (enl S)
+  conj : ∀ (S : Finset ι) (A : Op ι), ManyBody.IsSupportedOn A S → ManyBody.IsSupportedOn (U * A *
+      Uᴴ) (enl S)
+  conj' : ∀ (S : Finset ι) (A : Op ι), ManyBody.IsSupportedOn A S → ManyBody.IsSupportedOn (Uᴴ * A *
+      U) (enl S)
 
 variable {U : Op ι} {enl : Finset ι → Finset ι}
 
 /-- The commutator `[U, P]` of a locality-preserving `U` with a Pauli operator `P` is
 supported on `supp(P)⁺`. -/
 theorem IsLocal.isSupportedOn_gcomm (hU : IsLocal U enl) (P : Pauli ι) :
-    (gcomm U (Pauli.toMatrix P)).IsSupportedOn (enl P.support) := by
+    ManyBody.IsSupportedOn (gcomm U (Pauli.toMatrix P)) (enl P.support) := by
   have hP := (Pauli.isSupportedOn_toMatrix P).mono (hU.subset P.support)
   exact (hU.conj _ _ (Pauli.isSupportedOn_toMatrix P)).mul hP.conjTranspose
 
 /-- **Support of the double commutator.** For a locality-preserving `U` and Pauli operators
 `P`, `R`, the double commutator `[[U, P], R]` is supported on `supp(P)⁺ ∩ supp(R)⁺⁺`. -/
 theorem IsLocal.isSupportedOn_gcomm_gcomm (hU : IsLocal U enl) (P R : Pauli ι) :
-    (gcomm (gcomm U (Pauli.toMatrix P)) (Pauli.toMatrix R)).IsSupportedOn
+    ManyBody.IsSupportedOn (gcomm (gcomm U (Pauli.toMatrix P)) (Pauli.toMatrix R))
       (enl P.support ∩ enl (enl R.support)) := by
   set p := Pauli.toMatrix P
   set r := Pauli.toMatrix R
   set K := gcomm U p
   have hK := hU.isSupportedOn_gcomm P
-  refine Matrix.IsSupportedOn.inter ?_ ?_
+  refine ManyBody.IsSupportedOn.inter ?_ ?_
   · -- `[[K, R]] = K (R K† R†)`
     have h : gcomm K r = K * (r * Kᴴ * rᴴ) := by
       simp only [gcomm, Matrix.mul_assoc]
     rw [h]
     exact hK.mul (isSupportedOn_toMatrix_mul_conjTranspose R hK.conjTranspose)
   · -- `K R K† = U (P (U† (P† R P) U) P†) U†`
-    have hpR : (pᴴ * r * p).IsSupportedOn R.support := by
+    have hpR : ManyBody.IsSupportedOn (pᴴ * r * p) R.support := by
       have := isSupportedOn_toMatrix_mul_conjTranspose P⁻¹ (Pauli.isSupportedOn_toMatrix R)
       rwa [← Pauli.conjTranspose_toMatrix, Matrix.conjTranspose_conjTranspose] at this
     have h1 := hU.conj' _ _ hpR
@@ -292,7 +294,7 @@ theorem logicalLevel_one (hUl : IsLogical Q U) (hU : IsLocal U enl)
     (h𝓟 : ∀ P ∈ 𝓟, IsLogical Q P)
     (hclean : ∀ P ∈ 𝓟, ∃ P' : Pauli ι, Preserves Q (Pauli.toMatrix P') ∧
       EqOn Q P (Pauli.toMatrix P') ∧
-      QCode.Detects Q (supportedOperators (fun _ : ι => F2) (enl P'.support))) :
+      QCode.Detects Q (ManyBody.supportedOperators (fun _ : ι => F2) (enl P'.support))) :
     LogicalLevel Q 𝓟 1 U := by
   intro P hP
   obtain ⟨P', hP'p, hPP', hdet⟩ := hclean P hP
@@ -311,7 +313,7 @@ theorem logicalLevel_two (hUl : IsLogical Q U) (hU : IsLocal U enl)
     (hclean : ∀ P ∈ 𝓟, ∀ R ∈ 𝓟, ∃ P' R' : Pauli ι, Preserves Q (Pauli.toMatrix P') ∧
       Preserves Q (Pauli.toMatrix R') ∧ EqOn Q P (Pauli.toMatrix P') ∧
       EqOn Q R (Pauli.toMatrix R') ∧
-      QCode.Detects Q (supportedOperators (fun _ : ι => F2)
+      QCode.Detects Q (ManyBody.supportedOperators (fun _ : ι => F2)
         (enl P'.support ∩ enl (enl R'.support)))) :
     LogicalLevel Q 𝓟 2 U := by
   intro P hP R hR
@@ -334,7 +336,7 @@ theorem logicalLevel_two_of_regions (hUl : IsLogical Q U) (hU : IsLocal U enl)
       EqOn Q P (Pauli.toMatrix P') ∧ Disjoint P'.support A)
     (hB : ∀ P ∈ 𝓟, ∃ P' : Pauli ι, Preserves Q (Pauli.toMatrix P') ∧
       EqOn Q P (Pauli.toMatrix P') ∧ Disjoint P'.support B)
-    (hdet : QCode.Detects Q (supportedOperators (fun _ : ι => F2)
+    (hdet : QCode.Detects Q (ManyBody.supportedOperators (fun _ : ι => F2)
       (enl (Finset.univ \ A) ∩ enl (enl (Finset.univ \ B))))) :
     LogicalLevel Q 𝓟 2 U := by
   refine logicalLevel_two hUl hU h𝓟 fun P hP R hR => ?_
@@ -345,7 +347,7 @@ theorem logicalLevel_two_of_regions (hUl : IsLogical Q U) (hU : IsLocal U enl)
     Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, Finset.disjoint_left.mp hPA hi⟩
   have h2 : R'.support ⊆ Finset.univ \ B := fun i hi =>
     Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, Finset.disjoint_left.mp hRB hi⟩
-  exact supportedOperators_mono (Finset.inter_subset_inter (hmono h1) (hmono (hmono h2)))
+  exact ManyBody.supportedOperators_mono (Finset.inter_subset_inter (hmono h1) (hmono (hmono h2)))
 
 /-! ### Stabilizer codes -/
 
@@ -373,9 +375,10 @@ theorem isLogical_of_mem_logicalPaulis : ∀ P ∈ logicalPaulis S, IsLogical S.
 /-- For a stabilizer code, a region is correctable in the Hilbert-space sense (every operator
 supported on it is detectable) exactly when it is correctable for erasures. -/
 theorem detects_supportedOperators_iff {L : Finset ι} :
-    QCode.Detects S.codeSpace (supportedOperators (fun _ : ι => F2) L) ↔ S.CorrectsErasure L := by
-  rw [show (supportedOperators (fun _ : ι => F2) L : Set (Op ι)) =
-      (Subalgebra.toSubmodule (supportedOperators (fun _ : ι => F2) L).toSubalgebra :
+    QCode.Detects S.codeSpace (ManyBody.supportedOperators (fun _ : ι => F2) L) ↔ S.CorrectsErasure
+        L := by
+  rw [show (ManyBody.supportedOperators (fun _ : ι => F2) L : Set (Op ι)) =
+      (Subalgebra.toSubmodule (ManyBody.supportedOperators (fun _ : ι => F2) L).toSubalgebra :
         Set (Op ι)) from rfl,
     ← GenPauli.span_toMatrix_support_subset (φ := F2.toPhase) Pauli.phaseChar
       Pauli.isPrimitive_phaseChar_toPhase L,
@@ -402,7 +405,7 @@ theorem logicalLevel_one_of_correctsErasure (hUl : IsLogical S.codeSpace U) (hU 
   rintro _ ⟨N, hN, rfl⟩
   obtain ⟨N', hN', heq, hd⟩ := exists_clean hA hN
   refine ⟨N', (isLogical_toMatrix hN').preserves, heq,
-    (detects_supportedOperators_iff.2 hA').mono (supportedOperators_mono (hmono ?_))⟩
+    (detects_supportedOperators_iff.2 hA').mono (ManyBody.supportedOperators_mono (hmono ?_))⟩
   exact fun i hi => Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, Finset.disjoint_left.mp hd hi⟩
 
 /-- **Bravyi–König for stabilizer codes, two dimensions.** If the regions `A`, `B` and

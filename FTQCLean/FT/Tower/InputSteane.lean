@@ -526,9 +526,9 @@ theorem towerI_statDist_le (C : STower.Circuit Out) {ρ : Matrix (C.Q → F2) (C
     (hρ : IsDensity ρ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (inoisy (towerI C l) (inputI C ρ l) (isDensity_inputI C hρ l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (bornLawI C ρ 0) ≤
+    totalVariationDistance ν.out (bornLawI C ρ 0) ≤
       Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) :=
-  statDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (towerI C k).L) (A := 810)
+  tvDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (towerI C k).L) (A := 810)
     (fun k => inoisy (towerI C k) (inputI C ρ k) (isDensity_inputI C hρ k))
     (fun k => levelReductionI (towerI C k) (isDensity_inputI C hρ k)) one_ne_zero
     (by norm_num)

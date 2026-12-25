@@ -108,3 +108,69 @@
 | `ComposableFT.FaultTolerant.tv_le` | 同上 | 全变差距离不超过枚举子（同文命题 5.2） |
 
 希尔伯特空间里的门控件（滤波、理想解码器、扩展矩形）在 `FT/FTErrorCorrection.lean`、`FT/ExRec/` 和 `FT/GeneralCode/`。
+
+## 书本层的模块行
+
+书本层（`docs/architecture.md` §9）中按 Trivedi 讲义和容错塔新加的模块。格式同上：模块（相对 `FTQCLean/`）、记号、内容；出处在各文件的模块文档串里。讲义的勘误与本库的修正见 `docs/paper-gaps/trivedi_*.tex`。
+
+```
+Classical/Tanner                 Tanner 码 tannerCode，速率 ≥ 2r_B − 1，距离界（NAT7038 Recap）
+Classical/TannerDecoding         比特翻转解码器，并行解码（Recap 定理 5.1）
+Classical/Varshamov              Gilbert–Varshamov 的 Varshamov 形式 varshamov、varshamov_clog
+Classical/GoodLDPC               tannerCheck；独立校验行；好 LDPC 码 exists_check_tannerCode
+Classical/ProductCode            乘积码 productCodeSpan（张成；主干的 LinearCode.productCode 在 Classical/ProductCodes，按行列定义）；NAT7038 HGP 讲义 (2.6)–(2.8)
+Codes/Classical/DoubledRepetition, Rate   2m 位码（k = 2，d = m）；重复码与 Hamming 码的速率
+Codes/Quantum/Repetition         三比特翻转码：codeword、codewordSpan、encoder、stab（= BitFlip3.code）、多数解码器
+Codes/Quantum/ShorStates, ShorLogicals    Shor 码的显式码字、权 9 的逻辑算符
+Codes/Quantum/GHZ                GHZ.stab（= Gadget.catStab，catStab_succ_eq_ghzStab）、GHZ.state
+Codes/Quantum/HammingFamily      GF(4) 上的量子 Hamming 码族（Part 2 定理 1.8）
+Codes/Quantum/CSSExamples        五比特码不是 CSS；Shor 码是相位翻转码与比特翻转码的级联
+Codes/Quantum/CSSReindex, ToricLattice, Planar, PlanarHoles, Rotated   格坐标上的环面码、平面码、带洞平面码、旋转码；桥到 HGP 的 toricCode、surfaceCode
+ForMathlib/Combinatorics/ExpanderMixing   谱扩张图 IsSpectralExpander，扩张混合引理
+ForMathlib/Combinatorics/LeftRightCayley  左右 Cayley 复形（edgesA、edgesB）
+Quantum/Code/LocalIndistinguishability    局部不可区分（Part 1 定理 2.10）
+Stabilizer/CSSGenerators         StabCode.IsCSS 及其刻画 isCSS_iff
+Stabilizer/CSSCorrection         CSS 码分别纠 X、Z 部分（Part 2 定理 2.4），cssCorrection
+Stabilizer/CSSLogical            CSS 型逻辑帧 exists_cssLogicalFrame；Hadamard 基码字
+Stabilizer/GeneratorsMul         Def 4.6 的乘法形式，isBasis_iff
+Stabilizer/OfClassical           CSSCode.zType 上的补充：稳定子 = {Z^h : h ∈ C^⊥}，秩，比特翻转的校验子
+Stabilizer/ChainComplex          F2Complex（三项）：同调、上同调、H₁ ≅ 逻辑 Z、乘积复形与 Künneth；桥 BasedComplex.toF2Complex
+Stabilizer/ChainComplexGeneral   F2ChainComplex（任意长度）、对偶复形；桥 F2ChainComplex.toBasedComplex
+Stabilizer/QuantumExpander, QuantumExpanderDecoder, HGPDecoder, HGPTannerGraph   量子扩张码 [[n² + (n−k)², k², ≥ d]] 及其解码器（HGP 讲义引理 3.1）
+Stabilizer/QuantumTanner         量子 Tanner 码是 CSS 码，速率界 (2.2)
+Stabilizer/BPT/Correctable, Cleaning, Tradeoff, Lattice   可纠正区域、清洗引理、k ≤ |C|；二维格上 k d² ≤ 5184 w⁴ n、d ≤ w L（0909.5200、0810.1983）
+FT/CatState                      猫态 FT.catState（唯一定义；Gadget.catState 是它的特例）
+FT/PauliMeasurement              单辅助比特与猫态的泡利测量
+FT/TransversalExtras, TransversalV, FiveQubitSyndrome, MagicM   横向 H、横向测量；横向 V（mod 8 的两种情形）；[[5,1,3]] 校验子例；|M⟩ 与 V、ZZ 测量传送
+FT/UniversalityQudit             任意维寄存器上受控门与两能级酉矩阵生成酉群
+FT/GenericThreshold              另加 tvDist_le_of_pow_ge、exists_level_tvDist_le_and_card_le：所需级数与多对数开销
+FT/Threshold/SteaneBareLevel     Steane 一层对裸线路的归约，常数 138020805
+FT/Gadget/                       Kraus 族的控件模型：CodeReg、Gadget、IsFTGate、IsFTPrep、IsFTMeas、IsFTEC、UnitaryReg、
+                                 LevelReduction.ofExRec、FT.truncBad、levelReduces_ofExRec、FT.EncodedChain、Steane713.levelReduces
+FT/Tower/                        线路级的塔（见下）
+```
+
+**线路级的塔（`FT/Tower/`，命名空间 `FTQCLean.Tower`）。**
+
+```
+Tower/Circuit            Frag（片段：量子比特、按时间排列的位置、每个位置一个基本操作）；Circ（片段加经典输出）；
+                         pauliModel（Circ 在带经典关联的泡利故障下的 NoisyCircuit）
+Tower/Compile            Gadgets（门片段、纠错片段、帧规则 track、ecTrack、readout）；compile（一层编码）；
+                         exRec、exRecBound；decode
+Tower/CompileWellFormed  Frag.WellFormed；Gadgets.IsWellFormed；wellFormed_compile
+Tower/FrameGadget        Gadgets.IsFT（ECRP/ECCP、逐块 GPP/GCP、PPP/PCP、MCP；Gottesman 定义 10.8–10.18）
+Tower/FrameReduction     Gadgets.IsFrameLogical（片段在泡利帧上的逻辑作用）
+Tower/EffectiveFrame     Gadgets.IsTracked（经典帧规则的可加性）；有效帧的逐矩形演化
+Tower/Noiseless/*        Gadgets.IsLogical（无故障时片段是编码块上的逻辑操作）；IsLogical.SupportedIn；无噪模拟
+Tower/BlockFrames, Locality, Rectangles, TruncExRec, Propagation, ZInput, NoiselessSimulation, GadgetTower, Reduction
+                         多块的帧、局部性、矩形与截断的扩展矩形、一层的归约 levelReduces_compile_of_frame
+Tower/Tower              迭代编码的塔定理 toleratesRate_iterate（对任意 compile）
+Tower/Threshold          Gadgets.levelReduces_compile、Gadgets.toleratesRate_iterate、
+                         Gadgets.totalVariationDistance_out_ideal_le_iterate：|C₀| p (c p)^(2^l − 1)，c = exRecBound.choose 2
+Tower/Certificate        Gadgets.Certificate、Certificate.isFT、Certificate.toleratesRate
+Tower/Steane/            Steane 码的实例 Steane.steane 与证书 Steane.steaneCertificate
+Tower/{SingleFault,ErrorCorrection,Measurement,Transversal,Tracking}  通用判据：单故障约化、纠错的单故障约化、译码测量、横向控件、追踪规则
+Tower/Tableau/           FlatCircuit 上的 tableau 运行、可靠性、探测器、唯一性、因式分解
+Tower/Reflect/           可计算镜像
+其余进行中的目录          为 IsLogical 写的稳定子模拟（未进根文件）
+```

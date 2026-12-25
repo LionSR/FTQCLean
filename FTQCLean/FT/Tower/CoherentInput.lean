@@ -155,7 +155,7 @@ theorem statDist_input_le [Fintype Out] [DecidableEq Out] (C : STower.Circuit Ou
     (hth : q₀ ≤ thresholdRate cohS 1) (N : QNoise (towerI C L) H q₀) (hN : N.IsIsometric)
     (hB : N.BathIndep) {ψ : (C.Q → F2) → ℂ} (hψ : ∑ y, ‖ψ y‖ ^ 2 = 1) (h₀ : H)
     (hn₀ : ‖h₀‖ = 1) :
-    statDist (outDistQ (readQ (towerI C L)) (N.evolution (vec 0 (encVI C L ψ) h₀)))
+    totalVariationDistance (outDistQ (readQ (towerI C L)) (N.evolution (vec 0 (encVI C L ψ) h₀)))
         (bornLawI C (vecMulVec ψ (star ψ)) 0) ≤
       ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1) *
         (2 + 3 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1)) := by
@@ -212,7 +212,8 @@ theorem exists_level_statDist_input_le [Fintype Out] [DecidableEq Out] (C : STow
     {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < 1 / 10484640) {ε : ℝ} (hε : 0 < ε) :
     ∃ L₀, ∀ L ≥ L₀, ∀ (N : QNoise (towerI C L) H q₀), N.IsIsometric → N.BathIndep →
       ∀ ψ : (C.Q → F2) → ℂ, ∑ y, ‖ψ y‖ ^ 2 = 1 → ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (outDistQ (readQ (towerI C L)) (N.evolution (vec 0 (encVI C L ψ) h₀)))
+        totalVariationDistance (outDistQ (readQ (towerI C L)) (N.evolution (vec 0 (encVI C L ψ)
+            h₀)))
           (bornLawI C (vecMulVec ψ (star ψ)) 0) ≤ ε := by
   have hth : q₀ < thresholdRate cohS 1 := by rw [thresholdRate_cohS]; exact hlt
   set δ := min 1 (ε / 5) with hδ
@@ -246,7 +247,8 @@ theorem exists_level_polylog_statDist_input [Fintype Out] [DecidableEq Out]
     (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     ∃ L : ℕ, (∀ (N : QNoise (towerI C L) H q), N.IsIsometric → N.BathIndep →
         ∀ ψ : (C.Q → F2) → ℂ, ∑ y, ‖ψ y‖ ^ 2 = 1 → ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (outDistQ (readQ (towerI C L)) (N.evolution (vec 0 (encVI C L ψ) h₀)))
+        totalVariationDistance (outDistQ (readQ (towerI C L)) (N.evolution (vec 0 (encVI C L ψ)
+            h₀)))
           (bornLawI C (vecMulVec ψ (star ψ)) 0) ≤ 5 * δ) ∧
       (Fintype.card (towerI C L).L : ℝ) ≤ 450 *
         max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (10484640 * δ)) /
@@ -387,7 +389,7 @@ statistical distance `ε` of the Born rule of `|A⟩`, which gives `0` with prob
 theorem exists_level_magic {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [Nontrivial H] {θ : ℝ} (hθ : |θ| < 1 / 10484640) {ε : ℝ} (hε : 0 < ε) :
     ∃ L₀, ∀ L ≥ L₀, ∀ h₀ : H, ‖h₀‖ = 1 →
-      statDist (outDistQ (readQ (towerI cX L))
+      totalVariationDistance (outDistQ (readQ (towerI cX L))
         ((rotNoise (H := H) (towerI cX L) θ).evolution (vec 0 (encVI cX L psiX) h₀)))
         (bornLawI cX (vecMulVec psiX (star psiX)) 0) ≤ ε := by
   obtain ⟨L₀, hL₀⟩ := exists_level_statDist_input_le (H := H) cX

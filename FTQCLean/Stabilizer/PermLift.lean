@@ -225,7 +225,9 @@ theorem lpHX_mul_lpHZ_transpose
   rw [hL, hR, hcomm i₁ j₁ i₂ j₂, F2.add_self]
 
 /-- The Panteleev–Kalachev lifted product CSS code `LP(A, B)` on
-`(nA × mB × G) ⊕ (mA × nB × G)` qubits (`2012.04068v2`). -/
+`(nA × mB × G) ⊕ (mA × nB × G)` qubits (`2012.04068v2`).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/lifted_product> -/
 def CSSCode.liftedProduct
     [Fintype mA] [Fintype nA] [Fintype mB] [Fintype nB] [Fintype G]
     [DecidableEq mA] [DecidableEq nA] [DecidableEq mB] [DecidableEq nB]
@@ -1311,7 +1313,9 @@ theorem kasaiApmHX_mul_kasaiApmHZ_transpose {J M P : ℕ} [NeZero M] [NeZero P]
   exact (AffinePerm.commute_toMatrix_iff (F u) (G (r - u))).2 (h r hr u)
 
 /-- The Kasai APM-LDPC CSS code on `(ZMod M ⊕ ZMod M) × ZMod P` qubits
-(Kasai `2601.08824v4`; Zhao et al. `2604.16209v2`). -/
+(Kasai `2601.08824v4`; Zhao et al. `2604.16209v2`).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/kasai> -/
 def CSSCode.kasaiApm (J : ℕ) {M P : ℕ} [NeZero M] [NeZero P]
     (F G : ZMod M → AffinePerm P) (h : KasaiApmActiveOrth J F G) :
     CSSCode ((ZMod M ⊕ ZMod M) × ZMod P) :=
@@ -1952,7 +1956,9 @@ theorem hx_mul_hz_transpose : kasaiApmHX 3 F G * (kasaiApmHZ 3 F G)ᵀ = 0 :=
   kasaiApmHX_mul_kasaiApmHZ_transpose F G activeOrth
 
 /-- The `(J = 3, L = 12, P = 96, n = 1152)` high-rate neutral-atom Kasai/Zhao APM-LDPC CSS code
-(matching the `J = 3, L = 12, n = 1152` geometry of Zhao et al., arXiv:2604.16209v2, Table 1). -/
+(matching the `J = 3, L = 12, n = 1152` geometry of Zhao et al., arXiv:2604.16209v2, Table 1).
+
+Error Correction Zoo: <https://errorcorrectionzoo.org/c/kasai_1152> -/
 def css : CSSCode ((ZMod 6 ⊕ ZMod 6) × ZMod 96) :=
   CSSCode.kasaiApm 3 F G activeOrth
 

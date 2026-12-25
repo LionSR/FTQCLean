@@ -1,0 +1,52 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Normalization of the native terminal fault family}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{Normalization of the native terminal fault family}
+\label{sec:abo-native-terminal-normalization}
+For the polynomial zero preparation (Aharonov--Ben--Or,
+published \S4.10--4.12), the original factory prefix is an isometry.
+The five resource attachments use normalized columns of the original
+systematic encoder. The actual forward order is attachment, the two
+transversal SUMs, the weighted rotations, preliminary coherent control,
+inverse first-block Fourier, layout reindexing, and final paired
+preparation including the elementary conditional swap.
+Both clean bank initializations with their scheduled controls agree
+with basis inclusions. This agreement is used only on the clean prefix:
+it does not replace the nonbinary flag arithmetic of an earlier
+faulty branch by a binary branch rule.
+
+At either a selected-word idle or the actual flag-readout tick, the
+family \(F_a\) supplied at the selected physical port is the image of
+the original one-dit Kraus family under unital, adjoint-preserving
+placement. Thus \(\sum_a F_a^\dagger F_a=I\) whenever the supplied
+local noise is trace preserving. If \(A\) is the original clean
+before-read matrix, then
+\[
+  \sum_a (F_a A)^\dagger(F_a A)
+    = A^\dagger\left(\sum_a F_a^\dagger F_a\right)A
+    = A^\dagger A = I .
+\]
+The source-level terminal projection and work trace preserve this
+effect exactly. The probabilities of all actual flag words sum to
+one on normalized input, including records that chose the resident
+fallback. The joint selected state and external reference remain
+quantum until an explicitly declared later operation.
+
+The ideal correction and label-adjoint result of the preceding note
+is a separate fixed-report statement. This argument normalizes the
+\emph{physical} instrument before that ideal postprocessor. It does
+not certify a bare decoding adjoint on arbitrary off-code states,
+faults earlier in the prefix, concurrent failures, corrupted feedback,
+or the mixed-state level-reduction induction of \S7.5. The paper's
+final classical readout should not be recast as a coherent logical
+quantum-output guarantee.
+
+\end{document}

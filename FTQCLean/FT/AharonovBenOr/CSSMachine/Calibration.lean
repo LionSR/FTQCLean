@@ -163,7 +163,7 @@ theorem LocalDecisions.each {s t : Finset I} {f : Decision I X Y}
     {A : Matrix (I → X) (I → X × Y) ℂ} (h : LocalDecisions s f A)
     {U T : Matrix (I → X × Y) J ℂ} (hT : T ∈ Window t U) (K : Submodule ℂ (Matrix (I → X) J ℂ))
     (hh : ∀ (r : I → Y) (w : I → I → Y), (∀ i, Agrees (s ∪ t) r (w i)) →
-      Window (s ∪ t) (Matrix.piKron (fun i => forwardMatrix (f i (w i))) * rows U r) ≤ K) :
+      Window (s ∪ t) (Matrix.piKronecker (fun i => forwardMatrix (f i (w i))) * rows U r) ≤ K) :
     A * T ∈ K := by
   refine mul_mem_span ?_ hT
   rintro _ ⟨D, hd, rfl⟩
@@ -187,7 +187,7 @@ theorem LocalDecisions.each {s t : Finset I} {f : Decision I X Y}
         (hw j fun h => hj (mem_union_left _ h)), fun _ => hb⟩
     choose w hw hb using hw
     refine hh r w hw ?_
-    rw [← Matrix.mul_assoc, Matrix.piKron_mul]
+    rw [← Matrix.mul_assoc, Matrix.piKronecker_mul]
     refine window_perm (fun i => f i (w i)) (fun i hi => ?_) _
     have he := he i fun h => hi (mem_union_right _ h)
     dsimp only at he
@@ -257,7 +257,7 @@ theorem record_rows (ho : ∀ x q, U x q ≠ 0 → ∑ i, o (x i) = q) (q : ZMod
 
 omit [Nonempty I] in
 theorem flags_add (q : ZMod p) (φ a : I → Flags p) :
-    Matrix.piKron (fun i => forwardMatrix ((Equiv.refl X).prodCongr (Equiv.addRight (a i)))) *
+    Matrix.piKronecker (fun i => forwardMatrix ((Equiv.refl X).prodCongr (Equiv.addRight (a i)))) *
       flagged U q φ = flagged U q (φ + a) := by
   ext x j
   rw [perm_pull]
@@ -296,7 +296,7 @@ theorem flagSum_leads (ho : ∀ x q, U x q ≠ 0 → ∑ i, o (x i) = q) (l : Fi
     rintro _ ⟨_, _, rfl⟩
     rw [Matrix.mul_zero]
     exact Submodule.zero_mem _
-  rw [show Matrix.piKron (fun i => forwardMatrix (addSum l i (w i))) * flagged U q φ = _ from
+  rw [show Matrix.piKronecker (fun i => forwardMatrix (addSum l i (w i))) * flagged U q φ = _ from
     flags_add (U := U) q φ fun i => Pi.single l (∑ j, w i j)]
   refine (window_join (t := d ∪ s ∪ t) (Submodule.smul_mem _ c (window_unit _ _))).trans
     fun T hT => Submodule.subset_span ⟨_, if d ∪ (s ∪ r) = ∅ then E else insert l E, ?_, ?_,
@@ -342,7 +342,7 @@ theorem fresh_support {t : Finset I} {φ ψ : I → Y} {V : Matrix (I → Y) Uni
   induction h using Submodule.span_induction with
   | mem _ h =>
     obtain ⟨E, hE, rfl⟩ := h
-    rw [fresh_column, Matrix.piKron_apply]
+    rw [fresh_column, Matrix.piKronecker_apply]
     exact prod_eq_zero (mem_univ i) (by rw [hE i hi, Matrix.one_apply_ne hn])
   | zero => rfl
   | add _ _ _ _ ha hb => rw [Matrix.add_apply, ha, hb, zero_add]
@@ -360,8 +360,8 @@ theorem fresh_induction {s : Finset I} {A : Matrix (I → X) Unit ℂ} {B : Matr
   refine K.sum_mem fun z _ => ?_
   have h := hK _ (Submodule.subset_span ⟨E z, fun i hi => (he z i hi).1, rfl⟩)
     _ (Submodule.subset_span ⟨F z, fun i hi => (he z i hi).2, rfl⟩)
-  have hz : besideFresh (Matrix.piKron (E z) * A) (Matrix.piKron (F z) * B) =
-      Matrix.piKron (fun i => E z i ⊗ₖ F z i) * besideFresh A B :=
+  have hz : besideFresh (Matrix.piKronecker (E z) * A) (Matrix.piKronecker (F z) * B) =
+      Matrix.piKronecker (fun i => E z i ⊗ₖ F z i) * besideFresh A B :=
     zip_apply (E z) (F z) A (B.submatrix id fun _ => ())
   rw [Matrix.smul_mul, ← hz]
   exact K.smul_mem _ h
@@ -469,12 +469,13 @@ theorem applyFlags_leads (he : ∀ x q, U (fun i => (e q).symm (x i)) q = U x 0)
   rintro T ⟨φ, E, hE, hφ, hT⟩
   rw [Matrix.mul_assoc, resolve]
   have hB := hm _ _ hT
-  have hw : Matrix.piKron (fun _ : I => forwardMatrix (applyMajority e)) * flagged U q φ ∈
+  have hw : Matrix.piKronecker (fun _ : I => forwardMatrix (applyMajority e)) * flagged U q φ ∈
       Window t (flagged U 0 φ) := by
     let f (a : I → ZMod p) (i : I) : Equiv.Perm (X × Flags p) :=
       (e (a i)).prodCongr (Equiv.refl _)
-    have h₁ : Matrix.piKron (fun _ : I => forwardMatrix (applyMajority e)) * flagged U q φ =
-        Matrix.piKron (fun i => forwardMatrix (f (fun i => majority (φ i)) i)) * flagged U q φ := by
+    have h₁ : Matrix.piKronecker (fun _ : I => forwardMatrix (applyMajority e)) * flagged U q φ =
+        Matrix.piKronecker (fun i => forwardMatrix (f (fun i => majority (φ i)) i)) * flagged U q
+            φ := by
       ext x j
       rw [perm_pull, perm_pull]
       change U _ q * (if (fun i => (x i).2) = φ then 1 else 0) =
@@ -483,7 +484,7 @@ theorem applyFlags_leads (he : ∀ x q, U (fun i => (e q).symm (x i)) q = U x 0)
       · subst h
         rfl
       rw [mul_zero, mul_zero]
-    have h₂ : Matrix.piKron (fun i : I => forwardMatrix (f (fun _ => q) i)) * flagged U q φ =
+    have h₂ : Matrix.piKronecker (fun i : I => forwardMatrix (f (fun _ => q) i)) * flagged U q φ =
         flagged U 0 φ := by
       ext x j
       rw [perm_pull]

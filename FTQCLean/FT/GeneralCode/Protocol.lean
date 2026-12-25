@@ -120,7 +120,7 @@ theorem isFTConv_encode_mul_dec (D : IdealDecoder C t L) (D₂ : IdealDecoder C�
   refine ⟨fun _ ψ => ?_, fun r _ => ?_⟩
   · rw [filterSpace_zero, ← Matrix.mulVec_mulVec]
     exact D₂.enc.mulVec_mem _
-  · choose a ha using D₂.exists_scalar (one_mem_siteErrors t)
+  · choose a ha using D₂.exists_scalar (ManyBody.one_mem_weightAtMostOperators t)
     refine ⟨fun m j => if j = k then a m else 0, fun m => ?_⟩
     have ha' : D₂.dec.op m * D₂.enc.toMatrix = a m • 1 := by simpa using ha m
     rw [← Matrix.mul_assoc, ha']
@@ -373,7 +373,7 @@ theorem StabCode.Frame.transversal1_isFTGate {S : StabCode ι} (F : S.Frame lam 
     (hd : S.DistGE (2 * t + 1)) {u : ι → Matrix F2 F2 ℂ} (hu : ∀ i, u i ∈ Matrix.unitaryGroup F2 ℂ)
     {U : Matrix (lam → F2) (lam → F2) ℂ}
     (hU : FT.transversal1 u * F.encoderMatrix z = F.encoderMatrix z * U)
-    {E : Matrix (ι → F2) (ι → F2) ℂ} (hE : E ∈ siteErrors (fun _ : ι => F2) s) :
+    {E : Matrix (ι → F2) (ι → F2) ℂ} (hE : E ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) s) :
     (F.toIdealDecoder z hMin hd).IsFTGate U (E * FT.transversal1 u) s :=
   (Gadget.isGa_iff_isFTGate F z hMin hd).mp
     (Gadget.siteErrors_mul_transversal1_isGa z hMin hd hu hU hE)

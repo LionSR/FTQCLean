@@ -55,7 +55,7 @@ def accumulate (w : Waits) (cs : List Clock) (P : Pauli Wire) : Pauli Wire :=
   cs.foldl (fun cur k => pauli (w k) * cur) P
 
 noncomputable def clockRun (w : Waits) (cs : List Clock) (d : Ket) : Ket :=
-  cs.foldl (fun x k => (piKron fun i => localMatrix ((w k).1 i) ((w k).2 i)) *ᵥ x) d
+  cs.foldl (fun x k => (piKronecker fun i => localMatrix ((w k).1 i) ((w k).2 i)) *ᵥ x) d
 
 theorem clock_run (w : Waits) (cs : List Clock) (P : Pauli Wire) (d : Ket) :
     clockRun w cs (act P d) = act (accumulate w cs P) d := by

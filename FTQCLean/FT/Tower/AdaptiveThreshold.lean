@@ -396,10 +396,10 @@ distribution is within `|L| p_th (p / p_th) ^ (2 ^ l)` of the adaptive Born law 
 -/
 theorem adaptive_statDist_le_of_advNoise {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (anoisy (level A l) (good_level l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.bornLaw ≤
+    totalVariationDistance ν.out A.bornLaw ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   rw [← anoisy_level_zero_ideal]
-  exact statDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (level A k).B.L) (A := 810)
+  exact tvDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (level A k).B.L) (A := 810)
     (fun k => anoisy (level A k) (good_level k))
     (fun k => levelReductionA (level A k) (good_level k)) one_ne_zero (by norm_num)
     (fun k j => (wir (level A k).B.fixC.nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j
@@ -416,7 +416,7 @@ order and applying the gates chosen on the decoded record) is within
 levels. -/
 theorem adaptive_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (level A l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (level A l).physLaw (ν.real i).val x) A.bornLaw ≤
+    totalVariationDistance (fun x => ∑ i, ν.w i * (level A l).physLaw (ν.real i).val x) A.bornLaw ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   have hg := good_level (A := A) l
   let ν' : AdvNoise (anoisy (level A l) hg) I :=
@@ -594,7 +594,7 @@ the level `l`, its controller applying the correction decoded in time order, is 
 `9 * (1 / 327645) * (327645 p) ^ (2 ^ l)` in statistical distance. -/
 theorem ffZ_statDist_le (p : ℝ) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 327645) (l : ℕ)
     (ν : AdvNoise (snoisy (level ffZ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (level ffZ l).physLaw (ν.real i).val x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (level ffZ l).physLaw (ν.real i).val x)
         (fun x : Bool => if x then 0 else 1) ≤
       9 * (1 / 327645 * (327645 * p) ^ (2 ^ l)) := by
   have h := adaptive_statDist_le hp0 (towerThreshold_eq ▸ hp) l ν hν

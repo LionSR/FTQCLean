@@ -689,7 +689,7 @@ theorem Book.LocalRule.accuracy (h : P.LocalRule c.cut k) (u : Net G J start B)
     (hw : ReuseLE wire μ) (law : FaultRecordLaw L Ω)
     {q : ℝ} (hq : 0 ≤ q) (hq1 : q ≤ 1) (hr : ∀ a, law.rates a ≤ q ^ μ)
     (d : Finset L × Ω → Hardware G (sites m r J)) :
-    statDist (P.average c r u f wire law d) (u.expected f) ≤
+    totalVariationDistance (P.average c r u f wire law d) (u.expected f) ≤
       (Fintype.card J : ℝ) * bound m k q r := by
   refine mix_le law wire k hw hq hq1 hr
     (fun x => P.output c r u f (marks (pull wire x.1)) (d x))
@@ -757,7 +757,7 @@ theorem Book.LocalRule.stochastic_threshold [Fintype J] [DecidableEq J]
       ∀ (law : FaultRecordLaw L Ω), (∀ a, law.rates a ≤ cap m k ^ μ) →
       ∀ (d : Finset L × Ω → Hardware G (sites m r J)),
         IsProbDist (P.average c r u f wire law d) ∧
-          statDist (P.average c r u f wire law d) (u.expected f) ≤ ε := by
+          totalVariationDistance (P.average c r u f wire law d) (u.expected f) ≤ ε := by
   intro r
   refine ⟨pow_pos (cap_pos _ _) _, hs.overhead hw hp hm hk ε u hn ht, ?_⟩
   intro L Ω _ _ _ wire hw law hr d
@@ -921,7 +921,7 @@ theorem Procedures.threshold {w p : ℕ} {J O : Type}
       ∀ (law : FaultRecordLaw L Ω), (∀ a, law.rates a ≤ cap m 1 ^ μ) →
       ∀ (d : Finset L × Ω → Hardware G (sites m r J)),
         IsProbDist (P.average c.full r u f wire law d) ∧
-          statDist (P.average c.full r u f wire law d) (u.expected f) ≤ ε :=
+          totalVariationDistance (P.average c.full r u f wire law d) (u.expected f) ≤ ε :=
   (h.local_rule hs).stochastic_threshold hs hw hp hm (by decide) u hu hn ht f hε μ
 
 end

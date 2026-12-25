@@ -489,7 +489,8 @@ theorem not_isPure : ¬ code.IsPure 3 := by
 the Steane qubits. -/
 noncomputable def branchForm :
     Submodule ℂ (Matrix (Fin 7 ⊕ Unit → F2) (Fin 7 ⊕ Unit → F2) ℂ) where
-  carrier := {F | ∃ A ∈ siteErrors (fun _ : Fin 7 => F2) 1, ∃ m : Matrix F2 F2 ℂ,
+  carrier := {F | ∃ A ∈ ManyBody.weightAtMostOperators (fun _ : Fin 7 => F2) 1, ∃ m : Matrix F2 F2
+      ℂ,
     ∀ v₀ v₁, F *ᵥ branch v₀ v₁ =
       branch (A *ᵥ v₀ + m 0 0 • v₀ + m 0 1 • v₁) (A *ᵥ v₁ + m 1 0 • v₀ + m 1 1 • v₁)}
   zero_mem' := ⟨0, Submodule.zero_mem _, 0, fun v₀ v₁ => by
@@ -532,7 +533,7 @@ theorem toMatrix_mem_branchForm {E : Pauli (Fin 7 ⊕ Unit)} (hE : E.weight ≤ 
     refine congrArg₂ branch ?_ ?_ <;> rw [mul_comm (toMatrix Q _ _), mul_comm (toMatrix Q _ _)]
 
 theorem mem_branchForm_of_mem_siteErrors {F : Matrix (Fin 7 ⊕ Unit → F2) (Fin 7 ⊕ Unit → F2) ℂ}
-    (hF : F ∈ siteErrors (fun _ : Fin 7 ⊕ Unit => F2) 1) : F ∈ branchForm := by
+    (hF : F ∈ ManyBody.weightAtMostOperators (fun _ : Fin 7 ⊕ Unit => F2) 1) : F ∈ branchForm := by
   rw [← Pauli.span_toMatrix_weight_le] at hF
   refine (Submodule.span_le.2 ?_) hF
   rintro _ ⟨E, hE, rfl⟩
@@ -541,7 +542,7 @@ theorem mem_branchForm_of_mem_siteErrors {F : Matrix (Fin 7 ⊕ Unit → F2) (Fi
 /-- Errors of weight at most one on the Steane qubits keep the code orthogonal to `P₀` times the
 code. -/
 theorem star_P0_mulVec_dotProduct_eq_zero {B : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ}
-    (hB : B ∈ siteErrors (fun _ : Fin 7 => F2) 1) {φ' φ : (Fin 7 → F2) → ℂ}
+    (hB : B ∈ ManyBody.weightAtMostOperators (fun _ : Fin 7 => F2) 1) {φ' φ : (Fin 7 → F2) → ℂ}
     (hφ' : φ' ∈ Steane713.code.codeSpace) (hφ : φ ∈ Steane713.code.codeSpace) :
     star (toMatrix P0 *ᵥ φ') ⬝ᵥ (B *ᵥ φ) = 0 := by
   rw [← Pauli.span_toMatrix_weight_le] at hB
@@ -711,7 +712,7 @@ def pairEquiv (ι α : Type*) : (ι → α) × (ι → α) ≃ (ι → α × α)
 /-- The kernel `W = (1 - SWAP)^{⊗n}` on two copies of the `n` registers `ι`. -/
 def kernel (ι α : Type*) [Fintype ι] [Fintype α] [DecidableEq α] :
     Matrix ((ι → α) × (ι → α)) ((ι → α) × (ι → α)) ℂ :=
-  (piKron fun _ : ι => antisym α).submatrix (pairEquiv ι α) (pairEquiv ι α)
+  (piKronecker fun _ : ι => antisym α).submatrix (pairEquiv ι α) (pairEquiv ι α)
 
 omit [DecidableEq ι] in
 theorem kernel_apply (x y x' y' : ι → α) :
@@ -720,14 +721,14 @@ theorem kernel_apply (x y x' y' : ι → α) :
 
 omit [DecidableEq ι] in
 theorem conjTranspose_kernel : (kernel ι α)ᴴ = kernel ι α := by
-  rw [kernel, conjTranspose_submatrix, piKron_conjTranspose]
+  rw [kernel, conjTranspose_submatrix, conjTranspose_piKronecker]
   simp_rw [conjTranspose_antisym]
 
 theorem kernel_mul_self :
     kernel ι α * kernel ι α = ((2 : ℂ) ^ Fintype.card ι) • kernel ι α := by
-  rw [kernel, submatrix_mul_equiv, piKron_mul]
+  rw [kernel, submatrix_mul_equiv, piKronecker_mul]
   simp_rw [antisym_mul_self]
-  rw [piKron_smul (fun _ => (2 : ℂ)), Finset.prod_const, Finset.card_univ]
+  rw [piKronecker_pi_smul (fun _ => (2 : ℂ)), Finset.prod_const, Finset.card_univ]
   rfl
 
 theorem kernel_eq_smul :

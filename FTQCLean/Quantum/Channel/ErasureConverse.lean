@@ -472,8 +472,8 @@ theorem blockExt_maxEntState_apply [NeZero M] (enc : KrausFamily (Fin M) (Fin n 
 theorem blockExt_traceOut_apply {R : Type} (S : Finset (Fin n))
     (Y : Matrix ((Fin n → α) × R) ((Fin n → α) × R) ℂ) (z z' : {i // i ∉ S} → α) (r r' : R) :
     blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map R Y (z, r) (z', r') =
-      ∑ a : {i // i ∈ S} → α, Y ((Register.cut (fun _ : Fin n ↦ α) S).symm (a, z), r)
-        ((Register.cut (fun _ : Fin n ↦ α) S).symm (a, z'), r') := by
+      ∑ a : {i // i ∈ S} → α, Y ((ManyBody.cutEquiv (fun _ : Fin n ↦ α) S).symm (a, z), r)
+        ((ManyBody.cutEquiv (fun _ : Fin n ↦ α) S).symm (a, z'), r') := by
   rw [IndependentNoise.blockExt_apply, KrausFamily.map_traceOut_apply]
   rfl
 
@@ -570,7 +570,7 @@ theorem codeVector_cut (S : Finset (Fin n))
     (y : ManyBody.ComplConfig (codeSite enc) (dataSites Sᶜ ∪ refSite)) :
     (codeVector enc) ((ManyBody.cutEquiv (codeSite enc) (dataSites Sᶜ ∪ refSite)).symm (c, y)) =
       (((√(M : ℝ))⁻¹ : ℝ) : ℂ) * enc.op (readEnv enc S y).2
-        ((Register.cut (fun _ : Fin n ↦ α) S).symm ((readEnv enc S y).1, (readRef enc S c).1))
+        ((ManyBody.cutEquiv (fun _ : Fin n ↦ α) S).symm ((readEnv enc S y).1, (readRef enc S c).1))
         (readRef enc S c).2 := by
   simp only [codeVector, ManyBody.cutEquiv, Equiv.piEquivPiSubtypeProd_symm_apply]
   have h1 : Sum.inr true ∉ dataSites Sᶜ ∪ refSite := by simp [dataSites, refSite]
@@ -580,10 +580,10 @@ theorem codeVector_cut (S : Finset (Fin n))
   funext i
   by_cases hi : i ∈ S
   · have h3 : Sum.inl i ∉ dataSites Sᶜ ∪ refSite := by simp [dataSites, refSite, hi]
-    rw [dite_eq_right h3, Register.cut_symm_apply_of_mem _ _ hi]
+    rw [dite_eq_right h3, ManyBody.cutEquiv_symm_apply_mem _ _ hi]
     rfl
   · have h3 : Sum.inl i ∈ dataSites Sᶜ ∪ refSite := by simp [dataSites, refSite, hi]
-    rw [dite_eq_left h3, Register.cut_symm_apply_of_notMem _ _ hi]
+    rw [dite_eq_left h3, ManyBody.cutEquiv_symm_apply_not_mem _ _ hi]
     rfl
 
 /-- The state `τ_S` of the reference and the unerased inputs, for the encoder fed half of the
@@ -603,7 +603,7 @@ theorem regionState_codeVector_apply [NeZero M] (S : Finset (Fin n))
   conv_rhs => rw [← Prod.mk.eta (p := readRef enc S c), ← Prod.mk.eta (p := readRef enc S c')]
   rw [erasedState, blockExt_traceOut_apply]
   simp only [blockExt_maxEntState_apply]
-  set cut := Register.cut (fun _ : Fin n ↦ α) S
+  set cut := ManyBody.cutEquiv (fun _ : Fin n ↦ α) S
   have hM : (0 : ℝ) ≤ M := Nat.cast_nonneg M
   have hs : (((√(M : ℝ))⁻¹ : ℝ) : ℂ) * star (((√(M : ℝ))⁻¹ : ℝ) : ℂ) = (M : ℂ)⁻¹ := by
     rw [Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul, ← mul_inv,

@@ -614,12 +614,12 @@ theorem Installation.Ready.protect (hz : Z.Ready h) (hr : 0 < r)
 omit [Nonempty S] [Nonempty A] [Nonempty B] [Fintype J] in
 theorem Panel.Gives.transfer {z : Panel H A B} [Fintype O] [DecidableEq O]
     {y : Wire A Q} {f : Wire B Q → O} {p p' : O → ℝ} {μ ε δ η : ℝ}
-    (hh : z.Gives y f p μ ε) (hp : statDist p p' ≤ δ) (he : ε + δ ≤ η) :
+    (hh : z.Gives y f p μ ε) (hp : totalVariationDistance p p' ≤ δ) (he : ε + δ ≤ η) :
     z.Gives y f p' μ η := by
   refine ⟨?_, hh.2.transfer hp he⟩
   intro Ω _ l hl d
   obtain ⟨ho, hs⟩ := hh.1 Ω l hl d
-  exact ⟨ho, (statDist_triangle _ p _).trans ((add_le_add hs hp).trans he)⟩
+  exact ⟨ho, (totalVariationDistance_triangle _ p _).trans ((add_le_add hs hp).trans he)⟩
 
 theorem Installation.Ready.at_depth (hz : Z.Ready h)
     (hn : (u.thenDo p).events.Nodup) (ht : (u.thenDo p).Timed) {ε : ℝ} (he : 0 < ε) :
@@ -633,7 +633,7 @@ theorem Installation.Ready.at_depth (hz : Z.Ready h)
   refine ⟨z, hc, fun y O _ _ f => ?_⟩
   have hb := amount_at_depth Z.code.slots Z.width (Fintype.card (J ⊕ B)) he
   refine (hh y O f).transfer (δ := 0) ?_ (by rwa [add_zero])
-  simp [statDist]
+  simp [totalVariationDistance]
 
 end
 

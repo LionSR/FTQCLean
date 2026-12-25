@@ -16,8 +16,9 @@ def hFrame (P : Pauli Wire) := PauliAut.hadamard 3 (PauliAut.hadamard 5 (PauliAu
 
 private theorem pivots_matrix : hadamards =
     Clifford.hadamard (3 : Wire) * (Clifford.hadamard 5 * Clifford.hadamard 6) := by
-  unfold hadamards Clifford.hadamard Qubit.onSite
-  rw [piKron_mul, piKron_mul]
+  unfold hadamards Clifford.hadamard
+  simp only [Qubit.onSite_eq_piKronecker]
+  rw [piKronecker_mul, piKronecker_mul]
   congr 1
   funext j
   fin_cases j <;> simp [pivots, Function.update_of_ne]

@@ -115,8 +115,8 @@ theorem rt_pos (a : ZMod 2) : 0 < rt a := by
 
 theorem codeNorm_cast (ab : Pair) : ((codeNorm ab : ℤ) : ℝ) = 8 * (rt ab.1 * rt ab.2) ^ 2 := by
   have h3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
-  rcases Matrix.zmod_two_cases ab.1 with h1 | h1 <;>
-    rcases Matrix.zmod_two_cases ab.2 with h2 | h2 <;>
+  rcases F2.eq_zero_or_eq_one ab.1 with h1 | h1 <;>
+    rcases F2.eq_zero_or_eq_one ab.2 with h2 | h2 <;>
     simp [codeNorm, rt, h1, h2, h3] <;> norm_num
 
 theorem sqrt_codeNorm (ab : Pair) :
@@ -226,10 +226,10 @@ theorem permOp_firstSwap_mul_sixEncoder (b : Bool) :
     permOp (firstSwap b) * sixEncoder = sixEncoder * blockGate b (-logicalZ) := by
   refine mul_sixEncoder_of_frame (permOp_mul_frameC one_ne_zero (codeZ_firstSwap b)) ?_
   rintro ⟨a, b'⟩ ⟨c, d⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b' with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b' with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     cases b <;>
     simp [kFirst, blockGate, logicalZ]
 
@@ -239,10 +239,10 @@ theorem permOp_secondSwap_mul_sixEncoder (b : Bool) :
   refine mul_sixEncoder_of_frame (permOp_mul_frameC two_ne_zero (codeZ_secondSwap b)) ?_
   have h3 : ((Real.sqrt 3 : ℝ) : ℂ) * ((Real.sqrt 3 : ℝ) : ℂ) = 3 := sqrt3_mul_self
   rintro ⟨a, b'⟩ ⟨c, d⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b' with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b' with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     cases b <;>
     simp only [Complex.ofReal_ofNat, Complex.ofReal_one, Int.cast_neg, Int.cast_ofNat, Int.cast_one,
       Int.cast_zero, Int.reduceNeg, Matrix.add_apply, Matrix.smul_apply, Nat.ofNat_nonneg,
@@ -406,9 +406,9 @@ def frameK : Matrix Pair Pair ℂ := Matrix.of fun i j ↦
 
 theorem toC_rhsG : toC rhsG = frameC * frameK := by
   ext x ⟨a, b⟩
-  rw [Matrix.mul_apply, Fintype.sum_prod_type, sum_zmod_two, sum_zmod_two, sum_zmod_two]
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, F2.sum_eq, F2.sum_eq, F2.sum_eq]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [toC, rhsG, frameK, kB1, logicalZ, frameC, codeG, toComplex_iG, map_ofNat] <;> ring
 
 theorem conjSwap_mul_frameC : conjSwap * frameC = frameC * ((1 / 8 : ℂ) • frameK) := by
@@ -452,10 +452,10 @@ theorem conjSwap_mul_sixEncoder : conjSwap * sixEncoder = sixEncoder * entL := b
   refine mul_sixEncoder_of_frame conjSwap_mul_frameC ?_
   have h3 : ((Real.sqrt 3 : ℝ) : ℂ) * ((Real.sqrt 3 : ℝ) : ℂ) = 3 := sqrt3_mul_self
   rintro ⟨a, b⟩ ⟨c, d⟩
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases b with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases c with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases d with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
     simp only [Complex.ofReal_ofNat, Complex.ofReal_one, Matrix.add_apply, Matrix.smul_apply,
       Nat.ofNat_nonneg, OfNat.ofNat_ne_zero, Pi.smul_apply, Real.mul_self_sqrt, add_zero, ctrlGate,
       diagonal_apply_eq, diagonal_apply_ne, diagonal_neg, entL, frameK, inv_mul_cancel₀, kB1,
@@ -523,8 +523,8 @@ theorem isProductState_plus_zero :
     IsProductState (Pi.single ((0, 0) : Pair) 1 + Pi.single (1, 0) 1) := by
   refine ⟨fun _ ↦ 1, Pi.single 0 1, ?_⟩
   intro i j
-  rcases Matrix.zmod_two_cases i with rfl | rfl <;>
-    rcases Matrix.zmod_two_cases j with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
     simp
 
 end Conjugated
@@ -557,9 +557,10 @@ theorem tripleSinglet_id_eq :
 
 /-- `U^{⊗6} |s⟩|s⟩|s⟩ = det(U)³ |s⟩|s⟩|s⟩`. -/
 theorem piKron_mulVec_tripleSinglet_id (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
-    Matrix.piKron (fun _ : Fin 6 ↦ U) *ᵥ tripleSinglet id = (U.det ^ 3) • tripleSinglet id := by
+    Matrix.piKronecker (fun _ : Fin 6 ↦ U) *ᵥ tripleSinglet id = (U.det ^ 3) • tripleSinglet id :=
+        by
   conv_lhs => rw [tripleSinglet_id_eq]
-  simp only [mulVec_sub, mulVec_add, piKron_mulVec_prodVec]
+  simp only [mulVec_sub, mulVec_add, piKronecker_mulVec_prodVec]
   funext y
   simp only [prodVec, Fin.prod_univ_six, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
     tripleSinglet, id]
@@ -574,9 +575,9 @@ theorem piKron_mulVec_tripleSinglet_id (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
 noise, up to the scalar `det(U)³`. -/
 theorem piKron_mulVec_tripleSinglet {v : Fin 6 → Fin 6} (hv : Function.Bijective v)
     (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
-    Matrix.piKron (fun _ : Fin 6 ↦ U) *ᵥ tripleSinglet v = (U.det ^ 3) • tripleSinglet v := by
+    Matrix.piKronecker (fun _ : Fin 6 ↦ U) *ᵥ tripleSinglet v = (U.det ^ 3) • tripleSinglet v := by
   have h : tripleSinglet v = fun x ↦ tripleSinglet id (x ∘ Equiv.ofBijective v hv) := rfl
-  rw [h, piKron_const_mulVec_perm, piKron_mulVec_tripleSinglet_id]
+  rw [h, piKronecker_const_mulVec_perm, piKron_mulVec_tripleSinglet_id]
   rfl
 
 /-- The span of the products of three singlets on pairings of the six qubits. -/
@@ -585,7 +586,7 @@ def tripleSpan : Submodule ℂ (Six → ℂ) :=
 
 theorem piKron_mulVec_of_mem_tripleSpan (U : Matrix (ZMod 2) (ZMod 2) ℂ) {ψ : Six → ℂ}
     (hψ : ψ ∈ tripleSpan) :
-    Matrix.piKron (fun _ : Fin 6 ↦ U) *ᵥ ψ = (U.det ^ 3) • ψ := by
+    Matrix.piKronecker (fun _ : Fin 6 ↦ U) *ᵥ ψ = (U.det ^ 3) • ψ := by
   induction hψ using Submodule.span_induction with
   | mem ψ h =>
     obtain ⟨v, hv, rfl⟩ := h
@@ -601,8 +602,8 @@ theorem tripleSinglet_mem {v : Fin 6 → Fin 6} (hv : Function.Bijective v) :
 /-- Every codeword lies in the span of the triple-singlet states. -/
 theorem frameC_col_mem (ab : Pair) : (fun x ↦ frameC x ab) ∈ tripleSpan := by
   have t := fun (v : Fin 6 → Fin 6) (hv : Function.Bijective v) ↦ tripleSinglet_mem hv
-  rcases Matrix.zmod_two_cases ab.1 with h1 | h1 <;>
-    rcases Matrix.zmod_two_cases ab.2 with h2 | h2
+  rcases F2.eq_zero_or_eq_one ab.1 with h1 | h1 <;>
+    rcases F2.eq_zero_or_eq_one ab.2 with h2 | h2
   · convert t ![0, 1, 3, 4, 2, 5] (by decide) using 1
     funext x
     simp [frameC, codeZ, h1, h2, singletZ_cast, tripleSinglet]
@@ -624,8 +625,8 @@ theorem frameC_col_mem (ab : Pair) : (fun x ↦ frameC x ab) ∈ tripleSpan := b
 single-qubit operator `U`, `U^{⊗6} V = det(U)³ V`. In particular every collective unitary acts on
 the two encoded qubits as a global phase. -/
 theorem piKron_mul_sixEncoder (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
-    Matrix.piKron (fun _ : Fin 6 ↦ U) * sixEncoder = (U.det ^ 3) • sixEncoder := by
-  have hF : Matrix.piKron (fun _ : Fin 6 ↦ U) * frameC = (U.det ^ 3) • frameC := by
+    Matrix.piKronecker (fun _ : Fin 6 ↦ U) * sixEncoder = (U.det ^ 3) • sixEncoder := by
+  have hF : Matrix.piKronecker (fun _ : Fin 6 ↦ U) * frameC = (U.det ^ 3) • frameC := by
     ext x ab
     have h := congrFun (piKron_mulVec_of_mem_tripleSpan U (frameC_col_mem ab)) x
     simpa [Matrix.mul_apply, mulVec, dotProduct] using h

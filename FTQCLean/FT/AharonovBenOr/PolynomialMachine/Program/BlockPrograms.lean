@@ -46,8 +46,8 @@ variable [Fintype I] [DecidableEq I] [Fintype X] [Fintype Y]
 
 theorem zip_apply (E : I → Matrix X X ℂ) (F : I → Matrix Y Y ℂ)
     (A : Matrix (I → X) J ℂ) (B : Matrix (I → Y) J ℂ) :
-    zipped (Matrix.piKron E * A) (Matrix.piKron F * B) =
-      Matrix.piKron (fun i => E i ⊗ₖ F i) * zipped A B := by
+    zipped (Matrix.piKronecker E * A) (Matrix.piKronecker F * B) =
+      Matrix.piKronecker (fun i => E i ⊗ₖ F i) * zipped A B := by
   ext u j
   rw [zipped, Matrix.of_apply, Matrix.mul_apply, Matrix.mul_apply, Matrix.mul_apply,
     ← Equiv.sum_comp (combineEquiv I X Y), Fintype.sum_prod_type]
@@ -55,7 +55,7 @@ theorem zip_apply (E : I → Matrix X X ℂ) (F : I → Matrix Y Y ℂ)
   refine Finset.sum_congr rfl fun y _ => ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun x _ => ?_
-  simp only [Matrix.piKron_apply, Matrix.kroneckerMap_apply, Finset.prod_mul_distrib]
+  simp only [Matrix.piKronecker_apply, Matrix.kroneckerMap_apply, Finset.prod_mul_distrib]
   change ((∏ i, F i (u i).2 (y i)) * B y j) * ((∏ i, E i (u i).1 (x i)) * A x j) =
     ((∏ i, E i (u i).1 (x i)) * ∏ i, F i (u i).2 (y i)) * (A x j * B y j)
   ring
@@ -145,7 +145,7 @@ theorem delay_spread {A : Matrix (I → X) (I → X) ℂ}
   obtain ⟨s, hs, hu⟩ := window_batch (J := J) (delayBank L I n) (F := fun _ => 1)
     h0 (fun _ => (wait_exact _ (hold_exact L) n).line) h
   refine ⟨s, hs, fun {_} U T ht => ?_⟩
-  simpa only [Matrix.piKron_one, Matrix.one_mul] using hu U T ht
+  simpa only [Matrix.piKronecker_one, Matrix.one_mul] using hu U T ht
 
 def Source {L : Layout Σp X} (P : Program G₁ ∅ₚ (L.many I))
     (U : Matrix (I → X) Unit ℂ) (k : ℕ) : Prop :=
@@ -206,7 +206,7 @@ theorem Moves.line (h : Moves P k U V) {A} (ha : P.act 0 A) :
 theorem batch_moves {D : I → Program G L M} {n : ℕ} (b : Program.Batch D n)
     {F : I → Matrix Y X ℂ} (hf : ∀ i, (F i)ᴴ * F i = 1)
     (hd : ∀ i, (D i).Line (F i)) (U : Matrix (I → X) J ℂ) :
-    Moves b.program k U (Matrix.piKron F * U) := by
+    Moves b.program k U (Matrix.piKronecker F * U) := by
   intro m R _ h
   obtain ⟨s, hs, hc⟩ := window_batch (J := J) b hf hd h
   exact ⟨_, hs, fun _ _ ht => hc _ _ ht⟩
@@ -281,16 +281,16 @@ variable [Fintype I] [DecidableEq I] [Fintype X] [DecidableEq X]
 
 omit [DecidableEq I] [Fintype X] in
 theorem perm_tensor (e : I → Equiv.Perm X) :
-    Matrix.piKron (fun i => forwardMatrix (e i)) =
+    Matrix.piKronecker (fun i => forwardMatrix (e i)) =
       forwardMatrix (Equiv.piCongrRight e) := by
   ext x y
-  rw [Matrix.piKron_apply, fwd]
+  rw [Matrix.piKronecker_apply, fwd]
   simp only [fwd]
   exact delta_product x (fun i => e i (y i))
 
 theorem perm_pull (e : I → Equiv.Perm X) (T : Matrix (I → X) J ℂ)
     (x : I → X) (j : J) :
-    (Matrix.piKron (fun i => forwardMatrix (e i)) * T) x j =
+    (Matrix.piKronecker (fun i => forwardMatrix (e i)) * T) x j =
       T (fun i => (e i).symm (x i)) j := by
   rw [perm_tensor, pre_map]
   rfl
@@ -303,7 +303,7 @@ def applyAll (I : Type) [Fintype I] [DecidableEq I] [Nonempty I] (e : Equiv.Perm
     (fun _ : I => reversible L e) (fun _ => rfl)).program
 
 theorem apply_moves (e : Equiv.Perm X) (U : Matrix (I → X) J ℂ) :
-    Moves (applyAll L I e) k U (Matrix.piKron (fun _ : I => forwardMatrix e) * U) :=
+    Moves (applyAll L I e) k U (Matrix.piKronecker (fun _ : I => forwardMatrix e) * U) :=
   batch_moves _ (fun _ => forward_gram e) (fun _ => reversible_line L e) U
 
 variable (M : Layout (fieldPorts p) Y) [Occupied M] [Fintype Y] [DecidableEq Y]
@@ -322,7 +322,7 @@ theorem feed_moves {U : Matrix (I → X × Y) J ℂ} {V : Matrix (I → X) J ℂ
   exact ha.transfer hm V (he (s ∪ t) ((card_union_le _ _).trans (by omega)))
 
 def couple (e : Equiv.Perm (X × Y)) (U : Matrix (I → X × Y) J ℂ) :=
-  Matrix.piKron (fun _ : I => forwardMatrix e) * U
+  Matrix.piKronecker (fun _ : I => forwardMatrix e) * U
 
 def interact (P : Program G₁ ∅ₚ (M.many I)) (e : Equiv.Perm (X × Y)) :
     Program G₁ (L.many I) (L.many I) :=
@@ -383,7 +383,7 @@ theorem readBank_spread {n : ℕ} {A : Matrix (I → κ × κ) Wd ℂ}
   refine ⟨univ.filter (fun i => k i ≠ 0), Program.count_failed k, ?_⟩
   intro i hi
   have hz : k i = 0 := by simpa using hi
-  rw [Matrix.piKron_apply] at hn
+  rw [Matrix.piKronecker_apply] at hn
   exact readPair_clean (hz ▸ hm i) _ _ ((prod_ne_zero_iff.mp hn) i (mem_univ _))
 
 end
@@ -413,7 +413,7 @@ theorem local_output [DecidableEq X]
   | mem T hT =>
     obtain ⟨L, hl, rfl⟩ := hT
     obtain ⟨w, hw, he⟩ := hl i hi
-    rw [Matrix.piKron_apply]
+    rw [Matrix.piKronecker_apply]
     apply prod_eq_zero (mem_univ i)
     rw [he, fwd, ite_eq_right (fun hx => hn ⟨w, hw, hx⟩)]
   | zero => rfl

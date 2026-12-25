@@ -637,9 +637,9 @@ variable {I : Type} [Fintype I]
 theorem towerQ_statDist_le (C : Circuit Out) (hC : PrepFirst ∅ C.prog) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (noisy (towerQ C l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (noisy C).ideal ≤
+    totalVariationDistance ν.out (noisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) :=
-  statDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (towerQ C k).L) (A := 810)
+  tvDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (towerQ C k).L) (A := 810)
     (fun k => noisy (towerQ C k))
     (fun k => levelReductionQ (towerQ C k) (prepFirst_towerQ C hC k)) one_ne_zero (by norm_num)
     (fun k j => (wir (fixC (towerQ C k)).nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j
@@ -691,7 +691,7 @@ distribution of the ideal quantum circuit `C` (both on `|0…0⟩`). No hypothes
 theorem towerQ_born_statDist_le (C : Circuit Out) (hC : PrepFirst ∅ C.prog) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (qnoisy (towerQ C l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (qnoisy C).ideal ≤
+    totalVariationDistance ν.out (qnoisy C).ideal ≤
       Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   rw [← advNoiseOfQ_out (prepFirst_towerQ C hC l) ν, qnoisy_ideal, C.bornLaw_zero hC]
   exact towerQ_statDist_le C hC hp0 hp l (advNoiseOfQ ν) hν
@@ -712,7 +712,7 @@ theorem towerQ_born_toleratesRate (C : Circuit Out) (hC : PrepFirst ∅ C.prog) 
   refine ⟨l₀, fun l hl ν hν => ?_⟩
   have := hl₀ l hl (advNoiseOfQ ν) hν
   rw [advNoiseOfQ_out (prepFirst_towerQ C hC l)] at this
-  change statDist ν.out (qnoisy C).ideal ≤ ε
+  change totalVariationDistance ν.out (qnoisy C).ideal ≤ ε
   rwa [qnoisy_ideal, C.bornLaw_zero hC]
 
 /-- The Bell circuit prepares its qubits before using them. -/
@@ -726,7 +726,7 @@ distribution of the level `l` of the quantum tower of the Bell circuit (`|+⟩`,
 in statistical distance. -/
 theorem bell_towerQ_born (p : ℝ) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 327645) (l : ℕ)
     (ν : AdvNoise (qnoisy (towerQ bell l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (fun x : Bool × Bool => if x.1 = x.2 then 1 / 2 else 0) ≤
+    totalVariationDistance ν.out (fun x : Bool × Bool => if x.1 = x.2 then 1 / 2 else 0) ≤
       5 * (1 / 327645 * (327645 * p) ^ (2 ^ l)) := by
   have h := towerQ_born_statDist_le bell prepFirst_bell hp0 (towerThreshold_eq ▸ hp) l ν hν
   rw [qnoisy_ideal, bell.bornLaw_zero prepFirst_bell, bell_ideal, towerThreshold_eq,

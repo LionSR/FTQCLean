@@ -36,14 +36,15 @@ local instance branchDecEqOutput : DecidableEq (TailOutput R I p) := inferInstan
 
 /-- A fixed-record selected ket is in the linear one-site error space. -/
 def SelectedSupport (S a : W → ℂ) : Prop :=
-  ∃ E : Matrix W W ℂ, E ∈ siteErrors (fun _ : I => ZMod p) 1 ∧ a = E *ᵥ S
+  ∃ E : Matrix W W ℂ, E ∈ ManyBody.weightAtMostOperators (fun _ : I => ZMod p) 1 ∧ a = E *ᵥ S
 
 theorem SelectedSupport.of_site {S a : W → ℂ} {j : I} {E : Matrix W W ℂ}
-    (hE : E.IsSupportedOn {j}) (ha : a = E *ᵥ S) : SelectedSupport p S a :=
-  ⟨E, hE.mem_siteErrors (by simp), ha⟩
+    (hE : ManyBody.IsSupportedOn E {j}) (ha : a = E *ᵥ S) : SelectedSupport p S a :=
+  ⟨E, hE.mem_weightAtMostOperators (by simp), ha⟩
 
 theorem SelectedSupport.clean (S : W → ℂ) (c : ℂ) : SelectedSupport p S (c • S) := by
-  refine ⟨c • (1 : Matrix W W ℂ), Submodule.smul_mem _ _ (one_mem_siteErrors 1), ?_⟩
+  refine ⟨c • (1 : Matrix W W ℂ), Submodule.smul_mem _ _ (ManyBody.one_mem_weightAtMostOperators 1),
+      ?_⟩
   rw [Matrix.smul_mulVec, Matrix.one_mulVec]
 
 theorem SelectedSupport.zero (S : W → ℂ) : SelectedSupport p S 0 := by
@@ -61,7 +62,7 @@ theorem SelectedSupport.shifted (C : AddSubgroup W) (u : W) (hu : hammingNorm u 
     exact hu
   refine ⟨c • QuditPauli.toMatrix P, ?_, ?_⟩
   · apply Submodule.smul_mem
-    exact (GenPauli.isSupportedOn_toMatrix (QuditPauli.phaseChar p) P).mem_siteErrors hw
+    exact (GenPauli.isSupportedOn_toMatrix (QuditPauli.phaseChar p) P).mem_weightAtMostOperators hw
   · rw [Matrix.smul_mulVec]
     congr 1
     funext x
@@ -106,7 +107,7 @@ theorem sourcePreparation_selectedSupport (α : W) (ha : Function.Injective α)
           ((r, w), bank) q y other x)) := by
   obtain ⟨J, E, hJ, hE, hslice⟩ :=
     nativeSource_selected_supported p α ha h₀ e hm source loc K f r q y w other bank
-  refine ⟨ψ r • E, (hE.smul _).mem_siteErrors hJ, ?_⟩
+  refine ⟨ψ r • E, (hE.smul _).mem_weightAtMostOperators hJ, ?_⟩
   simpa only [Matrix.smul_mulVec, Submodule.coe_toAddSubgroup] using hslice ψ
 
 /-- The final predicate and replacement contracts hold on the full

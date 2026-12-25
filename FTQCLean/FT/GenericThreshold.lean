@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.Malignant
 import FTQCLean.FT.Threshold.Threshold
+import FTQCLean.ForMathlib.Probability.ProfiledRecursion
 
 /-!
 # The threshold theorem from generic gadget properties
@@ -25,10 +26,10 @@ Theorem 13.3 (`PauliFrame.FTProtocol`).
   sets are the sets of `t + 1` locations of exRecs with at most `A` locations, which is exactly the
   per-level hypothesis of the tower theorems below (`LocatedProtocol.malignant_subset`,
   `LocatedProtocol.card_exRec_le`), and rate `p` becomes at most `A.choose (t + 1) * p ^ (t + 1)`
-  (`LocatedProtocol.statDist_out_le_thresholdRate`).
+  (`LocatedProtocol.tvDist_out_le_thresholdRate`).
 * **Concatenation, assumed level by level.** Theorem 10.4 is proved for a tower of noisy circuits
   whose every level is a `LevelReduction` of that shape (`toleratesRate_of_lt_thresholdRate`,
-  `statDist_le_thresholdRate_pow`). The Pauli-frame gadgets of `FTQCLean.FT.FrameGadgets` and
+  `tvDist_le_thresholdRate_pow`). The Pauli-frame gadgets of `FTQCLean.FT.FrameGadgets` and
   `PauliFrame.FTProtocol` are abstract (an output frame and a fault count per branch), not circuits
   of elementary locations, and the gadgets of `FTProtocol` are one-block gadgets only. So the
   circuit `C_{k+1} = FT(C_k)` of Section 14.7.1 cannot be formed inside this model: `FT(C_k)` is
@@ -42,7 +43,7 @@ Theorem 13.3 (`PauliFrame.FTProtocol`).
 * **Non-vacuity.** `PauliFrame.idealProtocol` is a located protocol for every stabilizer space of
   distance at least `2 t + 1` and every family of frame actions (ideal operations followed by Pauli
   errors at located qubits, and a repeated measurement), for which every circuit is deterministic;
-  `PauliFrame.idealProtocol_statDist_out_le` is the resulting one-level threshold statement.
+  `PauliFrame.idealProtocol_tvDist_out_le` is the resulting one-level threshold statement.
 
 ## Main statements
 
@@ -50,12 +51,16 @@ Theorem 13.3 (`PauliFrame.FTProtocol`).
   `p_th = c ^ (-1 / t)` and `p < p_th ↔ c * p ^ t < 1` (eq. (14.50)).
 * `mul_pow_sum_eq_thresholdRate`: `p * (c * p ^ t) ^ G l = p_th * (p / p_th) ^ ((t + 1) ^ l)`
   (eq. (14.57) for every `t`).
-* `statDist_le_thresholdRate_pow` (**Theorem 14.7**): the level `l` of a tower is within
+* `tvDist_le_thresholdRate_pow` (**Theorem 14.7**): the level `l` of a tower is within
   `T * p_th * (p / p_th) ^ ((t + 1) ^ l)` of the ideal outcome.
+* `tvDist_le_of_pow_ge`, `exists_level_tvDist_le_and_card_le`: the number of levels reaching
+  accuracy `ε` and the polylogarithmic overhead (Trivedi, NAT3045 (2026), Part 3, §1.3, in
+  corrected form), at the explicit level `⌈log_{t+1} x⌉` (`tvDist_le_at_natCeil_logb`,
+  `card_le_at_natCeil_logb`).
 * `toleratesRate_of_lt_thresholdRate` (**Theorem 10.4**): a tower whose levels are level
   reductions with malignant sets of `t + 1` locations in exRecs of at most `A` locations tolerates
   every `p < A.choose (t + 1) ^ (-1 / t)`.
-* `PauliFrame.LocatedProtocol.statDist_out_le_thresholdRate`: one level of the generic
+* `PauliFrame.LocatedProtocol.tvDist_out_le_thresholdRate`: one level of the generic
   construction in the same form.
 * `PauliFrame.LocatedProtocol.malStatDist_out_le`: one level with the exact enumerators of minimal
   malignant sets (Theorems 14.6 and 14.7, from `FTQCLean.FT.ExRec.Malignant`).
@@ -63,7 +68,7 @@ Theorem 13.3 (`PauliFrame.FTProtocol`).
   size `A` of the largest exRec (Definition 10.6).
 * `PauliFrame.FTProtocol.levelReduces`: Theorem 14.6 for a fault-tolerant protocol of
   Theorem 13.3 with locations, for circuits of logical Clifford gates and waits.
-* `PauliFrame.idealProtocol_statDist_out_le`: the one-level statement for an explicit located
+* `PauliFrame.idealProtocol_tvDist_out_le`: the one-level statement for an explicit located
   protocol on every stabilizer code.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -127,15 +132,115 @@ every level of a tower reduces the rate `q ≤ p` to `c * q ^ (t + 1)` and `p` i
 threshold `p_th = c ^ (-1 / t)`, the outcome distribution of the level `l` under noise of rate `p`
 is within `T * p_th * (p / p_th) ^ ((t + 1) ^ l)` of the ideal one, where `T` is the number of
 locations of the original circuit. -/
-theorem statDist_le_thresholdRate_pow [Fintype (Loc 0)] (N : ∀ k, NoisyCircuit (Loc k) Out)
+theorem tvDist_le_thresholdRate_pow [Fintype (Loc 0)] (N : ∀ k, NoisyCircuit (Loc k) Out)
     (hc : 0 < c) (ht : t ≠ 0) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate c t)
     (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ (t + 1)))
     (l : ℕ) (ν : AdvNoise (N l) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (N 0).ideal ≤
+    totalVariationDistance ν.out (N 0).ideal ≤
       Fintype.card (Loc 0) * (thresholdRate c t * (p / thresholdRate c t) ^ ((t + 1) ^ l)) := by
-  have h := statDist_out_ideal_le_of_levelReduces N hc.le hp0
+  have h := totalVariationDistance_out_ideal_le_of_levelReduces N hc.le hp0
     ((le_thresholdRate_iff hc ht hp0).mp hp) hred l ν hν
   rwa [mul_pow_sum_eq_thresholdRate hc ht] at h
+
+/-- **The number of levels** (Trivedi, NAT3045 (2026), Part 3, §1.3, in corrected form): below
+the threshold, `0 < p < p_th = c ^ (-1 / t)`, the accuracy `ε > 0` is reached at every level `l`
+with `(t + 1) ^ l ≥ log (T p_th / ε) / log (p_th / p)`, `T` the number of locations of the
+original circuit.
+
+**Local fix (Trivedi, Part 3, §1.3, number of levels):** the notes write
+`(t + 1) ^ L ≥ log T / log (p / p_th)`, without `ε` and with a denominator that is negative below
+the threshold; documented in `docs/paper-gaps/trivedi_concatenation_levels.tex`. -/
+theorem tvDist_le_of_pow_ge [Fintype (Loc 0)] (N : ∀ k, NoisyCircuit (Loc k) Out)
+    (hc : 0 < c) (ht : t ≠ 0) {p : ℝ} (hp : 0 < p) (hpp : p < thresholdRate c t)
+    (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ (t + 1)))
+    {ε : ℝ} (hε : 0 < ε) {l : ℕ}
+    (hl : Real.log (Fintype.card (Loc 0) * thresholdRate c t / ε) /
+      Real.log (thresholdRate c t / p) ≤ ((t + 1) ^ l : ℕ))
+    (ν : AdvNoise (N l) I) (hν : ∀ L, ν.rate L ≤ p) :
+    totalVariationDistance ν.out (N 0).ideal ≤ ε := by
+  refine (tvDist_le_thresholdRate_pow N hc ht hp.le hpp.le hred l ν hν).trans ?_
+  set pth := thresholdRate c t with hpth_def
+  have hpth : 0 < pth := thresholdRate_pos hc
+  rcases Nat.eq_zero_or_pos (Fintype.card (Loc 0)) with hT | hT
+  · simp [hT, hε.le]
+  have hT' : (0 : ℝ) < Fintype.card (Loc 0) := Nat.cast_pos.mpr hT
+  have hx0 : 0 < p / pth := div_pos hp hpth
+  have hx1 : p / pth < 1 := (div_lt_one hpth).mpr hpp
+  have hδ : 0 < ε / (Fintype.card (Loc 0) * pth) := div_pos hε (mul_pos hT' hpth)
+  have hlog : Real.log (ε / (Fintype.card (Loc 0) * pth)) / Real.log (p / pth) =
+      Real.log (Fintype.card (Loc 0) * pth / ε) / Real.log (pth / p) := by
+    rw [← neg_div_neg_eq, ← Real.log_inv, ← Real.log_inv, inv_div, inv_div]
+  have hpow : (p / pth) ^ ((t + 1) ^ l) ≤ ε / (Fintype.card (Loc 0) * pth) :=
+    pow_le_of_log_div_log_le hx0 hx1 hδ (by rw [hlog]; exact hl)
+  calc (Fintype.card (Loc 0) : ℝ) * (pth * (p / pth) ^ ((t + 1) ^ l))
+      ≤ Fintype.card (Loc 0) * (pth * (ε / (Fintype.card (Loc 0) * pth))) := by gcongr
+    _ = ε := by field_simp
+
+/-- **The level `⌈log_{t+1} x⌉` is accurate** (Gottesman, Theorem 14.7, eq. (14.58)): if every
+level of a tower reduces the rate `q ≤ p` to `c q ^ (t + 1)`, `t ≥ 1`, `0 < p < p_th`, and
+`x ≥ 1` is at least `log (T p_th / ε) / log (p_th / p)` (`T` the number of original locations),
+then the level `⌈log_{t+1} x⌉` is within `ε` of the ideal outcome distribution under every noise
+of rate `p`. -/
+theorem tvDist_le_at_natCeil_logb [Fintype (Loc 0)] (N : ∀ k, NoisyCircuit (Loc k) Out)
+    (hc : 0 < c) (ht : 1 ≤ t) {p : ℝ} (hp : 0 < p) (hpp : p < thresholdRate c t)
+    (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ (t + 1)))
+    {ε : ℝ} (hε : 0 < ε) {x : ℝ} (hx1 : 1 ≤ x)
+    (hx : Real.log (Fintype.card (Loc 0) * thresholdRate c t / ε) /
+      Real.log (thresholdRate c t / p) ≤ x)
+    (ν : AdvNoise (N ⌈Real.logb (t + 1) x⌉₊) I) (hν : ∀ L, ν.rate L ≤ p) :
+    totalVariationDistance ν.out (N 0).ideal ≤ ε := by
+  have hb : (1 : ℝ) < t + 1 := by
+    have : (1 : ℝ) ≤ t := by exact_mod_cast ht
+    linarith
+  refine tvDist_le_of_pow_ge N hc (by omega) hp hpp hred hε ?_ ν hν
+  refine hx.trans ((FTQCLean.le_pow_natCeil_logb hb hx1).trans_eq ?_)
+  push_cast
+  ring
+
+/-- **The size at the level `⌈log_b x⌉`** (Gottesman, eq. (14.60)): a family of finite types
+growing by a factor at most `G ≥ 1` per level has, at the level `⌈log_b x⌉` (`b > 1`, `x ≥ 1`),
+at most `G x ^ (log_b G)` times the elements of the level `0`. -/
+theorem card_le_at_natCeil_logb {S : ℕ → Type*} [∀ k, Fintype (S k)] {G : ℕ} (hG1 : 1 ≤ G)
+    (hG : ∀ k, Fintype.card (S (k + 1)) ≤ G * Fintype.card (S k)) {b x : ℝ} (hb : 1 < b)
+    (hx1 : 1 ≤ x) :
+    (Fintype.card (S ⌈Real.logb b x⌉₊) : ℝ) ≤ G * x ^ Real.logb b G * Fintype.card (S 0) := by
+  have h1 : (Fintype.card (S ⌈Real.logb b x⌉₊) : ℝ) ≤ (G : ℝ) ^ ⌈Real.logb b x⌉₊ *
+      Fintype.card (S 0) := by
+    exact_mod_cast card_loc_le_pow_mul hG _
+  exact h1.trans (mul_le_mul_of_nonneg_right
+    (pow_natCeil_logb_le hb (by exact_mod_cast hG1) hx1) (Nat.cast_nonneg _))
+
+/-- **Accuracy `ε` with polylogarithmic overhead** (Trivedi, NAT3045 (2026), Part 3, §1.3, in
+corrected form). Let every level of a tower reduce the rate `q ≤ p` to `c q ^ (t + 1)`, with
+`t ≥ 1` and `0 < p < p_th = c ^ (-1 / t)`, and multiply the number of locations by at most
+`B ≥ 1`. Then for every `ε > 0` some level is within `ε` of the ideal outcome distribution under
+every noise of rate `p`, and has at most `B x ^ (log_{t+1} B)` times the `T` locations of the
+original circuit, where `x = max 1 (log (T p_th / ε) / log (p_th / p))`.
+
+**Local fix (Trivedi, Part 3, §1.3, overhead):** the notes state the overhead as the ratio of
+logarithms itself; after `L` levels a code of length `n` has `n ^ L = ((t + 1) ^ L) ^ log_{t+1} n`
+qubits per logical qubit, so the overhead is that power of the ratio; documented in
+`docs/paper-gaps/trivedi_concatenation_levels.tex`. -/
+theorem exists_level_tvDist_le_and_card_le [∀ k, Fintype (Loc k)]
+    (N : ∀ k, NoisyCircuit (Loc k) Out) (hc : 0 < c) (ht : 1 ≤ t) {p : ℝ} (hp : 0 < p)
+    (hpp : p < thresholdRate c t)
+    (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ (t + 1)))
+    {B : ℕ} (hB1 : 1 ≤ B) (hB : ∀ k, Fintype.card (Loc (k + 1)) ≤ B * Fintype.card (Loc k))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ l : ℕ, (∀ ν : AdvNoise (N l) I, (∀ L, ν.rate L ≤ p) →
+        totalVariationDistance ν.out (N 0).ideal ≤ ε) ∧
+      (Fintype.card (Loc l) : ℝ) ≤ B *
+        max 1 (Real.log (Fintype.card (Loc 0) * thresholdRate c t / ε) /
+          Real.log (thresholdRate c t / p)) ^ Real.logb (t + 1) B * Fintype.card (Loc 0) := by
+  obtain ⟨x, hx⟩ : ∃ x : ℝ, x = max 1 (Real.log (Fintype.card (Loc 0) * thresholdRate c t / ε) /
+      Real.log (thresholdRate c t / p)) := ⟨_, rfl⟩
+  rw [← hx]
+  have hx1 : 1 ≤ x := hx ▸ le_max_left _ _
+  have hb : (1 : ℝ) < t + 1 := by
+    have : (1 : ℝ) ≤ t := by exact_mod_cast ht
+    linarith
+  exact ⟨⌈Real.logb (t + 1) x⌉₊, fun ν hν => tvDist_le_at_natCeil_logb N hc ht hp hpp hred hε hx1
+    (hx ▸ le_max_right _ _) ν hν, card_le_at_natCeil_logb hB1 hB hb hx1⟩
 
 /-- **Theorem 10.4** (Gottesman, p. 173) for towers of exRec level reductions. Let every level of
 a tower be a level reduction whose malignant sets are sets of `t + 1` locations of extended
@@ -153,17 +258,17 @@ theorem toleratesRate_of_lt_thresholdRate [∀ k, Finite (Loc k)]
 
 /-- The accuracy of the level `l` of a tower of exRec level reductions below the threshold
 (Gottesman, Theorem 14.7, with `c = A.choose (t + 1)`, eq. (14.49)). -/
-theorem statDist_le_thresholdRate_pow_of_exRecs [Fintype (Loc 0)] [∀ k, Finite (Loc k)]
+theorem tvDist_le_thresholdRate_pow_of_exRecs [Fintype (Loc 0)] [∀ k, Finite (Loc k)]
     (N : ∀ k, NoisyCircuit (Loc k) Out) (R : ∀ k, LevelReduction (N (k + 1)) (N k)) {A : ℕ}
     (ht : t ≠ 0) (hAt : t + 1 ≤ A) (E : ∀ k, Loc k → Finset (Loc (k + 1)))
     (hE : ∀ k L, (R k).malignant L ⊆ (E k L).powersetCard (t + 1)) (hA : ∀ k L, #(E k L) ≤ A)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate (A.choose (t + 1)) t) (l : ℕ)
     (ν : AdvNoise (N l) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (N 0).ideal ≤ Fintype.card (Loc 0) *
+    totalVariationDistance ν.out (N 0).ideal ≤ Fintype.card (Loc 0) *
       (thresholdRate (A.choose (t + 1)) t * (p / thresholdRate (A.choose (t + 1)) t) ^
         ((t + 1) ^ l)) := by
   have hc : (0 : ℝ) < A.choose (t + 1) := by exact_mod_cast Nat.choose_pos hAt
-  exact statDist_le_thresholdRate_pow N hc ht hp0 hp
+  exact tvDist_le_thresholdRate_pow N hc ht hp0 hp
     (fun k q hq _ => (R k).levelReduces_choose (E k) (hE k) (hA k) hq) l ν hν
 
 end Tower
@@ -197,14 +302,14 @@ theorem card_exRec_le {A : ℕ} (hA : ExRecSizeLE Le Lp Lm Lg A) (j : Fin (n + 2
 `c = A.choose (t + 1)` and `p_th = c ^ (-1 / t)`, the outcome of `FT(C)` under noise of rate `p`
 is within `(n + 2) * p_th * (p / p_th) ^ (t + 1)` of ideal: below the threshold one level of
 fault tolerance improves on the `(n + 2) * p` of the bare circuit. -/
-theorem statDist_out_le_thresholdRate (hdet : P.IsDeterministic c) [DecidableEq Le]
+theorem tvDist_out_le_thresholdRate (hdet : P.IsDeterministic c) [DecidableEq Le]
     [DecidableEq Lp] [DecidableEq Lm] [∀ g, DecidableEq (Lg g)] {I : Type*} [Fintype I] {A : ℕ}
     (hA : ExRecSizeLE Le Lp Lm Lg A) (ht : t ≠ 0) (hAt : t + 1 ≤ A) {p : ℝ} (hp : 0 ≤ p)
     (ν : AdvNoise (P.ftCircuit c hdet) I) (hν : ∀ l, ν.rate l ≤ p) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) * (thresholdRate (A.choose (t + 1)) t *
+    totalVariationDistance ν.out (pointDist 0) ≤ (n + 2) * (thresholdRate (A.choose (t + 1)) t *
       (p / thresholdRate (A.choose (t + 1)) t) ^ (t + 1)) := by
   have hc : (0 : ℝ) < A.choose (t + 1) := by exact_mod_cast Nat.choose_pos hAt
-  have h := P.statDist_out_le c hdet hA hp ν hν
+  have h := P.totalVariationDistance_out_le c hdet hA hp ν hν
   have hform := mul_pow_sum_eq_thresholdRate hc ht p 1
   simp only [range_one, sum_singleton, pow_zero, pow_one] at hform
   rwa [show (A.choose (t + 1) : ℝ) * p ^ (t + 1) = p * ((A.choose (t + 1) : ℝ) * p ^ t) by ring,
@@ -262,10 +367,10 @@ theorem malStatDist_out_le (hdet : P.IsDeterministic c) [DecidableEq Le] [Decida
     [DecidableEq Lm] [∀ g, DecidableEq (Lg g)] {I : Type*} [Fintype I] {p₀ θ : ℝ}
     (hp₀ : 0 < p₀) (hθ : ∀ j, ∑ M ∈ P.minMal c j, p₀ ^ M.card ≤ θ * p₀) {q : ℝ} (hq0 : 0 ≤ q)
     (hq : q ≤ p₀) (ν : AdvNoise (P.ftCircuit c hdet) I) (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) * (θ / p₀ ^ t * q ^ (t + 1)) := by
+    totalVariationDistance ν.out (pointDist 0) ≤ (n + 2) * (θ / p₀ ^ t * q ^ (t + 1)) := by
   obtain ⟨ν', hout, hrate⟩ := P.malLevelReduces_of_enumerator_le c hdet I hp₀ hθ hq0 hq ν hν
   rw [← hout]
-  have h := ν'.statDist_out_ideal_le_card_mul hrate
+  have h := ν'.totalVariationDistance_out_ideal_le_card_mul hrate
   simpa [logCircuit] using h
 
 end LocatedProtocol
@@ -523,17 +628,17 @@ frame actions, every measured logical Pauli and every one-block circuit `C`, the
 under adversarial local stochastic noise of rate `q` is within
 `(n + 2) * A.choose (t + 1) * q ^ (t + 1)` of the ideal one, with `A = max (3 |ι|) (|ι| + 2t + 1)`
 the size of the largest exRec. -/
-theorem idealProtocol_statDist_out_le (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1))
+theorem idealProtocol_tvDist_out_le (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1))
     {Gt : Type} (act : Gt → (Symp ι F2 →+ Symp ι F2)) (hact : ∀ g, IsFrameAction V (act g))
     {P : Symp ι F2} (hP : P ∈ Symp.dual V) {n : ℕ} (c : Fin n → Gt) [DecidableEq ι] {I : Type*}
     [Fintype I] {q : ℝ} (hq : 0 ≤ q)
     (ν : AdvNoise ((idealProtocol hV hd act hact hP).ftCircuit c
       (idealProtocol_isDeterministic hV hd act hact hP c)) I)
     (hν : ∀ l, ν.rate l ≤ q) :
-    statDist ν.out (pointDist 0) ≤ (n + 2) *
+    totalVariationDistance ν.out (pointDist 0) ≤ (n + 2) *
       ((max (3 * Fintype.card ι) (Fintype.card ι + (2 * t + 1))).choose (t + 1) *
         q ^ (t + 1)) := by
-  have h := (idealProtocol hV hd act hact hP).statDist_out_le c
+  have h := (idealProtocol hV hd act hact hP).totalVariationDistance_out_le c
     (idealProtocol_isDeterministic hV hd act hact hP c) (exRecSizeLE_idealProtocol t) hq ν hν
   -- the two `DecidableEq` instances on the locations differ by a beta reduction
   convert h using 4

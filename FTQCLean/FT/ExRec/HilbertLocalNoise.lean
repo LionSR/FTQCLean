@@ -79,7 +79,7 @@ def regroupOp (M : Matrix ((B → Lb) × (B → Eb)) ((B → Lb) × (B → Eb)) 
 block, it is supported on `S`. -/
 def IsBlockLocal (M : Matrix ((B → Lb) × (B → Eb)) ((B → Lb) × (B → Eb)) ℂ) (S : Finset B) :
     Prop :=
-  Matrix.IsSupportedOn (X := fun _ : B => Lb × Eb) (regroupOp M) S
+  ManyBody.IsSupportedOn (X := fun _ : B => Lb × Eb) (regroupOp M) S
 
 theorem regroupOp_mul [Fintype B] [DecidableEq B] [Fintype Lb] [Fintype Eb]
     (M N : Matrix ((B → Lb) × (B → Eb)) ((B → Lb) × (B → Eb)) ℂ) :
@@ -102,8 +102,8 @@ theorem regroupOp_apply (M : Matrix ((B → Lb) × (B → Eb)) ((B → Lb) × (B
 /-- **A Kronecker product of a logical and an environment operator, both acting on the blocks of
 `S`, acts on the blocks of `S` and their environments.** -/
 theorem isBlockLocal_kronecker {X : Matrix (B → Lb) (B → Lb) ℂ} {Y : Matrix (B → Eb) (B → Eb) ℂ}
-    {S : Finset B} (hX : Matrix.IsSupportedOn (X := fun _ : B => Lb) X S)
-    (hY : Matrix.IsSupportedOn (X := fun _ : B => Eb) Y S) : IsBlockLocal (X ⊗ₖ Y) S := by
+    {S : Finset B} (hX : ManyBody.IsSupportedOn (X := fun _ : B => Lb) X S)
+    (hY : ManyBody.IsSupportedOn (X := fun _ : B => Eb) Y S) : IsBlockLocal (X ⊗ₖ Y) S := by
   refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
   · rw [regroupOp_apply, kroneckerMap_apply]
     by_cases h : (σ v).1 = (τ v).1
@@ -124,8 +124,8 @@ blocks of `S` and their environments and `X ≠ 0` acts on the blocks of `S`, th
 environments of the blocks of `S`. -/
 theorem IsBlockLocal.of_kronecker {X : Matrix (B → Lb) (B → Lb) ℂ}
     {Y : Matrix (B → Eb) (B → Eb) ℂ} {S : Finset B} (h : IsBlockLocal (X ⊗ₖ Y) S)
-    (hX : Matrix.IsSupportedOn (X := fun _ : B => Lb) X S) (hX0 : X ≠ 0) :
-    Matrix.IsSupportedOn (X := fun _ : B => Eb) Y S := by
+    (hX : ManyBody.IsSupportedOn (X := fun _ : B => Lb) X S) (hX0 : X ≠ 0) :
+    ManyBody.IsSupportedOn (X := fun _ : B => Eb) Y S := by
   obtain ⟨l, l', hll⟩ : ∃ l l', X l l' ≠ 0 := by
     by_contra hc
     push Not at hc
@@ -153,14 +153,14 @@ theorem isBlockLocal_gDec_conj [Fintype B] [DecidableEq B] {Y Rb : Type} [Fintyp
     [DecidableEq Y] [Fintype Lb] [DecidableEq Lb] [Fintype Rb] [DecidableEq Rb]
     (Q : BlockCode Y Lb Rb)
     {M : Matrix (B → Y) (B → Y) ℂ} {S : Finset B}
-    (hM : Matrix.IsSupportedOn (X := fun _ : B => Y) M S) :
+    (hM : ManyBody.IsSupportedOn (X := fun _ : B => Y) M S) :
     IsBlockLocal (Q.gDec B * M * (Q.gDec B)ᴴ) S := by
   unfold IsBlockLocal regroupOp
   rw [BlockCode.gDec_conj, submatrix_submatrix]
   simp only [Equiv.symm_comp_self, submatrix_id_id]
-  obtain ⟨K, rfl⟩ := Matrix.isSupportedOn_iff_exists_placeOn.1 hM
+  obtain ⟨K, rfl⟩ := ManyBody.mem_supportedOperators_iff_exists_eq_place.1 hM
   rw [BlockCode.piKron_placeOn_conj Q.D_unitary]
-  exact Matrix.isSupportedOn_placeOn S _
+  exact ManyBody.place_mem_supportedOperators (D := S) _
 
 end BlockLocal
 
@@ -232,11 +232,11 @@ variable {C blk}
 
 /-- **Fault-free realizations with block-local faults exist** when every gate acts on the blocks
 of its location: the environment of every block in the state `e₀ b`, untouched. -/
-def trivialLocalRealization (hgate : ∀ j, Matrix.IsSupportedOn (X := fun _ : B => Lb)
+def trivialLocalRealization (hgate : ∀ j, ManyBody.IsSupportedOn (X := fun _ : B => Lb)
     (C.gate j) (blk j)) (Eb : Type) [Fintype Eb] [DecidableEq Eb] (e₀ : B → Eb) :
     C.LocalRealization blk Eb ∅ :=
   { C.trivialRealization (B → Eb) e₀ with
-    loc_local := fun j _ => isBlockLocal_kronecker (hgate j) (Matrix.isSupportedOn_one _) }
+    loc_local := fun j _ => isBlockLocal_kronecker (hgate j) (ManyBody.isSupportedOn_one _) }
 
 end StripCircuit
 
@@ -269,8 +269,8 @@ noncomputable def Realization.goodDataL (hP : P.CorrectFL Bad) {j : Fin (n + 2)}
 
 theorem Realization.goodDataL_local (hP : P.CorrectFL Bad) {j : Fin (n + 2)}
     (hj : j ∉ Λ.W.badBy Bad Φ) :
-    Matrix.IsSupportedOn (X := fun _ : B => Lb) (r.goodDataL hP hj).Pi (Λ.blk j) ∧
-      Matrix.IsSupportedOn (X := fun _ : B => Rb) (r.goodDataL hP hj).Pf (Λ.blk j) :=
+    ManyBody.IsSupportedOn (X := fun _ : B => Lb) (r.goodDataL hP hj).Pi (Λ.blk j) ∧
+      ManyBody.IsSupportedOn (X := fun _ : B => Rb) (r.goodDataL hP hj).Pf (Λ.blk j) :=
   (hP Φ r j (Λ.W.cutBy Bad Φ j) fun hb => hj (Λ.W.mem_badBy_iff.mpr hb)).choose_spec
 
 variable (Bad) in
@@ -359,7 +359,7 @@ registers only: a bad location is the piece of `FT(C)` assigned to it in decoded
 piece acting on the blocks of the location; a good location is the ideal gate times syndrome
 operators, which are local because the filters of its exRec are. -/
 theorem Realization.simLocL_local (Q : BlockCode Y Lb Rb) (hdec : P.dec = Q.gDec B)
-    (hgate : ∀ j, Matrix.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j))
+    (hgate : ∀ j, ManyBody.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j))
     (hP : P.CorrectFL Bad) (j : Fin (n + 2)) (k : (r.simLocL Bad hP j).idx) :
     IsBlockLocal ((r.simLocL Bad hP j).op k) (Λ.blk j) := by
   revert k
@@ -373,7 +373,7 @@ theorem Realization.simLocL_local (Q : BlockCode Y Lb Rb) (hdec : P.dec = Q.gDec
     set d := r.goodDataL hP hj
     obtain ⟨hPi, hPf⟩ := r.goodDataL_local hP hj
     rintro (_ | k)
-    · exact isBlockLocal_kronecker (hgate j) ((Matrix.isSupportedOn_one _).sub hPf)
+    · exact isBlockLocal_kronecker (hgate j) ((ManyBody.isSupportedOn_one _).sub hPf)
     · change IsBlockLocal (C.gate j ⊗ₖ (d.A k * d.Pf)) (Λ.blk j)
       -- the decoded rectangle on the filtered inputs is `(G Pi) ⊗ (A k Pf)`
       have hW : P.dec * (r.rectK j (Λ.W.cutBy Bad Φ j)).op k * P.decᴴ * (d.Pi ⊗ₖ d.Pf) =
@@ -388,7 +388,7 @@ theorem Realization.simLocL_local (Q : BlockCode Y Lb Rb) (hdec : P.dec = Q.gDec
         have h := r.suppOn_pieceK (Λ.W.badBy Bad Φ) j
         rw [r.pieceK_of_not_bad hj] at h
         exact h k
-      have hGP : Matrix.IsSupportedOn (X := fun _ : B => Lb) (C.gate j * d.Pi) (Λ.blk j) :=
+      have hGP : ManyBody.IsSupportedOn (X := fun _ : B => Lb) (C.gate j * d.Pi) (Λ.blk j) :=
         (hgate j).mul hPi
       have hGP0 : C.gate j * d.Pi ≠ 0 := by
         intro h0
@@ -401,12 +401,12 @@ variable (Bad) in
 block-local noise): the realization `simRealL` of the noisy `C`, every location of which acts on
 its blocks and their syndrome registers. -/
 noncomputable def Realization.simRealLocal (Q : BlockCode Y Lb Rb) (hdec : P.dec = Q.gDec B)
-    (hgate : ∀ j, Matrix.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j))
+    (hgate : ∀ j, ManyBody.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j))
     (hP : P.CorrectFL Bad) : C.LocalRealization Λ.blk Rb (Λ.W.badBy Bad Φ) :=
   { r.simRealL Bad hP with loc_local := r.simLocL_local Q hdec hgate hP }
 
 theorem Realization.simRealLocal_out (Q : BlockCode Y Lb Rb) (hdec : P.dec = Q.gDec B)
-    (hgate : ∀ j, Matrix.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j))
+    (hgate : ∀ j, ManyBody.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j))
     (hP : P.CorrectFL Bad) [DecidableEq Out] :
     (r.simRealLocal Bad Q hdec hgate hP).toRealization.out = r.out :=
   r.simRealL_out hP
@@ -426,7 +426,7 @@ Procedure 14.1): for a simulation with a product \*-decoder and local filters, t
 reduces to the noisy `C` **with block-local faults**: the bad locations act on their blocks and
 the syndrome registers of their blocks only. -/
 noncomputable def levelReductionLocal (Q : BlockCode Y Lb Rb) (hdec : P.dec = Q.gDec B)
-    (hgate : ∀ j, Matrix.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j))
+    (hgate : ∀ j, ManyBody.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j))
     (hP : P.CorrectFL Bad) (hBad : ∀ j cut, ¬ Bad j cut ∅)
     (mal : Fin (n + 2) → Finset (Finset (Site n Lk Le Lg)))
     (hwit : ∀ Φ : Finset (Site n Lk Le Lg), ∃ g : Fin (n + 2) → Finset (Site n Lk Le Lg),
@@ -443,7 +443,7 @@ variable {t : ℕ}
 variable (P) in
 /-- The level reduction into block-local noise for the criterion of Definition 14.4. -/
 noncomputable def countLevelReductionLocal (Q : BlockCode Y Lb Rb) (hdec : P.dec = Q.gDec B)
-    (hgate : ∀ j, Matrix.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j))
+    (hgate : ∀ j, ManyBody.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j))
     (hP : P.CorrectFL (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)) :
     LevelReduction (P.ftNoisyF _ hP.correctF not_countBad_empty) (C.noisyLocal Λ.blk Rb) :=
   P.levelReductionLocal _ Q hdec hgate hP not_countBad_empty
@@ -455,7 +455,7 @@ adversarial local stochastic noise of rate at most `q` on `FT(C)` is simulated b
 stochastic noise of rate at most `A.choose (t + 1) * q ^ (t + 1)` on `C` whose faulty locations act
 on their blocks and the syndrome registers of their blocks only. -/
 theorem levelReduces_countLocal (Q : BlockCode Y Lb Rb) (hdec : P.dec = Q.gDec B)
-    (hgate : ∀ j, Matrix.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j))
+    (hgate : ∀ j, ManyBody.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j))
     (hP : P.CorrectFL (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)) {A : ℕ}
     (hA : ∀ j, (Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false).card ≤ A)
     (I : Type*) [Fintype I] {q : ℝ} (hq : 0 ≤ q) :
@@ -484,16 +484,16 @@ variable {B : Type} [Fintype B] [DecidableEq B] {n : ℕ} {Out : Type}
 omit [Fintype Lk] [DecidableEq Lk] in
 /-- A Clifford+`T` location acts on its blocks only. -/
 theorem IsCliffordTLoc.isSupportedOn {j : Fin (n + 2)} (h : IsCliffordTLoc C Λ j) :
-    Matrix.IsSupportedOn (X := fun _ : B => Fin 1 → F2) (C.gate j) (Λ.blk j) := by
+    ManyBody.IsSupportedOn (X := fun _ : B => Fin 1 → F2) (C.gate j) (Λ.blk j) := by
   rcases h with h | ⟨b, hb, h | h⟩ | ⟨b₁, b₂, -, hb, h⟩
   · rw [h]
-    exact Matrix.isSupportedOn_one _
+    exact ManyBody.isSupportedOn_one _
   · rw [h, hb]
     exact isSupportedOn_place1 _ _
   · rw [h, hb]
     exact isSupportedOn_place1 _ _
   · rw [h, hb]
-    exact Matrix.isSupportedOn_placeOn _ _
+    exact ManyBody.place_mem_supportedOperators _
 
 /-- **Theorem 14.1 for the multi-block Steane simulation with per-block preparation, with local
 filters**: the good exRecs are correct with filters acting on the blocks of their location. -/

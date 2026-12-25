@@ -31,7 +31,7 @@ steps:
 * in the basis `X`, the links `(1, 1, 0)` at the closed sides `Y = 0` and `Y = m` have rate `22 p`.
 
 Fowler (`1206.0800v2`, p. 3) bounds every line by `14 p / 5 = 42 p / 15` for the printed circuit.
-The table has larger values; see `docs/paper-gaps/fowler_line_rates.tex`.
+The table has larger values; see `docs/paper-gaps/fowler12_line_rates.tex`.
 
 ## Main statements
 
