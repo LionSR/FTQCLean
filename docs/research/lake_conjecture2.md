@@ -128,3 +128,46 @@ retrieved.
      recently annihilated partner. Lake's Sec. 4.2.2 says the unmodified rules erode clusters "in the
      limit v = ∞". For finite `v` his erosion lemma is proved for the rules as stated there, which were
      not checked here. An erosion lemma for Definition 3.1 at finite `v` is the first thing to prove.
+
+### Finite `v`: an outward wobble, and a numerical check of Lake's erosion bound
+
+**Fact about Definition 3.1** (`v = 3`, initial messages `0`, anyons at `0, 1, 5, 10`, i.e. errors on
+edges `{0} ∪ [5, 10)`): the anyon sets at steps `0, 1, 2, 3, 4, 5` are `{0,1,5,10}`, `{5,10}`,
+`{4,9}`, `{5,8}`, `{6,7}`, `∅`. At step 1 the anyon at `5` receives `m⁺ = 4`: the backward ray
+from `5` hits the anyon at `1` during substep 2, which had already annihilated. It also receives
+`m⁻ = 5` from the anyon at `10`, so it moves left. The hull `[5, 10]` becomes `[4, 9]`. At infinite
+speed this cannot happen, since the outermost anyons only move inwards.
+
+This contradicts no printed statement of Lake, as far as the parts read go:
+
+* Lemma 4.4 only claims that anyons initially in the ball never leave it. `LakeFin.Confined.iterate`
+  proves this in 1D for any initial state without messages entering from outside.
+* The slice claim (40) is stated only after `t_move = W/v`. The wobble happens before (`t = 2 <
+  10/3`).
+
+It does break the naive invariant "the hull never grows", so proofs at finite `v` need Lake's
+start-up time.
+
+**Numerical check** (`lake_conjecture2/finite_v_erosion.py`): every isolated error set on at most
+14 consecutive edges, `v ∈ {3, 4, 6}`, initial messages `0`.
+
+* Every set is cleared, within at most `0.8 w + 1` steps (`w` = anyon hull width). This is below
+  Lake's bound `w (1 + 1/v)` (Lemma 4.4).
+* For `v ∈ {3, 4}`, with `t₀ = ⌈w/v⌉`, the anyons at every step `t ≥ t₀` lie in
+  `[c + (t - t₀), d - (t - t₀)]`. This is Lake's slice claim (40) in 1D; there are no violations.
+
+So in 1D the start-up time `t₀ = ⌈w / v⌉` suffices, and clearing takes at most `⌈w/v⌉ + w/2` steps.
+
+**Obstacle to a formal proof.**
+
+* The anyon on the outer line of the band never receives a message from outside: every backward ray
+  outwards stays ahead of the band, which moves at speed one, slower than the ray. This part goes
+  through.
+* What must also be shown is that it receives some message from inside. The set of sites reached by
+  `m⁻` messages is the union of the anyon trails shifted left by one site per substep. Such a trail
+  has a one-site gap whenever its anyon moves right, because a backward ray crosses an anyon moving
+  away from it within one step boundary without meeting it.
+* Lake's argument ("B ⊂ PLF(r, t ≥ t_move)") treats the past light front as covered. A gap-free
+  version needs an extra argument, for instance that some inside trail has no gap at the relevant
+  site. No counterexample was found up to width 14. Whether this is a gap in Lake's proof or only in
+  its exposition is open here.
