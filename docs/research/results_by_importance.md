@@ -1395,7 +1395,12 @@ and none of this has been refereed.
   to about `4.5t − 1` (first feasible `n` for `t ≤ 10`), enough numerically (the route needs
   `≈ 4.44t`, a thin asymptotic margin; no all-`t` certificate pattern found, the line is
   stopped); Zhang–Chen (2606.22538) and Grishin–Zabokritskiy claim
-  the qudit case, unrefereed. **Open dependency, shared with
+  the qudit case, unrefereed. A proof uniform in `q` is under way (`qhb_qudit_uniform.md`,
+  paper, partial): the `s = 1` case and the reduction of every `s` to one step inequality are
+  proved for all `c = q² − 1 ≥ 24`, and the remaining sufficient condition is monotone in `c`
+  and `n`, so for `q ≥ 8` only an explicit two-variable inequality at `c = 63`, `n = 4t+1` is
+  left (checked for `t ≤ 39` and a few larger `t`); `q = 5, 6, 7` need a sharper pairing bound
+  (checked on a grid). **Open dependency, shared with
   Zhang–Chen and Grishin–Zabokritskiy:** Rains states Thm 15 without proof ("Also from [6]", a
   manuscript on shadow bounds for self-dual codes); v1 had it for pure codes only ("it seems likely
   that this corollary holds for impure codes as well"), and v2 extends it to impure codes without a
