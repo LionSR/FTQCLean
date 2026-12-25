@@ -589,3 +589,51 @@ So §7 (`t ≥ 60`) applies to `E` unchanged. Numerically `E/E_old ≤ 0.7545` (
   - redo Step 3 for `E` within each parity class (`s → s + 2` keeps the parity). This avoids
     `Γ`, but needs a bound on `Pe(s+2, q')/Pe(s, q)` and `Po(s+2, q')/Po(s, q)`.
   The second is recommended for Lean. It is not yet worked out here.
+
+### 13.1 Exact Lean-facing definitions (agreed interface)
+
+All inputs are naturals; values are in `ℝ` (casts implicit). Assume `1 ≤ t`, `6t − 1 ≤ n` and
+`1 ≤ s ≤ 2t`. Then `R ≥ 9t > 0`, `ρ, ρ₀ ≥ 9`, and every denominator is positive. There is no
+`√`, no `Γ` and no real power. E is a rational function of `(t, n, s)`.
+
+```
+w N k     := 3^k * N.choose k                              -- ℕ
+R t n s   := 3 * (n - s - t + 1)                            -- ℕ, ≥ 9t
+ρ t n s   := (R t n s : ℝ) / t
+ρ₀ t n    := (3 * (n - t + 1) : ℝ) / t
+ubar t n σ := (t : ℝ) / (3 * n - 5 * σ + 2)
+Λ t n s   := ∏ σ ∈ Ico 1 s, (1 - 4 * ubar t n σ)
+-- parity split, s = 2m or s = 2m + 1:
+F t n s   := if Even s then t.descFactorial m / R^m  else t.descFactorial (m+1) / R^(m+1)
+q t n s   := if Even s then (t - m : ℝ) / R           else (t - m - 1 : ℝ) / R
+P t n s   := if Even s then ∑ j ∈ range (m+1), (s+1).choose (2j)   * q^j
+                       else ∑ j ∈ range (m+1), (s+1).choose (2j+1) * q^j
+Bb t n s  := 2^s * w (n-s) t * ρ/(ρ-1) * F * P
+E t n s   := w n t * ρ₀/(ρ₀-1) * Bb t n s / (w (n-1) t * Λ t n s)^2
+```
+
+- *Natural subtraction.* `n − s − t + 1`, `t − m` and `t − m − 1` are all `≥ 0` in this range.
+  So writing them in `ℕ` and casting agrees with the real-valued expression.
+- *Square-root forms.* These are only needed if Stage 4 prefers them:
+  - `Pe(s, q) = ((1+√q)^{s+1} + (1−√q)^{s+1})/2 ≤ (1+√q)^{s+1}`;
+  - `Po(s, q) = ((1+√q)^{s+1} − (1−√q)^{s+1})/(2√q) ≤ (1+√q)^{s+1}/(2√q)` for `q > 0`.
+  The polynomial forms above are exact and tighter, so use them.
+
+**Checks for exactly this `E`, in exact rationals** (`qhb/crude_E_exact.py`, 7 s):
+- (a) `E t n₀ s < 1` for every `4 ≤ t ≤ 59`, `4 ≤ s ≤ 2t`. The maximum is `0.558822`, at
+  `t = 59`; it increases slowly with `t`, toward about `0.56`.
+- (b) Step 1, discrete: `E t (n+1) s ≤ E t n s` for `1 ≤ t ≤ 30`, `4 ≤ s ≤ 2t` and
+  `n₀ ≤ n < n₀ + 40`. There are no violations.
+- (c) `V · B(s) ≤ E t n s · L(s)²`, i.e. `R(s) ≤ E`, for `t ≤ 14`, `n₀ ≤ n < n₀ + 6` and every
+  `1 ≤ s ≤ 2t`. There are no violations.
+
+**Step 1, on paper, for this `E`.** Use the factor pairing of §7 Step 1, now discrete in `n`:
+- `w(n, t)/w(n−1, t) = n/(n−t)`.
+- `w(n−s, t)/w(n−1, t) = ∏_{i=0}^{s−2} (1 − t/(n−1−i))`.
+- The power of `R` in `F` is `m` (even `s`) or `m + 1` (odd `s`), at least `(s−1)/2`. Pair
+  `R^{−1/2}` with each of the `s − 1` factors, as in §7.
+- `q` decreases in `n`, and `P` has nonnegative coefficients in `q`.
+- `ρ/(ρ−1)`, `ρ₀/(ρ₀−1)` and `1/Λ²` decrease in `n`.
+
+In Lean, the half-power pairing is easiest after squaring, or by grouping two factors of the
+product with one factor `R`.
