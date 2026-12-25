@@ -845,9 +845,13 @@ and none of this has been refereed.
    accuracy is reached at high enough levels. Without frames the library's coherent threshold on the
    same tower is about `9.5·10⁻⁸` in amplitude (`thresholdRate_cohS`), so the frames gain a factor
    of about 8600, `ε_th ≈ √p_th`, the "much higher estimate" Ng and Preskill ask for, in the twirled
-   setting. Not covered: noise on qubits outside locations, faulty or noise-dependent frames,
-   magic-state circuits (a different semantics in the library), and the locality of each location's
-   unitary is a hypothesis on its coefficients. Not formalized: the continuum limit of the fine-step
+   setting. With injected magic states (`FrameSquaring.frame_inj_statDist_le`,
+   FT/FrameSquaringMagic): the same framed bath noise on the library's magic-injection tower (ideal
+   raw magic states, encoded by noisy encoders), so universal computation, with the injection error
+   `37|R|(9/2)ε²` that does not decrease with the level (no distillation inside the tower, as in the
+   library's injection theorem). Not covered: noise on qubits outside locations, faulty or
+   noise-dependent frames, and the locality of each location's unitary is a hypothesis on its
+   coefficients. Not formalized: the continuum limit of the fine-step
    expansion (his eqs. (18)–(21)); the per-location form of his eq. (4) is a hypothesis; the
    corollaries assume the rate is at most `1`.
 
@@ -888,9 +892,10 @@ and none of this has been refereed.
    cultivation check stage repeated until success, with `β = C(L,t+1)(2eq)^{t+1}`; the rejected
    branch is a hypothesis (from the acceptance bound, `r ≈ √(2((1+q)^L − 1))`). This is the piece
    of AGP's own architecture (only bounded preparations postselected) under coherent noise with a
-   bath that unbounded postselection lacks; a threshold for that architecture still needs a
-   coherent version of AGP's level reduction for the teleported gates (their Lemma 6, §9), which is
-   open (`docs/research/coherent_postselection.md`, (F)).
+   bath that unbounded postselection lacks. It does not give AGP's architecture a threshold under
+   coherent noise: their postselected unit (a level-`k` C4/C6 simulation of a C2 ancilla encoder)
+   grows with `k`, the factory needs `qL ≲ ln 2` inside one attempt, and the resulting bound is no
+   better than the library's coherent Steane tower (`docs/research/coherent_teleportation_scoping.md`).
 
 17k. **A rigorous explicit threshold for coherent non-Markovian leakage (Aliferis–Terhal,
    quant-ph/0511065).** `QCoh.exists_level_wrongProbQ_leaky` (FT/Tower/CoherentLeakage): if every
