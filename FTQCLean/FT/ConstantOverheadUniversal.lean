@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ConstantOverheadBeforeUse
 import FTQCLean.FT.ConstantOverheadCompile
 import FTQCLean.FT.ConstantOverheadWord
 
@@ -16,6 +17,8 @@ import FTQCLean.FT.ConstantOverheadWord
   controlled-NOT gates runs on encoded qubits by teleported gates. One controller, which knows only
   the measurement outcomes, chooses the gates for every noise. The ideal final state is the encoded
   state of the circuit, up to a Pauli operator that the controller knows.
+* `ConstantOverheadProtocol.Encoding.state_nil_eq_prod`: the first state is the product of the
+  outputs of one factory for each block.
 * `ConstantOverheadProtocol.constant_overhead_universal_law`: **Gottesman's Main Theorem**, for the
   outcome law of all these circuits, with total variation distance at most `ε`. The restrictions are
   in its docstring.
@@ -51,7 +54,9 @@ theorem sum_ket0 {n : ℕ} (L : List (RGate (Fin n))) :
 
 /-- **An encoding of `n` qubits in blocks of the code `C`**, with a readout of their `Z` values. -/
 structure Encoding (β : Type) [Fintype β] [DecidableEq β] (C : CSSCode Q) (n : ℕ) where
-  /-- The encoding operation. -/
+  /-- The word that prepares the encoded state of `|0…0⟩` on one block. -/
+  blockWord : List (RGate Q)
+  /-- The encoding operation. It defines the encoded states. No step of a computation runs it. -/
   word : List (RGate (β × Q))
   /-- The places of the bare qubits before the encoding. The others start in `|0⟩`. -/
   place : Fin n ↪ β × Q
@@ -60,6 +65,10 @@ structure Encoding (β : Type) [Fintype β] [DecidableEq β] (C : CSSCode Q) (n 
   /-- The encoded states of all circuits on the bare qubits are in the code space. -/
   mem : ∀ L : List (RGate (Fin n)), wordMat word *ᵥ (wordMat (L.map (RGate.map place)) *ᵥ
     Pi.single 0 1) ∈ (blockCSS β C).toStabCode.codeSpace
+  length_blockWord : blockWord.length ≤ 78 * Fintype.card Q ^ 2
+  /-- The encoded state of `|0…0⟩` is the product of the states of the blocks. -/
+  prod : ∀ y : β × Q → F2, (wordMat word *ᵥ Pi.single 0 1) y =
+    ∏ b, (wordMat blockWord *ᵥ Pi.single 0 1) fun q => y (b, q)
   out_add : ∀ y, ∀ c ∈ (blockCSS β C).C_X, out (y + c) = out y
   /-- The readout of an encoded state has the law of the bare qubits. -/
   law : ∀ (Ξ : (β × Q → F2) → ℂ) (v : Fin n → F2),
@@ -91,7 +100,7 @@ only on the outcomes. -/
 theorem exists_controller (C : CSSCode Q) {k n : ℕ} (hk : k ≤ C.toStabCode.numLogical)
     (s : Fin n ↪ β × Fin k) (N : ℕ) :
     ∃ E : Encoding β C n,
-      ∀ L : List (RGate (Fin n)), L.length ≤ N → ∀ [∀ t, DecidablePred (actOf s L t)],
+      ∀ L : List (Option (RGate (Fin n))), L.length ≤ N → ∀ [∀ t, DecidablePred (actOf s L t)],
         ∃ G : ∀ t, Fin 2 → List (RGate ({b // actOf s L t b} × Q)),
           (∀ t i, (G t i).length ≤ 4 * (78 * Fintype.card Q ^ 2) + 2) ∧
           (∀ t i, liftMat (actE Q (actOf s L t)) (wordMat (G t i)) * wordMat E.word =
@@ -110,10 +119,13 @@ theorem exists_controller (C : CSSCode Q) {k n : ℕ} (hk : k ≤ C.toStabCode.n
                   run.read = fun r y => E.out (y + Symp.x (frame r))) ∧
                 ∀ run : AdaptiveRun Pp τp Pb τb C decP decB (actOf s L) e (Fin n → F2),
                   (∀ r (t : Fin (2 * (N + 1))), (run.steps r t).U = wordMat (G t (ctrl r t))) →
-                  run.HasIdealState (E.state []) frame (E.state L) := by
+                  run.HasIdealState (E.state []) frame (E.state L.reduceOption) := by
   obtain ⟨V₀, l, g, hV₀, hE⟩ := exists_isEncoder C hk
   let E : Encoding β C n :=
-    { word := encAll (V₀.flatMap ofGate)
+    { blockWord := V₀.flatMap ofGate
+      length_blockWord := hV₀
+      prod := encAll_ket0_eq_prod _
+      word := encAll (V₀.flatMap ofGate)
       place := site s l hE.inj
       out := fun y a => g (s a).2 ⬝ᵥ fun q => y ((s a).1, q)
       mem := hE.encAll_word_mem s
@@ -159,6 +171,38 @@ theorem exists_controller (C : CSSCode Q) {k n : ℕ} (hk : k ≤ C.toStabCode.n
       simp only [hodd, ite_false, hhalf] at h1
       exact h1.trans (hW' j _).symm
 
+/-- The first state of the computation is the product of the outputs of factories, one for each
+block, over the word `E.blockWord`. -/
+theorem Encoding.state_nil_eq_prod {C : CSSCode Q} {n : ℕ} (E : Encoding β C n) (y : β × Q → F2) :
+    E.state [] y = ∏ b, wordState E.blockWord.get fun q => y (b, q) := by
+  have h0 : (CDist.ket0 : (Q → F2) → ℂ) = Pi.single 0 1 := by
+    funext u
+    simp [CDist.ket0, Pi.single_apply]
+  have h : wordState E.blockWord.get = wordMat E.blockWord *ᵥ Pi.single 0 1 := by
+    rw [wordMat_eq_wordVec, ← h0]
+    exact foldl_finRange_get _ _
+  rw [Encoding.state, List.map_nil, wordMat_nil, Matrix.one_mulVec, E.prod, h]
+
+/-- The layers of the computation of `L` on `n` qubits: first `n` layers without a gate, in which
+the blocks are prepared, then the gates of `L`. -/
+def layers {n : ℕ} (L : List (RGate (Fin n))) : List (Option (RGate (Fin n))) :=
+  List.replicate n none ++ L.map some
+
+theorem reduceOption_layers {n : ℕ} (L : List (RGate (Fin n))) : (layers L).reduceOption = L := by
+  simp [layers, List.reduceOption]
+
+theorem length_layers {n : ℕ} (L : List (RGate (Fin n))) : (layers L).length = n + L.length := by
+  simp [layers]
+
+omit [Fintype β] [DecidableEq β] in
+/-- No block is active while the blocks are prepared. -/
+theorem not_actOf_layers {κ : Type} {n : ℕ} (s : Fin n → β × κ) (L : List (RGate (Fin n))) {t : ℕ}
+    (ht : t < 2 * n) (b : β) : ¬ actOf s (layers L) t b := by
+  rintro ⟨g, hg, -⟩
+  rw [seg, layers, List.getElem?_append_left (by rw [List.length_replicate]; omega),
+    List.getElem?_replicate_of_lt (by omega)] at hg
+  exact absurd hg List.not_mem_nil
+
 end Runs
 
 section Universal
@@ -182,20 +226,36 @@ controlled-NOT gates on `W` qubits that start in `|0⟩`, with `N + 1 ≤ A W ^ 
 code family `C` has at least `F.k m` logical qubits in the block `m`. Then there is a computation by
 teleported gates in the blocks of one code of the family, such that:
 
-* the blocks, their checks and the factories of the ancillas, two steps at a time, need at most
-  `(κ / R + η) W` qubits (with the meaning of `κ` in `physQubits`);
+* in every step the blocks, their checks and the factories of two steps need at most
+  `(κ / R + η) W` qubits (with the meaning of `κ` in `physQubits`). The bound `facQubits` holds for
+  the factories of the possible gates of a step, and for the factory of a block;
 * if the noise at all listed locations is local stochastic with a rate `p` below a constant, and an
   adversary that sees the faults chooses the Pauli errors, then the law of the `W` outcomes, summed
   over all measurement records and averaged over the noise, differs from that of `L` by at most
   `2 ε` in the sum of the absolute values: by at most `ε` in total variation distance.
 
-The computation has `2 (N + 1)` steps. The gates of `L` act one after the other, each in two steps:
-the encoded gate, and one of two possible corrections. The last two steps have no gate. `G (t, i)`
-are the possible gates of the step `t`, and `V (t, i)` the words that prepare their ancillas in the
-factories (as in `constant_overhead_word_output`).
+The computation has `2 (W + N + 1)` steps. In the first `2 W` steps there are no gates, and the
+blocks are prepared, the block `b` at the start of the step `pt b`. There are at most `W` blocks,
+and at most one is prepared in a step. This makes the computation longer, but it needs no more
+qubits. Then the gates of `L` act one after the other, each in two steps: the encoded gate, and one
+of two possible corrections. The last two steps have no gate. `G (t, i)` are the possible gates of
+the step `t`, and `V (t, i)` the words that prepare their ancillas in the factories (as in
+`constant_overhead_word_output`).
 
-`E` encodes the `W` qubits in the blocks. It does not depend on `L`. `G (t, i)` is the encoded gate
-`core L t i`: a gate of `L` in an even step, and nothing or a phase gate in an odd step.
+`E` encodes the `W` qubits in the blocks. It does not depend on `L`. The first state `E.state []` is
+the product of the outputs of one factory for each block, all over the same word `E.blockWord` of at
+most `78 n ^ 2` gates (`Encoding.state_nil_eq_prod`). The faults of these factories belong to the
+same law as all others, and `facPlace` says where their output errors sit. The word `E.word` of the
+encoding defines the encoded states. No step runs it.
+
+Before its preparation a block does not exist. The model lists its locations all the same, and the
+theorem holds for every noise on them. So it covers the noise without faults there. Then the
+check outcomes of the block before its preparation are zero (`outP_eq_zero`, `outB_eq_zero`), and
+the controller needs no record of them.
+
+`G (t, i)` is the encoded gate `core (layers L) t i`: a gate of `L` in an even step, and in an odd
+step the identity (`i = 0`) or its correction (`i = 1`), a phase gate
+after `T` or `T†` and nothing after the other gates.
 
 There is one controller for all noises: the gate of the step `t` is `G (t, ctrl r t)`, and
 `ctrl r t` depends only on the outcomes in the record `r` before the step. The ideal final state is
@@ -207,8 +267,6 @@ only Pauli corrections and the choice of the phase gates. For every noise there 
 
 Restrictions:
 
-* The computation starts in the encoded state `E.state []` of `|0…0⟩`. Its preparation is not part
-  of the theorem.
 * The waits that the factories need are not listed as locations, so they have no faults.
 * The faults of a factory do not depend on its measurement outcomes.
 * The classical computation has no faults and takes no time. Its size is not bounded. -/
@@ -222,8 +280,10 @@ theorem constant_overhead_universal_law {C : ∀ m, CSSCode (F.Q m)}
       ∃ m k : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
         ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
             2 * facQubits (wordConst (2 * (314 + 956))) 2 13 (F.n m)
-              (ancTarget ε (2 * (2 * (N + 1) + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
-        ∃ E : Encoding (Fin ((F.spacetimeFamily 0).numBlocks m W)) (C m) W,
+              (ancTarget ε (2 * (2 * (W + N + 1) + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
+        ∃ (pt : Fin ((F.spacetimeFamily 0).numBlocks m W) → Fin (2 * (W + N + 1)))
+          (E : Encoding (Fin ((F.spacetimeFamily 0).numBlocks m W)) (C m) W),
+          Function.Injective pt ∧ (∀ b, (pt b).val < W) ∧
         ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S)
           (decP : ∀ T, Decoder (spacetime (F.Pp m) T))
           (decB : ∀ T, Decoder (spacetime (F.Pb m) T)),
@@ -231,66 +291,93 @@ theorem constant_overhead_universal_law {C : ∀ m, CSSCode (F.Q m)}
           (∀ T, (decP T).IsClusterHalving) → (∀ T, (decB T).IsClusterHalving) →
         ∀ L : List (RGate (Fin W)), L.length ≤ N →
         ∃ (act : ℕ → Fin ((F.spacetimeFamily 0).numBlocks m W) → Prop)
-          (G : ∀ x : Fin (2 * (N + 1)) × Fin 2, List (RGate (ActReg act (F.Q m) x.1)))
-          (V : ∀ x : Fin (2 * (N + 1)) × Fin 2, List (RGate (Fin 2 × ActReg act (F.Q m) x.1))),
-          (∀ t, #(univ.filter (act t)) ≤ 2) ∧ (∀ x, (G x).length ≤ 314 * F.n m ^ 2) ∧
+          (G : ∀ x : Fin (2 * (W + N + 1)) × Fin 2, List (RGate (ActReg act (F.Q m) x.1)))
+          (V : ∀ x : Fin (2 * (W + N + 1)) × Fin 2, List (RGate (Fin 2 × ActReg act (F.Q m) x.1))),
+          (∀ t, #(univ.filter (act t)) ≤ 2) ∧ (∀ t < 2 * W, ∀ b, ¬ act t b) ∧
+          (∀ x, (G x).length ≤ 314 * F.n m ^ 2) ∧
           (∀ x, liftMat (actE (F.Q m) (act x.1)) (wordMat (G x)) * wordMat E.word =
-            wordMat E.word * wordMat ((core L x.1 x.2).map (RGate.map E.place))) ∧
+            wordMat E.word * wordMat ((core (layers L) x.1 x.2).map (RGate.map E.place))) ∧
           (∀ x, ∃ z : ℂ, z ≠ 0 ∧ wordState (V x).get =
             z • vecState (wordMat (G x) *
               (blockCSS {b // act x.1 b} (C m)).toStabCode.projector)) ∧
           (∀ t, ∑ i, (#(((wordConsumer (V (t, i)).get).distilled (Fac.depth k)).tower k).C.used : ℝ)
             ≤ facQubits (wordConst (2 * (314 + 956))) 2 13 (F.n m)
-              (ancTarget ε (2 * (2 * (N + 1) + 1) ^ 2))) ∧
+              (ancTarget ε (2 * (2 * (W + N + 1) + 1) ^ 2))) ∧
+          (#(((wordConsumer E.blockWord.get).distilled (Fac.depth k)).tower k).C.used : ℝ) ≤
+            facQubits (wordConst (2 * (314 + 956))) 2 13 (F.n m)
+              (ancTarget ε (2 * (2 * (W + N + 1) + 1) ^ 2)) ∧
         ∃ (ctrl : Record (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m) (F.Cb m) act
-              (2 * (N + 1)) → ℕ → Fin 2)
+              (2 * (W + N + 1)) → ℕ → Fin 2)
           (frame : Record (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m) (F.Cb m) act
-              (2 * (N + 1)) → Symp (Fin ((F.spacetimeFamily 0).numBlocks m W) × F.Q m) F2),
-          (∀ (t : ℕ) r r', (∀ i : Fin (2 * (N + 1)), i.val < t → r i = r' i) →
+              (2 * (W + N + 1)) → Symp (Fin ((F.spacetimeFamily 0).numBlocks m W) × F.Q m) F2),
+          (∀ (t : ℕ) r r', (∀ i : Fin (2 * (W + N + 1)), i.val < t → r i = r' i) →
             ctrl r t = ctrl r' t) ∧
           (∀ e, (∃ run : AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act e (Fin W → F2),
-            (∀ r (t : Fin (2 * (N + 1))), (run.steps r t).U = wordMat (G (t, ctrl r t))) ∧
+            (∀ r (t : Fin (2 * (W + N + 1))), (run.steps r t).U = wordMat (G (t, ctrl r t))) ∧
               run.read = fun r y => E.out (y + Symp.x (frame r))) ∧
             ∀ run : AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act e (Fin W → F2),
-              (∀ r (t : Fin (2 * (N + 1))), (run.steps r t).U = wordMat (G (t, ctrl r t))) →
+              (∀ r (t : Fin (2 * (W + N + 1))), (run.steps r t).U = wordMat (G (t, ctrl r t))) →
               run.HasIdealState (E.state []) frame (E.state L)) ∧
           ∀ {X : Type} [Fintype X] [DecidableEq X]
             (d : X → RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-              (F.Cb m) S (2 * (N + 1))), (∀ r, #{x | d x = r} ≤ c) →
-          ∀ {μ : Finset (X ⊕ Σ x, (((wordConsumer (V x).get).distilled
+              (F.Cb m) S (2 * (W + N + 1))), (∀ r, #{x | d x = r} ≤ c) →
+          ∀ {μ : Finset (X ⊕ Σ x, (((wordConsumer (facWord V E.blockWord x).get).distilled
               (Fac.depth k)).tower k).C.L) → ℝ},
             IsLocalStochastic μ (fun _ => p) →
-          ∀ {adv : Finset (X ⊕ Σ x, (((wordConsumer (V x).get).distilled
+          ∀ {adv : Finset (X ⊕ Σ x, (((wordConsumer (facWord V E.blockWord x).get).distilled
               (Fac.depth k)).tower k).C.L) →
               (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-                (F.Cb m) S (2 * (N + 1)) → Pauli2) → ℝ},
+                (F.Cb m) S (2 * (W + N + 1)) → Pauli2) → ℝ},
             (∀ Φ e, 0 ≤ adv Φ e) → (∀ Φ, ∑ e, adv Φ e = 1) →
           ∀ run : ∀ Φ e, AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act
-              (regRealize (Consumer.errPlaces (fun x => wordConsumer (V x).get)
-                (fun _ => Fac.depth k) k d (ancPlaceC act) Φ) e) (Fin W → F2),
-            (∀ Φ e r (t : Fin (2 * (N + 1))),
+              (regRealize (Consumer.errPlaces (fun x => wordConsumer (facWord V E.blockWord x).get)
+                (fun _ => Fac.depth k) k d (facPlace act pt) Φ) e) (Fin W → F2),
+            (∀ Φ e r (t : Fin (2 * (W + N + 1))),
               ((run Φ e).steps r t).U = wordMat (G (t, ctrl r t))) →
             (∀ Φ e, (run Φ e).read = fun r y => E.out (y + Symp.x (frame r))) →
             ∑ v, |∑ Φ, ∑ e, μ Φ * adv Φ e * (run Φ e).law (E.state []) v -
               ‖(wordMat L *ᵥ Pi.single 0 1) v‖ ^ 2| ≤ 2 * ε := by
-  obtain ⟨W₀, hW₀⟩ := constant_overhead_word_law F hC S κ c 2 314 one_le_two hα0 hα hβ
-    (A := 2 * A) (by positivity) hε0 hε1 hη hp0 hp1 (by push_cast; linarith)
-  refine ⟨W₀, fun W N hW hN => ?_⟩
-  obtain ⟨m, k, hk, hn1, hn2, hspace, h⟩ := hW₀ W (2 * (N + 1)) hW (by push_cast; linarith)
+  obtain ⟨W₀, hW₀⟩ := constant_overhead_word_law F hC S κ c 2 314 one_le_two hα0 hα
+    (β := max β 1) (A := 2 * (A + 1)) (hβ.trans (le_max_left _ _)) (by positivity) hε0 hε1 hη hp0
+    hp1 (by push_cast; linarith)
+  refine ⟨max W₀ 1, fun W N hW hN => ?_⟩
+  have hW1 : (1 : ℝ) ≤ W := by exact_mod_cast (le_max_right W₀ 1).trans hW
+  have hD : ((2 * (W + N + 1) : ℕ) : ℝ) ≤ 2 * (A + 1) * (W : ℝ) ^ max β 1 := by
+    have h1 : (W : ℝ) ^ β ≤ (W : ℝ) ^ max β 1 :=
+      Real.rpow_le_rpow_of_exponent_le hW1 (le_max_left _ _)
+    have h2 : (W : ℝ) ≤ (W : ℝ) ^ max β 1 := by
+      simpa using Real.rpow_le_rpow_of_exponent_le hW1 (le_max_right β 1)
+    have h3 := mul_le_mul_of_nonneg_left h1 hA
+    push_cast
+    linarith
+  obtain ⟨m, k, hk, hn1, hn2, hspace, h⟩ := hW₀ W (2 * (W + N + 1)) ((le_max_left _ _).trans hW) hD
+  have hb : (F.spacetimeFamily 0).numBlocks m W ≤ W :=
+    Nat.ceil_le.2 (div_le_self (Nat.cast_nonneg W) (by exact_mod_cast F.hk_pos m))
+  let pt : Fin ((F.spacetimeFamily 0).numBlocks m W) → Fin (2 * (W + N + 1)) := fun b =>
+    ⟨b.val, by omega⟩
+  have hpt : Function.Injective pt := fun b b' h =>
+    Fin.ext (show (pt b).val = (pt b').val from congrArg Fin.val h)
   obtain ⟨s⟩ := exists_place F m W
-  obtain ⟨E, hc⟩ := exists_controller (C m) (hCk m) s N
-  refine ⟨m, k, hk, hn1, hn2, hspace, E, fun τp τb decP decB hτ hdP hdB L hL => ?_⟩
-  obtain ⟨G, hG1, hG3, hrun⟩ := hc L hL
+  obtain ⟨E, hc⟩ := exists_controller (C m) (hCk m) s (W + N)
+  refine ⟨m, k, hk, hn1, hn2, hspace, pt, E, hpt, fun b => b.isLt.trans_le hb,
+    fun τp τb decP decB hτ hdP hdB L hL => ?_⟩
+  have hL' : (layers L).length ≤ W + N := by rw [length_layers]; omega
+  obtain ⟨G, hG1, hG3, hrun⟩ := hc (layers L) hL'
+  rw [reduceOption_layers] at hrun
   have hn : 1 ≤ F.n m := (F.hk_pos m).trans_le (F.hk_le_n m)
   have hlen : ∀ t i, (G t i).length ≤ 314 * F.n m ^ 2 := fun t i =>
     length_le_of (hG1 t i) (F.card_Q m) hn
-  have hact : ∀ t, #(univ.filter (actOf s L t)) ≤ 2 := fun t => card_actOf_le s L t
-  obtain ⟨V, hV, hs, h⟩ := h τp τb decP decB hτ hdP hdB (actOf s L) hact (by omega)
-    (fun b => not_actOf s L (by omega) b) (fun x => G x.1 x.2) fun x => hlen _ _
+  have hact : ∀ t, #(univ.filter (actOf s (layers L) t)) ≤ 2 := fun t => card_actOf_le s _ t
+  have hP : E.blockWord.length ≤ 314 * F.n m ^ 2 := E.length_blockWord.trans
+    (Nat.mul_le_mul (by norm_num) (Nat.pow_le_pow_left (F.card_Q m) 2))
+  obtain ⟨V, hV, hs, hsP, h⟩ := h τp τb decP decB hτ hdP hdB (actOf s (layers L)) hact (by omega)
+    (fun b => not_actOf s _ (by omega) b) (fun x => G x.1 x.2) (fun x => hlen _ _) pt hpt
+    E.blockWord hP
   obtain ⟨ctrl, frame, hc1, hc2⟩ := hrun (Pp := F.Pp m) (τp := τp) (Pb := F.Pb m) (τb := τb)
     decP decB
-  exact ⟨actOf s L, fun x => G x.1 x.2, V, hact, fun x => hlen _ _, fun x => hG3 _ _, hV, hs, ctrl,
-    frame, hc1, hc2, fun {X} _ _ d hd μ hw adv ha0 ha1 run hr1 hr2 =>
+  exact ⟨actOf s (layers L), fun x => G x.1 x.2, V, hact, fun t ht b => not_actOf_layers s L ht b,
+    fun x => hlen _ _, fun x => hG3 _ _, hV, hs, hsP, ctrl, frame, hc1, hc2,
+    fun {X} _ _ d hd μ hw adv ha0 ha1 run hr1 hr2 =>
       h d hd hw ha0 ha1 run (fun Φ e r t => ⟨_, hr1 Φ e r t⟩) (E.state []) (E.mem [])
         (E.sqNorm_state []) _ (fun v => sq_nonneg _) (sum_ket0 L) fun Φ e =>
           cast (congrArg _ (funext (E.law_state L)))
