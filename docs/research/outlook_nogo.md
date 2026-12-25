@@ -233,6 +233,18 @@ checks are derived from commutation. Wang et al. prove the stronger `k d² = O(n
 class; this result bounds `d` only, but by an independent argument with an explicit constant, and it
 is the special case of a theorem that also allows `Z` checks of any degree subject to the link condition.
 
+### One-sided vertices: the growth method cannot work
+
+Take a 3-regular graph `G` and the product complex `G × {0,1}`. Its qubits are the edges `e × 0`,
+`e × 1` and `v × I`, its `X` checks the vertex stars (weight 4), and its `Z` checks the squares
+`e × I` (weight 4). At every vertex the vertical edge is linked to three edges and each horizontal
+edge to one, so every vertex is one-sided. The spheres grow exponentially. The code still has small
+distance: `{e × 0, e × 1}` meets every square evenly and is not a cut when `G` has no bridge, so
+`d_X = 2`. Exact computation: `K₄ × I` `[[16,3]]`, `K₃,₃ × I` `[[24,4]]` and Petersen `× I` `[[40,6]]`
+all have `d_X = 2` and `d_Z` equal to the girth of `G`. So one-sided configurations are compatible
+with exponential growth, and a proof of the conjecture there must exhibit small logical operators
+near the branching instead of bounding the growth of spheres. Not attempted further.
+
 ### Limits of A1
 
 For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi (2202.00119)
