@@ -349,3 +349,82 @@ quant-ph/9604034 (the conditions used in (FD2)).
     property, including hooks.
   * The sentence in §5 deriving (FD) from the code distance applies only to rounds without hook
     errors.
+
+## 9. Deriving (FD) for Clifford rounds, hook errors included
+
+This section replaces the informal derivation in §5. The cost is that the **round's fault
+distance `d_f`**, defined below, replaces the code distance `d`.
+
+### Setting
+
+* The round is a **Clifford circuit** on the data and fresh ancillas (flag qubits included).
+* It measures non-destructively a generating set of the stabilizer `S`, plus any flags. All
+  outcomes are postselected on their ideal values.
+* It applies no logical gate (`U_r = 1`; memory rounds). For a Clifford logical gate, see the
+  last bullet of "Cost".
+* Every fault operator `D_l` lies in the span of the Pauli operators on the qubits of `l`
+  (`QCoh.mem_span_pmat`). So every fault path `W_Φ` is a linear combination of **Pauli-fault
+  circuits** `F`, with one Pauli `P_l` at each `l ∈ Φ` (possibly `1`).
+
+### Pauli-fault circuits
+
+* **Propagation.** Propagate each `P_l` to the end of the round. Its effect is a data Pauli
+  `e(l, P_l)`, the *end-propagated data error* (hook errors included), and a flip `m(l, P_l)` of
+  the recorded bits (syndrome and flag bits).
+* **Additivity.** For a configuration `F`, `e(F) = ∏ e(l, P_l)` and `m(F) = ⊕ m(l, P_l)`, up to
+  phase.
+* **Action on a junk state.** On `E_s ψ̄` (`ψ̄` a codeword) the ideal round's outcomes are
+  deterministic: the syndrome bits read `s`, the flags read `0`. So
+  `K_F E_s ψ̄ = (phase) · [m_syn(F) = s and m_flag(F) = 0] · e(F) E_s ψ̄`.
+  The output junk is `s' = s ⊕ syn(e(F))`.
+
+### The weight and the fault distance (record-blind)
+
+* `𝓔` is the set of all single-fault end-propagated data errors `e(l, P)`, over all locations
+  and Paulis. It includes `1` and the hook errors.
+* `w(s)` is the **word length** of `s` in the syndromes `syn(𝓔)`: the least `k` with
+  `s = syn(e₁ ⋯ e_k)`, `eᵢ ∈ 𝓔`. Choose `E_s` such a product of `w(s)` elements.
+* `d_f` is the least `k` such that a product of `k` elements of `𝓔` is a nontrivial logical
+  operator: in the normalizer, not in `S`, up to phase.
+
+### Proof of (FD1) and (FD2) with `d_f` in place of `d`
+
+* **(FD1).** `s' = s ⊕ syn(e(F))`, and `e(F)` is a product of `#Φ` elements of `𝓔`. The word
+  length satisfies the triangle inequality, so `|w(s') − w(s)| ≤ #Φ`. The ideal round rejects
+  junk, so the diagonal block for `s ≠ 0` needs `#Φ ≥ 1`.
+* **(FD2).** The block `s → s'` of `K_F` is
+  `(phase)[accepted] · E_{s'} (E_{s'}† e(F) E_s) ψ̄ ↦ |s'⟩ ⊗ L ψ`, where
+  `L := E_{s'}† e(F) E_s` has trivial syndrome.
+  * `L` is a product of at most `w(s) + w(s') + #Φ` elements of `𝓔`.
+  * If `#Φ < d_f − w(s) − w(s')`, `L` is not a nontrivial logical, so `L ∈ S` up to phase. It
+    then acts on the code as a scalar.
+  * Summing the Pauli-fault circuits with their coefficients gives `t_Φ(s', s) |s'⟩⟨s| ⊗ 1`. ∎
+
+So §5 and the theorem hold for every Clifford round schedule with `d := d_f`. The sector
+weights `w` are word lengths in fault units, as point (3) of the referee asked.
+
+### Cost
+
+* **`d_f ≤ d`**, because `𝓔` contains all weight-1 Paulis whenever every data qubit has a
+  fault location.
+* **`d_f = d`** when every single fault leaves an end-propagated data error of weight at most `1`
+  (no hooks). This holds for Shor extraction with verified cat states and transversal coupling,
+  and for Steane and Knill extraction with transversal `CNOT`s.
+* **Bare single-ancilla schedules.** Hook errors of weight up to about `⌊wt(g)/2⌋` enter `𝓔`, and
+  `d_f` can drop below `d`. For distance-3 codes with weight-4 generators measured by one bare
+  ancilla, a hook of weight 2 times one more fault can be logical, so `d_f = 2` (the problem
+  that flag circuits address).
+* **Flag schedules.** The definition above is **record-blind**: it counts a hook as one fault
+  even though, alone, it flips a flag and is rejected. So flags do not raise `d_f` here.
+  * Recovering `d` needs a record-aware weight: a hook is accepted only together with a second
+    fault that cancels its flag.
+  * The natural record-aware weight (the least number of faults of an accepted history creating
+    `s`) is not symmetric. It gives the creation half of (FD1) but not the removal half.
+  * Lemma 3 needs the removal half to charge `η^w` for junk returning to `e₀`.
+  * So for flag schedules the theorem holds with the record-blind `d_f`. A version with the
+    circuit's record-aware distance is **open**.
+* **Clifford logical gates in a round.** The same holds if `w` and `𝓔` are taken after
+  conjugation by the gate and `w` is invariant under the syndrome permutation the gate induces.
+  Otherwise the sectors must be relabeled between rounds. Not written out.
+* **Non-Clifford rounds** are not covered. The Pauli-fault circuits are no longer Pauli-propagated
+  products.
