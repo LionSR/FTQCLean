@@ -73,3 +73,28 @@ Level map `L(q) = P'(q)` with the least admissible `K`; threshold `sup {q : L(q)
 * `explSum2_le` by the same strong induction as `explSum_le`, with the two cases above.
 * `truncRate2 A t q = P'` with `K` a parameter, `L(q) ≤ c q²` below a threshold with explicit `c`,
   then a new tower theorem in `CoherentCliffordTower` next to the old `p_th = 1/10484640` one.
+
+## Comparison with the printed constants
+
+The threshold for `t = 1` and `A = 810` can be written as `1/q_th = C(810, 2) · c`, where
+`C(810, 2) = 327645` and `c` is a constant factor.
+
+* **This file (proved):** `c = (51/50)² · 101/100 = 1.0508`, so `1/q_th = cohX = 344290.7`.
+* **Gottesman, Theorem 15.5 and Lemma 15.7:** the level map is `C(A, t + 1) (2 e p) ^ (t + 1)`,
+  as recorded in `CoherentTruncated.lean`. That gives `c = (2e)² = 29.56` and
+  `1/q_th = 9.68 · 10⁶`.
+  * I found no numerical threshold for a specific code in the parts of the book the library
+    cites.
+* **Aliferis–Gottesman–Preskill, quant-ph/0504218, Theorem 6 (local non-Markovian noise):** the
+  threshold is `η₀⁻¹ = e · #(pairs of locations in a 1-exRec)`, so `c = e = 2.72`.
+  * Their Lemma 10, eq. (79), refines `e` to any `C ≥ e^{(A-3)η}`. Near threshold that `C` is
+    `1 + O(Aη)`, so the factor is about `1`, the same as ours up to the truncation factor
+    `K² = 1.04`.
+  * AGP compute no number for local noise (§11.5: "we have not performed this calculation").
+  * I have not checked their overlapping-exRec argument against the badness erratum recorded in
+    `FTQCLean.FT.Tower.Coherent`.
+
+So the constant here beats the forms printed in Theorem 15.5 and AGP's Theorem 6. It does not
+beat AGP's refined Lemma 10; it is as good, up to `K²`. What is new is a proved number, for
+truncated multi-block exRecs and an arbitrary bath. The pair count `C(A, 2)` is all pairs, not
+malignant pairs; malignant pairs are steps 2–3. I did not check Terhal–Burkard quant-ph/0402104.
