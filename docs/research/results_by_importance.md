@@ -328,8 +328,12 @@ and none of this has been refereed.
     Z-type stabilizers; `TransversalT.fifteen_le_card_of_stab`,
     `TransversalT.four_mul_le_card_of_stab`: any stabilizer code with transversal non-Clifford `T`
     and distance `d` whose Z-type stabilizers fix `|0…0⟩` has `n ≥ 15` at `d = 3` (known in
-    greater generality from Koutsioumpas–Banfield–Kay) and `n + 1 ≥ 4(d + 1)`; signed Z stabilizers (a `T/T†` pattern) and the linear-programming bounds
-    are not transferred. `TransversalT.seventySeven_le_card_of_transversalT`: under the same
+    greater generality from Koutsioumpas–Banfield–Kay) and `n + 1 ≥ 4(d + 1)`;
+    `TransversalT.fortyNine_le_card_of_stab`, `TransversalT.seventySeven_le_card_of_stab` (and the
+    33 and 50 versions): if moreover every nonzero Z-type stabilizer has weight at least `d` (true
+    for non-degenerate codes), `n ≥ 49` at `d = 5` and `n ≥ 77` at `d = 7` for every stabilizer code,
+    through the explicit CSS shadow of Rengaswamy et al. (arXiv:1910.09333, Corollary 10). Signed Z
+    stabilizers (a `T/T†` pattern) are not covered: there only the dimension step transfers. `TransversalT.seventySeven_le_card_of_transversalT`: under the same
     condition, `n ≥ 77` at distance 7 (certificates for every length 50 to 76); the linear program
     is feasible at 77, so this method stops there. `TransversalT.two_pow_succ_le_of_transversalRot`: a CSS code (any number of logical
     qubits) with Z distance at least 3 on which `R_{π/2^l}^{⊗n}` preserves the code space and its
