@@ -1453,6 +1453,7 @@ import FTQCLean.FT.ExRec.HilbertSharedEnv
 import FTQCLean.FT.GeneralCode.CliffordTUniversal
 import FTQCLean.FT.HilbertCliffordMeasurement
 import FTQCLean.FT.MeasurementFree.CoherentTower
+import FTQCLean.FT.MeasurementFree.CoherentNoise
 import FTQCLean.FT.SteaneFTProtocol
 import FTQCLean.FT.BaconShorExRec
 import FTQCLean.FT.BravyiKoenig

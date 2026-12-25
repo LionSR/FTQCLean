@@ -681,7 +681,7 @@ This table is for the planes and is **superseded by 8.6**. An earlier version of
 | `QuantumTowerThreshold` | `towerM_statDist_le`: concatenated Bacon–Shor code without measurement, threshold `1/330078`, stochastic Pauli noise, at most `429^l` times the locations | **Not usable:** it requires `DetIn`, that the inputs of classical gates do not depend on the random outcomes. A correction that depends on the logical value of `M` violates this |
 | `CoherentTruncated` | `DagExRec.Wiring.isLocallyBounded_bad`: one level reduction for *any* wiring, any `t ≥ 1` and any locally bounded weights in a normed space; `exists_level_wrongProb_three`: the 3-bit code tolerates every coherent amplitude below `1/11232`, with any bath | **The noise that is needed**, for the tower `BitTower`, whose error correction uses measurements into a register |
 
-`MFTower` has a `DagExRec.Wiring` with extended rectangles of at most 183 locations, and its bad sets are those of Procedure 14.1 with `t = 1`. So `isLocallyBounded_bad` should apply level by level and give `MFTower` under coherent noise **[open, but it looks like a routine step]**.
+`MFTower` has a `DagExRec.Wiring` with extended rectangles of at most 183 locations, and its bad sets are those of Procedure 14.1 with `t = 1`. So `isLocallyBounded_bad` should apply level by level and give `MFTower` under coherent noise (now proved, see the recommendation below).
 
 *What this changes in 8.2 and 8.3.*
 - **The growth step loses its main difficulty.** Encode level by level: a block of level `j` is copied to three blocks with gates that are protected at level `j`. The errors left after a stage are those that the next error correction is made for. So a wrong `y(v)` should have an amplitude of at most `∑_j C (η/η_c)^(2^j) ≤ C' η`. The same for the single bits that are taken out in step 4 of the gadget. **[open: circuits whose parts are protected at different levels are not in the library]**
@@ -700,7 +700,35 @@ This table is for the planes and is **superseded by 8.6**. An earlier version of
 
 This replaces 8.5 and item 1 of 7.4. Injection, distillation and assembly (7.4, items 2 to 4) come on top, 2000–3500 lines by the numbers there. I have not checked whether the library's results on distillation under coherent noise (`FT/Tower/CoherentEntangledDistill.lean`) make them smaller.
 
-**Recommendation.** No Lean for the gadget yet. The first line of the table is useful by itself: a threshold for measurement-free classical computation under coherent non-Markovian noise. Then the level-by-level encoding on paper, with a referee.
+**Recommendation.** No Lean for the gadget yet. The first line of the table **is now proved**: `MFTower.wrongProb_tower_le` in `FT/MeasurementFree/CoherentNoise.lean`, 299 lines, threshold `1/532896`. Then the level-by-level encoding on paper, with a referee.
+
+### 8.7 Literature: who controls quantum gates by noisy classical processing
+
+**Status, 2026-12-25.** About ten searches. I read parts of the text of arXiv:2601.20818v3 and arXiv:2609.11457v2 (quotes from the PDF); for the others only abstracts or search results. Not refereed.
+
+| Work | Classical part | Does a decoded *logical* value control other gates? |
+|---|---|---|
+| Gottesman's book, Section 15.3.1; Aharonov and Ben-Or | Classical processing by noisy gates, protected by a repetition code; computation without measurement with a constant threshold | The principle is there. The book's section is the source of `FT/MeasurementFree/`. For Aharonov–Ben-Or I saw only that they need no measurements or classical operations; I did not check their gadgets |
+| Dünnweber, Styliaris, Trivedi, arXiv:2601.20818 | Registers with space-time coordinates, noisy, corrected by **Toom's rule**, inside a self-simulating hierarchy after Gács. They choose which gate a site applies | Not in the parts that I read. Universality comes from the measurement-free gadgets of Aharonov–Ben-Or for a concatenated polynomial code (their Lemma 4), with "ancillas that act as control qudits" within gadgets |
+| Selub, Bhardwaj, Lake, arXiv:2609.11457 | Local decoders of surface codes, plus a local classical computer that gets the decoded logical outcomes and tracks the Pauli frame. "We assume that all classical operations are noiseless"; with measurements | Yes, by the noiseless computer. **They name the noisy case as open**, see below |
+| Balasubramanian, Davydova, Lake, arXiv:2412.19803 | A noisy local hierarchical automaton for the 2D toric code, after Tsirelson and Gács | Memory only, as far as I saw |
+| Butt et al., arXiv:2410.13568; Veroni, Paler, Giudice, arXiv:2412.15187; Heußen, arXiv:2504.17509; Paz-Silva, Brennen, Twamley, arXiv:1002.1536 | Measurement-free gates by code switching, code deformation, distillation, or for Bacon–Shor codes with bad measurements | Not checked in the text |
+| Ponarovsky, arXiv:2610.38847 (from our prior-art note) | 4D toric code, sweep rule, noiseless classical logic, with measurements | By the noiseless logic |
+
+**The quote.** On replacing the noiseless computer, arXiv:2609.11457v2, p. 17: "A central unresolved issue in this approach, however, is how to implement the acceptance, rejection, and routing decisions required by distillation when the classical control responsible for these decisions is itself noisy."
+
+*This is close to the gadget of 8.1.* Accepting, rejecting and routing are swaps of blocks controlled by decoded logical values, and 8.1 has controlled swaps. But their setting is two-dimensional, with local gates and local classical control. The gadget of 8.6 uses gates of long range and says nothing about locality. So it would answer the question only **without the locality that makes it hard**. The planes of 8.2 would be local, in 6 dimensions, with an unproved growth step.
+
+**What is not new.**
+- Protecting noisy classical control by Toom's rule, next to quantum data: arXiv:2601.20818.
+- Classical processing inside a measurement-free circuit, and a universal computation without measurement.
+- The threshold of `FT/MeasurementFree/CoherentNoise.lean` (`1/532896`, coherent noise, any bath) is a known kind of statement: the book's Section 15.3.1 together with its Theorem 15.5. New is the formal proof with a constant, as far as I know.
+
+**What may be new**, not found in these searches, which is not a proof that it does not exist:
+1. The gadget for a *topological* code whose size grows, with the code's own local rule run on protected bits as the decoder, so that the proof of the memory is also the proof of the decoder.
+2. Theorem C: this under a Hamiltonian coupling to one bath, for states entangled with the bath.
+
+**A correction to our novelty statements.** We say that in arXiv:2601.20818 the bound on fault paths is the *definition* of the noise and that here it is *derived from a Hamiltonian*. The first is right (their Definition 3, `‖E(F)‖_⋄ ≤ η^|F|`). But they add that it "is automatically satisfied when the system-bath interaction is weak and local", with a reference. So the derivation is a known fact, going back to Aliferis, Gottesman and Preskill, quant-ph/0504218. What we add is that it is carried out, for couplings that all act at the same time, and proved formally. The docstring of `cnot_hamiltonian_threshold` now says this. So the clear differences to their work are the topological code without a hierarchy and the formal proof.
 
 ## Checks by computer
 
