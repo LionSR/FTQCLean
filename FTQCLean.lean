@@ -1943,3 +1943,4 @@ import FTQCLean.FT.Assumptions.DiagonalCircuitMXFail
 import FTQCLean.FT.SweepRule.Size
 import FTQCLean.FT.Sweep.CommutingBathMemory
 import FTQCLean.FT.SweepRule.Threshold
+import FTQCLean.FT.Sweep.DephasingPeriods
