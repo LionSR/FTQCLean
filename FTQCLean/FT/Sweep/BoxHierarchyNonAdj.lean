@@ -12,7 +12,7 @@ import FTQCLean.FT.SignedNoiseDeclared
 `LocalDecoder.Sweep.rest_near` finds, near a point that remains after `20 k` levels, a bad box of
 level `k` in the sense of `SignedNoise.IsBad`: two different bad children. The `19` bad boxes it
 uses are far from each other, at distances of different scales. So the two bad children are not
-even **adjacent**: no point of one is within `2 R^k` of a point of the other, where `R^k` is the
+even **adjacent**: no point of one is within `4 R^k` of a point of the other, where `R^k` is the
 side of a box of level `k`. This is the form of `SignedNoise.Declared.Bad`, which is needed when the
 noise has a random part whose values at adjacent boxes are correlated
 (`docs/research/quantum_dephasing_bath.md`, route B).
@@ -21,7 +21,7 @@ noise has a random part whose values at adjacent boxes are correlated
 
 * `LocalDecoder.Sweep.kidsOf`: the boxes of the level before inside a box.
 * `LocalDecoder.Sweep.boxAdj k`: two boxes of level `k` are adjacent if they have points within
-  distance `2 R^k`.
+  distance `4 R^k`.
 
 ## Main statements
 
@@ -60,16 +60,18 @@ theorem mem_kidsOfR {r : ℕ} (h : 0 < r) {b c : ℕ × ℕ × ℕ} :
       exact ⟨Nat.mod_lt _ h, Nat.mod_lt _ h, Nat.mod_lt _ h⟩
     · simp only [Nat.div_add_mod]
 
-/-- The boxes of the level before inside the box `b`. -/
-def kidsOf (b : ℕ × ℕ × ℕ) : Finset (ℕ × ℕ × ℕ) := kidsOfR boxRatio b
+/-- The boxes of the level before inside the box `b`. It is irreducible: unfolding it would
+compute the range of `R = 128^20`. -/
+@[irreducible] def kidsOf (b : ℕ × ℕ × ℕ) : Finset (ℕ × ℕ × ℕ) := kidsOfR boxRatio b
 
-theorem mem_kidsOf {b c : ℕ × ℕ × ℕ} : c ∈ kidsOf b ↔ boxUp c = b :=
-  mem_kidsOfR (by positivity)
+theorem mem_kidsOf {b c : ℕ × ℕ × ℕ} : c ∈ kidsOf b ↔ boxUp c = b := by
+  unfold kidsOf
+  exact mem_kidsOfR (r := boxRatio) (by positivity)
 
-/-- **Adjacent boxes of level `k`**: they have points within distance `2 R^k`. -/
+/-- **Adjacent boxes of level `k`**: they have points within distance `4 R^k`. -/
 def boxAdj (k : ℕ) (c c' : ℕ × ℕ × ℕ) : Prop :=
   ∃ p p' : Pt₂ L, boxUp^[k] (boxOf p) = c ∧ boxUp^[k] (boxOf p') = c' ∧
-    Nr₂ (2 * boxRatio ^ k) p p'
+    Nr₂ (4 * boxRatio ^ k) p p'
 
 /-- Points in the same box of level `k` are near. -/
 theorem nr₂_of_iterate_eq [NeZero L] (k : ℕ) {p q : Pt₂ L}
@@ -118,7 +120,7 @@ theorem rest_near_nonAdj [NeZero L] {E : Finset (Pt₂ L)} {Φ : Finset Loc} {po
     have hadj : ∀ i j : Fin 19, i < j →
         ¬ boxAdj (L := L) k (boxUp^[k] (boxOf (q i))) (boxUp^[k] (boxOf (q j))) := by
       intro i j hij ⟨p, p', e, e', hpp⟩
-      have h5 : Nr₂ (4 * r) (q i) (q j) := by
+      have h5 : Nr₂ (6 * r) (q i) (q j) := by
         have a1 := (nr₂_of_iterate_eq k e.symm)
         have a2 := (nr₂_of_iterate_eq k e')
         refine ((a1.trans hpp).trans a2).mono ?_
