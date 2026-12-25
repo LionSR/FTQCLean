@@ -203,7 +203,7 @@ private noncomputable def law {R : Type*} [Fintype R] (d : Input R) :
     simp only [sample_path, Bool.false_eq_true, ite_false, ite_true]
     by_cases emp : A = ∅
     · subst A; norm_num [w]
-    have pos := card_pos.mpr (nonempty_iff_ne_empty.mpr emp)
+    have pos := card_pos.mpr (nonempty_of_ne_empty emp)
     by_cases inc : A ⊆ faults
     · have cap := (card_le_card inc).trans_eq (show faults.card = 2 by decide)
       have cases : A.card = 1 ∨ A.card = 2 := by omega

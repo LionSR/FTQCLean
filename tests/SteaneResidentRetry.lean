@@ -185,7 +185,7 @@ theorem correlated_law {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1) :
       Bool.false_eq_true,ite_false]
     by_cases emp : T = ∅
     · simp [emp]
-    · have pos := card_pos.mpr (nonempty_iff_ne_empty.mpr emp)
+    · have pos := card_pos.mpr (nonempty_of_ne_empty emp)
       by_cases inside : T ⊆ charged true
       · have cap := (card_le_card inside).trans_eq size
         have small : T.card = 1 ∨ T.card = 2 := by omega

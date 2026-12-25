@@ -223,6 +223,18 @@ theorem mem_dual {V : Submodule K (Symp ι K)} {w : Symp ι K} :
     w ∈ dual V ↔ ∀ v ∈ V, form v w = 0 :=
   Iff.rfl
 
+/-- A vector is in the dual of a span if it is orthogonal to the spanning vectors. -/
+theorem mem_dual_span {S : Set (Symp ι K)} {w : Symp ι K} :
+    w ∈ dual (Submodule.span K S) ↔ ∀ v ∈ S, form v w = 0 :=
+  Submodule.mem_orthogonalBilin_span
+
+/-- The span of pairwise orthogonal vectors is isotropic. -/
+theorem span_range_le_dual {κ : Type*} {S : κ → Symp ι K} (h : ∀ i j, form (S i) (S j) = 0) :
+    Submodule.span K (Set.range S) ≤ dual (Submodule.span K (Set.range S)) := by
+  rw [Submodule.span_le]
+  rintro _ ⟨j, rfl⟩
+  exact mem_dual_span.2 (Set.forall_mem_range.2 fun i => h i j)
+
 theorem mem_dual' {V : Submodule K (Symp ι K)} {w : Symp ι K} :
     w ∈ dual V ↔ ∀ v ∈ V, form w v = 0 :=
   forall₂_congr fun _ _ => form_eq_zero_comm

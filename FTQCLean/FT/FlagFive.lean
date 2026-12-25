@@ -66,17 +66,8 @@ def fiveV : Submodule F2 (Symp (Fin 5) F2) := Submodule.span F2 (Set.range gen4)
 theorem form_gen4 : ∀ i j : Fin 4, Symp.form (gen4 i) (gen4 j) = 0 := by
   decide
 
-theorem fiveV_le_dual : fiveV ≤ Symp.dual fiveV := by
-  rw [fiveV, Submodule.span_le]
-  rintro _ ⟨j, rfl⟩
-  intro v hv
-  induction hv using Submodule.span_induction with
-  | mem v hv =>
-    obtain ⟨i, rfl⟩ := hv
-    exact form_gen4 i j
-  | zero => exact LinearMap.map_zero₂ _ _
-  | add v w _ _ hv hw => rw [map_add, LinearMap.add_apply, hv, hw, add_zero]
-  | smul c v _ hv => rw [map_smul, LinearMap.smul_apply, hv, smul_zero]
+theorem fiveV_le_dual : fiveV ≤ Symp.dual fiveV :=
+  Symp.span_range_le_dual form_gen4
 
 theorem gen_mem : ∀ j < 4, gen j ∈ fiveV := fun j hj =>
   Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩
