@@ -568,3 +568,91 @@ See `coherent_teleportation_scoping.md` for details.
 * **What follows.** "Removes the multiplicative problem" holds only for attempts of small total
   amplitude. In that regime the provable threshold is lower than that of the coherent Steane
   tower already in the library.
+
+## (G) Markovian coherent noise, one postselected unit with `qL ≫ 1`: multiplicative control (paper)
+
+Status: proof sketch, 2026-12-25. Its key lemma is checked numerically
+(`postselection-scripts/cone.py`). It is not in Lean.
+
+**Answer.** For a single-level unit of repeated detection rounds of a code, under coherent noise
+**without a bath**, the accepted logical error is bounded **multiplicatively**: by
+`C Σ_r β_r`, with no division by the total acceptance probability. This holds for any number
+of rounds, so `qL ≫ 1` is allowed, provided each *round* has small total amplitude
+(`n_round q ≲ 0.1`). Concatenated units (AGP's) are not covered.
+
+### Model
+
+* A code of distance `d`. The unit has `M` rounds; round `r` is a circuit of `n_r` locations
+  (syndrome extraction with fresh ancillas, possibly a logical gate `Ū_r`), and its ancilla
+  outcomes are postselected on "trivial".
+* Every location applies a fixed operator `G_l + D_l` on the system only, with `‖D_l‖ ≤ q` and
+  `D_l` local. The operators may differ from location to location and be chosen adversarially in
+  advance. There is no bath.
+* Ancilla measurements are projectors. Measurement faults are faults of the circuit before them,
+  so hook and misreport-type faults are included through `D_l`.
+
+### Step 1: each round as a transfer operator on syndrome junk
+
+* Between rounds the state lies in `⊕_s E_s C`, where `C` is the code space, `s` ranges over
+  syndromes, and `E_s` is a fixed minimum-weight representative. Identify this space with
+  `V ⊗ ℂ^K`, where `V` is spanned by the junk labels `s` and `e₀` is the label of syndrome `0`.
+* **Knill–Laflamme / fault distance.** For fault paths whose faults, together with the
+  representatives of the incoming and outgoing junk, have total weight `< d`, the round acts as
+  `T ⊗ Ū_r`, with `T` on `V` independent of the logical state. This is
+  `CultivationCoherent.markovOut_mem_corr` with the bath replaced by `V`.
+* The other paths form `B_r`, with `‖B_r‖ ≤ β_r := C(n_r + 2w, d)(2eq)^d`-type, by the count of
+  `norm_sum_card_ge_le`. Here `w` bounds the junk weights; a graded version charges
+  `q^{d − w}` on junk of weight `w`.
+* **The transfer matrix is a perturbed rank-one projection.** Write
+  `T_r = [[α_r, a_r], [b_r, J_r]]` in `ℂ e₀ ⊕ V'`:
+  * `|α_r| ≥ 1 − ε`, `‖a_r‖, ‖b_r‖ ≤ ε`, with `ε = (1 + q)^{n_r} − 1`;
+  * `‖J_r‖ ≤ ε'`, where `ε'` is the amplitude with which nonzero-syndrome junk *survives* one
+    round. Survival needs a fault that hides or cancels it, since the ideal round rejects it.
+    So `ε' = O(n_r q)`, with no memory.
+
+### Step 2: the cone lemma (linear algebra)
+
+Let `δ = ε/(1−ε)`, `δ' = ε'/(1−ε)`, and suppose `δ ≤ 1/8`, `δ' ≤ 1/4`.
+* **Invariance.** The cone `{(x₀, w) : ‖w‖ ≤ 2δ|x₀|}` is invariant under every `T_r / α_r`: the
+  slope maps by `s ↦ (δ + δ's)/(1 − δs)`.
+* **Contraction.** On the cone, the slope map contracts by `c ≤ δ' + 3δ² < 1`. So two cone
+  vectors with `x₀ = 1` have `e₀`-growths whose ratio is `exp(O(δ²/(1 − c))) = 1 + O(δ²)` over
+  any number of rounds. Products of `T` are approximately multiplicative in their `e₀`-growth:
+  `g(0..M) ≈ g(0..r) · g(r+1..M)`.
+* **Leakage.** A vector `z` outside the cone reaches `e₀` only through couplings of size `δ`,
+  and its pure-junk part decays like `δ'^k`. Hence
+  `‖T_M ⋯ T_{r+1} z‖ ≤ C ‖z‖ g(r+1..M)`.
+
+### Step 3: the multiplicative bound
+
+* Expand `∏_r (T_r ⊗ Ū_r + B_r)` in the set of rounds where `B` acts.
+* The term with no `B` is `(T_M ⋯ T_1 e₀) ⊗ ∏ Ū_r ψ`. It is correct, and its norm is
+  `g(0..M)`, which may be exponentially small: this is the acceptance amplitude.
+* A term with `B` at round `r` has norm at most `g(0..r−1) · β_r · C g(r+1..M)`. That is at most
+  `C' β_r g(0..M)` by Step 2.
+* So `‖accepted − correct‖ / ‖correct‖ ≤ ∏_r (1 + C' β_r) − 1 ≈ C' Σ_r β_r`. This is
+  multiplicative. The amplitude `Σ_r β_r ~ M n^d q^d` is the honest coherent accumulation, and
+  it is consistent with the bias `q²` found numerically in (C) for `[[4,2,2]]` and Steane.
+
+### Numerical check of the cone lemma
+
+`postselection-scripts/cone.py` uses random `T_r` with `ε = ε'` between 0.02 and 0.2, `M = 400`
+and junk dimension 5. The quantity `max_z ‖T_M⋯T_r z‖ · g(0..r) / g(0..M)` stays below 1 while
+`g(0..M)` falls to `10⁻³⁹`. With persistent junk (`J = I`, `ε' = 1`) the ratio grows; an
+adversarial choice makes it unbounded, which is B2.
+
+### Where it stops, and the dividing line
+
+* **What makes it work is `ε' < 1`:** junk is erased (rejected) each round. A bath with memory is
+  junk with `ε' = 1` (bath states are never detected), which is exactly B2 and (E). With a
+  bath of finite memory time, the same argument applies over windows longer than the memory
+  time. This makes (E)'s "bounded memory time, not locality" precise.
+* **Distance 2** (C4, AGP's `C1`): no junk of weight `≥ 1` is good, so `V = ℂ e₀` up to bad
+  terms. The bound reduces to the ideal-boundary case (D)(3), and it holds.
+* **Not covered.**
+  * Concatenated units. Level-`k` junk contains level-`(k−1)` junk, and the per-round amplitude
+    at level `k` must come from a level reduction in this transfer form. That is P8/P10 of
+    `coherent_teleportation_scoping.md`; it is open.
+  * Rounds with large amplitude (`n_r q ≳ 0.1`).
+* **Lean.** About 600–800 lines: the cone lemma, abstract on `ℂ ⊕ V'`, 200–250; the round
+  decomposition `T ⊗ Ū + B` for a Stage-like model with junk sectors, 300–400; assembly, 100–150.
