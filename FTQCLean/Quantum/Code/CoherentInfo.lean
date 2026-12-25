@@ -135,6 +135,14 @@ section ProductStates
 
 variable {A C : Type} [Fintype A] [DecidableEq A] [Fintype C] [DecidableEq C]
 
+omit [DecidableEq A] [DecidableEq C] in
+/-- A normalized product `X ⊗ Y` is the product of its reduced states. -/
+theorem kronecker_eq_partialTrace_kronecker (X : Matrix A A ℂ) (Y : Matrix C C ℂ)
+    (h : (X ⊗ₖ Y).trace = 1) :
+    X ⊗ₖ Y = partialTraceRight (X ⊗ₖ Y) ⊗ₖ partialTraceLeft (X ⊗ₖ Y) := by
+  rw [partialTraceRight_kronecker, partialTraceLeft_kronecker, smul_kronecker, kronecker_smul,
+    smul_smul, mul_comm, ← trace_kronecker, h, one_smul]
+
 open scoped MatrixOrder in
 /-- **Equality in Klein's inequality**, for a reference state `σ` that may be singular: if
 `ker σ ⊆ ker ρ` and `D(ρ‖σ) = 0`, then `ρ = σ`. From `tr ρ - tr √ρ √σ ≤ D(ρ‖σ) / 2` one gets
