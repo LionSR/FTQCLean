@@ -231,7 +231,9 @@ and none of this has been refereed.
     known result); `BoundMagic.bound_magic` (bound magic on every odd number `n ≥ 3` of qubits, the
     theorem of Kitzinger–Eisert–Kunjwal, arXiv:2611.34872, formalized for single-qubit targets);
     `PostselectionCost.attempts_ge` (postselection on bounded checks costs a power of the target
-    error, in a simple model); `FowlerCircuit.injectionFail_le`,
+    error, in a simple model); `TCount.cczLayer_numT_ge` (every postselected Clifford+T computation,
+    adaptive branches included, preparing `m` CCZ states uses at least `3m` `T` gates: the stabilizer
+    nullity bound of Beverland et al., formalized); `FowlerCircuit.injectionFail_le`,
     `FowlerCircuit.tvDist_injectedLaw_le`, `FowlerCircuit.injected_magic_fidelity_ge` (corner
     injection of a magic state into a surface-code patch with the printed Fowler circuit under
     depolarizing noise: the logical X and Z laws are those of the raw state up to
