@@ -1931,3 +1931,6 @@ import FTQCLean.FT.WeylDephasing
 import FTQCLean.FT.Tower.CoherentLeakage
 import FTQCLean.FT.Assumptions.DiagonalCircuitMeasLast
 import FTQCLean.FT.Assumptions.DiagonalCircuitMXMeasLast
+import FTQCLean.FT.SweepRule.Explanation
+import FTQCLean.FT.SweepRule.Model
+import FTQCLean.FT.Tower.CoherentLeakageFlags
