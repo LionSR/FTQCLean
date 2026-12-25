@@ -1,6 +1,6 @@
 # After the measurement-free 4D memory: what to prove next
 
-**Status, 2026-12-25.** A proposal, written in 30 minutes. Nothing here is in Lean or refereed. The lemma is written out in full in the last section, with a small numerical check.
+**Status, 2026-12-25.** A proposal, written in 30 minutes. Nothing here is refereed, and only the abstract Lemma 1 and Corollary 2 are in Lean (`FT/LinkedWalk.lean`: `card_lt_of_clusters`, `exists_linked_of_walk`). The lemma is written out in full in the last section, with a small numerical check.
 
 ## Ranking
 
