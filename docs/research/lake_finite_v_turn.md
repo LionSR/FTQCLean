@@ -261,3 +261,44 @@ Conclusion: pre-turn recession of facing ends is intrinsic to the Gerrymandered 
 v = ∞. A recession lasts a constant fraction (≈ 0.13) of the gap, so it lies inside one light
 crossing exactly when v ≳ 8. No variant tried meets the criterion "facing ends never recede
 before the turn". The fallback statement above (v ≳ k/log v) stands.
+
+## Late wrong moves on the c-family (script `lake_finite_v_turn/late.py`)
+
+This checks cubic-barrier's criterion (gap at the merge + 3Q < ladder spacing) on the family
+S(O) = O^{n−1} 0^{⌊c|O|⌉} at n = 6.
+
+- A *wrong move* is a move opposite to the v = ∞ rule.
+- Its *ratio* is (age+1)/(dist/v), where age is the time since the anyon's neighbour pair last
+  changed and dist is the distance to the nearer neighbour.
+- A wrong move is *late* if its ratio exceeds 3.
+
+**v = ∞ exponent** log₅(T_{l+1}/T_l), at l = 3..6:
+
+| c | exponent |
+|---|---|
+| 0.5 | 1.056, 1.058, 1.059 |
+| 0.6 | 1.068, 1.070, 1.070 |
+| 0.7 | 1.079, 1.081, 1.081 |
+| 1.0 | 1.113 |
+
+**Max ratio over all wrong moves** at l = 4, 5, 6:
+
+| c | v = 3 | v = 6 | v = 11 | v = 12 | v = 20 |
+|---|---|---|---|---|---|
+| 0.5 | 2.06, 2.06, 2.55 | 0.80, 0.80, 0.80 | 0.50, 0.83, 0.85 | 0.55, 0.83, 0.86 | 0, 0.67, 0.71 |
+| 0.6 | 1.11, 1.11, 1.11 | 0.62 (all) | 0.67 (all) | 0.73 (all) | 0.74, 0.74, 0.93 |
+| 0.7 | 0.49, 1.06, 1.06 | 0.56 (all) | 0.56 (all) | 0.62 (all) | 0.54, 0.62, 0.62 |
+| 1.0 | 1.47 (all) | 0.31, 1.39, 1.39 | 0.39, 0.40, 0.40 | not run | not run |
+
+There are **no late wrong moves in any case**, Lake's c = 1 included. Every wrong move happens
+within 2.6 light crossings of a neighbourhood change. Apart from c = 0.5 at v = 3 (2.06 → 2.55 at
+l = 6), the max ratio does not grow with l.
+
+**Decoding time** at v ≥ 6 equals the v = ∞ decoding time in every case run, for example
+13379 / 14507 / 15291 / 18663 at l = 6 for c = 0.5 / 0.6 / 0.7 / 1. At v = 3 the run lags by
+≤ 1%.
+
+Numerically, then, the ladder is not climbed up to l = 6, even at c = 1. The leak seeds exist but
+die within one light-crossing window. This supports (a), "O(1) leaked seeds per end, no chains".
+It is not a proof. Level l = 7 is too costly here (≳ 1 h per run); only c = 0.5, v = 12 was
+attempted.
