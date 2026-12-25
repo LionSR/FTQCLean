@@ -96,6 +96,13 @@ That file proves `P(E⊇S) ≤ (e ε)^{2#S}` for `Z`-type `H` with random `X` fr
 coupling. The new bound has the better constant `3/2` but needs the amplitude rate `ε` of all fault
 paths, which charges `#supp`. Neither contains the other, so no `KBodyPhases` corollary is derived.
 
+The same holds for `PairPhases.sum_errorProb_superset_le`, the case `k = 2` with `Z_a Z_b`
+couplings: `P(E⊇S) ≤ (e R)^{#S}`, where `R ≤ 1` bounds the row sums of `|J|` *inside `S`*. For
+pair noise the fault-path rate needs `ε² ≳ |J|` per pair, so the new bound reads about
+`((9/4) R')^{#S}`, where `R'` is a row sum over *all* couplings at a site, not only those inside
+`S`. The constant `9/4 < e` is better, but the charged couplings are more. Neither bound contains the
+other, so no `PairPhases` corollary is derived.
+
 ## Lean
 
 * `FTQCLean/FT/FrameSquaring.lean`: the abstract C*-algebra part. `norm_D_le` (`‖D_a‖ ≤ 3/2`) and
