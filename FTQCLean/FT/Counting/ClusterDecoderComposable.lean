@@ -27,6 +27,34 @@ of `d`, and density `1 / (12 w + 1)` instead of `1 / 2`.
   deterministic property of cluster decoders.
 * `GoodLDPCFamily.enumerator_clusterBad_le`: the weight enumerator of the new bad family.
 * `GoodLDPCFamily.multiBlock_tv_le_cluster`: the composition of `B × T` block-rounds.
+* `GoodLDPCFamily.cluster_constant_overhead_composable_tv`: the constant-overhead theorem with
+  cluster decoders, for families of polynomial distance.
+* `CSSLDPCFamily.css_cluster_constant_overhead`: the same under circuit noise on the extraction
+  circuits of both types of checks, hooks included.
+* `GallagerHGP.gallager_cluster_constant_overhead`, `GallagerHGP.gallagerCSS`,
+  `GallagerHGP.gallager_css_cluster_constant_overhead`: the hypergraph products of Gallager codes,
+  with qubit noise and with circuit noise; no hypothesis on the code family remains.
+
+## What is weaker than the minimum-weight theorems
+
+Gottesman's theorem (`gottesman_constant_overhead_threshold`, `css_constant_overhead_threshold`)
+needs only superlogarithmic distance, and its threshold does not depend on the exponent `β` of the
+depth. Here the failure of a block-round is only polynomially small (`n · r ^ k` with
+`k ≈ log d / log (Δ + 1)`), so the distance must grow polynomially, `c_d n ^ α ≤ d`, and the
+threshold condition `(Δ + 1) ^ ((β + 2) / α) · 2 e Δ q ≤ 1` depends on `α` and `β`. For the
+Gallager family (`α = 1 / 14`, `Δ = 132` or `156`) the threshold is positive but astronomically
+small.
+
+## Running time
+
+The running time of the decoder is not formalized. The number of rounds of growth is: after
+`lastRound C` rounds (at most the number of checks) every cluster is solvable
+(`ClusterGrowth.solvable_last`, `ClusterGrowth.region_eq_last`), and under local stochastic noise
+some cluster is still active after `s` rounds with probability at most
+`|F| / (e Δ) · r ^ (s / w + 1) / (1 - r)` (`ClusterGrowth.prob_active_le`), so `O(log n)` rounds
+suffice with high probability. The work of one round (finding the clusters, testing solvability by
+Gaussian elimination, and solving inside the final clusters) is polynomial in `n` by the usual
+argument, but no cost model is formalized; so the efficiency of the decoder is argued, not proved.
 -/
 
 open Finset Matrix
@@ -479,5 +507,221 @@ theorem gallager_cluster_constant_overhead {κ : ℕ} {p q A β ε : ℝ} (hp0 :
   change _ + (gallagerFamilyX.numBlocks m W : ℝ) * (T : ℝ) *
     gallagerFamilyX.clusterFail m (gallagerFamilyX.clusterSize m) q ≤ ε
   linarith
+
+end ConstantOverhead.GallagerHGP
+
+namespace ConstantOverheadCSS.CSSLDPCFamily
+
+open ConstantOverhead GoodLDPCFamily ConstantOverheadCircuit
+
+variable (F : CSSLDPCFamily)
+
+/-- **Constant overhead under circuit noise with cluster decoders** (the analogue of
+`css_constant_overhead_threshold`, Gottesman arXiv:1310.2984v3, Main Theorem, Sections 3–5, with
+the cluster decoder in place of minimum-weight decoding). Let `F` be a constant-rate CSS LDPC
+family with polynomial distance `c_d n ^ α ≤ d`; every block-round is `T` noisy rounds of
+extraction of both types of checks on a schedule of depth `S` and a readout. If the circuit faults
+have rate `p` with `spRate K M p ≤ q ^ (12 max c 2 + 1)` (`K = secK r c S`, `M = 2 secM r c`) and
+`(Δ' + 1) ^ ((β + 2) / α) · 2 e Δ' q ≤ 1` (`Δ' = F.cssΔ`), then for every `ε > 0` all sufficiently
+wide circuits of depth `D ≤ A W ^ β` have a block size `m` with spatial overhead at most `2 κ / R`
+and a cluster size `k ≥ 1` with `(Δ' + 1) ^ k < d`, such that every `(B × D)`-stage protocol that is
+exact whenever the spacetime bits of every block-round avoid the cluster bad family of the
+spacetime problem (both sectors) is within total variation `ε` of the ideal under circuit noise,
+hooks included. -/
+theorem css_cluster_constant_overhead (T S : ℕ) {κ : ℕ} {cd α p q A β ε : ℝ} (hcd : 0 < cd)
+    (hα : 0 < α) (hpoly : ∀ m, cd * (F.n m : ℝ) ^ α ≤ F.d m) (hp0 : 0 ≤ p) (hq0 : 0 ≤ q)
+    (hpq : spRate (secK F.r F.c S) (2 * secM F.r F.c) p ≤ q ^ (12 * max F.c 2 + 1))
+    (hthr : ((F.cssΔ : ℝ) + 1) ^ ((β + 2) / α) * (2 * Real.exp 1 * (F.cssΔ : ℝ) * q) ≤ 1)
+    (hA : 0 ≤ A) (hβ : 0 ≤ β) (hε : 0 < ε) :
+    ∃ W₀ : ℕ, 1 ≤ W₀ ∧ ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
+      ∃ m : ℕ, F.k m ≤ W ∧ 1 ≤ (F.spacetimeFamily T).clusterSize m ∧
+        (F.cssΔ + 1) ^ (F.spacetimeFamily T).clusterSize m < F.d m ∧
+        ((F.spacetimeFamily T).physQubits κ m W : ℝ) ≤ (2 * (κ : ℝ) / F.R) * (W : ℝ) ∧
+        ((F.spacetimeFamily T).numBlocks m W : ℝ) * (D : ℝ) *
+          (F.spacetimeFamily T).clusterFail m ((F.spacetimeFamily T).clusterSize m) q ≤ ε ∧
+        ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S) {Out : Type} [Fintype Out]
+          (runComposed : Finset (Σ _ : Fin ((F.spacetimeFamily T).numBlocks m W * D),
+            Bit (F.Q m) (F.Cp m) T ⊕ Bit (F.Q m) (F.Cb m) T) → ComposableFT.OptionOutLaw Out)
+          (ideal : Out → ℝ),
+          (∀ E, (∀ j : Fin ((F.spacetimeFamily T).numBlocks m W * D),
+              ((F.spacetimeFamily T).clusterBad m ((F.spacetimeFamily T).clusterSize m)).Avoiding
+                (ComposableFT.restrictStage j E)) →
+            runComposed E = ComposableFT.liftIdeal ideal) →
+          (∀ E, IsProbDist (runComposed E)) → IsProbDist ideal →
+          ∀ {w : Finset (Σ _ : Fin ((F.spacetimeFamily T).numBlocks m W * D),
+              CSSLoc (F.Q m) (F.Cp m) (F.Cb m) S T) → ℝ},
+            IsLocalStochastic w (fun _ => p) →
+          ∀ {κ' : Finset (Σ _ : Fin ((F.spacetimeFamily T).numBlocks m W * D),
+              CSSLoc (F.Q m) (F.Cp m) (F.Cb m) S T) →
+              ((Σ _ : Fin ((F.spacetimeFamily T).numBlocks m W * D),
+                CSSLoc (F.Q m) (F.Cp m) (F.Cb m) S T) → Pauli2) → ℝ},
+            (∀ ω x, 0 ≤ κ' ω x) → (∀ ω, ∑ x, κ' ω x = 1) →
+            ComposableFT.tvDist
+              (ComposableFT.mixedLaw
+                (inducedWeight w κ' (cssStageBits (F.Pp m).H τp (F.Pb m).H τb)) runComposed)
+              (ComposableFT.liftIdeal ideal) ≤ ε := by
+  have hq0' := spRate_nonneg (secK F.r F.c S) (2 * secM F.r F.c) hp0
+  -- the rate of the bits is at most one, hence `K p ≤ 1`
+  have hΔ1 : (1 : ℝ) ≤ F.cssΔ := by exact_mod_cast F.cssΔ_pos
+  have hq1 : q ≤ 1 := by
+    have hBl : 1 ≤ ((F.cssΔ : ℝ) + 1) ^ ((β + 2) / α) :=
+      Real.one_le_rpow (by linarith) (by positivity)
+    have he : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
+    have h2 : (1 : ℝ) ≤ 2 * Real.exp 1 * (F.cssΔ : ℝ) := by nlinarith
+    have h3 : 2 * Real.exp 1 * (F.cssΔ : ℝ) * q ≤ 1 :=
+      (le_mul_of_one_le_left (by positivity) hBl).trans hthr
+    exact (le_mul_of_one_le_left hq0 h2).trans h3
+  have hK1 : (secK F.r F.c S : ℝ) * p ≤ 1 := by
+    have hm : 0 < 2 * secM F.r F.c := by have := secM_pos F.r F.c; omega
+    rw [← spRate_pow (secK F.r F.c S) hm hp0]
+    exact pow_le_one₀ hq0' (hpq.trans (pow_le_one₀ hq0 hq1))
+  obtain ⟨W₀, hW₀, hmain⟩ := (F.spacetimeFamily T).cluster_constant_overhead_composable_tv
+    (κ := κ) hcd hα hpoly hq0' hq0 hpq hthr hA hβ hε
+  refine ⟨W₀, hW₀, fun W D hW hD => ?_⟩
+  obtain ⟨m, hk, hk1, hkd, hphys, hfail, htv⟩ := hmain W D hW hD
+  refine ⟨m, hk, hk1, hkd, hphys, hfail,
+    fun τp τb Out _ run ideal hstages hrun hideal w hw κ' hκ0 hκ1 => ?_⟩
+  exact htv run ideal hstages hrun hideal
+    (isLocalStochastic_cssStageBits (N := (F.spacetimeFamily T).numBlocks m W * D)
+      (F.hrowp m) (F.hcolp m) (F.hrowb m) (F.hcolb m) τp τb hw hκ0 hκ1 hp0 hK1)
+
+end ConstantOverheadCSS.CSSLDPCFamily
+
+namespace ConstantOverhead.GallagerHGP
+
+open ConstantOverheadCSS ConstantOverheadCircuit
+
+theorem card_checks_le (m : ℕ) : M m * (bLen m * 8) ≤ N m := by
+  rw [N_eq]
+  have := M_le m
+  nlinarith
+
+set_option synthInstance.maxSize 1024 in
+/-- **The hypergraph products of Gallager codes as a CSS LDPC family**, both sectors: `X`-type
+checks `hgpHX` (phase flips), `Z`-type checks `hgpHZ` (bit flips), checks of weight at most `12`,
+every qubit in at most `12` checks of each type, rate at least `1/5`, distance at least `m + 2` in
+both sectors. -/
+noncomputable def gallagerCSS : CSSLDPCFamily where
+  Q := Qubit
+  Cp m := Fin (M m) × (Fin (bLen m) × Fin 8)
+  Cb m := (Fin (bLen m) × Fin 8) × Fin (M m)
+  Op m := Fin (Module.finrank F2 (code m).C_Z.dual)
+  Ob m := Fin (Module.finrank F2 (code m).C_X.dual)
+  Pp m := (code m).zDistProblem (hgpHX (H m) (H m))
+  Pb m := (code m).xDistProblem (hgpHZ (H m) (H m))
+  n := N
+  k m := (code m).toStabCode.numLogical
+  d m := m + 2
+  r := 12
+  c := 12
+  hrowp m j := (H_spec m).2.2.2.1 j.1 j.2
+  hcolp m v := (H_spec m).2.2.2.2.1 v
+  hrowb m j := (H_spec m).2.1 j.1 j.2
+  hcolb m v := (H_spec m).2.2.1 v
+  C_c := 1
+  hC_c := zero_le_one
+  card_Q m := le_rfl
+  card_Cp m := by
+    simp only [Fintype.card_prod, Fintype.card_fin, one_mul]
+    exact_mod_cast card_checks_le m
+  card_Cb m := by
+    simp only [Fintype.card_prod, Fintype.card_fin, one_mul]
+    rw [mul_comm]
+    exact_mod_cast card_checks_le m
+  distp m := ((code m).distGE_zDistProblem_iff rfl (m + 2)).mpr (H_spec m).2.2.2.2.2.2.2
+  distb m := ((code m).distGE_xDistProblem_iff rfl (m + 2)).mpr (H_spec m).2.2.2.2.2.2.1
+  hd_pos m := by omega
+  R := 1 / 5
+  hR_pos := by norm_num
+  hk_pos := k_pos
+  hk_le_n := k_le
+  rate_ge := rate_ge
+  d_growth := tendsto_div_log_of_rpow_le (inv_pos.2 (Real.rpow_pos_of_pos (by norm_num) _))
+    (by norm_num) (Filter.tendsto_atTop_mono k_le k_tendsto) hd_poly
+  k_tendsto := k_tendsto
+  γ := 20480
+  hγ_ge := by norm_num
+  jump_le := jump_le
+
+
+theorem gallagerCSS_cssΔ : gallagerCSS.cssΔ = 156 := by
+  simp only [CSSLDPCFamily.cssΔ, gallagerCSS]
+  norm_num
+
+set_option synthInstance.maxSize 1024 in
+/-- **Constant-overhead fault tolerance under circuit noise with an efficient decoder, for the
+hypergraph products of Gallager codes** (Gottesman, arXiv:1310.2984v3, Main Theorem, with the
+code family of `ConstantOverheadGallager` and the cluster decoder). Every block-round is `T` noisy
+rounds of the extraction circuits of both types of checks on a schedule of depth `S`, with hooks,
+and a readout. If the circuit faults have rate `p` with `spRate K M p ≤ q ^ 145`
+(`K = secK 12 12 S`, `M = 2 secM 12 12`) and `157 ^ (14 (β + 2)) · 2 e · 156 · q ≤ 1`, then for
+every `ε > 0` all sufficiently wide circuits of depth `D ≤ A W ^ β` have a block index `m` with at
+most `10 κ W` physical qubits and a cluster size `k ≥ 1` with `157 ^ k < m + 2`, such that every
+`(B × D)`-stage protocol that is exact whenever the spacetime bits of every block-round avoid the
+cluster bad family is within total variation `ε` of the ideal. The stages decoded by cluster
+decoders are exact there (`ClusterGrowth.logical_eq_zero_of_avoiding`). -/
+theorem gallager_css_cluster_constant_overhead (T S : ℕ) {κ : ℕ} {p q A β ε : ℝ} (hp0 : 0 ≤ p)
+    (hq0 : 0 ≤ q) (hpq : spRate (secK 12 12 S) (2 * secM 12 12) p ≤ q ^ 145)
+    (hthr : (157 : ℝ) ^ (14 * (β + 2)) * (2 * Real.exp 1 * (156 : ℝ) * q) ≤ 1)
+    (hA : 0 ≤ A) (hβ : 0 ≤ β) (hε : 0 < ε) :
+    ∃ W₀ : ℕ, 1 ≤ W₀ ∧ ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
+      ∃ m : ℕ, (code m).toStabCode.numLogical ≤ W ∧
+        1 ≤ (gallagerCSS.spacetimeFamily T).clusterSize m ∧
+        157 ^ (gallagerCSS.spacetimeFamily T).clusterSize m < m + 2 ∧
+        ((gallagerCSS.spacetimeFamily T).physQubits κ m W : ℝ) ≤ 10 * (κ : ℝ) * (W : ℝ) ∧
+        ((gallagerCSS.spacetimeFamily T).numBlocks m W : ℝ) * (D : ℝ) *
+          (gallagerCSS.spacetimeFamily T).clusterFail m
+            ((gallagerCSS.spacetimeFamily T).clusterSize m) q ≤ ε ∧
+        ∀ (τp : gallagerCSS.Cp m → gallagerCSS.Q m → Fin S)
+          (τb : gallagerCSS.Cb m → gallagerCSS.Q m → Fin S)
+          {Out : Type} [Fintype Out]
+          (runComposed : Finset (Σ _ : Fin ((gallagerCSS.spacetimeFamily T).numBlocks m W * D),
+            Bit (gallagerCSS.Q m) (gallagerCSS.Cp m) T ⊕
+              Bit (gallagerCSS.Q m) (gallagerCSS.Cb m) T) →
+              ComposableFT.OptionOutLaw Out)
+          (ideal : Out → ℝ),
+          (∀ E, (∀ j : Fin ((gallagerCSS.spacetimeFamily T).numBlocks m W * D),
+              ((gallagerCSS.spacetimeFamily T).clusterBad m
+                ((gallagerCSS.spacetimeFamily T).clusterSize m)).Avoiding
+                (ComposableFT.restrictStage j E)) →
+            runComposed E = ComposableFT.liftIdeal ideal) →
+          (∀ E, IsProbDist (runComposed E)) → IsProbDist ideal →
+          ∀ {w : Finset (Σ _ : Fin ((gallagerCSS.spacetimeFamily T).numBlocks m W * D),
+              CSSLoc (gallagerCSS.Q m) (gallagerCSS.Cp m) (gallagerCSS.Cb m) S T) → ℝ},
+            IsLocalStochastic w (fun _ => p) →
+          ∀ {κ' : Finset (Σ _ : Fin ((gallagerCSS.spacetimeFamily T).numBlocks m W * D),
+              CSSLoc (gallagerCSS.Q m) (gallagerCSS.Cp m) (gallagerCSS.Cb m) S T) →
+              ((Σ _ : Fin ((gallagerCSS.spacetimeFamily T).numBlocks m W * D),
+                CSSLoc (gallagerCSS.Q m) (gallagerCSS.Cp m) (gallagerCSS.Cb m) S T) → Pauli2) → ℝ},
+            (∀ ω x, 0 ≤ κ' ω x) → (∀ ω, ∑ x, κ' ω x = 1) →
+            ComposableFT.tvDist
+              (ComposableFT.mixedLaw
+                (inducedWeight w κ' (cssStageBits (gallagerCSS.Pp m).H τp (gallagerCSS.Pb m).H τb))
+                runComposed)
+              (ComposableFT.liftIdeal ideal) ≤ ε := by
+  have hpoly : ∀ m, ((80 * 8192 ^ 2 : ℝ) ^ ((14 : ℕ) : ℝ)⁻¹)⁻¹ *
+      (gallagerCSS.n m : ℝ) ^ ((14 : ℕ) : ℝ)⁻¹ ≤ gallagerCSS.d m := by
+    intro m
+    have hn : gallagerCSS.n m = N m := by simp only [gallagerCSS]
+    have hd : gallagerCSS.d m = m + 2 := by simp only [gallagerCSS]
+    rw [hn, hd]
+    exact hd_poly m
+  have hthr' : ((gallagerCSS.cssΔ : ℝ) + 1) ^ ((β + 2) / ((14 : ℕ) : ℝ)⁻¹) *
+      (2 * Real.exp 1 * (gallagerCSS.cssΔ : ℝ) * q) ≤ 1 := by
+    have h1 : (β + 2) / ((14 : ℕ) : ℝ)⁻¹ = 14 * (β + 2) := by push_cast; field_simp
+    rw [gallagerCSS_cssΔ, h1]
+    norm_num
+    exact hthr
+  obtain ⟨W₀, hW₀, hmain⟩ := gallagerCSS.css_cluster_constant_overhead T S (κ := κ)
+    (inv_pos.2 (Real.rpow_pos_of_pos (by norm_num) _)) (by norm_num) hpoly hp0 hq0 hpq hthr' hA
+    hβ hε
+  refine ⟨W₀, hW₀, fun W D hW hD => ?_⟩
+  obtain ⟨m, hkm, hk1, hkd, hphys, hfail, htv⟩ := hmain W D hW hD
+  have hR : 2 * (κ : ℝ) / gallagerCSS.R = 10 * (κ : ℝ) := by
+    change 2 * (κ : ℝ) / (1 / 5) = 10 * (κ : ℝ)
+    ring
+  rw [hR] at hphys
+  rw [gallagerCSS_cssΔ] at hkd
+  exact ⟨m, hkm, hk1, hkd, hphys, hfail, htv⟩
 
 end ConstantOverhead.GallagerHGP
