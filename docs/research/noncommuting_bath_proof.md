@@ -105,12 +105,12 @@ Notation:
   reducedState_eq_mean` uses exactly this normalization.) That is, the thermal excess has the
   covariance of the field of `gaussian_memory`, with the constants `lam, δ, θ, …` of that
   theorem. `C ⪰ 0` follows.
-* **(Q)** `sup_l ∑_{m ∈ Λ} 32 |⟨f_l, f_m⟩| ≤ q_v²` with `0 ≤ q_v ≤ 1/2`. The sum runs over all
+* **(Q)** `sup_l ∑_{m ∈ Λ} 96 |⟨f_l, f_m⟩| ≤ q_v²` with `0 ≤ q_v ≤ 1/2`. The sum runs over all
   locations, including `m = l` (the term `‖f_l‖²`) and locations of the same period.
 * **(J)** the Ising couplings satisfy `∑_s (|J_ls| + |J_sl|) + 2η ≤ q²`, as in
   `commuting_bath_dephasing_memory`.
 * All hypotheses on the constants in `field_kick_memory_scaled`, with the rate condition
-  `(1 + P)^{boxRatio³} − 1 ≤ e^{−A}` for `P := (1 + 2 q_v e^{q_v²}) (1 + q)² − 1` in place of `q`.
+  `(1 + P)^{boxRatio³} − 1 ≤ e^{−A}` for `P := (1 + q_v e^{q_v²}) (1 + q)² − 1` in place of `q`.
 
 Then `TD(ψψ*, ρ_D)` satisfies the bound of `commuting_bath_dephasing_memory`:
 `(#Λ + 18 (T+1) L²) · exp(−(A/(2β^19)) (L/(5000·128^20))^κ)`.
@@ -181,14 +181,15 @@ pairs `{l,m}`. Then `Γ_1 = ∏_{e ∈ 𝓔} e^{u_e}`, where:
   differ, and the same-period term of Remark 1 if they are equal.
 
 Write `e^{u_e} = 1 + E_e`. Each `E_e` is a function of the at most 4 signs
-`z_l, z'_l, z_m, z'_m`. Its Walsh expansion `E_e = ∑ ĉ_{a,a'} z^a z'^{a'}` has
-`‖ĉ‖_1 ≤ w_e := 32 |G_e|`, with `G_{ll} = ‖f_l‖²`.
+`z_l, z'_l, z_m, z'_m`. Its expansion in sign monomials `E_e = ∑ ĉ_{a,a'} z^a z'^{a'}`
+(`SignExpansion.expand`) has `‖ĉ‖_1 ≤ w_e := 96 |G_e|`, with `G_{ll} = ‖f_l‖²`.
 
 *Proof.* For `l ≠ m`: `|Δ|, |Σ| ≤ 2`. A pair is in different periods (FV term, at most `4|A|`)
 or in the same period (Remark 1, at most `2|A|`), so `|u_{lm}| ≤ 2|Re G| + 2|Im G| ≤ 3|G_{lm}|`.
-Since `|G| ≤ q_v²/32 ≤ 1/128` by (Q), `|u| ≤ 1/32`. Then
-`‖ĉ‖_1 ≤ 4 ‖ĉ‖_2 ≤ 4 sup|e^u − 1| ≤ 4 |u| e^{|u|} ≤ 13 |G| ≤ 32|G|`. The first step is
-Cauchy–Schwarz with 16 coefficients; the second is Parseval for the uniform measure. For a loop,
+Since `|G| ≤ q_v²/96` by (Q), `|u| ≤ 1/128`. By `SignExpansion.sum_norm_coef_le`,
+`‖ĉ‖_1 ≤ ∑_τ |E_e(τ)| ≤ 16 sup|e^u − 1| ≤ 16 · 2|u| ≤ 96 |G|` (16 sign patterns,
+`|e^u − 1| ≤ 2|u|` for `|u| ≤ 1`). This avoids orthogonality and Parseval; a sharper bound
+with Parseval is `13|G|`. For a loop,
 `E_{ll} = (e^{−‖f_l‖²} − 1)(1 − z_l z'_l)/2`, so `‖ĉ‖_1 = 1 − e^{−‖f_l‖²} ≤ ‖f_l‖²`. A numerical
 check of the off-diagonal case over 3000 random `G` with `|G| ≤ 1/8` gives
 `max ‖ĉ‖_1 / |G| ≈ 2.3`. ∎
@@ -259,26 +260,27 @@ operator. No complete positivity of the multiplier is used, only that it is real
 This is what fails for the pure phase (`noncommuting_bath.md` §2a). ∎
 
 ### Lemma 6 (covering). For `Q₁ ⊆ Λ`,
-`τ(Q₁) := ∑_{S ⊆ touch(Q₁), loc S ⊇ Q₁} ∏_{e ∈ S} w_e ≤ (2 q_v e^{q_v²})^{|Q₁|}`.
+`τ(Q₁) := ∑_{S ⊆ touch(Q₁), loc S ⊇ Q₁} ∏_{e ∈ S} w_e ≤ ∏_{e ∈ touch(Q₁)} (1 + w_e) · q_v^{|Q₁|}
+≤ (q_v e^{q_v²})^{|Q₁|}` (`CoverWeights.sum_cover_le`, in Lean).
 
-*Proof.* Every covering `S` contains a minimal covering `S₀`. In a minimal covering every edge has
-a **private** endpoint in `Q₁`, one covered by no other edge of `S₀`. (Otherwise removing the edge
-leaves a covering.) Choose one private endpoint per edge. This gives a set `R ⊆ Q₁` with
-`|R| = |S₀| ≥ |Q₁|/2`, since every edge covers at most 2 points, and for each `x ∈ R` an edge
-`e_x ∋ x`. The map `S₀ ↦ (R, (e_x))` is injective. Therefore
+*Proof.* By induction on `|Q₁|`, for any edge set `T` in place of `touch(Q₁)`. For `Q₁ = ∅` the
+sum is `∏_T (1 + w)`. Otherwise pick `a ∈ Q₁`. A covering set `S` contains an edge `e ∋ a`, and
+`S ∖ {e} ⊆ T ∖ {e}` covers `Q₁ ∖ ends(e)`, which has at least `|Q₁| − 2` points. So
 
-    τ(Q₁) ≤ ∑_{S₀} ∏_{e∈S₀} w_e · ∏_{e ∈ touch(Q₁)} (1 + w_e)
-          ≤ ∑_{R ⊆ Q₁, |R| ≥ |Q₁|/2} ∏_{x∈R} (∑_m w_{xm}) · exp(∑_{x∈Q₁} ∑_m w_{xm})
-          ≤ 2^{|Q₁|} q_v^{2⌈|Q₁|/2⌉} e^{q_v² |Q₁|} ≤ (2 q_v e^{q_v²})^{|Q₁|},
+    τ_T(Q₁) ≤ ∑_{e ∋ a} w_e τ_{T∖e}(Q₁ ∖ ends e) ≤ (∑_{e∋a} w_e) ∏_T (1 + w) q_v^{|Q₁|−2}
+            ≤ ∏_T (1 + w) q_v^{|Q₁|},
 
-using (Q) and `q_v ≤ 1`. ∎
+using `∑_{e ∋ a} w_e ≤ q_v²` and `q_v ≤ 1`. For `|Q₁| = 1` the exponent `|Q₁| − 2` is read as `0`
+and `q_v² ≤ q_v`. Finally `∏_{touch(Q₁)} (1 + w) ≤ exp(∑_{x∈Q₁} ∑_m w_{xm}) ≤ e^{q_v² |Q₁|}`. This
+replaces the private-endpoint argument of the first version and gives the better rate `q_v`
+instead of `2 q_v` per location. ∎
 
 ### Lemma 7 (the ⊇Q bound of the two-sided family). Index the terms of Lemma 4 by
 `Ψ = (loc S ∪ Φ ∪ Φ') ∩ A_ξ`: `X_Ψ = ∑_{(S,Φ,Φ') ↦ Ψ} X(S,Φ,Φ')`. Then for every `Q ⊆ A_ξ` and every
 `‖P‖ ≤ 1`,
 
     | tr( (P ⊗ 1) ∑_{Ψ ⊇ Q} X_Ψ ) |  ≤  P_eff^{|Q|},    P_eff = (1 + r)(1 + q)² − 1,
-    r = 2 q_v e^{q_v²}.
+    r = q_v e^{q_v²}.
 
 *Proof.* `1[x ∈ U₁ ∪ U₂ ∪ U₃] = ∑_{∅ ≠ J ⊆ {1,2,3}} (−1)^{|J|−1} 1[x ∈ ∩_{j∈J} U_j]`. Take the
 product over `x ∈ Q` and expand. Then `∑_{Ψ ⊇ Q}` is a signed sum over maps `σ : Q → {J ≠ ∅}` of
@@ -326,12 +328,12 @@ Gram matrix `G + 2R` and the same phases. Lemmas 3–7 then apply with `q_v²` r
    and same-period pairs, and the absorption of the latter into Lemma 3.
 2. Lemma 5: that the per-period product structure of `forcedAmplitudes_memory` allows the
    dressing, i.e. the ⊇Q partial sums factor over periods.
-3. Lemma 6: the injectivity of `S₀ ↦ (R, (e_x))`, and the count `|R| ≥ |Q₁|/2`.
+3. Lemma 6 is now proved in Lean (`CoverWeights.sum_cover_le`).
 4. Lemma 8: that inserting `Z` at a coupling point stays in `faultSpan`. This needs the coupling
    point to be where `noisyMemory` puts the label of `l`.
 
 Not covered: baths violating (Q); thermal excess not of the scale form; noise in period 6;
-coupling other than pure dephasing; non-Gaussian baths. The constant 32 is generous: the proof
+coupling other than pure dephasing; non-Gaussian baths. The constant 96 is generous: Parseval
 gives 13, the numerics 2.3.
 
 ## 5. Lean plan
