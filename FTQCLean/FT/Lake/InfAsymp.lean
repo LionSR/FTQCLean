@@ -279,6 +279,75 @@ theorem mean_time_level (hl : 14 ≤ l) {p : ℝ} (hp0 : 0 < p) (hp : p ≤ 1 / 
   push_cast at h8
   linarith
 
+
+theorem ceil_le_inv {f : ℝ} (hf0 : 0 < f) (hf1 : f ≤ 1 / 2) : (⌈1 / (2 * f)⌉₊ : ℝ) ≤ 1 / f := by
+  have hc2 : (⌈1 / (2 * f)⌉₊ : ℝ) < 1 / (2 * f) + 1 := Nat.ceil_lt_add_one (by positivity)
+  have h1 : (1 : ℝ) ≤ 1 / (2 * f) := by rw [le_div_iff₀ (by positivity)]; linarith
+  have h2 : 1 / (2 * f) + 1 ≤ 1 / f := by
+    have : 1 / f = 2 * (1 / (2 * f)) := by field_simp
+    linarith
+  linarith
+
+theorem ml_le {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 2) :
+    (ml p l : ℝ) ≤ (1 / p) ^ (al l + bl l) := by
+  have hp1' : p < 1 := by linarith
+  have h0 : 0 < fl p l := fl_pos hp0 hp1'
+  have h1 : fl p l ≤ 1 / 2 := (fl_le hp0 hp1).trans hp1
+  have hm : (ml p l : ℝ) ≤ 1 / fl p l := by
+    unfold ml; generalize fl p l = f at h0 h1 ⊢; exact ceil_le_inv h0 h1
+  refine hm.trans ?_
+  have hf : p ^ (al l + bl l) ≤ fl p l := by
+    unfold fl; rw [pow_add]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hp0.le (by linarith) _) (by positivity)
+  rw [one_div_pow]
+  exact one_div_le_one_div_of_le (by positivity) hf
+
+/-- The exponent `M` with `G ≤ (1/p)^M`. -/
+def Ml (l : ℕ) : ℕ := al l + bl l + (3 * l + 4)
+
+theorem Gl_le (hl : 14 ≤ l) {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 2) :
+    (Gl p l : ℝ) ≤ (1 / p) ^ Ml l := by
+  have hx : (2 : ℝ) ≤ 1 / p := by rw [le_div_iff₀ hp0]; linarith
+  have hW : (Wl l : ℝ) ≤ (1 / p) ^ (3 * l + 4) := by
+    calc (Wl l : ℝ) ≤ ((2 ^ (3 * l + 4) : ℕ) : ℝ) := by exact_mod_cast Wl_le_two_pow hl
+      _ = 2 ^ (3 * l + 4) := by push_cast; ring
+      _ ≤ _ := pow_le_pow_left₀ (by norm_num) hx _
+  unfold Gl Ml; push_cast; rw [pow_add]
+  exact mul_le_mul (ml_le hp0 hp1) hW (by positivity) (by positivity)
+
+theorem Ml_le (hl : 14 ≤ l) : Ml l ≤ 5 ^ l * (12000 * Tl l ^ 2) := by
+  have hK := one_le_Kl l
+  have ha : al l ≤ 5 ^ l * (72 * Tl l) := by
+    have h1 := card_coarse_le (n := 6) (by norm_num) (l := l) hK
+    have h2 : 5 ^ (l - Kl l) ≤ 5 ^ l := Nat.pow_le_pow_right (by norm_num) (Nat.sub_le _ _)
+    have h3 := six_pow_Kl_le l
+    unfold al
+    calc _ ≤ (6 - 1) ^ (l - Kl l) * 6 ^ Kl l := h1
+      _ ≤ 5 ^ l * (72 * Tl l) := Nat.mul_le_mul h2 h3
+  have hT := Tl_ge l
+  have hD : Dl l ≤ 81 * Tl l := by have := six_pow_Kl_le l; unfold Dl; omega
+  have hb : bl l ≤ al l * (163 * Tl l) + 10 * Tl l := by
+    have h1 : bl l ≤ al l * (2 * Dl l + 1) + 2 * Bl l := by
+      unfold bl al; exact card_zone_le
+    have h2 : al l * (2 * Dl l + 1) ≤ al l * (163 * Tl l) := Nat.mul_le_mul_left _ (by omega)
+    have hB : Bl l = 4 * Tl l + 4 := rfl
+    omega
+  have h3 : al l * (164 * Tl l) ≤ 5 ^ l * (72 * Tl l) * (164 * Tl l) := Nat.mul_le_mul_right _ ha
+  have h4 : 5 ^ l * (72 * Tl l) * (164 * Tl l) = 5 ^ l * (11808 * Tl l ^ 2) := by ring
+  have h5 : 11 * Tl l ≤ 5 ^ l * (192 * Tl l ^ 2) := by
+    have : 1 ≤ 5 ^ l := Nat.one_le_pow _ _ (by norm_num)
+    have : Tl l ≤ Tl l ^ 2 := Nat.le_self_pow (by norm_num) _
+    calc 11 * Tl l ≤ 1 * (192 * Tl l ^ 2) := by omega
+      _ ≤ _ := Nat.mul_le_mul_right _ ‹_›
+  have h6 : 5 ^ l * (11808 * Tl l ^ 2) + 5 ^ l * (192 * Tl l ^ 2) = 5 ^ l * (12000 * Tl l ^ 2) := by
+    ring
+  unfold Ml
+  have h7 : al l + al l * (163 * Tl l) ≤ al l * (164 * Tl l) := by
+    have : al l ≤ al l * Tl l := Nat.le_mul_of_pos_right _ (by omega)
+    have e : al l * (164 * Tl l) = al l * (163 * Tl l) + al l * Tl l := by ring
+    omega
+  omega
+
 end level
 
 end LakeInf
