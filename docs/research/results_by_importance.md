@@ -333,8 +333,10 @@ and none of this has been refereed.
    `CheckGSJBound.gsj_bound`: with coherent faults of size `≤ q` at every location, `606q ≤ 1`,
    the wrong-magic component is at most `e(606q)²‖m̄‖`. The exponent 2 is tight (Chan–Strikis–
    Sun–Cai 2609.17706, not proved here). Limits: one round, exact magic input, faults on the `T`
-   gates only just after `T†` or before `T`, normalization against the ideal output; that some
-   two-fault term is nonzero (non-vacuity) is not yet in Lean. Not covered: a cultivation stage.
+   gates only just after `T†` or before `T`, normalization against the ideal output; the bound
+   is not vacuous: a numerical re-implementation of the Lean model gives a wrong component
+   `‖m̄‖/2` for the two-fault set {X₃ mid-check, Y₇ before the `T` layer}
+   (`postselection-scripts/gsj_lean_model_check.py`), not yet proved in Lean. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
