@@ -96,7 +96,7 @@ private noncomputable def correlated {R : Type*} [Fintype R] (d : Input R) (hit 
     rw [sum_filter, Fintype.sum_bool, prod_const]
     by_cases emp : A = ∅
     · subst A; norm_num [path, w]
-    have pos := card_pos.mpr (nonempty_iff_ne_empty.mpr emp)
+    have pos := card_pos.mpr (nonempty_of_ne_empty emp)
     by_cases inc : A ⊆ hit
     · have cap := card_le_card inc
       rw [size] at cap
