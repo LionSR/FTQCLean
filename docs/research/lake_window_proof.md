@@ -56,7 +56,7 @@ r_k = a_k/L_{2k}. Then
 Every quantity in (I1)–(I3), divided by L_{2k}, is an explicit continuous function of
 (r_k, λ_{2k}, …, λ_{2k+3}) with the limits I1 → 0.6058, I2 → 0.0470, and h/g → 0.778 < 1.
 The deviation from the limit is ≤ C(0.43^k + 1/L_{2k}), and the exact check covers k ≤ 39,
-where that bound is below 10⁻¹⁰. For j ≥ 2k+4, G_j ≥ 2.6·L_{2k+2} ≫ S_k. ∎
+where that bound is below 10⁻¹⁰. For j ≥ 2k+4, G_j ≥ 1.2·L_{2k+2} > 5·S_k. ∎
 *(To do for the final text: write the explicit C. It is routine.)*
 
 **Theorem 1 (speed-∞ schedule).** Let l ≥ 4 and 2 ≤ k ≤ ⌊l/2⌋. At time t_k the error set of
