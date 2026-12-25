@@ -9,8 +9,14 @@ import FTQCLean.Codes.Quantum.MagicFactories
 /-!
 # Transversal diagonal gates on abelian two-block codes
 
-Fu, Zheng, Li and Liu (arXiv:2507.16797) prove that hypergraph-product codes have no transversal
-non-Clifford logical gates. This file treats the additive abelian two-block codes
+Fu, Zheng, Li and Liu (arXiv:2507.16797, Theorem 39) prove that hypergraph-product codes with
+`d ≥ 3` have only Clifford logical gates implementable by transversal gates. Hopkin, Albert and
+Williamson (arXiv:2605.19298v1, Section "Transversal gates") conjecture the same for all abelian
+two-block group-algebra codes ("Any A2BGA code has transversal gates restricted to the Clifford
+group"); the library refutes that conjecture with an even-weight `[[30, 2, 3]]` code on `ℤ₁₅`
+(`not_A2BGATransversalCliffordConjecture` in `FTQCLean.Codes.Quantum.TwoBlockTransversalT`, blocks
+of weight `8`, transversal `T` on one block). This file gives a partial converse for odd weights,
+restricted to transversal diagonal gates. It treats the additive abelian two-block codes
 `CSSCode.abelianTwoBlock a b` (which include the bivariate bicycle codes) and the transversal
 diagonal gates `D_e = ⊗_q diag(1, ω^{e_q})`, `ω = e^{iπ/4}`, `e : G ⊕ G → ℤ/8` (any pattern of
 `T`, `T†`, `S`, `S†`, `Z` and identities; `diagGate e`, with `diagGate_eq_piKron`).
