@@ -355,3 +355,20 @@ copies of an `[[m, k₀, d₀]]` code, each in its own `s × s` square (`s² ≥
 codes (cited, not formalized), `k d²/n ≥ c³ m²` (`le_kd2_div`), so `ℓ* ≥ c^{3/4} √m`, matching the
 construction up to a constant. Any qLDPC improvement must be for `k = o(n)`. Grid-placed
 hypergraph products cannot settle the sublinear case (their distance is at most `√n`).
+
+C3 continued: squashing higher-dimensional codes. Put a `D`-dimensional local LDPC stabilizer code on
+`L^D` sites into the plane by keeping two coordinates as an `L × L` grid of cells and packing the
+other `L^{D-2}` coordinates of each cell into a square of side `L^{(D-2)/2}`. Every interaction then
+has length `O(L^{(D-2)/2})`. With the optimal codes of Lin–Wills–Hsieh (arXiv:2309.16104 v2,
+Thm 1.2, `D ≥ 3`, `k = Ω(n^{(D-2)/D})`, `d = Ω(n^{(D-1)/D})`; also Li–Lin–Hsieh 2408.01769 and the
+3D layer codes), this gives `n = L^D`, `k ≍ L^{D-2}`, `d ≍ L^{D-1}`, and
+`d/√n = (kd²/n)^{1/4} = L^{(D-2)/2}`: all interactions have length `O(ℓ*)`. Copies of these
+extend this to `d² ≤ k n`, on the rates `k/n ≍ d^{-2/(D-1)}`. So the Dai–Li length is tight for
+qLDPC codes on the line `d² = k n` and below it, at those rates (paper argument; not formalized).
+I found no statement of this squashing in the parts of these papers that were read.
+
+What remains open is exactly `d² > k n`, where `ℓ* = d/√n`, e.g. `k = O(1)` with `√n ≪ d`.
+Squashing a `D`-dimensional code with `k = O(1)` would need such codes with `d ≍ L^{D-1}`. The
+known constructions take linear-rate inputs; for `k = 1` in 3D the cited best is Michnicki's welded
+code, `d = Θ(L^{4/3}) = n^{4/9}`, below `√n` after squashing. Neither a construction nor a stronger
+lower bound for this window is known to me.
