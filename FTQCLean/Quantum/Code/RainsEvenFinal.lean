@@ -25,36 +25,6 @@ namespace RainsEven
 
 open QCode.RainsGeneral
 
-/-- The generating polynomial `kgen n z` as a power series over `ℚ`. -/
-theorem coeff_kser (n z j : ℕ) :
-    coeff j ((1 + C (3 : ℚ) * X) ^ (n - z) * (1 - X) ^ z) = ((kgen n z).coeff j : ℚ) := by
-  have h : ((1 + C (3 : ℚ) * X) ^ (n - z) * (1 - X) ^ z : ℚ⟦X⟧) =
-      (((kgen n z).map (Int.castRingHom ℚ) : Polynomial ℚ) : ℚ⟦X⟧) := by
-    rw [kgen, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_pow, Polynomial.map_add,
-      Polynomial.map_one, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_X,
-      Polynomial.map_sub, Polynomial.map_one, Polynomial.map_X, Polynomial.coe_mul,
-      Polynomial.coe_pow, Polynomial.coe_pow, Polynomial.coe_add, Polynomial.coe_one,
-      Polynomial.coe_mul, Polynomial.coe_C, Polynomial.coe_X, Polynomial.coe_sub,
-      Polynomial.coe_one, Polynomial.coe_X]
-    simp only [eq_intCast, Int.cast_ofNat]
-  rw [h, Polynomial.coeff_coe, Polynomial.coeff_map]
-  simp
-
-/-- Pairing a weight read from a series against `P` is a coefficient of a product. -/
-theorem pair_eq_coeff {N M : ℕ} (hM : M ≤ N) (w : ℕ → ℤ) (c : ℚ) (S K : ℚ⟦X⟧)
-    (P : Polynomial ℤ) (hK : ∀ j, coeff j K = (P.coeff j : ℚ)) (hw0 : ∀ j, M < j → w j = 0)
-    (hw : ∀ j ≤ M, (w j : ℚ) = c * coeff (M - j) S) :
-    (pair N w P : ℚ) = c * coeff M (S * K) := by
-  have hsub : range (M + 1) ⊆ range (N + 1) := range_subset_range.2 (by omega)
-  rw [pair, ← sum_subset hsub fun j _ hj => by
-    rw [hw0 j (by simpa using hj), zero_mul]]
-  rw [mul_comm S, coeff_mul,
-    Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => coeff a K * coeff b S), mul_sum]
-  push_cast
-  refine sum_congr rfl fun j hj => ?_
-  rw [hw j (by simpa [Nat.lt_succ_iff] using hj), hK]
-  ring
-
 /-- `Dm(i) = ∏_{k=t+1}^{3t+1} (i − 2k)`. -/
 def Dm (t i : ℕ) : ℚ := ∏ k ∈ Ico (t + 1) (3 * t + 2), ((i : ℚ) - 2 * k)
 
