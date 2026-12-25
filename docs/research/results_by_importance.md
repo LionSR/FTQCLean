@@ -56,8 +56,19 @@ and none of this has been refereed.
    stabilizer, and the shadow linear program with a degeneracy constraint is refuted by an exact
    integer certificate for each `n`, checked by the kernel. The degeneracy constraint is needed at
    `n = 26, 27, 35–39, 47–58`. Not in Lean: `n ≥ 60` (their analytic proof, so the full `t = 2` case
-   combines the two); `t ≥ 3`. The ordinary quantum Hamming bound for all qubit codes is claimed by
-   Zhang–Chen (In progress, below).
+   combines the two); `t ≥ 3`.
+
+0c. **The quantum Hamming bound holds for every qubit code of distance 5, checked in Lean.**
+   `QCode.hamming_bound_five` (Quantum/Code/LiXing, HammingFive, about 720 lines): every qubit code
+   `Q` (any subspace, not necessarily stabilizer, degenerate or not) with `dim Q ≥ 2` and distance
+   at least 5 on `n` qubits satisfies `dim Q · (1 + 3n + 9 C(n,2)) ≤ 2^n`. This is Zhang–Chen's
+   Theorem 1 (arXiv:2606.15558, unrefereed) at `d = 5`; before it, the bound for general codes was
+   reported known only for `d = 3, 4` (Yu–Lai–Oh, arXiv:1005.4758). Proof: the Li–Xing linear program for every `K`
+   (`QCode.liXing`), the two-centre identity (`Pauli.sum_lloyd_sq_mul_krawtchouk`, their eq. (3)),
+   crude intersection counts that suffice at `t = 2` for `n ≥ 11` (four quartics with positive
+   coefficients), and Rains's bound at `t = 2` for every code by shadow certificates for
+   `n ≤ 10`. Their general argument for `R_{n,t}(s) ≤ 1` is not used. Not our theorem; our part is
+   the machine check and the short route at `d = 5`. Not proved: other `d`.
 
 1. **The time overhead of noisy quantum circuits is logarithmic, and this is tight.**
    `NoisyReads.time_overhead`: computing the parity of `W D` bits with noisy circuits on `O(W)`
@@ -1200,42 +1211,10 @@ and none of this has been refereed.
 * **The degenerate quantum Hamming bound (Gottesman's thesis §7.3, open since 1997) is settled for
   qubit codes by Zhang–Chen (arXiv:2606.15558, unrefereed):** every qubit code `((n, K, d))`,
   `K > 1`, degenerate or not, satisfies the quantum Hamming bound. Our referee found no error
-  (`referee_zhang_chen_qhb.md`: the Li–Xing LP re-derived from Rains's enumerators for every `K`;
-  Rains's length bound `n ≥ 6t − 1` is the one external input; the key inequality checked exactly
-  for `t ≤ 30`, certificates rebuilt). Grishin–Zabokritskiy (arXiv:2610.30088) claim a different
-  proof of a more general statement. Frontier and what remains (Nemec–Tansuwannont's stronger
-  bound for `t ≥ 2`, `n < N(t)`): `qhb_frontier.md`. Lean: NT's bound at `t = 2` for
-  `11 ≤ n ≤ 59` by exact LP certificates is under way; a staged Lean check of Zhang–Chen is
+  (`referee_zhang_chen_qhb.md`). Grishin–Zabokritskiy (arXiv:2610.30088) claim a different proof
+  of a more general statement. Lean: `d = 5` is done (item 0c); `d = 3`, `7` by the same route are
+  next; the general case (their Lemmas 1–4, the charging argument, certificates P1–P4) is not
   planned. Not our theorem.
-* **The degenerate quantum Hamming bound (Gottesman's thesis §7.3, open since 1997) is settled for
-  qubit codes by Zhang–Chen (arXiv:2606.15558, unrefereed):** every qubit code `((n, K, d))`,
-  `K > 1`, degenerate or not, satisfies the quantum Hamming bound. Our referee found no error
-  (`referee_zhang_chen_qhb.md`: the Li–Xing LP re-derived from Rains's enumerators for every `K`;
-  Rains's length bound `n ≥ 6t − 1` is the one external input; the key inequality checked exactly
-  for `t ≤ 30`, certificates rebuilt). Grishin–Zabokritskiy (arXiv:2610.30088) claim a different
-  proof of a more general statement. Frontier and what remains (Nemec–Tansuwannont's stronger
-  bound for `t ≥ 2`, `n < N(t)`): `qhb_frontier.md`. Lean: NT's bound at `t = 2` for
-  `11 ≤ n ≤ 59` by exact LP certificates is under way; a staged Lean check of Zhang–Chen is
-  planned. Not our theorem.
-* **A time-independent local memory out of equilibrium: the 4D toric code with Toom's rule in
-  continuous time** (`docs/research/async_toom.md`; paper only; refereed,
-  `referee_async_toom.md`: no fatal error; the locality gap in §5 is fixed and rechecked; the
-  extension to syndrome-dependent rates, §3.2, is not written out). On `(ℤ/L)^d`, `d ≥ 3`,
-  each face is active with probability `q ≤ 1/2` per step and flips if both forward edges are
-  marked; local stochastic noise of rate `p ≤ p₀q`, `p₀` independent of `q`: failure after `T/q`
-  steps at most `C T L^d e^{−cL}`. For `q → 0` this is a Lindbladian with jumps `X_f Π_f`,
-  `Z_f Π_f` (rate 1 per face) and Pauli noise, with no dependence on time or place, so for
-  `d = 4` all six logical qubits are kept for times exponential in `L`, both sectors. Pastawski–
-  Clemente–Cirac (arXiv:1010.2901) wrote this master equation with numerics only; Drechsler–Oreg–
-  Aharonov (arXiv:2610.05589): "Proving memory in the asynchronous setting for this model is an
-  open problem". Why Gray's instability of asynchronous eroders does not apply: the coordinate
-  functions lose nothing for every subset of simultaneous updates; only the height must gain, and
-  it needs one isolated activation. Novelty: classical Toom stability in continuous time is
-  Gray's (1999, reportedly: Toom's rule with small noise is non-ergodic in continuous time); the
-  new part is the quantum code, whose rule is not monotone on syndromes, with both sectors and a
-  bound uniform in `q`. Dünnweber–Styliaris–Trivedi (arXiv:2601.20818) leave the continuous-time
-  proof of their 2D scheme to future work; no paper found proves the 4D case. Not covered:
-  coherent or non-Pauli noise, circuit and measurement noise, gates. Lean under way.
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
