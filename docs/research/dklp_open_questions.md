@@ -46,7 +46,8 @@ very much". But "we will still need a reservoir where we can dispose the entropy
 - *Library:* **answered for Toom's rule and Pauli noise**, with a time-independent local master
   equation: `toom_memory` (`SweepRule/Async/Lindblad.lean`). Its dissipation is the reservoir. **And with
   a local unitary circuit with refreshed ancillas**, as DKLP describe it: `SweepRule.Unitary.circuit_threshold`,
-  see `dklp_measurement_free.md`. Not covered: noise that is not Pauli noise.
+  see `dklp_measurement_free.md`. There also arbitrary operators on random faulty locations
+  (`decouples_threshold`). Not covered: noise without a probability on fault paths, such as coherent noise.
 
 **D4. Fewer than four dimensions. (Section X.A)**
 "we do not know how to make it physically local in a space of fewer than four dimensions."
