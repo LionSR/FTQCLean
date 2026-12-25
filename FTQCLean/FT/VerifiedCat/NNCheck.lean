@@ -193,20 +193,20 @@ theorem nnU_unitary {U : ι → Matrix F2 F2 ℂ} (hU : ∀ q, U q * (U q)ᴴ = 
   · exact hU q
   · simp [nnU]
 
-variable [Fintype ι] [DecidableEq ι]
+variable [DecidableEq ι]
 
-/-- The data qubits. -/
-def nnSupp : Finset (NNQ ι n) := Finset.univ.map Function.Embedding.inl
+/-- The data qubits of `T`. -/
+def nnSupp (T : Finset ι) : Finset (NNQ ι n) := T.map Function.Embedding.inl
 
 omit [DecidableEq ι] in
-theorem mem_nnSupp {q : NNQ ι n} : q ∈ nnSupp ↔ ∃ q', q = .inl q' := by
+theorem mem_nnSupp {T : Finset ι} {q : NNQ ι n} : q ∈ nnSupp T ↔ ∃ q' ∈ T, q = .inl q' := by
   simp [nnSupp, eq_comm]
 
 /-- **The check with nearest-neighbour gates**, with `R` rounds of parities. -/
-def nnCheck (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (R : ℕ) :
+def nnCheck (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset ι) (R : ℕ) :
     Check (NNQ ι n) (Fin R × Fin (n - 1)) :=
   Check.tree (nnU U) (nnU_unitary hU) (nnEnds e) 0 (site e hn 0) (growth e hn) (nodup_cat e hn)
-    nnSupp (fun q hq => by obtain ⟨q', rfl⟩ := mem_nnSupp.1 hq; exact mem_cat e hn q')
+    (nnSupp T) (fun q hq => by obtain ⟨q', -, rfl⟩ := mem_nnSupp.1 hq; exact mem_cat e hn q')
     (gridRounds R (n - 1)).flatten (nodup_gridRounds_flatten _ _) mem_gridRounds_flatten
 
 /-! ### The positions -/
@@ -229,10 +229,10 @@ theorem gridAdj_of_eq {a b c d : ℤ} (h : (a = c ∧ (b = d + 1 ∨ d = b + 1))
   rw [GridAdj]
   rcases h with ⟨rfl, h | h⟩ | ⟨rfl, h | h⟩ <;> subst h <;> simp
 
-omit [Fintype ι] [DecidableEq ι] in
+omit [DecidableEq ι] in
 theorem e_col (i : ℕ) (hi : i < n) : ((e (col e i hi) : ℕ) : ℤ) = i := by simp [col]
 
-omit [Fintype ι] [DecidableEq ι] in
+omit [DecidableEq ι] in
 /-- The position of the cat qubit of a site of the growth. -/
 theorem nnPos_site {R : ℕ} (k : ℕ) (hk : k < 3 * n - 1) :
     nnPos e (R := R) (cat (site e hn k)) = if k = 0 then (0, 1) else if k ≤ 2 * n - 1 then
@@ -252,10 +252,11 @@ theorem nnPos_site {R : ℕ} (k : ℕ) (hk : k < 3 * n - 1) :
       ring
 
 /-- **Every two-qubit gate of the check acts on neighbours of the grid.** -/
-theorem nnCheck_adj (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (R : ℕ) :
-    ∀ ℓ ∈ (nnCheck e hn U hU R).circuit, ∀ a ∈ (nnCheck e hn U hU R).support ℓ,
-      ∀ b ∈ (nnCheck e hn U hU R).support ℓ, a ≠ b → GridAdj (nnPos e a) (nnPos e b) := by
-  set c := nnCheck e hn U hU R
+theorem nnCheck_adj (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset ι)
+    (R : ℕ) :
+    ∀ ℓ ∈ (nnCheck e hn U hU T R).circuit, ∀ a ∈ (nnCheck e hn U hU T R).support ℓ,
+      ∀ b ∈ (nnCheck e hn U hU T R).support ℓ, a ≠ b → GridAdj (nnPos e a) (nnPos e b) := by
+  set c := nnCheck e hn U hU T R
   -- two-site locations: it suffices to check one order
   have two : ∀ (x y : Site (NNQ ι n) (Fin R × Fin (n - 1))), GridAdj (nnPos e x) (nnPos e y) →
       ∀ a ∈ ({x, y} : Finset _), ∀ b ∈ ({x, y} : Finset _), a ≠ b →
@@ -275,7 +276,7 @@ theorem nnCheck_adj (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 
   intro ℓ hℓ
   change ℓ ∈ (Loc.root (site e hn 0) :: (growth e hn).map fun pq => Loc.grow pq.1 pq.2) ++
     ((gridRounds R (n - 1)).flatten.flatMap verifyLocs ++
-      ((site e hn 0 :: (growth e hn).map Prod.snd).filter (· ∈ nnSupp)).flatMap coupleLocs) ++
+      ((site e hn 0 :: (growth e hn).map Prod.snd).filter (· ∈ nnSupp T)).flatMap coupleLocs) ++
     (site e hn 0 :: (growth e hn).map Prod.snd).map Loc.read at hℓ
   simp only [List.mem_append, List.mem_cons, List.mem_map, List.mem_flatMap] at hℓ
   rcases hℓ with ((rfl | ⟨pq, hpq, rfl⟩) | (⟨p, -, hp⟩ | ⟨q, hq, hql⟩)) | ⟨q, -, rfl⟩
@@ -309,7 +310,7 @@ theorem nnCheck_adj (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 
       ring
     · exact one _
   · -- the coupling
-    obtain ⟨q', rfl⟩ := mem_nnSupp.1 (of_decide_eq_true (List.mem_filter.1 hq).2)
+    obtain ⟨q', -, rfl⟩ := mem_nnSupp.1 (of_decide_eq_true (List.mem_filter.1 hq).2)
     simp only [coupleLocs, List.mem_cons, List.not_mem_nil, or_false] at hql
     rcases hql with rfl | rfl | rfl
     · exact one _
@@ -318,7 +319,7 @@ theorem nnCheck_adj (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 
     · exact one _
   · exact one _
 
-omit [Fintype ι] [DecidableEq ι] in
+omit [DecidableEq ι] in
 /-- **The positions are those of distinct qubits.** Data and cat qubits have distinct positions,
 different from those of the ancillas, and the ancillas of one round have distinct positions. The
 ancilla of the parity `i` has the same position in every round: it is reused, after its
@@ -342,7 +343,7 @@ include hn in
 theorem const_of_cols (x : NNQ ι n → F2) (hx : ∀ i : Fin (n - 1),
     x (.inl (col e i (Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)))) =
       x (.inl (col e (i + 1) (Nat.add_lt_of_lt_sub i.isLt)))) :
-    ∃ β, ∀ q ∈ (nnSupp : Finset (NNQ ι n)), x q = β := by
+    ∃ β, ∀ q : ι, x (.inl q) = β := by
   classical
   have key : ∀ j (hj : j < n), x (.inl (col e j hj)) = x (.inl (col e 0 hn)) := by
     intro j
@@ -352,16 +353,16 @@ theorem const_of_cols (x : NNQ ι n → F2) (hx : ∀ i : Fin (n - 1),
       intro hj
       rw [← ih (by omega)]
       exact (hx ⟨j, by omega⟩).symm
-  refine ⟨x (.inl (col e 0 hn)), fun q hq => ?_⟩
-  obtain ⟨q', rfl⟩ := mem_nnSupp.1 hq
+  refine ⟨x (.inl (col e 0 hn)), fun q' => ?_⟩
   have : q' = col e (e q') (e q').isLt := by simp [col]
   rw [this]
   exact key _ _
 
 /-- The check has `R` rounds of parities, each the path of neighbouring columns. -/
-theorem nnCheck_hasRounds (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (R : ℕ) :
-    ∃ cpl, (nnCheck e hn U hU R).HasRounds (gridRounds R (n - 1)) cpl := by
-  refine ⟨((site e hn 0 :: (growth e hn).map Prod.snd).filter (· ∈ nnSupp)).flatMap coupleLocs,
+theorem nnCheck_hasRounds (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset ι)
+    (R : ℕ) : ∃ cpl, (nnCheck e hn U hU T R).HasRounds (gridRounds R (n - 1)) cpl := by
+  refine ⟨((site e hn 0 :: (growth e hn).map Prod.snd).filter (· ∈ nnSupp T)).flatMap
+    coupleLocs,
     ⟨?_, nodup_gridRounds_flatten _ _, ?_, ?_, ?_⟩⟩
   · change (gridRounds R (n - 1)).flatten.flatMap verifyLocs ++ _ = _
     rw [flatMap_flatten]
@@ -378,38 +379,50 @@ theorem nnCheck_hasRounds (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)
       simp [Check.support]
   · intro r hr x hx
     obtain ⟨r, -, rfl⟩ := List.mem_map.1 hr
-    exact const_of_cols e hn x fun i => hx (r, i) (List.mem_map.2 ⟨i, List.mem_finRange _, rfl⟩)
+    obtain ⟨β, hβ⟩ := const_of_cols e hn x fun i =>
+      hx (r, i) (List.mem_map.2 ⟨i, List.mem_finRange _, rfl⟩)
+    refine ⟨β, fun q hq => ?_⟩
+    obtain ⟨q', -, rfl⟩ := mem_nnSupp.1 hq
+    exact hβ q'
 
 /-- **Without faults the check measures `M`**: for the outcomes `m` that are accepted, the data in
 the state `v` are left in a nonzero multiple of `v ± M v`. -/
-theorem nnCheck_ideal (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (R : ℕ) :
+theorem nnCheck_ideal [Fintype ι] (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1)
+    (T : Finset ι) (R : ℕ) :
     ∃ a : (NNQ ι n ⊕ (Fin R × Fin (n - 1)) → F2) → ℂ,
       (∀ m, (∀ j, (∀ q ∈ site e hn 0 :: (growth e hn).map Prod.snd, j ≠ Sum.inl q) → m j = 0) →
         a m ≠ 0) ∧
-      ∀ v m, slice ((nnCheck e hn U hU R).ideal (nnCheck e hn U hU R).circuit *ᵥ input v) m =
+      ∀ v m, slice ((nnCheck e hn U hU T R).ideal (nnCheck e hn U hU T R).circuit *ᵥ
+        input v) m =
         (if ∀ j, (∀ q ∈ site e hn 0 :: (growth e hn).map Prod.snd, j ≠ Sum.inl q) → m j = 0
-          then a m else 0) • (v + (nnCheck e hn U hU R).measured *ᵥ v) := by
-  have hsupp : ∀ q ∈ (nnSupp : Finset (NNQ ι n)), q ∈ site e hn 0 :: (growth e hn).map Prod.snd :=
-    fun q hq => by obtain ⟨q', rfl⟩ := mem_nnSupp.1 hq; exact mem_cat e hn q'
+          then a m else 0) • (v + (nnCheck e hn U hU T R).measured *ᵥ v) := by
+  have hsupp : ∀ q ∈ (nnSupp T : Finset (NNQ ι n)),
+      q ∈ site e hn 0 :: (growth e hn).map Prod.snd :=
+    fun q hq => by obtain ⟨q', -, rfl⟩ := mem_nnSupp.1 hq; exact mem_cat e hn q'
   have hends : ∀ p : Fin R × Fin (n - 1), (nnEnds e p).1 ∈ site e hn 0 :: (growth e hn).map
       Prod.snd ∧ (nnEnds e p).2 ∈ site e hn 0 :: (growth e hn).map Prod.snd :=
     fun p => ⟨mem_cat e hn _, mem_cat e hn _⟩
   have := Check.tree_ideal (nnU U) (nnU_unitary hU) (nnEnds e) 0 (site e hn 0)
-    (growth e hn) (nodup_cat e hn) nnSupp hsupp
+    (growth e hn) (nodup_cat e hn) (nnSupp T) hsupp
     (gridRounds R (n - 1)).flatten (nodup_gridRounds_flatten _ _) mem_gridRounds_flatten
     hends (isTreeFrom_growth e hn)
   obtain ⟨a, ha, h⟩ := this
   have hs : (∏ q ∈ (site e hn 0 :: (growth e hn).map Prod.snd).toFinset,
       if (0 : NNQ ι n → F2) q = 0 then (1 : ℂ) else -1) = 1 :=
     Finset.prod_eq_one fun _ _ => by simp
-  have hc : nnCheck e hn U hU R = Check.tree (nnU U) (nnU_unitary hU) (nnEnds e) 0 (site e hn 0)
-      (growth e hn) (nodup_cat e hn) nnSupp hsupp (gridRounds R (n - 1)).flatten
+  have hc : nnCheck e hn U hU T R = Check.tree (nnU U) (nnU_unitary hU) (nnEnds e) 0
+      (site e hn 0) (growth e hn) (nodup_cat e hn) (nnSupp T) hsupp (gridRounds R (n - 1)).flatten
       (nodup_gridRounds_flatten _ _) mem_gridRounds_flatten := rfl
   refine ⟨a, ha, fun v m => ?_⟩
   have h1 := h v m
   rw [hs, one_smul] at h1
   rw [hc]
   convert h1 using 3
+
+/-- The check as a check with its type of parities. -/
+noncomputable def nnAny (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset ι)
+    (R : ℕ) : AnyCheck (NNQ ι n) :=
+  @AnyCheck.mk _ _ (Fin R × Fin (n - 1)) inferInstance inferInstance (nnCheck e hn U hU T R)
 
 end Layout
 
@@ -516,20 +529,23 @@ section Distance
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {n : ℕ} (e : ι ≃ Fin n) (hn : 0 < n)
 
-theorem nnCheck_measured_ext (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (R : ℕ)
-    (v : (ι → F2) → ℂ) :
-    (nnCheck e hn U hU R).measured *ᵥ ext (κ := Fin (2 * n - 1)) v =
-      ext (piKron (fun q => U q * xpow 1 * (U q)ᴴ) *ᵥ v) := by
-  have hf : (fun q => (nnCheck e hn U hU R).factor (Sum.inl q)) =
-      fun q => U q * xpow 1 * (U q)ᴴ := by
+theorem nnCheck_measured_ext (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1)
+    (T : Finset ι) (R : ℕ) (v : (ι → F2) → ℂ) :
+    (nnCheck e hn U hU T R).measured *ᵥ ext (κ := Fin (2 * n - 1)) v =
+      ext (piKron (fun q => if q ∈ T then U q * xpow 1 * (U q)ᴴ else 1) *ᵥ v) := by
+  have hf : (fun q => (nnCheck e hn U hU T R).factor (Sum.inl q)) =
+      fun q => if q ∈ T then U q * xpow 1 * (U q)ᴴ else 1 := by
     funext q
-    have : (Sum.inl q : NNQ ι n) ∈ (nnCheck e hn U hU R).supp := mem_nnSupp.2 ⟨q, rfl⟩
-    simp only [Check.factor, this, ↓reduceIte]
+    have : (Sum.inl q : NNQ ι n) ∈ (nnCheck e hn U hU T R).supp ↔ q ∈ T := by
+      change _ ∈ nnSupp T ↔ _
+      rw [mem_nnSupp]
+      simp
+    simp only [Check.factor, this]
     rfl
   rw [Check.measured, piKron_mulVec_ext, hf]
   intro b
-  have : (Sum.inr b : NNQ ι n) ∉ (nnCheck e hn U hU R).supp := fun h => by
-    obtain ⟨q, hq⟩ := mem_nnSupp.1 h
+  have : (Sum.inr b : NNQ ι n) ∉ (nnCheck e hn U hU T R).supp := fun h => by
+    obtain ⟨q, -, hq⟩ := mem_nnSupp.1 h
     exact Sum.inr_ne_inl hq
   simp only [Check.factor, this, ↓reduceIte]
 
@@ -539,24 +555,26 @@ code of distance at least `d` on `n ≥ 1` qubits and `ψ` a code state that is 
 bridges in `|0⟩`, and let fewer than `d` of its locations be faulty, each with an arbitrary
 operator on its qubits. Then for every outcome the data state, with the bridges in `|0⟩`, has a
 projection onto the code that is a multiple of `ψ`. -/
-theorem nnCheck_distance (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) {R : ℕ}
+theorem nnCheck_distance (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset ι)
+    {R : ℕ}
     {S : StabCode ι} {d : ℕ} (hd : S.DistGE d) (hR : d ≤ R) {ψ : (ι → F2) → ℂ}
     (hψ : ψ ∈ S.codeSpace) {z : ℂ}
-    (hM : piKron (fun q => U q * xpow 1 * (U q)ᴴ) *ᵥ ψ = z • ψ) {s : ℕ} (hs : s < d)
+    (hM : piKron (fun q => if q ∈ T then U q * xpow 1 * (U q)ᴴ else 1) *ᵥ ψ = z • ψ) {s : ℕ}
+    (hs : s < d)
     {K : Matrix (Site (NNQ ι n) (Fin R × Fin (n - 1)) → F2)
       (Site (NNQ ι n) (Fin R × Fin (n - 1)) → F2) ℂ}
-    (hK : (nnCheck e hn U hU R).Run (nnCheck e hn U hU R).circuit s K)
+    (hK : (nnCheck e hn U hU T R).Run (nnCheck e hn U hU T R).circuit s K)
     (m : NNQ ι n ⊕ (Fin R × Fin (n - 1)) → F2) :
     ∃ y : ℂ, ∀ φ ∈ S.codeSpace, star (ext (κ := Fin (2 * n - 1)) φ) ⬝ᵥ
       slice (K *ᵥ input (ext ψ)) m = y * (star φ ⬝ᵥ ψ) := by
   obtain ⟨W, hW, hKW⟩ := hK.exists_runW
-  obtain ⟨cpl, hc⟩ := nnCheck_hasRounds e hn U hU R
-  have hmeas : (nnCheck e hn U hU R).measured *ᵥ ext (κ := Fin (2 * n - 1)) ψ = z • ext ψ := by
+  obtain ⟨cpl, hc⟩ := nnCheck_hasRounds e hn U hU T R
+  have hmeas : (nnCheck e hn U hU T R).measured *ᵥ ext (κ := Fin (2 * n - 1)) ψ = z • ext ψ := by
     rw [nnCheck_measured_ext, hM]
     funext σ
     simp only [ext, Pi.smul_apply, smul_eq_mul]
     split_ifs <;> simp
-  have h1 := (nnCheck e hn U hU R).slice_mem_reach_rounds hc (C := Wᶜ) disjoint_compl_left hKW
+  have h1 := (nnCheck e hn U hU T R).slice_mem_reach_rounds hc (C := Wᶜ) disjoint_compl_left hKW
     (by rw [length_gridRounds]; omega) hmeas (v := ext ψ)
     (by rw [compl_compl]; exact self_mem_reach _ _) m
   rw [compl_compl] at h1
@@ -607,25 +625,28 @@ theorem octagon_nnCheck (k : ℕ) :
       (∀ v ∈ (code k).toStabCode.codeSpace, patM D *ᵥ v = v → ∃ z : ℂ, v = z • ψ) ∧
       ∀ R : ℕ, 2 * k + 1 ≤ R →
         (∀ ℓ ∈ (nnCheck (Fintype.equivFin (Qubit k)) (card_qubit_pos k) (patGate D)
-            (patGate_unitary D) R).circuit,
+            (patGate_unitary D) Finset.univ R).circuit,
           ∀ a ∈ (nnCheck (Fintype.equivFin (Qubit k)) (card_qubit_pos k) (patGate D)
-            (patGate_unitary D) R).support ℓ,
+            (patGate_unitary D) Finset.univ R).support ℓ,
           ∀ b ∈ (nnCheck (Fintype.equivFin (Qubit k)) (card_qubit_pos k) (patGate D)
-            (patGate_unitary D) R).support ℓ,
+            (patGate_unitary D) Finset.univ R).support ℓ,
           a ≠ b → GridAdj (nnPos (Fintype.equivFin (Qubit k)) a)
             (nnPos (Fintype.equivFin (Qubit k)) b)) ∧
         ∀ (s : ℕ) (K : Matrix _ _ ℂ), s < 2 * k + 1 →
           (nnCheck (Fintype.equivFin (Qubit k)) (card_qubit_pos k) (patGate D)
-            (patGate_unitary D) R).Run (nnCheck (Fintype.equivFin (Qubit k)) (card_qubit_pos k)
-              (patGate D) (patGate_unitary D) R).circuit s K →
+            (patGate_unitary D) Finset.univ R).Run (nnCheck (Fintype.equivFin (Qubit k))
+              (card_qubit_pos k) (patGate D) (patGate_unitary D) Finset.univ R).circuit s K →
           ∀ m, ∃ y : ℂ, ∀ φ ∈ (code k).toStabCode.codeSpace,
             star (ext (κ := Fin (2 * Fintype.card (Qubit k) - 1)) φ) ⬝ᵥ
               slice (K *ᵥ input (ext ψ)) m = y * (star φ ⬝ᵥ ψ) := by
   obtain ⟨D, hD⟩ := exists_pattern (check k) check_mul_transpose linearIndependent_check
   obtain ⟨ψ, h1, h2, h3, h4⟩ := exists_magic check_mul_transpose hD odd_card numLogical_code
-  refine ⟨D, ψ, h1, h2, h3, h4, fun R hR => ⟨nnCheck_adj _ _ _ _ R, fun s K hs hK m => ?_⟩⟩
-  exact nnCheck_distance _ _ (patGate D) (patGate_unitary D) distGE_code hR h1
-    (z := 1) (by rw [one_smul]; exact h3) hs hK m
+  refine ⟨D, ψ, h1, h2, h3, h4, fun R hR => ⟨nnCheck_adj _ _ _ _ _ R, fun s K hs hK m => ?_⟩⟩
+  refine nnCheck_distance _ _ (patGate D) (patGate_unitary D) Finset.univ distGE_code hR h1
+    (z := 1) ?_ hs hK m
+  rw [one_smul]
+  simp only [Finset.mem_univ, ↓reduceIte]
+  exact h3
 
 end Octagon
 

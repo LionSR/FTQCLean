@@ -160,12 +160,28 @@ colour, which are not coupled to data.
 * `VerifiedCat.octagon_nnCheck`: the octagon codes at every distance `2 k + 1`, with a pattern of
   `T` and `T†` and the magic state.
 
-Limits. Only the check of `M` is laid out; it starts from an ideally encoded state, as the checks
-of Fig. 8 of arXiv:2611.24852. The data sit in a row next to the cat, so the measurements of the
-stabilizers, which need a two-dimensional layout, are not covered, and a whole cultivation round on
-the grid is not done. The check uses `d` rounds of `n - 1` parities; the paper's ring and ladders
-use one round and the order of growth, certified by computer at `δ ≤ 9`.
+A whole round on the grid (`FTQCLean/FT/VerifiedCat/NNCultivation.lean`). The check
+`VerifiedCat.nnCheck` takes the set `T` of data qubits it couples; the cat still runs along all
+the columns. `VerifiedCat.nnRound`: the `X` and the `Z` check of every face, with `T` the face,
+then the check of `M`, all of them `nnCheck`s with `R` rounds of parities.
 
+* `VerifiedCat.ext_rounds_distance`: `VerifiedCat.rounds_distance` for checks on the data and the
+  bridges, from `ψ` with the bridges in `|0⟩`.
+* `VerifiedCat.Rounds.isExt`: no location of an `nnCheck` touches the data qubit of a bridge
+  (`VerifiedCat.nnCheck_avoids`), so the bridges stay in `|0⟩` whatever the faults. The bridges'
+  data qubits are a device of the model: they need not exist.
+* `VerifiedCat.pattern_cultivation_nn`: from an encoded `ψ`, any number of rounds with fewer than
+  `d` faults. `VerifiedCat.pattern_cultivation_nn_noisy`: at least `d` rounds from any input on
+  the data, as `VerifiedCat.pattern_cultivation_path`.
+* `VerifiedCat.octagon_grid_cultivation`: the octagon codes at every distance `2 k + 1`, every
+  check with `R ≥ 2 k + 1` rounds, every two-qubit gate between neighbours of the square grid.
+
+Limits. The data sit in a row, not in the plane of the code, and every face check has a cat along
+all `n` columns: the gates are nearest-neighbour, the layout is not local, and a face check costs
+`O(n)` qubits and `O(n d)` parities instead of `O(1)`. A layout with the data in the plane and
+short cats for the faces is not done. The paper's ring and ladders use one round and the order of
+growth, certified by computer at `δ ≤ 9`; here `d` rounds of `n - 1` parities per check. Not new
+as mathematics: the content is that the whole round, with gate-level faults, is checked in Lean.
 
 ## Without verification
 
