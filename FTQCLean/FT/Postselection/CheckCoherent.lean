@@ -320,14 +320,14 @@ theorem v_nonneg {q : ℝ} (hq : 0 ≤ q) (ℓ : Fin L) (o : Option (Fin N)) : 0
   · simp [v]
   · simp only [v, Option.elim]; split_ifs <;> simp [hq]
 
-/-- The tail: choices of at least three terms. -/
-theorem tail_choice {q : ℝ} (hq0 : 0 ≤ q) (hM : 0 < M tm) (hq : M tm * q ≤ 1) :
-    ∑ r : Fin L → Option (Fin N), (if 3 ≤ (univ.filter fun ℓ => r ℓ ≠ none).card then
-      ∏ ℓ, v tm q ℓ (r ℓ) else 0) ≤ Real.exp 1 * (M tm * q) ^ 3 := by
+/-- The tail: choices of at least `j` terms. -/
+theorem tail_choice (j : ℕ) {q : ℝ} (hq0 : 0 ≤ q) (hM : 0 < M tm) (hq : M tm * q ≤ 1) :
+    ∑ r : Fin L → Option (Fin N), (if j ≤ (univ.filter fun ℓ => r ℓ ≠ none).card then
+      ∏ ℓ, v tm q ℓ (r ℓ) else 0) ≤ Real.exp 1 * (M tm * q) ^ j := by
   have hm : (0 : ℝ) < M tm := by exact_mod_cast hM
   set m : ℝ := (M tm : ℝ)
-  have hstep : ∀ r : Fin L → Option (Fin N), (if 3 ≤ (univ.filter fun ℓ => r ℓ ≠ none).card then
-      ∏ ℓ, v tm q ℓ (r ℓ) else 0) ≤ (m * q) ^ 3 * ∏ ℓ, v tm (1 / m) ℓ (r ℓ) := fun r => by
+  have hstep : ∀ r : Fin L → Option (Fin N), (if j ≤ (univ.filter fun ℓ => r ℓ ≠ none).card then
+      ∏ ℓ, v tm q ℓ (r ℓ) else 0) ≤ (m * q) ^ j * ∏ ℓ, v tm (1 / m) ℓ (r ℓ) := fun r => by
     split_ifs with h
     · have h1 : ∏ ℓ, v tm q ℓ (r ℓ) = ∏ ℓ, ((m * q) ^ (if r ℓ ≠ none then 1 else 0) *
           v tm (1 / m) ℓ (r ℓ)) := prod_congr rfl fun ℓ _ => by
@@ -343,11 +343,11 @@ theorem tail_choice {q : ℝ} (hq0 : 0 ≤ q) (hM : 0 < M tm) (hq : M tm * q ≤
     · exact mul_nonneg (by positivity) (prod_nonneg fun ℓ _ => v_nonneg tm (by positivity) ℓ _)
   have hsum : ∀ ℓ, ∑ o, v tm (1 / m) ℓ o = (tm ℓ).card / m + 1 := fun ℓ => by
     rw [Fintype.sum_option]; simp [v, div_eq_mul_inv, add_comm]
-  calc _ ≤ ∑ r : Fin L → Option (Fin N), (m * q) ^ 3 * ∏ ℓ, v tm (1 / m) ℓ (r ℓ) :=
+  calc _ ≤ ∑ r : Fin L → Option (Fin N), (m * q) ^ j * ∏ ℓ, v tm (1 / m) ℓ (r ℓ) :=
         sum_le_sum fun r _ => hstep r
-    _ = (m * q) ^ 3 * ∏ ℓ, ((tm ℓ).card / m + 1) := by
+    _ = (m * q) ^ j * ∏ ℓ, ((tm ℓ).card / m + 1) := by
         rw [← mul_sum, ← Fintype.prod_sum]; simp only [hsum]
-    _ ≤ (m * q) ^ 3 * Real.exp 1 := by
+    _ ≤ (m * q) ^ j * Real.exp 1 := by
         gcongr
         calc ∏ ℓ, ((tm ℓ).card / m + 1) ≤ ∏ ℓ, Real.exp ((tm ℓ).card / m) :=
               prod_le_prod₀ (fun _ _ => by positivity) fun _ _ => Real.add_one_le_exp _
@@ -379,7 +379,7 @@ theorem coherent_bound (htm : ∀ ℓ, ∀ k ∈ tm ℓ, (fault k).1 = pos ℓ) 
     prod_nonneg fun ℓ _ => v_nonneg tm hq0 ℓ _
   rw [outL_expand pos tm a b hpos, dotProduct_sum]
   refine (norm_sum_le _ _).trans ((sum_le_sum fun r _ => ?_).trans
-    ((sum_mul _ _ R).symm.le.trans (mul_le_mul_of_nonneg_right (tail_choice tm hq0 hM hq)
+    ((sum_mul _ _ R).symm.le.trans (mul_le_mul_of_nonneg_right (tail_choice tm 3 hq0 hM hq)
       (Real.sqrt_nonneg _))))
   rw [dotProduct_smul, smul_eq_mul, norm_mul]
   by_cases hadm : ∀ ℓ k, r ℓ = some k → k ∈ tm ℓ

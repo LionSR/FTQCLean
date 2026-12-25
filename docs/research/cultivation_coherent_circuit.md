@@ -66,6 +66,12 @@ measurements are not modelled.
   the nonzero Paulis on the location are exactly its fault terms up to phase (`exists_fault`,
   `symp_inj`). So no expansion is assumed any more.
 
+* `CheckCoherentAccepted.accepted_ge` and `unitary_relative`: under the same hypotheses, the
+  accepted magic component is `≥ (1 - 954 q² - e·954 q) ‖m̄‖²` (Parseval for each location gives
+  `|a_ℓ|² ≥ 1 - #terms·q²`), so `|⟨φ, out⟩| (1 - 954 q² - e·954 q) ‖m̄‖² ≤ e (954 q)³ ‖φ‖ ‖m̄‖
+  |⟨m̄, out⟩|`. The noise is unitary and memoryless on the system only; mixtures of such
+  unitaries follow by convexity, which is not stated as a theorem.
+
 **Constants.** The factors `606`, `912`, `926` count all fault terms; they make the bounds
 useless at realistic `q` (e.g. `912·10⁻³ ≈ 0.9`). A sharp constant needs the number of harmful
 triples, which is not computed. For the over-rotations alone the constant is `e·14³ ≈ 7.5·10³`.

@@ -21,8 +21,10 @@ of Paulis not supported on the location vanish (`coef_zero`); the others are, up
 fault terms of the location (`exists_fault`, the masks of `FlaggedCertificate.faults`); and
 `CheckCoherent.coherent_bound` applies.
 
-Limits: noise after each layer; one round; exact magic input; uniform `T` layers (see
-`FlaggedCertificate`, "The `T` convention"); normalized against `‖m̄‖`.
+The noise is unitary and memoryless on the system only (no bath); mixtures of such unitaries
+follow by convexity, which is not stated as a theorem. Limits: noise after each layer; one
+round; exact magic input; uniform `T` layers (see `FlaggedCertificate`, "The `T` convention");
+normalized against `‖m̄‖`.
 -/
 
 open Matrix hiding vec
@@ -245,6 +247,14 @@ theorem expand (ℓ : Fin Lp) (U : CheckFlagged.Op) (hU : U.IsSupportedOn (X := 
   rw [smul_smul, coef]
   rfl
 
+theorem norm_coef0_le {U : CheckFlagged.Op} (hU : U ∈ unitaryGroup _ ℂ) : ‖coef U 0‖ ≤ 1 := by
+  have h1 : ‖U.trace‖ ≤ 2 ^ 15 := by
+    rw [Matrix.trace]
+    refine (norm_sum_le _ _).trans ((sum_le_sum fun i _ => norm_diag_le hU i).trans ?_)
+    norm_num
+  rw [coef, herm_zero, map_one, Matrix.one_mul, norm_mul, norm_inv, norm_pow, Complex.norm_ofNat,
+    inv_mul_le_iff₀ (by positivity), mul_one]; exact h1
+
 /-- **Arbitrary unitaries on the locations of the `Z`-flagged `d = 3` check, with the `T`
 over-rotations: wrong magic is `O(q³)`.** Every `U ℓ` unitary and supported on the qubits of the
 location `ℓ` of `physLocs`, every Pauli coefficient `coef (U ℓ) v`, `v ≠ 0`, of modulus at most
@@ -257,14 +267,7 @@ theorem coherent_unitary (U : Fin Lp → CheckFlagged.Op) (hU : ∀ ℓ, U ℓ �
       Real.exp 1 * (954 * q) ^ 3 * Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) := by
   have hUe : U = Uop tmQ (fun ℓ => coef (U ℓ) 0) (fun ℓ k => coef (U ℓ) (fault k).2.toSymp *
       phaseChar (numY (fault k).2.toSymp : ZMod 4)) := funext fun ℓ => expand ℓ (U ℓ) (hS ℓ)
-  have ha : ∀ ℓ, ‖coef (U ℓ) 0‖ ≤ 1 := fun ℓ => by
-    have h1 : ‖(U ℓ).trace‖ ≤ 2 ^ 15 := by
-      rw [Matrix.trace]
-      refine (norm_sum_le _ _).trans ((sum_le_sum fun i _ => norm_diag_le (hU ℓ) i).trans ?_)
-      norm_num
-    rw [coef, herm_zero, map_one, Matrix.one_mul, norm_mul, norm_inv, norm_pow,
-      Complex.norm_ofNat]
-    rw [inv_mul_le_iff₀ (by positivity), mul_one]; exact h1
+  have ha : ∀ ℓ, ‖coef (U ℓ) 0‖ ≤ 1 := fun ℓ => norm_coef0_le (hU ℓ)
   have hb : ∀ ℓ k, ‖coef (U ℓ) (fault k).2.toSymp *
       phaseChar (numY (fault k).2.toSymp : ZMod 4)‖ ≤ q := fun ℓ k => by
     rw [norm_mul, phaseChar_apply, norm_pow, Complex.norm_I, one_pow, mul_one]
