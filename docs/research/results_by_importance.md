@@ -700,11 +700,21 @@ and none of this has been refereed.
    code (`async_threshold_both`): every face has one clock per sector, all independent; one joint
    error law, independent of the clocks and required to be local stochastic only on each sector
    separately (so `Y` errors are included: depolarizing noise of rate `p_dep` needs
-   `p_dep ≤ (3/2) p₀ q`; audited, `audit_vacuity_2026-12-25.md`, round 3), fails with probability at most `2 M L^4 2^(−⌊L/b⌋)`. On paper (`docs/research/async_toom.md`, refereed, `referee_async_toom.md`:
-   no error left): the limit `q → 0` is a Lindbladian with jumps `X_f Π_f`, `Z_f Π_f` at rate 1 per
-   face and Pauli noise, with no dependence on time or place, so the 4D toric code keeps all six
-   logical qubits for times exponential in `L` in a time-independent local translation-invariant
-   dynamics; also syndrome-dependent and sector-mixing Pauli jumps (§3.2). Pastawski–Clemente–Cirac
+   `p_dep ≤ (3/2) p₀ q`; audited, `audit_vacuity_2026-12-25.md`, round 3), fails with probability at most `2 M L^4 2^(−⌊L/b⌋)`. The limit `q → 0`, in Lean
+   (`SweepRule.Dim.toom_memory`, Async/Lindblad and three more files, 1350 lines): for the
+   Lindbladian with jumps `Z_f P_f`, `X_f Q_f` at rate 1 per face and single-qubit Pauli noise
+   with rates constant in time (`γ_Z + γ_Y ≤ p₀`, `γ_X + γ_Y ≤ p₀` on every face), for every
+   `t > 0` and every state `ρ ⪰ 0` with all checks `+1`, `R(e^{tL}ρ) − cρ ⪰ 0` with
+   `c ≥ 1 − 2⌈t/Δ⌉L⁴2^(−⌊L/b⌋)`, where `R` measures all checks without error and applies a
+   fixed Pauli correction (`e^{tL}ρ` is the unique solution, `solution_eq`). So the 4D toric
+   code keeps all six logical qubits for times exponential in `L` under a time-independent local
+   dynamics. Open for the auditor: the sum defining `L` also runs over cells that are not faces
+   (identity jumps, no effect, not a lemma); that the code space is nonzero and that `R`
+   preserves the trace are not shown for these definitions; `X`, `Z` are exchanged against
+   arXiv:1010.2901 eqs. (29)–(30). Not proved: a reference system, coherent or correlated
+   noise, noisy measurement in `R`, explicit constants. On paper (`docs/research/async_toom.md`,
+   refereed, `referee_async_toom.md`: no error left): also syndrome-dependent and sector-mixing
+   Pauli jumps (§3.2). Pastawski–Clemente–Cirac
    (arXiv:1010.2901) wrote this master equation with numerics only; Drechsler–Oreg–Aharonov
    (arXiv:2610.05589, §1.5.3): "Proving memory in the asynchronous setting for this model is an
    open problem"; their results are synchronous or Floquet. Why Gray's instability of asynchronous
