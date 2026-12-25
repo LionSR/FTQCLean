@@ -1,0 +1,99 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The threshold of the Fibonacci scheme}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The statement}
+
+P. Aliferis and J. Preskill (arXiv:0809.5063) prove that Knill's Fibonacci
+scheme tolerates local stochastic noise of strength
+$\varepsilon\le 0.67\times 10^{-3}$ in CSS circuits. The value is an input of
+the thresholds for biased noise of arXiv:0710.1301, which the book cites
+(L15306--15314). The library proves the same value
+(\leanid{FibonacciScheme.threshold_ge}), for adversarial local stochastic
+noise and with every count and every step of the recursion checked by the
+kernel. The proof differs from the printed one at the following points.
+
+\section{The probability of acceptance}
+
+The source divides by the probability that an encoded Bell pair is accepted
+and bounds it below by $(1-\varepsilon)^N$ for a preparation with $N$
+operations, at level one with $N=72$. Local
+stochastic noise bounds from above the probability that all locations of a
+given set are faulty. It gives no such lower bound: if at most one of the $N$
+operations is faulty, each with probability $\varepsilon$, the preparation is
+free of faults with probability $1-N\varepsilon<(1-\varepsilon)^N$. For the
+joint acceptance of $m$ pairs, which quasi-independence of the errors
+conditioned on acceptance needs, the bound that follows from the noise model
+is $1-mN\varepsilon$, and it is void for the numbers of pairs that occur.
+
+The formal circuits prepare every pair four times and use the first accepted
+one. An event of the chosen pair is split according to the number $k$ of
+rejected attempts before it. The rejections are events of disjoint sets of
+locations, each of weight at most $\rho$, so an event of an accepted pair of
+weight $v$ gives one of weight at most $(1+\rho+\rho^2+\rho^3)\,v$ for the
+chosen pair. This factor replaces $1/p(j\,|\,j-1)$, and it is smaller than
+$1/(1-\rho)$. The event that all four attempts are rejected has weight
+$\rho^4$ and counts as a rejection of the pair made from them.
+
+\section{Pairs of level one}
+
+The improved coefficient $c_1$ of Section IV~C depends on the errors that the
+accepted pair may have, and the errors of a code block of four qubits are not
+determined by their action. In the formalization the errors of an accepted
+pair are put in a normal form: a logical error when the checks of both blocks
+vanish, and otherwise one error on each block with a nonzero check. The
+assignments of one, two and three faults to the $52$ locations that act in one
+picture are counted for these events. With $\varepsilon=0.67\times 10^{-3}$
+the errors of an output qubit have the strengths $\varepsilon+230\varepsilon^2$
+and $2\varepsilon+136\varepsilon^2$ in the two pictures, a logical error has
+$163\varepsilon^2$ and $131\varepsilon^2$, and a pair is rejected with
+probability at most $120\varepsilon$. To first order these are the values of
+the source, with other coefficients at second order.
+
+\section{The decoder}
+
+The recursion of the source for the probability $\delta_f$ that a block is
+flagged and decoded with an error is
+$2\delta_{\neg f}+4f\delta_f+4f^2(2\delta_{\neg f}+3\delta_f)$, in the
+probabilities $f$, $\delta_f$ and $\delta_{\neg f}$ of the subblocks. The
+quadratic terms come from the convention for a block in which two flagged
+subblocks have different effects on the logical value: the source then flips
+one of them. The formal decoder (\leanid{FibonacciScheme.ruleV}) keeps the
+bits of such a block. An error of the logical value then needs an error on
+one of the two subblocks that this value reads. Either that error has no
+flag, which $2\delta_{\neg f}$ covers, or it is flagged and one of the two
+other subblocks is flagged, which $4f\delta_f$ covers. So
+$2\delta_{\neg f}+4f\delta_f$ suffices
+(\leanid{FibonacciScheme.decN_test}). The other two recursions are those of
+the source.
+
+\section{Scope}
+
+As in the source, a level-one location is a preparation, a \textsc{cnot} or a
+measurement, and qubits that wait are free of faults (the circuits have no
+storage locations). The \textsc{cnot} gates of the preparation have one
+direction at level one and the other at all higher levels, while the source
+alternates it with the level.
+
+\section{From the recursion to the threshold}
+
+The source uses the scheme up to level $10$ and then the threshold
+$1.26\times 10^{-4}$ of the concatenated nine-qubit Bacon--Shor code. The
+formal family of simulations uses pairs of level $14$ and, above them, the
+library's tower of the $[[7,1,3]]$ code with the threshold $1/327645$. Noise
+of rate $0.67\times 10^{-3}$ on the encoded circuit has the outcome
+distribution of adversarial local stochastic noise of rate
+$24\times 10^{-8}$ on the circuit below
+(\leanid{FibonacciScheme.levelReduces_fibEncode}), so the overhead of the
+Fibonacci scheme is a constant factor. The value of the threshold does not
+depend on this choice.
+
+\end{document}

@@ -24,8 +24,8 @@ coupling (`HamNoise.HamModel.IsRegular.evolution_mem_of_isClosed_of_isTerm`).
   outcome distribution.
 * `HamNoise.statDist_law_le_of_isRegular`: **a bound on the statistical distance for all stepwise
   continuous models of a circuit holds for all models with integrable terms.**
-* `HamNoise.statDist_law_le_of_isRegular_of_time`: the same for any initial states and a fixed
-  schedule.
+* `HamNoise.statDist_law_le_of_isRegular_of_time`: the same for any initial states, a fixed
+  schedule and any readout of the records and the systems.
 * `HilbertMB.Kit.ACircuit.CohClose.statDist_of_isRegular`: the last step of Lemma 15.7 in the
   general model.
 * `HilbertMB.Kit.exists_level_statDist_levSeq_of_isRegular`,
@@ -104,28 +104,30 @@ open HilbertMB HilbertMB.Kit HilbertMB.Kit.ACircuit QHam QCoh CoherentTower NonM
 variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {n : ℕ} {B Mm Out : Type}
   [Fintype B] [DecidableEq B] [Fintype Out] [DecidableEq Out] {C : ACircuit A n B Mm Out}
 
-/-- **From stepwise continuous to integrable terms, for any initial states and schedule**: let `W`
-prepare the initial states of a model `M` of Definition 15.2 on the data of a circuit, with
-integrable terms. If the outcome distributions of the models continuous during each time step, with
-the steps and the schedule of `M` and with the same bounds on the coupling terms, are within `ε` of
-`τ`, so is that of `M`. -/
+/-- **From stepwise continuous to integrable terms, for any initial states, schedule and
+readout**: let `W` prepare the initial states of a model `M` of Definition 15.2 on the data of a
+circuit, with integrable terms, and let `f` read an outcome from the records and the systems. If the
+outcome distributions of the models continuous during each time step, with the steps and the
+schedule of `M` and with the same bounds on the coupling terms, are within `ε` of `τ`, so is that
+of `M`. -/
 theorem statDist_law_le_of_isRegular_of_time {H₀ H : Type*} [NormedAddCommGroup H₀]
     [NormedSpace ℂ H₀] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
-    {ι : Type} {ρ : BathMixture H₀ ι} {τ : Out → ℝ} {η ε : ℝ} {m : ℕ} {b : C.Rec}
-    (W : H₀ →L[ℂ] StateSp (C.Rec × (B → Lb)) H) {M : HamModel (kitData C b) H r}
+    {ι : Type} {ρ : BathMixture H₀ ι} {f : C.Rec × (B → Lb) → Out} {τ : Out → ℝ} {η ε : ℝ}
+    {m : ℕ} {b : C.Rec} (W : H₀ →L[ℂ] StateSp (C.Rec × (B → Lb)) H)
+    {M : HamModel (kitData C b) H r}
     (h : ∀ M' : HamModel (kitData C b) H r, M'.IsStepwise → M'.time = M.time →
       (∀ a, ∀ x ∈ Set.Icc (0 : ℝ) M'.steps, ‖M'.hSB a x‖ ≤ η) →
       (∀ i, locCount M'.cloc M'.steps (some i) ≤ m) →
-        statDist (ρ.law fun h => outDistQ C.readR (M'.evolution (W h))) τ ≤ ε)
+        statDist (ρ.law fun h => outDistQ f (M'.evolution (W h))) τ ≤ ε)
     (hM : M.IsRegular) (hη : ∀ a, ∀ x ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a x‖ ≤ η)
     (hm : ∀ i, locCount M.cloc M.steps (some i) ≤ m) :
-    statDist (ρ.law fun h => outDistQ C.readR (M.evolution (W h))) τ ≤ ε := by
+    statDist (ρ.law fun h => outDistQ f (M.evolution (W h))) τ ≤ ε := by
   have hI : ∀ i, ∃ S : StarSubalgebra ℂ (Matrix ((kitData C b).O i × (kitData C b).Y i)
       ((kitData C b).O i × (kitData C b).Y i) ℂ), ∀ N, (kitData C b).IsTerm i N ↔ N ∈ S :=
     fun i => ⟨⊤, fun N => iff_of_true trivial trivial⟩
   have hc : Continuous fun U : CoherentTower.Op (C.Rec × (B → Lb)) H =>
-      statDist (ρ.law fun h => outDistQ C.readR ((U ∘L W) h)) τ :=
-    (ρ.continuous_statDist_law C.readR τ).comp
+      statDist (ρ.law fun h => outDistQ f ((U ∘L W) h)) τ :=
+    (ρ.continuous_statDist_law f τ).comp
       (continuous_id.clm_comp continuous_const)
   refine hM.evolution_mem_of_isClosed_of_isTerm hI hη (isClosed_le hc continuous_const)
     fun M' hM' hs ht hl hb => ?_

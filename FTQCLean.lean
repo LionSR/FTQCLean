@@ -3095,6 +3095,12 @@ import FTQCLean.FT.Threshold.Fibonacci.SubblockGood
 import FTQCLean.FT.Threshold.Fibonacci.SubblockTeleport
 import FTQCLean.FT.Threshold.Fibonacci.Tests
 import FTQCLean.FT.Threshold.Fibonacci.Transversal
+import FTQCLean.FT.Threshold.Fibonacci.Cells
+import FTQCLean.FT.Threshold.Fibonacci.EncodedLevel
+import FTQCLean.FT.Threshold.Fibonacci.EncodedNoise
+import FTQCLean.FT.Threshold.Fibonacci.EncodedRun
+import FTQCLean.FT.Threshold.Fibonacci.Threshold
+import FTQCLean.FT.Threshold.Fibonacci.Track
 import FTQCLean.FT.Universal.FinalState
 import FTQCLean.FT.Universal.GateWord
 import FTQCLean.FT.Universal.SharpWord
@@ -3578,6 +3584,7 @@ import FTQCLean.FT.Generic.KitStabAdaptSupp
 import FTQCLean.FT.Generic.KitStabAdaptStep
 import FTQCLean.FT.Generic.KitStabAdaptHam
 import FTQCLean.FT.Generic.KitStabAdaptLaw
+import FTQCLean.FT.Generic.KitStabAdaptTime
 import FTQCLean.FT.Generic.KitCSS
 import FTQCLean.FT.Generic.KitCSSLoc
 import FTQCLean.FT.ExRec.BlockOperators
