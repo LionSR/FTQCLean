@@ -471,4 +471,29 @@ theorem mem_An_succ_iff_of_sep {t : ℕ}
   generalize (MoveLF (Mp v E t) (Mm v E t) (y + 1)) = l3 at n1 n2 n3 this ⊢
   tauto
 
+
+/-- **One step of an indexed configuration.** If the anyons at step `t` are `z 0, …, z (M - 1)`,
+pairwise at distance at least `3`, and anyon `i` moves by `δ i`, the anyons at step `t + 1` are the
+`z i + δ i`. -/
+theorem An_succ_eq_image {t M : ℕ} {z δ : ℕ → ℤ} (hA : An v E t = (range M).image z)
+    (hsep : ∀ i < M, ∀ j < M, i ≠ j → 3 ≤ |z i - z j|)
+    (hδ : ∀ i < M, dlt (Mp v E t) (Mm v E t) (z i) = δ i) :
+    An v E (t + 1) = (range M).image (fun i => z i + δ i) := by
+  have hsep' : ∀ x ∈ An v E t, ∀ y ∈ An v E t, x ≠ y → 3 ≤ |x - y| := by
+    intro x hx y hy hxy
+    rw [hA, mem_image] at hx hy
+    obtain ⟨i, hi, rfl⟩ := hx
+    obtain ⟨j, hj, rfl⟩ := hy
+    rw [mem_range] at hi hj
+    exact hsep i hi j hj (fun h => hxy (h ▸ rfl))
+  ext y
+  rw [mem_An_succ_iff_of_sep hsep', mem_image]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    rw [hA, mem_image] at hx
+    obtain ⟨i, hi, rfl⟩ := hx
+    exact ⟨i, hi, by rw [hδ i (mem_range.1 hi)]⟩
+  · rintro ⟨i, hi, rfl⟩
+    exact ⟨z i, by rw [hA]; exact mem_image_of_mem z hi, by rw [hδ i (mem_range.1 hi)]⟩
+
 end LakeFin
