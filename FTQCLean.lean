@@ -906,6 +906,7 @@ import FTQCLean.ForMathlib.Computability.PolyTimeBinary
 import FTQCLean.ForMathlib.Computability.PolyTimeLists
 import FTQCLean.ForMathlib.Computability.StackMachine
 import FTQCLean.ForMathlib.Computability.Worklist
+import FTQCLean.ForMathlib.GroupTheory.Centralizer
 import FTQCLean.ForMathlib.NumberTheory.SqSubOne
 import FTQCLean.ForMathlib.Numerics.LUUnique
 import FTQCLean.ForMathlib.Numerics.Cholesky
