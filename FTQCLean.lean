@@ -871,6 +871,7 @@ import FTQCLean.FT.TransversalHierarchy
 import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Analysis.UnitaryTangent
 import FTQCLean.ForMathlib.Coding.Hamming
+import FTQCLean.ForMathlib.Coding.SpacetimeMatrix
 import FTQCLean.ForMathlib.Coding.RankCertificate
 import FTQCLean.ForMathlib.Coding.KraftConverse
 import FTQCLean.ForMathlib.Coding.NoiselessCoding

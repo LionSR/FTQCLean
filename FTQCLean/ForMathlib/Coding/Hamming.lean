@@ -74,6 +74,13 @@ theorem hammingNorm_le_card_of_forall_notMem {x : ι → α} {S : Finset ι}
   by_contra hiS
   exact (mem_filter.1 hi).2 (h i hiS)
 
+/-- A word has weight at most `#S` if an index map sends its support injectively into `S`. -/
+theorem hammingNorm_le_card_of_injOn {β : Type*} {x : ι → α} {S : Finset β} (f : ι → β)
+    (h : ∀ i, x i ≠ 0 → f i ∈ S) (hf : ∀ i j, x i ≠ 0 → x j ≠ 0 → f i = f j → i = j) :
+    hammingNorm x ≤ #S :=
+  card_le_card_of_injOn f (fun i hi => h i (mem_filter.1 hi).2) fun i hi j hj =>
+    hf i j (mem_filter.1 hi).2 (mem_filter.1 hj).2
+
 /-- A word has Hamming weight at most `w` if and only if it vanishes outside some set of at
 most `w` coordinates. This is the fact behind the enumeration of low-weight words by their
 supports. -/
