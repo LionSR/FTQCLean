@@ -33,6 +33,12 @@ diagonal (`isDiag_of_path`). The hypothesis is weaker than that of Guillaud and 
 `Z`-type operators (the span of the `Z`-strings, identity included) are exactly the diagonal
 matrices.
 
+The library also proves the two-qubit case in the form of Gottesman's p. 301
+(`PhaseCodeGates.no_biasPreserving_cnot`: along any continuous path from `I` to `CNOT` some
+phase fault on the target has a non-diagonal effective error) and the bias preservation of the
+diagonal `CZ` path (`PhaseCodeGates.cz_biasPreserving`). This file gives the `n`-qubit statement
+for every non-diagonal gate, with the hypothesis on all the `Z_j` at once.
+
 ## Proof
 
 * A unitary `V` with `V Z_j V†` diagonal for every `j` has at most one nonzero entry in each row:
