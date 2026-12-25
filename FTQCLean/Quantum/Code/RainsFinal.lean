@@ -194,4 +194,120 @@ theorem u_odd_coeff (t l : ℕ) (ht : 1 ≤ t) (hl : l + 1 ≤ t) :
     push_cast at hB ⊢
     linear_combination (3 * (2 ^ (2 * t - 1) * ((2 * t - 1).factorial : ℚ))) * hB
 
+/-! ### D2: the Krawtchouk sums -/
+
+/-- The bound weights as coefficients, every index `r ≤ 2t`. -/
+theorem v_coeff (t r : ℕ) (ht : 1 ≤ t) (hr : r ≤ 2 * t) :
+    (rv t (2 * t - r) : ℚ) = 2 ^ (2 * t - 1) * (2 * t - 1).factorial * coeff r (Pb t * E t) := by
+  rcases Nat.even_or_odd' r with ⟨l, rfl | rfl⟩
+  · rw [show 2 * t - 2 * l = 2 * (t - l) by omega]; exact v_even_coeff t l ht (by omega)
+  · rw [show 2 * t - (2 * l + 1) = 2 * (t - 1 - l) + 1 by omega]
+    exact v_odd_coeff t l ht (by omega)
+
+/-- The shadow weights as coefficients, every index `r ≤ 2t`. -/
+theorem u_coeff (t r : ℕ) (ht : 1 ≤ t) (hr : r ≤ 2 * t) :
+    (ru t (2 * t - r) : ℚ) = 2 ^ (2 * t - 1) * (2 * t - 1).factorial * coeff r (Pu t * E t) := by
+  rcases Nat.even_or_odd' r with ⟨l, rfl | rfl⟩
+  · rw [show 2 * t - 2 * l = 2 * (t - l) by omega]; exact u_even_coeff t l ht (by omega)
+  · rw [show 2 * t - (2 * l + 1) = 2 * (t - 1 - l) + 1 by omega]
+    exact u_odd_coeff t l ht (by omega)
+
+theorem rv_zero (t j : ℕ) (ht : 1 ≤ t) (hj : 2 * t < j) : rv t j = 0 := by
+  unfold rv
+  split_ifs with h
+  all_goals rw [Nat.descFactorial_eq_zero_iff_lt.2 (by omega)]; simp
+
+theorem ru_zero (t j : ℕ) (ht : 1 ≤ t) (hj : 2 * t < j) : ru t j = 0 := by
+  unfold ru
+  split_ifs with h
+  all_goals rw [Nat.descFactorial_eq_zero_iff_lt.2 (by omega)]; simp
+
+/-- The Krawtchouk polynomial as a rational power series coefficient. -/
+theorem kgen_coeff_q (N i j : ℕ) : (((QCode.RainsGeneral.kgen N i).coeff j : ℤ) : ℚ) =
+    coeff j ((1 + C (3 : ℚ) * X) ^ (N - i) * (1 - X) ^ i) := by
+  have h : (((QCode.RainsGeneral.kgen N i).map (Int.castRingHom ℚ) : Polynomial ℚ) : ℚ⟦X⟧) =
+      (1 + C (3 : ℚ) * X) ^ (N - i) * (1 - X) ^ i := by
+    simp [QCode.RainsGeneral.kgen, map_ofNat]
+    left; congr 2; rw [show (3 : ℚ⟦X⟧) = C 3 from (map_ofNat C 3).symm]; congr 1
+    rw [← Polynomial.C_ofNat, Polynomial.coe_C]
+  rw [← h, Polynomial.coeff_coe, Polynomial.coeff_map]; simp
+
+/-- A weight sequence supported on `[0, 2t]` against the Krawtchouk polynomials. -/
+theorem sum_weight_kgen (t N i : ℕ) (hN : 2 * t ≤ N) (w : ℕ → ℤ) (P : ℚ⟦X⟧)
+    (hw0 : ∀ j, 2 * t < j → w j = 0)
+    (hw : ∀ r, r ≤ 2 * t → (w (2 * t - r) : ℚ) = 2 ^ (2 * t - 1) * (2 * t - 1).factorial *
+      coeff r (P * E t)) :
+    ((∑ j ∈ range (N + 1), w j * (QCode.RainsGeneral.kgen N i).coeff j : ℤ) : ℚ) =
+      2 ^ (2 * t - 1) * (2 * t - 1).factorial *
+        coeff (2 * t) (P * E t * ((1 + C (3 : ℚ) * X) ^ (N - i) * (1 - X) ^ i)) := by
+  rw [← sum_subset (range_subset_range.2 (by omega : 2 * t + 1 ≤ N + 1))
+    (fun j _ hj => by rw [hw0 j (by simp at hj; omega), zero_mul]),
+    ← sum_range_reflect, coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun a b => coeff a (P * E t) * coeff b ((1 + C (3 : ℚ) * X) ^ (N - i) * (1 - X) ^ i)),
+    mul_sum]
+  push_cast
+  refine sum_congr rfl fun r hr => ?_
+  have hr' : r ≤ 2 * t := by simp at hr; omega
+  rw [hw r hr', kgen_coeff_q]
+  ring
+
+/-- `D₋(x) = (2x − 5t) ∏_{k=t+1}^{3t−1} (x − 2k)`. -/
+def Dm (t : ℕ) (x : ℤ) : ℤ := (2 * x - 5 * t) * ∏ k ∈ Ico (t + 1) (3 * t), (x - 2 * k)
+
+/-- `D₊(x) = (2x − 15t + 8) ∏_{k=t}^{3t−2} (x − 2k − 1)`. -/
+def Dp (t : ℕ) (x : ℤ) : ℤ := (2 * x - 15 * t + 8) * ∏ k ∈ Ico t (3 * t - 1), (x - 2 * k - 1)
+
+/-- The common last step: the kernel identity at `a = i − 2t − 1` and the two products. -/
+theorem kernel_step (t i : ℕ) (ht : 1 ≤ t) (ε : ℚ) (R : ℚ⟦X⟧)
+    (hR : R * w2 ^ (2 * t + 1) = C 4 * (C (10 - 11 * t : ℚ) * (X * ((1 + X) * w2 ^ (2 * t))) +
+      C (ε * (2 - t : ℚ)) * (X * w2 ^ (2 * t)) + C 2 * (C (2 * t + 1 : ℚ) * ((1 + X) *
+        ((1 + X + C ε) * w2 ^ (2 * t))) -
+          d⁄dX (X * ((1 + X) * ((1 + X + C ε) * w2 ^ (2 * t))))))) :
+    2 ^ (2 * t - 1) * (2 * t - 1).factorial * (2 ^ (6 * t - 5) *
+      coeff (2 * t) (R * binomialSeries ℚ ((i : ℚ) - 2 * t - 1) * w2 ^ (2 * t + 1))) =
+    2 ^ (6 * t - 4) * ((Dp t i : ℚ) + ε * (Dm t i : ℚ)) := by
+  rw [← rhs_identity t ht _ ε _ _ R hR, Dp, Dm]
+  push_cast
+  rw [prod_dp t ht, prod_dm t ht, show (i : ℚ) - 2 * t - 1 + 1 = i - 2 * t by ring,
+    show (2 : ℚ) ^ (2 * t) = 2 ^ (2 * t - 1) * 2 by rw [← pow_succ]; congr 1; omega,
+    show (2 : ℚ) ^ (6 * t - 4) = 2 ^ (6 * t - 5) * 2 by rw [← pow_succ]; congr 1; omega]
+  ring
+
+/-- **D2, bound weights:** `∑_j v_j K_j(i) = 2^{6t−4} (D₊(i) + D₋(i))`. -/
+theorem sum_rv (t i : ℕ) (ht : 1 ≤ t) (hi : i ≤ 6 * t - 2) :
+    ∑ j ∈ range (6 * t - 2 + 1), rv t j * (QCode.RainsGeneral.kgen (6 * t - 2) i).coeff j =
+      2 ^ (6 * t - 4) * (Dp t i + Dm t i) := by
+  have h := sum_weight_kgen t (6 * t - 2) i (by omega) (rv t) (Pb t)
+    (fun j hj => rv_zero t j ht hj) (fun r hr => v_coeff t r ht hr)
+  rw [show Pb t * E t * ((1 + C (3 : ℚ) * X) ^ (6 * t - 2 - i) * (1 - X) ^ i) =
+      (C (t : ℚ) + C (5 * (t : ℚ) - 3) * X + C (t : ℚ) * X ^ 2 + C (3 - 3 * (t : ℚ)) * X ^ 3) *
+        ((1 - X ^ 2) ^ (2 * t + 1))⁻¹ * (1 + C 3 * X) ^ (6 * t - 2 - i) * (1 - X) ^ i by
+      rw [Pb, E]; ring, coeff_lhs_eq t ht i hi] at h
+  have hc : (C (t : ℚ) * d4 ^ 3 - C (5 * (t : ℚ) - 3) * X * d4 ^ 2 + C (t : ℚ) * X ^ 2 * d4 -
+      C (3 - 3 * (t : ℚ)) * X ^ 3) = C (64 * t : ℚ) + C (64 * t + 48 : ℚ) * X +
+        C (72 - 8 * t : ℚ) * X ^ 2 + C (24 - 12 * t : ℚ) * X ^ 3 := by
+    simp only [d4, map_sub, map_add, map_mul, map_natCast, map_ofNat]; ring
+  rw [hc, kernel_step t i ht 1 _ (hR_plus t ht), one_mul] at h
+  exact_mod_cast h
+
+/-- **D2, shadow weights:** `∑_j u_j K_j(i) = 2^{6t−4} (D₊(i) − D₋(i))`. -/
+theorem sum_ru (t i : ℕ) (ht : 1 ≤ t) (hi : i ≤ 6 * t - 2) :
+    ∑ j ∈ range (6 * t - 2 + 1), ru t j * (QCode.RainsGeneral.kgen (6 * t - 2) i).coeff j =
+      2 ^ (6 * t - 4) * (Dp t i - Dm t i) := by
+  have h := sum_weight_kgen t (6 * t - 2) i (by omega) (ru t) (Pu t)
+    (fun j hj => ru_zero t j ht hj) (fun r hr => u_coeff t r ht hr)
+  rw [show Pu t * E t * ((1 + C (3 : ℚ) * X) ^ (6 * t - 2 - i) * (1 - X) ^ i) =
+      (C 0 + C (3 * (t : ℚ) - 3) * X + C (2 * (t : ℚ)) * X ^ 2 + C (3 - 9 * (t : ℚ)) * X ^ 3) *
+        ((1 - X ^ 2) ^ (2 * t + 1))⁻¹ * (1 + C 3 * X) ^ (6 * t - 2 - i) * (1 - X) ^ i by
+      rw [Pu, E]; ring, coeff_lhs_eq t ht i hi] at h
+  have hc : (C 0 * d4 ^ 3 - C (3 * (t : ℚ) - 3) * X * d4 ^ 2 + C (2 * (t : ℚ)) * X ^ 2 * d4 -
+      C (3 - 9 * (t : ℚ)) * X ^ 3) = C (48 - 48 * t : ℚ) * X + C (72 - 64 * t : ℚ) * X ^ 2 +
+        C (24 - 12 * t : ℚ) * X ^ 3 := by
+    simp only [d4, map_sub, map_mul, map_natCast, map_ofNat, map_zero]; ring
+  rw [hc, kernel_step t i ht (-1) _ (hR_minus t ht)] at h
+  have h' : ((2 ^ (6 * t - 4) * (Dp t i - Dm t i) : ℤ) : ℚ) =
+      2 ^ (6 * t - 4) * ((Dp t i : ℚ) + -1 * (Dm t i : ℚ)) := by push_cast; ring
+  rw [← h'] at h
+  exact_mod_cast h
+
 end RainsFinal
