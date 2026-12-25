@@ -203,45 +203,23 @@ private theorem mod_two_eq_choose_zmod8 (c : ℕ) :
     have hstep :
         (((c + 1) % 2 : ℕ) : ZMod 8) - ((c % 2 : ℕ) : ZMod 8) =
           1 - 2 * (c : ZMod 8) + 4 * (c.choose 2 : ZMod 8) := by
-      have h4 : (4 : ZMod 8) * (c.choose 2 : ZMod 8) = 2 * ((c * (c - 1) : ℕ) : ZMod 8) := by
-        have hnat : 4 * c.choose 2 = 2 * (c * (c - 1)) := by
+      have h4 : (4 : ZMod 8) * c.choose 2 = 2 * (c * (c + 1) - 2 * c) := by
+        have hnat : 4 * c.choose 2 + 4 * c = 2 * (c * (c + 1)) := by
           have h2 := two_mul_choose_two c
-          omega
-        exact_mod_cast congrArg (Nat.cast : ℕ → ZMod 8) hnat
-      rw [h4]
-      rcases Nat.even_or_odd c with ⟨k, rfl⟩ | ⟨k, rfl⟩
-      · have hmod1 : (k + k) % 2 = 0 := by omega
-        have hmod2 : (k + k + 1) % 2 = 1 := by omega
-        rw [hmod1, hmod2]
-        cases k with
-        | zero => simp
-        | succ j =>
-          have hmul : (j + 1 + (j + 1)) * (j + 1 + (j + 1) - 1) =
-              4 * j * (j + 1) + 2 * (j + 1) := by
-            have : j + 1 + (j + 1) - 1 = 2 * j + 1 := by omega
-            rw [this]
-            ring
-          rw [hmul]
-          push_cast
-          have h8 : (8 : ZMod 8) = 0 := by decide
-          calc (1 : ZMod 8) - 0 = 1 + 8 * ((j : ZMod 8) * ((j : ZMod 8) + 1)) := by
-                  rw [h8, zero_mul, add_zero, sub_zero]
-            _ = 1 - 2 * ((j : ZMod 8) + 1 + ((j : ZMod 8) + 1)) +
-                  2 * (4 * (j : ZMod 8) * ((j : ZMod 8) + 1) + 2 * ((j : ZMod 8) + 1)) := by ring
-      · have hmod1 : (2 * k + 1) % 2 = 1 := by omega
-        have hmod2 : (2 * k + 1 + 1) % 2 = 0 := by omega
-        rw [hmod1, hmod2]
-        have hmul : (2 * k + 1) * (2 * k + 1 - 1) = 4 * k * k + 2 * k := by
-          have : 2 * k + 1 - 1 = 2 * k := by omega
-          rw [this]
-          ring
-        rw [hmul]
-        push_cast
-        have h8 : (8 : ZMod 8) = 0 := by decide
-        calc (0 : ZMod 8) - 1 = -1 + 8 * ((k : ZMod 8) * (k : ZMod 8)) := by
-                rw [h8, zero_mul, add_zero, zero_sub]
-          _ = 1 - 2 * (2 * (k : ZMod 8) + 1) +
-                2 * (4 * (k : ZMod 8) * (k : ZMod 8) + 2 * (k : ZMod 8)) := by ring
+          rcases c with _ | c
+          · rfl
+          · rw [Nat.add_sub_cancel] at h2
+            linarith
+        have := congrArg (Nat.cast : ℕ → ZMod 8) hnat
+        push_cast at this
+        linear_combination this
+      -- both sides depend on `c` modulo `8`
+      have hval : ∀ n : ℕ, n % 2 = (n : ZMod 8).val % 2 := fun n => by
+        rw [ZMod.val_natCast, Nat.mod_mod_of_dvd n (by norm_num)]
+      rw [h4, hval c, hval (c + 1), Nat.cast_succ]
+      generalize (c : ZMod 8) = x
+      revert x
+      decide
     have hch2 : ((c + 1).choose 2 : ZMod 8) = (c : ZMod 8) + (c.choose 2 : ZMod 8) := by
       have : (c + 1).choose 2 = c + c.choose 2 := by
         simpa [Nat.choose_one_right] using Nat.choose_succ_succ c 1
