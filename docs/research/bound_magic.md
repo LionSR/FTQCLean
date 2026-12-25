@@ -65,7 +65,12 @@ Equivalently `tr(Π_4 (α ⊗ γ ⊗ ρ ⊗ W)) ≥ 0` for every stabilizer witn
   then `τ = ∑_{k,l} a_k r_l |k + l + k₀⟩⟨k + l + k₀|` in the eigenbasis of `S`, where `a`, `r`
   are the syndrome distributions of the other two states: a mixture of stabilizer states. So the
   conjecture holds when one factor is a stabilizer state.
-* Numerics: seesaw over pure `α, γ, ρ` against the LP witness of `STAB_n`: `n = 3`, 120 runs;
+* `n = 2`: settled, because entanglement-breaking Pauli channels are PPT and `B_2 = STAB_2`
+  (finite check below); no separate computation needed.
+* The one-factor case extends by trilinearity from a pure stabilizer state to any element of
+  `STAB_n` (in particular any state diagonal in a stabilizer basis).
+* Numerics: seesaw over pure `α, γ, ρ` against the LP witness of `STAB_n`: `n = 3`, 120 runs
+  from random starts and 25 from perturbed `T^{⊗3}`, `H^{⊗3}`, `CCZ`, `φ_+` starts;
   `n = 4`, 20 runs; plus all triples from `{T^{⊗n}, H^{⊗n}, CCZ, W, φ_+}` for `n = 3, 4`. No
   violation found. Consistent with KEK's numerical evidence; no proof and no counterexample.
 
