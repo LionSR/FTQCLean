@@ -14,6 +14,9 @@ Restrictions shared by the rows below:
 * FGL Theorem 1 is about universal computation. The rows here cover memory, CNOT circuits and
   transversal measurements. Universal gates and the preparation of ancilla states are not covered.
 
+[quantum_expander_codes.md](quantum_expander_codes.md) goes through LTZ and FGL statement by
+statement and says which steps need the stronger expansion.
+
 ## Gallager, *Low-Density Parity-Check Codes* (1963), Chapter 2
 
 | Item | Status | Lean |

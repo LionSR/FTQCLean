@@ -1,0 +1,107 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\providecommand{\gapnote}[2]{}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Local corrections to two papers on quantum expander codes}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{open}
+
+\section{Scope}
+
+We compared two papers with the library; see \texttt{docs/coverage/quantum\_expander\_codes.md}:
+\begin{itemize}
+\item A.~Leverrier, J.-P.~Tillich and G.~Z\'emor, \emph{Quantum expander codes}, arXiv:1504.00822;
+\item O.~Fawzi, A.~Grospellier and A.~Leverrier, \emph{Constant overhead quantum fault-tolerance with
+  quantum expander codes}, arXiv:1808.03821v1.
+\end{itemize}
+The points below were found by hand. None is refuted in Lean, and none affects the main theorem of a
+paper. The proof of one corollary of the first paper has a gap; we give a repair with a smaller radius.
+
+\section{Leverrier, Tillich, Z\'emor: the weight in Lemma 8}
+
+A critical generator has \(\Delta_B\) qubits in \(A^2\) and \(\Delta_A\) in \(B^2\). The proof divides
+them into \(x_a,\bar x_a,\chi_a\) and \(x_b,\bar x_b,\chi_b\), where \(x_a\cup x_b\) is in error and
+\(\bar x_a\cup\bar x_b\) is not. It uses the fractions
+\[
+  x=\frac{|x_a|}{\Delta_B},\quad z=\frac{|\chi_a|}{\Delta_B},\quad \bar x=1-x-z,\qquad
+  y=\frac{|x_b|}{\Delta_A},\quad t=\frac{|\chi_b|}{\Delta_A},\quad \bar y=1-y-t .
+\]
+The second part of the lemma says that the flip \(e_1\) does not raise the reduced weight:
+\(w_R(e+e_1)\le w_R(e)\). In case~4 the proof flips \(\bar x_a\cup\bar x_b\) or the equivalent set
+\(x_a\cup x_b\cup\chi_a\cup\chi_b\), and bounds the weight by \(|e|-(x+y)+(z+t)\), ``as in case 3''.
+But \(x,z\) and \(y,t\) are fractions of different numbers. The bound on the Hamming weight is
+\[
+  |e|+(z-x)\Delta_B+(t-y)\Delta_A .
+\]
+In case~3 we have \(x>\bar x\) and \(y>\bar y\), so \(x>1/3>z\) and \(y>1/3>t\), and both terms are
+negative. In case~4 only \(x+y>2/3>z+t\) is known. This is enough if \(\Delta_A=\Delta_B\), and not
+otherwise.
+
+\paragraph{Example.} Let \(\Delta_A=4\), \(\Delta_B=11\), and let \(x_a,\bar x_a,\chi_a\) have
+\(0,8,3\) elements and \(x_b,\bar x_b,\chi_b\) have \(3,0,1\). All conditions of case~4 hold. The
+lower bounds of the proof are \(\partial\ge15\) and \(\bar\partial\ge16\). If they are attained, the
+proof chooses the flip for \(\bar\partial\), and the bound on the weight is \(|e|-3+4=|e|+1\). The flip
+of \(x_b\) is also good here, so this example does not refute the lemma.
+
+\paragraph{Consequences.} Lemma~10 and the decoding theorem use only the first part of Lemma~8,
+\(|\sigma(e)|-|\sigma(e+e_1)|\ge|e_1|/3\), and are not affected. Corollary~9 (robustness) uses the
+second part. So for \(\Delta_A\ne\Delta_B\) its proof has a gap.
+
+\paragraph{Repair.} Let \(\Delta_A\le\Delta_B\). Use the weight of the second paper,
+\(\|e\|=|e\cap A^2|/\Delta_B+|e\cap B^2|/\Delta_A\), and choose \(e\) with the least \(\|e\|\) in its
+coset. Then \(x+y\le1\). We show that \(x_a\cup x_b\) or \(\bar x_a\cup\bar x_b\) is a flip \(e_1\ne0\)
+that lowers the syndrome weight by at least \(|e_1|/3\).
+
+Put \(a=z+1/(3\Delta_B)\) and \(b=t+1/(3\Delta_A)\), so \(a,b\le1/3\), and \(X=x+\bar x=1-z\),
+\(Y=y+\bar y=1-t\), so \(a\le X/2\) and \(b\le Y/2\). By the bounds of the paper the first flip is
+good if \(x\bar y+\bar xy\ge bx+ay\), and the second if \(x\bar y+\bar xy\ge b\bar x+a\bar y\). Write
+\(x=X/2+u\), \(y=Y/2+v\). If both inequalities fail, then
+\[
+  \tfrac12XY-2uv<\tfrac12(bX+aY)-|bu+av| .
+\]
+For \(uv\le0\) this contradicts \(bX+aY\le XY\). For \(uv>0\) let \(u,v>0\); the other case is the same.
+The difference \(\tfrac12XY-2uv-\tfrac12(bX+aY)+bu+av\) is affine in \(u\) and in \(v\), and it is
+nonnegative at the four corners of \([0,X/2]\times[0,Y/2]\), a contradiction. The set
+\(x_a\cup x_b\) is not empty for a critical generator, and \(\bar x_a\cup\bar x_b\) is not empty since
+\(x+y\le1<4/3<X+Y\).
+
+The first flip lowers \(\|e\|\). If it is not good, then \(x+y>2/3\) by case~1. The second flip is
+equivalent to \(x_a\cup x_b\cup\chi_a\cup\chi_b\), which changes \(\|e\|\) by at most
+\((z+t)-(x+y)<0\). So the least \(\|\cdot\|\) in the coset does not grow, and the proof of Corollary~9
+applies as long as the Hamming weight of the representative is in the range of the expansion. Since
+\(|e|\le\Delta_B\|e\|\) and \(\|e\|\le w_R(e)/\Delta_A\), this holds for
+\[
+  w_R(e)<\frac{\Delta_A}{\Delta_B}\min(\gamma_An_A,\gamma_Bn_B),
+\]
+and then \(|\sigma(e)|\ge w_R(e)/3\). The lemma on the two flips was also checked by enumeration for
+\(\Delta_A\le\Delta_B\le14\). The library has robustness for a stronger expansion:
+\leanid{SingleShot.robust} with \leanid{HGPSSF.key40}.
+
+\section{Leverrier, Tillich, Z\'emor: misprints in the proof of Lemma 8}
+
+\begin{enumerate}
+\item The bounds before the four cases should read \(3z\Delta_B\le\Delta_B-1\) and
+  \(3t\Delta_A\le\Delta_A-1\). The print has \(3\Delta_B-1\) and \(3\Delta_A-1\). The integers are
+  \(z\Delta_B\) and \(t\Delta_A\).
+\item The formal equality in case~4 should be
+  \((1-z)(1-t)-t(1-z)-z(1-t)=3(\tfrac23-z)(\tfrac23-t)-\tfrac13\). The print has \(z(1-z)\) and
+  \(t(1-t)\) on the left. The next line uses the right form.
+\end{enumerate}
+
+\section{Fawzi, Grospellier, Leverrier: the proof of Theorem 13}
+
+\begin{enumerate}
+\item The function \(n\mapsto n\,h(k/n)\), with the binary entropy \(h\), is increasing for \(n\ge k\),
+  not decreasing. The bound that follows needs that it is increasing, since
+  \(n=d_B|W|\le d_Bc_0|T|\).
+\item The conditional probability of \(S\subseteq E_{\mathrm{ls}}\) is at most, not equal to, twice the
+  joint probability. The library bounds the joint probability
+  (\leanid{HGPSSF.hgp_residual_localStochastic}).
+\end{enumerate}
+
+\end{document}
