@@ -636,7 +636,7 @@ step and positions of period 2.
 | 3 | none | ≤ 14 | 16384 | 0 | 0 | 11 (the full run) |
 | 2 | s = 6, R = 4 | 12 | 4096 | 37 | 0 | 16 (the full run) |
 | 2 | s = 10, R = 8 | 12 | 4096 | 0 | 0 | 24 (the full run) |
-| 3 | s = 8, R = 6 | 12 | 4096 | 0 | 0 | see below |
+| 3 | s = 8, R = 6 | 12 | 4096 | 0 | 0 | 16 (101111111110) |
 | 3 | s = 16, R = 12 | 12 | 4096 | 0 | 0 | 9 (the far runs alone; no centre set is slower) |
 
 **The 37 P2 events are ghost transients, not lock seeds.** Example 111001111010 (v = 2, s = 6,
