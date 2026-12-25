@@ -361,3 +361,43 @@ with a vacuum. This is an extra hypothesis if Mathlib has none.
   without change.
 * **No-go** if `ForcedTrace` turns out to depend on the ket structure beyond its last step
   (`nsq`, the factor 3). Then the two-sided rewrite costs more than estimated.
+
+## 6. Lean status
+
+The theorem is proved in Lean as `noncommuting_bath_memory`
+(`FTQCLean/FT/Sweep/NoncommutingBathMemory.lean`), with the standard axioms only. It has no
+realization hypothesis: the decoupled vacuum is realized on the words of the circuit by unitaries on a
+finite-dimensional space (`exists_realization`, from `VacuumRealization.lean`).
+
+Differences from the paper proof above:
+
+* **The constant in (Q) is `160`, not `96`.** Lean does not use the Feynman–Vernon form of
+  Lemma 1. It bounds the exponent of the vacuum kernel at each ordered pair directly
+  (`pairExp`, `norm_pairExp_le`: at most `5/2 |⟨f_l, f_m⟩|`). Then `|u_e| ≤ 5/2 · gsum e`,
+  `|E_e| ≤ 5 · gsum e`, and the 16 sign patterns give `‖ĉ‖₁ ≤ 80 · gsum e`, where `gsum e` sums
+  `|⟨f_l, f_m⟩|` over the ordered pairs of ends of `e`. The edges at a location then have total
+  weight at most `160 ∑_m |⟨f_l, f_m⟩|`.
+* **The physical state** is `ncBathState`: the circuit `symKraus` with the periods
+  `e^{-iθ} W(∑_s z_s f_(t,s))` in the bath algebra, traced against the quasi-free state.
+  Histories are a theorem (`ncBathState_eq_mean`), not a definition.
+* **The rate condition** is `((1 + q_v e^{q_v²}) (1 + q)²)^(boxRatio³) − 1 ≤ e^{−A}`, that is
+  `(1 + P)^(boxRatio³) − 1 ≤ e^{−A}`. From it `q, q_v ≤ 1` follow.
+
+Map of the lemmas:
+
+| paper | Lean |
+|---|---|
+| Lemma 1, Remark 1 | `vacKernel_canon` (`CanonWords.lean`) |
+| Lemma 2 | `bathState_eq_mean` (`ThermalSplit.lean`), `ncBathState_eq_mean` |
+| Lemma 3 | `vacKernel_edges`, `norm_edgeExp_le` (`PairKernel.lean`), `charBounded_edge` |
+| Lemma 4 | `Yterm`, `Yterm_mem` (`TwoSidedBath.lean`), `histPaths_total` |
+| Lemma 5 | `traceNorm_corrPairs_le` (`HistoryBound.lean`), `traceNorm_charPairs_le` |
+| Lemma 6 | `charBounded_cover` (`CharKernel.lean`, from `CoverWeights.sum_cover_le`) |
+| Lemma 7 | `traceNorm_cover_le` (`TwoSidedBath.lean`, from `UnionCover.norm_sum_cover_le`) |
+| Lemmas 8–9 | `traceDistance_vacState_le` (`FixedFieldBath.lean`, from `traceDistance_twoSided_le`) |
+| conclusion | `field_state_memory_mean` (`BathMean.lean`), `noncommuting_bath_memory` |
+
+**Not done.** No Weyl system with Weyl operators that do not commute is constructed in the library.
+A twisted group algebra with a linear functional would give one, but it is not built here.
+`QuasiFree` asks for a linear functional only. The theorem holds for every Weyl system and
+quasi-free state. A trivial algebra does not satisfy the hypotheses, because `ω(W f) ≠ 0`.
