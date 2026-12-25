@@ -11,13 +11,13 @@ import FTQCLean.FT.Magic133Det.Selection
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, §13.3 (Lemma 13.5 for a code
 without transversal Clifford gates) and §13.1.3. As in `FTQCLean.FT.Magic133Det.Selection`, two
 ancilla pairs are prepared, the encoded Bell pair `|Φ̄⟩` and `(I ⊗ Ū)|Φ̄⟩`, and for the cat value
-`a = 1` they are exchanged by transversal swaps. Here the pair that is not teleported through
-(the spare) is not reset by a gate on the whole pair: every qubit `q` of the spare receives a
-one-qubit gate `W a q` selected by the cat value, and is then read out. The spare is
-`(I ⊗ Ū)|Φ̄⟩` for `a = 0` and `|Φ̄⟩` for `a = 1`; when the gates `W 0`, `W 1` are chosen so that
-the two states give every record with amplitudes of the same modulus
-(`Magic133Det.exists_readoutBasis`), the record carries no information on the cat value, and the
-quotient of the two amplitudes is a phase, removed by the phase location of the correction.
+`a = 1` they are exchanged by transversal swaps. Every qubit `q` of the pair that is not
+teleported through (the spare) receives a one-qubit gate `W a q` selected by the cat value, and
+is then read out. The spare is `(I ⊗ Ū)|Φ̄⟩` for `a = 0` and `|Φ̄⟩` for `a = 1`; when the gates
+`W 0`, `W 1` are chosen so that the two states give every record with amplitudes of the same
+modulus (`Magic133Det.exists_readoutBasis`), the record carries no information on the cat value,
+and the quotient of the two amplitudes is a phase, removed by the phase location of the
+correction.
 
 Every location of the selection acts on at most two qubits: a swap on the two copies of an
 ancilla qubit, a readout gate on one qubit of the spare.
@@ -144,8 +144,21 @@ theorem prodML_spareSite_mulVec_pairVec (W : Fin 2 × ι → Matrix F2 F2 ℂ)
 theorem prodML_rselGate_mulVec_pairVec (W : ZMod 2 → Fin 2 × ι → Matrix F2 F2 ℂ) (a : ZMod 2)
     (Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ) :
     prodML (Fin 2 × ι) (Op4 ι) (fun q => rselGate W (Sum.inl q) a) *ᵥ pairVec Γ₀ Γ₁ =
-      if a = 0 then pairVec Γ₀ Γ₁ else pairVec Γ₁ Γ₀ :=
-  prodML_selGate_mulVec_pairVec 1 a Γ₀ Γ₁
+      if a = 0 then pairVec Γ₀ Γ₁ else pairVec Γ₁ Γ₀ := by
+  split_ifs with ha
+  · have h : (fun q => rselGate W (Sum.inl q) a) = fun _ => (1 : Op4 ι) :=
+      funext fun q => by simp [rselGate, ha]
+    rw [h, prodML_eq_list_prod, List.map_const', List.prod_replicate, one_pow,
+      Matrix.one_mulVec]
+  · have h : (fun q => rselGate W (Sum.inl q) a) =
+        fun q => if q ∈ (univ : Finset (Fin 2 × ι)) then swapPairs q else 1 := by
+      funext q
+      simp [rselGate, ha]
+    rw [h, prodML_swapPairs_mulVec]
+    funext u
+    simp only [pairVec, exch, mem_univ, ite_true]
+    rw [mul_comm]
+    rfl
 
 /-- **The fault-free selection**: the selected ancilla is the required one, with the amplitude
 of the record `b` in the spare pair after its gates: the spare is the ancilla of `Ū` for

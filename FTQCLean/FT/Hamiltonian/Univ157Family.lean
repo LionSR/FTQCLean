@@ -3,10 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.DistFactor
 import FTQCLean.FT.Hamiltonian.Listing
-import FTQCLean.FT.Hamiltonian.MagicCausal
-import FTQCLean.FT.Tower.CoherentFeedForwardTower
+import FTQCLean.FT.Noise.HamiltonianFeedForward
 
 /-!
 # Families of fault-path operators of a circuit with classical feed-forward
@@ -23,20 +21,22 @@ The family with feed-forward does not determine by itself the operators of the r
 not decoded, and the good part of one record is normalized only together with the other records.
 The hypotheses are therefore asked for every controller that reads the record through a causal map
 `g` (`QHam.IsCausalMap`), the identity for the circuit itself; the map that freezes a part of the
-record is another example. The Hamiltonian models of Definition 15.2 with feed-forward satisfy
-them (`QHam.FFHamModel.isFFFaultFamily_fam`).
+record is another example. The Hamiltonian noise of Definition 15.2 with feed-forward satisfies
+them, for integrable terms and for any dynamics of the bath
+(`HamNoise.HamModel.IsRegular.isFFFaultFamily`, `HamNoise.HamModel.isFFFaultFamily_bathEvolution`).
 
 ## Main definitions
 
 * `QHam.glueL`: a family of operators glued along a function of the configuration.
 * `QHam.ffFam`: the fault-path operator with feed-forward of a family.
 * `QHam.IsFFFaultFamily`: locally bounded families of fault-path operators of a level.
-* `QHam.FFHamModel.fam`: the family of a Hamiltonian model with feed-forward.
+* `HamNoise.HamModel.fam`, `HamNoise.HamModel.bathFam`: the family of a Hamiltonian model with
+  feed-forward, and the same for any dynamics of the bath.
 
 ## Main statements
 
-* `QHam.FFHamModel.isFFFaultFamily_fam`: **Lemma 15.6 with feed-forward**: a Hamiltonian model
-  gives such a family.
+* `HamNoise.HamModel.IsRegular.isFFFaultFamily`, `HamNoise.HamModel.isFFFaultFamily_bathEvolution`:
+  **Lemma 15.6 with feed-forward**: a Hamiltonian model gives such a family.
 * `QHam.outDistQ_dec_ffFam`: causality of the decoded record.
 * `QHam.exists_qlawW_factor`: on good fault paths the law of every record factors through the
   ideal law of the consumer of the magic states, if the Gram forms of the good fault runs do
@@ -135,15 +135,20 @@ theorem regI_apply (L : Type) {Q : Type} [Fintype L] [DecidableEq L] [Fintype Q]
   ext p
   simp [regI, tensV_apply]
 
+/-- On a normalized register the state has the norm of the state of the bath. -/
+theorem norm_vec_zero_of_normalized (L : Type) {Q : Type} [Fintype L] [DecidableEq L] [Fintype Q]
+    [DecidableEq Q] {φ : (Q → F2) → ℂ} (hφ : ∑ y, ‖φ y‖ ^ 2 = 1) (h₀ : H) :
+    ‖vec (0 : L → Bool) φ h₀‖ = ‖h₀‖ := by
+  have h1 := QRead.norm_vec_zero (L := L) φ h₀
+  rw [hφ, one_mul] at h1
+  exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h1
+
 /-- The register `φ` with a state of the bath, on a normalized register, has norm at most one. -/
 theorem norm_regI_le (L : Type) {Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
     {φ : (Q → F2) → ℂ} (hφ : ∑ y, ‖φ y‖ ^ 2 = 1) :
     ‖(regI L φ : H →L[ℂ] StateSp (Cfg L Q) H)‖ ≤ 1 := by
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun h₀ => ?_
-  have h1 := QRead.norm_vec_zero (L := L) φ h₀
-  rw [hφ, one_mul] at h1
-  rw [regI_apply, one_mul]
-  exact ((pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h1).le
+  rw [regI_apply, one_mul, norm_vec_zero_of_normalized L hφ]
 
 section Comp
 
@@ -186,76 +191,120 @@ theorem isLocallyBounded_ffFam_comp_regI (hV : ∀ Φ Ψ p, V Φ Ψ p =
 
 end Comp
 
-variable [CompleteSpace H]
+end Ham
 
-/-- **The evolution of a model with feed-forward preserves the norm** of a normalized state. -/
-theorem norm_evolution_eq_one {lv : ILevel A} {r : ℕ} (Mh : FFHamModel lv H r)
-    {Ψ : StateSp (Cfg lv.B.L lv.B.Q) H} (hΨ : ‖Ψ‖ = 1) : ‖Mh.evolution Ψ‖ = 1 := by
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · have h0 : Ψ = 0 := PiLp.ext fun _ => Subsingleton.elim _ _
-    rw [h0, norm_zero] at hΨ
-    exact absurd hΨ zero_ne_one
-  · rw [ContinuousLinearMap.norm_map_of_mem_unitary Mh.evolution_mem_unitary, hΨ]
+end QHam
+
+namespace HamNoise.HamModel
+
+open QHam QCoh CSSTower CoherentTower NonMarkovianModel NonMarkovianLimit MTower
+
+variable {Out : Type} {A : FCircuit Out} {lv : ILevel A} {H : Type*} [NormedAddCommGroup H]
+  [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ} (M : HamModel (levelData lv) H r)
 
 /-- **The fault-path operators of a Hamiltonian model with feed-forward**, one family for every
 record, on the initial states of the bath and with the register `φ`. -/
-noncomputable def FFHamModel.fam {lv : ILevel A} {r : ℕ} (M : FFHamModel lv H r)
-    (φ : (lv.B.Q → F2) → ℂ) (κ : A.C.L → Bool) (Φ : Finset lv.B.L) :
+noncomputable def fam (φ : (lv.B.Q → F2) → ℂ) (κ : A.C.L → Bool) (Φ : Finset lv.B.L) :
     H →L[ℂ] StateSp (Cfg lv.B.L lv.B.Q) H :=
   (M.slice κ).W Φ ∘L regI lv.B.L φ
 
+/-- **The same family when the bath evolves by itself by the operators `U s`**
+(`HamNoise.HamModel.bathW`). -/
+noncomputable def bathFam (U : ℝ → H →L[ℂ] H) (φ : (lv.B.Q → F2) → ℂ) (κ : A.C.L → Bool)
+    (Φ : Finset lv.B.L) : H →L[ℂ] StateSp (Cfg lv.B.L lv.B.Q) H :=
+  (M.slice κ).bathW U Φ ∘L regI lv.B.L φ
+
+variable {M} {g : (A.C.L → Bool) → A.C.L → Bool} {U : ℝ → H →L[ℂ] H}
+
 /-- The fault-path operators of the model read through a causal map `g` act at a configuration as
 those of the model at the record `g κ`, where `κ` is the decoded record. -/
-theorem FFHamModel.W_withCtrl_apply {lv : ILevel A} (hg : IGood A lv) {r : ℕ}
-    (M : FFHamModel lv H r) {g : (A.C.L → Bool) → A.C.L → Bool} (hc : IsCausalMap A g)
+theorem IsRegular.W_withCtrl_apply (hM : M.IsRegular) (hg : IGood A lv) (hc : IsCausalMap A g)
     (Φ : Finset lv.B.L) (Ψ : StateSp (Cfg lv.B.L lv.B.Q) H) (p : Cfg lv.B.L lv.B.Q) :
     (M.withCtrl g hc).W Φ Ψ p =
       (M.slice (g ((lv.withCtrl g).dec (regRec lv.B.prog p.1)))).W Φ Ψ p := by
   rw [← M.slice_withCtrl hc]
-  exact (M.withCtrl g hc).W_apply (igood_withCtrl hg hc) Φ Ψ p
+  exact (hM.withCtrl hc).W_apply (igood_withCtrl hg hc) Φ Ψ p
+
+/-- The same for any dynamics of the bath. -/
+theorem bathW_withCtrl_apply (hM : (M.interactionPicture U).IsRegular) (hg : IGood A lv)
+    (hc : IsCausalMap A g) (Φ : Finset lv.B.L) (Ψ : StateSp (Cfg lv.B.L lv.B.Q) H)
+    (p : Cfg lv.B.L lv.B.Q) :
+    (M.withCtrl g hc).bathW U Φ Ψ p =
+      (M.slice (g ((lv.withCtrl g).dec (regRec lv.B.prog p.1)))).bathW U Φ Ψ p := by
+  rw [← M.slice_withCtrl hc]
+  exact bathW_apply (M := M.withCtrl g hc) (hM.withCtrl hc) (igood_withCtrl hg hc) Φ Ψ p
 
 /-- The total operator with feed-forward of the family of a model is its evolution. -/
-theorem FFHamModel.sum_ffFam_fam {lv : ILevel A} (hg : IGood A lv) {r : ℕ} (M : FFHamModel lv H r)
-    (φ : (lv.B.Q → F2) → ℂ) {g : (A.C.L → Bool) → A.C.L → Bool} (hc : IsCausalMap A g) (h₀ : H) :
+theorem IsRegular.sum_ffFam_fam (hM : M.IsRegular) (hg : IGood A lv) (φ : (lv.B.Q → F2) → ℂ)
+    (hc : IsCausalMap A g) (h₀ : H) :
     (∑ Φ, ffFam lv g (M.fam φ) Φ) h₀ = (M.withCtrl g hc).evolution (vec 0 φ h₀) := by
   rw [← (M.withCtrl g hc).sum_W]
-  exact sum_ffFam_comp_regI (U := fun κ => (M.slice κ).W) (M.W_withCtrl_apply hg hc) φ h₀
+  exact sum_ffFam_comp_regI (U := fun κ => (M.slice κ).W) (hM.W_withCtrl_apply hg hc) φ h₀
 
 /-- The total operator of the family of a model, read by the controller of the level, is its
 evolution. -/
-theorem FFHamModel.sum_ffFam_fam_id {lv : ILevel A} (hg : IGood A lv) {r : ℕ}
-    (M : FFHamModel lv H r) (φ : (lv.B.Q → F2) → ℂ) (h₀ : H) :
-    (∑ Φ, ffFam lv id (M.fam φ) Φ) h₀ = M.evolution (vec 0 φ h₀) := by
-  have h := M.sum_ffFam_fam hg φ isCausalMap_id h₀
+theorem IsRegular.sum_ffFam_fam_id (hM : M.IsRegular) (hg : IGood A lv) (φ : (lv.B.Q → F2) → ℂ)
+    (h₀ : H) : (∑ Φ, ffFam lv id (M.fam φ) Φ) h₀ = M.evolution (vec 0 φ h₀) := by
+  have h := hM.sum_ffFam_fam hg φ isCausalMap_id h₀
   rwa [M.withCtrl_id] at h
 
-/-- **A Hamiltonian model with feed-forward gives a locally bounded family** (Lemma 15.6): with
-coupling terms of norm at most `η` and a normalized register `φ`, the rate of a location is `η`
-times the number of coupling terms there. -/
-theorem FFHamModel.isFFFaultFamily_fam_locCount {lv : ILevel A} (hg : IGood A lv) {r : ℕ}
-    (M : FFHamModel lv H r) {φ : (lv.B.Q → F2) → ℂ} (hφ : ∑ y, ‖φ y‖ ^ 2 = 1) {η : ℝ}
+/-- The total operator with feed-forward of the family is the evolution, for any dynamics of the
+bath. -/
+theorem sum_ffFam_bathFam (hM : (M.interactionPicture U).IsRegular) (hg : IGood A lv)
+    (φ : (lv.B.Q → F2) → ℂ) (hc : IsCausalMap A g) (h₀ : H) :
+    (∑ Φ, ffFam lv g (M.bathFam U φ) Φ) h₀ =
+      (M.withCtrl g hc).bathEvolution U (vec 0 φ h₀) := by
+  rw [← (M.withCtrl g hc).sum_bathW]
+  exact sum_ffFam_comp_regI (U := fun κ => (M.slice κ).bathW U) (bathW_withCtrl_apply hM hg hc)
+    φ h₀
+
+/-- **A Hamiltonian model with feed-forward gives a locally bounded family** (Lemma 15.6): for
+integrable terms, with coupling terms of norm at most `η` and a normalized register `φ`, the rate
+of a location is `η` times the number of coupling terms there. -/
+theorem IsRegular.isFFFaultFamily (hM : M.IsRegular) (hg : IGood A lv) {φ : (lv.B.Q → F2) → ℂ}
+    (hφ : ∑ y, ‖φ y‖ ^ 2 = 1) {η : ℝ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) :
     IsFFFaultFamily lv φ (M.fam φ) fun l => locCount M.cloc M.steps (some l) * η :=
   ⟨fun κ Φ h₀ => by
-    rw [FFHamModel.fam, ContinuousLinearMap.comp_apply, regI_apply]
-    exact HamModel.W_mem_runSpanF (M.slice κ) Φ φ h₀,
-  fun g hc => isLocallyBounded_ffFam_comp_regI (U := fun κ => (M.slice κ).W)
-    (M.W_withCtrl_apply hg hc) hφ ((M.withCtrl g hc).isLocallyBounded_W hη)⟩
+    rw [fam, ContinuousLinearMap.comp_apply, regI_apply]
+    exact (hM.slice κ).W_mem_runSpanF hη Φ φ h₀,
+  fun _ hc => isLocallyBounded_ffFam_comp_regI (U := fun κ => (M.slice κ).W)
+    (hM.W_withCtrl_apply hg hc) hφ ((hM.withCtrl hc).isLocallyBounded_W hη)⟩
 
-/-- **A Hamiltonian model with feed-forward gives a locally bounded family** (Lemma 15.6): with
-coupling terms of norm at most `η`, at most `m` of them at each location, and a normalized
-register `φ`, the rate is `m η`. -/
-theorem FFHamModel.isFFFaultFamily_fam {lv : ILevel A} (hg : IGood A lv) {r : ℕ}
-    (M : FFHamModel lv H r) {φ : (lv.B.Q → F2) → ℂ} (hφ : ∑ y, ‖φ y‖ ^ 2 = 1) {η : ℝ} {m : ℕ}
+/-- **The same for any dynamics of the bath**: for unitary operators `U s` as its evolution by
+itself, whatever its Hamiltonian, and a coupling integrable in its interaction picture. -/
+theorem isFFFaultFamily_bathEvolution (hU : ∀ s, U s ∈ unitary (H →L[ℂ] H))
+    (hM : (M.interactionPicture U).IsRegular) (hg : IGood A lv) {φ : (lv.B.Q → F2) → ℂ}
+    (hφ : ∑ y, ‖φ y‖ ^ 2 = 1) {η : ℝ}
+    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) :
+    IsFFFaultFamily lv φ (M.bathFam U φ) fun l => locCount M.cloc M.steps (some l) * η :=
+  ⟨fun κ Φ h₀ => by
+    rw [bathFam, ContinuousLinearMap.comp_apply, regI_apply]
+    exact bathW_mem_runSpanF (M := M.slice κ) hU (hM.slice κ) hη Φ φ h₀,
+  fun g hc => isLocallyBounded_ffFam_comp_regI (U := fun κ => (M.slice κ).bathW U)
+    (bathW_withCtrl_apply hM hg hc) hφ
+    (isLocallyBounded_bathW (M := M.withCtrl g hc) hU (hM.withCtrl hc) hη)⟩
+
+/-- The rate `m η` of a family of a model with at most `m` coupling terms of norm at most `η` at
+each location. -/
+theorem isFFFaultFamily_mul {φ : (lv.B.Q → F2) → ℂ}
+    {W : (A.C.L → Bool) → Finset lv.B.L → H →L[ℂ] StateSp (Cfg lv.B.L lv.B.Q) H} {η : ℝ} {m : ℕ}
+    (h : IsFFFaultFamily lv φ W fun l => locCount M.cloc M.steps (some l) * η)
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η)
-    (hm : ∀ l, locCount M.cloc M.steps (some l) ≤ m) :
-    IsFFFaultFamily lv φ (M.fam φ) fun _ => m * η := by
+    (hm : ∀ l, locCount M.cloc M.steps (some l) ≤ m) : IsFFFaultFamily lv φ W fun _ => m * η := by
   have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  have h := M.isFFFaultFamily_fam_locCount hg hφ hη
   exact ⟨h.mem, fun g hc => isLocallyBounded_of_le (h.bound g hc) (fun _ => by positivity)
     fun l => mul_le_mul_of_nonneg_right (by exact_mod_cast hm l) hη0⟩
 
-end Ham
+end HamNoise.HamModel
+
+namespace QHam
+
+open QCoh CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit MTower
+  QFF MInj DistillTower
+
+variable {Out : Type} {A : FCircuit Out} {H₀ : Type*} [NormedAddCommGroup H₀] [NormedSpace ℂ H₀]
+  {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 /-! ### The laws of the records -/
 

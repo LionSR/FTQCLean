@@ -9,9 +9,10 @@ import FTQCLean.FT.Magic133Det.TieRound
 # Theorem 13.3 with the magic ancilla prepared deterministically from prepared ancillas
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 13.3 (§13.3) with
-the deterministic clause of Lemma 13.5. This is the protocol of
-`FTQCLean.FT.Magic133Det.DetMagic` with the rounds of
-`FTQCLean.FT.Magic133Det.TieRound`: in every round of the measurement of the logical Clifford
+the deterministic clause of Lemma 13.5: the gadgets of `StabProtocol.Multi.Magic133.protocol`,
+except that `T_j` is teleported through a magic ancilla prepared, with the data of
+`FTQCLean.FT.Magic133Det.DetMagic`, by `2 t + 1` rounds of `FTQCLean.FT.Magic133Det.TieRound`
+interleaved with error correction. In every round of the measurement of the logical Clifford
 involution `T X T†` of the code of the magic ancilla, the two ancilla pairs are Kraus branches
 of the Shor preparation with verified cat states (Theorem 13.1), and the pair that is not
 teleported through receives one-qubit gates and is read out. Every location of the `T_j` gadget

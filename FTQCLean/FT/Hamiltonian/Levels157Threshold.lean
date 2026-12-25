@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Levels157Family
-import FTQCLean.FT.Hamiltonian.WaitThreshold
+import FTQCLean.FT.Noise.HamiltonianRuns
 
 /-!
 # Lemma 15.7 iterated: the threshold for families of fault-path operators
@@ -15,20 +15,15 @@ paths, is a family of fault-path operators of `C` with the rate `p_k`,
 `p_k / p_T = (p / p_T) ^ (2 ^ k)`, so that its total operator is the ideal circuit up to a term of
 norm at most `(1 + p_k) ^ T - 1`, `T` the number of locations of `C`. This gives the threshold
 theorem for every such family (`QHam.IsFaultFamily`), whether or not it comes from a Hamiltonian;
-the Hamiltonian models of Definition 15.2 are the special case of Lemma 15.6
-(`QHam.HamModel.isFaultFamily_fam`).
-
-## Main definitions
-
-* `QHam.HamModel.fam`: the fault-path operators of a Hamiltonian model, on the initial states of
-  the bath.
+the noise of Definition 15.2 is the special case of Lemma 15.6
+(`HamNoise.HamModel.IsRegular.isFaultFamily`, `HamNoise.HamModel.isFaultFamily_bathEvolution`).
 
 ## Main statements
 
 * `QHam.towerW_add`: the levels above the level `j` are the tower over the level `j`, so that the
   theorems on `k` levels relate any two levels of the tower.
-* `QHam.exists_uniformTowerReduction`: **Lemma 15.7 for `k` levels of concatenation of a
-  Hamiltonian model, one decoder for all fault paths, all models and all rates.**
+* `QHam.exists_uniformTowerReduction`: **Lemma 15.7 for `k` levels of concatenation under the
+  noise of Definition 15.2, one decoder for all fault paths, all models and all rates.**
 * `QHam.IsFaultFamily.statDist_le`: a family of rate `p` on `C` has an outcome distribution within
   `e (2 + 3 e)` of the ideal one, `e = (1 + p) ^ T - 1` (eqs. (15.97)-(15.104)).
 * `QHam.IsFaultFamily.statDist_towerW_le`: the same after `k` levels, with the rate `p_k`.
@@ -41,8 +36,8 @@ the Hamiltonian models of Definition 15.2 are the special case of Lemma 15.6
 
 Restricted relative to the book: Clifford circuits, the gadgets of the Steane code, circuits
 scheduled with their waiting steps as locations (`CSSTower.IsSched`, `CSSTower.IsFull`; the
-schedule is constructed in the last theorem), and the rate of `QHam.HamModel.levelReduction` in
-place of that of eq. (15.66).
+schedule is constructed in the last theorem), and the rate `QHam.levelRateW` in place of that of
+eq. (15.66).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3: Theorem 15.5, Lemmas 15.6 and 15.7 (p. 312), eqs. (15.91)-(15.104).
@@ -87,97 +82,59 @@ theorem towerRate_cohW_eq (p : ℝ) (k : ℕ) :
 
 section Ham
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-/-- **The initial states**: a state of the bath with the clear register and the qubits in `|0…0⟩`,
-as an isometry. -/
-noncomputable def initI (L Q : Type) [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
-    (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H] :
-    H →ₗᵢ[ℂ] StateSp (Cfg L Q) H where
-  toFun := initVec L Q
-  map_add' h h' := by
-    ext p
-    simp [initVec_eq_tensV, tensV_apply]
-  map_smul' c h := by
-    rw [initVec_eq_tensV, initVec_eq_tensV, ← smul_tensV]
-    rfl
-  norm_map' := norm_initVec L Q
-
-variable [CompleteSpace H]
-
-/-- **The fault-path operators of a Hamiltonian model** on the initial states of the bath. -/
-noncomputable def HamModel.fam {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r)
-    (Φ : Finset D.L) : H →L[ℂ] StateSp (Cfg D.L D.Q) H :=
-  M.W Φ ∘L (initI D.L D.Q H).toContinuousLinearMap
-
-/-- The total operator of a Hamiltonian model is its evolution. -/
-theorem HamModel.sum_fam_apply {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r) (h₀ : H) :
-    (∑ Φ, M.fam Φ) h₀ = M.evolution (initVec _ _ h₀) := by
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · exact PiLp.ext fun _ => Subsingleton.elim _ _
-  · rw [← M.sum_W, _root_.sum_apply, _root_.sum_apply]
-    rfl
-
-/-- **A Hamiltonian model gives a locally bounded family of fault-path operators** (Lemma 15.6):
-with coupling terms of norm at most `η`, at most `m` of them at each location, the rate is
-`m η`. -/
-theorem HamModel.isFaultFamily_fam {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r) {η : ℝ}
-    {m : ℕ} (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η)
-    (hm : ∀ l, locCount M.cloc M.steps (some l) ≤ m) : IsFaultFamily D M.fam (m * η) := by
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  refine ⟨fun Φ h₀ => M.W_mem_runSpan Φ h₀, fun S => ?_⟩
-  refine ContinuousLinearMap.opNorm_le_bound _ (prod_nonneg fun _ _ => by positivity)
-    fun h₀ => ?_
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · have e : (∑ Φ with S ⊆ Φ, M.fam Φ) h₀ = 0 := PiLp.ext fun _ => Subsingleton.elim _ _
-    rw [e, norm_zero]
-    exact mul_nonneg (prod_nonneg fun _ _ => by positivity) (norm_nonneg _)
-  · calc ‖(∑ Φ with S ⊆ Φ, M.fam Φ) h₀‖
-        = ‖(∑ Φ with S ⊆ Φ, M.W Φ) (initVec D.L D.Q h₀)‖ := by
-          rw [_root_.sum_apply, _root_.sum_apply]
-          rfl
-      _ ≤ ‖∑ Φ with S ⊆ Φ, M.W Φ‖ * ‖initVec D.L D.Q h₀‖ := ContinuousLinearMap.le_opNorm _ _
-      _ ≤ (∏ l ∈ S, (m : ℝ) * η) * ‖h₀‖ := by
-          rw [norm_initVec]
-          gcongr
-          refine (M.isLocallyBounded_W hη S).trans
-            (prod_le_prod₀ (fun _ _ => by positivity) fun l _ => ?_)
-          gcongr
-          exact_mod_cast hm l
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- **Lemma 15.7 for `k` levels of concatenation, with one decoder for all fault paths**
 (Gottesman, p. 312, eqs. (15.59)-(15.67), iterated as in eqs. (15.91)-(15.96)). Let `C` be a
 scheduled Clifford circuit whose gates and measurements act on prepared qubits and in which no
 alive qubit waits. For every level `k` there is a decoder from the level-`k` simulation to `C`
-which depends on `C`, the schedule and `k` only, such that for every Hamiltonian model
-(Definition 15.2) of the simulation with coupling terms of norm at most `η`, at most `m` of them
-at each location, and `m η ≤ p_T`, `p_T = 1 / QHam.cohW`, the decoded operators `W' Ω` satisfy:
+which depends on `C`, the schedule and `k` only, such that for the noise of Definition 15.2 on the
+simulation, with coupling terms of norm at most `η`, at most `m` of them at each location, and
+`m η ≤ p_T`, `p_T = 1 / QHam.cohW`, the decoded operators `W' Ω` satisfy:
 
 * `W' Ω` performs `C` ideally outside `Ω`, for every set `Ω` of locations of `C`, and
   `‖∑ Ξ ⊇ Ω, W' Ξ‖ ≤ p_k ^ |Ω|` with `p_k / p_T = (m η / p_T) ^ (2 ^ k)`;
 * from every state `h₀` of the bath, `(∑ Ω, W' Ω) h₀` has the norm of `h₀` and the outcome
   distribution of the simulation.
 
-**Book erratum:** the rate of one level is that of `QHam.HamModel.levelReduction`. -/
+The first part is for integrable terms, the second for any unitary dynamics `U` of the bath by
+itself, whatever its Hamiltonian, and a coupling integrable in its interaction picture.
+
+**Book erratum:** the rate of one level is `QHam.levelRateW`, not that of eq. (15.66). -/
 theorem exists_uniformTowerReduction [DecidableEq Out] (C : STower.Circuit Out) (τ : C.L → ℕ)
     (hC : PrepFirstH C.gates ∅ C.prog) (hτ : IsSched C.prog τ) (hfull : IsFull C.prog τ) (k : ℕ) :
     ∃ (J : Type) (_ : Fintype J)
       (Dec : (Cfg (towerW C τ k).L (towerW C τ k).Q → ℂ) →ₗ[ℂ] (Cfg C.L C.Q × J → ℂ))
       (hDec : IsCircuitDecoder (towerW C τ k) C (cbadW C τ k) (towerRec C τ k) J Dec),
-      ∀ {r : ℕ} (M : HamModel (towerW C τ k) H r) {η : ℝ} {m : ℕ},
+      ∀ {r : ℕ} (M : HamNoise.HamModel (HamNoise.cliffordData (towerW C τ k)) H r) {η : ℝ} {m : ℕ},
         (∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) →
         (∀ l, locCount M.cloc M.steps (some l) ≤ m) → m * η ≤ 1 / cohW →
-        IsFaultFamily C (decFam hDec M.fam) (NonMarkovianLevel.towerRate cohW 1 (m * η) k) ∧
-          ∀ h₀ : H, ‖(∑ Ω, decFam hDec M.fam Ω) h₀‖ = ‖h₀‖ ∧
-            ∀ o, outDistQ (readQ C) ((∑ Ω, decFam hDec M.fam Ω) h₀) o =
-              outDistQ (readQ (towerW C τ k)) (M.evolution (initVec _ _ h₀)) o := by
+        (M.IsRegular →
+          IsFaultFamily C (decFam hDec (onInit M.W))
+              (NonMarkovianLevel.towerRate cohW 1 (m * η) k) ∧
+            ∀ h₀ : H, ‖(∑ Ω, decFam hDec (onInit M.W) Ω) h₀‖ = ‖h₀‖ ∧
+              ∀ o, outDistQ (readQ C) ((∑ Ω, decFam hDec (onInit M.W) Ω) h₀) o =
+                outDistQ (readQ (towerW C τ k)) (M.evolution (initVec _ _ h₀)) o) ∧
+        ∀ U : ℝ → H →L[ℂ] H, (∀ s, U s ∈ unitary (H →L[ℂ] H)) →
+          (M.interactionPicture U).IsRegular →
+          IsFaultFamily C (decFam hDec (onInit (M.bathW U)))
+              (NonMarkovianLevel.towerRate cohW 1 (m * η) k) ∧
+            ∀ h₀ : H, ‖(∑ Ω, decFam hDec (onInit (M.bathW U)) Ω) h₀‖ = ‖h₀‖ ∧
+              ∀ o, outDistQ (readQ C) ((∑ Ω, decFam hDec (onInit (M.bathW U)) Ω) h₀) o =
+                outDistQ (readQ (towerW C τ k)) (M.bathEvolution U (initVec _ _ h₀)) o := by
   obtain ⟨J, hJ, Dec, hDec⟩ := exists_towerDecoder C τ hC hτ k
   refine ⟨J, hJ, Dec, hDec, fun M η m hη hm hth => ?_⟩
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  have hW := M.isFaultFamily_fam hη hm
-  refine ⟨hW.tower hτ hfull hDec (by positivity) hth, fun h₀ => ⟨?_, fun o => ?_⟩⟩
-  · rw [hDec.norm_sum_decFam, M.sum_fam_apply, M.norm_evolution, norm_initVec]
-  · rw [hDec.outDistQ_sum_decFam hW.mem, M.sum_fam_apply]
+  have hp : 0 ≤ (m : ℝ) * η := HamNoise.HamModel.rate_nonneg hη
+  refine ⟨fun hM => ?_, fun U hU hM => ?_⟩
+  · have hW := hM.isFaultFamily hη hm
+    refine ⟨hW.tower hτ hfull hDec hp hth, fun h₀ => ⟨?_, fun o => ?_⟩⟩
+    · rw [hDec.norm_sum_decFam, M.sum_onInit_W, hM.norm_evolution, norm_initVec]
+    · rw [hDec.outDistQ_sum_decFam hW.mem, M.sum_onInit_W]
+  · have hW := HamNoise.HamModel.isFaultFamily_bathEvolution hU hM hη hm
+    refine ⟨hW.tower hτ hfull hDec hp hth, fun h₀ => ⟨?_, fun o => ?_⟩⟩
+    · rw [hDec.norm_sum_decFam, M.sum_onInit_bathW, HamNoise.HamModel.norm_bathEvolution hU hM,
+        norm_initVec]
+    · rw [hDec.outDistQ_sum_decFam hW.mem, M.sum_onInit_bathW]
 
 end Ham
 

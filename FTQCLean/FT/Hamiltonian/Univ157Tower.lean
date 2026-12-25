@@ -27,8 +27,8 @@ the logical record.
   states of the magic register.
 * `QHam.exists_uniformTowerReduction_univ`: **Lemma 15.7 for `n` levels of concatenation of a
   universal circuit, one decoder for all fault paths, all families and all rates.**
-* `QHam.exists_uniformTowerReduction_univ_ham`: the same for the Hamiltonian models with
-  feed-forward.
+* `QHam.exists_uniformTowerReduction_univ_ham`: the same for the Hamiltonian noise with
+  feed-forward, for integrable terms and for any dynamics of the bath.
 
 Restricted relative to the book: the gadgets of the Steane code with magic states injected at every
 level; a controller without noise and delay; the rate constants are not explicit; the locations on
@@ -130,45 +130,18 @@ theorem exists_uniformTowerReduction_univ : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b �
 
 /-! ### Hamiltonian models -/
 
-section Ham
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  {Out : Type} {A : FCircuit Out}
-
-/-- **The evolution of a model with feed-forward from the register `φ` of norm one** preserves the
-norm of the state of the bath. -/
-theorem norm_evolution_vec {lv : ILevel A} {r : ℕ} (Mh : FFHamModel lv H r)
-    {φ : (lv.B.Q → F2) → ℂ} (hφ : ∑ y, ‖φ y‖ ^ 2 = 1) (h₀ : H) :
-    ‖Mh.evolution (vec 0 φ h₀)‖ = ‖h₀‖ := by
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · have e : Mh.evolution (vec 0 φ h₀) = 0 := PiLp.ext fun _ => Subsingleton.elim _ _
-    rw [e, Subsingleton.elim h₀ 0, norm_zero, norm_zero]
-  · have h1 := QRead.norm_vec_zero (L := lv.B.L) φ h₀
-    rw [hφ, one_mul] at h1
-    rw [ContinuousLinearMap.norm_map_of_mem_unitary Mh.evolution_mem_unitary]
-    exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h1
-
-/-- The total operator with feed-forward of the family of a model has the distribution of the
-logical record of the evolution of the model. -/
-theorem outDistQ_sum_ffFam_ham {lv : ILevel A} (hg : IGood A lv) {r : ℕ}
-    (Mh : FFHamModel lv H r) (φ : (lv.B.Q → F2) → ℂ) {g : (A.C.L → Bool) → A.C.L → Bool}
-    (hc : IsCausalMap A g) (h₀ : H) (κ : A.C.L → Bool) :
-    outDistQ (fun y => (lv.withCtrl g).dec (regRec lv.B.prog y.1))
-        ((∑ Φ, ffFam lv g (Mh.fam φ) Φ) h₀) κ =
-      outDistQ (fun y => (lv.withCtrl g).dec (regRec lv.B.prog y.1))
-        ((Mh.withCtrl g hc).evolution (vec 0 φ h₀)) κ := by
-  rw [Mh.sum_ffFam_fam hg φ hc]
-
-end Ham
-
 /-- **Lemma 15.7 for `n` levels of concatenation of a universal circuit in the Hamiltonian noise
-model** (Definition 15.2 with feed-forward, `QHam.FFHamModel`), with one decoder for all fault
-paths and all models: with coupling terms of norm at most `η`, at most `m` of them at each
-location, and the magic states in the pure state `ψ`, the decoded family is ideal outside the bad
-locations, it has the rate `c = N (a m η) ^ (2 ^ n)` at the ordinary locations and
-`b (2 m η + c)` at the first locations on the magic states, and for every causal controller its
-total operator maps every state `h₀` of the bath to a state of norm `‖h₀‖` with the distribution of
-the logical record of the evolution of the model. -/
+model** (Definition 15.2 with feed-forward, `HamNoise.HamModel` on `HamNoise.levelData`), with one
+decoder for all fault paths and all models. Let the coupling terms have norm at most `η`, at most
+`m` of them at each location, and let the magic states be in the pure state `ψ`. Then the decoded
+family is ideal outside the bad locations, and it has the rate `c = N (a m η) ^ (2 ^ n)` at the
+ordinary locations and `b (2 m η + c)` at the first locations on the magic states. For every causal
+controller its total operator maps every state `h₀` of the bath to a state of norm `‖h₀‖` with the
+distribution of the logical record of the evolution of the model.
+
+The first part is for integrable terms; the evolution is then the Dyson series of the Hamiltonian.
+The second part is for any unitary dynamics `U` of the bath by itself, whatever its Hamiltonian, and
+a coupling integrable in its interaction picture (`HamNoise.HamModel.bathEvolution`). -/
 theorem exists_uniformTowerReduction_univ_ham : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
     ∀ {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R] (M : MagicIn A R)
       (n : ℕ), ∃ (J : Type) (_ : Fintype J)
@@ -179,28 +152,51 @@ theorem exists_uniformTowerReduction_univ_ham : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤
           ((jlevel M 0).toI (vecMulVec ψ (star ψ))) (inpR (jlevelW M n).ι)
           (inpR (jlevel M 0).ι) (jbadToW M n) (fun κ => towerRecW M κ n) J Dec,
         ∀ {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
-          (Mh : FFHamModel ((jlevelW M n).toI (vecMulVec ψ (star ψ))) H r) {η : ℝ} {m : ℕ},
+          (Mh : HamNoise.HamModel (HamNoise.levelData
+            ((jlevelW M n).toI (vecMulVec ψ (star ψ)))) H r) {η : ℝ} {m : ℕ},
           (∀ i, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB i s‖ ≤ η) →
           (∀ l, locCount Mh.cloc Mh.steps (some l) ≤ m) → m * η ≤ 1 → a * (m * η) ≤ 1 →
           (Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n ≤ 1 →
-          IsFFFaultFamily ((jlevel M 0).toI (vecMulVec ψ (star ψ))) (inpR (jlevel M 0).ι ψ)
-              (hDec.fam (Mh.fam (inpR (jlevelW M n).ι ψ)))
-              (rate2 (jlevel M 0)
-                ((Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n)
-                (b * (2 * (m * η) +
-                  (Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n))) ∧
-            ∀ g (hc : IsCausalMap A g) (h₀ : H),
-              ‖(∑ Ω, ffFam ((jlevel M 0).toI (vecMulVec ψ (star ψ))) g
-                  (hDec.fam (Mh.fam (inpR (jlevelW M n).ι ψ))) Ω) h₀‖ = ‖h₀‖ ∧
-                ∀ κ, outDistQ (fun y =>
-                    (((jlevel M 0).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
-                      (regRec (jlevel M 0).B.prog y.1))
-                    ((∑ Ω, ffFam ((jlevel M 0).toI (vecMulVec ψ (star ψ))) g
-                      (hDec.fam (Mh.fam (inpR (jlevelW M n).ι ψ))) Ω) h₀) κ =
-                  outDistQ (fun y =>
-                    (((jlevelW M n).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
-                      (regRec (jlevelW M n).B.prog y.1))
-                    ((Mh.withCtrl g hc).evolution (vec 0 (inpR (jlevelW M n).ι ψ) h₀)) κ := by
+          (Mh.IsRegular →
+            IsFFFaultFamily ((jlevel M 0).toI (vecMulVec ψ (star ψ))) (inpR (jlevel M 0).ι ψ)
+                (hDec.fam (Mh.fam (inpR (jlevelW M n).ι ψ)))
+                (rate2 (jlevel M 0)
+                  ((Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n)
+                  (b * (2 * (m * η) +
+                    (Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n))) ∧
+              ∀ g (hc : IsCausalMap A g) (h₀ : H),
+                ‖(∑ Ω, ffFam ((jlevel M 0).toI (vecMulVec ψ (star ψ))) g
+                    (hDec.fam (Mh.fam (inpR (jlevelW M n).ι ψ))) Ω) h₀‖ = ‖h₀‖ ∧
+                  ∀ κ, outDistQ (fun y =>
+                      (((jlevel M 0).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
+                        (regRec (jlevel M 0).B.prog y.1))
+                      ((∑ Ω, ffFam ((jlevel M 0).toI (vecMulVec ψ (star ψ))) g
+                        (hDec.fam (Mh.fam (inpR (jlevelW M n).ι ψ))) Ω) h₀) κ =
+                    outDistQ (fun y =>
+                      (((jlevelW M n).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
+                        (regRec (jlevelW M n).B.prog y.1))
+                      ((Mh.withCtrl g hc).evolution (vec 0 (inpR (jlevelW M n).ι ψ) h₀)) κ) ∧
+          ∀ U : ℝ → H →L[ℂ] H, (∀ s, U s ∈ unitary (H →L[ℂ] H)) →
+            (Mh.interactionPicture U).IsRegular →
+            IsFFFaultFamily ((jlevel M 0).toI (vecMulVec ψ (star ψ))) (inpR (jlevel M 0).ι ψ)
+                (hDec.fam (Mh.bathFam U (inpR (jlevelW M n).ι ψ)))
+                (rate2 (jlevel M 0)
+                  ((Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n)
+                  (b * (2 * (m * η) +
+                    (Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n))) ∧
+              ∀ g (hc : IsCausalMap A g) (h₀ : H),
+                ‖(∑ Ω, ffFam ((jlevel M 0).toI (vecMulVec ψ (star ψ))) g
+                    (hDec.fam (Mh.bathFam U (inpR (jlevelW M n).ι ψ))) Ω) h₀‖ = ‖h₀‖ ∧
+                  ∀ κ, outDistQ (fun y =>
+                      (((jlevel M 0).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
+                        (regRec (jlevel M 0).B.prog y.1))
+                      ((∑ Ω, ffFam ((jlevel M 0).toI (vecMulVec ψ (star ψ))) g
+                        (hDec.fam (Mh.bathFam U (inpR (jlevelW M n).ι ψ))) Ω) h₀) κ =
+                    outDistQ (fun y =>
+                      (((jlevelW M n).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
+                        (regRec (jlevelW M n).B.prog y.1))
+                      ((Mh.withCtrl g hc).bathEvolution U
+                        (vec 0 (inpR (jlevelW M n).ι ψ) h₀)) κ := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_uniformTowerReduction_univ.{u}
   refine ⟨a, b, ha, hb, fun {Out A R} _ _ M n => ?_⟩
   obtain ⟨J, hJ, Dec, hD⟩ := hab M n
@@ -209,14 +205,24 @@ theorem exists_uniformTowerReduction_univ_ham : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤
   obtain ⟨hDec, h⟩ := hD hσ
   refine ⟨hDec, ?_⟩
   intro H _ _ _ r Mh η m hη hm h1 hap hN
-  have hg' := (jgood_levelW M n).igood hσ
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  have h2 := sum_norm_isoM (jgood_levelW M n).inj hσ
-  have hW := Mh.isFFFaultFamily_fam (φ := inpR (jlevelW M n).ι ψ) hg' h2 hη hm
-  obtain ⟨h3, h4⟩ := h hW (by positivity) h1 hap hN
-  refine ⟨h3, fun g hc h₀ => ⟨((h4 g hc h₀).1).trans ?_, fun κ => ((h4 g hc h₀).2 κ).trans ?_⟩⟩
-  · exact (congrArg norm (Mh.sum_ffFam_fam hg' _ hc h₀)).trans
-      (norm_evolution_vec (Mh.withCtrl g hc) h2 h₀)
-  · exact outDistQ_sum_ffFam_ham hg' Mh (inpR (jlevelW M n).ι ψ) hc h₀ κ
+  have hg := (jgood_levelW M n).igood hσ
+  have hp : 0 ≤ (m : ℝ) * η := HamNoise.HamModel.rate_nonneg hη
+  have hφ := sum_norm_isoM (jgood_levelW M n).inj hσ
+  refine ⟨fun hM => ?_, fun U hU hM => ?_⟩
+  · obtain ⟨h3, h4⟩ := h (HamNoise.HamModel.isFFFaultFamily_mul
+      (hM.isFFFaultFamily (φ := inpR (jlevelW M n).ι ψ) hg hφ hη) hη hm) hp h1 hap hN
+    refine ⟨h3, fun g hc h₀ => ?_⟩
+    have h5 := h4 g hc h₀
+    rw [hM.sum_ffFam_fam hg _ hc] at h5
+    exact ⟨h5.1.trans (((hM.withCtrl hc).norm_evolution _).trans
+      (norm_vec_zero_of_normalized _ hφ h₀)), h5.2⟩
+  · obtain ⟨h3, h4⟩ := h (HamNoise.HamModel.isFFFaultFamily_mul
+      (HamNoise.HamModel.isFFFaultFamily_bathEvolution (φ := inpR (jlevelW M n).ι ψ) hU hM hg hφ
+        hη) hη hm) hp h1 hap hN
+    refine ⟨h3, fun g hc h₀ => ?_⟩
+    have h5 := h4 g hc h₀
+    rw [HamNoise.HamModel.sum_ffFam_bathFam hM hg _ hc] at h5
+    exact ⟨h5.1.trans ((HamNoise.HamModel.norm_bathEvolution (M := Mh.withCtrl g hc) hU
+      (hM.withCtrl hc) _).trans (norm_vec_zero_of_normalized _ hφ h₀)), h5.2⟩
 
 end QHam

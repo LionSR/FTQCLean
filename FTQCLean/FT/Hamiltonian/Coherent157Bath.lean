@@ -6,15 +6,14 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Hamiltonian.Coherent157Complete
 
 /-!
-# Lemma 15.7: the decoder with a bath, and the Hamiltonian model
+# Lemma 15.7: the decoder with a bath
 
 The decoder of `QHam.exists_decoder_runSpanC` acts on the amplitude vectors of the
 configurations; this file lets it act on the states of configurations and bath
 (`QHam.liftH`), shows that the lift is an isometry preserving the distribution of the decoded
-record, and states Gottesman's Lemma 15.7, eq. (15.63), in the form of the item: the decoder
+record, and states the ideal operation of Gottesman's Lemma 15.7, eq. (15.63): the decoder
 sends `QCoh.runSpan (QHam.ftW E σ) Φ` into the fault runs of `E` on the bad locations of `Φ`
-tensored with junk and bath, and the operator `W' Ω` of a Hamiltonian model on the simulation
-(`QHam.levelW`) applied to the initial state into the fault runs of `E` on `Ω`.
+tensored with junk and bath.
 
 ## Main definitions
 
@@ -27,10 +26,9 @@ tensored with junk and bath, and the operator `W' Ω` of a Hamiltonian model on 
 * `QHam.norm_liftH`, `QHam.outDistQ_liftH`: the lift of a record decoder is an isometry and
   preserves the distribution of the record.
 * `QHam.exists_decoder_runSpan`: Lemma 15.7, eq. (15.63), for `QCoh.runSpan`.
-* `QHam.HamModel.exists_decoder_levelW`: the same for the operators `W' Ω` of a model.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
-Lemma 15.7 (p. 312), eqs. (15.63) and (15.67).
+Lemma 15.7 (p. 312), eq. (15.63).
 -/
 
 open Finset
@@ -191,23 +189,5 @@ theorem exists_decoder_runSpan (E : STower.Circuit Out) (σ : E.L → ℕ)
   refine ⟨Dec, hrec, fun Φ hΦ v hv => liftH_mem_slicesH hDec (Submodule.span_mono ?_ hv)⟩
   rintro _ ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩
   exact ⟨_, runSpanC_le_badRuns E σ hΦ (Submodule.subset_span ⟨M, hM, rfl⟩), h, rfl⟩
-
-/-- **Lemma 15.7, eq. (15.63), for a Hamiltonian model on one level of the simulation**: for
-every set `Ω` of locations of `E` there is a record decoder whose lift sends the operator
-`W' Ω` applied to the initial state into the fault runs of `E` on `Ω` with junk and bath. -/
-theorem HamModel.exists_decoder_levelW (E : STower.Circuit Out) (σ : E.L → ℕ)
-    (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) {r : ℕ}
-    (M : HamModel (ftW E σ) H r) (h₀ : H) (Ω : Finset E.L) :
-    ∃ Dec : (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) →ₗ[ℂ]
-        (Cfg E.L E.Q × Cfg (ftW E σ).L (ftW E σ).Q → ℂ),
-      IsRecDecoder (decR E σ) (fun q : Cfg E.L E.Q => regRec E.prog q.1) Dec ∧
-        liftH Dec (levelW E σ (fun Φ => M.W Φ (initVec _ _ h₀)) Ω) ∈
-          slicesH (H := H) _ (runSpanC E Ω) := by
-  obtain ⟨Dec, hrec, hDec⟩ := exists_decoder_runSpan (H := H) E σ hE hσ Ω
-  refine ⟨Dec, hrec, ?_⟩
-  refine sum_induction _ (fun v => liftH Dec v ∈ slicesH (H := H) _ (runSpanC E Ω))
-    (fun v w hv hw => by rw [liftH_add]; exact add_mem hv hw)
-    (by rw [liftH_zero]; exact zero_mem _) fun Φ hΦ => ?_
-  exact hDec Φ (mem_filter.mp hΦ).2.subset _ (M.W_mem_runSpan Φ h₀)
 
 end QHam

@@ -150,16 +150,17 @@ theorem exists_statDist_distillP_le_rw : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
   have hg : IGood (compW A M (Fac.depth r)) (lvnP A M (Fac.depth r) n) :=
     (jgood_levelP _ n).igood isDensity_sigmaT
   have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  have hW := Mh.isFFFaultFamily_fam_locCount hg
+  have hM := Mh.property.isRegular
+  have hW := hM.isFFFaultFamily hg
     (sum_norm_isoM (jgood_levelP (compMagic A M (Fac.depth r)) n).inj isDensity_sigmaT) hη
   have h := statDist_ffFam_le (Λ := .self _) (good := goodP A M (Fac.depth r) n) hg hW
     (gram_pair_rwP A M (Fac.depth r) (Fac.outputPair_depth r) n) hh₀.le
-    (fun g hc => (congrArg norm (Mh.sum_ffFam_fam hg _ hc h₀)).trans
-      (norm_evolution_eq_one _
+    (fun g hc => (congrArg norm (hM.sum_ffFam_fam hg _ hc h₀)).trans
+      (((hM.withCtrl hc).norm_evolution _).trans
         ((norm_vec_isoM (jgood_levelP _ n).inj isDensity_sigmaT h₀).trans hh₀)))
     (e := distBound a b A M r n (2 * η)) fun g hc => ?_
   · exact le_of_eq_of_le (congrArg (fun v => statDist (outDistQ _ v) _)
-      (Mh.sum_ffFam_fam_id hg _ h₀).symm) h
+      (hM.sum_ffFam_fam_id hg _ h₀).symm) h
   · refine (congrArg norm ?_).trans_le (hab (Λ := .self _) (S := compMagic A M (Fac.depth r))
       ⟨rfl, rfl⟩ n (by positivity) h2η ha2 hN (isLocallyBounded_of_le
         (isLocallyBounded_preW (hW.bound g hc)) (fun l => by positivity)

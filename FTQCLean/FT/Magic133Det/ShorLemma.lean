@@ -166,7 +166,8 @@ theorem CliffBranch.isFTGate (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroStat
 /-! ### The teleported measurements -/
 
 /-- **The data of the teleported measurement of a logical Clifford operator `C`** in the block
-with the frame `F`, with a reset gate mapping the encoded Bell pair to the ancilla of `C`. -/
+with the frame `F`, with a unitary of the ancilla pair mapping the encoded Bell pair to the
+ancilla of `C`. -/
 noncomputable def _root_.Magic133Det.TeleData.ofClifford (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
     (C : _root_.Clifford lam) : TeleData S lam κ t where

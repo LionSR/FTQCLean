@@ -276,7 +276,7 @@ theorem IsCircuitDecoder.isLocallyBounded_decFam (hDec : IsCircuitDecoder F E ba
 /-! ### One level and `k` levels -/
 
 /-- **Lemma 15.7 in the form that is iterated** (Gottesman, p. 312, eqs. (15.59)-(15.67), with the
-corrected rate of `QHam.HamModel.levelReduction`). Let `E` be a scheduled circuit in which no alive
+corrected rate `QHam.levelRateW`). Let `E` be a scheduled circuit in which no alive
 qubit waits, `Dec` a decoder of one level for all fault paths (`QHam.exists_levelDecoder`) and `W`
 a locally bounded family of fault-path operators of the simulation of `E` with the rate `p`,
 `c p ≤ 1`, `c = QHam.cohW`. Then the decoded family is a locally bounded family of fault-path

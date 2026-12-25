@@ -20,6 +20,7 @@ the Dyson series of this generator.
 * `HamNoise.HamModel.interactionPicture`: the model in the interaction picture of the bath.
 * `HamNoise.HamModel.bathEvolution`: the evolution of computer and bath, for any evolution of the
   bath.
+* `HamNoise.HamModel.bathW`: its fault-path operators.
 
 ## Main statements
 
@@ -90,6 +91,17 @@ the Dyson series of the interaction picture, followed by the evolution of the ba
 noncomputable def bathEvolution (U : ℝ → H →L[ℂ] H) : CoherentTower.Op I.X H :=
   matB 1 (U M.steps) * (M.interactionPicture U).evolution
 
+/-- **The fault-path operators** when the bath evolves by itself by the operators `U s`: those of
+the interaction picture, followed by the evolution of the bath. -/
+noncomputable def bathW (U : ℝ → H →L[ℂ] H) (Φ : Finset I.Loc) : CoherentTower.Op I.X H :=
+  matB 1 (U M.steps) * (M.interactionPicture U).W Φ
+
+/-- **The fault-path expansion for any dynamics of the bath**: the fault-path operators sum to the
+evolution of computer and bath. -/
+theorem sum_bathW (U : ℝ → H →L[ℂ] H) : ∑ Φ, M.bathW U Φ = M.bathEvolution U := by
+  simp only [bathW, bathEvolution]
+  rw [← mul_sum, sum_W]
+
 variable {M}
 
 /-- The coupling terms have the same norms in the interaction picture of the bath. -/
@@ -99,6 +111,20 @@ theorem norm_interactionPicture_hSB {U : ℝ → H →L[ℂ] H} (hU : ∀ s, U s
   have h2 := matB_one_left_mem_unitary (X := I.X) (Unitary.star_mem (hU s))
   exact (CStarRing.norm_mul_mem_unitary (matB 1 (star (U s)) * M.hSB a s) h1).trans
     (CStarRing.norm_mem_unitary_mul (M.hSB a s) h2)
+
+/-- An operator of the bath after the last time step does not change the bound of the fault-path
+operators. -/
+theorem isLocallyBounded_bathW {U : ℝ → H →L[ℂ] H} (hU : ∀ s, U s ∈ unitary (H →L[ℂ] H))
+    (hM : (M.interactionPicture U).IsRegular) {η : ℝ}
+    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) :
+    IsLocallyBounded (M.bathW U) fun l => locCount M.cloc M.steps (some l) * η := by
+  have h := hM.isLocallyBounded_W (η := η)
+    fun a s hs => (norm_interactionPicture_hSB hU a s).trans_le (hη a s hs)
+  have hV := matB_one_left_mem_unitary (X := I.X) (hU M.steps)
+  intro S
+  simp only [bathW]
+  rw [← mul_sum, CStarRing.norm_mem_unitary_mul _ hV]
+  exact h S
 
 /-- The ideal locations of an operator are the same in the interaction picture of the bath. -/
 theorem interactionPicture_idealOutside (U : ℝ → H →L[ℂ] H) (Φ : Finset I.Loc) :
@@ -145,7 +171,7 @@ performing a circuit be coupled to a bath, any Hilbert space, that evolves by it
 operators `U s`, whatever its Hamiltonian. Let the coupling terms have norm at most `η` during the
 computation, the noise strength, and let every location have at most `m` of them. If the terms are
 integrable in the interaction picture of the bath, the evolution of computer and bath is the sum
-of operators `1 ⊗ U T · W_Φ` over the sets `Φ` of locations, such that
+of the operators `M.bathW U Φ = 1 ⊗ U T · W_Φ` over the sets `Φ` of locations, and
 
 * the operator of `Φ` performs the ideal operation at the locations outside `Φ`;
 * its norm is at most `(m η) ^ |Φ|`, and so is the norm of the sum of the operators of all sets
@@ -154,19 +180,17 @@ theorem faultPathExpansion_bathEvolution {U : ℝ → H →L[ℂ] H}
     (hU : ∀ s, U s ∈ unitary (H →L[ℂ] H)) (hM : (M.interactionPicture U).IsRegular)
     (hI : I.IsLocal) {η : ℝ} (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) {m : ℕ}
     (hm : ∀ l, locCount M.cloc M.steps (some l) ≤ m) :
-    let W : Finset I.Loc → CoherentTower.Op I.X H := fun Φ =>
-      matB 1 (U M.steps) * (M.interactionPicture U).W Φ
-    ∑ Φ, W Φ = M.bathEvolution U ∧ (∀ Φ, W Φ ∈ M.idealOutside Φ) ∧
-      (∀ Φ, ‖W Φ‖ ≤ (m * η) ^ #Φ) ∧ ∀ Φ, ‖∑ Ξ with Φ ⊆ Ξ, W Ξ‖ ≤ (m * η) ^ #Φ := by
-  obtain ⟨h1, h2, h3, h4⟩ := hM.faultPathExpansion hI (η := η)
+    ∑ Φ, M.bathW U Φ = M.bathEvolution U ∧ (∀ Φ, M.bathW U Φ ∈ M.idealOutside Φ) ∧
+      (∀ Φ, ‖M.bathW U Φ‖ ≤ (m * η) ^ #Φ) ∧ ∀ Φ, ‖∑ Ξ with Φ ⊆ Ξ, M.bathW U Ξ‖ ≤ (m * η) ^ #Φ := by
+  obtain ⟨-, h2, h3, h4⟩ := hM.faultPathExpansion hI (η := η)
     (fun a s hs => (norm_interactionPicture_hSB hU a s).trans_le (hη a s hs)) (m := m) hm
   have hV := matB_one_left_mem_unitary (X := I.X) (hU M.steps)
-  refine ⟨?_, fun Φ => matB_one_mul_mem_idealOutside _
+  refine ⟨M.sum_bathW U, fun Φ => matB_one_mul_mem_idealOutside _
     (interactionPicture_idealOutside U Φ ▸ h2 Φ), fun Φ => ?_, fun Φ => ?_⟩
-  · rw [← mul_sum, h1, bathEvolution]
-  · rw [CStarRing.norm_mem_unitary_mul _ hV]
+  · rw [bathW, CStarRing.norm_mem_unitary_mul _ hV]
     exact h3 Φ
-  · rw [← mul_sum, CStarRing.norm_mem_unitary_mul _ hV]
+  · simp only [bathW]
+    rw [← mul_sum, CStarRing.norm_mem_unitary_mul _ hV]
     exact h4 Φ
 
 end HamNoise.HamModel

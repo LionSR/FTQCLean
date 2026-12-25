@@ -34,8 +34,8 @@ that is on the average over the ensemble.
   `QHam.exists_level_statDist_gateSet_of_isFFFaultFamily_mixed`: **the same for words of Clifford
   and `T` gates and for circuits over a finite gate set.**
 
-Restricted relative to the book: the gadgets of the Steane code, and the rate of
-`QHam.HamModel.levelReduction` in place of that of eq. (15.66).
+Restricted relative to the book: the gadgets of the Steane code, and the rate `QHam.levelRateW` in
+place of that of eq. (15.66).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3: Definition 15.2 (p. 308), Theorem 15.5 (p. 309), Lemma 15.7 (p. 312),
@@ -63,31 +63,54 @@ variable {Out : Type} [DecidableEq Out]
 /-- **Lemma 15.7 for `k` levels of concatenation from a mixed state of the bath**
 (`QHam.exists_uniformTowerReduction`): the decoder and the decoded operators do not depend on the
 state of the bath, and for every mixed state `ρ` of the bath the decoded operators give the outcome
-distribution of the simulation, a probability distribution. -/
+distribution of the simulation, a probability distribution. The first part is for integrable terms,
+the second for any unitary dynamics `U` of the bath by itself, whatever its Hamiltonian, and a
+coupling integrable in its interaction picture. -/
 theorem exists_uniformTowerReduction_mixed [Fintype Out] (C : STower.Circuit Out) (τ : C.L → ℕ)
     (hC : PrepFirstH C.gates ∅ C.prog) (hτ : IsSched C.prog τ) (hfull : IsFull C.prog τ) (k : ℕ) :
     ∃ (J : Type) (_ : Fintype J)
       (Dec : (Cfg (towerW C τ k).L (towerW C τ k).Q → ℂ) →ₗ[ℂ] (Cfg C.L C.Q × J → ℂ))
       (hDec : IsCircuitDecoder (towerW C τ k) C (cbadW C τ k) (towerRec C τ k) J Dec),
       ∀ {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
-        (M : HamModel (towerW C τ k) H r) {η : ℝ} {m : ℕ},
+        (M : HamNoise.HamModel (HamNoise.cliffordData (towerW C τ k)) H r) {η : ℝ} {m : ℕ},
         (∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) →
         (∀ l, locCount M.cloc M.steps (some l) ≤ m) → m * η ≤ 1 / cohW →
-        IsFaultFamily C (decFam hDec M.fam) (NonMarkovianLevel.towerRate cohW 1 (m * η) k) ∧
-          ∀ {ι : Type} (ρ : BathMixture H ι),
-            IsProbDist (ρ.law fun h => outDistQ (readQ C) ((∑ Ω, decFam hDec M.fam Ω) h)) ∧
-            (ρ.law fun h => outDistQ (readQ C) ((∑ Ω, decFam hDec M.fam Ω) h)) =
-              ρ.law fun h => outDistQ (readQ (towerW C τ k)) (M.evolution (initVec _ _ h)) := by
+        (M.IsRegular →
+          IsFaultFamily C (decFam hDec (onInit M.W))
+              (NonMarkovianLevel.towerRate cohW 1 (m * η) k) ∧
+            ∀ {ι : Type} (ρ : BathMixture H ι),
+              IsProbDist (ρ.law fun h =>
+                outDistQ (readQ C) ((∑ Ω, decFam hDec (onInit M.W) Ω) h)) ∧
+              (ρ.law fun h => outDistQ (readQ C) ((∑ Ω, decFam hDec (onInit M.W) Ω) h)) =
+                ρ.law fun h => outDistQ (readQ (towerW C τ k)) (M.evolution (initVec _ _ h))) ∧
+        ∀ U : ℝ → H →L[ℂ] H, (∀ s, U s ∈ unitary (H →L[ℂ] H)) →
+          (M.interactionPicture U).IsRegular →
+          IsFaultFamily C (decFam hDec (onInit (M.bathW U)))
+              (NonMarkovianLevel.towerRate cohW 1 (m * η) k) ∧
+            ∀ {ι : Type} (ρ : BathMixture H ι),
+              IsProbDist (ρ.law fun h =>
+                outDistQ (readQ C) ((∑ Ω, decFam hDec (onInit (M.bathW U)) Ω) h)) ∧
+              (ρ.law fun h =>
+                  outDistQ (readQ C) ((∑ Ω, decFam hDec (onInit (M.bathW U)) Ω) h)) =
+                ρ.law fun h =>
+                  outDistQ (readQ (towerW C τ k)) (M.bathEvolution U (initVec _ _ h)) := by
   obtain ⟨J, hJ, Dec, hDec⟩ := exists_towerDecoder C τ hC hτ k
   refine ⟨J, hJ, Dec, hDec, fun {H} _ _ _ {r} M {η m} hη hm hth => ?_⟩
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  have hW := M.isFaultFamily_fam hη hm
-  refine ⟨hW.tower hτ hfull hDec (by positivity) hth,
-    fun ρ => ⟨ρ.isProbDist_law fun h hh => ?_, ?_⟩⟩
-  · refine isProbDist_outDistQ _ ?_
-    rw [hDec.norm_sum_decFam, M.sum_fam_apply, M.norm_evolution, norm_initVec, hh]
-  · refine congrArg ρ.law (funext fun h => funext fun o => ?_)
-    rw [hDec.outDistQ_sum_decFam hW.mem, M.sum_fam_apply]
+  have hp : 0 ≤ (m : ℝ) * η := HamNoise.HamModel.rate_nonneg hη
+  refine ⟨fun hM => ?_, fun U hU hM => ?_⟩
+  · have hW := hM.isFaultFamily hη hm
+    refine ⟨hW.tower hτ hfull hDec hp hth, fun ρ => ⟨ρ.isProbDist_law fun h hh => ?_, ?_⟩⟩
+    · refine isProbDist_outDistQ _ ?_
+      rw [hDec.norm_sum_decFam, M.sum_onInit_W, hM.norm_evolution, norm_initVec, hh]
+    · refine congrArg ρ.law (funext fun h => funext fun o => ?_)
+      rw [hDec.outDistQ_sum_decFam hW.mem, M.sum_onInit_W]
+  · have hW := HamNoise.HamModel.isFaultFamily_bathEvolution hU hM hη hm
+    refine ⟨hW.tower hτ hfull hDec hp hth, fun ρ => ⟨ρ.isProbDist_law fun h hh => ?_, ?_⟩⟩
+    · refine isProbDist_outDistQ _ ?_
+      rw [hDec.norm_sum_decFam, M.sum_onInit_bathW, HamNoise.HamModel.norm_bathEvolution hU hM,
+        norm_initVec, hh]
+    · refine congrArg ρ.law (funext fun h => funext fun o => ?_)
+      rw [hDec.outDistQ_sum_decFam hW.mem, M.sum_onInit_bathW]
 
 variable [Fintype Out]
 
@@ -208,7 +231,8 @@ end Enlarged
 bath** (`QHam.exists_uniformTowerReduction_univ_ham`): the decoder and the decoded operators do not
 depend on the state of the bath, and for every mixed state `ρ` of the bath and every causal
 controller they give the distribution of the logical record of the simulation, a probability
-distribution. -/
+distribution. The first part is for integrable terms, the second for any unitary dynamics `U` of the
+bath by itself, whatever its Hamiltonian, and a coupling integrable in its interaction picture. -/
 theorem exists_uniformTowerReduction_univ_ham_mixed : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
     ∀ {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R] (M : MagicIn A R)
       (n : ℕ), ∃ (J : Type) (_ : Fintype J)
@@ -219,41 +243,72 @@ theorem exists_uniformTowerReduction_univ_ham_mixed : ∃ a b : ℝ, 1 ≤ a ∧
           ((jlevel M 0).toI (vecMulVec ψ (star ψ))) (inpR (jlevelW M n).ι)
           (inpR (jlevel M 0).ι) (jbadToW M n) (fun κ => towerRecW M κ n) J Dec,
         ∀ {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
-          (Mh : FFHamModel ((jlevelW M n).toI (vecMulVec ψ (star ψ))) H r) {η : ℝ} {m : ℕ},
+          (Mh : HamNoise.HamModel (HamNoise.levelData
+            ((jlevelW M n).toI (vecMulVec ψ (star ψ)))) H r) {η : ℝ} {m : ℕ},
           (∀ i, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB i s‖ ≤ η) →
           (∀ l, locCount Mh.cloc Mh.steps (some l) ≤ m) → m * η ≤ 1 → a * (m * η) ≤ 1 →
           (Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n ≤ 1 →
-          IsFFFaultFamily ((jlevel M 0).toI (vecMulVec ψ (star ψ))) (inpR (jlevel M 0).ι ψ)
-              (hDec.fam (Mh.fam (inpR (jlevelW M n).ι ψ)))
-              (rate2 (jlevel M 0)
-                ((Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n)
-                (b * (2 * (m * η) +
-                  (Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n))) ∧
-            ∀ g (hc : IsCausalMap A g) {ι : Type} (ρ : BathMixture H ι),
-              IsProbDist (ρ.law fun h => outDistQ (fun y =>
-                  (((jlevel M 0).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
-                    (regRec (jlevel M 0).B.prog y.1))
-                  ((∑ Ω, ffFam ((jlevel M 0).toI (vecMulVec ψ (star ψ))) g
-                    (hDec.fam (Mh.fam (inpR (jlevelW M n).ι ψ))) Ω) h)) ∧
-              (ρ.law fun h => outDistQ (fun y =>
-                  (((jlevel M 0).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
-                    (regRec (jlevel M 0).B.prog y.1))
-                  ((∑ Ω, ffFam ((jlevel M 0).toI (vecMulVec ψ (star ψ))) g
-                    (hDec.fam (Mh.fam (inpR (jlevelW M n).ι ψ))) Ω) h)) =
-                ρ.law fun h => outDistQ (fun y =>
-                  (((jlevelW M n).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
-                    (regRec (jlevelW M n).B.prog y.1))
-                  ((Mh.withCtrl g hc).evolution (vec 0 (inpR (jlevelW M n).ι ψ) h)) := by
+          (Mh.IsRegular →
+            IsFFFaultFamily ((jlevel M 0).toI (vecMulVec ψ (star ψ))) (inpR (jlevel M 0).ι ψ)
+                (hDec.fam (Mh.fam (inpR (jlevelW M n).ι ψ)))
+                (rate2 (jlevel M 0)
+                  ((Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n)
+                  (b * (2 * (m * η) +
+                    (Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n))) ∧
+              ∀ g (hc : IsCausalMap A g) {ι : Type} (ρ : BathMixture H ι),
+                IsProbDist (ρ.law fun h => outDistQ (fun y =>
+                    (((jlevel M 0).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
+                      (regRec (jlevel M 0).B.prog y.1))
+                    ((∑ Ω, ffFam ((jlevel M 0).toI (vecMulVec ψ (star ψ))) g
+                      (hDec.fam (Mh.fam (inpR (jlevelW M n).ι ψ))) Ω) h)) ∧
+                (ρ.law fun h => outDistQ (fun y =>
+                    (((jlevel M 0).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
+                      (regRec (jlevel M 0).B.prog y.1))
+                    ((∑ Ω, ffFam ((jlevel M 0).toI (vecMulVec ψ (star ψ))) g
+                      (hDec.fam (Mh.fam (inpR (jlevelW M n).ι ψ))) Ω) h)) =
+                  ρ.law fun h => outDistQ (fun y =>
+                    (((jlevelW M n).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
+                      (regRec (jlevelW M n).B.prog y.1))
+                    ((Mh.withCtrl g hc).evolution (vec 0 (inpR (jlevelW M n).ι ψ) h))) ∧
+          ∀ U : ℝ → H →L[ℂ] H, (∀ s, U s ∈ unitary (H →L[ℂ] H)) →
+            (Mh.interactionPicture U).IsRegular →
+            IsFFFaultFamily ((jlevel M 0).toI (vecMulVec ψ (star ψ))) (inpR (jlevel M 0).ι ψ)
+                (hDec.fam (Mh.bathFam U (inpR (jlevelW M n).ι ψ)))
+                (rate2 (jlevel M 0)
+                  ((Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n)
+                  (b * (2 * (m * η) +
+                    (Fintype.card (jlevelW M 0).B.L : ℝ) * (a * (m * η)) ^ 2 ^ n))) ∧
+              ∀ g (hc : IsCausalMap A g) {ι : Type} (ρ : BathMixture H ι),
+                IsProbDist (ρ.law fun h => outDistQ (fun y =>
+                    (((jlevel M 0).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
+                      (regRec (jlevel M 0).B.prog y.1))
+                    ((∑ Ω, ffFam ((jlevel M 0).toI (vecMulVec ψ (star ψ))) g
+                      (hDec.fam (Mh.bathFam U (inpR (jlevelW M n).ι ψ))) Ω) h)) ∧
+                (ρ.law fun h => outDistQ (fun y =>
+                    (((jlevel M 0).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
+                      (regRec (jlevel M 0).B.prog y.1))
+                    ((∑ Ω, ffFam ((jlevel M 0).toI (vecMulVec ψ (star ψ))) g
+                      (hDec.fam (Mh.bathFam U (inpR (jlevelW M n).ι ψ))) Ω) h)) =
+                  ρ.law fun h => outDistQ (fun y =>
+                    (((jlevelW M n).toI (vecMulVec ψ (star ψ))).withCtrl g).dec
+                      (regRec (jlevelW M n).B.prog y.1))
+                    ((Mh.withCtrl g hc).bathEvolution U (vec 0 (inpR (jlevelW M n).ι ψ) h)) := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_uniformTowerReduction_univ_ham.{u}
   refine ⟨a, b, ha, hb, fun {Out A R} _ _ M n => ?_⟩
   obtain ⟨J, hJ, Dec, hD⟩ := hab M n
   refine ⟨J, hJ, Dec, fun {ψ} hψ => ?_⟩
   obtain ⟨hDec, h⟩ := hD hψ
   refine ⟨hDec, fun {H} _ _ _ {r} Mh {η m} hη hm h1 hap hN => ?_⟩
-  obtain ⟨h3, h4⟩ := h Mh hη hm h1 hap hN
-  exact ⟨h3, fun g hc ι ρ => ⟨ρ.isProbDist_law fun h₀ hh =>
-    isProbDist_outDistQ _ (((h4 g hc h₀).1).trans hh),
-    congrArg ρ.law (funext fun h₀ => funext fun κ => (h4 g hc h₀).2 κ)⟩⟩
+  obtain ⟨h2, h2'⟩ := h Mh hη hm h1 hap hN
+  refine ⟨fun hM => ?_, fun U hU hM => ?_⟩
+  · obtain ⟨h3, h4⟩ := h2 hM
+    exact ⟨h3, fun g hc ι ρ => ⟨ρ.isProbDist_law fun h₀ hh =>
+      isProbDist_outDistQ _ (((h4 g hc h₀).1).trans hh),
+      congrArg ρ.law (funext fun h₀ => funext fun κ => (h4 g hc h₀).2 κ)⟩⟩
+  · obtain ⟨h3, h4⟩ := h2' U hU hM
+    exact ⟨h3, fun g hc ι ρ => ⟨ρ.isProbDist_law fun h₀ hh =>
+      isProbDist_outDistQ _ (((h4 g hc h₀).1).trans hh),
+      congrArg ρ.law (funext fun h₀ => funext fun κ => (h4 g hc h₀).2 κ)⟩⟩
 
 /-- **The threshold theorem for families of fault-path operators from a mixed state of the bath,
 for words of Clifford and `T` gates, with the schedule constructed** (Gottesman, Theorem 15.5,

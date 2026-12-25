@@ -24,7 +24,7 @@ weight of the consumer's branch `f`.
 
 * `QHam.IsCausalMap A g`: the part of `g κ` below a rank depends only on the part of `κ` below
   that rank.
-* `MTower.ILevel.withCtrl`, `QHam.FFHamModel.withCtrl`: the level and the model whose
+* `MTower.ILevel.withCtrl`, `HamNoise.HamModel.withCtrl`: the level and the model whose
   controller reads the record through `g`.
 * `QHam.cons`, `QHam.fac`, `QHam.freeze`: the consumer's part and the factory part of a record of
   the composite circuit, and the record with the consumer's part replaced.
@@ -78,54 +78,70 @@ theorem igood_withCtrl {lv : ILevel A} (hg : IGood A lv) {g : (A.C.L → Bool) �
   ro κ κ' ρ ρ' i hκ hρ := hg.ro (g κ) (g κ') ρ ρ' i (hc _ κ κ' hκ) hρ
   inp := hg.inp
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+end Ctrl
+
+end QHam
+
+namespace HamNoise.HamModel
+
+open QHam MTower
+
+variable {Out : Type} {A : FCircuit Out} {lv : ILevel A} {H : Type*} [NormedAddCommGroup H]
+  [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ} (M : HamModel (levelData lv) H r)
 
 /-- **The model whose controller reads the logical record through a causal map `g`**: the terms
 of the record `κ` are those of `g κ`; the schedule, the bath and the coupling are unchanged. -/
-def FFHamModel.withCtrl {lv : ILevel A} {r : ℕ} (M : FFHamModel lv H r)
-    (g : (A.C.L → Bool) → A.C.L → Bool) (hc : IsCausalMap A g) :
-    FFHamModel (lv.withCtrl g) H r :=
-  ⟨{  steps := M.val.steps
-      one_le_steps := M.val.one_le_steps
-      time := M.val.time
-      time_lt := M.val.time_lt
-      time_sorted := M.val.time_sorted
-      disjoint := M.val.disjoint
-      causal := fun l => ⟨fun κ κ' h => (M.val.causal l).1 (g κ) (g κ') (hc _ κ κ' h),
-        (M.val.causal l).2⟩
-      k := fun l p => M.k (g (HamNoise.pastExt (lv := lv) l p)) l
-      k_isHermitian := fun l _ => M.k_isHermitian _ l
-      k_isTerm := fun l _ => M.val.k_isTerm l _
-      k_ideal := fun l p => (M.val.slice (g (HamNoise.pastExt (lv := lv) l p))).k_ideal l ()
-      HB := M.val.HB
-      HB_isSelfAdjoint := M.val.HB_isSelfAdjoint
-      hSB := M.val.hSB
-      hSB_isSelfAdjoint := M.val.hSB_isSelfAdjoint
-      cloc := M.val.cloc
-      cloc_some := M.val.cloc_some
-      cloc_none := M.val.cloc_none },
-    { k_continuousOn := fun l _ => M.k_continuousOn _ l
-      HB_stepwise := M.property.HB_stepwise
-      hSB_stepwise := M.property.hSB_stepwise }⟩
+def withCtrl (g : (A.C.L → Bool) → A.C.L → Bool) (hc : IsCausalMap A g) :
+    HamModel (levelData (lv.withCtrl g)) H r where
+  steps := M.steps
+  one_le_steps := M.one_le_steps
+  time := M.time
+  time_lt := M.time_lt
+  time_sorted := M.time_sorted
+  disjoint := M.disjoint
+  causal l := ⟨fun κ κ' h => (M.causal l).1 (g κ) (g κ') (hc _ κ κ' h), (M.causal l).2⟩
+  k l p := M.k l fun i => g (pastExt (lv := lv) l p) i.val
+  k_isHermitian l _ := M.k_isHermitian l _
+  k_isTerm l _ := M.k_isTerm l _
+  k_ideal l p := (M.slice (g (pastExt (lv := lv) l p))).k_ideal l ()
+  HB := M.HB
+  HB_isSelfAdjoint := M.HB_isSelfAdjoint
+  hSB := M.hSB
+  hSB_isSelfAdjoint := M.hSB_isSelfAdjoint
+  cloc := M.cloc
+  cloc_some := M.cloc_some
+  cloc_none := M.cloc_none
 
 /-- Reading the logical record through the identity changes nothing. -/
-theorem FFHamModel.withCtrl_id {lv : ILevel A} {r : ℕ} (M : FFHamModel lv H r) :
-    M.withCtrl id isCausalMap_id = M := by
-  have hk : (M.withCtrl id isCausalMap_id).val.k = M.val.k :=
-    funext fun l => funext fun p => congrArg (M.val.k l) (funext fun i =>
-      HamNoise.pastExt_of_lt (lv := lv) p i.property)
-  exact Subtype.ext (HamNoise.HamModel.ext rfl rfl hk rfl rfl rfl)
+theorem withCtrl_id : M.withCtrl id isCausalMap_id = M := by
+  have hk : (M.withCtrl id isCausalMap_id).k = M.k :=
+    funext fun l => funext fun p => congrArg (M.k l) (funext fun i =>
+      pastExt_of_lt (lv := lv) p i.property)
+  exact HamModel.ext rfl rfl hk rfl rfl rfl
 
 /-- **The slices of the model read through `g` are the slices of the model at `g κ`.** -/
-theorem FFHamModel.slice_withCtrl {lv : ILevel A} {r : ℕ} (M : FFHamModel lv H r)
-    {g : (A.C.L → Bool) → A.C.L → Bool} (hc : IsCausalMap A g) (κ : A.C.L → Bool) :
-    (M.withCtrl g hc).slice κ = M.slice (g κ) := by
-  have hk : ((M.withCtrl g hc).val.slice κ).k = (M.val.slice (g κ)).k :=
-    funext fun l => funext fun _ => M.k_causal _ _ l (hc _ _ _ fun _ hi =>
-      HamNoise.pastExt_of_lt (lv := lv) _ hi)
-  exact Subtype.ext (HamNoise.HamModel.ext rfl rfl hk rfl rfl rfl)
+theorem slice_withCtrl {g : (A.C.L → Bool) → A.C.L → Bool} (hc : IsCausalMap A g)
+    (κ : A.C.L → Bool) : (M.withCtrl g hc).slice κ = M.slice (g κ) := by
+  have hk : ((M.withCtrl g hc).slice κ).k = (M.slice (g κ)).k :=
+    funext fun l => funext fun _ => congrArg (M.k l) (funext fun i =>
+      hc _ _ _ (fun _ hi => pastExt_of_lt (lv := lv) _ hi) i.val i.property)
+  exact HamModel.ext rfl rfl hk rfl rfl rfl
 
-end Ctrl
+variable {M}
+
+/-- The terms stay integrable when the controller reads the record through a causal map. -/
+theorem IsRegular.withCtrl (hM : M.IsRegular) {g : (A.C.L → Bool) → A.C.L → Bool}
+    (hc : IsCausalMap A g) : (M.withCtrl g hc).IsRegular where
+  k_integrable l _ := hM.k_integrable l _
+  HB_integrable := hM.HB_integrable
+  hSB_integrable := hM.hSB_integrable
+
+end HamNoise.HamModel
+
+namespace QHam
+
+open QCoh CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit MTower QFF
+  MInj DistillTower
 
 /-! ### The parts of a record of the composite circuit -/
 

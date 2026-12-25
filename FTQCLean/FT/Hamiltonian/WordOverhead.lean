@@ -67,7 +67,7 @@ theorem ffSimulates_of_one_le {Out R : Type} [Fintype Out] [DecidableEq Out] [Fi
   obtain ⟨Mh, h1, h2, -, -, h5⟩ :=
     exists_ffHamModelW M isDensity_sigmaT n HB hB hBm hBc g hgs hgm hgc hη hgη
   refine ⟨Mh, h1, h2, h5, fun h₀ hh₀ => ?_⟩
-  have hE := norm_evolution_eq_one Mh (norm_vec_isoM_tT M n hh₀)
+  have hE := (Mh.property.isRegular.norm_evolution _).trans (norm_vec_isoM_tT M n hh₀)
   exact (statDist_le_one (isProbDist_outDistQ _ hE) hP).trans hε
 
 /-- **The number of rounds and the level for a word in closed form**: for `a, b ≥ 1` there is a

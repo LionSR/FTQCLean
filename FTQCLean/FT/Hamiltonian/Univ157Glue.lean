@@ -252,26 +252,8 @@ of products of fault runs and bath vectors. -/
 theorem tensV_mem_runSpanF (D : STower.Circuit Out) (Φ : Finset D.L) {x : (D.Q → F2) → ℂ}
     {ξ : Cfg D.L D.Q → ℂ} (hξ : ξ ∈ runR D Φ x) (h : H) :
     tensV ξ h ∈ runSpanF (H := H) D Φ (cfgOf x) D.prog := by
-  induction hξ using Submodule.span_induction with
-  | mem ξ hξ => exact Submodule.subset_span ⟨ξ, hξ, h, rfl⟩
-  | zero =>
-    have e : tensV (0 : Cfg D.L D.Q → ℂ) h = 0 := by
-      ext p
-      simp [tensV_apply]
-    rw [e]
-    exact zero_mem _
-  | add ξ ξ' _ _ h1 h2 =>
-    have e : tensV (ξ + ξ') h = tensV ξ h + tensV ξ' h := by
-      ext p
-      simp [tensV_apply, add_smul]
-    rw [e]
-    exact add_mem h1 h2
-  | smul c ξ _ h1 =>
-    have e : tensV (c • ξ) h = c • tensV ξ h := by
-      ext p
-      simp [tensV_apply, mul_smul]
-    rw [e]
-    exact Submodule.smul_mem _ c h1
+  rw [runSpanF_eq_tensSp]
+  exact tensV_mem_tensSp hξ h
 
 /-- **The decoder on fault runs with a bath** (Lemma 15.7, eq. (15.63), for a circuit with a
 register): it maps the fault runs on `Φ` with a bath to combinations of fault runs on `bad Φ` with

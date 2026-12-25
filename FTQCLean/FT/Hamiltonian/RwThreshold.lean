@@ -22,8 +22,8 @@ the locations of the composite circuit in any order that gives the same branch o
 * the laws of the records glue to the outcome distribution (`QHam.statDist_ffFam_le`).
 
 The Hamiltonian models of Definition 15.2 (p. 308) give such families (Lemma 15.6,
-`QHam.FFHamModel.isFFFaultFamily_fam`). This gives Theorem 15.5 (p. 309) for words of Clifford and
-`T` gates, `QHam.Thm155WordDistance`.
+`HamNoise.HamModel.IsRegular.isFFFaultFamily`). This gives Theorem 15.5 (p. 309) for words of
+Clifford and `T` gates, `QHam.Thm155WordDistance`.
 
 ## Main statements
 
@@ -124,14 +124,15 @@ theorem exists_statDist_ffHamModel_le : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
   have hg : IGood _ (SMagic.lvn S n) := hj.igood isDensity_sigmaT
   have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
   have hφ : ∑ y, ‖(isoM (jlevelW S n).ι *ᵥ tT) y‖ ^ 2 = 1 := sum_norm_isoM hj.inj isDensity_sigmaT
-  have hW := Mh.isFFFaultFamily_fam (m := 2) hg hφ hη hm
+  have hM := Mh.property.isRegular
+  have hW := HamNoise.HamModel.isFFFaultFamily_mul (m := 2) (hM.isFFFaultFamily hg hφ hη) hη hm
   rw [Nat.cast_ofNat] at hW
   have h := hab hS n hW (by positivity) h2η haη hN h₀ hh₀.le (fun g hc =>
-    (congrArg norm (Mh.sum_ffFam_fam hg _ hc h₀)).trans
-      (norm_evolution_eq_one _
+    (congrArg norm (hM.sum_ffFam_fam hg _ hc h₀)).trans
+      (((hM.withCtrl hc).norm_evolution _).trans
         ((norm_vec_isoM hj.inj isDensity_sigmaT h₀).trans hh₀))) e he
   exact le_of_eq_of_le (congrArg (fun v => statDist (outDistQ _ v) _)
-    (Mh.sum_ffFam_fam_id hg _ h₀).symm) h
+    (hM.sum_ffFam_fam_id hg _ h₀).symm) h
 
 /-- **The Hamiltonian model on the scheduled tower with distillation factories, with the
 statistical distance, at every number of rounds and every level**:

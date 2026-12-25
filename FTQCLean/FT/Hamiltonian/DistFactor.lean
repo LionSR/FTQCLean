@@ -28,8 +28,9 @@ perfect magic states times a factor of the factories.
 
 * `QHam.factor_of_gram_on`: vectors whose Gram forms are proportional to one law on a set of
   outcomes span vectors whose outcome distributions are proportional to it there.
-* `QHam.HamModel.W_mem_runSpanF`: a fault-path operator of a Hamiltonian model on an initial state
-  is a combination of fault runs.
+* `QHam.HamModel.switchedEvolution_mem_runSpanF`: the evolution of a Hamiltonian model with the
+  coupling switched off outside a fault path sends an initial state to a combination of fault runs
+  on this path.
 * `QHam.dot_gR_eq_sum`, `QHam.comp_branch_slice`, `QHam.dot_liftM_inl`: the ideal effects of a
   slice, branch by branch.
 
@@ -232,21 +233,6 @@ theorem switchedEvolution_mem_runSpanF (Ξ : Finset (Option D.L)) (φ : (D.Q →
   simpa only [M.before_steps] using key M.steps le_rfl
 
 end HamModel
-
-/-- **The fault-path operator of `Ω` from any register state**: from `vec 0 φ h₀` it gives a
-combination of fault runs on `Ω` from the configuration with register `φ`, tensored with bath
-vectors. -/
-theorem HamModel.W_mem_runSpanF {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r)
-    (Ω : Finset D.L) (φ : (D.Q → F2) → ℂ) (h₀ : H) :
-    M.W Ω (vec 0 φ h₀) ∈ QRead.runSpanF D Ω (QRead.cfgOf φ) D.prog := by
-  rw [W_eq_limitW, limitW, _root_.sum_apply]
-  refine Submodule.sum_mem _ fun Ξ hΞ => ?_
-  have hsub : Ξ.eraseNone ⊆ Ω := fun l hl => by
-    have := Finset.mem_powerset.mp hΞ (Finset.mem_eraseNone.mp hl)
-    simpa using this
-  rw [_root_.smul_apply]
-  exact Submodule.smul_of_tower_mem _ _
-    (runSpanF_mono D hsub _ _ (M.switchedEvolution_mem_runSpanF Ξ φ h₀))
 
 end Model
 

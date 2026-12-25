@@ -10,9 +10,9 @@ import FTQCLean.FT.Hamiltonian.UnivSupport
 # Lemma 15.7 for one level of the scheduled tower with magic states
 
 Gottesman's Lemma 15.7 for one level of the tower with injected magic states, scheduled and
-filled with waits (`QHam.jlevelW`), in the form in which `QHam.HamModel.levelReduction` states it
-for one level of the Clifford simulation: the fault-path operators of the level `n + 1`, grouped
-by their bad locations at the level `n`, sum to the evolution, are locally bounded with the
+filled with waits (`QHam.jlevelW`), in the form in which `FTQCLean.FT.Hamiltonian.LevelReduction`
+states it for one level of the Clifford simulation: the fault-path operators of the level `n + 1`,
+grouped by their bad locations at the level `n`, have the same sum, are locally bounded with the
 rates of one level reduction, and, for Pauli faults, the level `n` with faults on the bad
 locations has the outcome distribution of the level `n + 1`.
 
@@ -25,15 +25,13 @@ locations has the outcome distribution of the level `n + 1`.
 * `QHam.sum_levelJW`, `QHam.sum_superset_levelJW`: eqs. (15.63) and (15.69)-(15.71).
 * `QHam.isLocallyBounded_levelJW`: eqs. (15.64)-(15.66), with explicit rates.
 * `QHam.exists_bornLawI_jbadW`: Lemma 14.5 for one level with its waits.
-* `QHam.FFHamModel.levelReduction_jlevelW`: Lemma 15.7 for a Hamiltonian model with
-  feed-forward on the level `n + 1`.
 
-**Scope restriction (regularity and bath):** `QHam.FFHamModel.levelReduction_jlevelW` is stated
-for the models `QHam.FFHamModel`, whose terms are continuous during each time step and whose
-Hamiltonian of the bath is a bounded operator; Definition 15.2 assumes neither. The statements for
-any weight on fault paths and `QHam.exists_bornLawI_jbadW` carry no such restriction.
+The statements hold for any weight on fault paths. Lemma 15.7 for the noise of Definition 15.2 with
+feed-forward on the level `n + 1` is `HamNoise.HamModel.IsRegular.levelReduction_jlevelW` and
+`HamNoise.HamModel.levelReduction_jlevelW_bathEvolution`
+(`FTQCLean.FT.Noise.HamiltonianLevelReduction`).
 
-**Book erratum:** as in `QHam.HamModel.levelReduction`, the rate is not the book's
+**Book erratum:** as for `QHam.levelRateW`, the rate is not the book's
 `C(A, t + 1) (2 e p) ^ (t + 1)`; the rates of the level `n` are `(a c ^ 2, (1 + ω) (1 + 259274 c)
 - 1)` with `a = QHam.rateA`, under the smallness condition `a c ≤ 1`.
 
@@ -108,34 +106,5 @@ theorem exists_bornLawI_jbadW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) {σ : M
     (Φ := Φ.image (wattr (jlevelW M n).next.B.prog ((jlevelW M n).injTime (jtimeW M n))))
     (F := G₁) fun l hl => hG₁ l fun x hx => hF x fun hxΦ => hl (mem_image.mpr ⟨x, hxΦ, hx⟩)
   exact ⟨G₂, hG₂, e₂.trans e₁⟩
-
-variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-/-- **Lemma 15.7 for one level of the scheduled tower with magic states.** For a Hamiltonian
-model with feed-forward on the level `n + 1`, with coupling terms of norm at most `η` and at
-most `m` of them at each location, the operators `W' Ω` of the level `n` sum to the evolution
-(eq. (15.63)) and, if `a m η ≤ 1`, are locally bounded with the rates
-`(a (m η)², (1 + m η) (1 + 259274 m η) - 1)` (eqs. (15.64)-(15.66)); see the erratum in the
-module docstring. -/
-theorem FFHamModel.levelReduction_jlevelW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (n : ℕ)
-    {σ : Matrix (R → F2) (R → F2) ℂ} {r : ℕ}
-    (Mh : FFHamModel ((jlevelW M (n + 1)).toI σ) H r) {η : ℝ} {m : ℕ}
-    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a s‖ ≤ η)
-    (hm : ∀ l, locCount Mh.cloc Mh.steps (some l) ≤ m) (hac : rateA * (m * η) ≤ 1) :
-    (∑ Ω, levelJW M n Mh.W Ω = Mh.evolution) ∧
-      IsLocallyBounded (levelJW M n Mh.W)
-        (rate2 (jlevelW M n) (rateA * ((m : ℝ) * η) ^ 2)
-          ((1 + (m : ℝ) * η) * (1 + 259274 * ((m : ℝ) * η)) - 1)) := by
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  have hq : 0 ≤ (m : ℝ) * η := by positivity
-  refine ⟨(sum_levelJW M n Mh.W).trans Mh.sum_W, ?_⟩
-  refine isLocallyBounded_levelJW M n Mh.W hq hq hac (isLocallyBounded_of_le
-    (Mh.isLocallyBounded_W hη) (fun l => by positivity)
-    fun l => ?_)
-  have e : rate2 (jlevelW M (n + 1)) (m * η) (m * η) l = m * η := by
-    unfold rate2; split_ifs <;> rfl
-  rw [e]
-  gcongr
-  exact_mod_cast hm l
 
 end QHam

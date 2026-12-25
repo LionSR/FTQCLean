@@ -12,17 +12,18 @@ import FTQCLean.FT.Magic133Det.TieSelect
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Lemma 13.5 (§13.3) for a
 stabilizer code without transversal Clifford gates, with Theorems 13.1 and 13.2. One round of
-the measurement of a logical Clifford involution `U_L`, as in
-`FTQCLean.FT.Magic133Det.CtrlRound`, with two changes.
+the measurement of a logical Clifford involution `U_L` with the data of
+`FTQCLean.FT.Magic133Det.CtrlRound`: a verified cat state with one qubit for each selected
+location, the selection of the ancilla, the teleportation and the selected correction, and the
+readout of the cat qubits in the `X` basis.
 
 * The two ancilla pairs `|Φ̄⟩` and `(I ⊗ Ū)|Φ̄⟩` are Kraus branches of the Shor preparation
   with verified cat states (`PauliFrame.Ancilla.verShorPrep`, Theorem 13.1), with arbitrary
   faults at their locations; their faults are the faulty locations and the faults of the cat
   verifications.
-* The pair that is not teleported through is not reset by a gate on the whole pair: each of its
-  qubits receives a one-qubit gate selected by the cat value and is read out
-  (`FTQCLean.FT.Magic133Det.TieSelect`), and the phase between the two amplitudes of the record
-  is put into the phase location of the correction.
+* Each qubit of the pair that is not teleported through receives a one-qubit gate selected by
+  the cat value and is read out (`FTQCLean.FT.Magic133Det.TieSelect`), and the phase between
+  the two amplitudes of the record is put into the phase location of the correction.
 
 Unit `g13.tt_round`.
 -/

@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Hamiltonian.WaitThreshold
 
 /-!
-# Lemma 15.7 for one level of the multi-block Hamiltonian model
+# Lemma 15.7 for one level of multi-block circuits
 
 Gottesman's Lemma 15.7 is the level reduction for coherent and non-Markovian noise: if the
 purified evolution of a fault-tolerant simulation `FT(U)` is a sum `∑ Φ, W Φ` over fault paths
@@ -15,8 +15,8 @@ with `‖∑ Ξ ⊇ Φ, W Ξ‖ ≤ p ^ |Φ|` (eqs. (15.59)-(15.61)), then the s
 `Φ` whose bad extended rectangles are exactly those of `Ω` (eq. (15.67)), and
 `‖∑ Ξ ⊇ Ω, W' Ξ‖ ≤ p' ^ |Ω|` (eqs. (15.63)-(15.66)).
 
-This file states it for one level of the Hamiltonian model of Definition 15.2 on multi-block
-circuits: `E` is any scheduled Clifford circuit, its simulation `QHam.ftW E σ` is the Steane
+This file proves the level map and its count for one level of multi-block circuits, for any weight
+on fault paths: `E` is any scheduled Clifford circuit, its simulation `QHam.ftW E σ` is the Steane
 simulation of `E` with every waiting step a location, with feed-forward of the measured
 syndromes inside the gadgets, and the level map `QHam.badW` sends a fault path of the simulation
 to the set of locations of `E` whose extended rectangle is bad (Procedure 14.1, truncation
@@ -45,17 +45,11 @@ of the at most `1800` locations attributed to one location of the simulation, in
   any weight on fault paths.
 * `QHam.recDist_badW`: Lemma 14.5 for the level map, for Pauli faults (eq. (15.62) and the
   ideal action outside the fault path).
-* `QHam.HamModel.levelReduction`: Lemma 15.7 for a Hamiltonian model of the simulation.
-* `QHam.HamModel.norm_sum_badW_nonempty_le`: the bad part.
-* `QHam.HamModel.levelReduction_towerW`: the level `l + 1` of the tower against the level `l`.
+* `QHam.norm_sum_badW_nonempty_le`: the bad part.
 
-**Scope restriction (regularity and bath):** the theorems on Hamiltonian models,
-`QHam.HamModel.isLocallyBounded_W_initVec`, `QHam.HamModel.levelReduction`,
-`QHam.HamModel.norm_sum_badW_nonempty_le` and `QHam.HamModel.levelReduction_towerW`, are stated for
-the models `QHam.HamModel`, whose terms are continuous during each time step and whose Hamiltonian
-of the bath is a bounded operator; Definition 15.2 assumes neither. The statements for any weight
-on fault paths (`QHam.sum_levelW`, `QHam.sum_superset_levelW`, `QHam.isLocallyBounded_levelW`,
-`QHam.norm_sum_superset_badW_le`) and `QHam.recDist_badW` carry no such restriction.
+The statements hold for any weight on fault paths. Lemma 15.7 for the noise of Definition 15.2 is
+`HamNoise.HamModel.IsRegular.levelReduction` and `HamNoise.HamModel.levelReduction_bathEvolution`
+(`FTQCLean.FT.Noise.HamiltonianLevelReduction`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Lemma 15.7 (p. 312) and its proof (eqs. (15.59)-(15.90)), with Definition 15.2, Lemma 15.6,
@@ -248,115 +242,5 @@ theorem recDist_badW (E : STower.Circuit Out) (σ : E.L → ℕ) (hE : PrepFirst
   refine s1.symm.trans (sum_congr rfl fun y _ => ?_)
   congr 1
   exact hfill y
-
-namespace HamModel
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-/-- The fault-path operators of a Hamiltonian model, applied to the initial state, are locally
-bounded with the rate `m η` (Lemma 15.6), for coupling terms of norm at most `η`, at most `m` of
-them at each location, and a normalized state of the bath. -/
-theorem isLocallyBounded_W_initVec {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r) {η : ℝ}
-    {m : ℕ} (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η)
-    (hm : ∀ l, locCount M.cloc M.steps (some l) ≤ m) (h₀ : H) (hn₀ : ‖h₀‖ = 1) :
-    IsLocallyBounded (fun Φ => M.W Φ (initVec D.L D.Q h₀)) fun _ => (m : ℝ) * η := by
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · rw [Subsingleton.elim h₀ 0, norm_zero] at hn₀
-    exact absurd hn₀ zero_ne_one
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  intro S
-  calc ‖∑ Φ with S ⊆ Φ, M.W Φ (initVec D.L D.Q h₀)‖
-      = ‖(∑ Φ with S ⊆ Φ, M.W Φ) (initVec D.L D.Q h₀)‖ := by rw [_root_.sum_apply]
-    _ ≤ ‖∑ Φ with S ⊆ Φ, M.W Φ‖ * ‖initVec D.L D.Q h₀‖ := ContinuousLinearMap.le_opNorm _ _
-    _ ≤ ∏ l ∈ S, (m : ℝ) * η := by
-        rw [norm_initVec, hn₀, mul_one]
-        refine (M.isLocallyBounded_W hη S).trans
-          (prod_le_prod₀ (fun _ _ => by positivity) fun l _ => ?_)
-        gcongr
-        exact_mod_cast hm l
-
-/-- **Lemma 15.7 for one level of the multi-block Hamiltonian model** (Gottesman, p. 312,
-eqs. (15.59)-(15.66), with the corrected rate). Let `E` be a scheduled Clifford circuit in which
-no alive qubit waits, and `M` a Hamiltonian model (Definition 15.2) of its simulation
-`QHam.ftW E σ` with coupling terms of norm at most `η`, at most `m` of them at each location, so
-that the fault-path operators of the simulation have `‖E Φ‖ ≤ p ^ |Φ|` with `p = m η`
-(Lemma 15.6), and `c p ≤ 1`, `c = QHam.cohW`. Let `W' Ω` be the sum of the fault-path operators
-over the fault paths whose bad extended rectangles are those of `Ω` (eq. (15.67)), applied to
-the initial state with a normalized state `h₀` of the bath. Then
-
-* the `W' Ω` sum to the evolution of the simulation (eq. (15.63));
-* `W' Ω` is a combination of fault runs of the simulation on fault paths `Φ` with bad extended
-  rectangles `Ω`, tensored with bath vectors; by `QHam.recDist_badW` such runs decode to `E`
-  with faults confined to `Ω`;
-* `‖∑ Ξ ⊇ Ω, W' Ξ‖ ≤ p' ^ |Ω|` with `p' = QHam.levelRateW p ≤ c p ^ 2` (eqs. (15.64)-(15.66)).
-
-**Book erratum:** the book's rate `C(A, t + 1) (2 e p) ^ (t + 1)` rests on eq. (15.72), which
-fails with truncated extended rectangles; the rate here has `4 ρ`, `ρ = (1 + p) ^ 1800 - 1`, in
-place of `2 e p`, the factor `(1 + 4 ρ) ^ A ≤ 2`, and the smallness condition `c p ≤ 1`. -/
-theorem levelReduction (E : STower.Circuit Out) (σ : E.L → ℕ) (hσ : IsSched E.prog σ)
-    (hfull : IsFull E.prog σ) {r : ℕ} (M : HamModel (ftW E σ) H r) {η : ℝ} {m : ℕ}
-    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η)
-    (hm : ∀ l, locCount M.cloc M.steps (some l) ≤ m) (hsmall : cohW * (m * η) ≤ 1) (h₀ : H)
-    (hn₀ : ‖h₀‖ = 1) :
-    (∑ Ω, levelW E σ (fun Φ => M.W Φ (initVec _ _ h₀)) Ω = M.evolution (initVec _ _ h₀)) ∧
-      (∀ Ω, levelW E σ (fun Φ => M.W Φ (initVec _ _ h₀)) Ω ∈
-        ⨆ Φ ∈ {Φ : Finset (ftW E σ).L | badW E σ Φ = Ω},
-          runSpan (H := H) (ftW E σ) Φ (ftW E σ).prog) ∧
-      IsLocallyBounded (levelW E σ fun Φ => M.W Φ (initVec _ _ h₀))
-        (fun _ => levelRateW (m * η)) ∧
-      levelRateW (m * η) ≤ cohW * ((m : ℝ) * η) ^ 2 := by
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · rw [Subsingleton.elim h₀ 0, norm_zero] at hn₀
-    exact absurd hn₀ zero_ne_one
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  have hp : (0 : ℝ) ≤ m * η := by positivity
-  refine ⟨?_, fun Ω => ?_, ?_, levelRateW_le hp hsmall⟩
-  · rw [sum_levelW, ← _root_.sum_apply, M.sum_W]
-  · refine Submodule.sum_mem _ fun Φ hΦ => ?_
-    exact Submodule.mem_iSup_of_mem Φ
-      (Submodule.mem_iSup_of_mem (mem_filter.mp hΦ).2 (M.W_mem_runSpan Φ h₀))
-  · exact isLocallyBounded_levelW E σ hσ hfull hp hsmall
-      (M.isLocallyBounded_W_initVec hη hm h₀ hn₀)
-
-/-- **The bad part of one level of the Hamiltonian model**: under the hypotheses of
-`QHam.HamModel.levelReduction`, the part of the evolution on the fault paths with a bad extended
-rectangle has norm at most `(1 + c p ^ 2) ^ T - 1`, `p = m η`, `T` the number of locations of
-`E`. -/
-theorem norm_sum_badW_nonempty_le (E : STower.Circuit Out) (σ : E.L → ℕ) (hσ : IsSched E.prog σ)
-    (hfull : IsFull E.prog σ) {r : ℕ} (M : HamModel (ftW E σ) H r) {η : ℝ} {m : ℕ}
-    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η)
-    (hm : ∀ l, locCount M.cloc M.steps (some l) ≤ m) (hsmall : cohW * (m * η) ≤ 1) (h₀ : H)
-    (hn₀ : ‖h₀‖ = 1) :
-    ‖(∑ Φ with (badW E σ Φ).Nonempty, M.W Φ) (initVec _ _ h₀)‖ ≤
-      (1 + cohW * ((m : ℝ) * η) ^ 2) ^ Fintype.card E.L - 1 := by
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  have hp : (0 : ℝ) ≤ m * η := by positivity
-  have h := QHam.norm_sum_badW_nonempty_le E σ hσ hfull hp hsmall
-    (M.isLocallyBounded_W_initVec hη hm h₀ hn₀)
-  rw [_root_.sum_apply]
-  refine h.trans (sub_le_sub_right (pow_le_pow_left₀ ?_ ?_ _) _)
-  · linarith [levelRateW_nonneg hp]
-  · linarith [levelRateW_le hp hsmall]
-
-/-- **Lemma 15.7 between the levels `l + 1` and `l` of the tower with its waiting steps**: for a
-Hamiltonian model of the level `l + 1` with `p = m η`, `c p ≤ 1`, the fault-path operators of
-the level `l` (eq. (15.67)) sum to the evolution and are locally bounded with the rate
-`c p ^ 2`. -/
-theorem levelReduction_towerW (C : STower.Circuit Out) (τ : C.L → ℕ) (hτ : IsSched C.prog τ)
-    (hfull : IsFull C.prog τ) (l : ℕ) {r : ℕ} (M : HamModel (towerW C τ (l + 1)) H r) {η : ℝ}
-    {m : ℕ} (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η)
-    (hm : ∀ l, locCount M.cloc M.steps (some l) ≤ m) (hsmall : cohW * (m * η) ≤ 1) (h₀ : H)
-    (hn₀ : ‖h₀‖ = 1) :
-    (∑ Ω, levelW (towerW C τ l) (timeW C τ l) (fun Φ => M.W Φ (initVec _ _ h₀)) Ω =
-        M.evolution (initVec _ _ h₀)) ∧
-      IsLocallyBounded (levelW (towerW C τ l) (timeW C τ l) fun Φ => M.W Φ (initVec _ _ h₀))
-        fun _ => cohW * ((m : ℝ) * η) ^ 2 := by
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  obtain ⟨h1, -, h3, h4⟩ := levelReduction (towerW C τ l) (timeW C τ l)
-    (isSched_towerW C τ hτ l) (isFull_towerW C τ hfull l) M hη hm hsmall h₀ hn₀
-  exact ⟨h1, NonMarkovianLevel.IsLocallyBounded.mono_const h3
-    (levelRateW_nonneg (by positivity)) h4⟩
-
-end HamModel
 
 end QHam

@@ -3562,3 +3562,6 @@ import FTQCLean.FT.SafeSwap.ParallelTower
 import FTQCLean.FT.SafeSwap.ParallelBook
 import FTQCLean.FT.SafeSwap.Rates
 import FTQCLean.FT.LatticeSurgeryRect
+import FTQCLean.FT.Noise.HamiltonianLevelReduction
+import FTQCLean.FT.Noise.HamiltonianRuns
+import FTQCLean.FT.Noise.HamiltonianFeedForward

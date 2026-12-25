@@ -9,26 +9,24 @@ import FTQCLean.FT.Magic133Det.MuxRound
 import FTQCLean.FT.Magic133Det.CtrlTeleport
 
 /-!
-# One round of the measurement of a logical Clifford involution by a teleported gadget (skeleton)
+# The data of the teleported measurement of a logical Clifford operator
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Lemma 13.5 (§13.3) for a
-stabilizer code without a transversal implementation of the measured Clifford operator. One
-round of the measurement of a logical Clifford involution `U_L`: a verified cat state with one
-qubit for each selected location; the selection of the ancilla
-(`FTQCLean.FT.Magic133Det.Selection`), the teleportation and the selected correction
-(`FTQCLean.FT.Magic133Det.CtrlTeleport`), every selected location controlled by its own cat
-qubit; and the readout of the cat qubits in the `X` basis. The round is an instance of
-`MuxRound.round₂`, so it is a round of the measurement of `U_L`
-(`QCode.IdealDecoder.IsMeasRound`) and the deterministic Lemma 13.5
-(`Lemma135Derived.lemma135_deterministic_of_isMeasRound`) applies to it.
-
-**Scope restriction (ancillas given by their distance):** in the rounds `TeleRound`, with
-`TeleRound.op`, `TeleRound.outcome`, `TeleRound.faults` and `TeleRound.isMeasRound`, the two
-ancilla pairs of a round are any states within `s₀` and `s₁` Pauli errors of the ideal ancillas
-whenever these numbers are at most `t`, charged `s₀ + s₁` faults. The data `TeleData` and the
-other lemmas of this file carry no such restriction; the rounds `FoldRound` of
-`FTQCLean.FT.Magic133Det.ShorRound` prepare both pairs by verified preparations, and Theorem 13.3
-(`StabProtocol.Multi.Magic133.Det.exists_protocol_only_gate`) is proved with those rounds.
+stabilizer code without a transversal implementation of the measured Clifford operator. A round
+of the measurement of a logical Clifford involution `U_L` consists of a verified cat state with
+one qubit for each selected location; the selection of the ancilla
+(`FTQCLean.FT.Magic133Det.Selection`, `FTQCLean.FT.Magic133Det.TieSelect`), the teleportation
+and the selected correction (`FTQCLean.FT.Magic133Det.CtrlTeleport`), every selected location
+controlled by its own cat qubit; and the readout of the cat qubits in the `X` basis. This file
+has the data of such a round (`TeleData`: the frame, the measured operator and the phase of the
+selected correction) and the lemmas on the fault-free circuit shared by the rounds. The rounds
+themselves, with both ancilla pairs Kraus branches of the Shor preparation with verified cat
+states (Theorem 13.1, `PauliFrame.Ancilla.verShorPrep`) and their faults counted at its
+locations and in its cat verifications, are `FoldRound` (`FTQCLean.FT.Magic133Det.ShorRound`),
+`StairRound` (`FTQCLean.FT.Magic133Det.StairRound`) and `TieRound`
+(`FTQCLean.FT.Magic133Det.TieRound`). The book prepares the ancillas of Theorem 13.2 by the Shor
+preparation of §13.1.1 (L11559–11561, L11580–11581), which satisfies Theorem 13.1
+(L11216–11226).
 
 Unit `g13.td_ctrl`.
 -/
@@ -93,8 +91,9 @@ theorem zpowMod_two {n : Type*} [Fintype n] [DecidableEq n] (U : Matrix n n ℂ)
   · exact pow_one U
 
 /-- **The data of the teleported measurement of a logical Clifford operator** `C` of a
-stabilizer code of distance at least `2 t + 1`: a frame of least weight and a reset gate of the
-spare ancilla pair (which exists by `exists_resetGate`). -/
+stabilizer code of distance at least `2 t + 1`: a frame of least weight and a unitary of the
+ancilla pair mapping the encoded Bell pair to the ancilla of `C` (which exists by
+`exists_resetGate`), from which the readout gates of the spare pair are chosen. -/
 structure TeleData (S : StabCode ι) (lam κ : Type) [Fintype lam] [DecidableEq lam] [Fintype κ]
     [DecidableEq κ] (t : ℕ) where
   /-- The frame of the code. -/
@@ -107,11 +106,11 @@ structure TeleData (S : StabCode ι) (lam κ : Type) [Fintype lam] [DecidableEq 
   hd : S.DistGE (2 * t + 1)
   /-- The measured logical Clifford operator. -/
   C : Clifford lam
-  /-- The reset gate of the spare pair. -/
+  /-- An operator on the ancilla pair. -/
   V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ
-  /-- The reset gate is unitary. -/
+  /-- The operator `V` is unitary. -/
   hVu : V ∈ Matrix.unitaryGroup (Fin 2 × ι → F2) ℂ
-  /-- The reset gate maps the encoded Bell pair to the ancilla of the measured operator. -/
+  /-- `V` maps the encoded Bell pair to the ancilla of the measured operator. -/
   hV : V *ᵥ bellState S = cliffordAncState S (encodedGate F z
     ((C : Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ))
 
@@ -159,121 +158,6 @@ theorem corrPhase_spec (mx mz : ι → F2) :
     (isFrameAction_cliffordAction _ d.C) d.F d.z (encodedGate_mul_encoderMatrix d.F d.z _)
     (d.C : Matrix.unitaryGroup (lam → F2) ℂ).property mx mz)
 
-/-- **The teleported gadget with selected gates is fault-tolerant**: with ancilla pairs within
-`s₀` and `s₁` Pauli errors of the ideal ones and faults of the body on `Φ`, the selection and
-the correction form a gadget with selected gates for the measured operator
-(`MuxRound.IsMuxFT`) with `s₀ + s₁ + #Φ` faults before any fault of a selected location. -/
-theorem isMuxFT {Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ} {s₀ s₁ : ℕ}
-    (hΓ₀ : Γ₀ ∈ nearSpace (bellState S) s₀) (hΓ₁ : Γ₁ ∈ nearSpace (cliffordAncState S d.Ubar) s₁)
-    (b : Fin 2 × ι → F2) (mx mz : ι → F2) {Φ : Finset (TeleLoc ι)} {Nb : TeleLoc ι → Op3 ι}
-    (hNb : IsBodyFault Φ Nb) :
-    MuxRound.IsMuxFT (r := 2) d.dec d.UL (teleBil mx mz Nb)
-      ((selLin Γ₀ Γ₁ b).compMultilinearMap (selML ι)) (prodML (CorrLoc ι) (Op3 ι))
-      (selGate d.V) (d.corr mx mz) selLoc corrLoc (s₀ + s₁ + Φ.card) := by
-  refine ⟨selGate_mem_selLoc d.V, fun p a => corrGate_mem_corrLoc _ _ _ _ _ _ p a,
-    fun h0 => ?_, fun As Ac a Rs Rc hRs hRsA hRc hRcA => ?_⟩
-  · obtain rfl : s₀ = 0 := by omega
-    obtain rfl : s₁ = 0 := by omega
-    obtain rfl : Φ = ∅ := Finset.card_eq_zero.1 (by omega)
-    obtain ⟨α, rfl⟩ := exists_eq_smul_of_mem_nearSpace_zero hΓ₀
-    obtain ⟨β, rfl⟩ := exists_eq_smul_of_mem_nearSpace_zero hΓ₁
-    obtain ⟨μ, hμ⟩ := exists_teleBil_eq_smul hNb
-    obtain ⟨-, c, hc⟩ := d.corrPhase_spec mx mz
-    refine ⟨μ * (α * β * cliffordAncState S d.Ubar b) * c, fun a => ?_⟩
-    rw [show d.dec.enc.toMatrix = d.F.encoderMatrix d.z from rfl,
-      LinearMap.compMultilinearMap_apply, selLin_smul_smul,
-      selLin_selGate (Ubar := d.Ubar) d.hV, hμ, smul_smul, map_smul, LinearMap.smul_apply,
-      smul_smul, Matrix.smul_mul, hc a, smul_smul, zpowMod_two]
-  · have key := teleBil_isGa (span_range_subtype_val S.hat) d.hd
-      (isSympDecoder_minWeightSympDecoder _ t) (implementsAction_encodedGate d.F d.z d.C)
-      (isFrameAction_cliffordAction _ d.C) d.F d.z d.hMin
-      (encodedGate_mul_encoderMatrix d.F d.z _) (d.corrPhase mx mz) mx mz a
-      (selLin_mem_nearSpace d.V hΓ₀ hΓ₁ b a hRs hRsA) hNb hRc hRcA
-    rw [zpowMod_two]
-    have h := (Gadget.isGa_iff_isFTGate d.F d.z d.hMin d.hd).1 key
-    rwa [show s₀ + s₁ + As.card + Φ.card + Ac.card = s₀ + s₁ + Φ.card + As.card + Ac.card by
-      ring] at h
-
 end TeleData
-
-/-- **A branch of one round of the teleported measurement**: the two ancilla pairs with their
-numbers of Pauli errors, the readout of the spare pair, the Bell record, the faults of the body
-of the teleportation, the branch of the verified cat state, the faulty selected locations with
-their operators, and the readout of the cat qubits. -/
-structure TeleRound {S : StabCode ι} {t : ℕ} (d : TeleData S lam κ t) (n : ℕ) where
-  /-- The ancilla pair prepared as the encoded Bell pair. -/
-  Γ₀ : (Fin 2 × ι → F2) → ℂ
-  /-- The ancilla pair prepared as the ancilla of the measured operator. -/
-  Γ₁ : (Fin 2 × ι → F2) → ℂ
-  /-- The number of faults of the first preparation. -/
-  s₀ : ℕ
-  /-- The number of faults of the second preparation. -/
-  s₁ : ℕ
-  /-- The first pair is within `s₀` Pauli errors of the encoded Bell pair. -/
-  hΓ₀ : s₀ ≤ t → Γ₀ ∈ nearSpace (bellState S) s₀
-  /-- The second pair is within `s₁` Pauli errors of the ancilla of the measured operator. -/
-  hΓ₁ : s₁ ≤ t → Γ₁ ∈ nearSpace (cliffordAncState S d.Ubar) s₁
-  /-- The readout of the spare pair. -/
-  b : Fin 2 × ι → F2
-  /-- The record of the Bell measurement. -/
-  mx : ι → F2
-  /-- The record of the Bell measurement. -/
-  mz : ι → F2
-  /-- The fault path of the body of the teleportation. -/
-  Φ : Finset (TeleLoc ι)
-  /-- The operators of the body of the teleportation. -/
-  Nb : TeleLoc ι → Op3 ι
-  /-- The operators of the body are faults on the fault path. -/
-  hNb : IsBodyFault Φ Nb
-  /-- The branch of the verified cat state. -/
-  cat : QuditVerifiedCat.QVerCat 2 n
-  /-- The faulty selected locations. -/
-  T : Finset (SelLoc ι ⊕ CorrLoc ι)
-  /-- The operators of the selection locations, by the values of the cat qubit. -/
-  Λs : SelLoc ι → ZMod 2 → ZMod 2 → Op4 ι
-  /-- The operators of the correction locations, by the values of the cat qubit. -/
-  Λc : CorrLoc ι → ZMod 2 → ZMod 2 → Op3 ι
-  /-- A fault-free selection location carries its selected gate. -/
-  hΛs : ∀ p, Sum.inl p ∉ T → MuxRound.IsCleanAt (selGate d.V p) (Λs p)
-  /-- A faulty selection location carries operators of the location. -/
-  hΛsT : ∀ p, Sum.inl p ∈ T → ∀ x y, Λs p x y ∈ selLoc p
-  /-- A fault-free correction location carries its selected gate. -/
-  hΛc : ∀ p, Sum.inr p ∉ T → MuxRound.IsCleanAt (d.corr mx mz p) (Λc p)
-  /-- A faulty correction location carries operators of the location. -/
-  hΛcT : ∀ p, Sum.inr p ∈ T → ∀ x y, Λc p x y ∈ corrLoc p
-  /-- The readout of the cat qubits. -/
-  m : SelLoc ι ⊕ CorrLoc ι → ZMod 2
-
-namespace TeleRound
-
-variable {S : StabCode ι} {t n : ℕ} {d : TeleData S lam κ t}
-
-/-- The Kraus operator of the round, the cat qubits placed at the selected locations by `e`,
-with `tv` rounds of verification of the cat state. -/
-noncomputable def op (e : Fin (n + 1) ≃ SelLoc ι ⊕ CorrLoc ι) (tv : ℕ) (b : TeleRound d n) :
-    Matrix (ι → F2) (ι → F2) ℂ :=
-  MuxRound.round₂ (teleBil b.mx b.mz b.Nb)
-    ((selLin b.Γ₀ b.Γ₁ b.b).compMultilinearMap (selML ι)) (prodML (CorrLoc ι) (Op3 ι))
-    b.Λs b.Λc (QuditVerifiedCat.reindex e (b.cat.state tv)) b.m
-
-/-- The reported value: the parity of the readout of the cat qubits. -/
-def outcome (b : TeleRound d n) : ZMod 2 := ∑ p, b.m p
-
-/-- The faults of the round: those of the two ancilla preparations, of the body of the
-teleportation, of the cat state, and the faulty selected locations. -/
-def faults (tv : ℕ) (b : TeleRound d n) : ℕ :=
-  b.s₀ + b.s₁ + b.Φ.card + b.cat.faults tv + b.T.card
-
-/-- **A round of the teleported measurement is a round of the measurement of the logical
-Clifford involution** (Lemma 13.5): whatever the code, with as many faults as the branch has. -/
-theorem isMeasRound (hpow : d.UL ^ 2 = 1) (e : Fin (n + 1) ≃ SelLoc ι ⊕ CorrLoc ι) (tv : ℕ)
-    (b : TeleRound d n) : d.dec.IsMeasRound d.UL (b.faults tv) b.outcome (b.op e tv) := by
-  by_cases h : b.s₀ ≤ t ∧ b.s₁ ≤ t
-  · exact (d.isMuxFT (b.hΓ₀ h.1) (b.hΓ₁ h.2) b.b b.mx b.mz b.hNb).round₂_isMeasRound hpow b.m
-      (QuditVerifiedCat.reindex_mem_filterSpace e (b.cat.mem_filterSpace tv)) b.hΛs b.hΛsT
-      b.hΛc b.hΛcT
-  · refine ⟨fun w hw => ?_, fun hs => ?_⟩ <;> simp only [faults] at * <;> omega
-
-end TeleRound
 
 end Magic133Det
