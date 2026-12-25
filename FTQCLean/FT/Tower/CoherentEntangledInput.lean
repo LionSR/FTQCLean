@@ -11,11 +11,11 @@ import FTQCLean.FT.Tower.CoherentFeedForward
 `QIn.gram_runsI` (Lemma 15.7 in operator form) takes the logical input as a **product with the
 bath**, the initial state `|0⟩ ⊗ Enc_L ψ ⊗ h₀`. This file removes the product assumption, for
 Clifford circuits with causal classical feed-forward (`MTower.FCircuit`): computer and bath may
-start in any state `∑ₖ |0⟩ ⊗ Enc_L ψₖ ⊗ eₖ` of the code space tensored with the bath (`eₖ` orthonormal),
-whose logical part is entangled with the very bath that drives the later noise. The outcome
-distribution is within `2 ε (1 + ε)` of the adaptive Born law on the **reduced logical state**
-`ρ = ∑ₖ |ψₖ⟩⟨ψₖ|`, with the same `ε` as for product inputs and no dependence on the number of
-branches of the feed-forward.
+start in any state `∑ₖ |0⟩ ⊗ Enc_L ψₖ ⊗ eₖ` of the code space tensored with the bath (`eₖ`
+orthonormal), whose logical part is entangled with the very bath that drives the later noise. The
+outcome distribution is within `2 ε (1 + ε)` of the adaptive Born law on the **reduced logical
+state** `ρ = ∑ₖ |ψₖ⟩⟨ψₖ|`, with the same `ε` as for product inputs and no dependence on the number
+of branches of the feed-forward.
 
 This is what a magic state prepared by a noisy process looks like (an injection encoder fault or
 a coherent raw-state error leaves the leaves entangled with the bath), and it is the good-part
