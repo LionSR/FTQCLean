@@ -187,6 +187,10 @@ import FTQCLean.FT.AharonovBenOr.Lattice.SharedThreshold
 import FTQCLean.FT.Threshold.AccuracyFamily
 import FTQCLean.FT.Threshold.CorrelatedNoise
 import FTQCLean.FT.Threshold.CorrelatedThreshold
+import FTQCLean.ForMathlib.GroupTheory.CayleyFamily
+import FTQCLean.ForMathlib.GroupTheory.SLThreeCard
+import FTQCLean.ForMathlib.GroupTheory.SLThreeFamily
+import FTQCLean.ForMathlib.LinearAlgebra.TensorComplexExact
 import FTQCLean.ForMathlib.Probability.DominatedMixture
 import FTQCLean.Stabilizer.FieldSingleton
 import FTQCLean.Stabilizer.FieldPropagation
@@ -1041,6 +1045,8 @@ import FTQCLean.Classical.RandomRobust
 import FTQCLean.Classical.RandomRobustPuncture
 import FTQCLean.Classical.RandomSparseGeneric
 import FTQCLean.Classical.RandomProductExpansion
+import FTQCLean.Classical.RandomLinearRobust
+import FTQCLean.Classical.RobustTestability
 import FTQCLean.Classical.RandomLocalCodes
 import FTQCLean.Classical.RandomLocalCodesExist
 import FTQCLean.Classical.RandomLocalCodesPE

@@ -268,6 +268,58 @@ theorem StepOK.rec_gad {l : L} {op : Op Q} {s s' : St (FQ Q L) (FL L) (FL L × B
     simp only [St.o, Prod.mk.injEq] at h3
     exact h3.1
 
+/-- **One location of the program from the outputs**: the run of the location from `t` decodes to
+the simulation when the outputs and the measured bit do, and `t` decodes to it off `K`. -/
+theorem loc_red {l : L} {op : Op Q} {s : St (FQ Q L) (FL L) (FL L × Bool)}
+    {y : Bool → Bool → W7} (hy : StepOK β F ω l op s (frun β F ω (ftStep (.loc l op)) s) y)
+    {K K' : Q → Prop} {t : St Q L (L × Bool)} (htr : t.r = drec s.r)
+    (htp : ∀ q p, ¬K q → t.pic p q = dec (bl s p q)) (hK2 : ∀ q, ¬K' q → q ∉ op.supp → ¬K q)
+    {g : Fault} {a : Bool}
+    (h1 : ∀ k u p, outW op k = some u → ¬K' u → idl (β l) (fun p q => t.pic p q) p op k +
+      oF g p k + (if isPrep op = true ∧ p ≠ β l then a else 0) =
+        dec (bl (frun β F ω (ftStep (.loc l op)) s) p u))
+    (h2 : ∀ q, op = .meas q →
+      t.pic (β l) q + (fpic (β l) g).2 = drec (frun β F ω (ftStep (.loc l op)) s).r l)
+    (G : L → Fault) (h : L → Bool) (hG : G l = g) (hh : h l = a) :
+    (exec Prod.mk β G h t (.loc l op)).r = drec (frun β F ω (ftStep (.loc l op)) s).r ∧
+      ∀ q p, ¬K' q → (exec Prod.mk β G h t (.loc l op)).pic p q =
+        dec (bl (frun β F ω (ftStep (.loc l op)) s) p q) := by
+  set s' := frun β F ω (ftStep (.loc l op)) s with hs'
+  have hro : ∀ l', l' ≠ l → drec s'.r l' = drec s.r l' := fun l' hl => by
+    have : ∀ i, s'.r (gad l' i) = s.r (gad l' i) := fun i =>
+      (o_eq_iff.mp (o_ftStep (x := gad l' i) hl)).1
+    simp only [drec, this]
+  have hrl : (∀ q, op ≠ .meas q) → drec s'.r l = drec s.r l := fun hm => by
+    have : ∀ i, s'.r (gad l i) = s.r (gad l i) := fun i => hy.rec_gad hm i
+    simp only [drec, this]
+  refine ⟨?_, fun q p hq => ?_⟩
+  · by_cases hm : ∃ q, op = .meas q
+    · obtain ⟨q, rfl⟩ := hm
+      rw [base_meas, hG, h2 q rfl, htr]
+      funext l'
+      by_cases hl : l' = l
+      · subst hl; simp
+      · simp [hl, hro l' hl]
+    · have hm' : ∀ q, op ≠ .meas q := fun q hq => hm ⟨q, hq⟩
+      rw [base_rec hm', htr]
+      funext l'
+      by_cases hl : l' = l
+      · subst hl; exact (hrl hm').symm
+      · exact (hro l' hl).symm
+  · by_cases hs : q ∈ op.supp
+    · rcases mem_supp_cases hs with ⟨k, hk⟩ | rfl
+      · rw [base_out hk, hG, hh]
+        exact h1 k q p hk hq
+      · have : bl s' p q = 0 := by
+          funext i
+          have := w_eq_iff (s' := (⟨0, 0, 0, fun _ => none, fun _ => (none, none)⟩ :
+            St Q L (FL L × Bool))) (v := q) |>.mp (hy.dead q rfl i)
+          cases p
+          exacts [this.1, this.2.1]
+        rw [base_dead, this, dec_zero]
+    · rw [base_other hs, show bl s' p q = bl s p q from funext fun i => w_pic (hy.other q hs i) p]
+      exact htp q p (hK2 q hq hs)
+
 /-- **The first location of a program.** `K'` is the set of the qubits whose last error correction
 after this location belongs to a later rectangle, `K` the one before it. -/
 theorem Inv.loc {l : L} {op : Op Q} {P : List (AStep Q L)}
@@ -288,55 +340,6 @@ theorem Inv.loc {l : L} {op : Op Q} {P : List (AStep Q L)}
               ∃ q e, q ∈ op.supp ∧ K q ∧ lst q = some e ∧ home z.1 = .inr e)) := by
   set s' := frun β F ω (ftStep (.loc l op)) s with hs'
   have E := I.env hy
-  -- the record of the other locations, the other blocks
-  have hro : ∀ l', l' ≠ l → drec s'.r l' = drec s.r l' := fun l' hl => by
-    have : ∀ i, s'.r (gad l' i) = s.r (gad l' i) := fun i =>
-      (o_eq_iff.mp (o_ftStep (x := gad l' i) hl)).1
-    simp only [drec, this]
-  have hrl : (∀ q, op ≠ .meas q) → drec s'.r l = drec s.r l := fun hm => by
-    have : ∀ i, s'.r (gad l i) = s.r (gad l i) := fun i => by
-      exact hy.rec_gad hm i
-    simp only [drec, this]
-  have hbo : ∀ q p, q ∉ op.supp → bl s' p q = bl s p q := fun q p hq =>
-    funext fun i => w_pic (hy.other q hq i) p
-  have hbd : ∀ q p, op = .meas q → bl s' p q = 0 := fun q p hq => by
-    funext i
-    have := w_eq_iff (s' := (⟨0, 0, 0, fun _ => none, fun _ => (none, none)⟩ :
-      St Q L (FL L × Bool))) (v := q) |>.mp (hy.dead q hq i)
-    cases p
-    exacts [this.1, this.2.1]
-  -- it suffices to treat the outputs and the measured bit
-  have red : ∀ {K : Q → Prop}, (∀ q, K' q → q ∉ op.supp → K q) → ∀ {t : St Q L (L × Bool)},
-      t.r = drec s.r → (∀ q p, ¬K q → t.pic p q = dec (bl s p q)) →
-      (∀ q, ¬K' q → q ∉ op.supp → ¬K q) → ∀ {g : Fault} {a : Bool},
-      (∀ k u p, outW op k = some u → ¬K' u → idl (β l) (fun p q => t.pic p q) p op k +
-        oF g p k + (if isPrep op = true ∧ p ≠ β l then a else 0) = dec (bl s' p u)) →
-      (∀ q, op = .meas q → t.pic (β l) q + (fpic (β l) g).2 = drec s'.r l) →
-      ∀ (G : L → Fault) (h : L → Bool), G l = g → h l = a →
-        (exec Prod.mk β G h t (.loc l op)).r = drec s'.r ∧
-          ∀ q p, ¬K' q → (exec Prod.mk β G h t (.loc l op)).pic p q = dec (bl s' p q) := by
-    intro K hK t htr htp hK2 g a h1 h2 G h hG hh
-    refine ⟨?_, fun q p hq => ?_⟩
-    · by_cases hm : ∃ q, op = .meas q
-      · obtain ⟨q, rfl⟩ := hm
-        rw [base_meas, hG, h2 q rfl, htr]
-        funext l'
-        by_cases hl : l' = l
-        · subst hl; simp
-        · simp [hl, hro l' hl]
-      · have hm' : ∀ q, op ≠ .meas q := fun q hq => hm ⟨q, hq⟩
-        rw [base_rec hm', htr]
-        funext l'
-        by_cases hl : l' = l
-        · subst hl; exact (hrl hm').symm
-        · exact (hro l' hl).symm
-    · by_cases hs : q ∈ op.supp
-      · rcases mem_supp_cases hs with ⟨k, hk⟩ | rfl
-        · rw [base_out hk, hG, hh]
-          exact h1 k q p hk hq
-        · rw [base_dead, hbd q p rfl, dec_zero]
-      · rw [base_other hs, hbo q p hs]
-        exact htp q p (hK2 q hq hs)
   rcases E.fine K' with ⟨S, hS, hSz⟩ | hgood
   · refine ⟨fun q => q ∈ op.supp ∨ K' q, fun q hq _ => .inr hq, fun t htr htp => ?_⟩
     classical
@@ -344,7 +347,7 @@ theorem Inv.loc {l : L} {op : Op Q} {P : List (AStep Q L)}
       (fun p k => idl (β l) (fun p q => t.pic p q) p op k +
         ((outW op k).elim 0 fun u => dec (bl s' p u)))
       ((∑ q ∈ op.supp.toFinset, t.pic (β l) q) + drec s'.r l)
-    refine ⟨g, 0, S, red (fun q hq _ => .inr hq) htr htp
+    refine ⟨g, 0, S, loc_red (K := fun q => q ∈ op.supp ∨ K' q) hy htr htp
       (fun q h1 h2 h3 => h3.elim h2 h1) (fun k u p hu _ => ?_) (fun q hq => ?_), fun _ =>
       ⟨hS, fun z hz => ?_⟩⟩
     · rw [g1 p k ⟨u, hu⟩, hu, ite_self, add_zero, Option.elim_some, ← add_assoc,
@@ -362,7 +365,8 @@ theorem Inv.loc {l : L} {op : Op Q} {P : List (AStep Q L)}
     have hv : ∀ q ∈ op.supp, ∀ p, t.pic p q = dec (bl s p q) := fun q hq p =>
       htp q p fun h => h.1 hq
     refine ⟨0, (outW op false).elim 0 fun u => dec (bl s' (!β l) u), ∅,
-      red (fun q h1 h2 => ⟨h2, h1⟩) htr htp (fun q h1 h2 h3 => h1 h3.2) (fun k u p hu hK => ?_)
+      loc_red (K := fun q => q ∉ op.supp ∧ K' q) hy htr htp (fun q h1 h2 h3 => h1 h3.2)
+        (fun k u p hu hK => ?_)
         (fun q hq => ?_), fun h => absurd rfl h⟩
     · have h0 : oF 0 p k = 0 := by cases p <;> cases k <;> rfl
       rw [h0, add_zero]
@@ -518,6 +522,46 @@ def Wit (β : L → Bool) (F : FL L → Fault) (pr : L → Bool) (P : List (ASte
       (homeL z.1 ∈ labels P ∨ ∃ q e, K q ∧ lst q = some e ∧ home z.1 = .inr e)) ∧
   ∀ l l', l ≠ l' → G l ≠ 0 → G l' ≠ 0 → Disjoint (W l) (W l')
 
+omit [DecidableEq L] in
+/-- **The witnesses of a location and those of the rest of the program are disjoint**: the first
+sit in the gadget of the location, in the error corrections of its outputs which are not followed,
+or in the last error corrections of the followed qubits of its support; the others in the gadgets
+of the rest, or in the last error corrections of the qubits followed after the location. -/
+theorem Inv.disj {l : L} {op : Op Q} {P : List (AStep Q L)}
+    {s : St (FQ Q L) (FL L) (FL L × Bool)} {lst : Q → Option (L × Bool)}
+    (I : Inv β F ω (.loc l op :: P) s lst) {K K' : Q → Prop}
+    {S W : Finset (FL L × Cx (FL L))}
+    (hS : ∀ z ∈ S, home z.1 = .inl l ∨ (∃ k, ownO op K' k ∧ home z.1 = .inr (l, k)) ∨
+      ∃ q e, q ∈ op.supp ∧ K q ∧ lst q = some e ∧ home z.1 = .inr e)
+    (hW : ∀ z ∈ W, homeL z.1 ∈ labels P ∨
+      ∃ q e, K' q ∧ after (Prod.mk l) op lst q = some e ∧ home z.1 = .inr e) :
+    Disjoint S W := by
+  have hlP : l ∉ labels P := (List.nodup_cons.mp I.nodup).1
+  rw [Finset.disjoint_left]
+  intro z hz hz'
+  have z3 := hS z hz
+  have z3' := hW z hz'
+  rcases z3 with z3 | ⟨k, ⟨u, hu, hKu⟩, z3⟩ | ⟨q, e, hq, -, h5, h6⟩
+  · rcases z3' with z3' | ⟨q', e', -, -, h6'⟩
+    · exact hlP (by simpa [homeL, z3] using z3')
+    · rw [z3] at h6'
+      cases h6'
+  · rcases z3' with z3' | ⟨q', e', h4', h5', h6'⟩
+    · exact hlP (by simpa [homeL, z3] using z3')
+    · obtain rfl : (l, k) = e' := by simpa using z3.symm.trans h6'
+      rcases after_cases h5' with ⟨k', hk', he⟩ | ⟨-, h5'⟩
+      · obtain rfl : k = k' := (Prod.mk.inj he).2
+        obtain rfl : u = q' := Option.some.inj (hu.symm.trans hk')
+        exact hKu h4'
+      · exact I.done q' _ h5' (by simp)
+  · have hel := I.done q e h5
+    rcases z3' with z3' | ⟨q', e', -, h5', h6'⟩
+    · exact hel (by rw [homeL_eq h6] at z3'; simp [z3'])
+    · obtain rfl : e = e' := by simpa using h6.symm.trans h6'
+      rcases after_cases h5' with ⟨k', hk', rfl⟩ | ⟨hq', h5'⟩
+      · exact hel (by simp)
+      · exact hq' (I.inj q q' e h5 h5' ▸ hq)
+
 /-- **The level reduction** for a program. -/
 theorem sim (P : List (AStep Q L)) : ∀ (s : St (FQ Q L) (FL L) (FL L × Bool))
     (lst : Q → Option (L × Bool)), Inv β F ω P s lst →
@@ -619,34 +663,9 @@ theorem sim (P : List (AStep Q L)) : ∀ (s : St (FQ Q L) (FL L) (FL L × Bool))
             · exact .inl (by rw [homeL_eq h6]; simp)
             · exact .inr ⟨q, e, hKK q h4 hq, h5, h6⟩
       · -- disjointness
-        have key : ∀ l', l' ≠ l → G l ≠ 0 → G l' ≠ 0 → Disjoint S (W' l') := by
-          intro l' hll hl0 hl0'
-          obtain ⟨-, w2⟩ := h2 (by simpa [hG] using hl0)
-          obtain ⟨-, -, w3⟩ := hW1 l' (by rwa [hG0 l' hll] at hl0')
-          rw [Finset.disjoint_left]
-          intro z hz hz'
-          obtain ⟨-, -, z3⟩ := w2 z hz
-          obtain ⟨-, -, z3'⟩ := w3 z hz'
-          rcases z3 with z3 | ⟨k, ⟨u, hu, hKu⟩, z3⟩ | ⟨q, e, hq, -, h5, h6⟩
-          · rcases z3' with z3' | ⟨q', e', -, -, h6'⟩
-            · exact hlP (by simpa [homeL, z3] using z3')
-            · rw [z3] at h6'
-              cases h6'
-          · rcases z3' with z3' | ⟨q', e', h4', h5', h6'⟩
-            · exact hlP (by simpa [homeL, z3] using z3')
-            · obtain rfl : (l, k) = e' := by simpa using z3.symm.trans h6'
-              rcases after_cases h5' with ⟨k', hk', he⟩ | ⟨-, h5'⟩
-              · obtain rfl : k = k' := (Prod.mk.inj he).2
-                obtain rfl : u = q' := Option.some.inj (hu.symm.trans hk')
-                exact hKu h4'
-              · exact I.done q' _ h5' (by simp)
-          · have hel := I.done q e h5
-            rcases z3' with z3' | ⟨q', e', -, h5', h6'⟩
-            · exact hel (by rw [homeL_eq h6] at z3'; simp [z3'])
-            · obtain rfl : e = e' := by simpa using h6.symm.trans h6'
-              rcases after_cases h5' with ⟨k', hk', rfl⟩ | ⟨hq', h5'⟩
-              · exact hel (by simp)
-              · exact hq' (I.inj q q' e h5 h5' ▸ hq)
+        have key : ∀ l', l' ≠ l → G l ≠ 0 → G l' ≠ 0 → Disjoint S (W' l') :=
+          fun l' hll hl0 hl0' => I.disj (fun z hz => ((h2 (by simpa [hG] using hl0)).2 z hz).2.2)
+            fun z hz => ((hW1 l' (by rwa [hG0 l' hll] at hl0')).2.2 z hz).2.2
         intro l₁ l₂ h12 hl₁ hl₂
         by_cases e1 : l₁ = l
         · subst e1
@@ -686,6 +705,80 @@ theorem Hist.fO_eq {s : St (FQ Q L) (FL L) (FL L × Bool)} {e : L × Bool} (h : 
     funext fun h' => pick_eq_pickT fun t x => (o_eq_iff.mp (h.1 h' t x)).1
   rw [fO, this]
 
+omit [DecidableEq Q] [DecidableEq L] in
+/-- **The words of one location of two runs**, before the error correction: they differ by a
+codeword, and the logical values of the program by its parity. -/
+theorem dif_words {l : L} {op : Op Q} {s s' s₁ s₁' : St (FQ Q L) (FL L) (FL L × Bool)}
+    {t t' : St Q L (L × Bool)} {h h' : L → Bool} {y y' : Bool → Bool → W7}
+    (hy : StepOK β F ω l op s s₁ y) (hy' : StepOK β F ω' l op s' s₁' y')
+    (hd : Dif s s' t t') (hh : h' l = h l + (tp β F ω l + tp β F ω' l)) :
+    ∀ k u, outW op k = some u → ∀ p, ∃ δ, syn δ = 0 ∧ y' k p = y k p + δ ∧
+      idl (β l) (fun p q => t'.pic p q) p op k +
+        (if isPrep op = true ∧ p ≠ β l then h' l else 0) =
+      idl (β l) (fun p q => t.pic p q) p op k +
+        (if isPrep op = true ∧ p ≠ β l then h l else 0) + par δ := by
+  intro k u hu p
+  have e := hy.spec
+  have e' := hy'.spec
+  cases op with
+  | meas q => cases k <;> simp [outW] at hu
+  | wait q =>
+    cases k <;> simp only [outW, Option.some.injEq, reduceCtorEq] at hu
+    obtain ⟨κ, k1, k2, k3⟩ := hd q p
+    refine ⟨κ, k1, ?_, ?_⟩
+    · rw [e.1, e'.1, k2, add_right_comm]
+    · simp [idl, isPrep, k3]
+  | cnot a c hac =>
+    obtain ⟨κ, k1, k2, k3⟩ := hd a p
+    obtain ⟨κ', k1', k2', k3'⟩ := hd c p
+    cases k
+    · refine ⟨κ + if β l ^^ p then κ' else 0, ?_, ?_, ?_⟩
+      · split_ifs <;> simp [syn_add, k1, k1']
+      · rw [e.1, e'.1, k2, k2']
+        split_ifs
+        · abel
+        · simp only [add_zero]; exact add_right_comm _ _ _
+      · simp only [idl, isPrep, k3, k3', Bool.false_eq_true, false_and, ite_false, add_zero]
+        split_ifs
+        · rw [par_add]; abel
+        · simp only [add_zero]
+    · refine ⟨κ' + if β l ^^ p then 0 else κ, ?_, ?_, ?_⟩
+      · split_ifs <;> simp [syn_add, k1, k1']
+      · rw [e.2.1, e'.2.1, k2, k2']
+        split_ifs
+        · simp only [add_zero]; exact add_right_comm _ _ _
+        · abel
+      · simp only [idl, isPrep, k3, k3', Bool.false_eq_true, false_and, ite_false, add_zero]
+        split_ifs
+        · simp only [add_zero]
+        · rw [par_add]; abel
+  | prep q =>
+    cases k <;> simp only [outW, Option.some.injEq, reduceCtorEq] at hu
+    have p1 : pick s₁.r (.inl l) = pickT β F (.inl l) :=
+      pick_eq_pickT fun t x => (o_eq_iff.mp (e.2.1 t x)).1
+    have p2 : pick s₁'.r (.inl l) = pickT β F (.inl l) :=
+      pick_eq_pickT fun t x => (o_eq_iff.mp (e'.2.1 t x)).1
+    have t1 := att_tape (β l) fun x => ω (att (.inl l) (pickT β F (.inl l)) x)
+    have t2 := att_tape (β l) fun x => ω' (att (.inl l) (pickT β F (.inl l)) x)
+    refine ⟨aw (pol β (.inl l)) p 0 (fun x => ω (att (.inl l) (pickT β F (.inl l)) x)) +
+      aw (pol β (.inl l)) p 0 fun x => ω' (att (.inl l) (pickT β F (.inl l)) x), ?_, ?_, ?_⟩
+    rotate_left
+    · rw [e.1, e'.1, p1, p2, awE_two (ω := ω) (ω' := ω'), add_right_comm]
+    · rw [par_add]
+      by_cases hp : p = β l
+      · subst hp
+        rw [show pol β (.inl l) = β l from rfl, t1.1.2, t2.1.2]
+        simp [idl]
+      · obtain rfl : p = !β l := by revert hp; cases p <;> cases β l <;> simp
+        rw [ite_eq_left ⟨rfl, hp⟩, ite_eq_left ⟨rfl, hp⟩, hh]
+        exact (zero_add _).trans (congrArg (· + _) (zero_add _).symm)
+    · rw [syn_add]
+      by_cases hp : p = β l
+      · subst hp
+        rw [show pol β (.inl l) = β l from rfl, t1.1.1, t2.1.1, add_zero]
+      · obtain rfl : p = !β l := by revert hp; cases p <;> cases β l <;> simp
+        rw [show pol β (.inl l) = β l from rfl, t1.2.2, t2.2.2, add_zero]
+
 /-- One location of two runs. -/
 theorem dif_loc {l : L} {op : Op Q} {s s' : St (FQ Q L) (FL L) (FL L × Bool)}
     {t t' : St Q L (L × Bool)} {G : L → Fault} {h h' : L → Bool}
@@ -703,72 +796,7 @@ theorem dif_loc {l : L} {op : Op Q} {s s' : St (FQ Q L) (FL L) (FL L × Bool)}
   set s₁' := frun β F ω' (ftStep (.loc l op)) s' with hs₁'
   constructor
   · -- the words before the error correction
-    have key : ∀ k u, outW op k = some u → ∀ p, ∃ δ, syn δ = 0 ∧ y' k p = y k p + δ ∧
-        idl (β l) (fun p q => t'.pic p q) p op k +
-          (if isPrep op = true ∧ p ≠ β l then h' l else 0) =
-          idl (β l) (fun p q => t.pic p q) p op k +
-            (if isPrep op = true ∧ p ≠ β l then h l else 0) + par δ := by
-      intro k u hu p
-      have e := hy.spec
-      have e' := hy'.spec
-      cases op with
-      | meas q => cases k <;> simp [outW] at hu
-      | wait q =>
-        cases k <;> simp only [outW, Option.some.injEq, reduceCtorEq] at hu
-        obtain ⟨κ, k1, k2, k3⟩ := hd q p
-        refine ⟨κ, k1, ?_, ?_⟩
-        · rw [e.1, e'.1, k2, add_right_comm]
-        · simp [idl, isPrep, k3]
-      | cnot a c hac =>
-        obtain ⟨κ, k1, k2, k3⟩ := hd a p
-        obtain ⟨κ', k1', k2', k3'⟩ := hd c p
-        cases k
-        · refine ⟨κ + if β l ^^ p then κ' else 0, ?_, ?_, ?_⟩
-          · split_ifs <;> simp [syn_add, k1, k1']
-          · rw [e.1, e'.1, k2, k2']
-            split_ifs
-            · abel
-            · simp only [add_zero]; exact add_right_comm _ _ _
-          · simp only [idl, isPrep, k3, k3', Bool.false_eq_true, false_and, ite_false, add_zero]
-            split_ifs
-            · rw [par_add]; abel
-            · simp only [add_zero]
-        · refine ⟨κ' + if β l ^^ p then 0 else κ, ?_, ?_, ?_⟩
-          · split_ifs <;> simp [syn_add, k1, k1']
-          · rw [e.2.1, e'.2.1, k2, k2']
-            split_ifs
-            · simp only [add_zero]; exact add_right_comm _ _ _
-            · abel
-          · simp only [idl, isPrep, k3, k3', Bool.false_eq_true, false_and, ite_false, add_zero]
-            split_ifs
-            · simp only [add_zero]
-            · rw [par_add]; abel
-      | prep q =>
-        cases k <;> simp only [outW, Option.some.injEq, reduceCtorEq] at hu
-        have p1 : pick s₁.r (.inl l) = pickT β F (.inl l) :=
-          pick_eq_pickT fun t x => (o_eq_iff.mp (e.2.1 t x)).1
-        have p2 : pick s₁'.r (.inl l) = pickT β F (.inl l) :=
-          pick_eq_pickT fun t x => (o_eq_iff.mp (e'.2.1 t x)).1
-        have t1 := att_tape (β l) fun x => ω (att (.inl l) (pickT β F (.inl l)) x)
-        have t2 := att_tape (β l) fun x => ω' (att (.inl l) (pickT β F (.inl l)) x)
-        refine ⟨aw (pol β (.inl l)) p 0 (fun x => ω (att (.inl l) (pickT β F (.inl l)) x)) +
-          aw (pol β (.inl l)) p 0 fun x => ω' (att (.inl l) (pickT β F (.inl l)) x), ?_, ?_, ?_⟩
-        rotate_left
-        · rw [e.1, e'.1, p1, p2, awE_two (ω := ω) (ω' := ω'), add_right_comm]
-        · rw [par_add]
-          by_cases hp : p = β l
-          · subst hp
-            rw [show pol β (.inl l) = β l from rfl, t1.1.2, t2.1.2]
-            simp [idl]
-          · obtain rfl : p = !β l := by revert hp; cases p <;> cases β l <;> simp
-            rw [ite_eq_left ⟨rfl, hp⟩, ite_eq_left ⟨rfl, hp⟩, hh]
-            exact (zero_add _).trans (congrArg (· + _) (zero_add _).symm)
-        · rw [syn_add]
-          by_cases hp : p = β l
-          · subst hp
-            rw [show pol β (.inl l) = β l from rfl, t1.1.1, t2.1.1, add_zero]
-          · obtain rfl : p = !β l := by revert hp; cases p <;> cases β l <;> simp
-            rw [show pol β (.inl l) = β l from rfl, t1.2.2, t2.2.2, add_zero]
+    have key := dif_words (β := β) (F := F) (ω := ω) (ω' := ω') hy hy' hd hh
     intro q p
     by_cases hq : q ∈ op.supp
     · rcases mem_supp_cases hq with ⟨k, hk⟩ | rfl
