@@ -633,7 +633,7 @@ length is unknown.
   version of the distance-3 double-check circuit that detects the four fault configurations
   shown in Fig. 7."
 * The gate list below is the Crumble code linked in the Figure 8 caption, transcribed from the
-  page text. I have not seen the figure image.
+  page text, and cross-checked against the figure image (see "Cross-check" below).
 * Crumble is Clifford-only and writes `S`/`S†`. As Section 2.3 prescribes ("replacing all T (T†)
   gates with S (S†)"), I read them as `T`/`T†`.
 * The paper's code is github.com/timchan0/cliffordea. The flagged circuit is probably
@@ -685,3 +685,30 @@ frames, with a combined rejection syndrome.
 * For the GSJ circuit (642 faults, 205 000 pairs), `failPairs = 1034` is checked by
   `decide +kernel` in about 83 s.
 * For the flagged circuit (912 faults, 415 000 pairs) about 170 s is expected.
+
+**Cross-check of the transcription** (phase 2, step 0). Sources: the HTML of arXiv:2609.17706v3,
+the fifth Crumble link on the page (the one in the Figure 8 caption), and the figure image
+`figures/d3a6f2_T.png` of Figure 8. The cliffordea repository was not consulted.
+* The Crumble string was split at `TICK` by a script, not by hand. Its ticks 8–23 are exactly the
+  layers (d)–(w) above, in order, with the same control → target pairs in every `CX`.
+* The figure has 16 panels, one per tick 8–23. Each panel shows the same gates:
+  * Panel 1: `Rx` and `T`/`T†`. With the Crumble coordinates (`Q(x,y)`), the labels sit at
+    `T†` 0, 6, 8, 13; `T` 3, 10, 12; `Rx` 1, 2, 5, 7, 11, 14.
+  * Panel 2: the first `CX` layer and `R` on the two flags.
+  * Panels 3–7: two, two, three, two and one `CX`.
+  * Panel 8: `Mx` on the centre qubit 6.
+  * Panel 9: `Rx` on qubit 6.
+  * Panels 10–14: one, two, three, two and two `CX`.
+  * Panel 15: the last `CX` layer and `M` on the flags.
+  * Panel 16: `Mx` on the partners and the inverse `T` layer.
+* **Tick numbering of the flags.** The flags are reset in the same tick (9) as the first `CX`
+  layer, and measured in the same tick (22) as the last one. The two commute: the flags are not
+  touched by those layers.
+  * Fault locations on the flags therefore start after tick 9 (start index 1 of the script).
+  * The script also puts faults on the flags after tick 22's `CX` and before `M`. This is a
+    superset of the usual model (noise after the whole tick): 6 extra locations, which only
+    weaken the constant `N = 912`.
+* **Postselection.** The root detector is `MX 6` against the input `Y` measurement. The flags are
+  detected individually. Partner 5's detector is `MX 5 ⊕ MX 6`, the others individually. With
+  every detector postselected to 0 this is the same as requiring root, flags and each partner
+  to read 0, which is what the script does.
