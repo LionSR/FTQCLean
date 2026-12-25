@@ -1405,8 +1405,10 @@ and none of this has been refereed.
   `n ≤ 6t+3`, by a closed-form certificate at `n = 6t+3` simpler than the odd one (product
   `Dm(i) = ∏_{k=t+1}^{3t+1}(i − 2k)`, `Dp(i) = Dm(i−1)`, weights `2^{2t}(3t+1−m)!/(t−m)!`, no
   free constants; at `n = 6t+3` every power of `4+3s` cancels and the residue integrands coincide
-  exactly); checks exact for `t ≤ 40`. So the whole length bound of Rains's Thm 15 holds for
-  impure codes. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
+  exactly); checks exact for `t ≤ 40`. **In Lean for every `t`**
+  (`QCode.six_mul_add_four_le_card_of_distGE_even`, Quantum/Code/RainsEven{,LHS,Final}, 459
+  lines, no added hypothesis, impure and nonadditive codes included). So the whole length bound
+  of Rains's Thm 15 holds for impure codes. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
   `((6m−1, 1, 2m+1))`, in particular `K = 2`"): its count part, no `((6t−1, K ≥ 3, 2t+1))`, is
   certified exactly for `t ≤ 25` by a two-parameter certificate (§10, constants `16t/3` and
   `(76t+30)/15`), in Lean for `t ≤ 7` (`QCode.not_distGE_of_card_eq_six_mul_sub_one`,
