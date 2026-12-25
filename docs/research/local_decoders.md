@@ -1588,7 +1588,7 @@ This is about a quantum environment that is not reset, treated with field theory
 
 **Recommendation.** Proposition 1 alone is not a memory theorem, so a formalization has little value now. The open part is the comparison of the logical classes.
 
-## Statement 34 (the sweep rule with measurement errors in three dimensions: on paper, refereed; the extensions at the end not refereed)
+## Statement 34 (the sweep rule with measurement errors in three dimensions: proved in Lean; the extensions at the end only on paper and not refereed)
 
 **The question in print.** M. Vasmer, D. E. Browne and A. Kubica, arXiv:2004.07247, end of Section III: "In addition, we would like to prove the existence of a non-zero error threshold when measurements are
 unreliable. From our investigation of this question, it seems that the proof technique in Supplementary Note 1 breaks down for this case." Their Theorem 1 is for perfect measurements.
@@ -1745,7 +1745,20 @@ methods for connected sets (`ClusterBound`) are the candidates.
 **Numerical checks.** (1) Lemma 1 on random runs with `L = 5, 6, 9`, rates up to `0.3`, and random behaviour at odd vertices: no violation at 158912 points. (2) The identity of Lemma 2 on 3000 random trees, and the bounds 2 and 6 for forks and links by enumeration. (3) The full process with `p = q ≤ 0.006`, `L = 6, 10, 14`,
 `4L` rounds: no failure in 60 runs for each case. At `p = q = 0.01` it fails more often for larger `L`, so for this rule with random behaviour at odd vertices the real threshold seems to be below `0.01`.
 
-**Status.** An independent referee (another session, by hand) found no error in the theorem and its proof, and asked for four changes of wording, which are made (`docs/research/referee_statement34.md`). The extensions below have not been refereed. Nothing is in Lean yet.
+**Status.** An independent referee (another session, by hand) found no error in the theorem and its proof, and asked for four changes of wording, which are made (`docs/research/referee_statement34.md`). The extensions below have not been refereed and are not in Lean.
+
+**Lean.** The theorem is `sweep_threshold` in `FTQCLean/FT/SweepRule/Threshold.lean`: for `L ≥ 8` and `p ≤ p₀` the failure probability is at most `T L³ (p/p₀)^(⌊L/4⌋/2800)`, slightly better than above. Axioms: `propext`, `Classical.choice`, `Quot.sound`.
+`sweep_memory` is the form with free parameters, and `isBoundary_errors` the deterministic part. The rule may be different in every round, as long as it satisfies `IsSweep`; the sweep direction is any of the eight, but fixed.
+
+| Step | File in `FTQCLean/FT/SweepRule/` | Main statement |
+|---|---|---|
+| model | `Model.lean` | `IsSweep`, `errors` |
+| 1 | `Excuses.lean`, `Lift.lean` | `exists_excuses`, `explains` |
+| 2 | `Explanation.lean`, `Paths.lean`, `Size.lean` | `System.reg_cluster`, `exists_walk_of_path` |
+| 3 | `Window.lean`, `Probability.lean` | `crowded_of_walk`, `sum_crowded_le` |
+| 4 | `Filling.lean`, `LogicalClass.lean` | `exists_filling`, `exists_cubes`, `Trivial.step` |
+
+*Differences to the paper proof.* Step 2 has no trees: explanations are closed walks, and two of them are glued along a link (`Reg.glue`). Lemma 2 is then only an identity for one link. A cluster needs no smallest tree, and the functionals only need a sum of at most 0.
 
 ### Towards the setting of Vasmer, Browne and Kubica (paper only, not refereed)
 
