@@ -1973,3 +1973,4 @@ import FTQCLean.Quantum.Code.LiXing
 import FTQCLean.FT.SweepRule.Async.Threshold
 import FTQCLean.Quantum.Code.HammingFive
 import FTQCLean.Clifford.NoisyGates.BiEntanglingCNOT
+import FTQCLean.Quantum.Code.HammingSmall

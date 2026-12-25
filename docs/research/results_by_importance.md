@@ -58,8 +58,9 @@ and none of this has been refereed.
    `n = 26, 27, 35–39, 47–58`. Not in Lean: `n ≥ 60` (their analytic proof, so the full `t = 2` case
    combines the two); `t ≥ 3`.
 
-0c. **The quantum Hamming bound holds for every qubit code of distance 5, checked in Lean.**
-   `QCode.hamming_bound_five` (Quantum/Code/LiXing, HammingFive, about 720 lines): every qubit code
+0c. **The quantum Hamming bound holds for every qubit code of distance at most 8, checked in
+   Lean.** `QCode.hamming_bound_three`, `_four`, `_five`, `_six`, `_seven`, `_eight`
+   (Quantum/Code/LiXing, HammingFive, HammingSmall, about 1290 lines). For `d = 5`: every qubit code
    `Q` (any subspace, not necessarily stabilizer, degenerate or not) with `dim Q ≥ 2` and distance
    at least 5 on `n` qubits satisfies `dim Q · (1 + 3n + 9 C(n,2)) ≤ 2^n`. This is Zhang–Chen's
    Theorem 1 (arXiv:2606.15558, unrefereed) at `d = 5`; before it, the bound for general codes was
@@ -68,7 +69,11 @@ and none of this has been refereed.
    crude intersection counts that suffice at `t = 2` for `n ≥ 11` (four quartics with positive
    coefficients), and Rains's bound at `t = 2` for every code by shadow certificates for
    `n ≤ 10`. Their general argument for `R_{n,t}(s) ≤ 1` is not used. Not our theorem; our part is
-   the machine check and the short route at `d = 5`. Not proved: other `d`.
+   the machine check and the short route. For `d = 7`, `K(1 + 3n + 9C(n,2) + 27C(n,3)) ≤ 2^n` by
+   the same route (`QCode.hamming_bound_of_lloyd`, for every `t`, reduces it to polynomial
+   inequalities that hold for `t = 1, 3` and `n ≥ 6t − 1` with nonnegative coefficients; Rains at
+   `t = 3` by shadow certificates for `n ≤ 16`); `d = 3` likewise; even `d` from `d − 1`, as in the
+   source. Not proved: `d ≥ 9`, where the crude count bound is not checked.
 
 0d. **The noisy CNOT is bi-entangling exactly from depolarizing noise `(8 − 2√6)/5 ≈ 62.0%`.**
    `Clifford.BiEntanglingCNOT.noisyChoi_mem_biEnt_iff` (Clifford/NoisyGates/BiEntanglingCNOT, 978
@@ -1228,8 +1233,7 @@ and none of this has been refereed.
   qubit codes by Zhang–Chen (arXiv:2606.15558, unrefereed):** every qubit code `((n, K, d))`,
   `K > 1`, degenerate or not, satisfies the quantum Hamming bound. Our referee found no error
   (`referee_zhang_chen_qhb.md`). Grishin–Zabokritskiy (arXiv:2610.30088) claim a different proof
-  of a more general statement. Lean: `d = 5` is done (item 0c); `d = 3`, `7` by the same route are
-  next; the general case (their Lemmas 1–4, the charging argument, certificates P1–P4) is not
+  of a more general statement. Lean: `d ≤ 8` is done (item 0c); the general case (their Lemmas 1–4, the charging argument, certificates P1–P4) is not
   planned. Not our theorem.
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
