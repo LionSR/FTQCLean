@@ -371,6 +371,51 @@ theorem hammingNorm_z_le : hammingNorm (fun j => (lprod P).z (e j)) ≤ Φ.card 
 
 end IsFaultLayer
 
+section Pull
+
+variable {Q₁ : Type*} [Fintype Q₁] [DecidableEq Q₁]
+
+/-- The restriction of a Pauli operator supported on the image of `T` under an injective `e` is
+the Pauli operator read on the sub-register. -/
+theorem restrictLin_toMatrix_of_subset {e : Q₁ → Q} (he : Function.Injective e) {P : Pauli Q}
+    {T : Finset Q₁} (h : P.support ⊆ T.image e) :
+    restrictLin e (Pauli.toMatrix P) = Pauli.toMatrix (pullP e P) := by
+  refine restrictLin_toMatrix he fun q hq => ?_
+  by_contra hne
+  have hq' : q ∈ P.support := by
+    rw [GenPauli.mem_support]
+    tauto
+  obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (h hq')
+  exact hq ⟨j, rfl⟩
+
+omit [DecidableEq Q₁] in
+/-- The pull-back of a Pauli operator supported on the image of `T` is supported on `T`. -/
+theorem support_pullP_subset {e : Q₁ → Q} (he : Function.Injective e) {P : Pauli Q}
+    {T : Finset Q₁} (h : P.support ⊆ T.image e) : (pullP e P).support ⊆ T := by
+  intro j hj
+  have hq : e j ∈ P.support := by simpa [GenPauli.mem_support] using hj
+  obtain ⟨j', hj', hjj⟩ := Finset.mem_image.1 (h hq)
+  rwa [he hjj] at hj'
+
+omit [Fintype L] in
+/-- **A layer read on a sub-register** that contains the qubits of its locations is a layer, and
+the operators of its locations are Pauli operators of the sub-register. -/
+theorem IsFaultLayer.pull {m : Q₁ → Q} (hm : Function.Injective m) {P : L → Pauli Q} {Φ : Finset L}
+    {supp : L → Finset Q₁} (h : IsFaultLayer P Φ fun l => (supp l).image m) :
+    IsFaultLayer (fun l => pullP m (P l)) Φ supp ∧
+      ∀ l, restrictLin m (Pauli.toMatrix (P l)) = Pauli.toMatrix (pullP m (P l)) := by
+  refine ⟨⟨fun l hl => support_pullP_subset hm (h.1 l hl), fun l hl => ?_⟩, fun l => ?_⟩
+  · dsimp only
+    rw [h.2 l hl]
+    rfl
+  · by_cases hl : l ∈ Φ
+    · exact restrictLin_toMatrix_of_subset hm (h.1 l hl)
+    · rw [h.2 l hl]
+      exact restrictLin_toMatrix_of_subset hm (T := ∅)
+        (fun q hq => by simp [GenPauli.mem_support] at hq)
+
+end Pull
+
 end Layers
 
 /-! ### Three code blocks: transversal `CNOT` layers and transversal measurements -/
@@ -940,26 +985,9 @@ theorem restrict_pauli {Q Q₁ L W : Type*} [Fintype Q] [DecidableEq Q] [Fintype
     (h1 : ∀ l ∈ Φ', (Pf l).support ⊆ (P.supp l).image e) (h2 : ∀ l ∉ Φ', Pf l = 1) :
     P.IsPauliFault Φ' (fun l => pullP e (Pf l)) ∧
       (fun l => restrictLin e (Pauli.toMatrix (Pf l))) =
-        fun l => Pauli.toMatrix (pullP e (Pf l)) := by
-  refine ⟨⟨fun l hl j hj => ?_, fun l hl => ?_⟩, funext fun l => restrictLin_toMatrix he ?_⟩
-  · have hq : e j ∈ (Pf l).support := by
-      simpa [GenPauli.mem_support] using hj
-    obtain ⟨j', hj', hjj⟩ := Finset.mem_image.1 (h1 l hl hq)
-    rw [he hjj] at hj'
-    exact hj'
-  · change pullP _ (Pf l) = 1
-    rw [h2 l hl]
-    rfl
-  · intro q hq
-    by_cases hl : l ∈ Φ'
-    · by_contra hne
-      have hq' : q ∈ (Pf l).support := by
-        rw [GenPauli.mem_support]
-        tauto
-      obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (h1 l hl hq')
-      exact hq ⟨j, rfl⟩
-    · rw [h2 l hl]
-      exact ⟨rfl, rfl⟩
+        fun l => Pauli.toMatrix (pullP e (Pf l)) :=
+  have h := IsFaultLayer.pull he ⟨h1, h2⟩
+  ⟨h.1, funext h.2⟩
 
 /-- **A preparation sub-circuit on one block.** Pauli faults of the big circuit at the locations
 of a preparation circuit `P` placed on the block `b` restrict to a Pauli branch of `P`, and the

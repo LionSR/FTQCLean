@@ -541,35 +541,9 @@ theorem ancPrep_pauli {L0 Φ0 : Type*} {P0 : LocGadget ι L0 ((ι → F2) → �
     (h1 : ∀ l ∈ Ψ, (Pf l).support ⊆ (P0.supp l).image Sum.inr) (h2 : ∀ l ∉ Ψ, Pf l = 1) :
     ∃ φ : Φ0, A.faults φ ≤ Ψ.card ∧ ∃ c : ℂ,
       ancPrep P0 (fun l => Pauli.toMatrix (Pf l)) = c • frameState (A.out φ) α := by
-  have hinj : Function.Injective (Sum.inr : ι → ι ⊕ ι) := Sum.inr_injective
-  have hr : ∀ P : Pauli (ι ⊕ ι), (∀ q ∉ Set.range (Sum.inr : ι → ι ⊕ ι), P.x q = 0 ∧ P.z q = 0) →
-      restrictLin Sum.inr (Pauli.toMatrix P) = Pauli.toMatrix (pullP Sum.inr P) :=
-    fun P hP => restrictLin_toMatrix hinj hP
-  have hPF : P0.IsPauliFault Ψ (fun l => pullP Sum.inr (Pf l)) := by
-    refine ⟨fun l hl j hj => ?_, fun l hl => ?_⟩
-    · have hq : Sum.inr j ∈ (Pf l).support := by simpa [GenPauli.mem_support] using hj
-      obtain ⟨j', hj', hjj⟩ := Finset.mem_image.1 (h1 l hl hq)
-      rw [Sum.inr_injective hjj] at hj'
-      exact hj'
-    · change pullP _ (Pf l) = 1
-      rw [h2 l hl]
-      rfl
-  obtain ⟨φ, hφ, c, hc⟩ := hP0 _ _ hPF
-  refine ⟨φ, hφ, c, ?_⟩
-  rw [← hc]
-  change P0.eval _ = P0.eval _
-  congr 1
-  funext l
-  refine hr _ fun q hq => ?_
-  by_cases hl : l ∈ Ψ
-  · by_contra hne
-    have hq' : q ∈ (Pf l).support := by
-      rw [GenPauli.mem_support]
-      tauto
-    obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (h1 l hl hq')
-    exact hq ⟨j, rfl⟩
-  · rw [h2 l hl]
-    exact ⟨rfl, rfl⟩
+  obtain ⟨hF, hr⟩ := restrict_pauli P0 Sum.inr_injective h1 h2
+  obtain ⟨φ, hφ, c, hc⟩ := hP0 Ψ _ hF
+  exact ⟨φ, hφ, c, (congrArg P0.eval hr).trans hc⟩
 
 end TwoBlock
 
