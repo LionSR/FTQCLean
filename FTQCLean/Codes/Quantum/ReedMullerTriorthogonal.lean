@@ -149,22 +149,6 @@ theorem hammingNorm_eq_puncture_add_one (f : (Fin m → ZMod 2) → ZMod 2) (h0 
   rintro ⟨x, _, hx⟩
   exact x.property hx
 
-/-- A Hamming weight is invariant under a permutation of the coordinates. -/
-theorem hammingNorm_comp_equiv {α : Type*} [Fintype α] (f : α → ZMod 2) (e : α ≃ α) :
-    hammingNorm (f ∘ e) = hammingNorm f := by
-  classical
-  unfold hammingNorm
-  rw [← card_map e.toEmbedding]
-  congr 1
-  ext y
-  simp only [mem_map, mem_filter, mem_univ, true_and, Function.comp_apply,
-    Equiv.toEmbedding_apply]
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    exact hx
-  · intro hy
-    exact ⟨e.symm y, by simpa using hy, by simp⟩
-
 /-- The complemented monomial `∏_{i ∈ S} (1 + x_i)`, the indicator of `{x : x_i = 0, i ∈ S}`. -/
 def coMonomial (S : Finset (Fin m)) : (Fin m → ZMod 2) → ZMod 2 := fun x => ∏ i ∈ S, (1 + x i)
 
