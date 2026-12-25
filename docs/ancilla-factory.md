@@ -69,6 +69,11 @@ One theorem covers both noise models, with the flag `idle`:
 | Locations of the preparation circuit | at most `1912 n³` | at most `484 n²` |
 | Block sizes `n ≤ γ W ^ α` | `α < 1/3` | `α < 1/2` |
 
+The outputs of a factory may also wait before they are used, `u` steps each, with faults. These
+waits come after the last decoding circuit, so they do not go through the levels: they add `u p` to
+the rate at an output. The condition of the theorem is `(c + u + 2 m) p < histThreshold F S`. If two
+factories take turns, `u` has to cover the time in which a finished ancilla waits for its step.
+
 The value of `A` for `idle = true` is not optimized. The locations of one gadget run one after
 another; a parallel schedule of the gadgets would make `w` much smaller.
 
@@ -90,6 +95,13 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Waits | With the waits added, no wait is unlisted | `STower.gaps_padP` |
 | Waits | `FT(C)` with decoders has gaps of at most 540 steps, if `C` has none | `STower.gaps_dprog` |
 | Waits | The tower has no unlisted waits | `STower.OutCircuit.Tight.tower`, `STower.tight_factory` |
+| Waits | Outputs that wait `u` steps get a Pauli error only from their own waits | `STower.OutCircuit.hold_out`, `STower.OutCircuit.Tight.hold` |
+| Feed-forward | Gates that depend on earlier outcomes: the output of all levels is a mixture over the decoded records, with weights that sum to one | `STower.OutCircuit.Flags.tower_out` |
+| Feed-forward | The output is exact if no malignant set of faults occurs | `STower.OutCircuit.Flags.tower_out_exact` |
+| Input | One level with an input: each of its qubits goes through an injection encoder | `STower.level_out_inj` |
+| Input | All levels with an input and feed-forward: a mixture as above, where the faults of the circuit depend only on earlier outcomes | `STower.InjCircuit.tower_out` |
+| Distillation | Factories for the magic states, then a circuit with outputs: a mixture of its outputs on perfect magic states, each with a Pauli error | `DistillTower.Consumer.distilled_out` |
+| Distillation | One noise on many such factories: the errors are near local stochastic of rate `(c + 1644) p` | `DistillTower.Consumer.isNearLS_distilled` |
 | Preparation | Information sets: `KX` in `\|0⟩`, `KZ` in `\|+⟩`, the logical state on the other qubits | `CSSCode.exists_infoSets` |
 | Preparation | At most `119 n²` gates prepare `vecState (U Π)`, for a stabilizer code of `n` qubits | `STower.exists_prepare_ancilla` |
 | Preparation | The tower over this circuit delivers `vecState (U Π)` with a Pauli error | `STower.exists_factory_ancilla` |
@@ -104,13 +116,135 @@ is why every output ends with a wait: the leading error correction of a wait act
 ## Not proved
 
 * **Gates outside the Clifford group.** The ancilla `vecState (U Π)` is then not the output of a
-  Clifford circuit. Its factory needs magic states and their distillation inside the tower
-  (`FTQCLean.FT.Tower.DistillTower` has this for the outcome distribution, not for an output state).
+  Clifford circuit. Its factory needs magic states and their distillation inside the tower. The
+  tower with distilled magic states is done for any Clifford circuit with outputs
+  (`DistillTower.Consumer.distilled_out`), without the unlisted waits. The circuit that prepares
+  `vecState (U Π)` from perfect magic states is not done, and neither is the size of such a factory.
 * **Faults that depend on the outcomes of the factory.** `STower.exists_factory_ancilla` is for Pauli
   faults that are fixed before the factory runs, and for the state averaged over its records.
-* **Outputs that wait.** The outputs of one factory end at the same time and are used at once. A
-  wait between the end of a factory and the use of its outputs is not modelled.
 * **Classical computation.** It has no faults and takes no time.
 * **Large blocks.** The gates of the preparation circuit act one after another. With all waits
   counted, a factory has about `n³` locations, and the theorem needs `α < 1/3`. Layers of parallel
   gates would give about `n²`.
+
+## Design: factories for a gate outside the Clifford group
+
+This section is a plan. Nothing in it is proved unless a theorem is named. The line counts are
+estimates.
+
+### Goal
+
+The final theorem should say: for every `η > 0` there is a threshold `p₀ > 0`, and for every `ε >
+0`, every `W` that is large enough and every circuit of Clifford and `T` gates on `W` logical
+qubits, with measurements, gates that depend on outcomes and polynomially many steps, there is a
+circuit that
+
+* uses at most `(κ / R + η) W` physical qubits at any time, factories included;
+* under local stochastic Pauli noise of rate `p < p₀` on all its locations, has an outcome law
+  within total variation distance `ε` of the ideal law.
+
+The source is the Main Theorem of `arXiv:1310.2984v3`. The two compare as follows.
+
+| Main Theorem of the source | Goal above |
+|---|---|
+| At most `η' k / R` physical qubits for every `η' > 1` | `(κ / R + η) W`; the constant `κ` counts the data blocks and the qubits of the syndrome extraction |
+| Any sequential circuit of `f(k)` locations | The same. At most two blocks are active in a step, which is enough for a sequential circuit |
+| Any decoder that satisfies condition 4 of the theorem | Decoders with the property `IsClusterHalving` |
+| Depth of the classical computation: `O(h(2 k^α') + log log (k / ε))` per step | No bound. The classical computation is free, without faults and without delay, as in the basic model of the source |
+| Bound on the total number of locations | Not stated |
+
+The source allows adversarial local stochastic noise. In the factories the faults are Pauli faults
+that do not depend on the measurement outcomes of the factory. This is a further restriction.
+
+What the proved theorem `constant_overhead_clifford_output` lacks compared with the goal: the `T`
+gates, gates that depend on outcomes, and the outcome law of the whole circuit in total variation
+distance (it bounds the probability that the output is not exact). Each part below should say which
+of these it removes.
+
+### What every route needs
+
+* **The ancilla.** `(I ⊗ T)|Φ⟩ = CNOT (|A⟩ ⊗ |0⟩)` with `|A⟩ = T |+⟩`. So the ancilla
+  `vecState (T̄ Π)` of a logical `T` is the output of a Clifford circuit on one state `|A⟩` and
+  qubits in `|0⟩`. A Pauli error on `|A⟩` gives the ancilla of another logical gate, one of
+  `T^{±1} Z^b`, and not an error on the block.
+* **The correction.** The correction after a teleported `T` is `T̄ P T̄†` for a logical Pauli `P`.
+  It is a Clifford gate, not a Pauli operator, and depends on the Bell outcome. So the next gate of
+  the main computation depends on the record. `ConstantOverheadTeleport.regRun_eq` and
+  `CircuitExactOutput` hold for every sequence of steps on each branch, so they already allow this.
+  Two things are missing: a sum over the branches that gives the outcome law of an adaptive
+  circuit, and the noise bound. For the noise, both possible corrections (none, or `S̄`) get a
+  factory and one output is used. This doubles the share of the factories in the rate and in the
+  space. About 400 lines, the same for all routes.
+* **An input.** `STower.OutCircuit.Flags.tower_out` starts from `|0…0⟩`. The version with raw magic
+  states that are injected at every level is `STower.InjCircuit.tower_out`. It is needed by (a) and
+  (c).
+
+### (a) Distillation inside the tower
+
+The factory is `r` rounds of 15-to-1 distillation, then the Clifford circuit above, all in one tower
+with feed-forward.
+
+* **Done.** The tower with an input and with flags `had`, `ph` that depend on the record
+  (`STower.InjCircuit`). The composite of `Fac.depth r` and a circuit with outputs
+  (`DistillTower.Consumer.distilled_out`). The noise of many such factories
+  (`DistillTower.Consumer.isNearLS_distilled`), with the failure weight
+  `|L| (A p)^(2^k) / A + |R| 105^(2^r - 1) (37 p)^(2^r)` for each.
+* **To reuse.** `DistillTower.Consumer`, `DistillTower.Fac.depth`, `STower.exists_prepare_vecState`.
+* **To prove.** (1) A `DistillTower.Consumer` whose output on perfect magic states is
+  `vecState (T̄ Π)`. The output must not be on a magic qubit, so two controlled-NOT gates move the
+  state `|A⟩` to another qubit. About 200. (2) The choice of `k` and `r` and the size of the
+  factory, about 200. (3) Waits: `pad` and `Tight` for the injection prefix and the distillation,
+  about 400. This part can come last, with `idle = false` first.
+* **Main risk, now removed.** The Pauli error of the output and the faults on the raw magic states
+  could depend on the whole decoded record `κ` of the factory. A fault on a magic state that depends
+  on later outcomes would defeat the distillation. `STower.InjCircuit.tower_out` shows that a fault
+  depends only on earlier outcomes, that the weights of the slices sum to one, and that the *places*
+  that can have an error do not depend on `κ`. So the theorem of the main computation can still be
+  used: its adversary may choose the errors at random, given the fault path.
+* **Total.** About 800 lines remain, and 400 for the main computation.
+
+### (b) The adaptive tower of AGP
+
+* **To reuse.** The adaptive level reduction of `FT/Tower/AGP`.
+* **To prove.** An invariant for output states with rewiring and Pauli frames, in place of the
+  outcome law, and the locality of the errors: 1500 to 3000 lines, before injection and
+  distillation.
+* **Main risk.** The two-bit model rests on phase-point operators. CSS gates, rewiring and Pauli
+  operators preserve them; the gate `S` does not, and `|T⟩` has negative quasi-probabilities. So the
+  model has no `S` corrections and no magic states. The extended rectangle of a location also
+  depends on the outcomes of the verification, so "near an output" depends on the record.
+* **Total.** Not estimated further. This route is excluded by the first risk.
+
+### (c) Noisy magic states from the factories, distillation outside
+
+The tower stays without feed-forward. Its output is `vecState (T̄ Π)`, or with probability at most
+`37 p` the ancilla of another gate. The main computation distils on extra blocks, with teleported
+Clifford gates.
+
+* **To reuse.** `DistillTower.Fac.output` and `comp_adaptLaw`: bad leaves may carry any states.
+  `ConstantOverheadProtocol.constant_overhead_clifford_output` for the Clifford gates.
+* **To prove.** (1) The noise of the raw outputs, about 100. (2) Measurement of a block
+  during the computation, and a fresh block in its place, about 800: now all blocks are measured at
+  the end. (3) The distillation circuit on logical qubits of the register, about 500. (4) Joint
+  noise of the bad leaves and the qubit errors, about 300. (5) Space for `15^r` noisy states,
+  polylogarithmic in the size, and time, about 200.
+* **Main risk.** (2): it changes the windows of the decoder, `start`, `act` and `CircuitExactOutput`.
+* **Total.** About 2000 lines, and 400 for the adaptive gates. The protocol also differs from the
+  source, where the factories deliver good ancillas.
+
+### (d) A tower on the `[[15, 1, 3]]` code
+
+The transversal `T` gate of this code would make distillation unnecessary, and only Clifford gates
+follow the `T` in the ancilla circuit. The route is excluded for the present noise model and tower:
+an `X` error before a `T` gate becomes `(X + Y) / √2`, which is not a Pauli fault, so the Pauli
+tracking of the tower does not apply. The tower would also need new gadgets for error correction,
+for the logical Hadamard gate and for the outputs. It is probably not cheaper than (a).
+
+### Recommendation
+
+Route (a). The interface to the main computation stays the same, the factories are those of the
+source, and the causal level reduction with distillation is proved for the outcome laws.
+
+Order: the tower with feed-forward, with an input, with distillation, and its noise (all done); the
+circuit that prepares the ancilla; the size; the adaptive main computation; the waits, with
+`idle = false` until then.

@@ -42,7 +42,7 @@ theorem hZ_dotProduct_xcolLow {R C D : ℕ} (r : Fin (R + 1)) (c : Fin (C + 1)) 
   rw [hZ_dot_eq, Fin.sum_univ_four]
   simp only [rotZ, Fin.isValue, Fin.coe_ofNat_eq_mod, Nat.zero_mod, Order.lt_two_iff, zero_le,
     ↓reduceIte, Nat.one_mod, Std.le_refl, Nat.mod_succ, one_ne_zero, Nat.reduceMod,
-    lt_self_iff_false, Nat.mod_self, Nat.not_ofNat_le_one, RotatedMemory.zAt_ite_none, zAt_qAt,
+    lt_self_iff_false, Nat.mod_self, Nat.not_ofNat_le_one, zAt_ite_none, zAt_qAt,
     xcolLow]
   split_ifs <;> first | rfl | omega
 

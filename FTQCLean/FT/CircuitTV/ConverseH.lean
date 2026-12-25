@@ -92,6 +92,15 @@ namespace TVExtraction
 variable {V : Type} {T : ℕ} {S : TSched V T} [DecidableEq V] [Fintype V]
 variable {O : Type} [Fintype O] [DecidableEq O]
 
+/-- **On the logical `|+⟩` input every `X`-type observable of the noiseless circuit is `0`.** -/
+theorem cleanObsLaw_plusInput (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
+    (hWz : ∀ o, ZSupp (W o)) (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0) :
+    cleanObsLaw (circHT S) (detectorsHTM S E W)
+      (vecMulVec (plusInput S.sh T) (star (plusInput S.sh T))) = delta 0 :=
+  (cleanObsLaw_circHT ⊥ B hB (plusInput_mem (S := S.sh) (T := T) B hB) E W hWz hWX).trans
+    (xBornLaw_plusInput _)
+
 /-- **The noiseless run on the logical `|+⟩` input is deterministic**: if `d₀` is its only
 detector record, then the outcome is `(d₀, 0)` with certainty. -/
 theorem cleanDetObsProb_plusInput (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
@@ -106,9 +115,8 @@ theorem cleanDetObsProb_plusInput (B : LinearCode F2 V) (hB : B ≤ (⊥ : Linea
   obtain ⟨d, o⟩ := x
   by_cases hdd : d = d₀
   · subst hdd
-    have h := congrFun (cleanObsLaw_circHT ⊥ B hB (plusInput_mem (S := S.sh) (T := T) B hB) E W hWz
-      hWX hz) o
-    rw [xBornLaw_plusInput] at h
+    have h := congrFun (cleanObsLaw_plusInput B hB E W hWz hWX) o
+    rw [cleanObsLaw_apply hz] at h
     exact h.trans (by simp [delta, Prod.ext_iff])
   · rw [hz d o hdd]
     simp [Prod.ext_iff, hdd]

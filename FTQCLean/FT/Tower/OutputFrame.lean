@@ -246,6 +246,45 @@ def outEst (C : Circuit Out) (r : (sft C).L → Bool) : (C.Q → W7) × (C.Q →
   ((trackS C.prog C.had C.ph C.basis false r r C.prog (⟨0, 0⟩, ⟨0, 0⟩)).1.est,
     (trackS C.prog C.had C.ph C.basis false r r C.prog (⟨0, 0⟩, ⟨0, 0⟩)).2.est)
 
+/-- The exact part of Lemma 14.5 for the output, from the invariants at every time. -/
+theorem exact_of_inv (C : Circuit Out) {Φ : Finset (sft C).L} {F : (sft C).L → Fault}
+    {G : C.L → Fault} (hG : ∀ x ∈ C.prog, x.1 ∉ badX C.nodup Φ →
+      ∃ b, G x.1 = gaugeF (C.basis x.1) x.2 b)
+    (hr : ∀ A B, A ++ B = C.prog →
+      Inv C.nodup C.basis Φ (fun s => (F s).1) B (STower.frun C.basis C.had C.ph G A 0).1
+        (STower.frun (ftBasis C.prog C.basis false) (ftHad C.prog C.had) (ftHad C.prog C.ph) F
+          (A.flatMap (blockProg C.prog)) 0).1
+        (trackS C.prog C.had C.ph C.basis false ((sft C).frec F) ((sft C).frec F) A
+          (⟨0, 0⟩, ⟨0, 0⟩)).1 ∧
+      Inv C.nodup (fun l => !C.basis l) Φ (fun s => (F s).2) B
+        (STower.frun C.basis C.had C.ph G A 0).2
+        (STower.frun (ftBasis C.prog C.basis false) (ftHad C.prog C.had) (ftHad C.prog C.ph) F
+          (A.flatMap (blockProg C.prog)) 0).2
+        (trackS C.prog C.had C.ph C.basis false ((sft C).frec F) ((sft C).frec F) A
+          (⟨0, 0⟩, ⟨0, 0⟩)).2) (A B : List (C.L × Op C.Q)) (l : C.L) (q : C.Q)
+    (hAB : A ++ (l, .wait q) :: B = C.prog) (hB : ∀ y ∈ B, q ∉ y.2.supp)
+    (hh : C.had l = false) (hp : C.ph l = false) (hl : l ∉ badX C.nodup Φ)
+    (hg : ∀ g, F (gs C.prog l g) = 0)
+    (hk : ∀ k : Lnk C.prog, k.cons = l → k.val.2 = q → ∀ a, F (DagExRec.Site.ec k a) = 0) :
+    Exact ((fun i => ((sft C).endFrame F).1 (Sum.inl q, i)) +
+        (outEst C ((sft C).frec F)).1 q) ((C.endFrame G).1 q) ∧
+      Exact ((fun i => ((sft C).endFrame F).2 (Sum.inl q, i)) +
+        (outEst C ((sft C).frec F)).2 q) ((C.endFrame G).2 q) := by
+  obtain ⟨h1, h2⟩ := hr A _ hAB
+  have hfu : BitTower.firstUse (skel ((l, .wait q) :: B)) q = some l := by
+    simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, Op.supp]
+  have x1 := (h1.2.1 q l hfu hl).2 fun k h1 h2 a => congrArg Prod.fst (hk k h1 h2 a)
+  have x2 := (h2.2.1 q l hfu hl).2 fun k h1 h2 a => congrArg Prod.snd (hk k h1 h2 a)
+  obtain ⟨b, hb⟩ := hG (l, .wait q) (by rw [← hAB]; simp) hl
+  have hg0 : G l = 0 := hb.trans (by simp [gaugeF, isPM])
+  obtain ⟨⟨f1, f2⟩, f3, f4⟩ := last_block C.basis C.had C.ph (F := F) ((sft C).frec F)
+    ((sft C).frec F) C.nodup hAB hB hh hp hg 0 (⟨0, 0⟩, ⟨0, 0⟩)
+  obtain ⟨v1, v2⟩ := last_v C.basis C.had C.ph G (A := A) hB hh hp hg0 0
+  rw [hAB] at v1 v2
+  rw [← f1, ← f3, ← v1] at x1
+  rw [← f2, ← f4, ← v2] at x2
+  exact ⟨x1, x2⟩
+
 /-- **Lemma 14.5 for the output** (on the Pauli frames): for the faults `F` of `FT(C)` there are
 faults `G` of `C`, trivial (`gaugeF`) at the good locations, whose record is the decoded record of
 `FT(C)`, and whose final error is the error of the output of `FT(C)`: if the last location on the
@@ -265,21 +304,7 @@ theorem frame_simS_out (C : Circuit Out) {Φ : Finset (sft C).L} {F : (sft C).L 
           Exact ((fun i => ((sft C).endFrame F).2 (Sum.inl q, i)) +
             (outEst C ((sft C).frec F)).2 q) ((C.endFrame G).2 q) := by
   obtain ⟨G, hG, hfr, hr⟩ := frame_simS_inv C hF
-  refine ⟨G, hG, hfr, fun A B l q hAB hB hh hp hl hg hk => ?_⟩
-  obtain ⟨h1, h2⟩ := hr A _ hAB
-  have hfu : BitTower.firstUse (skel ((l, .wait q) :: B)) q = some l := by
-    simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, Op.supp]
-  have x1 := (h1.2.1 q l hfu hl).2 fun k h1 h2 a => congrArg Prod.fst (hk k h1 h2 a)
-  have x2 := (h2.2.1 q l hfu hl).2 fun k h1 h2 a => congrArg Prod.snd (hk k h1 h2 a)
-  obtain ⟨b, hb⟩ := hG (l, .wait q) (by rw [← hAB]; simp) hl
-  have hg0 : G l = 0 := hb.trans (by simp [gaugeF, isPM])
-  obtain ⟨⟨f1, f2⟩, f3, f4⟩ := last_block C.basis C.had C.ph (F := F) ((sft C).frec F)
-    ((sft C).frec F) C.nodup hAB hB hh hp hg 0 (⟨0, 0⟩, ⟨0, 0⟩)
-  obtain ⟨v1, v2⟩ := last_v C.basis C.had C.ph G (A := A) hB hh hp hg0 0
-  rw [hAB] at v1 v2
-  rw [← f1, ← f3, ← v1] at x1
-  rw [← f2, ← f4, ← v2] at x2
-  exact ⟨x1, x2⟩
+  exact ⟨G, hG, hfr, exact_of_inv C hG hr⟩
 
 end Main
 end STower

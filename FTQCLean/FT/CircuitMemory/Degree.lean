@@ -8,7 +8,7 @@ import FTQCLean.FT.CircuitMemory.Locality
 /-!
 # The degree of the circuit-level `Z`-memory detector error model
 
-The locality of `memDem S T zL` (`FT/CircuitMemory/Locality.lean`) bounds the degree of its fault
+The footprint relation (`FT/CircuitMemory/Locality.lean`) bounds the degree of the fault
 adjacency graph by a constant depending only on the schedule width `W` and on how many check
 slots contain a given qubit: at most `cX` slots of `X`-checks and `cZ` slots of `Z`-checks. The
 bound is uniform in the number of rounds `T` and in the size of the code.
@@ -22,8 +22,10 @@ most `φ` coordinates, every check is related to at most `R` labels and every la
 
 * `DistProblem.degree_le_of_footprint`: the footprint degree bound.
 * `CSSExtraction.card_fiber_mechLoc_le`: at most `16` mechanisms share a round and a location.
-* `CSSExtraction.degree_memDem_le`: the degree of `memDem S T zL` is at most
-  `memDelta S.W cX cZ`.
+* `CSSExtraction.degree_le_memDelta`: the degree of a detector error model with the footprint
+  relation is at most `memDelta S.W cX cZ`.
+* `CSSExtraction.threshold_le_one_memDelta`, `CSSExtraction.one_sub_sqrt_pos_memDelta`: the
+  threshold `(2 e Δ)⁻²`.
 -/
 
 open Finset
@@ -72,7 +74,6 @@ variable {V : Type} {S : Sched V} {T : ℕ} [DecidableEq V] [Fintype V]
 instance instDecidableEqLoc : DecidableEq (Loc V S) := inferInstance
 
 instance instDecidableEqRoundLoc : DecidableEq (Fin (T + 1) × Loc V S) := instDecidableEqProd
-
 
 /-- The mechanisms with a given round and location, parametrized by two optional Pauli types. -/
 def fibF : Fin (T + 1) × Loc V S → Option SinglePauliType × Option SinglePauliType →
@@ -331,6 +332,33 @@ theorem one_le_memDelta (W cX cZ : ℕ) : 1 ≤ memDelta W cX cZ := by
   unfold memDelta nbR nbC
   refine Nat.mul_pos ?_ ?_ <;> omega
 
+theorem memDelta_pos (W cX cZ : ℕ) : (0 : ℝ) < memDelta W cX cZ := by
+  exact_mod_cast one_le_memDelta W cX cZ
+
+/-- The circuit threshold `(2 e Δ)⁻²` is at most one. -/
+theorem threshold_le_one_memDelta (W cX cZ : ℕ) :
+    ((2 * Real.exp 1 * (memDelta W cX cZ : ℝ)) ^ 2)⁻¹ ≤ 1 := by
+  have hΔ : (1 : ℝ) ≤ memDelta W cX cZ := by exact_mod_cast one_le_memDelta W cX cZ
+  have he : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
+  have h1 : (1 : ℝ) ≤ 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) := by nlinarith
+  exact inv_le_one_of_one_le₀ (one_le_pow₀ h1)
+
+/-- Below the circuit threshold, `2 e Δ √p < 1`. -/
+theorem one_sub_sqrt_pos_memDelta {W cX cZ : ℕ} {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta W cX cZ : ℝ)) ^ 2)⁻¹) :
+    0 < 1 - 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * Real.sqrt p := by
+  have hΔ := memDelta_pos W cX cZ
+  have hA : 0 < 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) := by positivity
+  have hs : Real.sqrt p < (2 * Real.exp 1 * (memDelta W cX cZ : ℝ))⁻¹ := by
+    have := Real.sqrt_lt_sqrt hp0 hp
+    rwa [Real.sqrt_inv, Real.sqrt_sq hA.le] at this
+  have : 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * Real.sqrt p < 1 :=
+    calc 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * Real.sqrt p
+        < 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * (2 * Real.exp 1 * (memDelta W cX cZ : ℝ))⁻¹ :=
+          mul_lt_mul_of_pos_left hs hA
+      _ = 1 := mul_inv_cancel₀ hA.ne'
+  linarith
+
 /-- **The degree bound of a detector error model with the footprint relation of the layout**: every
 detector flipped by a mechanism is related to its location by `Rel`. -/
 theorem degree_le_memDelta {R : Type*} [Fintype R]
@@ -365,14 +393,5 @@ theorem degree_le_memDelta {R : Type*} [Fintype R]
       _ ≤ 2 * nbC S.W cZ := by
           rw [card_product]
           exact Nat.mul_le_mul (card_roundOK_le' r) (card_nb_right_le hZ g)
-
-/-- **The degree of the circuit-level `Z`-memory detector error model** is at most
-`memDelta W cX cZ`, uniformly in the number of rounds and the size of the code. -/
-theorem degree_memDem_le (zL : V → F2) {cX cZ : ℕ}
-    (hX : ∀ q, (univ.filter fun p : Fin S.nX × Fin S.W => S.sX p.1 p.2 = some q).card ≤ cX)
-    (hZ : ∀ q, (univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).card ≤ cZ)
-    (μ : Mech V S.nX S.nZ S.W T) :
-    ((memDem S T zL).adjGraph.neighborFinset μ).card ≤ memDelta S.W cX cZ :=
-  degree_le_memDelta (memDem S T zL) hX hZ (fun _ _ h => H_support zL h) μ
 
 end CSSExtraction

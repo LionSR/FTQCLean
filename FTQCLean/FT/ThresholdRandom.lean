@@ -24,9 +24,12 @@ controls the distance between the decoded law and the noiseless one.
 ## Main definitions
 
 * `ComposableFT.cleanObsLaw`: the noiseless law of the observables.
+* `ComposableFT.decodingError`: the distance of the decoded output from the noiseless law.
 
 ## Main results
 
+* `ComposableFT.exists_cleanObsLaw_eq_delta`: the noiseless law of deterministic observables is a
+  point mass.
 * `ComposableFT.decodedOutLaw_eq_of_detDet`: the decoded law for one fault, with deterministic
   detectors.
 * `ComposableFT.decodedOutLaw_faultTolerant_random`: decoding success gives the noiseless law.
@@ -43,10 +46,50 @@ namespace ComposableFT
 variable {Q D O : Type} [Fintype Q] [DecidableEq Q] [Fintype D] [Fintype O] [DecidableEq D]
   [DecidableEq O]
 
-/-- The noiseless law of the observables, with the detectors at `d₀`. -/
+/-- **The noiseless law of the observables**: the law of the observables of the circuit without
+faults on the input `ρ`. -/
 noncomputable def cleanObsLaw (c : FlatCircuit Q) (δ : DetectorData c D O)
-    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) : (O → F2) → ℝ :=
-  fun o => FlatCircuit.cleanDetObsProb c δ ρ (d₀, o)
+    (ρ : Matrix (Q → F2) (Q → F2) ℂ) : (O → F2) → ℝ :=
+  fun o => ∑ d, FlatCircuit.cleanDetObsProb c δ ρ (d, o)
+
+/-- With the detectors at `d₀` with certainty, only the record `d₀` contributes to the noiseless
+law of the observables. -/
+theorem cleanObsLaw_apply {c : FlatCircuit Q} {δ : DetectorData c D O}
+    {ρ : Matrix (Q → F2) (Q → F2) ℂ} {d₀ : D → F2}
+    (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0) (o : O → F2) :
+    cleanObsLaw c δ ρ o = FlatCircuit.cleanDetObsProb c δ ρ (d₀, o) :=
+  Finset.sum_eq_single d₀ (fun d _ hd => hz d o hd) fun h => absurd (mem_univ _) h
+
+/-- If the noiseless circuit gives the detectors `d₀` and the observables `o₀` with certainty, its
+law of the observables is the point mass at `o₀`. -/
+theorem cleanObsLaw_eq_delta {c : FlatCircuit Q} {δ : DetectorData c D O}
+    {ρ : Matrix (Q → F2) (Q → F2) ℂ} {d₀ : D → F2} {o₀ : O → F2}
+    (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0) :
+    cleanObsLaw c δ ρ = delta o₀ := by
+  funext o
+  rw [cleanObsLaw_apply (d₀ := d₀) fun d o hd => by
+    rw [hdet, ite_eq_right fun h => hd (congrArg Prod.fst h)], hdet]
+  simp [delta]
+
+/-- **The noiseless law of deterministic observables is a point mass**, the same for all states of
+the code `S`: every detector and every observable is a deterministic commuting check for `S`. -/
+theorem exists_cleanObsLaw_eq_delta (c : FlatCircuit Q) (hc : FlatCircuit.MeasHermitian c)
+    (δ : DetectorData c D O) (S : StabCode Q) (hdet : δ.IsStateDeterministic S)
+    (hcommD : ∀ d : D, FlatCircuit.IsCommutingCheck c (δ.det.row d))
+    (hcommO : ∀ o : O, FlatCircuit.IsCommutingCheck c (δ.obs.row o)) :
+    ∃ o₀ : O → F2, ∀ {ψ : (Q → F2) → ℂ}, ψ ∈ S.codeSpace → star ψ ⬝ᵥ ψ = 1 →
+      cleanObsLaw c δ (Matrix.vecMulVec ψ (star ψ)) = delta o₀ :=
+  let ⟨_, o₀, h⟩ :=
+    FlatCircuit.cleanDetObsProb_deterministic_of_isStateDeterministic c hc δ S hdet hcommD hcommO
+  ⟨o₀, fun hψ hnorm => cleanObsLaw_eq_delta (h hψ hnorm)⟩
+
+/-- **The error of a decoded circuit**: the total-variation distance between the output of the
+noisy circuit after decoding (reference syndrome `d₀`, fault paths distributed by `w`) and the
+observables of the same circuit without faults. An abort of the decoder counts as an error. -/
+noncomputable def decodingError (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c)
+    (dec : Decoder (dem c δ Λ)) (d₀ : D → F2) (ρ : Matrix (Q → F2) (Q → F2) ℂ)
+    (w : Finset Λ.Mech → ℝ) : ℝ :=
+  tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ))
 
 /-- **The decoded law for one fault, with deterministic detectors**: the observables keep their
 clean law, shifted by the fault and corrected by the decoder. -/
@@ -56,15 +99,14 @@ theorem decodedOutLaw_eq_of_detDet (c : FlatCircuit Q) (δ : DetectorData c D O)
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
     (f : Λ.Mech → F2) (y : Option (O → F2)) :
     decodedOutLaw c δ Λ dec d₀ ρ f y =
-      ∑ o, cleanObsLaw c δ ρ d₀ (o + (dem c δ Λ).L *ᵥ f) *
+      ∑ o, cleanObsLaw c δ ρ (o + (dem c δ Λ).L *ᵥ f) *
         (if decodeDetObs (dem c δ Λ) dec d₀ (d₀ + (dem c δ Λ).H *ᵥ f, o) = y then 1 else 0) := by
   rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_pushforward]
   unfold pushforward
   rw [Finset.sum_filter, Fintype.sum_prod_type,
     Finset.sum_eq_single (d₀ + (dem c δ Λ).H *ᵥ f)]
   · refine Finset.sum_congr rfl fun o _ => ?_
-    rw [FlatCircuit.noisyDetObs_outcomeProb_eq, F2.vec_add_add_cancel]
-    unfold cleanObsLaw
+    rw [FlatCircuit.noisyDetObs_outcomeProb_eq, F2.vec_add_add_cancel, cleanObsLaw_apply hz]
     split_ifs <;> simp
   · intro d _ hd
     refine Finset.sum_eq_zero fun o _ => ?_
@@ -80,7 +122,7 @@ theorem isProbDist_decodedOutLaw_random (c : FlatCircuit Q) (δ : DetectorData c
     (Λ : FaultModel c) (dec : Decoder (dem c δ Λ)) (ρ : Matrix (Q → F2) (Q → F2) ℂ)
     (d₀ : D → F2)
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hπ : IsProbDist (cleanObsLaw c δ ρ d₀)) (f : Λ.Mech → F2) :
+    (hπ : IsProbDist (cleanObsLaw c δ ρ)) (f : Λ.Mech → F2) :
     IsProbDist (decodedOutLaw c δ Λ dec d₀ ρ f) where
   nonneg y := by
     rw [decodedOutLaw_eq_of_detDet c δ Λ dec ρ d₀ hz]
@@ -102,7 +144,7 @@ theorem decodedOutLaw_eq_liftIdeal_of_success (c : FlatCircuit Q) (δ : Detector
     (f : Λ.Mech → F2)
     (hcons : (dem c δ Λ).H *ᵥ dec.decode ((dem c δ Λ).H *ᵥ f) = (dem c δ Λ).H *ᵥ f)
     (hlog_zero : (dem c δ Λ).L *ᵥ (f + dec.decode ((dem c δ Λ).H *ᵥ f)) = 0) :
-    decodedOutLaw c δ Λ dec d₀ ρ f = liftIdeal (cleanObsLaw c δ ρ d₀) := by
+    decodedOutLaw c δ Λ dec d₀ ρ f = liftIdeal (cleanObsLaw c δ ρ) := by
   funext y
   have hs : (d₀ + (dem c δ Λ).H *ᵥ f) + d₀ = (dem c δ Λ).H *ᵥ f := by
     rw [add_comm d₀ ((dem c δ Λ).H *ᵥ f), add_assoc, F2.vec_add_self, add_zero]
@@ -124,9 +166,9 @@ theorem decodedOutLaw_eq_liftIdeal_of_success (c : FlatCircuit Q) (δ : Detector
   rw [decodedOutLaw_eq_of_detDet c δ Λ dec ρ d₀ hz]
   simp only [hdecode]
   rw [Fintype.sum_equiv (Equiv.addRight ((dem c δ Λ).L *ᵥ f))
-    (fun o => cleanObsLaw c δ ρ d₀ (o + (dem c δ Λ).L *ᵥ f) *
+    (fun o => cleanObsLaw c δ ρ (o + (dem c δ Λ).L *ᵥ f) *
       if some (o + (dem c δ Λ).L *ᵥ f) = y then 1 else 0)
-    (fun o => cleanObsLaw c δ ρ d₀ o * if some o = y then 1 else 0) fun _ => rfl]
+    (fun o => cleanObsLaw c δ ρ o * if some o = y then 1 else 0) fun _ => rfl]
   cases y with
   | none => simp [liftIdeal]
   | some o' =>
@@ -144,7 +186,7 @@ theorem decodedOutLaw_faultTolerant_random (c : FlatCircuit Q) (δ : DetectorDat
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0) :
     FaultTolerant
       (fun E => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E))
-      (cleanObsLaw c δ ρ d₀)
+      (cleanObsLaw c δ ρ)
       (BadFamily.halfBad ((dem c δ Λ).adjGraph.connectedClustersGE d)) := by
   refine ⟨fun E hE => decodedOutLaw_eq_liftIdeal_of_success c δ Λ dec ρ d₀ hz _ (hdec.1 _) ?_⟩
   by_contra hfail
@@ -163,11 +205,11 @@ theorem qicCircuit_decoded_tv_le_random_of_ldpc (c : FlatCircuit Q) (δ : Detect
     (hΔ1 : 1 ≤ Δ) (hd : (dem c δ Λ).DistGE d) (hd1 : 1 ≤ d)
     (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2)
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hπ : IsProbDist (cleanObsLaw c δ ρ d₀))
+    (hπ : IsProbDist (cleanObsLaw c δ ρ))
     {w : Finset Λ.Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ d₀)) ≤
+    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ)) ≤
       (Fintype.card Λ.Mech : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
         (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ d /
         (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
@@ -194,18 +236,13 @@ theorem isProbDist_cleanDetObsProb (c : FlatCircuit Q) (hc : FlatCircuit.MeasHer
     rw [Matrix.trace_vecMulVec, dotProduct_comm, hnorm, Complex.one_re] at htr
     exact htr
 
-/-- With the detectors at `d₀` with certainty, the clean law of the observables is a probability
-distribution. -/
+/-- The noiseless law of the observables is a probability distribution. -/
 theorem isProbDist_cleanObsLaw (c : FlatCircuit Q) (hc : FlatCircuit.MeasHermitian c)
-    (δ : DetectorData c D O) {ψ : (Q → F2) → ℂ} (hnorm : star ψ ⬝ᵥ ψ = 1) (d₀ : D → F2)
-    (hz : ∀ d o, d ≠ d₀ →
-      FlatCircuit.cleanDetObsProb c δ (Matrix.vecMulVec ψ (star ψ)) (d, o) = 0) :
-    IsProbDist (cleanObsLaw c δ (Matrix.vecMulVec ψ (star ψ)) d₀) where
-  nonneg o := (isProbDist_cleanDetObsProb c hc δ hnorm).nonneg _
+    (δ : DetectorData c D O) {ψ : (Q → F2) → ℂ} (hnorm : star ψ ⬝ᵥ ψ = 1) :
+    IsProbDist (cleanObsLaw c δ (Matrix.vecMulVec ψ (star ψ))) where
+  nonneg _ := sum_nonneg fun _ _ => (isProbDist_cleanDetObsProb c hc δ hnorm).nonneg _
   sum_eq_one := by
-    rw [← (isProbDist_cleanDetObsProb c hc δ hnorm).sum_eq_one, Fintype.sum_prod_type,
-      Finset.sum_eq_single d₀ (fun d _ hd => Finset.sum_eq_zero fun o _ => hz d o hd)
-        (fun h => absurd (mem_univ _) h)]
+    rw [← (isProbDist_cleanDetObsProb c hc δ hnorm).sum_eq_one, Fintype.sum_prod_type_right]
     rfl
 
 /-- **The threshold bound for random observables on code states.** If every detector is a
@@ -224,8 +261,7 @@ theorem qicCircuit_decoded_tv_le_random (c : FlatCircuit Q) (hc : FlatCircuit.Me
         ∀ {w : Finset Λ.Mech → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw c δ Λ dec d₀ (Matrix.vecMulVec ψ (star ψ)) w)
-              (liftIdeal (cleanObsLaw c δ (Matrix.vecMulVec ψ (star ψ)) d₀)) ≤
+          decodingError c δ Λ dec d₀ (Matrix.vecMulVec ψ (star ψ)) w ≤
             (Fintype.card Λ.Mech : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
               (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ d /
               (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
@@ -233,6 +269,6 @@ theorem qicCircuit_decoded_tv_le_random (c : FlatCircuit Q) (hc : FlatCircuit.Me
     FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O) c hc δ S hdetS hcommD
   exact ⟨d₀, fun {_} hψ hnorm {_ _} hw hp0 hp =>
     qicCircuit_decoded_tv_le_random_of_ldpc c δ Λ hdec hΔ hΔ1 hd hd1 _ d₀ (hz hψ)
-      (isProbDist_cleanObsLaw c hc δ hnorm d₀ (hz hψ)) hw hp0 hp⟩
+      (isProbDist_cleanObsLaw c hc δ hnorm) hw hp0 hp⟩
 
 end ComposableFT

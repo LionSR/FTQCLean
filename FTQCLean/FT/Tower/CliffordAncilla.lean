@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CliffordPreparation
+import FTQCLean.FT.Tower.OutputWait
 import FTQCLean.FT.Tower.DistillCircuit
 import FTQCLean.FT.Tower.MagicRealize
 import FTQCLean.FT.HilbertCliffordTeleport
@@ -414,34 +415,43 @@ theorem exists_prepare_ancilla (S : StabCode ι) (D : List (Gate ι)) :
 
 /-- **A factory of the ancilla of a Clifford gate.** For every Clifford circuit `D` and stabilizer
 code `S` on `n` qubits there are a list `W` of at most `119 n ^ 2` gates on `2 n` qubits and a
-number `c ≠ 0` such that, for every number `k` of levels and all faults in `Φ` that contain no set
-of `common`, the output of the tower over `factory idle W`, corrected as its record says and
-averaged over the records, is `c vecState (U Π)` with a Pauli error `e`. The error on the qubit `q`
-is zero unless `Φ` contains a set of `wit q`. -/
+number `c ≠ 0` with the following property. Take the tower with any number `k` of levels over
+`factory idle W`, and let every output wait `u` steps before it is used. For all faults that, in the
+tower, are in `Φ`, where `Φ` contains no set of `common`, the output, corrected as the record says
+and averaged over the records, is `c vecState (U Π)` with a Pauli error `e`. The error on the qubit
+`q` is zero unless `Φ` contains a set of `wit q` or one of the `u` waits of `q` is faulty. -/
 theorem exists_factory_ancilla (S : StabCode ι) (D : List (Gate ι)) :
     ∃ (W : List (Gate (Fin 2 × ι))) (c : ℂ), c ≠ 0 ∧ W.length ≤ 119 * Fintype.card ι ^ 2 ∧
-      ∀ (idle : Bool) (w k : ℕ) {Φ : Finset (((factory idle W).tower w k).C.L)}
-        {F : ((factory idle W).tower w k).C.L → Fault},
-        (∀ s, s ∉ Φ → F s = 0) → (∀ M ∈ (factory idle W).common w k, ¬ M ⊆ Φ) →
+      ∀ (idle : Bool) (w k u : ℕ) {Φ : Finset (((factory idle W).tower w k).C.L)}
+        {F : ((factory idle W).tower w k).C.L ⊕ ((Fin 2 × ι) × Fin u) → Fault},
+        (∀ s, s ∉ Φ → F (.inl s) = 0) → (∀ M ∈ (factory idle W).common w k, ¬ M ⊆ Φ) →
         ∃ e : (Fin 2 × ι → Bool) × (Fin 2 × ι → Bool),
-          (∀ q, (∀ M ∈ (factory idle W).wit w q k, ¬ M ⊆ Φ) → e.1 q = false ∧ e.2 q = false) ∧
+          (∀ q, (∀ M ∈ (factory idle W).wit w q k, ¬ M ⊆ Φ) → (∀ j, F (.inr (q, j)) = 0) →
+            e.1 q = false ∧ e.2 q = false) ∧
           ∀ a a' : Fin 2 × ι → Bool,
-            ∑ r : ((factory idle W).tower w k).C.L → Bool,
-              sg (bf (sgnI ((factory idle W).corT w k r) a a')) *
-                ((factory idle W).tower w k).C.outVal F
+            ∑ r : ((factory idle W).tower w k).C.L ⊕ ((Fin 2 × ι) × Fin u) → Bool,
+              sg (bf (sgnI ((factory idle W).corT w k (r ∘ Sum.inl)) a a')) *
+                (((factory idle W).tower w k).hold u).outVal F
                   (opI ((factory idle W).tower w k).o a a') r =
             sg (bf (sgnI e a a')) *
               (star (c • vecState (gatesMat D * S.projector)) ⬝ᵥ
                 pmat (toF a) (toF a') *ᵥ (c • vecState (gatesMat D * S.projector))) := by
   obtain ⟨W, c, hc, hl, h⟩ := exists_prepare_ancilla S D
-  refine ⟨W, c, hc, hl, fun idle w k Φ F hF hΦ => ?_⟩
-  obtain ⟨e, he, h1⟩ := factory_out idle w W k hF hΦ
-  refine ⟨e, he, fun a a' => (h1 a a').trans (congrArg _ ?_)⟩
-  rw [← h, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec,
-    Matrix.mulVec_mulVec]
-  have h2 : star (Pi.single 0 1 : (Fin 2 × ι → F2) → ℂ) = Pi.single 0 1 := by
-    rw [← Pi.single_star, star_one]
-  rw [h2, single_one_dotProduct, Matrix.mulVec_single_one]
-  rfl
+  refine ⟨W, c, hc, hl, fun idle w k u Φ F hF hΦ => ?_⟩
+  obtain ⟨e, he, h1⟩ := factory_out idle w W k (F := F ∘ Sum.inl) hF hΦ
+  obtain ⟨f, hf, h3⟩ := ((factory idle W).tower w k).hold_out u F
+  refine ⟨f + e, fun q hq hj => ?_, fun a a' => ?_⟩
+  · obtain ⟨x1, x2⟩ := he q hq
+    obtain ⟨y1, y2⟩ := hf q hj
+    exact ⟨(congrArg₂ (· + ·) y1 x1).trans rfl, (congrArg₂ (· + ·) y2 x2).trans rfl⟩
+  · refine (h3 (fun ρ => sg (bf (sgnI ((factory idle W).corT w k ρ) a a'))) a a').trans ?_
+    rw [h1 a a', ← mul_assoc, ← sg_add, ← bf_add, ← sgnI_add]
+    refine congrArg _ ?_
+    rw [← h, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec,
+      Matrix.mulVec_mulVec]
+    have h2 : star (Pi.single 0 1 : (Fin 2 × ι → F2) → ℂ) = Pi.single 0 1 := by
+      rw [← Pi.single_star, star_one]
+    rw [h2, single_one_dotProduct, Matrix.mulVec_single_one]
+    rfl
 
 end STower
