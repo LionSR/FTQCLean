@@ -487,17 +487,62 @@ copies of the machine compute from the records gives `ψ` up to a phase if these
 zero if they do not. The state is also restored after a superposition of Pauli errors at the faulty
 locations.
 
-*Limits.* The noise is a probability distribution of the set of faulty locations; a general noise
-channel is not treated. The encoded state is prepared without errors, the last syndrome measurement
+*Pauli channels.* If an independent Pauli channel with error probability at most `exp(-A)`,
+`A ≥ 828`, acts after every location, the decoded state is a mixture over all assignments of Pauli
+errors to the locations, and its trace distance to the encoded pure state is at most
+`2 (T+1) L² exp(-A L^(1/7) / 63)`. For a correlated distribution of the errors the trace distance is
+at most the probability of the failing sets of locations.
+
+*Limits.* For channels that are not mixtures of Pauli operators see Statement 20. The encoded state is prepared without errors, the last syndrome measurement
 is perfect, and its outcome is repeated for the machines in the last rounds. The correction is
 applied once, at the end, without faults. The processors have no faults.
+
+## Statement 20 (general noise channels in the circuit)
+
+After every location of the physical circuit an arbitrary channel acts on the qubits of the
+location, independent of the others. It may be coherent, for example a small rotation of every qubit
+in every step. The size of the channel is the sum of the absolute values of the entries of the
+difference to the identity channel, in the basis of the Pauli operators.
+
+*Result.* For every `L ≥ 5000 · 128^20` there is one machine without positions and without a clock,
+with at most `2 (log₂ L)²` bits for every site, such that for every number `T` of rounds, if all
+channels have size at most `exp(-A)`, `A ≥ 2526`, the decoded state has trace distance at most
+`2 (T+1) L² exp(-A L^(1/140) / 8)` to the encoded pure state.
+
+*Why Statement 19 is not enough.* Write every channel as the identity plus a small difference and
+expand. The contribution of a set of faulty locations is an operator, and only the sum over all sets
+that contain a given set `S` is small, at most `p^|S|`. For probabilities one adds the bounds for
+all possible chunks of faults. Here this is not allowed: the contributions have no sign, and with
+absolute values the sum over all other faults grows like `(1+p)^n` with the number `n` of locations.
+
+*Method.* Divide space-time into boxes of a fixed grid with ratio `R = 128^20`. A box is bad if it
+contains two bad boxes of the level before. Boxes of one level are disjoint, so that the indicator
+of a bad box is a combination of indicators of `S ⊆ Φ`, and the sum of the coefficients with weights
+`p^|S|` is squared from level to level, as in the level reduction of Aliferis, Gottesman and
+Preskill. Without bad boxes the faults have the hierarchy that the machine of Statement 16 needs:
+otherwise a point would have other faults at `19` successive scales, thus `19` bad boxes in at most
+`18` boxes of the next level. The price is the exponent `1/140 = log 2 / log R`.
+
+*Literature.* Tamiya and Koashi, arXiv:2609.20708, prove a threshold for coherent `Z` rotations of
+the data qubits with ideal syndrome measurement and maximum-likelihood recovery, for codes that
+include the surface code, and name circuit-level coherent errors and practical decoders as future
+work. Kim and McGinley, arXiv:2607.21706, have general local channels on the code state. For
+concatenated codes thresholds for such noise in the circuit are known (arXiv:quant-ph/0504218). We
+found no earlier threshold for a topological code with general channels at all locations of the
+syndrome extraction, but the search was short.
+
+*Limits.* The size is an amplitude: a rotation by a small angle `θ` counts as about `2 θ`. The
+channels have no common environment. The input is a pure state without a reference system, prepared
+without errors. The last syndrome measurement is perfect, and its outcome is repeated in the last
+rounds. The correction is applied once, at the end, without faults, and the processors have no
+faults. The numbers `5000 · 128^20` and `exp(-2526)` are only a proof that there is a threshold.
 
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
-memory; general noise channels on the physical circuit (Statement 19 has stochastic sets of faulty
-locations); faulty classical processors; an order of activation that depends on the
+memory; noise with a common environment or with correlated channels that are not mixtures of Pauli
+operators; faulty classical processors; an order of activation that depends on the
 faults; invariant machines with polylogarithmic memory and an explicit
 exponent in dimension `D ≥ 3` (Statements 15 and 16 have `D = 1, 2`); memory lower bounds;
 optimized constants;
@@ -577,4 +622,12 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
 * Statement 19: proved. `FTQCLean/FT/Sweep/CircuitHilbert.lean` (`partner_star`, `partner_face`,
   `frame_link`, `start_eq_evolved`, `record_eq_outcome`, `compat_errorsOf`),
   `FTQCLean/FT/Sweep/HilbertMemory.lean` (`records_dual`, `restores_of_not_fails`,
-  `restores_superposition`, `physical_invariant_memory`).
+  `restores_superposition`, `physical_invariant_memory`),
+  `FTQCLean/FT/Sweep/PauliChannelMemory.lean` (`IsLocalStochastic.of_independent`,
+  `traceDistance_decodedState_le`, `pauli_channel_memory`).
+* Statement 20: proved. `FTQCLean/FT/SignedNoise.lean` (`Expands.norm_sum_le`, `expands_isBad`),
+  `FTQCLean/FT/LocationChannels.lean` (`norm_form_le`, `traceDistance_le_of_expands`),
+  `FTQCLean/FT/LocalFamilies.lean`, `FTQCLean/FT/Sweep/BoxHierarchy.lean` (`rest_near`,
+  `hierarchy_of_no_bad`), `FTQCLean/FT/Sweep/BoxMemory.lean` (`restores_of_no_bad`),
+  `FTQCLean/FT/Sweep/ChannelCircuit.lean` (`noisyRound_basis`, `noisyMemory_expand`,
+  `complete_noisyMemory`), `FTQCLean/FT/Sweep/ChannelMemory.lean` (`general_channel_memory`).
