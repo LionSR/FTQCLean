@@ -470,7 +470,7 @@ theorem combFits : Fits (octLayout k) (combTmpl k) 0 Finset.univ := by
 section Round
 
 /-- A shortcut for the equality of qubits, which keeps the search for instances short. -/
-local instance (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
+local instance instDecEqQubitOctagonComb (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
 
 variable (k)
 

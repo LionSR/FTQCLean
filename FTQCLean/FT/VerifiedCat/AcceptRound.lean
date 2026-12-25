@@ -218,7 +218,7 @@ end Gadget
 section Octagon
 
 /-- A shortcut for the equality of qubits, which keeps the search for instances short. -/
-local instance (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
+local instance instDecEqQubitAcceptRound (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
 
 variable (k : ℕ)
 
