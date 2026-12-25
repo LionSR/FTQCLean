@@ -1201,6 +1201,7 @@ import FTQCLean.Binary.BipartiteMatching
 import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.Codes.Quantum.ToricMatchingReduction
 import FTQCLean.FT.CatPreparation
+import FTQCLean.FT.CausalInstrument
 import FTQCLean.FT.CausalProduct
 import FTQCLean.FT.ProductState
 import FTQCLean.FT.EncodedDistillation
