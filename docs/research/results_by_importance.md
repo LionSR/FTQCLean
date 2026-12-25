@@ -151,8 +151,14 @@ and none of this has been refereed.
    backlog, failure `(T+1) L^D (r^L + r^(R+1))`; earlier local decoders in real time have
    `exp(-c L^β)` with an unspecified `β > 0` (Lake, arXiv:2510.08056; Selub–Bhardwaj–Lake,
    arXiv:2609.11457). `LocalDecoder.Memory.prob_window_memory_fail_le`: latency `6R`.
-   Not proved: `exp(-Ω(L))` needs memory polynomial in `L` per site, while the sources need far
-   less; the noise is phenomenological.
+   `LocalDecoder.Memory.small_memory`, `LocalDecoder.Memory.loglog_memory`: a hierarchical streaming
+   decoder with latency below `7L` reaches failure `exp(-Ω(L))` with `O(L^ε)` bits per site for every
+   `ε > 0`, and `exp(-Ω(L/polylog L))` with `O(log log L)` bits per site; here memory is the
+   logarithm of the number of states of the whole decoder, averaged over sites, with unbounded
+   computation per round and a clock, so this is an information-theoretic statement, not an
+   automaton; `L` has a special form.
+   Not proved: `exp(-Ω(L))` with polylogarithmic memory; any memory lower bound; the noise is
+   phenomenological.
    `RingParity.mass_ge`: on a ring, a sum of functions of adjacent blocks is wrong about the logical
    bit with probability bounded below independently of the number of blocks.
 

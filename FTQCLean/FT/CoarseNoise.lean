@@ -33,13 +33,13 @@ section PushWeight
 variable {Loc Loc' : Type*} [Fintype Loc] [DecidableEq Loc'] [Fintype Loc']
 
 /-- The distribution of the fault path `g Φ`. -/
-def pushWeight [DecidableEq Loc] (g : Finset Loc → Finset Loc') (w : Finset Loc → ℝ)
+def pathPushWeight [DecidableEq Loc] (g : Finset Loc → Finset Loc') (w : Finset Loc → ℝ)
     (Φ' : Finset Loc') : ℝ := ∑ Φ, if g Φ = Φ' then w Φ else 0
 
-theorem sum_pushWeight [DecidableEq Loc] (g : Finset Loc → Finset Loc') (w : Finset Loc → ℝ)
+theorem sum_pathPushWeight [DecidableEq Loc] (g : Finset Loc → Finset Loc') (w : Finset Loc → ℝ)
     (P : Finset Loc' → Prop) [DecidablePred P] [DecidablePred fun Φ => P (g Φ)] :
-    ∑ Φ' with P Φ', pushWeight g w Φ' = ∑ Φ with P (g Φ), w Φ := by
-  unfold pushWeight
+    ∑ Φ' with P Φ', pathPushWeight g w Φ' = ∑ Φ with P (g Φ), w Φ := by
+  unfold pathPushWeight
   rw [sum_comm, sum_filter]
   refine sum_congr rfl fun Φ _ => ?_
   rw [sum_ite_eq]
@@ -303,10 +303,10 @@ theorem isLocalStochastic_coarse (hD : 0 < D) (hT : T + 1 = b * (T' + 1)) (hL : 
     (hq : 16 * Real.exp 1 * (D + 1) * q ≤ 1) (hp0' : 0 ≤ p') (hp1' : p' ≤ 1)
     (hrate : (3 * b : ℝ) ^ (D + 1) * (8 * Real.exp 1 * (D + 1) * q) ^ (R + 1) ≤
       p' ^ ((D + 1) * 3 ^ (D + 1))) :
-    IsLocalStochastic (pushWeight (coarseFaults hT L' R) w) (fun _ => p') where
+    IsLocalStochastic (pathPushWeight (coarseFaults hT L' R) w) (fun _ => p') where
   nonneg Φ' := sum_nonneg fun Φ _ => by split_ifs; exacts [h.nonneg Φ, le_rfl]
   sum_eq_one := by
-    have h1 := sum_pushWeight (coarseFaults hT L' R) w fun _ => True
+    have h1 := sum_pathPushWeight (coarseFaults hT L' R) w fun _ => True
     simp only [filter_true] at h1
     rw [h1, h.sum_eq_one]
   sum_superset_le S := by
@@ -343,7 +343,7 @@ theorem isLocalStochastic_coarse (hD : 0 < D) (hT : T + 1 = b * (T' + 1)) (hL : 
       calc _ ≤ (3 * b : ℝ) ^ (D + 1) / 2 * r ^ (R + 1) := by gcongr
         _ = (3 * b : ℝ) ^ (D + 1) * r ^ (R + 1) * (1 / 2) := by ring
         _ ≤ _ := by gcongr; linarith
-    rw [sum_pushWeight]
+    rw [sum_pathPushWeight]
     calc ∑ Φ with S ⊆ coarseFaults hT L' R Φ, w Φ
         ≤ _ := by
           refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_)

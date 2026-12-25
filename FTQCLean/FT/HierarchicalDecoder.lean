@@ -152,7 +152,7 @@ theorem suppresses_compose (hD : 0 < D) (hT : T + 1 = b * (T' + 1)) (hb : 0 < b)
   classical
   intro w hw
   have h1 := h _ (isLocalStochastic_coarse hD hT hL hbR hw hp0 hq0 hpq hq hp0' hp1' hrate)
-  rw [sum_pushWeight] at h1
+  rw [sum_pathPushWeight] at h1
   refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ) h1
   simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
   obtain ⟨z, hz, hfail⟩ := hΦ
