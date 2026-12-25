@@ -12,7 +12,7 @@ import FTQCLean.FT.SingleShotCSS
 A transversal CNOT from block `c` to block `t` copies `X` errors from the control to the target
 and `Z` errors from the target to the control. On the blocks, `X` errors propagate by the
 block-linear map of a matrix `M` and `Z` errors by that of its transpose `Mᵀ`
-(`cnotMat_transpose`: the transpose of `cnotMat c t` is `cnotMat t c`).
+(`X`: the transpose of `cnotMat c t` is `cnotMat t c`).
 
 The `Z`-check sector of `hgp H H` is the `X`-check sector relabelled (`SingleShotCSS`). The
 relabelling acts inside each block and commutes with block-linear gates
@@ -128,15 +128,6 @@ theorem blin_comp_prodCongr [Fintype β] (M : Matrix β β F2) (eQ : Q' ≃ Q) (
     blin M (u ∘ Equiv.prodCongr (Equiv.refl β) eQ) =
       blin M u ∘ Equiv.prodCongr (Equiv.refl β) eQ := rfl
 
-theorem cnotMat_transpose [DecidableEq β] (c t : β) : (cnotMat c t)ᵀ = cnotMat t c := by
-  funext i j
-  simp only [transpose_apply, cnotMat]
-  by_cases h : j = i
-  · subst h
-    simp
-  · simp only [h, Ne.symm h, ↓reduceIte]
-    split_ifs <;> first | rfl | (exfalso; tauto)
-
 end Blocks
 
 /-! ### Both sectors of blocks of `hgp H H` -/
@@ -185,7 +176,7 @@ abbrev BZ (β : Type) (c b r : ℕ) : Type := β × ((Fin b × Fin r) × (Fin c 
 -- The noise space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **Transversal CNOT circuits on blocks of hypergraph-product codes, both Pauli sectors**
-(Fawzi–Grospellier–Leverrier, Theorem 1 and Section 1). For `121 ≤ c ≤ r` and
+(a step toward Fawzi–Grospellier–Leverrier, Theorem 1 and Section 1). For `121 ≤ c ≤ r` and
 `4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` has a hypergraph product with at least
 `(n - c b)²` logical qubits and both distances greater than `A`, such that the following holds.
 Take blocks `β` and block-linear gates whose matrices `Ms s` have at most `a ≥ 1` nonzero entries
@@ -224,7 +215,7 @@ theorem exists_hgp_css_blocks_gates_threshold {b r c A : ℕ} (hc121 : 121 ≤ c
   obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_blocks_gates_threshold hc121 hc hA
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht β _ _ Ms a d ha1 hd1 ha hd decS hdecS
     w p h hp1 hp2 => ?_⟩
-  refine (sum_filter_or_le h.nonneg _ _).trans ?_
+  refine (Finset.sum_filter_or_le h.nonneg _ _).trans ?_
   rw [two_mul]
   refine add_le_add ?_ ?_
   · rw [← sum_push_filter w Finset.toLeft

@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Circuit.Dem
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.Machine.AtomArray
+import FTQCLean.Semantics.LayerIndex
 import QICLean.Circuit.Core.Channel
 import QICLean.Circuit.Core.Circuit
 import QICLean.Circuit.Core.Layer
@@ -130,48 +131,16 @@ section PauliProjHelpers
 
 variable {Q : Type*} [Fintype Q] [DecidableEq Q]
 
-omit [DecidableEq Q] in
-theorem isHermitian_signed {b : F2} {P : Pauli Q} (hP : P.IsHermitian) :
-    (Pauli.signed b P).IsHermitian := by
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · simpa using hP
-  · rw [Pauli.signed_one, GenPauli.isHermitian_iff_mul_self, neg_mul_neg]
-    exact GenPauli.isHermitian_iff_mul_self.1 hP
-
-theorem measProj_isHermitian {P : Pauli Q} (hP : P.IsHermitian) (b : F2) :
-    (Pauli.measProj P b).IsHermitian := by
-  have hhalf : star (1 / 2 : ℂ) = 1 / 2 := by norm_num
-  rw [Pauli.measProj, Matrix.IsHermitian, Matrix.conjTranspose_smul, hhalf,
-    Matrix.conjTranspose_add, Matrix.conjTranspose_one,
-    (Pauli.isHermitian_toMatrix_iff.2 (isHermitian_signed hP)).eq]
-
-theorem toMatrix_signed_mul_measProj {P : Pauli Q} (hP : P.IsHermitian) (b : F2) :
-    Pauli.toMatrix (Pauli.signed b P) * Pauli.measProj P b = Pauli.measProj P b := by
-  rw [Pauli.measProj, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
-    Pauli.toMatrix_mul_self_of_isHermitian (isHermitian_signed hP), add_comm]
-
 theorem measProj_mul_toMatrix_signed {P : Pauli Q} (hP : P.IsHermitian) (b : F2) :
     Pauli.measProj P b * Pauli.toMatrix (Pauli.signed b P) = Pauli.measProj P b := by
   rw [Pauli.measProj, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul,
-    Pauli.toMatrix_mul_self_of_isHermitian (isHermitian_signed hP), add_comm]
-
-theorem measProj_mul_self {P : Pauli Q} (hP : P.IsHermitian) (b : F2) :
-    Pauli.measProj P b * Pauli.measProj P b = Pauli.measProj P b := by
-  calc Pauli.measProj P b * Pauli.measProj P b
-      = (1 / 2 : ℂ) • (1 + Pauli.toMatrix (Pauli.signed b P)) * Pauli.measProj P b := rfl
-    _ = (1 / 2 : ℂ) • (Pauli.measProj P b +
-          Pauli.toMatrix (Pauli.signed b P) * Pauli.measProj P b) := by
-        rw [Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul]
-    _ = (1 / 2 : ℂ) • ((2 : ℂ) • Pauli.measProj P b) := by
-        rw [toMatrix_signed_mul_measProj hP b, two_smul]
-    _ = Pauli.measProj P b := by
-        rw [smul_smul, show (1 / 2 : ℂ) * 2 = 1 by norm_num, one_smul]
+    Pauli.toMatrix_mul_self_of_isHermitian (Pauli.isHermitian_signed hP), add_comm]
 
 /-- The two measurement projections of a Hermitian Pauli operator resolve the identity. -/
 theorem measProj_sum_eq_one {P : Pauli Q} (hP : P.IsHermitian) :
     ∑ b : F2, (Pauli.measProj P b)ᴴ * Pauli.measProj P b = 1 := by
   have hterm : ∀ b : F2, (Pauli.measProj P b)ᴴ * Pauli.measProj P b = Pauli.measProj P b :=
-    fun b ↦ by rw [(measProj_isHermitian hP b).eq, measProj_mul_self hP b]
+    fun b ↦ by rw [(Pauli.measProj_isHermitian hP b).eq, Pauli.measProj_mul_self hP b]
   simp_rw [hterm]
   have hsum : (∑ b : F2, Pauli.measProj P b) = Pauli.measProj P 0 + Pauli.measProj P 1 :=
     Fin.sum_univ_two (Pauli.measProj P)
@@ -209,28 +178,17 @@ theorem measProj_mul_toMatrix (P E : Pauli Q) (b : F2) :
     simp only [Pauli.measProj, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add,
       Matrix.one_mul, Matrix.mul_one, hmat]
 
-theorem toMatrix_signed_eq_smul (b : F2) (P : Pauli Q) :
-    Pauli.toMatrix (Pauli.signed b P) = (-1 : ℂ) ^ b.val • Pauli.toMatrix P := by
-  rw [Pauli.signed_eq_scalar_mul, map_mul, GenPauli.toMatrix_scalar, Pauli.phaseChar_toPhase,
-    Matrix.smul_mul, Matrix.one_mul]
-
 /-- Right-multiplying `measProj P b` by `P` pulls out the eigenvalue `(-1)^b`. -/
 theorem measProj_mul_toMatrix_self {P : Pauli Q} (hP : P.IsHermitian) (b : F2) :
     Pauli.measProj P b * Pauli.toMatrix P = (-1 : ℂ) ^ b.val • Pauli.measProj P b := by
   have hP' : Pauli.toMatrix P = (-1 : ℂ) ^ b.val • Pauli.toMatrix (Pauli.signed b P) := by
-    rw [toMatrix_signed_eq_smul, smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
+    rw [Pauli.toMatrix_signed, smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
   conv_lhs => rw [hP']
   rw [Matrix.mul_smul, measProj_mul_toMatrix_signed hP b]
 
 end PauliProjHelpers
 
 section TraceAndOutcomeHelpers
-
-theorem neg_one_pow_add_F2 (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2).val = 1 from rfl, show (1 : F2) + 1 = 0 by decide]
 
 theorem trace_mul_left_unitary {α : Type*} [Fintype α] [DecidableEq α]
     {U : Matrix α α ℂ} (hU : U ∈ Matrix.unitaryGroup α ℂ) (K ρ : Matrix α α ℂ) :
@@ -383,36 +341,13 @@ def mppLayer (P : Pauli Q) :
 def mppOutcome (P : Pauli Q) (i : (mppLayer P).Index) : F2 :=
   i.1 ⟨Finset.univ, Finset.mem_singleton_self _⟩
 
-instance instUniqueCliffLayerIndex (g : CliffordGate Q) : Unique (cliffLayer g).Index where
-  default :=
-    (fun x => by
-      rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      exact (),
-     fun s => False.elim (s.property (by simp [cliffLayer, Layer.single])))
-  uniq i := by
-    refine Prod.ext (funext fun x => ?_) (funext fun s => ?_)
-    · rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      rfl
-    · exact False.elim (s.property (by simp [cliffLayer, Layer.single]))
+instance instUniqueCliffLayerIndex (g : CliffordGate Q) : Unique (cliffLayer g).Index :=
+  @Equiv.unique _ _ PUnit.instUnique
+    (Layer.singleIndexEquiv (Γ := Geometry.subsets Q) Finset.univ (mkCliff g))
 
 /-- Bijection between layer indices of `mppLayer P` and binary measurement outcomes `F2`. -/
-def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ F2 where
-  toFun := mppOutcome P
-  invFun b :=
-    (fun x => by
-      rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      exact b,
-     fun s => False.elim (s.property (by simp [mppLayer, Layer.single])))
-  left_inv i := by
-    refine Prod.ext (funext fun x => ?_) (funext fun s => ?_)
-    · rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      rfl
-    · exact False.elim (s.property (by simp [mppLayer, Layer.single]))
-  right_inv _ := rfl
+def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ F2 :=
+  Layer.singleIndexEquiv (Γ := Geometry.subsets Q) Finset.univ (mkMpp P)
 
 @[simp] theorem mppLayerIndexEquiv_apply (P : Pauli Q) (i : (mppLayer P).Index) :
     mppLayerIndexEquiv P i = mppOutcome P i := rfl
@@ -435,18 +370,12 @@ theorem mppOutcome_injective (P : Pauli Q) : Function.Injective (mppOutcome P) :
     (place_full_submatrix (QubitSystem Q) Finset.mem_univ (Pauli.measProj P (mppOutcome P i)))
 
 theorem forall_isTP_cliffLayer (g : CliffordGate Q) :
-    (cliffLayer g).Forall ev KrausFamily.IsTP := by
-  refine ⟨fun b => ?_, fun s => False.elim (s.property (by simp [cliffLayer, Layer.single]))⟩
-  rcases b with ⟨D, hD⟩
-  obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-  exact isTP_cliff g Finset.mem_univ
+    (cliffLayer g).Forall ev KrausFamily.IsTP :=
+  Layer.forall_isTP_single (Γ := Geometry.subsets Q) _ _ (isTP_cliff g Finset.mem_univ)
 
 theorem forall_isTP_mppLayer {P : Pauli Q} (hP : P.IsHermitian) :
-    (mppLayer P).Forall ev KrausFamily.IsTP := by
-  refine ⟨fun b => ?_, fun s => False.elim (s.property (by simp [mppLayer, Layer.single]))⟩
-  rcases b with ⟨D, hD⟩
-  obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-  exact isTP_mpp hP Finset.mem_univ
+    (mppLayer P).Forall ev KrausFamily.IsTP :=
+  Layer.forall_isTP_single (Γ := Geometry.subsets Q) _ _ (isTP_mpp hP Finset.mem_univ)
 
 end StabGate
 
@@ -1466,7 +1395,7 @@ theorem branchOp_mul_toMatrix_backPropPauli (c : FlatCircuit Q) (hc : MeasHermit
               ((-1 : ℂ) ^ (w' ⬝ᵥ r').val • (branchOp c r' * Pauli.measProj P (r z0))) := by
             rw [ih hc.2 hw.2 r', Matrix.smul_mul]
         _ = (-1 : ℂ) ^ (w ⬝ᵥ r).val • branchOp (CircuitInstr.mpp P :: c) r := by
-            rw [smul_smul, ← neg_one_pow_add_F2, ← hdot]
+            rw [smul_smul, ← F2.neg_one_pow_val_add, ← hdot]
             rfl
 
 private theorem exists_signed_backPropPauli_mem (c : FlatCircuit Q) (hc : MeasHermitian c)
@@ -1486,6 +1415,51 @@ private theorem exists_signed_backPropPauli_mem (c : FlatCircuit Q) (hc : MeasHe
   · exact ⟨1, by rw [Pauli.signed_one, h1, ← h2]; exact hM⟩
   · exact ⟨1, by rw [Pauli.signed_one, h1, neg_neg, ← h2]; exact hM⟩
   · exact ⟨0, by rw [Pauli.signed_zero, h1, ← h2]; exact hM⟩
+
+/-- If `S` fixes a code state `ψ` up to the sign `b` of the back-propagated check `w`, every branch
+whose record violates `w ⬝ r = b` annihilates `ψ`. -/
+private theorem branchOp_mulVec_eq_zero (c : FlatCircuit Q) (hc : MeasHermitian c) {S : StabCode Q}
+    {ψ : (Q → F2) → ℂ} (hψ : ψ ∈ S.codeSpace) {w : Fin (numMeas c) → F2} {b : F2}
+    (hw : IsCommutingCheck c w) (hmem : Pauli.signed b (backPropPauli c w) ∈ S)
+    {r : Fin (numMeas c) → F2} (hne : w ⬝ᵥ r ≠ b) : branchOp c r *ᵥ ψ = 0 := by
+  have hfix : Pauli.toMatrix (Pauli.signed b (backPropPauli c w)) *ᵥ ψ = ψ := hψ _ hmem
+  have heig : Pauli.toMatrix (backPropPauli c w) *ᵥ ψ = (-1 : ℂ) ^ b.val • ψ := by
+    rw [Pauli.toMatrix_signed, Matrix.smul_mulVec] at hfix
+    have hmul := congrArg (fun v => (-1 : ℂ) ^ b.val • v) hfix
+    simpa only [smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul] using hmul
+  have h1 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =
+      (-1 : ℂ) ^ (w ⬝ᵥ r).val • (branchOp c r *ᵥ ψ) := by
+    rw [branchOp_mul_toMatrix_backPropPauli c hc hw r, Matrix.smul_mulVec]
+  have h2 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =
+      (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) := by
+    rw [← Matrix.mulVec_mulVec, heig, Matrix.mulVec_smul]
+  have hsign : (-1 : ℂ) ^ (w ⬝ᵥ r).val = -((-1 : ℂ) ^ b.val) := by
+    rcases F2.eq_zero_or_eq_one (w ⬝ᵥ r) with hwr | hwr <;>
+      rcases F2.eq_zero_or_eq_one b with hb | hb <;>
+      rw [hwr, hb] at hne ⊢
+    · exact absurd rfl hne
+    · norm_num [show (1 : F2).val = 1 from rfl]
+    · norm_num [show (1 : F2).val = 1 from rfl]
+    · exact absurd rfl hne
+  have heq : (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) =
+      -((-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ)) := by
+    rw [← neg_smul, ← hsign, ← h1, h2]
+  have hzero : (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) = 0 :=
+    funext fun s => CharZero.eq_neg_self_iff.1 (congrFun heq s)
+  have hpow_ne : (-1 : ℂ) ^ b.val ≠ 0 := pow_ne_zero _ (by norm_num)
+  exact (smul_eq_zero.1 hzero).resolve_left hpow_ne
+
+/-- An outcome all of whose branches annihilate `ψ` has probability zero. -/
+private theorem cleanDetObsProb_eq_zero {D O : Type} [Fintype D] [Fintype O] [DecidableEq D]
+    [DecidableEq O] (c : FlatCircuit Q) (δ : DetectorData c D O) {ψ : (Q → F2) → ℂ}
+    {y : (D → F2) × (O → F2)} (h : ∀ r : Fin (numMeas c) → F2, (δ.det *ᵥ r, δ.obs *ᵥ r) = y →
+      branchOp c r *ᵥ ψ = 0) :
+    cleanDetObsProb c δ (Matrix.vecMulVec ψ (star ψ)) y = 0 := by
+  rw [cleanDetObsProb, Circuit.outcomeProb]
+  refine Finset.sum_eq_zero fun p hp => ?_
+  rw [Circuit.prob, toQICCircuit_kraus_eq_branchOp c p, Matrix.mul_vecMulVec,
+    h _ (Finset.mem_filter.1 hp).2, Matrix.zero_vecMulVec, Matrix.zero_mul, Matrix.trace_zero,
+    Complex.zero_re]
 
 /-- **Stabilizer-state determinism sufficiency theorem**: on any normalized code state
 `ψ ∈ S.codeSpace` (`star ψ ⬝ᵥ ψ = 1`) of a stabilizer code `S`, if `δ` is state-deterministic
@@ -1509,61 +1483,16 @@ theorem cleanDetObsProb_deterministic_of_isStateDeterministic {D O : Type}
   choose d₀ hd₀ using hd_ex
   choose o₀ ho₀ using ho_ex
   refine ⟨d₀, o₀, fun {ψ} hψ hnorm x => ?_⟩
-  have hvanish : ∀ (w : Fin (numMeas c) → F2) (b : F2),
-      IsCommutingCheck c w → Pauli.signed b (backPropPauli c w) ∈ S →
-      ∀ r : Fin (numMeas c) → F2, w ⬝ᵥ r ≠ b → branchOp c r *ᵥ ψ = 0 := by
-    intro w b hw hmem r hne
-    have hfix : Pauli.toMatrix (Pauli.signed b (backPropPauli c w)) *ᵥ ψ = ψ := hψ _ hmem
-    have heig : Pauli.toMatrix (backPropPauli c w) *ᵥ ψ = (-1 : ℂ) ^ b.val • ψ := by
-      rw [toMatrix_signed_eq_smul, Matrix.smul_mulVec] at hfix
-      have hmul := congrArg (fun v => (-1 : ℂ) ^ b.val • v) hfix
-      simpa only [smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul] using hmul
-    have h1 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =
-        (-1 : ℂ) ^ (w ⬝ᵥ r).val • (branchOp c r *ᵥ ψ) := by
-      rw [branchOp_mul_toMatrix_backPropPauli c hc hw r, Matrix.smul_mulVec]
-    have h2 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =
-        (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) := by
-      rw [← Matrix.mulVec_mulVec, heig, Matrix.mulVec_smul]
-    have hsign : (-1 : ℂ) ^ (w ⬝ᵥ r).val = -((-1 : ℂ) ^ b.val) := by
-      rcases F2.eq_zero_or_eq_one (w ⬝ᵥ r) with hwr | hwr <;>
-        rcases F2.eq_zero_or_eq_one b with hb | hb <;>
-        rw [hwr, hb] at hne ⊢
-      · exact absurd rfl hne
-      · norm_num [show (1 : F2).val = 1 from rfl]
-      · norm_num [show (1 : F2).val = 1 from rfl]
-      · exact absurd rfl hne
-    have heq : (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) =
-        -((-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ)) := by
-      rw [← neg_smul, ← hsign, ← h1, h2]
-    have hzero : (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) = 0 :=
-      funext fun s => CharZero.eq_neg_self_iff.1 (congrFun heq s)
-    have hpow_ne : (-1 : ℂ) ^ b.val ≠ 0 := pow_ne_zero _ (by norm_num)
-    exact (smul_eq_zero.1 hzero).resolve_left hpow_ne
   have hprob_zero : ∀ y : (D → F2) × (O → F2), y ≠ (d₀, o₀) →
       cleanDetObsProb c δ (Matrix.vecMulVec ψ (star ψ)) y = 0 := by
     intro y hy
-    rw [cleanDetObsProb, Circuit.outcomeProb]
-    refine Finset.sum_eq_zero fun p hp => ?_
-    have hp' := (Finset.mem_filter.1 hp).2
-    rw [Circuit.prob, toQICCircuit_kraus_eq_branchOp c p]
-    have hbranch_zero : branchOp c (readout c p) *ᵥ ψ = 0 := by
-      by_cases hd_eq : δ.det *ᵥ readout c p = d₀
-      · have ho_ne : δ.obs *ᵥ readout c p ≠ o₀ := fun ho_eq =>
-          hy (hp'.symm.trans (Prod.ext hd_eq ho_eq))
-        have ⟨o, ho⟩ : ∃ o : O, (δ.obs *ᵥ readout c p) o ≠ o₀ o := by
-          by_contra hall
-          push Not at hall
-          exact ho_ne (funext hall)
-        exact hvanish (δ.obs.row o) (o₀ o) (hcommO o) (ho₀ o) (readout c p) ho
-      · have ⟨d, hd⟩ : ∃ d : D, (δ.det *ᵥ readout c p) d ≠ d₀ d := by
-          by_contra hall
-          push Not at hall
-          exact hd_eq (funext hall)
-        exact hvanish (δ.det.row d) (d₀ d) (hcommD d) (hd₀ d) (readout c p) hd
-    have hvmv : Matrix.vecMulVec (0 : (Q → F2) → ℂ) (star ψ) = 0 := by
-      ext i j; simp [Matrix.vecMulVec]
-    rw [Matrix.mul_vecMulVec, hbranch_zero, hvmv, Matrix.zero_mul, Matrix.trace_zero,
-      Complex.zero_re]
+    refine cleanDetObsProb_eq_zero c δ fun r hr => ?_
+    by_cases hd_eq : δ.det *ᵥ r = d₀
+    · obtain ⟨o, ho⟩ := Function.ne_iff.1 fun ho_eq : δ.obs *ᵥ r = o₀ =>
+        hy (hr.symm.trans (Prod.ext hd_eq ho_eq))
+      exact branchOp_mulVec_eq_zero c hc hψ (hcommO o) (ho₀ o) ho
+    · obtain ⟨d, hd⟩ := Function.ne_iff.1 hd_eq
+      exact branchOp_mulVec_eq_zero c hc hψ (hcommD d) (hd₀ d) hd
   by_cases hx : x = (d₀, o₀)
   · subst hx
     rw [ite_eq_left rfl]
@@ -1579,67 +1508,21 @@ theorem cleanDetObsProb_deterministic_of_isStateDeterministic {D O : Type}
   · rw [ite_eq_right hx]
     exact hprob_zero x hx
 
-/-- **Detector determinism on code states**: if every detector of `δ` is a deterministic commuting
-check for `S`, there is a reference syndrome `d₀` such that, on every code state of `S`, the clean
-detector-observable distribution vanishes off the syndrome `d₀`, whatever the observables are. -/
-theorem cleanDetObsProb_eq_zero_of_isDeterministic {D O : Type}
+/-- **Detector determinism on code states**: if the back-propagated operator of every detector is
+a stabilizer of `S`, then on every code state of `S` the noiseless detectors are `0`, whatever the
+observables are. -/
+theorem cleanDetObsProb_eq_zero_of_mem {D O : Type}
     [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
-    (c : FlatCircuit Q) (hc : MeasHermitian c) (δ : DetectorData c D O) (S : StabCode Q)
-    (hdet : δ.IsDeterministic S)
-    (hcommD : ∀ d : D, IsCommutingCheck c (δ.det.row d)) :
-    ∃ d₀ : D → F2,
-      ∀ {ψ : (Q → F2) → ℂ}, ψ ∈ S.codeSpace →
-        ∀ (d : D → F2) (o : O → F2), d ≠ d₀ →
-          cleanDetObsProb c δ (Matrix.vecMulVec ψ (star ψ)) (d, o) = 0 := by
-  have hd_ex : ∀ d : D, ∃ b : F2, Pauli.signed b (backPropPauli c (δ.det.row d)) ∈ S :=
-    fun d => exists_signed_backPropPauli_mem c hc (hcommD d) (hdet d)
-  choose d₀ hd₀ using hd_ex
-  refine ⟨d₀, fun {ψ} hψ d o hne => ?_⟩
-  have hvanish : ∀ (w : Fin (numMeas c) → F2) (b : F2),
-      IsCommutingCheck c w → Pauli.signed b (backPropPauli c w) ∈ S →
-      ∀ r : Fin (numMeas c) → F2, w ⬝ᵥ r ≠ b → branchOp c r *ᵥ ψ = 0 := by
-    intro w b hw hmem r hne
-    have hfix : Pauli.toMatrix (Pauli.signed b (backPropPauli c w)) *ᵥ ψ = ψ := hψ _ hmem
-    have heig : Pauli.toMatrix (backPropPauli c w) *ᵥ ψ = (-1 : ℂ) ^ b.val • ψ := by
-      rw [toMatrix_signed_eq_smul, Matrix.smul_mulVec] at hfix
-      have hmul := congrArg (fun v => (-1 : ℂ) ^ b.val • v) hfix
-      simpa only [smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul] using hmul
-    have h1 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =
-        (-1 : ℂ) ^ (w ⬝ᵥ r).val • (branchOp c r *ᵥ ψ) := by
-      rw [branchOp_mul_toMatrix_backPropPauli c hc hw r, Matrix.smul_mulVec]
-    have h2 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =
-        (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) := by
-      rw [← Matrix.mulVec_mulVec, heig, Matrix.mulVec_smul]
-    have hsign : (-1 : ℂ) ^ (w ⬝ᵥ r).val = -((-1 : ℂ) ^ b.val) := by
-      rcases F2.eq_zero_or_eq_one (w ⬝ᵥ r) with hwr | hwr <;>
-        rcases F2.eq_zero_or_eq_one b with hb | hb <;>
-        rw [hwr, hb] at hne ⊢
-      · exact absurd rfl hne
-      · norm_num [show (1 : F2).val = 1 from rfl]
-      · norm_num [show (1 : F2).val = 1 from rfl]
-      · exact absurd rfl hne
-    have heq : (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) =
-        -((-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ)) := by
-      rw [← neg_smul, ← hsign, ← h1, h2]
-    have hzero : (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) = 0 :=
-      funext fun s => CharZero.eq_neg_self_iff.1 (congrFun heq s)
-    have hpow_ne : (-1 : ℂ) ^ b.val ≠ 0 := pow_ne_zero _ (by norm_num)
-    exact (smul_eq_zero.1 hzero).resolve_left hpow_ne
-  rw [cleanDetObsProb, Circuit.outcomeProb]
-  refine Finset.sum_eq_zero fun p hp => ?_
-  have hp' := (Finset.mem_filter.1 hp).2
-  rw [Circuit.prob, toQICCircuit_kraus_eq_branchOp c p]
-  have hbranch_zero : branchOp c (readout c p) *ᵥ ψ = 0 := by
-    have hdr : δ.det *ᵥ readout c p = d := congrArg Prod.fst hp'
-    have ⟨k, hk⟩ : ∃ k : D, (δ.det *ᵥ readout c p) k ≠ d₀ k := by
-      by_contra hall
-      push Not at hall
-      exact hne (hdr.symm.trans (funext hall))
-    exact hvanish (δ.det.row k) (d₀ k) (hcommD k) (hd₀ k) (readout c p) hk
-  have hvmv : Matrix.vecMulVec (0 : (Q → F2) → ℂ) (star ψ) = 0 := by
-    ext i j; simp [Matrix.vecMulVec]
-  rw [Matrix.mul_vecMulVec, hbranch_zero, hvmv, Matrix.zero_mul, Matrix.trace_zero,
-    Complex.zero_re]
+    (c : FlatCircuit Q) (hc : MeasHermitian c) (δ : DetectorData c D O) {S : StabCode Q}
+    (hcommD : ∀ d : D, IsCommutingCheck c (δ.det.row d))
+    (hdet : ∀ d : D, backPropPauli c (δ.det.row d) ∈ S) {ψ : (Q → F2) → ℂ}
+    (hψ : ψ ∈ S.codeSpace) (d : D → F2) (o : O → F2) (hne : d ≠ 0) :
+    cleanDetObsProb c δ (Matrix.vecMulVec ψ (star ψ)) (d, o) = 0 := by
+  refine cleanDetObsProb_eq_zero c δ fun r hr => ?_
+  obtain ⟨k, hk⟩ := Function.ne_iff.1 fun h : δ.det *ᵥ r = 0 =>
+    hne ((congrArg Prod.fst hr).symm.trans h)
+  exact branchOp_mulVec_eq_zero c hc hψ (hcommD k) (b := 0)
+    (by rw [Pauli.signed_zero]; exact hdet k) hk
 
 /-- End-to-end `dem_sound_law` specialized directly to any normalized stabilizer code state
 `ψ ∈ S.codeSpace` with `DetectorData.IsStateDeterministic` and commuting checks. -/
@@ -2157,36 +2040,13 @@ def mppLayer (P : Pauli Q) :
 def mppOutcome (P : Pauli Q) (i : (mppLayer P).Index) : Option F2 :=
   i.1 ⟨Finset.univ, Finset.mem_singleton_self _⟩
 
-instance instUniqueCliffLayerIndex (g : CliffordGate Q) : Unique (cliffLayer g).Index where
-  default :=
-    (fun x => by
-      rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      exact (),
-     fun s => False.elim (s.property (by simp [cliffLayer, Layer.single])))
-  uniq i := by
-    refine Prod.ext (funext fun x => ?_) (funext fun s => ?_)
-    · rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      rfl
-    · exact False.elim (s.property (by simp [cliffLayer, Layer.single]))
+instance instUniqueCliffLayerIndex (g : CliffordGate Q) : Unique (cliffLayer g).Index :=
+  @Equiv.unique _ _ PUnit.instUnique
+    (Layer.singleIndexEquiv (Γ := Geometry.subsets Q) Finset.univ (mkCliff g))
 
 /-- Bijection between layer indices of `StabGate3.mppLayer P` and outcomes `Option F2`. -/
-def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ Option F2 where
-  toFun := mppOutcome P
-  invFun o :=
-    (fun x => by
-      rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      exact o,
-     fun s => False.elim (s.property (by simp [mppLayer, Layer.single])))
-  left_inv i := by
-    refine Prod.ext (funext fun x => ?_) (funext fun s => ?_)
-    · rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      rfl
-    · exact False.elim (s.property (by simp [mppLayer, Layer.single]))
-  right_inv _ := rfl
+def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ Option F2 :=
+  Layer.singleIndexEquiv (Γ := Geometry.subsets Q) Finset.univ (mkMpp P)
 
 @[simp] theorem mppLayerIndexEquiv_apply (P : Pauli Q) (i : (mppLayer P).Index) :
     mppLayerIndexEquiv P i = mppOutcome P i := rfl
@@ -2206,18 +2066,12 @@ def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ Option F2 where
     (place_full_submatrix (LossSystem Q) Finset.mem_univ (measProj3 P (mppOutcome P i)))
 
 theorem forall_isTP_cliffLayer (g : CliffordGate Q) :
-    (cliffLayer g).Forall ev KrausFamily.IsTP := by
-  refine ⟨fun b => ?_, fun s => False.elim (s.property (by simp [cliffLayer, Layer.single]))⟩
-  rcases b with ⟨D, hD⟩
-  obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-  exact isTP_cliff g Finset.mem_univ
+    (cliffLayer g).Forall ev KrausFamily.IsTP :=
+  Layer.forall_isTP_single (Γ := Geometry.subsets Q) _ _ (isTP_cliff g Finset.mem_univ)
 
 theorem forall_isTP_mppLayer {P : Pauli Q} (hP : P.IsHermitian) :
-    (mppLayer P).Forall ev KrausFamily.IsTP := by
-  refine ⟨fun b => ?_, fun s => False.elim (s.property (by simp [mppLayer, Layer.single]))⟩
-  rcases b with ⟨D, hD⟩
-  obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-  exact isTP_mpp hP Finset.mem_univ
+    (mppLayer P).Forall ev KrausFamily.IsTP :=
+  Layer.forall_isTP_single (Γ := Geometry.subsets Q) _ _ (isTP_mpp hP Finset.mem_univ)
 
 end StabGate3
 

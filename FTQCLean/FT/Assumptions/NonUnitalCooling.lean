@@ -277,7 +277,7 @@ theorem isContraction_amplitudeDamping {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) 
     IsContraction (amplitudeDampingChannel p).map (1 - p) where
   trace_map := KrausFamily.isTP_iff_forall_trace_map.mp (isTP_amplitudeDampingChannel hp hp1)
   contract X hX := by
-    obtain ⟨h0, h1, h01, h10⟩ := map_amplitudeDampingChannel_apply hp hp1 X
+    obtain ⟨h0, h01, h10, h1⟩ := map_amplitudeDampingChannel_apply hp hp1 X
     rw [trace_qubit] at hX
     refine hsNormSq_le_of_damping hp hp1 ?_ h1 h01 h10
     rw [h0, show X 1 1 = -X 0 0 by linear_combination hX]
@@ -290,7 +290,7 @@ def ground : Matrix (ZMod 2) (ZMod 2) ℂ := Matrix.single 0 0 1
 /-- `|0⟩` is the fixed point of amplitude damping. -/
 theorem map_amplitudeDamping_ground {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     (amplitudeDampingChannel p).map ground = ground := by
-  obtain ⟨h0, h1, h01, h10⟩ := map_amplitudeDampingChannel_apply hp hp1 ground
+  obtain ⟨h0, h01, h10, h1⟩ := map_amplitudeDampingChannel_apply hp hp1 ground
   ext a b
   rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl
   · rw [h0]; simp [ground]

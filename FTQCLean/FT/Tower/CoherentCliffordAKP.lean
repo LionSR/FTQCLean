@@ -39,9 +39,7 @@ decay as `λ₀ d ^ (-α)`, `α > dim`.
   Errors after the last location of a qubit stay pending and are never read.
 * `QSchedule.bornLaw_pos_of_coverWeight`: the AKP fault-path operator `W_Ω` maps the initial
   state only to registers whose outcome has positive Born probability for some Pauli fault
-  pattern confined to `Ω`.
-* `wrongProbQ_le_of_cover`: Theorem 15.5 on the Clifford tower for any locally bounded fault-path
-  expansion with this support property.
+  pattern confined to `Ω`, the hypothesis of `QCoh.wrongProbQ_le_of_cover`.
 * `QAKPNoise.wrongProbQ_tower_le`, `exists_level_wrongProbQ_akp`,
   `exists_level_wrongProbQ_akp_strength`: **the AKP threshold on the quantum Clifford tower**: a
   noise strength per location `N δ e^{δ η} λ₀ < akpThreshold cohS 1 c_D α dim` (positive,
@@ -520,69 +518,7 @@ theorem bornLaw_pos_of_coverWeight [DecidableEq Out] [Fintype J] [LinearOrder J]
 
 end QSchedule
 
-/-! ## Part 5: Theorem 15.5 on the Clifford tower for any register-confined expansion -/
-
-section Tower
-
-variable {Out : Type} [DecidableEq Out] {H : Type*} [NormedAddCommGroup H]
-  [InnerProductSpace ℂ H]
-
-/-- **Theorem 15.5 on the quantum Clifford tower, for any fault-path expansion.** Let the
-evolution `U` of the level-`L` simulation of `C` be a sum of operators `W_Φ` over the sets `Φ` of
-its locations, locally bounded with the rate `q₀` (below the threshold), each mapping the initial
-state only to registers whose outcome has positive Born probability for some Pauli fault pattern
-confined to `Φ`. Then the final state gives an outcome that the ideal circuit never produces with
-probability at most `(((1 + p_L) ^ T - 1) ‖h₀‖) ^ 2`. This is `QCoh.wrongProbQ_tower_le` with
-the noise model replaced by its two consequences used in the proof. -/
-theorem wrongProbQ_le_of_cover (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
-    (L : ℕ) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2)
-    (hth : q₀ ≤ thresholdRate cohS 1)
-    (W : Finset (towerS C L).L → CoherentTower.Op (Cfg (towerS C L).L (towerS C L).Q) H)
-    (U : CoherentTower.Op (Cfg (towerS C L).L (towerS C L).Q) H) (hsum : ∑ Φ, W Φ = U)
-    (hW : IsLocallyBounded W fun _ => q₀) (h₀ : H)
-    (hsupp : ∀ Φ p, W Φ (initVec _ _ h₀) p ≠ 0 → ∃ F : (towerS C L).L → Fault,
-      (∀ l, l ∉ Φ → F l = 0) ∧
-        0 < (towerS C L).bornLaw F ((towerS C L).readout (regRec (towerS C L).prog p.1))) :
-    wrongProbQ C (towerS C L) (U (initVec _ _ h₀)) ≤
-      (((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1) * ‖h₀‖) ^ 2 := by
-  set ψ₀ := initVec (towerS C L).L (towerS C L).Q h₀
-  set good := ∑ Φ with cbadS C L Φ = ∅, W Φ with hgooddef
-  set bad := ∑ Φ with ¬ cbadS C L Φ = ∅, W Φ with hbaddef
-  have hev : U = good + bad := by
-    rw [← hsum]
-    exact (sum_filter_add_sum_filter_not _ _ _).symm
-  have hbad : ‖bad‖ ≤ (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1 :=
-    norm_sum_cbadS_ne_le C hq₀ hsmall hth L W hW
-  have hgood : ∀ p, C.bornLaw 0 ((towerS C L).readout (regRec (towerS C L).prog p.1)) = 0 →
-      good ψ₀ p = 0 := by
-    intro p hp
-    rw [hgooddef, FunLike.coe_sum, Finset.sum_apply, QCoh.sum_apply']
-    refine sum_eq_zero fun Φ hΦ => ?_
-    by_contra hne
-    obtain ⟨F, hF, hpos⟩ := hsupp Φ p hne
-    rw [bornLaw_eq_of_cbadS_eq_empty C hC L Φ F hF (mem_filter.mp hΦ).2, hp] at hpos
-    exact lt_irrefl _ hpos
-  rw [hev]
-  have h1 : wrongProbQ C (towerS C L) ((good + bad) ψ₀) =
-      ∑ p with C.bornLaw 0 ((towerS C L).readout (regRec (towerS C L).prog p.1)) = 0,
-        ‖bad ψ₀ p‖ ^ 2 := by
-    refine sum_congr rfl fun p hp => ?_
-    rw [_root_.add_apply, PiLp.add_apply, hgood p (mem_filter.mp hp).2, zero_add]
-  rw [h1]
-  calc ∑ p with C.bornLaw 0 ((towerS C L).readout (regRec (towerS C L).prog p.1)) = 0,
-        ‖bad ψ₀ p‖ ^ 2 ≤ ∑ p, ‖bad ψ₀ p‖ ^ 2 :=
-        sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => by positivity
-    _ = ‖bad ψ₀‖ ^ 2 := (PiLp.norm_sq_eq_of_L2 _ _).symm
-    _ ≤ (‖bad‖ * ‖ψ₀‖) ^ 2 := by
-        gcongr
-        exact bad.le_opNorm ψ₀
-    _ ≤ _ := by
-        rw [norm_initVec]
-        gcongr
-
-end Tower
-
-/-! ## Part 6: power-law correlated noise on the Clifford tower -/
+/-! ## Part 5: power-law correlated noise on the Clifford tower -/
 
 section AKP
 
@@ -707,7 +643,7 @@ end QAKPNoise
 
 end AKP
 
-/-! ## Part 7: the threshold for power-law correlated noise on the Clifford tower -/
+/-! ## Part 6: the threshold for power-law correlated noise on the Clifford tower -/
 
 section Threshold
 
@@ -794,7 +730,7 @@ theorem exists_level_wrongProbQ_akp_strength (C : STower.Circuit Out)
 
 end Threshold
 
-/-! ## Part 8: couplings and a time schedule -/
+/-! ## Part 7: couplings and a time schedule -/
 
 section Instances
 

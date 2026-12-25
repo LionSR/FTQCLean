@@ -75,7 +75,7 @@ theorem extRate_le_pth {r S : ℕ} (hr : 1 ≤ r) {p : ℝ} (hp0 : 0 ≤ p) (hp 
 -- The location space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 1024 in
 /-- **A circuit-level threshold for the single-shot memory on hypergraph products of Gallager
-codes** (Fawzi–Grospellier–Leverrier, Theorem 1 with Section 2). For `121 ≤ c ≤ r` and
+codes** (a step toward Fawzi–Grospellier–Leverrier, Theorem 1 with Section 2). For `121 ≤ c ≤ r` and
 `4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has a
 hypergraph product with at least `(n - c b)²` logical qubits and both distances greater than
 `A`, such that the following holds. Take any schedule `τ` of depth `S` of the `X`-check extraction

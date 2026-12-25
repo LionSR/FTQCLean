@@ -98,9 +98,8 @@ Sources:
   `ComposableFT.FaultTolerant.mono`, `ComposableFT.FaultTolerant.comp_union`,
   `ComposableFT.composeStages_tv_le`, `ComposableFT.FaultTolerant.comp_sub`: HNP Propositions 2.8,
   4.9, 5.1, 5.2.
-* `ComposableFT.decodedOutLaw_faultTolerant`, `ComposableFT.qicCircuit_decoded_tv_le_of_ldpc`,
-  `ComposableFT.qicCircuit_decoded_tv_le_of_isStateDeterministic`: end-to-end `QICLean.Circuit`
-  qLDPC memory TV thresholds via `dem_sound_law` and `Peierls`.
+* `ComposableFT.decodedOutLaw_faultTolerant`, `ComposableFT.qicCircuit_decoded_tv_le_of_ldpc`:
+  end-to-end `QICLean.Circuit` qLDPC memory TV thresholds via `dem_sound_law` and `Peierls`.
 * `ComposableFT.surfaceCode_qicCircuit_decoded_tv_le`,
   `ComposableFT.surfaceCode_qicCircuit_decoded_tv_tendsto_zero`: exponential decay to `0` of the
   actual `QICLean.Circuit` TV distance on the unrotated surface code memory circuit.
@@ -1294,42 +1293,17 @@ theorem enumerator_halfBad_connectedClustersGE_le {V : Type*} [Fintype V] [Decid
         (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
   have hr : 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p < 1 :=
     two_mul_exp_mul_sqrt_lt_one_of_lt_inv_sq hΔ1 hp0 hp
-  have hp1 : p ≤ 1 := by
-    have hexp1 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
-    have hΔ_ge1 : (1 : ℝ) ≤ (Δ : ℝ) := by exact_mod_cast hΔ1
-    have hcoef : (1 : ℝ) ≤ 2 * Real.exp 1 * (Δ : ℝ) := by nlinarith
-    have hsqrt_le : Real.sqrt p ≤ 1 := by nlinarith [Real.sqrt_nonneg p]
-    have hsq : (Real.sqrt p) ^ 2 ≤ 1 ^ 2 := by nlinarith [Real.sqrt_nonneg p]
-    rwa [Real.sq_sqrt hp0, one_pow] at hsq
+  have hp1 := le_one_of_two_mul_exp_mul_sqrt_lt_one hΔ1 hr
   have hlam_pos : 0 < Real.exp 1 * (Δ : ℝ) := by
     have : (0 : ℝ) < (Δ : ℝ) := Nat.cast_pos.mpr (by omega)
     positivity
-  have hcount : ∀ s, d ≤ s →
-      (#((G.connectedClustersGE d).filter fun C => C.card = s) : ℝ) ≤
-        (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (Real.exp 1 * (Δ : ℝ)) ^ s := by
-    intro s hds
-    have hfilt :
-        ((G.connectedClustersGE d).filter fun C => C.card = s) =
-          univ.filter fun C : Finset V => C.card = s ∧ G.IsConnectedFinset C := by
-      ext C
-      simp only [mem_filter, SimpleGraph.mem_connectedClustersGE, mem_univ, true_and]
-      exact ⟨fun ⟨⟨_, hconn⟩, hcard⟩ => ⟨hcard, hconn⟩,
-        fun ⟨hcard, hconn⟩ => ⟨⟨hcard.symm ▸ hds, hconn⟩, hcard⟩⟩
-    rw [hfilt]
-    have hs1 : 1 ≤ s := le_trans hd1 hds
-    have hpow :
-        (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (Real.exp 1 * (Δ : ℝ)) ^ s =
-          (Fintype.card V : ℝ) * (Real.exp 1 * (Δ : ℝ)) ^ (s - 1) := by
-      conv_lhs => rw [← Nat.sub_add_cancel hs1, pow_succ']
-      field_simp [hlam_pos.ne']
-    rw [hpow]
-    exact G.card_connectedFinset_le hΔ s
   have hmul :
       2 * (Real.exp 1 * (Δ : ℝ)) * Real.sqrt p = 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p := by
     ring
   rw [← hmul]
   exact BadFamily.enumerator_halfBad_le (G.connectedClustersGE d) hp0 hp1
-    (by positivity) hlam_pos.le (hmul.symm ▸ hr) hcount
+    (by positivity) hlam_pos.le (hmul.symm ▸ hr)
+    (fun _ hs => G.card_connectedClustersGE_filter_card_le hΔ hΔ1 hd1 hs)
     (fun C hC => (G.mem_connectedClustersGE.mp hC).1)
 
 /-- **End-to-End `QICLean.Circuit` qLDPC Memory TV Threshold** (connecting `dem_sound_law` +
@@ -1404,35 +1378,6 @@ theorem qicCircuit_decoded_tv_le_of_rowCol {Q D O : Type} [Fintype Q] [Decidable
         (1 - 2 * Real.exp 1 * (((r - 1) * c_w : ℕ) : ℝ) * Real.sqrt p) :=
   qicCircuit_decoded_tv_le_of_ldpc c δ Λ hdec
     ((dem c δ Λ).degree_adjGraph_le hrow hcol) hrc hd hd1 ρ d₀ o₀ hdet hw hp0 hp
-
-/-- Stabilizer-state specialization of `qicCircuit_decoded_tv_le_of_ldpc`: combining
-`FlatCircuit.cleanDetObsProb_deterministic_of_isStateDeterministic` with the qLDPC Peierls TV
-threshold directly for any normalized stabilizer code state `ψ ∈ S.codeSpace`. -/
-theorem qicCircuit_decoded_tv_le_of_isStateDeterministic {Q D O : Type} [Fintype Q] [DecidableEq Q]
-    [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
-    (c : FlatCircuit Q) (hc : FlatCircuit.MeasHermitian c)
-    (δ : DetectorData c D O) (Λ : FaultModel c) (S : StabCode Q)
-    (hdetS : δ.IsStateDeterministic S)
-    (hcommD : ∀ k : D, FlatCircuit.IsCommutingCheck c (δ.det.row k))
-    (hcommO : ∀ o : O, FlatCircuit.IsCommutingCheck c (δ.obs.row o))
-    {dec : Decoder (dem c δ Λ)} (hdec : dec.IsClusterHalving)
-    {Δ d : ℕ} (hΔ : ∀ μ, ((dem c δ Λ).adjGraph.neighborFinset μ).card ≤ Δ)
-    (hΔ1 : 1 ≤ Δ) (hd : (dem c δ Λ).DistGE d) (hd1 : 1 ≤ d) :
-    ∃ (d₀ : D → F2) (o₀ : O → F2),
-      ∀ {ψ : (Q → F2) → ℂ}, ψ ∈ S.codeSpace → star ψ ⬝ᵥ ψ = 1 →
-        ∀ {w : Finset Λ.Mech → ℝ} {p : ℝ},
-          IsLocalStochastic w (fun _ => p) →
-          0 ≤ p → p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw c δ Λ dec d₀ (Matrix.vecMulVec ψ (star ψ)) w)
-              (liftIdeal (delta o₀)) ≤
-            (Fintype.card Λ.Mech : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
-              (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ d /
-              (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
-  obtain ⟨d₀, o₀, hclean⟩ :=
-    FlatCircuit.cleanDetObsProb_deterministic_of_isStateDeterministic c hc δ S hdetS hcommD hcommO
-  exact ⟨d₀, o₀, fun {_} hψ hnorm {_ _} hw hp0 hp =>
-    qicCircuit_decoded_tv_le_of_ldpc c δ Λ hdec hΔ hΔ1 hd hd1 _ d₀ o₀
-      (hclean hψ hnorm) hw hp0 hp⟩
 
 /-! ### Concrete instantiation on the unrotated surface code `QICLean.Circuit` memory experiment -/
 

@@ -314,9 +314,6 @@ section StabCode
 
 variable {S : StabCode ι}
 
-theorem hat_le_dual_hat (S : StabCode ι) : S.hat ≤ Symp.dual S.hat :=
-  S.hat_le_dual
-
 /-- A Pauli error that passes the frame `r`-filter maps the code space into the Hilbert-space
 `r`-filter `S.errorSpace r` (Gottesman, Definition 10.7). -/
 theorem passesFilter_toMatrix_mulVec_mem_errorSpace [DecidableEq ι] {r : ℕ} {P : Pauli ι}
@@ -586,20 +583,13 @@ section Syndrome
 
 variable {ι κ : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)}
 
-/-- A classical word vanishing outside `U` has Hamming weight at most `#U`. -/
-theorem hammingNorm_le_card_of_forall {w : ι → F2} (U : Finset ι) (h : ∀ i ∉ U, w i = 0) :
-    hammingNorm w ≤ U.card := by
-  refine Finset.card_le_card fun i hi => ?_
-  by_contra hU
-  exact (Finset.mem_filter.1 hi).2 (h i hU)
-
 /-- The `x` part of a symplectic vector vanishes outside its support. -/
 theorem hammingNorm_x_le_weight (v : Symp ι F2) : hammingNorm (Symp.x v) ≤ Symp.weight v :=
-  hammingNorm_le_card_of_forall _ fun _ hi => (x_z_eq_zero_of_notMem hi).1
+  hammingNorm_le_card_of_forall_notMem fun _ hi => (x_z_eq_zero_of_notMem hi).1
 
 /-- The `z` part of a symplectic vector vanishes outside its support. -/
 theorem hammingNorm_z_le_weight (v : Symp ι F2) : hammingNorm (Symp.z v) ≤ Symp.weight v :=
-  hammingNorm_le_card_of_forall _ fun _ hi => (x_z_eq_zero_of_notMem hi).2
+  hammingNorm_le_card_of_forall_notMem fun _ hi => (x_z_eq_zero_of_notMem hi).2
 
 /-- A classical word is zero off its support. -/
 theorem eq_zero_of_notMem_support {w : ι → F2} {i : ι}

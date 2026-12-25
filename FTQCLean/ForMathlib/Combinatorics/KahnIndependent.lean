@@ -154,6 +154,38 @@ open DiscreteEntropy
 
 variable {A B : Type*} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
 
+/-- **Local entropy bounds give a global one.** Let `(X_A, X_B)` have the law `r` and let every
+`a ∈ A` lie in at least `d` of the sets `N(b)`. If
+`H(X_{N(b)}) + d H(X_b | X_{N(b)}) ≤ L` for every `b`, then `d H(X_A, X_B) ≤ |B| L`. -/
+theorem mul_ent_le_card_mul {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
+    {r : (A → V) × (B → W) → ℝ} (hr : ∀ ω, 0 ≤ r ω) (hr1 : ∑ ω, r ω = 1) (N : B → Finset A)
+    (d : ℕ) (hdeg : ∀ a, d ≤ #(univ.filter fun b => a ∈ N b)) {L : ℝ}
+    (h5 : ∀ b, ent r (fun ω => res (N b) ω.1) + d * (ent r (fun ω => (res (N b) ω.1, ω.2 b)) -
+      ent r (fun ω => res (N b) ω.1)) ≤ L) :
+    d * ent r (fun ω => (ω.1, ω.2)) ≤ Fintype.card B * L := by
+  -- `H(X) ≤ H(X_A) + ∑_b H(X_b | X_A)`
+  have h2 := ent_pair_pi_le hr hr1 (fun ω => ω.1) (fun ω => ω.2)
+  -- `H(X_b | X_A) ≤ H(X_b | X_{N(b)})`
+  have h3 : ∀ b, ent r (fun ω => (ω.1, ω.2 b)) - ent r (fun ω => ω.1) ≤
+      ent r (fun ω => (res (N b) ω.1, ω.2 b)) - ent r (fun ω => res (N b) ω.1) := by
+    intro b
+    have hs := ent_submod hr hr1 (fun ω => res (N b) ω.1) (fun ω => ω.1) (fun ω => ω.2 b)
+    have e1 : ent r (fun ω => (res (N b) ω.1, ω.1, ω.2 b)) = ent r (fun ω => (ω.1, ω.2 b)) :=
+      ent_eq_of_factor hr (fun t => (res (N b) t.1, t.1, t.2)) (fun t => (t.2.1, t.2.2))
+        (fun _ => rfl) fun _ => rfl
+    have e2 : ent r (fun ω => (res (N b) ω.1, ω.1)) = ent r (fun ω => ω.1) :=
+      ent_eq_of_factor hr (fun x => (res (N b) x, x)) (fun t => t.2) (fun _ => rfl) fun _ => rfl
+    linarith
+  -- Shearer: `d · H(X_A) ≤ ∑_b H(X_{N(b)})`
+  have h4 := shearer hr hr1 (fun ω => ω.1) N univ d hdeg
+  have h3' := mul_le_mul_of_nonneg_left (sum_le_sum fun b (_ : b ∈ univ) => h3 b)
+    (Nat.cast_nonneg (α := ℝ) d)
+  have h2' := mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg (α := ℝ) d)
+  have h5' := sum_le_sum fun b (_ : b ∈ univ) => h5 b
+  rw [sum_add_distrib, ← mul_sum] at h5'
+  rw [sum_const, card_univ, nsmul_eq_mul] at h5'
+  linarith
+
 /-- `(x, y)` is an independent set of the bipartite graph with neighbourhoods `N b ⊆ A`. -/
 def IsIndep (N : B → Finset A) (ω : (A → Bool) × (B → Bool)) : Prop :=
   ∀ b, ∀ a ∈ N b, ω.1 a = true → ω.2 b = false
@@ -175,21 +207,6 @@ theorem card_indep_pow_le (N : B → Finset A) (d : ℕ) (hN : ∀ b, #(N b) = d
   set r := unif (indep N) with hrdef
   have hr : ∀ ω, 0 ≤ r ω := unif_nonneg _
   have hr1 : ∑ ω, r ω = 1 := sum_unif hne
-  -- `H(X) ≤ H(X_A) + ∑_b H(X_b | X_A)`
-  have h2 := ent_pair_pi_le hr hr1 (fun ω => ω.1) (fun ω => ω.2)
-  -- `H(X_b | X_A) ≤ H(X_b | X_{N(b)})`
-  have h3 : ∀ b, ent r (fun ω => (ω.1, ω.2 b)) - ent r (fun ω => ω.1) ≤
-      ent r (fun ω => (res (N b) ω.1, ω.2 b)) - ent r (fun ω => res (N b) ω.1) := by
-    intro b
-    have hs := ent_submod hr hr1 (fun ω => res (N b) ω.1) (fun ω => ω.1) (fun ω => ω.2 b)
-    have e1 : ent r (fun ω => (res (N b) ω.1, ω.1, ω.2 b)) = ent r (fun ω => (ω.1, ω.2 b)) :=
-      ent_eq_of_factor hr (fun t => (res (N b) t.1, t.1, t.2)) (fun t => (t.2.1, t.2.2))
-        (fun _ => rfl) fun _ => rfl
-    have e2 : ent r (fun ω => (res (N b) ω.1, ω.1)) = ent r (fun ω => ω.1) :=
-      ent_eq_of_factor hr (fun x => (res (N b) x, x)) (fun t => t.2) (fun _ => rfl) fun _ => rfl
-    linarith
-  -- Shearer: `d · H(X_A) ≤ ∑_b H(X_{N(b)})`
-  have h4 := shearer hr hr1 (fun ω => ω.1) N univ d hdeg
   -- the local bound at each `b`
   have h5 : ∀ b, ent r (fun ω => res (N b) ω.1) + d * (ent r (fun ω => (res (N b) ω.1, ω.2 b)) -
       ent r (fun ω => res (N b) ω.1)) ≤ log (2 ^ (d + 1) - 1) := by
@@ -242,14 +259,7 @@ theorem card_indep_pow_le (N : B → Finset A) (d : ℕ) (hN : ∀ b, #(N b) = d
     linarith
   have hent : (d : ℝ) * log #(indep N) ≤ Fintype.card B * log (2 ^ (d + 1) - 1) := by
     rw [← ent_unif hne]
-    have h3' := mul_le_mul_of_nonneg_left (sum_le_sum fun b (_ : b ∈ univ) => h3 b)
-      (Nat.cast_nonneg (α := ℝ) d)
-    have h2' := mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg (α := ℝ) d)
-    have h5' := sum_le_sum fun b (_ : b ∈ univ) => h5 b
-    rw [sum_add_distrib, ← mul_sum] at h5'
-    rw [sum_const, card_univ, nsmul_eq_mul] at h5'
-    change (d : ℝ) * ent r (fun ω => (ω.1, ω.2)) ≤ _
-    linarith
+    exact mul_ent_le_card_mul hr hr1 N d hdeg h5
   have hI : (0 : ℝ) < #(indep N) := by exact_mod_cast hne.card_pos
   rw [← log_pow, ← log_pow] at hent
   have := (log_le_log_iff (by positivity) (by positivity)).1 hent

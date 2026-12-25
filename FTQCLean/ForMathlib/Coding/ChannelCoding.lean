@@ -365,15 +365,10 @@ theorem sum_dens (W : α → β → ℝ) (P : α → ℝ) :
   ring
 
 omit [Fintype β] in
-/-- On the support, failing the threshold test means a small information density. -/
-theorem ind_not_pass_le (hW0 : ∀ a b, 0 ≤ W a b) (hP0 : ∀ a, 0 ≤ P a) (θ : ℝ) (x : ι → α)
-    (y : ι → β) :
-    iid P x * blockW W x y * (if pass (blockW W) (iid P) θ x y then 0 else 1) ≤
-      iid P x * blockW W x y * (if ∑ i, dens W P (x i) (y i) ≤ θ then 1 else 0) := by
-  have hw0 : 0 ≤ iid P x * blockW W x y := mul_nonneg (iid_nonneg hP0 x) (blockW_nonneg hW0 x y)
-  rcases hw0.eq_or_lt with h | h
-  · rw [← h, zero_mul, zero_mul]
-  refine mul_le_mul_of_nonneg_left ?_ hw0
+/-- On the support, the threshold test compares `θ` with the information density of the blocks. -/
+theorem pass_blockW_iff (hW0 : ∀ a b, 0 ≤ W a b) (hP0 : ∀ a, 0 ≤ P a) (θ : ℝ) {x : ι → α}
+    {y : ι → β} (h : 0 < iid P x * blockW W x y) :
+    pass (blockW W) (iid P) θ x y ↔ θ < ∑ i, dens W P (x i) (y i) := by
   have hpos : ∀ i, 0 < P (x i) ∧ 0 < W (x i) (y i) := by
     intro i
     by_contra hc
@@ -389,22 +384,26 @@ theorem ind_not_pass_le (hW0 : ∀ a b, 0 ≤ W a b) (hP0 : ∀ a, 0 ≤ P a) (�
     lt_of_lt_of_le (mul_pos (hpos i).1 (hpos i).2)
       (single_le_sum (f := fun a => P a * W a (y i))
         (fun a _ => mul_nonneg (hP0 a) (hW0 a _)) (mem_univ (x i)))
-  by_cases hp : pass (blockW W) (iid P) θ x y
-  · simp only [hp, ↓reduceIte]
-    split_ifs <;> norm_num
-  · simp only [hp, ↓reduceIte]
-    have hle : blockW W x y ≤ exp θ * ∏ i, out W P (y i) := by
-      unfold pass at hp
-      rw [out_blockW] at hp
-      exact not_lt.1 hp
-    have hb : 0 < blockW W x y := prod_pos fun i _ => (hpos i).2
-    have hlog := log_le_log hb hle
-    rw [log_mul (exp_pos θ).ne' (prod_pos fun i _ => hout i).ne', log_exp,
-      blockW, log_prod (fun i _ => (hpos i).2.ne'), log_prod (fun i _ => (hout i).ne')] at hlog
-    have : ∑ i, dens W P (x i) (y i) ≤ θ := by
-      simp only [dens, sum_sub_distrib]
-      linarith
-    simp [this]
+  have hb : 0 < blockW W x y := prod_pos fun i _ => (hpos i).2
+  have ho : 0 < ∏ i, out W P (y i) := prod_pos fun i _ => hout i
+  rw [pass, out_blockW, ← log_lt_log_iff (mul_pos (exp_pos θ) ho) hb,
+    log_mul (exp_pos θ).ne' ho.ne', log_exp, blockW, log_prod (fun i _ => (hpos i).2.ne'),
+    log_prod (fun i _ => (hout i).ne')]
+  simp only [dens, sum_sub_distrib]
+  exact lt_sub_iff_add_lt.symm
+
+omit [Fintype β] in
+/-- On the support, failing the threshold test means a small information density. -/
+theorem ind_not_pass_le (hW0 : ∀ a b, 0 ≤ W a b) (hP0 : ∀ a, 0 ≤ P a) (θ : ℝ) (x : ι → α)
+    (y : ι → β) :
+    iid P x * blockW W x y * (if pass (blockW W) (iid P) θ x y then 0 else 1) ≤
+      iid P x * blockW W x y * (if ∑ i, dens W P (x i) (y i) ≤ θ then 1 else 0) := by
+  have hw0 : 0 ≤ iid P x * blockW W x y := mul_nonneg (iid_nonneg hP0 x) (blockW_nonneg hW0 x y)
+  rcases hw0.eq_or_lt with h | h
+  · rw [← h, zero_mul, zero_mul]
+  refine mul_le_mul_of_nonneg_left ?_ hw0
+  simp only [pass_blockW_iff hW0 hP0 θ h, ← not_lt, ite_not]
+  exact lt_irrefl _
 
 omit [Fintype α] in
 /-- The error of a block code, written as an average over messages. -/

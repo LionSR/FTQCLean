@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.CoherentFeedForward
+import FTQCLean.FT.Tower.CoherentEntangledInput
 
 /-!
 # Theorem 15.5 for Clifford + `T` circuits (`T` by injection with feed-forward) under coherent noise
@@ -22,26 +22,13 @@ dependence on the number of branches of the feed-forward**.
 
 ## The argument
 
-The covariance argument of `QIn.gram_runsI` does not pass a controlled `S` (a logical `X̄` on the
-magic input flips the decoded control and comes out as a transversal `S̄`, not a Pauli frame).
-It is not needed:
-
-1. **The slices are input towers.** For every logical record `κ`, the level `L` with the gates
-   chosen on `κ` is the level `L` of the input tower `MTower.towerI` of the circuit with the gates
-   chosen on `κ` (`QFF.slice_eq_towerI`); its bad sets, encoded input and decoder are those of
-   `QIn` (`QFF.cbadN_heq`, `QFF.encN_heq`, `QFF.recN_heq`), so Lemma 15.7 on encoded inputs
-   (`QIn.gram_runsI`) and its level reduction transport to the slices (`QFF.factorAt_slice`,
-   `QFF.norm_sum_cbadN_ne_le`): the good part `G_κ` of the noise of the branch `κ`, read by the
-   decoder of `κ`, has distribution `c_κ P_κ`, `P_κ` the Born rule of the branch, and
-   `c_κ = ‖G_κ‖ ^ 2 ∈ [(1 - ε) ^ 2, (1 + ε) ^ 2]`.
-2. **Causality** (`QFF.FFNoise.pathOp_apply`): the good part `G` of the feed-forward evolution
-   equals, at every configuration `p`, the good part `G_κ` of the branch `κ` decoded from `p`.
-   As the decoded record of `p` is `κ` exactly when the decoder of `κ` reads `κ` from `p`
-   (`MTower.ILevel.roK_eq_iff`), the decoded record distribution of `G` is `r ↦ c_r P_r(r)`:
-   the ideal adaptive law reweighted by factors within `ε (2 + ε)` of `1`.
-3. **The bad part** of the feed-forward expansion has norm at most `ε` by the same level
-   reduction applied to the feed-forward fault paths, which are locally bounded
-   (`QFF.FFNoise.sum_pathOp_and_isLocallyBounded`).
+`FTQCLean.FT.Tower.CoherentEntangledInput` proves the theorem for encoded inputs entangled with
+the bath, `∑ₖ |0⟩ ⊗ Enc ψₖ ⊗ eₖ` with `eₖ` orthonormal (`QEnt.statDist_ff_ent`). A pure input
+`|0⟩ ⊗ Enc ψ ⊗ h₀` with a unit bath vector `h₀` is the case of one term, which gives the
+statements of this file. The covariance argument of `QIn.gram_runsI` does not pass a controlled `S`
+(a logical `X̄` on the magic input flips the decoded control and comes out as a transversal `S̄`,
+not a Pauli frame); it is applied to the slices of the tower, one for every logical record, and
+the slices are glued by causality.
 
 ## Main statements
 
@@ -83,403 +70,19 @@ open Matrix Finset
 
 namespace QFF
 
-open CSSTower HTower STower QCoh CoherentTower MTower QRead ATower QIn
-
-/-! ### Transport along equal circuits -/
-
-section Transport
-
-variable {Out' : Type}
-
-theorem heq_badX {D D' : STower.Circuit Out'} (e : D = D') {X : Type} {f : Finset D.L → X}
-    {f' : Finset D'.L → X} (h : HEq f f') :
-    HEq (fun Φ : Finset (sft D).L => f (badX D.nodup Φ))
-      (fun Φ : Finset (sft D').L => f' (badX D'.nodup Φ)) := by
-  subst e
-  cases h
-  rfl
-
-theorem heq_encM {D D' : STower.Circuit Out'} (e : D = D') {x : (D.Q → F2) → ℂ}
-    {x' : (D'.Q → F2) → ℂ} (h : HEq x x') : HEq (encM D.prog *ᵥ x) (encM D'.prog *ᵥ x') := by
-  subst e
-  cases h
-  rfl
-
-theorem heq_decRecS {D D' : STower.Circuit Out'} (e : D = D') {X : Type}
-    {f : (D.L → Bool) → X} {f' : (D'.L → Bool) → X} (h : HEq f f') :
-    HEq (fun r : (sft D).L → Bool => f (decRecS D.prog D.had D.ph D.basis false r))
-      (fun r : (sft D').L → Bool => f' (decRecS D'.prog D'.had D'.ph D'.basis false r)) := by
-  subst e
-  cases h
-  rfl
-
-theorem heq_regRec {D D' : STower.Circuit Out'} (e : D = D') {X : Type}
-    {f : (D.L → Bool) → X} {f' : (D'.L → Bool) → X} (h : HEq f f') :
-    HEq (fun p : Cfg D.L D.Q => f (regRec D.prog p.1))
-      (fun p : Cfg D'.L D'.Q => f' (regRec D'.prog p.1)) := by
-  subst e
-  cases h
-  rfl
-
-/-- Transport of a property of a circuit and a datum on it along an equality of circuits. -/
-theorem heq_motive {β : STower.Circuit Out' → Type*} {D D' : STower.Circuit Out'} (e : D = D')
-    {x : β D} {x' : β D'} (h : HEq x x') (P : ∀ D, β D → Prop) (hP : P D' x') : P D x := by
-  subst e
-  cases h
-  exact hP
-
-end Transport
-
-/-! ### The levels of the feed-forward tower as input towers -/
-
-section Native
-
-variable {Out : Type} (A : FCircuit Out) (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ)
-
-/-- **The level-`0` fault path** of a fault path of the level `k` of the feed-forward tower: the
-bad locations of Procedure 14.1 at every level (as `QIn.cbadI`; it does not see the gates
-chosen by the controller). -/
-noncomputable def cbadN : (k : ℕ) → Finset (ilevel A ρ k).B.L → Finset A.C.L
-  | 0, Φ => Φ
-  | k + 1, Φ => cbadN k (badX (ilevel A ρ k).B.nodup Φ)
-
-/-- **The encoded input of the level `k`**: the input vector encoded `k` times (the vector form
-of the input of `MTower.ilevel`). -/
-noncomputable def encN : (k : ℕ) → ((A.C.Q → F2) → ℂ) → ((ilevel A ρ k).B.Q → F2) → ℂ
-  | 0, φ => φ
-  | k + 1, φ => encM (ilevel A ρ k).B.prog *ᵥ encN k φ
-
-/-- The logical record decoded by the decoder of the slice `κ` from a configuration. -/
-noncomputable def recN (κ : A.C.L → Bool) (k : ℕ) :
-    Cfg (ilevel A ρ k).B.L (ilevel A ρ k).B.Q → A.C.L → Bool :=
-  fun p => (ilevel A ρ k).roK κ (regRec (ilevel A ρ k).B.prog p.1)
-
-/-- **The circuit `A` with the gates chosen on the logical record `κ`**, read out by its record:
-the slice of the level `0` of the feed-forward tower. -/
-abbrev base (κ : A.C.L → Bool) : STower.Circuit (A.C.L → Bool) :=
-  reflag A.C (A.had κ) (A.ph κ) fun r => r
-
-/-- **The slices of the feed-forward tower are input towers**: the level-`k` circuit with the
-gates chosen on `κ` is the level `k` of the tower `MTower.towerI` of the circuit with the gates
-chosen on `κ`. -/
-theorem slice_eq_towerI (κ : A.C.L → Bool) :
-    ∀ k, (ilevel A ρ k).slice κ = towerI (base A κ) k
-  | 0 => rfl
-  | k + 1 => congrArg sft (slice_eq_towerI κ k)
-
-theorem cbadN_heq (κ : A.C.L → Bool) :
-    ∀ k, HEq (cbadN A ρ k) (cbadI (base A κ) k)
-  | 0 => HEq.rfl
-  | k + 1 => heq_badX (slice_eq_towerI A ρ κ k) (cbadN_heq κ k)
-
-theorem encN_heq (κ : A.C.L → Bool) (ψ : (A.C.Q → F2) → ℂ) :
-    ∀ k, HEq (encN A ρ k ψ) (encVI (base A κ) k ψ)
-  | 0 => HEq.rfl
-  | k + 1 => heq_encM (slice_eq_towerI A ρ κ k) (encN_heq κ ψ k)
-
-theorem roK_heq (κ : A.C.L → Bool) :
-    ∀ k, HEq ((ilevel A ρ k).roK κ) (decI (base A κ) k)
-  | 0 => HEq.rfl
-  | k + 1 => heq_decRecS (slice_eq_towerI A ρ κ k) (roK_heq κ k)
-
-theorem recN_heq (κ : A.C.L → Bool) (k : ℕ) :
-    HEq (recN A ρ κ k) (recI (base A κ) k) :=
-  heq_regRec (slice_eq_towerI A ρ κ k) (roK_heq A ρ κ k)
-
-end Native
-
-/-! ### The facts of the branches, transported to the slices -/
-
-section Branch
-
-variable {Out' : Type} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-/-- **The good part of a noisy circuit factorizes**: for every coherent noise with
-outcome-independent ideal bath dynamics, the outcome distribution (read through `rec`) of the
-sum of the fault-path operators with empty level-`0` image (through `bad`) applied to the input
-`enc ⊗ h₀` is a constant times `P`. -/
-def FactorAt (D : STower.Circuit Out') (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (q : ℝ) {X R : Type} [DecidableEq X] [DecidableEq R] (bad : Finset D.L → Finset X)
-    (enc : (D.Q → F2) → ℂ) (rec : Cfg D.L D.Q → R) (P : R → ℝ) : Prop :=
-  ∀ N : QNoise D H q, N.BathIndep → ∀ h₀ : H, ∃ c : ℝ, ∀ r,
-    outDistQ rec (∑ Φ with bad Φ = ∅, N.pathOp Φ (vec 0 enc h₀)) r = c * P r
-
-theorem FactorAt.of_eq {D D' : STower.Circuit Out'} (e : D = D') {q : ℝ} {X R : Type}
-    [DecidableEq X] [DecidableEq R] {bad : Finset D.L → Finset X} {bad' : Finset D'.L → Finset X}
-    {enc : (D.Q → F2) → ℂ} {enc' : (D'.Q → F2) → ℂ} {rec : Cfg D.L D.Q → R}
-    {rec' : Cfg D'.L D'.Q → R} {P : R → ℝ} (h1 : HEq bad bad') (h2 : HEq enc enc')
-    (h3 : HEq rec rec') (h : FactorAt D' H q bad' enc' rec' P) : FactorAt D H q bad enc rec P := by
-  subst e
-  cases h1
-  cases h2
-  cases h3
-  exact h
-
-/-- **Lemma 15.7 in operator form on encoded inputs, distribution form** (from
-`QIn.gram_runsI`): the good part of the level-`L` input tower of any Clifford circuit `S` on the
-encoded input `ψ` has a decoded record distribution proportional to the Born rule of `S` on
-`ψ`. -/
-theorem factorAt_towerI (S : STower.Circuit Out') (L : ℕ) (q : ℝ) (ψ : (S.Q → F2) → ℂ) :
-    FactorAt (towerI S L) H q (cbadI S L) (encVI S L ψ) (recI S L)
-      (recDistI S (vecMulVec ψ (star ψ)) 0) := by
-  intro N hB h₀
-  set T : Set (Cfg (towerI S L).L (towerI S L).Q → ℂ) := {ξ | ∃ Φ : Finset (towerI S L).L,
-    cbadI S L Φ = ∅ ∧ ∃ M ∈ Frames (towerI S L) Φ, ξ = runI S L M ψ}
-  have hT : ∀ ξ ∈ T, ∀ ξ' ∈ T, ∃ c : ℂ, ∀ o, gramQ (recI S L) ξ ξ' o =
-      c * recDistI S (vecMulVec ψ (star ψ)) 0 o := by
-    rintro _ ⟨Φ, hΦ, M, hM, rfl⟩ _ ⟨Φ', hΦ', M', hM', rfl⟩
-    obtain ⟨κ, hκ⟩ := gram_runsI hΦ hΦ' hM hM'
-    exact ⟨κ, fun o => by rw [hκ, dot_gE]⟩
-  refine factor_of_gram (recI S L) hT (Submodule.sum_mem _ fun Φ hΦ => ?_)
-  have h := pathOp_mem_runSpanF N hB Φ (cfgOf (encVI S L ψ)) h₀
-  rw [← vec_eq_tensV] at h
-  refine Submodule.span_mono ?_ h
-  rintro _ ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩
-  exact ⟨_, ⟨Φ, (mem_filter.mp hΦ).2, M, hM, rfl⟩, h, rfl⟩
-
-variable {Out : Type} (A : FCircuit Out) (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ)
-
-/-- **Lemma 15.7 on the slices of the feed-forward tower**: for every logical record `κ`, the
-good part of the level `L` with the gates chosen on `κ`, on the encoded input `ψ`, read by the
-decoder of `κ`, has a distribution proportional to the Born rule of the circuit with the gates
-chosen on `κ`. -/
-theorem factorAt_slice (L : ℕ) (q : ℝ) (κ : A.C.L → Bool) (ψ : (A.C.Q → F2) → ℂ) :
-    FactorAt ((ilevel A ρ L).slice κ) H q (cbadN A ρ L) (encN A ρ L ψ) (recN A ρ κ L)
-      (recDistI (base A κ)
-        (vecMulVec ψ (star ψ) : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ) 0) :=
-  FactorAt.of_eq (slice_eq_towerI A ρ κ L) (cbadN_heq A ρ κ L) (encN_heq A ρ κ ψ L)
-    (recN_heq A ρ κ L) (factorAt_towerI (base A κ) L q ψ)
-
-/-- **Lemma 15.7's level reduction for the feed-forward tower**: the fault paths with a
-nonempty level-`0` image sum to at most `(1 + p_L) ^ T - 1`, for every locally bounded family. -/
-theorem norm_sum_cbadN_ne_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (L : ℕ)
-    {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2)
-    (hth : q₀ ≤ thresholdRate cohS 1) (Wt : Finset (ilevel A ρ L).B.L → E)
-    (hW : IsLocallyBounded Wt fun _ => q₀) :
-    ‖∑ Φ with cbadN A ρ L Φ ≠ ∅, Wt Φ‖ ≤
-      (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1 :=
-  heq_motive (β := fun D : STower.Circuit (A.C.L → Bool) => Finset D.L → Finset A.C.L)
-    (slice_eq_towerI A ρ 0 L) (cbadN_heq A ρ 0 L)
-    (fun D f => ∀ Wt : Finset D.L → E, IsLocallyBounded Wt (fun _ => q₀) →
-      ‖∑ Φ with f Φ ≠ ∅, Wt Φ‖ ≤
-        (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1)
-    (fun Wt hW => norm_sum_cbadI_ne_le _ hq₀ hsmall hth L Wt hW) Wt hW
-
-/-- The encoded input has norm one. -/
-theorem sum_norm_encN {ψ : (A.C.Q → F2) → ℂ} (hψ : ∑ y, ‖ψ y‖ ^ 2 = 1) (L : ℕ) :
-    ∑ y, ‖encN A ρ L ψ y‖ ^ 2 = 1 :=
-  heq_motive (β := fun D : STower.Circuit (A.C.L → Bool) => (D.Q → F2) → ℂ)
-    (slice_eq_towerI A ρ 0 L) (encN_heq A ρ 0 ψ L) (fun _ x => ∑ y, ‖x y‖ ^ 2 = 1)
-    (sum_norm_encVI (base A 0) hψ L)
-
-end Branch
+open CSSTower HTower STower QCoh CoherentTower MTower QRead ATower QIn QEnt
 
 /-! ### Theorem 15.5 for Clifford circuits with feed-forward -/
 
 section Main
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+/-- A unit vector is an orthonormal family of one vector. -/
+theorem orthonormal_const {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] {h₀ : H}
+    (hn₀ : ‖h₀‖ = 1) : Orthonormal ℂ fun _ : Fin 1 => h₀ :=
+  ⟨fun _ => hn₀, fun i j hij => absurd (Subsingleton.elim i j) hij⟩
 
-omit [InnerProductSpace ℂ H] in
-/-- The outcome distribution through a classical post-processing of the readout. -/
-theorem outDistQ_comp {X O O' : Type} [Fintype X] [Fintype O] [DecidableEq O] [DecidableEq O']
-    (f : X → O) (g : O → O') (Ψ : StateSp X H) (o : O') :
-    outDistQ (fun p => g (f p)) Ψ o = ∑ r, if g r = o then outDistQ f Ψ r else 0 := by
-  unfold outDistQ
-  simp only [sum_filter]
-  have e : ∀ r, (if g r = o then ∑ p, (if f p = r then ‖Ψ p‖ ^ 2 else 0) else 0) =
-      ∑ p, if f p = r then (if g (f p) = o then ‖Ψ p‖ ^ 2 else 0) else 0 := by
-    intro r
-    split_ifs with hr
-    · exact sum_congr rfl fun p _ => by split_ifs with h1 h2 <;> simp_all
-    · exact (sum_eq_zero fun p _ => by split_ifs with h1 h2 <;> simp_all).symm
-  rw [sum_congr rfl fun r _ => e r, sum_comm]
-  refine sum_congr rfl fun p _ => ?_
-  rw [sum_ite_eq, ite_eq_left (mem_univ _)]
-
-variable {Out : Type}
-
-/-- The adaptive Born law of a circuit with feed-forward is a probability distribution. -/
-theorem isProbDist_adaptLaw [Fintype Out] [DecidableEq Out] (A : FCircuit Out)
-    {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} (hρ : IsDensity ρ) : IsProbDist (A.adaptLaw ρ) := by
-  rw [← anoisyI_level_zero_ideal hρ]
-  exact (anoisyI _ _).isProbDist_ideal
-
-/-- The level `0` of the feed-forward tower on the logical record `κ` has the Born rule of the
-circuit with the gates chosen on `κ`. -/
-theorem recDistI_slice (A : FCircuit Out) (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ)
-    (κ : A.C.L → Bool) (F : A.C.L → Fault) (r : A.C.L → Bool) :
-    recDistI (base A κ) ρ F r =
-      recDistI (reflag A.C (A.had κ) (A.ph κ) A.C.readout) ρ F r :=
-  rfl
-
-/-- The Born probabilities of the records under feed-forward sum to one. -/
-theorem sum_recDistI_slice [Finite Out] (A : FCircuit Out) {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ}
-    (hρ : IsDensity ρ) : ∑ r, recDistI (base A r) ρ 0 r = 1 := by
-  classical
-  have := Fintype.ofFinite Out
-  have h := (isProbDist_adaptLaw A hρ).sum_eq_one
-  unfold FCircuit.adaptLaw at h
-  rw [sum_comm] at h
-  simp only [sum_ite_eq, mem_univ, ite_true] at h
-  simp only [recDistI_slice]
-  exact h
-
-variable [Fintype Out] [DecidableEq Out] [Nontrivial H]
-
-/-- `QFF.statDist_ff_le` with the input density matrix named. -/
-theorem statDist_ff_le_aux (A : FCircuit Out) {ψ : (A.C.Q → F2) → ℂ}
-    (hψ : ∑ y, ‖ψ y‖ ^ 2 = 1) {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ}
-    (hρψ : ρ = vecMulVec ψ (star ψ)) (L : ℕ) {q₀ : ℝ} (hq₀ : 0 ≤ q₀)
-    (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2) (hth : q₀ ≤ thresholdRate cohS 1)
-    (N : FFNoise (ilevel A ρ L) H q₀) (hN : ∀ κ, (N.N κ).IsIsometric)
-    (hB : ∀ κ, (N.N κ).BathIndep) (h₀ : H) (hn₀ : ‖h₀‖ = 1) :
-    statDist (outDistQ (fun p => A.C.readout ((ilevel A ρ L).dec
-        (regRec (ilevel A ρ L).B.prog p.1))) (N.evolution (vec 0 (encN A ρ L ψ) h₀)))
-      (A.adaptLaw ρ) ≤
-      2 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1) *
-        (1 + ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1)) := by
-  have hρ : IsDensity ρ := hρψ ▸ QIn.isDensity_pure hψ
-  have hg : IGood A (ilevel A ρ L) := igood_level hρ L
-  set ε := (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1 with hεdef
-  have hε0 : 0 ≤ ε := by
-    have := NonMarkovianLevel.towerRate_nonneg (t := 1) cohS_pos hq₀ L
-    have : (1 : ℝ) ≤ (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L :=
-      one_le_pow₀ (by linarith)
-    linarith
-  set v : StateSp (Cfg (ilevel A ρ L).B.L (ilevel A ρ L).B.Q) H := vec 0 (encN A ρ L ψ) h₀
-    with hvdef
-  have hv1 : ‖v‖ = 1 := by
-    have h := norm_vec_zero (L := (ilevel A ρ L).B.L) (encN A ρ L ψ) h₀
-    rw [sum_norm_encN A ρ hψ L, hn₀, one_pow, one_mul] at h
-    exact (pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).mp (h.trans (one_pow 2).symm)
-  have hvc : ClearOff (fun _ => False) v := vec_zero_clearOff _ _
-  have hbad := norm_sum_cbadN_ne_le A ρ L hq₀ hsmall hth
-    (E := CoherentTower.Op (Cfg (ilevel A ρ L).B.L (ilevel A ρ L).B.Q) H)
-  -- the feed-forward evolution: good and bad part
-  set Gf := ∑ Φ with cbadN A ρ L Φ = ∅, N.pathOp Φ v with hGf
-  set Bf := ∑ Φ with cbadN A ρ L Φ ≠ ∅, N.pathOp Φ v with hBf
-  have hev : N.evolution v = Gf + Bf := by
-    rw [← (N.sum_pathOp_and_isLocallyBounded hg).1, _root_.sum_apply]
-    exact (sum_filter_add_sum_filter_not _ _ _).symm
-  have hn : ‖Gf + Bf‖ = 1 := by rw [← hev, N.norm_evolution hg hN hvc, hv1]
-  have hb : ‖Bf‖ ≤ ε := by
-    have e : Bf = (∑ Φ with cbadN A ρ L Φ ≠ ∅, N.pathOp Φ) v := by
-      rw [hBf, _root_.sum_apply]
-    rw [e]
-    refine ((ContinuousLinearMap.le_opNorm _ v)).trans ?_
-    rw [hv1, mul_one]
-    exact hbad _ (N.sum_pathOp_and_isLocallyBounded hg).2
-  have hG1 : ‖Gf‖ ≤ 1 + ε := by
-    have h := norm_sub_le (Gf + Bf) Bf
-    rw [add_sub_cancel_right, hn] at h
-    linarith
-  -- the branches
-  set Gb : (A.C.L → Bool) → StateSp (Cfg (ilevel A ρ L).B.L (ilevel A ρ L).B.Q) H :=
-    fun κ => ∑ Φ with cbadN A ρ L Φ = ∅, (N.N κ).pathOp Φ v with hGb
-  set P : (A.C.L → Bool) → ℝ := fun r => recDistI (base A r) ρ 0 r with hP
-  have hfac : ∀ κ, ∃ c : ℝ, ∀ r, outDistQ (recN A ρ κ L) (Gb κ) r =
-      c * recDistI (base A κ) ρ 0 r := by
-    intro κ
-    have h := factorAt_slice A ρ L q₀ κ ψ (N.N κ) (hB κ) h₀
-    rw [← hρψ] at h
-    exact h
-  choose c hc using hfac
-  have hcb : ∀ κ, |c κ - 1| ≤ ε * (2 + ε) := by
-    intro κ
-    have hsum : c κ = ‖Gb κ‖ ^ 2 := by
-      rw [← sum_outDistQ (recN A ρ κ L) (Gb κ)]
-      simp only [hc]
-      have h1 := sum_recDistI_eq_one (base A κ) hρ 0
-      calc c κ = c κ * 1 := (mul_one _).symm
-        _ = _ := by rw [← h1, Finset.mul_sum]
-    set Bκ := ∑ Φ with cbadN A ρ L Φ ≠ ∅, (N.N κ).pathOp Φ v with hBκ
-    have hevκ : (N.N κ).evolution v = Gb κ + Bκ := by
-      rw [← (N.N κ).sum_pathOp_and_isLocallyBounded.1, _root_.sum_apply]
-      exact (sum_filter_add_sum_filter_not _ _ _).symm
-    have hnκ : ‖Gb κ + Bκ‖ = 1 := by rw [← hevκ, norm_evolution_of_clear _ (hN κ) hvc, hv1]
-    have hbκ : ‖Bκ‖ ≤ ε := by
-      have e : Bκ = (∑ Φ with cbadN A ρ L Φ ≠ ∅, (N.N κ).pathOp Φ) v := by
-        rw [hBκ, _root_.sum_apply]
-      rw [e]
-      refine ((ContinuousLinearMap.le_opNorm _ v)).trans ?_
-      rw [hv1, mul_one]
-      exact hbad _ (N.N κ).sum_pathOp_and_isLocallyBounded.2
-    have h1 : |‖Gb κ‖ - 1| ≤ ε := by
-      have h := abs_norm_sub_norm_le (Gb κ + Bκ) (Gb κ)
-      rw [hnκ, add_sub_cancel_left, abs_sub_comm] at h
-      exact h.trans hbκ
-    rw [hsum]
-    have e : ‖Gb κ‖ ^ 2 - 1 = (‖Gb κ‖ - 1) * (‖Gb κ‖ - 1 + 2) := by ring
-    rw [e, abs_mul]
-    have h2 : |‖Gb κ‖ - 1 + 2| ≤ ε + 2 := (abs_add_le _ _).trans (by
-      rw [abs_two]; linarith)
-    calc |‖Gb κ‖ - 1| * |‖Gb κ‖ - 1 + 2| ≤ ε * (ε + 2) :=
-          mul_le_mul h1 h2 (abs_nonneg _) hε0
-      _ = ε * (2 + ε) := by ring
-  -- causality: the good part of the feed-forward evolution is that of the decoded branch
-  have hcaus : ∀ p, Gf p = Gb ((ilevel A ρ L).dec (regRec (ilevel A ρ L).B.prog p.1)) p := by
-    intro p
-    rw [hGf, hGb, QCoh.sum_apply', QCoh.sum_apply']
-    exact sum_congr rfl fun Φ _ => N.pathOp_apply hg Φ v p
-  have hrec : ∀ r, outDistQ (fun p => (ilevel A ρ L).dec (regRec (ilevel A ρ L).B.prog p.1)) Gf r =
-      c r * P r := by
-    intro r
-    rw [← hc r r]
-    unfold outDistQ
-    have e : ∀ p : Cfg (ilevel A ρ L).B.L (ilevel A ρ L).B.Q,
-        (ilevel A ρ L).dec (regRec (ilevel A ρ L).B.prog p.1) = r ↔ recN A ρ r L p = r :=
-      fun p => by
-      rw [eq_comm, ← ILevel.roK_eq_iff hg]
-      rfl
-    rw [Finset.filter_congr fun p _ => e p]
-    refine sum_congr rfl fun p hp => ?_
-    rw [hcaus p, (e p).mpr (mem_filter.mp hp).2]
-  -- the estimate
-  have hPn : ∀ r, 0 ≤ P r := fun r => recDistI_nonneg (base A r) hρ.psd 0 r
-  have hP1 : ∑ r, P r = 1 := sum_recDistI_slice A hρ
-  have hadapt : ∀ x, A.adaptLaw ρ x = ∑ r, if A.C.readout r = x then P r else 0 := by
-    intro x
-    unfold FCircuit.adaptLaw
-    simp only [hP, recDistI_slice]
-  set f : Cfg (ilevel A ρ L).B.L (ilevel A ρ L).B.Q → A.C.L → Bool :=
-    fun p => (ilevel A ρ L).dec (regRec (ilevel A ρ L).B.prog p.1) with hf
-  have hGx : ∀ x, outDistQ (fun p => A.C.readout (f p)) Gf x =
-      ∑ r, if A.C.readout r = x then c r * P r else 0 := by
-    intro x
-    rw [outDistQ_comp f A.C.readout Gf x]
-    exact sum_congr rfl fun r _ => by rw [hrec r]
-  have h1 := sum_abs_outDistQ_add_sub_le (fun p => A.C.readout (f p)) Gf Bf
-  have h2 : ∑ x, |outDistQ (fun p => A.C.readout (f p)) Gf x - A.adaptLaw ρ x| ≤
-      ε * (2 + ε) := by
-    calc ∑ x, |outDistQ (fun p => A.C.readout (f p)) Gf x - A.adaptLaw ρ x|
-          ≤ ∑ x, ∑ r, if A.C.readout r = x then |c r - 1| * P r else 0 := by
-          refine sum_le_sum fun x _ => ?_
-          rw [hGx, hadapt, ← sum_sub_distrib]
-          refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun r _ => ?_)
-          split_ifs
-          · rw [← sub_one_mul, abs_mul, abs_of_nonneg (hPn r)]
-          · simp
-      _ = ∑ r, |c r - 1| * P r := by
-          rw [sum_comm]
-          exact sum_congr rfl fun r _ => by rw [sum_ite_eq, ite_eq_left (mem_univ _)]
-      _ ≤ ∑ r, ε * (2 + ε) * P r :=
-          sum_le_sum fun r _ => mul_le_mul_of_nonneg_right (hcb r) (hPn r)
-      _ = ε * (2 + ε) := by rw [← Finset.mul_sum, hP1, mul_one]
-  have hb' : ‖Bf‖ * (2 * ‖Gf‖ + ‖Bf‖) ≤ ε * (2 * (1 + ε) + ε) := by gcongr
-  rw [hev]
-  unfold statDist
-  calc 1 / 2 * ∑ x, |outDistQ (fun p => A.C.readout (f p)) (Gf + Bf) x - A.adaptLaw ρ x|
-        ≤ 1 / 2 * ∑ x, (|outDistQ (fun p => A.C.readout (f p)) (Gf + Bf) x -
-            outDistQ (fun p => A.C.readout (f p)) Gf x| +
-          |outDistQ (fun p => A.C.readout (f p)) Gf x - A.adaptLaw ρ x|) := by
-        gcongr with x
-        exact abs_sub_le _ _ _
-    _ ≤ 1 / 2 * (ε * (2 * (1 + ε) + ε) + ε * (2 + ε)) := by
-        rw [sum_add_distrib]
-        gcongr
-        exact h1.trans hb'
-    _ = 2 * ε * (1 + ε) := by ring
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
+variable {Out : Type} [Fintype Out] [DecidableEq Out]
 
 /-- **Theorem 15.5 for Clifford circuits with classical feed-forward on encoded inputs, under
 coherent noise** (Clifford + `T` by injection of encoded magic states). Let `A` be a Clifford
@@ -503,8 +106,10 @@ theorem statDist_ff_le (A : FCircuit Out) {ψ : (A.C.Q → F2) → ℂ} (hψ : �
         (N.evolution (vec 0 (encN A (vecMulVec ψ (star ψ)) L ψ) h₀)))
       (A.adaptLaw (vecMulVec ψ (star ψ))) ≤
       2 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1) *
-        (1 + ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1)) :=
-  statDist_ff_le_aux A hψ rfl L hq₀ hsmall hth N hN hB h₀ hn₀
+        (1 + ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1)) := by
+  have h := statDist_ff_ent_aux A (fun _ : Fin 1 => ψ) (by simpa using hψ) (orthonormal_const hn₀)
+    (ρ := vecMulVec ψ (star ψ)) (by simp) L hq₀ hsmall hth N hN hB
+  simpa only [Fin.sum_univ_one] using h
 
 end Main
 
@@ -568,30 +173,10 @@ theorem exists_level_polylog_statDist_ff (A : FCircuit Out) {q : ℝ} (hq : 0 < 
       ∀ ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ, (Fintype.card (ilevel A ρ L).B.L : ℝ) ≤ 450 *
         max 1 (Real.log (Real.exp 1 * Fintype.card A.C.L / (10484640 * δ)) /
           Real.log (1 / (10484640 * q))) ^ Real.logb 2 450 * Fintype.card A.C.L := by
-  set x := max 1 (Real.log (Real.exp 1 * Fintype.card A.C.L / (10484640 * δ)) /
-    Real.log (1 / (10484640 * q))) with hx
-  have hx1 : 1 ≤ x := le_max_left _ _
-  refine ⟨⌈Real.logb 2 x⌉₊, fun ψ hψ N hN hB h₀ hn₀ => ?_, fun ρ => ?_⟩
-  · have hth : q ≤ thresholdRate cohS 1 := by rw [thresholdRate_cohS]; exact hq1.le
-    have h := statDist_ff_le A hψ _ hq.le (small_cohS hq.le hq1.le) hth N hN hB h₀ hn₀
-    have he := polylog_level_le (Fintype.card A.C.L) hq hq1 hδ hδ1
-    set e := (1 + NonMarkovianLevel.towerRate cohS 1 q ⌈Real.logb 2 x⌉₊) ^
-      Fintype.card A.C.L - 1 with he_def
-    have he0 : 0 ≤ e := by
-      have := NonMarkovianLevel.towerRate_nonneg (t := 1) cohS_pos hq.le ⌈Real.logb 2 x⌉₊
-      have : (1 : ℝ) ≤ (1 + NonMarkovianLevel.towerRate cohS 1 q ⌈Real.logb 2 x⌉₊) ^
-          Fintype.card A.C.L := one_le_pow₀ (by linarith)
-      simp only [e]
-      linarith
-    refine h.trans ?_
-    nlinarith
-  · have h1 : (Fintype.card (ilevel A ρ ⌈Real.logb 2 x⌉₊).B.L : ℝ) ≤
-        ((450 ^ ⌈Real.logb 2 x⌉₊ : ℕ) : ℝ) * Fintype.card A.C.L := by
-      exact_mod_cast card_ilevel_le ρ _
-    refine h1.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))
-    have h2 := pow_natCeil_logb_le one_lt_two (by norm_num : (1 : ℝ) ≤ 450) hx1
-    push_cast
-    exact h2
+  obtain ⟨L, hL, hcard⟩ := exists_level_polylog A hq hq1 hδ hδ1
+  refine ⟨L, fun ψ hψ N hN hB h₀ hn₀ => ?_, hcard⟩
+  have hth : q ≤ thresholdRate cohS 1 := by rw [thresholdRate_cohS]; exact hq1.le
+  exact (statDist_ff_le A hψ _ hq.le (small_cohS hq.le hq1.le) hth N hN hB h₀ hn₀).trans hL
 
 end Threshold
 
@@ -676,12 +261,6 @@ section Robust
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
 
-/-- The evolution with feed-forward is a contraction. -/
-theorem FFNoise.norm_evolution_le {Out : Type} {A : FCircuit Out} {lv : ILevel A} {q : ℝ}
-    (N : FFNoise lv H q) (hg : IGood A lv) : ‖N.evolution‖ ≤ 1 :=
-  (norm_evolS_le lv.B N.V).trans (Finset.prod_le_one₀ (fun _ _ => norm_nonneg _)
-    fun l _ => N.norm_V_le hg l)
-
 variable {Out : Type} [Fintype Out] [DecidableEq Out]
 
 /-- **Theorem 15.5 with feed-forward on imperfect encoded inputs**: if the actual initial state
@@ -700,55 +279,9 @@ theorem statDist_ff_le_of_near (A : FCircuit Out) {ψ : (A.C.Q → F2) → ℂ}
       (A.adaptLaw (vecMulVec ψ (star ψ))) ≤
       2 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1) *
         (1 + ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1)) +
-        η * (2 + η) / 2 := by
-  have hρ := QIn.isDensity_pure hψ
-  have hg := igood_level hρ L
-  set v : StateSp (Cfg (ilevel A (vecMulVec ψ (star ψ)) L).B.L
-    (ilevel A (vecMulVec ψ (star ψ)) L).B.Q) H := vec 0 (encN A (vecMulVec ψ (star ψ)) L ψ) h₀
-    with hv
-  set f := fun p : Cfg (ilevel A (vecMulVec ψ (star ψ)) L).B.L
-    (ilevel A (vecMulVec ψ (star ψ)) L).B.Q => A.C.readout
-      ((ilevel A (vecMulVec ψ (star ψ)) L).dec
-        (regRec (ilevel A (vecMulVec ψ (star ψ)) L).B.prog p.1)) with hf
-  have h1 := statDist_ff_le A hψ L hq₀ hsmall hth N hN hB h₀ hn₀
-  have hv1 : ‖N.evolution v‖ = 1 := by
-    rw [N.norm_evolution hg hN (vec_zero_clearOff _ _)]
-    have h := norm_vec_zero (L := (ilevel A (vecMulVec ψ (star ψ)) L).B.L)
-      (encN A (vecMulVec ψ (star ψ)) L ψ) h₀
-    rw [sum_norm_encN A _ hψ L, hn₀, one_pow, one_mul] at h
-    exact (pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).mp (h.trans (one_pow 2).symm)
-  have hd : ‖N.evolution (Ψ₀ - v)‖ ≤ η :=
-    (N.evolution.le_opNorm _).trans (by
-      calc ‖N.evolution‖ * ‖Ψ₀ - v‖ ≤ 1 * η :=
-            mul_le_mul (N.norm_evolution_le hg) hΨ₀ (norm_nonneg _) zero_le_one
-        _ = η := one_mul η)
-  have hη : 0 ≤ η := (norm_nonneg _).trans hΨ₀
-  have h2 := sum_abs_outDistQ_add_sub_le f (N.evolution v) (N.evolution (Ψ₀ - v))
-  rw [← map_add, add_sub_cancel, hv1] at h2
-  have h3 : ‖N.evolution (Ψ₀ - v)‖ * (2 * 1 + ‖N.evolution (Ψ₀ - v)‖) ≤ η * (2 + η) := by
-    have h0 := norm_nonneg (N.evolution (Ψ₀ - v))
-    generalize ‖N.evolution (Ψ₀ - v)‖ = x at h0 hd ⊢
-    calc x * (2 * 1 + x) ≤ η * (2 * 1 + x) := mul_le_mul_of_nonneg_right hd (by positivity)
-      _ ≤ η * (2 + η) := mul_le_mul_of_nonneg_left (by linarith only [hd]) hη
-  have htri : statDist (outDistQ f (N.evolution Ψ₀)) (A.adaptLaw (vecMulVec ψ (star ψ))) ≤
-      1 / 2 * ∑ o, |outDistQ f (N.evolution Ψ₀) o - outDistQ f (N.evolution v) o| +
-        statDist (outDistQ f (N.evolution v)) (A.adaptLaw (vecMulVec ψ (star ψ))) := by
-    unfold statDist
-    rw [← mul_add, ← sum_add_distrib]
-    gcongr with o
-    exact abs_sub_le _ _ _
-  refine htri.trans ?_
-  have h1' : statDist (outDistQ f (N.evolution v)) (A.adaptLaw (vecMulVec ψ (star ψ))) ≤
-      2 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1) *
-        (1 + ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1)) := h1
-  have h4 := mul_le_mul_of_nonneg_left (h2.trans h3) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-  generalize statDist (outDistQ f (N.evolution v)) (A.adaptLaw (vecMulVec ψ (star ψ))) = a
-    at h1' ⊢
-  generalize 1 / 2 * ∑ o, |outDistQ f (N.evolution Ψ₀) o - outDistQ f (N.evolution v) o| = b
-    at h4 ⊢
-  generalize (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card A.C.L - 1 = e
-    at h1' ⊢
-  linarith only [h1', h4]
+        η * (2 + η) / 2 :=
+  statDist_ff_ent_of_near A (fun _ : Fin 1 => ψ) (by simpa using hψ) (orthonormal_const hn₀)
+    (by simp) L hq₀ hsmall hth N hN hB Ψ₀ (by simpa only [Fin.sum_univ_one] using hΨ₀)
 
 end Robust
 

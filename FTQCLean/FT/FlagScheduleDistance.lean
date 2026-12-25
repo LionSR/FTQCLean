@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagScheduleCheck
 import FTQCLean.FT.FlagWeightFour
+import FTQCLean.FT.FlagCSS
 import FTQCLean.ForMathlib.Coding.Hamming
 
 /-!
@@ -55,28 +56,21 @@ section Pairs
 variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)} {Λ : Type*}
   {H : ℕ → Λ → ℕ → Set (Symp ι F2)}
 
-/-- Two errors compatible with the same flag events, with budgets `b` and `b'`, differ by a
-stabilizer times an operator of weight at most `b + b'`, if flagged errors with the same flags
-do. -/
-theorem exists_weight_le_of_flagErr
-    (hP : ∀ j c v v' h h', h ∈ H j c v → h' ∈ H j c v' →
-      ∃ s ∈ V, Symp.weight (h + h' + s) ≤ v + v') :
-    ∀ (L : List (ℕ × Λ)) (b b' : ℕ) (x y : Symp ι F2), x ∈ FlagErr H L b →
-      y ∈ FlagErr H L b' → ∃ s ∈ V, Symp.weight (x + y + s) ≤ b + b'
-  | [], b, b', x, y, hx, hy => by
-    refine ⟨0, V.zero_mem, ?_⟩
-    rw [add_zero]
-    have hx' : Symp.weight x ≤ b := hx
-    have hy' : Symp.weight y ≤ b' := hy
-    exact (Symp.weight_add_le x y).trans (by omega)
-  | p :: L, b, b', x, y, hx, hy => by
-    obtain ⟨v, h, x', -, hvb, hh, hx', rfl⟩ := hx
-    obtain ⟨v', h', y', -, hvb', hh', hy', rfl⟩ := hy
-    obtain ⟨s, hs, hw⟩ := hP _ _ _ _ _ _ hh hh'
-    obtain ⟨s', hs', hw'⟩ := exists_weight_le_of_flagErr hP L (b - v) (b' - v') x' y' hx' hy'
-    refine ⟨s + s', V.add_mem hs hs', ?_⟩
-    rw [show h + x' + (h' + y') + (s + s') = h + h' + s + (x' + y' + s') by abel]
-    exact (Symp.weight_add_le _ _).trans (by omega)
+/-- Let `N` be subadditive and at most the weight, for example the weight itself or the number of
+qubits with an `X` component. Two errors compatible with the same flag events, with budgets `b` and
+`b'`, differ by a stabilizer times an operator with `N ≤ b + b'`, if flagged errors with the same
+flags do. -/
+theorem exists_le_of_flagErr {N : Symp ι F2 → ℕ} (hN : ∀ u v, N (u + v) ≤ N u + N v)
+    (hNw : ∀ u, N u ≤ Symp.weight u)
+    (hP : ∀ j c v v' h h', h ∈ H j c v → h' ∈ H j c v' → ∃ s ∈ V, N (h + h' + s) ≤ v + v')
+    (L : List (ℕ × Λ)) (b b' : ℕ) (x y : Symp ι F2) (hx : x ∈ FlagErr H L b)
+    (hy : y ∈ FlagErr H L b') : ∃ s ∈ V, N (x + y + s) ≤ b + b' :=
+  flagErr_add_induction (B := b + b') (P := fun b u => ∃ s ∈ V, N (u + s) ≤ b)
+    (fun b u _ hu => ⟨0, V.zero_mem, by rw [add_zero]; exact (hNw u).trans hu⟩)
+    (fun j c v v' h h' _ => hP j c v v' h h')
+    (fun a b u v _ ⟨s, hs, h⟩ ⟨s', hs', h'⟩ => ⟨s + s', V.add_mem hs hs', by
+      rw [add_add_add_comm]
+      exact (hN _ _).trans (Nat.add_le_add h h')⟩) L b b' x y le_rfl hx hy
 
 /-- **Flag distinguishability from a bound on pairs of flagged errors.** If two flagged errors
 of `v` and `v'` faults with the same flags add up, up to a stabilizer, to an operator of weight
@@ -87,9 +81,36 @@ theorem flagDistinguishable_of_pairBound (hV : V ≤ Symp.dual V) {t : ℕ}
       ∃ s ∈ V, Symp.weight (h + h' + s) ≤ v + v') :
     FlagDistinguishable V H t := by
   intro L x y hx hy hxy
-  obtain ⟨s, hs, hw⟩ := exists_weight_le_of_flagErr hP L t t x y hx hy
+  obtain ⟨s, hs, hw⟩ := exists_le_of_flagErr Symp.weight_add_le (fun _ => le_rfl) hP
+    L t t x y hx hy
   have h := V.sub_mem (hd (x + y + s) (Submodule.add_mem _ hxy (hV hs)) (by omega)) hs
   rwa [add_sub_cancel_right] at h
+
+/-- **Flag distinguishability for CSS codes from bounds on the two parts.** On a CSS code the pairs
+of flagged errors are bounded separately in the `X` part and in the `Z` part, each up to its own
+stabilizer. -/
+theorem flagDistinguishable_of_partBound (C : CSSCode ι) {t : ℕ} (hx : C.XDistGE (2 * t + 1))
+    (hz : C.ZDistGE (2 * t + 1))
+    (hX : ∀ j c v v' h h', h ∈ H j c v → h' ∈ H j c v' →
+      ∃ s ∈ C.toStabCode.hat, hammingNorm (Symp.x (h + h' + s)) ≤ v + v')
+    (hZ : ∀ j c v v' h h', h ∈ H j c v → h' ∈ H j c v' →
+      ∃ s ∈ C.toStabCode.hat, hammingNorm (Symp.z (h + h' + s)) ≤ v + v') :
+    FlagDistinguishable C.toStabCode.hat H t := by
+  intro L x y hL hL' hxy
+  obtain ⟨s, hs, h1⟩ := exists_le_of_flagErr (N := fun u => hammingNorm (Symp.x u))
+    (fun u v => by rw [map_add]; exact hammingNorm_add_le _ _) Symp.hammingNorm_x_le_weight hX
+    L t t x y hL hL'
+  obtain ⟨s', hs', h2⟩ := exists_le_of_flagErr (N := fun u => hammingNorm (Symp.z u))
+    (fun u v => by rw [map_add]; exact hammingNorm_add_le _ _) Symp.hammingNorm_z_le_weight hZ
+    L t t x y hL hL'
+  rw [CSSCode.mem_dual_hat_toStabCode] at hxy
+  rw [CSSCode.mem_hat_toStabCode] at hs hs' ⊢
+  rw [map_add] at h1 h2
+  refine ⟨?_, ?_⟩
+  · have h := C.C_X.sub_mem (hx _ (add_mem hxy.1 (C.orth hs.1)) (by omega)) hs.1
+    rwa [add_sub_cancel_right] at h
+  · have h := C.C_Z.sub_mem (hz _ (add_mem hxy.2 (C.C_Z_le_C_X_dual hs'.2)) (by omega)) hs'.2
+    rwa [add_sub_cancel_right] at h
 
 end Pairs
 
@@ -116,17 +137,6 @@ theorem flagOf_add (kx kx' : Fin w → F2) (cA cA' cF cF' : Fin nc → F2)
   simp only [flagOf, Pi.add_apply, hi, Finset.sum_add_distrib]
   abel
 
-theorem nzc_add_le (cA cF cA' cF' : Fin nc → F2) :
-    nzc (cA + cA') (cF + cF') ≤ nzc cA cF + nzc cA' cF' := by
-  unfold nzc
-  refine (Finset.card_le_card fun c hc => ?_).trans (Finset.card_union_le _ _)
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, Pi.add_apply] at hc ⊢
-  by_cases h1 : cA c ≠ 0 ∨ cF c ≠ 0
-  · exact Or.inl h1
-  · right
-    simp only [not_or, not_not] at h1
-    rwa [h1.1, h1.2, zero_add, zero_add] at hc
-
 /-- **The core for `w - 1` faults gives the core for any number of faults**: with `w` or more
 faults the bound holds because the hook pattern lies on the `w` gates. -/
 theorem Core.of_pred {σ : FlagSchedule w nf nc} (hσ : σ.Core (w - 1)) (t : ℕ) : σ.Core t := by
@@ -139,80 +149,177 @@ theorem Core.of_pred {σ : FlagSchedule w nf nc} (hσ : σ.Core (w - 1)) (t : �
     rw [Finset.card_sdiff_of_subset (subset_univ S), Finset.card_univ, Fintype.card_fin] at h1
     omega
 
+theorem Core.mono {σ : FlagSchedule w nf nc} {t s : ℕ} (hσ : σ.Core t) (h : s ≤ t) : σ.Core s :=
+  fun S hS T hT R hR P Q hPQ =>
+    hσ S (hS.trans h) T hT R (hR.trans h) P Q (hPQ.trans h)
+
 end FlagSchedule
+
+namespace SchedFaults
+
+variable {w nf nc : ℕ}
+
+/-- The sum of two fault configurations. -/
+def add (φ φ' : SchedFaults w nf nc) : SchedFaults w nf nc where
+  prepA := φ.prepA + φ'.prepA
+  prepF := φ.prepF + φ'.prepF
+  gateA := φ.gateA + φ'.gateA
+  gateData := φ.gateData + φ'.gateData
+  cnotA := φ.cnotA + φ'.cnotA
+  cnotF := φ.cnotF + φ'.cnotF
+  flipA := φ.flipA + φ'.flipA
+  flipF := φ.flipF + φ'.flipF
+
+theorem count_add_le (φ φ' : SchedFaults w nf nc) : (φ.add φ').count ≤ φ.count + φ'.count := by
+  have h2 : ∀ {n : ℕ} (a b a' b' : Symp (Fin n) F2),
+      #(Symp.support (a + a') ∪ Symp.support (b + b')) ≤
+        #(Symp.support a ∪ Symp.support b) + #(Symp.support a' ∪ Symp.support b') :=
+    fun a b a' b' => (card_le_card ((union_subset_union (Symp.support_add_subset _ _)
+      (Symp.support_add_subset _ _)).trans_eq (union_union_union_comm _ _ _ _))).trans
+        (card_union_le _ _)
+  have h1 : hammingNorm ![φ.prepA + φ'.prepA, φ.flipA + φ'.flipA] ≤
+      hammingNorm ![φ.prepA, φ.flipA] + hammingNorm ![φ'.prepA, φ'.flipA] := by
+    rw [show ![φ.prepA + φ'.prepA, φ.flipA + φ'.flipA] =
+      ![φ.prepA, φ.flipA] + ![φ'.prepA, φ'.flipA] by simp]
+    exact hammingNorm_add_le _ _
+  have h3 := hammingNorm_add_le φ.prepF φ'.prepF
+  have h4 := hammingNorm_add_le φ.flipF φ'.flipF
+  have h5 := h2 φ.gateA φ.gateData φ'.gateA φ'.gateData
+  have h6 := h2 φ.cnotA φ.cnotF φ'.cnotA φ'.cnotF
+  simp only [count, add]
+  omega
+
+end SchedFaults
 
 namespace FlagCircuit
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w nf nc : ℕ} (C : FlagCircuit ι w)
   (σ : FlagSchedule w nf nc)
 
-/-- **Two flagged errors with the same flags** of a schedule with the core for `w - 1` faults add
-up, up to the measured Pauli, to an operator of weight at most the number of faults. -/
-theorem schedErrors_add (hσ : σ.Core (w - 1)) {c : Fin nf → F2} {v v' : ℕ} {h h' : Symp ι F2}
+/-- **Two flagged errors with the same flags** add up to the data error of a fault configuration
+with trivial flags. -/
+theorem exists_faults_of_schedErrors_add {c : Fin nf → F2} {v v' : ℕ} {h h' : Symp ι F2}
     (hh : h ∈ C.schedErrors σ c v) (hh' : h' ∈ C.schedErrors σ c v') :
-    ∃ a : F2, Symp.weight (h + h' + a • C.pauli) ≤ v + v' := by
+    ∃ φ : SchedFaults w nf nc, φ.count ≤ v + v' ∧ schedFlag σ φ = 0 ∧
+      h + h' = push C.pos (mask (schedHook σ φ) C.ctrl + φ.gateData) := by
   obtain ⟨φ, rfl, hfl, rfl⟩ := hh
   obtain ⟨φ', rfl, hfl', rfl⟩ := hh'
-  set S₁ := Symp.support φ.gateA ∪ Symp.support φ.gateData with hS₁
-  set S₂ := Symp.support φ'.gateA ∪ Symp.support φ'.gateData with hS₂
-  set kx := Symp.x φ.gateA + Symp.x φ'.gateA with hkx
-  set cA := Symp.x φ.cnotA + Symp.x φ'.cnotA with hcA
-  set cF := Symp.x φ.cnotF + Symp.x φ'.cnotF with hcF
-  have hkS : ∀ k, kx k ≠ 0 → k ∈ S₁ ∪ S₂ := by
-    intro k hk
-    by_cases h1 : Symp.x φ.gateA k = 0
-    · have h2 : Symp.x φ'.gateA k ≠ 0 := by simpa [hkx, h1] using hk
-      exact Finset.mem_union_right _ (Finset.mem_union_left _ (Symp.mem_support.2 (Or.inl h2)))
-    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Symp.mem_support.2 (Or.inl h1)))
-  have hS := Finset.card_union_le S₁ S₂
-  have hn : FlagSchedule.nzc cA cF ≤ FlagSchedule.nzc (Symp.x φ.cnotA) (Symp.x φ.cnotF) +
-      FlagSchedule.nzc (Symp.x φ'.cnotA) (Symp.x φ'.cnotF) :=
-    FlagSchedule.nzc_add_le _ _ _ _
-  have hn₁ := SchedFaults.nzc_le φ
-  have hn₂ := SchedFaults.nzc_le φ'
-  have hp := hammingNorm_add_le φ.prepF φ'.prepF
-  have hf := hammingNorm_add_le φ.flipF φ'.flipF
-  have hc₁ : φ.count = hammingNorm ![φ.prepA, φ.flipA] + hammingNorm φ.prepF +
-      hammingNorm φ.flipF + S₁.card + (Symp.support φ.cnotA ∪ Symp.support φ.cnotF).card := rfl
-  have hc₂ : φ'.count = hammingNorm ![φ'.prepA, φ'.flipA] + hammingNorm φ'.prepF +
-      hammingNorm φ'.flipF + S₂.card + (Symp.support φ'.cnotA ∪ Symp.support φ'.cnotF).card :=
-    rfl
-  have hflag : σ.flagOf kx cA cF (φ.prepF + φ'.prepF) (φ.flipF + φ'.flipF) = 0 := by
-    rw [FlagSchedule.flagOf_add]
+  refine ⟨φ.add φ', φ.count_add_le φ', ?_, ?_⟩
+  · simp only [schedFlag, SchedFaults.add, map_add, FlagSchedule.flagOf_add]
     change schedFlag σ φ + schedFlag σ φ' = 0
     rw [hfl, hfl']
-    funext i
-    exact CharTwo.add_self_eq_zero (c i)
-  have hcore := FlagSchedule.Core.of_pred hσ (φ.count + φ'.count)
-  obtain ⟨a, ha⟩ := FlagSchedule.Core.apply σ hcore (S₁ ∪ S₂) (by omega) kx hkS cA cF
-    (by omega) (φ.prepF + φ'.prepF) (φ.flipF + φ'.flipF) (by omega) hflag
-  refine ⟨a, ?_⟩
-  have heq : push C.pos (mask (schedHook σ φ) C.ctrl + φ.gateData) +
-      push C.pos (mask (schedHook σ φ') C.ctrl + φ'.gateData) + a • C.pauli =
-      push C.pos (mask (σ.hookPatOf kx cA + fun _ => a) C.ctrl +
-        (φ.gateData + φ'.gateData)) := by
-    rw [mask_add_left, mask_const, FlagSchedule.hookPatOf_add, mask_add_left, pauli]
-    simp only [schedHook, map_add, map_smul]
+    exact funext fun i => CharTwo.add_self_eq_zero (c i)
+  · simp only [schedHook, SchedFaults.add, map_add, FlagSchedule.hookPatOf_add, mask_add_left]
     abel
-  rw [heq]
-  refine (weight_push_le _ _).trans ?_
-  have hsub := support_mask_add_subset (σ.hookPatOf kx cA + fun _ => a) C.ctrl
-    (φ.gateData + φ'.gateData)
-  have hgD : Symp.support (φ.gateData + φ'.gateData) ⊆ S₁ ∪ S₂ :=
-    (Symp.support_add_subset _ _).trans
-      (Finset.union_subset_union Finset.subset_union_right Finset.subset_union_right)
-  have hsub' : Symp.support (mask (σ.hookPatOf kx cA + fun _ => a) C.ctrl +
-      (φ.gateData + φ'.gateData)) ⊆
-      ((univ.filter fun k => σ.hookPatOf kx cA k + a ≠ 0) \ (S₁ ∪ S₂)) ∪ (S₁ ∪ S₂) := by
-    intro k hk
-    rcases Finset.mem_union.1 (hsub hk) with h | h
-    · by_cases hkS : k ∈ S₁ ∪ S₂
-      · exact Finset.mem_union_right _ hkS
-      · exact Finset.mem_union_left _ (Finset.mem_sdiff.2 ⟨by simpa using h, hkS⟩)
-    · exact Finset.mem_union_right _ (hgD h)
-  have := (Finset.card_le_card hsub').trans (Finset.card_union_le _ _)
-  unfold Symp.weight
-  omega
+
+/-- With the core for `v + v'` faults, two flagged errors of `v` and `v'` faults with the same flags
+add up, up to the measured Pauli, to an operator of weight at most `v + v'`. -/
+theorem schedErrors_add {c : Fin nf → F2} {v v' : ℕ} (hσ : σ.Core (v + v')) {h h' : Symp ι F2}
+    (hh : h ∈ C.schedErrors σ c v) (hh' : h' ∈ C.schedErrors σ c v') :
+    ∃ a : F2, Symp.weight (h + h' + a • C.pauli) ≤ v + v' := by
+  obtain ⟨φ, hφ, hfl, he⟩ := C.exists_faults_of_schedErrors_add σ hh hh'
+  obtain ⟨a, g, hg, ho⟩ := (C.schedGadget_isTFlag σ hσ).unflagged 0 φ hφ hfl
+  refine ⟨a, le_trans (le_of_eq ?_) (hg.trans hφ)⟩
+  change 0 + push C.pos (mask (schedHook σ φ) C.ctrl + φ.gateData) = _ at ho
+  rw [he]
+  rw [zero_add, zero_add] at ho
+  rw [ho]
+  congr 1
+  f2_abel
+
+/-- The weights of a vector and of its complement add up to the length. -/
+theorem hammingNorm_add_hammingNorm_add_one (q : Fin w → F2) :
+    hammingNorm q + hammingNorm (q + fun _ => 1) = w := by
+  conv_rhs => rw [← Fintype.card_fin w, ← card_univ,
+    ← card_filter_add_card_filter_not fun k : Fin w => q k ≠ 0]
+  simp only [hammingNorm, Pi.add_apply]
+  congr 2
+  ext k
+  obtain h | h := F2.eq_zero_or_eq_one (q k) <;>
+    simp [h, show (1 : F2) + 1 = 0 by decide]
+
+/-- A vector or its complement has at most half the weight. -/
+theorem exists_hammingNorm_add_const_le (q : Fin w → F2) :
+    ∃ a : F2, 2 * hammingNorm (q + fun _ => a) ≤ w := by
+  have h := hammingNorm_add_hammingNorm_add_one q
+  rcases Nat.lt_or_ge w (2 * hammingNorm q) with h0 | h0
+  · exact ⟨1, by omega⟩
+  · exact ⟨0, by simpa [← Pi.zero_def] using h0⟩
+
+theorem hammingNorm_x_push_le {κ : Type*} [Fintype κ] (pos : κ → ι) (u : Symp κ F2) :
+    hammingNorm (Symp.x (push pos u)) ≤ hammingNorm (Symp.x u) := by
+  rw [← Symp.weight_mk_zero_right, x_push_mk]
+  simpa using weight_push_mk_le pos (Symp.x u) 0
+
+theorem hammingNorm_z_push_le {κ : Type*} [Fintype κ] (pos : κ → ι) (u : Symp κ F2) :
+    hammingNorm (Symp.z (push pos u)) ≤ hammingNorm (Symp.z u) := by
+  rw [← Symp.weight_mk_zero_left, z_push_mk]
+  simpa using weight_push_mk_le pos 0 (Symp.z u)
+
+theorem x_mask_X (q : Fin w → F2) (d : Symp (Fin w) F2) :
+    Symp.x (mask q (Symp.mk 1 0) + d) = q + Symp.x d := by
+  funext i
+  simp [mask]
+
+theorem z_mask_X (q : Fin w → F2) (d : Symp (Fin w) F2) :
+    Symp.z (mask q (Symp.mk 1 0) + d) = Symp.z d := by
+  funext i
+  simp [mask]
+
+theorem x_mask_Z (q : Fin w → F2) (d : Symp (Fin w) F2) :
+    Symp.x (mask q (Symp.mk 0 1) + d) = Symp.x d := by
+  funext i
+  simp [mask]
+
+theorem z_mask_Z (q : Fin w → F2) (d : Symp (Fin w) F2) :
+    Symp.z (mask q (Symp.mk 0 1) + d) = q + Symp.z d := by
+  funext i
+  simp [mask]
+
+/-- The two parts of the data faults have weight at most the number of faults. -/
+theorem hammingNorm_gateData_le (φ : SchedFaults w nf nc) :
+    hammingNorm (Symp.x φ.gateData) ≤ φ.count ∧ hammingNorm (Symp.z φ.gateData) ≤ φ.count := by
+  have hd : Symp.weight φ.gateData ≤ φ.count :=
+    (card_le_card (subset_union_right (s₁ := Symp.support φ.gateA))).trans (by
+      unfold SchedFaults.count
+      omega)
+  exact ⟨(Symp.hammingNorm_x_le_weight _).trans hd, (Symp.hammingNorm_z_le_weight _).trans hd⟩
+
+/-- **The two parts of a pair of flagged errors** of an `X`-type or `Z`-type check of weight `w`,
+with the core for `k` faults: each part has weight at most the number of faults, up to the measured
+Pauli, if there are at most `k` faults or at least `(w - 1) / 2`. In the second case this holds
+because one of the parts lies on the check, where it can be taken of weight at most `w / 2`, and the
+other part comes from the data faults alone. -/
+theorem schedErrors_add_part (hC : C.ctrl = Symp.mk 1 0 ∨ C.ctrl = Symp.mk 0 1) {k : ℕ}
+    (hσ : σ.Core k) {c : Fin nf → F2} {v v' : ℕ} (hw : v + v' ≤ k ∨ w ≤ 2 * (v + v') + 1)
+    {h h' : Symp ι F2}
+    (hh : h ∈ C.schedErrors σ c v) (hh' : h' ∈ C.schedErrors σ c v') :
+    (∃ a : F2, hammingNorm (Symp.x (h + h' + a • C.pauli)) ≤ v + v') ∧
+      ∃ a : F2, hammingNorm (Symp.z (h + h' + a • C.pauli)) ≤ v + v' := by
+  by_cases hk : v + v' ≤ k
+  · obtain ⟨a, ha⟩ := C.schedErrors_add σ (hσ.mono hk) hh hh'
+    exact ⟨⟨a, (Symp.hammingNorm_x_le_weight _).trans ha⟩,
+      ⟨a, (Symp.hammingNorm_z_le_weight _).trans ha⟩⟩
+  obtain ⟨φ, hφ, -, he⟩ := C.exists_faults_of_schedErrors_add σ hh hh'
+  obtain ⟨hdx, hdz⟩ := hammingNorm_gateData_le φ
+  have hp : ∀ a : F2, h + h' + a • C.pauli =
+      push C.pos (mask (schedHook σ φ + fun _ => a) C.ctrl + φ.gateData) := fun a => by
+    rw [he, mask_add_left, mask_const, pauli, map_add, map_add, map_add, map_smul]
+    abel
+  simp only [hp]
+  rcases hC with hC | hC
+  · obtain ⟨a, ha⟩ := exists_hammingNorm_add_const_le (schedHook σ φ + Symp.x φ.gateData)
+    refine ⟨⟨a, (hammingNorm_x_push_le _ _).trans ?_⟩, ⟨0, (hammingNorm_z_push_le _ _).trans ?_⟩⟩
+    · rw [hC, x_mask_X, add_right_comm]
+      omega
+    · rw [hC, z_mask_X]
+      omega
+  · obtain ⟨a, ha⟩ := exists_hammingNorm_add_const_le (schedHook σ φ + Symp.z φ.gateData)
+    refine ⟨⟨0, (hammingNorm_x_push_le _ _).trans ?_⟩, ⟨a, (hammingNorm_z_push_le _ _).trans ?_⟩⟩
+    · rw [hC, x_mask_Z]
+      omega
+    · rw [hC, z_mask_Z, add_right_comm]
+      omega
 
 end FlagCircuit
 
@@ -234,21 +341,9 @@ theorem sched_flagShorEC_isFTEC (hV : V ≤ Symp.dual V) {m t : ℕ} (C : ℕ �
       (fun j => (C j).schedErrors σ) t ((t + 1) * (t + 1)) (t + 1)).IsFTEC V t :=
   flagShorEC_isFTEC hV hspan (fun j _ => (C j).schedGadget_isTFlag σ (hσ.of_pred t))
     (flagDistinguishable_of_pairBound hV hd fun j _ _ _ _ _ hh hh' =>
-      let ⟨a, ha⟩ := (C j).schedErrors_add σ hσ hh hh'
+      let ⟨a, ha⟩ := (C j).schedErrors_add σ (hσ.of_pred _) hh hh'
       ⟨a • (C j).pauli, V.smul_mem a (hM j), ha⟩) le_rfl le_rfl
 
 end FTEC
-
-/-! ### Three flags on six gates -/
-
-set_option maxHeartbeats 0 in
--- The kernel runs the check on all fault configurations of at most five locations.
-theorem threeFlagSix_coreN_five : threeFlagSix.coreN 5 = true := by
-  decide +kernel
-
-/-- **Three flags on six gates satisfy the core for five faults**, so the schedule is a `t`-flag
-gadget for every `t` whose flagged errors pair well. -/
-theorem threeFlagSix_core_five : threeFlagSix.Core 5 :=
-  FlagSchedule.core_of_coreN threeFlagSix_coreN_five
 
 end PauliFrame

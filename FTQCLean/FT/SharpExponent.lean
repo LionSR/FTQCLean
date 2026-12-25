@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ThresholdRandom
+import FTQCLean.FT.ThresholdTheorem
 
 /-!
 # The cluster bound with the sharp exponent `⌈d/2⌉`
@@ -12,41 +12,26 @@ The Peierls bound `A (2 λ √p)^d / (1 - 2 λ √p)` of `BadFamily.enumerator_h
 `d/2` in `p`. A half-faulty cluster of size `s ≥ d` has at least `⌈s/2⌉ ≥ ⌈d/2⌉` faults, so the
 exponent is in fact `⌈d/2⌉ = (d + 1)/2`. For odd `d` this is one half more than `d/2`: it matches
 the exponent `(d + 1)/2` of the lower bound for every decoder
-(`MinWeightConverse.le_tvDist_mixedDecodedOutLaw_exclusive`).
+(`Decoder.rounds_le_failProb`).
 
-The clusters of size exactly `d` contribute `A (2 λ)^d p^((d+1)/2)`; those of size at least
-`d + 1` contribute `A (2 λ √p)^(d+1) / (1 - 2 λ √p) ≤ A (2 λ)^(d+1) p^((d+1)/2) / (1 - 2 λ √p)`.
+With `L = 2 λ`, the clusters of size `s` contribute at most `A h s` with `h s = L^s p^⌈s/2⌉`. Since
+`h (s + 2) = L² p · h s`, the sum over `s ≥ d` is at most `A (h d + h (d + 1)) / (1 - L² p)`.
+
+## Main definitions
+
+* `ComposableFT.clusterBound M Δ D p`: this bound for `M` fault mechanisms and `λ = e Δ`.
 
 ## Main results
 
-* `BadFamily.enumerator_halfBad_le_ceil`: the abstract bound
-  `A (2 λ)^d p^((d+1)/2) (1 + 2 λ) / (1 - 2 λ √p)`.
-* `ComposableFT.enumerator_halfBad_connectedClustersGE_le_ceil`: the same for the connected
-  clusters of a graph of degree at most `Δ`, with `λ = e Δ`.
-* `ComposableFT.qicCircuit_decoded_tv_le_random_ceil`: **the threshold bound for random
-  observables with the sharp exponent**.
+* `BadFamily.enumerator_halfBad_le_ceil`: the abstract bound.
+* `ComposableFT.enumerator_halfBad_connectedClustersGE_le_ceil`: the bound for the connected
+  clusters of a graph of degree at most `Δ`.
+* `ComposableFT.clusterBound_le_sqrt`: it is at most `M / (e Δ) (2 e Δ √p)^D / (1 - 2 e Δ √p)`.
 -/
 
-open Finset Matrix FTQCLean.Semantics QuantumCircuit
+open Finset
 
 namespace BadFamily
-
-variable {Ω : Type*}
-
-theorem choose_half_mul_pow_le_two_pow (s : ℕ) {p : ℝ} (hp0 : 0 ≤ p) :
-    (s.choose ((s + 1) / 2) : ℝ) * p ^ ((s + 1) / 2) ≤ 2 ^ s * p ^ ((s + 1) / 2) := by
-  have h : s.choose ((s + 1) / 2) ≤ 2 ^ s := by
-    calc s.choose ((s + 1) / 2)
-        ≤ ∑ k ∈ range (s + 1), s.choose k :=
-          single_le_sum (fun _ _ => Nat.zero_le _) (mem_range.mpr (by omega))
-      _ = 2 ^ s := Nat.sum_range_choose s
-  exact mul_le_mul_of_nonneg_right (by exact_mod_cast h) (pow_nonneg hp0 _)
-
-theorem sqrt_pow_le_pow_half (s : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    Real.sqrt p ^ s ≤ p ^ (s / 2) := by
-  calc Real.sqrt p ^ s ≤ Real.sqrt p ^ (2 * (s / 2)) :=
-        pow_le_pow_of_le_one (Real.sqrt_nonneg p) (Real.sqrt_le_one.mpr hp1) (by omega)
-    _ = p ^ (s / 2) := by rw [pow_mul, Real.sq_sqrt hp0]
 
 theorem pow_half_le_sqrt_pow (s : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     p ^ ((s + 1) / 2) ≤ Real.sqrt p ^ s := by
@@ -55,162 +40,136 @@ theorem pow_half_le_sqrt_pow (s : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     _ ≤ Real.sqrt p ^ s :=
         pow_le_pow_of_le_one (Real.sqrt_nonneg p) (Real.sqrt_le_one.mpr hp1) (by omega)
 
+/-- `∑_{s ≥ d} L^s p^⌈s/2⌉ ≤ (L^d p^⌈d/2⌉ + L^(d+1) p^⌈(d+1)/2⌉) / (1 - L² p)`, for the partial
+sums. -/
+theorem sum_pow_mul_pow_half_le (d n : ℕ) {L p : ℝ} (hL : 0 ≤ L) (hp0 : 0 ≤ p)
+    (hr : L ^ 2 * p < 1) :
+    ∑ j ∈ range (2 * n), L ^ (d + j) * p ^ ((d + j + 1) / 2) ≤
+      (L ^ d * p ^ ((d + 1) / 2) + L ^ (d + 1) * p ^ ((d + 2) / 2)) / (1 - L ^ 2 * p) := by
+  have h : ∑ j ∈ range (2 * n), L ^ (d + j) * p ^ ((d + j + 1) / 2) =
+      (L ^ d * p ^ ((d + 1) / 2) + L ^ (d + 1) * p ^ ((d + 2) / 2)) *
+        ∑ i ∈ range n, (L ^ 2 * p) ^ i := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [show 2 * (n + 1) = 2 * n + 1 + 1 by ring, sum_range_succ, sum_range_succ, ih,
+        sum_range_succ, show (d + 2 * n + 1) / 2 = (d + 1) / 2 + n by omega,
+        show (d + (2 * n + 1) + 1) / 2 = (d + 2) / 2 + n by omega]
+      ring
+  rw [h, le_div_iff₀ (sub_pos.2 hr), mul_assoc, mul_comm (∑ i ∈ range n, _), mul_neg_geom_sum]
+  exact mul_le_of_le_one_right (by positivity) (sub_le_self _ (by positivity))
+
+variable {Ω : Type*}
+
 /-- **The Peierls bound with the sharp exponent `⌈d/2⌉`.** If the clusters of size `s ≥ d` in `𝒞`
-number at most `A λ^s` and `2 λ √p < 1`, then the weight enumerator of the half-faulty clusters is
-at most `A (2 λ)^d p^((d+1)/2) (1 + 2 λ) / (1 - 2 λ √p)`. -/
+number at most `A λ^s` and `L² p < 1` for `L = 2 λ`, then the weight enumerator of the half-faulty
+clusters is at most `A (L^d p^⌈d/2⌉ + L^(d+1) p^⌈(d+1)/2⌉) / (1 - L² p)`. -/
 theorem enumerator_halfBad_le_ceil [DecidableEq Ω] (𝒞 : Finset (Finset Ω))
-    {p A lam : ℝ} {d : ℕ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hA : 0 ≤ A) (hlam : 0 ≤ lam)
-    (hr : 2 * lam * Real.sqrt p < 1)
+    {p A lam : ℝ} {d : ℕ} (hp0 : 0 ≤ p) (hA : 0 ≤ A) (hlam : 0 ≤ lam)
+    (hr : (2 * lam) ^ 2 * p < 1)
     (hcount : ∀ s, d ≤ s → (#(𝒞.filter fun C => C.card = s) : ℝ) ≤ A * lam ^ s)
     (hd : ∀ C ∈ 𝒞, d ≤ C.card) :
     (halfBad 𝒞).enumerator (fun _ => p) ≤
-      A * (2 * lam) ^ d * p ^ ((d + 1) / 2) * (1 + 2 * lam) / (1 - 2 * lam * Real.sqrt p) := by
-  set r := 2 * lam * Real.sqrt p with hrdef
-  have hr0 : 0 ≤ r := by positivity
-  have h1r : 0 < 1 - r := sub_pos.mpr hr
-  set f : Finset Ω → ℝ := fun C => enumerator (C.powersetCard ((C.card + 1) / 2)) (fun _ => p)
-  have hf : ∀ C : Finset Ω, f C = (C.card.choose ((C.card + 1) / 2) : ℝ) *
-      p ^ ((C.card + 1) / 2) := by
-    intro C
-    simp only [f, enumerator]
-    calc ∑ S ∈ C.powersetCard ((C.card + 1) / 2), ∏ _i ∈ S, p
-        = ∑ _S ∈ C.powersetCard ((C.card + 1) / 2), p ^ ((C.card + 1) / 2) :=
-          sum_congr rfl fun S hS => by rw [prod_const, (mem_powersetCard.mp hS).2]
-      _ = _ := by rw [sum_const, card_powersetCard, nsmul_eq_mul]
-  have hstep : (halfBad 𝒞).enumerator (fun _ => p) ≤ ∑ C ∈ 𝒞, f C :=
-    enumerator_biUnion_le 𝒞 (fun C => C.powersetCard ((C.card + 1) / 2)) fun _ => hp0
-  rw [← sum_filter_add_sum_filter_not 𝒞 (fun C => C.card = d)] at hstep
-  -- clusters of size exactly `d`
-  have h1 : ∑ C ∈ 𝒞.filter (fun C => C.card = d), f C ≤
-      A * (2 * lam) ^ d * p ^ ((d + 1) / 2) := by
-    calc ∑ C ∈ 𝒞.filter (fun C => C.card = d), f C
-        ≤ ∑ _C ∈ 𝒞.filter (fun C => C.card = d), (2 : ℝ) ^ d * p ^ ((d + 1) / 2) := by
-          refine sum_le_sum fun C hC => ?_
-          rw [hf, (mem_filter.mp hC).2]
-          exact choose_half_mul_pow_le_two_pow d hp0
-      _ = (#(𝒞.filter fun C => C.card = d) : ℝ) * (2 ^ d * p ^ ((d + 1) / 2)) := by
-          rw [sum_const, nsmul_eq_mul]
-      _ ≤ A * lam ^ d * (2 ^ d * p ^ ((d + 1) / 2)) :=
-          mul_le_mul_of_nonneg_right (hcount d le_rfl) (by positivity)
-      _ = A * (2 * lam) ^ d * p ^ ((d + 1) / 2) := by rw [mul_pow]; ring
-  -- clusters of size at least `d + 1`
-  have h2 : ∑ C ∈ 𝒞.filter (fun C => ¬ C.card = d), f C ≤ A * r ^ (d + 1) / (1 - r) := by
-    have hmul : lam * (2 * Real.sqrt p) = r := by rw [hrdef]; ring
-    rw [← hmul]
-    refine sum_cluster_le_geom _ (mul_nonneg zero_le_two (Real.sqrt_nonneg p)) hA hlam
-      (hmul.symm ▸ hr) ?_ ?_ ?_
-    · intro C _
-      calc f C = (C.card.choose ((C.card + 1) / 2) : ℝ) * p ^ ((C.card + 1) / 2) := hf C
-        _ ≤ 2 ^ C.card * p ^ ((C.card + 1) / 2) := choose_half_mul_pow_le_two_pow C.card hp0
-        _ ≤ 2 ^ C.card * Real.sqrt p ^ C.card :=
-            mul_le_mul_of_nonneg_left (pow_half_le_sqrt_pow C.card hp0 hp1) (by positivity)
-        _ = (2 * Real.sqrt p) ^ C.card := (mul_pow _ _ _).symm
-    · intro s hs
-      refine le_trans ?_ (hcount s (by omega))
-      exact_mod_cast card_le_card fun C hC => by
-        simp only [mem_filter] at hC ⊢; exact ⟨hC.1.1, hC.2⟩
-    · intro C hC
-      have := mem_filter.mp hC
-      have := hd C this.1
-      omega
-  set X := A * (2 * lam) ^ d * p ^ ((d + 1) / 2) with hX
-  have hX0 : 0 ≤ X := by positivity
-  have hY : A * r ^ (d + 1) ≤ X * (2 * lam) := by
-    calc A * r ^ (d + 1) = A * ((2 * lam) ^ (d + 1) * Real.sqrt p ^ (d + 1)) := by
-          rw [hrdef, mul_pow]
-      _ ≤ A * ((2 * lam) ^ (d + 1) * p ^ ((d + 1) / 2)) := by
-          gcongr
-          exact sqrt_pow_le_pow_half (d + 1) hp0 hp1
-      _ = X * (2 * lam) := by rw [hX, pow_succ]; ring
-  calc (halfBad 𝒞).enumerator (fun _ => p) ≤ X + A * r ^ (d + 1) / (1 - r) :=
-        hstep.trans (add_le_add h1 h2)
-    _ ≤ X + X * (2 * lam) / (1 - r) := by gcongr
-    _ ≤ X * (1 + 2 * lam) / (1 - r) := by
-        rw [le_div_iff₀ h1r, add_mul, div_mul_cancel₀ _ h1r.ne']
-        nlinarith
+      A * (((2 * lam) ^ d * p ^ ((d + 1) / 2) + (2 * lam) ^ (d + 1) * p ^ ((d + 2) / 2)) /
+        (1 - (2 * lam) ^ 2 * p)) := by
+  set n := 𝒞.sup card + 1
+  have hsub : 𝒞.image card ⊆ Ico d (d + 2 * n) := fun s hs => by
+    obtain ⟨C, hC, rfl⟩ := mem_image.1 hs
+    have := le_sup (f := card) hC
+    exact mem_Ico.2 ⟨hd C hC, by omega⟩
+  calc (halfBad 𝒞).enumerator (fun _ => p)
+      ≤ ∑ C ∈ 𝒞, enumerator (C.powersetCard ((C.card + 1) / 2)) (fun _ => p) :=
+        enumerator_biUnion_le 𝒞 (fun C => C.powersetCard ((C.card + 1) / 2)) fun _ => hp0
+    _ ≤ ∑ C ∈ 𝒞, 2 ^ C.card * p ^ ((C.card + 1) / 2) := by
+        refine sum_le_sum fun C _ => ?_
+        rw [enumerator, sum_congr rfl fun S hS => by
+          rw [prod_const, (mem_powersetCard.mp hS).2], sum_const, card_powersetCard, nsmul_eq_mul]
+        exact mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.choose_le_two_pow _ _)
+          (pow_nonneg hp0 _)
+    _ = ∑ s ∈ 𝒞.image card, #(𝒞.filter fun C => C.card = s) • (2 ^ s * p ^ ((s + 1) / 2)) :=
+        sum_comp (fun s => (2 : ℝ) ^ s * p ^ ((s + 1) / 2)) card
+    _ ≤ ∑ s ∈ 𝒞.image card, A * ((2 * lam) ^ s * p ^ ((s + 1) / 2)) := by
+        refine sum_le_sum fun s hs => ?_
+        rw [nsmul_eq_mul]
+        refine (mul_le_mul_of_nonneg_right (hcount s (mem_Ico.1 (hsub hs)).1)
+          (by positivity)).trans_eq ?_
+        rw [mul_pow]
+        ring
+    _ ≤ ∑ s ∈ Ico d (d + 2 * n), A * ((2 * lam) ^ s * p ^ ((s + 1) / 2)) :=
+        sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => by positivity
+    _ ≤ _ := by
+        rw [← mul_sum, sum_Ico_eq_sum_range, Nat.add_sub_cancel_left]
+        exact mul_le_mul_of_nonneg_left (sum_pow_mul_pow_half_le d n (by positivity) hp0 hr) hA
 
 end BadFamily
 
 namespace ComposableFT
 
+/-- **The cluster bound** `M / (e Δ) (L^D p^⌈D/2⌉ + L^(D+1) p^⌈(D+1)/2⌉) / (1 - L² p)`, `L = 2 e Δ`,
+on the failure probability of cluster decoding for `M` fault mechanisms, a decoding graph of degree
+at most `Δ` and distance at least `D`, under local-stochastic noise of strength `p`. -/
+noncomputable def clusterBound (M : ℝ) (Δ D : ℕ) (p : ℝ) : ℝ :=
+  M / (Real.exp 1 * Δ) * (((2 * Real.exp 1 * Δ) ^ D * p ^ ((D + 1) / 2) +
+    (2 * Real.exp 1 * Δ) ^ (D + 1) * p ^ ((D + 2) / 2)) / (1 - (2 * Real.exp 1 * Δ) ^ 2 * p))
+
+theorem sq_mul_lt_one {Δ : ℕ} (hΔ1 : 1 ≤ Δ) {p : ℝ}
+    (hp : p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹) : (2 * Real.exp 1 * (Δ : ℝ)) ^ 2 * p < 1 := by
+  have hΔ : (0 : ℝ) < Δ := Nat.cast_pos.2 hΔ1
+  have h := mul_lt_mul_of_pos_left hp (by positivity : 0 < (2 * Real.exp 1 * (Δ : ℝ)) ^ 2)
+  rwa [mul_inv_cancel₀ (by positivity)] at h
+
+theorem clusterBound_mono {M M' : ℝ} (h : M ≤ M') {Δ : ℕ} (hΔ1 : 1 ≤ Δ) (D : ℕ) {p : ℝ}
+    (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹) :
+    clusterBound M Δ D p ≤ clusterBound M' Δ D p := by
+  have h1 := sub_pos.2 (sq_mul_lt_one hΔ1 hp)
+  unfold clusterBound
+  gcongr
+
+/-- The cluster bound is linear in the number of mechanisms. -/
+theorem mul_clusterBound (c M : ℝ) (Δ D : ℕ) (p : ℝ) :
+    c * clusterBound M Δ D p = clusterBound (c * M) Δ D p := by
+  unfold clusterBound
+  ring
+
+/-- The cluster bound is at most `M / (e Δ) (2 e Δ √p)^D / (1 - 2 e Δ √p)`. -/
+theorem clusterBound_le_sqrt {M : ℝ} (hM : 0 ≤ M) {Δ : ℕ} (hΔ1 : 1 ≤ Δ) (D : ℕ) {p : ℝ}
+    (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹) :
+    clusterBound M Δ D p ≤ M / (Real.exp 1 * (Δ : ℝ)) *
+      (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ D / (1 - 2 * Real.exp 1 * (Δ : ℝ) *
+        Real.sqrt p) := by
+  have hr := two_mul_exp_mul_sqrt_lt_one_of_lt_inv_sq hΔ1 hp0 hp
+  have hp1 := le_one_of_two_mul_exp_mul_sqrt_lt_one hΔ1 hr
+  have h2 := sub_pos.2 (sq_mul_lt_one hΔ1 hp)
+  unfold clusterBound
+  set L := 2 * Real.exp 1 * (Δ : ℝ)
+  have hL : 0 ≤ L := by positivity
+  rw [mul_div_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  rw [div_le_div_iff₀ h2 (by linarith)]
+  calc (L ^ D * p ^ ((D + 1) / 2) + L ^ (D + 1) * p ^ ((D + 2) / 2)) * (1 - L * Real.sqrt p)
+      ≤ (L ^ D * Real.sqrt p ^ D + L ^ (D + 1) * Real.sqrt p ^ (D + 1)) *
+          (1 - L * Real.sqrt p) := by
+        gcongr
+        · exact BadFamily.pow_half_le_sqrt_pow D hp0 hp1
+        · exact BadFamily.pow_half_le_sqrt_pow (D + 1) hp0 hp1
+    _ = (L * Real.sqrt p) ^ D * (1 - L ^ 2 * Real.sqrt p ^ 2) := by ring
+    _ = _ := by rw [Real.sq_sqrt hp0]
+
 /-- **The Peierls bound for connected clusters with the sharp exponent.** On a graph of maximum
 degree at most `Δ ≥ 1` (`d ≥ 1`, `0 ≤ p < (2 e Δ)⁻²`), the weight enumerator of the half-faulty
-connected clusters of size at least `d` is at most
-`|V| / (e Δ) · (2 e Δ)^d p^((d+1)/2) (1 + 2 e Δ) / (1 - 2 e Δ √p)`. -/
+connected clusters of size at least `d` is at most `clusterBound |V| Δ d p`. -/
 theorem enumerator_halfBad_connectedClustersGE_le_ceil {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] [DecidablePred G.IsConnectedFinset]
     {Δ d : ℕ} (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd1 : 1 ≤ d)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹) :
     (BadFamily.halfBad (G.connectedClustersGE d)).enumerator (fun _ => p) ≤
-      (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (2 * Real.exp 1 * (Δ : ℝ)) ^ d *
-        p ^ ((d + 1) / 2) * (1 + 2 * Real.exp 1 * (Δ : ℝ)) /
-        (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
-  have hr : 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p < 1 :=
-    two_mul_exp_mul_sqrt_lt_one_of_lt_inv_sq hΔ1 hp0 hp
-  have hp1 : p ≤ 1 := by
-    have hexp1 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
-    have hΔ_ge1 : (1 : ℝ) ≤ (Δ : ℝ) := by exact_mod_cast hΔ1
-    have hcoef : (1 : ℝ) ≤ 2 * Real.exp 1 * (Δ : ℝ) := by nlinarith
-    have hsqrt_le : Real.sqrt p ≤ 1 := by nlinarith [Real.sqrt_nonneg p]
-    have hsq : (Real.sqrt p) ^ 2 ≤ 1 ^ 2 := by nlinarith [Real.sqrt_nonneg p]
-    rwa [Real.sq_sqrt hp0, one_pow] at hsq
-  have hlam_pos : 0 < Real.exp 1 * (Δ : ℝ) := by
-    have : (0 : ℝ) < (Δ : ℝ) := Nat.cast_pos.mpr (by omega)
-    positivity
-  have hcount : ∀ s, d ≤ s →
-      (#((G.connectedClustersGE d).filter fun C => C.card = s) : ℝ) ≤
-        (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (Real.exp 1 * (Δ : ℝ)) ^ s := by
-    intro s hds
-    have hfilt :
-        ((G.connectedClustersGE d).filter fun C => C.card = s) =
-          univ.filter fun C : Finset V => C.card = s ∧ G.IsConnectedFinset C := by
-      ext C
-      simp only [mem_filter, SimpleGraph.mem_connectedClustersGE, mem_univ, true_and]
-      exact ⟨fun ⟨⟨_, hconn⟩, hcard⟩ => ⟨hcard, hconn⟩,
-        fun ⟨hcard, hconn⟩ => ⟨⟨hcard.symm ▸ hds, hconn⟩, hcard⟩⟩
-    rw [hfilt]
-    have hs1 : 1 ≤ s := le_trans hd1 hds
-    have hpow :
-        (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (Real.exp 1 * (Δ : ℝ)) ^ s =
-          (Fintype.card V : ℝ) * (Real.exp 1 * (Δ : ℝ)) ^ (s - 1) := by
-      conv_lhs => rw [← Nat.sub_add_cancel hs1, pow_succ']
-      field_simp [hlam_pos.ne']
-    rw [hpow]
-    exact G.card_connectedFinset_le hΔ s
-  have hmul :
-      2 * (Real.exp 1 * (Δ : ℝ)) * Real.sqrt p = 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p := by
-    ring
-  have h := BadFamily.enumerator_halfBad_le_ceil (G.connectedClustersGE d) hp0 hp1
-    (by positivity) hlam_pos.le (hmul.symm ▸ hr) hcount
+      clusterBound (Fintype.card V) Δ d p := by
+  have hL : 2 * (Real.exp 1 * (Δ : ℝ)) = 2 * Real.exp 1 * Δ := by ring
+  have h := BadFamily.enumerator_halfBad_le_ceil (G.connectedClustersGE d) hp0
+    (A := (Fintype.card V : ℝ) / (Real.exp 1 * Δ)) (by positivity)
+    (by positivity : 0 ≤ Real.exp 1 * (Δ : ℝ)) (by rw [hL]; exact sq_mul_lt_one hΔ1 hp)
+    (fun _ hs => G.card_connectedClustersGE_filter_card_le hΔ hΔ1 hd1 hs)
     (fun C hC => (G.mem_connectedClustersGE.mp hC).1)
-  rw [hmul, show 2 * (Real.exp 1 * (Δ : ℝ)) = 2 * Real.exp 1 * (Δ : ℝ) by ring] at h
-  exact h
-
-variable {Q D O : Type} [Fintype Q] [DecidableEq Q] [Fintype D] [Fintype O] [DecidableEq D]
-  [DecidableEq O]
-
-/-- **The threshold bound for random observables with the sharp exponent.** If the clean
-detectors are at `d₀` with certainty, then under local stochastic noise below threshold every
-cluster-halving decoder outputs the noiseless law of the observables up to
-`|faults| / (e Δ) · (2 e Δ)^d p^((d+1)/2) (1 + 2 e Δ) / (1 - 2 e Δ √p)`. -/
-theorem qicCircuit_decoded_tv_le_random_ceil (c : FlatCircuit Q) (δ : DetectorData c D O)
-    (Λ : FaultModel c) {dec : Decoder (dem c δ Λ)} (hdec : dec.IsClusterHalving)
-    {Δ d : ℕ} (hΔ : ∀ μ, ((dem c δ Λ).adjGraph.neighborFinset μ).card ≤ Δ)
-    (hΔ1 : 1 ≤ Δ) (hd : (dem c δ Λ).DistGE d) (hd1 : 1 ≤ d)
-    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2)
-    (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hπ : IsProbDist (cleanObsLaw c δ ρ d₀))
-    {w : Finset Λ.Mech → ℝ} {p : ℝ}
-    (hw : IsLocalStochastic w (fun _ => p))
-    (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ d₀)) ≤
-      (Fintype.card Λ.Mech : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (2 * Real.exp 1 * (Δ : ℝ)) ^ d *
-        p ^ ((d + 1) / 2) * (1 + 2 * Real.exp 1 * (Δ : ℝ)) /
-        (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
-  let _ := Classical.decPred (dem c δ Λ).adjGraph.IsConnectedFinset
-  have hFT := decodedOutLaw_faultTolerant_random c δ Λ hdec hd ρ d₀ hz
-  exact (hFT.tv_le (fun E => isProbDist_decodedOutLaw_random c δ Λ dec ρ d₀ hz hπ
-    (F2.indicator E)) hπ hw).trans
-    (enumerator_halfBad_connectedClustersGE_le_ceil (dem c δ Λ).adjGraph hΔ hΔ1 hd1 hp0 hp)
+  rwa [hL] at h
 
 end ComposableFT

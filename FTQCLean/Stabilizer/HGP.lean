@@ -96,15 +96,6 @@ end Matrix
 
 /-! ### Helper lemmas for `F2` and Hamming weights -/
 
-private theorem f2_add_eq_zero_iff (a b : F2) : a + b = 0 ↔ a = b := by
-  revert a b; decide
-
-private theorem hammingNorm_sum_elim {α β γ : Type*} [Fintype α] [Fintype β]
-    [Zero γ] [DecidableEq γ] (f : α → γ) (g : β → γ) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
-
 private theorem hammingNorm_prod_ite_left {α β γ : Type*} [Fintype α] [Fintype β]
     [DecidableEq α] [Zero γ] [DecidableEq γ] (a₀ : α) (g : β → γ) :
     hammingNorm (fun p : α × β => if a₀ = p.1 then g p.2 else 0) = hammingNorm g := by
@@ -124,30 +115,6 @@ private theorem hammingNorm_prod_ite_right {α β γ : Type*} [Fintype α] [Fint
   · intro b _ hb
     simp [Ne.symm hb]
   · intro h; exact absurd (Finset.mem_univ b₀) h
-
-private theorem enat_le_of_forall_natCast_le {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a → (d : ℕ∞) ≤ b) : a ≤ b := by
-  cases b with
-  | top => exact le_top
-  | coe n =>
-    cases a with
-    | top =>
-      have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ (n : ℕ∞) := h (n + 1) le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-    | coe m => exact h m le_rfl
-
-private theorem enat_eq_of_forall_natCast_le_iff {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a ↔ (d : ℕ∞) ≤ b) : a = b :=
-  le_antisymm (enat_le_of_forall_natCast_le fun d hd => (h d).1 hd)
-    (enat_le_of_forall_natCast_le fun d hd => (h d).2 hd)
-
-private theorem rank_submatrix_equiv {K m n m' n' : Type*} [Field K] [Finite n] [Finite n']
-    (H : Matrix m n K) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
-    (H.submatrix e₁ e₂).rank = H.rank := by
-  refine le_antisymm (Matrix.rank_submatrix_le H e₁ e₂) ?_
-  have h := Matrix.rank_submatrix_le (H.submatrix e₁ e₂) e₁.symm e₂.symm
-  simp only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] at h
-  exact h
 
 /-! ### Hypergraph product check matrices and CSS orthogonality -/
 
@@ -232,28 +199,14 @@ theorem hgpHZ_eq_submatrix_hgpHX {r₁ n₁ r₂ n₂ : Type*}
     [DecidableEq n₁] [DecidableEq r₂]
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
     hgpHZ H₁ H₂ = (hgpHX H₂ H₁).submatrix Prod.swap (hgpSwapEquiv r₁ n₁ r₂ n₂) := by
-  ext ⟨j₁, i₂⟩ q
-  cases q with
-  | inl p =>
-    obtain ⟨j₁', j₂⟩ := p
-    simp [hgpSwapEquiv]
-  | inr p =>
-    obtain ⟨i₁, i₂'⟩ := p
-    simp [hgpSwapEquiv]
+  ext ⟨j₁, i₂⟩ (⟨j₁', j₂⟩ | ⟨i₁, i₂'⟩) <;> simp [hgpSwapEquiv]
 
 /-- Swapping the two input matrices turns `hgpHZ` into `hgpHX` up to coordinate relabeling. -/
 theorem hgpHX_eq_submatrix_hgpHZ {r₁ n₁ r₂ n₂ : Type*}
     [DecidableEq r₁] [DecidableEq n₂]
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
     hgpHX H₁ H₂ = (hgpHZ H₂ H₁).submatrix Prod.swap (hgpSwapEquiv r₁ n₁ r₂ n₂) := by
-  ext ⟨i₁, j₂⟩ q
-  cases q with
-  | inl p =>
-    obtain ⟨j₁, j₂'⟩ := p
-    simp [hgpSwapEquiv]
-  | inr p =>
-    obtain ⟨i₁', i₂⟩ := p
-    simp [hgpSwapEquiv]
+  ext ⟨i₁, j₂⟩ (⟨j₁, j₂'⟩ | ⟨i₁', i₂⟩) <;> simp [hgpSwapEquiv]
 
 /-- The Tillich–Zémor hypergraph product CSS code built from two binary parity-check matrices
 `H₁` and `H₂` (Tillich–Zémor, Definition 3; Gottesman, Chapter 20). -/
@@ -314,140 +267,43 @@ theorem finrank_ofCheck_hgpHX_transpose {r₁ n₁ r₂ n₂ : Type*}
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
     Module.finrank F2 (LinearCode.ofCheck (hgpHX H₁ H₂)ᵀ) =
       Module.finrank F2 (LinearCode.ofCheck H₁ᵀ) * Module.finrank F2 (LinearCode.ofCheck H₂) := by
-  set V₁ := LinearCode.ofCheck H₁ᵀ
-  set V₂ := LinearCode.ofCheck H₂
-  set W := LinearCode.ofCheck (hgpHX H₁ H₂)ᵀ
-  let b₁ := Module.finBasis F2 V₁
-  let b₂ := Module.finBasis F2 V₂
-  have htoMem : ∀ c : Fin (Module.finrank F2 V₁) × Fin (Module.finrank F2 V₂) → F2,
-      (fun p : r₁ × n₂ => ∑ q, c q * (b₁ q.1 : r₁ → F2) p.1 * (b₂ q.2 : n₂ → F2) p.2) ∈ W := by
-    intro c
-    rw [mem_ofCheck_hgpHX_transpose_iff]
-    constructor
-    · intro j₂
-      have heq : (fun i₁ => ∑ q, c q * (b₁ q.1 : r₁ → F2) i₁ * (b₂ q.2 : n₂ → F2) j₂) =
-          ∑ k₁, (∑ k₂, c (k₁, k₂) * (b₂ k₂ : n₂ → F2) j₂) • (b₁ k₁ : r₁ → F2) := by
-        funext i₁
-        simp only [Fintype.sum_prod_type, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-          Finset.sum_mul]
-        refine Finset.sum_congr rfl fun k₁ _ => Finset.sum_congr rfl fun k₂ _ => ?_
-        ring
-      rw [heq]
-      exact Submodule.sum_mem _ fun k₁ _ => Submodule.smul_mem _ _ (b₁ k₁).property
-    · intro i₁
-      have heq : (fun j₂ => ∑ q, c q * (b₁ q.1 : r₁ → F2) i₁ * (b₂ q.2 : n₂ → F2) j₂) =
-          ∑ k₂, (∑ k₁, c (k₁, k₂) * (b₁ k₁ : r₁ → F2) i₁) • (b₂ k₂ : n₂ → F2) := by
-        funext j₂
-        simp only [Fintype.sum_prod_type_right, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-          Finset.sum_mul]
-      rw [heq]
-      exact Submodule.sum_mem _ fun k₂ _ => Submodule.smul_mem _ _ (b₂ k₂).property
-  have hcolRowMem : ∀ (u : W) (k₁ : Fin (Module.finrank F2 V₁)),
-      (fun j₂ : n₂ => b₁.equivFun ⟨fun i₁ => u.val (i₁, j₂),
-        (mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property |>.1 j₂⟩ k₁) ∈ V₂ := by
-    intro u k₁
-    rw [LinearCode.mem_ofCheck]
-    ext i₂
-    simp only [Matrix.mulVec, dotProduct, Pi.zero_apply]
-    have hlin : ∑ j₂ : n₂, H₂ i₂ j₂ * b₁.equivFun ⟨fun i₁ => u.val (i₁, j₂),
-        ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂⟩ k₁ =
-        b₁.equivFun (∑ j₂ : n₂, H₂ i₂ j₂ • (⟨fun i₁ => u.val (i₁, j₂),
-          ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂⟩ : V₁)) k₁ := by
-      rw [map_sum, Finset.sum_apply]
-      refine Finset.sum_congr rfl fun j₂ _ => ?_
-      rw [map_smul, Pi.smul_apply, smul_eq_mul]
-    rw [hlin]
-    have hzero : (∑ j₂ : n₂, H₂ i₂ j₂ • (⟨fun i₁ => u.val (i₁, j₂),
-        ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂⟩ : V₁)) = 0 := by
-      apply Subtype.ext
+  -- expand the rows of a matrix in the kernel in a basis `b` of `ker H₂`: the coefficients of each
+  -- basis vector form an element of `ker H₁ᵀ`
+  let b := Module.finBasis F2 (LinearCode.ofCheck H₂)
+  let φ : (Fin (Module.finrank F2 (LinearCode.ofCheck H₂)) → LinearCode.ofCheck H₁ᵀ) →ₗ[F2]
+      (r₁ × n₂ → F2) :=
+    { toFun := fun c p => (∑ k, (c k : r₁ → F2) p.1 • b k : LinearCode.ofCheck H₂).val p.2
+      map_add' := fun c c' => by funext p; simp [add_mul, Finset.sum_add_distrib]
+      map_smul' := fun a c => by funext p; simp [Finset.mul_sum, mul_assoc] }
+  have hφ : Function.Injective φ := by
+    intro c c' h
+    funext k
+    refine Subtype.ext (funext fun i₁ => ?_)
+    refine congrFun (b.equivFun.symm.injective (a₁ := fun k => (c k : r₁ → F2) i₁)
+      (a₂ := fun k => (c' k : r₁ → F2) i₁) ?_) k
+    rw [b.equivFun_symm_apply, b.equivFun_symm_apply]
+    exact Subtype.ext (funext fun j₂ => congrFun h (i₁, j₂))
+  have hrange : LinearMap.range φ = LinearCode.ofCheck (hgpHX H₁ H₂)ᵀ := by
+    refine le_antisymm ?_ fun u hu => ?_
+    · rintro _ ⟨c, rfl⟩
+      refine (mem_ofCheck_hgpHX_transpose_iff H₁ H₂ _).2 ⟨fun j₂ => ?_, fun i₁ =>
+        (∑ k, (c k : r₁ → F2) i₁ • b k : LinearCode.ofCheck H₂).property⟩
+      convert Submodule.sum_mem _ fun k (_ : k ∈ Finset.univ) =>
+        Submodule.smul_mem _ ((b k : n₂ → F2) j₂) (c k).property using 1
       funext i₁
-      have h2 := congrFun (LinearCode.mem_ofCheck.1
-        (((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).2 i₁)) i₂
-      simpa [Matrix.mulVec, dotProduct, Submodule.coe_sum, Finset.sum_apply] using h2
-    rw [hzero, map_zero, Pi.zero_apply]
-  let e : (Fin (Module.finrank F2 V₁) × Fin (Module.finrank F2 V₂) → F2) ≃ₗ[F2] W :=
-    { toFun := fun c =>
-        ⟨fun p => ∑ q, c q * (b₁ q.1 : r₁ → F2) p.1 * (b₂ q.2 : n₂ → F2) p.2, htoMem c⟩
-      map_add' := fun c c' => by
-        apply Subtype.ext; funext p
-        simp [add_mul, Finset.sum_add_distrib]
-      map_smul' := fun a c => by
-        apply Subtype.ext; funext p
-        simp [Finset.mul_sum, mul_assoc]
-      invFun := fun u q =>
-        b₂.equivFun ⟨fun j₂ => b₁.equivFun ⟨fun i₁ => u.val (i₁, j₂),
-          ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂⟩ q.1,
-          hcolRowMem u q.1⟩ q.2
-      left_inv := fun c => by
-        funext ⟨k₁, k₂⟩
-        have hv : ∀ j₂ : n₂,
-            (⟨fun i₁ => ∑ q, c q * (b₁ q.1 : r₁ → F2) i₁ * (b₂ q.2 : n₂ → F2) j₂,
-              ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ _).1 (htoMem c)).1 j₂⟩ : V₁) =
-            ∑ i, (∑ j, c (i, j) * (b₂ j : n₂ → F2) j₂) • b₁ i := by
-          intro j₂
-          apply Subtype.ext; funext i₁
-          simp only [Fintype.sum_prod_type, Submodule.coe_sum, Finset.sum_apply,
-            SetLike.val_smul, Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
-          refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-          ring
-        have hstep1 : ∀ j₂ : n₂,
-            b₁.equivFun ⟨fun i₁ => ∑ q, c q * (b₁ q.1 : r₁ → F2) i₁ * (b₂ q.2 : n₂ → F2) j₂,
-              ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ _).1 (htoMem c)).1 j₂⟩ k₁ =
-            ∑ j, c (k₁, j) * (b₂ j : n₂ → F2) j₂ := by
-          intro j₂
-          rw [hv j₂, map_sum, Finset.sum_apply]
-          rw [Finset.sum_eq_single k₁]
-          · simp
-          · intro i _ hi
-            simp [hi]
-          · intro hmem; exact absurd (Finset.mem_univ k₁) hmem
-        have hv2 : (⟨fun j₂ => b₁.equivFun
-              ⟨fun i₁ => ∑ q, c q * (b₁ q.1 : r₁ → F2) i₁ * (b₂ q.2 : n₂ → F2) j₂,
-                ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ _).1 (htoMem c)).1 j₂⟩ k₁,
-              hcolRowMem ⟨_, htoMem c⟩ k₁⟩ : V₂) =
-            ∑ j, c (k₁, j) • b₂ j := by
-          apply Subtype.ext; funext j₂
-          dsimp only
-          rw [hstep1 j₂]
-          simp [Finset.sum_apply]
-        dsimp only
-        rw [hv2, map_sum, Finset.sum_apply]
-        rw [Finset.sum_eq_single k₂]
-        · simp
-        · intro j _ hj
-          simp [hj]
-        · intro hmem; exact absurd (Finset.mem_univ k₂) hmem
-      right_inv := fun u => by
-        apply Subtype.ext
-        funext ⟨i₁, j₂⟩
-        dsimp only
-        rw [Fintype.sum_prod_type]
-        have hinner : ∀ k₁, ∑ k₂,
-            b₂.equivFun ⟨fun j₂' => b₁.equivFun ⟨fun i₁' => u.val (i₁', j₂'),
-              ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂'⟩ k₁,
-              hcolRowMem u k₁⟩ k₂ * (b₁ k₁ : r₁ → F2) i₁ * (b₂ k₂ : n₂ → F2) j₂ =
-            (b₁ k₁ : r₁ → F2) i₁ * b₁.equivFun ⟨fun i₁' => u.val (i₁', j₂),
-              ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂⟩ k₁ := by
-          intro k₁
-          have hsum := congrFun (congrArg Subtype.val
-            (b₂.sum_equivFun ⟨fun j₂' => b₁.equivFun ⟨fun i₁' => u.val (i₁', j₂'),
-              ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂'⟩ k₁,
-              hcolRowMem u k₁⟩)) j₂
-          simp only [Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply,
-            smul_eq_mul] at hsum
-          rw [← hsum, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun k₂ _ => ?_
-          ring
-        simp_rw [hinner]
-        have hsum1 := congrFun (congrArg Subtype.val
-          (b₁.sum_equivFun ⟨fun i₁' => u.val (i₁', j₂),
-            ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂⟩)) i₁
-        simp only [Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply,
-          smul_eq_mul] at hsum1
-        rw [← hsum1]
-        exact Finset.sum_congr rfl fun k₁ _ => mul_comm _ _ }
-  rw [← e.finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_prod, Fintype.card_fin,
-    Fintype.card_fin]
+      simp [φ, mul_comm]
+    · obtain ⟨hcol, hrow⟩ := (mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u).1 hu
+      refine ⟨fun k => ⟨fun i₁ => b.equivFun ⟨_, hrow i₁⟩ k, funext fun j₁ => ?_⟩, ?_⟩
+      · have h0 : ∑ i₁, H₁ i₁ j₁ • (⟨_, hrow i₁⟩ : LinearCode.ofCheck H₂) = 0 :=
+          Subtype.ext (funext fun j₂ => by
+            simpa using (show ∑ i₁, H₁ i₁ j₁ * u (i₁, j₂) = 0 from congrFun (hcol j₂) j₁))
+        change ∑ i₁, H₁ i₁ j₁ * b.equivFun ⟨_, hrow i₁⟩ k = 0
+        simpa only [map_sum, map_smul, map_zero, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+          Pi.zero_apply] using congrFun (congrArg b.equivFun h0) k
+      · funext p
+        exact congrFun (congrArg Subtype.val (b.sum_equivFun ⟨_, hrow p.1⟩)) p.2
+  rw [← hrange, LinearMap.finrank_range_of_inj hφ, Module.finrank_pi_fintype, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_comm]
 
 /-- Exact rank relation for `hgpHX H₁ H₂`:
 `finrank (ker H₁ᵀ) * finrank (ker H₂) + rank (hgpHX H₁ H₂) = |r₁| * |n₂|`. -/
@@ -475,7 +331,7 @@ theorem finrank_mul_add_rank_hgpHZ {r₁ n₁ r₂ n₂ : Type*}
   have := Fintype.ofFinite n₂
   have hrank : (hgpHZ H₁ H₂).rank = (hgpHX H₂ H₁).rank := by
     rw [hgpHZ_eq_submatrix_hgpHX]
-    exact rank_submatrix_equiv (hgpHX H₂ H₁) (Equiv.prodComm n₁ r₂) (hgpSwapEquiv r₁ n₁ r₂ n₂)
+    exact Matrix.rank_submatrix (hgpHX H₂ H₁) (Equiv.prodComm n₁ r₂) (hgpSwapEquiv r₁ n₁ r₂ n₂)
   rw [hrank]
   have h := finrank_mul_add_rank_hgpHX H₂ H₁
   rw [mul_comm (Module.finrank F2 (LinearCode.ofCheck H₂ᵀ)), mul_comm (Fintype.card r₂)] at h
@@ -647,6 +503,27 @@ theorem colWeightLe_hgpHZ {r₁ n₁ r₂ n₂ : Type*}
 
 /-! ### Distance bounds for hypergraph product codes (Tillich–Zémor Theorem 15) -/
 
+private theorem hgpHZ_mulVec_apply {r₁ n₁ r₂ n₂ : Type*}
+    [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
+    [DecidableEq n₁] [DecidableEq r₂]
+    (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2)
+    (v : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) (j₁ : n₁) (i₂ : r₂) :
+    (hgpHZ H₁ H₂ *ᵥ v) (j₁, i₂) =
+      (Matrix.of (fun j₁ j₂ => v (Sum.inl (j₁, j₂))) * H₂ᵀ) j₁ i₂ +
+        (H₁ᵀ * Matrix.of (fun i₁ i₂ => v (Sum.inr (i₁, i₂)))) j₁ i₂ := by
+  simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
+    hgpHZ_apply_inl, hgpHZ_apply_inr, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
+  congr 1
+  · rw [Finset.sum_eq_single j₁]
+    · simp [mul_comm]
+    · exact fun j₁' _ hj₁' => Finset.sum_eq_zero fun j₂ _ => by simp [Ne.symm hj₁']
+    · exact fun hm => absurd (Finset.mem_univ j₁) hm
+  · refine Finset.sum_congr rfl fun i₁ _ => ?_
+    rw [Finset.sum_eq_single i₂]
+    · simp
+    · exact fun i₂' _ hi₂' => by simp [Ne.symm hi₂']
+    · exact fun hm => absurd (Finset.mem_univ i₂) hm
+
 private theorem hgpHZ_mulVec_eq_zero_iff {r₁ n₁ r₂ n₂ : Type*}
     [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
     [DecidableEq n₁] [DecidableEq r₂]
@@ -655,54 +532,8 @@ private theorem hgpHZ_mulVec_eq_zero_iff {r₁ n₁ r₂ n₂ : Type*}
     hgpHZ H₁ H₂ *ᵥ v = 0 ↔
       Matrix.of (fun j₁ j₂ => v (Sum.inl (j₁, j₂))) * H₂ᵀ =
         H₁ᵀ * Matrix.of (fun i₁ i₂ => v (Sum.inr (i₁, i₂))) := by
-  constructor
-  · intro hv
-    ext j₁ i₂
-    have h := congrFun hv (j₁, i₂)
-    simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
-      hgpHZ_apply_inl, hgpHZ_apply_inr, Pi.zero_apply] at h
-    have hL : ∑ j₁' : n₁, ∑ j₂ : n₂,
-        (if j₁ = j₁' then H₂ i₂ j₂ else 0) * v (Sum.inl (j₁', j₂)) =
-        (Matrix.of (fun j₁ j₂ => v (Sum.inl (j₁, j₂))) * H₂ᵀ) j₁ i₂ := by
-      rw [Finset.sum_eq_single j₁]
-      · simp [Matrix.mul_apply, mul_comm]
-      · intro j₁' _ hj₁'
-        exact Finset.sum_eq_zero fun j₂ _ => by simp [Ne.symm hj₁']
-      · intro hm; exact absurd (Finset.mem_univ j₁) hm
-    have hR : ∑ i₁ : r₁, ∑ i₂' : r₂,
-        (if i₂ = i₂' then H₁ i₁ j₁ else 0) * v (Sum.inr (i₁, i₂')) =
-        (H₁ᵀ * Matrix.of (fun i₁ i₂ => v (Sum.inr (i₁, i₂)))) j₁ i₂ := by
-      simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
-      refine Finset.sum_congr rfl fun i₁ _ => ?_
-      rw [Finset.sum_eq_single i₂]
-      · simp
-      · intro i₂' _ hi₂'; simp [Ne.symm hi₂']
-      · intro hm; exact absurd (Finset.mem_univ i₂) hm
-    rw [hL, hR] at h
-    exact (f2_add_eq_zero_iff _ _).1 h
-  · intro heq
-    funext ⟨j₁, i₂⟩
-    have h := congrFun (congrFun heq j₁) i₂
-    simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
-      hgpHZ_apply_inl, hgpHZ_apply_inr, Pi.zero_apply]
-    have hL : ∑ j₁' : n₁, ∑ j₂ : n₂,
-        (if j₁ = j₁' then H₂ i₂ j₂ else 0) * v (Sum.inl (j₁', j₂)) =
-        (Matrix.of (fun j₁ j₂ => v (Sum.inl (j₁, j₂))) * H₂ᵀ) j₁ i₂ := by
-      rw [Finset.sum_eq_single j₁]
-      · simp [Matrix.mul_apply, mul_comm]
-      · intro j₁' _ hj₁'
-        exact Finset.sum_eq_zero fun j₂ _ => by simp [Ne.symm hj₁']
-      · intro hm; exact absurd (Finset.mem_univ j₁) hm
-    have hR : ∑ i₁ : r₁, ∑ i₂' : r₂,
-        (if i₂ = i₂' then H₁ i₁ j₁ else 0) * v (Sum.inr (i₁, i₂')) =
-        (H₁ᵀ * Matrix.of (fun i₁ i₂ => v (Sum.inr (i₁, i₂)))) j₁ i₂ := by
-      simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
-      refine Finset.sum_congr rfl fun i₁ _ => ?_
-      rw [Finset.sum_eq_single i₂]
-      · simp
-      · intro i₂' _ hi₂'; simp [Ne.symm hi₂']
-      · intro hm; exact absurd (Finset.mem_univ i₂) hm
-    rw [hL, hR, h, F2.add_self]
+  simp only [funext_iff, Prod.forall, hgpHZ_mulVec_apply, Pi.zero_apply, CharTwo.add_eq_zero,
+    ← Matrix.ext_iff]
 
 private theorem vecMul_hgpHX_eq_iff {r₁ n₁ r₂ n₂ : Type*}
     [Fintype r₁] [Fintype n₂] [DecidableEq r₁] [DecidableEq n₂]
@@ -752,61 +583,10 @@ theorem CSSCode.zDistGE_hgp_iff {r₁ n₁ r₂ n₂ : Type*}
     [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) (d : ℕ) :
     (CSSCode.hgp H₁ H₂).ZDistGE d ↔ (CSSCode.hgp H₂ H₁).XDistGE d := by
-  let e := hgpSwapEquiv r₁ n₁ r₂ n₂
-  have hmul : ∀ z : (n₁ × n₂) ⊕ (r₁ × r₂) → F2,
-      hgpHX H₁ H₂ *ᵥ z = 0 ↔ hgpHZ H₂ H₁ *ᵥ (z ∘ e.symm) = 0 := by
-    intro z
-    have hcomp : ∀ p : r₁ × n₂, (hgpHX H₁ H₂ *ᵥ z) p = (hgpHZ H₂ H₁ *ᵥ (z ∘ e.symm)) p.swap := by
-      intro p
-      simp only [Matrix.mulVec, dotProduct, hgpHX_eq_submatrix_hgpHZ, Matrix.submatrix_apply]
-      exact Fintype.sum_equiv e _ _ fun q => by simp [e]
-    constructor
-    · intro hz
-      funext ⟨j₂, i₁⟩
-      simpa using (hcomp (i₁, j₂)).symm.trans (congrFun hz (i₁, j₂))
-    · intro hz
-      funext p
-      exact (hcomp p).trans (congrFun hz p.swap)
-  have hgen : ∀ z : (n₁ × n₂) ⊕ (r₁ × r₂) → F2,
-      z ∈ LinearCode.ofGenerator (hgpHZ H₁ H₂) ↔
-        z ∘ e.symm ∈ LinearCode.ofGenerator (hgpHX H₂ H₁) := by
-    intro z
-    simp only [LinearCode.mem_ofGenerator]
-    constructor
-    · rintro ⟨c, hc⟩
-      refine ⟨c ∘ Prod.swap, ?_⟩
-      funext q'
-      have h := congrFun hc (e.symm q')
-      simp only [Matrix.vecMul, dotProduct, hgpHZ_eq_submatrix_hgpHX, Matrix.submatrix_apply,
-        Function.comp_apply] at h ⊢
-      rw [← h]
-      exact (Fintype.sum_equiv (Equiv.prodComm n₁ r₂)
-        (fun p => c p * hgpHX H₂ H₁ p.swap (e (e.symm q')))
-        (fun p => c p.swap * hgpHX H₂ H₁ p q')
-        (fun p => by simp)).symm
-    · rintro ⟨c, hc⟩
-      refine ⟨c ∘ Prod.swap, ?_⟩
-      funext q
-      have h := congrFun hc (e q)
-      simp only [Matrix.vecMul, dotProduct, hgpHZ_eq_submatrix_hgpHX, Matrix.submatrix_apply,
-        Function.comp_apply] at h ⊢
-      rw [e.symm_apply_apply] at h
-      rw [← h]
-      exact Fintype.sum_equiv (Equiv.prodComm n₁ r₂)
-        (fun p => c p.swap * hgpHX H₂ H₁ p.swap (e q))
-        (fun p => c p * hgpHX H₂ H₁ p (e q))
-        (fun p => by simp)
-  simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff, CSSCode.xDistGE_ofCheck_iff]
-  constructor
-  · intro h z hz hw
-    have hz' : hgpHX H₁ H₂ *ᵥ (z ∘ e) = 0 :=
-      (hmul (z ∘ e)).2 (by simpa [Function.comp_assoc] using hz)
-    have hw' : hammingNorm (z ∘ e) < d := by rwa [hammingNorm_comp_equiv]
-    have hmem := (hgen (z ∘ e)).1 (h (z ∘ e) hz' hw')
-    simpa [Function.comp_assoc] using hmem
-  · intro h z hz hw
-    have hw' : hammingNorm (z ∘ e.symm) < d := by rwa [hammingNorm_comp_equiv]
-    exact (hgen z).2 (h (z ∘ e.symm) ((hmul z).1 hz) hw')
+  rw [CSSCode.hgp, CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff, CSSCode.xDistGE_ofCheck_iff,
+    hgpHX_eq_submatrix_hgpHZ H₁, hgpHZ_eq_submatrix_hgpHX H₁]
+  exact CSSCode.forall_mem_ofGenerator_submatrix_iff _ _ (Equiv.prodComm r₁ n₂)
+    (Equiv.prodComm n₁ r₂) (hgpSwapEquiv r₁ n₁ r₂ n₂) d
 
 /-- The `Z`-distance of `CSSCode.hgp H₁ H₂` equals the `X`-distance of `CSSCode.hgp H₂ H₁`. -/
 theorem CSSCode.zDistance_hgp_eq_xDistance_swap {r₁ n₁ r₂ n₂ : Type*}
@@ -814,8 +594,71 @@ theorem CSSCode.zDistance_hgp_eq_xDistance_swap {r₁ n₁ r₂ n₂ : Type*}
     [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
     (CSSCode.hgp H₁ H₂).zDistance = (CSSCode.hgp H₂ H₁).xDistance := by
-  refine enat_eq_of_forall_natCast_le_iff fun d => ?_
+  refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
   rw [CSSCode.le_zDistance_iff, CSSCode.le_xDistance_iff, CSSCode.zDistGE_hgp_iff]
+
+/-- If the columns of `A` lie in the range of `M`, the rows of `B` in the row space of `N`, and
+`A * N = M * B`, then one matrix `W` has `M * W = A` and `W * N = B`. -/
+private theorem exists_mul_eq_and_mul_eq {K l m n o : Type*} [Field K] [Finite l] [Fintype m]
+    [Fintype n] {M : Matrix l m K} {N : Matrix n o K}
+    (U V : Matrix m n K) (h : M * U * N = M * (V * N)) :
+    ∃ W, M * W = M * U ∧ W * N = V * N := by
+  classical
+  have := Fintype.ofFinite l
+  -- `G` is a generalized inverse of `M`
+  obtain ⟨G, hG⟩ : ∃ G : Matrix m l K, M * G * M = M := by
+    obtain ⟨g, hg⟩ := M.mulVecLin.rangeRestrict.exists_rightInverse_of_surjective
+      (LinearMap.range_rangeRestrict _)
+    obtain ⟨g', hg'⟩ := g.exists_extend
+    refine ⟨LinearMap.toMatrix' g', Matrix.mulVecLin_injective (LinearMap.ext fun x => ?_)⟩
+    have h1 := congrArg Subtype.val (LinearMap.congr_fun hg (M.mulVecLin.rangeRestrict x))
+    have h2 := LinearMap.congr_fun hg' (M.mulVecLin.rangeRestrict x)
+    simp only [mulVecLin_mul, LinearMap.mulVecLin_toMatrix', LinearMap.comp_apply] at h1 h2 ⊢
+    exact (congrArg M.mulVecLin h2).trans h1
+  refine ⟨U + (1 - G * M) * (V - U), ?_, ?_⟩
+  · have h0 : M * (1 - G * M) = 0 := by
+      rw [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hG, sub_self]
+    rw [Matrix.mul_add, ← Matrix.mul_assoc, h0, Matrix.zero_mul, add_zero]
+  · have h0 : M * ((V - U) * N) = 0 := by
+      rw [Matrix.sub_mul, Matrix.mul_sub, ← h, Matrix.mul_assoc, sub_self]
+    rw [Matrix.add_mul, Matrix.mul_assoc, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc G, h0,
+      Matrix.mul_zero, sub_zero, Matrix.sub_mul, add_sub_cancel]
+
+/-- Let `A * H₂ᵀ = H₁ᵀ * B`. If `A` has fewer nonzero entries than the minimum distance of
+`ker H₂`, then the columns of `A` lie in the row space of `H₁`: a combination `x ᵥ* A` with
+`H₁ᵀ`-syndrome zero is a codeword of `ker H₂` of too small weight. -/
+private theorem exists_transpose_mul_eq {r₁ n₁ r₂ n₂ : Type*}
+    [Fintype r₁] [Fintype n₁] [Fintype n₂] [Finite r₂]
+    {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {A : Matrix n₁ n₂ F2}
+    {B : Matrix r₁ r₂ F2} (hAB : A * H₂ᵀ = H₁ᵀ * B) {d : ℕ}
+    (hd : (d : ℕ∞) ≤ ClassicalCode.minDist (LinearCode.ofCheck H₂ : Set (n₂ → F2)))
+    (hA : hammingNorm (fun p : n₁ × n₂ => A p.1 p.2) < d) :
+    ∃ U : Matrix r₁ n₂ F2, H₁ᵀ * U = A := by
+  classical
+  have := Fintype.ofFinite r₂
+  have hcol : ∀ j₂, ∃ u : r₁ → F2, u ᵥ* H₁ = A.col j₂ := by
+    intro j₂
+    rw [← LinearCode.mem_ofGenerator, ← LinearCode.dual_ofCheck, LinearCode.mem_dual]
+    intro x hx
+    have hker : x ᵥ* A ∈ LinearCode.ofCheck H₂ := by
+      rw [LinearCode.mem_ofCheck, ← vecMul_transpose, vecMul_vecMul, hAB, ← vecMul_vecMul,
+        vecMul_transpose, LinearCode.mem_ofCheck.1 hx, zero_vecMul]
+    have hlt : hammingNorm (x ᵥ* A) < d := by
+      refine lt_of_le_of_lt (le_trans (hammingNorm_le_card_of_forall_notMem
+        (S := {p : n₁ × n₂ | A p.1 p.2 ≠ 0}.toFinset.image Prod.snd) fun j hj => ?_)
+        Finset.card_image_le) (by simpa [hammingNorm] using hA)
+      refine Finset.sum_eq_zero fun i _ => ?_
+      have h0 : A i j = 0 := by
+        by_contra hne
+        exact hj (Finset.mem_image.2 ⟨(i, j), by simpa using hne, rfl⟩)
+      exact mul_eq_zero_of_right _ h0
+    by_contra hne
+    exact absurd ((LinearCode.natCast_le_minDist_iff _).1 hd _ hker
+      fun h => hne (congrFun h j₂)) (not_le.2 hlt)
+  choose u hu using hcol
+  refine ⟨Matrix.of fun i₁ j₂ => u j₂ i₁, ?_⟩
+  ext j₁ j₂
+  simpa [Matrix.mul_apply, Matrix.vecMul, dotProduct, mul_comm] using congrFun (hu j₂) j₁
 
 /-- **Tillich–Zémor `X`-distance lower bound:** `min (d(ker H₂), d(ker H₁ᵀ)) ≤ xDistance`. -/
 theorem CSSCode.min_minDist_le_xDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
@@ -825,152 +668,28 @@ theorem CSSCode.min_minDist_le_xDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
     min (ClassicalCode.minDist (LinearCode.ofCheck H₂ : Set (n₂ → F2)))
       (ClassicalCode.minDist (LinearCode.ofCheck H₁ᵀ : Set (r₁ → F2))) ≤
       (CSSCode.hgp H₁ H₂).xDistance := by
-  refine enat_le_of_forall_natCast_le fun d hd => ?_
+  refine ENat.forall_natCast_le_iff_le.1 fun d hd => ?_
   obtain ⟨hd₂, hd₁t⟩ := le_min_iff.1 hd
   rw [CSSCode.le_xDistance_iff, CSSCode.hgp, CSSCode.xDistGE_ofCheck_iff]
   intro v hv hw
   set A : Matrix n₁ n₂ F2 := Matrix.of fun j₁ j₂ => v (Sum.inl (j₁, j₂))
   set B : Matrix r₁ r₂ F2 := Matrix.of fun i₁ i₂ => v (Sum.inr (i₁, i₂))
   have hAB : A * H₂ᵀ = H₁ᵀ * B := (hgpHZ_mulVec_eq_zero_iff H₁ H₂ v).1 hv
-  have hwA : (Finset.univ.filter fun p : n₁ × n₂ => A p.1 p.2 ≠ 0).card < d := by
-    have hle : (Finset.univ.filter fun p : n₁ × n₂ => A p.1 p.2 ≠ 0).card ≤ hammingNorm v := by
-      have hv' : v = Sum.elim (fun p : n₁ × n₂ => A p.1 p.2) (fun p : r₁ × r₂ => B p.1 p.2) := by
-        funext q; cases q <;> rfl
-      rw [hv', hammingNorm_sum_elim]
-      exact Nat.le_add_right _ _
-    exact lt_of_le_of_lt hle hw
-  have hwB : (Finset.univ.filter fun p : r₁ × r₂ => B p.1 p.2 ≠ 0).card < d := by
-    have hle : (Finset.univ.filter fun p : r₁ × r₂ => B p.1 p.2 ≠ 0).card ≤ hammingNorm v := by
-      have hv' : v = Sum.elim (fun p : n₁ × n₂ => A p.1 p.2) (fun p : r₁ × r₂ => B p.1 p.2) := by
-        funext q; cases q <;> rfl
-      rw [hv', hammingNorm_sum_elim]
-      exact Nat.le_add_left _ _
-    exact lt_of_le_of_lt hle hw
-  -- Step 1: every column of `A` lies in `ofGenerator H₁`, so `A = H₁ᵀ * U`.
-  have hAcol : ∀ j₂ : n₂, A.col j₂ ∈ LinearCode.ofGenerator H₁ := by
-    intro j₂
-    rw [← LinearCode.dual_ofCheck, LinearCode.mem_dual]
-    intro x hx
-    set w : n₂ → F2 := x ᵥ* A
-    have hw_ker : w ∈ LinearCode.ofCheck H₂ := by
-      rw [LinearCode.mem_ofCheck]
-      ext i₂
-      have h1 : (H₂ *ᵥ w) i₂ = (x ᵥ* (A * H₂ᵀ)) i₂ := by
-        simp only [w, Matrix.mulVec, Matrix.vecMul, dotProduct, Matrix.mul_apply,
-          Matrix.transpose_apply, Finset.mul_sum]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun j₁ _ => Finset.sum_congr rfl fun j₂' _ => ?_
-        ring
-      rw [h1, hAB, ← Matrix.vecMul_vecMul]
-      have hx' : x ᵥ* H₁ᵀ = 0 := by
-        ext i₁
-        have h := congrFun (LinearCode.mem_ofCheck.1 hx) i₁
-        simpa [Matrix.vecMul, Matrix.mulVec, dotProduct, mul_comm] using h
-      rw [hx', Matrix.zero_vecMul, Pi.zero_apply]
-    have hw_lt : hammingNorm w < d := by
-      set SA := Finset.univ.filter fun p : n₁ × n₂ => A p.1 p.2 ≠ 0
-      have hle1 : hammingNorm w ≤ (SA.image Prod.snd).card := by
-        refine hammingNorm_le_card_of_forall_notMem fun j₂' hj₂' => ?_
-        simp only [w, Matrix.vecMul, dotProduct]
-        refine Finset.sum_eq_zero fun j₁ _ => ?_
-        have h0 : A j₁ j₂' = 0 := by
-          by_contra hne
-          exact hj₂' (Finset.mem_image.2 ⟨(j₁, j₂'), Finset.mem_filter.2 ⟨Finset.mem_univ _, hne⟩,
-            rfl⟩)
-        rw [h0, mul_zero]
-      exact lt_of_le_of_lt (hle1.trans Finset.card_image_le) hwA
-    have hw0 : w = 0 := by
-      by_contra hne
-      have := (LinearCode.natCast_le_minDist_iff _).1 hd₂ w hw_ker hne
-      omega
-    exact congrFun hw0 j₂
-  have hU_ex : ∀ j₂ : n₂, ∃ u : r₁ → F2, u ᵥ* H₁ = A.col j₂ := fun j₂ =>
-    LinearCode.mem_ofGenerator.1 (hAcol j₂)
-  choose u hu using hU_ex
-  let U : Matrix r₁ n₂ F2 := Matrix.of fun i₁ j₂ => u j₂ i₁
-  have hHU : H₁ᵀ * U = A := by
-    ext j₁ j₂
-    have h := congrFun (hu j₂) j₁
-    simpa [U, Matrix.mul_apply, Matrix.vecMul, dotProduct, mul_comm] using h
-  -- Step 2: every row of `B` lies in `ofGenerator H₂ᵀ`, so `B = V * H₂ᵀ`.
-  have hBrow : ∀ i₁ : r₁, B.row i₁ ∈ LinearCode.ofGenerator H₂ᵀ := by
-    intro i₁
-    rw [← LinearCode.dual_ofCheck, LinearCode.mem_dual]
-    intro y hy
-    set z : r₁ → F2 := B *ᵥ y
-    have hz_ker : z ∈ LinearCode.ofCheck H₁ᵀ := by
-      rw [LinearCode.mem_ofCheck]
-      change H₁ᵀ *ᵥ (B *ᵥ y) = 0
-      rw [Matrix.mulVec_mulVec, ← hAB, ← Matrix.mulVec_mulVec, LinearCode.mem_ofCheck.1 hy,
-        Matrix.mulVec_zero]
-    have hz_lt : hammingNorm z < d := by
-      set SB := Finset.univ.filter fun p : r₁ × r₂ => B p.1 p.2 ≠ 0
-      have hle1 : hammingNorm z ≤ (SB.image Prod.fst).card := by
-        refine hammingNorm_le_card_of_forall_notMem fun i₁' hi₁' => ?_
-        simp only [z, Matrix.mulVec, dotProduct]
-        refine Finset.sum_eq_zero fun i₂ _ => ?_
-        have h0 : B i₁' i₂ = 0 := by
-          by_contra hne
-          exact hi₁' (Finset.mem_image.2 ⟨(i₁', i₂), Finset.mem_filter.2 ⟨Finset.mem_univ _, hne⟩,
-            rfl⟩)
-        rw [h0, zero_mul]
-      exact lt_of_le_of_lt (hle1.trans Finset.card_image_le) hwB
-    have hz0 : z = 0 := by
-      by_contra hne
-      have := (LinearCode.natCast_le_minDist_iff _).1 hd₁t z hz_ker hne
-      omega
-    rw [dotProduct_comm]
-    exact congrFun hz0 i₁
-  have hV_ex : ∀ i₁ : r₁, ∃ v' : n₂ → F2, v' ᵥ* H₂ᵀ = B.row i₁ := fun i₁ =>
-    LinearCode.mem_ofGenerator.1 (hBrow i₁)
-  choose v' hv' using hV_ex
-  let V : Matrix r₁ n₂ F2 := Matrix.of fun i₁ j₂ => v' i₁ j₂
-  have hVH : V * H₂ᵀ = B := by
-    ext i₁ i₂
-    have h := congrFun (hv' i₁) i₂
-    simpa [V, Matrix.mul_apply, Matrix.vecMul, dotProduct] using h
-  -- Step 3: reconcile `U` and `V` via a linear projection onto `ker H₁ᵀ`.
-  set K := LinearCode.ofCheck H₁ᵀ
-  obtain ⟨L, hKL⟩ := K.exists_isCompl
-  let proj : (r₁ → F2) →ₗ[F2] (r₁ → F2) := K.projection L hKL
-  let P : Matrix r₁ r₁ F2 := LinearMap.toMatrix' proj
-  have hP_apply : ∀ x : r₁ → F2, P *ᵥ x = proj x := fun x =>
-    congrFun (congrArg DFunLike.coe (LinearMap.mulVecLin_toMatrix' proj)) x
-  have hHP : H₁ᵀ * P = 0 := by
-    apply Matrix.toLin'.injective
-    apply LinearMap.ext
-    intro x
-    rw [map_zero, LinearMap.zero_apply]
-    change (H₁ᵀ * P) *ᵥ x = 0
-    rw [← Matrix.mulVec_mulVec, hP_apply]
-    exact LinearCode.mem_ofCheck.1 (Submodule.projection_apply_mem hKL x)
-  have hM0 : H₁ᵀ * ((U - V) * H₂ᵀ) = 0 := by
-    rw [← Matrix.mul_assoc, Matrix.mul_sub, Matrix.sub_mul, hHU, Matrix.mul_assoc, hVH, hAB,
-      sub_self]
-  have h1PM : (1 - P) * (U - V) * H₂ᵀ = 0 := by
-    rw [Matrix.mul_assoc]
-    ext i₁ i₂
-    have hcol : ((U - V) * H₂ᵀ).col i₂ ∈ K := by
-      rw [LinearCode.mem_ofCheck]
-      ext j₁
-      have h := congrFun (congrFun hM0 j₁) i₂
-      simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using h
-    have hfix : P *ᵥ ((U - V) * H₂ᵀ).col i₂ = ((U - V) * H₂ᵀ).col i₂ := by
-      rw [hP_apply]
-      exact Submodule.projection_apply_left hKL ⟨_, hcol⟩
-    have hdiff : ((1 - P) *ᵥ ((U - V) * H₂ᵀ).col i₂) i₁ = 0 := by
-      rw [Matrix.sub_mulVec, Matrix.one_mulVec, hfix, sub_self, Pi.zero_apply]
-    simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using hdiff
-  let W : Matrix r₁ n₂ F2 := U - P * (U - V)
-  have hHW : H₁ᵀ * W = A := by
-    simp only [W, Matrix.mul_sub, ← Matrix.mul_assoc, hHP, Matrix.zero_mul, sub_zero, hHU]
-  have hWH : W * H₂ᵀ = B := by
-    have hW_eq : W = V + (1 - P) * (U - V) := by
-      simp only [W, Matrix.sub_mul, Matrix.one_mul]
-      abel
-    rw [hW_eq, Matrix.add_mul, h1PM, add_zero, hVH]
+  have hv' : v = Sum.elim (fun p : n₁ × n₂ => A p.1 p.2) (fun p : r₁ × r₂ => B p.1 p.2) := by
+    funext q; cases q <;> rfl
+  rw [hv', hammingNorm_sum_elim] at hw
+  obtain ⟨U, hU⟩ := exists_transpose_mul_eq hAB hd₂ (by omega)
+  -- the same statement for the transposed matrices
+  obtain ⟨V, hV⟩ := exists_transpose_mul_eq (H₁ := H₂ᵀ) (H₂ := H₁ᵀ) (A := Bᵀ) (B := Aᵀ)
+    (by simpa only [transpose_mul, transpose_transpose] using (congrArg transpose hAB).symm) hd₁t
+    (lt_of_eq_of_lt (hammingNorm_comp_equiv (Equiv.prodComm r₂ r₁) fun p => B p.1 p.2)
+      (lt_of_le_of_lt (Nat.le_add_left _ _) hw))
+  have hV' : Vᵀ * H₂ᵀ = B := by
+    simpa only [transpose_mul, transpose_transpose] using congrArg transpose hV
+  obtain ⟨W, hW₁, hW₂⟩ := exists_mul_eq_and_mul_eq U Vᵀ (by rw [hU, hV', hAB])
   rw [LinearCode.mem_ofGenerator]
-  exact ⟨fun q : r₁ × n₂ => W q.1 q.2, (vecMul_hgpHX_eq_iff H₁ H₂ W v).2 ⟨hHW, hWH⟩⟩
+  exact ⟨fun q : r₁ × n₂ => W q.1 q.2,
+    (vecMul_hgpHX_eq_iff H₁ H₂ W v).2 ⟨hW₁.trans hU, hW₂.trans hV'⟩⟩
 
 /-- **Tillich–Zémor `Z`-distance lower bound:** `min (d(ker H₁), d(ker H₂ᵀ)) ≤ zDistance`. -/
 theorem CSSCode.min_minDist_le_zDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
@@ -1072,8 +791,18 @@ theorem CSSCode.xDistance_hgp_le_right {r₁ n₁ r₂ n₂ : Type*}
   have hv_wt : hammingNorm v = hammingNorm c₂ := by
     simp only [v, hammingNorm_sum_elim, hammingNorm_prod_ite_left, hammingNorm_zero, add_zero]
   rw [hdist, ← hv_wt]
-  exact iInf_le (fun x : {x // x ∈ (CSSCode.hgp H₁ H₂).C_Z.dual ∧ x ∉ (CSSCode.hgp H₁ H₂).C_X} =>
-    (hammingNorm x.val : ℕ∞)) ⟨v, hv_ker, hv_not⟩
+  exact CSSCode.xDistance_le hv_ker hv_not
+
+/-- Exchanging the two blocks of qubits exchanges `(H₁, H₂)` with `(H₂ᵀ, H₁ᵀ)`. -/
+theorem CSSCode.xDistance_hgp_transpose {r₁ n₁ r₂ n₂ : Type*}
+    [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
+    [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
+    (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
+    (CSSCode.hgp H₁ H₂).xDistance = (CSSCode.hgp H₂ᵀ H₁ᵀ).xDistance := by
+  refine CSSCode.xDistance_ofCheck_of_submatrix (Equiv.prodComm r₁ n₂) (Equiv.prodComm n₁ r₂)
+    ((Equiv.sumComm _ _).trans (Equiv.sumCongr (Equiv.prodComm r₁ r₂) (Equiv.prodComm n₁ n₂)))
+    ?_ ?_ _ _ <;>
+  · ext ⟨i, j⟩ (⟨k, l⟩ | ⟨k, l⟩) <;> simp [hgpHX, hgpHZ, Matrix.one_apply, mul_comm]
 
 /-- Upper bound on the `X`-distance of `CSSCode.hgp H₁ H₂`: whenever `ker H₂ᵀ ≠ ⊥`,
 `xDistance ≤ minDist (ker H₁ᵀ)`. -/
@@ -1083,48 +812,8 @@ theorem CSSCode.xDistance_hgp_le_leftTranspose {r₁ n₁ r₂ n₂ : Type*}
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) (h₂t : LinearCode.ofCheck H₂ᵀ ≠ ⊥) :
     (CSSCode.hgp H₁ H₂).xDistance ≤
       ClassicalCode.minDist (LinearCode.ofCheck H₁ᵀ : Set (r₁ → F2)) := by
-  by_cases h₁t : LinearCode.ofCheck H₁ᵀ = ⊥
-  · rw [h₁t, LinearCode.minDist_bot]; exact le_top
-  obtain ⟨c₁, hc₁, hc₁0, hdist⟩ := LinearCode.exists_hammingNorm_eq_minDist _ h₁t
-  obtain ⟨i₂, hi₂⟩ := exists_single_notMem_ofGenerator h₂t
-  let v : (n₁ × n₂) ⊕ (r₁ × r₂) → F2 :=
-    Sum.elim (0 : n₁ × n₂ → F2) (fun p : r₁ × r₂ => if i₂ = p.2 then c₁ p.1 else 0)
-  have hv_ker : v ∈ (CSSCode.hgp H₁ H₂).C_Z.dual := by
-    rw [CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck,
-      hgpHZ_mulVec_eq_zero_iff]
-    ext j₁ i₂'
-    simp only [v, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, Sum.elim_inl,
-      Sum.elim_inr, Pi.zero_apply, zero_mul, Finset.sum_const_zero]
-    by_cases h : i₂ = i₂'
-    · subst h
-      have hc := congrFun (LinearCode.mem_ofCheck.1 hc₁) j₁
-      simpa [Matrix.mulVec, dotProduct] using hc.symm
-    · simp [h]
-  have hv_not : v ∉ (CSSCode.hgp H₁ H₂).C_X := by
-    rw [CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.mem_ofGenerator]
-    rintro ⟨u, hu⟩
-    let W : Matrix r₁ n₂ F2 := Matrix.of fun i₁ j₂ => u (i₁, j₂)
-    have hWH := ((vecMul_hgpHX_eq_iff H₁ H₂ W v).1 hu).2
-    obtain ⟨i₁, hi₁⟩ := Function.ne_iff.1 hc₁0
-    have hc₁1 : c₁ i₁ = 1 := F2.eq_one_of_ne_zero hi₁
-    apply hi₂
-    rw [LinearCode.mem_ofGenerator]
-    refine ⟨W.row i₁, ?_⟩
-    funext i₂'
-    have h := congrFun (congrFun hWH i₁) i₂'
-    simp only [v, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, Sum.elim_inr,
-      hc₁1] at h
-    have hvec : (W.row i₁ ᵥ* H₂ᵀ) i₂' = ∑ j₂, W i₁ j₂ * H₂ i₂' j₂ := by
-      simp [Matrix.vecMul, dotProduct, Matrix.row]
-    rw [hvec, h]
-    by_cases heq : i₂' = i₂
-    · subst heq; simp
-    · simp [heq, Ne.symm heq]
-  have hv_wt : hammingNorm v = hammingNorm c₁ := by
-    simp only [v, hammingNorm_sum_elim, hammingNorm_prod_ite_right, hammingNorm_zero, zero_add]
-  rw [hdist, ← hv_wt]
-  exact iInf_le (fun x : {x // x ∈ (CSSCode.hgp H₁ H₂).C_Z.dual ∧ x ∉ (CSSCode.hgp H₁ H₂).C_X} =>
-    (hammingNorm x.val : ℕ∞)) ⟨v, hv_ker, hv_not⟩
+  rw [CSSCode.xDistance_hgp_transpose]
+  exact CSSCode.xDistance_hgp_le_right H₂ᵀ H₁ᵀ h₂t
 
 /-- Upper bound on the `Z`-distance of `CSSCode.hgp H₁ H₂`: whenever `ker H₂ ≠ ⊥`,
 `zDistance ≤ minDist (ker H₁)`. -/
@@ -1189,7 +878,7 @@ theorem ofCheck_openRepCheck_eq_span (m : ℕ) :
       | succ k ih =>
         intro hk
         have hstep := congrFun hx ⟨k, by omega⟩
-        rw [openRepCheck_mulVec_apply, Pi.zero_apply, f2_add_eq_zero_iff] at hstep
+        rw [openRepCheck_mulVec_apply, Pi.zero_apply, CharTwo.add_eq_zero] at hstep
         exact hstep.symm.trans (ih (by omega))
     refine ⟨x 0, funext fun j => ?_⟩
     simpa [smul_eq_mul] using (hconst j.val j.isLt).symm
@@ -1466,7 +1155,7 @@ theorem ofCheck_ringRepCheck_eq_span (L : ℕ) (hL : 2 ≤ L) :
       | succ k ih =>
         intro hk
         have hstep := congrFun hx ⟨k, by omega⟩
-        rw [ringRepCheck_mulVec_apply, Pi.zero_apply, f2_add_eq_zero_iff] at hstep
+        rw [ringRepCheck_mulVec_apply, Pi.zero_apply, CharTwo.add_eq_zero] at hstep
         have hnext : cycNext L hL ⟨k, by omega⟩ = ⟨k + 1, hk⟩ := by
           apply Fin.ext
           dsimp [cycNext]
@@ -1485,7 +1174,7 @@ theorem ofCheck_ringRepCheck_transpose_eq (L : ℕ) (hL : 2 ≤ L) :
     LinearCode.ofCheck (ringRepCheck L hL)ᵀ = LinearCode.ofCheck (ringRepCheck L hL) := by
   ext x
   simp only [LinearCode.mem_ofCheck, funext_iff, Pi.zero_apply, ringRepCheck_mulVec_apply,
-    ringRepCheck_transpose_mulVec_apply, f2_add_eq_zero_iff]
+    ringRepCheck_transpose_mulVec_apply, CharTwo.add_eq_zero]
   constructor
   · intro h i
     have h1 := h (cycNext L hL i)

@@ -135,8 +135,6 @@ theorem ft_prog (C : Circuit Out) : (ft C).prog = ftProg C.prog := rfl
 
 theorem ft_basis (C : Circuit Out) : (ft C).basis = ftBasis C.prog C.basis false := rfl
 
-theorem ft_had (C : Circuit Out) : (ft C).had = ftHad C.prog C.had := rfl
-
 theorem ft_readout (C : Circuit Out) (r : (ft C).L → Bool) :
     (ft C).readout r = C.readout (decRec C.prog C.had C.basis false r) := rfl
 
@@ -171,8 +169,6 @@ measurements, Hamming codewords on the comparisons of the ancillas. -/
 def AdmEC (c : Site P → Bool) (k : Lnk P) : Prop :=
   Exact (hRec (es P k false) c) 0 ∧ Exact (hRec (es P k true) c) 0 ∧
     ∀ h j, syn (pRec (es P k h) c j) = 0
-
-theorem exact_syn {x : W7} (h : Exact x 0) : syn x = 0 := h.1
 
 theorem lift_ec (β had : L → Bool) (c : Site P → Bool) (k : Lnk P) (hc : AdmEC P c k)
     (w : HV Q) (x : HV (FQ P)) (hx : LiftS w x) :
@@ -705,31 +701,7 @@ theorem lift_suffix (hP : (P.map Prod.fst).Nodup) (β had : L → Bool) (c : Sit
     have hmem : (l, op) ∈ P := by rw [← hpre]; simp
     have hpre' : (pre ++ [(l, op)]) ++ rest = P := by simpa using hpre
     -- the prepared set after the location, and the conditions on its qubits
-    obtain ⟨S', hS', hsub, hsupp, hnew⟩ : ∃ S' : Set Q, PrepFirstS S' rest ∧ S ⊆ S' ∧
-        (∀ q ∈ op.supp, q ∈ S ∨ op = .prep q) ∧ ∀ q, q ∈ S' → q ∉ S → op = .prep q := by
-      cases op with
-      | prep q =>
-        refine ⟨insert q S, hS, Set.subset_insert _ _, fun q' hq' => Or.inr ?_,
-          fun q' h1 h2 => ?_⟩
-        · simp only [Op.supp, List.mem_singleton] at hq'; rw [hq']
-        · rcases h1 with rfl | h1
-          · rfl
-          · exact absurd h1 h2
-      | cnot a b h =>
-        obtain ⟨ha, hb, hS⟩ := hS
-        refine ⟨S, hS, subset_rfl, fun q hq => Or.inl ?_, fun q h1 h2 => absurd h1 h2⟩
-        simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl
-        · exact ha
-        · exact hb
-      | meas q =>
-        obtain ⟨hq, hS⟩ := hS
-        refine ⟨S, hS, subset_rfl, fun q' hq' => Or.inl ?_, fun q h1 h2 => absurd h1 h2⟩
-        simp only [Op.supp, List.mem_singleton] at hq'; rw [hq']; exact hq
-      | wait q =>
-        obtain ⟨hq, hS⟩ := hS
-        refine ⟨S, hS, subset_rfl, fun q' hq' => Or.inl ?_, fun q h1 h2 => absurd h1 h2⟩
-        simp only [Op.supp, List.mem_singleton] at hq'; rw [hq']; exact hq
+    obtain ⟨S', hS', hsupp, hnew⟩ := PrepFirstS.exists_tail hS
     obtain ⟨L1, Z1, D1⟩ := lift_suffix hP β had c hc rest (pre ++ [(l, op)]) S' hpre' hS'
     rw [hback_zero_cons, List.flatMap_cons, hback_append]
     cases hW : hback β had (aOf P c) 0 rest (some (false, 0, 0)) with

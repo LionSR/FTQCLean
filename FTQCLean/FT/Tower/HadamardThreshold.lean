@@ -29,7 +29,7 @@ tower, with no hypothesis on the levels.
 2. **The ideal records of `FT(C)` are valid** (`HTower.good_of_support`): every syndrome and
    comparison of a record of positive ideal Born probability vanishes. Each check is a parity
    `c ⬝ r` with an admissible character `c` of decoded character `0`, so its Fourier coefficient is
-   that of `C` at `0`, which is `1` (`HTower.fhat_ft`, `HTower.dot_of_support`).
+   that of `C` at `0`, which is `1` (`HTower.fhat_ft`, `HTower.dot_eq_false_of_fhat`).
 3. **The decoder is additive along valid records** (`HTower.decRec_add`) and decodes a valid
    record to the parities of its logical measurements (`HTower.decRec_good`).
 4. **The decoded ideal records of `FT(C)` have the ideal record distribution of `C`**
@@ -536,6 +536,100 @@ theorem ftHad_block {l : L} {op : Op Q} (h : isHAt P had l = false) :
     rw [he]
     rfl
 
+omit [Fintype L] in
+/-- The block of a location that is not a Hadamard gate acts on the two pictures separately. -/
+theorem frun_css_block (F : Site P → Fault) {l : L} {op : Op Q} (h : isHAt P had l = false)
+    (s : PSt (FQ P) (Site P) × PSt (FQ P) (Site P)) :
+    frun (ftBasis P β false) (ftHad P had) F (blockProg P (l, op)) s =
+      (run (ftBasis P β false) (blockProg P (l, op)) (fun s => (F s).1) 0 s.1,
+        run (ftBasis P (fun l => !β l) true) (blockProg P (l, op)) (fun s => (F s).2) 0 s.2) := by
+  have hdual : (fun s => !ftBasis P β false s) = ftBasis P (fun l => !β l) true :=
+    funext fun s => (ftBasis_dual P β false s).symm
+  rw [frun_css _ _ F _ (ftHad_block h) s, hdual]
+
+omit [Fintype L] in
+/-- The decoder treats a location that is not a Hadamard gate in the two pictures separately. -/
+theorem trStepH_of_not (o : Bool) (rX rZ : Site P → Bool) (t : TrSt Q L × TrSt Q L)
+    {x : L × Op Q} (h : had x.1 = false ∨ opWait x.2 = false) :
+    trStepH P had β o rX rZ t x =
+      (trStep P β o rX t.1 x, trStep P (fun l => !β l) (!o) rZ t.2 x) := by
+  obtain ⟨l, op⟩ := x
+  cases op with
+  | wait q =>
+    rcases h with h | h
+    · simp [trStepH, h]
+    · simp [opWait] at h
+  | _ => rfl
+
+/-- **One step of Lemma 14.5 on the Pauli frames** of circuits with Hadamard gates, at any location
+`(l, op)`: from states satisfying the invariants of the two pictures before `(l, op)`, the block of
+`(l, op)` in `FT(C)` leads to states satisfying them before `rest`, for a fault `g` of `C` at `l`
+that is trivial (`gaugeF`) when `l` is good. -/
+theorem exists_inv_step (hF : ∀ s, s ∉ Φ → F s = 0) {rX rZ : Site P → Bool}
+    {rest pre : List (L × Op Q)} {l : L} {op : Op Q} (hpre : pre ++ (l, op) :: rest = P)
+    {sCx sCz : PSt Q L} {sF : PSt (FQ P) (Site P) × PSt (FQ P) (Site P)} {trx trz : TrSt Q L}
+    (hix : Inv hP β Φ (fun s => (F s).1) ((l, op) :: rest) sCx sF.1 trx)
+    (hiz : Inv hP (fun l => !β l) Φ (fun s => (F s).2) ((l, op) :: rest) sCz sF.2 trz)
+    {sB : PSt (FQ P) (Site P) × PSt (FQ P) (Site P)}
+    (hsB : sB = frun (ftBasis P β false) (ftHad P had) F (blockProg P (l, op)) sF)
+    (hrBX : ∀ s ∈ (blockProg P (l, op)).map Prod.fst, rX s = sB.1.r s)
+    (hrBZ : ∀ s ∈ (blockProg P (l, op)).map Prod.fst, rZ s = sB.2.r s) :
+    ∃ g : Fault, (l ∉ badX hP Φ → ∃ b, g = gaugeF (β l) op b) ∧
+      Inv hP β Φ (fun s => (F s).1) rest (fstep (β l) (had l) l op g (sCx, sCz)).1 sB.1
+        (trStepH P had β false rX rZ (trx, trz) (l, op)).1 ∧
+      Inv hP (fun l => !β l) Φ (fun s => (F s).2) rest
+        (fstep (β l) (had l) l op g (sCx, sCz)).2 sB.2
+        (trStepH P had β false rX rZ (trx, trz) (l, op)).2 := by
+  have hFX : ∀ s, s ∉ Φ → (fun s => (F s).1) s = 0 := fun s hs => by
+    simp only [hF s hs]; rfl
+  have hFZ : ∀ s, s ∉ Φ → (fun s => (F s).2) s = 0 := fun s hs => by
+    simp only [hF s hs]; rfl
+  by_cases hH : isHAt P had l = true
+  · have hmem : (l, op) ∈ P := by rw [← hpre]; simp
+    rw [isHAt_of_mem hP had hmem] at hH
+    obtain ⟨q, rfl⟩ : ∃ q, op = .wait q := by
+      cases op with
+      | wait q => exact ⟨q, rfl⟩
+      | _ => simp [opWait] at hH
+    have hh : had l = true := by simpa [opWait] using hH
+    have hH' : isHAt P had l = true := by rw [isHAt_of_mem hP had hmem, hh]; rfl
+    obtain ⟨g, hg0, i1, i2⟩ := inv_step_had (hP := hP) (rX := rX) (rZ := rZ) hF hpre hh hH'
+      hix hiz
+      (fun s hs => by rw [hrBX s hs, hsB]) (fun s hs => by rw [hrBZ s hs, hsB])
+    rw [← hsB] at i1 i2
+    exact ⟨g, fun hl => ⟨false, by rw [hg0 hl]; rfl⟩, i1, i2⟩
+  · have hH0 : isHAt P had l = false := by simpa using hH
+    have hcss := frun_css_block (β := β) (op := op) F hH0 sF
+    rw [← hsB] at hcss
+    obtain ⟨fx, wx, hfx, -, ix⟩ := inv_step (o := false) (ω := 0) hFX hpre hix
+      (r' := rX) (fun s hs => by rw [hrBX s hs, hcss])
+    obtain ⟨fz, wz, hfz, -, iz⟩ := inv_step (o := true) (ω := 0) hFZ hpre hiz
+      (r' := rZ) (fun s hs => by rw [hrBZ s hs, hcss])
+    have hnH : had l = false ∨ opWait op = false := by
+      rw [isHAt_of_mem hP had (op := op) (by rw [← hpre]; simp)] at hH0
+      exact Bool.and_eq_false_iff.mp hH0
+    have hfs : fstep (β l) (had l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz)
+        (sCx, sCz) = (step (β l) l op fx wx sCx, step (!β l) l op fz wz sCz) := by
+      have : fstep (β l) (had l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz)
+          (sCx, sCz) = pstep (β l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz) false
+            (sCx, sCz) := by
+        cases op with
+        | wait q =>
+          rcases hnH with h | h
+          · simp only [fstep, h]; rfl
+          · simp [opWait] at h
+        | _ => rfl
+      rw [this]
+      simp only [pstep, step_gauge]
+    have htrs := trStepH_of_not (P := P) (β := β) false rX rZ (trx, trz) (x := (l, op)) hnH
+    refine ⟨(fx + gw (β l) op wx, fz + gw (!β l) op wz), fun hl => ?_, ?_, ?_⟩
+    · rw [hfx hl, hfz hl, zero_add, zero_add]
+      exact gw_gauge _ _ _ _
+    · rw [hfs, htrs, hcss]
+      exact ix
+    · rw [hfs, htrs, hcss]
+      exact iz
+
 /-- **Lemma 14.5 for circuits with Hadamard gates, on the Pauli frames** (both pictures): from
 states satisfying the invariants of the two pictures before the locations `rest`, the Pauli frame of
 `C` with faults `G` that vanish at the good locations up to trivial faults (`gaugeF`) has the
@@ -580,77 +674,7 @@ theorem exists_run_xz (hF : ∀ s, s ∉ Φ → F s = 0) (rX rZ : Site P → Boo
       intro s hs
       rw [hrZ, hsplit]
       exact (frun_r_notMem _ _ _ (hnot s hs) sB).2
-    have hFX : ∀ s, s ∉ Φ → (fun s => (F s).1) s = 0 := fun s hs => by
-      simp only [hF s hs]; rfl
-    have hFZ : ∀ s, s ∉ Φ → (fun s => (F s).2) s = 0 := fun s hs => by
-      simp only [hF s hs]; rfl
-    -- the step at the location `l`
-    obtain ⟨g, hg, hix', hiz', hstep, htr⟩ : ∃ g : Fault, (l ∉ badX hP Φ → ∃ b, g =
-        gaugeF (β l) op b) ∧
-        Inv hP β Φ (fun s => (F s).1) rest (fstep (β l) (had l) l op g (sCx, sCz)).1 sB.1
-          (trStepH P had β false rX rZ (trx, trz) (l, op)).1 ∧
-        Inv hP (fun l => !β l) Φ (fun s => (F s).2) rest
-          (fstep (β l) (had l) l op g (sCx, sCz)).2 sB.2
-          (trStepH P had β false rX rZ (trx, trz) (l, op)).2 ∧ True ∧ True := by
-      by_cases hH : isHAt P had l = true
-      · have hmem : (l, op) ∈ P := by rw [← hpre]; simp
-        rw [isHAt_of_mem hP had hmem] at hH
-        obtain ⟨q, rfl⟩ : ∃ q, op = .wait q := by
-          cases op with
-          | wait q => exact ⟨q, rfl⟩
-          | _ => simp [opWait] at hH
-        have hh : had l = true := by simpa [opWait] using hH
-        have hH' : isHAt P had l = true := by rw [isHAt_of_mem hP had hmem, hh]; rfl
-        obtain ⟨g, hg0, i1, i2⟩ := inv_step_had (hP := hP) (rX := rX) (rZ := rZ) hF hpre hh hH'
-          hix hiz
-          (fun s hs => by rw [hrBX s hs, hsB]) (fun s hs => by rw [hrBZ s hs, hsB])
-        rw [← hsB] at i1 i2
-        exact ⟨g, fun hl => ⟨false, by rw [hg0 hl]; rfl⟩, i1, i2, trivial, trivial⟩
-      · have hH0 : isHAt P had l = false := by simpa using hH
-        have hcss := frun_css (ftBasis P β false) (ftHad P had) F (blockProg P (l, op))
-          (ftHad_block hH0) sF
-        have hdual : (fun s => !ftBasis P β false s) = ftBasis P (fun l => !β l) true :=
-          funext fun s => (ftBasis_dual P β false s).symm
-        rw [hdual, ← hsB] at hcss
-        obtain ⟨fx, wx, hfx, -, ix⟩ := inv_step (o := false) (ω := 0) hFX hpre hix
-          (r' := rX) (fun s hs => by rw [hrBX s hs, hcss])
-        obtain ⟨fz, wz, hfz, -, iz⟩ := inv_step (o := true) (ω := 0) hFZ hpre hiz
-          (r' := rZ) (fun s hs => by rw [hrBZ s hs, hcss])
-        have hnH : had l = false ∨ opWait op = false := by
-          rw [isHAt_of_mem hP had (op := op) (by rw [← hpre]; simp)] at hH0
-          cases h1 : had l
-          · exact Or.inl rfl
-          · rw [h1] at hH0
-            exact Or.inr (by simpa using hH0)
-        have hfs : fstep (β l) (had l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz)
-            (sCx, sCz) = (step (β l) l op fx wx sCx, step (!β l) l op fz wz sCz) := by
-          have : fstep (β l) (had l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz)
-              (sCx, sCz) = pstep (β l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz) false
-                (sCx, sCz) := by
-            cases op with
-            | wait q =>
-              rcases hnH with h | h
-              · simp only [fstep, h]; rfl
-              · simp [opWait] at h
-            | _ => rfl
-          rw [this]
-          simp only [pstep, step_gauge]
-        have htrs : trStepH P had β false rX rZ (trx, trz) (l, op) =
-            (trStep P β false rX trx (l, op), trStep P (fun l => !β l) true rZ trz (l, op)) := by
-          cases op with
-          | wait q =>
-            rcases hnH with h | h
-            · simp [trStepH, h]
-            · simp [opWait] at h
-          | _ => rfl
-        refine ⟨(fx + gw (β l) op wx, fz + gw (!β l) op wz), fun hl => ?_, ?_, ?_, trivial,
-          trivial⟩
-        · rw [hfx hl, hfz hl, zero_add, zero_add]
-          exact gw_gauge _ _ _ _
-        · rw [hfs, htrs, hcss]
-          exact ix
-        · rw [hfs, htrs, hcss]
-          exact iz
+    obtain ⟨g, hg, hix', hiz'⟩ := exists_inv_step (had := had) hF hpre hix hiz hsB hrBX hrBZ
     obtain ⟨G, hG, hrx, hrz⟩ := exists_run_xz hF rX rZ rest (pre ++ [(l, op)]) hpre' _ _ sB _ _
       hix' hiz' (by rw [hrX, hsplit]) (by rw [hrZ, hsplit])
     have hcong : frun β had (Function.update G l g) rest
@@ -1025,60 +1049,137 @@ theorem chiR_pm {L : Type} [Fintype L] (c r : L → Bool) : chiR c r = 1 ∨ chi
 
 end Valid
 
-section Support3
+/-! ### Records with a decoder, from the Fourier transform
 
-variable {Out : Type}
+`p` is a law of the records of a simulation, `p'` a law of the records of the simulated circuit. -/
 
-/-- **An admissible character with decoded character `0` is a deterministic parity of the ideal
-records of `FT(C)`**: it vanishes on every record of positive Born probability. -/
-theorem dot_of_support (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) (c : (ft C).L → Bool)
-    (hc : Adm C.prog c) (ha : aOf C.prog c = fun _ => false) (r : (ft C).L → Bool)
-    (hr : (ft C).recDist 0 r ≠ 0) : c ⬝ᵥ r = false := by
-  have h1 := fhat_ft C hC c hc
-  rw [ha] at h1
-  have h2 : fhat (C.recDist 0) (fun _ => false) = 1 := by
-    rw [← C.sum_recDist 0]
+section FourierRecords
+
+variable {S L : Type} [Fintype S] [Fintype L] {p : (S → Bool) → ℝ} {p' : (L → Bool) → ℝ}
+
+/-- **A character whose Fourier coefficient is the total mass is a deterministic parity**: it
+vanishes on every record of positive probability. -/
+theorem dot_eq_false_of_fhat [DecidableEq S] [DecidableEq L] (h0 : ∀ r, 0 ≤ p r)
+    (h1 : ∑ r, p r = 1) (h1' : ∑ m, p' m = 1) {c : S → Bool}
+    (hc : fhat p c = fhat p' fun _ => false) {r : S → Bool} (hr : p r ≠ 0) :
+    c ⬝ᵥ r = false := by
+  have h2 : fhat p' (fun _ => false) = 1 := by
+    rw [← h1']
     simp [fhat, chiR]
-  have hsum : ∑ r', (ft C).recDist 0 r' * (1 - chiR c r') = 0 := by
-    have := (ft C).sum_recDist 0
+  have hsum : ∑ r', p r' * (1 - chiR c r') = 0 := by
     simp only [mul_sub, mul_one, Finset.sum_sub_distrib]
-    rw [this, ← fhat, h1, h2, sub_self]
-  have hnn : ∀ r', 0 ≤ (ft C).recDist 0 r' * (1 - chiR c r') := by
+    rw [h1, ← fhat, hc, h2, sub_self]
+  have hnn : ∀ r', 0 ≤ p r' * (1 - chiR c r') := by
     intro r'
-    refine mul_nonneg ((ft C).recDist_nonneg 0 r') ?_
+    refine mul_nonneg (h0 r') ?_
     rcases chiR_pm c r' with h | h <;> rw [h] <;> norm_num
   have hz := (Finset.sum_eq_zero_iff_of_nonneg fun r' _ => hnn r').mp hsum r (Finset.mem_univ r)
-  have hchi : chiR c r = 1 := by
-    rcases mul_eq_zero.mp hz with h | h
-    · exact absurd h hr
-    · linarith
+  have hchi : chiR c r = 1 := by linarith [(mul_eq_zero.mp hz).resolve_left hr]
   exact (chiR_eq_one_iff c r).mp hchi
 
-/-- **The ideal records of `FT(C)` are valid.** -/
-theorem good_of_support (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) (r : (ft C).L → Bool)
-    (hr : (ft C).recDist 0 r ≠ 0) : GoodRec C.prog r := by
-  have d := dot_of_support C hC
+variable [DecidableEq S] [DecidableEq L] {T : (S → Bool) → L → Bool}
+
+/-- **The law of the decoded records**, by Fourier inversion: if `lift a` is the character `a` of
+the decoded record and `p` has at `lift a` the Fourier coefficient of `p'` at `a`, the decoded
+record of `p` has the law `p'`. -/
+theorem push_eq_of_fhat {lift : (L → Bool) → S → Bool}
+    (hT : ∀ a r, chiR a (T r) = chiR (lift a) r) (h : ∀ a, fhat p (lift a) = fhat p' a) :
+    (fun m => ∑ r, if T r = m then p r else 0) = p' := by
+  refine eq_of_fhat_eq fun a => ?_
+  rw [← h]
+  simp only [fhat, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  simp [ite_mul, hT]
+
+/-- **The law of a readout through the decoder**: if the decoded record of `p` has the law `p'`,
+and on the support of `p` the readout `f` of the shifted record is the readout `g` of the shifted
+decoded record, the two readouts have the same law. -/
+theorem sum_readout_eq {Out : Type} [DecidableEq Out]
+    (hpush : (fun m => ∑ r, if T r = m then p r else 0) = p') {φ : S → Bool} {ψ : L → Bool}
+    {f : (S → Bool) → Out} {g : (L → Bool) → Out}
+    (h : ∀ r, p r ≠ 0 → f (r + φ) = g (T r + ψ)) (x : Out) :
+    (∑ m, if g m = x then p' (m + ψ) else 0) = ∑ r, if f r = x then p (r + φ) else 0 := by
+  rw [← Equiv.sum_comp (Equiv.addRight ψ), ← Equiv.sum_comp (Equiv.addRight φ)]
+  simp only [Equiv.coe_addRight, add_assoc, bvec_add_self, add_zero, ← hpush]
+  trans ∑ m, ∑ r, if T r = m then (if g (T r + ψ) = x then p r else 0) else 0
+  · refine Finset.sum_congr rfl fun m _ => ?_
+    split_ifs with hm
+    · refine Finset.sum_congr rfl fun r _ => ?_
+      split_ifs <;> simp_all
+    · refine (Finset.sum_eq_zero fun r _ => ?_).symm
+      split_ifs <;> simp_all
+  · rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun r _ => ?_
+    rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
+    by_cases h0 : p r = 0
+    · simp [h0]
+    · rw [h r h0]
+
+end FourierRecords
+
+section Confine
+
+variable {Q L : Type} [DecidableEq L] {P : List (L × Op Q)}
+
+theorem gaugeF_false {Q : Type} (β : Bool) (op : Op Q) : gaugeF β op false = 0 := by
+  unfold gaugeF
+  split_ifs <;> rfl
+
+/-- **Trivial faults at the good locations can be removed**: a function `f` of the faults that does
+not see the trivial faults (`gaugeF`) is the same on faults `G` that are trivial off `B` and on
+their restriction to `B`. -/
+theorem confine_eq_of_gauge {α : Type*} (hP : (P.map Prod.fst).Nodup)
+    (hc : ∀ l, l ∈ P.map Prod.fst) {β : L → Bool} {f : (L → Fault) → α}
+    (hf : ∀ (F : L → Fault) (x : L → Bool) (op : L → Op Q), (∀ y ∈ P, op y.1 = y.2) →
+      f (fun l => F l + gaugeF (β l) (op l) (x l)) = f F) (B : Finset L) (G : L → Fault)
+    (hG : ∀ x ∈ P, x.1 ∉ B → ∃ b, G x.1 = gaugeF (β x.1) x.2 b) :
+    f (fun l => if l ∈ B then G l else 0) = f G := by
+  have hx : ∀ l, ∃ op, (l, op) ∈ P := fun l => by
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (hc l)
+    exact ⟨x.2, hx⟩
+  choose op hop using hx
+  have hb : ∀ l, l ∉ B → ∃ b, G l = gaugeF (β l) (op l) b := fun l hl => hG (l, op l) (hop l) hl
+  choose! b hb using hb
+  rw [← hf (fun l => if l ∈ B then G l else 0) (fun l => if l ∈ B then false else b l) op
+    fun y hy => congrArg Prod.snd (List.inj_on_of_nodup_map hP (hop y.1) hy rfl)]
+  refine congrArg f (funext fun l => ?_)
+  by_cases hl : l ∈ B
+  · simp [hl, gaugeF_false]
+  · simp [hl, ← hb l hl]
+
+end Confine
+
+section Support3
+
+variable {Q L : Type} [Fintype Q] [Fintype L] [DecidableEq Q] [DecidableEq L]
+  {P : List (L × Op Q)}
+
+/-- **The records of `FT(C)` are valid** if, at the admissible characters, their law has the
+Fourier coefficients of a law of the records of `C` at the decoded characters. -/
+theorem goodRec_of_fhat {p : (Site P → Bool) → ℝ} {p' : (L → Bool) → ℝ} (h0 : ∀ r, 0 ≤ p r)
+    (h1 : ∑ r, p r = 1) (h1' : ∑ m, p' m = 1) (hf : ∀ c, Adm P c → fhat p c = fhat p' (aOf P c))
+    {r : Site P → Bool} (hr : p r ≠ 0) : GoodRec P r := by
+  have d : ∀ c, Adm P c ∧ aOf P c = (fun _ => false) → c ⬝ᵥ r = false := fun c hc =>
+    dot_eq_false_of_fhat h0 h1 h1' ((hf c hc.1).trans (congrArg _ hc.2)) hr
   refine ⟨fun l => ⟨?_, fun j => ⟨?_, ?_⟩⟩, fun k h => ⟨?_, fun j => ⟨?_, ?_⟩⟩⟩
-  · refine (syn_iff_rows _).mpr fun k => ?_
-    have := d _ (adm_chkG l (syn_rowW k) (par_rowW k)).1 (adm_chkG l (syn_rowW k) (par_rowW k)).2
-      r hr
-    exact (chkG_dot _ _ _).symm.trans this
-  · refine (syn_iff_rows _).mpr fun k => ?_
-    have := d _ (adm_chkGP l j (syn_rowW k)).1 (adm_chkGP l j (syn_rowW k)).2 r hr
-    exact (chkGP_dot _ _ _ _).symm.trans this
-  · rw [par_eq_ones]
-    have := d _ (adm_chkGP l j syn_ones).1 (adm_chkGP l j syn_ones).2 r hr
-    exact (chkGP_dot _ _ _ _).symm.trans this
-  · refine (syn_iff_rows _).mpr fun k' => ?_
-    have := d _ (adm_chkE k h ⟨syn_rowW k', par_rowW k'⟩).1
-      (adm_chkE k h ⟨syn_rowW k', par_rowW k'⟩).2 r hr
-    exact (chkE_dot _ _ _ _).symm.trans this
-  · refine (syn_iff_rows _).mpr fun k' => ?_
-    have := d _ (adm_chkEP k h j (syn_rowW k')).1 (adm_chkEP k h j (syn_rowW k')).2 r hr
-    exact (chkEP_dot _ _ _ _ _).symm.trans this
-  · rw [par_eq_ones]
-    have := d _ (adm_chkEP k h j syn_ones).1 (adm_chkEP k h j syn_ones).2 r hr
-    exact (chkEP_dot _ _ _ _ _).symm.trans this
+  · exact (syn_iff_rows _).mpr fun k =>
+      (chkG_dot _ _ _).symm.trans (d _ (adm_chkG l (syn_rowW k) (par_rowW k)))
+  · exact (syn_iff_rows _).mpr fun k =>
+      (chkGP_dot _ _ _ _).symm.trans (d _ (adm_chkGP l j (syn_rowW k)))
+  · exact (par_eq_ones _).trans ((chkGP_dot _ _ _ _).symm.trans (d _ (adm_chkGP l j syn_ones)))
+  · exact (syn_iff_rows _).mpr fun k' =>
+      (chkE_dot _ _ _ _).symm.trans (d _ (adm_chkE k h ⟨syn_rowW k', par_rowW k'⟩))
+  · exact (syn_iff_rows _).mpr fun k' =>
+      (chkEP_dot _ _ _ _ _).symm.trans (d _ (adm_chkEP k h j (syn_rowW k')))
+  · exact (par_eq_ones _).trans
+      ((chkEP_dot _ _ _ _ _).symm.trans (d _ (adm_chkEP k h j syn_ones)))
+
+/-- **The ideal records of `FT(C)` are valid.** -/
+theorem good_of_support {Out : Type} (C : Circuit Out) (hC : PrepFirstS ∅ C.prog)
+    (r : (ft C).L → Bool) (hr : (ft C).recDist 0 r ≠ 0) : GoodRec C.prog r :=
+  goodRec_of_fhat ((ft C).recDist_nonneg 0) ((ft C).sum_recDist 0) (C.sum_recDist 0)
+    (fhat_ft C hC) hr
 
 end Support3
 
@@ -1424,6 +1525,12 @@ theorem frame_sim (C : Circuit Out) {Φ : Finset (ft C).L} {F : (ft C).L → Fau
   · exact h2 l hb
   · exact h1 l (by simpa using hb)
 
+/-- A character and its restriction to the measurements agree on the measurements. -/
+theorem and_isMeasAt {Q L : Type} [DecidableEq L] {P : List (L × Op Q)}
+    (hP : (P.map Prod.fst).Nodup) (a : L → Bool) (x : L × Op Q) (hx : x ∈ P)
+    (hm : isMeas x.2 = true) : (a x.1 && isMeasAt P x.1) = a x.1 := by
+  classical rw [isMeasAt_of_mem hP (op := x.2) hx, hm, Bool.and_true]
+
 theorem chiR_tm {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
     {P : List (L × Op Q)} (a : L → Bool) (ρ : Site P → Bool) :
     chiR a (tm P ρ) = chiR (cOf P a) ρ := by
@@ -1432,52 +1539,16 @@ theorem chiR_tm {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableE
 
 /-- **The decoded ideal records of `FT(C)` have the ideal record distribution of `C`.** -/
 theorem push_ft (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) :
-    (fun m => ∑ ρ, if tm C.prog ρ = m then (ft C).recDist 0 ρ else 0) = C.recDist 0 := by
-  refine eq_of_fhat_eq fun a => ?_
-  have e1 : fhat (fun m => ∑ ρ, if tm C.prog ρ = m then (ft C).recDist 0 ρ else 0) a =
-      fhat ((ft C).recDist 0) (cOf C.prog a) := by
-    simp only [fhat, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun ρ _ => ?_
-    rw [Finset.sum_eq_single (tm C.prog ρ)]
-    · simp only [↓reduceIte]
-      congr 1
-      exact chiR_tm a ρ
-    · intro m _ hm
-      simp [Ne.symm hm]
-    · simp
-  rw [e1, fhat_ft C hC _ (adm_cOf a).1, (adm_cOf a).2]
-  exact fhat_mask C 0 fun x hx hm => by
-    rw [isMeasAt_of_mem C.nodup (l := x.1) (op := x.2) hx, hm, Bool.and_true]
-
-theorem gaugeF_false {Q : Type} (β : Bool) (op : Op Q) : gaugeF β op false = 0 := by
-  unfold gaugeF
-  split_ifs <;> rfl
+    (fun m => ∑ ρ, if tm C.prog ρ = m then (ft C).recDist 0 ρ else 0) = C.recDist 0 :=
+  push_eq_of_fhat chiR_tm fun a =>
+    (fhat_ft C hC _ (adm_cOf a).1).trans <| (congrArg _ (adm_cOf a).2).trans <|
+      fhat_mask C 0 (and_isMeasAt C.nodup a)
 
 /-- **Trivial faults at the good locations can be removed.** -/
 theorem exists_confined (C : Circuit Out) (B : Finset C.L) (G : C.L → Fault)
     (hG : ∀ x ∈ C.prog, x.1 ∉ B → ∃ b, G x.1 = gaugeF (C.basis x.1) x.2 b) :
-    ∃ G' : C.L → Fault, (∀ l, l ∉ B → G' l = 0) ∧ C.recDist G' = C.recDist G := by
-  have hx : ∀ l, ∃ op, (l, op) ∈ C.prog := fun l => by
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (C.complete l)
-    exact ⟨x.2, hx⟩
-  choose op hop using hx
-  have hop' : ∀ y ∈ C.prog, op y.1 = y.2 := fun y hy =>
-    congrArg Prod.snd (List.inj_on_of_nodup_map C.nodup (hop y.1) hy rfl)
-  have hb : ∀ l, l ∉ B → ∃ b, G l = gaugeF (C.basis l) (op l) b := fun l hl =>
-    hG (l, op l) (hop l) hl
-  choose! b hb using hb
-  refine ⟨fun l => if l ∈ B then G l else 0, fun l hl => by simp [hl], ?_⟩
-  have e : G = fun l => (if l ∈ B then G l else 0) +
-      gaugeF (C.basis l) (op l) (if l ∈ B then false else b l) := by
-    funext l
-    by_cases hl : l ∈ B
-    · simp [hl, gaugeF_false]
-    · simp [hl, ← hb l hl]
-  have h := C.recDist_gauge (fun l => if l ∈ B then G l else 0)
-    (fun l => if l ∈ B then false else b l) op hop'
-  rw [← e] at h
-  exact h.symm
+    ∃ G' : C.L → Fault, (∀ l, l ∉ B → G' l = 0) ∧ C.recDist G' = C.recDist G :=
+  ⟨_, fun _ hl => ite_eq_right hl, confine_eq_of_gauge C.nodup C.complete C.recDist_gauge B G hG⟩
 
 variable [DecidableEq Out]
 
@@ -1492,46 +1563,11 @@ theorem bornLaw_ft (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) {Φ : Finset (
   obtain ⟨G', hG', hd⟩ := exists_confined C _ G hG
   refine ⟨G', hG', funext fun x => ?_⟩
   rw [Circuit.bornLaw_eq, Circuit.bornLaw_eq, hd, (ft C).recDist_shift F, C.recDist_shift G]
-  set φ := (ft C).frec F
-  set R : (C.L → Bool) → Prop := fun m => C.readout (m + C.frec G) = x
-  have step1 : ∑ r, (if (ft C).readout r = x then (ft C).recDist 0 (r + φ) else 0) =
-      ∑ ρ, if R (tm C.prog ρ) then (ft C).recDist 0 ρ else 0 := by
-    refine (Equiv.sum_comp (Equiv.addRight φ) _).symm.trans (Finset.sum_congr rfl fun ρ _ => ?_)
-    simp only [Equiv.coe_addRight]
-    rw [add_assoc, bvec_add_self, add_zero]
-    by_cases h0 : (ft C).recDist 0 ρ = 0
-    · simp [h0]
-    · have hg := good_of_support C hC ρ h0
-      have hr : (ft C).readout (ρ + φ) = C.readout (tm C.prog ρ + C.frec G) := by
-        rw [ft_readout, add_comm]
-        refine congrArg C.readout ((decRec_add C.had C.basis φ ρ hg).trans ?_)
-        rw [← hfr, decRec_good C.nodup _ _ hg, add_comm]
-      simp only [hr, R]
-  have step2 : ∑ ρ, (if R (tm C.prog ρ) then (ft C).recDist 0 ρ else 0) =
-      ∑ m, if R m then ∑ ρ, (if tm C.prog ρ = m then (ft C).recDist 0 ρ else 0) else 0 := by
-    have e : ∀ m, (if R m then ∑ ρ, (if tm C.prog ρ = m then (ft C).recDist 0 ρ else 0) else 0) =
-        ∑ ρ, if tm C.prog ρ = m then (if R (tm C.prog ρ) then (ft C).recDist 0 ρ else 0)
-          else 0 := by
-      intro m
-      split_ifs with hR
-      · refine Finset.sum_congr rfl fun ρ _ => ?_
-        split_ifs <;> simp_all
-      · symm
-        refine Finset.sum_eq_zero fun ρ _ => ?_
-        split_ifs <;> simp_all
-    simp only [e]
-    rw [Finset.sum_comm]
-    simp
-  have step3 : ∑ m, (if R m then C.recDist 0 m else 0) =
-      ∑ r, if C.readout r = x then C.recDist 0 (r + C.frec G) else 0 := by
-    refine ((Equiv.sum_comp (Equiv.addRight (C.frec G)) _).symm.trans
-      (Finset.sum_congr rfl fun m _ => ?_)).symm
-    simp only [Equiv.coe_addRight, R, add_assoc, bvec_add_self, add_zero]
-  have hp : ∀ m, ∑ ρ, (if tm C.prog ρ = m then (ft C).recDist 0 ρ else 0) = C.recDist 0 m :=
-    fun m => congrFun (push_ft C hC) m
-  rw [step1, step2]
-  simp only [hp]
-  exact step3.symm
+  refine sum_readout_eq (push_ft C hC) (fun r h0 => ?_) x
+  have hg := good_of_support C hC r h0
+  refine (ft_readout C _).trans (congrArg C.readout ?_)
+  refine (congrArg _ (add_comm r _)).trans ((decRec_add C.had C.basis _ r hg).trans ?_)
+  rw [← hfr, decRec_good C.nodup _ _ hg, add_comm]
 
 end Main
 
@@ -1676,8 +1712,6 @@ noncomputable def towerH (C : Circuit Out) : ℕ → Circuit Out
 
 @[simp]
 theorem towerH_zero (C : Circuit Out) : towerH C 0 = C := rfl
-
-theorem towerH_succ (C : Circuit Out) (k : ℕ) : towerH C (k + 1) = ft ((towerH C k).fixC) := rfl
 
 /-- **Every level of the tower acts on prepared qubits**, Hadamard gates included, if `C`
 does. -/

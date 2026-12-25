@@ -3,13 +3,13 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import FTQCLean.Quantum.Channel.ErrorModels
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Matrix.MeasurableSpace
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Basic
-import Mathlib.Topology.Algebra.Star.Unitary
 
 /-!
 # Dephasing and depolarizing channels as averages of unitary rotations
@@ -24,8 +24,9 @@ with probability `1 - 2p` and with probability `2p` randomizes the phase between
 the off-diagonal entries pick up `e^{∓2iθ}`, whose integral over `[0, π]` vanishes. Hence the
 average `(1/π) ∫₀^π R_θ ρ R_θ† dθ` is the completely dephasing channel `R_{1/2}`.
 
-**Depolarizing as a Haar average** (eq. (1.23)). The special unitary group `SU(n)` is made a
-compact topological group, so it carries a Haar probability measure `haarSU`. For any finite
+**Depolarizing as a Haar average** (eq. (1.23)). The special unitary group `SU(n)` is a
+compact topological group (`ForMathlib/Matrix/SpecialUnitary.lean`), so it carries a Haar
+probability measure `haar`. For any finite
 left-invariant measure `μ` on `SU(2)` the second moments are
 `∫ U_{ac} conj(U_{bd}) dμ = δ_{ab} δ_{cd} μ(SU(2)) / 2`: invariance under the left translations
 by `iZ` and `iX` kills the moments with `a ≠ b` and makes the two rows equal, and unitarity
@@ -55,8 +56,6 @@ Section 1.2, eq. (1.13) (dephasing channel) and eq. (1.23) (depolarizing channel
 * `integral_rot_conj_apply`: `∫₀^π (R_θ ρ R_θ†)_{ab} dθ = π δ_{ab} ρ_{ab}`.
 * `rotationTwirl_eq_dephasing_half`: the rotation average is the complete dephasing `R_{1/2}`.
 * `map_dephasingChannel_eq_integral`, `map_dephasingChannel_eq_rotationTwirl`: eq. (1.13).
-* `Matrix.specialUnitaryGroup.isCompact`: `SU(n)` is compact; with the instances
-  `IsTopologicalGroup`, `CompactSpace` it is a compact group.
 * `integral_entry_mul_star_entry`: the second moments of a left-invariant measure on `SU(2)`.
 * `unitaryAverage_eq`: `∫ U ρ U† dμ = μ(SU(2)) tr(ρ) I/2` (unitary averages depolarize).
 * `map_depolarizingChannel_eq_haar`: eq. (1.23) for the Haar probability measure.
@@ -203,50 +202,11 @@ theorem map_dephasingChannel_eq_rotationTwirl {p : ℝ} (hp : 0 ≤ p) (hp1 : p 
 
 end Dephasing
 
-/-! ### The special unitary group as a compact group -/
+/-! ### The Haar measure of the special unitary group -/
 
 namespace Matrix.specialUnitaryGroup
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-theorem coe_inv (A : specialUnitaryGroup n ℂ) :
-    ((A⁻¹ : specialUnitaryGroup n ℂ) : Matrix n n ℂ) = star (A : Matrix n n ℂ) := by
-  rw [← star_eq_inv]
-  rfl
-
-instance : ContinuousInv (specialUnitaryGroup n ℂ) where
-  continuous_inv := by
-    refine continuous_induced_rng.2 ?_
-    have h : ((↑) ∘ fun A : specialUnitaryGroup n ℂ => A⁻¹) =
-        fun A : specialUnitaryGroup n ℂ => star (A : Matrix n n ℂ) := by
-      funext A
-      exact coe_inv A
-    rw [h]
-    exact continuous_subtypeVal.star
-
-instance : IsTopologicalGroup (specialUnitaryGroup n ℂ) where
-
-/-- `SU(n)` is closed in the matrices: it is cut out by `U U† = U† U = 1` and `det U = 1`. -/
-theorem isClosed : IsClosed (specialUnitaryGroup n ℂ : Set (Matrix n n ℂ)) := by
-  have h : (specialUnitaryGroup n ℂ : Set (Matrix n n ℂ)) =
-      (unitary (Matrix n n ℂ) : Set (Matrix n n ℂ)) ∩ (fun A : Matrix n n ℂ => A.det) ⁻¹' {1} := by
-    ext A
-    exact mem_specialUnitaryGroup_iff
-  rw [h]
-  exact isClosed_unitary.inter (isClosed_singleton.preimage continuous_id.matrix_det)
-
-/-- **`SU(n)` is compact**: it is closed, and the entries of a unitary matrix are bounded by
-`1`. -/
-theorem isCompact : IsCompact (specialUnitaryGroup n ℂ : Set (Matrix n n ℂ)) := by
-  have hK : IsCompact (Set.univ.pi fun _ : n => Set.univ.pi fun _ : n =>
-      Metric.closedBall (0 : ℂ) 1) :=
-    isCompact_univ_pi fun _ => isCompact_univ_pi fun _ => isCompact_closedBall 0 1
-  refine hK.of_isClosed_subset isClosed fun A hA i _ j _ => ?_
-  rw [Metric.mem_closedBall, dist_zero_right]
-  exact entry_norm_bound_of_unitary (mem_specialUnitaryGroup_iff.1 hA).1 i j
-
-instance : CompactSpace (specialUnitaryGroup n ℂ) :=
-  isCompact_iff_compactSpace.1 isCompact
 
 /-- The Haar probability measure on the compact group `SU(n)`. -/
 noncomputable def haar : Measure (specialUnitaryGroup n ℂ) :=

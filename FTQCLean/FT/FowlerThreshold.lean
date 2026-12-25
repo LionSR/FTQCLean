@@ -843,9 +843,13 @@ theorem prob_logicalFail_surfaceMatchingGraph_le {L T n : ℕ}
     exact ⟨v, hv, hveq⟩
   exact_mod_cast hcard
 
-/-- Fully concrete end-to-end threshold theorem on `surfaceMatchingGraph n n` with the explicit
-boundary-edge set `surfaceBoundaryEdges n n` (`≤ 3 * n²` proved from the 3D geometry) and Fowler's
-named edge-rate hypothesis `ε ≤ 14 * p / 5` below `p < 5 / 6776`. -/
+/-- Threshold theorem on the concrete graph `surfaceMatchingGraph n n` with the explicit
+boundary-edge set `surfaceBoundaryEdges n n` (`≤ 3 * n²` proved from the 3D geometry). It keeps
+three hypotheses: Fowler's edge rate `ε ≤ 14 * p / 5` below `p < 5 / 6776` (`hεp`, not proved for
+an extraction circuit), the length of the error paths (`hd`), and that they are non-backtracking
+walks from the boundary (`hreal`). For crossing paths,
+`prob_crossingSimplePath_surfaceMatchingGraph_le` derives the last two. The theorem for the
+circuit itself, without these hypotheses, is `FowlerCircuit.eightStep_logicalFail_le`. -/
 theorem prob_logicalFail_surfaceMatchingGraph_boundary_le {n : ℕ}
     {w : Finset (surfaceMatchingGraph n n).edgeSet → ℝ} {ε p : ℝ}
     (h : IsLocalStochastic w (fun _ => ε))

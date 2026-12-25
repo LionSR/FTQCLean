@@ -56,178 +56,37 @@ also be required that `M (iI) = iI`: the homomorphism `P ↦ conj(P)`, entrywise
 conjugation, satisfies all the stated conditions, and it is not conjugation by any unitary
 (conjugation fixes `iI`). The commutation relations then follow from `M` being a homomorphism.
 Also, the proof uses that the projection onto the common `+1` eigenspace of the `M (Z_j)` has
-rank one, which the book does not justify. -/
+rank one, which the book does not justify; the proof below averages an intertwiner instead
+(`Matrix.exists_unitary_conj_eq`). -/
 theorem exists_unitary_of_hom (M : Pauli ι →* Matrix.unitaryGroup (ι → F2) ℂ)
     (hM : ((M (scalar 1) : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
       Complex.I • 1) :
     ∃ U : Matrix.unitaryGroup (ι → F2) ℂ, ∀ P, M P = U * toUnitary P * U⁻¹ := by
-  let m : Pauli ι →* Matrix (ι → F2) (ι → F2) ℂ :=
-    { toFun := fun P => (M P : Matrix (ι → F2) (ι → F2) ℂ)
-      map_one' := congrArg Subtype.val M.map_one
-      map_mul' := fun P Q => congrArg Subtype.val (M.map_mul P Q) }
-  have hm_conj : ∀ P, (m P)ᴴ = m P⁻¹ := fun P => by
-    change (M P : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = (M P⁻¹ : Matrix (ι → F2) (ι → F2) ℂ)
-    rw [map_inv, ← Matrix.star_eq_conjTranspose]
-    rfl
-  have hm_s1 : m (scalar 1) = Complex.I • 1 := hM
-  have hm_s2 : m (scalar 2) = -1 := by
-    have h2 : (scalar 2 : Pauli ι) = scalar 1 * scalar 1 := by
-      rw [← GenPauli.scalar_add]; rfl
-    rw [h2, map_mul, hm_s1, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul,
-      Complex.I_mul_I, neg_one_smul]
-  have hm_neg : ∀ P, m (-P) = -m P := fun P => by
-    rw [GenPauli.neg_eq_scalar_mul, map_mul, hm_s2, Matrix.neg_mul, Matrix.one_mul]
-  have hm_ofZ_trace : ∀ b : ι → F2, b ≠ 0 → (m (ofZ b)).trace = 0 := by
-    intro b hb
-    obtain ⟨j, hj⟩ := Function.ne_iff.mp hb
-    have hbj : b j = 1 := F2.eq_one_of_ne_zero hj
-    have hanti : (X j * ofZ b * X j : Pauli ι) = -ofZ b := by
-      have hzx : (ofZ b * X j : Pauli ι) = -(X j * ofZ b) := by
-        rw [GenPauli.X_def, GenPauli.ofZ_mul_ofX, dotProduct_single, mul_one, hbj,
-          F2.toPhase_one, ← GenPauli.neg_eq_scalar_mul]
-      rw [mul_assoc, hzx, mul_neg, ← mul_assoc, Pauli.X_mul_X, one_mul]
-    have htr : (m (ofZ b)).trace = -(m (ofZ b)).trace := by
-      calc (m (ofZ b)).trace
-          = (m (X j * X j) * m (ofZ b)).trace := by rw [Pauli.X_mul_X, map_one, Matrix.one_mul]
-        _ = (m (X j) * (m (X j) * m (ofZ b))).trace := by rw [map_mul, Matrix.mul_assoc]
-        _ = (m (X j) * m (ofZ b) * m (X j)).trace := by rw [Matrix.trace_mul_comm]
-        _ = (m (X j * ofZ b * X j)).trace := by rw [map_mul, map_mul]
-        _ = -(m (ofZ b)).trace := by rw [hanti, hm_neg, Matrix.trace_neg]
-    have h2 : (2 : ℂ) * (m (ofZ b)).trace = 0 := by
-      rw [two_mul, ← eq_neg_iff_add_eq_zero]
-      exact htr
-    exact (mul_eq_zero.mp h2).resolve_left two_ne_zero
-  set S : Matrix (ι → F2) (ι → F2) ℂ := ∑ b : ι → F2, m (ofZ b)
-  have hS_trace : S.trace = (Fintype.card (ι → F2) : ℂ) := by
-    rw [Matrix.trace_sum, Finset.sum_eq_single (0 : ι → F2)]
-    · rw [GenPauli.ofZ_zero, map_one, Matrix.trace_one]
-    · intro b _ hb
-      exact hm_ofZ_trace b hb
-    · intro h
-      exact absurd (Finset.mem_univ 0) h
-  have hS_ne : S ≠ 0 := by
-    intro h0
-    rw [h0, Matrix.trace_zero] at hS_trace
-    exact Nat.cast_ne_zero.mpr Fintype.card_ne_zero hS_trace.symm
-  have hS_entry : ∃ r₀ s₀ : ι → F2, S r₀ s₀ ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hS_ne (Matrix.ext h)
-  obtain ⟨r₀, s₀, hS0⟩ := hS_entry
-  let v : (ι → F2) → ℂ := fun t => S t s₀
-  have hZ_mul_S : ∀ j : ι, m (Z j) * S = S := by
-    intro j
-    rw [Matrix.mul_sum]
-    have hsum : ∀ b : ι → F2, m (Z j) * m (ofZ b) = m (ofZ (Pi.single j 1 + b)) := fun b => by
-      rw [← map_mul, GenPauli.Z_def, ← GenPauli.ofZ_add]
-    simp_rw [hsum]
-    exact Equiv.sum_comp (Equiv.addLeft (Pi.single j 1)) (fun b => m (ofZ b))
-  have hZ_mulVec_v : ∀ j : ι, m (Z j) *ᵥ v = v := by
-    intro j
-    have hv : v = S *ᵥ Pi.single s₀ 1 := by
-      ext t; simp [v]
-    rw [hv, Matrix.mulVec_mulVec, hZ_mul_S j]
-  let N : ℝ := ∑ t : ι → F2, Complex.normSq (v t)
-  have hN_pos : 0 < N := by
-    refine lt_of_lt_of_le (Complex.normSq_pos.mpr hS0) ?_
-    exact Finset.single_le_sum (fun t _ => Complex.normSq_nonneg (v t)) (Finset.mem_univ r₀)
-  let α : ℝ := Real.sqrt N
-  have hα_ne : (α : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr hN_pos)
-  let ψ₀ : (ι → F2) → ℂ := ((α : ℂ)⁻¹) • v
-  have hZ_ψ₀ : ∀ j : ι, m (Z j) *ᵥ ψ₀ = ψ₀ := fun j => by
-    simp only [ψ₀, Matrix.mulVec_smul, hZ_mulVec_v j]
-  have hψ₀_norm : star ψ₀ ⬝ᵥ ψ₀ = 1 := by
-    have hv_dot : star v ⬝ᵥ v = (N : ℂ) := by
-      simp only [dotProduct, Pi.star_apply, N, Complex.ofReal_sum]
-      refine Finset.sum_congr rfl fun t _ => ?_
-      rw [Complex.star_def, mul_comm, Complex.mul_conj]
-    have hα_sq : (α : ℂ) * (α : ℂ) = (N : ℂ) := by
-      rw [← Complex.ofReal_mul, Real.mul_self_sqrt hN_pos.le]
-    have hstar : star ψ₀ = ((α : ℂ)⁻¹) • star v := by
-      ext t
-      simp [ψ₀]
-    rw [hstar, smul_dotProduct, dotProduct_smul, hv_dot, smul_eq_mul, smul_eq_mul, ← hα_sq]
-    field_simp [hα_ne]
-  let U : Matrix (ι → F2) (ι → F2) ℂ := Matrix.of fun t b => (m (ofX b) *ᵥ ψ₀) t
-  have hdot_mulVec : ∀ (A : Matrix (ι → F2) (ι → F2) ℂ) (x y : (ι → F2) → ℂ),
-      star (A *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Aᴴ *ᵥ y) := fun A x y => by
-    rw [Matrix.star_mulVec, Matrix.dotProduct_mulVec]
-  have hU_mem : U ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-    ext a b
-    have hentry : (Uᴴ * U) a b = star ψ₀ ⬝ᵥ (m (ofX (a + b)) *ᵥ ψ₀) := by
-      have h1 : (Uᴴ * U) a b = star (m (ofX a) *ᵥ ψ₀) ⬝ᵥ (m (ofX b) *ᵥ ψ₀) := by
-        simp [Matrix.mul_apply, dotProduct, U, Matrix.conjTranspose_apply]
-      rw [h1, hdot_mulVec, Matrix.mulVec_mulVec, hm_conj, GenPauli.ofX_inv,
-        show -a = a from funext fun j => F2.neg_eq (a j), ← map_mul, ← GenPauli.ofX_add]
-    rw [hentry, Matrix.one_apply]
-    split_ifs with hab
-    · subst hab
-      rw [F2.vec_add_self, GenPauli.ofX_zero, map_one, Matrix.one_mulVec, hψ₀_norm]
-    · have hne : a + b ≠ 0 := by
-        intro h0
-        apply hab
-        calc a = a + (b + b) := by rw [F2.vec_add_self, add_zero]
-          _ = (a + b) + b := by rw [add_assoc]
-          _ = b := by rw [h0, zero_add]
-      obtain ⟨j, hj⟩ := Function.ne_iff.mp hne
-      have hj1 : (a + b) j = 1 := F2.eq_one_of_ne_zero hj
-      have hanti : (Z j * ofX (a + b) * Z j : Pauli ι) = -ofX (a + b) := by
-        have hzx : (Z j * ofX (a + b) : Pauli ι) = -(ofX (a + b) * Z j) := by
-          rw [GenPauli.Z_def, GenPauli.ofZ_mul_ofX, single_dotProduct, one_mul, hj1,
-            F2.toPhase_one, ← GenPauli.neg_eq_scalar_mul]
-        rw [hzx, neg_mul, mul_assoc, Pauli.Z_mul_Z, mul_one]
-      have hZj_conj : (m (Z j))ᴴ = m (Z j) := by
-        rw [hm_conj, GenPauli.isHermitian_iff.mp (Pauli.isHermitian_Z j)]
-      have hneg : star ψ₀ ⬝ᵥ (m (ofX (a + b)) *ᵥ ψ₀) =
-          -(star ψ₀ ⬝ᵥ (m (ofX (a + b)) *ᵥ ψ₀)) := by
-        calc star ψ₀ ⬝ᵥ (m (ofX (a + b)) *ᵥ ψ₀)
-            = star (m (Z j) *ᵥ ψ₀) ⬝ᵥ (m (ofX (a + b)) *ᵥ (m (Z j) *ᵥ ψ₀)) := by
-              rw [hZ_ψ₀ j]
-          _ = star ψ₀ ⬝ᵥ ((m (Z j))ᴴ *ᵥ (m (ofX (a + b)) *ᵥ (m (Z j) *ᵥ ψ₀))) :=
-              hdot_mulVec _ _ _
-          _ = star ψ₀ ⬝ᵥ (m (Z j * ofX (a + b) * Z j) *ᵥ ψ₀) := by
-              rw [hZj_conj, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← map_mul, ← map_mul]
-          _ = -(star ψ₀ ⬝ᵥ (m (ofX (a + b)) *ᵥ ψ₀)) := by
-              rw [hanti, hm_neg, Matrix.neg_mulVec, dotProduct_neg]
-      have h2 : (2 : ℂ) * (star ψ₀ ⬝ᵥ (m (ofX (a + b)) *ᵥ ψ₀)) = 0 := by
-        rw [two_mul, ← eq_neg_iff_add_eq_zero]
-        exact hneg
-      exact (mul_eq_zero.mp h2).resolve_left two_ne_zero
-  have hmul_U : ∀ (A : Matrix (ι → F2) (ι → F2) ℂ) (t b : ι → F2),
-      (A * U) t b = ((A * m (ofX b)) *ᵥ ψ₀) t := fun A t b => by
-    rw [← Matrix.mulVec_mulVec]
-    rfl
-  let U' : Matrix.unitaryGroup (ι → F2) ℂ := ⟨U, hU_mem⟩
-  have hconj_eq : ∀ P : Pauli ι, m P * U = U * toMatrix P →
-      M P = (MulAut.conj U') (toUnitary P) := by
-    intro P hP
-    apply Subtype.ext
-    change m P = U * toMatrix P * Uᴴ
-    rw [← hP, Matrix.mul_assoc, mul_conjTranspose_self U', Matrix.mul_one]
-  have hhom : M = ((MulAut.conj U').toMonoidHom).comp toUnitary := by
-    refine Pauli.hom_ext ?_ (fun j => ?_) (fun j => ?_)
-    · apply hconj_eq
-      rw [hm_s1, toMatrix_scalar, show (1 : ZMod 4).val = 1 from rfl, pow_one,
-        Matrix.smul_mul, Matrix.one_mul, Matrix.mul_smul, Matrix.mul_one]
-    · apply hconj_eq
-      ext t b
-      have hXb : (X j * ofX b : Pauli ι) = ofX (b + Pi.single j 1) := by
-        rw [GenPauli.X_def, ← GenPauli.ofX_add, add_comm]
-      rw [hmul_U, ← map_mul, hXb, Matrix.mul_apply]
-      simp [toMatrix_X_apply, U]
-    · apply hconj_eq
-      ext t b
-      have hsign : m (scalar (F2.toPhase (b j))) = ((-1 : ℂ) ^ (b j).val) • 1 := by
-        rcases F2.eq_zero_or_eq_one (b j) with hb | hb <;> rw [hb]
-        · simp [show (0 : ZMod 2).val = 0 from rfl]
-        · simp [hm_s2, show (1 : ZMod 2).val = 1 from rfl]
-      rw [hmul_U, ← map_mul, GenPauli.Z_def, GenPauli.ofZ_mul_ofX, single_dotProduct, one_mul,
-        map_mul, map_mul, hsign, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mulVec,
-        ← Matrix.mulVec_mulVec, ← GenPauli.Z_def, hZ_ψ₀ j, Pi.smul_apply, smul_eq_mul,
-        Matrix.mul_apply]
-      simp [toMatrix_Z_apply, U, mul_comm]
-  exact ⟨U', fun P => DFunLike.congr_fun hhom P⟩
+  have hspan : Submodule.span ℂ (Set.range fun P : Pauli ι =>
+      (toUnitary P : Matrix (ι → F2) (ι → F2) ℂ)) = ⊤ :=
+    top_le_iff.1 (span_range_toMatrix_herm.ge.trans
+      (Submodule.span_mono (Set.range_subset_iff.2 fun v => ⟨herm v, rfl⟩)))
+  refine Matrix.exists_unitary_conj_eq M toUnitary hspan ?_
+  -- only the phases have a nonzero trace, and there both representations are the same scalar
+  have hP : ∀ P : Pauli ι, star (toUnitary P : Matrix (ι → F2) (ι → F2) ℂ).trace •
+      (M P : Matrix (ι → F2) (ι → F2) ℂ) =
+        if P.toSymp = 0 then (2 : ℂ) ^ Fintype.card ι • 1 else 0 := by
+    intro P
+    rw [coe_toUnitary, trace_toMatrix]
+    split_ifs with h
+    · have hPs : P = scalar 1 ^ P.phase.val := by
+        rw [GenPauli.scalar_pow, nsmul_one, ZMod.natCast_zmod_val]
+        exact GenPauli.toSymp_eq_zero_iff.1 h
+      have hMP : (M P : Matrix (ι → F2) (ι → F2) ℂ) = Complex.I ^ P.phase.val • 1 := by
+        conv_lhs => rw [hPs, map_pow, SubmonoidClass.coe_pow, hM, smul_pow, one_pow]
+      rw [hMP, smul_smul, star_mul', star_pow, star_pow, Complex.star_def, Complex.conj_I,
+        mul_assoc, ← mul_pow, neg_mul, Complex.I_mul_I, neg_neg, one_pow, mul_one, map_ofNat]
+    · simp
+  rw [Finset.sum_congr rfl fun P _ => hP P, ← Finset.sum_filter, Finset.sum_const,
+    ← Nat.cast_smul_eq_nsmul ℂ]
+  have h0 : (1 : Pauli ι) ∈ Finset.univ.filter fun P : Pauli ι => P.toSymp = 0 := by simp
+  exact smul_ne_zero (Nat.cast_ne_zero.2 (Finset.card_ne_zero_of_mem h0))
+    (smul_ne_zero (by simp) one_ne_zero)
 
 /-- Every phase-fixing automorphism of the Pauli group is conjugation by a Clifford unitary
 (Gottesman, Theorem 6.3, p. 93, with Procedure 6.1). Together with `mem_ker_conjAut` this

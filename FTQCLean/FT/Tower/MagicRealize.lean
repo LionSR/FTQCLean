@@ -112,8 +112,8 @@ theorem liftR_mulVec_pst (M : Matrix (ι → F2) (ι → F2) ℂ) (φ : (ι → 
 theorem onSite_inl (j : ι) (K : Matrix F2 F2 ℂ) :
     Qubit.onSite (Sum.inl j : ι ⊕ α) K = liftR (Qubit.onSite j K) := by
   ext t s
-  rw [CompilingEmbedded.onSite_apply_entry']
-  simp only [liftR, Matrix.of_apply, CompilingEmbedded.onSite_apply_entry']
+  rw [Qubit.onSite_apply]
+  simp only [liftR, Matrix.of_apply, Qubit.onSite_apply]
   have key : (∀ x ≠ (Sum.inl j : ι ⊕ α), t x = s x) ↔
       ((fun i => t (.inr i)) = (fun i => s (.inr i)) ∧ ∀ i ≠ j, t (.inl i) = s (.inl i)) := by
     constructor
@@ -189,7 +189,7 @@ theorem cnot_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] {a c : Q} (hac : a �
 theorem onSite_diagonal_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (j : Q) (d : F2 → ℂ)
     (v : (Q → F2) → ℂ) (s : Q → F2) :
     (Qubit.onSite j (Matrix.diagonal d) *ᵥ v) s = d (s j) * v s := by
-  simp only [mulVec, dotProduct, CompilingEmbedded.onSite_apply_entry', Matrix.diagonal_apply]
+  simp only [mulVec, dotProduct, Qubit.onSite_apply, Matrix.diagonal_apply]
   rw [Finset.sum_eq_single s]
   · simp
   · intro t _ ht
@@ -1066,7 +1066,7 @@ theorem onSite_fin1_mulVec (K : Matrix F2 F2 ℂ) (v : (Fin 1 → F2) → ℂ) (
     := by
   have e : ∀ t : Fin 1 → F2, Qubit.onSite (0 : Fin 1) K s t * v t = K (s 0) (t 0) * v t := by
     intro t
-    rw [CompilingEmbedded.onSite_apply_entry', ite_eq_left_of_eq_true _ _
+    rw [Qubit.onSite_apply, ite_eq_left_of_eq_true _ _
       (eq_true fun i hi => absurd (Subsingleton.elim i 0) hi)]
   simp only [mulVec, dotProduct, e]
   rw [← Equiv.sum_comp (Equiv.funUnique (Fin 1) F2).symm,

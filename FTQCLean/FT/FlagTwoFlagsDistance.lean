@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagTwoFlags
 import FTQCLean.FT.FlagWeightFour
-import FTQCLean.FT.FlagCodeCertificate
 import FTQCLean.ForMathlib.Coding.Hamming
 
 /-!
@@ -20,8 +19,9 @@ protocol of `FTQCLean.FT.FlagShorEC` corrects two faults on every such code.
 The reason is a bound on one circuit. Two fault configurations with the same flags add up to a
 configuration with trivial flags, and a configuration of at most two, three or four faulty
 locations with trivial flags leaves a data error of weight at most two, four or five up to the
-measured Pauli (`TwoFlag.core_four`, checked by `decide`). The two errors of every case of
-`flagErr_two_cases` then differ by a stabilizer times an operator of weight at most five.
+measured Pauli (`TwoFlag.core_four`, checked by `decide`). The bound is superadditive in the number
+of faults, so two errors with the same flag events differ by a stabilizer times an operator of
+weight at most five (`flagErr_add_induction`).
 
 ## Main statements
 
@@ -176,64 +176,31 @@ section Distinguishable
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {V : Submodule F2 (Symp ι F2)} {w : ℕ}
 
-omit [DecidableEq ι] in
-/-- An element of the normalizer that is a stabilizer away from an operator of weight at most
-five lies in the stabilizer, on a code of distance at least six. -/
-theorem mem_of_weight_add_le_five (hV : V ≤ Symp.dual V) (hd : DistGE V 6) {x s : Symp ι F2}
-    (hx : x ∈ Symp.dual V) (hs : s ∈ V) (hw : Symp.weight (x + s) ≤ 5) : x ∈ V := by
-  have h := V.sub_mem (hd (x + s) (Submodule.add_mem _ hx (hV hs)) (by omega)) hs
-  rwa [add_sub_cancel_right] at h
-
 /-- **Flag distinguishability for two faults on a code of distance at least six**, when every
 generator is measured with two interleaved flags on five or six gates. -/
 theorem twoFlag_flagDistinguishable (hV : V ≤ Symp.dual V) (hd : DistGE V 6)
     (C : ℕ → FlagCircuit ι w) (hw : w = 5 ∨ w = 6) (hM : ∀ j, (C j).pauli ∈ V) :
     FlagDistinguishable V (fun j => (C j).twoFlagErrors) 2 := by
   intro L x y hx hy hxy
-  rcases flagErr_two_cases hx with ⟨rfl, hxw⟩ | ⟨p, rfl, hxp⟩ | ⟨p, q, rfl, hxpq⟩ <;>
-    rcases flagErr_two_cases hy with ⟨hL, hyw⟩ | ⟨p', hL, hyp⟩ | ⟨p', q', hL, hypq⟩ <;>
-    simp only [List.cons.injEq, List.cons_ne_nil, List.nil_eq, and_false, and_true,
-      List.ne_cons_self] at hL
-  · refine mem_of_weight_add_le_five hV hd hxy V.zero_mem ?_
-    rw [add_zero]
-    exact (Symp.weight_add_le x y).trans (by omega)
-  · subst hL
-    set P := (C p.1).pauli
-    have hP : ∀ a : F2, a • P ∈ V := fun a => V.smul_mem a (hM p.1)
-    rcases hxp with ⟨h, hh, u, hu, rfl⟩ | hx2 <;> rcases hyp with ⟨h', hh', u', hu', rfl⟩ | hy2
-    · obtain ⟨a, ha⟩ := (C p.1).twoFlagErrors_add hw hh hh' (by norm_num)
-      replace ha : Symp.weight (h + h' + a • P) ≤ 2 := ha
-      refine mem_of_weight_add_le_five hV hd hxy (hP a) ?_
-      rw [show h + u + (h' + u') + a • P = h + h' + a • P + (u + u') by abel]
-      have := Symp.weight_add_le (h + h' + a • P) (u + u')
-      have := Symp.weight_add_le u u'
-      omega
-    · obtain ⟨a, ha⟩ := (C p.1).twoFlagErrors_add hw hh hy2 (by norm_num)
-      replace ha : Symp.weight (h + y + a • P) ≤ 4 := ha
-      refine mem_of_weight_add_le_five hV hd hxy (hP a) ?_
-      rw [show h + u + y + a • P = h + y + a • P + u by abel]
-      have := Symp.weight_add_le (h + y + a • P) u
-      omega
-    · obtain ⟨a, ha⟩ := (C p.1).twoFlagErrors_add hw hx2 hh' (by norm_num)
-      replace ha : Symp.weight (x + h' + a • P) ≤ 4 := ha
-      refine mem_of_weight_add_le_five hV hd hxy (hP a) ?_
-      rw [show x + (h' + u') + a • P = x + h' + a • P + u' by abel]
-      have := Symp.weight_add_le (x + h' + a • P) u'
-      omega
-    · obtain ⟨a, ha⟩ := (C p.1).twoFlagErrors_add hw hx2 hy2 (by norm_num)
-      exact mem_of_weight_add_le_five hV hd hxy (hP a) ha
-  · obtain ⟨rfl, rfl⟩ := hL
-    obtain ⟨h₁, hh₁, h₁', hh₁', rfl⟩ := hxpq
-    obtain ⟨h₂, hh₂, h₂', hh₂', rfl⟩ := hypq
-    obtain ⟨a, ha⟩ := (C p.1).twoFlagErrors_add hw hh₁ hh₂ (by norm_num)
-    obtain ⟨b, hb⟩ := (C q.1).twoFlagErrors_add hw hh₁' hh₂' (by norm_num)
-    replace ha : Symp.weight (h₁ + h₂ + a • (C p.1).pauli) ≤ 2 := ha
-    replace hb : Symp.weight (h₁' + h₂' + b • (C q.1).pauli) ≤ 2 := hb
-    refine mem_of_weight_add_le_five hV hd hxy
-      (V.add_mem (V.smul_mem a (hM p.1)) (V.smul_mem b (hM q.1))) ?_
-    rw [show h₁ + h₁' + (h₂ + h₂') + (a • (C p.1).pauli + b • (C q.1).pauli) =
-      h₁ + h₂ + a • (C p.1).pauli + (h₁' + h₂' + b • (C q.1).pauli) by abel]
-    exact (Symp.weight_add_le _ _).trans (by omega)
+  obtain ⟨s, hs, h⟩ := flagErr_add_induction (B := 4)
+    (P := fun b u => ∃ s ∈ V, Symp.weight (u + s) ≤ TwoFlag.mergedBound b)
+    (fun b u hb hu => ⟨0, V.zero_mem, by
+      rw [add_zero, TwoFlag.mergedBound_eq]
+      split_ifs <;> omega⟩)
+    (fun j c v v' h h' hv hh hh' => by
+      obtain ⟨a, ha⟩ := (C j).twoFlagErrors_add hw hh hh' hv
+      exact ⟨_, V.smul_mem a (hM j), ha⟩)
+    (fun a b u v hab hu hv => by
+      obtain ⟨s, hs, h⟩ := hu
+      obtain ⟨s', hs', h'⟩ := hv
+      refine ⟨s + s', V.add_mem hs hs', ?_⟩
+      rw [add_add_add_comm]
+      refine (Symp.weight_add_le _ _).trans ((Nat.add_le_add h h').trans ?_)
+      simp only [TwoFlag.mergedBound_eq]
+      split_ifs <;> omega) L 2 2 x y le_rfl hx hy
+  replace h : Symp.weight (x + y + s) ≤ 5 := h
+  have := V.sub_mem (hd _ (add_mem hxy (hV hs)) (by omega)) hs
+  rwa [add_sub_cancel_right] at this
 
 /-- **Flag fault-tolerant error correction for two faults on every code of distance at least
 six** whose generators have weight five or six: each generator is measured with two interleaved

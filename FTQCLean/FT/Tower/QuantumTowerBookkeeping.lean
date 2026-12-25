@@ -22,12 +22,7 @@ alongside Theorem 10.4.
    `FT(D')` and `D` form a `LevelReduction` between the *quantum* noisy circuits
    `CSSTower.qnoisy` (Born-rule outcome distributions with Pauli faults), with the bad locations
    and malignant sets of `CSSTower.levelReduction`.
-2. **Theorem 10.4 with its overhead** (`CSSTower.towerQ_born_exists_level_statDist_le_and_card_le`,
-   `CSSTower.towerQ_born_exists_level_card_le_pow_nine`): for `0 < p < 1 / 327645` and `ε > 0`
-   some level of the quantum tower is `ε`-accurate under all adversarial local stochastic Pauli
-   noise of rate `p`, and has at most `450 x ^ 9 T` locations, where
-   `x = max 1 (log (T / (327645 ε)) / log (1 / (327645 p)))`: size `O(T polylog (T / ε))`.
-3. **The threshold surface of Section 10.3** (`CSSTower.towerQ_profileReduces`,
+2. **The threshold surface of Section 10.3** (`CSSTower.towerQ_profileReduces`,
    `CSSTower.towerQ_born_toleratesProfile`, `CSSTower.halfSpace_subset_thresholdRegion`). Every
    location of every level of the quantum tower has a kind (`CSSTower.Circuit.kindAt`:
    preparation, gate, wait, measurement). An exRec of `FT(D)` has at most 189 preparations,
@@ -39,20 +34,14 @@ alongside Theorem 10.4.
    (`CSSTower.box_subset_thresholdRegion_towerQ`) this exhibits a threshold region that is not
    a box: a wait rate of `1 / 50000` alone is tolerated (`CSSTower.toleratesProfile_wait`),
    six times the scalar threshold.
-4. **Theorem 14.7 with the threshold of eq. (14.61)**
-   (`CSSTower.towerQ_born_toleratesRate_of_lt_fixedThreshold`, `CSSTower.fixedThreshold_pairs`):
-   the malignant-set criterion of `MalignantEnumerator.toleratesRate_of_lt_fixedThreshold` applied
-   to the quantum tower, with the counts `M_2 = C(810, 2)` of its malignant family; the threshold
-   of (14.61) for these counts is exactly `1 / 327645`.
-   **A smaller malignant family** (`CSSTower.refinedPairs`, `CSSTower.levelReductionR`): two
-   faults inside the EC gadget of one output link of `j` make the next location bad, so that
-   Procedure 14.1 cuts that EC from the exRec of `j`; such pairs are never malignant for `j`
-   (`CSSTower.exists_disjoint_witness_refined`). Removing them leaves at most `295425` malignant
-   pairs per location (`CSSTower.card_refinedPairs_le`), and the unconditional threshold of the
-   quantum tower improves to `1 / 295425` (`CSSTower.towerQ_born_statDist_le_refined`,
-   `CSSTower.towerQ_born_toleratesRate_refined`,
-   `CSSTower.towerQ_born_toleratesRate_of_lt_refined`).
-5. **Dephasing on the quantum tower** (`CSSTower.towerQ_deph_born_statDist_le`,
+3. **The threshold of eq. (14.61)** for a count of malignant pairs
+   (`CSSTower.fixedThreshold_pairCountsOf`), and **a smaller malignant family**
+   (`CSSTower.refinedPairs`): two faults inside the EC gadget of one output link of `j` make the
+   next location bad, so that Procedure 14.1 cuts that EC from the exRec of `j`; such pairs are
+   never malignant for `j` (`CSSTower.exists_disjoint_witness_refined`). The counts, thresholds
+   and overheads that use this family are in `FTQCLean.FT.Tower.CliffordMalignant` and
+   `FTQCLean.FT.Tower.SemanticMalignantCount`.
+4. **Dephasing on the quantum tower** (`CSSTower.towerQ_deph_born_statDist_le`,
    `CSSTower.towerQ_deph_born_threshold`, `CSSTower.Circuit.bornLaw_add_zflip_prep`): the
    dephasing threshold of `WaitReset.deph_tower_statDist_le`, stated for the Born-rule outcome
    distributions of the quantum tower `towerQ` (the dephasing channel is a mixture of `Z` Kraus
@@ -129,55 +118,10 @@ theorem towerQ_levelReduces (C : Circuit Out) (hC : PrepFirst ∅ C.prog) (k : �
 theorem choose_810_two : ((810 : ℕ).choose (1 + 1) : ℝ) = 327645 := by
   norm_num [Nat.choose_two_right]
 
-/-- **Theorem 10.4 with its overhead, for the quantum tower** (Gottesman, Theorem 10.4, p. 173,
-and Section 14.3.2, pp. 271–272): for `0 < p < 1 / 327645` and `ε > 0`, some level `l` of the
-quantum tower of a CSS circuit `C` with `T` locations has a Born-rule outcome distribution within
-`ε` of the ideal one under every adversarial local stochastic Pauli noise of rate `p`, and has at
-most `450 x ^ (log₂ 450) T` locations, `x = max 1 (log (T / (327645 ε)) / log (1 / (327645 p)))`.
--/
-theorem towerQ_born_exists_level_statDist_le_and_card_le (C : Circuit Out)
-    (hC : PrepFirst ∅ C.prog) {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 327645) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ l : ℕ, (∀ ν : AdvNoise (qnoisy (towerQ C l)) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out (qnoisy C).ideal ≤ ε) ∧
-      (Fintype.card (towerQ C l).L : ℝ) ≤ 450 *
-        max 1 (Real.log (Fintype.card C.L / (327645 * ε)) / Real.log (1 / (327645 * p)))
-          ^ Real.logb 2 450 * Fintype.card C.L := by
-  have h := exists_level_statDist_le_and_card_le (Loc := fun k => (towerQ C k).L) (I := I)
-    (fun k => qnoisy (towerQ C k)) (c := 327645) (by norm_num) hp0 hp
-    (fun k q hq _ => by
-      have := towerQ_levelReduces (I := I) C hC k hq
-      rwa [choose_810_two] at this)
-    (B := 450) (by norm_num) (fun k => card_ft_le false (fixC (towerQ C k))) hε
-  exact_mod_cast h
-
 /-- `log₂ 450 ≤ 9`. -/
 theorem logb_two_450_le_nine : Real.logb 2 450 ≤ 9 := by
   rw [Real.logb_le_iff_le_rpow one_lt_two (by norm_num)]
   norm_num
-
-/-- **The polylogarithmic overhead of the quantum tower, explicitly**: for `0 < p < 1 / 327645`
-and `ε > 0` some level of the quantum tower is `ε`-accurate under every adversarial local
-stochastic Pauli noise of rate `p` and has at most `450 x ^ 9 T` locations, with
-`x = max 1 (log (T / (327645 ε)) / log (1 / (327645 p)))`; that is, `O(T log ^ 9 (T / ε))`
-locations for a fixed `p` (Gottesman, Theorem 10.4: "`O(T polylog (T / ε))`"). -/
-theorem towerQ_born_exists_level_card_le_pow_nine (C : Circuit Out)
-    (hC : PrepFirst ∅ C.prog) {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 327645) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ l : ℕ, (∀ ν : AdvNoise (qnoisy (towerQ C l)) I, (∀ L, ν.rate L ≤ p) →
-        statDist ν.out (qnoisy C).ideal ≤ ε) ∧
-      (Fintype.card (towerQ C l).L : ℝ) ≤ 450 *
-        max 1 (Real.log (Fintype.card C.L / (327645 * ε)) / Real.log (1 / (327645 * p))) ^ 9 *
-          Fintype.card C.L := by
-  obtain ⟨l, h1, h2⟩ :=
-    towerQ_born_exists_level_statDist_le_and_card_le (I := I) C hC hp0 hp hε
-  refine ⟨l, h1, h2.trans ?_⟩
-  set x := max 1 (Real.log (Fintype.card C.L / (327645 * ε)) / Real.log (1 / (327645 * p)))
-  have hx : 1 ≤ x := le_max_left _ _
-  have hpow : x ^ Real.logb 2 450 ≤ x ^ (9 : ℕ) := by
-    rw [← Real.rpow_natCast]
-    exact Real.rpow_le_rpow_of_exponent_le hx (by exact_mod_cast logb_two_450_le_nine)
-  gcongr
 
 end Born
 
@@ -293,7 +237,7 @@ theorem kindAt_ft_ec (o : Bool) (D : Circuit Out) (k : Lnk D.prog) (a : Bool × 
   obtain ⟨⟨l', op⟩, hmem', he⟩ := List.mem_map.mp hmem
   simp only [Prod.mk.injEq] at he
   obtain ⟨rfl, rfl⟩ := he
-  rw [Op.supp_toBit] at hq
+  rw [Op.hasSupp_toBit] at hq
   obtain ⟨h, g⟩ := a
   have hE : ((Sum.inl (⟨(l', q), hk⟩, (h, g)) : Site D.prog),
       ecOp q (⟨(l', q), hk⟩ : Lnk D.prog) h g) ∈ ecProg D.prog ⟨(l', q), hk⟩ := by
@@ -615,36 +559,7 @@ theorem fixedThreshold_pairCountsOf {c : ℝ} (hc : 1 ≤ c) :
         _ = 1 := by field_simp
     nlinarith
 
-/-- **The threshold of eq. (14.61) for the counts of the tower is `1 / 327645`**: the largest
-solution of `p > 327645 p ^ 2` in `(0, 1)` is the scalar threshold of the tower. -/
-theorem fixedThreshold_pairs :
-    MalignantEnumerator.fixedThreshold pairCounts 1 2 = towerThreshold := by
-  rw [towerThreshold_eq]
-  exact fixedThreshold_pairCountsOf (by norm_num)
-
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type} [Fintype I]
-
-/-- **Theorem 14.7 with the threshold of eq. (14.61), for the quantum tower** (Gottesman,
-p. 273): the malignant-set criterion `MalignantEnumerator.toleratesRate_of_lt_fixedThreshold`
-applies to the Born-rule tower with the counts `pairCounts` of its malignant sets (the pairs of
-locations of an exRec, `M_2 ≤ C(810, 2)`): every rate below the threshold of (14.61) for these
-counts is tolerated. That threshold is `1 / 327645` (`CSSTower.fixedThreshold_pairs`). -/
-theorem towerQ_born_toleratesRate_of_lt_fixedThreshold (C : Circuit Out)
-    (hC : PrepFirst ∅ C.prog) {p : ℝ} (hp0 : 0 < p)
-    (hp : p < MalignantEnumerator.fixedThreshold pairCounts 1 2) :
-    ToleratesRate (Loc := fun k => (towerQ C k).L) I (fun k => qnoisy (towerQ C k)) p :=
-  MalignantEnumerator.toleratesRate_of_lt_fixedThreshold (Loc := fun k => (towerQ C k).L)
-    (fun k => qnoisy (towerQ C k)) (towerLevelReductionB C hC) (ι := Unit)
-    (fun _ => pairCounts) (fun _ => pairCountsOf_nonneg (by norm_num)) (t := 1) (A := 2) le_rfl
-    (fun k L S hS => (mem_powersetCard.mp hS).2.ge)
-    (fun k L => ⟨(), fun q hq => by
-      have h := (towerLevelReductionB C hC k).enumerator_le_choose_mul (t := 1) (A := 810)
-        (E := (wir (fixC (towerQ C k)).nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) L
-          fun _ => false) subset_rfl (card_exRec_le (fixC (towerQ C k)) L _) hq
-      rw [choose_810_two] at h
-      rw [poly_pairCountsOf]
-      exact h⟩)
-    hp0 fun _ => hp
 
 end Malignant
 
@@ -714,150 +629,9 @@ theorem exists_disjoint_witness_refined (D : Circuit Out) (Φ : Finset (Site D.p
     rw [this] at hcut
     exact Bool.noConfusion hcut
 
-/-- At most two links enter a location. -/
-theorem card_in_le (D : Circuit Out) (j : D.L) :
-    #(univ.filter fun k : Lnk D.prog => (wir D.nodup).cons k = j) ≤ 2 := by
-  refine (card_le_card_of_injOn (fun k : Lnk D.prog => k.val.2)
-    (t := (BitTower.outs (skel D.prog) j).toFinset) (fun k hk => ?_)
-    (fun k hk k' hk' h => ?_)).trans
-      ((List.toFinset_card_le _).trans (BitTower.length_outs_le _ j))
-  · have hk := (mem_filter.mp hk).2
-    rw [BitTower.wiring_cons] at hk
-    rw [List.coe_toFinset]
-    exact BitTower.mem_outs_of_nextUse (nodup_skel' D.nodup) (hk ▸ k.nextUse_eq)
-  · have hk := (mem_filter.mp hk).2
-    have hk' := (mem_filter.mp hk').2
-    rw [BitTower.wiring_cons] at hk hk'
-    exact BitTower.link_eq_of_cons_eq (nodup_skel' D.nodup) h (hk.trans hk'.symm)
-
-/-- At most two links leave a location. -/
-theorem card_out_le (D : Circuit Out) (j : D.L) :
-    #(univ.filter fun k : Lnk D.prog => (wir D.nodup).prod k = j) ≤ 2 := by
-  refine (card_le_card_of_injOn (fun k : Lnk D.prog => k.val.2)
-    (t := (BitTower.outs (skel D.prog) j).toFinset) (fun k hk => ?_)
-    (fun k hk k' hk' h => ?_)).trans
-      ((List.toFinset_card_le _).trans (BitTower.length_outs_le _ j))
-  · have hk := (mem_filter.mp hk).2
-    rw [BitTower.wiring_prod] at hk
-    rw [List.coe_toFinset]
-    exact hk ▸ k.property.1
-  · have hk := (mem_filter.mp hk).2
-    have hk' := (mem_filter.mp hk').2
-    rw [BitTower.wiring_prod] at hk hk'
-    exact Subtype.ext (Prod.ext (hk.trans hk'.symm) h)
-
-/-- **The refined count**: a location has at most `295425` refined malignant pairs, against
-`C(810, 2) = 327645` pairs of its exRec. With `a ≤ 2` input and `b ≤ 2` output links the exRec
-has at most `90 + 180 (a + b)` locations, and the `b C(180, 2)` pairs inside a trailing EC are
-removed; the maximum is at `a = b = 2`. -/
-theorem card_refinedPairs_le (D : Circuit Out) (j : D.L) : #(refinedPairs D j) ≤ 295425 := by
-  classical
-  set W := wir D.nodup
-  set E := W.exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j fun _ => false
-  set Kin := univ.filter fun k : Lnk D.prog => W.cons k = j
-  set Kout := univ.filter fun k : Lnk D.prog => W.prod k = j
-  set R := Kout.biUnion fun k => (ecSites k).powersetCard 2
-  have hR : R ⊆ E.powersetCard 2 := by
-    intro S hS
-    obtain ⟨k, hk, hS⟩ := mem_biUnion.mp hS
-    obtain ⟨hSk, hc⟩ := mem_powersetCard.mp hS
-    refine mem_powersetCard.mpr ⟨fun x hx => ?_, hc⟩
-    obtain ⟨a, -, rfl⟩ := mem_map.mp (hSk hx)
-    refine W.mem_exRec.mpr ((W.inExRec_ec _ _ k a).mpr (Or.inr ⟨(mem_filter.mp hk).2, rfl⟩))
-  have hsub : refinedPairs D j ⊆ E.powersetCard 2 \ R := by
-    intro S hS
-    obtain ⟨hS1, hS2⟩ := mem_refinedPairs.mp hS
-    refine mem_sdiff.mpr ⟨hS1, fun hR' => ?_⟩
-    obtain ⟨k, hk, hS⟩ := mem_biUnion.mp hR'
-    exact hS2 k (mem_filter.mp hk).2 (mem_powersetCard.mp hS).1
-  have hRcard : #R = #Kout * 16110 := by
-    rw [card_biUnion]
-    · rw [sum_congr rfl fun k _ => by rw [card_powersetCard, card_ecSites], sum_const,
-        smul_eq_mul]
-      norm_num [Nat.choose_two_right]
-    · intro k _ k' _ hne
-      refine disjoint_left.mpr fun S hS hS' => ?_
-      obtain ⟨hS1, hc⟩ := mem_powersetCard.mp hS
-      obtain ⟨x, hx⟩ : S.Nonempty := card_pos.mp (by omega)
-      obtain ⟨a, -, ha⟩ := mem_map.mp (hS1 hx)
-      obtain ⟨b, -, hb⟩ := mem_map.mp ((mem_powersetCard.mp hS').1 hx)
-      exact hne (DagExRec.Site.ec_injective2 (ha.trans hb.symm)).1
-  have hE : #E ≤ 90 + 180 * (#Kin + #Kout) := by
-    refine (W.card_exRec_le j _).trans ?_
-    have hdeg : W.deg j ≤ #Kin + #Kout := by
-      unfold DagExRec.Wiring.deg
-      rw [filter_or]
-      exact card_union_le _ _
-    simp only [Fintype.card_prod, Fintype.card_bool, card_HLoc]
-    nlinarith
-  have hcount : #(refinedPairs D j) ≤ (#E).choose 2 - #Kout * 16110 := by
-    refine (card_le_card hsub).trans ?_
-    rw [card_sdiff_of_subset hR, card_powersetCard, hRcard]
-  have ha := card_in_le D j
-  have hb := card_out_le D j
-  have hC := Nat.choose_le_choose 2 hE
-  interval_cases hKin : #Kin <;> interval_cases hKout : #Kout <;>
-    norm_num [Nat.choose_two_right] at hC hcount ⊢ <;> omega
-
 variable [Fintype Out] [DecidableEq Out]
 
-/-- **Level reduction with the refined malignant family**, for the quantum circuits: the Born-rule
-level reduction `CSSTower.levelReductionB` with the malignant pairs of `refinedPairs`. -/
-noncomputable def levelReductionR (D : Circuit Out) (hD : PrepFirst ∅ D.prog) :
-    LevelReduction (qnoisy (ft false (fixC D))) (qnoisy D) where
-  bad := (levelReductionB D hD).bad
-  malignant := refinedPairs (fixC D)
-  sim := (levelReductionB D hD).sim
-  exists_disjoint_witness Φ := exists_disjoint_witness_refined (fixC D) Φ
-
-theorem enumerator_levelReductionR_le (D : Circuit Out) (hD : PrepFirst ∅ D.prog) (j : D.L)
-    (q : ℝ) : (levelReductionR D hD).enumerator j q ≤ 295425 * q ^ 2 := by
-  rw [(levelReductionR D hD).enumerator_eq_card_mul (t := 1)
-    fun S hS => (mem_powersetCard.mp (mem_refinedPairs.mp hS).1).2]
-  have h : (#(refinedPairs (fixC D) j) : ℝ) ≤ 295425 := by
-    exact_mod_cast card_refinedPairs_le (fixC D) j
-  change (#(refinedPairs (fixC D) j) : ℝ) * q ^ 2 ≤ _
-  gcongr
-
 variable {I : Type} [Fintype I]
-
-/-- **The unconditional threshold of the quantum tower with the refined count**
-(Gottesman, Theorem 14.7 with eq. (14.61), `M_2 ≤ 295425`): for `0 ≤ p ≤ 1 / 295425`, under
-every adversarial local stochastic Pauli noise of rate at most `p` on the level `l` of the quantum
-tower of `C`, the Born-rule outcome distribution is within `T (295425 p) ^ (2 ^ l) / 295425` of the
-ideal one. The threshold `1 / 295425` improves on the all-pairs threshold `1 / 327645`. -/
-theorem towerQ_born_statDist_le_refined (C : Circuit Out) (hC : PrepFirst ∅ C.prog) {p : ℝ}
-    (hp0 : 0 ≤ p) (hp : p ≤ 1 / 295425) (l : ℕ) (ν : AdvNoise (qnoisy (towerQ C l)) I)
-    (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (qnoisy C).ideal ≤
-      Fintype.card C.L * ((295425 * p) ^ (2 ^ l) / 295425) :=
-  statDist_out_ideal_le_of_levelReduces_sq (Loc := fun k => (towerQ C k).L)
-    (fun k => qnoisy (towerQ C k)) (by norm_num) hp0 hp
-    (fun k q hq _ => (levelReductionR (towerQ C k) (prepFirst_towerQ C hC k)).levelReduces
-      fun L => enumerator_levelReductionR_le _ _ L q) l ν hν
-
-/-- **Theorem 14.7 with the threshold of eq. (14.61) and the refined counts**: every rate below
-the threshold of (14.61) for `M_2 = 295425`, which is `1 / 295425`
-(`CSSTower.fixedThreshold_pairCountsOf`), is tolerated by the quantum tower. -/
-theorem towerQ_born_toleratesRate_refined (C : Circuit Out) (hC : PrepFirst ∅ C.prog) {p : ℝ}
-    (hp0 : 0 < p) (hp : p < MalignantEnumerator.fixedThreshold (pairCountsOf 295425) 1 2) :
-    ToleratesRate (Loc := fun k => (towerQ C k).L) I (fun k => qnoisy (towerQ C k)) p :=
-  MalignantEnumerator.toleratesRate_of_lt_fixedThreshold (Loc := fun k => (towerQ C k).L)
-    (fun k => qnoisy (towerQ C k))
-    (fun k => levelReductionR (towerQ C k) (prepFirst_towerQ C hC k)) (ι := Unit)
-    (fun _ => pairCountsOf 295425) (fun _ => pairCountsOf_nonneg (by norm_num)) (t := 1) (A := 2)
-    le_rfl (fun k L S hS => (mem_powersetCard.mp (mem_refinedPairs.mp hS).1).2.ge)
-    (fun k L => ⟨(), fun q hq => by
-      rw [poly_pairCountsOf]
-      exact enumerator_levelReductionR_le _ _ L q⟩)
-    hp0 fun _ => hp
-
-/-- The refined threshold of the quantum tower, as a number: every `0 < p < 1 / 295425` is
-tolerated. -/
-theorem towerQ_born_toleratesRate_of_lt_refined (C : Circuit Out) (hC : PrepFirst ∅ C.prog)
-    {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 295425) :
-    ToleratesRate (Loc := fun k => (towerQ C k).L) I (fun k => qnoisy (towerQ C k)) p :=
-  towerQ_born_toleratesRate_refined C hC hp0 (by rwa [fixedThreshold_pairCountsOf (by norm_num)])
 
 end Refined
 

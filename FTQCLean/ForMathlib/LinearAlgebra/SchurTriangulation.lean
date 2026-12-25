@@ -170,14 +170,13 @@ theorem exists_orthonormalBasis_triangular (f : E →ₗ[ℂ] E) {m : ℕ} (hm :
     exact span_mono (Set.image_mono (Iic_subset_Iic.mpr hi)) (hu i)
   exact hinv (mem_map_of_mem (by rw [← hspan]; exact subset_span ⟨j, mem_Iic.mpr le_rfl, rfl⟩))
 
-/-- **Schur's theorem** (matrix form): every complex square matrix is unitarily similar to an upper
-triangular matrix. -/
-theorem schur {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
-    ∃ U ∈ Matrix.unitaryGroup (Fin n) ℂ, (star U * A * U).IsUpperTriangular := by
-  obtain ⟨b, hb⟩ := exists_orthonormalBasis_triangular (Matrix.toEuclideanLin A)
-    (finrank_euclideanSpace_fin)
-  let e := EuclideanSpace.basisFun (Fin n) ℂ
-  refine ⟨e.toBasis.toMatrix b.toBasis, e.toMatrix_orthonormalBasis_mem_unitary b, ?_⟩
+/-- Conjugating by the matrix of an orthonormal basis gives the matrix in that basis. -/
+theorem conj_eq_toMatrix {n : ℕ} (b : OrthonormalBasis (Fin n) ℂ (EuclideanSpace ℂ (Fin n)))
+    (M : Matrix (Fin n) (Fin n) ℂ) :
+    star ((EuclideanSpace.basisFun (Fin n) ℂ).toBasis.toMatrix b.toBasis) * M *
+        (EuclideanSpace.basisFun (Fin n) ℂ).toBasis.toMatrix b.toBasis =
+      LinearMap.toMatrix b.toBasis b.toBasis (Matrix.toEuclideanLin M) := by
+  set e := EuclideanSpace.basisFun (Fin n) ℂ
   have hU := e.toMatrix_orthonormalBasis_mem_unitary b
   have hstar : star (e.toBasis.toMatrix b.toBasis) = b.toBasis.toMatrix e.toBasis := by
     have h1 : star (e.toBasis.toMatrix b.toBasis) * e.toBasis.toMatrix b.toBasis = 1 :=
@@ -189,12 +188,19 @@ theorem schur {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
             b.toBasis.toMatrix e.toBasis) := by rw [h2, Matrix.mul_one]
       _ = b.toBasis.toMatrix e.toBasis := by rw [← Matrix.mul_assoc, h1, Matrix.one_mul]
   have key := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b.toBasis)
-    (c := b.toBasis) (b' := e.toBasis) (c' := e.toBasis) (Matrix.toEuclideanLin A)
+    (c := b.toBasis) (b' := e.toBasis) (c' := e.toBasis) (Matrix.toEuclideanLin M)
   rw [Matrix.toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin] at key
-  rw [hstar, key]
-  refine toMatrix_blockTriangular fun j => ?_
-  rw [← Matrix.toEuclideanLin_eq_toLin_orthonormal]
-  simpa using hb j
+  rw [hstar, key, Matrix.toEuclideanLin_eq_toLin_orthonormal]
+
+/-- **Schur's theorem** (matrix form): every complex square matrix is unitarily similar to an upper
+triangular matrix. -/
+theorem schur {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
+    ∃ U ∈ Matrix.unitaryGroup (Fin n) ℂ, (star U * A * U).IsUpperTriangular := by
+  obtain ⟨b, hb⟩ := exists_orthonormalBasis_triangular (Matrix.toEuclideanLin A)
+    (finrank_euclideanSpace_fin)
+  refine ⟨_, (EuclideanSpace.basisFun (Fin n) ℂ).toMatrix_orthonormalBasis_mem_unitary b, ?_⟩
+  rw [← b.coe_toBasis, conj_eq_toMatrix]
+  exact toMatrix_blockTriangular fun j => by simpa using hb j
 
 /-! ### Normal matrices -/
 

@@ -3,8 +3,11 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.Combinatorics.HoffmanSingleton
 import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
+import Mathlib.LinearAlgebra.Trace
+import Mathlib.LinearAlgebra.Projection
+import Mathlib.NumberTheory.Real.Irrational
+import Mathlib.Tactic.Module
 
 /-!
 # The integrality condition for strongly regular graphs
@@ -17,9 +20,10 @@ Let `G` be a strongly regular graph with parameters `(n, k, ℓ, μ)` (Mathlib's
 **Theorem** (`SRGIntegrality.multiplicities`, `SRGIntegrality.integrality`). If `Δ > 0`, natural
 numbers `f, g` with these two properties exist. Consequently either `2k + (n - 1)(ℓ - μ) = 0`
 (the *conference graph* case, with `f = g`), or `Δ` is a perfect square, so that all the
-eigenvalues are rational, hence integers.
+eigenvalues are rational, hence integers; its root then divides `2k + (n - 1)(ℓ - μ)`
+(`SRGIntegrality.exists_sq_eq_and_dvd`).
 
-**Proof** (the trace-of-idempotents method of `HoffmanSingleton`, without diagonalisation).
+**Proof** (traces of idempotents, without diagonalisation).
 With `A` the adjacency matrix, `E = J / n` and `F = I - E`, the identity
 `A² = (k - μ) I + (ℓ - μ) A + μ J` and the parameter relation `k² = (k - μ) + (ℓ - μ) k + μ n`
 show that `M = 2 (A - k E) - (ℓ - μ) F` satisfies `M² = Δ F` and `M F = F M = M`. Its trace is
@@ -27,7 +31,7 @@ show that `M = 2 (A - k E) - (ℓ - μ) F` satisfies `M² = Δ F` and `M F = F M
 are idempotents, and their traces `f, g` are natural numbers.
 
 * `compl_adjMatrix`, `adj_mul_adj`, `param` (the parameter relation over `ℝ`);
-* `multiplicities`, `integrality`;
+* `multiplicities`, `exists_sq_eq_and_dvd`, `integrality`;
 * `petersen_feasible`: the parameters `(10, 3, 0, 1)` give `Δ = 9`.
 
 ## References
@@ -36,12 +40,52 @@ are idempotents, and their traces `f, g` are natural numbers.
 * C. Godsil and G. Royle, *Algebraic Graph Theory*, §10.2.
 -/
 
-open Finset Matrix SimpleGraph HoffmanSingleton
+open Finset Matrix SimpleGraph
 
 namespace SRGIntegrality
 
+section AllOnes
+
+variable {V : Type*} [Fintype V]
+
+/-- **The trace of an idempotent real matrix is a natural number** (its rank). -/
+theorem exists_nat_trace_of_idem {P : Matrix V V ℝ} (h : P * P = P) : ∃ r : ℕ, P.trace = r := by
+  classical
+  have hf : IsIdempotentElem P.mulVecLin := by
+    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← Matrix.mulVecLin_mul, h]
+  exact ⟨_, by
+    rw [← Matrix.trace_mulVecLin_eq, ((LinearMap.isProj_range_iff_isIdempotentElem _).2 hf).trace]⟩
+
+/-- The all-ones matrix. -/
+def J : Matrix V V ℝ := of fun _ _ => 1
+
+theorem J_mul_J : (J : Matrix V V ℝ) * J = (Fintype.card V : ℝ) • J := by
+  ext i j; simp [J, Matrix.mul_apply]
+
+theorem trace_J : (J : Matrix V V ℝ).trace = Fintype.card V := by
+  simp [J, Matrix.trace]
+
+variable (G : SimpleGraph V) [DecidableRel G.Adj] {k : ℕ}
+
+theorem adj_mul_J (hreg : G.IsRegularOfDegree k) : G.adjMatrix ℝ * J = (k : ℝ) • J := by
+  ext i j
+  rw [adjMatrix_mul_apply]
+  simp [J, hreg.degree_eq i]
+
+theorem J_mul_adj (hreg : G.IsRegularOfDegree k) : J * G.adjMatrix ℝ = (k : ℝ) • J := by
+  have := congrArg Matrix.transpose (adj_mul_J G hreg)
+  rw [Matrix.transpose_mul, transpose_adjMatrix] at this
+  have hJ : (J : Matrix V V ℝ)ᵀ = J := by ext i j; simp [J]
+  rwa [hJ, Matrix.transpose_smul, hJ] at this
+
+end AllOnes
+
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
   {n k ℓ μ : ℕ}
+
+theorem card_commonNeighbors_eq (u v : V) :
+    Fintype.card (G.commonNeighbors u v) = #(G.neighborFinset u ∩ G.neighborFinset v) :=
+  Fintype.card_of_finset' _ fun w => by simp [mem_commonNeighbors]
 
 omit [Fintype V] in
 theorem compl_adjMatrix : Gᶜ.adjMatrix ℝ = J - 1 - G.adjMatrix ℝ := by
@@ -166,32 +210,52 @@ theorem multiplicities [Nonempty V] (h : G.IsSRGWith n k ℓ μ)
     field_simp
 
 omit [DecidableEq V] in
-/-- **The integrality condition.** Either `G` is a conference graph, `2k + (n - 1)(ℓ - μ) = 0`, or
-`Δ = (ℓ - μ)² + 4 (k - μ)` is a perfect square. -/
-theorem integrality [Nonempty V] (h : G.IsSRGWith n k ℓ μ)
-    (hΔ : 0 < ((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ)) :
-    2 * (k : ℤ) + ((n : ℤ) - 1) * ((ℓ : ℤ) - μ) = 0 ∨
-      IsSquare (((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ)) := by
+/-- **The integrality condition with divisibility.** If `G` is not a conference graph, then
+`Δ = (ℓ - μ)² + 4 (k - μ)` is the square of a natural number that divides
+`2k + (n - 1)(ℓ - μ)`. -/
+theorem exists_sq_eq_and_dvd [Nonempty V] (h : G.IsSRGWith n k ℓ μ)
+    (hΔ : 0 < ((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ))
+    (hne : 2 * (k : ℤ) + ((n : ℤ) - 1) * ((ℓ : ℤ) - μ) ≠ 0) :
+    ∃ s : ℕ, (s : ℤ) ^ 2 = ((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ) ∧
+      (s : ℤ) ∣ 2 * (k : ℤ) + ((n : ℤ) - 1) * ((ℓ : ℤ) - μ) := by
   set D : ℤ := ((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ)
   have hDR : ((D : ℤ) : ℝ) = ((ℓ : ℝ) - μ) ^ 2 + 4 * ((k : ℝ) - μ) := by
     simp only [D]; push_cast; ring
-  have hΔR : 0 < ((ℓ : ℝ) - μ) ^ 2 + 4 * ((k : ℝ) - μ) := by
-    rw [← hDR]; exact_mod_cast hΔ
-  obtain ⟨f, g, -, hfg⟩ := multiplicities h hΔR
+  obtain ⟨f, g, -, hfg⟩ := multiplicities h (by rw [← hDR]; exact_mod_cast hΔ)
   rw [← hDR] at hfg
-  by_cases hfg0 : (f : ℝ) - g = 0
-  · left
-    rw [hfg0, mul_zero] at hfg
+  have hfg0 : (f : ℝ) - g ≠ 0 := fun h0 => hne <| by
+    rw [h0, mul_zero] at hfg
     have : ((2 * (k : ℤ) + ((n : ℤ) - 1) * ((ℓ : ℤ) - μ) : ℤ) : ℝ) = 0 := by
       push_cast; linarith
     exact_mod_cast this
-  · right
+  have hsq : IsSquare D := by
     by_contra hns
     have hirr := (irrational_sqrt_intCast_iff_of_nonneg hΔ.le).2 hns
     apply hirr.ne_rat (-(2 * (k : ℚ) + ((n : ℚ) - 1) * ((ℓ : ℚ) - μ)) / ((f : ℚ) - g))
     push_cast
     field_simp
     linarith
+  obtain ⟨r, hr⟩ := hsq
+  have hrs : ((r.natAbs : ℕ) : ℤ) ^ 2 = D := by rw [Int.natAbs_sq, sq, hr]
+  refine ⟨r.natAbs, hrs, (g : ℤ) - f, ?_⟩
+  have hsqrt : Real.sqrt (D : ℝ) = ((r.natAbs : ℕ) : ℝ) := by
+    rw [← hrs, Int.cast_pow, Int.cast_natCast, Real.sqrt_sq (Nat.cast_nonneg _)]
+  rw [hsqrt] at hfg
+  have : ((2 * (k : ℤ) + ((n : ℤ) - 1) * ((ℓ : ℤ) - μ) : ℤ) : ℝ) =
+      (((r.natAbs : ℕ) : ℤ) * ((g : ℤ) - f) : ℤ) := by
+    rw [Int.cast_mul, Int.cast_natCast]; push_cast at hfg ⊢; linarith
+  exact_mod_cast this
+
+omit [DecidableEq V] in
+/-- **The integrality condition.** Either `G` is a conference graph, `2k + (n - 1)(ℓ - μ) = 0`, or
+`Δ = (ℓ - μ)² + 4 (k - μ)` is a perfect square. -/
+theorem integrality [Nonempty V] (h : G.IsSRGWith n k ℓ μ)
+    (hΔ : 0 < ((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ)) :
+    2 * (k : ℤ) + ((n : ℤ) - 1) * ((ℓ : ℤ) - μ) = 0 ∨
+      IsSquare (((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ)) :=
+  or_iff_not_imp_left.2 fun hne =>
+    let ⟨s, hs, _⟩ := exists_sq_eq_and_dvd h hΔ hne
+    ⟨s, by rw [← hs, sq]⟩
 
 /-- The parameters `(10, 3, 0, 1)` of the Petersen graph have `Δ = 9 = 3²`. -/
 theorem petersen_feasible : IsSquare (((0 : ℤ) - 1) ^ 2 + 4 * ((3 : ℤ) - 1)) := ⟨3, by norm_num⟩

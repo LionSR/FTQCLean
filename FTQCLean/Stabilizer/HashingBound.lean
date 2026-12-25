@@ -561,6 +561,46 @@ theorem exists_numLogical_eq_succProb_iidPauli [DecidableEq ι] {k : ℕ} (hk : 
 theorem two_pow_eq_exp (k : ℕ) : (2 : ℝ) ^ k = Real.exp (k * Real.log 2) := by
   rw [Real.exp_natCast_mul, Real.exp_log two_pos]
 
+/-- The two error terms of a finite-length hashing estimate, `V / (n δ²)` from the atypical errors
+and `C e^{-n g}` from the confusable ones, are below any `ε > 0` for large `n`. -/
+theorem eventually_div_add_mul_exp_le (V C : ℝ) {δ g ε : ℝ} (hδ : 0 < δ) (hg : 0 < g)
+    (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in Filter.atTop, V / (n * δ ^ 2) + C * Real.exp (-(n * g)) ≤ ε := by
+  have hn : Filter.Tendsto (fun n : ℕ => (n : ℝ)) Filter.atTop Filter.atTop :=
+    tendsto_natCast_atTop_atTop
+  have h1 := (hn.atTop_mul_const (by positivity : 0 < δ ^ 2)).const_div_atTop V
+  have h2 := (Real.tendsto_exp_neg_atTop_nhds_zero.comp (hn.atTop_mul_const hg)).const_mul C
+  have h := h1.add h2
+  rw [mul_zero, add_zero] at h
+  exact h.eventually (ge_mem_nhds hε)
+
+/-- **The asymptotics of the hashing bound.** If `0 ≤ R` and `R log 2 + H < log 2`, then for some
+`δ > 0` and all large `n`, `k = ⌈R n⌉` is at most `n` and the finite-length estimate
+`V / (n δ²) + e^{n (H + δ)} 2^k / 2^n` is at most `ε`. -/
+theorem exists_hashing_params {R H : ℝ} (V : ℝ) (hR0 : 0 ≤ R) (hH : 0 ≤ H)
+    (hR : R * Real.log 2 + H < Real.log 2) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∃ N : ℕ, ∀ n ≥ N, 0 < n ∧ ⌈R * n⌉₊ ≤ n ∧
+      1 - ε ≤ 1 - V / (n * δ ^ 2) - Real.exp (n * (H + δ)) * 2 ^ ⌈R * n⌉₊ / 2 ^ n := by
+  have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  have hR1 : R ≤ 1 := by
+    by_contra! h
+    nlinarith
+  set δ := (Real.log 2 - H - R * Real.log 2) / 2 with hδdef
+  have hδ : 0 < δ := by linarith
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 (eventually_div_add_mul_exp_le V 2 hδ hδ hε)
+  refine ⟨δ, hδ, N + 1, fun n hn => ⟨by omega, Nat.ceil_le.2 ?_, ?_⟩⟩
+  · exact mul_le_of_le_one_left (Nat.cast_nonneg n) hR1
+  have hk : (⌈R * n⌉₊ : ℝ) ≤ R * n + 1 := (Nat.ceil_lt_add_one (by positivity)).le
+  have h : Real.exp (n * (H + δ)) * 2 ^ ⌈R * n⌉₊ / 2 ^ n ≤ 2 * Real.exp (-(n * δ)) := by
+    rw [two_pow_eq_exp, two_pow_eq_exp, mul_div_assoc, ← Real.exp_sub, ← Real.exp_add]
+    calc Real.exp (n * (H + δ) + (⌈R * n⌉₊ * Real.log 2 - n * Real.log 2))
+        ≤ Real.exp (n * (H + δ) + ((R * n + 1) * Real.log 2 - n * Real.log 2)) := by
+          gcongr
+      _ = 2 * Real.exp (-(n * δ)) := by
+          rw [show n * (H + δ) + ((R * n + 1) * Real.log 2 - n * Real.log 2) =
+            Real.log 2 + -(n * δ) by rw [hδdef]; ring, Real.exp_add, Real.exp_log two_pos]
+  linarith [hN n (by omega)]
+
 /-- **The hashing bound** (Bennett-DiVincenzo-Smolin-Wootters 1996; DiVincenzo-Shor-Smolin 1998;
 Wilde, *Quantum Information Theory*, chapter on quantum communication): on the
 independent Pauli channel `q`, stabilizer codes achieve every rate `R < 1 - H(q)` (entropy in
@@ -577,71 +617,15 @@ theorem hashing_bound {q : F2 × F2 → ℝ} (hq : ∀ a, 0 ≤ q a) (hq1 : ∑ 
         (∀ u v, σ u = σ v ↔ u - v ∈ (Symp.dual S.hat).toAddSubgroup) →
         ∀ Q : Syn → Symp (Fin n) F2, IsMaxLikelihood S.hat.toAddSubgroup σ (iidPauli q) Q →
           1 - ε ≤ succProb S.hat.toAddSubgroup σ (iidPauli q) Q := by
-  set H := entropy q with hHdef
-  set c := Real.log 2 - H - R * Real.log 2 with hc
-  have hc0 : 0 < c := by linarith
-  set δ := c / 2 with hδdef
-  have hδ : 0 < δ := by positivity
-  set V := surprisalVar q
-  have hV : 0 ≤ V := surprisalVar_nonneg hq
-  have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
-  have hH : 0 ≤ H := entropy_nonneg hq fun a =>
+  have hH : 0 ≤ entropy q := entropy_nonneg hq fun a =>
     hq1 ▸ Finset.single_le_sum (fun b _ => hq b) (Finset.mem_univ a)
-  have hR1 : R ≤ 1 := by
-    by_contra h
-    push Not at h
-    nlinarith
-  refine ⟨⌈8 / (c * ε) + 2 * V / (ε * δ ^ 2)⌉₊ + 1, fun n hn => ?_⟩
-  have hn1 : 0 < n := by omega
-  have hnR : 8 / (c * ε) + 2 * V / (ε * δ ^ 2) < n :=
-    Nat.lt_of_ceil_lt (by omega)
-  have hnpos : (0 : ℝ) < n := Nat.cast_pos.2 hn1
-  have hRn : 0 ≤ R * n := mul_nonneg hR0 hnpos.le
-  set k := ⌈R * n⌉₊ with hkdef
-  have hkn : k ≤ n := Nat.ceil_le.2 (by nlinarith)
-  obtain ⟨S, hSk, hS⟩ := exists_numLogical_eq_succProb_iidPauli (ι := Fin n) (k := k)
-    (by simpa using hkn) (by simpa using hn1) hq hq1 hδ
-  refine ⟨S, ?_, fun σ hσ Q hQ => le_trans ?_ (hS σ hσ Q hQ)⟩
-  · rw [hSk]
-    exact Nat.le_ceil _
-  simp only [Fintype.card_fin]
-  -- the atypical errors
-  have h1 : V / (n * δ ^ 2) ≤ ε / 2 := by
-    have h8 : 0 ≤ 8 / (c * ε) := by positivity
-    have hn' : 2 * V / (ε * δ ^ 2) < n := by linarith
-    rw [div_lt_iff₀ (by positivity)] at hn'
-    rw [div_le_iff₀ (by positivity)]
-    nlinarith
-  -- the confusable errors
-  have h2 : Real.exp (n * (H + δ)) * 2 ^ k / 2 ^ n ≤ ε / 2 := by
-    have hk1 : (k : ℝ) ≤ R * n + 1 := (Nat.ceil_lt_add_one hRn).le
-    have e1 : Real.exp (n * (H + δ)) * 2 ^ k / 2 ^ n ≤ 2 * Real.exp (-(n * c / 2)) := by
-      rw [two_pow_eq_exp, two_pow_eq_exp, mul_div_assoc, ← Real.exp_sub, ← Real.exp_add]
-      calc Real.exp (n * (H + δ) + (k * Real.log 2 - n * Real.log 2))
-          ≤ Real.exp (n * (H + δ) + ((R * n + 1) * Real.log 2 - n * Real.log 2)) := by
-            gcongr
-        _ = 2 * Real.exp (-(n * c / 2)) := by
-            rw [show n * (H + δ) + ((R * n + 1) * Real.log 2 - n * Real.log 2) =
-              Real.log 2 + -(n * c / 2) by rw [hδdef, hc]; ring, Real.exp_add,
-              Real.exp_log two_pos]
-    have e2 : 2 * Real.exp (-(n * c / 2)) ≤ 4 / (n * c) := by
-      have hx : 0 < (n : ℝ) * c / 2 := by positivity
-      have hexp : (n : ℝ) * c / 2 + 1 ≤ Real.exp (n * c / 2) := Real.add_one_le_exp _
-      rw [Real.exp_neg, ← div_eq_mul_inv, div_le_div_iff₀ (Real.exp_pos _) (by positivity)]
-      nlinarith
-    have e3 : 4 / (n * c) ≤ ε / 2 := by
-      have hn' : 8 / (c * ε) < n := by
-        have : 0 ≤ 2 * V / (ε * δ ^ 2) := by positivity
-        linarith
-      rw [div_lt_iff₀ (by positivity)] at hn'
-      rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-      nlinarith
-    linarith
-  linarith
-
-/-- A sum over the two bits. -/
-theorem sum_F2 {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ x : F2, f x = f 0 + f 1 :=
-  Fin.sum_univ_two f
+  obtain ⟨δ, hδ, N, hN⟩ := exists_hashing_params (surprisalVar q) hR0 hH hR hε
+  refine ⟨N, fun n hn => ?_⟩
+  obtain ⟨hn0, hkn, hb⟩ := hN n hn
+  obtain ⟨S, hSk, hS⟩ := exists_numLogical_eq_succProb_iidPauli (ι := Fin n) (k := ⌈R * n⌉₊)
+    (by rwa [Fintype.card_fin]) (by rwa [Fintype.card_fin]) hq hq1 hδ
+  simp only [Fintype.card_fin] at hS
+  exact ⟨S, by rw [hSk]; exact Nat.le_ceil _, fun σ hσ Q hQ => hb.trans (hS σ hσ Q hQ)⟩
 
 /-- The single-qubit depolarizing distribution: no error with probability `1 - p`, and each of
 `X`, `Y`, `Z` with probability `p / 3` (Gottesman, Section 1.2.3). -/
@@ -649,7 +633,7 @@ noncomputable def depolarizingDist (p : ℝ) (a : F2 × F2) : ℝ :=
   if a = 0 then 1 - p else p / 3
 
 theorem sum_depolarizingDist (p : ℝ) : ∑ a, depolarizingDist p a = 1 := by
-  simp only [depolarizingDist, Fintype.sum_prod_type, sum_F2, Prod.mk_eq_zero,
+  simp only [depolarizingDist, Fintype.sum_prod_type, F2.sum_eq, Prod.mk_eq_zero,
     show (1 : F2) ≠ 0 from by decide, and_true, and_false, ↓reduceIte]
   ring
 
@@ -661,7 +645,7 @@ theorem depolarizingDist_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a : F
 /-- The entropy of the depolarizing distribution is `h(p) + p log 3`. -/
 theorem entropy_depolarizingDist (p : ℝ) :
     entropy (depolarizingDist p) = Real.binEntropy p + p * Real.log 3 := by
-  simp only [entropy, depolarizingDist, Fintype.sum_prod_type, sum_F2, Prod.mk_eq_zero,
+  simp only [entropy, depolarizingDist, Fintype.sum_prod_type, F2.sum_eq, Prod.mk_eq_zero,
     show (1 : F2) ≠ 0 from by decide, and_true, and_false, ↓reduceIte]
   rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
   rcases eq_or_ne p 0 with rfl | hp

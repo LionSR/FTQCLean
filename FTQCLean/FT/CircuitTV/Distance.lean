@@ -10,7 +10,7 @@ import FTQCLean.FT.CircuitMemory.Distance
 # Distance of time-varying circuits from round cuts
 
 The circuit-level distance of a fixed-schedule memory is certified by final readout parities
-(`CSSExtraction.distGE_memDem_hook`). With time-varying schedules the logical outcome may be read
+(`TVExtraction.distGE_memDemT_readout`). With time-varying schedules the logical outcome may be read
 from check outcomes in the middle of the circuit (lattice surgery), and then the relevant cuts are
 *round cuts*: the parity `rMask τ U` of the outcomes of the `Z`-checks of `U` in round `τ`. A fault
 flips it iff it flips the parity of the data on `zU τ U = Σ_{b ∈ U} hZ τ b` before round `τ`, or
@@ -53,6 +53,12 @@ noncomputable def rMask (τ : Fin (T + 1)) (U : Finset (Fin S.sh.nZ)) :
 
 theorem zSupp_rMask (τ : Fin (T + 1)) (U : Finset (Fin S.sh.nZ)) : ZSupp (rMask τ U) :=
   ZSupp.sum _ fun b _ => zSupp_mZ τ b
+
+theorem dReg_rMask (τ : Fin (T + 1)) (U : Finset (Fin S.sh.nZ)) (r : ℕ) :
+    dReg (rMask τ U) r = if r ≤ τ.val then zU τ U else 0 := by
+  rw [rMask, dReg_sum]
+  simp only [dReg_mZ]
+  split_ifs <;> simp [zU]
 
 omit [DecidableEq V] [Fintype V] in
 theorem zAt_sum {ι : Type*} (U : Finset ι) (f : ι → V → F2) (o : Option V) :

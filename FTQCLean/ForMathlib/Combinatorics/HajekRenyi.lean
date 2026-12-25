@@ -47,12 +47,7 @@ theorem E_sq_S (hr1 : ∑ c, r c = 1) (φ : Fin n → α → ℝ) (hφ : ∀ i, 
   | zero => simp [S_zero, E]
   | succ j ih =>
     have hjn : j < n := by omega
-    have hfil : univ.filter (fun i : Fin n => (i : ℕ) < j + 1) =
-        insert ⟨j, hjn⟩ (univ.filter fun i : Fin n => (i : ℕ) < j) := by
-      ext i
-      simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
-      omega
-    rw [hfil, sum_insert (by simp), ← ih (by omega)]
+    rw [filter_val_lt_succ hjn, sum_insert (by simp), ← ih (by omega)]
     have hexp : ∀ x, S φ (j + 1) x ^ 2 = S φ j x ^ 2 +
         (2 * S φ j x * φ ⟨j, hjn⟩ (x ⟨j, hjn⟩) + 1 * φ ⟨j, hjn⟩ (x ⟨j, hjn⟩) ^ 2) := by
       intro x; rw [S_succ φ hjn]; ring
@@ -129,36 +124,8 @@ theorem hajek_renyi (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n 
   have hA0 : ∀ k x, 0 ≤ A k x := fun k x => by simp only [A]; split_ifs <;> norm_num
   have hY0 : ∀ x, 0 ≤ Y x := fun x =>
     sum_nonneg fun j _ => mul_nonneg (w_nonneg c hc0 hc j) (sq_nonneg _)
-  -- covering and disjointness
-  have hcover : ∀ x, (if ∃ k ≤ n, ε ≤ c k * |S φ k x| then (1 : ℝ) else 0) ≤
-      ∑ k ∈ range (n + 1), A k x := by
-    intro x
-    split_ifs with h
-    · have hk : Nat.find h ≤ n ∧ ε ≤ c (Nat.find h) * |S φ (Nat.find h) x| := Nat.find_spec h
-      have hf : F (Nat.find h) x := ⟨hk.2, fun j hj => by
-        have := Nat.find_min h hj
-        push Not at this
-        exact this (by omega)⟩
-      have := single_le_sum (f := fun j => A j x) (fun j _ => hA0 j x)
-        (mem_range.mpr (Nat.lt_succ_of_le hk.1))
-      have hAk : A (Nat.find h) x = 1 := by
-        simp only [A]; rw [ite_eq_left_of_eq_true _ _ (eq_true hf)]
-      calc (1 : ℝ) = A (Nat.find h) x := hAk.symm
-        _ ≤ _ := this
-    · exact sum_nonneg fun j _ => hA0 j x
-  have hdisj : ∀ x, ∑ k ∈ range (n + 1), A k x ≤ 1 := by
-    intro x
-    by_contra hgt
-    push Not at hgt
-    have : 1 < #((range (n + 1)).filter fun k => F k x) := by
-      simp only [A] at hgt
-      rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_one] at hgt
-      exact_mod_cast hgt
-    obtain ⟨u, hu, u', hu', huu⟩ := one_lt_card.mp this
-    simp only [mem_filter] at hu hu'
-    rcases lt_or_gt_of_ne huu with h | h
-    · exact absurd hu.2.1 (not_le.mpr (hu'.2.2 u h))
-    · exact absurd hu'.2.1 (not_le.mpr (hu.2.2 u' h))
+  have hsum : ∀ x, ∑ k ∈ range (n + 1), A k x = if ∃ k ≤ n, ε ≤ c k * |S φ k x| then 1 else 0 :=
+    fun x => sum_firstTime n (fun k => ε ≤ c k * |S φ k x|) fun _ => not_le
   -- each piece
   have hpiece : ∀ k ∈ range (n + 1), ε ^ 2 * E r (A k) ≤ E r (fun x => A k x * Y x) := by
     intro k hk
@@ -223,13 +190,14 @@ theorem hajek_renyi (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n 
     congr 2
     ext j; simp only [mem_filter, mem_range, mem_Ico]; omega
   calc ε ^ 2 * E r (fun x => if ∃ k ≤ n, ε ≤ c k * |S φ k x| then 1 else 0)
-      ≤ ε ^ 2 * E r (fun x => ∑ k ∈ range (n + 1), A k x) := by gcongr; exact E_mono hr0 hcover
+      ≤ ε ^ 2 * E r (fun x => ∑ k ∈ range (n + 1), A k x) := by
+        simp only [hsum, le_refl]
     _ = ∑ k ∈ range (n + 1), ε ^ 2 * E r (A k) := by rw [E_sum, mul_sum]
     _ ≤ ∑ k ∈ range (n + 1), E r (fun x => A k x * Y x) := sum_le_sum hpiece
     _ = E r (fun x => (∑ k ∈ range (n + 1), A k x) * Y x) := by
         rw [← E_sum]; simp only [sum_mul]
     _ ≤ E r Y := E_mono hr0 fun x => by
-        have := hdisj x
+        have : ∑ k ∈ range (n + 1), A k x ≤ 1 := by rw [hsum x]; split_ifs <;> norm_num
         have h0 : 0 ≤ ∑ k ∈ range (n + 1), A k x := sum_nonneg fun j _ => hA0 j x
         nlinarith [hY0 x]
     _ = _ := hEY

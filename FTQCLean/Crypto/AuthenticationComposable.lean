@@ -192,7 +192,7 @@ theorem traceOutBob_apply (X : Matrix ((R × Option m) × E) ((R × Option m) ×
 omit [DecidableEq R] [DecidableEq m] [DecidableEq E] in
 theorem trace_traceOutBob (X : Matrix ((R × Option m) × E) ((R × Option m) × E) ℂ) :
     (traceOutBob X).trace = X.trace := by
-  rw [traceOutBob, trace_partialTraceRight, trace_submatrix_equiv]
+  rw [traceOutBob, trace_partialTraceRight, Matrix.trace_submatrix_equiv]
 
 /-- **Discarding Bob's register contracts the trace distance.** -/
 theorem traceDistance_traceOutBob_le {X Y : Matrix ((R × Option m) × E) ((R × Option m) × E) ℂ}
@@ -201,7 +201,7 @@ theorem traceDistance_traceOutBob_le {X Y : Matrix ((R × Option m) × E) ((R ×
   rw [← traceDistance_submatrix_equiv bobEquiv hX hY]
   refine traceDistance_partialTraceRight_le ((isHermitian_submatrix_equiv _).2 hX)
     ((isHermitian_submatrix_equiv _).2 hY) ?_
-  rw [trace_submatrix_equiv, trace_submatrix_equiv, ht]
+  rw [Matrix.trace_submatrix_equiv, Matrix.trace_submatrix_equiv, ht]
 
 /-- Reordering the two factors. -/
 def swapEquiv : E × R ≃ R × E := Equiv.prodComm E R
@@ -219,7 +219,7 @@ theorem traceDistance_partialTraceLeft_le {X Y : Matrix (R × E) (R × E) ℂ}
   rw [hL, hL, ← traceDistance_submatrix_equiv (swapEquiv (E := E) (R := R)) hX hY]
   refine traceDistance_partialTraceRight_le ((isHermitian_submatrix_equiv _).2 hX)
     ((isHermitian_submatrix_equiv _).2 hY) ?_
-  rw [trace_submatrix_equiv, trace_submatrix_equiv, ht]
+  rw [Matrix.trace_submatrix_equiv, Matrix.trace_submatrix_equiv, ht]
 
 end TraceOut
 

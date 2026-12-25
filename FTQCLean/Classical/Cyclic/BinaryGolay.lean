@@ -97,22 +97,17 @@ theorem fold_mul_apply (a b : ZMod p → F2) (k : ZMod p) :
     exact ite_eq_right fun h => hj (by rw [h]; abel)
   · simp
 
-omit [Fact p.Prime] in
-theorem eq_one_of_ne_zero' {x : F2} (hx : x ≠ 0) : x = 1 := by
-  revert x
-  decide
-
 /-- The coordinate sum of a binary word is the parity of its weight. -/
 theorem sum_eq_natCast_hammingNorm (c : ZMod p → F2) :
     ∑ i, c i = (hammingNorm c : F2) := by
-  rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => eq_one_of_ne_zero' (mem_filter.1 hi).2,
+  rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => F2.eq_one_of_ne_zero (mem_filter.1 hi).2,
     sum_const, nsmul_eq_mul, mul_one]
   rfl
 
 omit [Fact p.Prime] in
 theorem sum_eq_natCast_hammingNorm' {ι : Type*} [Fintype ι] (c : ι → F2) :
     ∑ i, c i = (hammingNorm c : F2) := by
-  rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => eq_one_of_ne_zero' (mem_filter.1 hi).2,
+  rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => F2.eq_one_of_ne_zero (mem_filter.1 hi).2,
     sum_const, nsmul_eq_mul, mul_one]
   rfl
 
@@ -130,7 +125,6 @@ theorem four_dvd_hammingNorm (hα : IsPrimitiveRoot α p) (hneg : ¬IsSquare (-1
       simp
     rw [e]
     exact fold_mul_comp_eq_zero hα hg hc hsum hneg
-  have hc1 : ∀ i, c i ≠ 0 ↔ c i = 1 := fun i => ⟨eq_one_of_ne_zero', fun h => by simp [h]⟩
   -- `N_k` is even
   have hN : ∀ k : ZMod p, Even #({i ∈ S | i - k ∈ S} : Finset (ZMod p)) := by
     intro k
@@ -147,88 +141,51 @@ theorem four_dvd_hammingNorm (hα : IsPrimitiveRoot α p) (hneg : ¬IsSquare (-1
       · simp [hi]
       · by_cases hj : c (i - k) = 0
         · simp [hj]
-        · rw [eq_one_of_ne_zero' hi, eq_one_of_ne_zero' hj]
+        · rw [F2.eq_one_of_ne_zero hi, F2.eq_one_of_ne_zero hj]
           simp
     rw [h2, ZMod.natCast_eq_zero_iff] at h
     exact even_iff_two_dvd.2 h
-  -- off-diagonal pairs
-  set T := (S ×ˢ S).filter fun x => x.1 ≠ x.2
-  have hT : #T + #S = #S * #S := by
-    have hdiag : #((S ×ˢ S).filter fun x => ¬ x.1 ≠ x.2) = #S := by
-      refine card_nbij' (fun x => x.1) (fun i => (i, i)) (fun x hx => ?_) (fun i hi => ?_)
-        (fun x hx => ?_) (fun _ _ => rfl)
-      · exact (mem_product.1 (mem_filter.1 hx).1).1
-      · simpa using hi
-      · have h := (mem_filter.1 hx).2
-        rw [not_not] at h
-        exact Prod.ext rfl h
-    have := card_filter_add_card_filter_not (s := S ×ˢ S) fun x => x.1 ≠ x.2
-    rw [hdiag, card_product] at this
-    exact this
-  set A := T.filter fun x => x.1 - x.2 ∈ Q p
-  have hA : #A = #(T.filter fun x => ¬ (x.1 - x.2 ∈ Q p)) := by
-    refine card_nbij' (fun x => (x.2, x.1)) (fun x => (x.2, x.1)) (fun x hx => ?_)
-      (fun x hx => ?_) (fun _ _ => rfl) (fun _ _ => rfl)
-    · simp only [A, T, coe_filter, Set.mem_ofPred_eq, mem_filter, mem_product] at hx ⊢
-      obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hx
-      refine ⟨⟨⟨h2, h1⟩, Ne.symm h3⟩, fun h5 => hneg ?_⟩
-      obtain ⟨-, a, ha⟩ := mem_Q.1 h4
-      obtain ⟨-, b, hb⟩ := mem_Q.1 h5
-      have hd : x.1 - x.2 ≠ 0 := sub_ne_zero.2 h3
-      refine ⟨b / a, ?_⟩
-      have ha0 : a ≠ 0 := by
-        rintro rfl
-        exact hd (by rw [ha, mul_zero])
-      rw [div_mul_div_comm, ← hb, ← ha]
-      field_simp
-      ring
-    · simp only [A, T, coe_filter, Set.mem_ofPred_eq, mem_filter, mem_product] at hx ⊢
-      obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hx
-      refine ⟨⟨⟨h2, h1⟩, Ne.symm h3⟩, ?_⟩
-      have hd : x.1 - x.2 ≠ 0 := sub_ne_zero.2 h3
-      have hns : ¬IsSquare (x.1 - x.2) := fun h => h4 (mem_Q.2 ⟨hd, h⟩)
-      have := mul_mem_Q_of_not hd hns hneg
-      rwa [mul_neg_one, neg_sub] at this
-  have hTA : #T = 2 * #A := by
-    have h2 : #A + #(T.filter fun x => ¬ (x.1 - x.2 ∈ Q p)) = #T :=
-      card_filter_add_card_filter_not (s := T) fun x => x.1 - x.2 ∈ Q p
-    omega
-  -- `#A = ∑_{k ∈ Q} N_k` is even
-  have hAeven : Even #A := by
-    rw [card_eq_sum_card_fiberwise (s := A) (t := Q p)
-      (f := fun x : ZMod p × ZMod p => x.1 - x.2) (fun x hx => (mem_filter.1 hx).2)]
-    refine even_iff_two_dvd.2 (Finset.dvd_sum fun k hk => even_iff_two_dvd.1 ?_)
-    have hk0 : k ≠ 0 := (mem_Q.1 hk).1
-    have : #(A.filter fun x => x.1 - x.2 = k) = #({i ∈ S | i - k ∈ S} : Finset (ZMod p)) := by
-      refine card_nbij' (fun x => x.1) (fun i => (i, i - k)) (fun x hx => ?_) (fun i hi => ?_)
-        (fun x hx => ?_) (fun _ _ => rfl)
-      · simp only [A, T, coe_filter, Set.mem_ofPred_eq, mem_filter, mem_product] at hx ⊢
-        obtain ⟨⟨⟨⟨h1, h2⟩, -⟩, -⟩, h5⟩ := hx
-        refine ⟨h1, ?_⟩
-        rw [← h5, sub_sub_cancel]
-        exact h2
-      · simp only [A, T, coe_filter, Set.mem_ofPred_eq, mem_filter, mem_product,
-          sub_sub_cancel] at hi ⊢
-        refine ⟨⟨⟨⟨hi.1, hi.2⟩, ?_⟩, hk⟩, trivial⟩
-        intro h
-        apply hk0
-        have : i - (i - k) = 0 := by rw [← h, sub_self]
-        rwa [sub_sub_cancel] at this
-      · simp only [A, T, coe_filter, Set.mem_ofPred_eq, mem_filter] at hx
-        exact Prod.ext rfl (by simp [← hx.2])
-    rw [this]
-    exact hN k
-  -- conclude
-  have hweven : Even #S := by
+  set N : ZMod p → ℕ := fun k => #({i ∈ S | i - k ∈ S} : Finset (ZMod p))
+  -- all pairs, sorted by their difference
+  have hsumN : ∑ k, N k = #S * #S := by
+    simp only [N, card_filter]
+    rw [sum_comm, ← smul_eq_mul, ← sum_const]
+    refine sum_congr rfl fun i _ => ?_
+    exact (Equiv.sum_comp (Equiv.subLeft i) fun j => if j ∈ S then 1 else 0).trans (by simp)
+  have hNneg : ∀ k, N (-k) = N k := fun k =>
+    card_nbij' (fun i => i + k) (fun i => i - k) (fun i hi => by simpa [and_comm] using hi)
+      (fun i hi => by simpa [and_comm] using hi) (fun i _ => by simp) (fun i _ => by simp)
+  -- negation exchanges the nonzero squares and the non-squares
+  have hneg_mem : ∀ {k : ZMod p}, k ≠ 0 → (-k ∈ Q p ↔ k ∉ Q p) := fun {k} hk => by
+    refine ⟨fun h1 h2 => hneg ?_, fun h => ?_⟩
+    · have := (mem_Q.1 h1).2.div (mem_Q.1 h2).2
+      rwa [neg_div, div_self hk] at this
+    · have := mul_mem_Q_of_not hk (fun h' => h (mem_Q.2 ⟨hk, h'⟩)) hneg
+      rwa [mul_neg_one] at this
+  have hsplit : ∑ k, N k = N 0 + 2 * ∑ k ∈ Q p, N k := by
+    have h1 : ∑ k ∈ univ.erase 0 with k ∉ Q p, N k = ∑ k ∈ Q p, N k := by
+      refine sum_nbij' Neg.neg Neg.neg (fun k hk => ?_) (fun k hk => ?_) (fun _ _ => neg_neg _)
+        (fun _ _ => neg_neg _) fun k _ => (hNneg k).symm
+      · obtain ⟨hk0, hk⟩ := mem_filter.1 hk
+        exact (hneg_mem (mem_erase.1 hk0).1).2 hk
+      · have hk0 := (mem_Q.1 hk).1
+        refine mem_filter.2 ⟨mem_erase.2 ⟨neg_ne_zero.2 hk0, mem_univ _⟩, ?_⟩
+        rw [hneg_mem hk0]
+        exact not_not.2 hk
+    have h2 : (univ.erase 0).filter (· ∈ Q p) = Q p := by
+      ext k
+      simp +contextual [mem_Q]
+    rw [← add_sum_erase _ _ (mem_univ 0), ← sum_filter_add_sum_filter_not _ (· ∈ Q p), h1, h2,
+      two_mul]
+  have hN0 : N 0 = #S := by simp [N]
+  obtain ⟨b, hb⟩ : 2 ∣ ∑ k ∈ Q p, N k := dvd_sum fun k _ => (hN k).two_dvd
+  obtain ⟨a, ha⟩ : 2 ∣ #S := by
     have h := sum_eq_natCast_hammingNorm c
-    rw [hsum, eq_comm, ZMod.natCast_eq_zero_iff, hw] at h
-    exact even_iff_two_dvd.2 h
-  obtain ⟨a, ha⟩ := hweven
-  obtain ⟨b, hb⟩ := hAeven
+    rwa [hsum, eq_comm, ZMod.natCast_eq_zero_iff, hw] at h
+  rw [hsumN, hN0, hb, ha] at hsplit
   rw [hw, ha]
-  have hsq : (a + a) * (a + a) = 4 * (a * a) := by ring
   have hle : a ≤ a * a := Nat.le_mul_self a
-  rw [ha, hsq, hTA, hb] at hT
+  have hsq : 2 * a * (2 * a) = 4 * (a * a) := by ring
   omega
 
 /-! ### The binary Golay code -/
@@ -296,7 +253,7 @@ theorem hammingNorm_mod_four_of_odd (hα : IsPrimitiveRoot α p) (hp8 : p % 8 = 
   have h1 : (1 : ZMod p → F2) + c ∈ gen p g := Submodule.add_mem _ (one_mem hα hg) hc
   have hs1 : ∑ i, ((1 : ZMod p → F2) + c) i = 0 := by
     simp only [Pi.add_apply]
-    rw [sum_add_distrib, sum_one (by omega), eq_one_of_ne_zero' hsum]
+    rw [sum_add_distrib, sum_one (by omega), F2.eq_one_of_ne_zero hsum]
     decide
   have h4 := four_dvd_hammingNorm hα hneg hg h1 hs1
   have hcompl : hammingNorm ((1 : ZMod p → F2) + c) + hammingNorm c = p := by
@@ -345,26 +302,13 @@ theorem four_dvd_hammingNorm_extend (hα : IsPrimitiveRoot α p) (hp8 : p % 8 = 
     have := hammingNorm_mod_four_of_odd hα hp8 hg hc hs
     omega
 
-/-- The binary weight law `wt(x + y) + 2 wt(x ∗ y) = wt(x) + wt(y)`. -/
-theorem hammingNorm_add_add_two_mul' {ι : Type*} [Fintype ι] (x y : ι → F2) :
-    hammingNorm (x + y) + 2 * hammingNorm (fun i => x i * y i) =
-      hammingNorm x + hammingNorm y := by
-  simp only [hammingNorm, Finset.card_filter, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change (if x i + y i ≠ 0 then 1 else 0) + 2 * (if x i * y i ≠ 0 then 1 else 0) =
-    (if x i ≠ 0 then 1 else 0) + (if y i ≠ 0 then 1 else 0)
-  generalize x i = a
-  generalize y i = b
-  revert a b
-  decide
-
 /-- A doubly-even binary code is self-orthogonal. -/
 theorem le_dual_of_four_dvd {ι : Type*} [Fintype ι] {C : LinearCode F2 ι}
     (h : ∀ x ∈ C, 4 ∣ hammingNorm x) : C ≤ C.dual := by
   intro y hy
   rw [LinearCode.mem_dual]
   intro x hx
-  have hsum := hammingNorm_add_add_two_mul' x y
+  have hsum := hammingNorm_add_add_two_mul x y
   have h1 := h x hx
   have h2 := h y hy
   have h3 := h _ (C.add_mem hx hy)
