@@ -79,6 +79,13 @@ Remark 41 has Hadamard-free `T`-count exactly `15` (lower bound from the obstruc
 bound from an explicit 15-gate circuit checked on all 64 inputs). The source obtained `15` by
 exact Reed–Muller decoding; this is a decoding-free proof.
 
+**Exact values for cycles** (`CycleExact.lean`, `ChainConstruction.lean`):
+`Circuit.cycleLayer_tCount_eq`: for every `k ≥ 3`, the cycle of `k` CCZ blocks on `n = 2k`
+qubits has Hadamard-free `T`-count exactly `4k + 3 = 2n + 3`. Upper bound: `chainTerms_spec`,
+the splicing construction along a path (Lemma 39 (ii) of the source) written as an explicit
+phase polynomial with `4k + 3` odd terms for arbitrary vertex maps, with the two ends
+identified. For `k = 3` the value is the source's 15; for `k ≥ 4` it is new.
+
 This proves the "only if" direction of Conjecture 40 (dichotomy for the sharing floor) for
 every linear pattern whose cyclic component has a shortest cycle of length `≥ 4`, or contains
 a triangle with an uncrossed vertex–opposite-leaf pair. The reduction from `η_C ≥ m_C` to a
