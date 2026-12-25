@@ -437,3 +437,37 @@ Numerically these leak-caused wrong steps do occur, but all within ~2.5 light cr
    shrink by more than a fixed fraction. The number of wrong steps per gap then needs to be
    O(gap/v) rather than O(1). This is weaker than (a), but it still requires excluding
    arbitrarily long leak chains, which is the open core.
+
+## Open lemma: no late wrong move (status after the paper attempt)
+
+**Lemma (open).** Fix the isolated pattern (Lake's `c = 1`, or the `c`-family) and `v ≥ v₀`.
+Then every move of the finite-`v` run opposite to the `v = ∞` rule at the current positions happens
+within `C · dist / v` steps of the moving anyon's last neighbourhood change. Here `dist` is the
+distance to its `v = ∞` target, and `C` is independent of `l`. Equivalently: after the transient
+of a merge, no recession is caused by a leak.
+
+**Evidence** (previous sections). There are no late wrong moves (ratio > 3) anywhere:
+- `n = 6`, `l = 4..6`, `c ∈ {0.5, 0.6, 0.7}` at `v ∈ {3, 6, 11, 12, 20}`, and `c = 1` at
+  `v ∈ {3, 6, 11}`;
+- the maximal ratio does not grow with `l`: 0.4–1.5 for `v ≥ 6`, and at most 2.55 at
+  `c = 0.5, v = 3`;
+- for `v ≥ 6` the decoding time equals the `v = ∞` time exactly.
+
+**Why the paper proofs fail.**
+- *Value bounds.* A leak carries the distance plus the emitter's far reading, which is a rung below
+  `D`. That can exceed the receiver's next rung beyond `D`.
+- *The time induction* closes only if `D + 3Q < P₂ − P₁`, and the `c`-family has `D` at 2–4.5
+  rungs.
+- *Clear-ray refinement (verdict: does not help).* The leak's continued ray reaches the emitter's
+  ghost earlier in time than the emitter's own ray did, so the ghost is at least as visible to it.
+  The clear stretch on the emitter's far side is exactly the stretch the leak already crosses, so a
+  clear ray adds no constraint. Symmetric clearing is borderline: a leak arriving at time `τ` after
+  the merge has value `≥ vτ`, while the receiver's far reading is `≤ vτ +` one rung spacing.
+- *Arithmetic* (chain length and seed congruence) gives the lemma only for `v ≳ k / log v`.
+
+**What would settle it.**
+- A pattern with `D` inside the window at every level: matching-growth's search.
+- Or an argument that uses the exact resonance structure *together with* the geometry: leaks need
+  `Y(t−q) = X(t) + (q+1)v + 1` at a receding step. In the pattern, emitter and receiver are
+  translates of each other's environment, shifted by one block. That might pin the resonance
+  times.
