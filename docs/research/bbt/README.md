@@ -24,3 +24,14 @@ For the gross code `[[144, 12, 12]]` the conclusion is proved in Lean
 The same argument applies to any weight-6 code with such pairs ("generic" codes); it does not cover
 the codes found by `generic.py` where no such pair exists (all `k > 0` codes for `(3,3)`, about half
 for the other sizes).
+
+## Reduction for general weight-6 codes (not completed)
+
+A vector `φ` is orthogonal to the Schur square of `C_Z^⊥` iff `φ ∈ C_Z` and `φ ⊙ u ∈ C_Z` for all
+`u ∈ C_Z^⊥` (use `1 ∈ C_Z^⊥`, true since the `Z`-checks have even weight). Taking `u = r_g` (an
+`X`-check row), `φ ⊙ r_g` is a vector of `C_Z` supported in the 6-set `supp r_g`. Hence the Schur
+square is full as soon as `C_Z ∩ F_2^{supp r_0} = 0` (translation reduces to `g = 0`).
+`suff.py` computes `dim(C_Z ∩ F_2^{supp r_0})` for every code with `k > 0`; counts `0 / 1`:
+`(3,3)` 156 / 148, `(2,6)` 210 / 46, `(3,4)` 192 / 64, `(3,5)` 612 / 109, `(3,6)` 4248 / 616,
+`(4,6)` 3870 / 226, `(3,7)` 3600 / 199. For the codes with dimension `1` the argument needs logical
+operators as well; no general proof was found.
