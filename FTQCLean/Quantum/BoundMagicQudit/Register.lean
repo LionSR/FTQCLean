@@ -294,7 +294,8 @@ theorem isInCone_weylChannel {q : Lab d ι → ℝ} (hq : ∀ v, 0 ≤ q v)
     field_simp
 
 /-- **Measurement**, reduced form (arXiv:2611.41046, Lemma 2; arXiv:2611.34872, Theorem 1 (v),
-for qubits): measuring the register `κ` of `ρ ∈ B_{ι ⊕ κ}` in the computational basis with outcome `s` leaves the register `ι` in
+for qubits): measuring the register `κ` of `ρ ∈ B_{ι ⊕ κ}` in the computational basis with
+outcome `s` leaves the register `ι` in
 `⟨s|ρ|s⟩`, a nonnegative multiple of an element of `B_ι`. -/
 theorem isInCone_measure {ρ : Op d (ι ⊕ κ)} (hρ : ρ ∈ boundSet d (ι ⊕ κ)) (s : κ → ZMod d) :
     IsInCone (boundSet d ι) ((embed ι s)ᴴ * ρ * embed ι s) := by
@@ -334,7 +335,8 @@ theorem single_mem_boundSet (s : κ → ZMod d) : Matrix.single s s (1 : ℂ) �
   exact subset_boundSet ⟨dephasing d κ, _, isPPTWeyl_dephasing, hst, hd.symm⟩
 
 /-- **Measurement** (arXiv:2611.41046, Lemma 2; arXiv:2611.34872, Theorem 1 (v), for qubits):
-measuring the register `κ` of `ρ ∈ B_{ι ⊕ κ}` in the computational basis with outcome `s` gives the post-measurement operator
+measuring the register `κ` of `ρ ∈ B_{ι ⊕ κ}` in the computational basis with outcome `s` gives
+the post-measurement operator
 `Π_s ρ Π_s = ⟨s|ρ|s⟩ ⊗ |s⟩⟨s|`, a nonnegative multiple of an element of `B_{ι ⊕ κ}`. -/
 theorem isInCone_project {ρ : Op d (ι ⊕ κ)} (hρ : ρ ∈ boundSet d (ι ⊕ κ)) (s : κ → ZMod d) :
     IsInCone (boundSet d (ι ⊕ κ))
