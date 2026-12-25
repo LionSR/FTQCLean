@@ -445,8 +445,16 @@ and none of this has been refereed.
   islands of levels at most `K` (Gács-type) clears in `2·4^K` steps;
   `LakeInf.Gacs.prob_not_cleared_le`: independent noise of rate `p` on a window `W` alone fails to
   clear within `2·Q^K` steps with probability at most `|W| (13 Q p)^(2^(K+1))` (`Q ≥ 16`), so with
-  probability `1 - 1/|W|` it clears in time `O((log |W|)^4)` for `p ≤ 1/416`. Remaining: noise at
-  the window's boundary, the coupling with the pattern, and the assembly over windows.
+  probability `1 - 1/|W|` it clears in time `O((log |W|)^4)` for `p ≤ 1/416`;
+  `LakeInf.background_decoded`: the same in the form the coupling needs (independent rates at most
+  `p` on any located set, forced-empty locations allowed; every anyon keeps a partner until the
+  background is decoded); `LakeInf.prob_not_decoded`: with the coarsened pattern placed in windows
+  with empty zones, the probability that the decoder is not finished at time `t` with
+  `4t + 2n^K + 8 ≤ n^l` is at least a second-order Bonferroni sum over the windows, given the
+  background bound. Remaining: the two bounds joined (a marginalization from all edges to the
+  background locations) and the asymptotic choice of parameters, which should give mean decoding
+  time at least `c (log L)^(1/γ - o(1))`, `γ = log_n(n-1)`, for the decoder with infinite message
+  speed.
 * Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
   (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact
