@@ -324,4 +324,66 @@ theorem step_one (t n : ℕ) (ht : 1 ≤ t) (hn : 373 * t + 84 ≤ 84 * n) :
       have h0 : (0 : ℚ) ≤ 1 - 378 / 1492 := by norm_num
       nlinarith [pow_le_pow_left₀ h0 hf 2])
 
+/-! ### Region I: `t ≤ 30`, `2 ≤ s ≤ 2t − 1`, exact at `n₀(t)` -/
+
+/-- Region I at `t = t' + 1`, `s = s' + 2`: with `μ = (2n₀ − 2t − s − 1)/(2t − s + 1)`, the
+neighbour sums are at most `θ = thN/10⁴` and (*) holds at `n₀(t)`. -/
+def chkI8 (t' : ℕ) : Bool :=
+  (List.range (2 * t')).all fun s' =>
+    let t := t' + 1
+    let s := s' + 2
+    let n := n0 t
+    let P := thN 8 (2 * n - 2 * t - s - 1) (2 * t - s + 1) s
+    thOK 8 (2 * n - 2 * t - s - 1) (2 * t - s + 1) s P (10 ^ 4) &&
+      goodB8 (fac6 8 t n s ^ 2) (QuditCert.Aq t n s) ((P : ℚ) / 10 ^ 4)
+
+theorem chkI8_0 : (List.range' 0 10).all chkI8 = true := by decide +kernel
+theorem chkI8_1 : (List.range' 10 10).all chkI8 = true := by decide +kernel
+theorem chkI8_2 : (List.range' 20 10).all chkI8 = true := by decide +kernel
+
+theorem chkI8_all (t' : ℕ) (ht : t' < 30) : chkI8 t' = true := by
+  have h : ∀ k < 3, (List.range' (10 * k) 10).all chkI8 = true := by
+    intro k hk
+    interval_cases k
+    exacts [chkI8_0, chkI8_1, chkI8_2]
+  exact List.all_eq_true.1 (h (t' / 10) (by omega)) t'
+    (List.mem_range'_1.2 ⟨by omega, by omega⟩)
+
+/-- The step at `c = 8` for `t ≤ 30`, `s ≥ 2`. -/
+theorem step_regionI (t n s : ℕ) (ht : 1 ≤ t) (htT : t ≤ 30) (hn : 373 * t + 84 ≤ 84 * n)
+    (hs : 2 ≤ s) (hs2 : s + 1 ≤ 2 * t) :
+    (QuditCrude.Bq 8 t n (s + 1) : ℚ) ≤ fac6 8 t n s ^ 2 * QuditCrude.Bq 8 t n s := by
+  obtain ⟨t', rfl⟩ : ∃ t', t = t' + 1 := ⟨t - 1, by omega⟩
+  obtain ⟨s', rfl⟩ : ∃ s', s = s' + 2 := ⟨s - 2, by omega⟩
+  have h := chkI8_all t' (by omega)
+  simp only [chkI8, List.all_eq_true, List.mem_range, Bool.and_eq_true] at h
+  obtain ⟨hth, hg⟩ := h s' (by omega)
+  have hn0 := n0_spec (t' + 1)
+  have hn0n := n0_le (t' + 1) n hn
+  set m := n0 (t' + 1)
+  set p := 2 * m - 2 * (t' + 1) - (s' + 2) - 1
+  set q := 2 * (t' + 1) - (s' + 2) + 1
+  have hq : 0 < q := by omega
+  have hp : ((p : ℕ) : ℚ) = 2 * (m : ℚ) - 2 * ((t' + 1 : ℕ) : ℚ) - (s' + 2 : ℕ) - 1 := by
+    simp only [p]; rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
+    push_cast; ring
+  have hq' : ((q : ℕ) : ℚ) = 2 * ((t' + 1 : ℕ) : ℚ) - (s' + 2 : ℕ) + 1 := by
+    simp only [q]; rw [Nat.cast_add, Nat.cast_sub (by omega)]; push_cast; ring
+  refine step8 (t' + 1) n (s' + 2) hs2 (by omega) (fun _ => (p : ℚ) / q) (fun _ => by positivity)
+    (fun r hr1 hr2 => ?_) _ _ _ _ (thOK_spec 8 p q _ _ _ (by norm_num) hq (by norm_num) hth)
+    (good8_of_goodB8 hg) ?_ (pow_le_one₀ (fac8_nonneg _ n _ hn hs2) (fac8_le_one _ n _ hn
+      (by omega))) (Aq_mono' _ _ n _ hn0n hs2)
+  · have hq0 : (0 : ℚ) < q := by exact_mod_cast hq
+    have hmn : (m : ℚ) ≤ n := by exact_mod_cast hn0n
+    have hr : (r : ℚ) + 1 ≤ 2 * ((t' + 1 : ℕ) : ℚ) - (s' + 2 : ℕ) := by
+      have h' : ((r + 1 : ℕ) : ℚ) ≤ ((2 * (t' + 1) - (s' + 2) : ℕ) : ℚ) := by exact_mod_cast hr2
+      rw [Nat.cast_sub (by omega)] at h'; push_cast at h' ⊢; linarith
+    have hp0 : (0 : ℚ) ≤ p := by positivity
+    rw [div_mul_eq_mul_div, div_le_iff₀ hq0]
+    rw [hp] at hp0 ⊢
+    rw [hq']
+    push_cast at hr hp0 ⊢
+    nlinarith
+  · exact pow_le_pow_left₀ (fac8_nonneg _ _ _ hn0 hs2) (fac8_mono _ _ n _ hn0 hn0n (by omega)) 2
+
 end QuditLong
