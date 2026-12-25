@@ -86,8 +86,9 @@ theorem mem_of_perp {C : Submodule F2 V} (hC : IsSelfDual C) {v : V} (hv : act e
     (h : ∀ y ∈ C, form v (act e1N y) = 0) : v ∈ C := by
   rw [← isSelfDual_iff.mp hC, mem_dual']
   intro y hy
-  rw [← hv, form_act_e2N, hv]
-  exact h y hy
+  calc form v y = form (act e2N v) y := by rw [hv]
+    _ = form v (act e1N y) := form_act_e2N v y
+    _ = 0 := h y hy
 
 theorem ne_zero_of_pop {a b : ℕ} (h : popAux (a ||| b) 24 ≠ 0) : vec a b ≠ 0 := by
   intro h0
@@ -109,7 +110,7 @@ theorem exists_weight_le_eight (C : Submodule F2 V) (hC : IsSelfDual C)
     · rw [act_vec, cmulN_zero, show cmulN e2N 3277418 = 3277418 by decide +kernel]
     · rw [hA y hy, map_zero]
     · rw [weight_vec]; decide
-  push_neg at hA
+  push Not at hA
   obtain ⟨y0, hy0, hy0ne⟩ := hA
   by_cases hB : ∃ y ∈ C, ∃ cz < 2048, cz ≠ 0 ∧ act e1N y = vec 0 (combN cz)
   · -- `e₁ C` meets `0 × F`: it contains `(0 | u)`, hence `(0 | c8)`.
@@ -119,7 +120,7 @@ theorem exists_weight_le_eight (C : Submodule F2 V) (hC : IsSelfDual C)
     rw [hyeq, act_vec, act_vec, cmulN_zero, cmulN_zero, hq,
       show cmulN 2506829 e2N = 3277413 by decide +kernel]
     exact ⟨ne_zero_of_pop (by decide), by rw [weight_vec]; decide⟩
-  push_neg at hB
+  push Not at hB
   -- `e₁ C` is the graph of multiplication by some `λ`.
   obtain ⟨cx, hcx, cz, hcz, hy0eq⟩ := good_act y0
   have hcx0 : cx ≠ 0 := by
@@ -145,7 +146,8 @@ theorem exists_weight_le_eight (C : Submodule F2 V) (hC : IsSelfDual C)
     have hy'C : y' ∈ C := C.sub_mem hy (hact _ _ (hact _ _ hy0))
     have hh : act e1N y' = vec (combN yx ^^^ combN yx) (combN yz ^^^
         cmulN (revN (combN yx)) (combN gz)) := by
-      rw [hy', map_sub, act_comm e1N, hg, hyeq, act_vec, (combN_facts hyx).2.1, V_sub_eq_add, vec_add]
+      rw [hy', map_sub, act_comm e1N, hg, hyeq, act_vec, (combN_facts hyx).2.1, V_sub_eq_add,
+        vec_add]
     obtain ⟨hx, hhx, hz, hhz, hheq⟩ := good_act y'
     have hx0 : hx = 0 := by
       refine eq_zero_of_bf_combN hhx ?_
@@ -159,7 +161,7 @@ theorem exists_weight_le_eight (C : Submodule F2 V) (hC : IsSelfDual C)
     rw [hy', map_sub, sub_eq_zero, act_comm e1N] at this
     exact this
   -- the witness row for `λ`
-  obtain ⟨-, p, wx, wz, hrow⟩ := rowOK_of_lt hgz
+  obtain ⟨q', p, wx, wz, hrow⟩ := rowOK_of_lt hgz
   simp only [rowOK, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
     Bool.not_eq_true', decide_eq_true_eq, bne_iff_ne, ne_eq] at hrow
   obtain ⟨⟨⟨⟨⟨-, hvx⟩, hvz⟩, horth⟩, hle⟩, hne⟩ := hrow
@@ -177,6 +179,93 @@ theorem exists_weight_le_eight (C : Submodule F2 V) (hC : IsSelfDual C)
     rw [← act_vec, ← hg]; exact hact _ _ hgC
   refine ⟨vec wx wz, ?_, ne_zero_of_pop hne, by rw [weight_vec]; exact hle⟩
   have hsum := C.add_mem hv hP
-  rwa [vec_add, Nat.xor_cancel_right, Nat.xor_cancel_right] at hsum
+  rwa [vec_add, Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.xor_assoc, Nat.xor_self,
+    Nat.xor_zero] at hsum
+
+/-! ### Permutations of order 23 -/
+
+/-- The cyclic shift `rot 1` as a permutation of the sites. -/
+def sigma0 : Equiv.Perm (Fin 24) where
+  toFun := rot 1
+  invFun := rot 22
+  left_inv i := by
+    show rot 22 (rot 1 i) = i
+    rw [rot_rot, rot_congr (b := 0) (by norm_num), rot_zero]
+  right_inv i := by
+    show rot 1 (rot 22 i) = i
+    rw [rot_rot, rot_congr (b := 0) (by norm_num), rot_zero]
+
+theorem sigma0_pow_apply (n : ℕ) (i : Fin 24) : (sigma0 ^ n) i = rot n i := by
+  induction n with
+  | zero => simp [rot_zero]
+  | succ n ih =>
+    rw [pow_succ', Equiv.Perm.mul_apply, ih]
+    change rot 1 (rot n i) = rot (n + 1) i
+    rw [rot_rot]
+
+theorem orderOf_sigma0 : orderOf sigma0 = 23 := by
+  have : Fact (Nat.Prime 23) := ⟨by decide⟩
+  refine orderOf_eq_prime ?_ ?_
+  · ext i
+    rw [sigma0_pow_apply, rot_congr (b := 0) (by norm_num), rot_zero]
+    rfl
+  · intro h
+    have := congrArg (fun f : Equiv.Perm (Fin 24) => f 0) h
+    exact absurd this (by decide)
+
+/-- A permutation of the 24 sites of order 23 is a 23-cycle. -/
+theorem cycleType_of_orderOf {π : Equiv.Perm (Fin 24)} (hπ : orderOf π = 23) :
+    π.cycleType = {23} := by
+  obtain ⟨n, hn⟩ := Equiv.Perm.cycleType_prime_order (hπ ▸ (by decide : Nat.Prime 23))
+  have hle := Equiv.Perm.sum_cycleType_le π
+  rw [hn, Multiset.sum_replicate, hπ, Fintype.card_fin, smul_eq_mul] at hle
+  have : n = 0 := by omega
+  rw [hn, this, hπ]
+  rfl
+
+theorem isSelfDual_map_reindex {C : Submodule F2 V} (hC : IsSelfDual C) (e : Equiv.Perm (Fin 24)) :
+    IsSelfDual (C.map ((reindex e : V ≃ₗ[F2] V) : V →ₗ[F2] V)) := by
+  rw [isSelfDual_iff]
+  ext w
+  rw [mem_dual', Submodule.mem_map_equiv]
+  conv_rhs => rw [← isSelfDual_iff.mp hC, mem_dual']
+  set L : V ≃ₗ[F2] V := reindex e
+  constructor
+  · intro h v hv
+    calc form (L.symm w) v = form (L (L.symm w)) (L v) := (form_reindex e _ _).symm
+      _ = form w (L v) := by rw [LinearEquiv.apply_symm_apply]
+      _ = 0 := h _ (Submodule.mem_map_of_mem hv)
+  · intro h u hu
+    obtain ⟨v, hv, rfl⟩ := Submodule.mem_map.mp hu
+    calc form w (L v) = form (L (L.symm w)) (L v) := by rw [LinearEquiv.apply_symm_apply]
+      _ = form (L.symm w) v := form_reindex e _ _
+      _ = 0 := h v hv
+
+/-- **No `[[24,0,d ≥ 9]]` code has a permutation automorphism of order 23.** If a self-dual
+subspace of the symplectic space of 24 qubits is invariant under relabelling the sites along a
+permutation of order 23, it contains a nonzero vector of weight at most 8. -/
+theorem exists_weight_le_eight_of_perm (C : Submodule F2 V) (hC : IsSelfDual C)
+    (π : Equiv.Perm (Fin 24)) (hπ : orderOf π = 23) (hinv : ∀ v ∈ C, reindex π v ∈ C) :
+    ∃ w ∈ C, w ≠ 0 ∧ weight w ≤ 8 := by
+  have hconj : IsConj π⁻¹ sigma0 := by
+    rw [Equiv.Perm.isConj_iff_cycleType_eq, Equiv.Perm.cycleType_inv,
+      cycleType_of_orderOf hπ, cycleType_of_orderOf orderOf_sigma0]
+  obtain ⟨c, hc⟩ := isConj_iff.mp hconj
+  set C' := C.map ((reindex c : V ≃ₗ[F2] V) : V →ₗ[F2] V) with hC'
+  have hS : ∀ w ∈ C', Sh 1 w ∈ C' := by
+    intro w hw
+    obtain ⟨v, hv, rfl⟩ := Submodule.mem_map.mp hw
+    refine Submodule.mem_map.mpr ⟨reindex π v, hinv v hv, ?_⟩
+    have key : ∀ j, π.symm (c.symm j) = c.symm (rot 1 j) := by
+      intro j
+      change _ = c.symm (sigma0 j)
+      rw [← hc]
+      simp [Equiv.Perm.mul_apply, Equiv.Perm.inv_def]
+    funext s
+    rcases s with j | j <;> simp [key]
+  obtain ⟨w, hw, hw0, hwt⟩ := exists_weight_le_eight C' (isSelfDual_map_reindex hC c) hS
+  obtain ⟨v, hv, rfl⟩ := Submodule.mem_map.mp hw
+  refine ⟨v, hv, fun h => hw0 (by simp [h]), ?_⟩
+  simpa [weight_reindex] using hwt
 
 end SelfDual24
