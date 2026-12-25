@@ -26,6 +26,8 @@ E. Lake, arXiv:2506.03266 (v4), Definition 3.1. Every site `r` carries two messa
 * `LakeFin.iterate_substepP_of_mem`, `LakeFin.iterate_substepP_of_none`: after `j` substeps, `m⁺_r`
   is the distance to the nearest anyon among `r - 1, …, r - j`, or else the old message from
   `r - j` advanced by `j`.
+* `LakeFin.Confined.iterate`, **confinement**: an error set inside `[c, d)` with no messages
+  entering from outside stays inside `[c, d)` forever.
 * `LakeFin.stepF_E_eq`, **agreement with infinite speed**: every anyon has its nearest anyon on each
   side within distance `v`, or no anyon at all on that side and no stale message arriving from it
   (`LakeFin.Fresh`). Then one step at speed `v` moves the errors exactly as `LakeInf.step`.
@@ -306,5 +308,66 @@ theorem stepF_E_eq {v : ℕ} {s : St} (hF : Fresh v s) : (stepF v s).E = step s.
       · exact Or.inr ⟨e + 1, mem_filter.2 ⟨hx, (moveLF_iff hF hx).2 hm⟩, by ring⟩
   simp only [stepF, hfl]
   rfl
+
+/-! ### Confinement at finite speed -/
+
+/-- An error set inside `[c, d)` with no `m⁺` message at or left of `c` and no `m⁻` message at or
+right of `d`. -/
+structure Confined (s : St) (c d : ℤ) : Prop where
+  sub : s.E ⊆ Ico c d
+  mp_zero : ∀ r, r ≤ c → s.mp r = 0
+  mm_zero : ∀ r, d ≤ r → s.mm r = 0
+
+theorem anyons_subset_Icc' {E : Finset ℤ} {c d : ℤ} (hE : E ⊆ Ico c d) {x : ℤ}
+    (hx : x ∈ anyons E) : c ≤ x ∧ x ≤ d := by
+  rw [mem_anyons] at hx
+  by_cases h : x ∈ E
+  · have := mem_Ico.1 (hE h); omega
+  · have h' : x - 1 ∈ E := by by_contra h'; exact hx (by simp [h, h'])
+    have := mem_Ico.1 (hE h'); omega
+
+/-- **Confinement.** An isolated error set at finite speed never leaves its interval: no anyon at
+the edge receives a message from outside, so none moves outwards, and no message leaks out. -/
+theorem Confined.next {v : ℕ} {s : St} {c d : ℤ} (h : Confined s c d) :
+    Confined (stepF v s) c d := by
+  have hA : ∀ x ∈ anyons s.E, c ≤ x ∧ x ≤ d := fun x hx => anyons_subset_Icc' h.sub hx
+  have hmp : ∀ j : ℕ, ∀ r, r ≤ c → (substepP (anyons s.E))^[j] s.mp r = 0 := by
+    intro j
+    induction j with
+    | zero => exact h.mp_zero
+    | succ j ih =>
+      intro r hr
+      rw [Function.iterate_succ_apply', substepP_apply]
+      have h1 : r - 1 ∉ anyons s.E := fun h1 => by have := hA _ h1; omega
+      simp [h1, ih (r - 1) (by omega)]
+  have hmm : ∀ j : ℕ, ∀ r, d ≤ r → (substepM (anyons s.E))^[j] s.mm r = 0 := by
+    intro j
+    induction j with
+    | zero => exact h.mm_zero
+    | succ j ih =>
+      intro r hr
+      rw [Function.iterate_succ_apply', substepM_apply]
+      have h1 : r + 1 ∉ anyons s.E := fun h1 => by have := hA _ h1; omega
+      simp [h1, ih (r + 1) (by omega)]
+  refine ⟨fun e he => ?_, hmp v, hmm v⟩
+  simp only [stepF, mem_union, mem_sdiff] at he
+  rcases he with ⟨he, -⟩ | ⟨hf, -⟩
+  · exact h.sub he
+  · unfold flipsF at hf
+    rw [mem_union, mem_filter, mem_image] at hf
+    rcases hf with ⟨hx, hm⟩ | ⟨x, hx, rfl⟩
+    · have := hA e hx
+      have hne : e ≠ d := fun hed => hm.1 (hmm v e (by omega))
+      rw [mem_Ico]; omega
+    · rw [mem_filter] at hx
+      have := hA x hx.1
+      have hne : x ≠ c := fun hxc => hx.2.1 (hmp v x (by omega))
+      rw [mem_Ico]; omega
+
+theorem Confined.iterate {v : ℕ} {s : St} {c d : ℤ} (h : Confined s c d) (t : ℕ) :
+    Confined ((stepF v)^[t] s) c d := by
+  induction t with
+  | zero => exact h
+  | succ t ih => rw [Function.iterate_succ_apply']; exact ih.next
 
 end LakeFin
