@@ -3,64 +3,138 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.HGPSmallSetFlipLTZ
+import FTQCLean.Stabilizer.HGPSingleShotFGL
 
 /-!
-# Robustness of the hypergraph product with equal degrees
+# Robustness of the hypergraph product
 
-This file proves Lemma 8 (ii) and Corollary 9 (robustness) of Leverrier–Tillich–Zémor
-(*Quantum expander codes*, arXiv:1504.00822) when the two degrees are equal, `Δ_A = Δ_B`, with the
-paper's constant `δ < 1/6`. For unequal degrees the paper's argument for Lemma 8 (ii) has a gap
-(`docs/paper-gaps/ltz15_lemma8_unequal_degrees.tex`), and that case is not treated here.
+This file proves Corollary 9 (robustness) of Leverrier–Tillich–Zémor (*Quantum expander codes*,
+arXiv:1504.00822) for any degrees, with the paper's constant `δ < 1/6`, by replacing the reduced
+Hamming weight in Lemma 8 (ii) with a weighted one. The paper's argument for Lemma 8 (ii) with the
+Hamming weight has a gap when the two degrees differ
+(`docs/paper-gaps/ltz15_lemma8_unequal_degrees.tex`); that statement is not proved here.
 
-* `ltz_local_arith_eq`: the case analysis of Lemma 8 with equal degrees. Besides the drop of
-  Lemma 8 (i), the chosen flip satisfies `|χ| ≤ |x|` whenever it is `x̄` or `x ∪ χ`. The case
-  `|χ| > |x|` does not need it: then `x` itself is a good flip.
-* `exists_good_flip_of_reduced23_eq`: Lemma 8, both parts, for a reduced error `x`. Some flip `F`
-  inside one generator lowers the syndrome weight by at least `|F|/3`, and `x + F` has a
-  representative modulo the stabilizers of weight at most `|x|`.
-* `robust_of_uniq23`, `robust_of_expansion`: Corollary 9. If `x` has a representative of weight
-  less than `W`, it has one of weight at most `3 |σ_X(x)|`.
+Let every bit of `H` have degree `d_A` and every check degree `d_B`. The weighted weight is
+`N(e) = |e ∩ A²| / d_B + |e ∩ B²| / d_A` (FGL's `‖·‖`; here `FGL.nw d_A d_B e = d_A d_B N(e)`):
+every generator has weight `2`.
+
+* `ltz_local_arith_w`: the case analysis of Lemma 8 for an `N`-reduced error. In the notation of
+  `ltz_local_arith`, `N`-reducedness gives `x + y ≤ 1` for the normalized sizes `x = X / d_B`,
+  `y = Y / d_A`, in place of `2 (X + Y) ≤ d_A + d_B`. Then `x` is a good flip, or `x̄` or `x ∪ χ`
+  is a good flip with `z + t ≤ x + y`, so that it does not increase `N`. If `x + y ≤ 2/3`, `x` is
+  always good; if `x + y > 2/3`, then `z + t < 2/3 < x + y`, and the cases of the paper go
+  through.
+* `exists_good_flip_of_nred`: Lemma 8 with `N`. An `N`-reduced error `x ≠ 0` whose parts on `A²`
+  and `B²` are below the expansion radii of the bits and of the checks has a flip `F` inside one
+  generator that lowers the syndrome weight by at least `|F|/3` and leaves `x + F` with a
+  representative modulo the stabilizers of weight `N` at most `N(x)`.
+* `robust_of_uniq23_w`, `robust_of_uniq23_ham`, `robust_of_expansion_w`: Corollary 9. If `x` has
+  a representative of Hamming weight less than `m`, with `max(d_A, d_B) m ≤ d_A W_A` and
+  `max(d_A, d_B) m ≤ d_B W_B` for the expansion radii `W_A` of the bits and `W_B` of the checks,
+  it has one of weight at most `3 |σ_X(x)|`. For a biregular `H` with `n_A` bits and `n_B` checks,
+  `n_A d_A = n_B d_B`, and `W_A = γ n_A`, `W_B = γ n_B` (up to rounding), this is the radius
+  `m = γ min(n_A, n_B)` of the paper.
+* `robust_of_uniq23`, `robust_of_expansion`: the case of equal degrees and one radius `W`.
 -/
 
 open Finset Matrix
 
 namespace HGPSSF
 
+open FGL
+
 variable {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
   {H : Matrix κ ι F2}
 
-/-! ### The arithmetic with equal degrees -/
+/-! ### The arithmetic of Lemma 8 for the weighted weight -/
 
-/-- **The case analysis of LTZ, Lemma 8, with equal degrees `Δ_A = Δ_B = n`.** In the notation of
-`ltz_local_arith`, one of three flips has drop at least a third of its weight: `x`; or `x̄` or
-`x ∪ χ`, with `Z + T ≤ X + Y`, so that `x ∪ χ`, which has the syndrome of `x̄`, does not increase
-the weight of the error. -/
-theorem ltz_local_arith_eq {n X Y Z T Xb Yb : ℤ} (hX : 0 ≤ X) (hY : 0 ≤ Y) (hZ : 0 ≤ Z)
-    (hT : 0 ≤ T) (hXb : 0 ≤ Xb) (hYb : 0 ≤ Yb) (hnB : X + Z + Xb = n) (hnA : Y + T + Yb = n)
-    (hZ3 : 3 * Z + 1 ≤ n) (hT3 : 3 * T + 1 ≤ n) (hred : 2 * (X + Y) ≤ n + n) :
+/-- **The case analysis of LTZ, Lemma 8, for the weighted weight.** In the notation of
+`ltz_local_arith`, with `nA = Δ_A` and `nB = Δ_B`, let `x` be reduced for the weighted weight,
+`X Δ_A + Y Δ_B ≤ Δ_A Δ_B`. Then `x` is a good flip, or `x̄` or `x ∪ χ` is a good flip with
+`Z Δ_A + T Δ_B ≤ X Δ_A + Y Δ_B`. -/
+theorem ltz_local_arith_w {nA nB X Y Z T Xb Yb : ℤ} (hX : 0 ≤ X) (hY : 0 ≤ Y) (hZ : 0 ≤ Z)
+    (hT : 0 ≤ T) (hXb : 0 ≤ Xb) (hYb : 0 ≤ Yb) (hnB : X + Z + Xb = nB) (hnA : Y + T + Yb = nA)
+    (hZ3 : 3 * Z + 1 ≤ nB) (hT3 : 3 * T + 1 ≤ nA) (hne : 1 ≤ X + Y)
+    (hred : X * nA + Y * nB ≤ nA * nB) :
     X + Y ≤ 3 * (X * Yb + Xb * Y - X * T - Y * Z) ∨
-      (Z + T ≤ X + Y ∧ 1 ≤ Xb + Yb ∧ Xb + Yb ≤ 3 * (X * Yb + Xb * Y - Xb * T - Yb * Z)) ∨
-      (Z + T ≤ X + Y ∧ n + n - Xb - Yb ≤ 3 * (X * Yb + Xb * Y - Xb * T - Yb * Z)) := by
-  by_cases hZT : Z + T ≤ X + Y
-  · rcases ltz_local_arith hX hY hZ hT hXb hYb hnB hnA hZ3 hT3 hred with h | h | h
-    · exact Or.inl h
-    · exact Or.inr (Or.inl ⟨hZT, h⟩)
-    · exact Or.inr (Or.inr ⟨hZT, h⟩)
-  · -- `x` is small: `3 (X + Y) ≤ 2 n`, and then `x` is a good flip
+      (Z * nA + T * nB ≤ X * nA + Y * nB ∧ 1 ≤ Xb + Yb ∧
+        Xb + Yb ≤ 3 * (X * Yb + Xb * Y - Xb * T - Yb * Z)) ∨
+      (Z * nA + T * nB ≤ X * nA + Y * nB ∧
+        nA + nB - Xb - Yb ≤ 3 * (X * Yb + Xb * Y - Xb * T - Yb * Z)) := by
+  have hnA0 : 0 ≤ nA := by linarith
+  have hnB0 : 0 ≤ nB := by linarith
+  have hZA := mul_le_mul_of_nonneg_right hZ3 hnA0
+  have hTB := mul_le_mul_of_nonneg_right hT3 hnB0
+  by_cases hS : 3 * (X * nA + Y * nB) ≤ 2 * (nA * nB)
+  · -- `x + y ≤ 2/3`: `x` is a good flip, since `6 x y ≤ 3 (x + y)² / 2 ≤ x + y`
     left
-    push Not at hZT
-    have hS : 3 * (X + Y) ≤ 2 * n := by linarith
-    have hXb' : Xb = n - X - Z := by linarith
-    have hYb' : Yb = n - Y - T := by linarith
+    have hS0 : 0 ≤ X * nA + Y * nB := by positivity
+    have h6 : 6 * (X * Y) * (nA * nB) ≤ (X * nA + Y * nB) * (nA * nB) := by
+      nlinarith [sq_nonneg (X * nA - Y * nB), mul_le_mul_of_nonneg_left hS hS0]
+    have hpos : 0 < nA * nB := by
+      have : 0 < nA := by linarith
+      have : 0 < nB := by linarith
+      positivity
+    have h6' : 6 * (X * Y) ≤ X * nA + Y * nB := le_of_mul_le_mul_right h6 hpos
+    have h1 : 0 ≤ 2 * nA - 2 - 6 * T := by linarith
+    have h2 : 0 ≤ 2 * nB - 2 - 6 * Z := by linarith
+    have hXb' : Xb = nB - X - Z := by linarith
+    have hYb' : Yb = nA - Y - T := by linarith
     subst hXb' hYb'
-    have h1 : 0 ≤ 2 * n - 3 * (X + Y) := by linarith
-    have h2 : 0 ≤ n - 1 - 3 * T := by linarith
-    have h3 : 0 ≤ n - 1 - 3 * Z := by linarith
-    nlinarith [mul_nonneg (add_nonneg hX hY) h1, sq_nonneg (X - Y), mul_nonneg hX h2,
-      mul_nonneg hY h3]
+    nlinarith [mul_nonneg hX h1, mul_nonneg hY h2]
+  push Not at hS
+  -- `x + y > 2/3 > z + t`
+  have hw : Z * nA + T * nB ≤ X * nA + Y * nB := by nlinarith
+  by_cases hA : X ≤ Xb ∧ Y ≤ Yb
+  · -- the error is the minority on both sides: flip it
+    left
+    have h1 : 1 ≤ 2 * (Yb - T) := by linarith [hA.2]
+    have h2 : 1 ≤ 2 * (Xb - Z) := by linarith [hA.1]
+    nlinarith [mul_le_mul_of_nonneg_left h1 hX, mul_le_mul_of_nonneg_left h2 hY]
+  by_cases hB : Xb < X ∧ Yb < Y
+  · -- the error is the majority on both sides: flip the complement
+    right; left
+    have h1 : 1 ≤ X - Z := by linarith [hB.1]
+    have h2 : 1 ≤ Y - T := by linarith [hB.2]
+    refine ⟨hw, ?_, ?_⟩
+    · by_contra h
+      have h0 : Xb = 0 := by linarith
+      have h0' : Yb = 0 := by linarith
+      subst h0 h0'
+      have hX' : X = nB - Z := by linarith
+      have hY' : Y = nA - T := by linarith
+      subst hX' hY'
+      nlinarith
+    · nlinarith [mul_le_mul_of_nonneg_left h1 hYb, mul_le_mul_of_nonneg_left h2 hXb]
+  -- the mixed case: the two drops add up to more than `(Δ_A + Δ_B) / 3`
+  have hmix : (X + Xb) * (Y + Yb) ≤ 2 * (X * Yb + Xb * Y) := by
+    rcases not_and_or.1 hA with h | h <;> rcases not_and_or.1 hB with h' | h' <;>
+      · push Not at h h'; nlinarith
+  have hsum : nA + nB + 1 ≤
+      3 * ((X * Yb + Xb * Y - X * T - Y * Z) + (X * Yb + Xb * Y - Xb * T - Yb * Z)) := by
+    have hp : 1 ≤ nA - 3 * T := by linarith
+    have hq : 1 ≤ nB - 3 * Z := by linarith
+    nlinarith [mul_le_mul hp hq zero_le_one (by linarith), mul_le_mul_of_nonneg_left hp hnB0,
+      mul_le_mul_of_nonneg_left hq hnA0]
+  have hXb1 : 1 ≤ Xb + Yb := by
+    by_contra h
+    have : Xb = 0 := by linarith
+    have : Yb = 0 := by linarith
+    rcases not_and_or.1 hA with h1 | h1 <;> rcases not_and_or.1 hB with h2 | h2 <;>
+      push Not at h1 h2 <;> nlinarith
+  by_cases hd : X * Yb + Xb * Y - Xb * T - Yb * Z ≤ X * Yb + Xb * Y - X * T - Y * Z
+  · by_cases h1 : X + Y ≤ 3 * (X * Yb + Xb * Y - X * T - Y * Z)
+    · exact Or.inl h1
+    · -- the drop of `x̄` exceeds `Δ_A + Δ_B - |x| ≥ |x̄|`
+      right; left
+      push Not at h1
+      exact ⟨hw, hXb1, by linarith⟩
+  · right
+    by_cases hh : 2 * (Xb + Yb) ≤ nA + nB
+    · left; exact ⟨hw, hXb1, by linarith⟩
+    · right; exact ⟨hw, by linarith⟩
 
-/-! ### Lemma 8, both parts -/
+/-! ### Flips and the weighted weight -/
 
 /-- Adding the generator `(a, b)` to the flip of `(P, Q)` gives the flip of the complement. -/
 theorem flipVec_add_hgpHZ {a : ι} {b : κ} {P : Finset ι} {Q : Finset κ} (hP : P ⊆ rn H b)
@@ -78,35 +152,71 @@ theorem flipVec_add_hgpHZ {a : ι} {b : κ} {P : Finset ι} {Q : Finset κ} (hP 
     by_cases h1 : i₂ = b <;> by_cases h2 : i₁ ∈ Q <;> by_cases h3 : i₁ ∈ cn H a <;>
       simp_all [F2.add_self]
 
-/-- A flip inside the support of `x` lowers its weight. -/
-theorem hammingNorm_add_flipVec_le (x : Qb κ ι → F2) (a : ι) (b : κ) {P : Finset ι}
-    {Q : Finset κ} (hxP : ∀ j ∈ P, x (Sum.inl (a, j)) ≠ 0)
-    (hxQ : ∀ i ∈ Q, x (Sum.inr (i, b)) ≠ 0) :
-    hammingNorm (x + flipVec a b P Q) ≤ hammingNorm x := by
-  have h := weight_add_flipVec_ge x a b subset_rfl subset_rfl hxP hxQ
-  have : ((hammingNorm (x + flipVec a b P Q) : ℕ) : ℤ) ≤ hammingNorm x := by
-    have h0 : (0 : ℤ) ≤ ((#P + #Q : ℕ) : ℤ) := Nat.cast_nonneg _
-    linarith
-  exact_mod_cast this
+/-- Flipping `(P, Q)` changes the weighted weight by at most `d_A |P| + d_B |Q|`, less twice the
+weight of the part `(P', Q')` on which `x` is nonzero. -/
+theorem nw_add_flipVec_le (cA cB : ℕ) (x : Qb κ ι → F2) (a : ι) (b : κ) {P P' : Finset ι}
+    {Q Q' : Finset κ} (hP : P' ⊆ P) (hQ : Q' ⊆ Q) (hxP : ∀ j ∈ P', x (Sum.inl (a, j)) ≠ 0)
+    (hxQ : ∀ i ∈ Q', x (Sum.inr (i, b)) ≠ 0) :
+    nw cA cB (x + flipVec a b P Q) + 2 * (cA * #P' + cB * #Q') ≤
+      nw cA cB x + (cA * #P + cB * #Q) := by
+  set xl : Qb κ ι → F2 := Sum.elim (x ∘ Sum.inl) 0
+  set xr : Qb κ ι → F2 := Sum.elim 0 (x ∘ Sum.inr)
+  have hl := weight_add_flipVec_ge xl a b hP (empty_subset (∅ : Finset κ))
+    (fun j hj => by simpa [xl] using hxP j hj) (fun i hi => absurd hi (notMem_empty i))
+  have hr := weight_add_flipVec_ge xr a b (empty_subset (∅ : Finset ι)) hQ
+    (fun j hj => absurd hj (notMem_empty j)) (fun i hi => by simpa [xr] using hxQ i hi)
+  have e1 : hammingNorm xl = hammingNorm (x ∘ Sum.inl) := by
+    rw [hammingNorm_eq_parts]
+    have : xl ∘ Sum.inr = 0 := rfl
+    rw [this, hammingNorm_zero, add_zero]; rfl
+  have e2 : hammingNorm (xl + flipVec a b P ∅) =
+      hammingNorm ((x + flipVec a b P Q) ∘ Sum.inl) := by
+    rw [hammingNorm_eq_parts]
+    have h1 : (xl + flipVec a b P ∅) ∘ Sum.inr = 0 := by funext p; simp [xl, flipVec]
+    have h2 : (xl + flipVec a b P ∅) ∘ Sum.inl = (x + flipVec a b P Q) ∘ Sum.inl := by
+      funext p; simp [xl, flipVec]
+    rw [h1, h2, hammingNorm_zero, add_zero]
+  have e3 : hammingNorm xr = hammingNorm (x ∘ Sum.inr) := by
+    rw [hammingNorm_eq_parts]
+    have : xr ∘ Sum.inl = 0 := rfl
+    rw [this, hammingNorm_zero, zero_add]; rfl
+  have e4 : hammingNorm (xr + flipVec a b ∅ Q) =
+      hammingNorm ((x + flipVec a b P Q) ∘ Sum.inr) := by
+    rw [hammingNorm_eq_parts]
+    have h1 : (xr + flipVec a b ∅ Q) ∘ Sum.inl = 0 := by funext p; simp [xr, flipVec]
+    have h2 : (xr + flipVec a b ∅ Q) ∘ Sum.inr = (x + flipVec a b P Q) ∘ Sum.inr := by
+      funext p; simp [xr, flipVec]
+    rw [h1, h2, hammingNorm_zero, zero_add]
+  rw [e1, e2] at hl
+  rw [e3, e4] at hr
+  simp only [card_empty, add_zero, zero_add] at hl hr
+  have hP' := card_le_card hP
+  have hQ' := card_le_card hQ
+  have hl' := mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg cA : (0 : ℤ) ≤ cA)
+  have hr' := mul_le_mul_of_nonneg_left hr (Nat.cast_nonneg cB : (0 : ℤ) ≤ cB)
+  simp only [nw]
+  zify
+  linarith
 
-/-- **Good flips on the critical generator, with the weight** (LTZ, Lemma 8, local form, equal
-degrees). Under the hypotheses of `exists_flip_local23`, let `(P₀, Q₀)` lie in the support of `x`
-and the generator have `|Γ(a)| = |Γ(b)|`. Then the flip also leaves `x` with a representative,
-modulo the stabilizers, of weight at most `|x|`. -/
-theorem exists_flip_local23_eq (x : Qb κ ι → F2) (σ : κ × ι → F2) {a : ι} {b : κ}
+/-- **Good flips on the critical generator, with the weighted weight** (LTZ, Lemma 8, local form).
+Under the hypotheses of `exists_flip_local23`, with `(P₀, Q₀)` in the support of `x`, `cA` the
+degree of `a` and `cB` the degree of `b`, and `x` reduced for the weighted weight on the
+generator, `cA |P₀| + cB |Q₀| ≤ cA cB`, the flip also leaves `x` with a representative, modulo the
+stabilizers, of weighted weight at most `nw x`. -/
+theorem exists_flip_local23_w (x : Qb κ ι → F2) (σ : κ × ι → F2) {a : ι} {b : κ} {cA cB : ℕ}
+    (hdA : #(cn H a) = cA) (hdB : #(rn H b) = cB)
     {UA : Finset κ} {UB : Finset ι} (hUA : UA ⊆ cn H a) (hUB : UB ⊆ rn H b)
     (huA : 2 * #(cn H a) + 1 ≤ 3 * #UA) (huB : 2 * #(rn H b) + 1 ≤ 3 * #UB)
-    (hdeg : #(cn H a) = #(rn H b))
     {P₀ : Finset ι} {Q₀ : Finset κ} (hP₀ : P₀ ⊆ UB) (hQ₀ : Q₀ ⊆ UA)
     (hxP : ∀ j ∈ P₀, x (Sum.inl (a, j)) ≠ 0) (hxQ : ∀ i ∈ Q₀, x (Sum.inr (i, b)) ≠ 0)
     (hσ : ∀ i ∈ UA, ∀ j ∈ UB,
       σ (i, j) = (if j ∈ P₀ then 1 else 0) + (if i ∈ Q₀ then 1 else 0))
-    (hne : 0 < #P₀ + #Q₀) (hred : 2 * (#P₀ + #Q₀) ≤ #(cn H a) + #(rn H b)) :
+    (hne : 0 < #P₀ + #Q₀) (hred : cA * #P₀ + cB * #Q₀ ≤ cA * cB) :
     ∃ P Q, P ⊆ rn H b ∧ Q ⊆ cn H a ∧ 0 < #P + #Q ∧
       ((#P + #Q : ℕ) : ℤ) ≤
         3 * ((hammingNorm σ : ℤ) - hammingNorm (σ + hgpHX H H *ᵥ flipVec a b P Q)) ∧
-      ∃ z ∈ LinearCode.ofGenerator (hgpHZ H H),
-        hammingNorm (x + flipVec a b P Q + z) ≤ hammingNorm x := by
+      ∃ z ∈ stab H, nw cA cB (x + flipVec a b P Q + z) ≤ nw cA cB x := by
+  subst hdA hdB
   have hp := card_le_card hP₀
   have hq := card_le_card hQ₀
   have hcA := card_le_card hUA
@@ -126,20 +236,25 @@ theorem exists_flip_local23_eq (x : Qb κ ι → F2) (σ : κ × ι → F2) {a :
     rw [card_sdiff_of_subset (hPc.trans hUB), hPcard]
   have hcardQ₁ : #(cn H a \ (UA \ Q₀)) = #(cn H a) - (#UA - #Q₀) := by
     rw [card_sdiff_of_subset (hQc.trans hUA), hQcard]
-  have hw₁ : (#(rn H b) : ℤ) - #UB + (#(cn H a) - #UA) ≤ #P₀ + #Q₀ →
-      hammingNorm (x + flipVec a b (rn H b \ (UB \ P₀)) (cn H a \ (UA \ Q₀))) ≤
-        hammingNorm x := by
+  have hw₁ : ((#(rn H b) : ℤ) - #UB) * #(cn H a) + ((#(cn H a) : ℤ) - #UA) * #(rn H b) ≤
+      #P₀ * #(cn H a) + #Q₀ * #(rn H b) →
+      nw #(cn H a) #(rn H b) (x + flipVec a b (rn H b \ (UB \ P₀)) (cn H a \ (UA \ Q₀))) ≤
+        nw #(cn H a) #(rn H b) x := by
     intro hZT
-    have h := weight_add_flipVec_ge x a b hP₀₁ hQ₀₁ hxP hxQ
+    have h := nw_add_flipVec_le #(cn H a) #(rn H b) x a b hP₀₁ hQ₀₁ hxP hxQ
     rw [hcardP₁, hcardQ₁] at h
-    have : ((hammingNorm (x + flipVec a b (rn H b \ (UB \ P₀)) (cn H a \ (UA \ Q₀))) : ℕ) :
-        ℤ) ≤ hammingNorm x := by
-      push_cast [Nat.cast_sub hp, Nat.cast_sub hq, Nat.cast_sub hcA, Nat.cast_sub hcB,
-        Nat.cast_sub (Nat.sub_le_of_le_add (by omega : #UB ≤ #(rn H b) + #P₀)),
-        Nat.cast_sub (Nat.sub_le_of_le_add (by omega : #UA ≤ #(cn H a) + #Q₀)),
-        Nat.cast_sub (show #P₀ + #Q₀ ≤ #(rn H b) - (#UB - #P₀) + (#(cn H a) - (#UA - #Q₀)) by
-          omega)] at h
+    have h' : ((nw #(cn H a) #(rn H b)
+          (x + flipVec a b (rn H b \ (UB \ P₀)) (cn H a \ (UA \ Q₀))) : ℕ) : ℤ) +
+        2 * (#(cn H a) * #P₀ + #(rn H b) * #Q₀) ≤
+        nw #(cn H a) #(rn H b) x + (#(cn H a) * (#(rn H b) - (#UB - #P₀)) +
+          #(rn H b) * (#(cn H a) - (#UA - #Q₀))) := by
+      have := h
+      zify [hp, hq, Nat.sub_le_of_le_add (by omega : #UB ≤ #(rn H b) + #P₀),
+        Nat.sub_le_of_le_add (by omega : #UA ≤ #(cn H a) + #Q₀)] at this
       linarith
+    have : ((nw #(cn H a) #(rn H b)
+        (x + flipVec a b (rn H b \ (UB \ P₀)) (cn H a \ (UA \ Q₀))) : ℕ) : ℤ) ≤
+        nw #(cn H a) #(rn H b) x := by nlinarith
     exact_mod_cast this
   -- the drop of `x`
   have hd1 := drop_flipVec_ge σ hUA hUB hP₀ hQ₀
@@ -152,24 +267,28 @@ theorem exists_flip_local23_eq (x : Qb κ ι → F2) (σ : κ × ι → F2) {a :
     by_cases hjP : j ∈ P₀ <;> by_cases hiQ : i ∈ Q₀ <;>
       simp [hjP, hiQ, hi, hj, F2.add_self]] at hd2
   rw [hPcard, hQcard] at hd2
-  have key := ltz_local_arith_eq (n := #(rn H b)) (X := #P₀) (Y := #Q₀)
+  have hred' : ((#P₀ : ℕ) : ℤ) * #(cn H a) + (#Q₀ : ℤ) * #(rn H b) ≤
+      (#(cn H a) : ℤ) * #(rn H b) := by
+    have : ((#(cn H a) * #P₀ + #(rn H b) * #Q₀ : ℕ) : ℤ) ≤ ((#(cn H a) * #(rn H b) : ℕ) : ℤ) := by
+      exact_mod_cast hred
+    push_cast at this; linarith
+  have key := ltz_local_arith_w (nA := #(cn H a)) (nB := #(rn H b)) (X := #P₀) (Y := #Q₀)
     (Z := #(rn H b) - #UB) (T := #(cn H a) - #UA) (Xb := #UB - #P₀) (Yb := #UA - #Q₀)
     (by positivity) (by positivity) (by omega) (by omega) (by omega) (by omega) (by ring)
-    (by rw [hdeg]; ring) (by omega) (by omega) (by rw [← hdeg] at hred ⊢; exact_mod_cast hred)
-  have hdz : ((#(cn H a) : ℕ) : ℤ) = #(rn H b) := by exact_mod_cast hdeg
+    (by ring) (by omega) (by omega) (by exact_mod_cast hne) hred'
   rcases key with h | ⟨hZT, h0, h⟩ | ⟨hZT, h⟩
   · refine ⟨P₀, Q₀, hP₀.trans hUB, hQ₀.trans hUA, hne, ?_, 0, zero_mem _, ?_⟩
     · push_cast; linarith
     · rw [add_zero]
-      exact hammingNorm_add_flipVec_le x a b (fun j hj => hxP j hj) (fun i hi => hxQ i hi)
+      have := nw_add_flipVec_le #(cn H a) #(rn H b) x a b subset_rfl subset_rfl hxP hxQ
+      omega
   · refine ⟨UB \ P₀, UA \ Q₀, hPc.trans hUB, hQc.trans hUA, by omega, ?_,
-      hgpHZ H H (a, b), LinearCode.row_mem_ofGenerator _ _, ?_⟩
+      hgpHZ H H (a, b), hgpHZ_mem_stab (H := H) (a, b), ?_⟩
     · rw [hPcard, hQcard]
       push_cast [Nat.cast_sub hp, Nat.cast_sub hq] at hd2 ⊢
       linarith
     · rw [add_assoc, flipVec_add_hgpHZ (hPc.trans hUB) (hQc.trans hUA)]
-      refine hw₁ ?_
-      linarith
+      exact hw₁ (by linarith)
   · refine ⟨rn H b \ (UB \ P₀), cn H a \ (UA \ Q₀), hP₁, hQ₁, ?_, ?_, 0, zero_mem _, ?_⟩
     · rw [hcardP₁, hcardQ₁]
       omega
@@ -179,25 +298,34 @@ theorem exists_flip_local23_eq (x : Qb κ ι → F2) (σ : κ × ι → F2) {a :
         Nat.cast_sub (Nat.sub_le_of_le_add (by omega : #UA ≤ #(cn H a) + #Q₀))] at hd2 h ⊢
       linarith
     · rw [add_zero]
-      refine hw₁ ?_
-      linarith
+      exact hw₁ (by linarith)
 
-/-- **LTZ, Lemma 8, both parts, for a locally reduced error with equal degrees.** Under the
-hypotheses of `exists_good_flip_of_reduced23`, if every bit and every check of `H` have the same
-degree, `|Γ(a)| = |Γ(b)|`, the good flip `F` can be chosen so that `x + F` has a representative,
-modulo the stabilizers, of weight at most `|x|`. -/
-theorem exists_good_flip_of_reduced23_eq {W : ℕ} (hA : UniqA23 H W) (hB : UniqB23 H W)
-    (hdeg : ∀ a b, #(cn H a) = #(rn H b))
-    (x : Qb κ ι → F2) (hx : hgpHX H H *ᵥ x ≠ 0) (hW : hammingNorm x < W)
-    (hred : ∀ g, hammingNorm x ≤ hammingNorm (x + hgpHZ H H g)) :
+/-! ### Lemma 8 with the weighted weight -/
+
+omit [Fintype κ] [DecidableEq κ] [DecidableEq ι] in
+theorem card_filter_inl_eq (x : Qb κ ι → F2) :
+    #(univ.filter fun p : ι × ι => x (Sum.inl p) ≠ 0) = hammingNorm (x ∘ Sum.inl) := rfl
+
+omit [Fintype ι] [DecidableEq κ] [DecidableEq ι] in
+theorem card_filter_inr_eq (x : Qb κ ι → F2) :
+    #(univ.filter fun p : κ × κ => x (Sum.inr p) ≠ 0) = hammingNorm (x ∘ Sum.inr) := rfl
+
+/-- **LTZ, Lemma 8, with the weighted weight.** Let every bit of `H` have degree `cA` and every
+check degree `cB`, and let the bits have unique-neighbour expansion with ratio `2/3` below `WA`
+and the checks below `WB`. Let `x ≠ 0` be reduced for the weighted weight, with fewer than `WA`
+errors on `A²` and fewer than `WB` on `B²`. Then some flip `F` inside one generator lowers the
+syndrome weight by at least `|F|/3` (part (i)), and `x + F` has a representative, modulo the
+stabilizers, of weighted weight at most `nw x` (part (ii) for the weighted weight). In particular
+the syndrome of `x` is nonzero. -/
+theorem exists_good_flip_of_nred {WA WB cA cB : ℕ} (hA : UniqA23 H WA) (hB : UniqB23 H WB)
+    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (x : Qb κ ι → F2) (hx0 : x ≠ 0) (hWA : hammingNorm (x ∘ Sum.inl) < WA)
+    (hWB : hammingNorm (x ∘ Sum.inr) < WB) (hred : NRed H cA cB x) :
     ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ cn H a ∧ 0 < #P + #Q ∧
       ((#P + #Q : ℕ) : ℤ) ≤ 3 * ((hammingNorm (hgpHX H H *ᵥ x) : ℤ) -
         hammingNorm (hgpHX H H *ᵥ x + hgpHX H H *ᵥ flipVec a b P Q)) ∧
-      ∃ z ∈ LinearCode.ofGenerator (hgpHZ H H),
-        hammingNorm (x + flipVec a b P Q + z) ≤ hammingNorm x := by
+      ∃ z ∈ stab H, nw cA cB (x + flipVec a b P Q + z) ≤ nw cA cB x := by
   set σ := hgpHX H H *ᵥ x with hσdef
-  have hx0 : x ≠ 0 := by rintro rfl; exact hx (by simp [σ])
-  have hW1 : 1 < W := by have := hammingNorm_pos_iff.2 hx0; omega
   by_cases hMA : ∃ p : ι × ι, x (Sum.inl p) ≠ 0
   · -- the first part is nonzero
     set SA := (univ.filter fun p : ι × ι => x (Sum.inl p) ≠ 0).image Prod.fst
@@ -205,7 +333,9 @@ theorem exists_good_flip_of_reduced23_eq {W : ℕ} (hA : UniqA23 H W) (hB : Uniq
       mem_image.2 ⟨(j₁, j), by simpa using h, rfl⟩
     obtain ⟨p, hp⟩ := hMA
     have hSAne : SA.Nonempty := ⟨p.1, hSA p.1 p.2 hp⟩
-    have hSAc : #SA < W := (card_image_le.trans (card_inl_le x)).trans_lt hW
+    have hSAc : #SA < WA :=
+      (card_image_le.trans (card_filter_inl_eq x).le).trans_lt hWA
+    have hW1 : 1 < WA := by have := card_pos.2 hSAne; omega
     obtain ⟨a, haS, huA⟩ := hA SA hSAne hSAc
     set UA := uA H SA a
     have hrowA : ∀ i ∈ UA, ∀ j, ∑ j₁, H i j₁ * x (Sum.inl (j₁, j)) = x (Sum.inl (a, j)) :=
@@ -228,10 +358,12 @@ theorem exists_good_flip_of_reduced23_eq {W : ℕ} (hA : UniqA23 H W) (hB : Uniq
           · rw [h, mul_zero]
           · have := hE i hi i₂ h; rw [hE0] at this; exact absurd this (notMem_empty _)
       · rw [add_zero]
-        exact hammingNorm_add_flipVec_le x a b (fun j' hj' => by rwa [mem_singleton.1 hj'])
-          (fun i hi => absurd hi (notMem_empty i))
-    · have hEc : #E < W := (card_image_le.trans ((card_filter_le _ _).trans
-        (card_inr_le x))).trans_lt hW
+        have := nw_add_flipVec_le cA cB x a b (P' := {j}) (Q' := ∅) subset_rfl subset_rfl
+          (fun j' hj' => by rwa [mem_singleton.1 hj']) (fun i hi => absurd hi (notMem_empty i))
+        simp only [card_singleton, card_empty, mul_zero, add_zero] at this
+        omega
+    · have hEc : #E < WB := (card_image_le.trans ((card_filter_le _ _).trans
+        (card_filter_inr_eq x).le)).trans_lt hWB
       obtain ⟨b, hbE, huB⟩ := hB E hEne hEc
       set UB := uB H E b
       have hcolB : ∀ i ∈ UA, ∀ j ∈ UB, ∑ i₂, H i₂ j * x (Sum.inr (i, i₂)) = x (Sum.inr (i, b)) :=
@@ -251,24 +383,20 @@ theorem exists_good_flip_of_reduced23_eq {W : ℕ} (hA : UniqA23 H W) (hB : Uniq
         have : i ∈ Q₀ := mem_filter.2 ⟨hq.2, hq.1⟩
         have := card_pos.2 ⟨i, this⟩
         omega
-      -- `x` is reduced: it fills at most half of the generator `(a, b)`
-      have hhalf : 2 * (#P₀ + #Q₀) ≤ #(cn H a) + #(rn H b) := by
-        have hw := weight_add_flipVec_ge x a b (P := rn H b) (Q := cn H a)
+      have hxP : ∀ j ∈ P₀, x (Sum.inl (a, j)) ≠ 0 := fun j hj => (mem_filter.1 hj).2
+      have hxQ : ∀ i ∈ Q₀, x (Sum.inr (i, b)) ≠ 0 := fun i hi => (mem_filter.1 hi).2
+      -- `x` is reduced for the weighted weight: `x + y ≤ 1` on the generator `(a, b)`
+      have hhalf : cA * #P₀ + cB * #Q₀ ≤ cA * cB := by
+        have hw := nw_add_flipVec_le cA cB x a b (P := rn H b) (Q := cn H a)
           ((filter_subset _ _).trans (uB_subset E b)) ((filter_subset _ _).trans
-            (uA_subset SA a)) (fun j hj => (mem_filter.1 hj).2) (fun i hi => (mem_filter.1 hi).2)
-        have hr := hred (a, b)
+            (uA_subset SA a)) hxP hxQ
+        have hr := hred _ (hgpHZ_mem_stab (H := H) (a, b))
         rw [hgpHZ_eq_flipVec] at hr
-        have hr' : (hammingNorm x : ℤ) ≤ hammingNorm (x + flipVec a b (rn H b) (cn H a)) := by
-          exact_mod_cast hr
-        have h1 : #P₀ ≤ #(rn H b) := card_le_card ((filter_subset _ _).trans (uB_subset E b))
-        have h2 : #Q₀ ≤ #(cn H a) := card_le_card ((filter_subset _ _).trans (uA_subset SA a))
-        have : ((#P₀ + #Q₀ : ℕ) : ℤ) - ((#(rn H b) + #(cn H a) : ℕ) - (#P₀ + #Q₀ : ℕ)) ≤ 0 := by
-          linarith
-        push_cast [Nat.cast_sub (show #P₀ + #Q₀ ≤ #(rn H b) + #(cn H a) by omega)] at this
-        omega
-      obtain ⟨P, Q, hP, hQ, hpos, hd, hz⟩ := exists_flip_local23_eq x σ (uA_subset SA a)
-        (uB_subset E b) huA huB (hdeg a b) (filter_subset _ _) (filter_subset _ _)
-        (fun j hj => (mem_filter.1 hj).2) (fun i hi => (mem_filter.1 hi).2) hσ hne hhalf
+        rw [hdegA a, hdegB b] at hw
+        nlinarith
+      obtain ⟨P, Q, hP, hQ, hpos, hd, hz⟩ := exists_flip_local23_w x σ (hdegA a) (hdegB b)
+        (uA_subset SA a) (uB_subset E b) huA huB (filter_subset _ _) (filter_subset _ _)
+        hxP hxQ hσ hne hhalf
       exact ⟨a, b, P, Q, hP, hQ, hpos, hd, hz⟩
   · -- the first part vanishes
     push Not at hMA
@@ -279,8 +407,10 @@ theorem exists_good_flip_of_reduced23_eq {W : ℕ} (hA : UniqA23 H W) (hB : Uniq
     set TB := (univ.filter fun p : κ × κ => x (Sum.inr p) ≠ 0).image Prod.snd
     have hTB : ∀ i i₂, x (Sum.inr (i, i₂)) ≠ 0 → i₂ ∈ TB := fun i i₂ h =>
       mem_image.2 ⟨(i, i₂), by simpa using h, rfl⟩
-    have hTBc : #TB < W := (card_image_le.trans (card_inr_le x)).trans_lt hW
-    obtain ⟨b, hbT, huB⟩ := hB TB ⟨p.2, hTB p.1 p.2 hp⟩ hTBc
+    have hTBne : TB.Nonempty := ⟨p.2, hTB p.1 p.2 hp⟩
+    have hTBc : #TB < WB := (card_image_le.trans (card_filter_inr_eq x).le).trans_lt hWB
+    have hW1 : 1 < WB := by have := card_pos.2 hTBne; omega
+    obtain ⟨b, hbT, huB⟩ := hB TB hTBne hTBc
     obtain ⟨i, hi⟩ : ∃ i, x (Sum.inr (i, b)) ≠ 0 := by
       obtain ⟨⟨i, b'⟩, hq, rfl⟩ := mem_image.1 hbT
       exact ⟨i, by simpa using hq⟩
@@ -291,102 +421,141 @@ theorem exists_good_flip_of_reduced23_eq {W : ℕ} (hA : UniqA23 H W) (hB : Uniq
       · exact hi
       · intro j₁ _; rw [hMA, mul_zero]
     · rw [add_zero]
-      exact hammingNorm_add_flipVec_le x a b (fun j hj => absurd hj (notMem_empty j))
-        (fun i' hi' => by rwa [mem_singleton.1 hi'])
+      have := nw_add_flipVec_le cA cB x a b (P' := ∅) (Q' := {i}) subset_rfl subset_rfl
+        (fun j hj => absurd hj (notMem_empty j)) (fun i' hi' => by rwa [mem_singleton.1 hi'])
+      simp only [card_singleton, card_empty, mul_zero, zero_add] at this
+      omega
 
-theorem hgpHX_mulVec_of_mem_ofGenerator {z : Qb κ ι → F2}
-    (hz : z ∈ LinearCode.ofGenerator (hgpHZ H H)) : hgpHX H H *ᵥ z = 0 := by
-  have hle : LinearCode.ofGenerator (hgpHZ H H) ≤ LinearMap.ker (hgpHX H H).mulVecLin := by
-    refine Submodule.span_le.2 ?_
-    rintro _ ⟨g, rfl⟩
-    exact hgpHX_mulVec_hgpHZ H g
-  exact hle hz
+/-! ### Corollary 9 -/
 
-/-- **Robustness of the hypergraph product** (Leverrier–Tillich–Zémor, Corollary 9, for equal
-degrees). Let the bits and the checks of `H` have unique-neighbour expansion with ratio `2/3` below
-`W`, and let every bit and every check have the same degree. If `x` has a representative modulo
-the stabilizers of weight less than `W`, it has one of weight at most `3 |σ_X(x)|`; that is,
-`w_R(x) < W` implies `|σ_X(x)| ≥ w_R(x) / 3`. -/
-theorem robust_of_uniq23 {W : ℕ} (hA : UniqA23 H W) (hB : UniqB23 H W)
-    (hdeg : ∀ a b, #(cn H a) = #(rn H b)) (x : Qb κ ι → F2)
-    (hx : ∃ z ∈ LinearCode.ofGenerator (hgpHZ H H), hammingNorm (x + z) < W) :
-    ∃ z ∈ LinearCode.ofGenerator (hgpHZ H H),
-      hammingNorm (x + z) ≤ 3 * hammingNorm (hgpHX H H *ᵥ x) := by
-  classical
-  have hdist := zDistGE_of_uniq hA.exists_uniq hB.exists_uniq
-  simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist
-  set S := LinearCode.ofGenerator (hgpHZ H H)
+/-- **Robustness of the hypergraph product, weighted form** (Leverrier–Tillich–Zémor,
+Corollary 9, with Lemma 8 (ii) for the weighted weight). Under the hypotheses of
+`exists_good_flip_of_nred`, if `x` has a representative modulo the stabilizers of weighted weight
+below `cA WA` and below `cB WB`, it has one of Hamming weight at most `3 |σ_X(x)|`. -/
+theorem robust_of_uniq23_w {WA WB cA cB : ℕ} (hA : UniqA23 H WA) (hB : UniqB23 H WB)
+    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB) (x : Qb κ ι → F2)
+    (hx : ∃ z ∈ stab H, nw cA cB (x + z) < cA * WA ∧ nw cA cB (x + z) < cB * WB) :
+    ∃ z ∈ stab H, hammingNorm (x + z) ≤ 3 * hammingNorm (hgpHX H H *ᵥ x) := by
   induction hn : hammingNorm (hgpHX H H *ᵥ x) using Nat.strong_induction_on generalizing x with
   | _ n ih =>
-    obtain ⟨z₀, hz₀, hW⟩ := hx
-    -- a representative of least weight
-    obtain ⟨z₁, hz₁, hmin⟩ := (Set.toFinite (S : Set (Qb κ ι → F2))).toFinset.exists_min_image
-      (fun z => hammingNorm (x + z)) ⟨z₀, by simpa using hz₀⟩
-    simp only [Set.Finite.mem_toFinset, SetLike.mem_coe] at hz₁ hmin
-    set y := x + z₁ with hy
-    have hyW : hammingNorm y < W := (hmin z₀ hz₀).trans_lt hW
+    obtain ⟨z₀, hz₀, hWA, hWB⟩ := hx
+    -- a representative of least weighted weight
+    obtain ⟨z₁, hz₁, hred, hle⟩ := exists_nred (H := H) cA cB (x + z₀)
+    set y := x + z₀ + z₁ with hy
+    have hz01 : z₀ + z₁ ∈ stab H := (stab H).add_mem hz₀ hz₁
     have hσy : hgpHX H H *ᵥ y = hgpHX H H *ᵥ x := by
-      rw [hy, mulVec_add, hgpHX_mulVec_of_mem_ofGenerator hz₁, add_zero]
-    have hred : ∀ g, hammingNorm y ≤ hammingNorm (y + hgpHZ H H g) := fun g => by
-      have := hmin (z₁ + hgpHZ H H g) (S.add_mem hz₁ (LinearCode.row_mem_ofGenerator _ g))
-      rwa [← add_assoc] at this
-    by_cases hσ0 : hgpHX H H *ᵥ x = 0
-    · -- zero syndrome: `y` is a stabilizer
-      have hyS : y ∈ S := hdist y (by rw [hσy, hσ0]) hyW
-      refine ⟨z₁ + y, S.add_mem hz₁ hyS, ?_⟩
-      rw [← add_assoc, ← hy]
-      have : y + y = 0 := funext fun q => F2.add_self _
-      rw [this]
+      rw [hy, add_assoc, mulVec_add, hgpHX_mulVec_of_mem_stab hz01, add_zero]
+    by_cases hy0 : y = 0
+    · refine ⟨z₀ + z₁, hz01, ?_⟩
+      rw [← add_assoc, ← hy, hy0]
       simp
-    · obtain ⟨a, b, P, Q, -, -, hpos, hd, z₂, hz₂, hw⟩ :=
-        exists_good_flip_of_reduced23_eq hA hB hdeg y (by rwa [hσy]) hyW hred
-      set F := flipVec a b P Q
-      set u := y + F + z₂ with hu
-      have hσu : hgpHX H H *ᵥ u = hgpHX H H *ᵥ x + hgpHX H H *ᵥ F := by
-        rw [hu, mulVec_add, mulVec_add, hgpHX_mulVec_of_mem_ofGenerator hz₂, add_zero, hσy]
-      rw [hσy] at hd
-      have hlt : hammingNorm (hgpHX H H *ᵥ u) < n := by
-        rw [hσu, ← hn]
-        have : (0 : ℤ) < #P + #Q := by exact_mod_cast hpos
-        have : ((hammingNorm (hgpHX H H *ᵥ x + hgpHX H H *ᵥ F) : ℕ) : ℤ) <
-            hammingNorm (hgpHX H H *ᵥ x) := by push_cast at hd; linarith
-        exact_mod_cast this
-      obtain ⟨z₃, hz₃, hu3⟩ := ih _ hlt u ⟨0, S.zero_mem, by rw [add_zero]; omega⟩ rfl
-      refine ⟨z₁ + z₂ + z₃, S.add_mem (S.add_mem hz₁ hz₂) hz₃, ?_⟩
-      have he : x + (z₁ + z₂ + z₃) = u + z₃ + F := by
-        rw [hu, hy]
-        have h2 : F + F = 0 := funext fun q => F2.add_self _
-        calc x + (z₁ + z₂ + z₃) = x + z₁ + z₂ + z₃ + (F + F) := by rw [h2]; abel
-          _ = x + z₁ + F + z₂ + z₃ + F := by abel
-      rw [he]
-      have hF : hammingNorm F = #P + #Q := hammingNorm_flipVec a b P Q
-      have htri := hammingNorm_add_le (u + z₃) F
-      rw [hσu] at hu3
-      have : ((hammingNorm (u + z₃ + F) : ℕ) : ℤ) ≤ 3 * hammingNorm (hgpHX H H *ᵥ x) := by
-        have h1 : ((hammingNorm (u + z₃ + F) : ℕ) : ℤ) ≤ hammingNorm (u + z₃) + (#P + #Q) := by
-          rw [hF] at htri; exact_mod_cast htri
-        have h2 : ((hammingNorm (u + z₃) : ℕ) : ℤ) ≤
-            3 * hammingNorm (hgpHX H H *ᵥ x + hgpHX H H *ᵥ F) := by exact_mod_cast hu3
-        push_cast at hd
-        linarith
-      rw [← hn]
+    have hyA : hammingNorm (y ∘ Sum.inl) < WA := by
+      have : cA * hammingNorm (y ∘ Sum.inl) ≤ nw cA cB y := by
+        simp only [nw]; exact Nat.le_add_right _ _
+      exact Nat.lt_of_mul_lt_mul_left ((this.trans hle).trans_lt hWA)
+    have hyB : hammingNorm (y ∘ Sum.inr) < WB := by
+      have : cB * hammingNorm (y ∘ Sum.inr) ≤ nw cA cB y := by
+        simp only [nw]; exact Nat.le_add_left _ _
+      exact Nat.lt_of_mul_lt_mul_left ((this.trans hle).trans_lt hWB)
+    obtain ⟨a, b, P, Q, -, -, hpos, hd, z₂, hz₂, hw⟩ :=
+      exists_good_flip_of_nred hA hB hdegA hdegB y hy0 hyA hyB hred
+    set F := flipVec a b P Q
+    set u := y + F + z₂ with hu
+    have hσu : hgpHX H H *ᵥ u = hgpHX H H *ᵥ x + hgpHX H H *ᵥ F := by
+      rw [hu, mulVec_add, mulVec_add, hgpHX_mulVec_of_mem_stab hz₂, add_zero, hσy]
+    rw [hσy] at hd
+    have hlt : hammingNorm (hgpHX H H *ᵥ u) < n := by
+      rw [hσu, ← hn]
+      have : (0 : ℤ) < #P + #Q := by exact_mod_cast hpos
+      have : ((hammingNorm (hgpHX H H *ᵥ x + hgpHX H H *ᵥ F) : ℕ) : ℤ) <
+          hammingNorm (hgpHX H H *ᵥ x) := by push_cast at hd; linarith
       exact_mod_cast this
+    obtain ⟨z₃, hz₃, hu3⟩ := ih _ hlt u
+      ⟨0, (stab H).zero_mem, by rw [add_zero]; exact (hw.trans hle).trans_lt hWA,
+        by rw [add_zero]; exact (hw.trans hle).trans_lt hWB⟩ rfl
+    refine ⟨z₀ + z₁ + z₂ + z₃, (stab H).add_mem ((stab H).add_mem hz01 hz₂) hz₃, ?_⟩
+    have he : x + (z₀ + z₁ + z₂ + z₃) = u + z₃ + F := by
+      rw [hu, hy]
+      have h2 : F + F = 0 := funext fun q => F2.add_self _
+      calc x + (z₀ + z₁ + z₂ + z₃) = x + z₀ + z₁ + z₂ + z₃ + (F + F) := by rw [h2]; abel
+        _ = x + z₀ + z₁ + F + z₂ + z₃ + F := by abel
+    rw [he]
+    have hF : hammingNorm F = #P + #Q := hammingNorm_flipVec a b P Q
+    have htri := hammingNorm_add_le (u + z₃) F
+    rw [hσu] at hu3
+    have : ((hammingNorm (u + z₃ + F) : ℕ) : ℤ) ≤ 3 * hammingNorm (hgpHX H H *ᵥ x) := by
+      have h1 : ((hammingNorm (u + z₃ + F) : ℕ) : ℤ) ≤ hammingNorm (u + z₃) + (#P + #Q) := by
+        rw [hF] at htri; exact_mod_cast htri
+      have h2 : ((hammingNorm (u + z₃) : ℕ) : ℤ) ≤
+          3 * hammingNorm (hgpHX H H *ᵥ x + hgpHX H H *ᵥ F) := by exact_mod_cast hu3
+      push_cast at hd
+      linarith
+    rw [← hn]
+    exact_mod_cast this
 
-/-- **Robustness from expansion** (Leverrier–Tillich–Zémor, Corollary 9, for equal degrees). Let
-every bit and every check of `H` have degree `c > 0`, and let the bits and the checks be
-`(γ, δ)`-expanding below `W` with `δ < 1/6`. Then every `x` of reduced weight `w_R(x) < W` has
-`|σ_X(x)| ≥ w_R(x) / 3`. -/
+/-- **Robustness of the hypergraph product** (Leverrier–Tillich–Zémor, Corollary 9, with Lemma 8
+(ii) for the weighted weight). Let every bit of `H` have degree `cA > 0` and every check degree
+`cB`, and let the bits have unique-neighbour expansion with ratio `2/3` below `WA` and the
+checks below `WB`. If `max(cA, cB) m ≤ cA WA` and `max(cA, cB) m ≤ cB WB`, every `x` with a
+representative modulo the stabilizers of weight less than `m` has one of weight at most
+`3 |σ_X(x)|`: `w_R(x) < m` implies `|σ_X(x)| ≥ w_R(x) / 3`. -/
+theorem robust_of_uniq23_ham {WA WB cA cB m : ℕ} (hA : UniqA23 H WA) (hB : UniqB23 H WB)
+    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA)
+    (hmA : max cA cB * m ≤ cA * WA) (hmB : max cA cB * m ≤ cB * WB) (x : Qb κ ι → F2)
+    (hx : ∃ z ∈ stab H, hammingNorm (x + z) < m) :
+    ∃ z ∈ stab H, hammingNorm (x + z) ≤ 3 * hammingNorm (hgpHX H H *ᵥ x) := by
+  obtain ⟨z, hz, hm⟩ := hx
+  have hle : nw cA cB (x + z) ≤ max cA cB * hammingNorm (x + z) := by
+    rw [hammingNorm_eq_parts (x + z), mul_add, nw]
+    exact Nat.add_le_add (Nat.mul_le_mul_right _ (le_max_left _ _))
+      (Nat.mul_le_mul_right _ (le_max_right _ _))
+  have hlt : nw cA cB (x + z) < max cA cB * m :=
+    hle.trans_lt (Nat.mul_lt_mul_of_pos_left hm (lt_max_of_lt_left hcA))
+  exact robust_of_uniq23_w hA hB hdegA hdegB x ⟨z, hz, hlt.trans_le hmA, hlt.trans_le hmB⟩
+
+/-- **Robustness from expansion** (Leverrier–Tillich–Zémor, Corollary 9). Let every bit of `H`
+have degree `cA > 0` and every check degree `cB > 0`, let the bits be `(γ, δ)`-expanding below
+`WA` and the checks below `WB` with `δ < 1/6`, and let `max(cA, cB) m ≤ cA WA` and
+`max(cA, cB) m ≤ cB WB`. Then every `x` of reduced weight `w_R(x) < m` has
+`|σ_X(x)| ≥ w_R(x) / 3`. For a biregular `H` with `n_A` bits and `n_B` checks,
+`n_A cA = n_B cB`, and `WA = γ n_A`, `WB = γ n_B` (up to rounding), the radius
+`m = γ min(n_A, n_B)` satisfies both conditions: this is the radius of the paper. -/
+theorem robust_of_expansion_w {WA WB cA cB m : ℕ} {δA δB : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+    (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcB : 0 < cB) (hδA : δA < 1 / 6)
+    (hδB : δB < 1 / 6)
+    (hexpA : ∀ S : Finset ι, S.Nonempty → #S < WA →
+      (1 - δA) * cA * #S ≤ #(FlipDecoder.nbhd H S))
+    (hexpB : ∀ T : Finset κ, T.Nonempty → #T < WB →
+      (1 - δB) * cB * #T ≤ #(FlipDecoder.nbhd Hᵀ T))
+    (hmA : max cA cB * m ≤ cA * WA) (hmB : max cA cB * m ≤ cB * WB) (x : Qb κ ι → F2)
+    (hx : ∃ z ∈ stab H, hammingNorm (x + z) < m) :
+    ∃ z ∈ stab H, hammingNorm (x + z) ≤ 3 * hammingNorm (hgpHX H H *ᵥ x) :=
+  robust_of_uniq23_ham (uniqA23_of_expansion hdegA hcA hδA hexpA)
+    (uniqB23_of_uniqA23_transpose (uniqA23_of_expansion (H := Hᵀ) hdegB hcB hδB hexpB))
+    hdegA hdegB hcA hmA hmB x hx
+
+/-- **Robustness with equal degrees** (Leverrier–Tillich–Zémor, Corollary 9, `Δ_A = Δ_B`). If
+every bit and every check of `H` have degree `c > 0` and both have unique-neighbour expansion with
+ratio `2/3` below `W`, then `w_R(x) < W` implies `|σ_X(x)| ≥ w_R(x) / 3`. -/
+theorem robust_of_uniq23 {W c : ℕ} (hA : UniqA23 H W) (hB : UniqB23 H W)
+    (hdegA : ∀ a, #(cn H a) = c) (hdegB : ∀ b, #(rn H b) = c) (hc : 0 < c) (x : Qb κ ι → F2)
+    (hx : ∃ z ∈ stab H, hammingNorm (x + z) < W) :
+    ∃ z ∈ stab H, hammingNorm (x + z) ≤ 3 * hammingNorm (hgpHX H H *ᵥ x) :=
+  robust_of_uniq23_ham hA hB hdegA hdegB hc (by rw [max_self]) (by rw [max_self]) x hx
+
+/-- **Robustness from expansion with equal degrees** (Leverrier–Tillich–Zémor, Corollary 9,
+`Δ_A = Δ_B`). Let every bit and every check of `H` have degree `c > 0`, and let the bits and the
+checks be `(γ, δ)`-expanding below `W` with `δ < 1/6`. Then every `x` of reduced weight
+`w_R(x) < W` has `|σ_X(x)| ≥ w_R(x) / 3`. -/
 theorem robust_of_expansion {W c : ℕ} {δ : ℝ} (hdegA : ∀ a, #(cn H a) = c)
     (hdegB : ∀ b, #(rn H b) = c) (hc : 0 < c) (hδ : δ < 1 / 6)
     (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
       (1 - δ) * c * #S ≤ #(FlipDecoder.nbhd H S))
     (hexpB : ∀ T : Finset κ, T.Nonempty → #T < W →
       (1 - δ) * c * #T ≤ #(FlipDecoder.nbhd Hᵀ T)) (x : Qb κ ι → F2)
-    (hx : ∃ z ∈ LinearCode.ofGenerator (hgpHZ H H), hammingNorm (x + z) < W) :
-    ∃ z ∈ LinearCode.ofGenerator (hgpHZ H H),
-      hammingNorm (x + z) ≤ 3 * hammingNorm (hgpHX H H *ᵥ x) :=
-  robust_of_uniq23 (uniqA23_of_expansion hdegA hc hδ hexpA)
-    (uniqB23_of_uniqA23_transpose (uniqA23_of_expansion (H := Hᵀ) hdegB hc hδ hexpB))
-    (fun a b => by rw [hdegA a, hdegB b]) x hx
+    (hx : ∃ z ∈ stab H, hammingNorm (x + z) < W) :
+    ∃ z ∈ stab H, hammingNorm (x + z) ≤ 3 * hammingNorm (hgpHX H H *ᵥ x) :=
+  robust_of_expansion_w hdegA hdegB hc hc hδ hδ hexpA hexpB (by rw [max_self])
+    (by rw [max_self]) x hx
 
 end HGPSSF

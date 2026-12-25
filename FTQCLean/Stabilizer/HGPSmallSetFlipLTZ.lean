@@ -20,18 +20,18 @@ The argument follows the paper.
 * `ltz_local_arith`: the case analysis of the proof of LTZ, Lemma 8 (i), as an inequality between
   integers. Of the flips `x`, `x̄` and `x ∪ χ` inside the critical generator, one lowers the
   syndrome weight by at least a third of its weight.
-* `exists_good_flip23`: LTZ, Lemma 8 (i). Part (ii) of Lemma 8, `w_R(e + e₁) ≤ w_R(e)`, is
-  proved for equal degrees in `FTQCLean.Stabilizer.HGPSmallSetFlipRobust`; the paper's argument
-  for it has a gap when the two degrees differ (`docs/paper-gaps/ltz15_lemma8_unequal_degrees.tex`),
-  and the decoding theorem does not use it.
+* `exists_good_flip23`: LTZ, Lemma 8 (i). Part (ii) of Lemma 8, `w_R(e + e₁) ≤ w_R(e)`, is not
+  proved; the paper's argument for it has a gap when the two degrees differ
+  (`docs/paper-gaps/ltz15_lemma8_unequal_degrees.tex`), and the decoding theorem does not use it.
+  `FTQCLean.Stabilizer.HGPSmallSetFlipRobust` proves it for a weighted reduced weight, and with it
+  Corollary 9.
 * `decodes_of_expansion`: LTZ, Theorem 2, for `X`-errors.
 
 ## Not formalized
 
 * `Z`-errors, which follow by the symmetric argument on the transposed product.
 * The running time of the decoder.
-* Corollary 9 of LTZ (robustness of the syndrome), which uses Lemma 8 (ii), for unequal degrees.
-  `HGPSmallSetFlipRobust` proves it for equal degrees.
+* Lemma 8 (ii) with the Hamming weight, for unequal degrees.
 -/
 
 open Finset Matrix

@@ -78,9 +78,31 @@ Gallager code, $\Delta_A=c<r=\Delta_B$.
 In the library, \leanid{HGPSSF.exists_good_flip23} proves~(i) with the
 paper's constant $\delta<1/6$, following the case analysis of the paper
 (\leanid{HGPSSF.ltz_local_arith}); \leanid{HGPSSF.decodes_of_expansion} is
-Theorem~2 for $X$-errors. For equal degrees, \leanid{HGPSSF.exists_good_flip_of_reduced23_eq}
-proves~(i) and~(ii) together and \leanid{HGPSSF.robust_of_expansion} is Corollary~9; the case
-analysis, \leanid{HGPSSF.ltz_local_arith_eq}, needs $Z+T\le X+Y$ for the flips $\bar x$ and
-$x\cup\chi$ and shows that $x$ itself is a good flip when $Z+T>X+Y$. No declaration states~(ii)
-or Corollary~9 for unequal degrees.
+Theorem~2 for $X$-errors.
+
+\section{Corollary~9 with a weighted reduced weight}
+Corollary~9 holds for any degrees if Lemma~8~(ii) is stated for the weighted
+weight $N(e)=|e\cap A^2|/\Delta_B+|e\cap B^2|/\Delta_A$ instead of the Hamming
+weight. Every generator has weight $2$, so an $N$-reduced $e$ has $x+y\le 1$ on
+every generator, in place of $X+Y\le(\Delta_A+\Delta_B)/2$. Flipping $x\cup\chi$
+changes $N$ by at most $-(x+y)+(z+t)$, the quantity that case~4 uses, now
+correctly for any degrees. The case analysis becomes: if $x+y\le 2/3$, then $x$
+is a good flip, since $3\partial\ge X\Delta_A+Y\Delta_B-6XY+2(X+Y)$ and
+$6xy\le\frac32(x+y)^2\le x+y$; if $x+y>2/3$, then $z+t<2/3<x+y$, and cases~1--4
+go through with $x+y\le1$; in the mixed case with $\partial\ge\bar\partial$ and
+$3\partial<|x|$, $3\bar\partial\ge\Delta_A+\Delta_B+2-|x|>|\bar x|$, so $\bar x$
+is a good flip.
+
+Along the decoding path $N$ does not increase. The critical generator needs
+only the sizes of the two parts of $e$, which $N$ bounds: with
+$\max(\Delta_A,\Delta_B)\,m\le\Delta_A W_A$ and $\le\Delta_B W_B$ for the
+expansion radii $W_A$, $W_B$ of the bits and of the checks, every error of
+reduced Hamming weight below $m$ stays within them. For a biregular graph and a
+common $\gamma$, $m=\gamma\min(n_A,n_B)$, the radius of the paper.
+
+In the library, \leanid{HGPSSF.ltz_local_arith_w} is the case analysis,
+\leanid{HGPSSF.exists_good_flip_of_nred} is Lemma~8 with $N$, and
+\leanid{HGPSSF.robust_of_expansion_w} is Corollary~9 for any degrees
+(\leanid{HGPSSF.robust_of_expansion} for equal degrees). Lemma~8~(ii) with the
+Hamming weight, as printed, is not proved for $\Delta_A\ne\Delta_B$.
 \end{document}

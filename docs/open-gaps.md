@@ -104,7 +104,7 @@ Proved so far: `CliffordTExact.tCount_sandwich`.
 
 ## [ltz15_lemma8_unequal_degrees](paper-gaps/ltz15_lemma8_unequal_degrees.tex)
 
-*open-gap.* part (ii) of LTZ Lemma 8 is unjustified in case 4 when the two degrees differ; only Corollary 9 depends on it, and no declaration states it
+*open-gap.* part (ii) of LTZ Lemma 8 is unjustified in case 4 when the two degrees differ and is not proved; Corollary 9, the only result that uses it, is proved for any degrees with a weighted reduced weight (HGPSSF.robust_of_expansion_w)
 
 Proved so far: `HGPSSF.exists_good_flip23`.
 
