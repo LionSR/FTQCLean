@@ -1123,6 +1123,7 @@ import FTQCLean.Codes.Quantum.MagicTwirl
 import FTQCLean.Crypto.Authentication
 import FTQCLean.Crypto.QKD
 import FTQCLean.Crypto.SecretSharing
+import FTQCLean.Crypto.MixedSharing
 import FTQCLean.FT.DynamicalDecoupling
 import FTQCLean.FT.ErrorMitigation
 import FTQCLean.FT.FrameGadgets
@@ -1563,6 +1564,7 @@ import FTQCLean.Quantum.Channel.NearIdentity
 import FTQCLean.Quantum.Channel.StabilizerCapacity
 import FTQCLean.Crypto.BB84Transcript
 import FTQCLean.Crypto.MultipartyFourier
+import FTQCLean.Crypto.DegreeReduction
 import FTQCLean.Crypto.VerifiableSharingDecoding
 import FTQCLean.FT.CompilingEmbedded
 import FTQCLean.FT.Tower.AdaptiveLocal

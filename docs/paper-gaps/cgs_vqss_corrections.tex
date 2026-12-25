@@ -1,0 +1,43 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\providecommand{\gapnote}[2]{}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{The distance condition in Cr\'epeau, Gottesman and Smith}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The statement}
+
+C.~Cr\'epeau, D.~Gottesman and A.~Smith, \emph{Secure multi-party quantum computation},
+arXiv:quant-ph/0206138, Section~2, compare two ways to read a shared secret when a set \(B\) of at most
+\(t\) players cheats. The first is the decoder \(\mathcal D\) of the code. The second is the ideal
+recovery \(\mathcal R^I\), which knows \(B\) and uses the other shares only. Proposition~2.2 says that both
+give the same result on every state of \(\mathcal C_B\). The paragraph before it assumes that the code
+\(\mathcal C\) has distance \(d>2t+1\), and that the errors have weight less than \(t\).
+
+\section{The correction}
+
+Both conditions are off by one. The protocols of Section~3 take \(n=4t+1\) players and polynomials of
+degree \(\delta=2t\). By Section~1.3 this code has distance \(\delta+1=2t+1\), so \(d>2t+1\) fails for it.
+The errors on \(B\) can have weight \(t\).
+
+The proposition holds with \(d\ge2t+1\) and errors of weight at most \(t\). This is what the proof uses:
+errors of weight at most \(t\) are identified uniquely, up to operators that act trivially on the code.
+Section~3 also says that the protocol works for every CSS code with distance at least \(2t+1\).
+
+\section{Lean}
+
+\begin{itemize}
+\item \leanid{FieldStabCode.distGE_polynomialCode_vqss}: the code has distance at least \(2t+1\) when
+  \(n\ge4t+1\).
+\item \leanid{VQSS.map_eq_map_of_consistent}: two channels that correct all errors on \(B\) agree on every
+  state of \(\mathcal C_B\).
+\item \leanid{VQSS.exists_decoder_of_corrects}: a code that corrects the errors on \(B\) has such a channel.
+\end{itemize}
+
+\end{document}
