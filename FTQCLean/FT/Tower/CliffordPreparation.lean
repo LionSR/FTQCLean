@@ -253,64 +253,16 @@ noncomputable def prepareOut (W : List (Gate Q)) : OutCircuit Unit Q where
   C := prepareC W
   o := id
   inj := Function.injective_id
-  regs :=
-    { reg := fun q => {l | l = (Sum.inr (Sum.inr q) : PLab W)}
-      closed := fun q => by
-        refine List.pairwise_append.2 ⟨?_, List.pairwise_append.2 ⟨?_, ?_, ?_⟩, ?_⟩
-        · refine List.pairwise_of_forall_mem_list fun x hx y _ h => ?_
-          obtain ⟨a, -, rfl⟩ := List.mem_map.1 hx
-          cases h
-        · refine List.pairwise_of_forall_mem_list fun x hx y _ h => ?_
-          obtain ⟨a, -, rfl⟩ := List.mem_map.1 hx
-          cases h
-        · refine List.pairwise_of_forall_mem_list fun x hx y hy h ⟨z, h1, h2⟩ => ?_
-          obtain ⟨a, -, rfl⟩ := List.mem_map.1 hx
-          obtain ⟨b, -, rfl⟩ := List.mem_map.1 hy
-          have e : b = a := (List.mem_singleton.1 h2).symm.trans (List.mem_singleton.1 h1)
-          exact e ▸ h
-        · intro x hx y _ h
-          obtain ⟨a, -, rfl⟩ := List.mem_map.1 hx
-          cases h
-        · intro x hx y _ h
-          obtain ⟨a, -, rfl⟩ := List.mem_map.1 hx
-          cases h
-      disjoint := fun q q' h => Set.disjoint_left.2 fun l h1 h2 =>
-        h (Sum.inr_injective (Sum.inr_injective (h1.symm.trans h2)))
-      only := fun q q' y hy h h' => by
-        rcases List.mem_append.1 hy with hy | hy
-        · obtain ⟨a, -, rfl⟩ := List.mem_map.1 hy
-          cases h
-        · rcases List.mem_append.1 hy with hy | hy
-          · obtain ⟨a, -, rfl⟩ := List.mem_map.1 hy
-            cases h
-          · obtain ⟨a, -, rfl⟩ := List.mem_map.1 hy
-            exact (List.mem_singleton.1 h').trans (Sum.inr_injective (Sum.inr_injective h))
-      last := fun q => (Sum.inr (Sum.inr q) : PLab W)
-      last_mem := fun _ => rfl
-      last_spec := fun q => by
-        obtain ⟨l₁, l₂, hl⟩ := List.append_of_mem (Finset.mem_toList.2 (Finset.mem_univ q))
-        have hnd := hl ▸ Finset.nodup_toList (univ : Finset Q)
-        have hq : q ∉ l₂ := (List.nodup_cons.1 (List.nodup_append.1 hnd).2.1).1
-        refine ⟨(univ : Finset Q).toList.map (fun q => (Sum.inl q, .prep q)) ++
-          ((List.finRange W.length).map (fun j => (Sum.inr (Sum.inl j), gateOp W[j])) ++
-            l₁.map fun q => (Sum.inr (Sum.inr q), .wait q)),
-          l₂.map fun q => (Sum.inr (Sum.inr q), .wait q), ?_, ?_, ?_⟩
-        · have h1 : (univ : Finset Q).toList.map
-              (fun q => ((Sum.inr (Sum.inr q) : PLab W), Op.wait q)) =
-                l₁.map (fun q => (Sum.inr (Sum.inr q), .wait q)) ++
-                  (Sum.inr (Sum.inr q), .wait q) ::
-                    l₂.map fun q => (Sum.inr (Sum.inr q), .wait q) := by
-            rw [hl, List.map_append, List.map_cons]
-          change _ = prepareProg W
-          rw [prepareProg, h1]
-          exact (List.append_assoc _ _ _).trans (congrArg _ (List.append_assoc _ _ _))
-        · intro y hy h
-          obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hy
-          have e : q = a := List.mem_singleton.1 h
-          exact hq (by rw [e]; exact ha)
-        · exact ⟨Sum.inl q, List.mem_append_left _
-            (List.mem_map.2 ⟨q, Finset.mem_toList.2 (Finset.mem_univ q), rfl⟩)⟩
-      plain := fun _ => ⟨rfl, rfl⟩ }
+  regs := OutRegions.ofWaits (C := prepareC W) (f := fun q => Sum.inr (Sum.inr q))
+    (P := (univ : Finset Q).toList.map (fun q => ((Sum.inl q : PLab W), (.prep q : Op Q))) ++
+      (List.finRange W.length).map fun j => ((Sum.inr (Sum.inl j) : PLab W), gateOp W[j]))
+    Function.injective_id (Sum.inr_injective.comp Sum.inr_injective) (List.append_assoc _ _ _)
+    (fun x hx i e => by
+      rcases List.mem_append.1 hx with hx | hx <;> obtain ⟨a, -, rfl⟩ := List.mem_map.1 hx
+      · exact Sum.inl_ne_inr e
+      · exact Sum.inl_ne_inr (Sum.inr_injective e))
+    (fun q => ⟨Sum.inl q, List.mem_append_left _
+      (List.mem_map.2 ⟨q, mem_toList.2 (mem_univ q), rfl⟩)⟩) fun _ => ⟨rfl, rfl⟩
   pf := by
     refine PrepFirstH.append (prepFirstH_preps _ _ _ _) ((prepFirstH_univ _ _).mono fun q _ =>
       Or.inr ⟨Sum.inl q, List.mem_map.2 ⟨q, Finset.mem_toList.2 (Finset.mem_univ q), rfl⟩⟩)
