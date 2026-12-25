@@ -261,3 +261,90 @@ giant `decide`.
 
 The square roots in `θ` (`q ≥ 8`) can be removed by comparing squares. Estimate, on top of the
 infrastructure of the plan (about 700–1100 lines): about 1500–2500 lines.
+
+## 10. One certificate at `c₀ = 24` for every `q ≥ 5`: the closed form `θ = max(1/√(cμg_s), 4/(s(c−1)))` (proved, in Lean)
+
+§8 needed a separate certificate for each of `c = 24, 35, 48`, because the closed-form `θ` of
+§3 is too weak at `c = 24`. A sharper closed form, still monotone in `c` and `n`, makes (*) hold
+at `c₀ = 24`. By §4 it then holds for every `c ≥ 24`, i.e. every `q ≥ 5`, with one certificate.
+This is the argument formalized in `FTQCLean/Quantum/Code/Qudit/{Step,Chain,Cert}.lean`, which
+ends in `QCode.quditHammingBound`.
+
+**Claim (θ).** Let `s ≥ 1`, `g_s = (s−1)/(2s)`, and let `μ ≥ 0` satisfy
+`μ (j+1) ≤ m − j` for every off-support count `j` that occurs in `N(M−1)`, i.e.
+`2j ≤ M − 1` (with `m = n − s − 1`, `M = 2t − s`). If `θ ≥ 0` satisfies
+
+    θ s (c−1) ≥ 4    and, for s ≥ 2,    θ² c μ g_s ≥ 1,
+
+then `N(M−1) ≤ θ N(M)`. The smallest such `θ` is `max(1/√(cμg_s), 4/(s(c−1)))` for `s ≥ 2` and
+`4/(c−1)` for `s = 1`. The first term is half the `2/√(cμg_s)` of §3.
+
+Lean: `QuditStep.N_le_theta` with `θ = 2λ`, where `λ s (c−1) ≥ 2` and `4λ² c μ g_s ≥ 1`.
+
+*Proof.* Write `N(y) = ∑ w_j b_r` over `y = 2j + r`, with weights `w_j = c^j C(m, j)` and
+`b_r = C(s, r)(c−1)^r 2^{s−r}`. Put `y = M − 1`. Every source `(r, j)` of `N(y)` has
+`r ≢ s (mod 2)`, so `r ≤ s − 1`. It has up to two targets in `N(y+1)`:
+- `(r+1, j)`, with ratio `R₁ = b_{r+1}/b_r = (s−r)(c−1)/(2(r+1))`;
+- `(r−1, j+1)` if `r ≥ 1`, with ratio `R₂ = w_{j+1}b_{r−1}/(w_j b_r)
+  = 2rc(m−j)/((c−1)(s−r+1)(j+1))`.
+
+Split each source's mass between its targets as in §8 (fractional split):
+- the fraction `R₁/(R₁+R₂)` goes to `(r+1, j)` and `R₂/(R₁+R₂)` to `(r−1, j+1)`;
+- measured in target mass, it loads each target with exactly `1/(R₁ + R₂)`;
+- a source with `r = 0` sends everything to `(1, j)`, with load `1/R₁ = 2/(s(c−1))`.
+
+Each target `(r', j')` receives from at most two sources: `(r'−1, j')` and `(r'+1, j'−1)`. So
+`N(y) ≤ 2λ N(y+1)` as soon as every load is `≤ λ`.
+- *`r = 0`.* `1/R₁ = 2/(s(c−1)) ≤ λ` is the first condition.
+- *`r ≥ 1`.* Here `1 ≤ r ≤ s − 1`, so `s ≥ 2`. Then
+  `R₁R₂ = c · (m−j)/(j+1) · r(s−r)/((r+1)(s−r+1)) ≥ c μ g_s`.
+  - The last factor is `≥ g_s`: it is the product of `r/(r+1)` and `(s−r)/(s−r+1)`, and on
+    `1 ≤ r ≤ s−1` it is smallest at `r = 1` or `r = s − 1`, where it equals `(s−1)/(2s)`.
+  - By AM–GM in squared form, `(R₁+R₂)² ≥ 4R₁R₂ ≥ 4cμg_s ≥ 1/λ²`, so `1/(R₁+R₂) ≤ λ`.
+  - No square root is taken; the second condition is used as `4λ²cμg_s ≥ 1`.
+
+So `θ = 2λ` works. ∎
+
+The `μ` used is `μ = (2n − 2t − s − 1)/(2t − s + 1)`. This is `(m−j)/(j+1)` at the largest
+`j = (M−1)/2`, the same value as in §3. `κ = cA` with `A = (2n − 2t − s − 1)/(2t − s)`, as in §3.
+
+**Monotonicity (as in §4).** `θ` above does not depend on `n` except through `μ`, which
+increases in `n`. It decreases in `c`, and also in `s` (both `s(c−1)` and `g_s` increase). The
+condition (*) with this `θ`, written as
+`Good(c, ρ, A, μ, θ, s)`, passes:
+- to larger `c`, `ρ ≤ 1`, `A` and `μ`, keeping `θ` (`QuditCert.good_mono`);
+- from `s` to larger `s'` when `s ≥ 2`.
+
+From `(c₀, n = 4t + 1)` to every `c ≥ c₀`, `n ≥ 4t + 1` it is `QuditCert.good_transfer`. There
+`ρ = fac²` increases in `c` and `n` (`QuditCert.fac_mono`), and so do `A` and `μ`.
+
+**The certificate at `c₀ = 24`.** It is checked in Lean by `decide +kernel` (twelve chunks,
+about 67 s of kernel time), not by a script. It has the shape of §7 with `T = 40`:
+- **Region I, `t ≤ 40`.** Every `1 ≤ s ≤ 2t − 1` at `n = 4t + 1`, with the closed-form `θ`.
+  The square root is replaced by a rational lower bound, `⌊√(pq·10¹²)⌋/(q·10⁶)`. The check
+  verifies `θ²cμg_s ≥ 1` directly, so the rounding needs no proof.
+- **Region II, `t > 40`.** 400 intervals `[x₀, x₁]` of `x = s/t`, each of width `1/200`. On
+  each interval:
+  - `ρ ≥ (1 − 50/(192 − 53x₁))²`;
+  - `A ≥ (6 − x₀)/(2 − x₀)`;
+  - `μ ≥ 1 + 4/(2 − x₀ + 1/40)`.
+  
+  `θ` is the largest closed-form value over the exact `s` with `lo ≤ s ≤ 41`, where
+  `lo = max(1, ⌊40x₀⌋ + 1)`; these are the only `s ≤ 41` that occur. Larger `s` follow from
+  `s = 41` by the monotonicity in `s`. The interval of a given `(t, s)` is `i = ⌊200s/t⌋`.
+
+| region | worst margin `ρ − rhs` | where |
+|---|---|---|
+| I (`t ≤ 40`) | 0.008725 | `t = 40`, `s = 2` |
+| II (`t > 40`) | 0.002742 | interval `i = 9` (`x ∈ [0.045, 0.05]`) |
+
+These are exact rational values, computed in Lean from the certificate's own definitions
+(`marg = ρ − rhs` over the same lists as `chkI`/`chkII`).
+
+**Consequence.** The crude inequality holds for every `c ≥ 24`, `t ≥ 1`, `n ≥ 4t + 1` and
+`1 ≤ s ≤ 2t` (`QuditCert.crude`). So `K V_t(n) ≤ qⁿ` holds for every qudit code
+`((n, K ≥ 2, 2t+1))_q` with `q ≥ 5` (`QCode.quditHammingBound`), and for every distance `δ`
+with `t = ⌊(δ−1)/2⌋` (`QCode.quditHammingBound'`). This supersedes the case split of §8 and the
+`c₀ = 63` certificate of §7, which remain valid on paper but are not used in Lean.
+
+Not covered: `q = 3, 4`.
