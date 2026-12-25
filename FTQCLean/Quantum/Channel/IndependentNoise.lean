@@ -267,17 +267,10 @@ theorem diamondNorm_logical_sub_id_le {K : ∀ i, KrausFamily (X i) (X i)} (hK :
     have htr : (D.map ((KrausFamily.pi K).map (Vm ρ))).trace = 1 := by
       rw [KrausFamily.trace_map hD.isTP, KrausFamily.trace_map (KrausFamily.isTP_pi hK),
         KrausFamily.trace_map hVm, htrρ]
-    have hsum : D.map ((KrausFamily.pi K).map (Vm ρ)) = c • ρ + (D.map ∘ₗ G ∘ₗ Vm) ρ := by
-      have h := congrArg (fun L => L ρ) hsplit
-      simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply,
-        LinearMap.id_apply, LinearMap.comp_apply] at h
-      rw [sub_smul, one_smul] at h
-      simp only [LinearMap.comp_apply]
-      linear_combination (norm := skip) h
-      abel_nf
     have htrG : ((D.map ∘ₗ G ∘ₗ Vm) ρ).trace = 1 - c := by
-      have h := congrArg Matrix.trace hsum
-      rw [htr, trace_add, trace_smul, htrρ, smul_eq_mul, mul_one] at h
+      have h := congrArg (fun L => (L ρ).trace) hsplit
+      simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.id_apply,
+        LinearMap.comp_apply, trace_sub, trace_add, trace_smul, htr, htrρ, smul_eq_mul] at h ⊢
       linear_combination -h
     calc ‖c - 1‖ = ‖((D.map ∘ₗ G ∘ₗ Vm) ρ).trace‖ := by rw [htrG, norm_sub_rev]
       _ ≤ rectangularTraceNorm ((D.map ∘ₗ G ∘ₗ Vm) ρ) := norm_trace_le_rectangularTraceNorm _
