@@ -23,4 +23,4 @@
 Not checked: whether [6] as published, the IEEE 1999 version or Nebe–Rains–Sloane contains a proof of the impure case. See `docs/research/rains_thm15.md`.
 
 **Lean.** `QCode.six_mul_sub_one_le_card` (`FTQCLean/Quantum/Code/RainsGeneral.lean`) proves the
-bound for every qubit code with `K ≥ 2` and `1 ≤ t ≤ 7`.
+bound for every qubit code with `K ≥ 2` and `1 ≤ t ≤ 9`.
