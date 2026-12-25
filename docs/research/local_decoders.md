@@ -868,9 +868,9 @@ independent. The Pauli error at a faulty location has any distribution.
 2. *Tail bound.* `φ_i(l)` is Gaussian with variance at most `λ² 128^(-2δi)`, so `|φ_i(l)| > η_i` has
    probability at most `2 exp(-X 128^(δi))`, `X = η² (1-θ)² / (2λ²)`. Let `β = 128^κ`, `κ = min(δ, 1/12)`,
    so `β ≤ 3/2`. As `i ≤ β^i / (β-1)`, for a small `λ`, depending on `δ` and `A` only, and
-   `η² = 2^(-85) exp(-A)`:
+   `η² = 2^(-91) exp(-A)`:
 
-   (H) `P(H_i(l)) ≤ 2^(-42i-84) exp(-A β^i)` for all `i`.
+   (H) `P(H_i(l)) ≤ 2^(-42i-90) exp(-A β^i)` for all `i`.
 3. *Bad points.* `B_0(u)`: `H_0(l)` holds for some `l` in `Nr(2)` of `u`. `B_{j+1}(u)`: either `H_{j+1}(l)`
    holds for some `l` in `Nr(4064 · 128^j)` of `u`, or `B_j(u)` holds, and `B_j(v)` for some `v` in
    `Nr(4032 · 128^j)` but not in `Nr(64 · 128^j)` of `u`.
@@ -878,10 +878,10 @@ independent. The Pauli error at a faulty location has any distribution.
    For `j = 0` this is clear. For `j+1` the variables are within `4064 · 128^j + 128^(j+1)/4 = 32 · 128^(j+1)`
    in the first case and within `(4032 + 32) · 128^j` in the second. If `v` is not in
    `Nr(64 · 128^j)` of `u`, no variable is near both, so `B_j(u)` and `B_j(v)` are independent.
-5. *Recursion.* At most `2^(23+21j)` locations are in `Nr(32 · 128^j)` of a point, and at most
+5. *Recursion.* At most `2^(26+21j)` locations are in `Nr(32 · 128^j)` of a point, and at most
    `2^(39+21j)` points in `Nr(4032 · 128^j)`. With `P_j = max_u P(B_j(u))`
 
-   `P_{j+1} ≤ 2^(23+21(j+1)) max_l P(H_{j+1}(l)) + 2^(39+21j) P_j²`,
+   `P_{j+1} ≤ 2^(26+21(j+1)) max_l P(H_{j+1}(l)) + 2^(39+21j) P_j²`,
 
    and (H) gives `P_j ≤ 2^(-21j-60) exp(-A β^j)` for `A ≥ 2` by induction: both terms are at most half
    of the bound, the second because `2 exp(-2Aβ^j) ≤ exp(-A β^(j+1))` for `β ≤ 3/2`, `Aβ^j ≥ 2`.
