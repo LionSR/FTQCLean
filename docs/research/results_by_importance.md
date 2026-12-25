@@ -330,7 +330,11 @@ and none of this has been refereed.
     eigenspaces of `H` with different eigenvalues that no `K_a†K_b` distinguishes; the HKS theorem
     follows as a corollary; the condition resembles the two-state code construction of Zhou et
     al. in metrology, and its novelty was not checked) and
-    `CovariantHKS.NCopy.no_perfect_covariant_code_nCopy` (the counterexample for `n` qubits).
+    `CovariantHKS.NCopy.no_perfect_covariant_code_nCopy` (the counterexample for `n` qubits);
+    `StabCode.Copies.exists_copies_placed` (disjoint copies of a code, each in its own square of the
+    plane: with good qLDPC codes, cited, this shows that the interaction-length bound of Dai–Li,
+    arXiv:2409.15203, cannot be improved for qLDPC codes of linear rate, which answers their
+    question in that regime by an elementary construction; sublinear rate is open).
 
 ## In progress, nothing proved yet
 

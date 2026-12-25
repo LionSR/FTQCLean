@@ -1774,3 +1774,4 @@ import FTQCLean.Codes.Quantum.TransversalT.SplitProjLength
 import FTQCLean.FT.FaultCriterion.TCount
 import FTQCLean.Clifford.TCount.GirthObstruction
 import FTQCLean.FT.MergeSplit.State
+import FTQCLean.FT.NoGo.CopiesLocality
