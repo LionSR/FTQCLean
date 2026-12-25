@@ -181,6 +181,76 @@ theorem toF2_flips_round (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) {k 
     by rintro ⟨i, -, h, -⟩; exact E.hDanc i k h.symm
   simp [h1, h2]
 
+omit [Fintype β] in
+theorem roundZ_zero_pat (dq : β × Fin n → Q) (a : Q) (ps : List (β × Fin n)) (j : ℕ) (q : Q) :
+    roundZ dq a ps (fun _ => 0) j q = false := by
+  unfold roundZ
+  cases j with
+  | zero => simp
+  | succ j => cases hps : ps[j]? <;> simp [hps]
+
+/-- **The flip of the transversal measurement of data qubit `i`** is its input error plus
+`ecDataFlip`: the data components of the `CZ` faults of the rounds on it and the fault of its
+measurement. -/
+theorem toF2_flips_data (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) (i : Fin (2 * t + 1)) :
+    toF2 (flips E.steps (fun _ => false) (E.Z ρ e) (nR t + i)) = e i + ecDataFlip ρ i := by
+  have hget : E.steps[nR t + i]? = some (.measX (E.D i)) := by
+    rw [steps, List.getElem?_append_right (by rw [length_reps_ec]; omega), length_reps_ec,
+      Nat.add_sub_cancel_left]
+    have hl : (i : ℕ) < (List.finRange (2 * t + 1)).length := by
+      rw [List.length_finRange]; exact i.isLt
+    rw [transSteps, List.map_map, List.getElem?_map, List.getElem?_eq_getElem hl]
+    simp
+  rw [toF2_flips_measX _ _ _ _ _ hget]
+  simp only [Z, toF2_xor, sum_add_distrib]
+  -- the input error
+  have he : ∑ j ∈ range (nR t + i + 1), toF2 (decide (j = 0 ∧ ∃ i', (E.D i = E.D i' ∧ e i' = 1) ∨
+      (E.D i = E.A i' ∧ (ρ (.inl i')).1 = 1))) = e i := by
+    rw [sum_eq_single 0 (fun j _ hj => by simp [hj, toF2]) (fun h => absurd (by simp) h)]
+    have : (∃ i', (E.D i = E.D i' ∧ e i' = 1) ∨ (E.D i = E.A i' ∧ (ρ (.inl i')).1 = 1)) ↔
+        e i = 1 := by
+      constructor
+      · rintro ⟨i', ⟨h, h'⟩ | ⟨h, -⟩⟩
+        · rwa [E.hD h]
+        · exact absurd h (E.hDA _ _)
+      · exact fun h => ⟨i, Or.inl ⟨rfl, h⟩⟩
+    simp only [true_and, this, toF2_decide_eq_one]
+  -- the fault of the measurement
+  have hm : ∑ j ∈ range (nR t + i + 1), toF2 (decide (∃ i' : Fin (2 * t + 1),
+      j = nR t + i' ∧ E.D i = E.D i' ∧ (ρ (.inr (.inr i'))).1 = 1)) = (ρ (.inr (.inr i))).1 := by
+    rw [sum_eq_single (nR t + i) (fun j _ hj => ?_) (fun h => absurd (self_mem_range_succ _) h)]
+    · have : (∃ i' : Fin (2 * t + 1), nR t + (i : ℕ) = nR t + i' ∧ E.D i = E.D i' ∧
+          (ρ (.inr (.inr i'))).1 = 1) ↔ (ρ (.inr (.inr i))).1 = 1 :=
+        ⟨fun ⟨i', _, h, h'⟩ => by rwa [E.hD h], fun h => ⟨i, rfl, rfl, h⟩⟩
+      simp only [this, toF2_decide_eq_one]
+    · have : ¬ ∃ i' : Fin (2 * t + 1), j = nR t + i' ∧ E.D i = E.D i' ∧
+          (ρ (.inr (.inr i'))).1 = 1 := by
+        rintro ⟨i', hj', h, -⟩
+        exact hj (by rw [hj', E.hD h])
+      simp [this, toF2]
+  -- the rounds
+  have hr : ∑ j ∈ range (nR t + i + 1), toF2 (repZ E.dq E.anc (rnd ρ) j (E.D i)) =
+      measData (ecRounds ρ) 0 i := by
+    rw [add_assoc, sum_range_add]
+    have hz : ∑ x ∈ range (i + 1), toF2 (repZ E.dq E.anc (rnd ρ) (nR t + x) (E.D i)) = 0 := by
+      refine sum_eq_zero fun x _ => ?_
+      have hk : 2 * t + 1 ≤ (nR t + x) / rlen (Fin 2) (2 * t + 1) :=
+        (Nat.le_div_iff_mul_le (Nat.succ_pos _)).mpr (Nat.le_add_right _ _)
+      have h0 : rnd ρ ((nR t + x) / rlen (Fin 2) (2 * t + 1)) = fun _ => 0 := by
+        funext l; simp [rnd, show ¬ ((nR t + x) / rlen (Fin 2) (2 * t + 1) < 2 * t + 1) by omega]
+      rw [repZ, h0, roundZ_zero_pat]
+      rfl
+    rw [hz, add_zero]
+    have hdi : E.D i = E.dq (0, i) := by simp [dq]
+    rw [hdi, sum_repZ_data E.dq E.dq_injective E.anc E.dq_ne_anc (rnd ρ) (0, i)]
+    rw [← Fin.sum_univ_eq_sum_range (fun k => (rnd ρ k (.inr (.inl (0, i)))).1)]
+    simp only [rnd, measData, roundData, ecRounds, Finset.sum_apply]
+    refine sum_congr rfl fun x _ => ?_
+    simp [x.isLt]
+  rw [hr, he, hm]
+  simp only [ecDataFlip, toF2, Bool.false_eq_true, ↓reduceIte, zero_add]
+  ring
+
 end ECQ
 
 end DiagCirc
