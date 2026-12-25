@@ -122,6 +122,16 @@ the configuration, so they hold in every linear pattern containing it:
 for all Steiner systems was found; restricting to equations anchored at two points works for
 `AG(2,3)` and `STS(13)` but not for Fano.
 
+**Two full pencils; Steiner systems** (`TwoPencils.lean`, new). If qubits `a ≠ b` each
+pair up a set `P` (not containing them) by their blocks, with `|P| ≡ 2 (mod 4)`, the lifting
+system is unsolvable: with `X y = α^{ay}_{σ_bσ_a y}`, `Y y = α^{by}_y`, the equations at
+`(a,b,y,σ_a y)`, `(b,b,y,σ_b y)`, `(a,a,y,τy)` (`τ = σ_aσ_bσ_a`) say that `X+Y`, `Y` and `X`
+are invariant, anti-invariant (sum 1) and invariant on the pairs of `σ_a`, `σ_b`, `τ`; summing
+gives `0 = |P|/2`. Corollary `Circuit.steiner_tCount_ge`: every Steiner triple system on
+`n ≡ 1 (mod 4)` qubits needs `≥ 2n+3`. Computer check: for `n ≡ 3 (mod 4)` (7, 15, 19) the
+same sum is `0 = 0`; Fano-containing systems are covered by `Steiner.lean`, other `STS(15)`,
+`STS(19)`, ... remain open.
+
 **Forests with qubit degree at most two** (`ForestConstruction.lean`, `DegreeTwo.lean`).
 `Circuit.leafOrder_tCount_eq`: for blocks in a leaf order (each new block brings two new
 qubits, and its third qubit is new or in exactly one earlier block) covering the qubits, the
