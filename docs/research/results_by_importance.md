@@ -1512,7 +1512,11 @@ and none of this has been refereed.
   reduction to the library's `threshold_toomRule`; the CCZ step gives no kickback into the other
   sector. Crude: the reduced rate is `κ p^{1/β}` (`κ = 338`, `β = 102`). The circuit is the one
   simulated by Park–Maskara–Kalinowski–Lukin (2408.09524); no proof found. Not covered: non-Pauli
-  noise, DKLP's coin rule.
+  noise, DKLP's coin rule. Refereed (`referee_dklp_measurement_free.md`): correct in all parts
+  (state-vector test, 255/255 runs equal the frame prediction); sharper constants from the same
+  cause sets, `κ = 203`, `β = 24`; channel-level antecedent Drechsler–Oreg–Aharonov 2610.05589
+  (Toom in 4D under Pauli faults, without gate-level hooks); novelty of the circuit-level proof
+  stands.
 * A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
   only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
   bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with
