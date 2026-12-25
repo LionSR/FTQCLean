@@ -14,8 +14,9 @@ import Mathlib.Probability.Distributions.Gaussian.Real
 The rate of the errors is a random function of space and time. A classical Gaussian field `φ` has a
 value at every location of the syndrome extraction. For given `φ`, the errors are independent, and a
 location has a Pauli error with the probability `sin² φ`. The field is a sum of fields of the scales
-`128^i`, `i < J`, which have a finite range and the standard deviation `lam 128^(-δ i)`. So the
-correlations of `φ` can decay as slowly as the power `r^(-2δ)` of the distance.
+`128^i`, `i < J`, which have a finite range and a standard deviation of at most `lam 128^(-δ i)`.
+The correlations of `φ` can decay as slowly as the power `r^(-2δ)` of the distance
+(`FieldCorrelation.lean`).
 
 * `gaussian_memory`: **for every `δ > 0`, however small, there is a threshold for `lam`**, which
   does not depend on the size `L` of the code, the number of rounds and the number of scales. The
