@@ -17,6 +17,13 @@ its near reading is the retarded distance `≤ D + R`, smaller than its far read
 
 * `LakeFin.Turn.moveRF_of_track`, `LakeFin.Turn.moveLF_of_track`: one decision.
 * `LakeFin.Turn.approach`: the induction.
+* `LakeFin.Turn.moveRF_of_margin`, `LakeFin.Turn.moveLF_of_margin`: decisions from a non-receding
+  near track and a clear far back-cone, for arbitrary tracks.
+* `LakeFin.Turn.Mm_le_of_lip`, `LakeFin.Turn.moveRF_of_noLeak`: whatever the near neighbour does
+  (one site per step at most), an end with a clear far side moves towards it unless the ray leaks.
+* `LakeFin.Turn.dvd_of_leak_receding`, `LakeFin.Turn.not_dvd_both`: while the near neighbour
+  recedes at unit speed, a leak needs `v + 1 ∣ D`. Under mutual recession `D` grows by `2` per step,
+  so for `v ≥ 2` no two consecutive steps leak.
 
 ## Why a quiet window is needed
 
@@ -219,5 +226,76 @@ theorem Mm_le_of_receding (hv : 1 ≤ v) {t Q : ℕ} (hQ : Q ≤ t) {x : ℤ} {Y
   have h2 : (Mm v E t x : ℤ) ≤ i := by exact_mod_cast h.2
   have := hback _ hq
   linarith
+
+
+/-- **Any neighbour, read without a leak, is read within its retarded distance.** The right
+neighbour `Y` moves by at most one site per step over the last `Q` steps, in either direction. If
+the ray of `x` reaches it within `Q` steps and does not leak, then `x` reads
+`0 < m⁻ ≤ (Y t - x) + Q`. -/
+theorem Mm_le_of_lip (hv : 1 ≤ v) {t Q : ℕ} (hQ : Q ≤ t) {x : ℤ} {Y : ℕ → ℤ}
+    (hY : ∀ i ≤ Q, Y (t - i) ∈ An v E (t - i)) (hL : Leak.Lip t Q Y)
+    (hlt : x < Y t) (hreach : Y (t - Q) ≤ x + (Q + 1) * v)
+    (hno : ¬ ∃ q < Q, Y (t - q) = x + (q + 1) * v + 1 ∧ Y (t - (q + 1)) = Y (t - q) - 1) :
+    0 < Mm v E t x ∧ (Mm v E t x : ℤ) ≤ Y t - x + Q := by
+  have hhit : ∃ i : ℕ, 1 ≤ i ∧ i ≤ (Q + 1) * v ∧ x + i = Y (t - (i - 1) / v) := by
+    by_contra hc
+    push Not at hc
+    exact hno (Leak.leak_of_misses hv hL hlt hreach fun i h1 h2 => hc i h1 h2)
+  obtain ⟨i, hi1, hi2, hix⟩ := hhit
+  have hτ : i ≤ (t + 1) * v := hi2.trans (Nat.mul_le_mul_right _ (by omega))
+  have hq : (i - 1) / v ≤ Q := div_ray_le hv hi2
+  have hmem : x + i ∈ hist v E ((t + 1) * v - i) := by
+    unfold hist
+    rw [(div_ray hv hi1 hτ).1, hix]
+    exact hY _ hq
+  have h := msgM_pos_le hi1 hτ hmem
+  rw [← Mm_eq_msgM] at h
+  refine ⟨h.1, ?_⟩
+  have hb := hL.bound (b := 0) _ (Nat.zero_le _) hq
+  rw [Nat.sub_zero, abs_le] at hb
+  have h2 : (Mm v E t x : ℤ) ≤ i := by exact_mod_cast h.2
+  have h3 : (((i - 1) / v : ℕ) : ℤ) ≤ Q := by exact_mod_cast hq
+  linarith [hb.2]
+
+/-- **Without a leak, an end with a clear far side approaches**, whatever its near neighbour
+did. The near neighbour `Y` moves at most one site per step over the last `Q` steps and is reached.
+The ray of `x` does not leak through it. On the left, no anyon lay within `K` during the last `j'`
+steps, with `(Y t - x) + Q < K ≤ (j' + 1) v`. Then `x` moves right. So a wrong move of an end whose
+far side is clear needs a leak: the near neighbour moved away exactly when the ray passed. -/
+theorem moveRF_of_noLeak (hv : 1 ≤ v) {t Q j' K : ℕ} (hQ : Q ≤ t) {x : ℤ} {Y : ℕ → ℤ}
+    (hY : ∀ i ≤ Q, Y (t - i) ∈ An v E (t - i)) (hL : Leak.Lip t Q Y)
+    (hlt : x < Y t) (hreach : Y (t - Q) ≤ x + (Q + 1) * v)
+    (hno : ¬ ∃ q < Q, Y (t - q) = x + (q + 1) * v + 1 ∧ Y (t - (q + 1)) = Y (t - q) - 1)
+    (hK : Y t - x + Q < K) (hKv : K ≤ (j' + 1) * v)
+    (hclear : ∀ i ≤ j', ∀ z ∈ An v E (t - i), ¬ (x - K ≤ z ∧ z < x)) :
+    MoveRF (Mp v E t) (Mm v E t) x := by
+  obtain ⟨hpos, hle⟩ := Mm_le_of_lip hv hQ hY hL hlt hreach hno
+  have hfar := Mp_eq_zero_or_lt (E := E) hv hKv hclear
+  refine moveRF_of_lt (B := (Y t - x + Q).toNat) hpos (by omega) ?_
+  rcases hfar with h | h
+  · exact Or.inl h
+  · right; omega
+
+
+/-- **Leaks from a neighbour receding at unit speed need `v + 1 ∣ D`.** If the right neighbour
+moved away from `x` at every one of the last `Q` steps (`Y (t - b) = Y t - b`), a leak block for the
+ray of `x` exists only if `v + 1` divides the gap `Y t - x`. -/
+theorem dvd_of_leak_receding {t Q : ℕ} {x : ℤ} {Y : ℕ → ℤ}
+    (hrec : ∀ b ≤ Q, Y (t - b) = Y t - b)
+    (hleak : ∃ q < Q, Y (t - q) = x + (q + 1) * v + 1 ∧ Y (t - (q + 1)) = Y (t - q) - 1) :
+    ((v : ℤ) + 1) ∣ Y t - x := by
+  obtain ⟨q, hq, h1, -⟩ := hleak
+  rw [hrec q hq.le] at h1
+  exact ⟨q + 1, by linarith⟩
+
+/-- **No leak on two consecutive steps of mutual recession**: if the gap grew by `2` (both ends
+moved away from each other) and `v ≥ 2`, then `v + 1` cannot divide both gaps. -/
+theorem not_dvd_both (hv : 2 ≤ v) {D : ℤ} (h1 : ((v : ℤ) + 1) ∣ D) (h2 : ((v : ℤ) + 1) ∣ D + 2) :
+    False := by
+  have h := (Int.dvd_add_right h1).1 h2
+  have hpos : (0 : ℤ) < 2 := by norm_num
+  have := Int.le_of_dvd hpos h
+  have : (2 : ℤ) ≤ v := by exact_mod_cast hv
+  omega
 
 end LakeFin.Turn
