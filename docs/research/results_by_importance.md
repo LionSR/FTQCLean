@@ -1613,7 +1613,14 @@ and none of this has been refereed.
   data ⊗ environment ⊗ reference with encoded data, the trace distance between the final state of
   data ⊗ reference and the initial one is at most the failure bound. So the measurement-free 4D
   memory protects entanglement with a reference under this noise; limits: perfect encoded start,
-  `L + 1` clean final rounds, a tiny threshold, one fixed finite environment.
+  `L + 1` clean final rounds, a tiny threshold, one fixed finite environment. **Next, under way:**
+  a threshold for AGP §11 Hamiltonian-bath ("local") noise, `dklp_measurement_free_next.md`, via
+  a crowded-walk lemma (its abstract part in Lean: `LinkedSets.exists_linked_of_walk`,
+  FT/LinkedWalk, 175 lines; the Toom-specific part with the referee). Prior art
+  (`dklp_nonmarkovian_prior_art.md`): no paper combines the 4D code, no measurement,
+  non-Markovian bath noise and a trace-distance conclusion; closest is Dünnweber–Styliaris–Trivedi
+  2601.20818 (2D concatenated, fault-path bound assumed), and 2610.05589 and 2612.22323 name this
+  noise as open.
 * A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
   only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
   bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with
