@@ -917,6 +917,19 @@ and none of this has been refereed.
    as a source, Kuperberg–Samperton's link-complement model, and quantum universality for
    nilpotent groups (open).
 
+17l. **The third level of the Clifford hierarchy is not all semi-Clifford (formalization, not
+   new).** `Clifford.SemiClifford.not_forall_mem_hierarchy_three_isSemiClifford`
+   (Clifford/SemiClifford): the conjecture "All gates in C3 are semi-Clifford operations" (Zeng–
+   Chen–Chuang, arXiv:0712.2084, as printed in Beigi–Shor, arXiv:0810.5108, §1) fails, by the
+   7-qubit gate of Gottesman and Mochon (published in Beigi–Shor §1.1): `gm_not_isSemiClifford`.
+   The proof formalizes Beigi–Shor's structural argument: the gate is in `C₃`, its inverse is not
+   (kernel `decide` on signed permutations), a semi-Clifford gate is diagonal up to Clifford gates
+   (`IsSemiClifford.exists_isDiag`, ZCC Proposition 1), so a semi-Clifford gate of `C₃` has its
+   inverse in `C₃` (`inv_mem_hierarchy_three`). Semi-Clifford is taken in its weakest reading (one
+   maximal abelian Pauli subgroup mapped into Paulis), so the refutation covers Beigi–Shor's
+   Definition 1.2. A certificate of a known refutation; the positive cases (`n ≤ 6`) and the
+   generalized semi-Clifford conjecture (open only for `n = 4`, `k ≥ 5`) are not treated.
+
 17e. **The cubic code's generalized energy barrier (Temme): logarithmic lower bound, and
    logarithmic walks for a new family of planar logical operators.**
    `RGDecoder.Cubic.logb_lt_genBarrierMax` (FT/RG/CubicGenBarrier): Temme's generalized barrier
