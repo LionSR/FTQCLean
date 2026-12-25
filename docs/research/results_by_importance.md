@@ -1445,8 +1445,12 @@ and none of this has been refereed.
   `n` is odd, so `wt² ≡ wt mod 4`). Probably folklore (it also follows from McEliece's 1972
   divisibility theorem); no source found that makes the connection. **In Lean**
   (`CyclicCode.steane_conjecture`, `CyclicCode.four_dvd_hammingNorm`,
-  `CyclicCode.four_dvd_hammingNorm_dual`, Classical/Cyclic/DoublyEvenDual, 200 lines). Not done:
-  the parameters of Steane's `[[255,143,15]]`.
+  `CyclicCode.four_dvd_hammingNorm_dual`, Classical/Cyclic/DoublyEvenDual, 200 lines), with the
+  use Steane made of it: every CSS code `C_X = C_Z = C⊥` from a dual-containing binary cyclic code
+  of odd length is preserved by transversal `H` and `S`, in particular every quantum BCH code of
+  his construction (`CyclicCode.dualCSS_transversalS`, `CyclicCode.steane_bch_transversalS`,
+  Codes/Quantum/CyclicTransversalClifford, from the library's Gottesman §12.1 theorems). Not
+  done: which logical gate they perform; the parameters of Steane's `[[255,143,15]]`.
 * An attempt at Aharonov–Ben-Or–Impagliazzo–Nisan's 1996 question "is the power of noisy quantum
   circuit exactly QNC¹?" (quant-ph/9611028 §7; `abin_noisy_qnc1.md`, paper, not refereed).
   Proved from ABIN's theorems: `NoisyP = QNC¹` (local stochastic noise, no fresh qubits,

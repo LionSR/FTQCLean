@@ -2012,3 +2012,4 @@ import FTQCLean.Quantum.Code.RainsOddPair
 import FTQCLean.Quantum.Code.QHBEvery
 import FTQCLean.FT.SweepRule.Isotropic.NoThreshold
 import FTQCLean.Classical.Cyclic.DoublyEvenDual
+import FTQCLean.Codes.Quantum.CyclicTransversalClifford
