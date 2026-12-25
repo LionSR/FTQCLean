@@ -174,3 +174,97 @@ two-centre identity. The library's `QuditLinearProgramming.lean` is the base. So
    used.
 4. Optionally, state the safe direction of `κ` (the note's `κ` is one unit below the bound
    available).
+
+---
+
+# §10 addendum (2026-12-25): one certificate at `c₀ = 24`
+
+Reviewed: §10 of `qhb_qudit_uniform.md` and the final theorems of
+`FTQCLean/Quantum/Code/Qudit/Cert.lean`, on `claude/eager-pasteur-1slsni`. Script:
+`qhb/referee_qudit/sec10_margins.py`, written from the note's formulas and not from `Cert.lean`.
+
+**Verdict: correct.**
+- The sharper bound (θ) and its proof are right.
+- Region II covers every `(t, s)` with `t > 40`.
+- Both margins reproduce.
+- The final theorem has no extra hypotheses.
+
+## (1) The bound (θ): correct
+
+- **Sources and targets.**
+  - A source `(r, j)` of `N(M−1)` has `r ≢ s`, so `r ≤ s − 1`.
+  - Its targets are `(r+1, j)`, with ratio `R₁ = (s−r)(c−1)/(2(r+1))`, and `(r−1, j+1)`, with
+    ratio `R₂ = 2rc(m−j)/((c−1)(s−r+1)(j+1))`. I rederived both from
+    `b_r = C(s,r)(c−1)^r 2^(s−r)` and `w_j = c^j C(m,j)`.
+  - A target `(r', j')` can only come from `(r'−1, j')` through `R₁` or from `(r'+1, j'−1)`
+    through `R₂`. So there are **at most two sources per target**.
+- **The split.** Sending the fraction `R_k/(R₁+R₂)` of the source mass loads each target with
+  `1/(R₁+R₂)` times its own mass. If every load is `≤ λ`, summing over targets gives
+  `N(y) ≤ 2λ N(y+1)`.
+  - `r = 0` has the single target `(1, j)` and load `1/R₁ = 2/(s(c−1))`.
+  - For `s = 1` only `r = 0` occurs. So the bound is `4/(c−1)`, which is not sharp, since then
+    each target has one source.
+- **`R₁R₂ ≥ cμg_s`.**
+  - `R₁R₂ = c · (m−j)/(j+1) · r(s−r)/((r+1)(s−r+1))`.
+  - With `a = r`, `b = s − r`: `ab/((a+1)(b+1)) = ab/(ab + s + 1)`. This increases in `ab`, and
+    on `1 ≤ r ≤ s−1` the product `ab` is smallest at `r = 1` or `r = s − 1`, where `ab = s − 1`.
+    The minimum is therefore `(s−1)/(2s) = g_s`. Correct.
+  - `(m−j)/(j+1)` decreases in `j`. At the largest `j = (M−1)/2` it equals
+    `(2n−2t−s−1)/(2t−s+1) = μ`. For smaller `j` it is larger, and a non-integer bound on `j` does
+    no harm.
+- **AM–GM.** `(R₁+R₂)² ≥ 4R₁R₂ ≥ 4cμg_s ≥ 1/λ²`. So `θ = 2λ = max(1/√(cμg_s), 4/(s(c−1)))`.
+  Correct, and no square root is needed in the check.
+- **Monotonicity.**
+  - `θ` decreases in `c`.
+  - It decreases in `μ`, and `μ` increases in `n` and in `s`.
+  - Both `s(c−1)` and `g_s` increase in `s`.
+  - So `Good` with a fixed `θ` passes to larger `c`, `ρ`, `A`, `μ` and `s`, and the condition
+    on `θ` involves only these monotone quantities. Correct.
+
+## (2) Coverage of region II: correct
+
+Let `t ≥ 41` and `1 ≤ s ≤ 2t − 1`, and put `i = ⌊200s/t⌋ ≤ 399`, so that `x₀ = i/200 ≤ s/t`.
+- If `x₀ = 0`, then `lo = 1 ≤ s`.
+- Otherwise `s ≥ x₀t > 40x₀ ≥ ⌊40x₀⌋`. Since `s` is an integer, `s ≥ ⌊40x₀⌋ + 1 = lo`.
+
+The checked range is `lo ≤ s ≤ hi = max(lo, 41)`, and larger `s` follow from `s = hi ≥ 2` by
+monotonicity. So every `(t, s)` is covered.
+
+The interval bounds are on the safe side:
+- `ū ≤ 1/(4c − (c+5/2)x₁)`, which gives `fI = 1 − 50/(192 − 53x₁)` at `c = 24`;
+- `A = (6t+1−s)/(2t−s) ≥ (6−x₀)/(2−x₀)`;
+- `μ = 1 + 4/(2 − s/t + 1/t) ≥ 1 + 4/(2 − x₀ + 1/40)`.
+
+I also checked the coverage by enumeration for `t = 41, …, 2999`: no `(t, s)` fails.
+
+## (3) The margins: reproduced
+
+With the exact square root (60 digits):
+- region I (`t ≤ 40`, `n = 4t+1`, all `s ≤ 2t−1`): minimum **0.0087260** at `(t, s) = (40, 2)`;
+- region II (400 intervals): minimum **0.0027420** on interval `i = 9`.
+
+With `θ` rounded up as in the note (a root rounded down to 6 decimals), the minima are 0.0087259
+and 0.0027420. The note gives 0.008725 and 0.002742. In every case I also checked that
+`θ s(c−1) ≥ 4` and `θ²cμg_s ≥ 1` hold.
+
+## (4) `Cert.lean`: the statement is as claimed
+
+- **`QCode.quditHammingBound`** assumes only `5 ≤ d`, `2 ≤ finrank ℂ Q` and
+  `DistGE Q (2t+1)`, besides `[NeZero d]` and the finite index type. It concludes
+  `K · quditVolume d t n ≤ dⁿ`.
+- **Inside the proof:**
+  - `t = 0` is handled by `finrank_le`;
+  - `n ≥ 4t + 1` comes from the quantum Singleton bound (`two_mul_add_one_le_card_of_distGE`);
+  - `c = d² − 1 ≥ 24`.
+- **`quditHammingBound'`** has the same hypotheses with any `δ`, and `t = ⌊(δ−1)/2⌋`.
+- **`Good`** is exactly the note's (*) together with the two θ conditions.
+- **The certificate** is twelve `decide +kernel` chunks over `ℚ`, and `sqrtLo` is used only to
+  choose `θ`.
+
+I read the statements but did not rebuild the module or print its axioms here.
+
+**Remarks.**
+- In the note's claim, "`μ(j+1) ≤ m − j` for every `j` that occurs" is what the proof needs. The
+  value of `μ` given is that bound at the largest `j`, so the two agree.
+- The `s = 1` value `4/(c−1)` could be `2/(c−1)`, because each target then has only one source.
+  This is irrelevant to the margins, whose minima are at `s = 2` and in interval 9.
