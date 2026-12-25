@@ -852,6 +852,7 @@ import FTQCLean.FT.RoutedCP.HamiltonianExists
 import FTQCLean.FT.RoutedCP.Listed
 import FTQCLean.FT.RoutedCP.SharpRates
 import FTQCLean.FT.RoutedCP.SharpFill
+import FTQCLean.FT.RoutedCP.HamiltonianBath
 import FTQCLean.FT.ClusterGadgets
 import FTQCLean.FT.AngleTeleportation
 import FTQCLean.FT.BravyiKitaevAngles

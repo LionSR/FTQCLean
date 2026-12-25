@@ -402,10 +402,17 @@ The locations and their qubits are those of the circuit, as in Definition 10.1; 
 operation done at a location, and a location that the outcomes switch off is the identity of its
 kind.
 
-**Scope restriction** (relative to Theorem 10.4 and Definition 10.1): the code family is the Steane
-code with magic-state distillation; the faults are block-local CP maps that may see the gate
-selected by the noiseless classical controller (Definition 10.1, item 5, classical computation is
-flawless); no wait location on a qubit before its first location or after its last one. -/
+Nothing is assumed beyond Theorem 10.4 and Definitions 10.1-10.3. Theorem 10.4 asserts that some
+family of protocols exists; this one is the concatenated Steane code with magic-state distillation.
+The noise is adversarial local stochastic noise (Definition 14.1) with block-local CP faults, which
+may keep an environment for each qubit and see the gate selected by the controller; the class
+contains the independent stochastic error model of Definitions 10.2 and 10.3, every location a
+separate channel on its qubits (`AdvNoise.ofIndependent`). Classical computation is instantaneous
+and flawless, as in Definition 10.1, item 5. A qubit of `F_l(c)` carries no wait location before a
+reset of it or after its last location: under the model of Definition 10.2 a faulty wait followed
+by a fault-free reset is a fault-free reset, and a qubit after its last location changes no
+recorded outcome; the initial joint state of qubits and environments is arbitrary
+(`QSpec.noisyJoint`). -/
 theorem threshold_instrument (J : ∀ k, A k → KrausFamily (κ k → F2) (κ k → F2))
     (hJ : ∀ k a, (J k a).IsTP) (out : ∀ k a, (J k a).Index → O k → F2) :
     ∃ (m : K → ℕ) (w : ℕ → ∀ k, List (RGate ((κ k ⊕ (O k ⊕ Fin (m k))) ⊕ A k))) (Kc : ℝ),

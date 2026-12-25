@@ -29,9 +29,9 @@ outside `Φ`, and states the lemma in full.
 * `HamNoise.HamModel.IsStepwise.W_eq_limitW`: the fault-path operators as products over the time
   steps.
 
-**Scope restriction (schedule and idle systems):** the coupling acts on a system only during the
-time steps in which a location acts on it; a waiting system is coupled to the bath by a wait
-location.
+The coupling acts on a system only during the time steps in which a location acts on it, as in the
+proof of Lemma 15.6 (pp. 309-310), where every qubit and fine time at which `H_SB` acts lie in a
+location; an idle system is coupled to the bath through a wait location (Definition 10.1, item 3).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Definition 15.2 (p. 308), Lemma 15.6, eqs. (15.33)-(15.42).

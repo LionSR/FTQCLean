@@ -199,10 +199,16 @@ which has at most `K T' log (2 + T' / ε) ^ (a + 32)` locations, `T' = (h + 1) ^
 depend on the outcomes of earlier measurements. For gates on one qubit or two neighbouring qubits of
 the line, `h = 1` (`lineLocal_of_neighbours`).
 
-**Scope restriction** (relative to Section 15.2.2 and Definition 10.1): as `CRec.threshold_adaptive`
-for the code family, the faults and the ideal circuits, with every qubit of the fault-tolerant
-circuit, the ancillas used to move a qubit included, its own environment. The ideal circuit is local
-on a line; for an arbitrary circuit see `threshold_adaptive_general_layout`. -/
+The protocols use the concatenated Steane code with distilled magic states, a construction that
+Section 15.2.2 leaves open. The faults are block-local CP maps seeing the selected gate, every qubit
+of the fault-tolerant circuit, the ancillas used to move a qubit included, with its own environment;
+the class contains the independent stochastic error model of Definitions 10.2 and 10.3.
+
+**Scope restriction** (relative to Section 15.2.2 and Definition 10.1): the ideal circuits are
+those of `CRec.threshold_adaptive` (unitary gates chosen by the records, measurements in the `Z`
+basis, no preparation location after the start), and they are local on a line; for an arbitrary
+circuit see `threshold_adaptive_general_layout`. The words `w` of the gates are chosen after the
+circuit and `ε`, not fixed with the family as in Theorem 10.4. -/
 theorem threshold_adaptive_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLayout S R₁ K₁ G₁)
     {Adj : S → S → Prop} {e : ℕ × Bool → S} {a : ℕ} (hE : E.HostsLines Adj e a)
     (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
@@ -320,7 +326,12 @@ noncomputable abbrev ftSerial [Fintype ι] [DecidableEq R] {S : Type} {R₁ K₁
 ideal adaptive circuit of `T` locations on `n ≥ 1` qubits, its gates on any qubits: the
 fault-tolerant circuit has at most `K T' log (2 + T' / ε) ^ (a + 32)` locations, `T' = n ^ 3 T`.
 
-**Scope restriction:** as `threshold_adaptive_layout` for the code family and the faults. -/
+The code family and the class of noise are those of `threshold_adaptive_layout`, which assume
+nothing beyond Section 15.2.2 and Definitions 10.2 and 10.3.
+
+**Scope restriction:** the ideal circuits are those of `CRec.threshold_adaptive` (unitary gates
+chosen by the records, measurements in the `Z` basis, no preparation location after the start); the
+words `w` of the gates are chosen after the circuit and `ε`. -/
 theorem threshold_adaptive_general_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLayout S R₁ K₁ G₁)
     {Adj : S → S → Prop} {e : ℕ × Bool → S} {a : ℕ} (hE : E.HostsLines Adj e a)
     (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :

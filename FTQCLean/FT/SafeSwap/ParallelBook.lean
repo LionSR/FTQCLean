@@ -50,15 +50,21 @@ word, runs one gate per step (`CRec.layersDisj_singletons`, `CRec.flatten_single
 * `FProg.threshold_layers_safeSwap`, `FProg.threshold_hamiltonian_layers_safeSwap`: **the threshold
   theorems**, for CP faults and for Hamiltonian noise.
 
-**Scope restriction** (the statements of this module):
+**Scope restriction** (the statements of this module): the ideal circuit has no intermediate
+measurements, while Definition 10.1 allows a measurement at any step and Theorems 10.4 and 15.5
+cover any circuit. The bound of the bad fault paths by their amplitudes needs one outcome law at
+every record (`QSpec.HasLaw`). With intermediate measurements and classically controlled gates, the
+threshold theorems are `CRec.threshold_adaptive_layout` and `CRec.threshold_adaptive_general_layout`
+for CP faults on the same layouts, with ancilla lanes in place of safe SWAPs, and
+`FProg.threshold_hamiltonian_lin` for Hamiltonian noise without locality.
 
-* the ideal circuit has no intermediate measurements: the bound of the bad fault paths by their
-  amplitudes needs one outcome law at every record (`QSpec.HasLaw`); the theorems
-  `CRec.threshold_adaptive_layout` and `CRec.threshold_adaptive_general_layout` have them, for CP
-  faults and with ancilla lanes instead of safe SWAPs;
-* the faults are block-local CP maps seeing the gate selected by the controller, every wire with its
-  own environment, or the terms of a Hamiltonian model; the protocols use the concatenated Steane
-  code with distilled magic states.
+The noise and the protocols are those of the book. The faults are block-local CP maps that see the
+gate selected by the controller, every wire with its own environment; this class contains the
+independent stochastic error model of Definitions 10.2 and 10.3, every location a separate channel
+on its qubits (`AdvNoise.ofIndependent`). The Hamiltonian models are those of Definition 15.2
+(`SiteSpec.HamClose`; for any dynamics of the bath, `SiteSpec.HamClose.statDist_bathEvolution_le`).
+The protocols use the concatenated Steane code with distilled magic states, a family of the kind
+whose existence Theorem 10.4 asserts.
 -/
 
 open Finset

@@ -18,10 +18,12 @@ is a realization of the original circuit, the location `j` being the composite o
 the same outcome distribution. The faults of the prefix are absorbed into the initial state of the
 environment.
 
-**Scope restriction (class of noise):** every qubit, ancillas of the paths included, has its own
-environment, as in Definitions 10.2, 10.3 and Lemma 14.5; the ancillas of a path are those of the
-moved qubit. An environment attached to a site and passed from one qubit to the next one placed
-there is not covered: it would let a fault carry quantum information between blocks (compare
+The class of noise: every qubit, ancillas of the paths included, has its own environment, as in
+Definitions 10.2, 10.3 and Lemma 14.5; the ancillas of a path are those of the moved qubit, a
+choice of the construction. The class contains the independent stochastic error model of
+Definitions 10.2 and 10.3, every location a separate channel on its qubits. An environment attached
+to a site and passed from one qubit to the next one placed there is outside the class, as it is
+outside Definition 10.2: it would let a fault carry quantum information between blocks (compare
 `FTQCLean.FT.ExRec.HilbertSharedEnv`).
 
 ## Main definitions
@@ -253,9 +255,7 @@ omit [Fintype Out] in
 block, regrouped by `lregEquiv`; the environment of a block is `LEb R Eb`; its initial state is
 the effect of the prefix on the ancillas in `|0⟩` and the initial environment. A location of the
 original circuit is faulty only if a location of its block is (`rbad`); the faults of the prefix
-are absorbed into the initial state.
-
-**Scope restriction (class of noise):** as the module docstring. -/
+are absorbed into the initial state. The class of noise is that of the module docstring. -/
 theorem exists_real_rconv (A : QSpec Q n Out) (rt : Routes Q R K)
     {F' : Finset (Fin (A.rn rt + 2))}
     (r : (A.rconv rt).circuit.AnyViewRealization (A.rconv rt).blk F') :

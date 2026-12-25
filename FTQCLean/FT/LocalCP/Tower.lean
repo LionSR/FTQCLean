@@ -26,9 +26,10 @@ The threshold theorems for circuits on a line (`FTQCLean.FT.LocalCP.ParallelBook
 The layout on two lines is one; that on the square lattice is `hostsLines_gridLayout`
 (`FTQCLean.FT.GridCP.Levels`).
 
-**Scope restriction (class of noise):** block-local CP faults seeing the selected gate, every
-qubit with its own environment, the lanes of a data qubit its own (see
-`FTQCLean.FT.RoutedCP.Realize`).
+The class of noise: block-local CP faults seeing the selected gate, every qubit with its own
+environment, the lanes of a data qubit its own (see `FTQCLean.FT.RoutedCP.Realize`). It
+contains the independent stochastic error model of Definitions 10.2 and 10.3, every location a
+separate channel on its qubits, so it assumes nothing beyond the book.
 
 ## Main definitions
 

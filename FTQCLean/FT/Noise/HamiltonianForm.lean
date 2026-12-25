@@ -39,12 +39,22 @@ location at a time (`HamNoise.HamModel.IsRegular.W_mem_tensSp`, eq. (15.59)).
   circuit outside its fault path.
 * `HamNoise.HamModel.IsRegular.W_mem_tensSp`: **the form of the fault paths**, for the amplitudes.
 
-**Scope restriction (bounded bath Hamiltonian):** the Hamiltonian of the bath is a bounded operator
-at every time, integrable in time for the operator norm; Definition 15.2 asks nothing of it. For any
-other dynamics of the bath the lemma is `HamNoise.HamModel.faultPathExpansion_bathEvolution`
-(`FTQCLean.FT.Noise.HamiltonianBathDynamics`), through the interaction picture of the bath. The
-coupling acts on a system only during the time steps in which a location acts on it, so a waiting
-system needs a wait location.
+**Scope restriction (bounded bath Hamiltonian):** the theorems on the evolution of a model,
+`HamNoise.HamModel.IsRegular.faultPathExpansion`, `HamNoise.HamModel.IsRegular.W_mem_idealOutside`,
+`HamNoise.HamModel.IsRegular.W_mem_tensSp`,
+`HamNoise.HamModel.IsRegular.regEvolution_mem_idealOutside`,
+`HamNoise.HamModel.IsRegular.exists_stepEvol_eq` and
+`HamNoise.HamModel.IsStepwise.stepEvolution_tprod_mem_tensSp`, take the Hamiltonian of the bath to
+be a bounded operator at every time, integrable in time for the operator norm; Definition 15.2
+asks nothing of it. For any other dynamics of the bath Lemma 15.6 is
+`HamNoise.HamModel.faultPathExpansion_bathEvolution` (`FTQCLean.FT.Noise.HamiltonianBathDynamics`),
+through the interaction picture of the bath. The statements on the data and the schedule
+(`HamNoise.Interface.IsLocal`, `HamNoise.HamModel.tprod_mem_tensSp`,
+`HamNoise.HamModel.apply_mem_tensSp_of_mem_idealOutside`) do not involve the bath Hamiltonian.
+
+The coupling acts on a system only during the time steps in which a location acts on it, as in the
+proof of Lemma 15.6 (pp. 309-310); a waiting system is coupled through a wait location
+(Definition 10.1, item 3).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Definition 15.2 (p. 308), Lemma 15.6, eqs. (15.39)-(15.42), (15.59)-(15.61).

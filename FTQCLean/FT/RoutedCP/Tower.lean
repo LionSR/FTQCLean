@@ -28,9 +28,10 @@ One level maps adversarial noise of rates `r` to noise on the level below with t
 `fragStep (rC K G) (20 (7 K + 1) (rD K G)) 1 r` (`LevelLayout.profileReduces_next`): the waits, then
 the routed gates, then the level reduction of the Steane compilation (Theorem 14.6, Section 14.7.2).
 
-**Scope restriction (class of noise):** block-local CP faults seeing the selected gate, every
-qubit with its own environment, the ancillas of a path those of the moved qubit (see
-`FTQCLean.FT.RoutedCP.Realize`).
+The class of noise: block-local CP faults seeing the selected gate, every qubit with its own
+environment, the ancillas of a path those of the moved qubit (see `FTQCLean.FT.RoutedCP.Realize`).
+It contains the independent stochastic error model of Definitions 10.2 and 10.3, every location a
+separate channel on its qubits, so it assumes nothing beyond the book.
 
 ## Main definitions
 

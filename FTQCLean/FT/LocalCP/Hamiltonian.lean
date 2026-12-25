@@ -31,11 +31,16 @@ outcome law.
 * `SteaneKit.threshold_hamiltonian_layout`: the threshold theorem, with the size.
 
 **Scope restriction** (as for `Kit.exists_level_statDist_of_hamModel`): the circuits have no
-injection of magic states (a universal gate set, with injection and distillation, is in
-`FTQCLean.FT.SafeSwap.ParallelBook`); the readout has one law after every record of the outcomes
+injection of magic states, and the readout has one law after every record of the outcomes
 (`Kit.ACircuit.HasOneLaw`), as for unitary Clifford gates followed by the readout
-(`hasOneLaw_of_subsingleton_op`), so that a circuit whose outcome is itself, in part, a random
-outcome recorded before the end is not covered. The threshold rate is not optimized.
+(`hasOneLaw_of_subsingleton_op`); a circuit whose outcome is itself, in part, a random outcome
+recorded before the end is not covered. Theorem 15.5 covers any circuit, with the measurements and
+the classical control of Definition 10.1. A universal gate set on two lines, with injection and
+distillation, is in `FTQCLean.FT.SafeSwap.ParallelBook`, without intermediate measurements.
+
+The threshold rate is not optimized; Theorem 15.5 asserts only that a threshold exists. The
+Hamiltonian models are those of Definition 15.2; for any dynamics of the bath the conclusion
+extends by `SiteSpec.HamClose.statDist_bathEvolution_le`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Definition 10.1; Sections 15.2.2, 15.2.3; Section 15.8.3, Definition 15.2, Lemma 15.7 and

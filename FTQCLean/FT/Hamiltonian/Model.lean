@@ -42,9 +42,12 @@ location of the step, or vanishes.
 * `QHam.HamModel.stepEvol_apply_clear`: on states whose cells of the step are clear, it is a sum
   of products of location operators, ideal outside the set and local inside, times bath operators.
 
-**Scope restriction (schedule and idle qubits):** the coupling acts on a qubit only during the
-time steps in which a location acts on it (`cloc_some`); a qubit that waits is coupled to the
-bath only if the circuit has a wait location there. See the design note of the item
+The coupling acts on a qubit only during the time steps in which a location acts on it
+(`cloc_some`), as in the proof of Lemma 15.6 (pp. 309-310), where every qubit and fine time at which
+`H_SB` acts lie in a location. A qubit idle during a step is a wait location (Definition 10.1,
+item 3), so in a circuit with a wait location at every idle step of its qubits each qubit is coupled
+at every step from its first location to its last one; a theorem on a circuit that leaves qubits
+idle without wait locations says so in its own docstring. See the design note of the item
 `g15.thm155_hamiltonian`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),

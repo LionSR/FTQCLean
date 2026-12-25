@@ -37,10 +37,11 @@ the data `HamNoise.levelData` of the level.
   feed-forward.
 * `QHam.exists_ffHamModel`: models exist, with one location per time step.
 
-**Scope restriction (controller and schedule):** the controller is noiseless and instantaneous,
-as the classical computer of Definition 15.2; a location is scheduled after every location of
-smaller rank (`time_rank`), so that the outcomes read by its control are written in earlier time
-steps. The other restrictions are those of `QHam.HamModel`.
+The controller is noiseless and instantaneous, as the classical computer of Definition 15.2
+(noiseless qubits replacing classical bits) and of Definition 10.1, item 5. A location is scheduled
+after every location of smaller rank (`time_rank`), so that the outcomes read by its control are
+written in earlier time steps, as outcomes control only later locations in Definition 10.1, item 5.
+The coupling is scheduled as in `QHam.HamModel`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Definition 15.2 (p. 308) and Theorem 15.5 (p. 309); Section 13.2 for gates by
