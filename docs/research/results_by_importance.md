@@ -497,7 +497,11 @@ and none of this has been refereed.
    uses a series estimate of the connective constant, not a proved bound
    (`docs/paper-gaps/dklp02_connective_constants.tex`); rigorous constants give `.0361`
    (Pönitz–Tittmann) and `.0366` (Couronné, arXiv:2211.16146) for independent noise. Not a
-   strengthening of DKLP; faulty syndromes not done.
+   strengthening of DKLP. Faulty syndromes: `Toric.Spacetime.prob_logicalFailure_le_dklp_of_le`,
+   the library's spacetime decoder with log-odds costs, data and readout faults of rates
+   `p, q ≤ 0.0105` (DKLP eqs. (60)–(62) with a proved `μ₃ ≤ 4.8646`, certificate
+   `card_SA_le_cert3`), failure at most `1128 (T+1) L² (λ₃u)^L / (1 − λ₃u)`; the library had
+   `p(1−p) < 0.00034`, DKLP's estimate gives `.0114`. Not proved: circuit-level noise.
 
 16. **Matching decoders.** `MatchingGrowth.mean_growthTime_le`: the growth of sparse-blossom-type
    matching takes `O(log n)` time in expectation. `MatchingGrowth.prob_window_inexact_le_of_log_le`:
