@@ -19,8 +19,8 @@ the circuit `s` over the alphabet `A'` is compiled by `K₁`, and the result is 
 `k` of `K`. The rate of the faults of `s` tends to zero with `k` below the threshold of `K`, for
 every fault-tolerant `K₁`: the kit at the top changes the number of levels, and not the threshold.
 
-**Scope restriction (levels):** the code of the kit `K₁` is used at the top level only. The codes of
-the levels below it encode one letter of the alphabet `A` in each block.
+The code of the kit `K₁` is used at the top level only. The codes of the levels below it encode one
+letter of the alphabet `A` in each block.
 
 ## Main definitions
 

@@ -9,10 +9,10 @@ import FTQCLean.FT.Tower.SelectCircuit
 # The wiring of a circuit with selected attempts
 
 In the simulation of Aliferis, Gottesman and Preskill the accepted attempt of a verified ancilla
-passes through a **switch** location (`AGP.switchOp`, a rest) before it is used, and the exRec of
+rests while its verifier is measured, before it is used; this rest is its **switch**. The exRec of
 the switch has as leading EC gadgets the trailing EC gadgets of all the attempts: the attempt used
-is the one chosen on the records, so the exRec covers all of them (the switch exRecs of
-`AGP/SwitchExRecs`). This file gives the wiring (`DagExRec.Wiring`) of a circuit with selected
+is the one chosen on the records, so the exRec covers all of them (the switch exRec of
+`AGP/SwitchCount`). This file gives the wiring (`DagExRec.Wiring`) of a circuit with selected
 attempts (`CSSTower.SelectCircuit`) in which the exRecs are these.
 
 ## The shape of a choice
@@ -25,8 +25,9 @@ location `l`:
 * the next use after `l` of a qubit of the slot is a wait on it, its **switch**.
 
 In the fault-tolerant simulation the placeholder gives the attempt a trailing EC gadget, which
-then acts before the move, and the switch is AGP's switch location. A placeholder acts on a
-discarded qubit: it is harmless overhead.
+then acts before the move, and the switch is the rest of the verified ancilla in AGP's gadgets
+(`AGP.Compile.siteLoc_ec_switch`). A placeholder acts on a discarded qubit: it is harmless
+overhead.
 
 ## The wiring
 
@@ -114,11 +115,11 @@ variable {Out : Type} (C : SelectCircuit Out)
 
 /-! ### Switched choices -/
 
-/-- **Choices followed by placeholders and switches** (the switch locations of AGP's gadgets,
-`AGP.switchOp`): for every choice made after a location `l`, the attempts have the length of the
-slot, the slot and the attempts have distinct qubits, the next use after `l` of a qubit of an
-attempt is a wait on it after which it is not used (its placeholder), and the next use after `l`
-of a qubit of the slot is a wait on it (its switch). -/
+/-- **Choices followed by placeholders and switches** (in AGP's gadgets the switch is the rest of
+the verified ancilla, `AGP.Compile.siteLoc_ec_switch`): for every choice made after a location
+`l`, the attempts have the length of the slot, the slot and the attempts have distinct qubits, the
+next use after `l` of a qubit of an attempt is a wait on it after which it is not used (its
+placeholder), and the next use after `l` of a qubit of the slot is a wait on it (its switch). -/
 def IsSwitched : Prop :=
   ∀ x ∈ C.prog, ∀ g ∈ C.sel x.1,
     (∀ i, (g.blk i).length = g.slot.length) ∧

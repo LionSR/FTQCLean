@@ -10,11 +10,11 @@ import FTQCLean.FT.Threshold.AGP.CSSCompile
 
 The exRecs of AGP's gadgets whose certificates are in `FTQCLean.FT.Threshold.AGP` number their
 qubits once for the whole exRec: the data blocks from `0` and `7`, and the ancilla blocks of the
-EC gadget of index `k` from `AGP.ancA0 k = 14 + 28 k` (`AGP.ecS D k z`). In the compiled circuit
-`FT(C)` (`AGP.Compile.ft`) every EC gadget is `AGP.ecS 0 0 z`, placed on the data block of its
+EC gadget of index `k` from `AGP.ancA0 k = 14 + 28 k` (`AGP.ec D k z`). In the compiled circuit
+`FT(C)` (`AGP.Compile.ft`) every EC gadget is `AGP.ec 0 0 z`, placed on the data block of its
 link and on the ancilla blocks of its link. This file relates the two numberings: the EC gadget of
 index `k` on the data block from `D` is the EC gadget of index `0` on the block `0` with its
-qubits relabelled (`AGP.Compile.ecS_eq_map`), and a placement of a relabelled location is the
+qubits relabelled (`AGP.Compile.ec_eq_map`), and a placement of a relabelled location is the
 placement along the composite (`AGP.Op.place_relabel`).
 
 ## Main definitions
@@ -25,7 +25,7 @@ placement along the composite (`AGP.Op.place_relabel`).
 
 ## Main statements
 
-* `AGP.Op.place_relabel`, `AGP.Op.basis_relabel`, `AGP.Compile.ecS_eq_map`.
+* `AGP.Op.place_relabel`, `AGP.Op.basis_relabel`, `AGP.Compile.ec_eq_map`.
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §§7.2.2, 8.3, Figs. 7,
 11; D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March 2026),
@@ -63,10 +63,10 @@ def ecShift (D k n : ℕ) : ℕ :=
 
 /-- **The EC gadget of index `k` on the data block from `D`** is the EC gadget of index `0` on the
 block `0` with its qubits relabelled by `ecShift D k`. -/
-theorem ecS_eq_map (D k : ℕ) (z : Bool) :
-    ecS D k z = (ecS 0 0 z).map (Op.relabel (ecShift D k)) := by
+theorem ec_eq_map (D k : ℕ) (z : Bool) :
+    ec D k z = (ec 0 0 z).map (Op.relabel (ecShift D k)) := by
   cases z <;>
-    simp [ecS, encoder, tr, plusRow, Op.relabel, ecShift, ancA0, switchOp, List.range_succ]
+    simp [ec, encoder, tr, plusRow, Op.relabel, ecShift, ancA0, List.range_succ]
 
 end Compile
 

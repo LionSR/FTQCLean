@@ -77,8 +77,8 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] (P : List (L × CSSTower.O
 /-- **The ancilla of a local location of the EC gadget**: the `|0̄⟩` ancilla (`false`) at the
 locations `0–35`, `72–78` and `86–92` (its encoder, that of its verifier, the `CNOT`s into the
 verifier and the measurement of the verifier), the `|+̄⟩` ancilla (`true`) at `36–71`, `79–85` and
-`93–99`, none at the others (`AGP.ecS`). -/
-def ecAnc (e : Fin 156) : Option Bool :=
+`93–99`, none at the others (`AGP.ec`). -/
+def ecAnc (e : Fin 142) : Option Bool :=
   ecAncN e.val
 
 /-- Whether the location `j` of `C` is a preparation. -/
@@ -92,8 +92,8 @@ abbrev PrepAt (j : L) : Type :=
   {_u : Unit // isPrepAt P j = true}
 
 omit [DecidableEq Q] in
-/-- The gadget of a preparation has `64` locations. -/
-theorem gadLen_of_isPrepAt {j : L} (h : isPrepAt P j = true) : gadLen (P.lookup j) = 64 := by
+/-- The gadget of a preparation has `57` locations. -/
+theorem gadLen_of_isPrepAt {j : L} (h : isPrepAt P j = true) : gadLen (P.lookup j) = 57 := by
   unfold isPrepAt at h
   rcases hl : P.lookup j with _ | (_ | _ | _ | _) <;> simp_all [gadLen]
 
@@ -191,7 +191,7 @@ def expand (y : Site P × CSSTower.Op (FQ P)) : List (LN P M × CSSTower.Op (QN 
 /-! ### The choices -/
 
 /-- The local location `n` of the gadget of a preparation. -/
-def prepLoc {j : L} (u : PrepAt P j) (n : ℕ) (hn : n < 64) : Fin (gadLen (P.lookup j)) :=
+def prepLoc {j : L} (u : PrepAt P j) (n : ℕ) (hn : n < 57) : Fin (gadLen (P.lookup j)) :=
   ⟨n, by rw [gadLen_of_isPrepAt P u.property]; exact hn⟩
 
 /-- **The verifier of an instance**: the measurement of its verifier block, at the local locations

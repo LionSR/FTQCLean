@@ -20,8 +20,6 @@ where the products sample it.
 
 * `NonMarkovianModel.timeOrderedExp_add_of_commute`: `𝒯exp (X + Y) = 𝒯exp X * 𝒯exp Y` when every
   `X s` commutes with every `Y s'`.
-* `NonMarkovianModel.timeOrderedExp_list_sum_of_commute`: the same for a list of pairwise
-  commuting generators.
 * `NonMarkovianModel.timeOrderedExp_mem`: the evolution lies in every closed subalgebra
   containing the generator.
 * `NonMarkovianModel.timeOrderedExp_mem_unitary`: a self-adjoint generator gives a unitary.
@@ -134,40 +132,6 @@ theorem timeOrderedExp_add_of_commute {X Y : ℝ → A} {T : ℝ} (hT : 0 ≤ T)
   rw [show riemann (fun s => X s + Y s) T = fun N => riemann X T N * riemann Y T N from
     funext (riemann_add_of_commute hT hXY)]
   exact (tendsto_riemann hT hX).mul (tendsto_riemann hT hY)
-
-omit [NormedAlgebra ℂ A] [NormOneClass A] [CompleteSpace A] in
-/-- The pointwise sum of a list of functions continuous on a set is continuous on it. -/
-theorem continuousOn_list_sum_apply {s : Set ℝ} :
-    ∀ {Xs : List (ℝ → A)}, (∀ X ∈ Xs, ContinuousOn X s) →
-      ContinuousOn (fun t => (Xs.map fun X => X t).sum) s
-  | [], _ => by simpa using continuousOn_const
-  | X :: Xs, h => by
-    simp only [List.map_cons, List.sum_cons]
-    exact (h X List.mem_cons_self).add
-      (continuousOn_list_sum_apply fun Y hY => h Y (List.mem_cons_of_mem _ hY))
-
-/-- **Pairwise commuting generators factor the evolution**: the evolution of the sum of a list
-of generators is the product of their evolutions. -/
-theorem timeOrderedExp_list_sum_of_commute {T : ℝ} (hT : 0 ≤ T) (Xs : List (ℝ → A))
-    (hX : ∀ X ∈ Xs, ContinuousOn X (Icc 0 T))
-    (hcomm : Xs.Pairwise fun X Y => ∀ s ∈ Ico 0 T, ∀ s' ∈ Ico 0 T, Commute (X s) (Y s')) :
-    timeOrderedExp (fun s => (Xs.map fun X => X s).sum) T =
-      (Xs.map fun X => timeOrderedExp X T).prod := by
-  induction Xs with
-  | nil =>
-    simp only [List.map_nil, List.sum_nil, List.prod_nil]
-    rw [timeOrderedExp_const _ hT]
-    simp [stepExp]
-  | cons X Xs ih =>
-    rw [List.pairwise_cons] at hcomm
-    have hXs : ∀ Y ∈ Xs, ContinuousOn Y (Icc 0 T) := fun Y hY => hX Y (List.mem_cons_of_mem _ hY)
-    have hsum : ContinuousOn (fun s => (Xs.map fun X => X s).sum) (Icc 0 T) :=
-      continuousOn_list_sum_apply hXs
-    simp only [List.map_cons, List.sum_cons, List.prod_cons]
-    rw [timeOrderedExp_add_of_commute hT (hX X List.mem_cons_self) hsum
-      (fun s hs s' hs' => Commute.list_sum_right _ _ fun b hb => by
-        obtain ⟨Y, hY, rfl⟩ := List.mem_map.mp hb
-        exact hcomm.1 Y hY s hs s' hs'), ih hXs hcomm.2]
 
 /-- **The evolution lies in every closed subalgebra containing the generator.** -/
 theorem timeOrderedExp_mem {S : Subalgebra ℂ A} (hS : IsClosed (S : Set A)) {X : ℝ → A} {T : ℝ}

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentPrefixRuns
+import FTQCLean.FT.Hamiltonian.DistanceSupport
 import FTQCLean.FT.Hamiltonian.Levels157Decoder
 
 /-!

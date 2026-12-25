@@ -25,10 +25,8 @@ stabilizer code (`FTQCLean.FT.MFGeneral.StabThreshold`). This file states them f
 * With an ideal final readout of all wires, for circuits over a finite gate set:
   `MFGad.threshold_gateSet_mfT`.
 
-These statements replace `HilbertMB.MemTower.FProg.threshold_gateSet_wait_mf` and
-`CRec.threshold_adaptive_mf`, in which the classical processing is a noiseless register with
-coherently controlled gates of unbounded size. Here every location of the final circuit is one of
-the measurement-free tower: preparations of `|0⟩`, `CNOT`, Hadamard and phase gates, bottom magic
+The classical processing is not assumed to be noiseless. Every location of the final circuit is one
+of the measurement-free tower: preparations of `|0⟩`, `CNOT`, Hadamard and phase gates, bottom magic
 states, resets of bits, copies, reversible gates on bits and Pauli and phase gates controlled by
 bits; the magic states are distilled by factories without measurement (`MFGad.distN`), their
 decisions taken on bits.

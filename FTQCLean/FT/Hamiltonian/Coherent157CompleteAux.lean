@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.Coherent157
+import FTQCLean.FT.Hamiltonian.Instance
 
 /-!
 # Completeness of the spacetime stabilizers: the induction on the prefixes

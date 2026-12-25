@@ -278,7 +278,7 @@ of two locations of one time step on disjoint systems commute. -/
 theorem isLocal_kitData (b : C.Rec) : (kitData C b).IsLocal where
   nodup := List.nodup_finRange _
   complete := List.mem_finRange
-  op_mem time i N := ⟨_, ((C.locCell time b i).op_mapCtl (C.selAt i) N).symm⟩
+  op_mem time i N _ := ⟨_, ((C.locCell time b i).op_mapCtl (C.selAt i) N).symm⟩
   commute time i j hij ht hd := by
     rintro _ ⟨N, rfl⟩ _ ⟨N', rfl⟩
     exact QHam.Cell.commute_op (C.indep_locCell b hij ht hd) N N'

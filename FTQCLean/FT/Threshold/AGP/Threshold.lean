@@ -26,8 +26,10 @@ bound and its fixed point from it.
    `36500 q²` (`AGP.bound_lt`), so its positive fixed point exceeds `1 / 36500 ≈ 2.7397 × 10⁻⁵`
    (`AGP.lt_of_bound_eq`); AGP state `2.73 × 10⁻⁵`.
 
-The threshold of the tower built from these gadgets, which also counts the exRecs of the switch
-locations, is `AGP.Compile.threshold_ge`.
+The threshold of the tower built from these gadgets is `AGP.Compile.threshold_ge`, at least
+`1 / 38925`: the EC gadgets of a circuit are shared by its exRecs and run in one order, so every
+`CNOT` exRec of the tower has the aligned configuration (`AGP.OneBlock.cnotASpec`, `37 689`
+malignant pairs) instead of the mirrored one counted here.
 
 ## Main statements
 

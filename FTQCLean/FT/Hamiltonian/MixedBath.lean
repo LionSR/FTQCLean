@@ -27,10 +27,10 @@ distributions `P_h` it produces from the pure states `h i` of the bath: the Born
 density operator give the same mixture; the statements below hold for every ensemble, so they do
 not need this.
 
-The threshold statements of Theorem 15.5 on main hold for every unit vector of the bath, with a
-Hamiltonian model that does not depend on it. Their mixed forms follow by convexity: the
-statistical distance to a fixed distribution is convex (`QHam.BathMixture.statDist_law_le`), and
-an average of numbers at most `δ` is at most `δ` (`QHam.BathMixture.avg_le`).
+A statement for every unit vector of the bath, with a Hamiltonian model that does not depend on it,
+gives the statement for every mixed state by convexity: the statistical distance to a fixed
+distribution is convex (`QHam.BathMixture.statDist_law_le`), and an average of numbers at most `δ`
+is at most `δ` (`QHam.BathMixture.avg_le`).
 
 ## Main definitions
 

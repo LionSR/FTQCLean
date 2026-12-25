@@ -23,7 +23,8 @@ exponentially and that of the preparations of the magic states stays bounded.
 
 ## Main statements
 
-* `Kit.laneSeq_false_le`: **the rate of the ordinary locations.**
+* `Kit.laneSeq_false_le`: **the rate of the ordinary locations**; `Kit.laneSeq_false_le_half_pow`:
+  its doubly exponential decrease for gadgets of a bounded size.
 * `Kit.laneSeq_true_le`: **the rate of the preparations of the magic states.**
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -113,41 +114,49 @@ theorem laneSize_mul_rate_le {m : ℕ} {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ p /
       (one_le_pow₀ hg))
 
 include ht hE ha hg hN hp0 hp in
+/-- **One level of the recursion** for the rate of the ordinary locations: the next rate is at most
+the power `t + 1` of the rate times a constant. -/
+theorem laneSeq_succ_false_le {m : ℕ} (ih : laneSeq N t E p m false ≤ p / (2 * g ^ (t + 1)) ^ m) :
+    laneSeq N t E p (m + 1) false ≤
+      2 * (4 * (2 * E * a * g ^ m)) ^ (t + 1) * laneSeq N t E p m false ^ (t + 1) := by
+  have hr := laneSeq_nonneg (N := N) (t := t) (E := E) hp0 m
+  have hq0 : 0 ≤ laneSeq N t E p m false := hr false
+  obtain ⟨h1, h2, h3⟩ := laneSize_mul_rate_le hE ha hg hN hp0 hq0 ih
+  have h4 := laneSize_mul_le ht hE ha hg hp
+  have hl0 : 0 ≤ laneRate E (laneSeq N t E p m) false := laneRate_nonneg E hr false
+  have hl := laneRate_false_le (E := E) hr (by linarith)
+  change truncRate (N m) t (laneRate E (laneSeq N t E p m) false) ≤ _
+  generalize laneSeq N t E p m false = q at *
+  generalize laneRate E (laneSeq N t E p m) false = q' at *
+  have h5 : (N m : ℝ) * q' ≤ N m * (2 * E * q) :=
+    mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg _)
+  have hsm : (1 + 4 * q') ^ N m ≤ 2 :=
+    one_add_pow_le_two _ (by positivity) (by linarith) (by linarith)
+  have h6 : ((N m).choose (t + 1) : ℝ) ≤ (a * g ^ m) ^ (t + 1) := by
+    refine le_trans ?_ (pow_le_pow_left₀ (Nat.cast_nonneg _) (hN m) (t + 1))
+    exact_mod_cast Nat.choose_le_pow _ _
+  have h7 := pow_le_pow_left₀ hl0 hl (t + 1)
+  refine (truncRate_le hl0 hsm).trans ?_
+  calc truncConst (N m) t * q' ^ (t + 1)
+      ≤ 2 * (a * g ^ m) ^ (t + 1) * 4 ^ (t + 1) * (2 * E * q) ^ (t + 1) := by
+        unfold truncConst
+        gcongr
+    _ = _ := by
+        rw [mul_assoc (2 * (E : ℝ)), mul_pow 4, mul_pow (2 * (E : ℝ)), mul_pow (2 * (E : ℝ))]
+        ring
+
+include ht hE ha hg hN hp0 hp in
 /-- **The rate of the ordinary locations at the level `m`** of a concatenation on two lines
 (Gottesman, eqs. (15.91)-(15.96)). -/
 theorem laneSeq_false_le : ∀ m, laneSeq N t E p m false ≤ p / (2 * g ^ (t + 1)) ^ m
   | 0 => by
     rw [pow_zero, div_one]
     exact le_rfl
-  | m + 1 => by
+  | m + 1 =>
     have ih := laneSeq_false_le m
-    have hr := laneSeq_nonneg (N := N) (t := t) (E := E) hp0 m
-    have hq0 : 0 ≤ laneSeq N t E p m false := hr false
-    obtain ⟨h1, h2, h3⟩ := laneSize_mul_rate_le hE ha hg hN hp0 hq0 ih
-    have h4 := laneSize_mul_le ht hE ha hg hp
-    have hl0 : 0 ≤ laneRate E (laneSeq N t E p m) false := laneRate_nonneg E hr false
-    have hl := laneRate_false_le (E := E) hr (by linarith)
-    change truncRate (N m) t (laneRate E (laneSeq N t E p m) false) ≤ _
-    generalize laneSeq N t E p m false = q at *
-    generalize laneRate E (laneSeq N t E p m) false = q' at *
-    have h5 : (N m : ℝ) * q' ≤ N m * (2 * E * q) :=
-      mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg _)
-    have hsm : (1 + 4 * q') ^ N m ≤ 2 :=
-      one_add_pow_le_two _ (by positivity) (by linarith) (by linarith)
-    refine (truncRate_le hl0 hsm).trans (le_trans ?_ (seq_step_le ht
-      (one_le_two.trans (two_le_laneSize hE ha)) hg hp0 hp hq0 ih
-        (C := truncConst (N m) t * (2 * E) ^ (t + 1)) ?_))
-    · rw [mul_assoc, ← mul_pow]
-      refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hl0 hl _) ?_
-      unfold truncConst
-      positivity
-    · have h6 : ((N m).choose (t + 1) : ℝ) ≤ (a * g ^ m) ^ (t + 1) := by
-        refine le_trans ?_ (pow_le_pow_left₀ (Nat.cast_nonneg _) (hN m) (t + 1))
-        exact_mod_cast Nat.choose_le_pow _ _
-      rw [truncConst, mul_assoc (2 * (E : ℝ)), mul_pow 4, mul_pow (2 * (E : ℝ))]
-      calc 2 * ((N m).choose (t + 1) : ℝ) * 4 ^ (t + 1) * (2 * E) ^ (t + 1) ≤
-          2 * (a * g ^ m) ^ (t + 1) * 4 ^ (t + 1) * (2 * E) ^ (t + 1) := by gcongr
-        _ = _ := by ring
+    (laneSeq_succ_false_le ht hE ha hg hN hp0 hp ih).trans (seq_step_le ht
+      (one_le_two.trans (two_le_laneSize hE ha)) hg hp0 hp
+        (laneSeq_nonneg (N := N) (t := t) (E := E) hp0 m false) ih le_rfl)
 
 include ht hE ha hg hN hp0 hp in
 /-- **The rate of the preparations of the magic states at the level `m`** of a concatenation on two
@@ -196,6 +205,46 @@ theorem laneSeq_small (m : ℕ) : 32 * N m * laneRate E (laneSeq N t E p m) fals
       N m * (2 * E * laneSeq N t E p m false) :=
     mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg _)
   exact ⟨by linarith, by linarith⟩
+
+omit hg hp in
+include ht hE ha hp0 in
+/-- **The doubly exponential decrease of the rate of the ordinary locations** (Gottesman, eq.
+(15.96)), for gadgets whose size does not depend on the level. -/
+theorem laneSeq_false_le_half_pow (hN : ∀ m, (N m : ℝ) ≤ a)
+    (hp : p ≤ seqThreshold (2 * E * a) 1 t) (m : ℕ) :
+    laneSeq N t E p m false ≤ (1 / 2) ^ 2 ^ m := by
+  have hN' : ∀ m, (N m : ℝ) ≤ a * 1 ^ m := fun m => by simpa using hN m
+  have hA := two_le_laneSize hE ha
+  set C : ℝ := 2 * (4 * (2 * E * a)) ^ (t + 1) with hC
+  have hP : (1 : ℝ) ≤ (4 * (2 * E * a)) ^ (t + 1) := one_le_pow₀ (by linarith)
+  have hC1 : 1 ≤ C := by linarith
+  have key : ∀ m, C * laneSeq N t E p m false ≤ (1 / 2) ^ 2 ^ m := by
+    intro m
+    induction m with
+    | zero =>
+      have h1 := mul_le_mul_of_nonneg_left hp (show 0 ≤ C by positivity)
+      refine h1.trans (le_of_eq ?_)
+      rw [seqThreshold, mul_one, hC, pow_zero, pow_one]
+      field_simp
+      norm_num
+    | succ m ih =>
+      have h1 := laneSeq_succ_false_le ht hE ha le_rfl hN' hp0 hp
+        (laneSeq_false_le ht hE ha le_rfl hN' hp0 hp m)
+      have h0 : 0 ≤ laneSeq N t E p m false :=
+        laneSeq_nonneg (N := N) (t := t) (E := E) hp0 m false
+      rw [one_pow, mul_one, ← hC] at h1
+      generalize laneSeq N t E p m false = q at *
+      have h2 : q ≤ 1 := (le_mul_of_one_le_left h0 hC1).trans
+        (ih.trans (pow_le_one₀ (by norm_num) (by norm_num)))
+      calc C * laneSeq N t E p (m + 1) false ≤ C * (C * q ^ (t + 1)) := by gcongr
+        _ ≤ C * (C * q ^ 2) := by
+          have := pow_le_pow_of_le_one h0 h2 (show 2 ≤ t + 1 by omega)
+          gcongr
+        _ = (C * q) ^ 2 := by ring
+        _ ≤ ((1 / 2) ^ 2 ^ m) ^ 2 := pow_le_pow_left₀ (by positivity) ih 2
+        _ = _ := by rw [← pow_mul, ← pow_succ]
+  exact (le_mul_of_one_le_left (laneSeq_nonneg (N := N) (t := t) (E := E) hp0 m false) hC1).trans
+    (key m)
 
 end Below
 

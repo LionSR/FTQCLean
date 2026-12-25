@@ -3,8 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.RwThreshold
+import FTQCLean.FT.Hamiltonian.RwFactor
 import FTQCLean.FT.Hamiltonian.Univ157Family
+import FTQCLean.FT.Hamiltonian.WordLevel
 import FTQCLean.FT.Universal.GateSet
 
 /-!

@@ -25,10 +25,9 @@ which is termwise at most the second moment without `g`.
 * `IQP.Sparse.eventually_two_pow_mul_avgCollisionSparseWith_le`: anticoncentration
   `2^n E ∑_x p_g(x)² ≤ 3 + ε` at depth `ℓ ≥ 30 n log (12 n / ε)` for large `n`, uniformly in `g`.
 
-**Scope restriction (diagonal gates with phases `±1`):** the additional diagonal gates of the
-corollary are taken with phases `±1` (a phase polynomial over `𝔽₂`, which covers `Z`, `CZ`,
-`CCZ` and every degree-`D` IQP gate of the source); diagonal gates with arbitrary phases are
-covered in `FT/IQPSparseDiagonalPhase.lean`. **Correction (rate of
+The additional diagonal gates of the corollary are taken here with phases `±1` (a phase polynomial
+over `𝔽₂`, which covers `Z`, `CZ`, `CCZ` and every degree-`D` IQP gate of the source); diagonal
+gates with arbitrary phases are covered in `FT/IQPSparseDiagonalPhase.lean`. **Correction (rate of
 `cor:degree-d anticoncentration`):** the printed rate `p(n) 2^{-2ℓ/n}` is false already without
 additional gates (`IQP.Sparse.printed_rate_lt_excess`); the corrected depth bound of
 `FT/IQPSparseDepth.lean` is transferred instead.
@@ -87,8 +86,7 @@ Corollary `cor:degree-d anticoncentration`, corrected): for every `0 < ε ≤ 1`
 that for all `n ≥ N`, `ℓ ≥ 30 n log (12 n / ε)` and every phase polynomial `g`,
 `2^n E ∑_x p_g(x)² ≤ 3 + ε`.
 
-**Scope restriction (diagonal gates with phases `±1`)** and **Correction (rate of
-`cor:degree-d anticoncentration`)**: see the module docstring. -/
+**Correction (rate of `cor:degree-d anticoncentration`):** see the module docstring. -/
 theorem eventually_two_pow_mul_avgCollisionSparseWith_le {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
     ∃ N : ℕ, ∀ n ≥ N, ∀ ℓ : ℕ, 30 * n * Real.log (12 * n / ε) ≤ ℓ →
       ∀ g : (Fin n → F2) → F2, 2 ^ n * avgCollisionSparseWith g ℓ ≤ 3 + ε := by

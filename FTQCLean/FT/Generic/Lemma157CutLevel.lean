@@ -401,18 +401,21 @@ theorem logical_mem_inv {k : ℕ} (U : Matrix (B → Lb') (B → Lb') ℂ)
   exact h hy
 
 include hD hK in
-/-- **The step of the simulation across a logical operator.** -/
+/-- **The step of the simulation across a logical operator**, followed by operators `S` that absorb
+the products of operators before the faulty locations. -/
 theorem maps_cut {k : ℕ} (hQ : ∀ b u, C.nxt k b = some u → K.Idle Q (C.prog.sh u))
-    (U : Matrix (B → Lb') (B → Lb') ℂ) (v : ∀ x, A.Ov ((K.cdata C).sh x)) (m : M × (B → Sc))
+    (U : Matrix (B → Lb') (B → Lb') ℂ) {S : Submodule ℂ (Matrix (B × W → Lb) (B × W → Lb) ℂ)}
+    (hS : ∀ N ∈ S, ∀ f : B × W → Matrix Lb Lb ℂ,
+      (∀ x, f x ≠ 1 → (K.cdata C).Hits (Fc K C F') (aft K C k) x) → N * piKron f ∈ S)
     {V : Submodule ℂ ((B → Lb') → ℂ)} {J : Submodule ℂ ((B → Lb') × (B → Rb) → ℂ)}
-    (hJ : Maps K.code ((K.cdata C).ops (Fc K C F') v (aft K C k) m)
+    (hJ : Maps K.code S
       (Inv K.code (act (Submodule.span ℂ {U} * C.prog.data.jn (· ∈ D)
         ((List.finRange (n + 2)).drop k)) V) (Pk C D k) (Rk K C F' D k)) J) :
-    Maps K.code ((K.cdata C).ops (Fc K C F') v (aft K C k) m *
+    Maps K.code (S *
       (Submodule.span ℂ {K.logOp U} * (K.cdata C).jn (Fc K C F') (aft K C k)))
       (Inv K.code V (Pk C D k) (Rk K C F' D k)) J := by
   classical
-  have key : ∀ N ∈ (K.cdata C).ops (Fc K C F') v (aft K C k) m, ∀ f : B × W → Matrix Lb Lb ℂ,
+  have key : ∀ N ∈ S, ∀ f : B × W → Matrix Lb Lb ℂ,
       (∀ x, f x ≠ 1 → (K.cdata C).Hits (Fc K C F') (aft K C k) x) →
         ∀ x ∈ Inv K.code V (Pk C D k) (Rk K C F' D k),
           bdec K.code (N * (K.logOp U * piKron f)) *ᵥ x ∈ J := by
@@ -439,14 +442,13 @@ theorem maps_cut {k : ℕ} (hQ : ∀ b u, C.nxt k b = some u → K.Idle Q (C.pro
         exact ⟨fun h => ⟨mem_univ _, u, hu', fun hD => h ⟨mem_univ _, u, hu', hD⟩, hQ b u hu⟩,
           fun ⟨_, u', h1, h2, _⟩ ⟨_, u'', h3, h4⟩ => h2 (h1.unique h3 ▸ h4)⟩
     have hy := mem_inv_of_bad (K := K) (F' := F') f P (fun b hb => (mem_filter.1 hb).2) hx
-    have h4 := hJ _ ((K.cdata C).mul_piKron_mem_ops _ v _ m hN
-      (f := blkPart G f) fun x hx => hf x fun h => hx (by simp [blkPart, h])) _
-        (logical_mem_inv U hy)
+    have h4 := hJ _ (hS N hN (blkPart G f) fun x hx => hf x fun h => hx (by simp [blkPart, h])) _
+      (logical_mem_inv U hy)
     rw [bdec_mul, ← mulVec_mulVec, ← logical_comm_of_idle hD hK hf G hG U hy] at h4
     rw [bdec_mul, bdec_mul, bdec_logOp, piKron_eq_blkPart P f, hPG, bdec_mul, ← mulVec_mulVec,
       ← mulVec_mulVec, ← mulVec_mulVec]
     exact h4
-  have h : (K.cdata C).ops (Fc K C F') v (aft K C k) m *
+  have h : S *
       (Submodule.span ℂ {K.logOp U} * (K.cdata C).jn (Fc K C F') (aft K C k)) ≤
       mapsSub K.code (Inv K.code V (Pk C D k) (Rk K C F' D k)) J := by
     refine Submodule.mul_le.2 fun N hN Z hZ => ?_

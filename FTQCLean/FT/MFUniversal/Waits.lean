@@ -339,36 +339,65 @@ theorem waitStep_nonneg (K : ℕ) {r : Bool → ℝ} (hr : ∀ b, 0 ≤ r b) (b 
   sub_nonneg.2 (one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by linarith [hr false]))
     (by linarith [hr b]))
 
+/-- **The locations of `I` with the waits before them.** -/
+noncomputable def LvlT.waitedSet (I : Finset (Fin (X.n + 2))) :
+    Finset (Fin ((X.waited K wt).n + 2)) :=
+  univ.filter fun x => ((slotIx X.n (K + 1)).symm x).1 ∈ I
+
+theorem LvlT.mem_waitedSet {I : Finset (Fin (X.n + 2))} {j : Fin (X.n + 2)} {s : Fin (K + 1)} :
+    slotIx X.n (K + 1) (j, s) ∈ X.waitedSet K wt I ↔ j ∈ I := by
+  refine (mem_filter_univ (p := fun x => ((slotIx X.n (K + 1)).symm x).1 ∈ I)
+    (slotIx X.n (K + 1) (j, s))).trans ?_
+  rw [Equiv.symm_apply_apply]
+
 include hwt in
-/-- **The waits as a reduction of noise close to the ideal circuit** (Gottesman, Sections 10.1.3,
-15.8.3): a location fails if it or one of the `K` waits before it is faulty. -/
-theorem LvlT.cohReduces_waited {r : Bool → ℝ} (hr : ∀ b, 0 ≤ r b) :
-    CohReduces (X.waited K wt).Ws.noisy X.Ws.noisy (fun x => r ((X.waited K wt).isT x))
-      fun j => waitStep K r (X.isT j) := by
+/-- **The waits as a reduction of noise close to the ideal circuit**, for any rates `ρ` of the
+locations: a location fails if it or one of the `K` waits before it is faulty. -/
+theorem LvlT.cohReduces_waited_of_rates (I : Finset (Fin (X.n + 2)))
+    {ρ : Fin ((X.waited K wt).n + 2) → ℝ} (hρ : ∀ x, 0 ≤ ρ x) :
+    CohReduces (X.waited K wt).Ws.noisy X.Ws.noisy (X.waitedSet K wt I) I ρ
+      fun j => (∏ s : Fin (K + 1), (1 + ρ (slotIx X.n (K + 1) (j, s)))) - 1 := by
   classical
   have hinj : ∀ j, Function.Injective fun s => slotIx X.n (K + 1) (j, s) := fun j s s' h =>
     (Prod.ext_iff.1 ((slotIx X.n (K + 1)).injective h)).2
   refine cohReduces_of_disjoint (X.waitBad K) (fun r => X.exists_sim_waited K wt hwt r)
-    (fun x => hr _) (fun j => univ.image fun s => slotIx X.n (K + 1) (j, s))
-    (fun j j' hne => disjoint_left.2 fun x hx hx' => ?_) fun j => ?_
+    hρ (fun j => univ.image fun s => slotIx X.n (K + 1) (j, s))
+    (fun j j' hne => disjoint_left.2 fun x hx hx' => ?_) (fun j => ?_) fun j hj =>
+      disjoint_left.2 fun x hx hx' => ?_
   · obtain ⟨s, -, rfl⟩ := mem_image.1 hx
     obtain ⟨s', -, hs'⟩ := mem_image.1 hx'
     exact hne (congrArg Prod.fst ((slotIx X.n (K + 1)).injective hs')).symm
-  · refine ((AmplitudeRep.hasRepW_exists (fun x => hr _) (univ.image fun s =>
+  · refine ((AmplitudeRep.hasRepW_exists hρ (univ.image fun s =>
       slotIx X.n (K + 1) (j, s))).mono subset_rfl (le_of_eq ?_)).congr fun Φ => ?_
-    · rw [prod_image fun s _ s' _ h => hinj j h, Fin.prod_univ_castSucc, waitStep]
-      refine congrArg (· - 1) (congrArg₂ _ ?_ ?_)
-      · rw [prod_congr rfl fun s _ => by
-          rw [X.isT_waited K wt j s.castSucc, Fin.val_castSucc, decide_eq_false (not_not.2 s.isLt),
-            Bool.false_and], prod_const, card_univ, Fintype.card_fin]
-      · rw [X.isT_waited K wt j (Fin.last K), Fin.val_last, decide_eq_true (lt_irrefl K),
-          Bool.true_and]
+    · exact congrArg (· - 1) (prod_image fun s _ s' _ h => hinj j h)
     · have h : (∃ l ∈ univ.image fun s => slotIx X.n (K + 1) (j, s), l ∈ Φ) ↔
           j ∈ X.waitBad K Φ := by
         simp only [mem_image, mem_univ, true_and, exists_exists_eq_and, waitBad, mem_filter]
+        exact Iff.rfl
       by_cases hj : j ∈ X.waitBad K Φ
-      · rw [ite_eq_left hj, ite_eq_left (h.2 hj)]
-      · rw [ite_eq_right hj, ite_eq_right (mt h.1 hj)]
+      · exact (ite_eq_left (h.2 hj)).trans (ite_eq_left hj).symm
+      · exact (ite_eq_right (mt h.1 hj)).trans (ite_eq_right hj).symm
+  · obtain ⟨s, -, rfl⟩ := mem_image.1 hx
+    exact hj ((X.mem_waitedSet K wt).1 hx')
+
+include hwt in
+/-- **The waits as a reduction of noise close to the ideal circuit** (Gottesman, Sections 10.1.3,
+15.8.3): a location fails if it or one of the `K` waits before it is faulty. -/
+theorem LvlT.cohReduces_waited (I : Finset (Fin (X.n + 2))) {r : Bool → ℝ} (hr : ∀ b, 0 ≤ r b) :
+    CohReduces (X.waited K wt).Ws.noisy X.Ws.noisy (X.waitedSet K wt I) I
+      (fun x => r ((X.waited K wt).isT x)) fun j => waitStep K r (X.isT j) := by
+  have h : (fun j => (∏ s : Fin (K + 1),
+      (1 + r ((X.waited K wt).isT (slotIx X.n (K + 1) (j, s))))) - 1) =
+        fun j => waitStep K r (X.isT j) := by
+    funext j
+    rw [Fin.prod_univ_castSucc, waitStep]
+    refine congrArg (· - 1) (congrArg₂ _ ?_ ?_)
+    · rw [prod_congr rfl fun s _ => by
+        rw [X.isT_waited K wt j s.castSucc, Fin.val_castSucc, decide_eq_false (not_not.2 s.isLt),
+          Bool.false_and], prod_const, card_univ, Fintype.card_fin]
+    · rw [X.isT_waited K wt j (Fin.last K), Fin.val_last, decide_eq_true (lt_irrefl K),
+        Bool.true_and]
+  exact h ▸ X.cohReduces_waited_of_rates K wt hwt I fun x => hr _
 
 end MFGad
 

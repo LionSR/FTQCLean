@@ -225,7 +225,7 @@ theorem regL_mem (hι : Function.Injective ι) (φ : (R → F2) → ℂ) (c : R 
           rcases q with q | r
           · exact absurd ⟨q, rfl⟩ hq
           · rfl), extend_comp Sum.inl_injective _ _⟩
-      have e2 := nprod_pinl N (bellPre ι).prog (Sum.elim c y.1)
+      have e2 := nprod_map Sum.inl N (bellPre ι).prog (Sum.elim c y.1)
       refine (congrArg₂ (fun K v => (K *ᵥ Pi.single 0 1) v) e2 e1).trans ?_
       refine (ha (Sum.elim z t)).trans ?_
       exact if_congr (isPaired_iff hι z t) rfl rfl

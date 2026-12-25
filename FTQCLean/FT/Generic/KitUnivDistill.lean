@@ -30,8 +30,8 @@ tolerated by distillation.
 
 ## Main statements
 
-* `Kit.KSpec.fragTol_of_confined`: it suffices to tolerate faults confined to the fragile
-  locations.
+* `NoisyCircuit.KindTol.of_forall_confined`, `NoisyCircuit.KindTol.of_forall_rate`: it suffices to
+  tolerate faults confined to the locations of the kind, or faults of rate `0` at the others.
 * `Kit.exists_level_of_kindTol`: noise with the rates of Theorem 14.7 for a high level reaches the
   error of the circuit.
 * `Kit.statDist_towerF_le`: the error of the level `l` of the tower of a circuit tolerating
@@ -96,6 +96,55 @@ theorem _root_.NoisyCircuit.kindTol_ideal (N : NoisyCircuit.{0, 0, 1} (Fin n) Ou
     have := ν.statDist_out_ideal_le_card_mul (q := q) fun L => by simpa [h L] using hν L
     simpa using this
 
+omit [DecidableEq Out] in
+/-- **It suffices to bound the noise confined to the locations of the kind** (Gottesman,
+eq. (14.59)): faults at the other locations are removed by a union bound. -/
+theorem _root_.NoisyCircuit.KindTol.of_forall_confined (r₀ : N.Real ∅)
+    (h : ∀ (I : Type) [Fintype I] (ν : AdvNoise N I), (∀ i, ∀ L ∈ ν.path i, kind L = true) →
+      (∀ L, kind L = true → ν.rate L ≤ x) → statDist ν.out τ ≤ η) : N.KindTol kind x η τ := by
+  intro I _ q hq ν hν
+  obtain ⟨ν', hpath, hrate, hd⟩ := ν.exists_confined (univ.filter fun L => kind L = true) r₀
+  have h1 := h I ν' (fun i L hL => by simpa using hpath i hL) fun L hL => by
+    simpa [hrate, hL] using hν L
+  have h2 : ∑ L ∈ (univ.filter fun L => kind L = true)ᶜ, ν.rate L ≤ (n : ℝ) * q := by
+    calc ∑ L ∈ (univ.filter fun L => kind L = true)ᶜ, ν.rate L
+        ≤ ∑ _L ∈ (univ.filter fun L => kind L = true)ᶜ, q := sum_le_sum fun L hL => by
+          have hL' : kind L ≠ true := by simpa using hL
+          simpa [hL'] using hν L
+      _ ≤ ∑ _L : Fin n, q := sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => hq
+      _ = _ := by simp
+  exact (statDist_triangle _ ν'.out _).trans (add_le_add (hd.trans h2) h1)
+
+omit [DecidableEq Out] in
+/-- **A location that is never faulty has rate `0`**: noise whose fault paths consist of locations
+of a kind is noise with the rate `0` at the other locations. -/
+theorem _root_.AdvNoise.sum_superset_le_of_confined {I : Type*} [Fintype I] (ν : AdvNoise N I)
+    (hp : ∀ i, ∀ L ∈ ν.path i, kind L = true) (T : Finset (Fin n)) :
+    ∑ i with T ⊆ ν.path i, ν.w i ≤ ∏ L ∈ T, if kind L = true then ν.rate L else 0 := by
+  by_cases hT : ∀ L ∈ T, kind L = true
+  · rw [prod_congr rfl fun L hL => ite_eq_left (hT L hL)]
+    exact ν.sum_superset_le T
+  · push Not at hT
+    obtain ⟨L, hL, hk⟩ := hT
+    rw [filter_false_of_mem fun i _ hi => hk (hp i L (hi hL)), sum_empty]
+    exact (prod_eq_zero hL (ite_eq_right hk)).ge
+
+omit [DecidableEq Out] in
+/-- **It suffices to bound the noise with the rate `0` at the locations not of the kind**
+(Gottesman, eq. (14.59)). -/
+theorem _root_.NoisyCircuit.KindTol.of_forall_rate (r₀ : N.Real ∅)
+    (h : ∀ (I : Type) [Fintype I] (ν : AdvNoise N I),
+      (∀ L, ν.rate L ≤ if kind L = true then x else 0) → statDist ν.out τ ≤ η) :
+    N.KindTol kind x η τ :=
+  .of_forall_confined r₀ fun I _ ν hp hν => h I
+    { ν with
+      rate := fun L => if kind L = true then ν.rate L else 0
+      sum_superset_le := ν.sum_superset_le_of_confined hp } fun L => by
+    change (if _ then _ else _) ≤ _
+    split_ifs with hL
+    · exact hν L hL
+    · exact le_rfl
+
 end KindTol
 
 /-- **The circuit `s` tolerates fragile faults of rate `x` up to the error `η`** for the
@@ -132,34 +181,6 @@ ideal outcome distribution. -/
 theorem KSpec.fragTol_ideal (s : KSpec A Out) {fr : A.Sh → Bool}
     (h : ∀ L, fr (s.circ.prog.sh L) = false) (x : ℝ) : s.FragTol fr x 0 s.noisy.ideal :=
   (s.sharedTol_ideal h x).fragTol
-
-/-- **It suffices to tolerate faults confined to the fragile locations** (Gottesman,
-eq. (14.59)): if the outcome distribution of `s` is within `η` of `τ` under every block-local
-CP noise whose fault paths consist of locations of fragile shape, of rate at most `x`, then
-`s` tolerates fragile faults of rate `x` up to the error `η`. -/
-theorem KSpec.fragTol_of_confined (s : KSpec A Out) {fr : A.Sh → Bool} {x η : ℝ}
-    {τ : Out → ℝ}
-    (h : ∀ (I : Type) [Fintype I] (ν : AdvNoise s.noisy I),
-      (∀ i, ∀ L ∈ ν.path i, fr (s.circ.prog.sh L) = true) →
-      (∀ L, fr (s.circ.prog.sh L) = true → ν.rate L ≤ x) → statDist ν.out τ ≤ η) :
-    s.FragTol fr x η τ := by
-  intro I _ q hq ν hν
-  let S : Finset (Fin (s.n + 2)) := univ.filter fun L => fr (s.circ.prog.sh L) = true
-  let r₀ : s.noisy.Real ∅ :=
-    ⟨Unit, CMCircuit.trivialViewLocalRealization (Kit.gateLocal s.circ) Unit fun _ => ()⟩
-  obtain ⟨ν', hpath, hrate, hd⟩ := ν.exists_confined S r₀
-  have h1 : statDist ν'.out τ ≤ η :=
-    h I ν' (fun i L hL => by simpa [S] using hpath i hL) fun L hL => by
-      simpa [hrate, hL] using hν L
-  have h2 : ∑ L ∈ Sᶜ, ν.rate L ≤ ((s.n + 2 : ℕ) : ℝ) * q := by
-    calc ∑ L ∈ Sᶜ, ν.rate L ≤ ∑ _L ∈ Sᶜ, q := sum_le_sum fun L hL => by
-          have hL' : fr (s.circ.prog.sh L) ≠ true := by simpa [S] using hL
-          simpa [hL'] using hν L
-      _ ≤ ∑ _L : Fin (s.n + 2), q :=
-          sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => hq
-      _ = _ := by simp
-  calc statDist ν.out τ ≤ statDist ν.out ν'.out + statDist ν'.out τ := statDist_triangle _ _ _
-    _ ≤ _ := add_le_add (hd.trans h2) h1
 
 /-- **Distillation programs for the target distribution `τ` at the fragile rate `x`**
 (Gottesman, Section 13.5): for every number `r` of rounds a circuit over the alphabet

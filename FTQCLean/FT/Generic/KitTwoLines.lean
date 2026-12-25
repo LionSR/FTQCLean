@@ -137,28 +137,32 @@ theorem towInj_of_towPauli {k : ℕ} {u : Prop} : ∀ {m} {σ : (towA k u m).Sh}
 /-- **A circuit of a level on two lines** (Gottesman, Section 15.2.2, Figure 15.3): a circuit in
 time steps, with registers on a line and locations on registers at a distance at most `R`, is
 simulated by a circuit in time steps on two lines, with locations on one register or on two
-neighbours. The rates are mapped by `Kit.laneRate`. -/
+neighbours. A time step of the circuit takes `Kit.Strip.per` steps on two lines, a number of the
+order of `R ^ 2`. The rates are mapped by `Kit.laneRate`. -/
 theorem exists_ladder {k : ℕ} (hk : 0 < k) {u : Prop} {m : ℕ} {Out : Type}
     (s : KSpec (towA k u m) Out) {N R : ℕ} (x : s.B ↪ Fin N)
-    (hR : ∀ i c c', (x (s.circ.prog.pos i c)).val ≤ x (s.circ.prog.pos i c') + R) {k₀ : ℕ}
-    (hT : s.InTimeStepsCut k₀) {r : Bool → ℝ} (hr : 0 ≤ r) :
+    (hR : ∀ i c c', (x (s.circ.prog.pos i c)).val ≤ x (s.circ.prog.pos i c') + R) {k₀ D : ℕ}
+    (hT : s.InStepsCut k₀ D) {r : Bool → ℝ} (hr : 0 ≤ r) :
     ∃ (s' : KSpec (towA k u m) Out) (x' : s'.B ↪ Fin N × Bool) (k' : ℕ), k' ≤ s'.n + 2 ∧
       (∀ i c c', c ≠ c' →
         GridAdj (ladder (x' (s'.circ.prog.pos i c))) (ladder (x' (s'.circ.prog.pos i c')))) ∧
-      s'.InTimeStepsCut k' ∧ s'.circ.FirstIn (towPauli k u m) 0 ∧
+      s'.InStepsCut k' (D * Strip.per R (4 * (R + 1) + 2)) ∧
+      s'.circ.FirstIn (towPauli k u m) 0 ∧
       s'.circ.FirstIn (towPauli k u m) k' ∧
       s'.CutSim.{w} k' (fun j => r (towInj k u m (s'.circ.prog.sh j))) s k₀
         fun j => laneRate (stripSize R) r (towInj k u m (s.circ.prog.sh j)) := by
-  obtain ⟨τ, c, h1, h2, h3⟩ := hT
+  obtain ⟨τ, c, h1, h2, h3, h4⟩ := hT
   obtain ⟨S', -, rfl, hw, hfr, hadj⟩ := exists_strip (routable_towA k u m) (towA_ar_pos k u m)
     (waits_towA hk u m) s x (fun i b hb b' hb' => by
       obtain ⟨a, -, rfl⟩ := mem_map.1 hb
       obtain ⟨a', -, rfl⟩ := mem_map.1 hb'
       exact hR i a a') h1 h2
   refine ⟨S'.spec, Function.Embedding.refl _, S'.cut c, S'.cut_le c, S'.gridAdj hadj,
-    S'.inTimeStepsCut c, ?_, S'.firstIn hw c,
+    (S'.inStepsCut c).mono (Nat.mul_le_mul_right _ ?_), ?_, S'.firstIn hw c,
     S'.cutSim (towA_ar_pos k u m) (fun z => towInj_of_towPauli (hw z)) hfr hr h3⟩
-  exact (congrArg (ACircuit.FirstIn _ _) S'.cut_zero).mp (S'.firstIn hw 0)
+  · exact Nat.succ_le_of_lt ((Finset.sup_lt_iff ((Nat.zero_le _).trans_lt (h4 0))).2 fun i _ =>
+      h4 i)
+  · exact (congrArg (ACircuit.FirstIn _ _) S'.cut_zero).mp (S'.firstIn hw 0)
 
 /-! ### The levels -/
 
@@ -184,25 +188,54 @@ theorem laneThreshold_pos (hk : 0 < S.numLogical) (t : ℕ) : 0 < laneThreshold 
   seqThreshold_pos (one_le_two.trans (two_le_laneSize one_le_laneSize (one_le_size S t)))
     (one_le_growth hk) t
 
+/-- **The number of time steps of the gadgets of a level** is at most the size of an extended
+rectangle. -/
+theorem two_mul_ne_le_levSize (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) (m : ℕ)
+    (σ : (towA S.numLogical u (m + 1)).Sh) :
+    2 * ((towK hk t u m).ne + 2) ≤ levSize hk t u m := by
+  have h1 : 1 ≤ (towK hk t u m).amax :=
+    (towA_ar_pos _ u (m + 1) σ).trans_le ((towK hk t u m).ar_le σ)
+  refine le_trans ?_ (le_max_left _ _)
+  exact (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right 2 h1)).trans (Nat.le_add_right _ _)
+
+/-- The positions and the time steps of one level. -/
+theorem volume_level_le {T L : ℕ} (hT : T ≤ L) (c N D P : ℕ) :
+    2 * (N * 2 * c) * (D * T * Strip.per (3 * c) (4 * (3 * c + 1) + 2) * P) ≤
+      2 * N * (D * (P * (stripSize (3 * c) * L))) := by
+  have h : 2 * c * T ≤ (3 * c + 1) * 2 * L := Nat.mul_le_mul (by omega) hT
+  calc _ = 2 * N * D * P * Strip.per (3 * c) (4 * (3 * c + 1) + 2) * (2 * c * T) := by ring
+    _ ≤ 2 * N * D * P * Strip.per (3 * c) (4 * (3 * c + 1) + 2) * ((3 * c + 1) * 2 * L) :=
+      Nat.mul_le_mul_left _ h
+    _ = _ := by
+      rw [stripSize]
+      ring
+
 /-- **A circuit of the level `m` on two lines of registers is simulated by a circuit of qubits on
 two lines** (Gottesman, Section 15.2.2, Figure 15.3, with Lemma 15.7), with an operator between two
 time steps, for the rates `Kit.laneSeq`. Every circuit runs in time steps with a wait location on
-every idle system. -/
+every idle system. For a circuit with `N` positions and `D` time steps the number of locations is at
+most `2 N D`, times a factor for every level that depends on the code and the level only. -/
 theorem exists_twoLines (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) (u : Prop)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ laneThreshold S t) {Out : Type} :
     ∀ m (s : KSpec (towA S.numLogical u m) Out) {N : ℕ} (x : s.B ↪ Fin N × Bool),
       (∀ i c c', c ≠ c' →
         GridAdj (ladder (x (s.circ.prog.pos i c))) (ladder (x (s.circ.prog.pos i c')))) →
-      ∀ {k₀ : ℕ}, k₀ ≤ s.n + 2 → s.InTimeStepsCut k₀ →
+      ∀ {k₀ D : ℕ}, k₀ ≤ s.n + 2 → s.InStepsCut k₀ D →
         s.circ.FirstIn (towPauli S.numLogical u m) 0 →
         s.circ.FirstIn (towPauli S.numLogical u m) k₀ →
         ∃ (s' : KSpec (alph u fun _ => ()) Out) (k' : ℕ), k' ≤ s'.n + 2 ∧ s'.OnTwoLines ∧
-          s'.InTimeStepsCut k' ∧ s'.CutSim.{w} k' (fun _ => p) s k₀
-            fun j => laneSeq (levSize hk t u) t (laneSize ι) p m
+          s'.InTimeStepsCut k' ∧
+          s'.n + 2 ≤ 2 * N * (D * ∏ j ∈ range m, laneSize ι * levSize hk t u j) ∧
+          s'.CutSim.{w} k' (fun _ => p) s k₀ fun j => laneSeq (levSize hk t u) t (laneSize ι) p m
               (towInj S.numLogical u m (s.circ.prog.sh j))
-  | 0, s, N, x, hx, k₀, hk₀, hT, _, _ => ⟨s, k₀, hk₀, ⟨fun b => ladder (x b),
-      ladder_injective.comp x.injective, fun b => ladder_snd_lt _, hx⟩, hT, .refl s k₀ _⟩
-  | m + 1, s, N, x, hx, k₀, hk₀, hT, h0, h1 => by
+  | 0, s, N, x, hx, k₀, D, hk₀, hT, _, _ => by
+    refine ⟨s, k₀, hk₀, ⟨fun b => ladder (x b), ladder_injective.comp x.injective,
+      fun b => ladder_snd_lt _, hx⟩, hT.inTimeStepsCut, (hT.card_le ar_pos).trans ?_, .refl s k₀ _⟩
+    have h := Fintype.card_le_of_embedding x
+    rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool, Nat.mul_comm] at h
+    rw [range_zero, prod_empty, Nat.mul_one]
+    exact Nat.mul_le_mul_right D h
+  | m + 1, s, N, x, hx, k₀, D, hk₀, hT, h0, h1 => by
     have hr := laneSeq_nonneg (N := levSize hk t u) (t := t) (E := laneSize ι) hp0 m
     obtain ⟨hq, hq'⟩ := laneSeq_small ht (one_le_laneSize (ι := ι)) (one_le_size S t)
       (one_le_growth hk) (recSize_towK_le_real hk t u) hp0 hp m
@@ -212,11 +245,13 @@ theorem exists_twoLines (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1)) (ht 
         (ftSpec_blocks (P := fun b b' => b = b' ∨ GridAdj (ladder (x b)) (ladder (x b')))
           (fun _ => .inl rfl) (fun i c c' h => .inr (hx i c c' h)) i c c') _ _)
       (InTimeSteps.ftSpecCut (towK_inTimeSteps hk t u m) hT) hr
-    obtain ⟨s', k', hk', hs', hT', hsim⟩ := exists_twoLines hk hd ht u hp0 hp m s₁ x₁ hadj hk₁ hT₁
-      hf hf'
-    exact ⟨s', k', hk', hs', hT', (hsim.trans hs).trans (cutSim_ftSpec (towK_isFTF hk hd u m)
-      (fun σ _ => succ_le_ng_towK hk t u m σ) (towK_fragLocal hk t u m) ht (towK_idle hk t u m) hk₀
-        h0 h1 (laneRate_nonneg _ hr) hq hq')⟩
+    obtain ⟨s', k', hk', hs', hT', hn, hsim⟩ := exists_twoLines hk hd ht u hp0 hp m s₁ x₁ hadj hk₁
+      hT₁ hf hf'
+    refine ⟨s', k', hk', hs', hT', hn.trans ?_, (hsim.trans hs).trans (cutSim_ftSpec
+      (towK_isFTF hk hd u m) (fun σ _ => succ_le_ng_towK hk t u m σ) (towK_fragLocal hk t u m) ht
+        (towK_idle hk t u m) hk₀ h0 h1 (laneRate_nonneg _ hr) hq hq')⟩
+    rw [prod_range_succ]
+    exact volume_level_le (two_mul_ne_le_levSize hk t u m (s.circ.prog.sh 0)) _ N D _
 
 /-! ### The threshold theorem -/
 
@@ -307,9 +342,9 @@ theorem threshold_twoLines_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 *
     (waitPlace (prepSpec gl r) pl) (R := Fintype.card (magicSpec gl r).B)
     (Fintype.equivFin (magicSpec gl r).B).toEmbedding (fun i c c' =>
       (Fin.isLt _).le.trans (Nat.le_add_left _ _))
-    (inTimeStepsCut_waitPlace (prepSpec gl r) pl (2 * Fintype.card (WQ gl r))) hr
-  obtain ⟨s, k, hk', hs', hT, hsim⟩ := exists_twoLines.{w} hk hd ht True hp0 hle (L + 1) s₁ x₁ hadj
-    hk₁ hT₁ hf hf'
+    (inStepsCut_waitPlace (prepSpec gl r) pl (2 * Fintype.card (WQ gl r))) hr
+  obtain ⟨s, k, hk', hs', hT, -, hsim⟩ := exists_twoLines.{w} hk hd ht True hp0 hle (L + 1) s₁ x₁
+    hadj hk₁ hT₁ hf hf'
   refine ⟨s, k, hk', hs', hT, cutClose_of_cutSim_prep gl r hpl ((hsim.trans hs).mono
     (fun j => laneRate_nonneg _ hr _) fun j => ?_) (q := p / 2 ^ (L₀ + 1)) (ω := 14 * x)
       (ω' := 14 * x) (by positivity) (by positivity) (by positivity) hx1 (by rw [pow_one, pow_one])

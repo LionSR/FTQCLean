@@ -9,7 +9,7 @@ import FTQCLean.FT.Threshold.AGP.CSSCompile
 /-!
 # The gadgets of `FT(C)` on codewords, with a tape
 
-The gadgets of `FT(C)` (`AGP.Compile.gadOps`, `AGP.ecS`) act on the words of their data blocks,
+The gadgets of `FT(C)` (`AGP.Compile.gadOps`, `AGP.ec`) act on the words of their data blocks,
 in one picture and without faults, as follows; the tape of the gadget adds codewords, which do not
 change the syndrome, and, except at a preparation, do not change the parity:
 
@@ -71,7 +71,7 @@ theorem par_wd_xor (b y z : ℕ) : CSSTower.par (wd (y ^^^ z) b) =
 
 /-- The frame steps of the EC gadget in the picture `p`, its tape bits made faults. -/
 def ecSteps (p : Pic) : List Step :=
-  stepsFrom p 0 ((ecS 0 0 true).map (Op.tapeOp p))
+  stepsFrom p 0 ((ec 0 0 true).map (Op.tapeOp p))
 
 /-- The first qubit of the ancilla whose measurement the picture `p` reads in the EC gadget: the
 `|+̄⟩` ancilla in the `X` picture, the `|0̄⟩` ancilla in the `Z` picture. -/
@@ -82,7 +82,7 @@ def synPos : Pic → ℕ
 /-- The check of the tape of the EC gadget: every single tape bit adds a codeword of even parity
 to the data block and a codeword to the syndrome measurement. -/
 def ecCheckTape (p : Pic) (a k : ℕ) : Bool :=
-  (List.range' a k).all fun t => !((ecS 0 0 true).getD t (.restG 0)).isTape p ||
+  (List.range' a k).all fun t => !((ec 0 0 true).getD t (.restG 0)).isTape p ||
     (decide (CSSTower.syn (wd (run (single t) (ecSteps p) 0) 0) = 0) &&
       !CSSTower.par (wd (run (single t) (ecSteps p) 0) 0) &&
       decide (CSSTower.syn (wd (run (single t) (ecSteps p) 0) (synPos p)) = 0))
@@ -198,15 +198,15 @@ theorem tapeVec_eq_zero {os : List Op} {p : Pic} (h : (os.all fun o => !o.isTape
 
 /-- **The tape of the EC gadget** in the picture `p`: its frame run from the zero state. -/
 def ecTape (p : Pic) (ω : ℕ → Bool) : ℕ :=
-  run (tapeVec (ecS 0 0 true) p ω) (ecSteps p) 0
+  run (tapeVec (ec 0 0 true) p ω) (ecSteps p) 0
 
 /-- **The tape of the EC gadget adds a codeword of even parity to its data block, and a codeword
 to its syndrome measurement.** -/
 theorem ecTape_codeword (p : Pic) (ω : ℕ → Bool) :
     CSSTower.syn (wd (ecTape p ω) 0) = 0 ∧ CSSTower.par (wd (ecTape p ω) 0) = false ∧
       CSSTower.syn (wd (ecTape p ω) (synPos p)) = 0 := by
-  have hlen : (ecS 0 0 true).length = 156 := length_ecS 0 0 true
-  have hT : ∀ a < 156, ((ecS 0 0 true).getD a (.restG 0)).isTape p = true →
+  have hlen : (ec 0 0 true).length = 142 := length_ec 0 0 true
+  have hT : ∀ a < 142, ((ec 0 0 true).getD a (.restG 0)).isTape p = true →
       CSSTower.syn (wd (run (single a) (ecSteps p) 0) 0) = 0 ∧
         CSSTower.par (wd (run (single a) (ecSteps p) 0) 0) = false ∧
         CSSTower.syn (wd (run (single a) (ecSteps p) 0) (synPos p)) = 0 := by
@@ -236,7 +236,7 @@ and its syndrome measurement read in the picture hold the word of the data block
 the tape. -/
 theorem wd_ec (p : Pic) (ω : ℕ → Bool) (f : ℕ → Bool)
     (hf : ∀ q, 7 ≤ q → q < 14 → f q = false) {b : ℕ} (hb : b = 0 ∨ b = synPos p) :
-    wd (pieceRun (ecS 0 0 true) p ω (ofBits f 42)) b = (fun i : Fin 7 => f i) +
+    wd (pieceRun (ec 0 0 true) p ω (ofBits f 42)) b = (fun i : Fin 7 => f i) +
       wd (ecTape p ω) b := by
   rw [wd_pieceRun, ← ecSteps, ← ecTape]
   congr 1
@@ -264,9 +264,9 @@ theorem wd_ec (p : Pic) (ω : ℕ → Bool) (f : ℕ → Bool)
 
 /-! ### The gadgets of the locations -/
 
-/-- The preparation gadget of `|0̄⟩` (`|+̄⟩` for `b`) with its switch locations. -/
+/-- The gadget of a preparation of `|0̄⟩` (`|+̄⟩` for `b`): AGP's preparation gadget. -/
 def prepOps (b : Bool) : List Op :=
-  OneBlock.prepGadget b ++ tr switchOp
+  OneBlock.prepGadget b
 
 /-- The transversal `CNOT` gadget from the block `0` to the block `1`. -/
 def cnotOps : List Op :=
@@ -437,12 +437,12 @@ theorem wd_wait (p : Pic) (ω f : ℕ → Bool) :
 
 /-- The syndrome measurement of the EC gadget read in the picture `p` measures the ancilla block
 from `synPos p`. -/
-theorem measuredIn_ecS (p : Pic) : ∀ i < 7,
-    ((ecS 0 0 true).getD (synBase p + i) (.restG 0)).measuredIn p = some (synPos p + i) := by
+theorem measuredIn_ec (p : Pic) : ∀ i < 7,
+    ((ec 0 0 true).getD (synBase p + i) (.restG 0)).measuredIn p = some (synPos p + i) := by
   cases p <;> decide +kernel
 
 /-- No location of the EC gadget acts on a qubit after measuring it. -/
-theorem isMeasuredLast_ecS : IsMeasuredLast (ecS 0 0 true) := by
+theorem isMeasuredLast_ec : IsMeasuredLast (ec 0 0 true) := by
   decide +kernel
 
 /-- The measurement gadget, in the picture that sees its basis, measures its block. -/
@@ -455,7 +455,7 @@ theorem isMeasuredLast_measOps (b : Bool) : IsMeasuredLast (measOps b) := by
   cases b <;> decide +kernel
 
 /-- The locations of the EC gadget act on qubits below `42`. -/
-theorem isCSSOn_ecS : ∀ o ∈ ecS 0 0 true, o.IsCSSOn 42 := by
+theorem isCSSOn_ec : ∀ o ∈ ec 0 0 true, o.IsCSSOn 42 := by
   decide +kernel
 
 /-- The locations of the preparation gadget act on qubits below `14`. -/

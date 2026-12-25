@@ -3,9 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.CellMat
 import FTQCLean.FT.Hamiltonian.TimeOrdered
+import FTQCLean.FT.Tower.QubitBathOps
 import Mathlib.Algebra.Algebra.Operations
+import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 
 /-!
 # Local algebras tensored with the operators of the bath

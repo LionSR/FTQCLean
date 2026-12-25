@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentPrefixRuns
+import FTQCLean.FT.Hamiltonian.DistFactor
 import FTQCLean.FT.Hamiltonian.Listing
 import FTQCLean.FT.Noise.HamiltonianFeedForward
 
@@ -268,7 +269,7 @@ theorem IsRegular.isFFFaultFamily (hM : M.IsRegular) (hg : IGood A lv) {φ : (lv
     IsFFFaultFamily lv φ (M.fam φ) fun l => locCount M.cloc M.steps (some l) * η :=
   ⟨fun κ Φ h₀ => by
     rw [fam, ContinuousLinearMap.comp_apply, regI_apply]
-    exact (hM.slice κ).W_mem_runSpanF hη Φ φ h₀,
+    exact (hM.slice κ).W_mem_runSpanF Φ φ h₀,
   fun _ hc => isLocallyBounded_ffFam_comp_regI (U := fun κ => (M.slice κ).W)
     (hM.W_withCtrl_apply hg hc) hφ ((hM.withCtrl hc).isLocallyBounded_W hη)⟩
 
@@ -281,7 +282,7 @@ theorem isFFFaultFamily_bathEvolution (hU : ∀ s, U s ∈ unitary (H →L[ℂ] 
     IsFFFaultFamily lv φ (M.bathFam U φ) fun l => locCount M.cloc M.steps (some l) * η :=
   ⟨fun κ Φ h₀ => by
     rw [bathFam, ContinuousLinearMap.comp_apply, regI_apply]
-    exact bathW_mem_runSpanF (M := M.slice κ) hU (hM.slice κ) hη Φ φ h₀,
+    exact bathW_mem_runSpanF (M := M.slice κ) (hM.slice κ) Φ φ h₀,
   fun g hc => isLocallyBounded_ffFam_comp_regI (U := fun κ => (M.slice κ).bathW U)
     (bathW_withCtrl_apply hM hg hc) hφ
     (isLocallyBounded_bathW (M := M.withCtrl g hc) hU (hM.withCtrl hc) hη)⟩

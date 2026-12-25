@@ -16,7 +16,7 @@ balancing of Evra–Kaufman–Zémor (arXiv:2004.07935) to the horizontal subsys
 subsystem code with `K ≍ N^{4/5}` and dressed distance `≳ N^{3/5}`, without any hypothesis on the
 checks of the quotient Tanner code.
 
-**Scope restriction (odd lift):** `|H|` is odd, the standing assumption `ℓ` odd of the source
+The order `|H|` is odd, the standing assumption `ℓ` odd of the source
 (§`sec:subsystemofourthing`).
 
 ## Main definitions
@@ -75,9 +75,7 @@ Theorem `thm:explicitfamily` and Corollary `cor:explicitfamily`, lines 3–11; r
 L584–585). Under the hypotheses of `parameters_beBalanced` with `|H|` odd in place of independent
 quotient checks: `N = (|J| + r)|G||M| + r|G||R|` qubits, `K` logical qubits with
 `(|J| − r)|G| l ≤ K |H| ≤ (|J| + r)|G| l`, and dressed distance at least
-`min(⌈γ |H|⌉ d_c, ⌈min(α/2, αβ/4) |J| |G|⌉)`.
-
-**Scope restriction (odd lift):** `|H|` odd, the source's standing assumption. -/
+`min(⌈γ |H|⌉ d_c, ⌈min(α/2, αβ/4) |J| |G|⌉)`. -/
 theorem parameters_beBalancedSubsystem {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
     {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) (hodd : Odd (Fintype.card H)) {α β : ℝ} {w : ℕ}
     (hα : 0 < α) (hβ : 0 < β)
@@ -132,9 +130,7 @@ theorem parameters_beBalancedSubsystem {r : ℕ} (t : J → G) (h : Matrix (Fin 
 (arXiv:2012.09271v3, `sec_explicit.tex`, Corollary `cor:explicitfamily`, lines 9–11; review
 §4.4, L584–585), as explicit inequalities: the statement of `scaling_beBalanced` for
 `beBalancedSubsystem`, with `|H|` odd in place of independent quotient checks and the dressed
-distance in place of the distance.
-
-**Scope restriction (odd lift):** `|H|` odd, the source's standing assumption. -/
+distance in place of the distance. -/
 theorem scaling_beBalancedSubsystem {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
     {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) (hodd : Odd (Fintype.card H)) {α β : ℝ} {w : ℕ}
     (hα : 0 < α) (hβ : 0 < β)

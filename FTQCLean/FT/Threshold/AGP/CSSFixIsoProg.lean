@@ -230,7 +230,7 @@ theorem map_fst_blockProg {P : List (L × CSSTower.Op Q)} (β : L → Bool) (zf 
     (y : L × CSSTower.Op Q) : (blockProg P β zf y).map Prod.fst =
       (List.finRange _).map (DagExRec.Site.gad y.1) ++ y.2.supp.flatMap fun q =>
         if h : BitTower.IsLink (CSSTower.skel P) (y.1, q) then
-          (List.finRange 156).map (DagExRec.Site.ec ⟨(y.1, q), h⟩) else [] := by
+          (List.finRange 142).map (DagExRec.Site.ec ⟨(y.1, q), h⟩) else [] := by
   rw [blockProg, List.map_append, gadProg_fst, DagExRec.trailingECs, List.map_flatMap]
   congr 1
   refine List.flatMap_congr fun q _ => ?_
@@ -481,19 +481,19 @@ theorem map_fst_blockProg_fix {pre rest : List (D.L × CSSTower.Op D.Q)}
         Prod.fst := by
   have hgad : ((List.finRange _).map (DagExRec.Site.gad x.1)).map (fixSiteEquiv c hS hG) =
       (List.finRange (gadLen ((D.fixAux c D.prog).lookup x.1))).map
-        (DagExRec.Site.gad (Lk := Lnk (D.fixAux c D.prog)) (Le := Fin 156)
+        (DagExRec.Site.gad (Lk := Lnk (D.fixAux c D.prog)) (Le := Fin 142)
           (Lg := fun j => Fin (gadLen ((D.fixAux c D.prog).lookup j))) x.1) := by
     rw [List.map_map]
     exact map_finRange_finCongr (gadLen_lookup_fix c x.1)
-      (DagExRec.Site.gad (Lk := Lnk (D.fixAux c D.prog)) (Le := Fin 156)
+      (DagExRec.Site.gad (Lk := Lnk (D.fixAux c D.prog)) (Le := Fin 142)
         (Lg := fun j => Fin (gadLen ((D.fixAux c D.prog).lookup j))) x.1)
   have hec : (x.2.supp.flatMap fun q =>
       if h : BitTower.IsLink (CSSTower.skel D.prog) (x.1, q) then
-        (List.finRange 156).map (DagExRec.Site.ec ⟨(x.1, q), h⟩) else []).map
+        (List.finRange 142).map (DagExRec.Site.ec ⟨(x.1, q), h⟩) else []).map
         (fixSiteEquiv c hS hG) =
       (x.2.supp.map (CSSTower.renSwaps (D.movesOf c (x :: rest)))).flatMap fun q =>
         if h : BitTower.IsLink (CSSTower.skel (D.fixAux c D.prog)) (x.1, q) then
-          (List.finRange 156).map (DagExRec.Site.ec (Le := Fin 156)
+          (List.finRange 142).map (DagExRec.Site.ec (Le := Fin 142)
             (Lg := fun j => Fin (gadLen ((D.fixAux c D.prog).lookup j))) ⟨(x.1, q), h⟩)
         else [] := by
     rw [List.flatMap_map, List.map_flatMap]

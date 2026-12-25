@@ -19,7 +19,7 @@ fault path on the original input, whose environment carries a copy of the other 
 it to the first location of every qubit. This file has the simulating realization and the step of
 its invariant. The conclusion, for these inputs and for every joint state of the register and the
 environment, is in `FTQCLean.FT.Universal.JointInput` (`QSpec.exists_real_from`,
-`QSpec.exists_real_withInput`, `QSpec.exists_advNoise_withInput`).
+`QSpec.exists_real_withInput`).
 
 ## Main definitions
 

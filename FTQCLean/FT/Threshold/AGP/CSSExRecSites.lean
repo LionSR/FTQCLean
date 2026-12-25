@@ -76,11 +76,11 @@ theorem lt_of_mem_exQubits {op : CSSTower.Op Q} {n : ℕ} (hn : n ∈ exQubits o
 /-- An EC gadget of index `e` on the data block `t` acts on the data block `t` and the ancilla
 blocks of index `e`. -/
 theorem mem_exQubits_ecShift {op : CSSTower.Op Q} {t e : ℕ} (ht : t < nData op)
-    (he : e < nIn op + nOut op) {n : ℕ} (hn : n ∈ (ecS 0 0 true).flatMap Op.qubits) :
+    (he : e < nIn op + nOut op) {n : ℕ} (hn : n ∈ (ec 0 0 true).flatMap Op.qubits) :
     ecShift (7 * t) e n ∈ exQubits op := by
   obtain ⟨o, ho, hn⟩ := List.mem_flatMap.mp hn
   simp only [exQubits, Set.mem_union, Set.mem_ofPred_eq, ecShift, ancA0]
-  rcases qubits_ecS true o ho n hn with h | ⟨h1, h2⟩
+  rcases qubits_ec true o ho n hn with h | ⟨h1, h2⟩
   · have h14 : n < 14 := by omega
     simp only [h14, ↓reduceIte]
     omega
@@ -94,24 +94,24 @@ theorem mem_exQubits_of_opAt (b : Bool) (op : CSSTower.Op Q) {a : ℕ} (ha : a <
   have hin := nIn_le_nData op
   have hout := nOut_le_nData op
   rw [n_exSpec] at ha
-  by_cases h1 : a < 156 * nIn op
-  · have he : a / 156 < nIn op := by omega
-    have hi : a % 156 < 156 := Nat.mod_lt _ (by omega)
-    rw [show a = 156 * (a / 156) + a % 156 by omega, opAt_exSpec_ecIn b op he hi,
+  by_cases h1 : a < 142 * nIn op
+  · have he : a / 142 < nIn op := by omega
+    have hi : a % 142 < 142 := Nat.mod_lt _ (by omega)
+    rw [show a = 142 * (a / 142) + a % 142 by omega, opAt_exSpec_ecIn b op he hi,
       Op.qubits_relabel] at hn
     obtain ⟨m, hm, rfl⟩ := List.mem_map.mp hn
     exact mem_exQubits_ecShift (by omega) (by omega)
       (List.mem_flatMap.mpr ⟨_, List.getElem_mem _, hm⟩)
-  by_cases h2 : a - 156 * nIn op < (gadOps b op).length
-  · rw [show a = 156 * nIn op + (a - 156 * nIn op) by omega, opAt_exSpec_gad b op h2] at hn
+  by_cases h2 : a - 142 * nIn op < (gadOps b op).length
+  · rw [show a = 142 * nIn op + (a - 142 * nIn op) by omega, opAt_exSpec_gad b op h2] at hn
     have := qubits_gadOps_lt b op _ (List.getElem_mem _) n hn
     simp only [exQubits, Set.mem_union, Set.mem_ofPred_eq]
     omega
   · set g := (gadOps b op).length
-    have ht : (a - 156 * nIn op - g) / 156 < nOut op := by omega
-    have hi : (a - 156 * nIn op - g) % 156 < 156 := Nat.mod_lt _ (by omega)
-    rw [show a = 156 * nIn op + g + (156 * ((a - 156 * nIn op - g) / 156) +
-      (a - 156 * nIn op - g) % 156) by omega, opAt_exSpec_ecOut b op ht hi,
+    have ht : (a - 142 * nIn op - g) / 142 < nOut op := by omega
+    have hi : (a - 142 * nIn op - g) % 142 < 142 := Nat.mod_lt _ (by omega)
+    rw [show a = 142 * nIn op + g + (142 * ((a - 142 * nIn op - g) / 142) +
+      (a - 142 * nIn op - g) % 142) by omega, opAt_exSpec_ecOut b op ht hi,
       Op.qubits_relabel] at hn
     obtain ⟨m, hm, rfl⟩ := List.mem_map.mp hn
     exact mem_exQubits_ecShift (by omega) (by omega)
@@ -146,12 +146,12 @@ theorem injOn_exLab : Set.InjOn (exLab hPI hMF hj) {a | a < (exSpec (C.basis j) 
   intro a ha a' ha' h
   simp only [Set.mem_ofPred_eq, n_exSpec, hg] at ha ha'
   have hlink : ∀ {e e'}, e < nIn op + nOut op → e' < nIn op + nOut op →
-      ∀ {i i' : Fin 156}, (DagExRec.Site.ec (exLink hPI hMF hj e) i : Site C.prog) =
+      ∀ {i i' : Fin 142}, (DagExRec.Site.ec (exLink hPI hMF hj e) i : Site C.prog) =
         DagExRec.Site.ec (exLink hPI hMF hj e') i' → e = e' ∧ (i : ℕ) = i' := by
     intro e e' he he' i i' h
     simp only [DagExRec.Site.ec, Sum.inl.injEq, Prod.mk.injEq] at h
     exact ⟨injOn_exLink hPI hMF hj he he' h.1, congrArg Fin.val h.2⟩
-  have hecgad : ∀ {k : C.Link} {i : Fin 156} {j' : C.L} {i'},
+  have hecgad : ∀ {k : C.Link} {i : Fin 142} {j' : C.L} {i'},
       (DagExRec.Site.ec k i : Site C.prog) ≠ DagExRec.Site.gad j' i' := by
     intro k i j' i' h
     simp [DagExRec.Site.ec, DagExRec.Site.gad] at h
@@ -163,25 +163,25 @@ theorem injOn_exLab : Set.InjOn (exLab hPI hMF hj) {a | a < (exSpec (C.basis j) 
       true_and] at h
     exact h
   simp only [exLab] at h
-  by_cases h1 : a < 156 * nIn op <;> by_cases h1' : a' < 156 * nIn op
+  by_cases h1 : a < 142 * nIn op <;> by_cases h1' : a' < 142 * nIn op
   · simp only [h1, h1', ↓reduceIte] at h
     obtain ⟨he, hi⟩ := hlink (by omega) (by omega) h
     simp only [Fin.val_ofNat] at hi
     omega
-  · by_cases h2' : a' - 156 * nIn op < gadLen (C.prog.lookup j)
+  · by_cases h2' : a' - 142 * nIn op < gadLen (C.prog.lookup j)
     · simp only [h1, h1', h2', ↓reduceIte, ↓reduceDIte] at h
       exact absurd h hecgad
     · simp only [h1, h1', h2', ↓reduceIte, ↓reduceDIte] at h
       obtain ⟨he, -⟩ := hlink (by omega) (by omega) h
       omega
-  · by_cases h2 : a - 156 * nIn op < gadLen (C.prog.lookup j)
+  · by_cases h2 : a - 142 * nIn op < gadLen (C.prog.lookup j)
     · simp only [h1, h1', h2, ↓reduceIte, ↓reduceDIte] at h
       exact absurd h.symm hecgad
     · simp only [h1, h1', h2, ↓reduceIte, ↓reduceDIte] at h
       obtain ⟨he, -⟩ := hlink (by omega) (by omega) h
       omega
-  · by_cases h2 : a - 156 * nIn op < gadLen (C.prog.lookup j) <;>
-      by_cases h2' : a' - 156 * nIn op < gadLen (C.prog.lookup j) <;>
+  · by_cases h2 : a - 142 * nIn op < gadLen (C.prog.lookup j) <;>
+      by_cases h2' : a' - 142 * nIn op < gadLen (C.prog.lookup j) <;>
       simp only [h1, h1', h2, h2', ↓reduceIte, ↓reduceDIte] at h
     · have := hgad h
       omega
@@ -199,23 +199,23 @@ theorem basis_siteOp_exLab {a : ℕ} (ha : a < (exSpec (C.basis j) op).n) :
   have hg : gadLen (C.prog.lookup j) = (gadOps (C.basis j) op).length := by
     rw [hl, length_gadOps]
   rw [n_exSpec] at ha
-  by_cases h1 : a < 156 * nIn op
-  · have he : a / 156 < nIn op := by omega
-    have hi : a % 156 < 156 := Nat.mod_lt _ (by omega)
-    rw [show a = 156 * (a / 156) + a % 156 by omega, exLab_ecIn hPI hMF hj he hi,
+  by_cases h1 : a < 142 * nIn op
+  · have he : a / 142 < nIn op := by omega
+    have hi : a % 142 < 142 := Nat.mod_lt _ (by omega)
+    rw [show a = 142 * (a / 142) + a % 142 by omega, exLab_ecIn hPI hMF hj he hi,
       opAt_exSpec_ecIn _ op he hi, Op.basis_relabel]
     simp only [DagExRec.Site.ec, siteOp, ecOpAt]
     rw [List.getD_eq_getElem]
-  by_cases h2 : a - 156 * nIn op < (gadOps (C.basis j) op).length
-  · rw [show a = 156 * nIn op + (a - 156 * nIn op) by omega, exLab_gad hPI hMF hj (hg ▸ h2),
+  by_cases h2 : a - 142 * nIn op < (gadOps (C.basis j) op).length
+  · rw [show a = 142 * nIn op + (a - 142 * nIn op) by omega, exLab_gad hPI hMF hj (hg ▸ h2),
       opAt_exSpec_gad _ op h2]
     simp only [DagExRec.Site.gad, siteOp, gadOpAt, hl]
     rw [List.getD_eq_getElem]
   · set g := (gadOps (C.basis j) op).length
-    have ht : (a - 156 * nIn op - g) / 156 < nOut op := by omega
-    have hi : (a - 156 * nIn op - g) % 156 < 156 := Nat.mod_lt _ (by omega)
-    rw [show a = 156 * nIn op + g + (156 * ((a - 156 * nIn op - g) / 156) +
-      (a - 156 * nIn op - g) % 156) by omega, exLab_ecOut hPI hMF hj hg hi,
+    have ht : (a - 142 * nIn op - g) / 142 < nOut op := by omega
+    have hi : (a - 142 * nIn op - g) % 142 < 142 := Nat.mod_lt _ (by omega)
+    rw [show a = 142 * nIn op + g + (142 * ((a - 142 * nIn op - g) / 142) +
+      (a - 142 * nIn op - g) % 142) by omega, exLab_ecOut hPI hMF hj hg hi,
       opAt_exSpec_ecOut _ op ht hi, Op.basis_relabel]
     simp only [DagExRec.Site.ec, siteOp, ecOpAt]
     rw [List.getD_eq_getElem]

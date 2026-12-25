@@ -27,8 +27,9 @@ state passing the filter of the number of faults.
   outputs the logical `|0⟩` on `q` and a syndrome passing the filter of its number of faults,
   whatever the input.
 
-**Scope restriction (Theorem 14.1, preparation gadget):** the Steane code with `t = 1`, the
-92-location verified preparation of the compiler, block-local CP faults seeing the selected gate.
+The gadget is the 92-location verified preparation of the Steane compiler with `t = 1`, with
+block-local CP faults seeing the selected gate; Theorem 14.1 for general codes and gadgets is
+`HilbertMB.BlockCode.mbSim_correct`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.13, 10.14, Definition 14.8, eq. (14.22), Theorem 14.1.

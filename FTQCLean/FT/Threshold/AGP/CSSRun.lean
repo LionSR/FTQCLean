@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Threshold.AGP.CNOTSwitch
-import FTQCLean.FT.Threshold.AGP.SwitchExRecs
+import FTQCLean.FT.Threshold.AGP.OneBlockExRecs
 import FTQCLean.FT.Tower.PauliCircuit
 
 /-!
@@ -45,7 +44,7 @@ data qubits after the locations `pre`.
   CSS run of the locations before the input boundary.
 * `AGP.OneBlock.Spec.xRun_circuit`, `AGP.OneBlock.Spec.zRun_circuit`: the same for the `X` and `Z`
   pictures of a run of the circuit (`CSSTower.Circuit.xRun`, `CSSTower.Circuit.zRun`).
-* `AGP.OneBlock.isCSS_cnotSSpec` and its companions: the exRecs of the simulation satisfy the
+* `AGP.OneBlock.isCSS_restSpec` and its companions: the exRecs of the simulation satisfy the
   hypothesis (their qubits are below `Q = 126` and every `CNOT` acts on two distinct qubits).
 
 The frame model uses the zero tape: by the frame lemma `CSSTower.run_add` a faulty run is the
@@ -449,19 +448,6 @@ theorem isCSS_measSpec (x : Bool) : (measSpec x).IsCSS := by cases x <;> decide 
 
 /-- The preparation exRecs are CSS circuits on the qubits `0, …, 125`. -/
 theorem isCSS_prepSpec (plus : Bool) : (prepSpec plus).IsCSS := by cases plus <;> decide +kernel
-
-/-- The rest exRec with switch locations is a CSS circuit on the qubits `0, …, 125`. -/
-theorem isCSS_restSSpec : restSSpec.IsCSS := by decide +kernel
-
-/-- The measurement exRecs with switch locations are CSS circuits. -/
-theorem isCSS_measSSpec (x : Bool) : (measSSpec x).IsCSS := by cases x <;> decide +kernel
-
-/-- The preparation exRecs with switch locations are CSS circuits. -/
-theorem isCSS_prepSSpec (plus : Bool) : (prepSSpec plus).IsCSS := by
-  cases plus <;> decide +kernel
-
-/-- The `CNOT` exRec with switch locations is a CSS circuit on the qubits `0, …, 125`. -/
-theorem isCSS_cnotSSpec : cnotSSpec.IsCSS := by decide +kernel
 
 /-- The locations of the `CNOT` exRec of AGP Fig. 11 act on distinct qubits below `126`. -/
 theorem isCSSOn_exRec : ∀ o ∈ leading ++ trailing, o.IsCSSOn 126 := by decide +kernel

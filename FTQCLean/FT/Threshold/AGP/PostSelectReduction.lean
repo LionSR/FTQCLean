@@ -43,10 +43,9 @@ fixed point of `bound q + 8 (50 q)^N` is about `1.784 × 10⁻⁵` for `N = 2`,
 `2.7380 × 10⁻⁵` for `N = 3` and `2.7400 × 10⁻⁵` for `N = 4`. So AGP's value `2.73 × 10⁻⁵`
 holds with three attempts per ancilla, and not with two.
 
-**Scope restriction (one exRec):** the level reduction is proved for one `CNOT` exRec and the one
-location it simulates, not for a tower of concatenated circuits. The tower, with every exRec type
-of the AGP protocol at every level, is `AGP.Compile.towerSel`, and `AGP.Compile.threshold_ge`
-bounds its threshold.
+The level reduction is proved for one `CNOT` exRec and the one location it simulates. The tower,
+with every exRec type of the AGP protocol at every level, is `AGP.Compile.towerSel`, and
+`AGP.Compile.threshold_ge` bounds its threshold.
 
 ## Main statements
 

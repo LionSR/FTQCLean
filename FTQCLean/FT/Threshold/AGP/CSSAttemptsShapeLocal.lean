@@ -16,9 +16,10 @@ where a qubit is acted on: first the sites of one ancilla, then the sites outsid
   measurement, and ends on each qubit with a measurement (the verifier) or on the block that it
   fills.
 * **Outside the ancillas** the EC gadget of `k` acts on the block of its data qubit and on the two
-  blocks that its attempts fill: first the switch location of the qubit, last its measurement. The
-  gadget of a location acts there on the data blocks of its qubits, once on each qubit: the
-  transversal gate, or the switch location of a preparation.
+  blocks that its attempts fill: first the rest of the qubit after the verification (its switch
+  location, `CSSTower.SelectCircuit.IsSwitched`), last its measurement. The gadget of a location
+  acts there on the data blocks of its qubits, once on each qubit: the transversal gate, or the
+  rest of a preparation after its verification.
 
 ## Main definitions
 
@@ -89,7 +90,7 @@ namespace Compile
 open CSSTower (FQ Lnk)
 
 /-- The locations `0–99` of the EC gadget are the attempts of its two ancillas. -/
-theorem isAttempts_ecS (z : Bool) : IsAttempts (ecS 0 0 z) 100 ecAncN := by
+theorem isAttempts_ec (z : Bool) : IsAttempts (ec 0 0 z) 100 ecAncN := by
   cases z <;> decide +kernel
 
 /-- The locations `0–49` of the preparation gadget are the attempt of its ancilla. -/
@@ -97,8 +98,8 @@ theorem isAttempts_prepOps (b : Bool) : IsAttempts (prepOps b) 50 fun _ => none 
   cases b <;> decide +kernel
 
 /-- The attempts of the EC gadget act on every qubit of the blocks that they fill. -/
-theorem uses_ecS (z h : Bool) : ∀ i < 7, ∃ e < 100, ecAncN e = some h ∧
-    (if h then 28 else 14) + i ∈ ((ecS 0 0 z).getD e (.restG 0)).qubits := by
+theorem uses_ec (z h : Bool) : ∀ i < 7, ∃ e < 100, ecAncN e = some h ∧
+    (if h then 28 else 14) + i ∈ ((ec 0 0 z).getD e (.restG 0)).qubits := by
   cases z <;> cases h <;> decide +kernel
 
 /-- The attempt of the preparation gadget acts on every qubit of the data block. -/
@@ -106,38 +107,38 @@ theorem uses_prepOps (b : Bool) : ∀ i < 7, ∃ e < 50,
     i ∈ ((prepOps b).getD e (.restG 0)).qubits := by
   cases b <;> decide +kernel
 
-/-- The position of the first switch location of the ancilla `h` of the EC gadget. -/
+/-- The position of the first switch location of the ancilla `h` of the EC gadget: the rest of
+its first qubit after the verification. -/
 def swLoc (h : Bool) : ℕ :=
   if h then 107 else 100
 
 /-- **The EC gadget after its attempts**: it acts on the data qubits and on the two blocks which
 the attempts fill, on a qubit of these from its switch location to its measurement. -/
-theorem late_ecS (z : Bool) : ∀ e < 156, 100 ≤ e → ∀ n ∈ ((ecS 0 0 z).getD e (.restG 0)).qubits,
-    (n < 7 ∧ (((ecS 0 0 z).getD e (.restG 0)).place id).isMeas = false) ∨
+theorem late_ec (z : Bool) : ∀ e < 142, 100 ≤ e → ∀ n ∈ ((ec 0 0 z).getD e (.restG 0)).qubits,
+    (n < 7 ∧ (((ec 0 0 z).getD e (.restG 0)).place id).isMeas = false) ∨
     ∃ h : Bool, (if h then 28 else 14) ≤ n ∧ n < (if h then 35 else 21) ∧
-      swLoc h + (n - if h then 28 else 14) ≤ e ∧ e ≤ swLoc h + 42 + (n - if h then 28 else 14) ∧
-      ((((ecS 0 0 z).getD e (.restG 0)).place id).isMeas = true →
-        e = swLoc h + 42 + (n - if h then 28 else 14)) := by
+      swLoc h + (n - if h then 28 else 14) ≤ e ∧ e ≤ swLoc h + 28 + (n - if h then 28 else 14) ∧
+      ((((ec 0 0 z).getD e (.restG 0)).place id).isMeas = true →
+        e = swLoc h + 28 + (n - if h then 28 else 14)) := by
   cases z <;> decide +kernel
 
 /-- The switch locations of the EC gadget. -/
-theorem getD_ecS_switch (z h : Bool) : ∀ i < 7,
-    (ecS 0 0 z).getD (swLoc h + i) (.restG 0) = .restM ((if h then 28 else 14) + i) ∨
-    (ecS 0 0 z).getD (swLoc h + i) (.restG 0) = .restG ((if h then 28 else 14) + i) := by
+theorem getD_ec_switch (z h : Bool) : ∀ i < 7,
+    (ec 0 0 z).getD (swLoc h + i) (.restG 0) = .restM ((if h then 28 else 14) + i) ∨
+    (ec 0 0 z).getD (swLoc h + i) (.restG 0) = .restG ((if h then 28 else 14) + i) := by
   cases z <;> cases h <;> decide +kernel
 
 /-- The measurements of the ancillas of the EC gadget. -/
-theorem getD_ecS_meas (z h : Bool) : ∀ i < 7,
-    (ecS 0 0 z).getD (swLoc h + 42 + i) (.restG 0) = .measZ ((if h then 28 else 14) + i) ∨
-    (ecS 0 0 z).getD (swLoc h + 42 + i) (.restG 0) = .measX ((if h then 28 else 14) + i) := by
+theorem getD_ec_meas (z h : Bool) : ∀ i < 7,
+    (ec 0 0 z).getD (swLoc h + 28 + i) (.restG 0) = .measZ ((if h then 28 else 14) + i) ∨
+    (ec 0 0 z).getD (swLoc h + 28 + i) (.restG 0) = .measX ((if h then 28 else 14) + i) := by
   cases z <;> cases h <;> decide +kernel
 
-/-- **The preparation gadget after its attempt**: a wait on every data qubit, then the switch
-locations. -/
+/-- **The preparation gadget after its attempt**: a rest on every data qubit, its switch
+location. -/
 theorem late_prepOps (b : Bool) : ∀ i < 7,
-    ((prepOps b).getD (50 + i) (.restG 0) = .restG i ∨
-      (prepOps b).getD (50 + i) (.restG 0) = .restM i) ∧
-    (prepOps b).getD (57 + i) (.restG 0) = .restG i := by
+    (prepOps b).getD (50 + i) (.restG 0) = .restG i ∨
+      (prepOps b).getD (50 + i) (.restG 0) = .restM i := by
   cases b <;> decide +kernel
 
 section Sites
@@ -150,8 +151,8 @@ def gadPos : Site P → ℕ
   | Sum.inl (_, e) => e.val
   | Sum.inr ⟨_, g⟩ => g.val
 
-theorem siteLoc_ec (k : Lnk P) (e : Fin 156) : siteLoc P β zf (DagExRec.Site.ec k e) =
-    ((ecS 0 0 (zf k)).getD e (.restG 0)).place (at7 (ecBlk k.val.2 k)) :=
+theorem siteLoc_ec (k : Lnk P) (e : Fin 142) : siteLoc P β zf (DagExRec.Site.ec k e) =
+    ((ec 0 0 (zf k)).getD e (.restG 0)).place (at7 (ecBlk k.val.2 k)) :=
   rfl
 
 theorem siteLoc_gad {j : L} {op : CSSTower.Op Q} (hj : P.lookup j = some op)
@@ -159,7 +160,7 @@ theorem siteLoc_gad {j : L} {op : CSSTower.Op Q} (hj : P.lookup j = some op)
       ((gadOps (β j) op).getD g (.restG 0)).place (at7 (gadBlk j (β j) op)) := by
   simp only [siteLoc, siteOp, siteBlk, DagExRec.Site.gad, gadOpAt, gadBlkAt, hj]
 
-theorem instOf_ec (k : Lnk P) (e : Fin 156) :
+theorem instOf_ec (k : Lnk P) (e : Fin 142) :
     instOf P (DagExRec.Site.ec k e) = (ecAncN e).map fun h => Sum.inl (k, h) := by
   simp [instOf, DagExRec.Site.ec, PSWiring.inst1, ecAnc]
 
@@ -168,7 +169,7 @@ theorem instOf_gad (j : L) (g : Fin (gadLen (P.lookup j))) :
   simp [instOf, DagExRec.Site.gad, PSWiring.inst1]
 
 /-- A site of the EC gadget is outside its ancillas from the location `100` on. -/
-theorem instOf_ec_eq_none {k : Lnk P} {e : Fin 156} :
+theorem instOf_ec_eq_none {k : Lnk P} {e : Fin 142} :
     instOf P (DagExRec.Site.ec k e) = none ↔ 100 ≤ e.val := by
   rw [instOf_ec, Option.map_eq_none_iff]
   unfold ecAncN
@@ -197,7 +198,7 @@ theorem instOf_gad_eq_none {j : L} {op : CSSTower.Op Q} (hj : P.lookup j = some 
 /-- The sites of the ancillas of an EC gadget are among its first `100` locations. -/
 theorem exists_ec_of_instOf {s : Site P} {k : Lnk P} {h : Bool}
     (hs : instOf P s = some (Sum.inl (k, h))) :
-    ∃ e : Fin 156, s = DagExRec.Site.ec k e ∧ e.val < 100 := by
+    ∃ e : Fin 142, s = DagExRec.Site.ec k e ∧ e.val < 100 := by
   rcases s with ⟨k', e⟩ | ⟨j, g⟩
   · obtain ⟨h', -, hx⟩ := Option.map_eq_some_iff.mp ((instOf_ec k' e).symm.trans hs)
     simp only [Sum.inl.injEq, Prod.mk.injEq] at hx
@@ -237,16 +238,16 @@ theorem exists_chart (x : AInst P) : ∃ (os : List Op) (m : ℕ) (anc : ℕ →
     ∀ e < m, anc e = c → ∀ n ∈ (os.getD e (.restG 0)).qubits,
       (n / 7 % 2 = 0 ↔ ∃ i, ι n = mvQ β x i) := by
   rcases x with ⟨k, h⟩ | ⟨j, u⟩
-  · have hU : ∀ e < 156, ∀ n ∈ ((ecS 0 0 (zf k)).getD e (.restG 0)).qubits,
+  · have hU : ∀ e < 142, ∀ n ∈ ((ec 0 0 (zf k)).getD e (.restG 0)).qubits,
         n ∈ {n | ecU n = true} := by
       intro e he n hn
-      have hlen : e < (ecS 0 0 (zf k)).length := by rw [AGP.length_ecS]; exact he
+      have hlen : e < (ec 0 0 (zf k)).length := by rw [AGP.length_ec]; exact he
       rw [List.getD_eq_getElem _ _ hlen] at hn
-      have := qubits_ecS (zf k) _ (List.getElem_mem hlen) n hn
+      have := qubits_ec (zf k) _ (List.getElem_mem hlen) n hn
       simp only [Set.mem_ofPred_eq, ecU, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
       omega
-    refine ⟨ecS 0 0 (zf k), 100, ecAncN, some h, ecSiteN P k, at7 (ecBlk k.val.2 k),
-      {n | ecU n = true}, isAttempts_ecS _, fun s => ⟨fun hs => ?_, ?_⟩, fun e he => ⟨?_, ?_⟩,
+    refine ⟨ec 0 0 (zf k), 100, ecAncN, some h, ecSiteN P k, at7 (ecBlk k.val.2 k),
+      {n | ecU n = true}, isAttempts_ec _, fun s => ⟨fun hs => ?_, ?_⟩, fun e he => ⟨?_, ?_⟩,
       injOn_ecι P k, fun e he n hn => hU e (by omega) n hn, fun i => ?_, fun e he hc n hn => ?_⟩
     · rcases s with ⟨k', e⟩ | ⟨j', g⟩
       · have hs' := (instOf_ec k' e).symm.trans hs
@@ -264,11 +265,11 @@ theorem exists_chart (x : AInst P) : ∃ (os : List Op) (m : ℕ) (anc : ℕ →
     · rintro ⟨e, he, hc, rfl⟩
       rw [instOf_ecSiteN P k (by omega), hc]
       rfl
-    · have h1 : (Fin.ofNat 156 e).val = e := Nat.mod_eq_of_lt (by omega)
+    · have h1 : (Fin.ofNat 142 e).val = e := Nat.mod_eq_of_lt (by omega)
       rw [ecSiteN, siteLoc_ec, h1]
     · simp only [ecSiteN, DagExRec.Site.ec, gadPos]
       exact Nat.mod_eq_of_lt (by omega)
-    · obtain ⟨e, he, hc, hn⟩ := uses_ecS (zf k) h i.val i.isLt
+    · obtain ⟨e, he, hc, hn⟩ := uses_ec (zf k) h i.val i.isLt
       exact ⟨_, at7_ecBlk_anc P k h i, e, he, hc, hn⟩
     · have hq := List.all_eq_true.mp (ecSegA_inst (zf k) e he) n hn
       rw [hc, beq_iff_eq] at hq
@@ -329,7 +330,7 @@ theorem exists_chart (x : AInst P) : ∃ (os : List Op) (m : ℕ) (anc : ℕ →
         exact Fin.ext (Nat.mod_eq_of_lt (by omega)).symm
     · rintro ⟨e, he, -, rfl⟩
       exact instOf_prepSiteN P u he
-    · have h1 : e % 64 = e := Nat.mod_eq_of_lt (by omega)
+    · have h1 : e % 57 = e := Nat.mod_eq_of_lt (by omega)
       rw [prepSiteN, siteLoc_gad hq]
       simp only [prepLoc, h1]
       rfl
@@ -418,17 +419,17 @@ theorem attempt_uses (x : AInst P) (i : Fin 7) :
 /-- **The qubits of the EC gadget after its attempts**: the qubits of the data block, not measured,
 and those of the two blocks that the attempts fill, each from its switch location to its
 measurement. -/
-theorem supp_ec {k : Lnk P} {e : Fin 156} (he : 100 ≤ e.val) {q : FQ P}
+theorem supp_ec {k : Lnk P} {e : Fin 142} (he : 100 ≤ e.val) {q : FQ P}
     (hq : q ∈ (siteLoc P β zf (DagExRec.Site.ec k e)).supp) :
     ((∃ i, q = (Sum.inl k.val.2, i)) ∧
       (siteLoc P β zf (DagExRec.Site.ec k e)).isMeas = false) ∨
     ∃ (h : Bool) (i : Fin 7), q = (CSSTower.eb k h 0, i) ∧ swLoc h + i.val ≤ e.val ∧
-      e.val ≤ swLoc h + 42 + i.val ∧
-      ((siteLoc P β zf (DagExRec.Site.ec k e)).isMeas = true → e.val = swLoc h + 42 + i.val) := by
+      e.val ≤ swLoc h + 28 + i.val ∧
+      ((siteLoc P β zf (DagExRec.Site.ec k e)).isMeas = true → e.val = swLoc h + 28 + i.val) := by
   rw [siteLoc_ec] at hq ⊢
   obtain ⟨n, hn, rfl⟩ := (mem_supp_place _ _).mp hq
   rw [Op.isMeas_place _ id]
-  refine (late_ecS (zf k) e e.isLt he n hn).imp (fun h => ⟨⟨Fin.ofNat 7 n, ?_⟩, h.2⟩) ?_
+  refine (late_ec (zf k) e e.isLt he n hn).imp (fun h => ⟨⟨Fin.ofNat 7 n, ?_⟩, h.2⟩) ?_
   · simp only [at7, Nat.div_eq_of_lt h.1]
     rfl
   · rintro ⟨h, h1, h2, h3, h4, h5⟩
@@ -441,7 +442,7 @@ theorem supp_ec {k : Lnk P} {e : Fin 156} (he : 100 ≤ e.val) {q : FQ P}
     omega
 
 /-- The position of a switch location or a measurement is a location of the EC gadget. -/
-theorem swLoc_add_lt (h : Bool) (i : Fin 7) : swLoc h + 42 + i.val < 156 := by
+theorem swLoc_add_lt (h : Bool) (i : Fin 7) : swLoc h + 28 + i.val < 142 := by
   cases h <;> simp [swLoc] <;> omega
 
 theorem le_swLoc (h : Bool) : 100 ≤ swLoc h := by
@@ -453,14 +454,14 @@ theorem siteLoc_ec_switch (k : Lnk P) (h : Bool) (i : Fin 7) :
     siteLoc P β zf (DagExRec.Site.ec k ⟨swLoc h + i.val, by have := swLoc_add_lt h i; omega⟩) =
       .wait (CSSTower.eb k h 0, i) := by
   rw [siteLoc_ec, ← at7_ecBlk_anc P k h i]
-  rcases getD_ecS_switch (zf k) h i i.isLt with e | e <;> simp only [e] <;> rfl
+  rcases getD_ec_switch (zf k) h i i.isLt with e | e <;> simp only [e] <;> rfl
 
 /-- The last location of the EC gadget on a filled block is its measurement. -/
 theorem siteLoc_ec_meas (k : Lnk P) (h : Bool) (i : Fin 7) :
-    siteLoc P β zf (DagExRec.Site.ec k ⟨swLoc h + 42 + i.val, swLoc_add_lt h i⟩) =
+    siteLoc P β zf (DagExRec.Site.ec k ⟨swLoc h + 28 + i.val, swLoc_add_lt h i⟩) =
       .meas (CSSTower.eb k h 0, i) := by
   rw [siteLoc_ec, ← at7_ecBlk_anc P k h i]
-  rcases getD_ecS_meas (zf k) h i i.isLt with e | e <;> simp only [e] <;> rfl
+  rcases getD_ec_meas (zf k) h i i.isLt with e | e <;> simp only [e] <;> rfl
 
 /-! ### The gadget of a location after its attempt -/
 
@@ -493,12 +494,12 @@ theorem exists_gad {j : L} {op : CSSTower.Op Q} (hj : P.lookup j = some op) {a :
   cases op with
   | prep q =>
     obtain rfl : a = q := by simpa [CSSTower.Op.supp] using ha
-    have hlen : gadLen (P.lookup j) = 64 := by rw [hj]; rfl
+    have hlen : gadLen (P.lookup j) = 57 := by rw [hj]; rfl
     refine ⟨⟨50 + i.val, by omega⟩, rfl, ?_⟩
     have e : siteLoc P β zf (DagExRec.Site.gad j ⟨50 + i.val, by omega⟩) =
         .wait (Sum.inl a, i) := by
       rw [siteLoc_gad hj, gadOps_prep]
-      rcases (late_prepOps (β j) i.val i.isLt).1 with e | e <;> simp only [e] <;>
+      rcases late_prepOps (β j) i.val i.isLt with e | e <;> simp only [e] <;>
         simp [Op.place, at7_of_lt _ i.isLt, gadBlk]
     simp [e, CSSTower.Op.supp, CSSTower.Op.isMeas]
   | cnot c t hct =>
@@ -542,20 +543,16 @@ theorem supp_gad {j : L} {op : CSSTower.Op Q} (hj : P.lookup j = some op)
   have hg' := g.isLt
   cases op with
   | prep q =>
-    have hlen : gadLen (P.lookup j) = 64 := by rw [hj]; rfl
+    have hlen : gadLen (P.lookup j) = 57 := by rw [hj]; rfl
     have hg1 := hg rfl
     refine ⟨q, by simp [CSSTower.Op.supp], ?_⟩
     simp only [gadOps_prep] at hn ⊢
     obtain ⟨i, hi, e⟩ : ∃ i : Fin 7, 50 + i.val ≤ g.val ∧
         ((prepOps (β j)).getD g (.restG 0) = .restG i ∨
           (prepOps (β j)).getD g (.restG 0) = .restM i) := by
-      by_cases h : g.val < 57
-      · refine ⟨⟨g.val - 50, by omega⟩, by simp only; omega, ?_⟩
-        have := (late_prepOps (β j) (g.val - 50) (by omega)).1
-        rwa [show 50 + (g.val - 50) = g.val by omega] at this
-      · refine ⟨⟨g.val - 57, by omega⟩, by simp only; omega, Or.inl ?_⟩
-        have := (late_prepOps (β j) (g.val - 57) (by omega)).2
-        rwa [show 57 + (g.val - 57) = g.val by omega] at this
+      refine ⟨⟨g.val - 50, by omega⟩, by simp only; omega, ?_⟩
+      have := late_prepOps (β j) (g.val - 50) (by omega)
+      rwa [show 50 + (g.val - 50) = g.val by omega] at this
     refine ⟨i, ?_, hi, by simp [CSSTower.Op.isPrep], ?_⟩
     · obtain rfl : n = i.val := by
         rcases e with e | e <;> rw [e] at hn <;> simpa [Op.qubits] using hn

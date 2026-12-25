@@ -10,13 +10,10 @@ import FTQCLean.FT.Threshold.AGP.CSSDecoderChecks
 /-!
 # The aligned `CNOT` exRec as a CSS circuit
 
-The facts about the aligned `CNOT` exRec (`AGP.OneBlock.cnotASpec`) that its companions with
-switch locations have in `AGP/CSSRun`, `AGP/CSSFrameFaults` and `AGP/CSSDecoderChecks`: its
+The facts about the aligned `CNOT` exRec (`AGP.OneBlock.cnotASpec`) that the rest, measurement
+and preparation exRecs have in `AGP/CSSRun`, `AGP/CSSFrameFaults` and `AGP/CSSDecoderChecks`: its
 locations act on distinct qubits below `126`, it measures each qubit last, and its decoder reads the
 records in both pictures. The tape checks run in the kernel on blocks of `32` locations.
-
-**Scope restriction (switch location):** this is the `CNOT` exRec of AGP's gadgets with a switch
-location after every verification, not AGP's circuit.
 
 ## Main statements
 

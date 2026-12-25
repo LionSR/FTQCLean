@@ -26,7 +26,7 @@ location on every qubit at every step between its first and its last location, a
 
 A wait is owned by the logical location owning a location of the latest step at or before its
 own that has a location, so that the rank of the owner is a monotone function of the time step,
-as a Hamiltonian model with feed-forward (`QHam.FFHamModel`) requires.
+as a Hamiltonian model with feed-forward (`HamNoise.levelData`) requires.
 
 ## Main definitions
 
@@ -212,13 +212,6 @@ theorem SMagic.sum_jpushW (M : 𝓜) (n : ℕ) (Wt : Finset (jlevelW M n).B.L �
   exact ⟨fun h => ⟨h ▸ (mem_filter.mp hΩ).2, h⟩, fun h => h.2⟩
 
 end Towers
-
-/-- A sum over the fault paths of the level `n` whose bad set satisfies `P` is the sum of the
-grouped operators over the sets satisfying `P`, for a register with one location per step. -/
-theorem sum_jpushW {E : Type*} [AddCommMonoid E] (M : MagicIn A R) (n : ℕ)
-    (Wt : Finset (jlevelW M n).B.L → E) (P : Finset (jlev0 M).B.L → Prop) [DecidablePred P] :
-    ∑ Ω with P Ω, jpushW M n Wt Ω = ∑ Φ with P (jbadToW M n Φ), Wt Φ :=
-  SMagic.sum_jpushW M n Wt P
 
 /-- The number of locations attributed to one location of a level with its waits is at most
 this. -/

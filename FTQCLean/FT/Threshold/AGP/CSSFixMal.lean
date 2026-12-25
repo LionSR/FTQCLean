@@ -116,10 +116,10 @@ end Labels
 `n` leading EC gadgets, as in `AGP.Compile.exLab`. -/
 noncomputable def labWith {Q L : Type} [DecidableEq Q] [DecidableEq L]
     (P : List (L × CSSTower.Op Q)) (j : L) (n : ℕ) (lk : ℕ → Lnk P) (a : ℕ) : Site P :=
-  if a < 156 * n then DagExRec.Site.ec (lk (a / 156)) (Fin.ofNat 156 a)
-  else if h : a - 156 * n < gadLen (P.lookup j) then DagExRec.Site.gad j ⟨a - 156 * n, h⟩
-  else DagExRec.Site.ec (lk (n + (a - 156 * n - gadLen (P.lookup j)) / 156))
-    (Fin.ofNat 156 (a - 156 * n - gadLen (P.lookup j)))
+  if a < 142 * n then DagExRec.Site.ec (lk (a / 142)) (Fin.ofNat 142 a)
+  else if h : a - 142 * n < gadLen (P.lookup j) then DagExRec.Site.gad j ⟨a - 142 * n, h⟩
+  else DagExRec.Site.ec (lk (n + (a - 142 * n - gadLen (P.lookup j)) / 142))
+    (Fin.ofNat 142 (a - 142 * n - gadLen (P.lookup j)))
 
 /-! ### The circuit at fixed choices -/
 
@@ -150,7 +150,7 @@ theorem fixLink_symm_val (k : (D.fix c).Link) :
   rfl
 
 @[simp]
-theorem fixSiteEquiv_symm_ec (k : (D.fix c).Link) (e : Fin 156) :
+theorem fixSiteEquiv_symm_ec (k : (D.fix c).Link) (e : Fin 142) :
     (fixSiteEquiv c hS hG).symm (DagExRec.Site.ec k e) =
       DagExRec.Site.ec ((SelectCircuit.fixLink c hS hG).symm k) e := by
   rw [Equiv.symm_apply_eq, fixSiteEquiv_ec, Equiv.apply_symm_apply]
@@ -174,18 +174,18 @@ theorem symm_exLab (a : ℕ) :
       labWith D.prog j (nIn op) (fun e => (SelectCircuit.fixLink c hS hG).symm
         (exLink hPI hMF hj e)) a := by
   unfold exLab labWith
-  by_cases h1 : a < 156 * nIn op
+  by_cases h1 : a < 142 * nIn op
   · simp only [h1, ↓reduceIte, fixSiteEquiv_symm_ec]
   · have hgl : gadLen (D.prog.lookup j) = gadLen ((D.fix c).prog.lookup j) :=
       gadLen_lookup_fix c j
     simp only [h1, ↓reduceIte]
     split
     · rename_i h2
-      have h2' : a - 156 * nIn op < gadLen (D.prog.lookup j) := lt_of_lt_of_eq h2 hgl.symm
+      have h2' : a - 142 * nIn op < gadLen (D.prog.lookup j) := lt_of_lt_of_eq h2 hgl.symm
       simp only [h2', ↓reduceDIte]
       exact (Equiv.symm_apply_eq _).mpr rfl
     · rename_i h2
-      have h2' : ¬ a - 156 * nIn op < gadLen (D.prog.lookup j) :=
+      have h2' : ¬ a - 142 * nIn op < gadLen (D.prog.lookup j) :=
         fun h => h2 (lt_of_lt_of_eq h hgl)
       simp only [h2', ↓reduceDIte, fixSiteEquiv_symm_ec]
       rw [hgl]

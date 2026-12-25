@@ -144,14 +144,14 @@ theorem psDecA_of_isPrepAt (hMD : C.IsMeasDestructive) (ψ : Site C.prog → Fau
 /-- The location of a link out of a location is that location. -/
 theorem cutSite_exLab_of_lt (cut : C.Link → Bool) {j : C.L} (hPI : C.PrepInitAt j)
     (hMF : C.MeasFinalAt j) {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog) {a : ℕ}
-    (ha : a < 156 * nIn op + (gadOps (C.basis j) op).length) :
+    (ha : a < 142 * nIn op + (gadOps (C.basis j) op).length) :
     cutSite j cut (exLab hPI hMF hj a) = false := by
   rw [← gadLen_lookup hj] at ha
   unfold exLab
   split_ifs with h1 h2
-  · have he : a / 156 < nIn op := Nat.div_lt_of_lt_mul h1
-    have hne : (exLink hPI hMF hj (a / 156)).val.1 ≠ j := fun h => by
-      have hl := lpos_lt_cons C (exLink hPI hMF hj (a / 156))
+  · have he : a / 142 < nIn op := Nat.div_lt_of_lt_mul h1
+    have hne : (exLink hPI hMF hj (a / 142)).val.1 ≠ j := fun h => by
+      have hl := lpos_lt_cons C (exLink hPI hMF hj (a / 142))
       rw [h, (exLink_of_lt hPI hMF hj he).1] at hl
       exact lt_irrefl _ hl
     simp [cutSite, DagExRec.Site.ec, hne]

@@ -19,6 +19,7 @@ orders.
 
 ## Main statements
 
+* `SteaneKit.isSched_ofQSpec`: a schedule of the circuit is a schedule over the qubit alphabet.
 * `SteaneKit.inTimeSteps_ofQSpec`: **a scheduled circuit without idle steps is a circuit in time
   steps over the qubit alphabet**.
 * `Kit.KSpec.InTimeSteps.withRd`: the schedule does not depend on the final readout.
@@ -63,24 +64,31 @@ theorem updOf_comm (a b : QK Q) (ha : InjOK u a.op) (hb : InjOK u b.op) (hd : Di
 
 variable {n : ℕ} {Out : Type} [Nonempty Q]
 
+/-- **A schedule of a circuit of the qubit family is a schedule over the qubit alphabet**
+(Gottesman, Definition 10.1). -/
+theorem isSched_ofQSpec {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A.IsSched τ) :
+    (ofQSpec A).circ.prog.IsSched id τ := by
+  have hb : ∀ i, (ofQSpec A).circ.prog.blk i = A.blk i := fun i => progOf_blk _ _ _ i
+  intro i j hij hji
+  obtain ⟨hd, h1, h2⟩ := h i j hij hji
+  have hd' : Disjoint ((A.blk i).image id) ((A.blk j).image id) := by
+    rwa [image_id, image_id]
+  refine ⟨by rw [hb, hb]; exact hd', fun m v => ?_, fun m w => ?_, fun m v w => ?_⟩
+  · exact selOf_eq_of_readsOn _ h2 fun x hx => updOf_apply_of_notMem _ _ _ _ hx
+  · exact selOf_eq_of_readsOn _ h1 fun x hx => updOf_apply_of_notMem _ _ _ _ hx
+  · exact updOf_comm _ _ _ _
+      (hd.mono (QK.wr_subset_supp _) (QK.wr_subset_supp _)) m v w
+
 /-- **A scheduled circuit of the qubit family without idle steps is a circuit in time steps over the
 qubit alphabet** (Gottesman, Definition 10.1). -/
 theorem inTimeSteps_ofQSpec {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A.IsSched τ)
     (hf : ∀ i j x, x ∈ A.blk i → x ∈ A.blk j → τ i < τ j → ∃ k, x ∈ A.blk k ∧ τ k + 1 = τ j) :
     (ofQSpec A).InTimeSteps := by
   have hb : ∀ i, (ofQSpec A).circ.prog.blk i = A.blk i := fun i => progOf_blk _ _ _ i
-  refine ⟨τ, fun i j hij hji => ?_, fun i j x hi hj hlt => ?_⟩
-  · obtain ⟨hd, h1, h2⟩ := h i j hij hji
-    have hd' : Disjoint ((A.blk i).image id) ((A.blk j).image id) := by
-      rwa [image_id, image_id]
-    refine ⟨by rw [hb, hb]; exact hd', fun m v => ?_, fun m w => ?_, fun m v w => ?_⟩
-    · exact selOf_eq_of_readsOn _ h2 fun x hx => updOf_apply_of_notMem _ _ _ _ hx
-    · exact selOf_eq_of_readsOn _ h1 fun x hx => updOf_apply_of_notMem _ _ _ _ hx
-    · exact updOf_comm _ _ _ _
-        (hd.mono (QK.wr_subset_supp _) (QK.wr_subset_supp _)) m v w
-  · rw [hb] at hi hj
-    obtain ⟨k, hk, hkt⟩ := hf i j x hi hj hlt
-    exact ⟨k, (hb k).symm ▸ hk, hkt⟩
+  refine ⟨τ, isSched_ofQSpec h, fun i j x hi hj hlt => ?_⟩
+  rw [hb] at hi hj
+  obtain ⟨k, hk, hkt⟩ := hf i j x hi hj hlt
+  exact ⟨k, (hb k).symm ▸ hk, hkt⟩
 
 end SteaneKit
 

@@ -99,9 +99,7 @@ of the bath, the outcome distribution is within `ε` of `ν`. On two lines the t
 `1 / (2 rH K G)` is about `3.7 · 10⁻²⁹`.
 
 A circuit whose `CNOT`s join arbitrary qubits is on a line when it runs one location at a time,
-`τ j = j`, with its qubits at distinct columns.
-
-**Scope restriction:** as the module docstring. -/
+`τ j = j`, with its qubits at distinct columns. -/
 theorem threshold_hamiltonian_layout {S : Type} {R K G : ℕ} (E : LevelLayout S R K G)
     {Adj : S → S → Prop} {e : ℕ × Bool → S} {a : ℕ} (hE : E.HostsLines Adj e a) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} [Fintype Out]

@@ -56,15 +56,6 @@ theorem malCost_nonneg : ∀ (r : ℕ) {ω : ℝ}, 0 ≤ ω → 0 ≤ malCost r 
     simp only [malCost]
     positivity
 
-/-- The amplitude of the malignant sets is monotone in the leaf rate. -/
-theorem malCost_mono : ∀ (r : ℕ) {ω ω' : ℝ}, 0 ≤ ω → ω ≤ ω' → malCost r ω ≤ malCost r ω'
-  | 0, _, _, _, h => h
-  | r + 1, _, _, hω, h => by
-    have h0 := malCost_nonneg r hω
-    have h1 := malCost_mono r hω h
-    simp only [malCost]
-    gcongr
-
 /-- **The amplitude of the malignant sets decreases doubly exponentially** with the number of
 rounds: `malCost r ω ≤ (210 ω) ^ (2 ^ r) / 210` when `210 ω ≤ 1`. -/
 theorem malCost_le : ∀ (r : ℕ) {ω : ℝ}, 0 ≤ ω → 210 * ω ≤ 1 →

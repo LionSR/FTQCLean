@@ -614,9 +614,9 @@ segment of `j` measure the data qubits of the block `q` in the `Z` basis, on the
 the path through the seven columns, in decoded coordinates, is supported on the right on the
 logical value of `q` equal to the Hamming decoding of the seven recorded outcomes.
 
-**Scope restriction (Steane code, `t = 1`):** the Steane code with block-local CP faults seeing
-the selected gate and per-qubit environments, the model of `QSpec.RectsOK`; Theorem 14.1 is stated
-for general codes and gadgets. -/
+This is the Steane code with block-local CP faults seeing the selected gate and per-qubit
+environments, the model of `QSpec.RectsOK`; Theorem 14.1 for general codes and gadgets is
+`HilbertMB.BlockCode.mbSim_correct`. -/
 theorem readCols_measZ (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (hlen : 7 ≤ (A.kind j).len)
     (hkind : ∀ i : Fin 7, A.compile.kind (A.segLoc j i.val) = .measZ (q, dq i)) {s : ℕ}
     (hs : s + (A.stretchFaults F' j 0 7).card ≤ 1) (m : Q × MQ → F2)
@@ -657,9 +657,7 @@ theorem hadZhad_submatrix_eF (o : F2) :
 set_option synthInstance.maxSize 256 in
 /-- **The `X`-measurement columns of a Steane block read the decoded outcome**: as
 `readCols_measZ`, for seven `X` measurements of the data qubits of `q`, the logical value being
-read in the `X` basis (the right factor `H |o⟩⟨o| H`).
-
-**Scope restriction (Steane code, `t = 1`):** as `readCols_measZ`. -/
+read in the `X` basis (the right factor `H |o⟩⟨o| H`). -/
 theorem readCols_measX (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (hlen : 7 ≤ (A.kind j).len)
     (hkind : ∀ i : Fin 7, A.compile.kind (A.segLoc j i.val) = .measX (q, dq i)) {s : ℕ}
     (hs : s + (A.stretchFaults F' j 0 7).card ≤ 1) (m : Q × MQ → F2)
@@ -694,9 +692,7 @@ seven locations of the segment of `j` reset the data qubits of the block `q`, on
 the `s`-filter of `q`, with `s` plus the number of faulty columns at most `1`, every Kraus
 operator of the path through the seven columns, in decoded coordinates, is supported on the right
 on a logical value `x` of `q` determined by the path alone (the Hamming decoding of the bits found
-by the good resets), whatever the memory.
-
-**Scope restriction (Steane code, `t = 1`):** as `readCols_measZ`. -/
+by the good resets), whatever the memory. -/
 theorem readCols_prep (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (hlen : 7 ≤ (A.kind j).len)
     (hkind : ∀ i : Fin 7, A.compile.kind (A.segLoc j i.val) = .prep (q, dq i)) {s : ℕ}
     (hs : s + (A.stretchFaults F' j 0 7).card ≤ 1)

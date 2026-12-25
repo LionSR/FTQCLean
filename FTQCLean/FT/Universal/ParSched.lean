@@ -157,10 +157,6 @@ def IsSched (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) : Prop :=
   ∀ i j, i < j → τ j ≤ τ i → Disjoint (A.blk i) (A.blk j) ∧
     (A.kind i).ReadsOn {x | x ∉ (A.kind j).wr} ∧ (A.kind j).ReadsOn {x | x ∉ (A.kind i).wr}
 
-/-- **One location per time step** is a valid schedule. -/
-theorem isSched_val (A : QSpec Q n Out) : A.IsSched fun j => j.val :=
-  fun _ _ hij hji => absurd hij (not_lt.mpr hji)
-
 /-- **The previous location on a qubit**: the last location before `j` acting on `q`. -/
 def prev (A : QSpec Q n Out) (j : Fin (n + 2)) (q : Q) : Option (Fin (n + 2)) :=
   ((List.finRange (n + 2)).filter fun i => i < j ∧ q ∈ A.blk i).getLast?

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Levels157Decoder
-import FTQCLean.FT.Hamiltonian.PreWordGram
+import FTQCLean.FT.Hamiltonian.DistGramLeaf
 import FTQCLean.FT.Hamiltonian.Uniform157DevWait
 import FTQCLean.FT.Hamiltonian.WaitStab
 import FTQCLean.FT.Tower.MagicLocal

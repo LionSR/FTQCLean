@@ -64,21 +64,23 @@ theorem map_commute_of_disjoint {F G : KrausFamily (ι → ZMod 2) (ι → ZMod 
   rw [h]
   rfl
 
-variable (K : KrausFamily (ZMod 2) (ZMod 2))
+section NoiseOn
 
-/-- **The noise `K` on the qubits of `S`.** -/
+variable (K : ι → KrausFamily (ZMod 2) (ZMod 2))
+
+/-- **The noise on the qubits of `S`**, the channel `K q` on the qubit `q`. -/
 noncomputable def noiseOn (S : Finset ι) : KrausFamily (ι → ZMod 2) (ι → ZMod 2) :=
-  KrausFamily.pi fun q => if q ∈ S then K else KrausFamily.single 1
+  KrausFamily.pi fun q => if q ∈ S then K q else KrausFamily.single 1
 
 theorem map_noiseOn (S : Finset ι) :
-    (noiseOn K S).map = piMap fun q => if q ∈ S then K.map else LinearMap.id := by
+    (noiseOn K S).map = piMap fun q => if q ∈ S then (K q).map else LinearMap.id := by
   rw [noiseOn, map_pi_eq_piMap]
   refine congrArg piMap (funext fun q => ?_)
   split_ifs
   · rfl
   · exact map_single_one
 
-theorem noiseOn_univ : (noiseOn K (univ : Finset ι)).map = (KrausFamily.pi fun _ : ι => K).map := by
+theorem noiseOn_univ : (noiseOn K univ).map = (KrausFamily.pi K).map := by
   rw [map_noiseOn, map_pi_eq_piMap]
   simp only [mem_univ, ite_true]
 
@@ -107,7 +109,7 @@ theorem noiseOn_supported (S : Finset ι) (i : (noiseOn K S).Index) :
     rintro _ j rfl
     rfl
   have h : (noiseOn K S).op i = piKron fun q => if q ∈ S then
-      (if q ∈ S then K else KrausFamily.single 1).op (i q) else 1 := by
+      (if q ∈ S then K q else KrausFamily.single 1).op (i q) else 1 := by
     refine congrArg piKron (funext fun q => ?_)
     by_cases hq : q ∈ S
     · rw [ite_eq_left hq]
@@ -117,62 +119,67 @@ theorem noiseOn_supported (S : Finset ι) (i : (noiseOn K S).Index) :
 
 variable {K}
 
-theorem noiseOn_isTP (hK : K.IsTP) (S : Finset ι) : (noiseOn K S).IsTP :=
+theorem noiseOn_isTP (hK : ∀ q, (K q).IsTP) (S : Finset ι) : (noiseOn K S).IsTP :=
   KrausFamily.isTP_pi fun q => by
     split_ifs
-    · exact hK
+    · exact hK q
     · exact isTP_single (by rw [conjTranspose_one, Matrix.one_mul])
 
 /-- The noise on the qubits of `S` adds at most `δ` for every qubit. -/
-theorem diamondNorm_noiseOn_sub_id_le (hK : K.IsTP) (S : Finset ι) :
-    diamondNorm ((noiseOn K S).map - LinearMap.id) ≤
-      S.card * diamondNorm (K.map - LinearMap.id) := by
+theorem diamondNorm_noiseOn_sub_id_le (hK : ∀ q, (K q).IsTP) {S : Finset ι} {δ : ℝ}
+    (hδ : ∀ q ∈ S, diamondNorm ((K q).map - LinearMap.id) ≤ δ) :
+    diamondNorm ((noiseOn K S).map - LinearMap.id) ≤ S.card * δ := by
   have h := diamondNorm_pi_sub_id_le
-    (K := fun q : ι => if q ∈ S then K else KrausFamily.single (1 : M2)) fun q => by
+    (K := fun q : ι => if q ∈ S then K q else KrausFamily.single (1 : M2)) fun q => by
       split_ifs
-      · exact hK
+      · exact hK q
       · exact isTP_single (by rw [conjTranspose_one, Matrix.one_mul])
-  refine h.trans (le_of_eq ?_)
-  have h1 : ∀ q : ι, diamondNorm ((if q ∈ S then K else KrausFamily.single (1 : M2)).map -
-      LinearMap.id) = if q ∈ S then diamondNorm (K.map - LinearMap.id) else 0 := by
+  refine h.trans ?_
+  have h1 : ∀ q : ι, diamondNorm ((if q ∈ S then K q else KrausFamily.single (1 : M2)).map -
+      LinearMap.id) = if q ∈ S then diamondNorm ((K q).map - LinearMap.id) else 0 := by
     intro q
     split_ifs
     · rfl
     · rw [map_single_one, sub_self, diamondNorm_zero]
-  rw [sum_congr rfl fun q _ => h1 q, sum_ite_mem, univ_inter, sum_const, nsmul_eq_mul]
+  rw [sum_congr rfl fun q _ => h1 q, sum_ite_mem, univ_inter, ← nsmul_eq_mul]
+  exact sum_le_card_nsmul _ _ _ hδ
+
+end NoiseOn
+
+variable {K : ι → KrausFamily (ZMod 2) (ZMod 2)}
 
 /-! ### Gates with noise -/
 
 variable (K) in
-/-- **A gate followed by the noise on its qubits.** -/
+/-- **A gate followed by the noise on its qubits**, the channel `K q` on the qubit `q`. -/
 noncomputable def gateNoise (g : BravyiKoenig.Gate ι) : KrausFamily (ι → ZMod 2) (ι → ZMod 2) :=
   (noiseOn K g.supp).comp (KrausFamily.single g.mat)
 
 theorem gate_isometry (g : BravyiKoenig.Gate ι) : g.matᴴ * g.mat = 1 :=
   Unitary.star_mul_self_of_mem g.unitary
 
-theorem gateNoise_isTP (hK : K.IsTP) (g : BravyiKoenig.Gate ι) : (gateNoise K g).IsTP :=
+theorem gateNoise_isTP (hK : ∀ q, (K q).IsTP) (g : BravyiKoenig.Gate ι) : (gateNoise K g).IsTP :=
   (noiseOn_isTP hK _).comp (isTP_single (gate_isometry g))
 
 theorem gateNoise_supported (g : BravyiKoenig.Gate ι) (i : (gateNoise K g).Index) :
     ((gateNoise K g).op i).IsSupportedOn g.supp :=
-  (noiseOn_supported K g.supp i.1).mul g.isSupportedOn
+  (noiseOn_supported _ g.supp i.1).mul g.isSupportedOn
 
 theorem map_gateNoise (g : BravyiKoenig.Gate ι) : (gateNoise K g).map =
     (noiseOn K g.supp).map ∘ₗ (KrausFamily.single g.mat).map :=
   LinearMap.ext fun _ => KrausFamily.map_comp _ _ _
 
 /-- The noise after a gate changes it by at most `δ` for every qubit of the gate. -/
-theorem diamondNorm_gateNoise_sub_le (hK : K.IsTP) (g : BravyiKoenig.Gate ι) :
-    diamondNorm ((gateNoise K g).map - (KrausFamily.single g.mat).map) ≤
-      g.supp.card * diamondNorm (K.map - LinearMap.id) := by
+theorem diamondNorm_gateNoise_sub_le (hK : ∀ q, (K q).IsTP) {δ : ℝ}
+    (hδ : ∀ q, diamondNorm ((K q).map - LinearMap.id) ≤ δ) (g : BravyiKoenig.Gate ι) :
+    diamondNorm ((gateNoise K g).map - (KrausFamily.single g.mat).map) ≤ g.supp.card * δ := by
   have h : (gateNoise K g).map - (KrausFamily.single g.mat).map =
       ((noiseOn K g.supp).map - LinearMap.id) ∘ₗ (KrausFamily.single g.mat).map := by
     rw [map_gateNoise, LinearMap.sub_comp, LinearMap.id_comp]
   rw [h]
   exact (diamondNorm_comp_le _ _).trans ((mul_le_of_le_one_right (diamondNorm_nonneg _)
     (diamondNorm_map_le_one (isTP_single (gate_isometry g)))).trans
-      (diamondNorm_noiseOn_sub_id_le hK _))
+      (diamondNorm_noiseOn_sub_id_le hK fun q _ => hδ q))
 
 /-- The qubits of a layer. -/
 def layerSupp (gs : List (BravyiKoenig.Gate ι)) : Finset ι := gs.foldr (fun g S => g.supp ∪ S) ∅
@@ -208,14 +215,14 @@ theorem map_noise_layer : ∀ {gs : List (BravyiKoenig.Gate ι)}, IsLayer gs →
     have hcomm : (KrausFamily.single g.mat).map ∘ₗ (noiseOn K (layerSupp gs)).map =
         (noiseOn K (layerSupp gs)).map ∘ₗ (KrausFamily.single g.mat).map :=
       (map_commute_of_disjoint (F := KrausFamily.single g.mat) (fun _ => g.isSupportedOn)
-        (noiseOn_supported K _) hd).eq
+        (noiseOn_supported _ _) hd).eq
     have h2 : (KrausFamily.single (layerMat (g :: gs))).map =
         (KrausFamily.single g.mat).map ∘ₗ (KrausFamily.single (layerMat gs)).map := by
       refine LinearMap.ext fun X => ?_
       simp only [LinearMap.comp_apply, KrausFamily.map_single, layerMat, conjTranspose_mul,
         Matrix.mul_assoc]
     rw [List.map_cons, List.prod_cons, ← map_noise_layer h.2, h2, Module.End.mul_eq_comp,
-      map_gateNoise, layerSupp, List.foldr_cons, ← layerSupp, noiseOn_union K hd,
+      map_gateNoise, layerSupp, List.foldr_cons, ← layerSupp, noiseOn_union _ hd,
       LinearMap.comp_assoc, LinearMap.comp_assoc,
       ← LinearMap.comp_assoc _ _ (noiseOn K (layerSupp gs)).map,
       ← hcomm, LinearMap.comp_assoc]
@@ -361,15 +368,15 @@ theorem map_placeFam_comp (F G : KrausFamily (C → ZMod 2) (C → ZMod 2)) :
   rw [h]
 
 /-- The noise on every qubit of `C`, placed. -/
-theorem map_placeFam_pi (K : KrausFamily (ZMod 2) (ZMod 2)) :
-    (placeFam κ (KrausFamily.pi fun _ : C => K)).map = (noiseOn K (univ.map κ)).map := by
+theorem map_placeFam_pi (K : ι → KrausFamily (ZMod 2) (ZMod 2)) :
+    (placeFam κ (KrausFamily.pi fun c => K (κ c))).map = (noiseOn K (univ.map κ)).map := by
   refine linearMap_ext_single fun x y => ?_
   rw [map_noiseOn, piMap_single, KrausFamily.map_apply]
   ext σ τ
   rw [Matrix.sum_apply, piKron_apply, ← prod_mul_prod_compl (univ.map κ), prod_map]
-  have h1 : ∀ c, (if κ c ∈ univ.map κ then K.map else LinearMap.id) = K.map := fun c =>
-    ite_eq_left (mem_map_of_mem κ (mem_univ c))
-  have h2 : ∏ q ∈ (univ.map κ)ᶜ, (if q ∈ univ.map κ then K.map else LinearMap.id)
+  have h1 : ∀ c, (if κ c ∈ univ.map κ then (K (κ c)).map else LinearMap.id) = (K (κ c)).map :=
+    fun c => ite_eq_left (mem_map_of_mem κ (mem_univ c))
+  have h2 : ∏ q ∈ (univ.map κ)ᶜ, (if q ∈ univ.map κ then (K q).map else LinearMap.id)
       (single (x q) (y q) 1) (σ q) (τ q) =
         if OffImg κ σ x ∧ OffImg κ τ y then 1 else 0 := by
     rw [prod_congr rfl fun q hq => by
@@ -388,12 +395,12 @@ theorem map_placeFam_pi (K : KrausFamily (ZMod 2) (ZMod 2)) :
     by_cases h : OffImg κ σ x ∧ OffImg κ τ y
     · rw [ite_eq_left h, ite_eq_left (hiff.2 h)]
     · rw [ite_eq_right h, ite_eq_right (mt hiff.1 h)]
-  have h3 : ∀ i : (KrausFamily.pi fun _ : C => K).Index,
-      ((placeFam κ (KrausFamily.pi fun _ : C => K)).op i * single x y 1 *
-        ((placeFam κ (KrausFamily.pi fun _ : C => K)).op i)ᴴ : Op ι) σ τ =
+  have h3 : ∀ i : (KrausFamily.pi fun c => K (κ c)).Index,
+      ((placeFam κ (KrausFamily.pi fun c => K (κ c))).op i * single x y 1 *
+        ((placeFam κ (KrausFamily.pi fun c => K (κ c))).op i)ᴴ : Op ι) σ τ =
       if OffImg κ σ x ∧ OffImg κ τ y then
-        ((KrausFamily.pi fun _ : C => K).op i * single (x ∘ κ) (y ∘ κ) 1 *
-          ((KrausFamily.pi fun _ : C => K).op i)ᴴ : Op C) (σ ∘ κ) (τ ∘ κ) else 0 := by
+        ((KrausFamily.pi fun c => K (κ c)).op i * single (x ∘ κ) (y ∘ κ) 1 *
+          ((KrausFamily.pi fun c => K (κ c)).op i)ᴴ : Op C) (σ ∘ κ) (τ ∘ κ) else 0 := by
     intro i
     have h4 : ∀ {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) (a b p q : n),
         (A * single a b (1 : ℂ) * Aᴴ) p q = A p a * star (A q b) := by
@@ -407,7 +414,7 @@ theorem map_placeFam_pi (K : KrausFamily (ZMod 2) (ZMod 2)) :
   rw [h2]
   refine (sum_congr rfl fun i _ => h3 i).trans ?_
   split_ifs
-  · have h5 := congrFun (congrFun (KrausFamily.map_apply (KrausFamily.pi fun _ : C => K)
+  · have h5 := congrFun (congrFun (KrausFamily.map_apply (KrausFamily.pi fun c => K (κ c))
       (single (x ∘ κ) (y ∘ κ) 1)) (σ ∘ κ)) (τ ∘ κ)
     rw [Matrix.sum_apply] at h5
     refine h5.symm.trans ?_

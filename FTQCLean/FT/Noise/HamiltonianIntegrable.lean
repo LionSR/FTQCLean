@@ -14,8 +14,7 @@ of models whose terms are continuous during each time step, if the terms of the 
 are limits of continuous ones with the same evolution over the step. This file gives such terms on
 the data of any circuit whose allowed terms at a location form a `*`-subalgebra of matrices, as for
 the circuits over an alphabet of gates, where all matrices on the systems of the location are
-allowed. (`HamNoise.HamModel.IsRegular.exists_tendsto_evolution` is the statement for the circuits
-on qubits.)
+allowed.
 
 ## Main statements
 

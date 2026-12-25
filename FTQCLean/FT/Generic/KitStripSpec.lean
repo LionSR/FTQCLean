@@ -26,7 +26,7 @@ that the two steps can be alternated at the levels of a concatenation.
 
 ## Main statements
 
-* `Kit.Strip.inTimeStepsCut`: it runs in time steps.
+* `Kit.Strip.inStepsCut`: it runs in time steps.
 * `Kit.Strip.cutSim`: **it simulates the circuit.**
 * `Kit.InTimeSteps.ftSpecCut`, `Kit.cutSim_ftSpec`: the compilation by a gadget table.
 
@@ -92,12 +92,13 @@ omit [Inhabited Lb] in
 theorem cut_zero : S.cut 0 = 0 := by
   rw [cut, Nat.zero_mul, timeCut_zero]
 
-/-- **The circuit on two lines runs in time steps with a wait location on every idle system**
-(Gottesman, Definition 10.1). -/
-theorem inTimeStepsCut (c : ℕ) : S.spec.InTimeStepsCut (S.cut c) := by
-  have := S.nonempty_lines
-  refine KSpec.inTimeStepsCut_timed S.two_le_card _ _
-    (fun x y hne h => S.refines.indep x y hne h.le (.inl h.ge)) (fun x y z hx hy hxy => ?_) _
+omit [Inhabited Lb] in
+/-- **There is a wait location on every idle system** (Gottesman, Definition 10.1): a system on
+which a location acts after another one has a location in the time step before. -/
+theorem exists_time_succ {x y : S.WaitI ⊕ Σ i, Fin (S.L i)} {z : Fin N × Bool}
+    (hx : z ∈ univ.map (S.locs.pos x)) (hy : z ∈ univ.map (S.locs.pos y))
+    (hxy : S.time x < S.time y) :
+    ∃ y', z ∈ univ.map (S.locs.pos y') ∧ S.time y' + 1 = S.time y := by
   have hlen := S.time_lt_len y
   have hz : z.2 = true ∨ ∃ i, S.Reg i (S.time y - 1) z := by
     cases hoy : S.own y with
@@ -134,6 +135,14 @@ theorem inTimeStepsCut (c : ℕ) : S.spec.InTimeStepsCut (S.cut c) := by
         · exact .inl rfl
   obtain ⟨y', h1, h2⟩ := exists_loc (S := S) (t := S.time y - 1) (by omega) hz
   exact ⟨y', h2, by omega⟩
+
+/-- **The circuit on two lines runs in time steps with a wait location on every idle system**
+(Gottesman, Definition 10.1). -/
+theorem inStepsCut (c : ℕ) : S.spec.InStepsCut (S.cut c) S.len :=
+  haveI := S.nonempty_lines
+  KSpec.inStepsCut_timed S.two_le_card _ _
+    (fun x y hne h => S.refines.indep x y hne h.le (.inl h.ge))
+    (fun _ _ _ hx hy hxy => S.exists_time_succ hx hy hxy) _ S.time_lt_len
 
 /-- **The first location on a system**, from a time step of the circuit on, is a wait location. -/
 theorem firstIn {Q : A.Sh → Prop} (hQ : ∀ z, Q (S.wait z).1) (c : ℕ) :
@@ -245,12 +254,14 @@ theorem lt_cutPos_iff {n : ℕ} {B M : Type} [Fintype B] [DecidableEq B]
     exact ⟨j, mem_take_finRange.2 (h2 j _ hl ▸ h), hl⟩
 
 /-- **The compiled circuit of a circuit in time steps runs in time steps**, with a position between
-two time steps. -/
-theorem InTimeSteps.ftSpecCut (hK : K.InTimeSteps id) (h : s.InTimeStepsCut k) :
-    (K.ftSpec s).InTimeStepsCut (K.cutPos s.circ k) := by
-  obtain ⟨τ, c, h1, h2, h3⟩ := h
-  obtain ⟨τ', T, h4, h5, hT, h6⟩ := hK.compile h1 h2
-  refine ⟨τ', c * T, h4, h5, fun x => (lt_cutPos_iff s.circ x).trans ?_⟩
+two time steps. A time step of the circuit takes at most twice as many steps as the error correction
+has locations. -/
+theorem InTimeSteps.ftSpecCut {D : ℕ} (hK : K.InTimeSteps id) (h : s.InStepsCut k D) :
+    (K.ftSpec s).InStepsCut (K.cutPos s.circ k) (D * (2 * (K.ne + 2))) := by
+  obtain ⟨τ, c, h1, h2, h3, h7⟩ := h
+  obtain ⟨τ', T, h4, h5, ⟨hT, hT'⟩, h6⟩ := hK.compile h1 h2
+  refine ⟨τ', c * T, h4, h5, fun x => (lt_cutPos_iff s.circ x).trans ?_, fun x =>
+    ((Nat.div_lt_iff_lt_mul hT).1 (h6 x ▸ h7 _)).trans_le (Nat.mul_le_mul_left _ (hT' ‹_›))⟩
   exact (h3 _).trans ((iff_of_eq (congrArg (· < c) (h6 x).symm)).trans
     (Nat.div_lt_iff_lt_mul hT))
 

@@ -10,8 +10,8 @@ import FTQCLean.FT.Threshold.AGP.CSSAttemptsNoisy
 # One level of the threshold theorem for the noisy simulation `FT(C)`
 
 The simulation `FT(C)` of a CSS circuit `C` with `M + 1` attempts per verified ancilla reduces to
-`C` itself: adversarial local stochastic noise of rate `q ≤ 1 / 50720` on `FT(C)` has the outcome
-distribution of adversarial local stochastic noise of rate `50 720 q²` on `C`, with the same hidden
+`C` itself: adversarial local stochastic noise of rate `q ≤ 1 / 38925` on `FT(C)` has the outcome
+distribution of adversarial local stochastic noise of rate `38 925 q²` on `C`, with the same hidden
 variable (`AGP.Compile.levelReduces_ftN`). This is Theorem 14.6 of Gottesman for one level, with
 the enumerators of eq. (14.33).
 
@@ -40,7 +40,7 @@ The proof composes three steps.
 ## Main statements
 
 * `AGP.Compile.levelReduces_ftN`: the noisy simulation `FT(C)` with at least `3` attempts per
-  ancilla, at rate `q ≤ 1 / 50720`, reduces to the noisy circuit `C` at rate `50 720 q²`.
+  ancilla, at rate `q ≤ 1 / 38925`, reduces to the noisy circuit `C` at rate `38 925 q²`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March
 2026), Lemma 14.5, Procedure 14.1, Theorem 14.6, Section 14.5.2 (eq. (14.33)); P. Aliferis,
@@ -187,24 +187,24 @@ noncomputable def levelReductionFT (M : ℕ) : LevelReduction (ftLaw C M) (CSSTo
 
 include hPI hMF hMD in
 /-- **One level for `FT(C)` with attempts, on the locations of its attempts**: noise of rate
-`q ≤ 1 / 50720` reduces to noise of rate `50 720 q²` on `C` with at least `3` attempts per
+`q ≤ 1 / 38925` reduces to noise of rate `38 925 q²` on `C` with at least `3` attempts per
 ancilla (Gottesman, Theorem 14.6 and eq. (14.33)). -/
-theorem levelReduces_ftLaw {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720)
-    (I : Type*) [Fintype I] : LevelReduces I (ftLaw C M) (CSSTower.noisy C) q (50720 * q ^ 2) :=
+theorem levelReduces_ftLaw {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 38925)
+    (I : Type*) [Fintype I] : LevelReduces I (ftLaw C M) (CSSTower.noisy C) q (38925 * q ^ 2) :=
   (levelReductionFT hPI hMF hMD M).levelReduces fun j =>
     enumerator_psft_le hMD hPI hMF hM hq0 hq j
 
 include hPI hMF hMD in
 /-- **One level of the threshold theorem for the noisy simulation `FT(C)` with attempts**
 (Gottesman, Theorem 14.6 with eq. (14.33); P. Aliferis, D. Gottesman and J. Preskill, §8.3):
-adversarial local stochastic noise of rate `q ≤ 1 / 50720` on `FT(C)` with `M + 1 ≥ 3` attempts
+adversarial local stochastic noise of rate `q ≤ 1 / 38925` on `FT(C)` with `M + 1 ≥ 3` attempts
 per verified ancilla has the outcome distribution of adversarial local stochastic noise of rate
-`50 720 q²` on `C`, with the same hidden variable, when the preparations of `C` initialize
+`38 925 q²` on `C`, with the same hidden variable, when the preparations of `C` initialize
 their qubits, its measurements are final and destructive. -/
-theorem levelReduces_ftN {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720)
+theorem levelReduces_ftN {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 38925)
     (I : Type*) [Fintype I] :
     LevelReduces I (ftN C.toSelect (fun _ => true) M).noisy (CSSTower.noisy C) q
-      (50720 * q ^ 2) := by
+      (38925 * q ^ 2) := by
   intro ν hν
   let res : ∀ {Φ : Finset (ftN C.toSelect (fun _ => true) M).L},
       (ftN C.toSelect (fun _ => true) M).noisy.Real Φ → (ftLaw C M).Real Φ.toLeft := fun {_} F =>

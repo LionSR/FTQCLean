@@ -4,9 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentPrefixRuns
-import FTQCLean.FT.Hamiltonian.DistanceSupport
 import FTQCLean.FT.Noise.HamiltonianBathDynamics
-import FTQCLean.FT.Noise.HamiltonianLimit
+import FTQCLean.FT.Noise.HamiltonianClifford
 
 /-!
 # The fault paths of the Hamiltonian noise model are fault runs
@@ -23,23 +22,23 @@ Clifford tower (`HamNoise.HamModel` on `HamNoise.cliffordData`), in two forms:
   (`HamNoise.HamModel.isFaultFamily_bathEvolution`), so that nothing is assumed on the Hamiltonian
   of the bath.
 
-For terms continuous during each time step the second fact is
-`QHam.HamModel.switchedEvolution_mem_runSpan`. The states with amplitudes in a given space are a
-closed set (`QHam.isClosed_tensSp`), so the fact passes to integrable terms, which are limits in
-`L¹` of terms continuous during each step; the coupling switched off outside a set of locations is
-again a model (`HamNoise.HamModel.switched`).
+The second fact is Lemma 15.6 (`HamNoise.HamModel.IsRegular.W_mem_tensSp_of_le`), for the operators
+on the cell and the qubits of a location (`HamNoise.cellAlg`): the coupling acts on the qubits only,
+the terms of the system Hamiltonian also on the cell, and these operators of two locations of one
+time step commute.
 
 ## Main definitions
 
+* `HamNoise.cellAlg`: the operators on the cell of a location and on given qubits.
 * `HamNoise.HamModel.switched`: the model with the coupling switched off outside a set of locations.
 * `QHam.onInit`: fault-path operators on the initial states.
 
 ## Main statements
 
-* `QHam.isClosed_tensSp`, `QHam.isClosed_runSpan`: the states with amplitudes in a given space, and
-  the fault runs with a bath, are closed sets.
-* `HamNoise.HamModel.IsRegular.W_apply_mem`: closed conditions on the fault-path operators.
+* `HamNoise.isLocal_cliffordData`: the operators at the locations of one time step commute.
 * `HamNoise.HamModel.IsRegular.W_mem_runSpan`: the fault-path operators give fault runs.
+* `HamNoise.HamModel.IsRegular.W_mem_runSpanF`, `HamNoise.HamModel.bathW_mem_runSpanF`: the same
+  from any state of the qubits.
 * `HamNoise.HamModel.IsRegular.isFaultFamily`, `HamNoise.HamModel.isFaultFamily_bathEvolution`:
   **the hypotheses of Lemma 15.7 hold for the noise of Definition 15.2.**
 
@@ -51,49 +50,11 @@ open Matrix Finset MeasureTheory
 
 namespace QHam
 
-open QCoh CSSTower HTower STower CoherentTower FaultPathExpansion
+open QCoh CSSTower HTower STower CoherentTower FaultPathExpansion QRead
 
-section Closed
+section Runs
 
 variable {X : Type} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-/-- The lift of a linear map of amplitude vectors to states with a bath is continuous. -/
-theorem continuous_liftH [Fintype X] [DecidableEq X] {Y : Type} (D : (X → ℂ) →ₗ[ℂ] (Y → ℂ)) :
-    Continuous (liftH (H := H) D) := by
-  unfold liftH
-  fun_prop
-
-/-- **The states with amplitudes in `F` are a closed set**: they are the states fixed by a
-projection of the amplitude vectors onto `F`. -/
-theorem isClosed_tensSp [Finite X] (F : Submodule ℂ (X → ℂ)) :
-    IsClosed (tensSp H F : Set (StateSp X H)) := by
-  classical
-  have := Fintype.ofFinite X
-  obtain ⟨P, hF, hP⟩ : ∃ P : (X → ℂ) →ₗ[ℂ] (X → ℂ), (∀ ξ, P ξ ∈ F) ∧ ∀ ξ ∈ F, P ξ = ξ := by
-    obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective F.subtype F.ker_subtype
-    exact ⟨F.subtype ∘ₗ g, fun ξ => (g ξ).property, fun ξ hξ =>
-      congrArg Subtype.val (LinearMap.congr_fun hg ⟨ξ, hξ⟩)⟩
-  have e : (tensSp H F : Set (StateSp X H)) = {Ψ | liftH P Ψ = Ψ} := by
-    ext Ψ
-    constructor
-    · intro hΨ
-      refine Submodule.span_induction (p := fun Ψ _ => liftH P Ψ = Ψ) ?_ ?_ ?_ ?_ hΨ
-      · rintro _ ⟨ξ, hξ, h, rfl⟩
-        rw [liftH_tensV, hP ξ hξ]
-      · exact liftH_zero P
-      · intro Ψ Ψ' _ _ h h'
-        rw [liftH_add, h, h']
-      · intro c Ψ _ h
-        rw [liftH_smul, h]
-    · intro hΨ
-      have hs : liftH P Ψ = ∑ x, tensV (P (Pi.single x 1)) (Ψ x) := by
-        ext y
-        rw [liftH_apply, WithLp.ofLp_sum, Finset.sum_apply]
-        rfl
-      rw [SetLike.mem_coe, ← show liftH P Ψ = Ψ from hΨ, hs]
-      exact Submodule.sum_mem _ fun x _ => tensV_mem_tensSp (hF _) _
-  rw [e]
-  exact isClosed_eq (continuous_liftH _) continuous_id
 
 /-- The states with amplitudes in the span of `S` are the combinations of products of vectors of
 `S` and bath vectors. -/
@@ -115,18 +76,6 @@ theorem tensSp_span (S : Set (X → ℂ)) : tensSp H (Submodule.span ℂ S) =
   · rintro _ ⟨ξ, hξ, h, rfl⟩
     exact ⟨ξ, Submodule.subset_span hξ, h, rfl⟩
 
-/-- The fault runs of a circuit with a bath are the states with amplitudes in the span of the fault
-runs. -/
-theorem runSpan_eq_tensSp {Out : Type} (D : STower.Circuit Out) (Φ : Finset D.L) :
-    runSpanP (H := H) D Φ D.prog = tensSp H (runSpanC D Φ) :=
-  (tensSp_span _).symm
-
-/-- **The fault runs of a circuit on a fault path, with a bath, are a closed set.** -/
-theorem isClosed_runSpan {Out : Type} (D : STower.Circuit Out) (Φ : Finset D.L) :
-    IsClosed (runSpanP (H := H) D Φ D.prog : Set (StateSp (Cfg D.L D.Q) H)) := by
-  rw [runSpan_eq_tensSp]
-  exact isClosed_tensSp _
-
 /-- An operator of the bath keeps the states with amplitudes in `F`. -/
 theorem matB_one_mem_tensSp [Fintype X] [DecidableEq X] {F : Submodule ℂ (X → ℂ)} (E : H →L[ℂ] H)
     {Ψ : StateSp X H} (hΨ : Ψ ∈ tensSp H F) : matB 1 E Ψ ∈ tensSp H F := by
@@ -136,12 +85,43 @@ theorem matB_one_mem_tensSp [Fintype X] [DecidableEq X] {F : Submodule ℂ (X �
   change matB 1 E (tensV ξ h) = _
   rw [matB_tensV, one_mulVec]
 
+section Circuit
+
+variable {Out : Type} (D : STower.Circuit Out) (Φ : Finset D.L) (ξ₀ : Cfg D.L D.Q → ℂ)
+
+/-- The fault runs from a state of the qubits with a bath are the states with amplitudes in the span
+of the fault runs. -/
+theorem runSpanF_eq_tensSp : runSpanF (H := H) D Φ ξ₀ D.prog =
+    tensSp H (Submodule.span ℂ ((fun M => runF ξ₀ D.prog M) '' Frames D Φ)) :=
+  (tensSp_span _).symm
+
+variable {D Φ ξ₀}
+
 /-- An operator of the bath keeps the fault runs with a bath. -/
-theorem matB_one_mem_runSpan {Out : Type} (D : STower.Circuit Out) {Φ : Finset D.L}
-    (E : H →L[ℂ] H) {Ψ : StateSp (Cfg D.L D.Q) H} (hΨ : Ψ ∈ runSpanP (H := H) D Φ D.prog) :
-    matB 1 E Ψ ∈ runSpanP (H := H) D Φ D.prog := by
-  rw [runSpan_eq_tensSp] at hΨ ⊢
+theorem matB_one_mem_runSpanF (E : H →L[ℂ] H) {Ψ : StateSp (Cfg D.L D.Q) H}
+    (hΨ : Ψ ∈ runSpanF (H := H) D Φ ξ₀ D.prog) :
+    matB 1 E Ψ ∈ runSpanF (H := H) D Φ ξ₀ D.prog := by
+  rw [runSpanF_eq_tensSp] at hΨ ⊢
   exact matB_one_mem_tensSp E hΨ
+
+end Circuit
+
+/-- A fault run from a state with a clear register is supported on the registers that are clear at
+the locations not yet performed. -/
+theorem runF_apply_eq_zero {L Q : Type} [DecidableEq L] [Fintype Q] [DecidableEq Q]
+    {ξ₀ : Cfg L Q → ℂ}
+    (h₀ : ∀ p c, p.1 c = true → ξ₀ p = 0) (P : List (L × CSSTower.Op Q))
+    (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) {c : L} (hc : c ∉ P.map Prod.fst) (p : Cfg L Q)
+    (hp : p.1 c = true) : runF ξ₀ P M p = 0 := by
+  induction P using List.reverseRecOn generalizing p with
+  | nil => exact h₀ p c hp
+  | append_singleton P x ih =>
+    have hcx : c ≠ x.1 := fun he => hc (by simp [he])
+    rw [runF_snoc, slotC]
+    refine Finset.sum_eq_zero fun y _ => ?_
+    rw [ih (fun h => hc (by simp [h])) _ (by
+      change Function.update p.1 x.1 false c = true
+      rwa [Function.update_of_ne hcx]), mul_zero]
 
 /-- **The initial states**: a state of the bath with the clear register and the qubits in `|0…0⟩`,
 as an isometry. -/
@@ -188,14 +168,135 @@ theorem isLocallyBounded_onInit {W : Finset L → CoherentTower.Op (Cfg L Q) H} 
   refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _)
     (LinearIsometry.norm_toContinuousLinearMap_le _)).trans (h S))
 
-end Closed
+end Runs
 
 end QHam
+
+namespace HamNoise
+
+open QHam QCoh CSSTower HTower STower CoherentTower QRead
+
+/-! ### The operators on the cell and the qubits of a location -/
+
+section Cells
+
+variable {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
+
+omit [Fintype L] [DecidableEq L] in
+/-- **The matrices on a cell and the qubits whose blocks act on the qubits of `S` only.** -/
+def localCellMat (S : Finset Q) : Subalgebra ℂ (Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ) where
+  carrier := {k | ∀ b b', IsLocalMat S (cellBlock k b b')}
+  mul_mem' {k k'} hk hk' b b' := by
+    have h : cellBlock (k * k') b b' = ∑ c, cellBlock k b c * cellBlock k' c b' := by
+      ext x y
+      simp [cellBlock, Matrix.mul_apply, Matrix.sum_apply, Fintype.sum_prod_type]
+    rw [h]
+    exact isLocalMat_sum _ fun c _ => (hk b c).mul (hk' c b')
+  add_mem' hk hk' b b' := (hk b b').add (hk' b b')
+  algebraMap_mem' c b b' := by
+    have h : cellBlock (algebraMap ℂ (Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ) c) b b' =
+        (if b = b' then c else 0) • 1 := by
+      ext x y
+      by_cases h : b = b' <;> by_cases h' : x = y <;>
+        simp [cellBlock, Matrix.algebraMap_matrix_apply, h, h']
+    rw [h]
+    exact (isLocalMat_one S).smul _
+
+/-- The operators of the matrices on the cell `l` and the qubits. -/
+noncomputable def cellHom (l : L) :
+    Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ →ₐ[ℂ] Matrix (Cfg L Q) (Cfg L Q) ℂ :=
+  (regCell (g := fun _ => ()) (l := l) fun _ _ => rfl).op.comp (Pi.constAlgHom ℂ Unit _)
+
+/-- **The operators on the cell `l` and the qubits of `S`**, the identity on the other cells and
+qubits. -/
+noncomputable def cellAlg (l : L) (S : Finset Q) : Subalgebra ℂ (Matrix (Cfg L Q) (Cfg L Q) ℂ) :=
+  (localCellMat S).map (cellHom l)
+
+theorem cellHom_mulVec (l : L) (k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ)
+    (ξ : Cfg L Q → ℂ) (p : Cfg L Q) :
+    (cellHom l k *ᵥ ξ) p = ∑ b, ∑ y, cellBlock k (p.1 l) b p.2 y *
+      ξ (Function.update p.1 l b, y) :=
+  (Cell.op_mulVec _ _ ξ p).trans (Fintype.sum_prod_type _)
+
+/-- The operators on the qubits of `S` are among the operators on a cell and these qubits. -/
+theorem qubitAlg_le_cellAlg (l : L) (S : Finset Q) : qubitAlg L S ≤ cellAlg l S := by
+  rintro _ ⟨N, hN, rfl⟩
+  refine ⟨fun c c' => if c.1 = c'.1 then N c.2 c'.2 else 0, fun b b' => ?_, ?_⟩
+  · by_cases h : b = b'
+    · exact (congrArg (IsLocalMat S) (Matrix.ext fun _ _ => ite_eq_left h)).mpr hN
+    · exact (congrArg (IsLocalMat S) (Matrix.ext fun _ _ => ite_eq_right h)).mpr
+        (isLocalMat_zero S)
+  · refine Matrix.ext_of_mulVec_single fun x' => funext fun p => ?_
+    refine (cellHom_mulVec l _ _ p).trans (Eq.trans ?_ (Cell.op_mulVec _ _ _ p).symm)
+    rw [sum_eq_single (p.1 l) (fun b _ hb => sum_eq_zero fun y _ => ?_) (by simp)]
+    · refine sum_congr rfl fun y _ => ?_
+      simp [cellBlock, qubitCell]
+    · simp [cellBlock, hb.symm]
+
+/-- The product of operators at two cells, in terms of the blocks of their matrices. -/
+theorem cellHom_mul_mulVec {l l' : L} (hl : l ≠ l')
+    (k k' : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ) (ξ : Cfg L Q → ℂ) (p : Cfg L Q) :
+    ((cellHom l k * cellHom l' k') *ᵥ ξ) p =
+      ∑ b, ∑ b', ∑ y, (cellBlock k (p.1 l) b * cellBlock k' (p.1 l') b') p.2 y *
+        ξ (Function.update (Function.update p.1 l b) l' b', y) := by
+  rw [← mulVec_mulVec, cellHom_mulVec]
+  refine sum_congr rfl fun b _ => ?_
+  simp only [cellHom_mulVec, Function.update_of_ne hl.symm, Matrix.mul_apply, mul_sum, sum_mul,
+    mul_assoc]
+  rw [sum_comm]
+  exact sum_congr rfl fun b' _ => sum_comm
+
+/-- **The operators at different cells and on disjoint sets of qubits commute.** -/
+theorem commute_of_mem_cellAlg {l l' : L} (hl : l ≠ l') {S S' : Finset Q} (hS : Disjoint S S')
+    {A B : Matrix (Cfg L Q) (Cfg L Q) ℂ} (hA : A ∈ cellAlg l S) (hB : B ∈ cellAlg l' S') :
+    Commute A B := by
+  obtain ⟨k, hk, rfl⟩ := hA
+  obtain ⟨k', hk', rfl⟩ := hB
+  refine Matrix.ext_of_mulVec_single fun x' => funext fun p => ?_
+  refine (cellHom_mul_mulVec hl k k' _ p).trans
+    (Eq.trans ?_ (cellHom_mul_mulVec hl.symm k' k _ p).symm)
+  rw [sum_comm]
+  refine sum_congr rfl fun b' _ => sum_congr rfl fun b _ => sum_congr rfl fun y _ => ?_
+  rw [(hk _ _).commute (hk' _ _) hS, Function.update_comm hl]
+
+/-- On the amplitudes with a clear cell an operator on the cell and the qubits applies the blocks of
+its matrix from the clear cell, and writes the outcome into the cell. -/
+theorem cellHom_mulVec_of_clear {l : L} (k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ)
+    {ξ : Cfg L Q → ℂ} (hξ : ∀ p, p.1 l = true → ξ p = 0) :
+    cellHom l k *ᵥ ξ = slotC l (fun b => cellBlock k b false) ξ := by
+  funext p
+  rw [cellHom_mulVec, Fintype.sum_bool,
+    sum_eq_zero fun y _ => by rw [hξ _ (Function.update_self _ _ _), mul_zero], zero_add]
+  rfl
+
+end Cells
+
+section Data
+
+variable {Out : Type} (D : STower.Circuit Out)
+
+/-- **The data of a circuit of the Clifford tower are local**: the operators on the cell and the
+qubits of two locations of one time step commute. -/
+theorem isLocal_cliffordData :
+    ((cliffordData D).withCoup fun _ l => cellAlg l (opSupp (opOf D l))).IsLocal where
+  nodup := D.nodup
+  complete := D.complete
+  op_mem _ l N hN := by
+    have h : Algebra.adjoin ℂ {k | (cliffordData D).IsTerm l k} ≤
+        (cellAlg l (opSupp (opOf D l))).comap (cellHom l) :=
+      Algebra.adjoin_le fun k hk => ⟨k, hk, rfl⟩
+    exact h (hN ())
+  commute _ _ _ hl _ hd _ hA _ hB :=
+    commute_of_mem_cellAlg (L := D.L) (Q := D.Q) hl hd hA hB
+
+end Data
+
+end HamNoise
 
 namespace HamNoise.HamModel
 
 open QHam QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLimit
-  FaultPathExpansion
+  FaultPathExpansion QRead
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
 
@@ -247,71 +348,94 @@ theorem IsRegular.switched (hM : M.IsRegular) (Ξ : Finset (Option I.Loc)) :
       ((intervalIntegrable_iff_integrableOn_Icc_of_le (Nat.cast_nonneg _)).2
         (hM.hSB_integrable a)) Ξ)
 
-/-- If the coupling terms belong to locations of `Ξ` only, switching off the coupling outside `Ξ`
-changes nothing. -/
-theorem regEvolution_eq_evolution {Ξ : Finset (Option I.Loc)} (h : ∀ j a, M.cloc j a ∈ Ξ) :
-    regEvolution M.HS (fun s => matB 1 (M.HB s)) M.hSB M.cloc M.steps Ξ = M.evolution := by
-  simp only [regEvolution, switchOff, h, ite_true]
-  rfl
-
 end Switched
 
 /-! ### The fault runs -/
 
 variable {Out : Type} {D : STower.Circuit Out} {M : HamModel (cliffordData D) H r}
 
-/-- **Closed conditions on the fault-path operators**: let `F Φ` be closed spaces of states that
-increase with `Φ`. If for all terms continuous during each time step the evolution with the coupling
-switched off outside `Ξ` sends the state `Ψ` into `F Ξ`, then for integrable terms the fault-path
-operator of `Φ` sends `Ψ` into `F Φ`. -/
-theorem IsRegular.W_apply_mem (hM : M.IsRegular) {η : ℝ}
-    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) {Ψ : StateSp (Cfg D.L D.Q) H}
-    {F : Finset D.L → Submodule ℂ (StateSp (Cfg D.L D.Q) H)} (hF : Monotone F)
-    (hcl : ∀ Φ, IsClosed (F Φ : Set (StateSp (Cfg D.L D.Q) H)))
-    (h : ∀ (M' : QHam.HamModel D H r) (Ξ : Finset (Option D.L)),
-      switchedEvolution M'.HS M'.HB M'.hSB M'.cloc M'.steps Ξ Ψ ∈ F Ξ.eraseNone) (Φ : Finset D.L) :
-    M.W Φ Ψ ∈ F Φ := by
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · rw [show M.W Φ Ψ = 0 from PiLp.ext fun _ => Subsingleton.elim _ _]
-    exact Submodule.zero_mem _
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  rw [W, regW, _root_.sum_apply]
-  refine (F Φ).sum_mem fun Ξ hΞ => ?_
-  have hsub : Ξ.eraseNone ≤ Φ := fun l hl => by
-    simpa using Finset.mem_powerset.mp hΞ (Finset.mem_eraseNone.mp hl)
-  rw [_root_.smul_apply]
-  refine (F Φ).smul_of_tower_mem _ (hF hsub ((hM.switched Ξ).evolution_mem_of_isClosed (η := η)
-    (fun a s hs => ?_) (S := {U | U Ψ ∈ F Ξ.eraseNone}) ((hcl _).preimage (by fun_prop))
-    fun M' hM' _ _ hc _ => ?_))
-  · change ‖switchOff M.hSB M.cloc Ξ a s‖ ≤ η
-    unfold switchOff
-    split_ifs
-    · exact hη a s hs
-    · rwa [norm_zero]
-  · have hcl : ∀ j a, M'.cloc j a ∈ insert none Ξ := fun j a => by
-      rw [hc]
-      change (if M.cloc j a ∈ Ξ then M.cloc j a else none) ∈ _
-      split_ifs with h
-      · exact mem_insert_of_mem h
-      · exact mem_insert_self _ _
-    have h := h ⟨M', hM'⟩ (insert none Ξ)
-    have e : (insert none Ξ).eraseNone = Ξ.eraseNone := by
-      ext l
-      simp
-    rw [e] at h
-    change M'.evolution Ψ ∈ F Ξ.eraseNone
-    rw [← regEvolution_eq_evolution hcl,
-      regEvolution_eq_switchedEvolution hM'.HS_stepwise hM'.matB_HB_stepwise hM'.hSB_stepwise]
-    exact h
+/-- **The fault-path operator of `Φ`** sends a state of the computer with a clear register and any
+state of the bath to a combination of fault runs of the circuit on `Φ` tensored with bath vectors,
+for integrable terms. -/
+theorem IsRegular.W_tensV_mem_runSpanF (hM : M.IsRegular) (Φ : Finset D.L) {ξ₀ : Cfg D.L D.Q → ℂ}
+    (hξ₀ : ∀ p c, p.1 c = true → ξ₀ p = 0) (h₀ : H) :
+    M.W Φ (tensV ξ₀ h₀) ∈ runSpanF D Φ ξ₀ D.prog := by
+  classical
+  let S : List D.L → Submodule ℂ (Cfg D.L D.Q → ℂ) := fun l => Submodule.span ℂ
+    {ξ | ∃ P P', P ++ P' = D.prog ∧ P'.map Prod.fst = l ∧ ∃ N ∈ Frames D Φ, ξ = runF ξ₀ P N}
+  /- One location: it is enough to apply the operator to the fault runs. -/
+  have hstep : ∀ i l (A : Matrix (Cfg D.L D.Q) (Cfg D.L D.Q) ℂ),
+      (∀ P P' x, P ++ x :: P' = D.prog → x.1 = i → ∀ N ∈ Frames D Φ, ∃ N' ∈ Frames D Φ,
+        A *ᵥ runF ξ₀ P N = runF ξ₀ (P ++ [x]) N') → ∀ ξ ∈ S (i :: l), A *ᵥ ξ ∈ S l := by
+    intro i l A h
+    refine Submodule.span_le (p := (S l).comap A.mulVecLin) |>.2 ?_
+    rintro _ ⟨P, P', hP, hl, N, hN, rfl⟩
+    obtain ⟨x, P', rfl, hx, rfl⟩ := List.map_eq_cons_iff.1 hl
+    obtain ⟨N', hN', e⟩ := h P P' x hP hx N hN
+    exact Submodule.subset_span ⟨P ++ [x], P', by rw [← hP]; simp, rfl, N', hN', e⟩
+  have hclear : ∀ {P P' x}, P ++ x :: P' = D.prog → x.1 ∉ P.map Prod.fst := by
+    intro P P' x hP h
+    have hnd := D.nodup
+    rw [← hP, List.map_append, List.map_cons] at hnd
+    exact (List.nodup_append.1 hnd).2.2 _ h _ List.mem_cons_self rfl
+  have hmem : ∀ {P P' x}, P ++ x :: P' = D.prog → x ∈ D.prog := fun hP => by
+    rw [← hP]
+    simp
+  have h0 : ξ₀ ∈ S (cliffordData D).prog :=
+    Submodule.subset_span ⟨[], D.prog, rfl, rfl, idealM D, idealM_mem_frames D Φ, rfl⟩
+  have key : M.W Φ (tensV ξ₀ h₀) ∈ tensSp H (S []) := by
+    refine hM.W_mem_tensSp_of_le (fun l => qubitAlg_le_cellAlg l _) (isLocal_cliffordData D)
+      (S := S) (fun _ i l _ hi => hstep i l _ ?_) (fun _ i l _ hi A hA => hstep i l A ?_)
+      (tensV_mem_tensSp h0 h₀)
+    · rintro P P' x hP rfl N hN
+      refine ⟨N, hN, ?_⟩
+      have h : M.idealOp x.1 = cellHom x.1 (cellDyson (M.k x.1 ())) := rfl
+      rw [h, cellHom_mulVec_of_clear _ fun p => runF_apply_eq_zero hξ₀ P N (hclear hP) p,
+        runF_snoc, (hN x (hmem hP)).1 hi, ← opOf_eq D (hmem hP)]
+      exact congrArg (fun K => slotC x.1 K _) (funext fun b => Matrix.ext fun u v =>
+        M.k_ideal x.1 () b u v)
+    · rintro P P' x hP rfl N hN
+      obtain ⟨k, hk, rfl⟩ := hA
+      refine ⟨Function.update N x.1 fun b => cellBlock k b false, fun y hy => ?_, ?_⟩
+      · by_cases hyx : y.1 = x.1
+        · refine ⟨fun h => absurd (hyx ▸ hi) h, fun _ b => ?_⟩
+          rw [hyx, Function.update_self, ← opOf_eq' D hy, hyx]
+          exact hk b false
+        · rw [Function.update_of_ne hyx]
+          exact hN y hy
+      · rw [runF_snoc, Function.update_self,
+          runF_congr fun y hy => Function.update_of_ne (fun e : y.1 = x.1 =>
+            hclear hP (e ▸ List.mem_map_of_mem hy)) _ _]
+        exact cellHom_mulVec_of_clear k fun p => runF_apply_eq_zero hξ₀ P N (hclear hP) p
+  rw [runSpanF_eq_tensSp]
+  refine tensSp_mono (Submodule.span_le.2 ?_) key
+  rintro _ ⟨P, P', hP, hl, N, hN, rfl⟩
+  rw [List.map_eq_nil_iff.1 hl, List.append_nil] at hP
+  exact Submodule.subset_span ⟨N, hN, by rw [hP]⟩
 
 /-- **The fault-path operator of `Φ`** sends an initial state to a combination of fault runs of the
 circuit on `Φ` tensored with bath vectors, for integrable terms. -/
-theorem IsRegular.W_mem_runSpan (hM : M.IsRegular) {η : ℝ}
-    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) (Φ : Finset D.L) (h₀ : H) :
-    M.W Φ (initVec D.L D.Q h₀) ∈ runSpanP (H := H) D Φ D.prog :=
-  hM.W_apply_mem hη (F := fun Φ => runSpanP (H := H) D Φ D.prog)
-    (fun _ _ h => runSpan_mono D h _) (isClosed_runSpan D)
-    (fun M' Ξ => M'.switchedEvolution_mem_runSpan Ξ h₀) Φ
+theorem IsRegular.W_mem_runSpan (hM : M.IsRegular) (Φ : Finset D.L) (h₀ : H) :
+    M.W Φ (initVec D.L D.Q h₀) ∈ runSpanP (H := H) D Φ D.prog := by
+  rw [initVec_eq_tensV]
+  refine hM.W_tensV_mem_runSpanF Φ (fun p c hp => ite_eq_right ?_) h₀
+  rintro rfl
+  exact Bool.false_ne_true hp
+
+/-- **The fault-path operator of `Φ`** sends the register `φ` with any state of the bath to a
+combination of fault runs of the circuit on `Φ` tensored with bath vectors, for integrable terms. -/
+theorem IsRegular.W_mem_runSpanF (hM : M.IsRegular) (Φ : Finset D.L) (φ : (D.Q → F2) → ℂ)
+    (h₀ : H) : M.W Φ (vec 0 φ h₀) ∈ runSpanF D Φ (cfgOf φ) D.prog := by
+  rw [vec_eq_tensV]
+  exact hM.W_tensV_mem_runSpanF Φ (fun p c hp => ite_eq_right fun h =>
+    Bool.false_ne_true ((congrFun h c).symm.trans hp)) h₀
+
+/-- **The same for any dynamics of the bath**, for operators `U s` as its evolution by itself,
+whatever its Hamiltonian, and a coupling integrable in its interaction picture. -/
+theorem bathW_mem_runSpanF {U : ℝ → H →L[ℂ] H} (hM : (M.interactionPicture U).IsRegular)
+    (Φ : Finset D.L) (φ : (D.Q → F2) → ℂ) (h₀ : H) :
+    M.bathW U Φ (vec 0 φ h₀) ∈ runSpanF D Φ (cfgOf φ) D.prog :=
+  matB_one_mem_runSpanF (U M.steps) (hM.W_mem_runSpanF Φ φ h₀)
 
 /-- The rate `m η` of a model is nonnegative. -/
 theorem rate_nonneg {I : Interface} {M : HamModel I H r} {η : ℝ} {m : ℕ}
@@ -336,7 +460,7 @@ are locally bounded with the rate `m η`. -/
 theorem IsRegular.isFaultFamily (hM : M.IsRegular) {η : ℝ} {m : ℕ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η)
     (hm : ∀ l, locCount M.cloc M.steps (some l) ≤ m) : IsFaultFamily D (onInit M.W) (m * η) :=
-  ⟨fun Φ h₀ => hM.W_mem_runSpan hη Φ h₀,
+  ⟨fun Φ h₀ => hM.W_mem_runSpan Φ h₀,
     mul_rate hη hm (isLocallyBounded_onInit (hM.isLocallyBounded_W hη))⟩
 
 /-- **The hypotheses of Lemma 15.7 for the noise of Definition 15.2 and any dynamics of the bath**:
@@ -351,7 +475,7 @@ theorem isFaultFamily_bathEvolution {U : ℝ → H →L[ℂ] H} (hU : ∀ s, U s
     IsFaultFamily D (onInit (M.bathW U)) (m * η) := by
   have h : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖(M.interactionPicture U).hSB a s‖ ≤ η :=
     fun a s hs => (norm_interactionPicture_hSB hU a s).trans_le (hη a s hs)
-  exact ⟨fun Φ h₀ => matB_one_mem_runSpan D (U M.steps) (hM.W_mem_runSpan h Φ h₀),
+  exact ⟨fun Φ h₀ => matB_one_mem_runSpanF (U M.steps) (hM.W_mem_runSpan Φ h₀),
     mul_rate hη hm (isLocallyBounded_onInit (isLocallyBounded_bathW hU hM hη))⟩
 
 /-- The total operator of a model on the initial states is its evolution. -/

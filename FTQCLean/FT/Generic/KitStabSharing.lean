@@ -11,8 +11,8 @@ import FTQCLean.FT.RoutedCP.Rates
 /-!
 # Universal computation with several qubits of the program in one register
 
-In `StabKit.threshold_tower_regs_cliffordT` every qubit of the distillation program of a
-Clifford + `T` word is one logical qubit of its own block of the highest level. Here the qubits of
+In `StabKit.threshold_tower_regs_instrument` every qubit of the program is one logical qubit of its
+own block of the highest level. Here the qubits of
 the program are placed at arbitrary logical qubits of blocks of the highest level, `e`, with one
 condition: a block that holds raw magic states holds no other qubit of the program and at most `a`
 raw magic states, of the same factory or of different ones (`Kit.KSpec.Apart`). A fault of a
@@ -31,25 +31,11 @@ from some level on (`StabKit.exists_towPlace`).
 
 * `StabKit.sharedTol_place_wordSpec`: **the distillation program tolerates faults that act on all
   raw magic states of a block.**
-* `StabKit.threshold_tower_shared_cliffordT`, `StabKit.threshold_tower_shared_gateSet`: **Theorem
-  14.7 for the concatenation of a stabilizer code with all its logical qubits at every level**, with
-  several raw magic states in one block and several other qubits of the program in one block.
-* `StabKit.threshold_tower_place_cliffordT`, `StabKit.threshold_tower_place_gateSet`: the case of
-  raw magic states that are alone in their blocks.
 * `StabKit.exists_towPlace`: a placement in which all qubits other than the raw magic states share
   one block.
 
-**Scope restriction (idle qubits of the program):** the gadgets have a wait location on every idle
-physical qubit, but the program of a word `StabKit.wordSpec` lists one location after another and
-has no wait locations between them. This restricts `MemTower.FProg.kindTol_uProg_of_registers`,
-`StabKit.sharedTol_place_wordSpec`, `StabKit.exists_level_tower_of_apart`,
-`StabKit.threshold_tower_shared_cliffordT`, `StabKit.threshold_tower_shared_gateSet`,
-`StabKit.threshold_tower_place_cliffordT` and `StabKit.threshold_tower_place_gateSet`. The placement
-`StabKit.towPlace`, the qubits `MemTower.FProg.progWire` and the threshold `StabKit.shareThreshold`
-carry no such restriction. The program with a wait location on every idle qubit is
-`StabKit.magicSpec` of `FTQCLean.FT.Generic.KitStabMagicHam`.
-`StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps with a wait
-location on every idle qubit, for block-local noise.
+The threshold theorems are in `FTQCLean.FT.Generic.KitStabWaitUniv`, for the program with a wait
+location on every idle block.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Theorems 10.4, 13.3, 14.7 and 15.1, eq. (14.61), Sections 13.3–13.5 and 14.3.
@@ -338,117 +324,6 @@ theorem shareRate_le {a : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ shareThresh
     (δ := a * (c * p)) (by positivity) le_rfl (by simp) (by linarith)
   simp only [pow_zero, mul_one] at h6
   linarith
-
-/-! ### The threshold theorems -/
-
-/-- **Theorem 14.7 with raw magic states that share blocks, for a given rate `y`** (Gottesman,
-Theorems 10.4, 13.3 and 14.7 with Sections 13.3–13.5 and 14.3): the statement of
-`StabKit.threshold_tower_shared_cliffordT` for every rate `y < 1 / 105` with
-`(1 + x) ^ a ≤ 1 + y ^ a`, `x` the rate at the preparations of the raw magic states and `a` the
-number of raw magic states in one block. -/
-theorem exists_level_tower_of_apart (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
-    (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towThreshold S t) {a : ℕ} {y : ℝ} (h0 : 0 ≤ y)
-    (h1 : 105 * y < 1) (ha : (1 + 4 * (6 * wL S t) * p) ^ a ≤ 1 + y ^ a)
-    (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
-      (e : (wordSpec gl r).B ↪ V × Lam S.numLogical L), (wordSpec gl r).Apart e isInj a →
-      ∀ (I : Type) [Fintype I]
-        (ν : AdvNoise (levSeq (towK hk t True) (L + 1) (towPlace (wordSpec gl r) L e)).noisy I),
-        (∀ l, ν.rate l ≤ p) → statDist ν.out (wordLaw gl) ≤ ε := by
-  obtain ⟨r, hr⟩ := ((tendsto_distErr gl.length h0 h1).eventually_le_const (half_pos hε)).exists
-  obtain ⟨L₀, h⟩ := exists_level_mul_le ((wordSpec gl r).n + 2) p (half_pos hε)
-  refine ⟨r, L₀, fun L hL V _ _ e he I _ ν hν => ?_⟩
-  have h2 := statDist_tower_regs_le_of_fragTol hk hd ht (s := towPlace (wordSpec gl r) L e)
-    (sharedTol_place_wordSpec gl r he (by positivity) h0 (by linarith) ha).fragTol hp0 hp le_rfl
-    ν hν
-  exact (h2.trans (add_le_add (h L hL) hr)).trans (add_halves ε).le
-
-/-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level and several raw magic
-states in one block, Clifford + `T` words** (Gottesman, Theorems 10.4, 13.3 and 14.7 with
-Sections 13.3–13.5 and 14.3). Let `S` have `k ≥ 1` logical qubits and distance at least `2 t + 1`,
-`t ≥ 1`, and let `p` be at most `StabKit.shareThreshold S t a`. For every word over `H`, `T`, `T†`
-and `CNOT` and every `ε > 0` there are a number `r` of rounds of distillation and a number of levels
-from which on, for every placement of the qubits of the program at logical qubits of blocks of the
-highest level in which the blocks of the raw magic states hold no other qubit and at most `a` raw
-magic states each, of the same factory or of different ones, the simulation of the program by the
-concatenation of `S` with itself has an outcome distribution within `ε` of the measurement
-distribution of the word on `|0…0⟩`, for noise of rate at most `p` that acts on the blocks of the
-faulty locations and an environment. -/
-theorem threshold_tower_shared_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
-    (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) {a : ℕ} (hp : p ≤ shareThreshold S t a)
-    (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
-      (e : (wordSpec gl r).B ↪ V × Lam S.numLogical L), (wordSpec gl r).Apart e isInj a →
-      ∀ (I : Type) [Fintype I]
-        (ν : AdvNoise (levSeq (towK hk t True) (L + 1) (towPlace (wordSpec gl r) L e)).noisy I),
-        (∀ l, ν.rate l ≤ p) → statDist ν.out (wordLaw gl) ≤ ε := by
-  refine exists_level_tower_of_apart hk hd ht hp0 (hp.trans (min_le_left _ _))
-    (y := 1 / 420) (by norm_num) (by norm_num) ?_ gl hε
-  refine le_trans (pow_le_pow_left₀ (by positivity) (add_le_add le_rfl ?_) a) (shareRate_le hp0 hp)
-  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (by norm_num) (by positivity)) hp0
-
-/-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level and several raw magic
-states in one block, circuits over a finite gate set** (Gottesman, Theorems 10.4, 13.3 and 14.7
-with Sections 13.3–13.5 and 14.3, Section 15.1.1 and Theorem 15.1): the statement of
-`StabKit.threshold_tower_place_gateSet` for the placements and the threshold of
-`StabKit.threshold_tower_shared_cliffordT`. -/
-theorem threshold_tower_shared_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
-    (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) {a : ℕ} (hp : p ≤ shareThreshold S t a)
-    {G : Type} [Finite G] {η : G → Type} [∀ g, Fintype (η g)] [∀ g, DecidableEq (η g)]
-    [∀ g, Nonempty (η g)] (U : ∀ g, Matrix.unitaryGroup (η g → F2) ℂ)
-    (c : List (Σ g, η g ↪ κ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
-      (e : (wordSpec gl r).B ↪ V × Lam S.numLogical L), (wordSpec gl r).Apart e isInj a →
-      ∀ (I : Type) [Fintype I]
-        (ν : AdvNoise (levSeq (towK hk t True) (L + 1) (towPlace (wordSpec gl r) L e)).noisy I),
-        (∀ l, ν.rate l ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε := by
-  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
-  obtain ⟨r, L₀, h⟩ := threshold_tower_shared_cliffordT hk hd ht hp0 hp gl (half_pos hε)
-  exact ⟨gl, r, L₀, fun L hL V _ _ e he I _ ν hν => hgl _ (h L hL V e he I ν hν)⟩
-
-/-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level and several qubits of
-the program in one block, Clifford + `T` words** (Gottesman, Theorems 10.4, 13.3 and 14.7 with
-Sections 13.3–13.5 and 14.3). Let `S` have `k ≥ 1` logical qubits and distance at least `2 t + 1`,
-`t ≥ 1`, and let `p` be at most `StabKit.towThreshold S t`. For every word over `H`, `T`, `T†` and
-`CNOT` and every `ε > 0` there are a number `r` of rounds of distillation and a number of levels
-from which on, for every placement of the qubits of the program at logical qubits of blocks of the
-highest level in which the raw magic states are alone in their blocks, the simulation of the program
-by the concatenation of `S` with itself has an outcome distribution within `ε` of the measurement
-distribution of the word on `|0…0⟩`, for noise of rate at most `p` that acts on the blocks of the
-faulty locations and an environment. -/
-theorem threshold_tower_place_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
-    (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towThreshold S t) (gl : List (RGate κ)) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
-      (e : (wordSpec gl r).B ↪ V × Lam S.numLogical L), (wordSpec gl r).Alone e isInj →
-      ∀ (I : Type) [Fintype I]
-        (ν : AdvNoise (levSeq (towK hk t True) (L + 1) (towPlace (wordSpec gl r) L e)).noisy I),
-        (∀ l, ν.rate l ≤ p) → statDist ν.out (wordLaw gl) ≤ ε := by
-  obtain ⟨r, L₀, h⟩ := exists_level_tower_of_apart hk hd ht hp0 hp (a := 1) (by positivity)
-    (injRate_tower_lt hk ht hp) (by rw [pow_one, pow_one]) gl hε
-  exact ⟨r, L₀, fun L hL V _ _ e he => h L hL V e
-    (he.apart fun i hi => ⟨_, blk_wordSpec_of_isInj gl r hi⟩)⟩
-
-/-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level and several qubits of
-the program in one block, circuits over a finite gate set** (Gottesman, Theorems 10.4, 13.3 and 14.7
-with Sections 13.3–13.5 and 14.3, Section 15.1.1 and Theorem 15.1): under the hypotheses of
-`StabKit.threshold_tower_place_cliffordT`, for every finite family of unitary gates, every circuit
-`c` of gates of the family and every `ε > 0` there are a word over `H`, `T`, `T†` and `CNOT`, a
-number of rounds and a number of levels from which on the simulation of the program of the word has
-an outcome distribution within `ε` of the measurement distribution of `c` on `|0…0⟩`. -/
-theorem threshold_tower_place_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
-    (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towThreshold S t)
-    {G : Type} [Finite G] {η : G → Type} [∀ g, Fintype (η g)] [∀ g, DecidableEq (η g)]
-    [∀ g, Nonempty (η g)] (U : ∀ g, Matrix.unitaryGroup (η g → F2) ℂ)
-    (c : List (Σ g, η g ↪ κ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
-      (e : (wordSpec gl r).B ↪ V × Lam S.numLogical L), (wordSpec gl r).Alone e isInj →
-      ∀ (I : Type) [Fintype I]
-        (ν : AdvNoise (levSeq (towK hk t True) (L + 1) (towPlace (wordSpec gl r) L e)).noisy I),
-        (∀ l, ν.rate l ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε := by
-  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
-  obtain ⟨r, L₀, h⟩ := threshold_tower_place_cliffordT hk hd ht hp0 hp gl (half_pos hε)
-  exact ⟨gl, r, L₀, fun L hL V _ _ e he I _ ν hν => hgl _ (h L hL V e he I ν hν)⟩
 
 end StabKit
 

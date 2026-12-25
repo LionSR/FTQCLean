@@ -115,7 +115,7 @@ theorem ecProg_subset_blockProg (hP : (P.map Prod.fst).Nodup) {i : ℕ} (hi : i 
   exact hy
 
 /-- The sites of the EC gadget of a link. -/
-theorem mem_ecProg_fst (k : Lnk P) (e : Fin 156) :
+theorem mem_ecProg_fst (k : Lnk P) (e : Fin 142) :
     DagExRec.Site.ec k e ∈ (ecProg P β zf k).map Prod.fst := by
   rw [ecProg_fst]
   exact List.mem_map_of_mem (List.mem_finRange e)
@@ -127,7 +127,7 @@ theorem mem_gadProg_fst (j : L) (g : Fin (gadLen (P.lookup j))) :
   exact List.mem_map_of_mem (List.mem_finRange g)
 
 /-- A site of an EC gadget is no site of a gadget. -/
-theorem ec_notMem_gadProg (k : Lnk P) (e : Fin 156) (j : L) :
+theorem ec_notMem_gadProg (k : Lnk P) (e : Fin 142) (j : L) :
     DagExRec.Site.ec k e ∉ (gadProg P β zf j).map Prod.fst := by
   rw [gadProg_fst]
   simp [DagExRec.Site.ec, DagExRec.Site.gad]
@@ -174,7 +174,7 @@ theorem record_verSite (x : AInst C.prog) (c : Fin 7) (ψ : Site C.prog → CSST
     have hv : verLoc h + c < 100 := by omega
     have hb : ∀ c' : Fin 7, sBasis C.prog C.basis zf (verSite (Sum.inl (k, h)) c') = h :=
       fun c' => by
-        have hv' : verLoc h + c' < 156 := by
+        have hv' : verLoc h + c' < 142 := by
           have := c'.isLt
           omega
         rw [verSite_ec, sBasis_ecSiteN C.prog C.basis zf k hv']
@@ -207,7 +207,7 @@ theorem record_verSite (x : AInst C.prog) (c : Fin 7) (ψ : Site C.prog → CSST
     -- the gadget: its first `100` locations
     have hnd : ((ecProg C.prog C.basis zf k).map Prod.fst).Nodup := by
       rw [ecProg_fst]
-      exact (List.nodup_finRange 156).map fun _ _ e => by
+      exact (List.nodup_finRange 142).map fun _ _ e => by
         simpa [DagExRec.Site.ec] using e
     have hS : S ∈ ((ecProg C.prog C.basis zf k).take 100).map Prod.fst := by
       rw [ecProg_take]
@@ -232,8 +232,8 @@ theorem record_verSite (x : AInst C.prog) (c : Fin 7) (ψ : Site C.prog → CSST
       have hae : a = verLoc h + c := by
         have := congrArg (fun s : Site C.prog => match s with
           | Sum.inl (_, e) => e.val | Sum.inr _ => 0) hS'
-        simpa [ecSiteN, DagExRec.Site.ec, Nat.mod_eq_of_lt (show a < 156 by omega),
-          Nat.mod_eq_of_lt (show verLoc h + (c : ℕ) < 156 by omega)] using this
+        simpa [ecSiteN, DagExRec.Site.ec, Nat.mod_eq_of_lt (show a < 142 by omega),
+          Nat.mod_eq_of_lt (show verLoc h + (c : ℕ) < 142 by omega)] using this
       rw [inside_place, all_eq_const (Op.qubits_ne_nil _)
         fun n hn => ecAncBlk_op C.prog (zf k) k h ha hn]
       have he : ecAncN (verLoc h + c) = some h := by

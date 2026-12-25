@@ -255,50 +255,18 @@ theorem LvlT.ideal_padded : X.padded.Ws.circuit.ideal = X.Ws.circuit.ideal := by
 
 /-- **The cost of the fault paths that change the outcome distribution**, with the waits at the
 end. -/
-theorem LvlT.cohClose_padded {τ : Out → ℝ} {ρ : Fin (X.padded.n + 2) → ℝ} (hρ : ∀ l, 0 ≤ ρ l)
-    {κ : ℝ} (h : CohClose X.Ws.noisy τ (fun j => ρ (X.padEmb j)) κ) :
-    CohClose X.padded.Ws.noisy τ ρ ((∏ l ∈ X.pads, (1 + ρ l)) * (1 + κ) - 1) := by
-  classical
-  obtain ⟨G, hG, hτ, hc⟩ := h
-  have hG1 := hc.comap X.padEmb
-  have hdis : ((univ : Finset Bool) : Set Bool).PairwiseDisjoint
-      fun b => if b then X.pads else univ.map X.padEmb := by
-    have h0 : Disjoint X.pads (univ.map X.padEmb) := by
-      refine disjoint_left.2 fun l hl hl' => ?_
-      obtain ⟨j, -, rfl⟩ := mem_map.1 hl'
-      exact (mem_filter.1 hl).2 j.isLt
-    intro b _ b' _ hb
-    cases b <;> cases b'
-    · exact absurd rfl hb
-    · exact h0.symm
-    · exact h0
-    · exact absurd rfl hb
-  have h1 := hasRepW_one_sub_prod (ρ := ρ) (univ : Finset Bool)
-    (Cs := fun b => if b then X.pads else univ.map X.padEmb)
-    (Gs := fun b Φ => if b then (if ∃ l ∈ X.pads, l ∈ Φ then 1 else 0)
-      else G (Φ.preimage X.padEmb X.padEmb.injective.injOn))
-    (κs := fun b => if b then ∏ l ∈ X.pads, (1 + ρ l) - 1 else κ)
-    (fun b _ => by
-      cases b
-      · exact hG1
-      · simp only [↓reduceIte]
-        convert hasRepW_exists hρ X.pads) hdis hρ
-  refine ⟨_, fun Φ => ?_, fun {Φ} r hΦ => ?_, h1.mono (subset_univ _) (le_of_eq ?_)⟩
-  · rw [Fintype.prod_bool]
-    simp only [ite_true, Bool.false_eq_true, ite_false]
-    rcases hG (Φ.preimage X.padEmb X.padEmb.injective.injOn) with h2 | h2 <;> rw [h2] <;>
-      split_ifs <;> simp
-  · rw [Fintype.prod_bool] at hΦ
-    simp only [ite_true, Bool.false_eq_true, ite_false] at hΦ
-    split_ifs at hΦ with h2
-    · simp at hΦ
-    · obtain ⟨r₀, h3⟩ := X.exists_real_padded r fun l hl hl' => h2 ⟨l, hl, hl'⟩
-      rw [← h3]
-      refine hτ r₀ ?_
-      linarith
-  · rw [Fintype.prod_bool]
-    simp only [ite_true, Bool.false_eq_true, ite_false]
-    ring
+theorem LvlT.cohClose_padded {I : Finset (Fin (X.n + 2))} {τ : Out → ℝ}
+    {ρ : Fin (X.padded.n + 2) → ℝ} (hρ : ∀ l, 0 ≤ ρ l) {κ : ℝ}
+    (h : CohClose X.Ws.noisy I τ (fun j => ρ (X.padEmb j)) κ) :
+    CohClose X.padded.Ws.noisy (I.map X.padEmb) τ ρ
+      ((∏ l ∈ X.pads, (1 + ρ l)) * (1 + κ) - 1) := by
+  have hn : ∀ j, X.padEmb j ∉ X.pads := fun j hj => by
+    have h1 : ¬j.val < X.n + 2 := (mem_filter.1 hj).2
+    exact h1 j.isLt
+  refine h.of_embedding X.padEmb hn (fun r hr => X.exists_real_padded r hr) (fun l hl => ?_)
+    (fun j hj => (mem_map' X.padEmb).1 hj) hρ
+  obtain ⟨j, -, rfl⟩ := mem_map.1 hl
+  exact hn j
 
 end MFGad
 

@@ -38,8 +38,8 @@ the outcome distributions of the runs of the circuit on its own input (`QSpec.ex
 * `QSpec.noisyJoint_realizedAlong`: the class is block-local noise of the loaded circuit.
 * `QSpec.noisyJoint_realizedIn`, `QSpec.exists_advNoise_joint`: noise on the class is noise on
   the circuit, with the same fault paths and rates.
-* `QSpec.exists_real_withInput`, `QSpec.exists_advNoise_withInput`: the same for the runs on a
-  pure input, the environment being in a product state with the register.
+* `QSpec.exists_real_withInput`: the same for the runs on a pure input, the environment being in a
+  product state with the register.
 -/
 
 open Finset Matrix
@@ -264,17 +264,6 @@ theorem QSpec.exists_advNoise_joint_of_withInput {A : QSpec Q n Out} (h : A.Rese
     (ν : AdvNoise ((A.withInput ψ hψ).circuit.noisyViewAny (A.withInput ψ hψ).layout.blk) I) :
     ∃ ν' : AdvNoise (A.noisyJoint h) I, ν'.out = ν.out ∧ ν'.rate = ν.rate :=
   (QSpec.withInput_realizedIn_noisyJoint h ψ hψ).exists_advNoise ν
-
-/-- **Adversarial noise does not depend on the input of a circuit that resets first**: noise on
-the circuit run on the pure input `ψ` has the outcome distribution of noise with the same rates
-on the circuit run on its own input. -/
-theorem QSpec.exists_advNoise_withInput {A : QSpec Q n Out} (h : A.ResetFirst)
-    (ψ : (Q → F2) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) {I : Type} [Fintype I]
-    (ν : AdvNoise ((A.withInput ψ hψ).circuit.noisyViewAny (A.withInput ψ hψ).layout.blk) I) :
-    ∃ ν' : AdvNoise (A.circuit.noisyViewAny A.layout.blk) I,
-      ν'.out = ν.out ∧ ν'.rate = ν.rate :=
-  ((QSpec.withInput_realizedIn_noisyJoint h ψ hψ).trans
-    (QSpec.noisyJoint_realizedIn h)).exists_advNoise ν
 
 end MemTower
 

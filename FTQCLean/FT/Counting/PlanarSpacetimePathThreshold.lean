@@ -31,9 +31,9 @@ decoder fails; such a polygon crosses every column, so it has at least `L` links
 the threshold `10 √m < 1` of the toric code (`p, q < 0.0101`) with a different prefactor, as
 stated in DKLP §5.3 ("the boundary has no effect" on the exponential rate).
 
-**Scope restriction (decoding graph defined directly):** the decoding graph and the syndrome are
-defined here from the geometry of DKLP Fig. 4 (sites, links and rough boundaries), not derived
-from a hypergraph-product presentation; the decoder is any minimum-cost decoder for this graph.
+The decoding graph and the syndrome are defined here from the geometry of DKLP Fig. 4 (sites, links
+and rough boundaries), not derived from a hypergraph-product presentation; the decoder is any
+minimum-cost decoder for this graph.
 -/
 
 open Finset LabelledCycles

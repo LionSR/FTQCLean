@@ -23,11 +23,15 @@ that reach them are arbitrary, and the number of rounds and the level do not dep
   alphabet; `SteaneKit.steane_threshold_shared_cliffordT`: for the Steane kit and `p ≤ 1 / 525000`.
 * `StabKit.threshold_regs_shared_cliffordT`, `StabKit.threshold_regs_shared_gateSet`: with all
   logical qubits of a stabilizer code above the tower of a code with one logical qubit.
-* `StabKit.statDist_tower_regs_shared_le`, `StabKit.threshold_tower_regs_shared_cliffordT`,
-  `StabKit.threshold_tower_regs_shared_gateSet`: with all logical qubits of a stabilizer code at
-  every level, below `StabKit.towThreshold`.
+* `StabKit.statDist_tower_regs_shared_le`, `StabKit.statDist_tower_regs_shared_le_of_sharedTol`,
+  `StabKit.threshold_tower_regs_shared_cliffordT`, `StabKit.threshold_tower_regs_shared_gateSet`:
+  with all logical qubits of a stabilizer code at every level, below `StabKit.towThreshold`.
 
-**Scope restriction (the environments of error correction):** Theorems 14.6 and 14.7 are printed for
+Circuits in time steps, whose operations are chosen by the records and which have a wait location on
+every idle qubit, are treated in `FTQCLean.FT.Generic.KitStabAdaptive`. A word is run one gate after
+another here.
+
+**Correction (the environments of error correction):** Theorems 14.6 and 14.7 are printed for
 one environment shared by all the locations, gadgets of error correction included. Lemma 14.5 then
 fails (`FTQCLean.FT.ExRec.Env146Order`).
 
@@ -120,9 +124,9 @@ variable {κ : Type} [Fintype κ] [DecidableEq κ] {ι ι' : Type} [Fintype ι] 
 /-! ### One level of registers -/
 
 /-- **Theorem 14.7 for all logical qubits of a stabilizer code with a shared environment,
-Clifford + `T` words** (Gottesman, Theorems 10.4, 13.3 and 14.7 with Definition 14.1 and
-Sections 13.3–13.5): under the hypotheses of `StabKit.threshold_regs_stabCode_cliffordT` and for the
-same rates, for noise whose locations in no gadget of error correction share one environment. -/
+Clifford + `T` words** (Gottesman, Theorems 10.4, 13.3 and 14.7 with Definition 14.1 and Sections
+13.3–13.5): under the hypotheses of `StabKit.threshold_regs_stabCode_instrument` and for the same
+rates, for noise whose locations in no gadget of error correction share one environment. -/
 theorem threshold_regs_shared_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     (hk' : S'.numLogical = 1) (ht : 1 ≤ t') (hd' : S'.DistGE (2 * t' + 1)) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < (stabTable hk' hd' True).univThreshold t' (1 / 105)) (j₀ : Fin S.numLogical)
@@ -142,7 +146,7 @@ theorem threshold_regs_shared_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (
 /-- **Theorem 14.7 for all logical qubits of a stabilizer code with a shared environment, circuits
 over a finite gate set** (Gottesman, Theorems 10.4, 13.3 and 14.7 with Definition 14.1,
 Sections 13.3–13.5, Section 15.1.1 and Theorem 15.1): under the hypotheses of
-`StabKit.threshold_regs_stabCode_gateSet` and for the same rates, for noise whose locations in no
+`StabKit.threshold_regs_stabCode_instrument` and for the same rates, for noise whose locations in no
 gadget of error correction share one environment. -/
 theorem threshold_regs_shared_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     (hk' : S'.numLogical = 1) (ht : 1 ≤ t') (hd' : S'.DistGE (2 * t' + 1)) {p : ℝ} (hp0 : 0 ≤ p)
@@ -176,9 +180,23 @@ theorem statDist_tower_regs_shared_le {Out : Type} [Fintype Out] [DecidableEq Ou
   statDist_elevSeq_le_of_isFT (towK_isFT hk hd hu) ht (one_le_size S t) (one_le_growth hk)
     (recSize_towK_le_real hk t u) hp0 hp e ν hν
 
+/-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level, with the magic state
+and a shared environment** (Gottesman, Theorem 14.7 with Definition 14.1 and Section 13.5): the
+bound of `StabKit.statDist_tower_regs_le_of_fragTol` for a circuit with environment blocks that
+tolerates faults of the preparations of the magic state with one shared environment. -/
+theorem statDist_tower_regs_shared_le_of_sharedTol {Out : Type} [Fintype Out] [DecidableEq Out]
+    (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) {u : Prop} {L : ℕ}
+    {e : ESpec (towA S.numLogical u L) Out} {p x η : ℝ} {τ : Out → ℝ}
+    (hs : e.spec.SharedTol (towInj S.numLogical u L) x η τ) (hp0 : 0 ≤ p)
+    (hp : p ≤ towThreshold S t) (hx : 4 * (6 * wL S t) * p ≤ x) {I : Type} [Fintype I]
+    (ν : AdvNoise (elevSeq (towK hk t u) L e).noisy I) (hν : ∀ l, ν.rate l ≤ p) :
+    statDist ν.out τ ≤ ((e.spec.n + 2 : ℕ) : ℝ) * (p / 2 ^ L) + η :=
+  statDist_elevSeq_le (towK_isFTF hk hd u) (towK_fragLocal hk t u) ht (one_le_size S t)
+    (one_le_growth hk) (recSize_towK_le_real hk t u) hp0 hp hs hx ν hν
+
 /-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level and a shared
 environment, Clifford + `T` words** (Gottesman, Theorems 10.4, 13.3 and 14.7 with Definition 14.1
-and Sections 13.3–13.5 and 14.3): under the hypotheses of `StabKit.threshold_tower_regs_cliffordT`
+and Sections 13.3–13.5 and 14.3): under the hypotheses of `StabKit.threshold_tower_regs_instrument`
 and for the same rates `p ≤ StabKit.towThreshold S t`, for noise whose locations in no gadget of
 error correction of any level share one environment. -/
 theorem threshold_tower_regs_shared_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
@@ -195,8 +213,7 @@ theorem threshold_tower_regs_shared_cliffordT (hk : 0 < S.numLogical) (hd : S.Di
   have h1 : (towSpec (wordSpec gl r) L j₀).SharedTol (towInj S.numLogical True (L + 1)) _ (ε / 2)
     (wordLaw gl) := hr.toReg j₀
   rw [← he] at h1
-  have h2 := statDist_elevSeq_le (towK_isFTF hk hd True) (towK_fragLocal hk t True) ht
-    (one_le_size S t) (one_le_growth hk) (recSize_towK_le_real hk t True) hp0 hp h1 le_rfl ν hν
+  have h2 := statDist_tower_regs_shared_le_of_sharedTol hk hd ht h1 hp0 hp le_rfl ν hν
   have hn : e.spec.n = (wordSpec gl r).n := congrArg KSpec.n he
   rw [hn] at h2
   exact (h2.trans (add_le_add (h L hL) le_rfl)).trans (add_halves ε).le
@@ -204,7 +221,7 @@ theorem threshold_tower_regs_shared_cliffordT (hk : 0 < S.numLogical) (hd : S.Di
 /-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level and a shared
 environment, circuits over a finite gate set** (Gottesman, Theorems 10.4, 13.3 and 14.7 with
 Definition 14.1, Sections 13.3–13.5 and 14.3, Section 15.1.1 and Theorem 15.1): under the hypotheses
-of `StabKit.threshold_tower_regs_gateSet` and for the same rates, for noise whose locations in no
+of `StabKit.threshold_tower_regs_instrument` and for the same rates, for noise whose locations in no
 gadget of error correction of any level share one environment. -/
 theorem threshold_tower_regs_shared_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towThreshold S t)

@@ -43,8 +43,8 @@ This file formalizes that subsystem code.
 
 Distance balancing of the subsystem code is in `BalancedProductSubsystemBalancing.lean`.
 
-**Scope restriction (odd lift):** as in the source (lines 329–330, "with `ℓ` odd"), the
-order `|H|` of the lift is odd for the logical count; the distance statements need no parity
+As in the source (lines 329–330, "with `ℓ` odd"), the order `|H|` of the lift is odd for the
+logical count; the distance statements need no parity
 hypothesis.
 -/
 

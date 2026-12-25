@@ -18,8 +18,7 @@ preparations by `QSpec.rectsOKAt_prep`, the `Z`- and `X`-measurements by `QSpec.
 and `QSpec.rectsOKAt_measX`. This removes the hypothesis on the good rectangles from the
 multi-level threshold of `FTQCLean.FT.ExRec.HilbertMemoryRectsMeas`.
 
-**Scope restriction (Steane code, Clifford circuits with measurement, block-local CP faults):**
-every statement of this file is about the Steane code (`t = 1`) and the circuits of `QSpec`:
+Every statement of this file is about the Steane code (`t = 1`) and the circuits of `QSpec`:
 preparations of `|0⟩`, Hadamards, `CNOT`s, `Z`- and `X`-measurements, and Pauli operators and
 phase gates `diag(1, i^c)` controlled by any function of the classical memory, without
 magic-state injections (`QSpec.NoInj`: one fault in the unprotected encoder of an injection
@@ -27,19 +26,16 @@ already changes the outcome, so no `T` gate); faults are block-local
 CP maps with persistent environments on every qubit, which may depend on the classical memory
 through the selected gate; the classical memory is noiseless (Definition 10.1 item 5); the level
 `l` of the tower starts in the `l`-fold encoded input state of the compiler, not in a physically
-prepared product state; all locations share one fault rate `p`. Theorem 10.4 of the book is
-stated for universal circuits of the basic model.
+prepared product state; all locations share one fault rate `p`. These are steps for the family
+of Theorem 10.4, which for universal circuits of the basic model is `CRec.threshold_instrument`;
+Theorem 14.1 for general codes and gadgets is `HilbertMB.BlockCode.mbSim_correct`.
 
 ## Main results
 
 * `QSpec.rectsOK`: Theorem 14.1 for every location of the compiler.
-* `QSpec.out_eq_ideal_of_badSet_eq_empty`: Theorem 14.2, a compiled circuit without bad
-  locations has the ideal outcome distribution.
 * `QSpec.levelReduces`: Lemma 14.5 and Theorem 14.6, eq. (14.49), one level.
 * `toleratesRate_towerSpec`, `statDist_le_towerSpec`: Theorem 10.4 and Theorem 14.7,
   eq. (14.57), for the tower of Steane compilations.
-* `towerSpec_succ_le`, `exists_level_statDist_le_and_card_le_towerSpec`: Theorem 10.4 with its
-  overhead, accuracy `ε` with `O(T polylog(T/ε))` locations.
 * `toleratesRate_feedTower`: the instance with a measurement controlling a Pauli.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -76,23 +72,6 @@ theorem rectsOK (hA : A.NoInj) : A.RectsOK := by
   | pauli _ _ => exact fun h _ => h.elim
   | phase _ _ => exact fun h _ => h.elim
 
-/-- **Theorem 14.2 for the Steane compiler** (Gottesman, Theorem 14.2, `t = 1`, block-local CP
-faults, without magic-state injections (`NoInj`)): a realization of the compiled circuit whose
-faults leave no location bad has the ideal outcome distribution of the circuit. -/
-theorem out_eq_ideal_of_badSet_eq_empty [Nonempty Q] [DecidableEq Out] (hA : A.NoInj)
-    {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (A.nc + 2))}
-    (r : A.compile.circuit.ViewLocalRealization A.compile.blk Eb F') (hF : A.badSet F' = ∅) :
-    r.toViewRealization.out = A.circuit.ideal := by
-  classical
-  obtain ⟨f⟩ := DepthOne.nonempty_of_trace_eq_one r.toViewRealization.env_trace
-  obtain ⟨q₀⟩ := ‹Nonempty Q›
-  obtain ⟨r0, h0⟩ := A.exists_sim (A.rectsOK hA) ((0, fun _ => f (q₀, dq 0)) : EM Eb) r
-  rw [← h0]
-  revert r0
-  rw [hF]
-  let _ : Fintype (Sb Eb) := instFintypeProd _ _
-  exact fun r0 _ => r0.toViewRealization.out_eq_ideal_of_empty
-
 /-- **One level of the threshold for the Steane compiler** (Gottesman, Lemma 14.5 and
 Theorem 14.6, eq. (14.49), `t = 1`, block-local CP faults seeing the selected gate, without
 magic-state injections (`NoInj`)): noise of rate
@@ -116,12 +95,6 @@ theorem nc_add_two_le : A.nc + 2 ≤ 459 * (n + 2) := by
 end QSpec
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
-
-/-- **Each level of the tower multiplies the number of locations by at most `459`**, the length
-of the longest segment of the compiler. -/
-theorem towerSpec_succ_le (A : QSpec Q n Out) (k : ℕ) :
-    (towerSpec A (k + 1)).1 + 2 ≤ 459 * ((towerSpec A k).1 + 2) :=
-  (towerSpec A k).2.nc_add_two_le
 
 variable [Fintype Out] [DecidableEq Out]
 
@@ -149,31 +122,6 @@ theorem statDist_le_towerSpec [Nonempty Q] (A : QSpec Q n Out) (hA : A.NoInj) {I
       (p / thresholdRate ((1363).choose 2) 1) ^ ((1 + 1) ^ l)) :=
   statDist_le_towerSpec_of A (fun k => (towerSpec A k).2.rectsOK (noInj_towerSpec hA k)) hp0 hp
     l ν hν
-
-/-- **Theorem 10.4 with its overhead for the tower of Steane compilations** (Gottesman,
-Theorem 10.4, `t = 1`, block-local CP faults, without magic-state injections (`NoInj`)): below
-the rate `1 / C(1363, 2)`, accuracy `ε` is reached at a level `l` with at most
-`459 · max(1, log(T / (C ε)) / log(1 / (C p)))^(log₂ 459) · T` locations, `T = n + 2` the number
-of locations of `A` and `C = C(1363, 2)`: `O(T polylog(T/ε))`. -/
-theorem exists_level_statDist_le_and_card_le_towerSpec [Nonempty Q] (A : QSpec Q n Out)
-    (hA : A.NoInj) (I : Type) [Fintype I] {p : ℝ} (hp0 : 0 < p)
-    (hp : p < 1 / ((1363).choose 2 : ℝ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ l : ℕ,
-      (∀ ν : AdvNoise ((towerSpec A l).2.circuit.noisyViewAny (towerSpec A l).2.layout.blk) I,
-        (∀ L, ν.rate L ≤ p) → statDist ν.out A.circuit.ideal ≤ ε) ∧
-      (((towerSpec A l).1 + 2 : ℕ) : ℝ) ≤ 459 *
-        max 1 (Real.log ((n + 2 : ℕ) / ((1363).choose 2 * ε)) /
-          Real.log (1 / ((1363).choose 2 * p))) ^ Real.logb 2 459 * (n + 2 : ℕ) := by
-  have hc : (0 : ℝ) < (1363).choose 2 := Nat.cast_pos.2 (Nat.choose_pos (by norm_num))
-  obtain ⟨l, hl, hcard⟩ := exists_level_statDist_le_and_card_le
-    (Loc := fun k => Fin ((towerSpec A k).1 + 2))
-    (fun k => (towerSpec A k).2.circuit.noisyViewAny (towerSpec A k).2.layout.blk)
-    hc hp0 hp (fun k q hq _ => (towerSpec A k).2.levelReduces (noInj_towerSpec hA k) I hq)
-    (B := 459) (by norm_num) (fun k => by
-      simp only [Fintype.card_fin]
-      exact towerSpec_succ_le A k) hε
-  simp only [Fintype.card_fin] at hcard
-  exact ⟨l, hl, hcard⟩
 
 /-- **The instance with measurement and feed-forward**: the tower of compilations of the
 measurement-controlled Pauli `feedQ` tolerates every rate below `thresholdRate (C(1363, 2)) 1`

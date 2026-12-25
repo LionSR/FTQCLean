@@ -34,11 +34,13 @@ selected gate, block-local on the qubits of the location, and multiplied by an a
 depending on the other cells (phase errors on the classical data, which the book notes are
 harmless). Outside the fault path the family is the ideal location.
 
-**Scope restriction (relative to Section 15.3.1):** the classical processing is not made fault
-tolerant. A cell is acted on at its own location only and is otherwise a control: it carries no
-wait location, a controlled gate does not flip its controls, and one controlled gate computes
-an arbitrary function of all cells. The book replaces the classical processing by bounded gates
-on repetition-encoded bits that fail like any other gate.
+In this model the classical processing is not made fault tolerant. A cell is acted on at its own
+location only and is otherwise a control: it carries no wait location, a controlled gate does not
+flip its controls, and one controlled gate computes an arbitrary function of all cells. The book
+replaces the classical processing by bounded gates on repetition-encoded bits that fail like any
+other gate; that is the measurement-free threshold `MeasKit.threshold_gateSet`
+(`FTQCLean.FT.MFGeneral.MeasToMF`) and `MFKit.threshold_adaptive`
+(`FTQCLean.FT.MFGeneral.KitAdaptive`).
 
 ## Main definitions
 
@@ -285,8 +287,8 @@ location, their environments and the cell `j` only, and are multiplied by the ph
 the other cells. Outside `F` the location is ideal: the measurement-free form of the selected
 instrument times operators on the environment.
 
-**Scope restriction:** a cell is touched by its own location only (apart from phases); the
-faults of a controlled gate depend on the cells through the selected gate only.
+A cell is touched by its own location only (apart from phases); the faults of a controlled gate
+depend on the cells through the selected gate only.
 
 This is a structure of its own, not a case of the realizations of the coherent form of the circuit
 in `CMCircuit.ViewRealization`: the distributions it gives are among those of the shared noise

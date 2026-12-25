@@ -31,10 +31,10 @@ the syndrome registers, and the outcome it reports is `o`.
 * `HilbertMB.MemTower.QSpec.rectsOKAt_measZ`, `HilbertMB.MemTower.QSpec.rectsOKAt_measX`
   (**Theorem 14.1 for the measurement locations of the compiler**).
 
-**Scope restriction (Theorem 14.1, measurement exRec):** the Steane code with `t = 1`, the
-measurement gadget of `QSpec.compile` (transversal measurement, Hamming decoding in the noiseless
-classical memory, verified re-preparation of `|0̄⟩` and `X̄^o`, then the EC gadget), block-local
-CP faults seeing the selected gate; Theorem 14.1 is stated for general codes and gadgets.
+The exRec is that of the Steane code with `t = 1`: the measurement gadget of `QSpec.compile`
+(transversal measurement, Hamming decoding in the noiseless classical memory, verified
+re-preparation of `|0̄⟩` and `X̄^o`, then the EC gadget), block-local CP faults seeing the selected
+gate. Theorem 14.1 for general codes and gadgets is `HilbertMB.BlockCode.mbSim_correct`.
 -/
 
 open Finset Matrix
@@ -459,9 +459,7 @@ eq. (14.4); Definition 14.8, eq. (14.23); Section 12.3): for every realization o
 circuit with block-local CP faults seeing the selected gate, every Kraus operator of the decoded
 rectangle of a good `Z`-measurement location of the block `q` acts on the inputs passing the
 leading-EC filter as the projector `|o⟩⟨o|` on the logical qubit of `q` times a syndrome
-operator, `o` the outcome the rectangle reports.
-
-**Scope restriction (Theorem 14.1, measurement exRec):** as the module docstring. -/
+operator, `o` the outcome the rectangle reports. -/
 theorem rectsOKAt_measZ (j : Fin (n + 2)) (hk : ∃ q, A.kind j = .measZ q) : A.RectsOKAt j := by
   obtain ⟨q, hq⟩ := hk
   have hlen := A.len_meas (Or.inl hq)
@@ -484,9 +482,7 @@ set_option synthInstance.maxSize 256 in
 eq. (14.4); Definition 14.8, eq. (14.23); Section 12.3): as `rectsOKAt_measZ`, every Kraus
 operator of the decoded rectangle of a good `X`-measurement location of the block `q` acts on the
 inputs passing the leading-EC filter as `|o⟩⟨o| H` on the logical qubit of `q` times a syndrome
-operator, `o` the outcome the rectangle reports.
-
-**Scope restriction (Theorem 14.1, measurement exRec):** as the module docstring. -/
+operator, `o` the outcome the rectangle reports. -/
 theorem rectsOKAt_measX (j : Fin (n + 2)) (hk : ∃ q, A.kind j = .measX q) : A.RectsOKAt j := by
   obtain ⟨q, hq⟩ := hk
   have hlen := A.len_meas (Or.inr hq)

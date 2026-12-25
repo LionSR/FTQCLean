@@ -16,7 +16,7 @@ shape, condition by condition, and that a circuit without choices has it, if eve
 with a preparation and ends with a measurement, after which it is not used.
 
 The reasons are those of AGP's circuits. A verified ancilla is chosen after all its attempts, its
-attempts are then left alone, and the block that it fills passes through a wait and its switch
+attempts are then left alone, and the block that it fills passes through its switch, a wait,
 before it is used. A block of an ancilla begins with its encoder and ends with its measurement. An
 encoded choice of `D` is made after the last site of a block of `FT(D)`; the encoded placeholder
 of an attempt is a wait gadget, without EC gadget since its qubit is not used again.

@@ -32,9 +32,10 @@ measurement distribution on `|0…0⟩` is the outcome law of the circuit
 (`mLaw_eq_gateSetLaw`), so the threshold theorem for unitary circuits followed by
 measurements applies to it.
 
-**Scope restriction:** the gates and their classical controls come from a finite family, each
-gate reading finitely many record slots; the classical computation between an outcome and the
-gates it controls is the dependence of `V g b` on `b`.
+The gates and their classical controls come from a finite family, each gate reading finitely many
+record slots; the classical computation between an outcome and the gates it controls is the
+dependence of `V g b` on `b`. Theorem 10.4 for every finite family of instruments chosen by the
+records is `CRec.threshold_instrument` (`FTQCLean.FT.Universal.CrInstrumentFinal`).
 
 ## Main definitions
 

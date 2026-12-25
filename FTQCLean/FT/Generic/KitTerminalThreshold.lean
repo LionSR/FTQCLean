@@ -39,9 +39,10 @@ operators, which are linear in the input, and a fact for a Hamiltonian model
   unitary circuits with a terminal measurement by gadgets**, for any fault-tolerant kit, any input
   state and any mixed state of the bath.
 
-**Scope restriction (noiseless encoding of the input):** as in `Kit.exists_level_statDist`, the
-input state of the circuit is arbitrary and is encoded without noise; preparations of qubits
-belong to it.
+As in `Kit.exists_level_statDist`, the input state of the circuit is arbitrary and is encoded
+without noise; preparations of qubits belong to it. Theorem 15.5 with the input prepared by gadgets
+with noise, for every stabilizer code, intermediate measurements and gates controlled by their
+outcomes, is `StabKit.threshold_hamiltonian_prep_meas` (`FTQCLean.FT.Generic.KitStabPrepMeasure`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Definition 15.2 (p. 308), Theorem 15.5 (p. 309), Lemmas 15.6 and 15.7,

@@ -26,7 +26,8 @@ has such a schedule.
 
 * `Kit.Prog.IsSched`, `Kit.Prog.IsFull`: valid schedules; schedules without idle systems.
 * `Kit.KSpec.InTimeSteps`: a circuit in time steps with a wait location on every idle system;
-  `Kit.KSpec.InTimeStepsCut`: with a position between two time steps.
+  `Kit.KSpec.InTimeStepsCut`: with a position between two time steps; `Kit.KSpec.InStepsCut`: in a
+  given number of time steps.
 * `Kit.InTimeSteps`: a gadget table whose gadgets run in time steps with every system in a location.
 
 ## Main statements
@@ -86,6 +87,37 @@ def KSpec.InTimeStepsCut (s : KSpec A Out) (k : ℕ) : Prop :=
 theorem KSpec.InTimeStepsCut.inTimeSteps {s : KSpec A Out} {k : ℕ} (h : s.InTimeStepsCut k) :
     s.InTimeSteps :=
   h.imp fun _ ⟨_, h1, h2, _⟩ => ⟨h1, h2⟩
+
+/-- **A circuit in at most `D` time steps with the position `k` between two time steps** (Gottesman,
+Definition 10.1), with a wait location on every idle system. -/
+def KSpec.InStepsCut (s : KSpec A Out) (k D : ℕ) : Prop :=
+  ∃ (τ : Fin (s.n + 2) → ℕ) (c : ℕ), s.circ.prog.IsSched id τ ∧ s.circ.prog.IsFull τ ∧
+    (∀ i, i.val < k ↔ τ i < c) ∧ ∀ i, τ i < D
+
+theorem KSpec.InStepsCut.inTimeStepsCut {s : KSpec A Out} {k D : ℕ} (h : s.InStepsCut k D) :
+    s.InTimeStepsCut k :=
+  h.imp fun _ => Exists.imp fun _ ⟨h1, h2, h3, _⟩ => ⟨h1, h2, h3⟩
+
+theorem KSpec.InStepsCut.mono {s : KSpec A Out} {k D D' : ℕ} (h : s.InStepsCut k D) (hD : D ≤ D') :
+    s.InStepsCut k D' :=
+  h.imp fun _ => Exists.imp fun _ ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, h3, fun i => (h4 i).trans_le hD⟩
+
+/-- **The number of locations is at most the number of systems times the number of time steps**
+(Gottesman, Section 14.3), as the locations of one step act on different systems. -/
+theorem KSpec.InStepsCut.card_le {s : KSpec A Out} {k D : ℕ} (h : s.InStepsCut k D)
+    (har : ∀ σ, 0 < A.ar σ) : s.n + 2 ≤ Fintype.card s.B * D := by
+  obtain ⟨τ, c, h1, -, -, h4⟩ := h
+  have hf : Function.Injective fun i : Fin (s.n + 2) =>
+      ((s.circ.prog.pos i ⟨0, har _⟩, ⟨τ i, h4 i⟩) : s.B × Fin D) := by
+    intro i j hij
+    by_contra hne
+    wlog hlt : i < j generalizing i j
+    · exact this hij.symm (Ne.symm hne) (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hne))
+    have h5 := (h1 i j hlt (le_of_eq (congrArg (fun x => x.2.val) hij.symm))).1
+    rw [image_id, image_id] at h5
+    exact disjoint_left.1 h5 (mem_map_of_mem _ (mem_univ ⟨0, har _⟩))
+      (mem_map.2 ⟨⟨0, har _⟩, mem_univ _, (congrArg Prod.fst hij).symm⟩)
+  simpa using Fintype.card_le_of_injective _ hf
 
 variable {Lb' : Type} [Fintype Lb'] [DecidableEq Lb'] {A' : Alphabet Lb'} {W Sc Rb : Type}
   [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
@@ -376,13 +408,20 @@ theorem exists_ec_step (hc : ∀ c : W, ∀ q < D, ∃ i, te i = q ∧ id c ∈ 
 
 /-- **The compiled circuit of a circuit in time steps runs in time steps**, wait locations
 included (Gottesman, Definitions 10.1, 10.6). The gadgets of a time step of the circuit and the
-error corrections after them take `T` time steps. -/
+error corrections after them take `T` time steps, at most twice the number of locations of the error
+correction. -/
 theorem InTimeSteps.compile (hK : K.InTimeSteps id) {τ : Fin (n + 2) → ℕ}
     (hs : C.prog.IsSched id τ) (hf : C.prog.IsFull τ) :
     ∃ τ' T, (K.compile C).prog.IsSched id τ' ∧ (K.compile C).prog.IsFull τ' ∧
-      0 < T ∧ ∀ x, τ' x / T = τ (K.csrc C (K.locE C x)) := by
+      (0 < T ∧ (Nonempty W → T ≤ 2 * (K.ne + 2))) ∧
+        ∀ x, τ' x / T = τ (K.csrc C (K.locE C x)) := by
   obtain ⟨D, te, tg, ⟨he1, he2, he3⟩, hg⟩ := hK
   have hD : 0 < D := (Nat.zero_le _).trans_lt (he1 0)
+  have hD' : Nonempty W → 2 * D ≤ 2 * (K.ne + 2) := fun ⟨w⟩ => Nat.mul_le_mul_left 2 <| by
+    have h : range D ⊆ univ.image te := fun q hq =>
+      let ⟨i, hi, _⟩ := he3 w q (mem_range.1 hq)
+      mem_image.2 ⟨i, mem_univ _, hi⟩
+    simpa using (card_le_card h).trans card_image_le
   have hph : ∀ l, K.cphase C D te tg l < 2 * D := by
     rintro (⟨j, i⟩ | ⟨k, i⟩)
     · exact ((hg _).1 i).trans_le (by omega)
@@ -396,7 +435,7 @@ theorem InTimeSteps.compile (hK : K.InTimeSteps id) {τ : Fin (n + 2) → ℕ}
     rw [Nat.succ_mul] at this
     omega
   refine ⟨fun x => τ (K.csrc C (K.locE C x)) * (2 * D) + K.cphase C D te tg (K.locE C x), 2 * D,
-    fun x y hxy hle => ?_, fun x y z hx hy hxy => ?_, by omega, fun x => by
+    fun x y hxy hle => ?_, fun x y z hx hy hxy => ?_, ⟨by omega, hD'⟩, fun x => by
       dsimp only
       rw [Nat.mul_comm _ (2 * D), Nat.mul_add_div (by omega), Nat.div_eq_of_lt (hph _),
         Nat.add_zero]⟩

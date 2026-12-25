@@ -11,18 +11,20 @@ import FTQCLean.FT.ExRec.HilbertMemoryInjRect
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 14.3 (Lemma 14.5,
 Theorem 14.6, eq. (14.49)) and Theorem 10.4, with Section 13.5 for the injections.
 
-Noise of rate `p` on level `l` of the tower of a circuit with injections is simulated on the
-circuit itself by noise whose rate is doubly exponentially small in `l` at the ordinary
-locations and at most `43 p` at the injections.
+One level of the tower of a circuit with injections: the compiled circuit, with the encoder
+locations of the injections as its fragile locations, and the counts of the fragile locations of
+each location of the circuit.
 
-**Scope restriction:** Steane code, `t = 1`, the memory model of the Clifford chain
-(block-local CP faults seeing the selected gate, noiseless classical memory), and
-`C(1363, 2) p ≤ 1 / 2`.
+The statements are for the Steane code with `t = 1` in the memory model of the Clifford chain
+(block-local CP faults seeing the selected gate, noiseless classical memory), below
+`C(1363, 2) p ≤ 1 / 2`: steps for the family of Theorem 10.4, which is `CRec.threshold_instrument`.
+Theorem 14.6 for general codes is `HilbertMB.BlockCode.FTSpec.ftSim_exists_reduced_noise_minMal`.
 
 ## Main declarations
 
 * `HilbertMB.MemTower.QSpec.exists_simI`, `cmLevelF`: one level with fragile encoder locations.
-* `HilbertMB.MemTower.exists_advNoise_towerSpec`: the two rates along the tower.
+* `card_fragPre_inj_le`, `card_fragPre_ord_le`: at most one injection and at most `20` other
+  locations among the fragile locations of a location.
 -/
 
 open Finset Matrix
@@ -237,28 +239,6 @@ end QSpec
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} [Fintype Out]
   [DecidableEq Out]
-
-/-- **Theorem 10.4 for the tower of Steane compilations with injections, level reduction.**
-Noise of rate `p` on level `l` is simulated on the circuit `A` by noise of rate
-`(C p) ^ (2 ^ l) / C` at the ordinary locations and `43 p` at the injections,
-`C = C(1363, 2)`. -/
-theorem exists_advNoise_towerSpec [Nonempty Q] (A : QSpec Q n Out) {I : Type} [Fintype I]
-    {p : ℝ} (hp0 : 0 ≤ p) (hp : ((1363).choose 2 : ℝ) * p ≤ 1 / 2) (l : ℕ)
-    (ν : AdvNoise ((towerSpec A l).2.circuit.noisyViewAny (towerSpec A l).2.layout.blk) I)
-    (hν : ∀ L, ν.rate L ≤ p) :
-    ∃ ν₀ : AdvNoise (A.circuit.noisyViewAny A.layout.blk) I, ν₀.out = ν.out ∧
-      ∀ L, ν₀.rate L ≤ if A.injKind L = true then 43 * p
-        else 1 / ((1363).choose 2 : ℝ) * (((1363).choose 2 : ℝ) * p) ^ 2 ^ l := by
-  obtain ⟨ν₀, h1, h2⟩ := exists_advNoise_zero_cmTowerF (Lb := fun _ => F2)
-    (Le := fun _ => Fin 226) (Lg := fun _ => Fin 459)
-    (fun k => (towerSpec A k).2.circuit) (fun k => (towerSpec A k).2.layout)
-    (fun k => (towerSpec A k).2.cmLevelF) (fun k => (towerSpec A k).2.injKind)
-    (fun k _ => (towerSpec A k).2.cmLevelF_frag_eq_empty)
-    (fun k _ _ => (towerSpec A k).2.cmLevelF_ord) (N := 20)
-    (fun k => (towerSpec A k).2.card_fragPre_inj_le)
-    (fun k => (towerSpec A k).2.card_fragPre_ord_le) (by norm_num)
-    (card_exRec_towerSpec_le A) hp0 hp l ν hν
-  exact ⟨ν₀, h1, fun L => (h2 L).trans_eq (if_congr Iff.rfl (by norm_num) rfl)⟩
 
 end MemTower
 

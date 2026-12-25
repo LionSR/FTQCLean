@@ -190,7 +190,7 @@ theorem decAp_wait {q : C.Q} (hop : op = .wait q) :
   rw [hout, hin]
   simp only [trGad]
   rw [← hO0, ← hI0, show nIn (CSSTower.Op.wait q) + 0 = 1 from rfl, ← hE1]
-  rw [show exSpec (C.basis j) (CSSTower.Op.wait q) = restSSpec from rfl, fails_restSSpec] at hF
+  rw [show exSpec (C.basis j) (CSSTower.Op.wait q) = restSpec from rfl, fails_restSpec] at hF
   exact dec_rest (hsyn.trans (congrArg CSSTower.syn hE0.symm)) hF
 
 /-- **A correct preparation exRec decodes its output to `0`** in the picture of its preparation. -/
@@ -207,8 +207,8 @@ theorem decAp_prep {q : C.Q} (hop : op = .prep q) (hp : p = ownPic (C.basis j)) 
   rw [hout]
   simp only [trGad, hq, Function.update_self]
   rw [← hO0, show nIn (CSSTower.Op.prep q) + 0 = 0 from rfl, ← hE0]
-  rw [show exSpec (C.basis j) (CSSTower.Op.prep q) = prepSSpec (C.basis j) from rfl,
-    fails_prepSSpec] at hF
+  rw [show exSpec (C.basis j) (CSSTower.Op.prep q) = prepSpec (C.basis j) from rfl,
+    fails_prepSpec] at hF
   exact dec_prep fun h => hF ⟨hp, h⟩
 
 /-- **A correct measurement exRec decodes its record to its input** in the picture of its
@@ -230,8 +230,8 @@ theorem decRp_meas {q : C.Q} (hop : op = .meas q) (hp : p = ownPic (C.basis j)) 
   rw [reg_track_eq hi hji p ((ft C (fun _ => true)).record ψ ω), hin]
   simp only [trGad, hb, Bool.false_eq_true, ↓reduceIte, Function.update_self]
   rw [← hI0, ← hM q rfl hb]
-  rw [show exSpec (C.basis j) (CSSTower.Op.meas q) = measSSpec (C.basis j) from rfl,
-    fails_measSSpec] at hF
+  rw [show exSpec (C.basis j) (CSSTower.Op.meas q) = measSpec (C.basis j) from rfl,
+    fails_measSpec] at hF
   exact dec_meas (hsyn.trans (congrArg CSSTower.syn hE0.symm)) fun h => hF ⟨hp, h⟩
 
 /-- **A correct `CNOT` exRec** decodes, in the picture `p`, the output of the block whose logical

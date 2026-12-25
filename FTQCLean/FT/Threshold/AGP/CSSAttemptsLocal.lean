@@ -10,7 +10,7 @@ import FTQCLean.FT.Threshold.CSSLiftRun
 # The attempts of AGP's gadgets, checked on their local locations
 
 An attempt at a verified ancilla prepares its blocks from scratch. In the attempts of the EC
-gadget (its local locations `0–99`, `AGP.ecS`) and of the preparation gadget (`0–49`,
+gadget (its local locations `0–99`, `AGP.ec`) and of the preparation gadget (`0–49`,
 `OneBlock.prepGadget`) no qubit is read before a location of the attempt prepares it, and after
 the attempts the gadget does not read the verifier blocks. These facts are decided on the local
 locations (`AGP.deadOKL`) and hold for the gadget placed on any blocks (`AGP.deadOK_place`), in the
@@ -143,7 +143,7 @@ namespace Compile
 /-- **The ancilla of a local location of the EC gadget**, by its number: the `|0̄⟩` ancilla
 (`false`) at the locations `0–35`, `72–78` and `86–92` (its encoder, that of its verifier, the
 `CNOT`s into the verifier and the measurement of the verifier), the `|+̄⟩` ancilla (`true`) at
-`36–71`, `79–85` and `93–99`, none at the others (`AGP.ecS`). -/
+`36–71`, `79–85` and `93–99`, none at the others (`AGP.ec`). -/
 def ecAncN (n : ℕ) : Option Bool :=
   if n < 36 then some false else if n < 72 then some true
   else if n < 79 then some false else if n < 86 then some true
@@ -151,17 +151,17 @@ def ecAncN (n : ℕ) : Option Bool :=
 
 /-- The locations `0–99` of the EC gadget: the attempts of its two ancillas. -/
 def ecSegA (z : Bool) : List Op :=
-  (ecS 0 0 z).take 100
+  (ec 0 0 z).take 100
 
-/-- The locations `100–155` of the EC gadget: after the attempts. -/
+/-- The locations `100–141` of the EC gadget: after the attempts. -/
 def ecSegB (z : Bool) : List Op :=
-  (ecS 0 0 z).drop 100
+  (ec 0 0 z).drop 100
 
 /-- The locations `0–49` of the preparation gadget: the attempt of its ancilla. -/
 def prepSegA (b : Bool) : List Op :=
   (prepOps b).take 50
 
-/-- The locations `50–63` of the preparation gadget: after the attempt. -/
+/-- The locations `50–56` of the preparation gadget: after the attempt. -/
 def prepSegB (b : Bool) : List Op :=
   (prepOps b).drop 50
 
@@ -190,7 +190,7 @@ theorem prepSegB_dead (b : Bool) : deadOKL (prepSegB b) ((List.range 7).map (7 +
 its own. -/
 theorem ecInst_dead (z h : Bool) :
     deadOKL (((List.range 100).filter fun a => ecAncN a == some h).map fun a =>
-      (ecS 0 0 z).getD a (.restG 0)) (List.range 42) = true := by
+      (ec 0 0 z).getD a (.restG 0)) (List.range 42) = true := by
   cases z <;> cases h <;> decide +kernel
 
 /-- The ancilla whose blocks hold the local qubit `n` of the EC gadget. -/
@@ -199,7 +199,7 @@ def ecQAnc (n : ℕ) : Option Bool :=
 
 /-- **The attempt of each ancilla of the EC gadget acts on the blocks of that ancilla.** -/
 theorem ecSegA_inst (z : Bool) : ∀ a < 100,
-    ((ecS 0 0 z).getD a (.restG 0)).qubits.all (fun n => ecQAnc n == ecAncN a) = true := by
+    ((ec 0 0 z).getD a (.restG 0)).qubits.all (fun n => ecQAnc n == ecAncN a) = true := by
   cases z <;> decide +kernel
 
 /-- The locations of the attempts of the EC gadget act on qubits below `42`. -/

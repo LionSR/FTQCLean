@@ -21,8 +21,9 @@ it with its semantic minimal malignant sets.
 * `toleratesRate_towerSpec_minMal` (**Theorem 14.7**), `toleratesRate_towerSpec_choose` (with
   all sets of at least two locations of an exRec counted as malignant).
 
-**Scope restriction (`t = 1`, no injection):** Clifford circuits with measurement and
-feed-forward, block-local CP faults seeing the selected gate, noiseless classical memory.
+This is the general Theorem 14.7, `HilbertMB.ConcatProtocol.toleratesRate`, for the Steane compiler
+of Clifford circuits with measurement and feed-forward, block-local CP faults seeing the selected
+gate and a noiseless classical memory.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Theorem 14.1, Lemma 14.5, Theorem 14.7 (eq. (14.61)).
