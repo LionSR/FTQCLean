@@ -308,3 +308,34 @@ on paper (the Kraus span contains no `X` component), not formalized for `n > 1`.
 Not done: the criterion when the ancilla is also noisy, or for approximate correction; whether the
 criterion can be checked efficiently (it is a feasibility question over pairs of eigenspaces, a
 semidefinite program for each pair).
+
+Comparison with metrology. The (⇐) construction is the two-state construction of Zhou, Zhang,
+Preskill and Jiang (*Achieving the Heisenberg limit in quantum metrology using quantum error
+correction*, Nat. Commun. 9, 78 (2018), arXiv:1706.02445): there, when `H` is outside the Lindblad
+span, two states `ρ₀`, `ρ₁` with equal expectations on the span and different expectations of `H`
+are purified onto orthogonal ancilla subspaces to give a correctable code that keeps a signal. Here
+the two states must in addition be supported in eigenspaces of `H`, which is what exact covariance
+needs; a difference of expectations of `H` alone is not enough. (This comparison is from memory of
+that paper, not rechecked against its text.)
+
+### E7 status (Fu–Gottesman, arXiv:2403.04163)
+
+The conjecture is one unnumbered sentence in Section 2: "We conjecture that the unmasked distance is
+tight in the absence of measurement errors." In that paper all Pauli errors occur in round 0 and
+measurements are perfect (Section 4.1); "fault distance" is not defined there.
+
+The authors' later paper with Chakraborty (*Subsystem Spacetime Code*, arXiv:2610.40357, v1) does
+not mention the conjecture, but bears on it. Its error model counts a measurement error as a
+weight-2 Pauli pair `P(t) P(t+1)` across the measurement (Def. 4.2), so it is a model with data
+errors at any time and no separate measurement faults. In it:
+
+* Section 7.1 (planar Floquet code): every ISG has unmasked distance `d_U = 5`, but the spacetime
+  distance is `2`.
+* Appendix B (random 12-qubit code): `d_U = 4` for every ISG, while `Y₁(0) Y₁(2) Z₁(12)` is a
+  weight-3 undetectable logical spacetime error made of data errors only.
+
+So if "absence of measurement errors" allows data errors at intermediate times, the conjecture fails,
+by the authors' own examples (as reported there; not reproduced here). If it means the round-0
+model of 2403.04163, these examples do not apply; that reading was not pursued, since it would need
+the destabilizer-optimization in Def. 22 pinned down first. Per the coordinator's instruction, work
+moved to E5.
