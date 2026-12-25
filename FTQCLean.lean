@@ -2005,3 +2005,4 @@ import FTQCLean.Quantum.Code.RainsCert
 import FTQCLean.FT.Postselection.SlicedBound
 import FTQCLean.FT.Postselection.RepetitionCheck
 import FTQCLean.Quantum.Code.RainsMoreover
+import FTQCLean.FT.Postselection.CheckFrame
