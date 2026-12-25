@@ -1471,7 +1471,11 @@ and none of this has been refereed.
   (classical) baths, absolute-moment domination by a hafnian does give NP's local noise condition,
   with `ε² = 2E` (better than NP's `2eE`), by a per-realization Duhamel bound and
   `haf(A)² ≤ perm(A) ≤ ∏ row sums`; non-commuting baths under domination remain undecided (no
-  counterexample mechanism besides the malicious one, which violates domination).
+  counterexample mechanism besides the malicious one, which violates domination). Refereed
+  (`referee_gaussian_domination.md`): (i) correct; (ii) only for zero-mean components (random
+  displacements are not covered); (iii) the proof is correct, but domination for all tuples
+  makes NP's `E` grow with the circuit, nearly vacuous; it must be assumed only for tuples with
+  two points per location, then modest and new as far as known; (iv) needs independent spins.
 * Not new: the degraded fault distance of magic-state cultivation with real `T` gates
   (Gidney–Shutty–Jones, arXiv:2409.17595). Already published by Chan–Strikis–Sun–Cai,
   arXiv:2609.17706 (Sept. 2026): fault distance 2 (3) for `d = 3` (5) against the `S` proxy's
