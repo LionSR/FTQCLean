@@ -233,6 +233,11 @@ and none of this has been refereed.
      not divisible by 8, this code cannot come from puncturing a doubly-even self-dual code, which
      is consistent with the source's construction missing it. The Golay code attains 23 at distance 7, but that
      exact-minimum statement is not packaged.
+     `TransversalT177.code177`: the source's doubling map (Section II, Theorem II.1), proved in
+     general (`Doubling.isTE_double`), applied along `[[15,1,3]] → [[49,1,5]] → [[95,1,7]] →
+     [[177,1,9]]` with `DoublyEven41.css` as the last self-dual input, gives a `[[177,1,9]]` code on
+     which `T^{⊗177}` acts as logical `T` up to a global phase, smaller than the source's
+     `[[189,1,9]]`; minimality and smaller codes elsewhere in the literature were not checked.
    The refutations are complete, but these conjectures were side remarks of their papers.
 
 12. **Reaction time of logical measurements.** `LocalDecoder.Reaction.reaction_time_theta`: if
