@@ -2,9 +2,20 @@
 
 These scripts count malignant pairs of locations in extended rectangles of
 P. Aliferis, D. Gottesman, J. Preskill, arXiv:quant-ph/0504218v3, Section 8. The gadgets of
-`FTQCLean/FT/Tower/AGP` supply the error correction. Nothing here is a proof: the counts become
-theorems only once they are restated in Lean and checked by `decide +kernel`, as
-`AGP.cnt_listUL` is for the `CNOT`.
+`FTQCLean/FT/Tower/AGP` supply the error correction.
+
+## What is proved and what is computed
+
+| count | status |
+|---|---|
+| `CNOT` rectangle, 37689 | **proved**: `AGP.cnt_listUL` (`decide +kernel`) and `AGP.card_malPairs_le`, with soundness `AGP.support_mem_malPairs` |
+| `CNOT` rectangle of the paper's Figure 13, 35235 | **proved**: `AGP.cnt_listFig` |
+| idle 11219, `H` 11597, `S` 16030 | computed by `#eval` in `OneBlockCounts.lean`; no theorem, no soundness proof |
+| `|A_{π/4}⟩` preparation, 2403 and 2330 | computed by `tcount.py` from words exported by `Export.lean`; no theorem. The circuit is read off the figures of the paper, and the pessimistic rule for `T` is the paper's |
+
+The `#eval` and the Python scripts are not checked by the kernel. A count becomes a theorem once
+it is restated in Lean and proved by `decide +kernel`, as `AGP.cnt_listUL` is for the `CNOT`,
+together with a proof that the test is sound (`AGP.support_mem_malPairs`).
 
 ## One-block rectangles
 
