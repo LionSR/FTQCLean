@@ -12,6 +12,20 @@ and none of this has been refereed.
 
 ## A. Open questions of others, settled completely
 
+0. **The converse of Veitch–Ferrie–Gross–Emerson fails: Wigner negativity does not imply
+   distillability (odd `d ≥ 5`), verified formally.** `BoundMagicQudit.wigner_negative_fidelity_gap`:
+   for every odd `d ≥ 5` there is a single-qudit state with `W(0) = -1/(4d)` such that for every
+   pure target `ψ`, on any number of qudits, that is not an eigenvector of a nontrivial Weyl
+   operator, there is `ε > 0` with fidelity at most `1 − ε` for every output of every stabilizer
+   protocol on any number of copies (Clifford unitaries, ancillas, `Z` measurements with
+   postselection, mixing); explicitly the fidelity is at most `(1 + μ)/2` with
+   `μ = max_{u≠0} |⟨ψ|W_u|ψ⟩| < 1`. For one qudit of prime dimension these targets are all the
+   non-stabilizer states. `BoundMagicQudit.wigner_negative_not_distillable`: the exact version.
+   The counterexample is Yu Luo's (arXiv:2611.41046, unrefereed); the Lean proof is independent and
+   its route differs (no twirl; an explicit fidelity bound instead of compactness). Not proved: `d = 3`
+   (Luo's argument there rests on another preprint); targets on several qudits that are Weyl
+   eigenvectors but not stabilizer states; Luo's reduction of general targets to one qudit.
+
 1. **The time overhead of noisy quantum circuits is logarithmic, and this is tight.**
    `NoisyReads.time_overhead`: computing the parity of `W D` bits with noisy circuits on `O(W)`
    qudits needs depth `Ω(log (W D))` times the noiseless depth `D`.
@@ -648,16 +662,6 @@ and none of this has been refereed.
   half of the conjectured cube, by the Leontovitch–Vaserstein criterion with a suitable basis
   (possibly known); `SimpleAutomaton.forgets_of_monotone`: Gray's monotone case. Open here: the
   half `p11 < p00`, in particular near `p11 = 0`, `p01 = 1`.
-* The converse of Veitch–Ferrie–Gross–Emerson (2012) in odd prime dimension, that every state with
-  negative Wigner function is distillable, is claimed false for `d ≥ 5` by Yu Luo
-  (arXiv:2611.41046, unrefereed). Verified in Lean for exact distillation:
-  `BoundMagicQudit.wigner_negative_not_distillable`, for every odd `d ≥ 5` there is a state with
-  `W(0) = -1/(4d)` from which no stabilizer protocol on any number of copies, with postselection,
-  outputs a positive multiple of a pure state that is not an eigenvector of a nontrivial Weyl
-  operator (the set of outputs of PPT Weyl channels contains the state, is closed under stabilizer
-  operations, and its pure states are Weyl eigenvectors: `Pure.exists_weyl_eigen_of_mem_boundSet`).
-  Not yet proved: fidelity bounded away from 1 (approximate distillation, needs the set closed);
-  Luo's reduction of general targets to one qudit; the case `d = 3`.
 * The extremal self-dual additive `(24, 2^24, 10)` code over GF(4), i.e. `[[24,0,10]]`, open since
   Calderbank–Rains–Shor–Sloane 1996. Exhaustive computer searches in C, nothing in Lean: no
   self-dual additive `(24, 2^24, d ≥ 9)` code has an automorphism of prime order 7, 11 or 23
