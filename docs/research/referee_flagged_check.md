@@ -101,17 +101,24 @@ Neither weakens the statement as written.
 
 ## (3) `wrong_triple`: legitimate, and `q³` is attained
 
-- The terms 22, 235 and 532 are elements of `faults`, decoded by kernel (`fm_S3`):
-  - `Y` on qubit 8 at forward position 0 (mask `x = z = 256`);
-  - `Y` on qubit 11 after the fourth layer (the term with masks `3584`, `2144` at position 13;
-    the decoded single-qubit content is `Y₁₁` before propagation, and the docstring's reading is
-    right);
-  - `Y` on qubit 11 just after the root reset (backward position 0).
+- The terms 22, 235 and 532 are elements of `faults`. `fm_S3` decodes, by kernel, their
+  precomputed *frames* `fm k = (root syndrome bit, final X mask, final Z mask)`. These are not
+  the raw faults:
+  - 22: `(true, x = {8}, z = {5,6,8})`;
+  - 235: `(true, x = {9,10,11}, z = {5,6,11})`;
+  - 532: `(false, x = {9,…,14}, z = {11})`.
+
+  The first two each trigger the root alone; together the syndrome bits cancel. `frame_eq`
+  guarantees that these masks are the frames of the listed faults: by the docstring, `Y₈` before
+  the first layer, `Y₁₁` after the fourth layer, `Y₁₁` after the root reset. The positions
+  follow from the term indices in `faults`, and I did not decode them independently.
 - They are three distinct fault terms of the same model, so they form a set `S` with `c S` of
   order `q³`.
-- `fin_S3`: the root syndrome is 0, there is no `Z` on a partner (`z = vec 256` touches only
-  qubit 8, a data qubit), and no `X` on a flag (`x = 28928`, bits 8 to 14 except 9). So no
-  postselection rejects them. The data frame is `F0`.
+- `fin_S3`: the frames add up (`symp_fin`) to root syndrome `true ⊕ true ⊕ false = 0`,
+  `z = vec 256` (only qubit 8, a
+  data qubit, so no `Z` on a partner) and `x = vec 28928` (qubits 8, 12, 13, 14: data 8, 12, 13
+  and partner 14, which is measured in `X`; no `X` on the
+  flags 4, 9). So no postselection rejects them. The data frame is `F0`.
 - `wrong_triple`: `‖⟨m⊥, out S3⟩‖ = 8`, with `m⊥` a code vector orthogonal to `m̄`
   (`CheckGSJWitness.mperp_mem`, `mperp_orth`), reused from the GSJ witness.
 - `out_empty`: `out ∅ = mag`, so `‖out ∅‖ = ‖m̄‖ = 16`, which the normalization uses.
