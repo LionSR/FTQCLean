@@ -695,33 +695,17 @@ theorem RealizesGate.isGa [Fintype κ] [DecidableEq κ] {S : StabCode ι} {G : G
     · rw [Gadget.decodeKraus_mulVec_eq_zero_of_mem F z hMin hψ ht', Matrix.mulVec_zero,
         Matrix.mulVec_zero, Matrix.mulVec_zero]
       exact Submodule.zero_mem _
-  · have key : ∀ (t' s_out : κ → F2), ∃ b : ℂ, (F.dec t').weight ≤ r →
-        F.decodeKraus z s_out * op * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) =
-          b • U_L := by
-      intro t' s_out
-      by_cases ht' : (F.dec t').weight ≤ r
-      · obtain ⟨φ, hφ, c, hc⟩ := h (F.dec t')
-        have hdec : Decodes S.hat t (G.out (F.dec t').toSymp φ) 0 := by
-          have := hG.gcp r (F.dec t').toSymp 0 φ (Symp.dual S.hat).zero_mem
-            (decodes_of_weight_le ht') (by omega)
-          rwa [hw] at this
-        rw [← GenPauli.toSymp_ofSymp (φ := F2.toPhase) (G.out (F.dec t').toSymp φ)] at hdec
-        obtain ⟨E, c', hE, hPE⟩ := exists_toMatrix_mulVec_eq_of_decodes hdec
-        obtain ⟨c'', hc''⟩ := Gadget.exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd
-          (Pauli.toMatrix_mem_siteErrors hE) s_out
-        have hop : op * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) =
-            (c * c') • (Pauli.toMatrix E * F.encoderMatrix z * U_L) := by
-          refine matrix_eq_of_forall_mulVec fun v => ?_
-          rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-            hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), frameState, hPE _ (hcode' v),
-            hcode, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, smul_smul]
-        refine ⟨(c * c') * c'', fun _ => ?_⟩
-        rw [Matrix.mul_assoc, hop, Matrix.mul_smul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hc'',
-          Matrix.smul_mul, Matrix.one_mul, smul_smul]
-      · exact ⟨0, fun h' => absurd h' ht'⟩
-    choose b hb using key
-    exact Gadget.idealDecodeCorrect_of_blocks F z hMin (fun s_out t' => b t' s_out)
-      fun t' ht' s_out => hb t' s_out ht'
+  · refine Gadget.idealDecodeCorrect_of_blocks F z hMin fun t' ht' s_out => ?_
+    obtain ⟨φ, hφ, c, hc⟩ := h (F.dec t')
+    have hdec : Decodes S.hat t (G.out (F.dec t').toSymp φ) 0 := by
+      have := hG.gcp r (F.dec t').toSymp 0 φ (Symp.dual S.hat).zero_mem
+        (decodes_of_weight_le ht') (by omega)
+      rwa [hw] at this
+    rw [← GenPauli.toSymp_ofSymp (φ := F2.toPhase) (G.out (F.dec t').toSymp φ)] at hdec
+    obtain ⟨E, c', hE, hPE⟩ := exists_toMatrix_mulVec_eq_of_decodes hdec
+    refine Gadget.exists_decodeKraus_mul_eq_smul F z hMin hd hE (a := c * c') (fun v => ?_) s_out
+    rw [← Matrix.mulVec_mulVec, hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), frameState,
+      hPE _ (hcode' v), hcode, smul_smul]
 
 end PauliFrame
 
