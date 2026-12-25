@@ -280,4 +280,20 @@ theorem reducedState_eq_mean {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (f : Loc 
   rw [integral_finsetSum _ fun x' _ => hint x x']
   exact sum_congr rfl fun x' _ => (integral_const_mul _ _).symm
 
+/-- The entries of `T(x) ρ T(x)^*` are integrable functions of the field. -/
+theorem integrable_entry (w : Loc → κ → ℝ) {m n : Type*} [Fintype n]
+    (T : Matrix m n (AddMonoidAlgebra ℂ (Loc → ℝ))) (ρ : Matrix n n ℂ) (y y' : m) :
+    Integrable (fun x => (T.map (toField w x) * ρ * (T.map (toField w x))ᴴ) y y')
+      (Measure.pi ν) := by
+  have hent : (fun x => (T.map (toField w x) * ρ * (T.map (toField w x))ᴴ) y y') = fun z =>
+      ∑ x, ∑ x', ρ x x' * (starRingEnd ℂ (toField w z (T y' x')) * toField w z (T y x)) := by
+    funext z
+    rw [Matrix.mul_apply]
+    simp only [Matrix.mul_apply, conjTranspose_apply, map_apply, sum_mul, Complex.star_def]
+    rw [sum_comm]
+    exact sum_congr rfl fun x _ => sum_congr rfl fun x' _ => by ring
+  rw [hent]
+  exact integrable_finsetSum _ fun x _ => integrable_finsetSum _ fun x' _ =>
+    (integrable_conj_mul (ν := ν) w (T y' x') (T y x)).const_mul (ρ x x')
+
 end WeylDephasing
