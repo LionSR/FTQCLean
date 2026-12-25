@@ -31,7 +31,9 @@ level of concatenation reduces it to the ideal circuit (Lemma 15.7,
 **Scope restriction (circuits with one noiseless run):** as in `Kit.exists_level_statDist`, the
 computation has one noiseless record up to hidden outcomes (`Kit.ACircuit.IsPure`), as a circuit of
 unitary gates with a terminal measurement; the scope of the Hamiltonian model is stated at
-`Kit.ACircuit.HamModel`.
+`Kit.ACircuit.HamModel`. Theorem 15.5 for circuits of instruments chosen by the records, with
+intermediate measurements, is `StabKit.threshold_hamiltonian_instrument`
+(`FTQCLean.FT.Generic.KitStabAdaptInstr`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Definition 15.2 (p. 308), Theorem 15.5 (p. 309), Lemmas 15.6 and 15.7.

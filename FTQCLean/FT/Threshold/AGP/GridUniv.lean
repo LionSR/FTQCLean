@@ -263,7 +263,7 @@ variable {tw : Bool} {x : (C : CSSTower.Circuit Out) × (C.L → Sch)}
 
 /-- **The universal circuit of a scheduled circuit with arriving states**, for bases chosen on
 earlier outcomes and the input `ρ`. -/
-def univ (hc : CSSInput.CausalB (arrC x.1 x.2) bas rk) {ρ : Matrix (x.1.Q → F2) (x.1.Q → F2) ℂ}
+abbrev univ (hc : CSSInput.CausalB (arrC x.1 x.2) bas rk) {ρ : Matrix (x.1.Q → F2) (x.1.Q → F2) ℂ}
     (hρ : MTower.IsDensity ρ) : BS5Tower.UCirc Out where
   C := arrC x.1 x.2
   bas := bas

@@ -217,19 +217,19 @@ universe w
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {t : ℕ}
 
 /-- **A circuit of a level on two lines** (Gottesman, Section 15.2.2, Figure 15.3), with positions
-between several time steps: as `StabKit.exists_ladder`. -/
+between several time steps: as `StabKit.exists_ladder`. The circuit does not depend on the rates. -/
 theorem exists_ladder_cuts {k : ℕ} (hk : 0 < k) {u : Prop} {m : ℕ} {Out : Type}
     (s : KSpec (towA k u m) Out) {N R : ℕ} (x : s.B ↪ Fin N)
     (hR : ∀ i c c', (x (s.circ.prog.pos i c)).val ≤ x (s.circ.prog.pos i c') + R) {ks : List ℕ}
-    {D : ℕ} (hT : s.InStepsCuts ks D) {r : Bool → ℝ} (hr : 0 ≤ r) :
+    {D : ℕ} (hT : s.InStepsCuts ks D) :
     ∃ (s' : KSpec (towA k u m) Out) (x' : s'.B ↪ Fin N × Bool) (ks' : List ℕ),
       (∀ i c c', c ≠ c' →
         GridAdj (ladder (x' (s'.circ.prog.pos i c))) (ladder (x' (s'.circ.prog.pos i c')))) ∧
       s'.InStepsCuts ks' (D * Strip.per R (4 * (R + 1) + 2)) ∧
       s'.circ.FirstIn (towPauli k u m) 0 ∧
       (∀ k' ∈ ks', s'.circ.FirstIn (towPauli k u m) k') ∧
-      s'.CutsSim.{w} ks' (fun j => r (towInj k u m (s'.circ.prog.sh j))) s ks
-        fun j => laneRate (stripSize R) r (towInj k u m (s.circ.prog.sh j)) := by
+      ∀ {r : Bool → ℝ}, 0 ≤ r → s'.CutsSim.{w} ks' (fun j => r (towInj k u m (s'.circ.prog.sh j)))
+        s ks fun j => laneRate (stripSize R) r (towInj k u m (s.circ.prog.sh j)) := by
   obtain ⟨τ, cs, h1, h2, hcs, h3, h4⟩ := hT
   obtain ⟨S', -, rfl, hw, hfr, hadj⟩ := exists_strip (routable_towA k u m) (towA_ar_pos k u m)
     (waits_towA hk u m) s x (fun i b hb b' hb' => by
@@ -238,7 +238,7 @@ theorem exists_ladder_cuts {k : ℕ} (hk : 0 < k) {u : Prop} {m : ℕ} {Out : Ty
       exact hR i a a') h1 h2
   refine ⟨S'.spec, Function.Embedding.refl _, cs.map S'.cut, S'.gridAdj hadj,
     (S'.inStepsCuts hcs).mono (Nat.mul_le_mul_right _ ?_), ?_, fun k' hk' => ?_,
-    S'.cutsSim (towA_ar_pos k u m) (fun z => towInj_of_towPauli (hw z)) hfr hr
+    fun hr => S'.cutsSim (towA_ar_pos k u m) (fun z => towInj_of_towPauli (hw z)) hfr hr
       (h3.imp fun _ _ h => h.2)⟩
   · exact Nat.succ_le_of_lt ((Finset.sup_lt_iff ((Nat.zero_le _).trans_lt (h4 0))).2 fun i _ =>
       h4 i)
@@ -248,9 +248,10 @@ theorem exists_ladder_cuts {k : ℕ} (hk : 0 < k) {u : Prop} {m : ℕ} {Out : Ty
 
 /-- **A circuit of the level `m` on two lines of registers is simulated by a circuit of qubits on
 two lines** (Gottesman, Section 15.2.2, Figure 15.3, with Lemma 15.7), with operators between
-several time steps, for the rates and with the number of locations of `StabKit.exists_twoLines`. -/
+several time steps, for the rates and with the number of locations of `StabKit.exists_twoLines`.
+The circuit of qubits does not depend on the rate `p`. -/
 theorem exists_twoLines_cuts (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t)
-    (u : Prop) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ laneThreshold S t) {Out : Type} :
+    (u : Prop) {Out : Type} :
     ∀ m (s : KSpec (towA S.numLogical u m) Out) {N : ℕ} (x : s.B ↪ Fin N × Bool),
       (∀ i c c', c ≠ c' →
         GridAdj (ladder (x (s.circ.prog.pos i c))) (ladder (x (s.circ.prog.pos i c')))) →
@@ -260,31 +261,35 @@ theorem exists_twoLines_cuts (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
         ∃ (s' : KSpec (alph u fun _ => ()) Out) (ks' : List ℕ) (D' : ℕ), s'.OnTwoLines ∧
           s'.InStepsCuts ks' D' ∧
           s'.n + 2 ≤ 2 * N * (D * ∏ j ∈ range m, laneSize ι * levSize hk t u j) ∧
-          s'.CutsSim.{w} ks' (fun _ => p) s ks fun j => laneSeq (levSize hk t u) t (laneSize ι) p m
+          ∀ {p : ℝ}, 0 ≤ p → p ≤ laneThreshold S t → s'.CutsSim.{w} ks' (fun _ => p) s ks
+            fun j => laneSeq (levSize hk t u) t (laneSize ι) p m
               (towInj S.numLogical u m (s.circ.prog.sh j))
   | 0, s, N, x, hx, ks, D, hT, _, _ => by
     refine ⟨s, ks, D, ⟨fun b => ladder (x b), ladder_injective.comp x.injective,
-      fun b => ladder_snd_lt _, hx⟩, hT, (hT.inStepsCut.card_le ar_pos).trans ?_, .refl s ks _⟩
+      fun b => ladder_snd_lt _, hx⟩, hT, (hT.inStepsCut.card_le ar_pos).trans ?_,
+      fun _ _ => .refl s ks _⟩
     have h := Fintype.card_le_of_embedding x
     rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool, Nat.mul_comm] at h
     rw [range_zero, prod_empty, Nat.mul_one]
     exact Nat.mul_le_mul_right D h
   | m + 1, s, N, x, hx, ks, D, hT, h0, h1 => by
-    have hr := laneSeq_nonneg (N := levSize hk t u) (t := t) (E := laneSize ι) hp0 m
-    obtain ⟨hq, hq'⟩ := laneSeq_small ht (one_le_laneSize (ι := ι)) (one_le_size S t)
-      (one_le_growth hk) (recSize_towK_le_real hk t u) hp0 hp m
     obtain ⟨s₁, x₁, ks₁, hadj, hT₁, hf, hf', hs⟩ := exists_ladder_cuts.{w} hk
       ((towK hk t u m).ftSpec s) (R := 3 * Fintype.card (LA ι)) (blockPos (LA ι) x)
       (fun i c c' => blockPos_le x
         (ftSpec_blocks (P := fun b b' => b = b' ∨ GridAdj (ladder (x b)) (ladder (x b')))
           (fun _ => .inl rfl) (fun i c c' h => .inr (hx i c c' h)) i c c') _ _)
-      (InTimeSteps.ftSpecCuts (towK_inTimeSteps hk t u m) hT) hr
-    obtain ⟨s', ks', D', hs', hT', hn, hsim⟩ := exists_twoLines_cuts hk hd ht u hp0 hp m s₁ x₁ hadj
+      (InTimeSteps.ftSpecCuts (towK_inTimeSteps hk t u m) hT)
+    obtain ⟨s', ks', D', hs', hT', hn, hsim⟩ := exists_twoLines_cuts hk hd ht u m s₁ x₁ hadj
       hT₁ hf hf'
-    refine ⟨s', ks', D', hs', hT', hn.trans ?_, (hsim.trans hs).trans (cutsSim_ftSpec
-      (towK_isFTF hk hd u m) (fun σ _ => succ_le_ng_towK hk t u m σ) (towK_fragLocal hk t u m) ht
-        (towK_idle hk t u m) hT.pairwise h0 (fun k hk => ⟨hT.le k hk, h1 k hk⟩)
-          (laneRate_nonneg _ hr) hq hq')⟩
+    refine ⟨s', ks', D', hs', hT', hn.trans ?_, fun {p} hp0 hp => ?_⟩
+    swap
+    · have hr := laneSeq_nonneg (N := levSize hk t u) (t := t) (E := laneSize ι) hp0 m
+      obtain ⟨hq, hq'⟩ := laneSeq_small ht (one_le_laneSize (ι := ι)) (one_le_size S t)
+        (one_le_growth hk) (recSize_towK_le_real hk t u) hp0 hp m
+      exact ((hsim hp0 hp).trans (hs hr)).trans (cutsSim_ftSpec
+        (towK_isFTF hk hd u m) (fun σ _ => succ_le_ng_towK hk t u m σ) (towK_fragLocal hk t u m)
+          ht (towK_idle hk t u m) hT.pairwise h0 (fun k hk => ⟨hT.le k hk, h1 k hk⟩)
+            (laneRate_nonneg _ hr) hq hq')
     rw [prod_range_succ]
     exact volume_level_le (two_mul_ne_le_levSize hk t u m (s.circ.prog.sh 0)) _ N D _
 

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.LocalCP.ParallelTower
+import FTQCLean.FT.Universal.CrFamily
 import FTQCLean.FT.Universal.CrInstrumentFinal
 
 /-!
@@ -229,42 +230,49 @@ Section 15.2.2 leaves open. The faults are block-local CP maps seeing the select
 of the fault-tolerant circuit, the ancillas used to move a qubit included, with its own environment;
 the class contains the independent stochastic error model of Definitions 10.2 and 10.3.
 
+The family of Theorem 10.4 is fixed before the rate, the circuit and `ε`: the words `ws n` of the
+controlled unitaries come from one sequence (`CRec.exists_cword_family_polyBound`), and the member
+`ftLineC c (ws n) pos h r E e l` is chosen by `n`, the number `r` of rounds of distillation and the
+level `l`.
+
 **Scope restriction** (relative to Section 15.2.2 and Definition 10.1): the ideal circuits are
 adaptive circuits `CRec.ACircuit` (unitary gates chosen by the records, measurements in the `Z`
-basis, no preparation location after the start), and they are local on a line; for an arbitrary
-circuit see `threshold_adaptive_general_layout`. The words `w` of the gates are chosen after the
-circuit and `ε`, not fixed with the family as in Theorem 10.4. -/
+basis, a preparation after the start made by a measurement and a controlled `X`), and they are
+local on a line; for an arbitrary circuit see `threshold_adaptive_general_layout`. -/
 theorem threshold_adaptive_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLayout S R₁ K₁ G₁)
     {Adj : S → S → Prop} {e : ℕ × Bool → S} {a : ℕ} (hE : E.HostsLines Adj e a)
     (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
-    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → (rC K₁ G₁ : ℝ) * p ≤ 1 / 2 →
+    ∃ (ws : ℕ → ∀ k, List (RGate (κ k ⊕ A k))) (Kc : ℝ), 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p →
+      (rC K₁ G₁ : ℝ) * p ≤ 1 / 2 →
       ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
         (c : ACircuit κ A ι R) {pos : ι → ℕ}, Function.Injective pos → ∀ {h : ℕ},
         c.LineLocal pos h → ∀ {ε : ℝ}, 0 < ε →
-          ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ),
-            (ftLineC c w pos h r E e l).spec.IsSched (ftLineC c w pos h r E e l).time ∧
-            (ftLineC c w pos h r E e l).spec.IsFull (ftLineC c w pos h r E e l).time ∧
-            (ftLineC c w pos h r E e l).Placed Adj ∧
-            (∀ {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyLineC c w pos h r E e l) I),
+          ∃ n r l : ℕ,
+            (ftLineC c (ws n) pos h r E e l).spec.IsSched (ftLineC c (ws n) pos h r E e l).time ∧
+            (ftLineC c (ws n) pos h r E e l).spec.IsFull (ftLineC c (ws n) pos h r E e l).time ∧
+            (ftLineC c (ws n) pos h r E e l).Placed Adj ∧
+            (∀ {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyLineC c (ws n) pos h r E e l) I),
               (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-            (((ftLineC c w pos h r E e l).n + 2 : ℕ) : ℝ) ≤
+            (((ftLineC c (ws n) pos h r E e l).n + 2 : ℕ) : ℝ) ≤
               polyBound Kc (a + 32) ((h + 1) ^ 2 * c.size) ε := by
   obtain ⟨K₁, hK₁, h₁⟩ := threshold_aword_layout E hE
-  obtain ⟨K₂, hK₂, h₂⟩ := exists_cword V
+  obtain ⟨K₂, ws, hK₂, h₂⟩ := exists_cword_family_polyBound V
   have hB0 : (0 : ℝ) ≤ (cqB A : ℝ) ^ 3 := by positivity
   obtain ⟨Kc, hK0, hK⟩ := polyBound_comp_exp (a + 28) hK₁ (mul_nonneg hB0 hK₂)
-  refine ⟨Kc, hK0, fun {p} hp0 hp ι R _ _ _ _ _ c pos hpos h hc ε hε => ?_⟩
-  obtain ⟨w, hsz, hw⟩ := h₂ c (half_pos hε)
-  obtain ⟨r, l, hS, hF, hP, herr, hsize⟩ := h₁ hp0 hp (cword c w).get cRd (csched c w)
-    (slotsInj_cword c w) (awSched_csched c w) (pos ∘ cqBase) cqIdx (cqBase_cqIdx_injective hpos)
-    (wordLocal_cword c w hc) (half_pos hε)
+  refine ⟨ws, Kc, hK0, fun {p} hp0 hp ι R _ _ _ _ _ c pos hpos h hc ε hε => ?_⟩
+  obtain ⟨n, hsz, hw⟩ := h₂ c hε
+  obtain ⟨r, l, hS, hF, hP, herr, hsize⟩ := h₁ hp0 hp (cword c (ws n)).get cRd (csched c (ws n))
+    (slotsInj_cword c (ws n)) (awSched_csched c (ws n)) (pos ∘ cqBase) cqIdx
+    (cqBase_cqIdx_injective hpos) (wordLocal_cword c (ws n) hc) (half_pos hε)
   have hT := c.size_pos
-  refine ⟨w, r, l, hS, hF, hP, fun ν hν => ?_,
+  refine ⟨n, r, l, hS, hF, hP, fun ν hν => ?_,
     hsize.trans (hK ((h + 1) ^ 2 * c.size) _ (by positivity) hε ?_)⟩
-  · have h := (statDist_triangle ν.out (awLaw (cword c w).get cRd) (aLaw V c)).trans
-      (add_le_add (herr ν hν) hw)
-    linarith
-  · exact cword_size_le_polyBound c w h hK₂ (half_pos hε) hsz
+  · rcases le_or_gt ε 1 with hε1 | hε1
+    · have h := (statDist_triangle ν.out (awLaw (cword c (ws n)).get cRd) (aLaw V c)).trans
+        (add_le_add (herr ν hν) (hw hε1))
+      linarith
+    · exact (statDist_le_one ν.isProbDist_out (isProbDist_aLaw V c)).trans hε1.le
+  · exact cword_size_le_polyBound c (ws n) h hK₂ (half_pos hε) hsz
 
 /-! ### Arbitrary ideal circuits -/
 
@@ -336,31 +344,31 @@ fault-tolerant circuit has at most `K T' log (2 + T' / ε) ^ (a + 32)` locations
 The code family and the class of noise are those of `threshold_adaptive_layout`, which assume
 nothing beyond Section 15.2.2 and Definitions 10.2 and 10.3.
 
-**Scope restriction:** the ideal circuits are adaptive circuits `CRec.ACircuit` (unitary gates
-chosen by the records, measurements in the `Z` basis, no preparation location after the start); the
-words `w` of the gates are chosen after the circuit and `ε`. -/
+**Scope restriction:** that of `threshold_adaptive_layout` for the ideal circuits, which are
+arbitrary adaptive circuits `CRec.ACircuit`. -/
 theorem threshold_adaptive_general_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLayout S R₁ K₁ G₁)
     {Adj : S → S → Prop} {e : ℕ × Bool → S} {a : ℕ} (hE : E.HostsLines Adj e a)
     (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
-    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → (rC K₁ G₁ : ℝ) * p ≤ 1 / 2 →
+    ∃ (ws : ℕ → ∀ k, List (RGate (κ k ⊕ A k))) (Kc : ℝ), 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p →
+      (rC K₁ G₁ : ℝ) * p ≤ 1 / 2 →
       ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
         (c : ACircuit κ A ι R) {ε : ℝ}, 0 < ε →
-          ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ),
-            (ftSerial c w r E e l).spec.IsSched (ftSerial c w r E e l).time ∧
-            (ftSerial c w r E e l).spec.IsFull (ftSerial c w r E e l).time ∧
-            (ftSerial c w r E e l).Placed Adj ∧
-            (∀ {I : Type} [Fintype I]
-              (ν : AdvNoise (ftNoisyLineC c.serial w (linePos ι) (Fintype.card ι - 1) r E e l) I),
+          ∃ n r l : ℕ,
+            (ftSerial c (ws n) r E e l).spec.IsSched (ftSerial c (ws n) r E e l).time ∧
+            (ftSerial c (ws n) r E e l).spec.IsFull (ftSerial c (ws n) r E e l).time ∧
+            (ftSerial c (ws n) r E e l).Placed Adj ∧
+            (∀ {I : Type} [Fintype I] (ν : AdvNoise
+              (ftNoisyLineC c.serial (ws n) (linePos ι) (Fintype.card ι - 1) r E e l) I),
               (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-            (((ftSerial c w r E e l).n + 2 : ℕ) : ℝ) ≤
+            (((ftSerial c (ws n) r E e l).n + 2 : ℕ) : ℝ) ≤
               polyBound Kc (a + 32) (Fintype.card ι ^ 3 * c.size) ε := by
-  obtain ⟨Kc, hK0, hK⟩ := threshold_adaptive_layout E hE V
+  obtain ⟨ws, Kc, hK0, hK⟩ := threshold_adaptive_layout E hE V
   have hlog : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-  refine ⟨Kc * 2 * (1 + 2 * Real.log 2) ^ (a + 32), by positivity,
+  refine ⟨ws, Kc * 2 * (1 + 2 * Real.log 2) ^ (a + 32), by positivity,
     fun {p} hp0 hp ι R _ _ _ _ _ c ε hε => ?_⟩
-  obtain ⟨w, r, l, hS, hF, hP, herr, hs⟩ :=
+  obtain ⟨n, r, l, hS, hF, hP, herr, hs⟩ :=
     hK hp0 hp c.serial (linePos_injective ι) c.lineLocal_serial hε
-  refine ⟨w, r, l, hS, hF, hP, fun ν hν => aLaw_serial V c ▸ herr ν hν, hs.trans ?_⟩
+  refine ⟨n, r, l, hS, hF, hP, fun ν hν => aLaw_serial V c ▸ herr ν hν, hs.trans ?_⟩
   exact polyBound_le_of_le_mul _ hK0 (by norm_num) (by exact_mod_cast c.size_serial_le) hε
 
 end CRec

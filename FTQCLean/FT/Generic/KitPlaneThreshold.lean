@@ -206,7 +206,9 @@ gate set** (Gottesman, Theorems 10.4 and 14.7, Sections 15.1.1, 15.2.2 and 15.2.
 `Kit.plane_threshold_cliffordT` for every finite family of unitary gates and every circuit `c` of
 gates of the family.
 
-**Scope restriction:** ideal circuits without intermediate measurements. -/
+**Scope restriction:** ideal circuits without intermediate measurements. With intermediate
+measurements and classically controlled gates, for every stabilizer code with one logical qubit, the
+statement is `StabKit.threshold_adversarial_twoLines_size_adaptive`. -/
 theorem plane_threshold_gateSet (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < (planeKitU K).univThreshold t (1 / 105)) {G : Type} [Finite G] {η : G → Type}
     [∀ g, Fintype (η g)] [∀ g, DecidableEq (η g)] [∀ g, Nonempty (η g)]
@@ -242,7 +244,8 @@ concatenation of the code.
 **Scope restriction:** ideal circuits without intermediate measurements; the grid has two
 dimensions. The theorem on two parallel lines (Figure 15.3) is `StabKit.threshold_twoLines_gateSet`
 of `FTQCLean.FT.Generic.KitTwoLines`; the protocol on one line is proved for the code
-`[[25, 1, 5]]`. -/
+`[[25, 1, 5]]`. With intermediate measurements and classically controlled gates, on two lines and on
+the square grid, the statement is `StabKit.threshold_adversarial_twoLines_size_adaptive`. -/
 theorem exists_plane_threshold (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) :
     ∃ p₀ : ℝ, 0 < p₀ ∧ ∀ p, 0 ≤ p → p < p₀ → ∀ {κ : Type} [Fintype κ] [DecidableEq κ] {G : Type}
       [Finite G] {η : G → Type} [∀ g, Fintype (η g)] [∀ g, DecidableEq (η g)]

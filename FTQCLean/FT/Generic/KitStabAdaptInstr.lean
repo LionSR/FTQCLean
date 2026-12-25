@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Generic.KitStabAdaptPolylog
+import FTQCLean.FT.Universal.CrFamily
 import FTQCLean.FT.Universal.CrInstrumentFinal
 import FTQCLean.FT.Universal.LinMeas
 
@@ -137,62 +138,6 @@ end Rank
 end CRec
 
 namespace HilbertMB
-
-namespace MemTower
-
-namespace FProg
-
-/-- **The number of the word for an error**: for `B ≥ 1` there is a `D ≥ 0` such that for every
-`T ≥ 1` and `0 < ε ≤ 1` some `n` has `B T 2 ^ (-n) ≤ ε / 2` and `n + 1 ≤ D log (2 + 2 T / ε)`. -/
-theorem exists_half_pow_le_log {B : ℝ} (hB : 1 ≤ B) :
-    ∃ D : ℝ, 0 ≤ D ∧ ∀ (T : ℕ), 0 < T → ∀ {ε : ℝ}, 0 < ε → ε ≤ 1 → ∃ n : ℕ,
-      B * T * (1 / 2) ^ n ≤ ε / 2 ∧ (n : ℝ) + 1 ≤ D * Real.log (2 + T / (ε / 2)) := by
-  have hl2 := Real.log_two_gt_d9
-  have hlB : 0 ≤ Real.log (2 * B) := Real.log_nonneg (by linarith)
-  refine ⟨4 * Real.log (2 * B) + 8, by positivity, fun T hT ε hε hε1 => ?_⟩
-  have hT1 : (1 : ℝ) ≤ T := by exact_mod_cast hT
-  set X : ℝ := 2 * B * T / ε with hX
-  have hX2 : 2 ≤ X := by
-    rw [hX, le_div_iff₀ hε]
-    nlinarith
-  have hX0 : 0 < X := by linarith
-  have hl20 : 0 < Real.log 2 := by linarith
-  set y : ℝ := Real.log X / Real.log 2 with hy
-  have hlX : 0 ≤ Real.log X := Real.log_nonneg (by linarith)
-  have hy0 : 0 ≤ y := div_nonneg hlX hl20.le
-  refine ⟨⌈y⌉₊, ?_, ?_⟩
-  · have h1 : X ≤ 2 ^ ⌈y⌉₊ := by
-      have hyc : y ≤ ⌈y⌉₊ := Nat.le_ceil y
-      calc X = Real.exp (y * Real.log 2) := by
-            rw [hy, div_mul_cancel₀ _ hl20.ne', Real.exp_log hX0]
-        _ ≤ Real.exp (⌈y⌉₊ * Real.log 2) :=
-            Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right hyc hl20.le)
-        _ = 2 ^ ⌈y⌉₊ := by rw [Real.exp_natCast_mul, Real.exp_log two_pos]
-    have h2 : 2 * B * T ≤ ε * 2 ^ ⌈y⌉₊ := by
-      rw [hX, div_le_iff₀ hε] at h1
-      linarith
-    calc B * T * (1 / 2) ^ ⌈y⌉₊ = 2 * B * T * (1 / 2) ^ ⌈y⌉₊ / 2 := by ring
-      _ ≤ ε * 2 ^ ⌈y⌉₊ * (1 / 2) ^ ⌈y⌉₊ / 2 := by gcongr
-      _ = ε / 2 := by
-          rw [mul_assoc, ← mul_pow]
-          norm_num
-  · set Λ : ℝ := Real.log (2 + T / (ε / 2)) with hΛ
-    have hTε : (0 : ℝ) < T / ε := by positivity
-    have e1 : (T : ℝ) / (ε / 2) = 2 * (T / ε) := by field_simp
-    have hΛ2 : Real.log 2 ≤ Λ := Real.log_le_log two_pos (by rw [e1]; linarith)
-    have hΛT : Real.log (T / ε) ≤ Λ := Real.log_le_log hTε (by rw [e1]; linarith)
-    have eX : Real.log X = Real.log (2 * B) + Real.log (T / ε) := by
-      rw [← Real.log_mul (by positivity) hTε.ne', hX]
-      ring_nf
-    have hyX : y ≤ 2 * Real.log X := by
-      rw [hy, div_le_iff₀ hl20]
-      nlinarith
-    have hc := Nat.ceil_lt_add_one hy0
-    nlinarith
-
-end FProg
-
-end MemTower
 
 open HilbertStrip CMCircuit KitMeas MemEC MemTower FProg Kit CRec CSSTower MTower MInj DistillTower
   CausalLaw QCoh CoherentTower HamNoise MagicRealize

@@ -27,10 +27,10 @@ bounded by a polynomial of the number of lattice sites" (Edmonds). The algorithm
   `n`, `1`, `n`, `2 n` and `1`; a mixed-radix encoding turns it into a decreasing natural number
   below `4 (n + 1)² (2 n + 1)`.
 
-**Scope restriction (cost of one step):** the steps are steps of the relation `Step`, not
-machine operations; the cost of carrying out one step (finding a tight edge, the least weight
-adjustment, a blossom) is not modelled. Each step inspects polynomially many edges and sets, so
-the running time is polynomial in `n` once a cost model is fixed.
+The steps here are steps of the relation `Step`, not machine operations. The running time
+`O(n³)` of Gottesman L16911–16912, with the cost of finding a tight edge, of the least weight
+adjustment and of a blossom counted, is `Edmonds.Blossom.Impl.run_cost_le`
+(`FTQCLean.Binary.BlossomRun`).
 -/
 
 open Finset

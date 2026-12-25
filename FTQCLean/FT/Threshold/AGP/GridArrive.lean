@@ -50,7 +50,7 @@ def unp (d : Option (Fin 4)) : CSSTower.Op Q → CSSTower.Op Q
 
 /-- **The physical circuit of a scheduled circuit with arriving states**: the states are in the
 register from the start, and the preparations at which they arrive are wait locations. -/
-def arrC {Out : Type} (C : CSSTower.Circuit Out) (σ : C.L → Sch) : CSSTower.Circuit Out where
+abbrev arrC {Out : Type} (C : CSSTower.Circuit Out) (σ : C.L → Sch) : CSSTower.Circuit Out where
   Q := C.Q
   L := C.L
   prog := C.prog.map fun x => (x.1, unp (σ x.1).1 x.2)

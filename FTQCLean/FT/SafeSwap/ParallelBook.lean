@@ -53,10 +53,14 @@ word, runs one gate per step (`CRec.layersDisj_singletons`, `CRec.flatten_single
 **Scope restriction** (the statements of this module): the ideal circuit has no intermediate
 measurements, while Definition 10.1 allows a measurement at any step and Theorems 10.4 and 15.5
 cover any circuit. The bound of the bad fault paths by their amplitudes needs one outcome law at
-every record (`QSpec.HasLaw`). With intermediate measurements and classically controlled gates, the
-threshold theorems are `CRec.threshold_adaptive_layout` and `CRec.threshold_adaptive_general_layout`
-for CP faults on the same layouts, with ancilla lanes in place of safe SWAPs, and
-`FProg.threshold_hamiltonian_lin` for Hamiltonian noise without locality.
+every record (`QSpec.HasLaw`). With intermediate measurements and classically controlled gates,
+Theorem 10.4 with gates between neighbours, the family fixed before the rate, the circuit and `ε`,
+is `CRec.threshold_adaptive_layout` and `CRec.threshold_adaptive_general_layout` for CP faults on
+the same layouts, with ancilla lanes in place of safe SWAPs, and
+`StabKit.threshold_adversarial_twoLines_size_adaptive` on two lines and on the square grid for
+every stabilizer code with one logical qubit. Theorem 15.5 for Hamiltonian noise, without
+locality, is `StabKit.threshold_hamiltonian_instrument`; the book states no result for Hamiltonian
+noise with gates between neighbours.
 
 The noise and the protocols are those of the book. The faults are block-local CP maps that see the
 gate selected by the controller, every wire with its own environment; this class contains the

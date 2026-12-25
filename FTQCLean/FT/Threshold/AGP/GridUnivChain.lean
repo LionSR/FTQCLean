@@ -82,20 +82,32 @@ theorem gl_zero (hf : Free x.1.prog x.1.basis (tags x.2) fr)
 
 variable [DecidableEq Out]
 
+/-- **The outcome distribution of level zero with faults** is that of the universal circuit with
+these faults, by the Born rule. -/
+theorem physLaw_gl_zero (hf : Free x.1.prog x.1.basis (tags x.2) fr)
+    (hb : ∀ κ l, fr l = false → bas κ l = x.1.basis l) (F : x.1.L → CSSTower.Fault) (o : Out) :
+    (gl tw fr hc hρ 0).physLaw F o = ∑ r, if x.1.readout r = o then
+      CSSInput.recDistI (CSSInput.rebase (arrC x.1 x.2) (bas r)) ρ F r else 0 := by
+  have key : ∀ lv : BS5Tower.ULevel (univ hc hρ), lv = BS5Tower.ulevel0 (univ hc hρ) →
+      ∀ (F : lv.B.L → CSSTower.Fault) (G : x.1.L → CSSTower.Fault), HEq F G →
+        lv.physLaw F o = ∑ r, if x.1.readout r = o then
+          CSSInput.recDistI (CSSInput.rebase (arrC x.1 x.2) (bas r)) ρ G r else 0 := by
+    rintro _ rfl F G h
+    obtain rfl := eq_of_heq h
+    have hd : ∀ r, (BS5Tower.ulevel0 (univ hc hρ)).dec r = r := fun r =>
+      ((BS5Tower.ULevel.roK_eq_iff (BS5Tower.ugood_level0 (univ hc hρ)) r r).mp rfl).symm
+    unfold BS5Tower.ULevel.physLaw
+    refine sum_congr rfl fun r _ => ?_
+    rw [hd]
+    rfl
+  exact key _ (gl_zero hf hb) F F HEq.rfl
+
 /-- **The ideal outcome distribution of the simulation is that of the universal circuit**, by the
 Born rule. -/
 theorem ideal_gl_zero (hf : Free x.1.prog x.1.basis (tags x.2) fr)
     (hb : ∀ κ l, fr l = false → bas κ l = x.1.basis l) :
-    (gl tw fr hc hρ 0).physLaw 0 = (univ hc hρ).bornLaw := by
-  have h := gl_zero (tw := tw) (hc := hc) (hρ := hρ) hf hb
-  refine (congrArg (fun lv : BS5Tower.ULevel (univ hc hρ) => lv.physLaw 0) h).trans ?_
-  have hd : ∀ r, (BS5Tower.ulevel0 (univ hc hρ)).dec r = r := fun r =>
-    ((BS5Tower.ULevel.roK_eq_iff (BS5Tower.ugood_level0 (univ hc hρ)) r r).mp rfl).symm
-  funext o
-  unfold BS5Tower.ULevel.physLaw BS5Tower.UCirc.bornLaw
-  refine sum_congr rfl fun r _ => ?_
-  rw [hd]
-  rfl
+    (gl tw fr hc hρ 0).physLaw 0 = (univ hc hρ).bornLaw :=
+  funext fun o => physLaw_gl_zero hf hb 0 o
 
 /-! ### The kinds and the number of the locations -/
 
