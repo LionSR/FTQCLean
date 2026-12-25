@@ -78,3 +78,24 @@ Risks, largest first:
 
 Not covered: the other extended rectangles (the same P2–P5 per rectangle once each is a
 diagonal circuit), and (c3) (the output state and the tower).
+
+## Revision after P1–P2
+
+- **P1 was done by deferred measurement, not a register.** In these gadgets no qubit is touched
+  after its measurement. So the run with outcomes m equals the measurement-free run (CZs and
+  faults) followed by the outcome projectors (`DiagCirc.evolveH_eq_projRec`). The record branches
+  are orthogonal (`DiagCirc.sum_nsq_projRec`).
+- **The memory rectangle has no failure event that depends only on the records.** For an
+  arbitrary input, `coherent_mem` gives only this: the decoded outcomes are the common outcomes of
+  *some* ideal record of nonzero amplitude. Typically every value of the decoded outcomes is
+  realised by an ideal record. The set W of wrong records is then empty, and P(W) ≤ κ² would be
+  vacuous. The logical value enters only the output frame, which is part (c3).
+- **The target is the X̄-measurement rectangle.** Its failure event is
+  W_x = {m : majority of the X̄ rounds ≠ x + majority of the rounds of the leading EC}.
+  `coherent_mx` shows that the good part vanishes on W_x.
+- **The (c1) bound uses Good ρ := count ρ ≤ t.** It is applied through the general lemma
+  `BiasedHam.norm_sum_isBad_le`, not through `ExRec.measX`'s own Good. `ExRec.measX`'s Good does
+  not constrain the leading EC's rounds. With Good ρ := count ρ ≤ t, a path that is not bad has no
+  non-dephasing fault and at most t dephasing faults, which is the hypothesis of `coherent_mx`.
+- **P3 is deferred.** Faults diagonal on the ancilla at the |+⟩ preparations and X measurements
+  remain an explicit hypothesis of the final theorem.
