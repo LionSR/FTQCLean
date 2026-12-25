@@ -3,12 +3,9 @@
 Date: 2026-12-25. Paper only, nothing in Lean. This is the positive counterpart of
 `malicious_bath.md` and `referee_malicious_bath.md`.
 
-<<<<<<< HEAD
-=======
 **Refereed** in `referee_gaussian_domination.md`. The fixes asked there are applied: the mixtures of
 §3 have zero-mean components, and the spin bath of §4 has independent spins.
 
->>>>>>> origin/claude/outlook-qldpc-lean
 **Summary.**
 - The statement the task aimed for is **not proved here**: "every Keldysh-ordered multi-point
   function is bounded in absolute value by the hafnian of a kernel `|Δ|` satisfying Ng–Preskill's
@@ -17,11 +14,7 @@ Date: 2026-12-25. Paper only, nothing in Lean. This is the positive counterpart 
   1. through Wick's theorem followed by absolute values, which domination would cover;
   2. through an **exact resummation** of all diagrams that dress a fixed skeleton into hybrid-picture
      operators of norm 1. This is an identity, not a bound, and domination does not give it (§2).
-<<<<<<< HEAD
-- What is proved: a threshold for **mixtures of Gaussian baths** with a uniform Ng–Preskill
-=======
 - What is proved: a threshold for **mixtures of zero-mean Gaussian baths** with a uniform Ng–Preskill
->>>>>>> origin/claude/outlook-qldpc-lean
   parameter (§3). This is elementary.
 - Also: a lemma that static spin baths at infinite temperature are Gaussian-dominated (§4), and a
   precise statement of what remains open (§5).
@@ -105,16 +98,10 @@ malicious bath of `malicious_bath.md` violates (D) by a factor `1/p` at order fo
 
 ## 3. What is proved: mixtures of Gaussian baths
 
-<<<<<<< HEAD
-**Theorem (mixtures).** Let the bath state be a mixture `ρ_B = ∫ dμ(θ) ρ_θ` of Gaussian states
-`ρ_θ` of the field in Ng–Preskill's setting (eqs. (19)–(21); linear coupling). Here `μ` is any
-probability measure, and the means, covariances and squeezing may depend on `θ`. Suppose each
-=======
 **Theorem (mixtures).** Let the bath state be a mixture `ρ_B = ∫ dμ(θ) ρ_θ` of zero-mean
 Gaussian states `ρ_θ` of the field in Ng–Preskill's setting (eqs. (19)–(21); linear coupling; odd
 correlation functions vanish). Here `μ` is any probability measure, and the covariances and
 squeezing may depend on `θ`. The means may not: NP's eq. (66) is proved for zero-mean states. Suppose each
->>>>>>> origin/claude/outlook-qldpc-lean
 `ρ_θ` satisfies Ng–Preskill's condition uniformly:
 `E(θ) = max_Loc ∫_{1,Loc} ∫_{2,All} |Δ̄_θ(1,2)| ≤ E` for all `θ`.
 
@@ -131,17 +118,10 @@ holds with the same `ε` as for a single Gaussian bath.
   by eq. (66) for each `θ`. ∎
 
 **What this covers.**
-<<<<<<< HEAD
-- Non-Gaussian bath states that are classical mixtures of Gaussians: random displacements with
-  any law, random temperatures, random squeezing. A random displacement of a Gaussian state, for
-  example, produces a classical field with an arbitrary, non-Gaussian distribution added to the
-  quantum noise.
-=======
 - Non-Gaussian bath states that are classical mixtures of zero-mean Gaussians: random
   temperatures, random squeezing. **Not covered:** random displacements. A displaced component
   has nonzero one-point functions, a coherent c-number field, and NP's eq. (66) is not proved
   for it.
->>>>>>> origin/claude/outlook-qldpc-lean
 - The condition is the **supremum** over components. The mean of `E(θ)` is not enough, and the
   malicious bath shows that this is necessary in general. It is a mixture of a component with
   `E = 0` (flag down) and a component with large coupling (flag up), at weight `p`. It has
@@ -163,15 +143,10 @@ So, like Ng–Preskill, they do **not** extend to (D).
 * **Gaussian baths.** (D) holds with equality, up to the absolute values inside, with
   `D(i,j) = |Δ(i,j)|`.
 * **Static spin baths at infinite temperature.** Let `B(i) = Σ_k a_{ik} s_k` with independent
-<<<<<<< HEAD
-  `s_k ∈ {±1}`. These are commuting spins `σ^z_k` with `H_B` diagonal in that basis, at infinite
-  temperature or any temperature with zero mean. Then (D) holds with
-=======
   `s_k ∈ {±1}`. These are commuting spins `σ^z_k` in a product state with zero mean, for example
   `H_B` diagonal in that basis without interactions, at infinite temperature. The count needs
   independence: a diagonal `H_B` with interactions between the spins (Ising type) correlates them
   even at zero mean. Then (D) holds with
->>>>>>> origin/claude/outlook-qldpc-lean
   `D(i,j) = Σ_k |a_{ik}| |a_{jk}|`.
 
   *Proof.*
