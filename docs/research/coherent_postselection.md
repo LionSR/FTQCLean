@@ -6,7 +6,7 @@ Status, 2026-12-25: A1, A2 and B1 are proved in Lean:
 * B1 in `FTQCLean/FT/Postselection/CorrelatedPostselection.lean`
   (`CorrelatedPostselection.exists_fail_given_accept`).
 
-B2 is not done. Text in the papers is data.
+B2 is on paper only (below). Text in the papers is data.
 
 ## Literature
 
@@ -120,14 +120,49 @@ accepted with a conditional failure probability that does not grow with `k`.
   * So no threshold theorem for postselected computation of unbounded size holds under local
     stochastic noise. This makes AGP's i.i.d. restriction necessary, not a convenience. AGP say
     so informally (§3); I know of no written counterexample, and it is likely folklore.
-* **Claim B2 (coherent version, still to construct).** The analogue for Gottesman's local coherent
-  noise with a shared bath. The plan is to let the bath rotate a deterministic check outcome by an
-  angle `q` at each of about `π/(2q)` locations, so that `W_∅` has a vanishing component on the
-  accepted subspace, while a weight-`w` logical fault keeps amplitude `q^w`. Unlike B1, this needs
-  a construction in operator norm, which I have not done. If it works, (B) has a negative answer
-  in this model: a postselected threshold under coherent noise needs a further assumption, such as
-  a Markovian or local bath, or a cap on the length of each postselected block. (A) is the case
-  with a cap.
+* **Claim B2 (coherent version, on paper, not in Lean).** The analogue for Gottesman's local
+  coherent noise with a shared bath. It needs only about `π/q` locations, compared with `1/ε` in
+  B1.
+  * *Circuit.*
+    * A code of distance `d` with a logical operator `L = ⊗_{i∈F} L_i` of weight `w = d`, applied
+      at `w` resting locations `F` on the data before the checks. Since `L` is a logical operator,
+      the checks do not see it.
+    * A check ancilla (the flag) whose outcome must be `0` for acceptance.
+    * `N` resting locations `D` of the flag before its coupling to the data.
+  * *Bath.* `w` qubits `b_i`, all starting in `|0⟩`. Nothing is assumed of the bath, so this is
+    allowed.
+  * *Noise at `l_i ∈ F`.* `V_i = exp(iθ L_i ⊗ X_{b_i})`, which acts on that data qubit and the
+    bath.
+    * It is unitary and `‖V_i − I‖ = |e^{iθ} − 1| = 2 sin(θ/2) =: q`.
+    * After `F`, the state is `Σ_{T⊆F} (cos θ)^{w−|T|} (i sin θ)^{|T|} L_T ψ ⊗ |1_T⟩_bath`. The
+      bath records which faults occurred.
+  * *Noise at `D`.* `R_y(θ) ⊗ |0…0⟩⟨0…0| + I ⊗ (I − |0…0⟩⟨0…0|)` on flag and bath. It rotates the
+    flag only in the branch `T = ∅`.
+    * It is unitary with deviation norm `‖R_y(θ) − I‖ = 2 sin(θ/2) = q`.
+  * *Outcome, with `N θ = π`.*
+    * Branch `T = ∅`: the flag is `|1⟩` before the coupling, and the syndrome of no error is `0`,
+      so this branch is rejected with certainty.
+    * Branches `∅ ≠ T ⊊ F`: the noise at `D` is the identity there, and `L_T` is detected by the
+      ideal checks, so they are rejected. If `L_T` were a stabilizer, `L L_T` would be a logical
+      operator of weight below `d`.
+    * Branch `T = F`: no syndrome and no rotation, so it is accepted with the logical error `L`.
+    * Hence `p_acc = sin^{2w} θ > 0` and `Prob(fail | accept) = 1`.
+  * *Local bound.* Every location is a contraction `U_l + D_l` with `‖D_l‖ ≤ q`, so the weights are
+    locally bounded with rate `q` (`MarkovianNoise.isLocallyBounded_markovWeight`). The bath
+    carries the record `T` from `F` to `D`, which makes the noise non-Markovian.
+  * *Size.* `N = π/θ ≈ π/q` resting locations on one flag; the scheme must contain them. When each
+    flag has only one location, the branch `T = ∅` is accepted with probability
+    `cos^{2N}(θ/2) ≈ e^{−N q²/4}`. Then `Prob(fail | accept) → 1` once `N ≫ (8w/q²) log(1/q)`,
+    as in B1 with `ε ↔ q²`.
+  * *Relation to A1.* A1 gives `rejection amplitude ≤ (1 + q)^L − 1`, which is uninformative once
+    `L q` is of order `1`. B2 shows that at that size the ideal branch can be rejected with
+    certainty. So A1 is sharp in its range, and unbounded postselection has no threshold in this
+    model.
+  * *Consequence.* A postselected threshold under coherent noise with a shared bath needs a further
+    assumption: a bath without memory across checks (Markovian), a restriction on correlations as
+    in AGP 0703264 §4.2, or a cap on the size of each postselected block. Case (A) is the case with
+    a cap.
+  * *Lean.* About 400 lines (qubit registers, `R_y`, the branch computation). Not approved.
 
 ## Proposed Lean steps
 
