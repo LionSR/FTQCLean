@@ -109,6 +109,83 @@ theorem tree_outcome (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ =
   rw [← mul_pow]
   norm_num
 
+/-- The sign `∏_{q ∈ C} (-1)^{s q}` of a string of outcomes. -/
+noncomputable def eps (C : Finset ι) (s : ι → F2) : ℂ := ∏ q ∈ C, if s q = 0 then (1 : ℂ) else -1
+
+/-- The strings of outcomes on `C` (zero elsewhere) whose sign is `+1`: the accepted ones. -/
+noncomputable def accSigns (C : Finset ι) : Finset (ι → F2) :=
+  (Fintype.piFinset fun q => if q ∈ C then Finset.univ else {0}).filter fun s => eps C s = 1
+
+omit [Fintype ι] in
+theorem eps_flip (C : Finset ι) {r : ι} (hr : r ∈ C) (s : ι → F2) :
+    eps C (Function.update s r (s r + 1)) = -eps C s := by
+  unfold eps
+  rw [← Finset.mul_prod_erase C _ hr, ← Finset.mul_prod_erase C _ hr, Function.update_self,
+    Finset.prod_congr rfl fun q hq => by rw [Function.update_of_ne (Finset.ne_of_mem_erase hq)]]
+  rcases F2.eq_zero_or_eq_one (s r) with h | h <;> simp [h, show (1 : F2) + 1 = 0 from rfl]
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem eps_cases (C : Finset ι) (s : ι → F2) : eps C s = 1 ∨ eps C s = -1 := by
+  classical
+  unfold eps
+  induction C using Finset.induction_on with
+  | empty => simp
+  | insert a C ha ih =>
+    rw [Finset.prod_insert ha]
+    rcases ih with h | h <;> split_ifs <;> simp [h]
+
+theorem card_accSigns (C : Finset ι) {r : ι} (hr : r ∈ C) :
+    (accSigns C).card = 2 ^ (C.card - 1) := by
+  set P := Fintype.piFinset fun q => if q ∈ C then (Finset.univ : Finset F2) else {0} with hP
+  have hcard : P.card = 2 ^ C.card := by
+    rw [hP, Fintype.card_piFinset]
+    have h2 : ∀ q, (if q ∈ C then (Finset.univ : Finset F2) else {0}).card =
+        if q ∈ C then 2 else 1 := fun q => by split_ifs <;> rfl
+    rw [Finset.prod_congr rfl fun q _ => h2 q, Finset.prod_ite, Finset.prod_const,
+      Finset.prod_const_one, mul_one, Finset.filter_mem_eq_inter, Finset.univ_inter]
+  have hflip : ∀ s ∈ P, Function.update s r (s r + 1) ∈ P := by
+    intro s hs
+    rw [hP, Fintype.mem_piFinset] at hs ⊢
+    intro q
+    by_cases hq : q = r
+    · subst hq; simp [hr]
+    · rw [Function.update_of_ne hq]; exact hs q
+  have heps : ∀ s, eps C s = 1 ∨ eps C s = -1 := fun s => eps_cases C s
+  have hsplit := Finset.card_filter_add_card_filter_not (s := P) (fun s => eps C s = 1)
+  have hbij : (P.filter fun s => eps C s = 1).card = (P.filter fun s => ¬ eps C s = 1).card := by
+    refine Finset.card_nbij' (fun s => Function.update s r (s r + 1))
+      (fun s => Function.update s r (s r + 1)) ?_ ?_ ?_ ?_
+    · intro s hs
+      simp only [Finset.coe_filter, Set.mem_ofPred_eq] at hs ⊢
+      refine ⟨hflip s hs.1, ?_⟩
+      rw [eps_flip C hr, hs.2]
+      norm_num
+    · intro s hs
+      simp only [Finset.coe_filter, Set.mem_ofPred_eq] at hs ⊢
+      refine ⟨hflip s hs.1, ?_⟩
+      rw [eps_flip C hr]
+      rcases heps s with h | h
+      · exact absurd h hs.2
+      · rw [h, neg_neg]
+    · intro s _
+      funext q
+      by_cases hq : q = r
+      · subst hq; simp [add_assoc, show (1 : F2) + 1 = 0 from rfl]
+      · simp [Function.update_of_ne hq]
+    · intro s _
+      funext q
+      by_cases hq : q = r
+      · subst hq; simp [add_assoc, show (1 : F2) + 1 = 0 from rfl]
+      · simp [Function.update_of_ne hq]
+  have hpos : 0 < C.card := Finset.card_pos.2 ⟨r, hr⟩
+  unfold accSigns
+  rw [← hP]
+  have : 2 ^ C.card = 2 * 2 ^ (C.card - 1) := by
+    rw [← pow_succ']
+    congr 1
+    omega
+  omega
+
 end
 
 end VerifiedCat
