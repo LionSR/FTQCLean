@@ -288,6 +288,40 @@ theorem gCheck_accept {v : (ι → F2) → ℂ}
   rw [hv] at h
   exact h
 
+omit [Fintype ι] [Fintype B] in
+theorem length_flatMap_const {α β : Type*} (l : List α) (f : α → List β) (n : ℕ)
+    (hf : ∀ a, (f a).length = n) : (l.flatMap f).length = n * l.length := by
+  rw [List.length_flatMap, List.map_congr_left fun a _ => hf a, List.map_const',
+    List.sum_replicate, smul_eq_mul, mul_comm]
+
+omit [Fintype ι] [Fintype B] in
+/-- **The number of locations of a check laid out from a template**: `t.N` for the growth of the
+cat, `4 R t.P` for the parities, `3 |T|` for the coupling and `t.N` for the readout. -/
+theorem gCheck_length : (gCheck L t c ht htN U hU T hT R).circuit.length =
+    2 * t.N + 4 * (R * t.P) + 3 * T.card := by
+  rw [gCheck_circuit]
+  have hcat : (lab L t c 0 :: (gGrow L t c).map Prod.snd).length = t.N := by
+    rw [gCat_eq L t c ht, List.length_map, List.length_range']
+  have hgrid : (gridRounds R t.P).flatten.length = R * t.P := by
+    rw [gridRounds, List.length_flatten, List.map_map]
+    rw [List.map_congr_left fun r _ => (show (List.length ∘ fun r : Fin R =>
+      (List.finRange t.P).map fun i => (r, i)) r = t.P by simp), List.map_const',
+      List.sum_replicate, smul_eq_mul, List.length_finRange]
+  have hfilt : ((lab L t c 0 :: (gGrow L t c).map Prod.snd).filter (· ∈ gSupp T)).length =
+      T.card := by
+    rw [← List.toFinset_card_of_nodup ((gCat_nodup L t c ht htN).filter _)]
+    have : ((lab L t c 0 :: (gGrow L t c).map Prod.snd).filter (· ∈ gSupp T)).toFinset =
+        gSupp T := by
+      ext x
+      simp only [List.mem_toFinset, List.mem_filter, decide_eq_true_eq]
+      exact ⟨fun h => h.2, fun h => ⟨gSupp_mem L t c ht hT x h, h⟩⟩
+    rw [this, gSupp, Finset.card_map]
+  simp only [List.length_append, List.length_cons, List.length_map]
+  rw [length_flatMap_const _ _ 4 fun _ => rfl, length_flatMap_const _ _ 3 fun _ => rfl, hgrid,
+    hfilt]
+  simp only [List.length_cons, List.length_map] at hcat
+  omega
+
 end Gadget
 
 end VerifiedCat
