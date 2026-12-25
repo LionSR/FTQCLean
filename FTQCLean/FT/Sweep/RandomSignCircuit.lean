@@ -495,4 +495,44 @@ theorem random_sign_no_memory_circuit {lam α : ℝ} (hlam : 0 < lam) (hL : 2 �
 
 end Circuit
 
+/-! ### The dichotomy at `2α = D` -/
+
+/-- **Random signs: the dichotomy at `2α = D = 2`, the failure side.** For the toric code with
+pair couplings `ε s s' g s s' O s s'`, fresh independent uniform signs `ε = ±1` in every period and
+`|g s s'| ≤ lam (1 + d(s, s'))^(-α)`:
+
+* `α > 1`: memory. `random_sign_power_law_memory` gives, for `lam` small enough, one machine `M`
+  and `ℓ` for every side `L ≥ 5000` such that for **every** noise of the class and every code state
+  the output of `T` rounds is within `2 (T + 1) L² exp(-A L^(1/7) / 63)` of the input.
+* `α < 1`: no memory (this theorem). For every `lam > 0` there is no bound `ε_L → 0` such that, for
+  all large sides `L`, some machine `M` and some `ℓ` keep **every** noise of the class within `ε_L`
+  of every code state, even for a single round. The noise that defeats them is
+  `dataCoupling lam α` with the terms `Z_s Z_{s'}` (`random_sign_no_memory_circuit`), and
+  `η L → 0` (`tendsto_eta_zero`).
+* `α = 1`: no memory either, for the capped couplings and every `lam > 0`, by a refereed paper
+  proof (`docs/research/critical_random_sign.md`, `referee_critical_random_sign.md`); it is not in
+  Lean.
+
+The side is written `n + 2`, so that `n + 2 ≥ 2`. -/
+theorem random_sign_no_uniform_memory {lam α : ℝ} (hlam : 0 < lam) (hα : α < 1) (ε : ℕ → ℝ)
+    (hε : Filter.Tendsto ε Filter.atTop (nhds 0)) :
+    ¬ ∀ᶠ n in Filter.atTop, ∃ (B : Type) (M : InvariantMachine 2 B) (ℓ : ℕ),
+      ∀ (O : PairErrors (n + 2)) (g : Slot (n + 2) → Slot (n + 2) → ℝ),
+        (∀ s s', |g s s'| ≤ lam * (1 + (siteDist s s' : ℝ)) ^ (-α)) →
+        ∀ ψ ∈ (toricCode (n + 2) (Nat.le_add_left 2 n)).toStabCode.codeSpace, star ψ ⬝ᵥ ψ = 1 →
+          traceDistance (vecMulVec ψ (star ψ)) (randomSignState M ℓ 1 O g ψ) ≤ ε (n + 2) := by
+  intro h
+  have hη := (tendsto_eta_zero hlam hα).comp (Filter.tendsto_add_atTop_nat 2)
+  have hε' := hε.comp (Filter.tendsto_add_atTop_nat 2)
+  have h3 : (0 : ℝ) < 1 / 3 := by norm_num
+  obtain ⟨n, hn, hηn, hεn⟩ :=
+    (h.and ((hη.eventually (gt_mem_nhds h3)).and (hε'.eventually (gt_mem_nhds h3)))).exists
+  obtain ⟨B, M, ℓ, hmem⟩ := hn
+  obtain ⟨hclass, ψ, φ, hψ, hφ, hψ1, hφ1, -, hall⟩ :=
+    random_sign_no_memory_circuit (L := n + 2) hlam (Nat.le_add_left 2 n) (α := α)
+  have h1 := hmem zErrors _ hclass ψ hψ hψ1
+  have h2 := hmem zErrors _ hclass φ hφ hφ1
+  simp only [Function.comp_apply] at hηn hεn
+  rcases (hall M ℓ 0).2 with h4 | h4 <;> linarith
+
 end LocalDecoder.Sweep.Circuit
