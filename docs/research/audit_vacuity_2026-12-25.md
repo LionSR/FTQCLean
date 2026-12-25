@@ -397,3 +397,109 @@ Two optional additions:
 * with depolarizing noise of total rate `p_dep`, each sector's rate is `2p_dep/3`, so the condition is
   `p_dep ≤ (3/2) p₀ q`;
 * "independent of the clocks" could be repeated in the sentence on the joint law.
+
+---
+
+# Round 4: `SweepRule.Dim.toom_memory` (2026-12-25)
+
+**Source.** `FT/SweepRule/Async/{SmallSteps, MasterEquation, ContinuousTime, Lindblad}.lean` on
+`claude/eager-pasteur-1slsni` at `0826d1b9`. Compared with Pastawski–Clemente–Cirac (PCC), arXiv:1010.2901, read in
+the PDF. I compiled nothing and edited no Lean.
+
+**Verdict: nonvacuous and faithful.** Three lemmas are missing, all true by short arguments:
+* the code space is nonzero;
+* `toomRecovery` is trace preserving;
+* `e^{t𝓛}` is trace preserving.
+
+PCC's printed jump operators (32), (33) and (38) pair the flip with the wrong projector relative to their own text. The
+Lean follows the text.
+
+## (1) The evolution and the generator
+
+* **`evolve 𝓛 t ρ = NormedSpace.exp (t • 𝓛) ρ`.** This is the exponential of the generator as a linear map on all
+  matrices, so it is the genuine semigroup `e^{t𝓛}`.
+  * `isSolution_evolve` proves that it solves `ρ̇ = 𝓛ρ` with value `ρ` at time 0.
+  * `solution_eq` proves uniqueness on code inputs: every solution from `ρ` equals the Pauli mixture
+    `mix ρ (exp(t · gen) δ₀)`. That is the form the proof uses.
+* **`toomLindbladian γ = generatorHom evPauli evCond (evRate γ)`**, which is
+  `Σ_j r_j D[pauli(v_j) · proj(l_j)]` with `D[A]ρ = AρA† − ½{A†A, ρ}`.
+  * *Clocks* `.inl (b, c)`, rate 1, for a face `c`: the Pauli is `lift b (Pi.single (side b c) 1)`. For `b = false`
+    that is `Symp.mk 0 _`, a `Z` on the face; for `b = true` it is an `X` on the face, through the dual lattice. The
+    projector is onto outcome 1 of the two checks at the forward edges of `side b c`.
+  * *Checks.* `check (false, e) = Symp.mk u 0` are the `X`-type checks on edges, and they detect `Z` errors.
+    `check (true, ·)` are the `Z`-type checks on 3-cells, the edges of the dual lattice.
+  * *Noise* `.inr (c, kz, kx)`, rate `γ c (kz, kx)`: the jump is `Z^{kz} X^{kx}` on the face `c`, with `Y` when both
+    are true. This is single-qubit Pauli noise with arbitrary rates, which contains depolarizing noise.
+* **Against PCC.** PCC write `ρ̇ = Γ 𝓛_4DToom ρ + Γ 𝓛_dep ρ` (eq. (36)), with `L^Z_{v,p} = Z_{v,p} P^X_{v,p}` and
+  `L^X_{v,p} = X_{v,p} P^Z_{v,p}` (eq. (38)).
+  * Their stabilizers are `Z`-type on edges (eq. (29)) and `X`-type on cubes (eq. (30)), the reverse of the Lean's.
+  * Their text: "X 'flip' a qubit if both its neighboring lower side Z edge stabilizers are not satisfied, but also …
+    Z 'flip' a qubit if both its lower side X cube stabilizers are not satisfied".
+  * But eq. (33) defines `P^X` from the `Z`-type edge stabilizers `E`, so eqs. (32) and (38) literally Z-flip on a
+    `Z`-stabilizer condition. A `Z` error does not change those stabilizers, so the formulas are swapped relative to
+    the text.
+  * The Lean is PCC's **text** with the stabilizer types exchanged (`X`-type edges, `Z`-type 3-cells), with "forward"
+    for "lower" (a reflection), and with rates normalized to `Γ = 1` for the clocks.
+  * So "the PCC master equation up to `X ↔ Z`" is right, provided one reads PCC by their text and not by eqs. (32),
+    (33) and (38). Worth a line in the docstring, or in `docs/paper-gaps/`.
+
+## (2) Can the hypotheses be vacuous? No.
+
+* **Non-face cells and `A = (false, false)`.**
+  * A clock `.inl (b, c)` with `c` not a face: `lift b (Pi.single (side b c) 1)` vanishes, because `lift` reads only
+    faces and `side` maps faces to faces and non-faces to non-faces. So the Pauli is `1`, and `evCond = []` gives
+    `proj = 1`.
+  * Noise with `(false, false)`, or on a non-face: the Pauli is also `1`.
+  * In both cases the jump is `1`, and `D[1]ρ = ρ − ½(ρ + ρ) = 0`. They add nothing. The docstring's
+    "(not a lemma)" is the only gap, and it is cosmetic.
+* **Code states.** The condition `∀ z, pauli (check z) * ρ = ρ` is nontrivial only for edges `z.2`.
+  * For other cells `boundary (Pi.single f 1)` vanishes there, so `check z = 0` and `pauli 0 = 1`.
+  * The edge checks are the `X`-type and `Z`-type generators of the 4D toric code. They commute (`∂∂ = 0`), and
+    `−1` is not in the group they generate.
+  * So the code projector `Π_z (1 + pauli(check z))/2 ≠ 0`, of rank `2^6`, satisfies the hypotheses. Any code state
+    does.
+  * **No lemma states this.** Without it the theorem is still true, but Lean does not exhibit a nonzero `ρ`.
+    Suggested: `codeProjector_ne_zero`, or a nonzero code state, from the existing 4D toric code library.
+* **Rates.** Any `γ ≥ 0` with `γ_Z + γ_Y ≤ p₀` and `γ_X + γ_Y ≤ p₀` is allowed, for example depolarizing
+  `γ_X = γ_Y = γ_Z = p₀/2`. Here `p₀ > 0` comes from `async_threshold`, so nonzero rates are admissible.
+* **`L₀`.** It is a fixed natural number, and every `L ≥ L₀` is admissible. For `t` beyond about `Δ 2^{L/b}/L⁴` the
+  bound `1 − 2⌈t/Δ⌉L⁴2^{−⌊L/b⌋}` is negative and the conclusion is empty, as expected. For fixed `t` and large `L` it
+  tends to 1, which gives the memory time exponential in `L`.
+* **`c`.** In the proof, `c = Σ_{a Good} weight γ t a` is the probability of a correctable Pauli history. It is
+  independent of `ρ`, as the statement requires.
+
+## (3) The recovery and the meaning of the conclusion
+
+* **`toomRecovery = recovery check C`**, which is `X ↦ Σ_s A_s X A_s†` with
+  `A_s = pauli(C s) · proj(checks with outcomes s)`.
+  * The checks commute, so the projectors `proj_s` are orthogonal and sum to `1`. Patterns `s` that cannot occur
+    give `proj_s = 0`, and the identity checks force `s = 0` on their coordinate.
+  * Hence `Σ_s A_s† A_s = Σ_s proj_s = 1`: a Kraus form with a trace-preserving sum. `R` is a genuine CPTP recovery:
+    measure every check without error, then apply `C(s)`, the decoder's correction in both sectors.
+  * **No lemma states trace preservation.**
+* **The notion.** `R(σ) − cρ ⪰ 0` for every code state `ρ`, with `c` independent of `ρ`.
+  * With `tr ρ = 1`, `R` trace preserving, and `e^{t𝓛}` trace preserving (GKLS with nonnegative rates), this gives
+    `R(σ) = cρ + (1 − c)τ` with `τ ⪰ 0` of trace 1.
+  * Hence `TD(R(σ), ρ) ≤ 1 − c`, and `⟨ψ|R(σ)|ψ⟩ ≥ c` for `ρ = ψψ†`. So **the logical state is recovered with
+    fidelity at least `c`**.
+  * The trace-preservation facts are not in Lean. Without them the statement still gives `⟨ψ|R(σ)|ψ⟩ ≥ c`.
+  * The proof shows more than is stated. On code inputs `e^{t𝓛}` acts as a Pauli mixture `Σ_a μ_a P_a · P_a` that
+    does not depend on `ρ`, and `R ∘ Ad(P_a)` is the identity on the code for good `a`. So the same bound holds with a
+    reference system, for entanglement fidelity. That is worth stating if wanted.
+
+## (4) The author's open points
+
+| Point | Status |
+|---|---|
+| Sum over non-face cells and `(false, false)` (identity jumps) | **harmless**: `D[1] = 0`, shown above. A two-line lemma would close it |
+| The code space is nonzero | **true** (rank `2^6`), **not in Lean**. Without it the universal statement over `ρ` is not shown to be nonvacuous in Lean |
+| `R` preserves the trace | **true** (orthogonal projectors that sum to 1), **not in Lean**. Needed only to turn "`⪰ cρ`" into a trace-distance statement |
+| `e^{t𝓛}` preserves the trace and positivity | **true** (GKLS form, rates `≥ 0`), **not in Lean**. Same use |
+
+**Also checked.**
+* The proof takes `async_threshold` (one sector, `d = 4`) twice, through `sum_fail_le` with `b ∈ {false, true}`.
+  It uses `sum_split`: the clocks of the two sectors (`.inl (b, c)`, one per face and sector, rate 1) and the noise
+  are independent in the small-step law.
+* `isLocalStochastic_noi` gives each sector's noise rate `p ≤ p₀ q` from `γ_Z + γ_Y ≤ p₀` or `γ_X + γ_Y ≤ p₀`.
+* `ite_and_le` is the union bound, which gives the factor 2.
+* `weight_bound` passes to `q → 0`. That is consistent with the docstring.
