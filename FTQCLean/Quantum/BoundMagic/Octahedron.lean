@@ -167,25 +167,28 @@ theorem eq_bloch_expansion {ρ : Op Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace
   push_cast
   module
 
-/-- **Theorem 1 (vi)** of arXiv:2611.34872, `STAB_1 ⊆ B_1` in octahedron form: every Hermitian
-single-qubit operator of trace one with `|r_X| + |r_Y| + |r_Z| ≤ 1` lies in `B_1`. -/
-theorem mem_boundSet_of_blochSum_le {ρ : Op Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace = 1)
-    (hb : blochSum ρ ≤ 1) : ρ ∈ boundSet Unit := by
+/-- Every point of the octahedron is a convex combination of its six vertices: it lies in any
+convex set of trace-one operators that contains the vertices `(1 ± σ_a)/2`. -/
+theorem mem_of_blochSum_le {S : Set (Op Unit)} (hSc : Convex ℝ S)
+    (hS1 : ∀ X ∈ S, X.trace = 1)
+    (hV : ∀ a : Symp Unit F2, a ≠ 0 → ∀ s : ℝ, s * s = 1 → vertex a s ∈ S)
+    {ρ : Op Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace = 1)
+    (hb : blochSum ρ ≤ 1) : ρ ∈ S := by
   set rX := blochCoord (lab 1 0) ρ
   set rY := blochCoord (lab 1 1) ρ
   set rZ := blochCoord (lab 0 1) ρ
   have hS : 0 ≤ (1 - (|rX| + |rY| + |rZ|)) / 2 := by unfold blochSum at hb; linarith
   have hsgn : ∀ r : ℝ, (if 0 ≤ r then (1 : ℝ) else -1) * (if 0 ≤ r then 1 else -1) = 1 :=
     fun r => by split_ifs <;> norm_num
-  have hin : ∀ {X : Op Unit}, X ∈ boundSet Unit → IsInCone (boundSet Unit) X :=
+  have hin : ∀ {X : Op Unit}, X ∈ S → IsInCone S X :=
     fun hX => ⟨1, zero_le_one, _, hX, by simp⟩
-  have cX := (hin (vertex_mem_boundSet lab_ne_zero_X (hsgn rX))).smul (abs_nonneg rX)
-  have cY := (hin (vertex_mem_boundSet lab_ne_zero_Y (hsgn rY))).smul (abs_nonneg rY)
-  have cZ := (hin (vertex_mem_boundSet lab_ne_zero_Z (hsgn rZ))).smul (abs_nonneg rZ)
-  have cP := (hin (vertex_mem_boundSet lab_ne_zero_Z (by norm_num : (1 : ℝ) * 1 = 1))).smul hS
-  have cM := (hin (vertex_mem_boundSet lab_ne_zero_Z (by norm_num : (-1 : ℝ) * -1 = 1))).smul hS
-  have hsum := (((cX.add convex_boundSet cY).add convex_boundSet cZ).add convex_boundSet
-    cP).add convex_boundSet cM
+  have cX := (hin (hV _ lab_ne_zero_X _ (hsgn rX))).smul (abs_nonneg rX)
+  have cY := (hin (hV _ lab_ne_zero_Y _ (hsgn rY))).smul (abs_nonneg rY)
+  have cZ := (hin (hV _ lab_ne_zero_Z _ (hsgn rZ))).smul (abs_nonneg rZ)
+  have cP := (hin (hV _ lab_ne_zero_Z _ (by norm_num : (1 : ℝ) * 1 = 1))).smul hS
+  have cM := (hin (hV _ lab_ne_zero_Z _ (by norm_num : (-1 : ℝ) * -1 = 1))).smul hS
+  have hsum := (((cX.add hSc cY).add hSc cZ).add hSc
+    cP).add hSc cM
   rw [abs_smul_vertex, abs_smul_vertex, abs_smul_vertex] at hsum
   have e : ((|rX| / 2 : ℝ) : ℂ) • (1 : Op Unit) + ((rX / 2 : ℝ) : ℂ) • pauli (lab 1 0) +
       (((|rY| / 2 : ℝ) : ℂ) • 1 + ((rY / 2 : ℝ) : ℂ) • pauli (lab 1 1)) +
@@ -200,9 +203,16 @@ theorem mem_boundSet_of_blochSum_le {ρ : Op Unit} (hρ : ρ.IsHermitian) (htr :
   obtain ⟨c, _, σ, hσ, he⟩ := hsum
   have hc : (c : ℂ) = 1 := by
     have := congrArg Matrix.trace he
-    rwa [htr, trace_smul, trace_of_mem_boundSet hσ, smul_eq_mul, mul_one, eq_comm] at this
+    rwa [htr, trace_smul, hS1 σ hσ, smul_eq_mul, mul_one, eq_comm] at this
   rw [he, hc, one_smul]
   exact hσ
+
+/-- **Theorem 1 (vi)** of arXiv:2611.34872, `STAB_1 ⊆ B_1` in octahedron form: every Hermitian
+single-qubit operator of trace one with `|r_X| + |r_Y| + |r_Z| ≤ 1` lies in `B_1`. -/
+theorem mem_boundSet_of_blochSum_le {ρ : Op Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace = 1)
+    (hb : blochSum ρ ≤ 1) : ρ ∈ boundSet Unit :=
+  mem_of_blochSum_le convex_boundSet (fun _ h => trace_of_mem_boundSet h)
+    (fun _ ha _ hs => vertex_mem_boundSet ha hs) hρ htr hb
 
 /-- Every element of `B_n` is a state. -/
 theorem isState_of_mem_boundSet {ι : Type*} [Fintype ι] [DecidableEq ι] {ρ : Op ι}
