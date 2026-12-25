@@ -35,8 +35,8 @@ same register.
 * A teleportation is one operator. The faults of its gates and measurements are errors at the two
   halves of its ancilla, as in `RegLoc`.
 
-It is not proved here that these probabilities sum to one, or that they are those of
-`JointRun.law`.
+`circuitProb_eq_mul` (`FT/ConstantOverheadBornLaw.lean`) proves that these probabilities are those
+of `JointRun.law`, if no factory fails.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Sections 2–7. The source describes the protocol in words. The register, the
