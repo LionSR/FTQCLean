@@ -19,13 +19,15 @@ nonzero squares mod `79`), is doubly even, and `C^⊥ = C ⊕ ⟨1⟩`. The self
 `H` and `S` (`isSelfDual`, `isDoublyEven`, `numLogical`, `distance`).
 
 **Proof of the distance.** `G = [P | I]` (identity on the last `39` coordinates) generates `C`,
-and `ker G = C^⊥` is invariant under the cyclic shift (`G_mulVec_rot_one`, `Gr_eq`). A logical
+and `ker G = C^⊥` is invariant under the cyclic shifts (`rot_mem`) and under the multiplier
+`q ↦ 2 q` (`m2_mem`), whose powers are the multiplications by the `39` nonzero squares. A logical
 operator outside the stabilizer is `1 + c` with `c ∈ C`, of weight `79 - wt(c) ≡ 3 (mod 4)`; below
-`15` it has weight at most `11`. The `79` windows of `40` cyclically consecutive coordinates cover
-every coordinate `40` times (`sum_window`), so one of them carries weight at most `5`
-(`exists_window_le`); after a cyclic shift this is the first window, which determines the vector
-through `P`. The search `search` (all `y ∈ F₂^{40}` of weight at most `5`, in chunks) shows that
-`wt(y) + wt(P y)` is never `3`, `7` or `11`.
+`15` it has weight at most `11`. After a cyclic shift its coordinate `0` is `1`. The `39`
+multipliers fix `0` and move the other `38` coordinates of an information set `I` of `C` so that
+every nonzero coordinate is covered exactly `19` times (`cnt_eq`), so after one of them at most `4`
+of those `38` coordinates are `1` (`exists_multiplier`). The vector is then determined by them
+(`Hs`, `Pm`), and the search `search` (all `y ∈ F₂^{38}` of weight at most `4`, in chunks) shows
+that its weight is never `3`, `7` or `11`.
 -/
 
 open Matrix Finset
@@ -106,34 +108,197 @@ theorem rot_mem (r : Fin 79) {x : Fin 79 → F2} (hx : G *ᵥ x = 0) : G *ᵥ ro
 theorem hammingNorm_rot (r : Fin 79) (x : Fin 79 → F2) : hammingNorm (rot r x) = hammingNorm x :=
   hammingNorm_comp_equiv (Equiv.addRight r) x
 
-/-! ### Windows -/
+/-! ### The multiplier `q ↦ 2 q` -/
 
-/-- The window of `40` cyclically consecutive coordinates starting at `r`. -/
-def window (r : Fin 79) (x : Fin 79 → F2) : Fin 40 → F2 :=
-  fun j => x (⟨j, by omega⟩ + r)
+/-- Multiplication by `2` on `ℤ/79`, with inverse multiplication by `40`. -/
+def m2 : Equiv.Perm (Fin 79) where
+  toFun q := 2 * q
+  invFun q := 40 * q
+  left_inv q := by revert q; decide +kernel
+  right_inv q := by revert q; decide +kernel
 
-theorem sum_window (x : Fin 79 → F2) :
-    ∑ r : Fin 79, hammingNorm (window r x) = 40 * hammingNorm x := by
-  have h1 : ∀ r : Fin 79, hammingNorm (window r x) =
-      ∑ j : Fin 40, if x (⟨j, by omega⟩ + r) ≠ 0 then 1 else 0 := fun r => by
-    rw [hammingNorm, Finset.card_filter]
+/-- `G` with its columns multiplied by `40`. -/
+def Gm : Matrix (Fin 39) (Fin 79) F2 := Matrix.of fun i q => G i (40 * q)
+
+/-- The rows of `N2`, as bit masks. -/
+def n2Mask : List ℕ :=
+  [21743617360, 86974469440, 347897877761, 279463596372, 5726601217, 22906404869, 91625619477,
+    366502477909, 344755356676, 292125955393, 90198773845, 360795095380, 365412237313,
+    348984198484, 275218976768, 22570861905, 90283447620, 361133790481, 366230114580, 343665869056,
+    296358068563, 73303867421, 293215469684, 85966537857, 343866151429, 297696038213, 70065942597,
+    280263770388, 336740608, 1346962433, 5387849733, 21551398932, 86205595728, 344822382913,
+    292931584085, 93420798981, 373683195924, 382604477697, 417752764756]
+
+/-- `N2` with `Gm = N2 G`. -/
+def N2 : Matrix (Fin 39) (Fin 39) F2 :=
+  Matrix.of fun i j => if (n2Mask.getD i 0).testBit j then 1 else 0
+
+theorem Gm_eq : Gm = N2 * G := by decide +kernel
+
+theorem G_mulVec_m2 (x : Fin 79 → F2) : G *ᵥ (x ∘ m2) = Gm *ᵥ x := by
+  funext i
+  simp only [Matrix.mulVec, dotProduct, Gm, Matrix.of_apply, Function.comp_apply]
+  refine Fintype.sum_equiv m2 _ _ fun q => ?_
+  change G i q * x (2 * q) = G i (40 * (2 * q)) * x (2 * q)
+  rw [show 40 * (2 * q) = q by revert q; decide +kernel]
+
+theorem m2_mem {x : Fin 79 → F2} (hx : G *ᵥ x = 0) : G *ᵥ (x ∘ m2) = 0 := by
+  rw [G_mulVec_m2, Gm_eq, ← Matrix.mulVec_mulVec, hx, Matrix.mulVec_zero]
+
+theorem m2_pow_mem (k : ℕ) {x : Fin 79 → F2} (hx : G *ᵥ x = 0) :
+    G *ᵥ (x ∘ ⇑(m2 ^ k)) = 0 := by
+  induction k with
+  | zero =>
+    simpa using hx
+  | succ k ih =>
+    rw [pow_succ, Equiv.Perm.coe_mul, ← Function.comp_assoc]
+    exact m2_mem ih
+
+theorem m2_pow_apply (k : ℕ) (q : Fin 79) : (m2 ^ k) q = 2 ^ k * q := by
+  induction k generalizing q with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, Equiv.Perm.mul_apply, ih, pow_succ, mul_assoc]
     rfl
-  have h2 : hammingNorm x = ∑ q : Fin 79, if x q ≠ 0 then 1 else 0 := by
-    rw [hammingNorm, Finset.card_filter]
-  have h3 : ∀ j : Fin 40, ∑ r : Fin 79, (if x (⟨j, by omega⟩ + r) ≠ 0 then 1 else 0) =
-      ∑ q : Fin 79, (if x q ≠ 0 then 1 else 0) := fun j =>
-    Fintype.sum_equiv (Equiv.addLeft (⟨j, by omega⟩ : Fin 79)) _ _ fun r => rfl
-  rw [Finset.sum_congr rfl fun r _ => h1 r, Finset.sum_comm, Finset.sum_congr rfl fun j _ => h3 j,
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, h2]
 
-theorem exists_window_le (x : Fin 79 → F2) (hx : hammingNorm x ≤ 11) :
-    ∃ r : Fin 79, hammingNorm (window r x) ≤ 5 := by
+/-- The powers of `2` modulo `79`. -/
+def pwList : List ℕ :=
+  [1, 2, 4, 8, 16, 32, 64, 49, 19, 38, 76, 73, 67, 55, 31, 62, 45, 11, 22, 44, 9, 18, 36, 72, 65,
+    51, 23, 46, 13, 26, 52, 25, 50, 21, 42, 5, 10, 20, 40]
+
+/-- `2 ^ k` modulo `79`. -/
+def pw (k : Fin 39) : Fin 79 := ⟨pwList.getD k 0 % 79, Nat.mod_lt _ (by norm_num)⟩
+
+theorem two_pow_eq : ∀ k : Fin 39, (2 : Fin 79) ^ (k : ℕ) = pw k := by decide
+
+/-! ### The information set -/
+
+/-- The coordinates in the order `I ++ J`: an information set `I` of `C` (`0` first), then the
+other `40`. -/
+def lList : List ℕ :=
+  [0, 13, 72, 8, 25, 11, 55, 50, 52, 36, 20, 45, 10, 5, 23, 1, 51, 21, 32, 44, 61, 41, 35, 17, 48,
+    6, 70, 69, 71, 77, 3, 33, 53, 74, 34, 56, 78, 39, 24, 2, 4, 7, 9, 12, 14, 15, 16, 18, 19, 22,
+    26, 27, 28, 29, 30, 31, 37, 38, 40, 42, 43, 46, 47, 49, 54, 57, 58, 59, 60, 62, 63, 64, 65, 66,
+    67, 68, 73, 75, 76]
+
+/-- The inverse order. -/
+def lInv : List ℕ :=
+  [0, 15, 39, 30, 40, 13, 25, 41, 3, 42, 12, 5, 43, 1, 44, 45, 46, 23, 47, 48, 10, 17, 49, 14, 38,
+    4, 50, 51, 52, 53, 54, 55, 18, 31, 34, 22, 9, 56, 57, 37, 58, 21, 59, 60, 19, 11, 61, 62, 24,
+    63, 7, 16, 8, 32, 64, 6, 35, 65, 66, 67, 68, 20, 69, 70, 71, 72, 73, 74, 75, 27, 26, 28, 2, 76,
+    33, 77, 78, 29, 36]
+
+/-- The reordering of the coordinates. -/
+def σ : Equiv.Perm (Fin 79) where
+  toFun j := ⟨lList.getD j 0 % 79, Nat.mod_lt _ (by norm_num)⟩
+  invFun q := ⟨lInv.getD q 0 % 79, Nat.mod_lt _ (by norm_num)⟩
+  left_inv j := by revert j; decide +kernel
+  right_inv q := by revert q; decide +kernel
+
+theorem σ_zero : σ 0 = 0 := by decide
+
+/-- The coordinates `I \ {0}`. -/
+def tau (j : Fin 38) : Fin 79 := σ (Fin.castAdd 40 j.succ)
+
+/-- **Each nonzero coordinate is covered `19` times** by the `39` multiplied copies of
+`I \ {0}`. -/
+theorem cnt_eq : ∀ q : Fin 79,
+    (∑ k : Fin 39, ∑ j : Fin 38, if pw k * tau j = q then 1 else 0) =
+      if q = 0 then 0 else 19 := by
+  decide +kernel
+
+theorem sum_multiplier (f : Fin 79 → ℕ) :
+    ∑ k : Fin 39, ∑ j : Fin 38, f (pw k * tau j) + 19 * f 0 = 19 * ∑ q, f q := by
+  have e : ∑ k : Fin 39, ∑ j : Fin 38, f (pw k * tau j) =
+      ∑ q, f q * (∑ k : Fin 39, ∑ j : Fin 38, if pw k * tau j = q then 1 else 0) := by
+    calc ∑ k : Fin 39, ∑ j : Fin 38, f (pw k * tau j)
+        = ∑ k : Fin 39, ∑ j : Fin 38, ∑ q, if pw k * tau j = q then f q else 0 := by
+          simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+      _ = ∑ k : Fin 39, ∑ q, ∑ j : Fin 38, if pw k * tau j = q then f q else 0 :=
+          Finset.sum_congr rfl fun k _ => Finset.sum_comm
+      _ = ∑ q, ∑ k : Fin 39, ∑ j : Fin 38, if pw k * tau j = q then f q else 0 :=
+          Finset.sum_comm
+      _ = _ := by
+          simp only [Finset.mul_sum, mul_ite, mul_one, mul_zero]
+  rw [e]
+  simp_rw [cnt_eq]
+  have h2 : ∑ x : Fin 79, (if x = 0 then 19 * f x else 0) = 19 * f 0 := by simp
+  rw [← h2, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  split_ifs with hq
+  · simp
+  · ring
+
+theorem exists_multiplier (y : Fin 79 → F2) (hy : y 0 ≠ 0) (hw : hammingNorm y ≤ 11) :
+    ∃ k : Fin 39, hammingNorm (fun j : Fin 38 => y (pw k * tau j)) ≤ 4 := by
   by_contra h
   push Not at h
-  have hs := Finset.card_nsmul_le_sum univ (fun r => hammingNorm (window r x)) 6
-    fun r _ => h r
-  rw [sum_window, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hs
+  have hs := sum_multiplier fun q => if y q ≠ 0 then 1 else 0
+  beta_reduce at hs
+  have hy' : hammingNorm y = ∑ q, if y q ≠ 0 then 1 else 0 := by
+    rw [hammingNorm, Finset.card_filter]
+  have hk : ∀ k : Fin 39, hammingNorm (fun j : Fin 38 => y (pw k * tau j)) =
+      ∑ j : Fin 38, if y (pw k * tau j) ≠ 0 then 1 else 0 := fun k => by
+    rw [hammingNorm, Finset.card_filter]
+  have hge := Finset.card_nsmul_le_sum Finset.univ
+    (fun k : Fin 39 => hammingNorm (fun j : Fin 38 => y (pw k * tau j))) 5 fun k _ => h k
+  simp only [hk, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hge
+  rw [show (if y 0 ≠ 0 then (1 : ℕ) else 0) = 1 by simp [hy], ← hy'] at hs
   omega
+
+/-! ### The parity checks in the new order -/
+
+/-- The rows of `Pm`, as bit masks. -/
+def pmMask : List ℕ :=
+  [114149572874, 280624728953, 371634268664, 495705853267, 368347411928, 186224059968,
+    290644141003, 53863960283, 380177697551, 419737108690, 209778579000, 142317991994,
+    200390986254, 5169624685, 127233594169, 357471815870, 172096659197, 334525149756, 547682670036,
+    46083791211, 314362614069, 389010536277, 399402374112, 283326256129, 256624383861,
+    318916960509, 1300614960, 124177791799, 62926855514, 537840351629, 2100651614, 12299072812,
+    509566435415, 392725436573, 319082124442, 499448405359, 440684610374, 401072832090,
+    173984251386, 529621436824]
+
+/-- `Pm`, a `40 × 39` binary matrix. -/
+def Pm : Matrix (Fin 40) (Fin 39) F2 :=
+  Matrix.of fun j i => if (pmMask.getD j 0).testBit i then 1 else 0
+
+/-- The parity-check matrix `[Pm | I]` of `C` in the order `I ++ J`. -/
+def Hs : Matrix (Fin 40) (Fin (39 + 40)) F2 :=
+  Matrix.of fun j q => Fin.addCases (fun i => Pm j i) (fun a => if a = j then 1 else 0) q
+
+theorem Hs_row : ∀ i : Fin 39, Hs *ᵥ (fun q => G i (σ q)) = 0 := by decide +kernel
+
+theorem Hs_mulVec {c : Fin 79 → F2} (hc : c ∈ LinearCode.ofGenerator G) : Hs *ᵥ (c ∘ σ) = 0 := by
+  change c ∈ Submodule.span F2 (Set.range G.row) at hc
+  induction hc using Submodule.span_induction with
+  | mem g hg =>
+    obtain ⟨i, rfl⟩ := hg
+    exact Hs_row i
+  | zero => exact Matrix.mulVec_zero _
+  | add a b _ _ ha hb =>
+    change Hs *ᵥ (a ∘ σ + b ∘ σ) = 0
+    rw [Matrix.mulVec_add, ha, hb, add_zero]
+  | smul t a _ ha =>
+    change Hs *ᵥ (t • (a ∘ σ)) = 0
+    rw [Matrix.mulVec_smul, ha, smul_zero]
+
+/-- A vector of `ker Hs` is determined by its first `39` coordinates. -/
+theorem natAdd_eq_of_Hs {x : Fin (39 + 40) → F2} (hx : Hs *ᵥ x = 0) :
+    (fun j : Fin 40 => x (Fin.natAdd 39 j)) = Pm *ᵥ fun i : Fin 39 => x (Fin.castAdd 40 i) := by
+  funext j
+  have h := congrFun hx j
+  simp only [Hs, Matrix.mulVec, dotProduct, Matrix.of_apply, Fin.sum_univ_add, Fin.addCases_left,
+    Fin.addCases_right, Pi.zero_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
+    Finset.mem_univ, ↓reduceIte] at h
+  have h' := eq_neg_of_add_eq_zero_right h
+  rw [ZMod.neg_eq_self_mod_two] at h'
+  simpa [Matrix.mulVec, dotProduct] using h'
+
+theorem hammingNorm_split' (x : Fin (39 + 40) → F2) :
+    hammingNorm x = hammingNorm (fun i : Fin 39 => x (Fin.castAdd 40 i)) +
+      hammingNorm (fun j : Fin 40 => x (Fin.natAdd 39 j)) := by
+  simp only [hammingNorm, Finset.card_filter]
+  rw [Fin.sum_univ_add]
 
 /-! ### The search -/
 
@@ -164,35 +329,44 @@ theorem popR_enc {a : ℕ} (v : Fin a → F2) :
   simp only [i.is_lt, ↓reduceDIte, Fin.eta]
   rcases F2.eq_zero_or_eq_one (v i) with h | h <;> simp [h]
 
-/-- The columns of `P`, as bit masks. -/
-def colMask : List ℕ :=
-  [464237950745, 224341072171, 448682144342, 261886612405, 523773224810, 137172531661, 274345063322,
-    548690126644, 84125759857, 168251519714, 336503039428, 483803872401, 57434082875, 114868165750,
-    229736331500, 459472663000, 248635462825, 497270925650, 49827063229, 99654126458, 199308252916,
-    398616505832, 367361699017, 305048694411, 421345077775, 172377744135, 344755488270,
-    329046457093, 503313858835, 26995389759, 53990779518, 107981559036, 215963118072, 431926236144,
-    159838785785, 319677571570, 518788592893, 126749220579, 253498441158, 506996882316]
+/-- The columns `1, …, 38` of `Pm`. -/
+def Pm' : Matrix (Fin 40) (Fin 38) F2 := Matrix.of fun j i => Pm j i.succ
 
-theorem colMask_length : colMask.length = 40 := rfl
+/-- The offset `1 + Pm (0, 1, …, 1)`. -/
+def v0 : Fin 40 → F2 := 1 + Pm *ᵥ Fin.cons 0 fun _ => 1
+
+theorem v0_enc : (SyndromePacking.bitmask 40).enc v0 = 53993794288 := by decide +kernel
+
+/-- The columns of `Pm'`, as bit masks. -/
+def colMask : List ℕ :=
+  [538347871177, 119910412544, 1026263088599, 993734938270, 311642811398, 521090704126,
+    850978505428, 930891972959, 207456794082, 467440837816, 1006029609358, 475566926864,
+    416244967540, 884312117653, 1097883930854, 791710569850, 30510282136, 986884883544,
+    207011746763, 106710489465, 585496850516, 1091496283945, 778440396003, 725523580021,
+    910816890623, 557620421894, 673979093736, 81083885091, 152351455816, 750809908282,
+    350474885077, 696348240506, 651009233005, 245757268116, 988840677793, 735133877533,
+    932561886760, 820925334366]
+
+theorem colMask_length : colMask.length = 38 := rfl
 
 theorem colMask_get (j : Fin colMask.length) :
-    colMask.get j = (SyndromePacking.bitmask 39).enc (P.col (finCongr colMask_length j)) := by
+    colMask.get j = (SyndromePacking.bitmask 40).enc (Pm'.col (finCongr colMask_length j)) := by
   revert j
   decide +kernel
 
 /-- A step of the search: add a column to the syndrome and count it. -/
 def step (s : ℕ × ℕ) (a : F2) (c : ℕ) : ℕ × ℕ :=
-  ((SyndromePacking.bitmask 39).add s.1 ((SyndromePacking.bitmask 39).smul a c), s.2 + 1)
+  ((SyndromePacking.bitmask 40).add s.1 ((SyndromePacking.bitmask 40).smul a c), s.2 + 1)
 
-/-- The test at a leaf: the weight `wt(y) + wt(P y)` is not `3`, `7` or `11`. -/
+/-- The test at a leaf: the weight `1 + wt(y) + wt(v0 + Pm' y)` is not `3`, `7` or `11`. -/
 def ok (s : ℕ × ℕ) : Bool :=
-  let w := s.2 + popR s.1 39
+  let w := s.2 + 1 + popR s.1 40
   w != 3 && w != 7 && w != 11
 
 theorem lowWeightState_step : ∀ (cols : List ℕ) (s : ℕ) (k : ℕ) (x : Fin cols.length → F2),
     lowWeightState step cols (s, k) x =
-      (lowWeightState (fun s a c => (SyndromePacking.bitmask 39).add s
-        ((SyndromePacking.bitmask 39).smul a c)) cols s x, k + hammingNorm x)
+      (lowWeightState (fun s a c => (SyndromePacking.bitmask 40).add s
+        ((SyndromePacking.bitmask 40).smul a c)) cols s x, k + hammingNorm x)
   | [], s, k, x => by
     simp [lowWeightState, hammingNorm]
   | c :: cs, s, k, x => by
@@ -232,325 +406,72 @@ theorem lowWeightCheck_eq_all : ∀ (d : ℕ) (cs : List ℕ) (w : ℕ) (s : ℕ
     rw [List.all_append, List.all_cons, List.all_nil, Bool.and_true, lowWeightCheck_eq_all d,
       lowWeightCheck_eq_all d]
 
-/-- The open subproblems after the first `20` columns. -/
-def frontierL : List (List ℕ × ℕ × (ℕ × ℕ) × Bool) := frontier 20 colMask 5 (0, 0) true
+/-- The open subproblems after the first `12` columns. -/
+def frontierL : List (List ℕ × ℕ × (ℕ × ℕ) × Bool) :=
+  frontier 12 colMask 4 (53993794288, 0) true
 
 theorem chunk0 : ∀ x ∈ (frontierL.drop 0).take (1 - 0),
     lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
   decide +kernel
 
-theorem chunk1 : ∀ x ∈ (frontierL.drop 1).take (2 - 1),
+theorem chunk1 : ∀ x ∈ (frontierL.drop 1).take (8 - 1),
     lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
   decide +kernel
 
-theorem chunk2 : ∀ x ∈ (frontierL.drop 2).take (4 - 2),
+theorem chunk2 : ∀ x ∈ (frontierL.drop 8).take (33 - 8),
     lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
   decide +kernel
 
-theorem chunk3 : ∀ x ∈ (frontierL.drop 4).take (8 - 4),
+theorem chunk3 : ∀ x ∈ (frontierL.drop 33).take (114 - 33),
     lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
   decide +kernel
 
-theorem chunk4 : ∀ x ∈ (frontierL.drop 8).take (16 - 8),
+theorem chunk4 : ∀ x ∈ (frontierL.drop 114).take (260 - 114),
     lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
   decide +kernel
 
-theorem chunk5 : ∀ x ∈ (frontierL.drop 16).take (24 - 16),
+theorem chunk5 : ∀ x ∈ (frontierL.drop 260).take (562 - 260),
     lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
   decide +kernel
 
-theorem chunk6 : ∀ x ∈ (frontierL.drop 24).take (36 - 24),
+theorem chunk6 : ∀ x ∈ (frontierL.drop 562).take (794 - 562),
     lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
   decide +kernel
 
-theorem chunk7 : ∀ x ∈ (frontierL.drop 36).take (63 - 36),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk8 : ∀ x ∈ (frontierL.drop 63).take (71 - 63),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk9 : ∀ x ∈ (frontierL.drop 71).take (120 - 71),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk10 : ∀ x ∈ (frontierL.drop 120).take (128 - 120),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk11 : ∀ x ∈ (frontierL.drop 128).take (219 - 128),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk12 : ∀ x ∈ (frontierL.drop 219).take (227 - 219),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk13 : ∀ x ∈ (frontierL.drop 227).take (326 - 227),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk14 : ∀ x ∈ (frontierL.drop 326).take (388 - 326),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk15 : ∀ x ∈ (frontierL.drop 388).take (485 - 388),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk16 : ∀ x ∈ (frontierL.drop 485).take (639 - 485),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk17 : ∀ x ∈ (frontierL.drop 639).take (695 - 639),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk18 : ∀ x ∈ (frontierL.drop 695).take (902 - 695),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk19 : ∀ x ∈ (frontierL.drop 902).take (1028 - 902),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk20 : ∀ x ∈ (frontierL.drop 1028).take (1123 - 1028),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk21 : ∀ x ∈ (frontierL.drop 1123).take (1410 - 1123),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk22 : ∀ x ∈ (frontierL.drop 1410).take (1587 - 1410),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk23 : ∀ x ∈ (frontierL.drop 1587).take (1643 - 1587),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk24 : ∀ x ∈ (frontierL.drop 1643).take (1850 - 1643),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk25 : ∀ x ∈ (frontierL.drop 1850).take (2380 - 1850),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk26 : ∀ x ∈ (frontierL.drop 2380).take (2388 - 2380),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk27 : ∀ x ∈ (frontierL.drop 2388).take (2487 - 2388),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk28 : ∀ x ∈ (frontierL.drop 2487).take (2808 - 2487),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk29 : ∀ x ∈ (frontierL.drop 2808).take (3452 - 2808),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk30 : ∀ x ∈ (frontierL.drop 3452).take (3481 - 3452),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk31 : ∀ x ∈ (frontierL.drop 3481).take (3580 - 3481),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk32 : ∀ x ∈ (frontierL.drop 3580).take (3901 - 3580),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk33 : ∀ x ∈ (frontierL.drop 3901).take (4545 - 3901),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk34 : ∀ x ∈ (frontierL.drop 4545).take (4944 - 4545),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk35 : ∀ x ∈ (frontierL.drop 4944).take (4952 - 4944),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk36 : ∀ x ∈ (frontierL.drop 4952).take (5051 - 4952),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk37 : ∀ x ∈ (frontierL.drop 5051).take (5372 - 5051),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk38 : ∀ x ∈ (frontierL.drop 5372).take (6016 - 5372),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk39 : ∀ x ∈ (frontierL.drop 6016).take (6756 - 6016),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk40 : ∀ x ∈ (frontierL.drop 6756).take (6893 - 6756),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk41 : ∀ x ∈ (frontierL.drop 6893).take (6992 - 6893),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk42 : ∀ x ∈ (frontierL.drop 6992).take (7313 - 6992),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk43 : ∀ x ∈ (frontierL.drop 7313).take (7957 - 7313),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk44 : ∀ x ∈ (frontierL.drop 7957).take (8697 - 7957),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk45 : ∀ x ∈ (frontierL.drop 8697).take (9402 - 8697),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk46 : ∀ x ∈ (frontierL.drop 9402).take (9410 - 9402),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk47 : ∀ x ∈ (frontierL.drop 9410).take (9509 - 9410),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk48 : ∀ x ∈ (frontierL.drop 9509).take (9830 - 9509),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk49 : ∀ x ∈ (frontierL.drop 9830).take (10474 - 9830),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk50 : ∀ x ∈ (frontierL.drop 10474).take (11214 - 10474),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk51 : ∀ x ∈ (frontierL.drop 11214).take (12049 - 11214),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk52 : ∀ x ∈ (frontierL.drop 12049).take (12618 - 12049),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk53 : ∀ x ∈ (frontierL.drop 12618).take (12675 - 12618),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk54 : ∀ x ∈ (frontierL.drop 12675).take (12947 - 12675),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk55 : ∀ x ∈ (frontierL.drop 12947).take (13414 - 12947),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk56 : ∀ x ∈ (frontierL.drop 13414).take (14097 - 13414),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk57 : ∀ x ∈ (frontierL.drop 14097).take (15133 - 14097),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk58 : ∀ x ∈ (frontierL.drop 15133).take (15960 - 15133),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk59 : ∀ x ∈ (frontierL.drop 15960).take (16666 - 15960),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk60 : ∀ x ∈ (frontierL.drop 16666).take (16723 - 16666),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk61 : ∀ x ∈ (frontierL.drop 16723).take (16995 - 16723),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk62 : ∀ x ∈ (frontierL.drop 16995).take (17462 - 16995),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk63 : ∀ x ∈ (frontierL.drop 17462).take (18145 - 17462),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk64 : ∀ x ∈ (frontierL.drop 18145).take (19181 - 18145),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk65 : ∀ x ∈ (frontierL.drop 19181).take (20008 - 19181),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk66 : ∀ x ∈ (frontierL.drop 20008).take (21334 - 20008),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem chunk67 : ∀ x ∈ (frontierL.drop 21334).take (21700 - 21334),
-    lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true := by
-  decide +kernel
-
-theorem frontierL_drop : frontierL.drop 21700 = [] := by decide +kernel
+theorem frontierL_drop : frontierL.drop 794 = [] := by decide +kernel
 
-/-- **The search**, over the words of weight at most `5` on the `40` columns of `P`. -/
-theorem search : lowWeightCheck step ok [1] colMask 5 (0, 0) true = true := by
-  rw [lowWeightCheck_eq_all 20, List.all_eq_true]
+/-- **The search**, over the words of weight at most `4` on the `38` columns of `Pm'`. -/
+theorem search : lowWeightCheck step ok [1] colMask 4 (53993794288, 0) true = true := by
+  rw [lowWeightCheck_eq_all 12, List.all_eq_true]
   intro x hx
   exact SyndromeSearch.forall_mem_of_chunks (F := frontierL) (a := 0)
     (P := fun x => lowWeightCheck step ok [1] x.1 x.2.1 x.2.2.1 x.2.2.2 = true)
-    (bs := [1, 2, 4, 8, 16, 24, 36, 63, 71, 120, 128, 219, 227, 326, 388, 485, 639, 695, 902, 1028,
-      1123, 1410, 1587, 1643, 1850, 2380, 2388, 2487, 2808, 3452, 3481, 3580, 3901, 4545, 4944,
-      4952, 5051, 5372, 6016, 6756, 6893, 6992, 7313, 7957, 8697, 9402, 9410, 9509, 9830, 10474,
-      11214, 12049, 12618, 12675, 12947, 13414, 14097, 15133, 15960, 16666, 16723, 16995, 17462,
-      18145, 19181, 20008, 21334, 21700])
-    ⟨chunk0, chunk1, chunk2, chunk3, chunk4, chunk5, chunk6, chunk7, chunk8, chunk9,
-      chunk10, chunk11, chunk12, chunk13, chunk14, chunk15, chunk16, chunk17, chunk18,
-      chunk19, chunk20, chunk21, chunk22, chunk23, chunk24, chunk25, chunk26, chunk27,
-      chunk28, chunk29, chunk30, chunk31, chunk32, chunk33, chunk34, chunk35, chunk36,
-      chunk37, chunk38, chunk39, chunk40, chunk41, chunk42, chunk43, chunk44, chunk45,
-      chunk46, chunk47, chunk48, chunk49, chunk50, chunk51, chunk52, chunk53, chunk54,
-      chunk55, chunk56, chunk57, chunk58, chunk59, chunk60, chunk61, chunk62, chunk63,
-      chunk64, chunk65, chunk66, chunk67, frontierL_drop⟩ x (by rw [List.drop_zero]; exact hx)
+    (bs := [1, 8, 33, 114, 260, 562, 794])
+    ⟨chunk0, chunk1, chunk2, chunk3, chunk4, chunk5, chunk6, frontierL_drop⟩ x
+      (by rw [List.drop_zero]; exact hx)
 
-/-- **`wt(y) + wt(P y)` is not `3`, `7` or `11`** for `wt(y) ≤ 5`. -/
-theorem weight_ne (y : Fin 40 → F2) (hy : hammingNorm y ≤ 5) :
-    hammingNorm y + hammingNorm (P *ᵥ y) ≠ 3 ∧ hammingNorm y + hammingNorm (P *ᵥ y) ≠ 7 ∧
-      hammingNorm y + hammingNorm (P *ᵥ y) ≠ 11 := by
-  have h := (lowWeightCheck_eq_true_iff' step ok (nz := [1]) (by decide) colMask 5 (0, 0)
-    true).1 search (y ∘ finCongr colMask_length) (Or.inl rfl)
+/-- **`1 + wt(y) + wt(v0 + Pm' y)` is not `3`, `7` or `11`** for `wt(y) ≤ 4`. -/
+theorem weight_ne (y : Fin 38 → F2) (hy : hammingNorm y ≤ 4) :
+    1 + hammingNorm y + hammingNorm (v0 + Pm' *ᵥ y) ≠ 3 ∧
+      1 + hammingNorm y + hammingNorm (v0 + Pm' *ᵥ y) ≠ 7 ∧
+      1 + hammingNorm y + hammingNorm (v0 + Pm' *ᵥ y) ≠ 11 := by
+  have h := (lowWeightCheck_eq_true_iff' step ok (nz := [1]) (by decide) colMask 4
+    (53993794288, 0) true).1 search (y ∘ finCongr colMask_length) (Or.inl rfl)
     (by rw [hammingNorm_comp_equiv]; exact hy)
-  have e := LinearCode.lowWeightState_enc (SyndromePacking.bitmask 39) colMask
-    (fun j => P.col (finCongr colMask_length j)) colMask_get 0 (y ∘ finCongr colMask_length)
-  have e0 : (SyndromePacking.bitmask 39).enc 0 = 0 := by simp [SyndromePacking.bitmask]
-  rw [e0] at e
+  have e := LinearCode.lowWeightState_enc (SyndromePacking.bitmask 40) colMask
+    (fun j => Pm'.col (finCongr colMask_length j)) colMask_get v0 (y ∘ finCongr colMask_length)
+  rw [v0_enc] at e
   rw [lowWeightState_step, e] at h
-  have hsum : (0 : Fin 39 → F2) + ∑ i, (y ∘ finCongr colMask_length) i •
-      P.col (finCongr colMask_length i) = P *ᵥ y := by
-    rw [zero_add]
-    refine (Equiv.sum_comp (finCongr colMask_length) fun j => y j • P.col j).trans ?_
+  have hsum : v0 + ∑ i, (y ∘ finCongr colMask_length) i •
+      Pm'.col (finCongr colMask_length i) = v0 + Pm' *ᵥ y := by
+    refine congrArg (v0 + ·) ?_
+    refine (Equiv.sum_comp (finCongr colMask_length) fun j => y j • Pm'.col j).trans ?_
     funext i
     simp [Matrix.mulVec, dotProduct, Matrix.col, mul_comm]
   rw [hsum] at h
   simp only [ok, popR_enc, zero_add, hammingNorm_comp_equiv, Bool.and_eq_true, bne_iff_ne,
     ne_eq] at h
-  exact ⟨h.1.1, h.1.2, h.2⟩
+  refine ⟨fun e => h.1.1 (by omega), fun e => h.1.2 (by omega), fun e => h.2 (by omega)⟩
 
 /-! ### The code -/
 
@@ -638,6 +559,32 @@ theorem natAdd_eq_of_mulVec_eq_zero {x : Fin (40 + 39) → F2} (hx : G *ᵥ x = 
   rw [ZMod.neg_eq_self_mod_two] at h'
   simpa [Matrix.mulVec, dotProduct] using h'
 
+/-- In the order `I ++ J`, a logical operator is determined by its coordinates `1, …, 38`. -/
+theorem natAdd_eq_v0 {z : Fin 79 → F2} (hc : 1 + z ∈ LinearCode.ofGenerator G) (hz0 : z 0 = 1) :
+    (fun j : Fin 40 => (z ∘ σ) (Fin.natAdd 39 j)) = v0 + Pm' *ᵥ fun j => z (tau j) := by
+  have h := natAdd_eq_of_Hs (Hs_mulVec hc)
+  have hcons : (fun i : Fin 39 => ((1 + z) ∘ σ) (Fin.castAdd 40 i)) =
+      (Fin.cons 0 fun _ => 1) + Fin.cons 0 fun j => z (tau j) := by
+    funext i
+    refine Fin.cases ?_ (fun j => ?_) i
+    · change 1 + z (σ 0) = 0 + 0
+      rw [σ_zero, hz0]
+      rfl
+    · change 1 + z (tau j) = 1 + z (tau j)
+      rfl
+  rw [hcons, Matrix.mulVec_add] at h
+  have hP : Pm *ᵥ (Fin.cons 0 fun j => z (tau j)) = Pm' *ᵥ fun j => z (tau j) := by
+    funext a
+    simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
+      mul_zero, zero_add, Pm', Matrix.of_apply]
+  rw [hP] at h
+  funext a
+  have ha := congrFun h a
+  change 1 + z (σ (Fin.natAdd 39 a)) = _ at ha
+  change z (σ (Fin.natAdd 39 a)) = (1 + (Pm *ᵥ Fin.cons 0 fun _ => 1) a) + (Pm' *ᵥ _) a
+  rw [Pi.add_apply] at ha
+  rw [add_assoc, ← ha, ← add_assoc, show (1 : F2) + 1 = 0 from rfl, zero_add]
+
 /-- **Every `X`-logical operator outside the stabilizer has weight at least `15`.** -/
 theorem xDistGE : css.XDistGE 15 := by
   intro x hx hlt
@@ -654,14 +601,61 @@ theorem xDistGE : css.XDistGE 15 := by
     have hw := hammingNorm_one_add_add_hammingNorm y
     rw [Fintype.card_fin, add_comm (1 : Fin (40 + 39) → F2)] at hw
     obtain ⟨m, hm⟩ := isDoublyEven y hy
-    obtain ⟨r, hr⟩ := exists_window_le (y + 1) (by omega)
-    have hz := rot_mem r hker
-    have hzw := hammingNorm_rot r (y + 1)
-    have hs := hammingNorm_split (rot r (y + 1))
-    have e := congrArg hammingNorm (natAdd_eq_of_mulVec_eq_zero hz)
-    have hwin : (fun j : Fin 40 => rot r (y + 1) (Fin.castAdd 39 j)) = window r (y + 1) := rfl
-    rw [hwin] at hs e
-    have hne := weight_ne _ hr
+    -- a nonzero coordinate
+    obtain ⟨r, hr⟩ : ∃ r : Fin 79, (y + 1) r ≠ 0 := by
+      by_contra h
+      push Not at h
+      have h0 : y + 1 = 0 := funext h
+      rw [h0, hammingNorm_zero] at hw
+      omega
+    -- shift it to `0`
+    have hx1 := rot_mem r hker
+    have hw1 := hammingNorm_rot r (y + 1)
+    have h10 : rot r (y + 1) 0 ≠ 0 := by simpa [rot] using hr
+    obtain ⟨k, hk⟩ := exists_multiplier (rot r (y + 1)) h10 (by omega)
+    -- multiply
+    set z := rot r (y + 1) ∘ ⇑(m2 ^ (k : ℕ)) with hzdef
+    have hzker : G *ᵥ z = 0 := m2_pow_mem k hx1
+    have hzw : hammingNorm z = hammingNorm (rot r (y + 1)) := hammingNorm_comp_equiv _ _
+    have hz0 : z 0 = 1 := by
+      have : z 0 = rot r (y + 1) 0 := by
+        simp only [hzdef, Function.comp_apply, m2_pow_apply, mul_zero]
+      rw [this]
+      exact F2.eq_one_of_ne_zero h10
+    have hzt : (fun j : Fin 38 => z (tau j)) = fun j => rot r (y + 1) (pw k * tau j) := by
+      funext j
+      simp only [hzdef, Function.comp_apply, m2_pow_apply, two_pow_eq]
+    rw [← hzt] at hk
+    -- `1 + z ∈ C`
+    have hzmem : z ∈ css.C_Z.dual := by
+      rw [css_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
+      exact hzker
+    rw [C_Z_dual_eq] at hzmem
+    have hc : 1 + z ∈ LinearCode.ofGenerator G := by
+      obtain ⟨c, hcC, w, hw', hcw⟩ := Submodule.mem_sup.1 hzmem
+      obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hw'
+      rcases F2.eq_zero_or_eq_one a with rfl | rfl
+      · exfalso
+        rw [zero_smul, add_zero] at hcw
+        rw [← hcw] at hzw
+        obtain ⟨t, ht⟩ := isDoublyEven c hcC
+        omega
+      · rw [one_smul] at hcw
+        rw [← hcw, add_comm c, ← add_assoc, show (1 : Fin (40 + 39) → F2) + 1 = 0 by
+          funext q; rfl, zero_add]
+        exact hcC
+    -- the weight
+    have hs := hammingNorm_split' (z ∘ σ)
+    have hσ : hammingNorm (z ∘ σ) = hammingNorm z := hammingNorm_comp_equiv σ z
+    rw [natAdd_eq_v0 hc hz0] at hs
+    have hfirst := hammingNorm_fin_succ (fun i : Fin 39 => (z ∘ σ) (Fin.castAdd 40 i))
+    have hf0 : (z ∘ σ) (Fin.castAdd 40 (0 : Fin 39)) = 1 := by
+      change z (σ 0) = 1
+      rw [σ_zero, hz0]
+    simp only [hf0, one_ne_zero, ↓reduceIte] at hfirst
+    have hft : (fun j : Fin 38 => (z ∘ σ) (Fin.castAdd 40 j.succ)) = fun j => z (tau j) := rfl
+    rw [hft] at hfirst
+    have hne := weight_ne _ hk
     omega
 
 /-- A weight-`15` `X`-logical operator. -/
