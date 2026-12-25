@@ -6,19 +6,20 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Postselection.CheckGSJ
 
 /-!
-# The GSJ `d = 3` check circuit with coherent faults: the `O(q²)` bound
+# The GSJ `d = 3` check circuit with any set of faults
 
-The check circuit of `CheckGSJ` with any set `S` of the 606 fault terms of `faults` inserted
-(`full S`), and its normalized accepted data output `out S`. Coherent faults of size at most `q`
-at every location expand as `∑ S, c S • out S` with `‖c S‖ ≤ q ^ #S` (for independent faults
-`c S` is the product of the coefficients of the terms in `S`).
+`full S`: the circuit of `CheckGSJ` with the fault terms `S ⊆ faults` (606 terms) inserted;
+`out S`: its normalized accepted data output. Coherent faults of size `≤ q` at every location
+expand as `∑ S, c S • out S` with `‖c S‖ ≤ q ^ #S`.
+* `out_empty`: with no fault the output is exactly the magic state.
+* `out_single`: one fault gives no component orthogonal to the magic state.
 
-**`gsj_bound`**: one round, `d = 3`, exact magic input, coherent faults of size `≤ q` at every
-location: the accepted code component orthogonal to the magic state is at most `e (606 q)²`
-times the norms. The exponent 2 is tight: two faults suffice (Chan, Strikis, Sun, Cai,
-arXiv:2609.17706); not proved here. Faults on the `T` gates are covered only as faults just
-after `T†` or just before `T`. Departures from GSJ: the last layer is the first reversed gate by
-gate (the same operator), and `MX 5`, `RX 5` are one postselected reset `(1 + X₅)/2`.
+**Not proved**: the `O(q²)` bound itself, which still needs the contraction bound
+`‖out S‖ ≤ ‖mag‖` and the tail `∑_{#S ≥ 2} q^{#S} ≤ e (606 q)²`. The exponent 2 is tight
+(Chan, Strikis, Sun, Cai, arXiv:2609.17706; not proved here). Faults on the `T` gates are
+covered only as faults just after `T†` or just before `T`. Departures from GSJ: the last layer
+is the first reversed gate by gate (the same operator); `MX 5`, `RX 5` are one postselected
+reset `(1 + X₅)/2`.
 -/
 
 open Matrix Finset Pauli Cultivation ColorCode2D GSJCertificate CheckCircuit CheckGSJ
