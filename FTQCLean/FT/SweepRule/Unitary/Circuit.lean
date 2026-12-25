@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SweepRule.Unitary.Hilbert
+import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
 
 /-!
 # The measurement-free circuit for Toom's rule on Hilbert space
@@ -337,10 +338,10 @@ theorem circ_step_smul (P : ℕ → Frame L) (k : Anc L → F2) (s : ℂ) (φ : 
 
 /-- **The state of the circuit is given by the frame.** The discarded ancillas are in one basis
 state `κ`, and then the data are in the encoded state with the Pauli errors `st P h`. -/
-theorem circ_eq (P : ℕ → ℕ → Frame L) {ψ : Vec (Dat L)} (hψ : IsCode ψ) :
-    ∃ κ : ℕ → Anc L → F2, ∀ ks h, ∃ s, IsSign s ∧ circ P ks ψ h =
+theorem circ_eq (P : ℕ → ℕ → Frame L) :
+    ∃ κ : ℕ → Anc L → F2, ∀ ψ : Vec (Dat L), IsCode ψ → ∀ ks h, ∃ s, IsSign s ∧ circ P ks ψ h =
       if ∀ j < h, ks j = κ j then s • pauli1 (fr (st P h)).z (fr (st P h)).x (ref ψ h) else 0 := by
-  refine ⟨fun h => (fr (half (P h) (st P h))).xa, fun ks h => ?_⟩
+  refine ⟨fun h => (fr (half (P h) (st P h))).xa, fun ψ hψ ks h => ?_⟩
   induction h with
   | zero =>
     refine ⟨1, .inl rfl, ?_⟩
@@ -373,47 +374,129 @@ theorem circ_eq (P : ℕ → ℕ → Frame L) {ψ : Vec (Dat L)} (hψ : IsCode �
         rw [h3, smul_zero]
     · rw [ite_eq_right hA, h0, ite_eq_right fun h' => hA fun j hj => h' j (by omega)]
 
+theorem gate_add (σ : Step) (Φ Ψ : State (Dat L) (Anc L)) :
+    gate σ (Φ + Ψ) = gate σ Φ + gate σ Ψ := by
+  cases σ with
+  | prep => rfl
+  | cx b s' => rfl
+  | had =>
+    funext y a
+    simp only [gate, hadL, Pi.add_apply, mul_add, sum_add_distrib]
+  | ccz m => exact funext fun _ => funext fun _ => mul_add _ _ _
+
+theorem circ_step_add (P : ℕ → Frame L) (k : Anc L → F2) (φ χ : Vec (Dat L)) :
+    dualize dualDat (hout P k (φ + χ)) =
+      dualize dualDat (hout P k φ) + dualize dualDat (hout P k χ) := by
+  have h : ∀ n, hrun P (φ + χ) n = hrun P φ n + hrun P χ n := by
+    intro n
+    induction n with
+    | zero => exact funext fun _ => funext fun _ => mul_add _ _ _
+    | succ n ih =>
+      rw [hrun, ih, gate_add]
+      exact funext fun _ => funext fun _ => mul_add _ _ _
+  funext y
+  simp only [dualize, hout, h, Pi.add_apply, mul_add, sum_add_distrib]
+
+/-- The circuit as a linear map of the encoded state. -/
+noncomputable def circLin (P : ℕ → ℕ → Frame L) (ks : ℕ → Anc L → F2) (h : ℕ) :
+    Vec (Dat L) →ₗ[ℂ] Vec (Dat L) where
+  toFun ψ := circ P ks ψ h
+  map_add' φ χ := by
+    induction h with
+    | zero => rfl
+    | succ h ih => rw [circ, ih, circ_step_add]; rfl
+  map_smul' c φ := by
+    induction h with
+    | zero => rfl
+    | succ h ih => rw [circ, ih, circ_step_smul]; rfl
+
+/-- The code space as a subspace. -/
+def codeSp (L : ℕ) [NeZero L] : Submodule ℂ (Vec (Dat L)) where
+  carrier := {ψ | IsCode ψ}
+  add_mem' {φ χ} hφ hχ := by
+    refine ⟨fun C hC y => ?_, fun C hC y hy => by_contra fun h => hy ?_⟩
+    · rw [Pi.add_apply, Pi.add_apply, hφ.1 C hC, hχ.1 C hC]
+    · rw [Pi.add_apply, not_imp_comm.1 (hφ.2 C hC y) h, not_imp_comm.1 (hχ.2 C hC y) h, add_zero]
+  zero_mem' := ⟨fun _ _ _ => rfl, fun _ _ _ h => absurd rfl h⟩
+  smul_mem' c φ hφ := by
+    refine ⟨fun C hC y => ?_, fun C hC y hy => hφ.2 C hC y fun h => hy ?_⟩
+    · rw [Pi.smul_apply, Pi.smul_apply, hφ.1 C hC]
+    · rw [Pi.smul_apply, h, smul_zero]
+
+/-- A linear map for which all vectors of a subspace are eigenvectors is a scalar there. -/
+theorem exists_scalar {V : Type*} [AddCommGroup V] [Module ℂ V] {W : Submodule ℂ V}
+    {f : V →ₗ[ℂ] V} (h : ∀ ψ ∈ W, ∃ c : ℂ, f ψ = c • ψ) : ∃ c : ℂ, ∀ ψ ∈ W, f ψ = c • ψ := by
+  have hW : ∀ ψ ∈ W, f ψ ∈ W := fun ψ hψ => by
+    obtain ⟨c, hc⟩ := h ψ hψ
+    exact hc ▸ W.smul_mem c hψ
+  obtain ⟨c, hc⟩ := LinearMap.exists_eq_smul_id_of_forall_exists_smul (f.restrict hW) fun ψ => by
+    obtain ⟨c, hc⟩ := h ψ ψ.property
+    exact ⟨c, Subtype.ext hc⟩
+  exact ⟨c, fun ψ hψ => congrArg Subtype.val (LinearMap.congr_fun hc ⟨ψ, hψ⟩)⟩
+
+/-- **The fault set `Φ` is harmless**: for all Pauli errors `P` on its locations the discarded
+ancillas are in one sequence `κ` of basis states, and then every encoded state is multiplied by one
+sign. The sequence and the sign do not depend on the encoded state. -/
+def Harmless {T : ℕ} (Φ : Finset (CLoc T L)) : Prop :=
+  ∀ P, Compat P Φ → ∃ κ : ℕ → Anc L → F2, ∀ ks, ∃ s, IsSign s ∧ ∀ ψ : Vec (Dat L), IsCode ψ →
+    circ P ks ψ (2 * (T + 1 + L)) = if ∀ j < 2 * (T + 1 + L), ks j = κ j then s • ψ else 0
+
 open Classical in
 /-- **A local circuit without measurement for Toom's rule on the 4D toric code has a threshold.**
 
 The noise and the bound are those of `frame_threshold`: local stochastic with the rate `p ≤ r ^ 7`
 on all locations of `T` rounds, then `L + 1` rounds without faults. Except with the probability on
-the right, for **all** Pauli errors `P` on the faulty locations and **all** encoded states `ψ`, the
-data are again in the state `ψ`, up to a sign: the discarded ancillas have been in one sequence `κ`
-of basis states, and for this sequence the state vector of the data is `ψ` or `-ψ`.
+the right, the fault set is `Harmless`: for **all** Pauli errors `P` on the faulty locations the
+discarded ancillas have been in one sequence `κ` of basis states, and for this sequence there is one
+sign `s` such that the state vector of the data is `s • ψ` for **all** encoded states `ψ`.
 
-*Limits.* Pauli errors only, `ψ` is encoded without errors, and the last `L + 1` rounds have no
-faults. The idea is from arXiv:quant-ph/0110143, Section X, the kind of circuit from
-arXiv:2408.09524. -/
+*Limits.* Pauli errors only (arbitrary operators: `Environment.lean`), `ψ` is encoded without
+errors, and the last `L + 1` rounds have no faults. The idea is from arXiv:quant-ph/0110143,
+Section X, the kind of circuit from arXiv:2408.09524. -/
 theorem circuit_threshold (hL : 8 ≤ L) {T : ℕ} {p r : ℝ} (hp : 0 ≤ p) (hr : 0 < r) (hr1 : r ≤ 1)
     (hpr : p ≤ r ^ 7) (hθ : causes * r ≤ Dim.thresholdRate 4) {w : Finset (CLoc T L) → ℝ}
     (hw : IsLocalStochastic w fun _ => p) :
-    ∑ Φ with ¬ ∀ P, Compat P Φ → ∀ ψ : Vec (Dat L), IsCode ψ → ∃ κ : ℕ → Anc L → F2, ∀ ks,
-      ∃ s, IsSign s ∧ circ P ks ψ (2 * (T + 1 + L)) =
-        if ∀ j < 2 * (T + 1 + L), ks j = κ j then s • ψ else 0, w Φ ≤
+    ∑ Φ with ¬ Harmless Φ, w Φ ≤
       2 * ((T + 1 : ℕ) * L ^ 4 * (causes * r / Dim.thresholdRate 4) ^
         (((L / 4 : ℕ) : ℝ) / (2 * Dim.rate 4 * Dim.placeCount 4))) := by
   refine (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ).trans
     (frame_threshold hL hp hr hr1 hpr hθ hw)
-  refine mem_filter.2 ⟨mem_univ _, fun h => (mem_filter.1 hΦ).2 fun P hP ψ hψ => ?_⟩
+  refine mem_filter.2 ⟨mem_univ _, fun h => (mem_filter.1 hΦ).2 fun P hP => ?_⟩
   obtain ⟨⟨C, hC, hz⟩, C', hC', hx⟩ := h P hP
-  obtain ⟨κ, hκ⟩ := circ_eq P hψ
-  refine ⟨κ, fun ks => ?_⟩
-  obtain ⟨s, hs, h1⟩ := hκ ks (2 * (T + 1 + L))
-  refine ⟨s, hs, ?_⟩
-  rw [h1, (ref_two_mul ψ _).1]
+  obtain ⟨κ, hκ⟩ := circ_eq P
   have hz' : (fr (st P (2 * (T + 1 + L)))).z = res (boundary C) := funext fun f => by
     rw [res, hz]
     exact (ite_eq_left f.property).symm
   have hx' : (fr (st P (2 * (T + 1 + L)))).x = res (Dim.coboundary C') := funext fun f => by
     rw [res, hx]
     exact (ite_eq_left f.property).symm
-  have h2 : pauli1 (fr (st P (2 * (T + 1 + L)))).z (fr (st P (2 * (T + 1 + L)))).x ψ = ψ := by
+  have h2 : ∀ ψ : Vec (Dat L), IsCode ψ →
+      pauli1 (fr (st P (2 * (T + 1 + L)))).z (fr (st P (2 * (T + 1 + L)))).x ψ = ψ := by
+    intro ψ hψ
     funext y
     rw [pauli1, hz', hx', hψ.1 C' hC' y]
     by_cases hy : ψ y = 0
     · rw [hy, mul_zero]
     · rw [hψ.2 C hC y hy, LinearCode.sgn_zero, one_mul]
-  rw [h2]
+  refine ⟨κ, fun ks => ?_⟩
+  have h3 : ∀ ψ : Vec (Dat L), IsCode ψ → ∃ s, IsSign s ∧ circ P ks ψ (2 * (T + 1 + L)) =
+      if ∀ j < 2 * (T + 1 + L), ks j = κ j then s • ψ else 0 := fun ψ hψ => by
+    obtain ⟨s, hs, h1⟩ := hκ ψ hψ ks (2 * (T + 1 + L))
+    exact ⟨s, hs, by rw [h1, (ref_two_mul ψ _).1, h2 ψ hψ]⟩
+  by_cases hk : ∀ j < 2 * (T + 1 + L), ks j = κ j
+  · simp only [ite_eq_left hk] at h3 ⊢
+    obtain ⟨c, hc⟩ := exists_scalar (W := codeSp L) (f := circLin P ks (2 * (T + 1 + L)))
+      fun ψ hψ => (h3 ψ hψ).imp fun _ h => h.2
+    by_cases h0 : ∃ ψ : Vec (Dat L), IsCode ψ ∧ ψ ≠ 0
+    · obtain ⟨ψ, hψ, h0⟩ := h0
+      obtain ⟨s, hs, h4⟩ := h3 ψ hψ
+      have h5 : c = s := smul_left_injective ℂ h0 ((hc ψ hψ).symm.trans h4)
+      exact ⟨s, hs, fun φ hφ => h5 ▸ hc φ hφ⟩
+    · refine ⟨1, .inl rfl, fun φ hφ => ?_⟩
+      have h5 : φ = 0 := by_contra fun h => h0 ⟨φ, hφ, h⟩
+      rw [one_smul]
+      exact (hc φ hφ).trans (by rw [h5, smul_zero])
+  · simp only [ite_eq_right hk] at h3 ⊢
+    exact ⟨1, .inl rfl, fun ψ hψ => (h3 ψ hψ).elim fun _ h => h.2⟩
 
 end SweepRule.Unitary

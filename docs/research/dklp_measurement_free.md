@@ -4,6 +4,7 @@
 changed after that:** late faults are charged to the next round, and the sectors are reduced separately. The changed reduction and
 Lemma 1 are proved in Lean, and with them the theorem for the state vector of the circuit: `SweepRule.Unitary.circuit_threshold`
 (`FTQCLean/FT/SweepRule/Unitary/`), with cruder constants (Section 7).
+Arbitrary operators on the faulty locations and an environment are done as well: `SweepRule.Unitary.decouples_threshold` (Section 9).
 
 **The question.** Dennis, Kitaev, Landahl, Preskill (DKLP), quant-ph/0110143, Section X: "Because the procedure is local we
 can dispense with measurement without degrading its performance very much — measurements followed by quantum gates
@@ -146,7 +147,7 @@ is not needed, because the circuit has a clock.
 
 ## 5. What this does not cover
 
-- **Noise that is not Pauli.** The theorem is for Pauli errors. Arbitrary operators on the faulty locations follow by linearity (plan in Section 9, not in Lean).
+- **Noise that is not Pauli.** Section 4 is for Pauli errors. Arbitrary operators on the faulty locations follow by linearity (Section 9, in Lean).
   Coherent noise without a probability on fault paths needs a sum over fault paths in amplitude, as in Statements 20–22 of `local_decoders.md`. Not done.
 - **Faulty last rounds.** The `L + 1` last rounds have no faults, similar to `threshold_both`. The encoded state at the start is perfect.
 - **Ancilla refresh.** Fresh ancillas in every round are essential, and their preparation is a location with noise.
@@ -183,7 +184,7 @@ lines against an estimate of 760. The locations there allow slightly more faults
   (`hadL_pauli2`), and **for controlled `Z` gates on ancillas in a basis state, for every state of the data** (`cczL_pauli2`). General data and ancilla registers.
 - `Circuit.lean`: `circ P ks ψ h`, the state vector of the data after `h` half rounds if the discarded ancillas are found in the basis states `ks`. `circ_eq`: exactly one
   sequence `ks` occurs, and then the data are in the state given by the frame of part A. `circuit_threshold`: except with the probability of `frame_threshold`, the data are again in
-  `±ψ`, for all Pauli errors on the faulty locations and all `ψ` in the code space.
+  `±ψ`, for all Pauli errors on the faulty locations; the sign and the sequence `ks` are the same for all `ψ` in the code space (`Harmless`).
 - `Gates.lean`: the CNOT and `CCZ` layers are products of the matrices `Clifford.cnot` and `Clifford.ccz` of the library, one for each gate; the Hadamard layers are tensor products of
   `Qubit.hadamard`. The code space is not zero.
 
@@ -192,8 +193,9 @@ lines against an estimate of 760. The locations there allow slightly more faults
 - The second half round is written as the first one conjugated by Hadamard gates on all data qubits and the relabelling by the dual lattice (`dualize`). Then the extraction uses
   ancillas in `|+⟩`, `CZ` gates and `H`, instead of ancillas in `|0⟩` and CNOT gates as in Section 1. This is the same measurement, but a slightly different list of steps. The names of the
   conjugated gates are a remark, not a theorem.
-- Pauli operators are given by their formula on basis states, up to a phase, and are not linked to the Pauli matrices of the library.
-- `ψ` has no reference system; for an entangled input one uses linearity, which is not written out in Lean.
+- Pauli operators are given by their formula on basis states, up to a phase. The link to the Pauli matrices of the library is `toMatrix_mulVec_join`
+  in `Gadget.lean`.
+- `ψ` has no reference system in `circuit_threshold`; `decouples_threshold` has one.
 - The constants in Lean are `β = 7` and `κ ≤ 1368576`.
 
 ## 8. Checks by computer
@@ -211,9 +213,9 @@ The referee ran an independent state-vector test with the Steane code, 13 qubits
 
 These are tests of small cases and replace no step of the proof.
 
-## 9. Plan: arbitrary operators on the faulty locations
+## 9. Arbitrary operators on the faulty locations
 
-**Status: a plan. Nothing in this section is in Lean, and there was no numerical test.**
+**Status.** The claim is proved in Lean: `decouples_threshold` in `Unitary/Environment.lean`. Not in Lean: `∑ V_ks† V_ks = 1`, the mixture over `Φ` and the trace distance.
 
 **Claim.** Let `Φ` be a good fault set: the conclusion of `circuit_threshold` holds for all `P` with `Compat P Φ`. After every step let an arbitrary operator act on the qubits of the
 faulty locations of that step and on an environment `E` that is never renewed. Then for every sequence `ks` of the discarded ancillas there is an operator `V_ks` on `E` with
@@ -224,8 +226,8 @@ basis states of `E` is a combination of Pauli branches `circ P ks`. By the theor
 all vectors of a subspace are eigenvectors is a scalar on it, so the multiple does not depend on `ψ`. The operators that are scalars on the code space form a linear space. ∎
 
 - `s` and `κ` may depend on `P`: for fixed `ks` this only changes the scalar. Two branches with different `κ` contribute to different `ks`.
-- What must not happen is that the scalar depends on `ψ`. The order of the quantifiers in `circuit_threshold` (`ψ` before `κ` and `s`) leaves this open, and the eigenvector lemma settles it
-  without a change of the old proofs.
+- What must not happen is that the scalar depends on `ψ`. The order of the quantifiers in `circuit_threshold` (`ψ` before `κ` and `s`) left this open at first. The eigenvector lemma settles it,
+  and `circuit_threshold` now has the sign before `ψ`.
 - If the interactions are isometries, then `∑ V_ks† V_ks = 1`, and with the ancillas and the environment discarded the data are exactly in the state `ψ`. The same holds with a reference system. For a
   mixture over `Φ` the trace distance to `ψ` is at most the weight of the bad sets.
 - For fixed `ks` the later interactions may depend on `ks`, so an adversary who *reads* the discarded ancillas is included at no cost. One who acts *coherently* on them needs one more linear
@@ -237,16 +239,14 @@ that is a linear space of operators. Its gates may be any matrices, so "discard 
 taken to be a whole step, with the union of the faulty supports as its qubits; then correlated operators on all faulty locations of a step are included. Also there:
 `LinearMap.exists_eq_smul_id_of_forall_exists_smul` and `LogicalQubits.traceDistance_mixture_le`.
 
-| Part | Lines |
-|---|---|
-| Scalars on the code space: `IsCode` as a subspace, the branch is linear in `ψ`, the eigenvector lemma | 60–90 |
-| `pauli2 (fr S)` and `Pauli.toMatrix` on the register `Dat ⊕ Anc`; a Pauli fault of the gadget gives a `P` with `Compat P Φ` | 100–140 |
-| The circuit for fixed `ks` as a `SeqGadget` with `22 (T + 1 + L)` steps, equal to `circ` | 130–200 |
-| The theorem with the environment, operator form | 50–70 |
-| Trace preserving interactions, discarded ancillas, mixture over `Φ`, trace distance, with a reference system | 150–220 |
-| **Total** | **490–720** |
+**In Lean** (estimate for the first four parts 340–500 lines, limit 600; written: `Gadget.lean` 241, `Environment.lean` 168, and 83 more in `Circuit.lean`).
 
-Earlier estimates here were 25–40 % too low, so 900 is a sensible limit. The first four parts (340–500) already give a complete theorem: decoupling for every fault set outside the bad event.
+- `toMatrix_mulVec_join`: `Pauli.toMatrix P` is `pauli2` of the frame of `P`, up to a phase. `compat_frames`: Pauli operators on the faulty qubits (`faultyAt`) are compatible with `Φ`.
+- `gadget`, `gadget_mulVec`: the circuit for fixed `ks` as a `SeqGadget` with `22 (T + 1 + L)` steps. With Pauli operators after the steps it is `circ`, up to a phase.
+- `Decouples`, `decouples_of_harmless`, `decouples_threshold`: for all environments `E`, reference systems `R`, sequences `ks` and operators `U i` on the faulty qubits of the step `i` and `E`, there is a `V` on `E`
+  such that the circuit is `1 ⊗ V ⊗ 1` on all states whose data part is encoded. `decouples_mulVec` is the form `ψ ⊗ e ↦ ψ ⊗ V e`.
+
+Open is the last part of the plan (estimate 150–220 lines): interactions that preserve the trace, the mixture over `Φ`, and the trace distance.
 
 **Which noise models.**
 
