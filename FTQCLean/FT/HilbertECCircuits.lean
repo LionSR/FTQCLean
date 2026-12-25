@@ -369,6 +369,18 @@ theorem hammingNorm_z_le : hammingNorm (fun j => (lprod P).z (e j)) ≤ Φ.card 
   (Symp.hammingNorm_z_le_weight (siteSymp e (lprod P))).trans
     (Finset.card_le_card (h.support_siteSymp_subset he))
 
+omit [DecidableEq Q] in
+theorem weight_le : Symp.weight (siteSymp e (lprod P)) ≤ Φ.card :=
+  Finset.card_le_card (h.support_siteSymp_subset he)
+
+omit [DecidableEq Q] in
+/-- The two sites of a layer of two-qubit gates have at most as many faulty gates as faulty
+locations. -/
+theorem gateCount_le [DecidableEq L] {e' : L → Q} (he' : ∀ l j, e' j ∈ supp l → j = l) :
+    gateCount (siteSymp e (lprod P)) (siteSymp e' (lprod P)) ≤ Φ.card :=
+  Finset.card_le_card (Finset.union_subset (h.support_siteSymp_subset he)
+    (h.support_siteSymp_subset he'))
+
 end IsFaultLayer
 
 section Pull
@@ -903,79 +915,8 @@ theorem steane_contract_tensor (mA mB : ι → F2) (χ α β : (ι → F2) → �
 
 end Ideal
 
-/-! ### Layers of Pauli faults on three blocks and preparation sub-circuits -/
+/-! ### Sub-circuits -/
 
-section LayerFacts
-
-variable {ι : Type*} [Fintype ι]
-
-/-- A layer of Pauli faults on three blocks, one location on each site `i`, on the fault path
-`Φ'`: the location `i ∈ Φ'` carries a Pauli operator on the qubits `(b, i)`, `b ∈ B`, every other
-location the identity. -/
-def IsLayer (P : ι → Pauli (Fin 3 × ι)) (Φ' : Finset ι) (B : Finset (Fin 3)) : Prop :=
-  (∀ i ∈ Φ', ∀ q ∈ (P i).support, q.2 = i ∧ q.1 ∈ B) ∧ ∀ i ∉ Φ', P i = 1
-
-theorem isLayer_of {P : ι → Pauli (Fin 3 × ι)} {Φ' : Finset ι} {B : Finset (Fin 3)}
-    (supp : ι → Finset (Fin 3 × ι)) (h1 : ∀ i ∈ Φ', (P i).support ⊆ supp i)
-    (h2 : ∀ i ∉ Φ', P i = 1) (hs : ∀ i, ∀ q ∈ supp i, q.2 = i ∧ q.1 ∈ B) : IsLayer P Φ' B :=
-  ⟨fun i hi q hq => hs i q (h1 i hi hq), h2⟩
-
-/-- The product of a layer of faults vanishes on the sites off the fault path and on the blocks
-off `B`. -/
-theorem IsLayer.eq_zero {P : ι → Pauli (Fin 3 × ι)} {Φ' : Finset ι} {B : Finset (Fin 3)}
-    (hL : IsLayer P Φ' B) {b : Fin 3} {i : ι} (h : i ∉ Φ' ∨ b ∉ B) :
-    (lprod P).x (b, i) = 0 ∧ (lprod P).z (b, i) = 0 := by
-  by_contra hne
-  have hq : (b, i) ∈ (lprod P).support := by
-    rw [GenPauli.mem_support]
-    tauto
-  obtain ⟨l, hl, hql⟩ := mem_support_lprod (supp := fun i => (P i).support)
-    (fun l _ => subset_refl _) hL.2 hq
-  obtain ⟨hli, hb⟩ := hL.1 l hl _ hql
-  simp only at hli
-  subst hli
-  rcases h with h | h
-  · exact h hl
-  · exact h hb
-
-/-- The block `b` of a layer of faults is supported on the fault path. -/
-theorem IsLayer.support_blkSymp_subset {P : ι → Pauli (Fin 3 × ι)} {Φ' : Finset ι}
-    {B : Finset (Fin 3)} (hL : IsLayer P Φ' B) (b : Fin 3) :
-    Symp.support (blkSymp b (lprod P)) ⊆ Φ' := by
-  intro i hi
-  by_contra hiΦ
-  have h0 := hL.eq_zero (b := b) (Or.inl hiΦ)
-  simp [Symp.mem_support, blkSymp, h0.1, h0.2] at hi
-
-/-- The bits of one Pauli part of a block of a layer of faults are supported on the fault
-path. -/
-theorem IsLayer.hammingNorm_le {P : ι → Pauli (Fin 3 × ι)} {Φ' : Finset ι}
-    {B : Finset (Fin 3)} (hL : IsLayer P Φ' B) (b : Fin 3) :
-    hammingNorm (fun i => (lprod P).x (b, i)) ≤ Φ'.card ∧
-      hammingNorm (fun i => (lprod P).z (b, i)) ≤ Φ'.card := by
-  constructor <;>
-  · refine Finset.card_le_card fun i hi => ?_
-    by_contra hiΦ
-    have h0 := hL.eq_zero (b := b) (Or.inl hiΦ)
-    simp [h0.1, h0.2] at hi
-
-/-- The weight of the block `b` of a layer of faults is at most the number of faulty
-locations. -/
-theorem IsLayer.weight_le {P : ι → Pauli (Fin 3 × ι)} {Φ' : Finset ι} {B : Finset (Fin 3)}
-    (hL : IsLayer P Φ' B) (b : Fin 3) : Symp.weight (blkSymp b (lprod P)) ≤ Φ'.card :=
-  Finset.card_le_card (hL.support_blkSymp_subset b)
-
-variable [DecidableEq ι]
-
-/-- The two blocks `b`, `b'` of a layer of two-qubit gates have at most as many faulty gates as
-faulty locations. -/
-theorem IsLayer.gateCount_le {P : ι → Pauli (Fin 3 × ι)} {Φ' : Finset ι} {B : Finset (Fin 3)}
-    (hL : IsLayer P Φ' B) (b b' : Fin 3) :
-    gateCount (blkSymp b (lprod P)) (blkSymp b' (lprod P)) ≤ Φ'.card :=
-  Finset.card_le_card (Finset.union_subset (hL.support_blkSymp_subset b)
-    (hL.support_blkSymp_subset b'))
-
-omit [Fintype ι] [DecidableEq ι] in
 /-- **A sub-circuit on a sub-register.** Pauli faults of a big circuit at the locations of a
 circuit `P` placed on the sub-register `e (Q₁)` restrict to a Pauli branch of `P`, and the
 restricted operators are the matrices of these Pauli operators. -/
@@ -988,20 +929,6 @@ theorem restrict_pauli {Q Q₁ L W : Type*} [Fintype Q] [DecidableEq Q] [Fintype
         fun l => Pauli.toMatrix (pullP e (Pf l)) :=
   have h := IsFaultLayer.pull he ⟨h1, h2⟩
   ⟨h.1, funext h.2⟩
-
-/-- **A preparation sub-circuit on one block.** Pauli faults of the big circuit at the locations
-of a preparation circuit `P` placed on the block `b` restrict to a Pauli branch of `P`, and the
-restricted operators are the matrices of these Pauli operators. -/
-theorem prep_restrict {L W : Type*} [AddCommMonoid W] [Module ℂ W] (P : LocGadget ι L W)
-    (b : Fin 3) {Pf : L → Pauli (Fin 3 × ι)} {Φ' : Finset L}
-    (h1 : ∀ l ∈ Φ', (Pf l).support ⊆ (P.supp l).image fun i => (b, i))
-    (h2 : ∀ l ∉ Φ', Pf l = 1) :
-    P.IsPauliFault Φ' (fun l => pullP (fun i => (b, i)) (Pf l)) ∧
-      (fun l => restrictLin (fun i : ι => (b, i)) (Pauli.toMatrix (Pf l))) =
-        fun l => Pauli.toMatrix (pullP (fun i => (b, i)) (Pf l)) :=
-  restrict_pauli P (fun _ _ h => (Prod.mk.inj h).2) h1 h2
-
-end LayerFacts
 
 /-! ### Steane error correction as a circuit -/
 
@@ -1240,14 +1167,15 @@ theorem steaneCircuit_realizesEC (C : CSSCode ι) (HX : Matrix ρX ι F2) (HZ : 
     (hPf : (steaneCircuit HX HZ δX δZ P0 Pp mA mB).IsPauliFault Φ Pf) :
     RealizesEC C.toStabCode (steaneEC C HX HZ δX δZ A0 Ap) Φ.card
       ((steaneCircuit HX HZ δX δZ P0 Pp mA mB).pauliBranch Pf) := by
-  obtain ⟨hPf1, hPf2⟩ := hPf
   -- the two preparations
-  obtain ⟨hF0, hr0⟩ := prep_restrict P0 1 (Pf := fun l => Pf (Sum.inl (Sum.inl l)))
-    (Φ' := Φ.toLeft.toLeft) (fun l hl => hPf1 _ (by simpa using hl))
-    (fun l hl => hPf2 _ (by simpa using hl))
-  obtain ⟨hFp, hrp⟩ := prep_restrict Pp 2 (Pf := fun l => Pf (Sum.inl (Sum.inr l)))
-    (Φ' := Φ.toLeft.toRight) (fun l hl => hPf1 _ (by simpa using hl))
-    (fun l hl => hPf2 _ (by simpa using hl))
+  obtain ⟨hF0, hr0⟩ := restrict_pauli P0 (Prod.mk_right_injective (1 : Fin 3))
+    (Pf := fun l => Pf (Sum.inl (Sum.inl l))) (Φ' := Φ.toLeft.toLeft)
+    (fun l hl => hPf.1 _ (by simpa using hl))
+    (fun l hl => hPf.2 _ (by simpa using hl))
+  obtain ⟨hFp, hrp⟩ := restrict_pauli Pp (Prod.mk_right_injective (2 : Fin 3))
+    (Pf := fun l => Pf (Sum.inl (Sum.inr l))) (Φ' := Φ.toLeft.toRight)
+    (fun l hl => hPf.1 _ (by simpa using hl))
+    (fun l hl => hPf.2 _ (by simpa using hl))
   obtain ⟨φ0, hφ0, cα, hα⟩ := hP0 _ _ hF0
   obtain ⟨φp, hφp, cβ, hβ⟩ := hPp _ _ hFp
   -- the five layers
@@ -1256,63 +1184,41 @@ theorem steaneCircuit_realizesEC (C : CSSCode ι) (HX : Matrix ρX ι F2) (HZ : 
   set G2 := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inl i))))
   set M2 := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl i)))))
   set Cf := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr i)))))
-  have L1 : IsLayer (fun i => Pf (Sum.inr (Sum.inl i))) Φ.toRight.toLeft {0, 1} :=
-    isLayer_of (fun i => {(0, i), (1, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-        rcases hq with rfl | rfl <;> simp)
-  have L2 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inl i)))) Φ.toRight.toRight.toLeft {1} :=
-    isLayer_of (fun i => {(1, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        rw [Finset.mem_singleton] at hq
-        subst hq
-        simp)
-  have L3 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inl i)))))
-      Φ.toRight.toRight.toRight.toLeft {0, 2} :=
-    isLayer_of (fun i => {(0, i), (2, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-        rcases hq with rfl | rfl <;> simp)
-  have L4 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl i))))))
-      Φ.toRight.toRight.toRight.toRight.toLeft {2} :=
-    isLayer_of (fun i => {(2, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        rw [Finset.mem_singleton] at hq
-        subst hq
-        simp)
-  have L5 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr i))))))
-      Φ.toRight.toRight.toRight.toRight.toRight {0} :=
-    isLayer_of (fun i => {(0, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        rw [Finset.mem_singleton] at hq
-        subst hq
-        simp)
-  have hG1 : ∀ i, G1.x (2, i) = 0 ∧ G1.z (2, i) = 0 := fun i => L1.eq_zero (Or.inr (by decide))
+  have L1 : IsFaultLayer (fun i => Pf (.inr (.inl i))) Φ.toRight.toLeft fun i => {(0, i), (1, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inl i)) (by simp)
+  have L2 : IsFaultLayer (fun i => Pf (.inr (.inr (.inl i)))) Φ.toRight.toRight.toLeft
+      fun i => {(1, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inr (.inl i))) (by simp)
+  have L3 : IsFaultLayer (fun i => Pf (.inr (.inr (.inr (.inl i)))))
+      Φ.toRight.toRight.toRight.toLeft fun i => {(0, i), (2, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inr (.inr (.inl i)))) (by simp)
+  have L4 : IsFaultLayer (fun i => Pf (.inr (.inr (.inr (.inr (.inl i))))))
+      Φ.toRight.toRight.toRight.toRight.toLeft fun i => {(2, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inr (.inr (.inr (.inl i))))) (by simp)
+  have L5 : IsFaultLayer (fun i => Pf (.inr (.inr (.inr (.inr (.inr i))))))
+      Φ.toRight.toRight.toRight.toRight.toRight fun i => {(0, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inr (.inr (.inr (.inr i))))) (by simp)
+  have hG1 : ∀ i, G1.x (2, i) = 0 ∧ G1.z (2, i) = 0 := fun i => L1.eq_zero (by simp)
   have hM1 : ∀ i, (M1.x (0, i) = 0 ∧ M1.z (0, i) = 0) ∧ (M1.x (2, i) = 0 ∧ M1.z (2, i) = 0) :=
-    fun i => ⟨L2.eq_zero (Or.inr (by decide)), L2.eq_zero (Or.inr (by decide))⟩
-  have hG2 : ∀ i, G2.x (1, i) = 0 ∧ G2.z (1, i) = 0 := fun i => L3.eq_zero (Or.inr (by decide))
+    fun i => ⟨L2.eq_zero (by simp), L2.eq_zero (by simp)⟩
+  have hG2 : ∀ i, G2.x (1, i) = 0 ∧ G2.z (1, i) = 0 := fun i => L3.eq_zero (by simp)
   have hM2 : ∀ i, (M2.x (0, i) = 0 ∧ M2.z (0, i) = 0) ∧ (M2.x (1, i) = 0 ∧ M2.z (1, i) = 0) :=
-    fun i => ⟨L4.eq_zero (Or.inr (by decide)), L4.eq_zero (Or.inr (by decide))⟩
+    fun i => ⟨L4.eq_zero (by simp), L4.eq_zero (by simp)⟩
   have hCf : ∀ i, (Cf.x (1, i) = 0 ∧ Cf.z (1, i) = 0) ∧ (Cf.x (2, i) = 0 ∧ Cf.z (2, i) = 0) :=
-    fun i => ⟨L5.eq_zero (Or.inr (by decide)), L5.eq_zero (Or.inr (by decide))⟩
+    fun i => ⟨L5.eq_zero (by simp), L5.eq_zero (by simp)⟩
   -- the number of faults of the frame branch
   have hcount : ∀ z₀ x₀, (steaneFaults C φ0 φp G1 M1 G2 M2 Cf z₀ x₀).count A0 Ap ≤ Φ.card := by
     intro z₀ x₀
     have c1 : gateCount (blkSymp 0 G1) (blkSymp 1 G1) ≤ Φ.toRight.toLeft.card :=
-      L1.gateCount_le 0 1
+      L1.gateCount_le (by simp) (by simp)
     have c2 : hammingNorm (fun i => M1.z (1, i)) ≤ Φ.toRight.toRight.toLeft.card :=
-      (L2.hammingNorm_le 1).2
+      L2.hammingNorm_z_le (by simp)
     have c3 : gateCount (blkSymp 0 G2) (blkSymp 2 G2) ≤ Φ.toRight.toRight.toRight.toLeft.card :=
-      L3.gateCount_le 0 2
+      L3.gateCount_le (by simp) (by simp)
     have c4 : hammingNorm (fun i => M2.x (2, i)) ≤
-        Φ.toRight.toRight.toRight.toRight.toLeft.card := (L4.hammingNorm_le 2).1
+        Φ.toRight.toRight.toRight.toRight.toLeft.card := L4.hammingNorm_x_le (by simp)
     have c5 : Symp.weight (blkSymp 0 Cf) ≤ Φ.toRight.toRight.toRight.toRight.toRight.card :=
-      L5.weight_le 0
+      L5.weight_le (by simp)
     have hc := card_steaneLoc Φ
     change A0.faults φ0 + gateCount (blkSymp 0 G1) (blkSymp 1 G1) +
       hammingNorm (fun i => M1.z (1, i)) + Ap.faults φp + gateCount (blkSymp 0 G2) (blkSymp 2 G2) +
