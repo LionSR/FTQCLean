@@ -60,11 +60,13 @@ theorem mem_kidsOfR {r : ℕ} (h : 0 < r) {b c : ℕ × ℕ × ℕ} :
       exact ⟨Nat.mod_lt _ h, Nat.mod_lt _ h, Nat.mod_lt _ h⟩
     · simp only [Nat.div_add_mod]
 
-/-- The boxes of the level before inside the box `b`. -/
-def kidsOf (b : ℕ × ℕ × ℕ) : Finset (ℕ × ℕ × ℕ) := kidsOfR boxRatio b
+/-- The boxes of the level before inside the box `b`. It is irreducible: unfolding it would
+compute the range of `R = 128^20`. -/
+@[irreducible] def kidsOf (b : ℕ × ℕ × ℕ) : Finset (ℕ × ℕ × ℕ) := kidsOfR boxRatio b
 
-theorem mem_kidsOf {b c : ℕ × ℕ × ℕ} : c ∈ kidsOf b ↔ boxUp c = b :=
-  mem_kidsOfR (by positivity)
+theorem mem_kidsOf {b c : ℕ × ℕ × ℕ} : c ∈ kidsOf b ↔ boxUp c = b := by
+  unfold kidsOf
+  exact mem_kidsOfR (r := boxRatio) (by positivity)
 
 /-- **Adjacent boxes of level `k`**: they have points within distance `4 R^k`. -/
 def boxAdj (k : ℕ) (c c' : ℕ × ℕ × ℕ) : Prop :=
