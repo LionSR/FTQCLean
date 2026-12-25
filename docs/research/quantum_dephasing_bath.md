@@ -138,3 +138,73 @@ the retarded response `G_ret`.
     exRecs of `FT/Tower/AGP` it is `35235`, but those are a different tower.
 - **Assessment.** Bounded (several hundred lines if the semantic pairs can be reused), but the gain is
   modest.
+
+## The mixed recursion: paper attempt (in progress, not complete)
+
+### Noise and statement aimed at
+- **Field.** A classical Gaussian field `φ` on space-time with the multiscale covariance of
+  `gaussian_memory` (correlations as slow as `r^{-2δ}`, any `δ > 0`). It acts at location `l` by
+  the unitary `exp(-i φ(l) Z)`.
+- **Coherent terms.** Deterministic coherent one- and two-location terms (the commutator part) with
+  a summable sum of norms per location, as in `pair_memory` (`α > D`).
+- **Goal.** The averaged state of the corrected data has trace distance `≤ C T L² exp(-c L^κ)` to the
+  encoded state.
+
+### Observation 1: the twirl is not needed
+- For a fixed realization `ζ` of the field, the field's action is a product of one-location unitaries
+  with `‖U_l - cos φ(l)‖ ≤ |φ(l)|`. That is coherent local noise with location rates `|φ(l)|`, which
+  the amplitude machinery (`traceDistance_le_of_amplitudes`) accepts.
+- The average over `ζ` is taken last, by joint convexity of the trace distance:
+  `d(ψ, E_ζ ρ_ζ) ≤ E_ζ min(1, 3 ε(ζ))`.
+- So the Pauli twirl that `gaussian_memory` assumes (`sin² φ` as a probability) is **not needed**
+  in an amplitude proof. The price: the small-field condition is on `|φ| ≤ η` (amplitude) instead
+  of `φ² ≤ η²`, which only changes `λ`.
+- **What the twirl means physically,** if it is kept: random Pauli frames, i.e. randomized
+  compiling, that turn each rotation into a Pauli mixture. It is an assumption on the control, not a
+  consequence of the bath.
+
+### Observation 2: the deterministic part is available
+- Forced faults are `F(ζ) = {l : |φ(l)| > η} ⊆ ∪_i H_i(l)`, the causes of step 1 of
+  `gaussian_memory`. On the other locations the rate is uniform, `q = η + (pair sum)`.
+- `badAt_of_rest` and `restores_of_no_badAt` (`ScaleEvents.lean`) take **arbitrary** causes `H i l`
+  on any configuration space. Take `x = (ζ, Φ)` and the causes
+  `H_i(l) = field cause H^f_i(l)(ζ) ∨ (l lies in a Kotecký–Preiss cluster of Φ of size in [2^i, 2^{i+1}))`.
+- Every faulty location has a cause. So **failure implies a witness tree** (`badAt_{m+1}` or a high
+  cause) whose leaves are field causes or coherent clusters.
+
+### Observation 3: the obstruction
+- To use `traceDistance_le_of_amplitudes` one needs, for fixed `ζ`, an **expansion** (`Expands`) of
+  the bad event in `Φ` with weight `ε(ζ)`, and then `E_ζ ε(ζ)` small.
+- Signed expansions do not satisfy the union bound (`SignedNoise.lean`). The library's replacement,
+  `expands_cluster`, handles "some **single** cluster belongs to `Y`".
+- A witness tree can contain **several distinct** coherent clusters, linked through field structures
+  of `ζ`.
+- Dropping all but one cluster loses the smallness of the others, and the count of trees is then not
+  compensated.
+- Merging linked clusters into `ζ`-dependent super-polymers keeps a single-cluster form. But the
+  Kotecký–Preiss condition `Σ_{T ≁ S} w(T) ≤ a|S|` then fails near large field structures, which
+  occur with positive density at every scale up to `L`.
+
+**Missing lemma (multiscale signed cluster expansion).** For fixed `ζ`, the event "some tuple of
+pairwise far clusters of `Φ` belongs to `𝒴_ζ`" has an expansion of weight
+`≤ exp(Σ_{𝒮 ∈ 𝒴_ζ} Π_{S ∈ 𝒮} w(S)) - 1`. With it, `E_ζ` of the weight follows the recursion of
+`prob_badAt_le`:
+- field leaves are independent on disjoint regions;
+- coherent leaves of scale `i` weigh at most `(c q)^{2^i} ≤ 2^{-42i-90} exp(-A β^i)` for small `q`.
+
+I have not proved the missing lemma. It is a Kotecký–Preiss expansion for a hard-core gas of
+*tuples*, whose compatibility depends on `ζ`. The single-cluster proof does not extend by a simple
+argument, because products of expansions of overlapping events lose weight.
+
+### Status
+- The architecture is complete except for the missing lemma.
+- I have asked the local-decoders session whether they have a tuple or multiscale version of
+  `expands_cluster`, or a reason it fails.
+- No line estimate is honest before that lemma is settled. Given the lemma, the Lean work would be:
+  - generalizing `traceDistance_le_of_amplitudes` to rates on a subset `V`;
+  - the conditional-on-field amplitude bound for one-location unitaries plus pair terms;
+  - the causes and the witness trees, reusing `ScaleEvents`;
+  - the `E_ζ` recursion;
+  - assembly.
+
+  That is about 1500–2500 lines, plus the lemma itself, unknown.
