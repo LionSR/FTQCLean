@@ -407,16 +407,69 @@ with fixed blocks; we did not read the thesis for its exponent. Kubica–Preskil
 treat codes in three dimensions with the sweep rule. Bravyi–Haah (arXiv:1112.3252) decode with
 perfect outcomes and are not local.
 
-*Limits.* One type of errors; the other type needs a second copy on the dual lattice, and a joint
-statement is not formulated. The threshold is far below practical rates. All sites update together.
+*Limits.* One type of errors; for both types and faulty gates see Statement 17. The threshold is far below practical rates. All sites update together.
 The noise ends with the round `T`, and the outcomes of the following `2000 · 128^m + 30 ≤ L` rounds
 are correct. Corrections are added in software. No number of gates is stated in Lean.
+
+## Statement 17 (both types of errors, and faulty gates)
+
+*Both types.* The faults are at places: a qubit in a round, the outcome of a vertex, the outcome of
+a plaquette. A faulty qubit may have any Pauli error. Two copies of the machine of Statement 16,
+one on the dual lattice, fail with probability at most `2 (T+1) L² exp(-A L^(1/7) / 7)` for all
+local stochastic noise of rate `exp(-A)`, `A ≥ 92`, on the places. The two types may be correlated
+in any way.
+
+*Faulty gates.* One round has one ancilla for every vertex and every plaquette, a preparation, four
+layers of CNOT gates (north, west, east, south for all ancillas), and a measurement. In every layer
+every data qubit takes part in exactly one gate. Every location may be faulty: preparations, gates,
+measurements, and data qubits that wait during preparation and measurement. A fault inserts an
+arbitrary Pauli error on the qubits of the location, and an error on an ancilla spreads to the data
+by the remaining gates.
+
+*Reduction.* Define the data errors of a round as the change of the error during this round, and
+call an outcome wrong if it is not the syndrome at the beginning of its round. These faults of the
+phenomenological model have the same outcomes and the same final error. A location causes at most
+`8` of them, and at most `144` locations cause a given one. So local stochastic noise of rate `p`
+on the locations becomes local stochastic noise of rate `r` if `144 p ≤ r^8`. This works for every
+decoder that is good for all local stochastic noise. The circuit is dual to itself, so that the
+second type sees the same circuit.
+
+*Result.* For every `L ≥ 5000` there is one machine with at most `2 (log₂ L)²` bits for every site,
+such that for every number `T` of rounds and all local stochastic noise of rate `exp(-A)`,
+`A ≥ 828`, on the locations, two copies fail with probability at most
+`2 (T+1) L² exp(-A L^(1/7) / 63)`.
+
+*Limits.* The circuit is described by its action on Pauli frames, not on Hilbert space; that the
+order of the gates measures commuting stabilizers without faults is the standard fact about this
+schedule and is not proved here. After `T` noisy rounds the outcomes are correct. The processors
+have no faults, which is weaker than the model of arXiv:2412.19803. The rate `exp(-828)` only shows
+that there is a threshold; the numbers `8` and `144` are crude.
+
+## Statement 18 (additive machines fail)
+
+Call a machine additive if its states are vectors over `F₂`, the initial states are zero, and rule
+and corrections are additive, as for a linear cellular automaton. The rule may depend on site and
+round; memory, computation and latency are unbounded. For independent faults of rate `p ≤ 1/2`
+every additive machine fails with probability at least `p`, for all `L`, `T` and `D ≥ 1`.
+
+*Proof.* The faults that an additive machine corrects are closed under sums. If it corrected every
+single fault, it would correct the errors along a line around the torus, which have no syndrome. So
+it fails for a single fault `f`, and for one of `Φ` and `Φ Δ {f}` for every `Φ`.
+
+*Memory lower bounds.* This is a restriction on the class of rules, not on the memory. We have no
+lower bound on the memory of general invariant machines, and we do not know whether a constant
+number of bits is impossible. Selub–Bhardwaj–Lake (arXiv:2609.11457) have constant memory for the
+toric code without translation invariance, and `poly(log log L)` with it; we found no lower bound
+stated there or in arXiv:2510.08056. `uniform_fails` (Statement 13) says nothing about memory.
+Simple attempts do not work: a cluster of few faults is small, so an adversary with few faults does
+not force a site to count far, and charges can be held in place with one bit. A proof of
+impossibility for constant memory would have to use noise at all scales.
 
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
-memory; circuit-level noise; faulty classical processors; an order of activation that depends on the
+memory; circuits on Hilbert space (Statement 17 uses Pauli frames); faulty classical processors; an order of activation that depends on the
 faults; invariant machines with polylogarithmic memory and an explicit
 exponent in dimension `D ≥ 3` (Statements 15 and 16 have `D = 1, 2`); memory lower bounds;
 optimized constants;
@@ -488,3 +541,8 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
   `FTQCLean/FT/Sweep/PlaneMachine.lean` (`planeSweeper`, `card_planeState`,
   `planeSweeper_corrects`), `FTQCLean/FT/Sweep/PlaneMemory.lean` (`prob_chunk_le₂`,
   `prob_planeSweeper_fails_le`, `toric_invariant_memory`).
+* Statement 17: proved. `FTQCLean/FT/Sweep/JointMemory.lean` (`relBd_dual`, `exists_fails_le`,
+  `toric_invariant_memory_joint`), `FTQCLean/FT/Sweep/CircuitFrame.lean` (`layer_bijective`,
+  `outcomes_phen`, `accum_phen`), `FTQCLean/FT/Sweep/CircuitMemory.lean` (`cause`,
+  `circuit_fails_le`, `dual_faceEdge`, `dual_starEdge`, `circuit_invariant_memory`).
+* Statement 18: proved. `FTQCLean/FT/AdditiveMachine.lean` (`additive_fails`).
