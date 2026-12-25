@@ -424,9 +424,10 @@ the recovery `𝓡 = toomRecovery` is a fixed channel. So the memory time is exp
 
 *Sources.* F. Pastawski, L. Clemente and J. I. Cirac, arXiv:1010.2901, equations (36)–(38), propose
 `dρ/dt = 𝓛 ρ = Γ 𝓛_4DToom ρ + Γ_ε 𝓛_dep ρ` with the jumps `Z_f P_f` and `X_f Q_f`, and find by
-simulation that the memory time grows exponentially below a critical rate. N. Drechsler, Y. Oreg and
-D. Aharonov, arXiv:2610.05589, Section 1.5.3, on this rule: "Proving memory in the asynchronous
-setting for this model is an open problem".
+simulation that the memory time grows exponentially below a critical rate. We follow their text; the
+projector in their (33) has the wrong type, see `docs/paper-gaps/pcc11_toom_projector_typo.md`.
+N. Drechsler, Y. Oreg and D. Aharonov, arXiv:2610.05589, Section 1.5.3, on this rule: "Proving
+memory in the asynchronous setting for this model is an open problem".
 
 *Limits.* The noise is Pauli noise on single qubits with rates constant in time, for example
 depolarizing noise; no coherent errors and no correlated jumps on several qubits. The measurement
