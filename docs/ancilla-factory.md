@@ -130,9 +130,10 @@ estimates.
 
 ### Goal
 
-The final theorem should say: for every `η > 0` there is a threshold `p₀ > 0`, and for every
-`ε > 0`, every `W` that is large enough and every circuit of Clifford and `T` gates on `W` logical qubits, with
-measurements, gates that depend on outcomes and polynomially many steps, there is a circuit that
+The final theorem should say: for every `η > 0` there is a threshold `p₀ > 0`, and for every `ε >
+0`, every `W` that is large enough and every circuit of Clifford and `T` gates on `W` logical
+qubits, with measurements, gates that depend on outcomes and polynomially many steps, there is a
+circuit that
 
 * uses at most `(κ / R + η) W` physical qubits at any time, factories included;
 * under local stochastic Pauli noise of rate `p < p₀` on all its locations, has an outcome law
@@ -195,11 +196,11 @@ with feed-forward.
   (5) Waits: `pad` and `Tight` for the injection prefix and the distillation, about 400. This part
   can come last, with `idle = false` first.
 * **Main risk, now removed.** The Pauli error of the output depends on the decoded record `κ` of the
-  factory, through the `S` corrections. Without an input,
-  `STower.OutCircuit.Flags.tower_out` shows that the output is a mixture over `κ`, that the weights of the slices sum to one, and that the *places* that can have
-  an error do not depend on `κ`, since they come from witnesses in the fault path. So the theorem of
-  the main computation can still be used: its adversary may choose the errors at random, given the
-  fault path.
+  factory, through the `S` corrections. Without an input, `STower.OutCircuit.Flags.tower_out` shows
+  that the output is a mixture over `κ`, that the weights of the slices sum to one, and that the
+  *places* that can have an error do not depend on `κ`, since they come from witnesses in the fault
+  path. So the theorem of the main computation can still be used: its adversary may choose the
+  errors at random, given the fault path.
 * **Main risk that remains.** (1): the same statement when a raw magic state is injected at every
   level.
 * **Total.** About 1550 lines remain, and 400 for the main computation.
@@ -237,9 +238,9 @@ Clifford gates.
 
 The transversal `T` gate of this code would make distillation unnecessary, and only Clifford gates
 follow the `T` in the ancilla circuit. The route is excluded for the present noise model and tower:
-an `X` error before a `T` gate becomes `(X + Y) / √2`, which is not a Pauli fault, so
-the Pauli tracking of the tower does not apply. The tower would also need new gadgets for error
-correction, for the logical Hadamard gate and for the outputs. It is probably not cheaper than (a).
+an `X` error before a `T` gate becomes `(X + Y) / √2`, which is not a Pauli fault, so the Pauli
+tracking of the tower does not apply. The tower would also need new gadgets for error correction,
+for the logical Hadamard gate and for the outputs. It is probably not cheaper than (a).
 
 ### Recommendation
 
