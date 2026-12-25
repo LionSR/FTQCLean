@@ -123,3 +123,31 @@ In a plane `x = c`, the zero-syndrome condition reads `e₁ = (ȳ + z̄) e₂` a
     with paths of cost `O(j)`. This is where the work lies.
   - Lean cost: large (several thousand lines on top of `LogBarrier`). The outcome is not
     guaranteed.
+
+## B1 on paper and numerics: status (open)
+
+Can the certificate method become a proof for every syndrome? Not with the generator classes used
+so far.
+- **Incomplete classes.** Windows, dressed 3D fractals and the kernel do *not* certify every Pauli.
+  A planar logical operator `T_0` cut at a line (`y < L/2` or `y + z < 12`) has an 18-point
+  syndrome on the cut at `L = 16`, and it is not in that span (`adv.py`). Adding dressed planar
+  fractals `tr(ω^c U^{2^p−1})` at all scales does not help either (`adv2.py`): their corners do not
+  lie on a line.
+- **But these operators are cheap.** A direct greedy path costs 4 at `L = 8` and 6 at `L = 16`
+  (`adv3.py`), counting only the excitations outside `S`.
+- **Greedy alone is weak.** A greedy path that flips only the qubits of `η` (no extra qubits, no
+  stabilizers) is cheap for sparse random `η`: cost 2–4 at density `≤ 0.03`. For density 0.1 at
+  `L = 16` it costs 38–45, while the certificates handle densities up to 0.05 with cost `O(1)`
+  plus the logical part (`adv4.py`).
+- **No uniform class.** No single generator class is known that works for every `η`. A proof
+  would need a construction that mixes local pieces, 3D and planar fractals, and line-like pieces
+  for cut fractals, with a hierarchical argument that the pieces' syndromes stay inside `S` at
+  cost `O(j)` at scale `2^j`. This is research-level and open.
+- **Summary.** The numerics, at `L ≤ 16`, remain consistent with `ε = Θ(log L)` but do not
+  establish it.
+
+Proved in Lean on this line:
+- `FTQCLean/FT/RG/CubicGenBarrier.lean`: Temme's `ε` and the lower bound `ε > log₂₀ L − 1`, given a
+  nontrivial `Z` logical operator.
+- `FTQCLean/FT/RG/CubicPlanar.lean`: every planar operator `tr(ω^c U^{L−1})` (at any translate)
+  has zero syndrome and a single-qubit walk with at most `48 n + 24` violated generators.
