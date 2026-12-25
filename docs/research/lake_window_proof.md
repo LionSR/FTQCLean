@@ -1,6 +1,7 @@
 # Lake's decoder at finite speed: a pattern with slow decoding (paper proof, draft)
 
-Status: **draft, not reviewed, nothing here is in Lean.** Parts (1) and (2) are proofs up to the
+Status: **draft; first review by cubic-barrier received (gaps A–F below, §6). v₀ = 43 is WITHDRAWN:
+v₀ is to be determined (review estimate ≈ 75–80). Nothing here is in Lean.** Parts (1) and (2) are proofs up to the
 routine checks named. Part (3) is a proof sketch with explicit inequalities. Its constant v₀ is
 crude (of order 50); numerically the statement holds already at v = 3.
 Scripts: `docs/research/lake_window/` (`recur.py`, `deep.py`, `late_win.py`, `margins.py`,
@@ -56,7 +57,8 @@ r_k = a_k/L_{2k}. Then
 Every quantity in (I1)–(I3), divided by L_{2k}, is an explicit continuous function of
 (r_k, λ_{2k}, …, λ_{2k+3}) with the limits I1 → 0.6058, I2 → 0.0470, and h/g → 0.778 < 1.
 The deviation from the limit is ≤ C(0.43^k + 1/L_{2k}), and the exact check covers k ≤ 39,
-where that bound is below 10⁻¹⁰. For j ≥ 2k+4, G_j ≥ 1.2·L_{2k+2} > 5·S_k. ∎
+where that bound is below 10⁻¹⁰. For j ≥ 2k+4, G_j ≥ G_{2k+5} ≈ 0.85·L_{2k+2} ≈ 4.0·L_{2k} > S_k (the odd j are the smaller ones;
+the binding case is j = 2k+3: 0.946 L_{2k} against S_k = 0.904 L_{2k}). ∎
 *(To do for the final text: write the explicit C. It is routine.)*
 
 **Theorem 1 (speed-∞ schedule).** Let l ≥ 4 and 2 ≤ k ≤ ⌊l/2⌋. At time t_k the error set of
@@ -67,10 +69,11 @@ T_∞(O_l) = ⌈L_l/2⌉.
 *Proof.* By induction on k.
 
 *Base, k = 2.* A direct computation of O₄ (71 edges) alone gives the run [4, 67) at t = 4
-(`runs_win.py`, the line t = 4). Within O_l the copies of O₄ evolve as if alone up to t = 4. The
-only anyons of a copy that see outside it are its two outer ends. Each faces a gap G_j ≥ G₄ = 18
-with its own run of span ≤ 14 on the other side, so it moves inward exactly as an isolated end
-does. (The ties at distance 3 at t = 0, which are G₃ = 3 against span 3, are internal to O₄ and
+(`runs_win.py`, the line t = 4). *(Corrected after review: copies of O₄ next to a G₅ = 13 gap exist,
+so "G_j ≥ 18" was wrong.)* The base case is checked on O₆ (333 edges), which contains every
+adjacency type up to G₅: at t = 4 its error set is the union of the eight runs [p + 4, p + 67)
+(`runs_win.py`, the line t = 4 for l = 9). For l > 6, the outer ends of the copies of O₆ face gaps
+G_j ≥ G₆ = 87 with their own spans ≤ 63 up to t = 4, so they move as in O₆. (The ties at distance 3 at t = 0, which are G₃ = 3 against span 3, are internal to O₄ and
 covered by the computation.)
 
 *Step, k → k+1.* At t_k take a group A g B h C g D. During the phase, each run end does the
@@ -431,3 +434,109 @@ on both sides at once.
 - (2) reduces to Lemma NL, plus the extreme-anyon bound. **NL is open.**
 - If NL holds, the fronts argument of `lake_erosion_stale.md` (estimated 700–1000 lines there)
   gives ErosionHC with explicit constants.
+
+## 6. Revision of §3 after the first review (cubic-barrier, gaps A–F)
+
+Units: L = L_{2k}, L′ = L_{2k−2} = L/4.70; S′ = S_{k−1} = 0.192L, g′ = 0.0758L, h′ = 0.059L,
+g = g_k = 0.356L, h = h_k = 0.277L, S = S_k = 0.904L. The turning end x is the outer end of A′ in
+the unit O_{2k} = A′ g′ B′ h′ C′ g′ D′. At the merge, the sources on x's far side lie at:
+- A′'s inner end z: R_i = S′;
+- B′'s right end (the h′ point): 2S′ + g′ ≈ 0.46L;
+- C′'s right end: S − S′ ≈ 0.712L.
+
+*(Review item A, last paragraph: the earlier "R_{i+1} = 2S_{k−1} + g_{k−1}" is the distance to
+B′'s right end, 0.46L, not to C′'s, and it does not satisfy the inequality claimed. The correct
+R⁺ in the dark case is S − S′ = 0.712L.)*
+
+**(A) Dark h′-window: a real condition.** After z merges at τ′, x's far ray passes z's
+annihilation point. It reads B′'s right end (0.46L) unless that world-line ended (at the h′ merge
+τ_h) early enough:
+
+  (A_k)  τ′ − τ_h ≥ (S′ + g′ + Q + 2w)/(v − 1).
+
+At v = ∞, τ′ − τ_h = (g′ − h′)/2 = 0.0084L, and asynchrony between the four units costs 2w. If
+(A_k) fails, R⁺ = 0.46L, while D + F_max ≈ 0.62L, so the criterion fails outright. (A_k) needs
+v − 1 ≥ (S′ + g′ + 2ω)/((g′ − h′)/2), where w = ωL/(v−1).
+
+**Other α do not help** (`vscan.py`). The free-end margin I2 > 0 at j = 2k+3 needs α₁ ≳ 0.075,
+which keeps h′ close to g′. Smaller α₁ would widen (A) but breaks the speed-∞ schedule of
+Theorem 1, because the ends facing G_{2k+3} would then approach in phase k. Over the admissible
+grid (α₀ ∈ [0.2, 0.5], α₁ ∈ [0, 0.12], exponent > 1.02) the best v₀ by the crude constants below is
+≈ 95, at (0.28, 0.08). The present (0.26, 0.08) gives ≈ 113. **Decision: keep (0.26, 0.08) and
+raise v₀.** Option (iii) of the review (handle the visible h′-window directly) is not attempted.
+
+**(B) Certified recessors: corrected margin.** The recessor's far ray skips its unit's inner end
+whenever that end approaches g_k, which is the whole phase. So its far reading is
+≤ S + g + Q + 2w ≈ 1.26L. Its near reading is ≥ G_{2k+2} + 2a_k − 2Q ≈ 1.32L. The margin is
+(G_{2k+2} + 2a_k) − (S + g) ≈ 0.06L, not 0.46·S_k. Condition:
+
+  (B_k)  (G_{2k+2} + 2a_k) − (S + g) ≥ 3Q + 4w.
+
+Free ends (j = 2k+3) may therefore approach; the free-end clause already allows that.
+
+**(C) Joint time induction from τ_k.** Fix a g- or h-gap of phase k with facing ends x < y, and
+let τ_k be the later of the two coalescence times. Only y lies between x and its gap, so x's near
+ray can skip only y (review item F). Define
+
+  F_max = S′ + g′ + 2Q + 2w.
+
+This bounds a far reading of x (or y) that has not yet passed its own z's merge: the z-ghost, or
+a far-side leak through z, whose value is ≤ dist(z) + z's near reading ≤ S′ + g′ + 2Q.
+
+*Claim J(t), for t ≥ τ_k.*
+- (a) Every receding step of x or y in [τ_k, t] has far reading ≤ F_max.
+- (b) From t₁ on, both x and y approach, where t₁ is the first time both far rays have passed
+  their z-merges, t₁ ≤ τ_k + (S′ + g′ + Q + 2w)/(v − 1) + 2.
+
+*Step.* Let x recede at time t, with J holding before t.
+1. If x's far ray has not passed z's merge, its far reading is ≤ F_max, which is (a).
+2. If it has passed, then by (A_k) the h′-window is dark, so the far reading is 0 or
+   ≥ R⁺ − Q − 2w with R⁺ = S − S′ (`Mp_eq_zero_or_lt_of_ray`). A receding step needs the near
+   reading to exceed this. The near reading is:
+   - genuine, ≤ D + Q (`Mm_le_of_lip`); or
+   - a leak from a receding step e ≥ t − Q of y. By J before t, e satisfies (a), so the leak is
+     ≤ D + 2Q + F_max (`Mm_le_of_leak_bound`).
+3. Under
+
+     (C_k)  D + F_max + 4Q + 2(t₁ − τ_k) + 4w < S − S′,
+
+   neither bound exceeds R⁺ − Q − 2w, so case 2 is impossible. Here D is the gap at τ_k, plus
+   2(t₁ − τ_k) for the transient.
+
+So every receding step falls under case 1, which gives (a). After t₁ both rays have passed, so
+case 2 is the only one left and neither end recedes, which gives (b). The same argument applies
+symmetrically to y. ∎
+
+This is the restructured B1: it is an inductive hypothesis of a joint induction over both ends
+from τ_k, as the review asks. (The original version started at t₁ and assumed (a) for the
+partner's whole past; review item C.)
+
+**Constants.** ω is the offset accumulated over earlier phases in units of L_{2k}. Each phase
+adds ≤ 2(transient + Q) ≈ (2(S′ + g′) + 2g)·L_{2j}/(v−1), and summing over j < k gives
+ω = (2(S′ + g′) + 2g)/(Λ − 1) ≈ 0.34 for Λ = 4.70. With Q ≈ g/(v−1):
+
+| Condition | Margin (units L) | Losses × (v−1) | Needs v ≳ |
+|---|---|---|---|
+| (A_k) | (g′ − h′)/2 = 0.0084 | S′ + g′ + 2ω ≈ 0.95 | 113 |
+| (B_k) | 0.06 | 3·1.32 + 4ω ≈ 5.3 | 92 |
+| (C_k) | (S − S′) − (S′ + g′) − g = 0.087 | 4g + 2(S′ + g′) + 6ω ≈ 3.95 | 47 |
+
+So **v₀ ≈ 115** with these crude constants. The review estimated ≈ 75 with ω ≈ 0.17. The
+difference is the offset bookkeeping. A sharper ω (offsets only from certified transients, not
+from 2Q per phase) would bring v₀ to ≈ 75. Either way v₀ is an explicit constant, not a function of
+l. Numerically, nothing fails at v = 3.
+
+**(D), (E), (F)** are fixed in the text above:
+- (D): the G_j sentence in Lemma 1.1;
+- (E): the base case on O₆;
+- (F): only y lies between x and its gap.
+
+On the review's lag question: in `LakeFin.stepF` the v message substeps run with the anyons fixed,
+and then the feedback uses those fields. So a neighbour at distance ≤ v is read at its current
+position in the same step. There is no lag relative to `LakeInf.step`, and the +j term of
+`Mp_pos_le_of_track` concerns tracks that moved during the lookback.
+
+**Open after this revision:**
+- a second review pass on §6;
+- the sharper ω;
+- the probabilistic layer's background gate (§5, Lemma NL).
