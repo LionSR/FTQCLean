@@ -23,6 +23,12 @@ of the gate matrices (the library's `Clifford.cnot`, the bit flip, `diag(1, ω^k
 | `cczList_terms`, `Circuit.realize_implements` | splicing construction, `6m+1` odd terms | Lemma 39 (i) |
 | `chainTerms_spec` | splicing along a path, `4k+3` odd terms | Lemma 39 (ii) |
 | `Circuit.chainLayer_tCount_eq` | chain of `k` CCZ: exactly `4k+3 = 2n+1` | chain layer after Prop. 39 |
+| `Circuit.tCount_ge_slice` | controlled diagonal Clifford, Gram `Γ ≠ 0`: `t ≥ 2μ + (μ mod 2)` | Campbell–Howard PRA 95 022316, App. C (lower bound; known, short new proof by splitting rows on the control bit, `SliceBound.lean`) |
+| `Circuit.controlledS_tCount_ge` | controlled-`S^{⊗k}`: `t ≥ 2k + (k mod 2)` (`k = 1`: 3) | same |
+
+The slice bound recovers the unit the isotropy floor misses on controlled unitaries with `μ`
+odd (Open Problem "the missing unit on controlled unitaries"), but only for controlled
+diagonal Cliffords; the general question there stays open.
 
 ## Measurement model: stabilizer nullity (known; `Nullity.lean`)
 
