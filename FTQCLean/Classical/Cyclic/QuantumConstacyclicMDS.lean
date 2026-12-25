@@ -114,10 +114,7 @@ theorem exists_fieldStabCode_sq_add_one {p : ℕ} [Fact p.Prime] [Algebra (ZMod 
   have hα : IsPrimitiveRoot (ω ^ 2) n := hω.pow (by positivity) (by ring)
   -- `ω^n = -1`
   have hωn : ω ^ n = algebraMap L M (-1) := by
-    have h1 : ω ^ n * ω ^ n = 1 := by rw [← pow_add, ← two_mul, hω.pow_eq_one]
-    rcases mul_self_eq_one_iff.1 h1 with h | h
-    · exact absurd h (hω.pow_ne_one_of_pos_of_lt (by positivity) (by omega))
-    · rw [h, map_neg, map_one]
+    rw [(hω.pow (by positivity) (mul_comm 2 n)).eq_neg_one_of_two_right, map_neg, map_one]
   have hs : ω ^ (q + 1) = (ω ^ 2) ^ (2 * r + 1) := by
     rw [← pow_mul, hq]
     ring_nf
@@ -242,10 +239,7 @@ theorem exists_mds_add_one {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K]
     ⟨r, by rw [hQ, hn, hq]; ring_nf; omega⟩
   have hα : IsPrimitiveRoot (ω ^ 2) n := hω.pow (by positivity) (by ring)
   have hωn : ω ^ n = algebraMap L L (-1) := by
-    have h1 : ω ^ n * ω ^ n = 1 := by rw [← pow_add, ← two_mul, hω.pow_eq_one]
-    rcases mul_self_eq_one_iff.1 h1 with h | h
-    · exact absurd h (hω.pow_ne_one_of_pos_of_lt (by positivity) (by omega))
-    · rw [h, map_neg, map_one]
+    rw [(hω.pow (by positivity) (mul_comm 2 n)).eq_neg_one_of_two_right, map_neg, map_one]
   have hs : ω ^ (q + 1) = (ω ^ 2) ^ (r + 1) := by
     rw [← pow_mul, hq]
     ring_nf

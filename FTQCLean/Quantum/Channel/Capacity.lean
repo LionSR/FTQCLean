@@ -400,19 +400,6 @@ end DimensionBound
 
 section TensorProducts
 
-/-- Two linear maps on matrices that agree on the matrix units `|x⟩⟨x'|` are equal. -/
-theorem linearMap_ext_single {a b : Type} [Finite a] [DecidableEq a]
-    {f g : Matrix a a ℂ →ₗ[ℂ] Matrix b b ℂ}
-    (h : ∀ x x', f (Matrix.single x x' 1) = g (Matrix.single x x' 1)) : f = g := by
-  have := Fintype.ofFinite a
-  refine LinearMap.ext fun ρ ↦ ?_
-  rw [matrix_eq_sum_single ρ]
-  simp only [map_sum]
-  refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun x' _ ↦ ?_
-  have hs : Matrix.single x x' (ρ x x') = ρ x x' • Matrix.single x x' (1 : ℂ) := by
-    rw [Matrix.smul_single, smul_eq_mul, mul_one]
-  rw [hs, map_smul, map_smul, h]
-
 /-- **The product of compositions is the composition of products**:
 `⨂ i, (L_i ∘ K_i) = (⨂ i, L_i) ∘ (⨂ i, K_i)`, as maps. -/
 theorem _root_.KrausFamily.map_pi_comp {ι : Type} [Fintype ι] [DecidableEq ι]
@@ -421,7 +408,7 @@ theorem _root_.KrausFamily.map_pi_comp {ι : Type} [Fintype ι] [DecidableEq ι]
     (KrausFamily.pi fun i ↦ (L i).comp (K i)).map =
       (KrausFamily.pi L).map ∘ₗ (KrausFamily.pi K).map := by
   classical
-  refine linearMap_ext_single fun x x' ↦ ?_
+  refine IndependentNoise.linearMap_ext_single fun x x' ↦ ?_
   rw [Matrix.single_one_eq_piKron, LinearMap.comp_apply, KrausFamily.map_pi_piKron,
     KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
   simp only [KrausFamily.map_comp]
@@ -431,7 +418,7 @@ theorem _root_.KrausFamily.map_pi_congr {ι : Type} [Fintype ι] [DecidableEq ι
     {X Y : ι → Type} [∀ i, Fintype (X i)] {K L : ∀ i, KrausFamily (X i) (Y i)}
     (h : ∀ i, (K i).map = (L i).map) : (KrausFamily.pi K).map = (KrausFamily.pi L).map := by
   classical
-  refine linearMap_ext_single fun x x' ↦ ?_
+  refine IndependentNoise.linearMap_ext_single fun x x' ↦ ?_
   rw [Matrix.single_one_eq_piKron, KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
   simp only [h]
 
@@ -463,7 +450,7 @@ theorem map_tensorPow_congr [Fintype α] {N N' : KrausFamily α β} (h : N.map =
 /-- The tensor powers of the identity channel are the identity. -/
 theorem map_tensorPow_idFamily [Fintype α] [DecidableEq α] (n : ℕ) :
     ((Capacity.idFamily α).tensorPow n).map = LinearMap.id := by
-  refine Capacity.linearMap_ext_single fun x x' ↦ ?_
+  refine IndependentNoise.linearMap_ext_single fun x x' ↦ ?_
   rw [Matrix.single_one_eq_piKron, tensorPow, map_pi_piKron]
   simp only [Capacity.map_idFamily, LinearMap.id_apply]
 

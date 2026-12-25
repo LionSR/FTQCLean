@@ -77,6 +77,13 @@ theorem hammingNorm_eq_sum_rows (x : ι₁ × ι₂ → K) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [Finset.card_filter]
 
+/-- `s` rows of weight at least `d` give weight at least `s d`. -/
+theorem card_mul_le_hammingNorm_of_rows {x : ι₁ × ι₂ → K} {s : Finset ι₁} {d : ℕ}
+    (h : ∀ i ∈ s, d ≤ hammingNorm (row x i)) : s.card * d ≤ hammingNorm x := by
+  rw [hammingNorm_eq_sum_rows, ← smul_eq_mul]
+  exact (Finset.card_nsmul_le_sum _ _ _ h).trans
+    (Finset.sum_le_sum_of_subset (Finset.subset_univ _))
+
 /-- The weight of `a ⊗ b` is the product of the weights. -/
 theorem hammingNorm_tensor (a : ι₁ → K) (b : ι₂ → K) :
     hammingNorm (tensor a b) = hammingNorm a * hammingNorm b := by
@@ -105,16 +112,8 @@ theorem mul_le_hammingNorm_of_mem_productCode {C₁ : LinearCode K ι₁} {C₂ 
   obtain ⟨⟨i₀, j₀⟩, hij⟩ := Function.ne_iff.1 hx0
   have hcol : col x j₀ ≠ 0 := fun h => hij (congrFun h i₀)
   have hR := h₁ _ (hx.2 j₀) hcol
-  rw [hammingNorm_eq_sum_rows]
-  calc d₁ * d₂ ≤ hammingNorm (col x j₀) * d₂ := Nat.mul_le_mul_right _ hR
-    _ = ∑ i ∈ {i | col x j₀ i ≠ 0}, d₂ := by
-        rw [Finset.sum_const, smul_eq_mul]; rfl
-    _ ≤ ∑ i ∈ {i | col x j₀ i ≠ 0}, hammingNorm (row x i) := by
-        refine Finset.sum_le_sum fun i hi => h₂ _ (hx.1 i) ?_
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-        exact fun h => hi (congrFun h j₀)
-    _ ≤ ∑ i, hammingNorm (row x i) :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ => Nat.zero_le _
+  exact (Nat.mul_le_mul_right _ hR).trans <| card_mul_le_hammingNorm_of_rows fun i hi =>
+    h₂ _ (hx.1 i) fun h => (Finset.mem_filter.1 hi).2 (congrFun h j₀)
 
 /-- The distance of `C₁ ⊗ C₂` is the product of the distances, for nonzero codes. -/
 theorem minDist_productCode (C₁ : LinearCode K ι₁) (C₂ : LinearCode K ι₂) (h₁ : C₁ ≠ ⊥)
@@ -151,105 +150,51 @@ theorem minDist_productCode (C₁ : LinearCode K ι₁) (C₂ : LinearCode K ι�
 /-! ### Dimension -/
 
 omit [Fintype ι₁] [Fintype ι₂] [DecidableEq K] in
-/-- Build an array from `k` codewords of `C₁` and a linear map `β : K^k → K^ι₂`: row `i` is
-`β` applied to the `i`-th entries of the codewords. -/
-private theorem exists_prodMap {k : ℕ} (C₁ : LinearCode K ι₁) (β : (Fin k → K) →ₗ[K] (ι₂ → K)) :
-    ∃ Φ : (Fin k → C₁) →ₗ[K] (ι₁ × ι₂ → K),
-      ∀ c p, Φ c p = β (fun q => (c q : ι₁ → K) p.1) p.2 := by
-  refine ⟨{ toFun := fun c p => β (fun q => (c q : ι₁ → K) p.1) p.2
-            map_add' := fun c c' => ?_
-            map_smul' := fun a c => ?_ }, fun _ _ => rfl⟩
-  · funext p
-    have : (fun q => ((c + c') q : ι₁ → K) p.1) =
-        (fun q => (c q : ι₁ → K) p.1) + fun q => (c' q : ι₁ → K) p.1 := by
-      funext q; simp
-    change β (fun q => ((c + c') q : ι₁ → K) p.1) p.2 = _
-    rw [this, map_add]
-    rfl
-  · funext p
-    have : (fun q => ((a • c) q : ι₁ → K) p.1) = a • fun q => (c q : ι₁ → K) p.1 := by
-      funext q; simp
-    change β (fun q => ((a • c) q : ι₁ → K) p.1) p.2 = _
-    rw [this, map_smul]
-    rfl
-
-omit [Fintype ι₁] [Fintype ι₂] [DecidableEq K] in
 /-- **Dimension of product codes**: `dim (C₁ ⊗ C₂) = dim C₁ · dim C₂`. -/
 theorem finrank_productCode [Finite ι₁] [Finite ι₂] (C₁ : LinearCode K ι₁) (C₂ : LinearCode K ι₂) :
     Module.finrank K (productCode C₁ C₂) =
       Module.finrank K C₁ * Module.finrank K C₂ := by
   classical
   have := Fintype.ofFinite ι₂
-  set k := Module.finrank K C₂
-  -- an injective parametrisation `β : K^k → K^ι₂` of `C₂` and a left inverse `g`
-  let e : (Fin k → K) ≃ₗ[K] C₂ := (Module.finBasis K C₂).equivFun.symm
-  let β : (Fin k → K) →ₗ[K] (ι₂ → K) := C₂.subtype ∘ₗ e.toLinearMap
-  have hβinj : Function.Injective β :=
-    C₂.injective_subtype.comp e.injective
-  have hβrange : ∀ y, β y ∈ C₂ := fun y => (e y).property
-  have hβsurj : ∀ b ∈ C₂, ∃ y, β y = b := fun b hb => ⟨e.symm ⟨b, hb⟩, by simp [β]⟩
-  obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective β
-    (LinearMap.ker_eq_bot.2 hβinj)
-  have hgβ : ∀ y, g (β y) = y := fun y => congrArg (· y) hg
-  obtain ⟨Φ, hΦ⟩ := exists_prodMap C₁ β
-  have hΦinj : Function.Injective Φ := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro c hc
-    funext q
-    apply Subtype.ext
+  -- with a basis `b` of `C₂`, the words of the product code are the sums `∑ c_q ⊗ b_q`
+  set b := Module.finBasis K C₂
+  let Φ : (Fin (Module.finrank K C₂) → C₁) →ₗ[K] (ι₁ × ι₂ → K) := LinearMap.pi fun p =>
+    ∑ q, (b q : ι₂ → K) p.2 • (LinearMap.proj p.1 ∘ₗ C₁.subtype ∘ₗ LinearMap.proj q)
+  have hrow : ∀ c i, row (Φ c) i = ∑ q, (c q : ι₁ → K) i • (b q : ι₂ → K) := fun c i => by
+    funext j
+    simp [Φ, row, Finset.sum_apply, mul_comm]
+  have hcol : ∀ c j, col (Φ c) j = ∑ q, (b q : ι₂ → K) j • (c q : ι₁ → K) := fun c j => by
     funext i
-    have hrow : β (fun q => (c q : ι₁ → K) i) = 0 := by
-      funext j
-      have := congrFun hc (i, j)
-      rw [hΦ] at this
-      exact this
-    have := hβinj (hrow.trans (map_zero β).symm)
-    exact congrFun this q
+    simp [Φ, col, Finset.sum_apply]
+  have hΦinj : Function.Injective Φ := by
+    refine (injective_iff_map_eq_zero Φ).2 fun c hc => funext fun q =>
+      Subtype.ext (funext fun i => ?_)
+    refine Fintype.linearIndependent_iff.1 (b.linearIndependent.map' C₂.subtype C₂.ker_subtype)
+      (fun q => (c q : ι₁ → K) i) ?_ q
+    exact (hrow c i).symm.trans (by rw [hc]; rfl)
   have hrange : LinearMap.range Φ = productCode C₁ C₂ := by
     apply le_antisymm
     · rintro x ⟨c, rfl⟩
-      refine ⟨fun i => ?_, fun j => ?_⟩
-      · have : row (Φ c) i = β (fun q => (c q : ι₁ → K) i) := by
-          funext j; rw [row, hΦ]
-        rw [this]
-        exact hβrange _
-      · -- column `j` is a combination of the codewords `c q`
-        have : col (Φ c) j = ∑ q, (β (Pi.single q 1) j) • (c q : ι₁ → K) := by
-          funext i
-          rw [col, hΦ]
-          simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-          conv_lhs => rw [show (fun q => (c q : ι₁ → K) i) =
-            ∑ q, (c q : ι₁ → K) i • Pi.single q 1 from by
-              funext q'; simp [Finset.sum_apply, Pi.single_apply]]
-          rw [map_sum]
-          simp only [map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-          exact Finset.sum_congr rfl fun q _ => mul_comm _ _
-        rw [this]
-        exact C₁.sum_mem fun q _ => C₁.smul_mem _ (c q).property
+      exact ⟨fun i => hrow c i ▸ C₂.sum_mem fun q _ => C₂.smul_mem _ (b q).property,
+        fun j => hcol c j ▸ C₁.sum_mem fun q _ => C₁.smul_mem _ (c q).property⟩
     · intro x hx
-      -- the coordinates of every row, read off with `g`, are columns of `C₁`
-      let c : Fin k → C₁ := fun q => ⟨fun i => g (row x i) q, by
-        have : (fun i => g (row x i) q) = ∑ j, (g (Pi.single j 1) q) • col x j := by
+      -- the coordinates of the rows are combinations of the columns
+      choose φ hφ using fun q => LinearMap.exists_extend (b.coord q)
+      have hmem : ∀ q, (fun i => φ q (row x i)) ∈ C₁ := fun q => by
+        have : (fun i => φ q (row x i)) =
+            ∑ j, φ q (fun j' => if j = j' then 1 else 0) • col x j := by
           funext i
-          simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, col]
-          conv_lhs => rw [show row x i = ∑ j, x (i, j) • Pi.single j 1 from by
-            funext j'; simp [row, Finset.sum_apply, Pi.single_apply]]
-          rw [map_sum]
-          simp only [map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-          exact Finset.sum_congr rfl fun j _ => mul_comm _ _
-        rw [this]
-        exact C₁.sum_mem fun j _ => C₁.smul_mem _ (hx.2 j)⟩
-      refine ⟨c, ?_⟩
-      funext ⟨i, j⟩
-      rw [hΦ]
-      obtain ⟨y, hy⟩ := hβsurj _ (hx.1 i)
-      have : (fun q => (c q : ι₁ → K) i) = y := by
-        funext q
-        change g (row x i) q = y q
-        rw [← hy, hgβ]
-      rw [this, hy]
-      rfl
+          rw [LinearMap.pi_apply_eq_sum_univ (φ q)]
+          simp [row, col, Finset.sum_apply, mul_comm]
+        exact this ▸ C₁.sum_mem fun j _ => C₁.smul_mem _ (hx.2 j)
+      refine ⟨fun q => ⟨_, hmem q⟩, funext fun ⟨i, j⟩ => ?_⟩
+      have h := congrFun (congrArg C₂.subtype (b.sum_repr ⟨_, hx.1 i⟩)) j
+      rw [map_sum] at h
+      have hφ' : ∀ q, φ q (row x i) = b.repr ⟨_, hx.1 i⟩ q := fun q =>
+        LinearMap.congr_fun (hφ q) ⟨_, hx.1 i⟩
+      refine (congrFun (hrow _ i) j).trans (Eq.trans ?_ h)
+      simp [hφ']
   rw [← hrange, LinearMap.finrank_range_of_inj hΦinj, Module.finrank_pi_fintype]
-  simp [k, mul_comm]
+  simp [mul_comm]
 
 end LinearCode

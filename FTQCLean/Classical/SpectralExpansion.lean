@@ -62,28 +62,11 @@ theorem centred_ind [Nonempty V] (hd : G.IsRegularOfDegree d) (S : Finset V) :
     ∃ x : V → ℝ, ∑ v, x v = 0 ∧
       ∑ v, x v ^ 2 = #S * (Fintype.card V - #S) / Fintype.card V ∧
       bil G x x = bil G (ind S) (ind S) - d * #S * #S / Fintype.card V := by
-  set n : ℝ := (Fintype.card V : ℝ) with hn
-  have hn0 : 0 < n := by rw [hn]; exact_mod_cast Fintype.card_pos
-  set a : ℝ := #S / n
-  set x : V → ℝ := fun v => ind S v + -a
-  refine ⟨x, ?_, ?_, ?_⟩
-  · simp only [x, sum_add_distrib, sum_ind, sum_const, card_univ, nsmul_eq_mul, a]
-    field_simp
-    ring
-  · have hexp : ∑ v, x v ^ 2 = ∑ v, ind S v ^ 2 - 2 * a * ∑ v, ind S v + n * a ^ 2 := by
-      simp only [x, add_sq, sum_add_distrib, ← sum_mul, sum_const, card_univ, nsmul_eq_mul, hn]
-      rw [← mul_sum]
-      ring
-    rw [hexp, sum_ind_sq, sum_ind]
-    simp only [a]
-    field_simp
-    ring
-  · have := bil_add_const hd (ind S) (ind S) (-a) (-a)
-    simp only [x]
-    rw [this, sum_ind]
-    simp only [a]
-    field_simp
-    ring
+  refine ⟨_, sum_ind_sub S, sum_ind_sub_sq S, ?_⟩
+  simp only [sub_eq_add_neg]
+  rw [bil_add_const hd, sum_ind]
+  field_simp
+  ring
 
 /-- **Spectral gap implies edge expansion:** `n · e(S, Sᶜ) ≥ (d - λ) |S| |Sᶜ|`. -/
 theorem card_boundary_ge (hd : G.IsRegularOfDegree d) {lam : ℝ} (hlam : 0 ≤ lam)

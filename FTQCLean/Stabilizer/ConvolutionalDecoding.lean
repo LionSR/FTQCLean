@@ -501,70 +501,31 @@ theorem QConvCode.eq_zero_of_isLogical_of_qwt_le_two (hQ : ∀ j, SupportedIn (Q
     have := (supp v).min'_le _ hmem
     omega
   have h0 : blk v' 0 ≠ 0 := by rw [hb, zero_add]; exact mem_supp.1 ((supp v).min'_mem hne)
-  have hG : ∀ j t, ¬(0 ≤ t ∧ t < 2) → blk (Q.gen j) t = 0 := fun j t ht =>
-    blk_eq_zero_of_supportedIn (hQ j) (by simpa using ht)
-  have hsyn := hlog'.pairing_eq_zero
-  have hwt0 : Symp.weight (blk v' 0) ≤ 2 := (weight_blk_le_qwt v' 0).trans hw'
+  -- a shift of a generator sees two consecutive blocks
+  have hsyn : ∀ j t, Symp.form (blk v' t) (blk (Q.gen j) 0) +
+      Symp.form (blk v' (t + 1)) (blk (Q.gen j) 1) = 0 := by
+    intro j t
+    have h := hlog'.pairing_eq_zero j t
+    rw [pairing_delay_eq_sum t {t, t + 1} fun g hg => Or.inr
+      (blk_eq_zero_of_supportedIn (hQ j) (by simp at hg; omega))] at h
+    simpa using h
+  have hm := fun j => by simpa [hneg (-1) (by norm_num)] using hsyn j (-1)
+  have h01 := weight_blk_add_le_qwt v' (g := 0) (h := 1) (by norm_num)
   by_cases he1 : blk v' 1 = 0
-  · obtain ⟨j, hj⟩ := h1 _ hwt0 h0
-    have hA : pairing v' (delay (0 : ℤ) • Q.gen j) = Symp.form (blk v' 0) (blk (Q.gen j) 0) := by
-      refine (pairing_delay_eq_sum (0 : ℤ) {0} fun g hg => ?_).trans ?_
-      · simp only [Finset.mem_singleton] at hg
-        rcases lt_trichotomy g 0 with h | h | h
-        · exact Or.inl (hneg g h)
-        · exact absurd h hg
-        · rcases eq_or_lt_of_le (show 1 ≤ g by omega) with h' | h'
-          · subst h'; exact Or.inl he1
-          · exact Or.inr (hG j _ (by omega))
-      · simp
-    have hB : pairing v' (delay (-1 : ℤ) • Q.gen j) = Symp.form (blk v' 0) (blk (Q.gen j) 1) := by
-      refine (pairing_delay_eq_sum (-1 : ℤ) {0} fun g hg => ?_).trans ?_
-      · simp only [Finset.mem_singleton] at hg
-        rcases lt_or_gt_of_ne hg with h | h
-        · exact Or.inl (hneg g h)
-        · exact Or.inr (hG j _ (by omega))
-      · simp
-    rcases hj with hj | hj
-    · exact hj (hA ▸ hsyn j (0 : ℤ))
-    · exact hj (hB ▸ hsyn j (-1))
-  · have hw0 : Symp.weight (blk v' 0) = 1 := by
-      have := weight_blk_add_le_qwt v' (g := 0) (h := 1) (by norm_num)
-      have h1' : Symp.weight (blk v' 1) ≠ 0 := by rwa [Ne, Symp.weight_eq_zero]
-      have h0' : Symp.weight (blk v' 0) ≠ 0 := by rwa [Ne, Symp.weight_eq_zero]
-      omega
-    have hw1 : Symp.weight (blk v' 1) = 1 := by
-      have := weight_blk_add_le_qwt v' (g := 0) (h := 1) (by norm_num)
-      have h1' : Symp.weight (blk v' 1) ≠ 0 := by rwa [Ne, Symp.weight_eq_zero]
-      omega
-    have hrest : ∀ g, g ≠ 0 → g ≠ 1 → blk v' g = 0 := fun g hg0 hg1 => by
-      have := weight_blk_add_add_le_qwt v' (g := 0) (h := 1) (k := g) (by norm_num)
-        (Ne.symm hg0) (Ne.symm hg1)
+  · obtain ⟨j, hj | hj⟩ := h1 _ (by omega) h0
+    · exact hj (by simpa [he1] using hsyn j 0)
+    · exact hj (hm j)
+  · have hw0 : Symp.weight (blk v' 0) ≠ 0 := by rwa [Ne, Symp.weight_eq_zero]
+    have hw1 : Symp.weight (blk v' 1) ≠ 0 := by rwa [Ne, Symp.weight_eq_zero]
+    have he2 : blk v' 2 = 0 := by
+      have := weight_blk_add_add_le_qwt v' (g := 0) (h := 1) (k := 2) (by norm_num)
+        (by norm_num) (by norm_num)
       rw [← Symp.weight_eq_zero]; omega
-    obtain ⟨j, hj⟩ := h2 _ hw0 _ hw1
-    have hA : pairing v' (delay (-1 : ℤ) • Q.gen j) = Symp.form (blk v' 0) (blk (Q.gen j) 1) := by
-      refine (pairing_delay_eq_sum (-1 : ℤ) {0} fun g hg => ?_).trans ?_
-      · simp only [Finset.mem_singleton] at hg
-        by_cases h1g : g = 1
-        · subst h1g; exact Or.inr (hG j _ (by omega))
-        · exact Or.inl (hrest g hg h1g)
-      · simp
-    have hB : pairing v' (delay (0 : ℤ) • Q.gen j) = Symp.form (blk v' 0) (blk (Q.gen j) 0) +
-        Symp.form (blk v' 1) (blk (Q.gen j) 1) := by
-      refine (pairing_delay_eq_sum (0 : ℤ) {0, 1} fun g hg => ?_).trans ?_
-      · simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hg
-        exact Or.inl (hrest g hg.1 hg.2)
-      · simp
-    have hC : pairing v' (delay (1 : ℤ) • Q.gen j) = Symp.form (blk v' 1) (blk (Q.gen j) 0) := by
-      refine (pairing_delay_eq_sum (1 : ℤ) {1} fun g hg => ?_).trans ?_
-      · simp only [Finset.mem_singleton] at hg
-        by_cases h0g : g = 0
-        · subst h0g; exact Or.inr (hG j _ (by omega))
-        · exact Or.inl (hrest g h0g hg)
-      · simp
-    rcases hj with hj | hj | hj
-    · exact hj (hA ▸ hsyn j (-1))
-    · exact hj (hB ▸ hsyn j (0 : ℤ))
-    · exact hj (hC ▸ hsyn j (1 : ℤ))
+    obtain ⟨j, hj | hj | hj⟩ := h2 _ (show Symp.weight (blk v' 0) = 1 by omega) _
+      (show Symp.weight (blk v' 1) = 1 by omega)
+    · exact hj (hm j)
+    · exact hj (by simpa using hsyn j 0)
+    · exact hj (by simpa [he2] using hsyn j 1)
 
 /-- The infinite code has distance at least `d`: every logical operator outside the stabilizer
 acts on at least `d` qubits. -/

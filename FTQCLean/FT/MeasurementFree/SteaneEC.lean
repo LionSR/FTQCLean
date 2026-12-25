@@ -543,15 +543,7 @@ theorem steaneEC_ecrp_le_one {F₁ F₂ : HalfFaults} (h₁ : F₁.Valid) (h₂ 
       have hcover : (supp7 F₂.aX ∪ F₂.C ∪ F₂.K) ∪ (supp7 F₂.aZ ∪ F₂.C ∪ F₂.K ∪ J) ⊆
           (supp7 F₂.aX ∪ supp7 F₂.aZ) ∪ F₂.C ∪ F₂.K ∪ J := by
         intro i hi
-        simp only [mem_union] at hi ⊢
-        rcases hi with ((h | h) | h) | (((h | h) | h) | h)
-        · exact Or.inl (Or.inl (Or.inl (Or.inl h)))
-        · exact Or.inl (Or.inl (Or.inr h))
-        · exact Or.inl (Or.inr h)
-        · exact Or.inl (Or.inl (Or.inl (Or.inr h)))
-        · exact Or.inl (Or.inl (Or.inr h))
-        · exact Or.inl (Or.inr h)
-        · exact Or.inr h
+        grind
       refine (card_le_card hcover).trans ?_
       have := card_union_le ((supp7 F₂.aX ∪ supp7 F₂.aZ) ∪ F₂.C ∪ F₂.K) J
       have := card_union_le ((supp7 F₂.aX ∪ supp7 F₂.aZ) ∪ F₂.C) F₂.K

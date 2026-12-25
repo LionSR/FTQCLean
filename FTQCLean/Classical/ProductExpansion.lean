@@ -53,6 +53,16 @@ theorem eq_zero_of_not_mem_rowSupp {r : ι₁ × ι₂ → K} {i : ι₁} (hi : 
   simp only [rowSupp, Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hi
   exact congrFun hi j
 
+/-- The columns of an array vanishing off `S` lie in `S`. -/
+theorem colSupp_subset_of_vanish {c : ι₁ × ι₂ → K} {S : Finset ι₂}
+    (h : ∀ i j, j ∉ S → c (i, j) = 0) : colSupp c ⊆ S := fun j hj =>
+  by_contra fun hjS => (Finset.mem_filter.1 hj).2 (funext fun i => h i j hjS)
+
+/-- The rows of an array vanishing off `R` lie in `R`. -/
+theorem rowSupp_subset_of_vanish {r : ι₁ × ι₂ → K} {R : Finset ι₁}
+    (h : ∀ i j, i ∉ R → r (i, j) = 0) : rowSupp r ⊆ R := fun i hi =>
+  by_contra fun hiR => (Finset.mem_filter.1 hi).2 (funext fun j => h i j hiR)
+
 /-- **Product expansion** with constant `ρ`: every word of `C₁ ⊞ C₂` splits as `c + r`, columns of
 `c` in `C₁` and rows of `r` in `C₂`, with `ρ (n₁ ‖c‖ + n₂ ‖r‖) ≤ |x|`. -/
 def IsProductExpanding (C₁ : LinearCode K ι₁) (C₂ : LinearCode K ι₂) (ρ : ℝ) : Prop :=

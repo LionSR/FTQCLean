@@ -150,39 +150,29 @@ private lemma card_good_shifts_le {s t : ℕ} (hs : 0 < s) (a : Fin s → ℤ)
     have h0 := hmem hr₀ ⟨0, hs⟩
     simp only [add_zero] at h0
     linarith
-  let f : Fin s → ℕ := fun r => (wrapPrefixSum hs a r₀.val - wrapPrefixSum hs a r.val).toNat
-  have hmaps : Set.MapsTo f (G : Set (Fin s)) (range t : Set ℕ) := by
+  have hr₀_le : ∀ r ∈ G, wrapPrefixSum hs a r₀.val - t < wrapPrefixSum hs a r.val ∧
+      wrapPrefixSum hs a r.val ≤ wrapPrefixSum hs a r₀.val := by
     intro r hr
-    rw [mem_coe, mem_range]
     rcases (G.min'_le r hr).eq_or_lt with hEq | hlt
-    · have hEq' : r₀ = r := hEq
-      simp only [f, hEq', sub_self, Int.toNat_zero]
+    · rw [show r₀ = r from hEq]
       omega
-    · have ⟨hlo, hhi⟩ := hpair hr₀ hr hlt
-      have hdiff : wrapPrefixSum hs a r₀.val - wrapPrefixSum hs a r.val < t := by linarith
-      dsimp only [f]
-      omega
-  have hinj : Set.InjOn f (G : Set (Fin s)) := by
-    intro r₁ hr₁ r₂ hr₂ heq
-    by_contra hne
-    have hle₁ : wrapPrefixSum hs a r₁.val ≤ wrapPrefixSum hs a r₀.val := by
-      rcases (G.min'_le r₁ hr₁).eq_or_lt with hEq | hlt
-      · have hEq' : r₀ = r₁ := hEq
-        rw [hEq']
-      · exact (hpair hr₀ hr₁ hlt).2.le
-    have hle₂ : wrapPrefixSum hs a r₂.val ≤ wrapPrefixSum hs a r₀.val := by
-      rcases (G.min'_le r₂ hr₂).eq_or_lt with hEq | hlt
-      · have hEq' : r₀ = r₂ := hEq
-        rw [hEq']
-      · exact (hpair hr₀ hr₂ hlt).2.le
-    rcases lt_or_gt_of_ne hne with hlt | hlt
+    · exact ⟨(hpair hr₀ hr hlt).1, (hpair hr₀ hr hlt).2.le⟩
+  refine (card_le_card_of_injOn
+    (fun r => (wrapPrefixSum hs a r₀.val - wrapPrefixSum hs a r.val).toNat) (fun r hr => ?_)
+    fun r₁ hr₁ r₂ hr₂ heq => ?_).trans_eq (card_range t)
+  · have := hr₀_le r hr
+    rw [mem_coe, mem_range]
+    dsimp only
+    omega
+  · have h₁ := hr₀_le r₁ hr₁
+    have h₂ := hr₀_le r₂ hr₂
+    dsimp only at heq
+    rcases lt_trichotomy r₁ r₂ with hlt | hEq | hlt
     · have := (hpair hr₁ hr₂ hlt).2
-      dsimp only [f] at heq
       omega
+    · exact hEq
     · have := (hpair hr₂ hr₁ hlt).2
-      dsimp only [f] at heq
       omega
-  simpa only [card_range] using card_le_card_of_injOn f hmaps hinj
 
 /-- Net stack-length change at block `i` for a configuration `A ⊆ Fin s × Fin Δ`. -/
 private def blockWeight {s Δ : ℕ} (A : Finset (Fin s × Fin Δ)) (i : Fin s) : ℤ :=
