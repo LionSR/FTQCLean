@@ -1204,90 +1204,36 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
         exact (Equiv.eq_symm_apply _).2 hmp
       · rintro rfl
         simp
-  have hker : isgCheckMap m n r g = 0 := LinearMap.mem_ker.1 hg
-  have heval_coord : ∀ (k : Fin 3 → F2),
-      (∑ p : HexFace m n, g (Sum.inl p) * k (hexColor m n p) * colorIndicator (hexFace m n p) v) +
-        (∑ e : HexFace m n, g (Sum.inr e) * k r * colorIndicator (edgeVerts m n r e) v) = 0 →
-      (g (Sum.inl f0) + if c₀ = r then g (Sum.inr e0) else 0) * k c₀ +
-      (g (Sum.inl f1) + if c₀ + 1 = r then g (Sum.inr e0) else 0) * k (c₀ + 1) +
-      (g (Sum.inl f2) + if c₀ + 2 = r then g (Sum.inr e0) else 0) * k (c₀ + 2) = 0 := by
-    intro k hsum
-    have hface_sum :
-        (∑ p : HexFace m n,
-          g (Sum.inl p) * k (hexColor m n p) * colorIndicator (hexFace m n p) v) =
-        g (Sum.inl f0) * k c₀ + g (Sum.inl f1) * k (c₀ + 1) + g (Sum.inl f2) * k (c₀ + 2) := by
-      have hfilt : (∑ p : HexFace m n,
-            g (Sum.inl p) * k (hexColor m n p) * colorIndicator (hexFace m n p) v) =
-          ∑ p ∈ Finset.univ.filter (fun p : HexFace m n => v ∈ (hex666 m n).face p),
-            g (Sum.inl p) * k (hexColor m n p) := by
-        simp only [colorIndicator, mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
-        rfl
-      rw [hfilt, hex666_faces_containing m n v]
-      cases t
-      · simp only [v, f0, f1, f2, Bool.false_eq_true, ↓reduceIte] at hcol0 ⊢
-        rw [Finset.sum_insert (by simp [ha.symm, hb.symm]),
-          Finset.sum_insert (by simp [ha, hb.symm]), Finset.sum_singleton,
-          hcol0, hcol1, hcol2, add_assoc]
-      · simp only [v, f0, f1, f2, ↓reduceIte] at hcol0 ⊢
-        rw [Finset.sum_insert (by simp [ha, hb]),
-          Finset.sum_insert (by simp [ha, hb.symm]), Finset.sum_singleton,
-          hcol0, hcol1, hcol2, add_assoc]
-    have hedge_sum :
-        (∑ e : HexFace m n,
-          g (Sum.inr e) * k r * colorIndicator (edgeVerts m n r e) v) =
-        g (Sum.inr e0) * k r := by
-      rw [Finset.sum_eq_single e0]
-      · simp [colorIndicator, (hv_edge e0).2 rfl]
-      · intro e _ he
-        simp [colorIndicator, hv_edge, he]
-      · intro h; exact absurd (Finset.mem_univ e0) h
-    rw [hface_sum, hedge_sum] at hsum
-    have hsplit : g (Sum.inr e0) * k r =
-        (if c₀ = r then g (Sum.inr e0) else 0) * k c₀ +
-        (if c₀ + 1 = r then g (Sum.inr e0) else 0) * k (c₀ + 1) +
-        (if c₀ + 2 = r then g (Sum.inr e0) else 0) * k (c₀ + 2) := by
-      rcases fin3_cases c₀ with hc | hc | hc <;>
-        rcases fin3_cases r with rfl | rfl | rfl <;> simp [hc]
-    rw [hsplit] at hsum
-    linear_combination hsum
-  have hx0 : Symp.x (isgCheckMap m n r g) v = 0 := by rw [hker]; rfl
-  have hz0 : Symp.z (isgCheckMap m n r g) v = 0 := by rw [hker]; rfl
-  have hsympX : ∀ (c : Fin 3) (s : Finset (HexVert m n)),
-      Symp.x (sympOn c s) v = (if c = 0 ∨ c = 1 then (1 : F2) else 0) * colorIndicator s v := by
-    intro c s; rcases fin3_cases c with rfl | rfl | rfl <;> simp [sympOn]
-  have hsympZ : ∀ (c : Fin 3) (s : Finset (HexVert m n)),
-      Symp.z (sympOn c s) v = (if c = 1 ∨ c = 2 then (1 : F2) else 0) * colorIndicator s v := by
-    intro c s; rcases fin3_cases c with rfl | rfl | rfl <;> simp [sympOn]
-  have hx_eq :
-      (∑ p : HexFace m n,
-          g (Sum.inl p) * (if hexColor m n p = 0 ∨ hexColor m n p = 1 then 1 else 0) *
-            colorIndicator (hexFace m n p) v) +
-      (∑ e : HexFace m n,
-          g (Sum.inr e) * (if r = 0 ∨ r = 1 then 1 else 0) *
-            colorIndicator (edgeVerts m n r e) v) = 0 := by
-    simpa only [isgCheckMap, LinearMap.coe_mk, AddHom.coe_mk, Fintype.sum_sum_type, map_add,
-      map_sum, map_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, isgGen,
-      toSymp_plaquetteOp, Pauli.toSymp_signed, edgeCheck, toSymp_pauliOn, hsympX, mul_assoc]
-      using hx0
-  have hz_eq :
-      (∑ p : HexFace m n,
-          g (Sum.inl p) * (if hexColor m n p = 1 ∨ hexColor m n p = 2 then 1 else 0) *
-            colorIndicator (hexFace m n p) v) +
-      (∑ e : HexFace m n,
-          g (Sum.inr e) * (if r = 1 ∨ r = 2 then 1 else 0) *
-            colorIndicator (edgeVerts m n r e) v) = 0 := by
-    simpa only [isgCheckMap, LinearMap.coe_mk, AddHom.coe_mk, Fintype.sum_sum_type, map_add,
-      map_sum, map_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, isgGen,
-      toSymp_plaquetteOp, Pauli.toSymp_signed, edgeCheck, toSymp_pauliOn, hsympZ, mul_assoc]
-      using hz0
-  have eqX := heval_coord (fun c => if c = 0 ∨ c = 1 then 1 else 0) hx_eq
-  have eqZ := heval_coord (fun c => if c = 1 ∨ c = 2 then 1 else 0) hz_eq
-  dsimp only
-  generalize g (Sum.inl f0) + (if c₀ = r then g (Sum.inr e0) else 0) = a0 at eqX eqZ ⊢
-  generalize g (Sum.inl f1) + (if c₀ + 1 = r then g (Sum.inr e0) else 0) = a1 at eqX eqZ ⊢
-  generalize g (Sum.inl f2) + (if c₀ + 2 = r then g (Sum.inr e0) else 0) = a2 at eqX eqZ ⊢
-  rcases fin3_cases c₀ with hc | hc | hc <;>
-    rw [hc] at eqX eqZ <;> revert a0 a1 a2 eqX eqZ <;> decide
+  -- a linear functional that reads the Pauli type at `v` sees the three faces and the edge at `v`
+  have heval : ∀ (k : Fin 3 → F2) (φ : Symp (HexVert m n) F2 →ₗ[F2] F2),
+      (∀ c s, φ (sympOn c s) = k c * colorIndicator s v) →
+      g (Sum.inl f0) * k c₀ + (g (Sum.inl f1) * k (c₀ + 1) + g (Sum.inl f2) * k (c₀ + 2)) +
+        g (Sum.inr e0) * k r = 0 := by
+    intro k φ hφ
+    have h0 : φ (isgCheckMap m n r g) = 0 := by rw [LinearMap.mem_ker.1 hg, map_zero]
+    simp only [isgCheckMap, LinearMap.coe_mk, AddHom.coe_mk, Fintype.sum_sum_type, map_add,
+      map_sum, map_smul, smul_eq_mul, isgGen, toSymp_plaquetteOp, Pauli.toSymp_signed, edgeCheck,
+      toSymp_pauliOn, hφ, colorIndicator, hv_edge, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at h0
+    rw [← h0, ← Finset.sum_filter]
+    change _ = ∑ p ∈ Finset.univ.filter (fun p : HexFace m n => v ∈ (hex666 m n).face p), _ + _
+    rw [hex666_faces_containing m n v, ← hcol1, ← hcol2, ← hcol0]
+    cases t
+    · simp [v, f0, f1, f2, ha, ha.symm, hb.symm]
+    · simp [v, f0, f1, f2, ha, hb, hb.symm]
+  -- the `X` and `Z` components of this identity determine the claim, by enumeration
+  have key : ∀ (kX kZ : Fin 3 → F2), kX = ![1, 1, 0] → kZ = ![0, 1, 1] →
+      ∀ (c r : Fin 3) (a₀ a₁ a₂ d : F2),
+      a₀ * kX c + (a₁ * kX (c + 1) + a₂ * kX (c + 2)) + d * kX r = 0 →
+      a₀ * kZ c + (a₁ * kZ (c + 1) + a₂ * kZ (c + 2)) + d * kZ r = 0 →
+      (a₀ + if c = r then d else 0) = (a₁ + if c + 1 = r then d else 0) ∧
+        (a₁ + if c + 1 = r then d else 0) = (a₂ + if c + 2 = r then d else 0) := by
+    rintro _ _ rfl rfl; decide
+  exact key _ _ rfl rfl _ _ _ _ _ _
+    (heval _ (LinearMap.proj v ∘ₗ Symp.x) fun c s => by
+      rcases fin3_cases c with rfl | rfl | rfl <;> simp [sympOn])
+    (heval _ (LinearMap.proj v ∘ₗ Symp.z) fun c s => by
+      rcases fin3_cases c with rfl | rfl | rfl <;> simp [sympOn])
 
 /-- **Exact Kernel Theorem for `ISG r`**: every linear dependency among the `18 * m * n` check
 generators of `ISG r` is a linear combination of the two global relation vectors `isgRelColor r`
