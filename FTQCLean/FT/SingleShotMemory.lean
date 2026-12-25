@@ -23,6 +23,8 @@ universal computation, with the final perfect round standing for the ideal read-
 
 * `SingleShotPerc.add_corr_mem_of_noFrac`: a perfect round on a good residual leaves an
   error in `S`.
+* `SingleShotPerc.sum_not_noFrac_mk_le`: a perfect round on a local stochastic residual fails
+  with probability at most `(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`.
 * `SingleShotPerc.single_shot_memory_gates`, `SingleShotPerc.single_shot_memory`: with and without
   gates, the probability of a logical error is at most
   `(T + 1) (|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`.
@@ -31,6 +33,71 @@ universal computation, with the final perfect round standing for the ideal read-
 open Finset Matrix Relation SingleShot
 
 namespace SingleShotPerc
+
+section Final
+
+variable {κ Q ι : Type*} [Fintype κ] [Fintype Q] [DecidableEq κ] [DecidableEq Q]
+variable {HX : Matrix κ Q F2} {G : ι → Finset Q}
+
+/-- **A perfect round on a local stochastic residual fails rarely.** If the support of `v Φ`
+contains a given set `A` with probability at most `ρ^{|A|}` and `ρ ≤ q₀^M`, then `v Φ` has a large
+cluster with a fraction `1/M` of faults with probability at most
+`(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`. -/
+theorem sum_not_noFrac_mk_le [DecidableRel (clusterGraph HX G).Adj] {M t ΔG : ℕ} (hM : 1 ≤ M)
+    (hΔG : ∀ v, ((clusterGraph HX G).neighborFinset v).card ≤ ΔG) (hΔG1 : 1 ≤ ΔG) (ht1 : 1 ≤ t)
+    {Ω : Type*} [Fintype Ω] [DecidableEq Ω] {w : Finset Ω → ℝ} {p : Ω → ℝ}
+    (h : IsLocalStochastic w p) (v : Finset Ω → Q → F2) {ρ q₀ : ℝ} (hρ0 : 0 ≤ ρ)
+    (hρM : ρ ≤ q₀ ^ M) (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1)
+    (hr₀ : 2 * Real.exp 1 * (ΔG : ℝ) * q₀ < 1)
+    (hv : ∀ A : Finset Q, ∑ Φ with ∀ x ∈ A, v Φ x ≠ 0, w Φ ≤ ρ ^ #A) :
+    ∑ Φ with ¬ NoFrac HX G M t (mk (v Φ) ∅), w Φ ≤
+      (Fintype.card (Q ⊕ κ) : ℝ) / (Real.exp 1 * (ΔG : ℝ)) *
+        (2 * Real.exp 1 * (ΔG : ℝ) * q₀) ^ t / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q₀) := by
+  classical
+  set fin : Finset Ω → Finset (Q ⊕ κ) := fun Φ => mk (v Φ) ∅
+  have hlaw : IsLocalStochastic (push w fin) (fun _ => q₀ ^ M) := by
+    refine isLocalStochastic_push h fin fun A => ?_
+    rw [prod_const]
+    by_cases hR : A.toRight = ∅
+    · have hA : #A = #A.toLeft := by
+        rw [← card_toLeft_add_card_toRight (u := A), hR, card_empty, add_zero]
+      refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => mem_filter.2 ⟨mem_univ _,
+        fun x hx => ?_⟩) fun _ _ _ => h.nonneg _) ((hv A.toLeft).trans ?_)
+      · have := (mem_filter.1 hΦ).2 (mem_toLeft.1 hx)
+        simpa [fin, mk] using this
+      · rw [← hA]
+        exact pow_le_pow_left₀ hρ0 hρM _
+    · obtain ⟨k, hk⟩ := ne_empty_iff_nonempty.1 hR
+      have : (univ.filter fun Φ => A ⊆ fin Φ) = ∅ := by
+        refine filter_eq_empty_iff.2 fun Φ _ hA => ?_
+        have := hA (mem_toRight.1 hk)
+        simp [fin, mk] at this
+      rw [this, sum_empty]
+      positivity
+  rw [← sum_push_filter w fin fun B => ¬ NoFrac HX G M t B]
+  refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => hlaw.nonneg _)
+    (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G) (M := M)
+      hM hΔG hΔG1 ht1 hlaw (pow_nonneg hq₀0 _) hq₀0 hq₀1 le_rfl hr₀)
+  intro B hB
+  simp only [mem_filter, mem_univ, true_and, NoFrac, not_forall, not_lt] at hB ⊢
+  obtain ⟨C, h1, h2, h3⟩ := hB
+  exact ⟨C, h1, h2, h3⟩
+
+/-- The rate `ρ ≤ σ^b` of the residual after a gate with fan-in `a` is at most `a σ`, and this is
+at most `q₀^M` if `√(a σ) + √p ≤ q₀^M`. -/
+theorem residual_rate_le {a b M : ℕ} (ha1 : 1 ≤ a) (hb1 : 1 ≤ b) {ρ σ q₀ p : ℝ} (hσ0 : 0 ≤ σ)
+    (hσ1 : σ ≤ 1) (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1) (hρσ : ρ ≤ σ ^ b)
+    (h : Real.sqrt ((a : ℝ) * σ) + Real.sqrt p ≤ q₀ ^ M) :
+    ρ ≤ (a : ℝ) * σ ∧ (a : ℝ) * σ ≤ q₀ ^ M := by
+  have hs : Real.sqrt ((a : ℝ) * σ) ≤ q₀ ^ M :=
+    (le_add_of_nonneg_right (Real.sqrt_nonneg _)).trans h
+  refine ⟨(hρσ.trans (pow_le_of_le_one hσ0 hσ1 (by omega))).trans
+    (le_mul_of_one_le_left hσ0 (by exact_mod_cast ha1)), ?_⟩
+  rw [← Real.mul_self_sqrt (by positivity : 0 ≤ (a : ℝ) * σ)]
+  exact (mul_le_of_le_one_right (Real.sqrt_nonneg _)
+    (hs.trans (pow_le_one₀ hq₀0 hq₀1))).trans hs
+
+end Final
 
 variable {κ Q ι : Type*}
 
@@ -129,57 +196,17 @@ theorem single_shot_memory_gates [Finite ι] [DecidableRel (clusterGraph HX G).A
   set ρ := 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q) with hρdef
   have hr0 : 0 ≤ 2 * Real.exp 1 * (ΔG : ℝ) * q := by positivity
   have hρ0 : 0 ≤ ρ := div_nonneg (by positivity) (by linarith)
-  have hqM1 : q₀ ^ M ≤ 1 := pow_le_one₀ hq₀0 hq₀1
-  have haσ0 : 0 ≤ (a : ℝ) * σ := by positivity
-  have haσM : (a : ℝ) * σ ≤ q₀ ^ M := by
-    have hs : Real.sqrt ((a : ℝ) * σ) ≤ q₀ ^ M :=
-      le_trans (le_add_of_nonneg_right (Real.sqrt_nonneg _)) hρQ
-    calc (a : ℝ) * σ = Real.sqrt ((a : ℝ) * σ) * Real.sqrt ((a : ℝ) * σ) :=
-          (Real.mul_self_sqrt haσ0).symm
-      _ ≤ Real.sqrt ((a : ℝ) * σ) * 1 :=
-          mul_le_mul_of_nonneg_left (hs.trans hqM1) (Real.sqrt_nonneg _)
-      _ = Real.sqrt ((a : ℝ) * σ) := mul_one _
-      _ ≤ q₀ ^ M := hs
   have hρM : ρ ≤ q₀ ^ M :=
-    calc ρ ≤ σ ^ b := hρσ
-      _ ≤ σ ^ 1 := pow_le_pow_of_le_one hσ0 hσ1 hb1
-      _ = σ := pow_one σ
-      _ ≤ (a : ℝ) * σ := le_mul_of_one_le_left hσ0 (by exact_mod_cast ha1)
-      _ ≤ q₀ ^ M := haσM
+    let h := residual_rate_le ha1 hb1 hσ0 hσ1 hq₀0 hq₀1 hρσ hρQ
+    h.1.trans h.2
   -- The final round fails rarely.
-  set fin : Finset (Fin T × (Q ⊕ κ)) → Finset (Q ⊕ κ) := fun Φ => mk (residG rep L T Φ) ∅
-  have hlaw : IsLocalStochastic (push w fin) (fun _ => q₀ ^ M) := by
-    refine isLocalStochastic_push h fin fun A => ?_
-    rw [prod_const]
-    by_cases hR : A.toRight = ∅
-    · have hA : #A = #A.toLeft := by
-        rw [← card_toLeft_add_card_toRight (u := A), hR, card_empty, add_zero]
-      refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => mem_filter.2 ⟨mem_univ _,
-        fun x hx => ?_⟩) fun _ _ _ => h.nonneg _) ((hLS T le_rfl A.toLeft).trans ?_)
-      · have := (mem_filter.1 hΦ).2 (mem_toLeft.1 hx)
-        simpa [fin, mk] using this
-      · rw [← hA]
-        exact pow_le_pow_left₀ hρ0 hρM _
-    · obtain ⟨k, hk⟩ := ne_empty_iff_nonempty.1 hR
-      have : (univ.filter fun Φ => A ⊆ fin Φ) = ∅ := by
-        refine filter_eq_empty_iff.2 fun Φ _ hA => ?_
-        have := hA (mem_toRight.1 hk)
-        simp [fin, mk] at this
-      rw [this, sum_empty]
-      positivity
-  have hfin : ∑ Φ with ¬ NoFrac HX G M t (fin Φ), w Φ ≤ fail := by
-    rw [← sum_push_filter w fin fun B => ¬ NoFrac HX G M t B]
-    refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => hlaw.nonneg _)
-      (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G) (M := M)
-        (Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))) hΔG hΔG1 ht1 hlaw
-        (pow_nonneg hq₀0 _) hq₀0 hq₀1 le_rfl hr₀)
-    intro B hB
-    simp only [mem_filter, mem_univ, true_and, NoFrac, not_forall, not_lt] at hB ⊢
-    obtain ⟨C, h1, h2, h3⟩ := hB
-    exact ⟨C, h1, h2, h3⟩
+  have hfin : ∑ Φ with ¬ NoFrac HX G M t (mk (residG rep L T Φ) ∅), w Φ ≤ fail :=
+    sum_not_noFrac_mk_le (Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))) hΔG
+      hΔG1 ht1 h (residG rep L T) hρ0 hρM hq₀0 hq₀1 hr₀ (hLS T le_rfl)
   -- The union bound.
-  have hsub : ∀ Φ, LogicalErrorG HX S decS L Φ →
-      (∃ s ∈ range T, ¬ NoFrac HX G M t (effG rep L s Φ)) ∨ ¬ NoFrac HX G M t (fin Φ) := by
+  have hsub : ∀ Φ : Finset (Fin T × (Q ⊕ κ)), LogicalErrorG HX S decS L Φ →
+      (∃ s ∈ range T, ¬ NoFrac HX G M t (effG rep L s Φ)) ∨
+        ¬ NoFrac HX G M t (mk (residG rep L T Φ) ∅) := by
     intro Φ hΦ
     by_contra hcon
     push Not at hcon
@@ -189,13 +216,13 @@ theorem single_shot_memory_gates [Finite ι] [DecidableRel (clusterGraph HX G).A
   have hw0 : ∀ Φ, 0 ≤ w Φ := h.nonneg
   calc ∑ Φ with LogicalErrorG HX S decS L Φ, w Φ
       ≤ ∑ Φ ∈ (univ.filter fun Φ => ∃ s ∈ range T, ¬ NoFrac HX G M t (effG rep L s Φ)) ∪
-          univ.filter fun Φ => ¬ NoFrac HX G M t (fin Φ), w Φ := by
+          univ.filter fun Φ => ¬ NoFrac HX G M t (mk (residG rep L T Φ) ∅), w Φ := by
         refine sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw0 Φ
         rcases hsub Φ (mem_filter.1 hΦ).2 with h1 | h1
         · exact mem_union_left _ (mem_filter.2 ⟨mem_univ _, h1⟩)
         · exact mem_union_right _ (mem_filter.2 ⟨mem_univ _, h1⟩)
     _ ≤ ∑ Φ with ∃ s ∈ range T, ¬ NoFrac HX G M t (effG rep L s Φ), w Φ +
-          ∑ Φ with ¬ NoFrac HX G M t (fin Φ), w Φ := by
+          ∑ Φ with ¬ NoFrac HX G M t (mk (residG rep L T Φ) ∅), w Φ := by
         rw [← sum_union_inter]
         exact le_add_of_nonneg_right (sum_nonneg fun Φ _ => hw0 Φ)
     _ ≤ ∑ s ∈ range T, ∑ Φ with ¬ NoFrac HX G M t (effG rep L s Φ), w Φ + fail :=
