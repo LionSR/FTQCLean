@@ -1929,3 +1929,4 @@ import FTQCLean.FT.Assumptions.DiagonalCircuitOpLayer
 import FTQCLean.FT.ForcedSplit
 import FTQCLean.FT.WeylDephasing
 import FTQCLean.FT.Tower.CoherentLeakage
+import FTQCLean.FT.Assumptions.DiagonalCircuitMeasLast
