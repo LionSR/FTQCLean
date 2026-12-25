@@ -1585,7 +1585,14 @@ and none of this has been refereed.
   clean rounds, no reference system; the second half round is the first conjugated by
   Hadamards (same measurement as the note, slightly different gate list). With this, D1 (local
   stochastic noise) and D3 (Toom's rule, Pauli noise) of `dklp_open_questions.md` are Lean
-  theorems.
+  theorems. The sign is now uniform in `ψ`. **General local noise, as operators**
+  (`SweepRule.Unitary.decouples_threshold`, Unitary/{Gadget,Environment}, 492 lines): with the same
+  failure bound, outside the bad event, for every finite environment and reference system and
+  every choice of operators on the environment plus the faulty qubits of each step, the circuit
+  acts as `1 ⊗ V ⊗ 1` on every state whose data part is encoded: the data decouple. Matches
+  Aharonov–Ben-Or §2.10 and AGP's adversarial stochastic noise; not covered: their small-rotation
+  and Hamiltonian-bath "local noise", the channel form (completeness `∑ V†V = 1`, mixture over
+  fault sets, trace distance: next), coherent action on discarded ancillas.
 * A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
   only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
   bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with
