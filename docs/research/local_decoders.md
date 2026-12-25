@@ -190,17 +190,35 @@ probability is the same.
 * So `exp(-Ω(L))` with `O(L^(1/a))` bits on every site, for every `a`; and with `s ~ √(log L)`,
   `exp(-A L / 2^(C s))` with `2^(C s)` bits, both `L^(1 - o(1))` and `L^(o(1))`.
 
-Memory of a block is not shared by its sites here, so the bound is weaker than the average `O(log log
-L)` of Statement 8. The update of a site is a function of `2D + 1` states, a clock and the position;
-no bound for the cost of computing it is proved.
+The memory of a block is not shared by its sites here, so the bound is weaker than the average `O(log log
+L)` of Statement 8. For the cost of the update see Statement 10.
 
 No lower bound for the memory that grows with `L` is known to us. Statement 8 excludes one that grows faster
 than `log log L` for the average memory if the exponent may lose a polylogarithmic factor.
 
+## Statement 10 (few gates for every site and round)
+
+The machine of Statement 9 with an explicit update rule. The state of a site is given by `β` bits, and a
+Boolean circuit of fan-in two computes the new bits of the site and its corrections from the
+outcome, its bits and the bits of the adjacent sites.
+
+* Flooding and relaying need no gates. Gates are needed at the corner of a block, once in `b` rounds:
+  the local decoder in a window, the parity of the block, and the step of the machine for blocks.
+* *Union-find in a window* with `N` vertices: path tables of length up to `N` for the grown edges give
+  the clusters and their parities in every round, and at the end the roots, the distances to them,
+  the forest and the subtree parities. The growth stays within distance `t` of the defects after `t`
+  rounds. So the size is a polynomial in `R`.
+* *Result.* At most `C(D, m) R^c` gates for every site and round, with an exponent `c` that depends on
+  `D` only. So for every `a ≥ 1`: failure `2 (T+1) L^D exp(-c' A L)` with `O(L^(1/a))` bits and
+  `O(L^(1/a))` gates for every site and round.
+
+The circuits depend on the site and on the round, and no uniformity is claimed. The gates have no
+errors. The exponent `c` is large.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; polylogarithmic
-memory at every site with exponent `L^(1 - o(1))`; the cost of computing the updates; exactly `exp(-Ω(L))` with polylogarithmic
+memory and gates at every site with exponent `L^(1 - o(1))`; uniform circuits; exactly `exp(-Ω(L))` with polylogarithmic
 memory; circuit-level noise; faulty or
 asynchronous classical processors; decoders invariant under translations; optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.
@@ -243,3 +261,7 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
 * Statement 9: proved. `FTQCLean/FT/FloodRegister.lean` (`flood_succ`), `FTQCLean/FT/SiteDecoder.lean`
   (`composeState_succ`, `composeSite_computes`), `FTQCLean/FT/SiteMemory.lean` (`site_memory`,
   `site_memory_root`, `site_memory_subpolynomial`).
+* Statement 10: proved. `FTQCLean/Binary/GateCost.lean` (`Cost`),
+  `FTQCLean/Binary/UnionFindGates.lean` (`cost_corrAt`), `FTQCLean/FT/LocalGates.lean`,
+  `FTQCLean/FT/GateDecoder.lean` (`gateCompose`), `FTQCLean/FT/GateMemory.lean` (`gate_memory`,
+  `gate_memory_root`).
