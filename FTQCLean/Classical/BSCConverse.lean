@@ -167,25 +167,9 @@ theorem success_le {p R η : ℝ} (hp0 : 0 < p) (hp : p < 1 / 2)
         ≤ c / (2 * (Real.log (1 - p) - Real.log p)) * (Real.log (1 - p) - Real.log p) :=
           mul_le_mul_of_nonneg_right this hLpos.le
       _ = c / 2 := by field_simp
-  refine ⟨⌈4 / (c * η) + 1 / (2 * γ ^ 2 * η)⌉₊ + 1, fun N hN M _ _ hM f g => ?_⟩
-  have hN1 : 4 / (c * η) + 1 / (2 * γ ^ 2 * η) < N := by
-    have := Nat.le_ceil (4 / (c * η) + 1 / (2 * γ ^ 2 * η))
-    have hN' : ((⌈4 / (c * η) + 1 / (2 * γ ^ 2 * η)⌉₊ + 1 : ℕ) : ℝ) ≤ N := by exact_mod_cast hN
-    push_cast at hN'
-    linarith
-  have hNa : 4 < c * η * N := by
-    have : 0 ≤ 1 / (2 * γ ^ 2 * η) := by positivity
-    have h' : 4 / (c * η) < N := by linarith
-    rw [div_lt_iff₀ (by positivity)] at h'
-    linarith
-  have hNb : 1 < 2 * γ ^ 2 * η * N := by
-    have : 0 ≤ 4 / (c * η) := by positivity
-    have h' : 1 / (2 * γ ^ 2 * η) < N := by linarith
-    rw [div_lt_iff₀ (by positivity)] at h'
-    linarith
-  have hNpos : (0 : ℝ) < N := by
-    have : 0 ≤ 4 / (c * η) + 1 / (2 * γ ^ 2 * η) := by positivity
-    linarith
+  obtain ⟨N0, hN0⟩ := exists_forall_ge_chebyshev_le (half_pos hcpos) hγ0 hη
+  refine ⟨N0, fun N hN M _ _ hM f g => ?_⟩
+  obtain ⟨hNpos, hexp, hcheb'⟩ := hN0 N hN
   have hMpos : (0 : ℝ) < Fintype.card M := lt_of_lt_of_le (by positivity) hM
   have hpγ : 0 ≤ (p - γ) * N := mul_nonneg (by linarith) hNpos.le
   set r : ℕ := ⌈(p - γ) * N⌉₊
@@ -209,23 +193,7 @@ theorem success_le {p R η : ℝ} (hp0 : 0 < p) (hp : p < 1 / 2)
         simp [ha, hb]
       · simp only [ha, ite_false]
         split_ifs <;> norm_num
-    · have hx : γ * N ≤ p * N - (r - 1) := by linarith
-      have hpp : p * (1 - p) ≤ 1 / 4 := by nlinarith [sq_nonneg (p - 1 / 2)]
-      have hnum : 0 ≤ p * (1 - p) * N := by
-        have : 0 ≤ 1 - p := by linarith
-        positivity
-      calc p * (1 - p) * N / (p * N - (r - 1)) ^ 2 ≤ p * (1 - p) * N / (γ * N) ^ 2 :=
-            div_le_div_of_nonneg_left hnum (by positivity)
-              (pow_le_pow_left₀ (by positivity) hx 2)
-        _ ≤ η / 2 := by
-            rw [div_le_iff₀ (by positivity)]
-            linarith [mul_le_mul_of_nonneg_right hpp hNpos.le,
-              mul_lt_mul_of_pos_right hNb hNpos]
-  have hexp : Real.exp (-(c * N) / 2) ≤ η / 2 := by
-    have h1 : c * N / 2 + 1 ≤ Real.exp (c * N / 2) := Real.add_one_le_exp _
-    rw [neg_div, Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by positivity), inv_div,
-      div_le_iff₀ hη]
-    linarith [mul_le_mul_of_nonneg_right h1 hη.le]
+    · exact hcheb' p _ hp0.le (by linarith) (by linarith)
   have h2 : (2 : ℝ) ^ N * (p ^ r * (1 - p) ^ (N - r)) ≤ η / 2 * Fintype.card M := by
     rw [log_pow_mul_pow hp0 (by linarith) hrN]
     have h2N : (2 : ℝ) ^ N = Real.exp (N * Real.log 2) := by
@@ -236,7 +204,7 @@ theorem success_le {p R η : ℝ} (hp0 : 0 < p) (hp : p < 1 / 2)
     rw [h2N, ← Real.exp_add]
     calc Real.exp (N * Real.log 2 + (-(N * Real.binEntropy p) +
           (p * N - r) * (Real.log (1 - p) - Real.log p)))
-        ≤ Real.exp (-(c * N) / 2) * Real.exp (R * N * Real.log 2) := by
+        ≤ Real.exp (-(c / 2 * N)) * Real.exp (R * N * Real.log 2) := by
           rw [← Real.exp_add]
           refine Real.exp_le_exp.2 ?_
           have ha : (p * N - r) * (Real.log (1 - p) - Real.log p) ≤
@@ -249,7 +217,7 @@ theorem success_le {p R η : ℝ} (hp0 : 0 < p) (hp : p < 1 / 2)
             rw [hc]
           linarith
       _ ≤ η / 2 * Fintype.card M :=
-          mul_le_mul hexp hM' (Real.exp_pos _).le (by positivity)
+          mul_le_mul (by linarith) hM' (Real.exp_pos _).le (by positivity)
   linarith [mul_le_mul_of_nonneg_left h1 hMpos.le]
 
 end BSC

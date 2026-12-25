@@ -49,6 +49,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 namespace SurfaceUniversal
 

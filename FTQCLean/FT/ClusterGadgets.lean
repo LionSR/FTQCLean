@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceComputation
 import FTQCLean.FT.ThresholdTheorem
+import FTQCLean.FT.SharpExponent
 
 /-!
 # Gadgets that share their decoding
@@ -23,7 +24,8 @@ locations and meet `A`.
 
 * The cluster may leave `A`. The number of connected clusters of size `s` through a given location
   of a graph of degree `Δ` is at most `(e Δ)^(s-1)`, so the weight enumerator is at most
-  `clusterBound |A| Δ d p`: proportional to the size of the gadget, not of the circuit.
+  `ComposableFT.clusterBound |A| Δ d p` (`FT/SharpExponent.lean`): proportional to the size of
+  the gadget, not of the circuit.
 * If the gadgets cover the circuit, a fault set that avoids all their bad families contains no
   half-faulty connected cluster of size `≥ d` at all.
 * The graph `G` need not be the graph of one decoding problem. A circuit with intermediate
@@ -153,22 +155,17 @@ SI Theorem 10, counting the clusters from the locations of the gadget). -/
 theorem enumerator_halfBadAt_le [DecidableRel G.Adj] {Δ : ℕ}
     (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd : 1 ≤ d) (A : Finset V) {p : ℝ}
     (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
-    (halfBadAt G d A).enumerator (fun _ => p) ≤ SurfaceComputation.clusterBound #A Δ d p := by
-  have hΔ' : (1 : ℝ) ≤ Δ := by exact_mod_cast hΔ1
-  have hexp : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
-  have hp1 : p ≤ 1 := by
-    have h1 : 1 ≤ Real.exp 1 * Δ := one_le_mul_of_one_le_of_one_le hexp hΔ'
-    have h2 : 2 * Real.sqrt p ≤ 2 * Real.exp 1 * Δ * Real.sqrt p := by
-      have := Real.sqrt_nonneg p
-      nlinarith
-    have := Real.sq_sqrt hp
-    nlinarith [Real.sqrt_nonneg p]
-  have e : 2 * (Real.exp 1 * Δ) * Real.sqrt p = 2 * Real.exp 1 * Δ * Real.sqrt p := by ring
-  have h := enumerator_halfBad_le (A := (#A : ℝ) / (Real.exp 1 * Δ)) (lam := Real.exp 1 * Δ)
-    ((G.connectedClustersGE d).filter fun C => ¬ Disjoint C A) hp hp1 (by positivity)
-    (by positivity) (e ▸ hr) (fun s hs => card_clusters_meeting_le hΔ hΔ1 hd A hs)
+    (halfBadAt G d A).enumerator (fun _ => p) ≤ ComposableFT.clusterBound #A Δ d p := by
+  have hL : 2 * (Real.exp 1 * (Δ : ℝ)) = 2 * Real.exp 1 * Δ := by ring
+  have hsq := ComposableFT.sq_mul_lt_one hΔ1
+    (ComposableFT.lt_inv_sq_of_two_mul_exp_mul_sqrt_lt_one hΔ1 hp hr)
+  rw [← hL] at hsq
+  have h := enumerator_halfBad_le_ceil ((G.connectedClustersGE d).filter fun C => ¬ Disjoint C A)
+    hp (A := (#A : ℝ) / (Real.exp 1 * Δ)) (by positivity)
+    (by positivity : 0 ≤ Real.exp 1 * (Δ : ℝ)) hsq
+    (fun s hs => card_clusters_meeting_le hΔ hΔ1 hd A hs)
     fun C hC => (SimpleGraph.mem_connectedClustersGE.1 (mem_filter.1 hC).1).1
-  rw [e] at h
+  rw [hL] at h
   exact h
 
 /-- The weight enumerator of all gadgets together is at most the sum of their cluster bounds. -/
@@ -176,7 +173,7 @@ theorem enumerator_biUnion_halfBadAt_le {κ : Type*} [Fintype κ] [DecidableRel 
     (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd : 1 ≤ d) (A : κ → Finset V)
     {p : ℝ} (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
     BadFamily.enumerator (univ.biUnion fun g => halfBadAt G d (A g)) (fun _ => p) ≤
-      ∑ g, SurfaceComputation.clusterBound #(A g) Δ d p :=
+      ∑ g, ComposableFT.clusterBound #(A g) Δ d p :=
   (enumerator_biUnion_le univ _ fun _ => hp).trans
     (sum_le_sum fun g _ => enumerator_halfBadAt_le hΔ hΔ1 hd (A g) hp hr)
 
@@ -237,7 +234,7 @@ theorem tv_le_of_sharedClusters [Fintype Out] {G : SimpleGraph ι} [DecidableRel
     (hw : IsLocalStochastic w (fun _ => p)) (hp : 0 ≤ p)
     (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
     tvDist (mixedLaw w runWith) (liftIdeal ideal) ≤
-      ∑ g, SurfaceComputation.clusterBound #(A g) Δ d p :=
+      ∑ g, ComposableFT.clusterBound #(A g) Δ d p :=
   (h.tv_le hrun hideal hw).trans (BadFamily.enumerator_biUnion_halfBadAt_le hΔ hΔ1 hd A hp hr)
 
 end FaultTolerant
@@ -278,7 +275,7 @@ theorem Witnessed.ofClusterAt {Loc Ω S : Type*} [Fintype S] [DecidableEq S]
     (hloc : ∀ ω, (loc ω).map emb ⊆ path ω) {E : Ω → Prop}
     (hE : ∀ ω, E ω → ∃ C : Finset S, d ≤ C.card ∧ G.IsConnectedFinset C ∧ ¬ Disjoint C A ∧
       C.card ≤ 2 * (C ∩ loc ω).card) :
-    Witnessed path (fun _ => p) (univ.map emb) E (clusterBound #A Δ d p) := by
+    Witnessed path (fun _ => p) (univ.map emb) E (ComposableFT.clusterBound #A Δ d p) := by
   classical
   refine ⟨(BadFamily.halfBadAt G d A).image fun f => f.map emb, fun f hf => ?_, fun ω hω => ?_, ?_⟩
   · obtain ⟨g, -, rfl⟩ := mem_image.mp hf

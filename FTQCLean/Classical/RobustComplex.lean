@@ -271,14 +271,12 @@ omit [DecidableEq A] [DecidableEq B] [Fintype V₀] [Fintype V₁] [DecidableEq 
 theorem hv_mul_le (N : Finset V₁) (τ : ℕ) (t : V₀) :
     L.hv X N τ t * τ ≤ 2 * hammingNorm (X t) := by
   unfold hv
-  have hr : #{a | L.rN t a ∈ N ∧ τ ≤ hammingNorm (row (X t) a)} * τ ≤ hammingNorm (X t) := by
-    rw [hammingNorm_eq_sum_rows, ← smul_eq_mul]
-    refine le_trans (Finset.card_nsmul_le_sum _ _ _ fun a ha => (Finset.mem_filter.1 ha).2.2) ?_
-    exact Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-  have hc : #{b | L.cN t b ∈ N ∧ τ ≤ hammingNorm (col (X t) b)} * τ ≤ hammingNorm (X t) := by
-    rw [hammingNorm_eq_sum_cols, ← smul_eq_mul]
-    refine le_trans (Finset.card_nsmul_le_sum _ _ _ fun b hb => (Finset.mem_filter.1 hb).2.2) ?_
-    exact Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+  have hr := card_mul_le_hammingNorm_of_rows (x := X t) (d := τ)
+    (s := {a | L.rN t a ∈ N ∧ τ ≤ hammingNorm (row (X t) a)})
+    fun a ha => (Finset.mem_filter.1 ha).2.2
+  have hc := card_mul_le_hammingNorm_of_cols (x := X t) (d := τ)
+    (s := {b | L.cN t b ∈ N ∧ τ ≤ hammingNorm (col (X t) b)})
+    fun b hb => (Finset.mem_filter.1 hb).2.2
   rw [add_mul]
   omega
 

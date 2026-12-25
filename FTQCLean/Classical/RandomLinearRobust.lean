@@ -174,33 +174,6 @@ theorem card_mem_dualTensor_trunc_le (x : ι₁ × ι₂ → K) {n k₁ k₂ t R
 
 end Rank
 
-/-! ### Sparse genericity at any rate -/
-
-/-- The term estimate for random row spaces of `k` rows, at any rate: `r ≤ n - k`. -/
-theorem term_gen_rate_le {c n k r t d V : ℕ} (hV : V ≤ 2 ^ c) (hck : 4 * c + 16 ≤ r)
-    (ht : 2 * t ≤ r) (htk : t ≤ k) (hkn : k + r ≤ n) (hd : d ∈ Icc 1 t) :
-    V ^ d * ((2 ^ d) ^ ((d + 1) / 2) * ((2 ^ k) ^ ((d + 1) / 2) *
-      2 ^ (n * (k - (d + 1) / 2)))) * 2 ^ (d + 6) ≤ 2 ^ (n * k) := by
-  rw [mem_Icc] at hd
-  set j := (d + 1) / 2
-  have hj1 : 1 ≤ j := by omega
-  have hdj : d ≤ 2 * j := by omega
-  have hjk : j ≤ k := by omega
-  calc V ^ d * ((2 ^ d) ^ j * ((2 ^ k) ^ j * 2 ^ (n * (k - j)))) * 2 ^ (d + 6)
-      ≤ (2 ^ c) ^ d * ((2 ^ d) ^ j * ((2 ^ k) ^ j * 2 ^ (n * (k - j)))) * 2 ^ (d + 6) := by
-        gcongr
-    _ = 2 ^ (c * d + d * j + (k * j + n * (k - j)) + (d + 6)) := by
-        simp only [← pow_mul, ← pow_add, add_assoc]
-    _ ≤ 2 ^ (n * k) := by
-        apply Nat.pow_le_pow_right two_pos
-        have e0 : n * (k - j) + n * j = n * k := by rw [← mul_add, Nat.sub_add_cancel hjk]
-        have e1 : c * d ≤ c * (2 * j) := Nat.mul_le_mul_left _ hdj
-        have e2 : d * j ≤ t * j := Nat.mul_le_mul_right _ hd.2
-        have e3 : 2 * t * j ≤ r * j := Nat.mul_le_mul_right _ ht
-        have e4 : (4 * c + 16) * j ≤ r * j := Nat.mul_le_mul_right _ hck
-        have e5 : (k + r) * j ≤ n * j := Nat.mul_le_mul_right _ hkn
-        nlinarith
-
 /-! ### The parameters -/
 
 /-- The dimension `k` is at distance at least `n / E` from `0` and from `n`, and `n` is large. -/
@@ -364,7 +337,7 @@ theorem card_not_sparseGeneric_ofGenerator_rate_le [DecidableEq A] (h : RateRegi
   simp only [ZMod.card, Fintype.card_fin, hA]
   have hc := h.compl
   have hk := h.le_n
-  exact sum_mul_le_of_term _ _ _ fun d hd => term_gen_rate_le (r := n - k) hc.ball_sparse_le
+  exact sum_mul_le_of_term _ _ _ fun d hd => term_gen_le (r := n - k) hc.ball_sparse_le
     hc.ball_exp_le (by have := hc.four_mul_linT_le; omega)
     (by have := h.four_mul_linT_le; omega) (by omega) hd
 

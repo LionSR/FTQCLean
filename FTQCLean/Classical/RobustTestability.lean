@@ -77,18 +77,16 @@ theorem rowSupp_add_subset [DecidableEq A] (x y : A × B → K) :
   exact hi (show row x i + row y i = 0 by rw [h.1, h.2, add_zero])
 
 omit [DecidableEq K] [Fintype A] [Fintype B] in
-theorem left_eq_zero_of_mem {HA : (A → K) →ₗ[K] (M → K)} {u : A × B → K}
-    (hu : u ∈ productCode (LinearMap.ker HA) ⊤) : left HA u = 0 := by
-  funext ⟨m, b⟩
-  rw [left_apply]
-  exact congrFun (LinearMap.mem_ker.1 (hu.2 b)) m
+theorem left_eq_zero_iff {HA : (A → K) →ₗ[K] (M → K)} {u : A × B → K} :
+    left HA u = 0 ↔ u ∈ productCode (LinearMap.ker HA) ⊤ :=
+  ⟨fun h => ⟨fun _ => Submodule.mem_top, fun b => funext fun m => congrFun h (m, b)⟩,
+    fun hu => funext fun ⟨m, b⟩ => congrFun (hu.2 b) m⟩
 
 omit [DecidableEq K] [Fintype A] [Fintype B] in
-theorem right_eq_zero_of_mem {HB : (B → K) →ₗ[K] (N → K)} {v : A × B → K}
-    (hv : v ∈ productCode ⊤ (LinearMap.ker HB)) : right HB v = 0 := by
-  funext ⟨a, n⟩
-  rw [right_apply]
-  exact congrFun (LinearMap.mem_ker.1 (hv.1 a)) n
+theorem right_eq_zero_iff {HB : (B → K) →ₗ[K] (N → K)} {v : A × B → K} :
+    right HB v = 0 ↔ v ∈ productCode ⊤ (LinearMap.ker HB) :=
+  ⟨fun h => ⟨fun a => funext fun n => congrFun h (a, n), fun _ => Submodule.mem_top⟩,
+    fun hv => funext fun ⟨a, n⟩ => congrFun (hv.1 a) n⟩
 
 /-- **Robust testability** (Dinur, Hsieh, Lin and Vidick, Lemma `lem:robust-testability`). If
 the pair of kernels of `H_A` and `H_B` is `d₂`-robust (Definition `def:robust`), then every pair
@@ -113,21 +111,19 @@ theorem exists_preimage_le [Fintype M] [Fintype N]
   set s' : A × B → K := fun p => if row y p.1 = 0 then 0 else c₀ p
   have hs : left HA s = x := by
     funext ⟨m, b⟩
-    rw [left_apply]
     by_cases hb : col x b = 0
-    · simp only [s, hb, ↓reduceIte]
-      rw [show (fun _ : A => (0 : K)) = 0 from rfl, map_zero]
+    · have : (fun a => s (a, b)) = 0 := funext fun a => by simp [s, hb]
+      rw [left_apply, this, map_zero]
       exact (congrFun hb m).symm
-    · simp only [s, hb, ↓reduceIte]
+    · simp only [left_apply, s, hb, ↓reduceIte]
       rfl
   have hs' : right HB s' = y := by
     funext ⟨a, n⟩
-    rw [right_apply]
     by_cases ha : row y a = 0
-    · simp only [s', ha, ↓reduceIte]
-      rw [show (fun _ : B => (0 : K)) = 0 from rfl, map_zero]
+    · have : (fun b => s' (a, b)) = 0 := funext fun b => by simp [s', ha]
+      rw [right_apply, this, map_zero]
       exact (congrFun ha n).symm
-    · simp only [s', ha, ↓reduceIte]
+    · simp only [right_apply, s', ha, ↓reduceIte]
       rfl
   have hsupp : colSupp s ⊆ colSupp x := by
     intro b hb
@@ -140,28 +136,18 @@ theorem exists_preimage_le [Fintype M] [Fintype N]
     intro h
     exact ha (funext fun b => by simp [s', row, h])
   -- the difference lies in the dual tensor code of the kernels
-  have hmemA : s - c₀ ∈ productCode (LinearMap.ker HA) ⊤ := by
-    refine ⟨fun _ => Submodule.mem_top, fun b => LinearMap.mem_ker.2 ?_⟩
-    funext m
-    have h := congrFun (hs.trans rfl : left HA s = left HA c₀) (m, b)
-    rw [left_apply, left_apply] at h
-    rw [show col (s - c₀) b = (fun a => s (a, b)) - fun a => c₀ (a, b) from rfl, map_sub,
-      Pi.sub_apply, h, sub_self, Pi.zero_apply]
-  have hmemB : c₀ - s' ∈ productCode ⊤ (LinearMap.ker HB) := by
-    refine ⟨fun a => LinearMap.mem_ker.2 ?_, fun _ => Submodule.mem_top⟩
-    funext n
-    have h := congrFun (hs'.trans rfl : right HB s' = right HB c₀) (a, n)
-    rw [right_apply, right_apply] at h
-    rw [show row (c₀ - s') a = (fun b => c₀ (a, b)) - fun b => s' (a, b) from rfl, map_sub,
-      Pi.sub_apply, h, sub_self, Pi.zero_apply]
+  have hmemA : s - c₀ ∈ productCode (LinearMap.ker HA) ⊤ :=
+    left_eq_zero_iff.1 (by rw [map_sub, hs, sub_self])
+  have hmemB : c₀ - s' ∈ productCode ⊤ (LinearMap.ker HB) :=
+    right_eq_zero_iff.1 (by rw [map_sub, hs', sub_self])
   have ht : s - s' ∈ dualTensor (LinearMap.ker HA) (LinearMap.ker HB) := by
     have := Submodule.add_mem_sup hmemA hmemB
     rwa [sub_add_sub_cancel] at this
   obtain ⟨u, hu, v, hv, htuv, hle⟩ := hrob _ ht
   have hc : s - u = s' + v := by rw [sub_eq_iff_eq_add, add_assoc, add_comm v, ← htuv]; abel
   refine ⟨s - u, ?_, ?_, ?_⟩
-  · rw [map_sub, hs, left_eq_zero_of_mem hu, sub_zero]
-  · rw [hc, map_add, hs', right_eq_zero_of_mem hv, add_zero]
+  · rw [map_sub, hs, left_eq_zero_iff.2 hu, sub_zero]
+  · rw [hc, map_add, hs', right_eq_zero_iff.2 hv, add_zero]
   -- the weight bound
   have h1 : (colSupp (s - u)).card ≤ (colSupp x).card + (colSupp u).card := by
     rw [sub_eq_add_neg]

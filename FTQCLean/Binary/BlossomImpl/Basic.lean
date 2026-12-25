@@ -714,8 +714,8 @@ node is matched to an inner one, an unlabelled node to an unlabelled one. -/
 theorem lab_of_mate (h : Rel E w c) {a b : V} (hab : c.mate a = some b)
     (hne : c.top a ≠ c.top b) :
     (c.top a ∈ c.O → c.top b ∈ c.I) ∧ (c.top a ∈ c.I → c.top b ∈ c.O) :=
-  h.inv.medge _ (h.mk_mem_M.mpr hab) _ (h.top_mem_S a) _ (h.top_mem_S b) a
-    (Sym2.mem_mk_left a b) b (Sym2.mem_mk_right a b) (h.mem_top a) (h.mem_top b) hne
+  h.inv.medge (h.mk_mem_M.mpr hab) (h.top_mem_S a) (h.top_mem_S b)
+    (Sym2.mem_mk_left a b) (Sym2.mem_mk_right a b) (h.mem_top a) (h.mem_top b) hne
 
 end Rel
 

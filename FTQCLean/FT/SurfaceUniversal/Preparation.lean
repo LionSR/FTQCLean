@@ -46,6 +46,7 @@ fails, although its outcome is discarded.
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 namespace SurfaceComputation
 

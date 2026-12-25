@@ -809,15 +809,11 @@ theorem not_isDegenerateFor_of_isPure {Q : QCode (ι → F2)} (hQ : Q ≠ ⊥) {
       · rw [trace_sigma_mul_eq_zero hE hv, mul_zero, zero_smul]
       rw [not_lt] at hv
       obtain ⟨c, hc⟩ := sigma_mul_sigma_eq_smul u v
-      have hne : u + v ≠ 0 := by
-        intro h0
-        apply hvu
-        funext x
+      have hne : u + v ≠ 0 := fun h0 => hvu <| funext fun x => by
         have hx := congrFun h0 x
         simp only [Pi.add_apply, Pi.zero_apply] at hx
-        revert hx
-        generalize u x = a
-        generalize v x = b
+        generalize u x = a at hx ⊢
+        generalize v x = b at hx ⊢
         decide +revert
       have hw0 : 0 < Symp.weight (u + v) :=
         Nat.pos_of_ne_zero fun h => hne (Symp.weight_eq_zero.1 h)

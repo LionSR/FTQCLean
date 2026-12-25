@@ -178,7 +178,7 @@ theorem augment_spec (hE : Loopless E) (hvs : ∀ v, v ∈ vs) {c : Conc V} (hR 
       (coverF c vs.length (P.node t) (liftVertex P.src P.tgt k y t)) :=
     fun t ht => coverF_spec hR _ _ _ (hR.inv.S_node _ (P.mem_S t ht))
       (liftVertex_mem P (fun h => (hy h).1) t ht) ((card_le_univ _).trans (card_le_length hvs))
-  obtain ⟨hm, ht, hf, hc, -⟩ := lift_spec hR.inv hroot P hy hend hE _ hN
+  obtain ⟨hm, ht, hf, hc, -⟩ := lift_spec hR.inv hroot P hy hend _ hN
   rw [← augM_eq] at hm ht hf hc
   have hM := Medges_mateOf hvs hm hE
   have habs : (augment vs c k P.node P.src P.tgt y).abs =

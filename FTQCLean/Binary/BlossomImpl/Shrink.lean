@@ -106,8 +106,8 @@ theorem _root_.Edmonds.Blossom.ShrinkData.card_inner {σ : State V} (hinv : Inv 
     rw [hnxt] at hb
     have hne : cy.C (2 * t + 1) ≠ cy.C (2 * t + 2) := fun h =>
       absurd (hd.inj _ hk _ (by omega) h) (by omega)
-    exact (hinv.medge _ hM _ (hd.C_S hinv hk) _ (hd.C_S hinv (by omega)) _
-      (Sym2.mem_mk_left _ _) _ (Sym2.mem_mk_right _ _) (hd.a_mem _ hk) hb hne).1 hO
+    exact (hinv.medge hM (hd.C_S hinv hk) (hd.C_S hinv (by omega))
+      (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _) (hd.a_mem _ hk) hb hne).1 hO
   refine le_trans ?_ (card_le_card_of_injOn (s := range ((cy.n - 1) / 2))
     (fun t => if cy.C (2 * t + 1) ∈ σ.I then 2 * t + 1 else 2 * t + 2) (fun t ht => ?_)
     fun t ht t' ht' h => ?_)
@@ -148,7 +148,7 @@ theorem _root_.Edmonds.Blossom.ShrinkData.lab_of_mem {c : Conc V} {cy : Cyc V}
 set_option linter.longDeclaration false in
 /-- The odd cycle closed by a tight edge `ab` between two outer nodes, found by the slack array
 of the node of `a`, is the cycle of a collapse step, and its first node has the least rank. -/
-theorem shrink_cycle (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) {c : Conc V}
+theorem shrink_cycle (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) {c : Conc V}
     (hR : Rel E w c) (hr : c.top c.r ∈ c.O) (hxr : 0 < c.x c.r) {rk : Finset V → ℕ}
     (hT : TreeOK E w c rk) {a b : V} (hX : c.top a ∈ c.O)
     (hb3 : c.best3 (c.top a) = some (a, b)) (hsl : c.slk w a b = 0) :
@@ -207,7 +207,7 @@ theorem shrink_cycle (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) 
       exact hc4 (by omega) (by omega) (h2 ℓ (by omega))
     · omega
     · exact absurd (hLY.inj hT (by omega) (by omega) heq) (by omega)
-  have key := shrink_of_walks hR.inv hv hE Wu Wv (chainWalk_simple hR hT LX hLX hLX0 hLXr)
+  have key := shrink_of_walks hR.inv hv Wu Wv (chainWalk_simple hR hT LX hLX hLX0 hLXr)
     (chainWalk_simple hR hT LY hLY hLY0 hLYr) hp1 hp2 hab (hWu ▸ hR.mem_top a)
     (hWv ▸ hR.mem_top b) (by rw [hWu, hWv]; exact Ne.symm hbX)
     ((hR.tight_iff (Ne.symm hbX)).mpr hsl) (show i < j by omega) (show j ≤ p1 + 1 + p2 by omega)
@@ -229,7 +229,7 @@ theorem shrink_cycle (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) 
 
 /-- An outer node outside a cycle of a state whose parent is a node of the cycle has an outer
 parent. -/
-theorem shrink_child (hE : Loopless E) {c : Conc V} (hR : Rel E w c) {rk : Finset V → ℕ}
+theorem shrink_child {c : Conc V} (hR : Rel E w c) {rk : Finset V → ℕ}
     (hT : TreeOK E w c rk) {cy : Cyc V} (hd : ShrinkData E w c.abs cy) {W : Finset V}
     (hW : W ∈ c.O) (hWr : W ≠ c.top c.r) (hWN : W ∉ cycNodes cy)
     (hpN : c.parent W ∈ cycNodes cy) : c.parent W ∉ c.I := by
@@ -263,7 +263,7 @@ theorem shrink_child (hE : Loopless E) {c : Conc V} (hR : Rel E w c) {rk : Finse
   have hlk' : cy.C l ≠ cy.C k := fun h => hlk (hd.inj _ hl _ hk h)
   have hfX : ¬ (s(p, q)).toFinset ⊆ cy.C k :=
     hR.inv.not_sub hkS hlS (Ne.symm hlk') (Sym2.mem_mk_right _ _) hqC
-  have heq := hR.inv.ext_unique hE hkS heM hfM (Sym2.mem_mk_left _ _) hpar1 heX
+  have heq := hR.inv.ext_unique hkS heM hfM (Sym2.mem_mk_left _ _) hpar1 heX
     (Sym2.mem_mk_left _ _) hpC hfX
   have h2 : (c.par W).2 ∈ s(p, q) := heq ▸ Sym2.mem_mk_right _ _
   rcases Sym2.mem_iff.mp h2 with h | h
@@ -323,7 +323,7 @@ theorem shrinkRank_of_ne (rk : Finset V → ℕ) (cy : Cyc V) {W : Finset V} (h 
 
 set_option linter.longDeclaration false in
 /-- The tree after collapsing a cycle of a state. -/
-theorem shrink_tree (hE : Loopless E) {c : Conc V} (hR : Rel E w c) {rk : Finset V → ℕ}
+theorem shrink_tree {c : Conc V} (hR : Rel E w c) {rk : Finset V → ℕ}
     (hT : TreeOK E w c rk) {cy : Cyc V} (hd : ShrinkData E w c.abs cy)
     (hrkC : ∀ t < cy.n, rk (cy.C 0) ≤ rk (cy.C t)) (U : List V) (f : V → Finset V → Option V) :
     TreeOK E w (addOuter E w c (shrinkBase c cy) vs U f) (shrinkRank rk cy) := by
@@ -419,7 +419,7 @@ theorem shrink_tree (hE : Loopless E) {c : Conc V} (hR : Rel E w c) {rk : Finset
       have hWr' := hold W hWB hWN (Or.inl hWO) hWr
       rw [hparW W hWB]
       split_ifs with hpN
-      · exact absurd (hT.outer W hWO hWr').1 (shrink_child hE hR hT hd hWO hWr' hWN hpN)
+      · exact absurd (hT.outer W hWO hWr').1 (shrink_child hR hT hd hWO hWr' hWN hpN)
       · exact ⟨mem_sdiff.mpr ⟨(hT.outer W hWO hWr').1, hpN⟩, (hT.outer W hWO hWr').2⟩
   · rw [hI'] at hW
     obtain ⟨hWI, hWN⟩ := mem_sdiff.mp hW
@@ -554,11 +554,11 @@ theorem shrink_spec (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) {
         2 * (shrinkU vs c (shrinkCyc c vs.length a b)).length + 1 := by
   have hO : c.O.Nonempty := ⟨_, hr⟩
   obtain ⟨rk, hT⟩ := hR.tree hO
-  obtain ⟨hd, hstep, hrkC⟩ := shrink_cycle hE hvs hnd hR hr hxr hT hX hb3 hsl
+  obtain ⟨hd, hstep, hrkC⟩ := shrink_cycle hvs hnd hR hr hxr hT hX hb3 hsl
   have hstep' : Step E w c.abs (shrink E w vs c a b).abs := hstep
   have hRel : Rel E w (shrink E w vs c a b) :=
     ⟨hstep'.inv hE hR.inv, hR.mate_symm, shrink_stack hR hd _ _,
-      fun _ => ⟨_, shrink_tree hE hR hT hd hrkC _ _⟩, fun _ => shrink_slack hvs hR hO hd⟩
+      fun _ => ⟨_, shrink_tree hR hT hd hrkC _ _⟩, fun _ => shrink_slack hvs hR hO hd⟩
   exact ⟨hRel, hstep', outN_add (hnd.filter _) (fun _ => hR.mem_Overt)
     (fun _ => hRel.mem_Overt) (shrink_H1 hvs hR hd) (shrink_H2 hR), shrink_card hvs hnd hR hd⟩
 
@@ -837,13 +837,13 @@ theorem shrinkBaseC_cost_le (c : Conc V) (cy : Cyc V) (B : Finset V) (mk : Finse
   simp only [shrinkBaseC, bind_cost, op_cost, sdiff_cost, pure_cost]
   omega
 
-theorem shrinkC_cost_le [Fintype V] (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup)
+theorem shrinkC_cost_le [Fintype V] (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup)
     {c : Conc V} (hR : Rel E w c) (hr : c.top c.r ∈ c.O) (hxr : 0 < c.x c.r) {a b : V}
     (hX : c.top a ∈ c.O) (hb3 : c.best3 (c.top a) = some (a, b)) (hsl : c.slk w a b = 0) :
     (shrinkC E w vs c a b).cost ≤
       400 * vs.length * ((shrinkU vs c (shrinkCyc c vs.length a b)).length + 1) := by
   obtain ⟨rk, hT⟩ := hR.tree ⟨_, hr⟩
-  obtain ⟨hd, -, -⟩ := shrink_cycle hE hvs hnd hR hr hxr hT hX hb3 hsl
+  obtain ⟨hd, -, -⟩ := shrink_cycle hvs hnd hR hr hxr hT hX hb3 hsl
   have hnc := shrink_card hvs hnd hR hd
   have hn1 : 1 ≤ vs.length := List.length_pos_of_mem (hvs c.r)
   have hV := card_le_length hvs

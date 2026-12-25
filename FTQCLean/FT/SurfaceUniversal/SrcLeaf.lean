@@ -30,6 +30,7 @@ Sections 17.3.4 (growing a patch) and 17.3.5 (raw magic states).
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 open LatticeSurgery.Seam.Persistent (shift)
 open Toric.Extraction (bitSign)
 
@@ -550,10 +551,10 @@ theorem leaf_witnessed (K : ℕ) (α β : ℂ) {p : ℝ} (hp : 0 ≤ p)
       α β ∅ (fun _ _ => rfl) θ hθ with h | ⟨k, hk, hf⟩
     · simp at h
     · exact ⟨⟨k, mem_range.mp hk⟩, mem_univ _, hf⟩
-  · have ha := growth_sum_le K (N₀ := 0) 20 (by norm_num)
+  · have ha := ComposableFT.sum_clusterBound_le K 20 (by norm_num) (N₀ := 0)
       (fun k => (Stage.vol (k + 1) (k + 2) (k + 1) : ℝ)) (fun k => k + 1 + 1) hp
-      (by norm_num : (0 : ℝ) ≤ 384) (by exact_mod_cast hr) (fun k _ => vol_linear k)
-      (fun k _ => le_rfl)
+      (by norm_num : (0 : ℝ) ≤ 384) (by exact_mod_cast hr) (fun _ _ => by positivity)
+      (fun k _ => vol_linear k) (fun k _ => le_rfl)
     have hsum : ∑ k : Fin K, clusterBound (Stage.vol (k + 1) (k + 2) (k + 1)) 20 (k + 1 + 1) p =
         ∑ k ∈ range K, clusterBound (Stage.vol (k + 1) (k + 2) (k + 1)) 20 (k + 1 + 1) p :=
       Fin.sum_univ_eq_sum_range (fun k => clusterBound (Stage.vol (k + 1) (k + 2) (k + 1)) 20

@@ -301,13 +301,13 @@ theorem stepBlossomC_spec (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.No
       have hb3 : c.best3 (c.top p.1) = some (p.1, p.2) := by rw [hp1, hp]
       have hX : c.top p.1 ∈ c.O := by rw [hp1]; exact ha.1
       obtain ⟨rk, hT⟩ := hR.tree hO
-      obtain ⟨hd, -, -⟩ := shrink_cycle hE hvs hnd hR hr hxr hT hX hb3 ha.2
+      obtain ⟨hd, -, -⟩ := shrink_cycle hvs hnd hR hr hxr hT hX hb3 ha.2
       have hB : cycSet (shrinkCyc c vs.length p.1 p.2) ∉ c.O := fun hB =>
         hd.notMem_S hR.inv (hR.inv.O_sub hB)
       rw [shrinkC_val E w vs hB] at h
       subst h
       obtain ⟨h1, h2, h3, -⟩ := shrink_spec hE hvs hnd hR hr hxr hX hb3 ha.2
-      have e := shrinkC_cost_le E w vs hE hvs hnd hR hr hxr hX hb3 ha.2
+      have e := shrinkC_cost_le E w vs hvs hnd hR hr hxr hX hb3 ha.2
       refine ⟨h1, h2, Or.inl ⟨_, ?_, h3⟩⟩
       have := Nat.zero_le (vs.length * (shrinkU vs c (shrinkCyc c vs.length p.1 p.2)).length)
       linarith

@@ -139,8 +139,8 @@ theorem potential_step (hE : Loopless E) {σ τ : State V} (hinv : Inv E w σ)
   | grow hv hX hY hYO hYI ha hb hab ht hZ hc hd hYZ hcd =>
     rename_i X Y Z a b c d
     have hZO : Z ∉ σ.O := fun h' =>
-      hYI ((hinv.medge _ hcd Z hZ Y hY d (Sym2.mem_mk_right _ _) c (Sym2.mem_mk_left _ _) hd
-        hc (Ne.symm hYZ)).1 h')
+      hYI ((hinv.medge hcd hZ hY (Sym2.mem_mk_right _ _) (Sym2.mem_mk_left _ _) hd hc
+        (Ne.symm hYZ)).1 h')
     have hsub : σ.Overt ⊆ (State.Overt { σ with O := insert Z σ.O, I := insert Y σ.I }) :=
       Overt_mono (subset_insert _ _)
     have h3 := outN_lt hsub (State.mem_Overt.mpr ⟨Z, mem_insert_self _ _, hd⟩)
@@ -175,8 +175,8 @@ theorem potential_step (hE : Loopless E) {σ τ : State V} (hinv : Inv E w σ)
       have hne : c.C 1 ≠ c.C (nxt c.n 1) := fun h' => by
         have := hinj 1 h1 _ h2 h'
         exact nxt_ne_self (by omega) h1 this.symm
-      have hm := hinv.medge _ hM _ (hd.C_S hinv h1) _ (hd.C_S hinv h2) _ (Sym2.mem_mk_left _ _)
-        _ (Sym2.mem_mk_right _ _) (ha 1 h1) (hb 1 h1) hne
+      have hm := hinv.medge hM (hd.C_S hinv h1) (hd.C_S hinv h2) (Sym2.mem_mk_left _ _)
+        (Sym2.mem_mk_right _ _) (ha 1 h1) (hb 1 h1) hne
       rcases hC 1 h1 with h' | h'
       · exact ⟨_, h2, hm.1 h'⟩
       · exact ⟨1, h1, h'⟩

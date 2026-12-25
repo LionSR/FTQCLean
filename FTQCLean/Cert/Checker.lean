@@ -1582,45 +1582,22 @@ theorem checkCSSLogicalFrame_sound {mX mZ k rX rZ n : ℕ}
     have hadd := CSSCode.numLogical_ofCheck_add HX.toMatrix HZ.toMatrix hCSS
     rw [hrX_eq, hrZ_eq, Fintype.card_fin] at hadd
     omega
+  have hdist : ∀ {a b : ℕ} {P : DistProblem (Fin a) (Fin b) (Fin n)} {C D : LinearCode F2 (Fin n)},
+      (∀ x, P.IsLogical x ↔ x ∈ D ∧ x ∉ C) → ∀ d : ℕ, P.DistGE d ↔
+        ∀ x ∈ D, hammingNorm x < d → x ∈ C := fun h d => by
+    simp only [DistProblem.DistGE, h, and_imp, ← not_lt]
+    exact forall₂_congr fun _ _ => not_imp_not
   have hXlog : ∀ x : Fin n → F2, (PMat.toDistProblem HZ LZ).IsLogical x ↔
       x ∈ (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).C_Z.dual ∧
-        x ∉ (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).C_X := by
-    intro x
-    simp only [DistProblem.IsLogical, PMat.toDistProblem, CSSCode.ofCheck_C_X, CSSCode.ofCheck_C_Z,
-      LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
-    constructor
-    · rintro ⟨hx, hL⟩
-      exact ⟨hx, fun hmem => hL ((hXiff x hx).2 hmem)⟩
-    · rintro ⟨hx, hnot⟩
-      exact ⟨hx, fun hL => hnot ((hXiff x hx).1 hL)⟩
+        x ∉ (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).C_X := fun x => by
+    rw [CSSCode.ofCheck_C_X, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator]
+    exact and_congr_right fun hx => not_congr (hXiff x hx)
   have hZlog : ∀ z : Fin n → F2, (PMat.toDistProblem HX LX).IsLogical z ↔
       z ∈ (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).C_X.dual ∧
-        z ∉ (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).C_Z := by
-    intro z
-    simp only [DistProblem.IsLogical, PMat.toDistProblem, CSSCode.ofCheck_C_X, CSSCode.ofCheck_C_Z,
-      LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
-    constructor
-    · rintro ⟨hz, hL⟩
-      exact ⟨hz, fun hmem => hL ((hZiff z hz).2 hmem)⟩
-    · rintro ⟨hz, hnot⟩
-      exact ⟨hz, fun hL => hnot ((hZiff z hz).1 hL)⟩
-  refine ⟨hCSS, hrX_eq, hrZ_eq, hnumLog, hXlog, hZlog, fun d => ?_, fun d => ?_⟩
-  · simp only [DistProblem.DistGE, hXlog, CSSCode.XDistGE]
-    constructor
-    · intro hd x hx hlt
-      by_contra hnot
-      exact absurd (hd x ⟨hx, hnot⟩) (not_le.2 hlt)
-    · intro hd x ⟨hx, hnot⟩
-      by_contra hlt
-      exact hnot (hd x hx (Nat.lt_of_not_ge hlt))
-  · simp only [DistProblem.DistGE, hZlog, CSSCode.ZDistGE]
-    constructor
-    · intro hd z hz hlt
-      by_contra hnot
-      exact absurd (hd z ⟨hz, hnot⟩) (not_le.2 hlt)
-    · intro hd z ⟨hz, hnot⟩
-      by_contra hlt
-      exact hnot (hd z hz (Nat.lt_of_not_ge hlt))
+        z ∉ (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).C_Z := fun z => by
+    rw [CSSCode.ofCheck_C_X, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator]
+    exact and_congr_right fun hz => not_congr (hZiff z hz)
+  exact ⟨hCSS, hrX_eq, hrZ_eq, hnumLog, hXlog, hZlog, hdist hXlog, hdist hZlog⟩
 
 /-- Equivalence witness identifying an abstract CSS code `CSSCode.ofCheck HX₀ HZ₀ h₀` with packed
 check matrices `(HX : PMat mX n, HZ : PMat mZ n)` along index bijections. -/

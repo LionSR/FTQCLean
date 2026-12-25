@@ -225,9 +225,10 @@ noncomputable def Gadget.withIdle {β : ℝ} {K : F2 → Matrix (κ → F2) (κ 
     Gadget enc K p (β + n * uniformBound c Δ p d) :=
   (g.seq (waitOn hmem hd hΔ hc hp hr S.toList)).weaken <| by
     have hU : 0 ≤ uniformBound c Δ p d := by
+      have : (0 : ℝ) ≤ c := by linarith
+      have := sub_pos.2 hr
       unfold uniformBound
-      exact clusterBound_nonneg (by have : (0 : ℝ) ≤ c := by linarith
-                                    positivity) hr
+      positivity
     have hS : (S.toList.length : ℝ) ≤ n := by
       rw [length_toList]
       exact_mod_cast card_finset_fin_le S

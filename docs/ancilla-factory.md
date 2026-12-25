@@ -6,7 +6,7 @@ theorem (`arXiv:1310.2984v3`) with the factories as a hypothesis (see
 `ConstantOverheadProtocol.constant_overhead_clifford_output` replaces the hypothesis by circuits. For
 Clifford + `T` circuits, with gates that may depend on outcomes,
 `ConstantOverheadProtocol.constant_overhead_word_output` does so, without faults on the waits inside
-the factories.
+the factories. `ConstantOverheadProtocol.constant_overhead_waits_output` has faults on all of them.
 This page states what a factory must satisfy and how it is built. Every step has a Lean name. What
 is missing is at the end.
 
@@ -23,7 +23,8 @@ is missing is at the end.
 
 The power `b` is needed. The programs of the tower act one location after another on fresh ancillas.
 An encoding circuit of a block of `n` qubits has about `n²` gates, so the size is about
-`n² polylog`, or `n³ polylog` with all waits, not `n polylog`. The theorem allows every `0 < α < 1`, so the block size
+`n² polylog`, not `n polylog`. With all waits it is `n³ polylog` for the Clifford factories, and
+`n⁴ polylog` for those with distillation. The theorem allows every `0 < α < 1`, so the block size
 `n ≤ γ W ^ α` can be chosen with `α b < 1`, and the factories are still a vanishing fraction of `W`.
 
 The time to run a factory is not a hypothesis. Steps without an active block are allowed, and such
@@ -117,27 +118,44 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Main theorem | Substitution | `ConstantOverheadProtocol.constant_overhead_clifford_output` |
 | Main theorem | Clifford + `T` words of length at most `K n²`, with a factory for each of the `a` possible gates of a step: `α < 1/2` and `(c + 1644 a) p < histThreshold F S` | `ConstantOverheadProtocol.constant_overhead_word_output` |
 | Main theorem | The probabilities of all branches of a noisy round and teleportation add up to one | `ConstantOverheadProtocol.sum_sqNorm_extractionRound`, `ConstantOverheadProtocol.sum_sqNorm_teleBranch` |
-| Main theorem | The outcome law of a circuit whose gates depend on outcomes, within `ε` in total variation distance, if the ideal computation has the same law on every record | `ConstantOverheadProtocol.constant_overhead_word_law` |
+| Main theorem | The outcome law of a circuit whose gates depend on outcomes, within `ε` in total variation distance, if the ideal computation has the same law on every record that the noise can cause | `ConstantOverheadProtocol.constant_overhead_word_law` |
+| Section 6 | Every circuit of Hadamard, `T`, `T†` and controlled-NOT gates on encoded qubits compiles into teleported gates with corrections | `MagicRealize.IsEncoder.exists_compiled` |
+| Main theorem | The first state of the computation is the product of the outputs of one factory for each block, prepared one after the other | `ConstantOverheadProtocol.Encoding.state_nil_eq_prod`, `ConstantOverheadProtocol.facPlace` |
+| Main theorem | The outcome law of every such circuit with `N + 1 ≤ A W^β` gates on `W` qubits, within `ε` in total variation distance. One controller, which knows only the outcomes, chooses the gates for all noises. The gates are the encoded gates of the circuit, and the ideal final state is its encoded state up to a known Pauli operator | `ConstantOverheadProtocol.constant_overhead_universal_law` |
+| Waits | A circuit in layers with all its waits; the factories with distillation and their consumer | `STower.InjCircuit.Layers.fill`, `DistillTower.Consumer.EndWaits.timed` |
+| Waits | The tower with injection and feed-forward has no unlisted waits | `STower.TInj.Tight.tower`, `CDist.tight_wordTower` |
+| Waits | In a tower with `k` levels a gate that depends on outcomes acts more than `270^k` steps after them | `STower.TInj.Lag.tower`, `CDist.lag_wordTower` |
+| Waits | The output, the noise and the size of the factories with distillation and all waits | `CDist.wordTower_out`, `DistillTower.Consumer.isNearLS_timed`, `CDist.exists_level_waits` |
+| Main theorem | The theorems for Clifford + `T` circuits with faults on all waits of the factories: `α < 1/4` and `(c + 1777164 a) p < histThreshold F S` | `ConstantOverheadProtocol.constant_overhead_waits_output`, `ConstantOverheadProtocol.constant_overhead_waits_law` |
+| Waits | No location of a factory acts after its outputs are finished, and a factory takes no more time steps than the bound on its size | `CDist.inTime_wordTower`, `CDist.exists_level_waits` |
+| Main theorem | At every time only the factories of one gate and its correction run, or that of one block | `ConstantOverheadProtocol.sum_runs_le` |
+| Main theorem | The theorem for all circuits, with faults on all waits of the factories and at most `(κ / R + η) W` qubits at every time. Every gate comes after `2 u` steps without gates, `u = ⌈(κ / R + η) W⌉` | `ConstantOverheadProtocol.constant_overhead_universal_timed_law` |
+| Causal faults | The Born rule is normalized if the gates and the Pauli faults at a location depend on the outcomes of earlier time steps | `MTower.sum_timed_recDistI` |
+| Causal faults | A factory whose Pauli faults depend on earlier outcomes, at places that do not: on every record the output is `P_e U \|0…0⟩`, with an error `e` at the outputs that have a fault next to them | `CDist.wordTower_causal` |
+| Causal faults | The errors at the faulty locations depend on the earlier outcomes of the computation: the outcome law is a probability law, and it is within `ε` of the ideal one | `ConstantOverheadProtocol.IsCausal`, `ConstantOverheadProtocol.AdaptiveRun.sum_law`, `ConstantOverheadProtocol.AdaptiveRun.sum_abs_mean_strategy_le` |
+| Joint computation | Components with a common clock, each of which may use the earlier outcomes of all others: if every component has total probability one for all causal answers of the others, then the products of their weights sum to one | `CausalProduct.sum_prod` |
+| Joint computation | All factories and the main computation with one clock and one adversary, whose errors may depend on the earlier outcomes of all parts: the joint outcome law is a probability law, and it is the ideal one if no factory fails and the output is exact | `ConstantOverheadProtocol.JointStrategy`, `ConstantOverheadProtocol.JointRun.sum_law`, `ConstantOverheadProtocol.JointRun.law_eq` |
+| Joint computation | Under local stochastic noise the mean joint law is within `ε` of the ideal one. It is the last part of the main theorem | `ConstantOverheadProtocol.sum_abs_mean_joint_le`, `ConstantOverheadProtocol.constant_overhead_universal_timed_law` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
 
 ## Not proved
 
-* **Waits in the factories with distillation.** `constant_overhead_word_output` is for the case
-  `idle = false`: the waits that these towers need are not listed as locations, so they have no
-  faults.
-* **The choice of the corrections.** `constant_overhead_word_law` gives the outcome law of a circuit
-  whose gates depend on outcomes, if the gates correct the logical Pauli operators of the Bell
-  outcomes on every record (`AdaptiveRun.HasIdealLaw`). That every logical circuit of Clifford and
-  `T` gates has such a program, with a bounded number `a` of possible gates in each step, is not
-  proved.
-* **Faults that depend on the outcomes of the factory.** `STower.exists_factory_ancilla` is for Pauli
-  faults that are fixed before the factory runs, and for the state averaged over its records.
-* **Classical computation.** It has no faults and takes no time.
+* **Places that depend on outcomes.** The set of the faulty locations has a law that does not depend
+  on the outcomes. Only the Pauli error at each of them can depend on earlier outcomes.
+* **The product form of the joint law.** The factories and the main computation run at the same time
+  on disjoint qubits, and the outputs of a factory go to the main computation when it has ended. The
+  probability of a joint record is defined as the product of the probabilities of the parts, each
+  with the errors chosen on the joint record (`ConstantOverheadProtocol.JointRun.law`). It is not
+  derived from the state of one circuit on all qubits.
+* **Classical computation.** It has no faults. In the factories with all waits it has more than
+  `270^k` steps for `k` levels, and it is not proved that these are enough. In the main computation
+  it takes no time.
 * **Large blocks.** The gates of the preparation circuit act one after another. With all waits
-  counted, a factory has about `n³` locations, and the theorem needs `α < 1/3`. Layers of parallel
-  gates would give about `n²`.
+  counted, a Clifford factory has about `n³` locations, and the theorem needs `α < 1/3`. In the
+  factories with distillation all magic states are made first and wait. These factories have about
+  `n⁴` locations, and the theorem needs `α < 1/4`. Layers of parallel gates would give about `n²`.
 
 ## Design: factories for a gate outside the Clifford group
 
@@ -165,12 +183,14 @@ The source is the Main Theorem of `arXiv:1310.2984v3`. The two compare as follow
 | Depth of the classical computation: `O(h(2 k^α') + log log (k / ε))` per step | No bound. The classical computation is free, without faults and without delay, as in the basic model of the source |
 | Bound on the total number of locations | Not stated |
 
-The source allows adversarial local stochastic noise. In the factories the faults are Pauli faults
-that do not depend on the measurement outcomes of the factory. This is a further restriction.
+The source allows adversarial local stochastic noise. Here the faults are Pauli faults at places that
+do not depend on the measurement outcomes. The Pauli errors can depend on earlier outcomes, with the
+restriction on the factories under "Not proved".
 
-What the proved theorem `constant_overhead_word_law` lacks compared with the goal: faults on the
-waits inside the factories, and a program with corrections for every logical circuit (its existence
-is the hypothesis `AdaptiveRun.HasIdealLaw`).
+The proved theorem `constant_overhead_universal_timed_law` differs from this goal in three points.
+The circuit `L` consists of `H`, `T`, `T†` and `CNOT` gates and is measured at the end only. The
+noise is as described above. The computation is longer than `L` by a factor of
+about `(κ / R + η) W`, the distance between the gates.
 
 ### What every route needs
 
@@ -185,8 +205,9 @@ is the hypothesis `AdaptiveRun.HasIdealLaw`).
   For the noise, each of the `a` possible gates of a step gets a factory and one output is used. This
   multiplies the share of the factories in the rate and in the space by `a`
   (`ConstantOverheadProtocol.constant_overhead_word_output`). The sum over the
-  branches gives the outcome law (`ConstantOverheadProtocol.AdaptiveRun.law_eq`). The program with
-  the corrections for a given logical circuit is missing: about 400 lines, the same for all routes.
+  branches gives the outcome law (`ConstantOverheadProtocol.AdaptiveRun.law_eq`). Every logical
+  circuit has a program with corrections (`MagicRealize.IsEncoder.exists_compiled`), two steps for a
+  gate and two possible gates in a step.
 * **An input.** `STower.OutCircuit.Flags.tower_out` starts from `|0…0⟩`. The version with raw magic
   states that are injected at every level is `STower.InjCircuit.tower_out`. It is needed by (a) and
   (c).
@@ -204,14 +225,17 @@ with feed-forward.
   ancilla (`CDist.wordConsumer`, `MagicRealize.exists_word_ancilla`), its size for given `k` and `r`
   (`CDist.card_word_le`), and `k = r` as a function of the target error (`CDist.exists_level`). The
   main theorem with these factories (`ConstantOverheadProtocol.constant_overhead_word_output`).
-* **To prove.** Waits: `pad` and `Tight` for the injection prefix and the distillation, about 400.
+* **Waits: done.** A schedule for `InjCircuit` (`STower.TInj`), the waits at every level, and the
+  main theorem (`ConstantOverheadProtocol.constant_overhead_universal_timed_law`). The factories run
+  first and the consumer last, one location after another, so the size is about `n⁴`. If each
+  distillation ended just before its magic state is used, it would be about `n³`. This is not proved.
 * **Main risk, now removed.** The Pauli error of the output and the faults on the raw magic states
   could depend on the whole decoded record `κ` of the factory. A fault on a magic state that depends
   on later outcomes would defeat the distillation. `STower.InjCircuit.tower_out` shows that a fault
   depends only on earlier outcomes, that the weights of the slices sum to one, and that the *places*
   that can have an error do not depend on `κ`. So the theorem of the main computation can still be
   used: its adversary may choose the errors at random, given the fault path.
-* **Total.** About 400 lines remain, and 400 for the program of the main computation.
+* **Total.** Done, up to the restrictions under "Not proved".
 
 ### (b) The adaptive tower of AGP
 
@@ -257,5 +281,5 @@ source, and the causal level reduction with distillation is proved for the outco
 
 Order: the tower with feed-forward, with an input, with distillation, its noise, and the circuit
 that prepares the ancilla, the choice of the levels, and the noise and the size in the main
-computation, and its outcome law (all done); the program with the corrections; the waits, with
-`idle = false` until then.
+computation, its outcome law and the program with the corrections, and the waits. All of this is
+done.

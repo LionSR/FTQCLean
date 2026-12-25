@@ -663,15 +663,16 @@ the decoder `Dout` of the output, on the `r`-filtered inputs, as soon as on ever
 theorem decodeCorrectWith_of_blocks {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1))
     {r : ℕ} {R L' : Type} [Fintype R] {Dout : KrausFamily R L'} {U : Matrix L' (lam → F2) ℂ}
-    {op : Matrix R (ι → F2) ℂ} (b : Dout.Index → (κ → F2) → ℂ)
-    (h : ∀ t' : κ → F2, (F.dec t').weight ≤ r → ∀ k,
-      Dout.op k * op * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) = b k t' • U) :
+    {op : Matrix R (ι → F2) ℂ}
+    (h : ∀ t' : κ → F2, (F.dec t').weight ≤ r → ∀ k, ∃ b : ℂ,
+      Dout.op k * op * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) = b • U) :
     DecodeCorrectWith (F.toIdealDecoder z hMin hd).dec
       (filterProj (X := fun _ : ι => F2) S.codeSpace r) Dout U op := by
+  choose! b h using h
   rw [← S.projMatrix_errorSpace_eq_filterProj]
   change ∃ A : Matrix Dout.Index (κ → F2) ℂ, ∀ k, Dout.op k * op * (S.errorSpace r).projMatrix =
     ∑ j : κ → F2, A k j • (U * F.decodeKraus z j * (S.errorSpace r).projMatrix)
-  refine ⟨fun k j => if (F.dec j).weight ≤ r then b k j else 0,
+  refine ⟨fun k j => if (F.dec j).weight ≤ r then b j k else 0,
     fun k => Gadget.eq_of_forall_mul_dec_mul_encoder F z fun t' => ?_⟩
   have hPr := Gadget.projMatrix_mul_dec_mul_encoder F z hMin r t'
   have hdk : ∀ j, F.decodeKraus z j * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) =
@@ -733,33 +734,18 @@ theorem RealizesConv.isFTConv {S : StabCode ι} {S₂ : StabCode ι₂} {Φ : Ty
     exact Submodule.smul_mem _ c (S₂.errorSpace_mono hφ
       (passesFilter_toMatrix_mulVec_mem_errorSpace hP
         (encoderMatrix_mulVec_mem_codeSpace F₂ z₂ v)))
-  · have key : ∀ (t' : κ → F2) (k : κ₂ → F2), ∃ b : ℂ, (F.dec t').weight ≤ r →
-        F₂.decodeKraus z₂ k * op * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) =
-          b • (1 : Matrix (lam → F2) (lam → F2) ℂ) := by
-      intro t' k
-      by_cases ht' : (F.dec t').weight ≤ r
-      · obtain ⟨φ, hφ, c, hc⟩ := h (F.dec t')
-        have hdec : Decodes S₂.hat t (G.out (F.dec t').toSymp φ) 0 := by
-          have := hG.eccp r (F.dec t').toSymp 0 φ (Symp.dual S.hat).zero_mem
-            (decodes_of_weight_le ht') (by omega)
-          rwa [map_zero] at this
-        rw [← GenPauli.toSymp_ofSymp (φ := F2.toPhase) (G.out (F.dec t').toSymp φ)] at hdec
-        obtain ⟨E, c', hE, hPE⟩ := exists_toMatrix_mulVec_eq_of_decodes hdec
-        obtain ⟨c'', hc''⟩ := Gadget.exists_scalar_decodeKraus_mul_of_mem_siteErrors z₂ hMin₂
-          hd₂ (Pauli.toMatrix_mem_siteErrors hE) k
-        have hop : op * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) =
-            (c * c') • (Pauli.toMatrix E * F₂.encoderMatrix z₂) := by
-          refine matrix_eq_of_forall_mulVec fun v => ?_
-          rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-            hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), frameState, hcode,
-            hPE _ (encoderMatrix_mulVec_mem_codeSpace F₂ z₂ v), Matrix.smul_mulVec,
-            ← Matrix.mulVec_mulVec, smul_smul]
-        refine ⟨(c * c') * c'', fun _ => ?_⟩
-        rw [Matrix.mul_assoc, hop, Matrix.mul_smul, ← Matrix.mul_assoc, hc'', smul_smul]
-      · exact ⟨0, fun h' => absurd h' ht'⟩
-    choose b hb using key
-    exact decodeCorrectWith_of_blocks F z hMin hd (Dout := (F₂.toIdealDecoder z₂ hMin₂ hd₂).dec)
-      (fun k t' => b t' k) fun t' ht' k => hb t' k ht'
+  · refine decodeCorrectWith_of_blocks F z hMin hd (Dout := (F₂.toIdealDecoder z₂ hMin₂ hd₂).dec)
+      fun t' ht' k => ?_
+    obtain ⟨φ, hφ, c, hc⟩ := h (F.dec t')
+    have hdec : Decodes S₂.hat t (G.out (F.dec t').toSymp φ) 0 := by
+      have := hG.eccp r (F.dec t').toSymp 0 φ (Symp.dual S.hat).zero_mem
+        (decodes_of_weight_le ht') (by omega)
+      rwa [map_zero] at this
+    rw [← GenPauli.toSymp_ofSymp (φ := F2.toPhase) (G.out (F.dec t').toSymp φ)] at hdec
+    obtain ⟨E, c', hE, hPE⟩ := exists_toMatrix_mulVec_eq_of_decodes hdec
+    refine Gadget.exists_decodeKraus_mul_eq_smul F₂ z₂ hMin₂ hd₂ hE (a := c * c') (fun v => ?_) k
+    rw [← Matrix.mulVec_mulVec, hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), frameState,
+      hcode, hPE _ (encoderMatrix_mulVec_mem_codeSpace F₂ z₂ v), smul_smul, Matrix.one_mulVec]
 
 end Lift
 

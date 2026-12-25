@@ -263,25 +263,19 @@ theorem norm_coverSum_le [NormOneClass A] (M : MultilinearMap (RingHom.id ℂ) (
     have hsumC : ∑ j ∈ C, ‖X j - 1‖ ≤ R :=
       (sum_le_sum_of_subset_of_nonneg (fun j hj => mem_filter.mpr ⟨mem_univ _,
         (mem_filter.mp hj).2.1⟩) fun _ _ _ => norm_nonneg _).trans (hR l)
-    refine (norm_sum_le _ _).trans ?_
-    rcases k with _ | k
-    · -- `k = 0`: every term is bounded with `k' = 0`, and `R ≤ 1`
-      calc ∑ j ∈ C, ‖coverSum M supp (fun j => X j - 1) (insert j P) (Q ∪ C.filter (· < j)) S‖
-          ≤ ∑ j ∈ C, ‖X j - 1‖ * ((∏ i ∈ P, ‖X i - 1‖) * R ^ 0) :=
-            sum_le_sum fun j hj => hterm j hj 0 (by rw [mul_zero]; have := hcard j hj; omega)
-        _ = (∑ j ∈ C, ‖X j - 1‖) * (∏ i ∈ P, ‖X i - 1‖) := by rw [← sum_mul]; simp
-        _ ≤ R * (∏ i ∈ P, ‖X i - 1‖) := mul_le_mul_of_nonneg_right hsumC hprod0
-        _ ≤ (∏ i ∈ P, ‖X i - 1‖) * R ^ 0 := by rw [pow_zero, mul_one]; nlinarith
-    · calc ∑ j ∈ C, ‖coverSum M supp (fun j => X j - 1) (insert j P) (Q ∪ C.filter (· < j)) S‖
-          ≤ ∑ j ∈ C, ‖X j - 1‖ * ((∏ i ∈ P, ‖X i - 1‖) * R ^ k) := by
-            refine sum_le_sum fun j hj => hterm j hj k ?_
-            have h1 := hcard j hj
-            have h2 : m * (k + 1) = m * k + m := by ring
-            omega
-        _ = (∑ j ∈ C, ‖X j - 1‖) * ((∏ i ∈ P, ‖X i - 1‖) * R ^ k) := by rw [← sum_mul]
-        _ ≤ R * ((∏ i ∈ P, ‖X i - 1‖) * R ^ k) :=
-            mul_le_mul_of_nonneg_right hsumC (mul_nonneg hprod0 (pow_nonneg hR0 k))
-        _ = (∏ i ∈ P, ‖X i - 1‖) * R ^ (k + 1) := by ring
+    calc _ ≤ ∑ j ∈ C, ‖X j - 1‖ * ((∏ i ∈ P, ‖X i - 1‖) * R ^ (k - 1)) := by
+          refine norm_sum_le_of_le _ fun j hj => hterm j hj _ ?_
+          have := hcard j hj
+          rcases k with _ | k
+          · rw [Nat.zero_sub, mul_zero]; omega
+          · rw [Nat.add_sub_cancel]; rw [Nat.mul_succ] at hk; omega
+      _ ≤ R * ((∏ i ∈ P, ‖X i - 1‖) * R ^ (k - 1)) := by
+          rw [← sum_mul]
+          exact mul_le_mul_of_nonneg_right hsumC (mul_nonneg hprod0 (pow_nonneg hR0 _))
+      _ ≤ (∏ i ∈ P, ‖X i - 1‖) * R ^ k := by
+          rcases k with _ | k
+          · simpa using mul_le_of_le_one_left hprod0 hR1
+          · exact le_of_eq (by rw [Nat.add_sub_cancel]; ring)
 
 end Cover
 

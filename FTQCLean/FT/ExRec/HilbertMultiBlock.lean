@@ -394,6 +394,11 @@ theorem ecP_union {s t : Finset Lk} (hst : Disjoint s t) (h : r.Comm (s ∪ t)) 
   rw [r.ecP_eq h, r.ecP_eq (h.mono (by simp)), r.ecP_eq (h.mono (by simp))]
   exact Finset.noncommProd_union_of_disjoint hst _ h
 
+theorem ecP_filter {s : Finset Lk} (h : r.Comm s) (q : Lk → Prop) [DecidablePred q] :
+    r.ecP s = r.ecP (s.filter q) * r.ecP (s.filter fun k => ¬ q k) := by
+  rw [← r.ecP_union (Finset.disjoint_filter_filter_not s s q)
+    (by rwa [Finset.filter_union_filter_not_eq]), Finset.filter_union_filter_not_eq]
+
 theorem commute_ecP {s : Finset Lk} {y : Module.End ℂ (Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ)}
     (hy : ∀ k ∈ s, Commute y (r.ecc k)) : Commute y (r.ecP s) := by
   by_cases h : r.Comm s
@@ -553,136 +558,62 @@ theorem ftState_eq : ∀ v, v ≤ n + 2 → r.ftState v = r.ecP (pendL Λ Bs v) 
     have hlt : v < n + 2 := by omega
     set j : Fin (n + 2) := ⟨v, hlt⟩
     have ih := ftState_eq v (by omega)
-    -- the sets of links
+    -- the pending links that pass over the time step `v`
     set mid : Finset Lk := univ.filter fun k => Λ.Live v k ∧ v < (Λ.W.cons k).val ∧
       Λ.W.cons k ∈ Bs
-    set ld : Finset Lk := if j ∈ Bs then leadL Λ j else ∅
-    have hpend : pendL Λ Bs v = mid ∪ ld := by
-      ext k
-      simp only [pendL, mid, ld, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨hl, hb⟩
-        rcases Nat.lt_or_eq_of_le hl.2 with h | h
-        · exact Or.inl ⟨hl, h, hb⟩
-        · right
-          have hc : Λ.W.cons k = j := Fin.ext h.symm
-          rw [hc] at hb
-          simp [hb, leadL, hc]
-      · rintro (⟨hl, -, hb⟩ | h)
-        · exact ⟨hl, hb⟩
-        · split_ifs at h with hj
-          · have hc : Λ.W.cons k = j := (Finset.mem_filter.1 h).2
-            exact ⟨Λ.live_of_cons_eq hc, hc ▸ hj⟩
-          · simp at h
-    have hpend' : pendL Λ Bs (v + 1) = mid ∪ badOutL Λ Bs j := by
-      ext k
-      simp only [pendL, mid, badOutL, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
-        true_and]
-      simp only [Layout.Live]
-      constructor
-      · rintro ⟨⟨h1, h2⟩, hb⟩
-        rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ h1) with h | h
-        · exact Or.inl ⟨⟨h, by omega⟩, by omega, hb⟩
-        · exact Or.inr ⟨Fin.ext h, hb⟩
-      · rintro (⟨⟨h1, -⟩, h2, hb⟩ | ⟨hp, hb⟩)
-        · exact ⟨⟨by omega, h2⟩, hb⟩
-        · have := Λ.prod_lt_cons k
-          rw [hp] at this
-          exact ⟨⟨by rw [hp]; exact Nat.lt_succ_self v, this⟩, hb⟩
-    have hout : outL Λ j = trailL Λ Bs j ∪ badOutL Λ Bs j := by
-      ext k
-      simp only [outL, trailL, badOutL, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
-        true_and]
-      tauto
-    -- liveness, hence commutation
-    have hmidL : ∀ k ∈ mid, Λ.Live v k := fun k hk => (Finset.mem_filter.1 hk).2.1
+    have hpend : r.ecP (pendL Λ Bs v) =
+        r.ecP mid * if j ∈ Bs then (r.listK (leadL Λ j)).chan else 1 := by
+      rw [r.ecP_filter (r.comm_of_live fun k hk => (Finset.mem_filter.1 hk).2.1)
+        fun k => v < (Λ.W.cons k).val]
+      congr 2
+      · ext k
+        simp only [pendL, mid, Finset.mem_filter, Finset.mem_univ, true_and]
+        tauto
+      · have hc : ∀ k, Λ.Live v k ∧ ¬ v < (Λ.W.cons k).val ↔ Λ.W.cons k = j := fun k =>
+          ⟨fun h => Fin.ext (le_antisymm (not_lt.1 h.2) h.1.2),
+            fun h => ⟨Λ.live_of_cons_eq h, by rw [h]; exact lt_irrefl v⟩⟩
+        split_ifs with hj
+        · rw [r.chan_listK (s := leadL Λ j) (r.comm_of_live fun k hk =>
+            Λ.live_of_cons_eq (Finset.mem_filter.1 hk).2)]
+          congr 1
+          ext k
+          simp only [pendL, leadL, Finset.mem_filter, Finset.mem_univ, true_and, ← hc]
+          exact ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, (hc k).1 h ▸ hj⟩, h.2⟩⟩
+        · rw [← r.ecP_empty]
+          refine congrArg _ (Finset.eq_empty_of_forall_notMem fun k hk => hj ?_)
+          simp only [pendL, Finset.mem_filter, Finset.mem_univ, true_and] at hk
+          exact (hc k).1 ⟨hk.1.1, hk.2⟩ ▸ hk.1.2
+    have hpend' : r.ecP (pendL Λ Bs (v + 1)) = r.ecP mid * r.ecP (badOutL Λ Bs j) := by
+      rw [r.ecP_filter (r.comm_of_live fun k hk => (Finset.mem_filter.1 hk).2.1)
+        fun k => (Λ.W.prod k).val < v]
+      congr 2 <;> ext k <;> have := Λ.prod_lt_cons k <;>
+        simp only [pendL, mid, badOutL, Finset.mem_filter, Finset.mem_univ, true_and,
+          Layout.Live, j, Fin.ext_iff] <;> grind
+    have hout_comm : r.Comm (outL Λ j) := r.comm_of_live fun k hk =>
+      Λ.live_of_prod_eq (Finset.mem_filter.1 hk).2
+    have hout : r.ecP (outL Λ j) = r.ecP (badOutL Λ Bs j) * r.ecP (trailL Λ Bs j) := by
+      rw [r.ecP_filter hout_comm fun k => Λ.W.cons k ∈ Bs]
+      simp only [outL, badOutL, trailL, Finset.filter_filter]
+    have hpiece : (r.pieceK Bs j).chan = r.ecP (trailL Λ Bs j) * (r.gad j).chan *
+        if j ∈ Bs then (r.listK (leadL Λ j)).chan else 1 := by
+      have ht := r.chan_listK (s := trailL Λ Bs j) (hout_comm.mono fun k hk => by
+        have := (Finset.mem_filter.1 hk).2.1
+        simpa [outL] using this)
+      unfold pieceK
+      split_ifs <;> simp only [KFam.chan_comp, ht, mul_assoc, mul_one]
+    -- the EC gadgets of the links passing over the step act on other blocks
     have hmid_blk : ∀ k ∈ mid, Λ.lblk k ∉ Λ.blk j := fun k hk => by
       obtain ⟨⟨h1, -⟩, h2, -⟩ := (Finset.mem_filter.1 hk).2
       exact Λ.lblk_between k j h1 h2
-    have hout_blk : ∀ k ∈ outL Λ j, Λ.lblk k ∈ Λ.blk j := fun k hk => by
-      have := (Finset.mem_filter.1 hk).2
-      rw [← this]
-      exact Λ.lblk_prod k
-    have houtL : ∀ k ∈ outL Λ j, Λ.Live (v + 1) k := fun k hk =>
-      Λ.live_of_prod_eq (Finset.mem_filter.1 hk).2
-    have htrail_sub : trailL Λ Bs j ⊆ outL Λ j := by
-      intro k hk
-      simp only [trailL, outL, Finset.mem_filter] at hk ⊢
-      exact ⟨hk.1, hk.2.1⟩
-    have hbad_sub : badOutL Λ Bs j ⊆ outL Λ j := by
-      intro k hk
-      simp only [badOutL, outL, Finset.mem_filter] at hk ⊢
-      exact ⟨hk.1, hk.2.1⟩
-    have hdisj_out : Disjoint (trailL Λ Bs j) (badOutL Λ Bs j) := by
-      rw [Finset.disjoint_left]
-      intro k hk hk'
-      exact (Finset.mem_filter.1 hk).2.2 (Finset.mem_filter.1 hk').2.2
-    have hdisj_pend : Disjoint mid ld := by
-      rw [Finset.disjoint_left]
-      intro k hk hk'
-      have h2 := (Finset.mem_filter.1 hk).2.2.1
-      simp only [ld] at hk'
-      split_ifs at hk'
-      · have : Λ.W.cons k = j := (Finset.mem_filter.1 hk').2
-        rw [this] at h2
-        exact lt_irrefl _ h2
-      · simp at hk'
-    have hdisj_pend' : Disjoint mid (badOutL Λ Bs j) := by
-      rw [Finset.disjoint_left]
-      intro k hk hk'
-      have h1 := (Finset.mem_filter.1 hk).2.1.1
-      have := (Finset.mem_filter.1 hk').2.1
-      rw [this] at h1
-      exact lt_irrefl _ h1
-    have hcomm_pend : r.Comm (mid ∪ ld) := r.comm_of_live fun k hk => by
-      rw [← hpend] at hk
-      exact (Finset.mem_filter.1 hk).2.1
-    have hcomm_pend' : r.Comm (mid ∪ badOutL Λ Bs j) := r.comm_of_live fun k hk => by
-      rw [← hpend'] at hk
-      exact (Finset.mem_filter.1 hk).2.1
-    have hcomm_out : r.Comm (trailL Λ Bs j ∪ badOutL Λ Bs j) := r.comm_of_live fun k hk => by
-      rw [← hout] at hk
-      exact houtL k hk
-    -- the pieces as products of channels
-    have hld : r.ecP ld = if j ∈ Bs then (r.listK (leadL Λ j)).chan else 1 := by
-      simp only [ld]
-      split_ifs
-      · exact (r.chan_listK (r.comm_of_live fun k hk =>
-          Λ.live_of_cons_eq (Finset.mem_filter.1 hk).2)).symm
-      · exact r.ecP_empty
-    have hpiece : (r.pieceK Bs j).chan = r.ecP (trailL Λ Bs j) * (r.gad j).chan * r.ecP ld := by
-      rw [hld]
-      unfold pieceK
-      split_ifs
-      · rw [KFam.chan_comp, KFam.chan_comp, r.chan_listK (hcomm_out.mono (by simp)),
-          mul_assoc]
-      · rw [KFam.chan_comp, r.chan_listK (hcomm_out.mono (by simp)), mul_one]
-    -- commutations
     have hc1 : Commute (r.ecP mid) (r.gad j).chan :=
       (r.commute_ecP fun k hk => (r.commute_ecc_gad (hmid_blk k hk)).symm).symm
     have hc2 : Commute (r.ecP mid) (r.ecP (outL Λ j)) :=
-      r.commute_ecP_ecP fun k hk k' hk' h => hmid_blk k hk (h ▸ hout_blk k' hk')
-    have hc3 : Commute (r.ecP (trailL Λ Bs j)) (r.ecP (badOutL Λ Bs j)) :=
-      r.commute_ecP_ecP fun k hk k' hk' => Λ.lblk_ne_of_live
-        (houtL k (htrail_sub hk)) (houtL k' (hbad_sub hk')) fun h => by
-          subst h
-          exact Finset.disjoint_left.1 hdisj_out hk hk'
-    -- the step
+      r.commute_ecP_ecP fun k hk k' hk' h => hmid_blk k hk
+        (h ▸ (Finset.mem_filter.1 hk').2 ▸ Λ.lblk_prod k')
     have key : r.ecP (outL Λ j) * (r.gad j).chan * r.ecP (pendL Λ Bs v) =
         r.ecP (pendL Λ Bs (v + 1)) * (r.pieceK Bs j).chan := by
-      rw [hpend, hpend', r.ecP_union hdisj_pend hcomm_pend, r.ecP_union hdisj_pend' hcomm_pend',
-        hpiece]
-      calc r.ecP (outL Λ j) * (r.gad j).chan * (r.ecP mid * r.ecP ld)
-          = r.ecP (outL Λ j) * (r.ecP mid * (r.gad j).chan) * r.ecP ld := by
-            rw [hc1.eq]; simp only [mul_assoc]
-        _ = r.ecP mid * r.ecP (outL Λ j) * (r.gad j).chan * r.ecP ld := by
-            rw [← mul_assoc, hc2.eq]
-        _ = r.ecP mid * (r.ecP (badOutL Λ Bs j) * r.ecP (trailL Λ Bs j)) * (r.gad j).chan *
-              r.ecP ld := by
-            rw [hout, r.ecP_union hdisj_out hcomm_out, hc3.eq]
-        _ = r.ecP mid * r.ecP (badOutL Λ Bs j) *
-              (r.ecP (trailL Λ Bs j) * (r.gad j).chan * r.ecP ld) := by
-            simp only [mul_assoc]
+      rw [hpend, hpend', hpiece, ← mul_assoc, ← (hc2.mul_right hc1).eq, hout]
+      simp only [mul_assoc]
     have hft : r.ftState (v + 1) = r.ecP (outL Λ j) ((r.gad j).chan (r.ftState v)) := by
       simp only [ftState, hlt, dite_true]
       rfl

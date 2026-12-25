@@ -649,31 +649,6 @@ private theorem star_czPhase (e : Sym2 Q) (s : Q → F2) :
   | _ a b =>
     simp [czPhase_mk]
 
-private theorem isSupportedOn_diagonal [Fintype Q] {d : (Q → F2) → ℂ} {T : Finset Q}
-    (hd : ∀ σ τ : Q → F2, (∀ v ∈ T, σ v = τ v) → d σ = d τ) :
-    (Matrix.diagonal d).IsSupportedOn T := by
-  classical
-  refine ⟨fun σ τ ⟨v, _, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
-  · exact Matrix.diagonal_apply_ne d (fun h => hne (congrFun h v))
-  · have hiff : σ = τ ↔ σ' = τ' := by
-      constructor
-      · intro h
-        funext v
-        by_cases hv : v ∈ T
-        · rw [← h1 v hv, ← h2 v hv, h]
-        · exact h4 v hv
-      · intro h
-        funext v
-        by_cases hv : v ∈ T
-        · rw [h1 v hv, h2 v hv, h]
-        · exact h3 v hv
-    by_cases hst : σ = τ
-    · have hst' : σ' = τ' := hiff.mp hst
-      rw [hst, hst', Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq]
-      exact hd τ τ' h2
-    · have hst' : σ' ≠ τ' := mt hiff.mpr hst
-      rw [Matrix.diagonal_apply_ne d hst, Matrix.diagonal_apply_ne d hst']
-
 end RydbergPhase
 
 section RydbergHelpers
@@ -1187,99 +1162,34 @@ theorem isSupportedOn_conj (cfg : RydbergConfig Q) {E : Matrix (Q → F2) (Q →
     (cfg.toMatrix * E * cfg.toMatrixᴴ).IsSupportedOn (T ∪ T.image cfg.partner) := by
   classical
   let T' : Finset Q := T ∪ T.image cfg.partner
-  let pairsIn : Finset (Sym2 Q) := cfg.pairs.filter fun e => ∀ q ∈ e, q ∈ T'
-  let pairsOut : Finset (Sym2 Q) := cfg.pairs.filter fun e => ∀ q ∈ e, q ∉ T'
-  have hclosed : ∀ e ∈ cfg.pairs, (∀ q ∈ e, q ∈ T') ∨ (∀ q ∈ e, q ∉ T') := fun e he => by
-    induction e using Sym2.ind with
-    | _ a b =>
-      have hab : cfg.partner a = b := cfg.partner_eq_of_mem_pairs he
-      have hba : cfg.partner b = a := cfg.partner_eq_of_mem_pairs (Sym2.eq_swap ▸ he)
-      have hiff : a ∈ T' ↔ b ∈ T' := by
-        constructor <;> intro hm <;> rcases Finset.mem_union.mp hm with h1 | h2
-        · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨a, h1, hab⟩)
-        · obtain ⟨x, hx, hxa⟩ := Finset.mem_image.mp h2
-          have hxb : x = b := by rw [← cfg.partner_partner x, hxa, hab]
-          exact Finset.mem_union_left _ (hxb ▸ hx)
-        · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨b, h1, hba⟩)
-        · obtain ⟨x, hx, hxb⟩ := Finset.mem_image.mp h2
-          have hxa : x = a := by rw [← cfg.partner_partner x, hxb, hba]
-          exact Finset.mem_union_left _ (hxa ▸ hx)
-      by_cases ha : a ∈ T'
-      · left
-        intro q hq
-        rcases Sym2.mem_iff.mp hq with rfl | rfl
-        · exact ha
-        · exact hiff.mp ha
-      · right
-        intro q hq
-        rcases Sym2.mem_iff.mp hq with rfl | rfl
-        · exact ha
-        · exact mt hiff.mpr ha
-  have hunion : cfg.pairs = pairsIn ∪ pairsOut := by
-    ext e
-    simp only [pairsIn, pairsOut, Finset.mem_union, Finset.mem_filter]
-    constructor
-    · intro he
-      rcases hclosed e he with h | h
-      · exact Or.inl ⟨he, h⟩
-      · exact Or.inr ⟨he, h⟩
-    · rintro (⟨he, _⟩ | ⟨he, _⟩) <;> exact he
-  have hdisj : Disjoint pairsIn pairsOut := by
-    rw [Finset.disjoint_left]
-    intro e h1 h2
-    obtain ⟨_, hin⟩ := Finset.mem_filter.mp h1
-    obtain ⟨_, hout⟩ := Finset.mem_filter.mp h2
-    induction e using Sym2.ind with
-    | _ a b => exact hout a (Sym2.mem_mk_left a b) (hin a (Sym2.mem_mk_left a b))
-  let dIn : (Q → F2) → ℂ := fun s => ∏ e ∈ pairsIn, czPhase e s
-  let dOut : (Q → F2) → ℂ := fun s => ∏ e ∈ pairsOut, czPhase e s
-  let UIn : Matrix (Q → F2) (Q → F2) ℂ := Matrix.diagonal dIn
-  let UOut : Matrix (Q → F2) (Q → F2) ℂ := Matrix.diagonal dOut
-  have hsplit : cfg.toMatrix = UIn * UOut := by
-    rw [cfg.toMatrix_eq_diagonal, Matrix.diagonal_mul_diagonal]
-    congr 1
-    funext s
-    conv_lhs => rw [hunion]
-    exact Finset.prod_union hdisj
-  have hUOut_star : UOutᴴ = UOut := by
-    rw [Matrix.diagonal_conjTranspose]
-    congr 1
-    funext s
-    simp [dOut, star_prod, star_czPhase]
-  have hUOut_mul : UOut * UOut = 1 := by
-    rw [Matrix.diagonal_mul_diagonal]
-    convert Matrix.diagonal_one with s
-    simp only [dOut, ← Finset.prod_mul_distrib]
-    exact Finset.prod_eq_one fun e _ => czPhase_mul_self e s
+  have hpart : ∀ {a b}, s(a, b) ∈ cfg.pairs → a ∈ T' → b ∈ T' := fun {a b} he ha => by
+    have hab : cfg.partner a = b := cfg.partner_eq_of_mem_pairs he
+    rcases Finset.mem_union.1 ha with ha | ha
+    · exact Finset.mem_union_right _ (Finset.mem_image.2 ⟨a, ha, hab⟩)
+    · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 ha
+      exact Finset.mem_union_left _ (by rwa [← hab, cfg.partner_partner])
+  have happ : ∀ σ τ, (cfg.toMatrix * E * cfg.toMatrixᴴ) σ τ =
+      (∏ e ∈ cfg.pairs, czPhase e σ * czPhase e τ) * E σ τ := fun σ τ => by
+    rw [cfg.toMatrix_conjTranspose, cfg.toMatrix_eq_diagonal, Matrix.mul_diagonal,
+      Matrix.diagonal_mul, Finset.prod_mul_distrib, mul_right_comm]
   have hE' : E.IsSupportedOn T' := hE.mono Finset.subset_union_left
-  have hcomm : UOut * E = E * UOut := by
-    ext σ τ
-    rw [Matrix.diagonal_mul, Matrix.mul_diagonal]
-    by_cases hagree : ∀ v ∉ T', σ v = τ v
-    · have hd : dOut σ = dOut τ := by
-        refine Finset.prod_congr rfl fun e he => ?_
-        have hout := (Finset.mem_filter.mp he).2
-        induction e using Sym2.ind with
-        | _ a b =>
-          simp only [czPhase_mk, hagree a (hout a (Sym2.mem_mk_left a b)),
-            hagree b (hout b (Sym2.mem_mk_right a b))]
-      rw [hd, mul_comm]
-    · push Not at hagree
-      obtain ⟨v, hv, hne⟩ := hagree
-      rw [hE'.apply_eq_zero hv hne, mul_zero, zero_mul]
-  have hconj : cfg.toMatrix * E * cfg.toMatrixᴴ = UIn * E * UInᴴ := by
-    rw [hsplit, Matrix.conjTranspose_mul, hUOut_star, Matrix.mul_assoc UIn UOut E, hcomm,
-      ← Matrix.mul_assoc UIn E UOut, Matrix.mul_assoc (UIn * E) UOut (UOut * UInᴴ),
-      ← Matrix.mul_assoc UOut UOut UInᴴ, hUOut_mul, Matrix.one_mul]
-  rw [hconj]
-  have hUIn_supp : UIn.IsSupportedOn T' := isSupportedOn_diagonal fun σ τ h => by
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+  · rw [happ, hE'.apply_eq_zero hv hne, mul_zero]
+  · rw [happ, happ, hE'.2 σ τ σ' τ' h1 h2 h3 h4]
+    congr 1
     refine Finset.prod_congr rfl fun e he => ?_
-    have hin := (Finset.mem_filter.mp he).2
     induction e using Sym2.ind with
     | _ a b =>
-      simp only [czPhase_mk, h a (hin a (Sym2.mem_mk_left a b)),
-        h b (hin b (Sym2.mem_mk_right a b))]
-  exact (hUIn_supp.mul hE').mul hUIn_supp.conjTranspose
+      by_cases ha : a ∈ T'
+      · have hb := hpart he ha
+        simp only [czPhase_mk, h1 a ha, h1 b hb, h2 a ha, h2 b hb]
+      · -- outside `T'` the two arguments agree, and the phases of the pair cancel
+        have hb : b ∉ T' := fun hb => ha (hpart (Sym2.eq_swap ▸ he) hb)
+        have hc : ∀ {ρ ρ' : Q → F2}, (∀ v ∉ T', ρ v = ρ' v) →
+            czPhase s(a, b) ρ * czPhase s(a, b) ρ' = 1 := fun {ρ ρ'} h => by
+          rw [← czPhase_mul_self s(a, b) ρ']
+          simp only [czPhase_mk, h a ha, h b hb]
+        rw [hc h3, hc h4]
 
 /-- **General operator weight non-spreading** (bounded error spread of a global Rydberg CZ pulse):
 conjugating any register operator `E` by `cfg.toMatrix` at most doubles its operator weight

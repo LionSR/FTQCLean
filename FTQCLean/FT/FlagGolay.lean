@@ -112,26 +112,13 @@ theorem C_Z_dual_eq_sup_one :
     have hw : hammingNorm (1 : Fin 23 → F2) = 23 := by decide
     rw [hw] at heven
     omega
-  have h1ne : (1 : Fin 23 → F2) ≠ 0 := fun h0 => h1not (h0 ▸ css.C_X.zero_mem)
   have hle : css.C_X ⊔ Submodule.span F2 {(1 : Fin 23 → F2)} ≤ css.C_Z.dual :=
     sup_le css.orth ((Submodule.span_singleton_le_iff_mem _ _).2 h1mem)
-  have hinf : css.C_X ⊓ Submodule.span F2 {(1 : Fin 23 → F2)} = ⊥ := by
-    refine eq_bot_iff.2 fun v hv => ?_
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv.2
-    rcases F2.eq_zero_or_eq_one c with rfl | rfl
-    · simp
-    · rw [one_smul] at hv
-      exact absurd hv.1 h1not
   have hadd1 := css.numLogical_toStabCode_add
   have hadd2 := LinearCode.finrank_dual_add_finrank css.C_Z
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq css.C_X
-    (Submodule.span F2 {(1 : Fin 23 → F2)})
-  rw [hinf, finrank_bot, add_zero, finrank_span_singleton h1ne] at hsup
   have hk := numLogical
-  have hfr : Module.finrank F2 ↥(css.C_X ⊔ Submodule.span F2 {(1 : Fin 23 → F2)}) =
-      Module.finrank F2 css.C_Z.dual := by
-    omega
-  exact (Submodule.eq_of_le_of_finrank_eq hle hfr).symm
+  exact (Submodule.eq_of_le_of_finrank_eq hle
+    ((Submodule.finrank_sup_span_singleton h1not).trans (by omega))).symm
 
 /-! ### The distance -/
 

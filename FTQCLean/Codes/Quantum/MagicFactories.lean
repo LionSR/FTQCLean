@@ -203,45 +203,23 @@ private theorem mod_two_eq_choose_zmod8 (c : ℕ) :
     have hstep :
         (((c + 1) % 2 : ℕ) : ZMod 8) - ((c % 2 : ℕ) : ZMod 8) =
           1 - 2 * (c : ZMod 8) + 4 * (c.choose 2 : ZMod 8) := by
-      have h4 : (4 : ZMod 8) * (c.choose 2 : ZMod 8) = 2 * ((c * (c - 1) : ℕ) : ZMod 8) := by
-        have hnat : 4 * c.choose 2 = 2 * (c * (c - 1)) := by
+      have h4 : (4 : ZMod 8) * c.choose 2 = 2 * (c * (c + 1) - 2 * c) := by
+        have hnat : 4 * c.choose 2 + 4 * c = 2 * (c * (c + 1)) := by
           have h2 := two_mul_choose_two c
-          omega
-        exact_mod_cast congrArg (Nat.cast : ℕ → ZMod 8) hnat
-      rw [h4]
-      rcases Nat.even_or_odd c with ⟨k, rfl⟩ | ⟨k, rfl⟩
-      · have hmod1 : (k + k) % 2 = 0 := by omega
-        have hmod2 : (k + k + 1) % 2 = 1 := by omega
-        rw [hmod1, hmod2]
-        cases k with
-        | zero => simp
-        | succ j =>
-          have hmul : (j + 1 + (j + 1)) * (j + 1 + (j + 1) - 1) =
-              4 * j * (j + 1) + 2 * (j + 1) := by
-            have : j + 1 + (j + 1) - 1 = 2 * j + 1 := by omega
-            rw [this]
-            ring
-          rw [hmul]
-          push_cast
-          have h8 : (8 : ZMod 8) = 0 := by decide
-          calc (1 : ZMod 8) - 0 = 1 + 8 * ((j : ZMod 8) * ((j : ZMod 8) + 1)) := by
-                  rw [h8, zero_mul, add_zero, sub_zero]
-            _ = 1 - 2 * ((j : ZMod 8) + 1 + ((j : ZMod 8) + 1)) +
-                  2 * (4 * (j : ZMod 8) * ((j : ZMod 8) + 1) + 2 * ((j : ZMod 8) + 1)) := by ring
-      · have hmod1 : (2 * k + 1) % 2 = 1 := by omega
-        have hmod2 : (2 * k + 1 + 1) % 2 = 0 := by omega
-        rw [hmod1, hmod2]
-        have hmul : (2 * k + 1) * (2 * k + 1 - 1) = 4 * k * k + 2 * k := by
-          have : 2 * k + 1 - 1 = 2 * k := by omega
-          rw [this]
-          ring
-        rw [hmul]
-        push_cast
-        have h8 : (8 : ZMod 8) = 0 := by decide
-        calc (0 : ZMod 8) - 1 = -1 + 8 * ((k : ZMod 8) * (k : ZMod 8)) := by
-                rw [h8, zero_mul, add_zero, zero_sub]
-          _ = 1 - 2 * (2 * (k : ZMod 8) + 1) +
-                2 * (4 * (k : ZMod 8) * (k : ZMod 8) + 2 * (k : ZMod 8)) := by ring
+          rcases c with _ | c
+          · rfl
+          · rw [Nat.add_sub_cancel] at h2
+            linarith
+        have := congrArg (Nat.cast : ℕ → ZMod 8) hnat
+        push_cast at this
+        linear_combination this
+      -- both sides depend on `c` modulo `8`
+      have hval : ∀ n : ℕ, n % 2 = (n : ZMod 8).val % 2 := fun n => by
+        rw [ZMod.val_natCast, Nat.mod_mod_of_dvd n (by norm_num)]
+      rw [h4, hval c, hval (c + 1), Nat.cast_succ]
+      generalize (c : ZMod 8) = x
+      revert x
+      decide
     have hch2 : ((c + 1).choose 2 : ZMod 8) = (c : ZMod 8) + (c.choose 2 : ZMod 8) := by
       have : (c + 1).choose 2 = c + c.choose 2 := by
         simpa [Nat.choose_one_right] using Nat.choose_succ_succ c 1
@@ -742,6 +720,13 @@ theorem isStabilizerBalanced_true_of_dvd (T : TriorthogonalMatrix κ σ ι)
     rw [hd, Nat.cast_mul, Nat.cast_ofNat, ← mul_assoc, show (2 : ZMod 8) * 4 = 0 by decide,
       zero_mul]
 
+/-- Over `𝔽₂` a combination of rows is the sum of the rows with coefficient `1`. -/
+theorem _root_.Matrix.vecMul_eq_sum_filter {m n : Type*} [Fintype m] (a : m → F2)
+    (G : Matrix m n F2) : a ᵥ* G = ∑ j ∈ univ.filter fun j => a j = 1, G.row j := by
+  rw [Matrix.vecMul_eq_sum, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rcases F2.eq_zero_or_eq_one (a j) with h | h <;> simp [h, Matrix.row]
+
 omit [DecidableEq ι] in
 /-- **Master coset-weight formula for a stabilizer-balanced triorthogonal code**: for every logical
 bitstring `a : κ → F2` and every `X`-stabilizer `x ∈ T.toCSSCode.C_X`, the signed weight of
@@ -757,131 +742,58 @@ theorem signedWeight_add_zmod8 (T : TriorthogonalMatrix κ σ ι)
   classical
   rw [toCSSCode_C_X, LinearCode.mem_ofGenerator] at hx
   obtain ⟨b, rfl⟩ := hx
-  let Sa : Finset κ := univ.filter fun j => a j = 1
-  let Sb : Finset σ := univ.filter fun i => b i = 1
-  let S₁ : Finset (κ ⊕ σ) := Sa.map ⟨Sum.inl, Sum.inl_injective⟩
-  let S₀ : Finset (κ ⊕ σ) := Sb.map ⟨Sum.inr, Sum.inr_injective⟩
-  let S : Finset (κ ⊕ σ) := S₁ ∪ S₀
-  have hdisj : Disjoint S₁ S₀ := by
-    rw [Finset.disjoint_left]
-    intro u h1 h0
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.1 h1
-    obtain ⟨i, _, hi⟩ := Finset.mem_map.1 h0
-    exact Sum.inl_ne_inr hi.symm
-  have hvec : a ᵥ* T.G₁ + b ᵥ* T.G₀ = ∑ u ∈ S, Sum.elim T.G₁.row T.G₀.row u := by
-    ext q
-    rw [Finset.sum_apply, Finset.sum_union hdisj, Finset.sum_map, Finset.sum_map]
-    simp only [Pi.add_apply, Matrix.vecMul, dotProduct, Function.Embedding.coeFn_mk,
-      Sum.elim_inl, Sum.elim_inr, Matrix.row_apply]
-    congr 1
-    · rw [← Finset.sum_filter_add_sum_filter_not univ (fun j : κ => a j = 1)]
-      have h1 : ∑ j ∈ Sa, a j * T.G₁ j q = ∑ j ∈ Sa, T.G₁ j q :=
-        Finset.sum_congr rfl fun j hj => by rw [(Finset.mem_filter.1 hj).2, one_mul]
-      have h0 : ∑ j ∈ univ.filter (fun j : κ => ¬ a j = 1), a j * T.G₁ j q = 0 :=
-        Finset.sum_eq_zero fun j hj => by
-          have := (F2.eq_zero_or_eq_one (a j)).resolve_right (Finset.mem_filter.1 hj).2
-          rw [this, zero_mul]
-      rw [h1, h0, add_zero]
-    · rw [← Finset.sum_filter_add_sum_filter_not univ (fun i : σ => b i = 1)]
-      have h1 : ∑ i ∈ Sb, b i * T.G₀ i q = ∑ i ∈ Sb, T.G₀ i q :=
-        Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.1 hi).2, one_mul]
-      have h0 : ∑ i ∈ univ.filter (fun i : σ => ¬ b i = 1), b i * T.G₀ i q = 0 :=
-        Finset.sum_eq_zero fun i hi => by
-          have := (F2.eq_zero_or_eq_one (b i)).resolve_right (Finset.mem_filter.1 hi).2
-          rw [this, zero_mul]
-      rw [h1, h0, add_zero]
+  set Sa : Finset κ := univ.filter fun j => a j = 1
+  set Sb : Finset σ := univ.filter fun i => b i = 1
+  set row : κ ⊕ σ → ι → F2 := Sum.elim T.G₁.row T.G₀.row
+  have hvec : a ᵥ* T.G₁ + b ᵥ* T.G₀ = ∑ u ∈ Sa.disjSum Sb, row u := by
+    rw [vecMul_eq_sum_filter, vecMul_eq_sum_filter, Finset.sum_disjSum]
+    rfl
   rw [hvec, signedWeight, weightedSum_sum_zmod8]
-  have htriple :
-      (4 : ZMod 8) *
-        (∑ t ∈ S.powersetCard 3,
-          (weightedSum (fun q => signOfBool (sgn q))
-            (fun q => ∏ u ∈ t, Sum.elim T.G₁.row T.G₀.row u q) : ZMod 8)) = 0 := by
+  change (∑ u ∈ Sa.disjSum Sb, (signedWeight sgn (row u) : ZMod 8)) -
+    2 * (∑ p ∈ (Sa.disjSum Sb).powersetCard 2, (signedWeight sgn (fun q => ∏ u ∈ p, row u q) :
+      ZMod 8)) + 4 * (∑ t ∈ (Sa.disjSum Sb).powersetCard 3,
+        (signedWeight sgn (fun q => ∏ u ∈ t, row u q) : ZMod 8)) = _
+  have htriple : (4 : ZMod 8) * (∑ t ∈ (Sa.disjSum Sb).powersetCard 3,
+      (signedWeight sgn (fun q => ∏ u ∈ t, row u q) : ZMod 8)) = 0 := by
     rw [Finset.mul_sum]
     refine Finset.sum_eq_zero fun t ht => ?_
     obtain ⟨u₁, u₂, u₃, h12, h13, h23, rfl⟩ :=
       Finset.card_eq_three.1 (Finset.mem_powersetCard.1 ht).2
-    have hprod : (fun q => ∏ u ∈ ({u₁, u₂, u₃} : Finset (κ ⊕ σ)),
-        Sum.elim T.G₁.row T.G₀.row u q) =
-        fun q => Sum.elim T.G₁.row T.G₀.row u₁ q * Sum.elim T.G₁.row T.G₀.row u₂ q *
-          Sum.elim T.G₁.row T.G₀.row u₃ q := by
-      funext q
-      rw [Finset.prod_insert (by simp [h12, h13]), Finset.prod_insert (by simp [h23]),
-        Finset.prod_singleton, mul_assoc]
-    change (4 : ZMod 8) * (signedWeight sgn _ : ZMod 8) = 0
-    rw [hprod, four_mul_signedWeight_zmod8]
+    simp only [Finset.prod_insert (show u₁ ∉ {u₂, u₃} by simp [h12, h13]), Finset.prod_pair h23,
+      ← mul_assoc]
+    rw [four_mul_signedWeight_zmod8]
     obtain ⟨d, hd⟩ := T.even_triple_overlap u₁ u₂ u₃ h12 h13 h23
     rw [hd, Nat.cast_mul, Nat.cast_ofNat, ← mul_assoc, show (4 : ZMod 8) * 2 = 0 by decide,
       zero_mul]
-  rw [htriple, add_zero]
-  have hsingle :
-      (∑ u ∈ S, (weightedSum (fun q => signOfBool (sgn q)) (Sum.elim T.G₁.row T.G₀.row u) :
-        ZMod 8)) =
-        ∑ j ∈ Sa, (signedWeight sgn (T.G₁.row j) : ZMod 8) := by
-    rw [Finset.sum_union hdisj, Finset.sum_map, Finset.sum_map]
-    have h0 : ∑ i ∈ Sb,
-        (weightedSum (fun q => signOfBool (sgn q)) (T.G₀.row i) : ZMod 8) = 0 :=
-      Finset.sum_eq_zero fun i _ => hbal.stab_zero i
-    simp only [Function.Embedding.coeFn_mk, Sum.elim_inl, Sum.elim_inr]
-    rw [h0, add_zero]
-    rfl
-  have hpair :
-      (2 : ZMod 8) *
-        (∑ p ∈ S.powersetCard 2,
-          (weightedSum (fun q => signOfBool (sgn q))
-            (fun q => ∏ u ∈ p, Sum.elim T.G₁.row T.G₀.row u q) : ZMod 8)) =
+  have hsingle : (∑ u ∈ Sa.disjSum Sb, (signedWeight sgn (row u) : ZMod 8)) =
+      ∑ j ∈ Sa, (signedWeight sgn (T.G₁.row j) : ZMod 8) := by
+    rw [Finset.sum_disjSum]
+    exact (congrArg _ (Finset.sum_eq_zero fun i _ => hbal.stab_zero i)).trans (add_zero _)
+  -- only pairs of logical rows contribute
+  have hpair : (2 : ZMod 8) * (∑ p ∈ (Sa.disjSum Sb).powersetCard 2,
+        (signedWeight sgn (fun q => ∏ u ∈ p, row u q) : ZMod 8)) =
       2 * (∑ p ∈ Sa.powersetCard 2,
         (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8)) := by
-    rw [Finset.mul_sum, Finset.mul_sum]
-    have hsub : S₁.powersetCard 2 ⊆ S.powersetCard 2 :=
-      Finset.powersetCard_mono Finset.subset_union_left
-    rw [← Finset.sum_subset hsub]
-    · rw [show S₁ = Sa.map ⟨Sum.inl, Sum.inl_injective⟩ from rfl, Finset.powersetCard_map,
-        Finset.sum_map]
-      refine Finset.sum_congr rfl fun p _ => ?_
-      change (2 : ZMod 8) * (weightedSum (fun q => signOfBool (sgn q))
-          (fun q => ∏ u ∈ p.map ⟨Sum.inl, Sum.inl_injective⟩,
-            Sum.elim T.G₁.row T.G₀.row u q) : ZMod 8) =
-        2 * (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8)
-      simp only [signedWeight, Finset.prod_map, Function.Embedding.coeFn_mk, Sum.elim_inl]
+    have hsub : (Sa.map Function.Embedding.inl).powersetCard 2 ⊆ (Sa.disjSum Sb).powersetCard 2 :=
+      Finset.powersetCard_mono fun u hu => by
+        obtain ⟨j, hj, rfl⟩ := Finset.mem_map.1 hu
+        exact Finset.inl_mem_disjSum.2 hj
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_subset hsub, Finset.powersetCard_map,
+      Finset.sum_map]
+    · refine Finset.sum_congr rfl fun p _ => ?_
+      simp [Finset.mapEmbedding_apply, Finset.prod_map, row]
     · intro p hpS hp1
-      obtain ⟨u₁, u₂, h12, rfl⟩ := Finset.card_eq_two.1 (Finset.mem_powersetCard.1 hpS).2
-      have hprod : (fun q => ∏ u ∈ ({u₁, u₂} : Finset (κ ⊕ σ)),
-          Sum.elim T.G₁.row T.G₀.row u q) =
-          fun q => Sum.elim T.G₁.row T.G₀.row u₁ q * Sum.elim T.G₁.row T.G₀.row u₂ q := by
-        funext q
-        rw [Finset.prod_insert (by simp [h12]), Finset.prod_singleton]
-      change (2 : ZMod 8) * (signedWeight sgn _ : ZMod 8) = 0
-      rw [hprod]
-      cases u₁ with
-      | inl j₁ =>
-        cases u₂ with
-        | inl j₂ =>
-          exfalso
-          apply hp1
-          rw [Finset.mem_powersetCard]
-          refine ⟨?_, (Finset.mem_powersetCard.1 hpS).2⟩
-          intro u hu
-          have huS := (Finset.mem_powersetCard.1 hpS).1 hu
-          rcases Finset.mem_union.1 huS with h1 | h0
-          · exact h1
-          · exfalso
-            obtain ⟨i, _, hi⟩ := Finset.mem_map.1 h0
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hu
-            rcases hu with rfl | rfl <;> exact Sum.inl_ne_inr hi.symm
-        | inr i₂ => exact hbal.cross_pair_zero j₁ i₂
-      | inr i₁ =>
-        cases u₂ with
-        | inl j₂ =>
-          have hcomm : (fun q => T.G₀.row i₁ q * T.G₁.row j₂ q) =
-              fun q => T.G₁.row j₂ q * T.G₀.row i₁ q := by
-            funext q; exact mul_comm _ _
-          have h := hbal.cross_pair_zero j₂ i₁
-          rw [← hcomm] at h
-          exact h
-        | inr i₂ =>
-          have hne : i₁ ≠ i₂ := fun h => h12 (congrArg Sum.inr h)
-          exact hbal.stab_pair_zero i₁ i₂ hne
-  rw [hsingle, hpair]
+      obtain ⟨hpS, hp2⟩ := Finset.mem_powersetCard.1 hpS
+      obtain ⟨u₁, u₂, h12, rfl⟩ := Finset.card_eq_two.1 hp2
+      simp only [Finset.prod_pair h12]
+      rcases u₁ with j₁ | i₁ <;> rcases u₂ with j₂ | i₂
+      · refine absurd (Finset.mem_powersetCard.2 ⟨?_, hp2⟩) hp1
+        simpa [Finset.insert_subset_iff] using hpS
+      · exact hbal.cross_pair_zero j₁ i₂
+      · simp only [mul_comm (row (Sum.inr i₁) _)]
+        exact hbal.cross_pair_zero j₂ i₁
+      · exact hbal.stab_pair_zero i₁ i₂ fun h => h12 (congrArg Sum.inr h)
+  rw [hsingle, hpair, htriple, add_zero]
 
 omit [DecidableEq ι] in
 /-- Every logical row of a triorthogonal matrix has odd signed weight, so
@@ -1177,30 +1089,20 @@ private theorem bh_linearIndependent (m : ℕ) :
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, Fintype.sum_sum_type,
       Sum.elim_inl, Sum.elim_inr, Matrix.row_apply, Fin.sum_univ_three] at hq
     exact hq
+  -- the rows of `G₁` vanish on the qubits `5, 6, 7`, which read off `G₀`
+  have hr : ∀ r : Fin 8, (∀ j, bhG₁ m j (Sum.inr r) = 0) →
+      c (Sum.inr 0) * bhG₀ m 0 (Sum.inr r) + c (Sum.inr 1) * bhG₀ m 1 (Sum.inr r) +
+        c (Sum.inr 2) * bhG₀ m 2 (Sum.inr r) = 0 := fun r hf => by
+    simpa only [hf, mul_zero, Finset.sum_const_zero, zero_add] using hpt (Sum.inr r)
   have hb2 : c (Sum.inr 2) = 0 := by
-    have h7 := hpt (Sum.inr 7)
-    have hf : ∀ j : Fin (2 * m), bhG₁ m j (Sum.inr 7) = 0 := fun _ => rfl
-    simp only [hf, mul_zero, Finset.sum_const_zero, zero_add] at h7
-    have hg0 : bhG₀ m 0 (Sum.inr 7) = 0 := rfl
-    have hg1 : bhG₀ m 1 (Sum.inr 7) = 0 := rfl
-    have hg2 : bhG₀ m 2 (Sum.inr 7) = 1 := rfl
-    rw [hg0, hg1, hg2] at h7
-    simpa using h7
+    simpa using show c (Sum.inr 0) * 0 + c (Sum.inr 1) * 0 + c (Sum.inr 2) * 1 = 0 from
+      hr 7 fun _ => rfl
   have hb0 : c (Sum.inr 0) = 0 := by
-    have h5 := hpt (Sum.inr 5)
-    have hf : ∀ j : Fin (2 * m), bhG₁ m j (Sum.inr 5) = 0 := fun _ => rfl
-    simp only [hf, mul_zero, Finset.sum_const_zero, zero_add, hb2, zero_mul, add_zero] at h5
-    have hg0 : bhG₀ m 0 (Sum.inr 5) = 1 := rfl
-    have hg1 : bhG₀ m 1 (Sum.inr 5) = 0 := rfl
-    rw [hg0, hg1] at h5
-    simpa using h5
+    simpa [hb2] using show c (Sum.inr 0) * 1 + c (Sum.inr 1) * 0 + c (Sum.inr 2) * _ = 0 from
+      hr 5 fun _ => rfl
   have hb1 : c (Sum.inr 1) = 0 := by
-    have h6 := hpt (Sum.inr 6)
-    have hf : ∀ j : Fin (2 * m), bhG₁ m j (Sum.inr 6) = 0 := fun _ => rfl
-    simp only [hf, mul_zero, Finset.sum_const_zero, zero_add, hb2, hb0, zero_mul, add_zero] at h6
-    have hg1 : bhG₀ m 1 (Sum.inr 6) = 1 := rfl
-    rw [hg1] at h6
-    simpa using h6
+    simpa [hb2, hb0] using
+      show c (Sum.inr 0) * _ + c (Sum.inr 1) * 1 + c (Sum.inr 2) * _ = 0 from hr 6 fun _ => rfl
   intro u
   cases u with
   | inr r =>
@@ -2115,19 +2017,19 @@ theorem distillBHErr_le_doubly_exp (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
   have hθ : C * p ^ 1 ≤ 1 := by
     rw [pow_one]
     exact (mul_le_mul_of_nonneg_left hp hC_pos.le).trans_eq (mul_inv_cancel₀ hC_pos.ne')
+  have hhalf : ∀ {q : ℝ}, q ≤ p → q ≤ 1 / (2 * (6 * m + 8 : ℝ)) := fun hqp => by
+    refine hqp.trans (hp.trans ?_)
+    rw [inv_eq_one_div, one_div_le_one_div hC_pos (by positivity)]
+    dsimp only [C]
+    nlinarith [show (2 : ℝ) ≤ (6 * m + 7 : ℝ) by
+      linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]]
   have hbound := iterate_le_mul_pow (f := distillBHStep m) (c := C) (t := 1) hC_pos.le r hp0 hθ
     (fun q hq0 hqp => by
-      have hq_half : q ≤ 1 / (2 * (6 * m + 8 : ℝ)) := by
-        refine hqp.trans (hp.trans ?_)
-        rw [inv_eq_one_div, one_div_le_one_div hC_pos (by positivity)]
-        dsimp only [C]
-        nlinarith [show (2 : ℝ) ≤ (6 * m + 7 : ℝ) by
-          linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]]
-      have hq1 : q ≤ 1 := hq_half.trans (by
+      have hq1 : q ≤ 1 := (hhalf hqp).trans (by
         rw [div_le_one (by positivity)]; linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)])
       have hacc : (1 / 2 : ℝ) ≤ (bravyiHaah m).acceptProb q := by
         have hnp : (6 * m + 8 : ℝ) * q ≤ 1 / 2 := by
-          have := mul_le_mul_of_nonneg_left hq_half (by positivity : (0 : ℝ) ≤ 6 * m + 8)
+          have := mul_le_mul_of_nonneg_left (hhalf hqp) (by positivity : (0 : ℝ) ≤ 6 * m + 8)
           calc (6 * m + 8 : ℝ) * q ≤ (6 * m + 8 : ℝ) * (1 / (2 * (6 * m + 8 : ℝ))) := this
             _ = 1 / 2 := by field_simp
         have hcard : Fintype.card (BHQubit m) = 6 * m + 8 := bravyiHaah_card m
@@ -2140,13 +2042,7 @@ theorem distillBHErr_le_doubly_exp (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
         linarith
       exact div_nonneg ((bravyiHaah m).logicalZErrProb_nonneg hq0 hq1) (by linarith))
     (fun q hq0 hqp => by
-      have hq_half : q ≤ 1 / (2 * (6 * m + 8 : ℝ)) := by
-        refine hqp.trans (hp.trans ?_)
-        rw [inv_eq_one_div, one_div_le_one_div hC_pos (by positivity)]
-        dsimp only [C]
-        nlinarith [show (2 : ℝ) ≤ (6 * m + 7 : ℝ) by
-          linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]]
-      exact bravyiHaah_postSelectedErr_le m hq0 hq_half)
+      exact bravyiHaah_postSelectedErr_le m hq0 (hhalf hqp))
   refine ⟨hbound.1, hbound.2.trans_eq ?_⟩
   have hsum : ∑ j ∈ range r, (1 + 1 : ℕ) ^ j + 1 = 2 ^ r := by
     simpa using mul_sum_range_pow_add_one 1 r

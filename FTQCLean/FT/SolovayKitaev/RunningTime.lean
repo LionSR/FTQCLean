@@ -238,46 +238,32 @@ theorem solovayKitaev_specialUnitary_runningTime (hn : 2 ≤ Fintype.card n) {S 
   have hℓ2 : Real.log 2 ≤ Real.log (1 / ε) :=
     Real.log_le_log (by norm_num) (by rw [le_one_div (by norm_num) hε]; linarith)
   have hℓ : 0 ≤ Real.log (1 / ε) := (Real.log_pos (by norm_num : (1 : ℝ) < 2)).le.trans hℓ2
+  -- `b ^ k` is polynomial in `log (1 / ε)`
+  have hpoly : ∀ {b B x : ℝ}, 1 ≤ b → 0 ≤ B → x ≤ B * b ^ k →
+      B * (1 / Real.log 2 ^ (Real.log b / Real.log (3 / 2)) +
+        b / a ^ (Real.log b / Real.log (3 / 2))) ≤ max K₁ K₂ →
+      x ≤ max K₁ K₂ * Real.log (1 / ε) ^ (Real.log b / Real.log (3 / 2)) := by
+    intro b B x hb hB hx hK
+    have h2 := one_add_mul_div_rpow_le (b := b) ha (by linarith)
+      (div_nonneg (Real.log_nonneg hb) (Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 3 / 2))) hℓ2
+    calc x ≤ B * b ^ k := hx
+      _ ≤ B * (_ * _) := mul_le_mul_of_nonneg_left ((hkb _ hb).trans h2) hB
+      _ = _ := (mul_assoc _ _ _).symm
+      _ ≤ _ := mul_le_mul_of_nonneg_right hK (Real.rpow_nonneg hℓ _)
+  have hm0 := m.cast_nonneg (α := ℝ)
   have hword := skRun_word base decomp cb cd k U
   refine ⟨?_, skRun_mat base decomp cb cd k U, ?_, ?_, ?_⟩
   · rw [hword]; exact isWord_skApproxM hS hbaseS decomp k U
   · rw [skRun_mat, hword]
     exact (norm_prod_skApproxM_sub_le hbaseε zero_le_one hdecomp hε₀.le hε₀r hsmall.le k
       U).trans_lt hkε
-  · rw [hword]
-    have hlen : ((skApproxM base decomp k U).length : ℝ) ≤ (4 * m + 1 : ℝ) ^ k * L₀ := by
-      exact_mod_cast length_skApproxM_le hbaseL decomp k U
-    have hb : (1 : ℝ) ≤ 4 * m + 1 := by have := m.cast_nonneg (α := ℝ); linarith
-    have h1 := hkb _ hb
-    have h2 := one_add_mul_div_rpow_le (b := (4 * m + 1 : ℝ)) ha (by linarith)
-      (skExponentM_nonneg m) hℓ2
-    have hK : K₁ ≤ max K₁ K₂ := le_max_left _ _
-    have hpow : 0 ≤ Real.log (1 / ε) ^ skExponentM m := Real.rpow_nonneg hℓ _
-    calc ((skApproxM base decomp k U).length : ℝ) ≤ (4 * m + 1 : ℝ) ^ k * L₀ := hlen
-      _ ≤ (1 + (4 * m + 1) * (Real.log (1 / ε) / a) ^ (Real.log (4 * m + 1) /
-            Real.log (3 / 2))) * L₀ := mul_le_mul_of_nonneg_right h1 (Nat.cast_nonneg _)
-      _ ≤ ((1 / Real.log 2 ^ skExponentM m + (4 * m + 1) / a ^ skExponentM m) *
-            Real.log (1 / ε) ^ skExponentM m) * L₀ :=
-          mul_le_mul_of_nonneg_right h2 (Nat.cast_nonneg _)
-      _ = K₁ * Real.log (1 / ε) ^ skExponentM m := by simp only [K₁]; ring
-      _ ≤ max K₁ K₂ * Real.log (1 / ε) ^ skExponentM m := mul_le_mul_of_nonneg_right hK hpow
-  · have hops : ((skRun base decomp cb cd k U).ops : ℝ) ≤ A * (2 * m + 1 : ℝ) ^ k := by
-      have := skRun_ops_le hm hbaseL decomp cb cd k U
-      simp only [A]
-      exact_mod_cast this
-    have hb : (1 : ℝ) ≤ 2 * m + 1 := by have := m.cast_nonneg (α := ℝ); linarith
-    have h1 := hkb _ hb
-    have h2 := one_add_mul_div_rpow_le (b := (2 * m + 1 : ℝ)) ha (by linarith)
-      (skOpsExponent_nonneg m) hℓ2
-    have hK : K₂ ≤ max K₁ K₂ := le_max_right _ _
-    have hpow : 0 ≤ Real.log (1 / ε) ^ skOpsExponent m := Real.rpow_nonneg hℓ _
-    calc ((skRun base decomp cb cd k U).ops : ℝ) ≤ A * (2 * m + 1 : ℝ) ^ k := hops
-      _ ≤ A * (1 + (2 * m + 1) * (Real.log (1 / ε) / a) ^ (Real.log (2 * m + 1) /
-            Real.log (3 / 2))) := mul_le_mul_of_nonneg_left h1 hA
-      _ ≤ A * ((1 / Real.log 2 ^ skOpsExponent m + (2 * m + 1) / a ^ skOpsExponent m) *
-            Real.log (1 / ε) ^ skOpsExponent m) := mul_le_mul_of_nonneg_left h2 hA
-      _ = K₂ * Real.log (1 / ε) ^ skOpsExponent m := by simp only [K₂]; ring
-      _ ≤ max K₁ K₂ * Real.log (1 / ε) ^ skOpsExponent m := mul_le_mul_of_nonneg_right hK hpow
+  · refine hpoly (by linarith) (Nat.cast_nonneg L₀) ?_ (le_max_left K₁ K₂)
+    rw [hword, mul_comm]
+    exact_mod_cast length_skApproxM_le hbaseL decomp k U
+  · refine hpoly (by linarith) hA ?_ (le_max_right K₁ K₂)
+    have := skRun_ops_le hm hbaseL decomp cb cd k U
+    simp only [A]
+    exact_mod_cast this
 
 end Theorem
 

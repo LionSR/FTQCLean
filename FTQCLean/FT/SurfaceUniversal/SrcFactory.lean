@@ -37,6 +37,7 @@ Section 17.3.5 (Protocol 17.7, eq. (17.13)).
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 namespace SurfaceComputation
 
@@ -102,8 +103,9 @@ variable {d : ℕ} {c : ℝ} {Δ : ℕ} {p : ℝ}
 /-- The uniform bound is nonnegative. -/
 theorem uniformBound_nonneg (C : CliffLib d c Δ p) : 0 ≤ uniformBound c Δ p d := by
   have hc0 : (0 : ℝ) ≤ c := by linarith [C.hc]
+  have := sub_pos.2 C.hr
   unfold uniformBound
-  exact clusterBound_nonneg (by positivity) C.hr
+  positivity
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
@@ -220,8 +222,8 @@ theorem readout_le (C : CliffLib d c Δ p) :
     have h2 : (k + 1 : ℝ) ^ 2 + (k : ℝ) ^ 2 ≤ 36 * ((k : ℝ) + 1) ^ 3 := by
       nlinarith [sq_nonneg (k : ℝ), mul_nonneg hk (sq_nonneg (k : ℝ))]
     exact h2.trans (mul_le_mul_of_nonneg_right C.hc (by positivity))
-  exact clusterBound_mono (Nat.cast_nonneg _) hS (by norm_num) (by linarith [C.hΔ]) C.hd
-    (by omega) C.hr
+  exact clusterBound_le_uniform (Nat.cast_nonneg _) hS (by norm_num) (by linarith [C.hΔ]) C.hd
+    (by omega) C.hp C.hr
 
 /-- The noise is below the threshold of the readout. -/
 theorem hr6 (C : CliffLib d c Δ p) : 2 * Real.exp 1 * 6 * Real.sqrt p < 1 := by

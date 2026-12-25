@@ -103,7 +103,7 @@ theorem uniformBound_eq (c : ℝ) {Δ : ℕ} (hΔ : 1 ≤ Δ) {p : ℝ} (d : ℕ
       (d : ℝ) ^ 3 * (2 * Real.exp 1 * Δ * Real.sqrt p) ^ d := by
   have hΔ' : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
   have h1 : 0 < 1 - 2 * Real.exp 1 * Δ * Real.sqrt p := by linarith
-  unfold uniformBound clusterBound
+  unfold uniformBound
   field_simp
 
 /-- **Polylogarithmic overhead.** A level-`r` slot with three candidates per slot consumes

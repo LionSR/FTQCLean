@@ -56,6 +56,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 open Toric.Extraction (bitSign sign_add)
 open LatticeSurgery.Seam.Persistent (shift)
 
@@ -831,11 +832,6 @@ theorem witnessed_mergeSplitStep (alg : Selection)
   · exact Or.inl (Or.inr h)
   · exact Or.inr h
 
-theorem clusterBound_add (V V' : ℝ) (Δ d : ℕ) (p : ℝ) :
-    clusterBound V Δ d p + clusterBound V' Δ d p = clusterBound (V + V') Δ d p := by
-  unfold clusterBound
-  ring
-
 /-- **The merge-and-split at distance `d` has the uniform bound** (`m = T = d - 1`, `Δ ≥ 10`,
 `c ≥ 36`). -/
 theorem witnessed_mergeSplitStep_uniform (alg : Selection) {d : ℕ} (hd : 1 ≤ d)
@@ -861,10 +857,8 @@ theorem witnessed_mergeSplitStep_uniform (alg : Selection) {d : ℕ} (hd : 1 ≤
     · exact Or.inl (Or.inl h)
     · exact Or.inl (Or.inr h)
     · exact Or.inr h
-  · rw [uniformBound, uniformBound, clusterBound_add, ← add_mul]
-    exact clusterBound_mono (by positivity)
-      (by norm_num; nlinarith [pow_nonneg (Nat.cast_nonneg d : (0 : ℝ) ≤ d) 3])
-      (by omega) le_rfl hd le_rfl hr
+  · rw [uniformBound_add]
+    exact uniformBound_mono (by linarith) hr
 
 end SurfaceComputation
 
@@ -1233,10 +1227,10 @@ theorem witnessed_memoryStepXZ_uniform {d : ℕ} (hd : 1 ≤ d)
   have h := witnessed_memoryStepXZ (path := path) dec hdec decZ hdecZ emb embZ hp
     (rate_le_of_le hΔ hr) loc hloc zloc hzloc o xo w wx
   refine h.mono subset_rfl (fun _ h => h) ?_
-  rw [clusterBound_add, uniformBound]
-  exact clusterBound_mono (by positivity)
+  rw [ComposableFT.clusterBound_add]
+  exact clusterBound_le_uniform (by positivity)
     (by linarith [card_memSlot_le d hd, card_memZSlot_le d hd,
       mul_le_mul_of_nonneg_right hc (pow_nonneg (Nat.cast_nonneg d : (0 : ℝ) ≤ d) 3)])
-    (by norm_num) hΔ hd (by omega) hr
+    (by norm_num) hΔ hd (by omega) hp hr
 
 end SurfaceComputation

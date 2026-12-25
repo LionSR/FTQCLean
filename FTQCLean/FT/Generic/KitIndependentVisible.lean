@@ -47,6 +47,7 @@ open scoped Kronecker ComplexOrder MatrixOrder
 namespace DiamondKraus
 
 open StinespringContinuity
+open IndependentNoise (choiState)
 
 variable {k O Ov : Type} [Fintype k] [DecidableEq k] [Fintype O] [DecidableEq Ov]
 
@@ -159,9 +160,9 @@ theorem exists_recorded_of_prep [Nonempty k] [Unique Ov] (e : O ≃ k) {ψ : k �
     have hs : (((Real.sqrt d)⁻¹ : ℝ) : ℂ) * (((Real.sqrt d)⁻¹ : ℝ) : ℂ) =
         ((d : ℝ) : ℂ)⁻¹ := by
       rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt hd0.le, Complex.ofReal_inv]
-    have hchoi : choi V.map = ((Real.sqrt d)⁻¹ • P) * ((Real.sqrt d)⁻¹ • P) := by
+    have hchoi : choiState V.map = ((Real.sqrt d)⁻¹ • P) * ((Real.sqrt d)⁻¹ • P) := by
       ext p p'
-      rw [choi_map_apply, smul_mul_smul_comm, hPP, Matrix.smul_apply, Complex.real_smul,
+      rw [choiState_map_apply, smul_mul_smul_comm, hPP, Matrix.smul_apply, Complex.real_smul,
         Complex.ofReal_mul, hs]
       refine congrArg₂ (· * ·) (by rw [hd, Complex.ofReal_natCast]) ?_
       have h1 : ∀ o : O, V.op o p.1 p.2 * star (V.op o p'.1 p'.2) =
@@ -185,12 +186,12 @@ theorem exists_recorded_of_prep [Nonempty k] [Unique Ov] (e : O ≃ k) {ψ : k �
         · rw [ite_eq_right ho, ite_eq_right ho, zero_mul]
       exact (sum_congr rfl fun o _ => h1 o).trans ((sum_ite_eq' univ _ _).trans
         (ite_eq_left (mem_univ _)))
-    have hcfc : CFC.sqrt (choi V.map) = (Real.sqrt d)⁻¹ • P :=
+    have hcfc : CFC.sqrt (choiState V.map) = (Real.sqrt d)⁻¹ • P :=
       CFC.sqrt_unique hchoi.symm
         (Matrix.nonneg_iff_posSemidef.2 (hP0.smul (inv_nonneg.2 (Real.sqrt_nonneg d))))
     intro e'
     ext y x
-    change (Real.sqrt (Fintype.card k) : ℂ) * CFC.sqrt (choi V.map) ((y, default), x) e' = _
+    change (Real.sqrt (Fintype.card k) : ℂ) * CFC.sqrt (choiState V.map) ((y, default), x) e' = _
     rw [hcfc, Matrix.smul_apply, Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul,
       mul_inv_cancel₀ (Real.sqrt_ne_zero'.2 hd0), Complex.ofReal_one, one_mul, Matrix.smul_apply]
     simp only [hP, hJ, of_apply, e.apply_symm_apply, smul_eq_mul]

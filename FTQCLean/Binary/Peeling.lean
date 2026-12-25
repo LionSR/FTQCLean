@@ -401,144 +401,92 @@ theorem IsForest.ne_of_mem [Fintype E] {F : Finset E} (hF : IsForest ends O F) {
 
 variable [Fintype E]
 
+omit [Fintype E] in
+theorem deg_pos {F : Finset E} {u : V} :
+    0 < deg ends F u ↔ ∃ g ∈ F, (ends g).1 = u ∨ (ends g).2 = u := by
+  unfold deg
+  rw [Finset.sum_pos_iff]
+  refine exists_congr fun g => and_congr_right fun _ => ?_
+  split_ifs <;> simp [*]
+
 /-- **Progress** (the peeling loop stops only on the empty forest): a nonempty relative forest
 has a leaf whose pendant vertex is not open.
 
-The proof counts. If no vertex outside `O` is a pendant vertex, every vertex outside `O` met by
-`F` has degree at least two. The syndrome map is injective on `F`, with values in the functions
-on these vertices, and with values of even total weight if `F` meets no open vertex; the
-handshake lemma then gives too many edges. -/
+The proof counts. If no vertex outside `O` is a pendant vertex, every vertex of the set `T` of
+vertices outside `O` met by `F` has degree at least two, so `|T| ≤ |F|` by the handshake lemma.
+The syndrome map is injective on `F`, with values in the functions on `T`. Hence `|T| = |F|`, no
+open vertex is met, and every function on `T` is a syndrome. But syndromes then have even total
+weight, and the indicator of an end of an edge has not. -/
 theorem exists_isLeaf [Finite V] {F : Finset E} (hF : IsForest ends O F) (hne : F.Nonempty) :
     ∃ e u, IsLeaf ends O F e u := by
   classical
   have := Fintype.ofFinite V
   by_contra hno
   push Not at hno
-  -- the vertices outside `O` met by `F`
   set T : Finset V := univ.filter fun u => ¬ O u ∧ 0 < deg ends F u with hT
-  -- every vertex of `T` has degree at least two
   have hdeg2 : ∀ u ∈ T, 2 ≤ deg ends F u := by
     intro u hu
     obtain ⟨hOu, hpos⟩ := (mem_filter.1 hu).2
-    obtain ⟨e, heF, he⟩ : ∃ e ∈ F, (ends e).1 = u ∨ (ends e).2 = u := by
-      by_contra hc
-      push Not at hc
-      refine absurd hpos (Nat.not_lt.2 (le_of_eq ?_))
-      exact Finset.sum_eq_zero fun g hg => by simp [(hc g hg).1, (hc g hg).2]
-    have hnl : ¬ ∀ f ∈ F, f ≠ e → (ends f).1 ≠ u ∧ (ends f).2 ≠ u := fun honly =>
-      hno e u ⟨heF, hOu, he, hF.ne_of_mem heF, honly⟩
-    push Not at hnl
-    obtain ⟨f, hfF, hfe, hf⟩ := hnl
-    have hf' : (ends f).1 = u ∨ (ends f).2 = u := by
-      by_cases h1 : (ends f).1 = u
-      · exact Or.inl h1
-      · exact Or.inr (hf h1)
-    have hsub : ({e, f} : Finset E) ⊆ F := by
-      intro g hg; rcases mem_insert.1 hg with rfl | hg
-      · exact heF
-      · rw [mem_singleton.1 hg]; exact hfF
-    have hle : ∑ g ∈ ({e, f} : Finset E),
-        ((if (ends g).1 = u then 1 else 0) + (if (ends g).2 = u then 1 else 0)) ≤
-        deg ends F u :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => Nat.zero_le _
-    have hone : ∀ g, ((ends g).1 = u ∨ (ends g).2 = u) →
-        1 ≤ (if (ends g).1 = u then 1 else 0) + (if (ends g).2 = u then 1 else 0) := by
-      intro g hg
-      rcases hg with h | h <;> simp [h]
-    rw [Finset.sum_pair (Ne.symm hfe)] at hle
-    have := hone e he
-    have := hone f hf'
+    obtain ⟨e, heF, he⟩ := deg_pos.1 hpos
+    by_contra hlt
+    refine hno e u ⟨heF, hOu, he, hF.ne_of_mem heF, fun f hfF hfe => ?_⟩
+    by_contra hf
+    have h1 : 0 < deg ends {e} u := deg_pos.2 ⟨e, mem_singleton_self e, he⟩
+    have h2 : 0 < deg ends (F.erase e) u :=
+      deg_pos.2 ⟨f, mem_erase.2 ⟨hfe, hfF⟩, by tauto⟩
+    have h3 : deg ends {e} u + deg ends (F.erase e) u = deg ends F u := by
+      simpa only [deg, Finset.sum_singleton] using
+        Finset.add_sum_erase F (fun g => deg ends {g} u) heF
     omega
-  -- at a vertex of degree zero the unmasked boundary vanishes
+  -- at a vertex not met by `F` the unmasked boundary vanishes
   have hzero : ∀ z ∈ supp F, ∀ v, deg ends F v = 0 →
       ∑ g, z g * EndpointPairing.mark (ends g).1 (ends g).2 v = 0 := by
-    intro z hz v hdeg0
+    intro z hz v hv
     refine Finset.sum_eq_zero fun g _ => ?_
     by_cases hg : g ∈ F
-    · have := (Finset.sum_eq_zero_iff.1 hdeg0) g hg
-      have h1 : (ends g).1 ≠ v := fun h => by simp [h] at this
-      have h2 : (ends g).2 ≠ v := fun h => by simp [h] at this
-      rw [mark_eq_zero h1 h2, mul_zero]
+    · have h := fun h => hv.not_gt (deg_pos.2 ⟨g, hg, h⟩)
+      rw [mark_eq_zero (fun h1 => h (Or.inl h1)) (fun h2 => h (Or.inr h2)), mul_zero]
     · rw [hz g hg, zero_mul]
-  -- the syndrome of a vector in `F` vanishes off `T`
-  have hoff : ∀ z ∈ supp F, ∀ v ∉ T, relBd ends O z v = 0 := by
-    intro z hz v hv
+  have himg : (supp F).map (relBd ends O) ≤ supp T := by
+    rintro _ ⟨z, hz, rfl⟩ v hv
     rw [relBd_apply]
     split_ifs with hOv
     · rfl
-    · refine hzero z hz v ?_
-      by_contra h0
-      exact hv (mem_filter.2 ⟨mem_univ _, hOv, Nat.pos_of_ne_zero h0⟩)
+    · exact hzero z hz v (by simpa [hT, hOv] using hv)
   have hinj : Module.finrank F2 ((supp F).map (relBd ends O)) = F.card := by
     rw [← finrank_supp F, ← LinearMap.range_domRestrict]
     refine LinearMap.finrank_range_of_inj fun a b hab => Subtype.ext ?_
     exact hF.eq_of_relBd_eq a.property b.property hab
-  have himg : (supp F).map (relBd ends O) ≤ supp T := by
-    rintro _ ⟨z, hz, rfl⟩
-    exact fun v hv => hoff z hz v hv
-  have hle : F.card ≤ T.card := by
-    rw [← hinj, ← finrank_supp T]
-    exact Submodule.finrank_mono himg
-  have hsumT : 2 * T.card ≤ ∑ u ∈ T, deg ends F u := by
-    calc 2 * T.card = ∑ _u ∈ T, 2 := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-      _ ≤ _ := Finset.sum_le_sum hdeg2
-  have hdisj : Disjoint T (univ.filter O) := by
-    rw [Finset.disjoint_left]
-    intro u hu hu'
-    exact (mem_filter.1 hu).2.1 (mem_filter.1 hu').2
+  have hle := Submodule.finrank_mono himg
+  rw [hinj, finrank_supp] at hle
+  have hsumT : T.card * 2 ≤ ∑ u ∈ T, deg ends F u := Finset.card_nsmul_le_sum _ _ _ hdeg2
   have hsplit : ∑ u ∈ T, deg ends F u + ∑ u ∈ univ.filter O, deg ends F u ≤ 2 * F.card := by
-    rw [← sum_deg ends F, ← Finset.sum_union hdisj]
+    rw [← sum_deg ends F, ← Finset.sum_union (Finset.disjoint_left.2 fun u hu hu' =>
+      (mem_filter.1 hu).2.1 (mem_filter.1 hu').2)]
     exact Finset.sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => Nat.zero_le _
-  by_cases hopen : ∃ o, O o ∧ 0 < deg ends F o
-  · obtain ⟨o, hOo, hpos⟩ := hopen
-    have : deg ends F o ≤ ∑ u ∈ univ.filter O, deg ends F u :=
-      Finset.single_le_sum (fun _ _ => Nat.zero_le _) (mem_filter.2 ⟨mem_univ _, hOo⟩)
-    omega
-  · push Not at hopen
-    obtain ⟨e, he⟩ := hne
-    have hTne : (ends e).1 ∈ T := by
-      have hpos : 0 < deg ends F (ends e).1 := by
-        have : (if (ends e).1 = (ends e).1 then 1 else 0) + (if (ends e).2 = (ends e).1 then 1
-            else 0) ≤ deg ends F (ends e).1 :=
-          Finset.single_le_sum (f := fun g => (if (ends g).1 = (ends e).1 then 1 else 0) +
-            (if (ends g).2 = (ends e).1 then 1 else 0)) (fun _ _ => Nat.zero_le _) he
-        simp only [ite_true] at this
-        omega
-      refine mem_filter.2 ⟨mem_univ _, fun hO => ?_, hpos⟩
-      exact absurd (hopen _ hO) (Nat.not_le.2 hpos)
-    -- the total weight of a syndrome
-    let φ : (V → F2) →ₗ[F2] F2 :=
-      { toFun := fun f => ∑ v, f v
-        map_add' := fun f g => by simp [Finset.sum_add_distrib]
-        map_smul' := fun a f => by simp [Finset.mul_sum] }
-    have hφ : ∀ z ∈ supp F, φ (relBd ends O z) = 0 := by
-      intro z hz
-      have hall : ∀ v, relBd ends O z v =
-          ∑ g, z g * EndpointPairing.mark (ends g).1 (ends g).2 v := by
-        intro v
-        rw [relBd_apply]
-        split_ifs with hOv
-        · exact (hzero z hz v (Nat.le_zero.1 (hopen v hOv))).symm
-        · rfl
-      change ∑ v, relBd ends O z v = 0
-      simp only [hall]
-      rw [Finset.sum_comm]
-      refine Finset.sum_eq_zero fun g _ => ?_
-      rw [← Finset.mul_sum]
-      simp [EndpointPairing.mark, Finset.sum_add_distrib, F2.add_self]
-    have himg' : (supp F).map (relBd ends O) ≤ supp T ⊓ LinearMap.ker φ := by
-      rintro _ ⟨z, hz, rfl⟩
-      exact ⟨fun v hv => hoff z hz v hv, hφ z hz⟩
-    have hlt : supp T ⊓ LinearMap.ker φ < supp T := by
-      refine lt_of_le_of_ne inf_le_left fun h => ?_
-      have hmem : (Pi.single (ends e).1 1 : V → F2) ∈ supp T := single_mem_supp hTne 1
-      rw [← h] at hmem
-      have := hmem.2
-      simp [φ] at this
-    have := Submodule.finrank_lt_finrank_of_lt hlt
-    have := Submodule.finrank_mono himg'
-    rw [finrank_supp] at *
-    omega
+  have hopen : ∀ o, O o → deg ends F o = 0 := fun o ho =>
+    Finset.sum_eq_zero_iff.1 (by omega : ∑ u ∈ univ.filter O, deg ends F u = 0) o
+      (mem_filter.2 ⟨mem_univ _, ho⟩)
+  obtain ⟨e, he⟩ := hne
+  have hpos : 0 < deg ends F (ends e).1 := deg_pos.2 ⟨e, he, Or.inl rfl⟩
+  have hmem : (Pi.single (ends e).1 1 : V → F2) ∈ supp T :=
+    single_mem_supp (mem_filter.2 ⟨mem_univ _, fun hO => hpos.ne' (hopen _ hO), hpos⟩) 1
+  rw [← Submodule.eq_of_le_of_finrank_eq himg (by rw [hinj, finrank_supp]; omega)] at hmem
+  obtain ⟨z, hz, hzs⟩ := hmem
+  have hall : ∀ v, relBd ends O z v =
+      ∑ g, z g * EndpointPairing.mark (ends g).1 (ends g).2 v := by
+    intro v
+    rw [relBd_apply]
+    split_ifs with hOv
+    · exact (hzero z hz v (hopen v hOv)).symm
+    · rfl
+  have h0 : ∑ v, relBd ends O z v = 0 := by
+    simp only [hall]
+    rw [Finset.sum_comm]
+    refine Finset.sum_eq_zero fun g _ => ?_
+    rw [← Finset.mul_sum]
+    simp [EndpointPairing.mark, Finset.sum_add_distrib, F2.add_self]
+  simp [hzs] at h0
 
 variable [DecidableEq E]
 

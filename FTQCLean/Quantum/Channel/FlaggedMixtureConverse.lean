@@ -287,8 +287,8 @@ theorem map_pi_split (K : ∀ i, KrausFamily (X i) (Y i)) (ρ : Matrix (∀ i, X
   classical
   set eX := Equiv.piEquivPiSubtypeProd p X
   set eY := Equiv.piEquivPiSubtypeProd p Y
-  have h := linearMap_ext_single (f := (KrausFamily.pi K).map)
-    (g := (reindexLinearEquiv ℂ ℂ eY.symm eY.symm).toLinearMap ∘ₗ
+  have h := IndependentNoise.linearMap_ext_single (L := (KrausFamily.pi K).map)
+    (L' := (reindexLinearEquiv ℂ ℂ eY.symm eY.symm).toLinearMap ∘ₗ
       ((KrausFamily.pi fun i : {i // p i} ↦ K i).prod
           (KrausFamily.pi fun i : {i // ¬p i} ↦ K i)).map ∘ₗ
       (reindexLinearEquiv ℂ ℂ eX eX).toLinearMap) fun x x' ↦ by
@@ -345,8 +345,8 @@ theorem IsSymmExt.pi {Γ : ι → KrausFamily α (β × β)} {N : ι → KrausFa
     (h : ∀ i, IsSymmExt (Γ i) (N i)) : IsSymmExt (symmExtPi Γ) (KrausFamily.pi N) := by
   classical
   refine ⟨isTP_symmExtPi fun i ↦ (h i).isTP, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
-  · have := linearMap_ext_single (f := ptRightLM ∘ₗ (symmExtPi Γ).map)
-      (g := (KrausFamily.pi N).map) fun x x' ↦ by
+  · have := IndependentNoise.linearMap_ext_single (L := ptRightLM ∘ₗ (symmExtPi Γ).map)
+      (L' := (KrausFamily.pi N).map) fun x x' ↦ by
         rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPi, Matrix.single_one_eq_piKron,
           KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
         ext b b'
@@ -354,8 +354,8 @@ theorem IsSymmExt.pi {Γ : ι → KrausFamily α (β × β)} {N : ι → KrausFa
         exact (Fintype.prod_sum fun i (c : β) ↦
           (Γ i).map (Matrix.single (x i) (x' i) 1) (b i, c) (b' i, c)).symm
     exact congrArg (· ρ) this
-  · have := linearMap_ext_single (f := ptLeftLM ∘ₗ (symmExtPi Γ).map)
-      (g := (KrausFamily.pi N).map) fun x x' ↦ by
+  · have := IndependentNoise.linearMap_ext_single (L := ptLeftLM ∘ₗ (symmExtPi Γ).map)
+      (L' := (KrausFamily.pi N).map) fun x x' ↦ by
         rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPi, Matrix.single_one_eq_piKron,
           KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
         ext b b'
@@ -523,7 +523,7 @@ theorem neg_refCondEntropy_blockExt_pi_ite_le (p : ι → Prop) [DecidablePred p
   have hsplit := fun σ ↦ map_pi_split (X := fun _ ↦ α) (Y := fun _ ↦ α) p F σ
   have hK : ∀ σ, (KrausFamily.pi fun i : {i // p i} ↦ F i).map σ = σ := by
     have : (KrausFamily.pi fun i : {i // p i} ↦ F i).map = LinearMap.id :=
-      linearMap_ext_single fun x x' ↦ by
+      IndependentNoise.linearMap_ext_single fun x x' ↦ by
         rw [Matrix.single_one_eq_piKron, KrausFamily.map_pi_piKron, LinearMap.id_apply]
         congr 1
         funext i
@@ -568,7 +568,7 @@ theorem map_pi_mix2 {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (K L : KrausFamily
     (KrausFamily.pi fun _ : ι ↦ mix2 t K L).map =
       ∑ S : Finset ι, (erasureWeight t S : ℂ) • (patternChannel K L S).map := by
   classical
-  refine linearMap_ext_single fun x x' ↦ ?_
+  refine IndependentNoise.linearMap_ext_single fun x x' ↦ ?_
   rw [Matrix.single_one_eq_piKron, KrausFamily.map_pi_piKron, LinearMap.sum_apply]
   simp only [LinearMap.smul_apply, patternChannel, KrausFamily.map_pi_piKron, map_mix2 ht0 ht1]
   ext y y'

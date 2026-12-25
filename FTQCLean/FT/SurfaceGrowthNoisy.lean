@@ -26,7 +26,6 @@ merges of `FTQCLean.FT.SurfaceGrowthMerge`.
 * `NoisyGrowth.Bad`, **`NoisyGrowth.bad_imp`**: a run whose output is not a multiple of the
   encoded magic state `α |0̄⟩ + β |1̄⟩` of the grown patch has a faulty encoding location or a
   stage one of whose four decoders fails.
-* `growth_sum_le`: the geometric sum of the stage bounds for any degree `Δ`.
 * **`NoisyGrowth.witnessed`**: if stage `k` has `≤ V 2^k` locations and starts from size
   `m k ≥ k + 1`, a bad run is witnessed with weight `(N₀ + 3 V (2 e · 20)² / (e · 20)) p`,
   independent of the number of stages.
@@ -51,6 +50,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 open LatticeSurgery.Seam.Persistent (shift)
 
 namespace SurfaceGrowth
@@ -140,65 +140,6 @@ theorem bad_imp (K : ℕ) (input : Ω → (RQ (G.m 0) (G.m 0) → F2) → ℂ) (
 
 end NoisyGrowth
 
-/-! ### The geometric sum -/
-
-/-- **The geometric sum of the stage bounds.** If stage `k` has at most `V 2^k` locations and
-distance at least `k + 2`, the encoding weight plus all cluster bounds is at most
-`(N₀ + 3 V (2 e Δ)² / (e Δ)) p` for `2 e Δ √p ≤ 1/4`, whatever the number of stages. -/
-theorem growth_sum_le (K : ℕ) {N₀ V p : ℝ} (Δ : ℕ) (hΔ : 1 ≤ Δ) (vol : ℕ → ℝ) (d : ℕ → ℕ)
-    (hp : 0 ≤ p) (hV0 : 0 ≤ V) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p ≤ 1 / 4)
-    (hV : ∀ k < K, vol k ≤ V * 2 ^ k) (hd : ∀ k < K, k + 2 ≤ d k) :
-    N₀ * p + ∑ k ∈ range K, clusterBound (vol k) Δ (d k) p ≤
-      (N₀ + 3 * V * (2 * Real.exp 1 * Δ) ^ 2 / (Real.exp 1 * Δ)) * p := by
-  set r := 2 * Real.exp 1 * Δ * Real.sqrt p with hrdef
-  have hr0 : 0 ≤ r := by positivity
-  have hΔR : (1 : ℝ) ≤ Δ := by exact_mod_cast hΔ
-  have he : 0 < Real.exp 1 * Δ := by positivity
-  have hr2 : r ^ 2 = (2 * Real.exp 1 * Δ) ^ 2 * p := by
-    rw [hrdef, mul_pow, Real.sq_sqrt hp]
-  have hinv : (1 - r)⁻¹ ≤ 4 / 3 := by
-    rw [inv_le_comm₀ (by linarith) (by norm_num)]
-    linarith
-  have hbound (k : ℕ) (hk : k ∈ range K) : clusterBound (vol k) Δ (d k) p ≤
-      4 / 3 * (V * r ^ 2 / (Real.exp 1 * Δ)) * (2 * r) ^ k := by
-    have hk' := mem_range.mp hk
-    have hdk : r ^ d k ≤ r ^ (k + 2) := pow_le_pow_of_le_one hr0 (by linarith) (hd k hk')
-    have h1r : 0 < 1 - r := by linarith
-    calc clusterBound (vol k) Δ (d k) p = vol k / (Real.exp 1 * Δ) * r ^ d k / (1 - r) := rfl
-      _ ≤ V * 2 ^ k / (Real.exp 1 * Δ) * r ^ (k + 2) / (1 - r) := by
-          by_cases hv : 0 ≤ vol k
-          · gcongr
-            exact hV k hk'
-          · have : vol k / (Real.exp 1 * Δ) * r ^ d k / (1 - r) ≤ 0 := by
-              apply div_nonpos_of_nonpos_of_nonneg _ h1r.le
-              apply mul_nonpos_of_nonpos_of_nonneg _ (by positivity)
-              exact div_nonpos_of_nonpos_of_nonneg (by linarith) he.le
-            exact this.trans (by positivity)
-      _ = V * 2 ^ k / (Real.exp 1 * Δ) * r ^ (k + 2) * (1 - r)⁻¹ := by rw [div_eq_mul_inv]
-      _ ≤ V * 2 ^ k / (Real.exp 1 * Δ) * r ^ (k + 2) * (4 / 3) := by gcongr
-      _ = 4 / 3 * (V * r ^ 2 / (Real.exp 1 * Δ)) * (2 * r) ^ k := by ring_nf
-  have hgeom : ∑ k ∈ range K, (2 * r) ^ k ≤ 2 := by
-    calc ∑ k ∈ range K, (2 * r) ^ k ≤ ∑ k ∈ range K, (1 / 2 : ℝ) ^ k :=
-          Finset.sum_le_sum fun k _ => pow_le_pow_left₀ (by positivity) (by linarith) k
-      _ ≤ 2 := sum_geometric_two_le K
-  have hsum : ∑ k ∈ range K, clusterBound (vol k) Δ (d k) p ≤
-      4 / 3 * (V * r ^ 2 / (Real.exp 1 * Δ)) * 2 := by
-    calc ∑ k ∈ range K, clusterBound (vol k) Δ (d k) p
-        ≤ ∑ k ∈ range K, 4 / 3 * (V * r ^ 2 / (Real.exp 1 * Δ)) * (2 * r) ^ k :=
-          Finset.sum_le_sum hbound
-      _ = 4 / 3 * (V * r ^ 2 / (Real.exp 1 * Δ)) * ∑ k ∈ range K, (2 * r) ^ k := by
-          rw [Finset.mul_sum]
-      _ ≤ _ := by gcongr
-  have hfin : 4 / 3 * (V * r ^ 2 / (Real.exp 1 * Δ)) * 2 ≤
-      3 * V * (2 * Real.exp 1 * Δ) ^ 2 / (Real.exp 1 * Δ) * p := by
-    rw [hr2]
-    have : 0 ≤ V * ((2 * Real.exp 1 * Δ) ^ 2 * p) / (Real.exp 1 * Δ) := by positivity
-    have e : 3 * V * (2 * Real.exp 1 * Δ) ^ 2 / (Real.exp 1 * Δ) * p =
-        3 * (V * ((2 * Real.exp 1 * Δ) ^ 2 * p) / (Real.exp 1 * Δ)) := by ring
-    rw [e]
-    nlinarith
-  nlinarith
-
 /-! ### The grown magic state has error `O(p)` -/
 
 namespace NoisyGrowth
@@ -256,9 +197,9 @@ theorem witnessed [DecidableEq Loc] (K : ℕ) (e : G.Embedding Loc) (he : ∀ k 
   refine (h1.or (fun _ => hp) h2).mono subset_rfl
     (fun ω h => G.bad_imp K input α β Renc henc ω h) ?_
   rw [sum_const, nsmul_eq_mul]
-  have ha := growth_sum_le K (N₀ := N₀) 20 (by norm_num)
+  have ha := ComposableFT.sum_clusterBound_le K 20 (by norm_num) (N₀ := N₀)
     (fun k => (Stage.vol (G.m k) (G.m (k + 1)) (G.T k) : ℝ)) (fun k => G.m k + 1) hp hV0
-    (by exact_mod_cast hr) hvol fun k hk => by have := hm k hk; omega
+    (by exact_mod_cast hr) (fun _ _ => by positivity) hvol fun k hk => by have := hm k hk; omega
   have : (#Renc : ℝ) * p ≤ N₀ * p := mul_le_mul_of_nonneg_right hN₀ hp
   push_cast at ha ⊢
   linarith

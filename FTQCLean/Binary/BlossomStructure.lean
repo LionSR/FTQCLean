@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import Mathlib.Algebra.BigOperators.Ring.Nat
 import FTQCLean.Binary.EdmondsMatching
 
 /-!
@@ -252,6 +253,20 @@ theorem WF.card_C_lt (h : WF E T Ω cyc) {B : Finset V} (hB : B ∈ Ω) {i : ℕ
   have := h.disj B hB _ (nxt_lt hn) i hi _ (h.b_mem B hB i hi) hb
   exact nxt_ne_self (by have := h.three B hB; omega) hi this
 
+/-- Every node has odd size: a blossom is the disjoint union of an odd number of nodes. -/
+theorem WF.odd_card (h : WF E T Ω cyc) : ∀ X, IsNode Ω X → Odd X.card := by
+  intro X
+  induction hX : X.card using Nat.strong_induction_on generalizing X with
+  | _ m ih =>
+    rintro (hX' | ⟨v, rfl⟩)
+    · rw [← hX, h.union X hX', card_biUnion fun i hi k hk hik => disjoint_left.2 fun v hi' hk' =>
+        hik (h.disj X hX' i (mem_range.1 hi) k (mem_range.1 hk) v hi' hk'),
+        odd_sum_iff_odd_card_odd, filter_true_of_mem fun i hi => ih _
+          (hX ▸ h.card_C_lt hX' (mem_range.1 hi)) _ rfl (h.node X hX' i (mem_range.1 hi)),
+        card_range]
+      exact h.odd X hX'
+    · simp [← hX]
+
 /-- A node is nonempty. -/
 theorem WF.node_nonempty (h : WF E T Ω cyc) {X : Finset V} (hX : IsNode Ω X) : X.Nonempty := by
   rcases hX with hX | ⟨v, rfl⟩
@@ -281,16 +296,15 @@ theorem mem_cover_inside {B : Finset V} {v : V} :
     v ∈ cover (inside M B) ↔ ∃ e ∈ M, e.toFinset ⊆ B ∧ v ∈ e := by
   simp [mem_cover, inside, and_assoc]
 
-/-- The base of a fitting blossom at base index `j` lies in `C j`, assuming every sub-node
-already has a base. -/
+/-- At most one vertex of a fitting blossom is left uncovered, and it lies in the sub-node `C j` at
+the base index `j`, assuming this of every sub-node. -/
 theorem exists_base_step (h : WF E T Ω cyc) (hM : IsMatching E M) {B : Finset V} (hB : B ∈ Ω)
     {j : ℕ} (hfit : FitsAt M B (cyc B) j)
-    (ih : ∀ i < (cyc B).n, ∃ β ∈ (cyc B).C i, cover (inside M ((cyc B).C i)) =
-      ((cyc B).C i).erase β) :
-    ∃ β ∈ (cyc B).C j, cover (inside M B) = B.erase β := by
-  obtain ⟨hj, halt, hch⟩ := hfit
+    (ih : ∀ i < (cyc B).n, ∃ β ∈ (cyc B).C i, ((cyc B).C i).erase β ⊆
+      cover (inside M ((cyc B).C i))) :
+    ∃ β ∈ (cyc B).C j, B.erase β ⊆ cover (inside M B) := by
+  obtain ⟨hj, halt, -⟩ := hfit
   have hn := h.n_pos hB
-  have hodd := h.odd B hB
   choose β hβ hcov using ih
   -- the base of a sub-node is covered by a matched cycle edge unless the sub-node is `C j`
   have hbase : ∀ i (hi : i < (cyc B).n), (cyc B).edge i ∈ M → (cyc B).a i = β i hi ∧
@@ -298,79 +312,54 @@ theorem exists_base_step (h : WF E T Ω cyc) (hM : IsMatching E M) {B : Finset V
     intro i hi he
     constructor
     · by_contra hne
-      have : (cyc B).a i ∈ cover (inside M ((cyc B).C i)) := by
-        rw [hcov i hi]; exact mem_erase.mpr ⟨hne, h.a_mem B hB i hi⟩
+      have : (cyc B).a i ∈ cover (inside M ((cyc B).C i)) :=
+        hcov i hi (mem_erase.mpr ⟨hne, h.a_mem B hB i hi⟩)
       obtain ⟨f, hf, hfC, hvf⟩ := mem_cover_inside.mp this
       have := hM.disjoint _ he f hf _ (Sym2.mem_mk_left _ _) hvf
       exact h.edge_not_sub hB hi hi (this ▸ hfC)
     · by_contra hne
-      have : (cyc B).b i ∈ cover (inside M ((cyc B).C (nxt (cyc B).n i))) := by
-        rw [hcov _ (nxt_lt hn)]; exact mem_erase.mpr ⟨hne, h.b_mem B hB i hi⟩
+      have : (cyc B).b i ∈ cover (inside M ((cyc B).C (nxt (cyc B).n i))) :=
+        hcov _ (nxt_lt hn) (mem_erase.mpr ⟨hne, h.b_mem B hB i hi⟩)
       obtain ⟨f, hf, hfC, hvf⟩ := mem_cover_inside.mp this
       have := hM.disjoint _ he f hf _ (Sym2.mem_mk_right _ _) hvf
       exact h.edge_not_sub hB hi (nxt_lt hn) (this ▸ hfC)
-  refine ⟨β j hj, hβ j hj, ?_⟩
-  ext v
-  rw [mem_cover_inside, mem_erase]
-  constructor
-  · rintro ⟨e, he, heB, hve⟩
-    refine ⟨fun hvβ => ?_, heB (Sym2.mem_toFinset.mpr hve)⟩
-    subst hvβ
-    rcases hch e he heB with ⟨i, hi, heC⟩ | ⟨i, hi, rfl⟩
-    · have hvi := heC (Sym2.mem_toFinset.mpr hve)
-      have := h.disj B hB i hi j hj _ hvi (hβ j hj)
-      subst this
-      have : β i hi ∈ cover (inside M ((cyc B).C i)) := mem_cover_inside.mpr ⟨_, he, heC, hve⟩
-      rw [hcov i hi] at this
-      exact (notMem_erase _ _) this
-    · obtain ⟨ha, hb⟩ := hbase i hi he
-      have ho := (halt i hi).mp he
-      rcases Sym2.mem_iff.mp hve with hv | hv
-      · have haC : (cyc B).a i ∈ (cyc B).C i := by rw [ha]; exact hβ i hi
-        have hjC : (cyc B).a i ∈ (cyc B).C j := by rw [← hv]; exact hβ j hj
-        have := h.disj B hB i hi j hj _ haC hjC
-        subst this
-        rw [off_self hj] at ho; exact Nat.not_odd_zero ho
-      · have hbC : (cyc B).b i ∈ (cyc B).C (nxt (cyc B).n i) := by rw [hb]; exact hβ _ _
-        have hjC : (cyc B).b i ∈ (cyc B).C j := by rw [← hv]; exact hβ j hj
-        have := h.disj B hB _ (nxt_lt hn) j hj _ hbC hjC
-        have h2 := off_nxt_of_odd hodd hi hj ho
-        rw [this, off_self hj] at h2; omega
-  · rintro ⟨hvβ, hvB⟩
-    obtain ⟨i, hi, hvi⟩ := h.exists_idx hB hvB
-    by_cases hv : v = β i hi
-    · subst hv
-      have hij : i ≠ j := fun hij => by subst hij; exact hvβ rfl
-      have h0 : off (cyc B).n j i ≠ 0 := fun h0 => hij ((off_eq_zero hi hj).mp h0)
-      rcases Nat.even_or_odd (off (cyc B).n j i) with hev | hodd'
-      · -- covered by the previous cycle edge
-        have hp := prv_lt (n := (cyc B).n) (i := i) hn
-        have hpo : Odd (off (cyc B).n j (prv (cyc B).n i)) := by
-          rw [off_prv hi hj h0]
-          rcases hev with ⟨m, hm⟩
-          exact ⟨m - 1, by omega⟩
-        have hpe := (halt _ hp).mpr hpo
-        have hb := (hbase _ hp hpe).2
-        refine ⟨_, hpe, h.edge_subset hB hp, ?_⟩
-        rw [Cyc.edge]
-        have : β (nxt (cyc B).n (prv (cyc B).n i)) (nxt_lt hn) = β i hi := by
-          congr 1; exact nxt_prv hi
-        rw [this] at hb
-        exact hb ▸ Sym2.mem_mk_right _ _
-      · have he := (halt i hi).mpr hodd'
-        refine ⟨_, he, h.edge_subset hB hi, ?_⟩
-        rw [Cyc.edge, (hbase i hi he).1]
-        exact Sym2.mem_mk_left _ _
-    · have : v ∈ cover (inside M ((cyc B).C i)) := by rw [hcov i hi]; exact mem_erase.mpr ⟨hv, hvi⟩
-      obtain ⟨e, he, heC, hve⟩ := mem_cover_inside.mp this
-      exact ⟨e, he, heC.trans (h.C_subset hB hi), hve⟩
+  refine ⟨β j hj, hβ j hj, fun v hv => ?_⟩
+  obtain ⟨hvβ, hvB⟩ := mem_erase.1 hv
+  clear hv
+  rw [mem_cover_inside]
+  obtain ⟨i, hi, hvi⟩ := h.exists_idx hB hvB
+  by_cases hv : v = β i hi
+  · subst hv
+    have hij : i ≠ j := fun hij => by subst hij; exact hvβ rfl
+    have h0 : off (cyc B).n j i ≠ 0 := fun h0 => hij ((off_eq_zero hi hj).mp h0)
+    rcases Nat.even_or_odd (off (cyc B).n j i) with hev | hodd
+    · -- covered by the previous cycle edge
+      have hp := prv_lt (n := (cyc B).n) (i := i) hn
+      have hpo : Odd (off (cyc B).n j (prv (cyc B).n i)) := by
+        rw [off_prv hi hj h0]
+        rcases hev with ⟨m, hm⟩
+        exact ⟨m - 1, by omega⟩
+      have hpe := (halt _ hp).mpr hpo
+      have hb := (hbase _ hp hpe).2
+      refine ⟨_, hpe, h.edge_subset hB hp, ?_⟩
+      rw [Cyc.edge]
+      have : β (nxt (cyc B).n (prv (cyc B).n i)) (nxt_lt hn) = β i hi := by
+        congr 1; exact nxt_prv hi
+      rw [this] at hb
+      exact hb ▸ Sym2.mem_mk_right _ _
+    · have he := (halt i hi).mpr hodd
+      refine ⟨_, he, h.edge_subset hB hi, ?_⟩
+      rw [Cyc.edge, (hbase i hi he).1]
+      exact Sym2.mem_mk_left _ _
+  · have : v ∈ cover (inside M ((cyc B).C i)) := hcov i hi (mem_erase.mpr ⟨hv, hvi⟩)
+    obtain ⟨e, he, heC, hve⟩ := mem_cover_inside.mp this
+    exact ⟨e, he, heC.trans (h.C_subset hB hi), hve⟩
 
-/-- **Every node has a base.** If `M` fits every listed blossom, every node `X` contains a
-vertex `β` such that the edges of `M` inside `X` cover exactly `X \ {β}`; for a blossom fitting
-at base index `j`, the base lies in the sub-node `C j`. -/
-theorem exists_base (hE : Loopless E) (h : WF E T Ω cyc) (hM : IsMatching E M)
+/-- If `M` fits every listed blossom, the edges of `M` inside a node leave at most one vertex of it
+uncovered. -/
+theorem exists_erase_subset (h : WF E T Ω cyc) (hM : IsMatching E M)
     (hfit : ∀ B ∈ Ω, Fits M B (cyc B)) :
-    ∀ X, IsNode Ω X → ∃ β ∈ X, cover (inside M X) = X.erase β := by
+    ∀ X, IsNode Ω X → ∃ β ∈ X, X.erase β ⊆ cover (inside M X) := by
   intro X
   induction hX : X.card using Nat.strong_induction_on generalizing X with
   | _ m ih =>
@@ -379,29 +368,36 @@ theorem exists_base (hE : Loopless E) (h : WF E T Ω cyc) (hM : IsMatching E M)
       obtain ⟨β, hβ, hcov⟩ := exists_base_step h hM hX' hj fun i hi =>
         ih _ (hX ▸ h.card_C_lt hX' hi) _ rfl (h.node X hX' i hi)
       exact ⟨β, h.C_subset hX' hj.1 hβ, hcov⟩
-    · refine ⟨v, mem_singleton_self v, ?_⟩
-      rw [erase_singleton]
-      ext u
-      simp only [mem_cover_inside, notMem_empty, iff_false]
-      rintro ⟨e, he, heX, hue⟩
-      have hd := hE e (hM.subset he)
-      have : e.toFinset.card ≤ 1 := card_le_one.mpr fun a ha b hb => by
-        rw [mem_singleton.mp (heX ha), mem_singleton.mp (heX hb)]
-      rw [Sym2.card_toFinset_of_not_isDiag e hd] at this
-      omega
+    · exact ⟨v, mem_singleton_self v, by simp⟩
+
+/-- **Every node has a base.** If `M` fits every listed blossom, every node `X` contains a
+vertex `β` such that the edges of `M` inside `X` cover exactly `X \ {β}`: they cover an even number
+of vertices, and `X` has odd size. -/
+theorem exists_base (hE : Loopless E) (h : WF E T Ω cyc) (hM : IsMatching E M)
+    (hfit : ∀ B ∈ Ω, Fits M B (cyc B)) :
+    ∀ X, IsNode Ω X → ∃ β ∈ X, cover (inside M X) = X.erase β := by
+  intro X hX
+  obtain ⟨β, hβ, hs⟩ := exists_erase_subset h hM hfit X hX
+  have hsub : cover (inside M X) ⊆ X := fun v hv => by
+    obtain ⟨e, -, heX, hve⟩ := mem_cover_inside.1 hv
+    exact heX (Sym2.mem_toFinset.2 hve)
+  refine ⟨β, hβ, (subset_erase.2 ⟨hsub, fun hc => ?_⟩).antisymm hs⟩
+  have := card_cover hE (hM.mono (filter_subset _ _) : IsMatching E (inside M X))
+  rw [hsub.antisymm ((insert_erase hβ).symm.subset.trans (insert_subset hc hs))] at this
+  exact Nat.not_even_iff_odd.2 (h.odd_card X hX) (this ▸ even_two_mul _)
 
 /-- A matched edge leaving a node meets it at the base. -/
 theorem ext_eq_base (hM : IsMatching E M) {X : Finset V} {β : V}
-    (hβ : cover (inside M X) = X.erase β) {e : Sym2 V} (he : e ∈ M) {u : V} (hue : u ∈ e)
+    (hβ : X.erase β ⊆ cover (inside M X)) {e : Sym2 V} (he : e ∈ M) {u : V} (hue : u ∈ e)
     (huX : u ∈ X) (hout : ¬ e.toFinset ⊆ X) : u = β := by
   by_contra hu
-  have : u ∈ cover (inside M X) := by rw [hβ]; exact mem_erase.mpr ⟨hu, huX⟩
+  have : u ∈ cover (inside M X) := hβ (mem_erase.mpr ⟨hu, huX⟩)
   obtain ⟨f, hf, hfX, huf⟩ := mem_cover_inside.mp this
   exact hout (hM.disjoint e he f hf u hue huf ▸ hfX)
 
 /-- A node is matched to the outside by at most one edge. -/
 theorem ext_unique (hM : IsMatching E M) {X : Finset V} {β : V}
-    (hβ : cover (inside M X) = X.erase β) {e f : Sym2 V} (he : e ∈ M) (hf : f ∈ M) {u u' : V}
+    (hβ : X.erase β ⊆ cover (inside M X)) {e f : Sym2 V} (he : e ∈ M) (hf : f ∈ M) {u u' : V}
     (hue : u ∈ e) (huX : u ∈ X) (heX : ¬ e.toFinset ⊆ X) (hu'f : u' ∈ f) (hu'X : u' ∈ X)
     (hfX : ¬ f.toFinset ⊆ X) : e = f := by
   have h1 := ext_eq_base hM hβ he hue huX heX

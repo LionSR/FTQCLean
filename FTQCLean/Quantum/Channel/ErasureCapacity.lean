@@ -116,93 +116,76 @@ theorem exists_numLogical_eq_sum_erasureWeight_le {k : ℕ} (hk : k ≤ Fintype.
           4 ^ t * 2 ^ k / 2 ^ Fintype.card ι := by
   let : Fintype (StabCode ι) := Fintype.ofFinite _
   set n := Fintype.card ι
-  set c : ℝ := 4 ^ t * 2 ^ k / 2 ^ n with hc
-  set 𝒞 : Finset (StabCode ι) := univ.filter fun S ↦ S.numLogical = k with h𝒞def
-  have h𝒞 : #𝒞 = Nat.card {S : StabCode ι // S.numLogical = k} := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  set bad : StabCode ι → Finset ι → Prop := fun S T ↦ ∃ v : Symp ι F2,
-    Symp.support v ⊆ T ∧ v ∈ Symp.dual S.hat ∧ v ∉ S.hat with hbad
-  set w : Finset ι → ℝ := Capacity.erasureWeight p with hw
+  set 𝒞 : Finset (StabCode ι) := univ.filter fun S ↦ S.numLogical = k with h𝒞
+  set w : Finset ι → ℝ := Capacity.erasureWeight p
   have hw0 : ∀ T, 0 ≤ w T := Capacity.erasureWeight_nonneg hp hp1
-  -- the codes for which a fixed class is a nontrivial logical operator
-  have hv : ∀ v : Symp ι F2,
-      (#(𝒞.filter fun S ↦ v ∈ Symp.dual S.hat ∧ v ∉ S.hat) : ℝ) * 2 ^ n ≤ #𝒞 * 2 ^ k := by
+  set L : Symp ι F2 → Finset (StabCode ι) := fun v ↦
+    𝒞.filter fun S ↦ v ∈ Symp.dual S.hat ∧ v ∉ S.hat with hL
+  -- a fixed class is a nontrivial logical operator of few codes
+  have hv : ∀ v, (#(L v) : ℝ) ≤ #𝒞 * (2 ^ k / 2 ^ n) := by
     intro v
+    rw [mul_div_assoc', le_div_iff₀ (by positivity)]
     by_cases h0 : v = 0
-    · have : 𝒞.filter (fun S ↦ v ∈ Symp.dual S.hat ∧ v ∉ S.hat) = ∅ :=
-        Finset.filter_eq_empty_iff.2 fun S _ h ↦ h.2 (h0 ▸ zero_mem _)
-      rw [this, Finset.card_empty, Nat.cast_zero, zero_mul]
+    · rw [show L v = ∅ from Finset.filter_eq_empty_iff.2 fun S _ h ↦ h.2 (h0 ▸ zero_mem _),
+        Finset.card_empty, Nat.cast_zero, zero_mul]
       positivity
-    · have hc' : #(𝒞.filter fun S ↦ v ∈ Symp.dual S.hat ∧ v ∉ S.hat) =
-          Nat.card {S : StabCode ι // S.numLogical = k ∧ v ∈ Symp.dual S.hat ∧ v ∉ S.hat} := by
-        rw [Nat.card_eq_fintype_card, Fintype.card_subtype, h𝒞def, Finset.filter_filter]
-      rw [hc', h𝒞]
-      exact card_logical_mul_le hk h0
-  -- the codes for which a fixed set supports a nontrivial logical operator
-  have hT : ∀ T : Finset ι,
-      (#(𝒞.filter fun S ↦ bad S T) : ℝ) ≤ #𝒞 * (if t < #T then 1 else c) := by
-    intro T
-    split_ifs with hTt
-    · rw [mul_one]
-      exact_mod_cast Finset.card_filter_le _ _
-    · set V := univ.filter fun v : Symp ι F2 ↦ Symp.support v ⊆ T
-      have hsub : 𝒞.filter (fun S ↦ bad S T) ⊆
-          V.biUnion fun v ↦ 𝒞.filter fun S ↦ v ∈ Symp.dual S.hat ∧ v ∉ S.hat := by
-        intro S hS
-        obtain ⟨hS𝒞, v, hvT, hvd, hvh⟩ := Finset.mem_filter.1 hS
-        exact Finset.mem_biUnion.2 ⟨v, Finset.mem_filter.2 ⟨Finset.mem_univ _, hvT⟩,
-          Finset.mem_filter.2 ⟨hS𝒞, hvd, hvh⟩⟩
-      have h1 := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
-      have h2 : (#(𝒞.filter fun S ↦ bad S T) : ℝ) * 2 ^ n ≤ #V * (#𝒞 * 2 ^ k) := by
-        calc (#(𝒞.filter fun S ↦ bad S T) : ℝ) * 2 ^ n
-            ≤ (∑ v ∈ V, (#(𝒞.filter fun S ↦ v ∈ Symp.dual S.hat ∧ v ∉ S.hat) : ℝ)) * 2 ^ n := by
-              gcongr
-              exact_mod_cast h1
-          _ = ∑ v ∈ V, (#(𝒞.filter fun S ↦ v ∈ Symp.dual S.hat ∧ v ∉ S.hat) : ℝ) * 2 ^ n :=
-              Finset.sum_mul _ _ _
-          _ ≤ ∑ _v ∈ V, (#𝒞 * 2 ^ k : ℝ) := Finset.sum_le_sum fun v _ ↦ hv v
-          _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
-      have h4 : (#V : ℝ) ≤ 4 ^ t :=
-        calc (#V : ℝ) ≤ (4 : ℝ) ^ #T := by exact_mod_cast card_filter_support_subset_le T
-          _ ≤ 4 ^ t := pow_le_pow_right₀ (by norm_num) (not_lt.1 hTt)
-      rw [hc, mul_div_assoc', le_div_iff₀ (by positivity)]
-      calc (#(𝒞.filter fun S ↦ bad S T) : ℝ) * 2 ^ n ≤ #V * (#𝒞 * 2 ^ k) := h2
-        _ ≤ 4 ^ t * (#𝒞 * 2 ^ k) := by gcongr
-        _ = #𝒞 * (4 ^ t * 2 ^ k) := by ring
+    · have := card_logical_mul_le hk h0
+      simpa only [Nat.card_eq_fintype_card, Fintype.card_subtype, hL, h𝒞, Finset.filter_filter]
+        using this
+  -- the union bound for one code, over the classes supported on the small sets
+  have hS : ∀ S ∈ 𝒞, ∑ T ∈ univ.filter (fun T : Finset ι ↦ ∃ v : Symp ι F2,
+      Symp.support v ⊆ T ∧ v ∈ Symp.dual S.hat ∧ v ∉ S.hat), w T ≤
+      ∑ T ∈ univ.filter (fun T : Finset ι ↦ t < #T), w T +
+        ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T),
+          ∑ v ∈ univ.filter (fun v : Symp ι F2 ↦ Symp.support v ⊆ T),
+            if S ∈ L v then w T else 0 := by
+    intro S hS
+    rw [Finset.sum_filter, ← Finset.sum_filter_add_sum_filter_not univ fun T : Finset ι ↦ t < #T]
+    refine add_le_add (Finset.sum_le_sum fun T _ ↦ ?_) (Finset.sum_le_sum fun T _ ↦ ?_)
+    · split_ifs
+      exacts [le_rfl, hw0 T]
+    · have h0 : ∀ v ∈ univ.filter (fun v : Symp ι F2 ↦ Symp.support v ⊆ T),
+          0 ≤ if S ∈ L v then w T else 0 := fun v _ ↦ ite_nonneg (hw0 T) le_rfl
+      split_ifs with h
+      · obtain ⟨v, hvT, hvS⟩ := h
+        refine le_trans ?_ (Finset.single_le_sum h0 (Finset.mem_filter.2 ⟨mem_univ v, hvT⟩))
+        rw [ite_eq_left (Finset.mem_filter.2 ⟨hS, hvS⟩)]
+      · exact Finset.sum_nonneg h0
   -- averaging over the codes
   have hne : 𝒞.Nonempty := by
-    rw [← Finset.card_pos, h𝒞]
+    rw [← Finset.card_pos, h𝒞, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
     exact Nat.pos_of_ne_zero (card_numLogical_ne_zero hk)
   have hsumw : ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T), w T ≤ 1 := by
     rw [← Capacity.sum_erasureWeight (ι := ι) p]
     exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun T _ _ ↦ hw0 T
-  have htot : ∑ S ∈ 𝒞, ∑ T ∈ univ.filter (bad S), w T ≤
-      ∑ _S ∈ 𝒞, (∑ T ∈ univ.filter (fun T : Finset ι ↦ t < #T), w T + c) := by
-    calc ∑ S ∈ 𝒞, ∑ T ∈ univ.filter (bad S), w T
-        = ∑ T, w T * #(𝒞.filter fun S ↦ bad S T) := by
-          simp_rw [Finset.sum_filter]
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun T _ ↦ ?_
-          rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
-      _ ≤ ∑ T, w T * (#𝒞 * (if t < #T then 1 else c)) :=
-          Finset.sum_le_sum fun T _ ↦ mul_le_mul_of_nonneg_left (hT T) (hw0 T)
-      _ = #𝒞 * (∑ T ∈ univ.filter (fun T : Finset ι ↦ t < #T), w T +
-            (∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T), w T) * c) := by
-          rw [← Finset.sum_filter_add_sum_filter_not univ (fun T : Finset ι ↦ t < #T),
-            Finset.sum_mul, mul_add, Finset.mul_sum, Finset.mul_sum]
-          congr 1 <;> refine Finset.sum_congr rfl fun T hT ↦ ?_
-          · rw [ite_eq_left (Finset.mem_filter.1 hT).2]
-            ring
-          · rw [ite_eq_right (Finset.mem_filter.1 hT).2]
-            ring
-      _ ≤ #𝒞 * (∑ T ∈ univ.filter (fun T : Finset ι ↦ t < #T), w T + c) := by
-          gcongr
-          calc (∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T), w T) * c ≤ 1 * c :=
-                mul_le_mul_of_nonneg_right hsumw (by positivity)
-            _ = c := one_mul c
-      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
-  obtain ⟨S, hS𝒞, hS⟩ := Finset.exists_le_of_sum_le hne htot
-  exact ⟨S, (Finset.mem_filter.1 hS𝒞).2, hS⟩
+  obtain ⟨S, hS𝒞, h⟩ := Finset.exists_le_of_sum_le hne
+    (g := fun _ ↦ ∑ T ∈ univ.filter (fun T : Finset ι ↦ t < #T), w T + 4 ^ t * 2 ^ k / 2 ^ n)
+    ((Finset.sum_le_sum hS).trans (by
+      rw [Finset.sum_add_distrib, Finset.sum_add_distrib]
+      rw [Finset.sum_comm (s := 𝒞) (t := univ.filter fun T : Finset ι ↦ ¬ t < #T)]
+      refine add_le_add_right ?_ _
+      calc _ = ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T),
+              ∑ v ∈ univ.filter (fun v : Symp ι F2 ↦ Symp.support v ⊆ T), #(L v) * w T := by
+            refine Finset.sum_congr rfl fun T _ ↦ ?_
+            rw [Finset.sum_comm]
+            refine Finset.sum_congr rfl fun v _ ↦ ?_
+            rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, Finset.filter_mem_eq_inter,
+              Finset.inter_eq_right.2 (Finset.filter_subset _ _)]
+        _ ≤ ∑ T ∈ univ.filter (fun T : Finset ι ↦ ¬ t < #T),
+              #𝒞 * (4 ^ t * 2 ^ k / 2 ^ n) * w T := by
+            refine Finset.sum_le_sum fun T hT ↦ ?_
+            have hV : (#(univ.filter fun v : Symp ι F2 ↦ Symp.support v ⊆ T) : ℝ) ≤ 4 ^ t := by
+              exact_mod_cast (card_filter_support_subset_le T).trans
+                (Nat.pow_le_pow_right (by norm_num) (not_lt.1 (Finset.mem_filter.1 hT).2))
+            rw [← Finset.sum_mul]
+            refine mul_le_mul_of_nonneg_right ?_ (hw0 T)
+            calc _ ≤ _ := Finset.sum_le_card_nsmul _ _ _ fun v _ ↦ hv v
+              _ ≤ 4 ^ t * (#𝒞 * (2 ^ k / 2 ^ n) : ℝ) := by rw [nsmul_eq_mul]; gcongr
+              _ = _ := by ring
+        _ ≤ _ := by
+            rw [← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]
+            exact mul_le_of_le_one_right (by positivity) hsumw))
+  exact ⟨S, (Finset.mem_filter.1 hS𝒞).2, h⟩
 
 end StabCode
 

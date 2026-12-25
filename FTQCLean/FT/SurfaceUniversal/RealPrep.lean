@@ -22,6 +22,7 @@ Sections 17.3.2 and 17.3.5.
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 namespace SurfaceComputation
 
@@ -457,17 +458,13 @@ theorem witnessed_step (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c p : ℝ} (
       push_cast
       nlinarith [sq_nonneg (k : ℝ), mul_nonneg (Nat.cast_nonneg k : (0 : ℝ) ≤ k)
         (sq_nonneg (k : ℝ))]
-    calc _ ≤ clusterBound (Fintype.card (SurfaceQubit (d - 1))) Δ d p +
-          clusterBound (Fintype.card (MemSlot (d - 1) (d - 1))) Δ d p :=
-          add_le_add (clusterBound_mono (Nat.cast_nonneg _) le_rfl (by norm_num) (by omega) hd
-              (by omega) hr)
-            (clusterBound_mono (Nat.cast_nonneg _) le_rfl (by norm_num) hΔ hd (by omega) hr)
-      _ ≤ uniformBound c Δ p d := by
-        rw [clusterBound_add, uniformBound]
-        exact clusterBound_mono (by positivity)
-          (by linarith [card_memSlot_le d hd,
-            mul_le_mul_of_nonneg_right hc (pow_nonneg (Nat.cast_nonneg d : (0 : ℝ) ≤ d) 3)])
-          (by omega) le_rfl hd le_rfl hr
+    have hM : (Fintype.card (MemSlot (d - 1) (d - 1)) : ℝ) ≤ (c - 2) * (d : ℝ) ^ 3 := by
+      nlinarith [card_memSlot_le d hd, pow_nonneg (Nat.cast_nonneg d : (0 : ℝ) ≤ d) 3]
+    calc _ ≤ uniformBound 2 Δ p d + uniformBound (c - 2) Δ p d :=
+          add_le_add (clusterBound_le_uniform (Nat.cast_nonneg _) hS (by norm_num) (by omega) hd
+              (by omega) hp hr)
+            (clusterBound_le_uniform (Nat.cast_nonneg _) hM (by norm_num) hΔ hd (by omega) hp hr)
+      _ = uniformBound c Δ p d := by rw [uniformBound_add, add_sub_cancel]
   have hR := (DistProblem.isMinWeight_minWeightDecoder (readProblem (d - 1))).isClusterHalving
   have hM := (DistProblem.isMinWeight_minWeightDecoder
     (memProblem (d - 1) (d - 1))).isClusterHalving

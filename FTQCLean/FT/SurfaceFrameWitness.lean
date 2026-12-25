@@ -66,6 +66,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 /-! ### Pulling a decoding problem back along an embedding -/
 
@@ -486,11 +487,6 @@ theorem witnessed_decoder {Con Obs S : Type*} [Fintype Con] [Fintype Obs] [Finty
   obtain ⟨C, hdC, hconn, hhalf⟩ := hdec.exists_halfFaulty_cluster_of_fail hdist hω
   exact ⟨C, hdC, hconn, by rwa [F2.support_indicator] at hhalf⟩
 
-theorem two_mul_clusterBound (V : ℝ) (Δ d : ℕ) (p : ℝ) :
-    2 * clusterBound V Δ d p = clusterBound (2 * V) Δ d p := by
-  unfold clusterBound
-  ring
-
 end SurfaceComputation
 
 /-! ### The outgoing frame of the noisy `Z̄ Z̄` merge -/
@@ -817,14 +813,14 @@ theorem witnessed_mergeStepFT_uniform (alg : Selection) {d : ℕ} (hd : 1 ≤ d)
   refine h.mono subset_rfl (fun _ h => h) ?_
   have hV0 : (0 : ℝ) ≤ Fintype.card (Slot (d - 1) (d - 1)) := by positivity
   have hb1 : clusterBound (Fintype.card (Slot (d - 1) (d - 1))) 10 d p ≤
-      uniformBound 12 Δ p d := clusterBound_le_uniform hV0 hcard (by norm_num) hΔ hd hr
+      uniformBound 12 Δ p d :=
+    clusterBound_le_uniform hV0 hcard (by norm_num) hΔ hd le_rfl hp hr
   have hb2 : clusterBound (Fintype.card (Slot (d - 1) (d - 1))) 10 (d - 1 + 1) p ≤
-      uniformBound 12 Δ p d := clusterBound_mono hV0 hcard (by norm_num) hΔ hd (by omega) hr
+      uniformBound 12 Δ p d :=
+    clusterBound_le_uniform hV0 hcard (by norm_num) hΔ hd (by omega) hp hr
   have hu : 2 * uniformBound 12 Δ p d ≤ uniformBound c Δ p d := by
-    rw [uniformBound, uniformBound, two_mul_clusterBound]
-    exact clusterBound_mono (by positivity)
-      (by nlinarith [pow_nonneg (Nat.cast_nonneg d : (0 : ℝ) ≤ d) 3]) (by omega) le_rfl hd
-      le_rfl hr
+    rw [mul_uniformBound]
+    exact uniformBound_mono (by linarith) hr
   linarith
 
 /-! ### Memory under phenomenological noise -/

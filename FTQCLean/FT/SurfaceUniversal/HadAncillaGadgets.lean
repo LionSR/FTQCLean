@@ -29,6 +29,7 @@ Sections 17.3.2 to 17.3.4.
 -/
 
 open Finset Matrix PatchRegister
+open ComposableFT (clusterBound)
 
 namespace SurfaceComputation
 

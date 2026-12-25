@@ -687,7 +687,7 @@ theorem expand_spec (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) {
   obtain ⟨hαn, hαC, hfit⟩ := expand_idx hR hBΩ hent
   obtain ⟨hπ, hπinj, hπ0, hπend, hps, hpt, hpedge, hpalt⟩ := cycPath_spec wf hBΩ hfit hαn
   obtain ⟨β, hβC, hcov⟩ := exists_base_step wf hR.inv.matching hBΩ hfit fun i hi =>
-    exists_base hE wf hR.inv.matching hR.inv.fits _ (wf.node B hBΩ i hi)
+    exists_erase_subset wf hR.inv.matching hR.inv.fits _ (wf.node B hBΩ i hi)
   have hpe : ∀ t < 2 * cycPathLen (c.cyc B).n (expandIdx c B).2 (expandIdx c B).1,
       s(cycPathSrc (c.cyc B) (expandIdx c B).2 (expandIdx c B).1 t,
         cycPathTgt (c.cyc B) (expandIdx c B).2 (expandIdx c B).1 t) ∈ E := fun t ht => by

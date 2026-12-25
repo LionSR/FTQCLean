@@ -30,6 +30,7 @@ Section 17.3.5 (magic states for the surface code).
 -/
 
 open Finset Matrix PatchRegister
+open ComposableFT (clusterBound)
 
 namespace SurfaceComputation
 

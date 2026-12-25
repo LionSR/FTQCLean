@@ -667,13 +667,41 @@ theorem SatisfiesTrilinear.transversalCCZ_mulVec_cosetState {C₀ C₁ C₂ : CS
     rw [hs0, hs1, hs2, h.trilinearForm_add hu hv hw hx hy hz]
   · simp [hs]
 
-private theorem f2_eq_zero_of_neg_one_pow_eq_one {a : F2} (h : (-1 : ℂ) ^ a.val = 1) :
-    a = 0 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · rfl
-  · exfalso
-    rw [show (1 : F2).val = 1 from rfl, pow_one] at h
-    norm_num at h
+private theorem f2_eq_of_neg_one_pow_eq {a b : F2} (h : (-1 : ℂ) ^ a.val = (-1 : ℂ) ^ b.val) :
+    a = b := by
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    first | rfl | (rw [show (1 : F2).val = 1 from rfl, show (0 : F2).val = 0 from rfl] at h
+                   norm_num at h)
+
+/-- If transversal `CCZ` maps the coset states into the code space, then the criterion holds: code
+vectors are constant on the cosets of `C_X`, so the trilinear form is unchanged by an
+`X`-stabilizer in one argument, and it vanishes when that argument is zero. -/
+private theorem satisfiesTrilinear_of_forall_mem {C₀ C₁ C₂ : CSSCode ι}
+    (h : ∀ s ∈ (threeBlock C₀ C₁ C₂).C_Z.dual, Clifford.transversalCCZ ι *ᵥ
+      (threeBlock C₀ C₁ C₂).cosetState s ∈ (threeBlock C₀ C₁ C₂).toStabCode.codeSpace) :
+    SatisfiesTrilinear C₀ C₁ C₂ := by
+  classical
+  have key : ∀ {u v w x y z : ι → F2}, pack3 u v w ∈ (threeBlock C₀ C₁ C₂).C_Z.dual →
+      pack3 x y z ∈ (threeBlock C₀ C₁ C₂).C_X →
+      trilinearForm (u + x) (v + y) (w + z) = trilinearForm u v w := by
+    intro u v w x y z hs ha
+    have hfix := congrFun (h _ hs (Pauli.ofX (pack3 x y z)) (ofX_mem_toStabCode ha))
+      (pack3 u v w + pack3 x y z)
+    rw [Pauli.toMatrix_ofX_mulVec_apply, ← F2.vec_sub_eq_add, add_sub_cancel_right,
+      Clifford.transversalCCZ_eq_diagonal_trilinearForm] at hfix
+    simp only [Matrix.mulVec_diagonal, cosetState, sub_self, add_sub_cancel_left, ha,
+      Submodule.zero_mem, ↓reduceIte, mul_one] at hfix
+    exact (f2_eq_of_neg_one_pow_eq hfix).symm
+  refine ⟨fun x hx v hv w hw => ?_, fun u hu y hy w hw => ?_, fun u hu v hv z hz => ?_⟩
+  · simpa using key (u := 0) (x := x) (y := 0) (z := 0)
+      (pack3_mem_threeBlock_dual_C_Z.2 ⟨Submodule.zero_mem _, hv, hw⟩)
+      (pack3_mem_threeBlock_C_X.2 ⟨hx, Submodule.zero_mem _, Submodule.zero_mem _⟩)
+  · simpa using key (v := 0) (x := 0) (y := y) (z := 0)
+      (pack3_mem_threeBlock_dual_C_Z.2 ⟨hu, Submodule.zero_mem _, hw⟩)
+      (pack3_mem_threeBlock_C_X.2 ⟨Submodule.zero_mem _, hy, Submodule.zero_mem _⟩)
+  · simpa using key (w := 0) (x := 0) (y := 0) (z := z)
+      (pack3_mem_threeBlock_dual_C_Z.2 ⟨hu, hv, Submodule.zero_mem _⟩)
+      (pack3_mem_threeBlock_C_X.2 ⟨Submodule.zero_mem _, Submodule.zero_mem _, hz⟩)
 
 /-- **Necessity of the trilinear-form criterion (scalar action on coset states)**: if
 `Clifford.transversalCCZ ι` acts as a scalar on every three-block coset state `pack3 u v w` with
@@ -684,47 +712,11 @@ theorem satisfiesTrilinear_of_forall_exists_smul {C₀ C₁ C₂ : CSSCode ι}
       ∃ c : ℂ, Clifford.transversalCCZ ι *ᵥ (threeBlock C₀ C₁ C₂).cosetState (pack3 u v w) =
         c • (threeBlock C₀ C₁ C₂).cosetState (pack3 u v w)) :
     SatisfiesTrilinear C₀ C₁ C₂ := by
-  classical
-  refine ⟨fun x hx v hv w hw => ?_, fun u hu y hy w hw => ?_, fun u hu v hv z hz => ?_⟩
-  · obtain ⟨c, hc⟩ := h 0 C₀.C_Z.dual.zero_mem v hv w hw
-    rw [Clifford.transversalCCZ_eq_diagonal_trilinearForm] at hc
-    have h1 := congrFun hc (pack3 0 v w)
-    have h2 := congrFun hc (pack3 x v w)
-    have hmem1 : pack3 0 v w - pack3 0 v w ∈ (threeBlock C₀ C₁ C₂).C_X := by
-      rw [sub_self]; exact (threeBlock C₀ C₁ C₂).C_X.zero_mem
-    have hmem2 : pack3 x v w - pack3 0 v w ∈ (threeBlock C₀ C₁ C₂).C_X := by
-      rw [← pack3_sub, sub_zero, sub_self, sub_self, pack3_mem_threeBlock_C_X]
-      exact ⟨hx, C₁.C_X.zero_mem, C₂.C_X.zero_mem⟩
-    simp only [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul, cosetState, hmem1, hmem2,
-      ↓reduceIte, mul_one, pack3_zero_fst, pack3_one_fst, pack3_two_fst,
-      trilinearForm_zero_left, show (0 : F2).val = 0 from rfl, pow_zero] at h1 h2
-    exact f2_eq_zero_of_neg_one_pow_eq_one (h2.trans h1.symm)
-  · obtain ⟨c, hc⟩ := h u hu 0 C₁.C_Z.dual.zero_mem w hw
-    rw [Clifford.transversalCCZ_eq_diagonal_trilinearForm] at hc
-    have h1 := congrFun hc (pack3 u 0 w)
-    have h2 := congrFun hc (pack3 u y w)
-    have hmem1 : pack3 u 0 w - pack3 u 0 w ∈ (threeBlock C₀ C₁ C₂).C_X := by
-      rw [sub_self]; exact (threeBlock C₀ C₁ C₂).C_X.zero_mem
-    have hmem2 : pack3 u y w - pack3 u 0 w ∈ (threeBlock C₀ C₁ C₂).C_X := by
-      rw [← pack3_sub, sub_self, sub_zero, sub_self, pack3_mem_threeBlock_C_X]
-      exact ⟨C₀.C_X.zero_mem, hy, C₂.C_X.zero_mem⟩
-    simp only [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul, cosetState, hmem1, hmem2,
-      ↓reduceIte, mul_one, pack3_zero_fst, pack3_one_fst, pack3_two_fst,
-      trilinearForm_zero_mid, show (0 : F2).val = 0 from rfl, pow_zero] at h1 h2
-    exact f2_eq_zero_of_neg_one_pow_eq_one (h2.trans h1.symm)
-  · obtain ⟨c, hc⟩ := h u hu v hv 0 C₂.C_Z.dual.zero_mem
-    rw [Clifford.transversalCCZ_eq_diagonal_trilinearForm] at hc
-    have h1 := congrFun hc (pack3 u v 0)
-    have h2 := congrFun hc (pack3 u v z)
-    have hmem1 : pack3 u v 0 - pack3 u v 0 ∈ (threeBlock C₀ C₁ C₂).C_X := by
-      rw [sub_self]; exact (threeBlock C₀ C₁ C₂).C_X.zero_mem
-    have hmem2 : pack3 u v z - pack3 u v 0 ∈ (threeBlock C₀ C₁ C₂).C_X := by
-      rw [← pack3_sub, sub_self, sub_self, sub_zero, pack3_mem_threeBlock_C_X]
-      exact ⟨C₀.C_X.zero_mem, C₁.C_X.zero_mem, hz⟩
-    simp only [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul, cosetState, hmem1, hmem2,
-      ↓reduceIte, mul_one, pack3_zero_fst, pack3_one_fst, pack3_two_fst,
-      trilinearForm_zero_right, show (0 : F2).val = 0 from rfl, pow_zero] at h1 h2
-    exact f2_eq_zero_of_neg_one_pow_eq_one (h2.trans h1.symm)
+  refine satisfiesTrilinear_of_forall_mem fun s hs => ?_
+  obtain ⟨hu, hv, hw⟩ := mem_threeBlock_dual_C_Z.1 hs
+  obtain ⟨c, hc⟩ := h _ hu _ hv _ hw
+  rw [pack3_eta] at hc
+  exact hc ▸ Submodule.smul_mem _ c (cosetState_mem_codeSpace hs)
 
 /-- **Full if-and-only-if trilinear-form criterion (explicit coset-state action)**:
 `SatisfiesTrilinear C₀ C₁ C₂` holds if and only if `Clifford.transversalCCZ ι` acts on every
@@ -792,62 +784,9 @@ theorem map_codeSpace_transversalCCZ_iff (C₀ C₁ C₂ : CSSCode ι) :
     (threeBlock C₀ C₁ C₂).toStabCode.codeSpace.map (Clifford.transversalCCZ ι).mulVecLin =
         (threeBlock C₀ C₁ C₂).toStabCode.codeSpace ↔
       SatisfiesTrilinear C₀ C₁ C₂ := by
-  classical
-  refine ⟨fun hmap => ?_, fun h => h.map_codeSpace_transversalCCZ⟩
-  have hmem_code : ∀ {s : Fin 3 × ι → F2}, s ∈ (threeBlock C₀ C₁ C₂).C_Z.dual →
-      Clifford.transversalCCZ ι *ᵥ (threeBlock C₀ C₁ C₂).cosetState s ∈
-        (threeBlock C₀ C₁ C₂).toStabCode.codeSpace := fun hs => by
-    rw [← hmap]
-    exact Submodule.mem_map_of_mem (cosetState_mem_codeSpace hs)
-  have hshift : ∀ {φ : (Fin 3 × ι → F2) → ℂ},
-      φ ∈ (threeBlock C₀ C₁ C₂).toStabCode.codeSpace →
-      ∀ {a : Fin 3 × ι → F2}, a ∈ (threeBlock C₀ C₁ C₂).C_X →
-      ∀ t : Fin 3 × ι → F2, φ (t - a) = φ t := fun {_} hφ {a} ha t => by
-    have hfix := congrFun (hφ (Pauli.ofX a) (ofX_mem_toStabCode ha)) t
-    rwa [Pauli.toMatrix_ofX_mulVec_apply, ← F2.vec_sub_eq_add] at hfix
-  refine ⟨fun x hx v hv w hw => ?_, fun u hu y hy w hw => ?_, fun u hu v hv z hz => ?_⟩
-  · have hφ := hmem_code (pack3_mem_threeBlock_dual_C_Z.2 ⟨C₀.C_Z.dual.zero_mem, hv, hw⟩)
-    have hsh := hshift hφ (pack3_mem_threeBlock_C_X.2 ⟨hx, C₁.C_X.zero_mem, C₂.C_X.zero_mem⟩)
-      (pack3 x v w)
-    rw [← pack3_sub, sub_self, sub_zero, sub_zero,
-      Clifford.transversalCCZ_eq_diagonal_trilinearForm] at hsh
-    have hmem1 : pack3 0 v w - pack3 0 v w ∈ (threeBlock C₀ C₁ C₂).C_X := by
-      rw [sub_self]; exact (threeBlock C₀ C₁ C₂).C_X.zero_mem
-    have hmem2 : pack3 x v w - pack3 0 v w ∈ (threeBlock C₀ C₁ C₂).C_X := by
-      rw [← pack3_sub, sub_zero, sub_self, sub_self, pack3_mem_threeBlock_C_X]
-      exact ⟨hx, C₁.C_X.zero_mem, C₂.C_X.zero_mem⟩
-    simp only [Matrix.mulVec_diagonal, cosetState, hmem1, hmem2, ↓reduceIte, mul_one,
-      pack3_zero_fst, pack3_one_fst, pack3_two_fst, trilinearForm_zero_left,
-      show (0 : F2).val = 0 from rfl, pow_zero] at hsh
-    exact f2_eq_zero_of_neg_one_pow_eq_one hsh.symm
-  · have hφ := hmem_code (pack3_mem_threeBlock_dual_C_Z.2 ⟨hu, C₁.C_Z.dual.zero_mem, hw⟩)
-    have hsh := hshift hφ (pack3_mem_threeBlock_C_X.2 ⟨C₀.C_X.zero_mem, hy, C₂.C_X.zero_mem⟩)
-      (pack3 u y w)
-    rw [← pack3_sub, sub_zero, sub_self, sub_zero,
-      Clifford.transversalCCZ_eq_diagonal_trilinearForm] at hsh
-    have hmem1 : pack3 u 0 w - pack3 u 0 w ∈ (threeBlock C₀ C₁ C₂).C_X := by
-      rw [sub_self]; exact (threeBlock C₀ C₁ C₂).C_X.zero_mem
-    have hmem2 : pack3 u y w - pack3 u 0 w ∈ (threeBlock C₀ C₁ C₂).C_X := by
-      rw [← pack3_sub, sub_self, sub_zero, sub_self, pack3_mem_threeBlock_C_X]
-      exact ⟨C₀.C_X.zero_mem, hy, C₂.C_X.zero_mem⟩
-    simp only [Matrix.mulVec_diagonal, cosetState, hmem1, hmem2, ↓reduceIte, mul_one,
-      pack3_zero_fst, pack3_one_fst, pack3_two_fst, trilinearForm_zero_mid,
-      show (0 : F2).val = 0 from rfl, pow_zero] at hsh
-    exact f2_eq_zero_of_neg_one_pow_eq_one hsh.symm
-  · have hφ := hmem_code (pack3_mem_threeBlock_dual_C_Z.2 ⟨hu, hv, C₂.C_Z.dual.zero_mem⟩)
-    have hsh := hshift hφ (pack3_mem_threeBlock_C_X.2 ⟨C₀.C_X.zero_mem, C₁.C_X.zero_mem, hz⟩)
-      (pack3 u v z)
-    rw [← pack3_sub, sub_zero, sub_zero, sub_self,
-      Clifford.transversalCCZ_eq_diagonal_trilinearForm] at hsh
-    have hmem1 : pack3 u v 0 - pack3 u v 0 ∈ (threeBlock C₀ C₁ C₂).C_X := by
-      rw [sub_self]; exact (threeBlock C₀ C₁ C₂).C_X.zero_mem
-    have hmem2 : pack3 u v z - pack3 u v 0 ∈ (threeBlock C₀ C₁ C₂).C_X := by
-      rw [← pack3_sub, sub_self, sub_self, sub_zero, pack3_mem_threeBlock_C_X]
-      exact ⟨C₀.C_X.zero_mem, C₁.C_X.zero_mem, hz⟩
-    simp only [Matrix.mulVec_diagonal, cosetState, hmem1, hmem2, ↓reduceIte, mul_one,
-      pack3_zero_fst, pack3_one_fst, pack3_two_fst, trilinearForm_zero_right,
-      show (0 : F2).val = 0 from rfl, pow_zero] at hsh
-    exact f2_eq_zero_of_neg_one_pow_eq_one hsh.symm
+  refine ⟨fun hmap => satisfiesTrilinear_of_forall_mem fun s hs => ?_,
+    fun h => h.map_codeSpace_transversalCCZ⟩
+  exact hmap.le (Submodule.mem_map_of_mem (cosetState_mem_codeSpace hs))
 
 end CSSCode
 

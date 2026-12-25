@@ -146,8 +146,7 @@ structure Inv (σ : State V) : Prop where
   I_sub : σ.I ⊆ σ.S
   OI : ∀ X ∈ σ.O, X ∉ σ.I
   root : σ.O.Nonempty → σ.r ∉ cover σ.M
-  medge : ∀ e ∈ σ.M, ∀ X ∈ σ.S, ∀ Y ∈ σ.S, ∀ u ∈ e, ∀ v ∈ e, u ∈ X → v ∈ Y → X ≠ Y →
-    (X ∈ σ.O → Y ∈ σ.I) ∧ (X ∈ σ.I → Y ∈ σ.O)
+  medge_inner : ∀ e ∈ σ.M, ∀ X ∈ σ.I, ∀ Y ∈ σ.S, ∀ u ∈ e, ∀ v ∈ e, u ∈ X → v ∈ Y → X ≠ Y → Y ∈ σ.O
   inner_cover : ∀ Y ∈ σ.I, Y ⊆ cover σ.M
   outer_walk : ∀ X ∈ σ.O, ∃ n, ∃ W : Walk E w σ n, Even n ∧ W.node n = X
   inner_walk : ∀ Y ∈ σ.I, ∃ n, ∃ W : Walk E w σ n, Odd n ∧ W.node n = Y
@@ -305,12 +304,17 @@ theorem base (hE : Loopless E) (hinv : Inv E w σ) {X : Finset V} (hX : X ∈ σ
     ∃ β ∈ X, cover (inside σ.M X) = X.erase β :=
   exists_base hE hinv.wf hinv.matching hinv.fits X (hinv.S_node X hX)
 
+/-- The matching covers a surface node up to at most one vertex. -/
+theorem erase_subset (hinv : Inv E w σ) {X : Finset V} (hX : X ∈ σ.S) :
+    ∃ β ∈ X, X.erase β ⊆ cover (inside σ.M X) :=
+  exists_erase_subset hinv.wf hinv.matching hinv.fits X (hinv.S_node X hX)
+
 /-- A surface node is matched to the outside by at most one edge. -/
-theorem ext_unique (hE : Loopless E) (hinv : Inv E w σ) {X : Finset V} (hX : X ∈ σ.S)
+theorem ext_unique (hinv : Inv E w σ) {X : Finset V} (hX : X ∈ σ.S)
     {e f : Sym2 V} (he : e ∈ σ.M) (hf : f ∈ σ.M) {u u' : V} (hue : u ∈ e) (huX : u ∈ X)
     (heX : ¬ e.toFinset ⊆ X) (hu'f : u' ∈ f) (hu'X : u' ∈ X) (hfX : ¬ f.toFinset ⊆ X) :
     e = f := by
-  obtain ⟨β, -, hβ⟩ := hinv.base hE hX
+  obtain ⟨β, -, hβ⟩ := hinv.erase_subset hX
   exact Blossom.ext_unique hinv.matching hβ he hf hue huX heX hu'f hu'X hfX
 
 /-- An edge with ends in two different surface nodes is not inside either. -/
@@ -319,30 +323,53 @@ theorem not_sub (hinv : Inv E w σ) {X Y : Finset V} (hX : X ∈ σ.S) (hY : Y �
   fun h => hinv.not_mem_of_ne hX hY hXY hvY (h (Sym2.mem_toFinset.mpr hv))
 
 /-- A surface node containing an unmatched vertex is not matched to the outside. -/
-theorem no_ext_of_exposed (hE : Loopless E) (hinv : Inv E w σ) {X : Finset V} (hX : X ∈ σ.S)
+theorem no_ext_of_exposed (hinv : Inv E w σ) {X : Finset V} (hX : X ∈ σ.S)
     {r : V} (hrX : r ∈ X) (hr : r ∉ cover σ.M) {e : Sym2 V} (he : e ∈ σ.M) {u : V}
     (hue : u ∈ e) (huX : u ∈ X) : e.toFinset ⊆ X := by
   by_contra hout
-  obtain ⟨β, -, hβ⟩ := hinv.base hE hX
+  obtain ⟨β, -, hβ⟩ := hinv.erase_subset hX
   have hu := ext_eq_base hinv.matching hβ he hue huX hout
   have hrβ : r = β := by
     by_contra hne
-    have : r ∈ cover (inside σ.M X) := by rw [hβ]; exact mem_erase.mpr ⟨hne, hrX⟩
+    have : r ∈ cover (inside σ.M X) := hβ (mem_erase.mpr ⟨hne, hrX⟩)
     exact hr (mem_cover.mpr (by
       obtain ⟨f, hf, hrf⟩ := mem_cover.mp this
       exact ⟨f, (mem_filter.mp hf).1, hrf⟩))
   exact hr (mem_cover.mpr ⟨e, he, hrβ ▸ hu ▸ hue⟩)
 
+/-- **A matched edge between two surface nodes joins an outer and an inner node**, or two
+unlabelled ones. An outer node other than the root is reached by a matched edge from an inner node,
+and it has no other matched edge to the outside. -/
+theorem medge (hinv : Inv E w σ) {e : Sym2 V} (he : e ∈ σ.M) {X Y : Finset V}
+    (hX : X ∈ σ.S) (hY : Y ∈ σ.S) {u v : V} (hue : u ∈ e) (hve : v ∈ e) (hu : u ∈ X) (hv : v ∈ Y)
+    (hXY : X ≠ Y) : (X ∈ σ.O → Y ∈ σ.I) ∧ (X ∈ σ.I → Y ∈ σ.O) := by
+  refine ⟨fun h => ?_, fun h => hinv.medge_inner e he X h Y hY u hue v hve hu hv hXY⟩
+  have hout := hinv.not_sub hX hY hXY hve hv
+  obtain ⟨n, W, hn, rfl⟩ := hinv.outer_walk X h
+  cases n with
+  | zero => exact absurd (hinv.no_ext_of_exposed hX W.root (hinv.root ⟨_, h⟩) he hue hu) hout
+  | succ n =>
+    have ho : Odd n := by rwa [Nat.even_add_one, Nat.not_even_iff_odd] at hn
+    have hI := (W.lab n n.le_succ).2 ho
+    have hne : W.node (n + 1) ≠ W.node n := fun h' => hinv.OI _ h (h' ▸ hI)
+    have hs := W.src_mem n n.lt_succ_self
+    obtain rfl := hinv.ext_unique hX he ((W.alt n n.lt_succ_self).2 ho) hue hu hout
+      (Sym2.mem_mk_right _ _) (W.tgt_mem n n.lt_succ_self)
+      (hinv.not_sub hX (hinv.I_sub hI) hne (Sym2.mem_mk_left _ _) hs)
+    rcases Sym2.mem_iff.1 hve with rfl | rfl
+    · exact hinv.node_eq (hinv.I_sub hI) hY hs hv ▸ hI
+    · exact absurd (hinv.node_eq hX hY (W.tgt_mem n n.lt_succ_self) hv) hXY
+
 /-- Every vertex of a surface node with an outside matched edge is matched. -/
-theorem sub_cover_of_ext (hE : Loopless E) (hinv : Inv E w σ) {X : Finset V} (hX : X ∈ σ.S)
+theorem sub_cover_of_ext (hinv : Inv E w σ) {X : Finset V} (hX : X ∈ σ.S)
     {e : Sym2 V} (he : e ∈ σ.M) {u : V} (hue : u ∈ e) (huX : u ∈ X)
     (hout : ¬ e.toFinset ⊆ X) : X ⊆ cover σ.M := by
-  obtain ⟨β, -, hβ⟩ := hinv.base hE hX
+  obtain ⟨β, -, hβ⟩ := hinv.erase_subset hX
   have hu := ext_eq_base hinv.matching hβ he hue huX hout
   intro v hv
   by_cases hvβ : v = β
   · exact mem_cover.mpr ⟨e, he, hvβ ▸ hu ▸ hue⟩
-  · have : v ∈ cover (inside σ.M X) := by rw [hβ]; exact mem_erase.mpr ⟨hvβ, hv⟩
+  · have : v ∈ cover (inside σ.M X) := hβ (mem_erase.mpr ⟨hvβ, hv⟩)
     obtain ⟨f, hf, hvf⟩ := mem_cover.mp this
     exact mem_cover.mpr ⟨f, (mem_filter.mp hf).1, hvf⟩
 
@@ -619,51 +646,28 @@ variable {σ : State V}
 theorem inv_augment (hinv : Inv E w σ) {M' : Finset (Sym2 V)} (hm : IsMatching E M')
     (ht : ∀ e ∈ M', Tight w σ e) (hf : ∀ B ∈ σ.Ω, Fits M' B (σ.cyc B)) :
     Inv E w { σ with M := M', O := ∅, I := ∅ } where
+  __ := hinv
   matching := hm
-  x_nonneg := hinv.x_nonneg
-  z_nonneg := hinv.z_nonneg
-  feasible := hinv.feasible
   tight := ht
-  wf := hinv.wf
   fits := hf
-  S_cover := hinv.S_cover
-  S_disj := hinv.S_disj
-  S_node := hinv.S_node
-  inS := hinv.inS
   O_sub := empty_subset _
   I_sub := empty_subset _
   OI := by simp
   root := by simp
-  medge := by simp
+  medge_inner := by simp
   inner_cover := by simp
   outer_walk := by simp
   inner_walk := by simp
 
-theorem inv_reroot (hE : Loopless E) (hinv : Inv E w σ) {r' : V} (hr' : r' ∉ cover σ.M)
+theorem inv_reroot (hinv : Inv E w σ) {r' : V} (hr' : r' ∉ cover σ.M)
     {X : Finset V} (hX : X ∈ σ.S) (hrX : r' ∈ X) :
     Inv E w { σ with r := r', O := {X}, I := ∅ } where
-  matching := hinv.matching
-  x_nonneg := hinv.x_nonneg
-  z_nonneg := hinv.z_nonneg
-  feasible := hinv.feasible
-  tight := hinv.tight
-  wf := hinv.wf
-  fits := hinv.fits
-  S_cover := hinv.S_cover
-  S_disj := hinv.S_disj
-  S_node := hinv.S_node
-  inS := hinv.inS
+  __ := hinv
   O_sub := singleton_subset_iff.mpr hX
   I_sub := empty_subset _
   OI := by simp
   root := fun _ => hr'
-  medge := by
-    intro e he X' hX' Y hY u hue v hve huX hvY hne
-    refine ⟨fun hO => ?_, fun hI => by simp at hI⟩
-    rw [mem_singleton] at hO
-    subst hO
-    exact absurd (hinv.no_ext_of_exposed hE hX hrX hr' he hue huX)
-      (hinv.not_sub hX hY hne hve hvY)
+  medge_inner := by simp
   inner_cover := by simp
   outer_walk := by
     intro X' hX'
@@ -673,30 +677,22 @@ theorem inv_reroot (hE : Loopless E) (hinv : Inv E w σ) {r' : V} (hr' : r' ∉ 
       (Reach.root hrX (mem_singleton_self _)) (mem_singleton_self _)
   inner_walk := by simp
 
-theorem inv_grow (hE : Loopless E) (hinv : Inv E w σ) {X Y Z : Finset V}
+theorem inv_grow (hinv : Inv E w σ) {X Y Z : Finset V}
     {a b c d : V} (hX : X ∈ σ.O) (hY : Y ∈ σ.S) (hYO : Y ∉ σ.O) (hYI : Y ∉ σ.I) (ha : a ∈ X)
     (hb : b ∈ Y) (hab : s(a, b) ∈ E) (ht : Tight w σ s(a, b)) (hZ : Z ∈ σ.S) (hc : c ∈ Y)
     (hd : d ∈ Z) (hYZ : Y ≠ Z) (hcd : s(c, d) ∈ σ.M) :
     Inv E w { σ with O := insert Z σ.O, I := insert Y σ.I } := by
   have hZO : Z ∉ σ.O := fun h =>
-    hYI ((hinv.medge _ hcd Z hZ Y hY d (Sym2.mem_mk_right _ _) c (Sym2.mem_mk_left _ _) hd hc
+    hYI ((hinv.medge hcd hZ hY (Sym2.mem_mk_right _ _) (Sym2.mem_mk_left _ _) hd hc
       (Ne.symm hYZ)).1 h)
   have hZI : Z ∉ σ.I := fun h =>
-    hYO ((hinv.medge _ hcd Z hZ Y hY d (Sym2.mem_mk_right _ _) c (Sym2.mem_mk_left _ _) hd hc
-      (Ne.symm hYZ)).2 h)
+    hYO (hinv.medge_inner _ hcd Z h Y hY d (Sym2.mem_mk_right _ _) c (Sym2.mem_mk_left _ _) hd hc
+      (Ne.symm hYZ))
   have hXY : X ≠ Y := fun h => hYO (h ▸ hX)
   have hcdY : ¬ (s(c, d)).toFinset ⊆ Y := hinv.not_sub hY hZ hYZ (Sym2.mem_mk_right _ _) hd
-  have hcdZ : ¬ (s(c, d)).toFinset ⊆ Z :=
-    hinv.not_sub hZ hY (Ne.symm hYZ) (Sym2.mem_mk_left _ _) hc
   have habM : s(a, b) ∉ σ.M := fun h =>
-    hYI ((hinv.medge _ h X (hinv.O_sub hX) Y hY a (Sym2.mem_mk_left _ _) b
-      (Sym2.mem_mk_right _ _) ha hb hXY).1 hX)
-  -- the matched edge at `Y` or `Z` going out is `cd`
-  have hext : ∀ {W'}, (W' = Y ∨ W' = Z) → ∀ e ∈ σ.M, ∀ u ∈ e, u ∈ W' →
-      ¬ e.toFinset ⊆ W' → e = s(c, d) := by
-    rintro W' (rfl | rfl) e he u hue huW hout
-    · exact hinv.ext_unique hE hY he hcd hue huW hout (Sym2.mem_mk_left _ _) hc hcdY
-    · exact hinv.ext_unique hE hZ he hcd hue huW hout (Sym2.mem_mk_right _ _) hd hcdZ
+    hYI ((hinv.medge h (hinv.O_sub hX) hY (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _) ha hb
+      hXY).1 hX)
   let τ : State V := { σ with O := insert Z σ.O, I := insert Y σ.I }
   have hOτ : σ.O ⊆ τ.O := subset_insert _ _
   have hIτ : σ.I ⊆ τ.I := subset_insert _ _
@@ -716,49 +712,29 @@ theorem inv_grow (hE : Loopless E) (hinv : Inv E w σ) {X Y Z : Finset V}
   have hZr : Reach E w τ Z := hYr.step hOI ⟨c, hc, d, hd, hinv.matching.subset hcd,
     hinv.tight _ hcd, Or.inr ⟨mem_insert_self _ _, mem_insert_self _ _, hcd⟩⟩
   refine
-    { matching := hinv.matching
-      x_nonneg := hinv.x_nonneg
-      z_nonneg := hinv.z_nonneg
-      feasible := hinv.feasible
-      tight := hinv.tight
-      wf := hinv.wf
-      fits := hinv.fits
-      S_cover := hinv.S_cover
-      S_disj := hinv.S_disj
-      S_node := hinv.S_node
-      inS := hinv.inS
+    { hinv with
       O_sub := insert_subset hZ hinv.O_sub
       I_sub := insert_subset hY hinv.I_sub
       OI := hOI
       root := fun _ => hinv.root ⟨X, hX⟩
-      medge := ?_
+      medge_inner := ?_
       inner_cover := ?_
       outer_walk := fun X' hX' => Reach.outer hOI
         ((mem_insert.mp hX').elim (fun h => h ▸ hZr) fun h => old (hinv.reach_outer h)) hX'
       inner_walk := fun Y' hY' => Reach.inner hOI
         ((mem_insert.mp hY').elim (fun h => h ▸ hYr) fun h => old (hinv.reach_inner h)) hY' }
   · intro e he X' hX' Y' hY' u hue v hve huX hvY hne
-    have hout : ¬ e.toFinset ⊆ X' := hinv.not_sub hX' hY' hne hve hvY
-    constructor
-    · intro hO
-      rcases mem_insert.mp hO with hXZ | hO
-      · have := hext (Or.inr hXZ) e he u hue huX hout
-        rw [this] at hve
-        rcases Sym2.mem_iff.mp hve with h | h
-        · rw [h] at hvY; rw [hinv.node_eq hY' hY hvY hc]; exact mem_insert_self _ _
-        · rw [h] at hvY; exact absurd (hinv.node_eq hY' hX' hvY (hXZ ▸ hd)) (Ne.symm hne)
-      · exact mem_insert_of_mem ((hinv.medge e he X' hX' Y' hY' u hue v hve huX hvY hne).1 hO)
-    · intro hI
-      rcases mem_insert.mp hI with hXY' | hI
-      · have := hext (Or.inl hXY') e he u hue huX hout
-        rw [this] at hve
-        rcases Sym2.mem_iff.mp hve with h | h
-        · rw [h] at hvY; exact absurd (hinv.node_eq hY' hX' hvY (hXY' ▸ hc)) (Ne.symm hne)
-        · rw [h] at hvY; rw [hinv.node_eq hY' hZ hvY hd]; exact mem_insert_self _ _
-      · exact mem_insert_of_mem ((hinv.medge e he X' hX' Y' hY' u hue v hve huX hvY hne).2 hI)
+    rcases mem_insert.mp hX' with rfl | hI
+    · -- the matched edge going out of `Y` is `cd`
+      obtain rfl := hinv.ext_unique hY he hcd hue huX (hinv.not_sub hY hY' hne hve hvY)
+        (Sym2.mem_mk_left _ _) hc hcdY
+      rcases Sym2.mem_iff.mp hve with rfl | rfl
+      · exact absurd (hinv.node_eq hY hY' hc hvY) hne
+      · exact hinv.node_eq hZ hY' hd hvY ▸ mem_insert_self _ _
+    · exact mem_insert_of_mem (hinv.medge_inner e he X' hI Y' hY' u hue v hve huX hvY hne)
   · intro Y' hY'
     rcases mem_insert.mp hY' with rfl | hY'
-    · exact hinv.sub_cover_of_ext hE hY hcd (Sym2.mem_mk_left _ _) hc hcdY
+    · exact hinv.sub_cover_of_ext hY hcd (Sym2.mem_mk_left _ _) hc hcdY
     · exact hinv.inner_cover Y' hY'
 
 end Easy
@@ -929,10 +905,9 @@ theorem inv_adjusted (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) :
         exact same _ (hinv.matching.subset he) X hX (by
           intro y hy; rw [Sym2.mem_toFinset, Sym2.mem_iff] at hy
           rcases hy with rfl | rfl <;> assumption)
-      have h1 := hinv.medge _ he X hX Y hY u (Sym2.mem_mk_left _ _) v (Sym2.mem_mk_right _ _) hu
-        hv' hXY
-      have h2 := hinv.medge _ he Y hY X hX v (Sym2.mem_mk_right _ _) u (Sym2.mem_mk_left _ _) hv'
-        hu (Ne.symm hXY)
+      have h1 := hinv.medge he hX hY (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _) hu hv' hXY
+      have h2 := hinv.medge he hY hX (Sym2.mem_mk_right _ _) (Sym2.mem_mk_left _ _) hv' hu
+        (Ne.symm hXY)
       rw [load_adjusted_diff hinv hX hY hXY hu hv', dx_of_mem hinv hX hu,
         dx_of_mem hinv hY hv']
       by_cases hXO : X ∈ σ.O
@@ -951,23 +926,12 @@ theorem inv_adjusted (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) :
     Reach.mono (σ := σ) (τ := adjusted E w σ) hinv.OI rfl subset_rfl fun _ _ h => h.adjusted hinv
   have wf := hinv.wf
   refine
-    { matching := hinv.matching
+    { hinv with
       x_nonneg := ?_
       z_nonneg := ?_
       feasible := ?_
       tight := fun e he => by unfold Tight; rw [tightM e he]; exact hinv.tight e he
       wf := ?_
-      fits := hinv.fits
-      S_cover := hinv.S_cover
-      S_disj := hinv.S_disj
-      S_node := hinv.S_node
-      inS := hinv.inS
-      O_sub := hinv.O_sub
-      I_sub := hinv.I_sub
-      OI := hinv.OI
-      root := hinv.root
-      medge := hinv.medge
-      inner_cover := hinv.inner_cover
       outer_walk := fun X hX =>
         Reach.outer (σ := adjusted E w σ) hinv.OI (old (hinv.reach_outer hX)) hX
       inner_walk := fun Y hY =>
@@ -1118,13 +1082,13 @@ theorem notMem_S (hinv : Inv E w σ) (hd : ShrinkData E w σ c) : cycSet c ∉ �
 
 /-- A matched edge leaving a cycle node other than `C 0` is a cycle edge: that node already has
 one matched cycle edge. -/
-theorem ext_edge (hE : Loopless E) (hinv : Inv E w σ) (hd : ShrinkData E w σ c) {e : Sym2 V}
+theorem ext_edge (hinv : Inv E w σ) (hd : ShrinkData E w σ c) {e : Sym2 V}
     (he : e ∈ σ.M) {u v : V} (hue : u ∈ e) (hve : v ∈ e) {i : ℕ} (hi : i < c.n) (hi0 : i ≠ 0)
     (hu : u ∈ c.C i) (hv : v ∉ c.C i) : ∃ k < c.n, e = c.edge k := by
   have hn := hd.n_pos
   have uniq : ∀ {k}, k < c.n → c.edge k ∈ σ.M → ∀ {y y'}, y ∈ c.edge k → y ∈ c.C i →
       y' ∈ c.edge k → y' ∉ c.C i → ∃ k < c.n, e = c.edge k := fun hk hkM _ _ hyk hy hy'k hy' =>
-    ⟨_, hk, hinv.ext_unique hE (hd.C_S hinv hi) he hkM hue hu
+    ⟨_, hk, hinv.ext_unique (hd.C_S hinv hi) he hkM hue hu
       (fun h => hv (h (Sym2.mem_toFinset.mpr hve))) hyk hy
       (fun h => hy' (h (Sym2.mem_toFinset.mpr hy'k)))⟩
   rcases Nat.even_or_odd i with hev | hodd
@@ -1141,11 +1105,11 @@ theorem ext_edge (hE : Loopless E) (hinv : Inv E w σ) (hd : ShrinkData E w σ c
         (hd.idx hinv (nxt_lt hn) hi (hd.b_mem i hi) h)
 
 /-- A matched edge leaving the cycle leaves it from `C 0`. -/
-theorem ext_zero (hE : Loopless E) (hinv : Inv E w σ) (hd : ShrinkData E w σ c) {e : Sym2 V}
+theorem ext_zero (hinv : Inv E w σ) (hd : ShrinkData E w σ c) {e : Sym2 V}
     (he : e ∈ σ.M) {u v : V} (hue : u ∈ e) (hve : v ∈ e) {i : ℕ} (hi : i < c.n)
     (hu : u ∈ c.C i) (hv : v ∉ cycSet c) : i = 0 := by
   by_contra hi0
-  obtain ⟨k, hk, rfl⟩ := hd.ext_edge hE hinv he hue hve hi hi0 hu fun h => hv (hd.C_sub hi h)
+  obtain ⟨k, hk, rfl⟩ := hd.ext_edge hinv he hue hve hi hi0 hu fun h => hv (hd.C_sub hi h)
   exact hv (hd.edge_sub hk hve)
 
 end ShrinkData
@@ -1168,7 +1132,7 @@ theorem tight_shrunk (hinv : Inv E w σ) {c : Cyc V} (hd : ShrinkData E w σ c) 
   unfold Tight; rw [load_shrunk hinv hd]
 
 set_option linter.longDeclaration false in
-theorem inv_shrunk (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) {c : Cyc V}
+theorem inv_shrunk (hinv : Inv E w σ) (hv : Valid σ) {c : Cyc V}
     (hd : ShrinkData E w σ c) {p : ℕ} (A : Walk E w σ p) (hA : A.node p = c.C 0)
     (hAs : ∀ t < p, ∀ i < c.n, A.node t ≠ c.C i) : Inv E w (shrunk σ c) := by
   have hn := hd.n_pos
@@ -1230,7 +1194,7 @@ theorem inv_shrunk (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) {c : Cy
       obtain ⟨a, ha, b, hb, he, ht, ⟨-, h, hM⟩ | ⟨hI, h, hM⟩⟩ := ha
       · exact hBr.step hOI ⟨a, hd.C_sub hi ha, b, hb, he, (hT _).mpr ht,
           Or.inl ⟨hBO, (lab' hY).2 h, hM⟩⟩
-      · have hi0 := hd.ext_zero hE hinv hM (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _) hi ha
+      · have hi0 := hd.ext_zero hinv hM (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _) hi ha
           fun hbB => hY (meetB (hinv.O_sub h) hb hbB)
         subst hi0
         exact absurd hI (hinv.OI _ hd.zero)
@@ -1251,7 +1215,7 @@ theorem inv_shrunk (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) {c : Cy
       I_sub := ?_
       OI := hOI
       root := fun _ => hinv.root ⟨_, (State.mem_Overt.mp hv.1).choose_spec.1⟩
-      medge := ?_
+      medge_inner := ?_
       inner_cover := fun Y hY => hinv.inner_cover Y (mem_sdiff.mp hY).1
       outer_walk := fun X hX => Reach.outer hOI ((mem_insert.mp hX).elim (fun h => h ▸ hBr)
         fun h => old (hinv.reach_outer (mem_sdiff.mp h).1) (mem_sdiff.mp h).2) hX
@@ -1329,9 +1293,9 @@ theorem inv_shrunk (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) {c : Cy
             have hv' : v ∉ c.C i := fun h => hik (hd.idx hinv hi hk h hvk)
             right
             by_cases hi0 : i = 0
-            · exact hd.ext_edge hE hinv he (Sym2.mem_mk_right _ _) (Sym2.mem_mk_left _ _) hk
+            · exact hd.ext_edge hinv he (Sym2.mem_mk_right _ _) (Sym2.mem_mk_left _ _) hk
                 (fun h => hik (hi0.trans h.symm)) hvk hu'
-            · exact hd.ext_edge hE hinv he (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _) hi hi0
+            · exact hd.ext_edge hinv he (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _) hi hi0
                 hui hv'
     · change Fits σ.M B' (Function.update σ.cyc _ c B')
       rw [Function.update_of_ne (by rintro rfl; exact hBΩ hB')]
@@ -1363,31 +1327,9 @@ theorem inv_shrunk (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) {c : Cy
   · exact insert_subset_insert _ (sdiff_subset_sdiff hinv.O_sub subset_rfl)
   · exact (sdiff_subset_sdiff hinv.I_sub subset_rfl).trans (subset_insert _ _)
   · intro e he X hX Y hY u hue v hve huX hvY hXY
-    -- an edge of `M` from `(cycSet c)` to the outside leaves from `C 0`
-    have fromB : ∀ {u v Y}, u ∈ e → v ∈ e → u ∈ (cycSet c) → Y ∈ σ.S \ cycNodes c → v ∈ Y →
-        Y ∈ σ.I := by
-      intro u v Y hu hv huB hY hvY
-      obtain ⟨i, hi, hui⟩ := mem_cycSet.mp huB
-      have hvB : v ∉ (cycSet c) := fun h => (mem_sdiff.mp hY).2 (meetB (mem_sdiff.mp hY).1 hvY h)
-      have hi0 := hd.ext_zero hE hinv he hu hv hi hui hvB
-      subst hi0
-      refine (hinv.medge e he _ (hd.C_S hinv hn) Y (mem_sdiff.mp hY).1 u hu v hv hui hvY
-        fun h => (mem_sdiff.mp hY).2 (h ▸ mem_cycNodes.mpr ⟨0, hn, rfl⟩)).1 hd.zero
-    rcases mem_insert.mp hX with rfl | hX <;> rcases mem_insert.mp hY with rfl | hY
-    · exact absurd rfl hXY
-    · exact ⟨fun _ => mem_sdiff.mpr ⟨fromB hue hve huX hY hvY, (mem_sdiff.mp hY).2⟩,
-        fun h => absurd rfl (hIne (mem_sdiff.mp h).1)⟩
-    · refine ⟨fun hO => ?_, fun _ => mem_insert_self _ _⟩
-      rcases mem_insert.mp hO with h | hO
-      · exact absurd h hXY
-      · exact absurd (fromB hve hue hvY hX huX) (hinv.OI X (mem_sdiff.mp hO).1)
-    · have h := hinv.medge e he X (mem_sdiff.mp hX).1 Y (mem_sdiff.mp hY).1 u hue v hve huX hvY
-        hXY
-      refine ⟨fun hO => ?_, fun hI => ?_⟩
-      · rcases mem_insert.mp hO with h' | hO
-        · exact absurd h' (by rintro rfl; exact hBS (mem_sdiff.mp hX).1)
-        · exact mem_sdiff.mpr ⟨h.1 (mem_sdiff.mp hO).1, (mem_sdiff.mp hY).2⟩
-      · exact mem_insert_of_mem (mem_sdiff.mpr ⟨h.2 (mem_sdiff.mp hI).1, (mem_sdiff.mp hY).2⟩)
+    refine (mem_insert.mp hY).elim (fun h => h ▸ hBO) fun hY => mem_insert_of_mem (mem_sdiff.mpr
+      ⟨hinv.medge_inner e he X (mem_sdiff.mp hX).1 Y (mem_sdiff.mp hY).1 u hue v hve huX hvY hXY,
+        (mem_sdiff.mp hY).2⟩)
 
 end Shrink
 
@@ -1481,7 +1423,7 @@ theorem inv_expanded (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) {B : 
       u ∈ (σ.cyc B).C i → ¬ e.toFinset ⊆ (σ.cyc B).C i → u' ∈ f → u' ∈ (σ.cyc B).C i →
       ¬ f.toFinset ⊆ (σ.cyc B).C i → e = f := by
     intro i hi e f he hf u u' hue hu heo hu'f hu' hfo
-    obtain ⟨β', -, hβ'⟩ := exists_base hE wf hinv.matching hinv.fits _ (wf.node B hd.mem i hi)
+    obtain ⟨β', -, hβ'⟩ := exists_erase_subset wf hinv.matching hinv.fits _ (wf.node B hd.mem i hi)
     exact Blossom.ext_unique hinv.matching hβ' he hf hue hu heo hu'f hu' hfo
   -- the labels of the new partition
   have inO : ∀ {t}, t ≤ 2 * m → Odd t → (σ.cyc B).C (π t) ∈ (expanded σ B m π).O :=
@@ -1551,39 +1493,26 @@ theorem inv_expanded (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) {B : 
           (fun hs => oldB (hinv.O_sub h) hY hb (hs (by simp))), b, hb, he, (hT _).mpr ht,
           Or.inr ⟨inI le_rfl (even_two_mul m), newO h, hM⟩⟩
     · exact (ih hX).step hOI (arc' hX hY ha)
-  -- a matched edge inside `B` leaving a labelled sub-node is a path edge, so it ends in a
-  -- labelled sub-node of the other parity
-  have pathM : ∀ t ≤ 2 * m, ∀ e ∈ σ.M, ∀ u ∈ e, ∀ v ∈ e, u ∈ (σ.cyc B).C (π t) →
-      v ∉ (σ.cyc B).C (π t) → v ∈ B →
-      ∃ t' ≤ 2 * m, v ∈ (σ.cyc B).C (π t') ∧ (Odd t ↔ Even t') := by
-    intro t ht e he u hue v hve hu hv hvB
+  -- a matched edge inside `B` leaving an inner sub-node is a path edge, so it ends in an outer one
+  have pathM : ∀ t ≤ 2 * m, Even t → ∀ e ∈ σ.M, ∀ u ∈ e, ∀ v ∈ e, u ∈ (σ.cyc B).C (π t) →
+      v ∉ (σ.cyc B).C (π t) → v ∈ B → ∃ t' ≤ 2 * m, Odd t' ∧ v ∈ (σ.cyc B).C (π t') := by
+    intro t ht hev e he u hue v hve hu hv hvB
     have heo : ¬ e.toFinset ⊆ (σ.cyc B).C (π t) := fun h => hv (h (Sym2.mem_toFinset.mpr hve))
-    have other : ∀ {t' y y'}, t' ≤ 2 * m → t ≠ t' → y ∈ (σ.cyc B).C (π t) →
-        y' ∈ (σ.cyc B).C (π t') → s(y, y') ∈ σ.M → v ∈ (σ.cyc B).C (π t') := by
-      intro t' y y' ht' hne hy hy' hM
-      have hy'C : y' ∉ (σ.cyc B).C (π t) := fun h =>
-        hne (hd.inj _ ht _ ht' (Cidx (hπn _ ht) (hπn _ ht') h hy'))
-      rw [extC (hπn t ht) he hM hue hu heo (Sym2.mem_mk_left _ _) hy
-        (fun h => hy'C (h (by simp)))] at hve
+    rcases ht.lt_or_eq with htm | rfl
+    · obtain rfl := extC (hπn t ht) he ((hd.alt t htm).mpr hev) hue hu heo (Sym2.mem_mk_left _ _)
+        (hd.ps_mem t htm) fun h => absurd (hd.inj _ ht _ htm (Cidx (hπn _ ht) (hπn _ htm)
+          (h (by simp)) (hd.pt_mem t htm))) (by omega)
+      refine ⟨t + 1, htm, hev.add_one, ?_⟩
       rcases Sym2.mem_iff.mp hve with rfl | rfl
-      · exact absurd hy hv
-      · exact hy'
-    rcases Nat.even_or_odd t with hev | ⟨k, rfl⟩
-    · rcases ht.lt_or_eq with htm | rfl
-      · exact ⟨t + 1, htm, other htm (by omega) (hd.ps_mem t htm) (hd.pt_mem t htm)
-          ((hd.alt t htm).mpr hev), iff_of_false (Nat.not_odd_iff_even.mpr hev)
-          (Nat.not_even_iff_odd.mpr hev.add_one)⟩
-      · -- the last sub-node is matched out of `B`
-        have heq := extC (hπn _ ht) he heB hue hu heo hβe (hd.exit eB heB β hβe hβB heBout)
-          (fun h => heBout (h.trans (Csub (hπn _ ht))))
-        have hne : u ≠ v := fun h => hv (h ▸ hu)
-        rw [← heq, (Sym2.mem_and_mem_iff hne).mp ⟨hue, hve⟩, Sym2.toFinset_mk_eq,
-          insert_subset_iff, singleton_subset_iff] at heBout
-        exact absurd ⟨Csub (hπn _ ht) hu, hvB⟩ heBout
-    · have hk : 2 * k < 2 * m := by omega
-      exact ⟨2 * k, hk.le, other hk.le (by omega) (hd.pt_mem _ hk) (hd.ps_mem _ hk)
-        (Sym2.eq_swap ▸ (hd.alt _ hk).mpr (even_two_mul k)),
-        iff_of_true (odd_two_mul_add_one k) (even_two_mul k)⟩
+      · exact absurd (hd.ps_mem t htm) hv
+      · exact hd.pt_mem t htm
+    · -- the last sub-node is matched out of `B`
+      have heq := extC (hπn _ ht) he heB hue hu heo hβe (hd.exit eB heB β hβe hβB heBout)
+        (fun h => heBout (h.trans (Csub (hπn _ ht))))
+      have hne : u ≠ v := fun h => hv (h ▸ hu)
+      rw [← heq, (Sym2.mem_and_mem_iff hne).mp ⟨hue, hve⟩, Sym2.toFinset_mk_eq,
+        insert_subset_iff, singleton_subset_iff] at heBout
+      exact absurd ⟨Csub (hπn _ ht) hu, hvB⟩ heBout
   have hBne : B.Nonempty := wf.node_nonempty (Or.inl hd.mem)
   have supB : ∀ {B'}, B' ∈ σ.Ω → B ⊆ B' → B' = B := by
     intro B' hB' hsub
@@ -1616,7 +1545,7 @@ theorem inv_expanded (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) {B : 
       I_sub := ?_
       OI := hOI
       root := fun _ => hinv.root ⟨_, (State.mem_Overt.mp hv.1).choose_spec.1⟩
-      medge := ?_
+      medge_inner := ?_
       inner_cover := ?_
       outer_walk := fun X hX => Reach.outer hOI (by
         rcases casesO hX with h | ⟨t, ht, -, rfl⟩
@@ -1677,41 +1606,16 @@ theorem inv_expanded (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) {B : 
     · exact hS'.mpr (Or.inl ⟨hinv.I_sub h, hXB⟩)
     · exact hS'.mpr (Or.inr ⟨_, hπn t ht, rfl⟩)
   · intro e he X hX Y hY u hue v hve huX hvY hXY
-    -- a matched edge between `B` and another node ends in the last node of the path
-    have last : ∀ {k X u v}, u ∈ e → v ∈ e → X ∈ σ.S → X ≠ B → u ∈ X → k < (σ.cyc B).n →
-        v ∈ (σ.cyc B).C k → k = π (2 * m) := fun hu hv hX hXB huX hk hvk =>
-      Cidx hk (hπn _ le_rfl) hvk (hd.exit e he _ hv (Csub hk hvk) fun hs =>
-        oldB hX hXB huX (hs (Sym2.mem_toFinset.mpr hu)))
-    have hlast := inI le_rfl (even_two_mul m)
-    -- the labels of the old nodes
-    have oldO : ∀ {X}, X ∈ σ.S → X ∈ (expanded σ B m π).O → X ∈ σ.O := fun hX h =>
-      (casesO h).resolve_right fun ⟨t, ht, _, h'⟩ => CnotS (hπn t ht) (h' ▸ hX)
-    have oldI : ∀ {X}, X ∈ σ.S → X ∈ (expanded σ B m π).I → X ∈ σ.I := fun hX h =>
-      ((casesI h).resolve_right fun ⟨t, ht, _, h'⟩ => CnotS (hπn t ht) (h' ▸ hX)).1
-    rcases hS'.mp hX with ⟨hX, hXB⟩ | ⟨i, hi, rfl⟩ <;>
+    rcases casesI hX with ⟨hX, hXB⟩ | ⟨t, ht, hev, rfl⟩ <;>
       rcases hS'.mp hY with ⟨hY, hYB⟩ | ⟨k, hk, rfl⟩
-    · have h := hinv.medge e he X hX Y hY u hue v hve huX hvY hXY
-      exact ⟨fun h1 => newI hYB (h.1 (oldO hX h1)), fun h1 => newO (h.2 (oldI hX h1))⟩
-    · obtain rfl := last hue hve hX hXB huX hk hvY
-      have h := hinv.medge e he X hX B hBS u hue v hve huX (Csub hk hvY) hXB
-      exact ⟨fun _ => hlast, fun h1 => absurd (h.2 (oldI hX h1)) BnotO⟩
-    · obtain rfl := last hve hue hY hYB hvY hi huX
-      have h := hinv.medge e he B hBS Y hY u hue v hve (Csub hi huX) hvY (Ne.symm hYB)
-      exact ⟨fun h1 => absurd hlast (hOI _ h1), fun _ => newO (h.2 hd.inner)⟩
-    · have hvi : v ∉ (σ.cyc B).C i := fun h => hXY (by rw [Cidx hi hk h hvY])
-      constructor
-      · intro h1
-        obtain ⟨t, ht, ho, h'⟩ := (casesO h1).resolve_left fun h => CnotS hi (hinv.O_sub h)
-        rw [← h'] at huX hvi
-        obtain ⟨t', ht', hvt, hpar⟩ := pathM t ht e he u hue v hve huX hvi (Csub hk hvY)
-        rw [Cidx hk (hπn t' ht') hvY hvt]
-        exact inI ht' (hpar.mp ho)
-      · intro h1
-        obtain ⟨t, ht, hev, h'⟩ := (casesI h1).resolve_left fun h => CnotS hi (hinv.I_sub h.1)
-        rw [← h'] at huX hvi
-        obtain ⟨t', ht', hvt, hpar⟩ := pathM t ht e he u hue v hve huX hvi (Csub hk hvY)
-        rw [Cidx hk (hπn t' ht') hvY hvt]
-        exact inO ht' (Nat.not_even_iff_odd.mp fun h => Nat.not_odd_iff_even.mpr hev (hpar.mpr h))
+    · exact newO (hinv.medge_inner e he X hX Y hY u hue v hve huX hvY hXY)
+    · exact absurd (hinv.medge_inner e he X hX B hBS u hue v hve huX (Csub hk hvY) hXB) BnotO
+    · exact newO (hinv.medge_inner e he B hd.inner Y hY u hue v hve (Csub (hπn t ht) huX) hvY
+        (Ne.symm hYB))
+    · obtain ⟨t', ht', ho, hv'⟩ := pathM t ht hev e he u hue v hve huX
+        (fun h => hXY (by rw [Cidx (hπn t ht) hk h hvY])) (Csub hk hvY)
+      rw [Cidx hk (hπn t' ht') hvY hv']
+      exact inO ht' ho
   · intro Y hY
     rcases casesI hY with ⟨h, -⟩ | ⟨t, ht, -, rfl⟩
     · exact hinv.inner_cover Y h
@@ -1725,14 +1629,14 @@ theorem Step.inv (hE : Loopless E) {σ τ : State V} (hinv : Inv E w σ) (h : St
   cases h with
   | augment hv M' hm ht hf hc => exact inv_augment hinv hm ht hf
   | grow hv hX hY hYO hYI ha hb hab ht hZ hc hd hYZ hcd =>
-    exact inv_grow hE hinv hX hY hYO hYI ha hb hab ht hZ hc hd hYZ hcd
+    exact inv_grow hinv hX hY hYO hYI ha hb hab ht hZ hc hd hYZ hcd
   | shrink hv c hodd h3 hC hC0 hinj ha hb he ht halt p A hp hA hAs =>
-    exact inv_shrunk hE hinv hv ⟨hodd, h3, hC, hC0, hinj, ha, hb, he, ht, halt⟩ A hA hAs
+    exact inv_shrunk hinv hv ⟨hodd, h3, hC, hC0, hinj, ha, hb, he, ht, halt⟩ A hA hAs
   | expand hv hB hBI hz q W hq hWB hWs m π ps pt hπ hπinj hπ0 hps hpt hpe hptt hpalt hend =>
     exact inv_expanded hE hinv hv
       ⟨hB, hBI, hz, hq, hWB, hWs, hπ, hπinj, hπ0, hps, hpt, hpe, hptt, hpalt, hend⟩
   | adjust hv _ _ _ _ => exact inv_adjusted hE hinv hv
-  | reroot hv r' hr' hx X hX hrX => exact inv_reroot hE hinv hr' hX hrX
+  | reroot hv r' hr' hx X hX hrX => exact inv_reroot hinv hr' hX hrX
 
 end Blossom
 
