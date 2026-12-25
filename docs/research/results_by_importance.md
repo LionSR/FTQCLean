@@ -127,8 +127,9 @@ and none of this has been refereed.
    `L ≥ 6`, with failure `L³ (K p)^(((L/3 - 2)/6)^(log₆ 3))` for X errors; the topological-order
    conditions (`RGDecoder.Cubic.tqo_one`, `RGDecoder.Cubic.tqo_two`), which the source only cites,
    are proved by a polynomial version of the broom argument; the cubic code is the source's main
-   application, so this is its threshold theorem with the larger exponent. Not proved there: Z errors
-   (the mirror image), the number of encoded qubits.
+   application, so this is its threshold theorem with the larger exponent;
+   `RGDecoder.Cubic.cubic_memory_prob_fail_le`: arbitrary Pauli errors, X and Z decoded separately,
+   failure at most twice that bound. Not proved there: the number of encoded qubits.
    Not proved: the exact exponent; the source assumes `Lt ≤ L/2`, here
    `3 Lt ≤ L`; windowed decoding for longer memories; noise is per space-time site.
 
