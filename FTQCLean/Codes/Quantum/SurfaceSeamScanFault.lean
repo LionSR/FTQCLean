@@ -82,7 +82,7 @@ theorem reread_transport (s : Rows m) (P : Pauli (Data m)) :
   · subst y
     have lin : syndrome (x + P.x) = syndrome x + syndrome P.x :=
       funext fun _ => dotProduct_add ..
-    simp only [ite_true,lin,F2.vec_add_eq_iff]
+    simp only [ite_true,lin,Time.xor_iff]
     ring
   · simp [copy]
 

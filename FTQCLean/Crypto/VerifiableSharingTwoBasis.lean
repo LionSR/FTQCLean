@@ -408,12 +408,16 @@ theorem sum_addChar_dotProduct {ψ : AddChar F ℂ} (hψ : ψ ≠ 1) (u : ι →
 noncomputable def fourierMat (ψ : AddChar F ℂ) : Matrix (ι → F) (ι → F) ℂ :=
   fun y x => BellPair.amp (ι → F) * ψ (y ⬝ᵥ x)
 
+omit [Fintype F] [DecidableEq F] in
+theorem star_addChar [Finite F] (ψ : AddChar F ℂ) (t : F) : star (ψ t) = ψ (-t) :=
+  (AddChar.map_neg_eq_conj ψ t).symm
+
 /-- The quantum Fourier transform is unitary. -/
 theorem fourierMat_mul_conjTranspose {ψ : AddChar F ℂ} (hψ : ψ ≠ 1) :
     fourierMat (ι := ι) ψ * (fourierMat ψ)ᴴ = 1 := by
   ext y y'
   simp only [Matrix.mul_apply, conjTranspose_apply, fourierMat, star_mul', BellPair.star_amp,
-    GenPauli.star_addChar]
+    star_addChar]
   have h : ∀ x : ι → F, BellPair.amp (ι → F) * ψ (y ⬝ᵥ x) *
       (BellPair.amp (ι → F) * ψ (-(y' ⬝ᵥ x))) =
       BellPair.amp (ι → F) * BellPair.amp (ι → F) * ψ ((y - y') ⬝ᵥ x) := fun x => by
@@ -429,7 +433,7 @@ theorem conjTranspose_fourierMat_mul {ψ : AddChar F ℂ} (hψ : ψ ≠ 1) :
     (fourierMat (ι := ι) ψ)ᴴ * fourierMat ψ = 1 := by
   ext x x'
   simp only [Matrix.mul_apply, conjTranspose_apply, fourierMat, star_mul', BellPair.star_amp,
-    GenPauli.star_addChar]
+    star_addChar]
   have h : ∀ y : ι → F, BellPair.amp (ι → F) * ψ (-(y ⬝ᵥ x)) *
       (BellPair.amp (ι → F) * ψ (y ⬝ᵥ x')) =
       BellPair.amp (ι → F) * BellPair.amp (ι → F) * ψ ((x' - x) ⬝ᵥ y) := fun y => by

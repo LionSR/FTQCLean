@@ -155,7 +155,7 @@ theorem magicTest_eq (χ : AddChar F ℂ) (γ : F) :
   rw [magicTest, Matrix.smul_apply, Matrix.smul_apply, Matrix.sum_apply]
   congr 1
   simp only [magicStab, of_apply, vecMulVec_apply, Pi.star_apply, cczMagic,
-    GenPauli.star_addChar]
+    VQSS.star_addChar]
   have h : ∀ d : Fin 3 → F, (s' = s + d) ↔ (d = s' - s) := fun d => by
     constructor
     · rintro rfl
@@ -170,7 +170,7 @@ omit [DecidableEq F] in
 /-- The magic state has squared norm `|F|³`. -/
 theorem star_cczMagic_dotProduct (χ : AddChar F ℂ) (γ : F) :
     star (cczMagic χ γ) ⬝ᵥ cczMagic χ γ = (Fintype.card F : ℂ) ^ 3 := by
-  simp only [dotProduct, Pi.star_apply, cczMagic, GenPauli.star_addChar, ← AddChar.map_add_eq_mul,
+  simp only [dotProduct, Pi.star_apply, cczMagic, VQSS.star_addChar, ← AddChar.map_add_eq_mul,
     neg_add_cancel, AddChar.map_zero_eq_one, sum_const, card_univ, card_fin_three_fun,
     nsmul_eq_mul, mul_one]
   push_cast
