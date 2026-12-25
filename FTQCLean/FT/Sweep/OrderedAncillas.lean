@@ -245,12 +245,13 @@ noncomputable def mediumHamiltonian [NeZero L] {g : Slot L → Slot L → ℝ}
 
 /-! ### The evolution -/
 
+variable {D : Type} [Fintype D] [DecidableEq D]
+
 /-- `X` at the data qubits in `S`. -/
-noncomputable def flipSet (S : Finset (Toric.Edge L)) :
-    Matrix (Toric.Edge L → F2) (Toric.Edge L → F2) ℂ :=
+noncomputable def flipSet (S : Finset D) : Matrix (D → F2) (D → F2) ℂ :=
   Pauli.toMatrix (Pauli.ofX (∑ e ∈ S, Pi.single e 1))
 
-theorem flipSet_mul_self (S : Finset (Toric.Edge L)) : flipSet S * flipSet S = 1 := by
+theorem flipSet_mul_self (S : Finset D) : flipSet S * flipSet S = 1 := by
   rw [flipSet, ← map_mul, ← GenPauli.ofX_add, F2.vec_add_self, GenPauli.ofX_zero, map_one]
 
 theorem signFace_mul_prepK (u : Toric.Site L) : signFace u * prepK L = prepK L := by
@@ -301,15 +302,15 @@ theorem flipData_mul_prepK (e : Toric.Edge L) :
 
 /-- The evolution on data qubits and environment: `∏ e ∈ S, X_e`, up to a phase, if the environment
 is in `|1⟩`. -/
-noncomputable def controlledFlip (S : Finset (Toric.Edge L)) :
-    Matrix ((Toric.Edge L → F2) × Bool) ((Toric.Edge L → F2) × Bool) ℂ :=
+noncomputable def controlledFlip (S : Finset D) :
+    Matrix ((D → F2) × Bool) ((D → F2) × Bool) ℂ :=
   1 ⊗ₖ coproj + ((-Complex.I) ^ #S • flipSet S) ⊗ₖ proj
 
-theorem flipSet_mul (S : Finset (Toric.Edge L)) {e : Toric.Edge L} (he : e ∉ S) :
+theorem flipSet_mul (S : Finset D) {e : D} (he : e ∉ S) :
     flipSet {e} * flipSet S = flipSet (insert e S) := by
   rw [flipSet, flipSet, ← map_mul, ← GenPauli.ofX_add, flipSet, sum_insert he, sum_singleton]
 
-theorem commute_flipSet (S S' : Finset (Toric.Edge L)) : Commute (flipSet S) (flipSet S') := by
+theorem commute_flipSet (S S' : Finset D) : Commute (flipSet S) (flipSet S') := by
   change _ * _ = _ * _
   rw [flipSet, flipSet, ← map_mul, ← map_mul, ← GenPauli.ofX_add, ← GenPauli.ofX_add, add_comm]
 
@@ -325,7 +326,7 @@ theorem proj_mul_coproj : proj * coproj = 0 := by
 theorem coproj_mul_coproj : coproj * coproj = coproj := by
   ext i j; cases i <;> cases j <;> simp [coproj]
 
-theorem controlledFlip_mul (S : Finset (Toric.Edge L)) {e : Toric.Edge L} (he : e ∉ S) :
+theorem controlledFlip_mul (S : Finset D) {e : D} (he : e ∉ S) :
     controlledFlip {e} * controlledFlip S = controlledFlip (insert e S) := by
   unfold controlledFlip
   rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, ← mul_kronecker_mul, ← mul_kronecker_mul,
@@ -334,13 +335,13 @@ theorem controlledFlip_mul (S : Finset (Toric.Edge L)) {e : Toric.Edge L} (he : 
     smul_mul_smul_comm, flipSet_mul S he, card_insert_of_notMem he, card_singleton, pow_one,
     pow_succ']
 
-theorem stepExp_flipSet (S : Finset (Toric.Edge L)) :
+theorem stepExp_flipSet (S : Finset D) :
     stepExp (∑ e ∈ S, ((Real.pi / 2 : ℝ) : ℂ) • (flipSet {e} ⊗ₖ proj)) 1 = controlledFlip S := by
-  have h1 : ∀ e : Toric.Edge L,
+  have h1 : ∀ e : D,
       stepExp (((Real.pi / 2 : ℝ) : ℂ) • (flipSet {e} ⊗ₖ proj)) 1 = controlledFlip {e} := by
     intro e
     rw [stepExp_half_pi (Q := 1 ⊗ₖ proj)]
-    · have h2 : (1 : Matrix ((Toric.Edge L → F2) × Bool) ((Toric.Edge L → F2) × Bool) ℂ) =
+    · have h2 : (1 : Matrix ((D → F2) × Bool) ((D → F2) × Bool) ℂ) =
           1 ⊗ₖ coproj + 1 ⊗ₖ proj := by
         rw [← kronecker_add, coproj_add_proj, one_kronecker_one]
       rw [controlledFlip, card_singleton, pow_one, smul_kronecker, h2, add_sub_cancel_right,
@@ -354,7 +355,7 @@ theorem stepExp_flipSet (S : Finset (Toric.Edge L)) :
       one_smul, flipSet, sum_empty, GenPauli.ofX_zero, map_one, ← kronecker_add, coproj_add_proj,
       one_kronecker_one]
   | insert e S he ih =>
-    let _ : NormedAlgebra ℚ (Matrix ((Toric.Edge L → F2) × Bool) ((Toric.Edge L → F2) × Bool) ℂ) :=
+    let _ : NormedAlgebra ℚ (Matrix ((D → F2) × Bool) ((D → F2) × Bool) ℂ) :=
       NormedAlgebra.restrictScalars ℚ ℂ _
     have hc : Commute (((Real.pi / 2 : ℝ) : ℂ) • (flipSet {e} ⊗ₖ proj))
         (∑ e ∈ S, ((Real.pi / 2 : ℝ) : ℂ) • (flipSet {e} ⊗ₖ proj)) :=

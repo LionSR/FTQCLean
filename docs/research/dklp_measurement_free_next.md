@@ -1,7 +1,58 @@
-# After the measurement-free 4D memory: what to prove next
+# The measurement-free 4D memory: summary, and the plan it came from
+
+## Summary of the results
+
+**The result.** A fixed circuit of preparations, CNOT, Hadamard and `CCZ` gates keeps the 6 logical qubits of the 4D toric code on `(ℤ/L)⁴`. It has no measurement, no classical computation and no decoder: Toom's rule is run by the gates. It has a threshold for stochastic Pauli noise, for arbitrary operators on random locations, for Hamiltonian noise with one environment that is
+never renewed, and for interactions between distant qubits. For power laws the condition `α > 4` is sharp for this scheme. All theorems below are in Lean, in `FTQCLean/FT/SweepRule/Unitary/`, with the standard axioms only.
+
+**Common hypotheses.** `L ≥ 8`. A round has two half rounds (one for each sector) of 11 steps, with new ancillas in each. Noise acts after every step of `T` rounds; then `L + 1` rounds without faults follow. The data are encoded perfectly at the start. The error is the trace distance of data and a reference system `R` to the state before the circuit.
+
+**Constants.** `N = 352 T L⁴` is the number of locations.
+
+    p₀ = linkedRate = e^(−477) / 45056 ≈ 10^(−212),     n(L) = ⌊⌊L/4⌋ / 3232768⌋ + 1,     B(p) = linkedBound T L p = exp(N (p/p₀)^n(L)) − 1.
+
+### Thresholds
+
+| Theorem (file) | Noise | Condition | Bound |
+|---|---|---|---|
+| `frame_threshold` (`Threshold`), `circuit_threshold` (`Circuit`) | Local stochastic faults with rate `p`, all Pauli errors on them. The first is for Pauli frames, the second for state vectors | `p ≤ r⁷`, `causes · r ≤ θ` | Probability of a fault set that is not corrected: at most `S(r)`, see below |
+| `decouples_threshold` (`Environment`) | The same fault sets; any operators on the faulty qubits and an environment | the same | The same, for "the data do not decouple from the environment" |
+| `memory_threshold` (`Mixture`) | The same fault sets; an adversary with isometries on the faulty qubits and the environment, who can read discarded ancillas in the standard basis | the same | Trace distance at most `S(r)` |
+| `harmless_threshold`, `memory_threshold_linked` (`Linked`) | As `circuit_threshold` and `memory_threshold` | `p ≤ p₀` | `B(p)` |
+| `hamiltonian_threshold` (`Hamiltonian`) | Any Hamiltonian of one environment, and a coupling of norm at most `η` at every location; product initial state | `η ≤ p₀`, `T > 0` | `3 B(η)` |
+| `hamiltonian_threshold_correlated` (`Correlated`) | The same, with data, environment and reference in any pure state with encoded data | the same | `4 B(η)` |
+| `many_body_threshold` (`LongRange`) | Terms on any sets of at most `m` qubits; initial state as in the line above | for each qubit and at each time `∑_{S ∋ q} ‖H_S‖ ≤ ρ^m`, `ρ ≤ p₀`, `m > 0` | `4 B(ρ)` |
+| `long_range_threshold` (`LongRange`) | All pairs of qubits. The noise model and condition (5) of Aharonov, Kitaev, Preskill, quant-ph/0510231 | for each qubit and at each time `∑_{q'} ‖H_{q q'}‖ ≤ η ≤ p₀²` | `4 B(√η)` |
+| `power_law_threshold` (`LongRange`) | Pairs with `‖H_{q q'}‖ ≤ λ (1 + d(q, q'))^(−α)` | `α > 4`, `η = 1024 λ ∑_{r ≥ 0} (r + 1)^(3 − α) ≤ p₀²` | `4 B(√η)` |
+
+`S(r) = 2 (T + 1) L⁴ (causes · r / θ)^(⌊L/4⌋ / 57728)`, with `causes = 1368576` and `θ = Dim.thresholdRate 4 ≈ 10^(−207 000)`. So `p` has to be below about `10^(−1.45 · 10⁶)`. This bound has a better exponent than `B` and a far worse threshold.
+
+### The converse
+
+`power_law_no_threshold` (`LongRangeFailure`): for every `α ≤ 4` and `λ > 0` there is an `L₀` such that for all `L ≥ L₀` some couplings with `‖H_{q q'}‖ ≤ λ (1 + d)^(−α)` and one environment qubit give the same output for two orthogonal encoded states, for every `T > 0`. One of the two has an error of at least `1/2`. The couplings are the worst case, chosen for the code,
+and act after the first step only. It is a statement on this scheme, not on all schemes. For the surface code and stochastic errors of pairs with probability `A p / r²`, Fowler and Martinis, arXiv:1401.2466, have a counting argument, "a provable lack of a threshold error rate" in their words.
+
+### Limits
+
+- **The constants have no practical meaning.** In `B` the exponent `n(L)` is 1 for `L < 12 931 072`, so a larger `L` helps only from there on.
+- **It is a memory.** Logical gates: only a proof on paper (refereed) that Toom's rule tolerates transversal CNOT and a Hadamard gate by duality, for stochastic noise (`dklp_logical_gates_theorem_a.md`).
+- **Ends.** The encoded state is given perfectly, and the last `L + 1` rounds have no faults. They play the part of an ideal decoder.
+- **Discarded ancillas** are removed cleanly in the theorems with Hamiltonians: the environment neither acts on them nor reads them afterwards.
+- **Steps are instantaneous**, with the noise between them, and the circuit is clocked. The environment has a finite dimension, and the couplings are bounded and continuous in time.
+- **Four dimensions.** In fewer dimensions of real space the gates are not local.
+
+### What is new, and sources
+
+The idea of the circuit is from Dennis, Kitaev, Landahl, Preskill, quant-ph/0110143, Section X, and the kind of circuit from arXiv:2408.09524. The long-range noise model and the bound for its fault paths are from Aharonov, Kitaev, Preskill, who prove a threshold for computation with concatenated codes; `long_range_threshold` is their model for another scheme, not the answer to an open
+question. Measurement-free schemes under noise defined by a bound on fault paths exist in two dimensions with concatenated codes (Dünnweber, Styliaris, Trivedi, arXiv:2601.20818). For details see `dklp_nonmarkovian_prior_art.md` and the reports `referee_dklp_*.md`. The referee's verdict on `power_law_no_threshold` is *correct and sharp* (third addendum in `referee_dklp_hamiltonian.md`).
+
+---
+
+# The plan (written before the proofs)
 
 **Status, 2026-12-25.** A proposal, written in 30 minutes. The section "The lemma in full" was refereed (`referee_dklp_nonmarkovian.md`: correct). **Part A is in Lean:** Lemma 1 and Corollary 2 in
-`FT/LinkedWalk.lean`, and Lemmas 3 and 4, Proposition 5, the expansion and the better stochastic threshold in `SweepRule/Unitary/Linked.lean`. Part B, the Hamiltonian version, is not.
+`FT/LinkedWalk.lean`, and Lemmas 3 and 4, Proposition 5, the expansion and the better stochastic threshold in `SweepRule/Unitary/Linked.lean`. **Part B is in Lean:** `hamiltonian_threshold` in
+`SweepRule/Unitary/Hamiltonian.lean`, with `Periods.lean`. It is the statement of target 1 with the restrictions of Section 6 of that part: the environment does not touch discarded ancillas and starts in a product state. The second restriction is removed in `hamiltonian_threshold_correlated` (`Correlated.lean`), with `4` in place of `3`. The text below is the plan as it was written before.
 
 ## Ranking
 

@@ -85,7 +85,8 @@ theorem plusState_unit : star plusState ⬝ᵥ plusState = 1 := by
     Complex.conj_ofReal, ← Complex.ofReal_mul, ← Complex.ofReal_add, h]
   norm_num
 
-theorem controlledFlip_empty : controlledFlip (L := L) ∅ = 1 := by
+theorem controlledFlip_empty {D : Type} [Fintype D] [DecidableEq D] :
+    controlledFlip (∅ : Finset D) = 1 := by
   rw [← stepExp_flipSet, sum_empty, stepExp, smul_zero, NormedSpace.exp_zero]
 
 /-- A round without noise. -/
@@ -118,6 +119,38 @@ theorem exists_periodMemory_eq {U : ℕ → Matrix (Bits L × Bool) (Bits L × B
         rw [controlledFlip_empty, Matrix.mul_one, h0]), controlledFlip_empty, Matrix.mul_one,
         ← mul_kronecker_mul, Matrix.one_mul]
 
+/-- A circuit `A` after a flip that is controlled by the environment: the state of the data has two
+terms, no flip and flip. -/
+theorem sum_controlledFlip {D N : Type} [Fintype D] [DecidableEq D] (S : Finset D)
+    (A : Matrix (N → F2) (D → F2) ℂ) (ψ : (D → F2) → ℂ) :
+    ∑ i, vecMulVec (fun x => ((onSystem Bool A * controlledFlip S) *ᵥ withBath ψ plusState) (x, i))
+      (star fun x => ((onSystem Bool A * controlledFlip S) *ᵥ withBath ψ plusState) (x, i)) =
+      (2 : ℂ)⁻¹ • (vecMulVec (A *ᵥ ψ) (star (A *ᵥ ψ)) +
+        vecMulVec (A *ᵥ flipSet S *ᵥ ψ) (star (A *ᵥ flipSet S *ᵥ ψ))) := by
+  have hs : (((√2)⁻¹ : ℝ) : ℂ) * (((√2)⁻¹ : ℝ) : ℂ) = (2 : ℂ)⁻¹ := by
+    rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt (by norm_num)]; norm_num
+  have hc : (-Complex.I) ^ #S * star ((-Complex.I) ^ #S) = 1 := by
+    rw [star_pow, ← mul_pow]; simp
+  have h1 : ∀ x i, ((onSystem Bool A * controlledFlip S) *ᵥ withBath ψ plusState) (x, i) =
+      (A *ᵥ ψ) x * (coproj *ᵥ plusState) i +
+        (-Complex.I) ^ #S * (A *ᵥ flipSet S *ᵥ ψ) x * (proj *ᵥ plusState) i := by
+    intro x i
+    rw [controlledFlip, Matrix.mul_add, ← mul_kronecker_mul, ← mul_kronecker_mul,
+      Matrix.one_mul, Matrix.one_mul, Matrix.mul_one, add_mulVec, Pi.add_apply,
+      kronecker_mulVec_withBath, kronecker_mulVec_withBath, Matrix.mul_smul, smul_mulVec,
+      ← mulVec_mulVec]
+    rfl
+  ext x y
+  simp only [Fintype.sum_bool, Matrix.add_apply, vecMulVec_apply, Pi.star_apply, h1,
+    Matrix.smul_apply, smul_eq_mul, mulVec_diagonal, coproj, proj, plusState]
+  simp only [ite_true, Bool.false_eq_true, ite_false, zero_mul, one_mul, mul_zero, zero_add,
+    add_zero, star_mul', Complex.star_def, Complex.conj_ofReal]
+  rw [Complex.star_def] at hc
+  linear_combination ((A *ᵥ ψ) x * (starRingEnd ℂ) ((A *ᵥ ψ) y)) * hs +
+    ((A *ᵥ flipSet S *ᵥ ψ) x * (starRingEnd ℂ) ((A *ᵥ flipSet S *ᵥ ψ) y) *
+      (((√2)⁻¹ : ℝ) : ℂ) * (((√2)⁻¹ : ℝ) : ℂ)) * hc +
+    ((A *ᵥ flipSet S *ᵥ ψ) x * (starRingEnd ℂ) ((A *ᵥ flipSet S *ᵥ ψ) y)) * hs
+
 /-- The two terms of the state: no flip and flip. -/
 theorem recordState_eq {U : Fin T → ℕ → Matrix (Bits L × Bool) (Bits L × Bool) ℂ}
     {D : Fin T → Matrix ((Toric.Edge L → F2) × Bool) ((Toric.Edge L → F2) × Bool) ℂ}
@@ -127,29 +160,8 @@ theorem recordState_eq {U : Fin T → ℕ → Matrix (Bits L × Bool) (Bits L ×
     (ψ : (Toric.Edge L → F2) → ℂ) :
     recordState U D rs ψ plusState = (2 : ℂ)⁻¹ • (vecMulVec (A *ᵥ ψ) (star (A *ᵥ ψ)) +
       vecMulVec (A *ᵥ flipSet S *ᵥ ψ) (star (A *ᵥ flipSet S *ᵥ ψ))) := by
-  have hs : (((√2)⁻¹ : ℝ) : ℂ) * (((√2)⁻¹ : ℝ) : ℂ) = (2 : ℂ)⁻¹ := by
-    rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt (by norm_num)]; norm_num
-  have hc : (-Complex.I) ^ #S * star ((-Complex.I) ^ #S) = 1 := by
-    rw [star_pow, ← mul_pow]; simp
-  have h1 : ∀ x i, (periodMemory U D rs *ᵥ withBath ψ plusState) (x, i) =
-      (A *ᵥ ψ) x * (coproj *ᵥ plusState) i +
-        (-Complex.I) ^ #S * (A *ᵥ flipSet S *ᵥ ψ) x * (proj *ᵥ plusState) i := by
-    intro x i
-    rw [h, controlledFlip, Matrix.mul_add, ← mul_kronecker_mul, ← mul_kronecker_mul,
-      Matrix.one_mul, Matrix.one_mul, Matrix.mul_one, add_mulVec, Pi.add_apply,
-      kronecker_mulVec_withBath, kronecker_mulVec_withBath, Matrix.mul_smul, smul_mulVec,
-      ← mulVec_mulVec]
-    rfl
-  ext x y
-  simp only [recordState, Fintype.sum_bool, Matrix.add_apply, vecMulVec_apply, Pi.star_apply, h1,
-    Matrix.smul_apply, smul_eq_mul, mulVec_diagonal, coproj, proj, plusState]
-  simp only [ite_true, Bool.false_eq_true, ite_false, zero_mul, one_mul, mul_zero, zero_add,
-    add_zero, star_mul', Complex.star_def, Complex.conj_ofReal]
-  rw [Complex.star_def] at hc
-  linear_combination ((A *ᵥ ψ) x * (starRingEnd ℂ) ((A *ᵥ ψ) y)) * hs +
-    ((A *ᵥ flipSet S *ᵥ ψ) x * (starRingEnd ℂ) ((A *ᵥ flipSet S *ᵥ ψ) y) *
-      (((√2)⁻¹ : ℝ) : ℂ) * (((√2)⁻¹ : ℝ) : ℂ)) * hc +
-    ((A *ᵥ flipSet S *ᵥ ψ) x * (starRingEnd ℂ) ((A *ᵥ flipSet S *ᵥ ψ) y)) * hs
+  rw [recordState, h]
+  exact sum_controlledFlip S A ψ
 
 /-- **The records and the data do not distinguish `ψ` and `X̄ψ`.** -/
 theorem recordState_flip {U : Fin T → ℕ → Matrix (Bits L × Bool) (Bits L × Bool) ℂ}

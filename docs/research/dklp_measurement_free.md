@@ -5,7 +5,8 @@ changed after that:** late faults are charged to the next round, and the sectors
 Lemma 1 are proved in Lean, and with them the theorem for the state vector of the circuit: `SweepRule.Unitary.circuit_threshold`
 (`FTQCLean/FT/SweepRule/Unitary/`), with cruder constants (Section 7).
 Arbitrary operators on the faulty locations and an environment are done as well: `SweepRule.Unitary.decouples_threshold`, and as a
-bound on the trace distance `SweepRule.Unitary.memory_threshold` (Section 9).
+bound on the trace distance `SweepRule.Unitary.memory_threshold` (Section 9). **Coherent noise and Hamiltonian couplings to one environment** are done in
+`SweepRule.Unitary.hamiltonian_threshold`, with a different proof: see `dklp_measurement_free_next.md`.
 
 **The question.** Dennis, Kitaev, Landahl, Preskill (DKLP), quant-ph/0110143, Section X: "Because the procedure is local we
 can dispense with measurement without degrading its performance very much — measurements followed by quantum gates
@@ -149,7 +150,7 @@ is not needed, because the circuit has a clock.
 ## 5. What this does not cover
 
 - **Noise that is not Pauli.** Section 4 is for Pauli errors. Arbitrary operators on the faulty locations follow by linearity (Section 9, in Lean).
-  Coherent noise without a probability on fault paths needs a sum over fault paths in amplitude, as in Statements 20–22 of `local_decoders.md`. Not done.
+  Coherent noise without a probability on fault paths needs a sum over fault paths in amplitude: `hamiltonian_threshold`, see `dklp_measurement_free_next.md`.
 - **Faulty last rounds.** The `L + 1` last rounds have no faults, similar to `threshold_both`. The encoded state at the start is perfect.
 - **Ancilla refresh.** Fresh ancillas in every round are essential, and their preparation is a location with noise.
 - **DKLP's rule with coins,** which DKLP implement by "a Toffoli gate, where one of the control qubits is a member of a Bell pair".
@@ -264,10 +265,10 @@ Not in Lean: coherent action on ancillas after they are discarded, and the const
 | Aharonov, Ben-Or, quant-ph/9906129, Section 2.10: random fault path, then an adversary with "a general operator on the environment and the set of qubits in the fault path at that time step", environment not renewed | Yes, for this circuit. Their bound has a constant `c`: `c η^k` for `k ≥ 1` faults is at most `(c η)^k` if `c ≥ 1`, so the rate is `c η` |
 | Aliferis, Gottesman, Preskill, quant-ph/0504218: "(adversarial) independent stochastic noise", also with a shared bath (their remark in Section 11) | Yes |
 | Channels `(1 − p) id + p N` after every location, for example depolarizing noise and dephasing | Yes |
-| Aharonov, Ben-Or, Sections 2.8 and 8: channels at distance `≤ η` from the identity | **No.** Includes small systematic rotations and amplitude damping, which is not of the form `(1 − p) id + p N` with a channel `N` |
-| Aliferis, Gottesman, Preskill, Section 11, "local noise": the sum of the fault paths with faults at `r` given locations has norm `≤ η^r` (Hamiltonian coupling to a bath) | **No.** Different fault paths interfere, and there is no probability on them |
+| Aharonov, Ben-Or, Sections 2.8 and 8: channels at distance `≤ η` from the identity | **No.** Includes small systematic rotations and amplitude damping, which is not of the form `(1 − p) id + p N` with a channel `N`. Rotations are covered by `hamiltonian_threshold`; general channels near the identity are not stated |
+| Aliferis, Gottesman, Preskill, Section 11, "local noise": the sum of the fault paths with faults at `r` given locations has norm `≤ η^r` (Hamiltonian coupling to a bath) | **No.** Different fault paths interfere, and there is no probability on them. Done later in `hamiltonian_threshold`, for Hamiltonian couplings |
 
 The missing models need the amplitude of the bad fault paths to be small. The bad sets are closed under supersets (`Compat` is monotone in `Φ`), but the bound on their probability is a union bound over events of the
-cellular automaton, and it would have to be turned into an expansion with signed weights. This is a separate and larger step, not estimated here.
+cellular automaton, and it would have to be turned into an expansion with signed weights. This was done afterwards in another way, see `dklp_measurement_free_next.md`.
 
 As before: the encoded state at the start is perfect, the last `L + 1` rounds have no faults, and the discarded ancillas do not come back into the circuit.
