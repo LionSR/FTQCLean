@@ -123,3 +123,30 @@ Setting: the isolated pattern, `n = 6`, trivial start (`lake_finite_v_turn/gaps.
 `(q + 1) v` plus the neighbour's own far reading at emission. A wrong decision needs that value to
 exceed the anyon's far reading. Bounding this needs the far readings along the pattern's phase
 structure, which is cubic-barrier's induction.
+
+## The turn after a merge (configuration from cubic-barrier)
+
+**The merge (phase `k - 1 → k`).**
+- The inner pairs of a level-`k` group annihilate at `a_k`.
+- The turning ends are `x = hi_{5g+4}` and `y = lo_{5(g+1)}`, across the old outer gap.
+- During phase `k - 1` both receded from each other, legitimately. Their ghosts (the annihilation
+  points) lie on their **far** sides.
+- So after `a_k` both keep receding towards the ghosts until the ghosts become invisible. A ghost
+  at distance `d` from `x` is invisible to `x`'s ray once `t > a_k + d / v` (clear back-cone,
+  `LakeFin.Mp_eq_zero_or_lt`).
+
+**What is now proved** (`FiniteVTurn.lean`):
+- `moveRF_of_noLeak`: once `x`'s far side is clear within `K > D + Q`, `x` moves towards `y` unless
+  its ray leaks through `y`. This holds whatever `y` does.
+- `dvd_of_leak_receding`: while `y` recedes at unit speed, a leak needs `v + 1 ∣ D`.
+- `not_dvd_both`: under mutual recession `D` grows by `2` per step, so two consecutive steps cannot
+  both leak when `v ≥ 2`.
+
+**Plan for the turn.**
+- Let `t₁` be the first step after both ghosts are invisible to the respective ends, with clear far
+  sides.
+- At `t₁` or `t₁ + 1` neither end leaks, so both move towards each other.
+- From then on, a leak needs a recession inside the lookback window `Q ≈ D / (v - 1)`. The only such
+  recessions are the ones before the turn.
+- This is the remaining step. It bounds how long the pre-turn recessions stay visible as leaks. It
+  is where the ping-pong analysis of the first section applies, and where `v ≥ v₀` enters.
