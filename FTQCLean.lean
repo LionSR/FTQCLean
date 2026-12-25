@@ -1909,6 +1909,7 @@ import FTQCLean.FT.FrameSquaringMatrix
 import FTQCLean.FT.FrameSquaringTwirl
 import FTQCLean.FT.FrameSquaringCircuit
 import FTQCLean.FT.FrameSquaringThreshold
+import FTQCLean.FT.FrameSquaringMagic
 import FTQCLean.FT.Sweep.BoxHierarchyNonAdj
 import FTQCLean.FT.Sweep.DeclaredStep
 import FTQCLean.FT.Assumptions.DiagonalCircuitMem

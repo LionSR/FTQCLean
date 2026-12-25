@@ -127,4 +127,8 @@ other, so no `PairPhases` corollary is derived.
   * `sum_weight_superset_le`: rate `(9/2) ε²` per location (two qubits per location).
   * `frame_tower_threshold`: `ε < √(2 p_th / 9) ≈ 8.2 · 10⁻⁴` is below threshold, against about
     `9.5 · 10⁻⁸` for the coherent tower without frames.
-* Not in Lean: noise on qubits outside locations, magic-state towers, software frame tracking.
+* `FTQCLean/FT/FrameSquaringMagic.lean`: Clifford + magic states injected inside the tower
+  (`MInj`). `frame_inj_statDist_le` is `MInj.inj_statDist_le` with `p = (9/2) ε²`. The raw magic
+  states are ideal, and their encoders carry the same framed noise.
+* Not in Lean: noise on qubits outside locations, distillation inside the tower, software frame
+  tracking.

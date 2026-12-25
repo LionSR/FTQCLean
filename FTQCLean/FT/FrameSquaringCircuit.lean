@@ -258,11 +258,16 @@ noncomputable def physStep (N : D.L → Matrix ((D.Q → F2) × B) ((D.Q → F2)
   ((2 : ℂ) ^ Fintype.card D.Q * 2 ^ Fintype.card D.Q)⁻¹ • ∑ F : (D.Q → F2) × (D.Q → F2),
     frameConj D F (N x.1) * (locK D x m ⊗ₖ 1) * Y * star (frameConj D F (N x.1) * (locK D x m ⊗ₖ 1))
 
+/-- The unnormalized state of the branch `m` of the physical circuit, started in `ρ ⊗ ψ`. -/
+noncomputable def physRhoI (N : D.L → Matrix ((D.Q → F2) × B) ((D.Q → F2) × B) ℂ)
+    (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ) (ψ : B → ℂ) (m : D.L → Bool) :
+    Matrix ((D.Q → F2) × B) ((D.Q → F2) × B) ℂ :=
+  D.prog.foldl (fun Y x => physStep D N x m Y) (ρ ⊗ₖ vecMulVec ψ (star ψ))
+
 /-- The unnormalized state of the branch `m` of the physical circuit, started in `|0…0⟩ ⊗ ψ`. -/
 noncomputable def physRho (N : D.L → Matrix ((D.Q → F2) × B) ((D.Q → F2) × B) ℂ) (ψ : B → ℂ)
     (m : D.L → Bool) : Matrix ((D.Q → F2) × B) ((D.Q → F2) × B) ℂ :=
-  D.prog.foldl (fun Y x => physStep D N x m Y)
-    (vecMulVec (Pi.single 0 1) (star (Pi.single 0 1)) ⊗ₖ vecMulVec ψ (star ψ))
+  physRhoI D N (vecMulVec (Pi.single 0 1) (star (Pi.single 0 1))) ψ m
 
 /-- **The outcome distribution of the physical circuit**: Born probabilities of the branches,
 grouped by their records and read out. -/
@@ -324,29 +329,37 @@ theorem foldl_prog {M : Type} (g : M → D.L × Op D.Q → M) (X : M) :
   exact foldl_congr_mem (fun x hx Y => by rw [opOf_eq D hx]) X
 
 /-- **The physical branch is the mixture over Pauli histories.** -/
-theorem physRho_eq (N : D.L → Matrix ((D.Q → F2) × B) ((D.Q → F2) × B) ℂ) (ψ : B → ℂ)
-    (m : D.L → Bool) : physRho D N ψ m = ∑ E : D.L → (D.Q → F2) × (D.Q → F2),
+theorem physRhoI_eq (N : D.L → Matrix ((D.Q → F2) × B) ((D.Q → F2) × B) ℂ)
+    (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ) (ψ : B → ℂ) (m : D.L → Bool) :
+    physRhoI D N ρ ψ m = ∑ E : D.L → (D.Q → F2) × (D.Q → F2),
       (sysK D E m ⊗ₖ bathK D N E) *
-        (vecMulVec (Pi.single 0 1) (star (Pi.single 0 1)) ⊗ₖ vecMulVec ψ (star ψ)) *
+        (ρ ⊗ₖ vecMulVec ψ (star ψ)) *
         (sysK D E m ⊗ₖ bathK D N E)ᴴ := by
   let Φ : D.L → ((D.Q → F2) × (D.Q → F2)) →
       Matrix ((D.Q → F2) × B) ((D.Q → F2) × B) ℂ →+ Matrix ((D.Q → F2) × B) ((D.Q → F2) × B) ℂ :=
     fun l e => AddMonoidHom.mk' (fun Y => physA D N (l, opOf D l) m e * Y *
       (physA D N (l, opOf D l) m e)ᴴ) fun Y Y' => by simp [Matrix.mul_add, Matrix.add_mul]
-  simp only [physRho, physStep_eq]
+  simp only [physRhoI, physStep_eq]
   rw [foldl_prog]
   have h := foldl_sum_fun Φ (D.prog.map Prod.fst) D.nodup
-    (vecMulVec (Pi.single 0 1) (star (Pi.single 0 1)) ⊗ₖ vecMulVec ψ (star ψ))
+    (ρ ⊗ₖ vecMulVec ψ (star ψ))
   simp only [Φ, AddMonoidHom.mk'_apply] at h
   rw [h, filter_true_of_mem fun E _ y hy => absurd (D.complete y) hy]
   refine sum_congr rfl fun E _ => ?_
   have h1 := foldl_conj (fun l => physA D N (l, opOf D l) m (E l)) (D.prog.map Prod.fst) 1
-    (vecMulVec (Pi.single 0 1) (star (Pi.single 0 1)) ⊗ₖ vecMulVec ψ (star ψ))
+    (ρ ⊗ₖ vecMulVec ψ (star ψ))
   rw [Matrix.one_mul, conjTranspose_one, Matrix.mul_one] at h1
   rw [h1, ← one_kronecker_one]
   simp only [physA]
   rw [foldl_kronecker, sysK, bathK, foldl_prog D (fun M x => (sysPauli (E x.1).1 (E x.1).2 *
     locK D x m) * M), foldl_prog D (fun M x => coef (N x.1) (E x.1).1 (E x.1).2 * M)]
+
+theorem physRho_eq (N : D.L → Matrix ((D.Q → F2) × B) ((D.Q → F2) × B) ℂ) (ψ : B → ℂ)
+    (m : D.L → Bool) : physRho D N ψ m = ∑ E : D.L → (D.Q → F2) × (D.Q → F2),
+      (sysK D E m ⊗ₖ bathK D N E) *
+        (vecMulVec (Pi.single 0 1) (star (Pi.single 0 1)) ⊗ₖ vecMulVec ψ (star ψ)) *
+        (sysK D E m ⊗ₖ bathK D N E)ᴴ :=
+  physRhoI_eq D N _ ψ m
 
 theorem foldl_mul_zero {L' n : Type*} [Fintype n] (c : L' → Matrix n n ℂ) (P : List L') :
     P.foldl (fun M y => c y * M) 0 = 0 := by
