@@ -2036,5 +2036,6 @@ import FTQCLean.Quantum.Code.Qudit.QutritShort
 import FTQCLean.FT.SweepRule.Unitary.LongRangeFailure
 import FTQCLean.FT.Postselection.CheckFlaggedBound
 import FTQCLean.Quantum.Code.Qudit.QutritBridge
+import FTQCLean.FT.SweepRule.Unitary.CnotCircuit
 import FTQCLean.FT.SweepRule.Unitary.CnotFrame
 import FTQCLean.FT.Postselection.CheckFlaggedWitness
