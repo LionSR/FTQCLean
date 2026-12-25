@@ -341,7 +341,12 @@ and none of this has been refereed.
    relative to the accepted one is `≤ e(606q)²/(1 − e·606q)`. Next: the Z-flagged version
    (Chan et al. 2609.17706 Fig. 8; `cultivation_coherent_circuit.md` §11) numerically restores
    `q³` (all 218 surviving single faults and all 33 674 surviving pairs give no wrong component;
-   90 pairs need the finer T-expansion test); Lean under way. Not covered: a cultivation stage.
+   90 pairs need the finer T-expansion test). In Lean so far (722 lines): the transcription of
+   Fig. 8 cross-checked against the Crumble string and the figure; every single fault and every
+   pair of distinct faults is accepted by the finer test (`FlaggedCertificate.pair_ok`, 415 416
+   pairs in seven kernel chunks), the finer test is sound (`CheckFine`), and accepted fault sets
+   leave no wrong magic (`CheckFlagged.wrong_eq_zero_accept`). The `q³` theorem itself and a
+   three-fault witness are not yet proved. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
