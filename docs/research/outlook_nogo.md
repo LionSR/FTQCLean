@@ -222,6 +222,17 @@ were computed exactly by enumeration (weights up to 8). The best code found had 
 (`d²/n ≤ 0.9`, an `[[10,1,3]]` code); no code with `d ≥ 4` turned up in this range. This is far too
 small to say anything about asymptotics and is neither evidence for nor against the conjecture.
 
+### The class of Wang et al. (proved in Lean, with extra hypotheses)
+
+`WeightFour.sq_le_of_css_twoX_twoZ` (`FTQCLean/FT/NoGo/WeightFourSurface.lean`, standard axioms
+only). For a CSS code with `X` and `Z` checks of weight at most `4`, every qubit in exactly two `X`
+and two `Z` checks, and `k ≥ 1`: `d² ≤ 128 n + 384`. Four extra hypotheses are stated explicitly: a
+`Z` check meets an `X` check in at most two qubits; no pinched vertices of degree at least `3`; no
+`Z` check made of two disjoint `2`-cycles; the `X` checks are connected. The even overlaps of the
+checks are derived from commutation. Wang et al. prove the stronger `k d² = O(n)` for their whole
+class; this result bounds `d` only, but by an independent argument with an explicit constant, and it
+is the special case of a theorem that also allows `Z` checks of any degree subject to the link condition.
+
 ### Limits of A1
 
 For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi (2202.00119)
