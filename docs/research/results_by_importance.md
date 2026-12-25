@@ -158,14 +158,18 @@ and none of this has been refereed.
     smallest known code at distance 5 has 49 qubits.
 
 14. **The `T`-count of `CCZ` patterns: one direction of a conjecture of Mazumder.**
-    `TCount.Circuit.cycle_tCount_ge`, `TCount.Circuit.square_tCount_ge`,
-    `TCount.Circuit.triangle_tCount_ge`: Hadamard-free circuits for `CCZ` gates on blocks that form a
-    cycle need at least `2n + 2` `T` gates, so the sharing floor `2n + 1` is not attained
-    (arXiv:2610.01024v3, Conjecture 40, "only if" direction, for these patterns).
+    `TCount.Circuit.tCount_ge_of_not_liftable`: a test by linear algebra over `𝔽₂` (the quartic
+    lifting system); if it fails, every Hadamard-free circuit needs at least `2n + 3` `T` gates, two
+    above the floor. `TCount.Circuit.cycle_tCount_ge`, `TCount.Circuit.square_tCount_ge`,
+    `TCount.Circuit.triangle_tCount_ge`: `CCZ` gates on blocks that form a cycle fail the test, so the
+    sharing floor `2n + 1` is not attained (arXiv:2610.01024v3, Conjecture 40, "only if" direction,
+    for these patterns). `TCount.Circuit.triangle_tCount_eq_fifteen`: the triangle of Remark 41 has
+    `T`-count exactly 15, which the source reports from exact Reed–Muller decoding only.
     `TCount.Circuit.cczLayer_tCount_eq`: the exact `T`-count `6m + 1` of a layer of `m` disjoint
     `CCZ` gates (the source's theorem, formalized). Not proved: patterns in which every triangle is
-    fully crossed; the reduction of the general case to a shortest cycle; circuits with internal
-    Hadamard gates, measurement or catalysts.
+    fully crossed (Steiner triple systems, by computer only); the reduction of the general case to a
+    shortest cycle; the "if" direction; circuits with internal Hadamard gates, measurement or
+    catalysts.
 
 15. **The weight-4 conjecture, graph case.** `WeightFour.sq_le_of_graph`: stabilizer codes whose
     qubits are the edges of a connected graph of degree at most 4, under a link condition, have
