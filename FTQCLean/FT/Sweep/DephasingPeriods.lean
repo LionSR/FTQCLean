@@ -145,4 +145,48 @@ theorem zop_mul_mem_faultSpan {k : ℕ} {s s' : Slot L} (hs : stepOf s = k)
   have h2 : s'' ≠ s' := fun e => h'' (by simp [e])
   rw [Pi.add_apply, Pi.single_eq_of_ne h1, Pi.single_eq_of_ne h2, add_zero]
 
+/-- The Ising couplings and the kicks at the slots outside `F`, as interactions of pairs. -/
+noncomputable def isingTerm (φ : Slot L → ℝ) (J : Slot L → Slot L → ℝ) (F : Finset (Slot L))
+    (s s' : Slot L) (_ : ℝ) : Matrix (Bits L × Unit) (Bits L × Unit) ℂ :=
+  diagonal fun q => ((if s = s' then (if s ∈ F then 0 else φ s * zsign s q.1)
+    else J s s' * zsign s q.1 * zsign s' q.1 : ℝ) : ℂ)
+
+/-- The strengths of the pairs. -/
+noncomputable def isingBound (φ : Slot L → ℝ) (J : Slot L → Slot L → ℝ) (F : Finset (Slot L))
+    (s s' : Slot L) : ℝ :=
+  if s = s' then (if s ∈ F then 0 else |φ s|) else |J s s'|
+
+theorem isPairPeriod_ising (φ : Slot L → ℝ) (J : Slot L → Slot L → ℝ) (F : Finset (Slot L))
+    (k : ℕ) : IsPairPeriod (layerOp k) (stepSet L k) (fun _ => (0 : Matrix Unit Unit ℂ))
+      (isingTerm φ J F) (isingBound φ J F) where
+  isHermitian_bath _ := isHermitian_zero
+  continuous_bath := continuous_const
+  isHermitian_term _ _ _ _ _ := isHermitian_diagonal_real _
+  continuous_term _ _ _ _ := continuous_const
+  mem_term s hs s' hs' _ := by
+    have hk := (mem_filter.1 hs).2
+    have hk' := (mem_filter.1 hs').2
+    by_cases h : s = s'
+    · subst h
+      have e : isingTerm φ J F s s 0 = ((if s ∈ F then 0 else φ s : ℝ) : ℂ) • zop s := by
+        rw [isingTerm, zop, ← diagonal_smul]
+        congr 1
+        funext q
+        simp only [Pi.smul_apply, smul_eq_mul]
+        split_ifs <;> push_cast <;> ring
+      rw [show ({s, s} : Finset (Slot L)) = {s} by simp]
+      exact e ▸ Submodule.smul_mem _ _ (zop_mem_faultSpan hk)
+    · have e : isingTerm φ J F s s' 0 = ((J s s' : ℝ) : ℂ) • (zop s * zop s') := by
+        rw [isingTerm, zop, zop, diagonal_mul_diagonal, ← diagonal_smul]
+        congr 1
+        funext q
+        simp only [Pi.smul_apply, smul_eq_mul, h, ↓reduceIte]
+        push_cast
+        ring
+      exact e ▸ Submodule.smul_mem _ _ (zop_mul_mem_faultSpan hk hk')
+  norm_term_le s _ s' _ _ _ := by
+    unfold isingTerm isingBound
+    refine norm_diagonal_real_le (by split_ifs <;> simp [abs_nonneg]) fun q => ?_
+    split_ifs <;> simp [abs_mul, abs_zsign]
+
 end LocalDecoder.Sweep.Circuit
