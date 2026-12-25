@@ -9,8 +9,8 @@ import FTQCLean.FT.Sweep.PeriodMemory
 # The circuit of the memory with entries in an algebra
 
 The circuit of `PeriodMemory.lean` (`periodKraus`), with an environment of dimension one, and with
-the operators of the noise periods taken in a commutative `ℂ`-algebra `R`: the ideal operations are
-scalar. For the bath of `WeylClassical.lean`, `R` is the group algebra of the couplings, and the
+the operators of the noise periods taken in a `ℂ`-algebra `R`, not necessarily commutative: the
+ideal operations are scalar. For the bath of `WeylClassical.lean`, `R` is the group algebra of the couplings, and the
 noise periods are polynomials in the Weyl operators.
 
 * `symKraus`: the operator for the records `rs`.
@@ -26,7 +26,7 @@ namespace LocalDecoder.Sweep.Circuit
 open Torus Memory Memory.Invariant
 open Toric.Extraction (Anc Bits Slot prepK readK matchK memoryOperator dataOperator recordEquiv)
 
-variable {L T : ℕ} {R : Type*} [CommRing R] [Algebra ℂ R]
+variable {L T : ℕ} {R : Type*} [Ring R] [Algebra ℂ R]
 
 /-- An ideal operation, with scalar entries. -/
 noncomputable abbrev ideal {n m : Type} (C : Matrix n m ℂ) : Matrix (n × Unit) (m × Unit) R :=
