@@ -319,3 +319,11 @@ So on rings the failure is a boundary effect. The grown erasure exceeds 2s by a 
 (about 2 edges), so only the last step s = (d − 1)/2 is lost: the guaranteed radius of the
 weighted rule is (d − 1)/2 − 1. Rings of length 23 and the toric and planar codes beyond d = 9
 were not searched exhaustively.
+
+**Lean instance** (`FTQCLean/Binary/UnionFindRing13.lean`, `UnionFind.Ring13.ring13_counterexample`):
+the 13-ring run above, with DN's key, the number of boundary vertices (`bverts`), and tie "all"
+(`TieAll`: the grown clusters are odd and of smallest key, and every odd cluster of smallest key
+is grown). The docstring quotes §5 and the §4 definition of boundary vertices. Each of the three
+rounds is proved to equal `growSome` with the stated choices and to satisfy `TieAll`. Afterwards
+no cluster is odd, and every complete peeling run on the tree of all edges but 0 returns the
+complement of the error.
