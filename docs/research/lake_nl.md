@@ -171,3 +171,28 @@ with both readings old.
 
 Status: Steps 1–3 are paper proofs. XB with linear time is reduced to Lemma C, which is open.
 Numerically chains have length ≤ 2 (κ ≈ 1.2).
+
+**Step 4 (the partner map is order-preserving, proved).**
+* For late X-events `s₁ < s₂` on the right, their Lemma R partners satisfy `s₁' < s₂'`.
+* Reason: the two inner rays are parallel lines of slope `v`. Since `F_R(s₂) ≤ F_R(s₁) + (s₂ − s₁)`,
+  the `s₂`-ray lies weakly left of the `s₁`-ray at every common step. So going back in time it
+  crosses the left frontier no earlier. Injectivity (Step 2) makes the inequality strict.
+* So chains are non-crossing, parallel sequences.
+
+**Assessment after matching-growth's E1/E2 data (chain_c.py).**
+* c-monotonicity together with E1 (`c ≤ W + v` at a chain's first link; τ-free if proved) bounds the
+  chain length by `W + v`.
+* Lateness then grows per link by at most the factor `(v+1)/(v−1)`, from
+  `a_i ≤ a_{i+1}(v+1)/(v−1) + W/(v−1)`. This is exponential in the chain length, so it is useless
+  as a bound.
+* E2, a per-step drop of `c`, is false: on the HC lock `c` drops 10 → 9 over 3 steps at `v = 4`.
+* So any of the following gives no `κW/(v−1) + λτ` bound:
+  * Steps 1–4;
+  * c-monotonicity;
+  * E1.
+* What is needed is a **direct link-duration bound**. For example, the inner ray at the second link
+  of a chain is already fresh. Equivalently, chains of length ≥ 3 do not occur after
+  `τ + W/(v−1)`. Numerically no chain has length ≥ 3.
+* Concrete next test: an exhaustive search for length-3 chains on 22–24 edges (nl.c can be extended
+  to walk the Lemma R partners). A counterexample would show that XB needs a genuinely
+  history-dependent `λτ` term.
