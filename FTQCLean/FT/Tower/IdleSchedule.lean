@@ -134,6 +134,24 @@ theorem gapAt_last {w : ℕ} {τ : L → ℕ} {A B : List (L × Op Q)} {x : L ×
   · rw [List.map_append, List.map_cons] at hP
     exact fun h => (List.nodup_append.1 hP).2.2 _ h _ List.mem_cons_self rfl
 
+/-- The added waits end before a time `B` by which all locations have ended. -/
+theorem add_gapAt_le {w B : ℕ} {τ : L → ℕ} {P : List (L × Op Q)} (h : ∀ x ∈ P, τ x.1 ≤ B) {l : L}
+    (hl : τ l ≤ B) (q : Q) : τ l + gapAt w τ P l q ≤ B := by
+  induction P with
+  | nil => exact hl
+  | cons x P ih =>
+    rw [gapAt]
+    split_ifs
+    · rcases ht : (times τ P q).head? with _ | t
+      · simpa using hl
+      · obtain ⟨y, hy, -, rfl⟩ := mem_times (List.mem_of_head? ht)
+        have h1 := h y (List.mem_cons_of_mem _ hy)
+        have h2 := min_le_right w (τ y.1 - τ l - 1)
+        change τ l + min w (τ y.1 - τ l - 1) ≤ B
+        omega
+    · exact hl
+    · exact ih fun y hy => h y (List.mem_cons_of_mem _ hy)
+
 /-- The schedule of a padded program: the waits after `l` follow it. -/
 def padTime {n : L → Q → ℕ} (τ : L → ℕ) : PadLab n → ℕ :=
   Sum.elim τ fun x => τ x.1.1 + 1 + x.2
@@ -210,6 +228,32 @@ theorem gaps_padP {w : ℕ} {τ : L → ℕ} {n : L → Q → ℕ} {P : List (L 
       · simp only [hq, ite_false] at hz ⊢
         exact ih hz
   exact key.1
+
+omit [DecidableEq L] in
+/-- **The size of a scheduled program**: if every location acts on a qubit and all end by the time
+`B`, there are at most `B + 1` locations for each qubit. -/
+theorem Gaps.length_le [Fintype Q] {w B : ℕ} {τ : L → ℕ} {P : List (L × Op Q)} (h : Gaps w τ P)
+    (hP : (P.map Prod.fst).Nodup) (hB : ∀ x ∈ P, τ x.1 ≤ B) :
+    P.length ≤ Fintype.card Q * (B + 1) := by
+  classical
+  have h0 : ∀ op : Op Q, ∃ q, q ∈ op.supp := fun op => by cases op <;> simp [Op.supp]
+  choose q hq using h0
+  have h1 : ∀ x ∈ P, ∀ y ∈ P, (q x.2, τ x.1) = (q y.2, τ y.1) → x = y := by
+    intro x hx y hy he
+    obtain ⟨h2, h3⟩ := Prod.ext_iff.1 he
+    have h4 : (times τ P (q x.2)).Nodup :=
+      ((h (q x.2)).imp (S := (· < ·)) fun _ _ h => h.1).pairwise.imp fun h => h.ne
+    exact List.inj_on_of_nodup_map h4 (List.mem_filter.2 ⟨hx, by simpa using hq x.2⟩)
+      (List.mem_filter.2 ⟨hy, by
+        have h5 : q x.2 = q y.2 := h2
+        simpa [h5] using hq y.2⟩) h3
+  have h2 : (P.map fun x => (q x.2, τ x.1)).Nodup :=
+    (List.nodup_map_iff_inj_on hP.of_map).2 h1
+  have h3 := card_le_card (s := (P.map fun x => (q x.2, τ x.1)).toFinset)
+    (t := univ ×ˢ range (B + 1)) fun z hz => by
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.1 (List.mem_toFinset.1 hz)
+      exact mem_product.2 ⟨mem_univ _, mem_range.2 (Nat.lt_succ_of_le (hB x hx))⟩
+  rwa [List.toFinset_card_of_nodup h2, List.length_map, card_product, card_univ, card_range] at h3
 
 end Gaps
 
