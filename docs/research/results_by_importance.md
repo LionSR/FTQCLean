@@ -99,13 +99,17 @@ and none of this has been refereed.
    the counterexample does not contradict the source, which proves a bound for specific families.
    `ClusterGrowth.prob_spacetime_fail_le`: the threshold also with noisy syndrome measurement.
 
-8. **The renormalization group decoder of Bravyi and Haah has exponent `log₆ 3`, not `log₁₀ 2`.**
+8. **The renormalization group decoder of Bravyi and Haah: exponent between `log₆ 3` and `2/3`, not
+   `log₁₀ 2`.**
    `RGDecoder.RGCode.prob_fail_le` and `RGDecoder.torus_prob_fail_le`: failure
    `|X| (K p)^(((Lt - 2)/6)^(log₆ 3))` for codes with topological order at scale `Lt`, under local
    stochastic noise; the source's exponent is `log₁₀ 2 ≈ 0.30` (arXiv:1112.3252, appendix), here
    `log₆ 3 ≈ 0.61`. `RGDecoder.Toric.toric_prob_fail_le` instantiates it for the 2D toric code.
-   Not proved: the source assumes `Lt ≤ L/2`, here `3 Lt ≤ L`; the exponent is probably not
-   optimal.
+   `RGDecoder.Toric.toric_exists_error_forall_fail_rpow`, `RGDecoder.Toric.toric_prob_fail_ge`: on
+   the toric code with `L = 3 · 2^(3m+3)` an error on `Lt^(2/3)` sites defeats every run (the Cantor
+   pattern of Hutter–Loss–Wootton, arXiv:1410.4478, who argue heuristically for `2/3`), so the
+   exponent of this decoder lies in `[0.613, 0.667]`. Not proved: the exact exponent; the source
+   assumes `Lt ≤ L/2`, here `3 Lt ≤ L`; measurement errors.
 
 9. **Cluster decoders of general LDPC codes have a threshold when the distance is polynomial.**
    `ClusterGrowth.prob_fail_le`: a constant threshold for every family of bounded degree with
