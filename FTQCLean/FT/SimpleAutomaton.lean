@@ -454,7 +454,8 @@ theorem forgets_of_monotone (h0 : 0 < p false false) (h1 : p true true < 1)
   · refine forgets_of_dual (isBasis_pair (y := 0) (by norm_num) le_rfl false)
       (A := 1 - p true true) (B := p true true - p false true) (B' := p true true - p true false)
       (C := p false true + p true false - p false false - p true true) ⟨fun a b => ?_⟩ ?_
-    · cases a <;> cases b <;> (simp [weight]; ring)
+    · cases a <;> cases b <;> simp [weight]
+      ring
     · rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith), abs_of_nonneg (by linarith),
         abs_of_nonneg (by linarith)]
       linarith
