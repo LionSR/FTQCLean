@@ -268,3 +268,97 @@ I read the statements but did not rebuild the module or print its axioms here.
   value of `μ` given is that bound at the largest `j`, so the two agree.
 - The `s = 1` value `4/(c−1)` could be `2/(c−1)`, because each target then has only one source.
   This is irrelevant to the margins, whose minima are at `s = 2` and in interval 9.
+
+---
+
+# `d = 4` addendum (2026-12-25): the certificate at `c = 15`
+
+Reviewed:
+- `qhb_qudit_q34.md` §4 (and §1, the plan);
+- `FTQCLean/Quantum/Code/Qudit/Cert4.lean`;
+- `QuditStep.N_le_nb` in `Step.lean`.
+
+All on `claude/eager-pasteur-1slsni`. Script: `qhb/referee_qudit/q4_margins.py`, written from the
+formulas, not from `Cert4.lean`.
+
+**Verdict: correct.**
+- The neighbour-sum pairing lemma is sound.
+- The cell bounds `Rcell_le` and `μC_le` are valid lower bounds.
+- Region II covers every `(t, s, r)`.
+- Both margins reproduce.
+- The final statement assumes only `4 ≤ d`, `2 ≤ K` and `DistGE`.
+
+## The neighbour-sum pairing (`N_le_nb`): correct
+
+**Sources and targets.**
+- Since `y + s` is odd, every source `(j, r)` of `N(y)` has `r ≢ s (mod 2)`, so `r ≤ s − 1`.
+- With exact ratios `R₁`, `R₂`, the source mass is `S = (T₁ + T₂)/(R₁ + R₂)`, where
+  `T₁ = R₁S` is at target `(j, r+1)` and `T₂ = R₂S` at target `(j+1, r−1)`.
+- `μ(j+1) ≤ a − j` gives `R₂ ≥ 2rcμ/((c−1)(s−r+1))`, so `R₁ + R₂ ≥ Rlb`. Hence
+  `S ≤ ℓ(r)T₁ + ℓ(r)T₂` with `ℓ = 1/Rlb`. This is `hterm`.
+- For `r = 0`, `Rlb = R₁` and there is only one target. If `w_{j+1} = 0`, the second term
+  vanishes.
+
+**Summing over targets.**
+- Target `(j′, k)` receives from source `k − 1` (through `R₁`) and from source `k + 1`
+  (through `R₂`, with `j = j′ − 1`), and from nothing else.
+- So it receives at most `(ℓ(k−1) + ℓ(k+1)) T ≤ θT`. Target `k = 0` receives only `ℓ(1)`, and
+  `ℓ(r) = 0` for `r ≥ s`.
+
+So `N(y) ≤ θ N(y+1)`. The bound is per target, so the factor 2 of `N_le_theta` and the AM–GM
+loss both disappear, as §1 of the q34 note intended.
+
+**`step4`.** With `y = 2t − s − 1`, the per-source `μ` is
+`(a − j)/(j + 1) = (2n − 2t − s − 1 + r)/(2t − s + 1 − r)`. At `n = 4t + 1` this is
+`(6t − s + 1 + r)/(2t − s + 1 − r)`, which is `step4`'s `hμ`. It grows with `n` (handled inside
+`step4`) and with `r`.
+
+## The cell bounds: correct
+
+- **`Rcell_le`** (cell `k/25 ≤ y = r/s < (k+1)/25`, `s ≥ 21`).
+  - `Rlb(15, μ, s, r) = 7(s−r)/(r+1) + (15/7) μ r/(s−r+1)`.
+  - `(s−r)/(r+1) = (1−y)/(y + 1/s) ≥ (1−y_b)/(y_b + 1/21)`.
+  - `r/(s−r+1) = y/(1 − y + 1/s) ≥ y_a/(1 − y_a + 1/21)`.
+  - `μ ≥ μcell`.
+- **`μC_le`.**
+  - Numerator: `6t − s + 1 + r ≥ 6t − s(1 − y_a) ≥ t(6 − x₁(1 − y_a))`, using `r ≥ y_a s` and
+    `s ≤ x₁t`.
+  - Denominator: `2t − s + 1 − r ≤ 2t − s(1 + y_a) + 1 ≤ t(2 − x₀(1 + y_a) + 1/30)`, using
+    `s ≥ x₀t` and `t ≥ 30`.
+  - The case of a negative numerator bound is handled. The case of a nonpositive denominator
+    bound cannot occur, since the true denominator is `≥ 2`. So the 1000 is never used.
+  - `μcell = max(μI, μC) ≥ μI ≥ 0`.
+- **The uniform `μ`.** `μI = (905−3i)/(305−3i) = 1 + 4/(2 − x₀ + 1/30)`, and the `r = 0` value
+  `1 + 4/(2 − s/t + 1/t)` is at least that. The `μ_r` increase in `r`.
+- **`fI`.** `fac6 = 1 − 32/(120 + 36/t − 36s/t) ≥ 1 − 32/(120 − 36x₁)` at `n = 4t + 1`
+  (`β = 3`: `ū = t/(cn − (c+3)s + 3)`). `AI` is as for `c₀ = 24`.
+
+## Coverage of region II: correct
+
+Let `t ≥ 31`, `1 ≤ s ≤ 2t − 1` and `i = ⌊50s/t⌋ < 100`.
+- **`s ≤ 20`.** `s ≥ x₀t > 30i/50 = 3i/5`, so `s ≥ ⌊3i/5⌋ + 1 = lo`. The exact neighbour sums
+  over `lo ≤ s ≤ 20` are checked.
+- **`s ≥ 21`.** Every source `r < s` lies in cell `⌊25r/s⌋ ∈ [0, 24]`. Each load is `≤ λ_i`, and
+  each neighbour sum `≤ 2λ_i ≤ PI/10⁴`.
+- **Every `n ≥ 4t + 1`** follows by `fac6_mono`, `Aq_mono` and the per-source `μ`, which grows
+  with `n`.
+- **Region I** covers `t ≤ 30` exactly, with `μ = μ₀`, which is uniform and valid for every `r`.
+
+## The margins: reproduced
+
+These are exact rational computations, with `θ` not rounded:
+- **region I:** minimum `0.02041` at `(t, s) = (30, 47)`;
+- **region II:** minimum `0.04276`, on interval `i = 78`.
+
+The note gives `0.020` and `0.043`. Lean rounds `θ` up to `10⁻⁴`, which lowers these values
+negligibly.
+
+## The statement
+
+- **`QCode.quditHammingBound_four`** assumes `4 ≤ d`, `2 ≤ finrank Q` and `DistGE Q (2t+1)`,
+  plus `[NeZero d]`. For `d ≥ 5` it calls `quditHammingBound`, and for `d = 4` it calls
+  `QuditCert4.crude`.
+- **`quditHammingBound_four'`** assumes the same with any `δ`.
+- **No extra hypotheses.**
+
+I did not rebuild `Cert4.lean` or print its axioms here.
