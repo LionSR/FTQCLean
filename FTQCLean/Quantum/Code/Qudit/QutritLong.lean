@@ -558,4 +558,142 @@ theorem μC_le (i t n s r k : ℕ) (ht : 30 ≤ t) (hn : 373 * t + 84 ≤ 84 * n
       mul_nonpos_of_nonneg_of_nonpos (by positivity) hden
     linarith
 
+/-- The step at `c = 8` for `t > 30`, `s ≥ 2`. -/
+theorem step_regionII (t n s : ℕ) (ht : 30 < t) (hn : 373 * t + 84 ≤ 84 * n) (hs : 2 ≤ s)
+    (hs2 : s + 1 ≤ 2 * t) :
+    (QuditCrude.Bq 8 t n (s + 1) : ℚ) ≤ fac6 8 t n s ^ 2 * QuditCrude.Bq 8 t n s := by
+  have ht0 : 0 < t := by omega
+  set i := s * 100 / t with hidef
+  have hiN : i < 200 := by rw [hidef, Nat.div_lt_iff_lt_mul ht0]; omega
+  have hmod := Nat.div_add_mod (s * 100) t
+  have hlt := Nat.mod_lt (s * 100) ht0
+  rw [← hidef] at hmod
+  have hx0' : ((t * i : ℕ) : ℚ) ≤ s * 100 := by exact_mod_cast (by omega : t * i ≤ s * 100)
+  have hx1' : ((s * 100 : ℕ) : ℚ) ≤ (t * (i + 1) : ℕ) := by exact_mod_cast (by nlinarith)
+  push_cast at hx0' hx1'
+  have hx0 : x0 i * t ≤ s := by rw [x0]; nlinarith
+  have hx1 : (s : ℚ) ≤ x1 i * t := by rw [x1]; nlinarith
+  have hst : (s : ℚ) + 1 ≤ 2 * t := by exact_mod_cast hs2
+  have ht' : (31 : ℚ) ≤ t := by exact_mod_cast ht
+  have hx02 : x0 i < 2 := by nlinarith
+  have hc := chkII8_all i hiN
+  simp only [chkII8, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
+    List.mem_range'_1] at hc
+  obtain ⟨⟨⟨⟨hD, hf0⟩, hR⟩, hth⟩, hg⟩ := hc
+  have hfac := fI_le i t n s hn hs2 hD hx1
+  have hρ : fI i ^ 2 ≤ fac6 8 t n s ^ 2 := pow_le_pow_left₀ hf0 hfac 2
+  have hρ1 : fac6 8 t n s ^ 2 ≤ 1 :=
+    pow_le_one₀ (fac8_nonneg t n s hn hs2) (fac8_le_one t n s hn (by omega))
+  have hA := AI_le i t n s hn hs2 hx0 hx02
+  have hq : 0 < μIq i := by unfold μIq; omega
+  have hμI0 : (0 : ℚ) ≤ (μIp i : ℚ) / μIq i := by positivity
+  rcases Nat.lt_or_ge s 21 with hs21 | hs21
+  · -- small `s`: exact neighbour sums with the uniform `μ`
+    have hlo : lo i ≤ s := by
+      refine max_le hs (Nat.succ_le_of_lt ((Nat.div_lt_iff_lt_mul (by norm_num)).2 ?_))
+      have hs' : (2 : ℚ) ≤ s := by exact_mod_cast hs
+      have : (3 * i : ℚ) * t < 10 * s * t := by
+        nlinarith [mul_le_mul_of_nonneg_left ht' (by positivity : (0 : ℚ) ≤ s)]
+      have : (3 * i : ℚ) < 10 * s := lt_of_mul_lt_mul_right this (by positivity)
+      have : 3 * i < 10 * s := by exact_mod_cast this
+      omega
+    have h1 := hth s ⟨hlo, by omega⟩
+    exact step8 t n s hs2 (by omega) _ (fun _ => hμI0)
+      (fun r _ hr2 => μI_le i t n s hiN (by omega) hn hx0 r hr2) _ _ _ _
+      (thOK_spec 8 _ _ _ _ _ (by norm_num) hq (by norm_num) h1) (good8_of_goodB8 hg) hρ hρ1 hA
+  · -- large `s`: the cells
+    set μ : ℕ → ℚ := fun r => μcell i (r * 25 / s)
+    have hμ0 : ∀ r, 0 ≤ μ r := fun r => hμI0.trans (le_max_left _ _)
+    refine step8 t n s hs2 (by omega) μ hμ0 (fun r hr1 hr2 => ?_) _ _ _ _ (fun k => ?_)
+      (good8_of_goodB8 hg) hρ hρ1 hA
+    · simp only [μ, μcell]
+      rcases le_total ((μIp i : ℚ) / μIq i) (μC i (r * 25 / s)) with h | h
+      · rw [max_eq_right h]
+        exact μC_le i t n s r _ (by omega) hn hs2 hx0 hx1 hr2 (by omega)
+          (Nat.div_mul_le_self _ _)
+      · rw [max_eq_left h]
+        exact μI_le i t n s hiN (by omega) hn hx0 r hr2
+    · have hl : ∀ r, ell 8 μ s r ≤ lam i := by
+        intro r
+        unfold ell
+        split_ifs with hr
+        · have hkr : r * 25 / s < 25 := by
+            rw [Nat.div_lt_iff_lt_mul (by omega)]; nlinarith
+          have hRc := hR _ hkr
+          have hle := Rcell_le i s r (r * 25 / s) hs21 hr (Nat.div_mul_le_self _ _)
+            (by have := Nat.lt_div_mul_add (a := r * 25) (show 0 < s by omega); linarith)
+            (μ r) le_rfl (hμ0 r)
+          calc 1 / Rlb 8 (μ r) s r ≤ 1 / Rcell i (r * 25 / s) :=
+                one_div_le_one_div_of_le hRc hle
+            _ ≤ lam i := le_foldl_max _ _ _ (Or.inl (List.mem_map.2 ⟨_, List.mem_range.2 hkr, rfl⟩))
+        · exact le_foldl_max _ _ _ (Or.inr le_rfl)
+      have h2 : 2 * lam i ≤ (PI i : ℚ) / 10 ^ 4 := by
+        rw [le_div_iff₀ (by norm_num)]
+        have := Nat.le_ceil (2 * lam i * 10 ^ 4)
+        have h' : (⌈2 * lam i * 10 ^ 4⌉₊ : ℚ) ≤ PI i := by exact_mod_cast le_max_right _ _
+        linarith
+      have : (if k = 0 then 0 else ell 8 μ s (k - 1)) ≤ lam i := by
+        split_ifs
+        · exact le_foldl_max _ _ _ (Or.inr le_rfl)
+        · exact hl _
+      linarith [hl (k + 1)]
+
+/-! ### The crude inequality at `c = 8` on the long range -/
+
+/-- **The crude inequality at `c = 8`** (`d = 3`) on the long range: `V_t(n) B_8(t, n, s) ≤ L_t(s)²`
+for `t ≥ 1`, `373t + 84 ≤ 84n` and `1 ≤ s ≤ 2t`. -/
+theorem crude (t n : ℕ) (ht : 1 ≤ t) (hn : 373 * t + 84 ≤ 84 * n) (s : ℕ) (hs : 1 ≤ s)
+    (hs2 : s ≤ 2 * t) :
+    vol 8 t n * QuditCrude.Bq 8 t n s ≤ (QuditLloyd.lloyd 8 t n s : ℚ) ^ 2 := by
+  have hn4 : 4 * t + 1 ≤ n := by omega
+  have hbase := vol_mul_Bq_one_le 8 t n (by norm_num) ht hn4 (3 / 5) (by
+    have hn' : (4 : ℚ) * t + 1 ≤ n := by exact_mod_cast hn4
+    have ht' : (1 : ℚ) ≤ t := by exact_mod_cast ht
+    have h1 : 9 * (n : ℚ) * t ≤ 4 * (n - t) ^ 2 := by nlinarith
+    push_cast
+    nlinarith)
+  refine crude_of_factors_gamma 8 t n (by norm_num) (3 / 5) (by norm_num) (by norm_num) hbase
+    (fac6 8 t n) (fun s _ hs2 => fac8_nonneg t n s hn hs2)
+    (fun s hs hs2 => lloyd_succ_ge8 t n s ht hn hs hs2) ?_ (fun s hs hs2 => ?_) (by omega) s hs hs2
+  · have h := step_one t n ht hn
+    have hB : (0 : ℚ) ≤ QuditCrude.Bq 8 t n 1 := by positivity
+    have hr : rho8 t n 1 ≤ fac6 8 t n 1 ^ 2 * (5 / 3) := by
+      unfold rho8; rw [ite_eq_left rfl]; exact min_le_right _ _
+    nlinarith [mul_le_mul_of_nonneg_right hr hB]
+  · rcases le_or_gt t 30 with htT | htT
+    · exact step_regionI t n s ht htT hn hs hs2
+    · exact step_regionII t n s htT hn hs hs2
+
 end QuditLong
+
+namespace QCode
+
+open Module
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] (Q : QCode (ι → ZMod 3))
+
+/-- **The qutrit quantum Hamming bound for long codes** (the range `84(n − 1) ≥ 373t` of
+Zhang–Chen, arXiv:2606.22538v2, eq. (8)): every qutrit code `((n, K, 2t+1))₃` with `K ≥ 2` and
+`84(n − 1) ≥ 373t` has `K V_t(n) ≤ 3ⁿ`, `V_t(n) = ∑_{j ≤ t} 8^j C(n, j)`
+(`QCode.quditVolume 3`). Degenerate codes are included. Only this range of lengths is covered;
+the short range is `QCode.quditHammingBound_three_short`. The proof is the crude route of
+`Cert4.lean` at `c = 8` (`QuditLong.crude`), not Zhang–Chen's own argument. -/
+theorem quditHammingBound_three_long (t : ℕ) (hK : 2 ≤ finrank ℂ Q)
+    (hd : DistGE (X := fun _ : ι => ZMod 3) Q (2 * t + 1))
+    (hn : 373 * t ≤ 84 * (Fintype.card ι - 1)) :
+    finrank ℂ Q * quditVolume 3 t (Fintype.card ι) ≤ 3 ^ Fintype.card ι := by
+  rcases Nat.eq_zero_or_pos t with rfl | ht
+  · have h := Submodule.finrank_le Q
+    simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_fun, ZMod.card] at h
+    simpa [quditVolume] using h
+  have hQ : Q ≠ ⊥ := by
+    rintro rfl; simp at hK
+  have hn' : 373 * t + 84 ≤ 84 * Fintype.card ι := by omega
+  refine Q.quditHammingBound_of_crude t hQ hd fun s hs hs2 _ => ?_
+  have h := QuditLong.crude t (Fintype.card ι) ht hn' s hs hs2
+  have hv : (quditVolume 3 t (Fintype.card ι) : ℚ) = QuditChain.vol 8 t (Fintype.card ι) := by
+    simp only [quditVolume, QuditChain.vol]; push_cast; rfl
+  rw [← hv] at h
+  exact_mod_cast h
+
+end QCode
