@@ -246,16 +246,25 @@ noncomputable def ancNorm (r : Record β Q Cp Cb act D) (n : ℕ) : ℝ :=
   ∏ t ∈ range n, sqNorm (vecState ((R.steps r t).U *
     (blockCSS {b // act t b} C).toStabCode.projector))
 
-/-- **The outcome law of an adaptive computation**: the probability of the value `v` of the readout,
-summed over all records, with normalized ancillas. The final outcomes `y` are corrected from the
-record (`recDecode`). -/
-noncomputable def law [DecidableEq V] (Ψ₀ : (β × Q → F2) → ℂ) (v : V) : ℝ :=
-  ∑ r, (∑ y with R.read r (recDecode Pb decB act r y) = v,
+/-- The probability of the record `r` and the value `v` of the readout, with normalized ancillas.
+The final outcomes `y` are corrected from the record (`recDecode`). -/
+noncomputable def recLaw [DecidableEq V] (Ψ₀ : (β × Q → F2) → ℂ) (r : Record β Q Cp Cb act D)
+    (v : V) : ℝ :=
+  (∑ y with R.read r (recDecode Pb decB act r y) = v,
     ‖R.state Ψ₀ r D (y + fun x => outErr Pp τp Pb τb (e r) x.1 x.2)‖ ^ 2) / R.ancNorm r D
 
-theorem law_nonneg [DecidableEq V] (Ψ₀ : (β × Q → F2) → ℂ) (v : V) : 0 ≤ R.law Ψ₀ v :=
-  sum_nonneg fun _ _ => div_nonneg (sum_nonneg fun _ _ => by positivity)
+/-- **The outcome law of an adaptive computation**: the probability of the value `v` of the readout,
+summed over all records (`recLaw`). -/
+noncomputable def law [DecidableEq V] (Ψ₀ : (β × Q → F2) → ℂ) (v : V) : ℝ :=
+  ∑ r, R.recLaw Ψ₀ r v
+
+theorem recLaw_nonneg [DecidableEq V] (Ψ₀ : (β × Q → F2) → ℂ) (r : Record β Q Cp Cb act D)
+    (v : V) : 0 ≤ R.recLaw Ψ₀ r v :=
+  div_nonneg (sum_nonneg fun _ _ => by positivity)
     (prod_nonneg fun _ _ => sum_nonneg fun _ _ => by positivity)
+
+theorem law_nonneg [DecidableEq V] (Ψ₀ : (β × Q → F2) → ℂ) (v : V) : 0 ≤ R.law Ψ₀ v :=
+  sum_nonneg fun _ _ => R.recLaw_nonneg Ψ₀ _ v
 
 /-- The state after `n` rounds depends only on their outcomes. -/
 theorem state_congr (Ψ₀ : (β × Q → F2) → ℂ) {r r' : Record β Q Cp Cb act D} {n : ℕ} (hn : n ≤ D)
@@ -351,7 +360,7 @@ theorem sum_law [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS Pp.H Pb.H τp 
   have h := sum_records (fun n r => sqNorm (R.state Ψ₀ r n) / R.ancNorm r n) (a := 1)
     (fun r => by simp [state, circRun, ancNorm, h1]) (R.sum_state_succ hτ hanc Ψ₀)
   refine Eq.trans ?_ h
-  unfold law
+  unfold law recLaw
   rw [sum_comm]
   refine sum_congr rfl fun r _ => ?_
   rw [← sum_div]
@@ -401,6 +410,37 @@ theorem out_eq_recOut {r : Record β Q Cp Cb act D} (hr : Caused Pp τp Pb τb a
   · rw [(R.follows r).estz t ht x, hx, hz, Symp.z_mk, h1]
     rfl
 
+/-- **One branch**: if the output is exact under the noise on the record `r`, then the readout has
+the ideal law on this record, up to the probability of the record. -/
+theorem exists_recLaw_eq [DecidableEq V] {Ψ₀ : (β × Q → F2) → ℂ}
+    (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) {l : V → ℝ} (hl : R.HasIdealLaw Ψ₀ l)
+    {r : Record β Q Cp Cb act D} (hex : CircuitExactOutput Pp τp Pb τb C decP decB act (e r)) :
+    ∃ w : ℝ, ∀ v, R.recLaw Ψ₀ r v = w * l v := by
+  obtain ⟨z, hz, h⟩ := hex (R.steps r) (R.follows r) (R.code r) (R.supp r) (R.F r) (R.G r)
+    (R.round r) Ψ₀ hΨ₀
+  by_cases hc : Caused Pp τp Pb τb act (e r) r ∧ z ≠ 0
+  · refine ⟨‖z‖ ^ 2 / R.ancNorm r D, fun v => ?_⟩
+    have h4 := h (R.read r) (R.logical r) v (recP r) (recB r)
+    have h5 := hc.1
+    unfold Caused at h5
+    rw [hl r hc.1 (hz hc.2) v, ite_eq_left h5] at h4
+    simp only [decodeOut_eq_recDecode hc.1] at h4
+    exact (congrArg (· / _) h4).trans (by ring)
+  · -- The record has probability zero
+    have h4 := h (fun _ => ()) (fun _ _ _ => rfl) () (recP r) (recB r)
+    have h5 : (if ∀ t : Fin D, ∀ b, (fun j => recP r t (b, j)) = outP Pp τp Pb τb act (e r) t b ∧
+        (fun j => recB r t (b, j)) = outB Pp τp Pb τb act (e r) t b then
+          ‖z‖ ^ 2 * ∑ y : β × Q → F2 with () = (),
+            ‖regIdeal (regSteps C Pp τp Pb τb act (e r) (R.steps r)) Ψ₀ D y‖ ^ 2 else 0) = 0 := by
+      split_ifs with h6
+      · rw [not_not.1 fun h7 => hc ⟨h6, h7⟩, norm_zero, zero_pow two_ne_zero, zero_mul]
+      · rfl
+    rw [h5, filter_true_of_mem fun _ _ => rfl,
+      sum_eq_zero_iff_of_nonneg fun _ _ => by positivity] at h4
+    refine ⟨0, fun v => ?_⟩
+    rw [zero_mul]
+    exact (congrArg (· / _) (sum_eq_zero fun y _ => h4 y (mem_univ y))).trans (zero_div _)
+
 /-- **The outcome law of an adaptive computation is the ideal one**, if the output is exact under
 the noise on every record. -/
 theorem law_eq [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS Pp.H Pb.H τp τb)
@@ -409,34 +449,7 @@ theorem law_eq [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS Pp.H Pb.H τp �
     (hex : ∀ r, CircuitExactOutput Pp τp Pb τb C decP decB act (e r)) {Ψ₀ : (β × Q → F2) → ℂ}
     (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) (h1 : sqNorm Ψ₀ = 1) {l : V → ℝ}
     (hl : R.HasIdealLaw Ψ₀ l) (hl1 : ∑ v, l v = 1) : R.law Ψ₀ = l := by
-  have h2 : ∀ r, ∃ w : ℝ, ∀ v, (∑ y with R.read r (recDecode Pb decB act r y) = v,
-      ‖R.state Ψ₀ r D (y + fun x => outErr Pp τp Pb τb (e r) x.1 x.2)‖ ^ 2) / R.ancNorm r D =
-        w * l v := fun r => by
-    obtain ⟨z, hz, h⟩ := hex r (R.steps r) (R.follows r) (R.code r) (R.supp r) (R.F r) (R.G r)
-      (R.round r) Ψ₀ hΨ₀
-    by_cases hc : Caused Pp τp Pb τb act (e r) r ∧ z ≠ 0
-    · refine ⟨‖z‖ ^ 2 / R.ancNorm r D, fun v => ?_⟩
-      have h4 := h (R.read r) (R.logical r) v (recP r) (recB r)
-      have h5 := hc.1
-      unfold Caused at h5
-      rw [hl r hc.1 (hz hc.2) v, ite_eq_left h5] at h4
-      simp only [decodeOut_eq_recDecode hc.1] at h4
-      exact (congrArg (· / _) h4).trans (by ring)
-    · -- The record has probability zero
-      have h4 := h (fun _ => ()) (fun _ _ _ => rfl) () (recP r) (recB r)
-      have h5 : (if ∀ t : Fin D, ∀ b, (fun j => recP r t (b, j)) = outP Pp τp Pb τb act (e r) t b ∧
-          (fun j => recB r t (b, j)) = outB Pp τp Pb τb act (e r) t b then
-            ‖z‖ ^ 2 * ∑ y : β × Q → F2 with () = (),
-              ‖regIdeal (regSteps C Pp τp Pb τb act (e r) (R.steps r)) Ψ₀ D y‖ ^ 2 else 0) = 0 := by
-        split_ifs with h6
-        · rw [not_not.1 fun h7 => hc ⟨h6, h7⟩, norm_zero, zero_pow two_ne_zero, zero_mul]
-        · rfl
-      rw [h5, filter_true_of_mem fun _ _ => rfl,
-        sum_eq_zero_iff_of_nonneg fun _ _ => by positivity] at h4
-      refine ⟨0, fun v => ?_⟩
-      rw [zero_mul]
-      exact (congrArg (· / _) (sum_eq_zero fun y _ => h4 y (mem_univ y))).trans (zero_div _)
-  choose w hw using h2
+  choose w hw using fun r => R.exists_recLaw_eq hΨ₀ hl (hex r)
   have h3 : ∀ v, R.law Ψ₀ v = (∑ r, w r) * l v := fun v => by
     rw [law, sum_mul]
     exact sum_congr rfl fun r _ => hw r v
@@ -481,6 +494,110 @@ variable {β Q Cp Cb Op Ob : Type} [Fintype β] [DecidableEq β] [Fintype Q] [De
   {Pp : DistProblem Cp Op Q} {τp : Cp → Q → Fin S} {Pb : DistProblem Cb Ob Q}
   {τb : Cb → Q → Fin S}
 
+/-- The errors of the extraction circuits in the round `t`, without those of the other rounds. -/
+def roundOnly (e : RegLoc β Q Cp Cb S D → Pauli2) (t : ℕ) :
+    CSSLoc (β × Q) (β × Cp) (β × Cb) S D → Pauli2 :=
+  fun l => if roundOf l = t then regErr e l else 0
+
+omit [Fintype β] [DecidableEq β] [Fintype Q] [DecidableEq Q] [Fintype Cp] [DecidableEq Cp]
+  [Fintype Cb] [DecidableEq Cb] in
+theorem roundOnly_congr {e e' : RegLoc β Q Cp Cb S D → Pauli2} {t : ℕ}
+    (h : ∀ b l, roundOf l = t → e (.inl (b, l)) = e' (.inl (b, l))) :
+    roundOnly e t = roundOnly e' t := funext fun l => by
+  unfold roundOnly
+  split_ifs with hl
+  · exact h _ _ ((roundOf_blockOf l).trans hl)
+  · rfl
+
+section Noisy
+
+variable (Pp τp Pb τb)
+
+/-- Pauli faults of the extraction circuits with the errors `e`: those before the steps, and those
+of the gates. -/
+noncomputable def noisyFaults (e : CSSLoc (β × Q) (β × Cp) (β × Cb) S D → Pauli2) :
+    {FG : (ℕ → ℕ → Pauli (Wire (β × Q) (β × Cp) (β × Cb))) ×
+        (ℕ → ℕ → Pauli (Wire (β × Q) (β × Cp) (β × Cb))) //
+      ∀ t : Fin D, RoundFaults (blockMat β Pp.H) (blockSched β τp) (blockMat β Pb.H)
+        (blockSched β τb) e t (FG.1 t) (FG.2 t)} :=
+  Classical.choice (by
+    obtain ⟨F, G, h⟩ := exists_roundFaults (blockMat β Pp.H) (blockSched β τp)
+      (blockMat β Pb.H) (blockSched β τb) e
+    exact ⟨⟨(F, G), h⟩⟩)
+
+omit [DecidableEq Q] [DecidableEq Cp] [DecidableEq Cb] in
+theorem roundFaults_noisyFaults (e : RegLoc β Q Cp Cb S D → Pauli2) (t : Fin D) :
+    RoundFaults (blockMat β Pp.H) (blockSched β τp) (blockMat β Pb.H) (blockSched β τb) (regErr e) t
+      ((noisyFaults Pp τp Pb τb (roundOnly e t)).val.1 t)
+      ((noisyFaults Pp τp Pb τb (roundOnly e t)).val.2 t) :=
+  ((noisyFaults Pp τp Pb τb (roundOnly e t)).property t).congr fun _ hl => ite_eq_left hl
+
+omit [DecidableEq β] in
+/-- A step of the computation with the noise depends only on the errors up to this step. -/
+theorem noisyStep_congr (decP : ∀ T, Decoder (spacetime Pp T))
+    (decB : ∀ T, Decoder (spacetime Pb T)) (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)]
+    {e e' : RegLoc β Q Cp Cb S D → Pauli2} {t : Fin D} (h : ∀ b, AgreeUpTo e e' b t)
+    (hm : ∀ b q, e (.inr (.inr (b, t, q))) = e' (.inr (.inr (b, t, q))))
+    (ho : ∀ b q, e (.inr (.inl (b, t, q))) = e' (.inr (.inl (b, t, q))))
+    (U : Matrix ({b // act t b} × Q → F2) ({b // act t b} × Q → F2) ℂ)
+    (mx mz : {b // act t b} × Q → F2) :
+    noisyStep Pp τp Pb τb decP decB act e t U mx mz =
+      noisyStep Pp τp Pb τb decP decB act e' t U mx mz := by
+  have h1 : ∀ (c : Pauli2 → F2) b, measErr e c b t = measErr e' c b t := fun c b =>
+    funext fun q => by simp only [measErr, t.isLt, dite_true, hm b q]
+  have h4 : ∀ (c : Pauli2 → F2) b, startErr e c b (t + 1) = startErr e' c b (t + 1) :=
+    fun c b => funext fun q => by
+      unfold startErr
+      split_ifs with h5
+      · exact congrArg c (ho b q)
+      · rfl
+  have h5 := fun b mx mz => histEst_congr Pp τp Pb τb act decP decB t.isLt (h b) mx mz
+  simp only [noisyStep, h1, h4, h5]
+
+end Noisy
+
+/-- **The adaptive computation with a given noise**, which depends only on earlier outcomes, for a
+choice of the gates by the earlier outcomes, and a readout. -/
+noncomputable def AdaptiveRun.ofNoise (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp T))
+    (decB : ∀ T, Decoder (spacetime Pb T)) (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)]
+    {e : Record β Q Cp Cb act D → RegLoc β Q Cp Cb S D → Pauli2} (he : IsCausal e) {V : Type}
+    (U : Record β Q Cp Cb act D → ∀ t,
+      Matrix ({b // act t b} × Q → F2) ({b // act t b} × Q → F2) ℂ)
+    (hU : ∀ r t, ∀ χ ∈ (blockCSS {b // act t b} C).toStabCode.codeSpace,
+      U r t *ᵥ χ ∈ (blockCSS {b // act t b} C).toStabCode.codeSpace)
+    (hc : ∀ (t : Fin D) r r', (∀ i < t, r i = r' i) → (r t).1 = (r' t).1 → U r t = U r' t)
+    (read : Record β Q Cp Cb act D → (β × Q → F2) → V)
+    (hread : ∀ r y, ∀ c ∈ (blockCSS β C).C_X, read r (y + c) = read r y) :
+    AdaptiveRun Pp τp Pb τb C decP decB act e V where
+  steps r t := noisyStep Pp τp Pb τb decP decB act (e r) t (U r t) (recX r t) (recZ r t)
+  F r t := (noisyFaults Pp τp Pb τb (roundOnly (e r) t)).val.1 t
+  G r t := (noisyFaults Pp τp Pb τb (roundOnly (e r) t)).val.2 t
+  read := read
+  follows r := follows_noisyStep decP decB act (e r) (U r) (recX r) (recZ r)
+  code := hU
+  supp _ _ := faultSupports_one
+  round r t := roundFaults_noisyFaults Pp τp Pb τb (e r) t
+  logical := hread
+  bell r t := ⟨dite_eq_left t.isLt, dite_eq_left t.isLt⟩
+  round_causal t r r' h := by
+    rw [roundOnly_congr fun b l hl => he.round b l r r' fun i hi => h i (hi.trans_eq hl)]
+    exact ⟨rfl, rfl⟩
+  step_causal t r r' h := by
+    have h0 : ∀ i < t, r i = r' i := fun i hi => h i hi.le
+    have ht := congrArg (·.1) (h t le_rfl)
+    have h2 : recX r t = recX r' t := by simp only [recX, h t le_rfl]
+    have h3 : recZ r t = recZ r' t := by simp only [recZ, h t le_rfl]
+    rw [hc t r r' h0 ht, h2, h3]
+    exact noisyStep_congr Pp τp Pb τb decP decB act
+      (fun b => ⟨fun l hl => he.round b l r r' fun i hi => h0 i (hi.trans_le hl),
+        fun i q hi => he.out b i q r r' fun j hj => h0 j (lt_of_le_of_lt hj hi)⟩)
+      (fun b q => he.meas b t q r r' h0 ht) (fun b q => he.out b t q r r' h) _ _ _
+  gate_causal t r r' h h' := by
+    refine ⟨hc t r r' h h', rfl, rfl, rfl, rfl, rfl, ?_, rfl⟩
+    have h1 : ∀ (c : Pauli2 → F2) b, measErr (e r) c b t = measErr (e r') c b t := fun c b =>
+      funext fun q => by simp only [measErr, t.isLt, dite_true, he.meas b t q r r' h h']
+    simp only [noisyStep, h1]
+
 /-- **Adaptive computations exist** for every noise that depends only on earlier outcomes, every
 choice of the gates by the earlier outcomes, and every readout. -/
 theorem exists_adaptiveRun (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp T))
@@ -494,56 +611,8 @@ theorem exists_adaptiveRun (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp 
     (read : Record β Q Cp Cb act D → (β × Q → F2) → V)
     (hread : ∀ r y, ∀ c ∈ (blockCSS β C).C_X, read r (y + c) = read r y) :
     ∃ R : AdaptiveRun Pp τp Pb τb C decP decB act e V,
-      (∀ r t, (R.steps r t).U = U r t) ∧ R.read = read := by
-  choose F G hFG using fun r => exists_roundFaults (blockMat β Pp.H) (blockSched β τp)
-    (blockMat β Pb.H) (blockSched β τb) (regErr (e r))
-  -- the outcomes before a round
-  let cut : Record β Q Cp Cb act D → ℕ → Record β Q Cp Cb act D := fun r t i =>
-    if i.val < t then r i else 0
-  have hcut : ∀ r t (i : Fin D), i.val < t → cut r t i = r i := fun r t i hi => ite_eq_left hi
-  have hcut' : ∀ r r' (t : Fin D), (∀ i < t, r i = r' i) → cut r t = cut r' t := fun r r' t h =>
-    funext fun i => by
-      by_cases hi : i.val < t.val
-      · rw [hcut r t i hi, hcut r' t i hi, h i hi]
-      · exact (ite_eq_right hi).trans (ite_eq_right hi).symm
-  have hagree : ∀ r r' (t : Fin D) b, (∀ i < t, r i = r' i) → AgreeUpTo (e r) (e r') b t :=
-    fun r r' t b h => ⟨fun l hl => he.round b l r r' fun i hi => h i (hi.trans_le hl),
-      fun i q hi => he.out b i q r r' fun j hj => h j (lt_of_le_of_lt hj hi)⟩
-  have hmeas : ∀ r r' (t : Fin D) b, (∀ i < t, r i = r' i) → (r t).1 = (r' t).1 → ∀ c : Pauli2 → F2,
-      measErr (e r) c b t = measErr (e r') c b t := fun r r' t b h h' c => funext fun q => by
-    simp only [measErr, t.isLt, dite_true, he.meas b t q r r' h h']
-  exact ⟨{
-    steps := fun r t => noisyStep Pp τp Pb τb decP decB act (e r) t (U r t) (recX r t) (recZ r t)
-    F := fun r t => F (cut r t) t
-    G := fun r t => G (cut r t) t
-    read := read
-    follows := fun r => follows_noisyStep decP decB act (e r) (U r) (recX r) (recZ r)
-    code := hU
-    supp := fun _ _ => faultSupports_one
-    round := fun r t => (hFG (cut r t) t).congr fun l hl =>
-      he.round _ _ _ _ fun i hi => hcut r t i (hi.trans_eq ((roundOf_blockOf l).trans hl))
-    logical := hread
-    bell := fun r t => ⟨dite_eq_left t.isLt, dite_eq_left t.isLt⟩
-    round_causal := fun t r r' h => by rw [hcut' r r' t h]; exact ⟨rfl, rfl⟩
-    step_causal := fun t r r' h => by
-      have h0 : ∀ i < t, r i = r' i := fun i hi => h i hi.le
-      have ht := congrArg (·.1) (h t le_rfl)
-      have h1 := hc t r r' h0 ht
-      have h2 : recX r t = recX r' t := by simp only [recX, h t le_rfl]
-      have h3 : recZ r t = recZ r' t := by simp only [recZ, h t le_rfl]
-      have h4 : ∀ (c : Pauli2 → F2) b, startErr (e r) c b (t + 1) = startErr (e r') c b (t + 1) :=
-        fun c b => funext fun q => by
-          unfold startErr
-          split_ifs with h5
-          · exact congrArg c (he.out b t q r r' h)
-          · rfl
-      have h5 := fun b mx mz =>
-        histEst_congr Pp τp Pb τb act decP decB t.isLt (hagree r r' t b h0) mx mz
-      simp only [noisyStep, h1, h2, h3, h4, hmeas r r' t _ h0 ht, h5]
-    gate_causal := fun t r r' h h' => by
-      refine ⟨hc t r r' h h', rfl, rfl, rfl, rfl, rfl, ?_, rfl⟩
-      simp only [noisyStep, hmeas r r' t _ h h'] },
-    fun _ _ => rfl, rfl⟩
+      (∀ r t, (R.steps r t).U = U r t) ∧ R.read = read :=
+  ⟨.ofNoise C decP decB act he U hU hc read hread, fun _ _ => rfl, rfl⟩
 
 /-- The ancilla of an invertible gate is not zero, if the register has a code state. -/
 theorem vecState_mul_projector_ne_zero {C : CSSCode Q} {Ψ₀ : (β × Q → F2) → ℂ}

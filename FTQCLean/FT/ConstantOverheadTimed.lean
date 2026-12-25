@@ -106,10 +106,6 @@ end Spread
 
 section Clock
 
-/-- The step at whose start the outputs of a factory are used. -/
-def useStep {β : Type} {D a : ℕ} (pt : β → Fin D) : (Fin D × Fin a) ⊕ β → ℕ :=
-  Sum.elim (fun x => x.1.val) fun b => (pt b).val
-
 /-- **A factory runs at the time `τ`** of the clock, on which a step of the computation takes `σ`
 time units. The factory `x` needs `T x` time units, and its last one is just before the step `st x`,
 at whose start its outputs are used. So the outputs do not wait. -/
