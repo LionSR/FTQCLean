@@ -383,41 +383,6 @@ theorem card_le_modular [Fintype ι] {p : ℕ} [Fact p.Prime] {L : Finset (ZMod 
     finrank_span_finset_le_card _
   exact h1.trans (h2.trans (card_image_le.trans (card_filter_card_le _).le))
 
-/-- **Frankl–Wilson for forbidden intersection `p - 1`.** For a prime `p`, a family of
-`(2p - 1)`-sets no two of which meet in exactly `p - 1` points has at most `∑_{i < p} C(n, i)`
-members. This is the bound behind the Frankl–Wilson explicit Ramsey graphs and the
-Kahn–Kalai counterexample to Borsuk's conjecture. -/
-theorem card_le_of_inter_ne [Fintype ι] {p : ℕ} [hp : Fact p.Prime] {F : Finset (Finset ι)}
-    (hk : ∀ A ∈ F, #A = 2 * p - 1) (hF : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → #(A ∩ B) ≠ p - 1) :
-    #F ≤ ∑ i ∈ range p, (Fintype.card ι).choose i := by
-  have hp2 := hp.out.two_le
-  set L := (univ : Finset (ZMod p)).erase ((p - 1 : ℕ) : ZMod p)
-  have hL : #L + 1 = p := by
-    rw [card_erase_of_mem (mem_univ _), card_univ, ZMod.card]
-    omega
-  rw [← hL]
-  refine card_le_modular (L := L) (fun A hA => ?_) (fun A hA B hB hAB => ?_)
-  · simp only [L, mem_erase, mem_univ, and_true, not_not, hk A hA]
-    rw [ZMod.natCast_eq_natCast_iff', show 2 * p - 1 = (p - 1) + p by omega, Nat.add_mod_right]
-  · simp only [L, mem_erase, mem_univ, and_true]
-    rw [ne_eq, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (show p - 1 < p by omega)]
-    have hm : #(A ∩ B) < 2 * p - 1 := by
-      have hle : #(A ∩ B) ≤ #A := card_le_card inter_subset_left
-      rcases hle.lt_or_eq with h | h
-      · rwa [← hk A hA]
-      · exfalso
-        have h1 : A ∩ B = A := eq_of_subset_of_card_le inter_subset_left h.ge
-        have h2 : A ⊆ B := h1 ▸ inter_subset_right
-        exact hAB (eq_of_subset_of_card_le h2 (by rw [hk A hA, hk B hB]))
-    have hne := hF A hA B hB hAB
-    rcases Nat.lt_or_ge (#(A ∩ B)) p with h | h
-    · rw [Nat.mod_eq_of_lt h]
-      exact hne
-    · rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega)]
-      omega
-
-/-! ### The Frankl–Wilson Ramsey graph -/
-
 theorem inter_lt_of_card_eq {A B : Finset ι} {k : ℕ} (hA : #A = k) (hB : #B = k) (hAB : A ≠ B) :
     #(A ∩ B) < k := by
   have hle : #(A ∩ B) ≤ #A := card_le_card inter_subset_left
@@ -428,10 +393,10 @@ theorem inter_lt_of_card_eq {A B : Finset ι} {k : ℕ} (hA : #A = k) (hB : #B =
     have h2 : A ⊆ B := h1 ▸ inter_subset_right
     exact hAB (eq_of_subset_of_card_le h2 (by rw [hA, hB]))
 
-/-- **Cliques of the Frankl–Wilson graph.** For a prime `p`, a family of `(p² - 1)`-sets any two
-of which meet in a number of points `≢ -1 (mod p)` has at most `∑_{i < p} C(n, i)` members. -/
-theorem ramsey_clique [Fintype ι] {p : ℕ} [hp : Fact p.Prime] {F : Finset (Finset ι)}
-    (hk : ∀ A ∈ F, #A = p * p - 1)
+/-- For a prime `p`, a family of sets of sizes `≡ -1 (mod p)`, any two of which meet in a number of
+points `≢ -1 (mod p)`, has at most `∑_{i < p} C(n, i)` members. -/
+theorem card_le_of_card_mod_eq [Fintype ι] {p : ℕ} [hp : Fact p.Prime] {F : Finset (Finset ι)}
+    (hk : ∀ A ∈ F, #A % p = p - 1)
     (hF : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → #(A ∩ B) % p ≠ p - 1) :
     #F ≤ ∑ i ∈ range p, (Fintype.card ι).choose i := by
   have hp2 := hp.out.two_le
@@ -439,18 +404,44 @@ theorem ramsey_clique [Fintype ι] {p : ℕ} [hp : Fact p.Prime] {F : Finset (Fi
   have hL : #L + 1 = p := by
     rw [card_erase_of_mem (mem_univ _), card_univ, ZMod.card]
     omega
+  have hmem : ∀ a : ℕ, (a : ZMod p) ∈ L ↔ a % p ≠ p - 1 := fun a => by
+    rw [mem_erase, and_iff_left (mem_univ _), ne_eq, ZMod.natCast_eq_natCast_iff',
+      Nat.mod_eq_of_lt (show p - 1 < p by omega)]
   rw [← hL]
-  refine card_le_modular (L := L) (fun A hA => ?_) (fun A hA B hB hAB => ?_)
-  · simp only [L, mem_erase, mem_univ, and_true, not_not, hk A hA]
-    have : p * p - 1 = (p - 1) + p * (p - 1) := by
-      obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
-      simp only [Nat.add_sub_cancel]
-      ring_nf
+  exact card_le_modular (fun A hA => by rw [hmem, not_not, hk A hA])
+    fun A hA B hB hAB => (hmem _).2 (hF A hA B hB hAB)
+
+/-- **Frankl–Wilson for forbidden intersection `p - 1`.** For a prime `p`, a family of
+`(2p - 1)`-sets no two of which meet in exactly `p - 1` points has at most `∑_{i < p} C(n, i)`
+members. This is the bound behind the Frankl–Wilson explicit Ramsey graphs and the
+Kahn–Kalai counterexample to Borsuk's conjecture. -/
+theorem card_le_of_inter_ne [Fintype ι] {p : ℕ} [hp : Fact p.Prime] {F : Finset (Finset ι)}
+    (hk : ∀ A ∈ F, #A = 2 * p - 1) (hF : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → #(A ∩ B) ≠ p - 1) :
+    #F ≤ ∑ i ∈ range p, (Fintype.card ι).choose i := by
+  have hp2 := hp.out.two_le
+  refine card_le_of_card_mod_eq (fun A hA => ?_) fun A hA B hB hAB => ?_
+  · rw [hk A hA, show 2 * p - 1 = p - 1 + p by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt (by omega)]
+  · have hm := inter_lt_of_card_eq (hk A hA) (hk B hB) hAB
+    have hne := hF A hA B hB hAB
+    rcases Nat.lt_or_ge #(A ∩ B) p with h | h
+    · rwa [Nat.mod_eq_of_lt h]
+    · rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega)]
       omega
-    rw [ZMod.natCast_eq_natCast_iff', this, Nat.add_mul_mod_self_left]
-  · simp only [L, mem_erase, mem_univ, and_true]
-    rw [ne_eq, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (show p - 1 < p by omega)]
-    exact hF A hA B hB hAB
+
+/-! ### The Frankl–Wilson Ramsey graph -/
+
+/-- **Cliques of the Frankl–Wilson graph.** For a prime `p`, a family of `(p² - 1)`-sets any two
+of which meet in a number of points `≢ -1 (mod p)` has at most `∑_{i < p} C(n, i)` members. -/
+theorem ramsey_clique [Fintype ι] {p : ℕ} [hp : Fact p.Prime] {F : Finset (Finset ι)}
+    (hk : ∀ A ∈ F, #A = p * p - 1)
+    (hF : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → #(A ∩ B) % p ≠ p - 1) :
+    #F ≤ ∑ i ∈ range p, (Fintype.card ι).choose i := by
+  have hp2 := hp.out.two_le
+  refine card_le_of_card_mod_eq (fun A hA => ?_) hF
+  obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
+  rw [hk A hA, show (q + 1) * (q + 1) - 1 = q + (q + 1) * q by ring_nf; omega,
+    Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega), Nat.add_sub_cancel]
 
 /-- **Independent sets of the Frankl–Wilson graph.** For a prime `p`, a family of
 `(p² - 1)`-sets any two of which meet in a number of points `≡ -1 (mod p)` has at most

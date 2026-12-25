@@ -197,10 +197,8 @@ theorem eval_qrPoly {r : ZMod p} (hr : r ∈ Q p) : (qrPoly p α).eval (α ^ r.v
   exact prod_eq_zero hr (by simp)
 
 theorem qrPoly_dvd_of (hα : IsPrimitiveRoot α p) {F : L[X]}
-    (h : ∀ r ∈ Q p, F.eval (α ^ r.val) = 0) : qrPoly p α ∣ F := by
-  refine Finset.prod_dvd_of_coprime (fun i _ j _ hij => ?_) fun r hr => dvd_iff_isRoot.2 (h r hr)
-  refine isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.2 fun h' => hij ?_).isUnit
-  exact ZMod.val_injective p (hα.pow_inj (ZMod.val_lt i) (ZMod.val_lt j) h')
+    (h : ∀ r ∈ Q p, F.eval (α ^ r.val) = 0) : qrPoly p α ∣ F :=
+  prod_X_sub_C_pow_dvd hα (fun r _ => ZMod.val_lt r) (ZMod.val_injective _).injOn h
 
 omit [Fact p.Prime] in
 theorem pow_val_pow (hα : IsPrimitiveRoot α p) (s : ZMod p) : (α ^ s.val) ^ p = 1 := by

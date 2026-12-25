@@ -80,6 +80,30 @@ theorem gen_le_gen_of_dvd {p q : K[X]} (hpq : p ∣ q) : gen n q ≤ gen n p := 
   obtain ⟨f, rfl⟩ := mem_gen.1 hc
   exact mem_gen.2 ⟨r * f, by rw [mul_assoc]⟩
 
+omit [NeZero n] in
+/-- A polynomial vanishing at distinct powers of a primitive `n`-th root of unity is divisible by
+the product of the corresponding linear factors. -/
+theorem prod_X_sub_C_pow_dvd {α : L} (hα : IsPrimitiveRoot α n) {σ : Type*} {S : Finset σ}
+    {e : σ → ℕ} (he : ∀ j ∈ S, e j < n) (hinj : Set.InjOn e S) {F : L[X]}
+    (hF : ∀ j ∈ S, F.eval (α ^ e j) = 0) : ∏ j ∈ S, (X - C (α ^ e j)) ∣ F :=
+  Finset.prod_dvd_of_coprime (fun _ hi _ hj hij => (isCoprime_X_sub_C_of_isUnit_sub
+    (sub_ne_zero.2 fun h => hij (hinj hi hj (hα.pow_inj (he _ hi) (he _ hj) h))).isUnit))
+    fun j hj => dvd_iff_isRoot.2 (hF j hj)
+
+omit [NeZero n] in
+/-- A monic polynomial over `K` of degree at most `|S|` with the zeros `α^j`, `j ∈ S ⊆ [0, n)`,
+splits over `L` as `∏_{j ∈ S} (X - α^j)`. -/
+theorem map_eq_prod_X_sub_C {α : L} (hα : IsPrimitiveRoot α n) {S : Finset ℕ}
+    (hS : ∀ j ∈ S, j < n) {g : K[X]} (hg : g.Monic) (hroot : ∀ j ∈ S, aeval (α ^ j) g = 0)
+    (hdeg : g.natDegree ≤ S.card) :
+    g.map (algebraMap K L) = ∏ j ∈ S, (X - C (α ^ j)) := by
+  refine eq_of_monic_of_dvd_of_natDegree_le (monic_prod_of_monic _ _ fun j _ => monic_X_sub_C _)
+    (hg.map _) (prod_X_sub_C_pow_dvd hα (e := fun j => j) hS Function.injective_id.injOn
+      fun j hj => by rw [eval_map_algebraMap, hroot j hj]) ?_
+  rwa [natDegree_prod_of_monic _ _ fun j _ => monic_X_sub_C _,
+    Finset.sum_congr rfl fun j _ => natDegree_X_sub_C (α ^ j), natDegree_map, Finset.sum_const,
+    smul_eq_mul, mul_one]
+
 /-- **Dual-containing cyclic codes.** Let `α` be a primitive `n`-th root of unity in `L` and
 `g h = X^n - 1` with `g` monic splitting over `L` as `∏_{j ∈ S} (X - α^j)`, `S ⊆ [0, n)`. If no
 two exponents in `S` (possibly equal) sum to a multiple of `n`, then `gen g` contains its dual. -/
@@ -91,27 +115,25 @@ theorem dual_le_of_roots {α : L} (hα : IsPrimitiveRoot α n) {g h : K[X]}
   refine gen_le_gen_of_dvd ?_
   set q := toPoly K (rev (fold K n h))
   rw [← map_dvd_map (algebraMap K L) (algebraMap K L).injective hg, hsplit]
-  refine Finset.prod_dvd_of_coprime (fun i hi j hj hij => ?_) fun j hj => ?_
-  · refine isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.2 fun h' => hij ?_).isUnit
-    exact hα.pow_inj (hS i hi) (hS j hj) h'
-  · rw [dvd_iff_isRoot, IsRoot, eval_map_algebraMap]
-    have hβn : (α ^ j) ^ n = 1 := by rw [← pow_mul, mul_comm, pow_mul, hα.pow_eq_one, one_pow]
-    rw [aeval_toPoly_rev_fold hβn]
-    set γ := (α ^ j)⁻¹
-    have hγn : γ ^ n = 1 := by rw [inv_pow, hβn, inv_one]
-    have hgh' : aeval γ g * aeval γ h = 0 := by
-      rw [← map_mul, hgh]
-      simp [hγn]
-    have hgγ : aeval γ g ≠ 0 := by
-      rw [aeval_def, ← eval_map, hsplit, eval_prod]
-      refine Finset.prod_ne_zero_iff.2 fun i hi => ?_
-      simp only [eval_sub, eval_X, eval_C]
-      intro h0
-      rw [sub_eq_zero, inv_eq_iff_eq_inv, ← inv_pow] at h0
-      have h1 : α ^ (i + j) = 1 := by
-        rw [pow_add, h0, ← mul_pow, mul_inv_cancel₀ (hα.ne_zero (NeZero.ne n)), one_pow]
-      exact hdisj i hi j hj (hα.dvd_of_pow_eq_one _ h1)
-    exact (mul_eq_zero.1 hgh').resolve_left hgγ
+  refine prod_X_sub_C_pow_dvd hα (e := fun j => j) hS Function.injective_id.injOn fun j hj => ?_
+  rw [eval_map_algebraMap]
+  have hβn : (α ^ j) ^ n = 1 := by rw [← pow_mul, mul_comm, pow_mul, hα.pow_eq_one, one_pow]
+  rw [aeval_toPoly_rev_fold hβn]
+  set γ := (α ^ j)⁻¹
+  have hγn : γ ^ n = 1 := by rw [inv_pow, hβn, inv_one]
+  have hgh' : aeval γ g * aeval γ h = 0 := by
+    rw [← map_mul, hgh]
+    simp [hγn]
+  have hgγ : aeval γ g ≠ 0 := by
+    rw [aeval_def, ← eval_map, hsplit, eval_prod]
+    refine Finset.prod_ne_zero_iff.2 fun i hi => ?_
+    simp only [eval_sub, eval_X, eval_C]
+    intro h0
+    rw [sub_eq_zero, inv_eq_iff_eq_inv, ← inv_pow] at h0
+    have h1 : α ^ (i + j) = 1 := by
+      rw [pow_add, h0, ← mul_pow, mul_inv_cancel₀ (hα.ne_zero (NeZero.ne n)), one_pow]
+    exact hdisj i hi j hj (hα.dvd_of_pow_eq_one _ h1)
+  exact (mul_eq_zero.1 hgh').resolve_left hgγ
 
 end CyclicCode
 
