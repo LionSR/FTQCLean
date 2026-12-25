@@ -19,7 +19,7 @@ expand as `∑ S, c S • out S` with `‖c S‖ ≤ q ^ #S`.
   against `‖m̄‖` (not the accepted norm). The exponent 2 is tight (Chan, Strikis, Sun, Cai,
   arXiv:2609.17706; not proved here). Not vacuous: numerically, the two faults `X₃` at
   `(true, 9)` and `Y₇` at `(false, 12)` give a wrong component `‖m̄‖/2`
-  (`docs/research/postselection-scripts/gsj_lean_model_check.py`); not proved in Lean.
+  (`CheckGSJWitness.wrong_pair`, proved; also `gsj_lean_model_check.py`).
 
 Faults on the `T` gates are covered only as faults just after `T†` or just before `T`.
 Departures from GSJ: the last layer is the first reversed gate by gate (the same operator);

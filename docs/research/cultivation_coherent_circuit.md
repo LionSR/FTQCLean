@@ -433,7 +433,8 @@ code sector is identically `0`, for every `q` and every number of rounds (vacuit
 `audit_vacuity_2026-12-25.md`). A meaningful instance needs faults after the last check, or
 the check as a circuit. The latter is plan B (§10): `CheckGSJBound.gsj_bound` puts the faults
 inside the check circuit, and there two faults give a wrong component `‖m̄‖/2`
-(`postselection-scripts/gsj_lean_model_check.py`), so that bound is not vacuous.
+(`CheckGSJWitness.wrong_pair`, proved in Lean; also `postselection-scripts/gsj_lean_model_check.py`),
+so that bound is not vacuous.
 
 ## 9. Plan: a rigorous coherent-noise bound for one cultivation stage
 
