@@ -10,7 +10,8 @@ import FTQCLean.Quantum.Code.RainsLHS
 
 For a linear `P = p₀ + p₁X`, `E = (1 − X²)^{−(2t+2)}` and `i ≤ n = 6t + 3`:
 
-`[X^{2t+1}] P E (1+3X)^{n−i} (1−X)^i = −2^{6t+2} [X^{2t+1}] (p₀D − p₁X) (1+X)^{i−2t−2} (2+X)^{−2t−2}`,
+`[X^{2t+1}] P E (1+3X)^{n−i} (1−X)^i`
+`  = −2^{6t+2} [X^{2t+1}] (p₀D − p₁X) (1+X)^{i−2t−2} (2+X)^{−2t−2}`,
 
 with `D = 4 + 3X` (`PowerSeries.coeff_lhs_even_eq`). This is the change of variables
 `PowerSeries.coeff_eq_coeff_subst` with `u = −1/(4+3X)`, as in `PowerSeries.coeff_lhs_eq`; at
