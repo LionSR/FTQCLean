@@ -87,6 +87,24 @@ throughout the window.
    control leaks at phase transitions, where the two facing ends recede from each other before
    they turn. That is the delicate step.
 
+**The transition, in detail (open).** Take a facing pair of phase `k`: `x`, the right end of group
+`A`, and `y`, the left end of group `B`, at distance `D ≈ g_k`. During phase `k − 1` both moved
+inward in their groups, away from each other. After the merges of phase `k − 1` (time `t_d`), each
+sees the ghosts of its own group's inner walls for a while, then its group's far end at about
+`s_k ≈ 3 D`. It turns once its far reading exceeds its reading of the other. The difficulty is the
+following.
+- While `y` still recedes, `x`'s reading of `y` can leak. The leaked value is the distance plus `y`'s
+  own far reading at emission, which is smaller than `y`'s reading of `x`, since `y` receded.
+- Right after `x` turns, it moves in lockstep with the receding `y`. In lockstep a leak can recur at
+  every step (`LakeFin.Leak.leak_spacing` on the matching-growth branch excludes this only off
+  lockstep).
+- Leaked values add about `D` per bounce, so a leak can turn `x` back only after about two bounces,
+  given the margin `s_k / g_k → 3`. A proof needs either a bound on the number of bounces during a
+  transition, or a better upper bound on the far reading of a receding anyon. The latter is natural,
+  because a receding anyon recedes only while its far reading is small.
+Numerically this never bites at `v ≥ 20`: at `l = 5`, `v = 20, 30` no leak lands on a deciding
+side.
+
 **Induction.** Phase `k` at finite `v` is described by `ε_k`-perturbed runs: the same combinatorial
 structure, ends displaced by at most `w_k`, and a per-group delay of at most `δ_k`. Each phase adds
 `O(n^k / v)` to both. So `w_k ≤ Σ_{j<k} c n^j / v ≤ c' n^k / v`, which is `≤ ε n^k` for

@@ -29,6 +29,8 @@ anyon reads, in terms of anyon world-lines.
 * `LakeFin.Mp_eq_zero_or_lt`, `LakeFin.Mm_eq_zero_or_lt`, **clear back-cone**: if no anyon lies in
   `[x - K, x)` at the steps `t - j, …, t`, with `K ≤ (j + 1) v`, then `m⁺` at `x` is `0` or more
   than `K`.
+* `LakeFin.Mp_eq_zero_or_lt_of_ray`, `LakeFin.Mm_eq_zero_or_lt_of_ray`: the same along the ray only,
+  which allows the reader's own past positions off the ray.
 * `LakeFin.mem_An_succ_iff_of_sep`, **separated anyons move independently**: if the anyons at step
   `t` are pairwise at distance at least `3`, the anyons at step `t + 1` are the anyons at step `t`,
   each moved by its own decision `dlt`.
@@ -219,6 +221,37 @@ theorem Mm_eq_zero_or_lt (hv : 1 ≤ v) {t j K : ℕ} {x : ℤ} (hK : K ≤ (j +
   unfold hist at hmem
   rw [(div_ray hv hk1 hkτ).1] at hmem
   exact hclear _ (div_ray_le hv (hkK.trans hK)) _ hmem ⟨by omega, by omega⟩
+
+/-- **Clear ray.** If the ray points `x - i` at step `t - (i - 1) / v`, for `1 ≤ i ≤ K`, hold no
+anyon, then `m⁺` read at `x` at step `t` is `0` or more than `K`. Unlike `Mp_eq_zero_or_lt`, this
+allows anyons in `[x - K, x)` off the ray, such as the reader's own past positions. -/
+theorem Mp_eq_zero_or_lt_of_ray (hv : 1 ≤ v) {t K : ℕ} {x : ℤ}
+    (hray : ∀ i : ℕ, 1 ≤ i → i ≤ K → i ≤ (t + 1) * v → x - i ∉ An v E (t - (i - 1) / v)) :
+    Mp v E t x = 0 ∨ K < Mp v E t x := by
+  rw [Mp_eq_msgP]
+  apply msgP_eq_zero_or_lt
+  intro k hk1 hkK hkτ hmem
+  unfold hist at hmem
+  rw [(div_ray hv hk1 hkτ).1] at hmem
+  exact hray k hk1 hkK hkτ hmem
+
+theorem Mm_eq_zero_or_lt_of_ray (hv : 1 ≤ v) {t K : ℕ} {x : ℤ}
+    (hray : ∀ i : ℕ, 1 ≤ i → i ≤ K → i ≤ (t + 1) * v → x + i ∉ An v E (t - (i - 1) / v)) :
+    Mm v E t x = 0 ∨ K < Mm v E t x := by
+  rw [Mm_eq_msgM]
+  apply msgM_eq_zero_or_lt
+  intro k hk1 hkK hkτ hmem
+  unfold hist at hmem
+  rw [(div_ray hv hk1 hkτ).1] at hmem
+  exact hray k hk1 hkK hkτ hmem
+
+/-- The ray outruns a track of speed at most `1`: if `Y` is right of `x` by more than `i` plus the
+number of steps back, the ray point `x + i` is left of `Y`. A helper for `Mm_eq_zero_or_lt_of_ray`
+with the reader's own past or a slow neighbour. -/
+theorem ray_lt_of_lip {t : ℕ} {x : ℤ} {Y : ℕ → ℤ} {i : ℕ} (hv : 1 ≤ v)
+    (hY : Y (t - (i - 1) / v) ≥ Y t - ((i - 1) / v : ℕ)) (hfar : x + i + ((i - 1) / v : ℕ) < Y t) :
+    x + i < Y (t - (i - 1) / v) := by
+  have := hv; omega
 
 /-- **Retarded distance to an approaching world-line, from the left.** Let `Y (t - i)` be an
 anyon at step `t - i` for `i ≤ j`, moving right by `0` or `1` per step (never away from `x`), with
