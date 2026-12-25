@@ -6,10 +6,9 @@ Authors: FTQCLean contributors
 import FTQCLean.Circuit.ZBack
 
 /-!
-# The layout of circuit-level CSS syndrome extraction
+# Schedules of CSS syndrome extraction with `CNOT` gates
 
-This file fixes the qubits, the instruction slots and their order for the flat stabilizer circuit of
-a `Z`-basis memory experiment for a CSS code whose checks are measured with ancilla qubits and
+The layout of a memory experiment for a CSS code whose checks are measured with ancilla qubits and
 `CNOT` gates (Dennis–Kitaev–Landahl–Preskill `quant-ph/0110143`, Section 7.3;
 Fowler–Mariantoni–Martinis–Cleland `1208.0928`, Section IV).
 
@@ -25,17 +24,19 @@ last round every data qubit is measured in the `Z` basis.
 
 The instructions are indexed by *slots* (`Slot S T`), ordered round by round: in round `r` first all
 `X`-check gates (check by check, slot by slot), then all `Z`-check gates, then the `X`-ancilla
-measurements, then the `Z`-ancilla measurements; the final data readouts come last.
+measurements, then the `Z`-ancilla measurements; the final data readouts come last. The circuit
+itself, for a schedule that may change from round to round, is `TVExtraction.circT`
+(`FT/CircuitTV/Extraction.lean`).
 
 ## Main definitions
 
 * `CSSExtraction.Sched`, `Sched.hX`, `Sched.hZ`: schedules and their check vectors.
+* `CSSExtraction.Sched.swap`: the schedule with `X`- and `Z`-checks exchanged.
 * `CSSExtraction.Qb`: data qubits and the fresh ancillas of every round.
 * `CSSExtraction.Slot`, `CSSExtraction.code`: instruction slots and their step indices.
 
 ## Main results
 
-* `CSSExtraction.lt_iff_of_off`: the order of the steps is lexicographic in the round and the slot.
 * `CSSExtraction.sum_range_eq_sum_slot`: sums over steps become sums over slots.
 -/
 
@@ -210,10 +211,13 @@ theorem code_round_lt_code_fin [Fintype V] (r : Fin (T + 1)) (o : RSlot S) (q : 
   omega
 
 /-- The idle instruction (the identity Pauli gate) used in empty slots. -/
-def idleInstr : CircuitInstr (Qb V S T) := .gate (.pauli 1)
+def idleInstr [DecidableEq V] : CircuitInstr (Qb V S T) := .gate (.pauli 1)
 
-variable [Fintype V]
+/-! ### Sums over slots -/
 
+variable [DecidableEq V] [Fintype V]
+
+omit [DecidableEq V] in
 /-- **Sums over steps as sums over slots.** -/
 theorem sum_range_eq_sum_slot {M : Type*} [AddCommMonoid M] (f : ℕ → M)
     (hf : ∀ i, numSteps S T ≤ i → f i = 0) (s n : ℕ) :
@@ -253,18 +257,30 @@ theorem sum_range_eq_sum_slot {M : Type*} [AddCommMonoid M] (f : ℕ → M)
     have hcode : code (slotEquiv.symm ⟨i, hmem.2⟩ : Slot V S T) = i := by simp [code]
     rw [hcode, ite_eq_left (Finset.mem_Ico.1 hmem.1)]
 
-omit [Fintype V] in
+/-! ### Vectors at optional data qubits -/
+
+omit [DecidableEq V] [Fintype V] in
 /-- Evaluation of `z` at an optional data qubit (`0` at `none`). -/
 def zAt {M : Type*} [Zero M] (z : V → M) : Option V → M
   | none => 0
   | some q => z q
 
-omit [Fintype V] in
+omit [DecidableEq V] [Fintype V] in
 @[simp] theorem zAt_none {M : Type*} [Zero M] (z : V → M) : zAt z none = 0 := rfl
 
-omit [Fintype V] in
+omit [DecidableEq V] [Fintype V] in
 @[simp] theorem zAt_some {M : Type*} [Zero M] (z : V → M) (q : V) : zAt z (some q) = z q := rfl
 
+omit [DecidableEq V] [Fintype V] in
+theorem zAt_add (z z' : V → F2) (o : Option V) : zAt (z + z') o = zAt z o + zAt z' o := by
+  cases o <;> simp [zAt]
+
+omit [DecidableEq V] [Fintype V] in
+theorem zAt_ite_none {M : Type*} [Zero M] (v : V → M) (P : Prop) [Decidable P] (o : Option V) :
+    zAt v (if P then o else none) = if P then zAt v o else 0 := by
+  split_ifs <;> rfl
+
+omit [DecidableEq V] in
 /-- Splitting a sum over slots by slot kind. -/
 theorem sum_slot {M : Type*} [AddCommMonoid M] (f : Slot V S T → M) :
     ∑ σ, f σ =
@@ -275,5 +291,59 @@ theorem sum_slot {M : Type*} [AddCommMonoid M] (f : Slot V S T → M) :
       (∑ r : Fin (T + 1), ∑ b : Fin S.nZ, f (Sum.inl (r, Sum.inr (Sum.inr (Sum.inr b))))) +
       ∑ q : V, f (Sum.inr q) := by
   simp only [Fintype.sum_sum_type, Fintype.sum_prod_type, Finset.sum_add_distrib, add_assoc]
+
+/-! ### Check vectors and slot degrees -/
+
+/-- The dot product with an `X`-check vector as a sum over its slots. -/
+theorem Sched.hX_dotProduct (S : Sched V) (a : Fin S.nX) (v : V → F2) :
+    S.hX a ⬝ᵥ v = ∑ k, zAt v (S.sX a k) := by
+  simp only [dotProduct, Sched.hX, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  cases S.sX a k with
+  | none => simp
+  | some q => simp
+
+omit [Fintype V] in
+/-- If the qubit in each slot index determines the check, every qubit lies in at most `W`
+`X`-check slots. -/
+theorem Sched.card_sX_le (S : Sched V)
+    (h : ∀ k a a' q, S.sX a k = some q → S.sX a' k = some q → a = a') (q : V) :
+    (Finset.univ.filter fun p : Fin S.nX × Fin S.W => S.sX p.1 p.2 = some q).card ≤ S.W := by
+  refine (Finset.card_le_card_of_injOn Prod.snd (fun _ _ => Finset.mem_univ _) ?_).trans
+    (by simp)
+  intro p hp p' hp' he
+  simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred] at hp hp'
+  have h2 : p.2 = p'.2 := he
+  rw [h2] at hp
+  exact Prod.ext (h _ _ _ _ hp hp') h2
+
+omit [Fintype V] in
+/-- If the qubit in each slot index determines the check, every qubit lies in at most `W`
+`Z`-check slots. -/
+theorem Sched.card_sZ_le (S : Sched V)
+    (h : ∀ k b b' q, S.sZ b k = some q → S.sZ b' k = some q → b = b') (q : V) :
+    (Finset.univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).card ≤ S.W := by
+  refine (Finset.card_le_card_of_injOn Prod.snd (fun _ _ => Finset.mem_univ _) ?_).trans
+    (by simp)
+  intro p hp p' hp' he
+  simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred] at hp hp'
+  have h2 : p.2 = p'.2 := he
+  rw [h2] at hp
+  exact Prod.ext (h _ _ _ _ hp hp') h2
+
+/-- Two exclusive indicators add up to the indicator of the disjunction. -/
+theorem f2_ite_add {P Q : Prop} [Decidable P] [Decidable Q] (h : ¬(P ∧ Q)) :
+    ((if P then 1 else 0) + (if Q then 1 else 0) : F2) = if P ∨ Q then 1 else 0 := by
+  by_cases hP : P <;> by_cases hQ : Q <;> simp_all
+
+/-- The schedule with the roles of the two check families exchanged. To run the `X`-memory
+experiment of the code with checks `S.hX`, `S.hZ`, apply the dual circuit to `S.swap`. -/
+def Sched.swap {V : Type} (S : Sched V) : Sched V := ⟨S.nZ, S.nX, S.W, S.sZ, S.sX⟩
+
+/-- The checks of the exchanged schedule are orthogonal. -/
+theorem Sched.swap_orth (h : ∀ a b, S.hX a ⬝ᵥ S.hZ b = 0) (b : Fin S.swap.nX)
+    (a : Fin S.swap.nZ) : S.swap.hX b ⬝ᵥ S.swap.hZ a = 0 :=
+  (dotProduct_comm _ _).trans (h a b)
 
 end CSSExtraction

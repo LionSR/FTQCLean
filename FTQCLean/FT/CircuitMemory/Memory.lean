@@ -3,114 +3,236 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.Degree
+import FTQCLean.FT.CircuitMemory.Extraction
+import FTQCLean.FT.Gadgets
 
 /-!
-# The circuit-level `Z`-memory of a fixed schedule
+# The circuit-level memory: fault mechanisms, measurement labels and input states
 
-The memory experiment repeats the same schedule `S` in each of its `T + 1` rounds, so its circuit
-is the time-varying extraction circuit of the constant schedule `TSched.ofSched S T`
-(`FT/CircuitTV/Extraction.lean`), with the fault model of `FT/CircuitTV/Memory.lean`: an arbitrary
-single-qubit Pauli on every data qubit at the start of every round, an arbitrary two-qubit Pauli
-after every `CNOT` slot, an arbitrary Pauli on every fresh ancilla, and a readout flip of every
-`Z`-ancilla measurement and every final data readout.
+For a schedule `S` (`FT/CircuitMemory/Extraction.lean`) this file defines
 
-The detectors `detectors S T zL` are the first `Z`-check outcome of every check, the change of
-every `Z`-check outcome between consecutive rounds, and the comparison of the last outcome with
-the parity of the final data readouts on the check; the observable is the parity of the final
-data readouts on the logical vector `zL` (Fowler–Mariantoni–Martinis–Cleland `1208.0928`,
-Section IV; Gidney `2103.02202`, the `memory_z` detector layout). The `X`-check ancillas are
-measured but their outcomes are not used by the `Z`-memory detectors.
-
-This file states the facts about time-varying circuits for a fixed schedule.
+* the fault mechanisms `Mech` of the circuit-level memory: an arbitrary single-qubit Pauli on every
+  data qubit at the start of every round (`idle`), an arbitrary two-qubit Pauli after every `CNOT`
+  slot (`xg`, `zg`), an arbitrary Pauli on every fresh ancilla (`prepX`, `prepZ`), and a readout
+  flip of every `Z`-ancilla measurement (`roZ`) and every final data readout (`roF`)
+  (Fowler–Mariantoni–Martinis–Cleland `1208.0928`, Section IV);
+* the labels `MLabel` of the `Z`-type measurements;
+* the `X`-stabilizer space `inputCX A` of an input state whose data are in a stabilizer state with
+  `X`-stabilizer space `A`.
 
 ## Main results
 
-* `CSSExtraction.detCond_detRow`: every detector is deterministic, the first one of a check
-  provided the check is a `Z`-stabilizer of the input.
-* `CSSExtraction.detectors_isStateDeterministic`: the detectors and the observable are
-  deterministic on `stateCode A`.
-* `CSSExtraction.degree_memDem_le`: the degree of `memDem S T zL` is at most
-  `memDelta S.W cX cZ`.
+* `CSSExtraction.card_mech`: the number of fault mechanisms.
+* `CSSExtraction.code_xs_lt_code_zs_iff`, `CSSExtraction.code_xs_lt_code_zm_iff`: the `X`-check
+  gates of a round precede the `Z`-check gates and readouts of the same and later rounds.
 -/
 
-open Matrix FlatCircuit TVExtraction
+open Matrix FlatCircuit
 
 namespace CSSExtraction
 
-variable {V : Type} {S : Sched V} {T : ℕ} [DecidableEq V] [Fintype V]
+variable {V : Type} {S : Sched V} {T : ℕ}
 
-/-- The flat circuit of the `(T + 1)`-round `Z`-basis memory experiment. -/
-noncomputable abbrev circ (S : Sched V) (T : ℕ) : FlatCircuit (Qb V S T) :=
-  circT (.ofSched S T)
+/-! ### Measurement labels -/
 
-/-- Every instruction of the circuit is a `Z`-instruction. -/
-theorem isZInstr_circ : ∀ instr ∈ circ S T, instr.IsZInstr :=
-  isZInstr_circT (S := .ofSched S T)
+/-- The `Z`-type measurements: the ancilla of `Z`-check `b` in round `r`, and the final readout of
+data qubit `q`. -/
+abbrev MLabel (V : Type) (S : Sched V) (T : ℕ) : Type := (Fin (T + 1) × Fin S.nZ) ⊕ V
 
-/-- **The circuit-level fault model** of the `Z`-memory experiment. -/
-noncomputable abbrev faultModel (S : Sched V) (T : ℕ) : FaultModel (circ S T) :=
-  faultModelT (.ofSched S T)
+/-- The slot of a `Z`-type measurement. -/
+def MLabel.slot : MLabel V S T → Slot V S T
+  | Sum.inl (r, b) => Sum.inl (r, Sum.inr (Sum.inr (Sum.inr b)))
+  | Sum.inr q => Sum.inr q
 
-/-- The detectors and the logical observable of the `Z`-memory experiment. -/
-noncomputable abbrev detectors (S : Sched V) (T : ℕ) (zL : V → F2) :
-    DetectorData (circ S T) (Fin (T + 2) × Fin S.nZ) Unit :=
-  detectorsT (.ofSched S T) ∅ (obsRow zL)
+/-- The measured qubit of a `Z`-type measurement. -/
+def MLabel.qubit : MLabel V S T → Qb V S T
+  | Sum.inl (r, b) => zb r b
+  | Sum.inr q => dq q
 
-/-- **The detector error model of the circuit-level `Z`-memory.** -/
-noncomputable abbrev memDem (S : Sched V) (T : ℕ) (zL : V → F2) :
-    DistProblem (Fin (T + 2) × Fin S.nZ) Unit (Mech V S.nX S.nZ S.W T) :=
-  memDemT (.ofSched S T) ∅ (obsRow zL)
+theorem MLabel.slot_injective : Function.Injective (MLabel.slot : MLabel V S T → Slot V S T) := by
+  rintro (⟨r, b⟩ | q) (⟨r', b'⟩ | q') h <;> simp_all [MLabel.slot]
 
-/-! ### Determinism -/
+variable [DecidableEq V] [Fintype V]
 
-/-- **Every measurement of the memory circuit is Hermitian.** -/
-theorem measHermitian_circ : MeasHermitian (circ S T) :=
-  measHermitian_circT
+/-! ### The fault model -/
 
-/-- Every detector of a fixed schedule with orthogonal checks is deterministic; the first detector
-of a check needs the check to lie in `A^⊥`. -/
-theorem detCond_detRow (A : LinearCode F2 V) (horth : ∀ a b, S.hX a ⬝ᵥ S.hZ b = 0)
-    (d : Fin (T + 2) × Fin S.nZ) (h0 : d.1 = 0 → S.hZ d.2 ∈ A.dual) :
-    DetCond A (detRow d : Fin (circ S T).numMeas → F2) := by
-  obtain ⟨⟨t, ht⟩, b⟩ := d
-  rcases t with _ | t
-  · exact detCond_detRow_zero (S := .ofSched S T) A b (h0 rfl) fun a => horth a b
-  · by_cases h : t + 1 ≤ T
-    · exact detCond_detRow_eq (S := .ofSched S T) A t h b rfl fun a => horth a b
-    · obtain rfl : t = T := by omega
-      exact detCond_detRow_last (S := .ofSched S t) A b
+/-- The fault mechanisms of the circuit-level `Z`-memory. -/
+inductive Mech (V : Type) (nX nZ W T : ℕ) where
+  /-- A single-qubit Pauli `τ` on data qubit `q` at the start of round `r`. -/
+  | idle (r : Fin (T + 1)) (q : V) (τ : SinglePauliType)
+  /-- A two-qubit Pauli `τa ⊗ τq` after slot `k` of `X`-check `a` in round `r`. -/
+  | xg (r : Fin (T + 1)) (a : Fin nX) (k : Fin W) (τa τq : Option SinglePauliType)
+  /-- A two-qubit Pauli `τq ⊗ τb` after slot `k` of `Z`-check `b` in round `r`. -/
+  | zg (r : Fin (T + 1)) (b : Fin nZ) (k : Fin W) (τq τb : Option SinglePauliType)
+  /-- A single-qubit Pauli `τ` on the fresh ancilla of `X`-check `a` of round `r`. -/
+  | prepX (r : Fin (T + 1)) (a : Fin nX) (τ : SinglePauliType)
+  /-- A single-qubit Pauli `τ` on the fresh ancilla of `Z`-check `b` of round `r`. -/
+  | prepZ (r : Fin (T + 1)) (b : Fin nZ) (τ : SinglePauliType)
+  /-- A readout flip of the ancilla measurement of `Z`-check `b` in round `r`. -/
+  | roZ (r : Fin (T + 1)) (b : Fin nZ)
+  /-- A readout flip of the final readout of data qubit `q`. -/
+  | roF (q : V)
+  deriving DecidableEq
 
-/-- **The detectors and the observable of the circuit-level `Z`-memory are deterministic** on the
-input state `stateCode A`, provided the `Z`-checks and `zL` lie in `A^⊥` and commute with every
-`X`-check. -/
-theorem detectors_isStateDeterministic (A : LinearCode F2 V) (zL : V → F2)
-    (horth : ∀ a b, S.hX a ⬝ᵥ S.hZ b = 0) (hZA : ∀ b, S.hZ b ∈ A.dual)
-    (hzL : ∀ a, S.hX a ⬝ᵥ zL = 0) (hzLA : zL ∈ A.dual) :
-    (detectors S T zL).IsStateDeterministic (stateCode A) :=
-  detectorsTM_isStateDeterministic A _ _ (fun d _ => detCond_detRow A horth d fun _ => hZA _)
-    fun _ => TVExtraction.detCond_obsRow (S := .ofSched S T) A zL hzLA fun _ => hzL
+/-- The fault mechanisms as a sum type. -/
+abbrev MechSum (V : Type) (nX nZ W T : ℕ) : Type :=
+  (Fin (T + 1) × V × SinglePauliType) ⊕
+  (Fin (T + 1) × Fin nX × Fin W × Option SinglePauliType × Option SinglePauliType) ⊕
+  (Fin (T + 1) × Fin nZ × Fin W × Option SinglePauliType × Option SinglePauliType) ⊕
+  (Fin (T + 1) × Fin nX × SinglePauliType) ⊕ (Fin (T + 1) × Fin nZ × SinglePauliType) ⊕
+  (Fin (T + 1) × Fin nZ) ⊕ V
 
-/-- Every detector of the memory is a commuting check. -/
-theorem isCommutingCheck_det (zL : V → F2) (d : Fin (T + 2) × Fin S.nZ) :
-    IsCommutingCheck (circ S T) ((detectors S T zL).det.row d) :=
-  isCommutingCheck_of_zSupp (S := .ofSched S T) (zSupp_detRowE (S := .ofSched S T) ∅ d)
+/-- The fault mechanisms are the sum type `MechSum`. -/
+def Mech.equivSum {V : Type} {nX nZ W T : ℕ} : Mech V nX nZ W T ≃ MechSum V nX nZ W T where
+  toFun
+    | .idle r q τ => Sum.inl (r, q, τ)
+    | .xg r a k τa τq => Sum.inr (Sum.inl (r, a, k, τa, τq))
+    | .zg r b k τq τb => Sum.inr (Sum.inr (Sum.inl (r, b, k, τq, τb)))
+    | .prepX r a τ => Sum.inr (Sum.inr (Sum.inr (Sum.inl (r, a, τ))))
+    | .prepZ r b τ => Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl (r, b, τ)))))
+    | .roZ r b => Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl (r, b))))))
+    | .roF q => Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr q)))))
+  invFun
+    | Sum.inl (r, q, τ) => .idle r q τ
+    | Sum.inr (Sum.inl (r, a, k, τa, τq)) => .xg r a k τa τq
+    | Sum.inr (Sum.inr (Sum.inl (r, b, k, τq, τb))) => .zg r b k τq τb
+    | Sum.inr (Sum.inr (Sum.inr (Sum.inl (r, a, τ)))) => .prepX r a τ
+    | Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl (r, b, τ))))) => .prepZ r b τ
+    | Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl (r, b)))))) => .roZ r b
+    | Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr q))))) => .roF q
+  left_inv μ := by cases μ <;> rfl
+  right_inv x := by
+    rcases x with ⟨_, _, _⟩ | ⟨_, _, _, _, _⟩ | ⟨_, _, _, _, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _⟩ |
+      ⟨_, _⟩ | _ <;> rfl
 
-/-- The observable of the memory is a commuting check. -/
-theorem isCommutingCheck_obs (zL : V → F2) (o : Unit) :
-    IsCommutingCheck (circ S T) ((detectors S T zL).obs.row o) :=
-  isCommutingCheck_of_zSupp (S := .ofSched S T) (zSupp_obsRow zL)
+noncomputable instance {V : Type} [Fintype V] {nX nZ W T : ℕ} :
+    Fintype (Mech V nX nZ W T) :=
+  Fintype.ofEquiv _ Mech.equivSum.symm
 
-/-! ### Degree -/
+/-- The Pauli operator of an optional single-qubit Pauli type. -/
+def optP (o : Option SinglePauliType) (j : Qb V S T) : Pauli (Qb V S T) :=
+  match o with
+  | none => 1
+  | some τ => τ.toPauli j
 
-/-- **The degree of the circuit-level `Z`-memory detector error model** is at most
-`memDelta W cX cZ`, uniformly in the number of rounds and the size of the code. -/
-theorem degree_memDem_le (zL : V → F2) {cX cZ : ℕ}
-    (hX : ∀ q, (Finset.univ.filter fun p : Fin S.nX × Fin S.W => S.sX p.1 p.2 = some q).card ≤ cX)
-    (hZ : ∀ q, (Finset.univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).card ≤ cZ)
-    (μ : Mech V S.nX S.nZ S.W T) :
-    ((memDem S T zL).adjGraph.neighborFinset μ).card ≤ memDelta S.W cX cZ :=
-  degree_memDemTM_le (S := .ofSched S T) (isSub_ofSched S T) ∅ (fun d _ => constAt_ofSched S T d) _
-    hX hZ μ
+/-- The `X` bit of a single-qubit Pauli type. -/
+def xBit : SinglePauliType → F2
+  | .X => 1
+  | .Z => 0
+  | .Y => 1
+
+/-- The `X` bit of an optional single-qubit Pauli type. -/
+def oxBit : Option SinglePauliType → F2
+  | none => 0
+  | some τ => xBit τ
+
+theorem toPauli_x_dotProduct (τ : SinglePauliType) (j : Qb V S T) (w : Qb V S T → F2) :
+    (τ.toPauli j).x ⬝ᵥ w = xBit τ * w j := by
+  cases τ <;> simp [SinglePauliType.toPauli, xBit, GenPauli.X_def, GenPauli.Z_def, Pauli.Y,
+    GenPauli.ofX, GenPauli.ofZ, single_dotProduct]
+
+theorem optP_x_dotProduct (o : Option SinglePauliType) (j : Qb V S T) (w : Qb V S T → F2) :
+    (optP o j).x ⬝ᵥ w = oxBit o * w j := by
+  cases o with
+  | none => simp [optP, oxBit]
+  | some τ => exact toPauli_x_dotProduct τ j w
+
+omit [DecidableEq V] in
+theorem le_code_fin_of_le {s : ℕ} (hs : s ≤ (T + 1) * S.K) (q : V) :
+    s ≤ code (Sum.inr q : Slot V S T) := by
+  rw [code_fin]; omega
+
+omit [DecidableEq V] in
+/-- The number of fault mechanisms of the `(T + 1)`-round memory circuit. -/
+theorem card_mech : Fintype.card (Mech V S.nX S.nZ S.W T) =
+    (T + 1) * (3 * Fintype.card V + 16 * S.W * S.nX + 16 * S.W * S.nZ + 3 * S.nX + 4 * S.nZ) +
+      Fintype.card V := by
+  have h3 : Fintype.card SinglePauliType = 3 := by decide
+  rw [Fintype.card_congr Mech.equivSum]
+  simp only [MechSum, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_option,
+    h3]
+  ring
+
+/-! ### The order of the measurements and the gates -/
+
+omit [Fintype V] in
+theorem single_qubit_xa (ℓ : MLabel V S T) (r : Fin (T + 1)) (a : Fin S.nX) :
+    (Pi.single ℓ.qubit 1 : Qb V S T → F2) (xa r a) = 0 := by
+  rcases ℓ with ⟨r', b'⟩ | q <;> simp [MLabel.qubit]
+
+omit [DecidableEq V] in
+theorem code_xs_lt_code_xm (r : Fin (T + 1)) (a : Fin S.nX) (k : Fin S.W) :
+    code (Sum.inl (r, Sum.inl (a, k)) : Slot V S T) <
+      code (Sum.inl (r, Sum.inr (Sum.inr (Sum.inl a))) : Slot V S T) := by
+  have := off_xs_lt (S := S) a k
+  simp only [code_round, off_xm] at this ⊢
+  omega
+
+omit [DecidableEq V] in
+theorem code_zs_lt_code_zm (r : Fin (T + 1)) (b : Fin S.nZ) (k : Fin S.W) :
+    code (Sum.inl (r, Sum.inr (Sum.inl (b, k))) : Slot V S T) <
+      code (Sum.inl (r, Sum.inr (Sum.inr (Sum.inr b))) : Slot V S T) := by
+  have := off_zs_lt (S := S) b k
+  simp only [code_round, off_zm] at this ⊢
+  omega
+
+omit [DecidableEq V] in
+/-- An `X`-slot of round `r'` precedes a `Z`-slot of round `r` iff `r' ≤ r`. -/
+theorem code_xs_lt_code_zs_iff (r r' : Fin (T + 1)) (a : Fin S.nX) (k : Fin S.W)
+    (b : Fin S.nZ) (k' : Fin S.W) :
+    code (Sum.inl (r', Sum.inl (a, k)) : Slot V S T) <
+      code (Sum.inl (r, Sum.inr (Sum.inl (b, k'))) : Slot V S T) ↔ r' ≤ r := by
+  have h1 := off_xs_lt (S := S) a k
+  have h2 := off_zs_lt (S := S) b k'
+  simp only [code_round]
+  rw [lt_iff_of_off (off_lt _) (off_lt _), Fin.le_iff_val_le_val]
+  simp only [off_zs] at h2 ⊢
+  constructor
+  · rintro (h | ⟨h, -⟩)
+    · exact h.le
+    · exact h.le
+  · intro h
+    rcases Nat.lt_or_eq_of_le h with h | h
+    · exact Or.inl h
+    · exact Or.inr ⟨h, by omega⟩
+
+omit [DecidableEq V] in
+/-- An `X`-slot of round `r'` precedes the readout of a `Z`-check of round `r` iff `r' ≤ r`. -/
+theorem code_xs_lt_code_zm_iff (r r' : Fin (T + 1)) (a : Fin S.nX) (k : Fin S.W)
+    (b : Fin S.nZ) :
+    code (Sum.inl (r', Sum.inl (a, k)) : Slot V S T) <
+      code (Sum.inl (r, Sum.inr (Sum.inr (Sum.inr b))) : Slot V S T) ↔ r' ≤ r := by
+  have h1 := off_xs_lt (S := S) a k
+  simp only [code_round]
+  rw [lt_iff_of_off (off_lt _) (off_lt _), Fin.le_iff_val_le_val]
+  simp only [off_zm]
+  constructor
+  · rintro (h | ⟨h, -⟩)
+    · exact h.le
+    · exact h.le
+  · intro h
+    rcases Nat.lt_or_eq_of_le h with h | h
+    · exact Or.inl h
+    · exact Or.inr ⟨h, by omega⟩
+
+/-! ### The input state -/
+
+/-- The `X`-stabilizer space of the input state: data in `A`, `Z`-check ancillas trivial (and
+`X`-check ancillas arbitrary). -/
+def inputCX (A : LinearCode F2 V) : LinearCode F2 (Qb V S T) where
+  carrier := {x | (fun q => x (dq q)) ∈ A ∧ ∀ r b, x (zb r b) = 0}
+  add_mem' := by
+    rintro x y ⟨hx, hx'⟩ ⟨hy, hy'⟩
+    exact ⟨A.add_mem hx hy, fun r b => by simp [hx' r b, hy' r b]⟩
+  zero_mem' := ⟨A.zero_mem, fun _ _ => rfl⟩
+  smul_mem' := by
+    rintro c x ⟨hx, hx'⟩
+    exact ⟨A.smul_mem c hx, fun r b => by simp [hx' r b]⟩
+
+omit [DecidableEq V] in
+theorem dotProduct_qb (x y : Qb V S T → F2) :
+    x ⬝ᵥ y = (∑ q, x (dq q) * y (dq q)) + ((∑ r, ∑ a, x (xa r a) * y (xa r a)) +
+      ∑ r, ∑ b, x (zb r b) * y (zb r b)) := by
+  simp only [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type]
 
 end CSSExtraction

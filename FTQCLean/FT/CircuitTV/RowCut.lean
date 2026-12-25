@@ -3,7 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.SurgeryJoint
+import FTQCLean.FT.CircuitMemory.RotRect
+import FTQCLean.FT.CircuitTV.Multi
 
 /-!
 # Row-cut schedules: code deformation of the rectangular rotated surface code by rows
@@ -43,9 +44,57 @@ or off (`TVRowCut.chgE`) and the first outcomes of the checks random on the inpu
 * `TVRowCut.distGE_cutSched`, `TVRowCut.distGE_cutSched_readout`: the distance certificates.
 -/
 
-open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction RotRect
+open Finset Matrix FlatCircuit CSSExtraction TVExtraction RotRect
 
 namespace TVRowCut
+
+/-- The data rows of the slots of an `X`-check on plaquette row `r`. -/
+def slotRow (r : ℕ) (k : Fin 4) : ℕ := if k.val < 2 then r - 1 else r
+
+theorem hookFlipT_add {V : Type} {T : ℕ} (S : TSched V T) (r : Fin (T + 1)) (z z' : V → F2)
+    (a : Fin S.sh.nX) (k : Fin S.sh.W) (u v : F2) :
+    hookFlipT S r (z + z') a k u v = hookFlipT S r z a k u v + hookFlipT S r z' a k u v := by
+  simp only [hookFlipT, zAt_add, ite_add_zero, Finset.sum_add_distrib]
+  ring
+
+theorem rotZ_row {R C : ℕ} {r : Fin (R + 1)} {c : Fin (C + 1)} {k : Fin 4} {q : RQ R C}
+    (h : rotZ R C r c k = some q) : q.1.val + 1 = r.val ∨ q.1.val = r.val := by
+  simp only [rotZ, Option.ite_none_right_eq_some, qAt_eq_some] at h
+  split_ifs at h <;> omega
+
+/-- The cut coefficients: the comparisons of the checks of `B` after round `m` and of the other
+checks of `U` up to round `n`. -/
+def cutCoef {V : Type} {T : ℕ} {S : TSched V T} (B U : Finset (Fin S.sh.nZ)) (m n : ℕ)
+    (c : Fin (T + 2) × Fin S.sh.nZ) : F2 :=
+  if c.2 ∈ B then (if m < c.1.val ∧ c.1.val ≤ n then 1 else 0)
+  else if c.2 ∈ U then (if c.1.val ≤ n then 1 else 0) else 0
+
+/-- **A round cut is the observable plus kept comparisons.** -/
+theorem cut_identity {V : Type} [DecidableEq V] [Fintype V] {T : ℕ} {S : TSched V T}
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) {B U : Finset (Fin S.sh.nZ)} (hBU : B ⊆ U)
+    {m n : ℕ} (hmn : m ≤ n) (hn : n ≤ T) (hE : ∀ c ∈ E, cutCoef B U m n c = 0) :
+    ∑ c, cutCoef B U m n c • detRowE E c + rMask ⟨m, by omega⟩ B = rMask ⟨n, by omega⟩ U := by
+  have h1 : ∀ c, cutCoef B U m n c • detRowE E c = cutCoef B U m n c • TVExtraction.detRow c := by
+    intro c
+    unfold detRowE
+    split_ifs with hc
+    · rw [hE c hc, zero_smul, zero_smul]
+    · rfl
+  have h2 : ∀ b, ∑ t : Fin (T + 2), cutCoef B U m n (t, b) • TVExtraction.detRow (t, b) =
+      (if b ∈ U then mZ ⟨n, by omega⟩ b else 0) +
+        (if b ∈ B then mZ ⟨m, by omega⟩ b else 0) := by
+    intro b
+    by_cases hb : b ∈ B
+    · simp only [cutCoef, hb, ↓reduceIte, hBU hb]
+      exact sum_detRow_window b hmn hn
+    · by_cases hbU : b ∈ U
+      · simp only [cutCoef, hb, hbU, ↓reduceIte, add_zero]
+        exact sum_detRow_le b n hn
+      · simp [cutCoef, hb, hbU]
+  simp only [h1]
+  rw [Fintype.sum_prod_type_right]
+  simp only [h2, Finset.sum_add_distrib, Finset.sum_ite_mem, Finset.univ_inter, rMask]
+  rw [add_assoc, F2.vec_add_self, add_zero]
 
 variable {R C T : ℕ}
 
@@ -55,7 +104,7 @@ def posX (a : Fin (rectSched R C).nX) : Fin (R + 1) × Fin (C + 1) := finProdFin
 /-- The slots of the `X`-check on plaquette `(r, c)` without those on the cut-off rows. -/
 def cutX (R C : ℕ) (o : ℕ → Bool) (r : Fin (R + 1)) (c : Fin (C + 1)) (k : Fin 4) :
     Option (RQ R C) :=
-  if o (TVSurgery.slotRow r.val k) = false then rotX R C r c k else none
+  if o (slotRow r.val k) = false then rotX R C r c k else none
 
 /-- Whether the `Z`-check `b` touches a cut-off row. -/
 def zOff (o : ℕ → Bool) (b : Fin (rectSched R C).nZ) : Bool :=
@@ -70,9 +119,9 @@ abbrev cutSched (R C T : ℕ) (off : ℕ → ℕ → Bool) : TSched (RQ R C) T w
 variable {off : ℕ → ℕ → Bool}
 
 theorem rotX_row' {r : Fin (R + 1)} {c : Fin (C + 1)} {k : Fin 4} {q : RQ R C}
-    (h : rotX R C r c k = some q) : q.1.val = TVSurgery.slotRow r.val k := by
+    (h : rotX R C r c k = some q) : q.1.val = slotRow r.val k := by
   simp only [rotX, Option.ite_none_right_eq_some, qAt_eq_some] at h
-  unfold TVSurgery.slotRow
+  unfold slotRow
   split_ifs at h ⊢ <;> omega
 
 theorem cut_isSub : (cutSched R C T off).IsSub := by
@@ -123,7 +172,7 @@ theorem zAt_cutX {o : ℕ → Bool} {v : RQ R C → F2}
     (hv : ∀ q : RQ R C, o q.1.val = true → v q = 0) (r : Fin (R + 1)) (c : Fin (C + 1))
     (k : Fin 4) : zAt v (cutX R C o r c k) = zAt v (rotX R C r c k) := by
   unfold cutX
-  by_cases h : o (TVSurgery.slotRow r.val k) = false
+  by_cases h : o (slotRow r.val k) = false
   · rw [ite_eq_left h]
   · rw [ite_eq_right h]
     rcases ho : rotX R C r c k with _ | q
@@ -147,10 +196,10 @@ theorem cut_horth (ρ : Fin (T + 1)) (a : Fin (rectSched R C).nX) (b : Fin (rect
 theorem cutX_dot_zrow (o : ℕ → Bool) (r : Fin (R + 1)) (c : Fin (C + 1)) (i : ℕ) :
     ∑ k : Fin 4, zAt (zrow R C i) (cutX R C o r c k) = 0 := by
   rw [Fin.sum_univ_four]
-  simp only [cutX, TVSurgery.slotRow, rotX, Fin.isValue, Fin.coe_ofNat_eq_mod, Nat.zero_mod,
+  simp only [cutX, slotRow, rotX, Fin.isValue, Fin.coe_ofNat_eq_mod, Nat.zero_mod,
     Order.lt_two_iff, zero_le, ↓reduceIte, Nat.one_mod, Std.le_refl, Nat.mod_succ, one_ne_zero,
     Nat.reduceMod, lt_self_iff_false, Nat.mod_self, Nat.not_ofNat_le_one,
-    RotatedMemory.zAt_ite_none, zAt_qAt, zrow]
+    zAt_ite_none, zAt_qAt, zrow]
   split_ifs <;> first | rfl | omega
 
 theorem cut_hX_dot_zrow (ρ : Fin (T + 1)) (a : Fin (rectSched R C).nX) (i : ℕ) :
@@ -163,14 +212,14 @@ theorem cutX_hook_row (o : ℕ → Bool) (r : Fin (R + 1)) (c : Fin (C + 1)) (k 
     (i : ℕ)
     (h : u * (∑ k' : Fin 4, if k < k' then zAt (zrow R C i) (cutX R C o r c k') else 0) +
       v * zAt (zrow R C i) (cutX R C o r c k) ≠ 0) :
-    i = TVSurgery.slotRow r.val k := by
+    i = slotRow r.val k := by
   by_contra hne
   apply h
-  unfold TVSurgery.slotRow at hne
+  unfold slotRow at hne
   fin_cases k <;>
     simp only [Order.lt_two_iff, zero_le, ↓reduceIte, Fin.zero_eta, Fin.isValue, cutX,
-      TVSurgery.slotRow, rotX,
-      RotatedMemory.zAt_ite_none, zAt_qAt, zrow, Fin.sum_univ_four, lt_self_iff_false,
+      slotRow, rotX,
+      zAt_ite_none, zAt_qAt, zrow, Fin.sum_univ_four, lt_self_iff_false,
       zero_lt_one, Fin.coe_ofNat_eq_mod, Nat.one_mod, Std.le_refl, Nat.mod_succ, one_ne_zero,
       dite_eq_ite, zero_add, Fin.reduceLT, Nat.reduceMod, Nat.not_ofNat_le_one, Nat.mod_self,
       Nat.zero_mod, mul_ite, mul_dite, mul_one, mul_zero, Fin.mk_one, not_lt_zero, add_zero,
@@ -179,7 +228,7 @@ theorem cutX_hook_row (o : ℕ → Bool) (r : Fin (R + 1)) (c : Fin (C + 1)) (k 
 
 theorem cut_hook_row (ρ : Fin (T + 1)) (a : Fin (rectSched R C).nX) (k : Fin 4) (u v : F2)
     (i : ℕ) (h : hookFlipT (cutSched R C T off) ρ (zrow R C i) a k u v ≠ 0) :
-    i = TVSurgery.slotRow (posX a).1.val k :=
+    i = slotRow (posX a).1.val k :=
   cutX_hook_row (off ρ.val) (posX a).1 (posX a).2 k u v i h
 
 /-! ### Bands -/
@@ -191,7 +240,7 @@ def band (R C lo hi : ℕ) : Finset (Fin (rectSched R C).nZ) :=
 /-- **The product of the checks of a band** is the pair of data rows bounding it. -/
 theorem sum_band {lo hi : ℕ} (hlh : lo < hi) (hhi : hi < R) :
     ∑ b ∈ band R C lo hi, (rectSched R C).hZ b = zrow R C lo + zrow R C hi := by
-  rw [CircuitSurgery.zrow_add_zrow _ _ (by omega) hhi, band, Finset.sum_filter]
+  rw [zrow_add_zrow _ _ (by omega) hhi, band, Finset.sum_filter]
   refine Finset.sum_congr rfl fun b _ => ?_
   simp only [lamR]
   split_ifs <;> first | (exfalso; omega) |
@@ -277,12 +326,12 @@ theorem cut_identity_on {B U : Finset (Fin (rectSched R C).nZ)} (hBU : B ⊆ U) 
     (hmn : m ≤ n) (hn : n ≤ T)
     (hB : ∀ b ∈ B, ∀ t, m ≤ t → t ≤ n → zOff (off t) b = false)
     (hU : ∀ b ∈ U, b ∉ B → b ∉ Rnd ∧ ∀ t ≤ n, zOff (off t) b = false) :
-    ∑ c, TVSurgery.cutCoef B U m n c • detRowE (S := cutSched R C T off) (chgE R C T off Rnd) c +
+    ∑ c, cutCoef B U m n c • detRowE (S := cutSched R C T off) (chgE R C T off Rnd) c +
       rMask ⟨m, by omega⟩ B = rMask ⟨n, by omega⟩ U := by
-  refine TVSurgery.cut_identity _ hBU hmn hn fun c hc => ?_
+  refine cut_identity _ hBU hmn hn fun c hc => ?_
   obtain ⟨t, b⟩ := c
   simp only [chgE, mem_filter, mem_univ, true_and] at hc
-  simp only [TVSurgery.cutCoef]
+  simp only [cutCoef]
   split_ifs with h1 h2 h3 h4 <;> first | rfl | exfalso
   · rcases hc with hc | hc
     · omega
@@ -322,9 +371,9 @@ theorem distGE_cutSched {D : ℕ} (E : Finset (Fin (T + 2) × Fin (rectSched R C
     exact hq rfl
   have hhk : ∀ i r a k u v, hookFlipT (cutSched R C T off) r
       (zU (S := cutSched R C T off) (τ i) (band R C (lo i) (hi i))) a k u v ≠ 0 →
-      lo i = TVSurgery.slotRow (posX a).1.val k ∨ hi i = TVSurgery.slotRow (posX a).1.val k := by
+      lo i = slotRow (posX a).1.val k ∨ hi i = slotRow (posX a).1.val k := by
     intro i r a k u v h
-    rw [hz, TVSurgery.hookFlipT_add] at h
+    rw [hz, hookFlipT_add] at h
     by_cases h1 : hookFlipT (cutSched R C T off) r (zrow R C (lo i)) a k u v = 0
     · rw [h1, zero_add] at h
       exact Or.inr (cut_hook_row r a k u v _ h)
@@ -341,7 +390,7 @@ theorem distGE_cutSched {D : ℕ} (E : Finset (Fin (T + 2) × Fin (rectSched R C
       split_ifs at hq'
       exact hq'
     have hq2 : rotZ R C (coordR b).1 (coordR b).2 k = some q := hq1
-    have hr := TVSurgery.rotZ_row hq2
+    have hr := rotZ_row hq2
     simp only [band, mem_filter, mem_univ, true_and] at hb
     obtain ⟨h1, h2⟩ := hnest i j hij
     rw [hz j]

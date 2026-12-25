@@ -4,26 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.Locality
+import FTQCLean.FT.CircuitMemory.Distance
 
 /-!
-# Distance of time-varying circuits from cuts
+# Distance of time-varying circuits from round cuts
 
-A *cut certificate* for a detector error model with a single observable is a family of `d`
-vectors `cut i`, each the observable plus a combination of detectors, whose supports are pairwise
-disjoint. Every undetected logical fault flips the observable and no detector, so it meets the
-support of every `cut i`; the supports being disjoint, it has weight at least `d`
-(`DistProblem.distGE_of_cuts`).
-
-**Readout cuts.** The final readout parity `obsRow zL` is certified by the final readout parities
-of representatives `z_i = zL + Σ_b λ_i b · hZ T b` built from the checks of the last round that are
-compared in every round (`distGE_memDemT_readout`): by telescoping (`sum_detRow_all`) each such
-parity is the observable plus the detectors of the checks in `λ_i`. The cuts are disjoint when the
-representatives `z_i` have disjoint supports, commute with every `X`-check, and every *hook* error
-of an `X`-check ancilla (`hookFlipT`) flips at most one of them. This is the circuit-level distance
-argument for the surface code with the column cuts (Dennis–Kitaev–Landahl–Preskill
-`quant-ph/0110143`, Section IV; Tomita–Svore `1404.3747`, hook errors).
-
-**Round cuts.** With time-varying schedules the logical outcome may be read
+The circuit-level distance of a fixed-schedule memory is certified by final readout parities
+(`TVExtraction.distGE_memDemT_readout`). With time-varying schedules the logical outcome may be read
 from check outcomes in the middle of the circuit (lattice surgery), and then the relevant cuts are
 *round cuts*: the parity `rMask τ U` of the outcomes of the `Z`-checks of `U` in round `τ`. A fault
 flips it iff it flips the parity of the data on `zU τ U = Σ_{b ∈ U} hZ τ b` before round `τ`, or
@@ -38,69 +25,23 @@ in round `τ` are outside `zU (τ j) (U j)` (`hout`).
 
 ## Main results
 
-* `DistProblem.distGE_of_cuts`: a cut certificate of size `d` gives distance at least `d`.
 * `TVExtraction.rMask_disj`: disjointness of round cuts.
 * `TVExtraction.distGE_memDemT_of_rMask`: the circuit-level distance from round cuts.
 * `TVExtraction.sum_detRow_le`, `TVExtraction.sum_detRow_window`: telescoping detectors.
-* `TVExtraction.distGE_memDemT_readout`: the distance of a final readout parity from disjoint,
-  hook-safe representatives.
 -/
 
 open Finset Matrix FlatCircuit CSSExtraction
-
-namespace DistProblem
-
-variable {Con ι : Type*} [Fintype Con] [Fintype ι]
-
-/-- **Distance from a cut certificate.** If each of `d` vectors `cut i` is the observable plus a
-combination of the checks, and no coordinate lies in two of their supports, then every
-nontrivial logical has weight at least `d`. -/
-theorem distGE_of_cuts (P : DistProblem Con Unit ι) {d : ℕ} (a : Fin d → Con → F2)
-    (cut : Fin d → ι → F2) (hcut : ∀ i μ, ∑ c, a i c * P.H c μ + P.L () μ = cut i μ)
-    (hdisj : ∀ μ i j, cut i μ ≠ 0 → cut j μ ≠ 0 → i = j) : P.DistGE d := by
-  classical
-  intro f ⟨hH, hL⟩
-  have hL' : (P.L *ᵥ f) () ≠ 0 := fun h => hL (funext fun u => by cases u; exact h)
-  have hdot : ∀ i, cut i ⬝ᵥ f ≠ 0 := by
-    intro i
-    have : cut i ⬝ᵥ f = ∑ c, a i c * (P.H *ᵥ f) c + (P.L *ᵥ f) () := by
-      calc cut i ⬝ᵥ f = ∑ μ, (∑ c, a i c * P.H c μ + P.L () μ) * f μ := by
-            simp only [dotProduct, hcut]
-        _ = ∑ c, a i c * (P.H *ᵥ f) c + (P.L *ᵥ f) () := by
-            simp only [add_mul, Finset.sum_add_distrib, Finset.sum_mul, mulVec, dotProduct,
-              Finset.mul_sum, mul_assoc]
-            rw [Finset.sum_comm]
-    rw [this, hH]
-    simpa using hL'
-  have hex : ∀ i, ∃ μ, cut i μ ≠ 0 ∧ f μ ≠ 0 := by
-    intro i
-    obtain ⟨μ, -, hμ⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hdot i)
-    exact ⟨μ, left_ne_zero_of_mul hμ, right_ne_zero_of_mul hμ⟩
-  choose g hg using hex
-  have hinj : Function.Injective g := fun i j h =>
-    hdisj (g i) i j (hg i).1 (h ▸ (hg j).1)
-  unfold hammingNorm
-  calc d = (Finset.univ : Finset (Fin d)).card := by simp
-    _ ≤ (Finset.univ.filter fun μ => f μ ≠ 0).card :=
-      Finset.card_le_card_of_injOn g (fun i _ => by simpa using (hg i).2) hinj.injOn
-
-end DistProblem
 
 namespace TVExtraction
 
 variable {V : Type} {T : ℕ} {S : TSched V T}
 
+/-- The ordered hook flip of a time-varying `X`-check on the readout parity on `z`. -/
+def hookFlipT (S : TSched V T) (r : Fin (T + 1)) (z : V → F2) (a : Fin S.sh.nX) (k : Fin S.sh.W)
+    (u v : F2) : F2 :=
+  u * (∑ k', if k < k' then zAt z (S.tX r a k') else 0) + v * zAt z (S.tX r a k)
+
 variable [DecidableEq V] [Fintype V]
-
-omit [DecidableEq V] [Fintype V] in
-theorem eq_of_zAt_ne {d : ℕ} {z : Fin d → V → F2}
-    (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j) {o : Option V} {i j : Fin d}
-    (hi : zAt (z i) o ≠ 0) (hj : zAt (z j) o ≠ 0) : i = j := by
-  cases o with
-  | none => exact absurd rfl hi
-  | some q => exact hdisj q i j hi hj
-
-/-! ### Round cuts -/
 
 /-- The product of the round-`τ` checks of `U`. -/
 def zU (τ : Fin (T + 1)) (U : Finset (Fin S.sh.nZ)) : V → F2 := ∑ b ∈ U, S.hZ τ b
@@ -112,6 +53,12 @@ noncomputable def rMask (τ : Fin (T + 1)) (U : Finset (Fin S.sh.nZ)) :
 
 theorem zSupp_rMask (τ : Fin (T + 1)) (U : Finset (Fin S.sh.nZ)) : ZSupp (rMask τ U) :=
   ZSupp.sum _ fun b _ => zSupp_mZ τ b
+
+theorem dReg_rMask (τ : Fin (T + 1)) (U : Finset (Fin S.sh.nZ)) (r : ℕ) :
+    dReg (rMask τ U) r = if r ≤ τ.val then zU τ U else 0 := by
+  rw [rMask, dReg_sum]
+  simp only [dReg_mZ]
+  split_ifs <;> simp [zU]
 
 omit [DecidableEq V] [Fintype V] in
 theorem zAt_sum {ι : Type*} (U : Finset ι) (f : ι → V → F2) (o : Option V) :
@@ -412,7 +359,7 @@ theorem distGE_memDemT_of_rMask {D : ℕ} (E : Finset (Fin (T + 2) × Fin S.sh.n
   refine DistProblem.distGE_of_cuts _ a
     (fun i μ => rMask (τ i) (U i) ⬝ᵥ (faultModelT S).flipVec μ) (fun i μ => ?_)
     (rMask_disj τ U hτ hdisj hhook hXz hout)
-  simp only [memDemTM_H_apply, memDemTM_L_apply, ← hm i, add_dotProduct, sum_dotProduct,
+  simp only [memDemT_H_apply, memDemT_L_apply, ← hm i, add_dotProduct, sum_dotProduct,
     smul_dotProduct, smul_eq_mul]
 
 /-! ### Telescoping detectors -/
@@ -461,105 +408,5 @@ theorem sum_detRow_window (b : Fin S.sh.nZ) {m n : ℕ} (hmn : m ≤ n) (hn : n 
   · by_cases h2 : t.val ≤ n
     · simp [h1, h2, show m < t.val by omega]
     · simp [h1, h2]
-
-/-! ### Final-readout cuts -/
-
-theorem obsRow_add (z z' : V → F2) :
-    (obsRow (z + z') : Fin (circT S).numMeas → F2) = obsRow z + obsRow z' := by
-  simp only [obsRow, Pi.add_apply, add_smul, Finset.sum_add_distrib]
-
-theorem obsRow_sum {ι : Type*} (s : Finset ι) (z : ι → V → F2) :
-    (obsRow (∑ i ∈ s, z i) : Fin (circT S).numMeas → F2) = ∑ i ∈ s, obsRow (z i) := by
-  simp only [obsRow, Finset.sum_apply, Finset.sum_smul]
-  rw [Finset.sum_comm]
-
-theorem obsRow_smul (c : F2) (z : V → F2) :
-    (obsRow (c • z) : Fin (circT S).numMeas → F2) = c • obsRow z := by
-  simp only [obsRow, Pi.smul_apply, smul_eq_mul, Finset.smul_sum, smul_smul]
-
-/-- **All comparisons of a check** add up to the final readout parity of its last-round support. -/
-theorem sum_detRow_all (b : Fin S.sh.nZ) :
-    ∑ t : Fin (T + 2), (detRow (t, b) : Fin (circT S).numMeas → F2) =
-      obsRow (S.hZ (Fin.last T) b) := by
-  have hsplit : ∀ t : Fin (T + 2), (detRow (t, b) : Fin (circT S).numMeas → F2) =
-      (if t.val ≤ T then (1 : F2) else 0) • detRow (t, b) +
-        (if t = Fin.last (T + 1) then (1 : F2) else 0) • detRow (t, b) := by
-    intro t
-    by_cases h : t.val ≤ T
-    · have : t ≠ Fin.last (T + 1) := fun h' => by rw [h'] at h; simp at h
-      simp [h, this]
-    · have : t = Fin.last (T + 1) := Fin.ext (by simp only [Fin.val_last]; omega)
-      simp [this]
-  rw [Finset.sum_congr rfl fun t _ => hsplit t, Finset.sum_add_distrib, sum_detRow_le b T le_rfl]
-  simp only [ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  have hlast : (detRow (Fin.last (T + 1), b) : Fin (circT S).numMeas → F2) =
-      obsRow (S.hZ (Fin.last T) b) + mZ (Fin.last T) b := by
-    simp [detRow, obsRow]
-  rw [hlast, show (⟨T, by omega⟩ : Fin (T + 1)) = Fin.last T from rfl, add_left_comm,
-    F2.vec_add_self, add_zero]
-
-/-- **Disjoint readout cuts** for time-varying extraction. -/
-theorem readoutFlip_disjT {D : ℕ} {z : Fin D → V → F2}
-    (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
-    (hhook : ∀ r a k u v i j, hookFlipT S r (z i) a k u v ≠ 0 →
-      hookFlipT S r (z j) a k u v ≠ 0 → i = j)
-    (hXz : ∀ i r a, S.hX r a ⬝ᵥ z i = 0) (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) (i j : Fin D)
-    (hi : readoutFlip (S := S) (z i) μ ≠ 0) (hj : readoutFlip (S := S) (z j) μ ≠ 0) : i = j := by
-  cases μ with
-  | idle r q τ =>
-      rw [readoutFlip_idle] at hi hj
-      exact hdisj q i j (right_ne_zero_of_mul hi) (right_ne_zero_of_mul hj)
-  | xg r a k τa τq =>
-      rw [readoutFlip_xg] at hi hj
-      exact hhook r a k _ _ i j hi hj
-  | zg r b k τq τb =>
-      rw [readoutFlip_zg] at hi hj
-      exact eq_of_zAt_ne hdisj (right_ne_zero_of_mul hi) (right_ne_zero_of_mul hj)
-  | prepX r a τ =>
-      rw [readoutFlip_prepX, hXz, mul_zero] at hi
-      exact absurd rfl hi
-  | prepZ r b τ =>
-      rw [readoutFlip_prepZ] at hi
-      exact absurd rfl hi
-  | roZ r b =>
-      rw [readoutFlip_roZ] at hi
-      exact absurd rfl hi
-  | roF q =>
-      rw [readoutFlip_roF] at hi hj
-      exact hdisj q i j hi hj
-
-/-- **The distance of a final readout parity.** Let `z i = zL + Σ_b λ i b · hZ T b` (`i < D`) be
-representatives built from checks that are compared in every round (`λ i` vanishes on the checks
-of the excluded comparisons), with disjoint supports, hook-safe and commuting with all `X`-checks
-of all rounds. Then every undetected fault flipping the final readout of `zL` has weight at least
-`D`. -/
-theorem distGE_memDemT_readout {D : ℕ} (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (zL : V → F2)
-    (z : Fin D → V → F2) (lam : Fin D → Fin S.sh.nZ → F2)
-    (hz : ∀ i, z i = zL + ∑ b, lam i b • S.hZ (Fin.last T) b)
-    (hlam : ∀ i, ∀ c ∈ E, lam i c.2 = 0)
-    (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
-    (hhook : ∀ r a k u v i j, hookFlipT S r (z i) a k u v ≠ 0 →
-      hookFlipT S r (z j) a k u v ≠ 0 → i = j)
-    (hXz : ∀ i r a, S.hX r a ⬝ᵥ z i = 0) :
-    (memDemT S E (obsRow zL)).DistGE D := by
-  refine DistProblem.distGE_of_cuts _ (fun i c => lam i c.2)
-    (fun i μ => readoutFlip (S := S) (z i) μ) (fun i μ => ?_) (readoutFlip_disjT hdisj hhook hXz)
-  have hrow : ∑ c, lam i c.2 • detRowE E c + obsRow zL =
-      (obsRow (z i) : Fin (circT S).numMeas → F2) := by
-    have h1 : ∀ c, lam i c.2 • detRowE E c =
-        lam i c.2 • (detRow c : Fin (circT S).numMeas → F2) := by
-      intro c
-      unfold detRowE
-      split_ifs with hc
-      · rw [hlam i c hc, zero_smul, zero_smul]
-      · rfl
-    simp only [h1]
-    rw [Fintype.sum_prod_type_right]
-    simp only [← Finset.smul_sum, sum_detRow_all]
-    rw [hz, obsRow_add, obsRow_sum, add_comm]
-    simp only [obsRow_smul]
-  change _ = (obsRow (z i) : Fin (circT S).numMeas → F2) ⬝ᵥ (faultModelT S).flipVec μ
-  rw [← hrow, add_dotProduct, sum_dotProduct]
-  simp only [smul_dotProduct, smul_eq_mul, memDemTM_H_apply, memDemTM_L_apply]
 
 end TVExtraction

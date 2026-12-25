@@ -32,8 +32,10 @@ takes no time. A flag `idle` selects the noise in the factories:
 * `idle = false`: only the locations listed in the preparation circuit and in the gadgets have
   faults, not the other waits. The block sizes have `α < 1/2`, and the bound is `1 / 655290`.
 
-The factories start so that all outputs of one factory end together. A factory that ends before the
-step of the protocol in which its output is used is not modelled: the output is used at once.
+All outputs of one factory end in the same time step. Then every output waits `u` steps, with
+faults, before it is used. If two factories take turns, one runs while the output of the other
+waits, and `u` is the time from the end of a factory to the step that uses its output. It enters
+the bound on `p` as `(c + u + 2 nears) p < histThreshold F S`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Main Theorem and Sections 3–7.
@@ -160,6 +162,20 @@ theorem card_factory_le {Q : Type} [Fintype Q] [DecidableEq Q] (idle : Bool) {n 
           Nat.mul_le_mul (by omega) (by omega)
       _ = 1912 * n ^ 3 := by ring
 
+/-- **The charges of the places, with the waits of the outputs.** If at most `c` locations are
+charged to a place, and `u` waits of the output `j` to its place `f j`, then at most `c + u`
+locations are charged to a place. -/
+theorem card_charge_le {X J R : Type*} [Fintype X] [Fintype J] [DecidableEq R] {d : X → R} {c : ℕ}
+    (hd : ∀ r, #{x | d x = r} ≤ c) {f : J → R} (hf : Function.Injective f) (u : ℕ) (r : R) :
+    #{x : X ⊕ J × Fin u | Sum.elim d (fun y => f y.1) x = r} ≤ c + u := by
+  have h : #{y : J × Fin u | f y.1 = r} ≤ u := by
+    refine (card_le_card_of_injOn Prod.snd (fun _ _ => mem_univ _) fun y hy z hz h => ?_).trans
+      (card_fin u).le
+    exact Prod.ext (hf ((mem_filter.1 hy).2.trans (mem_filter.1 hz).2.symm)) h
+  refine le_trans (le_of_eq ?_) (add_le_add (hd r) h)
+  simp only [card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+  congr!
+
 variable (F : CSSLDPCFamily)
 
 open scoped Classical in
@@ -171,10 +187,11 @@ Clifford circuit `G t` on the active blocks and the ancilla is `vecState (U Π)`
 `k` levels over `factory idle (V t)` (`STower.exists_factory_ancilla`), and two factories fit in the
 space bound.
 
-All listed locations, those of the factories and the others `X`, are faulty under one local
-stochastic law of rate `p`, and an adversary that sees all faults chooses the Pauli errors at the
-places `errPlaces` that can have one (all places, if a factory fails). That the errors of the
-factories sit there is `STower.exists_factory_ancilla`. The map `d` charges a location outside the
+All listed locations are faulty under one local stochastic law of rate `p`: those of the factories,
+`u` waits on every output of a factory, and the others `X`. An adversary that sees all faults
+chooses the Pauli errors at the places `errPlaces` that can have one (all places, if a factory
+fails). That the errors of the factories and of the waits sit there is
+`STower.exists_factory_ancilla`. The map `d` charges a location outside the
 factories to the place of the register where its fault acts, at most `c` to one place: an
 extraction location to itself, and the gates and measurements of a teleportation to the qubit they
 act on.
@@ -187,14 +204,17 @@ satisfies `α < 1/3`, because a factory has about `n ^ 3` locations in its circu
 and `α < 1/2`.
 
 Restrictions: the gates are Clifford gates, and the classical computation has no faults and takes
-no time. The faults of a factory do not depend on its measurement outcomes. The output of a factory
-does not wait before it is used. -/
+no time. The faults of a factory do not depend on its measurement outcomes.
+
+**The waits of the outputs.** Every output waits `u` steps between the end of its factory and its
+use, the same `u` for all factories. If two factories take turns, `u` has to cover the time in which
+a finished ancilla waits for its step. Longer waits need a larger `u`, and so a smaller `p`. -/
 theorem constant_overhead_clifford_output {C : ∀ m, CSSCode (F.Q m)}
-    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (idle : Bool) (S κ c : ℕ)
+    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (idle : Bool) (S κ c u : ℕ)
     {α β A ε η p : ℝ} (hα0 : 0 < α) (hα : α * facPow idle < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A)
     (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p)
     (hp1 : 2 * (pairs (facWait idle) * p) ≤ 1)
-    (hp : (c + 2 * nears (facWait idle)) * p < histThreshold F S) :
+    (hp : (c + u + 2 * nears (facWait idle)) * p < histThreshold F S) :
     ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
       ∃ m k : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
         ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
@@ -220,15 +240,17 @@ theorem constant_overhead_clifford_output {C : ∀ m, CSSCode (F.Q m)}
           ∀ {X : Type} [Fintype X] [DecidableEq X]
             (d : X → RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
               (F.Cb m) S D), (∀ r, #{x | d x = r} ≤ c) →
-          ∀ {μ : Finset (FacLoc (fun t => factory idle (V t)) (facWait idle) k X) → ℝ},
+          ∀ {μ : Finset (FacLoc (fun t => factory idle (V t)) (facWait idle) k
+              (X ⊕ (Σ t : Fin D, Fin 2 × ActReg act (F.Q m) t) × Fin u)) → ℝ},
             IsLocalStochastic μ (fun _ => p) →
-          ∀ {adv : Finset (FacLoc (fun t => factory idle (V t)) (facWait idle) k X) →
+          ∀ {adv : Finset (FacLoc (fun t => factory idle (V t)) (facWait idle) k
+              (X ⊕ (Σ t : Fin D, Fin 2 × ActReg act (F.Q m) t) × Fin u)) →
               (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
                 (F.Cb m) S D → Pauli2) → ℝ},
             (∀ Φ e, 0 ≤ adv Φ e) → (∀ Φ, ∑ e, adv Φ e = 1) →
             ∑ Φ, ∑ e, (if ¬ CircuitExactOutput (F.Pp m) τp (F.Pb m) τb (C m) decP decB act
-              (regRealize (errPlaces (fun t => factory idle (V t)) (facWait idle) k d (ancPlace act)
-                Φ) e)
+              (regRealize (errPlaces (fun t => factory idle (V t)) (facWait idle) k
+                (Sum.elim d fun x => ancPlace act x.1) (ancPlace act) Φ) e)
               then μ Φ * adv Φ e else 0) ≤ ε := by
   have hb : 1 ≤ facPow idle := by cases idle <;> decide
   have hb1 : (1 : ℝ) ≤ facPow idle := by exact_mod_cast hb
@@ -270,11 +292,14 @@ theorem constant_overhead_clifford_output {C : ∀ m, CSSCode (F.Q m)}
     exact (tight_factory (V t)).tower le_rfl k
   · intro X _ _ d hd μ hw adv ha0 ha1
     obtain ⟨adv', h0, h1, h2⟩ := exists_adversary
-      (errPlaces (fun t => factory idle (V t)) (facWait idle) k d (ancPlace act)) hw.nonneg ha0 ha1
+      (errPlaces (fun t => factory idle (V t)) (facWait idle) k
+        (Sum.elim d fun x => ancPlace act x.1) (ancPlace act)) hw.nonneg ha0 ha1
     rw [h2 fun ω e => ¬ CircuitExactOutput (F.Pp m) τp (F.Pb m) τb (C m) decP decB act
       (regRealize ω e)]
-    refine h τp τb decP decB hτ hdP hdB act hact hDpos hlast
-      (isNearLS_errPlaces _ _ k hw hp0 hp1 d hd (ancPlace_injective act)) ?_ h0 h1
+    have hNear := isNearLS_errPlaces _ _ k hw hp0 hp1 _
+      (card_charge_le hd (ancPlace_injective act) u) (ancPlace_injective act)
+    rw [Nat.cast_add] at hNear
+    refine h τp τb decP decB hτ hdP hdB act hact hDpos hlast hNear ?_ h0 h1
     refine (sum_le_card_nsmul _ _ ε₀ fun t _ =>
       (mul_le_mul_of_nonneg_right (hLr t) (by positivity)).trans (hk1 p hp0 hp1)).trans ?_
     rw [card_univ, Fintype.card_fin, nsmul_eq_mul]

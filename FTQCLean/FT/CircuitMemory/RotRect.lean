@@ -3,39 +3,35 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitMemory.Surface
-import FTQCLean.FT.CircuitMemory.XMemory
+import FTQCLean.FT.CircuitMemory.Distance
 
 /-!
-# The rectangular rotated surface code
+# The rotated surface code on a rectangle
 
-The rotated surface code on an `R × C` grid of data qubits `(x, y)` (`x < R`, `y < C`), with the
-checks on the plaquettes `(r, c)` (`r ≤ R`, `c ≤ C`) of the dual lattice as in
-the square case
-`FT/CircuitMemory/Rotated.lean`: `X`-checks on the plaquettes with `r + c` even and `0 < c < C`,
-`Z`-checks on those with `r + c` odd and `0 < r < R`. The `CNOT`s of every `X`-check are ordered row
-by row and those of every `Z`-check column by column. Rectangular patches are the result of
-lattice-surgery merges (`FT/CircuitMemory/Surgery.lean`).
+The rotated surface code on an `R × C` grid of data qubits `(x, y)` (`x < R`, `y < C`)
+(Tomita–Svore `1404.3747`). The checks sit on the plaquettes `(r, c)` (`r ≤ R`, `c ≤ C`) of the dual
+lattice; plaquette `(r, c)` acts on the data qubits `(r - 1, c - 1)`, `(r - 1, c)`, `(r, c - 1)`,
+`(r, c)` that exist. The `X`-checks are the plaquettes with `r + c` even and `0 < c < C`, the
+`Z`-checks those with `r + c` odd and `0 < r < R`; the other plaquettes are empty checks. The rows
+are logical `Z`s and the columns logical `X`s.
+
+The order of the `CNOT`s matters: the `X`-checks are measured row by row and the `Z`-checks column
+by column, so that a hook of an `X`-check flips the parity of only one row and a hook of a `Z`-check
+that of only one column. In the other order a hook lies along a logical operator
+(`FT/CircuitTV/RotatedBadOrder.lean`).
 
 ## Main results
 
 * `RotRect.rectSched`: the schedule.
-* `RotRect.horth`, `RotRect.hX_dotProduct_zrow`, `RotRect.sum_row_hZ`, `RotRect.zrow_eq`: the
-  code algebra; the rows `zrow` are logical `Z` representatives.
-* `RotRect.hook_row`: every hook of an `X`-check meets only one row oddly.
-* `RotRect.hZ_dotProduct_xcol`, `RotRect.xcol_eq`, `RotRect.hook_col`: the columns are logical `X`
-  representatives, hook-safe for the column-by-column order.
+* `RotRect.horth`: orthogonality of the checks.
+* `RotRect.hX_dotProduct_zrow`, `RotRect.zrow_eq`: the rows represent the logical `Z`.
+* `RotRect.hZ_dotProduct_xcol`, `RotRect.xcol_eq`: the columns represent the logical `X`.
+* `RotRect.exists_hook_row`, `RotRect.exists_hook_col`: every hook meets one row, respectively one
+  column, oddly.
 * `RotRect.card_sX_le`, `RotRect.card_sZ_le`: the slot degrees are at most `4`.
 -/
 
-open Matrix FlatCircuit ComposableFT CSSExtraction SurfaceMemory
-
-theorem RotatedMemory.zAt_ite_none {W : Type} {M : Type*} [Zero M] (v : W → M)
-    (p : Prop) [Decidable p] (o : Option W) :
-    zAt v (if p then o else none) = if p then zAt v o else 0 := by
-  split_ifs <;> rfl
-
-open RotatedMemory
+open Matrix CSSExtraction
 
 namespace RotRect
 
@@ -288,7 +284,14 @@ theorem card_sZ_le (q : RQ R C) :
   obtain ⟨rfl, rfl⟩ := rotZ_inj h h'
   rfl
 
-/-! ### Columns -/
+/-- The sum of two rows as a combination of `Z`-checks. -/
+theorem zrow_add_zrow (i k : ℕ) (hi : i < R) (hk : k < R) :
+    zrow R C i + zrow R C k = ∑ b, (lamR R C i b + lamR R C k b) • (rectSched R C).hZ b := by
+  rw [zrow_eq i hi, zrow_eq k hk, add_add_add_comm, F2.vec_add_self, zero_add,
+    ← Finset.sum_add_distrib]
+  simp only [add_smul]
+
+/-! ### The columns, logical `X` -/
 
 theorem hZ_dot_eq (r : Fin (R + 1)) (c : Fin (C + 1)) (v : RQ R C → F2) :
     (rectSched R C).hZ (finProdFinEquiv (r, c)) ⬝ᵥ v = ∑ k : Fin 4, zAt v (rotZ R C r c k) := by
@@ -401,5 +404,60 @@ theorem exists_hook_col (b : Fin (rectSched R C).swap.nX) (k : Fin (rectSched R 
     ∃ ρ : ℕ, ∀ u v j, hookFlip (rectSched R C).swap (xcol R C j) b k u v ≠ 0 → j = ρ := by
   obtain ⟨⟨r, c⟩, rfl⟩ := finProdFinEquiv.surjective b
   exact ⟨_, fun u v j h => hook_col r c k u v j h⟩
+
+/-- The rows are pairwise disjoint. -/
+theorem zrow_disj (q : RQ R C) (i j : Fin R) (hi : zrow R C i.val q ≠ 0)
+    (hj : zrow R C j.val q ≠ 0) : i = j := by
+  simp only [zrow, ne_eq, ite_eq_right_iff, one_ne_zero, imp_false, not_not] at hi hj
+  exact Fin.ext (hi.symm.trans hj)
+
+/-- The columns are pairwise disjoint. -/
+theorem xcol_disj (q : RQ R C) (i j : Fin C) (hi : xcol R C i.val q ≠ 0)
+    (hj : xcol R C j.val q ≠ 0) : i = j := by
+  simp only [xcol, ne_eq, ite_eq_right_iff, one_ne_zero, imp_false, not_not] at hi hj
+  exact Fin.ext (hi.symm.trans hj)
+
+/-- Every row meets every column in one qubit. -/
+theorem zrow_dotProduct_xcol {i j : ℕ} (hi : i < R) (hj : j < C) :
+    zrow R C i ⬝ᵥ xcol R C j = 1 := by
+  rw [dotProduct, Finset.sum_eq_single ((⟨i, hi⟩, ⟨j, hj⟩) : RQ R C)]
+  · simp [zrow, xcol]
+  · rintro ⟨x, y⟩ _ hq
+    simp only [zrow, xcol, mul_ite, mul_one, mul_zero]
+    split_ifs with h1 h2 <;> first | rfl | exact absurd (Prod.ext (Fin.ext h2) (Fin.ext h1)) hq
+  · intro h; exact absurd (Finset.mem_univ _) h
+
+/-- **The code distance**: every logical bit flip meets all `R` rows. -/
+theorem le_hammingNorm_of_zrow (x : RQ R C → F2) (hx : ∀ b, (rectSched R C).hZ b ⬝ᵥ x = 0)
+    (hz : zrow R C 0 ⬝ᵥ x ≠ 0) : R ≤ hammingNorm x := by
+  have h : ∀ i : Fin R, ∃ q : RQ R C, q.1 = i ∧ x q ≠ 0 := by
+    intro i
+    have hdot : zrow R C i.val ⬝ᵥ x ≠ 0 := by
+      rwa [zrow_eq i.val i.isLt, add_dotProduct, sum_dotProduct,
+        Finset.sum_eq_zero fun b _ => by rw [smul_dotProduct, hx b, smul_zero], add_zero]
+    obtain ⟨q, _, hq⟩ := Finset.exists_ne_zero_of_sum_ne_zero hdot
+    refine ⟨q, Fin.ext ?_, right_ne_zero_of_mul hq⟩
+    by_contra hne
+    exact left_ne_zero_of_mul hq (ite_eq_right hne)
+  choose q hq hxq using h
+  calc R = (Finset.univ : Finset (Fin R)).card := by simp
+    _ ≤ hammingNorm x := Finset.card_le_card_of_injOn q (fun i _ => by simpa using hxq i)
+      fun i _ j _ e => by rw [← hq i, ← hq j]; exact congrArg Prod.fst e
+
+/-- A row has weight `C`. -/
+theorem hammingNorm_zrow {i : ℕ} (hi : i < R) : hammingNorm (zrow R C i) = C := by
+  have e : (Finset.univ.filter fun q => zrow R C i q ≠ 0) = {(⟨i, hi⟩ : Fin R)} ×ˢ Finset.univ := by
+    ext ⟨x, y⟩
+    simp [zrow, Fin.ext_iff, eq_comm]
+  rw [hammingNorm, e, Finset.card_product, Finset.card_singleton, one_mul, Finset.card_univ,
+    Fintype.card_fin]
+
+/-- A column has weight `R`. -/
+theorem hammingNorm_xcol {j : ℕ} (hj : j < C) : hammingNorm (xcol R C j) = R := by
+  have e : (Finset.univ.filter fun q => xcol R C j q ≠ 0) = Finset.univ ×ˢ {(⟨j, hj⟩ : Fin C)} := by
+    ext ⟨x, y⟩
+    simp [xcol, Fin.ext_iff, eq_comm]
+  rw [hammingNorm, e, Finset.card_product, Finset.card_singleton, mul_one, Finset.card_univ,
+    Fintype.card_fin]
 
 end RotRect

@@ -3,18 +3,18 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitMemory.Layout
+import FTQCLean.FT.CircuitMemory.Extraction
 
 /-!
 # Syndrome extraction with round-dependent schedules
 
-A memory experiment measures the same checks in every round. Lattice surgery, patch growth and
-patch splitting change the measured checks from round to round. A *time-varying schedule*
-`TSched V T` keeps the layout of a schedule `sh` (the numbers of `X`- and `Z`-checks and of slots,
-hence the qubits, the slots and the step indices of the circuit), but lets the data qubit acted on
-in slot `k` of a check depend on the round: `tX r a k`, `tZ r b k`. A check whose slots are all
-empty in a round is idle: its ancilla is prepared and measured without coupling to the data. The
-memory experiment is the constant schedule `TSched.ofSched S T` (`FT/CircuitMemory/Memory.lean`).
+A memory experiment (`FT/CircuitMemory/Extraction.lean`) measures the same checks in every round.
+Lattice surgery, patch growth and patch splitting change the measured checks from round to round. A
+*time-varying schedule* `TSched V T` keeps the layout of a schedule `sh` (the numbers of `X`- and
+`Z`-checks and of slots, hence the qubits, the slots and the step indices of the circuit), but lets
+the data qubit acted on in slot `k` of a check depend on the round: `tX r a k`, `tZ r b k`. A check
+whose slots are all empty in a round is idle: its ancilla is prepared and measured without coupling
+to the data.
 
 All facts about the layout (`CSSExtraction.code`, `CSSExtraction.off`, the order of the steps)
 are those of `sh`; this file defines the circuit `circT S` and pulls back `Z`-vectors through it.
@@ -45,7 +45,7 @@ structure TSched (V : Type) (T : ℕ) where
   tZ : Fin (T + 1) → Fin sh.nZ → Fin sh.W → Option V
 
 /-- The fixed schedule `S`, in every round. -/
-abbrev TSched.ofSched {V : Type} (S : Sched V) (T : ℕ) : TSched V T :=
+def TSched.ofSched {V : Type} (S : Sched V) (T : ℕ) : TSched V T :=
   ⟨S, fun _ => S.sX, fun _ => S.sZ⟩
 
 namespace TSched

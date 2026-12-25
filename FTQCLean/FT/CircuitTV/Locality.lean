@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.Region
+import FTQCLean.FT.CircuitMemory.Locality
 
 /-!
 # Locality of the time-varying detector error model
@@ -19,7 +20,7 @@ relation is `CSSExtraction.Rel` of the layout `sh`, so the degree bound of
 
 ## Main results
 
-* `TVExtraction.H_support`: locality of `memDemTM`.
+* `TVExtraction.H_support`: locality of `memDemT`.
 -/
 
 open Matrix FlatCircuit CSSExtraction
@@ -93,16 +94,6 @@ theorem rho_zm_of_lt {o : ℕ} (ho : o < S.sh.K) {r₀ r : Fin (T + 1)} (hr : r.
 def ConstAt (S : TSched V T) (d : Fin (T + 2) × Fin S.sh.nZ) : Prop :=
   ∀ (h0 : 0 < d.1.val) (hT : d.1.val ≤ T),
     S.hZ ⟨d.1.val, by omega⟩ d.2 = S.hZ ⟨d.1.val - 1, by omega⟩ d.2
-
-omit [DecidableEq V] [Fintype V] in
-/-- A fixed schedule is a sub-schedule of its layout. -/
-theorem isSub_ofSched (sh : Sched V) (T : ℕ) : (TSched.ofSched sh T).IsSub :=
-  ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩
-
-omit [Fintype V] in
-/-- The checks of a fixed schedule do not change. -/
-theorem constAt_ofSched (sh : Sched V) (T : ℕ) (d : Fin (T + 2) × Fin sh.nZ) :
-    ConstAt (TSched.ofSched sh T) d := fun _ _ => rfl
 
 /-! ### Supports -/
 
@@ -291,26 +282,24 @@ theorem finPart_detRow (d : Fin (T + 2) × Fin S.sh.nZ) :
   · funext q; simp [finPart, mZ_apply_inr]
   · funext q; simp [finPart, mZ_apply_inr, mF_apply_inr, Finset.sum_apply]
 
-variable {O : Type} [Fintype O]
-
-theorem memDemTM_H_apply (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
-    (W : O → Fin (circT S).numMeas → F2) (c : Fin (T + 2) × Fin S.sh.nZ)
+theorem memDemT_H_apply (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (w : Fin (circT S).numMeas → F2) (c : Fin (T + 2) × Fin S.sh.nZ)
     (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
-    (memDemTM S E W).H c μ = detRowE E c ⬝ᵥ (faultModelT S).flipVec μ := rfl
+    (memDemT S E w).H c μ = detRowE E c ⬝ᵥ (faultModelT S).flipVec μ := rfl
 
-theorem memDemTM_L_apply (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
-    (W : O → Fin (circT S).numMeas → F2) (o : O) (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
-    (memDemTM S E W).L o μ = W o ⬝ᵥ (faultModelT S).flipVec μ := rfl
+theorem memDemT_L_apply (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (w : Fin (circT S).numMeas → F2) (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
+    (memDemT S E w).L () μ = w ⬝ᵥ (faultModelT S).flipVec μ := rfl
 
 /-- **Locality of the time-varying detector error model**: if the schedule is a sub-schedule of
 its layout and every comparison outside `E` compares outcomes of a check with the same support,
 a mechanism triggers a detector only if the detector is in one of its rounds and its location is
 next to the detector's check in the layout. -/
 theorem H_support (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
-    (hconst : ∀ d ∉ E, ConstAt S d) (W : O → Fin (circT S).numMeas → F2)
+    (hconst : ∀ d ∉ E, ConstAt S d) (w : Fin (circT S).numMeas → F2)
     {d : Fin (T + 2) × Fin S.sh.nZ} {μ : Mech V S.sh.nX S.sh.nZ S.sh.W T}
-    (h : (memDemTM S E W).H d μ ≠ 0) : Rel (S := S.sh) d (mechLoc μ) := by
-  rw [memDemTM_H_apply, detRowE] at h
+    (h : (memDemT S E w).H d μ ≠ 0) : Rel (S := S.sh) d (mechLoc μ) := by
+  rw [memDemT_H_apply, detRowE] at h
   split_ifs at h with hdE
   · exact absurd (zero_dotProduct _) h
   obtain ⟨t, b⟩ := d

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.Memory
+import FTQCLean.Semantics.CircuitBridge
 
 /-!
 # Detecting regions and determinism for time-varying extraction circuits
@@ -13,9 +14,10 @@ A parity `w` of `Z`-type measurements back-propagates through the time-varying e
 `dReg w 0 = Σ_{r, b} w_{r b} · hZ r b + w_F`, and its part on the ancilla of `X`-check `a` of round
 `r` is `hX r a ⬝ dReg w r`, where `dReg w r = Σ_{r' ≥ r, b} w_{r' b} · hZ r' b + w_F` is the data
 region seen by the `X`-checks of round `r` (`region_zero_dq`, `region_zero_xa`). So `w` is
-deterministic on the input state `stateCode A` (data with `X`-stabilizers `A`, `X`-ancillas in
-`|+⟩`, `Z`-ancillas in `|0⟩`) as soon as `dReg w 0 ∈ A^⊥` and every `X`-check of every round `r`
-is orthogonal to `dReg w r` (`deterministicCheck_of_dReg`).
+deterministic on an input with data `Z`-stabilizers `A^⊥`, `X`-ancillas in `|+⟩` and `Z`-ancillas in
+`|0⟩` as soon as `dReg w 0 ∈ A^⊥` and every `X`-check of every round `r` is orthogonal to
+`dReg w r`. This condition is `DetCond A w`; `FT/CircuitTV/Random.lean` proves that it suffices
+(`deterministicCheck_of_dReg_B`).
 
 For a comparison of two consecutive outcomes of a check whose support does not change, this is the
 orthogonality of the checks within a round; for the first outcome of a check that appears in round
@@ -24,9 +26,8 @@ orthogonality of the checks within a round; for the first outcome of a check tha
 ## Main results
 
 * `TVExtraction.isCommutingCheck_of_zSupp`, `TVExtraction.measHermitian_circT`.
-* `TVExtraction.deterministicCheck_of_dReg`: **the determinism criterion**.
-* `TVExtraction.detectorsTM_isStateDeterministic`, with the criteria `detCond_detRow_zero`,
-  `detCond_detRow_eq`, `detCond_detRow_start`, `detCond_detRow_last`, `detCond_obsRow`.
+* `TVExtraction.DetCond`: the determinism condition, with the criteria `detCond_detRow_zero`,
+  `detCond_detRow_eq`, `detCond_detRow_start`, `detCond_detRow_last` for the comparisons.
 -/
 
 open Matrix FlatCircuit CSSExtraction
@@ -249,23 +250,6 @@ theorem region_zero_xa (w : Fin (circT S).numMeas → F2) (r : Fin (T + 1)) (a :
   · rw [dotProduct]
     exact Finset.sum_congr rfl fun q _ => mul_comm _ _
 
-/-- **The determinism criterion**: a `Z`-supported mask is deterministic on `stateCode A` if its
-step-`0` data region lies in `A^⊥` and the `X`-checks of every round are orthogonal to the data
-region of that round. -/
-theorem deterministicCheck_of_dReg (A : LinearCode F2 V) {w : Fin (circT S).numMeas → F2}
-    (hw : ZSupp w) (h0 : dReg w 0 ∈ A.dual) (hX : ∀ r a, S.hX r a ⬝ᵥ dReg w r.val = 0) :
-    DeterministicCheck (circT S) (stateCode (S := S.sh) (T := T) A) w := by
-  rw [DeterministicCheck, ← backPropSympAt_zero, backPropSympAt_eq_region hw, stateCode,
-    CSSCode.mem_hat_toStabCode]
-  refine ⟨by simp [GenPauli.toSymp_ofZ], ?_⟩
-  simp only [GenPauli.toSymp_ofZ, Symp.z_mk]
-  refine LinearCode.mem_dual.2 fun x hx => ?_
-  obtain ⟨hxA, hxz⟩ := hx
-  rw [dotProduct_qb]
-  simp only [Fin.val_zero, region_zero_dq, region_zero_xa, hX, hxz, mul_zero, zero_mul,
-    Finset.sum_const_zero, add_zero]
-  exact LinearCode.mem_dual.1 h0 _ hxA
-
 /-- The determinism condition on a mask. -/
 def DetCond (A : LinearCode F2 V) (w : Fin (circT S).numMeas → F2) : Prop :=
   ZSupp w ∧ dReg w 0 ∈ A.dual ∧ ∀ r a, S.hX r a ⬝ᵥ dReg w r.val = 0
@@ -393,22 +377,6 @@ theorem dReg_obsRow (zL : V → F2) (r : ℕ) :
 
 /-! ### Determinism of the detectors -/
 
-/-- **The detectors and the observables are deterministic** if every comparison outside `E` and
-every observable satisfy the determinism condition. -/
-theorem detectorsTM_isStateDeterministic {O : Type} [Fintype O] (A : LinearCode F2 V)
-    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
-    (hdet : ∀ d ∉ E, DetCond A (detRow d : Fin (circT S).numMeas → F2))
-    (hW : ∀ o, DetCond A (W o)) :
-    (detectorsTM S E W).IsStateDeterministic (stateCode (S := S.sh) (T := T) A) := by
-  refine ⟨fun d => ?_, fun o => deterministicCheck_of_dReg A (hW o).1 (hW o).2.1 (hW o).2.2⟩
-  change DeterministicCheck (circT S) _ (detRowE E d)
-  unfold detRowE
-  split_ifs with hd
-  · exact deterministicCheck_of_dReg A zSupp_zero (by rw [dReg_zero]; exact A.dual.zero_mem)
-      (fun r a => by rw [dReg_zero]; exact dotProduct_zero _)
-  · obtain ⟨h1, h2, h3⟩ := hdet d hd
-    exact deterministicCheck_of_dReg A h1 h2 h3
-
 /-- The first comparison of a check is deterministic if the check lies in `A^⊥` and commutes with
 the `X`-checks of round `0`. -/
 theorem detCond_detRow_zero (A : LinearCode F2 V) (b : Fin S.sh.nZ)
@@ -486,12 +454,5 @@ theorem detCond_detRow_last (A : LinearCode F2 V) (b : Fin S.sh.nZ) :
   refine ⟨(zSupp_obsRow _).add (zSupp_mZ _ _), ?_, fun r a => ?_⟩
   · rw [show (0 : ℕ) = (0 : Fin (T + 1)).val from rfl, hd]; exact A.dual.zero_mem
   · rw [hd]; exact dotProduct_zero _
-
-/-- A final-readout parity is deterministic if it commutes with the `X`-checks of every round and
-lies in `A^⊥`. -/
-theorem detCond_obsRow (A : LinearCode F2 V) (zL : V → F2) (hA : zL ∈ A.dual)
-    (hX : ∀ r a, S.hX r a ⬝ᵥ zL = 0) :
-    DetCond A (obsRow zL : Fin (circT S).numMeas → F2) :=
-  ⟨zSupp_obsRow zL, by rw [dReg_obsRow]; exact hA, fun r a => by rw [dReg_obsRow]; exact hX r a⟩
 
 end TVExtraction
