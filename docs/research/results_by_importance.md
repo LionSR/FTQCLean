@@ -704,8 +704,9 @@ and none of this has been refereed.
    locations with at most `B` malignant pairs each, and any fault-path weight locally bounded at
    rate `q`, the norm of the sum over fault paths making every Rec bad is at most
    `(B q² + Σ_{3≤r≤A} C(A,r) max(r−1, C(r−1,2)) q^r)^{|I|}`, with AGP's inclusion–exclusion
-   coefficients computed exactly (`coeff_eq`). Not done: AGP's last simplification to
-   `B q² + (K+1) C(A,3) q³`, overlapping Recs, and the use in the coherent Clifford tower.
+   coefficients computed exactly (`coeff_eq`), and `rate_le`, AGP's eq. (79): the rate is at most
+   `B q² + (K+1) C(A,3) q³` for `K ≥ (1+q)^{A−3}`. Not done: overlapping Recs, and the use in the
+   coherent Clifford tower.
 
 17d. **Ogburn–Preskill's question on solvable groups, in the flux-braiding model (formalization,
    not new).** `FluxToffoli.no_toffoli_of_solvable` (Quantum/FluxToffoli): for a solvable group no
