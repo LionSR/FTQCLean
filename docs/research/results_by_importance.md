@@ -442,6 +442,26 @@ and none of this has been refereed.
    `RingParity.mass_ge`: on a ring, a sum of functions of adjacent blocks is wrong about the logical
    bit with probability bounded below independently of the number of blocks.
 
+10b. **A local memory under uniform long-range `ZZ` crosstalk, for every `α > 1 = D/2`.**
+   `LocalDecoder.Sweep.Circuit.random_frame_memory`: for every `L ≥ 5000` one translation-invariant
+   machine without clock (at most `2 (log₂ L)²` bits per site) keeps the 2D toric code when in every
+   round the data qubits carry the `Z` errors of `exp(-i Σ J_ab Z_a Z_b)` taken between a fresh
+   random `X` frame and its inverse, with couplings of any signs (all equal allowed) and
+   `|J_ab| + |J_ba| ≤ λ(1+d)^{-α}`, plus any other local stochastic Pauli noise of rate `p`. For
+   `α > 1` and small `λ`, `p` (conditions independent of `L` and `T`) the trace distance to the
+   encoded state is at most `(T+1) L² exp(-A (L/5000)^{1/(7q)} / 2)`. The frames turn amplitudes
+   into probabilities, so `Σ J²` must converge rather than `Σ |J|`: Aharonov–Kitaev–Preskill's
+   threshold for such Hamiltonian noise needs `α > D` (no frames). `PairPhases.twirl_pairUnitary`:
+   the twirled evolution is the Pauli channel with probabilities `errorProb J`.
+   `PairPhases.sum_errorProb_superset_le`: `P(E ⊇ S) ≤ (e R)^{|S|}`, which is not a local
+   stochastic bound for dense `S`; `sum_physicalFails_le_of_spread` runs the memory for any noise
+   with such a bound on sparse tree-like `S` only, which may serve for other correlated noise.
+   Paper proof checked by an independent referee with numerics (`docs/research/local_decoders.md`,
+   Statement 32). **Not formalized:** that inserting the twirled channel into the operators of the
+   whole circuit gives the error distribution `frameLaw J R` the theorem is about. Not covered:
+   no frames, ancilla couplings, an environment, `α ≤ 1` (failure there is not proved). The exponent
+   condition uses `α − 1` where the paper has `2α − 2`. Novelty: nothing found in three searches.
+
 11. **Three published conjectures and one published claim are false.**
    * `EnergyBarrier.not_zhaoConjecture` (Zhao, arXiv:2506.19219, Conjecture 12, on energy barriers
      of tensor product codes): it fails by an unbounded factor, also for LDPC codes
@@ -859,17 +879,6 @@ and none of this has been refereed.
     question in that regime by an elementary construction; sublinear rate is open).
 
 ## In progress, nothing proved yet
-
-* Uniform long-range `ZZ` crosstalk between data qubits with random Pauli frames
-  (`docs/research/local_decoders.md`, Statement 32, paper proof, checked by an independent referee
-  with numerics; Lean in progress: the key estimate is proved, `PairPhases.sum_errorProb_superset_le`). With a fresh random `X` frame around each
-  idle period and `H = Σ J_ab Z_a Z_b`, `|J_ab| ≤ λ(1+d)^{-α}`, any fixed signs (all equal allowed),
-  the library's invariant machine keeps the 2D toric code for every `α > 1 = D/2` and small `λ`,
-  failure `≤ 2(T+1)L² exp(-c L^{1/(7q)})`. The frames turn amplitudes into probabilities, so
-  `Σ J²` must converge, not `Σ |J|` (Aharonov–Kitaev–Preskill need `α > D`). The key estimate is
-  `P(E ⊇ S) ≤ (e·max(ρ_S, κ_S))^{|S|}`, which is not a local-stochastic bound for dense `S`; the
-  memory argument uses it only on trees. Not covered: no frames, ancilla couplings, an environment,
-  `α ≤ 1`.
 
 * Quenched random error rates for the toric code with noisy syndromes (`docs/research/local_decoders.md`,
   Statements 30–31). Proposition 3 (complete paper proof): if each check is broken for
