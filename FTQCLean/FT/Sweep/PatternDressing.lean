@@ -134,4 +134,66 @@ theorem dressing_mem (k : ℕ) (φτ : (Slot L → Bool) → Matrix E E ℂ) :
     exact t.property
   · simp [zmono, hs]
 
+omit [DecidableEq E] in
+/-- **Multiplying a period by a unitary in the span of the faults of `C`** keeps the amplitudes,
+with `C` added to the forced faults of the span and the same index set. -/
+theorem ForcedAmplitudes.mul_unitary {k : ℕ} {A F C : Finset (Slot L)} {p : ℝ}
+    {K : Finset (Slot L) → Matrix (Bits L × E) (Bits L × E) ℂ}
+    {W : Matrix (Bits L × E) (Bits L × E) ℂ}
+    (h : ForcedAmplitudes (X := Label) (R := Unit) A F p (fun Φ _ => K Φ) (fun _ => W)
+      fun _ => layerOp k)
+    {M : Matrix (Bits L × E) (Bits L × E) ℂ} (hM : M ∈ faultSpan E (layerOp k) C)
+    (hP : ∀ x, (star (M *ᵥ x) ⬝ᵥ (M *ᵥ x)).re = (star x ⬝ᵥ x).re) :
+    ForcedAmplitudes (X := Label) (R := Unit) A (F ∪ C) p (fun Φ _ => K Φ * M) (fun _ => W * M)
+      fun _ => layerOp k := by
+  classical
+  refine ⟨fun r v v' hv => h.depends r v v' fun s' hs' =>
+      hv s' (union_subset_union_right subset_union_left hs'),
+    fun Φ => funext fun _ => by rw [congrFun (h.inter Φ) ()], fun Φ r => ?_,
+    fun Q hQ => ⟨(h.bounded Q hQ).1, fun x => ?_⟩, fun r => ?_, fun x => ?_⟩
+  · have h1 := faultSpan_mono (E := E) (f := layerOp k)
+      (show Φ ∩ A ∪ F ⊆ Φ ∩ A ∪ (F ∪ C) from union_subset_union_right subset_union_left)
+      (h.mem Φ r)
+    have h2 := faultSpan_mono (E := E) (f := layerOp k)
+      (show C ⊆ Φ ∩ A ∪ (F ∪ C) from subset_union_right.trans subset_union_right) hM
+    exact (mem_spanAlgebra (hP := isLabelling_wirePauli) (q := fun s => stepOf s = k)
+      (ls := slots L)).1 (Subalgebra.mul_mem _ h1 h2)
+  · have h1 := (h.bounded Q hQ).2 (M *ᵥ x)
+    rw [hP x] at h1
+    simpa only [← sum_mul, ← mulVec_mulVec] using h1
+  · rw [← sum_mul, h.total r]
+  · have h1 := h.preserves (M *ᵥ x)
+    rw [hP x] at h1
+    simpa only [← mulVec_mulVec] using h1
+
+/-- **A dressing by unitaries preserves the norm.** -/
+theorem dressing_preserves (k : ℕ) {φτ : (Slot L → Bool) → Matrix E E ℂ}
+    (hφ : ∀ τ, φτ τ ∈ unitary (Matrix E E ℂ)) (x : Bits L × E → ℂ) :
+    (star (dressing k φτ *ᵥ x) ⬝ᵥ (dressing k φτ *ᵥ x)).re = (star x ⬝ᵥ x).re := by
+  have hrow : ∀ b, (fun e => (dressing k φτ *ᵥ x) (b, e)) =
+      φτ (patBits k b) *ᵥ fun e => x (b, e) := by
+    intro b
+    funext e
+    change ∑ p, dressing k φτ (b, e) p * x p = ∑ e', φτ (patBits k b) e e' * x (b, e')
+    rw [Fintype.sum_prod_type, Finset.sum_eq_single b]
+    · refine sum_congr rfl fun e' _ => ?_
+      change (if b = b then φτ (patBits k b) e e' else 0) * x (b, e') = _
+      rw [ite_eq_left rfl]
+    · intro b' _ hb'
+      refine sum_eq_zero fun e' _ => ?_
+      change (if b = b' then φτ (patBits k b) e e' else 0) * x (b', e') = 0
+      rw [ite_eq_right (Ne.symm hb'), zero_mul]
+    · intro h; exact absurd (mem_univ b) h
+  have hU : ∀ b, star (φτ (patBits k b) *ᵥ fun e => x (b, e)) ⬝ᵥ
+      (φτ (patBits k b) *ᵥ fun e => x (b, e)) = star (fun e => x (b, e)) ⬝ᵥ fun e => x (b, e) := by
+    intro b
+    have hu := (Unitary.mem_iff.1 (hφ (patBits k b))).1
+    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, ← star_eq_conjTranspose, hu, one_mulVec]
+  have e1 : ∀ y : Bits L × E → ℂ,
+      star y ⬝ᵥ y = ∑ b, star (fun e => y (b, e)) ⬝ᵥ fun e => y (b, e) := by
+    intro y
+    simp only [dotProduct, Fintype.sum_prod_type, Pi.star_apply]
+  rw [e1 (dressing k φτ *ᵥ x), e1 x]
+  exact congrArg Complex.re (sum_congr rfl fun b _ => by rw [hrow b, hU b])
+
 end LocalDecoder.Sweep.Circuit
