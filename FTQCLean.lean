@@ -1893,3 +1893,4 @@ import FTQCLean.FT.Assumptions.DiagonalCircuitRounds
 import FTQCLean.FT.BathAmplitudesOn
 import FTQCLean.FT.ForcedPeriods
 import FTQCLean.FT.Assumptions.DiagonalCircuitRound
+import FTQCLean.FT.Tower.CoherentExactCoeff
