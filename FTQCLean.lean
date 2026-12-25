@@ -1913,3 +1913,4 @@ import FTQCLean.FT.Sweep.RandomFrameCircuit
 import FTQCLean.FT.Assumptions.DiagonalCircuitPlaced
 import FTQCLean.FT.Postselection.CoherentNoThreshold
 import FTQCLean.FT.Assumptions.DiagonalCircuitCoherentMem
+import FTQCLean.FT.Sweep.KickMemory
