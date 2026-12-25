@@ -675,6 +675,20 @@ and none of this has been refereed.
    one-logical-qubit code with `n ≤ 7`, used once, improves `r = 0.654`, nor do two-step protocols
    with both codes of length `≤ 5`.
 
+17c. **No bias-preserving continuous evolution of `n` qubits reaches a non-diagonal gate.**
+   `BiasNoGo.isDiag_of_path` (FT/Assumptions/BiasPreservingNoGo): a continuous unitary path from the
+   identity with `U(t) Z_j U(t)†` diagonal for all `t` and `j` stays diagonal; `not_path_cnot`
+   (Guillaud–Mirrahimi, arXiv:1904.09474, App. A, Thm. 1, two qubits, by Lie theory),
+   `not_path_toffoli` (asserted there without proof). Elementary proof (rows of a bias-preserving
+   unitary have one nonzero entry, then the intermediate value theorem); the first step is Thm. 2.1
+   of Roy–Kolhe–Lalitha–Kashyap (arXiv:2510.07532). No earlier statement for `n` qubits was found.
+   `BiasedHam.norm_exp_sub_exp_le`, `exists_mul_plusProj` (FT/Assumptions/BiasedHamiltonian): the
+   single-location part of Aliferis–Preskill's "more realistic Hamiltonian biased noise model"
+   (arXiv:0710.1301): faults at `|+⟩` preparations and `X` measurements are dephasing-type for any
+   noise, and for `CZ`, idle and `Z`-rotation locations Hamiltonian noise is block diagonal up to
+   `T‖H_O‖`. The threshold itself (two-type amplitude count, coherent tower over a `CZ`-only code)
+   is not done.
+
 18. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
     `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`;
     numerics with a side system of dimension 3 put the best one-qubit step coefficient at

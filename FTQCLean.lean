@@ -1881,3 +1881,5 @@ import FTQCLean.FT.Tower.AGPSyndromeClasses
 import FTQCLean.Stabilizer.SelfDual24Order23Monomial
 import FTQCLean.FT.Sweep.RandomSigns
 import FTQCLean.Quantum.RepetitionMagic
+import FTQCLean.FT.Assumptions.BiasPreservingNoGo
+import FTQCLean.FT.Assumptions.BiasedHamiltonian
