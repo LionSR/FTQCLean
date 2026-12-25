@@ -174,3 +174,83 @@ theorem sum_exists_ge_bonferroni (m : ℕ) (A : ℕ → Finset Loc → Prop) [�
   rw [← mul_sub]
   refine mul_le_mul_of_nonneg_left ?_ (hw Φ)
   exact bonferroni_pointwise (a Φ) (fun i => by simp only [a]; split_ifs <;> simp) m
+
+/-- **Marginalization.** An event that depends only on the faults inside `U` has the same
+probability under `faultWeight r` as under the independent law on `U` alone. -/
+theorem sum_faultWeight_restrict (r : Loc → ℝ) (U : Finset Loc) (P : Finset Loc → Prop)
+    [DecidablePred P] :
+    ∑ Φ with P (Φ ∩ U), faultWeight r Φ =
+      ∑ Ψ : Finset U with P (Ψ.map (Function.Embedding.subtype _)),
+        faultWeight (fun x : U => r x) Ψ := by
+  classical
+  -- fibre over `A = Φ ∩ U`
+  have hfib : ∀ A ∈ U.powerset, ∑ Φ with Φ ∩ U = A, faultWeight r Φ =
+      (∏ l ∈ A, r l) * ∏ l ∈ U \ A, (1 - r l) := by
+    intro A hA
+    rw [mem_powerset] at hA
+    rw [← sum_faultWeight_forced r (disjoint_sdiff : Disjoint A (U \ A))]
+    refine sum_congr ?_ fun _ _ => rfl
+    ext Φ
+    simp only [mem_filter, mem_univ, true_and]
+    constructor
+    · intro h
+      refine ⟨fun x hx => (mem_inter.1 (h ▸ hx)).1, disjoint_left.2 fun x hx hxΦ => ?_⟩
+      rw [mem_sdiff] at hx
+      exact hx.2 (h ▸ mem_inter.2 ⟨hxΦ, hx.1⟩)
+    · rintro ⟨h1, h2⟩
+      ext x
+      simp only [mem_inter]
+      constructor
+      · rintro ⟨hxΦ, hxU⟩
+        by_contra hxA
+        exact disjoint_left.1 h2 (mem_sdiff.2 ⟨hxU, hxA⟩) hxΦ
+      · intro hx; exact ⟨h1 hx, hA hx⟩
+  calc ∑ Φ with P (Φ ∩ U), faultWeight r Φ
+      = ∑ A ∈ U.powerset with P A, ∑ Φ with Φ ∩ U = A, faultWeight r Φ := by
+        rw [sum_filter, sum_filter]
+        rw [← sum_fiberwise_of_maps_to (s := univ) (t := U.powerset) (g := fun Φ => Φ ∩ U)
+          (fun Φ _ => mem_powerset.2 inter_subset_right)]
+        refine sum_congr rfl fun A _ => ?_
+        rw [sum_filter, sum_filter]
+        split_ifs with hPA
+        · refine sum_congr rfl fun Φ _ => ?_
+          by_cases h1 : Φ ∩ U = A <;> simp [h1, hPA]
+        · refine sum_eq_zero fun Φ _ => ?_
+          by_cases h1 : Φ ∩ U = A <;> simp [h1, hPA]
+    _ = ∑ A ∈ U.powerset with P A, (∏ l ∈ A, r l) * ∏ l ∈ U \ A, (1 - r l) :=
+        sum_congr rfl fun A hA => hfib A (mem_filter.1 hA).1
+    _ = _ := by
+        refine sum_nbij' (fun A => A.subtype (· ∈ U))
+          (fun Ψ => Ψ.map (Function.Embedding.subtype _)) ?_ ?_ ?_ ?_ ?_
+        · intro A hA
+          simp only [mem_filter, mem_powerset, mem_univ, true_and] at hA ⊢
+          rw [Finset.subtype_map_of_mem fun x hx => hA.1 hx]; exact hA.2
+        · intro Ψ hΨ
+          simp only [mem_filter, mem_powerset, mem_univ, true_and] at hΨ ⊢
+          refine ⟨fun x hx => ?_, hΨ⟩
+          obtain ⟨y, -, rfl⟩ := mem_map.1 hx
+          exact y.property
+        · intro A hA
+          simp only [mem_filter, mem_powerset] at hA
+          exact Finset.subtype_map_of_mem fun x hx => hA.1 hx
+        · intro Ψ _
+          ext x
+          simp [Finset.mem_subtype]
+        · intro A hA
+          simp only [mem_filter, mem_powerset] at hA
+          have hmap : (A.subtype (· ∈ U)).map (Function.Embedding.subtype _) = A :=
+            Finset.subtype_map_of_mem fun x hx => hA.1 hx
+          unfold faultWeight
+          congr 1
+          · conv_lhs => rw [← hmap]
+            rw [prod_map]
+            rfl
+          · have hc : ((A.subtype (· ∈ U))ᶜ).map (Function.Embedding.subtype _) = U \ A := by
+              ext x
+              simp only [mem_map, mem_compl, Finset.mem_subtype, Function.Embedding.coe_subtype,
+                mem_sdiff]
+              constructor
+              · rintro ⟨y, hy, rfl⟩; exact ⟨y.property, hy⟩
+              · rintro ⟨hxU, hxA⟩; exact ⟨⟨x, hxU⟩, hxA, rfl⟩
+            rw [← hc, prod_map]
+            rfl

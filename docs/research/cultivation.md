@@ -115,6 +115,58 @@ These are Corollary 6 and Proposition 34 of arXiv:2611.24852, for folds without 
 published circuits have partners that act as flags; they are not modelled. That every fold on every
 code has at most half of the distance is not claimed, there or here.
 
+## Rounds of parities, and the square grid
+
+`FTQCLean/FT/VerifiedCat/Rounds.lean`, `PathRounds.lean`. The cat of a check may be verified in
+rounds, each round the parities of the edges of a graph that is connected on the support of the
+measured operator. Every location, each gate and each measurement, may suffer an arbitrary operator
+on its qubits, as in the rest of `FT/VerifiedCat`.
+
+* `VerifiedCat.Check.slice_mem_reach_rounds`: if a check has more rounds than faults, some round
+  has no fault. That round leaves values of the cat that are equal on all of the support, whatever
+  earlier faults did, and later faults are charged to qubits. So the data stay of the form `O ψ`
+  with `O` on the charged qubits.
+* `VerifiedCat.rounds_distance`: checks with at least `d` rounds each keep the full distance `d` of
+  any stabilizer code. No hypothesis on the number of logical qubits, and no parities between all
+  pairs of qubits of a generator.
+* `VerifiedCat.pathCheck`: each round is the `|T| - 1` parities of consecutive qubits of the
+  support. `VerifiedCat.octagon_cultivation_path`: cultivation on the octagon codes at every distance
+  `2 k + 1`, from any input, with these checks and `2 k + 1` rounds in each.
+
+This is Lemma 23 of arXiv:2611.24852 with Theorem 4 there, in this circuit model; the paper asks
+for `θ` rounds when at most `θ` faults occur in a gadget. The cost is `d` rounds of `|T| - 1`
+parities per check, against one round of all pairs in a common generator in
+`VerifiedCat.colorCode_check` and `VerifiedCat.octagon_cultivation`. Not new as mathematics.
+
+A check with nearest-neighbour gates (`FTQCLean/FT/VerifiedCat/NNCheck.lean`,
+`TreeCheck.lean`). `VerifiedCat.sameColor_of_commonNeighbour`: a parity on one ancilla with a CNOT
+from each of two cat qubits joins two sites with a common neighbour, which have the same colour of
+the chessboard, while a cat grown by CNOT gates between neighbours alternates colours. So the cat
+qubits coupled to data are put on one colour and the cat grows through bridge qubits of the other
+colour, which are not coupled to data.
+
+* Layout (`VerifiedCat.nnPos`), for any code on `n` qubits: data qubit of column `i` at `(2 i, 2)`,
+  its cat qubit at `(2 i, 1)`, the ancilla of the parity of columns `i` and `i + 1` at
+  `(2 i + 1, 1)`, `2 n - 1` bridges at `(j, 0)`. The bridges are indexed like data qubits; their
+  data qubits, at `(j, -1)`, are never touched.
+* `VerifiedCat.Check.tree`, `Check.tree_ideal`: a cat grown along a tree; without faults the check
+  measures `M`. `VerifiedCat.nnCheck_ideal` for this check.
+* `VerifiedCat.nnCheck_adj`: every two-qubit gate of the check acts on neighbours of the grid.
+  `VerifiedCat.nnPos_injective`: distinct qubits have distinct positions, except that the ancilla of
+  a parity is reused in every round.
+* `VerifiedCat.nnCheck_distance`: with `R ≥ d` rounds and fewer than `d` faulty locations, each an
+  arbitrary operator on its qubits, the data, with the bridges in `|0⟩`, keep a projection onto the
+  code that is a multiple of `ψ`, for any stabilizer code of distance `d`.
+* `VerifiedCat.octagon_nnCheck`: the octagon codes at every distance `2 k + 1`, with a pattern of
+  `T` and `T†` and the magic state.
+
+Limits. Only the check of `M` is laid out; it starts from an ideally encoded state, as the checks
+of Fig. 8 of arXiv:2611.24852. The data sit in a row next to the cat, so the measurements of the
+stabilizers, which need a two-dimensional layout, are not covered, and a whole cultivation round on
+the grid is not done. The check uses `d` rounds of `n - 1` parities; the paper's ring and ladders
+use one round and the order of growth, certified by computer at `δ ≤ 9`.
+
+
 ## Without verification
 
 `VerifiedCat.unverified_two_faults` (`FTQCLean/FT/VerifiedCat/Unverified.lean`): the same circuit

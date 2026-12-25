@@ -302,23 +302,19 @@ theorem freeBiased_of_fail {p : ℝ} (hk : k < m) {dec : Decoder (pairProblem b 
         simp
       rw [mulVec_add, h1, add_zero, hsynd]
 
-/-- **The logical operator that a joint measurement by merge and split preserves** (circuit-level
-noise). Two patches are merged for `T + 1` rounds of the printed circuit, where every operation
-fails with probability `p < 1/4900`. The product of the logical operators of the basis `b` of the
-two patches, which commutes with the joint measurement in the other basis, fails with probability
-at most `4 (T + 2) (m + 1) ρ ^ (m + 1) / (1 - ρ)`, `ρ = √(4900 p)`. The exponent is the full width
-of the merged patch. -/
-theorem preservedFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 4900) (hk : k < m)
+/-- The bound of `preservedFail_le` for every local stochastic distribution `w` of the faults. -/
+theorem eventProb_preservedFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 4900) (hk : k < m)
+    {w : Finset (circuit b m T).Mech → ℝ}
+    (hw : IsLocalStochastic w ((circuit b m T).faultRate (strength p p)))
     {dec : Decoder (pairProblem b m T hk)} (hdec : IsPairDecoder p dec) :
-    preservedFail p dec ≤
+    (eventProb w fun Φ => (pairProblem b m T hk).L *ᵥ (F2.indicator Φ +
+      dec.decode ((pairProblem b m T hk).H *ᵥ F2.indicator Φ)) ≠ 0) ≤
       4 * (T + 2) * (m + 1) * √(p * 4900) ^ (m + 1) / (1 - √(p * 4900)) := by
   classical
   set ρ := √(p * 4900) with hρ
   have hρ0 : 0 < ρ := Real.sqrt_pos.2 (by positivity)
   have hρ1 : ρ < 1 := (Real.sqrt_lt_sqrt (by positivity) (by linarith)).trans_eq Real.sqrt_one
   have hρ2 : ρ ^ 2 = 4900 * p := by rw [hρ, Real.sq_sqrt (by positivity), mul_comm]
-  have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp.le hp.le)
-    fun n => by unfold strength; split_ifs <;> linarith
   have hroot : ∀ {x c : ℝ}, 0 ≤ c → x ≤ (c / 2) ^ 2 * (4900 * p) → 2 * √x ≤ c * ρ := by
     intro x c hc hx
     have h1 : √x ≤ c / 2 * ρ :=
@@ -396,5 +392,18 @@ theorem preservedFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 4900) (hk : k < m
   rw [show 2 * (ρ / 2) = ρ by ring]
   refine (mul_le_mul_of_nonneg_right hc h0).trans_eq ?_
   ring
+
+/-- **The logical operator that a joint measurement by merge and split preserves** (circuit-level
+noise). Two patches are merged for `T + 1` rounds of the printed circuit, where every operation
+fails with probability `p < 1/4900`. The product of the logical operators of the basis `b` of the
+two patches, which commutes with the joint measurement in the other basis, fails with probability
+at most `4 (T + 2) (m + 1) ρ ^ (m + 1) / (1 - ρ)`, `ρ = √(4900 p)`. The exponent is the full width
+of the merged patch. -/
+theorem preservedFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 4900) (hk : k < m)
+    {dec : Decoder (pairProblem b m T hk)} (hdec : IsPairDecoder p dec) :
+    preservedFail p dec ≤
+      4 * (T + 2) * (m + 1) * √(p * 4900) ^ (m + 1) / (1 - √(p * 4900)) :=
+  eventProb_preservedFail_le hp hp0 hk ((circuit b m T).isLocalStochastic_depolWeight
+    (strength_nonneg hp.le hp.le) fun n => by unfold strength; split_ifs <;> linarith) hdec
 
 end FowlerCircuit

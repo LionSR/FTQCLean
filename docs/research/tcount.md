@@ -122,15 +122,38 @@ the configuration, so they hold in every linear pattern containing it:
 for all Steiner systems was found; restricting to equations anchored at two points works for
 `AG(2,3)` and `STS(13)` but not for Fano.
 
+**Two full pencils; Steiner systems** (`TwoPencils.lean`, new). If qubits `a ≠ b` each
+pair up a set `P` (not containing them) by their blocks, with `|P| ≡ 2 (mod 4)`, the lifting
+system is unsolvable: with `X y = α^{ay}_{σ_bσ_a y}`, `Y y = α^{by}_y`, the equations at
+`(a,b,y,σ_a y)`, `(b,b,y,σ_b y)`, `(a,a,y,τy)` (`τ = σ_aσ_bσ_a`) say that `X+Y`, `Y` and `X`
+are invariant, anti-invariant (sum 1) and invariant on the pairs of `σ_a`, `σ_b`, `τ`; summing
+gives `0 = |P|/2`. Corollary `Circuit.steiner_tCount_ge`: every Steiner triple system on
+`n ≡ 1 (mod 4)` qubits needs `≥ 2n+3`. Computer check: for `n ≡ 3 (mod 4)` (7, 15, 19) the
+same sum is `0 = 0`; Fano-containing systems are covered by `Steiner.lean`. The theorem
+only needs `P` closed under `σ_a` and `σ_b`, so any union of cycles of the cycle graph of
+`(a, b)` with total length `≡ 2 (mod 4)` works. Computer search (not formal): in random
+`STS(15)`, `STS(19)`, `STS(27)`, `STS(31)` such a pair `(a, b)` usually exists; in 400 random
+`STS(15)`, every system without one contained a Fano subsystem. So every `STS(15)` sampled is
+covered by the formal theorems. 2000 random `STS(15)` (1932 covered by two
+pencils, 68 containing Fano) and 1500 random plus 32 cyclic `STS(19)` gave no uncovered
+system. The first uncovered system found is the cyclic `STS(31)` with base blocks
+`{0,1,3},{0,4,24},{0,5,19},{0,6,15},{0,8,21}` (Fano-free, all cycle lengths `≡ 0 (mod 4)`); its
+lifting system is still unsolvable, with an 11-equation certificate whose blocks form a
+15-block configuration on 16 points (`SteinerThirtyOne.lean`, `Circuit.tCount_ge_of_k31`,
+for every linear pattern containing it). No Steiner system with a solvable lifting system has
+been found, so no candidate for a non-forest pattern meeting the floor.
+
 **Forests with qubit degree at most two** (`ForestConstruction.lean`, `DegreeTwo.lean`).
 `Circuit.leafOrder_tCount_eq`: for blocks in a leaf order (each new block brings two new
 qubits, and its third qubit is new or in exactly one earlier block) covering the qubits, the
 Hadamard-free `T`-count is exactly `2n + 1` (known: arXiv:2610.01024v3, Proposition 39, covers
 this case; the proof here tracks two "port" terms per free qubit, so no global collision
 argument is needed). `Circuit.degreeTwo_tCount_ge`: with qubit degree at most two, no triangle
-is fully crossed, so a cycle forces `≥ 2n + 3`. Together: for linear patterns with qubit degree
-at most two, the floor is attained iff the pattern is a forest, modulo the standard (not
-formalized) fact that such a forest admits a leaf order.
+is fully crossed, so a cycle forces `≥ 2n + 3`. `exists_leafOrder` (a forest has a leaf block,
+by a degree count on blocks and shared qubits) closes the loop: `Circuit.degreeTwo_floor_iff`
+states that for linear covering patterns with qubit degree at most two, a Hadamard-free circuit
+with `2n + 1` `T` gates exists if and only if the incidence graph is a forest. This settles
+Conjecture 40 for such patterns (new).
 
 **Splicing as a sum of flats** (computer, not formal). Lifting each block's seven-term
 polynomial by a form `y_B` and correcting by `−[y_B]` represents `∑ 4·B` exactly for every

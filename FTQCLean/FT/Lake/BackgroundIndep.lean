@@ -10,10 +10,11 @@ import FTQCLean.FT.Noise.LocalStochastic
 /-!
 # Background noise decoded alone: the interface for the Gerrymandered argument
 
-This file states the background part of the argument against Lake's Conjecture 2 in the form used
-by `FTQCLean.FT.Lake.InfSlow` (`LakeInf.slow_with_background`). The noise is the library's
-independent law `faultWeight` (`FTQCLean.FT.Noise.LocalStochastic`). The rule is Lake's decoder
-at infinite speed (`LakeInf.step`).
+This file states the background part of the argument against Lake's Conjecture 1
+(arXiv:2506.03266, eq. (104)) in the form used by `FTQCLean.FT.Lake.InfSlow`
+(`LakeInf.slow_with_background`). The noise is the library's independent law `faultWeight`
+(`FTQCLean.FT.Noise.LocalStochastic`). The rule is Lake's decoder at infinite speed
+(`LakeInf.step`).
 
 ## Main results
 

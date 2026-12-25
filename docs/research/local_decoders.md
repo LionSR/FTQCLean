@@ -11,6 +11,7 @@ Status lines at the end say what is proved in Lean.
 | same, Prop. in the same section | | `Ω((log L)^{1/D})` for i.i.d. noise, any local automaton | "we conjecture that log(L) is the best one can do for i.i.d noise with a local decoder" |
 | Lake, arXiv:2510.08056; Balasubramanian–Davydova–Lake, arXiv:2412.19803; Selub–Bhardwaj–Lake, arXiv:2609.11457 | `(p/p_c)^Ω(L^β)`, `β` unspecified | | noisy measurements, real time |
 | Yoshida–Lake–Yamasaki, arXiv:2602.20238 | `(p/p_th)^Ω(d^{η/log log d})` | | union-find, not local |
+| Paletta, arXiv:2603.02328 | numerical: effective distance close to `(d+1)/2` for `d ≲ 30`, pseudothreshold about `0.68 %` | constant update time, real time | no theorem; one uniform rule on the 2D toric code; see Statement 12 |
 | Chan–Benjamin, arXiv:2305.18534 (Actis) | none proved | `O(d³)` worst case, mean by simulation | strictly local union-find, same parity scheme as below |
 
 ## Statement 1 (lower bound; Lake's conjecture)
@@ -234,12 +235,145 @@ local computation. Lake (arXiv:2510.08056) and Selub–Bhardwaj–Lake (arXiv:26
 unspecified `β > 0`, for simpler and uniform machines. Here `C` grows with `a`, the circuits depend
 on the site and the round, there is a common clock, and the threshold is far below practical rates.
 
+## Statement 12 (no common clock, one rule for all sites)
+
+Marching soldiers (Berman–Simon, STOC 1988; used for local decoders in arXiv:2510.08056 and
+arXiv:2609.11457): a site makes its next round only if no neighbour is behind it, and it keeps its
+last two states and its own counter. Then the state of a site after `n` of its own rounds is that
+of the synchronous machine after `n` rounds, for every order of activation. If every site is
+activated at least once in every `P` consecutive events, `N` rounds take at most `N P` events.
+
+*Noise.* Between two events of the ends of an edge, the numbers of rounds of the two ends are
+constant and differ by at most one. This gives stages: for every edge and round one stage with
+equal numbers, one stage for each end that is ahead. The noise is local stochastic of rate
+`exp(-A)` on the errors in these stages and on the wrong outcomes. An error while one end is ahead
+is seen by the two ends in different rounds; it is equivalent to a data error and a measurement
+error of the synchronous run. So one fault causes at most two faults of the synchronous run, and
+each of these has at most `2D+3` causes. The rate becomes `(2D+3) exp(-A/2)`.
+
+*Result.* For every `a ≥ 1` there is `C` such that for arbitrarily large `L` and `T` there is a
+machine with at most `C (log₂ L)²` bits for a state, such that for every order of activation in
+which all sites finish the memory fails with probability at most
+`2 (T+1) L^D exp(-A L^(1-1/a) / 80)`, `A ≥ 8160 (D+1)`. All sites use the same function at all
+events. The local state contains the position, the counter and two states of the machine.
+
+*Limits.* The order of activation is fixed before the faults are drawn. Events are serial. The
+counters grow with `log T`. The gate bound of Statement 11 is not claimed for the function used by
+all sites. The final outcomes are correct, and there is no error on an edge after one of its ends
+has made round `T`. Only the rule is the same at all sites; the initial states contain the
+positions.
+
+## Statement 13 (what invariance under translations excludes)
+
+Let `L = 2m` be even, and let the initial states, the rule and the corrections of a machine be
+invariant under translations; the rule may depend on the round, and memory, computation and latency
+are unbounded. Then the machine fails for the straight chain of `m` errors in the first round with
+correct outcomes. The syndrome of the chain, two defects at distance `m`, is invariant under the
+translation by `m`, so the total correction is invariant, and it crosses two planes at distance `m`
+equally often. If no syndrome were left, the parity of the crossings of errors and corrections
+together would be the same for all planes; but the chain crosses one of two such planes once and
+the other never.
+
+So an invariant deterministic machine on an even torus cannot always reach a state without
+syndrome, as the decoders of Statements 9–12 do. This is not an obstruction to a failure
+probability `exp(-Ω(L))`, because the error has weight `L/2`. For smaller errors, the blocks of
+Statements 9–11 break the invariance through their positions. Statement 14 has an invariant machine
+with exponent `1`, but with a memory polynomial in `L`.
+
+*Comparison with Paletta, arXiv:2603.02328.* That paper has one processor for every check of the 2D
+toric code, a synchronous rule invariant under translations (signals and anti-signals in four
+directions and stacks), phenomenological noise with independent errors and equal rates for data and
+outcomes, and global matching after the last, perfect round. The stacks need `O(log d)` bits, and
+stacks of height at most 3 suffice in the simulations up to `d ≈ 30`. The evidence is numerical:
+pseudothreshold about `0.68 %` and effective distance close to `(d+1)/2`. The paper leaves open
+whether the pseudothreshold is a threshold, and it does not treat asynchronous updates, which it
+expects to work. Statements 11 and 12 are theorems for every local stochastic noise and every
+dimension, with any exponent below `1`, `O((log L)²)` bits (Statement 11) and no global matching.
+But their machines depend on positions and rounds, and their threshold is far below practical
+rates. Neither result implies the other.
+
+*Memory.* We have no lower bound on the memory of a site that grows with `L`.
+
+## Statement 14 (a translation-invariant memory with exponent 1)
+
+*Machine.* One initial state, one rule and one output function for all sites and all rounds. The
+rule sees the outcome of the site, its state and the states of its `2D` neighbours; it does not see
+a position or the number of the round (`InvariantMachine`).
+
+*Decoder.* The growth of the union-find decoder commutes with translations; only the choice of a
+correction in a grown cluster does not. Choose it once for every orbit of clusters with their
+syndromes. This is consistent if no translation fixes the cluster. A cluster fixed by `g ≠ 0`
+contains `v + k g` for all `k`, so it has diameter at least `L/3`, and then there is a dense
+connected set of faults of that size. The correction at an edge depends on the syndrome within
+distance `6R`, as in Statement 3. Every site keeps the recent changes of the outcomes around it by
+relative position and age, and applies the decoder to its own window.
+
+*Result.* Let `1 ≤ R`, `3R < L`. There is one machine such that for every number `T` of rounds and
+all local stochastic noise of rate `exp(-A)`, `A ≥ 960 (D+1)`, on errors and outcomes the memory
+fails with probability at most `(T+1) L^D exp(-A (R+1) / 20)`. It has `(12R+1)^D (6(D+2)R+1) + 1`
+bits for every site and latency `6(D+2)R`. With `R = ⌊(L-1)/3⌋` the failure probability is at most
+`(T+1) L^D exp(-A L / 60)`: exponent `β = 1`, with `O(L^(D+1))` bits.
+
+*Comparison.* Selub–Bhardwaj–Lake (arXiv:2609.11457) have translation-invariant decoders with
+`exp(-c L^β)`, `β > 0` unspecified, and much smaller memory. Here `β` is explicit and as large as
+possible, but `exp(-Ω(L^b))` costs `O(L^(b(D+1)))` bits. So neither result implies the other. With
+`R` of order `(log L)²` the memory is polylogarithmic and the failure probability is smaller than
+every power of `1/L`, but not of the form `exp(-c L^β)`.
+
+*Limits.* The computation in one round is not bounded, and the output function is obtained by a
+choice, not by an explicit circuit. All sites update together, although no site knows the time; the
+simulation of Statement 12 would add counters. The noise ends with the round `T`, and the outcomes
+of the following `6(D+2)R` rounds are correct. An explicit `β > 0` with polylogarithmic memory and
+full invariance is proved for `D = 1` only (Statement 15).
+
+## Statement 15 (translation invariance, polylogarithmic memory and exponent 1/6 for the repetition code)
+
+*Setting.* `D = 1`: the repetition code on a ring of `L` sites, with wrong outcomes, for all local
+stochastic noise. The machine is an `InvariantMachine` as in Statement 14: one initial state and
+one rule for all sites and rounds.
+
+*One level of width `w`.* The inputs are charges (changes of the outcomes) at arbitrary sites and
+times. A site holds at most one charge with its age. A charge of age `2w` that sees no charge
+within distance `w` on its left becomes a carrier. A carrier moves to the right, one site in every
+round, absorbs all charges that it meets, and stops after `w` steps; if its parity is odd, it hands
+one charge to the next level. A charge of age `4w + 1` is handed on where it is. Sight and carriers
+have the same speed, so that a charge to the right of the leftmost one is blocked exactly until the
+carrier arrives.
+
+*Two facts.* All activity stays within `w` sites and `5w + 1` rounds of an insertion. An even
+number of charges in a box of width and duration `w`, with nothing else near, disappears
+completely. So a level removes the errors near isolated points, and what it does near other points
+stays near them.
+
+*All levels.* The widths are `20 · 64^k + 2`, `k = 0, …, m`. Take chunks as in Bravyi–Haah
+(arXiv:1112.3252, after Gács): a chunk of level `k + 1` consists of two disjoint chunks of level
+`k` with diameter at most `4 · 64^(k+1)`. Without a chunk of level `m + 1` the faults have a
+hierarchy of isolated points, and all errors are corrected. A chunk of level `m + 1` has `2^(m+1)`
+points, and the chunks of level `k` have probability at most `(T+1) L (2^33 p)^(2^k)`.
+
+*Result.* For every `L ≥ 248` there is one machine with at most `(log₂ L)²` bits for every site and
+latency at most `L`, such that for every number `T` of rounds and all local stochastic noise of
+rate `exp(-A)`, `A ≥ 46`, the memory fails with probability at most `(T+1) L exp(-A L^(1/6) / 6)`.
+
+*Comparison.* Lake (arXiv:2510.08056) and Selub–Bhardwaj–Lake (arXiv:2609.11457) have `β > 0`
+unspecified, also for the toric code, and the second paper has fewer bits. Here
+`β = 1/6 = log 2 / log 64`, the threshold and the rule are explicit, but only in one dimension. The
+proof uses only the two facts above, for any rule of a level. The ratio `64` is not optimized.
+
+*Limits.* Only `D = 1`, which protects against one type of errors. All sites update together. The
+noise ends with the round `T`, and the outcomes of the following `110 · 64^m + 13 ≤ L` rounds are
+correct. Corrections are added in software. No bound on the number of gates is stated in Lean,
+although the rule is explicit and compares and increments counters of `O(log L)` bits on `O(log L)`
+levels. For `D ≥ 2` one needs a level with the same two facts: the leftmost charge of a cluster has
+to find the others, which are no longer on a line.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
-memory; circuit-level noise; faulty or
-asynchronous classical processors; decoders invariant under translations; optimized constants;
+memory; circuit-level noise; faulty classical processors; an order of activation that depends on the
+faults; invariant machines with polylogarithmic memory and an explicit
+exponent in dimension `D ≥ 2` (Statement 15 has `D = 1`); memory lower bounds; optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.
 
 ## Status
@@ -287,3 +421,17 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
 * Statement 11: proved. `FTQCLean/FT/MessageDecoder.lean` (`msgState_step`, `msgOut_computes`),
   `FTQCLean/FT/MessageCost.lean` (`msgCompose`), `FTQCLean/FT/PolylogMemory.lean`
   (`polylog_memory`).
+* Statement 12: proved. `FTQCLean/FT/AsyncMachine.lean` (`asyncRun_eq`, `le_count`, `sum_applied`),
+  `FTQCLean/FT/AsyncNoise.lean` (`outcome_of_events`, `outcome_toFault`, `isLocalStochastic_toFault`),
+  `FTQCLean/FT/AsyncMemory.lean` (`asyncFails_iff`, `count_eq_of_fair`, `async_memory`).
+* Statement 13: proved. `FTQCLean/FT/UniformMachine.lean` (`uniform_fails`, `card_halfChain_le`).
+* Statement 14: proved. `FTQCLean/Binary/EquivariantUnionFind.lean` (`eqCorr_shift`, `eqCorr_congr`,
+  `relBd_eqCorr`), `FTQCLean/FT/InvariantDecoder.lean` (`free_of_near`, `timeSum_mem_of_sparse`),
+  `FTQCLean/FT/InvariantMachine.lean` (`run_floodMachine`, `not_runFails`),
+  `FTQCLean/FT/InvariantMemory.lean` (`invariant_memory`, `invariant_memory_exp`,
+  `invariant_memory_linear`).
+* Statement 15: proved. `FTQCLean/FT/Sweep/Level.lean` (`conservation`, `cover`,
+  `Isolated.out_eq_zero`), `FTQCLean/FT/Sweep/Chain.lean` (`level_step`),
+  `FTQCLean/FT/Sweep/Machine.lean` (`sweeper`, `card_state`, `sweeper_corrects`),
+  `FTQCLean/FT/Sweep/Memory.lean` (`hierarchy_of_no_chunk`, `prob_chunk_le`,
+  `prob_sweeper_fails_le`, `polylog_invariant_memory`).
