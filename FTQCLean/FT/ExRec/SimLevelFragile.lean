@@ -442,15 +442,6 @@ theorem mem_fragPre_iff_mem_fragSites {j : Fin (n + 2)} {x : Loc₁} :
 
 variable (H)
 
-/-- The fragile locations of `j` lie in its extended rectangle. -/
-theorem fragPre_subset_exRecPre (j : Fin (n + 2)) : H.fragPre j ⊆ H.exRecPre j := fun _ hx =>
-  mem_exRecPre_iff.2 (fragSites_subset_exRec _ _ (mem_fragPre_iff_mem_fragSites.1 hx))
-
-/-- A fragile location of `j` lies in the extended rectangle of `j'` only when `j' = j`. -/
-theorem eq_of_mem_fragPre_of_mem_exRecPre {j j' : Fin (n + 2)} {x : Loc₁}
-    (hx : x ∈ H.fragPre j) (hx' : x ∈ H.exRecPre j') : j' = j :=
-  eq_of_mem_fragSites_of_mem_exRec (mem_fragPre_iff_mem_fragSites.1 hx) (mem_exRecPre_iff.1 hx')
-
 variable [DecidableEq Loc₁]
 
 /-- **The malignant sets of a location**: the sets of `t + 1` non-fragile locations of its extended

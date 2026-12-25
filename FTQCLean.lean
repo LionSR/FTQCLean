@@ -2862,7 +2862,6 @@ import FTQCLean.FT.Universal.CrFinal
 import FTQCLean.FT.Universal.CrModel
 import FTQCLean.FT.Universal.CrSched
 import FTQCLean.FT.Universal.CrWord
-import FTQCLean.FT.ExRec.HilbertMemoryRefinedPairs
 import FTQCLean.FT.Threshold.TwoTypeFixedPoint
 import FTQCLean.FT.Threshold.AGP.FrameCircuit
 import FTQCLean.FT.Threshold.AGP.MaskCount
@@ -3014,9 +3013,6 @@ import FTQCLean.FT.Threshold.SelectFixedMoves
 import FTQCLean.FT.Threshold.SelectFixedEnds
 import FTQCLean.FT.Threshold.SelectFixedArrive
 import FTQCLean.FT.Threshold.ChargedNoise
-import FTQCLean.FT.Universal.MalLin
-import FTQCLean.FT.Universal.MalPar
-import FTQCLean.FT.Universal.MalTower
 import FTQCLean.FT.Universal.FinalState
 import FTQCLean.FT.Universal.GateWord
 import FTQCLean.FT.Universal.SharpWord
@@ -3421,6 +3417,8 @@ import FTQCLean.FT.Generic.KitPlaneBase
 import FTQCLean.FT.Generic.KitPlaneThreshold
 import FTQCLean.FT.Generic.KitTableWait
 import FTQCLean.FT.Generic.KitWait
+import FTQCLean.FT.Generic.KitPlaneMeasure
+import FTQCLean.FT.Generic.KitStabPrepMeasure
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
 import FTQCLean.FT.Hamiltonian.Uniform157Pauli
 import FTQCLean.FT.Hamiltonian.Uniform157PauliB

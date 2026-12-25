@@ -55,18 +55,6 @@ abbrev CMLevelF {n' : ℕ} (𝒩' : NoisyCircuit.{0, 0, 1} (Fin (n' + 2)) Out)
     (t : ℕ) (Le Lg : Type) [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg] : Type :=
   FragLevel 𝒩' 𝒩 (FragRule.union Wr t Le Lg)
 
-/-- A location is in `fragBad` exactly when the fault path meets its fragile locations. -/
-theorem CMLevelF.mem_fragBad_iff {n' : ℕ} {𝒩' : NoisyCircuit.{0, 0, 1} (Fin (n' + 2)) Out}
-    {𝒩 : NoisyCircuit.{0, 0, 1} (Fin (n + 2)) Out} {Wr : DagExRec.Wiring (Fin (n + 2)) Lk} {t : ℕ}
-    (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (F' : Finset (Fin (n' + 2)))
-    (j : Fin (n + 2)) : j ∈ fragBad H.e H.frag F' ↔ ∃ x ∈ F', x ∈ H.fragPre j := by
-  simp only [fragBad, FragLevel.mem_fragPre_iff, mem_filter, mem_univ, true_and, mem_map]
-  constructor
-  · rintro ⟨a, ha, x, hx, hxa⟩
-    exact ⟨x, hx, a, ha, hxa⟩
-  · rintro ⟨x, hx, a, ha, hxa⟩
-    exact ⟨a, ha, x, hx, hxa⟩
-
 end Level
 
 /-! ### The tower -/
