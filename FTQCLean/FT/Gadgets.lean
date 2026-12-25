@@ -2153,46 +2153,18 @@ theorem twoBlockPauli_left_mem_knillBellStab {S : StabCode ι} (L : S.LogicalFra
     {P : Pauli ι} (hP : P ∈ S) : twoBlockPauli (P, 1) ∈ knillBellStab S L := by
   have hgen := S.exists_isBasis.choose_spec.isGeneratedBy
   rw [← StabCode.mem_toSubgroup, ← hgen] at hP
-  induction hP using Subgroup.closure_induction with
-  | mem Q hQ =>
-    rcases hQ with ⟨i, rfl⟩
-    exact Subgroup.subset_closure ⟨.inl (.inl i), rfl⟩
-  | one =>
-    rw [show (twoBlockPauli (1, 1) : Pauli (Bool × ι)) = 1 from map_one twoBlockPauli]
-    exact one_mem _
-  | mul Q R _ _ hQ hR =>
-    have hmul : twoBlockPauli (Q * R, 1) = twoBlockPauli (Q, 1) * twoBlockPauli (R, 1) := by
-      rw [← map_mul]; simp
-    rw [hmul]
-    exact mul_mem hQ hR
-  | inv Q _ hQ =>
-    have hinv : twoBlockPauli (Q⁻¹, 1) = (twoBlockPauli (Q, 1))⁻¹ := by
-      rw [← map_inv]; simp
-    rw [hinv]
-    exact inv_mem hQ
+  exact (Subgroup.closure_le ((knillBellStab S L).toSubgroup.comap
+    (twoBlockPauli.comp (MonoidHom.inl (Pauli ι) (Pauli ι))))).2
+    (Set.forall_mem_range.2 fun i => Subgroup.subset_closure ⟨.inl (.inl i), rfl⟩) hP
 
 /-- Every `1 ⊗ P` with `P ∈ S` lies in `knillBellStab S L`. -/
 theorem twoBlockPauli_right_mem_knillBellStab {S : StabCode ι} (L : S.LogicalFrame lam)
     {P : Pauli ι} (hP : P ∈ S) : twoBlockPauli (1, P) ∈ knillBellStab S L := by
   have hgen := S.exists_isBasis.choose_spec.isGeneratedBy
   rw [← StabCode.mem_toSubgroup, ← hgen] at hP
-  induction hP using Subgroup.closure_induction with
-  | mem Q hQ =>
-    rcases hQ with ⟨i, rfl⟩
-    exact Subgroup.subset_closure ⟨.inl (.inr i), rfl⟩
-  | one =>
-    rw [show (twoBlockPauli (1, 1) : Pauli (Bool × ι)) = 1 from map_one twoBlockPauli]
-    exact one_mem _
-  | mul Q R _ _ hQ hR =>
-    have hmul : twoBlockPauli (1, Q * R) = twoBlockPauli (1, Q) * twoBlockPauli (1, R) := by
-      rw [← map_mul]; simp
-    rw [hmul]
-    exact mul_mem hQ hR
-  | inv Q _ hQ =>
-    have hinv : twoBlockPauli (1, Q⁻¹) = (twoBlockPauli (1, Q))⁻¹ := by
-      rw [← map_inv]; simp
-    rw [hinv]
-    exact inv_mem hQ
+  exact (Subgroup.closure_le ((knillBellStab S L).toSubgroup.comap
+    (twoBlockPauli.comp (MonoidHom.inr (Pauli ι) (Pauli ι))))).2
+    (Set.forall_mem_range.2 fun i => Subgroup.subset_closure ⟨.inl (.inr i), rfl⟩) hP
 
 /-- Every logical `X̄_j ⊗ X̄_j` lies in `knillBellStab S L`. -/
 theorem xbar_pair_mem_knillBellStab {S : StabCode ι} (L : S.LogicalFrame lam) (j : lam) :

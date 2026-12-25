@@ -71,20 +71,20 @@ private theorem disjoint_or_disjoint {r : ℕ} {g : Pauli ι} {U V : Finset ι}
   exact absurd (hsep p hpU q hqV) (not_le.mpr (hg p hpg q hqg))
 
 omit [DecidableEq ι] in
+/-- The classes of a generating set span the classes of the stabilizer. -/
+theorem hat_eq_span_of_closure {S : StabCode ι} {G : Set (Pauli ι)}
+    (hG : Subgroup.closure G = S.toSubgroup) :
+    S.hat = Submodule.span F2 (GenPauli.toSymp '' G) := by
+  rw [StabCode.hat, ← hG]
+  exact GenPauli.toZModSubmodule_closure 2 G
+
+omit [DecidableEq ι] in
 /-- Membership in `Symp.dual S.hat` can be checked against any generating set `G` of `S`. -/
 theorem mem_dual_hat_of_closure {S : StabCode ι}
     {G : Set (Pauli ι)} (hG : Subgroup.closure G = S.toSubgroup) {v : Symp ι F2}
     (hv : ∀ g ∈ G, Symp.form g.toSymp v = 0) : v ∈ Symp.dual S.hat := by
-  rintro _ ⟨P, hP, rfl⟩
-  have hP' : P ∈ Subgroup.closure G := by rwa [hG]
-  clear hP
-  induction hP' using Subgroup.closure_induction with
-  | mem g hg => exact hv g hg
-  | one => simp
-  | mul P Q _ _ ihP ihQ =>
-    rw [GenPauli.toSymp_mul, map_add, LinearMap.add_apply, ihP, ihQ, add_zero]
-  | inv P _ ihP =>
-    rw [GenPauli.toSymp_inv, map_neg, LinearMap.neg_apply, ihP, neg_zero]
+  rw [hat_eq_span_of_closure hG]
+  exact (Submodule.span_le (p := LinearMap.ker (Symp.form.flip v))).2 (Set.forall_mem_image.2 hv)
 
 omit [DecidableEq ι] in
 theorem correctsErasure_empty {S : StabCode ι} : S.CorrectsErasure ∅ := by

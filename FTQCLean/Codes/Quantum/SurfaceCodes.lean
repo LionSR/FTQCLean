@@ -2666,24 +2666,8 @@ private theorem isLocal2D_mapAut {L r : ℕ} {S : StabCode (Fin L × Fin L)}
     BPT.IsLocal2D L r (S.mapAut f) := by
   obtain ⟨G, hG, hbox⟩ := hloc
   refine ⟨f '' G, ?_, ?_⟩
-  · refine le_antisymm ?_ ?_
-    · rw [Subgroup.closure_le]
-      rintro _ ⟨g, hg, rfl⟩
-      rw [SetLike.mem_coe, StabCode.mem_toSubgroup, StabCode.mem_mapAut,
-        PauliAut.inv_apply_apply, ← StabCode.mem_toSubgroup, ← hG]
-      exact Subgroup.subset_closure hg
-    · intro P hP
-      have hQ : f⁻¹ P ∈ Subgroup.closure G := by
-        rw [hG, StabCode.mem_toSubgroup]
-        exact StabCode.mem_mapAut.1 hP
-      suffices h : ∀ Q ∈ Subgroup.closure G, f Q ∈ Subgroup.closure (f '' G) by
-        simpa [PauliAut.apply_inv_apply] using h (f⁻¹ P) hQ
-      intro Q hQ'
-      induction hQ' using Subgroup.closure_induction with
-      | mem g hg => exact Subgroup.subset_closure ⟨g, hg, rfl⟩
-      | one => rw [map_one]; exact one_mem _
-      | mul a b _ _ iha ihb => rw [map_mul]; exact mul_mem iha ihb
-      | inv a _ iha => rw [map_inv]; exact inv_mem iha
+  · let φ : Pauli (Fin L × Fin L) →* Pauli (Fin L × Fin L) := (PauliAut.toMulAut f).toMonoidHom
+    exact (φ.map_closure G).symm.trans (congrArg (Subgroup.map φ) hG)
   · rintro _ ⟨g, hg, rfl⟩ p hp q hq
     rw [hsupp] at hp hq
     exact hbox g hg p hp q hq
