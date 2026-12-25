@@ -431,4 +431,131 @@ theorem chkII8_5 : (List.range' 125 25).all chkII8 = true := by decide +kernel
 theorem chkII8_6 : (List.range' 150 25).all chkII8 = true := by decide +kernel
 theorem chkII8_7 : (List.range' 175 25).all chkII8 = true := by decide +kernel
 
+theorem chkII8_all (i : ℕ) (hi : i < 200) : chkII8 i = true := by
+  have h : ∀ k < 8, (List.range' (25 * k) 25).all chkII8 = true := by
+    intro k hk
+    interval_cases k
+    exacts [chkII8_0, chkII8_1, chkII8_2, chkII8_3, chkII8_4, chkII8_5, chkII8_6, chkII8_7]
+  exact List.all_eq_true.1 (h (i / 25) (by omega)) i (List.mem_range'_1.2 ⟨by omega, by omega⟩)
+
+theorem fI_le (i t n s : ℕ) (hn : 373 * t + 84 ≤ 84 * n) (hs2 : s + 1 ≤ 2 * t)
+    (hD : 0 < 1492 - 462 * x1 i) (hx1 : (s : ℚ) ≤ x1 i * t) : fI i ≤ fac6 8 t n s := by
+  have hD0 := den8_pos t n s hn (by omega)
+  have hn' : (373 * t + 84 : ℚ) ≤ 84 * n := by exact_mod_cast hn
+  rw [fI, fac6, sub_le_sub_iff_left]
+  push_cast at hD0 ⊢
+  rw [div_le_div_iff₀ hD0 hD]
+  nlinarith
+
+theorem AI_le (i t n s : ℕ) (hn : 373 * t + 84 ≤ 84 * n) (hs2 : s + 1 ≤ 2 * t)
+    (hx0 : x0 i * t ≤ s) (hx02 : x0 i < 2) : AI i ≤ QuditCert.Aq t n s := by
+  have hst : (s : ℚ) + 1 ≤ 2 * t := by exact_mod_cast hs2
+  have hn' : (373 * t + 84 : ℚ) ≤ 84 * n := by exact_mod_cast hn
+  have h2 : 289 / 42 * (t : ℚ) - s + 1 ≤ 2 * n - 2 * t - s - 1 := by linarith
+  rw [AI, QuditCert.Aq, div_le_div_iff₀ (by linarith) (by linarith)]
+  nlinarith [mul_le_mul_of_nonneg_left h2 (by linarith : (0 : ℚ) ≤ 2 - x0 i)]
+
+/-- `μI ≤ (a − j)/(j + 1)` for `t ≥ 30` and `x₀ t ≤ s`, in cross-multiplied form. -/
+theorem μI_le (i t n s : ℕ) (hi : i < 200) (ht : 30 ≤ t) (hn : 373 * t + 84 ≤ 84 * n)
+    (hx0 : x0 i * t ≤ s) (r : ℕ) (hr : r + 1 ≤ 2 * t - s) :
+    (μIp i : ℚ) / μIq i * (2 * t - s + 1 - r) ≤ 2 * n - 2 * t - s - 1 + r := by
+  have hq : (0 : ℚ) < μIq i := by unfold μIq; exact_mod_cast (by omega : 0 < 4270 - 21 * i)
+  have ep : (μIp i : ℚ) = 14520 - 21 * i := by
+    unfold μIp; rw [Nat.cast_sub (by omega)]; push_cast; ring
+  have eq : (μIq i : ℚ) = 4270 - 21 * i := by
+    unfold μIq; rw [Nat.cast_sub (by omega)]; push_cast; ring
+  have hr' : (r : ℚ) + 1 ≤ 2 * t - s := by
+    have h' : ((r + 1 : ℕ) : ℚ) ≤ ((2 * t - s : ℕ) : ℚ) := by exact_mod_cast hr
+    rw [Nat.cast_sub (by omega)] at h'; push_cast at h'; linarith
+  have ht' : (30 : ℚ) ≤ t := by exact_mod_cast ht
+  have hn' : (373 * t + 84 : ℚ) ≤ 84 * n := by exact_mod_cast hn
+  have hx : (i : ℚ) * t ≤ 100 * s := by rw [x0] at hx0; linarith
+  have hi' : (i : ℚ) ≤ 199 := by exact_mod_cast (by omega : i ≤ 199)
+  have hr0 : (0 : ℚ) ≤ r := by positivity
+  rw [div_mul_eq_mul_div, div_le_iff₀ hq, ep, eq]
+  nlinarith
+
+/-- The cell bound on the load: `Rlb ≥ Rcell` for `r < s`, `s ≥ 21`, `r` in cell `k`. -/
+theorem Rcell_le (i s r k : ℕ) (hs : 21 ≤ s) (hr : r < s) (hk : k * s ≤ r * 25)
+    (hk1 : r * 25 < (k + 1) * s) (μ : ℚ) (hμ : μcell i k ≤ μ) (hμ0 : 0 ≤ μcell i k) :
+    Rcell i k ≤ Rlb 8 μ s r := by
+  have hs' : (21 : ℚ) ≤ s := by exact_mod_cast hs
+  have hr' : (r : ℚ) + 1 ≤ s := by exact_mod_cast hr
+  have hk' : (k : ℚ) * s ≤ r * 25 := by exact_mod_cast hk
+  have hk1' : (r : ℚ) * 25 < (k + 1) * s := by exact_mod_cast hk1
+  have hkle : (k : ℚ) + 1 ≤ 25 := by
+    have : k < 25 := by
+      by_contra h; push Not at h
+      have : 25 * s ≤ k * s := Nat.mul_le_mul_right s h
+      omega
+    exact_mod_cast this
+  have hk0 : (0 : ℚ) ≤ k := by positivity
+  rw [Rcell, Rlb]
+  push_cast
+  apply add_le_add
+  · have e : ((s : ℚ) - r) * (8 - 1) / (2 * (r + 1)) = 7 / 2 * (((s : ℚ) - r) / (r + 1)) := by
+      field_simp; ring
+    rw [e, mul_div_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (by norm_num : (0 : ℚ) ≤ 7 / 2)
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  · have hya : (k : ℚ) / 25 / (1 - k / 25 + 1 / 21) ≤ r / (s - r + 1) := by
+      rw [div_div, div_le_div_iff₀ (by nlinarith) (by linarith)]
+      nlinarith
+    have e : 2 * (r : ℚ) * 8 * μ / ((8 - 1) * (s - r + 1)) = 16 / 7 * μ * (r / (s - r + 1)) := by
+      field_simp; ring
+    rw [e]
+    have hy0 : (0 : ℚ) ≤ (k : ℚ) / 25 / (1 - k / 25 + 1 / 21) := div_nonneg (by positivity)
+      (by nlinarith)
+    calc 16 / 7 * μcell i k * ((k : ℚ) / 25 / (1 - k / 25 + 1 / 21))
+        ≤ 16 / 7 * μ * ((k : ℚ) / 25 / (1 - k / 25 + 1 / 21)) := by gcongr
+      _ ≤ 16 / 7 * μ * (r / (s - r + 1)) := by
+        gcongr
+        linarith
+
+/-- The cell bound on `μ`: a source `r` in cell `k` has `(a − j)/(j + 1) ≥ μC`. -/
+theorem μC_le (i t n s r k : ℕ) (ht : 30 ≤ t) (hn : 373 * t + 84 ≤ 84 * n) (hs2 : s + 1 ≤ 2 * t)
+    (hx0 : x0 i * t ≤ s) (hx1 : (s : ℚ) ≤ x1 i * t) (hr : r + 1 ≤ 2 * t - s) (hrs : r < s)
+    (hk : k * s ≤ r * 25) :
+    μC i k * (2 * t - s + 1 - r) ≤ 2 * n - 2 * t - s - 1 + r := by
+  unfold μC
+  have hk25 : k < 25 := by
+    by_contra h; push Not at h
+    have : 25 * s ≤ k * s := Nat.mul_le_mul_right s h
+    omega
+  have hy1 : (k : ℚ) / 25 ≤ 1 := by
+    rw [div_le_one (by norm_num)]; exact_mod_cast hk25.le
+  have ht' : (30 : ℚ) ≤ t := by exact_mod_cast ht
+  have hn' : (373 * t + 84 : ℚ) ≤ 84 * n := by exact_mod_cast hn
+  have hr' : (r : ℚ) + 1 ≤ 2 * t - s := by
+    have h' : ((r + 1 : ℕ) : ℚ) ≤ ((2 * t - s : ℕ) : ℚ) := by exact_mod_cast hr
+    rw [Nat.cast_sub (by omega)] at h'; push_cast at h'; linarith
+  have hk' : (k : ℚ) / 25 * s ≤ r := by
+    have : (k : ℚ) * s ≤ r * 25 := by exact_mod_cast hk
+    linarith
+  have hx00 : 0 ≤ x0 i := by unfold x0; positivity
+  set ya : ℚ := k / 25
+  have hya : 0 ≤ ya := by positivity
+  have hF : 2 * (t : ℚ) - s + 1 - r ≤ t * (2 - x0 i * (1 + ya) + 1 / 30) := by
+    nlinarith [mul_le_mul_of_nonneg_left hx0 hya]
+  have hR : 289 / 42 * (t : ℚ) - s + 1 + r ≤ 2 * n - 2 * t - s - 1 + r := by linarith
+  split_ifs with hden
+  · rw [div_mul_eq_mul_div, div_le_iff₀ hden]
+    have hF0 : (0 : ℚ) < 2 * t - s + 1 - r := by linarith
+    rcases le_or_gt 0 (289 / 42 - x1 i * (1 - ya)) with h6 | h6
+    · have h1 : (289 / 42 - x1 i * (1 - ya)) * (2 * t - s + 1 - r) ≤
+          (289 / 42 - x1 i * (1 - ya)) * (t * (2 - x0 i * (1 + ya) + 1 / 30)) :=
+        mul_le_mul_of_nonneg_left hF h6
+      have h2 : (289 / 42 - x1 i * (1 - ya)) * t ≤ 289 / 42 * t - s * (1 - ya) := by
+        nlinarith [mul_le_mul_of_nonneg_right hx1 (by linarith : (0 : ℚ) ≤ 1 - ya)]
+      have h3 : (289 / 42 * (t : ℚ) - s * (1 - ya)) ≤ 2 * n - 2 * t - s - 1 + r := by nlinarith
+      nlinarith [mul_le_mul_of_nonneg_right h2 hden.le, mul_le_mul_of_nonneg_right h3 hden.le]
+    · have : (0 : ℚ) ≤ 2 * n - 2 * t - s - 1 + r := by linarith
+      nlinarith [mul_nonneg this hden.le]
+  · exfalso
+    push Not at hden
+    have : (t : ℚ) * (2 - x0 i * (1 + ya) + 1 / 30) ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (by positivity) hden
+    linarith
+
 end QuditLong
