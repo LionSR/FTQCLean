@@ -23,13 +23,14 @@ This file joins the parts of Gottesman's constant-overhead theorem (`arXiv:1310.
 
 * `Follows`: the teleportations have the errors of a noise configuration, and the controller
   estimates the error of a Bell record from the syndromes since the last teleportation of the block
-  (`histEst`). `exists_follows`: such teleportations exist.
+  (`histEst`). `exists_follows`: such teleportations exist
+  (`noisyStep`).
 * `decodes_of_not_runFail`, `regRun_of_not_runFail`: if no window fails, every teleportation
   decodes, and the register is in the ideal state up to a scalar and a Pauli error.
-* `constant_overhead_teleported`: **constant overhead**, for every `CSSLDPCFamily` with codes
-  (`IsCodeOf`), at the block size of `exists_block_size`. Soundness of the teleported gates and the
-  decoding of the waiting blocks are proved, not assumed. `isCodeOf_hgp`: the theorem applies to
-  the hypergraph-product codes.
+* `exists_block_size`: the block size at which memory and factories have constant overhead and the
+  windows fail with small probability. `FTQCLean.FT.ConstantOverheadReadout` proves the
+  constant-overhead theorems at this block size. `isCodeOf_hgp`: they apply to the
+  hypergraph-product codes.
 
 ## Restrictions
 
@@ -372,8 +373,10 @@ theorem regRun_of_not_runFail {C : CSSCode Q} (hC : IsCodeOf C Pp Pb)
     (hF : ∀ t, FaultSupports (steps t).G (steps t).Mx (steps t).Mz (steps t).Cf)
     {Ψ₀ : (β × Q → F2) → ℂ} (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) {n : ℕ}
     (hn : n ≤ D) :
-    ∃ z : ℂ, (z ≠ 0 → regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ n ∈
-        (blockCSS β C).toStabCode.codeSpace) ∧
+    ∃ z : ℂ, (z ≠ 0 →
+        (∀ t < n, (steps t).out ∈ Symp.dual (blockCSS {b // act t b} C).toStabCode.hat) ∧
+          regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ n ∈
+            (blockCSS β C).toStabCode.codeSpace) ∧
       regRun (regSteps C Pp τp Pb τb act e steps) Ψ₀ n =
         z • (Pauli.toMatrix (GenPauli.ofSymp
           (regFrame (regSteps C Pp τp Pb τb act e steps) n)) *ᵥ
@@ -404,6 +407,46 @@ def Exact (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp T))
           (regFrame (regSteps C Pp τp Pb τb act e steps) D)) *ᵥ
             regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ D)
 
+variable (Pp τp Pb τb) in
+/-- **The step that follows the noise `e`** with the gate `U` and the Bell record `mx`, `mz`: all
+errors are in the ancilla, and the estimate is that of the decoders. -/
+def noisyStep (decP : ∀ T, Decoder (spacetime Pp T)) (decB : ∀ T, Decoder (spacetime Pb T))
+    (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)] (e : RegLoc β Q Cp Cb S D → Pauli2) (t : ℕ)
+    (U : Matrix ({b // act t b} × Q → F2) ({b // act t b} × Q → F2) ℂ)
+    (mx mz : {b // act t b} × Q → F2) : Step ({b // act t b} × Q) :=
+  let est : {b // act t b} × Q → Symp Q F2 := fun x => if h : t < D then
+    histEst Pp τp Pb τb decP decB e x.1.val (start act x.1.val t) (t + 1 - start act x.1.val t)
+      (start_add_le act x.1.val h) (fun q => mx (x.1, q)) fun q => mz (x.1, q) else 0
+  { U := U, mem := 1, G := 1, Mx := 1, Mz := 1, Cf := 1, c := 0, mx := mx, mz := mz
+    a₁ := Symp.mk (fun x => measErr e (fun P => P.1.1) x.1.val t x.2)
+      fun x => measErr e (fun P => P.1.2) x.1.val t x.2
+    a₂ := Symp.mk (fun x => startErr e (fun P => P.1.1) x.1.val (t + 1) x.2)
+      fun x => startErr e (fun P => P.1.2) x.1.val (t + 1) x.2
+    est := Symp.mk (fun x => Symp.x (est x) x.2) fun x => Symp.z (est x) x.2 }
+
+omit [DecidableEq β] in
+theorem follows_noisyStep (decP : ∀ T, Decoder (spacetime Pp T))
+    (decB : ∀ T, Decoder (spacetime Pb T))
+    (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)] (e : RegLoc β Q Cp Cb S D → Pauli2)
+    (U : ∀ t, Matrix ({b // act t b} × Q → F2) ({b // act t b} × Q → F2) ℂ)
+    (mx mz : ∀ t, {b // act t b} × Q → F2) : Follows Pp τp Pb τb decP decB act e
+      fun t => noisyStep Pp τp Pb τb decP decB act e t (U t) (mx t) (mz t) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro t h x
+    simp [noisyStep, Step.outErr, blkSymp, startErr, Nat.succ_le_of_lt h]
+  · intro t h x
+    simp [noisyStep, Step.outErr, blkSymp, startErr, Nat.succ_le_of_lt h]
+  · intro t h x
+    refine (recErr_x_apply _ _ _ _ _ x).trans ?_
+    simp [noisyStep, measErr, h]
+  · intro t h x
+    refine (recErr_z_apply _ _ _ _ _ x).trans ?_
+    simp [noisyStep, measErr, h]
+  · intro t h x
+    simp [noisyStep, h]
+  · intro t h x
+    simp [noisyStep, h]
+
 omit [DecidableEq β] in
 /-- The definition of `Follows` is not empty: for all gates and all records there are steps that
 follow the noise `e`, with fault layers of the right supports. -/
@@ -413,32 +456,9 @@ theorem exists_follows (decP : ∀ T, Decoder (spacetime Pp T)) (decB : ∀ T, D
     (mx mz : ∀ t, {b // act t b} × Q → F2) :
     ∃ steps : ∀ t, Step ({b // act t b} × Q), Follows Pp τp Pb τb decP decB act e steps ∧
       (∀ t, FaultSupports (steps t).G (steps t).Mx (steps t).Mz (steps t).Cf) ∧
-      ∀ t, (steps t).U = U t ∧ (steps t).mx = mx t ∧ (steps t).mz = mz t := by
-  let est : ∀ t, {b // act t b} × Q → Symp Q F2 := fun t x => if h : t < D then
-    histEst Pp τp Pb τb decP decB e x.1.val (start act x.1.val t) (t + 1 - start act x.1.val t)
-      (start_add_le act x.1.val h) (fun q => mx t (x.1, q)) fun q => mz t (x.1, q) else 0
-  refine ⟨fun t =>
-    { U := U t, mem := 1, G := 1, Mx := 1, Mz := 1, Cf := 1, c := 0, mx := mx t, mz := mz t
-      a₁ := Symp.mk (fun x => measErr e (fun P => P.1.1) x.1.val t x.2)
-        fun x => measErr e (fun P => P.1.2) x.1.val t x.2
-      a₂ := Symp.mk (fun x => startErr e (fun P => P.1.1) x.1.val (t + 1) x.2)
-        fun x => startErr e (fun P => P.1.2) x.1.val (t + 1) x.2
-      est := Symp.mk (fun x => Symp.x (est t x) x.2) fun x => Symp.z (est t x) x.2 },
-    ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, fun _ => faultSupports_one, fun _ => ⟨rfl, rfl, rfl⟩⟩
-  · intro t h x
-    simp [Step.outErr, blkSymp, startErr, Nat.succ_le_of_lt h]
-  · intro t h x
-    simp [Step.outErr, blkSymp, startErr, Nat.succ_le_of_lt h]
-  · intro t h x
-    refine (recErr_x_apply _ _ _ _ _ x).trans ?_
-    simp [measErr, h]
-  · intro t h x
-    refine (recErr_z_apply _ _ _ _ _ x).trans ?_
-    simp [measErr, h]
-  · intro t h x
-    simp [est, h]
-  · intro t h x
-    simp [est, h]
+      ∀ t, (steps t).U = U t ∧ (steps t).mx = mx t ∧ (steps t).mz = mz t :=
+  ⟨_, follows_noisyStep decP decB act e U mx mz, fun _ => faultSupports_one,
+    fun _ => ⟨rfl, rfl, rfl⟩⟩
 
 end Protocol
 
@@ -497,13 +517,14 @@ theorem spRate_lt_of_lt_histThreshold {S : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp : 
 memory and the factories, at which the Peierls bounds of `D` rounds of both sectors, for `2 D`
 teleported blocks and one final measurement of every block, and the failures of the ancillas add up
 to at most `ε`. -/
-theorem exists_block_size (S κ : ℕ) {α β A Cf a ε η p : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
-    (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
+theorem exists_block_size (S κ : ℕ) {α β A Cf b a ε η p : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
+    (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (hb : 0 ≤ b) (hαb : α * b < 1) (ha : 0 ≤ a)
+    (hε0 : 0 < ε) (hε1 : ε ≤ 1)
     (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
     ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
       ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
         ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
-            2 * facQubits Cf a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
+            2 * facQubits Cf b a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
         (2 * D + (F.spacetimeFamily 0).numBlocks m W) *
             (peierlsBlockFail (Fintype.card (Bit (F.Q m) (F.Cp m) D)) F.cssΔ (F.d m)
                 (spRate (secK F.r F.c S + 2) (secM F.r F.c) p) +
@@ -514,8 +535,8 @@ theorem exists_block_size (S κ : ℕ) {α β A Cf a ε η p : ℝ} (hα0 : 0 < 
   have hq0 := spRate_nonneg (secK F.r F.c S + 2) (secM F.r F.c) hp0
   set q := spRate (secK F.r F.c S + 2) (secM F.r F.c) p with hq
   obtain ⟨W₀, hW₀⟩ := teleported_constant_overhead (F.spacetimeFamily 0) κ (α := α) (β := 2 * β)
-    (A := 2 * (A + 1) ^ 2) (Cf := Cf) (a := a) hα0 hα1 (by positivity) (by positivity) hCf ha
-    hε0 hε1 hη hq0 hlt
+    (A := 2 * (A + 1) ^ 2) (Cf := Cf) (b := b) (a := a) hα0 hα1 (by positivity) (by positivity)
+    hCf hb hαb ha hε0 hε1 hη hq0 hlt
   refine ⟨max W₀ 1, fun W D hW hD => ?_⟩
   have hW1 : (1 : ℝ) ≤ W := by exact_mod_cast le_of_max_le_right hW
   have hD0 : (0 : ℝ) ≤ D := Nat.cast_nonneg D
@@ -573,80 +594,6 @@ theorem exists_block_size (S κ : ℕ) {α β A Cf a ε η p : ℝ} (hα0 : 0 < 
         nlinarith
     _ ≤ ε := hfail
 
-open scoped Classical in
-/-- **Gottesman's constant-overhead theorem with noisy memory and teleported gates** (Gottesman
-`1310.2984v3`, Main Theorem, Sections 3–7). Let `F` be a CSS LDPC family of constant rate and
-super-logarithmic distance, with codes `C m`. Below `histThreshold F S > 0`, all sufficiently wide
-computations of width `W` with `D ≤ A W ^ β` steps have a block size `n_m ≈ W ^ α` such that
-
-* the memory and two factories of `C_f n (log (n / ε₀)) ^ a` qubits use at most `(κ / R + η) W`
-  qubits, for ancillas of failure probability `ε₀ = ancTarget ε (2 (D + 1) ^ 2)`;
-* every computation in which each step is a noisy extraction round on all blocks and the
-  teleportation of a gate on at most two blocks is `Exact` except with probability `ε`. The noise
-  is local stochastic of rate `p` on all locations, hooks included, with arbitrary (adversarial)
-  Pauli errors, up to a complete failure of probability `δ ≤ 2 D ε₀` of some of the `2 D` ancillas.
-
-That every teleportation is decoded, also after a long wait of its blocks, is proved. The
-factories are not: their size and the quality `IsNearLS` of the ancillas are hypotheses. The
-extraction rounds are modelled by the Pauli errors that they leave and by their outcomes; see
-`constant_overhead_circuit_output` for the circuits. -/
-theorem constant_overhead_teleported {C : ∀ m, CSSCode (F.Q m)}
-    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ : ℕ) {α β A Cf a ε η p : ℝ}
-    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a)
-    (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
-    ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
-      ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
-        ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
-            2 * facQubits Cf a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
-        ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S)
-          (decP : ∀ T, Decoder (spacetime (F.Pp m) T))
-          (decB : ∀ T, Decoder (spacetime (F.Pb m) T)),
-          (∀ T, (decP T).IsClusterHalving) → (∀ T, (decB T).IsClusterHalving) →
-        ∀ act : ℕ → Fin ((F.spacetimeFamily 0).numBlocks m W) → Prop,
-          (∀ t, #(univ.filter (act t)) ≤ 2) →
-        ∀ {w : Finset (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-            (F.Cb m) S D) → ℝ} {δ : ℝ},
-          IsNearLS w (fun _ => p) δ → δ ≤ 2 * D * ancTarget ε (2 * (D + 1) ^ 2) →
-        ∀ {adv : Finset (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-            (F.Cb m) S D) → (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-            (F.Cb m) S D → Pauli2) → ℝ},
-          (∀ ω e, 0 ≤ adv ω e) → (∀ ω, ∑ e, adv ω e = 1) →
-          ∑ ω, ∑ e, (if ¬ Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e)
-            then w ω * adv ω e else 0) ≤ ε := by
-  obtain ⟨hlt, hK1⟩ := spRate_lt_of_lt_histThreshold F hp0 hp
-  have hq0 := spRate_nonneg (secK F.r F.c S + 2) (secM F.r F.c) hp0
-  obtain ⟨W₀, hW₀⟩ := exists_block_size F S κ hα0 hα1 hβ hA hCf ha hε0 hε1 hη hp0 hp
-  refine ⟨W₀, fun W D hW hD => ?_⟩
-  obtain ⟨m, hk, hn1, hn2, hspace, hfail⟩ := hW₀ W D hW hD
-  refine ⟨m, hk, hn1, hn2, hspace, fun τp τb decP decB hdP hdB act hact w δ hw hδ adv ha0 ha1 =>
-    ?_⟩
-  have hN := card_active_le (D := D) hact
-  have hrun := prob_runFail_le (F.Pp m) τp (F.Pb m) τb hdP hdB (F.hrowp m) (F.hcolp m)
-    (F.hrowb m) (F.hcolb m) (F.distp m) (F.distb m) (F.hd_pos m) act hN hw ha0 ha1 hp0 hK1 hlt
-  have hw0 : ∀ ω e, 0 ≤ w ω * adv ω e := fun ω e => mul_nonneg (hw.nonneg ω) (ha0 ω e)
-  have hstep : ∑ ω, ∑ e, (if ¬ Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e)
-      then w ω * adv ω e else 0) ≤ ∑ ω, ∑ e, (if RunFail (F.Pp m) τp (F.Pb m) τb decP decB act
-        (regRealize ω e) then w ω * adv ω e else 0) := by
-    refine sum_le_sum fun ω _ => sum_le_sum fun e _ => ?_
-    by_cases h : RunFail (F.Pp m) τp (F.Pb m) τb decP decB act (regRealize ω e)
-    · rw [ite_eq_left h]
-      split_ifs
-      · exact hw0 ω e
-      · exact le_rfl
-    · have hex : Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e) :=
-        fun steps hf hU hF Ψ₀ hΨ₀ =>
-          (regRun_of_not_runFail (hC m) hf h hU hF hΨ₀ le_rfl).imp fun _ hz => hz.2
-      rw [ite_eq_right h, ite_eq_right (not_not.2 hex)]
-  refine hstep.trans (hrun.trans ?_)
-  have hb0 := add_nonneg (peierlsBlockFail_nonneg (Δ := F.cssΔ) (d := F.d m)
-    (Nat.cast_nonneg (Fintype.card (Bit (F.Q m) (F.Cp m) D))) F.cssΔ_pos hq0 hlt)
-    (peierlsBlockFail_nonneg (Δ := F.cssΔ) (d := F.d m)
-    (Nat.cast_nonneg (Fintype.card (Bit (F.Q m) (F.Cb m) D))) F.cssΔ_pos hq0 hlt)
-  have hB0 : (0 : ℝ) ≤ (F.spacetimeFamily 0).numBlocks m W := Nat.cast_nonneg _
-  refine le_trans (add_le_add ?_ hδ) hfail
-  push_cast
-  exact mul_le_mul_of_nonneg_right (by linarith) hb0
-
 /-- The decoding problems of a CSS code with given checks are those of the code. -/
 theorem isCodeOf_distProblem {Q Cp Cb : Type} [Fintype Q] [Fintype Cp] [Fintype Cb]
     (C : CSSCode Q) {Hp : Matrix Cp Q F2} {Hb : Matrix Cb Q F2} (hp : ∀ j, Hp j ∈ C.C_X)
@@ -656,8 +603,8 @@ theorem isCodeOf_distProblem {Q Cp Cb : Type} [Fintype Q] [Fintype Cp] [Fintype 
   kerp z := (C.zDistProblem_L_mulVec_eq_zero_iff Hp z).1
   kerb x := (C.xDistProblem_L_mulVec_eq_zero_iff Hb x).1
 
-/-- The family of hypergraph-product codes satisfies the hypothesis of
-`constant_overhead_teleported`. -/
+/-- The family of hypergraph-product codes satisfies the hypothesis `IsCodeOf` of the
+constant-overhead theorems. -/
 theorem isCodeOf_hgp (E : ClassicalExpanderFamily) (m : ℕ) :
     IsCodeOf (E.hgpCode m) (E.toCSSLDPCFamily.Pp m) (E.toCSSLDPCFamily.Pb m) :=
   isCodeOf_distProblem (E.hgpCode m) (fun j => Submodule.subset_span ⟨j, rfl⟩)

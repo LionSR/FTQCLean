@@ -71,7 +71,7 @@ theorem decoder_correct_Z_of_large_degree {ε α δ L lamA lamB : ℝ} {d : ℕ}
     (false, false) hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB hlA hlB hspA hspB hαL hαδ
     hbig (fun z hz => (mem_dual_C_X_iff z).1 ((code CA CB).C_Z_le_C_X_dual hz))
     (fun z hz => hdist z ((mem_dual_C_X_iff z).2 hz))
-    (y := e) (by rw [add_self_F2]; exact Submodule.zero_mem _) he1 he2 hX hreach hfinal⟩
+    (y := e) (by rw [F2.vec_add_self]; exact Submodule.zero_mem _) he1 he2 hX hreach hfinal⟩
 
 variable {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α)
   (hδ : 0 < δ) (hpe : IsProductExpanding CA.dual CB.dual ρ) (hA : A.card = Δ) (hB : B.card = Δ)
@@ -107,27 +107,33 @@ theorem decode_Z_of_equiv {dZ : ℝ}
     (fun z hz => (mem_dual_C_X_iff z).1 ((code CA CB).C_Z_le_C_X_dual hz))
     (fun z hz => hdist z ((mem_dual_C_X_iff z).2 hz)) hxy he1 he2 hX hreach hfinal
 
+section Rounds
+
+variable {dZ : ℝ}
+  (hdist : ∀ z ∈ (code CA CB).C_X.dual, (hammingNorm z : ℝ) < dZ → z ∈ (code CA CB).C_Z)
+  (T : ℕ) (x : ℕ → Sq A B → F2) (η : ℕ → Bool × G → A × B → F2) (f : ℕ → Sq A B → F2)
+  (Lf : ℕ → Lines CA.dual CB.dual)
+  (hreach : ∀ t < T, Relation.ReflTransGen (Step CA.dual CB.dual (mismatchU CA.dual CB.dual
+    (false, false) (noisySynU CA.dual CB.dual (false, false) (x t) (η t))) ε ρ)
+    (Lines.zero CA.dual CB.dual) (Lf t))
+  (hfinal : ∀ t < T, ∀ L', ¬ Step CA.dual CB.dual (mismatchU CA.dual CB.dual (false, false)
+    (noisySynU CA.dual CB.dual (false, false) (x t) (η t))) ε ρ (Lf t) L')
+  (hx : ∀ t < T, x (t + 1) = x t + outputU CA.dual CB.dual (false, false)
+    (noisySynU CA.dual CB.dual (false, false) (x t) (η t)) (Lf t) + f t)
+  {b k : ℝ} (hx0 : (hammingNorm (x 0) : ℝ) ≤ b)
+  (hfault : ∀ t < T, (hammingNorm (f t) : ℝ) + noiseWt (η t) ≤ k)
+  (hbk : (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k ≤ b)
+  (hn1 : 8 * ((4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ)) ≤
+    ε * ρ * α * Fintype.card G)
+  (hn2 : 8 * ((4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ)) ≤
+    ε * δ * Fintype.card G)
+  (hX : 2 * b + k + 2 * (2 * b + k) / ((1 - ε) * ρ) +
+    (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k < dZ)
+
+include hdist hreach hfinal hx hx0 hfault hbk hn1 hn2 hX
+
 /-- **Single-shot rounds of phase-flip decoding with few faults per round.** -/
-theorem singleShot_rounds_Z_of_faults {dZ : ℝ}
-    (hdist : ∀ z ∈ (code CA CB).C_X.dual, (hammingNorm z : ℝ) < dZ → z ∈ (code CA CB).C_Z)
-    (T : ℕ) (x : ℕ → Sq A B → F2) (η : ℕ → Bool × G → A × B → F2) (f : ℕ → Sq A B → F2)
-    (Lf : ℕ → Lines CA.dual CB.dual)
-    (hreach : ∀ t < T, Relation.ReflTransGen (Step CA.dual CB.dual (mismatchU CA.dual CB.dual
-      (false, false) (noisySynU CA.dual CB.dual (false, false) (x t) (η t))) ε ρ)
-      (Lines.zero CA.dual CB.dual) (Lf t))
-    (hfinal : ∀ t < T, ∀ L', ¬ Step CA.dual CB.dual (mismatchU CA.dual CB.dual (false, false)
-      (noisySynU CA.dual CB.dual (false, false) (x t) (η t))) ε ρ (Lf t) L')
-    (hx : ∀ t < T, x (t + 1) = x t + outputU CA.dual CB.dual (false, false)
-      (noisySynU CA.dual CB.dual (false, false) (x t) (η t)) (Lf t) + f t)
-    {b k : ℝ} (hx0 : (hammingNorm (x 0) : ℝ) ≤ b)
-    (hfault : ∀ t < T, (hammingNorm (f t) : ℝ) + noiseWt (η t) ≤ k)
-    (hbk : (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k ≤ b)
-    (hn1 : 8 * ((4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ)) ≤
-      ε * ρ * α * Fintype.card G)
-    (hn2 : 8 * ((4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ)) ≤
-      ε * δ * Fintype.card G)
-    (hX : 2 * b + k + 2 * (2 * b + k) / ((1 - ε) * ρ) +
-      (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k < dZ) :
+theorem singleShot_rounds_Z_of_faults :
     ∀ t ≤ T, ∃ y : Sq A B → F2, x t + y ∈ (code CA CB).C_Z ∧ (hammingNorm y : ℝ) ≤ b := by
   refine exists_equiv_of_rounds hx hx0 (fun t ht => ?_) fun t ht y hxy hy =>
     singleShotU_round_of_equiv hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB
@@ -141,26 +147,7 @@ theorem singleShot_rounds_Z_of_faults {dZ : ℝ}
 /-- **A phase-flip single-shot memory with few faults per round.** After `T` rounds with at most
 `k` faults each, a final noiseless round returns the state to the code space without a logical
 error. -/
-theorem singleShot_memory_Z_of_faults {dZ : ℝ}
-    (hdist : ∀ z ∈ (code CA CB).C_X.dual, (hammingNorm z : ℝ) < dZ → z ∈ (code CA CB).C_Z)
-    (T : ℕ) (x : ℕ → Sq A B → F2) (η : ℕ → Bool × G → A × B → F2) (f : ℕ → Sq A B → F2)
-    (Lf : ℕ → Lines CA.dual CB.dual)
-    (hreach : ∀ t < T, Relation.ReflTransGen (Step CA.dual CB.dual (mismatchU CA.dual CB.dual
-      (false, false) (noisySynU CA.dual CB.dual (false, false) (x t) (η t))) ε ρ)
-      (Lines.zero CA.dual CB.dual) (Lf t))
-    (hfinal : ∀ t < T, ∀ L', ¬ Step CA.dual CB.dual (mismatchU CA.dual CB.dual (false, false)
-      (noisySynU CA.dual CB.dual (false, false) (x t) (η t))) ε ρ (Lf t) L')
-    (hx : ∀ t < T, x (t + 1) = x t + outputU CA.dual CB.dual (false, false)
-      (noisySynU CA.dual CB.dual (false, false) (x t) (η t)) (Lf t) + f t)
-    {b k : ℝ} (hx0 : (hammingNorm (x 0) : ℝ) ≤ b)
-    (hfault : ∀ t < T, (hammingNorm (f t) : ℝ) + noiseWt (η t) ≤ k)
-    (hbk : (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k ≤ b)
-    (hn1 : 8 * ((4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ)) ≤
-      ε * ρ * α * Fintype.card G)
-    (hn2 : 8 * ((4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ)) ≤
-      ε * δ * Fintype.card G)
-    (hX : 2 * b + k + 2 * (2 * b + k) / ((1 - ε) * ρ) +
-      (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k < dZ)
+theorem singleShot_memory_Z_of_faults
     (hb1 : 32 * b ≤ ε * (1 - ε) * ρ ^ 2 * α * Δ * Fintype.card G)
     (hb2 : 64 * b ≤ ε * (1 - ε) * ρ * δ * Δ * Fintype.card G)
     (hbX : 2 * b + 8 * b / ((1 - ε) * ρ) < dZ)
@@ -184,6 +171,8 @@ theorem singleShot_memory_Z_of_faults {dZ : ℝ}
   exact decode_Z_of_equiv hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB hlA hlB hspA
     hspB hαL hαδ hbig hdist (x T) y hxy (by linarith) (by linarith) (lt_of_le_of_lt hyX hbX) LF
     hreachF hfinalF
+
+end Rounds
 
 /-- **A phase-flip single-shot memory under local stochastic noise.** The fault paths with more
 than `k` faults in some round have probability at most `T · 2^{-(k+1)}`. On every other fault

@@ -693,41 +693,9 @@ theorem rate_credTo : ∀ (n : ℕ) (ν : AdvNoise (jcn M n) I) {c ω : ℝ}, 0 
       ∀ r ∈ M.R, (credTo M n ν).rate (M.wl r) ≤ ωR n c ω
   | 0, _, _, _, _, _, hc, hω => ⟨hc, hω⟩
   | n + 1, ν, c, ω, hc0, hω0, hc, hω => by
-    have hg := jgood_level M n
-    set X := jlevel M n with hX
-    have hwl : ∀ r ∈ (jlevel M (n + 1)).R, ∃ r0 : RQ X.lv.B X.R,
-        (jlevel M (n + 1)).wl r = Sum.inl (r0, Sum.inl (0, 0)) := by
-      intro r hr
-      obtain ⟨r0, hr0, rfl⟩ := (mem_regN (X.lv.slice 0) X.R).mp hr
-      exact ⟨⟨r0, hr0⟩, wlN_inp (X.lv.slice 0) X.R X.wl hr0⟩
-    have hle : ∀ l, (cjred M n).rate ν.rate l ≤
-        kC * c ^ 3 + if ∃ r ∈ X.R, X.wl r = l then 49 * c + ω else 0 := by
-      intro l
-      refine sum_malInj_le X.lv.B X.R hg.ok ν.rate_nonneg hc0 hω0 (fun s => hc _ ?_)
-        (fun r e he => hc _ ?_) (fun r => ?_) l
-      · intro r hr h
-        obtain ⟨r0, h0⟩ := hwl r hr
-        rw [h0] at h
-        exact Sum.inr_ne_inl h
-      · intro r' hr' h
-        obtain ⟨r0, h0⟩ := hwl r' hr'
-        rw [h0] at h
-        exact he (Prod.mk.inj (Sum.inl_injective h)).2
-      · have hm : inp (X.lv.slice 0) r.val ∈ (jlevel M (n + 1)).R :=
-          (mem_regN (X.lv.slice 0) X.R).mpr ⟨r.val, r.property, rfl⟩
-        have := hω _ hm
-        have e : (jlevel M (n + 1)).wl (inp (X.lv.slice 0) r.val) = Sum.inl (r, Sum.inl (0, 0)) :=
-          wlN_inp (X.lv.slice 0) X.R X.wl r.property
-        rwa [e] at this
     have hc' : 0 ≤ kC * c ^ 3 := by have := kC_pos; positivity
-    refine rate_credTo n ((cjred M n).reduce ν) hc' (by positivity) (fun l hl => ?_) fun r hr => ?_
-    · rw [LevelReduction.reduce_rate]
-      refine (hle l).trans ?_
-      rw [ite_eq_right fun ⟨r, hr, he⟩ => hl r hr he.symm, add_zero]
-    · rw [LevelReduction.reduce_rate]
-      refine (hle _).trans ?_
-      rw [ite_eq_left ⟨r, hr, rfl⟩]
-      linarith
+    have h := jred_rate_le M n ν.rate_nonneg hc0 hω0 hc hω
+    exact rate_credTo n ((cjred M n).reduce ν) hc' (by positivity) h.1 h.2
 
 /-- **The universal threshold theorem with injected magic states, causal form** (`[[25, 1, 5]]`
 code, `t = 2`): for every adversarial local stochastic noise of rate at most `p ≤ p_th / 2` on the

@@ -238,13 +238,7 @@ theorem xDistance_quantumReedMuller (r₁ r₂ m : ℕ) (h : r₁ + r₂ + 1 < m
     omega
   have hw' : hammingNorm (reedMullerMonomial S) = 2 ^ (r₂ + 1) :=
     Nat.eq_of_mul_eq_mul_right (pow_pos two_pos #S) (hw.trans hpow)
-  have hle : (quantumReedMuller r₁ r₂ m (by omega)).xDistance ≤
-      (hammingNorm (reedMullerMonomial S) : ℕ∞) :=
-    iInf_le (fun x : {x : (Fin m → ZMod 2) → F2 //
-      x ∈ (quantumReedMuller r₁ r₂ m (by omega)).C_Z.dual ∧
-      x ∉ (quantumReedMuller r₁ r₂ m (by omega)).C_X} => (hammingNorm x.val : ℕ∞))
-      ⟨reedMullerMonomial S, hmem, hnot⟩
-  simpa [hw'] using hle
+  exact hw' ▸ CSSCode.xDistance_le hmem hnot
 
 /-- When `r₁ + r₂ + 1 < m`, the `Z`-distance of `QRM(r₁, r₂, m)` is exactly `2 ^ (r₁ + 1)`. -/
 theorem zDistance_quantumReedMuller (r₁ r₂ m : ℕ) (h : r₁ + r₂ + 1 < m) :
@@ -975,11 +969,7 @@ theorem xDistance_eq : QRM15.xDistance = 7 := by
       have hsum := hammingNorm_one_add_add_hammingNorm x₀
       rw [card, hw8] at hsum
       omega
-    have hle : QRM15.xDistance ≤ (hammingNorm (1 + x₀) : ℕ∞) :=
-      iInf_le (fun u : {u : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 //
-        u ∈ QRM15.C_Z.dual ∧ u ∉ QRM15.C_X} => (hammingNorm u.val : ℕ∞))
-        ⟨1 + x₀, hmem, hnot⟩
-    simpa [hw7] using hle
+    simpa [hw7] using CSSCode.xDistance_le hmem hnot
   · rw [show (7 : ℕ∞) = ((7 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff]
     intro u hu hlt
     rw [dual_C_Z_eq_puncturedReedMuller_one,
@@ -1009,11 +999,7 @@ theorem zDistance_eq : QRM15.zDistance = 3 := by
       have h2 := two_dvd_hammingNorm_C_Z z hzC
       rw [hzw3] at h2
       omega
-    have hle : QRM15.zDistance ≤ (hammingNorm z : ℕ∞) :=
-      iInf_le (fun w : {w : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 //
-        w ∈ QRM15.C_X.dual ∧ w ∉ QRM15.C_Z} => (hammingNorm w.val : ℕ∞))
-        ⟨z, hz_mem, hz_not⟩
-    simpa [hzw3] using hle
+    simpa [hzw3] using CSSCode.zDistance_le hz_mem hz_not
   · have h1 := QRM15.minDist_dual_le_zDistance
     rw [dual_C_X_eq_binaryHammingCode, hparams.minDist_eq] at h1
     exact h1

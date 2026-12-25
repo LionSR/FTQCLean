@@ -144,10 +144,6 @@ theorem rank_xChecks (hL : 2 ≤ L) :
 /-! The star operators `X_v` (left) and the face operators `Z_f` (right) are `Toric.checks`
 from `ToricPauliDecoding`. -/
 
-theorem isGeneratedBy_checks (hL : 2 ≤ L) :
-    (toricCode L hL).toStabCode.IsGeneratedBy (checks hL) :=
-  checks_generate hL
-
 theorem checks_inl (hL : 2 ≤ L) (v : Site L) :
     checks hL (.inl v) = Pauli.ofX (starChain hL (Pi.single v 1)) := by
   rw [checks, CSSCode.checkGenerators_inl, starChain, single_one_vecMul]
@@ -163,15 +159,15 @@ abbrev sector (hL : 2 ≤ L) (s : Site L ⊕ Site L → F2) : QCode (Edge L → 
 
 /-- The defect-free sector is the code space. -/
 theorem sector_zero (hL : 2 ≤ L) : sector hL 0 = (toricCode L hL).toStabCode.codeSpace :=
-  (isGeneratedBy_checks hL).syndromeSpace_zero
+  (checks_generate hL).syndromeSpace_zero
 
 /-- Every state is a sum of components in the syndrome sectors. -/
 theorem exists_sector_sum (hL : 2 ≤ L) (ψ : (Edge L → F2) → ℂ) :
     ∃ μ : ∀ s, sector hL s, ∑ s, (μ s : (Edge L → F2) → ℂ) = ψ := by
   have h : ψ ∈ ⨆ s ∈ (univ : Finset (Site L ⊕ Site L → F2)), sector hL s := by
     simp only [Finset.mem_univ, iSup_pos]
-    rw [Pauli.iSup_syndromeSpace (isGeneratedBy_checks hL).isHermitian
-      (isGeneratedBy_checks hL).commute]
+    rw [Pauli.iSup_syndromeSpace (checks_generate hL).isHermitian
+      (checks_generate hL).commute]
     trivial
   exact (Submodule.mem_iSup_finset_iff_exists_sum _ _).1 h
 
@@ -455,7 +451,7 @@ theorem exists_unpaired_defect (hL : 2 ≤ L) (f₀ v₀ : Site L) :
       Sum.elim (Pi.single v₀ 1 + Pi.single v₁ 1) (0 : Site L → F2) := by
     funext i
     rcases i with v | f
-    · rw [Pauli.syndrome_apply, checks_inl, form_ofX_ofZ, starChain_dotProduct hL,
+    · rw [Pauli.syndrome_apply, checks_inl, CSSCode.form_ofX_ofZ, starChain_dotProduct hL,
         single_one_dotProduct, hz]
       rfl
     · simp [checks_inr, GenPauli.toSymp_ofZ]

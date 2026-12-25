@@ -231,29 +231,15 @@ omit [DecidableEq ι] in
 /-- A region of fewer qubits than the `X`-distance supports no nontrivial `X`-type logical
 operator. -/
 theorem dual_inf_supp_le_of_xDistGE {d : ℕ} (hd : C.XDistGE d) {A : Finset ι}
-    (hA : A.card < d) : C.C_Z.dual ⊓ supp (A : Set ι) ≤ C.C_X := by
-  classical
-  intro x ⟨hx, hxA⟩
-  refine hd x hx (lt_of_le_of_lt ?_ hA)
-  rw [hammingNorm]
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  by_contra h
-  exact hi.2 (hxA i h)
+    (hA : A.card < d) : C.C_Z.dual ⊓ supp (A : Set ι) ≤ C.C_X :=
+  fun x ⟨hx, hxA⟩ => hd x hx ((hammingNorm_le_card_of_forall_notMem hxA).trans_lt hA)
 
 omit [DecidableEq ι] in
 /-- A region of fewer qubits than the `Z`-distance supports no nontrivial `Z`-type logical
 operator. -/
 theorem dual_inf_supp_le_of_zDistGE {d : ℕ} (hd : C.ZDistGE d) {A : Finset ι}
-    (hA : A.card < d) : C.C_X.dual ⊓ supp (A : Set ι) ≤ C.C_Z := by
-  classical
-  intro z ⟨hz, hzA⟩
-  refine hd z hz (lt_of_le_of_lt ?_ hA)
-  rw [hammingNorm]
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  by_contra h
-  exact hi.2 (hzA i h)
+    (hA : A.card < d) : C.C_X.dual ⊓ supp (A : Set ι) ≤ C.C_Z :=
+  fun z ⟨hz, hzA⟩ => hd z hz ((hammingNorm_le_card_of_forall_notMem hzA).trans_lt hA)
 
 /-- `Z`-type logical operators avoid any region of fewer qubits than the `X`-distance. -/
 theorem exists_z_clean_of_card_lt {d : ℕ} (hd : C.XDistGE d) {A : Finset ι} (hA : A.card < d)

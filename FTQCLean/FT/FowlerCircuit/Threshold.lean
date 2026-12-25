@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.DecoderLaw
+import FTQCLean.FT.DecoderFailure
 import FTQCLean.FT.FowlerCircuit.LinkRates
 
 /-!
@@ -343,10 +343,11 @@ theorem exists_isMatchingDecoder (p h : ℝ) :
     ∃ dec : Decoder (problem b m T), IsMatchingDecoder p h dec :=
   ⟨_, (problem b m T).isMinCost_minCostDecoder _⟩
 
-/-- The probability that the correction of the decoder leaves an error that flips the logical
-operator, for noise of strength `h` in the steps with Hadamard gates and `p` in the others. -/
+/-- The probability that the correction of the decoder leaves an error that triggers a detector or
+flips the logical operator, for noise of strength `h` in the steps with Hadamard gates and `p` in
+the others. -/
 noncomputable def logicalFail (p h : ℝ) (dec : Decoder (problem b m T)) : ℝ :=
-  ComposableFT.failProb dec ((circuit b m T).depolWeight (strength p h))
+  dec.failProb ((circuit b m T).depolWeight (strength p h))
 
 /-- The vertices of the boundary `X = 0`. -/
 def startVertices (m T : ℕ) : Finset (ℤ × ℤ × ℤ) :=
@@ -366,6 +367,7 @@ theorem logicalFail_le_of_sum_le {p h : ℝ} (hp : 0 < p) (hp1 : p ≤ 1 / 100) 
     (hK : ∀ e, ρ + 2 * √(lineRate b m p h e) ≤ K) :
     logicalFail p h dec ≤ ((T + 2) * (m + 1) : ℕ) * (2 ^ 2 * (K * (ρ ^ m / (1 - ρ)))) := by
   have hK0 : 0 ≤ K := (by positivity : (0 : ℝ) ≤ _).trans (hK s(0, 0))
+  rw [logicalFail, hdec.1.failProb_eq]
   refine ((matchingGraph b m T).prob_logicalFail_le neg_mem_directions
     (fun μ u v => sub_mem_directions) (fun μ e he => ?_) (fun μ e he => ?_)
     (h := (AddMonoidHom.fst ℤ ℤ).comp (AddMonoidHom.snd ℤ (ℤ × ℤ))) (by cases b <;> decide)

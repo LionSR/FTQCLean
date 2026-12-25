@@ -443,7 +443,7 @@ theorem circRun_eq {C : CSSCode Q} (hC : IsCodeOf C Pp Pb)
       rw [hstep, circRun, ih, hrun, smul_zero, ite_self, hE0, mulVec_zero, hP0, smul_zero,
         ite_self]
     obtain ⟨c', hc', hround⟩ := extractionRound_block hC hτ (hFG ⟨n, hn⟩)
-      (regFrame (regSteps C Pp τp Pb τb act e steps) n) (hz h0)
+      (regFrame (regSteps C Pp τp Pb τb act e steps) n) (hz h0).2
     refine ⟨c * c', by rw [norm_mul, hc, hc', one_mul], fun mP mB => ?_⟩
     have hoP : ∀ b, (roundOut Pp.H τp (phaseVec Pp.H τp Pb.H τb fun l => e (.inl (b, l)))
         ⟨n, hn⟩ fun q => Symp.z (regFrame (regSteps C Pp τp Pb τb act e steps) n) (b, q)) =
@@ -498,6 +498,7 @@ def CircuitExactOutput (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp T))
       (∀ t : Fin D, RoundFaults (blockMat β Pp.H) (blockSched β τp) (blockMat β Pb.H)
         (blockSched β τb) (regErr e) t (F t) (G t)) →
     ∀ Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace, ∃ z : ℂ,
+      (z ≠ 0 → ∀ t < D, (steps t).out ∈ Symp.dual (blockCSS {b // act t b} C).toStabCode.hat) ∧
       ∀ {V : Type} [DecidableEq V] (g : (β × Q → F2) → V),
         (∀ y, ∀ c ∈ (blockCSS β C).C_X, g (y + c) = g y) → ∀ v mP mB,
         ∑ y with g (decodeOut Pp τp Pb τb decB act e y) = v,
@@ -517,9 +518,9 @@ theorem circuitExactOutput_of_good {C : CSSCode Q} (hC : IsCodeOf C Pp Pb)
     (hgood : ∀ b, ¬ FinalFail Pp τp Pb τb decB act e b) (hlast : ∀ b, start act b D < D) :
     CircuitExactOutput Pp τp Pb τb C decP decB act e := by
   intro steps hf hU hF F G hFG Ψ₀ hΨ₀
-  obtain ⟨z, hz⟩ := exactOutput_of_good hC hrun hgood hlast steps hf hU hF Ψ₀ hΨ₀
+  obtain ⟨z, hz0, hz⟩ := exactOutput_of_good hC hrun hgood hlast steps hf hU hF Ψ₀ hΨ₀
   obtain ⟨c, hc, h⟩ := circRun_eq hC hτ hf hrun hU hF hFG hΨ₀ le_rfl
-  refine ⟨z, fun {V} _ g hg v mP mB => ?_⟩
+  refine ⟨z, hz0, fun {V} _ g hg v mP mB => ?_⟩
   rw [h]
   simp only [Fin.is_lt, true_implies]
   split_ifs
@@ -586,13 +587,14 @@ with a schedule that measures them (`IsMeasuringCSS`; it exists for
 measurements of the ancillas, whose outcomes the controller decodes. The factories remain a
 hypothesis: their size, and the errors of the ancillas that they deliver. -/
 theorem constant_overhead_circuit_output {C : ∀ m, CSSCode (F.Q m)}
-    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ : ℕ) {α β A Cf a ε η p : ℝ}
-    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a)
+    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ : ℕ) {α β A Cf b a ε η p : ℝ}
+    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (hb : 0 ≤ b)
+    (hαb : α * b < 1) (ha : 0 ≤ a)
     (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
     ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
       ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
         ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
-            2 * facQubits Cf a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
+            2 * facQubits Cf b a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
         ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S)
           (decP : ∀ T, Decoder (spacetime (F.Pp m) T))
           (decB : ∀ T, Decoder (spacetime (F.Pb m) T)),
@@ -609,7 +611,7 @@ theorem constant_overhead_circuit_output {C : ∀ m, CSSCode (F.Q m)}
           (∀ ω e, 0 ≤ adv ω e) → (∀ ω, ∑ e, adv ω e = 1) →
           ∑ ω, ∑ e, (if ¬ CircuitExactOutput (F.Pp m) τp (F.Pb m) τb (C m) decP decB act
             (regRealize ω e) then w ω * adv ω e else 0) ≤ ε := by
-  obtain ⟨W₀, hW₀⟩ := constant_overhead_decoding F S κ hα0 hα1 hβ hA hCf ha hε0 hε1 hη hp0 hp
+  obtain ⟨W₀, hW₀⟩ := constant_overhead_decoding F S κ hα0 hα1 hβ hA hCf hb hαb ha hε0 hε1 hη hp0 hp
   refine ⟨W₀, fun W D hW hD => ?_⟩
   obtain ⟨m, hk, hn1, hn2, hspace, h⟩ := hW₀ W D hW hD
   exact ⟨m, hk, hn1, hn2, hspace, fun τp τb decP decB hτ hdP hdB act hact hDpos hlast w δ hw hδ

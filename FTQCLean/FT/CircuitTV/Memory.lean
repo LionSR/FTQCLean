@@ -10,15 +10,16 @@ import FTQCLean.FT.CircuitMemory.Memory
 # Faults, detectors and readout flips of time-varying extraction circuits
 
 The fault mechanisms `CSSExtraction.Mech` and the measurement labels `CSSExtraction.MLabel` depend
-only on the layout, so they are those of the fixed-schedule memory
-(`FT/CircuitMemory/Memory.lean`); the Paulis of the gate faults act on the data qubits of the
-current round.
+only on the layout (`FT/CircuitMemory/Memory.lean`); the Paulis of the gate faults act on the data
+qubits of the current round.
 
-The detectors compare consecutive outcomes of each `Z`-check, as in the fixed case, except for a
-set `E` of excluded comparisons (`detRowE`): those whose outcomes are random, for instance the
-first outcome of a check that appears in the middle of the circuit, or the last outcome of a check
-that disappears. A check that is idle in two consecutive rounds gives the trivial comparison of
-two fresh ancillas. The observable is an arbitrary measurement mask.
+The detectors compare consecutive outcomes of each `Z`-check, the first outcome with zero and the
+last one with the parity of the final data readouts on the check (Fowler–Mariantoni–Martinis–Cleland
+`1208.0928`, Section IV; Gidney `2103.02202`), except for a set `E` of excluded comparisons
+(`detRowE`): those whose outcomes are random, for instance the first outcome of a check that appears
+in the middle of the circuit, or the last outcome of a check that disappears. A check that is idle
+in two consecutive rounds gives the trivial comparison of two fresh ancillas. The observable is an
+arbitrary measurement mask.
 
 ## Main definitions
 
@@ -183,15 +184,6 @@ theorem sum_zAt_tX (z : V → F2) (r : Fin (T + 1)) (a : Fin S.sh.nX) :
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun k _ => ?_
   rcases S.tX r a k with _ | q
-  · simp [zAt]
-  · simp [zAt]
-
-theorem sum_zAt_tZ (z : V → F2) (r : Fin (T + 1)) (b : Fin S.sh.nZ) :
-    ∑ k, zAt z (S.tZ r b k) = S.hZ r b ⬝ᵥ z := by
-  simp only [TSched.hZ, dotProduct, Finset.sum_mul, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rcases S.tZ r b k with _ | q
   · simp [zAt]
   · simp [zAt]
 

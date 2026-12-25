@@ -49,6 +49,12 @@ namespace Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- `(-1)^b P` as a matrix. -/
+theorem toMatrix_signed (b : F2) (P : Pauli ι) :
+    Pauli.toMatrix (Pauli.signed b P) = (-1 : ℂ) ^ b.val • Pauli.toMatrix P := by
+  rw [Pauli.signed_eq_scalar_mul, map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul,
+    Matrix.one_mul, Pauli.phaseChar_toPhase]
+
 /-! ### Clifford operations on code spaces -/
 
 /-- A unitary that conjugates the matrix of every Pauli operator `P` to the matrix of `φ P`
@@ -69,12 +75,8 @@ theorem map_fixedSpace_of_forall_mul_eq {U : Matrix (ι → F2) (ι → F2) ℂ}
   · intro hχ
     refine ⟨Uᴴ *ᵥ χ, fun P hP => ?_, by rw [Matrix.mulVec_mulVec, hUU, Matrix.one_mulVec]⟩
     have hconj : toMatrix P * Uᴴ = Uᴴ * toMatrix (φ P) := by
-      calc toMatrix P * Uᴴ
-          = (Uᴴ * U) * toMatrix P * Uᴴ := by rw [hU'U, Matrix.one_mul]
-        _ = Uᴴ * (U * toMatrix P) * Uᴴ := by simp only [Matrix.mul_assoc]
-        _ = Uᴴ * (toMatrix (φ P) * U) * Uᴴ := by rw [h P]
-        _ = Uᴴ * toMatrix (φ P) * (U * Uᴴ) := by simp only [Matrix.mul_assoc]
-        _ = Uᴴ * toMatrix (φ P) := by rw [hUU, Matrix.mul_one]
+      rw [← Matrix.one_mul (toMatrix P * Uᴴ), ← hU'U, Matrix.mul_assoc, ← Matrix.mul_assoc U, h P,
+        Matrix.mul_assoc (toMatrix (φ P)), hUU, Matrix.mul_one]
     rw [Matrix.mulVec_mulVec, hconj, ← Matrix.mulVec_mulVec, hχ hP]
 
 end Pauli

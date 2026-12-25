@@ -536,6 +536,100 @@ theorem ftHad_block {l : L} {op : Op Q} (h : isHAt P had l = false) :
     rw [he]
     rfl
 
+omit [Fintype L] in
+/-- The block of a location that is not a Hadamard gate acts on the two pictures separately. -/
+theorem frun_css_block (F : Site P → Fault) {l : L} {op : Op Q} (h : isHAt P had l = false)
+    (s : PSt (FQ P) (Site P) × PSt (FQ P) (Site P)) :
+    frun (ftBasis P β false) (ftHad P had) F (blockProg P (l, op)) s =
+      (run (ftBasis P β false) (blockProg P (l, op)) (fun s => (F s).1) 0 s.1,
+        run (ftBasis P (fun l => !β l) true) (blockProg P (l, op)) (fun s => (F s).2) 0 s.2) := by
+  have hdual : (fun s => !ftBasis P β false s) = ftBasis P (fun l => !β l) true :=
+    funext fun s => (ftBasis_dual P β false s).symm
+  rw [frun_css _ _ F _ (ftHad_block h) s, hdual]
+
+omit [Fintype L] in
+/-- The decoder treats a location that is not a Hadamard gate in the two pictures separately. -/
+theorem trStepH_of_not (o : Bool) (rX rZ : Site P → Bool) (t : TrSt Q L × TrSt Q L)
+    {x : L × Op Q} (h : had x.1 = false ∨ opWait x.2 = false) :
+    trStepH P had β o rX rZ t x =
+      (trStep P β o rX t.1 x, trStep P (fun l => !β l) (!o) rZ t.2 x) := by
+  obtain ⟨l, op⟩ := x
+  cases op with
+  | wait q =>
+    rcases h with h | h
+    · simp [trStepH, h]
+    · simp [opWait] at h
+  | _ => rfl
+
+/-- **One step of Lemma 14.5 on the Pauli frames** of circuits with Hadamard gates, at any location
+`(l, op)`: from states satisfying the invariants of the two pictures before `(l, op)`, the block of
+`(l, op)` in `FT(C)` leads to states satisfying them before `rest`, for a fault `g` of `C` at `l`
+that is trivial (`gaugeF`) when `l` is good. -/
+theorem exists_inv_step (hF : ∀ s, s ∉ Φ → F s = 0) {rX rZ : Site P → Bool}
+    {rest pre : List (L × Op Q)} {l : L} {op : Op Q} (hpre : pre ++ (l, op) :: rest = P)
+    {sCx sCz : PSt Q L} {sF : PSt (FQ P) (Site P) × PSt (FQ P) (Site P)} {trx trz : TrSt Q L}
+    (hix : Inv hP β Φ (fun s => (F s).1) ((l, op) :: rest) sCx sF.1 trx)
+    (hiz : Inv hP (fun l => !β l) Φ (fun s => (F s).2) ((l, op) :: rest) sCz sF.2 trz)
+    {sB : PSt (FQ P) (Site P) × PSt (FQ P) (Site P)}
+    (hsB : sB = frun (ftBasis P β false) (ftHad P had) F (blockProg P (l, op)) sF)
+    (hrBX : ∀ s ∈ (blockProg P (l, op)).map Prod.fst, rX s = sB.1.r s)
+    (hrBZ : ∀ s ∈ (blockProg P (l, op)).map Prod.fst, rZ s = sB.2.r s) :
+    ∃ g : Fault, (l ∉ badX hP Φ → ∃ b, g = gaugeF (β l) op b) ∧
+      Inv hP β Φ (fun s => (F s).1) rest (fstep (β l) (had l) l op g (sCx, sCz)).1 sB.1
+        (trStepH P had β false rX rZ (trx, trz) (l, op)).1 ∧
+      Inv hP (fun l => !β l) Φ (fun s => (F s).2) rest
+        (fstep (β l) (had l) l op g (sCx, sCz)).2 sB.2
+        (trStepH P had β false rX rZ (trx, trz) (l, op)).2 := by
+  have hFX : ∀ s, s ∉ Φ → (fun s => (F s).1) s = 0 := fun s hs => by
+    simp only [hF s hs]; rfl
+  have hFZ : ∀ s, s ∉ Φ → (fun s => (F s).2) s = 0 := fun s hs => by
+    simp only [hF s hs]; rfl
+  by_cases hH : isHAt P had l = true
+  · have hmem : (l, op) ∈ P := by rw [← hpre]; simp
+    rw [isHAt_of_mem hP had hmem] at hH
+    obtain ⟨q, rfl⟩ : ∃ q, op = .wait q := by
+      cases op with
+      | wait q => exact ⟨q, rfl⟩
+      | _ => simp [opWait] at hH
+    have hh : had l = true := by simpa [opWait] using hH
+    have hH' : isHAt P had l = true := by rw [isHAt_of_mem hP had hmem, hh]; rfl
+    obtain ⟨g, hg0, i1, i2⟩ := inv_step_had (hP := hP) (rX := rX) (rZ := rZ) hF hpre hh hH'
+      hix hiz
+      (fun s hs => by rw [hrBX s hs, hsB]) (fun s hs => by rw [hrBZ s hs, hsB])
+    rw [← hsB] at i1 i2
+    exact ⟨g, fun hl => ⟨false, by rw [hg0 hl]; rfl⟩, i1, i2⟩
+  · have hH0 : isHAt P had l = false := by simpa using hH
+    have hcss := frun_css_block (β := β) (op := op) F hH0 sF
+    rw [← hsB] at hcss
+    obtain ⟨fx, wx, hfx, -, ix⟩ := inv_step (o := false) (ω := 0) hFX hpre hix
+      (r' := rX) (fun s hs => by rw [hrBX s hs, hcss])
+    obtain ⟨fz, wz, hfz, -, iz⟩ := inv_step (o := true) (ω := 0) hFZ hpre hiz
+      (r' := rZ) (fun s hs => by rw [hrBZ s hs, hcss])
+    have hnH : had l = false ∨ opWait op = false := by
+      rw [isHAt_of_mem hP had (op := op) (by rw [← hpre]; simp)] at hH0
+      exact Bool.and_eq_false_iff.mp hH0
+    have hfs : fstep (β l) (had l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz)
+        (sCx, sCz) = (step (β l) l op fx wx sCx, step (!β l) l op fz wz sCz) := by
+      have : fstep (β l) (had l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz)
+          (sCx, sCz) = pstep (β l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz) false
+            (sCx, sCz) := by
+        cases op with
+        | wait q =>
+          rcases hnH with h | h
+          · simp only [fstep, h]; rfl
+          · simp [opWait] at h
+        | _ => rfl
+      rw [this]
+      simp only [pstep, step_gauge]
+    have htrs := trStepH_of_not (P := P) (β := β) false rX rZ (trx, trz) (x := (l, op)) hnH
+    refine ⟨(fx + gw (β l) op wx, fz + gw (!β l) op wz), fun hl => ?_, ?_, ?_⟩
+    · rw [hfx hl, hfz hl, zero_add, zero_add]
+      exact gw_gauge _ _ _ _
+    · rw [hfs, htrs, hcss]
+      exact ix
+    · rw [hfs, htrs, hcss]
+      exact iz
+
 /-- **Lemma 14.5 for circuits with Hadamard gates, on the Pauli frames** (both pictures): from
 states satisfying the invariants of the two pictures before the locations `rest`, the Pauli frame of
 `C` with faults `G` that vanish at the good locations up to trivial faults (`gaugeF`) has the
@@ -580,77 +674,7 @@ theorem exists_run_xz (hF : ∀ s, s ∉ Φ → F s = 0) (rX rZ : Site P → Boo
       intro s hs
       rw [hrZ, hsplit]
       exact (frun_r_notMem _ _ _ (hnot s hs) sB).2
-    have hFX : ∀ s, s ∉ Φ → (fun s => (F s).1) s = 0 := fun s hs => by
-      simp only [hF s hs]; rfl
-    have hFZ : ∀ s, s ∉ Φ → (fun s => (F s).2) s = 0 := fun s hs => by
-      simp only [hF s hs]; rfl
-    -- the step at the location `l`
-    obtain ⟨g, hg, hix', hiz', hstep, htr⟩ : ∃ g : Fault, (l ∉ badX hP Φ → ∃ b, g =
-        gaugeF (β l) op b) ∧
-        Inv hP β Φ (fun s => (F s).1) rest (fstep (β l) (had l) l op g (sCx, sCz)).1 sB.1
-          (trStepH P had β false rX rZ (trx, trz) (l, op)).1 ∧
-        Inv hP (fun l => !β l) Φ (fun s => (F s).2) rest
-          (fstep (β l) (had l) l op g (sCx, sCz)).2 sB.2
-          (trStepH P had β false rX rZ (trx, trz) (l, op)).2 ∧ True ∧ True := by
-      by_cases hH : isHAt P had l = true
-      · have hmem : (l, op) ∈ P := by rw [← hpre]; simp
-        rw [isHAt_of_mem hP had hmem] at hH
-        obtain ⟨q, rfl⟩ : ∃ q, op = .wait q := by
-          cases op with
-          | wait q => exact ⟨q, rfl⟩
-          | _ => simp [opWait] at hH
-        have hh : had l = true := by simpa [opWait] using hH
-        have hH' : isHAt P had l = true := by rw [isHAt_of_mem hP had hmem, hh]; rfl
-        obtain ⟨g, hg0, i1, i2⟩ := inv_step_had (hP := hP) (rX := rX) (rZ := rZ) hF hpre hh hH'
-          hix hiz
-          (fun s hs => by rw [hrBX s hs, hsB]) (fun s hs => by rw [hrBZ s hs, hsB])
-        rw [← hsB] at i1 i2
-        exact ⟨g, fun hl => ⟨false, by rw [hg0 hl]; rfl⟩, i1, i2, trivial, trivial⟩
-      · have hH0 : isHAt P had l = false := by simpa using hH
-        have hcss := frun_css (ftBasis P β false) (ftHad P had) F (blockProg P (l, op))
-          (ftHad_block hH0) sF
-        have hdual : (fun s => !ftBasis P β false s) = ftBasis P (fun l => !β l) true :=
-          funext fun s => (ftBasis_dual P β false s).symm
-        rw [hdual, ← hsB] at hcss
-        obtain ⟨fx, wx, hfx, -, ix⟩ := inv_step (o := false) (ω := 0) hFX hpre hix
-          (r' := rX) (fun s hs => by rw [hrBX s hs, hcss])
-        obtain ⟨fz, wz, hfz, -, iz⟩ := inv_step (o := true) (ω := 0) hFZ hpre hiz
-          (r' := rZ) (fun s hs => by rw [hrBZ s hs, hcss])
-        have hnH : had l = false ∨ opWait op = false := by
-          rw [isHAt_of_mem hP had (op := op) (by rw [← hpre]; simp)] at hH0
-          cases h1 : had l
-          · exact Or.inl rfl
-          · rw [h1] at hH0
-            exact Or.inr (by simpa using hH0)
-        have hfs : fstep (β l) (had l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz)
-            (sCx, sCz) = (step (β l) l op fx wx sCx, step (!β l) l op fz wz sCz) := by
-          have : fstep (β l) (had l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz)
-              (sCx, sCz) = pstep (β l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz) false
-                (sCx, sCz) := by
-            cases op with
-            | wait q =>
-              rcases hnH with h | h
-              · simp only [fstep, h]; rfl
-              · simp [opWait] at h
-            | _ => rfl
-          rw [this]
-          simp only [pstep, step_gauge]
-        have htrs : trStepH P had β false rX rZ (trx, trz) (l, op) =
-            (trStep P β false rX trx (l, op), trStep P (fun l => !β l) true rZ trz (l, op)) := by
-          cases op with
-          | wait q =>
-            rcases hnH with h | h
-            · simp [trStepH, h]
-            · simp [opWait] at h
-          | _ => rfl
-        refine ⟨(fx + gw (β l) op wx, fz + gw (!β l) op wz), fun hl => ?_, ?_, ?_, trivial,
-          trivial⟩
-        · rw [hfx hl, hfz hl, zero_add, zero_add]
-          exact gw_gauge _ _ _ _
-        · rw [hfs, htrs, hcss]
-          exact ix
-        · rw [hfs, htrs, hcss]
-          exact iz
+    obtain ⟨g, hg, hix', hiz'⟩ := exists_inv_step (had := had) hF hpre hix hiz hsB hrBX hrBZ
     obtain ⟨G, hG, hrx, hrz⟩ := exists_run_xz hF rX rZ rest (pre ++ [(l, op)]) hpre' _ _ sB _ _
       hix' hiz' (by rw [hrX, hsplit]) (by rw [hrZ, hsplit])
     have hcong : frun β had (Function.update G l g) rest

@@ -456,8 +456,7 @@ theorem mem_C_Z_of_numLogical_eq_zero {ι : Type*} [Fintype ι] (C : CSSCode ι)
     (h0 : C.toStabCode.numLogical = 0) {z : ι → F2} (hz : z ∈ C.C_X.dual) : z ∈ C.C_Z := by
   by_contra hn
   have htop := CSSCode.zDistance_eq_top_iff.2 h0
-  have hle : C.zDistance ≤ hammingNorm z :=
-    iInf_le (fun z : {z // z ∈ C.C_X.dual ∧ z ∉ C.C_Z} => (hammingNorm z.val : ℕ∞)) ⟨z, hz, hn⟩
+  have hle := CSSCode.zDistance_le hz hn
   rw [htop, top_le_iff] at hle
   exact ENat.natCast_ne_top _ hle
 

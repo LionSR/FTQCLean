@@ -54,10 +54,23 @@ theorem famN_le_sq (c r m q L : ℕ) (hm : m ≤ q * (L + 1)) :
         gcongr
     _ = _ := by ring
 
-/-- `(1/2)^(m+1) · 2^m = 1/2`. -/
-theorem half_pow_succ_mul (m : ℕ) : (1 / 2 : ℝ) ^ (m + 1) * 2 ^ m = 1 / 2 := by
-  rw [pow_succ, mul_right_comm, ← mul_pow]
-  norm_num
+/-- A multiple of `(⌊log₂ W⌋ + 1)²` is at most `δ W` for all large `W`. -/
+theorem exists_log_sq_le (K : ℕ) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ W₀ : ℕ, ∀ W ≥ W₀, (K : ℝ) * ((Nat.log 2 W : ℝ) + 1) ^ 2 ≤ δ * W := by
+  have h0 : 0 < δ / (2 * (K + 1)) := by positivity
+  obtain ⟨L₀, hL₀⟩ := eventually_atTop.mp
+    ((tendsto_pow_const_div_const_pow_of_one_lt 2 (by norm_num : (1 : ℝ) < 2)).eventually
+      (Iic_mem_nhds h0))
+  refine ⟨2 ^ L₀, fun W hW => ?_⟩
+  have hW0 : W ≠ 0 := by have := Nat.one_le_two_pow (n := L₀); omega
+  have h := hL₀ (Nat.log 2 W + 1) (Nat.le_succ_of_le (Nat.le_log_of_pow_le (by norm_num) hW))
+  have h2 : (2 : ℝ) ^ Nat.log 2 W ≤ W := by exact_mod_cast Nat.pow_log_le_self 2 hW0
+  rw [div_le_iff₀ (by positivity)] at h
+  push_cast at h
+  calc (K : ℝ) * ((Nat.log 2 W : ℝ) + 1) ^ 2
+      ≤ (K + 1) * (δ / (2 * (K + 1)) * 2 ^ (Nat.log 2 W + 1)) := by gcongr; linarith
+    _ = δ * 2 ^ Nat.log 2 W := by rw [pow_succ]; field_simp
+    _ ≤ δ * W := by gcongr
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -100,49 +113,20 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
   -- The exponent `q` and the block-size constant `K₀`.
   set q := ⌈β⌉₊ + 2 with hq
   set K₀ := (4 * 36 ^ r * r ^ 2 * (11 + 10 * r) * (q + 1)) ^ 2 * (r ^ 2 + c ^ 2) with hK₀
-  have hK₀pos : 0 < K₀ := by
-    have : 0 < r := hr
-    positivity
-  have hK₀r : (0 : ℝ) < K₀ := by exact_mod_cast hK₀pos
-  -- `n² / 2ⁿ` tends to zero.
-  set δ : ℝ := min (ε / (32 * (A + 1) * K₀)) (min 1 η / (2 * K₀)) with hδ
-  have hmin : 0 < min 1 η := lt_min one_pos hη
-  have hδ0 : 0 < δ := lt_min (by positivity) (by positivity)
-  obtain ⟨L₀, hL₀⟩ := eventually_atTop.mp
-    ((tendsto_pow_const_div_const_pow_of_one_lt 2 (by norm_num : (1 : ℝ) < 2)).eventually
-      (Iic_mem_nhds hδ0))
-  refine ⟨K₀, 2 ^ L₀, fun W hW => ?_⟩
-  have hW0 : W ≠ 0 := by have := Nat.one_le_two_pow (n := L₀); omega
-  set L := Nat.log 2 W with hL
-  have hLL₀ : L₀ ≤ L := Nat.le_log_of_pow_le (by norm_num) hW
-  have h2L : 2 ^ L ≤ W := Nat.pow_log_le_self 2 hW0
+  -- The block size `N` is at most `δ W`.
+  obtain ⟨W₁, hW₁⟩ := exists_log_sq_le K₀
+    (lt_min (lt_min one_pos hη) (by positivity : 0 < ε / (16 * (A + 1))))
+  refine ⟨K₀, W₁ + 1, fun W hW => ?_⟩
+  set L := Nat.log 2 W
   have hW2L : W < 2 ^ (L + 1) := Nat.lt_pow_succ_log_self (by norm_num) W
   set m := q * (L + 1) with hm
   have hNK : famN c r m ≤ K₀ * (L + 1) ^ 2 := famN_le_sq c r m q L le_rfl
-  -- `K₀ (L + 1)² ≤ δ' 2^L` for the two needed `δ'`.
-  have hpoly : (K₀ : ℝ) * ((L : ℝ) + 1) ^ 2 ≤ 2 * K₀ * δ * 2 ^ L := by
-    have h : ((L + 1 : ℕ) : ℝ) ^ 2 / 2 ^ (L + 1) ≤ δ := hL₀ (L + 1) (by omega)
-    push_cast at h
-    rw [div_le_iff₀ (by positivity), pow_succ] at h
-    calc (K₀ : ℝ) * ((L : ℝ) + 1) ^ 2 ≤ K₀ * (δ * (2 ^ L * 2)) :=
-          mul_le_mul_of_nonneg_left h hK₀r.le
-      _ = 2 * K₀ * δ * 2 ^ L := by ring
-  have hW1 : (1 : ℝ) ≤ W := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hW0
-  have h2LW : (2 : ℝ) ^ L ≤ W := by exact_mod_cast h2L
-  have hNmin : (famN c r m : ℝ) ≤ min 1 η * W := by
-    have h1 : (K₀ : ℝ) * ((L : ℝ) + 1) ^ 2 ≤ min 1 η * W := by
-      refine hpoly.trans ?_
-      have : 2 * K₀ * δ ≤ min 1 η := by
-        have := min_le_right (ε / (32 * (A + 1) * K₀)) (min 1 η / (2 * K₀))
-        rw [← hδ] at this
-        calc 2 * K₀ * δ ≤ 2 * K₀ * (min 1 η / (2 * K₀)) := by gcongr
-          _ = min 1 η := by field_simp
-      have h2L0 : (0 : ℝ) ≤ 2 ^ L := by positivity
-      calc 2 * K₀ * δ * 2 ^ L ≤ min 1 η * 2 ^ L := mul_le_mul_of_nonneg_right this h2L0
-        _ ≤ min 1 η * W := mul_le_mul_of_nonneg_left h2LW hmin.le
-    have h2 : (famN c r m : ℝ) ≤ K₀ * ((L : ℝ) + 1) ^ 2 := by exact_mod_cast hNK
-    exact h2.trans h1
+  have hW1 : (1 : ℝ) ≤ W := by exact_mod_cast (by omega : 1 ≤ W)
   have hW0r : (0 : ℝ) ≤ W := zero_le_one.trans hW1
+  have hNδ : (famN c r m : ℝ) ≤ min (min 1 η) (ε / (16 * (A + 1))) * W :=
+    le_trans (by exact_mod_cast hNK) (hW₁ W (by omega))
+  have hNmin : (famN c r m : ℝ) ≤ min 1 η * W :=
+    hNδ.trans (mul_le_mul_of_nonneg_right (min_le_left _ _) hW0r)
   have hNW : famN c r m ≤ W := by
     have : (famN c r m : ℝ) ≤ W := hNmin.trans (mul_le_of_le_one_left hW0r (min_le_left 1 η))
     exact_mod_cast this
@@ -226,24 +210,10 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
     exact_mod_cast h.le
   have hhalf : (W : ℝ) ^ q * (1 / 2) ^ (m + 1) ≤ 1 / 2 := by
     calc (W : ℝ) ^ q * (1 / 2) ^ (m + 1) ≤ 2 ^ m * (1 / 2) ^ (m + 1) := by gcongr
-      _ = 1 / 2 := by rw [mul_comm]; exact half_pow_succ_mul m
-  -- `16 (A + 1) N ≤ ε W`.
+      _ = 1 / 2 := by rw [pow_succ, ← mul_assoc, ← mul_pow]; norm_num
   have hNε : 16 * (A + 1) * N ≤ ε * W := by
-    have h1 : N ≤ K₀ * ((L : ℝ) + 1) ^ 2 := by
-      simp only [N]
-      exact_mod_cast hNK
-    have h2 : 32 * (A + 1) * K₀ * δ ≤ ε := by
-      have := min_le_left (ε / (32 * (A + 1) * K₀)) (min 1 η / (2 * K₀))
-      rw [← hδ] at this
-      calc 32 * (A + 1) * K₀ * δ ≤ 32 * (A + 1) * K₀ * (ε / (32 * (A + 1) * K₀)) := by gcongr
-        _ = ε := by field_simp
-    have hA1 : (0 : ℝ) ≤ A + 1 := by linarith only [hA]
-    calc 16 * (A + 1) * N ≤ 16 * (A + 1) * (K₀ * ((L : ℝ) + 1) ^ 2) := by gcongr
-      _ ≤ 16 * (A + 1) * (2 * K₀ * δ * 2 ^ L) := by gcongr
-      _ = (32 * (A + 1) * K₀ * δ) * 2 ^ L := by ring
-      _ ≤ ε * W := by gcongr
-  have hW0' : (0 : ℝ) < W := by linarith only [hW1]
-  have hq' : (W : ℝ) ^ q = (W : ℝ) ^ (⌈β⌉₊ + 1) * W := by rw [hq, pow_succ]
+    have h := hNδ.trans (mul_le_mul_of_nonneg_right (min_le_right _ _) hW0r)
+    rwa [div_mul_eq_mul_div, le_div_iff₀ (by positivity), mul_comm] at h
   have hY0 : 0 ≤ 2 * (Fintype.card (QG c (famB r m) r ⊕ KX c (famB r m) r) : ℝ) /
       (Real.exp 1 * (degG r : ℝ)) :=
     div_nonneg (mul_nonneg zero_le_two (Nat.cast_nonneg _)) (by positivity)
@@ -256,28 +226,15 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
   clear_value N
   have hT0 : (0 : ℝ) ≤ (T : ℝ) + 1 := by positivity
   have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
-  have e1 : ((T : ℝ) + 1) * (X * h) ≤ ((T : ℝ) + 1) * B * (4 * N * h) := by
-    have := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hC hh) hT0
-    linarith only [this]
-  have e2 : M * (Y * h) ≤ ((T : ℝ) + 1) * B * (4 * N * h) :=
-    mul_le_mul hMeas (mul_le_mul_of_nonneg_right hcard1 hh) (mul_nonneg hY0 hh)
-      (mul_nonneg hT0 hB0)
-  have e3 : ((T : ℝ) + 1) * B * h ≤ 2 * (A + 1) * (W : ℝ) ^ (⌈β⌉₊ + 1) * h :=
-    mul_le_mul_of_nonneg_right hTB hh
-  have e4 : (W : ℝ) ^ (⌈β⌉₊ + 1) * W * h ≤ 1 / 2 := by rw [← hq']; exact hhalf
-  have e5 : 2 * (((T : ℝ) + 1) * (X * h) + M * (Y * h)) ≤
-      16 * N * (((T : ℝ) + 1) * B * h) := by linarith only [e1, e2]
-  have hA1 : (0 : ℝ) ≤ A + 1 := by linarith only [hA]
-  have e6 : 16 * N * (((T : ℝ) + 1) * B * h) * W ≤ 16 * (A + 1) * N := by
-    have s1 := mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left e3 (by positivity : (0 : ℝ) ≤ 16 * N)) hW0'.le
-    have s2 : 16 * N * (2 * (A + 1) * (W : ℝ) ^ (⌈β⌉₊ + 1) * h) * W =
-        32 * (A + 1) * N * ((W : ℝ) ^ (⌈β⌉₊ + 1) * W * h) := by ring
-    have s3 := mul_le_mul_of_nonneg_left e4 (by positivity : (0 : ℝ) ≤ 32 * (A + 1) * N)
-    linarith only [s1, s2, s3]
-  have e7 : 2 * (((T : ℝ) + 1) * (X * h) + M * (Y * h)) * W ≤ ε * W := by
-    have := mul_le_mul_of_nonneg_right e5 hW0'.le
-    linarith only [this, e6, hNε]
-  exact le_of_mul_le_mul_right e7 hW0'
+  have hP := mul_nonneg hT0 hB0
+  calc 2 * (((T : ℝ) + 1) * (X * h) + M * (Y * h))
+      ≤ 2 * ((T + 1) * (B * (4 * N) * h) + (T + 1) * B * (4 * N * h)) := by gcongr
+    _ = (T + 1) * B * (16 * N * h) := by ring
+    _ ≤ 2 * (A + 1) * (W : ℝ) ^ (⌈β⌉₊ + 1) * (16 * N * h) := by gcongr
+    _ = 2 * (W : ℝ) ^ (⌈β⌉₊ + 1) * h * (16 * (A + 1) * N) := by ring
+    _ ≤ 2 * (W : ℝ) ^ (⌈β⌉₊ + 1) * h * (ε * W) := by gcongr
+    _ = 2 * ε * (W ^ q * h) := by rw [hq]; ring
+    _ ≤ 2 * ε * (1 / 2) := by gcongr
+    _ = ε := by ring
 
 end SingleShotCSS

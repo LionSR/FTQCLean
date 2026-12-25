@@ -49,7 +49,7 @@ theorem ConcatThreshold.threshold_exists_level {N : ℕ} {ε C p : ℝ}
     ∃ L : ℕ, (N : ℝ) * levelErr C 2 p L ≤ ε
 ```
 
-  For the concatenated Steane code with verified ancillas, `AGP.statDist_le` proves the threshold `1/38923 ≈ 2.57 × 10⁻⁵` for CSS circuits and local stochastic Pauli noise (`FTQCLean/FT/Tower/AGP/Threshold.lean`). The paper prints `2.73 × 10⁻⁵`; [docs/coverage/agp_threshold.md](docs/coverage/agp_threshold.md) and the paper-gap note explain the difference.
+  For the concatenated Steane code with verified ancillas, `AGP.statDist_le` proves the threshold `1/38923 ≈ 2.57 × 10⁻⁵` for CSS circuits and local stochastic Pauli noise (`FTQCLean/FT/Tower/AGP/Threshold.lean`). Only the listed locations count: an idle qubit is a location only at a listed rest, and, as in the paper, a verified ancilla is ready when it is needed. The paper prints `2.73 × 10⁻⁵`; [docs/coverage/agp_threshold.md](docs/coverage/agp_threshold.md) and the paper-gap note explain the difference.
 
 - **Gadgets:** verified ancilla and cat-state preparation, Steane, Shor, and Knill error correction, fault-tolerant measurement, transversal gates, gate teleportation, magic-state injection, and distillation.
 - **Threshold schemes:** concatenated towers for Clifford and universal gate sets under stochastic, coherent, and block-local CP noise; the Aharonov–Ben-Or threshold theorem for every universal gate set (their Theorem 14), also with gates between neighbours on a lattice (Theorem 15), both for source circuits of arbitrary gates on a bounded number of qudits of any dimension, such as the layered circuits of QICLean, with a threshold that depends only on the hardware gate set, and their fault-tolerant procedures for CSS and polynomial codes (Theorems 5 and 6); Knill's C4/C6 scheme with postselection and flagged decoding; surface-code computation by lattice surgery, patch rotation, and code growth; and constant-overhead fault tolerance (Gottesman 2014). Composable statements are given as statistical distance from the ideal output, in the form of He–Nguyen–Pattison.
@@ -125,6 +125,7 @@ The distances of the bivariate bicycle codes `[[90, 8, 10]]`, `[[108, 8, 10]]` a
 - Theorems depend only on the three standard axioms: no `sorry`, `admit`, new axioms, `native_decide`, or `bv_decide`. `sorry` is allowed only in `skeleton/`.
 - No hypothesis is added that the cited statement does not have; inequalities are transcribed as printed; restricted versions are stated separately; cases the source does not cover are recorded in `docs/paper-gaps/`.
 - Every note in `docs/paper-gaps/` has a kind and a status. `tools/gaps.py` lists the open ones, and `tools/gaps.py --check` tests the table and [`docs/open-gaps.md`](docs/open-gaps.md). `tools/check_doc_names.py` tests that the Lean names in the documents exist.
+- `lake build` checks only the modules that `FTQCLean.lean` imports, directly or not. `tools/check_modules.py` tests that these are all modules and that every one is committed.
 
 ## Documents
 

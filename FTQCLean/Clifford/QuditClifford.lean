@@ -91,17 +91,9 @@ section Helpers
 
 variable {p : ℕ} [Fact p.Prime] {ι : Type*}
 
-/-- For an odd prime `p`, `2` is nonzero in `ZMod p`. -/
-theorem two_ne_zero_of_odd (hp : Odd p) : (2 : ZMod p) ≠ 0 := by
-  intro h
-  have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).1 (by simpa using h)
-  have hp2 : p = 2 := (Nat.prime_dvd_prime_iff_eq (Fact.out : p.Prime) Nat.prime_two).1 hdvd
-  subst hp2
-  exact (by decide : ¬ Odd 2) hp
-
 /-- For an odd prime `p`, `2 * 2⁻¹ = 1` in `ZMod p`. -/
 theorem two_mul_inv_two_of_odd (hp : Odd p) : (2 : ZMod p) * (2 : ZMod p)⁻¹ = 1 :=
-  mul_inv_cancel₀ (two_ne_zero_of_odd hp)
+  mul_inv_cancel₀ (ZMod.two_ne_zero_of_odd hp)
 
 /-- Orthogonality of the qudit phase character on `ZMod p`: `∑ x, ω^(a x)` equals `p` if `a = 0`
 and `0` otherwise. -/
@@ -1652,12 +1644,8 @@ theorem map_fixedSpace_of_forall_mul_eq {U : Matrix (ι → ZMod p) (ι → ZMod
   · intro hχ
     refine ⟨Uᴴ *ᵥ χ, fun P hP => ?_, by rw [Matrix.mulVec_mulVec, hUU, Matrix.one_mulVec]⟩
     have hconj : toMatrix P * Uᴴ = Uᴴ * toMatrix (φ P) := by
-      calc toMatrix P * Uᴴ
-          = (Uᴴ * U) * toMatrix P * Uᴴ := by rw [hU'U, Matrix.one_mul]
-        _ = Uᴴ * (U * toMatrix P) * Uᴴ := by simp only [Matrix.mul_assoc]
-        _ = Uᴴ * (toMatrix (φ P) * U) * Uᴴ := by rw [h P]
-        _ = Uᴴ * toMatrix (φ P) * (U * Uᴴ) := by simp only [Matrix.mul_assoc]
-        _ = Uᴴ * toMatrix (φ P) := by rw [hUU, Matrix.mul_one]
+      rw [← Matrix.one_mul (toMatrix P * Uᴴ), ← hU'U, Matrix.mul_assoc, ← Matrix.mul_assoc U, h P,
+        Matrix.mul_assoc (toMatrix (φ P)), hUU, Matrix.mul_one]
     rw [Matrix.mulVec_mulVec, hconj, ← Matrix.mulVec_mulVec, hχ hP]
 
 end QuditPauli

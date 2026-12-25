@@ -377,13 +377,19 @@ theorem sum_brK [Finite Out] (v : (A.C.Q → F2) → ℂ) :
     rw [← hs]
     simp
 
-/-- **Continuity of the adaptive Born law in a pure input**: for unit inputs `ψ`, `φ`, the
-`ℓ¹` distance of the outcome distributions is at most `2 ‖ψ - φ‖`. -/
-theorem sum_abs_adaptLaw_sub_le [Fintype Out] [DecidableEq Out] (ψ φ : (A.C.Q → F2) → ℂ)
-    (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1)
-    (hφ : ∑ τ, ‖φ τ‖ ^ 2 = 1) :
+/-- The vector norm `√(∑ |v τ|²)`. -/
+noncomputable def vn {n : Type} [Fintype n] (v : n → ℂ) : ℝ := Real.sqrt (∑ τ, ‖v τ‖ ^ 2)
+
+theorem vn_sq {n : Type} [Fintype n] (v : n → ℂ) : vn v ^ 2 = ∑ τ, ‖v τ‖ ^ 2 :=
+  Real.sq_sqrt (Finset.sum_nonneg fun _ _ => by positivity)
+
+theorem vn_nonneg {n : Type} [Fintype n] (v : n → ℂ) : 0 ≤ vn v := Real.sqrt_nonneg _
+
+/-- **Continuity of the adaptive Born law in an unnormalized pure input**: the `ℓ¹` distance of
+the outcome weights of `ψ` and `φ` is at most `‖ψ - φ‖ (‖ψ‖ + ‖φ‖)`. -/
+theorem sum_abs_adaptLaw_sub_le' [Fintype Out] [DecidableEq Out] (ψ φ : (A.C.Q → F2) → ℂ) :
     ∑ x, |A.adaptLaw (vecMulVec ψ (star ψ)) x - A.adaptLaw (vecMulVec φ (star φ)) x| ≤
-      2 * Real.sqrt (∑ τ, ‖(ψ - φ) τ‖ ^ 2) := by
+      vn (ψ - φ) * (vn ψ + vn φ) := by
   set a : (A.C.L → Bool) → ℝ := fun m =>
     ‖(WithLp.toLp 2 (brK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with ha
   set b : (A.C.L → Bool) → ℝ := fun m =>
@@ -407,9 +413,9 @@ theorem sum_abs_adaptLaw_sub_le [Fintype Out] [DecidableEq Out] (ψ φ : (A.C.Q 
     rw [e, abs_mul, abs_of_nonneg (add_nonneg ha0 hb0)]
     have := mul_le_mul_of_nonneg_right h2 (add_nonneg ha0 hb0)
     linarith
-  have hsa : ∑ m, a m ^ 2 = 1 := by simp only [ha2]; exact sum_brK_of_unit A ψ hψ
-  have hsb : ∑ m, b m ^ 2 = 1 := by simp only [hb2]; exact sum_brK_of_unit A φ hφ
-  have hsd : ∑ m, d m ^ 2 = ∑ τ, ‖(ψ - φ) τ‖ ^ 2 := by simp only [hd2]; exact sum_brK A _
+  have hsa : ∑ m, a m ^ 2 = vn ψ ^ 2 := by simp only [ha2, vn_sq]; exact sum_brK A ψ
+  have hsb : ∑ m, b m ^ 2 = vn φ ^ 2 := by simp only [hb2, vn_sq]; exact sum_brK A φ
+  have hsd : ∑ m, d m ^ 2 = vn (ψ - φ) ^ 2 := by simp only [hd2, vn_sq]; exact sum_brK A _
   calc ∑ x, |A.adaptLaw (vecMulVec ψ (star ψ)) x - A.adaptLaw (vecMulVec φ (star φ)) x|
       ≤ ∑ x, ∑ m, (if A.C.readout (qrec A.C.basis 0 A.C.prog m) = x then
           |a m ^ 2 - b m ^ 2| else 0) := by
@@ -427,9 +433,21 @@ theorem sum_abs_adaptLaw_sub_le [Fintype Out] [DecidableEq Out] (ψ φ : (A.C.Q 
     _ ≤ Real.sqrt (∑ m, d m ^ 2) * Real.sqrt (∑ m, a m ^ 2) +
           Real.sqrt (∑ m, d m ^ 2) * Real.sqrt (∑ m, b m ^ 2) :=
         add_le_add (Real.sum_mul_le_sqrt_mul_sqrt _ _ _) (Real.sum_mul_le_sqrt_mul_sqrt _ _ _)
-    _ = 2 * Real.sqrt (∑ τ, ‖(ψ - φ) τ‖ ^ 2) := by
-        rw [hsa, hsb, hsd, Real.sqrt_one]
+    _ = vn (ψ - φ) * (vn ψ + vn φ) := by
+        rw [hsa, hsb, hsd, Real.sqrt_sq (vn_nonneg _), Real.sqrt_sq (vn_nonneg _),
+          Real.sqrt_sq (vn_nonneg _)]
         ring
+
+/-- **Continuity of the adaptive Born law in a pure input**: for unit inputs `ψ`, `φ`, the
+`ℓ¹` distance of the outcome distributions is at most `2 ‖ψ - φ‖`. -/
+theorem sum_abs_adaptLaw_sub_le [Fintype Out] [DecidableEq Out] (ψ φ : (A.C.Q → F2) → ℂ)
+    (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1)
+    (hφ : ∑ τ, ‖φ τ‖ ^ 2 = 1) :
+    ∑ x, |A.adaptLaw (vecMulVec ψ (star ψ)) x - A.adaptLaw (vecMulVec φ (star φ)) x| ≤
+      2 * Real.sqrt (∑ τ, ‖(ψ - φ) τ‖ ^ 2) := by
+  refine (sum_abs_adaptLaw_sub_le' A ψ φ).trans_eq ?_
+  simp only [vn, hψ, hφ, Real.sqrt_one]
+  ring
 
 /-- **The statistical distance of the outcome distributions of two unit inputs** is at most the
 distance of the inputs. -/

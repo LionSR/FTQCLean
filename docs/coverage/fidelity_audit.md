@@ -27,7 +27,7 @@ findings are listed in the second table and left for those branches.
 | Kempe–Regev–Unger–de Wolf, arXiv:0802.1464 | `KRUW` files | Out-of-date *Not formalized* sections; the channel corollary is stated for the `29.3%` bound only | Updated |
 | Chao–Reichardt, arXiv:1705.02329, Claim 1 | `FlagHamming.hammingFTEC_isFTEC` | The case `r = 4` only, not said | Said |
 | Leverrier–Zémor, arXiv:2202.13641, Lemma 29, Theorems 9 and 30 | `RandomRobust`, `RandomRobustPuncture` | The lemmas carry the paper's names but are its counting and deterministic steps at fixed parameters | Docstrings say so |
-| Dennis–Kitaev–Landahl–Preskill; AGP | `CircuitMemory.Threshold` | The memory bound was attributed to AGP | Corrected |
+| Dennis–Kitaev–Landahl–Preskill; AGP | `CircuitMemory.Threshold` (removed on main; the bound is now `TVExtraction.IsMemory.memErr_le_clusterBound` in `CircuitTV/MemoryError`, which does not cite AGP) | The memory bound was attributed to AGP | Corrected |
 | Zhou et al., arXiv:2406.17653v2, SI Theorems 10 and 11 | `zhou_si_theorem_10`, `zhou_si_theorem_11` | Called the "exact printed" theorem; the degree, volume and fault-weight facts the paper derives are hypotheses, and one failure event is bounded | Docstrings say so |
 
 ## Recorded only (files changed on other branches)

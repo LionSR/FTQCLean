@@ -310,67 +310,10 @@ theorem CSSCode.xDistGE_iff_zDistGE_ofCommuting_of_submatrix {A B : Matrix ι ι
     (hAB : A * B = B * A) (e : ι ≃ ι) (he : ∀ i, e (e i) = i)
     (hA : Aᵀ = A.submatrix e e) (hB : Bᵀ = B.submatrix e e) (d : ℕ) :
     (CSSCode.ofCommuting A B hAB).XDistGE d ↔ (CSSCode.ofCommuting A B hAB).ZDistGE d := by
-  let σ := twoBlockSwapEquiv e
-  have hσ_inv : ∀ q, σ (σ q) = q := by
-    rintro (i | i) <;> simp [σ, he]
-  have hHZ : twoBlockMatrixHZ A B = (twoBlockMatrixHX A B).submatrix e σ :=
-    twoBlockMatrixHZ_eq_submatrix_twoBlockMatrixHX e hA hB
-  have hHX : twoBlockMatrixHX A B = (twoBlockMatrixHZ A B).submatrix e σ :=
-    twoBlockMatrixHX_eq_submatrix_twoBlockMatrixHZ e he hA hB
-  have hmulX : ∀ x : ι ⊕ ι → F2,
-      twoBlockMatrixHZ A B *ᵥ x = 0 ↔ twoBlockMatrixHX A B *ᵥ (x ∘ σ) = 0 := by
-    intro x
-    have hcomp : ∀ i, (twoBlockMatrixHZ A B *ᵥ x) i =
-        (twoBlockMatrixHX A B *ᵥ (x ∘ σ)) (e i) := by
-      intro i
-      simp only [Matrix.mulVec, dotProduct, hHZ, Matrix.submatrix_apply]
-      exact Fintype.sum_equiv σ _ _ fun q => by simp [hσ_inv]
-    constructor
-    · intro hx
-      funext i
-      have h1 := hcomp (e i)
-      rw [he] at h1
-      exact h1.symm.trans (congrFun hx (e i))
-    · intro hx
-      funext i
-      exact (hcomp i).trans (congrFun hx (e i))
-  have hgenX : ∀ x : ι ⊕ ι → F2,
-      x ∈ LinearCode.ofGenerator (twoBlockMatrixHX A B) ↔
-        x ∘ σ ∈ LinearCode.ofGenerator (twoBlockMatrixHZ A B) := by
-    intro x
-    simp only [LinearCode.mem_ofGenerator]
-    constructor
-    · rintro ⟨c, hc⟩
-      refine ⟨c ∘ e, ?_⟩
-      funext q
-      have h := congrFun hc (σ q)
-      simp only [Matrix.vecMul, dotProduct, hHZ, Matrix.submatrix_apply, Function.comp_apply] at h ⊢
-      rw [← h]
-      exact Fintype.sum_equiv e (fun i => c (e i) * twoBlockMatrixHX A B (e i) (σ q))
-        (fun i => c i * twoBlockMatrixHX A B i (σ q)) (fun _ => rfl)
-    · rintro ⟨c, hc⟩
-      refine ⟨c ∘ e, ?_⟩
-      funext q
-      have h := congrFun hc (σ q)
-      simp only [Matrix.vecMul, dotProduct, hHX, Matrix.submatrix_apply, Function.comp_apply,
-        hσ_inv] at h ⊢
-      rw [← h]
-      exact Fintype.sum_equiv e (fun i => c (e i) * twoBlockMatrixHZ A B (e i) (σ q))
-        (fun i => c i * twoBlockMatrixHZ A B i (σ q)) (fun _ => rfl)
-  simp only [CSSCode.ofCommuting, CSSCode.xDistGE_ofCheck_iff, CSSCode.zDistGE_ofCheck_iff]
-  constructor
-  · intro h z hz hw
-    have hz' : twoBlockMatrixHZ A B *ᵥ (z ∘ σ) = 0 :=
-      (hmulX (z ∘ σ)).2 (by
-        have hcomp : (z ∘ σ) ∘ σ = z := funext fun q => by simp [hσ_inv]
-        rwa [hcomp])
-    have hw' : hammingNorm (z ∘ σ) < d := by rwa [hammingNorm_comp_equiv]
-    have hmem := (hgenX (z ∘ σ)).1 (h (z ∘ σ) hz' hw')
-    have hcomp : (z ∘ σ) ∘ σ = z := funext fun q => by simp [hσ_inv]
-    rwa [hcomp] at hmem
-  · intro h x hx hw
-    have hw' : hammingNorm (x ∘ σ) < d := by rwa [hammingNorm_comp_equiv]
-    exact (hgenX x).2 (h (x ∘ σ) ((hmulX x).1 hx) hw')
+  rw [CSSCode.ofCommuting, CSSCode.xDistGE_ofCheck_iff, CSSCode.zDistGE_ofCheck_iff,
+    ← CSSCode.forall_mem_ofGenerator_submatrix_iff _ _ e e (twoBlockSwapEquiv e),
+    ← twoBlockMatrixHZ_eq_submatrix_twoBlockMatrixHX e hA hB,
+    ← twoBlockMatrixHX_eq_submatrix_twoBlockMatrixHZ e he hA hB]
 
 /-- Under an involutive symmetry `e` conjugating `A` to `Aᵀ` and `B` to `Bᵀ`, the `X`-distance
 and `Z`-distance are equal. -/
@@ -1157,8 +1100,7 @@ theorem CSSCode.xDistance_le_of_anticomm {ρX ρZ ι : Type*} [Fintype ρX] [Fin
     have h0 : x ⬝ᵥ z = 0 := LinearCode.mem_dual.1 hzdual x hmem
     rw [hdot] at h0
     exact one_ne_zero h0
-  exact iInf_le (fun y : {y : ι → F2 // y ∈ (CSSCode.ofCheck HX HZ h).C_Z.dual ∧
-      y ∉ (CSSCode.ofCheck HX HZ h).C_X} => (hammingNorm y.val : ℕ∞)) ⟨x, hxmem, hxnot⟩
+  exact CSSCode.xDistance_le hxmem hxnot
 
 /-- Row-major coordinate equivalence `(ZMod ℓ × ZMod m) ≃ Fin (ℓ * m)`. -/
 def gridEquiv (ℓ m : ℕ) [NeZero ℓ] [NeZero m] : (ZMod ℓ × ZMod m) ≃ Fin (ℓ * m) where

@@ -860,7 +860,7 @@ theorem seg_ctl (j : Fin (n + 2)) {S : Finset B} {f : (B → F2) → DGate B}
   | 0, _, mr, p => ⟨rfl, fun e e' => by
     change tsl e e' 1 ∈ _
     rw [tsl_one]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (one_mem_partGad _ _))⟩
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (one_mem_partG _ _ _))⟩
   | m + 1, hm, mr, ⟨p, k⟩ => by
     obtain ⟨h1, h2⟩ := seg_ctl j hk m (by omega) mr p
     obtain ⟨h3, h4⟩ := col_ctl A r j hk ⟨m, by omega⟩ _ k
@@ -873,7 +873,7 @@ theorem seg_ctl (j : Fin (n + 2)) {S : Finset B} {f : (B → F2) → DGate B}
     rw [h1] at h5
     have h := Submodule.mul_mem_mul h5 (h2 e'' e')
     rw [Submodule.span_mul_span] at h
-    exact Submodule.span_mono (colOps_mul_partGad _ _ ⟨m, by omega⟩) h
+    exact Submodule.span_mono (colG_mul_partG _ _ _ ⟨m, by omega⟩) h
 
 /-- **The measurement gadget**: no slot of another block changes, and the environment slices are
 partial measurement gadgets for the raw bits written in the memory. -/

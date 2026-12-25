@@ -3,8 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.GroupTheory.AddCharSum
 import FTQCLean.FT.GeneralCode.CSSProtocol
 import FTQCLean.FT.GeneralCode.CliffordTUniversalBlocks
+import FTQCLean.FT.Lemma135General
 
 /-!
 # Theorem 13.3 for every stabilizer code
@@ -102,16 +104,6 @@ theorem siteHerm_mul_self (a b : F2) : siteHerm a b * siteHerm a b = 1 := by
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- The phase character maps sums to products. -/
-theorem phaseChar_sum (u : Finset ι) (f : ι → ZMod 4) :
-    Pauli.phaseChar (∑ i ∈ u, f i) = ∏ i ∈ u, Pauli.phaseChar (f i) := by
-  classical
-  induction u using Finset.induction_on with
-  | empty => simp
-  | insert a u ha ih =>
-    rw [Finset.sum_insert ha, Finset.prod_insert ha, AddChar.map_add_eq_mul, ih]
-
 /-- **A Hermitian Pauli operator without sign is transversal**: `herm v` is the tensor product
 of the single-qubit Hermitian Pauli matrices `i^{x_i z_i} X^{x_i} Z^{z_i}`. -/
 theorem piKron_siteHerm (v : Symp ι F2) :
@@ -122,7 +114,8 @@ theorem piKron_siteHerm (v : Symp ι F2) :
   simp only [siteHerm, Matrix.of_apply]
   rw [Finset.prod_ite_zero]
   split_ifs with h1 h2 h2
-  · rw [Finset.prod_mul_distrib, ← phaseChar_sum, ← phaseChar_sum, ← map_sum]
+  · rw [Finset.prod_mul_distrib, ← AddChar.map_sum_eq_prod Pauli.phaseChar,
+      ← AddChar.map_sum_eq_prod Pauli.phaseChar, ← map_sum]
     congr 2
     · rw [Finset.sum_boole, Pauli.herm_phase, Pauli.numY]
       rfl
@@ -646,41 +639,8 @@ theorem seqProd_isFTPrep {M : ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ} {P :
       ∃ G ∈ siteErrors X (r + s j), M j * E * D.enc.toMatrix = G * D.enc.toMatrix * P j)
     {B₀ : Matrix (∀ i, X i) (∀ i, X i) ℂ} {f₀ : ℕ} (hB₀ : D.IsFTEC B₀ f₀) {v : L → ℂ}
     (hv : ∀ y, ∃ a : ℂ, seqProd P n *ᵥ y = a • v) (ψ : (∀ i, X i) → ℂ) :
-    D.IsFTPrep v (seqProd M n *ᵥ (B₀ *ᵥ ψ)) (f₀ + ∑ j ∈ range n, s j) := by
-  set σ := f₀ + ∑ j ∈ range n, s j
-  have key : ∀ w ∈ filterSpace C f₀, σ ≤ t →
-      seqProd M n *ᵥ w ∈ filterSpace C σ ∧
-        ∀ k, ∃ a : ℂ, D.dec.op k *ᵥ (seqProd M n *ᵥ w) = a • v := by
-    intro w hw hs
-    rw [filterSpace_eq_errorRange D.enc] at hw
-    induction hw using Submodule.span_induction with
-    | mem φ hφ =>
-      obtain ⟨E, hE, x, rfl⟩ := hφ
-      obtain ⟨G, hG, hY⟩ := D.seqProd_mul_enc hM (r := f₀) hs hE
-      obtain ⟨a, ha⟩ := hv x
-      have hval : seqProd M n *ᵥ (E *ᵥ (D.enc.toMatrix *ᵥ x)) =
-          a • (G *ᵥ (D.enc.toMatrix *ᵥ v)) := by
-        rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hY, ← Matrix.mulVec_mulVec, ha,
-          Matrix.mulVec_smul, Matrix.mulVec_mulVec]
-      refine ⟨?_, fun k => ?_⟩
-      · rw [hval]
-        exact Submodule.smul_mem _ _ (mulVec_mem_filterSpace hG (D.enc.mulVec_mem v))
-      · obtain ⟨b, hb⟩ := D.exists_scalar_of_le hs hG k
-        refine ⟨a * b, ?_⟩
-        rw [hval, Matrix.mulVec_smul, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hb,
-          Matrix.smul_mulVec, Matrix.one_mulVec, smul_smul]
-    | zero => exact ⟨by simp, fun k => ⟨0, by simp⟩⟩
-    | add v₁ v₂ _ _ h₁ h₂ =>
-      refine ⟨by rw [Matrix.mulVec_add]; exact add_mem h₁.1 h₂.1, fun k => ?_⟩
-      obtain ⟨a, ha⟩ := h₁.2 k
-      obtain ⟨b, hb⟩ := h₂.2 k
-      exact ⟨a + b, by rw [Matrix.mulVec_add, Matrix.mulVec_add, ha, hb, add_smul]⟩
-    | smul c v₁ _ h₁ =>
-      refine ⟨by rw [Matrix.mulVec_smul]; exact Submodule.smul_mem _ _ h₁.1, fun k => ?_⟩
-      obtain ⟨a, ha⟩ := h₁.2 k
-      exact ⟨c * a, by rw [Matrix.mulVec_smul, Matrix.mulVec_smul, ha, smul_smul]⟩
-  have hin : ∀ hs : σ ≤ t, B₀ *ᵥ ψ ∈ filterSpace C f₀ := fun hs => hB₀.ecrp (by omega) ψ
-  exact ⟨fun hs => (key _ (hin hs) hs).1, fun hs => (key _ (hin hs) hs).2⟩
+    D.IsFTPrep v (seqProd M n *ᵥ (B₀ *ᵥ ψ)) (f₀ + ∑ j ∈ range n, s j) :=
+  isFTPrep_of_forall_mul_enc (fun hs _ hE => D.seqProd_mul_enc hM hs hE) hv hB₀ ψ
 
 /-- The weight bound of the output error of `IsLogicalInvolution.repProd_mul_enc` is at most the
 input weight plus the number of faults. -/

@@ -101,9 +101,8 @@ Sources:
   `ComposableFT.FaultTolerant.mono`, `ComposableFT.FaultTolerant.comp_union`,
   `ComposableFT.composeStages_tv_le`, `ComposableFT.FaultTolerant.comp_sub`: HNP Propositions 2.8,
   4.9, 5.1, 5.2.
-* `ComposableFT.decodedOutLaw_faultTolerant`, `ComposableFT.qicCircuit_decoded_tv_le_of_ldpc`,
-  `ComposableFT.qicCircuit_decoded_tv_le_of_isStateDeterministic`: end-to-end `QICLean.Circuit`
-  qLDPC memory TV thresholds via `dem_sound_law` and `Peierls`.
+* `ComposableFT.decodedOutLaw_faultTolerant`, `ComposableFT.qicCircuit_decoded_tv_le_of_ldpc`:
+  end-to-end `QICLean.Circuit` qLDPC memory TV thresholds via `dem_sound_law` and `Peierls`.
 * `ComposableFT.surfaceCode_qicCircuit_decoded_tv_le`,
   `ComposableFT.surfaceCode_qicCircuit_decoded_tv_tendsto_zero`: exponential decay to `0` of the
   actual `QICLean.Circuit` TV distance on the unrotated surface code memory circuit.
@@ -1395,35 +1394,6 @@ theorem qicCircuit_decoded_tv_le_of_rowCol {Q D O : Type} [Fintype Q] [Decidable
         (1 - 2 * Real.exp 1 * (((r - 1) * c_w : ℕ) : ℝ) * Real.sqrt p) :=
   qicCircuit_decoded_tv_le_of_ldpc c δ Λ hdec
     ((dem c δ Λ).degree_adjGraph_le hrow hcol) hrc hd hd1 ρ d₀ o₀ hdet hw hp0 hp
-
-/-- Stabilizer-state specialization of `qicCircuit_decoded_tv_le_of_ldpc`: combining
-`FlatCircuit.cleanDetObsProb_deterministic_of_isStateDeterministic` with the qLDPC Peierls TV
-threshold directly for any normalized stabilizer code state `ψ ∈ S.codeSpace`. -/
-theorem qicCircuit_decoded_tv_le_of_isStateDeterministic {Q D O : Type} [Fintype Q] [DecidableEq Q]
-    [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
-    (c : FlatCircuit Q) (hc : FlatCircuit.MeasHermitian c)
-    (δ : DetectorData c D O) (Λ : FaultModel c) (S : StabCode Q)
-    (hdetS : δ.IsStateDeterministic S)
-    (hcommD : ∀ k : D, FlatCircuit.IsCommutingCheck c (δ.det.row k))
-    (hcommO : ∀ o : O, FlatCircuit.IsCommutingCheck c (δ.obs.row o))
-    {dec : Decoder (dem c δ Λ)} (hdec : dec.IsClusterHalving)
-    {Δ d : ℕ} (hΔ : ∀ μ, ((dem c δ Λ).adjGraph.neighborFinset μ).card ≤ Δ)
-    (hΔ1 : 1 ≤ Δ) (hd : (dem c δ Λ).DistGE d) (hd1 : 1 ≤ d) :
-    ∃ (d₀ : D → F2) (o₀ : O → F2),
-      ∀ {ψ : (Q → F2) → ℂ}, ψ ∈ S.codeSpace → star ψ ⬝ᵥ ψ = 1 →
-        ∀ {w : Finset Λ.Mech → ℝ} {p : ℝ},
-          IsLocalStochastic w (fun _ => p) →
-          0 ≤ p → p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw c δ Λ dec d₀ (Matrix.vecMulVec ψ (star ψ)) w)
-              (liftIdeal (delta o₀)) ≤
-            (Fintype.card Λ.Mech : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
-              (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ d /
-              (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
-  obtain ⟨d₀, o₀, hclean⟩ :=
-    FlatCircuit.cleanDetObsProb_deterministic_of_isStateDeterministic c hc δ S hdetS hcommD hcommO
-  exact ⟨d₀, o₀, fun {_} hψ hnorm {_ _} hw hp0 hp =>
-    qicCircuit_decoded_tv_le_of_ldpc c δ Λ hdec hΔ hΔ1 hd hd1 _ d₀ o₀
-      (hclean hψ hnorm) hw hp0 hp⟩
 
 /-! ### Concrete instantiation on the unrotated surface code `QICLean.Circuit` memory experiment -/
 

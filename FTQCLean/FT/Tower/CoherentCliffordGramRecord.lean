@@ -183,49 +183,6 @@ section Support
 
 variable {Out : Type}
 
-/-- A branch whose Kraus column does not vanish has a record of positive probability. -/
-theorem recDist_pos_of_kcol_ne_zero (D : STower.Circuit Out) (F : D.L → Fault) (m : D.L → Bool)
-    {u : D.Q → F2} (hu : kcol D.basis D.had D.ph D.dg F D.prog m u ≠ 0) :
-    0 < D.recDist F (D.qrecord F m) := by
-  have hbr : 0 < D.branchProb F m := by
-    refine lt_of_lt_of_le (Complex.normSq_pos.mpr hu) ?_
-    exact single_le_sum (f := fun u => Complex.normSq (D.krausOf F m u 0))
-      (fun _ _ => Complex.normSq_nonneg _) (mem_univ u)
-  refine lt_of_lt_of_le hbr ?_
-  unfold STower.Circuit.recDist
-  refine le_trans (le_of_eq (ite_eq_left rfl).symm) (single_le_sum (f := fun m' =>
-    if D.qrecord F m' = D.qrecord F m then D.branchProb F m' else 0) (fun m' _ => ?_)
-    (mem_univ m))
-  split_ifs
-  · exact D.branchProb_nonneg F m'
-  · exact le_rfl
-
-/-- A nonzero amplitude of a fault run comes from a Pauli-fault branch on its fault path whose
-record, read from the register, has positive probability. -/
-theorem exists_recDist_pos_of_runC_ne_zero (D : STower.Circuit Out) {Φ : Finset D.L}
-    {M : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ} (hM : M ∈ Frames D Φ)
-    {p : Cfg D.L D.Q} (hp : runC D.prog M p ≠ 0) :
-    ∃ F : D.L → Fault, (∀ l ∉ Φ, F l = 0) ∧ 0 < D.recDist F (regRec D.prog p.1) := by
-  have hmem := mem_span_gens_prod (H := ℂ) (β := D.basis) (had := D.had) (ph := D.ph)
-    (dg := D.dg) Φ (1 : ℂ) D.prog D.nodup
-    (fun l => slotOp l (M l) (fun _ => ContinuousLinearMap.id ℂ ℂ)) fun x hx =>
-      ⟨fun h => ⟨fun _ => ContinuousLinearMap.id ℂ ℂ, by
-        rw [(hM x hx).1 h]
-        rfl⟩,
-       fun h => ⟨1, fun _ => M x.1, fun _ _ => ContinuousLinearMap.id ℂ ℂ,
-        fun _ b => (hM x hx).2 h b, by rw [Fin.sum_univ_one]⟩⟩
-  have e := prod_slotOp_tensV (H := ℂ) M 1 D.prog
-  rw [← initVec_eq_tensV] at e
-  rw [show vec 0 (fun u => if u = 0 then 1 else 0) (1 : ℂ) = initVec D.L D.Q (1 : ℂ) from rfl,
-    e] at hmem
-  have hp' : tensV (runC D.prog M) (1 : ℂ) p ≠ 0 := by
-    rw [tensV_apply, smul_eq_mul, mul_one]
-    exact hp
-  obtain ⟨F, m, hF, hrec, hu⟩ := exists_branch_of_mem_span hmem p hp'
-  refine ⟨F, hF, ?_⟩
-  have h := recDist_pos_of_kcol_ne_zero D F m hu
-  rwa [show D.qrecord F m = regRec D.prog p.1 from hrec] at h
-
 /-- **Lemma 14.5 for fault runs, at the level of the decoded records** (random outcomes
 included): a good fault run of the level-`L` circuit has no component on the registers whose
 decoded record has probability zero in the ideal circuit `C`. -/
@@ -632,7 +589,7 @@ theorem recGram_zero (C : STower.Circuit Out) : RecGram C 0 := by
     rintro ξ ⟨Φ, hΦ, M, hM, rfl⟩
     change Φ = ∅ at hΦ
     subst hΦ
-    exact runC_congr fun x hx => ((hM x hx).1 (notMem_empty _)).trans (idealM_eq C hx).symm
+    exact runF_congr fun x hx => ((hM x hx).1 (notMem_empty _)).trans (idealM_eq C hx).symm
   intro ξ hξ ξ' hξ'
   refine ⟨1, fun r => ?_⟩
   rw [key ξ hξ, key ξ' hξ', one_mul, ← bornLaw_withRO_id]

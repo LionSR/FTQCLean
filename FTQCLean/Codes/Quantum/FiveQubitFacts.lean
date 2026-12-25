@@ -126,13 +126,8 @@ private theorem reindex_mem_of_forall {e : Fin 5 ≃ Fin 5}
     (h : ∀ i, GenPauli.reindex e (cyclicGenerators i) ∈ cyclic) {P : Pauli (Fin 5)}
     (hP : P ∈ cyclic) : GenPauli.reindex e P ∈ cyclic := by
   rw [← StabCode.mem_toSubgroup, ← cyclic_isBasis.isGeneratedBy] at hP
-  induction hP using Subgroup.closure_induction with
-  | mem _ hx =>
-    obtain ⟨i, rfl⟩ := hx
-    exact h i
-  | one => rw [map_one]; exact one_mem _
-  | mul _ _ _ _ h1 h2 => rw [map_mul]; exact mul_mem h1 h2
-  | inv _ _ h1 => rw [map_inv]; exact inv_mem h1
+  exact (Subgroup.closure_le (cyclic.toSubgroup.comap (GenPauli.reindex e).toMonoidHom)).2
+    (Set.forall_mem_range.2 h) hP
 
 /-- **The five-qubit code is cyclic** (Gottesman, Section 3.3.1): permuting the qubits cyclically
 maps the stabilizer onto itself. -/

@@ -489,7 +489,7 @@ theorem claim {W cA cB : ℕ} {δ θ : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
         hθ F' (hF'.trans hsub.add_sub) hF'g hF'F
     have hσ : hgpHX H H *ᵥ x + hgpHX H H *ᵥ F = hgpHX H H *ᵥ (x + F) := (mulVec_add _ _ _).symm
     have hσ' : hgpHX H H *ᵥ x = hgpHX H H *ᵥ (x + F) + hgpHX H H *ᵥ F := by
-      rw [← mulVec_add, add_assoc, vec_add_self, add_zero]
+      rw [← mulVec_add, add_assoc, F2.vec_add_self, add_zero]
     have hov := ov_add_le s (hgpHX H H *ᵥ (x + F)) (hgpHX H H *ᵥ F)
     rw [← hσ'] at hov
     have hF𝓕 : cA * hammingNorm F ≤ 2 * hammingNorm (hgpHX H H *ᵥ F) :=

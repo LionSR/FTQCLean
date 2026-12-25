@@ -421,32 +421,39 @@ theorem lift4_one : Lift4 (P := P) ((0, 0, 0) : PV Q) (0, 0, 0) :=
 def ZeroP (S : Set Q) (W : PW Q) : Prop :=
   ∀ w, W = some w → ∀ q ∉ S, w.2.1 q = false ∧ w.2.2 q = false
 
-/-- **The ideal simulation along a suffix of `C`**: the Heisenberg evolution of the identity
-through the blocks of `FT(C)` of the locations of `rest` lifts that through `rest`, both vanish on
-the qubits not prepared before `rest`. -/
-theorem lift_suffixS (hP : (P.map Prod.fst).Nodup) (β had ph dg : L → Bool) (c : Site P → Bool)
-    (hc : Adm P c) : ∀ (rest pre : List (L × Op Q)) (S : Set Q), pre ++ rest = P →
-      PrepFirstS S rest →
-      LiftO (sback β had ph dg (aOf P c) 0 rest (some (0, 0, 0)))
+/-- **The ideal simulation along a suffix of `C`, for a Pauli operator of the output**: if `x₀`
+lifts `w₀` and both vanish on the qubits on which no location has acted, then the Heisenberg
+evolution of `x₀` through the blocks of `FT(C)` of the locations of `rest` lifts that of `w₀`
+through `rest`, and both vanish on the qubits not prepared before `rest`. -/
+theorem lift_suffixO (hP : (P.map Prod.fst).Nodup) (β had ph dg : L → Bool) (c : Site P → Bool)
+    (hc : Adm P c) {w₀ : PV Q} {x₀ : PV (FQ P)} (h₀ : Lift4 w₀ x₀) :
+    ∀ (rest pre : List (L × Op Q)) (S : Set Q), pre ++ rest = P → PrepFirstS S rest →
+      (∀ q, q ∉ S → (∀ y ∈ rest, q ∉ y.2.supp) → (w₀.2.1 q = false ∧ w₀.2.2 q = false) ∧
+        pU x₀ (Sum.inl q) = 0 ∧ pV x₀ (Sum.inl q) = 0) →
+      LiftO (sback β had ph dg (aOf P c) 0 rest (some w₀))
         (sback (ftBasis P β false) (ftHad P had) (ftHad P ph) (ftDg P dg) c 0
-          (rest.flatMap (blockProg P)) (some (0, 0, 0))) ∧
-      ZeroP S (sback β had ph dg (aOf P c) 0 rest (some (0, 0, 0))) ∧
+          (rest.flatMap (blockProg P)) (some x₀)) ∧
+      ZeroP S (sback β had ph dg (aOf P c) 0 rest (some w₀)) ∧
       ∀ y, sback (ftBasis P β false) (ftHad P had) (ftHad P ph) (ftDg P dg) c 0
-          (rest.flatMap (blockProg P)) (some (0, 0, 0)) = some y → ∀ q, q ∉ S →
+          (rest.flatMap (blockProg P)) (some x₀) = some y → ∀ q, q ∉ S →
         pU y (Sum.inl q) = 0 ∧ pV y (Sum.inl q) = 0
-  | [], _, _, _, _ => ⟨lift4_one, fun w hw q _ => by cases hw; exact ⟨rfl, rfl⟩,
-      fun y hy q _ => by cases hy; exact ⟨rfl, rfl⟩⟩
-  | (l, op) :: rest, pre, S, hpre, hS => by
+  | [], _, _, _, _, hz => ⟨h₀, fun w hw q hq => by cases hw; exact (hz q hq (by simp)).1,
+      fun y hy q hq => by cases hy; exact (hz q hq (by simp)).2⟩
+  | (l, op) :: rest, pre, S, hpre, hS, hz => by
     have hmem : (l, op) ∈ P := by rw [← hpre]; simp
     have hpre' : (pre ++ [(l, op)]) ++ rest = P := by simpa using hpre
-    obtain ⟨S', hS', hsupp, hnew⟩ := PrepFirstS.exists_tail hS
-    obtain ⟨L1, Z1, D1⟩ := lift_suffixS hP β had ph dg c hc rest (pre ++ [(l, op)]) S' hpre' hS'
+    obtain ⟨S', hS', hsupp, hnew, hSS, hsS⟩ := PrepFirstS.exists_tail_subset hS
+    obtain ⟨L1, Z1, D1⟩ := lift_suffixO hP β had ph dg c hc h₀ rest (pre ++ [(l, op)]) S' hpre' hS'
+      fun q hq hr => hz q (fun h => hq (hSS h)) fun y hy => by
+        rcases List.mem_cons.1 hy with rfl | hy
+        · exact fun h => hq (hsS q h)
+        · exact hr y hy
     rw [sback_cons, List.flatMap_cons, sback_append]
-    cases hW : sback β had ph dg (aOf P c) 0 rest (some (0, 0, 0)) with
+    cases hW : sback β had ph dg (aOf P c) 0 rest (some w₀) with
     | none =>
       rw [hW] at L1
       cases hV : sback (ftBasis P β false) (ftHad P had) (ftHad P ph) (ftDg P dg) c 0
-        (rest.flatMap (blockProg P)) (some (0, 0, 0)) with
+        (rest.flatMap (blockProg P)) (some x₀) with
       | none =>
         rw [sback_none]
         refine ⟨trivial, fun w hw => ?_, fun y hy => ?_⟩
@@ -456,7 +463,7 @@ theorem lift_suffixS (hP : (P.map Prod.fst).Nodup) (β had ph dg : L → Bool) (
     | some w =>
       rw [hW] at L1 Z1
       cases hV : sback (ftBasis P β false) (ftHad P had) (ftHad P ph) (ftDg P dg) c 0
-        (rest.flatMap (blockProg P)) (some (0, 0, 0)) with
+        (rest.flatMap (blockProg P)) (some x₀) with
       | none => rw [hV] at L1; exact L1.elim
       | some x =>
         rw [hV] at L1 D1
@@ -481,6 +488,20 @@ theorem lift_suffixS (hP : (P.map Prod.fst).Nodup) (β had ph dg : L → Bool) (
             obtain ⟨z1, z2⟩ := D1 x rfl q hqS'
             exact ⟨e1.trans z1, e2.trans z2⟩
 
+/-- **The ideal simulation along a suffix of `C`**: `lift_suffixO` for the identity. -/
+theorem lift_suffixS (hP : (P.map Prod.fst).Nodup) (β had ph dg : L → Bool) (c : Site P → Bool)
+    (hc : Adm P c) (rest pre : List (L × Op Q)) (S : Set Q) (hpre : pre ++ rest = P)
+    (hS : PrepFirstS S rest) :
+    LiftO (sback β had ph dg (aOf P c) 0 rest (some (0, 0, 0)))
+        (sback (ftBasis P β false) (ftHad P had) (ftHad P ph) (ftDg P dg) c 0
+          (rest.flatMap (blockProg P)) (some (0, 0, 0))) ∧
+      ZeroP S (sback β had ph dg (aOf P c) 0 rest (some (0, 0, 0))) ∧
+      ∀ y, sback (ftBasis P β false) (ftHad P had) (ftHad P ph) (ftDg P dg) c 0
+          (rest.flatMap (blockProg P)) (some (0, 0, 0)) = some y → ∀ q, q ∉ S →
+        pU y (Sum.inl q) = 0 ∧ pV y (Sum.inl q) = 0 :=
+  lift_suffixO hP β had ph dg c hc lift4_one rest pre S hpre hS
+    fun _ _ _ => ⟨⟨rfl, rfl⟩, rfl, rfl⟩
+
 end Lift
 
 /-! ### The ideal statistics of `FT(C)` -/
@@ -503,28 +524,33 @@ theorem pmatO_zz {Q : Type} [Fintype Q] [DecidableEq Q] (W : PW Q) :
 
 variable {Out : Type}
 
-/-- **The ideal simulation in the Heisenberg picture**: for every admissible character `c` of the
-records of `FT(C)`, the vacuum value of the Heisenberg evolution of the identity through `FT(C)`
-is that through `C` with the decoded character `aOf c`, when every location of `C` acts on
-prepared qubits. -/
-theorem heis_sft (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) (c : (sft C).L → Bool)
-    (hc : Adm C.prog c) :
-    pmatO ((sft C).heis 0 c) 0 0 = pmatO (C.heis 0 (aOf C.prog c)) 0 0 := by
-  obtain ⟨L1, Z1, D1⟩ := lift_suffixS C.nodup C.basis C.had C.ph C.dg c hc C.prog [] ∅ rfl hC
+/-- **The ideal simulation in the Heisenberg picture, with a Pauli operator of the output**: if the
+operator `x₀` of `FT(C)` lifts `w₀`, and both vanish on the qubits on which no location of `C`
+acts, then for every admissible character `c` of the records of `FT(C)`, the vacuum value of the
+Heisenberg evolution of `x₀` through `FT(C)` is that of `w₀` through `C` with the decoded character
+`aOf c`, when every location of `C` acts on prepared qubits. -/
+theorem sback_sft (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) (c : (sft C).L → Bool)
+    (hc : Adm C.prog c) {w₀ : PV C.Q} {x₀ : PV (sft C).Q} (h₀ : Lift4 (P := C.prog) w₀ x₀)
+    (hz : ∀ q, (∀ y ∈ C.prog, q ∉ y.2.supp) → (w₀.2.1 q = false ∧ w₀.2.2 q = false) ∧
+      pU x₀ (Sum.inl q) = 0 ∧ pV x₀ (Sum.inl q) = 0) :
+    pmatO (sback (sft C).basis (sft C).had (sft C).ph (sft C).dg c 0 (sft C).prog (some x₀)) 0 0 =
+      pmatO (sback C.basis C.had C.ph C.dg (aOf C.prog c) 0 C.prog (some w₀)) 0 0 := by
+  obtain ⟨L1, Z1, D1⟩ := lift_suffixO C.nodup C.basis C.had C.ph C.dg c hc h₀ C.prog [] ∅ rfl hC
+    fun q _ => hz q
   change pmatO (sback (ftBasis C.prog C.basis false) (ftHad C.prog C.had) (ftHad C.prog C.ph)
-    (ftDg C.prog C.dg) c 0 (C.prog.flatMap (blockProg C.prog)) (some (0, 0, 0))) 0 0 = _
-  rw [Circuit.heis, pmatO_zz, pmatO_zz]
-  cases hW : sback C.basis C.had C.ph C.dg (aOf C.prog c) 0 C.prog (some (0, 0, 0)) with
+    (ftDg C.prog C.dg) c 0 (C.prog.flatMap (blockProg C.prog)) (some x₀)) 0 0 = _
+  rw [pmatO_zz, pmatO_zz]
+  cases hW : sback C.basis C.had C.ph C.dg (aOf C.prog c) 0 C.prog (some w₀) with
   | none =>
     rw [hW] at L1
     cases hV : sback (ftBasis C.prog C.basis false) (ftHad C.prog C.had) (ftHad C.prog C.ph)
-      (ftDg C.prog C.dg) c 0 (C.prog.flatMap (blockProg C.prog)) (some (0, 0, 0)) with
+      (ftDg C.prog C.dg) c 0 (C.prog.flatMap (blockProg C.prog)) (some x₀) with
     | none => rfl
     | some x => rw [hV] at L1; exact L1.elim
   | some w =>
     rw [hW] at L1 Z1
     cases hV : sback (ftBasis C.prog C.basis false) (ftHad C.prog C.had) (ftHad C.prog C.ph)
-      (ftDg C.prog C.dg) c 0 (C.prog.flatMap (blockProg C.prog)) (some (0, 0, 0)) with
+      (ftDg C.prog C.dg) c 0 (C.prog.flatMap (blockProg C.prog)) (some x₀) with
     | none => rw [hV] at L1; exact L1.elim
     | some x =>
       rw [hV] at L1 D1
@@ -537,6 +563,15 @@ theorem heis_sft (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) (c : (sft C).L �
         · exact congrFun (D1 x rfl q (Set.notMem_empty q)).1 i
         · exact (ha b i).1
       simp only [hw, hx, ↓reduceIte, hs]
+
+/-- **The ideal simulation in the Heisenberg picture**: for every admissible character `c` of the
+records of `FT(C)`, the vacuum value of the Heisenberg evolution of the identity through `FT(C)`
+is that through `C` with the decoded character `aOf c`, when every location of `C` acts on
+prepared qubits. -/
+theorem heis_sft (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) (c : (sft C).L → Bool)
+    (hc : Adm C.prog c) :
+    pmatO ((sft C).heis 0 c) 0 0 = pmatO (C.heis 0 (aOf C.prog c)) 0 0 :=
+  sback_sft C hC c hc lift4_one fun _ _ => ⟨⟨rfl, rfl⟩, rfl, rfl⟩
 
 /-- **The ideal statistics of `FT(C)`, decoded**: the Fourier transform of the ideal record
 distribution of `FT(C)` at an admissible character is that of `C` at the decoded character. -/

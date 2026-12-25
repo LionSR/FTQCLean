@@ -19,10 +19,13 @@ This file has the probabilistic part, for any code and any circuits:
 
 * `mass`: the sum over a family of sets of locations of the products of their rates.
 * `graft`, `mass_graft_le`: families of witnesses are composed over one level of simulation.
+* `IsLocalStochastic.sum_exists_le`: the union bound for the faults that contain a set of a family.
 * `pull`, `exists_pull`: the physical witnesses of the bad locations of the level `j` of a tower;
   `mass_pull_le`: their mass is at most `(A p) ^ (2 ^ j) / A`.
 * `isLocalStochastic_of_region`: outputs whose errors have witnesses in disjoint regions have
   local stochastic errors.
+* `isNearLS_of_region`: the same up to `δ`, if the witnesses exist except on an event of probability
+  at most `δ`.
 * `isLocalStochastic_decoded`: **the decoded qubits have local stochastic errors of rate
   `2 m p`**, if every output depends on at most `m` locations of each level.
 
@@ -87,6 +90,47 @@ theorem mass_graft_le {p : L → ℝ} (hp : ∀ l, 0 ≤ p l) (m : L₀ → Fins
     fun f _ _ => prod_nonneg fun l _ => prod_nonneg fun x _ => hp x)
   rw [prod_biUnion fun l _ l' _ hne => (mem_filter.1 hf).2 l.val l.property l'.val l'.property
     fun h => hne (Subtype.ext h)]
+
+/-- The elements of a set of the composed family come from the sets of the families. -/
+theorem exists_of_mem_graft {m : L₀ → Finset (Finset L)} {N : Finset L₀} {M : Finset L}
+    (hM : M ∈ graft m N) {x : L} (hx : x ∈ M) : ∃ l ∈ N, ∃ M' ∈ m l, x ∈ M' := by
+  simp only [graft, mem_image, mem_filter, mem_pi] at hM
+  obtain ⟨f, ⟨hf, -⟩, rfl⟩ := hM
+  obtain ⟨l, -, hx⟩ := mem_biUnion.1 hx
+  exact ⟨l.val, l.property, _, hf l.val l.property, hx⟩
+
+/-- The mass of a union is at most the sum of the masses. -/
+theorem mass_union_le {p : ℝ} (hp : 0 ≤ p) (A B : Finset (Finset L)) :
+    mass (fun _ => p) (A ∪ B) ≤ mass (fun _ => p) A + mass (fun _ => p) B := by
+  have h := sum_union_inter (s₁ := A) (s₂ := B) (f := fun M => ∏ _l ∈ M, p)
+  have h' := mass_nonneg (fun _ => hp) (A ∩ B)
+  unfold mass at h' ⊢
+  linarith
+
+/-- The mass of a composed family, if every family has mass at most `y`. -/
+theorem mass_graft_const {p y : ℝ} (hp : 0 ≤ p) {m : L₀ → Finset (Finset L)}
+    (hm : ∀ l, mass (fun _ => p) (m l) ≤ y)
+    (W : Finset (Finset L₀)) :
+    mass (fun _ => p) (W.biUnion (graft m)) ≤ mass (fun _ => y) W :=
+  (mass_biUnion_le (fun _ => hp) _ _).trans <| sum_le_sum fun M _ =>
+    (mass_graft_le (fun _ => hp) m M).trans <|
+      prod_le_prod₀ (fun _ _ => mass_nonneg (fun _ => hp) _) fun l _ => hm l
+
+omit [DecidableEq L] in
+/-- The mass of a family moved by an injective map. -/
+theorem mass_image_comp {L' : Type*} [DecidableEq L'] {f : L → L'}
+    (hf : Function.Injective f) (p : L' → ℝ) (W : Finset (Finset L)) :
+    mass p (W.image fun M => M.image f) = mass (p ∘ f) W := by
+  unfold mass
+  rw [sum_image fun M _ N _ h => image_injective hf h]
+  exact sum_congr rfl fun M _ => prod_image fun a _ b _ h => hf h
+
+omit [DecidableEq L] in
+/-- The mass of a family does not change under a relabelling of the locations. -/
+theorem mass_image {L' : Type*} [DecidableEq L'] {f : L → L'} (hf : Function.Injective f)
+    (p : ℝ) (W : Finset (Finset L)) :
+    mass (fun _ => p) (W.image fun M => M.image f) = mass (fun _ => p) W :=
+  mass_image_comp hf _ W
 
 end Mass
 
@@ -168,6 +212,28 @@ theorem mass_pull_le {mal : ∀ j, Loc (j + 1) → Finset (Finset (Loc j))} {A :
 
 end Tower
 
+open Classical in
+/-- **The union bound for local stochastic noise**: the weight of the faults that contain a set of
+a family is at most the mass of the family. -/
+theorem _root_.IsLocalStochastic.sum_exists_le {L : Type*} [Fintype L] [DecidableEq L]
+    {w : Finset L → ℝ} {r : L → ℝ} (hw : IsLocalStochastic w r) (V : Finset (Finset L)) :
+    ∑ Φ with ∃ M ∈ V, M ⊆ Φ, w Φ ≤ mass r V := by
+  calc ∑ Φ with ∃ M ∈ V, M ⊆ Φ, w Φ ≤ ∑ Φ, ∑ M ∈ V, if M ⊆ Φ then w Φ else 0 := by
+        rw [sum_filter]
+        refine sum_le_sum fun Φ _ => ?_
+        have h0 : ∀ M ∈ V, 0 ≤ if M ⊆ Φ then w Φ else 0 := fun M _ => by
+          split_ifs
+          · exact hw.nonneg Φ
+          · exact le_rfl
+        split_ifs with h
+        · obtain ⟨M, hM, hs⟩ := h
+          exact (ite_eq_left hs).symm.le.trans (single_le_sum h0 hM)
+        · exact sum_nonneg h0
+    _ = ∑ M ∈ V, ∑ Φ with M ⊆ Φ, w Φ := by
+        rw [sum_comm]
+        simp only [sum_filter]
+    _ ≤ mass r V := sum_le_sum fun M _ => hw.sum_superset_le M
+
 section Output
 
 variable {L I : Type*} [Fintype L] [DecidableEq L] [Fintype I] [DecidableEq I]
@@ -188,6 +254,40 @@ theorem isLocalStochastic_of_region {w : Finset L → ℝ} {r : L → ℝ} (hw :
     choose! g hg hgΦ using hout Φ
     exact ⟨g, fun i hi => ⟨hg i (hΦ hi), hgΦ i (hΦ hi)⟩, fun i hi i' hi' hne =>
       (hR i i' hne).mono (hWR i _ (hg i (hΦ hi))) (hWR i' _ (hg i' (hΦ hi')))⟩
+
+/-- **Outputs with a common failure.** As `isLocalStochastic_of_region`, but the errors of the
+outputs need their witnesses only if the event `E` does not occur. If `E` has probability at most
+`δ`, the errors of the outputs are local stochastic up to `δ`. The event and the errors come from
+the same noise `w`; nothing is assumed about the law of `w` given `E`. -/
+theorem isNearLS_of_region {w : Finset L → ℝ} {r : L → ℝ} (hw : IsLocalStochastic w r)
+    (out : Finset L → Finset I) (W : I → Finset (Finset L)) (R : I → Finset L)
+    (hR : ∀ i i', i ≠ i' → Disjoint (R i) (R i')) (hWR : ∀ i, ∀ M ∈ W i, M ⊆ R i)
+    (E : Finset L → Prop) [DecidablePred E] {δ : ℝ} (hE : ∑ Φ with E Φ, w Φ ≤ δ)
+    (hout : ∀ Φ, ¬ E Φ → ∀ i ∈ out Φ, ∃ M ∈ W i, M ⊆ Φ) :
+    IsNearLS (mapLaw out w) (fun i => mass r (W i)) δ where
+  nonneg := mapLaw_nonneg hw.nonneg
+  sum_eq_one := by rw [sum_mapLaw, hw.sum_eq_one]
+  dom := by
+    refine ⟨mapLaw (fun Φ => if E Φ then ∅ else out Φ) w,
+      mapLaw out fun Φ => if E Φ then w Φ else 0,
+      isLocalStochastic_of_region hw _ W R hR hWR fun Φ i hi => ?_, mapLaw_nonneg fun Φ => ?_, ?_,
+      fun Ψ => ?_⟩
+    · split_ifs at hi with h
+      · exact absurd hi (notMem_empty i)
+      · exact hout Φ h i hi
+    · split_ifs
+      · exact hw.nonneg Φ
+      · exact le_rfl
+    · rwa [sum_mapLaw, ← sum_filter]
+    · unfold mapLaw
+      rw [← sum_add_distrib]
+      refine sum_le_sum fun Φ _ => ?_
+      have := hw.nonneg Φ
+      by_cases h : E Φ
+      · simp only [h, ite_true]
+        split_ifs <;> linarith
+      · simp only [h, ite_false]
+        split_ifs <;> linarith
 
 end Output
 

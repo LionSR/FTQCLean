@@ -3,8 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Circuit.GateSupport
 import FTQCLean.Circuit.Loss
 import FTQCLean.FT.AFT
+import FTQCLean.FT.Assumptions.NoiseModels
 import FTQCLean.Semantics.CircuitBridge
 
 /-!
@@ -211,120 +213,6 @@ theorem reducedOn_pauliDepolarize (L : Finset Q) (M : Matrix (Q → F2) (Q → F
   rw [hcard, Nat.cast_pow, Nat.cast_ofNat, inv_mul_cancel₀ (pow_ne_zero L.card two_ne_zero),
     one_smul]
 
-/-- Every elementary `CliffordGate` matrix is supported on `g.support`. -/
-theorem cliffordGate_toMatrix_isSupportedOn (g : CliffordGate Q) :
-    Matrix.IsSupportedOn (X := QubitSystem Q) g.toMatrix g.support := by
-  cases g with
-  | H j =>
-    have heq : (CliffordGate.H j).toMatrix =
-        Matrix.piKron (X := QubitSystem Q) (Y := QubitSystem Q)
-          (fun i => if i ∈ ({j} : Finset Q) then Qubit.hadamard else 1) := by
-      change Qubit.onSite j Qubit.hadamard = _
-      unfold Qubit.onSite
-      congr 1
-      funext i
-      by_cases hi : i = j
-      · subst hi; simp
-      · simp [hi]
-    rw [CliffordGate.support_H, heq]
-    exact Matrix.isSupportedOn_piKron_ite {j} (fun _ => Qubit.hadamard)
-  | S j =>
-    have heq : (CliffordGate.S j).toMatrix =
-        Matrix.piKron (X := QubitSystem Q) (Y := QubitSystem Q)
-          (fun i => if i ∈ ({j} : Finset Q) then Qubit.rot (Real.pi / 4) else 1) := by
-      change Qubit.onSite j (Qubit.rot (Real.pi / 4)) = _
-      unfold Qubit.onSite
-      congr 1
-      funext i
-      by_cases hi : i = j
-      · subst hi; simp
-      · simp [hi]
-    rw [CliffordGate.support_S, heq]
-    exact Matrix.isSupportedOn_piKron_ite {j} (fun _ => Qubit.rot (Real.pi / 4))
-  | CNOT c t h =>
-    refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
-    · have hvt : v ≠ t := fun heq => hv (by simp [heq])
-      have hne' : σ ≠ Function.update τ t (τ t + τ c) := fun heq =>
-        hne (by simpa [Function.update_of_ne hvt] using congrFun heq v)
-      simp [CliffordGate.toMatrix, Clifford.cnot, hne']
-    · have hc : τ c = τ' c := h2 c (by simp)
-      have ht : τ t = τ' t := h2 t (by simp)
-      have hst : σ t = σ' t := h1 t (by simp)
-      have hsc : σ c = σ' c := h1 c (by simp)
-      have hiff : σ = Function.update τ t (τ t + τ c) ↔
-          σ' = Function.update τ' t (τ' t + τ' c) := by
-        constructor <;> intro heq <;> funext i
-        · by_cases hit : i = t
-          · rw [hit]
-            simpa [hc, ht, hst] using congrFun heq t
-          · by_cases hic : i = c
-            · rw [hic]
-              simpa [h, hsc, hc] using congrFun heq c
-            · have hi : i ∉ ({c, t} : Finset Q) := by simp [hic, hit]
-              simp [Function.update_of_ne hit, h4 i hi]
-        · by_cases hit : i = t
-          · rw [hit]
-            simpa [hc, ht, hst] using congrFun heq t
-          · by_cases hic : i = c
-            · rw [hic]
-              simpa [h, hsc, hc] using congrFun heq c
-            · have hi : i ∉ ({c, t} : Finset Q) := by simp [hic, hit]
-              simp [Function.update_of_ne hit, h3 i hi]
-      simp [CliffordGate.toMatrix, Clifford.cnot, hiff]
-  | CZ a b h =>
-    refine ⟨fun σ τ ⟨v, _, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
-    · have hne' : σ ≠ τ := fun heq => hne (congrFun heq v)
-      simp [CliffordGate.toMatrix, Clifford.cz, Matrix.diagonal_apply_ne _ hne']
-    · have hiff : σ = τ ↔ σ' = τ' := by
-        constructor <;> intro heq <;> funext i
-        · by_cases hi : i ∈ ({a, b} : Finset Q)
-          · rw [← h1 i hi, ← h2 i hi, heq]
-          · exact h4 i hi
-        · by_cases hi : i ∈ ({a, b} : Finset Q)
-          · rw [h1 i hi, h2 i hi, heq]
-          · exact h3 i hi
-      have ha : σ a = σ' a := h1 a (by simp)
-      have hb : σ b = σ' b := h1 b (by simp)
-      simp only [CliffordGate.toMatrix, Clifford.cz, Matrix.diagonal_apply, hiff, ha, hb]
-  | pauli P =>
-    refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
-    · have hvP : P.x v = 0 ∧ P.z v = 0 := by
-        simpa [CliffordGate.support_pauli, GenPauli.mem_support, not_or] using hv
-      have hne' : σ ≠ τ + P.x := fun heq =>
-        hne (by simpa [hvP.1] using congrFun heq v)
-      simp [CliffordGate.toMatrix, Pauli.toMatrix_apply, hne']
-    · have hiff : σ = τ + P.x ↔ σ' = τ' + P.x := by
-        constructor <;> intro heq <;> funext i
-        · by_cases hi : i ∈ P.support
-          · have hsi := h1 i hi
-            have hti := h2 i hi
-            simpa [hsi, hti] using congrFun heq i
-          · have hPx : P.x i = 0 := by
-              have hnot := (GenPauli.mem_support.not.1 hi)
-              push Not at hnot
-              exact hnot.1
-            simp [hPx, h4 i hi]
-        · by_cases hi : i ∈ P.support
-          · have hsi := h1 i hi
-            have hti := h2 i hi
-            simpa [hsi, hti] using congrFun heq i
-          · have hPx : P.x i = 0 := by
-              have hnot := (GenPauli.mem_support.not.1 hi)
-              push Not at hnot
-              exact hnot.1
-            simp [hPx, h3 i hi]
-      have hdot : P.z ⬝ᵥ τ = P.z ⬝ᵥ τ' := by
-        simp only [dotProduct]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        by_cases hi : i ∈ P.support
-        · rw [h2 i hi]
-        · have hPz : P.z i = 0 := by
-            have hnot := (GenPauli.mem_support.not.1 hi)
-            push Not at hnot
-            exact hnot.2
-          simp [hPz]
-      simp only [CliffordGate.toMatrix, Pauli.toMatrix_apply, hiff, hdot]
-
 /-- Restriction of a `CliffordGate`'s 2-level matrix to any region `S` containing `g.support`. -/
 noncomputable def gateRestrictOn (g : CliffordGate Q) (S : Finset Q) :
     Matrix (RegionConfig (QubitSystem Q) S) (RegionConfig (QubitSystem Q) S) ℂ :=
@@ -334,7 +222,7 @@ noncomputable def gateRestrictOn (g : CliffordGate Q) (S : Finset Q) :
 theorem placeOn_gateRestrictOn (g : CliffordGate Q) {S : Finset Q} (hS : g.support ⊆ S) :
     Matrix.placeOn (X := QubitSystem Q) S (gateRestrictOn g S) = g.toMatrix := by
   have hsupp : Matrix.IsSupportedOn (X := QubitSystem Q) g.toMatrix S :=
-    (cliffordGate_toMatrix_isSupportedOn g).mono hS
+    g.isSupportedOn_toMatrix.mono hS
   ext σ τ
   rw [Matrix.placeOn_apply]
   split_ifs with h
@@ -906,7 +794,7 @@ theorem gateDelete3_apply (g : CliffordGate Q) (τ σ : Config (LossSystem Q)) :
         1
       else
         0 := by
-  have hsupp := cliffordGate_toMatrix_isSupportedOn g
+  have hsupp := g.isSupportedOn_toMatrix
   rw [gateDelete3, ManyBody.place_apply]
   by_cases hout : ∀ q ∉ g.support, τ q = σ q
   · rw [ite_eq_left hout]
@@ -1056,7 +944,7 @@ theorem gateDelete3_on_sector_disjoint (g : CliffordGate Q) {L : Finset Q}
     gateDelete3 g * sectorIsometry L = sectorIsometry L * gateRestrictOn g Lᶜ := by
   have hsub : g.support ⊆ Lᶜ := Finset.subset_compl_iff_disjoint_right.mpr hdisj
   have hsupp : Matrix.IsSupportedOn (X := QubitSystem Q) g.toMatrix Lᶜ :=
-    (cliffordGate_toMatrix_isSupportedOn g).mono hsub
+    g.isSupportedOn_toMatrix.mono hsub
   ext τ b
   simp only [Matrix.mul_apply, sectorIsometry, Matrix.of_apply]
   rw [Finset.sum_eq_single (sectorConfig L b)]
@@ -1095,7 +983,7 @@ theorem gateDelete3_on_sector_disjoint (g : CliffordGate Q) {L : Finset Q}
             intro heq
             apply hne
             rw [sectorConfig_of_mem_compl L a hqc, sectorConfig_of_mem_compl L b hqc, heq]
-          exact ((cliffordGate_toMatrix_isSupportedOn g).1 _ _ ⟨q, hqg, hne_b⟩).symm
+          exact (g.isSupportedOn_toMatrix.1 _ _ ⟨q, hqg, hne_b⟩).symm
       · intro a' _ ha'
         have hne : τ ≠ sectorConfig L a' := fun h =>
           ha' ((sectorConfig L).injective (hτa.symm.trans h)).symm
@@ -1432,6 +1320,34 @@ theorem siteLoss_siteSector {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (l : Prop)
   · simp only [siteSector, hl, ↓reduceIte, siteLossKraus_map_matrixUnit hp0 hp1, smul_smul]
     simp
 
+/-- To write the loss layer on a loss sector as a mixture of loss sectors, it is enough to do so
+for matrix units, where both sides are products over the atoms. -/
+private theorem siteLossLayer_map_eq_sum {κ : Type*} {p : ℝ} {L : Finset Q} (s : Finset κ)
+    (w : κ → ℂ) (T : κ → Finset Q)
+    (h : ∀ (u v : Q → F2) (τ σ : Config (LossSystem Q)),
+      ∏ q, (siteLossKraus p).map (siteSector (q ∈ L) (u q) (v q)) (τ q) (σ q) =
+        ∑ k ∈ s, w k * ∏ q, siteSector (q ∈ T k) (u q) (v q) (τ q) (σ q))
+    (M : Matrix (Q → F2) (Q → F2) ℂ) :
+    (Circuit.ofLayer (siteLossLayer (Q := Q) p)).map KrausGate.ev (sectorLift3 L M) =
+      ∑ k ∈ s, w k • sectorLift3 (T k) M := by
+  induction M using Matrix.induction_on' with
+  | h_zero =>
+    have h0 : ∀ L : Finset Q, sectorLift3 L 0 = 0 := fun L => by
+      simpa using sectorLift3_smul L 0 0
+    simp only [h0, map_zero, smul_zero, Finset.sum_const_zero]
+  | h_add M N hM hN =>
+    simp only [sectorLift3_add, map_add, hM, hN, smul_add, Finset.sum_add_distrib]
+  | h_std_basis u v c =>
+    rw [← mul_one c, ← smul_eq_mul, ← Matrix.smul_single]
+    simp only [sectorLift3_smul, map_smul, smul_comm _ c, ← Finset.smul_sum]
+    congr 1
+    rw [siteLossLayer, sectorLift3_single, Circuit.map_ofLayer, Layer.map_krausFamily_ofOnsite]
+    refine (map_prodFamily_piKronecker _ _).trans ?_
+    ext τ σ
+    simp_rw [sectorLift3_single, Matrix.sum_apply, Matrix.smul_apply, piKronecker_apply,
+      smul_eq_mul]
+    exact h u v τ σ
+
 /-- Applying the parallel single-site atom-loss layer `siteLossLayer p` to a state in loss sector
 `L` (`sectorLift3 L M`) yields the exact binomial mixture over newly lost subsets `ΔL ⊆ Lᶜ`,
 tracing out `ΔL` (equivalently depolarizing `ΔL`) and moving `ΔL` into `|2⟩`. -/
@@ -1446,47 +1362,31 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     rw [← sectorLift3_pauliDepolarize (L ∪ ΔL) (pauliDepolarize ΔL M), pauliDepolarize_comp,
       show (L ∪ ΔL) ∪ ΔL = L ∪ ΔL by ext q; simp, sectorLift3_pauliDepolarize]
   rw [Finset.sum_congr rfl fun ΔL hΔL => congrArg _ (hdepol ΔL hΔL)]
-  clear hdepol
-  induction M using Matrix.induction_on' with
-  | h_zero =>
-    have h0 : ∀ L : Finset Q, sectorLift3 L 0 = 0 := fun L => by
-      simpa using sectorLift3_smul L 0 0
-    simp only [h0, map_zero, smul_zero, Finset.sum_const_zero]
-  | h_add M N hM hN => 
-    simp only [sectorLift3_add, map_add, hM, hN, smul_add, Finset.sum_add_distrib]
-  | h_std_basis u v c =>
-    rw [← mul_one c, ← smul_eq_mul, ← Matrix.smul_single]
-    simp only [sectorLift3_smul, map_smul, smul_comm _ c, ← Finset.smul_sum]
-    congr 1
-    rw [siteLossLayer, sectorLift3_single]
-    rw [Circuit.map_ofLayer, Layer.map_krausFamily_ofOnsite]
-    refine (map_prodFamily_piKronecker _ _).trans ?_
-    simp_rw [sectorLift3_single, siteLoss_siteSector hp0 hp1]
-    ext τ σ
-    rw [Matrix.sum_apply, piKronecker_apply]
-    rw [← Finset.prod_mul_prod_compl L, Finset.prod_congr rfl fun q (hq : q ∈ Lᶜ) => by
-      rw [ite_eq_right (Finset.mem_compl.1 hq), Matrix.add_apply, add_comm], Finset.prod_add,
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun ΔL hΔL => ?_
-    have hsub := Finset.mem_powerset.1 hΔL
-    rw [Matrix.smul_apply, piKronecker_apply, ← Finset.prod_mul_prod_compl L,
-      ← Finset.prod_sdiff hsub, ← Finset.card_sdiff_of_subset hsub]
-    simp only [Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib, Finset.prod_const]
-    have e1 : ∀ q ∈ L, siteSector (q ∈ L ∪ ΔL) (u q) (v q) = siteSector (q ∈ L) (u q) (v q) := by
-      intro q hq; simp [siteSector, hq]
-    have e2 : ∀ q ∈ ΔL, siteSector (q ∈ L ∪ ΔL) (u q) (v q) = siteSector True (u q) (v q) := by
-      intro q hq; simp [siteSector, hq]
-    have e3 : ∀ q ∈ Lᶜ \ ΔL,
-        siteSector (q ∈ L ∪ ΔL) (u q) (v q) = siteSector False (u q) (v q) := by
-      intro q hq
-      have := Finset.mem_sdiff.1 hq
-      simp [siteSector, this.2, Finset.mem_compl.1 this.1]
-    rw [Finset.prod_congr rfl fun q hq => congrFun (congrFun (e1 q hq) (τ q)) (σ q),
-      Finset.prod_congr rfl fun q hq => congrFun (congrFun (e2 q hq) (τ q)) (σ q),
-      Finset.prod_congr rfl fun q hq => congrFun (congrFun (e3 q hq) (τ q)) (σ q),
-      Finset.prod_congr rfl fun q (hq : q ∈ L) => by rw [ite_eq_left hq]]
-    push_cast
-    ring
+  refine siteLossLayer_map_eq_sum _ _ _ (fun u v τ σ => ?_) M
+  simp_rw [siteLoss_siteSector hp0 hp1]
+  rw [← Finset.prod_mul_prod_compl L, Finset.prod_congr rfl fun q (hq : q ∈ Lᶜ) => by
+    rw [ite_eq_right (Finset.mem_compl.1 hq), Matrix.add_apply, add_comm], Finset.prod_add,
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun ΔL hΔL => ?_
+  have hsub := Finset.mem_powerset.1 hΔL
+  rw [← Finset.prod_mul_prod_compl L,
+    ← Finset.prod_sdiff hsub, ← Finset.card_sdiff_of_subset hsub]
+  simp only [Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib, Finset.prod_const]
+  have e1 : ∀ q ∈ L, siteSector (q ∈ L ∪ ΔL) (u q) (v q) = siteSector (q ∈ L) (u q) (v q) := by
+    intro q hq; simp [siteSector, hq]
+  have e2 : ∀ q ∈ ΔL, siteSector (q ∈ L ∪ ΔL) (u q) (v q) = siteSector True (u q) (v q) := by
+    intro q hq; simp [siteSector, hq]
+  have e3 : ∀ q ∈ Lᶜ \ ΔL,
+      siteSector (q ∈ L ∪ ΔL) (u q) (v q) = siteSector False (u q) (v q) := by
+    intro q hq
+    have := Finset.mem_sdiff.1 hq
+    simp [siteSector, this.2, Finset.mem_compl.1 this.1]
+  rw [Finset.prod_congr rfl fun q hq => congrFun (congrFun (e1 q hq) (τ q)) (σ q),
+    Finset.prod_congr rfl fun q hq => congrFun (congrFun (e2 q hq) (τ q)) (σ q),
+    Finset.prod_congr rfl fun q hq => congrFun (congrFun (e3 q hq) (τ q)) (σ q),
+    Finset.prod_congr rfl fun q (hq : q ∈ L) => by rw [ite_eq_left hq]]
+  push_cast
+  ring
 
 /-- **Exact Sector-Tracing / Depolarization Mixture Lemma**: applying independent single-site
 atom loss `siteLossLayer p` to an embedded computational state `embedMatrix3 ρ` equals the exact
@@ -1752,311 +1652,132 @@ theorem delayedLossPattern_isValid {len : ℕ} (τ : Q → Option (Fin (len + 1)
     rw [← ht₁]
     exact Fin.le_last t₀
 
-/-- Conditional probability of a new-loss schedule `τ : Q → Option (Fin (len + 1))` given that the
-atoms in `L` are already lost (requires `τ q = none` for `q ∈ L`). -/
-def delayedLossProbFrom {len : ℕ} (p : ℝ) (L : Finset Q) (τ : Q → Option (Fin (len + 1))) : ℝ :=
-  if ∀ q ∈ L, τ q = Option.none then
-    ∏ q ∈ Lᶜ, atomLossTimeProb p (τ q)
-  else 0
+/-- The first loss layer as a mixture over schedules with one loss time. Atoms in `L` also get a
+loss time, which has no effect. -/
+private theorem siteLossLayer_map_eq_sum_delayed {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ) :
+    (Circuit.ofLayer (siteLossLayer (Q := Q) p)).map KrausGate.ev (sectorLift3 L M) =
+      ∑ τ : Q → Option (Fin 1), (delayedLossProb p τ : ℂ) • sectorLift3 (L ∪ finalLostSet τ) M := by
+  refine siteLossLayer_map_eq_sum _ _ _ (fun u v ρ σ => ?_) M
+  have hsite : ∀ q, (siteLossKraus p).map (siteSector (q ∈ L) (u q) (v q)) (ρ q) (σ q) =
+      ∑ o : Option (Fin 1), (atomLossTimeProb p o : ℂ) *
+        siteSector (q ∈ L ∨ o.isSome) (u q) (v q) (ρ q) (σ q) := fun q => by
+    rw [siteLoss_siteSector hp0 hp1, Fintype.sum_option, Fin.sum_univ_one]
+    by_cases hq : q ∈ L
+    · simp only [hq, ↓reduceIte, true_or, atomLossTimeProb, Fin.val_eq_zero, pow_zero]
+      push_cast
+      ring
+    · simp [hq, atomLossTimeProb]
+  simp_rw [hsite, Finset.prod_univ_sum, Fintype.piFinset_univ, Finset.prod_mul_distrib]
+  refine Finset.sum_congr rfl fun τ _ => ?_
+  rw [delayedLossProb, Complex.ofReal_prod]
+  congr 1
+  refine Finset.prod_congr rfl fun q _ => ?_
+  simp [siteSector]
 
-theorem delayedLossProbFrom_empty {len : ℕ} (p : ℝ) (τ : Q → Option (Fin (len + 1))) :
-    delayedLossProbFrom p (∅ : Finset Q) τ = delayedLossProb p τ := by
-  simp [delayedLossProbFrom, delayedLossProb]
+/-- If the weights `ν` are the image of the weights `μ` under `c`, then the product weights of `ν`
+are the image of the product weights of `μ`. -/
+private theorem sum_prod_smul_comp {A B V : Type*} [Fintype A] [Fintype B] [DecidableEq B]
+    [AddCommGroup V] [Module ℂ V] {μ : A → ℝ} {ν : B → ℝ} {c : A → B}
+    (h : ∀ b, ∑ a, (if c a = b then μ a else 0) = ν b) (F : (Q → B) → V) :
+    ∑ x : Q → A, ((∏ q, μ (x q) : ℝ) : ℂ) • F (fun q => c (x q)) =
+      ∑ y : Q → B, ((∏ q, ν (y q) : ℝ) : ℂ) • F y := by
+  simp_rw [← h, Finset.prod_univ_sum, Fintype.piFinset_univ, Complex.ofReal_sum, Finset.sum_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [Finset.sum_eq_single fun q => c (x q)]
+  · simp
+  · intro y _ hy
+    obtain ⟨q, hq⟩ := Function.ne_iff.mp hy
+    rw [Finset.prod_eq_zero (Finset.mem_univ q) (by simp [Ne.symm hq]), Complex.ofReal_zero,
+      zero_smul]
+  · simp
 
-set_option linter.longDeclaration false in
+/-- The loss time after one more round: `0` if the atom is lost in the first round, and otherwise
+one more than the loss time in the remaining rounds. -/
+private def combineLoss {n : ℕ} (o : Option (Fin 1) × Option (Fin (n + 1))) :
+    Option (Fin (n + 2)) :=
+  if o.1.isSome then some 0 else o.2.map Fin.succ
+
+private theorem sum_combineLoss {n : ℕ} (p : ℝ) (b : Option (Fin (n + 2))) :
+    ∑ o : Option (Fin 1) × Option (Fin (n + 1)),
+      (if combineLoss o = b then atomLossTimeProb p o.1 * atomLossTimeProb p o.2 else 0) =
+        atomLossTimeProb p b := by
+  rw [Fintype.sum_prod_type, Fintype.sum_option, Fin.sum_univ_one]
+  rcases b with - | b
+  · simp [combineLoss, atomLossTimeProb, pow_succ']
+  · refine Fin.cases ?_ (fun t => ?_) b
+    · have h : ∑ o, atomLossTimeProb (len := 0) p (some 0) * atomLossTimeProb (len := n) p o =
+          atomLossTimeProb (len := n + 1) p (some 0) := by
+        rw [← Finset.mul_sum, sum_atomLossTimeProb_eq_one]
+        simp [atomLossTimeProb]
+      simpa [combineLoss, Fin.succ_ne_zero] using h
+    · simp [combineLoss, atomLossTimeProb, pow_succ', mul_assoc, (Fin.succ_ne_zero t).symm]
+
 /-- Inductive delayed-loss channel decomposition starting from an arbitrary already-lost set `L`:
 applying `lossPreReadoutCircuit C p` to `sectorLift3 L M` yields the exact mixture over all
-time-indexed future loss schedules `τ` of `sectorLift3 (L ∪ finalLostSet τ)` applied to
-`pauliDepolarize (L ∪ finalLostSet τ)` after the gate-deleted circuit
-`C.given (delayedLossFrom L τ)`. -/
+time-indexed loss schedules `τ` of `sectorLift3 (L ∪ finalLostSet τ)` applied to the gate-deleted
+circuit `C.given (delayedLossFrom L τ)`. The schedule also gives loss times to the atoms in `L`;
+they have no effect. -/
 private theorem lossPreReadoutCircuit_map_sectorLift3 (C : CliffordCircuit Q) {p : ℝ}
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ) :
     (lossPreReadoutCircuit C p).map KrausGate.ev (sectorLift3 L M) =
       ∑ τ : Q → Option (Fin (C.length + 1)),
-        (delayedLossProbFrom p L τ : ℂ) •
+        (delayedLossProb p τ : ℂ) •
           sectorLift3 (L ∪ finalLostSet τ)
-            (pauliDepolarize (L ∪ finalLostSet τ)
-              ((C.given (delayedLossFrom L τ)).toMatrix * M *
-                (C.given (delayedLossFrom L τ)).toMatrixᴴ)) := by
+            ((C.given (delayedLossFrom L τ)).toMatrix * M *
+              (C.given (delayedLossFrom L τ)).toMatrixᴴ) := by
   induction C generalizing L M with
   | nil =>
-    rw [lossPreReadoutCircuit, siteLossLayer_map_sectorLift3 hp0 hp1 L M]
-    -- Bijection between ΔL ∈ Lᶜ.powerset and τ : Q → Option (Fin 1) vanishing on L
-    let toTau : Finset Q → (Q → Option (Fin 1)) := fun ΔL q =>
-      if q ∈ ΔL then some 0 else Option.none
-    have hterm : ∀ ΔL ⊆ Lᶜ,
-        ((p ^ ΔL.card * (1 - p) ^ (Lᶜ.card - ΔL.card) : ℝ) : ℂ) •
-            sectorLift3 (L ∪ ΔL) (pauliDepolarize ΔL M) =
-          (delayedLossProbFrom p L (toTau ΔL) : ℂ) •
-            sectorLift3 (L ∪ finalLostSet (toTau ΔL))
-              (pauliDepolarize (L ∪ finalLostSet (toTau ΔL))
-                ((CliffordCircuit.given ([] : CliffordCircuit Q)
-                    (delayedLossFrom L (toTau ΔL))).toMatrix * M *
-                  (CliffordCircuit.given ([] : CliffordCircuit Q)
-                    (delayedLossFrom L (toTau ΔL))).toMatrixᴴ)) := by
-      intro ΔL hΔsub
-      have hLnone : ∀ q ∈ L, toTau ΔL q = Option.none := fun q hq => by
-        have hnot : q ∉ ΔL := fun h => Finset.mem_compl.mp (hΔsub h) hq
-        simp [toTau, hnot]
-      have hfin : finalLostSet (toTau ΔL) = ΔL := by
-        ext q; by_cases hq : q ∈ ΔL <;> simp [toTau, hq]
-      have hprob : delayedLossProbFrom p L (toTau ΔL) =
-          p ^ ΔL.card * (1 - p) ^ (Lᶜ.card - ΔL.card) := by
-        rw [delayedLossProbFrom, ite_eq_left hLnone]
-        have hsplit : Lᶜ = ΔL ∪ (Lᶜ \ ΔL) := (Finset.union_sdiff_of_subset hΔsub).symm
-        conv_lhs => rw [hsplit, Finset.prod_union Finset.disjoint_sdiff]
-        have h1 : ∏ q ∈ ΔL, atomLossTimeProb p (toTau ΔL q) = p ^ ΔL.card := by
-          rw [Finset.prod_congr rfl (g := fun _ => p) fun q hq => by
-              simp [toTau, hq, atomLossTimeProb], Finset.prod_const]
-        have h2 : ∏ q ∈ Lᶜ \ ΔL, atomLossTimeProb p (toTau ΔL q) =
-            (1 - p) ^ (Lᶜ.card - ΔL.card) := by
-          rw [Finset.prod_congr rfl (g := fun _ => 1 - p) fun q hq => by
-              simp [toTau, (Finset.mem_sdiff.mp hq).2, atomLossTimeProb],
-            Finset.prod_const, Finset.card_sdiff_of_subset hΔsub]
-        rw [h1, h2]
-      have hgiven0 : (CliffordCircuit.given ([] : CliffordCircuit Q)
-          (delayedLossFrom L (toTau ΔL))).toMatrix = 1 := by
-        simp [CliffordCircuit.given, CliffordCircuit.toMatrix]
-      rw [hprob, hfin, hgiven0, Matrix.one_mul, Matrix.conjTranspose_one, Matrix.mul_one,
-        sectorLift3_pauliDepolarize, ← sectorLift3_pauliDepolarize (L ∪ ΔL) (pauliDepolarize ΔL M),
-        pauliDepolarize_comp, show (L ∪ ΔL) ∪ ΔL = L ∪ ΔL by ext q; simp,
-        sectorLift3_pauliDepolarize]
-    refine Finset.sum_bij_ne_zero (fun ΔL _ _ => toTau ΔL)
-      (fun _ _ _ => Finset.mem_univ _)
-      (fun Δ₁ hΔ₁ _ Δ₂ hΔ₂ _ h => by
-        ext q
-        have hq := congrFun h q
-        by_cases h1 : q ∈ Δ₁ <;> by_cases h2 : q ∈ Δ₂ <;> simp [toTau, h1, h2] at hq ⊢) ?_ ?_
-    · intro τ _ hτ
-      have hLnone : ∀ q ∈ L, τ q = Option.none := by
-        by_contra hnot
-        apply hτ
-        simp [delayedLossProbFrom, hnot]
-      set Δ := finalLostSet τ
-      have hΔsub : Δ ⊆ Lᶜ := fun q hq => Finset.mem_compl.mpr fun hqL => by
-        have hsome := mem_finalLostSet.mp hq
-        rw [hLnone q hqL] at hsome
-        simp at hsome
-      have hEq : toTau Δ = τ := funext fun q => by
-        cases h : τ q with
-        | none => simp [toTau, Δ, h]
-        | some t =>
-          have ht : t = 0 := Fin.ext (Nat.lt_one_iff.mp t.isLt)
-          subst ht
-          simp [toTau, Δ, h]
-      have h1 := hterm Δ hΔsub
-      rw [hEq] at h1
-      exact ⟨Δ, Finset.mem_powerset.mpr hΔsub, fun h0 => hτ (h1.symm.trans h0), hEq⟩
-    · exact fun ΔL hΔL _ => hterm ΔL (Finset.mem_powerset.mp hΔL)
+    rw [lossPreReadoutCircuit, siteLossLayer_map_eq_sum_delayed hp0 hp1]
+    simp [CliffordCircuit.given, CliffordCircuit.toMatrix]
   | cons g C ih =>
     rw [lossPreReadoutCircuit, Circuit.map_comp, Circuit.map_comp, LinearMap.comp_apply,
-      LinearMap.comp_apply, siteLossLayer_map_sectorLift3 hp0 hp1 L M, map_sum, map_sum]
-    -- Helper gate matrix: g.toMatrix if Disjoint g.support S else 1
-    let gMat (S : Finset Q) : Matrix (Q → F2) (Q → F2) ℂ :=
-      if Disjoint g.support S then g.toMatrix else 1
-    have hstep : ∀ Δ₀ ∈ Lᶜ.powerset,
-        (lossPreReadoutCircuit C p).map KrausGate.ev
-          ((Circuit.ofLayer (gateDelete3Layer g)).map KrausGate.ev
-            (((p ^ Δ₀.card * (1 - p) ^ (Lᶜ.card - Δ₀.card) : ℝ) : ℂ) •
-              sectorLift3 (L ∪ Δ₀) (pauliDepolarize Δ₀ M))) =
-          ∑ τ' : Q → Option (Fin (C.length + 1)),
-            (((p ^ Δ₀.card * (1 - p) ^ (Lᶜ.card - Δ₀.card)) *
-                delayedLossProbFrom p (L ∪ Δ₀) τ' : ℝ) : ℂ) •
-              sectorLift3 ((L ∪ Δ₀) ∪ finalLostSet τ')
-                (pauliDepolarize ((L ∪ Δ₀) ∪ finalLostSet τ')
-                  ((CliffordCircuit.given C (delayedLossFrom (L ∪ Δ₀) τ')).toMatrix *
-                    (gMat (L ∪ Δ₀) * M * (gMat (L ∪ Δ₀))ᴴ) *
-                    (CliffordCircuit.given C (delayedLossFrom (L ∪ Δ₀) τ')).toMatrixᴴ)) := by
-      intro Δ₀ _
-      rw [map_smul, map_smul, map_ofLayer_gateDelete3Layer]
-      have hdepol : sectorLift3 (L ∪ Δ₀) (pauliDepolarize Δ₀ M) = sectorLift3 (L ∪ Δ₀) M := by
-        rw [← sectorLift3_pauliDepolarize (L ∪ Δ₀) (pauliDepolarize Δ₀ M), pauliDepolarize_comp,
-          show (L ∪ Δ₀) ∪ Δ₀ = L ∪ Δ₀ by ext q; simp, sectorLift3_pauliDepolarize]
-      rw [hdepol]
-      have hgate : gateDelete3 g * sectorLift3 (L ∪ Δ₀) M * (gateDelete3 g)ᴴ =
-          sectorLift3 (L ∪ Δ₀) (gMat (L ∪ Δ₀) * M * (gMat (L ∪ Δ₀))ᴴ) := by
-        by_cases hdisj : Disjoint g.support (L ∪ Δ₀)
-        · simp only [gMat, hdisj, ↓reduceIte]
-          exact gateDelete3_conj_sectorLift3_of_disjoint g hdisj M
-        · simp only [gMat, hdisj, ↓reduceIte, Matrix.one_mul, Matrix.conjTranspose_one,
-            Matrix.mul_one]
-          exact gateDelete3_conj_sectorLift3_of_not_disjoint g hdisj M
-      rw [hgate, ih (L ∪ Δ₀) (gMat (L ∪ Δ₀) * M * (gMat (L ∪ Δ₀))ᴴ), Finset.smul_sum]
-      refine Finset.sum_congr rfl fun τ' _ => ?_
-      rw [smul_smul, ← Complex.ofReal_mul]
-    rw [Finset.sum_congr rfl hstep, ← Finset.sum_product']
-    -- Combine (Δ₀, τ') ↦ τ via bijection on the non-vanishing terms
-    let combine : Finset Q × (Q → Option (Fin (C.length + 1))) →
-        (Q → Option (Fin ((g :: C).length + 1))) := fun p' q =>
-      if q ∈ p'.1 then some 0 else (p'.2 q).map Fin.succ
-    have hterm : ∀ (Δ₀ : Finset Q) (τ' : Q → Option (Fin (C.length + 1))), Δ₀ ⊆ Lᶜ →
-        (∀ q ∈ L ∪ Δ₀, τ' q = Option.none) →
-        (((p ^ Δ₀.card * (1 - p) ^ (Lᶜ.card - Δ₀.card)) *
-            delayedLossProbFrom p (L ∪ Δ₀) τ' : ℝ) : ℂ) •
-          sectorLift3 ((L ∪ Δ₀) ∪ finalLostSet τ')
-            (pauliDepolarize ((L ∪ Δ₀) ∪ finalLostSet τ')
-              ((CliffordCircuit.given C (delayedLossFrom (L ∪ Δ₀) τ')).toMatrix *
-                (gMat (L ∪ Δ₀) * M * (gMat (L ∪ Δ₀))ᴴ) *
-                (CliffordCircuit.given C (delayedLossFrom (L ∪ Δ₀) τ')).toMatrixᴴ)) =
-        (delayedLossProbFrom p L (combine (Δ₀, τ')) : ℂ) •
-          sectorLift3 (L ∪ finalLostSet (combine (Δ₀, τ')))
-            (pauliDepolarize (L ∪ finalLostSet (combine (Δ₀, τ')))
-              ((CliffordCircuit.given (g :: C) (delayedLossFrom L (combine (Δ₀, τ')))).toMatrix *
-                M * (CliffordCircuit.given (g :: C)
-                  (delayedLossFrom L (combine (Δ₀, τ')))).toMatrixᴴ)) := by
-      intro Δ₀ τ' hΔ₀sub hτ'none
-      set τ := combine (Δ₀, τ')
-      have hLnone : ∀ q ∈ L, τ q = Option.none := fun q hq => by
-        have hnot : q ∉ Δ₀ := fun h => Finset.mem_compl.mp (hΔ₀sub h) hq
-        simp [τ, combine, hnot, hτ'none q (Finset.mem_union_left _ hq)]
-      have hfin_eq : (L ∪ Δ₀) ∪ finalLostSet τ' = L ∪ finalLostSet τ := by
-        ext q
-        by_cases hqL : q ∈ L
-        · simp [hqL]
-        · by_cases hqΔ : q ∈ Δ₀
-          · simp [τ, combine, hqL, hqΔ]
-          · simp only [Finset.mem_union, mem_finalLostSet, hqL, hqΔ, false_or, τ, combine,
-              ↓reduceIte, Option.isSome_map]
-      have hprob_eq :
-          (p ^ Δ₀.card * (1 - p) ^ (Lᶜ.card - Δ₀.card)) * delayedLossProbFrom p (L ∪ Δ₀) τ' =
-            delayedLossProbFrom p L τ := by
-        rw [delayedLossProbFrom, ite_eq_left hτ'none, delayedLossProbFrom, ite_eq_left hLnone]
-        have hdisj : Disjoint Δ₀ (L ∪ Δ₀)ᶜ := by
-          rw [Finset.disjoint_right]; intro q hq hqΔ
-          exact Finset.mem_compl.mp hq (Finset.mem_union_right _ hqΔ)
-        have hsplit : Lᶜ = Δ₀ ∪ (L ∪ Δ₀)ᶜ := by
-          ext q; by_cases hqL : q ∈ L <;> by_cases hqΔ : q ∈ Δ₀
-          · exact absurd (hΔ₀sub hqΔ) (by simp [hqL])
-          · simp [hqL, hqΔ]
-          · simp [hqL, hqΔ]
-          · simp [hqL, hqΔ]
-        have hcard_c : (L ∪ Δ₀)ᶜ.card = Lᶜ.card - Δ₀.card := by
-          have := Finset.card_union_of_disjoint hdisj
-          rw [← hsplit] at this; omega
-        rw [← hcard_c]
-        conv_rhs => rw [hsplit, Finset.prod_union hdisj]
-        have h1 : ∏ q ∈ Δ₀, atomLossTimeProb p (τ q) = p ^ Δ₀.card := by
-          rw [Finset.prod_congr rfl (g := fun _ => p) fun q hq => by
-              simp [τ, combine, hq, atomLossTimeProb], Finset.prod_const]
-        have h2 : ∏ q ∈ (L ∪ Δ₀)ᶜ, atomLossTimeProb p (τ q) =
-            (1 - p) ^ (L ∪ Δ₀)ᶜ.card * ∏ q ∈ (L ∪ Δ₀)ᶜ, atomLossTimeProb p (τ' q) := by
-          rw [← Finset.prod_const, ← Finset.prod_mul_distrib]
-          refine Finset.prod_congr rfl fun q hq => ?_
-          have hnotΔ : q ∉ Δ₀ := fun h => Finset.mem_compl.mp hq (Finset.mem_union_right _ h)
-          simp only [τ, combine, hnotΔ, ↓reduceIte]
-          cases h : τ' q with
-          | none => simp [atomLossTimeProb, pow_succ']
-          | some t => simp [atomLossTimeProb, pow_succ']; ring
-        rw [h1, h2]; ring
-      have hshift : ∀ (q : Q) (i : Fin C.length),
-          (delayedLossFrom L τ).isAbsentAt q i.succ.castSucc =
-            (delayedLossFrom (L ∪ Δ₀) τ').isAbsentAt q i.castSucc := fun q i => by
-        by_cases hqL : q ∈ L
-        · simp [LossPattern.isAbsentAt, delayedLossFrom, hqL]
-        · by_cases hqΔ : q ∈ Δ₀
-          · simp [LossPattern.isAbsentAt, delayedLossFrom, τ, combine, hqL, hqΔ]
-          · simp only [LossPattern.isAbsentAt, delayedLossFrom, τ, combine, hqL, hqΔ,
-              Finset.mem_union, or_self, ↓reduceIte]
-            cases h : τ' q with
-            | none => rfl
-            | some t => simp [Fin.succ_le_succ_iff]
-      have hdrop0 : g.isDropped (delayedLossFrom L τ) 0 = true ↔
-          ¬ Disjoint g.support (L ∪ Δ₀) := by
+      LinearMap.comp_apply, siteLossLayer_map_eq_sum_delayed hp0 hp1, map_sum, map_sum]
+    -- the schedules of `g :: C` are the images of pairs of a first round and a schedule of `C`
+    refine Eq.trans ?_ (sum_prod_smul_comp (sum_combineLoss p) _)
+    rw [← (Equiv.arrowProdEquivProdArrow Q _ _).symm.sum_comp, Fintype.sum_prod_type]
+    refine Finset.sum_congr rfl fun τ₀ _ => ?_
+    -- the gate is deleted if it touches a lost atom
+    let G : Matrix (Q → F2) (Q → F2) ℂ :=
+      if Disjoint g.support (L ∪ finalLostSet τ₀) then g.toMatrix else 1
+    have hgate : gateDelete3 g * sectorLift3 (L ∪ finalLostSet τ₀) M * (gateDelete3 g)ᴴ =
+        sectorLift3 (L ∪ finalLostSet τ₀) (G * M * Gᴴ) := by
+      by_cases hd : Disjoint g.support (L ∪ finalLostSet τ₀)
+      · simpa [G, hd] using gateDelete3_conj_sectorLift3_of_disjoint g hd M
+      · simpa [G, hd] using gateDelete3_conj_sectorLift3_of_not_disjoint g hd M
+    rw [map_smul, map_smul, map_ofLayer_gateDelete3Layer, hgate, ih, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun τ' _ => ?_
+    rw [smul_smul, ← Complex.ofReal_mul, delayedLossProb, delayedLossProb,
+      ← Finset.prod_mul_distrib]
+    set τ : Q → Option (Fin (C.length + 2)) := fun q => combineLoss (τ₀ q, τ' q)
+    have habs : ∀ q (t : Fin (C.length + 2)), (delayedLossFrom L τ).isAbsentAt q t =
+        Fin.cases (decide (q ∈ L ∪ finalLostSet τ₀))
+          (fun i => (delayedLossFrom (L ∪ finalLostSet τ₀) τ').isAbsentAt q i) t := by
+      intro q t
+      refine Fin.cases ?_ (fun i => ?_) t <;> by_cases hq : q ∈ L <;>
+        rcases h₀ : τ₀ q with _ | _ <;> rcases h' : τ' q with _ | _ <;>
+        simp [LossPattern.isAbsentAt, delayedLossFrom, τ, combineLoss, hq, h₀, h',
+          Fin.succ_le_succ_iff]
+    have hfin : (L ∪ finalLostSet τ₀) ∪ finalLostSet τ' = L ∪ finalLostSet τ := by
+      ext q
+      rcases h₀ : τ₀ q with _ | _ <;> simp [τ, combineLoss, h₀]
+    have hgiven : (CliffordCircuit.given (g :: C) (delayedLossFrom L τ)).toMatrix =
+        (CliffordCircuit.given C (delayedLossFrom (L ∪ finalLostSet τ₀) τ')).toMatrix * G := by
+      have hdrop : g.isDropped (delayedLossFrom L τ) 0 = true ↔
+          ¬ Disjoint g.support (L ∪ finalLostSet τ₀) := by
         rw [CliffordGate.isDropped_eq_true, Finset.not_disjoint_iff]
-        refine exists_congr fun q => and_congr_right fun _ => ?_
-        by_cases hqL : q ∈ L
-        · simp [LossPattern.isAbsentAt, delayedLossFrom, hqL]
-        · by_cases hqΔ : q ∈ Δ₀
-          · simp [LossPattern.isAbsentAt, delayedLossFrom, τ, combine, hqL, hqΔ]
-          · simp only [LossPattern.isAbsentAt, delayedLossFrom, τ, combine, hqL, hqΔ,
-              Finset.mem_union, or_self, ↓reduceIte]
-            cases h : τ' q with
-            | none => simp
-            | some t => simp [Fin.succ_ne_zero]
-      have hgiven_eq : (CliffordCircuit.given (g :: C) (delayedLossFrom L τ)).toMatrix =
-          (CliffordCircuit.given C (delayedLossFrom (L ∪ Δ₀) τ')).toMatrix * gMat (L ∪ Δ₀) := by
-        rw [given_cons_eq g C (delayedLossFrom L τ) (delayedLossFrom (L ∪ Δ₀) τ') hshift]
-        by_cases hdisj : Disjoint g.support (L ∪ Δ₀)
-        · have hnd : g.isDropped (delayedLossFrom L τ) 0 = false := by
-            cases h : g.isDropped (delayedLossFrom L τ) 0
-            · rfl
-            · exact absurd hdisj (hdrop0.mp h)
-          simp [hnd, gMat, hdisj, CliffordCircuit.toMatrix]
-        · have hd : g.isDropped (delayedLossFrom L τ) 0 = true := hdrop0.mpr hdisj
-          simp [hd, gMat, hdisj]
-      rw [hprob_eq, hfin_eq, hgiven_eq]
-      simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-    refine Finset.sum_bij_ne_zero (fun p' _ _ => combine p')
-      (fun _ _ _ => Finset.mem_univ _) ?_ ?_ ?_
-    · rintro ⟨Δ₁, τ₁⟩ h1 hnz1 ⟨Δ₂, τ₂⟩ h2 hnz2 hcomb
-      have hΔ₁sub : Δ₁ ⊆ Lᶜ := Finset.mem_powerset.mp (Finset.mem_product.mp h1).1
-      have hΔ₂sub : Δ₂ ⊆ Lᶜ := Finset.mem_powerset.mp (Finset.mem_product.mp h2).1
-      have hτ₁ : ∀ q ∈ L ∪ Δ₁, τ₁ q = Option.none := by
-        by_contra hnot; apply hnz1; dsimp only; rw [delayedLossProbFrom, ite_eq_right hnot]; simp
-      have hτ₂ : ∀ q ∈ L ∪ Δ₂, τ₂ q = Option.none := by
-        by_contra hnot; apply hnz2; dsimp only; rw [delayedLossProbFrom, ite_eq_right hnot]; simp
-      have hΔeq : Δ₁ = Δ₂ := by
-        ext q
-        have hq := congrFun hcomb q
-        by_cases hq1 : q ∈ Δ₁ <;> by_cases hq2 : q ∈ Δ₂
-        · simp [hq1, hq2]
-        · simp only [combine, hq1, hq2, ↓reduceIte] at hq
-          cases ht : τ₂ q with
-          | none => simp [ht] at hq
-          | some t =>
-            rw [ht, Option.map_some] at hq
-            exact absurd (Option.some.inj hq).symm (Fin.succ_ne_zero t)
-        · simp only [combine, hq1, hq2, ↓reduceIte] at hq
-          cases ht : τ₁ q with
-          | none => simp [ht] at hq
-          | some t =>
-            rw [ht, Option.map_some] at hq
-            exact absurd (Option.some.inj hq) (Fin.succ_ne_zero t)
-        · simp [hq1, hq2]
-      subst hΔeq
-      refine Prod.ext rfl (funext fun q => ?_)
-      dsimp only
-      by_cases hq : q ∈ Δ₁
-      · rw [hτ₁ q (Finset.mem_union_right _ hq), hτ₂ q (Finset.mem_union_right _ hq)]
-      · have hq' := congrFun hcomb q
-        simp only [combine, hq, ↓reduceIte] at hq'
-        exact Option.map_injective (Fin.succ_injective _) hq'
-    · intro τ _ hτ
-      have hLnone : ∀ q ∈ L, τ q = Option.none := by
-        by_contra hnot; apply hτ; simp [delayedLossProbFrom, hnot]
-      set Δ₀ : Finset Q := Finset.univ.filter fun q => τ q = some 0
-      have hΔ₀sub : Δ₀ ⊆ Lᶜ := fun q hq => Finset.mem_compl.mpr fun hqL => by
-        have h0 : τ q = some 0 := (Finset.mem_filter.mp hq).2
-        rw [hLnone q hqL] at h0
-        simp at h0
-      let τ' : Q → Option (Fin (C.length + 1)) := fun q =>
-        match τ q with
-        | none => Option.none
-        | some t => Fin.cases Option.none (fun t' => some t') t
-      have hτ'none : ∀ q ∈ L ∪ Δ₀, τ' q = Option.none := fun q hq => by
-        rcases Finset.mem_union.mp hq with hqL | hqΔ
-        · simp [τ', hLnone q hqL]
-        · have h0 : τ q = some 0 := (Finset.mem_filter.mp hqΔ).2
-          simp [τ', h0]
-      have hcomb_eq : combine (Δ₀, τ') = τ := funext fun q => by
-        by_cases hq0 : τ q = some 0
-        · simp [combine, Δ₀, hq0]
-        · have hnot : q ∉ Δ₀ := by simp [Δ₀, hq0]
-          simp only [combine, hnot, ↓reduceIte, τ']
-          cases h : τ q with
-          | none => rfl
-          | some t =>
-            revert h
-            refine Fin.cases ?_ (fun t' => ?_) t
-            · intro h; exact absurd h hq0
-            · intro _; rfl
-      have h1 := hterm Δ₀ τ' hΔ₀sub hτ'none
-      rw [hcomb_eq] at h1
-      exact ⟨(Δ₀, τ'), Finset.mem_product.mpr ⟨Finset.mem_powerset.mpr hΔ₀sub, Finset.mem_univ _⟩,
-        fun h0 => hτ (h1.symm.trans h0), hcomb_eq⟩
-    · rintro ⟨Δ₀, τ'⟩ hmem hnz
-      refine hterm Δ₀ τ' (Finset.mem_powerset.mp (Finset.mem_product.mp hmem).1) ?_
-      by_contra hnot; apply hnz; dsimp only; rw [delayedLossProbFrom, ite_eq_right hnot]; simp
+        exact exists_congr fun q => and_congr_right fun _ => by rw [habs]; simp
+      rw [given_cons_eq g C _ (delayedLossFrom (L ∪ finalLostSet τ₀) τ') fun q i => habs q _]
+      by_cases hd : Disjoint g.support (L ∪ finalLostSet τ₀)
+      · simp [G, hd, hdrop, CliffordCircuit.toMatrix]
+      · simp [G, hd, hdrop]
+    change _ = _ • sectorLift3 (L ∪ finalLostSet τ)
+      ((CliffordCircuit.given (g :: C) (delayedLossFrom L τ)).toMatrix * M *
+        (CliffordCircuit.given (g :: C) (delayedLossFrom L τ)).toMatrixᴴ)
+    rw [hfin, hgiven]
+    simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
+    rfl
 
 /-- **Channel-Level Delayed-Loss Decomposition**: for any `CliffordCircuit Q`, `0 ≤ p ≤ 1`, and
 2-level state `ρ`, running the interleaved delayed-loss 3-level `QICLean.Circuit` on
@@ -2075,7 +1796,7 @@ theorem lossPreReadoutCircuit_map_embedMatrix3 (C : CliffordCircuit Q) {p : ℝ}
                 (C.given (delayedLossPattern τ)).toMatrixᴴ)) := by
   rw [← sectorLift3_empty, lossPreReadoutCircuit_map_sectorLift3 C hp0 hp1 ∅ ρ]
   refine Finset.sum_congr rfl fun τ _ => ?_
-  rw [delayedLossProbFrom_empty, Finset.empty_union, delayedLossPattern]
+  rw [Finset.empty_union, delayedLossPattern, sectorLift3_pauliDepolarize]
 
 /-! ### 2-Level Conditional Clifford + Z-Readout Circuit and Loss Conditional Decomposition -/
 
@@ -2889,127 +2610,15 @@ theorem isLocalStochastic_pushforwardWeight (P : OneRoundRefreshProtocol Con Obs
   refine ⟨fun Φ => Finset.sum_nonneg fun Ψ _ => hw.nonneg Ψ, ?_, fun S => ?_⟩
   · unfold pushforwardWeight
     rw [Finset.sum_fiberwise_of_maps_to (fun _ _ => Finset.mem_univ _), hw.sum_eq_one]
-  · -- Rewrite superset probability in terms of w_phys
-    have hsup_eq :
-        ∑ Φ with S ⊆ Φ, P.pushforwardWeight w_phys Φ =
-          ∑ Ψ with S ⊆ P.inflate Ψ, w_phys Ψ := by
+  · have hsup_eq : ∑ Φ with S ⊆ Φ, P.pushforwardWeight w_phys Φ =
+        ∑ Ψ with S ⊆ P.inflate Ψ, w_phys Ψ := by
       unfold pushforwardWeight
-      rw [← Finset.sum_biUnion]
-      · refine Finset.sum_congr ?_ fun _ _ => rfl
-        ext Ψ
-        simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and]
-        exact ⟨fun ⟨Φ, hSΦ, hEq⟩ => hEq ▸ hSΦ, fun h => ⟨P.inflate Ψ, h, rfl⟩⟩
-      · intro Φ₁ _ Φ₂ _ hne
-        change Disjoint _ _
-        rw [Finset.disjoint_left]
-        intro Ψ h1 h2
-        exact hne ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2)
+      rw [Finset.sum_comm' (t' := Finset.univ.filter fun Ψ => S ⊆ P.inflate Ψ)
+        (s' := fun Ψ => {P.inflate Ψ}) (fun Φ Ψ => by simp; grind)]
+      simp
     rw [hsup_eq]
     set S_E : Finset ι := erasureSet S
     set S_P : Finset ι := pauliSet S
-    -- Characterize S ⊆ P.inflate Ψ via S_E and S_P
-    have hsub_iff : ∀ Ψ : Finset (P.LossEvent ⊕ ι),
-        S ⊆ P.inflate Ψ ↔
-          S_E ⊆ (P.physLossSet Ψ).biUnion P.footprint ∧ S_P ⊆ P.physPauliSet Ψ := fun Ψ => by
-      constructor
-      · intro h
-        refine ⟨fun u hu => ?_, fun u hu => ?_⟩
-        · have hmem : (false, u) ∈ P.inflate Ψ := h (mem_erasureSet.mp hu)
-          simpa [mem_erasureSet] using mem_erasureSet.mpr hmem
-        · have hmem : (true, u) ∈ P.inflate Ψ := h (mem_pauliSet.mp hu)
-          simpa [mem_pauliSet] using mem_pauliSet.mpr hmem
-      · rintro ⟨hE, hP⟩ ⟨b, u⟩ hbu
-        cases b with
-        | false =>
-          have hu : u ∈ (P.physLossSet Ψ).biUnion P.footprint := hE (mem_erasureSet.mpr hbu)
-          exact Finset.mem_union_left _ (Finset.mem_image_of_mem _ hu)
-        | true =>
-          have hu : u ∈ P.physPauliSet Ψ := hP (mem_pauliSet.mpr hbu)
-          exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ hu)
-    -- Construct the family of covering physical witness sets for S_E
-    let coverEv : ι → Finset P.LossEvent := fun u =>
-      Finset.univ.filter fun e : P.LossEvent => u ∈ P.footprint e
-    let covers : Finset ((u : ι) → u ∈ S_E → P.LossEvent) := S_E.pi coverEv
-    let imgOf : ((u : ι) → u ∈ S_E → P.LossEvent) → Finset P.LossEvent := fun φ =>
-      S_E.attach.image fun u => φ u.val u.property
-    let witness : ((u : ι) → u ∈ S_E → P.LossEvent) → Finset (P.LossEvent ⊕ ι) := fun φ =>
-      (imgOf φ).map Function.Embedding.inl ∪ S_P.map Function.Embedding.inr
-    have hdisj_w : ∀ φ, Disjoint ((imgOf φ).map Function.Embedding.inl)
-        (S_P.map Function.Embedding.inr) := fun φ => by
-      rw [Finset.disjoint_left]
-      intro x hx1 hx2
-      obtain ⟨_, _, rfl⟩ := Finset.mem_map.mp hx1
-      obtain ⟨_, _, hcontra⟩ := Finset.mem_map.mp hx2
-      exact Sum.inr_ne_inl hcontra
-    have hex_wit : ∀ Ψ : Finset (P.LossEvent ⊕ ι), S ⊆ P.inflate Ψ →
-        ∃ W ∈ covers.image witness, W ⊆ Ψ := by
-      intro Ψ hSΨ
-      obtain ⟨hE, hP⟩ := (hsub_iff Ψ).mp hSΨ
-      have hchoice : ∀ u ∈ S_E, ∃ e ∈ coverEv u, e ∈ P.physLossSet Ψ := fun u hu => by
-        obtain ⟨e, heΨ, hue⟩ := Finset.mem_biUnion.mp (hE hu)
-        exact ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ e, hue⟩, heΨ⟩
-      let φ : (u : ι) → u ∈ S_E → P.LossEvent := fun u hu => Classical.choose (hchoice u hu)
-      have hφ_cov : φ ∈ covers := Finset.mem_pi.mpr fun u hu =>
-        (Classical.choose_spec (hchoice u hu)).1
-      refine ⟨witness φ, Finset.mem_image_of_mem witness hφ_cov, ?_⟩
-      intro x hx
-      rcases Finset.mem_union.mp hx with hxL | hxP
-      · obtain ⟨e, he, rfl⟩ := Finset.mem_map.mp hxL
-        obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp he
-        exact Finset.mem_preimage.mp (Classical.choose_spec (hchoice u.val u.property)).2
-      · obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp hxP
-        exact Finset.mem_preimage.mp (hP hu)
-    -- Apply union bound via IsLocalStochastic.sum_le_sum_of_exists_subset
-    have hbound1 := hw.sum_le_sum_of_exists_subset (fun Ψ => S ⊆ P.inflate Ψ)
-      (covers.image witness) hex_wit
-    have hnonneg_prod : ∀ W : Finset (P.LossEvent ⊕ ι),
-        0 ≤ ∏ x ∈ W, Sum.elim (fun _ => p_L) (fun _ => p_P) x := fun W =>
-      Finset.prod_nonneg fun x _ => by
-        cases x with
-        | inl _ => simpa using hpL0
-        | inr _ => simpa using hpP0
-    have hbound2 :
-        ∑ W ∈ covers.image witness, ∏ x ∈ W, Sum.elim (fun _ => p_L) (fun _ => p_P) x ≤
-          ∑ φ ∈ covers, ∏ x ∈ witness φ, Sum.elim (fun _ => p_L) (fun _ => p_P) x :=
-      Finset.sum_image_le_sum_of_nonneg covers witness _ hnonneg_prod
-    -- Bound each witness product using q ^ c_loss = p_L and S_E.card ≤ c_loss * (imgOf φ).card
-    set q : ℝ := p_L ^ ((P.c_loss : ℝ)⁻¹)
-    have hq0 : 0 ≤ q := Real.rpow_nonneg hpL0 _
-    have hq1 : q ≤ 1 := Real.rpow_le_one hpL0 hpL1 (by positivity)
-    have hq_pow : q ^ P.c_loss = p_L := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul hpL0,
-        inv_mul_cancel₀ (Nat.cast_ne_zero.mpr P.hc_pos.ne'), Real.rpow_one]
-    have hterm_le : ∀ φ ∈ covers,
-        ∏ x ∈ witness φ, Sum.elim (fun _ => p_L) (fun _ => p_P) x ≤
-          q ^ S_E.card * p_P ^ S_P.card := by
-      intro φ hφ
-      rw [Finset.prod_union (hdisj_w φ), Finset.prod_map, Finset.prod_map]
-      simp only [Function.Embedding.inl_apply, Function.Embedding.inr_apply, Sum.elim_inl,
-        Sum.elim_inr, Finset.prod_const]
-      refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg hpP0 _)
-      have hSE_sub : S_E ⊆ (imgOf φ).biUnion P.footprint := by
-        intro u hu
-        refine Finset.mem_biUnion.mpr
-          ⟨φ u hu, Finset.mem_image_of_mem _ (Finset.mem_attach _ ⟨u, hu⟩), ?_⟩
-        exact (Finset.mem_filter.mp (Finset.mem_pi.mp hφ u hu)).2
-      have hcard_le : S_E.card ≤ P.c_loss * (imgOf φ).card := by
-        calc S_E.card
-            ≤ ((imgOf φ).biUnion P.footprint).card := Finset.card_le_card hSE_sub
-          _ ≤ ∑ e ∈ imgOf φ, (P.footprint e).card := Finset.card_biUnion_le
-          _ ≤ ∑ _e ∈ imgOf φ, P.c_loss := Finset.sum_le_sum fun e _ => P.footprint_card_le e
-          _ = (imgOf φ).card * P.c_loss := by rw [Finset.sum_const, smul_eq_mul]
-          _ = P.c_loss * (imgOf φ).card := mul_comm _ _
-      calc p_L ^ (imgOf φ).card
-          = (q ^ P.c_loss) ^ (imgOf φ).card := by rw [hq_pow]
-        _ = q ^ (P.c_loss * (imgOf φ).card) := by rw [← pow_mul]
-        _ ≤ q ^ S_E.card := pow_le_pow_of_le_one hq0 hq1 hcard_le
-    -- Cardinality of covers is at most k_loss ^ S_E.card
-    have hcard_cov : covers.card ≤ P.k_loss ^ S_E.card := by
-      rw [Finset.card_pi]
-      calc ∏ u ∈ S_E, (coverEv u).card
-          ≤ ∏ _u ∈ S_E, P.k_loss :=
-            Finset.prod_le_prod (fun u _ => P.cover_card_le u)
-        _ = P.k_loss ^ S_E.card := Finset.prod_const _
     -- Rewrite RHS ∏ x ∈ S, erasurePauliRate (P.effErasureRate p_L) p_P x
     have hprod_S :
         ∏ x ∈ S, erasurePauliRate (P.effErasureRate p_L) p_P x =
@@ -3028,17 +2637,61 @@ theorem isLocalStochastic_pushforwardWeight (P : OneRoundRefreshProtocol Con Obs
         Finset.prod_image (fun _ _ _ _ h => (Prod.mk.inj h).2),
         Finset.prod_image (fun _ _ _ _ h => (Prod.mk.inj h).2)]
       simp [erasurePauliRate]
+    -- the losses must cover `S_E`, and the Pauli faults of `S_P` must occur
+    let supp : P.LossEvent ⊕ ι → Finset ι := Sum.elim P.footprint fun _ => ∅
+    let F : Finset (P.LossEvent ⊕ ι) := S_P.map Function.Embedding.inr
+    have hF : eventFaultPath supp F = ∅ := by ext; simp [mem_eventFaultPath, F, supp]
+    -- at least `j = ⌈#S_E / c_loss⌉` losses are needed
+    obtain ⟨j, hj, hj'⟩ : ∃ j, P.c_loss * j < S_E.card + P.c_loss ∧ S_E.card ≤ P.c_loss * j := by
+      have h1 := Nat.div_add_mod (S_E.card + P.c_loss - 1) P.c_loss
+      have h2 := Nat.mod_lt (S_E.card + P.c_loss - 1) P.hc_pos
+      have := P.hc_pos
+      exact ⟨(S_E.card + P.c_loss - 1) / P.c_loss, by omega, by omega⟩
+    have hcover := hw.sum_cover_le supp (m := P.c_loss) (P := P.k_loss * p_L)
+      (by rintro (e | u); exacts [P.footprint_card_le e, by simp [supp]])
+      (mul_nonneg (Nat.cast_nonneg _) hpL0) (fun u => by
+        calc ∑ e with u ∈ supp e, Sum.elim (fun _ => p_L) (fun _ => p_P) e
+            = ((Finset.univ.filter fun e => u ∈ P.footprint e).card : ℝ) * p_L := by
+              rw [← nsmul_eq_mul, ← Finset.sum_const, Finset.sum_filter, Finset.sum_filter,
+                Fintype.sum_sum_type]
+              simp only [supp, Sum.elim_inl, Sum.elim_inr, Finset.notMem_empty, ↓reduceIte,
+                Finset.sum_const_zero, add_zero]
+              congr!
+          _ ≤ P.k_loss * p_L :=
+              mul_le_mul_of_nonneg_right (Nat.cast_le.2 (P.cover_card_le u)) hpL0)
+      S_E j F (by rwa [hF, Finset.sdiff_empty])
+    have hpow : ((P.k_loss : ℝ) * p_L) ^ j ≤ P.effErasureRate p_L ^ S_E.card := by
+      have hjle : j ≤ S_E.card := by
+        by_contra! h
+        nlinarith [P.hc_pos, Nat.mul_le_mul_left P.c_loss h]
+      set q : ℝ := p_L ^ ((P.c_loss : ℝ)⁻¹) with hq
+      have hq0 : 0 ≤ q := Real.rpow_nonneg hpL0 _
+      have hq_pow : q ^ P.c_loss = p_L := Real.rpow_inv_natCast_pow hpL0 P.hc_pos.ne'
+      have hk : (P.k_loss : ℝ) ^ j ≤ (P.k_loss : ℝ) ^ S_E.card := by
+        rcases Nat.eq_zero_or_pos P.k_loss with h0 | h0
+        · rcases Nat.eq_zero_or_pos j with rfl | hj0
+          · rw [Nat.le_zero.1 (hj'.trans (Nat.mul_zero _).le)]
+          · rw [h0, Nat.cast_zero, zero_pow hj0.ne', zero_pow (hj0.trans_le hjle).ne']
+        · exact pow_le_pow_right₀ (by exact_mod_cast h0) hjle
+      calc ((P.k_loss : ℝ) * p_L) ^ j = (P.k_loss : ℝ) ^ j * q ^ (P.c_loss * j) := by
+            rw [mul_pow, pow_mul, hq_pow]
+        _ ≤ (P.k_loss : ℝ) ^ S_E.card * q ^ S_E.card :=
+            mul_le_mul hk (pow_le_pow_of_le_one hq0
+              (Real.rpow_le_one hpL0 hpL1 (by positivity)) hj') (by positivity) (by positivity)
+        _ = P.effErasureRate p_L ^ S_E.card := by rw [effErasureRate, mul_pow]
     calc ∑ Ψ with S ⊆ P.inflate Ψ, w_phys Ψ
-        ≤ ∑ W ∈ covers.image witness, ∏ x ∈ W, Sum.elim (fun _ => p_L) (fun _ => p_P) x := hbound1
-      _ ≤ ∑ φ ∈ covers, ∏ x ∈ witness φ, Sum.elim (fun _ => p_L) (fun _ => p_P) x := hbound2
-      _ ≤ ∑ _φ ∈ covers, (q ^ S_E.card * p_P ^ S_P.card) := Finset.sum_le_sum hterm_le
-      _ = (covers.card : ℝ) * (q ^ S_E.card * p_P ^ S_P.card) := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ((P.k_loss ^ S_E.card : ℕ) : ℝ) * (q ^ S_E.card * p_P ^ S_P.card) :=
-          mul_le_mul_of_nonneg_right (by exact_mod_cast hcard_cov)
-            (mul_nonneg (pow_nonneg hq0 _) (pow_nonneg hpP0 _))
-      _ = (P.effErasureRate p_L) ^ S_E.card * p_P ^ S_P.card := by
-          rw [Nat.cast_pow, effErasureRate, mul_pow]; ring
+        ≤ ∑ Ψ with F ⊆ Ψ ∧ S_E ⊆ eventFaultPath supp Ψ, w_phys Ψ := by
+          refine Finset.sum_le_sum_of_subset_of_nonneg (fun Ψ hΨ => ?_) fun Ψ _ _ => hw.nonneg Ψ
+          have h := (Finset.mem_filter.1 hΨ).2
+          refine Finset.mem_filter.2 ⟨Finset.mem_univ _, fun x hx => ?_, fun u hu => ?_⟩
+          · obtain ⟨u, hu, rfl⟩ := Finset.mem_map.1 hx
+            simpa [inflate, physPauliSet] using h (mem_pauliSet.1 hu)
+          · have := h (mem_erasureSet.1 hu)
+            simpa [inflate, physLossSet, mem_eventFaultPath, supp] using this
+      _ ≤ (∏ x ∈ F, Sum.elim (fun _ => p_L) (fun _ => p_P) x) * (P.k_loss * p_L) ^ j := hcover
+      _ = (P.k_loss * p_L) ^ j * p_P ^ S_P.card := by simp [F, mul_comm]
+      _ ≤ P.effErasureRate p_L ^ S_E.card * p_P ^ S_P.card :=
+          mul_le_mul_of_nonneg_right hpow (pow_nonneg hpP0 _)
       _ = ∏ x ∈ S, erasurePauliRate (P.effErasureRate p_L) p_P x := hprod_S.symm
 
 end OneRoundRefreshProtocol

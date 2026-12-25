@@ -345,11 +345,6 @@ open Pauli StabCode CosetDecoding
 
 section FrameCode
 
-theorem trace_submatrix_equiv {m k : Type} [Fintype m] [Fintype k] (A : Matrix k k ℂ)
-    (e : m ≃ k) : (A.submatrix e e).trace = A.trace := by
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.submatrix_apply]
-  exact Equiv.sum_comp e fun i ↦ A i i
-
 /-- A Pauli matrix with no Pauli part, a phase `i^a` on `m` qubits, has `|tr|² = 4^m`. -/
 theorem normSq_trace_toMatrix_of_toSymp_eq_zero {lam : Type} [Fintype lam] [DecidableEq lam]
     {P : Pauli lam} (h : P.toSymp = 0) :
@@ -412,7 +407,7 @@ theorem succProb_le_fidelity_frameCode {p : Fin 4 → ℝ} (hp : ∀ i, 0 ≤ p 
     intro s
     ext i j
     simp [tableDecoder, Matrix.mul_apply, Matrix.submatrix_apply]
-  simp only [hterm, trace_submatrix_equiv]
+  simp only [hterm, Matrix.trace_submatrix_equiv]
   split_ifs with hs
   · rw [hM2]
     refine mul_le_mul_of_nonneg_left ?_ hw

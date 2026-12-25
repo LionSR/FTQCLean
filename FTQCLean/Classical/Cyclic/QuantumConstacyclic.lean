@@ -165,21 +165,13 @@ theorem exists_code_roots (hL : finrank K L = 2) {lam : L} (hlam : lam ≠ 0)
     obtain ⟨k, hk, rfl⟩ := mem_image.1 hx
     obtain ⟨k', hk', h'⟩ := hZfrob k hk
     exact mem_image.2 ⟨k', hk', h'⟩
-  have hSZim : SZ.image (· ^ Q) = SZ := by
-    refine eq_of_subset_of_card_le (fun x hx => ?_) ?_
-    · obtain ⟨y, hy, rfl⟩ := mem_image.1 hx
-      exact hSZ y hy
-    · rw [card_image_of_injective (f := fun x : M => x ^ Q) _ (fun x y h => φ.injective h)]
   have hpull : ∀ j : ZMod n, ∀ z ∈ Z, ζ j ^ Q = ζ z → j ∈ Z := by
     intro j z hz h
-    have : ζ z ∈ SZ.image (· ^ Q) := by
-      rw [hSZim]
-      exact mem_image_of_mem _ hz
-    obtain ⟨x, hx, hx'⟩ := mem_image.1 this
+    -- the Frobenius is injective on the finite set `ζ(Z)`, so also surjective
+    obtain ⟨x, hx, hx'⟩ := Finset.surjOn_of_injOn_of_card_le (s := SZ) (· ^ Q) hSZ
+      φ.injective.injOn le_rfl (mem_image_of_mem ζ hz)
     obtain ⟨z₀, hz₀, rfl⟩ := mem_image.1 hx
-    have : ζ j = ζ z₀ := φ.injective (by rw [hφ, hφ, h, ← hx'])
-    rw [hζinj this]
-    exact hz₀
+    rwa [hζinj (φ.injective ((hx'.trans h.symm : ζ z₀ ^ Q = ζ j ^ Q)))] at hz₀
   -- the defining set `Y` of the small code
   set Y : Finset (ZMod n) := univ.filter fun k => μ k ∉ Z
   have hlamQ : algebraMap L M lam ^ Q = algebraMap L M lam := by
@@ -217,69 +209,38 @@ theorem exists_code_roots (hL : finrank K L = 2) {lam : L} (hlam : lam ≠ 0)
     intro c
     rw [mem_gen_iff_roots hgZm hdZ hgZ, Finset.forall_mem_image]
   -- orthogonality from the transform
-  have horth : ∀ (P P' : Finset (ZMod n)) (c c' : ZMod n → L),
-      (∀ k ∈ P, aeval (ζ k) (toPoly L c) = 0) → (∀ k ∈ P', aeval (ζ k) (toPoly L c') = 0) →
-      (∀ k, k ∈ P ∨ μ k ∈ P') →
-      ∑ i, (ReedSolomon.frob (K := K) (L := L) : L →+* L) (c i) * c' i = 0 := by
-    intro P P' c c' hc hc' hPP
+  have hBA : B ≤ A.hermitianDual (ReedSolomon.frob (K := K) (L := L) : L →+* L) := by
+    intro y hy
+    rw [LinearCode.mem_hermitianDual]
+    intro x hx
     apply (algebraMap L M).injective
     rw [map_zero, map_sum]
     have := Fourier.sum_mul_eq_zero hα (τ : M →+* M) (Q := q) (s := s) rfl rfl hs
-      (fun i => algebraMap L M (c i)) (fun i => algebraMap L M (c' i)) (by
+      (fun i => algebraMap L M (x i)) (fun i => algebraMap L M (y i)) (by
         intro k l hkl
         have hl : l = μ k := by
           simp only [Nat.cast_add, Nat.cast_mul, ZMod.natCast_zmod_val] at hkl
           simp only [μ]
           linear_combination hkl
-        rw [transform_eq, transform_eq]
-        rcases hPP k with h | h
-        · exact Or.inl (hc k h)
-        · rw [← hl] at h
-          exact Or.inr (hc' l h))
+        rw [transform_eq, transform_eq, hl]
+        by_cases hk : μ k ∈ Z
+        · exact Or.inr ((memB y).1 hy _ hk)
+        · exact Or.inl ((memA x).1 hx k (mem_filter.2 ⟨mem_univ _, hk⟩)))
     rw [← this]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [map_mul]
     congr 1
-    change algebraMap L M (c i ^ q) = (algebraMap L M (c i)) ^ q
+    change algebraMap L M (x i ^ q) = (algebraMap L M (x i)) ^ q
     rw [map_pow]
-  have hAA : A ≤ A.hermitianDual (ReedSolomon.frob (K := K) (L := L) : L →+* L) := by
-    intro y hy
-    rw [LinearCode.mem_hermitianDual]
-    intro x hx
-    refine horth Y Y x y ((memA x).1 hx) ((memA y).1 hy) fun k => ?_
-    by_cases hk : k ∈ Y
-    · exact Or.inl hk
-    · right
-      simp only [Y, mem_filter, mem_univ, true_and, not_not] at hk ⊢
-      exact hZdisj _ hk
-  have hBA : B ≤ A.hermitianDual (ReedSolomon.frob (K := K) (L := L) : L →+* L) := by
-    intro y hy
-    rw [LinearCode.mem_hermitianDual]
-    intro x hx
-    refine horth Y Z x y ((memA x).1 hx) ((memB y).1 hy) fun k => ?_
-    by_cases hk : k ∈ Y
-    · exact Or.inl hk
-    · right
-      simpa [Y] using hk
+  have hAB : A ≤ B := fun c hc => (memB c).2 fun k hk =>
+    (memA c).1 hc k (mem_filter.2 ⟨mem_univ _, hZdisj k hk⟩)
   -- dimensions
   have hcardZ : #Z ≤ n := by
     have := Finset.card_le_univ Z
     rwa [ZMod.card] at this
   have hcardY : #Y = n - #Z := by
-    have h1 : (univ.filter fun k => μ k ∈ Z).image μ = Z := by
-      refine Finset.Subset.antisymm (fun x hx => ?_) (fun x hx => ?_)
-      · obtain ⟨y, hy, rfl⟩ := mem_image.1 hx
-        exact (mem_filter.1 hy).2
-      · obtain ⟨y, rfl⟩ := (Finite.injective_iff_surjective.1 hμinj) x
-        exact mem_image_of_mem _ (mem_filter.2 ⟨mem_univ _, hx⟩)
-    have h2 : #(univ.filter fun k => μ k ∈ Z) = #Z := by
-      conv_rhs => rw [← h1]
-      rw [card_image_of_injective _ hμinj]
-    have h3 := Finset.card_filter_add_card_filter_not
-      (s := (univ : Finset (ZMod n))) (fun k => μ k ∈ Z)
-    rw [card_univ, ZMod.card, h2] at h3
-    simp only [Y]
-    omega
+    rw [Finset.card_bijective (t := Zᶜ) μ (Finite.injective_iff_bijective.1 hμinj)
+      (fun k => by simp [Y]), card_compl, ZMod.card]
   have hdimA : finrank L A = #Z := by
     rw [finrank_gen_of_roots hgYm hdY hgY, card_image_of_injective _ hζinj, hcardY]
     omega
@@ -291,7 +252,7 @@ theorem exists_code_roots (hL : finrank K L = 2) {lam : L} (hlam : lam ≠ 0)
   rw [ZMod.card, hdimA] at hdimAd
   have hBeq : B = A.hermitianDual (ReedSolomon.frob (K := K) (L := L) : L →+* L) :=
     Submodule.eq_of_le_of_finrank_eq hBA (by omega)
-  refine ⟨A, hAA, hdimA, ⟨gZ, hBeq.symm, fun k hk => ?_⟩, fun y hy => ?_⟩
+  refine ⟨A, hAB.trans hBA, hdimA, ⟨gZ, hBeq.symm, fun k hk => ?_⟩, fun y hy => ?_⟩
   · rw [aeval_def, eval₂_eq_eval_map, hgZ, eval_prod]
     exact Finset.prod_eq_zero (mem_image_of_mem _ hk) (by simp)
   · rw [← hBeq] at hy

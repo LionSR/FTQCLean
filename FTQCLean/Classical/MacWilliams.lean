@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.GroupTheory.AddCharSum
 import FTQCLean.Classical.Dual
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import Mathlib.NumberTheory.LegendreSymbol.Complex
@@ -176,14 +177,6 @@ theorem macWilliams_pairing [AddCommGroup A] [Fintype A] [CommRing R] [IsDomain 
   simp only [SetLike.mem_coe]
 
 end ClassicalCode
-
-/-- An additive character turns a finite sum into the product of its values. -/
-theorem AddChar.map_sum_eq_prod {A M κ : Type*} [AddCommMonoid A] [CommMonoid M]
-    (ψ : AddChar A M) (s : Finset κ) (g : κ → A) : ψ (∑ k ∈ s, g k) = ∏ k ∈ s, ψ (g k) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, AddChar.map_add_eq_mul, ih]
 
 namespace LinearCode
 

@@ -758,161 +758,17 @@ section OddRankBound
 
 variable {ι : Type*} [Fintype ι]
 
-private theorem no_weight_one_in_hat_of_rank_le_two {V : Submodule F2 (Symp ι F2)}
-    (hcard : 3 ≤ Fintype.card ι) (hdim : Module.finrank F2 V ≤ 2)
-    (hdist : ∀ v ∈ Symp.dual V, Symp.weight v < 2 → v ∈ V)
-    {e : Symp ι F2} (he : e ∈ V) (hw : Symp.weight e = 1) : False := by
-  classical
-  obtain ⟨i, hi⟩ := Finset.card_eq_one.1 hw
-  have he_ne : e ≠ 0 := fun h0 => by simp [h0] at hw
-  have he_off : ∀ j : ι, j ≠ i → Symp.x e j = 0 ∧ Symp.z e j = 0 := by
-    intro j hj
-    have hnot : j ∉ Symp.support e := by rw [hi]; simpa using hj
-    exact Symp.notMem_support.1 hnot
-  have hdim_span_e : Module.finrank F2 (Submodule.span F2 ({e} : Set (Symp ι F2))) = 1 :=
-    finrank_span_singleton he_ne
-  have hle_e : Submodule.span F2 ({e} : Set (Symp ι F2)) ≤ V :=
-    Submodule.span_singleton_le_iff_mem e V |>.2 he
-  have hcard_erase : 1 < (Finset.univ.erase i).card := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ]
-    omega
-  obtain ⟨j, hj_mem, k, hk_mem, hjk⟩ := Finset.one_lt_card.1 hcard_erase
-  have hji : j ≠ i := (Finset.mem_erase.1 hj_mem).1
-  have hki : k ≠ i := (Finset.mem_erase.1 hk_mem).1
-  have hnot_vanish : ∀ (h : Symp ι F2), V = Submodule.span F2 ({e, h} : Set (Symp ι F2)) →
-      ∀ l : ι, l ≠ i → Symp.x h l = 0 → Symp.z h l = 0 → False := by
-    intro h hV l hli hxl hzl
-    let v : Symp ι F2 := Symp.mk (Pi.single l 1) 0
-    have hv_dual : v ∈ Symp.dual V := by
-      rw [hV, Symp.mem_dual]
-      intro u hu
-      induction hu using Submodule.span_induction with
-      | mem x hx =>
-        rcases hx with rfl | rfl
-        · rw [Symp.form_eq_add]
-          simp [v, (he_off l hli).2]
-        · rw [Symp.form_eq_add]
-          simp [v, hzl]
-      | zero => simp
-      | add x y _ _ ih1 ih2 => rw [map_add, LinearMap.add_apply, ih1, ih2, add_zero]
-      | smul c x _ ih => rw [map_smul, LinearMap.smul_apply, ih, smul_zero]
-    have hv_wt : Symp.weight v < 2 := by
-      have hsupp : Symp.support v = {l} := by
-        ext m; by_cases hm : m = l <;> simp [v, hm]
-      rw [Symp.weight, hsupp, Finset.card_singleton]
-      omega
-    have hv_mem : v ∈ Submodule.span F2 ({e, h} : Set (Symp ι F2)) := by
-      rw [← hV]
-      exact hdist v hv_dual hv_wt
-    have hall0 : ∀ u ∈ Submodule.span F2 ({e, h} : Set (Symp ι F2)), Symp.x u l = 0 := by
-      intro u hu
-      induction hu using Submodule.span_induction with
-      | mem x hx =>
-        rcases hx with rfl | rfl
-        · exact (he_off l hli).1
-        · exact hxl
-      | zero => simp
-      | add x y _ _ ih1 ih2 => rw [map_add, Pi.add_apply, ih1, ih2, add_zero]
-      | smul c x _ ih => rw [map_smul, Pi.smul_apply, ih, smul_zero]
-    have hv0 := hall0 v hv_mem
-    simp [v] at hv0
-  by_cases h1 : Module.finrank F2 V = 1
-  · have hVeq : V = Submodule.span F2 ({e, 0} : Set (Symp ι F2)) := by
-      have h1' : Submodule.span F2 ({e} : Set (Symp ι F2)) = V :=
-        Submodule.eq_of_le_of_finrank_eq hle_e (by omega)
-      rw [← h1']
-      refine le_antisymm (Submodule.span_mono (by simp)) ?_
-      rw [Submodule.span_le]
-      rintro x (hx | hx)
-      · rw [hx]; exact Submodule.subset_span (Set.mem_singleton e)
-      · rw [hx]; exact zero_mem _
-    exact hnot_vanish 0 hVeq j hji rfl rfl
-  · have h2 : Module.finrank F2 V = 2 := by
-      have hge := Submodule.finrank_mono hle_e
-      omega
-    have hne_sub : Submodule.span F2 ({e} : Set (Symp ι F2)) ≠ V := by
-      intro heq
-      rw [heq] at hdim_span_e
-      omega
-    have hlt : Submodule.span F2 ({e} : Set (Symp ι F2)) < V := lt_of_le_of_ne hle_e hne_sub
-    obtain ⟨h, hhV, hh_not⟩ := exists_mem_notMem_of_lt hlt
-    have hVeq : V = Submodule.span F2 ({e, h} : Set (Symp ι F2)) := by
-      have hle_eh : Submodule.span F2 ({e, h} : Set (Symp ι F2)) ≤ V := by
-        rw [Submodule.span_le]
-        rintro x (rfl | rfl) <;> assumption
-      have hlt_eh : Submodule.span F2 ({e} : Set (Symp ι F2)) <
-          Submodule.span F2 ({e, h} : Set (Symp ι F2)) :=
-        lt_of_le_of_ne (Submodule.span_mono (by simp)) fun heq =>
-          hh_not (heq.symm ▸ Submodule.subset_span (by simp))
-      have hdim_lt := Submodule.finrank_lt_finrank_of_lt hlt_eh
-      have hdim_le := Submodule.finrank_mono hle_eh
-      exact (Submodule.eq_of_le_of_finrank_eq hle_eh (by omega)).symm
-    by_cases hhj : Symp.x h j = 0 ∧ Symp.z h j = 0
-    · exact hnot_vanish h hVeq j hji hhj.1 hhj.2
-    · let v : Symp ι F2 := Symp.mk (Pi.single j (Symp.x h j)) (Pi.single j (Symp.z h j))
-      have hv_dual : v ∈ Symp.dual V := by
-        rw [hVeq, Symp.mem_dual]
-        intro u hu
-        induction hu using Submodule.span_induction with
-        | mem x hx =>
-          rcases hx with rfl | rfl
-          · rw [Symp.form_eq_add]
-            simp [v, (he_off j hji).1, (he_off j hji).2]
-          · rw [Symp.form_eq_add]
-            simp [v, F2.add_self]
-        | zero => simp
-        | add x y _ _ ih1 ih2 => rw [map_add, LinearMap.add_apply, ih1, ih2, add_zero]
-        | smul c x _ ih => rw [map_smul, LinearMap.smul_apply, ih, smul_zero]
-      have hv_wt : Symp.weight v < 2 := by
-        have hsub : Symp.support v ⊆ {j} := by
-          intro m hm
-          rw [Finset.mem_singleton]
-          by_contra hmj
-          rw [Symp.mem_support] at hm
-          simp [v, hmj] at hm
-        exact (Finset.card_le_card hsub).trans_lt (by simp)
-      have hv_mem : v ∈ Submodule.span F2 ({e, h} : Set (Symp ι F2)) := by
-        rw [← hVeq]
-        exact hdist v hv_dual hv_wt
-      rw [Submodule.mem_span_pair] at hv_mem
-      obtain ⟨a, b, hab⟩ := hv_mem
-      have hb1 : b = 1 := by
-        rcases F2.eq_zero_or_eq_one b with rfl | rfl
-        · exfalso
-          apply hhj
-          have hxj := congrFun (congrArg Symp.x hab) j
-          have hzj := congrFun (congrArg Symp.z hab) j
-          simp only [map_smul, zero_smul, add_zero, Pi.smul_apply, smul_eq_mul,
-            (he_off j hji).1, (he_off j hji).2, mul_zero, v, Symp.x_mk, Symp.z_mk,
-            Pi.single_eq_same] at hxj hzj
-          exact ⟨hxj.symm, hzj.symm⟩
-        · rfl
-      rw [hb1, one_smul] at hab
-      have hhk_x : Symp.x h k = 0 := by
-        have hx := congrFun (congrArg Symp.x hab) k
-        simp only [map_add, map_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-          (he_off k hki).1, mul_zero, zero_add, v, Symp.x_mk,
-          Pi.single_eq_of_ne hjk.symm] at hx
-        exact hx
-      have hhk_z : Symp.z h k = 0 := by
-        have hz := congrFun (congrArg Symp.z hab) k
-        simp only [map_add, map_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-          (he_off k hki).2, mul_zero, zero_add, v, Symp.z_mk,
-          Pi.single_eq_of_ne hjk.symm] at hz
-        exact hz
-      exact hnot_vanish h hVeq k hki hhk_x hhk_z
-
 private theorem exists_orth_pair_f2 (a₁ b₁ a₂ b₂ : F2) (h : a₁ * b₂ + a₂ * b₁ = 0) :
     ∃ p q : F2,
       (p ≠ 0 ∨ q ≠ 0) ∧ a₁ * q + p * b₁ = 0 ∧ a₂ * q + p * b₂ = 0 := by
   revert a₁ b₁ a₂ b₂ h
   decide
 
-/-- If two vectors have commuting restrictions to the site `i`, some Pauli operator on the site `i`
-alone commutes with both. -/
-theorem exists_weight_one_mem_dual_span_pair (g₁ g₂ : Symp ι F2) (i : ι)
+/-- If two vectors have commuting restrictions to the site `i`, some Pauli operator with support
+`{i}` commutes with both. -/
+theorem exists_support_eq_singleton_mem_dual_span_pair (g₁ g₂ : Symp ι F2) (i : ι)
     (h : Symp.x g₁ i * Symp.z g₂ i + Symp.x g₂ i * Symp.z g₁ i = 0) :
-    ∃ v ∈ Symp.dual (Submodule.span F2 {g₁, g₂}), Symp.weight v = 1 := by
+    ∃ v ∈ Symp.dual (Submodule.span F2 {g₁, g₂}), Symp.support v = {i} := by
   classical
   obtain ⟨p, q, hpq, h1, h2⟩ := exists_orth_pair_f2 _ _ _ _ h
   refine ⟨Symp.mk (Pi.single i p) (Pi.single i q), Symp.mem_dual.2 fun u hu => ?_, ?_⟩
@@ -924,9 +780,7 @@ theorem exists_weight_one_mem_dual_span_pair (g₁ g₂ : Symp ι F2) (i : ι)
     | zero => simp
     | add x y _ _ ih1 ih2 => rw [map_add, LinearMap.add_apply, ih1, ih2, add_zero]
     | smul c x _ ih => rw [map_smul, LinearMap.smul_apply, ih, smul_zero]
-  · rw [Symp.weight, Finset.card_eq_one]
-    refine ⟨i, ?_⟩
-    ext j
+  · ext j
     by_cases hj : j = i
     · subst hj; simp [hpq]
     · simp [hj]
@@ -944,8 +798,6 @@ theorem three_le_rank_of_distGE_two_of_odd
     omega
   have hdist : ∀ v ∈ Symp.dual S.hat, Symp.weight v < 2 → v ∈ S.hat :=
     distGE_iff_symp.1 hd
-  have hno1 : ∀ v ∈ S.hat, Symp.weight v ≠ 1 := fun v hv hw =>
-    no_weight_one_in_hat_of_rank_le_two hcard hdim hdist hv hw
   -- `S.hat` is spanned by two vectors, possibly equal or zero
   obtain ⟨g₁, g₂, hspan⟩ : ∃ g₁ g₂, S.hat = Submodule.span F2 {g₁, g₂} := by
     obtain ⟨b⟩ : Nonempty (Module.Basis (Fin (Module.finrank F2 S.hat)) F2 S.hat) :=
@@ -967,12 +819,45 @@ theorem three_le_rank_of_distGE_two_of_odd
         exacts [(b _).property, zero_mem _]
       rintro x (rfl | rfl)
       exacts [hg 0, hg 1]
+  have hone : ∀ i : ι, Symp.x g₁ i * Symp.z g₂ i + Symp.x g₂ i * Symp.z g₁ i = 0 →
+      ∃ v ∈ S.hat, Symp.support v = {i} := fun i h0 => by
+    obtain ⟨v, hv, hs⟩ := exists_support_eq_singleton_mem_dual_span_pair g₁ g₂ i h0
+    exact ⟨v, hdist v (hspan ▸ hv) (by simp [Symp.weight, hs]), hs⟩
+  -- the restrictions of `g₁` and `g₂` anticommute at every site
   have hloc : ∀ i : ι, Symp.x g₁ i * Symp.z g₂ i + Symp.x g₂ i * Symp.z g₁ i = 1 := by
     intro i
-    refine (F2.eq_zero_or_eq_one _).resolve_left fun h0 => ?_
-    obtain ⟨v, hv, hw⟩ := exists_weight_one_mem_dual_span_pair g₁ g₂ i h0
-    rw [← hspan] at hv
-    exact hno1 v (hdist v hv (by omega)) hw
+    refine (F2.eq_zero_or_eq_one _).resolve_left fun hi => ?_
+    obtain ⟨v, hv, hs⟩ := hone i hi
+    -- `v` vanishes at `j ≠ i`; where the restrictions anticommute only `0` does
+    have hall : ∀ j, Symp.x g₁ j * Symp.z g₂ j + Symp.x g₂ j * Symp.z g₁ j = 0 := by
+      intro j
+      by_cases hji : j = i
+      · exact hji ▸ hi
+      refine (F2.eq_zero_or_eq_one _).resolve_right fun hj => ?_
+      obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.1 (hspan ▸ hv)
+      have hoff := Symp.notMem_support.1 (show j ∉ Symp.support _ by rw [hs]; simpa using hji)
+      have key : ∀ a b x₁ x₂ z₁ z₂ : F2, x₁ * z₂ + x₂ * z₁ = 1 → a * x₁ + b * x₂ = 0 →
+          a * z₁ + b * z₂ = 0 → a = 0 ∧ b = 0 := by decide
+      obtain ⟨rfl, rfl⟩ := key a b _ _ _ _ hj (by simpa using hoff.1) (by simpa using hoff.2)
+      exact (Finset.singleton_nonempty i).ne_empty (by rw [← hs]; ext; simp)
+    -- so there is an element of the stabilizer at every site, and these are independent
+    choose w hw hws using fun j => hone j (hall j)
+    have hoff : ∀ j k, j ≠ k → Symp.x (w j) k = 0 ∧ Symp.z (w j) k = 0 := fun j k hjk =>
+      Symp.notMem_support.1 (by rw [hws]; simpa using hjk.symm)
+    have hli : LinearIndependent F2 w := by
+      refine Fintype.linearIndependent_iff.2 fun c hc k => ?_
+      have hx := congrFun (congrArg Symp.x hc) k
+      have hz := congrFun (congrArg Symp.z hc) k
+      simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hx hz
+      rw [Finset.sum_eq_single k (fun j _ hj => by rw [(hoff j k hj).1, mul_zero]) (by simp)] at hx
+      rw [Finset.sum_eq_single k (fun j _ hj => by rw [(hoff j k hj).2, mul_zero]) (by simp)] at hz
+      by_contra hck
+      have hk : k ∈ Symp.support (w k) := by simp [hws]
+      rw [Symp.mem_support] at hk
+      simp_all
+    have := finrank_span_eq_card hli
+    have := Submodule.finrank_mono (Submodule.span_le.2 (Set.range_subset_iff.2 hw))
+    omega
   have hform0 : Symp.form g₁ g₂ = 0 := by
     refine Symp.isIsotropic_iff.1 S.isIsotropic_hat g₁ ?_ g₂ ?_ <;> rw [hspan] <;>
       exact Submodule.subset_span (by simp)
