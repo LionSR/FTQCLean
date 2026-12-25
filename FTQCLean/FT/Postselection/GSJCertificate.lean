@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Clifford.Gate
+import FTQCLean.Clifford.Circuit
 import FTQCLean.Stabilizer.ColorCode
 
 /-!
@@ -14,8 +14,9 @@ Jones (arXiv:2409.17595), on 13 qubits:
 * data qubits `dq = ![5, 10, 8, 11, 3, 7, 0]`, labelled so that the faces of `ColorCode2D.tri7`
   are the plaquettes of the circuit;
 * partners `1, 2, 4, 6, 9, 12`;
-* nine layers: four CNOT layers, the root measurement `MX 5` with reset (`meas`), and the four
-  CNOT layers in reverse.
+* the forward half `gA` (four CNOT layers), the root measurement `MX 5` with reset, and the
+  backward half `gB = gA.reverse`. In the circuit of GSJ the last layer lists its six disjoint
+  CNOTs in another order, which is the same operator.
 
 A single Pauli fault after a layer is propagated through the remaining layers by the action of
 the CNOT on Pauli operators (`Pauli.cnotFun`, the conjugation of `Clifford.cnot`). At `meas` a `Z`
@@ -37,28 +38,25 @@ def dq : Fin 7 → Fin 13 := ![5, 10, 8, 11, 3, 7, 0]
 /-- The partners. -/
 def partners : List (Fin 13) := [1, 2, 4, 6, 9, 12]
 
-/-- A layer of the Clifford part. -/
-inductive Layer
-  | cx (l : List (Fin 13 × Fin 13))
-  | meas
+/-- The forward half: the four CNOT layers, gate by gate. -/
+def gA : CliffordCircuit (Fin 13) :=
+  [(1, 0), (9, 8), (6, 7), (4, 5), (2, 3), (12, 11), (3, 1), (5, 6), (9, 12), (5, 3), (9, 10),
+   (5, 9)].map fun g => if h : g.1 ≠ g.2 then .CNOT g.1 g.2 h else .pauli 1
 
-open Layer
+/-- The backward half: the forward half reversed. -/
+def gB : CliffordCircuit (Fin 13) := gA.reverse
 
-/-- The layers. -/
-def layers : List Layer :=
-  [cx [(1, 0), (9, 8), (6, 7), (4, 5), (2, 3), (12, 11)], cx [(3, 1), (5, 6), (9, 12)],
-   cx [(5, 3), (9, 10)], cx [(5, 9)], meas, cx [(5, 9)], cx [(5, 3), (9, 10)],
-   cx [(3, 1), (5, 6), (9, 12)], cx [(1, 0), (9, 8), (6, 7), (12, 11), (4, 5), (2, 3)]]
+/-- `X` on the root. -/
+def x5 : Pauli (Fin 13) := ⟨Pi.single 5 1, 0, 0⟩
 
-/-- A frame through a layer, `none` if rejected. -/
-def step : Option (Pauli (Fin 13)) → Layer → Option (Pauli (Fin 13))
-  | none, _ => none
-  | some P, cx l => some (l.foldl (fun P g => cnotFun g.1 g.2 P) P)
-  | some P, meas => if P.z 5 = 1 then none else some ⟨Function.update P.x 5 0, P.z, P.phase⟩
+/-- The root measurement on frames: a `Z` rejects, an `X` is absorbed. -/
+def meas (P : Pauli (Fin 13)) : Option (Pauli (Fin 13)) :=
+  if P.z 5 = 1 then none else some ⟨Function.update P.x 5 0, P.z, P.phase⟩
 
-/-- A frame after layer `k`, propagated to the end. -/
-def prop (k : ℕ) (E : Pauli (Fin 13)) : Option (Pauli (Fin 13)) :=
-  (layers.drop k).foldl step (some E)
+/-- A frame from a position of the forward half (`true`) or of the backward half (`false`). -/
+def prop : Bool × ℕ → Pauli (Fin 13) → Option (Pauli (Fin 13))
+  | (true, i), E => (meas (CliffordCircuit.apply (gA.drop i) E)).map (CliffordCircuit.apply gB)
+  | (false, j), E => some (CliffordCircuit.apply (gB.drop j) E)
 
 /-- The data part of a frame. -/
 def restr (P : Pauli (Fin 13)) : Pauli (Fin 7) := ⟨P.x ∘ dq, P.z ∘ dq, P.phase⟩
@@ -81,16 +79,22 @@ instance (P : Pauli (Fin 13)) : Decidable (Passes P) := by unfold Passes; infer_
 /-- The single Pauli on the qubit `q`. -/
 def single (q : Fin 13) (a b : F2) : Pauli (Fin 13) := ⟨Pi.single q a, Pi.single q b, 0⟩
 
-/-- The single faults: `X`, `Y`, `Z` on every qubit after every layer (`k = 0` is after the
-first `T†` layer), and the nine two-qubit Paulis on the qubits of every CNOT after its layer. -/
-def faults : List (ℕ × Pauli (Fin 13)) :=
+/-- The single faults: `X`, `Y`, `Z` on every qubit after every layer, and the nine
+two-qubit Paulis on the qubits of every CNOT after its layer. The positions are the layer
+boundaries: after `0, 6, 9, 11, 12` gates of the forward half, and after `0, 1, 3, 6, 12` gates
+of the backward half (`(false, 0)` is just after the root measurement and reset). -/
+def faults : List ((Bool × ℕ) × Pauli (Fin 13)) :=
   let P : List (F2 × F2) := [(1, 0), (1, 1), (0, 1)]
-  (List.range 10).flatMap fun k =>
+  let pos : List ((Bool × ℕ) × List (Fin 13 × Fin 13)) :=
+    [((true, 0), []), ((true, 6), [(1, 0), (9, 8), (6, 7), (4, 5), (2, 3), (12, 11)]),
+     ((true, 9), [(3, 1), (5, 6), (9, 12)]), ((true, 11), [(5, 3), (9, 10)]),
+     ((true, 12), [(5, 9)]), ((false, 0), []), ((false, 1), [(5, 9)]),
+     ((false, 3), [(9, 10), (5, 3)]), ((false, 6), [(9, 12), (5, 6), (3, 1)]),
+     ((false, 12), [(12, 11), (2, 3), (4, 5), (6, 7), (9, 8), (1, 0)])]
+  pos.flatMap fun (k, l) =>
     (List.finRange 13).flatMap (fun q => P.map fun ab => (k, single q ab.1 ab.2)) ++
-    match layers[k - 1]? with
-    | some (cx l) => if k = 0 then [] else l.flatMap fun g => P.flatMap fun a => P.map fun b =>
-        (k, single g.1 a.1 a.2 * single g.2 b.1 b.2)
-    | _ => []
+    l.flatMap fun g => P.flatMap fun a => P.map fun b =>
+      (k, single g.1 a.1 a.2 * single g.2 b.1 b.2)
 
 /-- **The certificate.** -/
 def cert : Bool := faults.all fun f => match prop f.1 f.2 with
