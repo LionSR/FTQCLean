@@ -2,6 +2,16 @@
 
 Date: 2026-12-25. Paper only, nothing in Lean. Question 4 of `old_ftqc_open_questions.md`.
 
+> **Status update (same day).** The candidate of §4 **fails as sketched**; see
+> `sparse_ec_window_lemma.md`. Lower-level clocks must restart before each level-`k` correction,
+> and a coherent decoder needs Toffolis whose corrections cost more at every level
+> (`E_ℓ ≥ 2E_{ℓ−1}`); Proposition D there shows that no choice of periods then gives constant
+> depth overhead. The question is **open**; §4 would settle it only together with the open
+> "pair-tolerant gadget" Lemma P, against Aharonov–Ben-Or's published conjecture that the answer
+> is negative (quant-ph/9906129, §12). The reduction of §3 is ABIN's own remark (quant-ph/9611028
+> §§1, 7) made explicit, not a new result (`abin_prior_art.md`); it holds for local stochastic
+> noise (`sparse_ec_window_lemma.md` §5a). The text below is kept as first written.
+
 **Summary.**
 - **Precise question (§1), and what is known (§2).** The question is still open. The closest
   result is Anshu–Chen–Liu–Nguyen–Pattison (arXiv:2612.27326, December 2026). It simulates
@@ -208,7 +218,8 @@ holds for stochastic noise.
   exhaustive, and the idea is simple enough that it may exist under another name.
 * **Proved:** §3 (given ABIN's theorems).
 * **Not proved:** the lemma of §4, which needs an AGP-level fault-path analysis with long windows.
-  Until it is written out, the answer "yes, `NoisyP = QNC¹`" is a well-supported conjecture with a
-  concrete construction, not a theorem.
+  *Superseded:* the lemma fails as sketched (`sparse_ec_window_lemma.md`); "yes, `NoisyP = QNC¹`"
+  is no longer a well-supported conjecture but an open question, and Aharonov–Ben-Or conjecture
+  the opposite.
 * **Lean:** not recommended now. ABIN's entropy upper bound would be the natural first target
   (noted in `old_ftqc_open_questions.md`).

@@ -2081,3 +2081,8 @@ import FTQCLean.Quantum.Code.QHBUpToNine
 import FTQCLean.Quantum.Code.RainsCert
 import FTQCLean.FT.Postselection.SlicedBound
 import FTQCLean.FT.Postselection.RepetitionCheck
+import FTQCLean.Quantum.Code.RainsMoreover
+import FTQCLean.FT.Postselection.CheckFrame
+import FTQCLean.Quantum.Code.RainsEvenFinal
+import FTQCLean.FT.Postselection.CheckRound
+import FTQCLean.Quantum.Code.RainsOddPair

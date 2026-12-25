@@ -1405,11 +1405,15 @@ and none of this has been refereed.
   `n ≤ 6t+3`, by a closed-form certificate at `n = 6t+3` simpler than the odd one (product
   `Dm(i) = ∏_{k=t+1}^{3t+1}(i − 2k)`, `Dp(i) = Dm(i−1)`, weights `2^{2t}(3t+1−m)!/(t−m)!`, no
   free constants; at `n = 6t+3` every power of `4+3s` cancels and the residue integrands coincide
-  exactly); checks exact for `t ≤ 40`. So the whole length bound of Rains's Thm 15 holds for
-  impure codes. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
+  exactly); checks exact for `t ≤ 40`. **In Lean for every `t`**
+  (`QCode.six_mul_add_four_le_card_of_distGE_even`, Quantum/Code/RainsEven{,LHS,Final}, 459
+  lines, no added hypothesis, impure and nonadditive codes included). So the whole length bound
+  of Rains's Thm 15 holds for impure codes. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
   `((6m−1, 1, 2m+1))`, in particular `K = 2`"): its count part, no `((6t−1, K ≥ 3, 2t+1))`, is
   certified exactly for `t ≤ 25` by a two-parameter certificate (§10, constants `16t/3` and
-  `(76t+30)/15`), not yet for every `t`; reduced by averaging over Haar-random 2-dim subcodes
+  `(76t+30)/15`), in Lean for `t ≤ 7` (`QCode.not_distGE_of_card_eq_six_mul_sub_one`,
+  Quantum/Code/RainsMoreover, with the shadow LP for codes of any dimension `K`,
+  `QCode.not_distGE_of_shadowLPK`), not yet for every `t`; reduced by averaging over Haar-random 2-dim subcodes
   (Weingarten) to the `K = 2` LP at `6t−1` with one extra row `10A_d ≥ B_d` (exact for `t ≤ 4`;
   the `K = 2` feasible set there is the single extremal enumerator for `t ≤ 3`, the
   enumerator-level form of the structural part); the structural part is not treated. An explicit dual certificate of the general-code shadow LP at
@@ -1424,7 +1428,7 @@ and none of this has been refereed.
   quantum Hamming bound unconditional on paper for every `t` and every `n`, with no citation
   left. The reduction to Thm 14 cannot cover impure codes: the
   Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
-* A route to Aharonov–Ben-Or–Impagliazzo–Nisan's 1996 question "is the power of noisy quantum
+* An attempt at Aharonov–Ben-Or–Impagliazzo–Nisan's 1996 question "is the power of noisy quantum
   circuit exactly QNC¹?" (quant-ph/9611028 §7; `abin_noisy_qnc1.md`, paper, not refereed).
   Proved from ABIN's theorems: `NoisyP = QNC¹` (local stochastic noise, no fresh qubits,
   measurement only at the end) iff some measurement-free scheme with fresh qubits has constant
@@ -1433,7 +1437,28 @@ and none of this has been refereed.
   measurement-free error correction at level `k` only every `m_k = k²` steps; depth overhead
   `∏(1 + r/k²) < ∞`, and `L_k ≥ 2L_{k−1} − 2k² − O(log k)` still gives doubly exponential
   suppression. Closest known: Anshu et al. 2612.27326 (QNC⁰ only). Open: the full ExRec analysis
-  for long windows (five points listed).
+  for long windows (five points listed). Independent prior-art check (`abin_prior_art.md`): the
+  reduction is ABIN's own remark (§§1, 7 ask verbatim for "a constant blow-up in depth"), so not
+  new; Aharonov–Ben-Or (quant-ph/9906129) **conjecture the answer is negative** ("whether it is
+  possible to reduce the time cost to a constant ... We conjecture that the answer is negative"),
+  so a proof of the sparse schedule would refute a published conjecture; Gottesman (1310.2984
+  §8) has constant time overhead with measurements and free classical decoding; no sparse
+  cross-level schedule found in the literature. **Status: open; the candidate fails as
+  sketched** (`sparse_ec_window_lemma.md`, paper, not refereed). The window level reduction and
+  `L_k ≥ 2L_{k−1} − 2m_k log f − …` hold under explicit gadget hypotheses, but (a) lower-level
+  clocks must restart before each level-`k` correction, which forces `m_k ≥ 2m_{k−1} − r`;
+  (b) the correction depth is not constant: a coherent decoder is nonlinear, so it needs
+  Toffolis, and those need their own lower-level corrections, `E_ℓ ≥ 2E_{ℓ−1}` for distance-3
+  CSS codes; (c) exact criterion: suitable `m_ℓ` exist iff `Σ_ℓ (E_ℓ/2^ℓ)^{1/2} < ∞`, which
+  fails for `E_ℓ ≥ 2^ℓ`. Heuristically this gives `Ω(log log n)` overhead, no better than Anshu
+  et al., consistent with Aharonov–Ben-Or's negative conjecture. What would rescue it: an open
+  "pair-tolerant gadget" lemma (one bad pair corrupts at most `t` sub-blocks and the footprint
+  does not grow through the window; distance-5 codes the candidate). Prior art
+  (`abin_prior_art.md` §5): Lemma C (no linear coherent decoder) is folklore, Lemma F (no
+  Hadamard from permutation-and-phase gates with ancillas) is known in substance (Shi
+  quant-ph/0205115; detection-incoherent operations, Theurer et al. 1806.07332); only their
+  combination into the recursive obstruction `E_ℓ ≥ 2^ℓ` appears new, and it is a limit of this
+  proof strategy, not an impossibility theorem.
 * Dennis–Kitaev–Landahl–Preskill's own local rule for the 4D toric code (quant-ph/0110143, compared
   there with a heat bath only through an "effective temperature") has no threshold for local
   stochastic noise (`dklp_no_threshold.md`, paper; refereed, `referee_dklp_no_threshold.md`:
@@ -1469,7 +1494,11 @@ and none of this has been refereed.
   (classical) baths, absolute-moment domination by a hafnian does give NP's local noise condition,
   with `ε² = 2E` (better than NP's `2eE`), by a per-realization Duhamel bound and
   `haf(A)² ≤ perm(A) ≤ ∏ row sums`; non-commuting baths under domination remain undecided (no
-  counterexample mechanism besides the malicious one, which violates domination).
+  counterexample mechanism besides the malicious one, which violates domination). Refereed
+  (`referee_gaussian_domination.md`): (i) correct; (ii) only for zero-mean components (random
+  displacements are not covered); (iii) the proof is correct, but domination for all tuples
+  makes NP's `E` grow with the circuit, nearly vacuous; it must be assumed only for tuples with
+  two points per location, then modest and new as far as known; (iv) needs independent spins.
 * Not new: the degraded fault distance of magic-state cultivation with real `T` gates
   (Gidney–Shutty–Jones, arXiv:2409.17595). Already published by Chan–Strikis–Sun–Cai,
   arXiv:2609.17706 (Sept. 2026): fault distance 2 (3) for `d = 3` (5) against the `S` proxy's
