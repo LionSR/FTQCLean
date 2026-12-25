@@ -153,48 +153,28 @@ theorem bits_apply_of_vanish {A : Fin n → Prop} {g : CliffordGate (Fin n)} (hg
     {P : Pauli (Fin n)} (hP : ∀ q, A q → P.x q = 0 ∧ P.z q = 0) :
     (g.apply P).x = P.x ∧ (g.apply P).z = P.z := by
   cases g with
-  | H j =>
-    obtain ⟨hx, hz⟩ := hP j hg
-    simp only [CliffordGate.apply, hadamardFun]
-    constructor <;> funext q <;> by_cases hq : q = j
-    · subst hq; simp [hx, hz]
-    · simp [Function.update_of_ne hq]
-    · subst hq; simp [hx, hz]
-    · simp [Function.update_of_ne hq]
-  | S j =>
-    obtain ⟨hx, hz⟩ := hP j hg
-    simp only [CliffordGate.apply, phaseFun]
-    refine ⟨trivial, ?_⟩
-    funext q
-    by_cases hq : q = j
-    · subst hq; simp [hx, hz]
-    · simp [Function.update_of_ne hq]
-  | CNOT c t h =>
-    obtain ⟨hcx, hcz⟩ := hP c hg.1
-    obtain ⟨htx, htz⟩ := hP t hg.2
-    simp only [CliffordGate.apply, cnotFun]
-    constructor <;> funext q
-    · by_cases hq : q = t
-      · subst hq; simp [hcx, htx]
-      · simp [Function.update_of_ne hq]
-    · by_cases hq : q = c
-      · subst hq; simp [hcz, htz]
-      · simp [Function.update_of_ne hq]
-  | CZ a b h =>
-    obtain ⟨hax, haz⟩ := hP a hg.1
-    obtain ⟨hbx, hbz⟩ := hP b hg.2
-    simp only [CliffordGate.apply, czFun]
-    refine ⟨trivial, ?_⟩
-    funext q
-    by_cases hqb : q = b
-    · subst hqb; simp [hax, hbz]
-    · by_cases hqa : q = a
-      · subst hqa; simp [Function.update_of_ne hqb, haz, hbx]
-      · simp [Function.update_of_ne hqb, Function.update_of_ne hqa]
   | pauli Q =>
     simp only [CliffordGate.apply, GenPauli.mul_x, GenPauli.inv_x, GenPauli.mul_z,
       GenPauli.inv_z]
     constructor <;> funext q <;> simp only [Pi.add_apply, Pi.neg_apply] <;> ring
+  | H j =>
+    have := hP j hg
+    simp only [CliffordGate.apply, hadamardFun]
+    constructor <;> funext q <;> grind
+  | S j =>
+    have := hP j hg
+    simp only [CliffordGate.apply, phaseFun]
+    exact ⟨trivial, funext fun q => by grind⟩
+  | CNOT c t h =>
+    have := hP c hg.1
+    have := hP t hg.2
+    simp only [CliffordGate.apply, cnotFun]
+    constructor <;> funext q <;> grind
+  | CZ a b h =>
+    have := hP a hg.1
+    have := hP b hg.2
+    simp only [CliffordGate.apply, czFun]
+    exact ⟨trivial, funext fun q => by grind⟩
 
 /-- All gates of a circuit act on the qubits `A`. -/
 def CircIn (A : Fin n → Prop) (C : CliffordCircuit (Fin n)) : Prop := ∀ g ∈ C, GateIn A g

@@ -113,8 +113,8 @@ theorem decoded_Z (j : (protocol m).Index) (δ : Fin m → F2) (r : OldZ m)
     StabCode.mem_codeSpace.mp (corrected_mem j enc) _ (restrict_z r)
   funext y
   have eq := congrFun fixed y
-  rw [signZ] at eq
-  rw [signZ, frame_diagonal, mulVec_diagonal]
+  rw [Pauli.toMatrix_ofZ_mulVec_apply] at eq
+  rw [Pauli.toMatrix_ofZ_mulVec_apply, frame_diagonal, mulVec_diagonal]
   change _ * (_ * φ y) = _ * φ y
   rw [mul_left_comm, eq]
 

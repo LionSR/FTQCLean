@@ -89,49 +89,38 @@ theorem exists_supported_inf_eq_bot (C : LinearCode K ι) {m : ℕ}
     (hm : m + finrank K C ≤ Fintype.card ι) :
     ∃ J : Finset ι, #J = m ∧ C ⊓ supported J = ⊥ := by
   classical
-  induction m with
-  | zero => exact ⟨∅, card_empty, by rw [supported_empty, inf_bot_eq]⟩
-  | succ m ih =>
-    obtain ⟨J, hJ, hJC⟩ := ih (by omega)
-    have hdim : finrank K (C ⊔ supported J : Submodule K (ι → K)) = finrank K C + m := by
-      have := Submodule.finrank_sup_add_finrank_inf_eq C (supported J)
-      rw [hJC, finrank_bot, finrank_supported, hJ] at this
-      omega
-    obtain ⟨i, hi⟩ : ∃ i, Pi.single i (1 : K) ∉ C ⊔ supported J := by
-      by_contra h
-      push Not at h
-      have htop : C ⊔ supported J = ⊤ := by
-        refine eq_top_iff.2 fun y _ => ?_
-        rw [← Finset.univ_sum_single y]
-        refine Submodule.sum_mem _ fun i _ => ?_
-        have := Submodule.smul_mem _ (y i) (h i)
-        rwa [← Pi.single_smul, smul_eq_mul, mul_one] at this
-      have := finrank_top K (ι → K)
-      rw [← htop, hdim, Module.finrank_fintype_fun_eq_card] at this
-      omega
-    have hiJ : i ∉ J := fun h => hi (Submodule.mem_sup_right fun j hj => by
-      simp [show j ≠ i from fun h' => hj (h' ▸ h)])
-    refine ⟨insert i J, by rw [card_insert_of_notMem hiJ, hJ], ?_⟩
-    rw [eq_bot_iff]
-    rintro x ⟨hxC, hxJ⟩
-    by_cases hxi : x i = 0
-    · have hx : x ∈ C ⊓ supported J := ⟨hxC, fun j hj => by
-        by_cases hji : j = i
-        · rw [hji, hxi]
-        · exact hxJ j fun h => (mem_insert.1 h).elim hji hj⟩
-      rwa [hJC] at hx
-    · exfalso
-      apply hi
-      have hs : x - x i • Pi.single i 1 ∈ supported J := fun j hj => by
-        by_cases hji : j = i
-        · subst hji
-          simp
-        · simp [hji, hxJ j fun h => (mem_insert.1 h).elim hji hj]
-      have : Pi.single i (1 : K) = (x i)⁻¹ • x - (x i)⁻¹ • (x - x i • Pi.single i 1) := by
-        rw [smul_sub, sub_sub_cancel, smul_smul, inv_mul_cancel₀ hxi, one_smul]
-      rw [this]
-      exact Submodule.sub_mem _ (Submodule.mem_sup_left (Submodule.smul_mem _ _ hxC))
-        (Submodule.mem_sup_right (Submodule.smul_mem _ _ hs))
+  -- the classes of the coordinate vectors span `K^n / C`: choose a basis among them
+  obtain ⟨κ, a, ha, hspan, hli⟩ :=
+    exists_linearIndependent' K fun i => C.mkQ (Pi.single i (1 : K))
+  have : Fintype κ := Fintype.ofInjective a ha
+  have htop : Submodule.span K (Set.range fun i => C.mkQ (Pi.single i (1 : K))) = ⊤ := by
+    rw [Set.range_comp' C.mkQ, ← Submodule.map_span, ← C.range_mkQ, ← Submodule.map_top]
+    congr 1
+    simp_rw [← Pi.basisFun_apply K ι, (Pi.basisFun K ι).span_eq]
+  have hcard : m ≤ #(univ : Finset κ) := by
+    have h1 := finrank_span_eq_card hli
+    have h2 := C.finrank_quotient_add_finrank
+    rw [hspan, htop, finrank_top] at h1
+    rw [Module.finrank_fintype_fun_eq_card] at h2
+    rw [card_univ]
+    omega
+  obtain ⟨T, -, hT⟩ := exists_subset_card_eq hcard
+  refine ⟨T.map ⟨a, ha⟩, by rw [card_map, hT], ?_⟩
+  rw [eq_bot_iff]
+  rintro x ⟨hxC, hxJ⟩
+  have hx : x = ∑ t ∈ T, x (a t) • Pi.single (a t) (1 : K) := by
+    have := sum_map T ⟨a, ha⟩ fun i => x i • (Pi.single i (1 : K) : ι → K)
+    rw [Function.Embedding.coeFn_mk] at this
+    rw [← this]
+    conv_lhs => rw [pi_eq_sum_univ' x]
+    exact (sum_subset (subset_univ _) fun i _ hi => by rw [hxJ i hi, zero_smul]).symm
+  have h0 : ∑ t ∈ T, x (a t) • C.mkQ (Pi.single (a t) (1 : K)) = 0 := by
+    simp_rw [← map_smul, ← map_sum]
+    rw [← hx]
+    simpa using hxC
+  have := linearIndependent_iff'.1 hli T _ h0
+  rw [hx]
+  exact sum_eq_zero fun t ht => by rw [this t ht, zero_smul]
 
 /-- **An information-set complement.** There are `n - k` coordinates `J` with `C + K^J = K^n`. -/
 theorem exists_supported_sup_eq_top (C : LinearCode K ι) :

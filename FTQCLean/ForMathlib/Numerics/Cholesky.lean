@@ -81,13 +81,14 @@ omit [LocallyFiniteOrderBot n] in
 theorem cholesky_unique {C₁ C₂ : Matrix n n ℝ} (h₁ : C₁.IsLowerTriangular)
     (h₂ : C₂.IsLowerTriangular) (p₁ : ∀ i, 0 < C₁ i i) (p₂ : ∀ i, 0 < C₂ i i)
     (h : C₁ * C₁ᵀ = C₂ * C₂ᵀ) : C₁ = C₂ := by
+  have hinv : ∀ (C : Matrix n n ℝ), (∀ i, 0 < C i i) →
+      diagonal (fun i => (C i i)⁻¹) * diagonal (fun i => C i i) = 1 := fun C hC => by
+    rw [diagonal_mul_diagonal, ← diagonal_one]
+    exact congrArg _ (funext fun i => inv_mul_cancel₀ (hC i).ne')
   have key : ∀ (C : Matrix n n ℝ), (∀ i, 0 < C i i) →
       C * diagonal (fun i => (C i i)⁻¹) * (diagonal (fun i => C i i) * Cᵀ) = C * Cᵀ := by
     intro C hC
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (diagonal _), diagonal_mul_diagonal]
-    have : (diagonal fun i => (C i i)⁻¹ * C i i) = 1 := by
-      rw [← diagonal_one]; congr 1; funext i; exact inv_mul_cancel₀ (hC i).ne'
-    rw [this, Matrix.one_mul]
+    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (diagonal _), hinv C hC, Matrix.one_mul]
   have hUL : ∀ (C : Matrix n n ℝ), C.IsLowerTriangular → (∀ i, 0 < C i i) →
       LUUnique.IsUnitLower (C * diagonal (fun i => (C i i)⁻¹)) := fun C hC hp =>
     ⟨lower_mul_diagonal hC _, fun i => by rw [mul_diagonal]; exact mul_inv_cancel₀ (hp i).ne'⟩
@@ -108,12 +109,8 @@ theorem cholesky_unique {C₁ C₂ : Matrix n n ℝ} (h₁ : C₁.IsLowerTriangu
     rw [hUdiag, hUdiag] at this
     nlinarith [p₁ i, p₂ i]
   have hrec : ∀ (C : Matrix n n ℝ), (∀ i, 0 < C i i) →
-      C * diagonal (fun i => (C i i)⁻¹) * diagonal (fun i => C i i) = C := by
-    intro C hC
-    rw [Matrix.mul_assoc, diagonal_mul_diagonal]
-    have : (diagonal fun i => (C i i)⁻¹ * C i i) = 1 := by
-      rw [← diagonal_one]; congr 1; funext i; exact inv_mul_cancel₀ (hC i).ne'
-    rw [this, Matrix.mul_one]
+      C * diagonal (fun i => (C i i)⁻¹) * diagonal (fun i => C i i) = C := fun C hC => by
+    rw [Matrix.mul_assoc, hinv C hC, Matrix.mul_one]
   rw [← hrec C₁ p₁, ← hrec C₂ p₂, hL]
   congr 2
   funext i
