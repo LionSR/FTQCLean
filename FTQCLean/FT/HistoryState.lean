@@ -72,4 +72,61 @@ theorem gammaForm_hom (φ : Hist α →ₐ[ℂ] R) (ω : R →ₗ[ℂ] ℂ) (a' 
 
 end Hom
 
+section Realized
+
+variable {E : Type*} [Fintype E] [DecidableEq E]
+
+/-- The kernel of a realization by operators on `E` with the vector `Ω`. -/
+noncomputable def realKernel (φ : Hist α →ₐ[ℂ] Matrix E E ℂ) (Ω : E → ℂ)
+    (w w' : FreeMonoid α) : ℂ :=
+  star (φ (MonoidAlgebra.of ℂ _ w') *ᵥ Ω) ⬝ᵥ (φ (MonoidAlgebra.of ℂ _ w) *ᵥ Ω)
+
+/-- The vectors of the system and `E` of a family of symbolic operators. -/
+noncomputable def realVec {K N M : Type*} [Fintype M] (φ : Hist α →ₐ[ℂ] Matrix E E ℂ)
+    (Ω : E → ℂ) (A : K → Matrix N M (Hist α)) (v : M → ℂ) : K × E → N → ℂ :=
+  fun q y => ∑ x, v x * (φ (A q.1 y x) *ᵥ Ω) q.2
+
+/-- **A realized kernel gives the state of pairs of vectors** of the system and `E`. -/
+theorem pairHist_realized {K N M : Type*} [Fintype K] [Fintype M]
+    (φ : Hist α →ₐ[ℂ] Matrix E E ℂ) (Ω : E → ℂ) (A A' : K → Matrix N M (Hist α))
+    (v : M → ℂ) :
+    pairHist (realKernel φ Ω) A A' v =
+      ∑ q : K × E, vecMulVec (realVec φ Ω A v q) (star (realVec φ Ω A' v q)) := by
+  have hω : ∀ a' a : Hist α, gammaForm (realKernel φ Ω) a' a =
+      star (φ a' *ᵥ Ω) ⬝ᵥ (φ a *ᵥ Ω) := by
+    intro a' a
+    let ω : Matrix E E ℂ →ₗ[ℂ] ℂ :=
+      { toFun := fun X => star Ω ⬝ᵥ (X *ᵥ Ω)
+        map_add' := fun X Y => by rw [add_mulVec, dotProduct_add]
+        map_smul' := fun c X => by rw [smul_mulVec, dotProduct_smul]; rfl }
+    have h := gammaForm_hom φ ω a' a
+    have e : ∀ X Y : Matrix E E ℂ, ω (star X * Y) = star (X *ᵥ Ω) ⬝ᵥ (Y *ᵥ Ω) := by
+      intro X Y
+      change star Ω ⬝ᵥ ((star X * Y) *ᵥ Ω) = _
+      rw [star_eq_conjTranspose, ← mulVec_mulVec, dotProduct_mulVec, star_mulVec]
+    rw [e] at h
+    rw [h]
+    unfold realKernel
+    congr 1
+    funext w w'
+    rw [e]
+  have key : ∀ (a b : M → E → ℂ), ∑ e, (∑ x, v x * a x e) * star (∑ x', v x' * b x' e) =
+      ∑ x, ∑ x', (v x * star (v x')) * ∑ e, star (b x' e) * a x e := by
+    intro a b
+    simp only [star_sum, star_mul']
+    simp only [Finset.sum_mul_sum]
+    conv_rhs => simp only [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine sum_congr rfl fun x _ => ?_
+    rw [Finset.sum_comm]
+    exact sum_congr rfl fun x' _ => sum_congr rfl fun e _ => by ring
+  rw [pairHist, Fintype.sum_prod_type]
+  refine sum_congr rfl fun k _ => ?_
+  ext y y'
+  simp only [of_apply, hω, Matrix.sum_apply, vecMulVec_apply, realVec, Pi.star_apply]
+  rw [key (fun x e => (φ (A k y x) *ᵥ Ω) e) (fun x e => (φ (A' k y' x) *ᵥ Ω) e)]
+  rfl
+
+end Realized
+
 end HistoryState
