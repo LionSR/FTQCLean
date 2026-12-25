@@ -1400,6 +1400,84 @@ and long times is not new in any case. What seems specific here is that the corr
 percolation process: the parity of a cluster must be estimated from noisy data, with the product of the biases over the
 parts and the comparison of two runs of the decoder. We make no claim of novelty before the paper of Klein has been read.
 
+## Statement 32 (uniform long-range `ZZ` interaction with random Pauli frames, on paper)
+
+Nothing in this section is proved in Lean. The estimate (E) was compared with exact numbers for 12 qubits.
+
+**The noise.** `H = ∑_{a<b} J_{ab} Z_a Z_b` between the data qubits, with fixed and known or unknown signs,
+`|J_{ab}| ≤ λ (1 + d(a,b))^(-α)`. The physical case has all signs equal. The noise of a round is `U = exp(-iH)` in one idle
+period. The terms commute with each other and with the plaquette (`Z`) checks. `Z_a Z_b` anticommutes with the vertex (`X`) checks at the ends of
+the edges `a` and `b`. So only the vertex syndrome is changed, and only `Z` errors occur. Terms `Z_a Z_u` with an ancilla `u` are **not** covered: an ancilla in the
+state `|0⟩` gives a field that is the same in every round (Statement 29).
+
+**Random frames.** In every round a random string `X^η` is applied before the period and undone after it. The bits `η_a` are independent,
+uniform and known. This is the usual Pauli frame randomization. The couplings become `(-1)^(η_a + η_b) J_{ab}`.
+
+**Theorem.** For every `α > 1` there is `λ₀(α) > 0` such that for `λ ≤ λ₀` the machine of Statement 19 keeps the encoded state under this noise, together with
+independent local stochastic noise of small rate in the rest of the circuit. The failure probability after `T` rounds, averaged over the frames, is at most
+`2 (T+1) L² exp(-c L^β)`, `β = 1/(7q)`, where `q ≥ 1` is the smallest integer with `128^(q(2α-2)) > 2`. So `q = 1` for `α > 15/14`.
+
+No randomness of the couplings is needed. For adversarial Hamiltonians `α > 2` is necessary (`power_law_no_memory`).
+
+*Proof.*
+
+1. *Exact distribution.* The average over `η` of `X^η U X^η ρ X^η U† X^η` is a Pauli channel: the error `Z^E` has the probability
+   `P(E) = |c_E|²`, `c_E = 2^(-n) ∑_z exp(-iH(z)) ∏_{a∈E} z_a`, `z ∈ {±1}^n`. This is because the twirl removes all products `c_E c_{E'}` with `E ≠ E'`.
+   So the errors are classical, with correlations. Different rounds are independent.
+2. *Sets.* For a set `S` of qubits, `P(E ⊇ S) = E_z |Δ_S exp(-iH)|²`, where `Δ_S` is the part of a function with all `z_a`, `a ∈ S`. Put
+   `h_a = ∑_{b∉S} J_{ab} z_b`. Expanding the pairs inside `S`:
+
+   `|Δ_S exp(-iH)| ≤ ∑_F ∏_{ab∈F} |sin J_{ab}| ∏_{a∈S, deg_F(a) even} |sin h_a|`,
+
+   over all sets `F` of pairs in `S`. (With an odd degree the factor is a cosine.)
+3. *Moments.* Let `C = |J|²` as a matrix, `C_{aa'} = ∑_b |J_{ab}| |J_{a'b}|`, and `ρ_S = 2 max_{a∈S} ∑_{a'∈S} C_{aa'}`. The moments of signs are at most those
+   of Gaussian variables if all coefficients are positive. So by Wick's formula `E ∏_{a∈A} h_a²` is at most a sum over perfect matchings of
+   two copies of `A`, a hafnian. For a matrix with nonnegative entries `haf² ≤ perm ≤` the product of the row sums. So
+   `E ∏_{a∈A} h_a² ≤ ρ_S^(#A)`.
+4. *The estimate.* Let `κ_S = max_{a∈S} ∑_{b∈S} |J_{ab}|` and `x² = max(ρ_S, κ_S) ≤ 1`. At most `2 #F` points have odd degree, so with
+   the triangle inequality in `L²`
+
+   `P(E ⊇ S)^(1/2) ≤ ∑_F ∏_F |J_{ab}| x^(#S - 2 #F) = x^(#S) ∏_{ab} (1 + |J_{ab}|/x²) ≤ x^(#S) e^(#S/2)`.
+
+   **(E)** `P(E ⊇ S) ≤ (e · max(ρ_S, κ_S))^(#S)`.
+
+   For `α > 2` both sums are bounded for all `S`, and the noise is local stochastic. For `1 < α ≤ 2` they are not: for a ball of radius `r` they grow
+   with `r`. The noise is then probably not local stochastic, because a large magnetization of the ball flips a positive part of it, with
+   a probability of about `exp(-c r^(2α-2)/λ²)`. But (E) is good for sparse sets.
+5. *Trees.* If the machine fails, a point `u` remains after about `log₁₂₈ L` levels of `BoxHierarchy.lean`: at the level `j` it has a partner `v` that also
+   remains, at a distance between `64 · 128^j` and `4032 · 128^j`. Use the partner only at the levels `j = 0, q, 2q, …`. This gives a tree
+   with `2^m` different error points, `m` about `log₁₂₈ L / q`. The points below `u` at the level `j` are within `32 · 128^j`, up to rounding within
+   `31.75 · 128^j`, so two halves have distance at least `128^j / 2`. The number of trees is at most `L² T C_q^(2^m)`.
+6. *Sums for trees.* Points in different rounds are independent. For the points of one round `κ_S ≤ λ ∑_i 2^i (1 + 128^(qi)/2)^(-α) ≤ C λ`. For `1 < α < 2`
+   `C_{aa'} ≤ C_α λ² (1 + d)^(-(2α-2))`, so `ρ_S ≤ C_α λ² ∑_i 2^i 128^(-qi(2α-2))`, which converges by the choice of `q`. So (E)
+   gives `P(E ⊇ S) ≤ (C'_α λ)^(2^m)`. With other noise of rate `p`, independent of this, the bound for a tree is `(p + C'_α λ)^(2^m)`, up to a factor 2 for each point.
+   The sum over the trees is small for small `λ` and `p`, and `2^m` is of order `L^(1/(7q))`. ∎
+
+*Compare with `gaussian_memory`.* The field `h_a` has correlations `r^(-(2α-2))`, as there with `δ = α - 1`. But field and errors are functions of the
+same spins, so the causes are not independent and `prob_badAt_le` cannot be used. The estimate (E) replaces independence, and only for the sparse trees.
+
+**What the stabilizers give without frames.**
+
+* Conjugation by vertex operators gives the signs `η = ` (coboundary of a set of vertices). The average over them is the measurement of the vertex checks, so it gives
+  nothing new. It does not give independent signs: two error sets that differ by a cycle still interfere.
+* `random_sign_memory` cannot be applied, also with independent `η_a`: it needs an independent sign for each *pair*. With
+  signs `η_a η_b` two sets of pairs with the same ends, such as `{ab, cd}` and `{ac, bd}`, interfere. This is why the estimate (E) is needed.
+* *Random plaquette outcomes.* If the code state is prepared by measuring the plaquettes of a product state, their outcomes are random. The state is then
+  `X^κ ψ` with a random `κ` that the outcomes determine up to stabilizers and logical operators. Together with the vertex operators this gives all `η`, except for the four logical classes. So for **one** round
+  of noise with an ideal syndrome measurement, and random plaquette outcomes, the bound holds with a factor 4 and without active frames. For many rounds `κ` stays the
+  same. With an ideal round after every noisy round, the argument of Proposition 1 in Statement 29 gives `2 T √b`, `b` the bound for one round.
+* *All plaquette outcomes `+1` and no frames:* open. Errors that differ by a cycle interfere.
+
+**Limits.** One idle period in each round, commuting `ZZ` terms, no coupling to ancillas and no environment. The frames are applied without errors that depend on them.
+The average is over the frames; for a Pauli channel this is the actual channel if the frames are forgotten. That the memory fails for `α < 1` is not proved.
+Constants are not computed.
+
+**Checks.** Exact distributions for 12 qubits, 60 random configurations with `1 ≤ α ≤ 2.5`: in 5760 sets `S`, those with `x² ≤ 1`, the estimate (E) always held. The largest value of
+`(P(E ⊇ S) / bound)^(1/#S)` was `0.39`. The proof has been written by one session and not read by a second one.
+
+**Literature.** Three searches. Pauli twirling and randomized compiling are standard (for example arXiv:2306.13752, 2303.06846). We found no theorem on long-range `ZZ` crosstalk with
+random frames, and no critical `α`. Citation indexes could not be reached.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
