@@ -682,40 +682,22 @@ theorem threshold_choice {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc
   · intro G nT hG hT
     set δ := cR * β with hδdef
     have hδ0 : 0 ≤ δ := by positivity
+    -- `M` is chosen so that `N M η = ε` bounds both the gates and the slots
+    have hNM : N * M * η = ε := by rw [hηdef]; field_simp
+    have hMη : M * η ≤ 1 := by
+      have := mul_le_mul_of_nonneg_right hN1 (mul_pos hM hη).le
+      linarith
+    have hδη : δ ≤ cR * η := mul_le_mul_of_nonneg_left hβ hcR
     have hδs : δ ≤ 1 / 2800 := by
-      have h1 : δ ≤ cR * η := mul_le_mul_of_nonneg_left hβ hcR
-      have h2 : η ≤ 1 / M := by
-        rw [hηdef, div_le_div_iff₀ (by positivity) hM, one_mul]
-        exact mul_le_mul_of_nonneg_right (hε1.trans hN1) hM.le
-      have h3 : cR * (1 / M) ≤ 1 / 2800 := by
-        rw [mul_one_div, div_le_div_iff₀ hM (by norm_num)]
-        linarith
-      calc δ ≤ cR * η := h1
-        _ ≤ cR * (1 / M) := mul_le_mul_of_nonneg_left h2 hcR
-        _ ≤ 1 / 2800 := h3
-    have hD : 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 1 := by
-      have h0 : 0 ≤ 3 * δ + 4 * δ ^ 3 := by positivity
-      have hsq : δ ^ 2 ≤ 1 / 4 := by
-        have := pow_le_pow_left₀ hδ0 hδs 2
-        norm_num at this ⊢
-        linarith
-      have hD4 : 3 * δ + 4 * δ ^ 3 ≤ 4 * δ := by
-        have e : δ ^ 3 = δ * δ ^ 2 := by ring
-        rw [e]
-        linarith [mul_le_mul_of_nonneg_left hsq hδ0]
-      have : (3 * δ + 4 * δ ^ 3) ^ 2 ≤ (4 / 2800) ^ 2 := by
-        apply pow_le_pow_left₀ h0
-        linarith
-      calc 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 32 * 14865 * (4 / 2800) ^ 2 := by gcongr
-        _ ≤ 1 := by norm_num
+      have := mul_le_mul_of_nonneg_right (show 2800 * cR ≤ M by linarith) hη.le
+      linarith
     have hD4 : 3 * δ + 4 * δ ^ 3 ≤ 4 * δ := by
-      have hsq : δ ^ 2 ≤ 1 / 4 := by
-        have := pow_le_pow_left₀ hδ0 hδs 2
-        norm_num at this ⊢
-        linarith
-      have e : δ ^ 3 = δ * δ ^ 2 := by ring
-      rw [e]
-      linarith [mul_le_mul_of_nonneg_left hsq hδ0]
+      have := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hδ0 hδs 2) hδ0
+      linarith
+    have hD : 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 1 := by
+      have := pow_le_pow_left₀ (by positivity)
+        (hD4.trans (mul_le_mul_of_nonneg_left hδs zero_le_four)) 2
+      linarith
     have hfb : factoryBound 15 3 3 ε₀ δ r ≤
         ε₀ * q ^ ((3 ^ r - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3) := factoryBound_le hε₀.le hδ0 hD r
     have hqJ : q ^ ((3 ^ r - 1) / 2) ≤ q ^ j :=
@@ -725,32 +707,14 @@ theorem threshold_choice {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc
         mul_le_mul_of_nonneg_left (hqJ.trans hqj) hε₀.le
       have h2 : ε₀ * x = ε / (2 * N) := by rw [hxdef]; field_simp
       linarith
-    have hu0 : 0 ≤ ε / (2 * N) + 8 * δ := by positivity
-    have hGβ : (G : ℝ) * β ≤ cG * N * β := mul_le_mul_of_nonneg_right hG hβ0
-    have hTu : (nT : ℝ) * factoryBound 15 3 3 ε₀ δ r ≤ N * (ε / (2 * N) + 8 * δ) := by
-      have hT' : (nT : ℝ) ≤ N := by exact_mod_cast hT
-      have hfb0 : 0 ≤ factoryBound 15 3 3 ε₀ δ r := factoryBound_nonneg hε₀.le hδ0 r
-      calc (nT : ℝ) * factoryBound 15 3 3 ε₀ δ r
-          ≤ nT * (ε / (2 * N) + 8 * δ) := mul_le_mul_of_nonneg_left hslotb (by positivity)
-        _ ≤ N * (ε / (2 * N) + 8 * δ) := mul_le_mul_of_nonneg_right hT' hu0
-    have hfin : cG * N * β + N * (ε / (2 * N) + 8 * δ) ≤ ε := by
-      have e1 : (N : ℝ) * (ε / (2 * N)) = ε / 2 := by field_simp
-      have e2 : (cG + 8 * cR) * N * η ≤ ε / 2 := by
-        rw [hηdef]
-        have : (cG + 8 * cR) * N * (ε / (N * M)) = (cG + 8 * cR) / M * ε := by
-          field_simp
-        rw [this]
-        have : (cG + 8 * cR) / M ≤ 1 / 2 := by
-          rw [div_le_iff₀ hM]
-          linarith
-        calc (cG + 8 * cR) / M * ε ≤ 1 / 2 * ε := mul_le_mul_of_nonneg_right this hε.le
-          _ = ε / 2 := by ring
-      have e3 : (cG + 8 * cR) * N * β ≤ (cG + 8 * cR) * N * η :=
-        mul_le_mul_of_nonneg_left hβ (by positivity)
-      calc cG * N * β + N * (ε / (2 * N) + 8 * δ)
-          = (cG + 8 * cR) * N * β + N * (ε / (2 * N)) := by rw [hδdef]; ring
-        _ ≤ (cG + 8 * cR) * N * η + ε / 2 := by rw [e1]; linarith
-        _ ≤ ε := by linarith
+    have h1 : (G : ℝ) * β ≤ cG * N * η :=
+      mul_le_mul hG hβ hβ0 (by positivity)
+    have h2 : (nT : ℝ) * factoryBound 15 3 3 ε₀ δ r ≤ N * (ε / (2 * N) + 8 * (cR * η)) :=
+      mul_le_mul (by exact_mod_cast hT) (hslotb.trans (by linarith))
+        (factoryBound_nonneg hε₀.le hδ0 r) hNpos.le
+    have h3 : N * (ε / (2 * N) + 8 * (cR * η)) = ε / 2 + 8 * cR * (N * η) := by field_simp
+    have h4 : 2 * (cG + 8 * cR) * (N * η) ≤ M * (N * η) :=
+      mul_le_mul_of_nonneg_right (by linarith) (by positivity)
     linarith
 
 open scoped Classical in
