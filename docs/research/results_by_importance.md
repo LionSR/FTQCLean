@@ -1019,10 +1019,13 @@ and none of this has been refereed.
   the two frontier anyons of an island. On paper (`lake_nl.md` §5) the erosion lateness is at most
   `W/(v−1) + c₁ S_max/(v−1)` with `S_max = O(W + c₁W/v)`, where `c₁` is how far a stale outer
   reading travelled before the restart; the multi-scale argument tolerates lateness `O(W^a)` with
-  `a < 2` (in fact `O(W log W)` suffices and `O(W²/v)` does not), so `c₁ = O(W^b)` with
-  `b < 1/2`, or chains of bounded length, would close the gate. Open. The sharper "no late X-event
-  has a late partner" is false (hill-climbed counterexamples at `v = 3, 4`, lateness ratio up to
-  `2.2`); numerically chains stay at most 3 links and lateness `O(W/(v−1))`. Nothing is
+  `a < 2`, and a term `λτ` is absorbed when the hierarchy ratio exceeds `1 + λ`. On paper
+  (`lake_window_proof.md` §15–21, refereed once): chain links shrink geometrically (Lemma LS), the
+  interleaving lag is non-increasing, and time spent on one pre-restart world-line is `O(τ)`; this
+  gives the erosion bound whenever the number of world-line switches along a chain is bounded. That
+  switch bound (or, equivalently for the argument, a bounded sustained lag) is the one open step;
+  numerically no sustained multi-lock exists. Simpler routes were refuted on the way: "no late
+  X-event has a late partner" and "chain length bounded" are false. Nothing is
   proved in Lean for this route. At finite speed `v` (Lake's Definition 3.1 exactly,
   namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
   `W + T + 1` evolves as if alone for `T + 1` steps, provided every anyon of the isolated run
