@@ -81,7 +81,13 @@ and none of this has been refereed.
    hypothesis; `VerifiedCat.octagon_cultivation_path` uses path parities (the source's Lemma 23
    with Theorem 4, in this model). A grid layout with nearest-neighbour gates is not reached: a
    one-ancilla parity on the square grid joins sites of the same chessboard colour, so these rounds
-   are not connected on a cat grown by neighbouring CNOTs (`sameColor_of_commonNeighbour`). This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
+   are not connected on a cat grown by neighbouring CNOTs (`sameColor_of_commonNeighbour`).
+   `VerifiedCat.nnCheck_distance`, `VerifiedCat.octagon_nnCheck`: the check of the logical
+   operator laid out with nearest-neighbour gates only on the square grid (data in a row, cat
+   qubits of one colour beside them, bridge cat qubits of the other colour, parity ancillas between
+   them), with `d` rounds, keeps distance `d` for any stabilizer code, so for the octagon codes at
+   every distance; as mathematics this is Shor-style repeated verification (the source's
+   Corollary 37); the face checks, and so a whole cultivation round, are not yet on the grid. This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
    member) and its distance is regarded as known; no written proof of the lower bound at every
    distance was found in a short search. `FaultCriterion.one_code_decides`: Theorem 1 of
    arXiv:2611.24852 (whether a fault in a postselected Clifford circuit with diagonal one-qubit
