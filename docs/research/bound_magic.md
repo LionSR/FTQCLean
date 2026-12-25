@@ -106,3 +106,21 @@ vertex–facet pairs.
   larger octahedron norm `∑|r_a|` than the input (1.1085); the largest pair sum found (0.9546,
   `n = 4`) is attained near a stabilizer vertex, inside the octahedron. Random circuits rarely
   hit good codes, so this says little about structured protocols.
+
+## Face (T) direction: codes with transversal order-3 Clifford
+
+Literature (abstracts and parts of the text read): Rall, arXiv:1702.06990, searched all
+[[5,1]] and some [[7,1]] codes with transversal `R` ("M3-codes"): none beats the five-qubit
+code. Kalra and Prakash, arXiv:2501.10163 (v4), exhaustive search over all [[n,1]] M3-codes
+with `n < 20`: none beats `(7 - √21)/14 ≈ 0.1727`; they list hypothetical weight enumerators
+for `23 ≤ n ≤ 35` whose codes, if they exist, would do better (existence open). The paper
+by Koutsioumpas et al. found (arXiv:2210.14066) is about the smallest code with transversal
+`T`, not about thresholds.
+
+Own check (numerical, subsumed by Kalra–Prakash for `n < 20`): random GF(4)-linear Hermitian
+self-orthogonal codes (exactly the stabilizer codes invariant under `R^{⊗n}`), `n = 3, 5, 7, 9`
+(3000, 3000, 3000, 1500 samples; 1, 2, 3, 5 distinct output profiles), every syndrome
+postselected, any decoding Clifford (face norm `∑|r_a|` of the output). Output computed from the
+signed stabilizer sums by a Walsh–Hadamard transform over syndromes; calibrated on the
+five-qubit code. No code and syndrome improves a face state with `ε ≥ 0.175`. Nothing to
+certify in Lean.
