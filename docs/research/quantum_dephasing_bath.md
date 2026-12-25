@@ -460,9 +460,17 @@ The chain is in Lean, without `sorry`, and its axioms are `propext`, `Classical.
   - Forced slots may carry any noise. Elsewhere only the rate `q` is used.
   - The commutator is represented by coherent terms in the noise periods.
   - The field statistics are assumed.
-- Not proved:
-  - The trace distance of the field-averaged state. The theorem bounds the mean of a function that
-    dominates the trace distance for every realization.
-  - The choice of `K` as a function of `L` (the bound `exp(-c L^κ)`, `κ = log₂ β / 7`).
-  - The construction of a `ForcedPeriodNoise` from kicks and a period Hamiltonian, round by round.
+- Added afterwards:
+  - `KickMemoryMean.field_kick_memory_mean`: the field-averaged state, via
+    `Matrix.traceDistance_integral_le` (convexity for a mean over a probability measure). It
+    assumes the entries of the state are measurable in the field.
+  - `KickMemoryScale.field_kick_memory_scaled`: `K` chosen from `L`. The bound is
+    `(#locations + 18 (T+1) L²) exp(-(A/(2β^19)) (L/(5000·128^20))^κ)`, `κ = log₁₂₈ β`.
+  - `KickPeriods.KickRound.exists_forcedPeriodNoise` and
+    `KickMemoryHamiltonian.field_kick_memory_hamiltonian`: the noise is built from Hamiltonians,
+    with the forced terms of a period acting first.
+    - The two slots of an edge in the last period act on the same qubit, so their operators need
+      not commute.
+    - The two orders agree up to phases on the Pauli basis, and `ForcedAmplitudes.congr_fun` uses
+      only that.
 - Constants: `A` is of order `exp(4 · 128^60)`. Only the existence of a threshold is asserted.

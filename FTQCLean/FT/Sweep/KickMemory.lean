@@ -50,8 +50,8 @@ model needs `η` below the rate `q`.
 * The choice of the scale `K` as a function of `L`, which gives a bound `exp(-c L^κ)` with
   `κ = log₁₂₈ β`, is in `KickMemoryScale.lean` (`field_kick_memory_scaled`).
 * The construction of a `ForcedPeriodNoise` from the kicks and a period Hamiltonian, round by
-  round: `forcedAmplitudes_of_periods` gives the amplitudes of one period, but they are not put
-  into the structure here.
+  round, is in `KickPeriods.lean` (`KickRound.exists_forcedPeriodNoise`), and the memory for such
+  noise in `KickMemoryHamiltonian.lean` (`field_kick_memory_hamiltonian`).
 -/
 
 open Finset Matrix MeasureTheory SignedNoise SignedNoise.Declared
