@@ -22,6 +22,16 @@ The split linear program with the extra constraints is infeasible at every lengt
 (`SplitProj50.lean` to `SplitProj71.lean`); below 50, `fifty_le_card` applies. It is feasible
 at length 77, so the method gives nothing more. Whether the bound is tight is not known; no code
 was searched for here.
+
+**Limits of the linear program (numerical, exact arithmetic).** With every split MacWilliams
+identity (not only the low-degree ones used in the certificates), an exact rational simplex
+(GLPK, `--exact`) finds the program feasible at length 77 (lightest logical weight 21,
+`|D| = 2^13, …, 2^22`), so 77 is the limit of this program; without the condition on Z
+stabilizers of weight 1 or 2 it is feasible at length 50, so `fifty_le_card` is its limit too. The
+smallest known code has 95 qubits (Sullivan, arXiv:2307.14425; Jain and Albert, arXiv:2408.12752,
+Table II); the gap 77..95 is open. Floating-point solvers report infeasibility far beyond 77 with
+all identities, but also at 95, where the `[[95, 1, 7]]` code meets every constraint
+(`DoublingExact.seventySeven_le_and_ninetyFive`), so those reports are numerical artifacts.
 -/
 
 open Finset

@@ -193,24 +193,131 @@ bridge. Validity and locality of a template are finite statements, checked by `d
   generators and `M`, need no fault to measure, act on the data only, have `d` rounds of parities,
   and leave the bridges alone. `VerifiedCat.pattern_cultivation_nn_noisy` is an instance in
   substance.
-* `VerifiedCat.octPos`: the octagon code drawn as the `4.8.8` lattice scaled by `8`; octagon
-  `(a, b)` centred at `(8 a, 8 b)` with its qubits at `(±1, ±4)`, `(±4, ±1)`; square of cell `(x, y)`
-  centred at `(8 x + 4, 8 y + 4)` with its qubits at `(±3, 0)`, `(0, ±3)`; base qubits at
-  `(8 i + 4, -1)`. `VerifiedCat.faceFits`: the qubits of every face, boundary faces included, are
-  at offsets of its template.
-* `VerifiedCat.octTmpl` (`28` cat qubits on a ring with `8` teeth and `4` corners, `11` parities
-  a round) and `VerifiedCat.sqTmpl` (`13` cat qubits, `7` parities). A missing qubit of a
-  boundary octagon leaves its tooth as a bridge, so one template serves all octagons.
-* `VerifiedCat.octagon_plane_cultivation`: for every `k` and `R ≥ 2 k + 1`, every two-qubit gate
-  of every face check acts on neighbours, every qubit of a face check lies within `4` of the face
-  centre, and at least `2 k + 1` rounds from any input with fewer than `2 k + 1` faults leave a
-  multiple of the magic state. `VerifiedCat.faceCheck_sites`: the qubits of a face check are at
-  distinct points, away from all data qubits outside the face.
+* `VerifiedCat.octPos`: the octagon code drawn as the `4.8.8` lattice scaled by `8`, with every
+  data qubit on a row `4 j` at an odd abscissa: octagon `(a, b)` centred at `(8 a, 8 b)` with its
+  qubits at `(±1, ±4)`, `(±3, 0)`, `(±5, 0)`; square of cell `(x, y)` centred at `(8 x + 4, 8 y + 4)`
+  with its qubits at `(±3, 0)`, `(-1, -4)`, `(1, 4)`; base qubit `i` at `(8 i + 5, 0)`.
+  `VerifiedCat.faceFits`: the qubits of every face, boundary faces included, are at offsets of
+  its template.
+* `VerifiedCat.octTmpl` (`37` cat qubits, `16` parities a round) and `VerifiedCat.sqTmpl` (`14`
+  cat qubits, `7` parities), found by a small search and checked by `decide`. A missing qubit of
+  a boundary octagon leaves its tooth as a bridge, so one template serves all octagons.
+* `VerifiedCat.combTmpl` (`OctagonComb.lean`): the check of `M` as one comb a data row (cat qubits
+  on the row `4 j + 1` above the data, bridges on the row `4 j + 2`, ancillas between the cat
+  qubits), the combs joined alternately on the left and on the right by a connector of `6`
+  bridges and `3` parities. Valid and local for every `k`, by arithmetic.
+* `VerifiedCat.octagon_local_cultivation`: for every `k` and `R ≥ 2 k + 1`, every two-qubit gate
+  of every check, the check of `M` included, acts on neighbours of the square grid; every qubit of
+  a face check lies within `6` of the face centre; the data qubits stay at `octPos`; and at least
+  `2 k + 1` rounds from any input with fewer than `2 k + 1` faults leave a multiple of the magic
+  state. `VerifiedCat.faceCheck_sites`, `VerifiedCat.combCheck_sites`: the qubits of each check
+  are at distinct points, none on a data qubit it does not couple to.
 
-Limits. The check of `M` is the one non-local part: its cat qubits sit next to the data, so its
-coupling gates are local, but its cat grows and its parities run between cat qubits of data qubits
-numbered consecutively, which can be far apart. Every check has `2 k + 1` rounds of parities. Not
-new as mathematics; the content is the checked layout.
+Limits. The comb has `O(k²)` qubits and grows in time linear in its size; every check has
+`2 k + 1` rounds of parities; positions are claimed per check, the ancillas and cat qubits of
+different checks reusing points in time; faces are checked one after the other. Not new as
+mathematics; the content is a checked local layout of the whole round.
+
+## Constant rounds for the face checks
+
+`FTQCLean/FT/VerifiedCat/OctagonFew.lean`. `VerifiedCat.rounds_reach_few`: a check with `R` rounds
+that touches at most `R` data qubits needs no more: with fewer faults than rounds one round is
+fault-free, and with at least `R` faults it is charged with the data qubits it touches.
+`VerifiedCat.octagon_local_cultivation_few`: `8` rounds in each face check and `2 k + 1` in the
+check of `M` keep the fault distance `2 k + 1` at every `k`, with the local layout.
+
+Already in the library: one round per check suffices when the parities join all pairs of qubits of a
+common generator (`VerifiedCat.colorCode_check`, `VerifiedCat.octagon_cultivation`, with
+`VerifiedCat.Check.VerifiedFor`), at every distance; those parities are not nearest-neighbour. The
+`2 k + 1` repetitions of the round there are for an unencoded input only.
+
+The obstruction for the local check of `M` (`FTQCLean/FT/VerifiedCat/CutFault.lean`,
+`OctagonCut.lean`). `VerifiedCat.Check.tree_cut_state`, `Check.tree_cut_run`: for any check whose
+cat grows along a tree, a flip after one CNOT gate of the growth and a flip before each measurement
+of a parity that crosses the cut are `1 + |X|` faults after which the data are left in a multiple of
+`E₀ v + E₁ v`, `E₀` and `E₁` applying `U X U†` on the two sides of the cut. `VerifiedCat.comb_cut`:
+for the comb, `k ≥ 1`, exactly one parity a round crosses the cut at the first connector, so `R + 1`
+faults leave `E₀ (v + M v)`, with `E₀` on the data off the row `0` (`VerifiedCat.mem_cutSet`).
+This error is not harmful by itself (`FTQCLean/FT/VerifiedCat/OctagonCutDetect.lean`,
+`VerifiedCat.comb_cut_detected`): the square `(1, 0)` has one qubit on the row `0` and three off
+it, and `U X U†` anticommutes with `Z` because `U` is diagonal, so both `E₀` and `E₁` anticommute
+with the `Z` check of that square. On a state in the `+1` eigenspace of that check every slice of
+the final state is in the `−1` eigenspace: the projection onto the code is `0`, for every `k ≥ 1`,
+and the next `Z` check of the square detects it with certainty. So `comb_cut` bounds the check of
+`M` alone; the fault distance of a whole round with constant `R` stays open (faults that also hide
+the flipped `Z` check are not counted). For any planar layout of one cat with bounded degree, a
+region of `~d` qubits has a boundary of `O(√d)` parities, which suggests `R = Ω(√d)` for a single
+cat; not proved.
+
+A cat with parities on all edges of a grid does not escape this in the sense of the charges, and
+the bound `min(d, h R + 1)` with `h` the least boundary of a growth subtree is false (numerical, not
+formalized). For a spine along the bottom row and teeth up the columns of an `H × W` grid (one cat
+qubit per data qubit, `H W ≥ 4k² + 2k + 1`), subtrees of data weight `≥ d` have boundary `H ~ d`,
+but a rectangle of `≥ d` cat qubits is made by growth faults on the tree edges it cuts and hidden by
+masking the grid edges it cuts in every round: `t + R g` faults, with `(t + R g, d)` equal to
+`(12, 17)`, `(17, 33)`, `(23, 65)`, `(33, 129)` for `R = 1` and `(56, 129)` for `R = 2`, that is
+`O(R √d)`.
+
+None of these cut errors is harmful alone (`FTQCLean/FT/VerifiedCat/CutHarmless.lean`,
+`VerifiedCat.cut_harmless`): for every set `P`, the projection onto the code of `E_P ψ`,
+`E_P = ∏_{q ∈ P} U X U†`, is a multiple of `ψ`, because `E_P` commutes with `M`, `M` is hermitian
+and preserves the code, and its `+1` eigenvectors in the code form a line
+(`VerifiedCat.proj_comm_line`, general). In the circuit model, `VerifiedCat.tree_cut_harmless`: for
+every check of `M` grown along a tree, every cut and its masks (`VerifiedCat.Check.tree_cut_state`)
+leave, for every outcome, a state whose projection onto the code with the bridges in `|0⟩` is a
+multiple of `ψ`. A harmful attack has to combine a cut with errors that do not commute with `M`.
+Numerically (exact state vectors, not formalized), for `k = 2` (`d = 5`) and the cuts of a
+serpentine order of the data inside the row `0`, between rows, and inside the row `4`, no operator
+on at most `3` further qubits makes the cut harmful, so such attacks cost at least `1 + R + 4 > d`;
+for `k = 1` one further qubit can suffice, which costs `1 + R + 1 ≥ d`. The least weight that
+corrects the syndrome of the comb cut is `d − 2` for `k ≤ 8` (integer programming).
+
+`VerifiedCat.cut_data_harmless`: a cut `P` with any operators on a set `W` of data qubits before
+and after the coupling is harmless if `|W ∪ P| < d` or `|W ∪ Pᶜ| < d` (because `E_P ψ = E_{Pᶜ} ψ`
+and `E_P O E_P` stays on the support of `O`). A cut is worth the smaller of its two sides only.
+
+The least number of faults for a harmful run of one check of `M` on the path comb, followed by the
+ideal projection onto the code, in an effective model (numerical, exact state vectors, not
+formalized). Model: one cut at a point of the serpentine order of the data (`1` growth fault and `R`
+masks), a flip of the sign of the cat (`1` fault), and errors on data qubits before or after the
+coupling (`1` fault each; a fault of a face check is counted as such an error). Two cuts cost
+`2 + 2R` and are harmless alone. For `k = 1` (`d = 3`) a cut and one data error can be harmful:
+`R + 2 ≥ d` faults. For `k = 2` (`d = 5`) no cut with `1` further fault (`R = 2`: `4` faults) and
+no cut with `2` further faults (`R = 1`: `4` faults), over all `20` cuts, is harmful. So in this
+model the minimum is `d` for `k = 1, 2` and `R = 1, 2, 3`. The cuts are those of the growth tree
+of `VerifiedCat.combTmpl` (a spine of bridges in each comb with the cat qubits as leaves, the combs
+joined by connectors): suffixes of the order row `0` left to right, then the rows `4 j` left to
+right for odd `j` and right to left for even `j`; a cut at a single leaf is one data error. Not
+covered: faults inside the rounds other than masks (flips of cat qubits between rounds), and
+`k ≥ 3`. No bound on such
+combinations is proved, and the charges of `VerifiedCat.rounds_reach_few` do not see the commutation, so constant `R` for the check of `M` in
+the plane remains open.
+
+## The probability of acceptance
+
+`FTQCLean/FT/VerifiedCat/Acceptance.lean`, `AcceptRound.lean`. The readout of a check in the
+circuit model projects the cat qubits on one string of `X` outcomes; a run gets one string with the
+probability of its branch and accepts if the product of the outcomes is `+1`.
+
+* `VerifiedCat.tree_outcome`: without faults, the probability of the string `s` is
+  `2^{-(|C| + 1)} ‖v + ε_s M v‖²`. `VerifiedCat.card_accSigns`: `2^{|C| - 1}` strings are accepted.
+  `VerifiedCat.tree_accept`: the probability of acceptance is `‖(v + M v)/2‖²`, which is `‖v‖²` for
+  `M v = v`. `VerifiedCat.gCheck_accept` for template checks.
+* `VerifiedCat.accProb`: the probability that a sequence of checks, each a finite family of
+  branches, accepts. `VerifiedCat.accProb_line`: checks that keep a state on its line and accept it
+  with certainty do so together. `VerifiedCat.accProb_mono`: if a noisy check's branches contain
+  those without faults scaled by `√c`, the probability of acceptance is at least `∏ c` times.
+* `VerifiedCat.octagon_round_accept`: any number of rounds without faults accept the magic state of
+  the octagon code with certainty; noisy checks as above at least `∏ c_i`.
+* `VerifiedCat.gCheck_length`: a template check has `2 N + 4 R P + 3 |T|` locations. With
+  independent faults of rate `p` per location, the branch without fault gives `c = (1 - p)^L`, so
+  the acceptance probability is at least `(1 - p)^{L_total}`, with `L_total = O(k² R)` a round and
+  `R = 2 k + 1`, i.e. `(1 - p)^{O(k³)}` a round, `(1 - p)^{O(k⁴)}` for `2 k + 1` rounds.
+
+Not proved: that a given Kraus noise model of rate `p` yields families with `Dom ((1 - p)^L)` (this
+is the definition of the fault-free branch, not formalized as a channel); any bound better than the
+fault-free branch. The bound `(1 - p)^L` is standard and weak; the formal content is that the
+fault-free round accepts with certainty, summed over the accepted readout strings.
 
 ## Without verification
 
@@ -243,12 +350,36 @@ the last layer has noise. No matching protocol and no crossover with distillatio
 * No statement of a bounded number of verifications at every distance was found in a search of
   arXiv on 24 December 2026. This is not a proof of novelty.
 
+## The planar check of `M`: proved and open
+
+Proved (Lean, no axiom beyond the standard three):
+
+* `VerifiedCat.octagon_local_cultivation`, `VerifiedCat.octagon_local_cultivation_few`: every gate
+  between neighbours of the square grid, fault distance `2 k + 1` with `8` rounds in each face
+  check and `2 k + 1` rounds in the check of `M`.
+* `VerifiedCat.octagon_round_accept`: acceptance with certainty without faults, at least `∏ c_i`
+  with noise.
+* `VerifiedCat.comb_cut`: in the charge sense, the comb check of `M` alone has fault distance at
+  most `R + 1`.
+* `VerifiedCat.comb_cut_detected`: that error flips the `Z` check of the square `(1, 0)`.
+* `VerifiedCat.cut_harmless`, `VerifiedCat.tree_cut_harmless`: every cut of a check of `M` grown
+  along a tree, with its masks, is harmless alone, at the level of the projection onto the code.
+* `VerifiedCat.cut_data_harmless`: a cut `P` with operators on `W` is harmless if `|W ∪ P| < d` or
+  `|W ∪ Pᶜ| < d`.
+
+Numerical only (`docs/research/cultivation-scripts/`): in an effective model of one check of `M` on
+the path comb, the least number of faults for a harmful run is `d` for `k = 1, 2` and
+`R = 1, 2, 3`; a cat on a grid does not escape the charge-sense bound (`O(R √d)`).
+
+Open: whether the path comb, or any planar check of `M`, keeps fault distance `2 k + 1` with a
+number of rounds independent of `k`. A proof needs charges of the form "few data qubits times
+factors of `M`" and a bound on the cost of undoing the syndrome of a cut.
+
 ## Not proved
 
 * Fewer than `d` rounds on the final code after a gradual growth.
 * The ladder and path circuits of Proposition 12 use fewer parities; they are not decided at `d > 9`.
-* No layout on a square grid. The parities are between qubits of a common generator, so they are
-  local when the code is.
+* With constant rounds in the check of `M`, the planar layout (see the previous section).
 * With two or more logical qubits the argument fails: two separate blocks have a piece each.
 
 ## Theorem 1 of arXiv:2611.24852

@@ -600,7 +600,7 @@ section Octagon
 open OctagonCode
 
 /-- A shortcut for the equality of qubits, which keeps the search for instances short. -/
-local instance (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
+local instance instDecEqQubitNNCheck (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
 
 theorem card_qubit_pos (k : ℕ) : 0 < Fintype.card (Qubit k) :=
   Fintype.card_pos_iff.2 ⟨.inl 0⟩

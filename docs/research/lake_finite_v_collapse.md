@@ -105,7 +105,74 @@ following.
 Numerically this never bites at `v ≥ 20`: at `l = 5`, `v = 20, 30` no leak lands on a deciding
 side.
 
-**Induction.** Phase `k` at finite `v` is described by `ε_k`-perturbed runs: the same combinatorial
+**Bound on the far reading of a receding anyon** (from the matching-growth session). Suppose `y`
+is right of `x`, recedes at step `s` (`MoveRF`), and its slice is read by `x` at step `t` through
+block `q` (`LakeFin.Mm_continue`). By the move rule, `y`'s far reading `mm_y` is nonzero and
+`mm_y < mp_y` unless `mp_y = 0`. The leaked value is `L = (q+1) v + mm_y`.
+- If `x` did not move away from `y` during `y`'s look-back, `mp_y ≤ (Y s − X s) + j`
+  (`Mp_pos_le_of_track`), so `L < (q+1) v + (Y s − X s) + j ≤ 2 (q+1) v + 1 + j`. A bounce at most
+  doubles the distance term.
+- If `mp_y = 0`, nothing bounds `L` this way; that case needs `x`'s own far reading.
+
+**Numerics on leaks that land on the deciding side** (pattern alone). For `n = 6`, near-side
+leaks occurred 16 times at `l = 5, v = 6`, causing 16 single-step reversals, and 8 times at
+`l = 5, v = 10`, with no reversal. There were none at `l = 5` with `v ∈ {8, 12, 16, 20, 25, 30, 40}`,
+none at `l = 6` with `v ∈ {12, 30}`, and 8 at `l = 6, v = 20`. They are rare and not monotone in
+`v`, so a proof must handle them. For `n = 8` they are much more frequent: 96 at `l = 4, v = 10`
+and 672 at `l = 5, v = 10`. A larger `n` gives a larger margin `s_k / g_k = n − 3`, but more
+leaks.
+
+**Why the turn is marginal.** Groups are mirror-symmetric, so the two facing ends see their ghosts
+clear at the same rate. A leak read by `x` at `t` carries about `D` plus `y`'s far reading at
+`t − D/v`, which by symmetry is about `x`'s own far reading at `t − D/v`. While ghosts clear, far
+readings grow by about `v` per step, so the two sides of the comparison differ by about `D − D`:
+leaked values are borderline exactly during the turn. A proof needs either the resonance
+arithmetic (`LakeFin.Leak` on the matching-growth branch) applied to approach-mode ping-pong, or a
+variant pattern where the two facing ends turn at clearly different times. For example, the left
+block could clear its ghosts faster than the right one, so that the end that turns first reads only
+small leaks.
+
+**Geometry at a merge, `n = 6`** (`v = ∞`, phase `k − 1` → `k`, `N = 6^{k−1}`):
+`s ≈ 0.75 N`, `g ≈ 0.25 N`, `G ≈ 1.25 N`. At the merge time `t_d` the facing pair `x` (right end of
+group `A`) and `y` (left end of group `B`) are at distance `D ≈ G + g ≈ 1.5 N = g_k`. The ghosts on
+`x`'s far side form a ladder: the annihilation points of `A`'s inner pairs at distances
+`P_i ≈ i s + (i − 1) g ≈ (i − 1/4) N`, for `i = 1, …, 4`. `A`'s left end is at `s_k ≈ 4.75 N`. The
+ladder on `y`'s side is the mirror.
+- Ghost `P_i` is visible to `x` while `t − t_d < P_i / v`. Both ends recede towards `P_1` while it is
+  visible, since `0.75 N < D`. They turn at about `t_d + 0.75 N / v`, when `P_2 ≈ 1.75 N > D`
+  becomes the far reading. By the mirror symmetry of the groups, they turn at about the same time.
+- With `LakeFin.Turn.merge_turn` one needs `K > D + Q + F` and a clear far side up to `K`, where `F`
+  bounds the far reading at every receding step. A purely value-based bound fails here. A leak adds
+  about `D ≈ 1.5 N`, more than the ladder spacing `N`, so a ping-pong of leaks could climb the
+  ladder: a receding step with far reading at rung `i` allows a leak that exceeds rung `i + 1`.
+  What stops it must be the resonance arithmetic (`LakeFin.Leak`, `LakeFin.Turn.not_dvd_both`), not
+  the margins. Numerically nothing like this happens for `v ≥ 11`: no landed leak changes a decision
+  at `l = 5, 6`.
+
+**Top-level induction (plan, revised).**
+1. *Certified steps are exact.* At a step where every anyon's decision is certified, the finite-`v`
+   step equals the `v = ∞` step: the near track is approaching and the far ray is clear by the margin
+   (`LakeFin.Turn.moveRF_of_margin`, `LakeFin.moveRF_of_linear`, `LakeFin.linear_iter`). So between
+   transitions no error accumulates. In particular, blocks of the same level whose decisions are all
+   certified evolve as exact translates of each other. Their environments differ only in far readings
+   that never decide.
+2. *Errors come only from transitions.* At each merge of level `k`, the two turning ends (a) recede
+   towards their first ghost while it is visible, which is about `P₁ / v ≈ 0.75 · 6^{k−1} / v` steps
+   and is a legitimate `v = ∞` move at the retarded positions; and (b) make at most
+   `m = 1 + log_{(v+1)/2}(D / v)` further wrong steps through leak chains. The chain recursion
+   `u_{k+1}(v+1) = u_k (v−1)` is matching-growth's argument; the lock `u = 0` needs `D = v + 1` and is
+   excluded because `D ≈ 1.5 · 6^{k−1} ≫ v`. Each wrong step costs 2 sites of gap, i.e. 1 step of
+   delay.
+3. *Delay accounting.* The transient (a) shifts both turning ends outward by `O(6^{k−1}/v)` and
+   delays the level-`k` merge by the same amount. (b) adds `O(k)`. Summed over levels, the final pair
+   is within `w_l = O(6^l / v) + O(l²)` of `{a_l, 6^l − c_l}`. That is `≤ ε 6^l` for `v ≥ v₀`, all
+   large `l`, and an explicit finite list of small `l`.
+4. *Asynchrony.* Different facing pairs may run different chain lengths, so blocks of the same level
+   stop being exact translates after a transition. The invariant therefore carries per-anyon offsets
+   bounded by the accumulated delay, and every certificate is checked with these offsets. The margins
+   (`s/g → 3`, `G/s → 5/3`) absorb offsets that are `≤ ε 6^k`.
+
+**Induction (original plan).** Phase `k` at finite `v` is described by `ε_k`-perturbed runs: the same combinatorial
 structure, ends displaced by at most `w_k`, and a per-group delay of at most `δ_k`. Each phase adds
 `O(n^k / v)` to both. So `w_k ≤ Σ_{j<k} c n^j / v ≤ c' n^k / v`, which is `≤ ε n^k` for
 `v ≥ c'/ε`. With `ε` small enough, the margins in item 1 keep every decision as at `v = ∞`
@@ -124,3 +191,82 @@ a separate step (see `LakeFin.ErosionV`, `FiniteVDecoupleMin` and `docs/research
   separated anyons.
 - Collapse lemma: not proved. Next steps: one clean phase (all ends move as at `v = ∞` while the
   near neighbours approach), then the transitions with leaks.
+
+## State (paused)
+
+**Decision.** Paused for Lean on the coordinator's decision. The open question is kept on paper for a
+bounded time.
+
+**Proved in Lean** (standard axioms only):
+- `FTQCLean/FT/Lake/FiniteVRetard.lean` (this branch):
+  - retarded distance to an approaching track: `Mp/Mm_pos_le_of_track`, with bound
+    `min ((j+1) v) (distance + j)`;
+  - clear back-cones and clear rays: `Mp/Mm_eq_zero_or_lt(_of_ray)`;
+  - ray continuation and leaks: `msgP/msgM_continue`, `Mp/Mm_continue`;
+  - separated anyons move independently: `mem_An_succ_iff_of_sep`, `An_succ_eq_image`;
+  - clean decisions in a linear history: `moveRF/LF_of_linear`;
+  - clean evolution of a certified configuration: `LinCert`, `linear_step`, `linear_iter`.
+- `FiniteVLeak.lean` and `FiniteVTurn.lean` (matching-growth):
+  - the exact leak condition, its uniqueness and spacing;
+  - decisions from a margin with general tracks: `moveRF/LF_of_margin`;
+  - bounded leaks: `moveRF/LF_of_leak_bound`;
+  - the quiet-window turn `approach` and the merge step `merge_turn`;
+  - the chain-length bound `chain_length_le`.
+
+**Not proved: the collapse lemma.** The missing lemma is a count of wrong steps at a merge.
+- A wrong step costs `O(1)` (one step of delay), so what matters is how many wrong steps a merge of
+  level `k` produces.
+- A chain of leak-caused recessions has at most `m ≤ 1 + log_{(v+1)/2}(D/v)` links, from the
+  recursion `u_{k+1}(v+1) = u_k (v−1)` with integrality. That grows like `k / log v`.
+- The leaked seeds per end obey `S ≤ 1 + 2 W / (v+1)`: the congruence of the leak equation under
+  unit-speed recession is broken by each wrong step and restored only after `(v+1)/2` of them.
+- Together with `W ≤ S·m`, this closes only if `m < (v+1)/2`, i.e. for `v ≳ k / log v`. That gives
+  the lemma for `v` growing slowly with `l`, not for a fixed `v₀`, and it does not refute the
+  conjecture at fixed speed.
+- Needed instead: either **`O(1)` leaked seeds per end** (then `W = O(k)` per merge and `O(l²)` in
+  total), or a **chain bound independent of `k`**.
+
+**Why patterns without turning fail.** An end recedes before the turn because its outer gap exceeds
+its current span. Sparsity requires empty stretches longer than the initial spans, so the outer ends
+of every block must contract before its merges (matching-growth's `v = ∞` count of gap recessions
+grows geometrically with the level for every gap ratio `c` tried). Patterns in which every gap is
+shorter than the adjacent spans never turn, but they have weight `Θ(r)`. Dust placed in the gaps
+costs linear weight, and ties are fragile at finite `v`.
+
+**A candidate that avoids the count** (not checked). In the family `S(O) = O^{n−1} 0^{c|O|}`:
+- *Claim:* first-generation leaks cannot cause a wrong step after the transient if
+  `D + 3Q < |O_{k−1}|`, where `D` is the gap at the merge and `|O_{k−1}|` is the spacing of the
+  ghost ladder.
+- *Why:* a receding emitter's far reading is at most its first ghost plus `Q`, while the receiver's
+  far reading after its first ghost vanishes is at least the second rung.
+- *Consequence:* a time induction then excludes every wrong step after the transient, so there are
+  no chains, and a fixed `v₀` would follow.
+- *Values:* Lake's `c = 1` violates the condition (`D ≈ 1.5 |O|`). `c ≈ 0.5` satisfies it with margin
+  `≈ 0.25 |O|` for `v ≳ 12`, and keeps slow decoding (growth exponent `≈ 1.058` per level at `n = 6`).
+- *Unchecked:* both the claim and a numerical test for late wrong moves.
+
+**Numerics at `v ≥ 11`** (`n = 6`, pattern alone). No leak that lands on the deciding side changes a
+decision: none land at `v = 11` (`l = 5, 6`); at `v = 20`, `l = 6`, 8 land and change nothing. For
+`v ≥ 11`, every move opposite to the `v = ∞` rule happens within `0.41 · d / v` steps of a
+neighbourhood change (matching-growth), i.e. pure retardation. So the fixed-`v₀` statement is very
+likely true.
+
+**Time-induction sketch for the `c < 1` candidate** (paper; not checked). Fix a merge of level `k`
+with facing ends `x < y`, gap `D` and lookback `Q = ⌈(D+1)/(v−1)⌉ + 1`. Let `P₁ < P₂` be the first
+two rungs of each end's ghost ladder, so that `P₂ − P₁ = |O_{k−1}|`. Let `t_e` be the first step at
+which `P₁` is invisible to both ends, i.e. `t_e − t_d ≥ P₁ / v + 1`.
+1. *Transient* (`t < t_e`): each end moves by at most one site per step. When it recedes, its far
+   reading is at most `P₁ + Q`: it hits the approaching world-line that annihilates at `P₁`
+   (`Mp/Mm_pos_le_of_track`).
+2. *Induction claim:* for `t ≥ t_e`, neither end recedes at step `t`. Suppose `t` is the first
+   counterexample, say at `x`. Its far reading is at least `P₂ − Q`, by the clear ray up to the
+   second rung (`Mp_eq_zero_or_lt_of_ray`). Its near reading is either genuine, hence at most `D + Q`
+   (`Mm_le_of_lip`), or leaked from a receding step `e` of `y` with `e ≥ t − Q`. By minimality of
+   `t`, that step lies in the transient. So the leaked value is at most `D + Q + (P₁ + Q)`
+   (`Mm_le_of_leak_bound` with `F = P₁ + Q`).
+3. *Conclusion:* if `D + 3Q < P₂ − P₁` (with slack for the retardation `Q` on the far side), both
+   bounds are below the far reading, so `x` approaches, a contradiction. Hence both ends approach
+   from `t_e` on: `LakeFin.Turn.merge_turn` with `t₁ = t_e` and `F = P₁ + Q`, and the claim
+   discharges its hypothesis `hF` on `[t_e, T₁]`.
+4. *Cost per merge:* the transient only, `O(P₁ / v) = O(|O_{k−1}| / v)` steps. Summed over levels
+   this is `O(|O_l| / v)`, so `v₀` is fixed by the margin `|O_{k−1}| − D` relative to `|O_{k−1}| / v`.

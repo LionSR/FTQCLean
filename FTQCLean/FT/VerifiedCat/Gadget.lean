@@ -60,6 +60,42 @@ instance IsTreeFrom.decidable {J : Type*} [DecidableEq J] :
     haveI := IsTreeFrom.decidable (insert pq.2 S) l
     inferInstanceAs (Decidable (pq.1 ∈ S ∧ pq.2 ∉ S ∧ IsTreeFrom (insert pq.2 S) l))
 
+theorem isTreeFrom_append_singleton {J : Type*} [DecidableEq J] (x : J × J) :
+    ∀ (l : List (J × J)) (S : Finset J), IsTreeFrom S l →
+      x.1 ∈ S ∪ (l.map Prod.snd).toFinset → x.2 ∉ S ∪ (l.map Prod.snd).toFinset →
+        IsTreeFrom S (l ++ [x])
+  | [], S, _, h1, h2 => by
+    simp only [List.map_nil, List.toFinset_nil, Finset.union_empty] at h1 h2
+    exact ⟨h1, h2, trivial⟩
+  | pq :: l, S, ⟨ha, hb, hl⟩, h1, h2 => by
+    refine ⟨ha, hb, isTreeFrom_append_singleton x l _ hl ?_ ?_⟩
+    · simp only [List.map_cons, List.toFinset_cons, Finset.mem_union, Finset.mem_insert] at h1 ⊢
+      tauto
+    · simp only [List.map_cons, List.toFinset_cons, Finset.mem_union, Finset.mem_insert] at h2 ⊢
+      tauto
+
+/-- A list of pairs grows along a tree from `r` if each second entry is new and each first entry
+is `r` or an earlier second entry. -/
+theorem isTreeFrom_of_prev {J : Type*} [DecidableEq J] (r : J) (f : ℕ → J × J) :
+    ∀ P : ℕ, (∀ p < P, (f p).2 ≠ r) → (∀ p < P, ∀ p' < p, (f p).2 ≠ (f p').2) →
+      (∀ p < P, (f p).1 = r ∨ ∃ p' < p, (f p').2 = (f p).1) →
+        IsTreeFrom {r} ((List.range P).map f)
+  | 0, _, _, _ => trivial
+  | P + 1, h1, h2, h3 => by
+    rw [List.range_succ, List.map_append, List.map_singleton]
+    refine isTreeFrom_append_singleton _ _ _
+      (isTreeFrom_of_prev r f P (fun p hp => h1 p (by omega))
+        (fun p hp p' hp' => h2 p (by omega) p' hp') (fun p hp => h3 p (by omega))) ?_ ?_
+    · rcases h3 P (by omega) with h | ⟨p', hp', h⟩
+      · simp [h]
+      · refine Finset.mem_union_right _ (List.mem_toFinset.2 (List.mem_map.2 ⟨f p',
+          List.mem_map.2 ⟨p', List.mem_range.2 hp', rfl⟩, h⟩))
+    · simp only [Finset.mem_union, Finset.mem_singleton, List.mem_toFinset, List.mem_map,
+        List.mem_range, not_or, not_exists, not_and]
+      refine ⟨h1 P (by omega), fun pq ⟨p', hp', hpq⟩ hq => ?_⟩
+      subst hpq
+      exact h2 P (by omega) p' hp' hq.symm
+
 /-- A template of a check on the square grid. -/
 structure Tmpl where
   /-- The number of cat qubits. -/
@@ -613,6 +649,107 @@ theorem gCheck_pos_inj
 
 end Positions
 
+/-! ### Checks with few rounds -/
+
+section Few
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+
+/-- A run of locations that touch only data qubits off `C` keeps the data an operator on `Cᶜ`
+applied to `ψ`, whatever the faults. -/
+theorem Check.Run.slice_mem_reach_data {E : Type} [Fintype E] [DecidableEq E] {c : Check ι E}
+    {C : Finset ι} {ψ : (ι → F2) → ℂ} {l : List (Loc ι E)} {s : ℕ}
+    {K : Matrix (Site ι E → F2) (Site ι E → F2) ℂ} (hK : c.Run l s K)
+    (hl : ∀ ℓ ∈ l, ∀ q, data q ∈ c.support ℓ → q ∉ C) :
+    ∀ {Φ : (Site ι E → F2) → ℂ}, (∀ m, slice Φ m ∈ reach Cᶜ ψ) →
+      ∀ m, slice (K *ᵥ Φ) m ∈ reach Cᶜ ψ := by
+  induction hK with
+  | nil => intro Φ hΦ; simpa using hΦ
+  | ok ℓ _ ih =>
+    intro Φ hΦ
+    rw [← Matrix.mulVec_mulVec]
+    exact ih (fun ℓ' h' => hl ℓ' (List.mem_cons_of_mem _ h'))
+      (slice_mem_reach_of_mulVec (c.isSupportedOn_op ℓ)
+        (fun q hq => Finset.mem_compl.2 (hl ℓ List.mem_cons_self q hq)) hΦ)
+  | fault ℓ A hA _ ih =>
+    intro Φ hΦ
+    rw [← Matrix.mulVec_mulVec]
+    exact ih (fun ℓ' h' => hl ℓ' (List.mem_cons_of_mem _ h'))
+      (slice_mem_reach_of_mulVec hA
+        (fun q hq => Finset.mem_compl.2 (hl ℓ List.mem_cons_self q hq)) hΦ)
+
+/-- A check has few rounds for the distance `d`: it has `R` rounds of parities, and either
+`R ≥ d`, or it touches at most `R` data qubits. -/
+def AnyCheck.FewRounds (c : AnyCheck ι) (d : ℕ) : Prop :=
+  ∃ R, c.HasRoundsAtLeast R ∧ (d ≤ R ∨ ∃ S : Finset ι, S.card ≤ R ∧
+    ∀ ℓ ∈ c.check.circuit, ∀ q, data q ∈ c.check.support ℓ → q ∈ S)
+
+omit [Fintype ι] in
+theorem AnyCheck.HasRoundsAtLeast.fewRounds {c : AnyCheck ι} {d : ℕ}
+    (h : c.HasRoundsAtLeast d) : c.FewRounds d := ⟨d, h, Or.inl le_rfl⟩
+
+/-- **The charged qubits of a sequence of checks with few rounds.** A check with fewer faults than
+rounds has a fault-free round and is charged as in `VerifiedCat.rounds_reach`; a check with at least
+as many faults as rounds is charged with the at most `R` data qubits it touches. -/
+theorem rounds_reach_few {ψ : (ι → F2) → ℂ} {d : ℕ} :
+    ∀ {cs : List (AnyCheck ι)} {s : ℕ} {v w : (ι → F2) → ℂ}, Rounds cs s v w → s < d →
+      (∀ c ∈ cs, c.FewRounds d) → (∀ c ∈ cs, ∃ z : ℂ, c.check.measured *ᵥ ψ = z • ψ) →
+      ∃ W : Finset ι, W.card ≤ s ∧ ∀ W', W ⊆ W' → ∀ C : Finset ι, Disjoint C W' →
+        v ∈ reach Cᶜ ψ → w ∈ reach Cᶜ ψ := by
+  intro cs s v w hrun
+  induction hrun with
+  | nil v => exact fun _ _ _ => ⟨∅, le_rfl, fun _ _ _ _ h => h⟩
+  | @cons c cs s s' K v w m hK _ ih =>
+    intro hs hrd heig
+    obtain ⟨W₂, hW₂, h₂⟩ := ih (by omega) (fun c' h => hrd c' (List.mem_cons_of_mem _ h))
+      fun c' h => heig c' (List.mem_cons_of_mem _ h)
+    obtain ⟨z, hz⟩ := heig c List.mem_cons_self
+    obtain ⟨R, ⟨rs, cpl, hc, hR⟩, hcase⟩ := hrd c List.mem_cons_self
+    by_cases hsR : s < R
+    · obtain ⟨W₁, hW₁, hK₁⟩ := hK.exists_runW
+      refine ⟨W₁ ∪ W₂, (Finset.card_union_le _ _).trans (by omega), fun W' hW' C hCW hv => ?_⟩
+      refine h₂ W' (Finset.union_subset_right hW') C hCW ?_
+      exact c.check.slice_mem_reach_rounds hc hCW (hK₁.mono (Finset.union_subset_left hW'))
+        (by omega) hz hv m
+    · rcases hcase with hdR | ⟨S, hS, hSc⟩
+      · omega
+      · refine ⟨S ∪ W₂, (Finset.card_union_le _ _).trans (by omega), fun W' hW' C hCW hv => ?_⟩
+        refine h₂ W' (Finset.union_subset_right hW') C hCW ?_
+        classical
+        refine hK.slice_mem_reach_data (fun ℓ hℓ q hq hqC => ?_) (fun m' => ?_) m
+        · exact Finset.disjoint_left.1 hCW hqC
+            (Finset.union_subset_left hW' (hSc ℓ hℓ q hq))
+        · rw [slice_input]
+          split_ifs
+          · exact hv
+          · exact Submodule.zero_mem _
+
+end Few
+
+variable {κ' : Type} [Fintype κ'] [DecidableEq κ']
+
+/-- `VerifiedCat.ext_rounds_distance` for checks with few rounds. -/
+theorem ext_rounds_distance_few {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {d : ℕ}
+    (hd : S.DistGE d) {cs : List (AnyCheck (ι ⊕ κ'))} (hcs : ∀ c ∈ cs, c.FewRounds d)
+    {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ S.codeSpace)
+    (heig : ∀ c ∈ cs, ∃ z : ℂ, c.check.measured *ᵥ ext (κ := κ') ψ = z • ext ψ) {s : ℕ}
+    (hs : s < d) {w : (ι ⊕ κ' → F2) → ℂ} (hrun : Rounds cs s (ext ψ) w) :
+    ∃ y : ℂ, ∀ φ ∈ S.codeSpace, star (ext (κ := κ') φ) ⬝ᵥ w = y * (star φ ⬝ᵥ ψ) := by
+  obtain ⟨W, hWs, hW⟩ := rounds_reach_few hrun hs hcs heig
+  have hw := hW W subset_rfl Wᶜ disjoint_compl_left (by
+    rw [compl_compl]; exact self_mem_reach _ _)
+  rw [compl_compl] at hw
+  obtain ⟨O, hO, rfl⟩ := hw
+  have hCe := StabCode.correctsErasure_of_card_lt hd
+    ((card_preimage_inl W).trans_lt (hWs.trans_lt hs))
+  have hdet : QCode.Detects S.codeSpace (supportedOperators (fun _ : ι => F2)
+      (W.preimage Sum.inl Sum.inl_injective.injOn)) :=
+    StabCode.detects_supportedOperators_codeSpace fun v hv hvD =>
+      StabCode.correctsErasure_iff_symp.1 hCe
+        ⟨hvD, Symp.mem_supported_iff.2 (Finset.coe_subset.2 hv)⟩
+  obtain ⟨y, hy⟩ := hdet (isSupportedOn_compress hO)
+  exact ⟨y, fun φ hφ => by rw [dotProduct_ext]; exact hy φ hφ ψ hψ⟩
+
 /-! ### A round of cultivation from checks with the needed properties -/
 
 section Round
@@ -631,7 +768,7 @@ noncomputable def checkRound (cX cZ : Φ → AnyCheck (κ ⊕ B)) (cM : AnyCheck
 /-- What a check of the round needs: no fault means a measurement, it acts on the data only,
 it has `d` rounds of parities, and it does not touch the data qubits of the bridges. -/
 def AnyCheck.Good (c : AnyCheck (κ ⊕ B)) (d : ℕ) : Prop :=
-  c.Ideal ∧ c.OnData ∧ c.HasRoundsAtLeast d ∧
+  c.Ideal ∧ c.OnData ∧ c.FewRounds d ∧
     ∀ ℓ ∈ c.check.circuit, ∀ b, data (Sum.inr b) ∉ c.check.support ℓ
 
 /-- **A round of cultivation, from any checks that measure the right operators.** Let `D` be a
@@ -730,7 +867,7 @@ theorem round_cultivation (h : H * Hᵀ = 0) {D : Finset κ} (hD : IsPattern H D
     intro c hc
     obtain ⟨l, hl, hcl⟩ := List.mem_flatten.1 hc
     rwa [List.eq_of_mem_replicate hl] at hcl
-  obtain ⟨y, hy⟩ := ext_rounds_distance hd (fun c hc => (hgood c (hmem c hc)).2.2.1)
+  obtain ⟨y, hy⟩ := ext_rounds_distance_few hd (fun c hc => (hgood c (hmem c hc)).2.2.1)
     (S.codeSpace.smul_mem z hψ) (fun c hc => heig c (hmem c hc) _ (S.codeSpace.smul_mem z hψ)
       (by rw [Matrix.mulVec_smul, hψM])) (hs'.trans_lt hs) h'
   exact ⟨y * z, fun φ hφ => by rw [hy φ hφ, dotProduct_smul, smul_eq_mul, mul_assoc]⟩
@@ -741,7 +878,8 @@ theorem gAny_good {L : Layout κ B} {t : Tmpl}
     (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset κ) (hT : Fits L t c T) {R d : ℕ} (hR : d ≤ R) :
     (gAny L t c ht htN U hU T hT R).Good d :=
   ⟨gAny_ideal L t c ht htN U hU T hT R, gAny_onData L t c ht htN U hU T hT R,
-    gAny_hasRoundsAtLeast L t c ht htN U hU T hT R hR, gCheck_avoids L t c ht htN U hU T hT R⟩
+    (gAny_hasRoundsAtLeast L t c ht htN U hU T hT R hR).fewRounds,
+    gCheck_avoids L t c ht htN U hU T hT R⟩
 
 end Round
 
