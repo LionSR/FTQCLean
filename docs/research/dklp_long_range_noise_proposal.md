@@ -1,6 +1,6 @@
 # Long-range correlated noise in the measurement-free 4D memory
 
-**Status, 2026-12-25.** A proposal, paper only, written in 45 minutes. Not refereed, nothing in Lean, no computer check. *Read:* Aharonov, Kitaev, Preskill (AKP), quant-ph/0510231v1, in full (5 pages); Preskill, arXiv:1207.6131v2, Sections 1, 2 and the conclusion.
+**Status, 2026-12-25.** A proposal, paper only, written in 45 minutes. No computer check. *Since then in Lean:* Theorem 1 (`SweepRule/Unitary/LongRange.lean`), with AKP's condition at each time, and the sharpness of `α > 4` for this scheme (`LongRangeFailure.lean`, Section 4 below). *Read:* Aharonov, Kitaev, Preskill (AKP), quant-ph/0510231v1, in full (5 pages); Preskill, arXiv:1207.6131v2, Sections 1, 2 and the conclusion.
 Names in `code` are in `FTQCLean/FT/`.
 
 ## Answer
@@ -69,7 +69,7 @@ What (∗∗) excludes is a term that hits many qubits at once with a strength t
 
 ## 4. Is `α > 4` sharp?
 
-For this class of noise, very probably yes. In 2D the library proves that `α ≤ 2` fails (`Sweep/LongRangeFailure.lean`, `power_law_no_memory`). The argument carries over:
+For this scheme and this class of noise, yes (`power_law_no_threshold`, proved after this note was written). In 2D the library proves that `α ≤ 2` fails (`Sweep/LongRangeFailure.lean`, `power_law_no_memory`). The argument carries over:
 
 1. After the first step all `4 L^4` ancillas are in `|+⟩`, so `X_u = 1` for all of them. A distant ancilla acts on a data qubit as a fixed field.
 2. Let `S` be the support of a logical operator `X̄ = ∏_{e ∈ S} X_e`, and `w(e, u) = (1 + d(e, u))^(−α)`, `W(e) = ∑_u w(e, u)`. Take the noise `∑_{e ∈ S} ∑_u (π/2) (w(e, u) / W(e)) X_e X_u ⊗ |1⟩⟨1|` in the first noise period, with one environment qubit in the state `(|0⟩ + |1⟩)/√2`.
