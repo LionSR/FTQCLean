@@ -1892,3 +1892,4 @@ import FTQCLean.FT.BrokenChecks
 import FTQCLean.FT.Assumptions.DiagonalCircuitRounds
 import FTQCLean.FT.BathAmplitudesOn
 import FTQCLean.FT.ForcedPeriods
+import FTQCLean.FT.Assumptions.DiagonalCircuitRound
