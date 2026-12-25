@@ -94,8 +94,15 @@ The certificates at the critical length `6t − 2` are transported to the shorte
 even-distance part (no `((n, K ≥ 2, 2t+2))` code for `n ≤ 6t+3`), `rains_thm15_proof.md` §9,
 refereed (`referee_rains_even.md`). Hence the full length bound of Theorem 15 and its `⌊(n+1)/6⌋` corollary, for every
 qubit code with `K ≥ 2`, impure and nonadditive included. Not covered: the "Moreover" statement
-(`K ≥ 3` excluded at `n = 6t−1` numerically for `t ≤ 4`, §10). In Lean: `t ≤ 9`; every `t` for odd
-distance is in progress.
+(`K ≥ 3` excluded at `n = 6t−1` numerically for `t ≤ 4`, §10).
+
+**Update (Lean, every `t`).** In Lean, for every `t` and every qubit code with `K ≥ 2`: the odd-distance part,
+`QCode.six_mul_sub_one_le_card_of_distGE` (`FTQCLean/Quantum/Code/RainsFinal.lean`, one closed-form
+certificate at length `6t − 2`), its corollary `QCode.le_card_add_one_div_six_of_distGE`
+(`t ≤ ⌊(n+1)/6⌋`), and the even-distance part, `QCode.six_mul_add_four_le_card_of_distGE_even`
+(`FTQCLean/Quantum/Code/RainsEvenFinal.lean`). The "Moreover" statement is proved only in part:
+`QCode.not_distGE_of_card_eq_six_mul_sub_one` (`RainsMoreover.lean`) excludes `K ≥ 3` at
+`n = 6t − 1` for `t ≤ 7`; that the code is the even subcode of a `((6t−1, 1, 2t+1))` is not proved.
 
 ## 4. Consequences
 
@@ -104,9 +111,11 @@ distance is in progress.
   - For `n < 6t − 1`, both use Theorem 15 to say that no code with `K ≥ 2` exists.
   - This use cannot be avoided cheaply. The Singleton bound gives only `n ≥ 4t + 1`. At `n ≈ 5t`, `V_t(n) > 2^{n−1}`, so the Hamming bound itself would fail for a `K = 2` code. And (★) fails at `n = 6t − 2` (for example `t = 1, s = 2`).
 * **What is unconditional:**
-  - the quantum Hamming bound for every `((n, K ≥ 2, 2t+1))` code with `n ≥ 6t − 1`, and for every `t ≤ 7` (by §3);
+  - the quantum Hamming bound for every `((n, K ≥ 2, d))` qubit code, every `n` and `d`, in Lean
+    (`QCode.hamming_bound_qubit`, `FTQCLean/Quantum/Code/QHBEvery.lean`);
   - for pure codes, the classical counting argument anyway.
-* **What rests on an unverified citation:** impure codes with `t ≥ 8` and `n < 6t − 1`.
+* **What rests on an unverified citation:** nothing; the length bound of Theorem 15 is proved in
+  Lean for every `t` (see the update in §3).
 
 ## 5. To close the gap
 

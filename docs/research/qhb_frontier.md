@@ -17,7 +17,7 @@ PDFs (pdftotext). Quotations are verbatim.
 | Sarvepalli–Klappenecker, arXiv:0812.2674 | CSS codes over alphabets of size `q ≥ 5`, and codes with `k + d ≤ (1 − 2e q⁻²) n` | |
 | Dallas–Andreadakis–Lidar, arXiv:2208.11800 | general qubit codes with `d < 127` | **conditional**: see below |
 | Nemec–Tansuwannont, arXiv:2306.00048 | a bound *stronger* than the QHB for degenerate stabilizer codes; Corollary 2 for all `[[n, k, 3]]`; Corollary 1 for `t ≥ 2` only when `n ≥ N(t)`, with `N(2) = 60` | |
-| **Zhang–Chen, arXiv:2606.15558 (June 2026)** | **every exact binary code with `K > 1`, all `n, d`** | preprint, 22 pages including supplementary material |
+| **Zhang–Chen, arXiv:2606.15558 (June 2026)** | **every exact binary code with `K > 1`, all `n, d`** | preprint, 22 pages including supplementary material; Theorem 1 proved in Lean by a different route (`QCode.hamming_bound_qubit`, `QHBEvery.lean`) |
 | Zhang–Chen, arXiv:2606.22538 (v2 October 2026) | every local dimension `q ≥ 3` | preprint, 45 pages |
 | Grishin–Zabokritskiy, arXiv:2610.30088 (v2 October 2026) | Yu–Lai–Oh's strengthened bounds for every local dimension `p ≥ 2`, every `t`, `d = 2t + 1` and `2t + 2`; the case `e = 0` gives the ordinary QHB | preprint, 180 pages; states "our proof does not use their result" (Zhang–Chen's) |
 

@@ -1,6 +1,9 @@
 # A direct route to the quantum Hamming bound for every qubit code
 
-Status: **(★) below is proved for every `t`, on paper. It is not yet refereed.**
+Status: **proved in Lean.** (★) for every `t` and `n ≥ 6t − 1`:
+`QCode.hamming_bound_of_six_mul_sub_one_le'` (`QHBAll.lean`). With Rains' bound for every `t`
+(`QCode.six_mul_sub_one_le_card_of_distGE`, `RainsFinal.lean`), Zhang–Chen's Theorem 1 for every
+qubit code, every `n` and `d`: `QCode.hamming_bound_qubit` (`QHBEvery.lean`). The paper proof:
 - §§1–5 and §7 are proofs.
 - §6 is an exact computer check for `t ≤ 59`.
 - §7 uses explicit numerical constants, certified by ball arithmetic (`crude_closing_arb.py`).
@@ -671,7 +674,9 @@ both proofs are refereed.
 - Rains for impure codes is proved, by exact certificates, for `t ≤ 80` (closed form, §12 (6)),
   at `n = 6t − 2`. This covers all `n` only once the lengthening lemma for `QCode` is proved.
 - For every `t`: proved on paper (§12 (8) and the Theorem after it), with the `w` family from the
-  tcount session. Not yet refereed. The Bell-form `K = 1` route does not work for impure codes
+  tcount session, and in Lean (`QCode.six_mul_sub_one_le_card_of_distGE`, `RainsFinal.lean`; the
+  lengthening lemma is `QCode.not_distGE_of_lift_le`, `RainsLift.lean`). The Bell-form `K = 1` route
+  does not work for impure codes
   (§12 (5)).
 
 ## 13. Lean interface: the parity form of Lemma 5 (shared by Stages 2–5)
