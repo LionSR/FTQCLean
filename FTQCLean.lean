@@ -1887,3 +1887,4 @@ import FTQCLean.FT.Assumptions.BiasedHamiltonian
 import FTQCLean.Quantum.FluxToffoli
 import FTQCLean.FT.Assumptions.BiasedCoherentExRec
 import FTQCLean.FT.Assumptions.MalignantPairsAmplitude
+import FTQCLean.FT.Assumptions.DiagonalCircuit
