@@ -760,9 +760,11 @@ and none of this has been refereed.
    same model (ideal resting locations, contractions, rate `q`, a shared bath holding a fault
    counter): for every `w ≥ 1` and `q > 0`, after `w + ⌈π/(2q)⌉ + 1` locations the accepted part is
    nonzero (amplitude `sin^w θ`) and orthogonal to the correct outputs, so unbounded postselection
-   has no threshold in Gottesman's model without a further assumption. Not proved: that the
-   hypothesis of the acceptance bound on paths with fewer than `w` faults holds for this gadget;
-   code checks are not modelled (the ideal circuit is the identity); locality is described in the
+   has no threshold in Gottesman's model without a further assumption.
+   `exists_hyps_hold_accepted_fails`: the same gadget also satisfies the hypothesis of the
+   acceptance bound (paths with fewer than `w` faults give correct accepted outputs); the bound is
+   not contradicted because its condition `((1+q)^L − 1)² < 1` fails at `L ≥ π/(2q)`. Code checks
+   are not modelled (the ideal circuit is the identity); locality is described in the
    docstring, not checked.
 
 17h. **Every decoder of the 2D toric code fails with probability at least 1/4 at phase-flip rate
