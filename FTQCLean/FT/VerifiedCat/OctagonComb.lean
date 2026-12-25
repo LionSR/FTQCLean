@@ -224,4 +224,167 @@ theorem cPAB_prev {j i : ℕ} (hi : i < cPr k) (h0 : ¬ (j = 0 ∧ (i = 0 ∨ i 
   split_ifs with hi0 <;> dsimp only <;> unfold cPBB cPAB <;>
     split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> omega
 
+/-! ### The template is valid and local -/
+
+theorem cNr_pos : 0 < cNr k := by simp [cNr]
+
+theorem cPr_pos : 0 < cPr k := by simp [cPr]
+
+theorem combN_dec {n : ℕ} (hn : n < (combTmpl k).N) :
+    ∃ j l, l < cNr k ∧ n = j * cNr k + l ∧ j < 2 * k + 1 := by
+  obtain ⟨j, l, hl, rfl⟩ := enc_exists (cNr_pos (k := k)) n
+  refine ⟨j, l, hl, rfl, ?_⟩
+  by_contra h
+  have := Nat.mul_le_mul_right (cNr k) (not_lt.1 h)
+  change j * cNr k + l < (2 * k + 1) * cNr k at hn
+  omega
+
+theorem combP_dec {p : ℕ} (hp : p < (combTmpl k).P) :
+    ∃ j i, i < cPr k ∧ p = j * cPr k + i ∧ j < 2 * k + 1 ∧ (8 * k + 2 ≤ i → j + 1 < 2 * k + 1) := by
+  obtain ⟨j, i, hi, rfl⟩ := enc_exists (cPr_pos (k := k)) p
+  change j * cPr k + i < (2 * k + 1) * cPr k - 3 at hp
+  have e1 : (2 * k + 1) * cPr k = 2 * k * cPr k + cPr k := by ring
+  have e2 : cPr k = 8 * k + 5 := rfl
+  refine ⟨j, i, hi, rfl, ?_, fun h8 => ?_⟩
+  · by_contra h
+    have := Nat.mul_le_mul_right (cPr k) (not_lt.1 h)
+    omega
+  · by_contra h
+    have := Nat.mul_le_mul_right (cPr k) (show 2 * k ≤ j by omega)
+    omega
+
+theorem combTmpl_pa {j i : ℕ} (hi : i < cPr k) :
+    (combTmpl k).pa (j * cPr k + i) = (cPAB k j i).1 * cNr k + (cPAB k j i).2 := by
+  simp only [combTmpl, enc_div hi, enc_mod hi]
+
+theorem combTmpl_pb {j i : ℕ} (hi : i < cPr k) :
+    (combTmpl k).pb (j * cPr k + i) = (cPBB k j i).1 * cNr k + (cPBB k j i).2 := by
+  simp only [combTmpl, enc_div hi, enc_mod hi]
+
+theorem combTmpl_apos {j i : ℕ} (hi : i < cPr k) :
+    (combTmpl k).apos (j * cPr k + i) = combAnc k j i := by
+  simp only [combTmpl, enc_div hi, enc_mod hi]
+
+theorem combTmpl_sl {j l : ℕ} (hl : l < cNr k) :
+    (combTmpl k).sl (j * cNr k + l) = catSlot k j l := by
+  simp only [combTmpl, enc_div hl, enc_mod hl]
+
+theorem combTmpl_pa_zero : (combTmpl k).pa 0 = 0 * cNr k + (16 * k + 7) := by
+  have := combTmpl_pa (k := k) (j := 0) (i := 0) cPr_pos
+  simp only [zero_mul, zero_add] at this ⊢
+  rw [this]
+  simp [cPAB]
+
+/-- The parity whose second end is the cat qubit `16 k + 7 + c` of the comb `j`. -/
+def tWit (j c : ℕ) : ℕ × ℕ :=
+  if j = 0 ∨ j % 2 = 1 then (if c = 0 then (j - 1, 8 * k + 4) else (j, c - 1))
+  else (if c = 8 * k + 2 then (j - 1, 8 * k + 4) else (j, 8 * k + 1 - c))
+
+theorem cPBB_tWit {j c : ℕ} (hc : c < 8 * k + 3) (h0 : ¬ (j = 0 ∧ c = 0)) :
+    cPBB k (@tWit k j c).1 (@tWit k j c).2 = (j, 16 * k + 7 + c) ∧ (@tWit k j c).2 < cPr k ∧
+      ((@tWit k j c).1 + 1 = j ∨ ((@tWit k j c).1 = j ∧ (@tWit k j c).2 < 8 * k + 2)) := by
+  change _ ∧ _ < 8 * k + 5 ∧ _
+  unfold tWit
+  split_ifs <;> dsimp only <;> unfold cPBB <;> split_ifs <;>
+    simp only [Prod.mk.injEq, true_and] <;> omega
+
+theorem combTmpl_valid : (combTmpl k).Valid where
+  pos := Nat.mul_pos (by omega) cNr_pos
+  par_lt n _ h0 := by
+    obtain ⟨j, l, hl, rfl⟩ := enc_exists (cNr_pos (k := k)) n
+    rw [combTmpl_par hl]
+    exact enc_lt (cParB_snd_lt hl) (cParB_lt fun hj hl0 => by subst hj hl0; simp at h0)
+  sl_inj n hn n' hn' o h h' := by
+    obtain ⟨j, l, hl, rfl⟩ := enc_exists (cNr_pos (k := k)) n
+    obtain ⟨j', l', hl', rfl⟩ := enc_exists (cNr_pos (k := k)) n'
+    rw [combTmpl_sl hl] at h
+    rw [combTmpl_sl hl'] at h'
+    obtain ⟨rfl, rfl⟩ := catSlot_inj h h'
+    rfl
+  pa_lt p hp := by
+    obtain ⟨j, i, hi, rfl, hj, -⟩ := combP_dec hp
+    rw [combTmpl_pa hi, cPAB_fst]
+    exact enc_lt_mul cPAB_snd_lt hj
+  pb_lt p hp := by
+    obtain ⟨j, i, hi, rfl, hj, hj'⟩ := combP_dec hp
+    rw [combTmpl_pb hi]
+    refine enc_lt_mul cPBB_snd_lt ?_
+    by_cases h4 : i < 8 * k + 4
+    · rw [cPBB_fst h4]; exact hj
+    · have := (cPBB_fst_le (k := k) (j := j) (i := i))
+      have := hj' (by omega)
+      omega
+  tree := by
+    refine isTreeFrom_of_prev _ (fun p => ((combTmpl k).pa p, (combTmpl k).pb p)) _ ?_ ?_ ?_
+    · intro p hp h
+      obtain ⟨j, i, hi, rfl, -, -⟩ := combP_dec hp
+      simp only [combTmpl_pb hi, combTmpl_pa_zero] at h
+      obtain ⟨h1, h2⟩ := enc_inj cPBB_snd_lt (by simp [cNr]; omega) h
+      exact cPBB_ne hi (Prod.ext h1 h2)
+    · intro p hp p' hp' h
+      obtain ⟨j, i, hi, rfl, -, -⟩ := combP_dec hp
+      obtain ⟨j', i', hi', rfl, -, -⟩ := combP_dec (hp'.trans hp)
+      simp only [combTmpl_pb hi, combTmpl_pb hi'] at h
+      obtain ⟨h1, h2⟩ := enc_inj cPBB_snd_lt cPBB_snd_lt h
+      obtain ⟨rfl, rfl⟩ := cPBB_inj hi hi' (Prod.ext h1 h2)
+      exact lt_irrefl _ hp'
+    · intro p hp
+      obtain ⟨j, i, hi, rfl, -, -⟩ := combP_dec hp
+      by_cases h0 : j = 0 ∧ (i = 0 ∨ i = 8 * k + 2)
+      · left
+        obtain ⟨rfl, hi0⟩ := h0
+        simp only [combTmpl_pa hi, combTmpl_pa_zero]
+        congr 1 <;> unfold cPAB <;> rcases hi0 with rfl | rfl <;> simp
+      · right
+        have hprev := cPAB_prev hi h0
+        refine ⟨(@cPrev k j i).1 * cPr k + (@cPrev k j i).2, enc_lt (by
+          unfold cPrev; change _ < 8 * k + 5 at hi ⊢; split_ifs <;> dsimp only <;> omega) (by
+          unfold cPrev; split_ifs <;> dsimp only <;> omega), ?_⟩
+        have hlt : (@cPrev k j i).2 < cPr k := by
+          unfold cPrev; change _ < 8 * k + 5 at hi ⊢; split_ifs <;> dsimp only <;> omega
+        simp only [combTmpl_pb hlt, combTmpl_pa hi, hprev]
+  teeth n hn hsl := by
+    obtain ⟨j, l, hl, rfl, hj⟩ := combN_dec hn
+    rw [combTmpl_sl hl] at hsl
+    have hl' : 16 * k + 7 ≤ l ∧ l < 24 * k + 10 := by
+      by_contra h
+      exact hsl (by simp [catSlot, h])
+    by_cases h0 : j = 0 ∧ l = 16 * k + 7
+    · left
+      rw [combTmpl_pa_zero, h0.1, h0.2]
+    · right
+      obtain ⟨h1, h2, h3⟩ := cPBB_tWit (k := k) (j := j) (c := l - (16 * k + 7)) (by omega)
+        (by omega)
+      refine ⟨(@tWit k j (l - (16 * k + 7))).1 * cPr k + (@tWit k j (l - (16 * k + 7))).2, ?_, ?_⟩
+      · change _ < (2 * k + 1) * cPr k - 3
+        have e1 : (2 * k + 1) * cPr k = 2 * k * cPr k + cPr k := by ring
+        have e2 : cPr k = 8 * k + 5 := rfl
+        rcases h3 with h3 | ⟨h3, h4⟩
+        · have := Nat.mul_le_mul_right (cPr k) (show (@tWit k j (l - (16 * k + 7))).1 + 1 ≤ 2 * k
+            by omega)
+          rw [Nat.succ_mul] at this
+          omega
+        · have := Nat.mul_le_mul_right (cPr k) (show (@tWit k j (l - (16 * k + 7))).1 ≤ 2 * k
+            by omega)
+          omega
+      · rw [combTmpl_pb h2, h1]
+        congr 1
+        omega
+
+theorem combTmpl_local : (combTmpl k).Local where
+  grow n _ h0 := by
+    obtain ⟨j, l, hl, rfl⟩ := enc_exists (cNr_pos (k := k)) n
+    rw [combTmpl_par hl, combTmpl_tpos (cParB_snd_lt hl), combTmpl_tpos hl]
+    exact combPos_par fun hj hl0 => by subst hj hl0; simp at h0
+  tooth n _ o h := by
+    obtain ⟨j, l, hl, rfl⟩ := enc_exists (cNr_pos (k := k)) n
+    rw [combTmpl_sl hl] at h
+    rw [combTmpl_tpos hl]
+    exact catSlot_adj h
+  anc p hp := by
+    obtain ⟨j, i, hi, rfl, -, -⟩ := combP_dec hp
+    rw [combTmpl_pa hi, combTmpl_pb hi, combTmpl_tpos cPAB_snd_lt, combTmpl_tpos cPBB_snd_lt,
+      combTmpl_apos hi]
+    exact ⟨combPos_pa hi, combPos_pb hi⟩
+
 end VerifiedCat
