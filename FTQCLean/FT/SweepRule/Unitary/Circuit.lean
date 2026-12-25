@@ -441,27 +441,10 @@ def Harmless {T : ℕ} (Φ : Finset (CLoc T L)) : Prop :=
   ∀ P, Compat P Φ → ∃ κ : ℕ → Anc L → F2, ∀ ks, ∃ s, IsSign s ∧ ∀ ψ : Vec (Dat L), IsCode ψ →
     circ P ks ψ (2 * (T + 1 + L)) = if ∀ j < 2 * (T + 1 + L), ks j = κ j then s • ψ else 0
 
-open Classical in
-/-- **A local circuit without measurement for Toom's rule on the 4D toric code has a threshold.**
-
-The noise and the bound are those of `frame_threshold`: local stochastic with the rate `p ≤ r ^ 7`
-on all locations of `T` rounds, then `L + 1` rounds without faults. Except with the probability on
-the right, the fault set is `Harmless`: for **all** Pauli errors `P` on the faulty locations the
-discarded ancillas have been in one sequence `κ` of basis states, and for this sequence there is one
-sign `s` such that the state vector of the data is `s • ψ` for **all** encoded states `ψ`.
-
-*Limits.* Pauli errors only (arbitrary operators: `Environment.lean`), `ψ` is encoded without
-errors, and the last `L + 1` rounds have no faults. The idea is from arXiv:quant-ph/0110143,
-Section X, the kind of circuit from arXiv:2408.09524. -/
-theorem circuit_threshold (hL : 8 ≤ L) {T : ℕ} {p r : ℝ} (hp : 0 ≤ p) (hr : 0 < r) (hr1 : r ≤ 1)
-    (hpr : p ≤ r ^ 7) (hθ : causes * r ≤ Dim.thresholdRate 4) {w : Finset (CLoc T L) → ℝ}
-    (hw : IsLocalStochastic w fun _ => p) :
-    ∑ Φ with ¬ Harmless Φ, w Φ ≤
-      2 * ((T + 1 : ℕ) * L ^ 4 * (causes * r / Dim.thresholdRate 4) ^
-        (((L / 4 : ℕ) : ℝ) / (2 * Dim.rate 4 * Dim.placeCount 4))) := by
-  refine (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ).trans
-    (frame_threshold hL hp hr hr1 hpr hθ hw)
-  refine mem_filter.2 ⟨mem_univ _, fun h => (mem_filter.1 hΦ).2 fun P hP => ?_⟩
+/-- If all Pauli errors on `Φ` are corrected in the frame, `Φ` is harmless. -/
+theorem harmless_of_restored {T : ℕ} {Φ : Finset (CLoc T L)}
+    (h : ∀ P, Compat P Φ → Restored P (T + 1 + L)) : Harmless Φ := by
+  intro P hP
   obtain ⟨⟨C, hC, hz⟩, C', hC', hx⟩ := h P hP
   obtain ⟨κ, hκ⟩ := circ_eq P
   have hz' : (fr (st P (2 * (T + 1 + L)))).z = res (boundary C) := funext fun f => by
@@ -498,5 +481,27 @@ theorem circuit_threshold (hL : 8 ≤ L) {T : ℕ} {p r : ℝ} (hp : 0 ≤ p) (h
       exact (hc φ hφ).trans (by rw [h5, smul_zero])
   · simp only [ite_eq_right hk] at h3 ⊢
     exact ⟨1, .inl rfl, fun ψ hψ => (h3 ψ hψ).elim fun _ h => h.2⟩
+
+open Classical in
+/-- **A local circuit without measurement for Toom's rule on the 4D toric code has a threshold.**
+
+The noise and the bound are those of `frame_threshold`: local stochastic with the rate `p ≤ r ^ 7`
+on all locations of `T` rounds, then `L + 1` rounds without faults. Except with the probability on
+the right, the fault set is `Harmless`: for **all** Pauli errors `P` on the faulty locations the
+discarded ancillas have been in one sequence `κ` of basis states, and for this sequence there is one
+sign `s` such that the state vector of the data is `s • ψ` for **all** encoded states `ψ`.
+
+*Limits.* Pauli errors only (arbitrary operators: `Environment.lean`), `ψ` is encoded without
+errors, and the last `L + 1` rounds have no faults. The idea is from arXiv:quant-ph/0110143,
+Section X, the kind of circuit from arXiv:2408.09524. -/
+theorem circuit_threshold (hL : 8 ≤ L) {T : ℕ} {p r : ℝ} (hp : 0 ≤ p) (hr : 0 < r) (hr1 : r ≤ 1)
+    (hpr : p ≤ r ^ 7) (hθ : causes * r ≤ Dim.thresholdRate 4) {w : Finset (CLoc T L) → ℝ}
+    (hw : IsLocalStochastic w fun _ => p) :
+    ∑ Φ with ¬ Harmless Φ, w Φ ≤
+      2 * ((T + 1 : ℕ) * L ^ 4 * (causes * r / Dim.thresholdRate 4) ^
+        (((L / 4 : ℕ) : ℝ) / (2 * Dim.rate 4 * Dim.placeCount 4))) := by
+  refine (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ).trans
+    (frame_threshold hL hp hr hr1 hpr hθ hw)
+  exact mem_filter.2 ⟨mem_univ _, fun h => (mem_filter.1 hΦ).2 (harmless_of_restored h)⟩
 
 end SweepRule.Unitary

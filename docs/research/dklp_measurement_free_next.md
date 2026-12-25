@@ -1,6 +1,7 @@
 # After the measurement-free 4D memory: what to prove next
 
-**Status, 2026-12-25.** A proposal, written in 30 minutes. Nothing here is refereed, and only the abstract Lemma 1 and Corollary 2 are in Lean (`FT/LinkedWalk.lean`: `card_lt_of_clusters`, `exists_linked_of_walk`). The lemma is written out in full in the last section, with a small numerical check.
+**Status, 2026-12-25.** A proposal, written in 30 minutes. The section "The lemma in full" was refereed (`referee_dklp_nonmarkovian.md`: correct). **Part A is in Lean:** Lemma 1 and Corollary 2 in
+`FT/LinkedWalk.lean`, and Lemmas 3 and 4, Proposition 5, the expansion and the better stochastic threshold in `SweepRule/Unitary/Linked.lean`. Part B, the Hamiltonian version, is not.
 
 ## Ranking
 
@@ -57,7 +58,7 @@ Suggested limits: 650 for part A, then a report; 1400 in all. Part A is useful a
 
 **Risks.**
 1. B1. Checked: overlapping locations are **not** an obstruction, see the last section. What remains is bookkeeping, a product of `22 (T + 1 + L)` periods.
-2. A1 has bookkeeping of a dyadic sum. No hard step is known to me. The proof below is not refereed.
+2. A1 has bookkeeping of a dyadic sum. No hard step is known to me. The proof below is refereed, and in Lean.
 3. Novelty. **See now `dklp_nonmarkovian_prior_art.md`, which finds the target new and names arXiv:2601.20818 as the closest result.** Before that: one web search and two searches of an index found no such theorem for a 4D code or a measurement-free circuit. The nearest paper is Zhao, Han, Liu, arXiv:2612.22323 (searched, not read in full): independent
    general channels at all locations of a circuit with measurement, noiseless classical decoding and an ideal final recovery, for qLDPC codes with *linear confinement* `|E|_σ ≤ κ |σ(E)|` up to a scale that grows with the code.
    The 4D toric code does not have this: an `ℓ × ℓ` square of faces has a syndrome of `4 ℓ` edges and no equivalent error with fewer than `ℓ²` faces. For a common environment they write: "establishing sustainable
@@ -99,7 +100,7 @@ For each cluster of class `i` that contains some `c(j)` choose one such index. T
 
     n₀ = ⌊m / (16 α β')⌋ + 1
 
-points.
+points. If `m < 16 α β'` this is `n₀ = 1`, and the claim is only that `Φ` is not empty.
 
 *Proof.* `J` is not empty since `m ≥ 1`, so `Φ` has a cluster. If all clusters had fewer than `n₀` points, then `M = n₀ − 1 ≤ m / (16 α β')` would be a bound with `M ≥ 1`. The lemma gives
 `#J < m / (4α) + m / (4α) = m / (2α)`, against `m ≤ 2 α #J`. So a cluster has at least `n₀` points, and it is linked. ∎
@@ -121,7 +122,7 @@ coordinates. Truncation and reduction do not increase distances, so
 
 It is symmetric. One distance serves both sectors. A ball of radius `r` has at most `(2r + 1)^5 · 11 · 16 ≤ 5632 (r + 1)^5` points, since `2r + 1 ≤ 2 (r + 1)`.
 
-**Lemma 3.** Let `P` be compatible with `Φ`, `s ∈ {0, 1}`, `σ_0(w) = w`, `σ_1(w) = −w`. Let `(n, w)` be a noise point of the sector `s`: `w ∈ noiseSet (newE P s) (measE P s) n`. Then there is `l ∈ Φ` with
+**Lemma 3.** Let `P` be compatible with `Φ`, `s ∈ {0, 1}`, `σ_0(w) = w`, `σ_1(w) = −w`. Let `(n, w)` be a noise point of the sector `s`: `w ∈ noiseSet (newErrors Ψ) (measurementErrors Ψ) n` with `Ψ = faultSet P T s`. (By `errors_faultSet` these are `newE P s` and `measE P s`.) Then there is `l ∈ Φ` with
 
 - `2n − h ∈ {1, 2, 3, 4}`;
 - `|x(l) − σ_s(w)| ≤ 4`.
@@ -190,6 +191,9 @@ of its small quantity, and a threshold of about `10^(−1 450 000)`. Neither the
 *Choice.* `S = CLoc T L`, `X` = pairs of bit vectors on the register `Anc ⊕ Dat`, and `P s (z, x)` = the Pauli operator of `(z, x)` restricted to the qubits of `s`, with phase 0. Restriction is additive, so it is a labelling. Every operator
 on the qubits of `s` and `E` is a term of this form, by `isSupportedOn_mem_span_pauli`. That many labels give the same operator does no harm, since `X` does not enter the bounds.
 
+*Coordinates.* Odd half rounds are written on the dual lattice, with ideal Hadamard gates on the data. So a physical term `H_l` enters conjugated by Hadamard gates on its own qubits. This changes neither its support nor its norm.
+*Coefficients.* Expand `H_l(t)` in Pauli operators on the qubits of `l`, use one label for each, and 0 for all other labels. The coefficients are partial traces of `H_l(t)` with Pauli operators, so they are continuous in `t`.
+
 *What must be disjoint* are the sets of locations of two different periods, in `Amplitudes.mul`. They are, because the step is a part of the name of the location.
 
 *A good fault path.* The amplitude of `Φ` for the whole circuit is a sum of products over the steps, with Pauli errors in step `i` on the union of the supports of the locations of `Φ` in step `i`. This is `faultyAt Φ i`. So every term is a
@@ -245,4 +249,4 @@ would be the 4D toric code, and the bound would be derived from `‖H_l‖ ≤ �
 - the causes, by enumeration for every kind of location, with a superset of the gates: the space distance is at most 2 (Lemma 3 uses 4), `2n − h` takes the values 1, 2, 3, 4, and a location causes at most 154 noise points (Lemma 3 uses 2464). With 154
   instead of 2464 all constants would improve by a factor 16; proving it is an option for later;
 - the inequality of Lemma 1 with `β' = 1`, `G = 16, 32, 64`, for 450 random and hierarchical sets with `m ≤ 1500`. It holds, and the left side is at most 0.17 times the right side. So these tests do not come close to the bound, and are only a
-  protection against gross mistakes.
+  protection against gross mistakes. The referee's adversarial search reaches 0.25, and explains that the count itself is loose by a factor of about 3.
