@@ -156,3 +156,17 @@ logical enumerators, divisibility by 3, success probability `A(1, i r̄(ε)) ≥
 length `n + 1` (`D_w = A_w + B_{w−1} − A_{w−1}`, which must lie in the Gleason ring
 `ℂ[x² + 3y², y²(x² − y²)²]`): all nine pass all tests. The shadow gives nothing new for these
 even codes. So none is excluded by these constraints; existence remains open.
+
+### Lean estimate for `B_2 = STAB_2` (not started)
+
+* Validity of each facet on `B_2`: for a facet witness `W`, certificates
+  `E_p(W) = ∑_v p_v X_v + (∑_b q_b Y_b)ᵀ` with rational PSD `X_v`, `Y_b` (`q` linear in `p`),
+  so `E(W) ⪰ 0` on all PPT channels without vertex enumeration; 8 orbit representatives × 32
+  PSD certificates, plus the Clifford orbit reduction (signed-permutation action, invariance from
+  `conj_mem_boundSet`, an orbit certificate for the 22320 facets). About 800–1200 lines, if
+  rational SDP certificates exist (unchecked; many vertex–facet pairs are tight). Checking the
+  ℚ(i) principal minors directly would cost an estimated 3–8 h of `norm_num`.
+* Completeness is the obstacle: either the facets cut out `STAB_2` (a certified triangulation in
+  dimension 15), or the PPT polytope is the hull of its 252 vertices (Krein–Milman is in Mathlib,
+  but "every extreme point is listed" needs `C(32,15)` cases or a Balinski-type argument not in
+  Mathlib). Estimated 1500–3000 further lines. Total above 2000 lines; not started.
