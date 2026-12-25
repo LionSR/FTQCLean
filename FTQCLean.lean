@@ -187,6 +187,10 @@ import FTQCLean.FT.AharonovBenOr.Lattice.SharedThreshold
 import FTQCLean.FT.Threshold.AccuracyFamily
 import FTQCLean.FT.Threshold.CorrelatedNoise
 import FTQCLean.FT.Threshold.CorrelatedThreshold
+import FTQCLean.FT.Tower.DistilledWaits
+import FTQCLean.FT.Tower.InjectedWaits
+import FTQCLean.FT.Tower.LayeredWaits
+import FTQCLean.FT.Tower.TimedTower
 import FTQCLean.ForMathlib.GroupTheory.CayleyFamily
 import FTQCLean.ForMathlib.GroupTheory.SLThreeCard
 import FTQCLean.ForMathlib.GroupTheory.SLThreeFamily
