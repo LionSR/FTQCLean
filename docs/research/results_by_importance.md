@@ -576,8 +576,11 @@ and none of this has been refereed.
    from `ψ` and from `Z̄ψ` (orthogonal code states, `L ≥ 2`) differ by at most `η_L → 0` in trace
    distance, so every positive trace-preserving recovery fails for one of them with probability
    at least `(1 − η_L)/2`. So in `D = 2` the dichotomy is sharp at `2α = D` up to `α = 1`, which is
-   open. Elementary; stated for one data period applied to a code state, not for the full circuit
-   with extraction rounds and records. Audited (`audit_vacuity_2026-12-25.md`, round 5): same
+   open. Elementary. The full circuit and fidelity form are in Lean too
+   (`random_sign_no_memory_circuit`, `random_sign_no_memory_fidelity`, FT/Sweep/RandomSignCircuit,
+   496 lines): a coupling in the class acting in the data period of the sixth step only; for
+   every machine, every number of rounds `T + 1 ≥ 1` and every recovery, the two outputs are
+   within `η` and one input is lost with probability at least `(1 − η)/2`. Audited (`audit_vacuity_2026-12-25.md`, round 5): same
    noise class as the memory theorem, genuine orthogonal code states for every `L ≥ 2`, nothing
    hidden in `min(λ,1/2)`, `max α 0`; the convergence `η_L → 0` is very slow near `α = 1` or for
    small `λ`. The full circuit follows from a witness supported on the data period (then
