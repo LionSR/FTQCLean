@@ -13,7 +13,9 @@ import QICLean.Analysis.TraceNorm.TraceDistance
 
 An operation without measurement (`anc U σ`) adds ancillas in a state `σ`, applies a unitary `U` to
 data and ancillas, and discards the ancillas. The state `σ` is arbitrary: it can be entangled, and
-it can contain magic states.
+it can contain magic states. But it is in a product with the state of the data. Control of gates by
+ancillas, without measurement, is a part of `U`, so it is covered as long as the whole `U` satisfies
+the assumption of the theorem.
 
 * `exists_pauli`: **if `U` is a Clifford unitary, the operation maps every Pauli observable to a
   multiple of one Pauli observable** (Heisenberg picture).
