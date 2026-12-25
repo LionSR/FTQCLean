@@ -183,10 +183,10 @@ theorem sect_sum {ι : Type*} (t : Finset ι) (f : ι → (Fin (N + 1) → ZMod 
   | empty => funext w; ext b s; simp [sect]
   | insert a t ha ih => rw [sum_insert ha, sum_insert ha, sect_add, ih]
 
-/-- **The round in sector form**: `Σ_σ amp σ • pmap (chi σ) (flip σ)`. -/
+/-- **The round in sector form**: `Σ_σ amp σ • pmap (chi σ) (flips σ)`. -/
 theorem sect_round (P : Params N) (f : (Fin (N + 1) → ZMod 2) → ℂ) :
-    sect (round P f) = ∑ σ : Cfg N, amp P σ • act (pmap (chi P σ) (flip σ)) (sect f) := by
-  have : round P f = ∑ σ : Cfg N, amp P σ • fun y => chi P σ (syn y) * f (y + flip σ) := by
+    sect (round P f) = ∑ σ : Cfg N, amp P σ • act (pmap (chi P σ) (flips σ)) (sect f) := by
+  have : round P f = ∑ σ : Cfg N, amp P σ • fun y => chi P σ (syn y) * f (y + flips σ) := by
     funext y; simp only [RepetitionRound.round, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       mul_assoc]
   rw [this, sect_sum]

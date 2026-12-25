@@ -61,7 +61,7 @@ def Params.Bounded (P : Params N) (q : ℝ) : Prop :=
 abbrev Cfg (N : ℕ) := (Fin (N + 1) → Fin 3) × (Fin N → Fin 2)
 
 /-- The bit flips of a configuration. -/
-def flip (σ : Cfg N) : Fin (N + 1) → ZMod 2 := fun i => if σ.1 i = 2 then 1 else 0
+def flips (σ : Cfg N) : Fin (N + 1) → ZMod 2 := fun i => if σ.1 i = 2 then 1 else 0
 
 /-- The number of faulty locations. -/
 def nf (σ : Cfg N) : ℕ :=
@@ -76,10 +76,10 @@ def chi (P : Params N) (σ : Cfg N) (s : Fin N → ZMod 2) : ℂ :=
 
 /-- **The accepted operator of one round**, expanded over fault configurations. -/
 def round (P : Params N) (f : (Fin (N + 1) → ZMod 2) → ℂ) : (Fin (N + 1) → ZMod 2) → ℂ :=
-  fun y => ∑ σ : Cfg N, amp P σ * chi P σ (syn y) * f (y + flip σ)
+  fun y => ∑ σ : Cfg N, amp P σ * chi P σ (syn y) * f (y + flips σ)
 
-theorem wt_flip_le (σ : Cfg N) : wt (flip σ) ≤ nf σ := by
-  unfold wt nf flip
+theorem wt_flip_le (σ : Cfg N) : wt (flips σ) ≤ nf σ := by
+  unfold wt nf flips
   refine le_trans (card_le_card fun i hi => ?_) (Nat.le_add_right _ _)
   simp only [mem_filter, mem_univ, true_and] at hi ⊢
   intro h; rw [h] at hi; simp at hi
