@@ -826,7 +826,10 @@ and none of this has been refereed.
    numbers only for probabilistic leakage, and state (footnote 3) that for a coherent
    non-Markovian model their lower bound "has not been rigorously established". No AGP-style
    decoder wave is needed: a fault-free LRU-0-Rec is the ideal location for every input. Leakage
-   spaces are modelled in the bath; the embedding of their direct-sum model and a concrete LRU
+   spaces are modelled in the bath; `QCoh.flagNoise` (FT/Tower/CoherentLeakageFlags) satisfies all
+   hypotheses with leak flags in the bath and a resetting LRU, and returns a leaked input
+   (`QCoh.flagNoise_leaked`); their direct-sum qubit space embeds isometrically
+   (`QCoh.norm_leakEmbed`), but the register-level lift, noisy instances and a concrete LRU
    circuit are not formalized, and the constant is for the library's Steane–Clifford tower, not
    their `[[7,1,3]]` gadgets. Supporting: the tower theorem for any locally bounded fault weights
    (`QCoh.exists_level_wrongProbQ_exact_weights`) and coarse-graining of blocks
