@@ -7,6 +7,7 @@ import FTQCLean.FT.FaultCriterion.Circuit
 import FTQCLean.Quantum.Code.LinearProgramming
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Stabilizer.Hilbert.Detection
+import FTQCLean.Stabilizer.RainsSmall
 
 /-!
 # How many T gates a fault distance needs
@@ -17,8 +18,8 @@ qubits as the output code. So bounds on codes are bounds on the number of gates.
 
 This is the lower bound of Corollary 21 of arXiv:2611.24852 together with Lemma 15 there, in the
 form that is used for Theorem 3. Only `Z` faults after gates are assumed harmless. For the `T` gate
-the bounds here are weaker than those of Theorem 3, which are `max (2 d) (d + 7)` and, for odd `d`,
-`3 d - 4`: here they are `2 d - 1`, and `11` for `d = 5`, where the paper has `12`. They hold for
+Theorem 3 gives `max (2 d) (d + 7)` and, for odd `d`, `3 d - 4`. Here the bounds `3 d - 4` for odd
+`d ≤ 15` and `3 d - 6` for even `d ≤ 16` are proved; `2 d` and `d + 7` are not. They hold for
 all diagonal one-qubit gates without a zero entry.
 
 ## Main statements
@@ -28,6 +29,8 @@ all diagonal one-qubit gates without a zero entry.
   one on fewer than `d` gates is harmless (first part of Theorem 22 there).
 * `FaultCriterion.card_gates_ge`: at least `k + 2 (d - 1)` gates.
 * `FaultCriterion.card_gates_ge_five`: at least `11` gates for `d = 5`.
+* `FaultCriterion.card_gates_ge_rains`: at least `3 d - 4` gates for odd `d ≤ 15` and `3 d - 6` for
+  even `d ≤ 16`, by the bound of Rains (`StabCode.rains_odd`, `StabCode.rains_even`).
 -/
 
 open Matrix Pauli
@@ -257,5 +260,29 @@ theorem card_gates_ge_five (g : κ → F2 → ℂ) (hg : ∀ j b, g j b ≠ 0) (
   have h10 : Fintype.card κ ≠ 10 := fun h =>
     C.codeSpace.not_distGE_five_of_card_ten h hK (StabCode.distGE_codeSpace_iff.2 hC)
   omega
+
+/-- **The bound `3 d - 4` of Theorem 3 of arXiv:2611.24852, for `d ≤ 16`.** A circuit for a state
+of at least one encoded qubit that tolerates `Z` faults right after any `2 t` gates, `1 ≤ t ≤ 7`,
+has at least `6 t - 1` gates; if it tolerates them after any `2 t + 1` gates, it has at least `6 t`.
+With fault distance `d` these are `3 d - 4` for odd `d` and `3 d - 6` for even `d`. -/
+theorem card_gates_ge_rains {β κ : Type} [Fintype β] [DecidableEq β] [Fintype κ]
+    (g : κ → F2 → ℂ) (hg : ∀ j b, g j b ≠ 0) (cs : List (Op β κ)) (hnd : (labels cs).Nodup)
+    (hall : ∀ j, j ∈ labels cs) (Q : StabCode β) (hQ : 1 ≤ Q.numLogical) (τ : (β → F2) → ℂ)
+    (hkept : output g cs Q 0 ≠ 0) (hτ : ∀ P : Pauli β, Pauli.toMatrix P *ᵥ τ = τ → P ∈ Q)
+    (t : ℕ) (ht : 1 ≤ t) (ht' : t ≤ 7) :
+    ((∀ a : κ → F2, hammingNorm a ≤ 2 * t → Harmless g cs Q τ (zFaults cs a)) →
+      6 * t - 1 ≤ Fintype.card κ) ∧
+    ((∀ a : κ → F2, hammingNorm a ≤ 2 * t + 1 → Harmless g cs Q τ (zFaults cs a)) →
+      6 * t ≤ Fintype.card κ) := by
+  classical
+  constructor
+  · intro hd
+    obtain ⟨C, hk, hC⟩ := exists_code_of_harmless g hg cs hnd hall Q τ hkept hτ
+      (d := 2 * t + 1) (fun a ha => hd a (Nat.lt_succ_iff.1 ha)) (by omega)
+    exact StabCode.rains_odd t ht ht' C (hk ▸ hQ) hC
+  · intro hd
+    obtain ⟨C, hk, hC⟩ := exists_code_of_harmless g hg cs hnd hall Q τ hkept hτ
+      (d := 2 * t + 2) (fun a ha => hd a (Nat.lt_succ_iff.1 ha)) (by omega)
+    exact StabCode.rains_even t ht ht' C (hk ▸ hQ) hC
 
 end FaultCriterion
