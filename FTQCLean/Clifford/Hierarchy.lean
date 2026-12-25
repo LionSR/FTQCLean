@@ -726,41 +726,24 @@ theorem tGate_mul_toMatrix_Y (j : ι) :
     tGate_mul_toMatrix_Z]
   simp only [Matrix.mul_assoc]
 
+/-- If `U V = C U` with `C` in the Clifford group, then `U` conjugates `V` into it. -/
+theorem conj_mem_clifford_of_mul_eq {U V C : Matrix.unitaryGroup (ι → F2) ℂ} (hC : C ∈ Clifford ι)
+    (h : U.val * V.val = C.val * U.val) : U * V * U⁻¹ ∈ Clifford ι := by
+  rwa [mul_inv_eq_iff_eq_mul.2 (Subtype.ext h)]
+
 /-- The `T` gate belongs to the third level `C_3` of the Clifford hierarchy (Gottesman,
 Section 13.2). -/
 theorem tGate_mem_hierarchy_three (j : ι) :
     (⟨tGate j, tGate_mem_unitaryGroup j⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ hierarchy ι 3 := by
   rw [mem_hierarchy_three_iff_generators]
-  let T : Matrix.unitaryGroup (ι → F2) ℂ := ⟨tGate j, tGate_mem_unitaryGroup j⟩
-  refine ⟨fun i => ?_, fun i => ?_⟩
-  · by_cases hij : i = j
-    · subst hij
-      let S : Matrix.unitaryGroup (ι → F2) ℂ :=
-        ⟨phaseGate i, rot_mem_unitaryGroup (Real.pi / 4) i⟩
-      have hconj : T * Pauli.toUnitary (Pauli.X i) * T⁻¹ = S * Pauli.toUnitary (Pauli.X i) := by
-        apply Subtype.ext
-        rw [coe_conj_toUnitary]
-        change tGate i * Pauli.toMatrix (Pauli.X i) * (tGate i)ᴴ =
-          phaseGate i * Pauli.toMatrix (Pauli.X i)
-        rw [tGate_mul_toMatrix_X, Matrix.mul_assoc, mul_conjTranspose_self T, Matrix.mul_one]
-      rw [hconj]
-      exact mul_mem (phaseGate_mem_clifford i) (ofPauli (Pauli.X i)).property
-    · have hconj : T * Pauli.toUnitary (Pauli.X i) * T⁻¹ = Pauli.toUnitary (Pauli.X i) := by
-        apply Subtype.ext
-        rw [coe_conj_toUnitary]
-        change tGate j * Pauli.toMatrix (Pauli.X i) * (tGate j)ᴴ = Pauli.toMatrix (Pauli.X i)
-        rw [tGate_mul_toMatrix_X_of_ne hij, Matrix.mul_assoc, mul_conjTranspose_self T,
-          Matrix.mul_one]
-      rw [hconj]
-      exact (ofPauli (Pauli.X i)).property
-  · have hconj : T * Pauli.toUnitary (Pauli.Z i) * T⁻¹ = Pauli.toUnitary (Pauli.Z i) := by
-      apply Subtype.ext
-      rw [coe_conj_toUnitary]
-      change tGate j * Pauli.toMatrix (Pauli.Z i) * (tGate j)ᴴ = Pauli.toMatrix (Pauli.Z i)
-      rw [tGate_mul_toMatrix_Z_of_any j i, Matrix.mul_assoc, mul_conjTranspose_self T,
-        Matrix.mul_one]
-    rw [hconj]
-    exact (ofPauli (Pauli.Z i)).property
+  refine ⟨fun i => ?_, fun i => conj_mem_clifford_of_mul_eq (ofPauli (Pauli.Z i)).property
+    (tGate_mul_toMatrix_Z_of_any j i)⟩
+  by_cases hij : i = j
+  · subst hij
+    exact conj_mem_clifford_of_mul_eq
+      (mul_mem (phaseGate_mem_clifford i) (ofPauli (Pauli.X i)).property) (tGate_mul_toMatrix_X i)
+  · exact conj_mem_clifford_of_mul_eq (ofPauli (Pauli.X i)).property
+      (tGate_mul_toMatrix_X_of_ne hij)
 
 /-- The `T` gate is not in the Clifford group (`T ∈ C_3 \ C_2`). -/
 theorem tGate_notMem_clifford (j : ι) :
@@ -770,12 +753,8 @@ theorem tGate_notMem_clifford (j : ι) :
   let S : Matrix.unitaryGroup (ι → F2) ℂ := ⟨phaseGate j, rot_mem_unitaryGroup (Real.pi / 4) j⟩
   have h1 : T * Pauli.toUnitary (Pauli.X j) * T⁻¹ ∈ hierarchy ι 1 :=
     (mem_hierarchy_two_iff.mpr hC) (Pauli.X j)
-  have hconj : T * Pauli.toUnitary (Pauli.X j) * T⁻¹ = S * Pauli.toUnitary (Pauli.X j) := by
-    apply Subtype.ext
-    rw [coe_conj_toUnitary]
-    change tGate j * Pauli.toMatrix (Pauli.X j) * (tGate j)ᴴ =
-      phaseGate j * Pauli.toMatrix (Pauli.X j)
-    rw [tGate_mul_toMatrix_X, Matrix.mul_assoc, mul_conjTranspose_self T, Matrix.mul_one]
+  have hconj : T * Pauli.toUnitary (Pauli.X j) * T⁻¹ = S * Pauli.toUnitary (Pauli.X j) :=
+    mul_inv_eq_iff_eq_mul.2 (Subtype.ext (tGate_mul_toMatrix_X j))
   rw [hconj] at h1
   have hS : S ∈ hierarchy ι 1 := by
     have hmul := mul_mem_hierarchy_one h1 (toUnitary_mem_hierarchy_one (Pauli.X j))
@@ -868,48 +847,25 @@ theorem ccz_mem_hierarchy_three {a b c : ι} (hab : a ≠ b) (hac : a ≠ c) (hb
     (⟨ccz a b c, ccz_mem_unitaryGroup a b c⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈
       hierarchy ι 3 := by
   rw [mem_hierarchy_three_iff_generators]
-  let G : Matrix.unitaryGroup (ι → F2) ℂ := ⟨ccz a b c, ccz_mem_unitaryGroup a b c⟩
-  have hX_helper : ∀ {x y z : ι} (_ : x ≠ y) (_ : x ≠ z) (hyz : y ≠ z),
-      ccz a b c = ccz x y z → G * Pauli.toUnitary (Pauli.X x) * G⁻¹ ∈ Clifford ι := by
-    intro x y z hxy hxz hyz heq
-    let CZ : Matrix.unitaryGroup (ι → F2) ℂ := ⟨cz y z, cz_mem_unitaryGroup y z⟩
-    have hconj : G * Pauli.toUnitary (Pauli.X x) * G⁻¹ = Pauli.toUnitary (Pauli.X x) * CZ := by
-      apply Subtype.ext
-      rw [coe_conj_toUnitary]
-      change ccz a b c * Pauli.toMatrix (Pauli.X x) * (ccz a b c)ᴴ =
-        Pauli.toMatrix (Pauli.X x) * cz y z
-      rw [heq, ccz_mul_toMatrix_X hxy hxz, Matrix.mul_assoc, ccz_conjTranspose, ccz_mul_self,
-        Matrix.mul_one]
-    rw [hconj]
-    exact mul_mem (ofPauli (Pauli.X x)).property (cz_mem_clifford hyz)
-  refine ⟨fun i => ?_, fun i => ?_⟩
-  · by_cases hia : i = a
-    · subst hia
-      exact hX_helper hab hac hbc rfl
-    · by_cases hib : i = b
-      · subst hib
-        exact hX_helper hab.symm hbc hac (ccz_comm_left a i c)
-      · by_cases hic : i = c
-        · subst hic
-          exact hX_helper hac.symm hbc.symm hab
-            ((ccz_comm_right a b i).trans (ccz_comm_left a i b))
-        · have hconj : G * Pauli.toUnitary (Pauli.X i) * G⁻¹ = Pauli.toUnitary (Pauli.X i) := by
-            apply Subtype.ext
-            rw [coe_conj_toUnitary]
-            change ccz a b c * Pauli.toMatrix (Pauli.X i) * (ccz a b c)ᴴ =
-              Pauli.toMatrix (Pauli.X i)
-            rw [ccz_mul_toMatrix_X_of_ne hia hib hic, Matrix.mul_assoc, ccz_conjTranspose,
-              ccz_mul_self, Matrix.mul_one]
-          rw [hconj]
-          exact (ofPauli (Pauli.X i)).property
-  · have hconj : G * Pauli.toUnitary (Pauli.Z i) * G⁻¹ = Pauli.toUnitary (Pauli.Z i) := by
-      apply Subtype.ext
-      rw [coe_conj_toUnitary]
-      change ccz a b c * Pauli.toMatrix (Pauli.Z i) * (ccz a b c)ᴴ = Pauli.toMatrix (Pauli.Z i)
-      rw [ccz_mul_toMatrix_Z a b c i, Matrix.mul_assoc, ccz_conjTranspose, ccz_mul_self,
-        Matrix.mul_one]
-    rw [hconj]
-    exact (ofPauli (Pauli.Z i)).property
+  have hX : ∀ {x y z : ι}, x ≠ y → x ≠ z → y ≠ z → ccz a b c = ccz x y z →
+      ⟨ccz a b c, ccz_mem_unitaryGroup a b c⟩ * Pauli.toUnitary (Pauli.X x) *
+        (⟨ccz a b c, ccz_mem_unitaryGroup a b c⟩ : Matrix.unitaryGroup (ι → F2) ℂ)⁻¹ ∈
+          Clifford ι := fun hxy hxz hyz heq =>
+    conj_mem_clifford_of_mul_eq (mul_mem (ofPauli (Pauli.X _)).property (cz_mem_clifford hyz))
+      (by simp only [heq]; exact ccz_mul_toMatrix_X hxy hxz)
+  refine ⟨fun i => ?_, fun i => conj_mem_clifford_of_mul_eq (ofPauli (Pauli.Z i)).property
+    (ccz_mul_toMatrix_Z a b c i)⟩
+  by_cases hia : i = a
+  · subst hia
+    exact hX hab hac hbc rfl
+  by_cases hib : i = b
+  · subst hib
+    exact hX hab.symm hbc hac (ccz_comm_left a i c)
+  by_cases hic : i = c
+  · subst hic
+    exact hX hac.symm hbc.symm hab ((ccz_comm_right a b i).trans (ccz_comm_left a i b))
+  exact conj_mem_clifford_of_mul_eq (ofPauli (Pauli.X i)).property
+    (ccz_mul_toMatrix_X_of_ne hia hib hic)
 
 /-- The controlled-controlled-`Z` gate on three pairwise distinct qubits is not in the Clifford
 group (`CCZ ∈ C_3 \ C_2`). -/
@@ -920,13 +876,8 @@ theorem ccz_notMem_clifford {a b c : ι} (hab : a ≠ b) (hac : a ≠ c) (hbc : 
   let CZ : Matrix.unitaryGroup (ι → F2) ℂ := ⟨cz b c, cz_mem_unitaryGroup b c⟩
   have h1 : G * Pauli.toUnitary (Pauli.X a) * G⁻¹ ∈ hierarchy ι 1 :=
     (mem_hierarchy_two_iff.mpr hC) (Pauli.X a)
-  have hconj : G * Pauli.toUnitary (Pauli.X a) * G⁻¹ = Pauli.toUnitary (Pauli.X a) * CZ := by
-    apply Subtype.ext
-    rw [coe_conj_toUnitary]
-    change ccz a b c * Pauli.toMatrix (Pauli.X a) * (ccz a b c)ᴴ =
-      Pauli.toMatrix (Pauli.X a) * cz b c
-    rw [ccz_mul_toMatrix_X hab hac, Matrix.mul_assoc, ccz_conjTranspose, ccz_mul_self,
-      Matrix.mul_one]
+  have hconj : G * Pauli.toUnitary (Pauli.X a) * G⁻¹ = Pauli.toUnitary (Pauli.X a) * CZ :=
+    mul_inv_eq_iff_eq_mul.2 (Subtype.ext (ccz_mul_toMatrix_X hab hac))
   rw [hconj] at h1
   have hCZ : CZ ∈ hierarchy ι 1 := by
     have hmul := mul_mem_hierarchy_one (toUnitary_mem_hierarchy_one (Pauli.X a)) h1

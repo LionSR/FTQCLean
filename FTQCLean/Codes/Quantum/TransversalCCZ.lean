@@ -390,52 +390,17 @@ theorem transversalCCZ_mem_hierarchy_three :
     (⟨transversalCCZ ι, transversalCCZ_mem_unitaryGroup⟩ :
       Matrix.unitaryGroup (Fin 3 × ι → F2) ℂ) ∈ hierarchy (Fin 3 × ι) 3 := by
   rw [mem_hierarchy_three_iff_generators]
-  let G : Matrix.unitaryGroup (Fin 3 × ι → F2) ℂ :=
-    ⟨transversalCCZ ι, transversalCCZ_mem_unitaryGroup⟩
-  refine ⟨fun ⟨k, j⟩ => ?_, fun p => ?_⟩
-  · have hk : k = 0 ∨ k = 1 ∨ k = 2 := by fin_cases k <;> simp
-    rcases hk with rfl | rfl | rfl
-    · let CZ : Matrix.unitaryGroup (Fin 3 × ι → F2) ℂ :=
-        ⟨cz (1, j) (2, j), cz_mem_unitaryGroup (1, j) (2, j)⟩
-      have hconj : G * Pauli.toUnitary (X (0, j)) * G⁻¹ = Pauli.toUnitary (X (0, j)) * CZ := by
-        apply Subtype.ext
-        change transversalCCZ ι * toMatrix (X (0, j)) * (transversalCCZ ι)ᴴ =
-          toMatrix (X (0, j)) * cz (1, j) (2, j)
-        rw [transversalCCZ_mul_toMatrix_X_zero j, Matrix.mul_assoc, transversalCCZ_conjTranspose,
-          transversalCCZ_mul_self, Matrix.mul_one]
-      change G * Pauli.toUnitary (X (0, j)) * G⁻¹ ∈ Clifford (Fin 3 × ι)
-      rw [hconj]
-      exact mul_mem (ofPauli (X (0, j))).property (cz_mem_clifford (block_pair_ne (by decide) j))
-    · let CZ : Matrix.unitaryGroup (Fin 3 × ι → F2) ℂ :=
-        ⟨cz (0, j) (2, j), cz_mem_unitaryGroup (0, j) (2, j)⟩
-      have hconj : G * Pauli.toUnitary (X (1, j)) * G⁻¹ = Pauli.toUnitary (X (1, j)) * CZ := by
-        apply Subtype.ext
-        change transversalCCZ ι * toMatrix (X (1, j)) * (transversalCCZ ι)ᴴ =
-          toMatrix (X (1, j)) * cz (0, j) (2, j)
-        rw [transversalCCZ_mul_toMatrix_X_one j, Matrix.mul_assoc, transversalCCZ_conjTranspose,
-          transversalCCZ_mul_self, Matrix.mul_one]
-      change G * Pauli.toUnitary (X (1, j)) * G⁻¹ ∈ Clifford (Fin 3 × ι)
-      rw [hconj]
-      exact mul_mem (ofPauli (X (1, j))).property (cz_mem_clifford (block_pair_ne (by decide) j))
-    · let CZ : Matrix.unitaryGroup (Fin 3 × ι → F2) ℂ :=
-        ⟨cz (0, j) (1, j), cz_mem_unitaryGroup (0, j) (1, j)⟩
-      have hconj : G * Pauli.toUnitary (X (2, j)) * G⁻¹ = Pauli.toUnitary (X (2, j)) * CZ := by
-        apply Subtype.ext
-        change transversalCCZ ι * toMatrix (X (2, j)) * (transversalCCZ ι)ᴴ =
-          toMatrix (X (2, j)) * cz (0, j) (1, j)
-        rw [transversalCCZ_mul_toMatrix_X_two j, Matrix.mul_assoc, transversalCCZ_conjTranspose,
-          transversalCCZ_mul_self, Matrix.mul_one]
-      change G * Pauli.toUnitary (X (2, j)) * G⁻¹ ∈ Clifford (Fin 3 × ι)
-      rw [hconj]
-      exact mul_mem (ofPauli (X (2, j))).property (cz_mem_clifford (block_pair_ne (by decide) j))
-  · have hconj : G * Pauli.toUnitary (Z p) * G⁻¹ = Pauli.toUnitary (Z p) := by
-      apply Subtype.ext
-      change transversalCCZ ι * toMatrix (Z p) * (transversalCCZ ι)ᴴ = toMatrix (Z p)
-      rw [transversalCCZ_mul_toMatrix_Z p, Matrix.mul_assoc, transversalCCZ_conjTranspose,
-        transversalCCZ_mul_self, Matrix.mul_one]
-    change G * Pauli.toUnitary (Z p) * G⁻¹ ∈ Clifford (Fin 3 × ι)
-    rw [hconj]
-    exact (ofPauli (Z p)).property
+  refine ⟨fun ⟨k, j⟩ => ?_, fun p => conj_mem_clifford_of_mul_eq (ofPauli (Z p)).property
+    (transversalCCZ_mul_toMatrix_Z p)⟩
+  have hk : k = 0 ∨ k = 1 ∨ k = 2 := by fin_cases k <;> simp
+  have hcz : ∀ {a b : Fin 3}, a ≠ b → _ := fun h => cz_mem_clifford (block_pair_ne h j)
+  rcases hk with rfl | rfl | rfl
+  · exact conj_mem_clifford_of_mul_eq (mul_mem (ofPauli _).property (hcz (by decide)))
+      (transversalCCZ_mul_toMatrix_X_zero j)
+  · exact conj_mem_clifford_of_mul_eq (mul_mem (ofPauli _).property (hcz (by decide)))
+      (transversalCCZ_mul_toMatrix_X_one j)
+  · exact conj_mem_clifford_of_mul_eq (mul_mem (ofPauli _).property (hcz (by decide)))
+      (transversalCCZ_mul_toMatrix_X_two j)
 
 end Clifford
 
