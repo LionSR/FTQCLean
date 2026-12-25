@@ -107,15 +107,69 @@ t + 2s = d − 1.
 - phenom at d = 7.
 - planar at d = 9: weight 4 gives about 1.8·10⁷ errors, with no translation symmetry to use.
 
-## 4. Conclusion
+## 4. Conclusion (first part)
 
-- No counterexample to Theorem 1 was found under any rule tested, including the weighted rules
-  for which the source states no guarantee.
-- The gap in the source is a missing proof, not a false claim: the guarantee is proved (sketched)
-  only for uniform growth and only for 2D perfect measurements.
-- The 3D claim "requires no adaption" is true of the argument: the graph changes, and only the
-  diameter bound is used.
-- For Lean, the natural target is Theorem 1 for Algorithm 1 on a general graph with boundary.
-  If d is the minimal length of a nontrivial cycle or of a boundary-to-boundary path, then every
-  cluster grown from an error of weight s has diameter ≤ 2s. The toric, planar and 3D cases are
-  then all instances.
+No counterexample to Theorem 1 was found for uniform growth or for the weighted rules on these
+codes.
+
+**Correction.** An earlier version of this note proposed a "diameter ≤ 2s" lemma for Lean. That
+step is false: on the torus, a non-contractible loop of weight L has diameter ⌊L/2⌋
+(`docs/paper-gaps/dn_cluster_diameter.tex`). The library proves Theorem 1 by a radius bound
+instead (`UnionFind.uf_corrects`, on every finite graph with open vertices).
+
+## 5. Weighted growth (DN Sec. 5) on general graphs
+
+**Where the library proof uses uniform growth.** It enters `uf_corrects` at one place only. In a
+round, two odd clusters never grow the same half-edge (`PhaseInv.not_both_isOdd`), so the
+charges taken in a round are distinct. Call it a *double take* when two clusters do grow the same
+half-edge in one round. This happens when cluster A holds the midpoint of an edge e = uv (A grew
+the u-half earlier and has waited since) and the cluster B of v grows in the same round as A.
+
+**Arbitrary selection fails.** Let an adversary choose any nonempty set of odd clusters to grow
+in each round (`adversary.py`, mode `adv`, which uses the half-edge model of
+`FTQCLean.Binary.UnionFind`). Then Theorem 1 is false.
+
+The smallest example is the cycle of length 5 with S = 0, so d = 5:
+- errors on the edges 01 and 23 (s = 2, 2s < d), with syndrome {0, 1, 2, 3};
+- round 1 grows {0}; round 2 grows {2};
+- round 3 grows {0} and {1}: a double take at vertex 1, and {1} fuses with {2};
+- round 4 grows everything.
+
+The whole cycle is then erased, and peeling can return the complement. Uniform growth corrects
+every such error. Rings of length 7, 9 and 11 and lines with two open ends fail in the same way
+(`adv_struct.py`), and random graphs give more examples.
+
+**One cluster per round is correct, and proved in Lean.** If the adversary grows exactly one odd
+cluster per round, any one, there is no double take. The library proof then goes through
+unchanged.
+
+`FTQCLean/Binary/UnionFindSchedule.lean` proves:
+- `uf_corrects_scheduled`: Theorem 1 (t + 2s < d, any finite graph with open vertices) for every
+  schedule of selective rounds with no double take (`NoDouble`) that stops with no odd cluster;
+- `uf_corrects_sequential`: the case of one cluster per round, which covers weighted growth with
+  every key and any single-cluster tie rule.
+
+Exhaustive checks of `adv1` (one cluster per round, every choice) on rings, lines and random
+graphs agree: no failure.
+
+**Weighted growth, ties "grow all minimal clusters": open, with no counterexample found.** Keys
+tested (`rules.py`):
+
+| Key | Definition |
+|---|---|
+| frontier | half-edges to grow |
+| bedges | non-full edges at the cluster's vertices |
+| bverts | boundary vertices |
+| size | vertices |
+| nodes | nodes |
+
+- Double takes do occur under these rules (`doubletake.py`, `dt2.py`). Under the size key a
+  single run can have up to 7.
+- No failure of Theorem 1 was found by any of these runs:
+  - `hypsearch.py`: random graphs with S a random hyperplane, d ≥ 5; 2203 instances and
+    177293 errors per key;
+  - `ringpend.py`: rings with pendant trees;
+  - `sharp.py`: S is the span of all relative cycles of weight ≤ 2s, the largest S allowed with
+    d > 2s, and the graphs have up to 13 vertices.
+- A proof would need to control double takes. Charging fails here: on the ring, two double takes
+  were enough for the adversary to break it.
