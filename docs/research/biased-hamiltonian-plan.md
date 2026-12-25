@@ -254,3 +254,102 @@ part of norm at most
 | the corollary with `exRecSize` | about 40 |
 
 Total about 380 lines, under the 500-line checkpoint.
+
+## Status of (b) and (c1)
+
+- (b) is done in `FTQCLean/FT/Assumptions/BiasedCoherentExRec.lean`: the one-level bound, and
+  the two-type local boundedness of time-ordered location operators.
+- (c1) is done: `BiasedHam.location_decomposition` in `BiasedHamiltonian.lean`.
+
+## Part (c2): what the good part means in Hilbert space, paper plan
+
+**Claim.** Consider an extended rectangle of the phase-code protocol built from `|+⟩`
+preparations, `CZ`, waits and `X` measurements, under coherent typed noise. Its fault-path
+operator for a *good* fault path (at most `t` dephasing faults, no other fault) produces only
+registers whose decoded outcome is the ideal one. This is the support form of Lemma 14.5, the
+analogue of `QCoh.QNoise.bornLaw_pos_of_pathOp_ne_zero`.
+
+### What exists, and what does not
+
+**Exists:**
+- `QCoh` (`CoherentClifford*.lean`): the coherent model with register cells and a bath for the
+  Clifford circuits of `PhaseCircuit` (`|0⟩`/`|+⟩`, `CNOT`, `H`, `S`, measurements).
+- `QCoh.mem_span_skraus`: the expansion of a local fault into Pauli faults.
+- `PhaseTower.phaseReductionQ`: the Born-rule biased reduction for `PFT(D)`.
+
+**Problem:** all of these use `CNOT` locations. A qubit `CNOT` cannot be bias-preserving
+(`PhaseCodeGates.no_biasPreserving_cnot`, `BiasNoGo.isDiag_of_path`). Hadamard locations are not
+bias-preserving either.
+
+**Missing:**
+- a circuit class with `CZ` as a location;
+- a Hilbert-space semantics of the `CZ`-only gadgets of `PhaseCodeThreshold`. Those gadgets are
+  given combinatorially, by phase patterns and the ideal outcomes as parameters.
+
+### Steps
+
+**C2.1. Diagonal circuits.**
+- Qubits `Q`; locations `prepPlus q`, `cz a b`, `wait q`, `measX q` (non-destructive, writing a
+  register cell), in time order.
+- Born-rule semantics: Kraus operators on `ℓ²(Q → F2)` and an outcome distribution.
+- About 250 lines, modelled on `PauliCircuit` and `BornBridge`.
+
+**C2.2. Phase faults commute through diagonal circuits.**
+- Statement: with `Z` faults `ρ` at the locations, the Born outcome distribution is the ideal
+  one pushed forward by `XOR` with a flip pattern `F(ρ)`. `F` is linear: a `Z` fault on qubit
+  `q` flips every later `X` measurement of `q`, and nothing else, because `Z` commutes with `CZ`
+  and with waits.
+- This is the Hilbert-space content of the phase-pattern semantics of `PhaseCodeThreshold`
+  (`roundFlip`, `measOut`, …).
+- About 300 lines.
+
+**C2.3. The gadgets as diagonal circuits.**
+- Write each gadget of `PhaseCodeThreshold` with `bp = false` as a diagonal circuit: the
+  `X̄`-measurement rounds, the EC by teleportation, the measurement-based `CNOT`, `|+̄⟩`, `Z̄`
+  measurement.
+- Show that `F` is the combinatorial flip map of that file (`measOut`, `ecOut`, …).
+- Then `*Good_of` gives: `count ρ ≤ t` implies the decoded outcome is ideal for every ideal
+  outcome.
+- About 600–900 lines. This is the largest piece, and the riskiest: each gadget needs a circuit
+  and an identification proof.
+
+**C2.4. Coherent expansion with types.**
+- The `QCoh`-style model for diagonal circuits.
+- A dephasing fault at a `CZ` or wait location is block diagonal, so it lies in
+  `span{Z-strings} ⊗ bath` (finite-dimensional linear algebra).
+- At `|+⟩` and `M_X` locations every fault acts as `a·1 + b·Z` on the relevant state:
+  `exists_mul_plusProj`, plus the `⟨−|` analogue.
+- So a good fault path expands into `Z`-fault circuits with at most `t` faulty locations.
+  C2.2 and C2.3 then give the support statement.
+- About 500 lines, reusing `CoherentTower.StateSp` and the `slotOp` pattern.
+
+**Total for (c2):** about 1.7–2k lines, 1–2 weeks.
+
+**A cheaper alternative, not recommended.** Reuse `QCoh` and `PFT` (`CNOT` gadgets) and assume
+dephasing faults at `CNOT` locations. This is about 600 lines, but the noise model is the one the
+no-go excludes for qubits. Its scope would have to say so.
+
+## Part (c3): overlapping extended rectangles and the tower, plan
+
+**C3.1. Typed truncation.**
+- Procedure 14.1 truncation and `norm_sum_superset_bad_le_truncRate` with the biased bad
+  criterion and the rates `biasedRate`, which differ by location.
+- This needs the non-uniform-rate amplitude lemma (done in (b)) inside the
+  `DagExRec.Wiring` counting.
+- About 600–800 lines.
+
+**C3.2. Two-layer coherent tower.**
+- The phase-code bottom (C2) under the Steane or `[[25,1,5]]` coherent tower.
+- `QCoh` handles Steane levels with Pauli-fault expansion. The bottom layer replaces
+  `STower.levelReductionS` at level 0 by the biased reduction for diagonal circuits.
+- The upper levels need Clifford gates on the phase code without `CNOT` or `H` locations. The
+  measurement-based `CNOT` exists; `H` and `S` need magic states (`PhaseCodeGates`) and
+  feed-forward.
+- About 1.5–2.5k lines.
+
+**Total for (c3):** about 2–3k lines, 2–3 weeks.
+
+So the threshold for Hamiltonian biased noise is about 4–5k lines in all after (c1). (c2) is the
+piece that gives the one-level result its meaning. It can stand alone as a theorem: a single
+extended rectangle under Hamiltonian biased noise decodes correctly except on a part of norm
+`O(q_Z^{t+1} + q_X)`.
