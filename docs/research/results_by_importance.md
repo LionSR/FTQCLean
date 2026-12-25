@@ -682,6 +682,8 @@ and none of this has been refereed.
    `not_path_toffoli` (asserted there without proof). Elementary proof (rows of a bias-preserving
    unitary have one nonzero entry, then the intermediate value theorem); the first step is Thm. 2.1
    of Roy–Kolhe–Lalitha–Kashyap (arXiv:2510.07532). No earlier statement for `n` qubits was found.
+   The library already had the two-qubit `CNOT` case in another form
+   (`PhaseCodeGates.no_biasPreserving_cnot`, a target phase fault along any continuous path).
    `BiasedHam.norm_exp_sub_exp_le`, `exists_mul_plusProj` (FT/Assumptions/BiasedHamiltonian): the
    single-location part of Aliferis–Preskill's "more realistic Hamiltonian biased noise model"
    (arXiv:0710.1301): faults at `|+⟩` preparations and `X` measurements are dephasing-type for any
@@ -691,8 +693,10 @@ and none of this has been refereed.
    Gottesman's Claim 15.8: for locations `G + D + O` with `‖D‖ ≤ q_Z` (dephasing part) and
    `‖O‖ ≤ q_X`, the bad part of every exRec of the `CZ`/`|+⟩`/`M_X` protocol tolerating `t` phase
    faults has norm at most `(C(A,t+1)(2q_Z)^{t+1} + 2A q_X)((1+2q_Z)(1+2q_X))^A`. Not done: the
-   Hilbert-space meaning of the good part, overlapping exRecs, the concatenated threshold, and the
-   composed theorem from a Hamiltonian to these rates.
+   Hilbert-space meaning of the good part, overlapping exRecs and the concatenated threshold.
+   `BiasedHam.location_decomposition` connects the two: for Hermitian `H_id + H_D + H_O` on bath ⊗
+   location with `H_id`, `H_D` block diagonal, `e^{-iTH} = G + D + O` with `G`, `D` block diagonal,
+   `‖D‖ ≤ T‖H_D‖`, `‖O‖ ≤ T‖H_O‖`, which are the hypotheses of the amplitude bound.
 
 17f. **AGP Lemma 10 for local non-Markovian noise, nonoverlapping Recs (formalization).**
    `AGPLemma10.norm_sum_allBad_le` (FT/Assumptions/MalignantPairsAmplitude): Aliferis–Gottesman–
@@ -832,7 +836,9 @@ and none of this has been refereed.
   arXiv:2111.06432). Statement 31 (an OUTLINE, not a checked proof): with rare bad data qubits
   fixed for all time and all checks of small rate, a decoder that knows the bad edges keeps the
   memory with failure `C T L² exp(-L/(log L)^C)`, by a multiscale scheme with scales
-  `λ_{j+1} = λ_j^{3/2}`. Related: Klein (Ann. Probab. 1994, multiscale extinction in a random
+  `λ_{j+1} = λ_j^{3/2}`. The outline has a known gap and the claim is open: the parity estimate
+  fails for clusters of more than about `λ_j` parts, which have a small but `L`-independent density;
+  the argument works only for `p, r ≤ (log L)^{-C}`, which is not a threshold. Related: Klein (Ann. Probab. 1994, multiscale extinction in a random
   environment, not read), Sriram et al. (arXiv:2409.03325, time-like rare regions).
 
 * Lake's Conjecture 1 (arXiv:2506.03266, eq. (104), in every version v1–v4; earlier notes here
