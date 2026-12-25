@@ -145,7 +145,7 @@ theorem exists_witness_of_window_ne {R : ℕ} (hR : 1 ≤ R) {z : Fault D L T �
         generalize ((e.1, s) : Vert D L T) = x at hy
         induction hy with
         | base h => exact h.mono (graph_mono (subset_univ _))
-        | step h _ ih =>
+        | step _ h _ ih =>
           exact ((h.mono (graph_mono (subset_univ _))).trans
             (endOf_reachable (mem_univ _))).trans ih
       obtain ⟨w, hw⟩ := hreach.exists_walk_length_eq_dist

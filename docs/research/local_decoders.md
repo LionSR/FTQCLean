@@ -89,7 +89,7 @@ Phenomenological local stochastic noise on `(ℤ/L)^D` for `T + 1` rounds; `N = 
 A parameter `R = O(log N)` does **not** give `exp(-Ω(L))` here: the bound has the term `N r^(R+1)`.
 Lake (arXiv:2510.08056) and Selub–Bhardwaj–Lake (arXiv:2609.11457) have `exp(-c L^β)`, `β > 0`
 unspecified, with polylogarithmic and smaller memory. Whether `exp(-Ω(L))` is possible with
-polylogarithmic memory is open here.
+polylogarithmic memory is open; see Statement 8 for a decoder that is not an automaton.
 
 ## Statement 5 (reaction time of logical measurements)
 
@@ -116,8 +116,7 @@ So with free parities the reaction time is `Θ(log L)`, also for `n` polynomial 
 For every machine with nearest-neighbour signals, whatever its memory, whose corrections are complete
 `ℓ` rounds after the last measurement: failure at least `λ^(2ℓ+3)/2`. With Statement 4 the failure
 probability for latency `ℓ` is `exp(-Θ(min(ℓ, L)))` up to the factor `N`, for small `p`. So
-`exp(-Ω(L))` with polylogarithmic latency is impossible. Open: `exp(-Ω(L))` with polylogarithmic
-*memory* and latency of order `L`, or with an ideal decoder at the end.
+`exp(-Ω(L))` with polylogarithmic latency is impossible. For the memory see Statement 8.
 
 ## Statement 7 (mean time `O(log L · log log L)` with `O(log L)` bits)
 
@@ -143,19 +142,41 @@ union-find with nonlocal communication. Here signals travel one site per step.
 Simulation (ring, `L = 4, …, 24`, all errors): the least weight of an uncorrectable error grows
 linearly, `L / weight` between 2 and 3.
 
-## Next: the memory question
+## Statement 8 (small memory in real time)
 
-Plan. Let a level with parameter `R` leave a residual error in a block of side `b = C R` only if a
-window of radius `O(R)` around the block contains a dense connected set of more than `R` edges. Then
-the bad blocks are again local stochastic, with rate `exp(-c R)`, and a cycle needs `L/b` of them. So
-the exponent stays linear in `L` with a constant factor lost for every level. A processor of a block
-has the memory of `b^D` sites. A fixed number `m` of levels would give failure `exp(-c_m L)` with
-`L^(ε_m)` bits per site, `ε_m → 0`, and `O(log log L)` levels `exp(-L / polylog L)` with
-polylogarithmic memory. None of this is proved.
+Phenomenological local stochastic noise of rate `p = exp(-A)`, `A ≥ 2040 (D+1)`, on `(ℤ/L)^D` with
+`T + 1` rounds. `K = 40 (D+1) 3^(D+1)`.
+
+* *One level.* A local decoder with parameter `R` reads the syndrome within distance `6R`. Call a
+  vertex bad if a connected set of more than `R` edges has one tenth of its edges among the faults
+  within distance `7R + 1` of the vertex. The residual error is a sum of cycles of radius `R` and of a
+  vector on edges between bad vertices. Badness is decided locally, so on blocks of side
+  `b = 14R + 3` the residual is again local stochastic, with rate `exp(-A R / K)`.
+* So the product of the exponent of the rate and the side of the torus loses only the factor `17 K`
+  per level. With `m` levels, for every `R_j ≥ K`, the failure probability is at most
+  `2 (T+1) L^D exp(-A L / (20 (17K)^m))`.
+* *Memory.* The level on blocks of side `B` stores `O(R_j)` bits per block, that is `O(R_j / B^D)` per
+  site. With `R_j = R B^D` every level costs `31 R` bits per site, and the sides grow doubly
+  exponentially. So `m` levels need `31 (m+1) R` bits per site, `R ≤ L^(1/(D+1)^m)`, with latency
+  less than `7L`.
+* Hence `exp(-Ω(L))` with `O(L^ε)` bits per site for every `ε > 0`, and `exp(-A L / (20 (log₂ L)^a))`
+  with `O(log log L)` bits per site.
+
+What is counted: the logarithm of the number of states of the whole decoder. The memory of a block is
+shared by its sites; computation and communication in one round are not bounded, and there is a clock.
+So this is a statement about the information that has to be kept, not a cellular automaton. The sides
+`L` are of a special form.
+
+Known hierarchical decoders (Harrington; Duclos-Cianci and Poulin, arXiv:1006.1362, arXiv:1304.6100;
+Bravyi and Haah, arXiv:1112.3252) lose a constant factor at each of `~log L` levels, which gives
+`exp(-L^β)`, `β < 1`. The difference here is that the ratio of the sides grows from level to level, so
+that `O(log log L)` levels suffice.
 
 ## Not covered
 
-An automaton with `O(log L)` bits and mean time `O(log L)`; circuit-level noise; faulty or
+An automaton with `O(log L)` bits and mean time `O(log L)`; an automaton
+with bounded computation and communication for Statement 8; exactly `exp(-Ω(L))` with polylogarithmic
+memory; circuit-level noise; faulty or
 asynchronous classical processors; decoders invariant under translations; optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.
 
@@ -188,3 +209,9 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
   `FTQCLean/FT/Counting/DoublingAutomaton.lean` (`run_out_early`, `run_out_final`, `run_same`),
   `FTQCLean/FT/Counting/DoublingTail.lean`, `FTQCLean/FT/LocalDecoderTorusDoubling.lean`
   (`doublingDecoder_isLocal`, `doublingDecoder_memory`, `doublingDecoder_bounds`).
+* Statement 8: proved. `FTQCLean/FT/Counting/LocalResidual.lean` (`exists_residual`),
+  `FTQCLean/FT/Counting/SeparatedBad.lean`, `FTQCLean/Binary/CoarseGraph.lean`,
+  `FTQCLean/FT/SpaceTimeCoarse.lean`, `FTQCLean/FT/CoarseNoise.lean` (`isLocalStochastic_coarse`),
+  `FTQCLean/FT/HierarchicalDecoder.lean`, `FTQCLean/FT/HierarchicalTail.lean` (`suppresses_hier`),
+  `FTQCLean/FT/StreamingDecoder.lean` (`composeStream_computes`), `FTQCLean/FT/SmallMemory.lean`
+  (`small_memory`, `loglog_memory`).
