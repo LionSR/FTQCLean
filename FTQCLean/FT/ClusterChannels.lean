@@ -290,12 +290,12 @@ theorem slice_mem {S : StabCode ι} {P : Pauli ι} (hP : P.toSymp ∈ S.hat) :
     GenPauli.toMatrix_scalar, smul_mulVec, one_mulVec]
 
 omit [Fintype κ] [DecidableEq κ] in
-theorem vec_eq_smul {S : StabCode ι} {M : κ → Pauli ι} (hM : S.IsGeneratedBy M)
-    {δ : ι → ι → ℕ} (hδ : IsLocal δ M) {d : ℕ} (hd : S.DistGE d) {C : (κ → F2) → Symp ι F2}
-    (hC : IsMinWeight M C) {Φ : Finset ι} {D : Finset (Finset ι)}
-    (hD : IsDecomp (farRel δ gap) Φ D) (hr : ∀ T ∈ D, radius #T ≤ d) {ψ : (ι → F2) × A → ℂ}
-    (hψ : ∀ a, (fun x => ψ (x, a)) ∈ S.codeSpace) {ω : ι → F2 × F2} (hω : ∀ i ∉ Φ, ω i = 0)
-    (s : κ → F2) : ∃ c : ℂ, vec M C ψ ω s = c • ψ := by
+/-- **Corrected Pauli errors restore the input**: if error times correction is a stabilizer, the
+output is a multiple of the input. -/
+theorem vec_eq_smul_of_mem_hat {S : StabCode ι} {M : κ → Pauli ι} (hM : S.IsGeneratedBy M)
+    {C : (κ → F2) → Symp ι F2} {ψ : (ι → F2) × A → ℂ}
+    (hψ : ∀ a, (fun x => ψ (x, a)) ∈ S.codeSpace) {ω : ι → F2 × F2}
+    (h : err ω + C (syn M (err ω)) ∈ S.hat) (s : κ → F2) : ∃ c : ℂ, vec M C ψ ω s = c • ψ := by
   have hE : ∀ a, mat (err ω) *ᵥ (fun x => ψ (x, a)) ∈ Pauli.syndromeSpace M (syn M (err ω)) := by
     intro a
     have h1 := Pauli.toMatrix_mulVec_mem_syndromeSpace (M := M) (s := 0) (GenPauli.ofSymp (err ω))
@@ -304,19 +304,10 @@ theorem vec_eq_smul {S : StabCode ι} {M : κ → Pauli ι} (hM : S.IsGeneratedB
     exact h1
   by_cases hs : s = syn M (err ω)
   · subst hs
-    have hsupp : Symp.support (err ω) ⊆ Φ := by
-      intro i hi
-      by_contra hno
-      rw [Symp.mem_support] at hi
-      simp [err, hω i hno] at hi
-    have h2 := add_mem_hat hM hδ hd hD hr hsupp (e' := C (syn M (err ω)))
-      (fun k => (congrFun (hC.syn_eq (err ω)) k).symm) fun u hu => by
-        have h3 : syn M u = syn M (err ω) := (funext hu).trans (hC.syn_eq (err ω))
-        rw [← h3]; exact hC.weight_le u
     obtain ⟨c, hc⟩ := slice_mem (S := S)
       (P := GenPauli.ofSymp (C (syn M (err ω))) * GenPauli.ofSymp (err ω)) (by
         rw [GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp, add_comm]
-        exact h2)
+        exact h)
     refine ⟨c, ?_⟩
     funext ⟨y, a⟩
     rw [vec, act_apply, correct, Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec,
@@ -328,6 +319,42 @@ theorem vec_eq_smul {S : StabCode ι} {M : κ → Pauli ι} (hM : S.IsGeneratedB
       projMatrix_mulVec_eq_zero (fun k => S.isHermitian (hM.mem k)) hs (hE a), mulVec_zero,
       zero_smul]
     rfl
+
+omit [DecidableEq ι] in
+theorem support_err_subset {ω : ι → F2 × F2} {Φ : Finset ι} (hω : ∀ i ∉ Φ, ω i = 0) :
+    Symp.support (err ω) ⊆ Φ := by
+  classical
+  intro i hi
+  by_contra hno
+  rw [Symp.mem_support] at hi
+  simp [err, hω i hno] at hi
+
+/-- **Any decoder with independent general channels.** If the event `Bad` has an expansion of weight
+`ε`, and the decoder corrects all Pauli errors on sets that are not bad, the corrected state has
+trace distance at most `2 ε` to the input. -/
+theorem traceDistance_corrected_le_of_expands [Nonempty J] {S : StabCode ι} {M : κ → Pauli ι}
+    (hM : S.IsGeneratedBy M) {C : (κ → F2) → Symp ι F2} {p ε : ℝ} {Bad : Finset ι → Prop}
+    (hbad : Expands p Set.univ (fun Φ => ind (Bad Φ)) ε)
+    (hC : ∀ Φ, ¬ Bad Φ → ∀ e : Symp ι F2, Symp.support e ⊆ Φ → e + C (syn M e) ∈ S.hat)
+    {K : ι → J → Matrix F2 F2 ℂ} (hK : ∀ i, IsKrausFamily (K i)) (hKp : ∀ i, distToId (K i) ≤ p)
+    {ψ : (ι → F2) × A → ℂ} (hψ1 : star ψ ⬝ᵥ ψ = 1)
+    (hψ : ∀ a, (fun x => ψ (x, a)) ∈ S.codeSpace) :
+    traceDistance (vecMulVec ψ (star ψ)) (corrected M C K ψ) ≤ 2 * ε := by
+  classical
+  have hH : ∀ k, (M k).IsHermitian := fun k => S.isHermitian (hM.mem k)
+  have hc : ∀ i j, Commute (M i) (M j) := fun i j => S.commute (hM.mem i) (hM.mem j)
+  obtain ⟨j₀⟩ := ‹Nonempty J›
+  set a : ι → J → F2 × F2 → ℂ := fun i j => coef (K i j) with ha
+  have hstate : corrected M C K ψ = outState (vec M C ψ) a := by
+    unfold corrected outState
+    simp only [out_vec, ha, op_coef]
+  rw [hstate]
+  refine traceDistance_le_of_expands j₀ hψ1 (fun T y => ?_) hKp hbad fun Φ hΦ ω hω s =>
+    vec_eq_smul_of_mem_hat hM hψ (hC Φ hΦ _ (support_err_subset hω)) s
+  refine normalized_vec hH hc C hψ1 fun i => ?_
+  by_cases hi : i ∈ T
+  · simp only [hi, ite_true]; exact isKrausFamily_pauliFamily j₀ _
+  · simp only [hi, ite_false, op_coef]; exact hK i
 
 /-- **Minimum-weight decoding of independent general channels.** `S` is a stabilizer code with any
 number of encoded qubits, whose checks `M` are local for the distance `δ` of the qubits, and whose
@@ -346,13 +373,6 @@ theorem traceDistance_corrected_le [Nonempty J] {S : StabCode ι} {M : κ → Pa
     traceDistance (vecMulVec ψ (star ψ)) (corrected M C K ψ) ≤
       2 * (Real.exp (Fintype.card ι * (p / p₀) ^ (m + 1)) - 1) := by
   classical
-  have hH : ∀ k, (M k).IsHermitian := fun k => S.isHermitian (hM.mem k)
-  have hc : ∀ i j, Commute (M i) (M j) := fun i j => S.commute (hM.mem i) (hM.mem j)
-  obtain ⟨j₀⟩ := ‹Nonempty J›
-  set a : ι → J → F2 × F2 → ℂ := fun i j => coef (K i j) with ha
-  have hstate : corrected M C K ψ = outState (vec M C ψ) a := by
-    unfold corrected outState
-    simp only [out_vec, ha, op_coef]
   have hfar := isFar_farRel (g := gap) hδ.symm gap_mono
   have h1R : Real.exp (1 + R) ≤ Real.exp (1 + 2 * R) :=
     Real.exp_le_exp.2 (by linarith [hg.M_nonneg])
@@ -362,17 +382,15 @@ theorem traceDistance_corrected_le [Nonempty J] {S : StabCode ι} {M : κ → Pa
   have hsum := sum_large_le hg hB hp hp0 hpp (h3.trans hpB) (m + 1)
   have hexp := expands_cluster hfar hp hsmall univ (univ.filter fun S : Finset ι => m + 1 ≤ #S)
   simp only [coe_univ, inter_univ] at hexp
-  rw [hstate]
-  refine (traceDistance_le_of_expands j₀ hψ1 (fun T y => ?_) hKp hexp ?_).trans (by gcongr)
-  · refine normalized_vec hH hc C hψ1 fun i => ?_
-    by_cases hi : i ∈ T
-    · simp only [hi, ite_true]; exact isKrausFamily_pauliFamily j₀ _
-    · simp only [hi, ite_false, op_coef]; exact hK i
-  · intro Φ hΦ ω hω s
-    obtain ⟨D, hD, hi⟩ := exists_decomp hfar Φ
-    refine vec_eq_smul hM hδ hd hC hD (fun T hT => ?_) hψ hω s
-    refine (radius_mono ?_).trans hm
+  refine (traceDistance_corrected_le_of_expands hM hexp (fun Φ hΦ e he => ?_) hK hKp hψ1 hψ).trans
+    (by gcongr)
+  obtain ⟨D, hD, hi⟩ := exists_decomp hfar Φ
+  refine add_mem_hat hM hδ hd hD (fun T hT => ?_) he
+    (fun k => (congrFun (hC.syn_eq e) k).symm) fun u hu => ?_
+  · refine (radius_mono ?_).trans hm
     by_contra hbig
     exact hΦ ⟨T, mem_filter.2 ⟨mem_univ _, by omega⟩, D, hD, hi, hT⟩
+  · have h3 : syn M u = syn M e := (funext hu).trans (hC.syn_eq e)
+    rw [← h3]; exact hC.weight_le u
 
 end ClusterChannels

@@ -561,8 +561,7 @@ Hence a failure needs a cluster with `2^(m+1)` faults. The sum over clusters wit
 (`ClusterGrowth.growth_of_ball_of_le`).
 
 The argument uses only that the tree has two branches at every level and that its size grows as a
-power of the scale. So it should apply to other decoders with a proof of this type (sparse sets of
-Gács). This is not proved in general.
+power of the scale. Statement 22 is a general form.
 
 *Literature.* Balasubramanian, Davydova and Lake, arXiv:2412.19803 (after Definition A.11), and Selub,
 Bhardwaj and Lake, arXiv:2609.11457 (before Definition 2.2), say without a proof that their methods
@@ -570,7 +569,47 @@ extend to coherent noise. We found no theorem for a local decoder of the toric c
 noise in the circuit. The search consisted of a few queries, and these two papers were searched for
 words only, not read completely.
 
-*Limits.* Those of Statement 20.
+*Reference system.* `reference_channel_memory` (`FTQCLean/FT/Sweep/ReferenceMemory.lean`): the same
+bound if the encoded state is entangled with a reference system of any finite dimension. For good
+sets of faults the correction times the Pauli errors has every code state as an eigenvector, so that
+it is a scalar on the code space.
+
+*Limits.* Those of Statement 20, except for the reference system.
+
+## Statement 22 (transfer from stochastic noise to general channels, and a second decoder)
+
+`FTQCLean/FT/LinkedSets.lean`. Call a set *linked* if it is a point, or a disjoint union of two linked
+sets with points at distance at most `g(m)`, where `m` is the size of the smaller one. Hierarchical
+proofs of thresholds show that a failure needs a linked set of `n₀` faults.
+
+* `linked_iff_irred`: the linked sets are exactly the clusters with the gap `g`. So a set contains a
+  linked set with `n₀` points if and only if one of its clusters has `n₀` points
+  (`exists_linked_iff`). Linked sets overlap; clusters are disjoint and unique, and this makes signed
+  weights possible.
+* `expands_linked`: let balls of radius `r` have at most `c (r+1)^D` points, and
+  `g(s) + 1 ≤ exp(a √s)`, for example `g` a polynomial. For `p ≤ p₀ = exp(-(1 + 4a(D+2)))/(8c)` the
+  event has an expansion with signed weights of size `exp(N (p/p₀)^n₀) - 1`. The exponent `n₀` is the
+  stochastic one.
+* `traceDistance_corrected_le_of_linked`: the consequence for every decoder of a stabilizer code whose
+  failures need a linked set of `n₀` errors, with arbitrary independent channels on the qubits, ideal
+  syndromes and a reference system.
+
+*Second decoder.* The renormalization group decoder of Bravyi and Haah, arXiv:1112.3252, with our
+exponent `log_6 3` for stochastic noise: `RGDecoder.css_channel_le` (`FTQCLean/FT/RG/ChannelThreshold.lean`)
+for CSS codes with topological order for both types of errors, and
+`RGDecoder.Cubic.cubic_channel_le` (`FTQCLean/FT/RG/CubicChannel.lean`) for Haah's cubic code on
+`2 L³` qubits: for channels at distance at most `p ≤ p₀ = exp(-81)/4000` from the identity the trace
+distance is at most `2 (exp(2 L³ (p/p₀)^(((⌊L/3⌋ - 2)/6)^(log_6 3))) - 1)`. The number of logical
+qubits does not enter.
+
+*Literature.* The existence of a threshold for the cubic code with such channels is known for
+minimum-weight decoding: Han et al., arXiv:2609.20537, Theorem 19, with a better exponent. Zhao, Han
+and Liu, arXiv:2612.22323, have a general framework for single-shot decoders with two conditions on
+Pauli errors. We found no result for the renormalization group decoder with coherent noise, in a short
+search. That the decoder runs in polynomial time is from the source and not proved here.
+
+*Limits.* Ideal syndromes. Statement 21 is not deduced from `expands_linked`: its trees are of the
+same type, but its proof is direct.
 
 ## Not covered
 
