@@ -105,7 +105,6 @@ Classical World* (2026 draft), Section 9.4 and Chapter 19.
 * `map_unflagChannel_comp_erasureChannel`: `D_p` is a degraded `E_{4p/3}`.
 * `quantumCapacity_depolarizingChannel_le`, `quantumCapacity_depolarizingChannel_le_of_le_quarter`:
   `Q(D_p) ≤ max(0, 1 - 8p/3)`.
-* `log_le_of_overlap`: the continuity step, for any state close to `Φ_M`.
 * `refMutualInfo_le_two_mul_log`, `chanMutualInfo_le_two_mul_log`: `I ≤ 2 log d_out`.
 * `chanMutualInfo_tensorPow_add`: superadditivity; `tendsto_regMutualInfo`: Fekete.
 * `ptrL_blockExt_of_isTP`: channels do not change the reference marginal.
@@ -1067,65 +1066,6 @@ theorem regMutualInfo_le_two_mul_log [Nonempty α] {N : KrausFamily α β} (hN :
   linarith [chanMutualInfo_tensorPow_le hN n]
 
 end ChannelMutualInfo
-
-/-! ### The continuity step -/
-
-section Continuity
-
-/-- **Continuity of `S(R | B)` near the maximally entangled state, with the trace distance**:
-for a state `σ` with overlap `F` with `Φ_M` there is `0 ≤ T ≤ √(1 - F)`, `T ≤ 1`, with
-`S(R | B)_σ ≤ -log M + 2 T log M + η(T) - η(1 + T)`. -/
-theorem refCondEntropy_le_of_overlap {M : ℕ} [NeZero M]
-    {σ : Matrix (Fin M × Fin M) (Fin M × Fin M) ℂ} (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1) :
-    ∃ T : ℝ, 0 ≤ T ∧ T ≤ √(1 - maxEntangledOverlap M σ) ∧ T ≤ 1 ∧
-      refCondEntropy σ ≤ -Real.log M + 2 * T * Real.log M + Real.negMulLog T -
-        Real.negMulLog (1 + T) := by
-  set Φ := maxEntState (Fin M) with hΦdef
-  have hΦ : Φ.PosSemidef := maxEntState_posSemidef _
-  have htrΦ : Φ.trace = 1 := trace_maxEntState_fin M
-  set F := maxEntangledOverlap M σ
-  have hF0 : 0 ≤ F := maxEntangledOverlap_nonneg_of_posSemidef hσ
-  have hcont := ConditionalMovement.QuantumSSA.conditional_continuity
-    (ConditionalMovement.QuantumSSA.reindexHom_posSemidef (Equiv.prodComm (Fin M) (Fin M)) hσ)
-    (ConditionalMovement.QuantumSSA.reindexHom_posSemidef (Equiv.prodComm (Fin M) (Fin M)) hΦ)
-    (by rw [ConditionalMovement.QuantumSSA.reindexHom_trace, hσ1, Complex.one_re])
-    (by rw [ConditionalMovement.QuantumSSA.reindexHom_trace, htrΦ, Complex.one_re])
-  rw [← refCondEntropy_eq_conditionalEntropy hσ.isHermitian,
-    ← refCondEntropy_eq_conditionalEntropy hΦ.isHermitian,
-    show refCondEntropy Φ = -Real.log M by rw [hΦdef, refCondEntropy_maxEntState, Fintype.card_fin],
-    Fintype.card_fin] at hcont
-  set T := ConditionalMovement.QuantumSSA.traceDistance
-    (reindexHom (Equiv.prodComm (Fin M) (Fin M)) σ)
-    (reindexHom (Equiv.prodComm (Fin M) (Fin M)) Φ) with hTdef
-  have hT : T ≤ √(1 - F) := by
-    have h1 : T = rectangularTraceNorm (σ - Φ) / 2 := by
-      rw [hTdef, ConditionalMovement.QuantumSSA.traceDistance, ← map_sub,
-        ← rectangularTraceNorm_eq_re_trace_abs]
-      change rectangularTraceNorm (reindex _ _ (σ - Φ)) / 2 = _
-      rw [rectangularTraceNorm_reindex]
-    have h2 := rectangularTraceNorm_sub_omegaProj_le_two_sqrt
-      (Nat.pos_of_ne_zero (NeZero.ne M)) hσ hσ1
-    rw [← maxEntState_fin_eq_omegaProj, ← hΦdef] at h2
-    linarith
-  have hT0 : 0 ≤ T := ConditionalMovement.QuantumSSA.traceDistance_nonneg _ _
-  have hT1 : T ≤ 1 := hT.trans (Real.sqrt_le_one.2 (by linarith))
-  refine ⟨T, hT0, hT, hT1, ?_⟩
-  have habs := (abs_le.1 hcont).2
-  linarith
-
-/-- **A state close to `Φ_M` has coherent information close to `log M`**:
-`log M ≤ -S(R | B)_σ + 2 √(1 - F) log M + 3` with `F = ⟨Φ_M| σ |Φ_M⟩`. -/
-theorem log_le_of_overlap {M : ℕ} [NeZero M] {σ : Matrix (Fin M × Fin M) (Fin M × Fin M) ℂ}
-    (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1) :
-    Real.log M ≤ -refCondEntropy σ + 2 * √(1 - maxEntangledOverlap M σ) * Real.log M + 3 := by
-  obtain ⟨T, hT0, hT, hT1, h⟩ := refCondEntropy_le_of_overlap hσ hσ1
-  have hlogM : 0 ≤ Real.log M :=
-    Real.log_nonneg (by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne M))
-  have hη := negMulLog_sub_negMulLog_one_add_le hT0 hT1
-  have h2T : 2 * T * Real.log M ≤ 2 * √(1 - maxEntangledOverlap M σ) * Real.log M := by gcongr
-  linarith
-
-end Continuity
 
 /-! ### Entanglement-assisted codes -/
 
