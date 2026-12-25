@@ -18,32 +18,18 @@ open Matrix Finset CheckCircuit CheckGSJBound
 
 namespace CheckGSJAccepted
 
-theorem tail_one {q : ℝ} (hq0 : 0 ≤ q) (hq : 606 * q ≤ 1) :
-    ∑ S : Finset (Fin N), (if 1 ≤ S.card then q ^ S.card else 0) ≤ Real.exp 1 * (606 * q) := by
-  have hs := Finset.sum_pow_mul_eq_add_pow (1 / 606 : ℝ) 1 (univ : Finset (Fin N))
-  simp only [one_pow, mul_one, powerset_univ, card_univ, Fintype.card_fin] at hs
-  have he : (1 / 606 + 1 : ℝ) ^ 606 ≤ Real.exp 1 := by
-    calc (1 / 606 + 1 : ℝ) ^ 606 ≤ Real.exp (1 / 606) ^ 606 :=
-          pow_le_pow_left₀ (by norm_num) (Real.add_one_le_exp _) _
-      _ = Real.exp 1 := by rw [← Real.exp_natCast_mul]; norm_num
-  calc _ ≤ ∑ S : Finset (Fin N), (606 * q) * (1 / 606) ^ S.card := sum_le_sum fun S _ => by
-        split_ifs with h
-        · rw [show q ^ S.card = (606 * q) ^ S.card * (1 / 606) ^ S.card by
-            rw [← mul_pow, show 606 * q * (1 / 606) = q by ring]]
-          exact mul_le_mul_of_nonneg_right
-            ((pow_le_pow_of_le_one (by positivity) hq h).trans_eq (pow_one _))
-            (by positivity)
-        · positivity
-    _ ≤ _ := by rw [← mul_sum, hs, mul_comm]; gcongr
-
-/-- **The accepted magic component** is within `e (606 q) ‖m̄‖²` of `‖m̄‖²`. -/
-theorem accepted_close (c : Finset (Fin N) → ℂ) (hc0 : c ∅ = 1) {q : ℝ}
-    (hc : ∀ S, ‖c S‖ ≤ q ^ S.card) (hq0 : 0 ≤ q) (hq : 606 * q ≤ 1) :
+/-- **The accepted magic component, for any expansion**: `M` fault terms, outputs `out S` of
+norm at most `‖m̄‖` with `out ∅ = m̄`, and `‖c S‖ ≤ q ^ #S`, `c ∅ = 1`. -/
+theorem accepted_close_of {M : ℕ} (hM : 0 < M) (out : Finset (Fin M) → (Fin 7 → F2) → ℂ)
+    (h0 : out ∅ = mag) (hle : ∀ S, CheckGSJBound.sq (out S) ≤ CheckGSJBound.sq mag)
+    (c : Finset (Fin M) → ℂ) (hc0 : c ∅ = 1) {q : ℝ} (hc : ∀ S, ‖c S‖ ≤ q ^ S.card)
+    (hq0 : 0 ≤ q) (hq : M * q ≤ 1) :
     ‖star mag ⬝ᵥ ∑ S, c S • out S - star mag ⬝ᵥ mag‖ ≤
-      Real.exp 1 * (606 * q) * CheckGSJBound.sq mag := by
+      Real.exp 1 * (M * q) * CheckGSJBound.sq mag := by
   have hm : 0 ≤ CheckGSJBound.sq mag := sum_nonneg fun _ _ => by positivity
-  rw [dotProduct_sum, ← add_sum_erase _ _ (mem_univ ∅), hc0, out_empty, one_smul,
-    add_sub_cancel_left]
+  have ht := tail_sum 1 hM hq0 hq
+  rw [pow_one] at ht
+  rw [dotProduct_sum, ← add_sum_erase _ _ (mem_univ ∅), hc0, h0, one_smul, add_sub_cancel_left]
   calc _ ≤ ∑ S ∈ univ.erase ∅, ‖star mag ⬝ᵥ (c S • out S)‖ := norm_sum_le _ _
     _ ≤ ∑ S ∈ univ.erase ∅, (if 1 ≤ S.card then q ^ S.card else 0) * CheckGSJBound.sq mag :=
         sum_le_sum fun S hS => by
@@ -51,10 +37,19 @@ theorem accepted_close (c : Finset (Fin N) → ℂ) (hc0 : c ∅ = 1) {q : ℝ}
             card_pos.2 (Finset.ne_empty_iff_nonempty.mp (ne_of_mem_erase hS))
           rw [dotProduct_smul, smul_eq_mul, norm_mul, ite_eq_left_iff.2 fun h => absurd h1 h]
           refine mul_le_mul (hc S) ((norm_dot_le _ _).trans ?_) (norm_nonneg _) (pow_nonneg hq0 _)
-          exact (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left (sq_out_le S) hm)).trans
+          exact (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left (hle S) hm)).trans
             (Real.sqrt_mul_self hm).le
-    _ = ∑ S : Finset (Fin N), (if 1 ≤ S.card then q ^ S.card else 0) * CheckGSJBound.sq mag := by
+    _ = ∑ S : Finset (Fin M), (if 1 ≤ S.card then q ^ S.card else 0) * CheckGSJBound.sq mag := by
         rw [← add_sum_erase _ _ (mem_univ ∅)]; simp
-    _ ≤ _ := by rw [← sum_mul]; exact mul_le_mul_of_nonneg_right (tail_one hq0 hq) hm
+    _ ≤ _ := by rw [← sum_mul]; exact mul_le_mul_of_nonneg_right ht hm
+
+/-- **The accepted magic component** is within `e (606 q) ‖m̄‖²` of `‖m̄‖²`. -/
+theorem accepted_close (c : Finset (Fin N) → ℂ) (hc0 : c ∅ = 1) {q : ℝ}
+    (hc : ∀ S, ‖c S‖ ≤ q ^ S.card) (hq0 : 0 ≤ q) (hq : 606 * q ≤ 1) :
+    ‖star mag ⬝ᵥ ∑ S, c S • out S - star mag ⬝ᵥ mag‖ ≤
+      Real.exp 1 * (606 * q) * CheckGSJBound.sq mag := by
+  have h := accepted_close_of (M := N) (by norm_num) out out_empty sq_out_le c hc0 hc hq0
+    (by simpa [N] using hq)
+  simpa [N] using h
 
 end CheckGSJAccepted
