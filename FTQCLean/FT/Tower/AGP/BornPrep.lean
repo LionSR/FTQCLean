@@ -247,13 +247,82 @@ theorem finS_map_out (lab : L₀ → L) {u : Q} (hu : u ∉ Set.range ι) :
 
 end Map
 
-/-! ### The gadgets -/
-
-section Gadgets
+/-! ### Steps of the control, and transversal locations -/
 
 /-- The prepared qubits outside `W` are kept. -/
 def Keeps (W : Set Q) (T T' : Set Q) : Prop :=
   ∀ u, u ∉ W → u ∈ T → u ∈ T'
+
+
+section Steps
+
+variable {ι : Type}
+
+omit [DecidableEq L] in
+theorem swap_preimage_superset {T : Set Q} {a b : Q} (ha : a ∈ T) (hb : b ∈ T) :
+    T ⊆ Equiv.swap a b ⁻¹' T := by
+  intro u hu
+  show Equiv.swap a b u ∈ T
+  rcases eq_or_ne u a with rfl | h1
+  · rwa [Equiv.swap_apply_left]
+  rcases eq_or_ne u b with rfl | h2
+  · rwa [Equiv.swap_apply_right]
+  rwa [Equiv.swap_apply_of_ne_of_ne h1 h2]
+
+omit [DecidableEq L] in
+/-- Exchanges of prepared wires keep the prepared qubits. -/
+theorem then_sels (T₀ : Set Q) : ∀ (P : List (AStep Q L)),
+    (∀ x ∈ P, ∃ a c, x = .sel a c ∧ a ∈ T₀ ∧ ∀ r, c r ∈ T₀) →
+    ∀ T, T₀ ⊆ T → Then T P fun T' => T ⊆ T'
+  | [], _, _, _ => fun _ h => h
+  | x :: P, h, T, hT => by
+    obtain ⟨a, c, rfl, ha, hc⟩ := h x (by simp)
+    intro r
+    have hs := swap_preimage_superset (hT ha) (hT (hc r))
+    exact (then_sels T₀ P (fun y hy => h y (by simp [hy])) _ (hT.trans hs)).imp
+      fun T' h' => hs.trans h'
+
+omit [DecidableEq L] in
+/-- Pauli corrections do not change the prepared qubits. -/
+theorem then_fixes : ∀ (P : List (AStep Q L)), (∀ x ∈ P, ∃ q f g, x = .fix q f g) →
+    ∀ {T : Set Q} {K : Set Q → Prop}, K T → Then T P K
+  | [], _, _, _, h => h
+  | x :: P, h, _, _, hK => by
+    obtain ⟨q, f, g, rfl⟩ := h x (by simp)
+    exact then_fixes P (fun y hy => h y (by simp [hy])) hK
+
+omit [DecidableEq L] in
+/-- Locations that do not change the prepared qubits (`CNOT`s and waits) on prepared qubits. -/
+theorem then_keep (lab : ι → L) (f : ι → Op Q) (hf : ∀ i S, nextS S (f i) = S) :
+    ∀ (is : List ι) (T : Set Q), (∀ i ∈ is, Req T (f i)) →
+      Then T (is.map fun i => AStep.loc (lab i) (f i)) fun T' => T ⊆ T'
+  | [], _, _ => le_rfl
+  | i :: is, T, h => by
+    refine ⟨h i (by simp), ?_⟩
+    rw [hf]
+    exact then_keep lab f hf is T fun j hj => h j (by simp [hj])
+
+omit [DecidableEq L] in
+/-- Measurements of distinct prepared qubits keep the other prepared qubits. -/
+theorem then_meas (lab : ι → L) (w : ι → Q) :
+    ∀ (is : List ι) (T : Set Q), (is.map w).Nodup → (∀ i ∈ is, w i ∈ T) →
+      Then T (is.map fun i => AStep.loc (lab i) (.meas (w i))) (Keeps (Set.range w) T)
+  | [], _, _, _ => fun _ _ h => h
+  | i :: is, T, hn, h => by
+    rw [List.map_cons, List.nodup_cons] at hn
+    refine ⟨h i (by simp), ?_⟩
+    have hT : ∀ j ∈ is, w j ∈ nextS T (.meas (w i)) := fun j hj =>
+      ⟨h j (by simp [hj]), fun e => hn.1 (by
+        rw [Set.mem_singleton_iff] at e
+        exact e ▸ List.mem_map_of_mem hj)⟩
+    exact (then_meas lab w is _ hn.2 hT).imp
+      fun T' hk u hu hT => hk u hu ⟨hT, fun e => hu ⟨i, e.symm⟩⟩
+
+end Steps
+
+/-! ### The gadgets -/
+
+section Gadgets
 
 omit [DecidableEq Q] in
 theorem Keeps.trans {W : Set Q} {T₁ T₂ T₃ : Set Q} (h₁ : Keeps W T₁ T₂) (h₂ : Keeps W T₂ T₃) :
@@ -310,6 +379,51 @@ theorem then_ancS (σ : Slot L) (T : Set (FQ Q L)) :
     · exact k₃ _ (hne 0 2 (by decide) i) (k₂ _ (hne 0 1 (by decide) i) (a₁ i))
     · exact k₃ _ (hne 1 2 (by decide) i) (a₂ i)
     · exact a₃ i
+
+/-- The wires of the blocks of the simulated qubits. -/
+def dataW (Q : Type) : Set (FQ Q L) :=
+  {u | ∃ q i, u = (.inl q, i)}
+
+omit [DecidableEq Q] [DecidableEq L] in
+theorem slotW_subset (σ : Slot L) : slotW Q σ ⊆ (dataW Q)ᶜ := by
+  rintro _ ⟨t, b, i, rfl⟩ ⟨q, j, h⟩
+  cases h
+
+/-- **Half of an error correction uses only prepared qubits and keeps the prepared data**, if
+its data block is prepared. -/
+theorem then_halfS (e : L × Bool) (q : Q) (h : Bool) (T : Set (FQ Q L))
+    (hq : ∀ i, ((.inl q, i) : FQ Q L) ∈ T) :
+    Then T (halfS e q h) (Keeps (slotW Q (.inr (e, h))) T) := by
+  rw [halfS, List.append_assoc, List.append_assoc, List.append_assoc]
+  refine (then_ancS _ T).append fun T₁ ⟨k₁, a₁⟩ => ?_
+  have hd : ∀ i, ((.inl q, i) : FQ Q L) ∈ T₁ := fun i =>
+    k₁ _ (fun hw => slotW_subset _ hw ⟨q, i, rfl⟩) (hq i)
+  refine (then_sels {u | u ∈ T₁} _ ?_ T₁ le_rfl).append fun T₂ h₂ => ?_
+  · intro x hx
+    obtain ⟨i, -, rfl⟩ := List.mem_map.mp hx
+    exact ⟨_, _, rfl, a₁ 0 i, fun r => a₁ _ i⟩
+  refine (then_keep (ecl e h false) (fun i => Op.cnot ((.inl q, i) : FQ Q L)
+    (.inr (.inr (e, h), 0, false), i) (by simp)) (fun _ _ => rfl) _ T₂
+    fun i _ => ⟨h₂ (hd i), h₂ (a₁ 0 i)⟩).append
+    fun T₃ h₃ => ?_
+  refine (then_meas _ (fun i : Fin 7 => ((.inr (.inr (e, h), 0, false), i) : FQ Q L)) _ T₃ ?_
+    fun i _ => h₃ (h₂ (a₁ 0 i))).append fun T₄ k₄ => ?_
+  · exact (List.nodup_finRange 7).map fun i j hij => by simpa using hij
+  refine then_fixes _ (fun x hx => ?_) ?_
+  · obtain ⟨i, -, rfl⟩ := List.mem_map.mp hx
+    exact ⟨_, _, _, rfl⟩
+  · refine k₁.trans fun u hu hT => k₄ u (fun ⟨i, hi⟩ => hu ⟨0, false, i, hi.symm⟩) (h₃ (h₂ hT))
+
+/-- **An error correction uses only prepared qubits and keeps the prepared data**, if its data
+block is prepared. -/
+theorem then_ecS (e : L × Bool) (q : Q) (T : Set (FQ Q L))
+    (hq : ∀ i, ((.inl q, i) : FQ Q L) ∈ T) :
+    Then T (ecS e q) (Keeps (dataW Q)ᶜ T) := by
+  unfold ecS
+  refine (then_halfS e q false T hq).append fun T₁ k₁ => ?_
+  have k₁' := k₁.mono (slotW_subset _)
+  refine (then_halfS e q true T₁ fun i => k₁' _ (by simp [dataW]) (hq i)).imp fun T₂ k₂ => ?_
+  exact k₁'.trans (k₂.mono (slotW_subset _))
 
 end Gadgets
 
