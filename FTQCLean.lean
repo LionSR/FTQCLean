@@ -1917,3 +1917,4 @@ import FTQCLean.FT.Assumptions.DiagonalCircuitCoherentMem
 import FTQCLean.FT.Sweep.KickMemory
 import FTQCLean.FT.Assumptions.DiagonalCircuitCoherentMX
 import FTQCLean.FT.Sweep.KickMemoryScale
+import FTQCLean.FT.Postselection.CoherentLogicalBias

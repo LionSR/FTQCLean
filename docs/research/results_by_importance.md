@@ -798,8 +798,14 @@ and none of this has been refereed.
    has no threshold in Gottesman's model without a further assumption.
    `exists_hyps_hold_accepted_fails`: the same gadget also satisfies the hypothesis of the
    acceptance bound (paths with fewer than `w` faults give correct accepted outputs); the bound is
-   not contradicted because its condition `((1+q)^L − 1)² < 1` fails at `L ≥ π/(2q)`. Code checks
-   are not modelled (the ideal circuit is the identity); locality is described in the
+   not contradicted because its condition `((1+q)^L − 1)² < 1` fails at `L ≥ π/(2q)`.
+   Without a bath, `CoherentLogicalBias.abs_acceptProb_sub_le_choose`: if pairings of fault paths
+   with fewer than `d` faults do not depend on the logical input (a Knill–Laflamme-type
+   hypothesis), the acceptance probabilities of two inputs differ by at most
+   `2 C(2L, d)(eq)^d`, the coherent counterpart, for one gadget, of the Bayes step of AGP Lemma 4;
+   numerics (`docs/research/coherent_postselection.md`, (C)) find no Markovian counterexample for
+   the [[4,2,2]] and Steane codes. The hypothesis is shown satisfiable only for `d = 1`. In the
+   no-threshold example, code checks are not modelled (the ideal circuit is the identity); locality is described in the
    docstring, not checked.
 
 17h. **Every decoder of the 2D toric code fails with probability at least 1/4 at phase-flip rate
