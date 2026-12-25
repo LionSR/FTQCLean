@@ -1628,7 +1628,13 @@ and none of this has been refereed.
   a threshold for AGP §11 Hamiltonian-bath ("local") noise, `dklp_measurement_free_next.md`, via
   a crowded-walk lemma (its abstract part in Lean: `LinkedSets.exists_linked_of_walk`,
   FT/LinkedWalk, 175 lines; the Toom-specific part refereed correct, `referee_dklp_nonmarkovian.md`,
-  including adversarial numerics and the match with the library's Hamiltonian-noise module). Prior art
+  including adversarial numerics and the match with the library's Hamiltonian-noise module).
+  **Part A in Lean** (`SweepRule.Unitary.memory_threshold_linked`, Unitary/Linked, 391 lines): a
+  fault set that is not harmless contains a linked set of `≥ ⌊L/4⌋/3232768 + 1` locations
+  (`linked_of_not_harmless`), so `memory_threshold` holds with threshold `p₀ = e^{−477}/45056 ≈
+  10^{−212}` (instead of `< 10^{−10⁶}`) and bound `exp(352·T·L⁴(p/p₀)^{n₀}) − 1`; the bound decays
+  in `L` only from `L ≈ 1.3·10⁷`, so neither version contains the other. Part B (Hamiltonian bath
+  noise) under way. Prior art
   (`dklp_nonmarkovian_prior_art.md`): no paper combines the 4D code, no measurement,
   non-Markovian bath noise and a trace-distance conclusion; closest is Dünnweber–Styliaris–Trivedi
   2601.20818 (2D concatenated, fault-path bound assumed), and 2610.05589 and 2612.22323 name this
