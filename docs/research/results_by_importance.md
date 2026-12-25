@@ -345,8 +345,12 @@ and none of this has been refereed.
    Fig. 8 cross-checked against the Crumble string and the figure; every single fault and every
    pair of distinct faults is accepted by the finer test (`FlaggedCertificate.pair_ok`, 415 416
    pairs in seven kernel chunks), the finer test is sound (`CheckFine`), and accepted fault sets
-   leave no wrong magic (`CheckFlagged.wrong_eq_zero_accept`). The `q³` theorem itself and a
-   three-fault witness are not yet proved. Not covered: a cultivation stage.
+   leave no wrong magic (`CheckFlagged.wrong_eq_zero_accept`). **The `q³` theorem is proved**
+   (`CheckFlaggedBound.flagged_bound`; 1170 lines in all): with coherent faults of size `≤ q` at
+   the 912 locations (6 of them extra flag locations) and `912q ≤ 1`, the wrong-magic component is
+   at most `e(912q)³‖m̄‖`; per-module memory peak 4.9 GB. Not yet proved: a three-fault witness
+   (tightness of `q³` is numerical only) and that the ideal output equals `m̄`. Same limits as
+   the GSJ bound. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
