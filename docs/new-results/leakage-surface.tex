@@ -1,0 +1,575 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Loc}{\mathcal{L}}
+\newcommand{\fp}{\mathrm{fp}}
+\newcommand{\rec}{\mathrm{rec}}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title{A memory threshold for the toric extraction circuit with leakage,\\
+and anisotropic walk counting for unequal qubit and measurement error rates}
+\author{FTQCLean contributors}
+\date{25 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove a memory threshold for the circuit-level toric code (the four-layer syndrome-extraction
+circuit formalized in FTQCLean) in the presence of leakage. Ordinary faults occur at locations and
+leakage events at pairs (wire, round). The joint law of the faults that occur is local stochastic
+with rate $p$ for ordinary faults and $p_L$ for leakage events. A leaked wire may corrupt every
+location that acts on it during $\ell$ rounds, the leakage lifetime set by the leakage-reduction
+units. The corruption is an arbitrary, adversarially correlated Pauli or readout label. A decoder
+that knows the footprints and minimizes the number of fault mechanisms consistent with the full
+record fails with probability at most
+$|\mathcal X|(e\Delta_\ell)^{-1}(2e\Delta_\ell\sqrt{\max(p,p_L)})^{\lceil L/7\ell\rceil}/(1-2e\Delta_\ell\sqrt{\max(p,p_L)})$,
+where $\Delta_\ell=7\ell\cdot 115201\cdot(2\ell+1)$. The threshold condition is therefore polynomial in the
+lifetime. The decoder that ignores leakage also has a threshold, but our bound for it is
+exponentially small in $\ell$. Without leakage reduction there is no threshold: for every
+$p_L>0$, every decoder fails with probability close to $1/2$ once the number of rounds exceeds
+$2\ln L/p_L$. All of this is checked in Lean~4 without \texttt{sorry}. In a second part we answer
+the question of Dennis, Kitaev, Landahl and Preskill on unequal qubit and measurement error rates
+$p\neq q$ in the phenomenological toric code. Counting walks with separate weights for
+spatial and temporal steps, we certify a threshold region in the $(p,q)$ plane. It extends to
+$q\to1/2$ with $p_{\rm th}(q)\ge(1/2-q)^4/64$ for all $q<1/2$. The region rests on exact
+self-avoiding-walk enumerations.
+\end{abstract}
+
+\section{Summary of results}
+
+\begin{center}
+\begin{tabular}{p{0.9cm}p{6.1cm}p{7.6cm}}
+\toprule
+Rung & Question & Outcome \\
+\midrule
+R1 & Rigorous memory threshold for the toric extraction circuit with leakage & \textbf{Proved}
+(Theorems~\ref{thm:witness}, \ref{thm:mech}, \ref{thm:leak}, Lean). Threshold region
+$\max(p,p_L)<(2e\Delta_\ell)^{-2}$, e.g.\ $5.78\times10^{-15}$ for $\ell=1$. This holds under the
+Pauli reduction (Assumption~\ref{ass:pauli}). For the decoder that ignores leakage, a region
+exponentially small in $\ell$ (Corollary~\ref{cor:unaware}, Lean).\\
+R2 & Certified effective distance under SWAP-LRU, rotated code, $d=3,5$ & \textbf{Partial}. For
+the toric circuit: an undetected logical error needs at least $\lceil L/7\ell\rceil$ mechanisms
+(Proposition~\ref{prop:effdist}, Lean). This is weaker than $\lceil d/2\rceil$. The packed-circuit
+certificate modules (\lean{FTQCLean/Cert/PackedCircuit.lean},
+\lean{FTQCLean/Cert/RotatedSurfaceCircuit.lean}) exist only on branch
+\texttt{claude/clever-franklin-7dxeyh}, not on the current tree. We did not use them, and the
+$d=3,5$ certificates are \textbf{open}.\\
+R3 & Without leakage reduction & \textbf{Refuted} (no threshold) for persistent leakage and
+polynomially many rounds (Proposition~\ref{prop:persistent}, paper proof). With a bounded
+lifetime the threshold \textbf{survives} with polynomial degradation $\Delta_\ell=O(\ell^2)$
+(Theorem~\ref{thm:leak}).\\
+R4 & Skip-gate leakage (2611.28219) & \textbf{Conditional}. Skipped gates are Clifford, not Pauli,
+faults (Remark~\ref{rem:skip}). With Pauli twirling of the leakage process the model is covered
+by Theorem~\ref{thm:leak}. Without twirling it is \textbf{open}.\\
+R5 & Aliferis--Terhal ``most stretching is benign'', exact count on Steane exRecs &
+\textbf{Open}. Not attempted beyond identifying what is needed (Section~\ref{sec:r5}).\\
+R6 & DKLP anisotropy: threshold region in $(p,q)$ & \textbf{Proved} on paper with
+computer-assisted exact counts (Theorem~\ref{thm:aniso}, Table~\ref{tab:region}). The closed-form
+tail bound $p_{\rm th}(q)\ge(1/2-q)^4/64$ is proved without computer assistance. Not formalized in
+Lean.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The circuit and the fault model}
+
+\subsection{The toric extraction circuit}
+We use the circuit of the Lean library (\lean{Toric.Extraction}). Data qubits sit on the $2L^2$
+edges of the $L\times L$ torus. There is one ancilla per star and one per plaquette. A round
+prepares the ancillas and applies four layers of CNOTs (east, north, south, west). Stars control
+their data and data control the plaquette ancillas. The round ends by reading the ancillas. A
+\emph{hardware location} (a \lean{ChargedLocation L T}) is a pair (round $t<T$, slot), where the
+slots are: preparation of a wire, the CNOT of direction $d$ at ancilla $a$, readout of $a$, the
+data idle during readout, and a final data idle that exists only in the last round. The memory
+experiment starts encoded. It ends with a perfect terminal syndrome readout, which carries detectors
+but no fault locations. There are at most $18TL^2$ locations
+(\lean{card\_chargedLocation\_le}).
+
+A \emph{labelled history} $A$ (a \lean{FaultAssignment}) assigns to every location either nothing
+or a label: an arbitrary Pauli on the outputs of the location (both outputs for a CNOT), or a
+readout flip. Its \emph{support} $\mathrm{occ}(A)$ is the set of labelled locations. The
+\emph{record} $\rec(A)$ is the list of all syndrome readouts, including the perfect terminal one.
+Two histories $A,B$ with the same record \emph{differ logically}
+(\lean{CircuitLogicalFailure}) if their final data Paulis do not agree up to a stabilizer and a
+global phase.
+
+We use the following facts from the library. $G$ denotes the \emph{detector overlap graph}
+(\lean{detectorOverlap}): two distinct locations are adjacent when some labels at them excite a
+common detector.
+
+\begin{enumerate}
+\item[(F1)] \emph{Degree.} Every vertex of $G$ has at most $115200$ neighbours
+(\lean{detectorOverlap\_degree\_le}).
+\item[(F2)] \emph{Switching.} Let $A,B$ have equal records and let $C$ be a set of locations with
+no $G$-edge from $C$ to a location outside $C$ where $A$ and $B$ differ (a \emph{detector cut},
+\lean{DetectorCut}). Then the history equal to $A$ on $C$ and to $B$ elsewhere has the record of
+$B$ (\lean{switch\_records\_eq}). The product of $A$ and $B$ restricted to $C$ has the record
+of the empty history (\lean{componentDifference\_records}).
+\item[(F3)] \emph{Circuit distance.} If $F$ has the record of the empty history and differs
+logically from it, then $|\mathrm{occ}(F)|\ge L$ (\lean{distance\_lower}).
+\item[(F4)] \emph{Additivity of the logical class.} The logical class of a history is detected by
+the two winding functionals of one sector. These are additive over locations. A history differs
+logically from another iff for some sector the sums over locations of the winding terms differ.
+This uses \lean{pauliCorrection\_iff} and the last record. We copy the private lemmas of
+\lean{ToricCircuitWitness.lean} into our file.
+\item[(F5)] \emph{Components.} If $\sum_{v\in S}f(v)\neq0$ in an abelian group, some connected
+component $C$ of $S$ (in any graph $H$) is isolated from $S\setminus C$ and has
+$\sum_{v\in C}f(v)\neq0$ (\lean{SimpleGraph.exists\_isolated\_connected\_sum\_ne\_zero}).
+\item[(F6)] \emph{Peierls bound} (Gottesman 1310.2984 Thm.~3). Let $H$ be a graph on $V$ of maximum
+degree $\le\Delta$, let $d\ge1$, and let the law of a random set $\Phi\subseteq V$ be local
+stochastic with rate $q$: $\Pr[\Phi\supseteq S]\le q^{|S|}$ for all $S$. If
+$r:=2e\Delta\sqrt q<1$, then
+$\Pr[\exists K\ \text{connected},\ |K|\ge d,\ |K|\le 2|K\cap\Phi|]\le
+\frac{|V|}{e\Delta}\frac{r^d}{1-r}$ (\lean{SimpleGraph.prob\_exists\_halfFaulty\_connected\_le}).
+\end{enumerate}
+
+\subsection{Fault mechanisms and leakage}
+
+\begin{definition}[Mechanisms]
+A \emph{mechanism family} is a finite set $\mathcal X$ with a footprint map
+$\fp:\mathcal X\to 2^{\Loc}$. A set $M\subseteq\mathcal X$ \emph{explains} a history $A$ if
+$\mathrm{occ}(A)\subseteq\bigcup_{x\in M}\fp(x)$ (\lean{Mechanism.Explains}). The \emph{overlap
+graph} $H$ on $\mathcal X$ joins distinct $x,y$ if some $i\in\fp(x)$ and $j\in\fp(y)$ satisfy $i=j$
+or $i\sim_G j$ (\lean{Mechanism.graph}).
+\end{definition}
+
+The labels on a footprint are unrestricted. They may depend on the whole random history,
+including the labels elsewhere. The randomness is a finite sample space $\Omega$ with weights
+$w\ge0$, a labelled history $A(\omega)$ and a mechanism set $M(\omega)$ explaining it. The noise
+hypothesis concerns only the law of $M$.
+
+\begin{definition}[Leakage of lifetime $\ell$]\label{def:leak}
+Let $\mathcal X=\Loc\sqcup(\mathrm{Wire}\times[T])$. An ordinary fault $i\in\Loc$ has footprint
+$\{i\}$. A leakage event $(w,t)$ has footprint the set of locations in rounds
+$t,\dots,t+\ell-1$ that act on the wire $w$. A CNOT acts on its ancilla and on its data partner,
+and every other slot acts on its own wire (\lean{Leakage.footprint}). The rate function is $p$ on
+ordinary faults and $p_L$ on leakage events (\lean{Leakage.rate}).
+\end{definition}
+
+Physically, a qubit that leaks in round $t$ behaves adversarially on every gate, idle, preparation
+and readout that touches it until a leakage-reduction unit (LRU) returns it to the qubit subspace
+at the end of round $t+\ell-1$. For example, $\ell=1$ for ancillas reset in every round, and $\ell=2$
+for SWAP-based leakage reduction of the data. We do not model the LRU circuit itself. Its own
+faults are absorbed in the locations of the round boundary.
+
+\begin{assumption}[Pauli reduction]\label{ass:pauli}
+Conditioned on the classical record of which mechanisms occurred, the action of the noise on the
+footprints is a mixture of Pauli and readout labels. The mixture may be adversarial and
+correlated.
+\end{assumption}
+
+This is the assumption under which all our circuit theorems hold. It holds for Pauli-twirled
+leakage models, which are standard in numerical studies (e.g.\ 2312.10277, 2611.21928). It is
+\emph{not} satisfied literally by coherent leakage, by an LRU that returns the qubit in a fixed
+state $|0\rangle$ (reset is not a Pauli mixture), or by skipped gates
+(Remark~\ref{rem:skip}). Aliferis and Terhal (quant-ph/0511065) treat coherent leakage, but for
+concatenated codes only.
+
+\section{The witness of a failed decoding}
+
+\begin{definition}[Minimum-mechanism estimate]
+For a record $r$ that some explained history attains, let $\mathrm{est}(r)$ be an explained history
+$B$ with $\rec(B)=r$ that admits an explaining set $M_B$ of least cardinality among all explained
+histories with record $r$. On other records, $\mathrm{est}(r)$ is the empty history
+(\lean{Mechanism.estimate}, \lean{Mechanism.estimate\_spec}). The estimate is defined by
+exhaustive search. We claim no efficient algorithm.
+\end{definition}
+
+\begin{theorem}[Witness; \lean{Mechanism.exists\_mechanism\_witness}]\label{thm:witness}
+Let $L\ge2$. Let $A$ be explained by $M_A$ and $B$ by $M_B$, with $\rec(A)=\rec(B)$. Assume
+$|M_B|\le|M|$ for every explained pair $(F,M)$ with $\rec(F)=\rec(B)$, and assume that $A$ and $B$
+differ logically. Then there is $K\subseteq M_A\cup M_B$, connected in $H$, with
+\[ L\le\Bigl|\bigcup_{x\in K}\fp(x)\Bigr| \qquad\text{and}\qquad |K|\le 2|K\cap M_A|. \]
+\end{theorem}
+
+\begin{proof}
+Let $D=\{i:A(i)\neq B(i)\}$. By (F4) there is a sector with winding terms $\tau_A(i),\tau_B(i)$
+such that the mark $\mu(i)=\tau_A(i)+\tau_B(i)$ satisfies $\sum_{i\in D}\mu(i)\neq0$. Here $\mu$
+vanishes off $D$, and addition is in $\mathbb F_2^2$.
+
+Every $i\in D$ is labelled in $A$ or in $B$, hence lies in a footprint of some $x\in M_A\cup M_B$.
+Choose such an \emph{owner} $o(i)$ and put $\mu'(x)=\sum_{i\in D,\,o(i)=x}\mu(i)$. Then
+$\sum_{x\in M_A\cup M_B}\mu'(x)\neq0$. By (F5) in the graph $H$ there is a connected
+$K\subseteq M_A\cup M_B$, isolated in $H$ from $(M_A\cup M_B)\setminus K$, with
+$\sum_{x\in K}\mu'(x)\neq0$. Let $C=\bigcup_{x\in K}\fp(x)$.
+
+\emph{Separation.} If $y\in M_A\cup M_B$ and $\fp(y)$ meets $C$, then $y\in K$. Indeed, otherwise
+$y$ shares a location with some $x\in K$, so $x\sim_H y$, contradicting isolation.
+
+\emph{$C$ is a detector cut.} Let $i\in C$, let $j\notin C$ with $j\in D$, and suppose
+$i\sim_G j$. Then $i\in\fp(x)$ for some $x\in K$ and $j\in\fp(o(j))$. Here $o(j)\notin K$, since
+$j\notin C$. So $x\sim_H o(j)$, a contradiction.
+
+\emph{Logical class of the component.} The locations of $D$ owned by $K$ are exactly $D\cap C$:
+by separation, $i\in D\cap C$ forces $o(i)\in K$. Hence
+$\sum_{i\in C}\mu(i)=\sum_{i\in D\cap C}\mu(i)=\sum_{x\in K}\mu'(x)\neq0$. Let $F$ be the product
+of $A$ and $B$ restricted to $C$. By (F2), $F$ has the record of the empty history, and by (F4) its
+winding is $\sum_{i\in C}\mu(i)\neq0$, so $F$ differs logically from the empty history. By (F3)
+and $\mathrm{occ}(F)\subseteq C$ we get $L\le|C|$.
+
+\emph{Half.} Let $B'$ equal $A$ on $C$ and $B$ elsewhere. By (F2), $\rec(B')=\rec(B)$. The set
+$M'=(M_B\setminus K)\cup(M_A\cap K)$ explains $B'$. Take a labelled location $i\in C$ of $A$: it lies
+in $\fp(y)$ for some $y\in M_A$, and $y\in K$ by separation. Take a labelled location $i\notin C$ of
+$B$: it lies in $\fp(y)$ for some $y\in M_B$, and $y\notin K$ since $i\notin C$. Minimality gives
+$|M_B|\le|M'|\le|M_B\setminus K|+|M_A\cap K|$, so $|M_B\cap K|\le|M_A\cap K|$. Since
+$K\subseteq M_A\cup M_B$, we get $|K|\le|K\cap M_A|+|K\cap M_B|\le2|K\cap M_A|$.
+\end{proof}
+
+\begin{theorem}[Finite-size bound; \lean{Mechanism.failureMass\_le}]\label{thm:mech}
+Let every $A(\omega)$ be explained by $M(\omega)$, and let the law of $M$ be local stochastic with
+rate $q$. Assume $|\fp(x)|\le m$ for all $x$ with $m\ge1$, that $H$ has maximum degree
+$\le\Delta$ with $\Delta\ge1$, and that $r:=2e\Delta\sqrt q<1$. Then the probability that
+$\mathrm{est}(\rec(A))$ differs logically from $A$ is at most
+\[ \frac{|\mathcal X|}{e\Delta}\cdot\frac{r^{\lceil L/m\rceil}}{1-r}. \]
+\end{theorem}
+
+\begin{proof}
+By the specification of $\mathrm{est}$, the hypotheses of Theorem~\ref{thm:witness} hold with
+$M_A=M(\omega)$. The resulting $K$ satisfies
+$L\le|\bigcup_K\fp|\le m|K|$, so $|K|\ge\lceil L/m\rceil$, and $|K|\le2|K\cap M(\omega)|$. Apply
+(F6) to the graph $H$ with $d=\lceil L/m\rceil$.
+\end{proof}
+
+\begin{lemma}[Degree of $H$; \lean{Mechanism.graph\_degree\_le}]\label{lem:deg}
+If $|\fp(x)|\le m$, every location lies in at most $k$ footprints and $G$ has maximum degree
+$\le\Delta_G$, then $H$ has maximum degree $\le m(\Delta_G+1)k$.
+\end{lemma}
+\begin{proof}
+A neighbour $y$ of $x$ contains a location $j\in\{i\}\cup N_G(i)$ for some $i\in\fp(x)$. There
+are at most $m(\Delta_G+1)$ such $j$, and each lies in at most $k$ footprints.
+\end{proof}
+
+\section{The leakage threshold}
+
+\begin{lemma}[Footprint counts; \lean{Leakage.card\_footprint\_le},
+\lean{Leakage.card\_footprint\_mem\_le}]\label{lem:counts}
+For $\ell\ge1$, every leakage footprint has at most $7\ell$ locations, and every location lies in
+at most $2\ell+1$ footprints.
+\end{lemma}
+\begin{proof}
+In one round at most $7$ slots act on a wire. A data edge has a preparation, a readout idle, a final
+idle and four CNOTs. An ancilla has a preparation, four CNOTs and a readout. A footprint spans
+$\ell$ rounds. A location acts on at most two wires, and for each wire it lies in the footprints of at
+most $\ell$ starting rounds. It also lies in its own ordinary footprint.
+\end{proof}
+
+\begin{theorem}[Leakage threshold; \lean{Leakage.failureMass\_le},
+\lean{Leakage.failureMass\_tendsto\_zero}]\label{thm:leak}
+Let $\ell\ge1$ and $\Delta_\ell=7\ell\cdot115201\cdot(2\ell+1)$. Let the law of the mechanisms
+(Definition~\ref{def:leak}) be local stochastic with rate $p$ on ordinary faults and $p_L$ on
+leakage events, and let every history be explained by its mechanisms. If
+$r:=2e\Delta_\ell\sqrt{\max(p,p_L)}<1$, the minimum-mechanism estimate fails with probability at
+most
+\[ \frac{|\mathcal X|}{e\Delta_\ell}\cdot\frac{r^{\lceil L/7\ell\rceil}}{1-r},\qquad
+|\mathcal X|\le 22\,T L^2 . \]
+Consequently, if $\max(p,p_L)<(2e\Delta_\ell)^{-2}$ and the number of rounds $T(L)$ grows at most
+polynomially in $L$, the failure probability tends to $0$ as $L\to\infty$. The sample space and the
+law of the labels may vary with $L$.
+\end{theorem}
+
+\begin{proof}
+Rates may be increased to the uniform rate $\max(p,p_L)$ (\lean{IsLocalStochastic.mono}). By
+Lemma~\ref{lem:deg} with (F1) and Lemma~\ref{lem:counts}, $H$ has degree $\le\Delta_\ell$. Apply
+Theorem~\ref{thm:mech} with $m=7\ell$. For the limit, use $|\mathcal X|\le22TL^2\le
+22c\,L^{d+2}\le 22c(7\ell)^{d+2}\lceil L/7\ell\rceil^{d+2}$ and
+\lean{AFT.tendsto\_zero\_of\_poly\_in\_dist}.
+\end{proof}
+
+\paragraph{Threshold region.} The region proved is the square $\max(p,p_L)<(2e\Delta_\ell)^{-2}$:
+$5.78\times10^{-15}$ for $\ell=1$, $5.20\times10^{-16}$ for $\ell=2$ and $1.18\times10^{-16}$ for
+$\ell=3$. Without leakage the same argument (the library's
+\lean{circuitFailureMass\_tendsto\_zero}) gives $2.55\times10^{-12}$. The constants are poor
+because the degree bound $115200$ of $G$ is poor. The structural point is that the dependence on
+$\ell$ is polynomial: $(2e\Delta_\ell)^{-2}=\Theta(\ell^{-4})$, and the decay exponent is
+$\lceil L/7\ell\rceil$.
+
+\begin{theorem}[Support closure; \lean{Mechanism.supportLaw\_isLocalStochastic}]\label{thm:closure}
+If the law of $M$ is local stochastic with rate $q\in[0,1]$, $|\fp(x)|\le m$ with $m\ge1$, and every
+location lies in at most $k$ footprints, then the law of $\mathrm{occ}(A)$ is local stochastic with
+rate $k\,q^{1/m}$.
+\end{theorem}
+\begin{proof}
+Let $R$ be a set of locations. If $R\subseteq\mathrm{occ}(A(\omega))\subseteq\bigcup_{M(\omega)}\fp$,
+choose for each $i\in R$ a mechanism $c(i)\in M(\omega)$ with $i\in\fp(c(i))$. Then
+$c(R)\subseteq M(\omega)$. Each fibre of $c$ injects into a footprint, so $|R|\le m|c(R)|$. By the
+union bound over the at most $k^{|R|}$ choice functions,
+$\Pr[R\subseteq\mathrm{occ}]\le\sum_c q^{|c(R)|}\le k^{|R|}q^{|R|/m}$, using $q\le1$.
+\end{proof}
+
+\begin{corollary}[Decoder that ignores leakage; \lean{Leakage.unaware\_failureMass\_le}]
+\label{cor:unaware}
+The library's minimum-location estimate, which does not know the footprints, fails with
+probability at most $\frac{18TL^2}{e\cdot115200}\frac{s^L}{1-s}$ with
+$s=2e\cdot115200\sqrt{(2\ell+1)\max(p,p_L)^{1/7\ell}}$, whenever $s<1$. The admissible rate is
+$\max(p,p_L)<\bigl((2\ell+1)(2e\cdot115200)^2\bigr)^{-7\ell}$, which is about $3\times10^{-85}$ for $\ell=1$.
+\end{corollary}
+
+This is a bound, not a separation. We do not know whether the leakage-unaware decoder really
+has a threshold exponentially small in $\ell$. The loss comes from counting connected sets of
+locations, whose number grows with the number of locations, not of events.
+
+\begin{proposition}[Effective distance; \lean{Leakage.le\_mul\_card\_of\_logical}]
+\label{prop:effdist}
+If $F$ has the record of the empty history, differs logically from it and is explained by $M$, then
+$L\le7\ell|M|$.
+\end{proposition}
+\begin{proof}
+By (F3), $L\le|\mathrm{occ}(F)|\le|\bigcup_M\fp|\le7\ell|M|$.
+\end{proof}
+
+\section{Persistent leakage (R3)}
+
+\begin{proposition}\label{prop:persistent}
+Consider the model of Definition~\ref{def:leak} with unbounded lifetime: the footprint of $(w,t)$
+contains every location acting on $w$ in rounds $\ge t$. Let the leakage events be independent
+with rate $p_L>0$, with no ordinary faults. Then for every decoder (any map from records to
+corrections) the failure probability is at least $\frac12\bigl(1-L(1-p_L)^{T-1}\bigr)$. It tends
+to $1/2$ whenever $T(L)\ge 2\ln L/p_L+1$.
+\end{proposition}
+\begin{proof}
+Fix the $L$ data edges $\gamma$ of a non-contractible loop that supports a logical operator
+$\bar X_\gamma$. Let $E$ be the event that every edge of $\gamma$ has leaked in one of the rounds
+$0,\dots,T-2$. Then $\Pr[E]\ge1-L(1-p_L)^{T-1}$. On $E$, every data idle of $\gamma$ in the last
+round lies in a footprint of an event that occurred. Let the adversary toss an independent fair
+coin and, on heads, put $X$ on each of these idles. This is a Pauli label on locations covered by
+occurred mechanisms, so the history stays explained. It does not change the law of the mechanisms. Since $\bar
+X_\gamma$ commutes with all stabilizers and is applied after the last ancilla interactions, the
+record is the same for both outcomes of the coin, and the two final data states differ by a logical
+operator. A decoder sees the same record in both cases, so it fails in one of them. Hence it fails
+with probability at least $\frac12\Pr[E]$.
+\end{proof}
+
+So a leakage-reduction mechanism (or a decoder that uses leakage detection) is necessary. With a
+bounded lifetime, Theorem~\ref{thm:leak} shows that a threshold survives, with region
+$\Theta(\ell^{-4})$. A heuristic version of the same adversary (leaked qubits replaced by
+uniformly random Paulis, at density $\approx p_L\ell$) suggests that the true threshold is
+$O(1/\ell)$. The gap between $\ell^{-4}$ and $\ell^{-1}$ is not resolved.
+
+\section{Skip-gate leakage (R4)}
+
+\begin{remark}\label{rem:skip}
+In the skip-gate model (atom loss, photon loss; 2611.28219), a leaked qubit is absent and every
+gate acting on it is replaced by the identity. Relative to the ideal circuit, a skipped CNOT is a
+CNOT fault, which is Clifford but not Pauli. One might replace the absent qubit by a maximally mixed
+stand-in that takes part in the gates. That does not make the effect a Pauli mixture either: a
+stand-in that is the target of one CNOT and the control of a later one mediates an effective CNOT
+between the two partners. So Assumption~\ref{ass:pauli} fails for the bare model. If the leakage
+process is twirled so that, conditioned on the classical leakage pattern, its action on the
+footprint is a Pauli mixture (as in the leakage-dephased Pauli twirling of 2611.21928), then
+Assumption~\ref{ass:pauli} holds by construction and Theorem~\ref{thm:leak} applies with footprint
+the skipped gates and the qubit's own locations until the qubit is measured or reloaded. A rigorous
+threshold for untwirled skip-gate leakage would need a fault-path expansion with non-Pauli faults.
+The library's toric theorems do not provide one. We leave it open.
+\end{remark}
+
+\section{Stretched faults in the Steane exRecs (R5)}\label{sec:r5}
+Aliferis and Terhal (quant-ph/0511065, Sec.~4) write that they ``believe that most but not all
+stretching is benign'' but do not count. An exact test on the library's CNOT exRec (575
+locations, 37689 malignant pairs, \lean{AGP.cnt\_listUL}) would need two things: the wire structure
+of the exRec (which pairs of locations are consecutive on a qubit, i.e.\ which pairs a single
+stretched leakage fault occupies), and a kernel count of the malignant pairs among them. The
+packed signatures make the second step cheap, but the first is not exposed by the current modules.
+We did not do this. R5 is open.
+
+\section{Unequal qubit and measurement error rates (R6)}
+
+\subsection{Setting}
+Consider the phenomenological toric code with $T$ noisy syndrome rounds followed by one perfect
+round. In each sector, the detectors form the vertex set $V=\mathbb Z_L^2\times\{1,\dots,T+1\}$,
+with $|V|=L^2(T+1)$. A data error before round $\tau$ is a spatial edge in slice $\tau$, and a
+measurement error in round $\tau\le T$ is a temporal edge between slices $\tau$ and $\tau+1$. Data errors occur independently
+with rates $\le p$ and measurement errors independently with rates $\le q$, where $p,q<1/2$. The
+decoder minimizes the weight $w_s|E_s|+w_t|E_t|$ of a correction with the observed syndrome, where
+$w_s=\log\frac{1-p}{p}$ and $w_t=\log\frac{1-q}{q}$. Put
+\[ x=2\sqrt{p(1-p)},\qquad y=2\sqrt{q(1-q)},\qquad u=\frac{2y}{1-y}. \]
+
+\begin{lemma}[DKLP reduction]\label{lem:dklp}
+If the decoder fails in a sector, there is a simple cycle $C$ in the slab graph, with nontrivial
+homology on the torus, such that the faults $E$ satisfy $w(C\cap E)\ge w(C)/2$. Every such cycle
+has at least $L$ spatial edges. Consequently
+$\Pr[\text{fail}]\le\sum_C\prod_{e\in C}x_e$ with $x_e\in\{x,y\}$, the sum running over these cycles.
+\end{lemma}
+\begin{proof}
+$E+E'$ ($E'$ the correction) is a cycle whose projection to the torus is homologically nontrivial.
+It decomposes into edge-disjoint simple cycles, one of which, $C$, is nontrivial. $E'+C$ has the
+same syndrome, so minimality gives $w(C\cap E')\le w(C\cap E)$. A closed walk on the torus with
+nontrivial $\mathbb Z_2$ class crosses each of the $L$ cuts in one direction an odd number of
+times, which gives $\ge L$ spatial edges. For the probability, by Markov's inequality with
+exponent $1/2$ (the Bhattacharyya bound),
+$\Pr[\sum_{e\in C}w_e(2X_e-1)\ge0]\le\prod_e(p_e\sqrt{(1-p_e)/p_e}+(1-p_e)\sqrt{p_e/(1-p_e)})
+=\prod_e2\sqrt{p_e(1-p_e)}$. This is monotone in $p_e\le1/2$.
+\end{proof}
+
+\begin{theorem}[Anisotropic threshold]\label{thm:aniso}
+Let $L\ge3$ and let $c_b$ be the number of $b$-step self-avoiding walks on $\mathbb Z^2$, with
+$F(z)=\sum_{b\ge1}c_bz^b$.
+\begin{enumerate}
+\item[(a)] (Blocks.) If $uF(x')<1$ for some $x'>x$, then
+\[ \Pr[\text{fail}]\le 2L^2(T+1)\,(1+u)\,\frac{F(x')}{1-uF(x')}\Bigl(\frac{x}{x'}\Bigr)^{L-1}. \]
+\item[(b)] (Closed form.) If $\gamma:=x(3+4u)<1$, then
+$\Pr[\text{fail}]\le 8L^2(T+1)\,x(1+u)\,\gamma^{L-2}/(1-\gamma)$.
+\item[(c)] (3D walks.) Let $Z_n(x,y)$ be the sum over $n$-step self-avoiding walks on $\mathbb Z^3$
+of $x^{\#\text{spatial}}y^{\#\text{temporal}}$. If $Z_K(x,y)<1$ for some $K$, then
+$\Pr[\text{fail}]\le2L^2(T+1)\max_{r<K}Z_r\cdot K\,Z_K^{\lfloor(L-1)/K\rfloor}/(1-Z_K)$.
+\end{enumerate}
+In each case the bound tends to $0$ as $L\to\infty$ with $T$ polynomial in $L$.
+\end{theorem}
+
+\begin{proof}
+Start from Lemma~\ref{lem:dklp} and sum over the two sectors. Orient each cycle and root it at the
+tail of one of its spatial edges ($|V|$ choices of root). Deleting the last edge leaves a path that
+starts with a spatial step and has $\ge L-1$ spatial steps. Its weight is at least that of the
+cycle, since $x,y\le1$. Lift the path to $\mathbb Z^3$. A lift of a vertex-injective path is
+vertex-injective, and the time boundary only removes walks.
+
+(a) Write the lifted walk as $s_1r_1s_2r_2\cdots s_kr_k$, with spatial steps $s_i$ and vertical
+runs $r_i\in\mathbb Z$. A run is a straight segment by self-avoidance. Maximal blocks of spatial
+steps separated by zero runs lie in one time slice and are 2D self-avoiding walks. Blocks are
+separated by nonzero runs, of total weight $\sum_{r\ne0}y^{|r|}=u$. The trailing run has weight
+$\le1+u$. Dropping every constraint between blocks, the weighted sum over walks with $k$ spatial
+steps is at most $B_k(x):=(1+u)x^k[z^k]\,F(z)/(1-uF(z))$. Since $B_k$ is homogeneous of degree $k$
+in $x$, $\sum_{k\ge L-1}B_k(x)\le(x/x')^{L-1}\sum_kB_k(x')$, and
+$\sum_k B_k(x')=(1+u)F(x')/(1-uF(x'))$.
+
+(b) After a zero run the next spatial step has $3$ choices (no reversal); after a nonzero run it
+has $4$. Hence $B_k\le4x(1+u)\gamma^{k-1}$; sum over $k\ge L-1$.
+
+(c) $Z$ is submultiplicative, $Z_{n+m}\le Z_nZ_m$. The path has at least $L-1$ steps.
+\end{proof}
+
+\begin{corollary}[Tail $q\to1/2$]\label{cor:tail}
+For every $q<1/2$ and every $p<(1/2-q)^4/64$, the decoding failure probability tends to $0$
+(for $T$ polynomial in $L$). Thus $p_{\rm th}(q)\ge(1/2-q)^4/64$.
+\end{corollary}
+\begin{proof}
+Let $\varepsilon=1/2-q$. Then $y=\sqrt{1-4\varepsilon^2}\le1-2\varepsilon^2$, and
+$3+4u=(3+5y)/(1-y)\le 8/(1-y)\le4/\varepsilon^2$. Since $x\le2\sqrt p<\varepsilon^2/4$, we get
+$\gamma<1$; apply Theorem~\ref{thm:aniso}(b).
+\end{proof}
+
+The constant is not optimal. The block criterion (a) gives $p_{\max}(q)/(1/2-q)^4\to1/64$ as
+$q\to1/2$ (Table~\ref{tab:region}), so the exponent $4$ is what walk counting gives. A
+coarse-graining heuristic (majority votes over $\sim\varepsilon^{-2}$ rounds) suggests that the true
+threshold scales as $(1/2-q)^2$. We do not prove this.
+
+\paragraph{Certified region.} We enumerated $c_b$ exactly for $b\le23$
+($c_{23}=17\,266\,613\,812$, agreeing with OEIS A001411) and the 3D anisotropic counts for $n\le16$
+(total $100\,121\,875\,974$, agreeing with A001412). In (a) we bound the tail of $F$ by
+submultiplicativity: $c_b\le c_{23}^{\lfloor b/23\rfloor}c_{b\bmod 23}$. For each point of
+Table~\ref{tab:region}, the inequality $uF(x)<1$ (column B) or $Z_{16}(x,y)<1$ (column A) was
+verified in exact rational arithmetic, with rational upper bounds for $x$ and $y$. Strictness gives
+$x'>x$ by continuity. The scripts \texttt{saw.c}, \texttt{region.py} and \texttt{cert.py} were run outside the
+library and are not part of it.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llll}
+\toprule
+$q$ & certified $p$ & criterion & best $p_{\max}(q)$ (float) \\
+\midrule
+$0$ & $0.0332$ & B ($c_{23}x^{23}<1$) & $0.0333$ \\
+$0.001$ & $0.0224$ & B & $0.0225$\\
+$0.005$ & $0.0146$ & A & $0.0146$\\
+$0.0114$ & $0.0102$ & A & $0.0103$\\
+$0.02$ & $0.0073$ & A & $0.00736$\\
+$0.05$ & $0.0032$ & A & $0.00323$\\
+$0.1$ & $0.00113$ & A & $0.00114$\\
+$0.2$ & $2.04\times10^{-4}$ & B & $2.04\times10^{-4}$\\
+$0.3$ & $3.03\times10^{-5}$ & B & $3.03\times10^{-5}$\\
+$0.4$ & $1.63\times10^{-6}$ & B & $1.64\times10^{-6}$\\
+$0.45$ & $9.87\times10^{-8}$ & B & $9.88\times10^{-8}$\\
+\bottomrule
+\end{tabular}
+\caption{Points certified to lie in the threshold region. At $p=q$ the criteria give
+$p_{\rm th}\ge0.01065$ (A) and $0.01031$ (B). DKLP's value $0.0114$ uses the asymptotic connective
+constant $\mu_3\approx4.684$, which is an estimate, not a rigorous bound.}
+\label{tab:region}
+\end{table}
+
+Region B alone is within $1\%$ of the closed form (b) for $q\ge0.15$, and region A dominates for
+$0.005\le q\le0.1$. A hybrid criterion with 3D exclusion inside blocks could improve the middle of
+the curve by a few per cent.
+
+\section{Relation to prior work}
+\begin{itemize}
+\item Aliferis--Terhal, quant-ph/0511065: rigorous threshold for local (coherent, Hamiltonian)
+leakage faults with leakage-reduction units, for concatenated codes. In Sec.~4 they write
+``we will not embark on such an analysis, even though we believe that most but not all stretching
+is benign''. Our R1 is for a topological code but needs Assumption~\ref{ass:pauli}.
+\item Fowler, 1308.6642: ``Leakage has only been formally considered in a threshold theorem for
+concatenated codes, and even recent TQEC threshold theorem proofs assume leakage does not occur.''
+Numerical.
+\item Dennis--Kitaev--Landahl--Preskill, quant-ph/0110143, Sec.~V: for $p\ne q$ ``a threshold still
+exists but the condition on $p$ is more stringent''; better bounds need ways ``to count anisotropic
+walks''. Theorem~\ref{thm:aniso} does this.
+\item Gottesman, 1310.2984, Thm.~3: the graph Peierls bound (F6) for local stochastic noise.
+\item Fowler, 1206.0800: path counting for matching on the planar code at circuit level,
+formalized in the library (\lean{FowlerThreshold.lean}, \lean{FowlerCircuit/}).
+\item 2602.20238: rigorous threshold for union-find on the surface code with local stochastic
+circuit noise. No leakage.
+\item 2609.20708: rigorous threshold for coherent $Z$-rotation errors in topological codes. No
+leakage.
+\item 2312.10277 (Marshall--Kafri), 2611.21928 (Kwiatkowski--Friedman): incoherent and Pauli-twirled
+leakage models, supported by simulation and Markov-process analysis. Neither proves a threshold.
+\item 2611.28219 (Bi et al.): foliated surface codes for skip-gate leakage; the abstract says
+``We support our findings with numerical simulations''. 2510.25661: leakage speculation,
+numerical.
+\item 1703.00590 (Breuckmann et al.): spacetime self-avoiding-walk counting with horizontal and
+vertical edges counted separately, but at a single error rate.
+\item 2611.00371 (Tomar, AI-generated preprint): certified threshold lower bound $0.016$ at
+$p=q$ for the planar code by a transfer matrix. It leaves the toric code with measurement errors
+and $p\ne q$ open. Its bound at $p=q$ exceeds ours, which concerns the toric code.
+\end{itemize}
+\emph{Novelty check.} Searches of the Delphi index (2026 arXiv, Lean registries) and of the web
+found no rigorous surface- or toric-code threshold with leakage, and no anisotropic $(p,q)$
+threshold region for the phenomenological toric code. The closest statements are the quotations
+above. The witness argument that counts mechanisms is the location argument of the library's
+\lean{exists\_connected\_circuit\_witness}, lifted to footprints. We found no earlier statement of
+it for leakage.
+
+\section{What is not proved}
+\begin{itemize}
+\item Assumption~\ref{ass:pauli}. Coherent leakage, reset-to-$|0\rangle$ LRUs and untwirled
+skipped gates are not Pauli mixtures and are not covered.
+\item The LRU circuit is not modelled. Its faults are assumed absorbed in the round-boundary
+locations, and the lifetime $\ell$ is a hypothesis.
+\item The decoders are exhaustive minimum-count searches, not efficient algorithms. The
+minimum-mechanism decoder must know the footprints.
+\item The constants are far from realistic. They are limited by the degree bound $115200$ of the
+library's detector overlap graph.
+\item The effective distance is proved only $\ge\lceil L/7\ell\rceil$ for the toric circuit, not
+$\ge\lceil d/2\rceil$. The rotated-code certificates at $d=3,5$ (R2) were not attempted, because the
+needed modules are not on the current tree.
+\item R5 (exact count of benign stretching) and R4 without twirling are open.
+\item R6 is not formalized in Lean. Its numerical part rests on exact enumeration code that was not
+kernel-checked. The closed form (b) and Corollary~\ref{cor:tail} need no computation.
+\item Upper bounds on thresholds (the $(1/2-q)^2$ scaling, the $1/\ell$ scaling with lifetime) are
+heuristic only.
+\end{itemize}
+
+\section*{Lean declarations}
+All are in \lean{FTQCLean/FT/Counting/LeakageThreshold.lean}, namespace \lean{Toric.Extraction}:
+\lean{Mechanism.exists\_mechanism\_witness}, \lean{Mechanism.graph\_degree\_le},
+\lean{Mechanism.exists\_minimum}, \lean{Mechanism.estimate\_spec}, \lean{Mechanism.failureMass\_le},
+\lean{Mechanism.le\_mul\_card\_of\_logical}, \lean{Mechanism.supportLaw\_isLocalStochastic},
+\lean{Leakage.card\_footprint\_le}, \lean{Leakage.card\_footprint\_mem\_le},
+\lean{Leakage.graph\_degree\_le}, \lean{Leakage.failureMass\_le},
+\lean{Leakage.le\_mul\_card\_of\_logical}, \lean{Leakage.unaware\_failureMass\_le},
+\lean{Leakage.failureMass\_tendsto\_zero}. They depend only on \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}.
+
+\end{document}

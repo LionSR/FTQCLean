@@ -1,0 +1,758 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle #1|}
+\newcommand{\Fe}{F_{e}}
+\newcommand{\Fav}{F_{\mathrm{avg}}}
+
+\title{Entanglement-breaking percolation:\\
+no quantum memory above a noise threshold, with fresh qubits,\\
+mid-circuit measurement and feedforward}
+\author{FTQCLean contributors}
+\date{25 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Aharonov (arXiv:quant-ph/9910081) proved that above a critical noise rate the entanglement
+length of a noisy circuit is finite. Her proof maps the circuit to a percolation process: a
+particle that is measured or replaced by noise is cut from its cluster. We revisit the argument
+with three changes. First, a wire segment is cut whenever its noise \emph{acts as} an
+entanglement-breaking (EB) channel, not only when it replaces the qubit. Every qubit channel
+$\cN=(1-r)\cM+r\cE$ with $\cE$ EB can be used. A Pauli channel has optimal EB weight
+$r=2p_{\mathrm{err}}$, depolarizing noise $r=3q/2$, dephasing $r=2p$. Second, the circuit may use
+fresh qubits, mid-circuit measurements, free classical computation and feedforward; only the
+\emph{schedule} (which qubits meet at which time) is fixed in advance. Third, the percolation
+bound is stated for any geometry, through non-backtracking walks in the gate graph, whose
+degree is $2k$ for $k$-qubit gates. The result is an explicit statement with no free constant.
+If $(2k-1)(1-r)<1$, the channel from an input qubit to any decoded qubit at time $T$ is within
+diamond distance $2\delta_T$ of an EB channel, where
+$\delta_T\le\frac{2k}{2k-1}\bigl((2k-1)(1-r)\bigr)^T$. Its entanglement fidelity is at most
+$\tfrac12+\tfrac12\delta_T$ and its average fidelity at most $\tfrac23+\tfrac13\delta_T$. The bound
+does not depend on the number of qubits. For two-qubit gates this rules out quantum memory, and
+hence fault tolerance, for Pauli noise with $p_{\mathrm{err}}>1/3$ in any geometry, whatever the
+bias. For a 1D brickwork schedule the threshold is $p_{\mathrm{err}}>1/4$ (by Kesten's
+$p_c=1/2$). Dephasing at $p>1/4$ is the case where the result says something that capacity
+arguments cannot: the dephasing channel has quantum capacity $1-h(p)>0$ for every $p<1/2$. For
+dephasing without fresh qubits or feedforward, the 1D case is already contained in Aharonov's
+``stochastic collapse'' model. We also give a classical simulation in the same regime. We record
+what fails for adaptive schedules, give a gate-splitting refinement for CNOT circuits (Monte
+Carlo only), and show that amplitude damping has EB weight zero while generalized amplitude
+damping does not. Parts of the argument are formalized in Lean
+(\lean{FTQCLean/FT/PercolationUpperBound*.lean}); Section~\ref{sec:lean} states exactly which.
+\end{abstract}
+
+\section{Introduction}
+
+A fault-tolerance threshold theorem says that below some noise rate, arbitrarily long quantum
+computations are possible. Upper bounds say that above some rate they are not. The classical
+upper bounds are the following.
+\begin{itemize}
+\item Aharonov, Ben-Or, Impagliazzo and Nisan (arXiv:quant-ph/9611028): without fresh qubits,
+  every positive noise rate destroys the computation in logarithmic depth.
+\item Razborov (arXiv:quant-ph/0310136) and Kempe, Regev, Unger and de Wolf (arXiv:0802.1464):
+  depolarizing noise with $q>1-1/k$, and $q\gtrsim 35.7\%$ for $k=2$, makes the output forget
+  the input. Their model allows arbitrary one-qubit gates, so it allows resets, but it does not
+  allow classical control.
+\item Harrow and Nielsen (arXiv:quant-ph/0301108), Virmani, Huelga and Plenio
+  (arXiv:quant-ph/0408076), and Buhrman et al.\ (arXiv:quant-ph/0604141): noise above certain
+  rates makes the gates separable or classically simulable.
+\item Aharonov (arXiv:quant-ph/9910081): finite entanglement length above a critical rate,
+  by percolation.
+\end{itemize}
+These bounds are tied to depolarizing noise, or to the absence of classical control, or to a
+fixed gate set. For dephasing and other biased noise, which is the noise of many hardware
+platforms, essentially no upper bound with fresh qubits and feedforward seems to be stated. The
+exception is Aharonov's collapse model, which is a dephasing model; see
+Section~\ref{sec:prior}.
+
+The observation behind this note is simple. Decompose each noise channel into an EB part and a
+remainder. An EB event cuts the qubit from everything, whatever the remainder does. With the
+schedule fixed, the cut pattern is a Bernoulli bond percolation on the gate graph. Conditioned on
+the cuts and on all measurement outcomes, the state factorizes over the open clusters. The
+quantitative content is in the constants: $r=2p_{\mathrm{err}}$ is optimal for Pauli channels,
+and the non-backtracking bound holds in every geometry.
+
+\paragraph{The ladder of claims.}
+We report on six enhancements, R1--R6. Each is marked as proved, refuted, or open.
+\begin{itemize}
+\item[R1] \textbf{Proved.} Rigorous theorem with fresh qubits, mid-circuit measurement and
+  feedforward: (a) memory channel close to EB, fidelity at most $2/3+\delta/3$
+  (Corollary~\ref{cor:memory}); (b) classical sampling (Theorem~\ref{thm:sim}).
+\item[R2] \textbf{Proved} (arithmetic), with numerics for achievability. Dephasing and biased
+  noise: $p>1/3$ any two-qubit schedule, $p>1/4$ 1D brickwork (Corollary~\ref{cor:regimes},
+  Theorem~\ref{thm:brick}). Comparison with the repetition code (threshold $\approx3.5\%$ in the
+  same model, Section~\ref{sec:dephasing}).
+\item[R3] \textbf{Open} for schedules that adapt to measurement outcomes. Refuted for
+  schedules that may see the coins of the decomposition (Proposition~\ref{prop:coinaware}).
+\item[R4] \textbf{Partial.} The gate-splitting lemma for CNOT is proved
+  (Lemma~\ref{lem:split}). The resulting threshold $q\approx0.28$ for depolarizing CNOT
+  brickwork is Monte Carlo only.
+\item[R5] \textbf{Partial.} Amplitude damping has EB weight $0$ (Proposition~\ref{prop:ad}), so
+  the method gives nothing for it. Generalized amplitude damping has positive EB weight (SDP
+  numbers). Everything else is open.
+\item[R6] \textbf{Proved and numerical.} 2D four-layer schedule: rigorous
+  $a<0.3344$ by self-avoiding walk counts against Monte Carlo $a_c\approx0.388$.
+\end{itemize}
+
+\section{Entanglement-breaking weight}\label{sec:eb}
+
+\begin{definition}\label{def:ebweight}
+A channel $\cE$ on a qubit is \emph{entanglement breaking} (EB) if $(\id\otimes\cE)(\omega)$ is
+separable for every state $\omega$. Equivalently (Horodecki, Shor and Ruskai,
+arXiv:quant-ph/0302031), $\cE$ is measure-and-prepare: $\cE(\rho)=\sum_j\tr(F_j\rho)\sigma_j$
+with $F_j\ge0$, $\sum_jF_j=I$, and states $\sigma_j$. The \emph{EB weight} of a channel $\cN$ is
+\[
+r(\cN)=\max\{r\in[0,1]:\ \cN=(1-r)\cM+r\cE,\ \cM\text{ a channel},\ \cE\text{ EB}\}.
+\]
+The maximum is attained, because the sets involved are compact. Fawzi, M\"uller-Hermes and
+Shayeghi (arXiv:2202.00119) use the same quantity, under the name $p_1(\cN)$.
+\end{definition}
+
+For an axis $a\in\{X,Y,Z\}$ let $\Delta_a(\rho)=\tfrac12(\rho+\sigma_a\rho\sigma_a)$ be complete
+dephasing along $a$. It equals $\sum_{s=\pm}\tr(P_{a,s}\rho)P_{a,s}$, with $P_{a,\pm}$ the
+eigenprojections of $\sigma_a$, so it is measure-and-prepare.
+
+\begin{lemma}[Pauli channels]\label{lem:pauli}
+Let $\cN(\rho)=\sum_{a\in\{0,X,Y,Z\}}p_a\sigma_a\rho\sigma_a$ with $\sum_ap_a=1$, and let
+$p_{\mathrm{err}}=p_X+p_Y+p_Z\le\tfrac12$. Then
+\[
+\cN(\rho)=(1-2p_{\mathrm{err}})\rho+\sum_{a\ne0}2p_a\,\Delta_a(\rho).
+\]
+So $r(\cN)\ge2p_{\mathrm{err}}$, with $\cM=\id$ and $\cE=\sum_{a\ne0}(p_a/p_{\mathrm{err}})\Delta_a$.
+In particular:
+\begin{itemize}
+\item dephasing $(1-p)\rho+pZ\rho Z=(1-2p)\rho+2p\Delta_Z(\rho)$ has $r\ge2p$;
+\item depolarizing $(1-q)\rho+q\tr(\rho)I/2=(1-\tfrac{3q}{2})\rho+\tfrac q2\sum_a\Delta_a(\rho)$
+  has $r\ge3q/2$ for $q\le2/3$.
+\end{itemize}
+\end{lemma}
+
+\begin{proof}
+Write $\Delta_a(\rho)=\tfrac12(\rho+\sigma_a\rho\sigma_a)$, so $\sigma_a\rho\sigma_a=2\Delta_a(\rho)-\rho$.
+Then $\cN(\rho)=p_0\rho+\sum_{a\ne0}p_a(2\Delta_a(\rho)-\rho)=(1-2p_{\mathrm{err}})\rho+\sum_{a\ne0}2p_a\Delta_a(\rho)$.
+For depolarizing noise use $\sum_{a\ne0}\sigma_a\rho\sigma_a=2\tr(\rho)I-\rho$, which gives
+$\tr(\rho)I/2=\tfrac14(\rho+\sum_a\sigma_a\rho\sigma_a)$, i.e.\ $p_a=q/4$ and
+$p_{\mathrm{err}}=3q/4$. A convex combination of measure-and-prepare channels is
+measure-and-prepare: take the union of the outcome sets, with the weights put into the $F_j$.
+\end{proof}
+
+\begin{remark}[Optimality]\label{rem:opt}
+If moreover $p_0\ge\tfrac12$, then $r(\cN)=2p_{\mathrm{err}}$ exactly. Suppose
+$\cN=(1-r)\cM+r\cE$. Twirl both sides over the Pauli group,
+$T(\Lambda)=\frac14\sum_b\sigma_b\Lambda(\sigma_b\cdot\sigma_b)\sigma_b$. Since $T(\cN)=\cN$,
+\[
+\cN=(1-r)T(\cM)+rT(\cE).
+\]
+Here $T(\cE)$ is again EB, and both twirls are Pauli channels. The entanglement fidelity of a
+Pauli channel is its weight $p_0$, and that of an EB channel is at most $\tfrac12$
+(Lemma~\ref{lem:fid}). Hence $p_0\le(1-r)+r/2$, i.e.\ $r\le2(1-p_0)=2p_{\mathrm{err}}$. So for
+Pauli noise the bound depends only on $p_{\mathrm{err}}$: bias neither helps nor hurts.
+\end{remark}
+
+\begin{lemma}[EB channels have fidelity at most one half]\label{lem:fid}
+Let $\Fe(\Lambda)=\bra\Phi(\id\otimes\Lambda)(\ket\Phi\bra\Phi)\ket\Phi$ with
+$\ket\Phi=(\ket{00}+\ket{11})/\sqrt2$.
+\begin{itemize}
+\item If $\cE$ is a measure-and-prepare qubit channel, then $\Fe(\cE)\le\tfrac12$.
+\item If $\Lambda=(1-\delta)\cE+\delta\Lambda'$ with $\cE$ EB and $\Lambda'$ a channel, then
+  $\Fe(\Lambda)\le\tfrac12+\tfrac\delta2$ and the average fidelity
+  $\Fav=(2\Fe+1)/3$ satisfies $\Fav(\Lambda)\le\tfrac23+\tfrac\delta3$.
+\item Moreover $\|\Lambda-\cE\|_\diamond\le2\delta$.
+\end{itemize}
+\end{lemma}
+
+\begin{proof}
+$\Fe(\Lambda)=\frac14\sum_{i,j}\Lambda(\ket i\bra j)_{ij}$. For $\cE=\sum_j\tr(F_j\cdot)\sigma_j$
+this equals $\frac14\sum_j\sum_{i,i'}(F_j)_{i'i}(\sigma_j)_{ii'}=\frac14\sum_j\tr(F_j\sigma_j)$.
+Since $0\le\sigma_j\le I$ and
+$F_j\ge0$, each term is at most $\tr F_j$. The terms sum to $\tr I=2$, so $\Fe(\cE)\le\tfrac12$.
+The fidelity is affine in $\Lambda$ and is at most $1$ for a channel, which gives the second
+claim. The formula $\Fav=(2\Fe+1)/3$ is due to the Horodeckis. For the last claim,
+$\Lambda-\cE=\delta(\Lambda'-\cE)$, and the diamond norm of a difference of channels is at most
+$2$.
+\end{proof}
+
+\section{The coupling and the cluster bound}\label{sec:main}
+
+\begin{definition}[Circuits with a fixed schedule]\label{def:model}
+A circuit runs for time steps $t=0,1,\dots,T$ and is made of \emph{locations}, each acting on at
+most $k$ qubits at one time step. A location is one of the following:
+\begin{itemize}
+\item a preparation of a fresh qubit in any state;
+\item a \emph{gate}: an arbitrary quantum instrument on its qubits, with classical outcome.
+  This covers unitaries, joint measurements, resets and discarding.
+\item the input: one qubit $Q$, maximally entangled with an untouched reference $R$.
+\end{itemize}
+Further rules:
+\begin{itemize}
+\item The instrument applied at a location may depend on all earlier classical outcomes
+  (feedforward). Classical computation is free and noiseless.
+\item The \emph{schedule}, meaning which qubits each location touches and when, is fixed in
+  advance.
+\item Every qubit that is alive at time $t$ takes part in one location at time $t$; idling is an
+  identity gate.
+\item Between consecutive locations on the same qubit there is a \emph{wire segment}, and it
+  carries one noise channel $\cN_e=(1-r)\cM_e+r\cE_e$ with $\cE_e$ EB. The noise acts
+  independently of everything else.
+\end{itemize}
+The \emph{gate graph} $G$ has the locations as vertices and the wire segments as edges, with
+parallel edges allowed. A location of time $t$ has time $\tau=t$. Every edge joins times
+differing by one, and every vertex has degree at most $D=2k$. The \emph{storage channel}
+$\Lambda_T$ maps the input $Q$ to a designated qubit at time $T$, the output of an arbitrary
+decoding, which may use all classical outcomes.
+\end{definition}
+
+Fix, for each edge $e$, an independent coin that is \emph{cut} with probability $r$ and
+\emph{open} with probability $a=1-r$. Writing $\cN_e=a\cM_e+r\cE_e$ exhibits the noisy circuit as
+the average over coins of circuits in which an open segment carries $\cM_e$ and a cut segment
+carries $\cE_e$. Let $\Phi$ be the set of open edges, $C_\Phi(u)$ the open cluster of the input
+vertex $u$, and let ``$C_\Phi(u)$ reaches $T$'' mean that it contains a vertex of time at least
+$T$.
+
+\begin{theorem}[Coupling]\label{thm:coupling}
+Let $\Lambda_T^{\Phi}$ be the storage channel of the circuit with the coins fixed to $\Phi$. If
+$C_\Phi(u)$ does not reach $T$, then $\Lambda_T^{\Phi}$ is entanglement breaking. Consequently
+\[
+\Lambda_T=(1-\delta_T)\cE+\delta_T\Lambda',\qquad
+\delta_T=\Pr\nolimits_\Phi[C_\Phi(u)\text{ reaches }T],
+\]
+with $\cE$ EB and $\Lambda'$ a channel.
+\end{theorem}
+
+\begin{proof}
+Write each EB channel as $\cE_e=\sum_j\tr(F_{e,j}\cdot)\sigma_{e,j}$ and condition, in addition
+to $\Phi$, on all outcomes. These are the real measurement outcomes and the fictitious labels $j$
+of the cut segments; the controller only sees the former, which are functions of the branch. For
+a fixed branch, every location acts by a fixed completely positive map, chosen by the earlier
+outcomes. We prove by induction on $t$ the following invariant.
+\begin{quote}
+After all locations of time $t$, the unnormalized conditional state of $R$ and the live qubits
+is a tensor product over the blocks of a partition. Each live qubit $q$ sits at its last
+location $g_q$. Two qubits in one block have $g_q,g_{q'}$ joined by an open path of
+$G_{\le t}$, the subgraph on vertices of time $\le t$. Every qubit in the block of $R$ has $g_q$
+joined to $u$ by an open path of $G_{\le t}$.
+\end{quote}
+At $t=0$ the input $Q$ and $R$ form one block, with $g_Q=u$, and every other qubit is a
+singleton. Going from $t$ to $t+1$:
+\begin{itemize}
+\item \emph{Noise on a segment $e$ from $g_q$.} If $e$ is open, $\cM_e$ acts on one qubit, which
+  preserves the product. If $e$ is cut, the branch applies $\rho\mapsto\tr(F_{e,j}\rho)\sigma_{e,j}$.
+  The qubit leaves its block and becomes a singleton in state $\sigma_{e,j}$. The rest of the
+  block is multiplied by a positive operator and stays a block.
+\item \emph{A location $h$ of time $t+1$.} It acts on the qubits whose segments end at $h$ and
+  merges their blocks into one block. Its other members keep their positions.
+\end{itemize}
+A qubit that arrives at $h$ through an open segment comes from $g_q$, which is joined to $h$ by
+that segment. A qubit that arrives through a cut segment was a singleton. So every member of the
+new block is at $h$ or is joined to $h$ by an open path of $G_{\le t+1}$. Measurements and
+discards act inside a block. Fresh qubits are singletons at their preparation vertex. This
+proves the invariant.
+
+Suppose $C_\Phi(u)$ does not reach $T$. Every live qubit at time $T$ sits at a vertex of time
+$T$, so the block of $R$ contains no live qubit. In every branch, the conditional joint state of
+$R$, the output qubit and the classical record is therefore $\omega_R\otimes\omega_{\rm out}$.
+Summing over branches, $(\id_R\otimes\Lambda_T^\Phi)(\ket\Phi\bra\Phi)$ is separable, so the
+Choi state of $\Lambda_T^\Phi$ is separable and $\Lambda_T^\Phi$ is EB. Finally,
+$\Lambda_T=\sum_\Phi w(\Phi)\Lambda_T^\Phi$, because the coins are independent of the input and
+of all controls. Group the terms by whether $C_\Phi(u)$ reaches $T$, and use that EB channels
+form a convex set.
+\end{proof}
+
+\begin{theorem}[Cluster bound]\label{thm:cluster}
+Let $G$ be a finite multigraph of maximum degree $D\ge2$ and let $\tau$ be a time function with
+$|\tau(x)-\tau(y)|\le1$ on every edge. Let the open edge set $\Phi$ have a law $w$ that is local
+stochastic with rate $a$:
+\[
+\Pr[S\subseteq\Phi]\le a^{|S|}\quad\text{for every set }S\text{ of edges};
+\]
+independent coins satisfy this with equality. Then for every vertex $u$ and $t\ge1$,
+\[
+\Pr[C_\Phi(u)\text{ reaches }\tau(u)+t]\le N_t(u)\,a^t\le D(D-1)^{t-1}a^t
+=\tfrac{D}{D-1}\bigl((D-1)a\bigr)^t,
+\]
+where $N_t(u)$ is the number of non-backtracking walks of $t$ edges from $u$. For a set $U$ of
+vertices at a common time $T_0$, the probability that some $C_\Phi(u)$, $u\in U$, reaches
+$T_0+t$ is at most $|U|D(D-1)^{t-1}a^t$.
+\end{theorem}
+
+\begin{proof}
+If $C_\Phi(u)$ reaches $\tau(u)+t$, there is an open walk from $u$ to a vertex of time
+$\ge\tau(u)+t$. Erase its loops to get an open walk with distinct vertices; its edges are then
+distinct. Since $\tau$ changes by at most one per edge, this walk has at least $t$ edges. Its
+first $t$ edges form a non-backtracking walk $\gamma$ of $t$ distinct edges, and
+$\gamma\subseteq\Phi$. By the union bound and local stochasticity,
+$\Pr\le\sum_\gamma\Pr[\gamma\subseteq\Phi]\le N_t(u)a^t$. Lemma~\ref{lem:nbw} bounds $N_t(u)$.
+The last statement is the union bound over $U$.
+\end{proof}
+
+\begin{lemma}\label{lem:nbw}
+In a multigraph of maximum degree $D$, the number of non-backtracking walks with $t\ge1$ edges
+from a vertex is at most $D(D-1)^{t-1}$. Here a walk is a sequence of edges, and
+``non-backtracking'' means that no edge is used twice in a row.
+\end{lemma}
+
+\begin{proof}
+There are at most $D$ choices for the first edge. After that, at most $D-1$ edges at the current
+vertex differ from the edge just used.
+\end{proof}
+
+\begin{theorem}[1D brickwork]\label{thm:brick}
+Let the schedule be a sub-schedule of 1D brickwork, where layer $t$ acts on the pairs
+$(x,x+1)$ with $x+t$ even. ``Sub-schedule'' allows any gate to be replaced by two one-qubit
+locations; the qubits may be preparations, measurements or resets. Let the coins be independent
+with open probability $a<\tfrac12$. Then
+\[
+\Pr[C_\Phi(u)\text{ reaches }\tau(u)+t]\le e^{-c(a)t}
+\]
+with $c(a)>0$ independent of the number of qubits.
+\end{theorem}
+
+\begin{proof}
+In full brickwork, the gate at $(t,x)$ is joined by one wire each to the gates
+$(t\pm1,x\pm1)$, so the gate graph is a subgraph of the square lattice rotated by $45^\circ$.
+Replacing a gate by two one-qubit locations splits a vertex. The map back to the lattice is a
+graph homomorphism that is bijective on edges, so open clusters map into open clusters. By
+Kesten (Comm.\ Math.\ Phys.\ 74 (1980) 41--59), bond percolation on $\mathbb Z^2$ has
+$p_c=\tfrac12$. By Menshikov (1986), or Aizenman and Barsky (1987), the radius of the open
+cluster has an exponential tail for $a<p_c$. A cluster reaching $t$ steps in time has radius at
+least $t$.
+\end{proof}
+
+\begin{corollary}[No quantum memory]\label{cor:memory}
+In the model of Definition~\ref{def:model}, with $k$-qubit gates and $(2k-1)a<1$, the storage
+channel satisfies:
+\begin{itemize}
+\item $\|\Lambda_T-\cE\|_\diamond\le2\delta_T$ for an EB channel $\cE$;
+\item $\Fe(\Lambda_T)\le\tfrac12+\tfrac12\delta_T$;
+\item $\Fav(\Lambda_T)\le\tfrac23+\tfrac13\delta_T$.
+\end{itemize}
+Here $\delta_T\le\frac{2k}{2k-1}((2k-1)a)^T$. If the input is a logical qubit encoded at time
+$0$ in $m$ physical qubits, attach $R$ to all of them; then $\delta_T\le m\,2k(2k-1)^{T-1}a^T$.
+So a logical qubit survives at most
+\[
+T\le\frac{\log(2km/\varepsilon)}{\log(1/((2k-1)a))}
+\]
+steps with entanglement fidelity above $\tfrac12+\varepsilon$.
+\end{corollary}
+
+\begin{proof}
+Combine Theorem~\ref{thm:coupling}, Theorem~\ref{thm:cluster} and Lemma~\ref{lem:fid}. For the
+encoded case, the invariant of Theorem~\ref{thm:coupling} holds with the block of $R$ attached to
+the set $U$ of the $m$ input vertices.
+\end{proof}
+
+\begin{theorem}[Classical simulation]\label{thm:sim}
+Assume independent coins and $(D-1)a<1$, with $D=2k$. Let $N$ be the number of locations, and
+let every channel $\cM_e,\cE_e$ and every instrument be given explicitly. Then there is a
+classical algorithm that samples the joint distribution of all measurement outcomes of the
+circuit, adaptive gates included, within total variation $\varepsilon$, in time
+$N\,(CN/\varepsilon)^{c_k/\theta}$. Here $\theta$ is any number in
+$\bigl(0,(D-1)\,\mathrm{KL}(\tfrac1{D-1}\,\|\,a)\bigr)$, with $\mathrm{KL}$ the binary relative
+entropy; $C=C(\theta,D,a)$; and $c_k$ depends only on $k$.
+\end{theorem}
+
+\begin{proof}
+\emph{Cluster sizes.} Explore $C_\Phi(v)$ by breadth-first search. Processing the first $s-1$
+vertices reveals at most $m=D+(D-1)(s-2)\le(D-1)s+1$ edges, each at most once, each open
+independently with probability $a$. If $|C_\Phi(v)|\ge s$, at least $s-1$ of them are open. By
+the Chernoff bound, $\Pr[\mathrm{Bin}(m,a)\ge s-1]\le\exp(-m\,\mathrm{KL}(\tfrac{s-1}{m}\|a))$
+whenever $(s-1)/m>a$. Since $m=(D-1)s+O(1)$ and $(s-1)/m\to1/(D-1)>a$, this gives
+$\Pr[|C_\Phi(v)|\ge s]\le Ce^{-\theta s}$ for every $\theta$ below
+$(D-1)\mathrm{KL}(\tfrac1{D-1}\|a)$.
+
+\emph{The algorithm.} Sample the coins. If some cluster has more than
+$s=\lceil\theta^{-1}\ln(CN/\varepsilon)\rceil$ vertices, abort; this happens with probability at
+most $\varepsilon$. Otherwise run the circuit in time order, keeping one density matrix per block
+of the invariant of Theorem~\ref{thm:coupling}. A block has at most $ks$ qubits, since its qubits
+sit at vertices of one cluster, at most $k$ per vertex. At a cut segment, sample $j$ with probability
+$\tr(F_{e,j}\rho_q)$ from the marginal and replace the qubit by $\sigma_{e,j}$. Sample real
+measurement outcomes by the Born rule, choose adaptive gates from the record, and merge blocks
+at gates. Each step costs $2^{O(ks)}$. Conditioned on not aborting, the record has
+exactly the circuit's distribution, conditioned on the same event.
+\end{proof}
+
+\begin{remark}
+The regime of Theorem~\ref{thm:sim} is far above the fault-tolerance threshold. It is not the
+small-noise regime of the conjecture of Nelson, Rajakumar and Gullans (arXiv:2510.06346), whose
+circuits have no resets. With resets and feedforward the small-noise regime is fault tolerant,
+so no such conjecture can hold there.
+\end{remark}
+
+\section{Dephasing and biased noise}\label{sec:dephasing}
+
+\begin{corollary}[Subcritical regimes]\label{cor:regimes}
+For $k$-qubit gates with $k\ge1$:
+\begin{itemize}
+\item Pauli noise of total error rate $p$, so $a=1-2p$: $(2k-1)(1-2p)<1$ if and only if
+  $p>\frac{k-1}{2k-1}$.
+\item Depolarizing noise, $a=1-3q/2$: $(2k-1)a<1$ if and only if $q>\frac{4(k-1)}{3(2k-1)}$.
+\end{itemize}
+For two-qubit gates these read $p>\tfrac13$ and $q>\tfrac49$. For 1D brickwork
+(Theorem~\ref{thm:brick}), they read $p>\tfrac14$ and $q>\tfrac13$. In all these regimes
+Corollary~\ref{cor:memory} applies: there is no quantum memory, so no fault-tolerant quantum
+computation, however many qubits are used and whatever the bias
+$(p_X:p_Y:p_Z)$.
+\end{corollary}
+
+\paragraph{What this adds for dephasing.}
+\begin{itemize}
+\item One use of the dephasing channel has quantum capacity $1-h(p)>0$ for all $p<\tfrac12$, so
+  capacity alone forbids nothing below $\tfrac12$.
+\item Dephasing at $p<\tfrac12$ is not antidegradable, so the antidegradability argument
+  ($\Fe\le\tfrac34$) is not available either.
+\item Classical information does survive. Indeed, $\Delta_Z$ is the identity on $Z$-diagonal
+  states, and a repetition code stores a classical bit forever at every $p<\tfrac12$. The
+  theorem is about quantum memory only: the storage channel is close to EB, and EB channels can
+  carry classical bits perfectly.
+\end{itemize}
+
+\paragraph{Achievability in the same model.}
+Under pure dephasing with CNOTs and $X$-basis preparation and measurement, the phase-flip
+repetition code protects a full logical qubit. Indeed, no $X$ or $Y$ errors occur, so the only
+logical error is a codeword flip. Its syndrome round fits the brickwork schedule as three
+layers: even CNOTs, odd CNOTs, measure-and-reset of the ancillas. The order alternates between
+rounds.
+
+We simulated it with \texttt{stim} and \texttt{pymatching}, in the equivalent Hadamard-rotated
+form: bit-flip noise $p$ on every qubit after every layer, distance $d$, $d$ rounds, $20000$
+shots per point. The logical error rates were:
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+$p$ & $d=5$ & $d=9$ & $d=13$ & $d=17$\\
+\midrule
+0.020 & 0.039 & 0.014 & 0.0075 & 0.0030\\
+0.030 & 0.099 & 0.077 & 0.064 & 0.054\\
+0.035 & 0.133 & 0.127 & 0.127 & 0.123\\
+0.040 & 0.176 & 0.189 & 0.206 & 0.217\\
+0.050 & 0.253 & 0.297 & 0.337 & 0.378\\
+\bottomrule
+\end{tabular}
+\end{center}
+So the achievable dephasing threshold for 1D memory in this model is about $3.5\%$ with matching
+decoding. The upper bound is $25\%$. The gap, $0.035\le p_{\rm th}^{\rm 1D}\le0.25$, is open.
+Better decoders, or codes such as XZZX (arXiv:2009.07851), move only the lower end. The
+code-capacity value $50\%$ of XZZX under pure $Z$ noise is not in conflict with our bound, since
+there the noise does not act at every step.
+
+\section{Adaptive schedules (R3)}\label{sec:adaptive}
+
+Theorem~\ref{thm:coupling} needs the schedule to be fixed. If the schedule may depend on outcomes,
+the gate graph is random and correlated with the coins of past segments.
+
+\begin{proposition}[Coin-aware schedulers defeat the method]\label{prop:coinaware}
+Suppose the scheduler can see the coins, and take Pauli noise, where $\cM_e=\id$. Let $n$ qubits
+allow arbitrary pairs, each qubit's next segment being open with probability $a>0$
+independently. Then there is a schedule that keeps the input qubit perfectly, with probability
+at least $1-T(1-a)^{n}$ over $T$ steps.
+\end{proposition}
+
+\begin{proof}
+At each step, if the data qubit's next segment is cut, SWAP the data onto a qubit whose next
+segment is open, using one two-qubit gate. Open segments carry the identity. Failure at a step
+means that all $n$ segments are cut.
+\end{proof}
+
+The coins are a property of the decomposition, not physical records, so
+Proposition~\ref{prop:coinaware} is no physical counterexample. It shows that a proof for
+adaptive schedules must use the fact that the controller sees only real outcomes. Those outcomes
+carry partial information about the coins: a weak non-EB measurement in $\cM_e$ leaks the coin.
+For forward (time-increasing) walks the bound survives adaptivity. Let a code $c\in[k]^\ell$
+choose an outgoing wire at each gate. The coin of the next segment is independent of everything
+that happened before it, so $\Pr[\text{the walk with code }c\text{ is open}]=a^\ell$, and
+$\Pr[\exists\text{ open forward walk of length }\ell]\le(ka)^\ell$. Clusters, however, use
+backward steps too. \textbf{Whether Corollary~\ref{cor:memory} holds for outcome-adaptive
+schedules is open.}
+
+\section{Splitting gates: CNOT circuits (R4)}\label{sec:split}
+
+\begin{lemma}\label{lem:split}
+Let $\mathrm{CNOT}=\ket0\bra0\otimes I+\ket1\bra1\otimes X$.
+\begin{itemize}
+\item Complete $Z$-dephasing of the control after a CNOT is the instrument with product Kraus
+  operators $\ket j\bra j\otimes X^j$, $j\in\{0,1\}$.
+\item Complete $X$-dephasing of the target after a CNOT is the instrument with product Kraus
+  operators $Z^s\otimes\ket{\pm}\bra{\pm}$.
+\end{itemize}
+\end{lemma}
+
+\begin{proof}
+A direct computation, done in Lean entry by entry: \lean{dephaseCtrl\_cnot},
+\lean{dephaseTarget\_cnot}.
+\end{proof}
+
+Hence, in a branch where the segment after a CNOT carries the dephasing $\Delta_a$ whose axis
+matches the qubit's role ($Z$ for the control, $X$ for the target), the gate does not merge the
+two blocks. The coupling of Theorem~\ref{thm:coupling} then lives on a correlated site-bond
+model.
+\begin{itemize}
+\item Depolarizing noise $q$ gives each segment the following outcomes: open with probability
+  $1-3q/2$; a non-matching cut with probability $q$; a matching cut, which also splits the next
+  gate, with probability $q/2$.
+\item On 1D CNOT brickwork, with arbitrary one-qubit gates in between, Monte Carlo estimates
+  the critical value at $q_c\approx0.28\pm0.01$. The plain bond model gives
+  $q_c=\tfrac13$.
+\end{itemize}
+The data, with root at layer 0 and $20000$ samples, give the survival fraction up to times
+$64/256$:
+\begin{itemize}
+\item $q=0.27$: $0.366/0.354$;
+\item $q=0.28$: $0.239/0.156$;
+\item $q=0.29$: $0.120/0.012$;
+\item $q=0.30$: $0.048/0.0001$.
+\end{itemize}
+This would put the 1D CNOT bound with classical control below the $29.3\%$ of Kempe et al., which
+holds in every geometry but without classical control. \textbf{It is not rigorous.} A proof would
+need an essential-diminishment argument (Aizenman and Grimmett 1991; Balister, Bollob\'as and
+Riordan) or a rigorous numerical bound for this correlated model. Thinning the events to
+independent bonds gives no gain: the inhomogeneous honeycomb criterion of Grimmett and
+Manolescu (arXiv:1105.5535) returns the bond value.
+
+\section{Amplitude damping (R5)}\label{sec:ad}
+
+\begin{proposition}\label{prop:ad}
+The amplitude-damping channel
+$A_\gamma(\rho)=K_0\rho K_0^\dagger+K_1\rho K_1^\dagger$, with
+$K_0=\ket0\bra0+\sqrt{1-\gamma}\ket1\bra1$ and $K_1=\sqrt\gamma\ket0\bra1$, has $r(A_\gamma)=0$ for
+every $\gamma<1$.
+\end{proposition}
+
+\begin{proof}
+Suppose $A_\gamma=(1-r)\cM+r\cE$ with $\cE$ EB and $r>0$.
+\begin{itemize}
+\item The Choi operator is
+  $J=\ket v\bra v+\gamma\ket{1}\bra{1}\otimes\ket0\bra0$, input $\otimes$ output, with
+  $\ket v=\ket{00}+\sqrt{1-\gamma}\ket{11}$.
+\item The decomposition gives $rJ_\cE\le J$, so $J_\cE$ is a separable operator supported in
+  $\mathrm{span}\{\ket v,\ket{10}\}$.
+\item A separable operator is a sum of product projectors, each supported in that span. Write
+  $\alpha\ket v+\beta\ket{10}$ as the $2\times2$ matrix
+  $\begin{pmatrix}\alpha&0\\\beta&\alpha\sqrt{1-\gamma}\end{pmatrix}$. It is a product vector
+  if and only if this matrix has rank one, i.e.\ $\alpha=0$.
+\item Hence $J_\cE\propto\ket{10}\bra{10}$, whose input marginal $\ket1\bra1$ is not
+  $I$. This contradicts the trace preservation of $\cE$.
+\end{itemize}
+\end{proof}
+
+So the percolation method says nothing about pure amplitude damping. Composing damping steps does
+not help either, since $A_\gamma\circ A_{\gamma'}=A_{1-(1-\gamma)(1-\gamma')}$. Interleaving
+an $X$ gate does help: SDP gives $r(A_\gamma\circ X\circ A_\gamma)=0.195,0.551,0.854$ for
+$\gamma=0.1,0.3,0.5$. But that $X$ is the circuit designer's choice, not the adversary's.
+
+Generalized amplitude damping $\mathrm{GAD}_{\gamma,N}=(1-N)A_\gamma+N\,XA_\gamma X$ has
+positive EB weight. The weights were computed by an SDP, which is exact for qubits because PPT
+equals separable for $2\otimes2$:
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+& $N=0.05$ & $N=0.2$ & $N=0.5$\\
+\midrule
+$\gamma=0.1$ & 0.0144 & 0.0550 & 0.1013\\
+$\gamma=0.3$ & 0.0633 & 0.2214 & 0.3133\\
+$\gamma=0.5$ & 0.1544 & 0.4701 & 0.5429\\
+\bottomrule
+\end{tabular}
+\end{center}
+For example, at $N=\tfrac12$ we get $r=\tfrac12$ at $\gamma\approx0.464$ and $r=\tfrac23$ at
+$\gamma\approx0.599$. Beyond these values, Theorem~\ref{thm:brick} (1D brickwork) and
+Corollary~\ref{cor:memory} with $k=2$ (any geometry) forbid quantum memory. Antidegradability
+of $A_\gamma$ for $\gamma\ge\tfrac12$ gives only $\Fe\le\tfrac34$ per use. Whether pure amplitude
+damping with fresh qubits allows quantum memory at large $\gamma<1$ is \textbf{open} here.
+
+\section{Two dimensions (R6)}\label{sec:2d}
+
+Take the 2D four-layer schedule on $\mathbb Z^2$: layer $t\bmod4=0,1,2,3$ acts on the pairs
+$(x,x+1)$ with $x$ even, $x$ odd, then $(y,y+1)$ with $y$ even, $y$ odd. Its gate graph is
+simple and 4-regular.
+
+\paragraph{Rigorous bound.}
+We counted self-avoiding walks by exact enumeration, from a root in each of the 16 classes
+modulo the symmetries. Every class gives $c_{18}=364\,803\,458$ walks of 18 steps. By
+submultiplicativity, $c_t\le c_{18}^{\lfloor t/18\rfloor}\max_{s<18}c_s$. The proof of
+Theorem~\ref{thm:cluster} with self-avoiding walks in place of non-backtracking ones then gives
+exponential decay for $a<c_{18}^{-1/18}=0.33445$. This means:
+\begin{itemize}
+\item Pauli noise with $p_{\rm err}>0.33278$;
+\item depolarizing noise with $q>0.44370$.
+\end{itemize}
+The non-backtracking bound gives $a<\tfrac13$. The enumeration is computer-assisted and is not
+in Lean.
+
+\paragraph{Monte Carlo.}
+We estimated the probability that the open cluster of a root gate reaches time $T$, with
+$6000$--$20000$ samples. The survival fraction at $T=64/256$ was:
+\begin{itemize}
+\item $a=0.380$: $0.0098/0.0001$;
+\item $a=0.383$: $0.018/0.0037$;
+\item $a=0.386$: $0.032/0.023$;
+\item $a=0.390$: $0.054/0.054$ (at $T=128/256$).
+\end{itemize}
+Hence $a_c\approx0.388\pm0.004$. This gives a non-rigorous dephasing value
+$p\gtrsim0.306$ and a depolarizing value $q\gtrsim0.408$. The scout's estimate $a_c\approx0.40$ is
+slightly high. A sanity check on 1D brickwork reproduced $a_c=\tfrac12$: survival
+$0.0004$ at $a=0.46$ against $0.51$ at $a=0.54$, at $T=128$.
+
+\section{What is formalized}\label{sec:lean}
+
+All Lean statements are in the namespace \lean{PercolationUpperBound}. They contain no
+\lean{sorry} and no new axiom; \lean{\#print axioms} shows only \lean{propext},
+\lean{Classical.choice} and \lean{Quot.sound}.
+
+\begin{itemize}
+\item \lean{FTQCLean/FT/PercolationUpperBoundPaths.lean}: Theorem~\ref{thm:cluster} and
+  Lemma~\ref{lem:nbw}, in full. The declarations are:
+  \begin{itemize}
+  \item \lean{MultiGraph.card\_nbWalks\_none\_le};
+  \item \lean{MultiGraph.exists\_verts\_nodup} (loop erasure);
+  \item \lean{MultiGraph.prob\_reach\_le\_card}, \lean{MultiGraph.prob\_reach\_le} and
+    \lean{MultiGraph.prob\_reach\_le\_pow};
+  \item \lean{MultiGraph.prob\_reach\_set\_le}.
+  \end{itemize}
+  They hold for any local stochastic law (\lean{IsLocalStochastic}).
+\item \lean{FTQCLean/FT/PercolationUpperBoundChannels.lean}: Lemma~\ref{lem:pauli}, the first two
+  claims of Lemma~\ref{lem:fid}, and Lemma~\ref{lem:split}. The declarations are:
+  \begin{itemize}
+  \item \lean{pauliChannel\_eq}, \lean{dephasing\_eq} and \lean{depolarizing\_eq};
+  \item \lean{isMeasurePrepare\_dephaseAxis} and \lean{isMeasurePrepare\_ebPart};
+  \item \lean{re\_entFid\_le\_half} and \lean{re\_entFid\_mixture\_le};
+  \item \lean{dephaseCtrl\_cnot} and \lean{dephaseTarget\_cnot}.
+  \end{itemize}
+\item \lean{FTQCLean/FT/PercolationUpperBound.lean}:
+  \begin{itemize}
+  \item Corollary~\ref{cor:regimes} (arithmetic): \lean{pauli\_subcritical\_iff},
+    \lean{depolarizing\_subcritical\_iff} and their $k=2$ cases;
+  \item \lean{MultiGraph.gateGraph\_pauli\_reach\_le}, the cluster bound for Pauli noise with
+    independent coins;
+  \item \lean{tendsto\_reach\_bound};
+  \item \lean{MultiGraph.re\_entFid\_le\_of\_coupling}, Corollary~\ref{cor:memory} for $\Fe$,
+    \emph{with Theorem~\ref{thm:coupling} as a hypothesis}.
+  \end{itemize}
+\end{itemize}
+\textbf{Not formalized:}
+\begin{itemize}
+\item Theorem~\ref{thm:coupling} (the coupling; there is no circuit semantics with instruments
+  in the library);
+\item Theorem~\ref{thm:brick} (Kesten);
+\item Theorem~\ref{thm:sim};
+\item Remark~\ref{rem:opt} (optimality);
+\item the diamond-norm and $\Fav$ claims;
+\item Propositions~\ref{prop:coinaware} and~\ref{prop:ad};
+\item all numerics.
+\end{itemize}
+The modules are not yet imported by \lean{FTQCLean.lean}. The coupling hypothesis should be
+listed in \texttt{docs/assumptions.md}.
+
+\section{Relation to prior work}\label{sec:prior}
+
+\paragraph{Aharonov, arXiv:quant-ph/9910081.} This is the closest work. It treats two noise models.
+\begin{itemize}
+\item The first is \emph{stochastic collapses}: ``at each time step, each particle is measured
+  with independent probability $\eta$, in a fixed but arbitrary basis''. This is the channel
+  $(1-\eta)\id+\eta\Delta$, which is exactly dephasing with $p=\eta/2$.
+\item The second is depolarization by replacement.
+\end{itemize}
+She maps the circuit to percolation (``a measurement detaches a particle from its cluster''),
+and for 1D obtains bond percolation on the rotated square lattice. Hence \emph{the 1D dephasing
+statement $p>1/4$ (i.e.\ $\eta>1/2$) for unitary circuits without fresh qubits is in her paper.}
+Her model has an initial product state, unitary interactions and no feedforward.
+
+What is new here is the following:
+\begin{itemize}
+\item the use of an arbitrary EB part, with the optimal weight $2p_{\rm err}$ for Pauli noise
+  (her depolarizing model counts only full replacement, $r=q$, against our $3q/2$);
+\item fresh qubits, measurements and adaptive gates;
+\item the explicit fidelity and diamond-norm statement for the storage channel;
+\item the geometry-free non-backtracking constants;
+\item the classical simulation.
+\end{itemize}
+The extension to fresh qubits is natural within her proof, but it is not stated there.
+
+\paragraph{Fawzi, M\"uller-Hermes and Shayeghi, arXiv:2202.00119.} They use the same EB weight
+$p_1(\cN)=\max\{q:\cN\ge q\cM,\ \cM\text{ EB}\}$, and also allow fresh qubits and free classical
+computation. Their bound is geometry-free and holds for every $r>0$: no circuit of width $n$
+preserves a qubit for $T\ge(2/p)^{2n}$ steps, a time exponential in the width. Ours holds only above a geometric threshold, but
+gives $O(1)$ time per input qubit, independent of $n$.
+
+\paragraph{Upper bounds for depolarizing noise.}
+\begin{itemize}
+\item Razborov (arXiv:quant-ph/0310136), $q>1/2$ for $k=2$. Our $q>4/9$ improves this and
+  allows classical control.
+\item Kempe, Regev, Unger and de Wolf (arXiv:0802.1464): $35.7\%$, and $29.3\%$ for CNOT gate
+  sets. Their bound is stronger for depolarizing noise but has no classical control and is
+  specific to depolarizing noise. They write: ``it is impossible to transmit quantum information
+  through a $p$-depolarizing channel for $p > 1/3$ [\dots] This seems to suggest that quantum
+  computation over and above classical computation is impossible with depolarizing noise of
+  strength greater than $1/3$, but there is no proof that this is indeed the case.'' Their $p$
+  is our $q$. Theorem~\ref{thm:brick} proves the absence of quantum memory at $q>1/3$ for 1D
+  brickwork schedules, with classical control; in other geometries it remains unproved.
+\item Buhrman et al.\ (arXiv:quant-ph/0604141): $45.3\%$, which is tight with perfect classical
+  control and perfect CNOTs. This is consistent with our $4/9\approx44.4\%$, because in our model
+  every wire segment is noisy, including those around CNOTs.
+\item Harrow and Nielsen (arXiv:quant-ph/0301108); Virmani, Huelga and Plenio
+  (arXiv:quant-ph/0408076), ``under depolarizing noise on the controlled-not gate, the
+  previously known upper bound of 74\% can be sharpened to around 67\%'' and ``30\% for
+  dephasing noise'' on the $\pi/8$ gate; Plenio and Virmani (arXiv:0810.4340). These are
+  gate-set bounds via separability or Clifford simulation, without geometry.
+\end{itemize}
+
+\paragraph{Noisy-circuit simulation by percolation.}
+\begin{itemize}
+\item Nelson, Rajakumar, Hangleiter and Gullans (arXiv:2411.02535) state: ``we assume that the
+  circuit does not contain qubit resets or mid-circuit measurements''. Their results concern
+  Clifford-type circuits with depolarizing noise.
+\item Rajakumar, Watson and Liu (arXiv:2403.14607): noisy IQP circuits.
+\item Nelson, Rajakumar and Gullans (arXiv:2510.06346): geometrically local circuits without
+  resets.
+\item Measurement-induced transitions: Skinner, Ruhman and Nahum (arXiv:1808.05953) map the
+  zeroth R\'enyi entropy to bond percolation with $p_c=1/2$ in 1D brickwork, the same lattice as
+  Theorem~\ref{thm:brick}.
+\item Ben-Or, Gottesman and Hassidim (arXiv:1301.1995) treat dephasing without fresh qubits; a
+  companion note in this directory (\texttt{bgh-dephasing.tex}) treats that case.
+\end{itemize}
+
+\paragraph{Novelty check.}
+We searched arXiv, the web and the Delphi index for EB-weight percolation bounds with fresh
+qubits and feedforward, and for a stated dephasing threshold $1/3$ (any geometry) or $1/4$ (1D)
+for quantum memory. We found none beyond Aharonov's collapse model. That a search found nothing
+is weak evidence; experts may know of such statements.
+
+\section{What is not proved}\label{sec:notproved}
+
+\begin{itemize}
+\item Adaptive schedules (R3): open. The coin-aware variant is refuted
+  (Proposition~\ref{prop:coinaware}).
+\item The CNOT threshold $q\approx0.28$ of Section~\ref{sec:split}, and the 2D value
+  $a_c\approx0.388$: Monte Carlo only.
+\item Pure amplitude damping and other noise of EB weight zero: nothing is proved.
+\item General (non-brickwork) 1D nearest-neighbour schedules: only the $1/3$ bound is rigorous.
+  Such schedules do not embed in brickwork as subgraphs, because the identity gates needed in
+  the embedding would merge clusters.
+\item Whether the dephasing threshold for 1D memory is nearer $3.5\%$ or $25\%$.
+\item Lower bounds on the time for which classical information survives are not studied.
+\item In Lean, the coupling (Theorem~\ref{thm:coupling}) is a hypothesis; Kesten's theorem, the
+  simulation algorithm, the SDP values and the SAW counts are not formalized.
+\end{itemize}
+
+\end{document}

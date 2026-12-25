@@ -68,7 +68,9 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 The threshold theorems themselves: for amplitude damping and for general non-unital noise they
 need a threshold theorem for noise that is not stochastic (Section 15.8), and the book omits the
 analysis for general non-unital noise; the weakened threshold for dephasing with polynomial
-overhead and its optimality (the book states the optimality without proof). The cooling of
+overhead and its optimality (the book states the optimality without proof). An upper bound
+on the storage time under dephasing, `O(n / p)`, is `DephasingStorage.storage_time_bound` in
+`FTQCLean.FT.Assumptions.DephasingStorage`. The cooling of
 `3 ^ L` qubits is formalized as the recursion of the bias, not as one circuit on `3 ^ L` qubits.
 -/
 

@@ -1,0 +1,16 @@
+# New results
+
+Notes on results that answer questions left open in early papers on fault tolerance. Each note
+states its theorems with all hypotheses, compares them with prior work and lists what is not
+proved. None has been refereed. The notes and the Lean files were written in December 2026 by AI
+agents working for the owner of the repository; the Lean files they cite build without `sorry` and depend only on the axioms `propext`, `Classical.choice` and
+`Quot.sound`.
+
+| Note | Question | Lean | What is proved in Lean |
+| --- | --- | --- | --- |
+| [bgh-dephasing.tex](bgh-dephasing.tex) | Ben-Or, Gottesman, Hassidim (arXiv:1301.1995): can the `O(n^3)` storage time under dephasing without fresh qubits be improved? | `FT/Assumptions/DephasingStorage.lean` | `(1 + 2pT) I_c ≤ n log 2 - S(ρ₀)`, so the storage time is `O(n / p)`. The sharp constant `4p(1-p)`, a matching construction up to `log(n/ε)`, and the classification of qubit channels are on paper. |
+| [twirled-hamiltonian.tex](twirled-hamiltonian.tex) | Aliferis–Gottesman–Preskill §11, Ng–Preskill: thresholds for Hamiltonian noise are conditions on amplitudes, not probabilities | `FT/Assumptions/TwirledHamiltonian*.lean` | With ideal Pauli twirls, `P(S ⊆ faults) ≤ ∏ ε²` for any bath with memory (constant 1, optimal); Steane-tower amplitude threshold `1/573`; a counterexample for Pauli-dependent twirl noise. |
+| [percolation-upper-bounds.tex](percolation-upper-bounds.tex) | Aharonov (quant-ph/9910081): upper bounds on the threshold from percolation, with measurement and feedforward | `FT/PercolationUpperBound*.lean` | Non-backtracking cluster bound, entanglement-breaking splits of Pauli channels (weight `2 p_err`), the fidelity bound, assembled with the coupling as a hypothesis. |
+| [leakage-surface.tex](leakage-surface.tex) | Aliferis–Terhal (quant-ph/0511065), Fowler: no threshold theorem for topological codes with leakage; DKLP: the region `p ≠ q` | `FT/Counting/LeakageThreshold.lean` | A memory threshold for the toric extraction circuit with leakage of bounded lifetime `ℓ`, for Pauli-mixture leakage, degrading as `ℓ⁻⁴`. The anisotropic region is on paper. |
+| [postselection-local-stochastic.tex](postselection-local-stochastic.tex) | Aliferis–Gottesman–Preskill (quant-ph/0703264): postselection under correlated noise; Knill: are postselected thresholds higher? | `FT/Threshold/Postselection*.lean` | Global postselection fails under local stochastic noise; witnessed retries stay local stochastic at rate `p/(1-q)`; a threshold for gap postselection. |
+| [knill-c4c6-threshold.tex](knill-c4c6-threshold.tex) | Knill (quant-ph/0410199): can the thresholds of the C4/C6 scheme be proven? | `FT/KnillCounted*.lean` | The library's adversarial threshold for the scheme improves from `10⁻⁴²` to `10⁻¹³`; this counting method cannot exceed `1.29 × 10⁻⁴`. |

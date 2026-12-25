@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 17 of the 185 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 18 of the 187 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -89,6 +89,10 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 ## [agp_cnot_exrec_order](paper-gaps/agp_cnot_exrec_order.tex)
 
 *open-gap.* The order of the syndrome measurements in the threshold of Aliferis, Gottesman and Preskill
+
+## [bgh13_depolarizing_class](paper-gaps/bgh13_depolarizing_class.tex)
+
+*local-correction.* Pauli channels with three nonzero weights in the depolarizing class of Ben-Or, Gottesman and Hassidim
 
 ## [binomial16_corrections](paper-gaps/binomial16_corrections.tex)
 

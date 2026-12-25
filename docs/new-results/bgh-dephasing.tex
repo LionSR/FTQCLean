@@ -1,0 +1,679 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Ic}{I_{c}}
+\newcommand{\E}{\mathcal{E}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle #1|}
+
+\title{Storing a qubit under dephasing without fresh qubits:\\
+the storage time is $O(n/p)$, not $O(n^3)$}
+\author{FTQCLean contributors}
+\date{25 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Ben-Or, Gottesman and Hassidim (\emph{Quantum refrigerator}, arXiv:1301.1995) study $n$ qubits
+in a closed system. Each time step applies an arbitrary unitary, and then every qubit dephases,
+$\rho\mapsto(1-p)\rho+pZ\rho Z$. They prove that half of an EPR pair cannot be stored for more
+than $O(n^3)$ steps. A good code stores it for $O(n/\log n)$ steps. They ask whether the upper
+bound can be improved. We prove that it can. With an untouched reference $R$, after $T$ steps
+and any decoding to a system $Q$,
+\[
+  \bigl(1+4p(1-p)\,T\bigr)\,\Ic(R\rangle Q)\le n\log 2-S(\rho_0).
+\]
+So a stored qubit of entanglement fidelity $1-\varepsilon$ survives at most
+$T\le (n/(1-\delta(\varepsilon))-1)/(4p(1-p))$ steps, where $\delta(\varepsilon)\to0$ as
+$\varepsilon\to0$. The weaker constant $2p$ in place of $4p(1-p)$ has an elementary proof that is
+checked in Lean~4 without \texttt{sorry}. The sharp constant comes from a recent complete entropy
+contraction theorem of Gao and Zhao. We also show that a repetition code in the conjugate basis,
+corrected every $\Theta(1/p)$ steps with ancillas set aside at the start, achieves
+$T=\Omega(n/(p\log(n/\varepsilon)))$. The question is therefore settled up to a factor
+$\log(n/\varepsilon)$, with the right dependence on $p$. Further results:
+\begin{itemize}
+\item For $m$ stored qubits, $m\,T=O(n/p)$. Computation on $O(n^a)$ qubits for $O(n^b)$ steps
+  therefore requires $a+b\le 1$. Ben-Or, Gottesman and Hassidim prove that $a+b<1$ suffices.
+\item The bound holds for unital operations between the noise layers, but not with measurement
+  and feedback.
+\item For unital qubit noise we give a complete classification. It fills a gap in their
+  depolarizing-class argument for Pauli channels with exactly one vanishing Pauli weight.
+\item For qudits we prove the unbounded, polynomial and logarithmic cases under explicit
+  hypotheses.
+\item We prove a ``coherence budget'' for computations.
+\item We point out that their $O(n^3)$ bound does not follow from their Theorem~5.2 as proved:
+  a Hilbert--Schmidt bound on the whole state does not control the decoded qubit
+  (Remark~\ref{rem:hs}).
+\end{itemize}
+We conjecture that the $\log(n/\varepsilon)$ gap closes on the achievability side.
+\end{abstract}
+
+\section{Summary of results}
+
+Logarithms are natural. $S$ is the von Neumann entropy, $h(x)=-x\log x-(1-x)\log(1-x)$ and
+$\Ic(R\rangle Q)_\omega=S(Q)_\omega-S(RQ)_\omega$. One qubit dephases by
+\[
+  \Phi_p(\rho)=(1-p)\rho+pZ\rho Z=\lambda\rho+(1-\lambda)\E(\rho),\qquad \lambda=1-2p,
+\]
+where $\E$ is complete dephasing in the computational basis.
+
+\begin{center}
+\begin{tabular}{@{}lp{0.62\textwidth}p{0.2\textwidth}@{}}
+\toprule
+Rung & Statement & Status\\
+\midrule
+R1 & $(1+2pT)\Ic\le n\log2-S(\rho_0)$ (Theorem~\ref{thm:main}) & proved; Lean\\
+   & sharp constant $4p(1-p)$ (Theorem~\ref{thm:sharp}) & proved, using Gao--Zhao\\
+   & fidelity form, $T\le (n/(1-\delta)-1)/(4p(1-p))$ (Corollary~\ref{cor:fid}) & proved\\
+   & achievability $T=\Omega(n/(p\log(n/\varepsilon)))$ (Proposition~\ref{prop:ach}) & proved\\
+R2 & $m$ qubits: $m(1-\delta)(1+4p(1-p)T)\le n$; $a+b\le1$ (Corollary~\ref{cor:ab}) & proved\\
+   & unital operations allowed; measurement and feedback not (Proposition~\ref{prop:unital}) & proved\\
+R3 & unital qubit channels, complete classification (Theorem~\ref{thm:qubit}) & proved\\
+   & qudits: three cases under hypotheses (Theorem~\ref{thm:qudit}) & proved; rest open\\
+R4 & $T=\Theta(n/(p\log(n/\varepsilon)))$ up to $\log(1/p)$ (Conjecture~\ref{conj:log}) & open; heuristic\\
+   & their $O(n^3)$ argument has a gap (Remark~\ref{rem:hs}) & observed\\
+R5 & coherence budget $\sum_t 2p\,D(\sigma_t\|\E\sigma_t)\le n\log 2+S(R)-S(\rho_0)$ (Proposition~\ref{prop:budget}) & proved\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The model}\label{sec:model}
+
+\begin{definition}[Storage protocol]\label{def:model}
+A reference $R$ of any finite dimension and a register $C$ of $n$ qubits start in a state
+$\rho_0$ of $RC$. At step $t=0,1,\dots,T-1$ a unitary $U_t$ acts on $C$. Then the channel
+$\Phi_{p_t}$ acts on every qubit of $C$:
+\[
+  \rho_{t+1}=(\mathrm{id}_R\otimes\Phi_{p_t}^{\otimes n})\bigl((1\otimes U_t)\rho_t(1\otimes U_t)^\dagger\bigr).
+\]
+After step $T-1$ a channel $\cD:C\to Q$ (the decoding) is applied. $R$ is never touched.
+\end{definition}
+
+This is the model of Ben-Or, Gottesman and Hassidim for upper bounds: their Section~2 allows
+``arbitrary many-qubit unitaries between the applications of noise at each time step'', with no
+measurement. Their Theorem~5.2 takes $p_t=p$ and $\rho_0$ an EPR pair between $R$ and one qubit
+of $C$. We allow time-dependent rates and any initial state. For $p_t>1/2$ one has
+$\Phi_{p_t}=\mathrm{Ad}_Z\circ\Phi_{1-p_t}$. The $Z$ can be absorbed into the next unitary or into
+$\cD$, so only $\min(p_t,1-p_t)$ matters.
+
+\section{Entropy production of a dephasing layer}
+
+For a set $A$ of qubits of $C$ let $\E_A$ dephase the qubits in $A$ completely, and write
+$\E=\E_{[n]}$. All maps act on $RC$, trivially on $R$. For a state $\rho$ of $RC$ let
+\[
+  g_\rho(A)=S(\E_A\rho)-S(\rho)=D(\rho\,\|\,\E_A\rho).
+\]
+The second equality holds because $\E_A$ is a pinching:
+$\tr\rho\log\E_A\rho=\tr\E_A\rho\log\E_A\rho$.
+
+\begin{lemma}[The dephasing gain obeys data processing]\label{lem:gain}
+Let $\tau$ be a state of $A\otimes B$, where $A$ is a qubit (or a qudit with a fixed basis),
+$\E_A$ is the complete dephasing of $A$, and $\mathcal T$ is a channel on $B$. Then
+\[
+  S(\E_A\mathcal T\tau)-S(\mathcal T\tau)\le S(\E_A\tau)-S(\tau).
+\]
+\end{lemma}
+
+\begin{proof}
+Let $V\ket{a}_A=\ket{a}_F\ket{a}_A$ be the isometry that copies the basis of $A$ into a new
+system $F$. For $\omega=V\tau V^\dagger$ we have $S(FAB)_\omega=S(\tau)$, and the reduced state of
+$\omega$ on $AB$ is $\E_A\tau$. Hence $S(\E_A\tau)-S(\tau)=-S(F|AB)_\omega$. The map $\mathcal T$
+acts on $B$ only, so it commutes with $V$, and $(\mathrm{id}_{FA}\otimes\mathcal T)\omega=
+V(\mathcal T\tau)V^\dagger$. A channel on the conditioning system cannot decrease a conditional
+entropy (data processing for the mutual information, equivalently strong subadditivity). So
+$S(F|AB)_\omega\le S(F|A\,\mathcal T(B))$, which is the claim.
+\end{proof}
+
+\begin{corollary}[Submodularity]\label{cor:submod}
+For every state $\rho$ of $RC$, $g_\rho$ is submodular with $g_\rho(\emptyset)=0$. For
+$A\subseteq B$ and $i\notin B$,
+\[
+  g_\rho(A\cup\{i\})-g_\rho(A)\ \ge\ g_\rho(B\cup\{i\})-g_\rho(B).
+\]
+\end{corollary}
+
+\begin{proof}
+The left side is $S(\E_i\tau)-S(\tau)$ with $\tau=\E_A\rho$. The right side is
+$S(\E_i\mathcal T\tau)-S(\mathcal T\tau)$ with $\mathcal T=\E_{B\setminus A}$. Apply
+Lemma~\ref{lem:gain}.
+\end{proof}
+
+\begin{lemma}[Random subsets]\label{lem:lovasz}
+Let $g$ be submodular on subsets of $[n]$ with $g(\emptyset)=0$, and let $S$ be a random subset
+that contains each $i$ independently with probability $q_i$. For every ordering $\pi$ of $[n]$,
+with $P_k=\{\pi(1),\dots,\pi(k)\}$,
+\[
+  \mathbb E\, g(S)\ \ge\ \sum_{k=1}^n q_{\pi(k)}\bigl[g(P_k)-g(P_{k-1})\bigr].
+\]
+In particular $\mathbb E\,g(S)\ge q\,g([n])$ if all $q_i=q$.
+\end{lemma}
+
+\begin{proof}
+Write $S_k=S\cap P_k$. Then $g(S)=\sum_k[g(S_k)-g(S_{k-1})]$. The $k$th term is zero unless
+$\pi(k)\in S$, an event of probability $q_{\pi(k)}$ that is independent of $S_{k-1}$. Hence
+$\mathbb E[g(S_k)-g(S_{k-1})]=q_{\pi(k)}\,\mathbb E[g(S_{k-1}\cup\{\pi(k)\})-g(S_{k-1})]$.
+Since $S_{k-1}\subseteq P_{k-1}$, submodularity bounds the bracket below by
+$g(P_k)-g(P_{k-1})$.
+\end{proof}
+
+This is the inequality between the multilinear and the Lov\'asz extension of a submodular
+function. We include the proof because it is three lines long.
+
+\begin{lemma}[Entropy production]\label{lem:prod}
+Let $0\le\lambda_i\le1$ and $\Phi=\bigotimes_i(\lambda_i\,\mathrm{id}+(1-\lambda_i)\E_i)$ on $C$.
+For every state $\rho$ of $RC$ and every ordering $\pi$,
+\[
+  S(\Phi\rho)-S(\rho)\ \ge\ \sum_k (1-\lambda_{\pi(k)})\,[g_\rho(P_k)-g_\rho(P_{k-1})].
+\]
+For equal $\lambda_i=\lambda$ this reads $S(\Phi\rho)\ge\lambda S(\rho)+(1-\lambda)S(\E\rho)$,
+that is, $S(\Phi\rho)-S(\rho)\ge(1-\lambda)D(\rho\|\E\rho)=2p\,D(\rho\|\E\rho)$.
+\end{lemma}
+
+\begin{proof}
+Expanding the product, $\Phi=\sum_S\Pr[S]\,\E_S$ with $S$ random as in Lemma~\ref{lem:lovasz},
+$q_i=1-\lambda_i$. Concavity of the entropy gives $S(\Phi\rho)\ge\mathbb E\,S(\E_S\rho)=
+S(\rho)+\mathbb E\,g_\rho(S)$. Apply Lemma~\ref{lem:lovasz} and Corollary~\ref{cor:submod}.
+\end{proof}
+
+The Lean proof (\lean{DephasingStorage.entropy\_dephN\_ge}) is the same argument, organized as an
+induction over the qubits. It uses concavity for the first qubit, the induction hypothesis for the
+others with the first qubit moved into the reference, and Lemma~\ref{lem:gain}
+(\lean{DephasingStorage.gain\_mono}) with $\mathcal T=\E_{\text{rest}}$, using
+$\E_{\text{rest}}\Phi_{\text{rest}}=\E_{\text{rest}}$.
+
+\begin{lemma}[Dephasing gain against coherent information]\label{lem:cq}
+For every state $\rho$ of $RC$,
+\[
+  S(\E\rho)-S(\rho)\ \ge\ S(C)_\rho-S(RC)_\rho=\Ic(R\rangle C)_\rho .
+\]
+\end{lemma}
+
+\begin{proof}
+Write $\E\rho=\sum_x M_x\otimes\ket x\bra x$ with $M_x\ge0$ and $p_x=\tr M_x$. Then
+$S(\E\rho)=\sum_x S(M_x)\ge\sum_x -p_x\log p_x=S(\E\rho_C)$, because the eigenvalues of $M_x$
+sum to $p_x$ and $-\log$ is decreasing. Dephasing does not lower the entropy, so
+$S(\E\rho_C)\ge S(\rho_C)$.
+\end{proof}
+
+In Lean this is \lean{stateEntropy\_partialTraceLeft\_le\_dephN\_zero}. There
+$S(\E\sigma)\ge S(\sigma)$ is proved one qubit at a time, from
+$\E_1\tau=\tfrac12\tau+\tfrac12(Z\otimes1)\tau(Z\otimes1)$ and concavity
+(\lean{stateEntropy\_le\_dephN\_zero}).
+
+\section{The storage bound}
+
+\begin{theorem}[Storage bound]\label{thm:main}
+In the protocol of Definition~\ref{def:model} with $0\le p_t\le\frac12$, for every $T$ and every
+decoding channel $\cD$,
+\[
+  \Bigl(1+\sum_{t<T}2p_t\Bigr)\,\Ic(R\rangle Q)_{(\mathrm{id}\otimes\cD)\rho_T}\ \le\ n\log2-S(\rho_0).
+\]
+For constant $p$ this reads $(1+2pT)\,\Ic\le n\log 2-S(\rho_0)\le n\log2$. If
+$\Ic(R\rangle Q)\ge\kappa>0$, then $2pT\le n\log2/\kappa-1$.
+\end{theorem}
+
+\begin{proof}
+Let $\sigma_t=(1\otimes U_t)\rho_t(1\otimes U_t)^\dagger$, so that $\rho_{t+1}=\Phi_t\sigma_t$.
+\begin{enumerate}
+\item[(i)] Lemmas~\ref{lem:prod} and~\ref{lem:cq} give
+  $S(\rho_{t+1})\ge S(\sigma_t)+2p_t\,\Ic(\sigma_t)$, and $S(\sigma_t)=S(\rho_t)$.
+\item[(ii)] The coherent information obeys data processing under channels on $C$. Hence
+  $\Ic(\sigma_t)\ge\Ic(\rho_{t+1})\ge\Ic(\sigma_{t+1})\ge\dots\ge\Ic(\rho_T)\ge
+  \Ic((\mathrm{id}\otimes\cD)\rho_T)$.
+\item[(iii)] Summing (i) and using (ii) gives
+  $S(\rho_T)\ge S(\rho_0)+\sum_{t<T}2p_t\,\Ic(\rho_T)$.
+\item[(iv)] Finally $\Ic(\rho_T)=S(C)_{\rho_T}-S(\rho_T)\le n\log 2-S(\rho_T)$.
+\end{enumerate}
+Combining (iii) and (iv) bounds $(1+\sum_t2p_t)\Ic(\rho_T)$. Then (ii) with $\cD$ and
+$1+\sum_t 2p_t\ge0$ finish the proof.
+\end{proof}
+
+Lean: \lean{DephasingStorage.storage\_bound} (rates $c_t=1-2p_t\in[0,1]$),
+\lean{storage\_bound\_const} and \lean{storage\_time\_bound}.
+
+\begin{theorem}[Sharp constant]\label{thm:sharp}
+Theorem~\ref{thm:main} holds with $2p_t$ replaced by $4p_t(1-p_t)$, for all $p_t\in[0,1]$:
+\[
+  \Bigl(1+\sum_{t<T}4p_t(1-p_t)\Bigr)\,\Ic(R\rangle Q)\le n\log2-S(\rho_0).
+\]
+The constant $4p(1-p)$ in the per-step inequality
+$S(\Phi_p^{\otimes n}\rho)-S(\rho)\ge 4p(1-p)\,D(\rho\|\E\rho)$ cannot be improved, already
+for $n=1$ and $R$ trivial.
+\end{theorem}
+
+\begin{proof}
+$\Phi=\Phi_p^{\otimes n}$ is a Schur multiplier with unit diagonal. Hence $\E\Phi=\Phi\E=\E$ and
+$S(\Phi\rho)-S(\rho)=D(\rho\|\E\rho)-D(\Phi\rho\|\Phi\E\rho)$. Gao and Zhao
+(arXiv:2608.19685v2) write $\Phi_p=p\,\mathrm{id}+(1-p)\E$; their $p$ is our $\lambda$. Their
+Theorem~1.2, eq.~(1.4), gives $D(\Phi\rho\|\E\rho)\le\eta_\lambda(C)\,D(\rho\|\E\rho)$, and part~(i)
+of that theorem gives $\eta_\lambda(2)=\lambda^2$. By their Section~5.2, partial dephasing has the
+same sharp coefficient $\eta_\lambda(m)$ ($m$ the number of blocks) at every reference dimension.
+By their Corollary~3.7 the complete coefficient tensorizes:
+$\eta_c(\Phi^{\otimes n})=\eta_c(\Phi)$ with equilibrium $\E^{\otimes n}$. Hence, for a state of
+$RC$, $D(\Phi^{\otimes n}\rho\|\E\rho)\le\lambda^2D(\rho\|\E\rho)$, and so
+$S(\Phi\rho)-S(\rho)\ge(1-\lambda^2)D(\rho\|\E\rho)=4p(1-p)D(\rho\|\E\rho)$. The rest is the
+proof of Theorem~\ref{thm:main}.
+
+For sharpness, take one qubit with Bloch vector $(r,0,0)$ and let $r\to0$. Then
+$D(\rho\|\E\rho)=r^2/2+O(r^4)$ and $S(\Phi\rho)-S(\rho)=(1-\lambda^2)r^2/2+O(r^4)$, so the ratio $(S(\Phi\rho)-S(\rho))/D(\rho\|\E\rho)$ tends to
+$1-\lambda^2$. Numerically, the minimum over random two-qubit states $\rho_{RC}$ equals
+$4p(1-p)$ to six digits at $p\in\{0.05,0.2,0.4\}$.
+\end{proof}
+
+\begin{corollary}[Fidelity form]\label{cor:fid}
+Let $\rho_0=\Phi^+_{RA}\otimes\sigma$, where $\Phi^+_{RA}$ is maximally entangled between $R$ and
+$m$ qubits $A\subseteq C$. Suppose the decoded state $\omega$ on $RQ$, with $Q\cong A$, has
+entanglement fidelity $F=\bra{\Phi^+}\omega\ket{\Phi^+}\ge1-\varepsilon$, with $\varepsilon\le1-4^{-m}$. Then
+\[
+  \Ic(R\rangle Q)_\omega\ \ge\ m\log2-2h(\varepsilon)-2\varepsilon\log(4^m-1),
+\]
+and hence
+\[
+  \bigl(1+4p(1-p)T\bigr)\bigl(m-\delta_m(\varepsilon)\bigr)\le n,\qquad
+  \delta_m(\varepsilon)=\frac{2h(\varepsilon)+2\varepsilon\log(4^m-1)}{\log2}.
+\]
+For a single unknown qubit stored with average fidelity $\bar F$, use
+$F=(3\bar F-1)/2$ [Horodecki--Horodecki--Horodecki; Nielsen, quant-ph/0205035].
+\end{corollary}
+
+\begin{proof}
+$S(R)_\omega=m\log2$ because $R$ is untouched. Pinching $\omega$ with respect to
+$\{\Phi^+,1-\Phi^+\}$ does not lower the entropy, so
+$S(RQ)_\omega\le h(F)+(1-F)\log(4^m-1)$. The Araki--Lieb inequality gives
+$S(Q)\ge S(R)-S(RQ)$. Hence $\Ic\ge m\log 2-2S(RQ)$. The function
+$x\mapsto h(x)+x\log(4^m-1)$ is increasing on $[0,1-4^{-m}]$, so
+$S(RQ)_\omega\le h(\varepsilon)+\varepsilon\log(4^m-1)$. Apply Theorem~\ref{thm:sharp} and divide by
+$\log 2$.
+\end{proof}
+
+For one qubit and small $\varepsilon$ the storage time is at most about $n/(4p(1-p))$. Compare
+Theorem~5.2 of Ben-Or, Gottesman and Hassidim: after $(\ln2)n^3/(8p(1-p)\varepsilon^2)$ steps
+the whole state is within Hilbert--Schmidt distance $\varepsilon$ of a separable state. See
+Remark~\ref{rem:hs} for why this does not by itself bound the storage time.
+
+\begin{remark}[A gap between their Theorem~5.2 and the $O(n^3)$ storage bound]\label{rem:hs}
+Their argument finds a step $t\le T$ at which every single-qubit dephasing gain is below
+$\delta=8p(1-p)\varepsilon^2/((\ln 2)n^2)$. Pinsker's inequality and the triangle inequality over
+the $n$ qubits then show that the whole state of $RC$ is within Hilbert--Schmidt distance
+$\varepsilon$ of its complete dephasing, which is separable across $R:C$; this is the source of
+$n^3$. Unitaries and unital noise do not increase Hilbert--Schmidt distances, so the statement of
+their Theorem~5.2 persists to time $T$. Their conclusion that the decoded qubit ``is necessarily
+far from the original EPR pair'' does not follow for fixed $\varepsilon$, however. For
+$\rho=\Phi^+_{RQ}\otimes I/2^{n-1}$ and the separable $\sigma=I/4\otimes I/2^{n-1}$ one has
+$\|\rho-\sigma\|_2=\tfrac{\sqrt3}{2}\,2^{-(n-1)/2}$, yet $\rho$ decodes perfectly (trace out
+$C\setminus Q$). In general $|\tr(\Phi^+\otimes I)(\rho-\sigma)|\le 2^{(n-1)/2}\|\rho-\sigma\|_2$,
+so their bound shows that storage fails only once $\varepsilon\lesssim2^{-(n-1)/2}$, that is,
+after about $n^3\,2^{n}/p$ steps. As far as we can see, the $O(n^3)$ bound of their Theorem~1.1(2)
+is therefore not established by their proof. Theorem~\ref{thm:main} proves a stronger bound. It
+sums the entropy production over all steps instead of using one good step, and it measures the
+stored information by $\Ic$, which obeys data processing under the decoding.
+\end{remark}
+
+\begin{proposition}[Achievability]\label{prop:ach}
+Let $0<p\le1/16$, $0<\varepsilon<1$ and $k=\lfloor1/(8p)\rfloor$. Let $L\ge3$ be odd with
+$(7/16)^{L/2}(\lfloor T/k\rfloor+1)\le\varepsilon$, and suppose $L+(L-1)\lfloor T/k\rfloor\le n$. Then
+there is a protocol as in Definition~\ref{def:model} (one qubit of $R$, constant $p$) whose
+decoded state has entanglement fidelity at least $1-\varepsilon$ after $T$ steps. In particular,
+storage for
+\[
+  T\ \ge\ \frac{c\,n}{p\,\log(n/\varepsilon)}
+\]
+steps is possible for an absolute constant $c>0$.
+\end{proposition}
+
+\begin{proof}
+Encode the qubit of $C$ entangled with $R$ in the repetition code
+$\ket{\bar0}=\ket{+}^{\otimes L}$, $\ket{\bar1}=\ket{-}^{\otimes L}$. Keep the other
+$n-L$ qubits in $\ket0$, which $\Phi_p$ fixes. Apply the identity for $k-1$ steps out of every
+$k$. Over $k$ consecutive layers each code qubit suffers $Z$ independently with probability
+$q=\frac12(1-(1-2p)^k)\le kp\le\frac18$, because $\Phi_p^k=\Phi_q$. A $Z$ is a bit flip in the
+$\ket\pm$ basis. At every $k$th step apply the reversible map, which is a permutation of the
+basis and so a unitary,
+\[
+  \ket{x}\ket{a}\mapsto\ket{x\oplus e^*(s(x)\oplus a)}\ket{a\oplus s(x)}.
+\]
+Here $x$ is the code word in the $\ket\pm$ basis, $a$ runs over $L-1$ fresh qubits in $\ket0$
+(in the computational basis), $s$ is the syndrome of the repetition code, and $e^*$ is the
+minimum-weight error with a given syndrome. For an error $e$ of weight $<L/2$ it restores the
+code word and writes $s(e)$ into the ancillas, leaving the reference coherence intact. The
+used ancillas are never touched again. The decoder performs the same correction and decodes.
+A round fails only if $\mathrm{Bin}(L,q)\ge L/2$, which has probability at most
+$(4q(1-q))^{L/2}\le(7/16)^{L/2}$. The decoded state is a mixture whose success branch is
+$\Phi^+$. There are at most $\lfloor T/k\rfloor+1$ rounds, counting the decoder's, so by the
+union bound $F\ge1-(\lfloor T/k\rfloor+1)(7/16)^{L/2}\ge1-\varepsilon$. The qubit
+count is $L+(L-1)\lfloor T/k\rfloor$. Every round uses at least one ancilla, so
+$\lfloor T/k\rfloor\le n$, and $L=O(\log(n/\varepsilon))$ suffices. Then every $T$ with
+$\lfloor T/k\rfloor\le n/L-1$ is admissible, in particular $T=k(\lfloor n/L\rfloor-1)$. Since
+$k\ge1/(16p)$, this is $\Omega(n/(p\log(n/\varepsilon)))$ once $n\ge 2L$.
+\end{proof}
+
+So the optimal storage time $T^*(n,p,\varepsilon)$ satisfies
+\[
+  \frac{c\,n}{p\log(n/\varepsilon)}\ \le\ T^*\ \le\ \frac{n/(1-\delta_1(\varepsilon))-1}{4p(1-p)}.
+\]
+Ben-Or, Gottesman and Hassidim left a gap between $n/\log n$ and $n^3$; here it is a factor
+$\log(n/\varepsilon)$, and both sides scale as $1/p$. Proposition~\ref{prop:ach} uses a
+many-qubit unitary at the correction steps, as the upper-bound model allows. With one- and
+two-qubit gates the correction must itself be made fault tolerant. We expect a polylogarithmic
+loss there, as in their Theorem~5.1, but we have not checked it.
+
+\section{Many qubits, computation, and the operations allowed (R2)}
+
+\begin{corollary}[Space-time volume]\label{cor:ab}
+A protocol that stores $m$ qubits with entanglement fidelity $1-\varepsilon$ for $T$ steps
+satisfies $m\,(1-\delta_m(\varepsilon)/m)\,(1+4p(1-p)T)\le n$. If, for some constant $p>0$, one
+can carry out every computation on $m=\Theta(n^a)$ qubits for $t=\Theta(n^b)$ steps with
+fidelity $1-\varepsilon$, $\varepsilon$ small and fixed, then $a+b\le1$.
+\end{corollary}
+
+\begin{proof}
+The first claim is Corollary~\ref{cor:fid}. For $\varepsilon\le1/20$, $\delta_m(\varepsilon)/m$ is
+bounded below $1$ uniformly in $m$, since $\log(4^m-1)\le m\log4$ and $h(\varepsilon)\le\log2$.
+The identity circuit on $m$ qubits for $t$ steps is one of the computations. We read ``for $t$
+steps'' as: the simulation uses $T\ge t$ physical steps, which is how their Theorem~5.1 counts
+time. Its output is the stored state, so $m\,t\le m\,T=O(n)$.
+\end{proof}
+
+Theorem~5.1 of Ben-Or, Gottesman and Hassidim proves that $a+b<1$ suffices (for $p$ below a
+threshold). The region of possible $(a,b)$ is thus determined except on the line $a+b=1$.
+Gottesman's book draft (Section~15.4.3, p.~295) states that polynomial overhead is optimal for
+dephasing without proof. Corollary~\ref{cor:ab} proves the following form of that statement:
+the number of qubits must be at least proportional to the space-time volume $mT$ of the stored
+data, $n=\Omega(p\,m\,T)$.
+
+\begin{proposition}[Which operations are allowed]\label{prop:unital}
+\begin{enumerate}
+\item[(a)] Theorems~\ref{thm:main} and~\ref{thm:sharp} hold if the unitaries $U_t$ are replaced
+  by arbitrary unital channels on $C$. This includes random unitaries, with the randomness
+  forgotten or known to the decoder.
+\item[(b)] They fail if measurements with classical feedback (or any reset) are allowed. Then
+  storage for $\exp(\Omega(n))$ steps is possible below a constant threshold.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) A unital channel on $C$ is unital on $RC$, so it does not lower $S(RC)$; step (i) of the
+proof of Theorem~\ref{thm:main} becomes $S(\sigma_t)\ge S(\rho_t)$. Step (ii) uses only data
+processing. If the randomness $k$ is known to the decoder, apply the bound for each fixed $k$
+and average: the bound is linear in $\Ic$ for each branch, and the decoder's figure of merit is
+the average. (b) Measuring a qubit in the computational basis and flipping it conditioned on the
+outcome is the reset channel $\rho\mapsto\ket0\bra0\tr\rho$. With one reset per step, run the
+protocol of Proposition~\ref{prop:ach} with $k=1$ and reset the syndrome qubits after use. A
+code of length $L=\Theta(n)$ then fails at rate $e^{-\Omega(n)}$ per step. Non-unital noise
+gives the same effect, which is the subject of Ben-Or, Gottesman and Hassidim.
+\end{proof}
+
+Without fresh qubits, a mixed state can never become pure under unitaries and dephasing; this is
+formalized as \lean{NonUnital.dephasing\_no\_reset}. Proposition~\ref{prop:unital}(b) shows
+that the theorem depends on this.
+
+\section{Other unital noise (R3)}
+
+\subsection{Qubits}
+
+By King and Ruskai (quant-ph/9911079), a unital qubit channel is $\mathrm{Ad}_{U}\circ P\circ
+\mathrm{Ad}_{V}$ with $P(\rho)=w_0\rho+w_xX\rho X+w_yY\rho Y+w_zZ\rho Z$. In the model the
+unitaries are absorbed into the gate layers (their Section~3), so the noise is $P$. The number of
+nonzero weights is invariant under the frame changes, which permute the weights and change signs
+of pairs of Bloch eigenvalues.
+
+\begin{theorem}[Unital qubit noise]\label{thm:qubit}
+Let the noise be the Pauli channel $P$ on every qubit after every step.
+\begin{enumerate}
+\item One nonzero weight: $P$ is unitary, and storage is possible forever.
+\item Two nonzero weights $w_a\ge w_b$: $P=\mathrm{Ad}_{\sigma_a}\circ\Phi^{(\sigma)}_{w_b}$ is a
+  Pauli unitary after dephasing along $\sigma\propto\sigma_a\sigma_b$, and
+  $(1+4w_b(1-w_b)T)\Ic\le n\log2$. Storage for $\Theta(n/w_b)$ steps up to the logarithmic
+  factor of Proposition~\ref{prop:ach}.
+\item Four nonzero weights: with $q=4\min_j w_j$, $P=(1-q)P'+q\,\mathrm{Dep}$ with $P'$ a Pauli
+  channel and $\mathrm{Dep}$ the completely depolarizing channel. The deficit
+  $\Delta=n\log2+S(R)-S(RC)$ satisfies $\Delta_{t}\le(1-q)^t\Delta_0$, so $\Ic>0$ forces
+  $T<\log(n+1)/q$. This is the depolarizing-class bound of Aharonov--Ben-Or--Impagliazzo--Nisan
+  (quant-ph/9611028) and Gottesman's Theorem~15.4.
+\item Exactly three nonzero weights, say $w_y=0$ after a frame change: with
+  $c=\min(w_0,2w_x,2w_z)>0$, $\Delta_t\le(1-c)^t\Delta_0$, and $\Ic>0$ forces
+  $T<\log(n+1)/c$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) and (2) are direct; for (2) use $\sigma_a\rho\sigma_a$ and $\sigma_b\rho\sigma_b=
+\sigma_a(\sigma\rho\sigma)\sigma_a$ and Theorem~\ref{thm:sharp} for dephasing in the eigenbasis
+of $\sigma$. For (3) and (4) we need a single-site inequality. If, for every state $\tau$ of
+$A\otimes B$ with $A$ a qubit,
+\begin{equation}\label{eq:site}
+  S(P_A\tau)-S(\tau)\ \ge\ c\,\bigl(\log2-S(A|B)_\tau\bigr),
+\end{equation}
+then the chain rule $\Delta=\sum_i(\log2-S(A_i|A_{>i}R))$ gives $\Delta'\le(1-c)\Delta$. The
+argument is the one of Gottesman's Theorem~15.4: apply the noise site by site, use
+\eqref{eq:site} with $B=A_{>i}R$, and data processing for the later sites in the conditioning.
+Unitaries on $C$ do not change $\Delta$. Moreover $\Ic(R\rangle C)\le n\log2-S(RC)=\Delta-S(R)$
+and $\Delta_0\le n\log2+S(R)$. So $\Ic>0$ at time $T$ forces
+$(1-c)^T>S(R)/(n\log2+S(R))\ge1/(n+1)$ when $S(R)\ge\log2$, as for a stored qubit, and hence
+$T<\log(n+1)/c$.
+
+For (3), $\mathrm{Dep}_A\tau=I/2\otimes\tau_B$. Write $P=(1-q)P'+q\,\mathrm{Dep}$; concavity and
+$S(P'\tau)\ge S(\tau)$ (a mixture of unitaries) give \eqref{eq:site} with constant $q$. For (4),
+let $M=\frac12\mathrm{id}+\frac14\mathrm{Ad}_X+\frac14\mathrm{Ad}_Z=\frac12(\E_X+\E_Z)$, the
+average of the complete dephasings in the $X$ and $Z$ bases. Then $P-sM$ is a Pauli channel
+with nonnegative weights for $s=\min(2w_0,4w_x,4w_z)\le1$. For $M$, concavity and the entropic
+uncertainty relation with quantum memory of Berta, Christandl, Colbeck, Renes and Renner
+(arXiv:0909.0950), $S(X|B)+S(Z|B)\ge\log2+S(A|B)$, give
+\[
+  S(M\tau)\ \ge\ \tfrac12\bigl(S(\E_X\tau)+S(\E_Z\tau)\bigr)
+  \ \ge\ \tfrac12\bigl(S(B)+S(AB)+\log2\bigr),
+\]
+that is, \eqref{eq:site} with constant $\frac12$. By concavity, $P$ satisfies \eqref{eq:site}
+with $c=s/2$.
+\end{proof}
+
+\begin{remark}[A gap in the depolarizing-class argument]\label{rem:gap}
+Ben-Or, Gottesman and Hassidim (Section~4) bound a Pauli channel in the depolarizing class
+(all Bloch eigenvalues of modulus $<1$) from below by the depolarizing channel $D_p$ with
+$p=\min(p_X,p_Y,p_Z)$. For the channels of Theorem~\ref{thm:qubit}(4), for example
+$w=(\frac12,\frac14,0,\frac14)$ with Bloch eigenvalues $(\frac12,0,\frac12)$, one has $p=0$ and
+the argument gives nothing. These channels are in the depolarizing class: every eigenvalue has
+modulus $<1$ and the only fixed point is $I/2$. Theorem~\ref{thm:qubit}(4) shows that the
+claimed $O(\log n)$ bound does hold for them. The repair needs a quantum-memory uncertainty
+relation; a bound by a depolarizing channel alone does not suffice, since no $q\,\mathrm{Dep}$
+is dominated by $P$. Numerically, \eqref{eq:site} with $c=\min(w_0,2w_x,2w_z)$ holds on random
+two-qubit $\tau$ with margin $0.010$.
+\end{remark}
+
+\subsection{Qudits}
+
+For a unital channel $N$ on $\mathbb C^d$ let $\mathcal M_N$ be its multiplicative domain, the
+largest $*$-subalgebra on which $N$ is a $*$-homomorphism. Since $N$ preserves the trace,
+$N|_{\mathcal M_N}$ is injective and trace preserving, hence of the form $\mathrm{Ad}_W$ for a
+unitary $W$.
+
+\begin{theorem}[Unital qudit noise]\label{thm:qudit}
+Let the noise be a unital channel $N$ on every qudit of $C$ (now $n$ qudits) after every step.
+\begin{enumerate}
+\item[(a)] If $\mathcal M_N$ is not abelian, a qubit can be stored forever on one qudit.
+\item[(b)] If $N\ge_{cp}q\,\mathrm{Ad}_W\circ\E_{\mathcal B}$ for a unitary $W$, an orthonormal
+  basis $\mathcal B$, the complete dephasing $\E_{\mathcal B}$ in it, and $q\in(0,1]$, then
+  $(1+qT)\,\Ic\le n\log d-S(\rho_0)$.
+\item[(c)] If $N\ge_{cp}q\,\mathrm{Dep}_d$, the completely depolarizing channel, then
+  $n\log d+S(R)-S(RC)$ decays as $(1-q)^t$, so $T=O(\log n/q)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) A non-abelian finite-dimensional $*$-algebra contains a block $M_k\otimes 1_\ell$ with
+$k\ge2$, together with its unit. On states $\rho_L\otimes 1_\ell/\ell$ of that block, and by
+linearity on such states entangled with $R$, $\mathrm{id}_R\otimes N$ acts as
+$\mathrm{id}_R\otimes\mathrm{Ad}_W$. The next unitary undoes $W$.
+
+(b) Write $N=q\,\mathrm{Ad}_W\E_{\mathcal B}+(1-q)\Psi$. The channel $\Psi$ is unital because
+$N$ and $\E_{\mathcal B}$ are. Expanding $N^{\otimes n}$ and using concavity, unitary invariance,
+and the fact that the unital $\Psi^{\otimes S^c}$ (which commutes with $\E_S$) does not lower
+the entropy, we get $S(N^{\otimes n}\rho)\ge\mathbb E\,S(\E_S\rho)$ for $S$ a $q$-random subset.
+Lemma~\ref{lem:gain} and Corollary~\ref{cor:submod} hold verbatim for qudits with a fixed basis.
+Lemma~\ref{lem:lovasz} then gives $S(N^{\otimes n}\rho)-S(\rho)\ge q\,D(\rho\|\E\rho)$, and
+Lemma~\ref{lem:cq} (with $\log d$ in place of $\log 2$) and the proof of Theorem~\ref{thm:main}
+apply.
+
+(c) As in Theorem~\ref{thm:qubit}(3).
+\end{proof}
+
+Case (a) confirms the expectation stated in their conclusion: ``Unital channels which leave some
+pure states unchanged should act like the dephasing class''. More precisely, it is a non-abelian
+multiplicative domain, and not a single fixed pure state, that allows indefinite storage;
+abelian ones lead to (b) when the domination hypothesis holds. The three cases do not exhaust
+the unital qudit channels. For example $N=\frac12(\mathrm{id}+\mathrm{Ad}_V)$ on a qutrit with
+$V=\mathrm{diag}(1,\omega,\omega^2)$ has abelian (diagonal) multiplicative domain. Its Choi
+matrix has rank $2$, so no $q\,\mathrm{Ad}_W\E_{\mathcal B}$ (Choi rank $3$) is dominated by it.
+For such Schur-multiplier channels, entropy production equals
+$D(\rho\|\E\rho)-D(N\rho\|N\E\rho)$, and a bound of the form (b) is equivalent to a complete
+strong data processing inequality relative to $\E$. Gao and Rouz\'e (arXiv:2102.04146) prove such
+inequalities for GNS-symmetric channels; $N$ above is not symmetric. We leave this case open.
+
+\section{The remaining logarithm (R4)}
+
+\begin{conjecture}\label{conj:log}
+$T^*(n,p,\varepsilon)=\Theta\bigl(n/(p\log(n/\varepsilon))\bigr)$ for fixed small $p$, up to a
+factor $\log(1/p)$.
+\end{conjecture}
+
+Evidence comes from the upper side. Theorem~\ref{thm:main} charges a protocol only for the
+coherent information it keeps, about $\log2$ per step. Proposition~\ref{prop:ach} instead pays
+for $D(\sigma_t\|\E\sigma_t)\approx L\log2$ per step, because its code state has $L$ qubits of
+$X$-basis coherence. A heuristic explains why every protocol must pay this. Suppose the state
+of $RC$ is a pure stabilizer state with $D(\sigma\|\E\sigma)=\kappa\log2$. One expects a $Z$-type
+logical operator of weight at most $\kappa$ (as for the repetition code, where both equal $L$),
+and then one dephasing layer applies an undetectable logical $Z$ with probability at least
+about $p^{\kappa}$. Keeping fidelity $1-\varepsilon$ over $T$ steps then requires
+$\kappa\gtrsim\log(T/\varepsilon)/\log(1/p)$ at most steps. Proposition~\ref{prop:budget}
+gives $\sum_t2p\,\kappa_t\log 2\le n\log2+\log 2$. Together these yield
+$T\lesssim n\log(1/p)/(2p\log(T/\varepsilon))$. We have not proved the weight claim, and it is
+not clear how to treat mixed states and non-Clifford protocols. A general version would be a
+one-shot statement: a single dephasing layer destroys at least $e^{-C\kappa}$ of the coherent
+information of any state with $D(\sigma\|\E\sigma)=\kappa\log2$. This is open.
+
+\section{A coherence budget (R5)}
+
+\begin{proposition}\label{prop:budget}
+In the protocol of Definition~\ref{def:model} (or with unital operations), with
+$\sigma_t=U_t\rho_tU_t^\dagger$,
+\[
+  \sum_{t<T}4p_t(1-p_t)\,D(\sigma_t\|\E\sigma_t)\ \le\ S(\rho_T)-S(\rho_0)\ \le\ n\log2+S(R)-S(\rho_0).
+\]
+\end{proposition}
+
+\begin{proof}
+Sum the per-step inequality of Theorem~\ref{thm:sharp} (or Lemma~\ref{lem:prod} with $2p_t$),
+and use $S(RC)\le S(R)+n\log2$.
+\end{proof}
+
+Classical reversible computation in the computational basis has $D(\sigma_t\|\E\sigma_t)=0$
+and is unaffected by dephasing. Any computation whose states carry Z-basis coherence at least
+$\kappa$ (in the relative-entropy sense) at every step lasts at most
+$(n\log2+S(R))/(4p(1-p)\kappa)$ steps. The bound holds whether or not the coherence is
+entangled with a reference. The quantity $D(\sigma\|\E\sigma)$ with $R$ trivial is the
+relative entropy of coherence of Baumgratz, Cramer and Plenio (arXiv:1311.0275). With a reference
+it is the quantum-incoherent relative entropy of Chitambar et al.\ (Phys.\ Rev.\ Lett.\ 116,
+070402, 2016).
+
+\section{Relation to prior work}
+
+\begin{itemize}
+\item M. Ben-Or, D. Gottesman, A. Hassidim, \emph{Quantum refrigerator}, arXiv:1301.1995. They
+  prove Theorem~5.1 (computation on $O(n^a)$ qubits for $O(n^b)$ steps if $a+b<1$, by setting
+  fresh $\ket0$ qubits aside) and Theorem~5.2 (the $O(n^3)$ storage bound, via a good step,
+  Pinsker and the triangle inequality; see Remark~\ref{rem:hs}). Their Section~4 gives the depolarizing-class
+  $O(\log n)$ bound via $D_{\min(p_X,p_Y,p_Z)}$, and their Section~7 asks whether $O(n^3)$ can
+  be improved. Their chain-rule inequality (10) is the $\lambda$-free core of our
+  Lemma~\ref{lem:prod}. We replace their single good step and Hilbert--Schmidt distance by
+  summed entropy production against $\Ic$.
+\item D. Aharonov, M. Ben-Or, R. Impagliazzo, N. Nisan, \emph{Limitations of noisy reversible
+  computation}, quant-ph/9611028. They introduced the entropy argument for depolarizing noise,
+  which gives $O(\log n)$.
+\item D. Gottesman, \emph{Surviving as a Quantum Computer in a Classical World} (draft, 2026).
+  Theorem~15.4 is the depolarizing case (formalized in \lean{EntropyFresh}). Section~15.4.3
+  (p.~295) states without proof that polynomial overhead is optimal for dephasing.
+  Corollary~\ref{cor:ab} proves a form of this claim.
+\item L. Gao, L. Zhao, \emph{Sharp entropy contraction coefficients for generalized quantum
+  depolarization}, arXiv:2608.19685v2 (22 Dec.\ 2026). For $\Phi=\lambda\,\mathrm{id}+(1-\lambda)\E$
+  they determine the complete contraction coefficient, $\eta_c=\eta_\lambda(C_{cb}(\E))$. Their
+  Corollary~3.7, proved from Proposition~3.6 by an argument close to Lemma~\ref{lem:gain}, shows
+  that it tensorizes. For the qubit pinching it gives $\lambda^2$. This is the per-step
+  entropy-production inequality with the sharp constant $4p(1-p)$; our
+  Lemma~\ref{lem:prod} is the weaker constant $2p$ with an elementary proof. As far as we found,
+  they do not combine it with Lemma~\ref{lem:cq} or apply it to storage.
+\item L. Gao, C. Rouz\'e, arXiv:2102.04146. They prove complete strong data processing for
+  GNS-symmetric channels relative to the decoherence-free part. See the discussion after
+  Theorem~\ref{thm:qudit}.
+\item S. Hirche, I. George, T. Nuradha, M. M. Wilde, arXiv:2608.27171: conditional contraction
+  coefficients, the strong data-processing constant with product reference.
+\item M. Berta et al., arXiv:0909.0950: the uncertainty relation with quantum memory used in
+  Theorem~\ref{thm:qubit}(4).
+\item C. King, M. B. Ruskai, quant-ph/9911079: the normal form of qubit channels.
+\end{itemize}
+Searches of arXiv-indexed literature (web search and the Delphi.science index of works citing
+arXiv:1301.1995) found no improvement of the $O(n^3)$ bound. The citing works we found discuss
+entropy budgets, bath dimensions for repeated channel use, or block-coherence bounds, and none
+addresses the storage time under dephasing.
+
+\section{What is not proved}
+
+\begin{itemize}
+\item The gap $\log(n/\varepsilon)$ between Proposition~\ref{prop:ach} and
+  Theorem~\ref{thm:sharp}. Conjecture~\ref{conj:log} is open; the stabilizer heuristic of R4 is
+  not a proof.
+\item The case $a+b=1$ of Corollary~\ref{cor:ab}.
+\item Proposition~\ref{prop:ach} uses a many-qubit unitary per correction step. A version with
+  one- and two-qubit gates (with its own fault tolerance) is not worked out.
+\item Unital qudit channels not covered by Theorem~\ref{thm:qudit}, such as
+  $\frac12(\mathrm{id}+\mathrm{Ad}_V)$ on a qutrit.
+\item Correlated or non-Markovian dephasing, and gate-dependent noise.
+\item In Lean: only Theorem~\ref{thm:main} with constant $2p$ and its ingredients
+  (Lemmas~\ref{lem:gain}, \ref{lem:prod} in induction form, \ref{lem:cq}), for unitary steps.
+  Not formalized: the sharp constant (it needs Gao--Zhao), the fidelity conversion
+  (Araki--Lieb and the pinching bound), Proposition~\ref{prop:ach}, unital steps, R3, R5.
+\end{itemize}
+
+\section*{Lean declarations}
+
+All in \lean{FTQCLean/FT/Assumptions/DephasingStorage.lean}, namespace \lean{DephasingStorage}.
+They depend only on \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Declaration & Content\\
+\midrule
+\lean{qdeph}, \lean{qdeph\_eq}, \lean{isKrausCPTP\_qdeph} & $\Phi_p$ as a Schur multiplier, $c=1-2p$\\
+\lean{dephN}, \lean{dephN\_succ}, \lean{isKrausCPTP\_dephN} & $\Phi_p^{\otimes n}$ on $\mathrm{Fin}(2^n)$\\
+\lean{stateEntropy\_mixture\_ge} & concavity of $S$\\
+\lean{condEntropy\_le\_idTensorMap\_gen} & data processing of $S(A|B)$, any index types\\
+\lean{gain\_mono} & Lemma~\ref{lem:gain}\\
+\lean{entropy\_dephN\_ge} & Lemma~\ref{lem:prod}, equal rates\\
+\lean{stateEntropy\_le\_dephN\_zero} & $S(\rho)\le S(\E\rho)$\\
+\lean{stateEntropy\_partialTraceLeft\_le\_dephN\_zero} & Lemma~\ref{lem:cq}\\
+\lean{stateEntropy\_add\_coherentInfo\_le} & $S(\Phi\rho)\ge S(\rho)+2p\,\Ic(\rho)$\\
+\lean{storageState} & Definition~\ref{def:model}\\
+\lean{storage\_bound} & Theorem~\ref{thm:main}, time-dependent rates\\
+\lean{storage\_bound\_const}, \lean{storage\_time\_bound} & Theorem~\ref{thm:main}, constant $p$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}

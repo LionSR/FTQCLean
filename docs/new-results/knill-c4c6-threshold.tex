@@ -1,0 +1,415 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title{Knill's $C_4/C_6$ scheme under adversarial local stochastic noise:\\
+from $10^{-42}$ to $10^{-13}$, and a ceiling of the counting argument}
+\author{FTQCLean contributors}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Knill asked whether the high thresholds his simulations show for the $C_4/C_6$ postselection
+scheme can be mathematically proven [Knill, quant-ph/0410199, Discussion]. The Lean library
+FTQCLean proves a threshold theorem for a circuit model of the full scheme (adaptive
+computations fed by nested verified Bell-pair factories, flagged hierarchical decoding, two
+preparation attempts with the first accepted unflagged attempt selected) under
+\emph{adversarial local stochastic} noise, with the explicit threshold $q\le 10^{-42}$ per
+location. We locate where the constant is lost and prove, for the same model, the same layout and
+the same failure events, the threshold $q\le 10^{-13}$ (three-step encoders). The gain has
+three parts, each a separate theorem: the rate recursion of the library is solved sharply by a
+two-level invariant on the \emph{undetected} (wrong) failure rates ($10^{-42}\to 2.5\cdot
+10^{-19}$); the Bell pairs of the layout have singleton halves ($\to 10^{-14}$); and the local
+gadgets and feeding factories per node are counted exactly ($\to 10^{-13}$). We also prove that the solution
+of the recursion is sharp (the bound diverges just above the condition) and that the counting
+architecture itself has a ceiling: with at least five gadgets per node it cannot certify any
+threshold above $1.29\cdot10^{-4}$. Hence the targets $10^{-4}$ and $0.67\cdot 10^{-3}$ (the
+Fibonacci bound of Aliferis and Preskill) are out of reach of this argument; they require a
+malignant-set level reduction for the postselected scheme, which is not available here. All
+theorems except the numerical layout counts of Section~\ref{sec:remaining} are formalized in
+Lean~4 without \lean{sorry}, new axioms or \lean{native\_decide}.
+\end{abstract}
+
+\section{Introduction}
+
+Knill's $C_4/C_6$ scheme [Knill, Nature 434, 39 (2005), quant-ph/0410199; quant-ph/0404104]
+encodes at the first level in the error-detecting code $C_4=[[4,2,2]]$ and above in the
+$[[6,2,2]]$ code $C_6$ on three sub-blocks, and performs error correction by teleportation
+through encoded Bell pairs that are prepared, verified and discarded on detection. His
+simulations suggest thresholds above $1\%$ and extrapolated values of $3$--$6\%$; he states
+that "the results obtained do not constitute full statistical proof". Rigorous lower bounds for
+postselection or error-detection schemes stopped in 2008--2009 at $1.04\cdot10^{-3}$ for
+independent stochastic noise [AGP, quant-ph/0703264] and $0.67\cdot10^{-3}$ for adversarial
+local stochastic noise [Aliferis--Preskill, 0809.5063, for the related Fibonacci scheme].
+
+The library FTQCLean contains a machine-checked threshold theorem for a circuit model of
+Knill's full scheme under adversarial local stochastic noise
+(\lean{KnillConcat.Top.knill\_scheme\_threshold\_e2}), with the explicit and very small
+threshold $q\le 10^{-42}$. This note answers three questions about that theorem: where does the
+$10^{-42}$ come from, how much of it is bookkeeping, and how far can the same proof architecture
+be pushed.
+
+\paragraph{Results.}
+\begin{enumerate}
+\item (Theorem~\ref{thm:rec}, Theorem~\ref{thm:unb}) The library's rate recursion is a
+two-type recursion $x'=Bx^2+3Az$, $z'=Bx^2$ (not correct / wrong). We solve it exactly up to
+the factor $(1+3A)/3A$: the condition $\theta=(1+3A)B(4r+dr^2)\le1$ implies doubly exponential
+decay, and $3AB(4r+dr^2)>1$ implies divergence of the bound. The library's condition
+$\kappa(4+d)r\le1$ was lossy by 23 orders of magnitude.
+\item (Theorem~\ref{thm:single}) The Bell pairs of the library's layout have singleton halves;
+with this the coefficient $B=A^2(3+d)$ becomes $3A^2+d$.
+\item (Proposition~\ref{prop:compat}) A record reads at most five factories (not six), and
+the local gadgets acting on a node above the qubits number at most $5(24(e+1)+14)=430$ (for
+$e=2$), not the uniform $6\,\mathrm{recB}=912$.
+\item (Theorem~\ref{thm:main}) Hence the threshold theorem of the scheme holds for every
+$q\le10^{-13}$, with failure probability at most $2Tk\,\theta^{2^K}/D$ on level-$(2K+1)$
+blocks.
+\item (Theorem~\ref{thm:ceiling}) No layout with at least $5$ local gadgets per node gives,
+through this recursion, a threshold above $1/7776\approx1.29\cdot10^{-4}$.
+\end{enumerate}
+
+\section{The model and the counting argument}\label{sec:model}
+
+We recall the abstract framework of the library (files \lean{KnillFlaggedDecoding},
+\lean{KnillRecursiveLayout}, \lean{KnillNestedFactory}, \lean{KnillTopComputation}); we use it
+as a black box whose soundness is machine-checked.
+
+\paragraph{Noise.} A weight $w$ on the subsets $\Psi$ of a finite set of locations is
+\emph{local stochastic with rates $p$} if it is a probability distribution and
+$\sum_{\Psi\supseteq S}w(\Psi)\le\prod_{l\in S}p(l)$ for every set $S$. The faults on $\Psi$ are
+chosen by an adversary (the realization \lean{real}: location values and the adversarial logical
+errors of failed records and encoders), subject only to sitting at faulty locations.
+
+\paragraph{Gadgets, nodes and marks.} The gadgets of level $m$ are the records (teleportation
+or readout decodings) of level-$m$ blocks, in the top-level computation and in all the
+factories. A level-$m$ block has nodes (itself, its sub-blocks recursively, its qubits); a node
+is \emph{flagged} or \emph{damaged} on a fault path. Knill's flagged decoder
+($C_4$ detection, flagged $C_6$ correction) fails only if a \emph{witness set} of marks holds
+(\lean{decF\_wit}): the root flagged or damaged; at a $C_4$ level one sub-block not correct, or
+two wrong; at a $C_6$ level two sub-blocks not correct or one wrong, and two not correct for a
+wrong decoding.
+
+\paragraph{Layout and counts.} A layout assigns to every node $\beta$ of the block of a gadget
+$g$ its \emph{local gadgets} $\mathrm{loc}(g,\beta)$ (gadgets of the level of $\beta$ whose
+failure may flag or damage $\beta$), its \emph{Bell pairs} $\mathrm{bell}(g,\beta)$ (pairs of
+sets of gadgets one level below, a failure in each half damaging the Bell pair of $\beta$ as a
+whole: both attempts of a verified preparation fail), and the physical locations of its qubits.
+Soundness (\lean{RecLayout.SoundD}, proved for the scheme in \lean{Top.layout\_soundD}) says
+that every mark that holds has a cause in its region, causes of marks at separated nodes having
+disjoint regions. The library then defines failure families $\mathcal F_m(g)$ of sets of
+locations with: every failed decoding of $g$ contains a member of $\mathcal F_m(g)$
+(\lean{fail\_soundD}). Consequently
+\begin{equation}\label{eq:union}
+\Pr[\text{decoding of } g\text{ fails}]\le \operatorname{wt}\mathcal F_m(g):=
+\sum_{V\in\mathcal F_m(g)}\prod_{l\in V}p(l).
+\end{equation}
+\begin{definition}[Counts with singleton halves; \lean{RecLayout.CountsS}]
+A layout has counts $(c,d,r)$ with singleton halves if for every gadget $g$ and node $\beta$
+above the qubits $|\mathrm{loc}(g,\beta)|\le c$, $|\mathrm{bell}(g,\beta)|\le d$, every half of
+every Bell pair has at most one gadget, and $\sum_{l\in\mathrm{phys}(g,\beta)}p(l)\le r$ at every
+qubit $\beta$.
+\end{definition}
+The library's \lean{RecLayout.Counts} instead allows halves of $1+c$ gadgets and counts
+$\mathrm{loc}$, $\mathrm{bell}$ at all nodes.
+
+\section{The recursions}
+
+\begin{definition}
+Let $\mathrm{topE}_0(X,Z)=(4X,6Z^2)$ and $\mathrm{topE}_{m}(X,Z)=(3X^2+3Z,3X^2)$ for $m\ge1$
+(the binomial counts of the witness sets of $C_4$ and $C_6$). The library's recursion
+\lean{kb} is $kb_0=(r,r)$, $kb_{m+1}=\mathrm{topE}_m(X_m,Z_m)+d X_m^2(1,1)$, with
+$(X_0,Z_0)=(r,r)$ and $(X_m,Z_m)=(1+c)kb_m$ for $m\ge1$. The singleton recursion \lean{kbS} is the
+same with the Bell term $d\,(kbS_m)_1^2$ instead of $dX_m^2$.
+\end{definition}
+Write $A=1+c$, $x_m=(kb_m)_1$, $z_m=(kb_m)_2$. Then $x_1=4r+dr^2$, $z_1=6r^2+dr^2$ and for
+$m\ge1$
+\begin{equation}\label{eq:twotype}
+x_{m+1}=Bx_m^2+3Az_m,\qquad z_{m+1}=Bx_m^2,
+\end{equation}
+with $B=A^2(3+d)$ for \lean{kb} (\lean{kb\_succ\_of\_pos}) and $B=3A^2+d$ for \lean{kbS}
+(\lean{kbS\_succ\_of\_pos}). The term $3Az_m$ is linear: one wrong sub-block makes a $C_6$
+decoding fail. The library's bound (\lean{kb\_odd\_le}) controls $x$ and $z$ by the same
+quantity $Aa$ at odd levels and then uses $a^2\le a$; this squares the growth factor
+$\mu\approx A^2d$ once more and gives $\kappa\approx A^6d^3\approx1.5\cdot10^{33}$.
+
+\begin{lemma}[Pair step; \lean{pair\_step}]\label{lem:pair}
+Let $A,B,t\ge0$, $K=B(1+3A)^2$, $Kt\le1$, and $0\le s_0,s_1\le t$. Then
+$s_2:=B(s_1+3As_0)^2\le Kt^2$ and $B(s_2+3As_1)^2\le Kt^2$.
+\end{lemma}
+\begin{proof}
+$0\le s_1+3As_0\le(1+3A)t$, so $s_2\le B(1+3A)^2t^2=Kt^2$. Since $Kt\le1$, $Kt^2\le t$, so
+$s_2+3As_1\le(1+3A)t$ and the second claim follows in the same way.
+\end{proof}
+
+\begin{theorem}[Threshold of the two-type recursion; \lean{rec\_le}]\label{thm:rec}
+Let $A\ge0$, $d\ge0$, $B\ge3+d$, $r\ge0$, and let $x,z$ satisfy $x_1=4r+dr^2$,
+$z_1=6r^2+dr^2$ and \eqref{eq:twotype} for $m\ge1$. If
+$\theta:=(1+3A)B(4r+dr^2)\le1$, then for every $K\ge0$
+\[
+x_{2K+1},\ z_{2K+1}\le\frac{\theta^{2^K}}{(1+3A)B},\qquad
+x_{2K+2}\le\frac{\theta^{2^{K+1}}}{(1+3A)B}.
+\]
+\end{theorem}
+\begin{proof}
+By induction all $x_m,z_m$ ($m\ge1$) are nonnegative. For $m\ge1$, \eqref{eq:twotype} gives
+$x_{m+1}=z_{m+1}+3Az_m$ and hence $z_{m+2}=B(z_{m+1}+3Az_m)^2$. Put $t=z_2=Bx_1^2$ and
+$K=B(1+3A)^2$; then $Kt=\theta^2\le1$, and $z_1\le t$ because $(4r+dr^2)^2\ge16r^2$ and
+$16B\ge16(3+d)\ge6+d$. Lemma~\ref{lem:pair} applied to $(z_{2j+1},z_{2j+2})$ and induction give
+$z_{2j+1},z_{2j+2}\le (Kt)^{2^j}/K=\theta^{2^{j+1}}/K$ (\lean{pairs\_le}). Then
+$x_{2j+2}=z_{2j+2}+3Az_{2j+1}\le(1+3A)\theta^{2^{j+1}}/K=\theta^{2^{j+1}}/((1+3A)B)$; likewise
+$x_{2j+3}=z_{2j+3}+3Az_{2j+2}\le(1+3A)\theta^{2^{j+1}}/K$ using $\theta^{2^{j+2}}\le
+\theta^{2^{j+1}}$; and $x_1=\theta/((1+3A)B)$. The bound on $z_{2K+1}$ follows from
+$z_{2K+1}\le\theta^{2^{K+1}}/K\le\theta^{2^K}/((1+3A)B)$.
+\end{proof}
+
+\begin{theorem}[Sharpness; \lean{rec\_unbounded}, \lean{kb\_unbounded},
+\lean{kbS\_unbounded}]\label{thm:unb}
+Under the hypotheses of Theorem~\ref{thm:rec} with $B>0$ instead of $\theta\le1$, if
+$\rho:=3AB(4r+dr^2)>1$ then $\sup_j z_{2j+2}=\infty$.
+\end{theorem}
+\begin{proof}
+$A>0$ since $\rho>1$. With $C=9A^2B$, $z_{m+2}=B(z_{m+1}+3Az_m)^2\ge Cz_m^2$, so
+$Cz_{2j+4}\ge(Cz_{2j+2})^2$; with $Cz_2=\rho^2$ this gives $Cz_{2j+2}\ge\rho^{2^{j+1}}$, which is
+unbounded.
+\end{proof}
+So the threshold of each recursion is located to within the factor $(1+3A)/(3A)$ in $r$
+(for $A=913$: $1.0004$).
+
+\section{Singleton halves and exact local counts}
+
+\begin{theorem}[\lean{RecLayout.wt\_fam\_leS}, \lean{RecLayout.prob\_fail\_leDS}]\label{thm:single}
+If a layout has counts $(c,d,r)$ with singleton halves, then
+$\operatorname{wt}\mathcal F_m(g)\le(kbS_m)_1$ for the not-correct family and $\le(kbS_m)_2$ for
+the wrong family, for every gadget $g$ of level $m$. If moreover the layout is sound
+(\lean{SoundD}) and $w$ is local stochastic with rates $p$, then the decoding of $g$ fails with
+probability at most $(kbS_m)_1$, and for $m=2K+1$ at most $\theta^{2^K}/((1+3A)(3A^2+d))$
+whenever $\theta=(1+3A)(3A^2+d)(4r+dr^2)\le1$ (\lean{prob\_fail\_odd\_leDS}).
+\end{theorem}
+\begin{proof}
+Strong induction on $m$. By definition $\mathcal F_m(g)$ is the family of the witness sets of
+level $m$ with every mark $\mu$ replaced by an explanation from a family
+$\mathcal M(\mu)$, distinct marks having disjoint explanations; hence
+$\operatorname{wt}\mathcal F_m(g)\le\sum_W\prod_{\mu\in W}\operatorname{wt}\mathcal M(\mu)$
+(\lean{wt\_glueFam\_le}). For a mark at a qubit, $\mathcal M(\mu)$ is the set of singletons of its
+physical locations, of weight at most $r$. For a mark at a node $\beta$ of level $k\ge1$,
+$\mathcal M(\mu)$ is the union of the failure families of the at most $c$ local gadgets (present
+only below the root), of weight at most $c\,(kbS_k)_{b}$ by induction, and of the pair families
+of the at most $d$ Bell pairs: a pair family weighs at most the product of the weights of its
+halves (\lean{wt\_pairFam\_le}), and a half of at most one gadget of level $k-1$ weighs at most
+$(kbS_{k-1})_1$ by induction. So every mark of level $k$ has rate at most
+$\nu_k=c(kbS_k)_b+d(kbS_{k-1})_1^2$ below the root and $d(kbS_{m-1})_1^2$ at the root. Summing
+over witness sets (\lean{sum\_witF\_le}) gives the weight of the witnesses
+$\mathrm{ebF}(\nu)_m$, and by induction on the level
+$\mathrm{ebF}(\nu)_k\le(1+c)(kbS_k)$ for $k<m$, using the monotonicity of $\mathrm{topE}$; at
+the top this is exactly $kbS_m$ (\lean{ebF\_le\_kbS}). The probability statement follows from
+soundness and \eqref{eq:union}, and the explicit bound from Theorem~\ref{thm:rec}.
+\end{proof}
+The only difference with the library's \lean{wt\_fam\_le} is the half bound: the library bounds
+a half by $1+c$ gadgets and pays $d((1+c)x)^2$.
+
+\begin{lemma}[\lean{Top.layout\_half\_singleton}]
+In the layout of the scheme every half of every Bell pair has exactly one gadget.
+\end{lemma}
+\begin{proof}
+The Bell pairs of a node are images of pairs of own records of a factory with disjoint regions,
+each sent to a pair of singletons (\lean{Nested.srcBell}, \lean{Nested.half\_srcBell},
+\lean{Nested.half\_gBell}); the maps into the scheme preserve cardinality.
+\end{proof}
+
+\begin{proposition}[\lean{Nested.card\_feedS\_le5}, \lean{Nested.card\_compat\_le},
+\lean{Nested.card\_srcLoc\_le'}, \lean{Nested.card\_gLoc\_le'}, \lean{Nested.card\_gBell\_le5},
+\lean{Nested.card\_gPhys\_le5}, \lean{Top.layout\_countsR}]\label{prop:compat}
+(a) A record of a factory reads at most five factories: its own Bell pair, and for a final
+record the two check factories at its sub-block in each of the two attempts.
+(b) In a factory whose records act on blocks with $M$ sub-blocks, the records that may damage a
+given sub-block $j$ (\lean{CompatPos}: all encoder records, and the check, final and readout
+records at $j$) number at most $8(e+1)M+14$.
+(c) Hence the layout of the scheme has counts with singleton halves
+$c=5(24(e+1)+14)$, $d=5\,\mathrm{recB}^2$, $r=(5\,\mathrm{physB}+2)q$
+($3(24(e+1)+14)$ local gadgets for the top-level records).
+\end{proposition}
+\begin{proof}
+(a) The feeds of a final record $(b,j)$ are the union over the two attempts $s$ of
+$\{(\mathrm{fin}\,b\,j,\text{own}),(\mathrm{chk}\,s\,0\,j),(\mathrm{chk}\,s\,2\,j)\}$, five
+elements; every other record has at most three feeds. (b) The map sending an encoder record to all its coordinates, a check record $(a,X,j)$ to $(a,X)$,
+a final record $(b,j)$ to $b$ and a readout $(a,Y,j)$ to $(a,Y)$ is injective on the records
+compatible with $j$, into a set of size $2\cdot4(e+1)M+8+2+4$. The local gadgets of a node
+$\beta$ of level $k\ge1$ are the compatible own records of the factories feeding its record
+(at most $5$ feeds), either directly (when $\beta$ is a sub-block of the
+root of a delivered block, a factory on blocks of level $k\ge1$, which have $M=3$
+sub-blocks) or through the final factory of the sub-block (deeper nodes, by induction).
+\end{proof}
+The library charges every one of the $\mathrm{recB}=4(8(e+1)+14)=152$ records of a factory to
+every node, and six feeds to every record; the count $24(e+1)+14=86$ is attained, and the
+five feeds of a final record are five distinct factories. The Bell and physical counts per
+factory, $\mathrm{recB}^2$ and $\mathrm{physB}$, remain the library's.
+
+\section{The threshold theorem}
+
+\begin{theorem}[\lean{Top.knill\_scheme\_threshold\_of\_counts}]\label{thm:counts}
+Let the layout of the scheme (all factories of all levels and the computation of $T$ steps on
+$k$ slots fed by them) have counts $(c,d,r)$ with singleton halves for the rates $p$ of a local
+stochastic weight $w$, and let the realization place its faults at faulty locations. If
+$\theta=(1+3A)(3A^2+d)(4r+dr^2)\le1$, $A=1+c$, then on level-$(2K+1)$ blocks
+\[
+\Pr[\text{some physical record does not decode correctly}]\le 2Tk\,\frac{\theta^{2^K}}{D},
+\qquad D=(1+3A)(3A^2+d),
+\]
+and on the complementary event, for all actual logical outcomes, after every step every block
+is the encoded actual logical state with only the errors of the second block of its last Bell
+pair, the history of decoded readouts is the ideal one, and every adaptive logical Clifford gate
+is the ideal one.
+\end{theorem}
+\begin{proof}
+Union bound over the $2Tk$ records with Theorem~\ref{thm:single}; the correctness statement is
+the library's \lean{Top.run\_eq} and \lean{Top.choice\_eq}.
+\end{proof}
+
+\begin{theorem}[\lean{Top.knill\_scheme\_threshold\_counted}]\label{thm:main}
+For three-step encoders ($e=2$) and every rate $q\le10^{-13}$ per location, the conclusion
+of Theorem~\ref{thm:counts} holds with $c=430$, $d=115520$, $r=2347q$.
+\end{theorem}
+\begin{proof}
+Proposition~\ref{prop:compat} with $\mathrm{recB}=152$, $\mathrm{physB}=469$ gives
+$c=5\cdot86=430$, $d=5\cdot152^2=115520$ and $r=(5\cdot469+2)q=2347q$
+(\lean{Top.layout\_countsR}, \lean{Top.counts\_e2}); and
+$(1+3\cdot431)(3\cdot431^2+115520)(4\cdot2347q+115520(2347q)^2)
+=1294\cdot672803\cdot(9388q)(1+O(10^{-8}))\le0.82$ for $q\le10^{-13}$ (checked by
+\lean{norm\_num}).
+\end{proof}
+
+\begin{table}[h]\centering
+\begin{tabular}{lllll}\toprule
+bound & $c$ & $B$ & proved threshold & exact threshold of the recursion\\\midrule
+library (\lean{knill\_scheme\_threshold\_e2}) & 912 & --- & $10^{-42}$ & ---\\
+library $kb$, sharp (\lean{\_sharp}) & 912 & $A^2(3+d)=1.156\cdot10^{11}$ & $2.5\cdot10^{-19}$ &
+$2.804\cdot10^{-19}$\\
+singleton halves (\lean{\_singleton}) & 912 & $3A^2+d=2639331$ & $10^{-14}$ & $1.228\cdot10^{-14}$\\
+exact local gadgets, six feeds & 516 & $940491$ & --- & $6.08\cdot10^{-14}$\\
+five feeds (\lean{\_counted}) & 430 & $3A^2+d=672803$ & $10^{-13}$ & $1.22\cdot10^{-13}$\\
++ exact physical counts (numerical) & 430 & 672803 & --- & $1.6\cdot10^{-13}$\\\bottomrule
+\end{tabular}
+\caption{Thresholds per location for $e=2$; $d=138624$, $r=2816q$ with six feeds,
+$d=115520$, $r=2347q$ with five (last line $r=1757q$). The
+exact threshold of each recursion lies between the conditions of Theorems~\ref{thm:rec}
+and~\ref{thm:unb}, which agree to four digits.}
+\end{table}
+
+\subsection{Remaining bookkeeping}\label{sec:remaining}
+A Python re-implementation of the library's source sets at level $1$ (\lean{srcPhys},
+\lean{oreg}, \lean{feedS}, \lean{win}, \lean{CompatPos}; random encoder schedules) gives:
+$351=104(e+1)+39$ physical sources per qubit against the bound
+$\mathrm{physB}=1+|\mathrm{FLoc}_1|=469=104(e+1)+157$; $22208$ ordered pairs of records with
+disjoint regions against $\mathrm{recB}^2=23104$. With $r=(5\cdot351+2)q$ the threshold of the
+recursion becomes $1.6\cdot10^{-13}$; the Bell count changes it by less than $3\%$. These counts
+are not formalized. Beyond them, the layout itself (every encoder record of a feeding factory
+may damage every sub-block, because a failed inner encoder record leaves an adversarial error on
+its whole block) fixes $c\ge430$.
+
+\section{A ceiling of the counting architecture}
+
+\begin{theorem}[\lean{kbS\_ceiling}]\label{thm:ceiling}
+Let $c\ge5$, $d\ge0$, $\rho\ge1$ and $q>1/7776$. Then the bound $kbS$ with counts
+$(c,d,\rho q)$ is unbounded at even levels; since $kb\ge kbS$ (\lean{Top.kbS\_le\_kb}), so is
+the library's bound.
+\end{theorem}
+\begin{proof}
+$3A(3A^2+d)(4\rho q+d\rho^2q^2)\ge 18\cdot108\cdot4q=7776q>1$; apply Theorem~\ref{thm:unb}.
+\end{proof}
+Informally, a level-$(m+1)$ factory teleports each sub-block of an output block at least $e+3\ge5$ times
+(the encoder steps, the check step and the final step), so every layout of this form has
+$c\ge5$. Numerically, the threshold of $kbS$ is $2.5\cdot10^{-5}$ for $c=d=\rho=5$,
+$2.0\cdot10^{-6}$ for $c=d=\rho=10$ and $1.5\cdot10^{-7}$ for $c=d=\rho=20$. The reason is
+structural: the mark recursion charges the failure of a sub-block to \emph{any} of the $c$
+gadgets acting on it and treats two failed sub-blocks independently, so its leading
+coefficient is $\approx 36A^3\rho$, whereas a malignant-set (extended-rectangle) argument
+counts only the pairs of faults that actually cause a logical failure.
+
+\section{Relation to prior work}
+
+\begin{itemize}
+\item E.~Knill, quant-ph/0404104 and quant-ph/0410199 (Nature 434, 39 (2005)): the $C_4/C_6$
+scheme; thresholds above $1\%$ from simulations, "computer-assisted heuristics"; the question
+answered partially here is in the Discussion of quant-ph/0410199.
+\item P.~Aliferis, D.~Gottesman, J.~Preskill, quant-ph/0703264 (QIC 8, 181 (2008)): "We prove an
+accuracy threshold theorem for fault-tolerant quantum computation based on error detection and
+postselection \dots\ The proof applies to independent stochastic noise but \dots\ not to
+strongly-correlated adversarial noise"; lower bound $1.04\cdot10^{-3}$. Our bound is far lower
+but holds under adversarial local stochastic noise for a model of the full scheme.
+\item P.~Aliferis, J.~Preskill, 0809.5063 (PRA 79, 012332 (2009)), the Fibonacci scheme:
+"lower bounds on the threshold fault rate of $.67\times10^{-3}$ for adversarial local stochastic
+noise, and $1.25\times10^{-3}$ for independent depolarizing noise", by recursive Bell-state
+preparation protected by a concatenated error-detecting code and malignant-set counting. This is
+the benchmark that Theorem~\ref{thm:ceiling} shows the mark recursion cannot reach.
+\item B.~Reichardt, quant-ph/0608018 and thesis quant-ph/0612004: a positive threshold for
+postselection-based schemes (about $10^{-3}$ in the thesis, for independent noise).
+\item P.~Aliferis, D.~Gottesman, J.~Preskill, quant-ph/0504218: distance-3 codes,
+$2.73\cdot10^{-5}$ under local stochastic noise; P.~Aliferis, A.~Cross, quant-ph/0610063:
+$1.94\cdot10^{-4}$ with Bacon--Shor codes.
+\item D.~Aharonov, M.~Ben-Or, quant-ph/9906129; D.~Gottesman, 0904.2557, Sections 14--16
+(the level-reduction framework used by the library).
+\end{itemize}
+\paragraph{Novelty check.} A web search and a search of the Delphi index of 2026 arXiv and Lean
+registries (queries on Knill, postselection, error-detecting codes, Fibonacci scheme and
+threshold, 2026) found no rigorous threshold for Knill's $C_4/C_6$ scheme under adversarial local
+stochastic noise other than the FTQCLean one, and no improvement of the 2008--2009 bounds. The
+two-level invariant on wrong rates is in the spirit of the two-step (Fibonacci-type) recursions
+of Aliferis--Preskill, where failures at level $k+1$ need failures at levels $k$ and $k-1$;
+we did not find it stated for the flagged recursion of Knill's decoder.
+
+\section{The enhancement ladder}
+\begin{description}
+\item[R1] (proved, Lean) The constant is lost in three places: the solution of the recursion
+(23 orders of magnitude), the half bound of the Bell pairs (factor $4.4\cdot10^4$), and the
+uniform counts of local gadgets and feeds (factor $10$). The threshold is now the stated function
+$\theta(c,d,r)\le1$ of the counted numbers (Theorem~\ref{thm:counts}), sharp for the recursion
+(Theorem~\ref{thm:unb}).
+\item[R2] (partially done, numerical) The counted objects of the rigorous argument are the
+layout cardinalities $c,d,r$, not malignant sets. We computed them exactly by enumeration of the
+library's definitions at level $1$ (Section~\ref{sec:remaining}) and proved the local-gadget
+count in Lean. A Pauli-frame enumeration of malignant sets of the factory was not done: no
+rigorous argument in the library consumes such counts, and a count for a different gadget would
+not bear on the theorem.
+\item[R3] Reached: $10^{-13}$, machine-checked. Not reached: $10^{-4}$, $0.67\cdot10^{-3}$,
+$3\cdot10^{-3}$; Theorem~\ref{thm:ceiling} shows they are out of reach of this architecture
+(it proves nothing about the scheme's true threshold).
+\item[R4] The new constants are checked in the kernel by \lean{norm\_num}; the exact
+local-gadget count is a proof, not a certificate. No \lean{native\_decide}. No packed certificate
+was needed because no enumeration enters the rigorous chain.
+\end{description}
+
+\section{What is not proved}
+\begin{itemize}
+\item Anything above $10^{-13}$ for the scheme. The true threshold of the scheme under
+adversarial local stochastic noise is not bounded from above by anything here;
+Theorem~\ref{thm:ceiling} is about the bound, not the scheme.
+\item The exact physical and Bell counts of Section~\ref{sec:remaining} (numerical only).
+\item A malignant-set level reduction for Knill's postselected scheme under local stochastic
+noise; the restrictions of the library's model are kept: adversarial logical errors of failed
+records and of failed encoders (an encoder failure damages its whole block), encoders'
+non-CNOT gates not modelled, software Pauli corrections, no idle locations, two attempts rather
+than repeat-until-success, the magic-state part only at the frame level.
+\end{itemize}
+
+\paragraph{Lean files.} \lean{FTQCLean/FT/KnillCountedRecursion.lean} (the recursions, the
+singleton-half weight theorem, sharpness and ceiling) and
+\lean{FTQCLean/FT/KnillCountedThreshold.lean} (the exact local counts and the threshold
+theorems for the scheme). Numerical scripts: \lean{kbthr.py}, \lean{numbers.py},
+\lean{layoutcount.py} (scratch).
+
+\end{document}

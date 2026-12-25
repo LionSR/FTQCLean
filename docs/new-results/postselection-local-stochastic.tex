@@ -1,0 +1,615 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\acc}{\mathrm{acc}}
+\newcommand{\bad}{\mathrm{bad}}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title{Postselection under local stochastic noise:\\
+an exact no-go for global postselection, locality of retries,\\
+and a Peierls threshold for complementary-gap postselection}
+\author{FTQCLean contributors}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Aliferis, Gottesman and Preskill proved an accuracy threshold for postselected quantum
+computation under independent noise and remarked that the proof ``applies to independent
+stochastic noise but not to strongly-correlated adversarial noise''. We make this precise for
+the local stochastic noise model of Gottesman's book and the FTQCLean library, and prove what
+survives. (i)~\emph{No-go.} If a run has an accepted bad fault path $B$ and at least
+$(1-p^{|B|})/(p-p^{|B|})$ locations whose single faults are detected, there is a local
+stochastic law of rate $p$ under which the run is accepted with probability $p^{|B|}$ and
+every accepted run is bad. For $|B|\ge 2$, $1/(p(1-p))$ detecting locations suffice; no
+logarithmic factor is needed. A converse shows this scale is sharp. Any background law can be
+amplified in the same way, and every postselected run that is safe under local stochastic
+noise must accept with probability at least $(1-\varepsilon)p^{|B|}/(2\varepsilon)$ under
+every local stochastic law of rate $p/2$. (ii)~\emph{Locality.} When each slot retries until
+its own check accepts, and every rejection is witnessed by faults in its own attempt, the
+delivered faults are again local stochastic, with rate $\bar p/(1-q)$ for rejection budget $q$,
+uniformly in the number of attempts. The output is again a fault-record law, so the statement
+iterates: $k$ nested levels of single-fault-witnessed retry give rate $p/(1-kNp)$.
+(iii)~\emph{Gap postselection.} For every detector error model with linear observables, an
+accepted logical failure of complementary-gap postselection with margin $g$ needs a connected
+fault cluster $C$ of size at least the distance $d$ with $|C|+g\le 2|C\cap\supp f|$; a
+rejection needs one with $|C|+1\le 2|C\cap \supp f|+g$. A Peierls count gives explicit bounds
+under local stochastic noise, $\Pr(\acc\wedge\text{fail})\le p^{g/2}B$ and
+$\Pr(\text{reject})\le p^{-(g-1)/2}B$ with $B=\frac{|\Lambda|}{e\Delta}\frac{(2e\Delta\sqrt
+p)^d}{1-2e\Delta\sqrt p}$. With $g=\alpha d$ this is a rigorous threshold
+$(2e\Delta)^{-2/(1-\alpha)}$ for gap-postselected resource states, with effective distance
+$(1+\alpha)d$. (iv)~\emph{Knill's question.} Under local stochastic noise, full
+(zero-syndrome) postselection has threshold $0$, below the positive standard threshold. A
+strict improvement is known for independent noise; for local stochastic noise and protocols
+with non-negligible acceptance it remains open. Results (i)--(iii) and the acceptance bound
+of (iv) are formalized in Lean~4 without \texttt{sorry}.
+\end{abstract}
+
+\section{Introduction}
+
+Postselection appears in fault tolerance in two very different ways. In Knill's
+$C_4/C_6$ scheme~\cite{Knill2005} and in the analysis of Aliferis, Gottesman and
+Preskill~\cite{AGP2007}, a \emph{postselected computation} is accepted only if no error is
+detected anywhere. Its acceptance probability decays exponentially with the size of the
+computation, but its accuracy threshold bounds that of Knill's scalable scheme. In 2026,
+postselection returned as \emph{soft-information} or \emph{complementary-gap} postselection of
+resource states (magic-state cultivation, fusion-based architectures~\cite{Macromux},
+the ``partial gap'' of~\cite{StaplesFuThompson}), studied numerically.
+
+AGP state in their abstract that their proof ``applies to independent stochastic noise but
+not to strongly-correlated adversarial noise'', and in Section~4.2 that ``a postselected
+computation is vulnerable to highly adversarial correlated noise''. Their Section~4.1 exhibits
+an adversary that acts on independently chosen faulty locations and raises the conditional
+failure probability to $\varepsilon^2/(\varepsilon^2+(1-\varepsilon)^{L_0})$, above $1/2$ once
+$L_0\ge(2/\varepsilon)\ln(1/\varepsilon)$. Reichardt~\cite{Reichardt2006} notes that his
+technique ``may be constrained to probabilistic Pauli noise models'', and Knill asks whether
+postselected thresholds are strictly higher than standard ones~\cite{Knill2004}.
+
+This note answers these remarks for the \emph{local stochastic} model, the noise model
+in which FTQCLean proves its threshold theorems.
+\begin{itemize}
+\item[R1] Theorems~\ref{thm:nogo}--\ref{thm:converse}: an exact no-go for global
+postselection, with a matching converse.
+\item[R2] Theorems~\ref{thm:retry-product}--\ref{thm:retry-ls} and Corollary~\ref{cor:nested}:
+local retry keeps the delivered faults local stochastic, uniformly in the number of attempts,
+and iterates.
+\item[R3] Lemmas~\ref{lem:swap}--\ref{lem:lowgap} and Theorem~\ref{thm:gap}: a rigorous
+Peierls threshold for complementary-gap postselection with explicit constants.
+\item[R4] Section~\ref{sec:knill}: a precise form of Knill's question, the reverse separation
+for full postselection under local stochastic noise, and a lower bound on the acceptance
+probability of every safe postselected protocol.
+\end{itemize}
+
+\section{Setting}
+
+A \emph{fault path} is a finite set $\Phi$ of locations of a circuit. A \emph{weight} $w$ on
+fault paths is \emph{local stochastic with rates $p=(p_l)_l$} if $w\ge0$, $\sum_\Phi
+w(\Phi)=1$, and for every set $S$ of locations
+\[
+  \Pr_w(S\subseteq\Phi)=\sum_{\Phi\supseteq S}w(\Phi)\ \le\ \prod_{l\in S}p_l
+\]
+(Gottesman, Definition~14.1; \lean{IsLocalStochastic}). We write ``rate $p$'' for $p_l\equiv
+p$. Faults may be correlated in any way compatible with these bounds. The class is convex but
+is not closed under conditioning. Mixtures of point masses are allowed: a law may give zero
+probability to the fault-free path.
+
+A \emph{fault-record law} (\lean{FaultRecordLaw}) is a joint law $a(F,o)\ge 0$ of a fault
+set $F$ and a classical record $o\in\Omega$ (all verifier outcomes), whose fault marginal
+$F\mapsto\sum_o a(F,o)$ is local stochastic. The record need not be a function of $F$.
+
+The basic tool is the \emph{disjoint-witness product bound}
+(\lean{IsLocalStochastic.sum\_le\_prod\_of\_disjoint\_witness}): if every fault path of an
+event contains, for each $x\in T$, a member $g_x$ of a family $\mathcal M_x$, the chosen $g_x$
+pairwise disjoint, then the event has probability at most $\prod_{x\in T}\sum_{S\in\mathcal
+M_x}\prod_{l\in S}p_l$. We call $\sum_{S\in\mathcal M}\prod_{l\in S}p_l$ the \emph{budget} of
+$\mathcal M$.
+
+\section{R1: global postselection}
+
+A run is described by two predicates on fault paths, $\acc(\Phi)$ and $\bad(\Phi)$. A no-go
+for deterministic predicates is a no-go for every richer model, since an adversary may always
+use the deterministic behaviour.
+
+\begin{theorem}[exact no-go; \lean{Postselection.globalPostselection\_nogo}]\label{thm:nogo}
+Let $B$ be a fault path with $\acc(B)\wedge\bad(B)$, and let $R\neq\emptyset$ be a set of
+locations such that $\neg\acc(\{l\})$ for every $l\in R$. Let $p\le 1$ and
+$\lambda\in[0,1]$ with $\lambda\le p^{|B|}$ and $\lambda+(1-\lambda)/|R|\le p$. Then
+\[
+  w=\lambda\,\delta_B+\frac{1-\lambda}{|R|}\sum_{l\in R}\delta_{\{l\}}
+\]
+is local stochastic with rate $p$, $\Pr_w(\acc)=\lambda$ and $\Pr_w(\acc\wedge\neg\bad)=0$.
+So if $\lambda>0$ the error probability conditioned on acceptance is exactly $1$.
+\end{theorem}
+
+\begin{proof}
+$w\ge0$ and the weights sum to $\lambda+(1-\lambda)=1$. Let $S$ be a set of locations. If
+$S=\emptyset$, $\Pr_w(S\subseteq\Phi)=1$. If $|S|\ge2$, no singleton contains $S$, so
+$\Pr_w(S\subseteq\Phi)=\lambda[S\subseteq B]\le p^{|B|}\le p^{|S|}$, since $S\subseteq B$
+forces $|S|\le|B|$ and $p\le1$. If $S=\{l\}$,
+$\Pr_w(S\subseteq\Phi)\le\lambda+(1-\lambda)/|R|\le p$. The run is accepted on $B$
+(probability $\lambda$, bad) and rejected on every $\{l\}$, $l\in R$.
+\end{proof}
+
+\begin{corollary}[$K$ detection gadgets; \lean{globalPostselection\_nogo\_of\_card}]
+\label{cor:K}
+If $|B|\ge2$, $0<p<1$ and $p(1-p)|R|\ge1$, some local stochastic law of rate $p$ accepts with
+probability $p^{|B|}>0$, and every accepted run is bad. For $K$ gadgets, each detecting every
+single fault in its own locations, $|R|\ge K$, so $K\ge1/(p(1-p))$ gadgets suffice.
+\end{corollary}
+
+\begin{proof}
+Take $\lambda=p^{k}$, $k=|B|\ge2$. Then $p^k\le p^2$ and $(1-p^k)/|R|\le p(1-p)$, so
+$\lambda+(1-\lambda)/|R|\le p^2+p-p^2=p$.
+\end{proof}
+
+The exact threshold of the construction is $|R|\ge(1-p^k)/(p-p^k)$, equal to $(1+p)/p$ for
+$k=2$. A numerical check with exact rational arithmetic ($p=1/20$, $|R|=22$, $k=2,3,4$,
+$B$ inside or outside $R$) confirms all inclusion bounds.
+
+\paragraph{Comparison with AGP, Section 4.1.} AGP's adversary acts on independently chosen
+faulty locations: it can switch faults off but cannot reject the fault-free path, which keeps
+probability $(1-\varepsilon)^{L_0}$. This gives conditional failure
+$\varepsilon^2/(\varepsilon^2+(1-\varepsilon)^{L_0})$, above $1/2$ for
+$L_0\ge(2/\varepsilon)\ln(1/\varepsilon)$. A local stochastic law may give the fault-free path
+probability zero. Theorem~\ref{thm:nogo} thus gives conditional failure \emph{exactly} $1$ from
+$L_0\approx1/\varepsilon$ on, without the logarithm. The next theorem recovers the AGP form
+for any background law.
+
+\begin{theorem}[amplification of any background law;
+\lean{postselection\_amplification}]\label{thm:amp}
+Let $\acc(B)\wedge\bad(B)$, $0\le p\le1$, and let $w_2$ be any local stochastic law of rate
+$p/2$, accepting with probability $a$. With $\lambda=p^{|B|}/2$, the law
+$w=\lambda\delta_B+(1-\lambda)w_2$ is local stochastic with rate $p$, and
+\[
+  \Pr_w(\acc\wedge\bad)\ge\lambda,\qquad \Pr_w(\acc\wedge\neg\bad)\le a,\qquad
+  \lambda\Pr_w(\acc)\le(\lambda+a)\Pr_w(\acc\wedge\bad).
+\]
+Hence $\Pr_w(\bad\mid\acc)\ge\lambda/(\lambda+a)$.
+\end{theorem}
+
+\begin{proof}
+$\Pr_w(S\subseteq\Phi)=\lambda[S\subseteq B]+(1-\lambda)\Pr_{w_2}(S\subseteq\Phi)$. For
+$S=\emptyset$ this is $1$. For $|S|=n\ge1$, $\Pr_{w_2}(S\subseteq\Phi)\le(p/2)^n\le p^n/2$, and
+if $S\subseteq B$ then $\lambda\le p^n/2$, so the total is at most $p^n$. The acceptance
+statements follow from $\Pr_w(E)=\lambda[B\in E]+(1-\lambda)\Pr_{w_2}(E)$. For the last one
+write $X=\Pr_w(\acc\wedge\bad)\ge\lambda$ and $Y=\Pr_w(\acc\wedge\neg\bad)\le a$:
+$(\lambda+a)X-\lambda(X+Y)=aX-\lambda Y\ge a\lambda-\lambda a=0$.
+\end{proof}
+
+\begin{remark}[independent background]
+Let $K$ gadgets occupy disjoint sets of $N$ locations, and assume a run is accepted only if no
+gadget contains exactly one fault. Under independent noise of rate $q=p/2$,
+$a\le(1-Nq(1-q)^{N-1})^K\le\exp(-KNq(1-q)^{N-1})$. Theorem~\ref{thm:amp} then gives
+$\Pr(\bad\mid\acc)\ge 1/(1+2a/p^{|B|})\to1$ once
+$K\gtrsim\frac{2}{Np}\ln\frac{2}{p^{|B|}}$, which is AGP's scaling. The law is independent
+noise at rate $p/2$ plus one rare correlated burst of probability $p^{|B|}/2$. (This remark is
+proved here but not formalized.)
+\end{remark}
+
+\begin{theorem}[converse; \lean{globalPostselection\_upper}]\label{thm:converse}
+Let $w$ be local stochastic with rates $p$. If every rejected fault path meets $R$, then
+$\Pr_w(\acc)\ge1-\sum_{l\in R}p_l$. If every accepted bad fault path contains a member of
+$\mathcal S$, then $\Pr_w(\acc\wedge\bad)\le\sum_{S\in\mathcal S}\prod_{l\in S}p_l$. Hence
+$\Pr_w(\bad\mid\acc)\le\frac{\sum_{S\in\mathcal S}\prod_{l\in S}p_l}{1-\sum_{l\in R}p_l}$.
+\end{theorem}
+
+\begin{proof}
+Both are the union bound $\Pr(\exists S\in\mathcal F: S\subseteq\Phi)\le\sum_{S\in\mathcal
+F}\prod_{l\in S}p_l$, applied with $\mathcal F=\{\{l\}:l\in R\}$ to the rejected paths and with
+$\mathcal S$ to the accepted bad ones.
+\end{proof}
+
+So global postselection under local stochastic noise is safe while $|R|\,p<1$ and broken once
+$|R|\,p(1-p)\ge1$. This is the Bayes-rule estimate of Ng and Preskill~\cite{NgPreskill}
+(``modest'' postselection), and the scale $1/p$ is sharp.
+
+\paragraph{Meaning for AGP's scheme.} In a level-$k$ postselected simulation every
+level-$1$ error detection detects single faults, so $|R|$ is at least the number of level-$1$
+gadgets. By Corollary~\ref{cor:K}, as soon as the simulated circuit has $1/(p(1-p))$ of them,
+some local stochastic law of rate $p$ makes every accepted run wrong. No accuracy threshold for
+postselected computation in AGP's sense holds under local stochastic noise. This is why AGP
+restrict to ``locally correlated'' noise in their Section~4.2, and the restriction is necessary.
+
+\section{R2: local retry}
+
+\begin{definition}[retry slots; \lean{RetrySlots}]
+There are slots $i\in\mathcal K$. Slot $i$ makes $m+1$ attempts $j=0,\dots,m$ in physical
+regions $\mathrm{reg}(i,j)$, pairwise disjoint over all pairs $(i,j)$. A virtual location
+$v\in X$ belongs to slot $s(v)$ and sits at $e(v,j)\in\mathrm{reg}(s(v),j)$ in attempt $j$,
+injectively within a slot. A record $o$ decides the rejection $\mathrm{rej}(i,j,o)$. Slot $i$
+\emph{delivers} $j$ if all attempts $j'<j$ are rejected and $j$ is accepted or $j=m$. The
+delivered attempt exists and is unique (\lean{exists\_delivers}, \lean{delivers\_unique}). The
+\emph{delivered fault set} is $D(F,o)=\{v: e(v,\tau_{s(v)}(o))\in F\}$, $\tau_i(o)$ the
+delivered attempt.
+
+The law $a$ \emph{certifies} the rejections (\lean{Certifies}) if on every branch $(F,o)$ of
+positive probability, $\mathrm{rej}(i,j,o)$ implies $S\subseteq F$ for some $S\in W_{ij}$, a
+family of subsets of $\mathrm{reg}(i,j)$.
+\end{definition}
+
+The last attempt is delivered unverified. This avoids an exhaustion term and models the
+practical rule ``use the last attempt anyway''. For a check that rejects only when some location
+of its attempt is faulty, $W_{ij}=\binom{\mathrm{reg}(i,j)}{1}$, whose budget is at most $N\bar
+p$ for $N$ locations of rate at most $\bar p$ (\lean{budget\_powersetCard\_one\_le}).
+
+\begin{theorem}[product bound; \lean{RetrySlots.pairMass\_subset\_delivered\_le}]
+\label{thm:retry-product}
+If $a$ certifies the rejections, every location $e(v,j)$ has rate at most $\bar p$, and every
+rejection budget is at most $q$, then for every $T\subseteq X$
+\[
+  \Pr_a\bigl(T\subseteq D(F,o)\bigr)\ \le\ \prod_{i\in s(T)}\Bigl(\sum_{j=0}^{m}q^j\Bigr)\bar
+  p^{\,|T_i|},\qquad T_i=T\cap s^{-1}(i).
+\]
+\end{theorem}
+
+\begin{proof}
+Let $I=s(T)$. On a branch of positive probability with $T\subseteq D(F,o)$, every $i\in I$
+has a delivered attempt $c_i$ (unique), and $e(v,c_i)\in F$ for every $v\in T_i$. So the event
+lies in the union over $c\in\{0,\dots,m\}^I$ of the events $E_c$: ``slot $i$ delivers $c_i$
+and $e(T_i,c_i)\subseteq F$ for all $i\in I$'' (union bound, \lean{pairMass\_le\_sum}). Fix $c$.
+On a positive branch of $E_c$, every $(i,j)$ with $j<c_i$ is rejected and so has a witness
+$S_{ij}\in W_{ij}$ inside $F\cap\mathrm{reg}(i,j)$. The set $e(T_i,c_i)$ lies in
+$F\cap\mathrm{reg}(i,c_i)$. All these sets lie in pairwise disjoint regions, so the product
+bound (\lean{pairMass\_le\_prod}, the pair version of the disjoint-witness bound, indexed by all
+pairs $(i,j)$ with the trivial family $\{\emptyset\}$ for $j>c_i$) gives
+$\Pr(E_c)\le\prod_{i\in I}q^{c_i}\bar p^{|T_i|}$. The injectivity of $e(\cdot,c_i)$ on $T_i$
+gives $|e(T_i,c_i)|=|T_i|$. Summing over $c$ factorizes:
+$\sum_c\prod_i q^{c_i}\bar p^{|T_i|}=\prod_i\sum_{j\le m}q^j\bar p^{|T_i|}$.
+\end{proof}
+
+\begin{theorem}[delivered faults are local stochastic;
+\lean{RetrySlots.isLocalStochastic\_delivered}, \lean{deliveredLaw}]\label{thm:retry-ls}
+Under the hypotheses of Theorem~\ref{thm:retry-product} with $0\le\bar p$ and $0\le q<1$, the
+law of $D(F,o)$ is local stochastic with rate $\bar p/(1-q)$, for every number of attempts.
+Together with the same record it forms a fault-record law on $X$.
+\end{theorem}
+
+\begin{proof}
+The superset sums of the law of $D$ are $\Pr_a(T\subseteq D)$ (exact push-forward,
+\lean{sum\_filter\_deliveredJoint}). By Theorem~\ref{thm:retry-product} and
+$\sum_{j\le m}q^j\le1/(1-q)$, each factor is at most $\bar p^{n}/(1-q)\le(\bar
+p/(1-q))^{n}$ with $n=|T_i|\ge1$. Since the $T_i$ partition $T$, the product is
+$\prod_{v\in T}\bar p/(1-q)$. Normalization is the case $T=\emptyset$.
+\end{proof}
+
+Nothing is conditioned on acceptance. The rejections may be correlated with each other and with
+the faults in any way allowed by the global law. The rate $\bar p/(1-q)$ cannot be improved
+below $\bar p$ (an accepted first attempt with a fault at $e(v,0)$). The proof is uniform in
+$m$, which covers repeat-until-success with an unbounded number of attempts.
+
+\begin{corollary}[nested postselection; \lean{nested\_rate\_step}]\label{cor:nested}
+Because the output is again a fault-record law, Theorem~\ref{thm:retry-ls} applies to retry
+slots built from delivered virtual locations. If every level uses single-fault witnesses on
+attempts of $N$ locations, so that $q_k=Np_k$, the rates satisfy $p_{k+1}=p_k/(1-Np_k)$, that
+is $1/p_{k+1}=1/p_k-N$, and $p_k=p/(1-kNp)$ while $kNp<1$.
+\end{corollary}
+
+\paragraph{Comparison with the library.} \lean{OrderedFactoryWitnesses} (CorrelatedFactory)
+bounds the failure of a fixed bank, counted as exhaustion or a first accepted bad output, and
+\lean{coarseWeight\_banks} makes the coarse failure bit of disjoint banks local stochastic with
+rate $q^n+b/(1-q)$. Theorem~\ref{thm:retry-ls} instead makes the whole delivered fault pattern
+local stochastic, with no exhaustion term and a bound uniform in the number of attempts, and
+returns a fault-record law that can be fed to the next level. The two combine: the bad witness
+families of the library can be applied to the delivered law.
+
+\section{R3: complementary-gap postselection}\label{sec:gap}
+
+A \emph{binary distance problem} (\lean{DistProblem}) consists of a check matrix $H$
+(detectors $\times$ faults) and an observable matrix $L$ (observables $\times$ faults) over
+$\mathbb F_2$. This is exactly a detector error model with linear observables; faults may be
+hyperedges. A fault vector $f$ has syndrome $Hf$. A correction $c$ with $Hc=Hf$ is a
+\emph{logical failure} if $Lc\neq Lf$. The distance $d$ is the least weight of a vector $e$
+with $He=0$, $Le\neq0$. The \emph{adjacency graph} joins two faults that share a detector; its
+maximum degree is $\Delta$. The \emph{anchor} $\Lambda=\{i:\exists o,\ L_{oi}\neq0\}$ is the set
+of faults that flip some observable.
+
+\begin{definition}[gap test; \lean{DistProblem.GapAccepts}]
+A correction $c$ \emph{passes the gap test with margin $g$} if every $c'$ with $Hc'=Hc$ and
+$Lc'\neq Lc$ has $|c'|\ge|c|+g$. For a minimum-weight $c$ this says that the complementary gap
+(the weight of the best correction in another logical class minus the weight of the best one)
+is at least $g$.
+\end{definition}
+
+\begin{lemma}[swap; \lean{DistProblem.exists\_swap}, \lean{hammingNorm\_swap}]\label{lem:swap}
+Let $Hx=Hf$ and $Lx\neq Lf$. Then there is a set $C\subseteq\supp(f+x)$, connected in the
+adjacency graph, with $|C|\ge d$ and $C\cap\Lambda\ne\emptyset$, such that
+$x'=x+(f+x)|_C$ satisfies $Hx'=Hx$, $Lx'\neq Lx$ and
+\[
+  |x'|+|C|=|x|+2|C\cap\supp f|.
+\]
+\end{lemma}
+
+\begin{proof}
+$e=f+x$ has $He=0$ and $Le\neq0$. Split $e$ into its connected components in the adjacency
+graph restricted to $\supp e$. A detector meets faults of only one component, so each
+restriction $e|_C$ is in $\ker H$, and since $L$ is linear some component has $Le|_C\neq0$
+(\lean{exists\_connected\_logical\_component}). Then $|C|=|e|_C|\ge d$, and $C$ meets $\Lambda$,
+since otherwise $Le|_C=0$. On $C$ exactly one of $f_i,x_i$ is $1$ and $x'_i=f_i$; off $C$,
+$x'=x$. So $|x'|=|x|-|C\setminus\supp f|+|C\cap\supp f|$, which is the identity.
+\end{proof}
+
+\begin{lemma}[accepted failure needs a heavy cluster;
+\lean{GapAccepts.exists\_heavy\_of\_fail}]\label{lem:acc}
+If $Hc=Hf$, $Lc\neq Lf$ and $c$ passes the gap test with margin $g$, then some connected $C$
+with $|C|\ge d$, $C\cap\Lambda\neq\emptyset$ has $|C|+g\le2|C\cap\supp f|$. In particular
+$|f|\ge\lceil(d+g)/2\rceil$. No minimality of $c$ is used.
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:swap} with $x=c$. Since $x'$ has the syndrome of $c$ and another class,
+the gap test gives $|c|+g\le|x'|=|c|+2|C\cap\supp f|-|C|$.
+\end{proof}
+
+\begin{lemma}[low gap needs a nearly heavy cluster;
+\lean{exists\_heavy\_of\_not\_gapAccepts}]\label{lem:lowgap}
+If $c$ has minimum weight among corrections with syndrome $Hf$ and fails the gap test with
+margin $g$, then some connected $C$ with $|C|\ge d$, $C\cap\Lambda\ne\emptyset$ has
+$|C|+1\le2|C\cap\supp f|+g$.
+\end{lemma}
+
+\begin{proof}
+There is $c'$ with $Hc'=Hc$, $Lc'\ne Lc$ and $|c'|<|c|+g$. Minimality gives $|c|\le|c'|$, so
+$g\ge1$. If $Lc=Lf$, then $Lc'\ne Lf$. Lemma~\ref{lem:swap} with $x=c'$ gives $x'$ with syndrome
+$Hf$, so $|c|\le|x'|=|c'|+2|C\cap\supp f|-|C|<|c|+g+2|C\cap\supp f|-|C|$. If $Lc\neq Lf$,
+Lemma~\ref{lem:swap} with $x=c$ and minimality give $|C|\le2|C\cap\supp f|\le
+2|C\cap\supp f|+g-1$.
+\end{proof}
+
+A brute-force check over all $2^{18}$ bit-flip patterns of the $3\times3$ toric code ($d=3$,
+four logical classes, ties broken by a fixed order) confirms the corollaries
+$|f|\ge\lceil(d+g)/2\rceil$ for accepted failures and $|f|\ge\lceil(d-g+1)/2\rceil$ for
+rejections, for $g=0,\dots,6$. The first bound is attained for $g\le3$.
+
+\begin{lemma}[shifted Peierls bound; \lean{BadFamily.prob\_exists\_shiftedHalf\_le}]
+\label{lem:shift}
+Let $\mathcal C$ be a family of sets of locations of size at least $d$ with at most $A\mu^s$
+members of size $s$, let $w$ be local stochastic of rate $p\in[0,1]$, and let $2\mu\sqrt p<1$.
+For all $s,t\in\mathbb N$,
+\[
+  \sqrt p^{\,s}\,\Pr_w\bigl(\exists C\in\mathcal C:\ |C|+t\le2|C\cap\Phi|+s\bigr)\le\sqrt
+  p^{\,t}\,\frac{A(2\mu\sqrt p)^d}{1-2\mu\sqrt p}.
+\]
+\end{lemma}
+
+\begin{proof}
+With $k_C=\lceil(|C|+t-s)_+/2\rceil$ the event needs $k_C$ faults in some $C$. By the union
+bound its probability is at most $\sum_C\binom{|C|}{k_C}p^{k_C}$. Since $2k_C+s\ge|C|+t$ and
+$\sqrt p\le1$, we have $\sqrt p^{\,s}\binom{|C|}{k_C}p^{k_C}\le2^{|C|}\sqrt p^{\,|C|+t}$. Group
+by size and sum the geometric series (\lean{sum\_cluster\_le\_geom}).
+\end{proof}
+
+Connected sets of size $s$ meeting $\Lambda$ number at most $|\Lambda|(e\Delta)^{s-1}$
+(\lean{card\_anchoredClustersGE\_filter\_le}, from the rooted count of AGP Lemma~5 in the
+library). Hence:
+
+\begin{theorem}[gap-postselection threshold; \lean{Decoder.prob\_gapAccepted\_fail\_le},
+\lean{Decoder.prob\_not\_gapAccepts\_le}]\label{thm:gap}
+Let $d\ge1$, $\Delta\ge1$, let $w$ be local stochastic with rate $p\ge0$, and let
+$x=2e\Delta\sqrt p<1$. Put $B=\frac{|\Lambda|}{e\Delta}\frac{x^d}{1-x}$.
+\begin{enumerate}
+\item For every consistent decoder, $\Pr(\text{the output passes the gap test with margin $g$
+and is a logical failure})\le p^{g/2}B$.
+\item For a minimum-weight decoder, $p^{g/2}\Pr(\text{the gap test with margin $g$
+fails})\le p^{1/2}B$.
+\item Hence, if $p>0$ and $R:=p^{-(g-1)/2}B<1$,
+$\Pr(\text{failure}\mid\text{accept})\le p^{g/2}B/(1-R)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Items 1 and 2 follow from Lemmas~\ref{lem:acc}, \ref{lem:lowgap} and \ref{lem:shift}, with
+$(t,s)=(g,0)$ and $(1,g)$ respectively, $\mu=e\Delta$ and $A=|\Lambda|/(e\Delta)$. Item 3
+follows from $\Pr(\acc)\ge1-R$.
+\end{proof}
+
+\begin{corollary}[threshold with a gap proportional to the distance]
+Let $g=\lfloor\alpha d\rfloor$ with $0\le\alpha<1$ and consider a family of problems with fixed
+$\Delta$ and $|\Lambda|$ polynomial in $d$. If
+\[
+  p<p_\alpha:=(2e\Delta)^{-2/(1-\alpha)},
+\]
+then (using $\alpha d-1<g\le\alpha d$)
+\[
+  \Pr(\text{reject})\le R:=\frac{|\Lambda|\sqrt p}{e\Delta(1-x)}\,
+  \bigl(2e\Delta\,p^{(1-\alpha)/2}\bigr)^{d}\to0,\qquad
+  \Pr(\text{failure}\mid\text{accept})\le\frac{|\Lambda|}{e\Delta(1-x)(1-R)\sqrt p}
+  \bigl(2e\Delta\,p^{(1+\alpha)/2}\bigr)^d\to0 .
+\]
+The effective distance is $(1+\alpha)d$.
+\end{corollary}
+
+\paragraph{Constants.} For bit flips on the surface code with perfect measurements, $\Delta=6$
+and $p_0\approx9.4\times10^{-4}$, $p_{1/4}\approx9.2\times10^{-5}$, $p_{1/2}\approx8.8\times
+10^{-7}$. For phenomenological noise, $\Delta=10$ and $p_0\approx3.4\times10^{-4}$,
+$p_{1/4}\approx2.4\times10^{-5}$. These are Peierls constants: crude, like those of the
+library's plain threshold (\lean{Decoder.IsMinWeight.prob\_logicalFail\_le}), of which
+Theorem~\ref{thm:gap}.1 with $g=0$ and $\Lambda=$ all faults is a restatement. For a resource
+state whose observable has local support (a partial gap), $|\Lambda|$ is the size of that
+support, not of the whole circuit.
+
+\section{R4: Knill's question}\label{sec:knill}
+
+Fix a task (for instance a memory of one round, or a family of circuits) and a noise class
+$\mathcal N=(\mathcal N_p)_p$. A \emph{postselected scheme} is a family $\Pi_n$ with predicates
+$\acc_n,\bad_n$. Its conditional error is
+$\varepsilon_n(p)=\sup_{w\in\mathcal N_p}\Pr_w(\bad_n\mid\acc_n)$, with the convention that
+the error is $1$ when $\Pr_w(\acc_n)=0$. Define
+\[
+  p^*_{\rm post}(\mathcal N)=\sup\{p:\exists\Pi,\ \varepsilon_n(p)\to0\},\qquad
+  p^*_{\rm std}(\mathcal N)=\text{the same with }\acc_n\equiv\text{true},
+\]
+and $p^*_{\rm post,\,full}$ for schemes that reject on every nonzero syndrome. Trivially
+$p^*_{\rm std}\le p^*_{\rm post}$. Knill asks whether the inequality is strict.
+
+\begin{proposition}[full postselection has threshold $0$ under local stochastic noise]
+For the memory task of a code family with distance $\ge2$ and $n\to\infty$ qubits, under local
+stochastic noise, $p^*_{\rm post,\,full}=0$, while $p^*_{\rm std}>0$ for LDPC families whose distance
+grows fast enough that $n\,x^d\to0$, e.g.\ the toric code with $d=\sqrt{n/2}$, where
+$p^*_{\rm std}\ge(2e\Delta)^{-2}$ (the library's Peierls theorem,
+\lean{Decoder.IsMinWeight.prob\_logicalFail\_le}). So under local
+stochastic noise full postselection is strictly \emph{worse} than decoding.
+\end{proposition}
+
+\begin{proof}
+Every single error is detected ($|R|=n$), and a minimum-weight logical operator is an accepted
+bad path with $|B|=d\ge2$. Apply Corollary~\ref{cor:K} once $n\ge1/(p(1-p))$.
+\end{proof}
+
+For independent bit flips on the toric code the opposite holds: English, Williamson and
+Bartlett~\cite{EWB2024} find the full-postselection threshold $1/(2+\sqrt2)\approx29.3\%$
+(the 2D Ising critical point), against $\approx10.9\%$ for maximum-likelihood decoding. The
+answer to Knill's question therefore depends on the noise class. The next theorem shows why
+local stochastic noise cannot reward postselection with tiny acceptance.
+
+\begin{theorem}[safe postselection needs non-negligible acceptance;
+\lean{accept\_ge\_of\_safe}]\label{thm:accept}
+Let $0<p\le1$, let $B$ be an accepted bad fault path, and suppose
+$\Pr_w(\acc\wedge\bad)\le\varepsilon\Pr_w(\acc)$ for every local stochastic $w$ of rate $p$.
+Then every local stochastic law $w_2$ of rate $p/2$ satisfies
+\[
+  \Pr_{w_2}(\acc)\ \ge\ \frac{(1-\varepsilon)\,p^{|B|}}{2\varepsilon}.
+\]
+\end{theorem}
+
+\begin{proof}
+Apply the hypothesis to the law $w$ of Theorem~\ref{thm:amp}. Then
+$\lambda\Pr_w(\acc)\le(\lambda+a)\Pr_w(\acc\wedge\bad)\le(\lambda+a)\varepsilon\Pr_w(\acc)$
+and $\Pr_w(\acc)\ge\lambda>0$, so $\lambda\le(\lambda+a)\varepsilon$.
+\end{proof}
+
+In the concatenated postselected schemes of Knill and AGP the acceptance under independent
+noise decays like $\exp(-cN_kp)$, with $N_k$ growing faster than the size $2^k$ of the
+smallest accepted bad path. Theorem~\ref{thm:accept} rules them out for every $p>0$. Under
+local stochastic noise, any separation must come from protocols with acceptance at least about
+$p^{d}/\varepsilon$, such as gap postselection with $g<d$ (Theorem~\ref{thm:gap}).
+Theorem~\ref{thm:gap} does not separate: its acceptance threshold $p_\alpha$ is below the plain
+Peierls threshold $p_0$, and postselection buys effective distance, not threshold.
+\emph{Whether $p^*_{\rm post}(\mathcal{LS})>p^*_{\rm std}(\mathcal{LS})$ is open}: neither side
+is known exactly, and we found no argument that rules a separation in or out.
+
+\section{Relation to prior work}
+
+\begin{itemize}
+\item Aliferis, Gottesman, Preskill, quant-ph/0703264~\cite{AGP2007}: threshold
+$1.04\times10^{-3}$ for postselected computation under independent (and ``locally
+correlated'') noise. Section~4.1 gives the adversary with conditional failure
+$\varepsilon^2/(\varepsilon^2+(1-\varepsilon)^{L_0})>1/2$ for
+$L_0\ge(2/\varepsilon)\ln(1/\varepsilon)$. Section~3 says ``conspiring adversaries could boost
+substantially the probability''. This is the closest prior work to R1. We sharpen it to exact
+conditional failure $1$ at $L_0\approx1/\varepsilon$, prove the matching converse, and give the
+amplification and acceptance theorems.
+\item Knill, quant-ph/0410199~\cite{Knill2004}, Discussion: the question of R4.
+\item Reichardt, quant-ph/0608018~\cite{Reichardt2006}, Section~3.6: the threshold proof for
+postselected schemes ``may be constrained to probabilistic Pauli noise models''. Our R1 shows
+it must be, for global postselection.
+\item Ng and Preskill, arXiv:0810.4953~\cite{NgPreskill}: under local stochastic noise, the
+failure rate of a gadget conditioned on acceptance can be estimated by Bayes' rule when
+postselection is ``modest''. Theorem~\ref{thm:converse} is that estimate for many gadgets, and
+Theorem~\ref{thm:nogo} shows where it stops.
+\item FTQCLean, \lean{CorrelatedFactory}, \lean{CorrelatedFactoryReduction},
+\lean{KnillNestedFactory}, \lean{AncillaFactory}: bounded banks of ordered attempts and
+Knill's two-attempt nested factory under one local stochastic law, with failure counted
+unconditionally. R2 extends these to the full delivered fault pattern, uniformly in the number
+of attempts, and to nesting.
+\item Bomb\'in, Pant, Roberts, Seetharam, arXiv:2212.00813: the logical gap as a postselection
+rule (numerical). Staples, Fu, Thompson, arXiv:2603.08697~\cite{StaplesFuThompson}: partial
+gap (numerical). Macromux, arXiv:2603.04875~\cite{Macromux}: numerical fusion thresholds up to
+5.9\%. Chen et al., arXiv:2510.05222: logical error $p_f\to p_f^b$, $b\ge2$, under a
+large-deviation assumption, with numerics. English, Williamson, Bartlett,
+arXiv:2410.07598~\cite{EWB2024}: statistical-mechanics thresholds for postselected QEC under
+independent noise, including the full-postselection value $1/(2+\sqrt2)$. Alfaro,
+arXiv:2612.06668: finite-model identities and conditional-risk enclosures for postselected
+decoding under independent faults; it states that a bound uniform as $d\to\infty$ ``remains
+open''. arXiv:2611.35323: numerical comparison of the matching gap with optimal
+postselection. None of these gives a threshold theorem for gap postselection under local
+stochastic noise. We found none in a web search and in the Delphi index of 2026 arXiv. The
+combinatorial fact $|f|\ge\lceil(d+g)/2\rceil$ for accepted failures appears to be folklore
+of the cultivation and gap literature; we did not find it stated with a proof.
+\item Gottesman, arXiv:1310.2984 Theorem~3, and Zhou et al., arXiv:2406.17653, SI Theorem~10:
+the Peierls cluster-halving argument, which Lemmas~\ref{lem:acc}--\ref{lem:shift} shift by the
+gap.
+\end{itemize}
+
+\section{What is not proved}
+
+\begin{itemize}
+\item The remark after Theorem~\ref{thm:amp} (independent background with $K$ gadgets) is
+proved on paper only, under the stated modelling assumption that acceptance requires that no
+gadget contains exactly one fault.
+\item R2 treats retry slots whose attempts do not consume earlier data, as in factories and
+resource preparation. Knill's error-detecting teleportation of \emph{data}, whose rejection
+can be caused by faults upstream of the attempt, is not covered. The Lean structure uses the
+same number of attempts in every slot. A plain location is a slot whose check never rejects; it
+then needs fresh dummy locations, of rate $0$, for its unused attempts.
+\item R3 uses unit weights (minimum-weight decoding and the Hamming gap). Weighted decoders and
+log-likelihood gaps are not treated. The Peierls constants are crude, and no circuit-level
+degree $\Delta$ of a specific surface-code schedule was computed in Lean; the values quoted for
+$\Delta=6,10$ are computed by hand. Item~3 of Theorem~\ref{thm:gap} and the corollary are
+proved on paper from the two Lean bounds.
+\item R4: the Proposition combines Corollary~\ref{cor:K} (Lean) with the library's Peierls
+theorem; the statement about thresholds is not a single Lean theorem. The value $1/(2+\sqrt2)$
+is quoted from~\cite{EWB2024}, not reproved. Strict separation for local stochastic noise is
+open.
+\item No statement about coherent or non-Markovian noise is made.
+\end{itemize}
+
+\section{Lean formalization}
+
+All statements below are in three new modules, built with no \texttt{sorry}, no new axiom,
+and warnings treated as errors.
+
+\noindent\lean{FTQCLean/FT/Threshold/PostselectionLimits.lean}: \lean{pointMix},
+\lean{isLocalStochastic\_pointMix}, \lean{nogoLaw}, \lean{isLocalStochastic\_nogoLaw},
+\lean{globalPostselection\_nogo}, \lean{globalPostselection\_nogo\_of\_card},
+\lean{burstLaw}, \lean{isLocalStochastic\_burstLaw}, \lean{postselection\_amplification},
+\lean{accept\_ge\_of\_safe}, \lean{globalPostselection\_upper}.
+
+\noindent\lean{FTQCLean/FT/Threshold/PostselectionRetry.lean}:
+\lean{FaultRecordLaw.pairMass\_le\_prod}, \lean{FaultRecordLaw.pairMass\_le\_sum},
+\lean{RetrySlots}, \lean{delivers\_unique}, \lean{exists\_delivers},
+\lean{pairMass\_subset\_delivered\_le}, \lean{sum\_filter\_deliveredJoint},
+\lean{isLocalStochastic\_delivered}, \lean{deliveredLaw},
+\lean{budget\_powersetCard\_one\_le}, \lean{nested\_rate\_step}.
+
+\noindent\lean{FTQCLean/FT/Threshold/PostselectionGap.lean}: \lean{DistProblem.anchor},
+\lean{hammingNorm\_swap}, \lean{exists\_swap}, \lean{GapAccepts},
+\lean{GapAccepts.exists\_heavy\_of\_fail}, \lean{exists\_heavy\_of\_not\_gapAccepts},
+\lean{BadFamily.prob\_exists\_shiftedHalf\_le},
+\lean{SimpleGraph.card\_anchoredClustersGE\_filter\_le},
+\lean{Decoder.prob\_gapAccepted\_fail\_le}, \lean{Decoder.prob\_not\_gapAccepts\_le}.
+
+\begin{thebibliography}{99}
+\bibitem{AGP2007} P.~Aliferis, D.~Gottesman, J.~Preskill, \emph{Accuracy threshold for
+postselected quantum computation}, Quantum Inf. Comput. 8, 181 (2008), quant-ph/0703264.
+\bibitem{Knill2004} E.~Knill, \emph{Quantum computing with realistically noisy devices},
+quant-ph/0410199, Discussion.
+\bibitem{Knill2005} E.~Knill, \emph{Quantum computing with realistically noisy devices}, Nature
+434, 39 (2005).
+\bibitem{Reichardt2006} B.~W.~Reichardt, \emph{Postselection threshold against biased noise},
+quant-ph/0608018.
+\bibitem{NgPreskill} H.~K.~Ng, J.~Preskill, \emph{Fault-tolerant quantum computation versus
+Gaussian noise}, Phys. Rev. A 79, 032318 (2009), arXiv:0810.4953.
+\bibitem{EWB2024} L.~H.~English, D.~J.~Williamson, S.~D.~Bartlett, \emph{Thresholds for
+post-selected quantum error correction from statistical mechanics}, arXiv:2410.07598.
+\bibitem{StaplesFuThompson} J.~W.~Staples, W.~Fu, J.~D.~Thompson, \emph{Scalable postselection
+of quantum resources}, arXiv:2603.08697.
+\bibitem{Macromux} arXiv:2603.04875 (``Macromux''; fusion-based postselection thresholds,
+numerical).
+\bibitem{Gottesman} D.~Gottesman, \emph{Surviving as a Quantum Computer in a Classical World}
+(2026 draft), Definition 14.1 and Theorem 14.6.
+\end{thebibliography}
+
+\end{document}

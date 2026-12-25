@@ -1,0 +1,42 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\providecommand{\gapnote}[2]{\par\noindent\textbf{Verdict:} #1 (#2).\par}
+\title{The two-norm step in the dephasing storage bound of Ben-Or, Gottesman and Hassidim}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The statement}
+
+Ben-Or, Gottesman and Hassidim, \emph{Quantum refrigerator}, arXiv:1301.1995, Theorem~5.2
+(p.~6): with no fresh qubits and dephasing of probability $p$ on every qubit at every step, after
+$T=(\ln 2)n^3/(8p(1-p)\epsilon^2)$ steps the state is within $\epsilon$ in the Hilbert--Schmidt
+norm of a state that is separable with the reference, so half of an EPR pair cannot be stored for
+$O(n^3)$ steps (Theorem~1.1).
+
+\section{The gap}
+
+The proof bounds $\|\sigma-\rho\|_2\le\epsilon$ for the state of all $n$ qubits and the reference
+(eq.~(18)) and then concludes that the decoded state is within $\epsilon$ of a separable state.
+The Hilbert--Schmidt norm is not contractive under partial trace, so this step fails. For example
+$\Phi^+_{RQ}\otimes I/2^{n-1}$ is at Hilbert--Schmidt distance $(\sqrt3/2)\,2^{-(n-1)/2}$ from the
+separable state $I/4\otimes I/2^{n-1}$, and still decodes to the EPR pair without error. The
+argument therefore excludes storage only once $\epsilon\lesssim 2^{-n/2}$, that is after about
+$n^3 2^n/p$ steps.
+
+\section{The correction}
+
+\texttt{DephasingStorage.storage\_time\_bound} in \texttt{FT/Assumptions/DephasingStorage.lean}
+proves, for any unitary steps and any decoding channel, that a coherent information
+$I_c(R\rangle Q)\ge\kappa>0$ after $T$ steps forces $2pT\le n\log 2/\kappa-1$. This replaces
+$O(n^3)$ by $O(n/p)$ and needs no norm conversion. The argument goes by entropy production:
+each dephasing layer raises the entropy by at least $2p$ times the coherent information
+(\texttt{DephasingStorage.stateEntropy\_add\_coherentInfo\_le}). The write-up is
+\texttt{docs/new-results/bgh-dephasing.tex}.
+
+\end{document}

@@ -1,0 +1,805 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\Nt}{\mathcal{N}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+
+\title{Pauli twirling turns fault-path amplitudes into fault probabilities:\\
+squared rates for non-Markovian Hamiltonian noise,\\
+and what does and does not follow}
+\author{FTQCLean contributors}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Every rigorous threshold theorem for coherent or non-Markovian Hamiltonian noise (Terhal and
+Burkard; Aliferis, Gottesman and Preskill; Aharonov, Kitaev and Preskill; Ng and Preskill)
+bounds the norm of sums of fault-path operators, $\|\sum_{\Omega\supseteq S}W_\Omega\|\le
+\prod_{\ell\in S}\varepsilon_\ell$, and so requires an error \emph{amplitude} $\varepsilon$ to
+be below a threshold that, for stochastic noise, applies to an error \emph{probability}. These
+authors called the resulting square-root loss ``much too pessimistic'' and the problem of
+putting ``phase randomization'' on a rigorous footing an important open problem. We prove that
+if the computer applies ideal, uniformly random Pauli twirls at the boundaries of its time
+steps, then for any bath, with any memory and any initial bath state, the twirled run is
+exactly a classical mixture over Pauli fault paths, and its fault sets satisfy
+\[
+  \Prob(S\subseteq F)\;\le\;\prod_{\ell\in S}\varepsilon_\ell^{\,2}
+\]
+with constant~$1$, which is optimal. The twirled noise is thus adversarial local stochastic
+Pauli noise with the squared rates, and every stochastic threshold theorem applies to it. In
+the FTQCLean towers this raises the tolerated amplitude of the Steane Clifford tower from
+$1/10484640$ (coherent tower) to $1/572.4$, a factor of about $1.8\times10^4$. We also show: the
+result survives noise on the twirl gates that does not depend on the Pauli drawn, and fails
+already at linear order when it does; it carries over to biased noise and the phase-code
+protocol; for the power-law noise of Aharonov, Kitaev and Preskill it squares the threshold but
+does \emph{not} weaken the decay condition $z>D$ to $z>D/2$, by two explicit counterexamples;
+for Gaussian baths it turns the Ng--Preskill amplitude into the probability
+$\Gamma t_0$ they expected. The core statements are formalized in Lean~4.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}
+
+\subsection{The amplitude problem}
+
+For stochastic noise, a location is faulty with probability at most $p$, and the threshold
+theorem says $p<p_{\mathrm{th}}$ suffices. For noise given by a Hamiltonian coupling the
+computer to a bath, the analysis expands the joint evolution into fault paths,
+$U=\sum_{\Omega}W_\Omega$, where $\Omega$ is a set of faulty locations and $W_\Omega$ an
+operator on the computer and the bath, and proves the \emph{local bound}
+\begin{equation}\label{eq:locbound}
+  \Bigl\|\sum_{\Omega\supseteq S}W_\Omega\Bigr\|\le\prod_{\ell\in S}\varepsilon_\ell
+  \qquad\text{for every set }S\text{ of locations}
+\end{equation}
+(Terhal--Burkard~\cite{tb}; Aliferis--Gottesman--Preskill~\cite{agp}, eqs.~(59)--(61);
+Aharonov--Kitaev--Preskill~\cite{akp}; Ng--Preskill~\cite{np}; Gottesman~\cite{gottesman},
+Lemmas~15.6 and~15.7). Since operator norms of sums are bounded by the triangle inequality, the
+threshold condition is $\varepsilon<\varepsilon_{\mathrm{th}}$ with $\varepsilon$ the norm of a
+fault \emph{operator}. For a single rotation $e^{-i\theta X}$ this is $\varepsilon=|\sin\theta|$,
+whereas the probability that it flips the qubit is $\sin^2\theta$. In the words of
+AGP~\cite[Sec.~11.6]{agp}, ``expressed as a critical fault probability, the threshold for
+general local noise is in effect the square of the threshold for stochastic noise. This
+conclusion seems overly pessimistic''. Ng and Preskill~\cite[Sec.~II.C]{np}:
+``An important open problem for the theory of quantum fault tolerance is to put this
+phase-randomization hypothesis on a rigorous footing, and thereby to establish a much higher
+estimate of the accuracy threshold for local noise.''
+
+\subsection{What we prove}
+
+We do not prove that phases of fault paths are random by themselves. We prove that they can be
+\emph{made} random by the controller, at the cost of one layer of Pauli gates per time step,
+and that then the amplitude bound~\eqref{eq:locbound} becomes a probability bound with the
+square, for any bath:
+
+\begin{itemize}
+\item \textbf{Theorem~\ref{thm:main}} (rung R1): with ideal Pauli twirls at the step
+  boundaries, the run is a mixture over Pauli fault paths, and
+  $\Prob(S\subseteq F)\le\prod_{\ell\in S}\varepsilon_\ell^2$. The constant is $1$ and is optimal
+  (Example~\ref{ex:tight}). The bath may have arbitrary memory and the initial bath state is
+  arbitrary; the bound holds conditionally on every measurement history
+  (Theorem~\ref{thm:adaptive}).
+\item \textbf{Corollaries~\ref{cor:steane}--\ref{cor:agp}} (R2): plugged into the threshold
+  towers of the library, the tolerated amplitude is $\sqrt{p_{\mathrm{th}}}$:
+  $1/572.4$ for the Steane Clifford tower, $1/197.3$ for the AGP tower.
+\item \textbf{Proposition~\ref{prop:robust}} and \textbf{Theorem~\ref{thm:ce}} (R3): noise on
+  the twirl layers that does not depend on the Pauli drawn is absorbed, with amplitude
+  $\varepsilon+\delta+\varepsilon\delta$; noise that depends on it can undo the twirl exactly.
+\item \textbf{Corollary~\ref{cor:biased}} (R4): biased twirled noise in Gottesman's phase-code
+  protocol.
+\item \textbf{Section~\ref{sec:powerlaw}} (R5): for long-range noise the twirl squares the AKP
+  threshold, but two counterexamples show that the decay condition $z>D$ cannot be replaced by
+  $z>D/2$ by this route, even for commuting couplings.
+\item \textbf{Section~\ref{sec:gauss}} (R6): for Gaussian baths the twirled rate is the
+  Ng--Preskill quantity $\varepsilon_{\mathrm{NP}}^2$, linear in the bath correlation function.
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Rung & Statement & Outcome \\
+\midrule
+R1 & $\Prob(S\subseteq F)\le c\prod\varepsilon_\ell^2$, best $c$ & proved, $c=1$, optimal; Lean \\
+R2 & thresholds in the library towers & proved (conditional on Prop.~\ref{prop:mixture}); Lean \\
+R3 & noisy twirl gates & Pauli-independent: proved (paper); Pauli-dependent: refuted; Lean \\
+R4 & biased noise, phase code & proved (abstract tests); Lean \\
+R5 & power law: $z>D/2$ instead of $z>D$ & refuted (two counterexamples); squared AKP: proved \\
+R6 & Gaussian baths & conditional corollary; sharper forms open \\
+\bottomrule
+\end{tabular}
+\caption{The enhancement ladder.}
+\end{table}
+
+\section{Setting}\label{sec:setting}
+
+\subsection{Error bases and bath coefficients}
+
+Let the computer have Hilbert space $\C^n$ and the bath $\C^B$ (finite dimensional; all
+results are dimension-free, so they extend to separable baths by the usual limits, which we do
+not formalize).
+
+\begin{definition}[Hermitian error basis]
+A family $(\sigma_v)_{v\in V}$ of $n\times n$ matrices with $|V|=n^2$ is a \emph{Hermitian error
+basis} if each $\sigma_v$ is Hermitian and unitary, $\tr(\sigma_u\sigma_v)=n\,\delta_{uv}$, and
+there are signs $s(u,v)\in\{\pm1\}$ with $\sigma_u\sigma_v\sigma_u=s(u,v)\,\sigma_v$ and
+$\sum_{u}s(u,v)\,s(u,w)=n^2\delta_{vw}$.
+\end{definition}
+
+The Pauli operators on $q$ qubits ($n=2^q$, $V=\mathbb{F}_2^{2q}$,
+$s(u,v)=(-1)^{\langle u,v\rangle}$ with the symplectic form) are the example we use; the
+formalization (\lean{HermitianErrorBasis}, \lean{Pauli.hermBasis}) is for any such basis.
+
+Every operator $M$ on $\C^n$ is $M=\sum_v c_v(M)\sigma_v$ with $c_v(M)=n^{-1}\tr(\sigma_vM)$, and
+\begin{equation}\label{eq:pars0}
+  \sum_v|c_v(M)|^2=n^{-1}\|M\|_{\mathrm{HS}}^2 .
+\end{equation}
+
+\begin{definition}[bath coefficients]
+For an operator $E$ on $\C^n\otimes\C^B$ the \emph{bath coefficients} are the operators
+$A_v(E)=n^{-1}\tr_{\mathrm{sys}}\bigl((\sigma_v\otimes\one)E\bigr)$ on $\C^B$; equivalently
+$E=\sum_v\sigma_v\otimes A_v(E)$, and this decomposition is unique.
+\end{definition}
+
+\subsection{Twirled circuits}
+
+A noisy circuit runs in $D$ time steps. Step $j$ applies an ideal Clifford unitary $G_j$ (a
+layer of gates, possibly the identity) and a joint unitary noise, so that the physical step is
+\[
+  U_j=(G_j\otimes\one)\,E_j ,
+\]
+where $E_j$ is the \emph{step error operator}, a unitary (or contraction) on
+$\C^n\otimes\C^B$. It may contain the bath Hamiltonian, so the bath has arbitrary memory
+between steps; $E_j$ may depend on $j$ and, in Section~\ref{sec:adaptive}, on the earlier
+measurement outcomes. Ideal measurements and preparations are discussed in
+Section~\ref{sec:prepmeas}.
+
+The \emph{twirled} circuit draws $u_0,\dots,u_{D-1}\in V$ independently and uniformly, applies
+$\sigma_{u_j}$ before step $j$ and $G_j\sigma_{u_j}G_j^\dagger$ after it. Since $G_j$ is a
+Clifford, $G_j\sigma_{u_j}G_j^\dagger$ is a Pauli operator up to a phase, so in practice it is
+merged with $\sigma_{u_{j+1}}$ into a single layer of single-qubit Paulis, and the twirl costs
+one layer per step. Ideally the twirls cancel:
+$(G_j\sigma_uG_j^\dagger)(G_j)(\sigma_u)=G_j$. With noise, the realized step is
+\[
+  (G_j\sigma_{u}G_j^\dagger\otimes\one)(G_j\otimes\one)E_j(\sigma_{u}\otimes\one)
+  =(G_j\otimes\one)\,(\sigma_u\otimes\one)E_j(\sigma_u\otimes\one).
+\]
+The twirl gates are \emph{ideal} in this section: they are applied without error and the noise
+$E_j$ does not depend on $u$. Section~\ref{sec:r3} relaxes this.
+
+\subsection{Locations and fault-path expansions}
+
+A step has a finite set of \emph{locations} $\kappa$ (gates, rests), each with a set
+$T_\kappa\subseteq V$ of \emph{test} Paulis; for a location acting on the qubits $Q_\kappa$ we
+take $T_\kappa$ to be the Paulis supported on $Q_\kappa$. A Pauli $\sigma_v$ is \emph{faulty at
+$\kappa$} if $s(u,v)\ne1$ for some $u\in T_\kappa$; for the Paulis supported on $Q_\kappa$ this
+says that $\sigma_v$ is not the identity on $Q_\kappa$. (The formalization uses arbitrary test
+sets; Section~\ref{sec:biased} uses this.)
+
+\begin{definition}[local expansion]\label{def:local}
+A \emph{fault-path expansion} of $E_j$ is a decomposition $E_j=\sum_{\Omega}W_{j,\Omega}$ over
+sets $\Omega$ of locations. It is \emph{local} if $W_{j,\Omega}$ \emph{acts trivially} at every
+$\kappa\notin\Omega$: it commutes with $\sigma_u\otimes\one$ for all $u\in T_\kappa$. It is
+\emph{locally bounded with amplitudes $\varepsilon$} if~\eqref{eq:locbound} holds for every set
+$S$ of locations of the step (for $S=\emptyset$ this says $\|E_j\|\le1$).
+\end{definition}
+
+In the Hamiltonian models of~\cite{tb,agp,akp,np,gottesman}, $W_\Omega$ is the
+inclusion--exclusion sum of the evolutions in which the perturbation is switched off at the
+locations outside subsets of $\Omega$. ``Acting trivially'' expresses that such an operator acts
+at $\kappa\notin\Omega$ only through the ideal gate, which is part of $G_j$ and not of $E_j$; the
+library's Hamiltonian expansions (\lean{NonMarkovianLimit.limitW},
+\lean{PowerLawThreshold.coverWeight}) are of this form, but we have not formalized the
+identification of their commutation with test Paulis, and it is a hypothesis of our theorems
+(Section~\ref{sec:notproved}). The simplest instance is a single location with
+$E=\one\otimes A_0+\sum_{v\ne0}\sigma_v\otimes A_v$ and $W_\emptyset=\one\otimes A_0$,
+$W_{\{\kappa\}}=E-W_\emptyset$; then $\varepsilon$ is exactly AGP's noise strength
+$\eta=\|X\otimes A_1+Y\otimes A_2+Z\otimes A_3\|$ of~\cite[eq.~(61)]{agp}.
+
+\section{One twirled step}
+
+\begin{lemma}[twirl]\label{lem:twirl}
+For operators $E$, $X$ on $\C^n\otimes\C^B$, with $A_v=A_v(E)$,
+\[
+  \frac1{n^2}\sum_{u\in V}(\sigma_u\otimes\one)E(\sigma_u\otimes\one)\,X\,
+  \bigl[(\sigma_u\otimes\one)E(\sigma_u\otimes\one)\bigr]^\dagger
+  =\sum_{v\in V}(\sigma_v\otimes A_v)\,X\,(\sigma_v\otimes A_v)^\dagger .
+\]
+\end{lemma}
+
+\begin{proof}
+$(\sigma_u\otimes\one)(\sigma_v\otimes A_v)(\sigma_u\otimes\one)=s(u,v)\,\sigma_v\otimes A_v$,
+so the left side is
+$n^{-2}\sum_{v,w}\bigl(\sum_us(u,v)s(u,w)\bigr)(\sigma_v\otimes A_v)X(\sigma_w\otimes
+A_w)^\dagger$, and $\sum_us(u,v)s(u,w)=n^2\delta_{vw}$.
+\end{proof}
+
+So after the average, the step applies the Pauli $\sigma_v$ together with the bath ``Kraus''
+operator $A_v$, and different Paulis do not interfere. This is the single-step statement of
+randomized compiling for non-Markovian noise, Winick et al.~\cite[Thm.~3]{winick}.
+
+\begin{lemma}[Parseval]\label{lem:parseval}
+For every operator $E$ on $\C^n\otimes\C^B$ and $\varphi\in\C^B$,
+\[
+  \sum_v\|A_v(E)\varphi\|^2=\frac1n\sum_{y=1}^n\|E(|y\rangle\otimes\varphi)\|^2
+  \le\|E\|^2\|\varphi\|^2,
+\]
+with equality $\sum_v\|A_v(E)\varphi\|^2=\|\varphi\|^2$ if $E^\dagger E=\one$.
+\end{lemma}
+
+\begin{proof}
+For a bath basis vector $b$, $(A_v\varphi)(b)=c_v(M_b)$ with the $n\times n$ matrix
+$M_b(x,y)=\sum_{b'}E_{(x,b),(y,b')}\varphi(b')$. By~\eqref{eq:pars0},
+$\sum_v\sum_b|c_v(M_b)|^2=n^{-1}\sum_b\sum_{x,y}|M_b(x,y)|^2
+=n^{-1}\sum_y\|E(|y\rangle\otimes\varphi)\|^2$, and each of the $n$ terms is at most
+$\|E\|^2\|\varphi\|^2$, with equality if $E$ is an isometry.
+\end{proof}
+
+\begin{lemma}\label{lem:kill}
+If $W$ commutes with $\sigma_u\otimes\one$ and $s(u,v)\ne1$, then $A_v(W)=0$.
+\end{lemma}
+
+\begin{proof}
+$A_v\bigl((\sigma_u\otimes\one)W(\sigma_u\otimes\one)\bigr)=s(u,v)A_v(W)$ by uniqueness of
+the decomposition, and the left side is $A_v(W)$ since $\sigma_u^2=\one$.
+\end{proof}
+
+\begin{proposition}[the step bound]\label{prop:step}
+Let $E=\sum_\Omega W_\Omega$ be a local fault-path expansion, $S$ a set of locations, and
+$\Nt_S$ the set of $v$ faulty at every $\kappa\in S$. Then for every $\varphi\in\C^B$
+\[
+  \sum_{v\in\Nt_S}\|A_v(E)\varphi\|^2\le\Bigl\|\sum_{\Omega\supseteq S}W_\Omega\Bigr\|^2
+  \|\varphi\|^2\le\prod_{\kappa\in S}\varepsilon_\kappa^2\,\|\varphi\|^2 ,
+\]
+the last inequality if the expansion is locally bounded with amplitudes $\varepsilon$.
+\end{proposition}
+
+\begin{proof}
+Let $v\in\Nt_S$ and $\Omega\not\supseteq S$. Pick $\kappa\in S\setminus\Omega$ and $u\in
+T_\kappa$ with $s(u,v)\ne1$. Since the expansion is local, $W_\Omega$ commutes with
+$\sigma_u\otimes\one$, so $A_v(W_\Omega)=0$ by Lemma~\ref{lem:kill}. By linearity
+$A_v(E)=A_v(W^{\supseteq S})$ with $W^{\supseteq S}=\sum_{\Omega\supseteq S}W_\Omega$. Then
+$\sum_{v\in\Nt_S}\|A_v(E)\varphi\|^2\le\sum_v\|A_v(W^{\supseteq S})\varphi\|^2\le
+\|W^{\supseteq S}\|^2\|\varphi\|^2$ by Lemma~\ref{lem:parseval}.
+\end{proof}
+
+The point is that the bound uses the norm of the sum over $\Omega\supseteq S$ only
+\emph{once}, squared; the cancellations among fault paths that the untwirled analysis must
+bound by the triangle inequality are handled exactly by Parseval.
+
+\section{The twirled run}
+
+\subsection{The Pauli-path mixture}
+
+For a path $\sigma=(\sigma_0,\dots,\sigma_{D-1})\in V^D$ write
+$A_\sigma=A_{D-1,\sigma_{D-1}}\cdots A_{0,\sigma_0}$ with $A_{j,v}=A_v(E_j)$, and
+$P_\sigma=G_{D-1}\sigma_{D-1}\cdots G_0\sigma_0$ (the ideal circuit with the Pauli faults
+$\sigma_j$ inserted before the gates of step $j$).
+
+\begin{proposition}[mixture]\label{prop:mixture}
+Let $\rho$ be any state of the computer and the bath. The average over the twirls of the final
+joint state of the twirled circuit is
+\[
+  \sum_{\sigma\in V^D}(P_\sigma\otimes A_\sigma)\,\rho\,(P_\sigma\otimes A_\sigma)^\dagger .
+\]
+If $\rho=|s\rangle\langle s|\otimes\rho_B$, the final state of the computer is
+$\sum_\sigma w(\sigma)\,P_\sigma|s\rangle\langle s|P_\sigma^\dagger$ with the path weights
+$w(\sigma)=\tr(A_\sigma\rho_BA_\sigma^\dagger)$, which sum to $1$ if every $E_j$ is unitary.
+\end{proposition}
+
+\begin{proof}
+Induction on $D$. The twirl $u_{D-1}$ is independent of the earlier ones and $E_{D-1}$ does not
+depend on any of them, so averaging over $u_{D-1}$ first, with $X$ the (already averaged) state
+after $D-1$ steps, Lemma~\ref{lem:twirl} gives
+$\sum_v(G_{D-1}\sigma_v\otimes A_{D-1,v})X(G_{D-1}\sigma_v\otimes A_{D-1,v})^\dagger$; the
+average is linear in $X$. For a product initial state,
+$(P_\sigma\otimes A_\sigma)(|s\rangle\otimes\psi)=P_\sigma|s\rangle\otimes A_\sigma\psi$, and
+$P_\sigma|s\rangle$ is a unit vector. The weights sum to $1$ by the equality case of
+Lemma~\ref{lem:parseval} applied step by step.
+\end{proof}
+
+So the outcome distribution of the twirled circuit is the mixture, with weights $w$, of the
+outcome distributions of the circuit with Pauli faults: a classically correlated Pauli fault
+process, whose correlations (through the bath) are arbitrary. The formalization contains the
+single step (\lean{sum\_twirl\_sandwich}) and the path weights; the composition of
+Proposition~\ref{prop:mixture} is proved here only.
+
+\subsection{The main theorem}
+
+For a location $\kappa$ let $j(\kappa)$ be its step. The \emph{fault set} of a path $\sigma$
+is $F(\sigma)=\{\kappa:\sigma_{j(\kappa)}\text{ is faulty at }\kappa\}$.
+
+\begin{theorem}[squared rates]\label{thm:main}
+Let every step error operator $E_j$ have a local fault-path expansion that is locally bounded
+with amplitudes $\varepsilon$ (Definition~\ref{def:local}), and let $\psi\in\C^B$. Then for
+every set $S$ of locations
+\[
+  \sum_{\sigma:\,S\subseteq F(\sigma)}\|A_\sigma\psi\|^2\;\le\;\prod_{\kappa\in S}
+  \varepsilon_\kappa^2\;\|\psi\|^2 .
+\]
+Consequently, if the $E_j$ are unitary and $\|\psi\|=1$ (or $\rho_B$ is any bath state, by
+convexity), the law of the fault set $F$ under the path weights is local stochastic with
+rates $\varepsilon_\kappa^2$: $\Prob(S\subseteq F)\le\prod_{\kappa\in S}\varepsilon_\kappa^2$.
+Together with Proposition~\ref{prop:mixture}, the twirled circuit is a mixture of Pauli-faulty
+circuits under adversarial local stochastic noise of rates $\varepsilon_\kappa^2$.
+\end{theorem}
+
+\begin{proof}
+Let $S_j=\{\kappa\in S:j(\kappa)=j\}$ and $\Nt_j=\Nt_{S_j}$ the Paulis faulty at all of $S_j$
+($\Nt_j=V$ if $S_j=\emptyset$). The set of paths with $S\subseteq F(\sigma)$ is
+$\Nt_0\times\cdots\times\Nt_{D-1}$. We show by induction on $D$ that
+$\sum_{\sigma\in\prod_j\Nt_j}\|A_\sigma\varphi\|^2\le\prod_jc_j\,\|\varphi\|^2$ with
+$c_j=\prod_{\kappa\in S_j}\varepsilon_\kappa^2$, for every $\varphi$. Splitting off the first
+step,
+\[
+  \sum_{\sigma_0\in\Nt_0}\ \sum_{\sigma'\in\prod_{j\ge1}\Nt_j}\|A_{\sigma'}(A_{0,\sigma_0}\varphi)\|^2
+  \le\prod_{j\ge1}c_j\sum_{\sigma_0\in\Nt_0}\|A_{0,\sigma_0}\varphi\|^2
+  \le\prod_{j}c_j\,\|\varphi\|^2
+\]
+by the induction hypothesis applied to $A_{0,\sigma_0}\varphi$ and Proposition~\ref{prop:step}
+(for $S_0=\emptyset$, Lemma~\ref{lem:parseval} and $\|E_0\|\le1$). A mixed bath state is a
+convex combination of pure ones.
+\end{proof}
+
+\begin{example}[the constant $1$ is optimal]\label{ex:tight}
+One qubit, one step, no bath, $E=e^{-i\theta X}=\cos\theta\,\one-i\sin\theta\,X$, one location
+with $T=\{Z\}$. The expansion $W_\emptyset=\cos\theta\,\one$, $W_{\{\kappa\}}=-i\sin\theta\,X$
+is local and locally bounded with $\varepsilon=|\sin\theta|$, and the twirled fault
+probability is exactly $\sin^2\theta=\varepsilon^2$. No bound $c\,\varepsilon^2$ with $c<1$
+holds, and the bound of Theorem~\ref{thm:main} is attained.
+\end{example}
+
+\begin{remark}[what the bath can and cannot do]
+The bath may be adversarial in the sense of the theorem: the $E_j$ are arbitrary subject to
+the local bounds, the bath state is arbitrary, and correlations between faults in different
+steps and places are arbitrary. What the bath cannot do is see the twirl: $E_j$ does not depend
+on $u_j$. Section~\ref{sec:r3} shows that this hypothesis cannot be dropped.
+\end{remark}
+
+\begin{remark}[numerical check]
+For two qubits, a three-level bath, three steps with random joint unitaries close to the
+identity, random Cliffords between the steps and an entangled initial state, the brute-force
+twirl average agrees with Proposition~\ref{prop:mixture} to $2\times10^{-16}$, and over $30$
+random instances and all $63$ nonempty fault sets the ratio
+$\Prob(S\subseteq F)/\prod\varepsilon^2$ was at most $0.41$ (scripts \lean{check\_twirl.py},
+\lean{check\_r1.py}, not part of the library).
+\end{remark}
+
+\subsection{Adaptive circuits}\label{sec:adaptive}
+
+Fault-tolerant circuits measure qubits in the middle and choose later gates (Pauli-frame
+corrections, gadget branches) from the outcomes. Let each measurement be an ideal destructive
+Pauli measurement, preceded by a noisy step, and let the step error operators
+$E_j=E_j^{(m_{<j})}$ and Cliffords $G_j^{(m_{<j})}$ depend on the earlier (frame-corrected)
+outcomes $m_{<j}$, each $E_j^{(m)}$ having a local expansion with the same amplitudes.
+
+\begin{theorem}[adaptive]\label{thm:adaptive}
+For such a circuit with ideal twirls, the joint law of the Pauli path and the outcomes
+satisfies, for every set $S$ of locations, $\Prob(S\subseteq F)\le\prod_{\kappa\in S}
+\varepsilon_\kappa^2$, and the same bound holds conditionally on the outcomes of any initial
+segment of the measurements, uniformly in them.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+The twirl Paulis flip measurement outcomes in a way the controller knows; it corrects the
+outcomes (Pauli frame), so the corrected outcomes are those of the Pauli-path circuit and do
+not depend on $u$. Given the path $\sigma_{<j}$ and outcomes $m_{<j}$, the joint state is
+$P\,|s\rangle\otimes A\psi$ with system and bath unentangled (each step acts as
+$P_v\otimes A_v$ and measurements act on the system), so the outcome probabilities depend on the
+system part only, and the next Pauli $\sigma_j$ has conditional probability
+$\|A_{j,\sigma_j}^{(m_{<j})}\varphi\|^2/\|\varphi\|^2$ with $\varphi$ the current bath vector.
+The induction of Theorem~\ref{thm:main} runs backwards through the steps: summing the
+outcome probabilities of a measurement gives $1$, and summing over $\sigma_j\in\Nt_j$ gives at
+most $c_j\|\varphi\|^2$ by Proposition~\ref{prop:step}, whatever $m_{<j}$ is.
+\end{proof}
+
+This is the form the library's towers use: the fault process may be chosen adaptively by an
+adversary (\lean{AdvNoise}), as long as the superset bound holds.
+
+\subsection{Preparations, measurements, idle bath}\label{sec:prepmeas}
+
+A noisy preparation is modelled as an ideal reset followed by a noisy idle step, and a noisy
+measurement as a noisy idle step followed by an ideal measurement; these are the conventions of
+the library's Pauli-fault towers. A reset decouples the qubit from everything else, so initial
+system--bath correlations are irrelevant once every qubit is prepared. The bath may evolve
+arbitrarily between steps; its evolution is part of the $E_j$. Since twirls are applied to
+every qubit at every step, idle qubits are twirled too.
+
+\section{Thresholds (R2)}\label{sec:r2}
+
+Theorem~\ref{thm:main} produces adversarial local stochastic Pauli noise of rate
+$\varepsilon^2$; the library's threshold theorems for such noise then apply verbatim. In Lean,
+\lean{TwirledHamiltonian.advNoise} packages the path weights as an \lean{AdvNoise}, and
+\lean{TwirledHamiltonianThreshold} proves:
+
+\begin{corollary}[Steane Clifford tower]\label{cor:steane}
+Let $C$ be a Clifford circuit (preparations, CNOT, $H$, $S$, $S^\dagger$, waits, $Z$ and $X$
+measurements) with $T$ locations, as in \lean{STower.towerS\_born\_statDist\_le}
+(Gottesman~\cite{gottesman}, Theorem~14.7, $p_{\mathrm{th}}=1/327645$). Run level $l$ of its
+tower with twirled steps as in Theorem~\ref{thm:main}, amplitudes $|\varepsilon_\kappa|\le\eta
+\le1/573$, and attach to every path $\sigma$ a Pauli fault $F_\sigma$ of the circuit
+supported in $F(\sigma)$. Then the mixture $\sum_\sigma w(\sigma)\,\mathrm{Born}(F_\sigma)$ is
+within $T\,p_{\mathrm{th}}(\eta^2/p_{\mathrm{th}})^{2^l}$ of the ideal outcome distribution in
+statistical distance. (Lean: \lean{steane\_statDist\_le\_of\_amp}; for $\varepsilon^2\le p\le
+p_{\mathrm{th}}$: \lean{steane\_statDist\_le}.)
+\end{corollary}
+
+\begin{corollary}[AGP tower]\label{cor:agp}
+For a CSS circuit with destructive measurements and the tower of Aliferis, Gottesman and
+Preskill (\lean{AGP.statDist\_le}, \cite[Thm.~3]{agp} with $1/38923$), amplitudes
+$|\varepsilon_\kappa|\le\eta\le1/198$ give the bound $T(38923\,\eta^2)^{2^k}/38923$. (Lean:
+\lean{agp\_statDist\_le\_of\_amp}.)
+\end{corollary}
+
+The proofs are one line: the hypothesis that $F_\sigma$ is supported in $F(\sigma)$ makes $\sigma\mapsto F_\sigma$ a realization of the noisy circuit
+confined to the fault path $F(\sigma)$, and Theorem~\ref{thm:main} is the superset bound. The
+identification of the twirled run's outcome distribution with the mixture is
+Proposition~\ref{prop:mixture}, which is not formalized.
+
+\paragraph{Comparison.} Amplitude thresholds for the same Steane tower, all with the
+location count $A=810$ of its extended rectangles:
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Analysis & tolerated amplitude & source \\
+\midrule
+coherent Clifford tower & $1/10484640\approx9.5\times10^{-8}$ &
+  \lean{CoherentCliffordFrames} (with \lean{GramDecodes}) \\
+non-Markovian level map, $t=1$ & $\approx3.4\times10^{-8}$ & our evaluation of
+  \lean{NonMarkovianLevelReduction} \\
+twirled (this note) & $1/572.4\approx1.75\times10^{-3}$ & Corollary~\ref{cor:steane} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The coherent tower's constant is $10484640=32\cdot\binom{810}{2}$. The second line is the fixed
+point of the level map $q\mapsto\binom{A}{2}(2eq)^2\rho(1+2\rho)$, $\rho=(1+2q)^A$, of
+\lean{NonMarkovianLevelReduction} with $A=810$; it is our arithmetic, not a library theorem.
+The twirled amplitude threshold is larger by a factor $\approx1.83\times10^4$ than the coherent
+one (Lean: \lean{amp\_threshold\_gain}, $18000\cdot(1/10484640)<1/573$) and $\approx5\times10^4$
+than the non-Markovian level map. For AGP's own non-Markovian theorem~\cite[Thm.~6]{agp} no
+number was computed (``we have not performed this calculation''); twirled, the AGP tower
+tolerates $\eta<1/197.3$.
+
+\section{Noisy twirl gates (R3)}\label{sec:r3}
+
+\subsection{Noise independent of the Pauli is absorbed}
+
+Merge the closing twirl of step $j$ and the opening twirl of step $j+1$ into one layer
+$L=\sigma_{u_{j+1}}G_j\sigma_{u_j}G_j^\dagger$ (a Pauli layer up to phase), implemented as
+$V_j\,L$ with a joint operator $V_j$ on computer and bath that does not depend on $u_j,u_{j+1}$
+(it may depend on time and on the bath, with memory).
+
+\begin{proposition}\label{prop:robust}
+Then the twirled run is the twirled run of Section~\ref{sec:setting} with the step error
+operators $E'_{j+1}=E_{j+1}V_j$. If $E_{j+1}$ and $V_j$ have local expansions, indexed by the
+locations of step $j+1$ and locally bounded with amplitudes $\varepsilon$ and $\delta$
+(so in particular $\|E_{j+1}\|,\|V_j\|\le1$), then $E'_{j+1}$ has a local expansion with amplitudes
+$\varepsilon+\delta+\varepsilon\delta$, and Theorem~\ref{thm:main} holds with the rates
+$(\varepsilon_\kappa+\delta_\kappa+\varepsilon_\kappa\delta_\kappa)^2$.
+\end{proposition}
+
+\begin{proof}
+In time order step $j+1$ reads $(G_{j+1}\sigma_{u_{j+1}}G_{j+1}^\dagger)(G_{j+1}E_{j+1})
+(V_j\sigma_{u_{j+1}})\cdots$, so $V_j$ lies inside the twirl sandwich of step $j+1$ and the
+twirled operator is $E_{j+1}V_j$. Expand $E_{j+1}V_j=\sum_{\Omega}W''_\Omega$ with
+$W''_\Omega=\sum_{\Omega_1\cup\Omega_2=\Omega}W_{\Omega_1}V_{\Omega_2}$. Each term commutes
+with the tests at $\kappa\notin\Omega$, so the expansion is local. For a set $S$, writing the
+indicator of $\Omega_1\cup\Omega_2\supseteq S$ as
+$\sum_{S_1\sqcup S_2=S}[S_1\subseteq\Omega_1][S_2\cap\Omega_1=\emptyset][S_2\subseteq\Omega_2]$,
+\[
+  \sum_{\Omega\supseteq S}W''_\Omega=\sum_{S_1\sqcup S_2=S}
+  \Bigl(\sum_{\Omega_1\supseteq S_1,\ \Omega_1\cap S_2=\emptyset}W_{\Omega_1}\Bigr)
+  \Bigl(\sum_{\Omega_2\supseteq S_2}V_{\Omega_2}\Bigr),
+\]
+and by inclusion--exclusion over $S_2$ the first factor has norm at most
+$\sum_{R\subseteq S_2}\prod_{S_1\cup R}\varepsilon=\prod_{S_1}\varepsilon\prod_{S_2}
+(1+\varepsilon)$. Summing, the norm is at most $\prod_{\kappa\in S}(\varepsilon_\kappa+
+(1+\varepsilon_\kappa)\delta_\kappa)$.
+\end{proof}
+
+The noise of the last twirl layer lies outside every sandwich and is not twirled, as in
+Winick et al.~\cite[Thm.~3]{winick} (``except the last''); it is one layer of untwirled
+noise, of amplitude $\delta$, at the end of the circuit (before the final measurements, where
+it is absorbed into the measurement step if measurements are preceded by a twirled idle step).
+
+\subsection{Noise depending on the Pauli undoes the twirl}
+
+\begin{theorem}[counterexample]\label{thm:ce}
+One qubit, steps with error $R(\theta)=e^{-i\theta X}$, twirl $\sigma_u\in\{\one,X,Y,Z\}$, and
+signs $s_u=1$ for $\one,X$ and $s_u=-1$ for $Y,Z$. Then $\sigma_uR(\theta)\sigma_u=R(s_u\theta)$,
+and if the closing gate is implemented as $R((1-s_u)\theta)\,\sigma_u$ (an error of norm at
+most $2|\sin\theta|$ that depends on $u$), the net step is
+$R((1-s_u)\theta)\sigma_uR(\theta)\sigma_u=R(\theta)$ for every $u$. After $N$ steps the run is
+$R(N\theta)$ whatever the twirls, and the qubit prepared in $|0\rangle$ is flipped with
+probability $\sin^2(N\theta)$. For $N\theta=\pi/2$ this is $1$, so every local stochastic
+description of the $2N$ locations (steps and closing gates) with a uniform rate $p$ needs
+$2Np\ge1$, i.e.\ $p\ge\theta/\pi$: linear in the size $\theta$ of the error, not quadratic.
+\end{theorem}
+
+\begin{proof}
+The matrix identities are checked directly
+(\lean{TwirledHamiltonianCounterexample}: \lean{conj\_rotX}, \lean{net\_step},
+\lean{rotX\_pow}, \lean{flip\_prob}). A fault-free run outputs $|0\rangle$; the union bound
+gives $\Prob(\text{some fault})\le2Np$.
+\end{proof}
+
+This is the mechanism by which gate-dependent errors defeat randomized compiling (Winick et
+al.~\cite[Sec.~C]{winick}); here it is an exact identity.
+
+\section{Biased noise (R4)}\label{sec:biased}
+
+Gottesman's phase-code protocol~\cite[Sec.~15.7.2]{gottesman}, formalized in
+\lean{PhaseCodeThreshold}, needs local stochastic noise with two kinds of faults: a phase fault
+at $\ell$ (location \lean{inl}~$\ell$, rate $p_Z$) and any other fault (\lean{inr}~$\ell$, rate
+$p_X$). Theorem~\ref{thm:main} handles them with generalized locations and test sets: for
+\lean{inl}~$\ell$ the $X$-type Paulis on the qubits of $\ell$ (which detect a $Z$ or $Y$
+component) and for \lean{inr}~$\ell$ the $Z$-type Paulis (which detect an $X$ or $Y$
+component).
+
+\begin{corollary}\label{cor:biased}
+If the twirled steps have a local expansion over these generalized locations with amplitudes
+$a_Z$ at the phase locations and $a_X$ at the others, an extended rectangle with $A$ locations
+that tolerates $t$ phase faults is bad with probability at most
+$\binom{A}{t+1}a_Z^{2(t+1)}+A\,a_X^2$, and if $(a_Z^2,a_X^2)$ lies in the derived threshold
+region \lean{InDerivedRegion} for an outer threshold $p_T$, every extended rectangle of the
+protocol is bad with probability below $p_T$. (Lean: \lean{phaseCode\_sum\_isBad\_le},
+\lean{phaseCode\_sum\_isBad\_lt\_of\_inDerivedRegion}.)
+\end{corollary}
+
+For a Hamiltonian $H=H_Z+H_\perp$ whose $Z$-type couplings $H_Z$ have strength $\eta_Z$ and
+other couplings $\eta_\perp$, one expects $a_X=\eta_\perp$ and $a_Z=\eta_Z+\eta_\perp$ (a $Y$
+fault is of both kinds), provided the interaction picture preserves the $Z$-type couplings
+(bias-preserving gates). We have not formalized this expansion. Twirling all Paulis does not
+destroy the bias: twirling preserves the Pauli probabilities $\sum_v\|A_v\varphi\|^2$ of each
+type.
+
+\section{Power-law noise (R5)}\label{sec:powerlaw}
+
+Aharonov, Kitaev and Preskill~\cite{akp} consider Hamiltonians whose terms $H_{ij}$ act on pairs
+of qubits and the bath with $\|H_{ij}\|\le\delta/|i-j|^z$, and need
+$\sum_j\|H_{ij}\|t_0<\eta_0$, which converges in $D$ dimensions iff $z>D$. They note that a
+single insertion of $H_{ij}$ makes two locations faulty, so their per-location amplitude is
+$\varepsilon=\sqrt{C\sum_j\|H_{ij}\|t_0}$ (Ng--Preskill~\cite[eq.~(13)]{np};
+\lean{PowerLawThreshold.akp\_isLocallyBounded}, rate $\sqrt{\mathtt{akpRate}}$).
+
+\paragraph{What twirling gives.} If the AKP expansion is local in the sense of
+Definition~\ref{def:local} at the twirled steps, Theorem~\ref{thm:main} gives local stochastic
+noise with the rate $\varepsilon^2=C\sum_j\|H_{ij}\|t_0$, a probability linear in the row
+sum. The threshold condition becomes $C\sum_j\|H_{ij}\|t_0<p_{\mathrm{th}}$ instead of
+$<\varepsilon_{\mathrm{th}}^2$; with AKP's numbers ($\varepsilon_0\approx10^{-5}$,
+$\eta_0\approx10^{-10}$) this is a gain of about $10^5$ in the tolerated coupling. The decay
+condition is still $z>D$.
+
+\paragraph{The question.} Can twirling replace the row sum by the row sum of squares,
+$\sum_j\|H_{ij}\|^2t_0^2$, finite iff $z>D/2$? For independent pair firings with
+probabilities $q_{ij}=\theta_{ij}^2$, the local stochastic rate
+$r_i=\sqrt{\sum_jq_{ij}}$ suffices (Gottesman's pair model~\cite[p.~305]{gottesman}), so this
+would hold if the twirled pair events were independent. They are not, and the answer is no,
+for two different reasons.
+
+\begin{example}[shared bath: the marginal is linear]\label{ex:shared}
+Let qubit $x$ couple to a single bath qubit through terms $X_x\otimes\lambda_{xy}Z_b$, one for
+each partner $y$ (allowed by AKP, since $H_{xy}$ may act trivially on $y$). These commute, the
+step is $e^{-it(\sum_y\lambda_{xy})X_x\otimes Z_b}$, and with the bath in $|0\rangle$ the
+twirled probability that $x$ is faulty is $\sin^2(t\sum_y\lambda_{xy})$: quadratic in the row
+sum, not linear in the sum of squares. So even the single-location rate needs $z>D$.
+\end{example}
+
+The second example has no bath and only commuting system couplings, where the
+\emph{marginals} do improve, but the \emph{joint} events do not.
+
+\begin{theorem}[common-mode counterexample]\label{thm:star}
+Let $m\ge1$, $k=2m$, $\theta=\pi/(2m)$, and $U=\exp\bigl(-i\theta\sum_{x\in X,y\in Y}Z_xZ_y
+\bigr)$ on the complete bipartite graph between $|X|=k$ and $|Y|=m$ qubits (no bath). The
+squared row sums are $\sum_y\theta^2=\pi^2/(4m)$ for $x\in X$ and $\sum_x\theta^2=\pi^2/(2m)$
+for $y\in Y$, both $\to0$. The twirled Pauli law of $U$ satisfies
+\[
+  \Prob(X\subseteq F)=\E_z\sin^{2k}\Bigl(\theta\sum_{y\in Y}z_y\Bigr)\ge2^{1-m},
+\]
+with $z$ uniform in $\{\pm1\}^Y$. Hence any local stochastic description of this single step
+with rates $r_x$ must have $\bigl(\prod_{x\in X}r_x\bigr)^{1/k}\ge2^{-(m-1)/(2m)}\ge1/\sqrt2$,
+while all squared row sums tend to $0$. The single-location marginals are at most
+$\sum_y\theta^2$.
+\end{theorem}
+
+\begin{proof}
+$U$ is diagonal, $U|z\rangle=e^{-if(z)}|z\rangle$ with $f(z)=\theta\sum_{x,y}z_xz_y$, and its
+twirled law is $\Prob(v)=|c_v|^2$ with $c_v=\E_z e^{-if(z)}(-1)^{v\cdot z}$ over $Z$-type
+Paulis $v$ (Lemma~\ref{lem:twirl} with trivial bath). Qubit $x$ is faulty iff $v_x=1$. With
+the difference operators $(D_xg)(z)=\frac12(g(z)-g(z^{\oplus x}))$, Parseval gives
+$\Prob(S\subseteq F)=\E_z|D_Sg|^2$ for $g=e^{-if}$, $D_S=\prod_{x\in S}D_x$. For $S=X$ there are
+no couplings inside $S$, flipping $T\subseteq X$ changes $f$ by $-\sum_{x\in T}g_x$ with
+$g_x=2\theta z_x\sum_yz_y$, so $D_Xg=g\prod_{x\in X}\frac12(1-e^{ig_x})$ and
+$|D_Xg|^2=\prod_x\sin^2(g_x/2)=\sin^{2k}(\theta M)$, $M=\sum_yz_y$. The two configurations
+$M=\pm m$ have probability $2^{1-m}$ and $\sin^2(\pm\pi/2)=1$. For the marginal,
+$\E\sin^2(\theta M)\le\theta^2\E M^2=m\theta^2$.
+\end{proof}
+
+The formula $\Prob(X\subseteq F)=\E\sin^{2k}(\theta M)$ was checked against a brute-force
+Walsh--Hadamard transform of $U$ for $(k,m)\in\{(4,2),(6,3),(8,3),(10,2)\}$, and evaluated
+for $(m,k)=(100,300),(400,2000),(1000,8000)$: the smallest uniform rate is then
+$0.83,0.89,0.92$, while the squared row sums are below $0.08$ (scripts
+\lean{check\_r5\_star*.py}).
+
+\begin{remark}[geometric version, sketch]
+In $D$ dimensions with $D/2<z<D$, take a cluster $S$ of $k$ qubits in a ball of radius
+$R\sim k^{1/D}$ with no couplings inside it, and couplings $\theta_y\sim\delta|y|^{-z}$ from
+every $x\in S$ to each qubit $y$ at distance $\ge2R$ (within the AKP bound). The same
+computation gives $\Prob(S\subseteq F)=\E\sin^{2k}(G)$ with the common field $G=\sum_y\theta_yz_y$,
+of variance $\sigma^2\sim\delta^2R^{D-2z}$ and unbounded range. By Kolmogorov's lower
+exponential inequality $\Prob(|G|\ge\pi/4)\ge e^{-c/\sigma^2}$, so
+$\Prob(S\subseteq F)\ge2^{-k}e^{-c'k^{(2z-D)/D}/\delta^2}$, which decays slower than any
+$p^k$ since $(2z-D)/D<1$. So for $z<D$ the twirled noise is not local stochastic with any rate
+uniform in the system size, although all squared row sums are $O(\delta^2)$. We have not
+written this out in full.
+\end{remark}
+
+So the rung ``$z>D/2$'' is refuted for the local-stochastic route, for commuting and hence
+for general couplings. What remains open is whether some weaker notion than local
+stochasticity (for instance, bounds only on the fault sets that matter for a code with
+spatially spread blocks) gives fault tolerance for $D/2<z\le D$.
+
+\section{Gaussian baths (R6)}\label{sec:gauss}
+
+Ng and Preskill~\cite{np} treat a bath of free fields linearly coupled to the qubits, with
+two-point function $\Delta$, and prove the local bound~\eqref{eq:locbound} with
+\[
+  \varepsilon_{\mathrm{NP}}^2=C\max_{1\in\mathrm{Loc}}\int_{1,\mathrm{Loc}}\int_{2,\mathrm{All}}
+  |\Delta(1,2)|\qquad\text{\cite[eq.~(27)]{np}} .
+\]
+They remark: ``we may interpret $\Gamma$ as an error rate per unit time, and $\Gamma t_0$ as an
+error probability per gate. But note that the noise strength $\varepsilon$ is not this error
+rate, but rather its square root $(\Gamma t_0)^{1/2}$, in effect the amplitude of the error.''
+
+\begin{corollary}[conditional]\label{cor:np}
+If the Ng--Preskill fault-path expansion is local at the twirled steps
+(Definition~\ref{def:local}), the twirled Gaussian noise is local stochastic with rate
+$\varepsilon_{\mathrm{NP}}^2=C\max\int\int|\Delta|$, in the Markovian limit $C\,\Gamma t_0$:
+the error probability per gate, as Ng and Preskill expected.
+\end{corollary}
+
+This is immediate from Theorem~\ref{thm:main}. Open: whether the rate can be made to depend
+only on $\Delta$ restricted to a location (the common-mode mechanism of
+Theorem~\ref{thm:star} suggests not, since a bath field shared by many qubits plays the role of
+$G$), and the locality of the expansion for the continuous-time model.
+
+\section{Relation to prior work}\label{sec:prior}
+
+\begin{itemize}
+\item \textbf{Terhal and Burkard, quant-ph/0402104}~\cite{tb}: first threshold for local
+  non-Markovian noise; the threshold parameter $\lambda_0t_0$ ``plays the role of an
+  amplitude''. Proves~\eqref{eq:locbound}-type bounds, no twirling.
+\item \textbf{Aliferis, Gottesman, Preskill, quant-ph/0504218}~\cite{agp}: Section~11 proves the
+  threshold for local non-Markovian noise with the noise strength $\eta$ of eq.~(61); after it:
+  ``the probability of a fault is not $\eta$ but rather $\varepsilon=\eta^2$'' when fault paths
+  map the environment to orthogonal states. Section~11.6 (``decoherence of fault paths via
+  syndrome measurement'') argues heuristically that measurements decohere fault paths. Our
+  theorem gives $\varepsilon=\eta^2$ rigorously for every bath, with an engineered randomization
+  instead of the environment's orthogonality.
+\item \textbf{Aharonov, Kitaev, Preskill, quant-ph/0510231}~\cite{akp}: long-range correlated
+  noise, condition $z>D$; ``This estimate is discouraging, but it is probably much too
+  pessimistic \dots\ we allow the bad fault paths to add together with a common phase''. We
+  square their threshold under twirling and show (Section~\ref{sec:powerlaw}) that the decay
+  condition is not improved this way.
+\item \textbf{Ng and Preskill, arXiv:0810.4953}~\cite{np}: Gaussian noise; poses the
+  phase-randomization problem quoted in the introduction.
+\item \textbf{Preskill, arXiv:1207.6131}~\cite{preskill}: ``the noise strength $\varepsilon$ \dots\
+  is in effect an error amplitude per gate rather than an error probability per gate''.
+\item \textbf{Viola and Knill} (random decoupling, Phys.\ Rev.\ Lett.\ 94 (2005), cited
+  in~\cite{winick}): randomized
+  control of non-Markovian noise with error $O(T\Delta t\,\lambda^2)$; not a fault-path or
+  threshold statement.
+\item \textbf{Wallman and Emerson, arXiv:1512.01098}: randomized compiling for Markovian noise.
+\item \textbf{Winick, Wallman, Dahlen, Hincks, Ospadov, Emerson, arXiv:2212.07500}~\cite{winick}:
+  ``randomized compiling also tailors non-Markovian errors into local stochastic Pauli noise''
+  (abstract); Theorem~3: each step becomes a Pauli channel whose coefficients depend on the
+  bath state (their ``local stochastic Pauli channel'', a different notion from the
+  fault-tolerance one). This is our Lemma~\ref{lem:twirl}. They prove no tail bound
+  $\Prob(S\subseteq F)\le\prod\varepsilon^2$, no relation to fault-path amplitudes, and no
+  threshold; their Section~C shows that gate-dependent errors break the tailoring (our
+  Theorem~\ref{thm:ce} is an exact instance).
+\item \textbf{Beale and Wallman, arXiv:2306.13752}: logical randomized compiling; twirling at
+  the logical level, not a threshold theorem for non-Markovian physical noise.
+\item \textbf{Kam, Southwell, Gicev, Usman, Modi, arXiv:2603.05474}: ``Spatiotemporal Pauli
+  processes'', the exact multi-time Pauli law of a twirled non-Markovian process as a tensor
+  network (our Proposition~\ref{prop:mixture}), and numerics showing that memory ``at strictly
+  fixed marginal error rates, systematically erodes the exponential error suppression''. No
+  local stochastic bound; consistent with Theorem~\ref{thm:star}, which is an exact instance of
+  correlated twirled noise with small marginals.
+\item \textbf{arXiv:2602.08464} (``Non-Markovianity induced by Pauli-twirling''): found by
+  search, not read; may be relevant.
+\end{itemize}
+
+We found no prior statement of the squared tail bound $\Prob(S\subseteq F)\le\prod_\kappa
+\varepsilon_\kappa^2$ for twirled non-Markovian noise, nor of its consequence for thresholds.
+The single-step identity (Lemma~\ref{lem:twirl}) and the multi-time Pauli process
+(Proposition~\ref{prop:mixture}) are known~\cite{winick} and arXiv:2603.05474. The new content
+is Proposition~\ref{prop:step} and Theorem~\ref{thm:main} (Parseval applied to the superset sum
+of a local expansion), with the corollaries and counterexamples of
+Sections~\ref{sec:r2}--\ref{sec:powerlaw}. Our search was not exhaustive.
+
+\section{What is not proved}\label{sec:notproved}
+
+\begin{itemize}
+\item \textbf{The mixture (Proposition~\ref{prop:mixture}) and adaptivity
+  (Theorem~\ref{thm:adaptive})} are proved on paper only; the Lean corollaries bound the mixture
+  $\sum_\sigma w(\sigma)\,\mathrm{law}(F_\sigma)$ and do not derive it from the Born rule of the
+  twirled joint evolution. Theorem~\ref{thm:adaptive} is a proof sketch.
+\item \textbf{Locality of Hamiltonian expansions.} That the fault-path expansions of a
+  Hamiltonian evolution (switched-off evolutions in the interaction picture, continuous time)
+  are local in the sense of Definition~\ref{def:local} is a hypothesis (\lean{IsLocalExpansion}).
+  The library proves the norm bounds (\lean{NonMarkovianLimit.isLocallyBounded\_limitW},
+  \lean{PowerLawThreshold.akp\_isLocallyBounded}) but not the commutation with test Paulis
+  required here, and the separation of the ideal gate $G_j$ from $E_j$.
+\item \textbf{Pauli test sets.} That ``faulty'' (\lean{Nontriv}) for the Pauli basis and the
+  tests supported on $Q_\kappa$ means ``not the identity on $Q_\kappa$'' is not formalized.
+\item \textbf{R3 positive part} (Proposition~\ref{prop:robust}) is on paper only; only the
+  counterexample identities are in Lean, and its probability argument is on paper.
+\item \textbf{R4}: the biased Hamiltonian expansion with $a_Z=\eta_Z+\eta_\perp$, $a_X=\eta_\perp$
+  is not formalized; the Lean corollary is for abstract test sets.
+\item \textbf{R5}: Theorem~\ref{thm:star} is proved here and checked numerically, not in Lean;
+  the geometric version is a sketch; whether $D/2<z\le D$ allows fault tolerance by another route
+  is open.
+\item \textbf{R6}: Corollary~\ref{cor:np} is conditional on the locality of the Ng--Preskill
+  expansion; sharper rates are open.
+\item Infinite-dimensional baths are not treated.
+\end{itemize}
+
+\section{Lean formalization}
+
+Three new modules (not yet in \lean{FTQCLean.lean}); no \lean{sorry}, no new axiom.
+
+\begin{itemize}
+\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonian.lean}: bath coefficients
+  (\lean{bathCoeff}, \lean{eq\_sum\_kronecker\_bathCoeff}), Lemma~\ref{lem:twirl}
+  (\lean{sum\_twirl\_sandwich}), Lemma~\ref{lem:parseval} (\lean{sum\_sumSq\_bathCoeff\_mulVec},
+  \lean{sum\_sumSq\_bathCoeff\_le}, \lean{sum\_sumSq\_bathCoeff\_of\_isometry}),
+  Lemma~\ref{lem:kill} (\lean{bathCoeff\_eq\_zero\_of\_commute}), Proposition~\ref{prop:step}
+  (\lean{sum\_filter\_sumSq\_le}, \lean{sum\_filter\_sumSq\_le\_prod}), Theorem~\ref{thm:main}
+  (\lean{sum\_pathWeight\_le}, \lean{isLocalStochastic\_faultLaw}, \lean{advNoise}).
+\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianThreshold.lean}:
+  Corollaries~\ref{cor:steane}, \ref{cor:agp}, \ref{cor:biased} and \lean{amp\_threshold\_gain}.
+\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianCounterexample.lean}: the identities of
+  Theorem~\ref{thm:ce}.
+\end{itemize}
+
+\begin{thebibliography}{99}
+\bibitem{agp} P.~Aliferis, D.~Gottesman, J.~Preskill, Quantum accuracy threshold for
+  concatenated distance-3 codes, Quant.\ Inf.\ Comput.\ 6, 97 (2006), arXiv:quant-ph/0504218.
+\bibitem{akp} D.~Aharonov, A.~Kitaev, J.~Preskill, Fault-tolerant quantum computation with
+  long-range correlated noise, Phys.\ Rev.\ Lett.\ 96, 050504 (2006), arXiv:quant-ph/0510231.
+\bibitem{gottesman} D.~Gottesman, \emph{Surviving as a Quantum Computer in a Classical World},
+  draft (2026).
+\bibitem{np} H.~K.~Ng, J.~Preskill, Fault-tolerant quantum computation versus Gaussian noise,
+  Phys.\ Rev.\ A 79, 032318 (2009), arXiv:0810.4953.
+\bibitem{preskill} J.~Preskill, Sufficient condition on noise correlations for scalable quantum
+  computing, Quant.\ Inf.\ Comput.\ 13, 181 (2013), arXiv:1207.6131.
+\bibitem{tb} B.~M.~Terhal, G.~Burkard, Fault-tolerant quantum computation for local
+  non-Markovian noise, Phys.\ Rev.\ A 71, 012336 (2005), arXiv:quant-ph/0402104.
+\bibitem{winick} A.~Winick, J.~J.~Wallman, D.~Dahlen, I.~Hincks, E.~Ospadov, J.~Emerson,
+  Concepts and conditions for error suppression through randomized compiling,
+  arXiv:2212.07500.
+\end{thebibliography}
+
+\end{document}
