@@ -494,3 +494,49 @@ with `K wB = 4^{−n} K·g` (Krawtchouk transform), `wS = 4^{−n} K·h`, and
   (for `t ≤ 4`).
 
 **Status.** Uniqueness and evenness are proved exactly for `t ≤ 4`, not for every `t`.
+
+### 10.3 The "purity + evenness" dual for every `t`: what was tried (time-boxed; not found)
+
+**Target.** At `n = 6t − 1`, `K = 2`: `wB`, `wS` satisfying (L1), (L2), with `w_0 = 0`, `w ≥ 0`, and
+`w ≥ 1` on `Z = {odd i} ∪ {1, …, 2t}`. Then every feasible point is pure and even. With
+Rains' Theorem 14 at length `6t`, via the Bell route of `qhb_crude_route.md` §12 (5), which is
+valid for pure codes, it would give (a); uniqueness would give the enumerator part of (b).
+
+**Findings** (floating LP, then exact on the active set):
+- *Supports.* Zero-objective duals exist with `wB` supported on `j ≤ 2t` (no rows `B ≥ A` above
+  `d`) and `wS` supported on the **even** indices `4, 6, …, 2t`, for `t = 2, …, 5`
+  (`qhb/rains_purity_dual_support.py`).
+  - `wS` on `{2t}` alone works only for `t = 2`.
+  - `{2t − 2, 2t}` works only for `t ≤ 3`.
+  - So the support must grow with `t`, like the shadow supports of §§2, 9.
+- *Forced shape.* Since `w_i = 0` is forced at even `i ≥ 2t + 2` (complementary slackness with
+  `A* > 0` there), `g − h = (αi + β) ∏_{k=t+1}^{3t−1}(i − 2k)`.
+  - At odd `i ≥ 2t + 3` we need `(g + h)(i) > 0`. A product over a shifted range vanishes or
+    alternates in sign there, so the naive analogue of the odd and even certificates (a product
+    times a linear factor) cannot work for `g + h`.
+  - One would have to split into two certificates, one for purity and one for evenness of the
+    large odd weights, and add them. Not completed.
+- *Max-min vertex.* The vertex maximising the minimal slack on `Z`, with
+  `wS ⊂ {2, 4, …, 2t}`, solved exactly on its active set (`qhb/rains_purity_dual_vertex.py`),
+  normalised to `wB_0 = 1`:
+  - `t = 2`: `wB = (1, 1, 1/5, 1/5, 1/20)`, `wS_4 = 1/20`;
+  - `t = 3`: `wB = (1, 7/4, 7/32, 7/16, 1/14, 1/16, 3/224)`, `wS_{4,6} = (3/56, 1/56)`;
+  - `t = 4`: `wB = (1, 5/2, 5/22, 15/22, 9/110, 3/22, 7/330, 1/66, 1/330)`,
+    `wS_{4,6,8} = (3/55, 4/165, 1/220)`.
+
+  Neither a closed form nor a hypergeometric pattern is evident. The polytope of such duals has
+  dimension about `t − 1`, so a canonical choice is needed.
+- *Combination of known certificates (not completed).* The hint was the odd certificate at
+  `6t − 2` "lifted by one qubit", plus a multiple of the even certificate at `6t + 3`.
+  - The padding lift only goes from a longer to a shorter length. The even certificate lifted
+    from `6t + 3` to `6t − 1` (`m = 4`) is a distance-`(2t+2)` certificate. It has
+    `wB'_{2t+1} > 0`, which violates (L1) at `d = 2t + 1`, so it must be cancelled by another
+    term.
+  - There is no "upward" map from `6t − 2` to `6t − 1`. I did not find a combination that works.
+
+**Status of "Moreover".**
+- (a), `K ≤ 2` at `n = 6t − 1`, is certified for `t ≤ 25` (§10, direct `K = 3` family).
+- Uniqueness, purity and evenness of the `K = 2` point, and with them (★★) and the enumerator
+  part of (b), are proved exactly for `t ≤ 4` (§10.2).
+- None of these is proved for every `t`. The open piece is a closed-form zero-objective dual,
+  for example built from a canonical choice in the `(t − 1)`-dimensional family above.
