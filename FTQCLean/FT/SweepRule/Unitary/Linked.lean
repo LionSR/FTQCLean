@@ -169,17 +169,31 @@ variable [NeZero L] {P : ℕ → ℕ → Frame L} {Φ : Finset (CLoc T L)}
 noncomputable def noise (P : ℕ → ℕ → Frame L) (T s : ℕ) : ℕ → Set (Vertex 4 L) :=
   Dim.noiseSet (Dim.newErrors (faultSet P T s)) (Dim.measurementErrors (faultSet P T s))
 
+omit [NeZero L] in
+/-- The cause of a noise point, for any fault set `Ψ` of the reduced model. -/
+theorem exists_cause_of {Ψ : Finset (Dim.Loc (T + 1) 4 L)} {s : ℕ}
+    (hΨ : ∀ z ∈ Ψ, ∃ l ∈ Φ, Causes s l z) {n : ℕ} {w : Vertex 4 L}
+    (h : w ∈ Dim.noiseSet (Dim.newErrors Ψ) (Dim.measurementErrors Ψ) n) :
+    ∃ l ∈ Φ, ∃ (z : Dim.Loc (T + 1) 4 L) (q : Dim.Place 4),
+      q ∈ Dim.places 4 ∧ Causes s l z ∧ n = z.1 + 1 ∧
+        w = z.2.1 + (Dim.shift q.1 + Dim.shift q.2.1) := by
+  obtain ⟨t, rfl, q, hq, hz⟩ := Dim.exists_place h
+  obtain ⟨l, hl, hc⟩ := hΨ _ hz
+  refine ⟨l, hl, _, q, hq, hc, rfl, ?_⟩
+  simp only [Dim.locAt]
+  abel
+
+theorem causes_of_mem_faultSet (hP : Compat P Φ) {s : ℕ} (hs : s ≤ 1) :
+    ∀ z ∈ faultSet P T s, ∃ l ∈ Φ, Causes s l z := fun _ hz =>
+  (exists_mem_of_ne hP hs (mem_filter.1 hz).2).2
+
 /-- **The cause of a noise point**: a fault `z` of the reduced model at one of 352 places, and a
 faulty location of the circuit that causes it. -/
 theorem exists_cause (hP : Compat P Φ) {s : ℕ} (hs : s ≤ 1) {n : ℕ} {w : Vertex 4 L}
     (h : w ∈ noise P T s n) : ∃ l ∈ Φ, ∃ (z : Dim.Loc (T + 1) 4 L) (q : Dim.Place 4),
       q ∈ Dim.places 4 ∧ Causes s l z ∧ n = z.1 + 1 ∧
-        w = z.2.1 + (Dim.shift q.1 + Dim.shift q.2.1) := by
-  obtain ⟨t, rfl, q, hq, hz⟩ := Dim.exists_place h
-  obtain ⟨_, l, hl, hc⟩ := exists_mem_of_ne hP hs (mem_filter.1 hz).2
-  refine ⟨l, hl, _, q, hq, hc, rfl, ?_⟩
-  simp only [Dim.locAt]
-  abel
+        w = z.2.1 + (Dim.shift q.1 + Dim.shift q.2.1) :=
+  exists_cause_of (causes_of_mem_faultSet hP hs) h
 
 /-! ### The walk -/
 
@@ -220,15 +234,17 @@ theorem pos_add (hL : 8 ≤ L) {m : ℕ} (z : ℕ × Vertex 4 L) (δ : Fin m →
     omega
 
 open Classical in
-/-- **A crowded walk of noise points gives a large linked set of faulty locations.** -/
-theorem linked_of_crowded (hL : 8 ≤ L) (hP : Compat P Φ) {s : ℕ} (hs : s ≤ 1) {α m : ℕ}
-    (hα : 1 ≤ α) (hm : 1 ≤ m) (h : Dim.Crowded (noise P T s) α m) :
+/-- A crowded walk gives a large linked set of faulty locations, for any fault set `Ψ` of the
+reduced model with causes in `Φ`. -/
+theorem linked_of_crowded_of (hL : 8 ≤ L) {Ψ : Finset (Dim.Loc (T + 1) 4 L)} {s : ℕ}
+    (hs : s ≤ 1) (hΨ : ∀ z ∈ Ψ, ∃ l ∈ Φ, Causes s l z) {α m : ℕ} (hα : 1 ≤ α) (hm : 1 ≤ m)
+    (h : Dim.Crowded (Dim.noiseSet (Dim.newErrors Ψ) (Dim.measurementErrors Ψ)) α m) :
     ∃ F ⊆ Φ, Linked dist (fun s => 64 * α * 2464 * s ^ 2) F ∧ m / (16 * α * 2464) + 1 ≤ #F := by
   obtain ⟨z₀, δ, J, h0, hJ, hinj, hn⟩ := h
-  obtain ⟨l₀, -, f₀, q₀, -⟩ := exists_cause hP hs h0
+  obtain ⟨l₀, -, f₀, q₀, -⟩ := exists_cause_of hΨ h0
   have : Nonempty (CLoc T L) := ⟨l₀⟩
   have : Nonempty (Dim.Loc (T + 1) 4 L) := ⟨f₀⟩
-  choose! l hl f q hq hc hf hw using fun j hj => exists_cause hP hs (hn j hj)
+  choose! l hl f q hq hc hf hw using fun j hj => exists_cause_of hΨ (hn j hj)
   refine exists_linked_of_walk hα (by norm_num) hm dist_comm hl (fun j hj k hk hjk => ?_)
     (fun a => ?_) hJ
   · -- the distance of two causes
@@ -269,6 +285,13 @@ theorem linked_of_crowded (hL : 8 ≤ L) (hP : Compat P Φ) {s : ℕ} (hs : s �
       exact hinj hj hk (Prod.ext (by rw [hf j hj, hf k hk, h1]) (by rw [hw j hj, hw k hk, h1, h2]))
     · rw [card_product]
       exact Nat.mul_le_mul (card_effects_le s a) Dim.placeCount_eq.2.le
+
+open Classical in
+/-- **A crowded walk of noise points gives a large linked set of faulty locations.** -/
+theorem linked_of_crowded (hL : 8 ≤ L) (hP : Compat P Φ) {s : ℕ} (hs : s ≤ 1) {α m : ℕ}
+    (hα : 1 ≤ α) (hm : 1 ≤ m) (h : Dim.Crowded (noise P T s) α m) :
+    ∃ F ⊆ Φ, Linked dist (fun s => 64 * α * 2464 * s ^ 2) F ∧ m / (16 * α * 2464) + 1 ≤ #F :=
+  linked_of_crowded_of hL hs (causes_of_mem_faultSet hP hs) hα hm h
 
 /-! ### The event -/
 
@@ -343,6 +366,24 @@ theorem expands_linkedFaults {p : ℝ} (hp : 0 ≤ p) (hpp : p ≤ linkedRate) :
 /-! ### Stochastic noise -/
 
 open Classical in
+/-- The probability of a large linked set of faults, for local stochastic noise. -/
+theorem sum_linkedFaults_le {p : ℝ} (hp : 0 ≤ p) (hpp : p ≤ linkedRate)
+    {w : Finset (CLoc T L) → ℝ} (hw : IsLocalStochastic w fun _ => p) :
+    ∑ Φ with LinkedFaults Φ, w Φ ≤ linkedBound T L p := by
+  obtain ⟨ε, hε, hexp⟩ := expands_linkedFaults (T := T) (L := L) hp hpp
+  have hloc : IsLocalBounded w 1 p := fun S => by
+    rw [Real.norm_of_nonneg (sum_nonneg fun Φ _ => hw.nonneg Φ), one_mul]
+    simpa using hw.sum_superset_le S
+  have h := hexp.norm_sum_le hloc zero_le_one
+  rw [one_mul] at h
+  refine le_trans (le_of_eq ?_) ((le_abs_self _).trans (h.trans hε))
+  rw [sum_filter]
+  refine sum_congr rfl fun Φ _ => ?_
+  split_ifs with h2
+  · rw [ind_true h2, one_smul]
+  · rw [ind_false h2, zero_smul]
+
+open Classical in
 /-- **A threshold for the rate of the circuit itself.** For local stochastic noise with the rate
 `p ≤ linkedRate`, about `10 ^ (-212)`, the fault set is not `Harmless` with probability at most
 `exp (352 T L ^ 4 (p / linkedRate) ^ (⌊L / 4⌋ / 3232768 + 1)) - 1`.
@@ -353,22 +394,10 @@ larger, though: here the bound improves with `L` only from `L = 12931072` on. Th
 of `circuit_threshold`. -/
 theorem harmless_threshold (hL : 8 ≤ L) {p : ℝ} (hp : 0 ≤ p) (hpp : p ≤ linkedRate)
     {w : Finset (CLoc T L) → ℝ} (hw : IsLocalStochastic w fun _ => p) :
-    ∑ Φ with ¬ Harmless Φ, w Φ ≤ linkedBound T L p := by
-  obtain ⟨ε, hε, hexp⟩ := expands_linkedFaults (T := T) (L := L) hp hpp
-  have hloc : IsLocalBounded w 1 p := fun S => by
-    rw [Real.norm_of_nonneg (sum_nonneg fun Φ _ => hw.nonneg Φ), one_mul]
-    simpa using hw.sum_superset_le S
-  have h := hexp.norm_sum_le hloc zero_le_one
-  rw [one_mul] at h
-  refine le_trans ?_ ((le_abs_self _).trans (h.trans hε))
-  rw [sum_filter]
-  refine sum_le_sum fun Φ _ => ?_
-  split_ifs with h1
-  · by_cases h2 : LinkedFaults Φ
-    · rw [ind_true h2, one_smul]
-      exact hw.nonneg Φ
-    · rw [ind_false h2, zero_smul]
-  · rw [ind_true (linked_of_not_harmless hL h1), one_smul]
+    ∑ Φ with ¬ Harmless Φ, w Φ ≤ linkedBound T L p :=
+  (sum_le_sum_of_subset_of_nonneg (fun _ h => mem_filter.2 ⟨mem_univ _,
+    linked_of_not_harmless hL (mem_filter.1 h).2⟩) fun Φ _ _ => hw.nonneg Φ).trans
+      (sum_linkedFaults_le hp hpp hw)
 
 /-- **The memory for arbitrary noise on random faulty locations**, with the threshold `linkedRate`.
 Everything else is as in `memory_threshold`: `Ψ` is a unit vector of data, environment and a

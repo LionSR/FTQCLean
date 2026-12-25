@@ -85,13 +85,14 @@ theorem exists_lift_path {U : Set (Vertex d L)} {x y : Vertex d L}
 
 theorem rate_pos (d : ℕ) : 0 < rate d := by unfold rate; omega
 
-/-- Without a crowded walk there is a walk that is short. -/
-theorem exists_short_walk (hφ : ∀ t, IsEroding (φ t)) {m : ℕ} (hm : 0 < m) (hL : 2 * m ≤ L)
-    (hB : ¬ Crowded (noiseSet N M) (rate d) m) {t : ℕ} {x y : Fin d → ℤ}
-    (hx : x ∈ active φ N M t) (h : Relation.ReflTransGen (Next (active φ N M t)) x y)
+/-- Without a crowded walk there is a walk that is short, for sets with excuses. -/
+theorem Excused.exists_short_walk {O Z : ℕ → Set (Vertex d L)} (hE : Excused O Z) {m : ℕ}
+    (hm : 0 < m) (hL : 2 * m ≤ L)
+    (hB : ¬ Crowded Z (rate d) m) {t : ℕ} {x y : Fin d → ℤ}
+    (hx : x ∈ activeOf O t) (h : Relation.ReflTransGen (Next (activeOf O t)) x y)
     (i : Fin d) :
-    2 * |x i - y i| < m ∧ ∃ s, (noiseSet N M s).Nonempty ∧ t < s + m := by
-  obtain ⟨a, w, F, ⟨p, hp, hpt⟩, hF, ⟨q, hq⟩, hc⟩ := exists_walk_of_path hφ hx h i
+    2 * |x i - y i| < m ∧ ∃ s, (Z s).Nonempty ∧ t < s + m := by
+  obtain ⟨a, w, F, ⟨p, hp, hpt⟩, hF, ⟨q, hq⟩, hc⟩ := hE.exists_walk_of_path hx h i
   have h0 := abs_nonneg (x i - y i)
   have h1 : (0 : ℤ) ≤ 2 * d * |x i - y i| := by positivity
   rw [show (2 * (d + 1) * |x i - y i| : ℤ) = 2 * d * |x i - y i| + 2 * |x i - y i| by ring,
@@ -107,30 +108,62 @@ theorem exists_short_walk (hφ : ∀ t, IsEroding (φ t)) {m : ℕ} (hm : 0 < m)
   have := time_le_add_length w hp (hF q hq).1
   omega
 
+/-- Without a crowded walk all connected parts are small. -/
+theorem Excused.spread {O Z : ℕ → Set (Vertex d L)} (hE : Excused O Z) {m : ℕ} (hm : 0 < m)
+    (hL : 2 * m ≤ L) (hB : ¬ Crowded Z (rate d) m) (t : ℕ) :
+    Spread (O t ∪ O (t + 1)) (m / 2) := by
+  intro x y hx hxy
+  obtain ⟨x', rfl⟩ := exists_lift x
+  obtain ⟨y', rfl, hp⟩ := exists_lift_path hxy rfl
+  refine ⟨y' - x', fun i => ?_, by funext i; simp [proj]⟩
+  have := (hE.exists_short_walk hm hL hB hx hp i).1
+  rw [abs_sub_comm] at this
+  rw [Pi.sub_apply]
+  omega
+
+/-- Without a crowded walk there is a walk that is short. -/
+theorem exists_short_walk (hφ : ∀ t, IsEroding (φ t)) {m : ℕ} (hm : 0 < m) (hL : 2 * m ≤ L)
+    (hB : ¬ Crowded (noiseSet N M) (rate d) m) {t : ℕ} {x y : Fin d → ℤ}
+    (hx : x ∈ active φ N M t) (h : Relation.ReflTransGen (Next (active φ N M t)) x y)
+    (i : Fin d) :
+    2 * |x i - y i| < m ∧ ∃ s, (noiseSet N M s).Nonempty ∧ t < s + m :=
+  (excused hφ).exists_short_walk hm hL hB hx h i
+
+/-- The corners of a changed face are noise points, or had a syndrome before the round. The chain
+`E` before the round is arbitrary. -/
+theorem corners_of_ne {φ : (Cell d L → F2) → Vertex d L → Finset (Fin d) → F2} (hφ : IsEroding φ)
+    {E N M : Cell d L → F2} (hN : IsChain 2 N) {v : Vertex d L} {S : Finset (Fin d)}
+    (h : (N + correction φ (boundary (E + N) + M)) (v, S) ≠ 0) :
+    (noisy N M v ∨ Marked (boundary E) v) ∧
+      ∀ j ∈ S, noisy N M (v + e j) ∨ Marked (boundary E) (v + e j) := by
+  by_cases hT : Touched N M v
+  · refine ⟨.inl ⟨∅, by simp, by simpa only [shift_empty, sub_zero] using hT⟩, fun j _ =>
+      .inl ⟨{j}, by simp, by simpa only [shift_singleton, add_sub_cancel_right] using hT⟩⟩
+  · have hN0 : N (v, S) = 0 := by
+      by_contra h0
+      refine hT (.inr ⟨S, ∅, hN _ h0, empty_subset _, ?_⟩)
+      simpa only [shift_empty, sub_zero] using h0
+    rw [Pi.add_apply, hN0, zero_add] at h
+    unfold correction at h
+    split_ifs at h with hS
+    · have h1 := hφ.marked _ _ (parity_record hT) S hS h
+      have h2 : ∀ j ∈ S, boundary (E) (v, {j}) ≠ 0 := fun j hj =>
+        (record_eq hT j).1 ▸ h1 j hj
+      have hS' : #S = 2 := hS
+      obtain ⟨j, hj⟩ := card_pos.1 (show 0 < #S by omega)
+      exact ⟨.inr (marked_of_edge (h2 j hj)).1, fun j hj =>
+        .inr (marked_of_edge (h2 j hj)).2⟩
+    · exact absurd rfl h
+
 /-- The corners of a changed face are active. -/
 theorem corners_mem (hφ : ∀ t, IsEroding (φ t)) (hN : ∀ t, IsChain 2 (N t)) (t : ℕ)
     (v : Vertex d L) (S : Finset (Fin d))
     (h : (N t + correction (φ t) (boundary (errors φ N M t + N t) + M t)) (v, S) ≠ 0) :
     v ∈ occSet φ N M t ∪ occSet φ N M (t + 1) ∧ ∀ j ∈ S,
-      v + e j ∈ occSet φ N M t ∪ occSet φ N M (t + 1) := by
-  by_cases hT : Touched (N t) (M t) v
-  · refine ⟨.inr (.inr ⟨∅, by simp, by simpa only [shift_empty, sub_zero] using hT⟩), fun j _ =>
-      .inr (.inr ⟨{j}, by simp, by simpa only [shift_singleton, add_sub_cancel_right] using hT⟩)⟩
-  · have hN0 : N t (v, S) = 0 := by
-      by_contra h0
-      refine hT (.inr ⟨S, ∅, hN t _ h0, empty_subset _, ?_⟩)
-      simpa only [shift_empty, sub_zero] using h0
-    rw [Pi.add_apply, hN0, zero_add] at h
-    unfold correction at h
-    split_ifs at h with hS
-    · have h1 := (hφ t).marked _ _ (parity_record hT) S hS h
-      have h2 : ∀ j ∈ S, boundary (errors φ N M t) (v, {j}) ≠ 0 := fun j hj =>
-        (record_eq hT j).1 ▸ h1 j hj
-      have hS' : #S = 2 := hS
-      obtain ⟨j, hj⟩ := card_pos.1 (show 0 < #S by omega)
-      exact ⟨.inl (.inl (marked_of_edge (h2 j hj)).1), fun j hj =>
-        .inl (.inl (marked_of_edge (h2 j hj)).2)⟩
-    · exact absurd rfl h
+      v + e j ∈ occSet φ N M t ∪ occSet φ N M (t + 1) :=
+  have h1 := corners_of_ne (hφ t) (hN t) h
+  ⟨h1.1.elim (fun h => .inr (.inr h)) fun h => .inl (.inl h), fun j hj =>
+    (h1.2 j hj).elim (fun h => .inr (.inr h)) fun h => .inl (.inl h)⟩
 
 theorem endsIn_occSet (t : ℕ) : EndsIn (boundary (errors φ N M t)) (occSet φ N M t) :=
   fun _ _ h => ⟨.inl (marked_of_edge h).1, .inl (marked_of_edge h).2⟩
@@ -152,15 +185,8 @@ theorem mem_boundaries_errors (hφ : ∀ t, IsEroding (φ t)) (hN : ∀ t, IsCha
       simp at h1
     · rw [(hT s (by omega)).1] at h1
       simp at h1
-  have hspread : ∀ t, Spread (occSet φ N M t ∪ occSet φ N M (t + 1)) (m / 2) := by
-    intro t x y hx hxy
-    obtain ⟨x', rfl⟩ := exists_lift x
-    obtain ⟨y', rfl, hp⟩ := exists_lift_path hxy rfl
-    refine ⟨y' - x', fun i => ?_, by funext i; simp [proj]⟩
-    have := (exists_short_walk hφ hm (by omega) hB hx hp i).1
-    rw [abs_sub_comm] at this
-    rw [Pi.sub_apply]
-    omega
+  have hspread : ∀ t, Spread (occSet φ N M t ∪ occSet φ N M (t + 1)) (m / 2) :=
+    (excused hφ).spread hm (by omega) hB
   have hind : ∀ t, Trivial (occSet φ N M t) (m / 2) (errors φ N M t) := by
     intro t
     induction t with
