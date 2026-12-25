@@ -336,3 +336,16 @@ and take `wB = 4^{−n} K g` and `wS = 4^{−n} K h`, i.e. `g = ∑ wB_j K_j` an
 full length bound: `d ≤ 2m + 1` for `n = 6m − 1 + l`, `l < 5`, and `d ≤ 2m + 2` for `l = 5`.
 Both hold for every qubit code with `K ≥ 2`. The "Moreover" statement (codes at `n = 6m − 1`,
 `d = 2m + 1`, are even subcodes of self-dual codes, so `K = 2`) is not treated.
+
+## 10. The "Moreover" part: a first look
+
+Rains: "any ((6m−1, K, 2m+1)) is the even subcode of a ((6m−1, 1, 2m+1)) (in particular,
+K = 2)". Its numerical consequence `K ≤ 2` at `n = 6t − 1`, `d = 2t + 1` is tested here.
+- The `K`-scaled shadow LP, with `2ⁿ B_j = K ∑_i A_i K_j(i)` (`qhb/qudit_shadow_lp.py` at
+  `q = 2`), is **infeasible for `K = 3`** and feasible for `K = 2`, for `t = 1, 2, 3, 4`. A
+  3-dimensional subcode exists whenever `K ≥ 3`, so this excludes `K ≥ 3` for these `t`.
+- For Lean, `QCode.not_distGE_of_shadowLP_le` needs `K ≥ 2^{n−r}` with `r` natural, so it
+  reaches `K ≥ 4`, not `K = 3`. A `K`-general version of the dual-certificate lemma would be
+  needed.
+- Not done: a closed-form `K = 3` certificate for every `t`, and the structural "even subcode"
+  statement.
