@@ -368,3 +368,72 @@ convergence step (3). Route B stays the plan.
 - Model note: the two periods are a product, which equals the joint period when the terms commute,
   as for one-qubit kicks without an environment. The closed-form kick and its independence of the
   split are not in Lean yet.
+
+### Route B: the probabilistic part, exact recursion (paper, before Lean)
+
+**Notation.**
+- Boxes of level `k` have side `r_k = R^k`, `R = 128^20`; `n = R³` children per box.
+- **Adjacency:** two level-`k` boxes are adjacent if they have points within `16 r_k`. Each box has
+  at most `Δ` adjacent boxes, a constant.
+  - The `19` bad boxes of `rest_near_nonAdj` are `≥ 4160 · 128^i r` apart, so the larger adjacency
+    distance costs nothing.
+- **Field causes:** `H_i(l)` as in `gaussian_memory`, depending on the variables within
+  `causeRange i ≤ 128^i / 4` of `l`. Scale band of level `k`: `(20(k−1), 20k]`, with band `{0}`
+  for `k = 0`.
+- `HC_k(b)`: a cause with a scale in the band of `k` at a location within `r_k` of `b`.
+
+**Declared boxes and weights** (`θ ≤ 1` a constant):
+```
+comp_0(b)     = (1+q)^{n₀} − 1
+comp_{k+1}(b) = Σ_{T ⊆ kids b, T has a non-adjacent pair} 2^{|T|} Π_{c ∈ T} w_k(c)
+D_k(b)        = HC_k(b) ∨ comp_k(b) > θ
+w_k(b)        = 1 if D_k(b), else comp_k(b)          (so w_k ∈ [0, θ] ∪ {1})
+```
+This is `Declared.weight` for this `D`, and `Declared.expands_bad` gives the expansion.
+
+**Covering of forced faults (deterministic).**
+- Every forced location `l` has a cause `H_i(l)` at `l` (step 1 of `gaussian_memory`). So the
+  level-`k(i)` box containing `l` is declared by `HC`.
+- Lemma: if every location of `G` lies in a box declared at some level `≤ K`, then
+  `Bad_D(K, top, Φ ∪ G) → Bad_D(K, top, Φ)`.
+- Proof: induction with the extra disjunct "a fault of `G` in `b` whose declared ancestor is above
+  `b`'s level"; at the top that disjunct is empty.
+
+**Locality.** `w_k(b)` depends only on the field variables within `3 r_k` of `b`, since causes of
+scale `≤ 20k` have range `≤ r_k / 4`. Non-adjacent children at level `k−1` are `> 16 r_{k−1}` apart,
+so their weights are independent.
+
+**Deterministic bound for a box that is not declared** (`Δ` adjacent boxes, `w ≤ 1`):
+```
+Σ_{c ≠ c' non-adj} w_c w_{c'} ≥ (Σ w)² − (1 + Δ) Σ w.
+```
+- If `Σ_c w_c > 2(1+Δ)`, the non-adjacent pair sum exceeds `θ/4` (for `θ ≤ 8(1+Δ)²`), so `comp > θ`
+  and the box is declared.
+- Hence, for a box that is not declared, `Σ_c w_c ≤ 2(1+Δ)`, and
+  ```
+  comp_{k+1}(b) ≤ Σ_{non-adj c,c'} 4 w_c w_{c'} Π_{d ≠ c,c'} (1 + 2 w_d)
+               ≤ 4 e^{4(1+Δ)} Σ_{non-adj c,c'} w_c w_{c'} =: C₁ X(b).
+  ```
+- If the box is declared through `comp > θ`: either `Σ w ≤ 2(1+Δ)` and `C₁ X > θ`, or
+  `Σ w > 2(1+Δ)` and `X > 2(1+Δ)²`. In both cases `1[Over] ≤ max(C₁/θ, 1/(2(1+Δ)²)) · X`.
+
+**The recursion.** With `a_k = sup_b E w_k(b)` and `p_k = sup_b P(HC_k(b))`:
+```
+E w_{k+1}(b) ≤ P(HC_{k+1}(b)) + E[1[Over]] + C₁ E[X(b)]
+             ≤ p_{k+1} + C₂ Σ_{non-adj c,c'} E w_c · E w_{c'}  ≤ p_{k+1} + C₂ n² a_k².
+```
+- Starting value: `a_0 ≤ p_0 + (1+q)^{n₀} − 1`.
+- Gaussian tails: `p_k ≤ (3 r_k)^3 · 2^{-42·20(k−1)} exp(−A ρ^{k−1})` with `ρ = β^{20}`. The
+  doubling step needs `ρ ≤ 2`, so take `β = min(128^κ, 2^{1/20})`, i.e. `κ = min(δ, 1/140)`.
+- Then `a_k ≤ exp(−c ρ^k)`, as in `prob_badAt_le`.
+
+**Final bound.**
+- For a fixed field: trace distance `≤ min(1, 3 Σ_{top boxes} w_K(b))`.
+- Averaged: `≤ 3 #(top boxes) · a_K + P(a cause of scale > 20K anywhere)`. With `K` such that
+  `R^K ≈ L / C`, this is `≤ C T L² exp(−c L^{κ'})`.
+
+**Not needed:** Hölder inequalities, or exponential moments of sums of weights. The cap through
+`Over` makes the product factor a deterministic constant.
+
+**Constants:** `C₁ = 4 e^{4(1+Δ)}` with `Δ ≈ 35³` is astronomically large. The theorem only asserts
+that a threshold exists, as `general_channel_memory` does.
