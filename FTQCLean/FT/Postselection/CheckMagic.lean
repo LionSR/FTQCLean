@@ -14,14 +14,11 @@ sector the check of `CheckRound` acts on that string by the matrix `codeBlock`, 
 Hermitian idempotent (`CheckFrame.codeBlock_mul_self`). This file changes the logical basis to
 an eigenbasis of the code block, given by a unitary `W`.
 
-* `rot W`: the logical basis change on every sector, an isometry when `W` is unitary
-  (`norm_rot`). It commutes with every map that is the identity on the logical string
-  (`rot_liftT`).
+* `rot W`: the logical basis change, an isometry for unitary `W` (`norm_rot`), commuting with
+  junk maps tensor the identity (`rot_liftT`).
 * `csec_zero`: on the code sector the check is `rot (codeBlock)`.
-* `blk_zero_eq`: a configuration whose data Pauli acts as a phase on the logical qubits has
-  the block `check ∘ (junk map ⊗ 1)` into the code sector.
-* `conj_blk_zero`: in the eigenbasis of a rank-one code block, such a block is slice-diagonal:
-  it acts on the eigenvalue-one slice and kills the others.
+* `blk_zero_eq`: a data Pauli acting as a logical phase gives `check ∘ (junk map ⊗ 1)`.
+* `conj_blk_zero`: in an eigenbasis of a rank-one code block, it acts on one slice only.
 -/
 
 open Finset Matrix GradedCone GradedLeakage SlicedRounds

@@ -8,26 +8,29 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import FTQCLean.FT.Postselection.SlicedBound
 
 /-!
-# Repeated check rounds of a distance-3 code: the hypotheses of the erasure bound
+# Repeated check rounds of a distance-3 code: the erasure bound
 
-The rounds are those of `CheckRound`, for a stabilizer code with one logical qubit, distance at
-least `3`, a table of least weight, and a weight-preserving Clifford check (`CheckFrame`).
-This file splits each round into a good and a bad part and verifies the hypotheses of
-`SlicedRounds.sliced_bound_code`.
+**The rounds** (`CheckRound.roundDec`), on a code with distance `≥ 3` (`hd`) and a table of
+least weight (`hF`): coherent single-qubit data faults `X^a Z^b`, then the ideal check
+`(1 + U)/2` (`CheckFrame.CliffordCheck`), then an ideal syndrome round with a fault term and a
+misreport per generator; all coefficients have modulus `≤ q`, round-dependent; accepted branch.
 
-**Good and bad configurations.** A configuration is good on the block from junk weight `w` to
-`w'` if `w' = 0` and it has fewer than `E w 0 = max (3 - w) (max w 1)` faults.
-* A block that ends in junk (`w' ≥ 1`) needs at least one misreport, plus at least
-  `|w - w'|` data faults (FD1). For distance `3` this is at least `E w w'`.
-* So the good blocks meet the check only in the code sector, where it is a projector of
-  rank one: the projector onto the magic state.
-* In the eigenbasis of that projector, the magic basis, the good part acts on the magic slice
-  as a good round and kills the other slice.
+**The statement** (`check_rounds_bound`). Let `W` be a unitary eigenbasis of the code block in
+which it is the projector onto the column `i₀`. Start in that column with no syndrome. After
+any number `M` of rounds, the part of the code sector orthogonal to `i₀` has norm at most
+`(256/5) (64 T q)^3` times the norm of the code sector, with `T = 4 n + r` (`locs`), for
+`T q ≤ 1/128`.
 
-This file:
-* `CheckInstance.tail_le`: the tail of the configurations, `e (T q)^m` with
-  `T = 4 |ι| + |κ|`.
-* `CheckInstance.norm_amp_chi_le`: the amplitude of a configuration is at most `q^{nf σ}`.
+**The proof.** Good configurations end in the code sector within the budget `Eb`; by FD1 and
+FD2 they are slice-diagonal in the basis `W` (`cblk_good`). Bad blocks into junk need a
+misreport (`cblk_eq_zero_of_nm`). Then `SlicedRounds.sliced_bound_code` applies, `η = 4 T q`.
+
+**What is not proved.**
+* The check is ideal, not a circuit: hook errors are not modelled. They matter: with real `T`
+  gates the check of Gidney–Shutty–Jones (arXiv:2409.17595) has fault distance below the code
+  distance (Chan, Strikis, Sun, Cai, arXiv:2609.17706).
+* The `[[7,1,3]]` instance with `U = H_XY^{⊗7}` (frame, distance, `CliffordCheck`, rank-one
+  code block) is not discharged.
 -/
 
 open Finset Matrix GradedCone
@@ -445,5 +448,165 @@ theorem norm_alpha_ge (P : Params ι κ) {q : ℝ} (hP : P.Bounded q) (hq0 : 0 �
   · refine (PiLp.norm_apply_le _ _).trans (((amp P σ • gmap (F := F) P σ 0 0).le_opNorm e).trans ?_)
     rw [PiLp.norm_single, norm_one, mul_one]
     exact norm_amp_gmap_le P hP hq0 σ 0 0
+
+/-! ### The hypotheses of the erasure bound -/
+
+omit [DecidableEq ι] [DecidableEq κ] in
+theorem inv_mul_le {a X x : ℝ} {D : ℕ} (hD : 1 ≤ D) (ha : 3 / 4 ≤ a) (hx : 0 ≤ x) (hX0 : 0 ≤ X)
+    (hX : X ≤ Real.exp 1 * x ^ D) : a⁻¹ * X ≤ (4 * x) ^ D := by
+  have h1 : a⁻¹ ≤ 4 / 3 := by
+    rw [inv_le_comm₀ (by linarith) (by norm_num)]; norm_num; linarith
+  have h4 : (4 : ℝ) ≤ 4 ^ D := le_self_pow₀ (by norm_num) (by omega)
+  have hp := pow_nonneg hx D
+  have he := Real.exp_one_lt_three
+  calc a⁻¹ * X ≤ 4 / 3 * (Real.exp 1 * x ^ D) := mul_le_mul h1 hX hX0 (by norm_num)
+    _ ≤ 4 ^ D * x ^ D := by nlinarith
+    _ = (4 * x) ^ D := (mul_pow 4 x D).symm
+
+variable (F) in
+/-- The coordinate on the code sector. -/
+noncomputable def coord0 : V F 0 →L[ℂ] ℂ := EuclideanSpace.proj (s0 F)
+
+omit [DecidableEq ι] [DecidableEq lam] in
+theorem setting {q : ℝ} (hq0 : 0 ≤ q) (hx : locs ι κ * q ≤ 1 / 128) :
+    Setting (V := V F) Fin.val 0 (4 * locs ι κ * q) (4 * locs ι κ * q)
+      (EuclideanSpace.single (s0 F) 1) (coord0 F) where
+  inj := Fin.val_injective
+  wt₀ := rfl
+  η0 := mul_nonneg (by positivity) hq0
+  η1 := by rw [mul_assoc]; linarith
+  ρ1 := by rw [mul_assoc]; linarith
+  coord_smul v := by
+    ext t; obtain rfl := sec_zero_eq F t
+    erw [PiLp.smul_apply, PiLp.ofLp_single, Pi.single_eq_same, smul_eq_mul, mul_one]; rfl
+  norm_e₀ := by rw [PiLp.norm_single, norm_one]
+
+theorem gsum_zero (P : Params ι κ) : gsum F P 0 0 = alpha F P • ContinuousLinearMap.id ℂ _ := by
+  ext f t
+  obtain rfl := sec_zero_eq F t
+  have hf : f = f (s0 F) • EuclideanSpace.single (s0 F) (1 : ℂ) := by
+    ext u; obtain rfl := sec_zero_eq F u
+    erw [PiLp.smul_apply, PiLp.ofLp_single, Pi.single_eq_same, smul_eq_mul, mul_one]; rfl
+  conv_lhs => rw [hf]
+  rw [map_smul]
+  simp only [alpha, PiLp.smul_apply, smul_eq_mul, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.coe_id', id_eq]
+  exact mul_comm _ _
+
+include hF in
+/-- **The good slice is a good round.** -/
+theorem isGood (P : Params ι κ) {q : ℝ} (hP : P.Bounded q) (hq0 : 0 ≤ q)
+    (hx : locs ι κ * q ≤ 1 / 128) :
+    IsGood Fin.val 0 (4 * locs ι κ * q) (4 * locs ι κ * q) (goodS F i₀ P i₀) where
+  diag0 := by
+    have ha := norm_alpha_ge (F := F) P hP hq0 hx
+    have h0 : alpha F P ≠ 0 := fun h => by rw [h, norm_zero] at ha; norm_num at ha
+    simp only [goodS, ↓reduceIte, gsum_zero, smul_smul, inv_mul_cancel₀ h0, one_smul]
+  off w' w hne := by
+    simp only [goodS, ↓reduceIte, norm_smul, norm_inv]
+    have hD : 1 ≤ Nat.dist w'.val w.val := by
+      have : w'.val ≠ w.val := fun h => hne (Fin.ext h)
+      simp only [Nat.dist]; omega
+    rw [Nat.dist_comm, mul_assoc]
+    exact inv_mul_le hD (norm_alpha_ge P hP hq0 hx) (mul_nonneg (by positivity) hq0)
+      (norm_nonneg _) (norm_gsum_le hF P hP hq0 (by linarith) w' w)
+  diag w hw := by
+    have : gsum F P w w = 0 := sum_eq_zero fun σ hσ => (hw (Fin.ext (mem_filter.1 hσ).2.1)).elim
+    simp only [goodS, ↓reduceIte, this, smul_zero, norm_zero]
+    exact mul_nonneg (by positivity) hq0
+
+theorem killed (P : Params ι κ) {q : ℝ} (hq0 : 0 ≤ q) (i : lam → F2) (hi : i ≠ i₀) :
+    Killed Fin.val (4 * locs ι κ * q) (4 * locs ι κ * q) (goodS F i₀ P i) where
+  off _ _ _ := by
+    simp [goodS, hi, pow_nonneg (mul_nonneg (by positivity : (0 : ℝ) ≤ 4 * locs ι κ) hq0)]
+  diag _ := by simp [goodS, hi, mul_nonneg (by positivity : (0 : ℝ) ≤ 4 * locs ι κ) hq0]
+
+include hF hW in
+/-- **The bad part** has the budget `max (3 - w - w', |w - w'|, 1)`. -/
+theorem badBound (h : CliffordCheck S U) (hW' : W * Wᴴ = 1) (P : Params ι κ) {q : ℝ}
+    (hP : P.Bounded q) (hq0 : 0 ≤ q) (hx : locs ι κ * q ≤ 1 / 128) :
+    BadBound (V := V F) Fin.val (4 * locs ι κ * q) 1 3 Eb (badB z (U := U) W P) where
+  ν0 := zero_le_one
+  ν1 := le_rfl
+  dist_le w w' := le_max_of_le_right (le_max_left _ _)
+  one_le w w' := le_max_of_le_right (le_max_right _ _)
+  d_le w w' := by
+    have := le_max_left (3 - w.val - w'.val) (max (Nat.dist w.val w'.val) 1)
+    simp only [Eb]; omega
+  norm_le w' w := by
+    rw [badB, norm_smul, norm_inv, one_mul, mul_assoc]
+    refine inv_mul_le (le_max_of_le_right (le_max_right _ _)) (norm_alpha_ge P hP hq0 hx)
+      (mul_nonneg (by positivity) hq0) (norm_nonneg _)
+      (norm_sum_le_tail hq0 (by linarith) _ _ _ fun σ hσ hne => ⟨?_,
+        norm_amp_cblk_le hW h hW' P hP hq0 σ w' w⟩)
+    have hb := (mem_filter.1 hσ).2
+    by_cases hw : w'.val = 0
+    · simp only [IsGd, hw, true_and, not_lt] at hb; exact hb
+    · have h1 : ¬ (epauli σ).weight < Nat.dist w'.val w.val := fun hlt =>
+        hne (by rw [cblk_eq_zero_of_lt hF P σ hlt, smul_zero])
+      have h2 : nm σ ≠ 0 := fun hm => hne (by rw [cblk_eq_zero_of_nm P σ hw hm, smul_zero])
+      have h3 := weight_epauli_le σ
+      rw [nf_eq]
+      simp only [Eb, Nat.dist, max_le_iff] at h1 ⊢
+      omega
+
+/-! ### The bound -/
+
+variable (W i₀) in
+/-- The eigenvector `i₀` of the code block in decoded coordinates, with no syndrome. -/
+noncomputable def magic : (lam → F2) × (κ → F2) → ℂ := fun p => if p.2 = 0 then W p.1 i₀ else 0
+
+omit [DecidableEq ι] in
+theorem msect_magic : msect (F := F) W (magic W i₀ : (lam → F2) × (κ → F2) → ℂ) =
+    GradedLeakage.single (V := V F) (w₀ := 0) (msect W (magic W i₀) 0) := by
+  funext w
+  by_cases hw : w = 0
+  · subst hw; simp [GradedLeakage.single]
+  · rw [GradedLeakage.single, Pi.single_eq_of_ne hw]
+    ext i t
+    have ht : t.val ≠ 0 := fun h0 => hw (Fin.ext (by rw [← t.property, h0, jw_zero]; rfl))
+    simp [msect, rot_apply_apply, sect, magic, ht]
+
+omit [DecidableEq ι] in
+include hW in
+theorem msect_magic_ne {i : lam → F2} (hi : i ≠ i₀) :
+    msect (F := F) W (magic (κ := κ) W i₀) 0 i = 0 := by
+  ext t
+  obtain rfl := sec_zero_eq F t
+  have := congrFun (congrFun hW i) i₀
+  simp only [Matrix.mul_apply, Matrix.one_apply, hi, ↓reduceIte] at this
+  simp only [msect, rot_apply_apply, sect, magic, ↓reduceIte,
+    conjTranspose_apply, PiLp.zero_apply]
+  simpa using this
+
+omit [DecidableEq ι] [DecidableEq lam] in
+theorem qv_smul' (c : ℂ) (X : ∀ w, Fs F w) : qv i₀ (c • X) = c • qv i₀ X := by
+  funext w; ext i; simp only [qv, Pi.smul_apply, PiLp.toLp_apply, PiLp.smul_apply]
+  split_ifs <;> simp
+
+include hF hd hW hP in
+/-- **Repeated check rounds of a distance-3 code.** Start in the eigenvector `i₀` of the code
+block, with no syndrome, and keep the accepted branch through `M` rounds. The component of the
+code sector orthogonal to `i₀`, in the eigenbasis `W`, is at most
+`(256/5) (64 T q)^3` times the norm of the code sector, with `T = 4 n + r`, for any `M`. -/
+theorem check_rounds_bound (h : CliffordCheck S U) (hW' : W * Wᴴ = 1) (Ps : ℕ → Params ι κ)
+    {q : ℝ} (hPs : ∀ r, (Ps r).Bounded q) (hq0 : 0 ≤ q) (hx : locs ι κ * q ≤ 1 / 128) (M : ℕ) :
+    ‖qv i₀ (msect (F := F) W (rounds z U Ps M (magic W i₀))) 0‖ ≤
+      256 / 25 * 1 * (((3 : ℕ) : ℝ) + 2) * (16 * (4 * locs ι κ * q)) ^ 3 *
+        ‖sect F (rounds z U Ps M (magic W i₀)) 0‖ := by
+  have h0 : ∀ r, alpha F (Ps r) ≠ 0 := fun r h' => by
+    have := norm_alpha_ge (F := F) (Ps r) (hPs r) hq0 hx
+    rw [h', norm_zero] at this; norm_num at this
+  have key := sliced_bound_code (setting hq0 hx) (mul_nonneg (by positivity) hq0) i₀
+    (fun r => isGood hF (Ps r) (hPs r) hq0 hx) (fun r i hi => killed (Ps r) hq0 i hi)
+    (fun r => badBound (z := z) hF hW h hW' (Ps r) (hPs r) hq0 hx)
+    (ψ := msect W (magic W i₀) 0) (fun i hi => msect_magic_ne hW hi) M
+  have hn : ‖sect F (rounds z U Ps M (magic W i₀)) 0‖ =
+      ‖msect W (rounds z U Ps M (magic W i₀)) 0‖ :=
+    (norm_rot F (by rw [conjTranspose_conjTranspose, hW']) _).symm
+  rw [hn, msect_rounds hF hd hW hP h hW' Ps h0, msect_magic, qv_smul', Pi.smul_apply,
+    Pi.smul_apply, norm_smul, norm_smul]
+  calc _ ≤ _ := mul_le_mul_of_nonneg_left key (norm_nonneg _)
+    _ = _ := by ring
 
 end CheckInstance
