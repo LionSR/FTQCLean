@@ -279,10 +279,10 @@ and none of this has been refereed.
     outside that case (proof through a shortest cycle); `TCount.Circuit.tCount_ge_of_fano_or_ag33`:
     the same bound for every linear pattern containing a Fano plane or `AG(2,3)` (Fano at least 17,
     `AG(2,3)` at least 21), by certificates of lifting equations summing to `0 = 1`;
-    `TCount.Circuit.degreeTwo_tCount_ge` with `TCount.Circuit.leafOrder_tCount_eq`: for linear
-    patterns in which every qubit lies in at most two blocks, `2n + 1` is reached exactly when the
-    incidence graph is a forest (the existence of a leaf order for a forest is not yet formalized;
-    the leaf-order construction is the source's Proposition 39).
+    `TCount.Circuit.degreeTwo_floor_iff`: Conjecture 40 of the source holds for linear patterns in
+    which every qubit lies in at most two blocks: `2n + 1` is reached exactly when the qubit–block
+    incidence graph is a forest, and otherwise at least `2n + 3` are needed (the construction for
+    forests is the source's Proposition 39).
     `TCount.Circuit.chainLayer_tCount_eq` (the chain of `CCZ` gates, `2n + 1`, as in the source) and
     `TCount.Circuit.tCount_ge_slice` (the lower bound of Campbell–Howard, Appendix C, for
     controlled diagonal Cliffords, with a short new proof; controlled-`S^{⊗k}` needs
