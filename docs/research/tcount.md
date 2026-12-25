@@ -134,8 +134,14 @@ only needs `P` closed under `σ_a` and `σ_b`, so any union of cycles of the cyc
 `(a, b)` with total length `≡ 2 (mod 4)` works. Computer search (not formal): in random
 `STS(15)`, `STS(19)`, `STS(27)`, `STS(31)` such a pair `(a, b)` usually exists; in 400 random
 `STS(15)`, every system without one contained a Fano subsystem. So every `STS(15)` sampled is
-covered by the formal theorems. Systems with all cycle lengths `≡ 0 (mod 4)` and no Fano
-subsystem (perhaps some perfect `STS(v)`, `v ≡ 3 (mod 4)`) remain open.
+covered by the formal theorems. 2000 random `STS(15)` (1932 covered by two
+pencils, 68 containing Fano) and 1500 random plus 32 cyclic `STS(19)` gave no uncovered
+system. The first uncovered system found is the cyclic `STS(31)` with base blocks
+`{0,1,3},{0,4,24},{0,5,19},{0,6,15},{0,8,21}` (Fano-free, all cycle lengths `≡ 0 (mod 4)`); its
+lifting system is still unsolvable, with an 11-equation certificate whose blocks form a
+15-block configuration on 16 points (`SteinerThirtyOne.lean`, `Circuit.tCount_ge_of_k31`,
+for every linear pattern containing it). No Steiner system with a solvable lifting system has
+been found, so no candidate for a non-forest pattern meeting the floor.
 
 **Forests with qubit degree at most two** (`ForestConstruction.lean`, `DegreeTwo.lean`).
 `Circuit.leafOrder_tCount_eq`: for blocks in a leaf order (each new block brings two new
