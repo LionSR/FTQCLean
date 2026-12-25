@@ -93,3 +93,69 @@ corrected value by `2.4×` and `3.1×`. They come from:
 - Unknown in advance: whether the library's Steane exRec has fewer malignant pairs than AGP's. A
   Python count would settle it in minutes to hours and decide whether the Lean effort could beat
   AGP.
+
+## 5. Follow-up: counts and the assessment beyond Peierls
+
+### Concatenated codes: what `main` has, and a true malignant count for Bacon–Shor
+
+**Steane (already on `main`).**
+- `FT/Tower/AGP` has the exact count of AGP's Steane CNOT exRec: `35235` malignant pairs
+  (`AGP.cnt_listFig`).
+- It also has the threshold `1/38923 ≈ 2.57·10⁻⁵` (`AGP.statDist_le`) for CSS circuits with Pauli
+  faults, against AGP's printed `2.73·10⁻⁵` (see `docs/coverage/agp_threshold.md` and
+  `docs/paper-gaps/agp_cnot_exrec_order.tex`).
+- No new count was needed.
+
+**Bacon–Shor** (`threshold_values/baconshor_malignant.py`, about 1 minute).
+- Circuit: the library's exRec (`FT/Tower/BaconShorTower.lean`):
+  - EC = two rounds of the 12 gauge checks (4 locations each), with the tracked correction;
+  - the CNOT exRec has `4 · 96 + 9 = 393` locations.
+- Noise and criterion:
+  - adversarial Pauli faults;
+  - X picture (row parities, CNOT copies `A → B`) and Z picture (column parities, CNOT copies
+    `B → A`);
+  - a pair is malignant if some Paulis and some input words give a decoded output different from
+    the ideal gate applied to the decoded output of the leading ECs (AGP's exRec correctness).
+- Checked: no single fault is malignant.
+
+**Result.** `24540` malignant pairs of `C(393, 2) = 77028`. That gives `1/24540 ≈ 4.07·10⁻⁵`:
+- `3.2×` the library's present `1/79401`;
+- `4.8×` below Aliferis–Cross's `1.94·10⁻⁴`.
+
+Their exRec or their correction rule must differ from the library's (body not read), or they count
+differently. So an exact count in Lean for the library's Bacon–Shor design would not reach the
+literature value. Matching Aliferis–Cross would first need their EC design.
+
+### Beyond Peierls for the circuit-level surface code
+
+**Question.** Is there a rigorous technique that could give `≥ 2×` over `1/760` with a certificate?
+
+What the bounds rest on:
+- **The library's `1/980`, `1/760` and Fowler.** A union bound over the failing paths of the
+  matching graph (Peierls), with a Bhattacharyya factor `2√(ε_e(1-ε_e))` per line. For a single
+  path this factor is the exact Chernoff exponent of the weighted half condition. The only slack
+  is the union over overlapping paths, the entropy.
+- **Kovalev–Pryadko** (1208.2317). Cluster counting for general LDPC codes in code capacity, with
+  `p < [e(z-1)]⁻²`. It is weaker than path counting for the surface code.
+- **Gottesman's book, topological chapters.** The same Peierls counting, as far as the library's
+  formalization of it goes (`Toric.Spacetime`, `FowlerCircuit`).
+- **RG and hierarchical decoders** (Harrington; Bravyi–Haah; Gács-type automata). Their rigorous
+  thresholds are far smaller, a cost of the multiscale union bounds.
+- **Statistical mechanics** (random-bond Ising / Nishimori line). The rigorous lower bounds on the
+  ordered phase are again Peierls-type. The sharp values are numerical, and they concern optimal
+  decoding, not MWPM.
+- **Postselection and fault-tolerant postselection** (e.g. Bombín et al.). These are not
+  unconditional thresholds.
+
+**No technique in this list gives a rigorous circuit-level MWPM threshold with `≥ 2×` over the
+Peierls bound.** The available improvements stay inside Peierls:
+- SAW windows: `+7 %`, measured above;
+- per-circuit rates: already exact;
+- the six-step circuit: already used, which is where `1/760` comes from;
+- a different extraction circuit with smaller line rates. Rates sum to roughly the same total over
+  a vertex, so I expect at most tens of percent; not computed.
+
+A `≥ 2×` gain would need a genuinely new argument. One candidate is a renormalized count in which
+the entropy of overlapping failing paths is controlled jointly, for instance by counting minimal
+failing *clusters* with a cluster expansion. I know of no rigorous result of this kind for MWPM. It
+is research, not a certificate.
