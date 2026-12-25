@@ -132,3 +132,67 @@ corrections must not reintroduce a per-step cost that grows with `k`.
   §8), through a non-self-similar schedule.
 - **The note's §4 sparse schedule.** I found no prior art. If it is right, it settles ABIN's
   question positively and refutes Aharonov–Ben-Or's conjecture. It is not yet proved.
+
+## 5. Prior art for Lemmas C and F, Proposition D, and the recursive cost (`sparse_ec_window_lemma.md` §5)
+
+Added later the same day. The search was time-boxed (about 45 minutes). Quotes are verbatim from
+the abstracts, or from the Aharonov–Ben-Or PDF.
+
+**Lemma C (a linear coherent decoder cannot correct all single `X` errors).**
+- The fact itself is standard. A linear map of the syndrome cannot implement a coset-leader
+  decoder, because the set of correctable errors is not a subspace. The proof in the note
+  (a logical `x ∈ ker H \ S` forces `0 ≡ x`) is the usual one.
+- In the measurement-free literature it is implicit: every scheme uses Toffoli-type feedback.
+  Aharonov–Ben-Or (quant-ph/9906129, §4) decode coherently with "the quantum analog of the classical
+  computation … we use Toffoli, CNOT and NOT gates".
+- Heußen–Locher–Müller (2307.13296), abstract: "we apply a coherent feedback operation from the
+  auxiliary system to the logical data qubit". The abstract does not name Toffoli.
+- Veroni–Paler (2412.15187) introduce a "disposable Toffoli gadget" for the feedback (search
+  snippet).
+- I found no explicit statement of Lemma C as a lemma. **Assessment: folklore, with a correct and
+  short proof; it is not a new result.**
+
+**Lemma F (monomial gates, arbitrary ancillas and partial trace give no Hadamard).**
+- Sufficiency is classical:
+  - Shi (quant-ph/0205115), abstract: "any single-qubit real gate suffices, except those that
+    preserve the computational basis", and "Controlled-NOT plus any single-qubit real gate that
+    does not preserve the computational basis".
+  - Aharonov (quant-ph/0301040), abstract: "Recently Shi proved that Toffoli and Hadamard are
+    universal for quantum computation."
+- These abstracts state sufficiency only. The necessity direction, that basis-preserving
+  (monomial) gates create no interference, is the folklore behind the exclusion.
+- The version with **arbitrary ancillas (magic states) and partial trace** is, in substance, the
+  statement that monomial unitaries are incoherent unitaries and cannot *detect* coherence: the
+  output diagonal depends only on the input diagonal. This is the "detection-incoherent" class of
+  the coherence resource theory. Theurer–Egloff–Zhang–Plenio (1806.07332, PRL 122, 190405),
+  abstract: "we present two measures quantifying the ability of an operation to detect, i.e. to
+  use, coherence".
+  - The precise definition `Δ∘Λ = Δ∘Λ∘Δ` is in their body, from memory; it is not in the
+    abstract and I did not verify it verbatim.
+  - The closure under tensoring with fixed states and partial trace is immediate.
+- **Assessment: known in substance.** It is a special case of incoherent unitaries being
+  detection-incoherent, so the Hadamard, which detects coherence, cannot be built. The
+  formulation for measurement-free Hadamard gadgets may be new as an application, but not as a
+  mathematical fact. Cite Shi and the coherence-theory literature.
+
+**Proposition D (the exact trade-off for the periods).** An elementary AM–GM argument, specific to
+this schedule. There is nothing to compare it with in the literature. It is correct and new only as
+part of this analysis.
+
+**"Measurement-free error correction at higher levels needs corrections inside the correction (a
+recursive depth cost)."**
+- The structure is stated by Aharonov–Ben-Or (quant-ph/9906129, §1): "Note, that each level
+  simulates the error corrections in the previous level, and adds error corrections in the current
+  level. The final circuit, thus, includes error corrections of all the levels, where during the
+  computation of error corrections of larger blocks smaller blocks of lower levels are being
+  corrected. The lower the level, the more often error corrections of this level are applied".
+- Its depth consequence is their polylog blow-up and their conjecture (§1 of this note).
+- Anshu et al. (2612.27326) have, per a summary of their §1.2 (not verbatim), a level recursion
+  of the form `D(n) = 2D(n/2) + O(1)`. That is a doubling of depth per level, akin to the note's
+  `E_ℓ ≥ 2^ℓ`.
+- I found no source that states, as the note does, that the non-linear (Toffoli) gates forced by
+  Lemma C, and the Hadamard-type gadgets forced by Lemma F, put a lower-level correction on the
+  *critical path* at every level, giving `E_ℓ ≥ 2^ℓ`, and that this defeats every sparse period
+  choice (Proposition D). **Assessment: the ingredients are known; the combined obstruction to the
+  sparse schedule appears new.** It is a statement about this proof strategy under the note's
+  assumption (A3), not an impossibility theorem.
