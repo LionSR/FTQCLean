@@ -1139,3 +1139,51 @@ v = 6 keeps creeping slowly (1.43 → 1.85 over 60–200 edges).
 - lemma 8 (lag decay);
 - the coordinator's request (a): minimum-weight scaling for W ≈ 10–80, with the death times of the
   supporting debris.
+
+## 18. Searching for a sustained multi-lock; steady-state analysis of lag D
+
+**Search** (`nl_lag.c`, hill-climb on 10·lagdur + max n + Xratio). For each late X-event u with
+late partner p₁ and late second partner p₂ = Ψ(u), n is the number of same-side X-events in
+(p₂, u). lagdur is the longest time span of consecutive late events with n ≥ 1.
+
+| v | N = 120 | N = 250 |
+|---|---|---|
+| 3 | lagdur 0 (max n = 7) | **lagdur 12, max n 12, W = 16, κ = 1.88** |
+| 4 | lagdur 0 (max n = 5) | lagdur 2 (max n 4) |
+| 6 | lagdur 0 | — |
+
+The v = 3, N = 250 case (`lag_burst_v3.txt`, τ = 17, W = 34) is **not a steady multi-lock**:
+- In the early window (t = 17–27, before the lateness threshold u ≥ 34), the right frontier makes
+  an outward X-event at every step. Its c falls by exactly v = 3 per step (41, 38, …, 11).
+- This burst seeds several late events (t = 35, 37, 38, 42, 44, 44, 47, 49) whose double
+  partners have intervening X-events, so n is large.
+- The activity ends by t = 49, with lateness κ = 1.88.
+
+**Hand-seeded multi-lock** (`multilock.py`). The Lean counterexample's stale fields are placed
+everywhere around an island [0, w). The single lock (w = v + 1) lives ≈ 2N, as known. Wider
+islands, which would need D ≥ 2 parallel chains, die in ≈ w steps independently of N:
+
+| v | w = v + 1, N = 10 / 40 | wider w: lifetime |
+|---|---|---|
+| 3 | 22 / 72 | w = 7, 8, 11, 12 → 8, 12, 14, 18 |
+| 4 | 23 / 55 | w = 9, 10, 14, 16 → 9, 9, 16, 16 |
+| 6 | 20 / 40 | w = 13, 14, 20, 24 → 11, 11, 16, 20 |
+
+So with this field design a multi-lock does not persist even when seeded by hand. This is not
+exhaustive over field designs. Together with the search, it gives **no evidence of a sustained
+multi-lock, reachable or seeded**.
+
+**Steady-state analysis.** Suppose the lag were held at D for a long time.
+- Lemma LS on both sides gives the fixed point A = B = D: links of length D.
+- Each frontier then makes an X-event every ≈ 2 steps, and the span is ≈ Dv.
+- By Step 3, c drops by ≥ 2 per D events, so the state can last ≤ D·(τ+1)v steps: a λτ term
+  with **λ = vD**.
+- The recursion check of §17 tolerates this if Q > vD + 1. So:
+  - if the sustained lag is bounded by an absolute D_max, XB(κ, λ = v·D_max) holds and the
+    recursion closes with Q > v·D_max + 1;
+  - only a lag growing with W (up to D₀ = O(W/(v−1))) would break it, giving λτ ∝ τW.
+
+**The remaining lemma, weakened accordingly.** A *sustained* lag (held for more than
+C·W/(v−1) steps) is bounded by an absolute D_max. Numerically, sustained lag ≥ 2 does not occur,
+so D_max = 1. Early bursts produce a transient lag that ends within ≈ 1.5W/(v−1). **Open on
+paper.**
