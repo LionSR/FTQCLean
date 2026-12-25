@@ -16,11 +16,18 @@ solution: 8 (respectively 12) of its equations sum to `0 = 1`. The certificates 
 Gaussian elimination over `𝔽₂` and minimized by computer; here each equation is derived from
 the lifting system and the sum is checked by `linear_combination`.
 
-* `TCount.fano_not_liftable`, `TCount.Circuit.fano_tCount_ge`: `CCZ` on the 7 lines of the Fano
-  plane needs at least `17` `T` gates in Hadamard-free circuits with clean ancillas (the floor
-  is `15`; a computer search, not formalized, gives the exact value `19`).
-* `TCount.ag33_not_liftable`, `TCount.Circuit.ag33_tCount_ge`: `CCZ` on the 12 lines of
-  `AG(2,3)` needs at least `21`.
+Every pair of qubits that the certificates evaluate lies in a block of the configuration, so the
+same certificates work in any linear pattern that contains the configuration.
+
+* `TCount.not_liftable_of_fano`, `TCount.not_liftable_of_ag33`: a linear pattern containing a
+  Fano (resp. `AG(2,3)`) configuration has no solution of the lifting system.
+* `TCount.Circuit.tCount_ge_of_fano_or_ag33`: such a pattern needs `≥ 2n + 3` `T` gates.
+* `TCount.Circuit.fano_tCount_ge`: `CCZ` on the 7 lines of the Fano plane needs at least `17`
+  (the floor is `15`; a computer search, not formalized, gives the exact value `19`).
+* `TCount.Circuit.ag33_tCount_ge`: `CCZ` on the 12 lines of `AG(2,3)` needs at least `21`.
+
+This covers, for example, every Steiner triple system with a Fano or `AG(2,3)` subsystem (the
+projective spaces `PG(m,2)` and affine spaces `AG(m,3)`).
 
 No uniform certificate for all Steiner triple systems, or for fully crossed triangles in
 general, was found.
@@ -69,93 +76,248 @@ lemma fano_linear : ∀ B ∈ fano, ∀ B' ∈ fano, B ≠ B' → (B ∩ B').car
 set_option maxRecDepth 100000 in
 lemma ag33_linear : ∀ B ∈ ag33, ∀ B' ∈ ag33, B ≠ B' → (B ∩ B').card ≤ 1 := by decide
 
+omit [Fintype D] in
+lemma cubicForm_eq_one_of_mem {a b c : D} (h : ({a, b, c} : Finset D) ∈ blocks) (hab : a ≠ b)
+    (hac : a ≠ c) (hbc : b ≠ c) : cubicForm (blockForm blocks) a b c = 1 := by
+  simp [cubicForm, blockForm, hab, hac, hbc, h]
+
 set_option maxRecDepth 100000 in
-/-- **The Fano plane obstructs the quartic lifting system** (new). -/
-theorem fano_not_liftable : ¬ QuarticLiftable (cubicForm (blockForm fano)) := by
+/-- **A Fano configuration obstructs the quartic lifting system** (new). If a linear pattern
+contains the seven blocks of a Fano plane on seven of its qubits (`p` injective), the lifting
+system has no solution. -/
+theorem not_liftable_of_fano (hlin : ∀ B ∈ blocks, ∀ B' ∈ blocks, B ≠ B' → (B ∩ B').card ≤ 1)
+    (p : Fin 7 → D) (hp : Function.Injective p) (hK : ∀ B ∈ fano, B.image p ∈ blocks) :
+    ¬ QuarticLiftable (cubicForm (blockForm blocks)) := by
   rintro ⟨α, hdiag, hα, hsym⟩
-  have L : LiftData fano α := ⟨hdiag, hα, hsym⟩
-  have hlin := fano_linear
-  have E0 := L.sym 0 2 6 6
-  rw [liftForm_diag_right hdiag 0 2 6,
-    show cubicForm (blockForm fano) 0 2 6 = 0 by decide,
-    liftForm_mem hlin 0 6 2 6 3 5 (by decide)] at E0
-  have E1 := L.sym 0 1 5 6
-  rw [liftForm_mem hlin 0 1 5 6 0 2 (by decide),
-    liftForm_mem hlin 0 5 1 6 4 6 (by decide)] at E1
-  have E2 := L.sym 1 1 3 5
-  rw [liftForm_diag_left hdiag 1 3 5,
-    show cubicForm (blockForm fano) 1 3 5 = 1 by decide,
-    liftForm_mem hlin 1 3 1 5 3 5 (by decide)] at E2
-  have E3 := L.p13 0 1 5 6
-  rw [liftForm_mem hlin 0 1 5 6 0 2 (by decide),
-    liftForm_mem hlin 0 6 1 5 3 5 (by decide)] at E3
-  have E4 := L.sym 0 0 3 5
-  rw [liftForm_diag_left hdiag 0 3 5,
-    show cubicForm (blockForm fano) 0 3 5 = 0 by decide,
-    liftForm_mem hlin 0 3 0 5 6 4 (by decide)] at E4
-  have E5 := L.sym 0 2 3 3
-  rw [liftForm_diag_right hdiag 0 2 3,
-    show cubicForm (blockForm fano) 0 2 3 = 0 by decide,
-    liftForm_mem hlin 0 3 2 3 6 4 (by decide)] at E5
-  have E6 := L.p13 1 2 3 6
-  rw [liftForm_mem hlin 1 2 3 6 2 0 (by decide),
-    liftForm_mem hlin 1 6 2 3 6 4 (by decide)] at E6
-  have E7 := L.sym 1 2 3 6
-  rw [liftForm_mem hlin 1 2 3 6 2 0 (by decide),
-    liftForm_mem hlin 1 3 2 6 3 5 (by decide)] at E7
+  have L : LiftData blocks α := ⟨hdiag, hα, hsym⟩
+  have M : ∀ x y z : Fin 7, ({x, y, z} : Finset (Fin 7)) ∈ fano →
+      ({p x, p y, p z} : Finset D) ∈ blocks := fun x y z h => by
+    simpa [Finset.image_insert, Finset.image_singleton] using hK _ h
+  have E0 := L.sym (p 0) (p 2) (p 6) (p 6)
+  rw [liftForm_diag_right hdiag (p 0) (p 2) (p 6),
+    cubicForm_eq_zero_of_mem hlin (M 2 6 3 (by decide))
+      (hp.ne (by decide : (2 : Fin 7) ≠ 6)) (hp.ne (by decide : (0 : Fin 7) ≠ 2))
+      (hp.ne (by decide : (0 : Fin 7) ≠ 6)) (hp.ne (by decide : (0 : Fin 7) ≠ 3)),
+    liftForm_mem hlin (p 0) (p 6) (p 2) (p 6) (p 3) (p 5)
+      ⟨M 3 2 6 (by decide), hp.ne (by decide : (3 : Fin 7) ≠ 2),
+        hp.ne (by decide : (3 : Fin 7) ≠ 6), hp.ne (by decide : (2 : Fin 7) ≠ 6),
+        M 5 0 6 (by decide), hp.ne (by decide : (5 : Fin 7) ≠ 0),
+        hp.ne (by decide : (5 : Fin 7) ≠ 6), hp.ne (by decide : (0 : Fin 7) ≠ 6)⟩] at E0
+  have E1 := L.sym (p 0) (p 1) (p 5) (p 6)
+  rw [liftForm_mem hlin (p 0) (p 1) (p 5) (p 6) (p 0) (p 2)
+      ⟨M 0 5 6 (by decide), hp.ne (by decide : (0 : Fin 7) ≠ 5),
+        hp.ne (by decide : (0 : Fin 7) ≠ 6), hp.ne (by decide : (5 : Fin 7) ≠ 6),
+        M 2 0 1 (by decide), hp.ne (by decide : (2 : Fin 7) ≠ 0),
+        hp.ne (by decide : (2 : Fin 7) ≠ 1), hp.ne (by decide : (0 : Fin 7) ≠ 1)⟩,
+    liftForm_mem hlin (p 0) (p 5) (p 1) (p 6) (p 4) (p 6)
+      ⟨M 4 1 6 (by decide), hp.ne (by decide : (4 : Fin 7) ≠ 1),
+        hp.ne (by decide : (4 : Fin 7) ≠ 6), hp.ne (by decide : (1 : Fin 7) ≠ 6),
+        M 6 0 5 (by decide), hp.ne (by decide : (6 : Fin 7) ≠ 0),
+        hp.ne (by decide : (6 : Fin 7) ≠ 5), hp.ne (by decide : (0 : Fin 7) ≠ 5)⟩] at E1
+  have E2 := L.sym (p 1) (p 1) (p 3) (p 5)
+  rw [liftForm_diag_left hdiag (p 1) (p 3) (p 5),
+    cubicForm_eq_one_of_mem (M 1 3 5 (by decide))
+      (hp.ne (by decide : (1 : Fin 7) ≠ 3)) (hp.ne (by decide : (1 : Fin 7) ≠ 5))
+      (hp.ne (by decide : (3 : Fin 7) ≠ 5)),
+    liftForm_mem hlin (p 1) (p 3) (p 1) (p 5) (p 3) (p 5)
+      ⟨M 3 1 5 (by decide), hp.ne (by decide : (3 : Fin 7) ≠ 1),
+        hp.ne (by decide : (3 : Fin 7) ≠ 5), hp.ne (by decide : (1 : Fin 7) ≠ 5),
+        M 5 1 3 (by decide), hp.ne (by decide : (5 : Fin 7) ≠ 1),
+        hp.ne (by decide : (5 : Fin 7) ≠ 3), hp.ne (by decide : (1 : Fin 7) ≠ 3)⟩] at E2
+  have E3 := L.p13 (p 0) (p 1) (p 5) (p 6)
+  rw [liftForm_mem hlin (p 0) (p 1) (p 5) (p 6) (p 0) (p 2)
+      ⟨M 0 5 6 (by decide), hp.ne (by decide : (0 : Fin 7) ≠ 5),
+        hp.ne (by decide : (0 : Fin 7) ≠ 6), hp.ne (by decide : (5 : Fin 7) ≠ 6),
+        M 2 0 1 (by decide), hp.ne (by decide : (2 : Fin 7) ≠ 0),
+        hp.ne (by decide : (2 : Fin 7) ≠ 1), hp.ne (by decide : (0 : Fin 7) ≠ 1)⟩,
+    liftForm_mem hlin (p 0) (p 6) (p 1) (p 5) (p 3) (p 5)
+      ⟨M 3 1 5 (by decide), hp.ne (by decide : (3 : Fin 7) ≠ 1),
+        hp.ne (by decide : (3 : Fin 7) ≠ 5), hp.ne (by decide : (1 : Fin 7) ≠ 5),
+        M 5 0 6 (by decide), hp.ne (by decide : (5 : Fin 7) ≠ 0),
+        hp.ne (by decide : (5 : Fin 7) ≠ 6), hp.ne (by decide : (0 : Fin 7) ≠ 6)⟩] at E3
+  have E4 := L.sym (p 0) (p 0) (p 3) (p 5)
+  rw [liftForm_diag_left hdiag (p 0) (p 3) (p 5),
+    cubicForm_eq_zero_of_mem hlin (M 3 5 1 (by decide))
+      (hp.ne (by decide : (3 : Fin 7) ≠ 5)) (hp.ne (by decide : (0 : Fin 7) ≠ 3))
+      (hp.ne (by decide : (0 : Fin 7) ≠ 5)) (hp.ne (by decide : (0 : Fin 7) ≠ 1)),
+    liftForm_mem hlin (p 0) (p 3) (p 0) (p 5) (p 6) (p 4)
+      ⟨M 6 0 5 (by decide), hp.ne (by decide : (6 : Fin 7) ≠ 0),
+        hp.ne (by decide : (6 : Fin 7) ≠ 5), hp.ne (by decide : (0 : Fin 7) ≠ 5),
+        M 4 0 3 (by decide), hp.ne (by decide : (4 : Fin 7) ≠ 0),
+        hp.ne (by decide : (4 : Fin 7) ≠ 3), hp.ne (by decide : (0 : Fin 7) ≠ 3)⟩] at E4
+  have E5 := L.sym (p 0) (p 2) (p 3) (p 3)
+  rw [liftForm_diag_right hdiag (p 0) (p 2) (p 3),
+    cubicForm_eq_zero_of_mem hlin (M 2 3 6 (by decide))
+      (hp.ne (by decide : (2 : Fin 7) ≠ 3)) (hp.ne (by decide : (0 : Fin 7) ≠ 2))
+      (hp.ne (by decide : (0 : Fin 7) ≠ 3)) (hp.ne (by decide : (0 : Fin 7) ≠ 6)),
+    liftForm_mem hlin (p 0) (p 3) (p 2) (p 3) (p 6) (p 4)
+      ⟨M 6 2 3 (by decide), hp.ne (by decide : (6 : Fin 7) ≠ 2),
+        hp.ne (by decide : (6 : Fin 7) ≠ 3), hp.ne (by decide : (2 : Fin 7) ≠ 3),
+        M 4 0 3 (by decide), hp.ne (by decide : (4 : Fin 7) ≠ 0),
+        hp.ne (by decide : (4 : Fin 7) ≠ 3), hp.ne (by decide : (0 : Fin 7) ≠ 3)⟩] at E5
+  have E6 := L.p13 (p 1) (p 2) (p 3) (p 6)
+  rw [liftForm_mem hlin (p 1) (p 2) (p 3) (p 6) (p 2) (p 0)
+      ⟨M 2 3 6 (by decide), hp.ne (by decide : (2 : Fin 7) ≠ 3),
+        hp.ne (by decide : (2 : Fin 7) ≠ 6), hp.ne (by decide : (3 : Fin 7) ≠ 6),
+        M 0 1 2 (by decide), hp.ne (by decide : (0 : Fin 7) ≠ 1),
+        hp.ne (by decide : (0 : Fin 7) ≠ 2), hp.ne (by decide : (1 : Fin 7) ≠ 2)⟩,
+    liftForm_mem hlin (p 1) (p 6) (p 2) (p 3) (p 6) (p 4)
+      ⟨M 6 2 3 (by decide), hp.ne (by decide : (6 : Fin 7) ≠ 2),
+        hp.ne (by decide : (6 : Fin 7) ≠ 3), hp.ne (by decide : (2 : Fin 7) ≠ 3),
+        M 4 1 6 (by decide), hp.ne (by decide : (4 : Fin 7) ≠ 1),
+        hp.ne (by decide : (4 : Fin 7) ≠ 6), hp.ne (by decide : (1 : Fin 7) ≠ 6)⟩] at E6
+  have E7 := L.sym (p 1) (p 2) (p 3) (p 6)
+  rw [liftForm_mem hlin (p 1) (p 2) (p 3) (p 6) (p 2) (p 0)
+      ⟨M 2 3 6 (by decide), hp.ne (by decide : (2 : Fin 7) ≠ 3),
+        hp.ne (by decide : (2 : Fin 7) ≠ 6), hp.ne (by decide : (3 : Fin 7) ≠ 6),
+        M 0 1 2 (by decide), hp.ne (by decide : (0 : Fin 7) ≠ 1),
+        hp.ne (by decide : (0 : Fin 7) ≠ 2), hp.ne (by decide : (1 : Fin 7) ≠ 2)⟩,
+    liftForm_mem hlin (p 1) (p 3) (p 2) (p 6) (p 3) (p 5)
+      ⟨M 3 2 6 (by decide), hp.ne (by decide : (3 : Fin 7) ≠ 2),
+        hp.ne (by decide : (3 : Fin 7) ≠ 6), hp.ne (by decide : (2 : Fin 7) ≠ 6),
+        M 5 1 3 (by decide), hp.ne (by decide : (5 : Fin 7) ≠ 1),
+        hp.ne (by decide : (5 : Fin 7) ≠ 3), hp.ne (by decide : (1 : Fin 7) ≠ 3)⟩] at E7
   exact one_ne_zero (by
     linear_combination (norm := (ring_nf; reduce_mod_char))
       E0 + E1 + E2 + E3 + E4 + E5 + E6 + E7 :
     (1 : ZMod 2) = 0)
 
 set_option maxRecDepth 100000 in
-/-- **`AG(2,3)` obstructs the quartic lifting system** (new). -/
-theorem ag33_not_liftable : ¬ QuarticLiftable (cubicForm (blockForm ag33)) := by
+/-- **An `AG(2,3)` configuration obstructs the quartic lifting system** (new). -/
+theorem not_liftable_of_ag33 (hlin : ∀ B ∈ blocks, ∀ B' ∈ blocks, B ≠ B' → (B ∩ B').card ≤ 1)
+    (p : Fin 9 → D) (hp : Function.Injective p) (hK : ∀ B ∈ ag33, B.image p ∈ blocks) :
+    ¬ QuarticLiftable (cubicForm (blockForm blocks)) := by
   rintro ⟨α, hdiag, hα, hsym⟩
-  have L : LiftData ag33 α := ⟨hdiag, hα, hsym⟩
-  have hlin := ag33_linear
-  have E0 := L.sym 0 0 4 6
-  rw [liftForm_diag_left hdiag 0 4 6,
-    show cubicForm (blockForm ag33) 0 4 6 = 0 by decide,
-    liftForm_mem hlin 0 4 0 6 3 8 (by decide)] at E0
-  have E1 := L.sym 1 1 3 8
-  rw [liftForm_diag_left hdiag 1 3 8,
-    show cubicForm (blockForm ag33) 1 3 8 = 1 by decide,
-    liftForm_mem hlin 1 3 1 8 3 8 (by decide)] at E1
-  have E2 := L.p13 0 1 5 7
-  rw [liftForm_mem hlin 0 1 5 7 0 2 (by decide),
-    liftForm_mem hlin 0 7 1 5 6 5 (by decide)] at E2
-  have E3 := L.sym 0 1 4 8
-  rw [liftForm_mem hlin 0 1 4 8 0 2 (by decide),
-    liftForm_mem hlin 0 4 1 8 3 8 (by decide)] at E3
-  have E4 := L.sym 1 1 4 7
-  rw [liftForm_diag_left hdiag 1 4 7,
-    show cubicForm (blockForm ag33) 1 4 7 = 1 by decide,
-    liftForm_mem hlin 1 4 1 7 4 7 (by decide)] at E4
-  have E5 := L.sym 0 0 5 8
-  rw [liftForm_diag_left hdiag 0 5 8,
-    show cubicForm (blockForm ag33) 0 5 8 = 0 by decide,
-    liftForm_mem hlin 0 5 0 8 4 7 (by decide)] at E5
-  have E6 := L.sym 0 1 3 6
-  rw [liftForm_mem hlin 0 1 3 6 0 2 (by decide),
-    liftForm_mem hlin 0 3 1 6 5 6 (by decide)] at E6
-  have E7 := L.sym 0 1 5 7
-  rw [liftForm_mem hlin 0 1 5 7 0 2 (by decide),
-    liftForm_mem hlin 0 5 1 7 4 7 (by decide)] at E7
-  have E8 := L.p13 0 1 3 6
-  rw [liftForm_mem hlin 0 1 3 6 0 2 (by decide),
-    liftForm_mem hlin 0 6 1 3 8 3 (by decide)] at E8
-  have E9 := L.sym 0 0 3 7
-  rw [liftForm_diag_left hdiag 0 3 7,
-    show cubicForm (blockForm ag33) 0 3 7 = 0 by decide,
-    liftForm_mem hlin 0 3 0 7 5 6 (by decide)] at E9
-  have E10 := L.sym 1 1 5 6
-  rw [liftForm_diag_left hdiag 1 5 6,
-    show cubicForm (blockForm ag33) 1 5 6 = 1 by decide,
-    liftForm_mem hlin 1 5 1 6 5 6 (by decide)] at E10
-  have E11 := L.p13 0 1 4 8
-  rw [liftForm_mem hlin 0 1 4 8 0 2 (by decide),
-    liftForm_mem hlin 0 8 1 4 7 4 (by decide)] at E11
+  have L : LiftData blocks α := ⟨hdiag, hα, hsym⟩
+  have M : ∀ x y z : Fin 9, ({x, y, z} : Finset (Fin 9)) ∈ ag33 →
+      ({p x, p y, p z} : Finset D) ∈ blocks := fun x y z h => by
+    simpa [Finset.image_insert, Finset.image_singleton] using hK _ h
+  have E0 := L.sym (p 0) (p 0) (p 4) (p 6)
+  rw [liftForm_diag_left hdiag (p 0) (p 4) (p 6),
+    cubicForm_eq_zero_of_mem hlin (M 4 6 2 (by decide))
+      (hp.ne (by decide : (4 : Fin 9) ≠ 6)) (hp.ne (by decide : (0 : Fin 9) ≠ 4))
+      (hp.ne (by decide : (0 : Fin 9) ≠ 6)) (hp.ne (by decide : (0 : Fin 9) ≠ 2)),
+    liftForm_mem hlin (p 0) (p 4) (p 0) (p 6) (p 3) (p 8)
+      ⟨M 3 0 6 (by decide), hp.ne (by decide : (3 : Fin 9) ≠ 0),
+        hp.ne (by decide : (3 : Fin 9) ≠ 6), hp.ne (by decide : (0 : Fin 9) ≠ 6),
+        M 8 0 4 (by decide), hp.ne (by decide : (8 : Fin 9) ≠ 0),
+        hp.ne (by decide : (8 : Fin 9) ≠ 4), hp.ne (by decide : (0 : Fin 9) ≠ 4)⟩] at E0
+  have E1 := L.sym (p 1) (p 1) (p 3) (p 8)
+  rw [liftForm_diag_left hdiag (p 1) (p 3) (p 8),
+    cubicForm_eq_one_of_mem (M 1 3 8 (by decide))
+      (hp.ne (by decide : (1 : Fin 9) ≠ 3)) (hp.ne (by decide : (1 : Fin 9) ≠ 8))
+      (hp.ne (by decide : (3 : Fin 9) ≠ 8)),
+    liftForm_mem hlin (p 1) (p 3) (p 1) (p 8) (p 3) (p 8)
+      ⟨M 3 1 8 (by decide), hp.ne (by decide : (3 : Fin 9) ≠ 1),
+        hp.ne (by decide : (3 : Fin 9) ≠ 8), hp.ne (by decide : (1 : Fin 9) ≠ 8),
+        M 8 1 3 (by decide), hp.ne (by decide : (8 : Fin 9) ≠ 1),
+        hp.ne (by decide : (8 : Fin 9) ≠ 3), hp.ne (by decide : (1 : Fin 9) ≠ 3)⟩] at E1
+  have E2 := L.p13 (p 0) (p 1) (p 5) (p 7)
+  rw [liftForm_mem hlin (p 0) (p 1) (p 5) (p 7) (p 0) (p 2)
+      ⟨M 0 5 7 (by decide), hp.ne (by decide : (0 : Fin 9) ≠ 5),
+        hp.ne (by decide : (0 : Fin 9) ≠ 7), hp.ne (by decide : (5 : Fin 9) ≠ 7),
+        M 2 0 1 (by decide), hp.ne (by decide : (2 : Fin 9) ≠ 0),
+        hp.ne (by decide : (2 : Fin 9) ≠ 1), hp.ne (by decide : (0 : Fin 9) ≠ 1)⟩,
+    liftForm_mem hlin (p 0) (p 7) (p 1) (p 5) (p 6) (p 5)
+      ⟨M 6 1 5 (by decide), hp.ne (by decide : (6 : Fin 9) ≠ 1),
+        hp.ne (by decide : (6 : Fin 9) ≠ 5), hp.ne (by decide : (1 : Fin 9) ≠ 5),
+        M 5 0 7 (by decide), hp.ne (by decide : (5 : Fin 9) ≠ 0),
+        hp.ne (by decide : (5 : Fin 9) ≠ 7), hp.ne (by decide : (0 : Fin 9) ≠ 7)⟩] at E2
+  have E3 := L.sym (p 0) (p 1) (p 4) (p 8)
+  rw [liftForm_mem hlin (p 0) (p 1) (p 4) (p 8) (p 0) (p 2)
+      ⟨M 0 4 8 (by decide), hp.ne (by decide : (0 : Fin 9) ≠ 4),
+        hp.ne (by decide : (0 : Fin 9) ≠ 8), hp.ne (by decide : (4 : Fin 9) ≠ 8),
+        M 2 0 1 (by decide), hp.ne (by decide : (2 : Fin 9) ≠ 0),
+        hp.ne (by decide : (2 : Fin 9) ≠ 1), hp.ne (by decide : (0 : Fin 9) ≠ 1)⟩,
+    liftForm_mem hlin (p 0) (p 4) (p 1) (p 8) (p 3) (p 8)
+      ⟨M 3 1 8 (by decide), hp.ne (by decide : (3 : Fin 9) ≠ 1),
+        hp.ne (by decide : (3 : Fin 9) ≠ 8), hp.ne (by decide : (1 : Fin 9) ≠ 8),
+        M 8 0 4 (by decide), hp.ne (by decide : (8 : Fin 9) ≠ 0),
+        hp.ne (by decide : (8 : Fin 9) ≠ 4), hp.ne (by decide : (0 : Fin 9) ≠ 4)⟩] at E3
+  have E4 := L.sym (p 1) (p 1) (p 4) (p 7)
+  rw [liftForm_diag_left hdiag (p 1) (p 4) (p 7),
+    cubicForm_eq_one_of_mem (M 1 4 7 (by decide))
+      (hp.ne (by decide : (1 : Fin 9) ≠ 4)) (hp.ne (by decide : (1 : Fin 9) ≠ 7))
+      (hp.ne (by decide : (4 : Fin 9) ≠ 7)),
+    liftForm_mem hlin (p 1) (p 4) (p 1) (p 7) (p 4) (p 7)
+      ⟨M 4 1 7 (by decide), hp.ne (by decide : (4 : Fin 9) ≠ 1),
+        hp.ne (by decide : (4 : Fin 9) ≠ 7), hp.ne (by decide : (1 : Fin 9) ≠ 7),
+        M 7 1 4 (by decide), hp.ne (by decide : (7 : Fin 9) ≠ 1),
+        hp.ne (by decide : (7 : Fin 9) ≠ 4), hp.ne (by decide : (1 : Fin 9) ≠ 4)⟩] at E4
+  have E5 := L.sym (p 0) (p 0) (p 5) (p 8)
+  rw [liftForm_diag_left hdiag (p 0) (p 5) (p 8),
+    cubicForm_eq_zero_of_mem hlin (M 5 8 2 (by decide))
+      (hp.ne (by decide : (5 : Fin 9) ≠ 8)) (hp.ne (by decide : (0 : Fin 9) ≠ 5))
+      (hp.ne (by decide : (0 : Fin 9) ≠ 8)) (hp.ne (by decide : (0 : Fin 9) ≠ 2)),
+    liftForm_mem hlin (p 0) (p 5) (p 0) (p 8) (p 4) (p 7)
+      ⟨M 4 0 8 (by decide), hp.ne (by decide : (4 : Fin 9) ≠ 0),
+        hp.ne (by decide : (4 : Fin 9) ≠ 8), hp.ne (by decide : (0 : Fin 9) ≠ 8),
+        M 7 0 5 (by decide), hp.ne (by decide : (7 : Fin 9) ≠ 0),
+        hp.ne (by decide : (7 : Fin 9) ≠ 5), hp.ne (by decide : (0 : Fin 9) ≠ 5)⟩] at E5
+  have E6 := L.sym (p 0) (p 1) (p 3) (p 6)
+  rw [liftForm_mem hlin (p 0) (p 1) (p 3) (p 6) (p 0) (p 2)
+      ⟨M 0 3 6 (by decide), hp.ne (by decide : (0 : Fin 9) ≠ 3),
+        hp.ne (by decide : (0 : Fin 9) ≠ 6), hp.ne (by decide : (3 : Fin 9) ≠ 6),
+        M 2 0 1 (by decide), hp.ne (by decide : (2 : Fin 9) ≠ 0),
+        hp.ne (by decide : (2 : Fin 9) ≠ 1), hp.ne (by decide : (0 : Fin 9) ≠ 1)⟩,
+    liftForm_mem hlin (p 0) (p 3) (p 1) (p 6) (p 5) (p 6)
+      ⟨M 5 1 6 (by decide), hp.ne (by decide : (5 : Fin 9) ≠ 1),
+        hp.ne (by decide : (5 : Fin 9) ≠ 6), hp.ne (by decide : (1 : Fin 9) ≠ 6),
+        M 6 0 3 (by decide), hp.ne (by decide : (6 : Fin 9) ≠ 0),
+        hp.ne (by decide : (6 : Fin 9) ≠ 3), hp.ne (by decide : (0 : Fin 9) ≠ 3)⟩] at E6
+  have E7 := L.sym (p 0) (p 1) (p 5) (p 7)
+  rw [liftForm_mem hlin (p 0) (p 1) (p 5) (p 7) (p 0) (p 2)
+      ⟨M 0 5 7 (by decide), hp.ne (by decide : (0 : Fin 9) ≠ 5),
+        hp.ne (by decide : (0 : Fin 9) ≠ 7), hp.ne (by decide : (5 : Fin 9) ≠ 7),
+        M 2 0 1 (by decide), hp.ne (by decide : (2 : Fin 9) ≠ 0),
+        hp.ne (by decide : (2 : Fin 9) ≠ 1), hp.ne (by decide : (0 : Fin 9) ≠ 1)⟩,
+    liftForm_mem hlin (p 0) (p 5) (p 1) (p 7) (p 4) (p 7)
+      ⟨M 4 1 7 (by decide), hp.ne (by decide : (4 : Fin 9) ≠ 1),
+        hp.ne (by decide : (4 : Fin 9) ≠ 7), hp.ne (by decide : (1 : Fin 9) ≠ 7),
+        M 7 0 5 (by decide), hp.ne (by decide : (7 : Fin 9) ≠ 0),
+        hp.ne (by decide : (7 : Fin 9) ≠ 5), hp.ne (by decide : (0 : Fin 9) ≠ 5)⟩] at E7
+  have E8 := L.p13 (p 0) (p 1) (p 3) (p 6)
+  rw [liftForm_mem hlin (p 0) (p 1) (p 3) (p 6) (p 0) (p 2)
+      ⟨M 0 3 6 (by decide), hp.ne (by decide : (0 : Fin 9) ≠ 3),
+        hp.ne (by decide : (0 : Fin 9) ≠ 6), hp.ne (by decide : (3 : Fin 9) ≠ 6),
+        M 2 0 1 (by decide), hp.ne (by decide : (2 : Fin 9) ≠ 0),
+        hp.ne (by decide : (2 : Fin 9) ≠ 1), hp.ne (by decide : (0 : Fin 9) ≠ 1)⟩,
+    liftForm_mem hlin (p 0) (p 6) (p 1) (p 3) (p 8) (p 3)
+      ⟨M 8 1 3 (by decide), hp.ne (by decide : (8 : Fin 9) ≠ 1),
+        hp.ne (by decide : (8 : Fin 9) ≠ 3), hp.ne (by decide : (1 : Fin 9) ≠ 3),
+        M 3 0 6 (by decide), hp.ne (by decide : (3 : Fin 9) ≠ 0),
+        hp.ne (by decide : (3 : Fin 9) ≠ 6), hp.ne (by decide : (0 : Fin 9) ≠ 6)⟩] at E8
+  have E9 := L.sym (p 0) (p 0) (p 3) (p 7)
+  rw [liftForm_diag_left hdiag (p 0) (p 3) (p 7),
+    cubicForm_eq_zero_of_mem hlin (M 3 7 2 (by decide))
+      (hp.ne (by decide : (3 : Fin 9) ≠ 7)) (hp.ne (by decide : (0 : Fin 9) ≠ 3))
+      (hp.ne (by decide : (0 : Fin 9) ≠ 7)) (hp.ne (by decide : (0 : Fin 9) ≠ 2)),
+    liftForm_mem hlin (p 0) (p 3) (p 0) (p 7) (p 5) (p 6)
+      ⟨M 5 0 7 (by decide), hp.ne (by decide : (5 : Fin 9) ≠ 0),
+        hp.ne (by decide : (5 : Fin 9) ≠ 7), hp.ne (by decide : (0 : Fin 9) ≠ 7),
+        M 6 0 3 (by decide), hp.ne (by decide : (6 : Fin 9) ≠ 0),
+        hp.ne (by decide : (6 : Fin 9) ≠ 3), hp.ne (by decide : (0 : Fin 9) ≠ 3)⟩] at E9
+  have E10 := L.sym (p 1) (p 1) (p 5) (p 6)
+  rw [liftForm_diag_left hdiag (p 1) (p 5) (p 6),
+    cubicForm_eq_one_of_mem (M 1 5 6 (by decide))
+      (hp.ne (by decide : (1 : Fin 9) ≠ 5)) (hp.ne (by decide : (1 : Fin 9) ≠ 6))
+      (hp.ne (by decide : (5 : Fin 9) ≠ 6)),
+    liftForm_mem hlin (p 1) (p 5) (p 1) (p 6) (p 5) (p 6)
+      ⟨M 5 1 6 (by decide), hp.ne (by decide : (5 : Fin 9) ≠ 1),
+        hp.ne (by decide : (5 : Fin 9) ≠ 6), hp.ne (by decide : (1 : Fin 9) ≠ 6),
+        M 6 1 5 (by decide), hp.ne (by decide : (6 : Fin 9) ≠ 1),
+        hp.ne (by decide : (6 : Fin 9) ≠ 5), hp.ne (by decide : (1 : Fin 9) ≠ 5)⟩] at E10
+  have E11 := L.p13 (p 0) (p 1) (p 4) (p 8)
+  rw [liftForm_mem hlin (p 0) (p 1) (p 4) (p 8) (p 0) (p 2)
+      ⟨M 0 4 8 (by decide), hp.ne (by decide : (0 : Fin 9) ≠ 4),
+        hp.ne (by decide : (0 : Fin 9) ≠ 8), hp.ne (by decide : (4 : Fin 9) ≠ 8),
+        M 2 0 1 (by decide), hp.ne (by decide : (2 : Fin 9) ≠ 0),
+        hp.ne (by decide : (2 : Fin 9) ≠ 1), hp.ne (by decide : (0 : Fin 9) ≠ 1)⟩,
+    liftForm_mem hlin (p 0) (p 8) (p 1) (p 4) (p 7) (p 4)
+      ⟨M 7 1 4 (by decide), hp.ne (by decide : (7 : Fin 9) ≠ 1),
+        hp.ne (by decide : (7 : Fin 9) ≠ 4), hp.ne (by decide : (1 : Fin 9) ≠ 4),
+        M 4 0 8 (by decide), hp.ne (by decide : (4 : Fin 9) ≠ 0),
+        hp.ne (by decide : (4 : Fin 9) ≠ 8), hp.ne (by decide : (0 : Fin 9) ≠ 8)⟩] at E11
   exact one_ne_zero (by
     linear_combination (norm := (ring_nf; reduce_mod_char))
       E0 + E1 + E2 + E3 + E4 + E5 + E6 + E7 + E8 + E9 + E10 + E11 :
@@ -165,6 +327,22 @@ namespace Circuit
 
 variable {A : Type*} [DecidableEq A]
 
+/-- **A linear `CCZ` pattern containing a Fano or `AG(2,3)` configuration misses the sharing
+floor** (new): every Hadamard-free `{CNOT, X, T}` circuit with clean ancillas implementing the
+product exactly needs at least `2n + 3` `T` gates. -/
+theorem tCount_ge_of_fano_or_ag33 [Nonempty D] {C : List (Gate (D ⊕ A))}
+    (h3 : ∀ B ∈ blocks, B.card = 3)
+    (hlin : ∀ B ∈ blocks, ∀ B' ∈ blocks, B ≠ B' → (B ∩ B').card ≤ 1)
+    (hcov : ∀ q : D, ∃ B ∈ blocks, q ∈ B) (hC : Implements C (cczPhase blocks))
+    (hK : (∃ p : Fin 7 → D, Function.Injective p ∧ ∀ B ∈ fano, B.image p ∈ blocks) ∨
+      ∃ p : Fin 9 → D, Function.Injective p ∧ ∀ B ∈ ag33, B.image p ∈ blocks) :
+    2 * Fintype.card D + 3 ≤ tCount C := by
+  refine tCount_ge_of_not_liftable hC (cczPhase_isPureCubic h3)
+    (nondegenerate_of_linear h3 hlin hcov) ?_
+  rcases hK with ⟨p, hp, hK⟩ | ⟨p, hp, hK⟩
+  · exact not_liftable_of_fano hlin p hp hK
+  · exact not_liftable_of_ag33 hlin p hp hK
+
 set_option maxRecDepth 100000 in
 /-- **`CCZ` on the lines of the Fano plane needs at least `17` `T` gates** in Hadamard-free
 `{CNOT, X, T}` circuits with clean ancillas, exact implementation (new; the sharing floor of
@@ -172,9 +350,9 @@ arXiv:2610.01024v3 gives `15`). -/
 theorem fano_tCount_ge {C : List (Gate (Fin 7 ⊕ A))} (hC : Implements C (cczPhase fano)) :
     17 ≤ tCount C := by
   have h3 : ∀ B ∈ fano, B.card = 3 := by decide
-  have hcov : ∀ p : Fin 7, ∃ B ∈ fano, p ∈ B := by decide
-  have := tCount_ge_of_not_liftable hC (cczPhase_isPureCubic h3)
-    (nondegenerate_of_linear h3 fano_linear hcov) fano_not_liftable
+  have hcov : ∀ q : Fin 7, ∃ B ∈ fano, q ∈ B := by decide
+  have := tCount_ge_of_fano_or_ag33 h3 fano_linear hcov hC
+    (Or.inl ⟨id, Function.injective_id, fun B hB => by rwa [Finset.image_id]⟩)
   simpa using this
 
 set_option maxRecDepth 100000 in
@@ -183,9 +361,9 @@ the floor gives `19`). -/
 theorem ag33_tCount_ge {C : List (Gate (Fin 9 ⊕ A))} (hC : Implements C (cczPhase ag33)) :
     21 ≤ tCount C := by
   have h3 : ∀ B ∈ ag33, B.card = 3 := by decide
-  have hcov : ∀ p : Fin 9, ∃ B ∈ ag33, p ∈ B := by decide
-  have := tCount_ge_of_not_liftable hC (cczPhase_isPureCubic h3)
-    (nondegenerate_of_linear h3 ag33_linear hcov) ag33_not_liftable
+  have hcov : ∀ q : Fin 9, ∃ B ∈ ag33, q ∈ B := by decide
+  have := tCount_ge_of_fano_or_ag33 h3 ag33_linear hcov hC
+    (Or.inr ⟨id, Function.injective_id, fun B hB => by rwa [Finset.image_id]⟩)
   simpa using this
 
 end Circuit
