@@ -93,16 +93,6 @@ noncomputable abbrev sympMat (v : Symp Q F2) : Matrix (Q → F2) (Q → F2) ℂ 
 def Pushes (U : Matrix (Q → F2) (Q → F2) ℂ) (h : Symp Q F2 →ₗ[F2] Symp Q F2) : Prop :=
   ∀ v : Symp Q F2, ∃ c : ℂ, U * sympMat v = c • (sympMat (v + h v) * U)
 
-/-- Two Pauli matrices commute up to the sign of the symplectic form of their vectors. -/
-theorem toMatrix_mul_toMatrix_comm (P R : Pauli Q) :
-    Pauli.toMatrix P * Pauli.toMatrix R =
-      sgn (Symp.form P.toSymp R.toSymp) • (Pauli.toMatrix R * Pauli.toMatrix P) := by
-  rcases F2.eq_zero_or_eq_one (Symp.form P.toSymp R.toSymp) with h0 | h1
-  · rw [h0, sgn_zero, one_smul]
-    exact Pauli.toMatrix_mul_eq_iff.2 h0
-  · rw [h1, sgn_one, neg_one_smul]
-    exact Pauli.toMatrix_mul_eq_neg_iff.2 h1
-
 /-- **A product of commuting Clifford gates up to a phase.** If the gates `U j` push `v` to
 `v + h j v` and the corrections `h j` annihilate each other's ranges, the product (in the order of
 `List.ofFn`) pushes `v` to `v + ∑ j, h j v`. -/

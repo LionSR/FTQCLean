@@ -1172,7 +1172,7 @@ theorem exists_circuit (U : Matrix.unitaryGroup (ι → F2) ℂ) :
       rw [one_smul]
       refine star_eq_of_mul_eq_one ?_
       rw [h]
-      simpa [circOp, MGate.toMatrix] using Clifford.cnot_mul_self hct
+      simpa [circOp, MGate.toMatrix] using Clifford.cnot_mul_cnot hct
   | one => exact ⟨[], by simp, 1, by simp, by simp [circOp]⟩
   | mul x y _ _ hx hy =>
     obtain ⟨C, hC, μ, hμ, hxC⟩ := hx

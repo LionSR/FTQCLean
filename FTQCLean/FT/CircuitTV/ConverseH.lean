@@ -79,7 +79,7 @@ theorem xBornLaw_plusInput {O : Type} [Fintype O] [DecidableEq O] (z : O → V �
     refine Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ ?_
     exact ⟨Submodule.mem_top, fun _ _ => rfl⟩
   simp only [xBornLaw, hfix, plusInput_norm, mul_one]
-  rw [sum_neg_one_pow_dotProduct_F2]
+  rw [F2.sum_neg_one_pow_dotProduct]
   by_cases ho : o = 0
   · subst ho
     simp [delta]

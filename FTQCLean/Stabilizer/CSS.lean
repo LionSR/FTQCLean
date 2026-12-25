@@ -496,6 +496,30 @@ theorem le_xDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.xDistan
 theorem le_zDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.zDistance ↔ C.ZDistGE d :=
   ENat.natCast_le_iInf_and_not_iff
 
+/-- A nontrivial `X`-type logical operator bounds the `X`-distance by its weight. -/
+theorem xDistance_le {C : CSSCode ι} {x : ι → F2} (hx : x ∈ C.C_Z.dual) (hn : x ∉ C.C_X) :
+    C.xDistance ≤ hammingNorm x :=
+  iInf_le (fun y : {y : ι → F2 // y ∈ C.C_Z.dual ∧ y ∉ C.C_X} => (hammingNorm y.val : ℕ∞))
+    ⟨x, hx, hn⟩
+
+/-- The `X`-distance is `d` when it is at least `d` and some nontrivial `X`-type logical
+operator has weight `d`. -/
+theorem XDistGE.xDistance_eq {C : CSSCode ι} {d : ℕ} (h : C.XDistGE d) {x : ι → F2}
+    (hx : x ∈ C.C_Z.dual) (hn : x ∉ C.C_X) (hw : hammingNorm x = d) : C.xDistance = d :=
+  le_antisymm (hw ▸ xDistance_le hx hn) (le_xDistance_iff.2 h)
+
+/-- A nontrivial `Z`-type logical operator bounds the `Z`-distance by its weight. -/
+theorem zDistance_le {C : CSSCode ι} {z : ι → F2} (hz : z ∈ C.C_X.dual) (hn : z ∉ C.C_Z) :
+    C.zDistance ≤ hammingNorm z :=
+  iInf_le (fun y : {y : ι → F2 // y ∈ C.C_X.dual ∧ y ∉ C.C_Z} => (hammingNorm y.val : ℕ∞))
+    ⟨z, hz, hn⟩
+
+/-- The `Z`-distance is `d` when it is at least `d` and some nontrivial `Z`-type logical
+operator has weight `d`. -/
+theorem ZDistGE.zDistance_eq {C : CSSCode ι} {d : ℕ} (h : C.ZDistGE d) {z : ι → F2}
+    (hz : z ∈ C.C_X.dual) (hn : z ∉ C.C_Z) (hw : hammingNorm z = d) : C.zDistance = d :=
+  le_antisymm (hw ▸ zDistance_le hz hn) (le_zDistance_iff.2 h)
+
 /-- Relabeling checks and qubits does not change the `X`-distance. -/
 theorem xDistance_ofCheck_of_submatrix {ι' ρX ρX' ρZ ρZ' : Type*} [Fintype ι'] [Fintype ρX]
     [Fintype ρX'] [Fintype ρZ] [Fintype ρZ'] {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2}
@@ -749,6 +773,31 @@ theorem cosetState_eq_iff {C : CSSCode ι} {u v : ι → F2} :
   by_contra hnot
   simp [hnot] at h1
 
+omit [DecidableEq ι] in
+/-- The commutation form of `X^a` and `Z^b` is `a · b`. -/
+theorem form_ofX_ofZ (a b : ι → F2) :
+    Symp.form (Pauli.ofX a : Pauli ι).toSymp (Pauli.ofZ b : Pauli ι).toSymp = a ⬝ᵥ b := by
+  rw [GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, Symp.form_mk, zero_dotProduct, zero_sub,
+    CharTwo.neg_eq]
+
+/-- The vectors of the code space are invariant under the translations by `C_X`. -/
+theorem apply_add_of_mem_codeSpace (C : CSSCode ι) {w : (ι → F2) → ℂ}
+    (hw : w ∈ C.toStabCode.codeSpace) {x : ι → F2} (hx : x ∈ C.C_X) (y : ι → F2) :
+    w (y + x) = w y := by
+  have h := congrFun (hw (Pauli.ofX x) (ofX_mem_toStabCode_iff.2 hx)) y
+  rwa [Pauli.toMatrix_ofX_mulVec_apply] at h
+
+/-- The vectors of the code space vanish off `C_Z⊥`. -/
+theorem apply_eq_zero_of_mem_codeSpace (C : CSSCode ι) {w : (ι → F2) → ℂ}
+    (hw : w ∈ C.toStabCode.codeSpace) {y : ι → F2} (hy : y ∉ C.C_Z.dual) : w y = 0 := by
+  rw [LinearCode.mem_dual] at hy
+  push Not at hy
+  obtain ⟨z, hz, hzy⟩ := hy
+  have h := congrFun (hw (Pauli.ofZ z) (ofZ_mem_toStabCode_iff.2 hz)) y
+  rw [Pauli.toMatrix_ofZ_mulVec_apply, F2.eq_one_of_ne_zero hzy,
+    show (1 : F2).val = 1 from rfl, pow_one, neg_one_mul] at h
+  exact CharZero.neg_eq_self_iff.1 h
+
 /-- Coset states from distinct cosets of `C_X` are orthogonal (Gottesman, eq. (5.4), p. 79). -/
 theorem star_cosetState_dotProduct_eq_zero {C : CSSCode ι} {u v : ι → F2} (h : u - v ∉ C.C_X) :
     star (C.cosetState u) ⬝ᵥ C.cosetState v = 0 := by
@@ -820,20 +869,10 @@ theorem cosetState_mem_codeSpace {C : CSSCode ι} {u : ι → F2} (hu : u ∈ C.
 `X^a |u + C_X⟩ = |u + a + C_X⟩` (Gottesman, eq. (5.5), p. 79). -/
 theorem toMatrix_ofX_mulVec_cosetState (C : CSSCode ι) (a u : ι → F2) :
     Pauli.toMatrix (Pauli.ofX a) *ᵥ C.cosetState u = C.cosetState (u + a) := by
-  classical
   ext t
-  simp only [Matrix.mulVec, dotProduct]
-  rw [Finset.sum_eq_single (t - a)]
-  · rw [Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, sub_add_cancel,
-      ite_eq_left rfl, zero_dotProduct]
-    simp only [cosetState, show (0 : ZMod 4).val = 0 from rfl, show (0 : F2).val = 0 from rfl,
-      pow_zero, mul_one, one_mul, sub_sub, add_comm u a]
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply, GenPauli.ofX_x, ite_eq_right, zero_mul]
-    intro hts
-    exact hs (eq_sub_of_add_eq hts.symm)
-  · intro hmem
-    exact absurd (Finset.mem_univ _) hmem
+  rw [Pauli.toMatrix_ofX_mulVec]
+  simp only [cosetState]
+  rw [← F2.vec_sub_eq_add, sub_sub, add_comm a u]
 
 /-- A purely `Z`-type operator `Z^b` with `b ∈ C_X.dual` acts diagonally on coset states:
 `Z^b |u + C_X⟩ = (-1)^(b · u) |u + C_X⟩` (Gottesman, eq. (5.6), p. 79). -/
@@ -841,43 +880,13 @@ theorem toMatrix_ofZ_mulVec_cosetState {C : CSSCode ι} {b : ι → F2} (hb : b 
     (u : ι → F2) :
     Pauli.toMatrix (Pauli.ofZ b) *ᵥ C.cosetState u =
       ((-1 : ℂ) ^ (b ⬝ᵥ u).val) • C.cosetState u := by
-  classical
   ext t
-  change ∑ s : ι → F2, Pauli.toMatrix (Pauli.ofZ b) t s * C.cosetState u s =
-    ((-1 : ℂ) ^ (b ⬝ᵥ u).val) * C.cosetState u t
-  rw [Finset.sum_eq_single t]
-  · rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, add_zero,
-      ite_eq_left rfl, show (0 : ZMod 4).val = 0 from rfl, pow_zero, one_mul]
-    simp only [cosetState]
-    by_cases htu : t - u ∈ C.C_X
-    · have hdot : b ⬝ᵥ t = b ⬝ᵥ u := by
-        have heq : t = u + (t - u) := by abel
-        rw [heq, dotProduct_add, dotProduct_comm b (t - u), LinearCode.mem_dual.1 hb _ htu,
-          add_zero]
-      simp [htu, hdot]
-    · simp [htu]
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, add_zero, ite_eq_right hs.symm, zero_mul]
-  · intro hmem
-    exact absurd (Finset.mem_univ _) hmem
-
-/-- Every codeword of a CSS code is supported on `C_Z^⊥`. -/
-theorem apply_eq_zero_of_notMem_dual {C : CSSCode ι} {χ : (ι → F2) → ℂ}
-    (hχ : χ ∈ C.toStabCode.codeSpace) {y : ι → F2} (hy : y ∉ C.C_Z.dual) : χ y = 0 := by
-  rw [LinearCode.mem_dual] at hy
-  push Not at hy
-  obtain ⟨z, hz, hzy⟩ := hy
-  have hfix := congrFun (hχ (Pauli.ofZ z) (ofZ_mem_toStabCode hz)) y
-  simp only [Matrix.mulVec, dotProduct] at hfix
-  rw [Finset.sum_eq_single y] at hfix
-  · rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, add_zero,
-      ite_eq_left rfl, show (0 : ZMod 4).val = 0 from rfl, pow_zero, one_mul,
-      F2.eq_one_of_ne_zero hzy, show (1 : F2).val = 1 from rfl, pow_one, neg_one_mul] at hfix
-    exact CharZero.neg_eq_self_iff.1 hfix
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, add_zero, ite_eq_right hs.symm, zero_mul]
-  · intro habs
-    exact absurd (Finset.mem_univ _) habs
+  rw [Pauli.toMatrix_ofZ_mulVec, Pi.smul_apply, smul_eq_mul]
+  simp only [cosetState]
+  split_ifs with htu
+  · rw [← sub_add_cancel t u, dotProduct_add, dotProduct_comm b (t - u),
+      LinearCode.mem_dual.1 hb _ htu, zero_add]
+  · simp
 
 /-- The coset states `|u + C_X⟩` for `u ∈ C_Z.dual` span the CSS code space
 (Gottesman, eq. (5.4), p. 79). -/
@@ -890,7 +899,7 @@ theorem span_cosetState_eq_codeSpace (C : CSSCode ι) :
     exact cosetState_mem_codeSpace hu
   · intro ψ hψ
     have hsupp : ∀ y : ι → F2, y ∉ C.C_Z.dual → ψ y = 0 := fun y hy =>
-      apply_eq_zero_of_notMem_dual hψ hy
+      apply_eq_zero_of_mem_codeSpace C hψ hy
     have hshift : ∀ (y : ι → F2) {x : ι → F2}, x ∈ C.C_X → ψ (y - x) = ψ y := by
       intro y x hx
       have hfix := congrFun (hψ (Pauli.ofX x) (ofX_mem_toStabCode hx)) y

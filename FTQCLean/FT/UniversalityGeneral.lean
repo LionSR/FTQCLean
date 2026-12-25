@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import FTQCLean.FT.Universality
 import FTQCLean.FT.GateTeleportation
 import FTQCLean.Clifford.Matrix.Generation
@@ -425,62 +426,18 @@ theorem cover_ineq {a b c d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) 
   by_contra hcon
   simp only [not_or, not_le] at hcon
   obtain ⟨h_a, h_b, h_c, h_d, h_ab, h_ac, h_ad, h_bc, h_bd, h_cd, hS⟩ := hcon
-  rcases le_total a b with o1 | o1
-  · rcases le_total b c with o2 | o2
-    · rcases le_total c d with o3 | o3
-      · exact cover_max ha hb hc (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_d
-          (by rw [add_comm]; exact h_ad)
-          (by rw [add_comm]; exact h_bd)
-          (by rw [add_comm]; exact h_cd)
-          ((by ring : (d + a + b + c) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-      · exact cover_max ha hb hd (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_c
-          (by rw [add_comm]; exact h_ac)
-          (by rw [add_comm]; exact h_bc)
-          h_cd
-          ((by ring : (c + a + b + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-    · rcases le_total b d with o3 | o3
-      · exact cover_max ha hb hc (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_d
-          (by rw [add_comm]; exact h_ad)
-          (by rw [add_comm]; exact h_bd)
-          (by rw [add_comm]; exact h_cd)
-          ((by ring : (d + a + b + c) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-      · exact cover_max ha hc hd (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_b
-          (by rw [add_comm]; exact h_ab)
-          h_bc
-          h_bd
-          ((by ring : (b + a + c + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-  · rcases le_total a c with o2 | o2
-    · rcases le_total c d with o3 | o3
-      · exact cover_max ha hb hc (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_d
-          (by rw [add_comm]; exact h_ad)
-          (by rw [add_comm]; exact h_bd)
-          (by rw [add_comm]; exact h_cd)
-          ((by ring : (d + a + b + c) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-      · exact cover_max ha hb hd (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_c
-          (by rw [add_comm]; exact h_ac)
-          (by rw [add_comm]; exact h_bc)
-          h_cd
-          ((by ring : (c + a + b + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-    · rcases le_total a d with o3 | o3
-      · exact cover_max ha hb hc (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_d
-          (by rw [add_comm]; exact h_ad)
-          (by rw [add_comm]; exact h_bd)
-          (by rw [add_comm]; exact h_cd)
-          ((by ring : (d + a + b + c) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-      · exact cover_max hb hc hd (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_a
-          h_ab
-          h_ac
-          h_ad
-          ((by ring : (a + b + c + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-
+  have hmax : (a ≤ d ∧ b ≤ d ∧ c ≤ d) ∨ (a ≤ c ∧ b ≤ c ∧ d ≤ c) ∨ (a ≤ b ∧ c ≤ b ∧ d ≤ b) ∨
+      (b ≤ a ∧ c ≤ a ∧ d ≤ a) := by
+    grind
+  rcases hmax with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
+  · exact cover_max ha hb hc h1 h2 h3 (by linarith) h_d (by linarith) (by linarith) (by linarith)
+      (by linarith)
+  · exact cover_max ha hb hd h1 h2 h3 (by linarith) h_c (by linarith) (by linarith) (by linarith)
+      (by linarith)
+  · exact cover_max ha hc hd h1 h2 h3 (by linarith) h_b (by linarith) (by linarith) (by linarith)
+      (by linarith)
+  · exact cover_max hb hc hd h1 h2 h3 (by linarith) h_a (by linarith) (by linarith) (by linarith)
+      (by linarith)
 
 /-- The sign `±1` of a real number, with `sgn 0 = 1`. -/
 noncomputable def sgn (v : ℝ) : ℝ := if 0 ≤ v then 1 else -1

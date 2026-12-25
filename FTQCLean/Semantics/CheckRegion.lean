@@ -355,7 +355,7 @@ theorem cleanDetObsProb_eq_ite {c : FlatCircuit Q} (hc : MeasHermitian c) (δ : 
     { det := fun d => d.elim, obs := Matrix.fromRows δ.det δ.obs }
   have h := sum_cleanDetObsProb_eq c hc δ' hcomm ρ (Sum.elim x.1 x.2)
   simp only [δ', htr, mul_one] at h
-  rw [sum_neg_one_pow_dotProduct_F2, Fintype.sum_unique] at h
+  rw [F2.sum_neg_one_pow_dotProduct, Fintype.sum_unique] at h
   have h2 : cleanDetObsProb c δ ρ x = cleanDetObsProb c δ' ρ (default, Sum.elim x.1 x.2) := by
     unfold cleanDetObsProb Circuit.outcomeProb
     refine Finset.sum_congr (Finset.filter_congr fun p _ => ?_) fun _ _ => rfl

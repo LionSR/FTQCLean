@@ -244,6 +244,10 @@ theorem prepFirstH_univ {L : Type} (had : L → Bool) (P : List (L × Op Q)) :
     | meas q => exact ⟨trivial, ih⟩
     | wait q => exact ⟨fun _ => trivial, ih⟩
 
+/-- The time steps of `prepareC`: all preparations, the gates one after another, the last waits. -/
+def prepareTime {W : List (Gate Q)} : PLab W → ℕ :=
+  Sum.elim (fun _ => 0) (Sum.elim (fun j => j + 1) fun _ => W.length + 1)
+
 /-- **The outputs of `prepareC`**: all qubits, with their last wait as region. -/
 noncomputable def prepareOut (W : List (Gate Q)) : OutCircuit Unit Q where
   C := prepareC W
@@ -310,34 +314,123 @@ noncomputable def prepareOut (W : List (Gate Q)) : OutCircuit Unit Q where
   pf := by
     refine PrepFirstH.append (prepFirstH_preps _ _ _ _) ((prepFirstH_univ _ _).mono fun q _ =>
       Or.inr ⟨Sum.inl q, List.mem_map.2 ⟨q, Finset.mem_toList.2 (Finset.mem_univ q), rfl⟩⟩)
+  tm := (prepareTime : PLab W → ℕ)
+  tE := W.length + 1
+
+theorem prepareTime_le {W : List (Gate Q)} (l : PLab W) : prepareTime l ≤ W.length + 1 := by
+  rcases l with q | j | q
+  · exact Nat.zero_le _
+  · exact Nat.add_le_add_right j.isLt.le 1
+  · exact le_rfl
+
+/-- In `prepareC`, a qubit waits for at most `W.length + 1` steps. -/
+theorem gaps_prepareProg (W : List (Gate Q)) :
+    Gaps (W.length + 1) prepareTime (prepareProg W) := by
+  intro z
+  have h1 : ∀ (f : Q → PLab W) (g : Q → Op Q), (∀ q, (g q).supp = [q]) →
+      ((univ : Finset Q).toList.map fun q => (f q, g q)).Pairwise fun x y =>
+        z ∈ x.2.supp → z ∈ y.2.supp → prepareTime x.1 < prepareTime y.1 := fun f g hg => by
+    rw [List.pairwise_map]
+    refine (nodup_toList (univ : Finset Q)).imp fun h h2 h3 => absurd ?_ h
+    rw [hg, List.mem_singleton] at h2 h3
+    exact h2.symm.trans h3
+  have h2 : (times prepareTime (prepareProg W) z).Pairwise (· < ·) := by
+    refine pairwise_times (List.pairwise_append.2 ⟨h1 _ _ fun _ => rfl, List.pairwise_append.2
+      ⟨?_, h1 _ _ fun _ => rfl, fun x hx y hy _ _ => ?_⟩, fun x hx y hy _ _ => ?_⟩)
+    · rw [List.pairwise_map]
+      exact (List.pairwise_lt_finRange _).imp fun h _ _ => Nat.add_lt_add_right h 1
+    · obtain ⟨j, -, rfl⟩ := List.mem_map.1 hx
+      obtain ⟨q, -, rfl⟩ := List.mem_map.1 hy
+      exact Nat.add_lt_add_right j.isLt 1
+    · obtain ⟨j, -, rfl⟩ := List.mem_map.1 hx
+      rcases List.mem_append.1 hy with hy | hy <;>
+      · obtain ⟨q, -, rfl⟩ := List.mem_map.1 hy
+        exact Nat.succ_pos _
+  refine (h2.imp_of_mem (S := fun a b => a < b ∧ b ≤ a + (W.length + 1) + 1)
+    fun {a b} _ hb h => ⟨h, ?_⟩).isChain
+  obtain ⟨x, -, -, rfl⟩ := mem_times hb
+  have := prepareTime_le x.1
+  omega
+
+/-- **The circuit of a factory**: `prepareC W`, with all its waits listed if `idle` holds. -/
+noncomputable def factory (idle : Bool) (W : List (Gate Q)) : OutCircuit Unit Q :=
+  (prepareOut W).pad (if idle then W.length + 1 else 0)
+
+/-- With its waits listed, the circuit of a factory has no unlisted waits. -/
+theorem tight_factory (W : List (Gate Q)) : (factory true W).Tight :=
+  OutCircuit.tight_pad (gaps_prepareProg W) fun _ => rfl
+
+/-- The number of locations without the waits. -/
+theorem card_factory_false (W : List (Gate Q)) :
+    Fintype.card (factory false W).C.L ≤ 2 * Fintype.card Q + W.length := by
+  have h1 : (univ : Finset (factory false W).C.L) = (prepareOut W).up 0 univ :=
+    (eq_univ_of_forall fun _ => OutCircuit.mem_up.2 (mem_univ _)).symm
+  rw [← card_univ, h1, ← card_prepareC]
+  exact ((prepareOut W).card_up_le 0 univ).trans (one_mul _).le
+
+/-- The number of locations with all waits: at most one for each qubit and time step. -/
+theorem card_factory_true (W : List (Gate Q)) :
+    Fintype.card (factory true W).C.L ≤ Fintype.card Q * (W.length + 2) := by
+  have h1 : Fintype.card (factory true W).C.L ≤ (factory true W).C.prog.length := by
+    have h2 : (univ : Finset (factory true W).C.L) ⊆
+        ((factory true W).C.prog.map Prod.fst).toFinset := fun l _ =>
+      List.mem_toFinset.2 ((factory true W).C.complete l)
+    refine (card_le_card h2).trans ((List.toFinset_card_le _).trans (List.length_map _).le)
+  refine h1.trans ((tight_factory W).gaps.length_le (factory true W).C.nodup fun x _ => ?_)
+  obtain ⟨l | ⟨⟨l, q⟩, i⟩, op⟩ := x
+  · exact prepareTime_le l
+  · have h3 := add_gapAt_le (w := W.length + 1) (τ := prepareTime) (P := prepareProg W)
+      (fun x _ => prepareTime_le x.1) (prepareTime_le l) q
+    have h4 := i.isLt
+    change prepareTime l + 1 + i ≤ W.length + 1
+    change (i : ℕ) < gapAt _ _ _ _ _ at h4
+    simp only [ite_true] at h4
+    change (i : ℕ) < gapAt (W.length + 1) prepareTime (prepareProg W) l q at h4
+    omega
+
+/-- The ideal output of the circuit of a factory, over all records, is `U |0…0⟩`. -/
+theorem sum_outVal_factory (idle : Bool) (W : List (Gate Q)) (w : PV Q) :
+    ∑ r, (factory idle W).C.outVal 0 w r = ((gatesMat W)ᴴ * pmat4 w * gatesMat W) 0 0 := by
+  have h1 := (prepareC W).sum_outVal_pad _ ((prepareOut W).gap_eq_zero
+    (if idle then W.length + 1 else 0)) 0 w
+  have h2 : (prepareC W).fold (0 : PadLab ((prepareOut W).gap
+      (if idle then W.length + 1 else 0)) → Fault) = 0 :=
+    funext fun l => (prepareC W).fold_eq_zero fun _ _ => rfl
+  have h3 : ∀ r, (prepareC W).outVal 0 w r = _ := fun r =>
+    (congrArg (fun G => (prepareC W).outVal G w r) h2).symm.trans (h1 r).symm
+  refine Eq.trans ?_ (sum_outVal_prepareC W w)
+  refine Eq.trans ?_ (sum_congr rfl fun r _ => h3 r).symm
+  refine Eq.trans ?_ sum_comm
+  exact sum_congr rfl fun r _ => ((sum_ite_eq univ (r ∘ Sum.inl)
+    fun _ => (factory idle W).C.outVal 0 w r).trans (ite_eq_left (mem_univ _))).symm
 
 /-- **A Clifford factory.** Let `W` be a list of Hadamard, phase and controlled-NOT gates on the
 qubits `Q`, with the matrix `U`. For every fault path in `Φ` on the tower with `k` levels over
-`prepareC W` whose faults contain no set of `common`, the output of the tower, corrected as its
-record says and averaged over the records, is `U |0…0⟩` with a Pauli error `e`: the expectation of
-every Pauli operator is that in `P_e U |0…0⟩`. The error on the qubit `q` is zero unless `Φ`
-contains a set of `wit q`. -/
-theorem factory_out (W : List (Gate Q)) (k : ℕ)
-    {Φ : Finset (((prepareOut W).tower k).C.L)} {F : ((prepareOut W).tower k).C.L → Fault}
-    (hF : ∀ s, s ∉ Φ → F s = 0) (hΦ : ∀ M ∈ (prepareOut W).common k, ¬ M ⊆ Φ) :
+`factory idle W`, with at most `w` waits listed after a location on a qubit, whose faults contain
+no set of `common`, the output of the tower, corrected as its record says and averaged over the
+records, is `U |0…0⟩` with a Pauli error `e`: the expectation of every Pauli operator is that in
+`P_e U |0…0⟩`. The error on the qubit `q` is zero unless `Φ` contains a set of `wit q`. -/
+theorem factory_out (idle : Bool) (w : ℕ) (W : List (Gate Q)) (k : ℕ)
+    {Φ : Finset (((factory idle W).tower w k).C.L)} {F : ((factory idle W).tower w k).C.L → Fault}
+    (hF : ∀ s, s ∉ Φ → F s = 0) (hΦ : ∀ M ∈ (factory idle W).common w k, ¬ M ⊆ Φ) :
     ∃ e : (Q → Bool) × (Q → Bool),
-      (∀ q, (∀ M ∈ (prepareOut W).wit q k, ¬ M ⊆ Φ) → e.1 q = false ∧ e.2 q = false) ∧
+      (∀ q, (∀ M ∈ (factory idle W).wit w q k, ¬ M ⊆ Φ) → e.1 q = false ∧ e.2 q = false) ∧
       ∀ a a' : Q → Bool,
-        ∑ r : ((prepareOut W).tower k).C.L → Bool,
-          sg (bf (sgnI ((prepareOut W).corT k r) a a')) *
-            ((prepareOut W).tower k).C.outVal F (opI ((prepareOut W).tower k).o a a') r =
+        ∑ r : ((factory idle W).tower w k).C.L → Bool,
+          sg (bf (sgnI ((factory idle W).corT w k r) a a')) *
+            ((factory idle W).tower w k).C.outVal F (opI ((factory idle W).tower w k).o a a') r =
         sg (bf (sgnI e a a')) *
           ((gatesMat W)ᴴ * pmat (toF a) (toF a') * gatesMat W) 0 0 := by
-  obtain ⟨G, e, h1, h2, h3⟩ := (prepareOut W).tower_out k hF
+  obtain ⟨G, e, h1, h2, h3⟩ := (factory idle W).tower_out w k hF
   refine ⟨e, h2, fun a a' => ?_⟩
-  have h4 := sum_congr (rfl : (univ : Finset ((prepareOut W).C.L → Bool)) = univ)
+  have h4 := sum_congr (rfl : (univ : Finset ((factory idle W).C.L → Bool)) = univ)
     fun s _ => h3 a a' s
   rw [← mul_sum, h1 hΦ] at h4
-  have h5 : opI (prepareOut W).o a a' = ((0, a, a') : PV Q) := by
+  have h5 : opI (factory idle W).o a a' = ((0, a, a') : PV Q) := by
     have : ∀ a : Q → Bool, Function.extend id a (fun _ => false) = a := fun a =>
       funext fun q => Function.injective_id.extend_apply a _ q
     exact Prod.ext rfl (Prod.ext (this a) (this a'))
-  have h6 := sum_outVal_prepareC W (0, a, a')
+  have h6 := sum_outVal_factory idle W (0, a, a')
   have h7 : pmat4 ((0, a, a') : PV Q) = pmat (toF a) (toF a') := by simp [pmat4]
   rw [h7] at h6
   rw [h5] at h4

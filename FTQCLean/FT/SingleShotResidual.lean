@@ -721,7 +721,7 @@ theorem exists_residual_localStochastic [Finite ι] [DecidableRel (clusterGraph 
     fun Φ => if NoFrac HX G ((1 + 2 * K) * (1 + Δ)) t Φ then y Φ else 0
   refine ⟨fun Φ => errQ Φ + (dec Φ).2 + y' Φ, fun Φ => ?_, fun T hT => ?_⟩
   · have : errQ Φ + (dec Φ).2 + y' Φ + (errQ Φ + (dec Φ).2) = y' Φ := by
-      rw [add_comm (errQ Φ + (dec Φ).2) (y' Φ), add_assoc, vec_add_self, add_zero]
+      rw [add_comm (errQ Φ + (dec Φ).2) (y' Φ), add_assoc, F2.vec_add_self, add_zero]
     rw [this]
     by_cases hΦ : NoFrac HX G ((1 + 2 * K) * (1 + Δ)) t Φ
     · simpa [y', hΦ] using hyS Φ hΦ

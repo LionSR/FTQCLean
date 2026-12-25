@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Hierarchy
 import FTQCLean.Clifford.Matrix.Gates
-import FTQCLean.ForMathlib.Matrix.UnitaryPhase
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
@@ -2144,7 +2144,7 @@ theorem ctrlOpSet_singleton_det_eq_one {s t : ι} (hst : s ≠ t) (c : ι → F2
       det_onSite_eq_one t A.property.2, det_onSite_eq_one t B.property.2,
       det_onSite_eq_one t C.property.2]
     have hdet_sq : (Clifford.cnot s t).det * (Clifford.cnot s t).det = 1 := by
-      rw [← Matrix.det_mul, Clifford.cnot_mul_self hst, Matrix.det_one]
+      rw [← Matrix.det_mul, Clifford.cnot_mul_cnot hst, Matrix.det_one]
     linear_combination hdet_sq
   have hc_eq : ctrlOpSet {s} c t u = ctrlOpSet {s} (fun _ => c s) t u := by
     simp [ctrlOpSet, ctrlProjSet]
@@ -2620,7 +2620,7 @@ private theorem cnot_conj_mem_specialUnitaryGroup {ι : Type*} [Fintype ι] [Dec
   refine ⟨(Matrix.unitaryGroup (ι → F2) ℂ).mul_mem
       ((Matrix.unitaryGroup (ι → F2) ℂ).mul_mem hC U.property.1) hC, ?_⟩
   have hUdet : U.val.det = 1 := U.property.2
-  rw [Matrix.det_mul, Matrix.det_mul, hUdet, mul_one, ← Matrix.det_mul, Clifford.cnot_mul_self hst,
+  rw [Matrix.det_mul, Matrix.det_mul, hUdet, mul_one, ← Matrix.det_mul, Clifford.cnot_mul_cnot hst,
     Matrix.det_one]
 
 set_option linter.longDeclaration false in

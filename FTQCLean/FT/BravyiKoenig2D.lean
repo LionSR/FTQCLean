@@ -243,11 +243,6 @@ def bPiece (L s a' b : ℕ) : Bool × ℕ × ℕ → Finset (Fin L × Fin L)
   | (true, x, l) => vPiece L s a' b x l
   | (false, y, k) => hPiece L s a' b y k
 
-theorem isSeparated_symm {r : ℕ} {U V : Finset (Fin L × Fin L)} (h : IsSeparated r U V) :
-    IsSeparated r V U := fun p hp q hq => by
-  have := h q hq p hp
-  omega
-
 /-- A point far from the corners and near the vertical line `x` is far from the corners of
 that line. -/
 theorem far_snd {s a' b : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball gdist b (corners L s))
@@ -460,7 +455,7 @@ theorem correctsErasure_regB {s a' b : ℕ} (hs : 0 < s) (hab : a' + r ≤ b)
       omega
   · rintro ⟨_ | _, x, l⟩ - ⟨_ | _, x', l'⟩ - hne
     · exact isSeparated_hPiece hs hab hsa fun h => hne (by rw [h])
-    · exact isSeparated_symm (isSeparated_vPiece_hPiece hab)
+    · exact (isSeparated_vPiece_hPiece hab).symm
     · exact isSeparated_vPiece_hPiece hab
     · exact isSeparated_vPiece hs hab hsa fun h => hne (by rw [h])
 

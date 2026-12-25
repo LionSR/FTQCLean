@@ -1480,10 +1480,7 @@ theorem bravyiHaah_zDistance (m : ℕ) (hm : 1 ≤ m) : (bravyiHaah m).zDistance
         · subst h4; simp [hne.symm]
         · simp [h0, h4]
     rw [hammingNorm, hsupp, Finset.card_pair hne]
-  have hle : (bravyiHaah m).zDistance ≤ (hammingNorm z₀ : ℕ∞) :=
-    iInf_le (fun z : {z : BHQubit m → F2 // z ∈ (bravyiHaah m).C_X.dual ∧ z ∉ (bravyiHaah m).C_Z} =>
-      (hammingNorm z.val : ℕ∞)) ⟨z₀, hz₀_mem, hz₀_not⟩
-  simpa [hw] using hle
+  simpa [hw] using CSSCode.zDistance_le hz₀_mem hz₀_not
 
 private theorem rm13_core_weight_ge_four (cf c0 c1 c2 : F2)
     (hne : cf ≠ 0 ∨ c0 ≠ 0 ∨ c1 ≠ 0 ∨ c2 ≠ 0) :

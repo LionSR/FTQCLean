@@ -7,7 +7,7 @@ import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Stabilizer.Hilbert.Detection
 import FTQCLean.FT.Transversal
-import FTQCLean.ForMathlib.Matrix.UnitaryPhase
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import FTQCLean.ForMathlib.Analysis.UnitaryTangent
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential

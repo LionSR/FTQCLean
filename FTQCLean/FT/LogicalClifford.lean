@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.FT.PermutationGadgets
 import FTQCLean.Stabilizer.Hilbert.Encoder
 
@@ -61,7 +62,7 @@ Sections 5.1.3 (eqs. (5.8)–(5.13)), 11.2.1–11.2.3 (Theorem 11.3), 11.3, 11.4
   requires `C_X = C_Z`; `CSSCode.mapAut_transversalS_bitFlip2` is a counterexample).
 * `CSSCode.IsSelfDual.exists_mapAut_inner_mul_transversalS`: for a self-dual CSS code,
   `R_{π/4}^⊗n` followed by phase flips `Z^{z₀}` is a gadget.
-* `CSSCode.sum_neg_one_pow_dotProduct` (eq. (5.11)), `CSSCode.transversalH_mulVec_cosetState`
+* `LinearCode.sum_neg_one_pow_dotProduct` (eq. (5.11)), `CSSCode.transversalH_mulVec_cosetState`
   (eqs. (5.8)–(5.11)), `CSSCode.transversalH_mulVec_cosetState_eq_sum` (eqs. (5.12)–(5.13)).
 -/
 
@@ -858,13 +859,6 @@ theorem IsSelfDual.exists_mapAut_inner_mul_transversalS {C : CSSCode ι} (h : C.
 
 /-! #### The Hadamard transform of CSS coset states (eqs. (5.8)–(5.13)) -/
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- The sign `(-1)^a` of a bit is a character of `F2`. -/
-theorem neg_one_pow_val_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : ZMod 2).val = 1 from rfl]
-
 omit [DecidableEq ι] in
 /-- The product of the signs of the coordinates is the sign of the sum. -/
 theorem prod_neg_one_pow_val (f : ι → F2) :
@@ -872,40 +866,7 @@ theorem prod_neg_one_pow_val (f : ι → F2) :
   classical
   induction (Finset.univ : Finset ι) using Finset.induction_on with
   | empty => simp
-  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, neg_one_pow_val_add]
-
-open scoped Classical in
-/-- **The character sum over a linear code** (Gottesman, eq. (5.11)):
-`∑_{v ∈ D} (-1)^{v · w}` is `|D|` if `w ∈ D⊥` and `0` otherwise. -/
-theorem sum_neg_one_pow_dotProduct (D : LinearCode F2 ι) (w : ι → F2) :
-    ∑ v : ι → F2, (if v ∈ D then (-1 : ℂ) ^ (v ⬝ᵥ w).val else 0) =
-      if w ∈ D.dual then (Nat.card D : ℂ) else 0 := by
-  split_ifs with hw
-  · have h1 : ∀ v : ι → F2, (if v ∈ D then (-1 : ℂ) ^ (v ⬝ᵥ w).val else 0) =
-        if v ∈ D then 1 else 0 := by
-      intro v
-      split_ifs with hv
-      · rw [LinearCode.mem_dual.1 hw v hv]
-        simp
-      · rfl
-    simp only [h1, Finset.sum_boole, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  · obtain ⟨v₀, hv₀, hne⟩ : ∃ v₀ ∈ D, v₀ ⬝ᵥ w ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hw (LinearCode.mem_dual.2 h)
-    have hd : v₀ ⬝ᵥ w = 1 := F2.eq_one_of_ne_zero hne
-    set T := ∑ v : ι → F2, (if v ∈ D then (-1 : ℂ) ^ (v ⬝ᵥ w).val else 0)
-    have hT : T = -T := by
-      calc T = ∑ v : ι → F2, (if v + v₀ ∈ D then (-1 : ℂ) ^ ((v + v₀) ⬝ᵥ w).val else 0) :=
-            (Fintype.sum_equiv (Equiv.addRight v₀) _ _ fun _ => rfl).symm
-        _ = -T := by
-          simp only [T, ← Finset.sum_neg_distrib]
-          refine Finset.sum_congr rfl fun v _ => ?_
-          rw [show (v + v₀ ∈ D ↔ v ∈ D) from ⟨fun h => by simpa using D.sub_mem h hv₀,
-            fun h => D.add_mem h hv₀⟩, add_dotProduct, neg_one_pow_val_add, hd]
-          split_ifs <;> simp [show (1 : ZMod 2).val = 1 from rfl]
-    have : (2 : ℂ) * T = 0 := by linear_combination hT
-    simpa using this
+  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, F2.neg_one_pow_val_add]
 
 /-- The entries of transversal Hadamard: `⟨s| H^⊗n |t⟩ = 2^{-n/2} (-1)^{s · t}` (Gottesman,
 eq. (5.9)). -/
@@ -940,9 +901,9 @@ theorem transversalH_mulVec_cosetState (C : CSSCode ι) (u : ι → F2) :
     (if v ∈ C.C_X then (-1 : ℂ) ^ (v ⬝ᵥ w).val else 0)
   · refine Finset.sum_congr rfl fun v _ => ?_
     simp only [Equiv.coe_addRight, add_sub_cancel_right]
-    rw [dotProduct_add, neg_one_pow_val_add, dotProduct_comm w v, dotProduct_comm w u]
+    rw [dotProduct_add, F2.neg_one_pow_val_add, dotProduct_comm w v, dotProduct_comm w u]
     split_ifs <;> ring
-  · rw [← Finset.mul_sum, sum_neg_one_pow_dotProduct]
+  · rw [← Finset.mul_sum, ← Finset.sum_filter, LinearCode.sum_neg_one_pow_dotProduct]
     split_ifs <;> ring
 
 open scoped Classical in

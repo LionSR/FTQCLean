@@ -268,14 +268,6 @@ end HGP
 
 open HGPSSF
 
-theorem sum_filter_or_le {γ : Type*} [Fintype γ] {w : γ → ℝ} (hw : ∀ x, 0 ≤ w x)
-    (P Q : γ → Prop) [DecidablePred P] [DecidablePred Q] :
-    ∑ x with (P x ∨ Q x), w x ≤ ∑ x with P x, w x + ∑ x with Q x, w x := by
-  rw [sum_filter, sum_filter, sum_filter, ← sum_add_distrib]
-  refine sum_le_sum fun x _ => ?_
-  have := hw x
-  by_cases hP : P x <;> by_cases hQ : Q x <;> simp [hP, hQ, this]
-
 -- The noise space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **A CSS quantum memory on hypergraph products of Gallager codes** (a step toward
@@ -317,7 +309,7 @@ theorem exists_hgp_css_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc 
               (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t)) := by
   obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_memory_threshold hc121 hc hA
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht decS hdecS w p h hp => ?_⟩
-  refine (sum_filter_or_le h.nonneg _ _).trans ?_
+  refine (Finset.sum_filter_or_le h.nonneg _ _).trans ?_
   rw [two_mul]
   refine add_le_add ?_ ?_
   · rw [← sum_push_filter w Finset.toLeft (LogicalError (hgpHX H H) (stab H) decS)]

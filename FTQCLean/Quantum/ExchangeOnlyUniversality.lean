@@ -465,11 +465,11 @@ theorem sixPhaseRealizes_toPair (U : Matrix.unitaryGroup (Fin 2 → ZMod 2) ℂ)
     · rcases hx with rfl | rfl
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change SixPhaseRealizes (toPair (Clifford.cnot (0 : Fin 2) 1)ᴴ)
-        rw [Clifford.cnot_conjTranspose (by decide)]
+        rw [Clifford.conjTranspose_cnot (by decide)]
         exact sixPhaseRealizes_cnot (by decide)
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change SixPhaseRealizes (toPair (Clifford.cnot (1 : Fin 2) 0)ᴴ)
-        rw [Clifford.cnot_conjTranspose (by decide)]
+        rw [Clifford.conjTranspose_cnot (by decide)]
         exact sixPhaseRealizes_cnot (by decide)
   · rw [Matrix.UnitaryGroup.one_val, toPair_one]
     exact sixRealizes_one.phaseRealizes

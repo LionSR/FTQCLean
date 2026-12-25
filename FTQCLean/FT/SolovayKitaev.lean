@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SolovayKitaev.Commutator
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Topology.Algebra.Star.Unitary
 
 /-!
 # The Solovay–Kitaev theorem
@@ -36,12 +36,13 @@ approximates every `U ∈ SU(2)` to accuracy `ε` in the operator norm with word
    (`IsNet.solovayKitaev`); equivalently `≤ K log^κ (1/ε)` for `ε ≤ 1/2`
    (`IsNet.solovayKitaev_polylog`).
 
-4. **Initial nets and instantiation.** `SU(n)` is compact (`isCompact_specialUnitaryGroup`), so
-   density of the generated subgroup yields an `(L₀, ε₀)`-net for every `ε₀ > 0`
-   (`exists_isNet_of_dense`). This gives the Solovay–Kitaev theorem for every inverse-closed
-   dense gate set in `SU(2)` (`solovayKitaev_su2`), and in particular for Clifford + T,
-   `{H, H†, T, T†}`, using `Universality.su2CliffordT_dense` (`solovayKitaev_cliffordT`), and
-   up to a global phase for every `U ∈ U(2)` (`solovayKitaev_cliffordT_unitary`).
+4. **Initial nets and instantiation.** `SU(n)` is compact
+   (`Matrix.specialUnitaryGroup.isCompact`), so density of the generated subgroup yields an
+   `(L₀, ε₀)`-net for every `ε₀ > 0` (`exists_isNet_of_dense`). This gives the Solovay–Kitaev
+   theorem for every inverse-closed dense gate set in `SU(2)` (`solovayKitaev_su2`), and in
+   particular for Clifford + T, `{H, H†, T, T†}`, using `Universality.su2CliffordT_dense`
+   (`solovayKitaev_cliffordT`), and up to a global phase for every `U ∈ U(2)`
+   (`solovayKitaev_cliffordT_unitary`).
 
 5. **Whole circuits** (Gottesman, Section 15.1.1). Replacing the `T` gates of a circuit by
    approximations changes the product by at most the sum of the gate errors
@@ -625,36 +626,6 @@ theorem IsNet.solovayKitaev_polylog {S : Set SU[n]} (hS : IsInvClosed S) {C r : 
 end Complexity
 
 /-! ### Compactness of `SU(n)` and initial nets from density -/
-
-section Compactness
-
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- `SU(n)` is a compact subset of `Matrix n n ℂ`: it is closed and its entries are bounded
-by `1`. -/
-theorem isCompact_specialUnitaryGroup :
-    IsCompact (Matrix.specialUnitaryGroup n ℂ : Set (Matrix n n ℂ)) := by
-  have hK : IsCompact (Set.univ.pi fun _ : n => Set.univ.pi fun _ : n =>
-      Metric.closedBall (0 : ℂ) 1) :=
-    isCompact_univ_pi fun _ => isCompact_univ_pi fun _ => isCompact_closedBall _ _
-  have hclosed : IsClosed (Matrix.specialUnitaryGroup n ℂ : Set (Matrix n n ℂ)) := by
-    have heq : (Matrix.specialUnitaryGroup n ℂ : Set (Matrix n n ℂ)) =
-        (unitary (Matrix n n ℂ) : Set (Matrix n n ℂ)) ∩ {A | A.det = 1} := by
-      ext A
-      exact Matrix.mem_specialUnitaryGroup_iff
-    rw [heq]
-    exact IsClosed.inter isClosed_unitary (isClosed_eq (continuous_id.matrix_det) continuous_const)
-  refine hK.of_isClosed_subset hclosed ?_
-  intro A hA
-  simp only [Set.mem_pi, Set.mem_univ, true_implies, Metric.mem_closedBall, dist_zero_right]
-  intro i j
-  exact entry_norm_bound_of_unitary (Matrix.mem_specialUnitaryGroup_iff.mp hA).1 i j
-
-instance instCompactSpaceSpecialUnitaryGroup :
-    CompactSpace (Matrix.specialUnitaryGroup n ℂ) :=
-  isCompact_iff_compactSpace.mp isCompact_specialUnitaryGroup
-
-end Compactness
 
 section Nets
 

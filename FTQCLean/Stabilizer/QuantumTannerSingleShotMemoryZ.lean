@@ -71,7 +71,7 @@ theorem decoder_correct_Z_of_large_degree {ε α δ L lamA lamB : ℝ} {d : ℕ}
     (false, false) hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB hlA hlB hspA hspB hαL hαδ
     hbig (fun z hz => (mem_dual_C_X_iff z).1 ((code CA CB).C_Z_le_C_X_dual hz))
     (fun z hz => hdist z ((mem_dual_C_X_iff z).2 hz))
-    (y := e) (by rw [add_self_F2]; exact Submodule.zero_mem _) he1 he2 hX hreach hfinal⟩
+    (y := e) (by rw [F2.vec_add_self]; exact Submodule.zero_mem _) he1 he2 hX hreach hfinal⟩
 
 variable {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α)
   (hδ : 0 < δ) (hpe : IsProductExpanding CA.dual CB.dual ρ) (hA : A.card = Δ) (hB : B.card = Δ)

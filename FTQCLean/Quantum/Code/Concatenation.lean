@@ -118,20 +118,6 @@ theorem piKron_prod {κ ι : Type*} [Fintype κ] [Fintype ι] {Y Z : κ × ι �
   ext x y
   simp [Fintype.prod_prod_type]
 
-/-- Relabelling the sites of a register along a bijection `g` carries an operator supported
-on `S` to an operator supported on the image of `S`. -/
-theorem IsSupportedOn.submatrix_comp_equiv {ι ι' α : Type*}
-    {A : Matrix (ι → α) (ι → α) ℂ} {S : Finset ι} (hA : A.IsSupportedOn S) (g : ι ≃ ι') :
-    (A.submatrix (· ∘ g) (· ∘ g) : Matrix (ι' → α) (ι' → α) ℂ).IsSupportedOn
-      (S.map g.toEmbedding) := by
-  refine ⟨fun σ τ ⟨v, hv, hne⟩ ↦ ?_, fun σ τ σ' τ' h1 h2 h3 h4 ↦ ?_⟩
-  · rw [Finset.mem_map_equiv] at hv
-    refine hA.1 _ _ ⟨g.symm v, hv, fun h ↦ hne ?_⟩
-    change (σ : ι' → α) (g (g.symm v)) = (τ : ι' → α) (g (g.symm v)) at h
-    rwa [g.apply_symm_apply] at h
-  · refine hA.2 _ _ _ _ (fun u hu ↦ h1 (g u) ?_) (fun u hu ↦ h2 (g u) ?_)
-      (fun u hu ↦ h3 (g u) ?_) (fun u hu ↦ h4 (g u) ?_) <;> simpa [Finset.mem_map_equiv]
-
 /-- Reindexing the rows of an isometry along a bijection gives an isometry. -/
 theorem isometry_submatrix_equiv {m n k : Type*} [Fintype m] [Fintype n] [DecidableEq k]
     {M : Matrix n k ℂ} (hM : Mᴴ * M = 1) (e : m ≃ n) :
@@ -172,7 +158,7 @@ theorem DistGE.range_submatrix_comp {ι ι' α k : Type*} [Fintype ι] [Decidabl
   intro S hS E hE
   let e : (ι' → α) ≃ (ι → α) := g.symm.arrowCongr (Equiv.refl α)
   obtain ⟨c, hc⟩ := (mem_detectable_range_iff hM).mp
-    (h _ (by rwa [Finset.card_map]) (hE.submatrix_comp_equiv g.symm))
+    (h _ (by rwa [Finset.card_map]) (hE.submatrix_equiv g.symm))
   refine (mem_detectable_range_iff (isometry_submatrix_equiv hM e)).mpr ⟨c, ?_⟩
   have hE' : E = (E.submatrix (· ∘ g.symm) (· ∘ g.symm)).submatrix e e := by
     ext x y

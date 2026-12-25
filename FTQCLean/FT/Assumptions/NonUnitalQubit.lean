@@ -459,7 +459,7 @@ point is `|0⟩`, `NonUnital.map_amplitudeDamping_ground`). -/
 theorem amplitudeDamping_nonUnital {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) :
     (amplitudeDampingChannel p).map half ≠ half := by
   intro he
-  have h0 := (FreshAncilla.map_amplitudeDampingChannel_apply hp.le hp1 half).1
+  have h0 := (map_amplitudeDampingChannel_apply hp.le hp1 half).1
   rw [he] at h0
   have h01 : (1 : ZMod 2) ≠ 0 := by decide
   simp only [half, Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one] at h0

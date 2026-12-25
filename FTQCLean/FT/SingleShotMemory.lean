@@ -140,9 +140,9 @@ theorem add_corr_mem_of_noFrac [Finite ι] {S : Submodule F2 (Q → F2)} {W t : 
     hammingNorm_eq_zero] at hle
   have hC : R + (decS (HX *ᵥ P)).2 = y := by
     have := congrArg (· + y) hle
-    simpa [add_assoc, vec_add_self] using this
+    simpa [add_assoc, F2.vec_add_self] using this
   have : P + (decS (HX *ᵥ P)).2 = (P + R) + (R + (decS (HX *ᵥ P)).2) := by
-    rw [add_assoc, ← add_assoc R, vec_add_self, zero_add]
+    rw [add_assoc, ← add_assoc R, F2.vec_add_self, zero_add]
   rw [this, hC]
   exact S.add_mem hmem hy
 

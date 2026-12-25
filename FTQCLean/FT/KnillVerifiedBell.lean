@@ -240,7 +240,7 @@ theorem c4Top_completes : c4Top.Completes := by
   · change c4re _ ∈ Symp.dual Code422.code.hat
     refine CSSCode.mem_dual_hat_toStabCode (C := Code422.css).2 ⟨?_, ?_⟩
     · change Symp.x _ ∈ Code422.classicalCode.dual
-      rw [KnillC4.mem_dual_iff]
+      rw [Code422.mem_classicalCode_dual_iff]
       convert key x j using 2
       funext i
       change x i + (if i = j then Matrix.mulVec Code422.checkMatrix x 0 else 0) =
@@ -249,7 +249,7 @@ theorem c4Top_completes : c4Top.Completes := by
       · subst hij; simp
       · simp [hij]
     · change Symp.z _ ∈ Code422.classicalCode.dual
-      rw [KnillC4.mem_dual_iff]
+      rw [Code422.mem_classicalCode_dual_iff]
       convert key z j using 2
       funext i
       change z i + (if i = j then Matrix.mulVec Code422.checkMatrix z 0 else 0) =
@@ -747,7 +747,7 @@ theorem c4Top_mem_N_iff (v : Symp (Fin 4 × PUnit) F2) :
       Matrix.mulVec Code422.checkMatrix (Symp.z (c4re v)) = 0 := by
   change c4re v ∈ Symp.dual Code422.code.hat ↔ _
   exact (CSSCode.mem_dual_hat_toStabCode (C := Code422.css)).trans
-    (and_congr KnillC4.mem_dual_iff KnillC4.mem_dual_iff)
+    (and_congr Code422.mem_classicalCode_dual_iff Code422.mem_classicalCode_dual_iff)
 
 /-- **The encoders of `C4` are correct**: the `CNOT`s map the stabilizer of `|+000⟩` into the
 frames trivial on `|0̄0̄⟩`, and with the transversal Hadamard into the frames trivial on

@@ -166,7 +166,7 @@ theorem projector_mulVec_single (C : CSSCode ι) (a : ι → F2) :
         rw [h1, CSSCode.star_cosetState_dotProduct_self, mul_comm]
       rw [hsum, ← mul_assoc, inv_mul_cancel₀ hcard, one_mul]
       rfl
-    · rw [dotProduct_zero, Pi.star_apply, CSSCode.apply_eq_zero_of_notMem_dual hχ ha, star_zero]
+    · rw [dotProduct_zero, Pi.star_apply, CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ ha, star_zero]
 
 end CSSProjector
 
@@ -202,7 +202,7 @@ theorem bcnotMat_mulVec_plus_zero (C : CSSCode ι) :
     simp [bcnotMap, pairEquiv, a, c]
   simp only [tensor, e1, e2, plusState, zeroState]
   by_cases ha : a ∈ C.C_Z.dual
-  · have hc : c - a = c + a := f2fun_sub c a
+  · have hc : c - a = c + a := F2.vec_sub_eq_add c a
     simp only [ha, ↓reduceIte, Pi.smul_apply, CSSCode.cosetState, hc, smul_eq_mul, one_mul]
     split_ifs <;> field_simp
   · simp [ha]
@@ -817,7 +817,7 @@ theorem subState_mem_codeSpace (A : Submodule F2 (ι → F2)) :
 /-- The codewords of the code of the state of `A` are supported on `A`. -/
 theorem stateCode_support {A : Submodule F2 (ι → F2)} {χ : (ι → F2) → ℂ}
     (hχ : χ ∈ (stateCode A).toStabCode.codeSpace) : ∀ d ∉ A, χ d = 0 := fun d hd =>
-  CSSCode.apply_eq_zero_of_notMem_dual hχ (by
+  CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ (by
     change d ∉ LinearCode.dual (LinearCode.dual A)
     rwa [LinearCode.dual_dual])
 

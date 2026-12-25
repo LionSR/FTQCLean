@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.GroupTheory.Centralizer
 import FTQCLean.Clifford.Matrix.Encoder
 
 /-!
@@ -427,12 +428,8 @@ theorem IsValid.exists_frame_measure_logical {F : StabFrame ι ρ κ} (hF : F.Is
   -- the stabilizer
   have hstab : (std.map χ).stabilizer = measureSubgroup F.stabilizer P b := by
     have hgen : (std.map χ).gen = g' := funext hχ
-    have hallc : ∀ N ∈ F.stabilizer, Commute N P := fun N hN => by
-      induction hN using Subgroup.closure_induction with
-      | mem N hN => obtain ⟨i, rfl⟩ := hN; exact hc i
-      | one => exact Commute.one_left _
-      | mul N N' _ _ h h' => exact h.mul_left h'
-      | inv N _ h => exact h.inv_left
+    have hallc : ∀ N ∈ F.stabilizer, Commute N P := fun N hN =>
+      Subgroup.commute_of_mem_closure (Set.forall_mem_range.2 hc) hN
     refine le_antisymm ((Subgroup.closure_le _).2 ?_) ((Subgroup.closure_le _).2 ?_)
     · rintro _ ⟨k, rfl⟩
       rw [hgen]

@@ -1100,8 +1100,7 @@ theorem CSSCode.xDistance_le_of_anticomm {ρX ρZ ι : Type*} [Fintype ρX] [Fin
     have h0 : x ⬝ᵥ z = 0 := LinearCode.mem_dual.1 hzdual x hmem
     rw [hdot] at h0
     exact one_ne_zero h0
-  exact iInf_le (fun y : {y : ι → F2 // y ∈ (CSSCode.ofCheck HX HZ h).C_Z.dual ∧
-      y ∉ (CSSCode.ofCheck HX HZ h).C_X} => (hammingNorm y.val : ℕ∞)) ⟨x, hxmem, hxnot⟩
+  exact CSSCode.xDistance_le hxmem hxnot
 
 /-- Row-major coordinate equivalence `(ZMod ℓ × ZMod m) ≃ Fin (ℓ * m)`. -/
 def gridEquiv (ℓ m : ℕ) [NeZero ℓ] [NeZero m] : (ZMod ℓ × ZMod m) ≃ Fin (ℓ * m) where

@@ -80,17 +80,6 @@ section WordDecoding
 
 variable {ι ρ : Type*} [Fintype ι]
 
-/-- The Hamming weight is subadditive. -/
-theorem hammingNorm_add_le' (a b : ι → F2) :
-    hammingNorm (a + b) ≤ hammingNorm a + hammingNorm b := by
-  classical
-  refine (hammingNorm_le_card_of_forall
-    ((univ.filter fun i => a i ≠ 0) ∪ (univ.filter fun i => b i ≠ 0)) ?_).trans
-    (card_union_le _ _)
-  intro i hi
-  rw [mem_union, not_or] at hi
-  rw [Pi.add_apply, eq_zero_of_notMem_support hi.1, eq_zero_of_notMem_support hi.2, add_zero]
-
 /-- The correction of a received word `m` by a syndrome decoder `δ` for the check matrix `H`:
 the estimated error `δ (H m)` is removed (Gottesman, Section 4.2, used in Theorem 11.6). -/
 def correct (H : Matrix ρ ι F2) (δ : (ρ → F2) → ι → F2) (m : ι → F2) : ι → F2 :=
@@ -126,7 +115,7 @@ theorem correct_add_mem {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) → ι
   rw [heq]
   refine hdist _ ?_ ?_
   · rw [← hH, LinearCode.mem_ofCheck, Matrix.mulVec_add, hδ.matching, f2_add_self]
-  · exact lt_of_le_of_lt ((hammingNorm_add_le' _ _).trans (Nat.add_le_add hw (hδ.bounded w hw)))
+  · exact lt_of_le_of_lt ((hammingNorm_add_le _ _).trans (Nat.add_le_add hw (hδ.bounded w hw)))
       (by omega)
 
 /-- The logical readout of a corrected word: every parity check `zb ∈ Cs^⊥` reads the same bit
@@ -201,7 +190,7 @@ theorem transversalZ_isMCP {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) →
   have hcL : c ∈ C.C_Z.dual :=
     C.C_Z.dual.add_mem (C.C_Z.dual.add_mem x₀.property hlx) (C.orth hmx)
   have hw : hammingNorm (Symp.x f + μ) ≤ t := by
-    have := hammingNorm_add_le' (Symp.x f) μ
+    have := hammingNorm_add_le (Symp.x f) μ
     have := hammingNorm_x_le_weight f
     change r + hammingNorm μ ≤ t at hrs
     omega
@@ -231,7 +220,7 @@ theorem transversalX_isMCP {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) →
   have hcL : c ∈ C.C_X.dual :=
     C.C_X.dual.add_mem (C.C_X.dual.add_mem z₀.property hlz) (C.C_Z_le_C_X_dual hmz)
   have hw : hammingNorm (Symp.z f + μ) ≤ t := by
-    have := hammingNorm_add_le' (Symp.z f) μ
+    have := hammingNorm_add_le (Symp.z f) μ
     have := hammingNorm_z_le_weight f
     change r + hammingNorm μ ≤ t at hrs
     omega
@@ -798,9 +787,9 @@ theorem steaneMeas_isNDMCP {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) →
         (C.orth hax)
     have hwt : hammingNorm w ≤ t := by
       rw [hw]
-      have h1 := hammingNorm_add_le' (Symp.x f + Symp.x a' + Symp.x φ.gateAnc) φ.flip
-      have h2 := hammingNorm_add_le' (Symp.x f + Symp.x a') (Symp.x φ.gateAnc)
-      have h3 := hammingNorm_add_le' (Symp.x f) (Symp.x a')
+      have h1 := hammingNorm_add_le (Symp.x f + Symp.x a' + Symp.x φ.gateAnc) φ.flip
+      have h2 := hammingNorm_add_le (Symp.x f + Symp.x a') (Symp.x φ.gateAnc)
+      have h3 := hammingNorm_add_le (Symp.x f) (Symp.x a')
       have h4 := hammingNorm_x_le_weight f
       have h5 := hammingNorm_x_le_weight a'
       have h6 := hammingNorm_x_le_weight φ.gateAnc

@@ -107,26 +107,6 @@ theorem wordPerm_mulVec (σ : ι → ι) (ψ : (ι → F2) → ℂ) :
   funext x
   simp [wordPerm, mulVec, dotProduct]
 
-private theorem toMatrix_ofX_mulVec (v : ι → F2) (ψ : (ι → F2) → ℂ) :
-    Pauli.toMatrix (Pauli.ofX v) *ᵥ ψ = fun x => ψ (x + v) := by
-  funext x
-  simp only [mulVec, dotProduct, toMatrix_ofX_apply, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (x + v)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro y _ hy
-    rw [ite_eq_right (fun h => hy (by rw [h, add_assoc, F2.vec_add_self, add_zero]))]
-  · simp
-
-private theorem toMatrix_ofZ_mulVec (v : ι → F2) (ψ : (ι → F2) → ℂ) :
-    Pauli.toMatrix (Pauli.ofZ v) *ᵥ ψ = fun x => sgn (v ⬝ᵥ x) * ψ x := by
-  funext x
-  simp only [mulVec, dotProduct, toMatrix_ofZ_apply, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single x]
-  · simp
-  · intro y _ hy
-    rw [ite_eq_right (Ne.symm hy)]
-  · simp
-
 variable {σ : ι → ι}
 
 omit [DecidableEq ι] in
@@ -165,8 +145,8 @@ theorem wordPerm_conj_ofX (hσ : Function.Involutive σ) (v : ι → F2) :
       Pauli.toMatrix (Pauli.ofX (v ∘ σ)) := by
   rw [ext_iff_mulVec]
   intro ψ
-  rw [← mulVec_mulVec, ← mulVec_mulVec, wordPerm_mulVec, toMatrix_ofX_mulVec, wordPerm_mulVec,
-    toMatrix_ofX_mulVec]
+  rw [← mulVec_mulVec, ← mulVec_mulVec, wordPerm_mulVec, Pauli.toMatrix_ofX_mulVec, wordPerm_mulVec,
+    Pauli.toMatrix_ofX_mulVec]
   funext x
   change ψ ((x ∘ σ + v) ∘ σ) = ψ (x + v ∘ σ)
   congr 1
@@ -178,8 +158,8 @@ theorem wordPerm_conj_ofZ (hσ : Function.Involutive σ) (v : ι → F2) :
       Pauli.toMatrix (Pauli.ofZ (v ∘ σ)) := by
   rw [ext_iff_mulVec]
   intro ψ
-  rw [← mulVec_mulVec, ← mulVec_mulVec, wordPerm_mulVec, toMatrix_ofZ_mulVec, wordPerm_mulVec,
-    toMatrix_ofZ_mulVec]
+  rw [← mulVec_mulVec, ← mulVec_mulVec, wordPerm_mulVec, Pauli.toMatrix_ofZ_mulVec, wordPerm_mulVec,
+    Pauli.toMatrix_ofZ_mulVec]
   funext x
   simp only [Function.comp_assoc, hσ.comp_self, Function.comp_id]
   rw [dotProduct_comp hσ]
@@ -189,16 +169,10 @@ theorem toMatrix_eq_ofX_mul_ofZ (P : Pauli ι) (hP : P.phase = 0) :
     Pauli.toMatrix P = Pauli.toMatrix (Pauli.ofX P.x) * Pauli.toMatrix (Pauli.ofZ P.z) := by
   rw [ext_iff_mulVec]
   intro ψ
-  rw [← mulVec_mulVec, toMatrix_ofZ_mulVec, toMatrix_ofX_mulVec]
-  funext t
-  simp only [mulVec, dotProduct, Pauli.toMatrix_apply, hP, ZMod.val_zero, pow_zero, one_mul,
-    ite_mul, zero_mul]
-  rw [Finset.sum_eq_single (t + P.x)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-    simp [sgn]
-  · intro y _ hy
-    rw [ite_eq_right (fun h => hy (by rw [h, add_assoc, F2.vec_add_self, add_zero]))]
-  · simp
+  ext t
+  rw [← mulVec_mulVec, Pauli.toMatrix_ofX_mulVec, Pauli.toMatrix_ofZ_mulVec,
+    Pauli.toMatrix_mulVec_apply]
+  simp [hP]
 
 /-- `Z^a X^b = X^b Z^a` when `a ⬝ b = 0`. -/
 theorem ofZ_mul_ofX_comm {a b : ι → F2} (h : a ⬝ᵥ b = 0) :
@@ -206,8 +180,8 @@ theorem ofZ_mul_ofX_comm {a b : ι → F2} (h : a ⬝ᵥ b = 0) :
       Pauli.toMatrix (Pauli.ofX b) * Pauli.toMatrix (Pauli.ofZ a) := by
   rw [ext_iff_mulVec]
   intro ψ
-  rw [← mulVec_mulVec, ← mulVec_mulVec, toMatrix_ofZ_mulVec, toMatrix_ofX_mulVec,
-    toMatrix_ofZ_mulVec, toMatrix_ofX_mulVec]
+  rw [← mulVec_mulVec, ← mulVec_mulVec, Pauli.toMatrix_ofZ_mulVec, Pauli.toMatrix_ofX_mulVec,
+    Pauli.toMatrix_ofZ_mulVec, Pauli.toMatrix_ofX_mulVec]
   funext x
   simp only
   rw [dotProduct_add, h, add_zero]

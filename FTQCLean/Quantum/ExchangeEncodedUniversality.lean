@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.ExchangeAndRouting
 import FTQCLean.Clifford.HierarchyLevels
-import FTQCLean.ForMathlib.Matrix.UnitaryPhase
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 
 /-!
 # Every encoded two-qubit gate from exchange pulses on two DFS blocks
@@ -430,11 +430,11 @@ theorem phaseRealizes_toPair (U : Matrix.unitaryGroup (Fin 2 → ZMod 2) ℂ) :
     · rcases hx with rfl | rfl
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change PhaseRealizes (toPair (Clifford.cnot (0 : Fin 2) 1)ᴴ)
-        rw [Clifford.cnot_conjTranspose (by decide)]
+        rw [Clifford.conjTranspose_cnot (by decide)]
         exact phaseRealizes_cnot (by decide)
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change PhaseRealizes (toPair (Clifford.cnot (1 : Fin 2) 0)ᴴ)
-        rw [Clifford.cnot_conjTranspose (by decide)]
+        rw [Clifford.conjTranspose_cnot (by decide)]
         exact phaseRealizes_cnot (by decide)
   · rw [Matrix.UnitaryGroup.one_val, toPair_one]
     exact realizes_one.phaseRealizes

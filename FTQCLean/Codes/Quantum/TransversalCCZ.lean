@@ -785,21 +785,6 @@ theorem SatisfiesTrilinear.map_codeSpace_transversalCCZ {C₀ C₁ C₂ : CSSCod
     have hsmul := Submodule.smul_mem _ c hmem
     rwa [smul_smul, hc, one_smul] at hsmul
 
-private theorem toMatrix_ofX_mulVec_apply {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (a : κ → F2) (φ : (κ → F2) → ℂ) (t : κ → F2) :
-    (Pauli.toMatrix (Pauli.ofX a) *ᵥ φ) t = φ (t - a) := by
-  simp only [Matrix.mulVec, dotProduct]
-  rw [Finset.sum_eq_single (t - a)]
-  · rw [Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase,
-      sub_add_cancel, ite_eq_left rfl, zero_dotProduct, show (0 : ZMod 4).val = 0 from rfl,
-      show (0 : F2).val = 0 from rfl, pow_zero, pow_zero, mul_one, one_mul]
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply, GenPauli.ofX_x, ite_eq_right, zero_mul]
-    intro hts
-    exact hs (eq_sub_of_add_eq hts.symm)
-  · intro habs
-    exact absurd (Finset.mem_univ _) habs
-
 /-- **Complete code-space equivalence for the trilinear-form criterion**:
 `Clifford.transversalCCZ ι` preserves the three-block code space
 `(threeBlock C₀ C₁ C₂).toStabCode.codeSpace` if and only if `SatisfiesTrilinear C₀ C₁ C₂` holds. -/
@@ -819,7 +804,7 @@ theorem map_codeSpace_transversalCCZ_iff (C₀ C₁ C₂ : CSSCode ι) :
       ∀ {a : Fin 3 × ι → F2}, a ∈ (threeBlock C₀ C₁ C₂).C_X →
       ∀ t : Fin 3 × ι → F2, φ (t - a) = φ t := fun {_} hφ {a} ha t => by
     have hfix := congrFun (hφ (Pauli.ofX a) (ofX_mem_toStabCode ha)) t
-    rwa [toMatrix_ofX_mulVec_apply] at hfix
+    rwa [Pauli.toMatrix_ofX_mulVec_apply, ← F2.vec_sub_eq_add] at hfix
   refine ⟨fun x hx v hv w hw => ?_, fun u hu y hy w hw => ?_, fun u hu v hv z hz => ?_⟩
   · have hφ := hmem_code (pack3_mem_threeBlock_dual_C_Z.2 ⟨C₀.C_Z.dual.zero_mem, hv, hw⟩)
     have hsh := hshift hφ (pack3_mem_threeBlock_C_X.2 ⟨hx, C₁.C_X.zero_mem, C₂.C_X.zero_mem⟩)

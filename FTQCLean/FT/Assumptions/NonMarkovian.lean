@@ -185,7 +185,7 @@ theorem rotation_eq_exp {P : Matrix n n ℂ} (hP : P * P = 1) (θ : ℝ) :
   let _ : NormedAlgebra ℂ (Matrix n n ℂ) := Matrix.linftyOpNormedAlgebra
   rw [show NormedSpace.exp (((θ : ℂ) * Complex.I) • P) =
       Complex.cosh ((θ : ℂ) * Complex.I) • 1 + Complex.sinh ((θ : ℂ) * Complex.I) • P from
-      BiasedNoise.exp_smul_of_mul_self_eq_one hP _, Complex.cosh_mul_I, Complex.sinh_mul_I,
+      exp_smul_of_mul_self_eq_one hP _, Complex.cosh_mul_I, Complex.sinh_mul_I,
     rotation, ← Complex.ofReal_cos, ← Complex.ofReal_sin, mul_comm Complex.I]
 
 omit [Fintype n] in

@@ -54,11 +54,6 @@ theorem choiceOf_spec {G : Finset Loc} {s : Site} {g : Loc} (h : choiceOf σ G s
     exact Classical.choose_spec hex
   · simp [choiceOf, hex] at h
 
-omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
-theorem choiceOf_self {G : Finset Loc} (hG : Set.InjOn σ G) {g : Loc} (hg : g ∈ G) :
-    choiceOf σ G (σ g) = some g :=
-  choiceOf_of_mem hG hg
-
 variable (σ) in
 /-- Flip every site of `G` between no fault and its mechanism of `G`; keep the other sites. -/
 noncomputable def toggle (G : Finset Loc) (c : Site → Option Loc) (s : Site) : Option Loc :=
@@ -89,7 +84,7 @@ theorem toggle_of_some {G : Finset Loc} {c : Site → Option Loc} {s : Site} {g 
 omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
 theorem toggle_self {G : Finset Loc} (hG : Set.InjOn σ G) (c : Site → Option Loc) {g : Loc}
     (hg : g ∈ G) : toggle σ G c (σ g) = if c (σ g) = none then some g else none :=
-  toggle_of_some (choiceOf_self hG hg)
+  toggle_of_some (choiceOf_of_mem hG hg)
 
 omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
 theorem toggle_of_not_mem {G : Finset Loc} {c : Site → Option Loc} {s : Site}
@@ -146,7 +141,7 @@ theorem choicePath_toggle {G : Finset Loc} (hG : Set.InjOn σ G) {c : Site → O
   | none =>
     rw [toggle_of_none h]
     have hl : l ∉ G := fun hl => by
-      rw [choiceOf_self hG hl] at h
+      rw [choiceOf_of_mem hG hl] at h
       exact Option.some_ne_none l h
     tauto
   | some g =>

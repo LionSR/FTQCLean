@@ -286,10 +286,6 @@ theorem eq_of_inner_mul_transversal1_eq {P P' : Pauli (Fin 4)} {V V' : PauliAut 
 
 /-! #### The logical action of transversal Hadamard (eqs. (11.10)–(11.17)) -/
 
-theorem mem_classicalCode_dual_iff {v : Fin 4 → F2} :
-    v ∈ classicalCode.dual ↔ checkMatrix *ᵥ v = 0 := by
-  rw [classicalCode, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
-
 /-- The book's logical `X` operators `X̄₁ = X ⊗ X ⊗ I ⊗ I`, `X̄₂ = X ⊗ I ⊗ X ⊗ I`
 (Gottesman, eqs. (11.10)–(11.11)). -/
 def bookX : Fin 2 → Pauli (Fin 4)
@@ -341,45 +337,17 @@ theorem ofZ_1100_eq : (ofZ ![1, 1, 0, 0] : Pauli (Fin 4)) = ofZ 1 * bookZ 1 := b
 theorem autLogical_transversalH :
     bookFrame.autLogical isSelfDual.mapAut_transversalH =
       PauliAut.swap 0 1 * (PauliAut.hadamard 0 * PauliAut.hadamard 1) := by
-  have hS : ∀ v : Fin 4 → F2, v = 1 →
-      (ofX v : Pauli (Fin 4)) ∈ code ∧ (ofZ v : Pauli (Fin 4)) ∈ code :=
-    fun v hv => hv ▸ ⟨CSSCode.ofX_mem_toStabCode one_mem_classicalCode,
-      CSSCode.ofZ_mem_toStabCode one_mem_classicalCode⟩
   refine bookFrame.autLogical_ext _ (fun j => ?_) (fun j => ?_)
-  · match j with
-    | 0 =>
-      have h1 : ((PauliAut.swap 0 1 * (PauliAut.hadamard 0 * PauliAut.hadamard 1) :
-          PauliAut (Fin 2))) (X 0 : Pauli (Fin 2)) = Z 1 := by decide
-      rw [h1, StabCode.LogicalFrame.toHom_Z]
-      have h2 : (bookFrame.zbar 1)⁻¹ * transversalH (Fin 4) (bookFrame.xbar 0) = ofZ 1 := by
-        decide
-      rw [h2]
-      exact (hS 1 rfl).2
-    | 1 =>
-      have h1 : ((PauliAut.swap 0 1 * (PauliAut.hadamard 0 * PauliAut.hadamard 1) :
-          PauliAut (Fin 2))) (X 1 : Pauli (Fin 2)) = Z 0 := by decide
-      rw [h1, StabCode.LogicalFrame.toHom_Z]
-      have h2 : (bookFrame.zbar 0)⁻¹ * transversalH (Fin 4) (bookFrame.xbar 1) = ofZ 1 := by
-        decide
-      rw [h2]
-      exact (hS 1 rfl).2
-  · match j with
-    | 0 =>
-      have h1 : ((PauliAut.swap 0 1 * (PauliAut.hadamard 0 * PauliAut.hadamard 1) :
-          PauliAut (Fin 2))) (Z 0 : Pauli (Fin 2)) = X 1 := by decide
-      rw [h1, StabCode.LogicalFrame.toHom_X]
-      have h2 : (bookFrame.xbar 1)⁻¹ * transversalH (Fin 4) (bookFrame.zbar 0) = ofX 1 := by
-        decide
-      rw [h2]
-      exact (hS 1 rfl).1
-    | 1 =>
-      have h1 : ((PauliAut.swap 0 1 * (PauliAut.hadamard 0 * PauliAut.hadamard 1) :
-          PauliAut (Fin 2))) (Z 1 : Pauli (Fin 2)) = X 0 := by decide
-      rw [h1, StabCode.LogicalFrame.toHom_X]
-      have h2 : (bookFrame.xbar 0)⁻¹ * transversalH (Fin 4) (bookFrame.zbar 1) = ofX 1 := by
-        decide
-      rw [h2]
-      exact (hS 1 rfl).1
+  · rw [show (PauliAut.swap 0 1 * (PauliAut.hadamard 0 * PauliAut.hadamard 1) : PauliAut (Fin 2))
+        (X j) = Z j.rev by revert j; decide, StabCode.LogicalFrame.toHom_Z,
+      show (bookFrame.zbar j.rev)⁻¹ * transversalH (Fin 4) (bookFrame.xbar j) = ofZ 1 by
+        revert j; decide]
+    exact CSSCode.ofZ_mem_toStabCode one_mem_classicalCode
+  · rw [show (PauliAut.swap 0 1 * (PauliAut.hadamard 0 * PauliAut.hadamard 1) : PauliAut (Fin 2))
+        (Z j) = X j.rev by revert j; decide, StabCode.LogicalFrame.toHom_X,
+      show (bookFrame.xbar j.rev)⁻¹ * transversalH (Fin 4) (bookFrame.zbar j) = ofX 1 by
+        revert j; decide]
+    exact CSSCode.ofX_mem_toStabCode one_mem_classicalCode
 
 /-! #### Not every logical Clifford is transversal -/
 

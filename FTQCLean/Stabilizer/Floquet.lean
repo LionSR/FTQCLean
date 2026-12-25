@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.GroupTheory.Centralizer
 import FTQCLean.Circuit.Dem
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.Pauli.Lift
@@ -858,13 +859,9 @@ theorem plaquetteOp_mem_gaugeGroup (m n : ℕ) [NeZero m] [NeZero n] (p : HexFac
 theorem plaquetteOp_commute_gaugeGroup (m n : ℕ) [NeZero m] [NeZero n] (p : HexFace m n)
     {Q : Pauli (HexVert m n)} (hQ : Q ∈ gaugeGroup m n) :
     Commute (plaquetteOp m n p) Q := by
-  induction hQ using Subgroup.closure_induction with
-  | mem _ h =>
-    obtain ⟨r, e, rfl⟩ := h
-    exact commute_plaquetteOp_edgeCheck m n p r e
-  | one => exact Commute.one_right _
-  | mul _ _ _ _ h1 h2 => exact h1.mul_right h2
-  | inv _ _ h1 => exact h1.inv_right
+  refine (Subgroup.commute_of_mem_closure ?_ hQ).symm
+  rintro _ ⟨r, e, rfl⟩
+  exact (commute_plaquetteOp_edgeCheck m n p r e).symm
 
 /-! #### Global product identities on the `3m × 3n` torus -/
 
@@ -2556,29 +2553,25 @@ theorem innerHoriz_toSymp_mem_gaugeGroup (m n : ℕ) [NeZero m] [NeZero n] :
 theorem innerHoriz_commute_gaugeGroup (m n : ℕ) [NeZero m] [NeZero n]
     {Q : Pauli (HexVert m n)} (hQ : Q ∈ gaugeGroup m n) :
     Commute (innerHoriz m n) Q := by
-  induction hQ using Subgroup.closure_induction with
-  | mem _ h =>
-    obtain ⟨r, e, rfl⟩ := h
-    obtain ⟨t, ht⟩ : ∃ t : Fin 6, stepRound t = r := by
-      rcases fin3_cases r with rfl | rfl | rfl
-      · exact ⟨0, rfl⟩
-      · exact ⟨1, rfl⟩
-      · exact ⟨2, rfl⟩
-    have h1 : Commute (horizLog m n t) (edgeCheck m n r e) := by
-      have hm := horizLog_mem_normalizer m n t
-      rw [ht] at hm
-      exact ((GenPauli.commute_congr (Pauli.toSymp_signed _ _) rfl).1
-        (hm _ (signed_edgeCheck_mem_isgWithOutcome m n r _ _ e))).symm
-    have h2 : Commute (horizLog m n (t + 3)) (edgeCheck m n r e) := by
-      have hm := horizLog_shift3_mem_normalizer m n t
-      rw [ht] at hm
-      exact ((GenPauli.commute_congr (Pauli.toSymp_signed _ _) rfl).1
-        (hm _ (signed_edgeCheck_mem_isgWithOutcome m n r _ _ e))).symm
-    rw [Pauli.commute_iff, ← toSymp_horizLog_add_shift3 m n t, map_add, LinearMap.add_apply,
-      Pauli.commute_iff.1 h1, Pauli.commute_iff.1 h2, add_zero]
-  | one => exact Commute.one_right _
-  | mul _ _ _ _ h1 h2 => exact h1.mul_right h2
-  | inv _ _ h1 => exact h1.inv_right
+  refine (Subgroup.commute_of_mem_closure ?_ hQ).symm
+  rintro _ ⟨r, e, rfl⟩
+  obtain ⟨t, ht⟩ : ∃ t : Fin 6, stepRound t = r := by
+    rcases fin3_cases r with rfl | rfl | rfl
+    · exact ⟨0, rfl⟩
+    · exact ⟨1, rfl⟩
+    · exact ⟨2, rfl⟩
+  have h1 : Commute (horizLog m n t) (edgeCheck m n r e) := by
+    have hm := horizLog_mem_normalizer m n t
+    rw [ht] at hm
+    exact ((GenPauli.commute_congr (Pauli.toSymp_signed _ _) rfl).1
+      (hm _ (signed_edgeCheck_mem_isgWithOutcome m n r _ _ e))).symm
+  have h2 : Commute (horizLog m n (t + 3)) (edgeCheck m n r e) := by
+    have hm := horizLog_shift3_mem_normalizer m n t
+    rw [ht] at hm
+    exact ((GenPauli.commute_congr (Pauli.toSymp_signed _ _) rfl).1
+      (hm _ (signed_edgeCheck_mem_isgWithOutcome m n r _ _ e))).symm
+  rw [Commute.symm_iff, Pauli.commute_iff, ← toSymp_horizLog_add_shift3 m n t, map_add,
+    LinearMap.add_apply, Pauli.commute_iff.1 h1, Pauli.commute_iff.1 h2, add_zero]
 
 /-- `innerHoriz m n` does NOT lie in `(isg m n r).hat`: it is a nontrivial logical operator at
 every round `r : Fin 3`. -/

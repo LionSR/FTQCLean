@@ -254,7 +254,7 @@ theorem H_faultSetAt (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
   change ∑ μ ∈ faultSetAt S r H Y, detRowE E d ⬝ᵥ (faultModelT S).flipVec μ = 0
   rw [sum_flip_faultSetAt (zSupp_detRowE E d)]
   by_cases hd : d ∈ E
-  · simp only [detRowE, hd, ↓reduceIte, dReg_zero_mask, zero_dotProduct]
+  · simp only [detRowE, hd, ↓reduceIte, dReg_zero, zero_dotProduct]
   · simp only [detRowE, hd, ↓reduceIte]
     exact dReg_detRow_dotProduct hxZ d r.val
 
@@ -281,14 +281,6 @@ theorem isLogical_faultSetAt (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
   rw [L_faultSetAt E W hWz r H Y] at h
   exact (hWr o).symm.trans (congrFun h o)
 
-omit [Fintype V] [DecidableEq V] in
-theorem hammingNorm_F2_indicator {ι : Type*} [Fintype ι] [DecidableEq ι] (F : Finset ι) :
-    hammingNorm (F2.indicator F) = F.card := by
-  unfold hammingNorm
-  congr 1
-  ext i
-  simp [F2.indicator_apply]
-
 /-- **The circuit distance is at most the number of hooks and idle faults** adding up to a logical
 bit flip. -/
 theorem not_distGE_faultSetAt (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
@@ -298,7 +290,7 @@ theorem not_distGE_faultSetAt (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     (hWr : ∀ o, dReg (W o) r.val ⬝ᵥ (hookVec S r H + F2.indicator Y) = v o) :
     ¬ (memDemTM S E W).DistGE (H.card + Y.card + 1) := fun hd => by
   have h := hd _ (isLogical_faultSetAt E W hWz r H Y hxZ hv hWr)
-  rw [hammingNorm_F2_indicator, card_faultSetAt] at h
+  rw [F2.hammingNorm_indicator, card_faultSetAt] at h
   omega
 
 variable [DecidableEq O]
@@ -337,7 +329,7 @@ theorem tvR_depol_hooks_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F
     rw [L_faultSetAt E W hWz r H Y]
     funext o
     exact hWr o r
-  have h := le_tvDist_mixedDecodedOutLaw_parity_pow_of_le _ _ _ dec _ d₀ 0 hdet'
+  have h := le_tvDist_mixedDecodedOutLaw_parity_pow _ _ _ dec _ d₀ 0 hdet'
     (σ := mechLoc (S := S.sh) (T := T)) (fun r => faultSetAt S r H Y) univ
     (fun r _ => mechLoc_injOn_faultSetAt r H Y) (fun r _ r' _ h => disjoint_faultSetAt h H Y) hv
     (fun r _ => H_faultSetAt E W r H Y (hxZ r)) hL (fun r _ => card_faultSetAt r H Y) hk hkN

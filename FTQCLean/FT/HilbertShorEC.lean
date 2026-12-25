@@ -264,16 +264,6 @@ section Joint
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-/-- **Two Pauli matrices commute up to the sign of their symplectic form.** -/
-theorem toMatrix_mul_toMatrix (P R : Pauli ι) :
-    Pauli.toMatrix P * Pauli.toMatrix R =
-      sgn (Symp.form P.toSymp R.toSymp) • (Pauli.toMatrix R * Pauli.toMatrix P) := by
-  rcases F2.eq_zero_or_eq_one (Symp.form P.toSymp R.toSymp) with h | h
-  · rw [h, sgn_zero, one_smul]
-    exact Pauli.toMatrix_mul_eq_iff.2 h
-  · rw [h, sgn_one, neg_one_smul]
-    exact Pauli.toMatrix_mul_eq_neg_iff.2 h
-
 omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem sumElim_add (a a' : ι → F2) (b b' : κ → F2) :
     (Sum.elim a b : ι ⊕ κ → F2) + Sum.elim a' b' = Sum.elim (a + a') (b + b') := by
@@ -460,7 +450,7 @@ theorem mat_mulVec_toMatrix (R : Pauli (ι ⊕ κ)) :
   have key : Pauli.toMatrix (L.word c) * Pauli.toMatrix Rd =
       (sgn (c ⬝ᵥ L.omega Rd) * μ) • (Pauli.toMatrix (GenPauli.ofSymp V) *
         Pauli.toMatrix (L.word (c + xa))) := by
-    rw [toMatrix_mul_toMatrix, form_word, hw, map_mul, ← Matrix.mul_assoc, ← map_mul, hμ,
+    rw [toMatrix_mul_toMatrix_comm, form_word, hw, map_mul, ← Matrix.mul_assoc, ← map_mul, hμ,
       Matrix.smul_mul, smul_smul]
   have lhs : (L.mat *ᵥ (Pauli.toMatrix R *ᵥ f)) (Sum.elim d c) =
       Pauli.phaseChar R.phase * sgn (za ⬝ᵥ (c + xa)) * (sgn (c ⬝ᵥ L.omega Rd) * μ) *
@@ -1120,24 +1110,6 @@ theorem genTraj_eq_shorTraj {Ψ : Type*} [Fintype ι] (G : ℕ → StepGadget ι
   | n + 1 => by
     change roundTraj G (genTraj _ e ψ n) (ψ n) m = roundTraj G (shorTraj G m e ψ n) (ψ n) m
     rw [genTraj_eq_shorTraj G m e ψ n]
-
-omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
-/-- The syndrome rule only reads the first `N` rounds. -/
-theorem agreed_congr {m N t : ℕ} {σ σ' : ℕ → Fin m → F2} (h : ∀ i < N, σ i = σ' i) :
-    agreed N t σ = agreed N t σ' := by
-  have hR : runStarts N t σ = runStarts N t σ' := by
-    ext i
-    simp only [mem_runStarts]
-    constructor <;> rintro ⟨h1, h2, h3⟩ <;> refine ⟨h1, h2, fun k hk => ?_⟩
-    · rw [← h _ (by omega), ← h _ h1]
-      exact h3 k hk
-    · rw [h _ (by omega), h _ h1]
-      exact h3 k hk
-  unfold agreed
-  simp only [hR]
-  split_ifs with hne
-  · exact h _ (mem_runStarts.1 (Finset.max'_mem _ hne)).1
-  · rfl
 
 /-- **The Pauli branches of `n` rounds of cat-state syndrome extraction realize the frame
 trajectory** `shorTraj` of the cat-state measurement steps `(C j).gadget Gc`, consistently with

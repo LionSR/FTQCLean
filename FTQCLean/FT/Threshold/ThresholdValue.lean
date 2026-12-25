@@ -94,6 +94,9 @@ structure ProtocolFamily where
   [instDecEqLoc : ∀ C k, DecidableEq (Loc C k)]
   /-- The tower of simulations of a circuit. -/
   tower : ∀ C k, NoisyCircuit.{u, v, w} (Loc C k) (Out C)
+  /-- Every simulation can run without faults. Without this, a family whose realizations are all
+  empty would tolerate every rate, since no adversarial noise could act on it. -/
+  nonempty_real : ∀ C k, Nonempty ((tower C k).Real ∅)
 
 attribute [instance] ProtocolFamily.instFintypeOut ProtocolFamily.instFintypeLoc
   ProtocolFamily.instDecEqLoc

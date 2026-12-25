@@ -170,7 +170,7 @@ theorem coe_mem_of_mem_cliffordTSubgroup {ι : Type*} [Fintype ι] [DecidableEq 
     · exact hinv (n := 15) (hT j) (Subtype.ext (by
         rw [SubmonoidClass.coe_pow]; exact tGate_pow_sixteen j))
     · exact hinv (n := 1) (hCX c t h) (Subtype.ext (by
-        rw [SubmonoidClass.coe_pow, pow_two]; exact Clifford.cnot_mul_self h))
+        rw [SubmonoidClass.coe_pow, pow_two]; exact Clifford.cnot_mul_cnot h))
   | one => exact Submonoid.one_mem _
   | mul x y _ _ hx hy => exact Submonoid.mul_mem _ hx hy
 

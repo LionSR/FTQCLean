@@ -275,7 +275,7 @@ theorem round_piKron_catVec {U : Matrix (∀ i, X i) (∀ i, X i) ℂ}
       rw [smul_smul]
       congr 1
       simp only [QuditCat.qAmp, mul_zero, neg_zero, AddChar.map_zero_eq_one, mul_one,
-        Finset.prod_mul_distrib, ← CliffordMeasurement.addChar_sum, Finset.sum_mul,
+        Finset.prod_mul_distrib, ← AddChar.map_sum_eq_prod, Finset.sum_mul,
         Finset.sum_neg_distrib]
       ring
   · choose F hF hFR using fun a : ZMod r => hI.faultProp A a (R a)
@@ -638,7 +638,7 @@ theorem correction_mulVec {V : Matrix (lam → F2) (lam → F2) ℂ}
   have hzero : ((fun i : Fin k => qmaj t (oA i)) + pauliSyn (fun i : Fin k => M i) Q) = 0 := by
     have : pauliSyn (fun i : Fin k => M i) Q = fun i : Fin k => qmaj t (oA i) := hQ
     rw [this]
-    exact fn_add_self _
+    exact F2.vec_add_self _
   rw [hzero, mem_eigSpace_conjOps_iff hV, eigSpace_zero_eq_codeSpace hM.symm] at hcorr
   exact exists_eq_smul_of_mem_conjFixedSpace hV hS hξ hξ0 ((mem_conjFixedSpace_iff hV).2 hcorr)
 

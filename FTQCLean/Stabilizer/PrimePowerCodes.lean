@@ -481,16 +481,8 @@ theorem pairWord_notMem_span [DecidableEq ι] {a : ι → F} (ha : ∀ i, a i �
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- There is a third register when `n ≥ 3`. -/
-theorem exists_ne_ne (h3 : 3 ≤ Fintype.card ι) (j k : ι) : ∃ l, l ≠ j ∧ l ≠ k := by
-  classical
-  by_contra! h
-  have hsub : (Finset.univ : Finset ι) ⊆ {j, k} := fun l _ => by
-    by_cases hl : l = j
-    · simp [hl]
-    · simp [h l hl]
-  have := (Finset.card_le_card hsub).trans Finset.card_le_two
-  rw [Finset.card_univ] at this
-  omega
+theorem exists_ne_ne (h3 : 3 ≤ Fintype.card ι) (j k : ι) : ∃ l, l ≠ j ∧ l ≠ k :=
+  Cardinal.exists_ne_ne_of_three_le (by rw [Cardinal.mk_fintype]; exact_mod_cast h3) j k
 
 variable {α β : ι → F} {hab : α ⬝ᵥ β = 0}
 

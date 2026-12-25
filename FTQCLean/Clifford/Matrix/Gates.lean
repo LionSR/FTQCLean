@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Clifford.Matrix.BasisMap
 import FTQCLean.Clifford.Matrix.Group
 import FTQCLean.Clifford.Circuit
 import FTQCLean.Quantum.Register.Basic
@@ -184,64 +185,36 @@ theorem rot_mem_unitaryGroup (θ : ℝ) (j : ι) : rot θ j ∈ Matrix.unitaryGr
 private def cnotMap (c t : ι) (s : ι → F2) : ι → F2 :=
   Function.update s t (s t + s c)
 
-private theorem cnot_apply (c t : ι) (t' s : ι → F2) :
-    cnot c t t' s = if t' = cnotMap c t s then 1 else 0 := rfl
+private theorem cnot_eq_permMat (c t : ι) : cnot c t = permMat (cnotMap c t) := rfl
 
 omit [Fintype ι] in
-private theorem cnotMap_invol {c t : ι} (h : c ≠ t) (s : ι → F2) :
-    cnotMap c t (cnotMap c t s) = s := by
+private theorem cnotMap_invol {c t : ι} (h : c ≠ t) :
+    Function.Involutive (cnotMap c t) := by
+  intro s
   ext i
   by_cases hi : i = t
   · subst hi
     simp [cnotMap, h, add_assoc, F2.add_self]
   · simp [cnotMap, hi]
 
-omit [Fintype ι] in
-private theorem cnotMap_add (c t : ι) (u v : ι → F2) :
-    cnotMap c t (u + v) = cnotMap c t u + cnotMap c t v := by
-  ext i
-  by_cases hi : i = t
-  · subst hi; simp [cnotMap]; ring
-  · simp [cnotMap, hi]
-
-private theorem mul_cnot_apply (c t : ι) (M : Matrix (ι → F2) (ι → F2) ℂ)
-    (t' s : ι → F2) : (M * cnot c t) t' s = M t' (cnotMap c t s) := by
-  simp only [Matrix.mul_apply, cnot_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-
-private theorem cnot_mul_apply {c t : ι} (h : c ≠ t) (M : Matrix (ι → F2) (ι → F2) ℂ)
-    (t' s : ι → F2) : (cnot c t * M) t' s = M (cnotMap c t t') s := by
-  simp only [Matrix.mul_apply, cnot_apply, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (cnotMap c t t')]
-  · simp [cnotMap_invol h]
-  · intro u _ hu
-    have hne : t' ≠ cnotMap c t u := fun heq => hu (by rw [heq, cnotMap_invol h])
-    simp [hne]
-  · intro habs
-    exact absurd (Finset.mem_univ _) habs
-
-/-- The controlled-NOT is Hermitian. -/
-theorem cnot_conjTranspose {c t : ι} (h : c ≠ t) : (cnot c t)ᴴ = cnot c t := by
-  ext t' s
-  rw [Matrix.conjTranspose_apply, cnot_apply, cnot_apply]
-  have hiff : s = cnotMap c t t' ↔ t' = cnotMap c t s :=
-    ⟨fun hs => by rw [hs, cnotMap_invol h], fun ht => by rw [ht, cnotMap_invol h]⟩
-  simp only [hiff]
-  split_ifs <;> simp
+/-- Action of `Clifford.cnot c t` on a state vector: it adds the control bit `s c` to the target
+bit `s t`. -/
+theorem cnot_mulVec_apply {c t : ι} (h : c ≠ t) (v : (ι → F2) → ℂ) (s : ι → F2) :
+    (cnot c t *ᵥ v) s = v (Function.update s t (s t + s c)) :=
+  permMat_mulVec_apply (cnotMap_invol h) v s
 
 /-- The controlled-NOT is its own inverse. -/
-theorem cnot_mul_self {c t : ι} (h : c ≠ t) : cnot c t * cnot c t = 1 := by
-  ext t' s
-  rw [cnot_mul_apply h, cnot_apply, Matrix.one_apply]
-  have hiff : cnotMap c t t' = cnotMap c t s ↔ t' = s :=
-    ⟨fun heq => by rw [← cnotMap_invol h t', heq, cnotMap_invol h], fun heq => heq ▸ rfl⟩
-  simp only [hiff]
+theorem cnot_mul_cnot {c t : ι} (h : c ≠ t) : cnot c t * cnot c t = 1 :=
+  permMat_mul_self_of_involutive (cnotMap_invol h)
+
+/-- The controlled-NOT is Hermitian. -/
+theorem conjTranspose_cnot {c t : ι} (h : c ≠ t) : (cnot c t)ᴴ = cnot c t :=
+  permMat_conjTranspose_of_involutive (cnotMap_invol h)
 
 /-- The controlled-NOT is unitary. -/
 theorem cnot_mem_unitaryGroup {c t : ι} (h : c ≠ t) :
-    cnot c t ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, cnot_conjTranspose h,
-    cnot_mul_self h]
+    cnot c t ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
+  permMat_mem_unitaryGroup_of_involutive (cnotMap_invol h)
 
 /-- The controlled-`Z` is unitary. -/
 theorem cz_mem_unitaryGroup (a b : ι) : cz a b ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
@@ -425,26 +398,8 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
 `PauliAut.cnot c t h P`: `X ⊗ I ↦ X ⊗ X`, `I ⊗ X ↦ I ⊗ X`, `Z ⊗ I ↦ Z ⊗ I`, `I ⊗ Z ↦ Z ⊗ Z`
 (Gottesman, eq. (6.12), p. 89). -/
 theorem cnot_mul_toMatrix (c t : ι) (h : c ≠ t) (P : Pauli ι) :
-    cnot c t * toMatrix P = toMatrix (PauliAut.cnot c t h P) * cnot c t := by
-  ext t' s
-  rw [cnot_mul_apply h, mul_cnot_apply, PauliAut.cnot_apply, toMatrix_apply, toMatrix_apply]
-  have hcond : cnotMap c t t' = s + P.x ↔ t' = cnotMap c t s + (cnotFun c t P).x := by
-    change cnotMap c t t' = s + P.x ↔ t' = cnotMap c t s + cnotMap c t P.x
-    rw [← cnotMap_add]
-    exact ⟨fun heq => by rw [← cnotMap_invol h t', heq],
-      fun heq => by rw [heq, cnotMap_invol h]⟩
-  have hdot : (cnotFun c t P).z ⬝ᵥ cnotMap c t s = P.z ⬝ᵥ s := by
-    have h1 : Function.update P.z c (P.z c + P.z t) = P.z + Pi.single c (P.z t) := by
-      ext i; by_cases hi : i = c <;> simp [hi]
-    have h2 : Function.update s t (s t + s c) = s + Pi.single t (s c) := by
-      ext i; by_cases hi : i = t <;> simp [hi]
-    change Function.update P.z c (P.z c + P.z t) ⬝ᵥ Function.update s t (s t + s c) =
-      P.z ⬝ᵥ s
-    rw [h1, h2, add_dotProduct, dotProduct_add, dotProduct_add, single_dotProduct,
-      dotProduct_single, single_dotProduct, Pi.single_eq_of_ne h]
-    simp [add_assoc, mul_comm, F2.add_self]
-  simp only [hcond, hdot]
-  rfl
+    cnot c t * toMatrix P = toMatrix (PauliAut.cnot c t h P) * cnot c t :=
+  permMat_mul_toMatrix (cnotMap_invol h) _ (fun _ => rfl) (fun _ => rfl) P
 
 private theorem neg_one_pow_mul_val (u v : F2) :
     (-1 : ℂ) ^ (u.val * v.val) = phaseChar (F2.toPhase (u * v)) := by
@@ -513,7 +468,7 @@ theorem cz_eq (a b : ι) (h : a ≠ b) : cz a b = hadamard b * cnot a b * hadama
       simp [hnot]
     · intro habs; exact absurd (Finset.mem_univ _) habs
     · intro habs; exact absurd (Finset.mem_univ _) habs
-  rw [hsum, mul_cnot_apply, mul_cnot_apply]
+  rw [hsum, cnot_eq_permMat, mul_permMat_apply, mul_permMat_apply]
   have hcnot : ∀ x : F2, cnotMap a b (Function.update s b x) = Function.update s b (x + s a) := by
     intro x
     simp [cnotMap, Function.update_of_ne h]
@@ -562,22 +517,11 @@ theorem cz_eq (a b : ι) (h : a ≠ b) : cz a b = hadamard b * cnot a b * hadama
 /-- The swap is a product of three controlled-NOT gates with alternating directions, as matrices
 (Gottesman, eq. (6.20), p. 90). -/
 theorem swap_eq (a b : ι) (h : a ≠ b) : swap a b = cnot a b * cnot b a * cnot a b := by
-  ext t s
-  rw [mul_cnot_apply, mul_cnot_apply, swap, Matrix.of_apply, cnot_apply]
-  have hmap : s ∘ Equiv.swap a b = cnotMap a b (cnotMap b a (cnotMap a b s)) := by
-    ext i
-    by_cases ha : i = a
-    · subst ha
-      simp only [Function.comp_apply, Equiv.swap_apply_left, cnotMap, Function.update_of_ne h,
-        Function.update_self]
-      generalize s i = x; generalize s b = y; revert x y; decide
-    · by_cases hb : i = b
-      · subst hb
-        simp only [Function.comp_apply, Equiv.swap_apply_right, cnotMap, Function.update_self,
-          Function.update_of_ne h, Function.update_of_ne h.symm]
-        generalize s a = x; generalize s i = y; revert x y; decide
-      · simp [cnotMap, Equiv.swap_apply_of_ne_of_ne ha hb, ha, hb]
-  rw [hmap]
+  rw [cnot_eq_permMat, cnot_eq_permMat, permMat_mul_permMat, permMat_mul_permMat]
+  have h2 : ∀ x y : F2, x + y + y = x ∧ y + x + y = x ∧ x + (y + x) = y := by decide
+  refine congrArg permMat (funext fun s => funext fun i => ?_)
+  by_cases ha : i = a <;> by_cases hb : i = b <;>
+    simp_all [cnotMap, Equiv.swap_apply_of_ne_of_ne, h.symm]
 
 end Clifford
 

@@ -278,7 +278,7 @@ theorem transversalZCircuit_realizesMeas (C : CSSCode ι) (H : Matrix ρ ι F2)
   set x := m + (Q * E).x
   have hxC : x ∈ C.C_Z.dual := by
     by_contra hn
-    exact hx (CSSCode.apply_eq_zero_of_notMem_dual hχ hn)
+    exact hx (CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ hn)
   refine ⟨⟨x, hxC⟩, Q.x, ?_, ?_, ?_⟩
   · have hQ : (pauliProd P).support ⊆ Φ := support_pauliProd_subset ⟨hP.1, hP.2⟩
     calc hammingNorm Q.x = hammingNorm (Symp.x Q.toSymp) := rfl

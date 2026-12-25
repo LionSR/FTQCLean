@@ -320,7 +320,7 @@ theorem mulVec_eq_of_add_mem {S : Submodule F2 (Q → F2)} (hS0 : ∀ z ∈ S, H
   have h0 := hS0 _ h
   rw [mulVec_add] at h0
   have := congrArg (· + HX *ᵥ R) h0
-  simpa [add_assoc, vec_add_self] using this
+  simpa [add_assoc, F2.vec_add_self] using this
 
 /-- **The physical residual tracks the representative through the gates.** Let every gate be
 additive and preserve `S`. If every round up to `t` is good, the physical residual after `t`
@@ -446,7 +446,7 @@ theorem exists_rep [Finite ι] {S : Submodule F2 (Q → F2)} {W t : ℕ}
     errQ Ψ + (decS (HX *ᵥ errQ Ψ + errC Ψ)).2 + y Ψ else 0, fun Ψ => ⟨fun hΨ => ?_, fun hΨ => ?_⟩⟩
   · simp only [hΨ, ↓reduceIte]
     refine ⟨?_, hyW Ψ hΨ⟩
-    rw [add_comm (errQ Ψ + _) (y Ψ), add_assoc, vec_add_self, add_zero]
+    rw [add_comm (errQ Ψ + _) (y Ψ), add_assoc, F2.vec_add_self, add_zero]
     exact hyS Ψ hΨ
   · simp [hΨ]
 

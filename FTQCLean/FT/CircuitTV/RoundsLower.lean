@@ -183,7 +183,7 @@ theorem H_idleSetAt_of (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
   change ∑ μ ∈ idleSetAt S r X, detRowE E d ⬝ᵥ (faultModelT S).flipVec μ = 0
   rw [sum_flip_idleSetAt (zSupp_detRowE E d), F2.sum_eq_dotProduct_indicator]
   by_cases hd : d ∈ E
-  · simp only [detRowE, hd, ↓reduceIte, dReg_zero_mask, zero_dotProduct]
+  · simp only [detRowE, hd, ↓reduceIte, dReg_zero, zero_dotProduct]
   · simp only [detRowE, hd, ↓reduceIte]
     exact hH d hd
 
@@ -231,7 +231,7 @@ theorem tvR_depol_rounds_on_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCo
     rw [L_idleSetAt E W hWz X r]
     funext o
     exact hWr o r hr
-  exact le_tvDist_mixedDecodedOutLaw_parity_pow_of_le _ _ _ dec _ d₀ 0 hdet'
+  exact le_tvDist_mixedDecodedOutLaw_parity_pow _ _ _ dec _ d₀ 0 hdet'
     (σ := mechLoc (S := S.sh) (T := T)) (fun r => idleSetAt S r X) 𝓑
     (fun r _ => mechLoc_injOn_idleSetAt r X) (fun r _ r' _ h => disjoint_idleSetAt h X) hv
     (fun r hr => H_idleSetAt_of E W (hH r hr)) hL (fun r _ => card_idleSetAt r X) hk hkX
@@ -373,7 +373,7 @@ theorem tvRH_depol_rounds_on_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearC
     erw [L_idleSetAt E W hWz X r]
     funext o
     exact hWr o r hr
-  exact le_tvDist_mixedDecodedOutLaw_parity_pow_of_le _ _ _ dec _ d₀ 0 hdet'
+  exact le_tvDist_mixedDecodedOutLaw_parity_pow _ _ _ dec _ d₀ 0 hdet'
     (σ := mechLoc (S := S.sh) (T := T)) (fun r => idleSetAt S r X) 𝓑
     (fun r _ => mechLoc_injOn_idleSetAt r X) (fun r _ r' _ h => disjoint_idleSetAt h X) hv
     (fun r hr => by rw [dem_circHT (S := S) E W]; exact H_idleSetAt_of E W (hH r hr))

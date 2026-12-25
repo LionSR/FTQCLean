@@ -132,8 +132,7 @@ theorem CSSCode.zDistance_le_of_anticomm {ρX ρZ ι : Type*} [Fintype ρX] [Fin
     have h0 : z ⬝ᵥ x = 0 := LinearCode.mem_dual.1 hxdual z hmem
     rw [dotProduct_comm, hdot] at h0
     exact one_ne_zero h0
-  exact iInf_le (fun y : {y : ι → F2 // y ∈ (CSSCode.ofCheck HX HZ h).C_X.dual ∧
-      y ∉ (CSSCode.ofCheck HX HZ h).C_Z} => (hammingNorm y.val : ℕ∞)) ⟨z, hzmem, hznot⟩
+  exact CSSCode.zDistance_le hzmem hznot
 
 /-! ### Panteleev–Kalachev lifted product CSS codes (`2012.04068v2`) -/
 
@@ -1871,37 +1870,23 @@ private theorem allApm_mulVec_apply {J P : ℕ} [NeZero P] {κ : Type*} [Fintype
   refine Finset.sum_congr rfl fun j _ => ?_
   exact AffinePerm.toMatrix_mulVec_apply (A i j) (fun y => v (j, y)) x
 
-private theorem logicalX_mem_ker_HZ : kasaiApmHZ 2 F G *ᵥ logicalX = 0 := by
-  have hcheck : ∀ (k : Fin 2) (x : ZMod 8),
-      (∑ j : ZMod 4 ⊕ ZMod 4, logicalX (j, (kasaiApmBlockHZ 2 F G k j).eval x)) = 0 := by
-    decide
-  funext ⟨k, x⟩
-  rw [kasaiApmHZ, allApm_mulVec_apply]
-  exact hcheck k x
+private theorem allApm_mulVec_eq_zero {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
+    {A : Fin J → κ → AffinePerm P} {v : κ × ZMod P → F2}
+    (h : ∀ i x, ∑ j, v (j, (A i j).eval x) = 0) :
+    blockMatrix (fun i j => (A i j).toMatrix) *ᵥ v = 0 :=
+  funext fun ⟨i, x⟩ => (allApm_mulVec_apply A v i x).trans (h i x)
 
-private theorem anticommZ_mem_ker_HX : kasaiApmHX 2 F G *ᵥ anticommZ = 0 := by
-  have hcheck : ∀ (i : Fin 2) (x : ZMod 8),
-      (∑ j : ZMod 4 ⊕ ZMod 4, anticommZ (j, (kasaiApmBlockHX 2 F G i j).eval x)) = 0 := by
-    decide
-  funext ⟨i, x⟩
-  rw [kasaiApmHX, allApm_mulVec_apply]
-  exact hcheck i x
+private theorem logicalX_mem_ker_HZ : kasaiApmHZ 2 F G *ᵥ logicalX = 0 :=
+  allApm_mulVec_eq_zero (by decide)
 
-private theorem logicalZ_mem_ker_HX : kasaiApmHX 2 F G *ᵥ logicalZ = 0 := by
-  have hcheck : ∀ (i : Fin 2) (x : ZMod 8),
-      (∑ j : ZMod 4 ⊕ ZMod 4, logicalZ (j, (kasaiApmBlockHX 2 F G i j).eval x)) = 0 := by
-    decide
-  funext ⟨i, x⟩
-  rw [kasaiApmHX, allApm_mulVec_apply]
-  exact hcheck i x
+private theorem anticommZ_mem_ker_HX : kasaiApmHX 2 F G *ᵥ anticommZ = 0 :=
+  allApm_mulVec_eq_zero (by decide)
 
-private theorem anticommX_mem_ker_HZ : kasaiApmHZ 2 F G *ᵥ anticommX = 0 := by
-  have hcheck : ∀ (k : Fin 2) (x : ZMod 8),
-      (∑ j : ZMod 4 ⊕ ZMod 4, anticommX (j, (kasaiApmBlockHZ 2 F G k j).eval x)) = 0 := by
-    decide
-  funext ⟨k, x⟩
-  rw [kasaiApmHZ, allApm_mulVec_apply]
-  exact hcheck k x
+private theorem logicalZ_mem_ker_HX : kasaiApmHX 2 F G *ᵥ logicalZ = 0 :=
+  allApm_mulVec_eq_zero (by decide)
+
+private theorem anticommX_mem_ker_HZ : kasaiApmHZ 2 F G *ᵥ anticommX = 0 :=
+  allApm_mulVec_eq_zero (by decide)
 
 /-- The `X`-distance of `ApmSmall64` is exactly `4`. -/
 theorem xDistance : css.xDistance = 4 := by
