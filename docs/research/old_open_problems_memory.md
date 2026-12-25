@@ -52,6 +52,8 @@ Uniformity in `q` is the point: the limit `q → 0` is the master equation. The 
 
 **Risks.** (a) Step 2 for vertices with several marked pairs and overlapping flips. (b) Steps 2 to 4 need new probability in Lean: exponential tails for chains of clocks. A guess is 1500 to 2500 lines. (c) Competition: the question has been public since October. (d) The passage from small steps to the master equation in Lean is an extra part; it could first stay on paper.
 
+*Later on the same day:* a proof on paper is in `async_toom.md`, with the literature and a simulation of the traces. It has not been refereed.
+
 ## 2. Depolarizing noise and geometric locality
 
 **F. Pastawski, A. Kay, N. Schuch, J. I. Cirac, arXiv:0904.4861.** `N` qubits, depolarizing noise, any Hamiltonian, no fresh ancillas: the lifetime is at most of order `log N`, and this is reached. "Whether the same degree of protection can be obtained from a Hamiltonian which is local on a 2D or 3D lattice geometry remains an open question [17]. However, intuition suggests this might be impossible […] although this argument is not fully rigorous, and the question warrants further investigation."
