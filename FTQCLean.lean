@@ -1937,3 +1937,4 @@ import FTQCLean.FT.Tower.CoherentLeakageFlags
 import FTQCLean.FT.Sweep.KickPairPeriods
 import FTQCLean.FT.WeylClassical
 import FTQCLean.FT.Assumptions.DiagonalCircuitMXFail
+import FTQCLean.FT.SweepRule.Size
