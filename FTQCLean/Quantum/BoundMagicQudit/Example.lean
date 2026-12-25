@@ -9,7 +9,31 @@ import FTQCLean.Quantum.BoundMagic.Clifford
 /-!
 # A Wigner-negative state in the qudit set `B_1`
 
-Test file.
+The example of arXiv:2611.41046 (Section 4), for one qudit of odd dimension `d ≥ 5`. The Weyl
+channel `λ` with error rates `p(0, b) = (1 + cos(2πb/d))/(2d)`, `p(±1, b) = 1/(4d)` acts in the
+computational basis as
+
+  `λ(M)_{xy} = P(x - y) M_{xy} + [x = y] (M_{x-1,x-1} + M_{x+1,x+1}) / 4`,
+
+with `P(0) = 1/2`, `P(±1) = 1/4` and `P = 0` otherwise (`weylChannel_lam`). Its composition with
+the transposition has the Kraus operators `½|z⟩⟨z|` (twice) and `½(|z⟩⟨z+1| + |z+1⟩⟨z|)`, so `λ`
+is a PPT Weyl channel (`isPPTWeyl_lam`). Applied to `|g⟩⟨g|`, `g = (|r⟩ - |r+1⟩)/√2` with
+`r = (d-1)/2`, it gives a state `σ ∈ B_1` with `W_σ(0) = -1/(4d)` (`wigner_sigma`).
+
+The paper then twirls `σ`; that step is not needed for the negativity, and is not formalised.
+
+## Main statements
+
+* `BoundMagicQudit.isPPTWeyl_lam`: `λ` is a PPT Weyl channel whenever `2 ≠ 0` in `ZMod d`.
+* `BoundMagicQudit.wigner_sigma`: `W_σ(0) = -1/(4d)`.
+* `BoundMagicQudit.exists_wigner_neg_mem_boundSet`: for odd `d ≥ 5`, `B_1` contains a state with
+  negative Wigner function.
+
+## Not proved here
+
+That the states of `B_n` are undistillable by stabilizer operations (the closure of `B_n` under
+stabilizer operations and the fact that its pure states are stabilizer states); together with
+this file that would give the counterexample to the converse of Veitch–Ferrie–Gross–Emerson.
 -/
 
 open Matrix
@@ -31,13 +55,13 @@ theorem weyl_conj_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (v : Lab d ι
       simp only [dotProduct_sub]
       ring
     · intro b _ hb
-      rw [weyl_apply, ite_eq_right_of_eq_false _ _ (eq_false fun h => hb (by rw [h, add_sub_cancel_right])),
-        zero_mul]
+      rw [weyl_apply, ite_eq_right_of_eq_false _ _
+        (eq_false fun h => hb (by rw [h, add_sub_cancel_right])), zero_mul]
     · simp
   · intro b _ hb
     rw [conjTranspose_apply, weyl_apply,
-      ite_eq_right_of_eq_false _ _ (eq_false fun h => hb (by rw [h, add_sub_cancel_right])), star_zero,
-      mul_zero]
+      ite_eq_right_of_eq_false _ _ (eq_false fun h => hb (by rw [h, add_sub_cancel_right])),
+      star_zero, mul_zero]
   · simp
 
 
@@ -235,5 +259,160 @@ theorem isPPTWeyl_lam (h2 : (2 : ZMod d) ≠ 0) : IsPPTWeyl (lam (d := d)) where
     simp [h1]
     norm_num
   ppt := BoundMagic.IsKraus.of_fintype kraus (transpose_weylChannel_lam h2)
+
+/-! ### The discrete Wigner function -/
+
+section Wigner
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The parity operator `A_0 |s⟩ = |-s⟩`. -/
+def parity : Op d ι := Matrix.of fun t s => if t = -s then 1 else 0
+
+/-- The phase-point operators `A_u = W_u A_0 W_u†` of Gross's discrete Wigner function
+(Gross, J. Math. Phys. 47, 122107 (2006); arXiv:2611.41046, eq. (2)). -/
+noncomputable def phasePoint (u : Lab d ι) : Op d ι := weyl u * parity * (weyl u)ᴴ
+
+/-- The discrete Wigner function `W_ρ(u) = Tr(A_u ρ) / d^n`. -/
+noncomputable def wigner (ρ : Op d ι) (u : Lab d ι) : ℂ :=
+  (phasePoint u * ρ).trace / (d : ℂ) ^ Fintype.card ι
+
+omit [DecidableEq ι] in
+theorem weyl_zero : weyl (0 : Lab d ι) = 1 := by
+  ext t s
+  simp [weyl_apply, Matrix.one_apply]
+
+theorem wigner_zero (ρ : Op d ι) :
+    wigner ρ 0 = (∑ s, ρ (-s) s) / (d : ℂ) ^ Fintype.card ι := by
+  rw [wigner, phasePoint, weyl_zero, conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
+  congr 1
+  refine Finset.sum_congr rfl fun t _ => ?_
+  rw [Matrix.diag_apply, Matrix.mul_apply, Finset.sum_eq_single (-t)]
+  · simp [parity]
+  · intro b _ hb
+    have : t ≠ -b := fun h => hb (by rw [h, neg_neg])
+    simp [parity, this]
+  · simp
+
+end Wigner
+
+/-! ### The Wigner-negative state -/
+
+/-- The unnormalised vector `|r⟩ - |r+1⟩`. -/
+def gvec (r : ZMod d) : (Unit → ZMod d) → ℂ := Pi.single (k r) 1 - Pi.single (k (r + 1)) 1
+
+/-- The input state `|g⟩⟨g|` with `g = (|r⟩ - |r+1⟩)/√2`. -/
+noncomputable def omega (r : ZMod d) : Op d Unit := (1 / 2 : ℂ) • vecMulVec (gvec r) (star (gvec r))
+
+/-- The state `σ = λ(|g⟩⟨g|)` of arXiv:2611.41046, Section 4. -/
+noncomputable def sigma (r : ZMod d) : Op d Unit := weylChannel lam (omega r)
+
+omit [NeZero d] in
+theorem omega_apply (r a b : ZMod d) : omega r (k a) (k b) =
+    1 / 2 * (((if a = r then 1 else 0) - if a = r + 1 then 1 else 0) *
+      ((if b = r then 1 else 0) - if b = r + 1 then 1 else 0)) := by
+  simp [omega, gvec, vecMulVec_apply, Pi.single_apply, eq_comm]
+
+theorem isState_omega (h1 : (1 : ZMod d) ≠ 0) (r : ZMod d) : IsState (omega r) := by
+  refine ⟨(posSemidef_vecMulVec_self_star _).smul (by norm_num [Complex.le_def]), ?_⟩
+  have hr : r ≠ r + 1 := fun h => h1 (by linear_combination -h)
+  rw [Matrix.trace, sum_k]
+  simp only [diag_apply, omega_apply]
+  simp [mul_sub, hr, Ne.symm hr, Finset.sum_sub_distrib]
+  norm_num
+
+/-- `σ ∈ B_1`. -/
+theorem sigma_mem_pptOutputs (h2 : (2 : ZMod d) ≠ 0) (r : ZMod d) :
+    sigma r ∈ pptOutputs d Unit :=
+  ⟨lam, omega r, isPPTWeyl_lam h2, isState_omega (one_ne_zero_of_two h2) r, rfl⟩
+
+omit [NeZero d] in
+theorem P_one (h2 : (2 : ZMod d) ≠ 0) : P (1 : ZMod d) = 1 / 4 := by
+  have h1 := one_ne_zero_of_two h2
+  simp [P, h1, show (1 : ZMod d) + 1 = 2 by norm_num, h2]
+
+omit [NeZero d] in
+theorem P_neg_one (h2 : (2 : ZMod d) ≠ 0) : P (-1 : ZMod d) = 1 / 4 := by
+  have h1 := one_ne_zero_of_two h2
+  have : (-1 : ZMod d) - 1 ≠ 0 := fun h => h2 (by linear_combination -h)
+  simp [P, h1, this]
+
+/-- The anti-diagonal of `σ`. -/
+theorem sigma_neg_apply {r : ZMod d} (hr : 2 * r + 1 = 0) (h3 : (3 : ZMod d) ≠ 0) (x : ZMod d) :
+    sigma r (k (-x)) (k x) =
+      (if x = r then -1 / 8 else 0) + (if x = r + 1 then -1 / 8 else 0) := by
+  have h1 : (1 : ZMod d) ≠ 0 := fun h => h3 (by linear_combination 3 * h)
+  have h2 : (2 : ZMod d) ≠ 0 := fun h => h1 (by linear_combination hr - r * h)
+  have hneg : -r = r + 1 := by linear_combination -hr
+  have hrr : r + 1 ≠ r := fun h => h1 (by linear_combination h)
+  rw [sigma, weylChannel_lam h2]
+  simp only [omega_apply]
+  by_cases hx : x = r
+  · subst hx
+    rw [hneg, show x + 1 - x = 1 by ring, P_one h2]
+    simp [hrr, h1]
+    norm_num
+  by_cases hx' : x = r + 1
+  · subst hx'
+    rw [show -(r + 1) = r by linear_combination -hr, show r - (r + 1) = -1 by ring, P_neg_one h2]
+    simp [hrr, h1]
+    norm_num
+  by_cases h0 : x = 0
+  · subst h0
+    have a1 : (0 : ZMod d) ≠ r := fun h => h1 (by linear_combination hr + 2 * h)
+    have a2 : (0 : ZMod d) ≠ r + 1 := fun h => h1 (by linear_combination -hr - 2 * h)
+    have a3 : (-1 : ZMod d) ≠ r := fun h => h1 (by linear_combination -hr - 2 * h)
+    have a4 : (-1 : ZMod d) ≠ r + 1 := fun h => h3 (by linear_combination -hr - 2 * h)
+    have a5 : (1 : ZMod d) ≠ r := fun h => h3 (by linear_combination hr + 2 * h)
+    have a6 : (1 : ZMod d) ≠ r + 1 := fun h => h1 (by linear_combination hr + 2 * h)
+    simp [a1, a2, a3, a4, a5, a6]
+  have b1 : -x ≠ x := fun h => h0 (by linear_combination r * h + x * hr)
+  have b2 : -x ≠ r := fun h => hx' (by linear_combination -h + hneg)
+  have b3 : -x ≠ r + 1 := fun h => hx (by linear_combination -h + hneg)
+  simp [b1, b2, b3, hx, hx']
+
+/-- **The Wigner function of `σ` is negative at the origin**: `W_σ(0) = -1/(4d)`
+(arXiv:2611.41046, Section 4), for every `r` with `2r + 1 = 0` in `ZMod d` and `3 ≠ 0`. -/
+theorem wigner_sigma {r : ZMod d} (hr : 2 * r + 1 = 0) (h3 : (3 : ZMod d) ≠ 0) :
+    wigner (sigma r) 0 = -1 / (4 * d) := by
+  have h1 : (1 : ZMod d) ≠ 0 := fun h => h3 (by linear_combination 3 * h)
+  have hrr : r ≠ r + 1 := fun h => h1 (by linear_combination -h)
+  have hd : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
+  rw [wigner_zero, sum_k]
+  simp only [Fintype.card_unit, pow_one]
+  have e : ∀ x : ZMod d, sigma r (-k x) (k x) = sigma r (k (-x)) (k x) := fun _ => rfl
+  simp only [e, sigma_neg_apply hr h3, Finset.sum_add_distrib, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true]
+  field_simp
+  norm_num
+
+/-- The output of a PPT Weyl channel on a state is a state. -/
+theorem IsState.weylChannel {ι : Type*} [Fintype ι] [DecidableEq ι] {p : Lab d ι → ℝ}
+    (hp : IsPPTWeyl p) {ω : Op d ι} (hω : IsState ω) : IsState (weylChannel p ω) :=
+  ⟨posSemidef_sum _ fun v _ => (hω.1.mul_mul_conjTranspose_same (weyl v)).smul
+      (Complex.zero_le_real.2 (hp.nonneg v)),
+    by rw [trace_weylChannel, hp.sum_eq_one, hω.2]; simp⟩
+
+/-- **A Wigner-negative state in `B_1`** (arXiv:2611.41046, Section 4): for every odd `d ≥ 5`
+there is a single-qudit state in the set `B_1` (the convex hull of the outputs of PPT Weyl
+channels) whose discrete Wigner function is negative at the origin, `W_σ(0) = -1/(4d)`. -/
+theorem exists_wigner_neg_mem_boundSet (hodd : Odd d) (h5 : 5 ≤ d) :
+    ∃ σ ∈ boundSet d Unit, IsState σ ∧ wigner σ 0 = -1 / (4 * d) := by
+  obtain ⟨m, rfl⟩ := hodd
+  have hr : 2 * (m : ZMod (2 * m + 1)) + 1 = 0 := by
+    have := ZMod.natCast_self (2 * m + 1)
+    push_cast at this
+    exact this
+  have h3 : (3 : ZMod (2 * m + 1)) ≠ 0 := by
+    intro h
+    have : ((3 : ℕ) : ZMod (2 * m + 1)) = 0 := by exact_mod_cast h
+    rw [ZMod.natCast_eq_zero_iff] at this
+    have := Nat.le_of_dvd (by norm_num) this
+    omega
+  have h1 : (1 : ZMod (2 * m + 1)) ≠ 0 := fun h => h3 (by linear_combination 3 * h)
+  have h2 : (2 : ZMod (2 * m + 1)) ≠ 0 := fun h =>
+    h1 (by linear_combination hr - (m : ZMod (2 * m + 1)) * h)
+  exact ⟨sigma (m : ZMod (2 * m + 1)), subset_boundSet (sigma_mem_pptOutputs h2 _),
+    (isState_omega h1 _).weylChannel (isPPTWeyl_lam h2), wigner_sigma hr h3⟩
 
 end BoundMagicQudit
