@@ -822,12 +822,14 @@ and none of this has been refereed.
   (possibly known); `SimpleAutomaton.forgets_of_monotone`: Gray's monotone case. Open here: the
   half `p11 < p00`, in particular near `p11 = 0`, `p01 = 1`.
 * The extremal self-dual additive `(24, 2^24, 10)` code over GF(4), i.e. `[[24,0,10]]`, open since
-  Calderbank–Rains–Shor–Sloane 1996. Exhaustive computer searches in C, nothing in Lean: no
+  Calderbank–Rains–Shor–Sloane 1996. Exhaustive computer searches in C: no
   self-dual additive `(24, 2^24, d ≥ 9)` code has an automorphism of prime order `p ≥ 5`
   (orders 5, 7, 11, 23 by exhaustive search over the invariant maximal isotropic subspaces, e.g.
   195,118,127 for order 7; the other cycle types by two Delsarte LP bounds, checked in exact
   rationals; odd-order automorphisms reduce to pure permutations for `p ≥ 5`). Probably already in Huffman, Adv. Math. Commun. 1 (2007), which could not be read here.
-  Open: orders 3 and 2 (order 3 leaves 16 cycle types, too large here), and a Lean certificate.
+  `SelfDual24.exists_weight_le_eight_of_monomial` (Lean, kernel-checked witness table of 2048
+  rows): order 23, for every automorphism (permutation with local GL(2,F2) maps). Open: orders 3
+  and 2 (order 3 leaves 16 cycle types, too large here), and Lean certificates for 5, 7, 11.
 * Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
   (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact

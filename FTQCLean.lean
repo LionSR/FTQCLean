@@ -1877,3 +1877,4 @@ import FTQCLean.FT.Sweep.LongRangeFailure
 import FTQCLean.FT.Sweep.GaussianMemory
 import FTQCLean.FT.Sweep.FieldCorrelation
 import FTQCLean.FT.Tower.AGPSyndromeClasses
+import FTQCLean.Stabilizer.SelfDual24Order23Monomial

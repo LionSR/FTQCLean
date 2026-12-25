@@ -1,6 +1,10 @@
 # Self-dual additive (24, 2^24, d ≥ 9) codes over GF(4) with an automorphism of prime order p ≥ 5
 
-Status: **computer result, not certified in Lean.** The order-23 case is probably already in
+Status: **computer result; the order-23 case is certified in Lean**
+(`SelfDual24.exists_weight_le_eight_of_monomial`, FTQCLean/Stabilizer/SelfDual24Order23Monomial.lean,
+for every automorphism of order 23, coordinate permutations combined with local GL(2,F2) maps; see
+`docs/research/sd24/order23-lean.md`). Orders 5, 7, 11 are computer results only; 2 and 3 are
+open. The order-23 case is probably already in
 W. C. Huffman, "Additive self-dual codes over F4 with an automorphism of odd prime order",
 Adv. Math. Commun. 1 (2007) 357–398, and the other orders may be too. We could not read that paper.
 
@@ -60,6 +64,6 @@ at d = 8 the p = 7 and p = 5 searches have many survivors; sampled E are isotrop
 ## Not done
 
 p = 3 (18 cases (c, f1, f2) survive both exact bounds; E is a Hermitian Lagrangian in up to
-F4^22) and p = 2 (no semisimple splitting). Lean certification: the decomposition is generic, but
-the searches for p = 5, 7, 11 are too large for the kernel without a symmetry reduction and a
+F4^22) and p = 2 (no semisimple splitting). Lean certification: done for p = 23; the searches for
+p = 5, 7, 11 are too large for the kernel without a symmetry reduction and a
 proof that the representatives cover all cases.
