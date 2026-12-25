@@ -10,7 +10,7 @@ claim.
 Novelty: for each item I searched arXiv and did not find an earlier proof. A search can miss work,
 and none of this has been refereed.
 
-## A. Open questions of others, settled with matching bounds
+## A. Open questions of others, settled completely
 
 1. **The time overhead of noisy quantum circuits is logarithmic, and this is tight.**
    `NoisyReads.time_overhead`: computing the parity of `W D` bits with noisy circuits on `O(W)`
@@ -49,9 +49,35 @@ and none of this has been refereed.
    Not proved: I have not read Unger's 2008 thesis, which may contain this; check it before
    claiming novelty.
 
+5. **Magic state cultivation: a cat verified once keeps the full fault distance, at every
+   distance.** `VerifiedCat.full_distance`, `VerifiedCat.exists_check`: a check of a logical
+   operator `∏ U_q X_q U_q†` (with real `T` gates) whose cat state is verified once, on the parities
+   of pairs of qubits that share a stabilizer generator, passes no wrong state with fewer than `d`
+   faults, for every stabilizer code with one logical qubit and every schedule; faults are arbitrary
+   operators on their locations. `VerifiedCat.noisy_full_distance`,
+   `VerifiedCat.colorCode_cultivation`: `d` such rounds on an arbitrary, noisy input. The limits
+   paper arXiv:2611.24852 certifies one verification only up to distance 9 by an integer program
+   and proves every distance with `d - 1` verifications. `VerifiedCat.unverified_two_faults`: without
+   verification two faults can suffice at every distance.
+   Not proved: the color codes of the library have distance 3, 5 and 9 only, so the general theorem
+   takes the distance as a hypothesis; no layout on the square grid; the growth stage is not
+   analysed (the input is arbitrary instead).
+
+6. **Postselection by the matching gap multiplies the error exponent by exactly `1 + g`.**
+   `Toric.postselection_exponents`, `FowlerCircuit.postselection_exponents`,
+   `FowlerCircuit.unionFind_postselection_exponents`: upper and lower bounds with the same exponent,
+   so `log P(accepted and fail) / (d log p) → (1 + g)/2` and `log P(rejected) / (d log p) →
+   (1 - g)/2` (first `d → ∞`, then `p → 0`), for the toric code, for a printed syndrome-extraction
+   circuit with depolarizing noise, and for union-find with its cluster gap.
+   `MatchingGraph.prob_accepted_fail_le`, `MatchingGraph.prob_rejected_le`: the general upper
+   bounds. Chen et al., arXiv:2510.05222, observe the gain numerically and support it with a
+   large-deviation principle that they do not prove; the gap is used in magic-state preparation
+   and in yoked surface codes.
+   Not proved: the rate at a fixed `p` below threshold.
+
 ## B. Large improvements or new regimes
 
-5. **Cluster decoders cannot correct more than `O(log d)` errors on quantum LDPC codes, and need
+7. **Cluster decoders cannot correct more than `O(log d)` errors on quantum LDPC codes, and need
    a topological hypothesis to do better.**
    `ClusterGrowth.QuantumLimit.limit`: CSS codes with checks of weight at most 5, qubits in at most
    3 checks of each type, both distances `d`, and an error of weight `O(log d)` on which every
@@ -61,25 +87,17 @@ and none of this has been refereed.
    vectors are trivial, which holds for the surface code (`ClusterGrowth.prob_surface_fail_le`).
    Not proved: decoders that grow clusters in the order of soft information are not covered, and
    the counterexample does not contradict the source, which proves a bound for specific families.
+   `ClusterGrowth.prob_spacetime_fail_le`: the threshold also with noisy syndrome measurement.
 
-6. **Rejecting runs with a small matching gap multiplies the error exponent by `1 + g`.**
-   `MatchingGraph.prob_accepted_fail_le`, `MatchingGraph.prob_rejected_le`: for a minimum-cost
-   matching decoder that rejects when the gap is at most `2 g d log (1/ρ)`, accepted failures have
-   exponent `(1 + g) d` and rejections exponent `(1 - g) d`, with `ρ` the base of the matching
-   bound. `FowlerCircuit.eightStep_acceptedFail_le`, `FowlerCircuit.eightStep_rejected_le`: the
-   same on a printed syndrome-extraction circuit with depolarizing noise. Chen et al.,
-   arXiv:2510.05222, observe the gain numerically and support it with a large-deviation principle
-   that they do not prove; the gap is used for magic-state preparation and yoked codes.
-   Not proved: optimality of the exponents for the circuit, and anything above the proved
-   threshold.
-
-7. **The renormalization group decoder of Bravyi and Haah has exponent `log₆ 3`, not `log₁₀ 2`.**
+8. **The renormalization group decoder of Bravyi and Haah has exponent `log₆ 3`, not `log₁₀ 2`.**
    `RGDecoder.RGCode.prob_fail_le` and `RGDecoder.torus_prob_fail_le`: failure
    `|X| (K p)^(((Lt - 2)/6)^(log₆ 3))` for codes with topological order at scale `Lt`, under local
    stochastic noise; the source's exponent is `log₁₀ 2 ≈ 0.30` (arXiv:1112.3252, appendix), here
-   `log₆ 3 ≈ 0.61`. Not proved: the source assumes `Lt ≤ L/2`, here `3 Lt ≤ L`.
+   `log₆ 3 ≈ 0.61`. `RGDecoder.Toric.toric_prob_fail_le` instantiates it for the 2D toric code.
+   Not proved: the source assumes `Lt ≤ L/2`, here `3 Lt ≤ L`; the exponent is probably not
+   optimal.
 
-8. **Cluster decoders of general LDPC codes have a threshold when the distance is polynomial.**
+9. **Cluster decoders of general LDPC codes have a threshold when the distance is polynomial.**
    `ClusterGrowth.prob_fail_le`: a constant threshold for every family of bounded degree with
    `d ≥ n^α`, for any choice of solutions inside the clusters; `ClusterGrowth.prob_active_le`:
    `O(log n)` rounds. Delfosse–Londe–Beverland (arXiv:2103.08049) leave the threshold open.
@@ -88,7 +106,7 @@ and none of this has been refereed.
    Not proved: only unsolvable clusters grow, unlike the printed Algorithm 1; the corresponding
    limit for quantum codes is in progress.
 
-9. **Real-time local decoding with measurement errors, exponent `1` in `L`.**
+10. **Real-time local decoding with measurement errors, exponent `1` in `L`.**
    `LocalDecoder.Memory.prob_memory_fail_le`: a cellular automaton with one update per round and no
    backlog, failure `(T+1) L^D (r^L + r^(R+1))`; earlier local decoders in real time have
    `exp(-c L^β)` with an unspecified `β > 0` (Lake, arXiv:2510.08056; Selub–Bhardwaj–Lake,
@@ -98,7 +116,7 @@ and none of this has been refereed.
    `RingParity.mass_ge`: on a ring, a sum of functions of adjacent blocks is wrong about the logical
    bit with probability bounded below independently of the number of blocks.
 
-10. **Three published conjectures are false.**
+11. **Three published conjectures are false.**
    * `EnergyBarrier.not_zhaoConjecture` (Zhao, arXiv:2506.19219, Conjecture 12, on energy barriers
      of tensor product codes): it fails by an unbounded factor, also for LDPC codes
      (`EnergyBarrier.Comb.barrier_tensor_lt`) and in the bound the source derives from it for 3D
@@ -112,35 +130,68 @@ and none of this has been refereed.
      a `[[62, 2, 3]]` code with a transversal `√T`, a gate of the fourth level.
    The refutations are complete, but these conjectures were side remarks of their papers.
 
+12. **Reaction time of logical measurements.** `LocalDecoder.Reaction.reaction_time_theta`: if
+    the announced outcome is a free sum of bits each computed from the measurements within
+    distance `t`, the least `t` that works is `Θ(log L)`, for sequences of adaptive logical
+    measurements (this is what limits `T` gates in sequence). With nearest-neighbour signals only,
+    an announcement before time about `L/2` is a coin flip. `LocalDecoder.Memory.prob_stream_not_valid_ge`:
+    a decoder with latency `ℓ` fails with probability at least `(p/(1-p))^(2ℓ+3)/2`, so failure
+    `exp(-Ω(L))` needs latency `Ω(L)`. Not proved: magic-state preparation and the Clifford
+    correction are not modelled.
+
+13. **Codes with transversal `T` need many qubits.** `TransversalT.twentyNine_le_card_of_transversalT`,
+    `TransversalT.thirtyNine_le_card_of_transversalT`: a CSS code with one logical qubit on which
+    `T^{⊗n}` acts as a non-Clifford gate has `n ≥ 29` at distance 5 and `n ≥ 39` at distance 7
+    (quantum Hamming bound: 11 at distance 5); `n ≥ 15` at distance 3 recovers Koutsioumpas–
+    Banfield–Kay (arXiv:2210.14066). Certificates of linear programs from the MacWilliams
+    identities. Not proved: non-CSS codes, other transversal gates, several logical qubits; the
+    smallest known code at distance 5 has 49 qubits.
+
+14. **The `T`-count of `CCZ` patterns: one direction of a conjecture of Mazumder.**
+    `TCount.Circuit.cycle_tCount_ge`, `TCount.Circuit.square_tCount_ge`,
+    `TCount.Circuit.triangle_tCount_ge`: Hadamard-free circuits for `CCZ` gates on blocks that form a
+    cycle need at least `2n + 2` `T` gates, so the sharing floor `2n + 1` is not attained
+    (arXiv:2610.01024v3, Conjecture 40, "only if" direction, for these patterns).
+    `TCount.Circuit.cczLayer_tCount_eq`: the exact `T`-count `6m + 1` of a layer of `m` disjoint
+    `CCZ` gates (the source's theorem, formalized). Not proved: patterns in which every triangle is
+    fully crossed; the reduction of the general case to a shortest cycle; circuits with internal
+    Hadamard gates, measurement or catalysts.
+
+15. **The weight-4 conjecture, graph case.** `WeightFour.sq_le_of_graph`: stabilizer codes whose
+    qubits are the edges of a connected graph of degree at most 4, under a link condition, have
+    `d² ≤ 128 n + 384`. The conjecture of arXiv:2601.19848 is `d = O(√n)` for every code with checks
+    of weight 4. Not proved: edges with fewer than two link neighbours, boundaries, qubits in three
+    or more X checks, the general case.
+
 ## C. Supporting results
 
-11. **Matching decoders.** `MatchingGrowth.mean_growthTime_le`: the growth of sparse-blossom-type
+16. **Matching decoders.** `MatchingGrowth.mean_growthTime_le`: the growth of sparse-blossom-type
    matching takes `O(log n)` time in expectation. `MatchingGrowth.prob_window_inexact_le_of_log_le`:
    windowed matching with buffers `O(log n)` agrees with global matching with high probability.
    `FowlerCircuit.eightStep_mean_growth_le`: the same growth bound on the printed circuit.
 
-12. **The greedy decoder has exponent exactly `log₃ 2`.** `Toric.toric_greedyRadius_bounds`, and
+17. **The greedy decoder has exponent exactly `log₃ 2`.** `Toric.toric_greedyRadius_bounds`, and
    `FowlerCircuit.exists_threshold_greedy` at circuit level. Wootton (arXiv:1310.2393) found the
    exponent informally.
 
-13. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
+18. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
     `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`);
     `StabCode.exists_level_card_ge` and `StabCode.sq_le_of_level_growth` (standard level-set
     bounds, used for the weight-4 conjecture); `TCount.Circuit.tCount_ge_of_pureCubic` (the
     isotropy floor `2n + 1` of Mazumder, arXiv:2610.01024v3, Corollaries 16 and 18, formalized: a
-    known result).
+    known result); `BoundMagic.bound_magic` (bound magic on every odd number `n ≥ 3` of qubits, the
+    theorem of Kitzinger–Eisert–Kunjwal, arXiv:2611.34872, formalized for single-qubit targets);
+    `PostselectionCost.attempts_ge` (postselection on bounded checks costs a power of the target
+    error, in a simple model).
 
 ## In progress, nothing proved yet
 
 * Magic states: bound magic in two qubits and the conjecture on entanglement-breaking Pauli
   channels of Kitzinger–Eisert–Kunjwal (arXiv:2611.34872); the distillation threshold in the T
-  direction beyond `0.173`; T-count lower bounds for layers of CCZ gates (arXiv:2610.01024, Open
-  Problem on internal Hadamards); full fault distance of cultivation for every distance
-  (arXiv:2611.24852).
+  direction beyond `0.173`; T-count lower bounds with internal Hadamard gates (arXiv:2610.01024,
+  Open Problem 1).
   Numerically only: two-qubit Pauli channels whose single-qubit stabilizer reductions are
   entanglement-breaking appear to map every state into the stabilizer polytope, which would
   explain why the channel method of arXiv:2611.34872 gives no bound magic in two qubits.
-* The conjecture `d = O(√n)` for codes with checks of weight 4 (arXiv:2601.19848), first for CSS
-  codes whose qubits lie in at most two X checks.
-* The reaction time of T gates with local decoders; lower bounds on the number of qubits of codes
-  with a transversal non-Clifford gate.
+* The general case of the weight-4 conjecture; the exact exponent of the renormalization group
+  decoder; the bivariate bicycle cover conjecture for checks of weight 6.
