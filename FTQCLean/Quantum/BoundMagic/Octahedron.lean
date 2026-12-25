@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.BoundMagic.Criterion
+import FTQCLean.Quantum.BoundMagic.Example
+import Mathlib.Tactic.Module
 
 /-!
 # `B_1` is the stabilizer octahedron
@@ -82,5 +84,45 @@ theorem isPPTPauli_dephasingAlong {a : Symp Unit F2} (ha : a ≠ 0) :
     exact absurd (by rw [h3, h4]; norm_num) hb
   have : (0 : ℂ) ≤ ((pptRates (dephasingAlong a) b * 2 : ℝ) : ℂ) := by push_cast; exact hq
   exact (mul_nonneg_iff_of_pos_right (by norm_num)).1 (Complex.zero_le_real.1 this)
+
+/-! ### The vertices of the octahedron -/
+
+/-- The single-qubit state `(1 + s σ_a)/2`; for `s = ±1` a vertex of the octahedron. -/
+noncomputable def vertex (a : Symp Unit F2) (s : ℝ) : Op Unit :=
+  (2⁻¹ : ℂ) • (1 + (s : ℂ) • pauli a)
+
+theorem trace_pauli_of_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι] {a : Symp ι F2}
+    (ha : a ≠ 0) : (pauli a).trace = 0 := by
+  rw [pauli, Pauli.trace_toMatrix, Pauli.toSymp_herm, ite_neg' ha]
+
+theorem vertex_mem_boundSet {a : Symp Unit F2} (ha : a ≠ 0) {s : ℝ} (hs : s * s = 1) :
+    vertex a s ∈ boundSet Unit := by
+  have hss : (s : ℂ) * s = 1 := by exact_mod_cast hs
+  have hV2 : vertex a s * vertex a s = vertex a s := by
+    simp only [vertex, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add,
+      Matrix.one_mul, Matrix.mul_one, smul_smul, pauli_mul_self, smul_add]
+    match_scalars <;> first | ring1 | linear_combination (1 / 4 : ℂ) * hss
+  have hVh : (vertex a s)ᴴ = vertex a s := by
+    simp [vertex, conjTranspose_smul, conjTranspose_pauli]
+  have hpsd : (vertex a s).PosSemidef := by
+    have := posSemidef_conjTranspose_mul_self (vertex a s)
+    rwa [hVh, hV2] at this
+  have htr : (vertex a s).trace = 1 := by
+    rw [vertex, trace_smul, trace_add, trace_smul, trace_pauli_of_ne_zero ha, trace_one]
+    simp
+  have hfix : pauliChannel (dephasingAlong a) (vertex a s) = vertex a s := by
+    rw [pauliChannel, Finset.sum_eq_add 0 a (Ne.symm ha)]
+    · have h0 : pauli (0 : Symp Unit F2) = 1 := pauli_zero
+      have hc : pauli a * vertex a s * pauli a = vertex a s := by
+        simp only [vertex, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add,
+          Matrix.one_mul, Matrix.mul_one, pauli_mul_self]
+      simp only [dephasingAlong, true_or, or_true, ↓reduceIte, h0, Matrix.one_mul,
+        Matrix.mul_one, hc]
+      rw [← add_smul]; norm_num
+    · intro c _ hc; simp [dephasingAlong, hc.1, hc.2]
+    · simp
+    · simp
+  exact subset_boundSet ⟨dephasingAlong a, vertex a s, isPPTPauli_dephasingAlong ha,
+    ⟨hpsd, htr⟩, hfix.symm⟩
 
 end BoundMagic
