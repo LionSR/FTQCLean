@@ -382,7 +382,7 @@ text on 2026-12-25: §2, §4, §8, eq. (68), §13 and §14 are word for word.
   that depends on `q` but not on the circuit, so `M` is bounded. Then
   `P(accept ∧ not F) ≥ cos^{2M} θ'` per attempt, and the conditional failure stays of order
   `q^{2w}`. So (E) does not touch AGP's architecture, even with local baths.
-  * **The protocol with restarts.** AGP analyse conditioning on *global* acceptance (§3, §12.1.4),
+  * **The protocol with restarts.** AGP analyse conditioning on *global* acceptance (§3),
     while the protocol restarts only the rejected preparation (§2). Under i.i.d. noise the two
     pictures agree; under a bath with memory they need not. Statements in (E) and (F) about "AGP's
     architecture" are about the protocol with restarts, analysed attempt by attempt with bounds
