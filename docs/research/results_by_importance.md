@@ -175,8 +175,14 @@ and none of this has been refereed.
     `T^{⊗n}` acts as a non-Clifford gate has `n ≥ 29` at distance 5 and `n ≥ 39` at distance 7
     (quantum Hamming bound: 11 at distance 5); `n ≥ 15` at distance 3 recovers Koutsioumpas–
     Banfield–Kay (arXiv:2210.14066). Certificates of linear programs from the MacWilliams
-    identities. Not proved: non-CSS codes, other transversal gates, several logical qubits; the
-    smallest known code at distance 5 has 49 qubits.
+    identities. `TransversalT.two_pow_succ_le_of_transversalRot`: a CSS code (any number of logical
+    qubits) with Z distance at least 3 on which `R_{π/2^l}^{⊗n}` preserves the code space and its
+    `2^(l-1)`-th power is not a scalar there has `n ≥ 2^(l+1) - 1`, for every `l`, by one argument
+    (character orthogonality and a Plotkin average, `TransversalT.Level.two_pow_succ_le`). This is
+    the minimality part of the claim of Koutsioumpas–Banfield–Kay, whose argument for it is
+    incomplete; the bound is attained by the punctured Reed–Muller codes. The argument is short and
+    may be folklore. Not proved: non-CSS codes, other transversal gates, several logical qubits for
+    the distance-5 and -7 bounds; the smallest known code at distance 5 has 49 qubits.
 
 14. **The `T`-count of `CCZ` patterns: one direction of a conjecture of Mazumder.**
     `TCount.Circuit.tCount_ge_of_not_liftable`: a test by linear algebra over `𝔽₂` (the quartic
