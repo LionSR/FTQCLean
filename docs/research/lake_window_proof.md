@@ -1299,9 +1299,9 @@ exponent unchanged (any value < 1.1165, e.g. 21/20).
 
 **Also proved (§22–23):**
 - Lemma S1: switches pass distinct death points; ≤ 1 switch per death point per chain-side.
-- The hierarchy's debris bound: ≤ 4R/μ + 2^{k+2} death points in the cone.
-- Hence ErosionHC holds with λ = (v+1)/v + 8D_max·v/μ, stated with the debris hypothesis that the
-  multi-scale layer supplies.
+- The hierarchy's debris bound: ≤ 4kR/μ + O(Q^k) death points in the cone (§23, corrected in §27;
+  islands have ≤ 2Q^j − 1 points, not 2^j).
+- Hence, with a bounded lag, ErosionHC holds with λ = (v+1)/v + 2D_max·v/Q (§26, §27).
 - Switches do not restart the c budget (Step 3 holds across switches). Switches at level ≤ k−2
   debris need c ≥ (1 − 1/Q)τv, so they are ≤ τv/Q per chain, and level-(k−1) debris gives
   ≤ O(2^k) (§26). Hence lateness ≤ κW/(v−1) + (τ+1)(v+1)/v + 2D(τv/Q + O(2^k)).
@@ -1550,3 +1550,49 @@ old reading is a hit before τ, and every switch passes a pre-τ death point (S1
 **Outcome.** The gate is unchanged: **bounded sustained lag** (then everything closes, with
 λ = (v+1)/v + 2D_max·v/Q + 8D_max·v/μ), or **O(1) switches per chain**. §21 and §25 stand, with
 this sharpened switch count added as proved.
+
+## 27. Referee notes on §22–23 and §26 (cubic-barrier), and an erratum
+
+**S1, "never revisited" (cubic-barrier's proof, accepted).**
+- Same-side rays of a chain are parallel, and later ones lie strictly further out at every
+  common time: F(u′) + (u′−s)v > F(u) + (u−s)v, because (u′−u)(v−1) > 0.
+- If ray k hits Y at back-time t₁, then going further back Y stays strictly inside ray k (the ray
+  outruns it at speed v > 1), hence inside every later ray.
+- Between t₁ and Y's death t_d, Y stays strictly inside ray k+1. Otherwise ray k+1 would meet the
+  living Y (or something nearer) and would not pass it.
+- So Y is never hit again, and a switch happens exactly when Y dies in the strip between rays k
+  and k+1. Hence #switches per chain-side ≤ #world-lines dying in the cone.
+
+**§26 confirmed.** cubic-barrier retracts "a switch restarts a W1 period". Step 3 uses only Lemma
+R's exact equality and MoveRF, so c strictly decreases across switches. A switch to a farther
+world-line with larger c would violate MoveRF and end the chain. The depth-ordering count
+s ≤ τv/Q + (level-(k−1) term) is accepted, with the premise stated explicitly:
+- **(Premise D)** all structures of level ≤ k−2 in the cone's domain of dependence have died by
+  time τ_{k−2} ≤ C′Q^{k−2} ≤ τ/Q, since τ ≥ τ_{k−1}.
+- The earlier O(τ²v/μ) objection is withdrawn.
+
+**Erratum to §23(1) (debris count).** `GacsM`
+(`FTQCLean/FT/Lake/GacsM.lean`):
+- **Definitions:**
+  - `Good S k x`: x ∈ S and every y ∈ S with |y − x| ≤ LL k = (μ+1)Q^k satisfies
+    |y − x| ≤ hh k = Q^k − 1.
+  - The island P(k, x) is the set of points of R k within hh k of a good x.
+  - R k is the set of errors not assigned to an island of level < k.
+- **Separation (the packing step is correct).** A level-j island is separated by > LL_j − hh_j
+  ≥ μQ^j from every other point of R_j, which contains every structure of level ≥ j. So
+  pairwise separation ≥ μQ^j among structures of level ≥ j holds, and the count
+  "≤ R/(μQ^j) + 1 islands of level j in a region of size R" stands.
+- **Weight (wrong in §23).** A level-j island has at most 2hh_j + 1 = 2Q^j − 1 points, **not 2^j**:
+  2^j is the size of the witness trees in the probability bound, not of an island.
+- **Corrected count.** The pre-τ death points in a region of size R number at most
+  Σ_{j<k} (R/(μQ^j) + 1)·2(2Q^j − 1) ≤ **4kR/μ + O(Q^k)**. The k factor returns.
+- **Region (cubic-barrier).** The region is the cone's domain of dependence at time 0, of width
+  R + 2τ, not R. This changes only constants.
+
+**Consequences.**
+- §26's depth-ordering bound does not use island weights. The level-≤(k−2) switches are
+  ≤ τv/Q by the c-range argument, and the level-(k−1) term becomes O(1)·O(Q^{k−1}) = O(Q^k)
+  (O(1) islands, each with ≤ 2Q^{k−1} points). So s ≤ τv/Q + O(Q^k).
+- With D = O(1) the switch cost 2D·s is λτ with λ ∋ 2Dv/Q, plus O(Q^k), both tolerated. The
+  §23 form with μ (λ ∋ 8D_max·v/μ) is replaced by §26's 2D_max·v/Q.
+- **The gate is unchanged: a bounded sustained lag. §25 stays conditional.**
