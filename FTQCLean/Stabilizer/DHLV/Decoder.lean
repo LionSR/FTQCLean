@@ -180,4 +180,125 @@ theorem decOut_add {ka kb : ℕ} {HA : Matrix (Fin ma) A F2} {HB : Matrix (Fin m
       generalize ∑ b : B, HB j b * corr KA KB ρ c0 (false, false, h * (b : G)⁻¹) (a, b) = R
       revert p t R; decide
 
+/-! ### The steps -/
+
+theorem locBd_horiz_vert (HA : Matrix (Fin ma) A F2) (HB : Matrix (Fin mb) B F2)
+    (x : Qubit G A B ma mb → F2) (v : Vx G) :
+    locBd HA HB (horiz x v, vert x v) = fun q => (vertMat HA HB *ᵥ x) (v, q.1, q.2) := by
+  funext ⟨i, j⟩
+  rw [vertMat_mulVec_apply]
+  rfl
+
+/-- **Step 1.** The local pair has the boundary of `x` at the vertex, and weighs at most as much
+as `x` near the vertex. -/
+theorem sLoc_spec (HA : Matrix (Fin ma) A F2) (HB : Matrix (Fin mb) B F2)
+    (x : Qubit G A B ma mb → F2) (v : Vx G) :
+    locBd HA HB (sLoc HA HB (vertMat HA HB *ᵥ x) v) =
+        (fun q => (vertMat HA HB *ᵥ x) (v, q.1, q.2)) ∧
+      locWt (sLoc HA HB (vertMat HA HB *ᵥ x) v) ≤ locWt (horiz x v, vert x v) := by
+  classical
+  have hm : (horiz x v, vert x v) ∈
+      {p | locBd HA HB p = fun q => (vertMat HA HB *ᵥ x) (v, q.1, q.2)} :=
+    locBd_horiz_vert HA HB x v
+  unfold sLoc
+  split_ifs with hh
+  · exact ⟨Function.argminOn_mem locWt
+      {p | locBd HA HB p = fun q => (vertMat HA HB *ᵥ x) (v, q.1, q.2)} hh,
+      Function.argminOn_le locWt _ hm⟩
+  · exact absurd ⟨_, hm⟩ hh
+
+omit [DecidableEq G] [Fintype G] in
+/-- **Step 2.** On a horizontal edge, `H_A` maps the sum of the local arrays at the ends to the
+sum of the local pairs. -/
+theorem mulVec_tH_eq {HA : Matrix (Fin ma) A F2} {x : Qubit G A B ma mb → F2}
+    {s : Vx G → LocPair A B ma mb} {ρ : Vx G → A × B → F2}
+    (hρA : ∀ v, TensorComplex.left HA.mulVecLin (ρ v) = (s v).1 + horiz x v)
+    (e : Bool × G × B) : HA *ᵥ tH ρ e = t1H s e := by
+  obtain ⟨r, h, b⟩ := e
+  funext i
+  have h0 := congrFun (hρA (r, false, h)) (i, b)
+  have h1 := congrFun (hρA (r, true, h * b)) (i, b)
+  simp only [TensorComplex.left_apply, Matrix.mulVecLin_apply, Pi.add_apply, horiz] at h0 h1
+  have e : tH ρ (r, h, b) =
+      (fun a => ρ (r, false, h) (a, b)) + fun a => ρ (r, true, h * b) (a, b) := rfl
+  rw [e, mulVec_add, Pi.add_apply, h0, h1, hInv_mul]
+  simp only [t1H, hInv, Bool.cond_false]
+  generalize (s (r, false, h)).1 (i, b) = p
+  generalize (s (r, true, h * b)).1 (i, b) = q
+  generalize x (Sum.inl (r, h, b, i)) = t
+  revert p q t; decide
+
+omit [DecidableEq G] [Fintype G] in
+/-- **Step 2.** On a vertical edge, `H_B` maps the sum of the local arrays at the ends to the
+sum of the local pairs. -/
+theorem mulVec_tV_eq {HB : Matrix (Fin mb) B F2} {x : Qubit G A B ma mb → F2}
+    {s : Vx G → LocPair A B ma mb} {ρ : Vx G → A × B → F2}
+    (hρB : ∀ v, TensorComplex.right HB.mulVecLin (ρ v) = (s v).2 + vert x v)
+    (e : Bool × G × A) : HB *ᵥ tV ρ e = t1V s e := by
+  obtain ⟨c, h, a⟩ := e
+  funext j
+  have h0 := congrFun (hρB (false, c, h)) (a, j)
+  have h1 := congrFun (hρB (true, c, a * h)) (a, j)
+  simp only [TensorComplex.right_apply, Matrix.mulVecLin_apply, Pi.add_apply, vert] at h0 h1
+  have e : tV ρ (c, h, a) =
+      (fun b => ρ (false, c, h) (a, b)) + fun b => ρ (true, c, a * h) (a, b) := rfl
+  rw [e, mulVec_add, Pi.add_apply, h0, h1, vInv_mul]
+  simp only [t1V, vInv, Bool.cond_false]
+  generalize (s (false, c, h)).2 (a, j) = p
+  generalize (s (true, c, a * h)).2 (a, j) = q
+  generalize x (Sum.inr (c, h, a, j)) = t
+  revert p q t; decide
+
+omit [DecidableEq G] [Fintype G] in
+/-- **Step 3.** The preimage on a horizontal edge. -/
+theorem u2H_spec {HA : Matrix (Fin ma) A F2} {s : Vx G → LocPair A B ma mb} {e : Bool × G × B}
+    (hex : ∃ u, HA *ᵥ u = t1H s e) :
+    HA *ᵥ u2H HA s e = t1H s e ∧ (t1H s e = 0 → u2H HA s e = 0) := by
+  classical
+  unfold u2H
+  split_ifs with hh
+  · exact ⟨hh.2.choose_spec, fun h => absurd h hh.1⟩
+  · have h0 : t1H s e = 0 := by
+      by_contra h
+      exact hh ⟨h, hex⟩
+    simp [h0]
+
+omit [DecidableEq G] [Fintype G] in
+/-- **Step 3.** The preimage on a vertical edge. -/
+theorem u2V_spec {HB : Matrix (Fin mb) B F2} {s : Vx G → LocPair A B ma mb} {e : Bool × G × A}
+    (hex : ∃ u, HB *ᵥ u = t1V s e) :
+    HB *ᵥ u2V HB s e = t1V s e ∧ (t1V s e = 0 → u2V HB s e = 0) := by
+  classical
+  unfold u2V
+  split_ifs with hh
+  · exact ⟨hh.2.choose_spec, fun h => absurd h hh.1⟩
+  · have h0 : t1V s e = 0 := by
+      by_contra h
+      exact hh ⟨h, hex⟩
+    simp [h0]
+
+/-- **Step 4.** The sum of the preimages around the faces is the coboundary of the cochain of
+the dual complex whose images are the sums of the local arrays plus the preimages. -/
+theorem faceMat_mulVec_dualCochain_syn {ka kb : ℕ} (KA : Matrix (Fin ka) A F2)
+    (KB : Matrix (Fin kb) B F2) (ρ : Vx G → A × B → F2) {uH : Bool × G × B → A → F2}
+    {uV : Bool × G × A → B → F2} {yH : Bool × G × B → Fin ka → F2}
+    {yV : Bool × G × A → Fin kb → F2} (hyH : ∀ e, yH e ᵥ* KA = tH ρ e + uH e)
+    (hyV : ∀ e, yV e ᵥ* KB = tV ρ e + uV e) :
+    faceMat KA KB *ᵥ dualCochain yH yV = syn uH uV := by
+  funext ⟨g, a, b⟩
+  simp only [mulVec_apply', Fintype.sum_sum_type, Fintype.sum_prod_type, faceMat_inl,
+    faceMat_inr, dualCochain, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul, ite_and,
+    Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.sum_ite_eq',
+    mem_univ, ite_true, sum_mul_eq_vecMul, hyH, hyV, Fintype.sum_bool, Pi.add_apply]
+  simp only [tH, tV, syn, vEnd, hEnd, Bool.cond_true, Bool.cond_false, mul_assoc]
+  generalize ρ (false, false, g) (a, b) = p
+  generalize ρ (false, true, g * b) (a, b) = q
+  generalize ρ (true, false, a * g) (a, b) = r
+  generalize ρ (true, true, a * (g * b)) (a, b) = t
+  generalize uH (false, g, b) a = u1
+  generalize uH (true, a * g, b) a = u2
+  generalize uV (false, g, a) b = u3
+  generalize uV (true, g * b, a) b = u4
+  revert p q r t u1 u2 u3 u4; decide
+
 end DHLV
