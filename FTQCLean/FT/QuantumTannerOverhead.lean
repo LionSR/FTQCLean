@@ -13,9 +13,9 @@ A family of left-right Cayley complexes with growing groups `G m`, fixed local d
 codes in the explicit regime of `QuantumTanner.distGE_of_regime` gives quantum Tanner codes of
 **constant rate and linear distance**. The local data are: `|A| = |B| = Δ` with
 `s⁸ ≤ Δ ≤ 2 s⁸`, `λ ≤ 2 √Δ`, local distance at least `Δ / D`, the robustness hypotheses, and
-local rates `k_A + k_B = Δ` with `k_A ≠ k_B`. With the check matrices of `QuantumTanner.hX` and
-`QuantumTanner.hZ`, these codes form a `CSSLDPCFamily`. They have checks of weight `Δ²`, every
-qubit in at most `2 Δ²` checks of each type, rate at least `1 / Δ²`, and
+local dimensions `k_A + k_B = Δ` with `|k_A - k_B| ≥ g ≥ 1`. With the check matrices of
+`QuantumTanner.hX` and `QuantumTanner.hZ`, these codes form a `CSSLDPCFamily`. They have checks of
+weight `Δ²`, every qubit in at most `2 Δ²` checks of each type, rate at least `(g / Δ)²`, and
 distance larger than `s¹⁰ |G| / (4 D Δ)`. Gottesman's constant-overhead theorem with both sectors
 and hook errors then applies (`QuantumTannerFamily.quantumTanner_constant_overhead`).
 
@@ -32,7 +32,7 @@ has degree `s⁸` (`Nat.pow_eight_ne_succ_of_isPrimePow`).
 * `QuantumTannerFamily`: the data of a family of quantum Tanner codes in the explicit regime.
 * `QuantumTannerFamily.toCSSLDPCFamily`: the family as a constant-rate CSS LDPC family.
 * `QuantumTannerFamily.quantumTanner_constant_overhead`: below a positive threshold, quantum
-  Tanner codes run polynomial-depth circuits at spatial overhead `2 κ Δ²` under circuit noise.
+  Tanner codes run polynomial-depth circuits at spatial overhead `2 κ (Δ / g)²` under circuit noise.
 -/
 
 open Finset LinearCode RobustComplex QuantumTanner ConstantOverheadCSS
@@ -41,8 +41,8 @@ open Finset LinearCode RobustComplex QuantumTanner ConstantOverheadCSS
 generator sets of size `Δ` with `s⁸ ≤ Δ ≤ 2 s⁸`, Ramanujan-like expansion `λ ≤ 2 √Δ`, local codes
 of distance at
 least `dloc ≥ Δ / D` together with their duals, the robustness and puncturing hypotheses of
-Leverrier–Zémor, local rates `k_A + k_B = Δ` with `k_A ≠ k_B`, and group orders growing by at
-most a factor `γ`. -/
+Leverrier–Zémor, local dimensions `k_A + k_B = Δ` with `|k_A - k_B| ≥ g ≥ 1`, and group
+orders growing by at most a factor `γ`. -/
 structure QuantumTannerFamily where
   /-- The groups. -/
   G : ℕ → Type
@@ -92,7 +92,10 @@ structure QuantumTannerFamily where
     IsRobust ((CA m).dual.puncture A') ((CB m).dual.puncture B') (dloc - s ^ 7)
       (dloc - s ^ 7) (s ^ 11)
   hrank : ∀ m, Module.finrank F2 (CA m) + Module.finrank F2 (CB m) = Δ
-  hrank_ne : ∀ m, Module.finrank F2 (CA m) ≠ Module.finrank F2 (CB m)
+  /-- A lower bound on `|k_A - k_B|`; the rate is at least `(gap / Δ)²`. -/
+  gap : ℕ
+  hgap_pos : 1 ≤ gap
+  hgap : ∀ m, gap ≤ ((Module.finrank F2 (CA m) : ℤ) - Module.finrank F2 (CB m)).natAbs
   card_tendsto : Filter.Tendsto (fun m => Fintype.card (G m)) Filter.atTop Filter.atTop
   /-- The jump ratio of the group orders. -/
   γ : ℝ
@@ -129,24 +132,28 @@ theorem s_pos : 0 < F.s := by
 
 theorem Δ_pos : 0 < F.Δ := lt_of_lt_of_le (pow_pos F.s_pos 8) F.hΔ
 
-/-- The rate: `|G| ≤ k`, from `n (k_A - k_B)² ≤ k Δ²` and `k_A ≠ k_B`. -/
-theorem card_le_numLogical (m : ℕ) :
-    Fintype.card (F.G m) ≤ (F.qcode m).toStabCode.numLogical := by
+/-- The rate: `|G| gap² ≤ k`, from `n (k_A - k_B)² ≤ k Δ²` and `n = |G| Δ²`. -/
+theorem card_mul_gap_sq_le_numLogical (m : ℕ) :
+    Fintype.card (F.G m) * F.gap ^ 2 ≤ (F.qcode m).toStabCode.numLogical := by
   have h := card_mul_sq_le_numLogical (F.cardA m) (F.cardB m) (F.hrank m)
-  have hne : ((Module.finrank F2 (F.CA m) : ℤ) - Module.finrank F2 (F.CB m)) ≠ 0 := by
-    have := F.hrank_ne m; omega
-  have h1 : (1 : ℤ) ≤ ((Module.finrank F2 (F.CA m) : ℤ) - Module.finrank F2 (F.CB m)) ^ 2 := by
-    have := sq_pos_of_ne_zero hne; omega
+  have h1 : ((F.gap : ℕ) : ℤ) ^ 2 ≤
+      ((Module.finrank F2 (F.CA m) : ℤ) - Module.finrank F2 (F.CB m)) ^ 2 := by
+    rw [← Int.natAbs_sq (_ - _)]
+    exact_mod_cast Nat.pow_le_pow_left (F.hgap m) 2
   have hΔ : (0 : ℤ) < ((F.Δ : ℕ) : ℤ) ^ 2 := by
     have := F.Δ_pos
     positivity
-  have h2 : ((Fintype.card (F.G m) : ℕ) : ℤ) * ((F.Δ : ℕ) : ℤ) ^ 2 ≤
+  have h2 : ((Fintype.card (F.G m) : ℕ) : ℤ) * ((F.gap : ℕ) : ℤ) ^ 2 * ((F.Δ : ℕ) : ℤ) ^ 2 ≤
       ((code (F.CA m) (F.CB m)).toStabCode.numLogical : ℤ) * ((F.Δ : ℕ) : ℤ) ^ 2 := by
     refine le_trans ?_ h
     push_cast
-    exact le_mul_of_one_le_right (by positivity) h1
-  have := le_of_mul_le_mul_right h2 hΔ
-  exact_mod_cast this
+    rw [mul_right_comm]
+    exact mul_le_mul_of_nonneg_left h1 (by positivity)
+  exact_mod_cast le_of_mul_le_mul_right h2 hΔ
+
+theorem card_le_numLogical (m : ℕ) :
+    Fintype.card (F.G m) ≤ (F.qcode m).toStabCode.numLogical :=
+  (Nat.le_mul_of_pos_right _ (pow_pos F.hgap_pos 2)).trans (F.card_mul_gap_sq_le_numLogical m)
 
 theorem numLogical_le_blockLen (m : ℕ) : (F.qcode m).toStabCode.numLogical ≤ F.blockLen m := by
   have h := (F.qcode m).numLogical_toStabCode_add
@@ -171,7 +178,7 @@ theorem finrank_le (m : ℕ) {C₁ : LinearCode F2 (F.A m)} {C₂ : LinearCode F
 
 /-- **Quantum Tanner codes as a constant-rate CSS LDPC family**: checks of weight `Δ²`, every
 qubit in at most `2 Δ²` checks of each type, at most `2 n` checks of each type, rate at least
-`1 / Δ²`, and distance larger than `s¹⁰ |G| / (4 D Δ)`, which is linear in `n = Δ² |G|`. -/
+`(gap / Δ)²`, and distance larger than `s¹⁰ |G| / (4 D Δ)`, which is linear in `n = Δ² |G|`. -/
 noncomputable def toCSSLDPCFamily : CSSLDPCFamily where
   Q m := Sq (F.A m) (F.B m)
   Cp m := (Bool × F.G m) × Fin (Module.finrank F2 (productCode (F.CA m) (F.CB m)))
@@ -219,18 +226,17 @@ noncomputable def toCSSLDPCFamily : CSSLDPCFamily where
   distb m := ((F.qcode m).distGE_xDistProblem_iff (ofGenerator_hZ _ _) _).2
     (CSSCode.distGE_toStabCode_iff.1 (F.distGE m)).1
   hd_pos m := Nat.le_add_left _ _
-  R := 1 / (F.Δ : ℝ) ^ 2
-  hR_pos := by have := F.Δ_pos; positivity
+  R := ((F.gap : ℝ) / F.Δ) ^ 2
+  hR_pos := by have := F.Δ_pos; have := F.hgap_pos; positivity
   hk_pos m := lt_of_lt_of_le Fintype.card_pos (F.card_le_numLogical m)
   hk_le_n := F.numLogical_le_blockLen
   rate_ge m := by
-    have hs : (0 : ℝ) < (F.Δ : ℝ) ^ 2 := by have := F.Δ_pos; positivity
-    have h : (Fintype.card (F.G m) : ℝ) ≤ (F.qcode m).toStabCode.numLogical := by
-      exact_mod_cast F.card_le_numLogical m
+    have hΔ : (F.Δ : ℝ) ≠ 0 := by exact_mod_cast F.Δ_pos.ne'
+    have h : (Fintype.card (F.G m) : ℝ) * (F.gap : ℝ) ^ 2 ≤ (F.qcode m).toStabCode.numLogical := by
+      exact_mod_cast F.card_mul_gap_sq_le_numLogical m
+    refine le_of_eq_of_le ?_ h
     simp only [blockLen, Nat.cast_mul, Nat.cast_pow]
-    rw [one_div, ← mul_assoc, mul_comm _ (Fintype.card (F.G m) : ℝ), mul_assoc,
-      inv_mul_cancel₀ hs.ne', mul_one]
-    exact h
+    field_simp
   d_growth := by
     have hn : Filter.Tendsto F.blockLen Filter.atTop Filter.atTop :=
       Filter.tendsto_atTop_mono (fun m => Nat.le_mul_of_pos_right _ (by
@@ -269,14 +275,14 @@ noncomputable def toCSSLDPCFamily : CSSLDPCFamily where
 /-- **Constant-overhead fault tolerance with quantum Tanner codes** (Gottesman's theorem with
 both sectors and hook errors, instantiated with the good codes of Leverrier–Zémor). Below the
 positive threshold `F.toCSSLDPCFamily.cssThreshold S`, every sufficiently wide polynomial-depth
-computation runs at spatial overhead `2 κ Δ²` within total variation `ε` of ideal under circuit
-noise on the extraction circuits of both types of checks. -/
+computation runs at spatial overhead `2 κ (Δ / gap)²` within total variation `ε` of ideal
+under circuit noise on the extraction circuits of both types of checks. -/
 theorem quantumTanner_constant_overhead (T S : ℕ) {κ : ℕ} {p A β ε : ℝ} (hp0 : 0 ≤ p)
     (hp : p < F.toCSSLDPCFamily.cssThreshold S) (hA : 0 ≤ A) (hβ : 0 ≤ β) (hε : 0 < ε) :
     ∃ W₀ : ℕ, 1 ≤ W₀ ∧ ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
       ∃ m : ℕ, (F.qcode m).toStabCode.numLogical ≤ W ∧
         ((F.toCSSLDPCFamily.spacetimeFamily T).physQubits κ m W : ℝ) ≤
-          (2 * (κ : ℝ) * (F.Δ : ℝ) ^ 2) * (W : ℝ) ∧
+          (2 * (κ : ℝ) * ((F.Δ : ℝ) / F.gap) ^ 2) * (W : ℝ) ∧
         (F.toCSSLDPCFamily.spacetimeFamily T).totalFail m W D
           (spRate (secK (F.Δ ^ 2) (2 * F.Δ ^ 2) S) (2 * secM (F.Δ ^ 2) (2 * F.Δ ^ 2)) p) ≤
           ε := by
@@ -284,9 +290,9 @@ theorem quantumTanner_constant_overhead (T S : ℕ) {κ : ℕ} {p A β ε : ℝ}
     (F := F.toCSSLDPCFamily) T S (κ := κ) hp0 hp hA hβ hε
   refine ⟨W₀, hW₀, fun W D hW hD => ?_⟩
   obtain ⟨m, hk, hphys, hfail, -⟩ := h W D hW hD
-  have hrate : 2 * (κ : ℝ) / F.toCSSLDPCFamily.R = 2 * (κ : ℝ) * (F.Δ : ℝ) ^ 2 := by
-    change 2 * (κ : ℝ) / (1 / (F.Δ : ℝ) ^ 2) = _
-    rw [div_div_eq_mul_div, div_one]
+  have hrate : 2 * (κ : ℝ) / F.toCSSLDPCFamily.R = 2 * (κ : ℝ) * ((F.Δ : ℝ) / F.gap) ^ 2 := by
+    change 2 * (κ : ℝ) / ((F.gap : ℝ) / F.Δ) ^ 2 = _
+    rw [div_eq_mul_inv, ← inv_pow, inv_div]
   rw [hrate] at hphys
   exact ⟨m, hk, hphys, hfail⟩
 

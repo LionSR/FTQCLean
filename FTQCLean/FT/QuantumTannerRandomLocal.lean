@@ -116,7 +116,7 @@ theorem spec (m : ℕ) : GoodLocalCodesPE E.s E.D E.Δ (E.CA m) (E.CB m) :=
 
 /-- **Quantum Tanner families from expanders alone.** Expander data in the regime, with local
 codes chosen among the good ones, form a `QuantumTannerFamily` with local distance
-`dloc = Δ / D + 1`. -/
+`dloc = Δ / D + 1`. The local dimensions differ by at least `Δ / 2`. -/
 noncomputable def toFamily : QuantumTannerFamily where
   G := E.G
   A := E.A
@@ -148,7 +148,12 @@ noncomputable def toFamily : QuantumTannerFamily where
   hpunct m := (E.spec m).punct
   hpunct' m := (E.spec m).punct'
   hrank m := (E.spec m).rank
-  hrank_ne m := (E.spec m).rank_ne
+  gap := (E.Δ + 1) / 2
+  hgap_pos := by
+    have : 0 < E.s ^ 8 := pow_pos (by have := E.hregime.s_ge; omega) 8
+    have := E.hΔ
+    omega
+  hgap m := by have := (E.spec m).rank_gap; omega
   card_tendsto := E.card_tendsto
   γ := E.γ
   hγ_ge := E.hγ_ge
@@ -160,21 +165,41 @@ noncomputable def toFamily : QuantumTannerFamily where
 
 @[simp] theorem toFamily_D : E.toFamily.D = E.D := rfl
 
+/-- **The rate of the family is at least `1 / 4`**: `|G| Δ² ≤ 4 k`. -/
+theorem blockLen_le_four_mul_numLogical (m : ℕ) :
+    Fintype.card (E.G m) * E.Δ ^ 2 ≤ 4 * (E.toFamily.qcode m).toStabCode.numLogical := by
+  have hgap : E.Δ ≤ 2 * E.toFamily.gap := by change E.Δ ≤ 2 * ((E.Δ + 1) / 2); omega
+  calc Fintype.card (E.G m) * E.Δ ^ 2
+      ≤ Fintype.card (E.G m) * (2 * E.toFamily.gap) ^ 2 := by gcongr
+    _ = 4 * (Fintype.card (E.G m) * E.toFamily.gap ^ 2) := by ring
+    _ ≤ _ := Nat.mul_le_mul_left 4 (E.toFamily.card_mul_gap_sq_le_numLogical m)
+
 @[simp] theorem toFamily_G : E.toFamily.G = E.G := rfl
 
 /-- **Constant-overhead fault tolerance from expanders alone.** Below a positive threshold,
 quantum Tanner codes built from expander data, with random local codes, run polynomial-depth
-circuits at spatial overhead `2 κ Δ²` under circuit noise with hook errors. -/
+circuits at spatial overhead `8 κ` under circuit noise with hook errors. -/
 theorem constant_overhead (T S : ℕ) {κ : ℕ} {p A β ε : ℝ} (hp0 : 0 ≤ p)
     (hp : p < E.toFamily.toCSSLDPCFamily.cssThreshold S) (hA : 0 ≤ A) (hβ : 0 ≤ β)
     (hε : 0 < ε) :
     ∃ W₀ : ℕ, 1 ≤ W₀ ∧ ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
       ∃ m : ℕ, (E.toFamily.qcode m).toStabCode.numLogical ≤ W ∧
         ((E.toFamily.toCSSLDPCFamily.spacetimeFamily T).physQubits κ m W : ℝ) ≤
-          (2 * (κ : ℝ) * (E.Δ : ℝ) ^ 2) * (W : ℝ) ∧
+          (8 * (κ : ℝ)) * (W : ℝ) ∧
         (E.toFamily.toCSSLDPCFamily.spacetimeFamily T).totalFail m W D
           (ConstantOverheadCSS.spRate (ConstantOverheadCSS.secK (E.Δ ^ 2) (2 * E.Δ ^ 2) S)
-            (2 * ConstantOverheadCSS.secM (E.Δ ^ 2) (2 * E.Δ ^ 2)) p) ≤ ε :=
-  E.toFamily.quantumTanner_constant_overhead T S hp0 hp hA hβ hε
+            (2 * ConstantOverheadCSS.secM (E.Δ ^ 2) (2 * E.Δ ^ 2)) p) ≤ ε := by
+  obtain ⟨W₀, hW₀, h⟩ := E.toFamily.quantumTanner_constant_overhead T S (κ := κ) hp0 hp hA hβ hε
+  refine ⟨W₀, hW₀, fun W D hW hD => ?_⟩
+  obtain ⟨m, hk, hphys, hfail⟩ := h W D hW hD
+  refine ⟨m, hk, hphys.trans ?_, hfail⟩
+  have hg : (0 : ℝ) < E.toFamily.gap := by exact_mod_cast E.toFamily.hgap_pos
+  have hgap : (E.Δ : ℝ) ≤ 2 * E.toFamily.gap := by
+    have : E.Δ ≤ 2 * E.toFamily.gap := by change E.Δ ≤ 2 * ((E.Δ + 1) / 2); omega
+    exact_mod_cast this
+  have h2 : ((E.toFamily.Δ : ℝ) / E.toFamily.gap) ^ 2 ≤ 2 ^ 2 :=
+    pow_le_pow_left₀ (by positivity) ((div_le_iff₀ hg).2 hgap) 2
+  refine mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg W)
+  linarith [mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ 2 * κ)]
 
 end QuantumTannerExpanders

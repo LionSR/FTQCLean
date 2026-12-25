@@ -363,6 +363,18 @@ theorem exists_level_wrongProbQ (C : STower.Circuit Out) (hC : PrepFirstH C.gate
   exists_level_wrongProbQ_le C hC hq₀ (small_cohS hq₀ hlt.le)
     (by rw [thresholdRate_cohS]; exact hlt) hε
 
+/-- **The arithmetic of the polylogarithmic overhead**: at the level `L = ⌈log₂ x⌉₊`,
+`x = max 1 (log (e T / (c δ)) / log (1 / (c q)))`, `c = 10484640`, the bad part of the tower is at
+most `δ`. -/
+theorem polylog_level_le (T : ℕ) {q : ℝ} (hq : 0 < q) (hq1 : q < 1 / 10484640) {δ : ℝ}
+    (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+    (1 + NonMarkovianLevel.towerRate cohS 1 q
+      ⌈Real.logb 2 (max 1 (Real.log (Real.exp 1 * T / (10484640 * δ)) /
+        Real.log (1 / (10484640 * q))))⌉₊) ^ T - 1 ≤ δ := by
+  have h := CoherentTower.one_add_towerRate_pow_sub_one_le cohS_pos T hq
+    (by rw [cohS_eq]; linarith) hδ hδ1
+  simpa only [cohS_eq] using h
+
 /-- **Theorem 15.5 with its overhead, for the quantum Clifford tower** (Gottesman, Theorem 15.5:
 "the overhead is polylogarithmic in `T / ε`"). For every coherent amplitude
 `0 < q < 1 / 10484640` and every accuracy `0 < δ ≤ 1` there is a level `L` such that every
@@ -377,61 +389,19 @@ theorem exists_level_polylog (C : STower.Circuit Out) (hC : PrepFirstH C.gates �
       (Fintype.card (towerS C L).L : ℝ) ≤ 450 *
         max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (10484640 * δ)) /
           Real.log (1 / (10484640 * q))) ^ Real.logb 2 450 * Fintype.card C.L := by
-  set c : ℝ := 10484640 with hcdef
   set T := Fintype.card C.L with hT
-  have hc : 0 < c := by norm_num [hcdef]
-  have hcq : c * q < 1 := by
-    calc c * q < c * (1 / 10484640) := by gcongr
-      _ = 1 := by norm_num [hcdef]
-  have hcq0 : 0 < c * q := mul_pos hc hq
   have hth : q ≤ thresholdRate cohS 1 := by rw [thresholdRate_cohS]; exact hq1.le
-  set x := max 1 (Real.log (Real.exp 1 * T / (c * δ)) / Real.log (1 / (c * q))) with hx
+  set x := max 1 (Real.log (Real.exp 1 * T / (10484640 * δ)) /
+    Real.log (1 / (10484640 * q))) with hx
   have hx1 : 1 ≤ x := le_max_left _ _
-  have hx0 : 0 < x := lt_of_lt_of_le one_pos hx1
   set L := ⌈Real.logb 2 x⌉₊ with hL
-  have h2L : x ≤ ((2 ^ L : ℕ) : ℝ) := by
-    calc x = (2 : ℝ) ^ Real.logb 2 x := (Real.rpow_logb two_pos (by norm_num) hx0).symm
-      _ ≤ (2 : ℝ) ^ ((L : ℕ) : ℝ) := Real.rpow_le_rpow_of_exponent_le one_le_two (Nat.le_ceil _)
-      _ = ((2 ^ L : ℕ) : ℝ) := by rw [Real.rpow_natCast]; push_cast; rfl
   refine ⟨L, fun N h₀ => ?_, ?_⟩
   · refine (wrongProbQ_tower_le C hC L hq.le (small_cohS hq.le hq1.le) hth N h₀).trans ?_
-    rw [CoherentTower.towerRate_eq_iterate cohS_pos le_rfl, cohS_eq,
-      iterate_sq_eq (by norm_num : (10484640 : ℝ) ≠ 0)]
-    have hrate0 : 0 ≤ (c * q) ^ 2 ^ L / c := by positivity
-    have hbound : (1 + (c * q) ^ 2 ^ L / c) ^ T - 1 ≤ δ := by
-      rcases Nat.eq_zero_or_pos T with hT0 | hTpos
-      · rw [hT0, pow_zero, sub_self]
-        exact hδ.le
-      have hT0 : (0 : ℝ) < T := by exact_mod_cast hTpos
-      have he := Real.exp_pos 1
-      have hδ' : 0 < c * δ / (Real.exp 1 * T) := by positivity
-      have hlog : Real.log (c * δ / (Real.exp 1 * T)) / Real.log (c * q) ≤ ((2 ^ L : ℕ) : ℝ) := by
-        refine le_trans (le_of_eq ?_) ((le_max_right _ _).trans h2L)
-        have h1 : Real.log (c * δ / (Real.exp 1 * T)) = -Real.log (Real.exp 1 * T / (c * δ)) := by
-          rw [← Real.log_inv, inv_div]
-        have h2 : Real.log (c * q) = -Real.log (1 / (c * q)) := by
-          rw [← Real.log_inv, one_div, inv_inv]
-        rw [h1, h2, neg_div_neg_eq]
-      have hpow := pow_le_of_log_div_log_le hcq0 hcq hδ' hlog
-      have hp : (c * q) ^ 2 ^ L / c ≤ δ / (Real.exp 1 * T) := by
-        rw [div_le_iff₀ hc]
-        calc (c * q) ^ 2 ^ L ≤ c * δ / (Real.exp 1 * T) := hpow
-          _ = δ / (Real.exp 1 * T) * c := by ring
-      have hTp : (T : ℝ) * ((c * q) ^ 2 ^ L / c) ≤ δ / Real.exp 1 := by
-        calc (T : ℝ) * ((c * q) ^ 2 ^ L / c) ≤ T * (δ / (Real.exp 1 * T)) :=
-              mul_le_mul_of_nonneg_left hp hT0.le
-          _ = δ / Real.exp 1 := by field_simp
-      have he1 : 1 ≤ Real.exp 1 := Real.one_le_exp zero_le_one
-      have hTp1 : (T : ℝ) * ((c * q) ^ 2 ^ L / c) ≤ 1 :=
-        hTp.trans ((div_le_one he).mpr (hδ1.trans he1))
-      refine (NonMarkovianOverhead.one_add_pow_sub_one_le hrate0 hTp1).trans ?_
-      calc Real.exp 1 * (T * ((c * q) ^ 2 ^ L / c)) ≤ Real.exp 1 * (δ / Real.exp 1) :=
-            mul_le_mul_of_nonneg_left hTp he.le
-        _ = δ := by field_simp
-    have h0 : 0 ≤ (1 + (c * q) ^ 2 ^ L / c) ^ T - 1 := by
-      have : (1 : ℝ) ≤ (1 + (c * q) ^ 2 ^ L / c) ^ T := one_le_pow₀ (by linarith)
-      linarith
+    have h0 : 0 ≤ (1 + NonMarkovianLevel.towerRate cohS 1 q L) ^ T - 1 :=
+      sub_nonneg.2 (one_le_pow₀ (by
+        linarith [NonMarkovianLevel.towerRate_nonneg (t := 1) cohS_pos hq.le L]))
     gcongr
+    exact polylog_level_le T hq hq1 hδ hδ1
   · have h1 : (Fintype.card (towerS C L).L : ℝ) ≤ ((450 ^ L : ℕ) : ℝ) * T := by
       exact_mod_cast card_towerS_le C L
     refine h1.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))

@@ -251,19 +251,25 @@ theorem tendsto_failBound_poly (β : ℕ) {a : ℝ} (T : ℕ → ℕ)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup (fun m => ?_) hbound
   positivity
 
+/-- The data qubits and the ancillas of both types of checks number at most `5 n`. -/
+theorem card_circuitQubits_le_blockLen (m : ℕ) :
+    Fintype.card (Sq (Fam.A m) (Fam.B m)) + Fintype.card (ZRow (Fam.CA m) (Fam.CB m)) +
+      Fintype.card (XRow (Fam.CA m) (Fam.CB m)) ≤ 5 * Fam.blockLen m := by
+  have h := card_roundLocP_le (CA := Fam.CA m) (CB := Fam.CB m) (Fam.cardA m) (Fam.cardB m)
+  simp only [RoundLocP, Fintype.card_sum] at h
+  rw [QuantumTannerFamily.blockLen, ← mul_assoc]
+  omega
+
 /-- **Constant space overhead**: the data qubits and the ancillas of both types of checks number
-at most `5 Δ²` per logical qubit. -/
+at most `5 Δ²` per logical qubit. For a rate of at least `1 / 4` they number at most `20`
+(`QuantumTannerExpanders.card_circuitQubits_le_mul`). -/
 theorem card_circuitQubits_le (m : ℕ) :
     Fintype.card (Sq (Fam.A m) (Fam.B m)) + Fintype.card (ZRow (Fam.CA m) (Fam.CB m)) +
       Fintype.card (XRow (Fam.CA m) (Fam.CB m)) ≤
       5 * Fam.Δ ^ 2 * (Fam.qcode m).toStabCode.numLogical := by
-  have h := card_roundLocP_le (CA := Fam.CA m) (CB := Fam.CB m) (Fam.cardA m) (Fam.cardB m)
-  simp only [RoundLocP, Fintype.card_sum] at h
-  have h2 := Fam.card_le_numLogical m
-  calc _ = Fintype.card (Sq (Fam.A m) (Fam.B m)) + (Fintype.card (ZRow (Fam.CA m) (Fam.CB m)) +
-        Fintype.card (XRow (Fam.CA m) (Fam.CB m))) := by ring
-    _ ≤ 5 * Fintype.card (Fam.G m) * Fam.Δ ^ 2 := h
-    _ = 5 * Fam.Δ ^ 2 * Fintype.card (Fam.G m) := by ring
-    _ ≤ 5 * Fam.Δ ^ 2 * (Fam.qcode m).toStabCode.numLogical := Nat.mul_le_mul_left _ h2
+  refine (Fam.card_circuitQubits_le_blockLen m).trans ?_
+  rw [QuantumTannerFamily.blockLen, mul_assoc, mul_comm (Fintype.card _)]
+  gcongr
+  exact Fam.card_le_numLogical m
 
 end SingleShotTannerFamily

@@ -365,7 +365,8 @@ theorem card_not_goodPair_regime_le {A B : Type u} [Fintype A] [DecidableEq A] [
   linarith
 
 /-- **Good local codes** for quantum Tanner codes with parameters `s`, `D` and length `n`: every
-local-code hypothesis of `QuantumTannerFamily`, with local distance `dloc = n / D + 1`. -/
+local-code hypothesis of `QuantumTannerFamily`, with local distance `dloc = n / D + 1` and
+dimensions that differ by at least `n / 2`. -/
 structure GoodLocalCodes {A B : Type u} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
     (s D n : ℕ) (CA : LinearCode F2 A) (CB : LinearCode F2 B) : Prop where
   distA : ∀ a ∈ CA, a ≠ 0 → qtDloc n D ≤ hammingNorm a
@@ -380,7 +381,7 @@ structure GoodLocalCodes {A B : Type u} [Fintype A] [DecidableEq A] [Fintype B] 
     IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (qtDloc n D - s ^ 7)
       (qtDloc n D - s ^ 7) (s ^ 11)
   rank : finrank F2 CA + finrank F2 CB = n
-  rank_ne : finrank F2 CA ≠ finrank F2 CB
+  rank_gap : n ≤ 2 * ((finrank F2 CA : ℤ) - finrank F2 CB).natAbs
 
 /-- **Good pairs give good local codes.** In the quantum Tanner regime, a good pair `(G, H)`
 yields local codes `ofGenerator G` and `ofCheck H` with every property required by
@@ -421,7 +422,6 @@ theorem goodLocalCodes_of_goodPair {A B : Type u} [Fintype A] [DecidableEq A] [F
     rw [hGH.finrank_A]
     rw [hB] at hB'
     have : 4 * qtRows n ≤ n := by unfold qtRows; omega
-    have : 1 ≤ qtRows n := le_trans (Nat.one_le_pow _ _ (by omega)) (h.pow_seven_le_rows hn)
     omega
 
 /-- **Existence of good local codes** for quantum Tanner codes. In the regime

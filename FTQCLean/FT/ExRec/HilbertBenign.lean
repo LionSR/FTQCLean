@@ -403,22 +403,9 @@ theorem Layout.countBad_of_outBad {t : ℕ} {Φ : Finset (Site n Lk Le Lg)} {j :
     t + 1 ≤ (Λ.W.faultsIn Φ j cut).card := by
   set ins := univ.filter fun k => Λ.W.cons k = j
   set outs := univ.filter fun k => Λ.W.prod k = j ∧ cut k = false
-  have hdisj : Disjoint ins outs := by
-    rw [Finset.disjoint_left]
-    intro k hk hk'
-    have h1 := (Finset.mem_filter.1 hk).2
-    have h2 := (Finset.mem_filter.1 hk').2.1
-    have := Λ.prod_lt_cons k
-    rw [h1, h2] at this
-    exact lt_irrefl _ this
-  have hsum := Λ.W.sum_card_le_card_faultsIn (Φ := Φ) (cut := cut) (ins ∪ outs)
-    (fun k => ecFaults Φ k) (gadFaults Φ j)
-    (fun k hk => by
-      rcases Finset.mem_union.1 hk with hk | hk
-      · exact Or.inl (Finset.mem_filter.1 hk).2
-      · exact Or.inr (Finset.mem_filter.1 hk).2)
-    (fun k _ a ha => (Finset.mem_filter.1 ha).2) (fun a ha => (Finset.mem_filter.1 ha).2)
-  rw [Finset.sum_union hdisj] at hsum
+  have hsum : ∑ k ∈ ins, (ecFaults Φ k).card + (gadFaults Φ j).card +
+      ∑ k ∈ outs, (ecFaults Φ k).card ≤ (Λ.W.faultsIn Φ j cut).card :=
+    Λ.sum_card_faults_le_card_faultsIn
   have h1 : ∑ k ∈ ins, (ecIn (Λ.W.faultsIn Φ j cut) k).card = ∑ k ∈ ins, (ecFaults Φ k).card :=
     sum_congr rfl fun k hk => by rw [ecIn_faultsIn (Or.inl (mem_filter.1 hk).2)]
   have h3 : (outs.sup fun k => (ecIn (Λ.W.faultsIn Φ j cut) k).card) ≤
@@ -492,24 +479,11 @@ theorem mbSim_correct_outBad (hfed : Λ.Fed) :
     fun hj0 σ hσ => ?_, fun a => ?_⟩
   · change Q.gFilt S ρ * Q.synZeroG B = Q.synZeroG B
     rw [synZeroG, Matrix.mul_vecMulVec, gFilt_mulVec_single]
-  · rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      conjTranspose_one, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
+  · exact Q.isHermitian_place1_conj _ (Q.isHermitian_one_kronecker_filt _)
   · exact isSupportedOn_place1 _ _
   · intro a
     obtain ⟨N, hN, hEC⟩ := (r.ec_adm k).2 a
-    rw [hN, place1_mul]
-    congr 1
-    have hk' : k ∈ ins := Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩
-    have h := hEC.ecrp (hsk_le k hk')
-    calc Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D * N
-        = Q.Dᴴ * (((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * (Q.D * N * Q.Dᴴ)) * Q.D := by
-          simp only [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
-      _ = N := by
-          rw [h]
-          simp only [← Matrix.mul_assoc, Q.D_isometry, Matrix.one_mul]
-          rw [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
+    rw [hN, place1_mul, hEC.filter_mul (hsk_le k (mem_filter.2 ⟨mem_univ _, hk⟩))]
   · have hQ : StripSim.inProj C j = 1 := by simp [StripSim.inProj, hj0]
     rw [hQ]
     change ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKron fun b =>

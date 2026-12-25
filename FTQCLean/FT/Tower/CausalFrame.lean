@@ -188,140 +188,14 @@ theorem simRun_spec (hF : ∀ s, s ∉ Φ → F s = 0) (rX rZ : Site P → Bool)
   | (l, op) :: rest, pre, hpre, sCx, sCz, sF, trx, trz, hix, hiz, hj, hrX, hrZ => by
     have hlrest := (link_facts hP hpre).2.2
     have hpre' : (pre ++ [(l, op)]) ++ rest = P := by simpa using hpre
-    have hmem : (l, op) ∈ P := by rw [← hpre]; simp
     obtain ⟨sB, hsB⟩ : ∃ x, x = STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F
         (blockProg P (l, op)) sF := ⟨_, rfl⟩
     have hsplit : STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F
         (((l, op) :: rest).flatMap (blockProg P)) sF = STower.frun (ftBasis P β false)
           (ftHad P had) (ftHad P ph) F (rest.flatMap (blockProg P)) sB := by
       rw [List.flatMap_cons, STower.frun_append, hsB]
-    have hnot : ∀ s ∈ (blockProg P (l, op)).map Prod.fst,
-        s ∉ (rest.flatMap (blockProg P)).map Prod.fst := by
-      intro s hs hm
-      rw [List.map_flatMap, List.mem_flatMap] at hm
-      obtain ⟨y, hy, hsy⟩ := hm
-      have h1 : owner P s = l := owner_of_mem_block hs
-      have h2 : owner P s = y.1 := owner_of_mem_block hsy
-      exact hlrest (List.mem_map.mpr ⟨y, hy, h2.symm.trans h1⟩)
-    have hrBX : ∀ s ∈ (blockProg P (l, op)).map Prod.fst, rX s = sB.1.r s := by
-      intro s hs
-      rw [hrX, hsplit]
-      exact (STower.frun_r_notMem _ _ _ _ (hnot s hs) sB).1
-    have hrBZ : ∀ s ∈ (blockProg P (l, op)).map Prod.fst, rZ s = sB.2.r s := by
-      intro s hs
-      rw [hrZ, hsplit]
-      exact (STower.frun_r_notMem _ _ _ _ (hnot s hs) sB).2
-    have hFX : ∀ s, s ∉ Φ → (fun s => (F s).1) s = 0 := fun s hs => by
-      simp only [hF s hs]; rfl
-    have hFZ : ∀ s, s ∉ Φ → (fun s => (F s).2) s = 0 := fun s hs => by
-      simp only [hF s hs]; rfl
-    obtain ⟨g, hg, hix', hiz', hj'⟩ : ∃ g : Fault, (l ∉ badX hP Φ → ∃ b, g =
-        gaugeF (β l) op b) ∧
-        CSSTower.Inv hP β Φ (fun s => (F s).1) rest
-          (fstepS (β l) (had l) (ph l) l op g (sCx, sCz)).1 sB.1
-          (trStepS P had ph β false rX rZ (trx, trz) (l, op)).1 ∧
-        CSSTower.Inv hP (fun l => !β l) Φ (fun s => (F s).2) rest
-          (fstepS (β l) (had l) (ph l) l op g (sCx, sCz)).2 sB.2
-          (trStepS P had ph β false rX rZ (trx, trz) (l, op)).2 ∧
-        JInv hP Φ rest sB (trStepS P had ph β false rX rZ (trx, trz) (l, op)).1
-          (trStepS P had ph β false rX rZ (trx, trz) (l, op)).2 := by
-      by_cases hS : isHAt P ph l = true
-      · have hS' := hS
-        rw [isHAt_of_mem hP ph hmem] at hS'
-        obtain ⟨q, rfl⟩ : ∃ q, op = .wait q := by
-          cases op with
-          | wait q => exact ⟨q, rfl⟩
-          | _ => simp [opWait] at hS'
-        have hp : ph l = true := by simpa [opWait] using hS'
-        obtain ⟨g, hg0, i1, i2, i3⟩ := inv_step_s (hP := hP) (had := had) (rX := rX) (rZ := rZ)
-          hF hpre hp hS hix hiz hj
-          (fun s hs => by rw [hrBX s hs, hsB]) (fun s hs => by rw [hrBZ s hs, hsB])
-        rw [← hsB] at i1 i2 i3
-        exact ⟨g, fun hl => ⟨false, by rw [hg0 hl]; rfl⟩, i1, i2, i3⟩
-      have hS0 : isHAt P ph l = false := by simpa using hS
-      have hnP : ph l = false ∨ opWait op = false := by
-        rw [isHAt_of_mem hP ph hmem] at hS0
-        cases h1 : ph l
-        · exact Or.inl rfl
-        · rw [h1] at hS0
-          exact Or.inr (by simpa using hS0)
-      have hHf : STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F
-          (blockProg P (l, op)) sF = HTower.frun (ftBasis P β false) (ftHad P had) F
-            (blockProg P (l, op)) sF :=
-        frun_noPh _ _ _ _ _ (HTower.ftHad_block (had := ph) hS0) sF
-      have hfS : ∀ g : Fault, fstepS (β l) (had l) (ph l) l op g (sCx, sCz) =
-          fstep (β l) (had l) l op g (sCx, sCz) := fun g =>
-        fstepS_of_not _ _ _ _ _ _ _ hnP
-      have htS : trStepS P had ph β false rX rZ (trx, trz) (l, op) =
-          trStepH P had β false rX rZ (trx, trz) (l, op) :=
-        trStepS_of_not P had ph β false rX rZ _ _ hnP
-      rw [hHf] at hsB
-      simp only [hfS, htS]
-      by_cases hH : isHAt P had l = true
-      · have hH' := hH
-        rw [isHAt_of_mem hP had hmem] at hH'
-        obtain ⟨q, rfl⟩ : ∃ q, op = .wait q := by
-          cases op with
-          | wait q => exact ⟨q, rfl⟩
-          | _ => simp [opWait] at hH'
-        have hh : had l = true := by simpa [opWait] using hH'
-        obtain ⟨g, hg0, i1, i2⟩ := inv_step_had (hP := hP) (rX := rX) (rZ := rZ) hF hpre hh hH
-          hix hiz
-          (fun s hs => by rw [hrBX s hs, hsB]) (fun s hs => by rw [hrBZ s hs, hsB])
-        have i3 := jinv_had (hP := hP) (rX := rX) (rZ := rZ) β had hF hpre hh hH hj
-          (fun s hs => by rw [hrBX s hs, hsB]) (fun s hs => by rw [hrBZ s hs, hsB])
-        rw [← hsB] at i1 i2 i3
-        exact ⟨g, fun hl => ⟨false, by rw [hg0 hl]; rfl⟩, i1, i2, i3⟩
-      · have hH0 : isHAt P had l = false := by simpa using hH
-        have hcss := frun_css (ftBasis P β false) (ftHad P had) F (blockProg P (l, op))
-          (HTower.ftHad_block hH0) sF
-        have hdual : (fun s => !ftBasis P β false s) = ftBasis P (fun l => !β l) true :=
-          funext fun s => (ftBasis_dual P β false s).symm
-        rw [hdual, ← hsB] at hcss
-        obtain ⟨fx, wx, hfx, -, ix⟩ := inv_step (o := false) (ω := 0) hFX hpre hix
-          (r' := rX) (fun s hs => by rw [hrBX s hs, hcss])
-        obtain ⟨fz, wz, hfz, -, iz⟩ := inv_step (o := true) (ω := 0) hFZ hpre hiz
-          (r' := rZ) (fun s hs => by rw [hrBZ s hs, hcss])
-        have i3 := jinv_css (hP := hP) β hF hpre hj (rX := rX) (rZ := rZ)
-          (fun s hs => by rw [hrBX s hs, hcss]) (fun s hs => by rw [hrBZ s hs, hcss])
-        have hnH : had l = false ∨ opWait op = false := by
-          rw [isHAt_of_mem hP had hmem] at hH0
-          cases h1 : had l
-          · exact Or.inl rfl
-          · rw [h1] at hH0
-            exact Or.inr (by simpa using hH0)
-        have hfs : fstep (β l) (had l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz)
-            (sCx, sCz) = (step (β l) l op fx wx sCx, step (!β l) l op fz wz sCz) := by
-          have : fstep (β l) (had l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz)
-              (sCx, sCz) = pstep (β l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz) false
-                (sCx, sCz) := by
-            cases op with
-            | wait q =>
-              rcases hnH with h | h
-              · simp only [fstep, h]; rfl
-              · simp [opWait] at h
-            | _ => rfl
-          rw [this]
-          simp only [pstep, step_gauge]
-        have htrs : trStepH P had β false rX rZ (trx, trz) (l, op) =
-            (trStep P β false rX trx (l, op), trStep P (fun l => !β l) true rZ trz (l, op)) := by
-          cases op with
-          | wait q =>
-            rcases hnH with h | h
-            · simp [trStepH, h]
-            · simp [opWait] at h
-          | _ => rfl
-        refine ⟨(fx + gw (β l) op wx, fz + gw (!β l) op wz), fun hl => ?_, ?_, ?_, ?_⟩
-        · rw [hfx hl, hfz hl, zero_add, zero_add]
-          exact gw_gauge _ _ _ _
-        · rw [hfs, htrs, hcss]
-          exact ix
-        · rw [hfs, htrs, hcss]
-          exact iz
-        · rw [htrs, hcss]
-          exact i3
     have hex : ∃ g, StepOK hP β had ph Φ F rX rZ l op rest (sCx, sCz) sB (trx, trz) g :=
-      ⟨g, hg, hix', hiz', hj'⟩
+      exists_inv_step hF hpre hix hiz hj hrX hrZ hsB
     subst hsB
     obtain ⟨hg0, hix0, hiz0, hj0⟩ := Classical.epsilon_spec hex
     have e : simRun hP β had ph Φ F rX rZ ((l, op) :: rest) (sCx, sCz) sF (trx, trz) =

@@ -134,7 +134,7 @@ theorem gateBounds {r a d : ℕ} (hr : 1 ≤ r) (ha1 : 1 ≤ a) : GateBounds r a
 -- The noise space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **Transversal gates between blocks of hypergraph-product codes, with single-shot decoding**
-(Fawzi–Grospellier–Leverrier, Theorem 1 and Section 1). For `121 ≤ c ≤ r` and
+(a step toward Fawzi–Grospellier–Leverrier, Theorem 1 and Section 1). For `121 ≤ c ≤ r` and
 `4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has a
 hypergraph product with at least `(n - c b)²` logical qubits and both distances greater than `A`,
 such that the following holds. Take any finite set `β` of blocks, block-linear gates `blin (Ms s)`
