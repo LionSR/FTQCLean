@@ -782,8 +782,8 @@ open Classical in
 and Haah: their universal threshold theorem (arXiv:1112.3252, Theorem 2, where the exponent is
 `log_10 2`) for the cubic code, here with the exponent `log_6 3`. Under local stochastic noise of
 rate `p ≤ 1 / 16384000` on the sites (each site holds two qubits), the decoder fails on `X` errors
-with probability at most `L ^ 3 (16384000 p) ^ (((L / 3 - 2) / 6) ^ log_6 3)`, for every `L ≥ 6`. The
-source states the topological order of the cubic code with a citation of Haah; here it is proved
+with probability at most `L ^ 3 (16384000 p) ^ (((L / 3 - 2) / 6) ^ log_6 3)`, for every `L ≥ 6`.
+The source states the topological order of the cubic code with a citation of Haah; here it is proved
 (`tqo_one`, `tqo_two`). -/
 theorem cubic_prob_fail_le (hL : 6 ≤ L) {w : Finset (LatticeSite L 3) → ℝ} {p : ℝ}
     (h : IsLocalStochastic w (fun _ => p)) (hp0 : 0 < p) (hp : 16384000 * p ≤ 1) :
