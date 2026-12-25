@@ -156,10 +156,39 @@ the last layer has noise. No matching protocol and no crossover with distillatio
 
 ## Theorem 1 of arXiv:2611.24852
 
-Not formalized. The proof writes the Clifford part of the circuit, with its postselected
-measurements, as a scaled Clifford isometry after a projection onto a stabilizer code, by the normal
-form of bipartite stabilizer states. The library has no such normal form for circuits with
-measurements, and it would have to come first.
+Formalized in `FTQCLean/FT/FaultCriterion/`. The results are those of the paper; the proof differs.
+
+* `FaultCriterion.one_code_decides` (`Circuit.lean`): for a circuit of Clifford unitaries,
+  postselected Pauli measurements and diagonal one-qubit gates that prepares a target `τ` and ends
+  with an ideal decoder, there are a stabilizer code `C` with one qubit for each gate and linear maps
+  `D` and `E` such that a fault configuration `F` is harmless if and only if `D F ≠ 0` or
+  `Π_C E(F) |χ⟩` lies on the line of `Π_C |χ⟩`. Here `χ` is the resource state of the gates. If
+  `D F ≠ 0` the run is discarded. `Z` faults after gates have `D = 0` and `E = Z`. The code `C`
+  encodes as many qubits as the output code. `one_code_decides_t` is the case of `T` and `T†`.
+* Hypotheses: the run without faults is kept and gives `τ`, and every Pauli operator that fixes `τ`
+  is a stabilizer of the decoder. They are those of the paper. They are not checked here for a
+  published circuit.
+* Faults: at every operation an arbitrary Pauli error on any qubits after it, and a wrong outcome of
+  a measurement. The decoder has no faults.
+* Proof. No normal form of stabilizer states and no injection of gates is used. A gate is
+  `∑ b, g b |b⟩⟨b|`, so the runs with projectors in place of the gates form a map `M_F` from bits to
+  the register. Pairs of Pauli operators act on maps from the left and the right. The pairs that fix
+  `M_0` up to a scalar contain a Lagrangian subspace, which is followed through the circuit
+  (`Invariant.lean`). `M_0† M_0` is a multiple of `Π_C` by its Pauli expansion (`Criterion.lean`).
+
+The number of gates (`TCount.lean`), from `Z` faults after gates only:
+
+* `FaultCriterion.exists_code_of_harmless`: fault distance `d` gives a code on the gates with
+  distance at least `d` and as many encoded qubits as the output (Corollary 21 with Lemma 15 (ii)).
+* `FaultCriterion.card_gates_ge`: at least `k + 2 (d - 1)` gates, by the quantum Singleton bound.
+* `FaultCriterion.card_gates_ge_five`: at least `11` gates for `d = 5`.
+
+For the `T` gate these are weaker than Theorem 3 of the paper, `max (2 d) (d + 7)` and `3 d - 4` for
+odd `d`, which uses results on distillation and the bound of Rains. Neither is formalized here.
+
+Not formalized: gates that are not diagonal or act on several qubits (Proposition 16), feedforward
+(Proposition 14), uniqueness of `E`, the converse constructions (Theorem 22), and that the least
+number of gates equals that of distillation.
 
 ## Distance of the triangular `6.6.6` family: a partial argument, not formalized
 

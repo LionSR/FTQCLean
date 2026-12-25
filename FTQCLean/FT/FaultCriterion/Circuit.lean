@@ -36,9 +36,8 @@ the gates form a map from the bits to the register, and `Tracks` follows this ma
 * `FaultCriterion.one_code_decides_t`: the case of `T` gates and their inverses.
 
 Gates that are not diagonal and diagonal gates on several qubits (Proposition 16 there) are not
-treated, and neither are circuits with feedforward (Proposition 14 there). That `C` encodes as many
-qubits as `Q` is not stated. `E` is unique up to the stabilizer of `C` in the paper; here only its
-existence is proved.
+treated, and neither are circuits with feedforward (Proposition 14 there). In the paper `E` is
+unique up to the stabilizer of `C`; here only its existence is proved.
 -/
 
 open Matrix Pauli
@@ -511,7 +510,8 @@ harmless if and only if `D F ≠ 0` or `Π_C E(F) |χ⟩ ∈ ℂ Π_C |χ⟩`, w
 of the gates.
 
 If `D F ≠ 0`, the run is discarded with certainty. A `Z` fault right after a gate has `D = 0`, and
-`E` maps it to `Z` on the qubit of this gate, up to the stabilizer of `C`. -/
+`E` maps it to `Z` on the qubit of this gate, up to the stabilizer of `C`. The code `C` encodes as
+many qubits as `Q`, and no logical operator of `C` fixes the projected resource state. -/
 theorem one_code_decides (g : κ → F2 → ℂ) (cs : List (Op β κ)) (hnd : (labels cs).Nodup)
     (hall : ∀ j, j ∈ labels cs) (Q : StabCode β) (τ : (β → F2) → ℂ)
     (hgood : Harmless g cs Q τ 0) (hkept : output g cs Q 0 ≠ 0)
@@ -519,7 +519,10 @@ theorem one_code_decides (g : κ → F2 → ℂ) (cs : List (Op β κ)) (hnd : (
     ∃ (C : StabCode κ) (m : ℕ) (D : (Fin cs.length → Fault β) →ₗ[F2] (Fin m → F2))
       (E : (Fin cs.length → Fault β) →ₗ[F2] Symp κ F2),
       C.projector *ᵥ resource g ≠ 0 ∧ (∀ F, D F ≠ 0 → output g cs Q F = 0) ∧
-      (∀ a, D (zFaults cs a) = 0 ∧ ∃ P ∈ C, P.toSymp = E (zFaults cs a) + Symp.mk 0 a) ∧
+      (∀ a, D (zFaults cs a) = 0 ∧ E (zFaults cs a) + Symp.mk 0 a ∈ C.hat) ∧
+      C.numLogical = Q.numLogical ∧
+      (∀ q ∈ Symp.dual C.hat, (∃ c : ℂ, C.projector *ᵥ (Pauli.toMatrix (herm q) *ᵥ resource g) =
+        c • (C.projector *ᵥ resource g)) → q ∈ C.hat) ∧
       ∀ F, Harmless g cs Q τ F ↔ D F ≠ 0 ∨
         ∃ c : ℂ, C.projector *ᵥ (Pauli.toMatrix (herm (E F)) *ᵥ resource g) =
           c • (C.projector *ᵥ resource g) := by
@@ -535,14 +538,14 @@ theorem one_code_decides (g : κ → F2 → ℂ) (cs : List (Op β κ)) (hnd : (
     fun h0 => hM (by rw [show runMap cs 0 initMap = 0 from h0, Matrix.mul_zero])
   obtain ⟨L', K', A', h'⟩ := h.mul_projector Q hM
   have hout := fun F => output_eq g cs Q F hnd hall
-  obtain ⟨C, m, D, E, h1, h2, h4, h3⟩ := h'.criterion Q
+  obtain ⟨C, m, D, E, h1, h2, h4, h5, h6, h3⟩ := h'.criterion Q
     (fun F P hP => by rw [← Matrix.mul_assoc, toMatrix_mul_projector Q hP]) (resource g)
     (by rw [LinearMap.id_apply, ← hout]; exact hkept)
     (fun P hP => by
       rw [LinearMap.id_apply, ← hout, ha, Matrix.mulVec_smul] at hP
       exact hτ P (smul_right_injective _ ha0 hP))
   refine ⟨C, m, D, E, h1, fun F hF => by rw [hout]; exact h2 F hF,
-    fun a => h4 _ _ ?_, fun F => ?_⟩
+    fun a => h4 _ _ ?_, h5, h6, fun F => ?_⟩
   · change Q.projector * runMap cs (zFaults cs a) initMap = Q.projector * runMap cs 0 initMap * _
     rw [runMap_zFaults cs hnd hall, Matrix.mul_assoc]
   rw [← h3 F]
@@ -566,7 +569,11 @@ theorem one_code_decides_t (r : κ → Bool) (cs : List (Op β κ)) (hnd : (labe
       (E : (Fin cs.length → Fault β) →ₗ[F2] Symp κ F2),
       C.projector *ᵥ resource (tEntries r) ≠ 0 ∧
       (∀ F, D F ≠ 0 → output (tEntries r) cs Q F = 0) ∧
-      (∀ a, D (zFaults cs a) = 0 ∧ ∃ P ∈ C, P.toSymp = E (zFaults cs a) + Symp.mk 0 a) ∧
+      (∀ a, D (zFaults cs a) = 0 ∧ E (zFaults cs a) + Symp.mk 0 a ∈ C.hat) ∧
+      C.numLogical = Q.numLogical ∧
+      (∀ q ∈ Symp.dual C.hat, (∃ c : ℂ,
+        C.projector *ᵥ (Pauli.toMatrix (herm q) *ᵥ resource (tEntries r)) =
+          c • (C.projector *ᵥ resource (tEntries r))) → q ∈ C.hat) ∧
       ∀ F, Harmless (tEntries r) cs Q τ F ↔ D F ≠ 0 ∨
         ∃ c : ℂ, C.projector *ᵥ (Pauli.toMatrix (herm (E F)) *ᵥ resource (tEntries r)) =
           c • (C.projector *ᵥ resource (tEntries r)) :=

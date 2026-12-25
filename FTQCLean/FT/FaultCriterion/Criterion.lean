@@ -20,6 +20,7 @@ invariant `FaultCriterion.Tracks`.
 
 * `FaultCriterion.Tracks.projector_mulVec_eq_zero_iff`: the map `M` and the projector onto the
   code of the inputs have the same kernel.
+* `FaultCriterion.Tracks.numLogical_inputCode`: this code encodes as many qubits as the output code.
 * `FaultCriterion.Tracks.criterion`: the criterion for a family of maps.
 -/
 
@@ -147,6 +148,55 @@ theorem exists_conjTranspose_mul_self {L : Submodule F2 (PairSymp β κ)} (hL : 
   · rw [show (toMatrix (herm q) * (Mᴴ * M)).trace = 0 from hq]; simp
   · rw [show toMatrix (herm q) * C.projector = c q • C.projector from hc q hq, smul_smul]
 
+omit [Fintype β] [DecidableEq β] in
+/-- A Pauli operator that the map absorbs up to a scalar belongs to the code up to a sign. -/
+theorem mem_hat_inputCode {M : Matrix (β → F2) (κ → F2) ℂ} (h0 : M ≠ 0) {q : Symp κ F2} {c : ℂ}
+    (h : M * W q = c • M) : q ∈ (inputCode M h0).hat := by
+  have h2 : (c * c - 1) • M = 0 := by
+    have : M * W q * W q = M := by rw [Matrix.mul_assoc, W_mul_self, Matrix.mul_one]
+    rw [h, Matrix.smul_mul, h, smul_smul] at this
+    rw [sub_smul, this, one_smul, sub_self]
+  rcases mul_self_eq_one_iff.1 (sub_eq_zero.1 ((smul_eq_zero.1 h2).resolve_right h0)) with rfl | rfl
+  · exact StabCode.mem_hat.2 ⟨herm q, mem_inputCode.2 (by rw [h, one_smul]), toSymp_herm _⟩
+  · refine StabCode.mem_hat.2 ⟨-herm q, mem_inputCode.2 ?_, by simp⟩
+    rw [toMatrix_neg, Matrix.mul_neg, h, neg_one_smul, neg_neg]
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- An operator that fixes the image of a vector up to a scalar is a stabilizer of `Q` up to a sign,
+if every Pauli operator that fixes this image is a stabilizer of `Q`. -/
+theorem exists_mul_eq_of_mulVec {Q : StabCode β} {M : Matrix (β → F2) (κ → F2) ℂ}
+    (hQ : ∀ P ∈ Q, toMatrix P * M = M) {u : (β → F2) → ℂ} (hu : u ≠ 0)
+    (hτ : ∀ P : Pauli β, toMatrix P *ᵥ u = u → P ∈ Q) {p : Symp β F2} {c : ℂ}
+    (h : W p *ᵥ u = c • u) : W p * M = c • M := by
+  have h2 : (c * c - 1) • u = 0 := by
+    have : W p *ᵥ (W p *ᵥ u) = u := by rw [Matrix.mulVec_mulVec, W_mul_self, Matrix.one_mulVec]
+    rw [h, Matrix.mulVec_smul, h, smul_smul] at this
+    rw [sub_smul, this, one_smul, sub_self]
+  rcases mul_self_eq_one_iff.1 (sub_eq_zero.1 ((smul_eq_zero.1 h2).resolve_right hu)) with rfl | rfl
+  · rw [one_smul]
+    exact hQ _ (hτ _ (by rw [h, one_smul]))
+  · have h3 := hQ (-herm p) (hτ _ (by
+      rw [toMatrix_neg, Matrix.neg_mulVec, h, neg_one_smul, neg_neg]))
+    rw [toMatrix_neg, Matrix.neg_mul] at h3
+    rw [neg_one_smul, ← neg_eq_iff_eq_neg]
+    exact h3
+
+theorem rank_smul_of_ne_zero {m n : Type*} [Finite m] [Finite n] {c : ℂ} (hc : c ≠ 0)
+    (N : Matrix m n ℂ) : (c • N).rank = N.rank := by
+  have := Fintype.ofFinite n
+  have h : ∀ (c : ℂ) (N : Matrix m n ℂ), (c • N).rank ≤ N.rank := fun c N => by
+    classical
+    have : c • N = N * (c • (1 : Matrix n n ℂ)) := by rw [Matrix.mul_smul, Matrix.mul_one]
+    rw [this]
+    exact Matrix.rank_mul_le_left _ _
+  refine le_antisymm (h c N) ?_
+  conv_lhs => rw [← one_smul ℂ N, ← inv_mul_cancel₀ hc, mul_smul]
+  exact h _ _
+
+theorem rank_projector (S : StabCode κ) : S.projector.rank = 2 ^ S.numLogical := by
+  rw [← S.finrank_codeSpace, S.projector_eq_projMatrix, ← Matrix.finrank_range_mulVecLin,
+    Submodule.range_projMatrix]
+
 variable {V : Type*} [AddCommGroup V] [Module F2 V]
   {v : V → Matrix (β → F2) (κ → F2) ℂ} {L : Submodule F2 (PairSymp β κ)}
   {K : Submodule F2 V} {A : V →ₗ[F2] PairSymp β κ}
@@ -264,6 +314,106 @@ theorem exists_input_error (h : Tracks v L K A) (h0 : v 0 ≠ 0) (Q : StabCode �
   simp only [W_zero, Matrix.one_mul]
   rfl
 
+/-- The code on the inputs encodes as many qubits as the code of the output. -/
+theorem numLogical_inputCode (h : Tracks v L K A) (h0 : v 0 ≠ 0) (Q : StabCode β)
+    (hQ : ∀ P ∈ Q, toMatrix P * v 0 = v 0)
+    (hQ' : ∀ P : Pauli β, toMatrix P * v 0 = v 0 → P ∈ Q) :
+    (inputCode (v 0) h0).numLogical = Q.numLogical := by
+  -- the adjoint of the map, with the pairs exchanged
+  let L' : Submodule F2 (PairSymp κ β) :=
+    L.map (LinearEquiv.prodComm F2 (Symp β F2) (Symp κ F2)).toLinearMap
+  have hmem : ∀ g : PairSymp κ β, g ∈ L' ↔ (g.2, g.1) ∈ L := fun g =>
+    ⟨fun ⟨x, hx, hxg⟩ => by rw [← hxg]; exact hx, fun hg => ⟨_, hg, rfl⟩⟩
+  have hform : ∀ g k : PairSymp κ β, pairForm g k =
+      pairForm ((g.2, g.1) : PairSymp β κ) (k.2, k.1) := fun g k => add_comm _ _
+  have hL' : IsLagrangian L' := by
+    refine ⟨fun g hg k hk => ?_, fun x hx => ?_⟩
+    · rw [hform]
+      exact h.lagrangian.isotropic _ ((hmem g).1 hg) _ ((hmem k).1 hk)
+    · refine (hmem x).2 (h.lagrangian.maximal _ fun g hg => ?_)
+      have := hx (g.2, g.1) ((hmem _).2 hg)
+      rwa [hform] at this
+  have h0' : (v 0)ᴴ ≠ 0 := fun hz => h0 (Matrix.conjTranspose_eq_zero.1 hz)
+  have hs : ∀ g ∈ L', ∃ b : F2, act g (v 0)ᴴ = sgn b • (v 0)ᴴ := by
+    intro g hg
+    obtain ⟨b, hb⟩ := h.act_eq h0 ((hmem g).1 hg)
+    refine ⟨b, ?_⟩
+    have e := congrArg Matrix.conjTranspose hb
+    rw [act, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
+      (isHermitian_toMatrix_herm g.1).eq, (isHermitian_toMatrix_herm g.2).eq,
+      Matrix.conjTranspose_smul] at e
+    rw [act, Matrix.mul_assoc, e]
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp
+  have hcode : inputCode (v 0)ᴴ h0' = Q := by
+    refine StabCode.ext fun P => ?_
+    have e : P ∈ inputCode (v 0)ᴴ h0' ↔ toMatrix P⁻¹ * v 0 = v 0 := by
+      rw [mem_inputCode, ← conjTranspose_toMatrix, ← Matrix.conjTranspose_inj,
+        Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
+    rw [e]
+    exact ⟨fun hP => inv_mem_iff.1 (hQ' _ hP), fun hP => hQ _ (inv_mem hP)⟩
+  obtain ⟨a, ha⟩ := exists_conjTranspose_mul_self h.lagrangian h0 fun g hg => h.act_eq h0 hg
+  obtain ⟨b, hb⟩ := exists_conjTranspose_mul_self hL' h0' hs
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    exact h0 (Matrix.conjTranspose_mul_self_eq_zero.1 (by rw [ha, zero_smul]))
+  have hb0 : b ≠ 0 := by
+    rintro rfl
+    exact h0' (Matrix.conjTranspose_mul_self_eq_zero.1 (by rw [hb, zero_smul]))
+  have r1 := congrArg Matrix.rank ha
+  have r2 := congrArg Matrix.rank hb
+  rw [Matrix.rank_conjTranspose_mul_self, rank_smul_of_ne_zero ha0, rank_projector] at r1
+  rw [Matrix.rank_conjTranspose_mul_self, Matrix.rank_conjTranspose, rank_smul_of_ne_zero hb0,
+    rank_projector, hcode] at r2
+  exact Nat.pow_right_injective le_rfl (r1.symm.trans r2)
+
+/-- No logical operator of the code on the inputs fixes the projected input. -/
+theorem mem_hat_of_projector_mulVec (h : Tracks v L K A) (h0 : v 0 ≠ 0) (Q : StabCode β)
+    (hQ : ∀ P ∈ Q, toMatrix P * v 0 = v 0) (χ : (κ → F2) → ℂ) (hχ : v 0 *ᵥ χ ≠ 0)
+    (hτ : ∀ P : Pauli β, toMatrix P *ᵥ (v 0 *ᵥ χ) = v 0 *ᵥ χ → P ∈ Q) {q : Symp κ F2}
+    (hq : q ∈ Symp.dual (inputCode (v 0) h0).hat) {c : ℂ}
+    (hc : (inputCode (v 0) h0).projector *ᵥ (W q *ᵥ χ) =
+      c • ((inputCode (v 0) h0).projector *ᵥ χ)) : q ∈ (inputCode (v 0) h0).hat := by
+  have hM : v 0 *ᵥ (W q *ᵥ χ) = c • (v 0 *ᵥ χ) := by
+    rw [← sub_eq_zero, ← Matrix.mulVec_smul, ← Matrix.mulVec_sub,
+      ← h.projector_mulVec_eq_zero_iff h0, Matrix.mulVec_sub, Matrix.mulVec_smul, hc, sub_self]
+  -- the operator is moved to the output
+  have hmem : q ∈ L.map (LinearMap.snd F2 (Symp β F2) (Symp κ F2)) := by
+    by_contra hnot
+    obtain ⟨f, hf, hfL⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hnot inferInstance
+    obtain ⟨r, hr⟩ := (LinearMap.BilinForm.toDual (Symp.form (ι := κ) (K := F2))
+      Symp.form_nondegenerate).surjective f
+    have hrf : ∀ a, f a = Symp.form r a := fun a => by
+      rw [← hr, LinearMap.BilinForm.toDual_def]
+    have hrL : ((0, r) : PairSymp β κ) ∈ L := by
+      refine h.lagrangian.maximal _ fun g hg => ?_
+      have : f g.2 = 0 := by
+        have h1 : f g.2 ∈ (L.map (LinearMap.snd F2 (Symp β F2) (Symp κ F2))).map f :=
+          ⟨g.2, ⟨g, hg, rfl⟩, rfl⟩
+        rw [hfL] at h1
+        exact (Submodule.mem_bot F2).1 h1
+      rw [pairForm_comm]
+      simpa [pairForm, ← hrf] using this
+    obtain ⟨b, hb⟩ := h.act_eq h0 hrL
+    have hb' : v 0 * W r = sgn b • v 0 := by
+      rw [← hb, act]; simp only [W_zero, Matrix.one_mul]
+    exact hf (by rw [hrf]; exact Symp.mem_dual.1 hq r (mem_hat_inputCode h0 hb'))
+  obtain ⟨⟨p, q'⟩, hpq, rfl⟩ := hmem
+  obtain ⟨b, hb⟩ := h.act_eq h0 hpq
+  have e1 : v 0 * W q' = sgn b • (W p * v 0) := by
+    have : W p * act ((p, q') : PairSymp β κ) (v 0) = v 0 * W q' := by
+      rw [act, ← Matrix.mul_assoc, ← Matrix.mul_assoc, W_mul_self, Matrix.one_mul]
+    rw [← this, hb, Matrix.mul_smul]
+  have e2 : W p *ᵥ (v 0 *ᵥ χ) = (sgn b * c) • (v 0 *ᵥ χ) := by
+    have e3 : v 0 *ᵥ (W q' *ᵥ χ) = sgn b • (W p *ᵥ (v 0 *ᵥ χ)) := by
+      rw [Matrix.mulVec_mulVec, e1, Matrix.smul_mulVec, Matrix.mulVec_mulVec]
+    rw [mul_smul, ← hM]
+    change _ = sgn b • v 0 *ᵥ (W q' *ᵥ χ)
+    rw [e3, smul_smul, sgn_mul_self, one_smul]
+  have e4 := exists_mul_eq_of_mulVec hQ hχ hτ e2
+  exact mem_hat_inputCode h0 (c := sgn b * (sgn b * c)) (by
+    change v 0 * W q' = _
+    rw [e1, e4, smul_smul])
+
 /-- **The criterion for a family of maps.** The output of a configuration lies on the line of the
 fault-free output if and only if the configuration is detected or the code on the inputs projects
 the perturbed input onto the line of the projected input. A configuration that acts as a Pauli
@@ -273,7 +423,10 @@ theorem criterion [Finite V] (h : Tracks v L K A) (Q : StabCode β)
     (hτ : ∀ P : Pauli β, toMatrix P *ᵥ (v 0 *ᵥ χ) = v 0 *ᵥ χ → P ∈ Q) :
     ∃ (C : StabCode κ) (m : ℕ) (D : V →ₗ[F2] (Fin m → F2)) (E : V →ₗ[F2] Symp κ F2),
       C.projector *ᵥ χ ≠ 0 ∧ (∀ F, D F ≠ 0 → v F *ᵥ χ = 0) ∧
-      (∀ F q, v F = v 0 * W q → D F = 0 ∧ ∃ P ∈ C, P.toSymp = E F + q) ∧
+      (∀ F q, v F = v 0 * W q → D F = 0 ∧ E F + q ∈ C.hat) ∧
+      C.numLogical = Q.numLogical ∧
+      (∀ q ∈ Symp.dual C.hat,
+        (∃ c : ℂ, C.projector *ᵥ (W q *ᵥ χ) = c • (C.projector *ᵥ χ)) → q ∈ C.hat) ∧
       ∀ F, (∃ c : ℂ, v F *ᵥ χ = c • (v 0 *ᵥ χ)) ↔
         D F ≠ 0 ∨ ∃ c : ℂ, C.projector *ᵥ (W (E F) *ᵥ χ) = c • (C.projector *ᵥ χ) := by
   have h0 : v 0 ≠ 0 := fun hz => hχ (by rw [hz, Matrix.zero_mulVec])
@@ -287,7 +440,9 @@ theorem criterion [Finite V] (h : Tracks v L K A) (Q : StabCode β)
     rw [LinearEquiv.map_eq_zero_iff, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   have hker := h.projector_mulVec_eq_zero_iff h0
   refine ⟨inputCode (v 0) h0, _, D, E, fun hz => hχ ((hker χ).1 hz), fun F hF => ?_,
-    fun F q hq => ?_, fun F => ?_⟩
+    fun F q hq => ?_, h.numLogical_inputCode h0 Q (hQ 0) (fun P hP => hτ P (by
+      rw [Matrix.mulVec_mulVec, hP])),
+    fun q hq ⟨c, hc⟩ => h.mem_hat_of_projector_mulVec h0 Q (hQ 0) χ hχ hτ hq hc, fun F => ?_⟩
   · rw [h.detected F fun hK => hF ((hD F).2 hK), Matrix.zero_mulVec]
   · have hW : v 0 * W q ≠ 0 := fun hz => h0 (by
       rw [← Matrix.mul_one (v 0), ← W_mul_self q, ← Matrix.mul_assoc, hz, Matrix.zero_mul])
@@ -305,12 +460,8 @@ theorem criterion [Finite V] (h : Tracks v L K A) (Q : StabCode β)
       rw [act]; simp only [W_zero, Matrix.one_mul]
       rw [e3, Matrix.mul_smul, ← Matrix.mul_assoc, e2, Matrix.smul_mul, Matrix.mul_assoc,
         W_mul_self, Matrix.mul_one, smul_smul]
-    have e4 : act ((0, E F + q) : PairSymp β κ) (v 0) = v 0 * W (E F + q) := by
-      rw [act]; simp only [W_zero, Matrix.one_mul]
-    rcases eq_or_eq_neg_of_act h0 e1 with h1 | h1 <;> rw [e4, h1] at e1
-    · exact ⟨herm (E F + q), mem_inputCode.2 (by rw [e1, one_smul]), toSymp_herm _⟩
-    · refine ⟨-herm (E F + q), mem_inputCode.2 ?_, by simp⟩
-      rw [toMatrix_neg, Matrix.mul_neg, e1, neg_one_smul, neg_neg]
+    refine mem_hat_inputCode h0 (c := d⁻¹ * c⁻¹) ?_
+    rw [← e1, act]; simp only [W_zero, Matrix.one_mul]
   · by_cases hF : F ∈ K
     · obtain ⟨a, ha, e⟩ := hE F hF
       have hline : ∀ c : ℂ, v 0 *ᵥ (W (E F) *ᵥ χ) = c • (v 0 *ᵥ χ) ↔
