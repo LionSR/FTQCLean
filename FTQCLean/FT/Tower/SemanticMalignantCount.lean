@@ -183,7 +183,20 @@ theorem sem_arith {x e n a b r : ℕ}
     have h4 : 1764 * b ≤ 16110 * b := by omega
     omega
 
-set_option linter.longDeclaration false in
+/-- The unordered pairs of a point of `X` and a point of a disjoint set `Z`. -/
+theorem card_image_pair {α : Type*} [DecidableEq α] {X Z : Finset α} (h : Disjoint X Z) :
+    #((X ×ˢ Z).image fun p => ({p.1, p.2} : Finset α)) = #X * #Z := by
+  rw [card_image_of_injOn, card_product]
+  rintro ⟨x, z⟩ hp ⟨x', z'⟩ hp' he
+  obtain ⟨hx, hz⟩ := mem_product.mp hp
+  obtain ⟨hx', hz'⟩ := mem_product.mp hp'
+  have hne : ∀ {a b}, a ∈ X → b ∈ Z → a ≠ b := fun ha hb e => disjoint_left.mp h ha (e ▸ hb)
+  replace he : ({x, z} : Finset α) = {x', z'} := he
+  have e1 : x ∈ ({x', z'} : Finset α) := he ▸ mem_insert_self x {z}
+  have e2 : z ∈ ({x', z'} : Finset α) := he ▸ mem_insert_of_mem (mem_singleton_self z)
+  simp only [mem_insert, mem_singleton] at e1 e2
+  rw [e1.resolve_right (hne hx hz'), e2.resolve_left (hne hx' hz).symm]
+
 /-- **The semantic count**: a location has at most `206985` semantic malignant pairs. The worst
 case is a `CNOT` with two input and two output links: `727` sites of its exRec are not idle, the
 `168 * 168` pairs of an X-only and a Z-only EC site are benign, and so are the pairs inside one
@@ -200,12 +213,12 @@ theorem card_semPairs_le (o : Bool) (D : Circuit Out) (j : D.L) :
   set Kin := univ.filter fun k : Lnk D.prog => W.cons k = j'
   set Kout := univ.filter fun k : Lnk D.prog => W.prod k = j'
   set K : Finset (Lnk D.prog) := univ.filter fun k => W.cons k = j' ∨ W.prod k = j'
-  let ecE : Lnk D.prog → (Bool × HLoc) ↪ Site D.prog := fun k =>
-    ⟨fun a => DagExRec.Site.ec k a, fun _ _ h => (DagExRec.Site.ec_injective2 h).2⟩
-  set XO := K.biUnion fun k => (xoLab o).map (ecE k)
-  set ZO := K.biUnion fun k => (zoLab o).map (ecE k)
-  let pr : Site D.prog × Site D.prog → Finset (Site D.prog) := fun p => {p.1, p.2}
-  set XZ := (XO ×ˢ ZO).image pr
+  let ecP : Lnk D.prog × (Bool × HLoc) ↪ Site D.prog :=
+    ⟨fun p => DagExRec.Site.ec p.1 p.2, fun p q h =>
+      Prod.ext (DagExRec.Site.ec_injective2 h).1 (DagExRec.Site.ec_injective2 h).2⟩
+  set XO := (K ×ˢ xoLab o).map ecP
+  set ZO := (K ×ˢ zoLab o).map ecP
+  set XZ := (XO ×ˢ ZO).image fun p => ({p.1, p.2} : Finset (Site D.prog))
   set R := Kout.biUnion fun k => (ecSites k).powersetCard 2
   set A := E'.powersetCard 2 \ R
   -- the EC sites of the links of `j'` are sites of `E'`
@@ -213,39 +226,19 @@ theorem card_semPairs_le (o : Bool) (D : Circuit Out) (j : D.L) :
     intro k hk a
     refine mem_filter.mpr ⟨W.mem_exRec.mpr ((W.inExRec_ec _ _ k a).mpr ?_),
       STower.not_idleSite_ec k a⟩
-    rcases (mem_filter.mp hk).2 with h | h
-    · exact Or.inl h
-    · exact Or.inr ⟨h, rfl⟩
-  have hXO : ∀ x ∈ XO, ∃ k ∈ K, ∃ a ∈ xoLab o, x = DagExRec.Site.ec k a := by
-    intro x hx
-    obtain ⟨k, hk, hx⟩ := mem_biUnion.mp hx
-    obtain ⟨a, ha, rfl⟩ := mem_map.mp hx
-    exact ⟨k, hk, a, ha, rfl⟩
-  have hZO : ∀ x ∈ ZO, ∃ k ∈ K, ∃ a ∈ zoLab o, x = DagExRec.Site.ec k a := by
-    intro x hx
-    obtain ⟨k, hk, hx⟩ := mem_biUnion.mp hx
-    obtain ⟨a, ha, rfl⟩ := mem_map.mp hx
-    exact ⟨k, hk, a, ha, rfl⟩
-  have hXZd : ∀ x ∈ XO, ∀ z ∈ ZO, x ≠ z := by
-    intro x hx z hz he
-    obtain ⟨k, -, a, ha, rfl⟩ := hXO x hx
-    obtain ⟨k', -, b, hb, rfl⟩ := hZO z hz
-    obtain ⟨-, rfl⟩ := DagExRec.Site.ec_injective2 he
-    exact disjoint_left.mp (disjoint_xoLab_zoLab o) ha hb
+    exact (mem_filter.mp hk).2.imp_right fun h => ⟨h, rfl⟩
+  have hKE : ∀ T, (K ×ˢ T).map ecP ⊆ E' := fun T x hx => by
+    obtain ⟨p, hp, rfl⟩ := mem_map.mp hx
+    exact hecK _ (mem_product.mp hp).1 _
+  have hXZd : Disjoint XO ZO :=
+    (disjoint_map _).mpr (disjoint_product.mpr (Or.inr (disjoint_xoLab_zoLab o)))
   -- the semantic pairs avoid `R` and `XZ`
   have hsub : semPairs o D j' ⊆ A \ XZ := by
     intro S hS
     obtain ⟨hpw, heff, htr⟩ := mem_semPairs.mp hS
     obtain ⟨hSE, hc⟩ := mem_powersetCard.mp hpw
-    have hni : ∀ s ∈ S, ¬ STower.IdleSite D.prog s := by
-      intro s hs hi
-      rcases heff with h | h
-      · have := h s hs
-        rw [eff_idle hi] at this
-        exact Bool.noConfusion this
-      · have := h s hs
-        rw [eff_idle hi] at this
-        exact Bool.noConfusion this
+    have hni : ∀ s ∈ S, ¬ STower.IdleSite D.prog s := fun s hs hi => by
+      rcases heff with h | h <;> exact Bool.noConfusion ((eff_idle hi).symm.trans (h s hs))
     refine mem_sdiff.mpr ⟨mem_sdiff.mpr ⟨mem_powersetCard.mpr
       ⟨fun s hs => mem_filter.mpr ⟨hSE hs, hni s hs⟩, hc⟩, fun hR => ?_⟩, fun hX => ?_⟩
     · obtain ⟨k, hk, hS'⟩ := mem_biUnion.mp hR
@@ -253,21 +246,19 @@ theorem card_semPairs_le (o : Bool) (D : Circuit Out) (j : D.L) :
     · obtain ⟨⟨x, z⟩, hxz, rfl⟩ := mem_image.mp hX
       obtain ⟨hx, hz⟩ := mem_product.mp hxz
       rcases heff with h | h
-      · obtain ⟨k, -, b, hb, rfl⟩ := hZO z hz
-        have := h (DagExRec.Site.ec k b) (by simp [pr])
-        rw [effX_zo D.basis o k hb] at this
-        exact Bool.noConfusion this
-      · obtain ⟨k, -, a, ha, rfl⟩ := hXO x hx
-        have := h (DagExRec.Site.ec k a) (by simp [pr])
-        rw [effZ_xo D.basis o k ha] at this
-        exact Bool.noConfusion this
-  have hR : R ⊆ E'.powersetCard 2 := by
-    intro S hS
-    obtain ⟨k, hk, hS⟩ := mem_biUnion.mp hS
-    obtain ⟨hSk, hc⟩ := mem_powersetCard.mp hS
-    refine mem_powersetCard.mpr ⟨fun x hx => ?_, hc⟩
-    obtain ⟨a, -, rfl⟩ := mem_map.mp (hSk hx)
-    exact hecK k (mem_filter.mpr ⟨mem_univ _, Or.inr (mem_filter.mp hk).2⟩) a
+      · obtain ⟨p, hp, rfl⟩ := mem_map.mp hz
+        exact Bool.noConfusion ((effX_zo D.basis o p.1 (mem_product.mp hp).2).symm.trans
+          (h _ (mem_insert_of_mem (mem_singleton_self _))))
+      · obtain ⟨p, hp, rfl⟩ := mem_map.mp hx
+        exact Bool.noConfusion ((effZ_xo D.basis o p.1 (mem_product.mp hp).2).symm.trans
+          (h _ (mem_insert_self _ _)))
+  have hR : R ⊆ E'.powersetCard 2 := biUnion_subset.mpr fun k hk =>
+    powersetCard_mono fun x hx => by
+      obtain ⟨a, -, rfl⟩ := mem_map.mp hx
+      exact hecK k (mem_filter.mpr ⟨mem_univ _, Or.inr (mem_filter.mp hk).2⟩) a
+  have hlink : ∀ {k : Lnk D.prog} {p}, ecP p ∈ ecSites k → p.1 = k := fun h => by
+    obtain ⟨a, -, ha⟩ := mem_map.mp h
+    exact (DagExRec.Site.ec_injective2 ha).1.symm
   have hRcard : #R = #Kout * 16110 := by
     rw [card_biUnion]
     · rw [sum_congr rfl fun k _ => by rw [card_powersetCard, card_ecSites], sum_const,
@@ -277,99 +268,41 @@ theorem card_semPairs_le (o : Bool) (D : Circuit Out) (j : D.L) :
       refine disjoint_left.mpr fun S hS hS' => ?_
       obtain ⟨hS1, hc⟩ := mem_powersetCard.mp hS
       obtain ⟨x, hx⟩ : S.Nonempty := card_pos.mp (by omega)
-      obtain ⟨a, -, ha⟩ := mem_map.mp (hS1 hx)
-      obtain ⟨b, -, hb⟩ := mem_map.mp ((mem_powersetCard.mp hS').1 hx)
-      exact hne (DagExRec.Site.ec_injective2 (ha.trans hb.symm)).1
-  have hXOK : ∀ x ∈ XO, x ∈ E' := by
-    intro x hx
-    obtain ⟨k, hk, a, -, rfl⟩ := hXO x hx
-    exact hecK k hk a
-  have hZOK : ∀ x ∈ ZO, x ∈ E' := by
-    intro x hx
-    obtain ⟨k, hk, a, -, rfl⟩ := hZO x hx
-    exact hecK k hk a
+      obtain ⟨a, -, rfl⟩ := mem_map.mp (hS1 hx)
+      exact hne (hlink (p := (k, a)) ((mem_powersetCard.mp hS').1 hx))
   have hXZsub : XZ ⊆ E'.powersetCard 2 := by
     intro T hT
     obtain ⟨⟨x, z⟩, hxz, rfl⟩ := mem_image.mp hT
     obtain ⟨hx, hz⟩ := mem_product.mp hxz
-    refine mem_powersetCard.mpr ⟨fun y hy => ?_, card_pair (hXZd x hx z hz)⟩
-    rcases mem_insert.mp hy with rfl | hy
-    · exact hXOK _ hx
-    · rw [mem_singleton.mp hy]
-      exact hZOK _ hz
-  have hcardXO : #XO = #K * 42 := by
-    rw [card_biUnion]
-    · rw [sum_congr rfl fun k _ => by rw [card_map, card_xoLab], sum_const, smul_eq_mul]
-    · intro k _ k' _ hne
-      refine disjoint_left.mpr fun x hx hx' => ?_
-      obtain ⟨a, -, rfl⟩ := mem_map.mp hx
-      obtain ⟨b, -, hb⟩ := mem_map.mp hx'
-      exact hne (DagExRec.Site.ec_injective2 hb).1.symm
-  have hcardZO : #ZO = #K * 42 := by
-    rw [card_biUnion]
-    · rw [sum_congr rfl fun k _ => by rw [card_map, card_zoLab], sum_const, smul_eq_mul]
-    · intro k _ k' _ hne
-      refine disjoint_left.mpr fun x hx hx' => ?_
-      obtain ⟨a, -, rfl⟩ := mem_map.mp hx
-      obtain ⟨b, -, hb⟩ := mem_map.mp hx'
-      exact hne (DagExRec.Site.ec_injective2 hb).1.symm
-  have hcardXZ : #XZ = #XO * #ZO := by
-    rw [card_image_of_injOn, card_product]
-    rintro ⟨x, z⟩ hxz ⟨x', z'⟩ hxz' he
-    obtain ⟨hx, hz⟩ := mem_product.mp hxz
-    obtain ⟨hx', hz'⟩ := mem_product.mp hxz'
-    have e1 : x ∈ ({x', z'} : Finset (Site D.prog)) := by
-      change x ∈ pr (x', z')
-      rw [← he]
-      simp [pr]
-    have e2 : z ∈ ({x', z'} : Finset (Site D.prog)) := by
-      change z ∈ pr (x', z')
-      rw [← he]
-      simp [pr]
-    rcases mem_insert.mp e1 with h1 | h1
-    · rcases mem_insert.mp e2 with h2 | h2
-      · exact absurd (h2.trans h1.symm) (hXZd x hx z hz).symm
-      · rw [h1, mem_singleton.mp h2]
-    · exact absurd (mem_singleton.mp h1) (hXZd x hx z' hz')
+    exact mem_powersetCard.mpr ⟨insert_subset (hKE _ hx) (singleton_subset_iff.mpr (hKE _ hz)),
+      card_pair fun h => disjoint_left.mp hXZd hx (h ▸ hz)⟩
+  have hcardXZ : #XZ = #K * 42 * (#K * 42) := by
+    have h := card_image_pair hXZd
+    rw [card_map, card_map, card_product, card_product, card_xoLab, card_zoLab] at h
+    convert h
   have hXZR : #(XZ ∩ R) ≤ #Kout * 1764 := by
-    have hs : XZ ∩ R ⊆ Kout.biUnion fun k =>
-        (((xoLab o).map (ecE k)) ×ˢ ((zoLab o).map (ecE k))).image pr := by
+    have hs : XZ ∩ R ⊆ (Kout ×ˢ xoLab o ×ˢ zoLab o).image fun p =>
+        {ecP (p.1, p.2.1), ecP (p.1, p.2.2)} := by
       intro T hT
       obtain ⟨hT1, hT2⟩ := mem_inter.mp hT
       obtain ⟨⟨x, z⟩, hxz, rfl⟩ := mem_image.mp hT1
       obtain ⟨hx, hz⟩ := mem_product.mp hxz
+      obtain ⟨⟨k₁, a⟩, ha, rfl⟩ := mem_map.mp hx
+      obtain ⟨⟨k₂, b⟩, hb, rfl⟩ := mem_map.mp hz
       obtain ⟨k, hk, hT2⟩ := mem_biUnion.mp hT2
       have hTk := (mem_powersetCard.mp hT2).1
-      refine mem_biUnion.mpr ⟨k, hk, mem_image.mpr ⟨(x, z), mem_product.mpr ⟨?_, ?_⟩, rfl⟩⟩
-      · obtain ⟨k', -, a, ha, rfl⟩ := hXO x hx
-        obtain ⟨a', -, he⟩ := mem_map.mp
-          (hTk (show DagExRec.Site.ec k' a ∈ pr (DagExRec.Site.ec k' a, z) by simp [pr]))
-        have he' : (DagExRec.Site.ec k a' : Site D.prog) = DagExRec.Site.ec k' a := he
-        obtain ⟨hkk, -⟩ := DagExRec.Site.ec_injective2 he'
-        subst hkk
-        exact mem_map.mpr ⟨a, ha, rfl⟩
-      · obtain ⟨k', -, b, hb, rfl⟩ := hZO z hz
-        obtain ⟨b', -, he⟩ := mem_map.mp
-          (hTk (show DagExRec.Site.ec k' b ∈ pr (x, DagExRec.Site.ec k' b) by simp [pr]))
-        have he' : (DagExRec.Site.ec k b' : Site D.prog) = DagExRec.Site.ec k' b := he
-        obtain ⟨hkk, -⟩ := DagExRec.Site.ec_injective2 he'
-        subst hkk
-        exact mem_map.mpr ⟨b, hb, rfl⟩
-    refine (card_le_card hs).trans ((card_biUnion_le).trans ?_)
-    calc ∑ k ∈ Kout, #((((xoLab o).map (ecE k)) ×ˢ ((zoLab o).map (ecE k))).image pr)
-        ≤ ∑ _k ∈ Kout, 1764 := sum_le_sum fun k _ => (card_image_le).trans (by
-          rw [card_product, card_map, card_map, card_xoLab, card_zoLab])
-      _ = #Kout * 1764 := by rw [sum_const, smul_eq_mul]
+      obtain rfl := hlink (hTk (mem_insert_self _ _))
+      obtain rfl := hlink (hTk (mem_insert_of_mem (mem_singleton_self _)))
+      exact mem_image.mpr ⟨(_, a, b), mem_product.mpr ⟨hk, mem_product.mpr
+        ⟨(mem_product.mp ha).2, (mem_product.mp hb).2⟩⟩, rfl⟩
+    refine (card_le_card hs).trans (card_image_le.trans_eq ?_)
+    rw [card_product, card_product, card_xoLab, card_zoLab]
   -- the sites of the exRec that are not idle (as in `STower.card_prunedPairs_le`)
-  set U₁ : Finset (Site D.prog) := (K ×ˢ (univ : Finset (Bool × HLoc))).map
-    ⟨fun p => DagExRec.Site.ec p.1 p.2, fun p q h => by
-      obtain ⟨h1, h2⟩ := DagExRec.Site.ec_injective2 h
-      exact Prod.ext h1 h2⟩
   set U₂ : Finset (Site D.prog) :=
     (univ.filter fun g : HLoc => STower.idleLabK op.kind g = false).map
       ⟨DagExRec.Site.gad (Lk := Lnk D.prog) (Le := Bool × HLoc) (Lg := fun _ => HLoc) j',
         DagExRec.Site.gad_injective j'⟩
-  have hE' : E' ⊆ U₁ ∪ U₂ := by
+  have hE' : E' ⊆ (K ×ˢ univ).map ecP ∪ U₂ := by
     rintro (⟨k, a⟩ | ⟨j'', a⟩) hx <;> obtain ⟨hx, hi⟩ := mem_filter.mp hx <;>
       rw [DagExRec.Wiring.mem_exRec] at hx
     · rw [show (Sum.inl (k, a) : Site D.prog) = DagExRec.Site.ec k a from rfl,
@@ -385,13 +318,10 @@ theorem card_semPairs_le (o : Bool) (D : Circuit Out) (j : D.L) :
   have hKK : #K ≤ #Kin + #Kout := by
     rw [show K = Kin ∪ Kout by ext k; simp [K, Kin, Kout]]
     exact card_union_le _ _
-  have hU₁ : #U₁ = #K * 180 := by
-    simp [U₁, card_product]
   have hE'c : #E' ≤ 180 * #K +
       #(univ.filter fun g : HLoc => STower.idleLabK op.kind g = false) := by
     refine (card_le_card hE').trans ((card_union_le _ _).trans ?_)
-    rw [hU₁, card_map]
-    nlinarith
+    simp [U₂, card_product, mul_comm]
   -- the count
   have h1 : #(semPairs o D j') + #(A ∩ XZ) ≤ #A := by
     have := card_sdiff_add_card_inter A XZ
@@ -406,7 +336,7 @@ theorem card_semPairs_le (o : Bool) (D : Circuit Out) (j : D.L) :
   have hmain : #(semPairs o D j') + 16110 * #Kout + 42 * #K * (42 * #K) ≤
       (#E').choose 2 + 1764 * #Kout := by
     rw [card_powersetCard] at h2
-    rw [hcardXZ, hcardXO, hcardZO] at h3
+    rw [hcardXZ] at h3
     have e : #K * 42 * (#K * 42) = 42 * #K * (42 * #K) := by ring
     rw [e] at h3
     omega
