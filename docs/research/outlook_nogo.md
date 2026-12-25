@@ -209,6 +209,19 @@ or more `X` checks, `Z` generators that are two disjoint `2`-cycles, disconnecte
 * Half-edges with `Z` checks that are open paths between boundary half-edges (rough boundaries) break
   the key step; planar geometry, not the combinatorics, bounds their effect.
 
+### Degree-2 vertices; search for one-sided configurations
+
+`WeightFour.sq_le_of_graph` now needs the link condition only at vertices with at least three edges.
+A vertex of degree two has at most one child edge, and none if it has two parent edges. So degree-2
+vertices (`X` checks of weight two) need no merging.
+
+Computer search (`weight4_graph_search.py`, 4 runs of 60 s): about 550,000 random multigraphs with
+5–11 vertices, 6–22 edges and degree at most 4. The `Z` checks were a random subset (each kept with
+probability 1, 0.7 or 0.5) of the closed walks of length at most 4 with distinct edges, and `k` and `d`
+were computed exactly by enumeration (weights up to 8). The best code found had `d = 3`
+(`d²/n ≤ 0.9`, an `[[10,1,3]]` code); no code with `d ≥ 4` turned up in this range. This is far too
+small to say anything about asymptotics and is neither evidence for nor against the conjecture.
+
 ### Limits of A1
 
 For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi (2202.00119)
