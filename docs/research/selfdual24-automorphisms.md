@@ -41,7 +41,7 @@ isotropic subspace of V_Φ supported on the cycles.
 **Pruning (exact rational LP, `lpexact.py`, `prune2.py`).** (i) The words of e_1C that vanish on the
 cycle coordinates form an additive code of length f and size ≥ 2^{f−c}; (ii) E is a nonzero
 additive code of length cp and size 2^{c(p−1)}. The Delsarte LP bound for additive GF(4) codes,
-solved exactly with `sympy.solvers.simplex.lpmax`, excludes every (p, c, f) with p ≥ 5 except
+solved exactly with sympy.solvers.simplex.lpmax, excludes every (p, c, f) with p ≥ 5 except
 (5,4,4), (7,3,3), (11,2,2), (23,1,1), for d = 10 and for d = 9. Examples at d = 10: (5,1,19): LP
 maximum 487424/5 < 2^18; (7,1,17): 186368/29 < 2^16; (11,1,13): 40 < 2^12; (5,2,14): 160 < 2^12.
 
@@ -49,10 +49,10 @@ maximum 487424/5 < 2^18; (7,1,17): 186368/29 < 2^16; (11,1,13): 40 < 2^12; (5,2,
 
 | p | (c, f) | structure of E | enumerated | E with d ≥ 9 |
 |---|---|---|---|---|
-| 23 | (1, 1) | x²³−1 = (x+1)g g*; E = E1 ⊕ (E1^⊥ ∩ V_g*), E1 ⊆ F_{2^11}^2 | 2051 E × 15 fixed parts (`p23.py`, full code, `mind.c`) | 0 (max d = 8) |
-| 11 | (2, 2) | Hermitian Lagrangian in F_1024^4 (conj x ↦ x^32) | 9 charts, all 1,081,377 subspaces (`p11.c`; coverage `cov11.c`) | 0 |
-| 7 | (3, 3) | x⁷−1 = (x+1)g g*; E1 any F_8-subspace of F_8^6 | all 195,118,127 RREFs (`p7.c`) | 0 |
-| 5 | (4, 4) | Hermitian Lagrangian in F_16^8 (conj t ↦ t^4) | 81 charts, Hermitian graphs, row-wise backtracking with ζ-symmetry (`p5.c`) | 0 |
+| 23 | (1, 1) | x²³−1 = (x+1)g g*; E = E1 ⊕ (E1^⊥ ∩ V_g*), E1 ⊆ F_{2^11}^2 | 2051 E × 15 fixed parts (`p23.py`, full code, `docs/research/sd24/mind.c`) | 0 (max d = 8) |
+| 11 | (2, 2) | Hermitian Lagrangian in F_1024^4 (conj x ↦ x^32) | 9 charts, all 1,081,377 subspaces (`docs/research/sd24/p11.c`; coverage `docs/research/sd24/cov11.c`) | 0 |
+| 7 | (3, 3) | x⁷−1 = (x+1)g g*; E1 any F_8-subspace of F_8^6 | all 195,118,127 RREFs (`docs/research/sd24/p7.c`) | 0 |
+| 5 | (4, 4) | Hermitian Lagrangian in F_16^8 (conj t ↦ t^4) | 81 charts, Hermitian graphs, row-wise backtracking with ζ-symmetry (`docs/research/sd24/p5.c`) | 0 |
 
 Charts: Lagrangians written as graphs {(a, aA)}, A Hermitian, after a local Clifford on each cycle.
 Coverage: every Lagrangian is transverse to one of the 2^c coordinate Lagrangians (Arnold's lemma),

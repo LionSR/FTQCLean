@@ -67,10 +67,10 @@ Level map `L(q) = P'(q)` with the least admissible `K`; threshold `sup {q : L(q)
 
 ## For the Lean step
 
-* `hasRep_subset_bad` with cost `explSum2` (the `ω`-weighted sum) instead of `explSum (2 q)`:
+* `hasRep_subset_bad` with cost `explSum2`† (the `ω`-weighted sum) instead of `explSum (2 q)`:
   replace `|a_Υ| ≤ 2^|Υ|` by the product bound above (a counting lemma on subsets meeting the
   disjoint `trR T j` in `≥ t + 1` points).
-* `explSum2_le` by the same strong induction as `explSum_le`, with the two cases above.
+* `explSum2_le`† by the same strong induction as `explSum_le`, with the two cases above.
 * `truncRate2 A t q = P'` with `K` a parameter, `L(q) ≤ c q²` below a threshold with explicit `c`,
   then a new tower theorem in `CoherentCliffordTower` next to the old `p_th = 1/10484640` one.
 

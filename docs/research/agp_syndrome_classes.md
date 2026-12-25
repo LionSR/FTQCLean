@@ -42,7 +42,7 @@ that of the fault. When the input is a superposition of syndromes, two paths wit
 `s(F) ≠ s(F')` produce the same records on different branches and add coherently.
 
 **Example** (`agp_syndrome_classes/agp_interf.py`, output below).
-- Setup: data qubits `d₁ d₂` and a fresh record cell `r` that receives `Z₁Z₂` through two CNOTs.
+- Setup: data qubits `d₁ d₂` and a fresh record cell `r` that receives Z₁Z₂ through two CNOTs.
 - Fault paths: `Y₁ = η · M X₂` (class `s = 1`) and `Y₀ = η · M Z₁` (class `s = 0`), where `M` is the
   extraction.
 - Both have norm `η`.
@@ -210,7 +210,7 @@ ideal syndrome extraction into kept records, majority correction.
 1. **Degenerate codes (surface code).**
    - The class of a syndrome contains exponentially many patterns `E S`, with `S` a stabilizer.
      Their amplitudes `(−i sin θ)^{|ES|} cos^{…}` add coherently.
-   - The triangle inequality gives a partition function in `sin θ`, not `sin²θ`, so the condition
+   - The triangle inequality gives a partition function in `sin θ`, not sin²θ, so the condition
      is quadratic again.
    - Recovering `θ²` needs the sign cancellations, `(−1)^{(|ES|−|E|)/2}`. That is the Majorana and
      complex-Ising structure of Bravyi et al. and Venn et al., which no one has controlled

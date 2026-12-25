@@ -50,7 +50,7 @@ Nothing here is in Lean.
 * With random frames the same weighted condition gives the **probability** rate `(e ε)²`, so the
   rate is squared. For pairs this is why Statement 32 has `R ~ λ` where AKP has `√λ`.
 * The weight is `ε^{−#(T∩S)}`, not `ε^{−#T}`. Only the part of a term inside `S` is charged.
-* The `k`-dependence is the same as in `kbody_rate_two_m_alpha` / `four_m_alpha`. It suffices that
+* The `k`-dependence is the same as in `kbody_rate_two_m_alpha` / `kbody_rate_four_m_alpha`. It suffices that
   `∑_{T∋a, #T=k} |J_T| ≤ f_k α^k` with `∑_k f_k (α/ε)^k ≤ 1`. In particular `f_k ≤ k!` is not
   needed: the `(k−1)!` of Preskill's ordered sums does not enter, because here `J_T` is indexed
   by sets.

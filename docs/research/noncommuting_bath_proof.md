@@ -361,3 +361,47 @@ with a vacuum. This is an extra hypothesis if Mathlib has none.
   without change.
 * **No-go** if `ForcedTrace` turns out to depend on the ket structure beyond its last step
   (`nsq`, the factor 3). Then the two-sided rewrite costs more than estimated.
+
+## 6. Lean status
+
+The headline theorem is `finite_bath_memory` (`FTQCLean/FT/Sweep/FiniteBathMemory.lean`), with the
+standard axioms only. Its state is `periodState`, the library's time-ordered circuit on qubits ⊗
+ℂ^d. Each noise period applies the Ising phases and the kick of the field `x` of `gaussian_memory`,
+then the controlled unitary `∑_b |b⟩⟨b| ⊗ ρ(t, k, τ(b))` of the bath. The circuit starts from
+`ψ ⊗ Ω`, the records and the bath are traced out, and the result is averaged over the field. The
+hypothesis on `(ρ, Ω)` is that it reproduces the vacuum correlations of the couplings `f` on the
+words of the circuit (`RealizesVacuum`). Such a bath exists for every `f` (`exists_realizesVacuum`,
+from `CoherentRealization` and `VacuumRealization`), so the theorem is not vacuous. No abstract
+Weyl system appears in it.
+
+The second form, `noncommuting_bath_memory` (`NoncommutingBathMemory.lean`), is stated for any
+`WeylSystem` and `QuasiFree` functional with `T = 1 + (T − 1)` and condition (T)
+(`ExcessAsScaleField`). It holds for every such system, but the library constructs no Weyl system
+with Weyl operators that do not commute. A twisted group algebra would give one; it is not built
+here. `QuasiFree` asks for a linear functional only; positivity is not assumed and not used.
+
+Differences from the paper proof above:
+
+* **The constant in (Q) is `160`, not `96`.** Lean does not use the Feynman–Vernon form of
+  Lemma 1. It bounds the exponent of the vacuum kernel at each ordered pair directly
+  (`pairExp`, `norm_pairExp_le`: at most `5/2 |⟨f_l, f_m⟩|`). Then `|u_e| ≤ 5/2 · gsum e`,
+  `|E_e| ≤ 5 · gsum e`, and the 16 sign patterns give `‖ĉ‖₁ ≤ 80 · gsum e`, where `gsum e` sums
+  `|⟨f_l, f_m⟩|` over the ordered pairs of ends of `e`. The edges at a location then have total
+  weight at most `160 ∑_m |⟨f_l, f_m⟩|`.
+* **The rate condition** is `((1 + q_v e^{q_v²}) (1 + q)²)^(boxRatio³) − 1 ≤ e^{−A}`, that is
+  `(1 + P)^(boxRatio³) − 1 ≤ e^{−A}`. From it `q, q_v ≤ 1` follow.
+
+Map of the lemmas:
+
+| paper | Lean |
+|---|---|
+| Lemma 1, Remark 1 | `vacKernel_canon` (`CanonWords.lean`) |
+| Lemma 2 | `bathState_eq_mean` (`ThermalSplit.lean`), `ncBathState_eq_mean` |
+| Lemma 3 | `vacKernel_edges`, `norm_edgeExp_le` (`PairKernel.lean`), `charBounded_edge` |
+| Lemma 4 | `Yterm`, `Yterm_mem` (`TwoSidedBath.lean`), `histPaths_total` |
+| Lemma 5 | `traceNorm_corrPairs_le` (`HistoryBound.lean`), `traceNorm_charPairs_le` |
+| Lemma 6 | `charBounded_cover` (`CharKernel.lean`, from `CoverWeights.sum_cover_le`) |
+| Lemma 7 | `traceNorm_cover_le` (`TwoSidedBath.lean`, from `UnionCover.norm_sum_cover_le`) |
+| Lemmas 8–9 | `traceDistance_vacState_le` (`FixedFieldBath.lean`, from `traceDistance_twoSided_le`) |
+| conclusion | `field_state_memory_mean` (`BathMean.lean`), `finite_bath_memory`, `noncommuting_bath_memory` |
+| finite bath | `vacState_eq_periodState` (`FiniteBathMemory.lean`) |

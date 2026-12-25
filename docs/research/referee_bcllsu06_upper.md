@@ -63,7 +63,7 @@ No error. The note proves `θ̃ = (5 − 2√2)/8`.
   * `|n_B|² = 1 + 2(√2−1)² + (3−2√2)² = 24 − 16√2`;
   * `1/h² = 16/(6+4√2) = 24 − 16√2`;
   * so `hΣc ≤ 1` by Cauchy–Schwarz.
-* **Symmetry.** `V48` is invariant under all signed permutations of the coordinates, so the
+* **Symmetry.** V48 is invariant under all signed permutations of the coordinates, so the
   reduction to the chamber `u₀ ≥ u₁ ≥ u₂ ≥ u₃ ≥ 0` is valid. The certificate is mapped back by
   the inverse signed permutation.
 * **Leftover weight.** `1 − hΣc` goes on `(w + (−w))/2`, with `±w ∈ V48`.
@@ -94,6 +94,6 @@ No error. The note proves `θ̃ = (5 − 2√2)/8`.
 * The facet count and inradius of the 288-cell are quoted from scipy and are not needed. I could
   not rerun them, because scipy is not installed here. The proof uses only the two-cell
   certificate, as the note says.
-* The Lean plan of about 800 lines looks realistic. The `Tuple.sort` reduction can be replaced by
+* The Lean plan of about 800 lines looks realistic. The Tuple.sort reduction can be replaced by
   an explicit case split over the 384 signed permutations acting on a chamber. Alternatively,
   prove the certificate for all `u` with a `max`-based selection.

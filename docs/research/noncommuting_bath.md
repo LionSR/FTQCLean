@@ -9,7 +9,7 @@ Conventions are those of `WeylDephasing.lean`:
 `W(f) W(g) = e^{-i Im⟨f,g⟩/2} W(f+g)`, `W(f)* = W(-f)`, `ω(W(f)) = exp(-Re⟨f, T f⟩/4)`.
 Write `A_{lm} = Im⟨f_l, f_m⟩ / 2` (antisymmetric) and `R_{lm} = Re⟨f_l, T f_m⟩` (symmetric).
 Locations `l` are ordered in time by their period; `z_l = ±1` is the `Z` eigenvalue of the slot of
-`l` on the ket path, `z'_l` on the bra path, `Δ_l = z_l - z'_l ∈ {0, ±2}`.
+`l` on the ket path, `z_l'` on the bra path, `Δ_l = z_l - z'_l ∈ {0, ±2}`.
 
 ## 1. The reduced state: Feynman–Vernon, not a phase on one history
 

@@ -116,7 +116,7 @@ No fatal error found.
 
 * The inclusion–exclusion over `J ≠ ∅` is correct.
 * The split `S = S' ⊔ S''` with `S' ⊆ touch(Q₁)` is correct, since covering `Q₁` depends on `S'`
-  only. The free `S''` sum gives `Γ_1[f^{Q₁}]`.
+  only. The free S'' sum gives `Γ_1[f^{Q₁}]`.
 * The product gives `∏_x ∑_{J≠∅} ∏_{j∈J} r_j = ((1+r)(1+q)² − 1)^{|Q|}`.
 * Note: `P_eff ≈ r + 2q` is linear in `q`, because the ket or the bra may cover a point. This is
   consistent with substituting `P_eff` for `q` in the rate condition of

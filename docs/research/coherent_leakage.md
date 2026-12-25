@@ -82,7 +82,7 @@ LRU-0-Rec on that wire (A–T §3.1, eq. (9)). For each coarse path `Φ` this gi
 Σ_{fine paths with coarse path Φ} W_fine = Λ_out ∘ W'_Φ ∘ Λ_in†
 ```
 
-* `W'_Φ` is an evolution of the tower circuit, ideal at every coarse location outside `Φ`.
+* `W_Φ'` is an evolution of the tower circuit, ideal at every coarse location outside `Φ`.
 * At each `b ∈ Φ` it applies the operator `Λ ∘ (LRU-0-Rec) ∘ Λ†` on the qubits of `b`, on the
   syndrome register of the previous bad Rec on each wire, and on the bath.
 

@@ -801,9 +801,9 @@ by (v+1)/(v−1) per link, so ℓ(W) = exp(O(W/v)). **Not enough.**
 ## 12. Lemma C3 is false; XB holds numerically with κ ≈ 2.2, not growing with W
 
 **Tools.**
-- cubic-barrier's `nl.c` (claude/cubic-barrier-lean, `docs/research/lake_nl/`), which counts
-  `lateX` and `chain3`.
-- `nl_hc2.c`: the same file with a hill-climb mode `hc2` whose score is
+- cubic-barrier's `docs/research/lake_nl/nl.c` (claude/cubic-barrier-lean, `docs/research/lake_nl/`), which counts
+  `lateX` and chain3.
+- `docs/research/lake_window/nl_hc2.c`: the same file with a hill-climb mode `hc2` whose score is
   100·chain3 + lateX + Xratio, so a score ≥ 100 means a length-3 chain.
 - Scripts `c3search.sh`, `c3hill.sh`, `kscale.sh` (here, in `lake_window/`).
 - Independent check with cubic-barrier's `xev.py`.
@@ -857,7 +857,7 @@ r_k ≥ (v+2)·T(w_k). Then (§11):
 
 ## 13. c₁ against W, v and the history (requested by cubic-barrier); updated chain and κ data
 
-**Tool.** `nl_cmeasure.c`, cubic-barrier's `nl.c` with two additions. It records the pre-τ excess
+**Tool.** `docs/research/lake_window/nl_cmeasure.c`, cubic-barrier's `docs/research/lake_nl/nl.c` with two additions. It records the pre-τ excess
 c = m_out − (u−τ+1)v of the outer reading at every X-event, for every admissible τ. It tabulates
 the maximum c by W = span(τ) and by τ (env `CTAB=1`; 300 random sets of 200 edges, density 0.4).
 
@@ -924,8 +924,8 @@ errors, can "an island with a chain of length ≥ ℓ" be treated as one more ki
 in the Gács recursion?
 
 **(1) Weights, numerics.** `minw.py` greedily minimizes the weight subject to a predicate:
-removals, and shift-then-remove moves. Evaluation is exact with `nl_eval.c` (cubic-barrier's
-`nl.c` with a single-set mode, env `SET`). The starting points are the hill-climbed sets of §12.
+removals, and shift-then-remove moves. Evaluation is exact with `docs/research/lake_window/nl_eval.c` (cubic-barrier's
+`docs/research/lake_nl/nl.c` with a single-set mode, env SET). The starting points are the hill-climbed sets of §12.
 These are greedy minima, **not certified minimal**.
 
 | v | start | late X-event (chain ≥ 2) | length-3 chain | κ ≥ 2 |
@@ -965,7 +965,7 @@ would need "Δ ≥ c·(weight of the island)".
 
 ## 15. Chains lengthen but their links shrink: Lemma LS, and XB with a λτ term
 
-**Chain length grows with the history** (`nl_chainlen.c`, hill-climb on 10·maxlen + Xratio; the
+**Chain length grows with the history** (`docs/research/lake_window/nl_chainlen.c`, hill-climb on 10·maxlen + Xratio; the
 chain length counts events, the terminal early one included):
 
 | v | N = 80 | N = 160 | N = 250 | W |
@@ -978,7 +978,7 @@ So **Lemma Lk (chain length ≤ an absolute L₀) looks false at v = 3**: the le
 available pre-τ excess c, not with W. Yet κ stays ≈ 1.9 on these sets.
 
 **The mechanism: geometric link shrinkage.** The length-5 chain at v = 3
-(`long_chain_v3.txt`, τ = 10) has X-events L(25) → R(34) → L(39) → R(42) → L(44). The excesses
+(`docs/research/lake_window/long_chain_v3.txt`, τ = 10) has X-events L(25) → R(34) → L(39) → R(42) → L(44). The excesses
 chain as (c_out → next c_in) = 24 → 21 → 15 → 7 → 6, decreasing as Step 3 says, and the link
 durations are 9, 5, 3, 2.
 
@@ -1142,7 +1142,7 @@ v = 6 keeps creeping slowly (1.43 → 1.85 over 60–200 edges).
 
 ## 18. Searching for a sustained multi-lock; steady-state analysis of lag D
 
-**Search** (`nl_lag.c`, hill-climb on 10·lagdur + max n + Xratio). For each late X-event u with
+**Search** (`docs/research/lake_window/nl_lag.c`, hill-climb on 10·lagdur + max n + Xratio). For each late X-event u with
 late partner p₁ and late second partner p₂ = Ψ(u), n is the number of same-side X-events in
 (p₂, u). lagdur is the longest time span of consecutive late events with n ≥ 1.
 
@@ -1152,7 +1152,7 @@ late partner p₁ and late second partner p₂ = Ψ(u), n is the number of same-
 | 4 | lagdur 0 (max n = 5) | lagdur 2 (max n 4) |
 | 6 | lagdur 0 | — |
 
-The v = 3, N = 250 case (`lag_burst_v3.txt`, τ = 17, W = 34) is **not a steady multi-lock**:
+The v = 3, N = 250 case (`docs/research/lake_window/lag_burst_v3.txt`, τ = 17, W = 34) is **not a steady multi-lock**:
 - In the early window (t = 17–27, before the lateness threshold u ≥ 34), the right frontier makes
   an outward X-event at every step. Its c falls by exactly v = 3 per step (41, 38, …, 11).
 - This burst seeds several late events (t = 35, 37, 38, 42, 44, 44, 47, 49) whose double
@@ -1326,8 +1326,8 @@ constant L₀ at v = 3, and E2.
 
 ## 22. The switch bound: numerics, a deterministic count, and what it buys
 
-**Numerics** (`nl_switch.c`).
-- Every X-event records the world-line id of its outer ray: `nl.c` messages carry the hit
+**Numerics** (`docs/research/lake_window/nl_switch.c`).
+- Every X-event records the world-line id of its outer ray: `docs/research/lake_nl/nl.c` messages carry the hit
   world-line's id set. A *switch* is a pair of same-side chain events two links apart whose outer
   ids are disjoint.
 - Pre-τ deaths (annihilations) are logged. The *cone* of a frontier at τ is the region within
