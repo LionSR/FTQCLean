@@ -41,7 +41,7 @@ theorem decodedOutLaw_faultTolerant_minWeight (c : FlatCircuit Q) (δ : Detector
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0) :
     FaultTolerant
       (fun E => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E))
-      (cleanObsLaw c δ ρ d₀) (exRecBad univ ((N - 1) / 2)) := by
+      (cleanObsLaw c δ ρ) (exRecBad univ ((N - 1) / 2)) := by
   refine ⟨fun E hE => ?_⟩
   have hcard : E.card ≤ (N - 1) / 2 := by
     by_contra h
@@ -69,9 +69,9 @@ theorem qicCircuit_decoded_tv_le_minWeight_union (c : FlatCircuit Q) (δ : Detec
     {N : ℕ} (hd : (dem c δ Λ).DistGE N) (hN : 1 ≤ N)
     (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2)
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hπ : IsProbDist (cleanObsLaw c δ ρ d₀))
+    (hπ : IsProbDist (cleanObsLaw c δ ρ))
     {w : Finset Λ.Mech → ℝ} {p : ℝ} (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ d₀)) ≤
+    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ)) ≤
       ((Fintype.card Λ.Mech).choose ((N + 1) / 2) : ℝ) * p ^ ((N + 1) / 2) := by
   have hFT := decodedOutLaw_faultTolerant_minWeight c δ Λ hmin hd hN ρ d₀ hz
   have hk : (N - 1) / 2 + 1 = (N + 1) / 2 := by omega

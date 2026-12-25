@@ -165,20 +165,19 @@ theorem zS_hook (a : Fin (rectSched (2 * d + 1) d).nX) (k : Fin (rectSched (2 * 
   apply Fin.ext
   omega
 
-/-- **The circuit-level threshold bound for the lattice-surgery `Z ⊗ Z` merge.** Two
-distance-`d` rotated surface-code patches are merged across a seam row of `d` fresh qubits into
-the `(2d + 1) × d` rotated surface code, which is measured for `T + 1` rounds (the `CNOT`s of
-every `X`-check ordered row by row) and read out transversally; the observable is the logical
-`Z ⊗ Z` of the patches. From every input state on which the old `Z`-checks and `Z ⊗ Z` are
-deterministic, under local stochastic circuit noise of strength `p < (2 e Δ)⁻²`,
-`Δ = memDelta 4 4 4`, every cluster-halving decoder of the circuit-level detector error model
-outputs the ideal outcome up to total-variation error
-`|Mech| / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`. -/
+/-- **The circuit-level threshold bound for the lattice-surgery `Z ⊗ Z` merge.** Two distance-`d`
+rotated surface-code patches are merged across a seam row of `d` fresh qubits into the `(2d + 1) ×
+d` rotated surface code, which is measured for `T + 1` rounds (the `CNOT`s of every `X`-check
+ordered row by row) and read out transversally; the observable is the logical `Z ⊗ Z` of the
+patches. From every input state on which the old `Z`-checks and `Z ⊗ Z` are deterministic, under
+local stochastic circuit noise of strength `p < (2 e Δ)⁻²`, `Δ = memDelta 4 4 4`, every
+cluster-halving decoder of the circuit-level detector error model outputs the outcome of the
+noiseless circuit up to total-variation error `|Mech| / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`. -/
 theorem surgery_decoded_tv_le (d T : ℕ) (hd : 1 ≤ d) (A : LinearCode F2 (RQ (2 * d + 1) d))
     (hZA : ∀ b ∉ mergeB d, (rectSched (2 * d + 1) d).hZ b ∈ A.dual) (hzLA : zZZ d ∈ A.dual)
     {dec : Decoder (memDemR (rectSched (2 * d + 1) d) T (zZZ d) (mergeB d))}
     (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2,
       ∀ {ψ : (Qb (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d) T → F2) → ℂ},
         ψ ∈ (stateCode (S := rectSched (2 * d + 1) d) (T := T) A).codeSpace →
         star ψ ⬝ᵥ ψ = 1 →
@@ -186,10 +185,9 @@ theorem surgery_decoded_tv_le (d T : ℕ) (hd : 1 ≤ d) (A : LinearCode F2 (RQ 
             (rectSched (2 * d + 1) d).nZ 4 T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circ (rectSched (2 * d + 1) d) T)
+          decodingError (circ (rectSched (2 * d + 1) d) T)
               (detectorsR (rectSched (2 * d + 1) d) T (zZZ d) (mergeB d))
-              (faultModel (rectSched (2 * d + 1) d) T) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+              (faultModel (rectSched (2 * d + 1) d) T) dec d₀ (Matrix.vecMulVec ψ (star ψ)) w ≤
             (Fintype.card (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
                 (rectSched (2 * d + 1) d).nZ 4 T) : ℝ) /
                 (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
@@ -206,26 +204,25 @@ noncomputable abbrev seamState (d T : ℕ) :
 /-- **The lattice-surgery merge from the seam input with minimum-weight decoding**: the two
 patches start in `|0…0⟩` (both encode `|0⟩` after the first round), the seam in `|+⟩`. -/
 theorem surgery_seam_minWeight_tv_le (d T : ℕ) (hd : 1 ≤ d) :
-    ∃ (d₀ : Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2,
       ∀ {w : Finset (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
           (rectSched (2 * d + 1) d).nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circ (rectSched (2 * d + 1) d) T)
+        decodingError (circ (rectSched (2 * d + 1) d) T)
             (detectorsR (rectSched (2 * d + 1) d) T (zZZ d) (mergeB d))
             (faultModel (rectSched (2 * d + 1) d) T)
             (memDemR (rectSched (2 * d + 1) d) T (zZZ d) (mergeB d)).minWeightDecoder d₀
-            (Matrix.vecMulVec (seamState d T) (star (seamState d T))) w)
-            (liftIdeal (delta o₀)) ≤
+            (Matrix.vecMulVec (seamState d T) (star (seamState d T))) w ≤
           (Fintype.card (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
               (rectSched (2 * d + 1) d).nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
             (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  obtain ⟨d₀, o₀, h⟩ := surgery_decoded_tv_le d T hd (seamCode d)
+  obtain ⟨d₀, h⟩ := surgery_decoded_tv_le d T hd (seamCode d)
     (fun b hb => mem_dual_seamCode (hZ_seam hb)) (mem_dual_seamCode (zZZ_seam hd))
     (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving
-  exact ⟨d₀, o₀, fun hw hp hpt =>
+  exact ⟨d₀, fun hw hp hpt =>
     h (cssZeroState_mem_zeroCodeSpace _) (cssZeroState_norm _) hw hp hpt⟩
 
 /-- The number of fault mechanisms of `d + 1` rounds of the merged patch is cubic in `d`. -/
@@ -247,28 +244,27 @@ theorem card_mech_surgery_le (d : ℕ) :
     nlinarith
   exact_mod_cast hn
 
-/-- **The threshold theorem for the lattice-surgery `Z ⊗ Z` merge.** For every physical error
-rate `p` below the threshold `(2 e Δ)⁻²` and every `ε > 0`, there is a distance beyond which the
-`Z ⊗ Z` merge of two distance-`d` rotated surface-code patches (from the seam input) with `d + 1`
-rounds of syndrome extraction, decoded by minimum weight, outputs the ideal outcome up to
+/-- **The threshold theorem for the lattice-surgery `Z ⊗ Z` merge.** For every physical error rate
+`p` below the threshold `(2 e Δ)⁻²` and every `ε > 0`, there is a distance beyond which the `Z ⊗ Z`
+merge of two distance-`d` rotated surface-code patches (from the seam input) with `d + 1` rounds of
+syndrome extraction, decoded by minimum weight, outputs the outcome of the noiseless circuit up to
 total-variation error `ε` under every local stochastic circuit noise of strength `p`. -/
 theorem surgery_threshold {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
     ∃ D : ℕ, ∀ d ≥ D,
-      ∃ (d₀ : Fin (d + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2) (o₀ : Unit → F2),
+      ∃ d₀ : Fin (d + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2,
         ∀ {w : Finset (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
             (rectSched (2 * d + 1) d).nZ 4 d) → ℝ},
           IsLocalStochastic w (fun _ => p) →
-          tvDist (mixedDecodedOutLaw (circ (rectSched (2 * d + 1) d) d)
+          decodingError (circ (rectSched (2 * d + 1) d) d)
               (detectorsR (rectSched (2 * d + 1) d) d (zZZ d) (mergeB d))
               (faultModel (rectSched (2 * d + 1) d) d)
               (memDemR (rectSched (2 * d + 1) d) d (zZZ d) (mergeB d)).minWeightDecoder d₀
-              (Matrix.vecMulVec (seamState d d) (star (seamState d d))) w)
-              (liftIdeal (delta o₀)) ≤ ε := by
+              (Matrix.vecMulVec (seamState d d) (star (seamState d d))) w ≤ ε := by
   obtain ⟨D, hD⟩ := RotatedMemory.eventually_cubic_bound_le' (K := 280) (by norm_num) hp0 hp hε
   refine ⟨D, fun d hd => ?_⟩
   obtain ⟨hd1, hN⟩ := hD d hd
-  obtain ⟨d₀, o₀, h⟩ := surgery_seam_minWeight_tv_le d d hd1
-  exact ⟨d₀, o₀, fun hw => (h hw hp0 hp).trans (hN _ (card_mech_surgery_le d))⟩
+  obtain ⟨d₀, h⟩ := surgery_seam_minWeight_tv_le d d hd1
+  exact ⟨d₀, fun hw => (h hw hp0 hp).trans (hN _ (card_mech_surgery_le d))⟩
 
 end CircuitSurgery

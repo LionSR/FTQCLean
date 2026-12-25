@@ -10,7 +10,7 @@ import FTQCLean.FT.CircuitMemory.Threshold
 /-!
 # Circuit-level threshold for time-varying syndrome extraction
 
-The threshold engine (`qicCircuit_decoded_tv_le_of_isStateDeterministic`) applied to a
+The threshold bound `qicCircuit_decoded_tv_le_random` applied to a
 time-varying sub-schedule: deterministic kept comparisons and observable (`DetCond`), locality of
 the kept comparisons (`ConstAt`), slot degrees of the layout and a circuit-level distance `D` give
 the decoded logical outcome up to the cluster bound with degree `memDelta W cX cZ` and distance
@@ -57,22 +57,21 @@ theorem tv_decoded_tv_le (A : LinearCode F2 V) (hsub : S.IsSub)
       S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
     {D : ℕ} (hD1 : 1 ≤ D) (hdist : (memDemT S E w).DistGE D)
     {dec : Decoder (memDemT S E w)} (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin S.sh.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin S.sh.nZ → F2,
       ∀ {ψ : (Qb V S.sh T → F2) → ℂ}, ψ ∈ (stateCode (S := S.sh) (T := T) A).codeSpace →
         star ψ ⬝ᵥ ψ = 1 →
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT S) (detectorsT S E w) (faultModelT S) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) wt) (liftIdeal (delta o₀)) ≤
+          decodingError (circT S) (detectorsT S E w) (faultModelT S) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) wt ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) ^ D /
               (1 - 2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) :=
-  qicCircuit_decoded_tv_le_of_isStateDeterministic (circT S) measHermitian_circT
+  qicCircuit_decoded_tv_le_random (circT S) measHermitian_circT
     (detectorsT S E w) (faultModelT S) (stateCode (S := S.sh) (T := T) A)
-    (detectorsT_isStateDeterministic A E w hdet hw)
-    (isCommutingCheck_detT E w) (isCommutingCheck_obsT E hw.1) hdec
+    (detectorsT_isStateDeterministic A E w hdet hw).1 (isCommutingCheck_detT E w) hdec
     (degree_memDemT_le hsub E hconst w hX hZ) (one_le_memDelta _ _ _) hdist hD1
 
 end TVExtraction

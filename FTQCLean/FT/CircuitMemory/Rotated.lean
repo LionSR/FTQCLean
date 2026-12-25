@@ -302,25 +302,24 @@ theorem card_sZ_le (q : RQ d) :
   obtain ⟨rfl, rfl⟩ := rotZ_inj h h'
   rfl
 
-/-- **The circuit-level threshold theorem for the rotated surface-code memory.** For every
-distance `d ≥ 1` and every number `T + 1` of rounds, the standard `Z`-memory experiment on the
-rotated surface code (data in `|0⟩`, `T + 1` rounds of ancilla-based syndrome extraction with the
-`CNOT`s of every `X`-check ordered row by row, transversal readout) under local stochastic circuit
-noise of strength `p < (2 e Δ)⁻²`, `Δ = memDelta 4 4 4`, decoded by any cluster-halving decoder of
-its circuit-level detector error model, outputs the ideal logical outcome up to total-variation
-error `|Mech| / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`: the hook errors of the weight-four checks
-do not reduce the exponent below the full distance `d`. -/
+/-- **The circuit-level threshold theorem for the rotated surface-code memory.** For every distance
+`d ≥ 1` and every number `T + 1` of rounds, the standard `Z`-memory experiment on the rotated
+surface code (data in `|0⟩`, `T + 1` rounds of ancilla-based syndrome extraction with the `CNOT`s of
+every `X`-check ordered row by row, transversal readout) under local stochastic circuit noise of
+strength `p < (2 e Δ)⁻²`, `Δ = memDelta 4 4 4`, decoded by any cluster-halving decoder of its
+circuit-level detector error model, outputs the logical outcome of the noiseless circuit up to
+total-variation error `|Mech| / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`: the hook errors of the
+weight-four checks do not reduce the exponent below the full distance `d`. -/
 theorem rotated_memory_decoded_tv_le (d T : ℕ) (hd : 1 ≤ d)
     {dec : Decoder (memDem (rotSched d) T (zrow d 0))} (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin (rotSched d).nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (rotSched d).nZ → F2,
       ∀ {w : Finset (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circ (rotSched d) T) (detectors (rotSched d) T (zrow d 0))
+        decodingError (circ (rotSched d) T) (detectors (rotSched d) T (zrow d 0))
             (faultModel (rotSched d) T) dec d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := rotSched d) (T := T) ⊥))
-              (star (cssZeroState (inputCSS (S := rotSched d) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+              (star (cssZeroState (inputCSS (S := rotSched d) (T := T) ⊥)))) w ≤
           (Fintype.card (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
@@ -332,15 +331,14 @@ theorem rotated_memory_decoded_tv_le (d T : ℕ) (hd : 1 ≤ d)
 /-- **The rotated surface-code memory threshold with minimum-weight decoding** of the
 circuit-level detector error model. -/
 theorem rotated_memory_minWeight_tv_le (d T : ℕ) (hd : 1 ≤ d) :
-    ∃ (d₀ : Fin (T + 2) × Fin (rotSched d).nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (rotSched d).nZ → F2,
       ∀ {w : Finset (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circ (rotSched d) T) (detectors (rotSched d) T (zrow d 0))
+        decodingError (circ (rotSched d) T) (detectors (rotSched d) T (zrow d 0))
             (faultModel (rotSched d) T) (memDem (rotSched d) T (zrow d 0)).minWeightDecoder d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := rotSched d) (T := T) ⊥))
-              (star (cssZeroState (inputCSS (S := rotSched d) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+              (star (cssZeroState (inputCSS (S := rotSched d) (T := T) ⊥)))) w ≤
           (Fintype.card (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
@@ -414,25 +412,24 @@ theorem eventually_cubic_bound_le {p : ℝ} (hp0 : 0 ≤ p)
           (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ≤ ε :=
   eventually_cubic_bound_le' (by norm_num) hp0 hp hε
 
-/-- **The threshold theorem for the rotated surface-code memory.** For every physical error rate
-`p` below the threshold `(2 e Δ)⁻²` (`Δ = memDelta 4 4 4`) and every `ε > 0`, there is a distance
-beyond which the `d`-round circuit-level memory experiment on the rotated surface code of distance
-`d`, decoded by minimum-weight decoding, outputs the ideal logical outcome up to total-variation
-error `ε`, under every local stochastic circuit noise of strength `p`. -/
+/-- **The threshold theorem for the rotated surface-code memory.** For every physical error rate `p`
+below the threshold `(2 e Δ)⁻²` (`Δ = memDelta 4 4 4`) and every `ε > 0`, there is a distance beyond
+which the `d`-round circuit-level memory experiment on the rotated surface code of distance `d`,
+decoded by minimum-weight decoding, outputs the logical outcome of the noiseless circuit up to
+total-variation error `ε`, under every local stochastic circuit noise of strength `p`. -/
 theorem rotated_memory_threshold {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ d ≥ D, ∃ (d₀ : Fin (d + 2) × Fin (rotSched d).nZ → F2) (o₀ : Unit → F2),
+    ∃ D : ℕ, ∀ d ≥ D, ∃ d₀ : Fin (d + 2) × Fin (rotSched d).nZ → F2,
       ∀ {w : Finset (Mech (RQ d) (rotSched d).nX (rotSched d).nZ 4 d) → ℝ},
         IsLocalStochastic w (fun _ => p) →
-        tvDist (mixedDecodedOutLaw (circ (rotSched d) d) (detectors (rotSched d) d (zrow d 0))
+        decodingError (circ (rotSched d) d) (detectors (rotSched d) d (zrow d 0))
             (faultModel (rotSched d) d) (memDem (rotSched d) d (zrow d 0)).minWeightDecoder d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := rotSched d) (T := d) ⊥))
-              (star (cssZeroState (inputCSS (S := rotSched d) (T := d) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤ ε := by
+              (star (cssZeroState (inputCSS (S := rotSched d) (T := d) ⊥)))) w ≤ ε := by
   obtain ⟨D, hD⟩ := eventually_cubic_bound_le hp0 hp hε
   refine ⟨D, fun d hd => ?_⟩
   obtain ⟨hd1, hN⟩ := hD d hd
-  obtain ⟨d₀, o₀, h⟩ := rotated_memory_minWeight_tv_le d d hd1
-  exact ⟨d₀, o₀, fun hw => (h hw hp0 hp).trans (hN _ (card_mech_rot_le d))⟩
+  obtain ⟨d₀, h⟩ := rotated_memory_minWeight_tv_le d d hd1
+  exact ⟨d₀, fun hw => (h hw hp0 hp).trans (hN _ (card_mech_rot_le d))⟩
 
 end RotatedMemory

@@ -408,25 +408,24 @@ theorem zcol_hook (a : Fin (surfSched m).nX) (k k' : Fin (surfSched m).W) (i j :
 /-- The decoding-graph degree bound of the surface-code memory. -/
 theorem memDelta_four : memDelta 4 4 4 = 141078 := rfl
 
-/-- **The circuit-level threshold theorem for the surface-code memory.** For every distance
-`m + 1` and every number `T + 1` of rounds, the standard `Z`-memory experiment on the unrotated
-surface code (data in `|0⟩`, `T + 1` rounds of ancilla-based syndrome extraction with four `CNOT`s
-per check, transversal readout) under local stochastic circuit noise of strength
-`p < (2 e Δ)⁻²`, `Δ = memDelta 4 4 4`, decoded by any cluster-halving decoder of its circuit-level
-detector error model, outputs the ideal logical outcome up to total-variation error
-`|Mech| / (e Δ) · (2 e Δ √p)^(m + 1) / (1 - 2 e Δ √p)`: exponentially small in the distance,
-uniformly in the number of rounds up to the linear factor `|Mech|`. -/
+/-- **The circuit-level threshold theorem for the surface-code memory.** For every distance `m + 1`
+and every number `T + 1` of rounds, the standard `Z`-memory experiment on the unrotated surface code
+(data in `|0⟩`, `T + 1` rounds of ancilla-based syndrome extraction with four `CNOT`s per check,
+transversal readout) under local stochastic circuit noise of strength `p < (2 e Δ)⁻²`, `Δ = memDelta
+4 4 4`, decoded by any cluster-halving decoder of its circuit-level detector error model, outputs
+the logical outcome of the noiseless circuit up to total-variation error `|Mech| / (e Δ) · (2 e Δ
+√p)^(m + 1) / (1 - 2 e Δ √p)`: exponentially small in the distance, uniformly in the number of
+rounds up to the linear factor `|Mech|`. -/
 theorem surface_memory_decoded_tv_le (m T : ℕ)
     {dec : Decoder (memDem (surfSched m) T (zcol m 0))} (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin (surfSched m).nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (surfSched m).nZ → F2,
       ∀ {w : Finset (Mech (SQ m) (surfSched m).nX (surfSched m).nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circ (surfSched m) T) (detectors (surfSched m) T (zcol m 0))
+        decodingError (circ (surfSched m) T) (detectors (surfSched m) T (zcol m 0))
             (faultModel (surfSched m) T) dec d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := surfSched m) (T := T) ⊥))
-              (star (cssZeroState (inputCSS (S := surfSched m) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+              (star (cssZeroState (inputCSS (S := surfSched m) (T := T) ⊥)))) w ≤
           (Fintype.card (Mech (SQ m) (surfSched m).nX (surfSched m).nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ (m + 1) /
@@ -438,15 +437,14 @@ theorem surface_memory_decoded_tv_le (m T : ℕ)
 /-- **The surface-code memory threshold with minimum-weight decoding** of the circuit-level
 detector error model. -/
 theorem surface_memory_minWeight_tv_le (m T : ℕ) :
-    ∃ (d₀ : Fin (T + 2) × Fin (surfSched m).nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (surfSched m).nZ → F2,
       ∀ {w : Finset (Mech (SQ m) (surfSched m).nX (surfSched m).nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circ (surfSched m) T) (detectors (surfSched m) T (zcol m 0))
+        decodingError (circ (surfSched m) T) (detectors (surfSched m) T (zcol m 0))
             (faultModel (surfSched m) T) (memDem (surfSched m) T (zcol m 0)).minWeightDecoder d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := surfSched m) (T := T) ⊥))
-              (star (cssZeroState (inputCSS (S := surfSched m) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+              (star (cssZeroState (inputCSS (S := surfSched m) (T := T) ⊥)))) w ≤
           (Fintype.card (Mech (SQ m) (surfSched m).nX (surfSched m).nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ (m + 1) /

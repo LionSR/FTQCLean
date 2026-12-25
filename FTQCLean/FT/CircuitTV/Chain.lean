@@ -276,8 +276,7 @@ theorem chain_decoded_tv_le (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 
     (hzP : ∀ j ≤ k, zrow (chainR d k) d (j * (d + 1)) ∈ A.dual)
     {dec : Decoder (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
       (chainW d k T m0 m1))} (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin (rectSched (chainR d k) d).nZ → F2)
-      (o₀ : Fin k ⊕ Fin (k + 1) → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (chainR d k) d).nZ → F2,
       ∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) T → F2) → ℂ},
         ψ ∈ (stateCode (S := rectSched (chainR d k) d) (T := T) A).codeSpace →
         star ψ ⬝ᵥ ψ = 1 →
@@ -285,10 +284,9 @@ theorem chain_decoded_tv_le (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 
             (rectSched (chainR d k) d).nZ 4 T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          decodingError (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
-              (faultModelT (chainSched d k T m0 m1)) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+              (faultModelT (chainSched d k T m0 m1)) dec d₀ (Matrix.vecMulVec ψ (star ψ)) w ≤
             (Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
                 (rectSched (chainR d k) d).nZ 4 T) : ℝ) /
                 (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
@@ -353,28 +351,26 @@ theorem chainCode_hzP (hd : 1 ≤ d) :
 /-- **Lattice surgery on a chain from the seam input, decoded by minimum weight.** -/
 theorem chain_seam_minWeight_tv_le (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d)
     (hM1 : 1 ≤ M) (hM : Windows k T m0 m1 M) :
-    ∃ (d₀ : Fin (T + 2) × Fin (rectSched (chainR d k) d).nZ → F2)
-      (o₀ : Fin k ⊕ Fin (k + 1) → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (chainR d k) d).nZ → F2,
       ∀ {w : Finset (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
           (rectSched (chainR d k) d).nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+        decodingError (circT (chainSched d k T m0 m1))
             (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
             (faultModelT (chainSched d k T m0 m1))
             (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
               (chainW d k T m0 m1)).minWeightDecoder d₀
-            (Matrix.vecMulVec (chainState d k T) (star (chainState d k T))) w)
-            (liftIdeal (delta o₀)) ≤
+            (Matrix.vecMulVec (chainState d k T) (star (chainState d k T))) w ≤
           (Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
               (rectSched (chainR d k) d).nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ min d M /
             (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  obtain ⟨d₀, o₀, h⟩ := chain_decoded_tv_le d k T m0 m1 M hd hM1 hM (chainCode d k)
+  obtain ⟨d₀, h⟩ := chain_decoded_tv_le d k T m0 m1 M hd hM1 hM (chainCode d k)
     chainCode_hZA (chainCode_hzS hd) (chainCode_hzP hd)
     (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving
-  exact ⟨d₀, o₀, fun hw hp hpt =>
+  exact ⟨d₀, fun hw hp hpt =>
     h (cssZeroState_mem_zeroCodeSpace _) (cssZeroState_norm _) hw hp hpt⟩
 
 /-! ### The threshold theorem -/
@@ -437,12 +433,11 @@ total-variation error `ε`, under every local stochastic circuit noise of streng
 theorem chain_threshold (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
     ∃ D : ℕ, ∀ d ≥ D,
-      ∃ (d₀ : Fin (3 * d + 2) × Fin (rectSched (chainR d k) d).nZ → F2)
-        (o₀ : Fin k ⊕ Fin (k + 1) → F2),
+      ∃ d₀ : Fin (3 * d + 2) × Fin (rectSched (chainR d k) d).nZ → F2,
         ∀ {w : Finset (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
             (rectSched (chainR d k) d).nZ 4 (3 * d)) → ℝ},
           IsLocalStochastic w (fun _ => p) →
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
+          decodingError (circT (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
               (detectorsTM (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                 (chainE d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                 (chainW d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
@@ -450,15 +445,15 @@ theorem chain_threshold (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
               (memDemTM (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                 (chainE d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                 (chainW d k (3 * d) (fun _ => d) (fun _ => 2 * d))).minWeightDecoder d₀
-              (Matrix.vecMulVec (chainState d k (3 * d)) (star (chainState d k (3 * d)))) w)
-              (liftIdeal (delta o₀)) ≤ ε := by
+              (Matrix.vecMulVec (chainState d k (3 * d)) (star (chainState d k (3 * d))))
+              w ≤ ε := by
   obtain ⟨D, hD⟩ := RotatedMemory.eventually_cubic_bound_le' (K := 420 * ((k : ℝ) + 1))
     (by positivity) hp0 hp hε
   refine ⟨D, fun d hd => ?_⟩
   obtain ⟨hd1, hN⟩ := hD d hd
-  obtain ⟨d₀, o₀, h⟩ := chain_seam_minWeight_tv_le d k (3 * d) (fun _ => d) (fun _ => 2 * d)
+  obtain ⟨d₀, h⟩ := chain_seam_minWeight_tv_le d k (3 * d) (fun _ => d) (fun _ => 2 * d)
     (d + 1) hd1 (by omega) (windows_ghz d k)
-  refine ⟨d₀, o₀, fun hw => ?_⟩
+  refine ⟨d₀, fun hw => ?_⟩
   have h' := h hw hp0 hp
   rw [show min d (d + 1) = d by omega] at h'
   exact h'.trans (hN _ (card_mech_chain_le d k))
@@ -468,9 +463,8 @@ noise.** -/
 theorem chain_threshold_depol (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
     ∃ D : ℕ, ∀ d ≥ D,
-      ∃ (d₀ : Fin (3 * d + 2) × Fin (rectSched (chainR d k) d).nZ → F2)
-        (o₀ : Fin k ⊕ Fin (k + 1) → F2),
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
+      ∃ d₀ : Fin (3 * d + 2) × Fin (rectSched (chainR d k) d).nZ → F2,
+          decodingError (circT (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
               (detectorsTM (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                 (chainE d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                 (chainW d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
@@ -479,11 +473,10 @@ theorem chain_threshold_depol (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
                 (chainE d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                 (chainW d k (3 * d) (fun _ => d) (fun _ => 2 * d))).minWeightDecoder d₀
               (Matrix.vecMulVec (chainState d k (3 * d)) (star (chainState d k (3 * d))))
-              (depolWeight (rectSched (chainR d k) d) (3 * d) p))
-              (liftIdeal (delta o₀)) ≤ ε := by
+              (depolWeight (rectSched (chainR d k) d) (3 * d) p) ≤ ε := by
   obtain ⟨D, hD⟩ := chain_threshold k hp0 hp hε
-  exact ⟨D, fun d hd => let ⟨d₀, o₀, h⟩ := hD d hd
-    ⟨d₀, o₀, h (isLocalStochastic_depolWeight hp0
+  exact ⟨D, fun d hd => let ⟨d₀, h⟩ := hD d hd
+    ⟨d₀, h (isLocalStochastic_depolWeight hp0
       (hp.le.trans RotatedMemory.threshold_le_one))⟩⟩
 
 end TVChain

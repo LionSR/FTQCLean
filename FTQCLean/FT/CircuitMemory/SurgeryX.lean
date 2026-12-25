@@ -46,9 +46,9 @@ theorem dem_circRH (zL : V → F2) (B : Finset (Fin S.nZ)) :
   dem_hc isZInstr_circ _ _
 
 /-- **Circuit-level threshold for the Hadamard-dual memory with random-start checks.** Under the
-hypotheses of `memoryR_decoded_tv_le_hook`, the decoded noisy dual circuit started in any
-normalized vector of `stateHCode A` reproduces the ideal logical readout up to the same cluster
-bound. -/
+hypotheses of `memoryR_decoded_tv_le_hook`, the decoded noisy dual circuit started in any normalized
+vector of `stateHCode A` reproduces the logical readout of the noiseless circuit up to the same
+cluster bound. -/
 theorem memoryRH_decoded_tv_le_hook (A : LinearCode F2 V) (zL : V → F2) (B : Finset (Fin S.nZ))
     (horth : ∀ a b, S.hX a ⬝ᵥ S.hZ b = 0) (hZA : ∀ b ∉ B, S.hZ b ∈ A.dual)
     (hzL : ∀ a, S.hX a ⬝ᵥ zL = 0) (hzLA : zL ∈ A.dual) {cX cZ : ℕ}
@@ -62,24 +62,23 @@ theorem memoryRH_decoded_tv_le_hook (A : LinearCode F2 V) (zL : V → F2) (B : F
     (hhook : ∀ a k u v i j, hookFlip S (z i) a k u v ≠ 0 → hookFlip S (z j) a k u v ≠ 0 → i = j)
     {dec : Decoder (dem (circH S T) (detectorsRH S T zL B) (faultModelH S T))}
     (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin S.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin S.nZ → F2,
       ∀ {ψ : (Qb V S T → F2) → ℂ}, ψ ∈ (stateHCode A).codeSpace → star ψ ⬝ᵥ ψ = 1 →
         ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circH S T) (detectorsRH S T zL B) (faultModelH S T) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+          decodingError (circH S T) (detectorsRH S T zL B) (faultModelH S T) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) w ≤
             (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
               (1 - 2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) := by
   have hdem := dem_circRH (S := S) (T := T) zL B
-  refine qicCircuit_decoded_tv_le_of_isStateDeterministic (circH S T) measHermitian_circH
+  refine qicCircuit_decoded_tv_le_random (circH S T) measHermitian_circH
     (detectorsRH S T zL B) (faultModelH S T) (stateHCode A)
     (isStateDeterministic_hc isZInstr_circ _ (mem_stateHCode_hat A)
-      (detectorsR_isStateDeterministic A zL B horth hZA hzL hzLA))
-    (fun k => (isCommutingCheck_hc _ isZInstr_circ _).2 (isCommutingCheck_detR zL B k))
-    (fun o => (isCommutingCheck_hc _ isZInstr_circ _).2 (isCommutingCheck_obsR zL B o)) hdec
+      (detectorsR_isStateDeterministic A zL B horth hZA hzL hzLA)).1
+    (fun k => (isCommutingCheck_hc _ isZInstr_circ _).2 (isCommutingCheck_detR zL B k)) hdec
     ?_ (one_le_memDelta _ _ _) ?_ hd1
   · rw [hdem]; exact degree_memDemR_le zL B hX hZ
   · rw [hdem]
@@ -322,22 +321,22 @@ theorem xS_hook (b : Fin (rectSched d (2 * d + 1)).swap.nX)
   apply Fin.ext
   omega
 
-/-- **The circuit-level threshold bound for the lattice-surgery `X ⊗ X` merge.** Two
-distance-`d` rotated surface-code patches side by side are merged across a seam column of `d`
-fresh qubits into the `d × (2d + 1)` rotated surface code, which is measured for `T + 1` rounds
-(the `CNOT`s of every `Z`-check ordered column by column) and read out in the `X` basis; the
-observable is the logical `X ⊗ X` of the patches. From every input state on which the old
-`X`-checks and `X ⊗ X` are deterministic (the Hadamard dual `stateHCode A` of a state on which
-the corresponding `Z`-type operators are), under local stochastic circuit noise of strength
-`p < (2 e Δ)⁻²`, every cluster-halving decoder outputs the ideal outcome up to the cluster bound
-with exponent `d`. -/
+/-- **The circuit-level threshold bound for the lattice-surgery `X ⊗ X` merge.** Two distance-`d`
+rotated surface-code patches side by side are merged across a seam column of `d` fresh qubits into
+the `d × (2d + 1)` rotated surface code, which is measured for `T + 1` rounds (the `CNOT`s of every
+`Z`-check ordered column by column) and read out in the `X` basis; the observable is the logical `X
+⊗ X` of the patches. From every input state on which the old `X`-checks and `X ⊗ X` are
+deterministic (the Hadamard dual `stateHCode A` of a state on which the corresponding `Z`-type
+operators are), under local stochastic circuit noise of strength `p < (2 e Δ)⁻²`, every
+cluster-halving decoder outputs the outcome of the noiseless circuit up to the cluster bound with
+exponent `d`. -/
 theorem surgeryX_decoded_tv_le (d T : ℕ) (hd : 1 ≤ d) (A : LinearCode F2 (RQ d (2 * d + 1)))
     (hXA : ∀ a ∉ mergeBX d, (rectSched d (2 * d + 1)).hX a ∈ A.dual) (hzLA : zXX d ∈ A.dual)
     {dec : Decoder (dem (circH (rectSched d (2 * d + 1)).swap T)
       (detectorsRH (rectSched d (2 * d + 1)).swap T (zXX d) (mergeBX d))
       (faultModelH (rectSched d (2 * d + 1)).swap T))}
     (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin (rectSched d (2 * d + 1)).swap.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched d (2 * d + 1)).swap.nZ → F2,
       ∀ {ψ : (Qb (RQ d (2 * d + 1)) (rectSched d (2 * d + 1)).swap T → F2) → ℂ},
         ψ ∈ (stateHCode (S := (rectSched d (2 * d + 1)).swap) (T := T) A).codeSpace →
         star ψ ⬝ᵥ ψ = 1 →
@@ -345,10 +344,10 @@ theorem surgeryX_decoded_tv_le (d T : ℕ) (hd : 1 ≤ d) (A : LinearCode F2 (RQ
             (rectSched d (2 * d + 1)).swap.nZ 4 T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circH (rectSched d (2 * d + 1)).swap T)
+          decodingError (circH (rectSched d (2 * d + 1)).swap T)
               (detectorsRH (rectSched d (2 * d + 1)).swap T (zXX d) (mergeBX d))
               (faultModelH (rectSched d (2 * d + 1)).swap T) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+              (Matrix.vecMulVec ψ (star ψ)) w ≤
             (Fintype.card (Mech (RQ d (2 * d + 1)) (rectSched d (2 * d + 1)).swap.nX
                 (rectSched d (2 * d + 1)).swap.nZ 4 T) : ℝ) /
                 (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
@@ -366,28 +365,27 @@ noncomputable abbrev seamStateX (d T : ℕ) :
 
 /-- **The `X ⊗ X` merge from the seam input with minimum-weight decoding.** -/
 theorem surgeryX_seam_minWeight_tv_le (d T : ℕ) (hd : 1 ≤ d) :
-    ∃ (d₀ : Fin (T + 2) × Fin (rectSched d (2 * d + 1)).swap.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched d (2 * d + 1)).swap.nZ → F2,
       ∀ {w : Finset (Mech (RQ d (2 * d + 1)) (rectSched d (2 * d + 1)).swap.nX
           (rectSched d (2 * d + 1)).swap.nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circH (rectSched d (2 * d + 1)).swap T)
+        decodingError (circH (rectSched d (2 * d + 1)).swap T)
             (detectorsRH (rectSched d (2 * d + 1)).swap T (zXX d) (mergeBX d))
             (faultModelH (rectSched d (2 * d + 1)).swap T)
             (dem (circH (rectSched d (2 * d + 1)).swap T)
               (detectorsRH (rectSched d (2 * d + 1)).swap T (zXX d) (mergeBX d))
               (faultModelH (rectSched d (2 * d + 1)).swap T)).minWeightDecoder d₀
-            (Matrix.vecMulVec (seamStateX d T) (star (seamStateX d T))) w)
-            (liftIdeal (delta o₀)) ≤
+            (Matrix.vecMulVec (seamStateX d T) (star (seamStateX d T))) w ≤
           (Fintype.card (Mech (RQ d (2 * d + 1)) (rectSched d (2 * d + 1)).swap.nX
               (rectSched d (2 * d + 1)).swap.nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
             (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  obtain ⟨d₀, o₀, h⟩ := surgeryX_decoded_tv_le d T hd (seamCodeX d)
+  obtain ⟨d₀, h⟩ := surgeryX_decoded_tv_le d T hd (seamCodeX d)
     (fun a ha => mem_dual_seamCodeX (hX_seam ha)) (mem_dual_seamCodeX (zXX_seam hd))
     (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving
-  exact ⟨d₀, o₀, fun hw hp hpt =>
+  exact ⟨d₀, fun hw hp hpt =>
     h (cssZeroState_mem_zeroCodeSpace _) (cssZeroState_norm _) hw hp hpt⟩
 
 /-- The number of fault mechanisms of `d + 1` rounds of the `X ⊗ X` merge is cubic in `d`. -/
@@ -413,22 +411,21 @@ theorem card_mech_surgeryX_le (d : ℕ) :
 theorem surgeryX_threshold {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
     ∃ D : ℕ, ∀ d ≥ D,
-      ∃ (d₀ : Fin (d + 2) × Fin (rectSched d (2 * d + 1)).swap.nZ → F2) (o₀ : Unit → F2),
+      ∃ d₀ : Fin (d + 2) × Fin (rectSched d (2 * d + 1)).swap.nZ → F2,
         ∀ {w : Finset (Mech (RQ d (2 * d + 1)) (rectSched d (2 * d + 1)).swap.nX
             (rectSched d (2 * d + 1)).swap.nZ 4 d) → ℝ},
           IsLocalStochastic w (fun _ => p) →
-          tvDist (mixedDecodedOutLaw (circH (rectSched d (2 * d + 1)).swap d)
+          decodingError (circH (rectSched d (2 * d + 1)).swap d)
               (detectorsRH (rectSched d (2 * d + 1)).swap d (zXX d) (mergeBX d))
               (faultModelH (rectSched d (2 * d + 1)).swap d)
               (dem (circH (rectSched d (2 * d + 1)).swap d)
                 (detectorsRH (rectSched d (2 * d + 1)).swap d (zXX d) (mergeBX d))
                 (faultModelH (rectSched d (2 * d + 1)).swap d)).minWeightDecoder d₀
-              (Matrix.vecMulVec (seamStateX d d) (star (seamStateX d d))) w)
-              (liftIdeal (delta o₀)) ≤ ε := by
+              (Matrix.vecMulVec (seamStateX d d) (star (seamStateX d d))) w ≤ ε := by
   obtain ⟨D, hD⟩ := RotatedMemory.eventually_cubic_bound_le' (K := 280) (by norm_num) hp0 hp hε
   refine ⟨D, fun d hd => ?_⟩
   obtain ⟨hd1, hN⟩ := hD d hd
-  obtain ⟨d₀, o₀, h⟩ := surgeryX_seam_minWeight_tv_le d d hd1
-  exact ⟨d₀, o₀, fun hw => (h hw hp0 hp).trans (hN _ (card_mech_surgeryX_le d))⟩
+  obtain ⟨d₀, h⟩ := surgeryX_seam_minWeight_tv_le d d hd1
+  exact ⟨d₀, fun hw => (h hw hp0 hp).trans (hN _ (card_mech_surgeryX_le d))⟩
 
 end CircuitSurgery
