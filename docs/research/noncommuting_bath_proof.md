@@ -21,8 +21,9 @@ against the journal version.
   the computation".
 * The threshold condition: "The threshold condition ε<ε0, with ε given by eq. (27), now becomes a
   condition on the two-point correlation function of the bath."
-* Temperature: the result holds "at either zero or nonzero temperature" (Sec. I). Also: "a
-  purified thermal state is a special case of such a squeezed state" (Sec. III). The state
+* Temperature: "a purified thermal state is a special case of such a squeezed state" (Sec. III).
+  (A quote "at either zero or nonzero temperature" in an earlier version of this note was not
+  found verbatim by the referee and is withdrawn.) The state
   `|Ψ_B^0⟩` is a Gaussian state, which includes a purified thermal state, so `Δ` is the full
   **thermal** two-point function.
 * Codes: concatenated ("A 2-gadget operates on quantum information protected by 𝒞⊳𝒞, where ⊳
@@ -36,9 +37,8 @@ from the arXiv HTML of v2.
   converges" and "if D+z−δ<0, higher-order terms in the series should be increasingly less
   important". Eq. (7) defines the exponents: "δ is the scaling dimension of f, z is the so-called
   dynamical exponent".
-* The criterion with error correction, eq. (79), "D+z−2δ_α<0" ("Note the factor of 2 in this
-  equation caused by QEC"), I have **not** read verbatim. It came only as a summary from the fetch
-  tool and must be checked.
+* The criterion with error correction, eq. (79), "D+z−2δα<0" (verified verbatim by the referee,
+  `docs/research/referee_noncommuting_bath.md`).
 * Temperature: "|Ψ> is a fixed eigenstate of H0 (which we will usually take to be the ground state
   of the environment)" (Sec. I.1), and the environment is "a free field theory in which thermal
   fluctuations can be effectively suppressed" (Introduction). So the analysis is at zero
@@ -56,9 +56,14 @@ from the arXiv HTML of v2.
 2. At `T > 0` Ng–Preskill need the **full thermal** two-point function summable. Here only the
    vacuum part must be summable. The thermal excess `Re⟨f, (T−1) g⟩` is treated as a classical
    Gaussian field, as in `gaussian_memory`, and may decay as any power `r^{-2δ}`, `δ > 0`, in
-   space-time (in the scale form `CouplesAsScaleField`). Example: a sub-Ohmic bath
-   `J ∝ ω^s`, `0 < s < 1`, at `T > 0`. Its thermal correlation `~ T τ^{-s}` is not summable in
-   time, so Ng–Preskill's condition fails, while (Q) holds. **This regime is the new one.**
+   space-time, provided its covariance has the exact scale form of (T) (more generally, the scale
+   form plus a summable positive semidefinite remainder, Remark 2). Where the thermal excess is
+   not summable, Ng–Preskill's sufficient condition (27) does not apply, while (Q) may hold.
+   **This regime is the new one.** I have **not** shown that any particular physical spectral
+   density lies in it: for a sub-Ohmic bath `J ∝ ω^s`, `0 < s < 1`, at `T > 0` the thermal
+   excess decays like `T τ^{-s}` in time and the vacuum part like `τ^{-1-s}`, but whether the
+   thermal excess (space and time together) equals a scale-form covariance plus a summable PSD
+   remainder is not checked. This is an open item, not an example.
 3. I have not surveyed other results on local memories under quantum (non-Markovian) baths beyond
    these two papers. The novelty claim is relative to Ng–Preskill and NMB only.
 
@@ -85,7 +90,8 @@ from the arXiv HTML of v2.
 
 Notation:
 * `G_{lm} = ⟨f_l, f_m⟩` (vacuum Gram matrix) and `A_{lm} = Im G_{lm} / 2`;
-* `C_{lm} = ¼ (Re⟨f_l,(T−1)f_m⟩ + Re⟨f_m,(T−1)f_l⟩)` (thermal excess);
+* `C_{lm} = ¼ (Re⟨f_l,(T−1)f_m⟩ + Re⟨f_m,(T−1)f_l⟩)`, the symmetrized `½ Re⟨f_l,(T−1)f_m⟩`
+  (thermal excess, in the normalization of `CouplesAsScaleField`);
 * on a ket path `z` and a bra path `z'`: `Δ_l = z_l − z'_l` and `Σ_l = z_l + z'_l`.
 
 ## 2. Statement
@@ -93,16 +99,18 @@ Notation:
 **Theorem (paper).** Let `L ≥ 5000·128^19`, and let `M, ℓ` be the machine of
 `commuting_bath_dephasing_memory`. Assume:
 
-* **(T)** `C` is positive semidefinite, and `2C_{lm} = ∑_v w_{lv} w_{mv}` for scale weights of the
-  form of `CouplesAsScaleField`. In the library's normalization this is
-  `∑_v w_{lv} w_{mv} = Re⟨f_l,(T−1)f_m⟩/2`, symmetrized. That is, the thermal excess has the covariance of the field of
-  `gaussian_memory`, with the constants `lam, δ, θ, …` of that theorem.
-* **(Q)** `sup_l ∑_{m ∈ Λ} 32 |⟨f_l, f_m⟩| ≤ q_v²` with `0 ≤ q_v ≤ 1/2`. The sum runs over all
+* **(T)** `∑_v w_{lv} w_{mv} = C_{lm}` for scale weights `w = scaleWeight K lam δ`, i.e.
+  `CouplesAsScaleField` with `T − 1` in place of `T`. (`CouplesAsScaleField` asks
+  `∑ w w = Re⟨f_l, T f_m⟩/2`; with the kicks `e^{−iφZ}` of `kickOp`, `WeylClassical.
+  reducedState_eq_mean` uses exactly this normalization.) That is, the thermal excess has the
+  covariance of the field of `gaussian_memory`, with the constants `lam, δ, θ, …` of that
+  theorem. `C ⪰ 0` follows.
+* **(Q)** `sup_l ∑_{m ∈ Λ} 96 |⟨f_l, f_m⟩| ≤ q_v²` with `0 ≤ q_v ≤ 1/2`. The sum runs over all
   locations, including `m = l` (the term `‖f_l‖²`) and locations of the same period.
 * **(J)** the Ising couplings satisfy `∑_s (|J_ls| + |J_sl|) + 2η ≤ q²`, as in
   `commuting_bath_dephasing_memory`.
 * All hypotheses on the constants in `field_kick_memory_scaled`, with the rate condition
-  `(1 + P)^{boxRatio³} − 1 ≤ e^{−A}` for `P := (1 + 2 q_v e^{q_v²}) (1 + q)² − 1` in place of `q`.
+  `(1 + P)^{boxRatio³} − 1 ≤ e^{−A}` for `P := (1 + q_v e^{q_v²}) (1 + q)² − 1` in place of `q`.
 
 Then `TD(ψψ*, ρ_D)` satisfies the bound of `commuting_bath_dephasing_memory`:
 `(#Λ + 18 (T+1) L²) · exp(−(A/(2β^19)) (L/(5000·128^20))^κ)`.
@@ -146,10 +154,11 @@ gives the third factor. `Re⟨Δf, TΔf⟩` is expanded by sesquilinearity with 
 factor on the pair `{l,m}` in Lemma 3. `noncommuting_bath.md` omitted it; the conclusions there
 do not change.
 
-### Lemma 2 (thermal = vacuum ⊙ classical). `Γ_T = Γ_1 · exp(−∑_{l,m} C_{lm} Δ_l Δ_m)`, since
-`¼ ∑ Re⟨f_l,(T−1)f_m⟩ Δ_l Δ_m = ∑ C_{lm} Δ_l Δ_m`. The second factor equals
-`E_ξ[ e^{−i ∑_l ξ_l Δ_l} ]` for a centered Gaussian vector `ξ` with covariance `2C` (this needs
-(T): `C ⪰ 0`). Therefore
+### Lemma 2 (thermal = vacuum ⊙ classical). `Γ_T = Γ_1 · exp(−½ ∑_{l,m} C_{lm} Δ_l Δ_m)`, since
+`¼ ∑ Re⟨f_l,(T−1)f_m⟩ Δ_l Δ_m = ½ ∑ C_{lm} Δ_l Δ_m`. The second factor equals
+`E_ξ[ e^{−i ∑_l ξ_l Δ_l} ]` for a centered Gaussian vector `ξ` with covariance `C`, namely
+`ξ_l = ∑_v w_{lv} x_v` with independent standard Gaussians `x_v` by (T). This is the
+normalization of `reducedState_eq_mean`, where the kick on the ket is `e^{−iφ_l z_l}`. Therefore
 
     ρ_D = E_ξ[ ρ_D^{1,ξ} ],
 
@@ -172,14 +181,15 @@ pairs `{l,m}`. Then `Γ_1 = ∏_{e ∈ 𝓔} e^{u_e}`, where:
   differ, and the same-period term of Remark 1 if they are equal.
 
 Write `e^{u_e} = 1 + E_e`. Each `E_e` is a function of the at most 4 signs
-`z_l, z'_l, z_m, z'_m`. Its Walsh expansion `E_e = ∑ ĉ_{a,a'} z^a z'^{a'}` has
-`‖ĉ‖_1 ≤ w_e := 32 |G_e|`, with `G_{ll} = ‖f_l‖²`.
+`z_l, z'_l, z_m, z'_m`. Its expansion in sign monomials `E_e = ∑ ĉ_{a,a'} z^a z'^{a'}`
+(`SignExpansion.expand`) has `‖ĉ‖_1 ≤ w_e := 96 |G_e|`, with `G_{ll} = ‖f_l‖²`.
 
 *Proof.* For `l ≠ m`: `|Δ|, |Σ| ≤ 2`. A pair is in different periods (FV term, at most `4|A|`)
 or in the same period (Remark 1, at most `2|A|`), so `|u_{lm}| ≤ 2|Re G| + 2|Im G| ≤ 3|G_{lm}|`.
-Since `|G| ≤ q_v²/32 ≤ 1/128` by (Q), `|u| ≤ 1/32`. Then
-`‖ĉ‖_1 ≤ 4 ‖ĉ‖_2 ≤ 4 sup|e^u − 1| ≤ 4 |u| e^{|u|} ≤ 13 |G| ≤ 32|G|`. The first step is
-Cauchy–Schwarz with 16 coefficients; the second is Parseval for the uniform measure. For a loop,
+Since `|G| ≤ q_v²/96` by (Q), `|u| ≤ 1/128`. By `SignExpansion.sum_norm_coef_le`,
+`‖ĉ‖_1 ≤ ∑_τ |E_e(τ)| ≤ 16 sup|e^u − 1| ≤ 16 · 2|u| ≤ 96 |G|` (16 sign patterns,
+`|e^u − 1| ≤ 2|u|` for `|u| ≤ 1`). This avoids orthogonality and Parseval; a sharper bound
+with Parseval is `13|G|`. For a loop,
 `E_{ll} = (e^{−‖f_l‖²} − 1)(1 − z_l z'_l)/2`, so `‖ĉ‖_1 = 1 − e^{−‖f_l‖²} ≤ ‖f_l‖²`. A numerical
 check of the off-diagonal case over 3000 random `G` with `|G| ≤ 1/8` gives
 `max ‖ĉ‖_1 / |G| ≈ 2.3`. ∎
@@ -189,7 +199,18 @@ The Walsh ℓ¹ norm is submultiplicative, so `‖∏_{e∈S} E_e‖_1 ≤ ∏_{
 ### Lemma 4 (two-sided expansion). Let `K_rs = ∑_{Φ ⊆ A_ξ} K_{Φ,rs}` be the ket expansion of the
 system-only circuit with the kicks of `ξ` and the Ising phases, without the bath. It is a
 `ForcedAmplitudes A_ξ F q` family: `forcedAmplitudes_memory` applied to
-`KickPairRound.exists_forcedPeriodNoise` with `E = Unit`. For `a ⊆ Λ`, let `K^{(a)}_{Φ,rs}` be
+`KickPairRound.exists_forcedPeriodNoise` with `E = Unit`.
+
+**Product structure (used in Lemmas 4 and 5).** `forcedAmplitudes_memory` builds `K_Φ` round by
+round and period by period (`forced_round`, `ForcedAmplitudes.mul`). Each component is a product of
+per-period components, and the component of period `k` with faults `Φ_k` lies in
+`faultSpan(listOp …)`. Each generator of that span is `f(basis ω) ⊗ B`, whose system factor
+begins on the left with the period's layer operator `layerOp k`. In it, the Pauli label `ω_s` of
+slot `s` sits at the coupling point of `s`. Inserting `Z` at that coupling point (immediately
+after the period's factor) multiplies the label of `s` by `Z`, which keeps the generator in
+`faultSpan(Φ_k ∪ {s})` up to a phase. This is the property to be checked in Lean in Stage 2;
+it is stated here as an assumption on the form of the period components, which the Lean
+construction of `forcedAmplitudes_memory` must be shown to satisfy. For `a ⊆ Λ`, let `K^{(a)}_{Φ,rs}` be
 the same with `Z` inserted at the coupling points of `a`. Then
 
     ρ_out^{1,ξ} = ∑_{S ⊆ 𝓔} ∑_{Φ,Φ' ⊆ A_ξ} X(S,Φ,Φ'),
@@ -239,26 +260,27 @@ operator. No complete positivity of the multiplier is used, only that it is real
 This is what fails for the pure phase (`noncommuting_bath.md` §2a). ∎
 
 ### Lemma 6 (covering). For `Q₁ ⊆ Λ`,
-`τ(Q₁) := ∑_{S ⊆ touch(Q₁), loc S ⊇ Q₁} ∏_{e ∈ S} w_e ≤ (2 q_v e^{q_v²})^{|Q₁|}`.
+`τ(Q₁) := ∑_{S ⊆ touch(Q₁), loc S ⊇ Q₁} ∏_{e ∈ S} w_e ≤ ∏_{e ∈ touch(Q₁)} (1 + w_e) · q_v^{|Q₁|}
+≤ (q_v e^{q_v²})^{|Q₁|}` (`CoverWeights.sum_cover_le`, in Lean).
 
-*Proof.* Every covering `S` contains a minimal covering `S₀`. In a minimal covering every edge has
-a **private** endpoint in `Q₁`, one covered by no other edge of `S₀`. (Otherwise removing the edge
-leaves a covering.) Choose one private endpoint per edge. This gives a set `R ⊆ Q₁` with
-`|R| = |S₀| ≥ |Q₁|/2`, since every edge covers at most 2 points, and for each `x ∈ R` an edge
-`e_x ∋ x`. The map `S₀ ↦ (R, (e_x))` is injective. Therefore
+*Proof.* By induction on `|Q₁|`, for any edge set `T` in place of `touch(Q₁)`. For `Q₁ = ∅` the
+sum is `∏_T (1 + w)`. Otherwise pick `a ∈ Q₁`. A covering set `S` contains an edge `e ∋ a`, and
+`S ∖ {e} ⊆ T ∖ {e}` covers `Q₁ ∖ ends(e)`, which has at least `|Q₁| − 2` points. So
 
-    τ(Q₁) ≤ ∑_{S₀} ∏_{e∈S₀} w_e · ∏_{e ∈ touch(Q₁)} (1 + w_e)
-          ≤ ∑_{R ⊆ Q₁, |R| ≥ |Q₁|/2} ∏_{x∈R} (∑_m w_{xm}) · exp(∑_{x∈Q₁} ∑_m w_{xm})
-          ≤ 2^{|Q₁|} q_v^{2⌈|Q₁|/2⌉} e^{q_v² |Q₁|} ≤ (2 q_v e^{q_v²})^{|Q₁|},
+    τ_T(Q₁) ≤ ∑_{e ∋ a} w_e τ_{T∖e}(Q₁ ∖ ends e) ≤ (∑_{e∋a} w_e) ∏_T (1 + w) q_v^{|Q₁|−2}
+            ≤ ∏_T (1 + w) q_v^{|Q₁|},
 
-using (Q) and `q_v ≤ 1`. ∎
+using `∑_{e ∋ a} w_e ≤ q_v²` and `q_v ≤ 1`. For `|Q₁| = 1` the exponent `|Q₁| − 2` is read as `0`
+and `q_v² ≤ q_v`. Finally `∏_{touch(Q₁)} (1 + w) ≤ exp(∑_{x∈Q₁} ∑_m w_{xm}) ≤ e^{q_v² |Q₁|}`. This
+replaces the private-endpoint argument of the first version and gives the better rate `q_v`
+instead of `2 q_v` per location. ∎
 
 ### Lemma 7 (the ⊇Q bound of the two-sided family). Index the terms of Lemma 4 by
 `Ψ = (loc S ∪ Φ ∪ Φ') ∩ A_ξ`: `X_Ψ = ∑_{(S,Φ,Φ') ↦ Ψ} X(S,Φ,Φ')`. Then for every `Q ⊆ A_ξ` and every
 `‖P‖ ≤ 1`,
 
     | tr( (P ⊗ 1) ∑_{Ψ ⊇ Q} X_Ψ ) |  ≤  P_eff^{|Q|},    P_eff = (1 + r)(1 + q)² − 1,
-    r = 2 q_v e^{q_v²}.
+    r = q_v e^{q_v²}.
 
 *Proof.* `1[x ∈ U₁ ∪ U₂ ∪ U₃] = ∑_{∅ ≠ J ⊆ {1,2,3}} (−1)^{|J|−1} 1[x ∈ ∩_{j∈J} U_j]`. Take the
 product over `x ∈ Q` and expand. Then `∑_{Ψ ⊇ Q}` is a signed sum over maps `σ : Q → {J ≠ ∅}` of
@@ -293,18 +315,25 @@ expanded exactly as in `traceDistance_forced_le`, by `Expands` and `restores_of_
 **Conclusion.** The rest is `field_kick_memory_scaled` unchanged (forced slots inside declared
 boxes, probability of high causes, average over `ξ`), with `P_eff` as the rate. ∎
 
+**Remark 2 (thermal excess with a remainder).** If `C = C_s + R`, where `C_s` has the scale form of
+(T) and `R ⪰ 0` is real with `sup_l ∑_m 192 |R_{lm}| ≤ q_r²`, move `R` into the quantum part. The
+factor `exp(−½ ∑ R_{lm} Δ_l Δ_m)` equals the vacuum factor `exp(−¼ ∑ Re G'_{lm} Δ_l Δ_m)` of the
+Gram matrix `G' = 2R`. So the vectors `f_l ⊕ r_l` in `H ⊕ ℝ^Λ`, with `r r^T = 2R`, have the vacuum
+Gram matrix `G + 2R` and the same phases. Lemmas 3–7 then apply with `q_v²` replaced by
+`q_v² + q_r²`, and the realization of `CoherentRealization` applies to these vectors.
+
 ## 4. What a referee should check
 
 1. Lemma 1 with Remark 1: the split of `Im⟨∑G,∑F⟩` into different-period pairs (Feynman–Vernon)
    and same-period pairs, and the absorption of the latter into Lemma 3.
 2. Lemma 5: that the per-period product structure of `forcedAmplitudes_memory` allows the
    dressing, i.e. the ⊇Q partial sums factor over periods.
-3. Lemma 6: the injectivity of `S₀ ↦ (R, (e_x))`, and the count `|R| ≥ |Q₁|/2`.
+3. Lemma 6 is now proved in Lean (`CoverWeights.sum_cover_le`).
 4. Lemma 8: that inserting `Z` at a coupling point stays in `faultSpan`. This needs the coupling
    point to be where `noisyMemory` puts the label of `l`.
 
 Not covered: baths violating (Q); thermal excess not of the scale form; noise in period 6;
-coupling other than pure dephasing; non-Gaussian baths. The constant 32 is generous: the proof
+coupling other than pure dephasing; non-Gaussian baths. The constant 96 is generous: Parseval
 gives 13, the numerics 2.3.
 
 ## 5. Lean plan

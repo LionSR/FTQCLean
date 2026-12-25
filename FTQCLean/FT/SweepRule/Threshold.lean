@@ -33,8 +33,8 @@ here follows the version of Toom's argument by P. Gács, arXiv:2105.05968.
 
 * Only the `Z` errors, whose syndrome consists of loops. The syndrome of the `X` errors of this code
   is point-like and has no sweep rule.
-* The periodic cubic lattice with a fixed sweep direction, not the rhombic dodecahedral lattice, the
-  boundaries and the changing directions of arXiv:2004.07247.
+* The periodic cubic lattice with a fixed sweep direction, not the rhombic dodecahedral lattice and
+  the boundaries of arXiv:2004.07247. Changing directions are in `FTQCLean.FT.SweepRule.Schedule`.
 * Errors of qubits and of measurements, not of the gates of the syndrome extraction.
 * The constant is extremely small, about `10^(-8110)`. It shows only that a threshold exists.
 -/
@@ -97,11 +97,15 @@ variable {N M : ℕ → Cell L → F2}
 
 /-- Without a crowded walk there is a walk that is short. -/
 theorem exists_short_walk (hφ : ∀ t, IsSweep ω (φ t)) {m : ℕ} (hm : 0 < m) (hL : 2 * m ≤ L)
-    (hB : ¬ Crowded (noiseSet (fun _ => ω) N M) m) {t : ℕ} {x y : Fin 3 → ℤ}
+    (hB : ¬ Crowded (noiseSet (fun _ => ω) N M) 50 m) {t : ℕ} {x y : Fin 3 → ℤ}
     (hx : x ∈ active (fun _ => ω) φ N M t)
     (h : Relation.ReflTransGen (Next (active (fun _ => ω) φ N M t)) x y) (i : Fin 3) :
     8 * |x i - y i| < m ∧ ∃ s, (noiseSet (fun _ => ω) N M s).Nonempty ∧ t < s + m := by
-  obtain ⟨a, w, F, ⟨p, hp, hpt⟩, hF, ⟨q, hq⟩, hc⟩ := exists_walk_of_path hφ hx h i
+  obtain ⟨a, w, F, ⟨p, hp, hpt⟩, hF, ⟨q, hq⟩, hc⟩ := exists_walk_of_path (ω := fun _ => ω)
+    (lam := 1) (α := 50) (β := 8) hφ (by norm_num) (by norm_num)
+    (System.reg_cluster (Y := sweepSystem N M hφ) (G := nearGraph) (ℓ := height ω) (φ := 2)
+      (fun s => explains hφ s) (by norm_num) (by simp) (by norm_num) t) hx h i
+  rw [one_mul] at hc
   have hF1 : 1 ≤ #F := card_pos.2 ⟨q, hq⟩
   have h0 := abs_nonneg (x i - y i)
   have hw : w.length + 50 ≤ 50 * #F := by
@@ -115,42 +119,48 @@ theorem exists_short_walk (hφ : ∀ t, IsSweep ω (φ t)) {m : ℕ} (hm : 0 < m
   have := time_le_add_length w hp (hF q hq).1
   omega
 
+section
+
+variable {ω : ℕ → Fin 3 → Bool}
+
 /-- The corners of a changed face are active. -/
-theorem corners_mem (hφ : ∀ t, IsSweep ω (φ t)) (t : ℕ) (v : Vertex L) (k : Fin 3)
-    (h : N t (faceAt ω v k) + φ t (syndrome (errors (fun _ => ω) φ N M t + N t) + M t) v k ≠ 0) :
-    v ∈ occSet (fun _ => ω) φ N M t ∪ occSet (fun _ => ω) φ N M (t + 1) ∧ ∀ j ≠ k,
-      v + st ω j ∈ occSet (fun _ => ω) φ N M t ∪ occSet (fun _ => ω) φ N M (t + 1) := by
-  by_cases hT : Touched ω (N t) (M t) v
+theorem corners_mem (hφ : ∀ t, IsSweep (ω t) (φ t)) (t : ℕ) (v : Vertex L) (k : Fin 3)
+    (h : N t (faceAt (ω t) v k) + φ t (syndrome (errors ω φ N M t + N t) + M t) v k ≠ 0) :
+    v ∈ occSet ω φ N M t ∪ occSet ω φ N M (t + 1) ∧ ∀ j ≠ k,
+      v + st (ω t) j ∈ occSet ω φ N M t ∪ occSet ω φ N M (t + 1) := by
+  by_cases hT : Touched (ω t) (N t) (M t) v
   · refine ⟨.inr (.inr ⟨∅, by simp, by simpa [shift] using hT⟩), fun j _ =>
       .inr (.inr ⟨{j}, by simp, by simpa [shift] using hT⟩)⟩
-  · have hN : N t (faceAt ω v k) = 0 := by
+  · have hN : N t (faceAt (ω t) v k) = 0 := by
       by_contra h0
       exact hT (.inr ⟨∅, k, by simp, by simpa using h0⟩)
     rw [hN, zero_add, flip_eq_one (hφ t) hT] at h
     split_ifs at h with hc
     · have m1 := marked_of_fwd (hc.2.2.1 ▸ one_ne_zero :
-        syndrome (errors (fun _ => ω) φ N M t) (fwd ω v (k + 1)) ≠ 0)
+        syndrome (errors ω φ N M t) (fwd (ω t) v (k + 1)) ≠ 0)
       have m2 := marked_of_fwd (hc.2.2.2 ▸ one_ne_zero :
-        syndrome (errors (fun _ => ω) φ N M t) (fwd ω v (k + 2)) ≠ 0)
+        syndrome (errors ω φ N M t) (fwd (ω t) v (k + 2)) ≠ 0)
       refine ⟨.inl (.inl m1.1), fun j hj => ?_⟩
       have : j = k + 1 ∨ j = k + 2 := by clear * - hj; revert j k; decide
       rcases this with rfl | rfl
       exacts [.inl (.inl m1.2), .inl (.inl m2.2)]
     · exact absurd rfl h
 
-theorem endsIn_occSet (t : ℕ) : EndsIn (syndrome (errors (fun _ => ω) φ N M t))
-    (occSet (fun _ => ω) φ N M t) := fun c hc =>
+theorem endsIn_occSet (t : ℕ) : EndsIn (syndrome (errors ω φ N M t))
+    (occSet ω φ N M t) := fun c hc =>
   ⟨.inl ⟨c.2, .inl hc⟩, .inl ⟨c.2, .inr (by rwa [add_sub_cancel_right])⟩⟩
 
 variable [NeZero L]
 
-/-- **Without a crowded walk the memory works.** There are no faults after `T` rounds, and `R` more
-rounds. -/
-theorem isBoundary_errors (hφ : ∀ t, IsSweep ω (φ t)) {m T R : ℕ} (hm : 0 < m) (hL : 4 * m ≤ L)
+/-- **If all components are small and young, the memory works.** There are no faults after `T`
+rounds, and `R` more rounds. -/
+theorem isBoundary_errors (hφ : ∀ t, IsSweep (ω t) (φ t)) {m T R : ℕ} (hL : 4 * m ≤ L)
     (hL' : 7 < L) (hR : m ≤ R) (hT : ∀ t ≥ T, N t = 0 ∧ M t = 0)
-    (hB : ¬ Crowded (noiseSet (fun _ => ω) N M) m) :
-    IsBoundary (errors (fun _ => ω) φ N M (T + R)) := by
-  have hnoise : ∀ s, (noiseSet (fun _ => ω) N M s).Nonempty → s ≤ T := by
+    (hB : ∀ (t : ℕ) (x y : Fin 3 → ℤ), x ∈ active ω φ N M t →
+      Relation.ReflTransGen (Next (active ω φ N M t)) x y → ∀ i,
+        8 * |x i - y i| < m ∧ ∃ s, (noiseSet ω N M s).Nonempty ∧ t < s + m) :
+    IsBoundary (errors ω φ N M (T + R)) := by
+  have hnoise : ∀ s, (noiseSet ω N M s).Nonempty → s ≤ T := by
     rintro s ⟨w, hw⟩
     by_contra! h
     obtain ⟨s, rfl⟩ : ∃ s', s = s' + 1 := ⟨s - 1, by omega⟩
@@ -159,30 +169,30 @@ theorem isBoundary_errors (hφ : ∀ t, IsSweep ω (φ t)) {m T R : ℕ} (hm : 0
       simp at h1
     · rw [(hT s (by omega)).1] at h1
       simp at h1
-  have hspread : ∀ t, Spread (occSet (fun _ => ω) φ N M t ∪ occSet (fun _ => ω) φ N M (t + 1))
+  have hspread : ∀ t, Spread (occSet ω φ N M t ∪ occSet ω φ N M (t + 1))
       (m / 8) := by
     intro t x y hx hxy
     obtain ⟨x', rfl⟩ := exists_lift x
     obtain ⟨y', rfl, hp⟩ := exists_lift_path hxy rfl
     refine ⟨y' - x', fun i => ?_, by funext i; simp [proj]⟩
-    have := (exists_short_walk hφ hm (by omega) hB hx hp i).1
+    have := (hB t x' y' hx hp i).1
     rw [abs_sub_comm] at this
     rw [Pi.sub_apply]
     omega
-  have hind : ∀ t, Trivial (occSet (fun _ => ω) φ N M t) (m / 8)
-      (errors (fun _ => ω) φ N M t) := by
+  have hind : ∀ t, Trivial (occSet ω φ N M t) (m / 8)
+      (errors ω φ N M t) := by
     intro t
     induction t with
     | zero => exact trivial_zero _ _
     | succ t ih =>
       let X : Cell L → F2 := fun c => N t c +
-        φ t (syndrome (errors (fun _ => ω) φ N M t + N t) + M t) (owner ω c) c.2
-      have hX : errors (fun _ => ω) φ N M (t + 1) = errors (fun _ => ω) φ N M t + X := by
+        φ t (syndrome (errors ω φ N M t + N t) + M t) (owner (ω t) c) c.2
+      have hX : errors ω φ N M (t + 1) = errors ω φ N M t + X := by
         funext c
         simp only [errors, X, Pi.add_apply, add_assoc]
       have hends := endsIn_occSet (ω := ω) (φ := φ) (N := N) (M := M) (t + 1)
       rw [hX] at hends ⊢
-      refine ih.step (by omega) ω (hspread t) Set.subset_union_left Set.subset_union_right
+      refine ih.step (by omega) (ω t) (hspread t) Set.subset_union_left Set.subset_union_right
         (endsIn_occSet t) hends fun v k hv => corners_mem hφ t v k ?_
       simp only [X, owner_faceAt] at hv
       exact hv
@@ -191,13 +201,17 @@ theorem isBoundary_errors (hφ : ∀ t, IsSweep ω (φ t)) {m T R : ℕ} (hm : 0
   funext c
   by_contra hc
   obtain ⟨x, hx⟩ := exists_lift c.1
-  have hx' : x ∈ active (fun _ => ω) φ N M (T + R) := by
-    change proj L x ∈ occSet (fun _ => ω) φ N M (T + R) ∪ occSet (fun _ => ω) φ N M (T + R + 1)
+  have hx' : x ∈ active ω φ N M (T + R) := by
+    change proj L x ∈ occSet ω φ N M (T + R) ∪ occSet ω φ N M (T + R + 1)
     rw [hx]
     exact .inl ((endsIn_occSet _) c hc).1
-  obtain ⟨-, s, hs, hts⟩ := exists_short_walk hφ hm (by omega) hB hx' .refl 0
+  obtain ⟨-, s, hs, hts⟩ := hB _ _ _ hx' .refl 0
   have := hnoise s hs
   omega
+
+end
+
+variable [NeZero L]
 
 /-! ### The threshold -/
 
@@ -213,12 +227,14 @@ theorem sweep_memory {T R m : ℕ} (hm : 0 < m) (hL : 4 * m ≤ L) (hL' : 7 < L)
     ∑ Φ with ¬ ∃ C, errors (fun _ => ω) φ (newErrors Φ) (measurementErrors Φ) (T + R) =
       cubeBoundary C, P Φ ≤
         T * L ^ 3 * (750 * (126 * p ^ (1 / 28 : ℝ)) ^ (1 / 100 : ℝ)) ^ m := by
-  refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hP.nonneg Φ)
-    (sum_crowded_le hP hp hq ω m)
+  have h := sum_crowded_le hP hp hq (fun _ => ω) (A := 50) (by norm_num) m
+  rw [show (2 * ((50 : ℕ) : ℝ)) = 100 by norm_num] at h
+  refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hP.nonneg Φ) h
   refine mem_filter.2 ⟨mem_univ _, ?_⟩
   by_contra hB
-  refine (mem_filter.1 hΦ).2 (isBoundary_iff.1
-    (isBoundary_errors hφ hm hL hL' hR (fun t ht => ⟨?_, ?_⟩) hB))
+  refine (mem_filter.1 hΦ).2 (isBoundary_iff.1 (isBoundary_errors (ω := fun _ => ω) hφ hL hL' hR
+    (fun t ht => ⟨?_, ?_⟩) fun t x y hx hxy i =>
+      exists_short_walk hφ hm (by omega) hB hx hxy i))
   · funext c
     exact ite_eq_right fun ⟨h, _⟩ => absurd h (not_lt.2 ht)
   · funext c
@@ -229,9 +245,9 @@ noncomputable def sweepThreshold : ℝ := ((126 * 750 ^ 100 : ℝ) ^ 28)⁻¹
 
 omit [NeZero L] in
 /-- The arithmetic of the threshold. -/
-theorem rate_eq {a b p θ : ℝ} (hb : 1 ≤ b) (hab : b ^ (1 / 100 : ℝ) = a)
+theorem rate_eq {a b p θ k : ℝ} (hb : 1 ≤ b) (hab : b ^ (1 / k) = a)
     (hθ : θ = ((126 * b) ^ 28)⁻¹) (hp : 0 < p) (hpθ : p ≤ θ) : 126 * p ^ (1 / 28 : ℝ) ≤ 1 ∧
-      a * (126 * p ^ (1 / 28 : ℝ)) ^ (1 / 100 : ℝ) = (p / θ) ^ (1 / 2800 : ℝ) := by
+      a * (126 * p ^ (1 / 28 : ℝ)) ^ (1 / k) = (p / θ) ^ (1 / (28 * k)) := by
   have hb0 : 0 < b := by linarith
   set K := 126 * b with hK
   have hK0 : 0 < K := by positivity
@@ -248,14 +264,14 @@ theorem rate_eq {a b p θ : ℝ} (hb : 1 ≤ b) (hab : b ^ (1 / 100 : ℝ) = a)
     rw [mul_comm]
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
     exact le_mul_of_one_le_right (by norm_num) hb
-  · calc _ = b ^ (1 / 100 : ℝ) * (126 * p ^ (1 / 28 : ℝ)) ^ (1 / 100 : ℝ) := by rw [hab]
-      _ = (p ^ (1 / 28 : ℝ) * K) ^ (1 / 100 : ℝ) := by
+  · calc _ = b ^ (1 / k) * (126 * p ^ (1 / 28 : ℝ)) ^ (1 / k) := by rw [hab]
+      _ = (p ^ (1 / 28 : ℝ) * K) ^ (1 / k) := by
           rw [← Real.mul_rpow (by positivity) (by positivity), hK]
-          refine congrArg (· ^ (1 / 100 : ℝ)) ?_
+          refine congrArg (· ^ (1 / k)) ?_
           ring
       _ = _ := by
           rw [← hroot, ← Real.rpow_mul (by positivity), hθ, div_inv_eq_mul]
-          norm_num
+          rw [one_div_mul_one_div]
 
 open Classical in
 /-- **A threshold for the sweep rule with measurement errors**, for `L ≥ 8`. After `T` rounds with
@@ -271,9 +287,10 @@ theorem sweep_threshold {T : ℕ} (hL : 8 ≤ L) (hφ : ∀ t, IsSweep ω (φ t)
       cubeBoundary C, P Φ ≤
         T * L ^ 3 * (p / sweepThreshold) ^ (((L / 4 : ℕ) : ℝ) / 2800) := by
   obtain ⟨hq, h1⟩ := rate_eq (a := 750) (b := 750 ^ 100) (θ := sweepThreshold)
-    (one_le_pow₀ (by norm_num)) (by
+    (k := 100) (one_le_pow₀ (by norm_num)) (by
       rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
       norm_num) rfl hp hp0
+  rw [show (28 * 100 : ℝ) = 2800 by norm_num] at h1
   have h2 : 0 ≤ p / sweepThreshold := div_nonneg hp.le (hp.le.trans hp0)
   refine (sweep_memory (m := L / 4) (by omega) (by omega) (by omega) (by omega) hφ hP hp hq).trans
     (le_of_eq ?_)
