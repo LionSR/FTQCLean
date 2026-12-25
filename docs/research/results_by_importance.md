@@ -715,7 +715,9 @@ and none of this has been refereed.
    earlier `1/10484640`. The gain is from exact Möbius coefficients in the truncated Lemma 15.7
    (`DagExRec.Wiring.norm_sum_superset_bad_le_exactRate`, rate `C(A,t+1)(Kq)^{t+1}(1+Kq)^{2A}`,
    `K = 51/50`) in place of the bound `2^{|Υ|}`; no malignant-pair certificate is used. This improves
-   the library's own constant; no comparison with a printed constant is claimed.
+   the library's own constant. In the form `1/q_th = C(810,2)·c` it has `c ≈ 1.05`, matching the
+   refined form of AGP's Lemma 10 (eq. (79)) up to `K² ≈ 1.04`; it is not a better constant than that
+   (AGP compute no number for local noise).
 
 17h. **Every decoder of the 2D toric code fails with probability at least 1/4 at phase-flip rate
    `p ∈ [1/4, 3/4]`, at every size `L ≥ 2`.** `Toric.one_fourth_le_one_sub_succProb`
