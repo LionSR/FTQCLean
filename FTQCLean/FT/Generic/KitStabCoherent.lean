@@ -16,10 +16,12 @@ goes to the correct one with the number of levels.
 
 This file proves this for the simulation of a circuit over a finite gate set by the concatenation of
 a stabilizer code, with the preparation of the input, the distillation of the magic states and the
-measurements by the noisy gadgets, starting in any pure state of the physical qubits. The threshold
-for the amplitude `q` is `StabKit.towThreshold S t`, the same as for Hamiltonian noise. An
-over-rotation by the angle `δ` about a Hamiltonian of norm `1` has the amplitude `δ`; an operation
-within `δ` of the ideal one in diamond norm has the amplitude `2 √δ`.
+measurements by the noisy gadgets, starting in any pure state of the physical qubits. The program of
+the word has a wait location on every idle qubit after each of its locations (`StabKit.magicSpec`,
+Definition 10.1), and every location of the simulation, the waits included, has a channel of its
+own. The threshold for the amplitude `q` is `StabKit.towThreshold S t`, the same as for Hamiltonian
+noise. An over-rotation by the angle `δ` about a Hamiltonian of norm `1` has the amplitude `δ`; an
+operation within `δ` of the ideal one in diamond norm has the amplitude `2 √δ`.
 
 The classical computer is without error, as in the source.
 

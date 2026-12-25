@@ -38,9 +38,14 @@ with itself with all its logical qubits at every level.
 * `StabKit.exists_level_statDist_tower_qubits`: the same for a circuit of Clifford gates on qubits.
 
 **Scope restriction (idle qubits of the program):** the gadgets have a wait location on every idle
-physical qubit, but the program of a word lists one location after another and has no wait locations
-between them. `StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps
-with a wait location on every idle qubit, for block-local noise.
+physical qubit, but the program of a word `StabKit.wordSpec` lists one location after another and
+has no wait locations between them. This restricts `StabKit.exists_sharedTol_wordSpec`,
+`StabKit.threshold_regs_stabCode_cliffordT`, `StabKit.threshold_regs_stabCode_gateSet`,
+`StabKit.threshold_tower_regs_cliffordT` and `StabKit.threshold_tower_regs_gateSet`. The readout
+`Kit.KSpec.withRd`, the circuit `StabKit.towSpec`, `StabKit.exists_level_mul_le` and the theorems
+for a given circuit or given distillation programs carry no such restriction.
+`StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps with a wait
+location on every idle qubit, for block-local noise.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Theorems 10.4, 13.3, 14.7 and 15.1, eq. (14.61), Sections 13.3–13.5 and 14.3.

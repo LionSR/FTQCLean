@@ -17,8 +17,12 @@ exchanged by transversal swaps, one location per ancilla qubit, and the spare is
 unitary `V` with `V|Φ̄⟩ = (I ⊗ Ū)|Φ̄⟩`, so that the spare is left in the same state for both
 values of `a` and carries no information on the cat value. The spare is then read out.
 
-**Scope restriction (reset as one location):** the reset of the spare pair is one location
-acting on the whole spare pair; a fault there never reaches the pair teleported through.
+**Scope restriction (reset as one location):** in the locations `selLoc` and their product
+`selML`, with `mem_selLoc_iff`, `selGate_mem_selLoc`, `selML_apply`, `selLin_selGate` and
+`selLin_mem_nearSpace`, the reset of the spare pair is one location acting on the whole spare
+pair. The other declarations of this file carry no such restriction; the selection of
+`FTQCLean.FT.Magic133Det.TieSelect` has one-qubit locations on the spare pair, and Theorem 13.3
+(`StabProtocol.Multi.Magic133.Det.exists_protocol_only_gate`) is proved with that selection.
 
 Unit `g13.td_select`.
 -/

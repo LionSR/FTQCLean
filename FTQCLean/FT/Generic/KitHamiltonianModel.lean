@@ -42,9 +42,16 @@ bounded family of fault-path operators with the rate `m η`.
 * `HamNoise.isLocal_kitData`: the operators at the locations of one time step commute.
 * `Kit.ACircuit.HamModel.norm_evolution`: the evolution preserves the norm.
 
-**Scope restriction (schedule and idle systems):** as for `QHam.HamModel`, the terms are continuous
-during each time step, and the coupling acts on a system only during the time steps in which a
-location acts on it; a waiting system is coupled to the bath by a wait location of the circuit.
+**Scope restriction (continuous terms):** the terms of a model `Kit.ACircuit.HamModel` are
+continuous during each time step; Definition 15.2 asks no regularity of their time dependence, and
+the faithful hypothesis is integrability in time (`HamNoise.HamModel.IsRegular`). The restriction
+concerns `Kit.ACircuit.HamModel` and the theorems stated for it, not the data `HamNoise.kitData`,
+the operators at the locations or the models with integrable terms on these data, as in
+`StabKit.PrepClose`.
+
+The coupling acts on a system only during the time steps in which a location acts on it, as in the
+proof of Lemma 15.6 (pp. 309-310); a waiting system is coupled to the bath through a wait location
+(Definition 10.1, item 3).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Definition 15.2 (p. 308).

@@ -12,7 +12,8 @@ import FTQCLean.FT.Threshold.PostSelectExRec
 
 This file proves the level reduction of the `CNOT` exRec of Aliferis, Gottesman and Preskill
 (AGP, arXiv:quant-ph/0504218, §8) with its `8` verified ancillas post-selected, in the Pauli-frame
-model, under adversarial local stochastic noise, and the corrected threshold bound that follows.
+model, under adversarial local stochastic noise, and the rate it gives with three attempts per
+ancilla.
 
 1. **The exRec** (`AGP.exRecPS`): the `575` locations of `AGP.exRec`, the slots of the ancillas
    (`AGP.slotOf`), acceptance of each ancilla by its verifier in its picture, and the logical error
@@ -26,11 +27,9 @@ model, under adversarial local stochastic noise, and the corrected threshold bou
    at most `q < 1 / 50` on the exRec with `N` attempts per ancilla is simulated by noise of rate
    at most `bound q + 8 (50 q)^N` on one `CNOT` location, where `AGP.bound q =
    (35235 q² + C(575, 3) q³) / (1 - 50 q)⁸` is AGP's bound with the Bayes factor of §8.3.
-4. **The corrected threshold.** For `N ≥ 3` the rate is at most `36600 q²` when
-   `q ≤ 1 / 36600` (`AGP.levelReduces_three`), so one level lowers every rate below
-   `1 / 36600 ≈ 2.7322 × 10⁻⁵` (`AGP.exists_levelReduces_lt`), above AGP's `2.73 × 10⁻⁵`. A family
-   of protocols whose levels reduce the rate by `bound q + 8 (50 q)^N` with `N ≥ 3` has
-   threshold at least `1 / 36600` (`AGP.threshold_ge_attempts`, `AGP.threshold_gt_attempts`).
+4. **Three attempts.** For `N ≥ 3` the rate is at most `36600 q²` when `q ≤ 1 / 36600`
+   (`AGP.levelReduces_three`), so one level lowers every rate below `1 / 36600 ≈ 2.7322 × 10⁻⁵`
+   (`AGP.exists_levelReduces_lt`), above AGP's `2.73 × 10⁻⁵`.
 
 ## The Bayes factor and the term `8 (50 q)^N`
 
@@ -45,24 +44,20 @@ fixed point of `bound q + 8 (50 q)^N` is about `1.784 × 10⁻⁵` for `N = 2`,
 holds with three attempts per ancilla, and not with two.
 
 **Scope restriction (one exRec):** the level reduction is proved for one `CNOT` exRec and the one
-location it simulates, not for a tower of concatenated circuits. `AGP.threshold_ge_attempts` and
-`AGP.threshold_gt_attempts` keep the level reductions of the tower as a hypothesis, in the form
-that `AGP.levelReduces_attempts` proves for one exRec. A tower would need every exRec type of the
-AGP protocol at every level and the overlapping exRecs of Procedure 14.1 with post-selection.
+location it simulates, not for a tower of concatenated circuits. The tower, with every exRec type
+of the AGP protocol at every level, is `AGP.Compile.towerSel`, and `AGP.Compile.threshold_ge`
+bounds its threshold.
 
 ## Main statements
 
 * `AGP.exists_witness`, `AGP.sum_witnesses`: the witness family and its enumerator.
 * `AGP.levelReduces_attempts`, `AGP.levelReduces_three`, `AGP.exists_levelReduces_lt`.
-* `AGP.threshold_ge_attempts`, `AGP.threshold_gt_attempts`.
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, *Quantum accuracy threshold for concatenated
 distance-3 codes*, arXiv:quant-ph/0504218, §5 (Theorem 2), §8.3 and Theorem 3; D. Gottesman,
 *Surviving as a Quantum Computer in a Classical World* (draft of 31 March 2026), Section 14.5.2
-(eq. (14.33)), Lemma 14.5, Theorem 14.6, Definition 14.10, §14.7.4.
+(eq. (14.33)), Lemma 14.5, Theorem 14.6, §14.7.4.
 -/
-
-universe u v w x
 
 namespace AGP
 
@@ -268,39 +263,5 @@ theorem exists_levelReduces_lt (I : Type*) [Fintype I] {N : ℕ} [NeZero N] (hN 
     (hq0 : 0 < q) (hq : q < 1 / 36600) :
     ∃ q' < q, LevelReduces I (exRecPS.toNoisy N) (PostSelect.ExRec.logical exRecPS.ideal) q q' :=
   ⟨36600 * q ^ 2, by nlinarith, levelReduces_three I hN hq0.le hq.le⟩
-
-/-! ### The threshold with the corrected bound -/
-
-/-- **`p_T ≥ 1 / 36600` for levels with three attempts per ancilla** (Definition 14.10; AGP
-Theorem 3 with the term `8 (50 q)^N` for all attempts rejected): a family of protocols each of
-whose levels reduces the rate `q` to `bound q + 8 (50 q)^N` with `N ≥ 3`, the rate that
-`AGP.levelReduces_attempts` proves for one exRec, and multiplies the number of locations by a
-bounded factor, has threshold at least `1 / 36600`.
-
-**Scope restriction (one exRec):** the level reductions of the tower are a hypothesis; see the
-module docstring. -/
-theorem threshold_ge_attempts (F : ProtocolFamily.{u, v, w, x}) {N : ℕ} (hN : 3 ≤ N)
-    (hred : ∀ (I : Type) [Fintype I] (C : F.Circ) k q, 0 ≤ q → q < 1 / 36600 →
-      LevelReduces I (F.tower C (k + 1)) (F.tower C k) q (bound q + 8 * (50 * q) ^ N))
-    {B : ℕ} (hB1 : 1 ≤ B)
-    (hB : ∀ C k, Fintype.card (F.Loc C (k + 1)) ≤ B * Fintype.card (F.Loc C k)) :
-    1 / 36600 ≤ F.threshold := by
-  have h := F.min_one_inv_le_threshold (c := 36600) (by norm_num)
-    (fun I _ C k q hq hq' => (hred I C k q hq hq').mono_right (bound_add_le hN hq hq'.le))
-    hB1 hB
-  rwa [min_eq_right (by norm_num)] at h
-
-/-- **`p_T > 2.73 × 10⁻⁵` for levels with three attempts per ancilla** (AGP §8.3, Theorem 3;
-Gottesman §14.7.4 and Table 14.1), with the term `8 (50 q)^N` for all attempts rejected.
-
-**Scope restriction (one exRec):** the level reductions of the tower are a hypothesis; see the
-module docstring. -/
-theorem threshold_gt_attempts (F : ProtocolFamily.{u, v, w, x}) {N : ℕ} (hN : 3 ≤ N)
-    (hred : ∀ (I : Type) [Fintype I] (C : F.Circ) k q, 0 ≤ q → q < 1 / 36600 →
-      LevelReduces I (F.tower C (k + 1)) (F.tower C k) q (bound q + 8 * (50 * q) ^ N))
-    {B : ℕ} (hB1 : 1 ≤ B)
-    (hB : ∀ C k, Fintype.card (F.Loc C (k + 1)) ≤ B * Fintype.card (F.Loc C k)) :
-    273 / 10000000 < F.threshold :=
-  lt_of_lt_of_le (by norm_num) (threshold_ge_attempts F hN hred hB1 hB)
 
 end AGP

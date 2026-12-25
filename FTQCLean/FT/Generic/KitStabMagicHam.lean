@@ -9,13 +9,15 @@ import FTQCLean.FT.Generic.Lemma157FragileTower
 import FTQCLean.FT.Generic.Lemma157Inputs
 import FTQCLean.FT.Generic.Lemma157RegisterShare
 import FTQCLean.FT.RoutedCP.Rates
-import FTQCLean.FT.Universal.InputWord
+import FTQCLean.FT.Universal.WaitedProgram
 
 /-!
 # Theorem 15.5 for universal circuits on a stabilizer code with the magic state at every level
 
 Gottesman, Theorem 15.5 with Sections 13.3-13.5 and 15.8.3. A Clifford + `T` word is run as a
-program with magic state distillation on qubits (`MemTower.FProg.uProgIn`). The qubits are placed at
+program with magic state distillation on qubits, with a wait location on every idle qubit
+(`MemTower.FProg.uProgW`, Definition 10.1): after every location of the body of the program, a wait
+on every other qubit. The qubits are placed at
 places of registers of `k ^ (L + 1)` qubits (`StabKit.towPlace`), several of them in one register,
 the raw magic states in registers of their own with at most `a` of them in each, and the circuit on
 registers is simulated by the concatenation `StabKit.towK` of a stabilizer code with `k` logical
@@ -30,7 +32,7 @@ qubits, in which the magic states are encoded level by level. Under Hamiltonian 
   the register (`Kit.KSpec.Apart.eq_zero_of_place`);
 * the fault paths for which every factory of magic states succeeds after this enlargement have a
   small complement (`StabKit.ampLE_towPlace`), and on the input that the word maps to `|o⟩` they
-  give the outcome `o` (`MemTower.FProg.runsIn_uProgIn`);
+  give the outcome `o` (`MemTower.FProg.runsIn_uProgW`);
 * the input `|0…0⟩` is a superposition of these inputs, with the amplitudes of the state of the
   word, and the noise does not depend on the input (`QHam.statDist_le_of_inputs_of_dec`).
 
@@ -49,15 +51,15 @@ qubits, in which the magic states are encoded level by level. Under Hamiltonian 
 the magic states are prepared by gadgets with noise. The circuit ends with the measurement of every
 qubit of the register, by gadgets with noise. In `StabKit.threshold_hamiltonian_prep_cliffordT` of
 `FTQCLean.FT.Generic.KitStabPrepHam` the input is prepared by gadgets with noise too, from an
-arbitrary state of the physical qubits.
+arbitrary state of the physical qubits. The restriction concerns
+`StabKit.statDist_tower_magic_le_of_hamModel`, `StabKit.exists_level_hamiltonian_tower_of_apart` and
+the four theorems `StabKit.threshold_hamiltonian_tower_*`. The program `StabKit.magicSpec`, its good
+fault paths `StabKit.magicGood` and the other lemmas of this file carry none; the theorems with a
+prepared input (`FTQCLean.FT.Generic.KitStabPrepHam`, `FTQCLean.FT.Generic.KitStabCoherent`) use
+them.
 
 The classical control is without noise and the records are kept, which is part of Definition 15.2
 and of Definition 10.1. The threshold is not optimized.
-
-**Scope restriction (idle qubits of the program):** the gadgets have a wait location on every idle
-physical qubit, but the program of a word lists one location after another and has no wait locations
-between them. `StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps
-with a wait location on every idle qubit, for block-local noise.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.1, Sections 13.3-13.5, 14.3, 15.1.1, 15.8.3, Definition 15.2,
@@ -176,12 +178,66 @@ section Word
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
 /-- **The program of a Clifford + `T` word with `r` rounds of distillation on the input `|0…0⟩` of
-its register**, as a circuit over the alphabet of the concatenation: the outcomes of the final
-measurements are kept in the classical memory. -/
+its register, with a wait location on every idle qubit** (Gottesman, Definition 10.1), as a circuit
+over the alphabet of the concatenation: after every location of the body of the program a wait on
+every other qubit (`MemTower.FProg.uProgW`). The outcomes of the final measurements are kept in the
+classical memory. -/
 noncomputable def magicSpec (gl : List (RGate κ)) (r : ℕ) :
     KSpec (alph True fun _ => ()) (κ → F2) :=
-  (ofQSpec (uProgIn gl r ket0 ket0_norm)).withRd (fun _ => ()) fun m _ =>
-    (uProgIn gl r ket0 ket0_norm).read m 0
+  (ofQSpec (uProgW gl r ket0 ket0_norm)).withRd (fun _ => ()) fun m _ =>
+    (uProgW gl r ket0 ket0_norm).read m 0
+
+/-- The positions of the program with waits that are locations of the program. -/
+noncomputable def magicSel (gl : List (RGate κ)) (r : ℕ) (j : Fin ((magicSpec gl r).n + 2)) :
+    Bool :=
+  waitSel (wordCirc gl r) (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r)) j
+
+/-- **The locations of the program of the word among those of the program with waits.** -/
+noncomputable def magicPos (gl : List (RGate κ)) (r : ℕ) :
+    Fin ((progKs (wordCirc gl r) (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length + 2) ↪
+      Fin ((magicSpec gl r).n + 2) :=
+  ⟨QSpec.selPos (magicSel gl r)
+      (length_filter_waitSel (wordCirc gl r) (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))),
+    QSpec.selPos_injective _ _⟩
+
+/-- The locations of the program are selected. -/
+theorem magicSel_magicPos (gl : List (RGate κ)) (r : ℕ) (i) :
+    magicSel gl r (magicPos gl r i) = true :=
+  QSpec.selPos_spec (magicSel gl r)
+    (length_filter_waitSel (wordCirc gl r) (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))) i
+
+/-- Every selected position is a location of the program. -/
+theorem exists_magicPos (gl : List (RGate κ)) (r : ℕ) {j : Fin ((magicSpec gl r).n + 2)}
+    (hj : magicSel gl r j = true) : ∃ i, magicPos gl r i = j :=
+  QSpec.exists_selPos (magicSel gl r)
+    (length_filter_waitSel (wordCirc gl r) (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))) hj
+
+/-- **The good fault paths of the program with waits**: no fault at a wait inserted in the program,
+and the faults at the locations of the program form a good fault path of the program (all at
+injections, and no malignant set of a factory). -/
+def magicGood (gl : List (RGate κ)) (r : ℕ) : Set (Finset (Fin ((magicSpec gl r).n + 2))) :=
+  {Φ | Disjoint Φ (univ.filter fun j => magicSel gl r j = false) ∧
+    (univ.filter fun i => magicPos gl r i ∈ Φ) ∈
+      goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r)}
+
+/-- The faults of a good fault path are at locations of the program. -/
+theorem magicSel_of_mem_magicGood (gl : List (RGate κ)) (r : ℕ)
+    {Φ : Finset (Fin ((magicSpec gl r).n + 2))} (hΦ : Φ ∈ magicGood gl r) {j} (hj : j ∈ Φ) :
+    magicSel gl r j = true := by
+  by_contra h
+  exact disjoint_left.1 hΦ.1 hj (mem_filter.2 ⟨mem_univ _, by simpa using h⟩)
+
+/-- The injections of the program with waits at the locations of the program. -/
+theorem isInj_sh_magicPos (gl : List (RGate κ)) (r : ℕ) (i) :
+    isInj ((magicSpec gl r).circ.prog.sh (magicPos gl r i)) = true ↔
+      (kindOfList (.inr none) (progKs (wordCirc gl r)
+        (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))) i).IsInj := by
+  have h1 := isInj_sh_ofQSpec (uProgW gl r ket0 ket0_norm) (magicPos gl r i)
+  have h2 := QSpec.kind_selPos _
+    (length_filter_waitSel (wordCirc gl r) (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r)))
+    (map_filter_kind_uProgW gl r ket0 ket0_norm) i
+  refine (Eq.congr_left h1).trans (decide_eq_true_iff.trans ?_)
+  exact (congrArg QK.IsInj h2).to_iff.trans (isInj_unK _ _)
 
 /-- The input of the program that the word maps to `|o⟩`. -/
 noncomputable def magicIn (gl : List (RGate κ)) (r : ℕ) (o : κ → F2) : (WQ gl r → F2) → ℂ :=
@@ -199,47 +255,74 @@ theorem magicSpec_input (gl : List (RGate κ)) (r : ℕ) :
 /-- **On the input that the word maps to `|o⟩` the good fault paths give the outcome `o`.** -/
 theorem magicSpec_good (gl : List (RGate κ)) (r : ℕ) (o : κ → F2)
     {Φ : Finset (Fin ((magicSpec gl r).n + 2))}
-    (hΦ : Φ ∈ goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r))
+    (hΦ : Φ ∈ magicGood gl r)
     {ξ : (magicSpec gl r).circ.Rec × ((magicSpec gl r).B → F2) → ℂ}
     (hξ : ξ ∈ ((magicSpec gl r).circ.withInput (magicIn gl r o) (magicIn_norm gl r o)).runSpan Φ)
     (p : (magicSpec gl r).circ.Rec × ((magicSpec gl r).B → F2))
     (hp : (magicSpec gl r).circ.readR p ≠ o) : ξ p = 0 := by
-  have h1 : ξ ∈ (ofQSpec (uProgIn gl r (wordIn gl o) (wordIn_norm gl o))).circ.runSpan Φ :=
-    (KSpec.runSpan_withRd (ofQSpec (uProgIn gl r (wordIn gl o) (wordIn_norm gl o))) (fun _ => ())
-      (fun m _ => (uProgIn gl r (wordIn gl o) (wordIn_norm gl o)).read m 0) Φ).le hξ
-  have h2 := slice_mem_of_runsIn (fun _ => injOK_true _) (runsIn_uProgIn gl r o hΦ) h1 p.1
+  have h1 : ξ ∈ (ofQSpec (uProgW gl r (wordIn gl o) (wordIn_norm gl o))).circ.runSpan Φ :=
+    (KSpec.runSpan_withRd (ofQSpec (uProgW gl r (wordIn gl o) (wordIn_norm gl o))) (fun _ => ())
+      (fun m _ => (uProgW gl r (wordIn gl o) (wordIn_norm gl o)).read m 0) Φ).le hξ
+  have h2 := slice_mem_of_runsIn (fun _ => injOK_true _)
+    (runsIn_uProgW gl r o (fun j hj => magicSel_of_mem_magicGood gl r hΦ hj) hΦ.2) h1 p.1
   exact congrFun (eq_zero_of_mem_outSub h2 hp) p.2
 
-/-- **The total amplitude of the bad fault paths of the program.** -/
+/-- **The total amplitude of the bad fault paths of the program**: with the rate `ω` at the
+injections and `q` at the other locations, the waits included, it is at most
+`(1 + q) ^ N (1 + malCost r ω) ^ K - 1`, `N` the number of locations and `K` the length of the
+word. -/
 theorem ampLE_magicSpec (gl : List (RGate κ)) (r : ℕ) {q ω : ℝ} (hq : 0 ≤ q) (hω : 0 ≤ ω) :
-    AmpLE.{w} (L := Fin ((magicSpec gl r).n + 2))
-      (goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r))
+    AmpLE.{w} (L := Fin ((magicSpec gl r).n + 2)) (magicGood gl r)
       (fun j => if isInj ((magicSpec gl r).circ.prog.sh j) = true then ω else q)
-      ((1 + q) ^ locU r gl.length (Fintype.card κ) * (1 + malCost r ω) ^ gl.length - 1) := by
+      ((1 + q) ^ ((magicSpec gl r).n + 2) * (1 + malCost r ω) ^ gl.length - 1) := by
+  set X : Finset (Fin ((magicSpec gl r).n + 2)) := univ.filter fun j => magicSel gl r j = false
+  have hsel : ∀ i, magicSel gl r (magicPos gl r i) = true := magicSel_magicPos gl r
+  have hXf : ∀ x ∈ X, ∀ l, magicPos gl r l ≠ x := fun x hx l e => by
+    have h := (mem_filter.1 hx).2
+    rw [← e, hsel] at h
+    simp at h
+  have hρ0 : ∀ j, 0 ≤ if isInj ((magicSpec gl r).circ.prog.sh j) = true then ω else q := fun j => by
+    split_ifs
+    · exact hω
+    · exact hq
+  have hA := (ampLE_goodPaths.{w} (ccirc gl.get) (cmag gl.get) r hq hω).extend (magicPos gl r) hXf
+    hρ0 fun l => if_congr (isInj_sh_magicPos gl r l) rfl rfl
+  have hXq : ∀ x ∈ X, (1 + if isInj ((magicSpec gl r).circ.prog.sh x) = true then ω else q) =
+      1 + q := fun x hx => by
+    obtain ⟨b, hb⟩ := kind_uProgW_of_waitSel gl r ket0 ket0_norm (mem_filter.1 hx).2
+    have h1 : isInj ((magicSpec gl r).circ.prog.sh x) = false :=
+      (isInj_sh_ofQSpec (uProgW gl r ket0 ket0_norm) x).trans
+        (decide_eq_false (by rw [hb]; exact id))
+    rw [h1]
+    rfl
+  have hcard : #X + ((progKs (wordCirc gl r)
+      (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length + 2) ≤
+        (magicSpec gl r).n + 2 := by
+    have hd : Disjoint X (univ.map (magicPos gl r)) := disjoint_left.2 fun x hx hm => by
+      obtain ⟨l, -, e⟩ := mem_map.1 hm
+      exact hXf x hx l e
+    have h1 := card_le_univ (X ∪ univ.map (magicPos gl r))
+    simp only [card_union_of_disjoint hd, card_map, card_univ, Fintype.card_fin] at h1
+    exact h1
   intro V _ _ W hW
   have h0 := malCost_nonneg r hω
-  refine (ampLE_goodPaths (ccirc gl.get) (cmag gl.get) r hq hω V W ?_).trans
-    (sub_le_sub_right (mul_le_mul (pow_le_pow_right₀ (by linarith) (length_uProg_le gl r))
-      (pow_le_pow_right₀ (by linarith) (card_TIdx_le gl.get)) (by positivity) (by positivity)) _)
-  refine (congrArg (IsLocallyBounded W ·) (funext fun j => if_congr ?_ rfl rfl)).mp hW
-  have h1 := isInj_sh_ofQSpec (uProgIn gl r ket0 ket0_norm) j
-  refine (Eq.congr_left h1).trans (decide_eq_true_iff.trans ?_)
-  exact isInj_unK _ _
+  refine (hA V W hW).trans ?_
+  rw [prod_congr rfl hXq, prod_const, add_sub_cancel, ← mul_assoc, ← pow_add]
+  refine sub_le_sub_right (mul_le_mul (pow_le_pow_right₀ (by linarith) (by omega))
+    (pow_le_pow_right₀ (by linarith) (card_TIdx_le gl.get)) (by positivity) (by positivity)) _
 
 /-- The faults of the good fault paths are at the preparations of the raw magic states. -/
-theorem isInj_of_mem_goodPaths (gl : List (RGate κ)) (r : ℕ)
-    {Φ : Finset (Fin ((magicSpec gl r).n + 2))}
-    (hΦ : Φ ∈ goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r)) {j} (hj : j ∈ Φ) :
+theorem isInj_of_mem_magicGood (gl : List (RGate κ)) (r : ℕ)
+    {Φ : Finset (Fin ((magicSpec gl r).n + 2))} (hΦ : Φ ∈ magicGood gl r) {j} (hj : j ∈ Φ) :
     isInj ((magicSpec gl r).circ.prog.sh j) = true := by
-  have h1 := isInj_sh_ofQSpec (uProgIn gl r ket0 ket0_norm) j
-  refine (Eq.congr_left h1).mpr (decide_eq_true_iff.mpr ?_)
-  exact (isInj_unK _ _).mpr (hΦ.1 j hj)
+  obtain ⟨i, rfl⟩ := exists_magicPos gl r (magicSel_of_mem_magicGood gl r hΦ hj)
+  exact (isInj_sh_magicPos gl r i).2 (hΦ.2.1 i (mem_filter.2 ⟨mem_univ _, hj⟩))
 
 /-- The number of qubits of the program, all of which are prepared at its beginning. -/
 theorem card_WQ_le (gl : List (RGate κ)) (r : ℕ) :
     Fintype.card (WQ gl r) ≤ (magicSpec gl r).n := by
-  change Fintype.card (UQ (wordCirc gl r)) ≤ (progKs (wordCirc gl r) _).length
-  rw [progKs, List.length_append, length_resetKs]
+  change Fintype.card (UQ (wordCirc gl r)) ≤ (waitProgKs (wordCirc gl r) _).length
+  rw [waitProgKs, List.length_append, length_resetKs]
   exact Nat.le_add_right _ _
 
 /-- The qubit prepared by a location of the beginning of the program. -/
@@ -252,10 +335,12 @@ theorem blk_magicSpec (gl : List (RGate κ)) (r : ℕ) {j : Fin ((magicSpec gl r
     (hj : j.val < Fintype.card (WQ gl r)) :
     (magicSpec gl r).circ.prog.blk j = {magicWire gl r j} := by
   have hl : j.val < (univ : Finset (WQ gl r)).toList.length := by simpa using hj
-  have h1 : (magicSpec gl r).circ.prog.blk j = ((uProgIn gl r ket0 ket0_norm).kind j).supp :=
-    congrFun (blk_ofQSpec (uProgIn gl r ket0 ket0_norm)) j
-  have h2 : (uProg gl r).kind j = resetK ((leafSet (ccirc gl.get) (cmag gl.get)
-      (Fac.depth r)).map ⟨Sum.inl, Sum.inl_injective⟩) (univ : Finset (WQ gl r)).toList[j.val] :=
+  have h1 : (magicSpec gl r).circ.prog.blk j = ((uProgW gl r ket0 ket0_norm).kind j).supp :=
+    congrFun (blk_ofQSpec (uProgW gl r ket0 ket0_norm)) j
+  have h2 : kindOfList (.inr none) (waitProgKs (wordCirc gl r)
+      (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))) j = resetK ((leafSet (ccirc gl.get)
+        (cmag gl.get) (Fac.depth r)).map ⟨Sum.inl, Sum.inl_injective⟩)
+          (univ : Finset (WQ gl r)).toList[j.val] :=
     kindOfList_resetKs (Q := UQ (wordCirc gl r)) _ _ _ hl
   have h3 : ∀ (R : Finset (WQ gl r)) (a : QK (WQ gl r)), (unK R a).supp = a.supp := by
     intro R a
@@ -270,11 +355,9 @@ theorem blk_magicSpec (gl : List (RGate κ)) (r : ℕ) {j : Fin ((magicSpec gl r
 /-- The preparations of the raw magic states are at the beginning of the program. -/
 theorem lt_card_of_isInj (gl : List (RGate κ)) (r : ℕ) {j : Fin ((magicSpec gl r).n + 2)}
     (hj : isInj ((magicSpec gl r).circ.prog.sh j) = true) : j.val < Fintype.card (WQ gl r) := by
-  have h1 := isInj_sh_ofQSpec (uProgIn gl r ket0 ket0_norm) j
+  have h1 := isInj_sh_ofQSpec (uProgW gl r ket0 ket0_norm) j
   have h2 := (isInj_unK _ _).1 (decide_eq_true_iff.1 ((Eq.congr_left h1).mp hj))
-  obtain ⟨q, -, hq⟩ := (isInj_kindOfList_progKs_iff _ _ _).1 h2
-  rw [hq]
-  exact resetLoc_lt _
+  exact lt_card_of_isInj_waitProgKs _ _ h2
 
 /-- The locations of the beginning of the program act on different qubits. -/
 theorem disjoint_blk_magicSpec (gl : List (RGate κ)) (r : ℕ) (i j : Fin ((magicSpec gl r).n + 2))
@@ -316,8 +399,7 @@ theorem towPlace_good (gl : List (RGate κ)) (r : ℕ) {k L : ℕ} {V : Type} [F
     {Φ : Finset (Fin ((magicSpec gl r).n + 2))}
     (hΦ : (univ.filter fun j => j ∈ Φ ∨ isInj ((magicSpec gl r).circ.prog.sh j) = true ∧ ∃ i ∈ Φ,
       isInj ((magicSpec gl r).circ.prog.sh i) = true ∧
-        (e (magicWire gl r i)).1 = (e (magicWire gl r j)).1) ∈
-          goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r))
+        (e (magicWire gl r i)).1 = (e (magicWire gl r j)).1) ∈ magicGood gl r)
     {ξ : (towPlace (magicSpec gl r) L e).circ.Rec ×
       ((towPlace (magicSpec gl r) L e).B → TowLb k (L + 1)) → ℂ}
     (hξ : ξ ∈ ((towPlace (magicSpec gl r) L e).circ.withInput (placeInput e (magicIn gl r o))
@@ -326,7 +408,7 @@ theorem towPlace_good (gl : List (RGate κ)) (r : ℕ) {k L : ℕ} {V : Type} [F
       ((towPlace (magicSpec gl r) L e).B → TowLb k (L + 1)))
     (hp : (towPlace (magicSpec gl r) L e).circ.readR p ≠ o) : ξ p = 0 := by
   have h1 : ∀ i ∈ Φ, isInj ((magicSpec gl r).circ.prog.sh i) = true := fun i hi =>
-    isInj_of_mem_goodPaths gl r hΦ (mem_filter.2 ⟨mem_univ i, .inl hi⟩)
+    isInj_of_mem_magicGood gl r hΦ (mem_filter.2 ⟨mem_univ i, .inl hi⟩)
   exact he.eq_zero_of_place (a := Fintype.card (WQ gl r)) (fun i => lt_card_of_isInj gl r)
     (fun i hi => ⟨_, blk_magicSpec gl r (lt_card_of_isInj gl r hi)⟩) (disjoint_blk_magicSpec gl r)
     h1 (magicIn_norm gl r o)
@@ -343,10 +425,9 @@ theorem ampLE_towPlace (gl : List (RGate κ)) (r : ℕ) {k L : ℕ} {V : Type} [
     AmpLE.{w} (L := Fin ((magicSpec gl r).n + 2))
       {Φ | (univ.filter fun j => j ∈ Φ ∨ isInj ((magicSpec gl r).circ.prog.sh j) = true ∧
         ∃ i ∈ Φ, isInj ((magicSpec gl r).circ.prog.sh i) = true ∧
-          (e (magicWire gl r i)).1 = (e (magicWire gl r j)).1) ∈
-            goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r)}
+          (e (magicWire gl r i)).1 = (e (magicWire gl r j)).1) ∈ magicGood gl r}
       (fun j => if isInj ((magicSpec gl r).circ.prog.sh j) = true then ω else q)
-      ((1 + q) ^ locU r gl.length (Fintype.card κ) * (1 + malCost r ω') ^ gl.length - 1) := by
+      ((1 + q) ^ ((magicSpec gl r).n + 2) * (1 + malCost r ω') ^ gl.length - 1) := by
   have h3 : ∀ i, isInj ((magicSpec gl r).circ.prog.sh i) = true →
       #{j | isInj ((magicSpec gl r).circ.prog.sh j) = true ∧
         (e (magicWire gl r j)).1 = (e (magicWire gl r i)).1} ≤ m := by
@@ -361,8 +442,6 @@ theorem ampLE_towPlace (gl : List (RGate κ)) (r : ℕ) {k L : ℕ} {V : Type} [
   convert (ampLE_magicSpec.{w} gl r hq h0).shared
     (fun j => isInj ((magicSpec gl r).circ.prog.sh j))
     (fun j => (e (magicWire gl r j)).1) h3 hq hω h0 h1 h
-  exact iff_of_eq (congrArg (· ∈ goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r))
-    (Finset.ext fun j => by simp only [mem_filter]))
 
 /-- **Rounds and levels for a given precision** (Gottesman, Theorem 15.5 with Section 13.4), for the
 rate `ω` at the preparations of the raw magic states and `N r` other locations in the program with
@@ -423,7 +502,7 @@ theorem exists_level_hamiltonian_tower_of_apart (hk : 0 < S.numLogical)
           (wordLaw gl) ≤ ε := by
   have hp0 : 0 ≤ m * η := by positivity
   obtain ⟨r, L₀, h⟩ := exists_rounds_levels hp0 h0 h1 gl.length
-    (fun r => locU r gl.length (Fintype.card κ)) hε
+    (fun r => (magicSpec gl r).n + 2) hε
   refine ⟨r, L₀, fun L hL V _ _ e he H _ _ _ n b Mh hM hη hm β ρ =>
     HamNoise.statDist_law_le_of_isRegular (fun Mh hη hm => ρ.statDist_law_le fun h₀ h2 => ?_)
       hM hη hm⟩

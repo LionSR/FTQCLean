@@ -40,9 +40,16 @@ from some level on (`StabKit.exists_towPlace`).
   one block.
 
 **Scope restriction (idle qubits of the program):** the gadgets have a wait location on every idle
-physical qubit, but the program of a word lists one location after another and has no wait locations
-between them. `StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps
-with a wait location on every idle qubit, for block-local noise.
+physical qubit, but the program of a word `StabKit.wordSpec` lists one location after another and
+has no wait locations between them. This restricts `MemTower.FProg.kindTol_uProg_of_registers`,
+`StabKit.sharedTol_place_wordSpec`, `StabKit.exists_level_tower_of_apart`,
+`StabKit.threshold_tower_shared_cliffordT`, `StabKit.threshold_tower_shared_gateSet`,
+`StabKit.threshold_tower_place_cliffordT` and `StabKit.threshold_tower_place_gateSet`. The placement
+`StabKit.towPlace`, the qubits `MemTower.FProg.progWire` and the threshold `StabKit.shareThreshold`
+carry no such restriction. The program with a wait location on every idle qubit is
+`StabKit.magicSpec` of `FTQCLean.FT.Generic.KitStabMagicHam`.
+`StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps with a wait
+location on every idle qubit, for block-local noise.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Theorems 10.4, 13.3, 14.7 and 15.1, eq. (14.61), Sections 13.3–13.5 and 14.3.

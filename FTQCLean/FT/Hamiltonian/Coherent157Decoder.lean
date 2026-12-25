@@ -17,8 +17,10 @@ of the simulation with bad locations in `Ω` into the vectors fixed by the space
 of `E` avoiding `Ω`, tensored with the junk space.
 
 **Scope restriction (decoder depending on `Ω`):** the book has one decoder for all `Ω`; here the
-isometry is chosen after `Ω`. The record map `QHam.decR`, which determines the outcome
-distribution, does not depend on `Ω`.
+isometry is chosen after `Ω`. This concerns `QHam.exists_decoder_stabFix` and the theorems derived
+from it; the record map `QHam.decR`, which determines the outcome distribution, the spans
+`QHam.badRuns` and the other lemmas of this file do not depend on `Ω`, and
+`QHam.exists_uniformDecoder` gives one decoder for all `Ω`.
 
 ## Main definitions
 

@@ -23,7 +23,11 @@ of Lemma 13.5; a branch of the `T_j` gadget is a post-selected branch of the dis
 round accepted, `t` rounds), and the encoding of `|T⟩` in step 1 is modelled by its branches (the
 fault-free branch outputs the encoded `|T⟩`, a branch with a fault outputs an arbitrary state
 and is charged one fault). The storage location is a single layer of single-qubit faults, as in
-`StabProtocol.Multi.ShorPrepared.protocol`.
+`StabProtocol.Multi.ShorPrepared.protocol`. The restriction concerns `VerMagicRec`, `VerTBranch`
+with `VerTBranch.faults` and `VerTBranch.isFTGate`, `protocol`, `exists_protocol_verified` and
+`nonempty_ftProtocol_verified`, not `nonempty_of_numLogical`. Theorem 13.3 without it is
+`Det.exists_protocol_only_gate`, where the magic ancilla is prepared by the measurement of
+Lemma 13.5.
 
 ## Main statements
 

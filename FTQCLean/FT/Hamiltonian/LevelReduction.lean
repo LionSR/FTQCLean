@@ -49,6 +49,14 @@ of the at most `1800` locations attributed to one location of the simulation, in
 * `QHam.HamModel.norm_sum_badW_nonempty_le`: the bad part.
 * `QHam.HamModel.levelReduction_towerW`: the level `l + 1` of the tower against the level `l`.
 
+**Scope restriction (regularity and bath):** the theorems on Hamiltonian models,
+`QHam.HamModel.isLocallyBounded_W_initVec`, `QHam.HamModel.levelReduction`,
+`QHam.HamModel.norm_sum_badW_nonempty_le` and `QHam.HamModel.levelReduction_towerW`, are stated for
+the models `QHam.HamModel`, whose terms are continuous during each time step and whose Hamiltonian
+of the bath is a bounded operator; Definition 15.2 assumes neither. The statements for any weight
+on fault paths (`QHam.sum_levelW`, `QHam.sum_superset_levelW`, `QHam.isLocallyBounded_levelW`,
+`QHam.norm_sum_superset_badW_le`) and `QHam.recDist_badW` carry no such restriction.
+
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Lemma 15.7 (p. 312) and its proof (eqs. (15.59)-(15.90)), with Definition 15.2, Lemma 15.6,
 Procedure 14.1 and Lemma 14.5.

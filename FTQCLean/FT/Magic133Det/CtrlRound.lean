@@ -22,10 +22,13 @@ qubit; and the readout of the cat qubits in the `X` basis. The round is an insta
 (`QCode.IdealDecoder.IsMeasRound`) and the deterministic Lemma 13.5
 (`Lemma135Derived.lemma135_deterministic_of_isMeasRound`) applies to it.
 
-**Scope restriction (ancillas given by their distance):** the two ancilla pairs of a round are
-any states within `s₀` and `s₁` Pauli errors of the ideal ancillas whenever these numbers are at
-most `t`, charged `s₀ + s₁` faults; the preparations with verified cat states of
-`PauliFrame.Ancilla.verShorPrep` produce such states.
+**Scope restriction (ancillas given by their distance):** in the rounds `TeleRound`, with
+`TeleRound.op`, `TeleRound.outcome`, `TeleRound.faults` and `TeleRound.isMeasRound`, the two
+ancilla pairs of a round are any states within `s₀` and `s₁` Pauli errors of the ideal ancillas
+whenever these numbers are at most `t`, charged `s₀ + s₁` faults. The data `TeleData` and the
+other lemmas of this file carry no such restriction; the rounds `FoldRound` of
+`FTQCLean.FT.Magic133Det.ShorRound` prepare both pairs by verified preparations, and Theorem 13.3
+(`StabProtocol.Multi.Magic133.Det.exists_protocol_only_gate`) is proved with those rounds.
 
 Unit `g13.td_ctrl`.
 -/

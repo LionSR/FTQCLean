@@ -7,6 +7,7 @@ import FTQCLean.FT.Generic.KitHamiltonianExists
 import FTQCLean.FT.Generic.KitHamiltonianPrep
 import FTQCLean.FT.Generic.KitStabMagicHam
 import FTQCLean.FT.Generic.KitStabPrep
+import FTQCLean.FT.Noise.HamiltonianBathDynamics
 
 /-!
 # Theorem 15.5 for a stabilizer code with an input prepared by noisy gadgets
@@ -47,6 +48,8 @@ instance. Independent coherent errors are another (`FTQCLean.FT.Generic.KitStabC
 * `StabKit.threshold_hamiltonian_prep_shared_cliffordT`,
   `StabKit.threshold_hamiltonian_prep_shared_gateSet`: the same with raw magic states that share
   registers.
+* `StabKit.PrepClose.statDist_bathEvolution_le`: the bound of `StabKit.PrepClose` for any
+  dynamics of the bath, whose Hamiltonian may be unbounded.
 
 
 **The schedule** is that of the book. The circuit starts with the preparation of its qubits: Theorem
@@ -60,10 +63,9 @@ schedule in `StabKit.PrepClose` excludes only a time step that contains location
 The classical control is without noise and the records are kept, which is part of Definition 15.2
 and of Definition 10.1.
 
-**Scope restriction (idle qubits of the program):** the gadgets have a wait location on every idle
-physical qubit, but the program of a word lists one location after another and has no wait locations
-between them. `StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps
-with a wait location on every idle qubit, for block-local noise.
+**The idle qubits** have a wait location after every location of the program of the word
+(`StabKit.magicSpec`, Definition 10.1), and the gadgets have a wait location on every idle physical
+qubit.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Definition 10.1, Sections 13.3-13.5, 15.1.1, 15.8.3, Definition 15.2, Theorems 15.1 and 15.5,
@@ -191,8 +193,7 @@ def prepGood (gl : List (RGate κ)) (r : ℕ) {V lam : Type} [DecidableEq V]
     KSpec.tail Φ ∈ {Φ' : Finset (Fin ((magicSpec gl r).n + 2)) | (univ.filter fun j => j ∈ Φ' ∨
       isInj ((magicSpec gl r).circ.prog.sh j) = true ∧ ∃ i ∈ Φ',
         isInj ((magicSpec gl r).circ.prog.sh i) = true ∧
-          (e (magicWire gl r i)).1 = (e (magicWire gl r j)).1) ∈
-            goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r)}}
+          (e (magicWire gl r i)).1 = (e (magicWire gl r j)).1) ∈ magicGood gl r}}
 
 /-- **The total amplitude of the other fault paths.** -/
 theorem ampLE_prep (gl : List (RGate κ)) (r : ℕ) {k L : ℕ} {V : Type} [DecidableEq V]
@@ -201,7 +202,7 @@ theorem ampLE_prep (gl : List (RGate κ)) (r : ℕ) {k L : ℕ} {V : Type} [Deci
     (h1 : ω' ≤ 1) (h : (1 + ω) ^ m ≤ 1 + ω' ^ m) :
     AmpLE.{w} (L := Fin ((prepSpec gl r).n + 2)) (prepGood gl r e)
       (fun j => if isInj ((prepSpec gl r).circ.prog.sh j) = true then ω else q)
-      ((1 + q) ^ (2 * Fintype.card (WQ gl r) + locU r gl.length (Fintype.card κ)) *
+      ((1 + q) ^ (2 * Fintype.card (WQ gl r) + ((magicSpec gl r).n + 2)) *
         (1 + malCost r ω') ^ gl.length - 1) := by
   classical
   have hN : Fintype.card (magicSpec gl r).B = Fintype.card (WQ gl r) := rfl
@@ -230,7 +231,7 @@ theorem ampLE_prep (gl : List (RGate κ)) (r : ℕ) {k L : ℕ} {V : Type} [Deci
       (sh_initSpec_inr (magicSpec gl r) l))
   intro E _ _ W hW
   refine (hb E W hW).trans (sub_le_sub_right ?_ 1)
-  rw [add_sub_cancel, pow_add, mul_assoc]
+  rw [add_sub_cancel, pow_add (1 + q) (2 * Fintype.card (WQ gl r)), mul_assoc]
   have h2 := malCost_nonneg r h0
   refine mul_le_mul_of_nonneg_right ?_ (by positivity)
   refine (prod_le_prod₀ (fun x _ => add_nonneg zero_le_one (hρ x)) fun x hx => ?_).trans
@@ -307,7 +308,7 @@ theorem prep_good {m : ℕ} (he : (magicSpec gl r).Apart e isInj m) (hΦ : Φ �
       (2 * Fintype.card (WQ gl r)) Φ) (p)
     (hp : ((prepSpec gl r).place e).circ.readR p ≠ o) : ξ p = 0 := by
   have h1 : ∀ i ∈ KSpec.tail Φ, isInj ((magicSpec gl r).circ.prog.sh i) = true := fun i hi =>
-    isInj_of_mem_goodPaths gl r hΦ.2 (mem_filter.2 ⟨mem_univ i, .inl hi⟩)
+    isInj_of_mem_magicGood gl r hΦ.2 (mem_filter.2 ⟨mem_univ i, .inl hi⟩)
   exact KSpec.Apart.eq_zero_of_cutSpan (s := magicSpec gl r) (N := Fintype.card (WQ gl r))
     (Nat.le_mul_of_pos_left _ two_pos) (Nat.mul_le_mul_right _ (by omega))
     (act_ops_initSpec_le (magicSpec gl r)) prepIdle
@@ -338,7 +339,9 @@ for every Hamiltonian model of Definition 15.2 on the data of the simulation of 
 preparation of its qubits, with terms integrable in time, a bath on any Hilbert space, coupling
 terms of norm at most `η` and at most `m` of them at each location, in which the locations of the
 preparation come at earlier time steps than the others (Section 15.5.2), and for every mixed state
-of the physical qubits and the bath. -/
+of the physical qubits and the bath. The Hamiltonian of the bath of such a model is a bounded
+operator at each time; `StabKit.PrepClose.statDist_bathEvolution_le` gives the bound for any
+dynamics of the bath, as in Definition 15.2. -/
 def PrepClose (hk : 0 < S.numLogical) (t : ℕ) (gl : List (RGate κ)) (r L : ℕ) {V : Type} [Fintype V]
     [DecidableEq V] (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L) (η : ℝ) (m : ℕ)
     (τ : (κ → F2) → ℝ) (ε : ℝ) : Prop :=
@@ -400,7 +403,7 @@ theorem exists_level_prep_of_apart (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t
       (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
         PrepCohClose.{w} hk t gl r L e p (wordLaw gl) ε := by
   obtain ⟨r, L₀, h⟩ := exists_rounds_levels hp0 h0 h1 gl.length
-    (fun r => 2 * Fintype.card (WQ gl r) + locU r gl.length (Fintype.card κ)) hε
+    (fun r => 2 * Fintype.card (WQ gl r) + ((magicSpec gl r).n + 2)) hε
   refine ⟨r, L₀, fun L hL V _ _ e he => ?_⟩
   obtain ⟨x, hx, hxe⟩ := h L hL
   have hA := ampLE_prep.{w} gl r he (q := p / 2 ^ (L + 1))
@@ -566,6 +569,46 @@ theorem threshold_hamiltonian_prep_shared_gateSet (hk : 0 < S.numLogical)
         PrepClose.{w} hk t gl r L e η m (gateSetLaw U c) ε := by
   obtain ⟨gl, r, L₀, h⟩ := threshold_prep_shared_gateSet.{w} hk hd ht (by positivity) hle U c hε
   exact ⟨gl, r, L₀, fun L hL V _ _ e he => (h L hL V e he).prepClose⟩
+
+/-! ### Any dynamics of the bath -/
+
+/-- **Theorem 15.5 with an input prepared by noisy gadgets, for any dynamics of the bath**
+(Definition 15.2): the bound of `StabKit.PrepClose` holds for every bath whose own evolution is
+given by unitary operators `U s`, whatever its Hamiltonian, when the coupling terms have norm at
+most `η`, at most `m` of them act at each location, they are integrable in the interaction picture
+of the bath, and the locations of the preparation come at earlier time steps than the others; the
+evolution is `HamNoise.HamModel.bathEvolution`. -/
+theorem PrepClose.statDist_bathEvolution_le {hk : 0 < S.numLogical} {gl : List (RGate κ)}
+    {r L : ℕ} {V : Type} [Fintype V] [DecidableEq V]
+    {e : (magicSpec gl r).B ↪ V × Lam S.numLogical L} {η : ℝ} {m : ℕ} {τ : (κ → F2) → ℝ}
+    {ε : ℝ} (h : PrepClose.{w} hk t gl r L e η m τ ε) (H : Type w) [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] {n : ℕ}
+    (b : (levSeq (towK hk t True) (L + 1) (towPlace (prepSpec gl r) L e)).circ.Rec)
+    (M : HamModel (kitData
+      (levSeq (towK hk t True) (L + 1) (towPlace (prepSpec gl r) L e)).circ b) H n)
+    {U : ℝ → H →L[ℂ] H} (hU : ∀ s, U s ∈ unitary (H →L[ℂ] H))
+    (hM : (M.interactionPicture U).IsRegular)
+    (hη : ∀ a, ∀ x ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a x‖ ≤ η)
+    (hm : ∀ i, locCount M.cloc M.steps (some i) ≤ m)
+    (hT : ∀ i j, i.val < prepCut hk t gl r L e → prepCut hk t gl r L e ≤ j.val →
+      M.time i < M.time j)
+    {β : Type} (ρ : BathMixture (StateSp ((levSeq (towK hk t True) (L + 1)
+      (towPlace (prepSpec gl r) L e)).B → TowLb S.numLogical 0) H) β) :
+    statDist (ρ.law fun h₀ => outDistQ
+      (levSeq (towK hk t True) (L + 1) (towPlace (prepSpec gl r) L e)).circ.readR
+        (M.bathEvolution U (blankI b H h₀))) τ ≤ ε := by
+  have h' := h H b (M.interactionPicture U) hM
+    (fun a x hx => (HamNoise.HamModel.norm_interactionPicture_hSB hU a x).trans_le (hη a x hx))
+    hm hT ρ
+  have hE : ∀ v, ‖U M.steps v‖ = ‖v‖ :=
+    ContinuousLinearMap.norm_map_of_mem_unitary (hU _)
+  refine le_of_eq_of_le (congrArg (statDist · τ) (congrArg ρ.law (funext fun h₀ => ?_))) h'
+  rw [HamNoise.HamModel.bathEvolution, mul_apply_eq_comp]
+  funext o
+  unfold outDistQ
+  refine sum_congr rfl fun p _ => ?_
+  rw [matB_apply, sum_eq_single p (fun y _ hy => by rw [Matrix.one_apply_ne' hy, zero_smul])
+    (by simp), Matrix.one_apply_eq, one_smul, hE]
 
 end StabKit
 

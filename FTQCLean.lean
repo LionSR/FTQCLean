@@ -3023,6 +3023,7 @@ import FTQCLean.FT.Universal.LoadedCircuit
 import FTQCLean.FT.Universal.InputRegister
 import FTQCLean.FT.Universal.InputRegisterRuns
 import FTQCLean.FT.Universal.InputWord
+import FTQCLean.FT.Universal.WaitedProgram
 import FTQCLean.FT.Universal.CrInstrument
 import FTQCLean.FT.Universal.CrInstrumentCirc
 import FTQCLean.FT.Universal.CrInstrumentFinal

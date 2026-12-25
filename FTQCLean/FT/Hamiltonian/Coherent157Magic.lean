@@ -28,6 +28,11 @@ locations has the outcome distribution of the level `n + 1`.
 * `QHam.FFHamModel.levelReduction_jlevelW`: Lemma 15.7 for a Hamiltonian model with
   feed-forward on the level `n + 1`.
 
+**Scope restriction (regularity and bath):** `QHam.FFHamModel.levelReduction_jlevelW` is stated
+for the models `QHam.FFHamModel`, whose terms are continuous during each time step and whose
+Hamiltonian of the bath is a bounded operator; Definition 15.2 assumes neither. The statements for
+any weight on fault paths and `QHam.exists_bornLawI_jbadW` carry no such restriction.
+
 **Book erratum:** as in `QHam.HamModel.levelReduction`, the rate is not the book's
 `C(A, t + 1) (2 e p) ^ (t + 1)`; the rates of the level `n` are `(a c ^ 2, (1 + ω) (1 + 259274 c)
 - 1)` with `a = QHam.rateA`, under the smallness condition `a c ≤ 1`.

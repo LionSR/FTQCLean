@@ -43,7 +43,11 @@ with the magic state at every level they are `StabKit.exists_dec_family_tower_ma
 `StabKit.threshold_hamiltonian_tower_cliffordT`, and with an input `|0…0⟩` prepared by the gadgets
 of the code `StabKit.threshold_hamiltonian_prep_cliffordT`. Theorem 14.7 has it as a fragile
 preparation (`StabKit.statDist_tower_regs_le_of_fragTol`), and the distillation programs are in
-`FTQCLean.FT.Generic.KitStabUniv`.
+`FTQCLean.FT.Generic.KitStabUniv`. These restrictions concern only the threshold theorems at the end
+of this file, `StabKit.isSpanFamily_tower_regs`, `StabKit.statDist_tower_regs_le`,
+`StabKit.statDist_tower_regs_le_of_fragTol` and `StabKit.exists_level_statDist_tower_regs`; the
+gadget tables `StabKit.towK`, their alphabets, sizes and fault tolerance, and the threshold
+`StabKit.towThreshold` carry none.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.5, Sections 10.1.4, 12.2.3, 12.4, 13.3, 13.4, 14.3, 15.8.3,

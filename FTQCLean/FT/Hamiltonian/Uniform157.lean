@@ -37,6 +37,12 @@ registers of the \*-decoder and of the registers of the simulation that are not 
 * `QHam.HamModel.exists_uniformReduction`: the same with the decoder of
   `QHam.exists_uniformDecoder`, one decoder for all Hamiltonian models.
 
+**Scope restriction (regularity and bath):** `QHam.HamModel.uniformReduction` and
+`QHam.HamModel.exists_uniformReduction` are stated for the models `QHam.HamModel`, whose terms are
+continuous during each time step and whose Hamiltonian of the bath is a bounded operator;
+Definition 15.2 assumes neither. The decoder `QHam.exists_uniformDecoder` does not depend on the
+model.
+
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Lemma 15.7 (p. 312), eqs. (15.59)-(15.67); Section 14.4.2 (the \*-decoder).
 -/

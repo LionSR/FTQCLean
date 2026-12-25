@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Pauli.GaloisQudit
-import Mathlib.Data.Nat.Factorization.Induction
+import FTQCLean.Quantum.Register.Basic
+import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 
@@ -27,12 +28,17 @@ Source: Gottesman, Section 8.1.3 (p. 130) and Section 8.1.4 (Definitions 8.4, 8.
 
 * `NiceErrorBasis.prod`: the tensor product of two nice error bases.
 * `NiceErrorBasis.indexGroupProdEquiv`: its index group is the product of the index groups.
+* `NiceErrorBasis.pi`, `NiceErrorBasis.indexGroupPiEquiv`: the same for a finite family.
+* `NiceErrorBasis.PrimeFactorField`, `NiceErrorBasis.primeFactorBasis`: the Galois field of each
+  prime factor of `q`, and the tensor product of their Pauli bases.
 
 ## Main statements
 
+* `NiceErrorBasis.card_primeFactorBasis`, `NiceErrorBasis.primeFactorBasis_mul_comm`,
+  `NiceErrorBasis.primeFactorBasis_pow_eq_one`: the register of `primeFactorBasis q` has dimension
+  `q`, and its index group is abelian of exponent dividing the product of the primes of `q`.
 * `NiceErrorBasis.exists_of_primeFactorization`: a register of every dimension `q ≥ 1` carries
-  a nice error basis assembled from Galois qudits, with abelian index group of exponent dividing
-  the product of the primes of `q`.
+  such a nice error basis.
 -/
 
 open Matrix
@@ -96,6 +102,94 @@ theorem prod_pow_eq_one {B₁ : NiceErrorBasis G₁ D₁} {B₂ : NiceErrorBasis
       h₁, h₂, one_pow, one_pow]
     exact ⟨rfl, rfl⟩)
 
+/-! ### Finite families of registers -/
+
+section Pi
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {G D : ι → Type*} [∀ i, Fintype (G i)]
+  [∀ i, DecidableEq (G i)] [∀ i, Fintype (D i)] [∀ i, DecidableEq (D i)]
+
+/-- The tensor product of a finite family of nice error bases: the operators `⨂ i, E_i (g i)` on
+the joint register of sub-registers, each with its own error basis (Gottesman, Section 8.1.3,
+p. 130, and Definition 8.4, p. 131). -/
+noncomputable def pi (B : ∀ i, NiceErrorBasis (G i) (D i)) :
+    NiceErrorBasis (∀ i, G i) (∀ i, D i) where
+  E g := Matrix.piKron fun i => (B i).E (g i)
+  idx i := (B i).idx
+  E_idx := by
+    simp only [(B _).E_idx]
+    exact Matrix.piKron_one
+  mem_unitaryGroup g := by
+    rw [Matrix.mem_unitaryGroup_iff', star_eq_conjTranspose, Matrix.piKron_conjTranspose,
+      Matrix.piKron_mul]
+    simp only [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem ((B _).mem_unitaryGroup _)]
+    exact Matrix.piKron_one
+  trace_conjTranspose_mul g h := by
+    rw [Matrix.piKron_conjTranspose, Matrix.piKron_mul, Matrix.trace_piKron]
+    simp only [(B _).trace_conjTranspose_mul, Finset.prod_ite_zero, Finset.mem_univ,
+      forall_const, ← funext_iff, Fintype.card_pi, Nat.cast_prod]
+  card_eq := by
+    rw [Fintype.card_pi, Fintype.card_pi, ← Finset.prod_pow]
+    exact Finset.prod_congr rfl fun i _ => (B i).card_eq
+  mulIdx g h i := (B i).mulIdx (g i) (h i)
+  coeff g h := ∏ i, (B i).coeff (g i) (h i)
+  mul_eq g h := by
+    rw [Matrix.piKron_mul]
+    ext x y
+    simp only [(B _).mul_eq, Matrix.piKron_apply, Matrix.smul_apply, smul_eq_mul,
+      Finset.prod_mul_distrib]
+
+/-- The operators of the tensor product are the product operators. -/
+@[simp] theorem pi_E (B : ∀ i, NiceErrorBasis (G i) (D i)) (g : ∀ i, G i) :
+    (pi B).E g = Matrix.piKron fun i => (B i).E (g i) :=
+  rfl
+
+/-- The index group of the tensor product of a finite family of nice error bases is the product
+of the index groups. -/
+noncomputable def indexGroupPiEquiv (B : ∀ i, NiceErrorBasis (G i) (D i)) :
+    (pi B).IndexGroup ≃* ∀ i, (B i).IndexGroup where
+  toFun g i := (B i).toIndex ((pi B).toIndex.symm g i)
+  invFun g := (pi B).toIndex fun i => (B i).toIndex.symm (g i)
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+
+/-- The index group of the tensor product of a family of nice error bases with abelian index
+groups is abelian. -/
+theorem pi_mul_comm {B : ∀ i, NiceErrorBasis (G i) (D i)}
+    (hB : ∀ i, ∀ g h : (B i).IndexGroup, g * h = h * g) (g h : (pi B).IndexGroup) :
+    g * h = h * g :=
+  (indexGroupPiEquiv B).injective (by
+    rw [map_mul, map_mul]
+    exact funext fun i => hB i _ _)
+
+/-- If every element of the index group of `B i` has order dividing `r i`, then every element of
+the index group of the tensor product has order dividing `∏ i, r i`. -/
+theorem pi_pow_eq_one {B : ∀ i, NiceErrorBasis (G i) (D i)} {r : ι → ℕ}
+    (hB : ∀ i, ∀ g : (B i).IndexGroup, g ^ r i = 1) (g : (pi B).IndexGroup) :
+    g ^ (∏ i, r i) = 1 :=
+  (indexGroupPiEquiv B).injective (by
+    rw [map_pow, map_one]
+    exact funext fun i => orderOf_dvd_iff_pow_eq_one.1 ((orderOf_dvd_of_pow_eq_one (hB i _)).trans
+      (Finset.dvd_prod_of_mem r (Finset.mem_univ i))))
+
+end Pi
+
+/-! ### Galois qudits -/
+
+/-- In the Pauli basis of Galois qudits over a field `F` of characteristic `p`, every element of
+the index group has order dividing `p`. -/
+theorem fieldPauli_pow_eq_one (p : ℕ) [Fact p.Prime] (F : Type*) [Field F] [Fintype F]
+    [DecidableEq F] [Algebra (ZMod p) F] [CharP F p] (ι : Type*) [Fintype ι] [DecidableEq ι]
+    (g : (FieldPauli.niceErrorBasis p F ι).IndexGroup) : g ^ p = 1 := by
+  refine (FieldPauli.indexGroupEquiv p F ι).injective ?_
+  rw [map_pow, map_one]
+  generalize FieldPauli.indexGroupEquiv p F ι g = x
+  rw [← ofAdd_toAdd x, ← ofAdd_nsmul, ← ofAdd_zero]
+  congr 1
+  funext i
+  simp [nsmul_eq_mul]
+
 /-- The Pauli basis of one Galois qudit over `GF(p^m)` has an abelian index group in which every
 element has order dividing `p`. -/
 theorem exists_of_prime_pow (p m : ℕ) (hp : p.Prime) (hm : 0 < m) :
@@ -106,54 +200,93 @@ theorem exists_of_prime_pow (p m : ℕ) (hp : p.Prime) (hm : 0 < m) :
   let : Fintype (GaloisField p m) := Fintype.ofFinite _
   classical
   refine ⟨_, _, _, _, _, _, FieldPauli.niceErrorBasis p (GaloisField p m) Unit, ?_,
-    GenPauli.indexGroup_mul_comm _ _ _ _, fun g => ?_⟩
-  · rw [Fintype.card_fun, Fintype.card_unit, pow_one, ← Nat.card_eq_fintype_card,
-      GaloisField.card p m hm.ne']
-  · refine (FieldPauli.indexGroupEquiv p (GaloisField p m) Unit).injective ?_
-    rw [map_pow, map_one]
-    generalize FieldPauli.indexGroupEquiv p (GaloisField p m) Unit g = x
-    rw [← ofAdd_toAdd x, ← ofAdd_nsmul, ← ofAdd_zero]
-    congr 1
-    funext i
-    simp [nsmul_eq_mul]
+    GenPauli.indexGroup_mul_comm _ _ _ _, fieldPauli_pow_eq_one p _ Unit⟩
+  rw [Fintype.card_fun, Fintype.card_unit, pow_one, ← Nat.card_eq_fintype_card,
+    GaloisField.card p m hm.ne']
 
-/-- A nice error basis of one state. -/
-theorem exists_of_one :
-    ∃ (G D : Type) (_ : Fintype G) (_ : DecidableEq G) (_ : Fintype D) (_ : DecidableEq D)
-      (B : NiceErrorBasis G D), Fintype.card D = 1 ∧
-        (∀ g h : B.IndexGroup, g * h = h * g) ∧ ∀ g : B.IndexGroup, g ^ 1 = 1 := by
-  refine ⟨_, _, _, _, _, _, QuditPauli.niceErrorBasis 1 Unit, by simp,
-    GenPauli.indexGroup_mul_comm _ _ _ _, fun g => ?_⟩
-  have h := (QuditPauli.niceErrorBasis 1 Unit).card_indexGroup
-  rw [Fintype.card_fun, ZMod.card, one_pow, one_pow, Nat.card_eq_one_iff_unique] at h
-  have := h.1
-  exact Subsingleton.elim _ _
+/-! ### The register of a dimension from its prime factorization -/
+
+section PrimeFactors
+
+/-- A prime factor of `q` is prime. -/
+instance fact_prime_primeFactors (q : ℕ) (p : q.primeFactors) : Fact (p : ℕ).Prime :=
+  ⟨Nat.prime_of_mem_primeFactors p.property⟩
+
+/-- The field of the sub-register of the prime `p` of `q`: the Galois field `GF(p^m)`, `p^m` the
+largest power of `p` dividing `q` (Gottesman, Section 8.1.3, p. 130). -/
+def PrimeFactorField (q : ℕ) (p : q.primeFactors) : Type :=
+  GaloisField (p : ℕ) (q.factorization p)
+
+variable (q : ℕ) (p : q.primeFactors)
+
+/-- The field structure of the Galois field. -/
+noncomputable instance : Field (PrimeFactorField q p) :=
+  inferInstanceAs (Field (GaloisField _ _))
+
+/-- The Galois field is an algebra over its prime field. -/
+noncomputable instance : Algebra (ZMod p) (PrimeFactorField q p) :=
+  inferInstanceAs (Algebra (ZMod p) (GaloisField _ _))
+
+/-- The Galois field has characteristic `p`. -/
+instance : CharP (PrimeFactorField q p) p :=
+  inferInstanceAs (CharP (GaloisField _ _) _)
+
+/-- The Galois field is finite. -/
+noncomputable instance : Fintype (PrimeFactorField q p) :=
+  @Fintype.ofFinite _ (inferInstanceAs (Finite (GaloisField _ _)))
+
+/-- Equality in the Galois field, decided classically. -/
+noncomputable instance : DecidableEq (PrimeFactorField q p) :=
+  Classical.decEq _
+
+/-- The field of the prime `p` of `q` has `p^m` elements, `p^m` the largest power of `p` dividing
+`q`. -/
+theorem card_primeFactorField :
+    Fintype.card (PrimeFactorField q p) = (p : ℕ) ^ q.factorization p := by
+  rw [← Nat.card_eq_fintype_card]
+  refine GaloisField.card (p : ℕ) _ ?_
+  rw [← Finsupp.mem_support_iff, Nat.support_factorization]
+  exact p.property
+
+/-- **The nice error basis of a register of dimension `q` from the prime factorization of `q`**
+(Gottesman, Section 8.1.3, p. 130, first approach): writing `q = ∏ p^{m_p}`, the register is the
+product of one Galois qudit over `GF(p^{m_p})` for each prime `p` of `q`, and the basis is the
+tensor product of their Pauli bases. -/
+noncomputable def primeFactorBasis :
+    NiceErrorBasis (∀ p : q.primeFactors, Symp Unit (PrimeFactorField q p))
+      (∀ p : q.primeFactors, Unit → PrimeFactorField q p) :=
+  pi fun p => FieldPauli.niceErrorBasis (p : ℕ) (PrimeFactorField q p) Unit
+
+/-- The register of `primeFactorBasis q` has dimension `q`. -/
+theorem card_primeFactorBasis (hq : q ≠ 0) :
+    Fintype.card (∀ p : q.primeFactors, Unit → PrimeFactorField q p) = q := by
+  simp only [Fintype.card_pi, card_primeFactorField, Finset.univ_unique, Finset.prod_singleton]
+  exact (Nat.prod_primeFactors_coe_pow_factorization hq).symm
+
+/-- The index group of `primeFactorBasis q` is abelian. -/
+theorem primeFactorBasis_mul_comm (g h : (primeFactorBasis q).IndexGroup) : g * h = h * g :=
+  pi_mul_comm (fun _ => GenPauli.indexGroup_mul_comm _ _ _ _) g h
+
+/-- Every element of the index group of `primeFactorBasis q` has order dividing the product of the
+distinct primes of `q`. -/
+theorem primeFactorBasis_pow_eq_one (g : (primeFactorBasis q).IndexGroup) :
+    g ^ (∏ p ∈ q.primeFactors, p) = 1 := by
+  rw [← Finset.prod_coe_sort]
+  exact pi_pow_eq_one
+    (fun p : q.primeFactors => fieldPauli_pow_eq_one (p : ℕ) (PrimeFactorField q p) Unit) g
+
+end PrimeFactors
 
 /-- **§8.1.3, first approach** (Gottesman, p. 130): a register of any dimension `q ≥ 1` is the
 product of sub-registers, one Galois qudit over `GF(p^m)` for each prime power `p^m` of the
-factorization of `q`, and the tensor product of their Pauli bases is a nice error basis of the
-register. Its index group is abelian and every element has order dividing the product of the
-distinct primes of `q`.
-
-**Scope restriction (existence form):** the register is assembled by induction on coprime
-factors; the statement asserts the existence of such a basis with these properties rather than
-naming one. -/
+factorization of `q`, and the tensor product of their Pauli bases, `primeFactorBasis q`, is a nice
+error basis of the register. Its index group is abelian and every element has order dividing the
+product of the distinct primes of `q`. -/
 theorem exists_of_primeFactorization (q : ℕ) (hq : 0 < q) :
     ∃ (G D : Type) (_ : Fintype G) (_ : DecidableEq G) (_ : Fintype D) (_ : DecidableEq D)
       (B : NiceErrorBasis G D), Fintype.card D = q ∧ (∀ g h : B.IndexGroup, g * h = h * g) ∧
-        ∀ g : B.IndexGroup, g ^ (∏ p ∈ q.primeFactors, p) = 1 := by
-  induction q using Nat.recOnPosPrimePosCoprime with
-  | prime_pow p m hp hm =>
-    rw [Nat.primeFactors_pow p hm.ne', hp.primeFactors, Finset.prod_singleton]
-    exact exists_of_prime_pow p m hp hm
-  | zero => exact absurd hq (lt_irrefl 0)
-  | one => simpa using exists_of_one
-  | coprime a b ha hb hab iha ihb =>
-    obtain ⟨G₁, D₁, _, _, _, _, B₁, hD₁, hc₁, hr₁⟩ := iha (by omega)
-    obtain ⟨G₂, D₂, _, _, _, _, B₂, hD₂, hc₂, hr₂⟩ := ihb (by omega)
-    refine ⟨_, _, _, _, _, _, B₁.prod B₂, by rw [Fintype.card_prod, hD₁, hD₂],
-      prod_mul_comm hc₁ hc₂, ?_⟩
-    rw [hab.primeFactors_mul, Finset.prod_union hab.disjoint_primeFactors]
-    exact prod_pow_eq_one hr₁ hr₂
+        ∀ g : B.IndexGroup, g ^ (∏ p ∈ q.primeFactors, p) = 1 :=
+  ⟨_, _, _, _, _, _, primeFactorBasis q, card_primeFactorBasis q hq.ne',
+    primeFactorBasis_mul_comm q, primeFactorBasis_pow_eq_one q⟩
 
 end NiceErrorBasis

@@ -42,8 +42,10 @@ not converge; the bounds are obtained from the continuous case by approximation 
 * `NonMarkovianLimit.regW_eq_limitW`: agreement with the limit operators for terms continuous on
   each time step.
 
-**Scope restriction (bounded bath Hamiltonian):** `H_B(s)` is an element of the algebra, a
-bounded operator. Definition 15.2 allows any bath, whose Hamiltonian may be unbounded.
+The terms, `H_B(s)` among them, are elements of the algebra, bounded operators. Definition 15.2
+allows any bath, whose Hamiltonian may be unbounded; for such a bath these operators are those of
+the interaction picture of the bath, in which `H_B` does not enter
+(`HamNoise.HamModel.faultPathExpansion_bathEvolution`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Definition 15.2 (p. 308), Lemma 15.6, eqs. (15.39)-(15.42) (p. 309), and the

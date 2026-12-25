@@ -19,7 +19,9 @@ no fault in the encoder and at most one fault in the extended rectangle, the dec
 is the ideal injection.
 
 **Scope restriction:** Steane code, `t = 1`, the memory model of the Clifford chain
-(block-local CP faults seeing the selected gate, noiseless classical memory).
+(block-local CP faults seeing the selected gate, noiseless classical memory). The definitions
+`QSpec.injKind`, with the decidability of `QK.IsInj`, `QSpec.fragSites` and `QSpec.badSetI` apply
+to any circuit of the memory model and carry no such restriction.
 
 ## Main declarations
 
