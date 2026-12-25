@@ -15,6 +15,8 @@ If the reduced state on `A` of a state on `A` and `B` is pure, then the state is
 
 * `Matrix.eq_kronecker_of_partialTraceRight`: the statement above, for positive matrices with any
   trace.
+
+This is general quantum information and can move to QICLean later.
 -/
 
 open Finset

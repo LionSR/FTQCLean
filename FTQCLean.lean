@@ -2049,6 +2049,7 @@ import FTQCLean.FT.Tower.ExtractionProgram
 import FTQCLean.FT.Tower.ExtractionProgramCSS
 import FTQCLean.FT.Tower.ExtractionProgramRun
 import FTQCLean.FT.Tower.FactoryNoise
+import FTQCLean.FT.Tower.FactoryState
 import FTQCLean.FT.Tower.FaultSets
 import FTQCLean.FT.Tower.FeedForwardOutput
 import FTQCLean.FT.Tower.FrameGadget
