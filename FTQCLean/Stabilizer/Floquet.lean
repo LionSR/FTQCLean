@@ -544,41 +544,15 @@ private theorem matchPartner_on_faceFalseVerts (m n : ℕ) (p : HexFace m n) {r 
     rcases fin3_cases r with rfl | rfl | rfl <;>
       rcases fin3_cases c with hc | hc | hc <;>
       simp [hc] at hne ⊢
+  obtain ⟨e1, e2, e4, e5, e6⟩ : c + 1 - c = 1 ∧ c + 1 - (c - 1) = 2 ∧
+      c + 2 - c = 2 ∧ c + 2 - (c - 1) = 0 ∧ c + 2 - (c + 1) = 1 := by
+    generalize c = c; revert c; decide
+  have hm : ∀ r e, matchPartner m n r e = matchPartnerFun m n r e := fun _ _ => rfl
   rcases hdiff with hr1 | hr2
-  · left
-    refine ⟨hr1, ?_, ?_, ?_⟩
-    · change matchPartnerFun m n r (p.1, p.2) = (p.1 - 1, p.2)
-      unfold matchPartnerFun
-      have hd : r - hexColor m n (p.1, p.2) = 1 := by
-        rw [hc0, hr1]; rcases fin3_cases c with hc | hc | hc <;> rw [hc] <;> decide
-      simp [hd]
-    · change matchPartnerFun m n r (p.1 - 1, p.2) = (p.1 - 1, p.2 - 1)
-      unfold matchPartnerFun
-      have hd : r - hexColor m n (p.1 - 1, p.2) = 2 := by
-        rw [hc1, hr1]; rcases fin3_cases c with hc | hc | hc <;> rw [hc] <;> decide
-      simp [hd]
-    · change matchPartnerFun m n r (p.1, p.2 - 1) = (p.1, p.2 - 1)
-      unfold matchPartnerFun
-      have hd : r - hexColor m n (p.1, p.2 - 1) = 0 := by
-        rw [hc2, hr1]; rcases fin3_cases c with hc | hc | hc <;> rw [hc] <;> decide
-      simp [hd]
-  · right
-    refine ⟨hr2, ?_, ?_, ?_⟩
-    · change matchPartnerFun m n r (p.1, p.2) = (p.1, p.2 - 1)
-      unfold matchPartnerFun
-      have hd : r - hexColor m n (p.1, p.2) = 2 := by
-        rw [hc0, hr2]; rcases fin3_cases c with hc | hc | hc <;> rw [hc] <;> decide
-      simp [hd]
-    · change matchPartnerFun m n r (p.1 - 1, p.2) = (p.1 - 1, p.2)
-      unfold matchPartnerFun
-      have hd : r - hexColor m n (p.1 - 1, p.2) = 0 := by
-        rw [hc1, hr2]; rcases fin3_cases c with hc | hc | hc <;> rw [hc] <;> decide
-      simp [hd]
-    · change matchPartnerFun m n r (p.1, p.2 - 1) = (p.1 - 1, p.2 - 1)
-      unfold matchPartnerFun
-      have hd : r - hexColor m n (p.1, p.2 - 1) = 1 := by
-        rw [hc2, hr2]; rcases fin3_cases c with hc | hc | hc <;> rw [hc] <;> decide
-      simp [hd]
+  · exact Or.inl ⟨hr1, by simp [hm, matchPartnerFun, hc0, hr1, e1],
+      by simp [hm, matchPartnerFun, hc1, hr1, e2], by simp [hm, matchPartnerFun, hc2, hr1]⟩
+  · exact Or.inr ⟨hr2, by simp [hm, matchPartnerFun, hc0, hr2, e4],
+      by simp [hm, matchPartnerFun, hc1, hr2, e5], by simp [hm, matchPartnerFun, hc2, hr2, e6]⟩
 
 /-- For every face `p` and every color `r ≠ hexColor p`, the 3 boundary edges of color `r`
 partition the 6 vertices of `hexFace m n p`. -/
