@@ -45,12 +45,12 @@ Born probability.
 * `QCoh.slotOp_vec`: a location acting on a register-qubit-bath product vector.
 * `QCoh.QNoise.sum_pathOp_and_isLocallyBounded` (eqs. (15.34)-(15.38)): the evolution is the sum of
   the fault-path operators, which are locally bounded with the rate `q`.
-* `QCoh.mem_span_gens_pathOp` (**the fault-path operator is a combination of Pauli-fault
-  circuits**): the image of the initial state under the fault-path operator of `Φ` lies in the span
-  of the vectors `|s⟩ ⊗ K_{F, m} |0…0⟩ ⊗ h`, `K_{F, m}` the Kraus operator of the branch `m` of the
-  circuit with Pauli faults `F` confined to `Φ`, `s` a register whose record is that of the branch.
-  The ideal parts keep this form, and the faulty parts are expanded in Pauli faults
-  (`QCoh.mem_span_skraus`).
+* `QCoh.mem_span_gens_prod` (**the fault-path operator is a combination of Pauli-fault
+  circuits**): the image of the initial state `|0⟩ ⊗ φ₀ ⊗ h₀` under the fault-path operator of
+  `Φ` lies in the span of the vectors `|s⟩ ⊗ K_{F, m} φ₀ ⊗ h`, `K_{F, m}` the Kraus operator of
+  the branch `m` of the circuit with Pauli faults `F` confined to `Φ`, `s` a register whose record
+  is that of the branch. The ideal parts keep this form, and the faulty parts are expanded in
+  Pauli faults (`QCoh.mem_span_skraus`).
 * `QCoh.QNoise.bornLaw_pos_of_pathOp_ne_zero` (**Lemma 14.5 in Hilbert space, the support
   form**): if the fault-path operator of `Φ` maps the initial state to a vector with a nonzero
   component at a
@@ -312,26 +312,44 @@ omit [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q] in
 theorem flipOf_zero (b : Bool) : flipOf b (0 : Fault) = false := by
   cases b <;> rfl
 
+variable (φ₀ : (Q → F2) → ℂ)
+
+/-- The image `K_{F, m} φ₀` of the input under the Kraus operator of a branch. -/
+noncomputable def kvec (F : L → Fault) (P : List (L × Op Q)) (m : L → Bool) : (Q → F2) → ℂ :=
+  skprod β had ph dg F P m *ᵥ φ₀
+
+omit [Fintype L] in
+theorem kvec_snoc (F : L → Fault) {P : List (L × Op Q)} (x : L × Op Q)
+    (hx : x.1 ∉ P.map Prod.fst) (m : L → Bool) (f : Fault) (b : Bool) :
+    kvec β had ph dg φ₀ (Function.update F x.1 f) (P ++ [x]) (Function.update m x.1 b) =
+      skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 f b *ᵥ kvec β had ph dg φ₀ F P m := by
+  simp only [kvec, skprod_snoc, Function.update_self, skprod_update _ _ _ _ _ hx,
+    skprod_updateF _ _ _ _ _ hx, mulVec_mulVec]
+
 /-- The column of the Kraus operator of the branch `m` at `|0…0⟩`: `K_{F, m} |0…0⟩`. -/
 noncomputable def kcol (F : L → Fault) (P : List (L × Op Q)) (m : L → Bool) : (Q → F2) → ℂ :=
   fun x => skprod β had ph dg F P m x 0
+
+omit [Fintype L] [DecidableEq L] in
+theorem kvec_zero (F : L → Fault) (P : List (L × Op Q)) (m : L → Bool) :
+    kvec β had ph dg (fun u => if u = 0 then 1 else 0) F P m = kcol β had ph dg F P m := by
+  funext u
+  simp [kvec, kcol, mulVec, dotProduct]
 
 omit [Fintype L] in
 theorem kcol_snoc (F : L → Fault) {P : List (L × Op Q)} (x : L × Op Q)
     (hx : x.1 ∉ P.map Prod.fst) (m : L → Bool) (f : Fault) (b : Bool) :
     kcol β had ph dg (Function.update F x.1 f) (P ++ [x]) (Function.update m x.1 b) =
       skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 f b *ᵥ kcol β had ph dg F P m := by
-  funext u
-  simp only [kcol, skprod_snoc, Function.update_self, skprod_update _ _ _ _ _ hx,
-    skprod_updateF _ _ _ _ _ hx, Matrix.mul_apply, mulVec, dotProduct]
+  rw [← kvec_zero, kvec_snoc _ _ _ _ _ _ x hx, kvec_zero]
 
-/-- **The vectors of the Pauli-fault circuits after the prefix `P`**: `|s⟩ ⊗ K_{F, m} |0…0⟩ ⊗ h`
+/-- **The vectors of the Pauli-fault circuits after the prefix `P`**: `|s⟩ ⊗ K_{F, m} φ₀ ⊗ h`
 with Pauli faults `F` confined to `Φ`, a register `s` whose cells outside `P` are clear and whose
 record is the record of the branch `m`. -/
 def gens (Φ : Finset L) (P : List (L × Op Q)) : Set (StateSp (Cfg L Q) H) :=
   {Ψ | ∃ (s : L → Bool) (F : L → Fault) (m : L → Bool) (h : H),
     (∀ l, l ∉ Φ → F l = 0) ∧ (∀ l, l ∉ P.map Prod.fst → s l = false) ∧
-      qrec β F P m = regRec P s ∧ Ψ = vec s (kcol β had ph dg F P m) h}
+      qrec β F P m = regRec P s ∧ Ψ = vec s (kvec β had ph dg φ₀ F P m) h}
 
 /-- A linear map sends the span of `S` into the span of `T` if it sends `S` into it. -/
 theorem map_mem_span {E : Type*} [AddCommGroup E] [Module ℂ E] (f : E →ₗ[ℂ] E) {S T : Set E}
@@ -340,14 +358,14 @@ theorem map_mem_span {E : Type*} [AddCommGroup E] [Module ℂ E] (f : E →ₗ[�
   have : Submodule.span ℂ S ≤ (Submodule.span ℂ T).comap f := Submodule.span_le.mpr h
   exact this hv
 
-variable {β had ph dg}
+variable {β had ph dg φ₀}
 
 /-- **An ideal location keeps the Pauli-fault form.** -/
 theorem ideal_step {Φ : Finset L} {P : List (L × Op Q)} (x : L × Op Q)
     (hx : x.1 ∉ P.map Prod.fst) (hxΦ : x.1 ∉ Φ) (A : Bool → H →L[ℂ] H) {Ψ : StateSp (Cfg L Q) H}
-    (hΨ : Ψ ∈ gens β had ph dg Φ P) :
+    (hΨ : Ψ ∈ gens β had ph dg φ₀ Φ P) :
     slotOp x.1 (fun b => skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 0 b) A Ψ ∈
-      Submodule.span ℂ (gens β had ph dg Φ (P ++ [x])) := by
+      Submodule.span ℂ (gens β had ph dg φ₀ Φ (P ++ [x])) := by
   obtain ⟨s, F, m, h, hF, hs, hrec, rfl⟩ := hΨ
   rw [slotOp_vec _ _ _ (hs x.1 hx)]
   refine Submodule.sum_mem _ fun b _ => Submodule.subset_span ?_
@@ -359,7 +377,7 @@ theorem ideal_step {Φ : Finset L} {P : List (L × Op Q)} (x : L × Op Q)
   · rw [qrec_snoc, regRec_snoc, Function.update_self, Function.update_self, hF0, flipOf_zero,
       bool_add_false, qrec_update _ _ hx, regRec_update hx, hrec]
   · congr 1
-    have h := kcol_snoc β had ph dg F x hx m 0 b
+    have h := kvec_snoc β had ph dg φ₀ F x hx m 0 b
     rw [← hF0, Function.update_eq_self] at h
     rw [h, hF0]
 
@@ -368,14 +386,14 @@ location, its cell and the bath sends the Pauli-fault vectors into their span. -
 theorem fault_step {Φ : Finset L} {P : List (L × Op Q)} (x : L × Op Q)
     (hx : x.1 ∉ P.map Prod.fst) (hxΦ : x.1 ∈ Φ) (M : Bool → Matrix (Q → F2) (Q → F2) ℂ)
     (hM : ∀ b, IsLocalMat (opSupp x.2) (M b)) (E : Bool → H →L[ℂ] H)
-    {Ψ : StateSp (Cfg L Q) H} (hΨ : Ψ ∈ gens β had ph dg Φ P) :
-    slotOp x.1 M E Ψ ∈ Submodule.span ℂ (gens β had ph dg Φ (P ++ [x])) := by
+    {Ψ : StateSp (Cfg L Q) H} (hΨ : Ψ ∈ gens β had ph dg φ₀ Φ P) :
+    slotOp x.1 M E Ψ ∈ Submodule.span ℂ (gens β had ph dg φ₀ Φ (P ++ [x])) := by
   obtain ⟨s, F, m, h, hF, hs, hrec, rfl⟩ := hΨ
   rw [slotOp_vec _ _ _ (hs x.1 hx)]
   refine Submodule.sum_mem _ fun b _ => ?_
   have hspan := mem_span_skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 b (hM b)
   have h1 := Submodule.apply_mem_span_image_of_mem_span
-    ((vecL (Function.update s x.1 b) (E b h)).comp (mulVecR (kcol β had ph dg F P m))) hspan
+    ((vecL (Function.update s x.1 b) (E b h)).comp (mulVecR (kvec β had ph dg φ₀ F P m))) hspan
   refine Submodule.span_mono ?_ h1
   rintro _ ⟨N, ⟨f, b', hfb, rfl⟩, rfl⟩
   refine ⟨Function.update s x.1 b, Function.update F x.1 f, Function.update m x.1 b', E b h,
@@ -390,12 +408,12 @@ theorem fault_step {Φ : Finset L} {P : List (L × Op Q)} (x : L × Op Q)
       qrec_update _ _ hx, qrec_updateF _ _ hx, regRec_update hx, hrec]
     exact qupd_congr x.1 x.2 hfb _
   · change vec _ (_ *ᵥ _) _ = _
-    rw [kcol_snoc β had ph dg F x hx m f b']
+    rw [kvec_snoc β had ph dg φ₀ F x hx m f b']
 
 /-- **The fault-path operators are combinations of Pauli-fault circuits** (Lemma 15.6, "`W_Ω`
 performs the correct ideal operation at locations `L ∉ Ω`", with Theorem 10.1 at the locations of
 `Ω`). If every location of `P` outside `Φ` has an ideal operator and every location of `Φ` a local
-faulty operator, the time-ordered product sends the initial state `|0⟩ ⊗ |0…0⟩ ⊗ h₀` into the span
+faulty operator, the time-ordered product sends the initial state `|0⟩ ⊗ φ₀ ⊗ h₀` into the span
 of the Pauli-fault vectors of `P`. -/
 theorem mem_span_gens_prod (Φ : Finset L) (h₀ : H) :
     ∀ (P : List (L × Op Q)), (P.map Prod.fst).Nodup →
@@ -405,8 +423,8 @@ theorem mem_span_gens_prod (Φ : Finset L) (h₀ : H) :
         (x.1 ∈ Φ → ∃ (n : ℕ) (M : Fin n → Bool → Matrix (Q → F2) (Q → F2) ℂ)
           (E : Fin n → Bool → H →L[ℂ] H),
           (∀ i b, IsLocalMat (opSupp x.2) (M i b)) ∧ y x.1 = ∑ i, slotOp x.1 (M i) (E i))) →
-      (P.map fun x => y x.1).reverse.prod (vec 0 (fun u => if u = 0 then 1 else 0) h₀) ∈
-        Submodule.span ℂ (gens β had ph dg Φ P) := by
+      (P.map fun x => y x.1).reverse.prod (vec 0 φ₀ h₀) ∈
+        Submodule.span ℂ (gens β had ph dg φ₀ Φ P) := by
   intro P
   induction P using List.reverseRecOn with
   | nil =>
@@ -414,6 +432,8 @@ theorem mem_span_gens_prod (Φ : Finset L) (h₀ : H) :
     refine Submodule.subset_span ⟨0, 0, 0, h₀, fun _ _ => rfl, fun _ _ => rfl, rfl, ?_⟩
     rw [List.map_nil, List.reverse_nil, List.prod_nil, one_apply_eq_self]
     congr 1
+    change φ₀ = (1 : Matrix (Q → F2) (Q → F2) ℂ) *ᵥ φ₀
+    rw [one_mulVec]
   | append_singleton P x ih =>
     intro hnd y hy
     have hnd' : (P.map Prod.fst).Nodup := by
@@ -442,12 +462,12 @@ theorem mem_span_gens_prod (Φ : Finset L) (h₀ : H) :
 
 /-- **The support of a combination of Pauli-fault vectors**: a nonzero component at `p` comes
 from a branch of the circuit with Pauli faults confined to `Φ` whose record is read from the
-register `p.1` and whose Kraus operator does not annihilate `|0…0⟩`. -/
+register `p.1` and whose Kraus operator does not annihilate `φ₀`. -/
 theorem exists_branch_of_mem_span {Φ : Finset L} {P : List (L × Op Q)}
-    {Ψ : StateSp (Cfg L Q) H} (hΨ : Ψ ∈ Submodule.span ℂ (gens β had ph dg Φ P)) (p : Cfg L Q)
-    (hp : Ψ p ≠ 0) :
+    {Ψ : StateSp (Cfg L Q) H} (hΨ : Ψ ∈ Submodule.span ℂ (gens β had ph dg φ₀ Φ P))
+    (p : Cfg L Q) (hp : Ψ p ≠ 0) :
     ∃ (F : L → Fault) (m : L → Bool), (∀ l, l ∉ Φ → F l = 0) ∧ qrec β F P m = regRec P p.1 ∧
-      kcol β had ph dg F P m p.2 ≠ 0 := by
+      kvec β had ph dg φ₀ F P m p.2 ≠ 0 := by
   induction hΨ using Submodule.span_induction with
   | mem v hv =>
     obtain ⟨s, F, m, h, hF, -, hrec, rfl⟩ := hv
@@ -482,32 +502,41 @@ noncomputable def initVec (L Q : Type) [Fintype L] [DecidableEq L] [Fintype Q] [
     StateSp (Cfg L Q) H :=
   vec 0 (fun u => if u = 0 then 1 else 0) h₀
 
-/-- A branch whose Kraus operator does not annihilate `|0…0⟩` gives its outcome positive Born
-probability. -/
-theorem bornLaw_pos_of_kcol_ne_zero (D : STower.Circuit Out) (F : D.L → Fault) (m : D.L → Bool)
+omit [DecidableEq Out] in
+/-- A branch whose Kraus column does not vanish has a record of positive probability. -/
+theorem recDist_pos_of_kcol_ne_zero (D : STower.Circuit Out) (F : D.L → Fault) (m : D.L → Bool)
     {u : D.Q → F2} (hu : kcol D.basis D.had D.ph D.dg F D.prog m u ≠ 0) :
-    0 < D.bornLaw F (D.readout (D.qrecord F m)) := by
+    0 < D.recDist F (D.qrecord F m) := by
   have hbr : 0 < D.branchProb F m := by
     refine lt_of_lt_of_le (Complex.normSq_pos.mpr hu) ?_
     exact single_le_sum (f := fun u => Complex.normSq (D.krausOf F m u 0))
       (fun _ _ => Complex.normSq_nonneg _) (mem_univ u)
-  have hrec : D.branchProb F m ≤ D.recDist F (D.qrecord F m) := by
-    unfold STower.Circuit.recDist
-    refine le_trans (le_of_eq (ite_eq_left rfl).symm) (single_le_sum (f := fun m' =>
-      if D.qrecord F m' = D.qrecord F m then D.branchProb F m' else 0) (fun m' _ => ?_)
-      (mem_univ m))
-    split_ifs
-    · exact D.branchProb_nonneg F m'
-    · exact le_rfl
-  have hlaw : D.recDist F (D.qrecord F m) ≤ D.bornLaw F (D.readout (D.qrecord F m)) := by
-    unfold STower.Circuit.bornLaw
-    refine le_trans (le_of_eq (ite_eq_left rfl).symm) (single_le_sum (f := fun r =>
-      if D.readout r = D.readout (D.qrecord F m) then D.recDist F r else 0) (fun r _ => ?_)
-      (mem_univ (D.qrecord F m)))
-    split_ifs
-    · exact D.recDist_nonneg F r
-    · exact le_rfl
-  linarith
+  refine lt_of_lt_of_le hbr ?_
+  unfold STower.Circuit.recDist
+  refine le_trans (le_of_eq (ite_eq_left rfl).symm) (single_le_sum (f := fun m' =>
+    if D.qrecord F m' = D.qrecord F m then D.branchProb F m' else 0) (fun m' _ => ?_)
+    (mem_univ m))
+  split_ifs
+  · exact D.branchProb_nonneg F m'
+  · exact le_rfl
+
+/-- A record of positive probability gives its outcome positive Born probability. -/
+theorem bornLaw_pos_of_recDist_pos (D : STower.Circuit Out) {F : D.L → Fault} {r : D.L → Bool}
+    (hr : 0 < D.recDist F r) : 0 < D.bornLaw F (D.readout r) := by
+  refine hr.trans_le ?_
+  unfold STower.Circuit.bornLaw
+  refine le_trans (le_of_eq (ite_eq_left rfl).symm) (single_le_sum (f := fun r' =>
+    if D.readout r' = D.readout r then D.recDist F r' else 0) (fun r' _ => ?_) (mem_univ r))
+  split_ifs
+  · exact D.recDist_nonneg F r'
+  · exact le_rfl
+
+/-- A branch whose Kraus operator does not annihilate `|0…0⟩` gives its outcome positive Born
+probability. -/
+theorem bornLaw_pos_of_kcol_ne_zero (D : STower.Circuit Out) (F : D.L → Fault) (m : D.L → Bool)
+    {u : D.Q → F2} (hu : kcol D.basis D.had D.ph D.dg F D.prog m u ≠ 0) :
+    0 < D.bornLaw F (D.readout (D.qrecord F m)) :=
+  bornLaw_pos_of_recDist_pos D (recDist_pos_of_kcol_ne_zero D F m hu)
 
 /-- **Lemma 14.5 in Hilbert space, the support form.** If the fault-path operator of `Φ` maps the
 initial state to a vector with a nonzero component at the register `s`, then the circuit with some
@@ -516,7 +545,8 @@ theorem QNoise.bornLaw_pos_of_pathOp_ne_zero {D : STower.Circuit Out} {q : ℝ} 
     (Φ : Finset D.L) (h₀ : H) (p : Cfg D.L D.Q) (hp : N.pathOp Φ (initVec D.L D.Q h₀) p ≠ 0) :
     ∃ F : D.L → Fault, (∀ l, l ∉ Φ → F l = 0) ∧
       0 < D.bornLaw F (D.readout (regRec D.prog p.1)) := by
-  have hmem := mem_span_gens_prod (β := D.basis) (had := D.had) (ph := D.ph) (dg := D.dg) Φ h₀
+  have hmem := mem_span_gens_prod (β := D.basis) (had := D.had) (ph := D.ph) (dg := D.dg)
+    (φ₀ := fun u => if u = 0 then 1 else 0) Φ h₀
     D.prog D.nodup (Φ.piecewise (fun l => N.V l - N.G l) N.G) fun x hx =>
       ⟨fun h => by
         rw [Finset.piecewise_eq_of_notMem _ _ _ h]
@@ -525,6 +555,7 @@ theorem QNoise.bornLaw_pos_of_pathOp_ne_zero {D : STower.Circuit Out} {q : ℝ} 
         exact N.local_fault x hx⟩
   rw [QNoise.pathOp, evolS_apply, initVec] at hp
   obtain ⟨F, m, hF, hrec, hu⟩ := exists_branch_of_mem_span hmem p hp
+  rw [kvec_zero] at hu
   refine ⟨F, hF, ?_⟩
   have h := bornLaw_pos_of_kcol_ne_zero D F m hu
   rwa [show D.qrecord F m = regRec D.prog p.1 from hrec] at h

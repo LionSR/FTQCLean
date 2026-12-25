@@ -137,9 +137,10 @@ end Sector
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **Transversal CNOT circuits on blocks of hypergraph-product codes under circuit noise, both
-Pauli sectors** (Fawzi–Grospellier–Leverrier, Theorem 1 with Section 2). For `121 ≤ c ≤ r` and
-`4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` has a hypergraph product with at least
-`(n - c b)²` logical qubits and both distances greater than `A`, such that the following holds.
+Pauli sectors** (a step toward Fawzi–Grospellier–Leverrier, Theorem 1 with Section 2). For
+`121 ≤ c ≤ r` and `4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` has a hypergraph product
+with at least `(n - c b)²` logical qubits and both distances greater than `A`, such that the
+following holds.
 
 Take:
 * blocks `β`, and block-linear gates whose matrices `Ms s` have at most `a ≥ 1` nonzero entries

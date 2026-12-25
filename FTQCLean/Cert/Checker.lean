@@ -29,7 +29,7 @@ matrix is tied to the library's abstract code or DEM by an entrywise bridge (`CS
 
 Sources:
 * `docs/definitions.md` §3.1 (`PMat`, `PMat.toMatrix`, `PMat.mul_sound`);
-* `docs/architecture.md` §5.3 (Certificate Formats 1–6);
+* `docs/architecture.md` §4 (certificate formats 1–6);
 * `docs/roadmap.md` B1–B2 (kernel-checked code and DEM fault-distance certification);
 * D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May 2024),
   Sections 4.2, 5.1;
@@ -1646,21 +1646,13 @@ namespace CSSBridge
 variable {ρX ρZ ι : Type*} [Fintype ρX] [Fintype ρZ] [Fintype ι]
 variable {HX₀ : Matrix ρX ι F2} {HZ₀ : Matrix ρZ ι F2} {mX mZ n : ℕ}
 
-private theorem rank_eq_of_equiv {α β α' β' : Type*} [Finite β] [Finite β']
-    (M : Matrix α β F2) (N : Matrix α' β' F2) (e₁ : α ≃ α') (e₂ : β ≃ β')
-    (heq : ∀ r c, M r c = N (e₁ r) (e₂ c)) : M.rank = N.rank := by
-  have hsub : M = N.submatrix e₁ e₂ := Matrix.ext fun r c => heq r c
-  rw [hsub]
-  refine le_antisymm (Matrix.rank_submatrix_le N e₁ e₂) ?_
-  have hback := Matrix.rank_submatrix_le (N.submatrix e₁ e₂) e₁.symm e₂.symm
-  simp only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] at hback
-  exact hback
+theorem rank_HX_eq (B : CSSBridge HX₀ HZ₀ mX mZ n) : HX₀.rank = B.HX.toMatrix.rank := by
+  have h : HX₀ = B.HX.toMatrix.submatrix B.eX B.eQ := Matrix.ext B.HX_eq
+  exact (congrArg Matrix.rank h).trans (Matrix.rank_submatrix _ B.eX B.eQ)
 
-theorem rank_HX_eq (B : CSSBridge HX₀ HZ₀ mX mZ n) : HX₀.rank = B.HX.toMatrix.rank :=
-  rank_eq_of_equiv HX₀ B.HX.toMatrix B.eX B.eQ B.HX_eq
-
-theorem rank_HZ_eq (B : CSSBridge HX₀ HZ₀ mX mZ n) : HZ₀.rank = B.HZ.toMatrix.rank :=
-  rank_eq_of_equiv HZ₀ B.HZ.toMatrix B.eZ B.eQ B.HZ_eq
+theorem rank_HZ_eq (B : CSSBridge HX₀ HZ₀ mX mZ n) : HZ₀.rank = B.HZ.toMatrix.rank := by
+  have h : HZ₀ = B.HZ.toMatrix.submatrix B.eZ B.eQ := Matrix.ext B.HZ_eq
+  exact (congrArg Matrix.rank h).trans (Matrix.rank_submatrix _ B.eZ B.eQ)
 
 theorem css_orth_of_checkCSS (B : CSSBridge HX₀ HZ₀ mX mZ n) (h : checkCSS B.HX B.HZ = true) :
     HX₀ * HZ₀ᵀ = 0 := by
@@ -1674,76 +1666,6 @@ theorem css_orth_of_checkCSS (B : CSSBridge HX₀ HZ₀ mX mZ n) (h : checkCSS B
     refine Fintype.sum_equiv B.eQ _ _ fun q => ?_
     rw [B.HX_eq r q, B.HZ_eq s q]
   rw [hsum, hP, Matrix.zero_apply]
-
-private theorem mem_ofGenerator_iff (B : CSSBridge HX₀ HZ₀ mX mZ n) (x : ι → F2) :
-    (x ∈ LinearCode.ofGenerator HX₀ ↔ x ∘ B.eQ.symm ∈ LinearCode.ofGenerator B.HX.toMatrix) ∧
-      (x ∈ LinearCode.ofGenerator HZ₀ ↔ x ∘ B.eQ.symm ∈ LinearCode.ofGenerator B.HZ.toMatrix) := by
-  constructor
-  · simp only [LinearCode.mem_ofGenerator]
-    constructor
-    · rintro ⟨c, hc⟩
-      refine ⟨c ∘ B.eX.symm, funext fun j => ?_⟩
-      have hq := congrFun hc (B.eQ.symm j)
-      simp only [Matrix.vecMul, dotProduct, Function.comp_apply] at hq ⊢
-      rw [← hq]
-      refine (Fintype.sum_equiv B.eX _ _ fun r => ?_).symm
-      rw [Equiv.symm_apply_apply, B.HX_eq r (B.eQ.symm j), Equiv.apply_symm_apply]
-    · rintro ⟨c, hc⟩
-      refine ⟨c ∘ B.eX, funext fun q => ?_⟩
-      have hj := congrFun hc (B.eQ q)
-      simp only [Matrix.vecMul, dotProduct, Function.comp_apply, Equiv.symm_apply_apply] at hj ⊢
-      rw [← hj]
-      refine Fintype.sum_equiv B.eX _ _ fun r => ?_
-      rw [B.HX_eq r q]
-  · simp only [LinearCode.mem_ofGenerator]
-    constructor
-    · rintro ⟨c, hc⟩
-      refine ⟨c ∘ B.eZ.symm, funext fun j => ?_⟩
-      have hq := congrFun hc (B.eQ.symm j)
-      simp only [Matrix.vecMul, dotProduct, Function.comp_apply] at hq ⊢
-      rw [← hq]
-      refine (Fintype.sum_equiv B.eZ _ _ fun r => ?_).symm
-      rw [Equiv.symm_apply_apply, B.HZ_eq r (B.eQ.symm j), Equiv.apply_symm_apply]
-    · rintro ⟨c, hc⟩
-      refine ⟨c ∘ B.eZ, funext fun q => ?_⟩
-      have hj := congrFun hc (B.eQ q)
-      simp only [Matrix.vecMul, dotProduct, Function.comp_apply, Equiv.symm_apply_apply] at hj ⊢
-      rw [← hj]
-      refine Fintype.sum_equiv B.eZ _ _ fun r => ?_
-      rw [B.HZ_eq r q]
-
-private theorem mulVec_eq_zero_iff (B : CSSBridge HX₀ HZ₀ mX mZ n) (x : ι → F2) :
-    (HX₀ *ᵥ x = 0 ↔ B.HX.toMatrix *ᵥ (x ∘ B.eQ.symm) = 0) ∧
-      (HZ₀ *ᵥ x = 0 ↔ B.HZ.toMatrix *ᵥ (x ∘ B.eQ.symm) = 0) := by
-  have hX : ∀ r, (HX₀ *ᵥ x) r = (B.HX.toMatrix *ᵥ (x ∘ B.eQ.symm)) (B.eX r) := fun r => by
-    simp only [Matrix.mulVec, dotProduct, Function.comp_apply]
-    refine Fintype.sum_equiv B.eQ _ _ fun q => ?_
-    rw [B.HX_eq r q, Equiv.symm_apply_apply]
-  have hZ : ∀ r, (HZ₀ *ᵥ x) r = (B.HZ.toMatrix *ᵥ (x ∘ B.eQ.symm)) (B.eZ r) := fun r => by
-    simp only [Matrix.mulVec, dotProduct, Function.comp_apply]
-    refine Fintype.sum_equiv B.eQ _ _ fun q => ?_
-    rw [B.HZ_eq r q, Equiv.symm_apply_apply]
-  constructor
-  · constructor
-    · intro h0
-      funext r'
-      have h := congrFun h0 (B.eX.symm r')
-      rw [hX, Equiv.apply_symm_apply] at h
-      exact h
-    · intro h0
-      funext r
-      rw [hX, h0]
-      rfl
-  · constructor
-    · intro h0
-      funext r'
-      have h := congrFun h0 (B.eZ.symm r')
-      rw [hZ, Equiv.apply_symm_apply] at h
-      exact h
-    · intro h0
-      funext r
-      rw [hZ, h0]
-      rfl
 
 /-- Complete CSS code certification across `CSSBridge`: from `checkCSSLogicalFrame`, Format 5
 upper bounds, and Format 6 lower bounds, certifies exact `HX₀.rank`, `HZ₀.rank`, `numLogical`,
@@ -1769,64 +1691,18 @@ theorem certify_css_params (B : CSSBridge HX₀ HZ₀ mX mZ n) (h₀ : HX₀ * H
     have hadd := CSSCode.numLogical_ofCheck_add HX₀ HZ₀ h₀
     rw [hRX₀, hRZ₀, Fintype.card_congr B.eQ, Fintype.card_fin] at hadd
     omega
-  have hxDistGE : (CSSCode.ofCheck HX₀ HZ₀ h₀).XDistGE dX := by
-    rw [CSSCode.xDistGE_ofCheck_iff]
-    intro x hx hwt
-    have hP : (CSSCode.ofCheck B.HX.toMatrix B.HZ.toMatrix hCSS).XDistGE dX :=
-      (hXdist dX).1 (checkDistLower_sound hLoX)
-    rw [CSSCode.xDistGE_ofCheck_iff] at hP
-    have hmem := hP (x ∘ B.eQ.symm) ((B.mulVec_eq_zero_iff x).2.1 hx)
-      (by rwa [hammingNorm_comp_equiv])
-    exact (B.mem_ofGenerator_iff x).1.2 hmem
-  have hzDistGE : (CSSCode.ofCheck HX₀ HZ₀ h₀).ZDistGE dZ := by
-    rw [CSSCode.zDistGE_ofCheck_iff]
-    intro z hz hwt
-    have hP : (CSSCode.ofCheck B.HX.toMatrix B.HZ.toMatrix hCSS).ZDistGE dZ :=
-      (hZdist dZ).1 (checkDistLower_sound hLoZ)
-    rw [CSSCode.zDistGE_ofCheck_iff] at hP
-    have hmem := hP (z ∘ B.eQ.symm) ((B.mulVec_eq_zero_iff z).1.1 hz)
-      (by rwa [hammingNorm_comp_equiv])
-    exact (B.mem_ofGenerator_iff z).2.2 hmem
-  have hxLe : (CSSCode.ofCheck HX₀ HZ₀ h₀).xDistance ≤ dX := by
+  have hxEq : (CSSCode.ofCheck HX₀ HZ₀ h₀).xDistance = dX := by
     obtain ⟨g, hg, hwt⟩ := checkUpperBound_sound hHiX
-    obtain ⟨hgZ, hgX⟩ := (hXlog g).1 hg
-    rw [CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hgZ
-    rw [CSSCode.ofCheck_C_X] at hgX
-    have hcomp : (g ∘ B.eQ) ∘ B.eQ.symm = g := funext fun j => by simp
-    have hxZ : g ∘ B.eQ ∈ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_Z.dual := by
-      rw [CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck,
-        (B.mulVec_eq_zero_iff (g ∘ B.eQ)).2, hcomp]
-      exact hgZ
-    have hxX : g ∘ B.eQ ∉ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_X := by
-      rw [CSSCode.ofCheck_C_X, (B.mem_ofGenerator_iff (g ∘ B.eQ)).1, hcomp]
-      exact hgX
-    have hinf := iInf_le
-      (fun y : {y : ι → F2 // y ∈ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_Z.dual ∧
-        y ∉ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_X} => (hammingNorm y.val : ℕ∞)) ⟨g ∘ B.eQ, hxZ, hxX⟩
-    have hnorm : hammingNorm (g ∘ B.eQ) ≤ dX := by rwa [hammingNorm_comp_equiv]
-    exact hinf.trans (Nat.cast_le.2 hnorm)
-  have hzLe : (CSSCode.ofCheck HX₀ HZ₀ h₀).zDistance ≤ dZ := by
+    rw [CSSCode.xDistance_ofCheck_of_submatrix B.eX B.eZ B.eQ (Matrix.ext B.HX_eq)
+      (Matrix.ext B.HZ_eq) h₀ hCSS]
+    exact le_antisymm ((iInf_le _ ⟨g, (hXlog g).1 hg⟩).trans (Nat.cast_le.2 hwt))
+      (CSSCode.le_xDistance_iff.2 ((hXdist dX).1 (checkDistLower_sound hLoX)))
+  have hzEq : (CSSCode.ofCheck HX₀ HZ₀ h₀).zDistance = dZ := by
     obtain ⟨g, hg, hwt⟩ := checkUpperBound_sound hHiZ
-    obtain ⟨hgX, hgZ⟩ := (hZlog g).1 hg
-    rw [CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hgX
-    rw [CSSCode.ofCheck_C_Z] at hgZ
-    have hcomp : (g ∘ B.eQ) ∘ B.eQ.symm = g := funext fun j => by simp
-    have hzX : g ∘ B.eQ ∈ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_X.dual := by
-      rw [CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck,
-        (B.mulVec_eq_zero_iff (g ∘ B.eQ)).1, hcomp]
-      exact hgX
-    have hzZ : g ∘ B.eQ ∉ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_Z := by
-      rw [CSSCode.ofCheck_C_Z, (B.mem_ofGenerator_iff (g ∘ B.eQ)).2, hcomp]
-      exact hgZ
-    have hinf := iInf_le
-      (fun y : {y : ι → F2 // y ∈ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_X.dual ∧
-        y ∉ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_Z} => (hammingNorm y.val : ℕ∞)) ⟨g ∘ B.eQ, hzX, hzZ⟩
-    have hnorm : hammingNorm (g ∘ B.eQ) ≤ dZ := by rwa [hammingNorm_comp_equiv]
-    exact hinf.trans (Nat.cast_le.2 hnorm)
-  have hxEq : (CSSCode.ofCheck HX₀ HZ₀ h₀).xDistance = dX :=
-    le_antisymm hxLe (CSSCode.le_xDistance_iff.2 hxDistGE)
-  have hzEq : (CSSCode.ofCheck HX₀ HZ₀ h₀).zDistance = dZ :=
-    le_antisymm hzLe (CSSCode.le_zDistance_iff.2 hzDistGE)
+    rw [CSSCode.zDistance_ofCheck_of_submatrix B.eX B.eZ B.eQ (Matrix.ext B.HX_eq)
+      (Matrix.ext B.HZ_eq) h₀ hCSS]
+    exact le_antisymm ((iInf_le _ ⟨g, (hZlog g).1 hg⟩).trans (Nat.cast_le.2 hwt))
+      (CSSCode.le_zDistance_iff.2 ((hZdist dZ).1 (checkDistLower_sound hLoZ)))
   have hdEq : (CSSCode.ofCheck HX₀ HZ₀ h₀).toStabCode.distance = min (dX : ℕ∞) dZ := by
     rw [CSSCode.distance_toStabCode, hxEq, hzEq]
   exact ⟨hRX₀, hRZ₀, hnum, hxEq, hzEq, hdEq⟩

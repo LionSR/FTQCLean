@@ -204,13 +204,13 @@ theorem famK_le_famN (c r m : ℕ) : famK c r m ≤ famN c r m := by
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **A constant-overhead quantum memory with single-shot decoding under circuit noise**
-(Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes `H m` whose
-hypergraph products have at least `k_m = (b_m (r - c))²` logical qubits and both distances
-greater than `A_m`, such that the following holds. Fix a schedule depth `S`, a composite-fault
-structure `(s, K')`, a rate `0 ≤ p ≤ p_comp(r, S, s, K')`, a polynomial `A W^β` and a target
-`ε > 0`. Then every large number `W` of logical qubits fits in `B` blocks of some `hgp (H m) (H m)`,
-`W ≤ B k_m`, with at most `2 (r² + c²) / (r - c)² · W` data qubits, and for every number
-`T ≤ A W^β` of rounds every circuit on these blocks fails with probability at most `ε`
+(a step toward Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes
+`H m` whose hypergraph products have at least `k_m = (b_m (r - c))²` logical qubits and both
+distances greater than `A_m`, such that the following holds. Fix a schedule depth `S`, a
+composite-fault structure `(s, K')`, a rate `0 ≤ p ≤ p_comp(r, S, s, K')`, a polynomial `A W^β` and
+a target `ε > 0`. Then every large number `W` of logical qubits fits in `B` blocks of some
+`hgp (H m) (H m)`, `W ≤ B k_m`, with at most `2 (r² + c²) / (r - c)² · W` data qubits, and for
+every number `T ≤ A W^β` of rounds every circuit on these blocks fails with probability at most `ε`
 (`MultiBlockBound`). -/
 theorem exists_css_constant_overhead_memory {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
     ∃ H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2,
@@ -310,15 +310,6 @@ theorem exists_css_constant_overhead_memory {c r : ℕ} (hc121 : 121 ≤ c) (hcr
       have : W ≤ 4 * famN c r m := by omega
       simp only [N]
       exact_mod_cast this
-    have hcard : (Fintype.card (QG c (famB r m) r ⊕ KX c (famB r m) r) : ℝ) ≤ 2 * N := by
-      rw [card_noise]
-      simp only [N, famN]
-      push_cast
-      nlinarith [sq_nonneg ((famB r m : ℝ) * r - c * famB r m)]
-    have hdeg : (1 : ℝ) ≤ Real.exp 1 * (degG r : ℝ) := by
-      have h1 : (1 : ℝ) ≤ degG r := by exact_mod_cast degG_pos hr
-      have h2 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp (by norm_num)
-      nlinarith
     have hWβ : (W : ℝ) ^ β ≤ 4 ^ β * N ^ β := by
       rw [← Real.mul_rpow (by norm_num) hN0.le]
       exact Real.rpow_le_rpow (by linarith) hW4N hβ
@@ -326,8 +317,7 @@ theorem exists_css_constant_overhead_memory {c r : ℕ} (hc121 : 121 ≤ c) (hcr
       have h1 : (1 : ℝ) ≤ (W : ℝ) ^ β := Real.one_le_rpow hW1 hβ
       nlinarith
     have hC : 2 * (Fintype.card (QG c (famB r m) r ⊕ KX c (famB r m) r) : ℝ) /
-        (Real.exp 1 * (degG r : ℝ)) ≤ 4 * N :=
-      (div_le_self (by positivity) hdeg).trans (by linarith)
+        (Real.exp 1 * (degG r : ℝ)) ≤ 4 * N := card_noise_div_le c hr m
     have hh : (0 : ℝ) ≤ (1 / 2) ^ (m + 1) := by positivity
     have hB4' : (B : ℝ) ≤ 4 := by exact_mod_cast hB4
     have h4β : (0 : ℝ) < 4 ^ β := by positivity

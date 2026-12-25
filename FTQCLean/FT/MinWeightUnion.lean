@@ -18,8 +18,6 @@ lower bound of the same order for odd `N`.
 
 ## Main results
 
-* `ComposableFT.decodedOutLaw_eq_liftIdeal_of_success`: a decoded fault with no logical residual
-  yields the noiseless law of the observables.
 * `ComposableFT.decodedOutLaw_faultTolerant_minWeight`: minimum-weight decoding is fault tolerant
   against every fault path of fewer than `⌈N/2⌉` faults.
 * `ComposableFT.qicCircuit_decoded_tv_le_minWeight_union`: **the union bound**
@@ -32,47 +30,6 @@ namespace ComposableFT
 
 variable {Q D O : Type} [Fintype Q] [DecidableEq Q] [Fintype D] [Fintype O] [DecidableEq D]
   [DecidableEq O]
-
-/-- **A successfully decoded fault yields the noiseless law.** If the detectors are
-deterministic, the decoder is consistent on the syndrome of `f` and the residual
-`f + dec (H f)` flips no observable, the decoded law of `f` is the noiseless law of the
-observables. -/
-theorem decodedOutLaw_eq_liftIdeal_of_success (c : FlatCircuit Q) (δ : DetectorData c D O)
-    (Λ : FaultModel c) (dec : Decoder (dem c δ Λ)) (ρ : Matrix (Q → F2) (Q → F2) ℂ)
-    (d₀ : D → F2) (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (f : Λ.Mech → F2)
-    (hcons : (dem c δ Λ).H *ᵥ dec.decode ((dem c δ Λ).H *ᵥ f) = (dem c δ Λ).H *ᵥ f)
-    (hlog_zero : (dem c δ Λ).L *ᵥ (f + dec.decode ((dem c δ Λ).H *ᵥ f)) = 0) :
-    decodedOutLaw c δ Λ dec d₀ ρ f = liftIdeal (cleanObsLaw c δ ρ d₀) := by
-  funext y
-  have hs : (d₀ + (dem c δ Λ).H *ᵥ f) + d₀ = (dem c δ Λ).H *ᵥ f := by
-    rw [add_comm d₀ ((dem c δ Λ).H *ᵥ f), add_assoc, F2.vec_add_self, add_zero]
-  have hL : (dem c δ Λ).L *ᵥ dec.decode ((dem c δ Λ).H *ᵥ f) = (dem c δ Λ).L *ᵥ f := by
-    rw [Matrix.mulVec_add] at hlog_zero
-    calc (dem c δ Λ).L *ᵥ dec.decode ((dem c δ Λ).H *ᵥ f)
-        = (dem c δ Λ).L *ᵥ f + ((dem c δ Λ).L *ᵥ f +
-            (dem c δ Λ).L *ᵥ dec.decode ((dem c δ Λ).H *ᵥ f)) := by
-          rw [← add_assoc, F2.vec_add_self, zero_add]
-      _ = (dem c δ Λ).L *ᵥ f := by rw [hlog_zero, add_zero]
-  have hdecode : ∀ o, decodeDetObs (dem c δ Λ) dec d₀ (d₀ + (dem c δ Λ).H *ᵥ f, o) =
-      some (o + (dem c δ Λ).L *ᵥ f) := by
-    intro o
-    change (if (dem c δ Λ).H *ᵥ dec.decode ((d₀ + (dem c δ Λ).H *ᵥ f) + d₀) =
-        (d₀ + (dem c δ Λ).H *ᵥ f) + d₀ then
-        some (o + (dem c δ Λ).L *ᵥ dec.decode ((d₀ + (dem c δ Λ).H *ᵥ f) + d₀))
-      else none) = _
-    rw [hs, hcons, ite_eq_left rfl, hL]
-  rw [decodedOutLaw_eq_of_detDet c δ Λ dec ρ d₀ hz]
-  simp only [hdecode]
-  rw [Fintype.sum_equiv (Equiv.addRight ((dem c δ Λ).L *ᵥ f))
-    (fun o => cleanObsLaw c δ ρ d₀ (o + (dem c δ Λ).L *ᵥ f) *
-      if some (o + (dem c δ Λ).L *ᵥ f) = y then 1 else 0)
-    (fun o => cleanObsLaw c δ ρ d₀ o * if some o = y then 1 else 0) fun _ => rfl]
-  cases y with
-  | none => simp [liftIdeal]
-  | some o' =>
-    simp only [Option.some.injEq, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', mem_univ,
-      ↓reduceIte, liftIdeal_some]
 
 /-- **Minimum-weight decoding corrects fewer than `⌈N/2⌉` faults.** On a detector error model of
 distance at least `N ≥ 1`, with deterministic detectors, the decoded law of every fault path of

@@ -147,41 +147,16 @@ theorem enumerator_halfBad_connectedClustersGE_le_ceil {V : Type*} [Fintype V] [
         (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
   have hr : 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p < 1 :=
     two_mul_exp_mul_sqrt_lt_one_of_lt_inv_sq hΔ1 hp0 hp
-  have hp1 : p ≤ 1 := by
-    have hexp1 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
-    have hΔ_ge1 : (1 : ℝ) ≤ (Δ : ℝ) := by exact_mod_cast hΔ1
-    have hcoef : (1 : ℝ) ≤ 2 * Real.exp 1 * (Δ : ℝ) := by nlinarith
-    have hsqrt_le : Real.sqrt p ≤ 1 := by nlinarith [Real.sqrt_nonneg p]
-    have hsq : (Real.sqrt p) ^ 2 ≤ 1 ^ 2 := by nlinarith [Real.sqrt_nonneg p]
-    rwa [Real.sq_sqrt hp0, one_pow] at hsq
+  have hp1 := le_one_of_two_mul_exp_mul_sqrt_lt_one hΔ1 hr
   have hlam_pos : 0 < Real.exp 1 * (Δ : ℝ) := by
     have : (0 : ℝ) < (Δ : ℝ) := Nat.cast_pos.mpr (by omega)
     positivity
-  have hcount : ∀ s, d ≤ s →
-      (#((G.connectedClustersGE d).filter fun C => C.card = s) : ℝ) ≤
-        (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (Real.exp 1 * (Δ : ℝ)) ^ s := by
-    intro s hds
-    have hfilt :
-        ((G.connectedClustersGE d).filter fun C => C.card = s) =
-          univ.filter fun C : Finset V => C.card = s ∧ G.IsConnectedFinset C := by
-      ext C
-      simp only [mem_filter, SimpleGraph.mem_connectedClustersGE, mem_univ, true_and]
-      exact ⟨fun ⟨⟨_, hconn⟩, hcard⟩ => ⟨hcard, hconn⟩,
-        fun ⟨hcard, hconn⟩ => ⟨⟨hcard.symm ▸ hds, hconn⟩, hcard⟩⟩
-    rw [hfilt]
-    have hs1 : 1 ≤ s := le_trans hd1 hds
-    have hpow :
-        (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (Real.exp 1 * (Δ : ℝ)) ^ s =
-          (Fintype.card V : ℝ) * (Real.exp 1 * (Δ : ℝ)) ^ (s - 1) := by
-      conv_lhs => rw [← Nat.sub_add_cancel hs1, pow_succ']
-      field_simp [hlam_pos.ne']
-    rw [hpow]
-    exact G.card_connectedFinset_le hΔ s
   have hmul :
       2 * (Real.exp 1 * (Δ : ℝ)) * Real.sqrt p = 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p := by
     ring
   have h := BadFamily.enumerator_halfBad_le_ceil (G.connectedClustersGE d) hp0 hp1
-    (by positivity) hlam_pos.le (hmul.symm ▸ hr) hcount
+    (by positivity) hlam_pos.le (hmul.symm ▸ hr)
+    (fun _ hs => G.card_connectedClustersGE_filter_card_le hΔ hΔ1 hd1 hs)
     (fun C hC => (G.mem_connectedClustersGE.mp hC).1)
   rw [hmul, show 2 * (Real.exp 1 * (Δ : ℝ)) = 2 * Real.exp 1 * (Δ : ℝ) by ring] at h
   exact h

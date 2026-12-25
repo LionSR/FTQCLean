@@ -355,12 +355,8 @@ theorem rotated_bad_distance (d T : ℕ) (hd : 2 ≤ d) :
     change ((d + 1) / 2 - 1) * max 1 (4 / 2) < d
     rw [show max 1 (4 / 2) = 2 from rfl]
     omega
-  refine ⟨distGE_hook ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
-      (fun _ => ⟨zrow d 0, rfl, fun _ a => by rw [dotProduct_comm]; exact hzL_bad a,
-        fun x hx hz => hD_bad x (fun b => by
-          have h := hx b (mem_univ _)
-          erw [ofSched_hZ] at h
-          exact h) hz⟩) (fun _ a b _ => by rw [dotProduct_comm]; exact horth_bad a b) hN, ?_⟩
+  refine ⟨distGE_ofSched _ T (fun _ : Unit => zrow d 0) horth_bad (fun _ => hzL_bad)
+    (fun _ => hD_bad) hN, ?_⟩
   have h := ofSched_not_distGE (badSched d) T (zrow d 0) (hooks d hd) ∅ (hxZ_hooks hd)
     (hxo_hooks hd)
   rwa [card_hooks_empty hd] at h

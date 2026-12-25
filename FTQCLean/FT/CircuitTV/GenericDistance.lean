@@ -344,18 +344,20 @@ theorem finFlip_hook (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
     · rw [hP]; exact h0 q hq
   · exact ⟨0, Or.inl rfl, A, hA.trans (le_max_left _ _), fun q hq => by simp [h0 q hq]⟩
 
-/-- **A circuit distance for every code and every schedule, with hooks taken modulo the checks.**
-As `distGE_generic`, when the `X`-checks of every round commute with the last-round supports of the
-checks of `Zs` and with every observable support: the detector error model has distance at least
-every `N` with `(N - 1) max(1, ⌊W/2⌋) < D`. -/
-theorem distGE_hook (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
-    (W : O → Fin (circT S).numMeas → F2) (Zs : Finset (Fin S.sh.nZ))
-    (hZs : ∀ b ∈ Zs, ∀ t, (t, b) ∉ E) {D : ℕ}
-    (hW : ∀ o, ∃ z : V → F2, W o = obsRow z ∧ (∀ r a, z ⬝ᵥ S.hX r a = 0) ∧ ∀ x : V → F2,
-      (∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ x = 0) → z ⬝ᵥ x ≠ 0 → D ≤ hammingNorm x)
+/-- **The data error of a logical fault, up to `X`-checks.** Let `f` be an undetected logical fault
+of the detector error model whose observables are the final readouts `z o`, and let `s μ` be zero or
+an `X`-check for every mechanism `μ`. Then the sum over `f` of the final flips, each moved by `s μ`,
+commutes with the checks of `Zs` and flips some observable. -/
+theorem exists_obs_of_logical {E : Finset (Fin (T + 2) × Fin S.sh.nZ)}
+    {W : O → Fin (circT S).numMeas → F2} {Zs : Finset (Fin S.sh.nZ)}
+    (hZs : ∀ b ∈ Zs, ∀ t, (t, b) ∉ E) {z : O → V → F2} (hW : ∀ o, W o = obsRow (z o))
+    (hzX : ∀ o r a, z o ⬝ᵥ S.hX r a = 0)
     (hXZ : ∀ r a, ∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ S.hX r a = 0)
-    {N : ℕ} (hN : (N - 1) * max 1 (S.sh.W / 2) < D) : (memDemTM S E W).DistGE N := by
-  intro f ⟨hH, hL⟩
+    {s : Mech V S.sh.nX S.sh.nZ S.sh.W T → V → F2} (hs : ∀ μ, s μ = 0 ∨ ∃ r a, s μ = S.hX r a)
+    {f : Mech V S.sh.nX S.sh.nZ S.sh.W T → F2} (hH : (memDemTM S E W).H *ᵥ f = 0)
+    (hL : (memDemTM S E W).L *ᵥ f ≠ 0) :
+    ∃ o, (∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ (fun q => ∑ μ, f μ * (finFlip μ q + s μ q)) = 0) ∧
+      z o ⬝ᵥ (fun q => ∑ μ, f μ * (finFlip μ q + s μ q)) ≠ 0 := by
   set x := finPart (mVec f) with hxdef
   have hx : ∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ x = 0 := by
     intro b hb
@@ -370,38 +372,55 @@ theorem distGE_hook (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     by_contra hcon
     push Not at hcon
     exact hL (by rw [L_mulVec_eq]; exact funext hcon)
-  obtain ⟨z, hzW, hzX, hz⟩ := hW o
-  rw [hzW, obsRow_dotProduct] at ho
-  choose s hs A hAc hA0 using finFlip_hook (S := S)
+  rw [hW, obsRow_dotProduct] at ho
   set x' : V → F2 := x + ∑ μ, f μ • s μ with hx'def
   have hsZ : ∀ μ, ∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ s μ = 0 := by
     intro μ b hb
     rcases hs μ with h | ⟨r, a, h⟩
     · rw [h, dotProduct_zero]
     · rw [h]; exact hXZ r a b hb
-  have hsz : ∀ μ, z ⬝ᵥ s μ = 0 := by
+  have hsz : ∀ μ, z o ⬝ᵥ s μ = 0 := by
     intro μ
     rcases hs μ with h | ⟨r, a, h⟩
     · rw [h, dotProduct_zero]
-    · rw [h]; exact hzX r a
+    · rw [h]; exact hzX o r a
   have hx' : ∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ x' = 0 := by
     intro b hb
     rw [hx'def, dotProduct_add, dotProduct_sum, hx b hb, zero_add]
     exact sum_eq_zero fun μ _ => by rw [dotProduct_smul, hsZ μ b hb, smul_zero]
-  have ho' : z ⬝ᵥ x' ≠ 0 := by
+  have ho' : z o ⬝ᵥ x' ≠ 0 := by
     rw [hx'def, dotProduct_add, dotProduct_sum,
       sum_eq_zero fun μ _ => by rw [dotProduct_smul, hsz μ, smul_zero], add_zero]
     exact ho
-  have hD := hz x' hx' ho'
-  have hx'q : ∀ q, x' q = ∑ μ, f μ * (finFlip μ q + s μ q) := by
-    intro q
+  have hx'q : (fun q => ∑ μ, f μ * (finFlip μ q + s μ q)) = x' := by
+    funext q
+    symm
     rw [hx'def, Pi.add_apply, hxdef, finPart_mVec, Finset.sum_apply, ← sum_add_distrib]
     refine sum_congr rfl fun μ _ => ?_
     rw [Pi.smul_apply, smul_eq_mul, mul_add]
+  rw [hx'q]
+  exact ⟨o, hx', ho'⟩
+
+/-- **A circuit distance for every code and every schedule, with hooks taken modulo the checks.**
+As `distGE_generic`, when the `X`-checks of every round commute with the last-round supports of the
+checks of `Zs` and with every observable support: the detector error model has distance at least
+every `N` with `(N - 1) max(1, ⌊W/2⌋) < D`. -/
+theorem distGE_hook (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (W : O → Fin (circT S).numMeas → F2) (Zs : Finset (Fin S.sh.nZ))
+    (hZs : ∀ b ∈ Zs, ∀ t, (t, b) ∉ E) {D : ℕ}
+    (hW : ∀ o, ∃ z : V → F2, W o = obsRow z ∧ (∀ r a, z ⬝ᵥ S.hX r a = 0) ∧ ∀ x : V → F2,
+      (∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ x = 0) → z ⬝ᵥ x ≠ 0 → D ≤ hammingNorm x)
+    (hXZ : ∀ r a, ∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ S.hX r a = 0)
+    {N : ℕ} (hN : (N - 1) * max 1 (S.sh.W / 2) < D) : (memDemTM S E W).DistGE N := by
+  intro f ⟨hH, hL⟩
+  choose z hzW hzX hz using hW
+  choose s hs A hAc hA0 using finFlip_hook (S := S)
+  obtain ⟨o, hx', ho'⟩ := exists_obs_of_logical hZs hzW hzX hXZ hs hH hL
+  set x' : V → F2 := fun q => ∑ μ, f μ * (finFlip μ q + s μ q)
+  have hD := hz o x' hx' ho'
   have hsub : (univ.filter fun q => x' q ≠ 0) ⊆ (univ.filter fun μ => f μ ≠ 0).biUnion A := by
     intro q hq
     simp only [mem_filter, mem_univ, true_and] at hq
-    rw [hx'q] at hq
     obtain ⟨μ, _, hμ⟩ := exists_ne_zero_of_sum_ne_zero hq
     refine mem_biUnion.2 ⟨μ, mem_filter.2 ⟨mem_univ _, left_ne_zero_of_mul hμ⟩, ?_⟩
     by_contra hqA
@@ -461,6 +480,21 @@ theorem detCond_ofSched (sh : Sched V) (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b 
     rw [e]
     exact detCond_detRow_last (S := TSched.ofSched sh T) _ b
 
+/-- **The circuit distance of a fixed schedule**: `distGE_hook` for the constant schedule of `sh`,
+whose observables are `Z`-logicals `zL o` that commute with the `X`-checks, when every `x` that
+commutes with the `Z`-checks and flips some `zL o` has weight at least `D`. -/
+theorem distGE_ofSched {O : Type} [Fintype O] (sh : Sched V) (T : ℕ) (zL : O → V → F2)
+    (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ o a, sh.hX a ⬝ᵥ zL o = 0) {D : ℕ}
+    (hD : ∀ o, ∀ x : V → F2, (∀ b, sh.hZ b ⬝ᵥ x = 0) → zL o ⬝ᵥ x ≠ 0 → D ≤ hammingNorm x)
+    {N : ℕ} (hN : (N - 1) * max 1 (sh.W / 2) < D) :
+    (memDemTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o)).DistGE N :=
+  distGE_hook ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
+    (fun o => ⟨zL o, rfl, fun _ a => by rw [dotProduct_comm]; exact hzL o a,
+      fun x hx hz => hD o x (fun b => by
+        have h := hx b (mem_univ _)
+        erw [ofSched_hZ] at h
+        exact h) hz⟩) (fun _ a b _ => by rw [dotProduct_comm]; exact horth a b) hN
+
 /-- **A circuit-level threshold for every CSS code and every check schedule.** Let the checks of
 the schedule `sh` be orthogonal, let every qubit lie in at most `cX` `X`-check slots and `cZ`
 `Z`-check slots, and let `zL` be a `Z`-logical commuting with the `X`-checks such that every `x`
@@ -497,13 +531,7 @@ theorem ofSched_threshold (sh : Sched V) (T : ℕ) (zL : V → F2)
               (2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ N * p ^ ((N + 1) / 2) *
                 (1 + 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) /
               (1 - 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ) * Real.sqrt p) := by
-  have hdist : (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).DistGE N :=
-    distGE_hook ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
-      (fun _ => ⟨zL, rfl, fun _ a => by rw [dotProduct_comm]; exact hzL a,
-        fun x hx hz => hD x (fun b => by
-          have h := hx b (mem_univ _)
-          erw [ofSched_hZ] at h
-          exact h) hz⟩) (fun _ a b _ => by rw [dotProduct_comm]; exact horth a b) hN
+  have hdist := distGE_ofSched sh T (fun _ : Unit => zL) horth (fun _ => hzL) (fun _ => hD) hN
   obtain ⟨d₀, hup, -⟩ := tvR_threshold_depol_logical_ceil (S := TSched.ofSched sh T)
     (zSpan sh) (zSpan_le_dual_bot sh) ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩ ∅
     (fun _ _ _ _ => rfl) (fun d _ => detCond_ofSched sh horth d) (fun _ : Unit => obsRow zL)
@@ -553,13 +581,7 @@ theorem ofSchedX_threshold (sh : Sched V) (T : ℕ) (zL : V → F2)
               (2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ N * p ^ ((N + 1) / 2) *
                 (1 + 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) /
               (1 - 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ) * Real.sqrt p) := by
-  have hdist : (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).DistGE N :=
-    distGE_hook ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
-      (fun _ => ⟨zL, rfl, fun _ a => by rw [dotProduct_comm]; exact hzL a,
-        fun x hx hz => hD x (fun b => by
-          have h := hx b (mem_univ _)
-          erw [ofSched_hZ] at h
-          exact h) hz⟩) (fun _ a b _ => by rw [dotProduct_comm]; exact horth a b) hN
+  have hdist := distGE_ofSched sh T (fun _ : Unit => zL) horth (fun _ => hzL) (fun _ => hD) hN
   obtain ⟨d₀, hup, -⟩ := tvRH_threshold_depol_logical_ceil (S := TSched.ofSched sh T)
     (zSpan sh) (zSpan_le_dual_bot sh) ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩ ∅
     (fun _ _ _ _ => rfl) (fun d _ => detCond_ofSched sh horth d) (fun _ : Unit => obsRow zL)
@@ -617,13 +639,7 @@ theorem ofSched_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
                 (depolWeight sh T p))
               (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL)
                 (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh)))) := by
-  have hdist : (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).DistGE N :=
-    distGE_hook ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
-      (fun _ => ⟨zL, rfl, fun _ a => by rw [dotProduct_comm]; exact hzL a,
-        fun x hx hz => hD x (fun b => by
-          have h := hx b (mem_univ _)
-          erw [ofSched_hZ] at h
-          exact h) hz⟩) (fun _ a b _ => by rw [dotProduct_comm]; exact horth a b) hN
+  have hdist := distGE_ofSched sh T (fun _ : Unit => zL) horth (fun _ => hzL) (fun _ => hD) hN
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_rounds (S := TSched.ofSched sh T)
     (zSpan sh) (zSpan_le_dual_bot sh) ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩ ∅
     (fun _ _ _ _ => rfl) (fun d _ => detCond_ofSched sh horth d) (fun _ : Unit => obsRow zL)
@@ -690,13 +706,7 @@ theorem ofSchedX_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
                 (depolWeight sh T p))
               (liftIdeal (xBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL)
                 (plusInput sh T))) := by
-  have hdist : (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).DistGE N :=
-    distGE_hook ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
-      (fun _ => ⟨zL, rfl, fun _ a => by rw [dotProduct_comm]; exact hzL a,
-        fun x hx hz => hD x (fun b => by
-          have h := hx b (mem_univ _)
-          erw [ofSched_hZ] at h
-          exact h) hz⟩) (fun _ a b _ => by rw [dotProduct_comm]; exact horth a b) hN
+  have hdist := distGE_ofSched sh T (fun _ : Unit => zL) horth (fun _ => hzL) (fun _ => hD) hN
   obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_rounds (S := TSched.ofSched sh T)
     (zSpan sh) (zSpan_le_dual_bot sh) ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩ ∅
     (fun _ _ _ _ => rfl) (fun d _ => detCond_ofSched sh horth d) (fun _ : Unit => obsRow zL)

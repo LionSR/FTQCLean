@@ -60,6 +60,47 @@ theorem pow_le_rpow_pow {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {c N D : 
     _ = (ρ ^ ((c : ℝ)⁻¹)) ^ (c * N) := by rw [pow_mul]
     _ ≤ (ρ ^ ((c : ℝ)⁻¹)) ^ D := pow_le_pow_of_le_one hσ0 hσ1 hD
 
+/-- **The error bound of `ofSched_threshold` along a family.** Let the numbers `M m` of fault
+mechanisms satisfy `M m σ^(D m) → 0` for every `σ ∈ [0, 1)`. Then for `N = ⌊(D - 1)/c⌋ + 1` and
+every `p` below the threshold `(2 e Δ)⁻²` the bound at `N` tends to zero. -/
+theorem eventually_threshold_bound_le {D : ℕ → ℕ} {M : ℕ → ℝ} {W cX cZ c : ℕ} (hc1 : 1 ≤ c)
+    (hM : ∀ m, 0 ≤ M m)
+    (hgrowth : ∀ σ : ℝ, 0 ≤ σ → σ < 1 → Tendsto (fun m => M m * σ ^ D m) atTop (𝓝 0)) {p : ℝ}
+    (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (memDelta W cX cZ : ℝ)) ^ 2)⁻¹) :
+    ∀ ε > 0, ∀ᶠ m in atTop, M m / (Real.exp 1 * (memDelta W cX cZ : ℝ)) *
+      (2 * Real.exp 1 * (memDelta W cX cZ : ℝ)) ^ ((D m - 1) / c + 1) *
+        p ^ (((D m - 1) / c + 1 + 1) / 2) * (1 + 2 * Real.exp 1 * (memDelta W cX cZ : ℝ)) /
+        (1 - 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * Real.sqrt p) ≤ ε := by
+  intro ε hε
+  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
+  have hΔ : (0 : ℝ) < memDelta W cX cZ := by exact_mod_cast one_le_memDelta W cX cZ
+  have h1r := one_sub_sqrt_pos_memDelta hp0 hp
+  set A : ℝ := 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) with hA
+  have hA0 : 0 < A := by positivity
+  set ρ : ℝ := A * Real.sqrt p with hρ
+  have hρ0 : 0 ≤ ρ := mul_nonneg hA0.le (Real.sqrt_nonneg p)
+  have hρ1 : ρ < 1 := by linarith
+  set σ : ℝ := ρ ^ ((c : ℝ)⁻¹) with hσ
+  have hσ1 : σ < 1 := Real.rpow_lt_one hρ0 hρ1 (by positivity)
+  set K : ℝ := (1 + A) / (Real.exp 1 * (memDelta W cX cZ : ℝ) * (1 - ρ)) with hK
+  have hK0 : 0 ≤ K := by positivity
+  have hlim := (hgrowth σ (Real.rpow_nonneg hρ0 _) hσ1).const_mul K
+  rw [mul_zero] at hlim
+  filter_upwards [(tendsto_order.1 hlim).2 ε hε] with m hm
+  refine le_trans ?_ hm.le
+  set N := (D m - 1) / c + 1
+  have hpow : A ^ N * p ^ ((N + 1) / 2) ≤ σ ^ D m :=
+    calc A ^ N * p ^ ((N + 1) / 2) ≤ A ^ N * Real.sqrt p ^ N :=
+          mul_le_mul_of_nonneg_left (pow_ceil_half_le_sqrt_pow hp0 hp1 _) (by positivity)
+      _ = ρ ^ N := (mul_pow A _ _).symm
+      _ ≤ σ ^ D m := pow_le_rpow_pow hρ0 hρ1.le hc1 (le_mul_div_succ hc1)
+  have heq : M m / (Real.exp 1 * (memDelta W cX cZ : ℝ)) * A ^ N * p ^ ((N + 1) / 2) *
+      (1 + A) / (1 - ρ) = K * (M m * (A ^ N * p ^ ((N + 1) / 2))) := by
+    rw [hK]
+    field_simp
+  rw [heq]
+  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpow (hM m)) hK0
+
 /-- **A circuit-level threshold for every LDPC code family.** Let `sh m` be a family of fixed check
 schedules with orthogonal checks, `W` slots per check and every qubit in at most `cX` `X`-check
 slots and `cZ` `Z`-check slots, and let `zL m` be a `Z`-logical commuting with the `X`-checks such
@@ -111,42 +152,12 @@ theorem ofSched_family_threshold {V : ℕ → Type} [∀ m, DecidableEq (V m)] [
     (hZ m) (N := N m) (Nat.le_add_left 1 _) (hN m)
   choose d₀ hd₀ using hthr
   refine ⟨d₀, fun {p} hp0 hp ε hε => ?_⟩
-  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
-  have hΔ : (0 : ℝ) < memDelta W cX cZ := by exact_mod_cast one_le_memDelta W cX cZ
-  have h1r := one_sub_sqrt_pos_memDelta hp0 hp
-  set A : ℝ := 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) with hA
-  have hA0 : 0 < A := by positivity
-  set ρ : ℝ := A * Real.sqrt p with hρ
-  have hρ0 : 0 ≤ ρ := mul_nonneg hA0.le (Real.sqrt_nonneg p)
-  have hρ1 : ρ < 1 := by linarith
-  set σ : ℝ := ρ ^ ((c : ℝ)⁻¹) with hσ
-  have hσ0 : 0 ≤ σ := Real.rpow_nonneg hρ0 _
-  have hσ1 : σ < 1 := Real.rpow_lt_one hρ0 hρ1 (by positivity)
-  set K : ℝ := (1 + A) / (Real.exp 1 * (memDelta W cX cZ : ℝ) * (1 - ρ)) with hK
-  have hK0 : 0 ≤ K := by positivity
-  have hlim := (hgrowth σ hσ0 hσ1).const_mul K
-  rw [mul_zero] at hlim
-  filter_upwards [(tendsto_order.1 hlim).2 ε hε] with m hm
+  filter_upwards [eventually_threshold_bound_le hc1 (fun _ => Nat.cast_nonneg _) hgrowth hp0 hp ε
+    hε] with m hm
   intro ψ hψ hnorm wt hw
-  have hpm : p < ((2 * Real.exp 1 * (memDelta (sh m).W cX cZ : ℝ)) ^ 2)⁻¹ := by
-    rw [hW m]; exact hp
-  have h := hd₀ m hψ hnorm hw hp0 hpm
-  have e : memDelta (sh m).W cX cZ = memDelta W cX cZ := by rw [hW m]
-  rw [e] at h
-  refine h.trans (le_trans ?_ hm.le)
-  set M : ℝ := (Fintype.card (Mech (V m) (sh m).nX (sh m).nZ (sh m).W (T m)) : ℝ) with hM
-  have hM0 : 0 ≤ M := Nat.cast_nonneg _
-  have hpow : A ^ N m * p ^ ((N m + 1) / 2) ≤ σ ^ D m :=
-    calc A ^ N m * p ^ ((N m + 1) / 2) ≤ A ^ N m * Real.sqrt p ^ N m :=
-          mul_le_mul_of_nonneg_left (pow_ceil_half_le_sqrt_pow hp0 hp1 _) (by positivity)
-      _ = ρ ^ N m := (mul_pow A _ _).symm
-      _ ≤ σ ^ D m := pow_le_rpow_pow hρ0 hρ1.le hc1 (le_mul_div_succ hc1)
-  have heq : M / (Real.exp 1 * (memDelta W cX cZ : ℝ)) * A ^ N m * p ^ ((N m + 1) / 2) *
-      (1 + A) / (1 - ρ) = K * (M * (A ^ N m * p ^ ((N m + 1) / 2))) := by
-    rw [hK]
-    field_simp
-  rw [heq]
-  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpow hM0) hK0
+  have h := hd₀ m hψ hnorm hw hp0 (by rwa [hW m])
+  rw [show memDelta (sh m).W cX cZ = memDelta W cX cZ by rw [hW m]] at h
+  exact h.trans hm
 
 /-- **The `X`-basis threshold for every LDPC code family.** The Hadamard dual of
 `ofSched_family_threshold`. Let `sh m` be a family of fixed check schedules with orthogonal checks,
@@ -201,42 +212,12 @@ theorem ofSchedX_family_threshold {V : ℕ → Type} [∀ m, DecidableEq (V m)] 
     (hZ m) (N := N m) (Nat.le_add_left 1 _) (hN m) (DistProblem.isMinWeight_minWeightDecoder _)
   choose d₀ hd₀ using hthr
   refine ⟨d₀, fun {p} hp0 hp ε hε => ?_⟩
-  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
-  have hΔ : (0 : ℝ) < memDelta W cX cZ := by exact_mod_cast one_le_memDelta W cX cZ
-  have h1r := one_sub_sqrt_pos_memDelta hp0 hp
-  set A : ℝ := 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) with hA
-  have hA0 : 0 < A := by positivity
-  set ρ : ℝ := A * Real.sqrt p with hρ
-  have hρ0 : 0 ≤ ρ := mul_nonneg hA0.le (Real.sqrt_nonneg p)
-  have hρ1 : ρ < 1 := by linarith
-  set σ : ℝ := ρ ^ ((c : ℝ)⁻¹) with hσ
-  have hσ0 : 0 ≤ σ := Real.rpow_nonneg hρ0 _
-  have hσ1 : σ < 1 := Real.rpow_lt_one hρ0 hρ1 (by positivity)
-  set K : ℝ := (1 + A) / (Real.exp 1 * (memDelta W cX cZ : ℝ) * (1 - ρ)) with hK
-  have hK0 : 0 ≤ K := by positivity
-  have hlim := (hgrowth σ hσ0 hσ1).const_mul K
-  rw [mul_zero] at hlim
-  filter_upwards [(tendsto_order.1 hlim).2 ε hε] with m hm
+  filter_upwards [eventually_threshold_bound_le hc1 (fun _ => Nat.cast_nonneg _) hgrowth hp0 hp ε
+    hε] with m hm
   intro ψ hψ hnorm wt hw
-  have hpm : p < ((2 * Real.exp 1 * (memDelta (sh m).W cX cZ : ℝ)) ^ 2)⁻¹ := by
-    rw [hW m]; exact hp
-  have h := hd₀ m hψ hnorm hw hp0 hpm
-  have e : memDelta (sh m).W cX cZ = memDelta W cX cZ := by rw [hW m]
-  rw [e] at h
-  refine h.trans (le_trans ?_ hm.le)
-  set M : ℝ := (Fintype.card (Mech (V m) (sh m).nX (sh m).nZ (sh m).W (T m)) : ℝ) with hM
-  have hM0 : 0 ≤ M := Nat.cast_nonneg _
-  have hpow : A ^ N m * p ^ ((N m + 1) / 2) ≤ σ ^ D m :=
-    calc A ^ N m * p ^ ((N m + 1) / 2) ≤ A ^ N m * Real.sqrt p ^ N m :=
-          mul_le_mul_of_nonneg_left (pow_ceil_half_le_sqrt_pow hp0 hp1 _) (by positivity)
-      _ = ρ ^ N m := (mul_pow A _ _).symm
-      _ ≤ σ ^ D m := pow_le_rpow_pow hρ0 hρ1.le hc1 (le_mul_div_succ hc1)
-  have heq : M / (Real.exp 1 * (memDelta W cX cZ : ℝ)) * A ^ N m * p ^ ((N m + 1) / 2) *
-      (1 + A) / (1 - ρ) = K * (M * (A ^ N m * p ^ ((N m + 1) / 2))) := by
-    rw [hK]
-    field_simp
-  rw [heq]
-  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpow hM0) hK0
+  have h := hd₀ m hψ hnorm hw hp0 (by rwa [hW m])
+  rw [show memDelta (sh m).W cX cZ = memDelta W cX cZ by rw [hW m]] at h
+  exact h.trans hm
 
 /-- **A fixed code forgets.** For every CSS code with a fixed check schedule and every noise
 strength `0 < p < 1`, if `X` commutes with the `Z`-checks and has odd overlap with the `Z`-logical

@@ -17,7 +17,8 @@ level `0` and for every circuit with a deterministic answer at every level.
 
 ## The fault runs
 
-A *fault run* of the level-`L` circuit `D` on a fault path `Φ` (`QCoh.runC`, `QCoh.Frames`) is the
+A *fault run* of the level-`L` circuit `D` on a fault path `Φ` (`QCoh.runF`, from `|0…0⟩`
+`QCoh.runC`, and `QCoh.Frames`) is the
 amplitude vector on registers and qubits (no bath) of `D` with its ideal instrument at the
 locations outside `Φ` and an arbitrary operator, local to the qubits of the location and its cell,
 at the locations of `Φ`: it is the fault-path operator `W_Φ` of a bath-free coherent noise. A run
@@ -25,11 +26,14 @@ is *good* (`QCoh.goodRuns`) if its fault path has an empty level-`0` image (`QCo
 
 ## Main statements
 
-* `QCoh.pathOp_mem_span_runC` (**Lemma 15.6 in operator form, with the bath split off**): if the
-  ideal parts of the noise act on the bath independently of the outcome (`QCoh.QNoise.BathIndep`:
-  the ideal operation tensored with the bath's own dynamics, as in eq. (15.33)), the fault-path
-  operator `W_Φ` maps `|0⟩ ⊗ |0…0⟩ ⊗ h₀` into the span of the vectors `ξ ⊗ h`, `ξ` a fault run on
-  `Φ` and `h` a bath vector.
+* `QCoh.uexp_pathOp` (**a uniform expansion**, `QCoh.UExp`): if the ideal parts of the noise act on
+  the bath independently of the outcome (`QCoh.QNoise.BathIndep`: the ideal operation tensored with
+  the bath's own dynamics, as in eq. (15.33)), the fault-path operator `W_Φ` acts on `ξ ⊗ h` as
+  `∑ᵢ runF ξ (Mᵢ) ⊗ Bᵢ h`, with fault runs `Mᵢ` on `Φ` and bath operators `Bᵢ` that do not depend
+  on the input `ξ` or the bath vector `h`.
+* `QCoh.pathOp_mem_runSpan` (**Lemma 15.6 in operator form, with the bath split off**): `W_Φ` maps
+  `ξ ⊗ h₀` into the span of the vectors `ξ' ⊗ h`, `ξ'` a fault run on `Φ` from the input `ξ` and
+  `h` a bath vector.
 * `QCoh.outDistQ_sum_tensV`: the outcome distribution of `∑ᵢ ξᵢ ⊗ hᵢ` is
   `∑ᵢⱼ ⟨hᵢ, hⱼ⟩ Gram_o(ξᵢ, ξⱼ)`, with the Gram form `Gram_o(ξ, ξ') = ∑_{p ↦ o} ξ̄_p ξ'_p`
   (`QCoh.gramQ`).
@@ -229,32 +233,56 @@ theorem initVec_eq_tensV (h₀ : H) : initVec L Q h₀ = tensV cfg0 h₀ := by
     · simp [hs, hu]
   · simp [hs]
 
-/-- **The fault run** of the program `P` with the location operators `M l`: the bath-free
-amplitude vector after `P`, from the initial state. -/
-def runC (P : List (L × Op Q)) (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) : Cfg L Q → ℂ :=
-  P.foldl (fun ξ x => slotC x.1 (M x.1) ξ) cfg0
+/-- **The fault run from the input `ξ₀`** of the program `P` with the location operators `M`. -/
+def runF (ξ₀ : Cfg L Q → ℂ) (P : List (L × Op Q))
+    (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) : Cfg L Q → ℂ :=
+  P.foldl (fun ξ x => slotC x.1 (M x.1) ξ) ξ₀
 
-theorem runC_snoc (P : List (L × Op Q)) (x : L × Op Q)
+omit [Fintype L] in
+theorem runF_snoc (ξ₀ : Cfg L Q → ℂ) (P : List (L × Op Q)) (x : L × Op Q)
     (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) :
-    runC (P ++ [x]) M = slotC x.1 (M x.1) (runC P M) := by
-  simp [runC, List.foldl_append]
+    runF ξ₀ (P ++ [x]) M = slotC x.1 (M x.1) (runF ξ₀ P M) := by
+  simp [runF, List.foldl_append]
 
-theorem runC_congr {P : List (L × Op Q)} {M M' : L → Bool → Matrix (Q → F2) (Q → F2) ℂ}
-    (h : ∀ x ∈ P, M x.1 = M' x.1) : runC P M = runC P M' :=
-  foldl_congr_mem (fun x hx _ => by rw [h x hx]) cfg0
+omit [Fintype L] in
+theorem runF_congr {ξ₀ : Cfg L Q → ℂ} {P : List (L × Op Q)}
+    {M M' : L → Bool → Matrix (Q → F2) (Q → F2) ℂ} (h : ∀ x ∈ P, M x.1 = M' x.1) :
+    runF ξ₀ P M = runF ξ₀ P M' :=
+  foldl_congr_mem (fun x hx _ => by rw [h x hx]) ξ₀
 
-/-- The product of locations with idle bath maps `ξ ⊗ h` to the fault run tensored with `h`. -/
-theorem prod_slotOp_tensV (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) (h : H) :
+/-- **The fault run** of the program `P` with the location operators `M l` from the initial state
+`|0…0⟩` with a clear register. -/
+abbrev runC (P : List (L × Op Q)) (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) : Cfg L Q → ℂ :=
+  runF cfg0 P M
+
+/-- The amplitude vector with a clear register and the qubit amplitudes `φ`. -/
+def cfgOf (φ : (Q → F2) → ℂ) : Cfg L Q → ℂ := fun p => if p.1 = 0 then φ p.2 else 0
+
+omit [DecidableEq L] [Fintype Q] [DecidableEq Q] in
+theorem vec_eq_tensV (φ : (Q → F2) → ℂ) (h₀ : H) :
+    vec (0 : L → Bool) φ h₀ = tensV (cfgOf φ) h₀ := by
+  ext p
+  rw [vec_apply, tensV_apply, cfgOf]
+  split_ifs <;> simp
+
+omit [DecidableEq L] [DecidableEq Q] in
+theorem cfg0_eq_cfgOf : (cfg0 : Cfg L Q → ℂ) = cfgOf (fun u => if u = 0 then 1 else 0) := by
+  funext p
+  simp only [cfg0, cfgOf, Prod.ext_iff, ite_and]
+
+/-- The product of locations with idle bath maps `ξ₀ ⊗ h` to the fault run tensored with `h`. -/
+theorem prod_slotOp_tensV (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) (h : H)
+    (ξ₀ : Cfg L Q → ℂ) :
     ∀ P : List (L × Op Q),
       (P.map fun x => (slotOp x.1 (M x.1) (fun _ => ContinuousLinearMap.id ℂ H) :
-        CoherentTower.Op (Cfg L Q) H)).reverse.prod (tensV cfg0 h) = tensV (runC P M) h := by
+        CoherentTower.Op (Cfg L Q) H)).reverse.prod (tensV ξ₀ h) = tensV (runF ξ₀ P M) h := by
   intro P
   induction P using List.reverseRecOn with
-  | nil => simp [runC]
+  | nil => simp [runF]
   | append_singleton P x ih =>
     rw [List.map_append, List.reverse_append, List.map_singleton, List.reverse_singleton,
       List.singleton_append, List.prod_cons, mul_apply_eq_comp, ih,
-      slotOp_tensV_const, ContinuousLinearMap.id_apply, runC_snoc]
+      slotOp_tensV_const, ContinuousLinearMap.id_apply, runF_snoc]
 
 end Runs
 
@@ -300,66 +328,130 @@ theorem rotNoise_bathIndep (D : STower.Circuit Out) (θ : ℝ) :
         (fun _ => ContinuousLinearMap.id ℂ H) := rfl
     _ = _ := by rw [opOf_eq D hx]
 
-/-- The span of the fault runs of the prefix `P` on `Φ`, tensored with bath vectors. -/
-def runSpan (D : STower.Circuit Out) (Φ : Finset D.L) (P : List (D.L × Op D.Q)) :
-    Submodule ℂ (StateSp (Cfg D.L D.Q) H) :=
-  Submodule.span ℂ {w | ∃ ξ ∈ (fun M => runC P M) '' Frames D Φ, ∃ h : H, w = tensV ξ h}
+/-- **A uniform expansion into fault runs**: the operator `T`, applied to `ξ ⊗ h`, is
+`∑ᵢ runF ξ P (M i) ⊗ B i h` for finitely many location operators `M i ∈ S` and bath operators
+`B i`, **the same for every input `ξ` and every bath vector `h`**. -/
+def UExp (D : STower.Circuit Out) (S : Set (D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ))
+    (P : List (D.L × Op D.Q)) (T : (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H) : Prop :=
+  ∃ (ι : Type) (_ : Fintype ι) (M : ι → D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)
+    (B : ι → H →L[ℂ] H), (∀ i, M i ∈ S) ∧ ∀ ξ h, T ξ h = ∑ i, tensV (runF ξ P (M i)) (B i h)
 
-/-- An ideal location keeps the fault-run form. -/
-theorem ideal_step_runC {D : STower.Circuit Out} {Φ : Finset D.L} {P : List (D.L × Op D.Q)}
+theorem uexp_ideal {D : STower.Circuit Out} {Φ : Finset D.L} {P : List (D.L × Op D.Q)}
     {x : D.L × Op D.Q} (hxp : x ∈ D.prog) (hxΦ : x.1 ∉ Φ) (A : H →L[ℂ] H)
-    {v : StateSp (Cfg D.L D.Q) H} (hv : v ∈ runSpan (H := H) D Φ P) :
-    slotOp x.1 (idealK D x) (fun _ => A) v ∈ runSpan (H := H) D Φ (P ++ [x]) := by
-  refine map_mem_span (slotOp x.1 (idealK D x) (fun _ => A) :
-    CoherentTower.Op (Cfg D.L D.Q) H).toLinearMap (fun w hw => ?_) hv
-  obtain ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩ := hw
-  refine Submodule.subset_span ⟨runC (P ++ [x]) M, ⟨M, hM, rfl⟩, A h, ?_⟩
-  change slotOp x.1 (idealK D x) (fun _ => A) (tensV (runC P M) h) = _
-  rw [slotOp_tensV_const, runC_snoc, (hM x hxp).1 hxΦ]
+    {T : (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H} (hT : UExp D (Frames D Φ) P T) :
+    UExp D (Frames D Φ) (P ++ [x])
+      (fun ξ h => slotOp x.1 (idealK D x) (fun _ => A) (T ξ h)) := by
+  obtain ⟨ι, _, M, B, hM, hT⟩ := hT
+  refine ⟨ι, inferInstance, M, fun i => A.comp (B i), hM, fun ξ h => ?_⟩
+  dsimp only
+  rw [hT, map_sum]
+  refine sum_congr rfl fun i _ => ?_
+  rw [slotOp_tensV_const, runF_snoc, (hM i x hxp).1 hxΦ]
+  rfl
 
-/-- A faulty location is a combination of fault runs: its two outcomes split off with their bath
-operators. -/
-theorem fault_step_runC {D : STower.Circuit Out} {Φ : Finset D.L} {P : List (D.L × Op D.Q)}
-    {x : D.L × Op D.Q} (hxp : x ∈ D.prog) (hx : x.1 ∉ P.map Prod.fst) (hxΦ : x.1 ∈ Φ)
-    (M₁ : Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ) (hM₁ : ∀ b, IsLocalMat (opSupp x.2) (M₁ b))
-    (E : Bool → H →L[ℂ] H) {v : StateSp (Cfg D.L D.Q) H} (hv : v ∈ runSpan (H := H) D Φ P) :
-    slotOp x.1 M₁ E v ∈ runSpan (H := H) D Φ (P ++ [x]) := by
-  refine map_mem_span (slotOp x.1 M₁ E : CoherentTower.Op (Cfg D.L D.Q) H).toLinearMap
-    (fun w hw => ?_) hv
-  obtain ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩ := hw
-  change slotOp x.1 M₁ E (tensV (runC P M) h) ∈ _
-  rw [slotOp_tensV]
-  refine Submodule.sum_mem _ fun b₀ _ => Submodule.subset_span ?_
-  set M' := Function.update M x.1 (fun b => if b = b₀ then M₁ b else 0) with hM'
-  refine ⟨runC (P ++ [x]) M', ⟨M', fun y hy => ⟨fun hyΦ => ?_, fun hyΦ b => ?_⟩, rfl⟩,
-    E b₀ h, ?_⟩
+theorem uexp_fault {D : STower.Circuit Out} {Φ : Finset D.L} {P : List (D.L × Op D.Q)}
+    {x : D.L × Op D.Q} (hxp : x ∈ D.prog) (hx : x.1 ∉ P.map Prod.fst) (hxΦ : x.1 ∈ Φ) {n : ℕ}
+    (M₁ : Fin n → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)
+    (hM₁ : ∀ j b, IsLocalMat (opSupp x.2) (M₁ j b)) (E : Fin n → Bool → H →L[ℂ] H)
+    {T : (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H} (hT : UExp D (Frames D Φ) P T) :
+    UExp D (Frames D Φ) (P ++ [x])
+      (fun ξ h => (∑ j, slotOp x.1 (M₁ j) (E j) : CoherentTower.Op (Cfg D.L D.Q) H) (T ξ h)) := by
+  obtain ⟨ι, _, M, B, hM, hT⟩ := hT
+  set M' : ι × Fin n × Bool → D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ :=
+    fun a => Function.update (M a.1) x.1 (fun b => if b = a.2.2 then M₁ a.2.1 b else 0) with hM'
+  refine ⟨ι × Fin n × Bool, inferInstance, M', fun a => (E a.2.1 a.2.2).comp (B a.1),
+    fun a y hy => ⟨fun hyΦ => ?_, fun hyΦ b => ?_⟩, fun ξ h => ?_⟩
   · have hne : y.1 ≠ x.1 := fun h => hyΦ (h ▸ hxΦ)
-    rw [hM', Function.update_of_ne hne]
-    exact (hM y hy).1 hyΦ
+    simp only [hM', Function.update_of_ne hne]
+    exact (hM a.1 y hy).1 hyΦ
   · by_cases hyx : y.1 = x.1
     · have hyx' : y = x := List.inj_on_of_nodup_map D.nodup hy hxp hyx
       subst hyx'
-      rw [hM', Function.update_self]
+      simp only [hM', Function.update_self]
       split_ifs
-      · exact hM₁ b
+      · exact hM₁ _ b
       · exact isLocalMat_zero _
-    · rw [hM', Function.update_of_ne hyx]
-      exact (hM y hy).2 hyΦ b
-  · rw [runC_snoc, hM', Function.update_self,
-      runC_congr (M' := M) fun z hz => Function.update_of_ne (ne_of_not_mem_fst hx hz) _ _]
+    · simp only [hM', Function.update_of_ne hyx]
+      exact (hM a.1 y hy).2 hyΦ b
+  · dsimp only
+    rw [hT, FunLike.coe_sum, Finset.sum_apply]
+    simp only [map_sum, slotOp_tensV]
+    conv_rhs => rw [Fintype.sum_prod_type, sum_comm, Fintype.sum_prod_type]
+    refine sum_congr rfl fun j _ => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun b _ => sum_congr rfl fun i _ => ?_
+    congr 1
+    rw [runF_snoc]
+    simp only [hM', Function.update_self]
+    rw [runF_congr (M' := M i) fun z hz => Function.update_of_ne (ne_of_not_mem_fst hx hz) _ _]
 
-/-- **Lemma 15.6 in operator form, with the bath split off** (prefix form). -/
-theorem prod_mem_runSpan {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q)
-    (hB : N.BathIndep) (Φ : Finset D.L) (h₀ : H) :
+theorem UExp.mono {D : STower.Circuit Out}
+    {S S' : Set (D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)} (hS : S ⊆ S')
+    {P : List (D.L × Op D.Q)}
+    {T : (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H} (hT : UExp D S P T) :
+    UExp D S' P T := by
+  obtain ⟨ι, _, M, B, hM, hT⟩ := hT
+  exact ⟨ι, inferInstance, M, B, fun i => hS (hM i), hT⟩
+
+theorem uexp_zero (D : STower.Circuit Out)
+    (S : Set (D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)) (P : List (D.L × Op D.Q)) :
+    UExp (H := H) D S P (fun _ _ => 0) :=
+  ⟨Empty, inferInstance, Empty.elim, Empty.elim, fun i => i.elim, fun _ _ => by simp⟩
+
+theorem UExp.add {D : STower.Circuit Out}
+    {S : Set (D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)} {P : List (D.L × Op D.Q)}
+    {T T' : (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H} (hT : UExp D S P T)
+    (hT' : UExp D S P T') : UExp D S P (fun ξ h => T ξ h + T' ξ h) := by
+  obtain ⟨ι, _, M, B, hM, hT⟩ := hT
+  obtain ⟨ι', _, M', B', hM', hT'⟩ := hT'
+  refine ⟨ι ⊕ ι', inferInstance, Sum.elim M M', Sum.elim B B', fun i => ?_, fun ξ h => ?_⟩
+  · cases i with
+    | inl i => exact hM i
+    | inr i => exact hM' i
+  · change T ξ h + T' ξ h = _
+    rw [hT, hT', Fintype.sum_sum_type]
+    rfl
+
+theorem uexp_sum {D : STower.Circuit Out}
+    {S : Set (D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)} {P : List (D.L × Op D.Q)}
+    {κ : Type*} (s : Finset κ) {T : κ → (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H}
+    (hT : ∀ k ∈ s, UExp D S P (T k)) : UExp D S P (fun ξ h => ∑ k ∈ s, T k ξ h) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using uexp_zero D S P
+  | insert k s hk ih =>
+    have h := (hT k (mem_insert_self k s)).add (ih fun j hj => hT j (mem_insert_of_mem hj))
+    simpa only [sum_insert hk] using h
+
+/-- A uniform expansion indexed by `Fin n`. -/
+theorem UExp.toFin {D : STower.Circuit Out}
+    {S : Set (D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)} {P : List (D.L × Op D.Q)}
+    {T : (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H} (hT : UExp D S P T) :
+    ∃ (n : ℕ) (M : Fin n → D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)
+      (B : Fin n → H →L[ℂ] H), (∀ i, M i ∈ S) ∧
+        ∀ ξ h, T ξ h = ∑ i, tensV (runF ξ P (M i)) (B i h) := by
+  obtain ⟨ι, _, M, B, hM, hT⟩ := hT
+  set e := Fintype.equivFin ι
+  refine ⟨Fintype.card ι, fun i => M (e.symm i), fun i => B (e.symm i), fun i => hM _,
+    fun ξ h => ?_⟩
+  rw [hT]
+  exact (Equiv.sum_comp e.symm (fun i => tensV (runF ξ P (M i)) (B i h))).symm
+
+/-- **Lemma 15.6 in operator form, uniformly in the input** (prefix form): the product of the
+location operators of a fault path is a uniform superposition of fault runs on the path. -/
+theorem uexp_prod {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q) (hB : N.BathIndep)
+    (Φ : Finset D.L) :
     ∀ P : List (D.L × Op D.Q), (P.map Prod.fst).Nodup → (∀ x ∈ P, x ∈ D.prog) →
-      (P.map fun x => Φ.piecewise (fun l => N.V l - N.G l) N.G x.1).reverse.prod
-        (initVec D.L D.Q h₀) ∈ runSpan (H := H) D Φ P := by
+      UExp D (Frames D Φ) P (fun ξ h =>
+        (P.map fun x => Φ.piecewise (fun l => N.V l - N.G l) N.G x.1).reverse.prod
+          (tensV ξ h)) := by
   intro P
   induction P using List.reverseRecOn with
   | nil =>
     intro _ _
-    rw [List.map_nil, List.reverse_nil, List.prod_nil, one_apply_eq_self, initVec_eq_tensV]
-    exact Submodule.subset_span ⟨cfg0, ⟨idealM D, idealM_mem_frames D Φ, rfl⟩, h₀, rfl⟩
+    refine ⟨Unit, inferInstance, fun _ => idealM D, fun _ => ContinuousLinearMap.id ℂ H,
+      fun _ => idealM_mem_frames D Φ, fun ξ h => ?_⟩
+    simp [runF]
   | append_singleton P x ih =>
     intro hnd hsub
     have hnd' : (P.map Prod.fst).Nodup := by
@@ -371,26 +463,82 @@ theorem prod_mem_runSpan {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q)
       exact (List.nodup_append.mp hnd).2.2 _ h _ (List.mem_singleton_self _) rfl
     have hxp : x ∈ D.prog := hsub x (List.mem_append_right _ (List.mem_singleton_self _))
     have ih' := ih hnd' fun y hy => hsub y (List.mem_append_left _ hy)
-    rw [List.map_append, List.reverse_append, List.map_singleton, List.reverse_singleton,
-      List.singleton_append, List.prod_cons, mul_apply_eq_comp]
+    have e : ∀ ξ h, ((P ++ [x]).map fun x =>
+          Φ.piecewise (fun l => N.V l - N.G l) N.G x.1).reverse.prod (tensV ξ h) =
+          Φ.piecewise (fun l => N.V l - N.G l) N.G x.1 ((P.map fun x =>
+            Φ.piecewise (fun l => N.V l - N.G l) N.G x.1).reverse.prod (tensV ξ h)) :=
+        fun ξ h => by
+      rw [List.map_append, List.reverse_append, List.map_singleton, List.reverse_singleton,
+        List.singleton_append, List.prod_cons, mul_apply_eq_comp]
+    simp only [e]
     by_cases hxΦ : x.1 ∈ Φ
     · rw [Finset.piecewise_eq_of_mem _ _ _ hxΦ]
       obtain ⟨n, M, E, hM, hME⟩ := N.local_fault x hxp
-      rw [hME, FunLike.coe_sum, Finset.sum_apply]
-      exact Submodule.sum_mem _ fun i _ => fault_step_runC hxp hx hxΦ (M i) (hM i) (E i) ih'
+      rw [hME]
+      exact uexp_fault hxp hx hxΦ M hM E ih'
     · rw [Finset.piecewise_eq_of_notMem _ _ _ hxΦ]
       obtain ⟨A, hA⟩ := hB x hxp
       rw [hA]
-      exact ideal_step_runC hxp hxΦ A ih'
+      exact uexp_ideal hxp hxΦ A ih'
+
+/-- **A fault-path operator is a uniform superposition of fault runs on its path.** -/
+theorem uexp_pathOp {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q) (hB : N.BathIndep)
+    (Φ : Finset D.L) :
+    UExp D (Frames D Φ) D.prog (fun ξ h => N.pathOp Φ (tensV ξ h)) := by
+  have h := uexp_prod N hB Φ D.prog D.nodup fun _ h => h
+  simp only [QNoise.pathOp, evolS_apply]
+  exact h
+
+/-- **A sum of fault-path operators is a uniform superposition of fault runs** on its paths. -/
+theorem uexp_sum_pathOp {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q) (hB : N.BathIndep)
+    (s : Finset (Finset D.L)) :
+    UExp D {M | ∃ Φ ∈ s, M ∈ Frames D Φ} D.prog
+      (fun ξ h => (∑ Φ ∈ s, N.pathOp Φ : CoherentTower.Op (Cfg D.L D.Q) H) (tensV ξ h)) := by
+  have h := uexp_sum (H := H) (S := {M | ∃ Φ ∈ s, M ∈ Frames D Φ}) (P := D.prog) s
+    (T := fun Φ ξ h => N.pathOp Φ (tensV ξ h))
+    fun Φ hΦ => (uexp_pathOp N hB Φ).mono fun M hM => (⟨Φ, hΦ, hM⟩ : ∃ Φ ∈ s, M ∈ Frames D Φ)
+  simp only [FunLike.coe_sum, Finset.sum_apply]
+  exact h
+
+/-- The span of the fault runs on `Φ` from the input `ξ₀`, tensored with bath vectors. -/
+def runSpan (D : STower.Circuit Out) (Φ : Finset D.L) (ξ₀ : Cfg D.L D.Q → ℂ) :
+    Submodule ℂ (StateSp (Cfg D.L D.Q) H) :=
+  Submodule.span ℂ {w | ∃ ξ ∈ (fun M => runF ξ₀ D.prog M) '' Frames D Φ, ∃ h : H, w = tensV ξ h}
 
 /-- **Lemma 15.6 in operator form, with the bath split off**: for coherent noise whose ideal parts
-act on the bath independently of the outcome, the fault-path operator `W_Φ` maps the initial
-state into the span of the fault runs on `Φ` tensored with bath vectors. -/
-theorem pathOp_mem_span_runC {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q)
-    (hB : N.BathIndep) (Φ : Finset D.L) (h₀ : H) :
-    N.pathOp Φ (initVec D.L D.Q h₀) ∈ runSpan (H := H) D Φ D.prog := by
-  rw [QNoise.pathOp, evolS_apply]
-  exact prod_mem_runSpan N hB Φ h₀ D.prog D.nodup fun _ h => h
+act on the bath independently of the outcome, the fault-path operator `W_Φ` maps the input
+`ξ₀ ⊗ h₀` into the span of the fault runs on `Φ` from `ξ₀` tensored with bath vectors. -/
+theorem pathOp_mem_runSpan {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q)
+    (hB : N.BathIndep) (Φ : Finset D.L) (ξ₀ : Cfg D.L D.Q → ℂ) (h₀ : H) :
+    N.pathOp Φ (tensV ξ₀ h₀) ∈ runSpan (H := H) D Φ ξ₀ := by
+  obtain ⟨ι, _, M, B, hM, h⟩ := uexp_pathOp N hB Φ
+  change (fun ξ h => N.pathOp Φ (tensV ξ h)) ξ₀ h₀ ∈ _
+  rw [h]
+  exact Submodule.sum_mem _ fun i _ =>
+    Submodule.subset_span ⟨_, ⟨M i, hM i, rfl⟩, B i h₀, rfl⟩
+
+/-- **A fault run from an arbitrary input is a superposition of Pauli-fault branches**: a nonzero
+amplitude comes from a branch with Pauli faults on the fault path whose record is read from the
+register and whose Kraus operator does not annihilate the input. -/
+theorem exists_branch_of_runF_ne_zero (D : STower.Circuit Out) {Φ : Finset D.L}
+    {M : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ} (hM : M ∈ Frames D Φ)
+    (φ₀ : (D.Q → F2) → ℂ) {p : Cfg D.L D.Q} (hp : runF (cfgOf φ₀) D.prog M p ≠ 0) :
+    ∃ (F : D.L → Fault) (m : D.L → Bool), (∀ l ∉ Φ, F l = 0) ∧
+      D.qrecord F m = regRec D.prog p.1 ∧ (D.krausOf F m *ᵥ φ₀) p.2 ≠ 0 := by
+  have hmem := mem_span_gens_prod (H := ℂ) (β := D.basis) (had := D.had) (ph := D.ph)
+    (dg := D.dg) (φ₀ := φ₀) Φ (1 : ℂ) D.prog D.nodup
+    (fun l => slotOp l (M l) (fun _ => ContinuousLinearMap.id ℂ ℂ)) fun x hx =>
+      ⟨fun h => ⟨fun _ => ContinuousLinearMap.id ℂ ℂ, by
+        rw [(hM x hx).1 h]
+        rfl⟩,
+       fun h => ⟨1, fun _ => M x.1, fun _ _ => ContinuousLinearMap.id ℂ ℂ,
+        fun _ b => (hM x hx).2 h b, by rw [Fin.sum_univ_one]⟩⟩
+  rw [vec_eq_tensV, prod_slotOp_tensV M 1 (cfgOf φ₀) D.prog] at hmem
+  have hp' : tensV (runF (cfgOf φ₀) D.prog M) (1 : ℂ) p ≠ 0 := by
+    rw [tensV_apply, smul_eq_mul, mul_one]
+    exact hp
+  obtain ⟨F, m, hF, hrec, hu⟩ := exists_branch_of_mem_span hmem p hp'
+  exact ⟨F, m, hF, hrec, hu⟩
 
 end Paths
 
@@ -423,7 +571,8 @@ theorem goodOp_mem_span (C : STower.Circuit Out) (L : ℕ) {q : ℝ} (N : QNoise
       Submodule.span ℂ {w | ∃ ξ ∈ goodRuns C L, ∃ h : H, w = tensV ξ h} := by
   rw [goodOp, FunLike.coe_sum, Finset.sum_apply]
   refine Submodule.sum_mem _ fun Φ hΦ => ?_
-  refine Submodule.span_mono ?_ (pathOp_mem_span_runC N hB Φ h₀)
+  rw [initVec_eq_tensV]
+  refine Submodule.span_mono ?_ (pathOp_mem_runSpan N hB Φ cfg0 h₀)
   rintro _ ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩
   exact ⟨_, ⟨Φ, (mem_filter.mp hΦ).2, M, hM, rfl⟩, h, rfl⟩
 
@@ -508,7 +657,7 @@ theorem runC_idealM_apply (D : STower.Circuit Out) :
   | nil =>
     intro _ _ p
     obtain ⟨s, u⟩ := p
-    simp only [runC, List.foldl_nil, cfg0, List.map_nil, List.not_mem_nil, not_false_eq_true,
+    simp only [runC, runF, List.foldl_nil, cfg0, List.map_nil, List.not_mem_nil, not_false_eq_true,
       forall_const, kcol, skprod, Matrix.one_apply]
     by_cases hs : s = 0
     · subst hs
@@ -529,7 +678,7 @@ theorem runC_idealM_apply (D : STower.Circuit Out) :
     have hxp : x ∈ D.prog := hsub x (List.mem_append_right _ (List.mem_singleton_self _))
     have ih' := ih hnd' fun y hy => hsub y (List.mem_append_left _ hy)
     obtain ⟨s, u⟩ := p
-    rw [runC_snoc, slotC, idealM_eq D hxp]
+    rw [runC, runF_snoc, slotC, idealM_eq D hxp]
     simp only [ih']
     have hcond : (∀ l, l ∉ P.map Prod.fst → Function.update s x.1 false l = false) ↔
         ∀ l, l ∉ (P ++ [x]).map Prod.fst → s l = false := by
@@ -613,11 +762,24 @@ theorem gramDecodes_zero (C : STower.Circuit Out) : GramDecodes C 0 := by
     rintro ξ ⟨Φ, hΦ, M, hM, rfl⟩
     change Φ = ∅ at hΦ
     subst hΦ
-    exact runC_congr fun x hx => ((hM x hx).1 (notMem_empty _)).trans (idealM_eq C hx).symm
+    exact runF_congr fun x hx => ((hM x hx).1 (notMem_empty _)).trans (idealM_eq C hx).symm
   intro ξ hξ ξ' hξ'
   refine ⟨1, fun o => ?_⟩
   rw [key ξ hξ, key ξ' hξ', one_mul]
   exact gramQ_ideal C o
+
+omit [DecidableEq Out] in
+/-- A nonzero amplitude of a fault run comes from a Pauli-fault branch on its fault path whose
+record, read from the register, has positive probability. -/
+theorem exists_recDist_pos_of_runC_ne_zero (D : STower.Circuit Out) {Φ : Finset D.L}
+    {M : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ} (hM : M ∈ Frames D Φ)
+    {p : Cfg D.L D.Q} (hp : runC D.prog M p ≠ 0) :
+    ∃ F : D.L → Fault, (∀ l ∉ Φ, F l = 0) ∧ 0 < D.recDist F (regRec D.prog p.1) := by
+  rw [runC, cfg0_eq_cfgOf] at hp
+  obtain ⟨F, m, hF, hrec, hu⟩ := exists_branch_of_runF_ne_zero D hM _ hp
+  refine ⟨F, hF, hrec ▸ recDist_pos_of_kcol_ne_zero D F m (u := p.2) ?_⟩
+  rw [← kvec_zero]
+  exact hu
 
 omit [DecidableEq Out] in
 /-- A fault run is a superposition of Pauli-fault branches: a nonzero amplitude comes from a
@@ -626,25 +788,8 @@ theorem exists_branch_of_runC_ne_zero [DecidableEq Out] (D : STower.Circuit Out)
     {Φ : Finset D.L} {M : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ} (hM : M ∈ Frames D Φ)
     {p : Cfg D.L D.Q} (hp : runC D.prog M p ≠ 0) :
     ∃ F : D.L → Fault, (∀ l ∉ Φ, F l = 0) ∧ 0 < D.bornLaw F (readQ D p) := by
-  have hmem := mem_span_gens_prod (H := ℂ) (β := D.basis) (had := D.had) (ph := D.ph)
-    (dg := D.dg) Φ (1 : ℂ) D.prog D.nodup
-    (fun l => slotOp l (M l) (fun _ => ContinuousLinearMap.id ℂ ℂ)) fun x hx =>
-      ⟨fun h => ⟨fun _ => ContinuousLinearMap.id ℂ ℂ, by
-        rw [(hM x hx).1 h]
-        rfl⟩,
-       fun h => ⟨1, fun _ => M x.1, fun _ _ => ContinuousLinearMap.id ℂ ℂ,
-        fun _ b => (hM x hx).2 h b, by rw [Fin.sum_univ_one]⟩⟩
-  have e := prod_slotOp_tensV (H := ℂ) M 1 D.prog
-  rw [← initVec_eq_tensV] at e
-  rw [show vec 0 (fun u => if u = 0 then 1 else 0) (1 : ℂ) = initVec D.L D.Q (1 : ℂ) from rfl,
-    e] at hmem
-  have hp' : tensV (runC D.prog M) (1 : ℂ) p ≠ 0 := by
-    rw [tensV_apply, smul_eq_mul, mul_one]
-    exact hp
-  obtain ⟨F, m, hF, hrec, hu⟩ := exists_branch_of_mem_span hmem p hp'
-  refine ⟨F, hF, ?_⟩
-  have h := bornLaw_pos_of_kcol_ne_zero D F m hu
-  rwa [show D.qrecord F m = regRec D.prog p.1 from hrec] at h
+  obtain ⟨F, hF, h⟩ := exists_recDist_pos_of_runC_ne_zero D hM hp
+  exact ⟨F, hF, bornLaw_pos_of_recDist_pos D h⟩
 
 /-- **Lemma 14.5 for fault runs**: a good fault run of the level-`L` circuit has no component on
 the registers whose decoded outcome the ideal circuit never produces. -/

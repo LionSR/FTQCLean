@@ -34,9 +34,16 @@ link or fresh, so blocks may be prepared lazily and measured after their last us
   (`mbSimP_admGad_of_admGad`), so every realization of `mbSim` is one of `mbSimP`
   (`Realization.toP`).
 
+* **Any initial syndrome state** (`BlockCode.mbSimE`): `mbSimP` with an initial syndrome and
+  environment state `σ0` passing the `0`-filters (`mbSimP` is `σ0 = synZeroG`, by `rfl`).
+* **Local filters** (`MBSim.CorrectFL`): correctness of the good exRecs with filters acting on the
+  blocks of the location.
+
 ## Main statements
 
 * `HilbertMB.BlockCode.rect_correctP` (**Theorem 14.1 for an exRec with an input projector**).
+* `HilbertMB.BlockCode.mbSimE_correctL`: Theorem 14.1 with local filters for simulations by any
+  block code with per-block preparation and any initial syndrome state passing the `0`-filters.
 * `HilbertMB.BlockCode.mbSimP_correct` (**Theorem 14.1 with per-block preparation**:
   `MBSim.CorrectF` for every `Layout.FedOrFresh` layout, at most `t` faults), with the fresh filters
   `place1 b (D† (pin b ⊗ filt 0) D)`.
@@ -61,6 +68,34 @@ open Finset Matrix
 open scoped Kronecker ComplexOrder
 
 namespace HilbertMB
+
+/-! ### Correct good exRecs with local filters -/
+
+namespace MBSim
+
+open HilbertStrip
+
+variable {n : ℕ} {B Lb Out : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
+  {C : StripCircuit n (B → Lb) Out} {Lk : Type} {Λ : Layout n B Lk} {Y Rb Le Lg : Type}
+  [Fintype Y] [DecidableEq Y] [Fintype Rb] [DecidableEq Rb]
+  [Fintype Lk] [DecidableEq Lk] [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg]
+  {P : MBSim C Λ (fun _ : B => Y) (B → Rb) Le Lg}
+
+variable (P) in
+/-- **Correctness of good exRecs with local filters**: `MBSim.CorrectF`, with a logical input
+filter and a syndrome filter acting on the blocks of the location only (as for every simulation by
+a code, `BlockCode.mbSimE_correctL`). -/
+def CorrectFL (Bad : Fin (n + 2) → (Lk → Bool) → Finset (Site n Lk Le Lg) → Prop) : Prop :=
+  ∀ (Φ : Finset (Site n Lk Le Lg)) (r : P.Realization Φ) (j : Fin (n + 2)) (cut : Lk → Bool),
+    ¬ Bad j cut (Λ.W.faultsIn Φ j cut) → ∃ d : GoodData P r j cut,
+      Matrix.IsSupportedOn (X := fun _ : B => Lb) d.Pi (Λ.blk j) ∧
+        Matrix.IsSupportedOn (X := fun _ : B => Rb) d.Pf (Λ.blk j)
+
+theorem CorrectFL.correctF {Bad : Fin (n + 2) → (Lk → Bool) → Finset (Site n Lk Le Lg) → Prop}
+    (h : P.CorrectFL Bad) : P.CorrectF Bad :=
+  fun Φ r j cut hb => ⟨(h Φ r j cut hb).choose⟩
+
+end MBSim
 
 namespace BlockCode
 
@@ -416,10 +451,6 @@ noncomputable def mbSimP {n : ℕ} {Out : Type} (C : HilbertStrip.StripCircuit n
 variable {n : ℕ} {Out : Type} {C : HilbertStrip.StripCircuit n (B → Lb) Out} {Lk : Type}
   {Λ : Layout n B Lk} {t : ℕ} {pin : B → Matrix Lb Lb ℂ} {Le Lg : Type}
 
-theorem mbSimP_admEC {k : Lk} {Fs : Finset Le} {K : HilbertStrip.KFam (B → Y)} :
-    (Q.mbSimP C Λ t pin Le Lg).admEC k Fs K ↔ (Q.mbSim C Λ t Le Lg).admEC k Fs K :=
-  Iff.rfl
-
 /-- **Every admissible gadget of `mbSim` is admissible in `mbSimP`.** -/
 theorem mbSimP_admGad_of_admGad {j : Fin (n + 2)} {Fs : Finset Lg}
     {K : HilbertStrip.KFam (B → Y)} (h : (Q.mbSim C Λ t Le Lg).admGad j Fs K) :
@@ -472,58 +503,95 @@ theorem listK_op_eqP {Φ : Finset (Site n Lk Le Lg)}
     (s : Finset Lk) (hs : ∀ k ∈ s, ∀ k' ∈ s, Λ.lblk k = Λ.lblk k' → k = k')
     (a : (r.listK s).idx) :
     ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = piKron K ∧
-      ∀ c, K c = 1 ∨ ∃ k ∈ s, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card := by
-  have key : ∀ l : List Lk, l.Nodup → (∀ k ∈ l, k ∈ s) →
-      ∀ a : (KFam.listComp (l.map r.ec)).idx, ∃ K : B → Matrix Y Y ℂ,
-        (KFam.listComp (l.map r.ec)).op a = piKron K ∧
-        ∀ c, K c = 1 ∨ ∃ k ∈ l, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card := by
-    intro l
-    induction l with
-    | nil =>
-      intro _ _ a
-      exact ⟨fun _ => 1, by rw [piKron_one]; rfl, fun _ => Or.inl rfl⟩
-    | cons k₀ l ih =>
-      intro hnd hsub a
-      obtain ⟨K, hK, hKc⟩ := ih (List.nodup_cons.1 hnd).2
-        (fun k hk => hsub k (List.mem_cons_of_mem _ hk)) a.1
-      obtain ⟨N, hN, hEC⟩ := (r.ec_adm k₀).2 a.2
-      have hK0 : K (Λ.lblk k₀) = 1 := by
-        rcases hKc (Λ.lblk k₀) with h | ⟨k, hk, hkb, -⟩
-        · exact h
-        · exfalso
-          have := hs k (hsub k (List.mem_cons_of_mem _ hk)) k₀ (hsub k₀ List.mem_cons_self) hkb
-          exact (List.nodup_cons.1 hnd).1 (this ▸ hk)
-      refine ⟨Function.update K (Λ.lblk k₀) N, ?_, fun c => ?_⟩
-      · change (r.ec k₀).op a.2 * (KFam.listComp (l.map r.ec)).op a.1 = _
-        rw [hK, hN, place1_mul_piKron, hK0, Matrix.mul_one]
-      · by_cases hc : c = Λ.lblk k₀
-        · subst hc
-          exact Or.inr ⟨k₀, List.mem_cons_self, rfl, by rw [Function.update_self]; exact hEC⟩
-        · rw [Function.update_of_ne hc]
-          rcases hKc c with h | ⟨k, hk, hkb, hE⟩
-          · exact Or.inl h
-          · exact Or.inr ⟨k, List.mem_cons_of_mem _ hk, hkb, hE⟩
-  obtain ⟨K, hK, hKc⟩ := key s.toList (Finset.nodup_toList s)
-    (fun k hk => Finset.mem_toList.1 hk) a
-  exact ⟨K, hK, fun c => (hKc c).imp_right fun ⟨k, hk, h⟩ => ⟨k, Finset.mem_toList.1 hk, h⟩⟩
+      ∀ c, K c = 1 ∨ ∃ k ∈ s, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card :=
+  exists_listComp_op_eq (MonoidHom.id _)
+    (P := fun k b N => Λ.lblk k = b ∧ Q.IsECb t N (ecFaults Φ k).card)
+    (fun k a => Or.inr <| let ⟨N, hN, h⟩ := (r.ec_adm k).2 a; ⟨_, N, hN, rfl, h⟩)
+    (fun k hk k' hk' _ _ _ h h' => hs k hk k' hk' (h.1.trans h'.1.symm)) a
 
+end Correct
 
-/-- **Theorem 14.1 with per-block preparation and measurement, for the multi-block simulation by a
-code** (Gottesman, Theorem 14.1, eqs. (14.9)–(14.14), Corollary 14.4, for exRecs of several
-blocks, in Hilbert space with arbitrary gates). Let every block of every location be fed by a link
-or fresh (`Layout.FedOrFresh`), let the lazily prepared blocks be prepared in the states fixed by
-the Hermitian projectors `pin b`, and let the input of `C` be fixed by them. Then every exRec of
-`mbSimP` with at most `t` faults is correct with fresh blocks (`MBSim.CorrectF`): the input
-filter is `freshProj Λ pin j ⊗ (⨂ filters)`, with the filters of the leading EC gadgets on the fed
-blocks and the fresh filters `place1 b (D† (pin b ⊗ filt 0) D)` on the fresh blocks. -/
-theorem mbSimP_correct (hff : Λ.FedOrFresh) (hpinH : ∀ b, (pin b).IsHermitian)
-    (hpinP : ∀ b, pin b * pin b = pin b) (hin : ∀ b, place1 b (pin b) *ᵥ C.input = C.input) :
-    (Q.mbSimP C Λ t pin Le Lg).CorrectF
+section CorrectSpec
+
+open HilbertStrip
+
+variable {B : Type} [Fintype B] [DecidableEq B] {n : ℕ} {Out : Type}
+
+/-- **The lazily prepared states** `pin b` (Hermitian projectors) and the input of `C` they fix:
+the block `b` of the input is in the range of `pin b`. With `pin b = 1` this is no assumption
+(`isPrepSpec_one`). -/
+structure IsPrepSpec (C : StripCircuit n (B → Lb) Out) (pin : B → Matrix Lb Lb ℂ) : Prop where
+  herm : ∀ b, (pin b).IsHermitian
+  idem : ∀ b, pin b * pin b = pin b
+  input : ∀ b, place1 b (pin b) *ᵥ C.input = C.input
+
+theorem isPrepSpec_one (C : StripCircuit n (B → Lb) Out) :
+    IsPrepSpec C fun _ : B => (1 : Matrix Lb Lb ℂ) where
+  herm _ := isHermitian_one
+  idem _ := Matrix.one_mul 1
+  input b := by rw [place1_one, one_mulVec]
+
+end CorrectSpec
+
+section SimE
+
+open HilbertStrip
+
+variable {B : Type} [Fintype B] [DecidableEq B]
+
+/-- **The per-block simulation `FT(C)` by a code with the initial syndrome state `σ0`**: as
+`mbSimP`, the physical initial state being the encoded input of `C` with the decoded syndrome and
+environment registers in the state `σ0` (`mbSimP` is the case `σ0 = synZeroG`, `mbSimE_synZeroG`).
+For a code whose syndrome register holds the environments of its qubits, `σ0` holds their initial
+state, which may be correlated between blocks. -/
+noncomputable def mbSimE {n : ℕ} {Out : Type} (C : StripCircuit n (B → Lb) Out) {Lk : Type}
+    (Λ : Layout n B Lk) (t : ℕ) (pin : B → Matrix Lb Lb ℂ) (Le Lg : Type)
+    (σ0 : Matrix (B → Rb) (B → Rb) ℂ) (hσ0 : σ0.PosSemidef) (hσ1 : σ0.trace = 1) :
+    MBSim C Λ (fun _ : B => Y) (B → Rb) Le Lg :=
+  { Q.mbSimP C Λ t pin Le Lg with
+    initState := (Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ σ0) * Q.gDec B
+    initEnv := σ0
+    initEnv_psd := hσ0
+    initEnv_trace := hσ1
+    dec_initState := by
+      change Q.gDec B * ((Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ σ0) * Q.gDec B) *
+        (Q.gDec B)ᴴ = _
+      simp only [← Matrix.mul_assoc, Q.gDec_unitary, Matrix.one_mul]
+      rw [Matrix.mul_assoc, Q.gDec_unitary, Matrix.mul_one] }
+
+theorem mbSimE_synZeroG {n : ℕ} {Out : Type} (C : StripCircuit n (B → Lb) Out) {Lk : Type}
+    (Λ : Layout n B Lk) (t : ℕ) (pin : B → Matrix Lb Lb ℂ) (Le Lg : Type) :
+    Q.mbSimE C Λ t pin Le Lg (Q.synZeroG B) (posSemidef_vecMulVec_self_star _)
+      Q.synZeroG_trace = Q.mbSimP C Λ t pin Le Lg :=
+  rfl
+
+end SimE
+
+section CorrectL
+
+open HilbertStrip
+
+variable {B : Type} [Fintype B] [DecidableEq B] {n : ℕ} {Out : Type}
+  {C : StripCircuit n (B → Lb) Out} {Lk : Type} [Fintype Lk] [DecidableEq Lk] {Λ : Layout n B Lk}
+  {t : ℕ} {pin : B → Matrix Lb Lb ℂ} {Le Lg : Type} [Fintype Le] [DecidableEq Le] [Fintype Lg]
+  [DecidableEq Lg] {σ0 : Matrix (B → Rb) (B → Rb) ℂ} {hσ0 : σ0.PosSemidef} {hσ1 : σ0.trace = 1}
+
+/-- A realization of `mbSimE` is a realization of `mbSimP`, with the same maps. -/
+def realizationOfE {Φ : Finset (Site n Lk Le Lg)}
+    (r : (Q.mbSimE C Λ t pin Le Lg σ0 hσ0 hσ1).Realization Φ) :
+    (Q.mbSimP C Λ t pin Le Lg).Realization Φ :=
+  ⟨r.ec, r.gad, r.ec_adm, r.gad_adm⟩
+
+/-- **Theorem 14.1 with per-block preparation and local filters, for the simulation by a code with
+any initial syndrome state passing the `0`-filters** (Gottesman, Theorem 14.1, eqs.
+(14.9)–(14.14), for exRecs of several blocks): every exRec with at
+most `t` faults is correct with fresh blocks, and the logical input filter `freshProj Λ pin j`
+and the syndrome filter `⨂_{b ∈ blk j} filt (ρ b)` act on the blocks of the location only. -/
+theorem mbSimE_correctL (hff : Λ.FedOrFresh) (hp : IsPrepSpec C pin)
+    (hσf : ∀ b, place1 b (Q.filt 0) * σ0 = σ0) :
+    (Q.mbSimE C Λ t pin Le Lg σ0 hσ0 hσ1).CorrectFL
       (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) := by
   intro Φ r j cut hgood
-  have hle : (Λ.W.faultsIn Φ j cut).card ≤ t := by
-    simp only [DagExRec.Wiring.countBad, not_le] at hgood
-    omega
   set S := Λ.blk j with hS
   set ins := univ.filter fun k => Λ.W.cons k = j with hins
   set outs := univ.filter fun k => Λ.W.prod k = j ∧ cut k = false with houts
@@ -531,43 +599,13 @@ theorem mbSimP_correct (hff : Λ.FedOrFresh) (hpinH : ∀ b, (pin b).IsHermitian
   set ρ : B → ℕ := fun b => ∑ k ∈ ins with Λ.lblk k = b, sk k with hρ
   set s := (gadFaults Φ j).card with hs
   -- counting the faults of the exRec
-  have hdisj : Disjoint ins outs := by
-    rw [Finset.disjoint_left]
-    intro k hk hk'
-    have h1 := (Finset.mem_filter.1 hk).2
-    have h2 := (Finset.mem_filter.1 hk').2.1
-    have := Λ.prod_lt_cons k
-    rw [h1, h2] at this
-    exact lt_irrefl _ this
-  have hcount : ∑ k ∈ ins, sk k + s + ∑ k ∈ outs, sk k ≤ t := by
-    have h := Λ.W.sum_card_le_card_faultsIn (Φ := Φ) (cut := cut) (ins ∪ outs)
-      (fun k => ecFaults Φ k) (gadFaults Φ j)
-      (fun k hk => by
-        rcases Finset.mem_union.1 hk with hk | hk
-        · exact Or.inl (Finset.mem_filter.1 hk).2
-        · exact Or.inr (Finset.mem_filter.1 hk).2)
-      (fun k _ a ha => (Finset.mem_filter.1 ha).2) (fun a ha => (Finset.mem_filter.1 ha).2)
-    rw [Finset.sum_union hdisj] at h
-    change ∑ k ∈ ins, sk k + ∑ k ∈ outs, sk k + s ≤ _ at h
-    omega
-  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k :=
-    Finset.sum_fiberwise_of_maps_to (fun k hk => by
-      have := Λ.lblk_cons k
-      rwa [(Finset.mem_filter.1 hk).2] at this) sk
+  have hcount : ∑ k ∈ ins, sk k + s + ∑ k ∈ outs, sk k ≤ t := Λ.sum_card_faults_le hgood
+  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k := Λ.sum_blk_sum_cons sk j
   have hsk_le : ∀ k ∈ ins, sk k ≤ t := fun k hk => by
     have := Finset.single_le_sum (fun k _ => Nat.zero_le (sk k)) hk
     omega
   -- the input link of a block
-  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := by
-    intro k hk
-    change ∑ k' ∈ ins with Λ.lblk k' = Λ.lblk k, sk k' = sk k
-    have hmem : k ∈ ins.filter fun k' => Λ.lblk k' = Λ.lblk k :=
-      Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩, rfl⟩
-    refine Finset.sum_eq_single_of_mem k hmem fun k' hk' hne => ?_
-    exfalso
-    obtain ⟨hk'1, hk'2⟩ := Finset.mem_filter.1 hk'
-    exact Λ.lblk_ne_of_live (Λ.live_of_cons_eq (Finset.mem_filter.1 hk'1).2)
-      (Λ.live_of_cons_eq hk) hne hk'2
+  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := fun _ hk => Λ.sum_cons_lblk_eq sk hk
   -- a fresh block has no input link
   have hρfresh : ∀ b, Λ.Fresh j b → ρ b = 0 := by
     intro b hb
@@ -579,9 +617,18 @@ theorem mbSimP_correct (hff : Λ.FedOrFresh) (hpinH : ∀ b, (pin b).IsHermitian
       Q.gDec B * (r.rectK j cut).op a * (Q.gDec B)ᴴ *
         (freshProj Λ pin j ⊗ₖ Q.gFilt S ρ) = (C.gate j * freshProj Λ pin j) ⊗ₖ A := by
     rintro ⟨a₁, a₂⟩
-    obtain ⟨K, hK, hKc⟩ := listK_op_eqP r outs (fun k hk k' hk' hkk' =>
+    -- Transport `a₂` along `listK` of `realizationOfE r` (the same maps) without unifying the
+    -- two simulation structures, which is expensive.
+    have e : (Q.realizationOfE r).listK outs = r.listK outs := by
+      simp only [MBSim.Realization.listK, realizationOfE]
+    have key : ∀ (X Y : KFam (B → Y)) (e : X = Y) (a : Y.idx),
+        X.op (cast (congrArg KFam.idx e).symm a) = Y.op a := by
+      rintro X _ rfl a
+      rfl
+    obtain ⟨K, hK, hKc⟩ := listK_op_eqP (Q.realizationOfE r) outs (fun k hk k' hk' hkk' =>
         Λ.lblk_inj k k' ((Finset.mem_filter.1 hk).2.1.trans (Finset.mem_filter.1 hk').2.1.symm)
-          hkk') a₂
+          hkk') (cast (congrArg KFam.idx e).symm a₂)
+    rw [key _ _ e a₂] at hK
     have hG := (r.gad_adm j).2 a₁
     have hρsum' : ∑ b ∈ Λ.blk j, ρ b = ∑ k ∈ ins, sk k := hρsum
     have hr : ∑ b ∈ Λ.blk j, ρ b + s ≤ t := by omega
@@ -605,45 +652,30 @@ theorem mbSimP_correct (hff : Λ.FedOrFresh) (hpinH : ∀ b, (pin b).IsHermitian
             Q := fun k => place1 (Λ.lblk k) (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D)
             Qi := fun b => place1 b (Q.Dᴴ * (pin b ⊗ₖ Q.filt 0) * Q.D)
             A := A
-            Pi_herm := freshProj_isHermitian Λ pin hpinH j
-            Pi_idem := freshProj_mul_self Λ pin hpinP j
-            Pi_ne := freshProj_ne_zero Λ pin hin (C.input_ne_zero') j
+            Pi_herm := freshProj_isHermitian Λ pin hp.herm j
+            Pi_idem := freshProj_mul_self Λ pin hp.idem j
+            Pi_ne := freshProj_ne_zero Λ pin hp.input (C.input_ne_zero') j
             Pf_herm := Q.gFilt_isHermitian S ρ
             Pf_idem := Q.gFilt_mul_self S ρ
             lead := fun k hk => ⟨?_, ?_, ?_⟩
             fresh := fun b _ _ => ⟨?_, ?_, ?_⟩
             filt := fun σ hσ hσi => ?_
-            rect := hA }⟩
+            rect := hA }, ?_, ?_⟩
   · -- the filter of a leading EC gadget is Hermitian
-    rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      conjTranspose_one, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
+    exact Q.isHermitian_place1_conj _ (Q.isHermitian_one_kronecker_filt _)
   · exact isSupportedOn_place1 _ _
   · -- the leading EC gadget outputs filtered states (ECRP)
     intro a
     obtain ⟨N, hN, hEC⟩ := (r.ec_adm k).2 a
-    rw [hN, place1_mul]
-    congr 1
-    have hk' : k ∈ ins := Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩
-    have h := hEC.ecrp (hsk_le k hk')
-    calc Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D * N
-        = Q.Dᴴ * (((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * (Q.D * N * Q.Dᴴ)) * Q.D := by
-          simp only [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
-      _ = N := by
-          rw [h]
-          simp only [← Matrix.mul_assoc, Q.D_isometry, Matrix.one_mul]
-          rw [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
+    rw [hN, place1_mul, hEC.filter_mul (hsk_le k (mem_filter.2 ⟨mem_univ _, hk⟩))]
   · -- the fresh filter is Hermitian
-    rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      (hpinH b).eq, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
+    exact Q.isHermitian_place1_conj _ (by
+      rw [IsHermitian, conjTranspose_kronecker, (hp.herm b).eq, (Q.filt_isHermitian _).eq])
   · exact isSupportedOn_place1 _ _
   · -- the fresh filter fixes the initial state
     change place1 b (Q.Dᴴ * (pin b ⊗ₖ Q.filt 0) * Q.D) *
-      ((Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ Q.synZeroG B) * Q.gDec B) =
-      (Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ Q.synZeroG B) * Q.gDec B
+      ((Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ σ0) * Q.gDec B) =
+      (Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ σ0) * Q.gDec B
     have hX := Q.gDec_conj_place1_inFilter b (pin b) 0
     have hQi : place1 b (Q.Dᴴ * (pin b ⊗ₖ Q.filt 0) * Q.D) =
         (Q.gDec B)ᴴ * (place1 b (pin b) ⊗ₖ place1 b (Q.filt 0)) * Q.gDec B := by
@@ -651,12 +683,12 @@ theorem mbSimP_correct (hff : Λ.FedOrFresh) (hpinH : ∀ b, (pin b).IsHermitian
       exact eq_conj_of_isometry _ Q.gDec_isometry _
     have hin' : place1 b (pin b) * vecMulVec C.input (star C.input) =
         vecMulVec C.input (star C.input) := by
-      rw [Matrix.mul_vecMulVec, hin b]
+      rw [Matrix.mul_vecMulVec, hp.input b]
     rw [hQi]
     simp only [Matrix.mul_assoc]
     rw [← Matrix.mul_assoc (Q.gDec B) (Q.gDec B)ᴴ, Q.gDec_unitary, Matrix.one_mul,
       ← Matrix.mul_assoc (place1 b (pin b) ⊗ₖ place1 b (Q.filt 0)), ← mul_kronecker_mul, hin',
-      Q.place1_filt_mul_synZeroG]
+      hσf b]
   · -- the inputs passing the leading and fresh filters decode into the filter of the exRec
     rw [freshProj_eq]
     change ((piKron fun b => if b ∈ S then (if Λ.Fresh j b then pin b else 1) else 1) ⊗ₖ
@@ -674,8 +706,39 @@ theorem mbSimP_correct (hff : Λ.FedOrFresh) (hpinH : ∀ b, (pin b).IsHermitian
       rw [gDec_conj_mul, Q.gDec_conj_place1_inFilter] at h1
       rw [ite_eq_left hfr, hρfresh b hfr]
       exact h1
+  · -- the logical input filter acts on the blocks of the location
+    change Matrix.IsSupportedOn (X := fun _ : B => Lb) (freshProj Λ pin j) (Λ.blk j)
+    rw [freshProj_eq]
+    exact Matrix.isSupportedOn_piKron_ite (Λ.blk j) fun b => if Λ.Fresh j b then pin b else 1
+  · -- the syndrome filter acts on the blocks of the location
+    exact Matrix.isSupportedOn_piKron_ite S fun b => Q.filt (ρ b)
 
-end Correct
+end CorrectL
+
+section CorrectP
+
+open HilbertStrip
+
+variable {B : Type} [Fintype B] [DecidableEq B] {n : ℕ} {Out : Type}
+  (C : StripCircuit n (B → Lb) Out) {Lk : Type} [Fintype Lk] [DecidableEq Lk] (Λ : Layout n B Lk)
+  {t : ℕ} (pin : B → Matrix Lb Lb ℂ) {Le Lg : Type} [Fintype Le] [DecidableEq Le] [Fintype Lg]
+  [DecidableEq Lg]
+
+/-- **Theorem 14.1 with per-block preparation and measurement, for the multi-block simulation by a
+code** (Gottesman, Theorem 14.1, eqs. (14.9)–(14.14), Corollary 14.4, for exRecs of several
+blocks, in Hilbert space with arbitrary gates). Let every block of every location be fed by a link
+or fresh (`Layout.FedOrFresh`), let the lazily prepared blocks be prepared in the states fixed by
+the Hermitian projectors `pin b`, and let the input of `C` be fixed by them. Then every exRec of
+`mbSimP` with at most `t` faults is correct with fresh blocks (`MBSim.CorrectF`): the input
+filter is `freshProj Λ pin j ⊗ (⨂ filters)`, with the filters of the leading EC gadgets on the fed
+blocks and the fresh filters `place1 b (D† (pin b ⊗ filt 0) D)` on the fresh blocks. -/
+theorem mbSimP_correct (hff : Λ.FedOrFresh) (hpinH : ∀ b, (pin b).IsHermitian)
+    (hpinP : ∀ b, pin b * pin b = pin b) (hin : ∀ b, place1 b (pin b) *ᵥ C.input = C.input) :
+    (Q.mbSimP C Λ t pin Le Lg).CorrectF
+      (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) :=
+  (Q.mbSimE_correctL hff ⟨hpinH, hpinP, hin⟩ fun b => Q.place1_filt_mul_synZeroG b 0).correctF
+
+end CorrectP
 
 /-! ### Lemma 14.5, Theorem 14.2 and Theorem 14.6 with per-block preparation: constant `A` -/
 
@@ -684,20 +747,6 @@ section LevelReduction
 open HilbertStrip
 
 variable {B : Type} [Fintype B] [DecidableEq B] {n : ℕ} {Out : Type}
-
-/-- **The lazily prepared states** `pin b` (Hermitian projectors) and the input of `C` they fix:
-the block `b` of the input is in the range of `pin b`. With `pin b = 1` this is no assumption
-(`isPrepSpec_one`). -/
-structure IsPrepSpec (C : StripCircuit n (B → Lb) Out) (pin : B → Matrix Lb Lb ℂ) : Prop where
-  herm : ∀ b, (pin b).IsHermitian
-  idem : ∀ b, pin b * pin b = pin b
-  input : ∀ b, place1 b (pin b) *ᵥ C.input = C.input
-
-theorem isPrepSpec_one (C : StripCircuit n (B → Lb) Out) :
-    IsPrepSpec C fun _ : B => (1 : Matrix Lb Lb ℂ) where
-  herm _ := isHermitian_one
-  idem _ := Matrix.one_mul 1
-  input b := by rw [place1_one, one_mulVec]
 
 variable {C : StripCircuit n (B → Lb) Out} {Lk : Type} [Fintype Lk] [DecidableEq Lk]
   {Λ : Layout n B Lk} {t : ℕ} {pin : B → Matrix Lb Lb ℂ} {Le Lg : Type} [Fintype Le]

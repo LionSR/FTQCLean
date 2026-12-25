@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Combinatorics.PermMap
 import FTQCLean.Classical.Linear
 import FTQCLean.Stabilizer.HGP
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -136,28 +137,6 @@ section Image
 
 variable {P Q : Type*} [Fintype P] [DecidableEq P] [Fintype Q] [DecidableEq Q]
 
-/-- Two subsets of the same size are related by a permutation. -/
-theorem exists_perm_map_eq {Q : Type*} [Finite Q] {T T' : Finset Q} (h : #T = #T') :
-    ∃ τ : Equiv.Perm Q, T.map τ.toEmbedding = T' := by
-  classical
-  cases nonempty_fintype Q
-  have e : { q // q ∈ T } ≃ { q // q ∈ T' } :=
-    Fintype.equivOfCardEq (by simp only [Fintype.card_coe, h])
-  have f : { q // q ∉ T } ≃ { q // q ∉ T' } := Fintype.equivOfCardEq (by
-    rw [Fintype.card_subtype_compl, Fintype.card_subtype_compl, Fintype.card_coe,
-      Fintype.card_coe, h])
-  set τ := Equiv.subtypeCongr e f
-  have hτ : ∀ a, τ a ∈ T' ↔ a ∈ T := by
-    intro a
-    by_cases ha : a ∈ T
-    · have : τ a = e ⟨a, ha⟩ := by simp [τ, Equiv.subtypeCongr, ha]
-      rw [this]; exact iff_of_true (e ⟨a, ha⟩).property ha
-    · have : τ a = f ⟨a, ha⟩ := by simp [τ, Equiv.subtypeCongr, ha]
-      rw [this]; exact iff_of_false (f ⟨a, ha⟩).property ha
-  refine ⟨τ, ?_⟩
-  ext q
-  rw [mem_map_equiv, ← hτ, Equiv.apply_symm_apply]
-
 /-- **Uniform images.** For a fixed `X ⊆ P`, every subset `T ⊆ Q` of size `|X|` is the image of
 `X` under exactly `n! / C(n, |X|)` bijections `P ≃ Q`, where `n = |Q|`. -/
 theorem card_map_eq_mul_choose (hPQ : Fintype.card P = Fintype.card Q) (X : Finset P)
@@ -167,7 +146,7 @@ theorem card_map_eq_mul_choose (hPQ : Fintype.card P = Fintype.card Q) (X : Fins
   set f : Finset Q → ℕ := fun T => #{σ : P ≃ Q | X.map σ.toEmbedding = T}
   have hconst : ∀ T T' : Finset Q, #T = #T' → f T = f T' := by
     intro T T' h
-    obtain ⟨τ, hτ⟩ := exists_perm_map_eq h
+    obtain ⟨τ, hτ⟩ := Finset.exists_perm_map_eq h
     refine card_bij' (fun σ _ => σ.trans τ) (fun σ _ => σ.trans τ.symm) ?_ ?_ ?_ ?_
     · intro σ hσ
       simp only [mem_filter, mem_univ, true_and] at hσ ⊢
@@ -239,32 +218,26 @@ section Support
 
 variable {α β : Type*} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β] {c r : ℕ}
 
-/-- **A fixed support is rarely a codeword.** Let `S` have `|S| c = 2 h` sockets. The
-configurations under which every check receives an even number of them number at most
-`n! C(|β|, h) C(h r, 2 h) / C(n, 2 h)`, where `n = |β| r` is the number of sockets. -/
-theorem card_evenConfig_mul_choose_le (hcard : Fintype.card α * c = Fintype.card β * r)
-    (S : Finset α) {h : ℕ} (hL : #S * c = 2 * h) (hh : h ≤ Fintype.card β) :
-    #{σ : α × Fin c ≃ β × Fin r | ∀ i, Even #{p ∈ S ×ˢ (univ : Finset (Fin c)) | (σ p).1 = i}} *
-        (Fintype.card β * r).choose (2 * h) ≤
-      (Fintype.card β * r).factorial * ((Fintype.card β).choose h * (h * r).choose (2 * h)) := by
+/-- **Events on the image of a support.** For any property `P` of subsets of the check sockets,
+the configurations under which the image of the sockets of `S` has `P` number
+`#{T | P T} n! / C(n, |S| c)`. -/
+theorem card_config_mul_choose (hcard : Fintype.card α * c = Fintype.card β * r)
+    (S : Finset α) (P : Finset (β × Fin r) → Prop) [DecidablePred P] :
+    #{σ : α × Fin c ≃ β × Fin r | P ((S ×ˢ (univ : Finset (Fin c))).map σ.toEmbedding)} *
+        (Fintype.card β * r).choose (#S * c) =
+      #{T ∈ powersetCard (#S * c) (univ : Finset (β × Fin r)) | P T} *
+        (Fintype.card β * r).factorial := by
   set X : Finset (α × Fin c) := S ×ˢ univ
-  have hX : #X = 2 * h := by rw [card_product, card_univ, Fintype.card_fin, hL]
+  have hX : #X = #S * c := by rw [card_product, card_univ, Fintype.card_fin]
   have hPQ : Fintype.card (α × Fin c) = Fintype.card (β × Fin r) := by
     simp only [Fintype.card_prod, Fintype.card_fin, hcard]
   have hQ : Fintype.card (β × Fin r) = Fintype.card β * r := by
     rw [Fintype.card_prod, Fintype.card_fin]
-  set 𝒯 : Finset (Finset (β × Fin r)) := {T ∈ powersetCard (2 * h) (univ : Finset (β × Fin r)) |
-    ∀ i, Even #{q ∈ T | q.1 = i}}
-  have hfib : ∀ σ : α × Fin c ≃ β × Fin r, ∀ i,
-      #{p ∈ X | (σ p).1 = i} = #{q ∈ X.map σ.toEmbedding | q.1 = i} := by
-    intro σ i
-    rw [filter_map, card_map]
-    rfl
-  have hE : ({σ : α × Fin c ≃ β × Fin r | ∀ i, Even #{p ∈ X | (σ p).1 = i}} : Finset _) =
+  set 𝒯 : Finset (Finset (β × Fin r)) := {T ∈ powersetCard (#S * c) univ | P T}
+  have hE : ({σ : α × Fin c ≃ β × Fin r | P (X.map σ.toEmbedding)} : Finset _) =
       ({σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding ∈ 𝒯} : Finset _) := by
     ext σ
-    simp only [mem_filter, mem_univ, true_and, 𝒯, mem_powersetCard, subset_univ, card_map, hX,
-      hfib]
+    simp only [mem_filter, mem_univ, true_and, 𝒯, mem_powersetCard, subset_univ, card_map, hX]
   rw [hE]
   have hsum : #{σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding ∈ 𝒯} =
       ∑ T ∈ 𝒯, #{σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding = T} := by
@@ -276,12 +249,31 @@ theorem card_evenConfig_mul_choose_le (hcard : Fintype.card α * c = Fintype.car
     simp only [mem_filter, mem_univ, true_and]
     exact ⟨fun h => h.2, fun h => ⟨h ▸ hT, h⟩⟩
   have hf : ∀ T ∈ 𝒯, #{σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding = T} *
-      (Fintype.card β * r).choose (2 * h) = (Fintype.card β * r).factorial := by
+      (Fintype.card β * r).choose (#S * c) = (Fintype.card β * r).factorial := by
     intro T hT
     have hTc : #T = #X := by rw [hX]; exact (mem_powersetCard.1 (mem_filter.1 hT).1).2
     have := card_map_eq_mul_choose hPQ X hTc
     rwa [hQ, hX] at this
-  rw [hsum, sum_mul, sum_congr rfl hf, sum_const, smul_eq_mul, mul_comm]
+  rw [hsum, sum_mul, sum_congr rfl hf, sum_const, smul_eq_mul]
+
+/-- **A fixed support is rarely a codeword.** Let `S` have `|S| c = 2 h` sockets. The
+configurations under which every check receives an even number of them number at most
+`n! C(|β|, h) C(h r, 2 h) / C(n, 2 h)`, where `n = |β| r` is the number of sockets. -/
+theorem card_evenConfig_mul_choose_le (hcard : Fintype.card α * c = Fintype.card β * r)
+    (S : Finset α) {h : ℕ} (hL : #S * c = 2 * h) (hh : h ≤ Fintype.card β) :
+    #{σ : α × Fin c ≃ β × Fin r | ∀ i, Even #{p ∈ S ×ˢ (univ : Finset (Fin c)) | (σ p).1 = i}} *
+        (Fintype.card β * r).choose (2 * h) ≤
+      (Fintype.card β * r).factorial * ((Fintype.card β).choose h * (h * r).choose (2 * h)) := by
+  have hfib : ∀ σ : α × Fin c ≃ β × Fin r, ∀ i,
+      #{p ∈ S ×ˢ (univ : Finset (Fin c)) | (σ p).1 = i} =
+        #{q ∈ (S ×ˢ (univ : Finset (Fin c))).map σ.toEmbedding | q.1 = i} := by
+    intro σ i
+    rw [filter_map, card_map]
+    rfl
+  have key := card_config_mul_choose hcard S fun T => ∀ i, Even #{q ∈ T | q.1 = i}
+  simp only [hL] at key
+  simp only [hfib]
+  rw [key, mul_comm]
   exact Nat.mul_le_mul_left _ (card_evenFibres_le hh)
 
 /-- **Union bound over light supports.** If every support `S` with `1 ≤ |S| < D` is a codeword for

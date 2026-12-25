@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.Random
+import FTQCLean.FT.SharpExponent
 import FTQCLean.Semantics.ParityLaw
 
 /-!
@@ -24,6 +25,8 @@ bound, on every input state** (`tvR_born_tv_le`).
 
 * `TVExtraction.backPropPauli_circT`, `TVExtraction.trace_ofZ_region`.
 * `TVExtraction.sum_cleanDetObsProb_circT`: the noiseless law is the Born law.
+* `TVExtraction.exists_reference_tvR_le`, `TVExtraction.exists_reference_tvR_le_ceil`: the reference
+  syndrome with the cluster bounds, from which the two-sided bounds of this directory follow.
 * `TVExtraction.tvR_born_tv_le`: **the decoded noisy law is the Born law up to the cluster
   bound**.
 -/
@@ -98,13 +101,13 @@ theorem trace_ofZ_region (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
     · have e : (fun q => u (dq q)) = 0 := by
         funext q
         simp only [hu_def, Pi.add_apply, region_zero_dq, dataZ, Sum.elim_inl, Pi.zero_apply]
-        exact congrFun (add_self_F2 (dReg w 0)) q
+        exact congrFun (F2.vec_add_self (dReg w 0)) q
       rw [e]
       exact B.zero_mem
     · change region w 0 (xa r a) + 0 = 0
       rw [region_zero_xa, hX, add_zero]
   have hsplit : region w 0 = dataZ (dReg w 0) + u := by
-    rw [hu_def, add_comm (region w 0), ← add_assoc, add_self_F2, zero_add]
+    rw [hu_def, add_comm (region w 0), ← add_assoc, F2.vec_add_self, zero_add]
   have hfix : Pauli.toMatrix (Pauli.ofZ u) *ᵥ ψ = ψ := hψ _ (CSSCode.ofZ_mem_toStabCode hu)
   rw [hsplit, GenPauli.ofZ_add, map_mul, Matrix.mul_vecMulVec, Matrix.trace_vecMulVec,
     dotProduct_comm, ← Matrix.mulVec_mulVec, hfix]
@@ -142,6 +145,112 @@ theorem sum_cleanDetObsProb_circT (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
     dReg_sum]
   simp only [dReg_smul, dataZ_sum]
 
+/-- **The noiseless law of the observables is their Born law**, when only the detector record `d₀`
+has positive probability. -/
+theorem cleanObsLaw_circT (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
+    {ψ : (Qb V S.sh T → F2) → ℂ} (hψ : ψ ∈ (stateCodeB (S := S.sh) (T := T) A B hAB).codeSpace)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
+    (hWz : ∀ o, ZSupp (W o)) (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0)
+    {d₀ : Fin (T + 2) × Fin S.sh.nZ → F2}
+    (hz : ∀ d o, d ≠ d₀ → cleanDetObsProb (circT S) (detectorsTM S E W)
+      (vecMulVec ψ (star ψ)) (d, o) = 0) :
+    cleanObsLaw (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) d₀ =
+      zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
+  funext o
+  rw [← sum_cleanDetObsProb_circT A B hAB hψ E W hWz hWX o, cleanObsLaw,
+    Finset.sum_eq_single d₀ (fun d _ hd => hz d o hd) (fun h => absurd (mem_univ _) h)]
+
+/-- **The reference syndrome**: with the detectors outside `E` deterministic on the input code,
+there is one detector record `d₀` that is certain on every input state of `stateCodeB A B`. -/
+theorem exists_reference_circT (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (hdet : ∀ d ∉ E, DetCond B.dual (detRow d : Fin (circT S).numMeas → F2))
+    (W : O → Fin (circT S).numMeas → F2) :
+    ∃ d₀ : Fin (T + 2) × Fin S.sh.nZ → F2, ∀ {ψ : (Qb V S.sh T → F2) → ℂ},
+      ψ ∈ (stateCodeB (S := S.sh) (T := T) A B hAB).codeSpace →
+      ∀ d o, d ≠ d₀ →
+        cleanDetObsProb (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) (d, o) = 0 :=
+  FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
+    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) A B hAB)
+    (detectorsTM_isDeterministic_B A B hAB E W hdet)
+    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
+
+/-- **The cluster bound with its reference syndrome**, for the circuit: one record `d₀` is certain
+on every input state of `stateCodeB A B`, and below threshold the decoded noisy law with reference
+`d₀` is the Born law of the observables up to the cluster bound. -/
+theorem exists_reference_tvR_le (A B : LinearCode F2 V) (hAB : B ≤ A.dual) (hsub : S.IsSub)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (hconst : ∀ d ∉ E, ConstAt S d)
+    (hdet : ∀ d ∉ E, DetCond B.dual (detRow d : Fin (circT S).numMeas → F2))
+    (W : O → Fin (circT S).numMeas → F2) (hWz : ∀ o, ZSupp (W o))
+    (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0) {cX cZ : ℕ}
+    (hX : ∀ q, (Finset.univ.filter fun p : Fin S.sh.nX × Fin S.sh.W =>
+      S.sh.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (Finset.univ.filter fun p : Fin S.sh.nZ × Fin S.sh.W =>
+      S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
+    {D : ℕ} (hD1 : 1 ≤ D) (hdist : (memDemTM S E W).DistGE D)
+    {dec : Decoder (memDemTM S E W)} (hdec : dec.IsClusterHalving) :
+    ∃ d₀ : Fin (T + 2) × Fin S.sh.nZ → F2,
+      (∀ {ψ : (Qb V S.sh T → F2) → ℂ},
+        ψ ∈ (stateCodeB (S := S.sh) (T := T) A B hAB).codeSpace → ∀ d o, d ≠ d₀ →
+          cleanDetObsProb (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) (d, o) = 0) ∧
+      ∀ {ψ : (Qb V S.sh T → F2) → ℂ},
+        ψ ∈ (stateCodeB (S := S.sh) (T := T) A B hAB).codeSpace →
+        star ψ ⬝ᵥ ψ = 1 →
+        ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
+          IsLocalStochastic wt (fun _ => p) →
+          0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+              (vecMulVec ψ (star ψ)) wt)
+            (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
+            (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
+                (Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) *
+              (2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) ^ D /
+              (1 - 2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) := by
+  obtain ⟨d₀, hz⟩ := exists_reference_circT A B hAB E hdet W
+  refine ⟨d₀, hz, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_⟩
+  rw [← cleanObsLaw_circT A B hAB hψ E W hWz hWX (hz hψ)]
+  exact qicCircuit_decoded_tv_le_random_of_ldpc (circT S) (detectorsTM S E W) (faultModelT S)
+    hdec (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hdist hD1 _ d₀
+    (hz hψ) (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ)) hw hp0 hp
+
+/-- **The cluster bound with the sharp exponent `⌈D/2⌉` and its reference syndrome**, for the
+circuit. -/
+theorem exists_reference_tvR_le_ceil (A B : LinearCode F2 V) (hAB : B ≤ A.dual) (hsub : S.IsSub)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (hconst : ∀ d ∉ E, ConstAt S d)
+    (hdet : ∀ d ∉ E, DetCond B.dual (detRow d : Fin (circT S).numMeas → F2))
+    (W : O → Fin (circT S).numMeas → F2) (hWz : ∀ o, ZSupp (W o))
+    (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0) {cX cZ : ℕ}
+    (hX : ∀ q, (Finset.univ.filter fun p : Fin S.sh.nX × Fin S.sh.W =>
+      S.sh.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (Finset.univ.filter fun p : Fin S.sh.nZ × Fin S.sh.W =>
+      S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
+    {D : ℕ} (hD1 : 1 ≤ D) (hdist : (memDemTM S E W).DistGE D)
+    {dec : Decoder (memDemTM S E W)} (hdec : dec.IsClusterHalving) :
+    ∃ d₀ : Fin (T + 2) × Fin S.sh.nZ → F2,
+      (∀ {ψ : (Qb V S.sh T → F2) → ℂ},
+        ψ ∈ (stateCodeB (S := S.sh) (T := T) A B hAB).codeSpace → ∀ d o, d ≠ d₀ →
+          cleanDetObsProb (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) (d, o) = 0) ∧
+      ∀ {ψ : (Qb V S.sh T → F2) → ℂ},
+        ψ ∈ (stateCodeB (S := S.sh) (T := T) A B hAB).codeSpace →
+        star ψ ⬝ᵥ ψ = 1 →
+        ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
+          IsLocalStochastic wt (fun _ => p) →
+          0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+              (vecMulVec ψ (star ψ)) wt)
+            (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
+            (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
+                (Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) *
+              (2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ D * p ^ ((D + 1) / 2) *
+                (1 + 2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) /
+              (1 - 2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) := by
+  obtain ⟨d₀, hz⟩ := exists_reference_circT A B hAB E hdet W
+  refine ⟨d₀, hz, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_⟩
+  rw [← cleanObsLaw_circT A B hAB hψ E W hWz hWX (hz hψ)]
+  exact qicCircuit_decoded_tv_le_random_ceil (circT S) (detectorsTM S E W) (faultModelT S)
+    hdec (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hdist hD1 _ d₀
+    (hz hψ) (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ)) hw hp0 hp
+
 /-- **Below threshold, the decoded noisy law of the observables is the Born law of the logical
 operators they measure**, up to the cluster bound, on every input state of `stateCodeB A B`: the
 detectors outside `E` are deterministic on the input, the observables are `Z`-supported and their
@@ -170,20 +279,9 @@ theorem tvR_born_tv_le (A B : LinearCode F2 V) (hAB : B ≤ A.dual) (hsub : S.Is
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) ^ D /
-              (1 - 2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) := by
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) A B hAB)
-    (detectorsTM_isDeterministic_B A B hAB E W hdet)
-    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_⟩
-  have hlaw : cleanObsLaw (circT S) (detectorsTM S E W) (Matrix.vecMulVec ψ (star ψ)) d₀ =
-      zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circT A B hAB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
-  rw [← hlaw]
-  exact qicCircuit_decoded_tv_le_random_of_ldpc (circT S) (detectorsTM S E W) (faultModelT S)
-    hdec (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hdist hD1 _ d₀
-    (hz hψ) (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ)) hw hp0 hp
+              (1 - 2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) :=
+  let ⟨d₀, _, h⟩ :=
+    exists_reference_tvR_le A B hAB hsub E hconst hdet W hWz hWX hX hZ hD1 hdist hdec
+  ⟨d₀, h⟩
 
 end TVExtraction

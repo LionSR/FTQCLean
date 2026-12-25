@@ -433,29 +433,8 @@ theorem sum_minMal_le (j : Fin (n + 2)) {q : ℝ} (hq : 0 ≤ q) :
         ((exRec (Le := Le) (Lp := Lp) (Lm := Lm) (Lg := fun i => Lg (c i)) j false).card.choose r
           : ℝ) * q ^ r := by
   classical
-  set R := exRec (Le := Le) (Lp := Lp) (Lm := Lm) (Lg := fun i => Lg (c i)) j false
-  have hsub : P.minMal c j ⊆ R.powerset.filter fun M => t + 1 ≤ M.card := fun M hM =>
-    mem_filter.mpr ⟨mem_powerset.mpr (mem_minMal.mp hM).1, lt_card_of_mem_minMal hM⟩
-  calc ∑ M ∈ P.minMal c j, q ^ M.card
-      ≤ ∑ M ∈ R.powerset.filter (fun M => t + 1 ≤ M.card), q ^ M.card :=
-        sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => pow_nonneg hq _
-    _ = ∑ r ∈ Finset.Icc (t + 1) R.card, ∑ M ∈ R.powersetCard r, q ^ M.card := by
-        rw [← sum_biUnion]
-        · congr 1
-          ext M
-          simp only [mem_filter, mem_powerset, mem_biUnion, mem_Icc, mem_powersetCard]
-          constructor
-          · rintro ⟨h1, h2⟩
-            exact ⟨M.card, ⟨h2, card_le_card h1⟩, h1, rfl⟩
-          · rintro ⟨r, ⟨h1, -⟩, h2, rfl⟩
-            exact ⟨h2, h1⟩
-        · intro r _ r' _ hrr'
-          exact disjoint_left.mpr fun M hM hM' =>
-            hrr' ((mem_powersetCard.mp hM).2.symm.trans (mem_powersetCard.mp hM').2)
-    _ = _ := by
-        refine sum_congr rfl fun r _ => ?_
-        rw [sum_congr rfl fun M hM => by rw [(mem_powersetCard.mp hM).2], sum_const,
-          card_powersetCard, nsmul_eq_mul]
+  exact sum_pow_card_le_sum_choose (fun M hM => (mem_minMal.mp hM).1)
+    (fun M hM => lt_card_of_mem_minMal hM) hq
 
 end LocatedProtocol
 

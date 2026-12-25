@@ -321,11 +321,6 @@ theorem wtr_sum {ι : Type} (F : C.L → Fault) (g : (C.L → Bool) → ℂ) (s 
   refine Finset.sum_congr rfl fun m _ => ?_
   ring
 
-theorem wtr_add (F : C.L → Fault) (g : (C.L → Bool) → ℂ)
-    (σ τ : Matrix (C.Q → F2) (C.Q → F2) ℂ) : wtr C F g (σ + τ) = wtr C F g σ + wtr C F g τ := by
-  unfold wtr
-  simp only [Matrix.mul_add, Matrix.add_mul, smul_add, Finset.sum_add_distrib, Matrix.trace_add]
-
 theorem wtr_smul (F : C.L → Fault) (g : (C.L → Bool) → ℂ) (a : ℂ)
     (σ : Matrix (C.Q → F2) (C.Q → F2) ℂ) : wtr C F g (a • σ) = a * wtr C F g σ := by
   have h := wtr_sum C F g {()} (fun _ => a) (fun _ => σ)

@@ -251,6 +251,13 @@ theorem toSymp_apply (φ : PauliAut ι) (P : Pauli ι) :
   rw [hP, h]
   rfl
 
+omit [DecidableEq ι] in
+/-- Operators with the same class have images with the same class. -/
+theorem toSymp_apply_congr (φ : PauliAut ι) {P Q : Pauli ι}
+    (h : P.toSymp = Q.toSymp) : (φ P).toSymp = (φ Q).toSymp := by
+  classical
+  rw [toSymp_apply, toSymp_apply, h]
+
 /-- The symplectic matrix applied to a vector `v` is the vector of the image of `ofSymp v`. -/
 theorem symplecticMatrix_mulVec (φ : PauliAut ι) (v : Symp ι F2) :
     φ.symplecticMatrix *ᵥ v = (φ (ofSymp v)).toSymp := by

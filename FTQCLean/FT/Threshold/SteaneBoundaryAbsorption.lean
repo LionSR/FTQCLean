@@ -32,16 +32,6 @@ theorem Boundary.absorb_inputs (r : Boundary) (b : Bool) (c : Circuit) (u : Outp
 def Suffix.leadingPath (s : Suffix) (b : Bool) (a : Address) (F : a.2.2.Error) :
     s.AllowedPath := ⟨.fault (.inl (b, a)) F, trivial⟩
 
-/-! Equations for the components of a leading-fault path, stated separately so that `simp`
-does not have to discharge the side conditions of the overlapping-pattern equation lemmas. -/
-
-private theorem inl_leading (b : Bool) (a : Address) (F : a.2.2.Error) (r : Boundary) :
-    (Path.fault (.inl (b, a)) F).leading r = r.onSide b (.fault a.1 a.2.1 a.2.2 F) := rfl
-private theorem inl_gate (b : Bool) (a : Address) (F : a.2.2.Error) :
-    (Path.fault (.inl (b, a)) F).gate = .ideal := rfl
-private theorem inl_output (b : Bool) (a : Address) (F : a.2.2.Error) (t : Bool) :
-    (Path.fault (.inl (b, a)) F).output t = .ideal := rfl
-
 /-- An operator identity on both arbitrary incoming physical banks for the actual
 one-fault path. Its residual is uniform in the raw leading records and the local fault
 matrix. All logical dependence on the faulty input wire is explicit in the component. -/
@@ -58,9 +48,8 @@ theorem Suffix.absorb_leading (s : Suffix) (b : Bool) :
   let c := Circuit.fault a.1 a.2.1 a.2.2 F
   apply LinearMap.ext
   intro d
-  simp only [Suffix.branch, Suffix.leadingPath, inl_output, inl_leading, inl_gate,
-    Gate.matrix_ideal, LinearMap.comp_apply, Matrix.mulVecLin_apply]
-  rw [r.reassemble b c]
+  change s.run .ideal .ideal (Gate.ideal.matrix *ᵥ r.onSide b c d) = _
+  rw [Gate.matrix_ideal, r.reassemble b c]
   simp only [LinearMap.sum_apply, LinearMap.comp_apply, Matrix.mulVecLin_apply, mulVec_sum, map_sum]
   apply sum_congr rfl
   intro u _

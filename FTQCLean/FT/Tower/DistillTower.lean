@@ -46,7 +46,7 @@ magic state. Physical faults are fixed in advance, and the faults the level redu
 are, physically, determined by the faults and gates of the extended rectangle of each location,
 whose gates depend only on earlier records: they are **causal** (`DistillTower.CausalG`: the
 fault of a location depends only on the records of locations of smaller rank than its owner). The
-existing level reduction (`MInj.jReduction`, through `STower.exists_run_s`) produces its faults
+existing level reduction (`MInj.jReduction`, through `STower.exists_run_inv`) produces its faults
 by choice, record by record, and does not record this causality.
 
 * `DistillTower.cnoisy`: the noisy level with causal realizations.
@@ -647,31 +647,38 @@ section CompMain
 variable {Out Rm : Type} [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
   (A : FCircuit Out) (M : MInj.MagicIn A Rm) (F : Fac)
 
-/-- **Factories feeding a consumer** (Gottesman, Section 13.4): run on an input with `|T⟩` on
-every good leaf (arbitrary, possibly entangled states on the bad leaves) and `|0⟩` on the other
-qubits of the consumer, if the bad leaves of every factory contain no malignant set, the
-composite has exactly the outcome distribution of the consumer on perfect magic states. -/
-theorem comp_adaptLaw [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ) (hn : ∑ τ, ‖ψ τ‖ ^ 2 = 1)
+omit [DecidableEq Out] in
+/-- **The output of the factories on every branch**: on an input with `|T⟩` on every good leaf and
+`|0⟩` on the other qubits of the consumer, if the bad leaves of every factory contain no malignant
+set, the magic qubits of the consumer end in `|T⟩` and its other qubits in `|0⟩`. -/
+theorem facState_facT_zeroAt (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ)
     (B : Rm → Finset F.Lv) (hB : ∀ r, ∀ S ∈ F.mal, ¬ S ⊆ B r)
     (hψ : ∀ r x, x ∉ B r → FacT ψ (leafQ A M F (r, x)))
-    (hz : ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt ψ (.inl q)) :
+    (hz : ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt ψ (.inl q)) (mf : Rm × F.L → Bool) :
+    (∀ r, FacT (facState A M F mf ψ) (.inl (M.ι r))) ∧
+      ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt (facState A M F mf ψ) (.inl q) := by
+  refine ⟨fun r => ?_, fun q hq => ?_⟩
+  · have := seq_facT F (fun k => gr A M F ((eR (Rm := Rm)).symm k))
+      (fun k => gr_injective A M F _)
+      (fun k k' a b e => (eR (Rm := Rm)).symm.injective (gr_eq_imp A M F e))
+      (fun k => B ((eR (Rm := Rm)).symm k)) (fun k l => mf ((eR (Rm := Rm)).symm k, l))
+      (List.finRange _) (List.nodup_finRange _) ψ (fun k _ x hx => hψ _ x hx)
+      (eR r) (List.mem_finRange _) (by rw [Equiv.symm_apply_apply]; exact hB r)
+    rw [Equiv.symm_apply_apply, gr_out] at this
+    exact this
+  · exact foldl_zeroAt _ (fun k => gr_injective A M F _) _ _
+      (fun k _ a => gr_ne_inl A M F hq) ψ (hz q hq)
+
+/-- **Factories that output `|T⟩` on every branch reproduce the consumer**: if on every branch the
+magic qubits of the consumer end in `|T⟩` and its other qubits in `|0⟩`, the composite has exactly
+the outcome distribution of the consumer on perfect magic states. -/
+theorem comp_adaptLaw_of_facState [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ)
+    (hn : ∑ τ, ‖ψ τ‖ ^ 2 = 1)
+    (hW : ∀ mf, (∀ r, FacT (facState A M F mf ψ) (.inl (M.ι r))) ∧
+      ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt (facState A M F mf ψ) (.inl q)) :
     (comp A M F).adaptLaw (vecMulVec ψ (star ψ)) = A.adaptLaw (MInj.embed M.ι sigmaT) := by
   set c : ℝ := ∑ mf : Rm × F.L → Bool, ∑ y : Rm × F.Q → F2,
     ‖facState A M F mf ψ (Sum.elim (0 : A.C.Q → F2) y) / ∏ _r : Rm, magicStateT 0‖ ^ 2 with hc
-  have hW : ∀ mf, (∀ r, FacT (facState A M F mf ψ) (.inl (M.ι r))) ∧
-      ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt (facState A M F mf ψ) (.inl q) := by
-    intro mf
-    refine ⟨fun r => ?_, fun q hq => ?_⟩
-    · have := seq_facT F (fun k => gr A M F ((eR (Rm := Rm)).symm k))
-        (fun k => gr_injective A M F _)
-        (fun k k' a b e => (eR (Rm := Rm)).symm.injective (gr_eq_imp A M F e))
-        (fun k => B ((eR (Rm := Rm)).symm k)) (fun k l => mf ((eR (Rm := Rm)).symm k, l))
-        (List.finRange _) (List.nodup_finRange _) ψ (fun k _ x hx => hψ _ x hx)
-        (eR r) (List.mem_finRange _) (by rw [Equiv.symm_apply_apply]; exact hB r)
-      rw [Equiv.symm_apply_apply, gr_out] at this
-      exact this
-    · exact foldl_zeroAt _ (fun k => gr_injective A M F _) _ _
-        (fun k _ a => gr_ne_inl A M F hq) ψ (hz q hq)
   have key : ∀ x, (comp A M F).adaptLaw (vecMulVec ψ (star ψ)) x =
       c * A.adaptLaw (MInj.embed M.ι sigmaT) x := by
     intro x
@@ -707,6 +714,17 @@ theorem comp_adaptLaw [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ)
     exact h1
   funext x
   rw [key, hc1, one_mul]
+
+/-- **Factories feeding a consumer** (Gottesman, Section 13.4): run on an input with `|T⟩` on
+every good leaf (arbitrary, possibly entangled states on the bad leaves) and `|0⟩` on the other
+qubits of the consumer, if the bad leaves of every factory contain no malignant set, the
+composite has exactly the outcome distribution of the consumer on perfect magic states. -/
+theorem comp_adaptLaw [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ) (hn : ∑ τ, ‖ψ τ‖ ^ 2 = 1)
+    (B : Rm → Finset F.Lv) (hB : ∀ r, ∀ S ∈ F.mal, ¬ S ⊆ B r)
+    (hψ : ∀ r x, x ∉ B r → FacT ψ (leafQ A M F (r, x)))
+    (hz : ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt ψ (.inl q)) :
+    (comp A M F).adaptLaw (vecMulVec ψ (star ψ)) = A.adaptLaw (MInj.embed M.ι sigmaT) :=
+  comp_adaptLaw_of_facState A M F ψ hn (facState_facT_zeroAt A M F ψ B hB hψ hz)
 
 end CompMain
 

@@ -44,14 +44,10 @@ erasure `ufErasure` consists of the edges with both halves grown.
 * `uf_consistent`: **the output of the union-find decoder is a correction with the measured
   syndrome, supported in the grown erasure**: every complete run of the peeling loop on a
   spanning relative forest of the grown erasure returns such a correction.
-* `uf_corrects_erasure`: Theorem 1 of Delfosse–Nickerson for `s = 0`: an error inside an
-  erasure of `t < d` edges is corrected (no cluster is odd, the grown erasure is `ε`, and the
-  residual is a relative cycle of weight at most `t`). Here `d` is given by its meaning: every
-  relative cycle of weight below `d` is a stabilizer.
 
-The case `s > 0` of Theorem 1 (`t + 2s < d`) is not proved here; the printed proof has a gap,
-recorded in `docs/paper-gaps/dn_cluster_diameter.tex`. The almost-linear running time
-(Algorithm 2, Union–Find data structure) is not formalized.
+Theorem 1 (`t` erasures and `s` errors are corrected when `t + 2s < d`) is `UnionFind.uf_corrects`
+in `FTQCLean.Binary.UnionFindRadius`. The almost-linear running time (Algorithm 2, Union–Find data
+structure) is not formalized.
 
 Source: N. Delfosse and N. H. Nickerson, *Almost-linear time decoding algorithm for topological
 codes*, arXiv:1709.06218v3 (Quantum 5, 595 (2021)), Algorithm 1, Theorem 1.
@@ -376,62 +372,6 @@ theorem uf_corrects_of {z : E → F2} {ε F : Finset E} {S : Submodule F2 (E →
   · simp only [mem_union, mem_filter, mem_univ, true_and, not_or, not_not] at he
     simp [he.2, hC e he.1]
   · rw [map_add, hCσ, ← two_smul F2, show (2 : F2) = 0 from rfl, zero_smul]
-
-/-- **Theorem 1 of Delfosse–Nickerson for `s = 0`: erasures of fewer than `d` qubits are
-corrected.** Here `d` is given by its meaning: every relative cycle of weight less than `d` lies
-in the stabilizer space `S`. If the error `z` is supported in the erasure `ε` and `|ε| < d`, no
-cluster is odd, the grown erasure is `ε`, and the union-find decoder corrects `z`. -/
-theorem uf_corrects_erasure {z : E → F2} {ε F : Finset E} {S : Submodule F2 (E → F2)} {d : ℕ}
-    (hd : ∀ w, relBd ends O w = 0 → #(univ.filter (w · ≠ 0)) < d → w ∈ S)
-    (hz : z ∈ supp ε) (ht : ε.card < d)
-    (hF : IsForest ends O F) (hs : Spans ends O (ufErasure ends O (relBd ends O z) ε) F)
-    {σ' : V → F2} {C : E → F2} (hrun : Run ends O (F, relBd ends O z, 0) (∅, σ', C)) :
-    z + C ∈ S := by
-  classical
-  set σ := relBd ends O z
-  -- no initial cluster is odd
-  have hno : ∀ p, ¬ IsOdd ends O (initHalves ε) σ p := by
-    intro p hodd
-    have hpos := hodd.2
-    obtain ⟨u, hu⟩ : ∃ u, (halfGraph ends (initHalves ε)).Reachable p (.inl u) := by
-      by_contra h
-      push Not at h
-      rw [Finset.filter_false_of_mem (fun v _ => h v), Finset.sum_empty] at hpos
-      exact zero_ne_one hpos
-    have hge : grownEdges (initHalves ε) = ε := by
-      ext e; simp [grownEdges, initHalves]
-    have hfilter : univ.filter (fun v => (halfGraph ends (initHalves ε)).Reachable p (.inl v)) =
-        univ.filter ((LabelledCycles.graph ends ε).Reachable u) := by
-      ext w
-      simp only [mem_filter, mem_univ, true_and]
-      have hr := reachable_iff (ends := ends) (H := initHalves ε) (u := u) (w := w)
-      rw [hge] at hr
-      rw [← hr]
-      exact ⟨fun h => hu.symm.trans h, fun h => hu.trans h⟩
-    rw [hfilter] at hpos
-    have h0 := components_of_realisable (O := O) hz u (fun w hw => by
-      have hr := reachable_iff (ends := ends) (H := initHalves ε) (u := u) (w := w)
-      rw [hge] at hr
-      exact hodd.1 w (hu.trans (hr.2 hw)))
-    exact zero_ne_one (h0.symm.trans hpos)
-  have hfin : finalHalves ends O σ ε = initHalves ε := by
-    unfold finalHalves
-    generalize Fintype.card (E × Bool) = n
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', ih]
-      exact grow_eq_of_forall_not_isOdd hno
-  have hU : ufErasure ends O σ ε = ε := by
-    ext e; simp [ufErasure, hfin, grownEdges, initHalves]
-  refine uf_corrects_of hF hs (fun w hw hw0 => hd w hw0 (lt_of_le_of_lt ?_ ht)) hrun
-  rw [hU] at hw
-  refine Finset.card_le_card fun e he => ?_
-  have hwe : w e ≠ 0 := (mem_filter.1 he).2
-  by_contra heε
-  refine hwe (hw e ?_)
-  simp only [mem_union, mem_filter, mem_univ, true_and, not_or, not_not]
-  exact ⟨heε, hz e heε⟩
 
 end Output
 

@@ -56,20 +56,7 @@ theorem tvRH_depol_hooks_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode 
         (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
           (plusInput S.sh T))) := by
   rw [xBornLaw_plusInput]
-  have hdet' : ∀ x, cleanDetObsProb (circHT S) (detectorsHTM S E W)
-      (vecMulVec (plusInput S.sh T) (star (plusInput S.sh T))) x =
-        if x = (d₀, 0) then 1 else 0 := by
-    rintro ⟨d, o⟩
-    by_cases hdd : d = d₀
-    · subst hdd
-      have hsum := sum_cleanDetObsProb_circHT ⊥ B hB (plusInput_mem (S := S.sh) (T := T) B hB) E
-        W hWz hWX o
-      rw [Finset.sum_eq_single d (fun d' _ hd' => hz d' o hd')
-        (fun h => absurd (mem_univ _) h), xBornLaw_plusInput] at hsum
-      rw [hsum]
-      simp [delta, Prod.ext_iff]
-    · rw [hz d o hdd]
-      simp [Prod.ext_iff, hdd]
+  have hdet' := cleanDetObsProb_plusInput B hB E W hWz hWX hz
   have hL : ∀ r ∈ (univ : Finset (Fin (T + 1))),
       (dem (circHT S) (detectorsHTM S E W) (faultModelHT S)).L *ᵥ
         F2.indicator (faultSetAt S r H Y) = v := by
@@ -78,7 +65,7 @@ theorem tvRH_depol_hooks_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode 
     erw [L_faultSetAt E W hWz r H Y]
     funext o
     exact hWr o r
-  have h := le_tvDist_mixedDecodedOutLaw_parity_pow_of_le _ _ _ dec _ d₀ 0 hdet'
+  have h := le_tvDist_mixedDecodedOutLaw_parity_pow _ _ _ dec _ d₀ 0 hdet'
     (σ := mechLoc (S := S.sh) (T := T)) (fun r => faultSetAt S r H Y) univ
     (fun r _ => mechLoc_injOn_faultSetAt r H Y) (fun r _ r' _ h => disjoint_faultSetAt h H Y) hv
     (fun r _ => by rw [dem_circHT (S := S) E W]; exact H_faultSetAt E W r H Y (hxZ r)) hL
@@ -128,29 +115,12 @@ theorem tvRH_threshold_depol_hooks (B : LinearCode F2 V) (hB : B ≤ (⊥ : Line
                 (vecMulVec (plusInput S.sh T) (star (plusInput S.sh T))) (depolWeight S.sh T p))
               (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (plusInput S.sh T))) := by
-  have hdem := dem_circHT (S := S) E W
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circHT S) measHermitian_circHT (detectorsHTM S E W)
-    (stateHCodeB (S := S.sh) (T := T) ⊥ B hB)
-    (fun k => (deterministicCheck_hc _ isZInstr_circT (mem_stateHCodeB_hat ⊥ B hB) _).2
-      (detectorsTM_isDeterministic_B ⊥ B hB E W hdet k))
-    (fun k => (isCommutingCheck_hc _ isZInstr_circT _).2
-      (isCommutingCheck_of_zSupp (zSupp_detRowE E k)))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_,
+  obtain ⟨d₀, hz, hup⟩ := exists_reference_tvRH_le_ceil ⊥ B hB hsub E hconst hdet W hWz
+    hWX hX hZ hN1 hd hmin.isClusterHalving
+  exact ⟨d₀, hup,
     fun dec' H Y hxZ _ hv hWr _ hk hkN _ hp0' hp1' =>
     tvRH_depol_hooks_ge B hB E W hWz hWX dec' d₀
       (hz (plusInput_mem (S := S.sh) (T := T) B hB)) H Y hxZ hv hWr hk hkN hp0' hp1'⟩
-  have hlaw : cleanObsLaw (circHT S) (detectorsHTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circHT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
-  rw [← hlaw]
-  refine qicCircuit_decoded_tv_le_random_ceil (circHT S) (detectorsHTM S E W)
-    (faultModelHT S) hmin.isClusterHalving ?_ (one_le_memDelta _ _ _) ?_ hN1 _ d₀
-    (hz hψ) (isProbDist_cleanObsLaw (circHT S) measHermitian_circHT _ hnorm d₀ (hz hψ)) hw hp0 hp
-  · rw [hdem]; exact degree_memDemTM_le hsub E hconst W hX hZ
-  · rw [hdem]; exact hd
 
 /-- **The sharp threshold and the hook lower bound for the `X`-memory of a fixed schedule.** As
 `ofSchedX_rounds`, with one reference syndrome `d₀` that also gives a lower bound on the logical
@@ -204,13 +174,7 @@ theorem ofSchedX_hook_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
                 (depolWeight sh T p))
               (liftIdeal (xBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL)
                 (plusInput sh T))) := by
-  have hdist : (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).DistGE N :=
-    distGE_hook ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
-      (fun _ => ⟨zL, rfl, fun _ a => by rw [dotProduct_comm]; exact hzL a,
-        fun x hx hz => hD x (fun b => by
-          have h := hx b (mem_univ _)
-          erw [ofSched_hZ] at h
-          exact h) hz⟩) (fun _ a b _ => by rw [dotProduct_comm]; exact horth a b) hN
+  have hdist := distGE_ofSched sh T (fun _ : Unit => zL) horth (fun _ => hzL) (fun _ => hD) hN
   obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_hooks (S := TSched.ofSched sh T)
     (zSpan sh) (zSpan_le_dual_bot sh) ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩ ∅
     (fun _ _ _ _ => rfl) (fun d _ => detCond_ofSched sh horth d) (fun _ : Unit => obsRow zL)

@@ -12,8 +12,8 @@ This file builds the Knill EC circuit (Gottesman, Section 12.4.1, Figure 12.13) 
 circuit with locations on three code blocks, with the infrastructure of
 `FTQCLean.FT.HilbertECCircuits`, and proves that its Pauli branches realize the frame gadget
 `PauliFrame.knillEC`, so that Theorem 12.6 holds unconditionally in Hilbert space under arbitrary
-CP faults. It also generalizes the frame-model Theorem 12.6 to a Bell pair across two different
-codes (the footnote of Section 12.4.1: Knill EC then converts the code).
+CP faults. It also shows that the hypotheses of `PauliFrame.knillConv_isFTConv` (Knill EC with a
+Bell pair across two codes) can be met.
 
 ## The model
 
@@ -53,8 +53,8 @@ codes (the footnote of Section 12.4.1: Knill EC then converts the code).
   `PauliFrame.ECCircuit.knillCircuit_ideal_hilbert_isFTECH` (**Theorem 12.6 in Hilbert space,
   unconditional**: every stabilizer code of distance `2 t + 1`, the minimum-weight decoder, the
   Bell pair from its ideal preparation with a fault location on every qubit).
-* `PauliFrame.knillConv_isFTConv` (**Knill EC as fault-tolerant code conversion**, frame model)
-  and `PauliFrame.knillConv_idealBell_isFTConv` (for every pair of codes of distance `2 t + 1`
+* `PauliFrame.knillConv_idealBell_isFTConv` (**Knill EC as fault-tolerant code conversion**, frame
+  model: for every pair of codes of distance `2 t + 1`
   and every logical correspondence).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -377,6 +377,86 @@ theorem card_knillLoc (Φ : Finset (KnillLoc ι Lb)) :
   have h4 := Φ.toRight.toRight.toRight.card_toLeft_add_card_toRight
   omega
 
+/-- **The layers of a Pauli branch.** Let the Pauli branches of the preparation circuit `Pb`
+realize a frame preparation gadget `Gb` of the ancilla `Γ`. Then every Pauli branch, on a fault path
+`Φ`, of the transversal Bell measurement followed by the correction `R` is described by a branch
+`φb` of the ancilla preparation, an amplitude `cb` and the layers `G`, `Mx`, `Mz`, `Cf` of faults,
+each supported on its blocks, with at most `#Φ` faults in all. The Knill circuit and the
+gate-teleportation circuit are the cases `R = knillCorr M δ mx mz` and
+`R = teleCorr M δ w mx mz`. -/
+theorem exists_layers_of_isPauliFault {Φb : Type*} {Gb : TwoPrepGadget ι Φb}
+    {Pb : LocGadget (Fin 2 × ι) Lb ((Fin 2 × ι → F2) → ℂ)} {Γ : (Fin 2 × ι → F2) → ℂ}
+    (hPb : ∀ (Ψ : Finset Lb) (Pf : Lb → Pauli (Fin 2 × ι)), Pb.IsPauliFault Ψ Pf →
+      RealizesTwoPrep Gb Ψ.card Γ (Pb.pauliBranch Pf))
+    (R : Pauli (Fin 3 × ι)) (mx mz : ι → F2) {Φ : Finset (KnillLoc ι Lb)}
+    {Pf : KnillLoc ι Lb → Pauli (Fin 3 × ι)}
+    (hPf : (ecCircuit (knillSupp Pb) (knillAnc Pb) (knillBody (Pauli.toMatrix R))
+      (contract (knillEquiv ι) mz mx)).IsPauliFault Φ Pf) :
+    ∃ (φb : Φb) (G Mx Mz Cf : Pauli (Fin 3 × ι)) (cb : ℂ),
+      Gb.faults φb + (gateCount (blkSymp 0 G) (blkSymp 1 G) +
+        hammingNorm (fun i => Mz.x (1, i)) + hammingNorm (fun i => Mx.z (0, i))) +
+        Symp.weight (blkSymp 2 Cf) ≤ Φ.card ∧
+      (∀ i, G.x (2, i) = 0 ∧ G.z (2, i) = 0) ∧
+      (∀ i, (Mx.x (1, i) = 0 ∧ Mx.z (1, i) = 0) ∧ (Mx.x (2, i) = 0 ∧ Mx.z (2, i) = 0)) ∧
+      (∀ i, (Mz.x (0, i) = 0 ∧ Mz.z (0, i) = 0) ∧ (Mz.x (2, i) = 0 ∧ Mz.z (2, i) = 0)) ∧
+      (∀ i, (Cf.x (0, i) = 0 ∧ Cf.z (0, i) = 0) ∧ (Cf.x (1, i) = 0 ∧ Cf.z (1, i) = 0)) ∧
+      ∀ ψ : (ι → F2) → ℂ,
+        (ecCircuit (knillSupp Pb) (knillAnc Pb) (knillBody (Pauli.toMatrix R))
+          (contract (knillEquiv ι) mz mx)).pauliBranch Pf *ᵥ ψ =
+          cb • (contract (knillEquiv ι) mz mx *ᵥ (Pauli.toMatrix Cf *ᵥ (Pauli.toMatrix R *ᵥ
+            (Pauli.toMatrix Mz *ᵥ (Pauli.toMatrix Mx *ᵥ (Pauli.toMatrix G *ᵥ (cnotMat 0 1 *ᵥ
+              tensor (dataAncEquiv ι) ψ (Pauli.toMatrix (glueP (pairEquiv ι)
+                (GenPauli.ofSymp (Gb.out φb).1) (GenPauli.ofSymp (Gb.out φb).2)) *ᵥ Γ)))))))) := by
+  have he : Function.Injective fun p : Fin 2 × ι => ((p.1.succ, p.2) : Fin 3 × ι) := by
+    rintro ⟨a, i⟩ ⟨b, j⟩ h
+    simp only [Prod.mk.injEq, Fin.succ_inj] at h
+    rw [h.1, h.2]
+  obtain ⟨hFb, hrb⟩ := restrict_pauli Pb he (Pf := fun l => Pf (Sum.inl l))
+    (Φ' := Φ.toLeft) (fun l hl => hPf.1 _ (by simpa using hl))
+    (fun l hl => hPf.2 _ (by simpa using hl))
+  obtain ⟨φb, hφb, cb, hb⟩ := hPb _ _ hFb
+  set G := lprod fun i => Pf (Sum.inr (Sum.inl i))
+  set Mx := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inl i)))
+  set Mz := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inl i))))
+  set Cf := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr i))))
+  have L1 : IsFaultLayer (fun i => Pf (.inr (.inl i))) Φ.toRight.toLeft fun i => {(0, i), (1, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inl i)) (by simp)
+  have L2 : IsFaultLayer (fun i => Pf (.inr (.inr (.inl i)))) Φ.toRight.toRight.toLeft
+      fun i => {(0, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inr (.inl i))) (by simp)
+  have L3 : IsFaultLayer (fun i => Pf (.inr (.inr (.inr (.inl i)))))
+      Φ.toRight.toRight.toRight.toLeft fun i => {(1, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inr (.inr (.inl i)))) (by simp)
+  have L4 : IsFaultLayer (fun i => Pf (.inr (.inr (.inr (.inr i)))))
+      Φ.toRight.toRight.toRight.toRight fun i => {(2, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inr (.inr (.inr i)))) (by simp)
+  refine ⟨φb, G, Mx, Mz, Cf, cb, ?_, fun i => L1.eq_zero (by simp),
+    fun i => ⟨L2.eq_zero (by simp), L2.eq_zero (by simp)⟩,
+    fun i => ⟨L3.eq_zero (by simp), L3.eq_zero (by simp)⟩,
+    fun i => ⟨L4.eq_zero (by simp), L4.eq_zero (by simp)⟩, fun ψ => ?_⟩
+  · have c1 : gateCount (blkSymp 0 G) (blkSymp 1 G) ≤ Φ.toRight.toLeft.card :=
+      L1.gateCount_le (by simp) (by simp)
+    have c2 : hammingNorm (fun i => Mx.z (0, i)) ≤ Φ.toRight.toRight.toLeft.card :=
+      L2.hammingNorm_z_le (by simp)
+    have c3 : hammingNorm (fun i => Mz.x (1, i)) ≤ Φ.toRight.toRight.toRight.toLeft.card :=
+      L3.hammingNorm_x_le (by simp)
+    have c4 : Symp.weight (blkSymp 2 Cf) ≤ Φ.toRight.toRight.toRight.toRight.card :=
+      L4.weight_le (by simp)
+    have hc := card_knillLoc Φ
+    omega
+  · have hanc : knillAnc Pb (fun l => Pauli.toMatrix (Pf (Sum.inl l))) =
+        cb • (Pauli.toMatrix (glueP (pairEquiv ι) (GenPauli.ofSymp (Gb.out φb).1)
+          (GenPauli.ofSymp (Gb.out φb).2)) *ᵥ Γ) := by
+      rw [← hb]
+      exact congrArg Pb.eval hrb
+    have hbody : knillBody (Pauli.toMatrix R) (fun l => Pauli.toMatrix (Pf (Sum.inr l))) =
+        Pauli.toMatrix Cf * Pauli.toMatrix R * (Pauli.toMatrix Mz * 1) *
+          (Pauli.toMatrix Mx * 1) * (Pauli.toMatrix G * cnotMat 0 1) :=
+      knillBody_pauli _ _
+    rw [ecCircuit_pauliBranch, hbody, hanc, map_smul, Matrix.mul_smul,
+      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, embedLin_mulVec]
+    simp only [Matrix.mul_one, ← Matrix.mulVec_mulVec]
+
 /-- **The Pauli branches of the Knill EC circuit realize the frame Knill gadget.** Let the
 generators `M` lie in the stabilizer space of the code `S`, let the decoder `δ` correct the
 trivial syndrome by a stabilizer, and let the Pauli branches of the Bell-pair preparation circuit
@@ -392,72 +472,10 @@ theorem knillCircuit_realizesEC (S : StabCode ι) (M : κ' → Symp ι F2)
     (mx mz : ι → F2) {Φ : Finset (KnillLoc ι Lb)} {Pf : KnillLoc ι Lb → Pauli (Fin 3 × ι)}
     (hPf : (knillCircuit M δ Pb mx mz).IsPauliFault Φ Pf) :
     RealizesEC S (knillEC S.hat M δ Gb) Φ.card ((knillCircuit M δ Pb mx mz).pauliBranch Pf) := by
-  obtain ⟨hPf1, hPf2⟩ := hPf
-  have he : Function.Injective fun p : Fin 2 × ι => ((p.1.succ, p.2) : Fin 3 × ι) := by
-    rintro ⟨a, i⟩ ⟨b, j⟩ h
-    simp only [Prod.mk.injEq, Fin.succ_inj] at h
-    rw [h.1, h.2]
-  obtain ⟨hFb, hrb⟩ := prep_restrict_of_injective Pb he (Pf := fun l => Pf (Sum.inl l))
-    (Φ' := Φ.toLeft) (fun l hl => hPf1 _ (by simpa using hl))
-    (fun l hl => hPf2 _ (by simpa using hl))
-  obtain ⟨φb, hφb, cb, hb⟩ := hPb _ _ hFb
-  set G := lprod fun i => Pf (Sum.inr (Sum.inl i))
-  set Mx := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inl i)))
-  set Mz := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inl i))))
-  set Cf := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr i))))
-  have L1 : IsLayer (fun i => Pf (Sum.inr (Sum.inl i))) Φ.toRight.toLeft {0, 1} :=
-    isLayer_of (fun i => {(0, i), (1, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-        rcases hq with rfl | rfl <;> simp)
-  have L2 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inl i)))) Φ.toRight.toRight.toLeft {0} :=
-    isLayer_of (fun i => {(0, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        rw [Finset.mem_singleton] at hq
-        subst hq
-        simp)
-  have L3 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inl i)))))
-      Φ.toRight.toRight.toRight.toLeft {1} :=
-    isLayer_of (fun i => {(1, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        rw [Finset.mem_singleton] at hq
-        subst hq
-        simp)
-  have L4 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr i)))))
-      Φ.toRight.toRight.toRight.toRight {2} :=
-    isLayer_of (fun i => {(2, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        rw [Finset.mem_singleton] at hq
-        subst hq
-        simp)
-  have hG : ∀ i, G.x (2, i) = 0 ∧ G.z (2, i) = 0 := fun i => L1.eq_zero (Or.inr (by decide))
-  have hMx : ∀ i, (Mx.x (1, i) = 0 ∧ Mx.z (1, i) = 0) ∧ (Mx.x (2, i) = 0 ∧ Mx.z (2, i) = 0) :=
-    fun i => ⟨L2.eq_zero (Or.inr (by decide)), L2.eq_zero (Or.inr (by decide))⟩
-  have hMz : ∀ i, (Mz.x (0, i) = 0 ∧ Mz.z (0, i) = 0) ∧ (Mz.x (2, i) = 0 ∧ Mz.z (2, i) = 0) :=
-    fun i => ⟨L3.eq_zero (Or.inr (by decide)), L3.eq_zero (Or.inr (by decide))⟩
-  have hCf : ∀ i, (Cf.x (0, i) = 0 ∧ Cf.z (0, i) = 0) ∧ (Cf.x (1, i) = 0 ∧ Cf.z (1, i) = 0) :=
-    fun i => ⟨L4.eq_zero (Or.inr (by decide)), L4.eq_zero (Or.inr (by decide))⟩
-  -- the number of faults of the frame branch
+  obtain ⟨φb, G, Mx, Mz, Cf, cb, hcard, hG, hMx, hMz, hCf, hval⟩ :=
+    exists_layers_of_isPauliFault hPb (knillCorr M δ mx mz) mx mz hPf
   have hcount : ∀ ρ₀, (knillEC S.hat M δ Gb).faults (knillFaults S φb G Mx Mz Cf ρ₀) ≤
-      Φ.card := by
-    intro ρ₀
-    have c1 : gateCount (blkSymp 0 G) (blkSymp 1 G) ≤ Φ.toRight.toLeft.card :=
-      L1.gateCount_le 0 1
-    have c2 : hammingNorm (fun i => Mx.z (0, i)) ≤ Φ.toRight.toRight.toLeft.card :=
-      (L2.hammingNorm_le 0).2
-    have c3 : hammingNorm (fun i => Mz.x (1, i)) ≤ Φ.toRight.toRight.toRight.toLeft.card :=
-      (L3.hammingNorm_le 1).1
-    have c4 : Symp.weight (blkSymp 2 Cf) ≤ Φ.toRight.toRight.toRight.toRight.card :=
-      L4.weight_le 2
-    have hc := card_knillLoc Φ
-    change Gb.faults φb + (gateCount (blkSymp 0 G) (blkSymp 1 G) +
-      hammingNorm (fun i => Mz.x (1, i)) + hammingNorm (fun i => Mx.z (0, i))) +
-      Symp.weight (blkSymp 2 Cf) ≤ Φ.card
-    omega
+      Φ.card := fun _ => hcard
   -- the value of the branch
   have hbranch : ∀ E : Pauli ι, ∀ χ : (ι → F2) → ℂ,
       (knillCircuit M δ Pb mx mz).pauliBranch Pf *ᵥ (Pauli.toMatrix E *ᵥ χ) =
@@ -469,20 +487,7 @@ theorem knillCircuit_realizesEC (S : StabCode ι) (M : κ' → Symp ι F2)
               (knillTotal G Mx Mz Cf (knillCorr M δ mx mz) E (Gb.out φb).1
                 (Gb.out φb).2))) *ᵥ χ))) := by
     intro E χ
-    have hanc : knillAnc Pb (fun l => Pauli.toMatrix (Pf (Sum.inl l))) =
-        cb • (Pauli.toMatrix (glueP (pairEquiv ι) (GenPauli.ofSymp (Gb.out φb).1)
-          (GenPauli.ofSymp (Gb.out φb).2)) *ᵥ bellState S) := by
-      rw [← hb]
-      exact congrArg Pb.eval hrb
-    have hbody : knillBody (Pauli.toMatrix (knillCorr M δ mx mz))
-        (fun l => Pauli.toMatrix (Pf (Sum.inr l))) =
-        Pauli.toMatrix Cf * Pauli.toMatrix (knillCorr M δ mx mz) * (Pauli.toMatrix Mz * 1) *
-          (Pauli.toMatrix Mx * 1) * (Pauli.toMatrix G * cnotMat 0 1) :=
-      knillBody_pauli _ _
-    rw [knillCircuit, ecCircuit_pauliBranch, hbody, hanc, map_smul, Matrix.mul_smul,
-      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, embedLin_mulVec]
-    simp only [Matrix.mul_one, ← Matrix.mulVec_mulVec]
-    rw [knill_chain, smul_smul]
+    rw [knillCircuit, hval, knill_chain, smul_smul]
   intro E
   by_cases hρ : knillRecord mx mz (knillTotal G Mx Mz Cf (knillCorr M δ mx mz) E (Gb.out φb).1
     (Gb.out φb).2) ∈ Symp.dual S.hat
@@ -597,223 +602,11 @@ end PauliFrame
 
 namespace PauliFrame
 
-variable {ι ι₂ κ Φb : Type*} [Fintype ι] [Fintype ι₂] {V : Submodule F2 (Symp ι F2)}
+variable {ι ι₂ : Type*} [Fintype ι] [DecidableEq ι] [Fintype ι₂] {V : Submodule F2 (Symp ι F2)}
   {V₂ : Submodule F2 (Symp ι₂ F2)}
 
-/-- **A logical correspondence between two stabilizer codes** with stabilizer spaces `V` (on the
-qubits `ι`) and `V₂` (on the qubits `ι₂`): a linear map of Pauli frames sending the normalizer of
-the first code into the normalizer of the second and its stabilizer into the stabilizer. It
-identifies the logical Pauli operators of the two codes; for two copies of one code the identity
-is one (`LogicalMap.id`). -/
-structure LogicalMap (V : Submodule F2 (Symp ι F2)) (V₂ : Submodule F2 (Symp ι₂ F2)) where
-  /-- The map of Pauli frames. -/
-  toLin : Symp ι F2 →ₗ[F2] Symp ι₂ F2
-  /-- Logical operators go to logical operators. -/
-  map_dual : ∀ u ∈ Symp.dual V, toLin u ∈ Symp.dual V₂
-  /-- Stabilizers go to stabilizers. -/
-  map_stab : ∀ u ∈ V, toLin u ∈ V₂
-
-/-- The identity correspondence between two copies of one code. -/
-def LogicalMap.id (V : Submodule F2 (Symp ι F2)) : LogicalMap V V where
-  toLin := LinearMap.id
-  map_dual _ h := h
-  map_stab _ h := h
-
-/-- **The stabilizer space of the encoded Bell pair across two codes** `∑_j |j̄⟩_1 |λ(j)⟩_2`:
-pairs `(u, w)` of normalizer elements of the two codes with `λ u + w` in the stabilizer of the
-second code. For `λ = id` it is `PauliFrame.bellHat V`. -/
-def bellHat₂ (L : LogicalMap V V₂) : Submodule F2 (Symp ι F2 × Symp ι₂ F2) where
-  carrier := {p | p.1 ∈ Symp.dual V ∧ p.2 ∈ Symp.dual V₂ ∧ L.toLin p.1 + p.2 ∈ V₂}
-  add_mem' {p q} hp hq := by
-    refine ⟨(Symp.dual V).add_mem hp.1 hq.1, (Symp.dual V₂).add_mem hp.2.1 hq.2.1, ?_⟩
-    have e : L.toLin (p + q).1 + (p + q).2 = (L.toLin p.1 + p.2) + (L.toLin q.1 + q.2) := by
-      simp only [Prod.fst_add, Prod.snd_add, map_add]
-      f2_abel
-    rw [e]
-    exact V₂.add_mem hp.2.2 hq.2.2
-  zero_mem' := ⟨(Symp.dual V).zero_mem, (Symp.dual V₂).zero_mem, by simp⟩
-  smul_mem' c p hp := by
-    refine ⟨(Symp.dual V).smul_mem c hp.1, (Symp.dual V₂).smul_mem c hp.2.1, ?_⟩
-    simp only [Prod.smul_fst, Prod.smul_snd, map_smul, ← smul_add]
-    exact V₂.smul_mem c hp.2.2
-
+omit [DecidableEq ι] in
 theorem bellHat₂_id : bellHat₂ (LogicalMap.id V) = bellHat V := rfl
-
-/-- A preparation gadget for two blocks of two codes in the Pauli-frame model. -/
-structure TwoCodePrepGadget (ι ι₂ Φ : Type*) [Fintype ι] [Fintype ι₂] where
-  /-- The Pauli frames of the two output blocks. -/
-  out : Φ → Symp ι F2 × Symp ι₂ F2
-  /-- The number of faulty locations. -/
-  faults : Φ → ℕ
-
-/-- PPP for a two-code preparation gadget: each output block passes the `s`-filter of its
-code. -/
-def TwoCodePrepGadget.IsPPP (G : TwoCodePrepGadget ι ι₂ Φb) (V : Submodule F2 (Symp ι F2))
-    (V₂ : Submodule F2 (Symp ι₂ F2)) (t : ℕ) : Prop :=
-  ∀ φ, G.faults φ ≤ t →
-    PassesFilter V (G.faults φ) (G.out φ).1 ∧ PassesFilter V₂ (G.faults φ) (G.out φ).2
-
-/-- PCP for a two-code preparation gadget with target stabilizer space `T`. -/
-def TwoCodePrepGadget.IsPCP (G : TwoCodePrepGadget ι ι₂ Φb)
-    (T : Submodule F2 (Symp ι F2 × Symp ι₂ F2)) (t : ℕ) : Prop :=
-  ∀ φ, G.faults φ ≤ t → ∃ f₁ : Symp ι F2, ∃ f₂ : Symp ι₂ F2, Symp.weight f₁ ≤ t ∧
-    Symp.weight f₂ ≤ t ∧ ((G.out φ).1 + f₁, (G.out φ).2 + f₂) ∈ T
-
-/-- PPP and PCP for a Bell-pair preparation across two codes of distance at least `2 t + 1`:
-with `s ≤ t` faults each block carries at most `s` errors away from the encoded Bell pair. -/
-theorem TwoCodePrepGadget.exists_bellHat₂ {G : TwoCodePrepGadget ι ι₂ Φb} {t : ℕ}
-    {L : LogicalMap V V₂} (hd : DistGE V (2 * t + 1)) (hd₂ : DistGE V₂ (2 * t + 1))
-    (hP : G.IsPPP V V₂ t) (hC : G.IsPCP (bellHat₂ L) t) (φ : Φb) (hφ : G.faults φ ≤ t) :
-    ∃ f₁ : Symp ι F2, ∃ f₂ : Symp ι₂ F2, Symp.weight f₁ ≤ G.faults φ ∧
-      Symp.weight f₂ ≤ G.faults φ ∧ ((G.out φ).1 + f₁, (G.out φ).2 + f₂) ∈ bellHat₂ L := by
-  obtain ⟨f₁, f₂, hf₁, hf₂, hb⟩ := hC φ hφ
-  obtain ⟨⟨g₁, hg₁, hm₁⟩, ⟨g₂, hg₂, hm₂⟩⟩ := hP φ hφ
-  have h₁ : f₁ + g₁ ∈ V := by
-    refine hd _ ?_ (lt_of_le_of_lt ((Symp.weight_add_le _ _).trans (Nat.add_le_add hf₁ hg₁))
-      (by omega))
-    have : f₁ + g₁ = ((G.out φ).1 + f₁) + ((G.out φ).1 + g₁) := by f2_abel
-    rw [this]
-    exact (Symp.dual V).add_mem hb.1 hm₁
-  have h₂ : f₂ + g₂ ∈ V₂ := by
-    refine hd₂ _ ?_ (lt_of_le_of_lt ((Symp.weight_add_le _ _).trans (Nat.add_le_add hf₂ hg₂))
-      (by omega))
-    have : f₂ + g₂ = ((G.out φ).2 + f₂) + ((G.out φ).2 + g₂) := by f2_abel
-    rw [this]
-    exact (Symp.dual V₂).add_mem hb.2.1 hm₂
-  refine ⟨g₁, g₂, hg₁, hg₂, hm₁, hm₂, ?_⟩
-  have : L.toLin ((G.out φ).1 + g₁) + ((G.out φ).2 + g₂) =
-      (L.toLin ((G.out φ).1 + f₁) + ((G.out φ).2 + f₂)) + L.toLin (f₁ + g₁) + (f₂ + g₂) := by
-    simp only [map_add]
-    f2_abel
-  change L.toLin ((G.out φ).1 + g₁) + ((G.out φ).2 + g₂) ∈ V₂
-  rw [this]
-  exact V₂.add_mem (V₂.add_mem hb.2.2 (L.map_stab _ h₁)) h₂
-
-/-- A code-conversion gadget in the Pauli-frame model: a gadget from a block of one code (qubits
-`ι`) to a block of another code (qubits `ι₂`). -/
-structure ConvGadget (ι ι₂ Φ : Type*) [Fintype ι] [Fintype ι₂] where
-  /-- The Pauli frame of the output block as a function of the input frame. -/
-  out : Symp ι F2 → Φ → Symp ι₂ F2
-  /-- The number of faulty locations. -/
-  faults : Φ → ℕ
-
-/-- **A fault-tolerant error-correcting code conversion** (Definitions 10.17–10.18 for a gadget
-changing the code along the logical correspondence `L`): with `s ≤ t` faults the output passes
-the `s`-filter of the second code (ECRP), and an input at most `r` errors away from the logical
-frame `l`, `r + s ≤ t`, gives an output that decodes to `L l` in the second code (ECCP). -/
-structure ConvGadget.IsFTConv {Φ : Type*} (G : ConvGadget ι ι₂ Φ) (V : Submodule F2 (Symp ι F2))
-    (V₂ : Submodule F2 (Symp ι₂ F2)) (L : LogicalMap V V₂) (t : ℕ) : Prop where
-  ecrp : ∀ (e : Symp ι F2) (φ : Φ), G.faults φ ≤ t → PassesFilter V₂ (G.faults φ) (G.out e φ)
-  eccp : ∀ (r : ℕ) (e l : Symp ι F2) (φ : Φ), l ∈ Symp.dual V → Decodes V r e l →
-    r + G.faults φ ≤ t → Decodes V₂ t (G.out e φ) (L.toLin l)
-
-/-- The branch of a Knill code-conversion gadget: the branch of the Bell-pair preparation, the
-faults of the transversal Bell measurement, the faults on the output block during the
-correction, and the ideal Bell record. -/
-structure KnillConvFaults (V : Submodule F2 (Symp ι F2)) (ι₂ Φb : Type*) where
-  /-- The branch of the Bell-pair preparation. -/
-  bell : Φb
-  /-- The faults of the transversal Bell measurement. -/
-  meas : BellFaults ι
-  /-- The faults on the output block during the correction. -/
-  corr : Symp ι₂ F2
-  /-- The ideal Bell record. -/
-  ρ₀ : Symp.dual V
-
-variable [DecidableEq ι]
-
-/-- **Knill error correction with code conversion** (Gottesman, Section 12.4.1, footnote): the
-data, encoded in the first code, is teleported into the second block of an encoded Bell pair
-whose second block is encoded in the second code. The Bell record is decoded in the first code
-and the corrected record, a logical operator of the first code, is applied to the output block as
-the corresponding logical operator `L (·)` of the second code. -/
-def knillConv (V : Submodule F2 (Symp ι F2)) (M : κ → Symp ι F2) (δ : (κ → F2) → Symp ι F2)
-    (L : LogicalMap V V₂) (Gb : TwoCodePrepGadget ι ι₂ Φb) :
-    ConvGadget ι ι₂ (KnillConvFaults V ι₂ Φb) where
-  out e φ :=
-    (Gb.out φ.bell).2 +
-      L.toLin (((φ.ρ₀ : Symp ι F2) + bellRecord e (Gb.out φ.bell).1 φ.meas) +
-        δ (syn M ((φ.ρ₀ : Symp ι F2) + bellRecord e (Gb.out φ.bell).1 φ.meas))) +
-      L.toLin ((φ.ρ₀ : Symp ι F2) + δ (syn M φ.ρ₀)) + φ.corr
-  faults φ := Gb.faults φ.bell + φ.meas.count + Symp.weight φ.corr
-
-/-- **Knill EC converts codes fault-tolerantly** (Gottesman, Section 12.4.1, footnote; Theorem
-12.6 for two codes). Let the generators `M` span the stabilizer space `V` of a code of distance at
-least `2 t + 1`, `δ` a syndrome decoder, `V₂` the stabilizer space of a second code of distance at
-least `2 t + 1`, `L` a logical correspondence, and let the Bell-pair preparation across the two
-codes satisfy PPP and PCP. Then Knill EC with the second Bell block in the second code is a
-fault-tolerant error-correcting code conversion along `L`. -/
-theorem knillConv_isFTConv {M : κ → Symp ι F2} {t : ℕ} {δ : (κ → F2) → Symp ι F2}
-    {L : LogicalMap V V₂} {Gb : TwoCodePrepGadget ι ι₂ Φb} (hV : V ≤ Symp.dual V)
-    (hM : Submodule.span F2 (Set.range M) = V) (hd : DistGE V (2 * t + 1))
-    (hd₂ : DistGE V₂ (2 * t + 1)) (hδ : IsSympDecoder M t δ) (hGP : Gb.IsPPP V V₂ t)
-    (hGC : Gb.IsPCP (bellHat₂ L) t) : (knillConv V M δ L Gb).IsFTConv V V₂ L t := by
-  have hρ : ∀ ρ₀ : Symp.dual V, (ρ₀ : Symp ι F2) + δ (syn M ρ₀) ∈ Symp.dual V := by
-    intro ρ₀
-    rw [syn_eq_zero_of_mem_dual (generators_mem hM) ρ₀.property]
-    exact (Symp.dual V).add_mem ρ₀.property (hV (hδ.zero_mem hM hd))
-  refine ⟨fun e φ hφ => ?_, fun r e l φ hl hdec hrs => ?_⟩
-  · -- ECRP
-    change Gb.faults φ.bell + φ.meas.count + Symp.weight φ.corr ≤ t at hφ
-    obtain ⟨f₁, f₂, hf₁, hf₂, hb⟩ := Gb.exists_bellHat₂ hd hd₂ hGP hGC φ.bell (by omega)
-    refine ⟨f₂ + φ.corr, ?_, ?_⟩
-    · have := Symp.weight_add_le f₂ φ.corr
-      change Symp.weight (f₂ + φ.corr) ≤ Gb.faults φ.bell + φ.meas.count + Symp.weight φ.corr
-      omega
-    · change (Gb.out φ.bell).2 +
-        L.toLin (((φ.ρ₀ : Symp ι F2) + bellRecord e (Gb.out φ.bell).1 φ.meas) +
-          δ (syn M ((φ.ρ₀ : Symp ι F2) + bellRecord e (Gb.out φ.bell).1 φ.meas))) +
-        L.toLin ((φ.ρ₀ : Symp ι F2) + δ (syn M φ.ρ₀)) + φ.corr + (f₂ + φ.corr) ∈ Symp.dual V₂
-      generalize (φ.ρ₀ : Symp ι F2) + bellRecord e (Gb.out φ.bell).1 φ.meas = R
-      have h1 := L.map_dual _ (hδ.add_mem_dual hM R)
-      have h2 := L.map_dual _ (hρ φ.ρ₀)
-      generalize L.toLin (R + δ (syn M R)) = D at h1 ⊢
-      generalize L.toLin ((φ.ρ₀ : Symp ι F2) + δ (syn M φ.ρ₀)) = D₀ at h2 ⊢
-      have : (Gb.out φ.bell).2 + D + D₀ + φ.corr + (f₂ + φ.corr) =
-          ((Gb.out φ.bell).2 + f₂) + D + D₀ := by f2_abel
-      rw [this]
-      exact (Symp.dual V₂).add_mem ((Symp.dual V₂).add_mem hb.2.1 h1) h2
-  · -- ECCP
-    change r + (Gb.faults φ.bell + φ.meas.count + Symp.weight φ.corr) ≤ t at hrs
-    obtain ⟨f₁, f₂, hf₁, hf₂, hb⟩ := Gb.exists_bellHat₂ hd hd₂ hGP hGC φ.bell (by omega)
-    obtain ⟨f, hf, hm⟩ := hdec
-    obtain ⟨hb₁, -, hb₁₂⟩ := hb
-    have hgb := weight_bellFaults_le φ.meas
-    have hδ0 := hδ.zero_mem hM hd
-    dsimp only [knillConv, bellRecord]
-    rw [syn_eq_zero_of_mem_dual (generators_mem hM) φ.ρ₀.property]
-    generalize (Gb.out φ.bell).1 = a₁ at hb₁ hb₁₂ ⊢
-    generalize (Gb.out φ.bell).2 = a₂ at hb₁₂ ⊢
-    generalize Symp.mk (Symp.x φ.meas.gateAnc + φ.meas.flipX)
-      (Symp.z φ.meas.gateData + φ.meas.flipZ) = gb at hgb ⊢
-    have hn : (φ.ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁) ∈ Symp.dual V :=
-      (Symp.dual V).add_mem
-        ((Symp.dual V).add_mem ((Symp.dual V).add_mem φ.ρ₀.property hl) (hV hm)) hb₁
-    have hsyn : syn M ((φ.ρ₀ : Symp ι F2) + (e + a₁ + gb)) = syn M (f + f₁ + gb) := by
-      have : (φ.ρ₀ : Symp ι F2) + (e + a₁ + gb) =
-          ((φ.ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁)) + (f + f₁ + gb) := by f2_abel
-      rw [this, syn_add, syn_eq_zero_of_mem_dual (generators_mem hM) hn, zero_add]
-    rw [hsyn]
-    have hw : Symp.weight (f + f₁ + gb) ≤ t := by
-      have := Symp.weight_add_le (f + f₁) gb
-      have := Symp.weight_add_le f f₁
-      unfold BellFaults.count at hgb hrs
-      omega
-    have hcorr := hδ.add_mem hM hd hw
-    generalize δ (syn M (f + f₁ + gb)) = D at hcorr ⊢
-    refine ⟨f₂ + φ.corr, ?_, ?_⟩
-    · have := Symp.weight_add_le f₂ φ.corr
-      omega
-    · have hin : (e + f + l) + ((f + f₁ + gb) + D) + δ 0 ∈ V :=
-        V.add_mem (V.add_mem hm hcorr) hδ0
-      have : a₂ + L.toLin ((φ.ρ₀ : Symp ι F2) + (e + a₁ + gb) + D) +
-          L.toLin ((φ.ρ₀ : Symp ι F2) + δ 0) + φ.corr + (f₂ + φ.corr) + L.toLin l =
-          (L.toLin (a₁ + f₁) + (a₂ + f₂)) +
-            L.toLin ((e + f + l) + ((f + f₁ + gb) + D) + δ 0) := by
-        simp only [map_add]
-        f2_abel
-      rw [this]
-      exact V₂.add_mem hb₁₂ (L.map_stab _ hin)
 
 /-! ### The hypotheses can be met -/
 

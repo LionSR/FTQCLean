@@ -33,29 +33,7 @@ theorem degree_memDemT_le (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh.
     (hZ : ∀ q, (univ.filter fun p : Fin S.sh.nZ × Fin S.sh.W =>
       S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
     (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
-    ((memDemT S E w).adjGraph.neighborFinset μ).card ≤ memDelta S.sh.W cX cZ := by
-  refine DistProblem.degree_le_of_footprint (memDemT S E w) mechLoc (Rel (S := S.sh))
-    (fun l => card_fiber_mechLoc_le l) (fun d => ?_) (fun l => ?_)
-    (fun d μ h => H_support hsub E hconst w h) μ
-  · obtain ⟨t, b⟩ := d
-    calc (univ.filter fun l => Rel (S := S.sh) (t, b) l).card
-        ≤ ((univ.filter fun r => RoundOK t r) ×ˢ
-            (univ.filter fun g => Nb (S := S.sh) b g)).card := by
-          refine card_le_card fun l hl => ?_
-          simp only [mem_filter, mem_univ, true_and] at hl
-          exact mem_product.2 ⟨by simpa using hl.1, by simpa using hl.2⟩
-      _ ≤ 2 * nbR S.sh.W cX cZ := by
-          rw [card_product]
-          exact Nat.mul_le_mul (card_roundOK_le t) (card_nb_le hX hZ b)
-  · obtain ⟨r, g⟩ := l
-    calc (univ.filter fun d => Rel (S := S.sh) d (r, g)).card
-        ≤ ((univ.filter fun t => RoundOK t r) ×ˢ
-            (univ.filter fun b => Nb (S := S.sh) b g)).card := by
-          refine card_le_card fun d hd => ?_
-          simp only [mem_filter, mem_univ, true_and] at hd
-          exact mem_product.2 ⟨by simpa using hd.1, by simpa using hd.2⟩
-      _ ≤ 2 * nbC S.sh.W cZ := by
-          rw [card_product]
-          exact Nat.mul_le_mul (card_roundOK_le' r) (card_nb_right_le hZ g)
+    ((memDemT S E w).adjGraph.neighborFinset μ).card ≤ memDelta S.sh.W cX cZ :=
+  degree_le_memDelta (memDemT S E w) hX hZ (fun _ _ h => H_support hsub E hconst w h) μ
 
 end TVExtraction

@@ -56,6 +56,35 @@ theorem bil_ind_add_compl (hd : G.IsRegularOfDegree d) (S : Finset V) :
   rw [← sdiff_eq_inter_compl]
   exact_mod_cast h
 
+/-- The centred indicator `x = 1_S - |S| / n` of a set in a regular graph: it is orthogonal to the
+constants, `‖x‖² = |S| (n - |S|) / n` and `B(x, x) = B(1_S, 1_S) - d |S|² / n`. -/
+theorem centred_ind [Nonempty V] (hd : G.IsRegularOfDegree d) (S : Finset V) :
+    ∃ x : V → ℝ, ∑ v, x v = 0 ∧
+      ∑ v, x v ^ 2 = #S * (Fintype.card V - #S) / Fintype.card V ∧
+      bil G x x = bil G (ind S) (ind S) - d * #S * #S / Fintype.card V := by
+  set n : ℝ := (Fintype.card V : ℝ) with hn
+  have hn0 : 0 < n := by rw [hn]; exact_mod_cast Fintype.card_pos
+  set a : ℝ := #S / n
+  set x : V → ℝ := fun v => ind S v + -a
+  refine ⟨x, ?_, ?_, ?_⟩
+  · simp only [x, sum_add_distrib, sum_ind, sum_const, card_univ, nsmul_eq_mul, a]
+    field_simp
+    ring
+  · have hexp : ∑ v, x v ^ 2 = ∑ v, ind S v ^ 2 - 2 * a * ∑ v, ind S v + n * a ^ 2 := by
+      simp only [x, add_sq, sum_add_distrib, ← sum_mul, sum_const, card_univ, nsmul_eq_mul, hn]
+      rw [← mul_sum]
+      ring
+    rw [hexp, sum_ind_sq, sum_ind]
+    simp only [a]
+    field_simp
+    ring
+  · have := bil_add_const hd (ind S) (ind S) (-a) (-a)
+    simp only [x]
+    rw [this, sum_ind]
+    simp only [a]
+    field_simp
+    ring
+
 /-- **Spectral gap implies edge expansion:** `n · e(S, Sᶜ) ≥ (d - λ) |S| |Sᶜ|`. -/
 theorem card_boundary_ge (hd : G.IsRegularOfDegree d) {lam : ℝ} (hlam : 0 ≤ lam)
     (hG : IsSpectralExpander G lam) (S : Finset V) :
@@ -67,28 +96,7 @@ theorem card_boundary_ge (hd : G.IsRegularOfDegree d) {lam : ℝ} (hlam : 0 ≤ 
   have hn0 : 0 < n := by rw [hn]; exact_mod_cast Fintype.card_pos
   have hc : (#Sᶜ : ℝ) = n - #S := by
     rw [card_compl, Nat.cast_sub (card_le_univ S)]
-  set a : ℝ := #S / n
-  set x : V → ℝ := fun v => ind S v + -a
-  have hsx : ∑ v, x v = 0 := by
-    simp only [x, sum_add_distrib, sum_ind, sum_const, card_univ, nsmul_eq_mul, a]
-    field_simp
-    ring
-  have hxx : ∑ v, x v ^ 2 = #S * #Sᶜ / n := by
-    have hexp : ∑ v, x v ^ 2 = ∑ v, ind S v ^ 2 - 2 * a * ∑ v, ind S v + n * a ^ 2 := by
-      simp only [x, add_sq, sum_add_distrib, ← sum_mul, sum_const, card_univ, nsmul_eq_mul, hn]
-      rw [← mul_sum]
-      ring
-    rw [hexp, sum_ind_sq, sum_ind, hc]
-    simp only [a]
-    field_simp
-    ring
-  have hB : bil G x x = bil G (ind S) (ind S) - d * #S * #S / n := by
-    have := bil_add_const hd (ind S) (ind S) (-a) (-a)
-    simp only [x]
-    rw [this, sum_ind]
-    simp only [a]
-    field_simp
-    ring
+  obtain ⟨x, hsx, hxx, hB⟩ := centred_ind hd S
   -- the spectral bound for `x`
   have hsp := hG x x hsx hsx
   have hx0 : 0 ≤ ∑ v, x v ^ 2 := sum_nonneg fun _ _ => sq_nonneg _
@@ -98,7 +106,7 @@ theorem card_boundary_ge (hd : G.IsRegularOfDegree d) {lam : ℝ} (hlam : 0 ≤ 
         _ = (lam * ∑ v, x v ^ 2) ^ 2 := by ring
     exact (abs_le_of_sq_le_sq' h' (mul_nonneg hlam hx0)).2
   have hsum := bil_ind_add_compl hd S
-  rw [hB, hxx] at hle
+  rw [hB, hxx, ← hn, ← hc] at hle
   -- rearrange
   have key : (d - lam) * #S * #Sᶜ / n ≤ bil G (ind S) (ind Sᶜ) := by
     have : (d - lam) * #S * #Sᶜ / n = d * #S - d * #S * #S / n - lam * (#S * #Sᶜ / n) := by
@@ -200,30 +208,7 @@ theorem card_mul_le_of_indep (hd : G.IsRegularOfDegree d) {lam : ℝ} (hlam : 0 
     simp [this]
   set n : ℝ := (Fintype.card V : ℝ) with hn
   have hn0 : 0 < n := by rw [hn]; exact_mod_cast Fintype.card_pos
-  have hc : (#Sᶜ : ℝ) = n - #S := by
-    rw [card_compl, Nat.cast_sub (card_le_univ S)]
-  set a : ℝ := #S / n
-  set x : V → ℝ := fun v => ind S v + -a
-  have hsx : ∑ v, x v = 0 := by
-    simp only [x, sum_add_distrib, sum_ind, sum_const, card_univ, nsmul_eq_mul, a]
-    field_simp
-    ring
-  have hxx : ∑ v, x v ^ 2 = #S * #Sᶜ / n := by
-    have hexp : ∑ v, x v ^ 2 = ∑ v, ind S v ^ 2 - 2 * a * ∑ v, ind S v + n * a ^ 2 := by
-      simp only [x, add_sq, sum_add_distrib, ← sum_mul, sum_const, card_univ, nsmul_eq_mul, hn]
-      rw [← mul_sum]
-      ring
-    rw [hexp, sum_ind_sq, sum_ind, hc]
-    simp only [a]
-    field_simp
-    ring
-  have hB : bil G x x = bil G (ind S) (ind S) - d * #S * #S / n := by
-    have := bil_add_const hd (ind S) (ind S) (-a) (-a)
-    simp only [x]
-    rw [this, sum_ind]
-    simp only [a]
-    field_simp
-    ring
+  obtain ⟨x, hsx, hxx, hB⟩ := centred_ind hd S
   have h0 : bil G (ind S) (ind S) = 0 := by
     rw [bil_ind]
     refine sum_eq_zero fun u hu => ?_
@@ -232,7 +217,7 @@ theorem card_mul_le_of_indep (hd : G.IsRegularOfDegree d) {lam : ℝ} (hlam : 0 
     rw [mem_inter, SimpleGraph.mem_neighborFinset] at hw
     exact hS u hu w hw.2 hw.1
   have hle := hmin x hsx
-  rw [hB, hxx, h0, hc] at hle
+  rw [hB, hxx, h0, ← hn] at hle
   -- `-d |S|² / n ≥ -λ |S| (n - |S|) / n`
   have key : (d : ℝ) * #S * #S ≤ lam * #S * (n - #S) := by
     have h1 : -lam * (#S * (n - #S) / n) * n ≤ (0 - d * #S * #S / n) * n :=

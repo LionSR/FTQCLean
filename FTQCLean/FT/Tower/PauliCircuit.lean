@@ -58,6 +58,14 @@ two-bit sampling model of CSS circuits reproduces their quantum outcome statisti
 fragment has a non-negative phase-space representation); this file takes it as the definition
 of the semantics and does not derive it from the Hilbert-space model.
 
+The model is restricted to CSS circuits because it is wrong once a Hadamard is added. On two
+qubits in `|00⟩`, let ancillas measure `X ⊗ X`, `Z ⊗ Z`, `X ⊗ Z` and `Z ⊗ X` in turn; this uses
+only `CNOT`, `H` and `Z` measurements. Since `(X ⊗ Z)(Z ⊗ X) = Y ⊗ Y = -(X ⊗ X)(Z ⊗ Z)`, the
+exclusive or of the four outcomes is always `1`. In the two-bit model the outcomes are
+`z₁ + z₂`, `x₁ + x₂`, `z₁ + x₂` and `x₁ + z₂`, whose exclusive or is always `0` (the Mermin
+square). The Clifford circuits are treated with the Born rule instead
+(`FTQCLean.FT.Tower.PhaseCircuit`).
+
 ## Faults (the Pauli-frame model)
 
 A faulty location applies, after its ideal action, an arbitrary Pauli operator on its (one or two)
@@ -151,6 +159,10 @@ def toBit : Op Q → BitTower.Instr Q Unit
 theorem supp_toBit (op : Op Q) : op.toBit.supp = op.supp := by
   cases op <;> rfl
 
+/-- `supp_toBit` for the wiring of `BitTower`, which takes the bits from `BitTower.HasSupp`. -/
+theorem hasSupp_toBit (op : Op Q) : BitTower.HasSupp.supp op.toBit = op.supp :=
+  op.supp_toBit
+
 end Op
 
 /-- The skeleton of a program: its locations as bit-circuit locations, for the wiring. -/
@@ -171,6 +183,53 @@ theorem skel_append {Q L : Type} (P P' : List (L × Op Q)) : skel (P ++ P') = sk
 @[simp]
 theorem map_fst_skel {Q L : Type} (P : List (L × Op Q)) : (skel P).map Prod.fst = P.map Prod.fst :=
   by simp [skel, Function.comp_def]
+
+section Split
+
+variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
+
+omit [DecidableEq Q] in
+theorem outs_append_of_notMem {K : Type} {pre R : List (L × BitTower.Instr Q K)} {l : L}
+    (hl : l ∉ pre.map Prod.fst) : BitTower.outs (pre ++ R) l = BitTower.outs R l := by
+  induction pre with
+  | nil => rfl
+  | cons x pre ih =>
+    obtain ⟨l', ins⟩ := x
+    simp only [List.map_cons, List.mem_cons, not_or] at hl
+    simp only [List.cons_append, BitTower.outs, Ne.symm hl.1, ↓reduceIte]
+    exact ih hl.2
+
+theorem nextUse_append_of_notMem {K : Type} {pre R : List (L × BitTower.Instr Q K)} {l : L}
+    (hl : l ∉ pre.map Prod.fst) (q : Q) :
+    BitTower.nextUse (pre ++ R) l q = BitTower.nextUse R l q := by
+  induction pre with
+  | nil => rfl
+  | cons x pre ih =>
+    obtain ⟨l', ins⟩ := x
+    simp only [List.map_cons, List.mem_cons, not_or] at hl
+    simp only [List.cons_append, BitTower.nextUse, Ne.symm hl.1, ↓reduceIte]
+    exact ih hl.2
+
+/-- **The producer of the link entering the first use of a qubit in `rest` is before `rest`.** -/
+theorem prod_mem_pre_of (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)}
+    (hpre : pre ++ rest = P) {l : L} {q : Q} {j : L}
+    (hn : BitTower.nextUse (skel P) l q = some j) (ho : q ∈ BitTower.outs (skel P) l)
+    (hj : BitTower.firstUse (skel rest) q = some j) : l ∈ pre.map Prod.fst := by
+  by_contra hl
+  have hl' : l ∉ (skel pre).map Prod.fst := by rwa [map_fst_skel]
+  rw [← hpre, skel_append] at hn ho
+  rw [nextUse_append_of_notMem hl'] at hn
+  rw [outs_append_of_notMem hl'] at ho
+  have hnd : ((skel rest).map Prod.fst).Nodup := by
+    rw [map_fst_skel]
+    have h := hpre ▸ hP
+    rw [List.map_append] at h
+    exact (List.nodup_append.mp h).2.1
+  have h1 := BitTower.lpos_lt_of_nextUse hnd hn
+  have h2 := BitTower.lpos_firstUse_le hnd hj ho
+  omega
+
+end Split
 
 /-! ### The picture semantics -/
 
@@ -300,6 +359,67 @@ theorem run_congr {β β' : L → Bool} {P : List (L × Op Q)} {F F' : L → PF}
     obtain ⟨h1, h2, h3⟩ := h x List.mem_cons_self
     rw [run_cons, run_cons, h1, h2, h3]
     exact ih (fun y hy => h y (List.mem_cons_of_mem _ hy)) _
+
+/-- **Gadgets on distinct blocks, one after the other.** For every `q` in `qs` with `lk q`, the
+gadget `ec q` acts on the block of `q` and writes the records `es q` only, and the decoder step
+`tec q` moves the estimate of `q` only (it reads the final records `r'`, at the labels in `M`).
+Then each gadget satisfies its specification `Post` from the input of the whole program to its
+output, and nothing else changes. -/
+theorem run_gadgets {Q B S E T V W R : Type} [DecidableEq B] [DecidableEq S] {β : S → Bool}
+    {F : S → PF} {ω : S → Bool} {lk : Q → Prop} [DecidablePred lk]
+    (ec : ∀ q, lk q → List (S × Op B)) (es : ∀ q, lk q → E → S)
+    (hes : ∀ q q' (h : lk q) (h' : lk q'), q ≠ q' → ∀ e e', es q h e ≠ es q' h' e')
+    (bw : PSt B S → Q → V) (est : T → Q → W) (reg : T → R) (tec : ∀ q, lk q → T → T)
+    (r' : S → Bool) (M : E → Prop) (Post : ∀ q, lk q → V → W → V → W → Prop)
+    (hstep : ∀ q (h : lk q) s tr,
+      (∀ e, M e → r' (es q h e) = (run β (ec q h) F ω s).r (es q h e)) →
+      (∀ q', q' ≠ q → bw (run β (ec q h) F ω s) q' = bw s q' ∧
+        est (tec q h tr) q' = est tr q') ∧
+      reg (tec q h tr) = reg tr ∧
+      (∀ l', (∀ e, l' ≠ es q h e) → (run β (ec q h) F ω s).r l' = s.r l') ∧
+      Post q h (bw s q) (est tr q) (bw (run β (ec q h) F ω s) q) (est (tec q h tr) q))
+    (qs : List Q) (hnd : qs.Nodup) (s : PSt B S) (tr : T)
+    (hr : ∀ q ∈ qs, ∀ (h : lk q) e, M e → r' (es q h e) =
+      (run β (qs.flatMap fun q => if h : lk q then ec q h else []) F ω s).r (es q h e)) :
+    let s' := run β (qs.flatMap fun q => if h : lk q then ec q h else []) F ω s
+    let tr' := qs.foldl (fun tr q => if h : lk q then tec q h tr else tr) tr
+    (∀ q, (q ∉ qs ∨ ¬lk q) → bw s' q = bw s q ∧ est tr' q = est tr q) ∧
+    reg tr' = reg tr ∧
+    (∀ l', (∀ q ∈ qs, ∀ (h : lk q) e, l' ≠ es q h e) → s'.r l' = s.r l') ∧
+    ∀ q ∈ qs, ∀ h : lk q, Post q h (bw s q) (est tr q) (bw s' q) (est tr' q) := by
+  induction qs generalizing s tr with
+  | nil => exact ⟨fun _ _ => ⟨rfl, rfl⟩, rfl, fun _ _ => rfl, fun _ h => by simp at h⟩
+  | cons q₀ qs ih =>
+    rw [List.nodup_cons] at hnd
+    simp only [List.flatMap_cons, run_append, List.foldl_cons] at hr ⊢
+    by_cases hl : lk q₀
+    · simp only [dite_eq_left hl] at hr ⊢
+      obtain ⟨i1, i2, i3, i4⟩ := ih hnd.2 (run β (ec q₀ hl) F ω s) (tec q₀ hl tr)
+        fun q hq => hr q (List.mem_cons_of_mem _ hq)
+      have hne : ∀ q ∈ qs, q₀ ≠ q := fun q hq he => hnd.1 (he ▸ hq)
+      obtain ⟨c1, c2, c3, c4⟩ := hstep q₀ hl s tr fun e he =>
+        (hr q₀ List.mem_cons_self hl e he).trans
+          (i3 _ fun q hq h e' => hes q₀ q hl h (hne q hq) e e')
+      refine ⟨fun q hq => ?_, i2.trans c2, fun l' hl' => ?_, fun q hq h => ?_⟩
+      · obtain ⟨j1, j2⟩ := i1 q (hq.imp_left fun hq h => hq (List.mem_cons_of_mem _ h))
+        obtain ⟨k1, k2⟩ := c1 q (by rintro rfl; simp [hl] at hq)
+        exact ⟨j1.trans k1, j2.trans k2⟩
+      · exact (i3 l' fun q hq => hl' q (List.mem_cons_of_mem _ hq)).trans
+          (c3 l' (hl' q₀ List.mem_cons_self hl))
+      · rcases List.mem_cons.mp hq with rfl | hq
+        · obtain ⟨j1, j2⟩ := i1 q (Or.inl hnd.1)
+          rw [j1, j2]
+          exact c4
+        · obtain ⟨k1, k2⟩ := c1 q (hne q hq).symm
+          have := i4 q hq h
+          rwa [k1, k2] at this
+    · simp only [dite_eq_right hl, run_nil] at hr ⊢
+      obtain ⟨i1, i2, i3, i4⟩ := ih hnd.2 s tr fun q hq => hr q (List.mem_cons_of_mem _ hq)
+      refine ⟨fun q hq => i1 q (hq.imp_left fun hq h => hq (List.mem_cons_of_mem _ h)), i2,
+        fun l' hl' => i3 l' fun q hq => hl' q (List.mem_cons_of_mem _ hq), fun q hq h => ?_⟩
+      rcases List.mem_cons.mp hq with rfl | hq
+      · exact absurd h hl
+      · exact i4 q hq h
 
 end Run
 

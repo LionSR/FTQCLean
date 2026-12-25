@@ -230,13 +230,8 @@ order**: no single fault is logical, but one hook and one idle fault are. -/
 theorem steane_distance (hv : Valid σ τ) (T : ℕ) :
     (memDemTM (TSched.ofSched (steane σ τ) T) ∅ fun _ : Unit => obsRow ones).DistGE 2 ∧
       ¬ (memDemTM (TSched.ofSched (steane σ τ) T) ∅ fun _ : Unit => obsRow ones).DistGE 3 := by
-  refine ⟨distGE_hook ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
-      (fun _ => ⟨ones, rfl, fun _ a => by rw [dotProduct_comm]; exact hzL_steane hv a,
-        fun x hx hz => hD_steane hv x (fun b => by
-          have h := hx b (mem_univ _)
-          erw [ofSched_hZ] at h
-          exact h) hz⟩) (fun _ a b _ => by rw [dotProduct_comm]; exact horth_steane hv a b)
-      hN_steane, ?_⟩
+  refine ⟨distGE_ofSched _ T (fun _ : Unit => ones) (horth_steane hv) (fun _ => hzL_steane hv)
+    (fun _ => hD_steane hv) hN_steane, ?_⟩
   have h := ofSched_not_distGE (steane σ τ) T ones (hook σ τ) (idle σ) (hxZ_steane hv)
     hxo_steane
   rwa [card_hook_idle] at h

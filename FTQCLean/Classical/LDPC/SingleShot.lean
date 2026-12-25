@@ -73,9 +73,6 @@ theorem hammingNorm_le_ov_add (x D : α → F2) : hammingNorm x ≤ ov (x + D) x
 
 theorem ov_zero_right (s : α → F2) : ov s 0 = 0 := by simp [ov]
 
-omit [Fintype α] in
-theorem vec_add_self (x : α → F2) : x + x = 0 := funext fun k => F2.add_self (x k)
-
 /-- `F` is a subvector of `x`: its support lies in that of `x`. -/
 def Sub (F x : α → F2) : Prop := ∀ k, F k ≠ 0 → x k ≠ 0
 
@@ -135,7 +132,7 @@ theorem Red.add {S : Submodule F2 (Q → F2)} {x F : Q → F2} (hx : Red S x) (h
 theorem Red.eq_zero {S : Submodule F2 (Q → F2)} {x : Q → F2} (hx : Red S x) (hS : x ∈ S) :
     x = 0 := by
   have := hx x hS
-  rw [vec_add_self, hammingNorm_zero] at this
+  rw [F2.vec_add_self, hammingNorm_zero] at this
   exact hammingNorm_eq_zero.1 (Nat.le_zero.1 this)
 
 /-- Every vector has a reduced representative. -/
@@ -269,7 +266,7 @@ theorem claim {S : Submodule F2 (Q → F2)} {W : ℕ} (hdist : ∀ x, HX *ᵥ x 
     obtain ⟨T', h1, h2, h3⟩ := ih (hammingNorm (x + F)) (by omega) (x + F) rfl
       (hred.add hFx) (by omega) fun F' hF' => hna F' (hF'.trans hFx.add_sub)
     have hσ : HX *ᵥ x = HX *ᵥ (x + F) + HX *ᵥ F := by
-      rw [← mulVec_add, add_assoc, vec_add_self, add_zero]
+      rw [← mulVec_add, add_assoc, F2.vec_add_self, add_zero]
     have hov := ov_add_le s (HX *ᵥ (x + F)) (HX *ᵥ F)
     rw [← hσ] at hov
     have hadm : ¬ (hammingNorm (HX *ᵥ F) + 2 * hammingNorm (s + HX *ᵥ F) ≤

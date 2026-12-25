@@ -127,7 +127,7 @@ theorem ind_pos (u : ι → F2) : (fun i => if ∃ k, pos u k = i then (1 : F2) 
       exact (mem_filter.1 ((supp u).equivFin.symm k).property).2
     · intro hi
       exact ⟨(supp u).equivFin ⟨i, mem_filter.2 ⟨mem_univ _, hi⟩⟩, by simp [pos]⟩
-  obtain h | h := FlagCircuit.f2_zero_or_one (u i) <;> simp [hiff, h]
+  obtain h | h := F2.eq_zero_or_eq_one (u i) <;> simp [hiff, h]
 
 variable {ρX ρZ : Type*} [Fintype ρX] [Fintype ρZ] [Nonempty ρX] [Nonempty ρZ]
   (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2)

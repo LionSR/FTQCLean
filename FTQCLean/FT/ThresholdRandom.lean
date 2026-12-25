@@ -48,9 +48,6 @@ noncomputable def cleanObsLaw (c : FlatCircuit Q) (δ : DetectorData c D O)
     (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) : (O → F2) → ℝ :=
   fun o => FlatCircuit.cleanDetObsProb c δ ρ (d₀, o)
 
-theorem add_add_cancel_F2 {α : Type*} (a b : α → F2) : a + b + b = a := by
-  rw [add_assoc, F2.vec_add_self, add_zero]
-
 /-- **The decoded law for one fault, with deterministic detectors**: the observables keep their
 clean law, shifted by the fault and corrected by the decoder. -/
 theorem decodedOutLaw_eq_of_detDet (c : FlatCircuit Q) (δ : DetectorData c D O)
@@ -66,14 +63,14 @@ theorem decodedOutLaw_eq_of_detDet (c : FlatCircuit Q) (δ : DetectorData c D O)
   rw [Finset.sum_filter, Fintype.sum_prod_type,
     Finset.sum_eq_single (d₀ + (dem c δ Λ).H *ᵥ f)]
   · refine Finset.sum_congr rfl fun o _ => ?_
-    rw [FlatCircuit.noisyDetObs_outcomeProb_eq, add_add_cancel_F2]
+    rw [FlatCircuit.noisyDetObs_outcomeProb_eq, F2.vec_add_add_cancel]
     unfold cleanObsLaw
     split_ifs <;> simp
   · intro d _ hd
     refine Finset.sum_eq_zero fun o _ => ?_
     rw [FlatCircuit.noisyDetObs_outcomeProb_eq, hz _ _ fun h => hd ?_]
     · simp
-    · rw [← h, add_add_cancel_F2]
+    · rw [← h, F2.vec_add_add_cancel]
   · intro h
     exact absurd (mem_univ _) h
 
@@ -95,34 +92,20 @@ theorem isProbDist_decodedOutLaw_random (c : FlatCircuit Q) (δ : DetectorData c
     rw [← hπ.sum_eq_one]
     exact Fintype.sum_equiv (Equiv.addRight ((dem c δ Λ).L *ᵥ f)) _ _ fun _ => rfl
 
-/-- **Decoding success gives the noiseless law.** For a cluster-halving decoder on a detector
-error model of distance at least `d`, every fault support avoiding the half-bad clusters yields
-exactly the clean law of the observables, if the detectors are deterministic. -/
-theorem decodedOutLaw_faultTolerant_random (c : FlatCircuit Q) (δ : DetectorData c D O)
-    (Λ : FaultModel c) {dec : Decoder (dem c δ Λ)} (hdec : dec.IsClusterHalving)
-    {d : ℕ} (hd : (dem c δ Λ).DistGE d)
-    [DecidablePred (dem c δ Λ).adjGraph.IsConnectedFinset]
-    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2)
-    (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0) :
-    FaultTolerant
-      (fun E => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E))
-      (cleanObsLaw c δ ρ d₀)
-      (BadFamily.halfBad ((dem c δ Λ).adjGraph.connectedClustersGE d)) := by
-  refine ⟨fun E hE => ?_⟩
+/-- **A successfully decoded fault yields the noiseless law.** If the detectors are
+deterministic, the decoder is consistent on the syndrome of `f` and the residual
+`f + dec (H f)` flips no observable, the decoded law of `f` is the noiseless law of the
+observables. -/
+theorem decodedOutLaw_eq_liftIdeal_of_success (c : FlatCircuit Q) (δ : DetectorData c D O)
+    (Λ : FaultModel c) (dec : Decoder (dem c δ Λ)) (ρ : Matrix (Q → F2) (Q → F2) ℂ)
+    (d₀ : D → F2) (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
+    (f : Λ.Mech → F2)
+    (hcons : (dem c δ Λ).H *ᵥ dec.decode ((dem c δ Λ).H *ᵥ f) = (dem c δ Λ).H *ᵥ f)
+    (hlog_zero : (dem c δ Λ).L *ᵥ (f + dec.decode ((dem c δ Λ).H *ᵥ f)) = 0) :
+    decodedOutLaw c δ Λ dec d₀ ρ f = liftIdeal (cleanObsLaw c δ ρ d₀) := by
   funext y
-  set f : Λ.Mech → F2 := F2.indicator E with hfdef
   have hs : (d₀ + (dem c δ Λ).H *ᵥ f) + d₀ = (dem c δ Λ).H *ᵥ f := by
     rw [add_comm d₀ ((dem c δ Λ).H *ᵥ f), add_assoc, F2.vec_add_self, add_zero]
-  have hcons : (dem c δ Λ).H *ᵥ dec.decode ((dem c δ Λ).H *ᵥ f) = (dem c δ Λ).H *ᵥ f := hdec.1 f
-  have hlog_zero : (dem c δ Λ).L *ᵥ (f + dec.decode ((dem c δ Λ).H *ᵥ f)) = 0 := by
-    by_contra hfail
-    obtain ⟨C, hdC, hconn, hhalf⟩ := hdec.exists_halfFaulty_cluster_of_fail hd hfail
-    rw [F2.support_indicator] at hhalf
-    have hnot :
-        ¬ (BadFamily.halfBad ((dem c δ Λ).adjGraph.connectedClustersGE d)).Avoiding E := by
-      rw [BadFamily.not_avoiding_halfBad_iff]
-      exact ⟨C, (dem c δ Λ).adjGraph.mem_connectedClustersGE.mpr ⟨hdC, hconn⟩, hhalf⟩
-    exact hnot hE
   have hL : (dem c δ Λ).L *ᵥ dec.decode ((dem c δ Λ).H *ᵥ f) = (dem c δ Λ).L *ᵥ f := by
     rw [Matrix.mulVec_add] at hlog_zero
     calc (dem c δ Λ).L *ᵥ dec.decode ((dem c δ Λ).H *ᵥ f)
@@ -149,6 +132,26 @@ theorem decodedOutLaw_faultTolerant_random (c : FlatCircuit Q) (δ : DetectorDat
   | some o' =>
     simp only [Option.some.injEq, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', mem_univ,
       ↓reduceIte, liftIdeal_some]
+
+/-- **Decoding success gives the noiseless law.** For a cluster-halving decoder on a detector
+error model of distance at least `d`, every fault support avoiding the half-bad clusters yields
+exactly the clean law of the observables, if the detectors are deterministic. -/
+theorem decodedOutLaw_faultTolerant_random (c : FlatCircuit Q) (δ : DetectorData c D O)
+    (Λ : FaultModel c) {dec : Decoder (dem c δ Λ)} (hdec : dec.IsClusterHalving)
+    {d : ℕ} (hd : (dem c δ Λ).DistGE d)
+    [DecidablePred (dem c δ Λ).adjGraph.IsConnectedFinset]
+    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2)
+    (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0) :
+    FaultTolerant
+      (fun E => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E))
+      (cleanObsLaw c δ ρ d₀)
+      (BadFamily.halfBad ((dem c δ Λ).adjGraph.connectedClustersGE d)) := by
+  refine ⟨fun E hE => decodedOutLaw_eq_liftIdeal_of_success c δ Λ dec ρ d₀ hz _ (hdec.1 _) ?_⟩
+  by_contra hfail
+  obtain ⟨C, hdC, hconn, hhalf⟩ := hdec.exists_halfFaulty_cluster_of_fail hd hfail
+  rw [F2.support_indicator] at hhalf
+  exact (BadFamily.not_avoiding_halfBad_iff ..).2
+    ⟨C, (dem c δ Λ).adjGraph.mem_connectedClustersGE.mpr ⟨hdC, hconn⟩, hhalf⟩ hE
 
 /-- **The threshold bound for random observables.** If the clean detectors are at `d₀` with
 certainty, then under local stochastic noise below threshold every cluster-halving decoder outputs

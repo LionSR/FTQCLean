@@ -1008,9 +1008,6 @@ noncomputable def lnext (lv : ULevel A) (e : lv.B.Q ≃ Fin N) : ULevel A where
   own y := lv.own (owner lv.B.prog y.val.1)
   inp := encWc (Q := lv.B.Q) false * lv.inp * (encWc (Q := lv.B.Q) false)ᴴ
 
-theorem slice_lnext (lv : ULevel A) (e : lv.B.Q ≃ Fin N) (κ : A.C.L → Bool) :
-    (lv.lnext e).slice κ = lineR (lv.slice κ) e := rfl
-
 end ULevel
 
 theorem UGood.lnext {lv : ULevel A} (hg : UGood A lv) (e : lv.B.Q ≃ Fin N) :

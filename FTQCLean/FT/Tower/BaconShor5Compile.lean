@@ -1409,13 +1409,6 @@ theorem om_eq : om = ((Real.sqrt 2 / 2 : ℝ) : ℂ) + ((Real.sqrt 2 / 2 : ℝ) 
   rw [om, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi_div_four,
     Real.sin_pi_div_four]
 
-theorem is2_eq : is2 = ((Real.sqrt 2 / 2 : ℝ) : ℂ) := by
-  rw [is2, ← Complex.ofReal_inv]
-  congr 1
-  have h : Real.sqrt 2 ≠ 0 := by positivity
-  field_simp
-  rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-
 /-- `H D H |0⟩` at `0`, for `D = diag(1, d)`: `(1 + d) / 2`. -/
 theorem hdh_zero (d : ℂ) :
     (Qubit.onSite (0 : Fin 1) hM *ᵥ (Qubit.onSite (0 : Fin 1)

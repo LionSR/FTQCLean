@@ -11,7 +11,8 @@ FTQCLean is a Lean 4 library on quantum error correction and fault-tolerant quan
 ## Write a proof
 
 - State the theorem as the source states it, and cite the source by theorem number in the docstring. Add no hypothesis. If you can prove only a special case, say so in its name and docstring.
-- If the source is wrong or unclear, write a short note in `docs/paper-gaps/`.
+- If the source is wrong or unclear, write a short note in `docs/paper-gaps/`. State its kind and status in a line `\gapnote{kind}{status}` after `\maketitle`, and run `tools/gaps.py --write`.
+- If a theorem needs a fact that is not proved, make it an explicit hypothesis, say so in the docstring, and add it to `docs/assumptions.md`.
 - Use what the library and Mathlib already have. Put lemmas that other papers need where others will find them.
 - Get the prebuilt Mathlib with `lake exe cache get`. Never build Mathlib from source.
 - Build the modules you changed. Warnings are errors, and `sorry` is allowed only in `skeleton/`.

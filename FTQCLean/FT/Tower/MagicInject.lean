@@ -36,8 +36,6 @@ on the register qubit, which is then declared bad.
   the sign of the pairing with their frame; faults added at first plain waits act by the sign
   `eterm`. Together: an encoder fault is the same as Pauli faults on the transversal wait of the
   first location on its block.
-* `MInj.bornLawI_sft_of`: the simulation theorem (Lemma 14.5, Theorem 14.6) for any input `ω` of
-  `FT(C)` that simulates an input `ρ` of `C` (`MInj.SimIn`).
 * `MInj.simIn_inj`: the register `σ` at the inputs of the ideal encoders simulates the register
   `σ` on the qubits `ι` of `C`, if every location of `C` acts on `ι` or on prepared qubits.
 * `MInj.bornLawI_inj` (**level reduction of a slice with injection**): `FT(C)` preceded by the
@@ -64,162 +62,6 @@ namespace MInj
 
 open CSSTower HTower STower ATower MTower
 
-/-! ### The simulation theorem for inputs known through their lifted expectations -/
-
-section SimOf
-
-variable {Out : Type} (C : STower.Circuit Out)
-
-/-- **An input of `FT(C)` simulating an input of `C`**: on every admissible character, the
-expectation on `ω` of the Heisenberg evolution of the identity through `FT(C)` is the expectation
-on `ρ` of that through `C` with the decoded character. The encoded input `MTower.encIn C ρ` is
-one (`MTower.heisI_sft`). -/
-def SimIn (ω : Matrix ((sft C).Q → F2) ((sft C).Q → F2) ℂ) (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) :
-    Prop :=
-  ∀ c : (sft C).L → Bool, Adm C.prog c →
-    trace (ω * pmatO ((sft C).heis 0 c)) = trace (ρ * pmatO (C.heis 0 (aOf C.prog c)))
-
-variable {C}
-
-theorem fhat_of {ω : Matrix ((sft C).Q → F2) ((sft C).Q → F2) ℂ}
-    {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ} (hs : SimIn C ω ρ) (c : (sft C).L → Bool)
-    (hc : Adm C.prog c) :
-    fhat (recDistI (sft C) ω 0) c = fhat (recDistI C ρ 0) (aOf C.prog c) := by
-  rw [fourier_recDistI, fourier_recDistI, hs c hc]
-
-theorem dot_of_support_of {ω : Matrix ((sft C).Q → F2) ((sft C).Q → F2) ℂ}
-    {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ} (hs : SimIn C ω ρ) (hω : IsDensity ω)
-    (hρ : IsDensity ρ) (c : (sft C).L → Bool) (hc : Adm C.prog c)
-    (ha : aOf C.prog c = fun _ => false) (r : (sft C).L → Bool)
-    (hr : recDistI (sft C) ω 0 r ≠ 0) : c ⬝ᵥ r = false := by
-  have h1 := fhat_of hs c hc
-  rw [ha] at h1
-  have h2 : fhat (recDistI C ρ 0) (fun _ => false) = 1 := by
-    rw [← sum_recDistI_eq_one C hρ 0]
-    simp [fhat, chiR]
-  have hsum : ∑ r', recDistI (sft C) ω 0 r' * (1 - chiR c r') = 0 := by
-    have := sum_recDistI_eq_one (sft C) hω 0
-    simp only [mul_sub, mul_one, Finset.sum_sub_distrib]
-    rw [this, ← fhat, h1, h2, sub_self]
-  have hnn : ∀ r', 0 ≤ recDistI (sft C) ω 0 r' * (1 - chiR c r') := by
-    intro r'
-    refine mul_nonneg (recDistI_nonneg (sft C) hω.psd 0 r') ?_
-    rcases chiR_pm c r' with h | h <;> rw [h] <;> norm_num
-  have hz := (Finset.sum_eq_zero_iff_of_nonneg fun r' _ => hnn r').mp hsum r (Finset.mem_univ r)
-  have hchi : chiR c r = 1 := by
-    rcases mul_eq_zero.mp hz with h | h
-    · exact absurd h hr
-    · linarith
-  exact (chiR_eq_one_iff c r).mp hchi
-
-theorem good_of_support_of {ω : Matrix ((sft C).Q → F2) ((sft C).Q → F2) ℂ}
-    {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ} (hs : SimIn C ω ρ) (hω : IsDensity ω)
-    (hρ : IsDensity ρ) (r : (sft C).L → Bool) (hr : recDistI (sft C) ω 0 r ≠ 0) :
-    GoodRec C.prog r := by
-  have d := dot_of_support_of hs hω hρ
-  refine ⟨fun l => ⟨?_, fun j => ⟨?_, ?_⟩⟩, fun k h => ⟨?_, fun j => ⟨?_, ?_⟩⟩⟩
-  · refine (syn_iff_rows _).mpr fun k => ?_
-    have := d _ (adm_chkG l (syn_rowW k) (par_rowW k)).1 (adm_chkG l (syn_rowW k) (par_rowW k)).2
-      r hr
-    exact (chkG_dot _ _ _).symm.trans this
-  · refine (syn_iff_rows _).mpr fun k => ?_
-    have := d _ (adm_chkGP l j (syn_rowW k)).1 (adm_chkGP l j (syn_rowW k)).2 r hr
-    exact (chkGP_dot _ _ _ _).symm.trans this
-  · rw [par_eq_ones]
-    have := d _ (adm_chkGP l j syn_ones).1 (adm_chkGP l j syn_ones).2 r hr
-    exact (chkGP_dot _ _ _ _).symm.trans this
-  · refine (syn_iff_rows _).mpr fun k' => ?_
-    have := d _ (adm_chkE k h ⟨syn_rowW k', par_rowW k'⟩).1
-      (adm_chkE k h ⟨syn_rowW k', par_rowW k'⟩).2 r hr
-    exact (chkE_dot _ _ _ _).symm.trans this
-  · refine (syn_iff_rows _).mpr fun k' => ?_
-    have := d _ (adm_chkEP k h j (syn_rowW k')).1 (adm_chkEP k h j (syn_rowW k')).2 r hr
-    exact (chkEP_dot _ _ _ _ _).symm.trans this
-  · rw [par_eq_ones]
-    have := d _ (adm_chkEP k h j syn_ones).1 (adm_chkEP k h j syn_ones).2 r hr
-    exact (chkEP_dot _ _ _ _ _).symm.trans this
-
-theorem push_of {ω : Matrix ((sft C).Q → F2) ((sft C).Q → F2) ℂ}
-    {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ} (hs : SimIn C ω ρ) :
-    (fun m => ∑ r, if tm C.prog r = m then recDistI (sft C) ω 0 r else 0) = recDistI C ρ 0 := by
-  refine eq_of_fhat_eq fun a => ?_
-  have e1 : fhat (fun m => ∑ r, if tm C.prog r = m then recDistI (sft C) ω 0 r
-      else 0) a = fhat (recDistI (sft C) ω 0) (cOf C.prog a) := by
-    simp only [fhat, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [Finset.sum_eq_single (tm C.prog r)]
-    · simp only [↓reduceIte]
-      congr 1
-      exact chiR_tm a r
-    · intro m _ hm
-      simp [Ne.symm hm]
-    · simp
-  rw [e1, fhat_of hs _ (adm_cOf a).1, (adm_cOf a).2]
-  exact fhat_maskI C ρ 0 fun x hx hm => by
-    rw [isMeasAt_of_mem C.nodup (l := x.1) (op := x.2) hx, hm, Bool.and_true]
-
-variable [DecidableEq Out]
-
-/-- **The simulation theorem for an input of `FT(C)` simulating one of `C`** (Lemma 14.5 and
-Theorem 14.6 for the Born rule): with Pauli faults `F` confined to `Φ`, the Born-rule outcome
-distribution of `FT(C)` on `ω` is that of `C` on `ρ` with Pauli faults confined to the bad
-locations of `Φ`. `MTower.bornLawI_sft` is the case of the encoded input. -/
-theorem bornLawI_sft_of {ω : Matrix ((sft C).Q → F2) ((sft C).Q → F2) ℂ}
-    {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ} (hs : SimIn C ω ρ) (hω : IsDensity ω)
-    (hρ : IsDensity ρ) {Φ : Finset (sft C).L} {F : (sft C).L → Fault}
-    (hF : ∀ s, s ∉ Φ → F s = 0) :
-    ∃ G : C.L → Fault, (∀ l, l ∉ badX C.nodup Φ → G l = 0) ∧
-      bornLawI C ρ G = bornLawI (sft C) ω F := by
-  obtain ⟨G, hG, hfr⟩ := frame_simS C hF
-  obtain ⟨G', hG', hd⟩ := exists_confinedI C ρ _ G hG
-  refine ⟨G', hG', funext fun x => ?_⟩
-  rw [bornLawI_eq, bornLawI_eq, hd, recDistI_shift (sft C) _ F, recDistI_shift C ρ G]
-  set φ := (sft C).frec F
-  set R : (C.L → Bool) → Prop := fun m => C.readout (m + C.frec G) = x
-  have step1 : ∑ r, (if (sft C).readout r = x then recDistI (sft C) ω 0 (r + φ)
-      else 0) = ∑ r', if R (tm C.prog r') then recDistI (sft C) ω 0 r' else 0 := by
-    refine (Equiv.sum_comp (Equiv.addRight φ) _).symm.trans (Finset.sum_congr rfl fun r' _ => ?_)
-    simp only [Equiv.coe_addRight]
-    rw [add_assoc, bvec_add_self, add_zero]
-    by_cases h0 : recDistI (sft C) ω 0 r' = 0
-    · simp [h0]
-    · have hg := good_of_support_of hs hω hρ r' h0
-      have hr : (sft C).readout (r' + φ) = C.readout (tm C.prog r' + C.frec G) := by
-        rw [sft_readout, add_comm]
-        refine congrArg C.readout ((decRecS_add C.had C.ph C.basis φ r' hg).trans ?_)
-        rw [← hfr, decRecS_good C.nodup _ _ _ hg, add_comm]
-      simp only [hr, R]
-  have step2 : ∑ r', (if R (tm C.prog r') then recDistI (sft C) ω 0 r' else 0) =
-      ∑ m, if R m then ∑ r', (if tm C.prog r' = m then recDistI (sft C) ω 0 r'
-        else 0) else 0 := by
-    have e : ∀ m, (if R m then ∑ r', (if tm C.prog r' = m then
-        recDistI (sft C) ω 0 r' else 0) else 0) =
-        ∑ r', if tm C.prog r' = m then (if R (tm C.prog r') then
-          recDistI (sft C) ω 0 r' else 0) else 0 := by
-      intro m
-      split_ifs with hR
-      · refine Finset.sum_congr rfl fun r' _ => ?_
-        split_ifs <;> simp_all
-      · symm
-        refine Finset.sum_eq_zero fun r' _ => ?_
-        split_ifs <;> simp_all
-    simp only [e]
-    rw [Finset.sum_comm]
-    simp
-  have step3 : ∑ m, (if R m then recDistI C ρ 0 m else 0) =
-      ∑ r, if C.readout r = x then recDistI C ρ 0 (r + C.frec G) else 0 := by
-    refine ((Equiv.sum_comp (Equiv.addRight (C.frec G)) _).symm.trans
-      (Finset.sum_congr rfl fun m _ => ?_)).symm
-    simp only [Equiv.coe_addRight, R, add_assoc, bvec_add_self, add_zero]
-  have hp : ∀ m, ∑ r', (if tm C.prog r' = m then recDistI (sft C) ω 0 r'
-      else 0) = recDistI C ρ 0 m := fun m => congrFun (push_of hs) m
-  rw [step1, step2]
-  simp only [hp]
-  exact step3.symm
-
-end SimOf
-
 
 /-! ### Heisenberg evolution through measurement-free programs -/
 
@@ -238,13 +80,6 @@ theorem sback_map_fst {L' : Type} (f : L → L') (β had ph dg a : L' → Bool) 
 /-- A program without measurement. -/
 def NoMeas (P : List (L × Op Q)) : Prop :=
   ∀ x ∈ P, isMeas x.2 = false
-
-omit [Fintype Q] [DecidableEq Q] in
-theorem NoMeas.map_fst {L' : Type} {P : List (L × Op Q)} (h : NoMeas P) (f : L → L') :
-    NoMeas (P.map fun x => (f x.1, x.2)) := by
-  intro y hy
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
-  exact h x hx
 
 /-- Away from measurements the Heisenberg step does not read the character. -/
 theorem sstep_char (β h p d c c' : Bool) {op : Op Q} (hop : isMeas op = false) (f : Fault)
@@ -1326,6 +1161,100 @@ theorem mem_phiS_of_wait {wl : R → C.L} {Φ : Finset ((R × Fin 18) ⊕ (sft C
       ∃ i', s = gs C.prog (wl r') (Sum.inr (false, i')))).mpr
     ⟨Finset.mem_univ _, Or.inr ⟨r, ⟨k, h⟩, i, rfl⟩⟩
 
+variable (C) in
+/-- The Pauli frame of the faults of the injection encoders. -/
+noncomputable def injFr (ι : R → C.Q)
+    (F : (preCat (sft C) (injPre C ι)).L → Fault) :=
+  frun (injPre C ι).basis (fun _ => false) (fun _ => false) (F ∘ Sum.inl) (injPre C ι).prog 0
+
+variable (C) in
+/-- **The faults of `FT(C)` after an injection prefix**: the faults `F` of `FT(C)`, and the Pauli
+frame of the faults of the encoder of every register qubit `r` on the transversal wait of the
+first location `wl r` on it. -/
+noncomputable def injF2 (ι : R → C.Q) (wl : R → C.L)
+    (F : (preCat (sft C) (injPre C ι)).L → Fault) : (sft C).L → Fault :=
+  F ∘ Sum.inr + ∑ k ∈ (Finset.univ : Finset (R × Fin 7)),
+    (Pi.single (gs C.prog (wl k.1) (Sum.inr (false, k.2)))
+      (mkF ((injFr C ι F).1.v (dB C (ι k.1), k.2)) ((injFr C ι F).2.v (dB C (ι k.1), k.2))) :
+        (sft C).L → Fault)
+
+theorem injFr_eq_zero {ι : R → C.Q} (hι : Function.Injective ι)
+    {F : (preCat (sft C) (injPre C ι)).L → Fault} {z : (sft C).Q}
+    (hz : ∀ r, z.1 = dB C (ι r) → ∀ k, F (Sum.inl (r, k)) = 0) :
+    (injFr C ι F).1.v z = false ∧ (injFr C ι F).2.v z = false :=
+  epre_frame (dB_injective hι) (F ∘ Sum.inl) z hz
+
+theorem injF2_eq_zero {ι : R → C.Q} (hι : Function.Injective ι) {wl : R → C.L}
+    {Φ : Finset ((R × Fin 18) ⊕ (sft C).L)} {F : (preCat (sft C) (injPre C ι)).L → Fault}
+    (hF : ∀ s, s ∉ Φ → F s = 0) : ∀ s, s ∉ phiS C wl Φ → injF2 C ι wl F s = 0 := by
+  classical
+  intro s hs
+  have h1 : F (Sum.inr s) = 0 := hF _ fun h => hs (mem_phiS_of_inr h)
+  simp only [injF2, Pi.add_apply, Function.comp_apply, h1, zero_add, Finset.sum_apply]
+  refine Finset.sum_eq_zero fun k _ => ?_
+  by_cases hk : s = gs C.prog (wl k.1) (Sum.inr (false, k.2))
+  · subst hk
+    refine (Pi.single_eq_same _ _).trans ?_
+    have hz : ∀ k', F (Sum.inl (k.1, k')) = 0 := fun k' =>
+      hF _ fun h => hs (mem_phiS_of_wait h k.2)
+    have := injFr_eq_zero hι (F := F) (z := (dB C (ι k.1), k.2)) fun r hr k' => by
+      rw [← dB_injective hι hr]
+      exact hz k'
+    simp only [this.1, this.2, mkF_ff]
+  · exact Pi.single_eq_of_ne hk _
+
+/-- **The encoder errors act as faults of `FT(C)`**: `FT(C)` after the injection prefix with the
+faults `F` has the Born law of `FT(C)` with the faults `injF2 C ι wl F` on the encoded register. -/
+theorem bornLawI_injF2 [DecidableEq Out] {ι : R → C.Q} (hι : Function.Injective ι) {wl : R → C.L}
+    (hwl : ∀ r, FirstOn (ι r) (wl r) C.prog) (hh : ∀ r, C.had (wl r) = false)
+    (hp : ∀ r, C.ph (wl r) = false) (σ : Matrix (R → F2) (R → F2) ℂ)
+    (F : (preCat (sft C) (injPre C ι)).L → Fault) :
+    bornLawI (preCat (sft C) (injPre C ι)) (embed (injQ C ι) σ) F =
+      bornLawI (sft C) ((injPre C ι).out (embed (injQ C ι) σ)) (injF2 C ι wl F) := by
+  classical
+  obtain ⟨Fr, hFr⟩ : ∃ Fr, Fr = frun (injPre C ι).basis (fun _ => false) (fun _ => false)
+      (F ∘ Sum.inl) (injPre C ι).prog 0 := ⟨injFr C ι F, rfl⟩
+  let site : R × Fin 7 → (sft C).L := fun k => gs C.prog (wl k.1) (Sum.inr (false, k.2))
+  let qb : R × Fin 7 → (sft C).Q := fun k => (dB C (ι k.1), k.2)
+  let e : R × Fin 7 → Fault := fun k => mkF (Fr.1.v (qb k)) (Fr.2.v (qb k))
+  let F2 : (sft C).L → Fault := F ∘ Sum.inr + ∑ k ∈ Finset.univ, Pi.single (site k) (e k)
+  have hqb : Function.Injective qb := by
+    intro k k' h
+    have h1 := congrArg Prod.fst h
+    have h2 := congrArg Prod.snd h
+    exact Prod.ext (hι (Sum.inl_injective h1)) h2
+  have hpair : ∀ w : PV (sft C).Q, spair Fr w = ∑ k, eterm (e k) (qb k) w := by
+    intro w
+    have h0 : spair Fr w = ∑ z, (Fr.1.v z * w.2.2 z + Fr.2.v z * w.2.1 z) := by
+      rw [spair, dotProduct, dotProduct, ← Finset.sum_add_distrib]
+    rw [h0]
+    refine (Fintype.sum_of_injective qb hqb _ _ (fun z hz => ?_) fun k => ?_).symm
+    · have := injFr_eq_zero hι (F := F) (z := z) fun r hr =>
+        absurd ⟨(r, z.2), Prod.ext hr.symm rfl⟩ hz
+      rw [hFr, ← injFr, this.1, this.2]
+      rfl
+    · simp only [eterm, e, mkF]
+      ring
+  have hhad : ∀ k, (sft C).had (site k) = false := fun k => by
+    change isHAt C.prog C.had (wl k.1) = false
+    simp [isHAt, hh]
+  have hph : ∀ k, (sft C).ph (site k) = false := fun k => by
+    change isHAt C.prog C.ph (wl k.1) = false
+    simp [isHAt, hp]
+  have hheis : ∀ c, (sft C).heis F2 c = ((sft C).heis (F ∘ Sum.inr) c).map
+      fun w => (w.1 + sgn4 (∑ k, eterm (e k) (qb k) w), w.2) := fun c =>
+    sback_addWaits (sft C).nodup site qb (fun k => firstOn_ft (hwl k.1) k.2) _ _ _ _ c hhad
+      hph _ e Finset.univ _
+  have hF2 : injF2 C ι wl F = F2 := by rw [injF2, injFr, ← hFr]
+  rw [hF2]
+  refine bornLawI_preCat _ _ _ F _ F2 fun c => ?_
+  congr 1
+  rw [hheis c]
+  rcases (sft C).heis (F ∘ Sum.inr) c with _ | w
+  · simp [Pre.back, sback_none, pmatO]
+  · rw [Pre.back_frame, ← hFr, Pre.back, ← sback_addPh, ← Pre.back, ← Pre.trace_out, hpair]
+    simp only [addPh, Option.map_some]
+
 /-- **Level reduction of a slice with an injection prefix** (Section 13.2 with Lemma 14.5 and
 Theorem 14.6): run on the register `σ` at the input qubits of the encoders, `FT(C)` preceded by
 the injection prefix, with Pauli faults `F` confined to `Φ`, has the Born-rule outcome
@@ -1341,70 +1270,10 @@ theorem bornLawI_inj [DecidableEq Out] {ι : R → C.Q} (hι : Function.Injectiv
     ∃ G : C.L → Fault, (∀ l, l ∉ badX C.nodup (phiS C wl Φ) → G l = 0) ∧
       bornLawI C (embed ι σ) G =
         bornLawI (preCat (sft C) (injPre C ι)) (embed (injQ C ι) σ) F := by
-  classical
-  obtain ⟨Fr, hFr⟩ : ∃ Fr, Fr = frun (injPre C ι).basis (fun _ => false) (fun _ => false)
-      (F ∘ Sum.inl) (injPre C ι).prog 0 := ⟨_, rfl⟩
-  let site : R × Fin 7 → (sft C).L := fun k => gs C.prog (wl k.1) (Sum.inr (false, k.2))
-  let qb : R × Fin 7 → (sft C).Q := fun k => (dB C (ι k.1), k.2)
-  let e : R × Fin 7 → Fault := fun k => mkF (Fr.1.v (qb k)) (Fr.2.v (qb k))
-  let F2 : (sft C).L → Fault := F ∘ Sum.inr + ∑ k ∈ Finset.univ, Pi.single (site k) (e k)
-  have hqb : Function.Injective qb := by
-    intro k k' h
-    have h1 := congrArg Prod.fst h
-    have h2 := congrArg Prod.snd h
-    exact Prod.ext (hι (Sum.inl_injective h1)) h2
-  have hfr : ∀ z, (∀ r, z.1 = dB C (ι r) → ∀ k, F (Sum.inl (r, k)) = 0) →
-      Fr.1.v z = false ∧ Fr.2.v z = false := fun z hz => by
-    rw [hFr]
-    exact epre_frame (dB_injective hι) (F ∘ Sum.inl) z hz
-  have hpair : ∀ w : PV (sft C).Q, spair Fr w = ∑ k, eterm (e k) (qb k) w := by
-    intro w
-    have h0 : spair Fr w = ∑ z, (Fr.1.v z * w.2.2 z + Fr.2.v z * w.2.1 z) := by
-      rw [spair, dotProduct, dotProduct, ← Finset.sum_add_distrib]
-    rw [h0]
-    refine (Fintype.sum_of_injective qb hqb _ _ (fun z hz => ?_) fun k => ?_).symm
-    · have := hfr z fun r hr => absurd ⟨(r, z.2), Prod.ext hr.symm rfl⟩ hz
-      rw [this.1, this.2]
-      rfl
-    · simp only [eterm, e, mkF]
-      ring
-  have hhad : ∀ k, (sft C).had (site k) = false := fun k => by
-    change isHAt C.prog C.had (wl k.1) = false
-    simp [isHAt, hh]
-  have hph : ∀ k, (sft C).ph (site k) = false := fun k => by
-    change isHAt C.prog C.ph (wl k.1) = false
-    simp [isHAt, hp]
-  have hheis : ∀ c, (sft C).heis F2 c = ((sft C).heis (F ∘ Sum.inr) c).map
-      fun w => (w.1 + sgn4 (∑ k, eterm (e k) (qb k) w), w.2) := fun c =>
-    sback_addWaits (sft C).nodup site qb (fun k => firstOn_ft (hwl k.1) k.2) _ _ _ _ c hhad
-      hph _ e Finset.univ _
-  have hlaw : bornLawI (preCat (sft C) (injPre C ι)) (embed (injQ C ι) σ) F =
-      bornLawI (sft C) ((injPre C ι).out (embed (injQ C ι) σ)) F2 := by
-    refine bornLawI_preCat _ _ _ F _ F2 fun c => ?_
-    congr 1
-    rw [hheis c]
-    rcases (sft C).heis (F ∘ Sum.inr) c with _ | w
-    · simp [Pre.back, sback_none, pmatO]
-    · rw [Pre.back_frame, ← hFr, Pre.back, ← sback_addPh, ← Pre.back, ← Pre.trace_out, hpair]
-      simp only [addPh, Option.map_some]
-  have hF2 : ∀ s, s ∉ phiS C wl Φ → F2 s = 0 := by
-    intro s hs
-    have h1 : F (Sum.inr s) = 0 := hF _ fun h => hs (mem_phiS_of_inr h)
-    simp only [F2, Pi.add_apply, Function.comp_apply, h1, zero_add, Finset.sum_apply]
-    refine Finset.sum_eq_zero fun k _ => ?_
-    by_cases hk : s = site k
-    · rw [hk, Pi.single_eq_same]
-      have hz : ∀ k', F (Sum.inl (k.1, k')) = 0 := fun k' =>
-        hF _ fun h => hs (hk ▸ mem_phiS_of_wait h k.2)
-      have := hfr (qb k) fun r hr k' => by
-        rw [← dB_injective hι hr]
-        exact hz k'
-      simp only [e, this.1, this.2, mkF_ff]
-    · exact Pi.single_eq_of_ne hk _
   obtain ⟨G, hG, hl⟩ := bornLawI_sft_of (simIn_inj hι hS σ)
     ((injPre C ι).isDensity_out (isDensity_embed (injQ_injective hι) hσ))
-    (isDensity_embed hι hσ) hF2
-  exact ⟨G, hG, hl.trans hlaw.symm⟩
+    (isDensity_embed hι hσ) (injF2_eq_zero hι hF)
+  exact ⟨G, hG, hl.trans (bornLawI_injF2 hι hwl hh hp σ F).symm⟩
 
 end Slice
 

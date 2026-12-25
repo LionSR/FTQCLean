@@ -578,9 +578,6 @@ def Realization.toCh (r : C.Realization R F) : C.toCh.Realization R F where
   loc_tp := r.loc_tp
   loc_ideal _ hj := idealOn_of_kronecker r hj
 
-theorem Realization.toCh_out [DecidableEq Out] (r : C.Realization R F) : r.toCh.out = r.out :=
-  rfl
-
 end StripCircuit
 
 namespace ChCircuit
@@ -599,10 +596,6 @@ def Realization.ofToCh (r : C.toCh.Realization R F) : C.Realization R F where
   loc_ideal j hj k := by
     obtain ⟨lab, A, hK, -⟩ := r.loc_ideal j hj
     exact ⟨A k, hK k⟩
-
-theorem Realization.ofToCh_out [DecidableEq Out] (r : C.toCh.Realization R F) :
-    r.ofToCh.out = r.out :=
-  rfl
 
 variable {B Lb : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
   {C : StripCircuit n (B → Lb) Out} {blk : Fin (n + 2) → Finset B}
@@ -666,50 +659,13 @@ variable {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb'] 
   {C' : ChCircuit n' (B' → Lb') Out} {blk' : Fin (n' + 2) → Finset B'}
   {C : ChCircuit n (B → Lb) Out} {Λ : Layout n B Lk} {t : ℕ}
 
-/-- The locations of `C'` in the exRec of the location `j` of `C`. -/
-def exRecPre (H : ChLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) : Finset (Fin (n' + 2)) :=
-  univ.filter fun x => H.e x ∈ Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
-
-omit [Fintype Out] in
-theorem card_exRecPre_le (H : ChLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
-    #(H.exRecPre j) ≤ #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) :=
-  card_le_card_of_injOn H.e (fun _ hx => (mem_filter.1 hx).2) H.e.injective.injOn
-
 /-- **The level reduction of one level of a tower of channel circuits** (Gottesman, Lemma 14.5,
 Theorem 14.6, Procedure 14.1): the noisy `C'` with block-local faults reduces to the noisy `C`
 with block-local faults; the malignant sets of a location of `C` are the sets of `t + 1`
 locations of `C'` in its exRec. -/
 noncomputable def levelReduction (H : ChLevel C' blk' C Λ t Le Lg) :
-    LevelReduction (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) where
-  bad F' := Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map H.e)
-  malignant j := (H.exRecPre j).powersetCard (t + 1)
-  sim r := H.sim r
-  exists_disjoint_witness F' := by
-    obtain ⟨g, hg, hd⟩ := Λ.W.exists_disjoint_witness_full (Le := Le) (Lg := fun _ => Lg)
-      (t := t) (F'.map H.e)
-    refine ⟨fun j => F'.filter fun x => H.e x ∈ g j, fun j hj => ⟨?_, filter_subset _ _⟩,
-      fun j hj j' hj' hne => ?_⟩
-    · obtain ⟨hgm, hgs⟩ := hg j hj
-      obtain ⟨hsub, hcard⟩ := mem_powersetCard.1 hgm
-      have hmap : (F'.filter fun x => H.e x ∈ g j).map H.e = g j := by
-        ext y
-        simp only [mem_map, mem_filter]
-        constructor
-        · rintro ⟨x, ⟨-, hx⟩, rfl⟩
-          exact hx
-        · intro hy
-          obtain ⟨x, hx, rfl⟩ := mem_map.1 (hgs hy)
-          exact ⟨x, ⟨hx, hy⟩, rfl⟩
-      refine mem_powersetCard.2 ⟨fun x hx => ?_, ?_⟩
-      · exact mem_filter.2 ⟨mem_univ _, hsub (mem_filter.1 hx).2⟩
-      · rw [← card_map H.e, hmap, hcard]
-    · rw [disjoint_left]
-      intro x hx hx'
-      exact disjoint_left.1 (hd j hj j' hj' hne) (mem_filter.1 hx).2 (mem_filter.1 hx').2
-
-theorem malignant_subset (H : ChLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
-    H.levelReduction.malignant j ⊆ (H.exRecPre j).powersetCard (t + 1) :=
-  subset_rfl
+    LevelReduction (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) :=
+  Λ.levelReductionOfEmb H.e t H.sim
 
 omit [DecidableEq Lk] in
 /-- **One level of the threshold theorem for channel circuits** (Gottesman, Theorem 14.6,
@@ -720,8 +676,8 @@ theorem levelReduces (H : ChLevel C' blk' C Λ t Le Lg) {A : ℕ}
     LevelReduces I (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) q
       (A.choose (t + 1) * q ^ (t + 1)) := by
   classical
-  exact H.levelReduction.levelReduces_choose H.exRecPre H.malignant_subset
-    (fun j => (H.card_exRecPre_le j).trans (hA j)) hq
+  exact H.levelReduction.levelReduces_choose (Λ.exRecPre H.e) (fun _ => subset_rfl)
+    (fun j => (Λ.card_exRecPre_le H.e j).trans (hA j)) hq
 
 /-- **Every level of a unitary tower is a level of the channel tower.** -/
 noncomputable def ofHilbertLevel {C' : StripCircuit n' (B' → Lb') Out}
@@ -762,8 +718,8 @@ theorem toleratesRate_chTower (C : ∀ k, ChCircuit (n k) (B k → Lb k) Out)
     ToleratesRate I (fun k => (C k).noisyLocalAny (Λ k).blk) p := by
   classical
   exact toleratesRate_of_lt_thresholdRate _ (fun k => (H k).levelReduction) ht hAt
-    (fun k => (H k).exRecPre) (fun k => (H k).malignant_subset)
-    (fun k j => ((H k).card_exRecPre_le j).trans (hA k j)) hp0 hp
+    (fun k => (Λ k).exRecPre (H k).e) (fun _ _ => subset_rfl)
+    (fun k j => ((Λ k).card_exRecPre_le (H k).e j).trans (hA k j)) hp0 hp
 
 omit [∀ k, DecidableEq (Lk k)] in
 /-- **The accuracy of the level `l`** of a tower of channel circuits under arbitrary block-local
@@ -781,8 +737,8 @@ theorem statDist_le_chTower (C : ∀ k, ChCircuit (n k) (B k → Lb k) Out)
         ((t + 1) ^ l)) := by
   classical
   have h := statDist_le_thresholdRate_pow_of_exRecs (fun k => (C k).noisyLocalAny (Λ k).blk)
-    (fun k => (H k).levelReduction) ht hAt (fun k => (H k).exRecPre)
-    (fun k => (H k).malignant_subset) (fun k j => ((H k).card_exRecPre_le j).trans (hA k j))
+    (fun k => (H k).levelReduction) ht hAt (fun k => (Λ k).exRecPre (H k).e)
+    (fun _ _ => subset_rfl) (fun k j => ((Λ k).card_exRecPre_le (H k).e j).trans (hA k j))
     hp0 hp l ν hν
   rw [Fintype.card_fin] at h
   exact h

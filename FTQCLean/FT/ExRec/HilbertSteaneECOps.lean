@@ -426,10 +426,6 @@ theorem toMatrix_blockPauli_zero (x z : Fin 7 → F2) :
   · rw [ite_eq_right h]
     exact ite_eq_right (fun h' => h ((toMatrix_blockPauli_zero_x x z w v).1 h').1)
 
-theorem lift0_mul_lift0_toMatrix (P P' : Pauli (Fin 7)) :
-    lift0 (Pauli.toMatrix P) * lift0 (Pauli.toMatrix P') = lift0 (Pauli.toMatrix (P * P')) := by
-  rw [lift0_mul, map_mul]
-
 /-! ### The measurements of the ancilla qubits -/
 
 /-- The amplitude `⟨m| H |a⟩ = 2^{-1/2} (-1)^{m a}`. -/

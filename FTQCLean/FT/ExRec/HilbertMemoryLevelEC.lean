@@ -11,8 +11,9 @@ import FTQCLean.FT.ExRec.HilbertMemoryDecode
 This file assembles Lemma 14.5 for the compiler `QSpec.compile` (Steane code, verified
 preparations and EC gadgets on every link, noiseless classical memory) in the noise class of
 `FTQCLean.FT.ExRec.HilbertMemoryViewNoise` (block-local CP faults seeing the selected gate), and
-the multi-level threshold of the tower `towerSpec`, from **one remaining hypothesis**:
-`QSpec.RectsOK`, the correctness of the good rectangles in decoded coordinates (Gottesman,
+the multi-level threshold of the tower `towerSpec`, from one hypothesis, proved in
+`FTQCLean.FT.ExRec.HilbertMemoryMPRects`: `QSpec.RectsOK`, the correctness of the good
+rectangles in decoded coordinates (Gottesman,
 Theorem 14.1 for the six gadgets of the compiler).
 
 ## Main definitions
@@ -21,7 +22,7 @@ Theorem 14.1 for the six gadgets of the compiler).
   locations acting on a block, and the number of faults of the leading EC gadget of a block.
 * `rawFilt s b`: the `s`-filter of the Steane code on the data qubits of the block `b`, the
   identity on everything else (raw coordinates); `psiB`: the coordinates of `QSpec.ec_isECb`.
-* `QSpec.RectsOK` (**the remaining hypothesis**), `QSpec.LeadInv` (proved, `QSpec.leadInv`).
+* `QSpec.RectsOK` (the hypothesis), `QSpec.LeadInv` (proved, `QSpec.leadInv`).
 
 ## Main results
 
@@ -53,26 +54,17 @@ Theorem 14.1 for the six gadgets of the compiler).
 * `QSpec.cmLevelV`: one level of the tower in the class (`HilbertMB.CMLevelV`).
 * `toleratesRate_towerSpec_of`, `statDist_le_towerSpec_of` (**the multi-level threshold with EC
   between the levels**, Theorem 10.4 with eqs. (14.50), (14.57)): with `RectsOK` at every level,
-  the tower `towerSpec A` tolerates every rate below `thresholdRate (C(1363, 2)) 1`;
-  `toleratesRate_feedTower_of`: the instance `feedTower`.
+  the tower `towerSpec A` tolerates every rate below `thresholdRate (C(1363, 2)) 1`.
 * Non-vacuity: `QSpec.badSet_empty` (without faults every location is good), `leadInv_feedQ`
   (the invariant on the fault-free realization of the compiled `feedQ`).
 
-## What remains
+## The hypothesis
 
 `QSpec.RectsOK`: for every good location `j` (at most one fault in its exRec), an ideal location
 of the instrument of `j` agreeing, branch by branch of the next memory, with the decoded rectangle
-on the inputs passing the leading-EC filters `sLead`. `CMCircuit.goodLoc_ofKraus` reduces it, for
-the locations other than the preparation, to the Kraus-level form "every Kraus operator of the
-decoded rectangle on the filtered inputs is the ideal Kraus operator of its decoded outcome times
-a syndrome operator". The trailing EC gadgets of a good rectangle are handled by
-`QSpec.eccp_decoded`; what is missing is the GPP and GCP, in the decoded coordinates of all the
-blocks with the workspaces and environments, of the column gadgets with at most one faulty column
-(transversal `H`, the memory-controlled Paulis `X^a Z^b`, transversal `CNOT`, the `Z` and `X`
-measurements with the Hamming decoding of the seven outcomes) and of the verified preparation
-(`QSpec.v_mem`) followed by `X̄^o`, and their composition with `eccp_decoded` along the paths of
-the rectangle (Gottesman, eqs. (14.9)–(14.14)). For a preparation the correctness holds only as a
-channel (the discarded input), which `GoodLoc` allows.
+on the inputs passing the leading-EC filters `sLead`. `FTQCLean.FT.ExRec.HilbertMemoryMPRects`
+proves it for every circuit (`QSpec.rectsOK`) and states the threshold without it. For a
+preparation the correctness holds only as a channel (the discarded input), which `GoodLoc` allows.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.1 (item 5), Definitions 10.2, 10.3, 10.6, 10.17, 14.2–14.6,
@@ -853,7 +845,8 @@ compiler, in decoded coordinates, in the memory model): for every realization of
 circuit with block-local faults seeing the selected gate and every location `j` good for
 Procedure 14.1, a correct good rectangle (`CMCircuit.GoodLoc`) of the decoded rectangles for the
 truncation of Procedure 14.1, whose filter is the filter of the leading EC gadgets of the blocks
-of `j`. **This is the hypothesis that remains.** -/
+of `j`. It is a hypothesis of this file, proved as `HilbertMB.MemTower.QSpec.rectsOK` in
+`FTQCLean.FT.ExRec.HilbertMemoryMPRects`. -/
 def RectsOK : Prop :=
   ∀ (Eb : Type) [Fintype Eb] [DecidableEq Eb] (e₀ : EM Eb) (F' : Finset (Fin (A.nc + 2)))
     (r : A.compile.circuit.ViewLocalRealization A.compile.blk Eb F') (j : Fin (n + 2)),
@@ -1463,14 +1456,6 @@ theorem statDist_le_towerSpec_of [Nonempty Q] (A : QSpec Q n Out)
     (fun k => (towerSpec A k).2.circuit) (fun k => (towerSpec A k).2.layout)
     (fun k => (towerSpec A k).2.cmLevelV (hR k)) one_ne_zero (by norm_num)
     (card_exRec_towerSpec_le A) hp0 hp l ν hν
-
-/-- **The instance**: the tower of compilations of the measurement-controlled Pauli `feedQ`,
-with EC gadgets and verified preparations at every level, tolerates every rate below
-`thresholdRate (C(1363, 2)) 1` if its good rectangles are correct. -/
-theorem toleratesRate_feedTower_of (hR : ∀ k, (feedTower k).2.RectsOK) (I : Type) [Fintype I]
-    {p : ℝ} (hp0 : 0 ≤ p) (hp : p < thresholdRate ((1363).choose 2) 1) :
-    ToleratesRate I (fun k => (feedTower k).2.circuit.noisyViewAny (feedTower k).2.layout.blk) p :=
-  toleratesRate_towerSpec_of feedQ hR I hp0 hp
 
 omit [Fintype Out] [DecidableEq Out] in
 set_option synthInstance.maxSize 256 in

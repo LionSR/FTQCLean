@@ -62,6 +62,7 @@ failure probability is at most `G β + nT u_r` (`Computation.prob_wrong_le`).
 * `witnessed_injection`: an injected and grown magic state is bad with weight `O(p)`.
 * `Computation.prob_wrong_le`, `surface_computation_bound`: the union bound over gadgets and
   slots, with the closed-form factory bound.
+* `threshold_choice`: the choice of `d` and `r` of `surface_threshold`, as a numerical statement.
 * `surface_threshold`: **the threshold theorem.** For `2 e Δ √p < 1` and `4 A ε₀² < 1` there are
   constants `a, b` such that for every `N ≥ 1` and `0 < ε ≤ 1` there are `d ≤ a log (N / ε) + b`
   and `r` with `3^r ≤ a log (N / ε) + b` for which every computation with at most `cG N` gadgets
@@ -449,6 +450,20 @@ theorem Computation.prob_wrong_le [Fintype Loc] [Fintype Ω] (hρ : ∀ l, 0 ≤
   · exact Or.inl ⟨g, mem_univ _, hg⟩
   · exact Or.inr ⟨j, mem_univ _, hj⟩
 
+/-- **The failure bound of a surface-code computation**, in terms of `factoryBound`: gadgets
+witnessed with weight `β` and magic states from level-`r` 15-to-1 factories with three candidates
+per slot, injection weight `ε₀` and round weight `δ`. -/
+theorem surface_computation_le_factoryBound [Fintype Loc] [Fintype Ω] {p : ℝ} (hp : 0 ≤ p)
+    {μ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ ω) (noise : IsLocalStochastic (pathLaw path μ) fun _ => p)
+    (P : Computation Loc Ω) [DecidablePred P.wrong] {β ε₀ δ : ℝ} {r : ℕ}
+    (hgad : ∀ g, Witnessed path (fun _ => p) (P.region g) (P.fails g) β)
+    (hslot : ∀ j, IsFactorySlot path (fun _ => p) QRM15 3 ε₀ δ r (P.slotRegion j) (P.slot j)) :
+    ∑ ω with P.wrong ω, μ ω ≤ P.G * β + P.nT * factoryBound 15 3 3 ε₀ δ r := by
+  refine P.prob_wrong_le (fun _ => hp) hμ noise hgad fun j => ?_
+  have h := (hslot j).slotBound (fun _ => hp)
+    (fun z h1 h2 => QRM15.three_le_hammingNorm_logicalZ h1 h2)
+  rwa [QRM15.card] at h
+
 /-- **The failure bound of a surface-code computation.** Gadgets witnessed with weight `β`,
 magic states from level-`r` 15-to-1 factories with three candidates per slot, injection weight
 `ε₀` and round weight `δ` (with `32 A D² ≤ 1`, `D = 3 δ + 4 δ³`, `A = 14865`): the computation
@@ -462,12 +477,7 @@ theorem surface_computation_bound [Fintype Loc] [Fintype Ω] {p : ℝ} (hp : 0 �
     (hslot : ∀ j, IsFactorySlot path (fun _ => p) QRM15 3 ε₀ δ r (P.slotRegion j) (P.slot j)) :
     ∑ ω with P.wrong ω, μ ω ≤ P.G * β +
       P.nT * (ε₀ * (4 * 14865 * ε₀ ^ 2) ^ ((3 ^ r - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3)) := by
-  have hslot' : ∀ j, SlotBound path (fun _ => p) (P.slotRegion j) (P.slot j)
-      (factoryBound 15 3 3 ε₀ δ r) := fun j => by
-    have h := (hslot j).slotBound (fun _ => hp)
-      (fun z h1 h2 => QRM15.three_le_hammingNorm_logicalZ h1 h2)
-    rwa [QRM15.card] at h
-  refine (P.prob_wrong_le (fun _ => hp) hμ noise hgad hslot').trans ?_
+  refine (surface_computation_le_factoryBound hp hμ noise P hgad hslot).trans ?_
   have := factoryBound_le hε₀ hδ hD r
   gcongr
 
@@ -512,30 +522,78 @@ theorem uniformBound_eq (c : ℝ) {Δ : ℕ} (hΔ : 1 ≤ Δ) {p : ℝ} (d : ℕ
   unfold uniformBound clusterBound
   field_simp
 
-open scoped Classical in
-/-- **Threshold theorem for surface-code computations (§17.3.5).** Let the gadgets have counting
-degree `≤ Δ` and at most `c d³` locations at distance `d`, the physical rate satisfy
-`2 e Δ √p < 1`, and the injected magic states have weight `ε₀` with `4 A ε₀² < 1`
-(`A = 14865`). Then there are constants `a, b` such that for every `N ≥ 1` and `0 < ε ≤ 1` there
-are a distance `d ≤ a log (N / ε) + b` and a number of distillation levels `r` with
-`3^r ≤ a log (N / ε) + b` (so `r = O(log log (N / ε))`) such that **every** computation in the
-common local stochastic fault model with at most `cG N` Clifford gadgets, each witnessed with
-weight `uniformBound c Δ p d`, and at most `N` magic states, each from a level-`r` 15-to-1 factory
-whose rounds fail with weight `cR · uniformBound c Δ p d`, gives a wrong answer or aborts with
-probability at most `ε`. -/
-theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc : 0 ≤ c) (hcG : 0 ≤ cG)
+/-- `exists_distance_le_log` with `d ≥ 2` (so that a grown patch of size `d - 1 ≥ 1` exists). -/
+theorem exists_distance_le_log_two {c ρ η : ℝ} (hc : 0 ≤ c) (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
+    (hη : 0 < η) :
+    ∃ d : ℕ, 2 ≤ d ∧ c * (d : ℝ) ^ 3 * ρ ^ d ≤ η ∧
+      (d : ℝ) ≤ max 2 (2 / Real.log ρ⁻¹ * Real.log (48 * c / (Real.log ρ⁻¹ ^ 3 * η)) + 1) := by
+  set s := Real.log ρ⁻¹ with hs
+  have hs0 : 0 < s := Real.log_pos ((one_lt_inv₀ hρ0).mpr hρ1)
+  set K := 48 * c / (s ^ 3 * η) with hK
+  set x := 2 / s * Real.log K with hx
+  refine ⟨max 2 ⌈x⌉₊, le_max_left _ _, ?_, ?_⟩
+  · set d := max 2 ⌈x⌉₊
+    have hd : x ≤ d := (Nat.le_ceil x).trans (by exact_mod_cast le_max_right _ _)
+    have hcube : (d : ℝ) ^ 3 ≤ 48 / s ^ 3 * Real.exp (s * d / 2) := by
+      have h := Real.pow_div_factorial_le_exp (x := s * d / 2) (by positivity) 3
+      have hf : ((3 : ℕ).factorial : ℝ) = 6 := by norm_num [Nat.factorial]
+      rw [hf, div_le_iff₀ (by norm_num)] at h
+      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+      nlinarith [h]
+    have hρd : ρ ^ d = Real.exp (-(s * d)) := by
+      have hsl : s = -Real.log ρ := by rw [hs, Real.log_inv]
+      rw [hsl, show -(-Real.log ρ * d) = d * Real.log ρ by ring, Real.exp_natCast_mul,
+        Real.exp_log hρ0]
+    have hexp : Real.exp (s * d / 2) * Real.exp (-(s * d)) = Real.exp (-(s * d / 2)) := by
+      rw [← Real.exp_add]; ring_nf
+    have hmain : c * (d : ℝ) ^ 3 * ρ ^ d ≤ c * (48 / s ^ 3) * Real.exp (-(s * d / 2)) := by
+      rw [hρd, ← hexp]
+      have := mul_le_mul_of_nonneg_left hcube hc
+      have h2 : 0 ≤ Real.exp (-(s * d)) := (Real.exp_pos _).le
+      calc c * (d : ℝ) ^ 3 * Real.exp (-(s * d))
+          ≤ c * (48 / s ^ 3 * Real.exp (s * d / 2)) * Real.exp (-(s * d)) :=
+            mul_le_mul_of_nonneg_right this h2
+        _ = _ := by ring
+    refine hmain.trans ?_
+    rcases hc.eq_or_lt with hc0 | hc0
+    · rw [← hc0]; simp [hη.le]
+    · have hK0 : 0 < K := by positivity
+      have hKe : c * (48 / s ^ 3) = K * η := by
+        rw [hK]; field_simp
+      rw [hKe]
+      have hlog : Real.log K ≤ s * d / 2 := by
+        have : Real.log K = s * x / 2 := by rw [hx]; field_simp
+        rw [this]
+        have := mul_le_mul_of_nonneg_left hd hs0.le
+        linarith
+      have : K * Real.exp (-(s * d / 2)) ≤ 1 := by
+        rw [Real.exp_neg, mul_inv_le_iff₀ (Real.exp_pos _)]
+        calc K = Real.exp (Real.log K) := (Real.exp_log hK0).symm
+          _ ≤ Real.exp (s * d / 2) := Real.exp_le_exp.mpr hlog
+          _ = 1 * Real.exp (s * d / 2) := (one_mul _).symm
+      calc K * η * Real.exp (-(s * ↑d / 2)) = η * (K * Real.exp (-(s * d / 2))) := by ring
+        _ ≤ η * 1 := mul_le_mul_of_nonneg_left this hη.le
+        _ = η := mul_one η
+  · push_cast
+    refine max_le (le_max_left _ _) ?_
+    rcases le_or_gt x 0 with hx0 | hx0
+    · rw [Nat.ceil_eq_zero.mpr hx0]
+      simp
+    · exact le_max_of_le_right (Nat.ceil_lt_add_one hx0.le).le
+
+/-- **The choice of `d` and `r` of `surface_threshold`, as a numerical statement**, with
+`d ≥ 2`: for gadget weights `uniformBound c Δ p d` and level-`r` factories with injection weight
+`ε₀` and round weight `cR · uniformBound c Δ p d`, `G` gadgets and `nT` slots with `G ≤ cG N`,
+`nT ≤ N` give a total weight `≤ ε`. -/
+theorem threshold_choice {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc : 0 ≤ c) (hcG : 0 ≤ cG)
     (hcR : 0 ≤ cR) (hp : 0 < p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) (hε₀ : 0 < ε₀)
     (hq : 4 * 14865 * ε₀ ^ 2 < 1) :
     ∃ a b : ℝ, ∀ (N : ℕ) (ε : ℝ), 1 ≤ N → 0 < ε → ε ≤ 1 →
-      ∃ d r : ℕ, 1 ≤ d ∧ (d : ℝ) ≤ a * Real.log (N / ε) + b ∧
+      ∃ d r : ℕ, 2 ≤ d ∧ (d : ℝ) ≤ a * Real.log (N / ε) + b ∧
         (3 : ℝ) ^ r ≤ a * Real.log (N / ε) + b ∧
-        ∀ {Loc Ω : Type} [Fintype Loc] [DecidableEq Loc] [Fintype Ω] (path : Ω → Finset Loc)
-          (μ : Ω → ℝ), (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
-          ∀ P : Computation Loc Ω, (P.G : ℝ) ≤ cG * N → P.nT ≤ N →
-          (∀ g, Witnessed path (fun _ => p) (P.region g) (P.fails g) (uniformBound c Δ p d)) →
-          (∀ j, IsFactorySlot path (fun _ => p) QRM15 3 ε₀ (cR * uniformBound c Δ p d) r
-            (P.slotRegion j) (P.slot j)) →
-          ∑ ω with P.wrong ω, μ ω ≤ ε := by
+        ∀ G nT : ℕ, (G : ℝ) ≤ cG * N → nT ≤ N →
+          G * uniformBound c Δ p d +
+            nT * factoryBound 15 3 3 ε₀ (cR * uniformBound c Δ p d) r ≤ ε := by
   set ρ := 2 * Real.exp 1 * Δ * Real.sqrt p with hρdef
   have hΔ' : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
   have hρ0 : 0 < ρ := by have := Real.sqrt_pos.2 hp; positivity
@@ -567,10 +625,9 @@ theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (h
       max (2 / s * |Real.log X| + 2) (6 * |Real.log (2 * ε₀)| / Lq + 9) := le_max_left _ _
   have hb2 : 6 * |Real.log (2 * ε₀)| / Lq + 9 ≤
       max (2 / s * |Real.log X| + 2) (6 * |Real.log (2 * ε₀)| / Lq + 9) := le_max_right _ _
-  -- the distance
   set η := ε / (N * M) with hηdef
   have hη : 0 < η := by positivity
-  obtain ⟨d, hd1, hdβ, hdlog⟩ := exists_distance_le_log hc' hρ0 hr hη
+  obtain ⟨d, hd1, hdβ, hdlog⟩ := exists_distance_le_log_two hc' hρ0 hr hη
   have hXY : 48 * c' / (Real.log ρ⁻¹ ^ 3 * η) = X * Y := by
     rw [hX, hYdef, hηdef, ← hs]
     field_simp
@@ -584,7 +641,6 @@ theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (h
   have hβeq : β = c' * (d : ℝ) ^ 3 * ρ ^ d := uniformBound_eq c hΔ d hr
   have hβ : β ≤ η := hβeq ▸ hdβ
   have hβ0 : 0 ≤ β := by rw [hβeq]; positivity
-  -- the number of levels
   set x := ε / (2 * N * ε₀) with hxdef
   have hx : 0 < x := by positivity
   obtain ⟨j, hqj, hjlog⟩ := exists_pow_le_of_log hq0 hq hx
@@ -601,8 +657,7 @@ theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (h
     gcongr
     exact max_le (by positivity) hlogx
   refine ⟨d, r, hd1, ?_, ?_, ?_⟩
-  · -- `d = O(log (N / ε))`
-    rw [hXY] at hdlog
+  · rw [hXY] at hdlog
     refine hdlog.trans (max_le ?_ ?_)
     · have : 0 ≤ max (2 / s) (6 / Lq) * Real.log Y := by
         have := le_trans (by positivity : (0 : ℝ) ≤ 2 / s) ha1
@@ -613,8 +668,7 @@ theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (h
       have h2 : 2 / s * Real.log Y ≤ max (2 / s) (6 / Lq) * Real.log Y :=
         mul_le_mul_of_nonneg_right ha1 hlogY
       nlinarith
-  · -- `3^r = O(log (N / ε))`
-    have h3 : (3 : ℝ) ^ r ≤ 3 * (2 * j + 1) := by exact_mod_cast hr2
+  · have h3 : (3 : ℝ) ^ r ≤ 3 * (2 * j + 1) := by exact_mod_cast hr2
     have h4 : (3 : ℝ) * (2 * j + 1) ≤
         6 / Lq * Real.log Y + (6 * |Real.log (2 * ε₀)| / Lq + 9) := by
       have e : (6 : ℝ) * ((Real.log Y + |Real.log (2 * ε₀)|) / Lq + 1) + 3 =
@@ -625,8 +679,7 @@ theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (h
     have h5 : 6 / Lq * Real.log Y ≤ max (2 / s) (6 / Lq) * Real.log Y :=
       mul_le_mul_of_nonneg_right ha2 hlogY
     linarith
-  · -- the failure probability
-    intro Loc Ω _ _ _ path μ hμ noise P hG hT hgad hslot
+  · intro G nT hG hT
     set δ := cR * β with hδdef
     have hδ0 : 0 ≤ δ := by positivity
     have hδs : δ ≤ 1 / 2800 := by
@@ -640,6 +693,21 @@ theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (h
       calc δ ≤ cR * η := h1
         _ ≤ cR * (1 / M) := mul_le_mul_of_nonneg_left h2 hcR
         _ ≤ 1 / 2800 := h3
+    have hD : 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 1 := by
+      have h0 : 0 ≤ 3 * δ + 4 * δ ^ 3 := by positivity
+      have hsq : δ ^ 2 ≤ 1 / 4 := by
+        have := pow_le_pow_left₀ hδ0 hδs 2
+        norm_num at this ⊢
+        linarith
+      have hD4 : 3 * δ + 4 * δ ^ 3 ≤ 4 * δ := by
+        have e : δ ^ 3 = δ * δ ^ 2 := by ring
+        rw [e]
+        linarith [mul_le_mul_of_nonneg_left hsq hδ0]
+      have : (3 * δ + 4 * δ ^ 3) ^ 2 ≤ (4 / 2800) ^ 2 := by
+        apply pow_le_pow_left₀ h0
+        linarith
+      calc 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 32 * 14865 * (4 / 2800) ^ 2 := by gcongr
+        _ ≤ 1 := by norm_num
     have hD4 : 3 * δ + 4 * δ ^ 3 ≤ 4 * δ := by
       have hsq : δ ^ 2 ≤ 1 / 4 := by
         have := pow_le_pow_left₀ hδ0 hδs 2
@@ -648,31 +716,22 @@ theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (h
       have e : δ ^ 3 = δ * δ ^ 2 := by ring
       rw [e]
       linarith [mul_le_mul_of_nonneg_left hsq hδ0]
-    have hD : 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 1 := by
-      have h0 : 0 ≤ 3 * δ + 4 * δ ^ 3 := by positivity
-      have : (3 * δ + 4 * δ ^ 3) ^ 2 ≤ (4 / 2800) ^ 2 := by
-        apply pow_le_pow_left₀ h0
-        linarith
-      calc 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 32 * 14865 * (4 / 2800) ^ 2 := by gcongr
-        _ ≤ 1 := by norm_num
-    have h : ∑ ω with P.wrong ω, μ ω ≤ P.G * β +
-        P.nT * (ε₀ * q ^ ((3 ^ r - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3)) :=
-      surface_computation_bound hp.le hμ noise P hε₀.le hδ0 hD hgad hslot
+    have hfb : factoryBound 15 3 3 ε₀ δ r ≤
+        ε₀ * q ^ ((3 ^ r - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3) := factoryBound_le hε₀.le hδ0 hD r
     have hqJ : q ^ ((3 ^ r - 1) / 2) ≤ q ^ j :=
       pow_le_pow_of_le_one hq0.le hq.le (by omega)
-    have hslotb : ε₀ * q ^ ((3 ^ r - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3) ≤
-        ε / (2 * N) + 8 * δ := by
+    have hslotb : factoryBound 15 3 3 ε₀ δ r ≤ ε / (2 * N) + 8 * δ := by
       have h1 : ε₀ * q ^ ((3 ^ r - 1) / 2) ≤ ε₀ * x :=
         mul_le_mul_of_nonneg_left (hqJ.trans hqj) hε₀.le
       have h2 : ε₀ * x = ε / (2 * N) := by rw [hxdef]; field_simp
       linarith
     have hu0 : 0 ≤ ε / (2 * N) + 8 * δ := by positivity
-    have hGβ : (P.G : ℝ) * β ≤ cG * N * β := mul_le_mul_of_nonneg_right hG hβ0
-    have hTu : (P.nT : ℝ) * (ε₀ * q ^ ((3 ^ r - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3)) ≤
-        N * (ε / (2 * N) + 8 * δ) := by
-      have hT' : (P.nT : ℝ) ≤ N := by exact_mod_cast hT
-      calc (P.nT : ℝ) * (ε₀ * q ^ ((3 ^ r - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3))
-          ≤ P.nT * (ε / (2 * N) + 8 * δ) := mul_le_mul_of_nonneg_left hslotb (by positivity)
+    have hGβ : (G : ℝ) * β ≤ cG * N * β := mul_le_mul_of_nonneg_right hG hβ0
+    have hTu : (nT : ℝ) * factoryBound 15 3 3 ε₀ δ r ≤ N * (ε / (2 * N) + 8 * δ) := by
+      have hT' : (nT : ℝ) ≤ N := by exact_mod_cast hT
+      have hfb0 : 0 ≤ factoryBound 15 3 3 ε₀ δ r := factoryBound_nonneg hε₀.le hδ0 r
+      calc (nT : ℝ) * factoryBound 15 3 3 ε₀ δ r
+          ≤ nT * (ε / (2 * N) + 8 * δ) := mul_le_mul_of_nonneg_left hslotb (by positivity)
         _ ≤ N * (ε / (2 * N) + 8 * δ) := mul_le_mul_of_nonneg_right hT' hu0
     have hfin : cG * N * β + N * (ε / (2 * N) + 8 * δ) ≤ ε := by
       have e1 : (N : ℝ) * (ε / (2 * N)) = ε / 2 := by field_simp
@@ -693,6 +752,36 @@ theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (h
         _ ≤ (cG + 8 * cR) * N * η + ε / 2 := by rw [e1]; linarith
         _ ≤ ε := by linarith
     linarith
+
+open scoped Classical in
+/-- **Threshold theorem for surface-code computations (§17.3.5).** Let the gadgets have counting
+degree `≤ Δ` and at most `c d³` locations at distance `d`, the physical rate satisfy
+`2 e Δ √p < 1`, and the injected magic states have weight `ε₀` with `4 A ε₀² < 1`
+(`A = 14865`). Then there are constants `a, b` such that for every `N ≥ 1` and `0 < ε ≤ 1` there
+are a distance `d ≤ a log (N / ε) + b` and a number of distillation levels `r` with
+`3^r ≤ a log (N / ε) + b` (so `r = O(log log (N / ε))`) such that **every** computation in the
+common local stochastic fault model with at most `cG N` Clifford gadgets, each witnessed with
+weight `uniformBound c Δ p d`, and at most `N` magic states, each from a level-`r` 15-to-1 factory
+whose rounds fail with weight `cR · uniformBound c Δ p d`, gives a wrong answer or aborts with
+probability at most `ε`. -/
+theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc : 0 ≤ c) (hcG : 0 ≤ cG)
+    (hcR : 0 ≤ cR) (hp : 0 < p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) (hε₀ : 0 < ε₀)
+    (hq : 4 * 14865 * ε₀ ^ 2 < 1) :
+    ∃ a b : ℝ, ∀ (N : ℕ) (ε : ℝ), 1 ≤ N → 0 < ε → ε ≤ 1 →
+      ∃ d r : ℕ, 1 ≤ d ∧ (d : ℝ) ≤ a * Real.log (N / ε) + b ∧
+        (3 : ℝ) ^ r ≤ a * Real.log (N / ε) + b ∧
+        ∀ {Loc Ω : Type} [Fintype Loc] [DecidableEq Loc] [Fintype Ω] (path : Ω → Finset Loc)
+          (μ : Ω → ℝ), (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
+          ∀ P : Computation Loc Ω, (P.G : ℝ) ≤ cG * N → P.nT ≤ N →
+          (∀ g, Witnessed path (fun _ => p) (P.region g) (P.fails g) (uniformBound c Δ p d)) →
+          (∀ j, IsFactorySlot path (fun _ => p) QRM15 3 ε₀ (cR * uniformBound c Δ p d) r
+            (P.slotRegion j) (P.slot j)) →
+          ∑ ω with P.wrong ω, μ ω ≤ ε := by
+  obtain ⟨a, b, h⟩ := threshold_choice hΔ hc hcG hcR hp hr hε₀ hq
+  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
+  obtain ⟨d, r, hd, hda, hra, hle⟩ := h N ε hN hε hε1
+  refine ⟨d, r, by omega, hda, hra, fun path μ hμ noise P hG hT hgad hslot => ?_⟩
+  exact (surface_computation_le_factoryBound hp.le hμ noise P hgad hslot).trans (hle _ _ hG hT)
 
 /-! ### The explicit threshold -/
 

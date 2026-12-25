@@ -85,24 +85,9 @@ theorem dual_C_Z (hm : 3 ≤ m) : (code hm).C_Z.dual = puncturedReedMuller 1 m :
 theorem span_cosetState_eq_codeSpace (hm : 3 ≤ m) :
     Submodule.span ℂ ({(code hm).cosetState 0, (code hm).cosetState 1} : Set _) =
       (code hm).toStabCode.codeSpace := by
-  rw [← CSSCode.span_cosetState_eq_codeSpace]
-  congr 1
-  ext ψ
-  simp only [Set.mem_image, SetLike.mem_coe, Set.mem_insert_iff, Set.mem_singleton_iff]
-  constructor
-  · rintro (rfl | rfl)
-    · exact ⟨0, Submodule.zero_mem _, rfl⟩
-    · refine ⟨1, ?_, rfl⟩
-      rw [dual_C_Z]
-      exact (mem_puncturedReedMuller_iff_mem_even_or_one_add).2
-        (Or.inr ⟨0, Submodule.zero_mem _, by simp⟩)
-  · rintro ⟨u, hu, rfl⟩
-    rw [dual_C_Z, mem_puncturedReedMuller_iff_mem_even_or_one_add] at hu
-    rcases hu with hu | ⟨x, hx, rfl⟩
-    · left
-      exact CSSCode.cosetState_eq_of_sub_mem (by rw [sub_zero]; exact hu)
-    · right
-      exact CSSCode.cosetState_eq_of_sub_mem (by rw [add_sub_cancel_left]; exact hx)
+  refine CSSCode.span_cosetState_zero_one fun u => ?_
+  rw [dual_C_Z, mem_puncturedReedMuller_iff_mem_even_or_one_add]
+  rfl
 
 /-- For `m ≥ 4`, `QRM(m)` is the `r = 1` punctured Reed–Muller triorthogonal code. -/
 theorem code_eq_triorthogonal (hm : 4 ≤ m) :
@@ -158,23 +143,8 @@ theorem diagonal_mulVec_cosetState_one :
 theorem diagonal_mem_codeSpace {ψ : (Qubit m → F2) → ℂ} (hψ : ψ ∈ (code hm).toStabCode.codeSpace) :
     Matrix.diagonal (fun y : Qubit m → F2 => ζ ^ hammingNorm y) *ᵥ ψ ∈
       (code hm).toStabCode.codeSpace := by
-  rw [← span_cosetState_eq_codeSpace] at hψ ⊢
-  induction hψ using Submodule.span_induction with
-  | mem φ hφ =>
-    rcases hφ with rfl | rfl
-    · rw [diagonal_mulVec_cosetState_zero hm hζ]
-      exact Submodule.subset_span (Set.mem_insert _ _)
-    · rw [diagonal_mulVec_cosetState_one hm hζ]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert_of_mem _ rfl))
-  | zero =>
-    rw [Matrix.mulVec_zero]
-    exact Submodule.zero_mem _
-  | add φ₁ φ₂ _ _ h₁ h₂ =>
-    rw [Matrix.mulVec_add]
-    exact Submodule.add_mem _ h₁ h₂
-  | smul c φ _ hφ =>
-    rw [Matrix.mulVec_smul]
-    exact Submodule.smul_mem _ c hφ
+  exact CSSCode.mulVec_mem_codeSpace_of_zero_one (span_cosetState_eq_codeSpace hm)
+    (diagonal_mulVec_cosetState_zero hm hζ) (diagonal_mulVec_cosetState_one hm hζ) hψ
 
 end QRMHierarchy
 
@@ -239,24 +209,9 @@ theorem dual_C_Z_R (hr : 1 ≤ r) (hrm : r < m) :
 theorem span_cosetState_eq_codeSpace_R (hr : 1 ≤ r) (hrm : r < m) :
     Submodule.span ℂ ({(codeR hr hrm).cosetState 0, (codeR hr hrm).cosetState 1} : Set _) =
       (codeR hr hrm).toStabCode.codeSpace := by
-  rw [← CSSCode.span_cosetState_eq_codeSpace]
-  congr 1
-  ext ψ
-  simp only [Set.mem_image, SetLike.mem_coe, Set.mem_insert_iff, Set.mem_singleton_iff]
-  constructor
-  · rintro (rfl | rfl)
-    · exact ⟨0, Submodule.zero_mem _, rfl⟩
-    · refine ⟨1, ?_, rfl⟩
-      rw [dual_C_Z_R]
-      exact (mem_puncturedReedMuller_iff_mem_even_or_one_add).2
-        (Or.inr ⟨0, Submodule.zero_mem _, by simp⟩)
-  · rintro ⟨u, hu, rfl⟩
-    rw [dual_C_Z_R, mem_puncturedReedMuller_iff_mem_even_or_one_add] at hu
-    rcases hu with hu | ⟨x, hx, rfl⟩
-    · left
-      exact CSSCode.cosetState_eq_of_sub_mem (by rw [sub_zero]; exact hu)
-    · right
-      exact CSSCode.cosetState_eq_of_sub_mem (by rw [add_sub_cancel_left]; exact hx)
+  refine CSSCode.span_cosetState_zero_one fun u => ?_
+  rw [dual_C_Z_R, mem_puncturedReedMuller_iff_mem_even_or_one_add]
+  rfl
 
 theorem dual_C_X_R (hr : 1 ≤ r) (hrm : r < m) :
     (codeR hr hrm).C_X.dual = puncturedReedMuller (m - r - 1) m := by
@@ -274,8 +229,7 @@ theorem xDistance_R (hr : 1 ≤ r) (hrm : r < m) :
       exact puncture_coMonomial_mem hS.le
     have hnot : (fun x : Qubit m => coMonomial S x.val) ∉ (codeR hr hrm).C_X :=
       puncture_coMonomial_notMem hrm hS.le
-    have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (codeR hr hrm).C_Z.dual ∧
-        u ∉ (codeR hr hrm).C_X} => (hammingNorm u.val : ℕ∞)) ⟨_, hmem, hnot⟩
+    have hle := CSSCode.xDistance_le hmem hnot
     rw [hammingNorm_puncture_coMonomial, hS] at hle
     exact hle
   · rw [dual_C_Z_R] at hx
@@ -294,8 +248,7 @@ theorem zDistance_R (hr : 1 ≤ r) (hrm : r < m) :
       exact puncture_coMonomial_mem hS.le
     have hnot : (fun x : Qubit m => coMonomial S x.val) ∉ (codeR hr hrm).C_Z :=
       puncture_coMonomial_notMem (by omega) hS.le
-    have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (codeR hr hrm).C_X.dual ∧
-        u ∉ (codeR hr hrm).C_Z} => (hammingNorm u.val : ℕ∞)) ⟨_, hmem, hnot⟩
+    have hle := CSSCode.zDistance_le hmem hnot
     rw [hammingNorm_puncture_coMonomial, hS, show m - (m - r - 1) = r + 1 by omega] at hle
     exact hle
   · rw [dual_C_X_R] at hz
@@ -346,22 +299,7 @@ theorem diagonal_mem_codeSpace_R {ψ : (Qubit m → F2) → ℂ}
     (hψ : ψ ∈ (codeR hr hrm).toStabCode.codeSpace) :
     Matrix.diagonal (fun y : Qubit m → F2 => ζ ^ hammingNorm y) *ᵥ ψ ∈
       (codeR hr hrm).toStabCode.codeSpace := by
-  rw [← span_cosetState_eq_codeSpace_R] at hψ ⊢
-  induction hψ using Submodule.span_induction with
-  | mem φ hφ =>
-    rcases hφ with rfl | rfl
-    · rw [diagonal_mulVec_cosetState_zero_R hr hrm hζ]
-      exact Submodule.subset_span (Set.mem_insert _ _)
-    · rw [diagonal_mulVec_cosetState_one_R hr hrm hζ]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert_of_mem _ rfl))
-  | zero =>
-    rw [Matrix.mulVec_zero]
-    exact Submodule.zero_mem _
-  | add φ₁ φ₂ _ _ h₁ h₂ =>
-    rw [Matrix.mulVec_add]
-    exact Submodule.add_mem _ h₁ h₂
-  | smul c φ _ hφ =>
-    rw [Matrix.mulVec_smul]
-    exact Submodule.smul_mem _ c hφ
+  exact CSSCode.mulVec_mem_codeSpace_of_zero_one (span_cosetState_eq_codeSpace_R hr hrm)
+    (diagonal_mulVec_cosetState_zero_R hr hrm hζ) (diagonal_mulVec_cosetState_one_R hr hrm hζ) hψ
 
 end QRMHierarchy

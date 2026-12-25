@@ -22,8 +22,8 @@ a cube shell by shell gives the cube lemma: a cube of side `2 T r` is correctabl
 `2 D r (2 T r)^(D - 1) < d` (`LocalCode.correctsErasure_cube`), since every shell is a union of
 `2 D` slabs of thickness `r` and has fewer than `d` qubits.
 
-The two-dimensional case of these statements, for `Fin L × Fin L`, is in the namespace `BPT`
-of `FTQCLean.Codes.Quantum.SurfaceCodes`.
+The two union lemmas for the grid `Fin L × Fin L` are derived in the namespace `BPT` of
+`FTQCLean.Codes.Quantum.SurfaceCodes`.
 
 Source: S. Bravyi, D. Poulin and B. Terhal, *Tradeoffs for reliable quantum information storage
 in 2D systems*, Phys. Rev. Lett. 104, 050503 (2010), Lemmas 1 and 2; S. Bravyi and R. König,
@@ -71,20 +71,20 @@ private theorem disjoint_or_disjoint {r : ℕ} {g : Pauli ι} {U V : Finset ι}
   exact absurd (hsep p hpU q hqV) (not_le.mpr (hg p hpg q hqg))
 
 omit [DecidableEq ι] in
+/-- The classes of a generating set span the classes of the stabilizer. -/
+theorem hat_eq_span_of_closure {S : StabCode ι} {G : Set (Pauli ι)}
+    (hG : Subgroup.closure G = S.toSubgroup) :
+    S.hat = Submodule.span F2 (GenPauli.toSymp '' G) := by
+  rw [StabCode.hat, ← hG]
+  exact GenPauli.toZModSubmodule_closure 2 G
+
+omit [DecidableEq ι] in
 /-- Membership in `Symp.dual S.hat` can be checked against any generating set `G` of `S`. -/
 theorem mem_dual_hat_of_closure {S : StabCode ι}
     {G : Set (Pauli ι)} (hG : Subgroup.closure G = S.toSubgroup) {v : Symp ι F2}
     (hv : ∀ g ∈ G, Symp.form g.toSymp v = 0) : v ∈ Symp.dual S.hat := by
-  rintro _ ⟨P, hP, rfl⟩
-  have hP' : P ∈ Subgroup.closure G := by rwa [hG]
-  clear hP
-  induction hP' using Subgroup.closure_induction with
-  | mem g hg => exact hv g hg
-  | one => simp
-  | mul P Q _ _ ihP ihQ =>
-    rw [GenPauli.toSymp_mul, map_add, LinearMap.add_apply, ihP, ihQ, add_zero]
-  | inv P _ ihP =>
-    rw [GenPauli.toSymp_inv, map_neg, LinearMap.neg_apply, ihP, neg_zero]
+  rw [hat_eq_span_of_closure hG]
+  exact (Submodule.span_le (p := LinearMap.ker (Symp.form.flip v))).2 (Set.forall_mem_image.2 hv)
 
 omit [DecidableEq ι] in
 theorem correctsErasure_empty {S : StabCode ι} : S.CorrectsErasure ∅ := by
@@ -100,64 +100,54 @@ theorem correctsErasure_of_subset {S : StabCode ι} {U V : Finset ι} (hUV : U �
   rw [StabCode.correctsErasure_iff] at hV ⊢
   exact fun P hP hPU => hV P hP (hPU.trans hUV)
 
+omit [Fintype ι] in
+/-- A vector supported on two disjoint regions is the sum of its two restrictions. -/
+theorem eq_restrict_add_restrict {U V : Finset ι} (hUV : Disjoint U V) {s : Set ι}
+    (hs : s ⊆ ((U ∪ V : Finset ι) : Set ι)) {v : Symp ι F2} (hv : v ∈ Symp.supported s) :
+    v = Symp.restrict (U : Set ι) v + Symp.restrict (V : Set ι) v := by
+  have h0 : ∀ p, p ∉ U → p ∉ V → v (Sum.inl p) = 0 ∧ v (Sum.inr p) = 0 := fun p hU hV =>
+    hv p fun hp => by simpa [hU, hV] using hs hp
+  have h1 : ∀ p ∈ U, p ∉ V := fun _ h => Finset.disjoint_left.1 hUV h
+  apply Symp.ext_xz <;> funext p <;> by_cases hU : p ∈ U <;> by_cases hV : p ∈ V <;>
+    simp_all
+
+/-- **Cutting a logical operator along a gap.** If `v ∈ N(S)` is supported on two `r`-separated
+regions, its restriction to either of them is in `N(S)`: no generator meets both. -/
+theorem restrict_mem_dual_hat {r : ℕ} {S : StabCode ι} (hloc : IsLocal dist r S) {U V : Finset ι}
+    (hsep : IsSeparated dist r U V) {v : Symp ι F2} (hv : v ∈ Symp.dual S.hat)
+    (hUV : v = Symp.restrict (U : Set ι) v + Symp.restrict (V : Set ι) v) :
+    Symp.restrict (U : Set ι) v ∈ Symp.dual S.hat := by
+  obtain ⟨G, hG, hbox⟩ := hloc
+  have hzero : ∀ (g : Pauli ι) (W : Finset ι), Disjoint g.support W →
+      Symp.form g.toSymp (Symp.restrict (W : Set ι) v) = 0 := fun g W h =>
+    Symp.form_eq_zero_of_disjoint (Finset.disjoint_coe.2 h) (Symp.mem_supported_iff.2 subset_rfl)
+      (Symp.restrict_mem_supported _ _)
+  refine mem_dual_hat_of_closure hG fun g hg => ?_
+  have hgS : g ∈ S := by
+    rw [← StabCode.mem_toSubgroup, ← hG]
+    exact Subgroup.subset_closure hg
+  rcases disjoint_or_disjoint (hbox g hg) hsep with h | h
+  · exact hzero g U h
+  · have hgv : Symp.form g.toSymp v = 0 := hv g.toSymp (StabCode.toSymp_mem_hat hgS)
+    rwa [hUV, map_add, hzero g V h, add_zero] at hgv
+
 /-- **Separated union lemma.** The union of two `r`-separated correctable regions of a range-`r`
 local code is correctable. -/
 theorem correctsErasure_union_of_separated (hrefl : ∀ p, dist p p = 0) {r : ℕ}
     {S : StabCode ι} (hloc : IsLocal dist r S) (hr : 1 ≤ r) {U V : Finset ι}
     (hU : S.CorrectsErasure U) (hV : S.CorrectsErasure V) (hsep : IsSeparated dist r U V) :
     S.CorrectsErasure (U ∪ V) := by
-  obtain ⟨G, hG, hbox⟩ := hloc
-  have hdisj : Disjoint U V := hsep.disjoint hrefl hr
   rw [StabCode.correctsErasure_iff_symp]
   intro v ⟨hvD, hvUV⟩
-  let vU : Symp ι F2 := Symp.restrict (U : Set ι) v
-  let vV : Symp ι F2 := Symp.restrict (V : Set ι) v
-  have hv_split : v = vU + vV := by
-    apply Symp.ext_xz <;> funext p
-    · change v (Sum.inl p) = (if p ∈ U then v (Sum.inl p) else 0) +
-        (if p ∈ V then v (Sum.inl p) else 0)
-      by_cases hpU : p ∈ U
-      · have hpV : p ∉ V := Finset.disjoint_left.1 hdisj hpU
-        simp [hpU, hpV]
-      · by_cases hpV : p ∈ V
-        · simp [hpU, hpV]
-        · have hpUV : p ∉ ((U ∪ V : Finset _) : Set _) := by simp [hpU, hpV]
-          simp [hpU, hpV, (hvUV p hpUV).1]
-    · change v (Sum.inr p) = (if p ∈ U then v (Sum.inr p) else 0) +
-        (if p ∈ V then v (Sum.inr p) else 0)
-      by_cases hpU : p ∈ U
-      · have hpV : p ∉ V := Finset.disjoint_left.1 hdisj hpU
-        simp [hpU, hpV]
-      · by_cases hpV : p ∈ V
-        · simp [hpU, hpV]
-        · have hpUV : p ∉ ((U ∪ V : Finset _) : Set _) := by simp [hpU, hpV]
-          simp [hpU, hpV, (hvUV p hpUV).2]
-  have hvU_D : vU ∈ Symp.dual S.hat := by
-    refine mem_dual_hat_of_closure hG fun g hg => ?_
-    have hgS : g ∈ S := by
-      rw [← StabCode.mem_toSubgroup, ← hG]
-      exact Subgroup.subset_closure hg
-    have hgv : Symp.form g.toSymp v = 0 := hvD g.toSymp (StabCode.toSymp_mem_hat hgS)
-    rcases disjoint_or_disjoint (hbox g hg) hsep with hdgU | hdgV
-    · refine Symp.form_eq_zero_of_disjoint (s := (g.support : Set _)) (t := (U : Set _))
-        (Finset.disjoint_coe.2 hdgU) ?_ (Symp.restrict_mem_supported _ _)
-      exact Symp.mem_supported_iff.2 subset_rfl
-    · have hgvV : Symp.form g.toSymp vV = 0 :=
-        Symp.form_eq_zero_of_disjoint (s := (g.support : Set _)) (t := (V : Set _))
-          (Finset.disjoint_coe.2 hdgV) (Symp.mem_supported_iff.2 subset_rfl)
-          (Symp.restrict_mem_supported _ _)
-      rw [hv_split, map_add, hgvV, add_zero] at hgv
-      exact hgv
-  have hvU_S : vU ∈ S.hat :=
-    StabCode.correctsErasure_iff_symp.1 hU ⟨hvU_D, Symp.restrict_mem_supported _ _⟩
-  have hvV_D : vV ∈ Symp.dual S.hat := by
-    have : vV = v - vU := by rw [hv_split]; abel
-    rw [this]
-    exact sub_mem hvD (S.hat_le_dual hvU_S)
-  have hvV_S : vV ∈ S.hat :=
-    StabCode.correctsErasure_iff_symp.1 hV ⟨hvV_D, Symp.restrict_mem_supported _ _⟩
-  rw [hv_split]
-  exact add_mem hvU_S hvV_S
+  have hsplit := eq_restrict_add_restrict (hsep.disjoint hrefl hr) subset_rfl hvUV
+  have hvU : Symp.restrict (U : Set ι) v ∈ S.hat := StabCode.correctsErasure_iff_symp.1 hU
+    ⟨restrict_mem_dual_hat hloc hsep hvD hsplit, Symp.restrict_mem_supported _ _⟩
+  have hvV : Symp.restrict (V : Set ι) v ∈ S.hat := by
+    refine StabCode.correctsErasure_iff_symp.1 hV ⟨?_, Symp.restrict_mem_supported _ _⟩
+    rw [eq_sub_iff_add_eq'.2 hsplit.symm]
+    exact sub_mem hvD (S.hat_le_dual hvU)
+  rw [hsplit]
+  exact add_mem hvU hvV
 
 /-- **Separated union lemma, finite families.** -/
 theorem correctsErasure_biUnion_of_separated (hrefl : ∀ p, dist p p = 0) {α : Type*} {r : ℕ}
@@ -192,7 +182,6 @@ theorem correctsErasure_union_of_collar {r : ℕ} {S : StabCode ι}
     (hM₁ : S.CorrectsErasure M₁) (hM₂ : S.CorrectsErasure M₂)
     (hcollar : IsSeparated dist r M₁ (M₁ ∪ M₂)ᶜ) :
     S.CorrectsErasure (M₁ ∪ M₂) := by
-  obtain ⟨G, hG, hbox⟩ := hloc
   have hclean₂ : Symp.dual S.hat ≤ S.hat ⊔ Symp.supported (M₂ : Set ι)ᶜ := by
     have h1 := Symp.dual_le_dual (StabCode.correctsErasure_iff_symp.1 hM₂)
     rwa [Symp.dual_inf, Symp.dual_dual, Symp.dual_supported] at h1
@@ -205,54 +194,17 @@ theorem correctsErasure_union_of_collar {r : ℕ} {S : StabCode ι}
     have : w' = w - s := by rw [← hsw]; abel
     rw [this]
     exact sub_mem hwD (S.hat_le_dual hs)
-  let w₁ : Symp ι F2 := Symp.restrict (M₁ : Set ι) w'
-  let wOut : Symp ι F2 := Symp.restrict (((M₁ ∪ M₂)ᶜ : Finset ι) : Set ι) w'
-  have hw'_split : w' = w₁ + wOut := by
-    apply Symp.ext_xz <;> funext p
-    · change w' (Sum.inl p) = (if p ∈ M₁ then w' (Sum.inl p) else 0) +
-        (if p ∈ (M₁ ∪ M₂)ᶜ then w' (Sum.inl p) else 0)
-      by_cases hp₂ : p ∈ M₂
-      · have h0 := (hw'M₂ p (Set.notMem_compl_iff.2 hp₂)).1
-        simp [h0, hp₂]
-      · by_cases hp₁ : p ∈ M₁
-        · simp [hp₁]
-        · simp [hp₁, hp₂]
-    · change w' (Sum.inr p) = (if p ∈ M₁ then w' (Sum.inr p) else 0) +
-        (if p ∈ (M₁ ∪ M₂)ᶜ then w' (Sum.inr p) else 0)
-      by_cases hp₂ : p ∈ M₂
-      · have h0 := (hw'M₂ p (Set.notMem_compl_iff.2 hp₂)).2
-        simp [h0, hp₂]
-      · by_cases hp₁ : p ∈ M₁
-        · simp [hp₁]
-        · simp [hp₁, hp₂]
-  have hw₁_D : w₁ ∈ Symp.dual S.hat := by
-    refine mem_dual_hat_of_closure hG fun g hg => ?_
-    have hgS : g ∈ S := by
-      rw [← StabCode.mem_toSubgroup, ← hG]
-      exact Subgroup.subset_closure hg
-    have hgw' : Symp.form g.toSymp w' = 0 := hw'D g.toSymp (StabCode.toSymp_mem_hat hgS)
-    rcases disjoint_or_disjoint (hbox g hg) hcollar with hdg₁ | hdgOut
-    · exact Symp.form_eq_zero_of_disjoint (s := (g.support : Set _)) (t := (M₁ : Set _))
-        (Finset.disjoint_coe.2 hdg₁) (Symp.mem_supported_iff.2 subset_rfl)
-        (Symp.restrict_mem_supported _ _)
-    · have hgwOut : Symp.form g.toSymp wOut = 0 :=
-        Symp.form_eq_zero_of_disjoint (s := (g.support : Set _))
-          (t := (((M₁ ∪ M₂)ᶜ : Finset _) : Set _))
-          (Finset.disjoint_coe.2 hdgOut) (Symp.mem_supported_iff.2 subset_rfl)
-          (Symp.restrict_mem_supported _ _)
-      rw [hw'_split, map_add, hgwOut, add_zero] at hgw'
-      exact hgw'
-  have hw₁_S : w₁ ∈ S.hat :=
-    StabCode.correctsErasure_iff_symp.1 hM₁ ⟨hw₁_D, Symp.restrict_mem_supported _ _⟩
-  have hform_s : Symp.form s v = 0 := hvD s hs
-  have hform_w₁ : Symp.form w₁ v = 0 := hvD w₁ hw₁_S
-  have hform_wOut : Symp.form wOut v = 0 :=
-    Symp.form_eq_zero_of_disjoint (s := (((M₁ ∪ M₂)ᶜ : Finset _) : Set _))
-      (t := ((M₁ ∪ M₂ : Finset _) : Set _))
-      (Finset.disjoint_coe.2 disjoint_compl_left)
+  -- off the collar, `w'` splits into a part on `M₁` and a part outside `M₁ ∪ M₂`
+  have hsplit := eq_restrict_add_restrict (U := M₁) (V := (M₁ ∪ M₂)ᶜ)
+    (disjoint_compl_right.mono_left Finset.subset_union_left) (fun p hp => by
+      by_cases h : p ∈ M₁ <;> simp_all) hw'M₂
+  have hw₁ : Symp.restrict (M₁ : Set ι) w' ∈ S.hat := StabCode.correctsErasure_iff_symp.1 hM₁
+    ⟨restrict_mem_dual_hat hloc hcollar hw'D hsplit, Symp.restrict_mem_supported _ _⟩
+  have hout : Symp.form (Symp.restrict (((M₁ ∪ M₂)ᶜ : Finset ι) : Set ι) w') v = 0 :=
+    Symp.form_eq_zero_of_disjoint (Finset.disjoint_coe.2 disjoint_compl_left)
       (Symp.restrict_mem_supported _ _) hvM
-  rw [← hsw, map_add, LinearMap.add_apply, hform_s, zero_add, hw'_split, map_add,
-    LinearMap.add_apply, hform_w₁, hform_wOut, add_zero]
+  rw [← hsw, map_add, LinearMap.add_apply, hvD s hs, zero_add, hsplit, map_add,
+    LinearMap.add_apply, hvD _ hw₁, hout, add_zero]
 
 end Metric
 

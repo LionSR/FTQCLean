@@ -13,8 +13,8 @@ import Mathlib.Data.Matrix.ColumnRowPartitioned
 The extraction circuits of `FTQCLean.FT.ConstantOverheadCircuit` and
 `FTQCLean.FT.ConstantOverheadCSS` place the two-qubit gate between check `j` and qubit `q` at the
 time step `τ j q` of a clock of `S` steps. Their noise bounds hold for an arbitrary schedule `τ`,
-and the depth `S` enters only through the constants. For the noiseless circuit to measure the
-checks, the schedule must be **proper**: the gates of one check are at distinct steps (one ancilla
+and the depth `S` enters only through the constants. For the gates of a step to run in parallel,
+the schedule must be **proper**: the gates of one check are at distinct steps (one ancilla
 takes part in one gate per step), and the gates on one qubit are at distinct steps (one data
 qubit takes part in one gate per step).
 
@@ -28,6 +28,15 @@ data qubit must be at distinct steps. So the schedule is a proper schedule of th
 matrix, and the depth is bounded by the row weights and by the sums of the column weights of the
 two types (`ExtractionSchedule.exists_isProper_css`).
 
+On a common clock a proper schedule is **not enough** for the noiseless circuit to measure the
+checks (`ExtractionSchedule.exists_isProperCSS_not_isMeasuringCSS`). An `X`-type and a `Z`-type
+check with common qubits must also be interleaved consistently: the number of common qubits on
+which the `X`-type check comes first must be even, or else the two ancillas end up entangled and
+both outcomes are random (`ExtractionSchedule.IsMeasuringCSS`). This holds when all gates of the
+`X`-type checks precede those of the `Z`-type checks, which costs the sum of the two depths
+(`ExtractionSchedule.exists_isMeasuringCSS`). `FTQCLean.FT.ConstantOverheadExtractionCircuit`
+proves that a circuit with such a schedule measures the checks.
+
 ## Main results
 
 * `ExtractionSchedule.IsProper`, `ExtractionSchedule.exists_isProper`.
@@ -35,6 +44,10 @@ two types (`ExtractionSchedule.exists_isProper_css`).
 * `ConstantOverheadCSS.CSSLDPCFamily.exists_isProperCSS`: every block of a CSS LDPC family
   (checks of weight at most `r`, qubits in at most `c` checks of each type) has a proper
   common-clock schedule of any depth `S ≥ max r (2 c)`, `S > 0`.
+* `ExtractionSchedule.IsMeasuringCSS`, `ExtractionSchedule.exists_isMeasuringCSS`,
+  `ConstantOverheadCSS.CSSLDPCFamily.exists_isMeasuringCSS`: the schedules for which the noiseless
+  circuit measures the checks; every block of a CSS LDPC family has one of depth `2 S` for any
+  `S ≥ max r c`, `S > 0`.
 -/
 
 open Finset Matrix
@@ -145,6 +158,55 @@ theorem exists_isProper_css (HX : Matrix CX Q F2) (HZ : Matrix CZ Q F2) {S : ℕ
   · exact Sum.inr_injective (h2 q (.inr j) (.inr j') hj hj' h)
   · exact Sum.inl_ne_inr (h2 q (.inl jx) (.inr jz) hx hz h)
 
+/-- **A common-clock schedule for which the noiseless circuit measures the checks**: it is proper,
+and every `X`-type check comes before every `Z`-type check on an even number of their common
+qubits. -/
+structure IsMeasuringCSS (HX : Matrix CX Q F2) (HZ : Matrix CZ Q F2) {S : ℕ}
+    (τX : CX → Q → Fin S) (τZ : CZ → Q → Fin S) : Prop where
+  proper : IsProperCSS HX HZ τX τZ
+  even_before : ∀ i j, Even #{q | HX i q ≠ 0 ∧ HZ j q ≠ 0 ∧ τX i q < τZ j q}
+
+/-- **A proper common-clock schedule need not measure the checks**: for the checks `X X` and `Z Z`
+on two qubits, let the `X`-type check come first on one qubit and second on the other. -/
+theorem exists_isProperCSS_not_isMeasuringCSS :
+    ∃ (HX HZ : Matrix (Fin 1) (Fin 2) F2) (τX τZ : Fin 1 → Fin 2 → Fin 2),
+      HX * HZᵀ = 0 ∧ IsProperCSS HX HZ τX τZ ∧ ¬ IsMeasuringCSS HX HZ τX τZ := by
+  have h1 : ∀ (j : Fin 1) (q q' : Fin 2), (![![0, 1]] : Fin 1 → Fin 2 → Fin 2) j q =
+      (![![0, 1]] : Fin 1 → Fin 2 → Fin 2) j q' → q = q' := by decide
+  have h2 : ∀ (j : Fin 1) (q q' : Fin 2), (![![1, 0]] : Fin 1 → Fin 2 → Fin 2) j q =
+      (![![1, 0]] : Fin 1 → Fin 2 → Fin 2) j q' → q = q' := by decide
+  refine ⟨!![1, 1], !![1, 1], ![![0, 1]], ![![1, 0]], by decide,
+    ⟨⟨fun j q q' _ _ => h1 j q q', fun _ _ _ _ _ _ => Subsingleton.elim _ _⟩,
+      ⟨fun j q q' _ _ => h2 j q q', fun _ _ _ _ _ _ => Subsingleton.elim _ _⟩,
+      by decide⟩, fun h => ?_⟩
+  exact absurd (h.even_before 0 0) (by decide)
+
+omit [DecidableEq Q] [DecidableEq CX] [DecidableEq CZ] in
+/-- **Measuring schedules exist.** If the checks commute, every check has weight at most `S` and
+every qubit is in at most `S` checks of each type, with `S > 0`, then running first the `X`-type
+and then the `Z`-type checks gives a measuring schedule of any depth `S' ≥ 2 S`. -/
+theorem exists_isMeasuringCSS (HX : Matrix CX Q F2) (HZ : Matrix CZ Q F2) (hXZ : HX * HZᵀ = 0)
+    {S S' : ℕ} (hS : 0 < S) (hS' : 2 * S ≤ S')
+    (hrowX : ∀ j, hammingNorm (HX.row j) ≤ S) (hrowZ : ∀ j, hammingNorm (HZ.row j) ≤ S)
+    (hcolX : ∀ q, hammingNorm (HX.col q) ≤ S) (hcolZ : ∀ q, hammingNorm (HZ.col q) ≤ S) :
+    ∃ (τX : CX → Q → Fin S') (τZ : CZ → Q → Fin S'), IsMeasuringCSS HX HZ τX τZ := by
+  classical
+  obtain ⟨σX, hX1, hX2⟩ := exists_isProper HX hS hrowX hcolX
+  obtain ⟨σZ, hZ1, hZ2⟩ := exists_isProper HZ hS hrowZ hcolZ
+  have hlt : ∀ i j q q', (σX i q).val < S + (σZ j q').val := fun i j q q' => by omega
+  refine ⟨fun i q => ⟨(σX i q).val, by omega⟩, fun j q => ⟨S + (σZ j q).val, by omega⟩,
+    ⟨⟨fun i q q' h h' he => hX1 i q q' h h' (Fin.ext (Fin.mk.inj he)),
+      fun q i i' h h' he => hX2 q i i' h h' (Fin.ext (Fin.mk.inj he))⟩,
+     ⟨fun j q q' h h' he => hZ1 j q q' h h' (Fin.ext (Nat.add_left_cancel (Fin.mk.inj he))),
+      fun q j j' h h' he => hZ2 q j j' h h' (Fin.ext (Nat.add_left_cancel (Fin.mk.inj he)))⟩,
+     fun q i j _ _ he => (hlt i j q q).ne (Fin.mk.inj he)⟩, fun i j => ?_⟩
+  have h0 : ∑ q, HX i q * HZ j q = 0 := congrFun (congrFun hXZ i) j
+  have h2 : ∀ a b : F2, a * b = if a ≠ 0 ∧ b ≠ 0 then 1 else 0 := by decide
+  simp only [h2] at h0
+  rw [sum_boole] at h0
+  simp only [Fin.mk_lt_mk, hlt, and_true]
+  exact (ZMod.natCast_eq_zero_iff_even).1 h0
+
 end ExtractionSchedule
 
 namespace ConstantOverheadCSS.CSSLDPCFamily
@@ -160,5 +222,16 @@ theorem exists_isProperCSS (F : CSSLDPCFamily) (m : ℕ) {S : ℕ} (hS : 0 < S) 
   exists_isProper_css (F.Pp m).H (F.Pb m).H hS (fun j => (F.hrowp m j).trans hr)
     (fun j => (F.hrowb m j).trans hr)
     (fun q => (Nat.add_le_add (F.hcolp m q) (F.hcolb m q)).trans (by omega))
+
+/-- **Measuring schedules for every block of a CSS LDPC family.** If the checks of the two types
+commute, there is one of any depth `S' ≥ 2 S` with `S ≥ max r c`, `S > 0`. -/
+theorem exists_isMeasuringCSS (F : CSSLDPCFamily) (m : ℕ)
+    (hXZ : (F.Pp m).H * (F.Pb m).Hᵀ = 0) {S S' : ℕ} (hS : 0 < S) (hr : F.r ≤ S) (hc : F.c ≤ S)
+    (hS' : 2 * S ≤ S') :
+    ∃ (τp : F.Cp m → F.Q m → Fin S') (τb : F.Cb m → F.Q m → Fin S'),
+      IsMeasuringCSS (F.Pp m).H (F.Pb m).H τp τb :=
+  ExtractionSchedule.exists_isMeasuringCSS _ _ hXZ hS hS' (fun j => (F.hrowp m j).trans hr)
+    (fun j => (F.hrowb m j).trans hr) (fun q => (F.hcolp m q).trans hc)
+    fun q => (F.hcolb m q).trans hc
 
 end ConstantOverheadCSS.CSSLDPCFamily
