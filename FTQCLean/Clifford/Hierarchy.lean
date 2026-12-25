@@ -515,35 +515,19 @@ theorem mem_hierarchy_three_iff_generators {U : Matrix.unitaryGroup (ι → F2) 
   · intro h
     exact ⟨fun i => h (Pauli.X i), fun i => h (Pauli.Z i)⟩
   · rintro ⟨hX, hZ⟩ P
-    have hP : P ∈ Subgroup.closure
-        ({Pauli.scalar 1} ∪ Set.range Pauli.X ∪ Set.range Pauli.Z : Set (Pauli ι)) := by
-      rw [Pauli.closure_generators]
-      trivial
-    induction hP using Subgroup.closure_induction with
-    | mem Q hQ =>
-      rcases hQ with (rfl | ⟨i, rfl⟩) | ⟨i, rfl⟩
+    have hle : Subgroup.closure
+        ({Pauli.scalar 1} ∪ Set.range Pauli.X ∪ Set.range Pauli.Z : Set (Pauli ι)) ≤
+          (Clifford ι).comap ((MulAut.conj U).toMonoidHom.comp Pauli.toUnitary) := by
+      refine (Subgroup.closure_le _).2 ?_
+      rintro _ ((rfl | ⟨i, rfl⟩) | ⟨i, rfl⟩)
       · have hS : Pauli.toUnitary (Pauli.scalar 1 : Pauli ι) ∈ hierarchy ι 0 :=
           ⟨Complex.I ^ (1 : ZMod 4).val, by rw [Pauli.coe_toUnitary, toMatrix_scalar]⟩
-        rw [← commute_of_mem_hierarchy_zero hS U, mul_inv_cancel_right]
-        exact (ofPauli (Pauli.scalar 1)).property
+        have h : U * Pauli.toUnitary (Pauli.scalar 1) * U⁻¹ = Pauli.toUnitary (Pauli.scalar 1) := by
+          rw [← commute_of_mem_hierarchy_zero hS U, mul_inv_cancel_right]
+        exact (congrArg (· ∈ Clifford ι) h).mpr (ofPauli (Pauli.scalar 1)).property
       · exact hX i
       · exact hZ i
-    | one =>
-      rw [map_one, mul_one, mul_inv_cancel]
-      exact one_mem _
-    | mul Q R _ _ ihQ ihR =>
-      have hmul : U * Pauli.toUnitary (Q * R) * U⁻¹ =
-          (U * Pauli.toUnitary Q * U⁻¹) * (U * Pauli.toUnitary R * U⁻¹) := by
-        rw [map_mul]
-        group
-      rw [hmul]
-      exact mul_mem ihQ ihR
-    | inv Q _ ihQ =>
-      have hinv : U * Pauli.toUnitary Q⁻¹ * U⁻¹ = (U * Pauli.toUnitary Q * U⁻¹)⁻¹ := by
-        rw [map_inv]
-        group
-      rw [hinv]
-      exact inv_mem ihQ
+    exact hle (Pauli.closure_generators (ι := ι) ▸ Subgroup.mem_top P)
 
 /-! ### Standard Clifford gates in `C_2 \ C_1` -/
 
