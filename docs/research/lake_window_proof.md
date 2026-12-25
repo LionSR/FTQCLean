@@ -1302,6 +1302,9 @@ exponent unchanged (any value < 1.1165, e.g. 21/20).
 - The hierarchy's debris bound: ≤ 4R/μ + 2^{k+2} death points in the cone.
 - Hence ErosionHC holds with λ = (v+1)/v + 8D_max·v/μ, stated with the debris hypothesis that the
   multi-scale layer supplies.
+- Switches do not restart the c budget (Step 3 holds across switches). Switches at level ≤ k−2
+  debris need c ≥ (1 − 1/Q)τv, so they are ≤ τv/Q per chain, and level-(k−1) debris gives
+  ≤ O(2^k) (§26). Hence lateness ≤ κW/(v−1) + (τ+1)(v+1)/v + 2D(τv/Q + O(2^k)).
 
 **Open (status: open):** **the sustained lag is ≤ an absolute D_max** (§18), or alternatively
 O(1) switches per chain. Without one of these the switch term is ≈ τW/μ, a product, and fails
@@ -1501,3 +1504,45 @@ open, and so does the alternative, O(1) switches per chain.
 - no late X-events in exhaustive searches on 22 and 24 edges (v = 3, 4, 6) and 26 edges (v = 3).
 
 **This line is paused here.**
+
+## 26. Reconciliation with cubic-barrier's switch accounting (coordinator's request)
+
+**cubic-barrier's form.** Lateness is a max over chains, and a switch "at worst restarts a W1
+period", so lateness ≤ κW/(v−1) + (τ+1)(v+1)/v·(1 + s_max), which needs s_max = O(1).
+
+**Correction: switches do not restart the c budget.** Step 3 holds along the whole chain, so c
+strictly decreases across switches too: c_R(u₀) < c_L(u₁) < c_R(u₂) < …. A switch can only slow
+the decrease, with drop ≥ 1 instead of ≥ 2Av²/(v+1); it cannot raise c. So the single budget
+c ≤ (τ+1)v covers all segments, and
+
+  lateness ≤ κW/(v−1) + (τ+1)(v+1)/v + 2D·s,
+
+with s the number of switches of the chain and D the lag (A ≈ D after LS's geometric phase).
+This is §23's form. The "restart" form is weaker, because it multiplies (τ+1) by s.
+
+**Can a ray launched after τ_{k−1} switch at lower-level death points? Yes.** By definition an
+old reading is a hit before τ, and every switch passes a pre-τ death point (S1). So the split
+"late switches = O(1)" does not exclude anything; all switches are pre-τ by construction.
+
+**What the time-depth ordering gives.**
+- Along a chain the hit time τ − c/v increases monotonically, since c decreases. So switches
+  occur at death points in increasing order of death time.
+- A death point of a level-j island (j ≤ k−2) lies at a time ≤ τ_j ≤ τ_{k−2} ≈ τ/Q. A switch
+  there needs c ≥ (τ − τ_j)v ≥ (1 − 1/Q)τv. That is the top c-window, of size ≈ τv/Q, so
+  **s_low ≤ τv/Q**.
+- Level-(k−1) islands are ≥ μQ^{k−1} apart, so the cone (R ≈ W + (τ+1)v) meets
+  ≤ R/(μQ^{k−1}) + 1 = O(1 + (2Q + vC′)/μ) = O(1) of them. Each has ≤ 2^k anyons, so
+  **s_{k−1} ≤ O(2^k)**.
+- Total: lateness ≤ κW/(v−1) + (τ+1)(v+1)/v + 2D·(τv/Q + O(2^k)).
+
+**Does it close?**
+- With D = O(1): the extra term is 2D·τv/Q + O(2^k), i.e. λ gains 2Dv/Q, which is small. Linear.
+  **Closes.**
+- With D up to D₀ = O(W/(v−1)): the term 2D·τv/Q ≈ 2τW/Q·v/(v−1). With τ ≈ C′Q^{k−1} and
+  W ≈ 2Q^k this is ≈ 4C′Q^{2k−2}, against a budget of order Q^k. **Fails** for large k.
+- So the second form ("late switches O(1)") does not hold in a useful sense. The early, deep
+  switches are limited to ≈ τv/Q, but each can cost 2D.
+
+**Outcome.** The gate is unchanged: **bounded sustained lag** (then everything closes, with
+λ = (v+1)/v + 2D_max·v/Q + 8D_max·v/μ), or **O(1) switches per chain**. §21 and §25 stand, with
+this sharpened switch count added as proved.
