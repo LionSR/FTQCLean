@@ -128,9 +128,11 @@ qubits, and its third qubit is new or in exactly one earlier block) covering the
 Hadamard-free `T`-count is exactly `2n + 1` (known: arXiv:2610.01024v3, Proposition 39, covers
 this case; the proof here tracks two "port" terms per free qubit, so no global collision
 argument is needed). `Circuit.degreeTwo_tCount_ge`: with qubit degree at most two, no triangle
-is fully crossed, so a cycle forces `≥ 2n + 3`. Together: for linear patterns with qubit degree
-at most two, the floor is attained iff the pattern is a forest, modulo the standard (not
-formalized) fact that such a forest admits a leaf order.
+is fully crossed, so a cycle forces `≥ 2n + 3`. `exists_leafOrder` (a forest has a leaf block,
+by a degree count on blocks and shared qubits) closes the loop: `Circuit.degreeTwo_floor_iff`
+states that for linear covering patterns with qubit degree at most two, a Hadamard-free circuit
+with `2n + 1` `T` gates exists if and only if the incidence graph is a forest. This settles
+Conjecture 40 for such patterns (new).
 
 **Splicing as a sum of flats** (computer, not formal). Lifting each block's seven-term
 polynomial by a form `y_B` and correcting by `−[y_B]` represents `∑ 4·B` exactly for every
