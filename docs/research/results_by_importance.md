@@ -1368,8 +1368,15 @@ and none of this has been refereed.
   certificate).
   **New, on paper for every `t`, refereed** (`referee_rains_thm15.md`: correct, no gap)**:** the
   odd-distance part of Rains's Thm 15 for every qubit code, impure and nonadditive included (no
-  `((n, K ≥ 2, 2t+1))` code with `n ≤ 6t − 2`; the even-distance part, `d = 2m+2` excluded for
-  `n ≤ 6m+3`, and the "Moreover" part are not covered; the Hamming bound needs only the odd part). An explicit dual certificate of the general-code shadow LP at
+  `((n, K ≥ 2, 2t+1))` code with `n ≤ 6t − 2`; the Hamming bound needs only the odd part).
+  **The even-distance part too, on paper for every `t`, not yet refereed**
+  (`rains_thm15_proof.md` §9, matching-growth session): no `((n, K ≥ 2, 2t+2))` code with
+  `n ≤ 6t+3`, by a closed-form certificate at `n = 6t+3` simpler than the odd one (product
+  `Dm(i) = ∏_{k=t+1}^{3t+1}(i − 2k)`, `Dp(i) = Dm(i−1)`, weights `2^{2t}(3t+1−m)!/(t−m)!`, no
+  free constants; at `n = 6t+3` every power of `4+3s` cancels and the residue integrands coincide
+  exactly); checks exact for `t ≤ 40`. So the whole length bound of Rains's Thm 15 holds for
+  impure codes. Not covered: the "Moreover" part (`K ≥ 3` excluded at `6t−1` numerically for
+  `t ≤ 4`). An explicit dual certificate of the general-code shadow LP at
   `n = 6t − 2` in closed form (product polynomials `g_B ± h` with constants `−5t/2`,
   `−(15t−8)/2`; weights by Krawtchouk inversion, `w_{2k} = w_0 C(t−1,k)/C(3t−1,k)` and
   hypergeometric companions), proved valid for every `t` by a residue computation (substitution
@@ -1395,6 +1402,11 @@ and none of this has been refereed.
   steps (the claim "for any `H_S`" is false), and the corollary holds only for parameters
   continuous and small at `p = 0` (the operator norm on the support is continuous here, `3π/4`).
   Low priority.
+  The positive side (`gaussian_dominated_bath.md`, paper, no novelty claimed): domination of all
+  correlators by a Gaussian hafnian does not suffice for Ng–Preskill's proof, which also uses an
+  exact Gaussian resummation (their eq. (48)); proved only the threshold for mixtures of Gaussian
+  baths with a uniform NP parameter (elementary convexity; the sup is needed, as the malicious
+  bath shows). Open: a cumulant condition with the Gaussian part resummed.
 * Not new: the degraded fault distance of magic-state cultivation with real `T` gates
   (Gidney–Shutty–Jones, arXiv:2409.17595). Already published by Chan–Strikis–Sun–Cai,
   arXiv:2609.17706 (Sept. 2026): fault distance 2 (3) for `d = 3` (5) against the `S` proxy's
