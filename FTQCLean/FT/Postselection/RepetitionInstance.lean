@@ -32,8 +32,8 @@ The round is `α (S ⊗ 1 + B)`. Here `α` is the no-syndrome amplitude of the g
 
 `repetition_memory_bound`. Start in `|0…0⟩` and run `M` rounds, keeping only the accepted
 branch. The result is the unnormalized amplitude vector `v = phys Ps M zstate`. Then
-`Σ_w (Σ_{s : jw s = w} |v (rep s + 1…1)|²)^{1/2} ≤ 4 D (|v 0…0|² + |v 1…1|²)^{1/2}`, where `D` is the
-expression `bnd N q M` from `memoryless_bound`, and `D ≤ 1/4` is assumed.
+`Σ_w (Σ_{s : jw s = w} |v (rep s + 1…1)|²)^{1/2} ≤ 4 D (|v 0…0|² + |v 1…1|²)^{1/2}`,
+where `D` is the expression `bnd N q M` from `memoryless_bound`, and `D ≤ 1/4` is assumed.
 
 The left side is the left side of `memoryless_bound`, `l1 (qv 0 (sect v))`. The right side
 is `‖sect v 0‖`. The left side measures logical errors: in each syndrome sector it is the
@@ -262,8 +262,8 @@ notation of the library this is `l1 (qv 0 (sect v)) ≤ 4 D ‖sect v 0‖`.
 
 This is `memoryless_bound` applied with `η = ρ = 8 (2N + 1) q`, `ν = 1`, `d = N + 1` and
 `E w w' = max (d - w - w') (max |w - w'| 1)`. It is an instance of the theorem of §1 of
-`docs/research/memoryless_postselection.md` (instantiated as in §5), not a new bound. `Z`-type coherent faults are
-excluded: the repetition code does not detect them. -/
+`docs/research/memoryless_postselection.md` (instantiated as in §5), not a new bound.
+`Z`-type coherent faults are excluded: the repetition code does not detect them. -/
 theorem repetition_memory_bound (Ps : ℕ → Params N) {q : ℝ} (hP : ∀ r, (Ps r).Bounded q)
     (hx : 2 * (2 * N + 1) * q ≤ 1 / 128) (M : ℕ) (hD : bnd N q M ≤ 1 / 4) :
     l1 (qv 0 (sect (phys Ps M zstate))) ≤ 4 * bnd N q M * ‖sect (phys Ps M zstate) 0‖ := by
