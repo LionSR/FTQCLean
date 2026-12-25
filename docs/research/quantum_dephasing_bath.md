@@ -423,9 +423,8 @@ E w_{k+1}(b) ≤ P(HC_{k+1}(b)) + E[1[Over]] + C₁ E[X(b)]
              ≤ p_{k+1} + C₂ Σ_{non-adj c,c'} E w_c · E w_{c'}  ≤ p_{k+1} + C₂ n² a_k².
 ```
 - Starting value: `a_0 ≤ p_0 + (1+q)^{n₀} − 1`.
-- Gaussian tails: `p_k ≤ (3 r_k)^3 · 2^{-42·20(k−1)} exp(−A ρ^{k−1})`, `ρ = β^{20} ≤ (3/2)^{20}`.
-  Hmm: `ρ` must be `≤ 2` for the doubling step; take `β = min(128^κ, 2^{1/20})`, i.e.
-  `κ = min(δ, 1/140)`.
+- Gaussian tails: `p_k ≤ (3 r_k)^3 · 2^{-42·20(k−1)} exp(−A ρ^{k−1})` with `ρ = β^{20}`. The
+  doubling step needs `ρ ≤ 2`, so take `β = min(128^κ, 2^{1/20})`, i.e. `κ = min(δ, 1/140)`.
 - Then `a_k ≤ exp(−c ρ^k)`, as in `prob_badAt_le`.
 
 **Final bound.**
