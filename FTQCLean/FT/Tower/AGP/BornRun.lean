@@ -16,7 +16,7 @@ operators are those of the program on `ρ` (`AGP.akprod_freeze`).
 
 namespace AGP
 
-open CSSTower
+open Matrix CSSTower
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
 
@@ -150,6 +150,39 @@ the program on the record `ρ`. -/
 theorem akprod_freeze (ρ ρ' m : L → Bool) (P : List (AStep Q L)) :
     akprod β F ctlM ρ' m (freeze ρ P) = akprod β F ctlM ρ m P := by
   rw [akprod, akprod, freeze, akfold_freezeAux]
+
+omit [DecidableEq L] in
+theorem swapM_mul_apply (q q' : Q) (A : Matrix (Q → F2) (Q → F2) ℂ) (u v : Q → F2) :
+    (swapM q q' * A * (swapM q q')ᴴ) u v =
+      A (u ∘ Equiv.swap q q') (v ∘ Equiv.swap q q') := by
+  have hσ : ∀ w : Q → F2, (w ∘ Equiv.swap q q') ∘ Equiv.swap q q' = w := fun w => by
+    funext i; simp
+  have e : ∀ a b : Q → F2, b = a ∘ Equiv.swap q q' → a = b ∘ Equiv.swap q q' := by
+    rintro a b rfl; rw [hσ]
+  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, swapM, Matrix.of_apply]
+  rw [Finset.sum_eq_single (v ∘ Equiv.swap q q') (fun b _ hb => by
+    simp [show ¬ v = b ∘ Equiv.swap q q' from fun h => hb (e _ _ h)]) (by simp)]
+  rw [Finset.sum_eq_single (u ∘ Equiv.swap q q') (fun a _ ha => by
+    simp [show ¬ u = a ∘ Equiv.swap q q' from fun h => ha (e _ _ h)]) (by simp)]
+  simp [hσ]
+
+omit [DecidableEq L] in
+/-- **Covariance under the exchange of two wires**: the exchange of `q` and `q'` conjugates
+`A(x, z)` to `A(x ∘ swap, z ∘ swap)`. -/
+theorem swapM_conj_ppoB (q q' : Q) (x z : Q → Bool) :
+    swapM q q' * ppoB x z * (swapM q q')ᴴ =
+      ppoB (x ∘ Equiv.swap q q') (z ∘ Equiv.swap q q') := by
+  ext u v
+  rw [swapM_mul_apply, ppoB, ppoB, ppo_apply, ppo_apply]
+  have e1 : (v ∘ Equiv.swap q q' = toF x) ↔ (v = toF (x ∘ Equiv.swap q q')) := by
+    constructor
+    · rintro h; funext i; simpa [toF] using congrFun h (Equiv.swap q q' i)
+    · rintro rfl; funext i; simp [toF]
+  have e2 : toF z ⬝ᵥ (u ∘ Equiv.swap q q' + toF x) =
+      toF (z ∘ Equiv.swap q q') ⬝ᵥ (u + toF (x ∘ Equiv.swap q q')) := by
+    simp only [dotProduct]
+    exact (Equiv.sum_comp (Equiv.swap q q') _).symm.trans (by simp [toF])
+  simp only [e1, e2]
 
 end Born
 
