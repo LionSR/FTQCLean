@@ -353,7 +353,13 @@ and none of this has been refereed.
    amplitude bound is that of Aharonov–Kitaev–Preskill (quant-ph/0510231, for concatenated codes);
    no earlier proof for a topological code with power-law couplings was found in a short search
    (Hutter–Loss, arXiv:1402.3108, treat the surface code with a bosonic bath and unbounded
-   couplings, outside this theorem). Nothing for `α ≤ 2`; `λ` is very small. `traceDistance_corrected_le_of_linked`
+   couplings, outside this theorem). Nothing for `α ≤ 2`; `λ` is very small.
+   `LocalDecoder.Sweep.Circuit.gate_pair_memory`, `gate_power_law_memory`: the same bounds with
+   noise during the CNOT layers: the gates are made by Hermitian, continuous two-qubit Hamiltonians
+   of any size, acting for unit time together with the noise, which may differ from round to round
+   (`cnotPulses`: they exist). Preparations and readouts remain ideal and instantaneous. Noise during
+   gates is part of the models of Aliferis–Gottesman–Preskill and Aharonov–Kitaev–Preskill for
+   concatenated codes. `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
    polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
    to the Bravyi–Haah renormalization-group decoder (`RGDecoder.css_channel_le`,

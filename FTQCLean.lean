@@ -1871,3 +1871,4 @@ import FTQCLean.Codes.Quantum.DiagonalGatesSchur
 import FTQCLean.FT.Sweep.HamiltonianMemory
 import FTQCLean.Codes.Quantum.GrossCodeDiagonalGates
 import FTQCLean.FT.Sweep.PowerLawMemory
+import FTQCLean.FT.Sweep.GateDurationMemory
