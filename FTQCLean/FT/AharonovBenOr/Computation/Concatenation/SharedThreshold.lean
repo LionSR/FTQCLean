@@ -87,7 +87,8 @@ the task itself. -/
 abbrev simulationFamily {G H : Alphabet T} (z : ∀ C : Task G, ℕ → Seam.Panel H C.start C.stop) :
     ProtocolFamily :=
   .ofAccurate Task.noisy
-    fun C k => (z C k).rows.noisyCircuit (C.word ∘ (z C k).source) (C.result ∘ (z C k).read)
+    (fun C k => (z C k).rows.noisyCircuit (C.word ∘ (z C k).source) (C.result ∘ (z C k).read))
+    (fun _ => ⟨Rows.passive _ _⟩) fun _ _ => ⟨Rows.passive _ _⟩
 
 /-- Simulations with the estimates of `Launch.Physical` form a protocol family whose threshold is at
 least the noise rate `μ` of the estimates. -/

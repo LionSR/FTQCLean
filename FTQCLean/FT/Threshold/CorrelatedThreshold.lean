@@ -44,9 +44,8 @@ variable {F : ProtocolFamily.{u, v, w, x}}
 
 /-- A family that tolerates the rate `q` simulates every circuit to every accuracy with
 polylogarithmic overhead also under correlated noise, for every constant `c`, if the rates `p l` of
-the locations are at most `q`. The circuits of the family need realizations without faults. -/
-theorem Tolerates.correlated {q : ℝ} (h : F.Tolerates q)
-    (h₀ : ∀ C k, Nonempty ((F.tower C k).Real ∅)) :
+the locations are at most `q`. -/
+theorem Tolerates.correlated {q : ℝ} (h : F.Tolerates q) :
     ∃ K d : ℝ, ∀ (C : F.Circ) (ε c : ℝ), 0 < ε → 0 ≤ c → ∃ l : ℕ,
       (Fintype.card (F.Loc C l) : ℝ) ≤
         K * max 1 (Real.log (Fintype.card (F.Loc C 0) / (ε / (2 * c + 1)))) ^ d *
@@ -59,7 +58,7 @@ theorem Tolerates.correlated {q : ℝ} (h : F.Tolerates q)
   have hc' : 0 < 2 * c + 1 := by positivity
   obtain ⟨l, hl, hν⟩ := h C _ (div_pos hε hc')
   refine ⟨l, hl, fun I _ p ν hp₀ hp₁ hp => ?_⟩
-  refine (ν.statDist_out_le hp₀ hp₁ (h₀ C l) (F.tower C 0).isProbDist_ideal
+  refine (ν.statDist_out_le hp₀ hp₁ (F.nonempty_real C l) (F.tower C 0).isProbDist_ideal
     (ε := ε / (2 * c + 1)) fun μ hμ => ?_).trans_eq (mul_div_cancel₀ _ hc'.ne')
   rw [← μ.out_reindex (Fintype.equivFin _).symm]
   exact hν _ (μ.reindex (Fintype.equivFin _).symm) fun L => (congrFun hμ L).trans_le (hp L)
