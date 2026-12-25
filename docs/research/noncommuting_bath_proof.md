@@ -364,10 +364,21 @@ with a vacuum. This is an extra hypothesis if Mathlib has none.
 
 ## 6. Lean status
 
-The theorem is proved in Lean as `noncommuting_bath_memory`
-(`FTQCLean/FT/Sweep/NoncommutingBathMemory.lean`), with the standard axioms only. It has no
-realization hypothesis: the decoupled vacuum is realized on the words of the circuit by unitaries on a
-finite-dimensional space (`exists_realization`, from `VacuumRealization.lean`).
+The headline theorem is `finite_bath_memory` (`FTQCLean/FT/Sweep/FiniteBathMemory.lean`), with the
+standard axioms only. Its state is `periodState`, the library's time-ordered circuit on qubits ⊗
+ℂ^d. Each noise period applies the Ising phases and the kick of the field `x` of `gaussian_memory`,
+then the controlled unitary `∑_b |b⟩⟨b| ⊗ ρ(t, k, τ(b))` of the bath. The circuit starts from
+`ψ ⊗ Ω`, the records and the bath are traced out, and the result is averaged over the field. The
+hypothesis on `(ρ, Ω)` is that it reproduces the vacuum correlations of the couplings `f` on the
+words of the circuit (`RealizesVacuum`). Such a bath exists for every `f` (`exists_realizesVacuum`,
+from `CoherentRealization` and `VacuumRealization`), so the theorem is not vacuous. No abstract
+Weyl system appears in it.
+
+The second form, `noncommuting_bath_memory` (`NoncommutingBathMemory.lean`), is stated for any
+`WeylSystem` and `QuasiFree` functional with `T = 1 + (T − 1)` and condition (T)
+(`ExcessAsScaleField`). It holds for every such system, but the library constructs no Weyl system
+with Weyl operators that do not commute. A twisted group algebra would give one; it is not built
+here. `QuasiFree` asks for a linear functional only; positivity is not assumed and not used.
 
 Differences from the paper proof above:
 
@@ -377,9 +388,6 @@ Differences from the paper proof above:
   `|E_e| ≤ 5 · gsum e`, and the 16 sign patterns give `‖ĉ‖₁ ≤ 80 · gsum e`, where `gsum e` sums
   `|⟨f_l, f_m⟩|` over the ordered pairs of ends of `e`. The edges at a location then have total
   weight at most `160 ∑_m |⟨f_l, f_m⟩|`.
-* **The physical state** is `ncBathState`: the circuit `symKraus` with the periods
-  `e^{-iθ} W(∑_s z_s f_(t,s))` in the bath algebra, traced against the quasi-free state.
-  Histories are a theorem (`ncBathState_eq_mean`), not a definition.
 * **The rate condition** is `((1 + q_v e^{q_v²}) (1 + q)²)^(boxRatio³) − 1 ≤ e^{−A}`, that is
   `(1 + P)^(boxRatio³) − 1 ≤ e^{−A}`. From it `q, q_v ≤ 1` follow.
 
@@ -395,9 +403,5 @@ Map of the lemmas:
 | Lemma 6 | `charBounded_cover` (`CharKernel.lean`, from `CoverWeights.sum_cover_le`) |
 | Lemma 7 | `traceNorm_cover_le` (`TwoSidedBath.lean`, from `UnionCover.norm_sum_cover_le`) |
 | Lemmas 8–9 | `traceDistance_vacState_le` (`FixedFieldBath.lean`, from `traceDistance_twoSided_le`) |
-| conclusion | `field_state_memory_mean` (`BathMean.lean`), `noncommuting_bath_memory` |
-
-**Not done.** No Weyl system with Weyl operators that do not commute is constructed in the library.
-A twisted group algebra with a linear functional would give one, but it is not built here.
-`QuasiFree` asks for a linear functional only. The theorem holds for every Weyl system and
-quasi-free state. A trivial algebra does not satisfy the hypotheses, because `ω(W f) ≠ 0`.
+| conclusion | `field_state_memory_mean` (`BathMean.lean`), `finite_bath_memory`, `noncommuting_bath_memory` |
+| finite bath | `vacState_eq_periodState` (`FiniteBathMemory.lean`) |

@@ -13,7 +13,7 @@ import FTQCLean.FT.Sweep.DephasingBathMemory
 The noise period `k < 6` of the round `t` acts on the basis state `b` of the qubits as
 `e^{-iθ(b)} W(∑_s z_s(b) f_(t,s))` (`ncPeriod`), with the Weyl operators `W` of a Weyl system and
 the Ising phases `θ` of `dephasingSym`; the couplings `f_l` are arbitrary vectors, so the Weyl
-operators of different periods need not commute. The bath is in a quasi-free state with the
+operators of different periods need not commute. The bath has a quasi-free functional with the
 operator `T ⪰ 1`. The state of the data qubits with the bath traced out (`ncBathState`) is the
 mean over a classical Gaussian field of the states with the vacuum kernel and coherent kicks of
 the field (`ncBathState_eq_mean`), by the split `T = 1 + (T − 1)` (`ThermalSplit.lean`).
@@ -64,7 +64,8 @@ noncomputable def ncPeriod (S : WeylSystem 𝒜 H) (f : Fin T × Slot L → H)
 
 /-- **The state of the data qubits with a bath whose couplings need not commute traced out**,
 summed over the records: the circuit `symKraus M ℓ` with the noise periods `ncPeriod` and the
-idle period of the data noiseless, applied to `ψ`, with the quasi-free state `Q` of the bath. -/
+idle period of the data noiseless, applied to `ψ`, with the quasi-free functional `Q` of the
+bath. -/
 noncomputable def ncBathState {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (f : Fin T × Slot L → H)
     (Jc : Fin T → Slot L → Slot L → ℝ) {B : Type} [NeZero L] (M : InvariantMachine 2 B)
     (ℓ : ℕ) (ψ : (Toric.Edge L → F2) → ℂ) : Matrix (Toric.Edge L → F2) (Toric.Edge L → F2) ℂ :=
@@ -252,7 +253,7 @@ and latency at most `L`) such that the following
 holds for every number `T` of rounds. The noise period `k < 6` of the round `t` acts on the basis
 state `b` as `e^{-iθ(b)} W(∑_s z_s(b) f_(t,s))` (`ncPeriod`): Ising phases `θ` with couplings `Jc`
 and the Weyl operators of any Weyl system, with arbitrary couplings `f_l`, so that the Weyl
-operators of different periods need not commute. The bath is in any quasi-free state `Q` with
+operators of different periods need not commute. The bath has any quasi-free functional `Q` with
 operator `T`. Assume
 
 * (T) the thermal excess `T − 1` has the covariance of the field of `gaussian_memory`:
@@ -265,6 +266,10 @@ operator `T`. Assume
 Then the state of the data qubits with the bath traced out (`ncBathState`) has trace distance
 at most `(#locations + 18 (T + 1) L²) exp(-(A / (2 β^19)) (L / (5000 · 128^20))^κ)`,
 `κ = log₁₂₈ β`, to the encoded state.
+
+This form holds for every Weyl system and quasi-free functional; no Weyl system with Weyl
+operators that do not commute is constructed in the library. The same bound for a bath that exists,
+a time-ordered circuit with a finite-dimensional bath, is `finite_bath_memory`.
 
 Nothing is assumed about `Im⟨f_l, f_m⟩` beyond (Q). The vacuum part of the bath is not a classical
 field: its influence is expanded in pairs of locations, and the decoupled bath is realized by
