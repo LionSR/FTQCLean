@@ -1703,6 +1703,8 @@ import FTQCLean.FT.Tower.CoolingReuseUntwirled
 import FTQCLean.FT.Tower.PhaseCodeAdaptive
 import FTQCLean.FT.Tower.PhaseCodeQGadget
 import FTQCLean.FT.Tower.PhaseCodeSGadget
+import FTQCLean.FT.ConstantOverheadAdaptive
+import FTQCLean.FT.ConstantOverheadBranches
 import FTQCLean.FT.ConstantOverheadClifford
 import FTQCLean.FT.ConstantOverheadWord
 import FTQCLean.FT.ConstantOverheadExtraction

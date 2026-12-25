@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ConstantOverheadAdaptive
 import FTQCLean.FT.ConstantOverheadClifford
 import FTQCLean.FT.Tower.WordSize
 
@@ -20,6 +21,8 @@ depend on earlier outcomes.
   `ConstantOverheadTeleport.facQubits`.
 * `ConstantOverheadProtocol.constant_overhead_word_output` (**constant overhead for Clifford + `T`
   circuits**).
+* `ConstantOverheadProtocol.constant_overhead_word_law`: the outcome law of a circuit whose gates
+  depend on outcomes, within total variation distance `ε` of the ideal one.
 
 The restrictions are listed at the theorem.
 
@@ -150,8 +153,8 @@ Restrictions:
 * The faults of a factory do not depend on its measurement outcomes.
 * The classical computation has no faults and takes no time.
 * The active blocks of a step do not depend on the outcomes.
-* The theorem does not sum over the branches, so it does not give the outcome law of the whole
-  circuit in total variation distance. -/
+* The theorem does not sum over the branches. `constant_overhead_word_law` does, and gives the
+  outcome law of the whole circuit. -/
 theorem constant_overhead_word_output {C : ∀ m, CSSCode (F.Q m)}
     (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ c a K : ℕ) (ha : 1 ≤ a)
     {α β A ε η p : ℝ} (hα0 : 0 < α) (hα : α * 2 < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A)
@@ -254,6 +257,93 @@ theorem constant_overhead_word_output {C : ∀ m, CSSCode (F.Q m)}
     push_cast
     rw [mul_assoc, mul_div_cancel₀ _ ha0.ne']
     nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) D) hε₀0.le]
+
+/-- The matrix of a word is unitary. -/
+theorem wordMat_mem_unitaryGroup {Q : Type} [Fintype Q] [DecidableEq Q]
+    (W : List (RGate Q)) : wordMat W ∈ Matrix.unitaryGroup (Q → F2) ℂ := by
+  refine Submonoid.list_prod_mem (Matrix.unitaryGroup (Q → F2) ℂ) fun M hM => ?_
+  obtain ⟨g, -, rfl⟩ := List.mem_map.1 hM
+  cases g with
+  | had j => exact Clifford.hadamard_mem_unitaryGroup j
+  | t j => exact Clifford.rot_mem_unitaryGroup _ j
+  | tdg j => exact Clifford.rot_mem_unitaryGroup _ j
+  | cx c u h => exact Clifford.cnot_mem_unitaryGroup h
+
+open scoped Classical in
+/-- **Gottesman's constant-overhead theorem for the outcome law of adaptive Clifford + `T`
+circuits** (Gottesman `1310.2984v3`, Main Theorem, Sections 3–7). The setting is that of
+`constant_overhead_word_output`, with ancillas for the code of the active blocks. For every fault
+path `Φ` and every choice `e` of the Pauli errors let `run Φ e` be a computation with this noise,
+whose gate in step `t` is one of the `a` words `G (t, i)`. The index `i`, and the readout, may
+depend on the earlier outcomes. If the ideal computation has the outcome law `l` on every record
+(`AdaptiveRun.HasIdealLaw`), then the outcome law of the noisy computation, summed over all records
+and averaged over the noise, differs from `l` by at most `2 ε` in the sum of the absolute values,
+that is by at most `ε` in total variation distance.
+
+The restrictions are those of `constant_overhead_word_output`, except the last one. The hypothesis
+`HasIdealLaw` says that the gates correct the logical Pauli operators of the Bell outcomes. That
+every circuit has such a choice of gates is not proved. -/
+theorem constant_overhead_word_law {C : ∀ m, CSSCode (F.Q m)}
+    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ c a K : ℕ) (ha : 1 ≤ a)
+    {α β A ε η p : ℝ} (hα0 : 0 < α) (hα : α * 2 < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A)
+    (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p) (hp1 : p ≤ towerThreshold / 2)
+    (hp : (c + a * 1644) * p < histThreshold F S) :
+    ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
+      ∃ m k : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
+        ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
+            2 * facQubits (wordConst (a * (K + 956))) 2 13 (F.n m)
+              (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
+        ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S)
+          (decP : ∀ T, Decoder (spacetime (F.Pp m) T))
+          (decB : ∀ T, Decoder (spacetime (F.Pb m) T)),
+          IsMeasuringCSS (F.Pp m).H (F.Pb m).H τp τb →
+          (∀ T, (decP T).IsClusterHalving) → (∀ T, (decB T).IsClusterHalving) →
+        ∀ act : ℕ → Fin ((F.spacetimeFamily 0).numBlocks m W) → Prop,
+          (∀ t, #(univ.filter (act t)) ≤ 2) → 0 < D → (∀ b, ¬ act (D - 1) b) →
+        ∀ (G : ∀ x : Fin D × Fin a, List (RGate (ActReg act (F.Q m) x.1))),
+          (∀ x, (G x).length ≤ K * F.n m ^ 2) →
+        ∃ V : ∀ x : Fin D × Fin a, List (RGate (Fin 2 × ActReg act (F.Q m) x.1)),
+          (∀ x, ∃ z : ℂ, z ≠ 0 ∧ wordState (V x).get =
+            z • vecState (wordMat (G x) *
+              (blockCSS {b // act x.1 b} (C m)).toStabCode.projector)) ∧
+          (∀ t, ∑ i, (#(((wordConsumer (V (t, i)).get).distilled (Fac.depth k)).tower k).C.used : ℝ)
+            ≤ facQubits (wordConst (a * (K + 956))) 2 13 (F.n m)
+              (ancTarget ε (2 * (D + 1) ^ 2))) ∧
+          ∀ {X : Type} [Fintype X] [DecidableEq X]
+            (d : X → RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
+              (F.Cb m) S D), (∀ r, #{x | d x = r} ≤ c) →
+          ∀ {μ : Finset (X ⊕ Σ x, (((wordConsumer (V x).get).distilled
+              (Fac.depth k)).tower k).C.L) → ℝ},
+            IsLocalStochastic μ (fun _ => p) →
+          ∀ {adv : Finset (X ⊕ Σ x, (((wordConsumer (V x).get).distilled
+              (Fac.depth k)).tower k).C.L) →
+              (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
+                (F.Cb m) S D → Pauli2) → ℝ},
+            (∀ Φ e, 0 ≤ adv Φ e) → (∀ Φ, ∑ e, adv Φ e = 1) →
+          ∀ {O : Type} [Fintype O]
+            (run : ∀ Φ e, AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act
+              (regRealize (Consumer.errPlaces (fun x => wordConsumer (V x).get)
+                (fun _ => Fac.depth k) k d (ancPlaceC act) Φ) e) O),
+            (∀ Φ e r (t : Fin D), ∃ i, ((run Φ e).steps r t).U = wordMat (G (t, i))) →
+          ∀ Ψ₀ ∈ (blockCSS (Fin ((F.spacetimeFamily 0).numBlocks m W)) (C m)).toStabCode.codeSpace,
+            sqNorm Ψ₀ = 1 →
+          ∀ l : O → ℝ, (∀ v, 0 ≤ l v) → ∑ v, l v = 1 →
+            (∀ Φ e, (run Φ e).HasIdealLaw Ψ₀ l) →
+            ∑ v, |∑ Φ, ∑ e, μ Φ * adv Φ e * (run Φ e).law Ψ₀ v - l v| ≤ 2 * ε := by
+  obtain ⟨W₀, hW₀⟩ := constant_overhead_word_output F hC S κ c a K ha hα0 hα hβ hA hε0 hε1 hη hp0
+    hp1 hp
+  refine ⟨W₀, fun W D hW hD => ?_⟩
+  obtain ⟨m, k, hk, hn1, hn2, hspace, h⟩ := hW₀ W D hW hD
+  refine ⟨m, k, hk, hn1, hn2, hspace,
+    fun τp τb decP decB hτ hdP hdB act hact hDpos hlast G hG => ?_⟩
+  obtain ⟨V, hV, hs, h⟩ := h τp τb decP decB hτ hdP hdB act hact hDpos hlast
+    (fun t => (blockCSS {b // act t b} (C m)).toStabCode) G hG
+  refine ⟨V, hV, hs, fun {X} _ _ d hd μ hw adv ha0 ha1 O _ run hrun Ψ₀ hΨ₀ h1 l hl hl1 hid => ?_⟩
+  have h := h d hd hw ha0 ha1
+  exact AdaptiveRun.sum_abs_mean_law_le hτ hw.nonneg hw.sum_eq_one ha0 ha1 run (fun Φ e r t => by
+    obtain ⟨i, hi⟩ := hrun Φ e r t
+    rw [hi]
+    exact wordMat_mem_unitaryGroup _) hΨ₀ h1 hl hl1 hid h
 
 end Word
 
