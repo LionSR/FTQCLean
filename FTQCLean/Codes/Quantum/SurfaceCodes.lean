@@ -1789,104 +1789,54 @@ theorem correctsErasure_square {L r d T : ℕ} {S : StabCode (Fin L × Fin L)}
       exact zero_mem _
     | succ t ih =>
       intro ht
-      have hMt : S.CorrectsErasure (M t) := ih (by omega)
+      -- `M (t + 1)` is `M t` with a collar of width `r`
+      obtain ⟨a, b, hin, hout, hab⟩ : ∃ a b,
+          M t = box L (x₀ + (a + r)) (x₀ + b) (y₀ + (a + r)) (y₀ + b) ∧
+          M (t + 1) = box L (x₀ + a) (x₀ + (b + r)) (y₀ + a) (y₀ + (b + r)) ∧
+          b + r - a ≤ 2 * T * r := by
+        refine ⟨(T - (t + 1)) * r, (T + t) * r, ?_, ?_, ?_⟩
+        · simp only [M, show T - t = T - (t + 1) + 1 by omega, add_mul, one_mul]
+        · simp only [M, ← add_assoc, add_mul, one_mul]
+        · rw [show (T + t) * r + r = (T + t + 1) * r by ring, ← Nat.sub_mul]
+          exact Nat.mul_le_mul_right r (by omega)
       have hsub : M t ⊆ M (t + 1) := by
-        intro p hp
-        simp only [M, box, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-        have h1 : (T - (t + 1)) * r ≤ (T - t) * r := Nat.mul_le_mul_right r (by omega)
-        have h2 : (T + t) * r ≤ (T + (t + 1)) * r := Nat.mul_le_mul_right r (by omega)
+        rw [hin, hout]
+        intro p
+        simp only [box, Finset.mem_filter, Finset.mem_univ, true_and]
         omega
-      let C := M (t + 1) \ M t
-      have hunion : M t ∪ C = M (t + 1) := Finset.union_sdiff_of_subset hsub
-      have hC_card : C.card < d := by
-        let xL := x₀ + (T - (t + 1)) * r
-        let xR := x₀ + (T + (t + 1)) * r
-        let yB := y₀ + (T - (t + 1)) * r
-        let yT := y₀ + (T + (t + 1)) * r
-        let b1 := box L xL (xL + r) yB yT
-        let b2 := box L (x₀ + (T + t) * r) xR yB yT
-        let b3 := box L xL xR yB (yB + r)
-        let b4 := box L xL xR (y₀ + (T + t) * r) yT
-        have hC_sub : C ⊆ (b1 ∪ b2) ∪ (b3 ∪ b4) := by
-          intro p hp
-          simp only [C, Finset.mem_sdiff, M, box, Finset.mem_filter, Finset.mem_univ,
-            true_and] at hp
-          have hstep1 : (T - (t + 1)) * r + r = (T - t) * r := by
-            have : T - (t + 1) + 1 = T - t := by omega
-            calc (T - (t + 1)) * r + r = (T - (t + 1) + 1) * r := by ring
-              _ = (T - t) * r := by rw [this]
-          have hout : p.1.val < x₀ + (T - t) * r ∨ x₀ + (T + t) * r ≤ p.1.val ∨
-              p.2.val < y₀ + (T - t) * r ∨ y₀ + (T + t) * r ≤ p.2.val := by
-            by_contra h; push Not at h; exact hp.2 h
-          rcases hout with h1 | h2 | h3 | h4
-          · exact Finset.mem_union_left _ (Finset.mem_union_left _
-              (Finset.mem_filter.2 ⟨Finset.mem_univ _, hp.1.1, by omega, hp.1.2.2.1, hp.1.2.2.2⟩))
-          · exact Finset.mem_union_left _ (Finset.mem_union_right _
-              (Finset.mem_filter.2 ⟨Finset.mem_univ _, h2, hp.1.2.1, hp.1.2.2.1, hp.1.2.2.2⟩))
-          · exact Finset.mem_union_right _ (Finset.mem_union_left _
-              (Finset.mem_filter.2 ⟨Finset.mem_univ _, hp.1.1, hp.1.2.1, hp.1.2.2.1, by omega⟩))
-          · exact Finset.mem_union_right _ (Finset.mem_union_right _
-              (Finset.mem_filter.2 ⟨Finset.mem_univ _, hp.1.1, hp.1.2.1, h4, hp.1.2.2.2⟩))
-        have hw : xR - xL ≤ 2 * T * r := by
-          have : (T + (t + 1)) - (T - (t + 1)) ≤ 2 * T := by omega
-          calc xR - xL = (T + (t + 1)) * r - (T - (t + 1)) * r := by omega
-            _ = ((T + (t + 1)) - (T - (t + 1))) * r := (Nat.sub_mul _ _ _).symm
-            _ ≤ 2 * T * r := Nat.mul_le_mul_right r this
-        have hh : yT - yB ≤ 2 * T * r := by
-          have : (T + (t + 1)) - (T - (t + 1)) ≤ 2 * T := by omega
-          calc yT - yB = (T + (t + 1)) * r - (T - (t + 1)) * r := by omega
-            _ = ((T + (t + 1)) - (T - (t + 1))) * r := (Nat.sub_mul _ _ _).symm
-            _ ≤ 2 * T * r := Nat.mul_le_mul_right r this
-        have hstepR : xR - (x₀ + (T + t) * r) = r := by
-          have : (T + (t + 1)) * r = (T + t) * r + r := by ring
+      have hcollar : S.CorrectsErasure (M (t + 1) \ M t) := by
+        refine StabCode.correctsErasure_of_card_lt hd (lt_of_le_of_lt ?_ hTr)
+        -- the collar is covered by four strips of width `r`
+        have hcover : M (t + 1) \ M t ⊆
+            (box L (x₀ + a) (x₀ + a + r) (y₀ + a) (y₀ + (b + r)) ∪
+              box L (x₀ + b) (x₀ + b + r) (y₀ + a) (y₀ + (b + r))) ∪
+            (box L (x₀ + a) (x₀ + (b + r)) (y₀ + a) (y₀ + a + r) ∪
+              box L (x₀ + a) (x₀ + (b + r)) (y₀ + b) (y₀ + b + r)) := by
+          rw [hin, hout]
+          intro p
+          simp only [Finset.mem_sdiff, Finset.mem_union, box, Finset.mem_filter, Finset.mem_univ,
+            true_and]
           omega
-        have hstepT : yT - (y₀ + (T + t) * r) = r := by
-          have : (T + (t + 1)) * r = (T + t) * r + r := by ring
-          omega
-        have hb1 : b1.card ≤ 2 * T * r ^ 2 := by
-          calc b1.card ≤ (xL + r - xL) * (yT - yB) := card_box_le L _ _ _ _
-            _ = r * (yT - yB) := by rw [Nat.add_sub_cancel_left]
-            _ ≤ r * (2 * T * r) := Nat.mul_le_mul_left r hh
-            _ = 2 * T * r ^ 2 := by ring
-        have hb2 : b2.card ≤ 2 * T * r ^ 2 := by
-          calc b2.card ≤ (xR - (x₀ + (T + t) * r)) * (yT - yB) := card_box_le L _ _ _ _
-            _ = r * (yT - yB) := by rw [hstepR]
-            _ ≤ r * (2 * T * r) := Nat.mul_le_mul_left r hh
-            _ = 2 * T * r ^ 2 := by ring
-        have hb3 : b3.card ≤ 2 * T * r ^ 2 := by
-          calc b3.card ≤ (xR - xL) * (yB + r - yB) := card_box_le L _ _ _ _
-            _ = (xR - xL) * r := by rw [Nat.add_sub_cancel_left]
-            _ ≤ (2 * T * r) * r := Nat.mul_le_mul_right r hw
-            _ = 2 * T * r ^ 2 := by ring
-        have hb4 : b4.card ≤ 2 * T * r ^ 2 := by
-          calc b4.card ≤ (xR - xL) * (yT - (y₀ + (T + t) * r)) := card_box_le L _ _ _ _
-            _ = (xR - xL) * r := by rw [hstepT]
-            _ ≤ (2 * T * r) * r := Nat.mul_le_mul_right r hw
-            _ = 2 * T * r ^ 2 := by ring
-        have hC_le : C.card ≤ 8 * T * r ^ 2 := by
-          have h1 := Finset.card_le_card hC_sub
-          have h2 := Finset.card_union_le (b1 ∪ b2) (b3 ∪ b4)
-          have h3 := Finset.card_union_le b1 b2
-          have h4 := Finset.card_union_le b3 b4
-          have h8 : 2 * T * r ^ 2 + 2 * T * r ^ 2 + 2 * T * r ^ 2 + 2 * T * r ^ 2 =
-              8 * T * r ^ 2 := by ring
-          omega
-        omega
-      have hC_corr : S.CorrectsErasure C := StabCode.correctsErasure_of_card_lt hd hC_card
-      have hsep : IsSeparated r (M t) (M t ∪ C)ᶜ := by
-        rw [hunion]
-        intro p hp q hq
-        simp only [Finset.mem_compl, M, box, Finset.mem_filter, Finset.mem_univ, true_and] at hp hq
-        have hstep1 : (T - (t + 1)) * r + r = (T - t) * r := by
-          have : T - (t + 1) + 1 = T - t := by omega
-          calc (T - (t + 1)) * r + r = (T - (t + 1) + 1) * r := by ring
-            _ = (T - t) * r := by rw [this]
-        have hstep2 : (T + t) * r + r = (T + (t + 1)) * r := by ring
-        by_contra h
-        push Not at h
-        exact hq ⟨by omega, by omega, by omega, by omega⟩
+        have hstrip : r * (b + r - a) ≤ 2 * T * r ^ 2 :=
+          (Nat.mul_le_mul_left r hab).trans_eq (by ring)
+        have hV : ∀ x, (box L x (x + r) (y₀ + a) (y₀ + (b + r))).card ≤ 2 * T * r ^ 2 := fun x =>
+          (card_box_le L _ _ _ _).trans (by
+            rwa [Nat.add_sub_cancel_left, Nat.add_sub_add_left])
+        have hH : ∀ y, (box L (x₀ + a) (x₀ + (b + r)) y (y + r)).card ≤ 2 * T * r ^ 2 := fun y =>
+          (card_box_le L _ _ _ _).trans (by
+            rwa [Nat.add_sub_cancel_left, Nat.add_sub_add_left, mul_comm])
+        refine (Finset.card_le_card hcover).trans ((Finset.card_union_le _ _).trans ?_)
+        refine (add_le_add ((Finset.card_union_le _ _).trans (add_le_add (hV _) (hV _)))
+          ((Finset.card_union_le _ _).trans (add_le_add (hH _) (hH _)))).trans_eq (by ring)
+      have hunion : M t ∪ M (t + 1) \ M t = M (t + 1) := Finset.union_sdiff_of_subset hsub
       rw [← hunion]
-      exact correctsErasure_union_of_collar hloc hMt hC_corr hsep
+      refine correctsErasure_union_of_collar hloc (ih (by omega)) hcollar ?_
+      rw [hunion, hin, hout]
+      intro p hp q hq
+      simp only [Finset.mem_compl, box, Finset.mem_filter, Finset.mem_univ, true_and] at hp hq
+      by_contra h
+      push Not at h
+      exact hq ⟨by omega, by omega, by omega, by omega⟩
   have hMT : M T = box L x₀ (x₀ + 2 * T * r) y₀ (y₀ + 2 * T * r) := by
     simp only [M, Nat.sub_self, zero_mul, add_zero, show T + T = 2 * T by omega]
   rw [← hMT]
