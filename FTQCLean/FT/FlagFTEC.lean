@@ -34,6 +34,7 @@ round with the same syndrome, so the correction matches the data up to the error
 
 ## Main statements
 
+* `PauliFrame.flagFTECCore_spec`: which error and which syndrome the protocol corrects.
 * `PauliFrame.flagFTEC_passesFilter`, `PauliFrame.flagFTEC_decodes`: the sharp forms of the two
   properties.
 * `PauliFrame.flagFTEC_isFTEC`: the gadget is a fault-tolerant error-correction gadget for `t = 1`
@@ -203,41 +204,93 @@ theorem flagRound_one (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
       subst hjj
       exact hgH hfj
 
-/-- Splitting the faults of a branch with at most one fault among the three rounds. -/
-theorem rounds_cases {a b c d : ℕ} (h : a + b + c + d ≤ 1) :
-    (a = 0 ∧ b = 0 ∧ c = 0) ∨ (a = 1 ∧ b = 0 ∧ c = 0 ∧ d = 0) ∨
-      (a = 0 ∧ b = 1 ∧ c = 0 ∧ d = 0) ∨ (a = 0 ∧ b = 0 ∧ c = 1 ∧ d = 0) := by
-  omega
-
-section Core
-
-variable (G) (δ : Option ℕ → (Fin m → F2) → Symp ι F2) (e : Symp ι F2) (φ : FlagRounds ι Ψ)
-
-theorem core_flag1 {j : ℕ} (h : firstFlag G m φ.r1 = some j) :
-    flagFTECCore G m δ e φ = locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m +
-      δ (some j) (flagBits G m (locationFlagTraj G e φ.r1 m) φ.r2) := by
-  simp only [flagFTECCore, h]
-
-theorem core_flag2 {j : ℕ} (h1 : firstFlag G m φ.r1 = none) (h : firstFlag G m φ.r2 = some j) :
-    flagFTECCore G m δ e φ =
-        locationFlagTraj G (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3 m +
-      δ (some j) (flagBits G m (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3) := by
-  simp only [flagFTECCore, h1, h]
-
-theorem core_eq (h1 : firstFlag G m φ.r1 = none) (h2 : firstFlag G m φ.r2 = none)
-    (hb : flagBits G m e φ.r1 = flagBits G m (locationFlagTraj G e φ.r1 m) φ.r2) :
-    flagFTECCore G m δ e φ = locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m +
-      δ none (flagBits G m (locationFlagTraj G e φ.r1 m) φ.r2) := by
-  simp only [flagFTECCore, h1, h2, hb, ↓reduceIte]
-
-theorem core_ne (h1 : firstFlag G m φ.r1 = none) (h2 : firstFlag G m φ.r2 = none)
-    (hb : flagBits G m e φ.r1 ≠ flagBits G m (locationFlagTraj G e φ.r1 m) φ.r2) :
-    flagFTECCore G m δ e φ =
-        locationFlagTraj G (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3 m +
-      δ none (flagBits G m (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3) := by
-  simp only [flagFTECCore, h1, h2, hb, ↓reduceIte]
-
-end Core
+/-- **What the protocol corrects.** With at most one fault in the rounds, the frame before the final
+faults is `e + g + g'` corrected from the syndrome of `e + g`, up to a stabilizer: `g` is the error
+made before the decoded round and `g'` an error the decoded syndrome does not see. Without a flag
+their weights are bounded by the faults; after a flag of generator `j`, `g ∈ H j` and `g' = 0`. -/
+theorem flagFTECCore_spec (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
+    (hG : ∀ j, (G j).IsFlagStep (M j) (H j)) (δ : Option ℕ → (Fin m → F2) → Symp ι F2)
+    (e : Symp ι F2) (φ : FlagRounds ι Ψ)
+    (hs : flagFaults G m φ.r1 + flagFaults G m φ.r2 + flagFaults G m φ.r3 ≤ 1) :
+    ∃ (o : Option ℕ) (g g' : Symp ι F2),
+      flagFTECCore G m δ e φ + (e + g + g' + δ o (syn (fun j : Fin m => M j) (e + g))) ∈ V ∧
+      (o = none → Symp.weight g + Symp.weight g' ≤
+        flagFaults G m φ.r1 + flagFaults G m φ.r2 + flagFaults G m φ.r3) ∧
+      ∀ j, o = some j → j < m ∧ g ∈ H j ∧ g' = 0 ∧
+        flagFaults G m φ.r1 + flagFaults G m φ.r2 + flagFaults G m φ.r3 = 1 := by
+  set x1 := locationFlagTraj G e φ.r1 m with hx1
+  set x2 := locationFlagTraj G x1 φ.r2 m with hx2
+  set x3 := locationFlagTraj G x2 φ.r3 m with hx3
+  have c1 := flagRound_clean hV hMV hG e φ.r1
+  have c2 := flagRound_clean hV hMV hG x1 φ.r2
+  have c3 := flagRound_clean hV hMV hG x2 φ.r3
+  obtain ⟨g1, t1, w1, f1⟩ := flagRound_one hV hMV hG e φ.r1 (by omega)
+  obtain ⟨g2, t2, w2, f2⟩ := flagRound_one hV hMV hG x1 φ.r2 (by omega)
+  rw [← hx1] at c1 t1
+  rw [← hx2] at c2 t2
+  rw [← hx3] at c3
+  -- the correction from the syndrome of `x`, where `x` is `e + g` up to a stabilizer
+  have key : ∀ {o y x g g'}, y + x + g' ∈ V → x + e + g ∈ V →
+      y + δ o (syn (fun j : Fin m => M j) x) +
+        (e + g + g' + δ o (syn (fun j : Fin m => M j) (e + g))) ∈ V := by
+    intro o y x g g' hy hx
+    rw [syn_eq_of_add_mem hV hMV (show x + (e + g) ∈ V by rwa [← add_assoc])]
+    convert V.add_mem hy hx using 1
+    f2_abel
+  unfold flagFTECCore
+  dsimp only
+  rw [← hx1, ← hx2, ← hx3]
+  cases h1 : firstFlag G m φ.r1 with
+  | some j =>
+    have h0 : flagFaults G m φ.r1 ≠ 0 := fun h => by simp [(c1 h).2.2] at h1
+    obtain ⟨t2, b2, -⟩ := c2 (by omega)
+    refine ⟨some j, g1, 0, by rw [b2]; exact key (by rwa [add_zero]) t1, by simp, ?_⟩
+    rintro _ ⟨⟩
+    exact ⟨(firstFlag_eq_some h1).1, f1 j h1, rfl, by omega⟩
+  | none =>
+  have w1 := w1 h1
+  cases h2 : firstFlag G m φ.r2 with
+  | some j =>
+    have h0 : flagFaults G m φ.r2 ≠ 0 := fun h => by simp [(c2 h).2.2] at h2
+    obtain ⟨t3, b3, -⟩ := c3 (by omega)
+    refine ⟨some j, g2, 0, ?_, by simp, ?_⟩
+    · dsimp only
+      rw [b3]
+      refine key (by rwa [add_zero]) ?_
+      convert V.add_mem t2 (c1 (by omega)).1 using 1
+      f2_abel
+    · rintro _ ⟨⟩
+      exact ⟨(firstFlag_eq_some h2).1, f2 j h2, rfl, by omega⟩
+  | none =>
+  have w2 := w2 h2
+  dsimp only
+  split_ifs with hb
+  · by_cases h0 : flagFaults G m φ.r1 = 0
+    · -- the syndrome of `e`; the error of round 2 stays
+      obtain ⟨t1, b1, -⟩ := c1 h0
+      refine ⟨none, 0, g2, ?_, fun _ => by simp only [Symp.weight_zero]; omega, by simp⟩
+      rw [← hb, b1]
+      refine key ?_ (by simp [f2_add_self])
+      convert V.add_mem t2 t1 using 1
+      f2_abel
+    · obtain ⟨t2, b2, -⟩ := c2 (by omega)
+      refine ⟨none, g1, 0, ?_, fun _ => by simp only [Symp.weight_zero]; omega, by simp⟩
+      rw [b2]
+      exact key (by rwa [add_zero]) t1
+  · -- the syndromes differ, so the fault is in round 1 or 2
+    have h0 : flagFaults G m φ.r3 = 0 := by
+      by_contra h0
+      obtain ⟨t1, b1, -⟩ := c1 (by omega)
+      exact hb (by rw [b1, (c2 (by omega)).2.1, syn_eq_of_add_mem hV hMV t1])
+    obtain ⟨t3, b3, -⟩ := c3 h0
+    refine ⟨none, g1 + g2, 0, ?_, fun _ => ?_, by simp⟩
+    · rw [b3]
+      refine key (by rwa [add_zero]) ?_
+      convert V.add_mem t2 t1 using 1
+      f2_abel
+    · have := Symp.weight_add_le g1 g2
+      simp only [Symp.weight_zero]
+      omega
 
 /-- **Recovery, sharp form.** With `s ≤ 1` faults the output passes the `s`-filter, whatever the
 input, provided the decoder matches every syndrome. -/
@@ -248,70 +301,16 @@ theorem flagFTEC_passesFilter (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈
       syn (fun j : Fin m => M j) x)
     (e : Symp ι F2) (φ : FlagRounds ι Ψ) (hs : (flagFTEC G m δ).faults φ ≤ 1) :
     PassesFilter V ((flagFTEC G m δ).faults φ) ((flagFTEC G m δ).out e φ) := by
-  set Mm : Fin m → Symp ι F2 := fun j => M j with hMm
-  set x1 := locationFlagTraj G e φ.r1 m with hx1
-  set x2 := locationFlagTraj G x1 φ.r2 m with hx2
-  set x3 := locationFlagTraj G x2 φ.r3 m with hx3
-  have hfa : (flagFTEC G m δ).faults φ = flagFaults G m φ.r1 + flagFaults G m φ.r2 +
-      flagFaults G m φ.r3 + Symp.weight φ.corr := rfl
-  rw [hfa] at hs ⊢
-  suffices hcore : PassesFilter V (flagFaults G m φ.r1 + flagFaults G m φ.r2 +
-      flagFaults G m φ.r3) (flagFTECCore G m δ e φ) from hcore.add_weight le_rfl
-  -- a corrected frame with a matching syndrome lies in the normalizer
-  have hfix : ∀ (o : Option ℕ) (y z : Symp ι F2), y + z ∈ V →
-      y + δ o (syn Mm z) ∈ Symp.dual V := by
-    intro o y z hyz
-    refine hspan _ ?_
-    rw [syn_add, syn_eq_of_add_mem hV hMV hyz, hmatch, f2_add_self]
-  have hpass : ∀ {k : ℕ} {y : Symp ι F2}, y ∈ Symp.dual V → PassesFilter V k y :=
-    fun hy => ⟨0, by simp, by rwa [add_zero]⟩
-  rcases rounds_cases hs with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3, -⟩ | ⟨h1, h2, h3, -⟩ | ⟨h1, h2, h3, -⟩
-  · -- no faults in the rounds
-    obtain ⟨t1, b1, f1⟩ := flagRound_clean hV hMV hG e φ.r1 h1
-    obtain ⟨t2, b2, f2⟩ := flagRound_clean hV hMV hG x1 φ.r2 h2
-    have hsame : flagBits G m e φ.r1 = flagBits G m x1 φ.r2 := by
-      rw [b1, b2, syn_eq_of_add_mem hV hMV t1]
-    rw [core_eq G δ e φ f1 f2 hsame, b2]
-    exact hpass (hfix none x2 x1 t2)
-  · -- one fault in round 1
-    obtain ⟨t2, b2, f2⟩ := flagRound_clean hV hMV hG x1 φ.r2 h2
-    obtain ⟨t3, b3, -⟩ := flagRound_clean hV hMV hG x2 φ.r3 h3
-    cases hf1 : firstFlag G m φ.r1 with
-    | some j =>
-      rw [core_flag1 G δ e φ hf1, b2]
-      exact hpass (hfix _ x2 x1 t2)
-    | none =>
-      by_cases hb : flagBits G m e φ.r1 = flagBits G m x1 φ.r2
-      · rw [core_eq G δ e φ hf1 f2 hb, b2]
-        exact hpass (hfix none x2 x1 t2)
-      · rw [core_ne G δ e φ hf1 f2 hb, b3]
-        exact hpass (hfix none x3 x2 t3)
-  · -- one fault in round 2
-    obtain ⟨t1, b1, f1⟩ := flagRound_clean hV hMV hG e φ.r1 h1
-    obtain ⟨t3, b3, -⟩ := flagRound_clean hV hMV hG x2 φ.r3 h3
-    cases hf2 : firstFlag G m φ.r2 with
-    | some j =>
-      rw [core_flag2 G δ e φ f1 hf2, b3]
-      exact hpass (hfix _ x3 x2 t3)
-    | none =>
-      by_cases hb : flagBits G m e φ.r1 = flagBits G m x1 φ.r2
-      · obtain ⟨g, hg, hgw, -⟩ := flagRound_one hV hMV hG x1 φ.r2 (by omega)
-        rw [core_eq G δ e φ f1 hf2 hb, ← hb, b1]
-        refine ⟨g, (hgw hf2).trans (by omega), ?_⟩
-        have : x2 + δ none (syn Mm e) + g =
-            (x2 + x1 + g) + (x1 + e) + (e + δ none (syn Mm e)) := by f2_abel
-        rw [this]
-        refine (Symp.dual V).add_mem ((Symp.dual V).add_mem (hV hg) (hV t1)) ?_
-        exact hfix none e e (by rw [f2_add_self]; exact V.zero_mem)
-      · rw [core_ne G δ e φ f1 hf2 hb, b3]
-        exact hpass (hfix none x3 x2 t3)
-  · -- one fault in round 3
-    obtain ⟨t1, b1, f1⟩ := flagRound_clean hV hMV hG e φ.r1 h1
-    obtain ⟨t2, b2, f2⟩ := flagRound_clean hV hMV hG x1 φ.r2 h2
-    have hsame : flagBits G m e φ.r1 = flagBits G m x1 φ.r2 := by
-      rw [b1, b2, syn_eq_of_add_mem hV hMV t1]
-    rw [core_eq G δ e φ f1 f2 hsame, b2]
-    exact hpass (hfix none x2 x1 t2)
+  refine PassesFilter.add_weight ?_ le_rfl
+  obtain ⟨o, g, g', hc, hw, hF⟩ := flagFTECCore_spec hV hMV hG δ e φ (Nat.le_of_add_right_le hs)
+  refine ⟨g', ?_, ?_⟩
+  · cases o with
+    | none => exact (Nat.le_add_left _ _).trans (hw rfl)
+    | some j => simp [(hF j rfl).2.2.1]
+  · have hd : e + g + δ o (syn (fun j : Fin m => M j) (e + g)) ∈ Symp.dual V :=
+      hspan _ (by rw [syn_add, hmatch, f2_add_self])
+    convert (Symp.dual V).add_mem (hV hc) hd using 1
+    f2_abel
 
 /-- **Correctness, sharp form.** With `r` input errors and `s` faults, `r + s ≤ 1`, the output is
 at most `r + s` errors away from the input logical frame, provided the decoder corrects every
@@ -323,124 +322,36 @@ theorem flagFTEC_decodes (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     {r : ℕ} {e l : Symp ι F2} (φ : FlagRounds ι Ψ) (hl : l ∈ Symp.dual V)
     (hd : Decodes V r e l) (hs : r + (flagFTEC G m δ).faults φ ≤ 1) :
     Decodes V (r + (flagFTEC G m δ).faults φ) ((flagFTEC G m δ).out e φ) l := by
-  set Mm : Fin m → Symp ι F2 := fun j => M j with hMm
-  set x1 := locationFlagTraj G e φ.r1 m with hx1
-  set x2 := locationFlagTraj G x1 φ.r2 m with hx2
-  set x3 := locationFlagTraj G x2 φ.r3 m with hx3
   have hfa : (flagFTEC G m δ).faults φ = flagFaults G m φ.r1 + flagFaults G m φ.r2 +
       flagFaults G m φ.r3 + Symp.weight φ.corr := rfl
   rw [hfa] at hs ⊢
-  suffices hcore : Decodes V (r + (flagFaults G m φ.r1 + flagFaults G m φ.r2 +
-      flagFaults G m φ.r3)) (flagFTECCore G m δ e φ) l by
-    exact (hcore.add_weight le_rfl).mono (by omega)
+  rw [← add_assoc]
+  refine Decodes.add_weight ?_ le_rfl
+  obtain ⟨o, g, g', hc, hw, hF⟩ := flagFTECCore_spec hV hMV hG δ e φ (by omega)
   obtain ⟨f, hf, hm⟩ := hd
-  have hef : e + f ∈ Symp.dual V := by
-    have : e + f = (e + f + l) + l := by f2_abel
-    rw [this]
-    exact (Symp.dual V).add_mem (hV hm) hl
-  have hsynf : syn Mm e = syn Mm f := by
-    have h0 := syn_eq_zero_of_dual hMV hef
-    rw [syn_add] at h0
-    rw [← sub_eq_zero, f2_sub]
-    exact h0
-  -- the residual of a correction from the syndrome of `x`, where `x = e + g` modulo `V`
-  have hfin : ∀ {o : Option ℕ} {y x g : Symp ι F2}, y + x ∈ V → x + e + g ∈ V →
-      Symp.weight f = 0 → g + δ o (syn Mm g) ∈ V →
-      Decodes V 0 (y + δ o (syn Mm x)) l := by
-    intro o y x g hyx hxg hf0 hδ
-    have hel : e + l ∈ V := by
-      rwa [Symp.weight_eq_zero.1 hf0, add_zero] at hm
-    have he : e ∈ Symp.dual V := by
-      have : e = (e + l) + l := by f2_abel
-      rw [this]
-      exact (Symp.dual V).add_mem (hV hel) hl
-    have hsx : syn Mm x = syn Mm g := by
-      rw [syn_eq_of_add_mem hV hMV (show x + (e + g) ∈ V by rwa [← add_assoc]), syn_add,
-        syn_eq_zero_of_dual hMV he, zero_add]
-    refine decodes_zero_iff.2 ?_
-    rw [hsx]
-    have : y + δ o (syn Mm g) + l = (y + x) + (x + e + g) + (e + l) + (g + δ o (syn Mm g)) := by
+  -- the decoder sees the syndrome of `f + g`
+  have hsyn : syn (fun j : Fin m => M j) (e + g) = syn (fun j : Fin m => M j) (f + g) := by
+    have hef : e + g + (f + g) ∈ Symp.dual V := by
+      convert (Symp.dual V).add_mem (hV hm) hl using 1
       f2_abel
-    rw [this]
-    exact V.add_mem (V.add_mem (V.add_mem hyx hxg) hel) hδ
-  rcases rounds_cases (show flagFaults G m φ.r1 + flagFaults G m φ.r2 + flagFaults G m φ.r3 +
-      Symp.weight φ.corr ≤ 1 by omega) with
-    ⟨h1, h2, h3⟩ | ⟨h1, h2, h3, -⟩ | ⟨h1, h2, h3, -⟩ | ⟨h1, h2, h3, -⟩
-  · -- no faults in the rounds: correct the input error
-    obtain ⟨t1, b1, f1⟩ := flagRound_clean hV hMV hG e φ.r1 h1
-    obtain ⟨t2, b2, f2⟩ := flagRound_clean hV hMV hG x1 φ.r2 h2
-    have hsame : flagBits G m e φ.r1 = flagBits G m x1 φ.r2 := by
-      rw [b1, b2, syn_eq_of_add_mem hV hMV t1]
-    rw [core_eq G δ e φ f1 f2 hsame, ← hsame, b1, hsynf]
-    refine (decodes_zero_iff.2 ?_).mono (Nat.zero_le _)
-    have : x2 + δ none (syn Mm f) + l =
-        (x2 + x1) + (x1 + e) + (e + f + l) + (f + δ none (syn Mm f)) := by f2_abel
-    rw [this]
-    exact V.add_mem (V.add_mem (V.add_mem t2 t1) hm) (hδ0 f (hf.trans (by omega)))
-  · -- one fault in round 1, no input errors
-    have hf0 : Symp.weight f = 0 := by omega
-    obtain ⟨t2, b2, f2⟩ := flagRound_clean hV hMV hG x1 φ.r2 h2
-    obtain ⟨t3, b3, -⟩ := flagRound_clean hV hMV hG x2 φ.r3 h3
-    obtain ⟨g, hg, hgw, hgH⟩ := flagRound_one hV hMV hG e φ.r1 (by omega)
-    cases hf1 : firstFlag G m φ.r1 with
-    | some j =>
-      have hjm := (firstFlag_eq_some hf1).1
-      rw [core_flag1 G δ e φ hf1, b2]
-      exact (hfin t2 hg hf0 (hδF j hjm g (hgH j hf1))).mono (Nat.zero_le _)
+    rw [← sub_eq_zero, f2_sub, ← syn_add]
+    exact syn_eq_zero_of_dual hMV hef
+  have hδ : f + g + δ o (syn (fun j : Fin m => M j) (f + g)) ∈ V := by
+    cases o with
     | none =>
-      have hw : Symp.weight g ≤ 1 := (hgw hf1).trans (by omega)
-      by_cases hb : flagBits G m e φ.r1 = flagBits G m x1 φ.r2
-      · rw [core_eq G δ e φ hf1 f2 hb, b2]
-        exact (hfin t2 hg hf0 (hδ0 g hw)).mono (Nat.zero_le _)
-      · rw [core_ne G δ e φ hf1 f2 hb, b3]
-        have hx2 : x2 + e + g ∈ V := by
-          have : x2 + e + g = (x2 + x1) + (x1 + e + g) := by f2_abel
-          rw [this]
-          exact V.add_mem t2 hg
-        exact (hfin t3 hx2 hf0 (hδ0 g hw)).mono (Nat.zero_le _)
-  · -- one fault in round 2, no input errors
-    have hf0 : Symp.weight f = 0 := by omega
-    obtain ⟨t1, b1, f1⟩ := flagRound_clean hV hMV hG e φ.r1 h1
-    obtain ⟨t3, b3, -⟩ := flagRound_clean hV hMV hG x2 φ.r3 h3
-    obtain ⟨g, hg, hgw, hgH⟩ := flagRound_one hV hMV hG x1 φ.r2 (by omega)
-    have hx2 : x2 + e + g ∈ V := by
-      have : x2 + e + g = (x2 + x1 + g) + (x1 + e) := by f2_abel
-      rw [this]
-      exact V.add_mem hg t1
-    cases hf2 : firstFlag G m φ.r2 with
+      have := hw rfl
+      exact hδ0 _ ((Symp.weight_add_le f g).trans (by omega))
     | some j =>
-      have hjm := (firstFlag_eq_some hf2).1
-      rw [core_flag2 G δ e φ f1 hf2, b3]
-      exact (hfin t3 hx2 hf0 (hδF j hjm g (hgH j hf2))).mono (Nat.zero_le _)
-    | none =>
-      have hw : Symp.weight g ≤ 1 := (hgw hf2).trans (by omega)
-      by_cases hb : flagBits G m e φ.r1 = flagBits G m x1 φ.r2
-      · -- the syndrome of round 1 is trivial; the error of round 2 stays
-        have hel : e + l ∈ V := by rwa [Symp.weight_eq_zero.1 hf0, add_zero] at hm
-        have he : e ∈ Symp.dual V := by
-          have : e = (e + l) + l := by f2_abel
-          rw [this]
-          exact (Symp.dual V).add_mem (hV hel) hl
-        rw [core_eq G δ e φ f1 hf2 hb, ← hb, b1, syn_eq_zero_of_dual hMV he]
-        have h00 : δ none 0 ∈ V := by
-          have := hδ0 0 (by simp)
-          rwa [syn_zero, zero_add] at this
-        refine ⟨g, hw.trans (by omega), ?_⟩
-        have : x2 + δ none 0 + g + l = (x2 + x1 + g) + (x1 + e) + (e + l) + δ none 0 := by
-          f2_abel
-        rw [this]
-        exact V.add_mem (V.add_mem (V.add_mem hg t1) hel) h00
-      · rw [core_ne G δ e φ f1 hf2 hb, b3]
-        exact (hfin t3 hx2 hf0 (hδ0 g hw)).mono (Nat.zero_le _)
-  · -- one fault in round 3, no input errors: rounds 1 and 2 agree
-    have hf0 : Symp.weight f = 0 := by omega
-    obtain ⟨t1, b1, f1⟩ := flagRound_clean hV hMV hG e φ.r1 h1
-    obtain ⟨t2, b2, f2⟩ := flagRound_clean hV hMV hG x1 φ.r2 h2
-    have hsame : flagBits G m e φ.r1 = flagBits G m x1 φ.r2 := by
-      rw [b1, b2, syn_eq_of_add_mem hV hMV t1]
-    rw [core_eq G δ e φ f1 f2 hsame, b2]
-    have hx1 : x1 + e + 0 ∈ V := by rwa [add_zero]
-    exact (hfin t2 hx1 hf0 (hδ0 0 (by simp))).mono (Nat.zero_le _)
+      obtain ⟨hj, hg, -, h1⟩ := hF j rfl
+      rw [Symp.weight_eq_zero.1 (show Symp.weight f = 0 by omega), zero_add]
+      exact hδF j hj g hg
+  refine ⟨g', ?_, ?_⟩
+  · cases o with
+    | none => have := hw rfl; omega
+    | some j => simp [(hF j rfl).2.2.1]
+  · rw [hsyn] at hc
+    convert V.add_mem (V.add_mem hc hδ) hm using 1
+    f2_abel
 
 /-- **Flag error correction with repeated syndromes is fault tolerant for one fault**: it
 satisfies ECRP and ECCP for `t = 1` (Gottesman, Definitions 10.16–10.18). -/

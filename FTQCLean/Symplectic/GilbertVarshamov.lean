@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.Symplectic.Weight
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.FieldTheory.Finiteness
 
@@ -171,36 +172,19 @@ theorem exists_isIsotropic_avoiding {k : ℕ} (hk : k ≤ Fintype.card ι) (E : 
     rw [card_erase_of_mem (mem_univ _), card_univ, card_eq_pow_field]
   let bad : Symp ι K → Finset (Submodule K (Symp ι K)) :=
     fun v => ℐ.filter fun V => v ∈ dual V ∧ v ∉ V
-  have hcount_eq : ∀ v : Symp ι K, v ≠ 0 → #(bad v) = #(bad v₀) := by
-    intro v hv
-    obtain ⟨f, hf, hfv⟩ := LinearMap.BilinForm.exists_isometry_apply_eq form_nondegenerate
-      form_isAlt hv hv₀
-    have hfsymm : ∀ a b, form (f.symm a) (f.symm b) = form a b := fun a b => by
-      rw [← hf, f.apply_symm_apply, f.apply_symm_apply]
-    refine card_nbij' (Submodule.map f.toLinearMap) (Submodule.map f.symm.toLinearMap) ?_ ?_ ?_ ?_
-    · intro V hV
-      simp only [bad, ℐ, mem_coe, mem_filter, mem_univ, true_and] at hV ⊢
-      obtain ⟨h1, h2, h3⟩ := map_symplectic hf V
-      refine ⟨⟨h1 hV.1.1, by rw [LinearEquiv.finrank_map_eq, hV.1.2]⟩, ?_, ?_⟩
-      · rw [← hfv]
-        exact h2 v hV.2.1
-      · rw [← hfv, h3]
-        exact hV.2.2
-    · intro V hV
-      simp only [bad, ℐ, mem_coe, mem_filter, mem_univ, true_and] at hV ⊢
-      obtain ⟨h1, h2, h3⟩ := map_symplectic hfsymm V
-      have hfv' : f.symm v₀ = v := by rw [← hfv, f.symm_apply_apply]
-      refine ⟨⟨h1 hV.1.1, by rw [LinearEquiv.finrank_map_eq, hV.1.2]⟩, ?_, ?_⟩
-      · rw [← hfv']
-        exact h2 v₀ hV.2.1
-      · rw [← hfv', h3]
-        exact hV.2.2
-    · intro V _
-      ext x
-      simp
-    · intro V _
-      ext x
-      simp
+  -- a symplectic map that takes `v` to `u` takes the bad subspaces of `v` to those of `u`
+  have hcount_le : ∀ v u : Symp ι K, v ≠ 0 → u ≠ 0 → #(bad v) ≤ #(bad u) := by
+    intro v u hv hu
+    obtain ⟨f, hf, rfl⟩ := LinearMap.BilinForm.exists_isometry_apply_eq form_nondegenerate
+      form_isAlt hv hu
+    refine card_le_card_of_injOn (Submodule.map f.toLinearMap) (fun V hV => ?_)
+      (Submodule.map_injective_of_injective f.injective).injOn
+    simp only [bad, ℐ, mem_coe, mem_filter, mem_univ, true_and] at hV ⊢
+    obtain ⟨h1, h2, h3⟩ := map_symplectic hf V
+    exact ⟨⟨h1 hV.1.1, by rw [LinearEquiv.finrank_map_eq, hV.1.2]⟩, h2 v hV.2.1,
+      (h3 v).not.2 hV.2.2⟩
+  have hcount_eq : ∀ v : Symp ι K, v ≠ 0 → #(bad v) = #(bad v₀) := fun v hv =>
+    (hcount_le v v₀ hv hv₀).antisymm (hcount_le v₀ v hv₀ hv)
   have hfiber : ∀ V ∈ ℐ, #(NZ.filter fun v => v ∈ dual V ∧ v ∉ V) = q ^ (n + k) - q ^ (n - k) := by
     intro V hV
     simp only [ℐ, mem_filter, mem_univ, true_and] at hV
@@ -226,10 +210,8 @@ theorem exists_isIsotropic_avoiding {k : ℕ} (hk : k ≤ Fintype.card ι) (E : 
     calc #ℐ * (q ^ (n + k) - q ^ (n - k))
         = ∑ V ∈ ℐ, #(NZ.filter fun v => v ∈ dual V ∧ v ∉ V) := by
           rw [sum_congr rfl hfiber, sum_const, smul_eq_mul]
-      _ = ∑ V ∈ ℐ, ∑ v ∈ NZ, if v ∈ dual V ∧ v ∉ V then 1 else 0 :=
-          sum_congr rfl fun _ _ => by rw [card_filter]
-      _ = ∑ v ∈ NZ, ∑ V ∈ ℐ, if v ∈ dual V ∧ v ∉ V then 1 else 0 := sum_comm
-      _ = ∑ v ∈ NZ, #(bad v) := sum_congr rfl fun _ _ => by rw [← card_filter]
+      _ = ∑ v ∈ NZ, #(bad v) :=
+          sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow fun V v => v ∈ dual V ∧ v ∉ V
       _ = ∑ _v ∈ NZ, #(bad v₀) := sum_congr rfl fun v hv => hcount_eq v (mem_erase.1 hv).1
       _ = (q ^ (2 * n) - 1) * #(bad v₀) := by rw [sum_const, smul_eq_mul, hNZ_card]
   let Bad : Finset (Submodule K (Symp ι K)) := E.biUnion bad

@@ -59,6 +59,7 @@ Surgery"), §17.3.5.
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 namespace SurfaceComputation.Step
 

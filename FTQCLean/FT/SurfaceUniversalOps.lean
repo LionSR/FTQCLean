@@ -72,6 +72,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 namespace SurfaceUniversal
 
@@ -702,11 +703,6 @@ noncomputable def BasicOp.region : BasicOp Ω Loc n d path slot → Finset Loc
 theorem card_surfaceQubit (m : ℕ) : Fintype.card (SurfaceQubit m) = (m + 1) ^ 2 + m ^ 2 := by
   simp [SurfaceQubit, Fintype.card_sum, Fintype.card_prod, sq]
 
-theorem uniformBound_mono_c {c c' : ℝ} (hc : 0 ≤ c) (hcc : c ≤ c') {Δ : ℕ} (hΔ : 1 ≤ Δ) {p : ℝ}
-    {d : ℕ} (hd : 1 ≤ d) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
-    uniformBound c Δ p d ≤ uniformBound c' Δ p d :=
-  clusterBound_mono (by positivity) (by gcongr) hΔ le_rfl hd le_rfl hr
-
 open scoped Classical in
 /-- **Every basic operation at distance `d` is witnessed with the uniform bound** (`Δ ≥ 10`,
 `c ≥ 36`). -/
@@ -725,7 +721,7 @@ theorem BasicOp.witnessed (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c : ℝ} 
       (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving g.φ g.hφ g.emb hp
       (rate_le_of_le (by omega : 6 ≤ Δ) hr) g.loc g.hloc g.y g.out
     refine h.mono subset_rfl (fun _ h => h) ?_
-    refine clusterBound_mono (by positivity) ?_ (by norm_num) (by omega) hd (by omega) hr
+    refine clusterBound_le_uniform (by positivity) ?_ (by norm_num) (by omega) hd (by omega) hp hr
     rw [card_surfaceQubit, Nat.sub_add_cancel hd]
     have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
     have hsub : ((d - 1 : ℕ) : ℝ) ≤ d := by exact_mod_cast Nat.sub_le d 1
@@ -770,7 +766,7 @@ theorem SurgeryOpU.witnessed [DecidableEq Loc] (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 
       (uniformBound (2 * c) Δ p d) := by
   rcases g with g | g
   · exact (BasicOp.witnessed hd hΔ hc hp hr g).mono subset_rfl (fun _ h => h)
-      (uniformBound_mono_c (by linarith) (by linarith) (by omega) hd hr)
+      (uniformBound_mono (by linarith) hr)
   · have h := (BasicOp.witnessed hd hΔ hc hp hr g.a).or (fun _ => hp)
       (BasicOp.witnessed hd hΔ hc hp hr g.b)
     refine h.mono subset_rfl (fun ω hω => ?_) ?_
@@ -778,7 +774,7 @@ theorem SurgeryOpU.witnessed [DecidableEq Loc] (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 
       split_ifs at hω
       · exact Or.inl hω
       · exact Or.inr hω
-    · rw [uniformBound, uniformBound, ← two_mul, two_mul_clusterBound, mul_assoc]
+    · rw [← two_mul, mul_uniformBound]
 
 /-- The prerequisites of the operations hold when every slot is good. -/
 theorem SurgeryOpU.needs_of_good (g : SurgeryOpU Ω Loc n d path slot) (ω : Ω)
