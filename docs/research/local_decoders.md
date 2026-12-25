@@ -1402,7 +1402,7 @@ parts and the comparison of two runs of the decoder. We make no claim of novelty
 
 ## Statement 32 (uniform long-range `ZZ` interaction with random Pauli frames, on paper)
 
-Nothing in this section is proved in Lean. The estimate (E) was compared with exact numbers for 12 qubits.
+The theorem is not proved in Lean; some lemmas are, see below. The estimate (E) was compared with exact numbers for 12 qubits.
 
 **The noise.** `H = ∑_{a<b} J_{ab} Z_a Z_b` between the data qubits, with fixed and known or unknown signs,
 `|J_{ab}| ≤ λ (1 + d(a,b))^(-α)`. The physical case has all signs equal. The noise of a round is `U = exp(-iH)` in one idle
@@ -1413,7 +1413,8 @@ state `|0⟩` gives a field that is the same in every round (Statement 29).
 **Random frames.** In every round a random string `X^η` is applied before the period and undone after it. The bits `η_a` are independent,
 uniform and known. This is the usual Pauli frame randomization. The couplings become `(-1)^(η_a + η_b) J_{ab}`.
 
-**Theorem.** For every `α > 1` there is `λ₀(α) > 0` such that for `λ ≤ λ₀` the machine of Statement 19 keeps the encoded state under this noise, together with
+**Theorem (with fresh random Pauli frames in every round).** Assume that every noise period is between a random string `X^η` and the same string, as above. Then for every `α > 1`
+there is `λ₀(α) > 0` such that for `λ ≤ λ₀` the machine of Statement 19 keeps the encoded state under this noise, together with
 independent local stochastic noise of small rate in the rest of the circuit. The failure probability after `T` rounds, averaged over the frames, is at most
 `2 (T+1) L² exp(-c L^β)`, `β = 1/(7q)`, where `q ≥ 1` is the smallest integer with `128^(q(2α-2)) > 2`. So `q = 1` for `α > 15/14`.
 
@@ -1471,6 +1472,27 @@ same spins, so the causes are not independent and `prob_badAt_le` cannot be used
 **Limits.** One idle period in each round, commuting `ZZ` terms, no coupling to ancillas and no environment. The frames are applied without errors that depend on them.
 The average is over the frames; for a Pauli channel this is the actual channel if the frames are forgotten. That the memory fails for `α < 1` is not proved.
 Constants are not computed.
+
+**Comparison: what the random frames buy.** They change amplitudes into probabilities. So the squares of the couplings must be summable, and not the couplings.
+
+* *Aharonov, Kitaev and Preskill, quant-ph/0510231.* All Hamiltonians, with an environment, no frames, concatenated codes. The condition is on norms:
+  `∑_b |J_{ab}|` small, so `α > D`. Here `∑_b J_{ab}²` is finite for `α > D/2`, but the noise is a special one: commuting `ZZ` terms, no
+  environment, active frames.
+* *Independent pair errors* with probabilities `sin² J_{ab}` (the stochastic analogue, `random_sign_memory`). There `α > D/2` is the summability of the probabilities. The
+  frames alone do not give independent pairs: sets of pairs with the same ends interfere, and for dense sets the errors are more correlated.
+  The estimate (E) shows that for sparse sets the result is almost as good.
+* *Novais, Mucciolo and Baranger, arXiv:0710.1624.* Quantum baths with correlations `r^(-2δ)`, a scaling argument with the criterion `D + z < 2δ`. The field
+  `h_a` here has `2δ = 2α - 2`, so for `α ≤ 2` its correlations are not summable in `D = 2`. It is a function of the code qubits and not of a bath, so this is an analogy
+  and not an application of the criterion.
+* *Klesse and Frank, quant-ph/0505153.* Dephasing by a bath with one common Gaussian variable, perfect error correction: scalable if the variance decreases with
+  the size. Here the common part of the field in a ball of radius `r` decreases as `r^(-(2α-2))`, which is the same mechanism on every scale.
+* *Clader et al., arXiv:2101.11631.* Classical random rotation angles, correlated in space. Heavy tails destroy the code. Here the tails of `h_a` are Gaussian, because it is a sum of
+  independent signs.
+
+So the new part is the treatment of couplings that are not summable, without randomness of the couplings, at the price of active frames. We do not claim
+more than this. The frames also remove the case of adversarial signs, but only for `ZZ` terms between data qubits.
+
+**Lean.** `FTQCLean/FT/PairPhases.lean`: steps 2 and 3 in part (`expect_prod_lin_le`, `sum_superset_le_topPart`, `norm_topPart_le`). The estimate (E) itself is not finished.
 
 **Checks.** Exact distributions for 12 qubits, 60 random configurations with `1 ≤ α ≤ 2.5`: in 5760 sets `S`, those with `x² ≤ 1`, the estimate (E) always held. The largest value of
 `(P(E ⊇ S) / bound)^(1/#S)` was `0.39`. The proof has been written by one session and not read by a second one.
