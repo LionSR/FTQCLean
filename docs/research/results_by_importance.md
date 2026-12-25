@@ -1134,6 +1134,20 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
+* **A time-independent local memory out of equilibrium: the 4D toric code with Toom's rule in
+  continuous time** (`docs/research/async_toom.md`; paper only; refereed,
+  `referee_async_toom.md`: no fatal error, one fixable locality gap in §5). On `(ℤ/L)^d`, `d ≥ 3`,
+  each face is active with probability `q ≤ 1/2` per step and flips if both forward edges are
+  marked; local stochastic noise of rate `p ≤ p₀q`, `p₀` independent of `q`: failure after `T/q`
+  steps at most `C T L^d e^{−cL}`. For `q → 0` this is a Lindbladian with jumps `X_f Π_f`,
+  `Z_f Π_f` (rate 1 per face) and Pauli noise, with no dependence on time or place, so for
+  `d = 4` all six logical qubits are kept for times exponential in `L`, both sectors. Pastawski–
+  Clemente–Cirac (arXiv:1010.2901) wrote this master equation with numerics only; Drechsler–Oreg–
+  Aharonov (arXiv:2610.05589): "Proving memory in the asynchronous setting for this model is an
+  open problem". Why Gray's instability of asynchronous eroders does not apply: the coordinate
+  functions lose nothing for every subset of simultaneous updates; only the height must gain, and
+  it needs one isolated activation. Not covered: coherent or non-Pauli noise, circuit and
+  measurement noise, gates. Lean planned.
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
