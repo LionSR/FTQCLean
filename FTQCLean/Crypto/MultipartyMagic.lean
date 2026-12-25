@@ -240,6 +240,27 @@ theorem prod_siteQuad_of_sum_mul_eq {r r' : ι → F} (χ : AddChar F ℂ) (A : 
     refine Finset.sum_congr rfl fun i _ => ?_
     ring
 
+omit [Fintype F] [DecidableEq F] [Fintype ι] in
+/-- A share vector for a threshold is a share vector for every larger threshold. -/
+theorem IsShare.mono {k k' : ℕ} (hkk : k ≤ k') {s : F} {x : ι → F} (h : IsShare α k s x) :
+    IsShare α k' s x := by
+  obtain ⟨f, hf, hf0, hfx⟩ := h
+  exact ⟨f, degreeLT_mono hkk hf, hf0, hfx⟩
+
+omit [Fintype F] [DecidableEq F] in
+/-- **Transversal quadratic phases on mixed-threshold share vectors.** Let the recombination
+vector `r` be for a threshold `N` bounding every block threshold, and `r'` for a threshold `N'`
+bounding `κ b + κ b' - 1` for every product that the gate uses (`A b b' ≠ 0`). Then the single-site
+phases act as the logical quadratic phase at the secrets. -/
+theorem prod_siteQuad_of_mixed {N N' : ℕ} {r r' : ι → F} (hr : IsRecombination α N r)
+    (hr' : IsRecombination α N' r') (χ : AddChar F ℂ) (A : B → B → F) (β : B → F)
+    {κ : B → ℕ} (hκ : ∀ b, κ b ≤ N) (hκκ : ∀ b b', A b b' ≠ 0 → κ b + κ b' - 1 ≤ N')
+    {s : B → F} {x : B → ι → F} (h : ∀ b, IsShare α (κ b) (s b) (x b)) :
+    ∏ i, siteQuad χ A β (r i) (r' i) (fun b => x b i) =
+      χ (∑ b, ∑ b', A b b' * s b * s b' + ∑ b, β b * s b) :=
+  prod_siteQuad_of_sum_mul_eq χ A β (fun b => ((h b).mono (hκ b)).sum_mul_eq hr)
+    fun b b' hA => (((h b).mul (h b')).mono (hκκ b b' hA)).sum_mul_eq hr'
+
 omit [Fintype F] [DecidableEq F] in
 /-- On share vectors of `s` the transversal phase is the logical phase at `s`: the products of
 shares are shares of the products for the doubled degree (`PolynomialSharing.IsShare.mul`),
@@ -249,8 +270,7 @@ theorem prod_siteQuad_of_isShareVec {r r' : ι → F} (hr : IsRecombination α k
     {s : B → F} {x : B → ι → F} (h : IsShareVec α k s x) :
     ∏ i, siteQuad χ A β (r i) (r' i) (fun b => x b i) =
       χ (∑ b, ∑ b', A b b' * s b * s b' + ∑ b, β b * s b) :=
-  prod_siteQuad_of_sum_mul_eq χ A β (fun b => (h b).sum_mul_eq hr)
-    fun b b' _ => ((h b).mul (h b')).sum_mul_eq hr'
+  prod_siteQuad_of_mixed (κ := fun _ => k) hr hr' χ A β (fun _ => le_rfl) (fun _ _ _ => le_rfl) h
 
 /-- **Transversal diagonal Clifford gates on polynomial sharings.** With a recombination vector
 `r` for degree `k` and a recombination vector `r'` for degree `2k - 1` (which exist when
@@ -280,26 +300,39 @@ theorem exists_isRecombination_pair (hα : Function.Injective α)
 
 variable [DecidableEq B]
 
+/-- The amplitude of a mixed-threshold encoded state on a share vector of `s` is the logical
+amplitude at `s`. -/
+theorem encoderMixed_mulVec_of_isShare (hα : Function.Injective α) {κ : B → ℕ}
+    (hκ1 : ∀ b, 1 ≤ κ b) (hκ : ∀ b, κ b ≤ Fintype.card ι) {s : B → F} {x : B → ι → F}
+    (h : ∀ b, IsShare α (κ b) (s b) (x b)) (v : (B → F) → ℂ) :
+    (encoderMixed α κ *ᵥ v) x = v s := by
+  rw [mulVec, dotProduct, Finset.sum_eq_single s]
+  · rw [encoderMixed_apply_of_isShare hα hκ h, one_mul]
+  · intro s' _ hs'
+    by_cases h' : ∀ b, IsShare α (κ b) (s' b) (x b)
+    · refine absurd (funext fun b => ?_) hs'
+      obtain ⟨r, hr⟩ := exists_isRecombination hα (hκ b)
+      exact ((h' b).sum_mul_eq hr).symm.trans ((h b).sum_mul_eq hr)
+    · rw [encoderMixed_apply_of_not hκ1 h', zero_mul]
+  · simp
+
+theorem encoderMixed_mulVec_of_forall_not {κ : B → ℕ} (hκ1 : ∀ b, 1 ≤ κ b) {x : B → ι → F}
+    (h : ∀ s : B → F, ¬ ∀ b, IsShare α (κ b) (s b) (x b)) (v : (B → F) → ℂ) :
+    (encoderMixed α κ *ᵥ v) x = 0 := by
+  rw [mulVec, dotProduct]
+  exact Finset.sum_eq_zero fun s _ => by rw [encoderMixed_apply_of_not hκ1 (h s), zero_mul]
+
 /-- The amplitude of an encoded state on a share vector of `s` is the logical amplitude
 at `s`. -/
 theorem encoder_mulVec_of_isShareVec (hα : Function.Injective α) (hk1 : 1 ≤ k)
     (hk : k ≤ Fintype.card ι) {s : B → F} {x : B → ι → F} (h : IsShareVec α k s x)
-    (v : (B → F) → ℂ) : (encoder α k *ᵥ v) x = v s := by
-  obtain ⟨r, hr⟩ := exists_isRecombination hα hk
-  rw [mulVec, dotProduct, Finset.sum_eq_single s]
-  · rw [encoder_apply_of_isShareVec hα hk h, one_mul]
-  · intro s' _ hs'
-    by_cases h' : IsShareVec α k s' x
-    · exact absurd (funext fun b => ((h' b).sum_mul_eq hr).symm.trans
-        ((h b).sum_mul_eq hr)) hs'
-    · rw [encoder_apply_of_not_isShareVec hk1 h', zero_mul]
-  · simp
+    (v : (B → F) → ℂ) : (encoder α k *ᵥ v) x = v s :=
+  encoderMixed_mulVec_of_isShare hα (fun _ => hk1) (fun _ => hk) h v
 
 /-- The amplitude of an encoded state vanishes off the share vectors. -/
 theorem encoder_mulVec_of_forall_not (hk1 : 1 ≤ k) {x : B → ι → F}
-    (h : ∀ s, ¬ IsShareVec α k s x) (v : (B → F) → ℂ) : (encoder α k *ᵥ v) x = 0 := by
-  rw [mulVec, dotProduct]
-  exact Finset.sum_eq_zero fun s _ => by rw [encoder_apply_of_not_isShareVec hk1 (h s), zero_mul]
+    (h : ∀ s, ¬ IsShareVec α k s x) (v : (B → F) → ℂ) : (encoder α k *ᵥ v) x = 0 :=
+  encoderMixed_mulVec_of_forall_not (fun _ => hk1) h v
 
 end Quadratic
 
@@ -403,6 +436,43 @@ theorem sum_norm_sq_injectPost (χ : AddChar F ℂ) (γ : F) (m : Fin 3 → F)
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {α : ι → F} {k : ℕ}
 
+/-- **Magic-state injection on mixed-threshold sharings, honest players.** Suppose that on the
+logical level, injecting the magic state `w` with outcome `m` and correcting by
+`quadPhase χ A β` applies the gate `G` up to the factor `c`. If the data and the magic state are
+both shared with the block thresholds `κ`, the broadcast words `y` share `m` with these
+thresholds, and the recombination vectors `r` and `r'` reconstruct every share and every product
+that the correction uses, then the transversal subtraction, measurement and transversal
+correction map the encoded data to `c` times the encoded output. -/
+theorem transversalQuad_mulVec_injectPost_mixed {B : Type} [Fintype B] [DecidableEq B]
+    (hα : Function.Injective α) {κ : B → ℕ}
+    (hκ1 : ∀ b, 1 ≤ κ b) (hκ : ∀ b, κ b ≤ Fintype.card ι) {N N' : ℕ}
+    {r r' : ι → F} (hr : IsRecombination α N r) (hr' : IsRecombination α N' r') (χ : AddChar F ℂ)
+    {A : B → B → F} {β : B → F} (hN : ∀ b, κ b ≤ N)
+    (hN' : ∀ b b', A b b' ≠ 0 → κ b + κ b' - 1 ≤ N')
+    {w : (B → F) → ℂ} {G : Matrix (B → F) (B → F) ℂ} {c : ℂ} {m : B → F}
+    (hlog : ∀ v, quadPhase χ A β *ᵥ injectPost v w m = c • (G *ᵥ v))
+    {y : B → ι → F} (hy : ∀ b, IsShare α (κ b) (m b) (y b)) (v : (B → F) → ℂ) :
+    transversalQuad χ r r' A β *ᵥ injectPost (encoderMixed α κ *ᵥ v) (encoderMixed α κ *ᵥ w) y =
+      c • (encoderMixed α κ *ᵥ (G *ᵥ v)) := by
+  funext x
+  rw [transversalQuad, mulVec_diagonal, injectPost_apply, Pi.smul_apply, smul_eq_mul]
+  by_cases hx : ∃ s : B → F, ∀ b, IsShare α (κ b) (s b) (x b)
+  · obtain ⟨s, hs⟩ := hx
+    rw [encoderMixed_mulVec_of_isShare hα hκ1 hκ hs,
+      encoderMixed_mulVec_of_isShare hα hκ1 hκ (s := m + s) (x := y + x)
+        (fun b => (hy b).add (hs b)),
+      encoderMixed_mulVec_of_isShare hα hκ1 hκ hs,
+      prod_siteQuad_of_mixed hr hr' χ A β hN hN' hs]
+    have h := congrFun (hlog v) s
+    rw [quadPhase, mulVec_diagonal, injectPost_apply, Pi.smul_apply, smul_eq_mul] at h
+    exact h
+  · push Not at hx
+    have hx' : ∀ s : B → F, ¬ ∀ b, IsShare α (κ b) (s b) (x b) := fun s h => by
+      obtain ⟨b, hb⟩ := hx s
+      exact hb (h b)
+    rw [encoderMixed_mulVec_of_forall_not hκ1 hx', encoderMixed_mulVec_of_forall_not hκ1 hx']
+    simp
+
 /-- **Magic-state injection on polynomial sharings, honest players, for any diagonal gate whose
 correction is a quadratic phase.** Suppose that on the logical level, injecting the magic state
 `w` with outcome `m` and correcting by `quadPhase χ A β` applies the gate `G` up to the factor
@@ -419,20 +489,9 @@ theorem transversalQuad_mulVec_injectPost_of {B : Type} [Fintype B] [DecidableEq
     {m : B → F} (hlog : ∀ v, quadPhase χ A β *ᵥ injectPost v w m = c • (G *ᵥ v))
     {y : B → ι → F} (hy : IsShareVec α k m y) (v : (B → F) → ℂ) :
     transversalQuad χ r r' A β *ᵥ injectPost (encoder α k *ᵥ v) (encoder α k *ᵥ w) y =
-      c • (encoder α k *ᵥ (G *ᵥ v)) := by
-  funext x
-  rw [transversalQuad, mulVec_diagonal, injectPost_apply, Pi.smul_apply, smul_eq_mul]
-  by_cases hx : ∃ s, IsShareVec α k s x
-  · obtain ⟨s, hs⟩ := hx
-    rw [encoder_mulVec_of_isShareVec hα hk1 hk hs, encoder_mulVec_of_isShareVec hα hk1 hk
-      (hy.add hs), encoder_mulVec_of_isShareVec hα hk1 hk hs,
-      prod_siteQuad_of_isShareVec hr hr' χ _ _ hs]
-    have h := congrFun (hlog v) s
-    rw [quadPhase, mulVec_diagonal, injectPost_apply, Pi.smul_apply, smul_eq_mul] at h
-    exact h
-  · push Not at hx
-    rw [encoder_mulVec_of_forall_not hk1 hx, encoder_mulVec_of_forall_not hk1 hx]
-    simp
+      c • (encoder α k *ᵥ (G *ᵥ v)) :=
+  transversalQuad_mulVec_injectPost_mixed (κ := fun _ => k) hα (fun _ => hk1) (fun _ => hk) hr hr'
+    χ (fun _ => le_rfl) (fun _ _ _ => le_rfl) hlog hy v
 
 /-- **Secure evaluation of the `CCZ`-type gate on polynomial sharings, honest players**
 (Crépeau-Gottesman-Smith 2002, with a magic state). Subtracting the data shares from the shares

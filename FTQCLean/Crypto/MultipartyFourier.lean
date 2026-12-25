@@ -32,22 +32,18 @@ weights of the dual Reed-Solomon code: `∑_o u_o P(β_o) = 0` whenever `deg P <
   threshold-`k` sharing of `s` to `q^(k-1) ∑_t χ(-(λ u_0) s t) · (threshold-k' sharing of t)`.
   So it acts as the logical Fourier transform with coefficient `-λ u_0`, and a degree `2k - 2`
   sharing (after a product) comes back as a degree `n - 2k + 2` sharing.
-* `PolynomialSharing.blockOp_transversalFourier_mul_encoder`: in the self-dual case
-  `n = 2k - 1` the same holds blockwise, for the logical Fourier gate on one block of a
-  multi-block encoder.
+* `PolynomialSharing.blockOp_transversalFourier_mul_encoderMixed`: the same holds blockwise, for
+  the encoder `encoderMixed α κ` with one threshold per block: the threshold `κ b₀` of the block
+  becomes `n + 1 - κ b₀`. `PolynomialSharing.blockOp_transversalFourier_mul_encoder` is the
+  self-dual case `n = 2k - 1`.
 * `PolynomialSharing.blockOp_logicalFourier_mul_cczPhase_mul`: `F_{-c} · CCZ_γ · F_c` on the
   third qudit is `q` times the permutation `Toffoli_{γ/c} : (s₀, s₁, s₂) ↦ (s₀, s₁,
   s₂ + (γ/c) s₀ s₁)`.
-* `PolynomialSharing.toffoli_mulVec_encoder` (**honest-player Toffoli gadget**): apply the
-  transversal Fourier with weights `u_i` to block 2, inject the encoded CCZ magic state with the
-  measured corrections of `MultipartyMagic`, then apply the transversal Fourier with weights
-  `-u_i`. This applies the encoded Toffoli `Toffoli_{γ / (-u_0)}`, up to a global phase and
-  normalisation, for every measurement outcome.
+
+The Toffoli gadget built from these gates is in `FTQCLean.Crypto.MultipartyToffoliMixed`.
 
 ## Restrictions
 
-* The block-level statements assume the self-dual threshold `n = 2k - 1`. The mixed-threshold
-  version (inject a degree `k` magic state into a degree `k'` data block) is not formalised.
 * Honest players only. Verification of the magic state, and cheaters beyond the frame picture,
   are treated in `FTQCLean.Crypto.VerifiableSharingDecoding` at the level of binding, not
   composed with this gadget.
@@ -422,16 +418,6 @@ section Encoded
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {ι : Type} [Fintype ι]
   [DecidableEq ι] {α : ι → F} {B : Type} [Fintype B] [DecidableEq B]
 
-omit [DecidableEq ι] [DecidableEq B] in
-variable (α) in
-/-- The (unnormalized) **encoder of blocks with the thresholds `κ b`**: the column of the
-logical basis vector `s` is `⨂ b, |(s b)‾⟩` with the block `b` shared with threshold `κ b`. -/
-noncomputable def encoderMixed (κ : B → ℕ) : Matrix (B → ι → F) (B → F) ℂ :=
-  of fun x s => ∏ b, shareState α (κ b) (s b) (x b)
-
-omit [DecidableEq ι] [DecidableEq B] in
-theorem encoderMixed_const (k : ℕ) : encoderMixed (B := B) α (fun _ => k) = encoder α k := rfl
-
 /-- **A transversal operator on one block changes that block's code**: if `M` maps every
 threshold-`κ b₀` encoded state `|s̄⟩` to `∑_t L t s |t̄⟩` in the threshold-`k'` code, then `M` on
 the shares of the block `b₀` acts as `L` on the logical block `b₀`, from the encoder with the
@@ -595,66 +581,6 @@ theorem nodeWeight_ne_zero (hα : Function.Injective α) (h0 : ∀ i, α i ≠ 0
     nodeWeight α o ≠ 0 :=
   inv_ne_zero (prod_ne_zero_iff.2 fun _ ho' =>
     sub_ne_zero.2 ((extNode_injective hα h0).ne (ne_of_mem_erase ho').symm))
-
-/-- **Secure evaluation of the Toffoli gate on self-dual polynomial sharings, honest players**
-(Crépeau-Gottesman-Smith 2002; Gottesman, Section 21.3). Take `n = 2k - 1` players with distinct
-nonzero nodes (the CGS parameters `n = 4t + 1`, `k = 2t + 1`), and three encoded data blocks
-`encoder α k *ᵥ v`. The players
-
-1. apply the transversal Fourier transform with the coefficients `u_i` to their shares of the
-   target block (logical Fourier gate `F_c`, `c = -u₀`);
-2. inject the `CCZ`-type gate with the encoded magic state, measuring and broadcasting the magic
-   shares `y` (share vectors of the outcome `m`) and applying the transversal diagonal Clifford
-   correction (`PolynomialSharing.transversalQuad_mulVec_injectPost`);
-3. apply the transversal Fourier transform with the coefficients `-u_i` to the target block
-   (logical `F_{-c}`).
-
-The result is the encoded output of the **Toffoli gate** `|s₀, s₁, s₂⟩ ↦ |s₀, s₁, s₂ + (γ/c) s₀ s₁⟩`
-(`PolynomialSharing.blockOp_logicalFourier_mul_cczPhase_mul`), up to the factor
-`|F|^{2k-1} χ (γ m₀ m₁ m₂)` of the unnormalized gates. -/
-theorem toffoli_mulVec_encoder (hα : Function.Injective α) (h0 : ∀ i, α i ≠ 0)
-    {χ : AddChar F ℂ} (hχ : χ ≠ 1) {k : ℕ} (hk : 1 ≤ k) (hkk : k + k = Fintype.card ι + 1)
-    {r r' : ι → F} (hr : IsRecombination α k r) (hr' : IsRecombination α (k + k - 1) r')
-    (γ : F) {m : Fin 3 → F} {y : Fin 3 → ι → F} (hy : IsShareVec α k m y)
-    (v : (Fin 3 → F) → ℂ) :
-    blockOp 2 (transversalFourier χ fun i => -nodeWeight α (some i)) *ᵥ
-        (transversalQuad χ r r' (corrA γ m) (corrB γ m) *ᵥ
-          injectPost (blockOp 2 (transversalFourier χ fun i => nodeWeight α (some i)) *ᵥ
-              (encoder α k *ᵥ v))
-            (encoder α k *ᵥ cczMagic χ γ) y) =
-      ((Fintype.card F : ℂ) ^ (2 * k - 1) * χ (γ * m 0 * m 1 * m 2)) •
-        (encoder α k *ᵥ (Qudit.permMatrix (toffoliPerm (γ / -nodeWeight α none)) *ᵥ v)) := by
-  have hc : -(1 * nodeWeight α none) ≠ 0 :=
-    neg_ne_zero.2 (by rw [one_mul]; exact nodeWeight_ne_zero hα h0 none)
-  have h1 := blockOp_transversalFourier_mul_encoder hα h0 hχ hk hkk (lam := 1) one_ne_zero
-    (2 : Fin 3)
-  have h2 := blockOp_transversalFourier_mul_encoder hα h0 hχ hk hkk (lam := -1)
-    (neg_ne_zero.2 one_ne_zero) (2 : Fin 3)
-  simp only [one_mul, neg_one_mul, neg_neg] at h1 h2
-  have hT := blockOp_logicalFourier_mul_cczPhase_mul hχ (c := -nodeWeight α none)
-    (by simpa using hc) γ
-  rw [neg_neg] at hT
-  have s1 : ∀ w : (Fin 3 → F) → ℂ,
-      blockOp (2 : Fin 3) (transversalFourier χ fun i => nodeWeight α (some i)) *ᵥ
-      (encoder α k *ᵥ w) = ((Fintype.card F : ℂ) ^ (k - 1)) • (encoder α k *ᵥ
-        (blockOp 2 (logicalFourier χ (-nodeWeight α none)) *ᵥ w)) := fun w => by
-    rw [mulVec_mulVec, h1, smul_mulVec, ← mulVec_mulVec]
-  have s3 : ∀ w : (Fin 3 → F) → ℂ,
-      blockOp (2 : Fin 3) (transversalFourier χ fun i => -nodeWeight α (some i)) *ᵥ
-      (encoder α k *ᵥ w) = ((Fintype.card F : ℂ) ^ (k - 1)) • (encoder α k *ᵥ
-        (blockOp 2 (logicalFourier χ (nodeWeight α none)) *ᵥ w)) := fun w => by
-    rw [mulVec_mulVec, h2, smul_mulVec, ← mulVec_mulVec]
-  have hlog : blockOp 2 (logicalFourier χ (nodeWeight α none)) *ᵥ (cczPhase χ γ *ᵥ
-      (blockOp 2 (logicalFourier χ (-nodeWeight α none)) *ᵥ v)) =
-      (Fintype.card F : ℂ) • (Qudit.permMatrix (toffoliPerm (γ / -nodeWeight α none)) *ᵥ v) := by
-    rw [mulVec_mulVec, mulVec_mulVec, hT, smul_mulVec]
-  rw [s1, injectPost_smul_left, mulVec_smul,
-    transversalQuad_mulVec_injectPost hα hk (by omega) hr hr' χ γ hy, mulVec_smul, mulVec_smul,
-    s3, hlog, mulVec_smul]
-  simp only [smul_smul]
-  congr 1
-  rw [show 2 * k - 1 = (k - 1) + (k - 1) + 1 by omega, pow_add, pow_add, pow_one]
-  ring
 
 end Gadget
 
