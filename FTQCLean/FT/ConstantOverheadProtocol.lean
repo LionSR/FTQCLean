@@ -26,10 +26,10 @@ This file joins the parts of Gottesman's constant-overhead theorem (`arXiv:1310.
   (`histEst`). `exists_follows`: such teleportations exist.
 * `decodes_of_not_runFail`, `regRun_of_not_runFail`: if no window fails, every teleportation
   decodes, and the register is in the ideal state up to a scalar and a Pauli error.
-* `constant_overhead_teleported`: **constant overhead**, for every `CSSLDPCFamily` with codes
-  (`IsCodeOf`), at the block size of `exists_block_size`. Soundness of the teleported gates and the
-  decoding of the waiting blocks are proved, not assumed. `isCodeOf_hgp`: the theorem applies to
-  the hypergraph-product codes.
+* `exists_block_size`: the block size at which memory and factories have constant overhead and the
+  windows fail with small probability. `FTQCLean.FT.ConstantOverheadReadout` proves the
+  constant-overhead theorems at this block size. `isCodeOf_hgp`: they apply to the
+  hypergraph-product codes.
 
 ## Restrictions
 
@@ -574,81 +574,6 @@ theorem exists_block_size (S κ : ℕ) {α β A Cf b a ε η p : ℝ} (hα0 : 0 
         nlinarith
     _ ≤ ε := hfail
 
-open scoped Classical in
-/-- **Gottesman's constant-overhead theorem with noisy memory and teleported gates** (Gottesman
-`1310.2984v3`, Main Theorem, Sections 3–7). Let `F` be a CSS LDPC family of constant rate and
-super-logarithmic distance, with codes `C m`. Below `histThreshold F S > 0`, all sufficiently wide
-computations of width `W` with `D ≤ A W ^ β` steps have a block size `n_m ≈ W ^ α` such that
-
-* the memory and two factories of `C_f n ^ b (log (n / ε₀)) ^ a` qubits use at most `(κ / R + η) W`
-  qubits, if `α b < 1`, for ancillas of failure probability `ε₀ = ancTarget ε (2 (D + 1) ^ 2)`;
-* every computation in which each step is a noisy extraction round on all blocks and the
-  teleportation of a gate on at most two blocks is `Exact` except with probability `ε`. The noise
-  is local stochastic of rate `p` on all locations, hooks included, with arbitrary (adversarial)
-  Pauli errors, up to a complete failure of probability `δ ≤ 2 D ε₀` of some of the `2 D` ancillas.
-
-That every teleportation is decoded, also after a long wait of its blocks, is proved. The
-factories are not: their size and the quality `IsNearLS` of the ancillas are hypotheses. The
-extraction rounds are modelled by the Pauli errors that they leave and by their outcomes; see
-`constant_overhead_circuit_output` for the circuits. -/
-theorem constant_overhead_teleported {C : ∀ m, CSSCode (F.Q m)}
-    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ : ℕ) {α β A Cf b a ε η p : ℝ}
-    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (hb : 0 ≤ b)
-    (hαb : α * b < 1) (ha : 0 ≤ a)
-    (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
-    ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
-      ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
-        ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
-            2 * facQubits Cf b a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
-        ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S)
-          (decP : ∀ T, Decoder (spacetime (F.Pp m) T))
-          (decB : ∀ T, Decoder (spacetime (F.Pb m) T)),
-          (∀ T, (decP T).IsClusterHalving) → (∀ T, (decB T).IsClusterHalving) →
-        ∀ act : ℕ → Fin ((F.spacetimeFamily 0).numBlocks m W) → Prop,
-          (∀ t, #(univ.filter (act t)) ≤ 2) →
-        ∀ {w : Finset (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-            (F.Cb m) S D) → ℝ} {δ : ℝ},
-          IsNearLS w (fun _ => p) δ → δ ≤ 2 * D * ancTarget ε (2 * (D + 1) ^ 2) →
-        ∀ {adv : Finset (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-            (F.Cb m) S D) → (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-            (F.Cb m) S D → Pauli2) → ℝ},
-          (∀ ω e, 0 ≤ adv ω e) → (∀ ω, ∑ e, adv ω e = 1) →
-          ∑ ω, ∑ e, (if ¬ Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e)
-            then w ω * adv ω e else 0) ≤ ε := by
-  obtain ⟨hlt, hK1⟩ := spRate_lt_of_lt_histThreshold F hp0 hp
-  have hq0 := spRate_nonneg (secK F.r F.c S + 2) (secM F.r F.c) hp0
-  obtain ⟨W₀, hW₀⟩ := exists_block_size F S κ hα0 hα1 hβ hA hCf hb hαb ha hε0 hε1 hη hp0 hp
-  refine ⟨W₀, fun W D hW hD => ?_⟩
-  obtain ⟨m, hk, hn1, hn2, hspace, hfail⟩ := hW₀ W D hW hD
-  refine ⟨m, hk, hn1, hn2, hspace, fun τp τb decP decB hdP hdB act hact w δ hw hδ adv ha0 ha1 =>
-    ?_⟩
-  have hN := card_active_le (D := D) hact
-  have hrun := prob_runFail_le (F.Pp m) τp (F.Pb m) τb hdP hdB (F.hrowp m) (F.hcolp m)
-    (F.hrowb m) (F.hcolb m) (F.distp m) (F.distb m) (F.hd_pos m) act hN hw ha0 ha1 hp0 hK1 hlt
-  have hw0 : ∀ ω e, 0 ≤ w ω * adv ω e := fun ω e => mul_nonneg (hw.nonneg ω) (ha0 ω e)
-  have hstep : ∑ ω, ∑ e, (if ¬ Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e)
-      then w ω * adv ω e else 0) ≤ ∑ ω, ∑ e, (if RunFail (F.Pp m) τp (F.Pb m) τb decP decB act
-        (regRealize ω e) then w ω * adv ω e else 0) := by
-    refine sum_le_sum fun ω _ => sum_le_sum fun e _ => ?_
-    by_cases h : RunFail (F.Pp m) τp (F.Pb m) τb decP decB act (regRealize ω e)
-    · rw [ite_eq_left h]
-      split_ifs
-      · exact hw0 ω e
-      · exact le_rfl
-    · have hex : Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e) :=
-        fun steps hf hU hF Ψ₀ hΨ₀ =>
-          (regRun_of_not_runFail (hC m) hf h hU hF hΨ₀ le_rfl).imp fun _ hz => hz.2
-      rw [ite_eq_right h, ite_eq_right (not_not.2 hex)]
-  refine hstep.trans (hrun.trans ?_)
-  have hb0 := add_nonneg (peierlsBlockFail_nonneg (Δ := F.cssΔ) (d := F.d m)
-    (Nat.cast_nonneg (Fintype.card (Bit (F.Q m) (F.Cp m) D))) F.cssΔ_pos hq0 hlt)
-    (peierlsBlockFail_nonneg (Δ := F.cssΔ) (d := F.d m)
-    (Nat.cast_nonneg (Fintype.card (Bit (F.Q m) (F.Cb m) D))) F.cssΔ_pos hq0 hlt)
-  have hB0 : (0 : ℝ) ≤ (F.spacetimeFamily 0).numBlocks m W := Nat.cast_nonneg _
-  refine le_trans (add_le_add ?_ hδ) hfail
-  push_cast
-  exact mul_le_mul_of_nonneg_right (by linarith) hb0
-
 /-- The decoding problems of a CSS code with given checks are those of the code. -/
 theorem isCodeOf_distProblem {Q Cp Cb : Type} [Fintype Q] [Fintype Cp] [Fintype Cb]
     (C : CSSCode Q) {Hp : Matrix Cp Q F2} {Hb : Matrix Cb Q F2} (hp : ∀ j, Hp j ∈ C.C_X)
@@ -658,8 +583,8 @@ theorem isCodeOf_distProblem {Q Cp Cb : Type} [Fintype Q] [Fintype Cp] [Fintype 
   kerp z := (C.zDistProblem_L_mulVec_eq_zero_iff Hp z).1
   kerb x := (C.xDistProblem_L_mulVec_eq_zero_iff Hb x).1
 
-/-- The family of hypergraph-product codes satisfies the hypothesis of
-`constant_overhead_teleported`. -/
+/-- The family of hypergraph-product codes satisfies the hypothesis `IsCodeOf` of the
+constant-overhead theorems. -/
 theorem isCodeOf_hgp (E : ClassicalExpanderFamily) (m : ℕ) :
     IsCodeOf (E.hgpCode m) (E.toCSSLDPCFamily.Pp m) (E.toCSSLDPCFamily.Pb m) :=
   isCodeOf_distProblem (E.hgpCode m) (fun j => Submodule.subset_span ⟨j, rfl⟩)

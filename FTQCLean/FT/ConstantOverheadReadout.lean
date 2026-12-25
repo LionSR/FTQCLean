@@ -20,6 +20,9 @@ ideal computation.
 * `sum_decodeOut_eq`: if no window fails, every logical function of the corrected outcome has the
   distribution of the ideal computation, on every branch of the earlier measurements.
 * `AnyFail`, `constant_overhead_decoding`: all windows are decoded except with probability `ε`.
+* `constant_overhead_teleported`: **constant overhead**, for every `CSSLDPCFamily` with codes
+  (`IsCodeOf`), at the block size of `exists_block_size`. Soundness of the teleported gates and the
+  decoding of the waiting blocks are proved, not assumed.
 * `constant_overhead_teleported_output`: **the constant-overhead theorem for the output
   distribution**. `FTQCLean.FT.ConstantOverheadExtractionRegister` proves it with the extraction
   circuits in place of their Pauli errors.
@@ -441,6 +444,55 @@ theorem constant_overhead_decoding (S κ : ℕ) {α β A Cf b a ε η p : ℝ}
   push_cast
   exact (add_le_add le_rfl (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left hp0') hB0)).trans
     (add_mul _ _ _).ge
+
+open scoped Classical in
+/-- **Gottesman's constant-overhead theorem with noisy memory and teleported gates** (Gottesman
+`1310.2984v3`, Main Theorem, Sections 3–7). Let `F` be a CSS LDPC family of constant rate and
+super-logarithmic distance, with codes `C m`. Below `histThreshold F S > 0`, all sufficiently wide
+computations of width `W` with `D ≤ A W ^ β` steps have a block size `n_m ≈ W ^ α` such that
+
+* the memory and two factories of `C_f n ^ b (log (n / ε₀)) ^ a` qubits use at most `(κ / R + η) W`
+  qubits, if `α b < 1`, for ancillas of failure probability `ε₀ = ancTarget ε (2 (D + 1) ^ 2)`;
+* every computation in which each step is a noisy extraction round on all blocks and the
+  teleportation of a gate on at most two blocks is `Exact` except with probability `ε`. The noise
+  is local stochastic of rate `p` on all locations, hooks included, with arbitrary (adversarial)
+  Pauli errors, up to a complete failure of probability `δ ≤ 2 D ε₀` of some of the `2 D` ancillas.
+
+That every teleportation is decoded, also after a long wait of its blocks, is proved. The
+factories are not: their size and the quality `IsNearLS` of the ancillas are hypotheses. The
+extraction rounds are modelled by the Pauli errors that they leave and by their outcomes; see
+`constant_overhead_circuit_output` for the circuits. -/
+theorem constant_overhead_teleported {C : ∀ m, CSSCode (F.Q m)}
+    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ : ℕ) {α β A Cf b a ε η p : ℝ}
+    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (hb : 0 ≤ b)
+    (hαb : α * b < 1) (ha : 0 ≤ a)
+    (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
+    ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
+      ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
+        ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
+            2 * facQubits Cf b a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
+        ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S)
+          (decP : ∀ T, Decoder (spacetime (F.Pp m) T))
+          (decB : ∀ T, Decoder (spacetime (F.Pb m) T)),
+          (∀ T, (decP T).IsClusterHalving) → (∀ T, (decB T).IsClusterHalving) →
+        ∀ act : ℕ → Fin ((F.spacetimeFamily 0).numBlocks m W) → Prop,
+          (∀ t, #(univ.filter (act t)) ≤ 2) →
+        ∀ {w : Finset (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
+            (F.Cb m) S D) → ℝ} {δ : ℝ},
+          IsNearLS w (fun _ => p) δ → δ ≤ 2 * D * ancTarget ε (2 * (D + 1) ^ 2) →
+        ∀ {adv : Finset (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
+            (F.Cb m) S D) → (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
+            (F.Cb m) S D → Pauli2) → ℝ},
+          (∀ ω e, 0 ≤ adv ω e) → (∀ ω, ∑ e, adv ω e = 1) →
+          ∑ ω, ∑ e, (if ¬ Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e)
+            then w ω * adv ω e else 0) ≤ ε := by
+  obtain ⟨W₀, hW₀⟩ := constant_overhead_decoding F S κ hα0 hα1 hβ hA hCf hb hαb ha hε0 hε1 hη hp0 hp
+  refine ⟨W₀, fun W D hW hD => ?_⟩
+  obtain ⟨m, hk, hn1, hn2, hspace, h⟩ := hW₀ W D hW hD
+  exact ⟨m, hk, hn1, hn2, hspace, fun τp τb decP decB hdP hdB act hact w δ hw hδ adv ha0 ha1 =>
+    (sum_event_le hw.nonneg ha0 fun e hR _ steps hf hU hF Ψ₀ hΨ₀ =>
+      (regRun_of_not_runFail (hC m) hf hR hU hF hΨ₀ le_rfl).imp fun _ hz => hz.2).trans
+        (h τp τb decP decB hdP hdB act hact hw hδ ha0 ha1)⟩
 
 open scoped Classical in
 /-- **Gottesman's constant-overhead theorem for the output distribution** (Gottesman
