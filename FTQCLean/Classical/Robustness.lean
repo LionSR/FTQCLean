@@ -86,14 +86,6 @@ end Lift
 
 variable [Fintype ι₁] [Fintype ι₂] [DecidableEq ι₁] [DecidableEq ι₂]
 
-/-- A linear map applied to the column `j`, written through its values on basis vectors. -/
-theorem linearMap_apply_eq_sum (lam : (ι₁ → K) →ₗ[K] (ι₁ → K)) (y : ι₁ → K) (i : ι₁) :
-    lam y i = ∑ i', y i' * lam (Pi.single i' 1) i := by
-  conv_lhs => rw [show y = ∑ i', y i' • Pi.single i' 1 from by
-    funext k; simp [Finset.sum_apply, Pi.single_apply]]
-  rw [map_sum]
-  simp [Finset.sum_apply]
-
 omit [Fintype ι₁] [Fintype ι₂] [DecidableEq ι₁] [DecidableEq ι₂] in
 /-- **Splitting** (Leverrier–Zémor, Proposition 6). Let `x ∈ C₁ ⊞ C₂` vanish on `Rᶜ × Sᶜ`, where
 no nonzero word of `C₁` lives on `R` and none of `C₂` lives on `S`. Then `x = c + r`, with the
@@ -109,68 +101,29 @@ theorem exists_split_of_vanish [Finite ι₁] [Finite ι₂] {C₁ : LinearCode 
   cases nonempty_fintype ι₁
   cases nonempty_fintype ι₂
   obtain ⟨c₀, hc₀, r₀, hr₀, rfl⟩ := Submodule.mem_sup.1 hx
-  -- recover codewords from their values off `R` (resp. off `S`)
-  obtain ⟨lam₁, hlam₁, hrec₁⟩ := exists_lift (C := C₁) (T := Rᶜ) (by rwa [compl_compl])
-  obtain ⟨lam₂, hlam₂, hrec₂⟩ := exists_lift (C := C₂) (T := Sᶜ) (by rwa [compl_compl])
-  -- lift `c₀` on `Rᶜ × Sᶜ` to a word `p` of `C₁ ⊗ C₂`: rows first, then columns
-  let q : ι₁ × ι₂ → K := fun ij => lam₂ (row c₀ ij.1) ij.2
-  let p : ι₁ × ι₂ → K := fun ij => lam₁ (col q ij.2) ij.1
-  have hpcol : ∀ j, col p j ∈ C₁ := fun j => hlam₁ (col q j)
-  have hprow : ∀ i, row p i ∈ C₂ := by
-    intro i
-    have : row p i = ∑ i', lam₁ (Pi.single i' 1) i • row q i' := by
-      funext j
-      simp only [row, p, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      rw [linearMap_apply_eq_sum]
-      exact Finset.sum_congr rfl fun i' _ => mul_comm _ _
-    rw [this]
-    exact C₂.sum_mem fun i' _ => C₂.smul_mem _ (hlam₂ (row c₀ i'))
-  -- on the rows off `R`, `q = c₀` off `S`
-  have hq : ∀ i, i ∉ R → ∀ j, j ∉ S → q (i, j) = c₀ (i, j) := by
-    intro i hi j hj
-    have hrow : row c₀ i = row c₀ i := rfl
-    -- the row `i` of `c₀` agrees off `S` with the `C₂`-word `-(row r₀ i)`
-    have hagree : ∀ j' ∈ Sᶜ, row c₀ i j' = (-(row r₀ i)) j' := by
-      intro j' hj'
-      have := hvan i j' hi (by simpa using hj')
-      simp only [row, Pi.neg_apply]
-      simp only [Pi.add_apply] at this
-      linear_combination this
-    have := hrec₂ _ (C₂.neg_mem (hr₀.1 i)) _ hagree
-    simp only [q]
-    rw [this]
-    have h2 := hagree j (by simpa using hj)
-    exact h2.symm
-  -- hence `p = c₀` on `Rᶜ × Sᶜ`
-  have hp : ∀ i, i ∉ R → ∀ j, j ∉ S → p (i, j) = c₀ (i, j) := by
-    intro i hi j hj
-    have := hrec₁ (col c₀ j) (hc₀.2 j) (col q j) fun i' hi' =>
-      hq i' (by simpa using hi') j hj
-    simp only [p]
-    rw [this]
+  -- recover words of `C₂` from their values off `S`; `r` is the word recovered from each row
+  obtain ⟨lam, hlam, hrec⟩ := exists_lift (C := C₂) (T := Sᶜ) (by rwa [compl_compl])
+  have hadd : ∀ i, lam (row (c₀ + r₀) i) = lam (row c₀ i) + row r₀ i := fun i => by
+    rw [← hrec _ (hr₀.1 i) (row r₀ i) fun _ _ => rfl, ← map_add]
     rfl
-  refine ⟨c₀ - p, ⟨fun _ => Submodule.mem_top, fun j => C₁.sub_mem (hc₀.2 j) (hpcol j)⟩,
-    r₀ + p, ⟨fun i => C₂.add_mem (hr₀.1 i) (hprow i), fun _ => Submodule.mem_top⟩,
-    by abel, ?_, ?_⟩
-  · -- a column off `S` is a `C₁`-word vanishing off `R`
-    intro i j hj
-    have hmem : col (c₀ - p) j ∈ C₁ ⊓ supp (R : Set ι₁) :=
-      ⟨C₁.sub_mem (hc₀.2 j) (hpcol j), fun i' hi' => by
-        simp only [col, Pi.sub_apply]
-        rw [hp i' (by simpa using hi') j hj, sub_self]⟩
-    rw [hR] at hmem
-    exact congrFun ((Submodule.mem_bot K).1 hmem) i
-  · -- a row off `R` is a `C₂`-word vanishing off `S`
-    intro i j hi
-    have hmem : row (r₀ + p) i ∈ C₂ ⊓ supp (S : Set ι₂) :=
-      ⟨C₂.add_mem (hr₀.1 i) (hprow i), fun j' hj' => by
-        simp only [row, Pi.add_apply]
-        have h1 := hvan i j' hi (by simpa using hj')
-        simp only [Pi.add_apply] at h1
-        rw [hp i hi j' (by simpa using hj')]
-        linear_combination h1⟩
-    rw [hS] at hmem
-    exact congrFun ((Submodule.mem_bot K).1 hmem) j
+  have hoff : ∀ i, i ∉ R → lam (row (c₀ + r₀) i) = 0 := fun i hi =>
+    hrec 0 C₂.zero_mem _ fun j hj => hvan i j hi (by simpa using hj)
+  have hc : ∀ j, col (c₀ + r₀ - fun p => lam (row (c₀ + r₀) p.1) p.2) j ∈ C₁ := fun j => by
+    convert C₁.sub_mem (hc₀.2 j)
+      (C₁.functional_rows_mem (LinearMap.proj j ∘ₗ lam) hc₀.2) using 1
+    funext i
+    simp only [col, Pi.sub_apply, Pi.add_apply, hadd, row]
+    exact add_sub_add_right_eq_sub _ _ _
+  refine ⟨_, ⟨fun _ => Submodule.mem_top, hc⟩, fun p => lam (row (c₀ + r₀) p.1) p.2,
+    ⟨fun i => hlam (row (c₀ + r₀) i), fun _ => Submodule.mem_top⟩, (sub_add_cancel _ _).symm,
+    fun i j hj => ?_, fun i j hi => congrFun (hoff i hi) j⟩
+  -- a column of `c` off `S` is a word of `C₁` vanishing off `R`
+  have hmem : col (c₀ + r₀ - fun p => lam (row (c₀ + r₀) p.1) p.2) j ∈ C₁ ⊓ supp (R : Set ι₁) :=
+    ⟨hc j, fun i hi => by
+      simp only [col, Pi.sub_apply, hoff i (by simpa using hi), hvan i j (by simpa using hi) hj,
+        Pi.zero_apply, sub_zero]⟩
+  rw [hR] at hmem
+  exact congrFun ((Submodule.mem_bot K).1 hmem) i
 
 /-! ### Robustness and closeness to the tensor code -/
 

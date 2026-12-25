@@ -57,33 +57,15 @@ theorem ent_pair_le_of_mem (hr : ∀ ω, 0 ≤ r ω) (hr1 : ∑ ω, r ω = 1) (Z
     rcases (T u).eq_empty_or_nonempty with h | h
     · simp [h]
     · rw [mul_one_div_cancel (by exact_mod_cast h.card_pos.ne')]
-  have hpos : ∀ ω, 0 < r ω → 0 < law r Z (Z ω) ∧ (0 : ℝ) < #(T (Z ω)) := fun ω h =>
-    ⟨h.trans_le (le_law hr Z ω), by exact_mod_cast card_pos.2 ⟨_, hT ω h⟩⟩
-  have hpq : ∀ t, 0 < law r W t → 0 < q t := by
-    intro t ht
-    obtain ⟨ω, rfl, hω⟩ := exists_of_law_pos ht
-    obtain ⟨h1, h2⟩ := hpos ω hω
-    simp only [q, W, hT ω hω, ↓reduceIte]
-    positivity
-  have key := gibbs (law_nonneg hr W) (by rw [sum_law, hr1]) hq0 hq1 hpq
-  rw [sum_law_mul r W (fun t => log (q t))] at key
-  have hsplit : ∑ ω, r ω * log (q (W ω)) =
-      ∑ ω, r ω * log (law r Z (Z ω)) - ∑ ω, r ω * log #(T (Z ω)) := by
-    rw [← sum_sub_distrib]
-    refine sum_congr rfl fun ω _ => ?_
-    rcases (hr ω).eq_or_lt with h | h
-    · rw [← h]
-      simp
-    · obtain ⟨h1, h2⟩ := hpos ω h
-      simp only [q, W, hT ω h, ↓reduceIte]
-      rw [log_mul h1.ne' (by positivity), one_div, log_inv]
-      ring
-  rw [hsplit] at key
-  have hZ := ent_eq r Z
-  change H (law r W) ≤ _
-  rw [hZ]
-  simp only [mul_neg, sum_neg_distrib] at key ⊢
-  linarith
+  refine (ent_le_of_log_eq hr hr1 W hq0 hq1 (l := fun ω => log (law r Z (Z ω)) -
+    log #(T (Z ω))) fun ω h => ?_).trans_eq ?_
+  · have h1 := h.trans_le (le_law hr Z ω)
+    have h2 : (0 : ℝ) < #(T (Z ω)) := by exact_mod_cast card_pos.2 ⟨_, hT ω h⟩
+    simp only [q, W, hT ω h, ↓reduceIte]
+    exact ⟨by positivity, by rw [log_mul h1.ne' (by positivity), one_div, log_inv]; ring⟩
+  · rw [ent_eq r Z]
+    simp only [mul_sub, sum_sub_distrib, mul_neg, sum_neg_distrib]
+    ring
 
 /-- Weighted Gibbs bound with `c ≥ 0` and `c(Z) > 0` almost surely:
 `H(Z) + d · E[log c(Z)] ≤ log ∑_u c(u)^d`. -/
@@ -98,23 +80,12 @@ theorem ent_add_mul_le_log (hr : ∀ ω, 0 ≤ r ω) (hr1 : ∑ ω, r ω = 1) (Z
   set M := ∑ u, c u ^ d with hMdef
   have hM : 0 < M := lt_of_lt_of_le (pow_pos (hc ω₀ hω₀) d)
     (single_le_sum (fun u _ => pow_nonneg (hc0 u) d) (mem_univ (Z ω₀)))
-  have key := gibbs (law_nonneg hr Z) (by rw [sum_law, hr1]) (q := fun u => c u ^ d / M)
+  have key := ent_le_of_log_eq hr hr1 Z (q := fun u => c u ^ d / M)
     (fun u => div_nonneg (pow_nonneg (hc0 u) d) hM.le)
-    (le_of_eq (by rw [← sum_div, div_self hM.ne']))
-    (fun u hu => by
-      obtain ⟨ω, rfl, hω⟩ := exists_of_law_pos hu
-      exact div_pos (pow_pos (hc ω hω) d) hM)
-  rw [sum_law_mul r Z (fun u => log (c u ^ d / M))] at key
-  have : ∀ ω, r ω * log (c (Z ω) ^ d / M) = d * (r ω * log (c (Z ω))) - r ω * log M := by
-    intro ω
-    rcases (hr ω).eq_or_lt with h | h
-    · rw [← h]
-      ring
-    · rw [log_div (pow_pos (hc ω h) d).ne' hM.ne', log_pow]
-      ring
-  simp_rw [this] at key
-  rw [sum_sub_distrib, ← mul_sum, ← sum_mul, hr1] at key
-  change H (law r Z) + _ ≤ _
+    (le_of_eq (by rw [← sum_div, div_self hM.ne'])) (l := fun ω => d * log (c (Z ω)) - log M)
+    fun ω h => ⟨div_pos (pow_pos (hc ω h) d) hM, by
+      rw [log_div (pow_pos (hc ω h) d).ne' hM.ne', log_pow]⟩
+  simp only [mul_sub, sum_sub_distrib, mul_left_comm _ (d : ℝ), ← mul_sum, ← sum_mul, hr1] at key
   linarith
 
 variable {B : Type*} [Fintype B] [DecidableEq B]

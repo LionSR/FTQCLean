@@ -189,40 +189,15 @@ theorem card_sub_one_mul_card_confusable {v : Symp ι F2} (hv : v ≠ 0) (s c : 
         IsEAType s c W ∧ v ∈ Symp.dual W ∧ v ∉ Symp.radical W} =
       Nat.card {W : Submodule F2 (Symp ι F2) // IsEAType s c W} *
         (2 ^ (2 * Fintype.card ι - (s + 2 * c)) - 2 ^ s) := by
-  classical
   have : Finite (Submodule F2 (Symp ι F2)) := Finite.of_injective _ SetLike.coe_injective
-  let _ : Fintype (Submodule F2 (Symp ι F2)) := Fintype.ofFinite _
-  let R : Submodule F2 (Symp ι F2) → Symp ι F2 → Prop := fun W u =>
-    IsEAType s c W ∧ (u ∈ Symp.dual W ∧ u ∉ Symp.radical W)
-  have hsum := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
-    (s := (univ : Finset (Submodule F2 (Symp ι F2)))) (t := (univ : Finset (Symp ι F2))) (r := R)
-  have hleft : ∀ W : Submodule F2 (Symp ι F2), #((univ : Finset (Symp ι F2)).bipartiteAbove R W) =
-      if IsEAType s c W then 2 ^ (2 * Fintype.card ι - (s + 2 * c)) - 2 ^ s else 0 := by
-    intro W
-    split_ifs with hW
-    · simp only [bipartiteAbove, R, hW, true_and]
-      rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, card_dual_diff_radical, hW.1,
-        hW.2]
-    · simp [bipartiteAbove, R, hW]
-  have hright : ∀ u : Symp ι F2,
-      #((univ : Finset (Submodule F2 (Symp ι F2))).bipartiteBelow R u) =
-        if u = 0 then 0 else Nat.card {W : Submodule F2 (Symp ι F2) //
-          IsEAType s c W ∧ v ∈ Symp.dual W ∧ v ∉ Symp.radical W} := by
-    intro u
-    split_ifs with hu
-    · subst hu
-      simp [bipartiteBelow, R]
-    · rw [← card_confusable_eq hu hv s c, Nat.card_eq_fintype_card, Fintype.card_subtype,
-        bipartiteBelow]
-  rw [sum_congr rfl fun W _ => hleft W, sum_congr rfl fun u _ => hright u, sum_ite, sum_ite,
-    sum_const_zero, sum_const_zero, add_zero, zero_add, sum_const, sum_const, smul_eq_mul,
-    smul_eq_mul, filter_ne', card_erase_of_mem (mem_univ _), card_univ,
-    ← Nat.card_eq_fintype_card, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card] at hsum
-  have hcard : Fintype.card (Symp ι F2) = 4 ^ Fintype.card ι := by
-    rw [Fintype.card_fun, Fintype.card_sum, ZMod.card, ← two_mul, pow_mul]
+  have hcard : Nat.card (Symp ι F2) = 4 ^ Fintype.card ι := by
+    rw [Nat.card_fun, Nat.card_sum, Nat.card_zmod, Nat.card_eq_fintype_card, ← two_mul, pow_mul]
     norm_num
-  rw [hcard, Nat.card_eq_fintype_card (α := ι)] at hsum
-  exact hsum.symm
+  rw [← hcard]
+  exact BilinForm.card_sub_one_mul_eq (P := IsEAType s c)
+    (Q := fun W u => u ∈ Symp.dual W ∧ u ∉ Symp.radical W) (fun W h => h.2 (zero_mem _))
+    (fun W hW => by rw [card_dual_diff_radical, hW.1, hW.2])
+    fun u hu => card_confusable_eq hu hv s c
 
 omit [Fintype ι] in
 /-- On no qubits the only Pauli class is `0`. -/

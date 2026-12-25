@@ -144,26 +144,29 @@ private theorem rot_mem_dual_subspace (d : Fin 5) {v : Symp (Fin 5) K}
   | add _ _ _ _ h1 h2 => rw [map_add, LinearMap.add_apply, h1, h2, add_zero]
   | smul a _ _ h1 => rw [map_smul, LinearMap.smul_apply, h1, smul_zero]
 
+/-- The four equations of the dual: `v` commutes with `XZZ⁻¹X⁻¹I` and its shifts. -/
+private theorem eqs_of_mem_dual {v : Symp (Fin 5) K} (hv : v ∈ Symp.dual (subspace K)) :
+    Symp.x v 1 - Symp.x v 2 - Symp.z v 0 + Symp.z v 3 = 0 ∧
+    Symp.x v 2 - Symp.x v 3 - Symp.z v 1 + Symp.z v 4 = 0 ∧
+    Symp.x v 3 - Symp.x v 4 - Symp.z v 2 + Symp.z v 0 = 0 ∧
+    Symp.x v 4 - Symp.x v 0 - Symp.z v 3 + Symp.z v 1 = 0 := by
+  have h := fun k => hv (gen4 K k) (Submodule.subset_span ⟨k, rfl⟩)
+  refine ⟨Eq.trans ?_ (h 0), Eq.trans ?_ (h 1), Eq.trans ?_ (h 2),
+    Eq.trans ?_ (h 3)⟩ <;>
+  · simp [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five]
+    ring
+
 private theorem eq_zero_of_support_01 {v : Symp (Fin 5) K}
     (hv : v ∈ Symp.dual (subspace K))
     (h2 : Symp.x v 2 = 0 ∧ Symp.z v 2 = 0)
     (h3 : Symp.x v 3 = 0 ∧ Symp.z v 3 = 0)
     (h4 : Symp.x v 4 = 0 ∧ Symp.z v 4 = 0) : v = 0 := by
-  simp only [Symp.x_apply, Symp.z_apply] at h2 h3 h4
-  have f0 : v (Sum.inl 1) - v (Sum.inr 0) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h2.1, h2.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 K 0) (Submodule.subset_span ⟨0, rfl⟩)
-  have hz1 : v (Sum.inr 1) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h2.1, h2.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 K 1) (Submodule.subset_span ⟨1, rfl⟩)
-  have hz0 : v (Sum.inr 0) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h2.1, h2.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 K 2) (Submodule.subset_span ⟨2, rfl⟩)
-  have f3 : -v (Sum.inl 0) + v (Sum.inr 1) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h2.1, h2.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 K 3) (Submodule.subset_span ⟨3, rfl⟩)
-  have hx1 : v (Sum.inl 1) = 0 := by linear_combination f0 + hz0
-  have hx0 : v (Sum.inl 0) = 0 := by linear_combination -f3 + hz1
+  obtain ⟨e0, e1, e2, e3⟩ := eqs_of_mem_dual K hv
+  simp only [h2.1, h2.2, h3.1, h3.2, h4.1, h4.2] at e0 e1 e2 e3
+  have hx0 : Symp.x v 0 = 0 := by linear_combination -e3 - e1
+  have hx1 : Symp.x v 1 = 0 := by linear_combination e0 + e2
+  have hz0 : Symp.z v 0 = 0 := by linear_combination e2
+  have hz1 : Symp.z v 1 = 0 := by linear_combination -e1
   apply Symp.ext_xz <;> funext i <;> fin_cases i
   exacts [hx0, hx1, h2.1, h3.1, h4.1, hz0, hz1, h2.2, h3.2, h4.2]
 
@@ -172,21 +175,12 @@ private theorem eq_zero_of_support_02 {v : Symp (Fin 5) K}
     (h1 : Symp.x v 1 = 0 ∧ Symp.z v 1 = 0)
     (h3 : Symp.x v 3 = 0 ∧ Symp.z v 3 = 0)
     (h4 : Symp.x v 4 = 0 ∧ Symp.z v 4 = 0) : v = 0 := by
-  simp only [Symp.x_apply, Symp.z_apply] at h1 h3 h4
-  have f0 : -v (Sum.inl 2) - v (Sum.inr 0) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h1.1, h1.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 K 0) (Submodule.subset_span ⟨0, rfl⟩)
-  have hx2 : v (Sum.inl 2) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h1.1, h1.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 K 1) (Submodule.subset_span ⟨1, rfl⟩)
-  have f2 : -v (Sum.inr 2) + v (Sum.inr 0) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h1.1, h1.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 K 2) (Submodule.subset_span ⟨2, rfl⟩)
-  have hx0 : v (Sum.inl 0) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h1.1, h1.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 K 3) (Submodule.subset_span ⟨3, rfl⟩)
-  have hz0 : v (Sum.inr 0) = 0 := by linear_combination -f0 - hx2
-  have hz2 : v (Sum.inr 2) = 0 := by linear_combination -f2 + hz0
+  obtain ⟨e0, e1, e2, e3⟩ := eqs_of_mem_dual K hv
+  simp only [h1.1, h1.2, h3.1, h3.2, h4.1, h4.2] at e0 e1 e2 e3
+  have hx0 : Symp.x v 0 = 0 := by linear_combination -e3
+  have hx2 : Symp.x v 2 = 0 := by linear_combination e1
+  have hz0 : Symp.z v 0 = 0 := by linear_combination -e0 - e1
+  have hz2 : Symp.z v 2 = 0 := by linear_combination -e2 - e0 - e1
   apply Symp.ext_xz <;> funext i <;> fin_cases i
   exacts [hx0, h1.1, hx2, h3.1, h4.1, hz0, h1.2, hz2, h3.2, h4.2]
 
