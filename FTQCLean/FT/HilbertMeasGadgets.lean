@@ -227,36 +227,52 @@ theorem RealizesNDMeas.isNDMCPH [Fintype κ] [DecidableEq κ] {S : StabCode ι}
       Pauli.toMatrix (GenPauli.ofSymp w) *ᵥ (Pm o *ᵥ χ) = c • (Pm o *ᵥ χ))
     (h : RealizesNDMeas S G ideal Pm s o K) : Gadget.IsNDMCPH F z t (Pm o) K s := by
   intro r hrs
-  refine Gadget.idealDecodeCorrect_of_blocks F z hMin fun t' ht' s_out => ?_
-  obtain ⟨ρ, φ, hφ, c, hco, hK⟩ := h (F.dec t')
-  by_cases hc : c = 0
-  · refine Gadget.exists_decodeKraus_mul_eq_smul F z hMin hd (E := 1) (by simp) (a := 0)
-      (fun v => ?_) s_out
-    rw [← Matrix.mulVec_mulVec, hK _ (encoderMatrix_mulVec_mem_codeSpace F z v), hc, zero_smul,
-      zero_smul]
-  have hout := hco hc
-  obtain ⟨hid, l', hl', hdec⟩ := hG ρ r (F.dec t').toSymp 0 φ (Symp.dual S.hat).zero_mem
-    (decodes_of_weight_le ht') (by omega)
-  rw [hout] at hid
-  rw [zero_add] at hl'
-  obtain ⟨f, hf, hm⟩ := hdec
-  -- the output frame is `f + l'` up to a stabilizer
-  have hsplit : G.out ρ (F.dec t').toSymp φ =
-      (f + l') + (G.out ρ (F.dec t').toSymp φ + f + l') := by
-    f2_abel
-  obtain ⟨c₁, hc₁⟩ := exists_frameState_add_mem_hat hm (f + l')
-  obtain ⟨c₂, hc₂⟩ := exists_toMatrix_ofSymp_add f l'
-  obtain ⟨c₃, hc₃⟩ := hW o l' hl'
-  refine Gadget.exists_decodeKraus_mul_eq_smul F z hMin hd (E := GenPauli.ofSymp f)
-    (by rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]; omega) (a := c * c₁ * c₂ * c₃)
-    (fun v => ?_) s_out
-  have hχ := encoderMatrix_mulVec_mem_codeSpace F z v
-  rw [← Matrix.mulVec_mulVec, hK _ hχ, ← hid, hsplit, hc₁ _ (hPm o _ hχ), frameState, hc₂,
-    Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, hc₃ _ hχ,
-    Gadget.mulVec_encoderMatrix_eq F z (hPm o)]
-  simp only [Matrix.mulVec_smul, smul_smul]
-  congr 1
-  ring
+  have key : ∀ (t' s_out : κ → F2), ∃ b : ℂ, (F.dec t').weight ≤ r →
+      F.decodeKraus z s_out * K * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) =
+        b • Gadget.logicalOp F z (Pm o) := by
+    intro t' s_out
+    by_cases ht' : (F.dec t').weight ≤ r
+    swap
+    · exact ⟨0, fun h' => absurd h' ht'⟩
+    obtain ⟨ρ, φ, hφ, c, hco, hK⟩ := h (F.dec t')
+    by_cases hc : c = 0
+    · refine ⟨0, fun _ => ?_⟩
+      refine matrix_eq_of_forall_mulVec fun v => ?_
+      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+        hK _ (encoderMatrix_mulVec_mem_codeSpace F z v), hc, zero_smul, Matrix.mulVec_zero,
+        zero_smul, Matrix.zero_mulVec]
+    have hout := hco hc
+    obtain ⟨hid, l', hl', hdec⟩ := hG ρ r (F.dec t').toSymp 0 φ (Symp.dual S.hat).zero_mem
+      (decodes_of_weight_le ht') (by omega)
+    rw [hout] at hid
+    rw [zero_add] at hl'
+    obtain ⟨f, hf, hm⟩ := hdec
+    -- the output frame is `f + l'` up to a stabilizer
+    have hsplit : G.out ρ (F.dec t').toSymp φ =
+        (f + l') + (G.out ρ (F.dec t').toSymp φ + f + l') := by
+      f2_abel
+    obtain ⟨c₁, hc₁⟩ := exists_frameState_add_mem_hat hm (f + l')
+    obtain ⟨c₂, hc₂⟩ := exists_toMatrix_ofSymp_add f l'
+    obtain ⟨c₃, hc₃⟩ := hW o l' hl'
+    obtain ⟨c₄, hc₄⟩ := Gadget.exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd
+      (Pauli.toMatrix_mem_siteErrors (P := (GenPauli.ofSymp f : Pauli ι))
+        (by rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]; omega)) s_out
+    refine ⟨c * c₁ * c₂ * c₃ * c₄, fun _ => matrix_eq_of_forall_mulVec fun v => ?_⟩
+    have hχ := encoderMatrix_mulVec_mem_codeSpace F z v
+    have hPχ := hPm o _ hχ
+    have e1 : K *ᵥ (Pauli.toMatrix (F.dec t') *ᵥ (F.encoderMatrix z *ᵥ v)) =
+        (c * c₁ * c₂ * c₃) • (Pauli.toMatrix (GenPauli.ofSymp f) *ᵥ
+          (F.encoderMatrix z *ᵥ (Gadget.logicalOp F z (Pm o) *ᵥ v))) := by
+      rw [hK _ hχ, ← hid, hsplit, hc₁ _ hPχ, frameState, hc₂, Matrix.smul_mulVec,
+        ← Matrix.mulVec_mulVec, hc₃ _ hχ, Gadget.mulVec_encoderMatrix_eq F z (hPm o)]
+      simp only [Matrix.mulVec_smul, smul_smul]
+      congr 1
+      ring
+    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, e1,
+      Matrix.mulVec_smul, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hc₄, Matrix.smul_mulVec,
+      Matrix.one_mulVec, smul_smul, Matrix.smul_mulVec]
+  exact Gadget.idealDecodeCorrect_of_blocks F z hMin fun t' ht' s_out =>
+    (key t' s_out).imp fun _ h => h ht'
 
 omit [DecidableEq lam] in
 /-- **Frame MPP gives the Hilbert MPP** (eq. (12.31)): a Kraus branch realizing a frame

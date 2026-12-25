@@ -144,8 +144,9 @@ theorem sum_image_singleton (s : Finset Loc) :
   rw [Finset.sum_image fun _ _ _ _ h => Finset.singleton_injective h]
   simp
 
-/-- **Fault in every earlier attempt and a malignant set** (the term `Q^j P` of eq. (14.33)). -/
-theorem sum_malignant_le (hw : IsLocalStochastic w p) {N : ℕ} {att : α → ℕ → Finset Loc}
+/-- A fault in each of the first `j a ≤ N` attempts of every ancilla `a`, and a malignant set. -/
+private theorem sum_faulty_malignant_le (hw : IsLocalStochastic w p) {N : ℕ}
+    {att : α → ℕ → Finset Loc}
     (hdisj : ∀ a i a' i', i < N → i' < N → (a, i) ≠ (a', i') →
       Disjoint (att a i) (att a' i'))
     {j : α → ℕ} (hj : ∀ a, j a ≤ N) {M : Finset (Finset Loc)}
@@ -190,13 +191,24 @@ theorem sum_malignant_le (hw : IsLocalStochastic w p) {N : ℕ} {att : α → �
         Finset.prod_le_prod₀ (fun i _ => h0 a i) fun i _ => hQ a i (hN ⟨a, i⟩)
     _ = Q a ^ j a := by simp
 
+/-- **Fault in every earlier attempt and a malignant set** (the term `Q^j P` of eq. (14.33)). -/
+theorem sum_malignant_le (hw : IsLocalStochastic w p) {N : ℕ} {att : α → ℕ → Finset Loc}
+    (hdisj : ∀ a i a' i', i < N → i' < N → (a, i) ≠ (a', i') →
+      Disjoint (att a i) (att a' i'))
+    {j : α → ℕ} (hj : ∀ a, j a < N) {M : Finset (Finset Loc)}
+    (hMdisj : ∀ S ∈ M, ∀ a, ∀ i < j a, Disjoint S (att a i)) {P : ℝ}
+    (hP : ∑ S ∈ M, ∏ l ∈ S, p l ≤ P) {Q : α → ℝ} (hQ : ∀ a, ∀ i < N, ∑ l ∈ att a i, p l ≤ Q a) :
+    ∑ Φ with ((∃ S ∈ M, S ⊆ Φ) ∧ ∀ a, ∀ i < j a, ¬ Disjoint Φ (att a i)), w Φ ≤
+      P * ∏ a, Q a ^ j a :=
+  sum_faulty_malignant_le hw hdisj (fun a => (hj a).le) hMdisj hP hQ
+
 /-- **Every attempt has a fault** (the case where all attempts of an ancilla are rejected): the
-case of one ancilla and no malignant set of the preceding bound. -/
+case of one ancilla and the empty malignant set. -/
 theorem sum_all_faulty_le (hw : IsLocalStochastic w p) {N : ℕ} {att : ℕ → Finset Loc}
     (hdisj : ∀ i i', i < N → i' < N → i ≠ i' → Disjoint (att i) (att i')) {Q : ℝ}
     (hQ : ∀ i < N, ∑ l ∈ att i, p l ≤ Q) :
     ∑ Φ with (∀ i < N, ¬ Disjoint Φ (att i)), w Φ ≤ Q ^ N := by
-  simpa using sum_malignant_le (α := Unit) (att := fun _ => att) (j := fun _ => N) (M := {∅})
+  simpa using sum_faulty_malignant_le (α := Unit) (att := fun _ => att) (j := fun _ => N) (M := {∅})
     (P := 1) (Q := fun _ => Q) hw
     (fun _ i _ i' hi hi' h => hdisj i i' hi hi' fun e => h (by rw [e]))
     (fun _ => le_rfl) (by simp) (by simp) fun _ => hQ
@@ -253,7 +265,7 @@ theorem Layout.sum_bad_le (L : Layout Loc α) (hw : IsLocalStochastic w p)
   have h1 : ∀ j ∈ J, ∑ Φ with E1 j Φ, w Φ ≤ P * ∏ a, Q a ^ j a := fun j hj => by
     have hjN : ∀ a, j a < L.N := fun a =>
       Finset.mem_range.1 (Fintype.mem_piFinset.1 hj a)
-    exact sum_malignant_le hw hdisj (fun a => (hjN a).le) (hMdisj j hjN) (hP j hjN) hQ
+    exact sum_malignant_le hw hdisj hjN (hMdisj j hjN) (hP j hjN) hQ
   have h2 : ∀ a, ∑ Φ with E2 a Φ, w Φ ≤ Q a ^ L.N := fun a =>
     sum_all_faulty_le hw (fun i i' hi hi' hne => hdisj a i a i' hi hi'
       (fun h => hne (Prod.mk.inj h).2)) (hQ a)
