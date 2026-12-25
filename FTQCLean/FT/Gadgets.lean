@@ -2071,101 +2071,46 @@ private theorem knillBellGen_isIndependent [Finite κ] {S : StabCode ι} {M : κ
     (hM : S.IsBasis M) (L : S.LogicalFrame lam) :
     GenPauli.IsIndependent (knillBellGen M L) := by
   classical
-  have : Fintype κ := Fintype.ofFinite κ
-  rw [GenPauli.isIndependent_iff, linearIndependent_iff']
-  intro s f hsum
-  let g : (κ ⊕ κ) ⊕ (lam ⊕ lam) → F2 := fun a => if a ∈ s then f a else 0
-  have htot : ∑ a : (κ ⊕ κ) ⊕ (lam ⊕ lam), g a • (knillBellGen M L a).toSymp = 0 := by
-    rw [← hsum]
-    simp [g]
-  let vf : Symp ι F2 :=
-    (∑ i : κ, g (.inl (.inl i)) • (M i).toSymp) +
-      (∑ j : lam, g (.inr (.inl j)) • (L.xbar j).toSymp) +
-      (∑ j : lam, g (.inr (.inr j)) • (L.zbar j).toSymp)
-  let vt : Symp ι F2 :=
-    (∑ i : κ, g (.inl (.inr i)) • (M i).toSymp) +
-      (∑ j : lam, g (.inr (.inl j)) • (L.xbar j).toSymp) +
-      (∑ j : lam, g (.inr (.inr j)) • (L.zbar j).toSymp)
-  have htoSymp_inl : ∀ (P : Pauli (Bool × ι)) (p : Bool × ι), P.toSymp (Sum.inl p) = P.x p :=
-    fun _ _ => rfl
-  have htoSymp_inr : ∀ (P : Pauli (Bool × ι)) (p : Bool × ι), P.toSymp (Sum.inr p) = P.z p :=
-    fun _ _ => rfl
-  have htoSymp_inl' : ∀ (P : Pauli ι) (q : ι), P.toSymp (Sum.inl q) = P.x q := fun _ _ => rfl
-  have htoSymp_inr' : ∀ (P : Pauli ι) (q : ι), P.toSymp (Sum.inr q) = P.z q := fun _ _ => rfl
-  have hvf : vf = 0 := by
-    apply Symp.ext_xz
-    · ext q
-      have hq := congrFun htot (Sum.inl (false, q))
-      simp only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, Fintype.sum_sum_type,
-        knillBellGen, htoSymp_inl, twoBlockPauli_x, Bool.false_eq_true, ↓reduceIte,
-        GenPauli.one_x, smul_zero, Finset.sum_const_zero, add_zero] at hq
-      simpa [vf, map_add, map_sum, map_smul, Finset.sum_apply, htoSymp_inl', add_assoc] using hq
-    · ext q
-      have hq := congrFun htot (Sum.inr (false, q))
-      simp only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, Fintype.sum_sum_type,
-        knillBellGen, htoSymp_inr, twoBlockPauli_z, Bool.false_eq_true, ↓reduceIte,
-        GenPauli.one_z, smul_zero, Finset.sum_const_zero, add_zero] at hq
-      simpa [vf, map_add, map_sum, map_smul, Finset.sum_apply, htoSymp_inr', add_assoc] using hq
-  have hvt : vt = 0 := by
-    apply Symp.ext_xz
-    · ext q
-      have hq := congrFun htot (Sum.inl (true, q))
-      simp only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, Fintype.sum_sum_type,
-        knillBellGen, htoSymp_inl, twoBlockPauli_x, ↓reduceIte,
-        GenPauli.one_x, smul_zero, Finset.sum_const_zero, zero_add] at hq
-      simpa [vt, map_add, map_sum, map_smul, Finset.sum_apply, htoSymp_inl', add_assoc] using hq
-    · ext q
-      have hq := congrFun htot (Sum.inr (true, q))
-      simp only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, Fintype.sum_sum_type,
-        knillBellGen, htoSymp_inr, twoBlockPauli_z, ↓reduceIte,
-        GenPauli.one_z, smul_zero, Finset.sum_const_zero, zero_add] at hq
-      simpa [vt, map_add, map_sum, map_smul, Finset.sum_apply, htoSymp_inr', add_assoc] using hq
-  have hgx : ∀ k : lam, g (.inr (.inl k)) = 0 := fun k => by
-    have hk := congrArg (fun v : Symp ι F2 => Symp.form v (L.zbar k).toSymp) hvf
-    simp only [vf, map_add, map_sum, map_smul, LinearMap.add_apply, LinearMap.sum_apply,
-      LinearMap.smul_apply, LinearMap.zero_apply, map_zero, smul_eq_mul] at hk
-    have h1 : ∀ i : κ, Symp.form (M i).toSymp (L.zbar k).toSymp = 0 := fun i =>
-      Pauli.commute_iff.1 (L.zbar_mem k (M i) (hM.isGeneratedBy.mem i))
-    have h2 : ∀ j : lam, Symp.form (L.zbar j).toSymp (L.zbar k).toSymp = 0 := fun j =>
-      L.isSymplecticFamily.apply_z_z j k
-    have h3 : ∀ j : lam, Symp.form (L.xbar j).toSymp (L.zbar k).toSymp =
-        if j = k then 1 else 0 := fun j => by
-      rw [Symp.form_comm, L.isSymplecticFamily.apply_z_x k j]
+  let T : (Symp ι F2 × Symp ι F2) →ₗ[F2] Symp (Bool × ι) F2 :=
+    { toFun := fun v => Symp.mk (fun p => if p.1 then Symp.x v.2 p.2 else Symp.x v.1 p.2)
+        fun p => if p.1 then Symp.z v.2 p.2 else Symp.z v.1 p.2
+      map_add' := fun _ _ => by apply Symp.ext_xz <;> ext ⟨b, i⟩ <;> cases b <;> simp
+      map_smul' := fun _ _ => by apply Symp.ext_xz <;> ext ⟨b, i⟩ <;> cases b <;> simp }
+  have hT : LinearMap.ker T = ⊥ := LinearMap.ker_eq_bot'.2 fun v hv => by
+    have h (b : Bool) (i : ι) := And.intro (congrFun (congrArg Symp.x hv) (b, i))
+      (congrFun (congrArg Symp.z hv) (b, i))
+    refine Prod.ext ?_ ?_ <;> apply Symp.ext_xz <;> ext i
+    exacts [(h false i).1, (h false i).2, (h true i).1, (h true i).2]
+  have hg := (linearIndependent_inl_union_inr' (GenPauli.isIndependent_iff.1 hM.isIndependent)
+    (GenPauli.isIndependent_iff.1 hM.isIndependent)).map' T hT
+  rw [GenPauli.isIndependent_iff]
+  -- the logical operators on the first block separate the logical Bell generators
+  let f : lam ⊕ lam → Module.Dual F2 (Symp (Bool × ι) F2) := Sum.elim
+    (fun j => Symp.form (twoBlockPauli (L.zbar j, 1)).toSymp)
+    fun j => Symp.form (twoBlockPauli (L.xbar j, 1)).toSymp
+  have hL := L.isSymplecticFamily
+  have hMx i j : Symp.form (L.xbar j).toSymp (M i).toSymp = 0 := by
+    rw [Symp.form_comm, ← Pauli.commute_iff]; exact L.xbar_mem j (M i) (hM.isGeneratedBy.mem i)
+  have hMz i j : Symp.form (L.zbar j).toSymp (M i).toSymp = 0 := by
+    rw [Symp.form_comm, ← Pauli.commute_iff]; exact L.zbar_mem j (M i) (hM.isGeneratedBy.mem i)
+  convert LinearMap.BilinForm.linearIndependent_sumElim_of_biorthogonal f
+    (v := fun j => (knillBellGen M L (.inr j)).toSymp) ?_ hg ?_ using 1
+  · ext ((i | i) | j) q
+    · rcases q with ⟨b, q⟩ | ⟨b, q⟩ <;> cases b <;> rfl
+    · rcases q with ⟨b, q⟩ | ⟨b, q⟩ <;> cases b <;> rfl
+    · rfl
+  · rintro (i | i) (j | j) <;> simp only [f, knillBellGen, Sum.elim_inl, Sum.elim_inr,
+      form_twoBlockPauli, GenPauli.toSymp_one, map_zero, LinearMap.zero_apply, add_zero]
+    · simp [hL.apply_z_x]
+    · simp [hL.apply_z_z]
+    · simp [hL.apply_x_x]
+    · rw [Symp.form_comm, hL.apply_z_x]
       simp [eq_comm]
-    simp only [h1, h2, h3, mul_zero, Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hk
-    exact hk
-  have hgz : ∀ k : lam, g (.inr (.inr k)) = 0 := fun k => by
-    have hk := congrArg (fun v : Symp ι F2 => Symp.form v (L.xbar k).toSymp) hvf
-    simp only [vf, map_add, map_sum, map_smul, LinearMap.add_apply, LinearMap.sum_apply,
-      LinearMap.smul_apply, LinearMap.zero_apply, map_zero, smul_eq_mul] at hk
-    have h1 : ∀ i : κ, Symp.form (M i).toSymp (L.xbar k).toSymp = 0 := fun i =>
-      Pauli.commute_iff.1 (L.xbar_mem k (M i) (hM.isGeneratedBy.mem i))
-    have h2 : ∀ j : lam, Symp.form (L.xbar j).toSymp (L.xbar k).toSymp = 0 := fun j =>
-      L.isSymplecticFamily.apply_x_x j k
-    have h3 : ∀ j : lam, Symp.form (L.zbar j).toSymp (L.xbar k).toSymp =
-        if j = k then 1 else 0 := fun j => L.isSymplecticFamily.apply_z_x j k
-    simp only [h1, h2, h3, mul_zero, Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hk
-    exact hk
-  have hgl : ∀ i : κ, g (.inl (.inl i)) = 0 := by
-    simp only [vf, hgx, hgz, zero_smul, Finset.sum_const_zero, add_zero] at hvf
-    intro i
-    exact linearIndependent_iff'.1 hM.isIndependent Finset.univ (fun k => g (.inl (.inl k)))
-      hvf i (Finset.mem_univ i)
-  have hgr : ∀ i : κ, g (.inl (.inr i)) = 0 := by
-    simp only [vt, hgx, hgz, zero_smul, Finset.sum_const_zero, add_zero] at hvt
-    intro i
-    exact linearIndependent_iff'.1 hM.isIndependent Finset.univ (fun k => g (.inl (.inr k)))
-      hvt i (Finset.mem_univ i)
-  intro a ha
-  have hga : g a = 0 := by
-    rcases a with (i | i) | (j | j)
-    · exact hgl i
-    · exact hgr i
-    · exact hgx j
-    · exact hgz j
-  simpa [g, ha] using hga
+  · rintro (j | j) (i | i)
+    · exact (form_twoBlockPauli _ _ (M i) 1).trans (by simp [hMz])
+    · exact (form_twoBlockPauli _ _ 1 (M i)).trans (by simp)
+    · exact (form_twoBlockPauli _ _ (M i) 1).trans (by simp [hMx])
+    · exact (form_twoBlockPauli _ _ 1 (M i)).trans (by simp)
 
 /-- The encoded logical Bell pair stabilizer on two code blocks `(anc1, anc2) = Bool × ι`,
 generated by `S ⊗ 1`, `1 ⊗ S`, `X̄_j ⊗ X̄_j`, and `Z̄_j ⊗ Z̄_j`
