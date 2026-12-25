@@ -1398,7 +1398,9 @@ and none of this has been refereed.
   **New, on paper for every `t`, refereed** (`referee_rains_thm15.md`: correct, no gap)**:** the
   odd-distance part of Rains's Thm 15 for every qubit code, impure and nonadditive included (no
   `((n, K ≥ 2, 2t+1))` code with `n ≤ 6t − 2`; the Hamming bound needs only the odd part).
-  **The even-distance part too, on paper for every `t`, not yet refereed**
+  **The even-distance part too, on paper for every `t`, refereed** (`referee_rains_even.md`:
+  correct, the LP exactly the library's, closed forms and residue computation rechecked
+  independently)
   (`rains_thm15_proof.md` §9, matching-growth session): no `((n, K ≥ 2, 2t+2))` code with
   `n ≤ 6t+3`, by a closed-form certificate at `n = 6t+3` simpler than the odd one (product
   `Dm(i) = ∏_{k=t+1}^{3t+1}(i − 2k)`, `Dp(i) = Dm(i−1)`, weights `2^{2t}(3t+1−m)!/(t−m)!`, no
