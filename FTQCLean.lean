@@ -1846,3 +1846,4 @@ import FTQCLean.FT.SimpleAutomaton
 import FTQCLean.FT.Lake.RingAsymp
 import FTQCLean.Quantum.BoundMagicQudit.Example
 import FTQCLean.FT.Lake.FiniteVLeak
+import FTQCLean.FT.VerifiedCat.OctagonCut

@@ -98,8 +98,10 @@ and none of this has been refereed.
    fault tolerance holds; the comb has `O(n)` qubits and grows in linear depth, faces are checked
    one after another. `VerifiedCat.octagon_local_cultivation_few`: 8 rounds per face check suffice
    at every distance (a check touching at most `R` data qubits needs no more than `R` rounds); the
-   logical check still uses `2k + 1` rounds, and a single path-grown cat cannot do with fewer (an
-   informal obstruction, not proved). `VerifiedCat.octagon_round_accept`: fault-free rounds accept the magic state
+   logical check still uses `2k + 1` rounds. `VerifiedCat.comb_cut`: for the path-grown comb check
+   with `R` rounds there are `R + 1` faults leaving `U X U†` on a nonempty proper part of the data,
+   so its fault distance in the operator sense is at most `R + 1`; that this error is harmful after
+   projection onto the code is not proved. `VerifiedCat.octagon_round_accept`: fault-free rounds accept the magic state
    with certainty (summed over all accepted readout strings), and noisy rounds whose branches
    contain the fault-free ones scaled by `√cᵢ` accept with probability at least `∏ cᵢ`; with the
    exact location counts this gives the standard `(1-p)^{O(k³)}` per round, not derived from a

@@ -117,16 +117,16 @@ theorem ket_projZero (j : ι ⊕ E) (m₀ : ι ⊕ E → F2) (v : (ι → F2) �
   simp [projZero]
 
 /-- `1` on `S`. -/
-def ind (S : Finset ι) (q : ι) : F2 := if q ∈ S then 1 else 0
+def cutInd (S : Finset ι) (q : ι) : F2 := if q ∈ S then 1 else 0
 
 /-- The cat qubits of `T` with the value `β`, flipped on `S`; all else `0`. -/
 def valOn (S T : Finset ι) (β : F2) : ι ⊕ E → F2 :=
-  Sum.elim (fun q => if q ∈ T then β + ind S q else 0) 0
+  Sum.elim (fun q => if q ∈ T then β + cutInd S q else 0) 0
 
 /-- **The growth of the cat with the cut.** -/
 theorem Check.faulty_grow (S : Finset ι) (pq₀ : ι × ι) (X : Finset E) (β : F2)
     (v : (ι → F2) → ℂ) : ∀ (gs : List (ι × ι)) (T : Finset ι), IsTreeFrom T gs →
-      (∀ pq ∈ gs, ind S pq.2 = ind S pq.1 + if pq = pq₀ then 1 else 0) →
+      (∀ pq ∈ gs, cutInd S pq.2 = cutInd S pq.1 + if pq = pq₀ then 1 else 0) →
       c.faulty (cutFaults pq₀ X) (gs.map fun pq => .grow pq.1 pq.2) *ᵥ
           ket (valOn (E := E) S T β) v =
         ket (valOn (E := E) S (T ∪ (gs.map Prod.snd).toFinset) β) v
@@ -225,16 +225,16 @@ theorem Check.tree_cut_state (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U
     (hes : es.Nodup) (hall : ∀ e, e ∈ es)
     (hends : ∀ e, (ends e).1 ∈ r :: gs.map Prod.snd ∧ (ends e).2 ∈ r :: gs.map Prod.snd)
     (htree : IsTreeFrom {r} gs) (S : Finset ι) (pq₀ : ι × ι)
-    (hS : ∀ pq ∈ gs, ind S pq.2 = ind S pq.1 + if pq = pq₀ then 1 else 0) (hr : r ∉ S)
+    (hS : ∀ pq ∈ gs, cutInd S pq.2 = cutInd S pq.1 + if pq = pq₀ then 1 else 0) (hr : r ∉ S)
     (X : Finset E)
-    (hX : ∀ e, (if e ∈ X then (1 : F2) else 0) = ind S (ends e).1 + ind S (ends e).2)
+    (hX : ∀ e, (if e ∈ X then (1 : F2) else 0) = cutInd S (ends e).1 + cutInd S (ends e).2)
     (v : (ι → F2) → ℂ) (m : ι ⊕ E → F2) :
     slice ((Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).faulty (cutFaults pq₀ X)
       (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).circuit *ᵥ input v) m =
       (if ∀ j, (∀ q ∈ r :: gs.map Prod.snd, j ≠ Sum.inl q) → m j = 0 then
         (√2 : ℂ)⁻¹ * (2⁻¹) ^ (r :: gs.map Prod.snd).toFinset.card else 0) •
-        (prodOn supp (fun q => U q * xpow (ind S q) * (U q)ᴴ) *ᵥ v +
-          prodOn supp (fun q => U q * xpow (1 + ind S q) * (U q)ᴴ) *ᵥ v) := by
+        (prodOn supp (fun q => U q * xpow (cutInd S q) * (U q)ᴴ) *ᵥ v +
+          prodOn supp (fun q => U q * xpow (1 + cutInd S q) * (U q)ᴴ) *ᵥ v) := by
   set c := Check.tree U hU ends 0 r gs hl supp hsupp es hes hall with hc
   set T : Finset ι := (r :: gs.map Prod.snd).toFinset with hT
   have hprep : c.prep = .root r :: gs.map (fun pq => .grow pq.1 pq.2) := rfl
@@ -250,7 +250,7 @@ theorem Check.tree_cut_state (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U
       funext k
       rcases k with k | e
       · by_cases hk : k = r
-        · subst hk; simp [valOn, ind, hr]
+        · subst hk; simp [valOn, cutInd, hr]
         · simp [valOn, hk]
       · simp [valOn]
     rw [Check.op, single_other_ket, hp, hp]
@@ -268,7 +268,7 @@ theorem Check.tree_cut_state (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U
     simp only [List.mem_toFinset, List.mem_filter, decide_eq_true_eq]
     exact ⟨fun h => h.2, fun h => ⟨hsupp q h, h⟩⟩
   have hmainβ : ∀ β, c.faulty (cutFaults pq₀ X) c.main *ᵥ ket (valOn (E := E) S T β) v =
-      ket (valOn S T β) (prodOn supp (fun q => U q * xpow (β + ind S q) * (U q)ᴴ) *ᵥ v) := by
+      ket (valOn S T β) (prodOn supp (fun q => U q * xpow (β + cutInd S q) * (U q)ᴴ) *ᵥ v) := by
     intro β
     rw [hmain, Check.faulty_append, ← Matrix.mulVec_mulVec,
       c.faulty_verify pq₀ X _ v (fun e => rfl) (fun e => by
@@ -284,7 +284,7 @@ theorem Check.tree_cut_state (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U
         rcases hq with rfl | rfl | rfl <;> rfl),
       c.ideal_couple_ket, prod_single_factor _ (hl.filter _), hfilter]
     have hP : prodOn supp (fun q => c.U q * xpow ((valOn (E := E) S T β) (Sum.inl q)) *
-        (c.U q)ᴴ) = prodOn supp (fun q => U q * xpow (β + ind S q) * (U q)ᴴ) := by
+        (c.U q)ᴴ) = prodOn supp (fun q => U q * xpow (β + cutInd S q) * (U q)ᴴ) := by
       unfold prodOn
       refine congrArg piKron (funext fun q => ?_)
       by_cases hq : q ∈ supp
