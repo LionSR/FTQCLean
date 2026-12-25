@@ -519,6 +519,27 @@ and none of this has been refereed.
    Ponarovsky (arXiv:2610.38847, unrefereed) claims a stronger theorem in `d = 4` whose method
    probably covers this case.
 
+10c. **Toom-type local rules for toric codes in every dimension, and the 4D toric code in both
+   sectors, with measurement errors.** `SweepRule.Dim.threshold` (FT/SweepRule/Dim, about 2200
+   lines): the toric code on `(ℤ/L)^d`, `d > 0`, qubits on 2-faces, checks on edges; in every round
+   new errors, one noisy measurement of every check and one application of a rule of the class
+   `IsEroding` (a face is flipped only if both its forward edges are marked; a vertex whose marked
+   edges are all forward loses all of them; the rule may change from round to round); faults on
+   faces and records jointly local stochastic with rate `p ≤ p_d`: after `T` noisy and `L` clean
+   rounds the errors are a boundary except with probability at most
+   `T L^d (p/p_d)^(⌊L/4⌋/c_d)`. `threshold_both`: for `d = 4` both sectors at once (the second as
+   the first sector of the dual lattice, records on 3-cells), one joint distribution on all faults.
+   `threshold_toomRule`: the same for the rule "flip a face iff both its forward edges are marked",
+   which Drechsler–Oreg–Aharonov (arXiv:2610.05589, Definition 6.2) attribute to Ahn's thesis
+   (2004, not read here) and whose failure estimate (their Proposition 6.4) they import without
+   proof; ours has the form `T × (clean-round bound)` with `L` clean rounds rather than their
+   per-round form with a decoder. Dennis–Kitaev–Landahl–Preskill (quant-ph/0110143, §X) argue a
+   threshold for an isotropic random rule by a heat-bath analogy; that rule is not in the class
+   and is out of reach of the method. Ponarovsky (arXiv:2610.38847v3, Theorem 6.3) claims a 4D
+   memory for another sweep rule with fault-free cycles (no separate measurement errors). Not
+   proved: circuit noise in syndrome extraction, gates, other wall directions (by reflection, not
+   formalized); `Y` errors count as two faults; tiny constants.
+
 11. **Three published conjectures and one published claim are false.**
    * `EnergyBarrier.not_zhaoConjecture` (Zhao, arXiv:2506.19219, Conjecture 12, on energy barriers
      of tensor product codes): it fails by an unbounded factor, also for LDPC codes
