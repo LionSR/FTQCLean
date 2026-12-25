@@ -26,8 +26,12 @@ the 1D form of Lake's Corollary 4.6, clearing in `C · width + C₀` steps from 
 
 ## Not proved here
 
-`ErosionV` itself (Lake, Sec. 4, Cor. 4.6 in 1D) is a hypothesis. Lake proves it for `v > 2` with
-`C ≈ c_v = (3v+5)/(2(v-1))`; the formalization is in progress elsewhere. No "inside message"
+`ErosionV` itself is a hypothesis, and as stated here it is **false**: `LakeFin.not_erosionV`
+(`FiniteVErosionFalse.lean`) gives, for every `v ≥ 2` and all `C, C₀`, an island of width `v + 1`
+whose stale messages keep it alive for as many steps as they are large. So the theorems of this file
+hold only vacuously. Lake's Corollary 4.6 is not contradicted: it is proved for messages capped at
+`⌈log₂ L⌉` (Sec. 4, eq. 13) and for the modified feedback rules (Def. 4.3), while `St` has uncapped
+messages and the original rule (`docs/research/lake_erosion_stale.md`). No "inside message"
 hypothesis is needed: the light cone replaces the zone lemma.
 -/
 
@@ -37,9 +41,9 @@ namespace LakeFin
 
 open LakeInf
 
-/-- **Erosion at speed `v`, from arbitrary messages** (the 1D form of Lake's Corollary 4.6, taken
-here as a hypothesis): an error set inside `[c, d)`, with any messages, is cleared after
-`C (d - c) + C₀` steps. -/
+/-- **Erosion at speed `v`, from arbitrary messages** (modelled on the 1D form of Lake's
+Corollary 4.6, taken here as a hypothesis): an error set inside `[c, d)`, with any messages, is
+cleared after `C (d - c) + C₀` steps. False for uncapped messages: `LakeFin.not_erosionV`. -/
 def ErosionV (v C C₀ : ℕ) : Prop :=
   ∀ s : St, ∀ c d : ℤ, s.E ⊆ Ico c d → ∀ t : ℕ, (C : ℤ) * (d - c) + C₀ ≤ t →
     (runFrom v s t).E = ∅

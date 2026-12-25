@@ -731,8 +731,11 @@ and none of this has been refereed.
   receives some message; stale messages from outside are covered; `LakeFin.island_clear`: an
   isolated island of width `W` inside any configuration clears within `⌈W/v⌉ + ⌊W/2⌋ + 1` steps,
   unconditionally; `LakeFin.background_decodedV`: the finite-speed analogue of
-  `LakeInf.background_decoded`, conditional on erosion from arbitrary messages (Lake's
-  Corollary 4.6), which is not proved; `LakeFin.pattern_slow_of_perturb`: Lake's pattern at any
+  `LakeInf.background_decoded`, conditional on erosion from arbitrary messages, a hypothesis that
+  is false as stated (`LakeFin.not_erosionV`: for every `v ≥ 2` an island of width `v + 1` with
+  stale messages survives as many steps as the messages are large), so that theorem is vacuous;
+  Lake's Corollary 4.6 is not contradicted, since it caps messages at `⌈log₂ L⌉` and uses modified
+  feedback rules (`docs/research/lake_erosion_stale.md`); `LakeFin.pattern_slow_of_perturb`: Lake's pattern at any
   speed still has anyons for `d` more steps once its anyons are within `w` of the two ends of the
   infinite-speed run, with `2(w + d) + 2 ≤ n^l − A_l − C_l`; that the finite-speed run comes that
   close (numerically `w ≈ 0.06·6^l` at `v = 3`) is not proved, and exact decoupling of pattern and
