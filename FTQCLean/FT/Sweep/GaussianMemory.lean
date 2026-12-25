@@ -35,12 +35,16 @@ classical field, for a memory.
 
 ## Related work
 
-A. Sriram et al., arXiv:2409.03325, argue that rare events with a high error rate on the whole code,
-which have a fixed rate in time, destroy the threshold of the toric code. Here a large fluctuation
-is much less probable than a small one. B. Clader et al., arXiv:2101.11631, find for classical
-rotation angles that are the same for all qubits that there is no threshold, also for Gaussian
-angles, and that codes fail for distributions with heavy tails. So the decay of the correlations and
-the Gaussian tail are both used here. We found no earlier proof of the theorem.
+R. Klesse and S. Frank, arXiv:quant-ph/0505153, study perfect error correction for a dephasing bath,
+with one common Gaussian variable for all qubits. For a fixed variance there is no threshold; if the
+variance decreases as a power of the size, they conclude that scalable correction is possible. This
+is the mechanism of the theorem here, which treats all distances and scales, noisy syndrome
+extraction and a local decoder. S. Muirhead and F. Severo, arXiv:2206.10723, prove for Gaussian
+fields with any algebraic decay that connections in the set of large values are improbable; the
+recursion here is of the same type as in this field. B. Clader et al., arXiv:2101.11631, find that
+codes fail for distributions with heavy tails, and A. Sriram et al., arXiv:2409.03325, argue that
+rare events on the whole code with a fixed rate in time destroy the threshold; the Gaussian tail
+excludes both. We found no earlier proof of the theorem.
 
 ## Limits
 
