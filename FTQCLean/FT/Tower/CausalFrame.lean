@@ -8,7 +8,7 @@ import FTQCLean.FT.Tower.DistillTower
 /-!
 # Lemma 14.5 in time order: the simulated faults are causal
 
-`STower.exists_run_s` (Lemma 14.5 on the Pauli frames) and `STower.frame_simS` give, for every
+`STower.exists_run_inv` (Lemma 14.5 on the Pauli frames) and `STower.frame_simS` give, for every
 Pauli fault pattern `F` of `FT(C)`, faults `G` of `C` at the bad locations whose Pauli frame has
 the decoded record of `FT(C)`. They choose `G` location by location, but by `obtain`: nothing says
 that the fault `G l` depends only on what happened up to the block of `l`. For circuits whose
@@ -25,7 +25,7 @@ prefix of the program then choose the same faults on that prefix.
 ## Main statements
 
 * `CFrame.simRun_spec`: the deterministic run satisfies the conclusion of
-  `STower.exists_run_s` (Lemma 14.5 on the Pauli frames).
+  `STower.exists_run_inv` (Lemma 14.5 on the Pauli frames).
 * `CFrame.frame_simG` (**Lemma 14.5, deterministic form**): `CFrame.simG`, a function of the
   program, the flags and the faults, is trivial (`gaugeF`) at the good locations and its Pauli
   frame has the decoded record of `FT(C)`, as in `STower.frame_simS`.
@@ -162,7 +162,7 @@ theorem simRun_notMem (rX rZ : Site P → Bool) {l : L} :
 
 set_option linter.longDeclaration false in
 /-- **Lemma 14.5 on the Pauli frames, deterministic form**: the conclusion of
-`STower.exists_run_s` holds for the faults of the deterministic run `CFrame.simRun`. -/
+`STower.exists_run_inv` holds for the faults of the deterministic run `CFrame.simRun`. -/
 theorem simRun_spec (hF : ∀ s, s ∉ Φ → F s = 0) (rX rZ : Site P → Bool) :
     ∀ (rest pre : List (L × Op Q)), pre ++ rest = P → ∀ (sCx sCz : PSt Q L)
       (sF : PSt (FQ P) (Site P) × PSt (FQ P) (Site P)) (trx trz : TrSt Q L),
