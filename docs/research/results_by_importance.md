@@ -1156,6 +1156,16 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
+* **The degenerate quantum Hamming bound (Gottesman's thesis §7.3, open since 1997) is settled for
+  qubit codes by Zhang–Chen (arXiv:2606.15558, unrefereed):** every qubit code `((n, K, d))`,
+  `K > 1`, degenerate or not, satisfies the quantum Hamming bound. Our referee found no error
+  (`referee_zhang_chen_qhb.md`: the Li–Xing LP re-derived from Rains's enumerators for every `K`;
+  Rains's length bound `n ≥ 6t − 1` is the one external input; the key inequality checked exactly
+  for `t ≤ 30`, certificates rebuilt). Grishin–Zabokritskiy (arXiv:2610.30088) claim a different
+  proof of a more general statement. Frontier and what remains (Nemec–Tansuwannont's stronger
+  bound for `t ≥ 2`, `n < N(t)`): `qhb_frontier.md`. Lean: NT's bound at `t = 2` for
+  `11 ≤ n ≤ 59` by exact LP certificates is under way; a staged Lean check of Zhang–Chen is
+  planned. Not our theorem.
 * **A time-independent local memory out of equilibrium: the 4D toric code with Toom's rule in
   continuous time** (`docs/research/async_toom.md`; paper only; refereed,
   `referee_async_toom.md`: no fatal error; the locality gap in §5 is fixed and rechecked; the
