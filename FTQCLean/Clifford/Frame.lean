@@ -249,7 +249,7 @@ end Pauli
 /-- A stabilizer frame on the qubits `ι`: a family of stabilizer generators indexed by `ρ` and
 representatives of the logical operators `X̄_j`, `Z̄_j` indexed by `κ`. This is plain data; the
 conditions are `StabFrame.IsValid` (Gottesman, Procedure 6.3, p. 95). -/
-structure StabFrame (ι ρ κ : Type*) where
+@[ext] structure StabFrame (ι ρ κ : Type*) where
   /-- The generators of the stabilizer. -/
   gen : ρ → Pauli ι
   /-- The representatives of the logical `X` operators. -/
