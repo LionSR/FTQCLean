@@ -44,6 +44,26 @@ statement for a general code. Some round has no fault and projects any state ont
 the earlier theorem covers the rest. All rounds are on the final code; the savings of a gradual
 growth, as in arXiv:2409.17595, are not analysed.
 
+`VerifiedCat.rounds_necessary` (`FTQCLean/FT/VerifiedCat/RoundsNecessary.lean`): `r` rounds do not
+tolerate `r` faults on an arbitrary input. The input is the encoded eigenvector of `H_XY^{⊗ n}` with
+eigenvalue `-1`, and each round has one wrong readout. So exactly `d` rounds are needed. This says
+nothing about inputs that already cost faults to prepare.
+
+## Folds
+
+`FTQCLean/FT/VerifiedCat/Fold.lean`: a fold contracts `X^{⊗ n}` onto one data qubit by a tree of CNOT
+gates, measures it and undoes the tree. With real `T` gates:
+
+* `FoldCheck.harmful`: if `k` disjoint pairs, each untouched after its CNOT, lie in a logical
+  operator `L` of least weight, `|L| - k` faults are harmful;
+* `FoldCheck.exists_half_distance`: every self-dual doubly even code with one logical qubit, `n` odd
+  and least weight `d` odd has a fold that fails with `(d + 1) / 2` faults;
+* `FoldCheck.tri7_fold`: on the `[[7, 1, 3]]` code every fold fails with two faults.
+
+These are Corollary 6 and Proposition 25 of arXiv:2611.24852, for folds without partner qubits. The
+published circuits have partners that act as flags; they are not modelled. That every fold on every
+code has at most half of the distance is not claimed, there or here.
+
 ## Without verification
 
 `VerifiedCat.unverified_two_faults` (`FTQCLean/FT/VerifiedCat/Unverified.lean`): the same circuit
@@ -84,6 +104,13 @@ the last layer has noise. No matching protocol and no crossover with distillatio
 * The library has no family of color codes with unbounded distance; the theorems take the distance
   of the code as a hypothesis.
 * With two or more logical qubits the argument fails: two separate blocks have a piece each.
+
+## Theorem 1 of arXiv:2611.24852
+
+Not formalized. The proof writes the Clifford part of the circuit, with its postselected
+measurements, as a scaled Clifford isometry after a projection onto a stabilizer code, by the normal
+form of bipartite stabilizer states. The library has no such normal form for circuits with
+measurements, and it would have to come first.
 
 ## Distance of the triangular `6.6.6` family: a partial argument, not formalized
 
