@@ -439,9 +439,8 @@ such that for every number `T` of rounds and all local stochastic noise of rate 
 `A ≥ 828`, on the locations, two copies fail with probability at most
 `2 (T+1) L² exp(-A L^(1/7) / 63)`.
 
-*Limits.* The circuit is described by its action on Pauli frames, not on Hilbert space; that the
-order of the gates measures commuting stabilizers without faults is the standard fact about this
-schedule and is not proved here. After `T` noisy rounds the outcomes are correct. The processors
+*Limits.* The circuit is described by its action on Pauli frames; for the circuit on Hilbert space
+see Statement 19. After `T` noisy rounds the outcomes are correct. The processors
 have no faults, which is weaker than the model of arXiv:2412.19803. The rate `exp(-828)` only shows
 that there is a threshold; the numbers `8` and `144` are crude.
 
@@ -465,11 +464,40 @@ Simple attempts do not work: a cluster of few faults is small, so an adversary w
 not force a site to count far, and charges can be held in place with one bit. A proof of
 impossibility for constant memory would have to use noise at all scales.
 
+## Statement 19 (the physical circuit on Hilbert space)
+
+*The circuit.* The library has the syndrome extraction of the toric code as a product of Kraus
+operators: preparations, four layers of CNOT gates in the order east, north, south, west, and the
+readout, with a Pauli operator inserted after every faulty location. Without faults one round is the
+joint measurement of the commuting star and plaquette generators (`dataOperator_on_syndromeSpace`,
+proved before this work). `memoryOperator hs rs` is the operator of all rounds for the history `hs`
+of faults and the measured records `rs`, with a perfect syndrome measurement at the end.
+
+*The link.* A rotation of the torus by a quarter turn takes this circuit to the circuit of Statement
+17, gate by gate. The `Z` errors on the data and the outcomes of the stars agree in all rounds with
+the Pauli frames of Statement 17, and a physical fault gives errors only at its own location. For
+the `X` errors and the plaquettes use the duality of the physical circuit.
+
+*Result.* For every `L ≥ 5000` there is one machine with at most `2 (log₂ L)²` bits for every site,
+such that for every number `T` of rounds and all local stochastic noise of rate `exp(-A)`,
+`A ≥ 828`, on the locations of the physical circuit, the following holds except with probability at
+most `2 (T+1) L² exp(-A L^(1/7) / 63)`. For all Pauli errors at the faulty locations, all encoded
+states `ψ` and all measured records, the operator of the circuit followed by the correction that two
+copies of the machine compute from the records gives `ψ` up to a phase if these records occur, and
+zero if they do not. The state is also restored after a superposition of Pauli errors at the faulty
+locations.
+
+*Limits.* The noise is a probability distribution of the set of faulty locations; a general noise
+channel is not treated. The encoded state is prepared without errors, the last syndrome measurement
+is perfect, and its outcome is repeated for the machines in the last rounds. The correction is
+applied once, at the end, without faults. The processors have no faults.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
-memory; circuits on Hilbert space (Statement 17 uses Pauli frames); faulty classical processors; an order of activation that depends on the
+memory; general noise channels on the physical circuit (Statement 19 has stochastic sets of faulty
+locations); faulty classical processors; an order of activation that depends on the
 faults; invariant machines with polylogarithmic memory and an explicit
 exponent in dimension `D ≥ 3` (Statements 15 and 16 have `D = 1, 2`); memory lower bounds;
 optimized constants;
@@ -546,3 +574,7 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
   `outcomes_phen`, `accum_phen`), `FTQCLean/FT/Sweep/CircuitMemory.lean` (`cause`,
   `circuit_fails_le`, `dual_faceEdge`, `dual_starEdge`, `circuit_invariant_memory`).
 * Statement 18: proved. `FTQCLean/FT/AdditiveMachine.lean` (`additive_fails`).
+* Statement 19: proved. `FTQCLean/FT/Sweep/CircuitHilbert.lean` (`partner_star`, `partner_face`,
+  `frame_link`, `start_eq_evolved`, `record_eq_outcome`, `compat_errorsOf`),
+  `FTQCLean/FT/Sweep/HilbertMemory.lean` (`records_dual`, `restores_of_not_fails`,
+  `restores_superposition`, `physical_invariant_memory`).

@@ -27,9 +27,10 @@ it, or flips the outcome (`Compat`).
 
 ## Limits
 
-Errors are followed as Pauli frames; the circuit is not modelled on Hilbert space. After `T` noisy
-rounds the outcomes are correct. The processors of the decoder have no faults. The rate `exp(-828)`
-is only a proof that there is a threshold; the numbers `8` and `144` are crude.
+Errors are followed as Pauli frames; `HilbertMemory.lean` has the result for the physical circuit
+on Hilbert space. After `T` noisy rounds the outcomes are correct. The processors of the decoder
+have no faults. The rate `exp(-828)` is only a proof that there is a threshold; the numbers `8` and
+`144` are crude.
 -/
 
 open Finset Peeling UnionFind
