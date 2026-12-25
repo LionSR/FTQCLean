@@ -686,8 +686,13 @@ and none of this has been refereed.
    single-location part of Aliferis–Preskill's "more realistic Hamiltonian biased noise model"
    (arXiv:0710.1301): faults at `|+⟩` preparations and `X` measurements are dephasing-type for any
    noise, and for `CZ`, idle and `Z`-rotation locations Hamiltonian noise is block diagonal up to
-   `T‖H_O‖`. The threshold itself (two-type amplitude count, coherent tower over a `CZ`-only code)
-   is not done.
+   `T‖H_O‖`. `BiasedCoherent.norm_sum_isBad_pathOp_le`, `norm_sum_isBad_le_of_mem_gateSet`
+   (FT/Assumptions/BiasedCoherentExRec): the one-level amplitude bound, a two-type version of
+   Gottesman's Claim 15.8: for locations `G + D + O` with `‖D‖ ≤ q_Z` (dephasing part) and
+   `‖O‖ ≤ q_X`, the bad part of every exRec of the `CZ`/`|+⟩`/`M_X` protocol tolerating `t` phase
+   faults has norm at most `(C(A,t+1)(2q_Z)^{t+1} + 2A q_X)((1+2q_Z)(1+2q_X))^A`. Not done: the
+   Hilbert-space meaning of the good part, overlapping exRecs, the concatenated threshold, and the
+   composed theorem from a Hamiltonian to these rates.
 
 17d. **Ogburn–Preskill's question on solvable groups, in the flux-braiding model (formalization,
    not new).** `FluxToffoli.no_toffoli_of_solvable` (Quantum/FluxToffoli): for a solvable group no
