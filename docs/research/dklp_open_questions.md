@@ -184,6 +184,8 @@ The search was short, and the original papers of 1980 and 1990 were not read.
 
 ### 3.3 A shorter route, without contours (sketch, not refereed)
 
+**Written out in full, with constants, in `dklp_no_threshold.md`.**
+
 1. *Domination.* With the noise the probability of a 1 is `p`, `p`, `(1+p)/2`, `1`, `1` for `n = 0, …, 4`. The heat
    bath with field `h` and coupling `J` has log-odds `2h + 4J(n - 2)`. For `2h = log((1+p)/(1-p))` and
    **every** `J` with `4J ≥ 2h + log((1-p)/p)` its probabilities are not larger. Both are monotone.
