@@ -29,7 +29,9 @@ that of `C`, with errors that are local stochastic at a rate that does not depen
 ## Restrictions
 
 Clifford circuits, the Steane code, and Pauli faults that do not depend on the measurement
-outcomes. The classical computation has no faults and takes no time.
+outcomes. The classical computation has no faults and takes no time. Only the listed locations have
+faults: the program is a list of locations, and a qubit that waits while others act has a fault only
+if this wait is in the list. The gadgets of the simulation do not list all their waits.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Section 5; D. Gottesman, *Surviving as a Quantum Computer in a Classical World*

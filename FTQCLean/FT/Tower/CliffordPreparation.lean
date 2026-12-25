@@ -23,7 +23,9 @@ Steane tower over this circuit is a factory for `U |0…0⟩`.
 
 ## Restrictions
 
-As in `FTQCLean.FT.Tower.OutputTower`. The gates act one after another.
+As in `FTQCLean.FT.Tower.OutputTower`. The gates act one after another. **Idle qubits have no
+faults during the gates**: `prepareC` lists one wait for every qubit at the end, but no waits for the
+qubits that a gate does not touch.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Section 5.

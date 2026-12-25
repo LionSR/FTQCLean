@@ -76,6 +76,12 @@ is why every output ends with a wait: the leading error correction of a wait act
   (`FTQCLean.FT.Tower.DistillTower` has this for the outcome distribution, not for an output state).
 * **Faults that depend on the outcomes of the factory.** `STower.exists_factory_ancilla` is for Pauli
   faults that are fixed before the factory runs, and for the state averaged over its records.
+* **Faults of idle qubits inside a factory.** A program is a list of locations. The preparation
+  circuit has a wait on every qubit at the end, but no waits for the qubits that a gate does not
+  touch, and the gadgets of the simulation do not list all their waits either. These waits have no
+  faults in the theorem. With a wait on every other qubit during each gate, the preparation circuit
+  of `n` qubits has about `n³` locations, and the condition becomes `α < 1/3`. A parallel schedule
+  would do better. The gadgets need a schedule with explicit waits and a new count of `A` and `m`.
 * **Classical computation.** It has no faults and takes no time.
 * **Block sizes `n ≥ W ^ (1/2)`.** The gates of the preparation circuit act one after another, so a
   factory has about `n²` qubits.
