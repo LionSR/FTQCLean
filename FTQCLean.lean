@@ -1747,3 +1747,5 @@ import FTQCLean.FT.Postselection.PatchGrowth
 import FTQCLean.FT.RG.ToricCantor
 import FTQCLean.FT.LocalDecoderTorusDoubling
 import FTQCLean.FT.Counting.ClusterDecoderCircuit
+import FTQCLean.FT.VerifiedCat.Fold
+import FTQCLean.FT.VerifiedCat.RoundsNecessary

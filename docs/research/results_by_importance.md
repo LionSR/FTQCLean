@@ -62,7 +62,10 @@ and none of this has been refereed.
    `VerifiedCat.colorCode_cultivation`: `d` such rounds on an arbitrary, noisy input. The limits
    paper arXiv:2611.24852 certifies one verification only up to distance 9 by an integer program
    and proves every distance with `d - 1` verifications. `VerifiedCat.unverified_two_faults`: without
-   verification two faults can suffice at every distance.
+   verification two faults can suffice at every distance. `FoldCheck.exists_half_distance`: some
+   fold fails with `(d+1)/2` faults (arXiv:2611.24852, Corollary 6 and Proposition 25, formalized for
+   folds on the data qubits, without the partner qubits of the published circuits).
+   `VerifiedCat.rounds_necessary`: for an arbitrary input, `d` rounds are also necessary.
    Prior art: Chamberland and Noh, arXiv:2003.03049, already verify the cat once per check on
    triangular color codes of distance 3, 5 and 7, found by numerical search, with a guarantee of
    only `(d+1)/2` faults. So one verification is not a new idea; what is new is the proof at full
