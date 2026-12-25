@@ -69,6 +69,11 @@ One theorem covers both noise models, with the flag `idle`:
 | Locations of the preparation circuit | at most `1912 n³` | at most `484 n²` |
 | Block sizes `n ≤ γ W ^ α` | `α < 1/3` | `α < 1/2` |
 
+The outputs of a factory may also wait before they are used, `u` steps each, with faults. These
+waits come after the last decoding circuit, so they do not go through the levels: they add `u p` to
+the rate at an output. The condition of the theorem is `(c + u + 2 m) p < histThreshold F S`. If two
+factories take turns, `u` has to cover the time in which a finished ancilla waits for its step.
+
 The value of `A` for `idle = true` is not optimized. The locations of one gadget run one after
 another; a parallel schedule of the gadgets would make `w` much smaller.
 
@@ -90,6 +95,7 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Waits | With the waits added, no wait is unlisted | `STower.gaps_padP` |
 | Waits | `FT(C)` with decoders has gaps of at most 540 steps, if `C` has none | `STower.gaps_dprog` |
 | Waits | The tower has no unlisted waits | `STower.OutCircuit.Tight.tower`, `STower.tight_factory` |
+| Waits | Outputs that wait `u` steps get a Pauli error only from their own waits | `STower.OutCircuit.hold_out`, `STower.OutCircuit.Tight.hold` |
 | Preparation | Information sets: `KX` in `\|0⟩`, `KZ` in `\|+⟩`, the logical state on the other qubits | `CSSCode.exists_infoSets` |
 | Preparation | At most `119 n²` gates prepare `vecState (U Π)`, for a stabilizer code of `n` qubits | `STower.exists_prepare_ancilla` |
 | Preparation | The tower over this circuit delivers `vecState (U Π)` with a Pauli error | `STower.exists_factory_ancilla` |
@@ -108,8 +114,6 @@ is why every output ends with a wait: the leading error correction of a wait act
   (`FTQCLean.FT.Tower.DistillTower` has this for the outcome distribution, not for an output state).
 * **Faults that depend on the outcomes of the factory.** `STower.exists_factory_ancilla` is for Pauli
   faults that are fixed before the factory runs, and for the state averaged over its records.
-* **Outputs that wait.** The outputs of one factory end at the same time and are used at once. A
-  wait between the end of a factory and the use of its outputs is not modelled.
 * **Classical computation.** It has no faults and takes no time.
 * **Large blocks.** The gates of the preparation circuit act one after another. With all waits
   counted, a factory has about `n³` locations, and the theorem needs `α < 1/3`. Layers of parallel
