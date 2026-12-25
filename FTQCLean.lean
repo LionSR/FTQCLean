@@ -1908,3 +1908,4 @@ import FTQCLean.FT.Sweep.RandomFrameMemory
 import FTQCLean.FT.Postselection.CoherentAcceptance
 import FTQCLean.FT.Postselection.CorrelatedPostselection
 import FTQCLean.FT.Assumptions.DiagonalCircuitMeasX
+import FTQCLean.FT.Sweep.BathDeclared
