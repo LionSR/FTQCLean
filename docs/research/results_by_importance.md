@@ -577,7 +577,12 @@ and none of this has been refereed.
    distance, so every positive trace-preserving recovery fails for one of them with probability
    at least `(1 − η_L)/2`. So in `D = 2` the dichotomy is sharp at `2α = D` up to `α = 1`, which is
    open. Elementary; stated for one data period applied to a code state, not for the full circuit
-   with extraction rounds and records (the covariance argument for that is on paper).
+   with extraction rounds and records. Audited (`audit_vacuity_2026-12-25.md`, round 5): same
+   noise class as the memory theorem, genuine orthogonal code states for every `L ≥ 2`, nothing
+   hidden in `min(λ,1/2)`, `max α 0`; the convergence `η_L → 0` is very slow near `α = 1` or for
+   small `λ`. The full circuit follows from a witness supported on the data period (then
+   extraction is ideal and the rest is a sign-independent channel); "sharp" means sharp for this
+   circuit and noise class, not for every scheme.
    `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
    polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
