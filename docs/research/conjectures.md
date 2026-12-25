@@ -79,16 +79,21 @@ Status legend: **refuted (Lean)**, **refuted (literature)**, **proved (literatur
   doubly-even self-dual codes of length `≡ 0 (mod 8)`; at length `40` these have `d ≤ 8`
   (Mallows–Sloane), so it gives `d ≤ 7` at `n = 39`, and its smallest code with `d ≥ 9` is
   `[[47,1,11]]`. Those two facts are cited, not formalized.
-- Proved in Lean at `d = 5` and `d = 7` (`FTQCLean/Codes/Quantum/TransversalCliffordLength.lean`):
+- Proved in Lean at `d = 5`, `7` and `9` (`FTQCLean/Codes/Quantum/TransversalCliffordLength.lean`):
   every self-dual doubly-even CSS code with one logical qubit has `n ≥ 17` if `d ≥ 5`
-  (`seventeen_le_card`) and `n ≥ 23` if `d ≥ 7` (`twentyThree_le_card`), so `[[17,1,5]]` and the
-  Golay `[[23,1,7]]` are the smallest in this class, as the conjecture says. The proof is a
-  linear-programming argument: with `C^⊥ = C ⊕ ⟨1⟩`, the MacWilliams identities in coefficient
-  form `∑_w A_w K_k(w) = 2^m (A_k + A_{n-k})` for `k ≤ 4` are inconsistent for every odd `n` below
-  the bound (checked by `omega` case by case). Not covered: non-CSS codes, and gates other than
-  the uniform `H^{⊗n}`, `S^{⊗n}`. We did not find these bounds in the literature.
-- Checked numerically only: a floating-point linear program suggests that `[[41,1,9]]` is the
-  smallest at `d = 9` (not rigorous; the program is unreliable at larger `n`).
+  (`seventeen_le_card`), `n ≥ 23` if `d ≥ 7` (`twentyThree_le_card`) and `n ≥ 41` if `d ≥ 9`
+  (`fortyOne_le_card`). The proof is a linear-programming argument: with `C^⊥ = C ⊕ ⟨1⟩`, the
+  MacWilliams identities in coefficient form `∑_w A_w K_k(w) = 2^m (A_k + A_{n-k})` (for `k ≤ 4`
+  at `d = 5, 7` and `k ≤ 7` at `d = 9`) have no solution for odd `n` below the bound. At `d = 9`
+  the cases `n = 25, 31, 33, 39` also need `A_w ≥ 0`: their unique solution has
+  `A_4 = -20, -155/7, -6, -57/7`. Each case is checked by `omega`.
+  `FTQCLean/Codes/Quantum/TransversalCliffordMinimal.lean` combines these with `tri17` and
+  `DoublyEven41.css`: the smallest length in the class is exactly `17` at `d ≥ 5`
+  (`smallest_length_five`) and exactly `41` at `d ≥ 9` (`smallest_length_nine`). At `d ≥ 7` the
+  Golay `[[23,1,7]]` attains `23`, but its self-dual doubly-even CSS form is not packaged in that
+  module. So the conjecture holds at `d = 5, 7` and fails at `d = 9`. Not covered: non-CSS codes,
+  and gates other than the uniform `H^{⊗n}` and `S^{⊗n}`. We did not find these bounds in the
+  literature.
 - Not done: the doubling map of the paper should give a weakly triply-even code with transversal
   `T` at `d = 9` on `2 · 41 + 95 = 177` qubits, smaller than their `[[189,1,9]]`; not checked.
 - Impact: moderate. It shows that the smallest transversal-Clifford codes need not come from
