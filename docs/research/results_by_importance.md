@@ -1229,6 +1229,13 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
+* **Harrow–Nielsen's gate robustness differs from the robustness of its Choi state** (2003
+  question, quant-ph/0301108 §V.B: "suspect that the answer is, in general, 'no'"). The
+  qubit-controlled `diag(1, 1, −1)` has `R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)`, so both (73) and
+  (74) are strict; two-qubit gates give equality (their Theorem 5), so this is the smallest
+  dimension. Paper and exact certificates (`hn_gate_robustness.md`; refereed,
+  `referee_hn_robustness.md`: correct; exact rational dual certificate for `R_g ≥ 1`). For a
+  qubit-controlled `V` the gap closes exactly when `tr V = 0`. Lean under way.
 * **The degenerate quantum Hamming bound (Gottesman's thesis §7.3, open since 1997) is settled for
   qubit codes by Zhang–Chen (arXiv:2606.15558, unrefereed):** every qubit code `((n, K, d))`,
   `K > 1`, degenerate or not, satisfies the quantum Hamming bound. Our referee found no error
