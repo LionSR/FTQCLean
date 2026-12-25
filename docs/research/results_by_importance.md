@@ -334,9 +334,9 @@ and none of this has been refereed.
    the wrong-magic component is at most `e(606q)²‖m̄‖`. The exponent 2 is tight (Chan–Strikis–
    Sun–Cai 2609.17706, not proved here). Limits: one round, exact magic input, faults on the `T`
    gates only just after `T†` or before `T`, normalization against the ideal output; the bound
-   is not vacuous: a numerical re-implementation of the Lean model gives a wrong component
-   `‖m̄‖/2` for the two-fault set {X₃ mid-check, Y₇ before the `T` layer}
-   (`postselection-scripts/gsj_lean_model_check.py`), not yet proved in Lean. Not covered: a cultivation stage.
+   is not vacuous, **proved in Lean** (`CheckGSJWitness.wrong_pair`, 161 lines): for the two-fault
+   set {X₃ mid-check, Y₇ before the `T` layer} the wrong component is `‖m̄‖/2` against an explicit
+   code vector orthogonal to the magic state, so the `q²` term is attained. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
@@ -1423,7 +1423,7 @@ and none of this has been refereed.
   degenerate and impure codes included) and `QCode.quditHammingBound'` (any distance `δ`,
   `t = ⌊(δ−1)/2⌋`), Quantum/Code/Qudit/{Step,Chain,Cert}, 1068 lines, one kernel certificate at
   `c₀ = 24` (67 s) transferred to every `c ≥ 24` by monotonicity, using a sharper closed-form
-  pairing bound than the paper's; not covered: `d = 3, 4`, `K = 1`. Before that, **in Lean
+  pairing bound (§10 of the note, margins 0.0087 / 0.0027); not covered: `d = 3, 4`, `K = 1`. Before that, **in Lean
   conditionally**:
   `QCode.quditHammingBound_of_crude`, Quantum/Code/Qudit/{LiXing,Crude,Lloyd,HammingBound}, 874
   lines, proves the Li–Xing bound and the two-centre identity for qudits, the crude count, Lemma
