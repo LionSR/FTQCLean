@@ -261,40 +261,6 @@ theorem ru_zero (t j : ℕ) (ht : 1 ≤ t) (hj : 2 * t < j) : ru t j = 0 := by
   split_ifs with h
   all_goals rw [Nat.descFactorial_eq_zero_iff_lt.2 (by omega)]; simp
 
-/-- The Krawtchouk polynomial as a rational power series coefficient. -/
-theorem kgen_coeff_q (N i j : ℕ) : (((QCode.RainsGeneral.kgen N i).coeff j : ℤ) : ℚ) =
-    coeff j ((1 + C (3 : ℚ) * X) ^ (N - i) * (1 - X) ^ i) := by
-  have h : (((QCode.RainsGeneral.kgen N i).map (Int.castRingHom ℚ) : Polynomial ℚ) : ℚ⟦X⟧) =
-      (1 + C (3 : ℚ) * X) ^ (N - i) * (1 - X) ^ i := by
-    simp only [QCode.RainsGeneral.kgen, Polynomial.map_mul, Polynomial.map_pow,
-      Polynomial.map_add, Polynomial.map_one, Polynomial.map_X,
-      Polynomial.map_sub, Polynomial.coe_mul, Polynomial.coe_pow, Polynomial.coe_add,
-      Polynomial.coe_one, Polynomial.coe_X, Polynomial.coe_sub]
-    have h3 : ((Polynomial.map (Int.castRingHom ℚ) (Polynomial.C 3) : Polynomial ℚ) : ℚ⟦X⟧) =
-        C 3 := by
-      rw [Polynomial.map_C, Polynomial.coe_C]; simp
-    rw [h3]
-  rw [← h, Polynomial.coeff_coe, Polynomial.coeff_map]; simp
-
-/-- A weight sequence supported on `[0, 2t]` against the Krawtchouk polynomials. -/
-theorem sum_weight_kgen (t N i : ℕ) (hN : 2 * t ≤ N) (w : ℕ → ℤ) (P : ℚ⟦X⟧)
-    (hw0 : ∀ j, 2 * t < j → w j = 0)
-    (hw : ∀ r, r ≤ 2 * t → (w (2 * t - r) : ℚ) = 2 ^ (2 * t - 1) * (2 * t - 1).factorial *
-      coeff r (P * E t)) :
-    ((∑ j ∈ range (N + 1), w j * (QCode.RainsGeneral.kgen N i).coeff j : ℤ) : ℚ) =
-      2 ^ (2 * t - 1) * (2 * t - 1).factorial *
-        coeff (2 * t) (P * E t * ((1 + C (3 : ℚ) * X) ^ (N - i) * (1 - X) ^ i)) := by
-  rw [← sum_subset (range_subset_range.2 (by omega : 2 * t + 1 ≤ N + 1))
-    (fun j _ hj => by rw [hw0 j (by simp at hj; omega), zero_mul]),
-    ← sum_range_reflect, coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun a b => coeff a (P * E t) * coeff b ((1 + C (3 : ℚ) * X) ^ (N - i) * (1 - X) ^ i)),
-    mul_sum]
-  push_cast
-  refine sum_congr rfl fun r hr => ?_
-  have hr' : r ≤ 2 * t := by simp at hr; omega
-  rw [hw r hr', kgen_coeff_q]
-  ring
-
 /-- `D₋(x) = (2x − 5t) ∏_{k=t+1}^{3t−1} (x − 2k)`. -/
 def Dm (t : ℕ) (x : ℤ) : ℤ := (2 * x - 5 * t) * ∏ k ∈ Ico (t + 1) (3 * t), (x - 2 * k)
 
@@ -321,8 +287,11 @@ theorem kernel_step (t i : ℕ) (ht : 1 ≤ t) (ε : ℚ) (R : ℚ⟦X⟧)
 theorem sum_rv (t i : ℕ) (ht : 1 ≤ t) (hi : i ≤ 6 * t - 2) :
     ∑ j ∈ range (6 * t - 2 + 1), rv t j * (QCode.RainsGeneral.kgen (6 * t - 2) i).coeff j =
       2 ^ (6 * t - 4) * (Dp t i + Dm t i) := by
-  have h := sum_weight_kgen t (6 * t - 2) i (by omega) (rv t) (Pb t)
-    (fun j hj => rv_zero t j ht hj) (fun r hr => v_coeff t r ht hr)
+  have h := QCode.RainsGeneral.pair_eq_coeff (N := 6 * t - 2) (by omega) (rv t) _ (Pb t * E t)
+    _ _ (QCode.RainsGeneral.coeff_kser (6 * t - 2) i)
+    (fun j hj => rv_zero t j ht hj) fun j hj => by
+      have := v_coeff t (2 * t - j) ht (by omega); rwa [Nat.sub_sub_self hj] at this
+  rw [QCode.RainsGeneral.pair] at h
   rw [show Pb t * E t * ((1 + C (3 : ℚ) * X) ^ (6 * t - 2 - i) * (1 - X) ^ i) =
       (C (t : ℚ) + C (5 * (t : ℚ) - 3) * X + C (t : ℚ) * X ^ 2 + C (3 - 3 * (t : ℚ)) * X ^ 3) *
         ((1 - X ^ 2) ^ (2 * t + 1))⁻¹ * (1 + C 3 * X) ^ (6 * t - 2 - i) * (1 - X) ^ i by
@@ -338,8 +307,11 @@ theorem sum_rv (t i : ℕ) (ht : 1 ≤ t) (hi : i ≤ 6 * t - 2) :
 theorem sum_ru (t i : ℕ) (ht : 1 ≤ t) (hi : i ≤ 6 * t - 2) :
     ∑ j ∈ range (6 * t - 2 + 1), ru t j * (QCode.RainsGeneral.kgen (6 * t - 2) i).coeff j =
       2 ^ (6 * t - 4) * (Dp t i - Dm t i) := by
-  have h := sum_weight_kgen t (6 * t - 2) i (by omega) (ru t) (Pu t)
-    (fun j hj => ru_zero t j ht hj) (fun r hr => u_coeff t r ht hr)
+  have h := QCode.RainsGeneral.pair_eq_coeff (N := 6 * t - 2) (by omega) (ru t) _ (Pu t * E t)
+    _ _ (QCode.RainsGeneral.coeff_kser (6 * t - 2) i)
+    (fun j hj => ru_zero t j ht hj) fun j hj => by
+      have := u_coeff t (2 * t - j) ht (by omega); rwa [Nat.sub_sub_self hj] at this
+  rw [QCode.RainsGeneral.pair] at h
   rw [show Pu t * E t * ((1 + C (3 : ℚ) * X) ^ (6 * t - 2 - i) * (1 - X) ^ i) =
       (C 0 + C (3 * (t : ℚ) - 3) * X + C (2 * (t : ℚ)) * X ^ 2 + C (3 - 9 * (t : ℚ)) * X ^ 3) *
         ((1 - X ^ 2) ^ (2 * t + 1))⁻¹ * (1 + C 3 * X) ^ (6 * t - 2 - i) * (1 - X) ^ i by

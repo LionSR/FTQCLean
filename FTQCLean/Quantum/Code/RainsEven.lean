@@ -61,25 +61,13 @@ theorem prod_dp (t : ℕ) (i : ℚ) :
 
 /-! ### The generating series of the weights -/
 
-/-- The coefficients of `(1 − X²)^{−(d+1)}`. -/
-theorem coeff_inv_one_sub_X_sq_pow (d r : ℕ) :
-    coeff r (((1 - X ^ 2 : ℚ⟦X⟧) ^ (d + 1))⁻¹) =
-      if 2 ∣ r then ((d + r / 2).choose d : ℚ) else 0 := by
-  have h : ((1 - X ^ 2 : ℚ⟦X⟧) ^ (d + 1))⁻¹ = expand 2 two_ne_zero ((mk 1 : ℚ⟦X⟧) ^ (d + 1)) := by
-    symm
-    rw [PowerSeries.eq_inv_iff_mul_eq_one (by simp), ← expand_X,
-      ← map_one (expand 2 two_ne_zero), ← map_sub, ← map_pow, ← map_mul, ← mul_pow,
-      mk_one_mul_one_sub_eq_one, one_pow, map_one]
-    exact two_ne_zero
-  rw [h, coeff_expand, mk_one_pow_eq_mk_choose_add, coeff_mk]
-
 /-- `b_r = C(2t+1+⌊r/2⌋, 2t+1)`, the coefficients of `(1+X)(1−X²)^{−2t−2}`. -/
 def bc (t r : ℕ) : ℕ := (2 * t + 1 + r / 2).choose (2 * t + 1)
 
 theorem coeff_E (t r : ℕ) :
     coeff r (((1 - X ^ 2 : ℚ⟦X⟧) ^ (2 * t + 2))⁻¹) =
       if 2 ∣ r then ((2 * t + 1 + r / 2).choose (2 * t + 1) : ℚ) else 0 :=
-  coeff_inv_one_sub_X_sq_pow (2 * t + 1) r
+  coeff_invOneSubSq (2 * t + 1) r
 
 theorem coeff_seriesB (t r : ℕ) :
     coeff r ((C (1 : ℚ) + C 1 * X) * ((1 - X ^ 2 : ℚ⟦X⟧) ^ (2 * t + 2))⁻¹) = (bc t r : ℚ) := by
