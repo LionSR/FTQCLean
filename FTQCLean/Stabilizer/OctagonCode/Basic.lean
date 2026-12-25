@@ -18,7 +18,9 @@ and `(i + 1, 0)`. Octagons outside the range are left out.
 
 The code has `4 k² + 2 k + 1 = d² - d + 1` qubits. It is larger than the usual triangular `4.8.8`
 code with `(d² - 1) / 2 + d` qubits (`ColorCode2D.tri17`, `ColorCode2D.tri49`), whose legs run in
-another direction, and some octagons at the legs have weight six, so it is not doubly even.
+another direction, and some octagons at the legs have weight six, so it is not doubly even. The
+member `d = 9`, a `[[73, 1, 9]]` code, is drawn in H. Bombin, *An introduction to topological
+quantum codes*, arXiv:1311.0277, in the figure of the triangular code.
 
 ## Main definitions
 
