@@ -149,7 +149,30 @@ ladder on `y`'s side is the mirror.
   the margins. Numerically nothing like this happens for `v ≥ 11`: no landed leak changes a decision
   at `l = 5, 6`.
 
-**Induction.** Phase `k` at finite `v` is described by `ε_k`-perturbed runs: the same combinatorial
+**Top-level induction (plan, revised).**
+1. *Certified steps are exact.* At a step where every anyon's decision is certified, the finite-`v`
+   step equals the `v = ∞` step: the near track is approaching and the far ray is clear by the margin
+   (`LakeFin.Turn.moveRF_of_margin`, `LakeFin.moveRF_of_linear`, `LakeFin.linear_iter`). So between
+   transitions no error accumulates. In particular, blocks of the same level whose decisions are all
+   certified evolve as exact translates of each other. Their environments differ only in far readings
+   that never decide.
+2. *Errors come only from transitions.* At each merge of level `k`, the two turning ends (a) recede
+   towards their first ghost while it is visible, which is about `P₁ / v ≈ 0.75 · 6^{k−1} / v` steps
+   and is a legitimate `v = ∞` move at the retarded positions; and (b) make at most
+   `m = 1 + log_{(v+1)/2}(D / v)` further wrong steps through leak chains. The chain recursion
+   `u_{k+1}(v+1) = u_k (v−1)` is matching-growth's argument; the lock `u = 0` needs `D = v + 1` and is
+   excluded because `D ≈ 1.5 · 6^{k−1} ≫ v`. Each wrong step costs 2 sites of gap, i.e. 1 step of
+   delay.
+3. *Delay accounting.* The transient (a) shifts both turning ends outward by `O(6^{k−1}/v)` and
+   delays the level-`k` merge by the same amount. (b) adds `O(k)`. Summed over levels, the final pair
+   is within `w_l = O(6^l / v) + O(l²)` of `{a_l, 6^l − c_l}`. That is `≤ ε 6^l` for `v ≥ v₀`, all
+   large `l`, and an explicit finite list of small `l`.
+4. *Asynchrony.* Different facing pairs may run different chain lengths, so blocks of the same level
+   stop being exact translates after a transition. The invariant therefore carries per-anyon offsets
+   bounded by the accumulated delay, and every certificate is checked with these offsets. The margins
+   (`s/g → 3`, `G/s → 5/3`) absorb offsets that are `≤ ε 6^k`.
+
+**Induction (original plan).** Phase `k` at finite `v` is described by `ε_k`-perturbed runs: the same combinatorial
 structure, ends displaced by at most `w_k`, and a per-group delay of at most `δ_k`. Each phase adds
 `O(n^k / v)` to both. So `w_k ≤ Σ_{j<k} c n^j / v ≤ c' n^k / v`, which is `≤ ε n^k` for
 `v ≥ c'/ε`. With `ε` small enough, the margins in item 1 keep every decision as at `v = ∞`
