@@ -1352,8 +1352,10 @@ and none of this has been refereed.
   in integers, `qhb/rains_certs/`; in Lean for `t ≤ 9`, `QCode.six_mul_sub_one_le_card`,
   Quantum/Code/RainsGeneral{,Eight,Nine}, the shorter lengths by a padding lift of the
   certificate).
-  **New, on paper for every `t`, not yet refereed:** Rains's Thm 15 for every qubit code, impure
-  and nonadditive included. An explicit dual certificate of the general-code shadow LP at
+  **New, on paper for every `t`, refereed** (`referee_rains_thm15.md`: correct, no gap)**:** the
+  odd-distance part of Rains's Thm 15 for every qubit code, impure and nonadditive included (no
+  `((n, K ≥ 2, 2t+1))` code with `n ≤ 6t − 2`; the even-distance part, `d = 2m+2` excluded for
+  `n ≤ 6m+3`, and the "Moreover" part are not covered; the Hamming bound needs only the odd part). An explicit dual certificate of the general-code shadow LP at
   `n = 6t − 2` in closed form (product polynomials `g_B ± h` with constants `−5t/2`,
   `−(15t−8)/2`; weights by Krawtchouk inversion, `w_{2k} = w_0 C(t−1,k)/C(3t−1,k)` and
   hypergeometric companions), proved valid for every `t` by a residue computation (substitution
@@ -1365,6 +1367,23 @@ and none of this has been refereed.
   quantum Hamming bound unconditional on paper for every `t` and every `n`, with no citation
   left. The reduction to Thm 14 cannot cover impure codes: the
   Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
+* A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
+  only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
+  bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with
+  probability `p` and then swaps every qubit with fresh junk; every scheme's logical error is at
+  least `p/2` per step at every level, while `⟨B⟩ = 0`, the two-point functions, Ng–Preskill's
+  `ε² = O(p)` and the state-dependent norms are all small. So no threshold parameter can be
+  continuous in the bath state or built from finitely many moments; the noise is a globally
+  correlated rare event, which is why. Open: Gaussian-dominated baths.
+* A possible defect of the Clifford proxy in magic-state cultivation (Gidney–Shutty–Jones,
+  arXiv:2409.17595; `cultivation_coherent_circuit.md` §5, exact state-vector scripts, **under
+  independent verification**): in the `d = 3` double-cat check of their repository's circuit
+  with `T` in place of the `S` proxy, a single `X` fault on data 3 mid-check propagates to
+  `X₀X₃`, invisible to the check and the flags; with a later `X` on data 7 the ideal stabilizer
+  round accepts a state of conditional infidelity `1/2`, while with `S` the same pair gives no
+  logical error. So the fault distance of the `T` circuit would be 2, not 3 as the proxy shows.
+  GSJ's Assumption 3.1 warns that the proxy may fail; their reported numbers are not claimed
+  wrong; the `d = 5` check is not yet analysed.
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
