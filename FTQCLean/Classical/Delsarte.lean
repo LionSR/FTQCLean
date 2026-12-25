@@ -62,7 +62,9 @@ theorem krawtchouk_eq_sum [DecidableEq ι] (z : ι → F2) (k : ℕ) :
       ∑ u : ι → F2 with hammingNorm u = k, ∏ i, sgn (z i) (u i) := by
   have h := sum_prod_eq_krawtchouk (R := ℤ) sgn sgn_zero_left sgn_zero_right
     (fun a ha => sum_sgn ha) z k
-  simp_all
+  rw [ZMod.card] at h
+  rw [h]
+  rfl
 
 /-- **The Delsarte inequalities.** For every binary code `C` and every `k`,
 `∑_{x, y ∈ C} K_k(d(x, y)) ≥ 0`. -/
@@ -143,7 +145,9 @@ theorem card_mul_le_of_lt (C : Finset (ι → F2)) {d : ℕ}
     (fun i hi hin => by
       simp only [sum_range_succ, range_one, sum_singleton, ite_true, one_ne_zero, ite_false,
         krawtchouk_zero_left, krawtchouk_one hin]
-      simp_all)
+      push_cast
+      have : (d : ℝ) ≤ i := by exact_mod_cast hi
+      linarith)
   simp only [sum_range_succ, range_one, sum_singleton, ite_true, one_ne_zero, ite_false,
     krawtchouk_zero_left, krawtchouk_one (Nat.zero_le _)] at h
   push_cast at h

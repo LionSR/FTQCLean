@@ -112,7 +112,9 @@ theorem coeff_eq (f : (ι → F2) → F2) (a : ι → F2) :
   have : ∀ x, sign f x * sigma (a ⬝ᵥ x) = 1 - 2 * (if f x ≠ a ⬝ᵥ x then 1 else 0) := by
     intro x
     rw [sign, ← sigma_add, sigma_eq]
-    grind
+    congr 3
+    apply propext
+    generalize f x = u; generalize a ⬝ᵥ x = v; revert u v; decide
   simp_rw [coeff, this, Finset.sum_sub_distrib, ← Finset.mul_sum, dist, Finset.sum_boole]
   simp
 
@@ -158,7 +160,9 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem sign_triple (f : (ι → F2) → F2) (x y : ι → F2) :
     sign f x * sign f y * sign f (x + y) = 1 - 2 * (if f x + f y ≠ f (x + y) then 1 else 0) := by
   rw [sign, sign, sign, ← sigma_add, ← sigma_add, sigma_eq]
-  grind
+  congr 3
+  apply propext
+  generalize f x = u; generalize f y = v; generalize f (x + y) = w; revert u v w; decide
 
 /-- The sum of `F x F y F (x + y)` is `N² - 2 R`. -/
 theorem sum_sign_triple (f : (ι → F2) → F2) :

@@ -287,12 +287,20 @@ theorem faceMat_mulVec_dualCochain_syn {ka kb : ℕ} (KA : Matrix (Fin ka) A F2)
     (hyV : ∀ e, yV e ᵥ* KB = tV ρ e + uV e) :
     faceMat KA KB *ᵥ dualCochain yH yV = syn uH uV := by
   funext ⟨g, a, b⟩
-  rw [faceMat_mulVec_dualCochain_apply, hyH, hyH, hyV, hyV]
-  simp only [Pi.add_apply, tH, tV, syn, mul_assoc]
-  linear_combination CharTwo.add_self_eq_zero (ρ (false, false, g) (a, b)) +
-    CharTwo.add_self_eq_zero (ρ (false, true, g * b) (a, b)) +
-    CharTwo.add_self_eq_zero (ρ (true, false, a * g) (a, b)) +
-    CharTwo.add_self_eq_zero (ρ (true, true, a * (g * b)) (a, b))
+  simp only [mulVec_apply', Fintype.sum_sum_type, Fintype.sum_prod_type, faceMat_inl,
+    faceMat_inr, dualCochain, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul, ite_and,
+    Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.sum_ite_eq',
+    mem_univ, ite_true, sum_mul_eq_vecMul, hyH, hyV, Fintype.sum_bool, Pi.add_apply]
+  simp only [tH, tV, syn, vEnd, hEnd, Bool.cond_true, Bool.cond_false, mul_assoc]
+  generalize ρ (false, false, g) (a, b) = p
+  generalize ρ (false, true, g * b) (a, b) = q
+  generalize ρ (true, false, a * g) (a, b) = r
+  generalize ρ (true, true, a * (g * b)) (a, b) = t
+  generalize uH (false, g, b) a = u1
+  generalize uH (true, a * g, b) a = u2
+  generalize uV (false, g, a) b = u3
+  generalize uV (true, g * b, a) b = u4
+  revert p q r t u1 u2 u3 u4; decide
 
 omit [Group G] [DecidableEq G] [Fintype G] in
 theorem locWt_add_le (p q : LocPair A B ma mb) :
@@ -534,14 +542,28 @@ theorem decoder_correct {ka kb : ℕ} {HA : Matrix (Fin ma) A F2} {HB : Matrix (
     u2H_spec ⟨_, mulVec_tH_eq hρA e⟩
   have huV : ∀ e, HB *ᵥ u2V HB s e = t1V s e ∧ (t1V s e = 0 → u2V HB s e = 0) := fun e =>
     u2V_spec ⟨_, mulVec_tV_eq hρB e⟩
-  have exA : ∀ e, HA *ᵥ (tH ρ e + u2H HA s e) = 0 := fun e => by
-    rw [mulVec_add, mulVec_tH_eq hρA e, (huH e).1]
-    exact funext fun i => CharTwo.add_self_eq_zero (t1H s e i)
-  have exB : ∀ e, HB *ᵥ (tV ρ e + u2V HB s e) = 0 := fun e => by
-    rw [mulVec_add, mulVec_tV_eq hρB e, (huV e).1]
-    exact funext fun j => CharTwo.add_self_eq_zero (t1V s e j)
-  choose yH hyH hyH0 using fun e => exists_vecMul_eq hkerA (exA e)
-  choose yV hyV hyV0 using fun e => exists_vecMul_eq hkerB (exB e)
+  have exA : ∀ e, ∃ y, y ᵥ* KA = tH ρ e + u2H HA s e ∧ (tH ρ e + u2H HA s e = 0 → y = 0) :=
+    fun e => by
+      by_cases h0 : tH ρ e + u2H HA s e = 0
+      · exact ⟨0, by rw [zero_vecMul, h0], fun _ => rfl⟩
+      · obtain ⟨y, hy⟩ := hkerA (tH ρ e + u2H HA s e) (by
+          rw [mulVec_add, mulVec_tH_eq hρA e, (huH e).1]
+          funext i
+          rw [Pi.add_apply, Pi.zero_apply]
+          exact CharTwo.add_self_eq_zero _)
+        exact ⟨y, hy, fun h => absurd h h0⟩
+  have exB : ∀ e, ∃ y, y ᵥ* KB = tV ρ e + u2V HB s e ∧ (tV ρ e + u2V HB s e = 0 → y = 0) :=
+    fun e => by
+      by_cases h0 : tV ρ e + u2V HB s e = 0
+      · exact ⟨0, by rw [zero_vecMul, h0], fun _ => rfl⟩
+      · obtain ⟨y, hy⟩ := hkerB (tV ρ e + u2V HB s e) (by
+          rw [mulVec_add, mulVec_tV_eq hρB e, (huV e).1]
+          funext j
+          rw [Pi.add_apply, Pi.zero_apply]
+          exact CharTwo.add_self_eq_zero _)
+        exact ⟨y, hy, fun h => absurd h h0⟩
+  choose yH hyH hyH0 using exA
+  choose yV hyV hyV0 using exB
   have hsyn := faceMat_mulVec_dualCochain_syn KA KB ρ hyH hyV
   -- the weight of the cochain of the dual complex
   have hsub := edgeSupp_dualCochain_subset hyH0 hyV0 (fun e => (huH e).2) (fun e => (huV e).2)

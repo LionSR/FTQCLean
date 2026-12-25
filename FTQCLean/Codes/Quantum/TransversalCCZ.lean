@@ -390,17 +390,52 @@ theorem transversalCCZ_mem_hierarchy_three :
     (⟨transversalCCZ ι, transversalCCZ_mem_unitaryGroup⟩ :
       Matrix.unitaryGroup (Fin 3 × ι → F2) ℂ) ∈ hierarchy (Fin 3 × ι) 3 := by
   rw [mem_hierarchy_three_iff_generators]
-  refine ⟨fun ⟨k, j⟩ => ?_, fun p => conj_mem_clifford_of_mul_eq (ofPauli (Z p)).property
-    (transversalCCZ_mul_toMatrix_Z p)⟩
-  have hk : k = 0 ∨ k = 1 ∨ k = 2 := by fin_cases k <;> simp
-  have hcz : ∀ {a b : Fin 3}, a ≠ b → _ := fun h => cz_mem_clifford (block_pair_ne h j)
-  rcases hk with rfl | rfl | rfl
-  · exact conj_mem_clifford_of_mul_eq (mul_mem (ofPauli _).property (hcz (by decide)))
-      (transversalCCZ_mul_toMatrix_X_zero j)
-  · exact conj_mem_clifford_of_mul_eq (mul_mem (ofPauli _).property (hcz (by decide)))
-      (transversalCCZ_mul_toMatrix_X_one j)
-  · exact conj_mem_clifford_of_mul_eq (mul_mem (ofPauli _).property (hcz (by decide)))
-      (transversalCCZ_mul_toMatrix_X_two j)
+  let G : Matrix.unitaryGroup (Fin 3 × ι → F2) ℂ :=
+    ⟨transversalCCZ ι, transversalCCZ_mem_unitaryGroup⟩
+  refine ⟨fun ⟨k, j⟩ => ?_, fun p => ?_⟩
+  · have hk : k = 0 ∨ k = 1 ∨ k = 2 := by fin_cases k <;> simp
+    rcases hk with rfl | rfl | rfl
+    · let CZ : Matrix.unitaryGroup (Fin 3 × ι → F2) ℂ :=
+        ⟨cz (1, j) (2, j), cz_mem_unitaryGroup (1, j) (2, j)⟩
+      have hconj : G * Pauli.toUnitary (X (0, j)) * G⁻¹ = Pauli.toUnitary (X (0, j)) * CZ := by
+        apply Subtype.ext
+        change transversalCCZ ι * toMatrix (X (0, j)) * (transversalCCZ ι)ᴴ =
+          toMatrix (X (0, j)) * cz (1, j) (2, j)
+        rw [transversalCCZ_mul_toMatrix_X_zero j, Matrix.mul_assoc, transversalCCZ_conjTranspose,
+          transversalCCZ_mul_self, Matrix.mul_one]
+      change G * Pauli.toUnitary (X (0, j)) * G⁻¹ ∈ Clifford (Fin 3 × ι)
+      rw [hconj]
+      exact mul_mem (ofPauli (X (0, j))).property (cz_mem_clifford (block_pair_ne (by decide) j))
+    · let CZ : Matrix.unitaryGroup (Fin 3 × ι → F2) ℂ :=
+        ⟨cz (0, j) (2, j), cz_mem_unitaryGroup (0, j) (2, j)⟩
+      have hconj : G * Pauli.toUnitary (X (1, j)) * G⁻¹ = Pauli.toUnitary (X (1, j)) * CZ := by
+        apply Subtype.ext
+        change transversalCCZ ι * toMatrix (X (1, j)) * (transversalCCZ ι)ᴴ =
+          toMatrix (X (1, j)) * cz (0, j) (2, j)
+        rw [transversalCCZ_mul_toMatrix_X_one j, Matrix.mul_assoc, transversalCCZ_conjTranspose,
+          transversalCCZ_mul_self, Matrix.mul_one]
+      change G * Pauli.toUnitary (X (1, j)) * G⁻¹ ∈ Clifford (Fin 3 × ι)
+      rw [hconj]
+      exact mul_mem (ofPauli (X (1, j))).property (cz_mem_clifford (block_pair_ne (by decide) j))
+    · let CZ : Matrix.unitaryGroup (Fin 3 × ι → F2) ℂ :=
+        ⟨cz (0, j) (1, j), cz_mem_unitaryGroup (0, j) (1, j)⟩
+      have hconj : G * Pauli.toUnitary (X (2, j)) * G⁻¹ = Pauli.toUnitary (X (2, j)) * CZ := by
+        apply Subtype.ext
+        change transversalCCZ ι * toMatrix (X (2, j)) * (transversalCCZ ι)ᴴ =
+          toMatrix (X (2, j)) * cz (0, j) (1, j)
+        rw [transversalCCZ_mul_toMatrix_X_two j, Matrix.mul_assoc, transversalCCZ_conjTranspose,
+          transversalCCZ_mul_self, Matrix.mul_one]
+      change G * Pauli.toUnitary (X (2, j)) * G⁻¹ ∈ Clifford (Fin 3 × ι)
+      rw [hconj]
+      exact mul_mem (ofPauli (X (2, j))).property (cz_mem_clifford (block_pair_ne (by decide) j))
+  · have hconj : G * Pauli.toUnitary (Z p) * G⁻¹ = Pauli.toUnitary (Z p) := by
+      apply Subtype.ext
+      change transversalCCZ ι * toMatrix (Z p) * (transversalCCZ ι)ᴴ = toMatrix (Z p)
+      rw [transversalCCZ_mul_toMatrix_Z p, Matrix.mul_assoc, transversalCCZ_conjTranspose,
+        transversalCCZ_mul_self, Matrix.mul_one]
+    change G * Pauli.toUnitary (Z p) * G⁻¹ ∈ Clifford (Fin 3 × ι)
+    rw [hconj]
+    exact (ofPauli (Z p)).property
 
 end Clifford
 
@@ -1141,8 +1176,23 @@ private theorem exp_signedWeight_linWord (a : Fin 3 → F2) :
 private theorem exp_signedWeight_one_add_linWord (a : Fin 3 → F2) :
     Complex.exp ((signedWeight (1 + linWord a) : ℂ) * (Real.pi / 4) * Complex.I) =
       (-1 : ℂ) ^ ((a 0).val * (a 1).val * (a 2).val) := by
-  rw [signedWeight_one_add, Int.cast_neg, neg_mul, neg_mul, Complex.exp_neg,
-    exp_signedWeight_linWord, ← inv_pow, inv_neg, inv_one]
+  rw [signedWeight_one_add, signedWeight_linWord]
+  by_cases ha : a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 1
+  · obtain ⟨h0, h1, h2⟩ := ha
+    simp only [h0, h1, h2, and_self, ↓reduceIte, neg_neg, show (1 : F2).val = 1 from rfl, mul_one,
+      pow_one, Int.cast_ofNat]
+    have harg : (4 : ℂ) * ((Real.pi : ℂ) / 4) * Complex.I = Real.pi * Complex.I := by ring
+    rw [harg, Complex.exp_pi_mul_I]
+  · simp only [ha, ↓reduceIte, neg_zero, Int.cast_zero, zero_mul, Complex.exp_zero]
+    have hzero : (a 0).val * (a 1).val * (a 2).val = 0 := by
+      rcases F2.eq_zero_or_eq_one (a 0) with h0 | h0
+      · simp [h0]
+      · rcases F2.eq_zero_or_eq_one (a 1) with h1 | h1
+        · simp [h1]
+        · rcases F2.eq_zero_or_eq_one (a 2) with h2 | h2
+          · simp [h2]
+          · exact absurd ⟨h0, h1, h2⟩ ha
+    rw [hzero, pow_zero]
 
 /-- **Intra-block transversal logical `CCZ` on the `[[8, 3, 2]]` 3D cube code** (Bluvstein et al.,
 Nature 2023/2025): the alternating `T / T†` transversal gate acts on the 8 logical basis states

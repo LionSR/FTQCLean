@@ -146,7 +146,11 @@ theorem card_filter_meet_le {B : Finset (Finset X)} (hB : IsPartialLinear B) (p 
   classical
   let f : Finset X → X := fun b => if h : ∃ q ∈ b, q ≠ p ∧ q ∈ E then h.choose else p
   have hf : ∀ b ∈ (B.filter (p ∈ ·)).filter fun b => ∃ q ∈ b, q ≠ p ∧ q ∈ E,
-      f b ∈ b ∧ f b ≠ p ∧ f b ∈ E := by grind
+      f b ∈ b ∧ f b ≠ p ∧ f b ∈ E := by
+    intro b hb
+    have h := (mem_filter.1 hb).2
+    simp only [f, h, dite_true]
+    exact h.choose_spec
   refine card_le_card_of_injOn f (fun b hb => ?_) fun b hb b' hb' heq => ?_
   · have h := hf b hb
     exact mem_erase.2 ⟨h.2.1, h.2.2⟩

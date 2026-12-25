@@ -131,7 +131,10 @@ theorem exists_defSet {q m n δ : ℕ} [NeZero n] (hq : 2 ≤ q) (hn : q ^ (2 * 
   classical
   have hm : 1 ≤ m := by
     rcases Nat.eq_zero_or_pos m with rfl | h
-    · simp_all
+    · simp at hδ
+      have := NeZero.ne n
+      simp at hn
+      omega
     · exact h
   have hnn : n = q ^ (2 * m) - 1 := by omega
   refine ⟨(range m ×ˢ Ico 1 δ).image fun ax => (((q ^ 2) ^ ax.1 * ax.2 : ℕ) : ZMod n),
@@ -199,7 +202,9 @@ theorem exists_code [Fintype L] [DecidableEq L] (hL : finrank K L = 2) {m n δ :
   have hQ : Fintype.card L = Fintype.card K ^ 2 := ReedSolomon.card_eq_sq hL
   have hm : 1 ≤ m := by
     rcases Nat.eq_zero_or_pos m with rfl | h
-    · simp_all
+    · have := NeZero.ne n
+      simp at hn
+      omega
     · exact h
   have hnK : ((n : ℕ) : K) ≠ 0 := natCast_ne_zero hm hn
   have : NeZero ((n : ℕ) : L) :=

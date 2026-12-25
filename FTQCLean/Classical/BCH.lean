@@ -108,6 +108,8 @@ theorem eq_zero_of_hammingNorm_le {β : ι → K} (hβ : Function.Injective β) 
   have hdeg : p.natDegree ≤ s := by
     have h1 : p.natDegree ≤ 1 + (T.erase k).card := by
       refine (natDegree_mul_le).trans (add_le_add natDegree_X_le ?_)
+      refine (natDegree_prod_le _ _).trans ?_
+      refine (Finset.sum_le_card_nsmul _ _ 1 fun j _ => natDegree_X_sub_C_le (β j)).trans ?_
       simp
     have h2 : (T.erase k).card + 1 = T.card := Finset.card_erase_add_one hkT
     have h3 : T.card = hammingNorm c := rfl

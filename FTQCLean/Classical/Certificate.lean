@@ -149,7 +149,10 @@ theorem lowWeightCheck_eq_true_iff' [Zero A] [DecidableEq A] (step : S → A →
                 1 + hammingNorm y := by
               rw [key]
               simp [ha0]
-            omega
+            have hle : hammingNorm (Fin.cons a y : Fin (cs.length + 1) → A) ≤ w + 1 := by
+              rw [hk]
+              omega
+            exact hle
 
 /-- The enumeration by support, started with no letter used: the check succeeds if and only
 if every nonzero word of weight at most `w` leads to an accepted state. -/

@@ -122,7 +122,7 @@ theorem phaseOp_mul_conjTranspose (ψ : AddChar F ℂ) (b : ι → F) :
   rw [phaseOp, diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
   congr 1
   funext x
-  rw [Pi.star_apply, GenPauli.star_addChar, ← AddChar.map_add_eq_mul, add_neg_cancel,
+  rw [Pi.star_apply, star_addChar, ← AddChar.map_add_eq_mul, add_neg_cancel,
     AddChar.map_zero_eq_one]
 
 theorem conjTranspose_phaseOp_mul (ψ : AddChar F ℂ) (b : ι → F) :
@@ -130,7 +130,7 @@ theorem conjTranspose_phaseOp_mul (ψ : AddChar F ℂ) (b : ι → F) :
   rw [phaseOp, diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
   congr 1
   funext x
-  rw [Pi.star_apply, GenPauli.star_addChar, ← AddChar.map_add_eq_mul, neg_add_cancel,
+  rw [Pi.star_apply, star_addChar, ← AddChar.map_add_eq_mul, neg_add_cancel,
     AddChar.map_zero_eq_one]
 
 /-- The Fourier transform turns the Pauli `X` operator into a diagonal operator. -/
@@ -352,7 +352,7 @@ theorem fourierDiag_apply_eq_zero (hψ : ψ ≠ 1) (C : Submodule F (ι → F)) 
     (h : ∃ y ∈ C, y ⬝ᵥ (x' - x) ≠ 0) : fourierDiag ψ (fun y => y ∈ C) x x' = 0 := by
   rw [fourierDiag, Matrix.mul_apply]
   simp only [diagProj, mul_diagonal, conjTranspose_apply, fourierMat, star_mul',
-    BellPair.star_amp, GenPauli.star_addChar]
+    BellPair.star_amp, star_addChar]
   have hterm : ∀ y : ι → F, BellPair.amp (ι → F) * ψ (-(y ⬝ᵥ x)) * (if y ∈ C then 1 else 0) *
       (BellPair.amp (ι → F) * ψ (y ⬝ᵥ x')) = BellPair.amp (ι → F) * BellPair.amp (ι → F) *
         (if y ∈ C then ψ (y ⬝ᵥ (x' - x)) else 0) := fun y => by
@@ -484,6 +484,27 @@ theorem map_sum_conj_eq {J : Type} (S : Finset J) (W : J → Matrix N K ℂ) {D 
   choose a' ha' using hdec p' hp'
   exact map_mul_mul_conjTranspose_of_scalar hD ha ha' _
 
+/-- The same after a channel `N` whose Kraus operators keep every `W_p` decodable to a
+scalar: the channel does not change the decoded state. -/
+theorem map_map_sum_conj_eq {J : Type} (S : Finset J) (W : J → Matrix N K ℂ)
+    {D : KrausFamily N K} (hD : D.IsTP) {M : KrausFamily N N} (hM : M.IsTP)
+    (hdec : ∀ i, ∀ p ∈ S, ∀ l, ∃ a : ℂ, D.op l * (M.op i * W p) = a • 1) (Y : Matrix N N ℂ) :
+    D.map (M.map (∑ p ∈ S, ∑ p' ∈ S, W p * ((W p)ᴴ * Y * W p') * (W p')ᴴ)) =
+      ∑ p ∈ S, ∑ p' ∈ S, ((W p')ᴴ * W p) * ((W p)ᴴ * Y * W p') := by
+  simp only [map_sum]
+  refine Finset.sum_congr rfl fun p hp => Finset.sum_congr rfl fun p' hp' => ?_
+  rw [KrausFamily.map_apply M, map_sum]
+  have hterm : ∀ i, D.map (M.op i * (W p * ((W p)ᴴ * Y * W p') * (W p')ᴴ) * (M.op i)ᴴ) =
+      ((M.op i * W p')ᴴ * (M.op i * W p)) * ((W p)ᴴ * Y * W p') := fun i => by
+    choose a ha using hdec i p hp
+    choose a' ha' using hdec i p' hp'
+    rw [← map_mul_mul_conjTranspose_of_scalar hD ha ha']
+    simp only [conjTranspose_mul, Matrix.mul_assoc]
+  simp only [hterm, ← Finset.sum_mul]
+  have hsum := hM.conjTranspose_mul_mul_eq_sum (1 : Matrix N N ℂ) 1 (W p') (W p)
+  simp only [conjTranspose_one, Matrix.mul_one] at hsum
+  rw [← hsum]
+
 end Binding
 
 /-! ### Decodability and binding of a consistent sharing -/
@@ -585,6 +606,51 @@ theorem consistentProj_comm (hψ : ψ ≠ 1) (CX CZ : Submodule F (ι → F)) (H
   rw [← hH, conjTranspose_mul, conjTranspose_diagProj, conjTranspose_fourierPassProj]
 
 open Classical in
+/-- **Binding of a consistent sharing** (the decodability of verifiable quantum secret sharing,
+Crépeau-Gottesman-Smith 2002). Let `(C_X, C_Z)` be a CSS code over `F` with an isometry `V` onto
+its code space (`V V† = Π_X Π_Z`, e.g. any encoder, `VQSS.Encoder.mul_conjTranspose_eq_codeProj`)
+and let `D` be a channel decoding every error supported on the cheaters' sites `Hᶜ`. If an
+operator `Y` (a state, or a block of a state with an environment) is **consistent in both
+frames**: fixed on both sides by the projector onto the words agreeing with `C_X` on the honest
+sites and by the Fourier-basis projector onto the words agreeing with `C_Z` on the honest sites
+(what the two checks of the VQSS verification certify,
+`VQSS.average_afterRounds_bad_or_fourierBad_le`), then **any channel `M` of the cheaters**
+(Kraus operators supported on `Hᶜ`) leaves the decoded state unchanged: `D (M Y) = D Y`. The
+secret is fixed at the end of the sharing phase. -/
+theorem map_map_eq_map_of_consistent (hψ : ψ ≠ 1) (CX CZ : Submodule F (ι → F)) (H : Finset ι)
+    {K : Type} [Fintype K] [DecidableEq K] {V : Matrix (ι → F) K ℂ}
+    (hV : V * Vᴴ = diagProj (fun x => x ∈ CX) * fourierDiag ψ (fun y => y ∈ CZ))
+    {D : KrausFamily (ι → F) K} (hD : D.IsTP)
+    (hdec : ∀ E : Matrix (ι → F) (ι → F) ℂ, E.IsSupportedOn Hᶜ → ∀ l, ∃ a : ℂ,
+      D.op l * E * V = a • 1)
+    {M : KrausFamily (ι → F) (ι → F)} (hM : M.IsTP) (hMs : ∀ i, (M.op i).IsSupportedOn Hᶜ)
+    {Y : Matrix (ι → F) (ι → F) ℂ}
+    (hY : diagProj (AgreesOn CX H) * fourierPassProj ψ CZ H * Y *
+      (diagProj (AgreesOn CX H) * fourierPassProj ψ CZ H) = Y) :
+    D.map (M.map Y) = D.map Y := by
+  rw [consistentProj_eq_sum hψ CX CZ H hV] at hY
+  set c := ((#((offSet H).filter fun a => a ∈ CX) * #((offSet H).filter fun a => a ∈ CZ) : ℕ) :
+    ℂ)
+  set S : Finset ((ι → F) × (ι → F)) := offSet H ×ˢ offSet H
+  set W : (ι → F) × (ι → F) → Matrix (ι → F) K ℂ := fun p => pauliOp ψ p.1 p.2 * V
+  have hexpand : (c⁻¹ • ∑ p ∈ S, W p * (W p)ᴴ) * Y * (c⁻¹ • ∑ p ∈ S, W p * (W p)ᴴ) =
+      (c⁻¹ * c⁻¹) • ∑ p ∈ S, ∑ p' ∈ S, W p * ((W p)ᴴ * Y * W p') * (W p')ᴴ := by
+    rw [Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Finset.sum_mul,
+      Finset.sum_mul]
+    refine congrArg _ (Finset.sum_congr rfl fun p _ => ?_)
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun p' _ => ?_
+    simp only [Matrix.mul_assoc]
+  have hW : ∀ p ∈ S, ∀ l, ∃ a : ℂ, D.op l * W p = a • 1 := fun p hp l => by
+    obtain ⟨a, ha⟩ := hdec _ (isSupportedOn_pauliOp (ψ := ψ) hp) l
+    exact ⟨a, by rw [← ha, Matrix.mul_assoc]⟩
+  have hMW : ∀ i, ∀ p ∈ S, ∀ l, ∃ a : ℂ, D.op l * (M.op i * W p) = a • 1 := fun i p hp l => by
+    obtain ⟨a, ha⟩ := hdec _ ((hMs i).mul (isSupportedOn_pauliOp (ψ := ψ) hp)) l
+    exact ⟨a, by rw [← ha]; simp only [W, Matrix.mul_assoc]⟩
+  rw [← hY, hexpand, map_smul, map_smul, map_smul, map_map_sum_conj_eq S W hD hM hMW,
+    map_sum_conj_eq S W hD hW]
+
+open Classical in
 /-- **The decoded secret does not depend on the decoder**: two channels that both decode the
 errors on the cheaters' sites give the same output on a consistent sharing. -/
 theorem map_eq_map_of_consistent (hψ : ψ ≠ 1) (CX CZ : Submodule F (ι → F)) (H : Finset ι)
@@ -619,36 +685,6 @@ theorem map_eq_map_of_consistent (hψ : ψ ≠ 1) (CX CZ : Submodule F (ι → F
     exact ⟨a, by rw [← ha, Matrix.mul_assoc]⟩
   rw [← hY, hexpand, map_smul, map_smul, map_sum_conj_eq S W hD (hW D hdec),
     map_sum_conj_eq S W hD' (hW D' hdec')]
-
-open Classical in
-/-- **Binding of a consistent sharing** (the decodability of verifiable quantum secret sharing,
-Crépeau-Gottesman-Smith 2002). Let `(C_X, C_Z)` be a CSS code over `F` with an isometry `V` onto
-its code space (`V V† = Π_X Π_Z`, e.g. any encoder, `VQSS.Encoder.mul_conjTranspose_eq_codeProj`)
-and let `D` be a channel decoding every error supported on the cheaters' sites `Hᶜ`. If an
-operator `Y` (a state, or a block of a state with an environment) is **consistent in both
-frames**: fixed on both sides by the projector onto the words agreeing with `C_X` on the honest
-sites and by the Fourier-basis projector onto the words agreeing with `C_Z` on the honest sites
-(what the two checks of the VQSS verification certify,
-`VQSS.average_afterRounds_bad_or_fourierBad_le`), then **any channel `M` of the cheaters**
-(Kraus operators supported on `Hᶜ`) leaves the decoded state unchanged: `D (M Y) = D Y`. The
-secret is fixed at the end of the sharing phase. -/
-theorem map_map_eq_map_of_consistent (hψ : ψ ≠ 1) (CX CZ : Submodule F (ι → F)) (H : Finset ι)
-    {K : Type} [Fintype K] [DecidableEq K] {V : Matrix (ι → F) K ℂ}
-    (hV : V * Vᴴ = diagProj (fun x => x ∈ CX) * fourierDiag ψ (fun y => y ∈ CZ))
-    {D : KrausFamily (ι → F) K} (hD : D.IsTP)
-    (hdec : ∀ E : Matrix (ι → F) (ι → F) ℂ, E.IsSupportedOn Hᶜ → ∀ l, ∃ a : ℂ,
-      D.op l * E * V = a • 1)
-    {M : KrausFamily (ι → F) (ι → F)} (hM : M.IsTP) (hMs : ∀ i, (M.op i).IsSupportedOn Hᶜ)
-    {Y : Matrix (ι → F) (ι → F) ℂ}
-    (hY : diagProj (AgreesOn CX H) * fourierPassProj ψ CZ H * Y *
-      (diagProj (AgreesOn CX H) * fourierPassProj ψ CZ H) = Y) :
-    D.map (M.map Y) = D.map Y := by
-  rw [← KrausFamily.map_comp]
-  refine map_eq_map_of_consistent hψ CX CZ H hV (hD.comp hM) hD (fun E hE l => ?_) hdec hY
-  obtain ⟨a, ha⟩ := hdec _ ((hMs l.2).mul hE) l.1
-  refine ⟨a, ?_⟩
-  change D.op l.1 * M.op l.2 * E * V = _
-  rw [← ha, Matrix.mul_assoc (D.op _)]
 
 open Classical in
 /-- **Binding for states**: for a positive semidefinite `σ` it suffices that both consistency

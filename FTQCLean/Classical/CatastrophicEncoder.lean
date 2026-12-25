@@ -249,7 +249,9 @@ theorem exists_mul_eq_one_of_not_isCatastrophic {G : Matrix κ ι F2[ℤ]}
       exact hφ _ (M.smul_mem _ hpM)
     have hpw : p * w = 0 := ext_coeff fun k => by
       have := congrFun (conv_coeff p w) k
-      simp_all
+      rw [hw] at this
+      rw [← this, hpu]
+      rfl
     have hw0 : w = 0 := (mul_eq_zero.1 hpw).resolve_left hp
     have hu0 : u 0 = 0 := by rw [← hw, hw0]; rfl
     apply hψ
@@ -286,7 +288,9 @@ def IsCausal (f : F2[ℤ]) : Prop := ∀ k, f.coeff k ≠ 0 → 0 ≤ k
 theorem isCausal_one : IsCausal 1 := fun k hk => by
   classical
   rw [← delay_zero, coeff_delay] at hk
-  grind
+  split_ifs at hk with h
+  · exact h.le
+  · exact absurd rfl hk
 
 theorem isCausal_delay_mul {f : F2[ℤ]} {s : ℕ} (h : ∀ k ∈ f.coeff.support, k.natAbs ≤ s) :
     IsCausal (delay (s : ℤ) * f) := fun k hk => by

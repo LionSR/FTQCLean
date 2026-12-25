@@ -351,7 +351,10 @@ theorem Run.correct {F : Finset E} {σ σ' : V → F2} {A : E → F2}
     σ' = 0 ∧ A ∈ supp F ∧ relBd ends O A = σ := by
   obtain ⟨B', hB', hσ', hsum⟩ := hrun.invariant hB hσ
   rw [supp_empty, Submodule.mem_bot] at hB'
-  grind
+  subst hB'
+  simp only [add_zero, zero_add] at hsum
+  subst hsum
+  exact ⟨by simpa using hσ'.symm, hB, hσ⟩
 
 /-- **The result of peeling a relative forest does not depend on the order of the leaves**: it
 is the unique vector supported in the forest with the given syndrome. -/

@@ -215,6 +215,9 @@ theorem RadiusLE.of_le (h : RadiusLE G m A) (hle : G ≤ G')
       Or.inr ((SimpleGraph.edge_adj ..).2 ⟨Or.inl ⟨rfl, rfl⟩, huv.ne⟩)
     refine ih _ (lt_of_le_of_ne le_sup_left fun h0 => hnot (h0 ▸ hG1))
       (h.sup_edge hu huv.ne) (sup_le hle ?_) fun x y hxy hn => hA x y hxy fun h0 => hn (Or.inl h0)
-    simp_all
+    intro x y hxy
+    rcases (SimpleGraph.edge_adj ..).1 hxy with ⟨⟨rfl, rfl⟩ | ⟨rfl, rfl⟩, -⟩
+    · exact huv
+    · exact huv.symm
 
 end ClusterRadius

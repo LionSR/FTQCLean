@@ -636,13 +636,19 @@ theorem dual_puncturedReedMullerEven (r s : ℕ) :
   refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
   · rw [puncturedReedMuller_eq_span, Submodule.span_le]
     rintro _ ⟨S, hS, rfl⟩
-    refine LinearCode.mem_dual_span.2 ?_
-    rintro _ ⟨T, ⟨hT1, hTr⟩, rfl⟩
-    have hne : (T ∪ S).Nonempty :=
-      (card_pos.1 (by omega : 0 < #T)).mono subset_union_left
-    refine dotProduct_puncturedMonomial hne ((card_union_le T S).trans_lt ?_)
-    simp only [Set.mem_ofPred_eq] at hS
-    omega
+    rw [SetLike.mem_coe, LinearCode.mem_dual]
+    intro x hx
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨T, ⟨hT1, hTr⟩, rfl⟩ := hx
+      have hne : (T ∪ S).Nonempty :=
+        (card_pos.1 (by omega : 0 < #T)).mono subset_union_left
+      refine dotProduct_puncturedMonomial hne ((card_union_le T S).trans_lt ?_)
+      simp only [Set.mem_ofPred_eq] at hS
+      omega
+    | zero => exact zero_dotProduct _
+    | add x x' _ _ hx hx' => rw [add_dotProduct, hx, hx', add_zero]
+    | smul a x _ hx => rw [smul_dotProduct, hx, smul_zero]
   · have hd := LinearCode.finrank_dual_add_finrank (puncturedReedMullerEven r (r + s + 1))
     have hcard := card_ne_zero_fin_fun (r + s + 1)
     have h1 := finrank_puncturedReedMullerEven_add_one (r := r) (m := r + s + 1) (by omega)

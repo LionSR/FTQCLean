@@ -127,7 +127,10 @@ theorem eight_dvd_card {C : LinearCode (ZMod 2) ι} (hsd : C.IsSelfDual)
   rw [add_zero, sub_zero] at e1
   rw [e1, weightEnum_zero, one_pow] at e5
   -- `ζ = (1 + i) / √2` satisfies `ζ² = i`
-  have hζ : ((1 + I) / s2) ^ 2 = I := by grind
+  have hζ : ((1 + I) / s2) ^ 2 = I := by
+    rw [div_pow, hs]
+    field_simp
+    linear_combination I_sq
   obtain ⟨k, hk⟩ : 2 ∣ Fintype.card ι := ⟨_, (two_mul_finrank hsd).symm⟩
   rw [hk, pow_mul, hζ] at e5
   obtain ⟨m, hm⟩ := isPrimitiveRoot_I.pow_eq_one_iff_dvd k |>.1 e5

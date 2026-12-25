@@ -332,6 +332,15 @@ theorem sum_norm_sq_eq_re_dotProduct (v : n → ℂ) :
   rw [Complex.sq_norm, Complex.normSq_apply]
   simp [Complex.mul_re]
 
+theorem star_dotProduct_self_eq (v : n → ℂ) :
+    star v ⬝ᵥ v = ((∑ i, ‖v i‖ ^ 2 : ℝ) : ℂ) := by
+  apply Complex.ext
+  · rw [Complex.ofReal_re, sum_norm_sq_eq_re_dotProduct]
+  · simp only [dotProduct, Pi.star_apply, Complex.im_sum, Complex.ofReal_im]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    simp [Complex.mul_im]
+    ring
+
 /-- Cauchy-Schwarz for `v† u`. -/
 theorem norm_star_dotProduct_le (v u : n → ℂ) :
     ‖star v ⬝ᵥ u‖ ^ 2 ≤ (∑ i, ‖v i‖ ^ 2) * ∑ i, ‖u i‖ ^ 2 := by

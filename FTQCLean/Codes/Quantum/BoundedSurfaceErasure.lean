@@ -160,8 +160,20 @@ theorem surface_peeling_isML_pauli [DecidableEq E] {ε Fx Fz : Finset E}
       (K.pauliSyndrome R S) D ≤
     ErasureML.success ((supp ε).toAddSubgroup.prod (supp ε).toAddSubgroup)
       ((K.code R S).C_X.toAddSubgroup.prod (K.code R S).C_Z.toAddSubgroup)
-      (K.pauliSyndrome R S) (fun σ => (Dx σ.1, Dz σ.2)) :=
-  peeling_isML_prod hFx hsx hFz hsz (K.dual.C_Z_le_ker S R) (K.C_Z_le_ker R S) hDx hDz D
+      (K.pauliSyndrome R S) (fun σ => (Dx σ.1, Dz σ.2)) := by
+  classical
+  refine ErasureML.success_le_success ?_ (fun σ hσ => ?_) D
+  · intro xz hxz
+    rw [AddSubgroup.mem_prod] at hxz
+    exact Prod.ext (K.dual.C_Z_le_ker S R hxz.1) (K.C_Z_le_ker R S hxz.2)
+  · unfold ErasureML.realised at hσ
+    obtain ⟨⟨x, z⟩, hxz, rfl⟩ := Finset.mem_image.1 hσ
+    have hxz : x ∈ supp ε ∧ z ∈ supp ε := by simpa [AddSubgroup.mem_prod] using hxz
+    obtain ⟨σx, hrx⟩ := hDx (relBd K.sides (· ∈ S) x)
+    obtain ⟨σz, hrz⟩ := hDz (relBd K.ends (· ∈ R) z)
+    obtain ⟨-, hAx, hσx⟩ := (peeling_decoder hFx hsx hxz.1).2.1 σx _ hrx
+    obtain ⟨-, hAz, hσz⟩ := (peeling_decoder hFz hsz hxz.2).2.1 σz _ hrz
+    exact ⟨AddSubgroup.mem_prod.2 ⟨hAx, hAz⟩, Prod.ext hσx hσz⟩
 
 /-- **Theorem 1 of Delfosse–Nickerson for surface codes with boundaries, `X` part.** Union-find on
 the dual cellulation corrects `t` erased edges and `s` `X` errors when `t + 2s < d` and

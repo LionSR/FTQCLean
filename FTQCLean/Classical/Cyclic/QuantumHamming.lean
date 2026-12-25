@@ -60,13 +60,25 @@ theorem not_dvd_two_pow_add {m a b : ℕ} (hm : 3 ≤ m) (ha : a < m) (hb : b < 
     rcases k with _ | _ | k
     · omega
     · rfl
-    grind
+    · exfalso
+      have : (2 ^ m - 1) * (k + 1 + 1) ≥ (2 ^ m - 1) * 2 := Nat.mul_le_mul_left _ (by omega)
+      omega
   subst hk1
   rcases Nat.eq_zero_or_pos a with rfl | ha0 <;> rcases Nat.eq_zero_or_pos b with rfl | hb0
   · rw [pow_zero] at hk
     omega
-  · omega
-  · omega
+  · rw [pow_zero, two_pow_eq_two_mul hb0] at hk
+    rcases Nat.eq_zero_or_pos (b - 1) with hb1 | hb1
+    · rw [hb1, pow_zero] at hk
+      omega
+    · rw [two_pow_eq_two_mul hb1] at hk
+      omega
+  · rw [pow_zero, two_pow_eq_two_mul ha0] at hk
+    rcases Nat.eq_zero_or_pos (a - 1) with ha1 | ha1
+    · rw [ha1, pow_zero] at hk
+      omega
+    · rw [two_pow_eq_two_mul ha1] at hk
+      omega
   · rw [two_pow_eq_two_mul ha0, two_pow_eq_two_mul hb0] at hk
     omega
 
@@ -144,7 +156,15 @@ theorem exists_quantumHamming (hm : 3 ≤ m) :
   have hdim : finrank F2 (gen (2 ^ m - 1) g) = 2 ^ m - 1 - m := by
     rw [finrank_gen (bchGen_monic α 1 3) (bchGen_dvd hα 1 3), hdegg]
   obtain ⟨hQ1, hQ2⟩ := quantum_params (p := 2) hdual (d := 3) (hamming_params hα).2
-  grind
+  refine ⟨2 ^ m - 1, inferInstance, _, rfl, ?_, hQ2⟩
+  rw [hdim] at hQ1
+  have hm2 : 2 * m ≤ 2 ^ m - 1 := by
+    have : 2 * m + 1 ≤ 2 ^ m := by
+      induction m, hm using Nat.le_induction with
+      | base => norm_num
+      | succ k hk ih => rw [pow_succ]; omega
+    omega
+  omega
 
 /-- **The Steane code** is the case `m = 3`: one logical qubit in seven, distance at least `3`. -/
 theorem exists_steane : ∃ Q : QuditStabCode 2 (ZMod 7), Q.numLogical = 1 ∧ 3 ≤ Q.distance := by

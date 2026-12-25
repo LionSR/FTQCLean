@@ -82,8 +82,11 @@ theorem faceMat_mulVec_dualCochain' {ka kb : ℕ} (KA : Matrix (Fin ka) A F2)
       (σH (false, true, g * b) (a, b) + σV (false, true, g * b) (a, b)) +
       (σH (true, false, a * g) (a, b) + σV (true, false, a * g) (a, b)) +
       (σH (true, true, a * (g * b)) (a, b) + σV (true, true, a * (g * b)) (a, b)) := by
-  rw [faceMat_mulVec_dualCochain_apply, hyH, hyH, hyV, hyV]
-  simp only [tH, tV, mul_assoc]
+  simp only [mulVec_apply', Fintype.sum_sum_type, Fintype.sum_prod_type, faceMat_inl,
+    faceMat_inr, dualCochain, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul, ite_and,
+    Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.sum_ite_eq',
+    mem_univ, ite_true, sum_mul_eq_vecMul, hyH, hyV, Fintype.sum_bool]
+  simp only [tH, tV, vEnd, hEnd, Bool.cond_true, Bool.cond_false, mul_assoc]
   ring
 
 theorem vecMul_faceMat_inl (HA : Matrix (Fin ma) A F2) (HB : Matrix (Fin mb) B F2)
@@ -506,8 +509,18 @@ theorem smallSetBoundary_of_dual {ka kb : ℕ} {HA : Matrix (Fin ma) A F2}
   have sB : Function.Surjective HB.mulVecLin := fun y => by
     simpa using hB.mulVec_surjective y
   choose σH σV hσH hσV hσ0 hσd using exists_local_pair sA sB x
-  choose yH hyH hyH0 using fun e' => exists_vecMul_eq hkerA (mulVec_tH hσH e')
-  choose yV hyV hyV0 using fun e' => exists_vecMul_eq hkerB (mulVec_tV hσV e')
+  have exA : ∀ e', ∃ z, z ᵥ* KA = tH σH e' ∧ (tH σH e' = 0 → z = 0) := fun e' => by
+    by_cases h0 : tH σH e' = 0
+    · exact ⟨0, by rw [zero_vecMul, h0], fun _ => rfl⟩
+    · obtain ⟨z, hz⟩ := hkerA _ (mulVec_tH hσH e')
+      exact ⟨z, hz, fun h => absurd h h0⟩
+  have exB : ∀ e', ∃ z, z ᵥ* KB = tV σV e' ∧ (tV σV e' = 0 → z = 0) := fun e' => by
+    by_cases h0 : tV σV e' = 0
+    · exact ⟨0, by rw [zero_vecMul, h0], fun _ => rfl⟩
+    · obtain ⟨z, hz⟩ := hkerB _ (mulVec_tV hσV e')
+      exact ⟨z, hz, fun h => absurd h h0⟩
+  choose yH hyH hyH0 using exA
+  choose yV hyV hyV0 using exB
   have hnear := isNear_dualCochain (fun v h1 h2 => (hσ0 v h1 h2).1)
     (fun v h1 h2 => (hσ0 v h1 h2).2) hyH0 hyV0
   have hc1 := card_edgeSupp_le_of_isNear hnear

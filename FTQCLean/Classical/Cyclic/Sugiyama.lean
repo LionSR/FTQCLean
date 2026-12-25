@@ -220,7 +220,11 @@ theorem spec {t : ℕ} (ht : 0 < t) {S : L[X]} (hS : S.degree < ↑(2 * t)) :
     have := h.le_r₀
     omega
   · unfold Continue at hstop
-    grind
+    by_cases h0 : (loop t (2 * t) (init t S)).r₁ = 0
+    · rw [h0, natDegree_zero]
+      exact ht
+    · push Not at hstop
+      exact hstop h0
 
 /-! ### Decoding -/
 
@@ -285,7 +289,12 @@ theorem eval_sugiyama_eq_zero_iff (hX : ∀ i ∈ T, X i ≠ 0) (hY : ∀ i ∈ 
   obtain ⟨c, hc, h1, -⟩ := sugiyama_eq hX hY hinj ht hT
   rw [h1, eval_mul, eval_C, mul_eq_zero, locator, eval_prod, Finset.prod_eq_zero_iff]
   simp only [hc, false_or, eval_sub, eval_one, eval_mul, eval_C, eval_X, sub_eq_zero]
-  grind
+  refine exists_congr fun i => and_congr_right fun hi => ?_
+  constructor
+  · intro h
+    exact eq_inv_of_mul_eq_one_left (by rw [mul_comm, ← h])
+  · rintro rfl
+    rw [mul_inv_cancel₀ (hX i hi)]
 
 omit [DecidableEq ι] in
 /-- Normalizing the first output by its constant term recovers the error locator. -/
@@ -349,7 +358,9 @@ theorem error_value_received (hα : IsPrimitiveRoot α n)
   obtain ⟨c', hc', h1, h2⟩ := sugiyama_eq hX hY hinj ht he
   obtain ⟨hd, hf⟩ := forney (Y := fun i => algebraMap K L (e i)) hX hinj hiT
   rw [h1, h2, derivative_C_mul, eval_mul, eval_mul, eval_C]
-  grind
+  refine ⟨mul_ne_zero hc' hd, ?_⟩
+  rw [hf, eq_div_iff (mul_ne_zero hc' hd)]
+  ring
 
 open Classical in
 /-- The error pattern estimated from a received word: at positions `i` whose inverse locator

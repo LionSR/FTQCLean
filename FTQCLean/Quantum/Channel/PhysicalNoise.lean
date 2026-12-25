@@ -215,14 +215,29 @@ theorem sum_inv_smul_mul_eq (v₀ : V) (hfix : ∀ g : G, g • v₀ = v₀)
   have hconst : ∀ u, u ≠ v₀ → f u = f w := fun u hu => by
     obtain ⟨h, rfl⟩ := htrans u w hu hw
     exact (hinv h u).symm
+  have hfix' : ∀ (g : G) (u : V), g • u = v₀ ↔ u = v₀ := fun g u => by
+    constructor
+    · intro h
+      exact (eq_inv_smul_iff.mpr h).trans (hfix g⁻¹)
+    · rintro rfl
+      exact hfix g
   have hsum : ∑ u ∈ univ.erase v₀, f u = Fintype.card G * ∑ v ∈ univ.erase v₀, p v := by
     simp only [hf]
     rw [Finset.sum_comm, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
     refine Finset.sum_congr rfl fun g _ => ?_
-    -- `g⁻¹` permutes the labels and fixes `v₀`
-    rw [Finset.sum_erase_eq_sub (Finset.mem_univ _), Finset.sum_erase_eq_sub (Finset.mem_univ _),
-      hfix]
-    exact congrArg (· - p v₀) (Equiv.sum_comp (MulAction.toPerm g⁻¹) p)
+    refine Finset.sum_nbij' (fun u => g⁻¹ • u) (fun v => g • v) ?_ ?_ ?_ ?_ ?_
+    · intro u hu
+      simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hu ⊢
+      exact fun h => hu ((hfix' g⁻¹ u).mp h)
+    · intro v hv
+      simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hv ⊢
+      exact fun h => hv ((hfix' g v).mp h)
+    · intro u _
+      simp
+    · intro v _
+      simp
+    · intro u _
+      rfl
   have hcard : ((univ.erase v₀).card : ℝ) = (Fintype.card V : ℝ) - 1 := by
     rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
       Nat.cast_sub (Fintype.card_pos_iff.mpr ⟨v₀⟩)]

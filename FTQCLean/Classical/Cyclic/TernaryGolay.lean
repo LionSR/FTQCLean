@@ -73,7 +73,10 @@ theorem natCast_hammingNorm_eq (hα : IsPrimitiveRoot α p) (h3p : 3 ≠ p)
       simp only [e, Pi.sub_apply, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one,
         sum_sub_distrib, sum_const, card_univ, ZMod.card, nsmul_eq_mul, s]
       ring
-    grind
+    rw [this]
+    simp only [κ]
+    field_simp
+    ring
   have hed : e ∈ (gen p g).dual := mem_dual_of_sum_eq_zero hα h3p hg hp4 heC hes
   have hee : e ⬝ᵥ e = 0 := LinearCode.mem_dual.1 hed e heC
   have he1 : e ⬝ᵥ 1 = 0 := by rw [dotProduct_one]; exact hes
@@ -123,7 +126,11 @@ theorem golay_le_hammingNorm (hα : IsPrimitiveRoot α 11)
   · have := three_dvd_hammingNorm hα (by norm_num) hg (by norm_num) hc hs
     omega
   · have h := natCast_mul_hammingNorm hα (by norm_num) hg (by norm_num) hc hs
-    have h2 : (hammingNorm c : ZMod 3) = ((2 : ℕ) : ZMod 3) := by grind
+    have h2 : (hammingNorm c : ZMod 3) = ((2 : ℕ) : ZMod 3) := by
+      have e : ((11 : ℕ) : ZMod 3) = 2 := by decide
+      rw [e] at h
+      have h3 : (3 : ZMod 3) = 0 := by decide
+      linear_combination 2 * h - (hammingNorm c : ZMod 3) * h3
     rw [ZMod.natCast_eq_natCast_iff'] at h2
     omega
 

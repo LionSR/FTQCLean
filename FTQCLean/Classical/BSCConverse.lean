@@ -46,7 +46,9 @@ theorem weight_eq (p : ℝ) (E : P → Bool) :
   have h := card_filter_add_card_filter_not (s := (univ : Finset P)) (fun x => E x = true)
   rw [card_univ] at h
   have he : #(univ.filter fun x => E x = true) = erased E := rfl
-  grind
+  rw [he]
+  congr 2
+  omega
 
 omit [DecidableEq P] in
 /-- For `p ≤ 1/2`, a flip pattern of weight at least `r` has probability at most
@@ -211,7 +213,9 @@ theorem success_le {p R η : ℝ} (hp0 : 0 < p) (hp : p < 1 / 2)
           have hb : γ * N * (Real.log (1 - p) - Real.log p) ≤ c / 2 * N := by
             rw [mul_right_comm]
             exact mul_le_mul_of_nonneg_right hγL hNpos.le
-          grind
+          have hcN : c * N = (R * Real.log 2 + Real.binEntropy p - Real.log 2) * N := by
+            rw [hc]
+          linarith
       _ ≤ η / 2 * Fintype.card M :=
           mul_le_mul (by linarith) hM' (Real.exp_pos _).le (by positivity)
   linarith [mul_le_mul_of_nonneg_left h1 hMpos.le]

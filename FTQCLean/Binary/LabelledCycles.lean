@@ -67,7 +67,11 @@ theorem reachable_of_odd [Finite V] (ends : ι → V × V) (S : Finset ι)
   have huK : u ∈ K := mem_filter.mpr ⟨mem_univ _, SimpleGraph.Reachable.rfl⟩
   by_contra hno
   push Not at hno
-  have hrest : ∀ k ∈ K.erase u, s k = 0 := by grind
+  have hrest : ∀ k ∈ K.erase u, s k = 0 := by
+    intro k hk
+    obtain ⟨hku, hkK⟩ := mem_erase.1 hk
+    by_contra hk0
+    exact hno k hku hk0 (mem_filter.1 hkK).2 |>.elim
   rw [← Finset.add_sum_erase K s huK, Finset.sum_eq_zero hrest, add_zero] at parity
   exact hu parity
 
@@ -160,13 +164,19 @@ theorem decompose [Finite V] [DecidableEq ι] (ends : ι → V × V) (S : Finset
   refine ⟨C :: cs,List.pairwise_cons.mpr ⟨?_,disj⟩,?_,?_⟩
   · intro K hk
     exact disjoint_left.mpr fun i hi hK => (mem_sdiff.mp ((cover i).mpr ⟨K,hk,hK⟩)).2 hi
-  · grind
+  · intro K hk
+    rcases List.mem_cons.mp hk with rfl | hk
+    · exact cyc
+    · exact cycles K hk
   · intro i
     simp only [List.mem_cons,exists_eq_or_imp,← cover,mem_sdiff]
     exact ⟨fun hi => or_iff_not_imp_left.mpr fun no => ⟨hi,no⟩,
       fun h => h.elim (fun hc => sub hc) And.left⟩
 termination_by S.card
 decreasing_by
-  grind
+  rw [card_sdiff_of_subset sub]
+  have := nonempty.card_pos
+  have := card_le_card sub
+  omega
 
 end LabelledCycles

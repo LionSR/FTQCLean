@@ -122,7 +122,11 @@ theorem finrank_add_two_mul_le {C : LinearCode K (Fin n)} {b : ℕ} (hb : 2 * b 
     funext j
     simp only [e₁, e₂, Pi.sub_apply]
     split_ifs <;> ring
-  have hb₁ : IsBurst b e₁ := ⟨0, fun j hj => by grind⟩
+  have hb₁ : IsBurst b e₁ := ⟨0, fun j hj => by
+    simp only [e₁] at hj
+    split_ifs at hj with h'
+    · exact ⟨Nat.zero_le _, by omega⟩
+    · exact absurd rfl hj⟩
   have hb₂ : IsBurst b e₂ := ⟨b, fun j hj => by
     simp only [e₂] at hj
     split_ifs at hj with h'
@@ -235,7 +239,10 @@ theorem hammingNorm_sub_le (a b : Fin n → K) :
     hammingNorm (a - b) ≤ hammingNorm a + hammingNorm b := by
   refine (Finset.card_le_card fun j hj => ?_).trans (Finset.card_union_le _ _)
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, Pi.sub_apply] at hj ⊢
-  grind
+  by_contra h
+  push Not at h
+  rw [h.1, h.2, sub_zero] at hj
+  exact hj rfl
 
 /-- A row of a burst of length `l t` has at most `t` nonzero entries. -/
 theorem hammingNorm_row_le {l t : ℕ} {e : Fin (n * l) → K} (he : IsBurst (l * t) e)

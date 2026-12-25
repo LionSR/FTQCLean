@@ -65,7 +65,9 @@ theorem eq_zero_of_three {f x y z : Fin 3 → K} (hfx : f ⬝ᵥ x = 0) (hfy : f
   have hyz : y ⨯₃ z ≠ 0 := fun h0 => h (by rw [h0, dotProduct_zero])
   obtain ⟨a, rfl⟩ := exists_smul_cross hfy hfz hyz
   rw [smul_dotProduct, smul_eq_mul, dotProduct_comm] at hfx
-  simp_all
+  rcases mul_eq_zero.1 hfx with ha | ha
+  · rw [ha, zero_smul]
+  · exact absurd ha h
 
 variable {ι : Type*}
 
@@ -222,7 +224,9 @@ theorem exists_ne_of_card_eq [Fintype K] [Fintype ι] (hg : IsArc g)
     obtain ⟨r, hr⟩ : ∃ r, Fintype.card K = r + 2 :=
       ⟨Fintype.card K - 2, by have := Fintype.one_lt_card (α := K); omega⟩
     rw [hr] at h4 ⊢
-    grind
+    have hr1 : r + 2 - 1 = r + 1 := by omega
+    rw [hr1, show r + 2 + 2 - 1 = r + 3 by omega]
+    nlinarith
   have hf : f ∈ pencil g a := by simp [pencil, hf0, hfa]
   rw [← heq] at hf
   obtain ⟨j, hj, hfj⟩ := mem_biUnion.1 hf
@@ -335,7 +339,9 @@ theorem card_le_of_mds_three (C : LinearCode K ι) (hk : finrank K C = 3)
     omega
   have h3 : 3 ≤ Fintype.card ι := by
     have := card_le_univ ({i, j, k} : Finset ι)
-    grind
+    rw [card_insert_of_notMem (by simp [hij, hik]), card_insert_of_notMem (by simp [hjk]),
+      card_singleton] at this
+    omega
   have := hd x hxC hx0
   omega
 

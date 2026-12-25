@@ -105,6 +105,7 @@ Classical World* (2026 draft), Section 9.4 and Chapter 19.
 * `map_unflagChannel_comp_erasureChannel`: `D_p` is a degraded `E_{4p/3}`.
 * `quantumCapacity_depolarizingChannel_le`, `quantumCapacity_depolarizingChannel_le_of_le_quarter`:
   `Q(D_p) ≤ max(0, 1 - 8p/3)`.
+* `log_le_of_overlap`: the continuity step, for any state close to `Φ_M`.
 * `refMutualInfo_le_two_mul_log`, `chanMutualInfo_le_two_mul_log`: `I ≤ 2 log d_out`.
 * `chanMutualInfo_tensorPow_add`: superadditivity; `tendsto_regMutualInfo`: Fekete.
 * `ptrL_blockExt_of_isTP`: channels do not change the reference marginal.
@@ -202,49 +203,34 @@ theorem outCohInfo_le_log {N : KrausFamily α β} (hN : N.IsTP) {R : Type} [Fint
   rw [outCohInfo, refCondEntropy]
   linarith
 
-omit [DecidableEq α] [Fintype β] [DecidableEq β] in
-/-- A channel acts on a product with a one-dimensional reference through the first factor. -/
-theorem blockExt_kron_one (N : KrausFamily α β) (σ : Matrix α α ℂ) :
-    blockExt N.map (Fin 1) (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) =
-      N.map σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ) := by
-  ext ⟨b, r⟩ ⟨b', r'⟩
-  obtain rfl : r = r' := Subsingleton.elim _ _
-  have hblk : blk (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) r r = σ := by
-    ext a a'
-    simp [blk]
-  rw [IndependentNoise.blockExt_apply, hblk]
-  simp
-
-omit [Fintype β] [DecidableEq β] in
-theorem ptrR_kron_one (τ : Matrix β β ℂ) : ptrR (τ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) = τ := by
-  ext b b'
-  simp [ptrR]
-
-theorem traceEntropy_one_fin_one : traceEntropy (1 : Matrix (Fin 1) (Fin 1) ℂ) = 0 := by
-  simpa using traceEntropy_smul_one (k := Fin 1) 1
-
-theorem traceEntropy_kron_one {τ : Matrix β β ℂ} (hτ : τ.PosSemidef) (hτ1 : τ.trace = 1) :
-    traceEntropy (τ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) = traceEntropy τ := by
-  rw [traceEntropy_kronecker hτ PosSemidef.one hτ1 (by simp), traceEntropy_one_fin_one, add_zero]
-
 /-- A product state with a one-dimensional reference has coherent information zero. -/
 theorem outCohInfo_kron_one {N : KrausFamily α β} (hN : N.IsTP) {σ : Matrix α α ℂ}
     (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1) :
     outCohInfo N (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) = 0 := by
-  rw [outCohInfo, blockExt_kron_one, refCondEntropy, ptrR_kron_one, traceEntropy_kron_one
-    (KrausFamily.map_posSemidef N hσ) (by rw [KrausFamily.trace_map hN, hσ1])]
+  have hb : blockExt N.map (Fin 1) (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) =
+      N.map σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ) := by
+    ext ⟨b, r⟩ ⟨b', r'⟩
+    have hr : r = r' := Subsingleton.elim _ _
+    subst hr
+    have hblk : blk (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) r r = σ := by
+      ext a a'
+      simp [blk]
+    rw [IndependentNoise.blockExt_apply, hblk]
+    simp
+  have hNσ : (N.map σ).PosSemidef := KrausFamily.map_posSemidef N hσ
+  have hNσ1 : (N.map σ).trace = 1 := by rw [KrausFamily.trace_map hN, hσ1]
+  have h1 : (1 : Matrix (Fin 1) (Fin 1) ℂ).PosSemidef := PosSemidef.one
+  have h11 : (1 : Matrix (Fin 1) (Fin 1) ℂ).trace = 1 := by simp
+  have hp : ptrR (N.map σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) = N.map σ := by
+    ext b b'
+    simp [ptrR]
+  have hS1 : traceEntropy (1 : Matrix (Fin 1) (Fin 1) ℂ) = 0 := by
+    have := traceEntropy_smul_one (k := Fin 1) 1
+    rw [one_smul] at this
+    rw [this]
+    simp
+  rw [outCohInfo, hb, refCondEntropy, hp, traceEntropy_kronecker hNσ h1 hNσ1 h11, hS1]
   ring
-
-/-- A basis projector is a state. -/
-theorem posSemidef_single_one {γ : Type} [Finite γ] [DecidableEq γ] (a : γ) :
-    (Matrix.single a a (1 : ℂ)).PosSemidef := by
-  cases nonempty_fintype γ
-  have : Matrix.single a a (1 : ℂ) = vecMulVec (Pi.single a 1) (star (Pi.single a 1)) := by
-    ext i j
-    simp only [Matrix.single_apply, vecMulVec_apply, Pi.single_apply, Pi.star_apply]
-    split_ifs <;> simp_all
-  rw [this]
-  exact posSemidef_vecMulVec_self_star _
 
 /-- The values of the coherent information are bounded above by `log d_out`. -/
 theorem bddAbove_cohInfoValues {N : KrausFamily α β} (hN : N.IsTP) :
@@ -257,9 +243,15 @@ theorem bddAbove_cohInfoValues {N : KrausFamily α β} (hN : N.IsTP) :
 theorem zero_mem_cohInfoValues [Nonempty α] {N : KrausFamily α β} (hN : N.IsTP) :
     (0 : ℝ) ∈ cohInfoValues N := by
   obtain ⟨a⟩ := ‹Nonempty α›
+  have hσ : (Matrix.single a a (1 : ℂ)).PosSemidef := by
+    have : Matrix.single a a (1 : ℂ) = vecMulVec (Pi.single a 1) (star (Pi.single a 1)) := by
+      ext i j
+      simp only [Matrix.single_apply, vecMulVec_apply, Pi.single_apply, Pi.star_apply]
+      split_ifs <;> simp_all
+    rw [this]
+    exact posSemidef_vecMulVec_self_star _
   have hσ1 : (Matrix.single a a (1 : ℂ)).trace = 1 := trace_single_eq_same _ _
-  refine ⟨1, _, (posSemidef_single_one a).kronecker PosSemidef.one, ?_,
-    outCohInfo_kron_one hN (posSemidef_single_one a) hσ1⟩
+  refine ⟨1, _, hσ.kronecker PosSemidef.one, ?_, outCohInfo_kron_one hN hσ hσ1⟩
   rw [trace_kronecker, hσ1]
   simp
 
@@ -442,9 +434,15 @@ theorem chanCohInfo_tensorPow_add [Nonempty α] {N : KrausFamily α β} (hN : N.
       hω₂1] at h
     rw [outCohInfo, outCohInfo]
     linarith
-  exact add_le_of_le_sub_right <| csSup_le ⟨0, zero_mem_cohInfoValues hm⟩ fun a ha ↦
-    le_sub_comm.1 <| csSup_le ⟨0, zero_mem_cohInfoValues hn⟩ fun b hb ↦
-      le_sub_iff_add_le'.2 (key a ha b hb)
+  have hne₁ : (cohInfoValues (N.tensorPow m)).Nonempty := ⟨0, zero_mem_cohInfoValues hm⟩
+  have hne₂ : (cohInfoValues (N.tensorPow n)).Nonempty := ⟨0, zero_mem_cohInfoValues hn⟩
+  have h1 : chanCohInfo (N.tensorPow m) ≤
+      chanCohInfo (N.tensorPow (m + n)) - chanCohInfo (N.tensorPow n) := by
+    refine csSup_le hne₁ fun a ha ↦ ?_
+    have : chanCohInfo (N.tensorPow n) ≤ chanCohInfo (N.tensorPow (m + n)) - a :=
+      csSup_le hne₂ fun b hb ↦ by linarith [key a ha b hb]
+    linarith
+  linarith
 
 end Product
 
@@ -854,6 +852,17 @@ theorem bddAbove_mutualInfoValues {N : KrausFamily α β} (hN : N.IsTP) :
   obtain ⟨hω, hω1⟩ := blockExt_state hN hρ hρ1
   exact refMutualInfo_le_two_mul_log hω hω1
 
+/-- A basis projector is a state. -/
+theorem posSemidef_single_one {γ : Type} [Finite γ] [DecidableEq γ] (a : γ) :
+    (Matrix.single a a (1 : ℂ)).PosSemidef := by
+  cases nonempty_fintype γ
+  have : Matrix.single a a (1 : ℂ) = vecMulVec (Pi.single a 1) (star (Pi.single a 1)) := by
+    ext i j
+    simp only [Matrix.single_apply, vecMulVec_apply, Pi.single_apply, Pi.star_apply]
+    split_ifs <;> simp_all
+  rw [this]
+  exact posSemidef_vecMulVec_self_star _
+
 /-- A product input with a one-dimensional reference has mutual information zero. -/
 theorem zero_mem_mutualInfoValues [Nonempty α] {N : KrausFamily α β} (hN : N.IsTP) :
     (0 : ℝ) ∈ mutualInfoValues N := by
@@ -863,14 +872,32 @@ theorem zero_mem_mutualInfoValues [Nonempty α] {N : KrausFamily α β} (hN : N.
   refine ⟨1, σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ), hσpsd.kronecker PosSemidef.one, ?_, ?_⟩
   · rw [trace_kronecker, hσ1]
     simp
-  · have hNσ1 : (N.map σ).trace = 1 := by rw [KrausFamily.trace_map hN, hσ1]
+  · have hb : blockExt N.map (Fin 1) (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) =
+        N.map σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ) := by
+      ext ⟨b, r⟩ ⟨b', r'⟩
+      have hr : r = r' := Subsingleton.elim _ _
+      subst hr
+      have hblk : blk (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) r r = σ := by
+        ext a a'
+        simp [blk]
+      rw [IndependentNoise.blockExt_apply, hblk]
+      simp
+    have hp : ptrR (N.map σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) = N.map σ := by
+      ext b b'
+      simp [ptrR]
     have hl : ptrL (N.map σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) =
         (N.map σ).trace • (1 : Matrix (Fin 1) (Fin 1) ℂ) := by
       ext r r'
       simp [ptrL, Matrix.trace, Subsingleton.elim r r']
-    rw [blockExt_kron_one, refMutualInfo, ptrR_kron_one, hl, hNσ1, one_smul,
-      traceEntropy_one_fin_one,
-      traceEntropy_kron_one (KrausFamily.map_posSemidef N hσpsd) hNσ1]
+    have hS1 : traceEntropy (1 : Matrix (Fin 1) (Fin 1) ℂ) = 0 := by
+      have := traceEntropy_smul_one (k := Fin 1) 1
+      rw [one_smul] at this
+      rw [this]
+      simp
+    have hNσ : (N.map σ).PosSemidef := KrausFamily.map_posSemidef N hσpsd
+    have hNσ1 : (N.map σ).trace = 1 := by rw [KrausFamily.trace_map hN, hσ1]
+    rw [hb, refMutualInfo, hp, hl, hNσ1, one_smul, hS1,
+      traceEntropy_kronecker hNσ PosSemidef.one hNσ1 (by simp), hS1]
     ring
 
 /-- The mutual information of the output on any state, with any finite reference, is at most
@@ -967,9 +994,15 @@ theorem chanMutualInfo_tensorPow_add [Nonempty α] {N : KrausFamily α β} (hN :
     obtain ⟨hω₂, hω₂1⟩ := blockExt_state hn hρ₂ hρ₂1
     rw [blockExt_tensorPow_add_kron, refMutualInfo_reindex_kron hω₁ hω₂ hω₁1 hω₂1] at h
     exact h
-  exact add_le_of_le_sub_right <| csSup_le ⟨0, zero_mem_mutualInfoValues hm⟩ fun a ha ↦
-    le_sub_comm.1 <| csSup_le ⟨0, zero_mem_mutualInfoValues hn⟩ fun b hb ↦
-      le_sub_iff_add_le'.2 (key a ha b hb)
+  have hne₁ : (mutualInfoValues (N.tensorPow m)).Nonempty := ⟨0, zero_mem_mutualInfoValues hm⟩
+  have hne₂ : (mutualInfoValues (N.tensorPow n)).Nonempty := ⟨0, zero_mem_mutualInfoValues hn⟩
+  have h1 : chanMutualInfo (N.tensorPow m) ≤
+      chanMutualInfo (N.tensorPow (m + n)) - chanMutualInfo (N.tensorPow n) := by
+    refine csSup_le hne₁ fun a ha ↦ ?_
+    have : chanMutualInfo (N.tensorPow n) ≤ chanMutualInfo (N.tensorPow (m + n)) - a :=
+      csSup_le hne₂ fun b hb ↦ by linarith [key a ha b hb]
+    linarith
+  linarith
 
 /-- The **regularized mutual information** `lim_n I_max(N^{⊗n}) / n` (natural units). -/
 noncomputable def regMutualInfo (N : KrausFamily α β) : ℝ :=
@@ -1046,6 +1079,65 @@ theorem regMutualInfo_le_two_mul_log [Nonempty α] {N : KrausFamily α β} (hN :
   linarith [chanMutualInfo_tensorPow_le hN n]
 
 end ChannelMutualInfo
+
+/-! ### The continuity step -/
+
+section Continuity
+
+/-- **Continuity of `S(R | B)` near the maximally entangled state, with the trace distance**:
+for a state `σ` with overlap `F` with `Φ_M` there is `0 ≤ T ≤ √(1 - F)`, `T ≤ 1`, with
+`S(R | B)_σ ≤ -log M + 2 T log M + η(T) - η(1 + T)`. -/
+theorem refCondEntropy_le_of_overlap {M : ℕ} [NeZero M]
+    {σ : Matrix (Fin M × Fin M) (Fin M × Fin M) ℂ} (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1) :
+    ∃ T : ℝ, 0 ≤ T ∧ T ≤ √(1 - maxEntangledOverlap M σ) ∧ T ≤ 1 ∧
+      refCondEntropy σ ≤ -Real.log M + 2 * T * Real.log M + Real.negMulLog T -
+        Real.negMulLog (1 + T) := by
+  set Φ := maxEntState (Fin M) with hΦdef
+  have hΦ : Φ.PosSemidef := maxEntState_posSemidef _
+  have htrΦ : Φ.trace = 1 := trace_maxEntState_fin M
+  set F := maxEntangledOverlap M σ
+  have hF0 : 0 ≤ F := maxEntangledOverlap_nonneg_of_posSemidef hσ
+  have hcont := ConditionalMovement.QuantumSSA.conditional_continuity
+    (ConditionalMovement.QuantumSSA.reindexHom_posSemidef (Equiv.prodComm (Fin M) (Fin M)) hσ)
+    (ConditionalMovement.QuantumSSA.reindexHom_posSemidef (Equiv.prodComm (Fin M) (Fin M)) hΦ)
+    (by rw [ConditionalMovement.QuantumSSA.reindexHom_trace, hσ1, Complex.one_re])
+    (by rw [ConditionalMovement.QuantumSSA.reindexHom_trace, htrΦ, Complex.one_re])
+  rw [← refCondEntropy_eq_conditionalEntropy hσ.isHermitian,
+    ← refCondEntropy_eq_conditionalEntropy hΦ.isHermitian,
+    show refCondEntropy Φ = -Real.log M by rw [hΦdef, refCondEntropy_maxEntState, Fintype.card_fin],
+    Fintype.card_fin] at hcont
+  set T := ConditionalMovement.QuantumSSA.traceDistance
+    (reindexHom (Equiv.prodComm (Fin M) (Fin M)) σ)
+    (reindexHom (Equiv.prodComm (Fin M) (Fin M)) Φ) with hTdef
+  have hT : T ≤ √(1 - F) := by
+    have h1 : T = rectangularTraceNorm (σ - Φ) / 2 := by
+      rw [hTdef, ConditionalMovement.QuantumSSA.traceDistance, ← map_sub,
+        ← rectangularTraceNorm_eq_re_trace_abs]
+      change rectangularTraceNorm (reindex _ _ (σ - Φ)) / 2 = _
+      rw [rectangularTraceNorm_reindex]
+    have h2 := rectangularTraceNorm_sub_omegaProj_le_two_sqrt
+      (Nat.pos_of_ne_zero (NeZero.ne M)) hσ hσ1
+    rw [← maxEntState_fin_eq_omegaProj, ← hΦdef] at h2
+    linarith
+  have hT0 : 0 ≤ T := ConditionalMovement.QuantumSSA.traceDistance_nonneg _ _
+  have hT1 : T ≤ 1 := hT.trans (Real.sqrt_le_one.2 (by linarith))
+  refine ⟨T, hT0, hT, hT1, ?_⟩
+  have habs := (abs_le.1 hcont).2
+  linarith
+
+/-- **A state close to `Φ_M` has coherent information close to `log M`**:
+`log M ≤ -S(R | B)_σ + 2 √(1 - F) log M + 3` with `F = ⟨Φ_M| σ |Φ_M⟩`. -/
+theorem log_le_of_overlap {M : ℕ} [NeZero M] {σ : Matrix (Fin M × Fin M) (Fin M × Fin M) ℂ}
+    (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1) :
+    Real.log M ≤ -refCondEntropy σ + 2 * √(1 - maxEntangledOverlap M σ) * Real.log M + 3 := by
+  obtain ⟨T, hT0, hT, hT1, h⟩ := refCondEntropy_le_of_overlap hσ hσ1
+  have hlogM : 0 ≤ Real.log M :=
+    Real.log_nonneg (by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne M))
+  have hη := negMulLog_sub_negMulLog_one_add_le hT0 hT1
+  have h2T : 2 * T * Real.log M ≤ 2 * √(1 - maxEntangledOverlap M σ) * Real.log M := by gcongr
+  linarith
+
+end Continuity
 
 /-! ### Entanglement-assisted codes -/
 

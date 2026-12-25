@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.PauliEACapacity
+import FTQCLean.Quantum.Channel.ErrorModels
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.Analysis.SpecialFunctions.Exponential
@@ -406,12 +406,21 @@ theorem eq_sum_kronecker [Fintype n] [DecidableEq n] [Nonempty n]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   rw [kronecker_apply, Matrix.of_apply, mul_comm]
 
+/-- The sign of conjugating the identity element of a Hermitian error basis is `1`. -/
+theorem sign_eq_one_of_op_eq_one [Fintype n] [DecidableEq n] [Nonempty n]
+    (F : HermitianErrorBasis V n) {v₀ : V} (h₀ : F.op v₀ = 1) (u : V) : F.sign u v₀ = 1 := by
+  have h := F.op_mul_op_mul_op u v₀
+  rw [h₀, Matrix.mul_one, F.op_mul_self] at h
+  obtain ⟨i⟩ := ‹Nonempty n›
+  have := congr_fun (congr_fun h i) i
+  simpa using this.symm
+
 /-- The sign characters sum to `|V|` at the identity and to `0` elsewhere. -/
 theorem sum_sign_eq [Fintype n] [DecidableEq n] [Nonempty n] (F : HermitianErrorBasis V n)
     {v₀ : V} (h₀ : F.op v₀ = 1) (v : V) :
     ∑ u, F.sign u v = if v = v₀ then (Fintype.card V : ℂ) else 0 := by
   rw [← F.sum_sign_mul_star v v₀]
-  simp [F.sign_eq_one_of_op_eq_one h₀]
+  simp [sign_eq_one_of_op_eq_one F h₀]
 
 /-- **The decoupling identity** (Viola–Knill–Lloyd, the decoupling-group condition). Averaging
 a system–bath Hamiltonian `∑_v σ_v ⊗ B_v` over conjugation by the system operators `σ_u ⊗ 1` of a

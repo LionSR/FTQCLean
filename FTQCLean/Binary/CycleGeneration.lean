@@ -174,13 +174,19 @@ theorem mem_of_dist [Finite V] {S : Submodule F2 (E → F2)} {D : Finset E} {d :
   · have h1 := hammingNorm_add_le (π (ends f).1 + π (ends f).2) (Pi.single f (1 : F2))
     have h2 := hammingNorm_add_le (π (ends f).1) (π (ends f).2)
     have h3 := hammingNorm_single_le f (1 : F2)
-    grind
+    have h4 := hπwt (ends f).1
+    have h5 := hπwt (ends f).2
+    have h6 := hdE f hf
+    omega
   · refine relBd_eq_zero_of fun v hv => ?_
     rw [map_add, hπbd, hπbd, hoo, mark_comm (c o') o, mark_add_mark]
     have h1 : v ≠ o := fun h => hv (h ▸ ho)
     have h2 : v ≠ o' := fun h => hv (h ▸ ho')
     simp [EndpointPairing.mark, h1, h2]
   · have h1 := hammingNorm_add_le (π o) (π o')
-    grind
+    have h4 := hπwt o
+    have h5 := hπwt o'
+    have h6 := hdO o o' ho ho' hoo
+    omega
 
 end Peeling

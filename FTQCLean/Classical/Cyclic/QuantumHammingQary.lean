@@ -186,7 +186,10 @@ theorem three_le_hammingNorm {n : ℕ} [NeZero n] {α : M} (hα : IsPrimitiveRoo
     omega
   · obtain ⟨i, hi⟩ := card_eq_one.1 h1
     have hyi : y i ≠ 0 := (hmem i).1 (hi ▸ mem_singleton_self i)
-    simp_all
+    rw [hi, sum_singleton] at hs
+    rcases mul_eq_zero.1 hs with h0 | h0
+    · exact hyi ((map_eq_zero _).1 h0)
+    · exact pow_ne_zero _ hα0 h0
   · obtain ⟨i, j, hij, hs2⟩ := card_eq_two.1 h2
     have hyi : y i ≠ 0 := (hmem i).1 (by rw [hs2]; simp)
     have hyj : y j ≠ 0 := (hmem j).1 (by rw [hs2]; simp)

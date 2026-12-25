@@ -143,6 +143,55 @@ theorem mark_ne_zero {u v : V} (huv : u ≠ v) : EndpointPairing.mark u v ≠ 0 
 
 /-! #### Extracting a path from an edge set with nonzero boundary -/
 
+private theorem reachable_of_odd [Finite V] (S : Finset E)
+    (good : ∀ i ∈ S, (ends i).1 ≠ (ends i).2) (u : V)
+    (hu : (∑ i ∈ S, LabelledCycles.edgeMark ends i) u ≠ 0) :
+    ∃ v ≠ u, (∑ i ∈ S, LabelledCycles.edgeMark ends i) v ≠ 0 ∧
+      (LabelledCycles.graph ends S).Reachable u v := by
+  classical
+  let := Fintype.ofFinite V
+  let G := LabelledCycles.graph ends S
+  let K := univ.filter (G.Reachable u)
+  set s := ∑ i ∈ S, LabelledCycles.edgeMark ends i with hs
+  have mass (a b : V) : ∑ k ∈ K, EndpointPairing.mark a b k =
+      (if a ∈ K then 1 else 0) + (if b ∈ K then 1 else 0) := by
+    simp [EndpointPairing.mark, Pi.single_apply, sum_add_distrib]
+  have zero (i) (hi : i ∈ S) : ∑ k ∈ K, LabelledCycles.edgeMark ends i k = 0 := by
+    have adj : G.Adj (ends i).1 (ends i).2 := ⟨good i hi, i, hi, rfl⟩
+    have iff : (ends i).1 ∈ K ↔ (ends i).2 ∈ K := by
+      simp only [K, mem_filter, mem_univ, true_and]
+      exact ⟨fun h => h.trans adj.reachable, fun h => h.trans adj.symm.reachable⟩
+    simp only [LabelledCycles.edgeMark, mass, iff, F2.add_self]
+  have parity : ∑ k ∈ K, s k = 0 := by
+    simp only [hs, Finset.sum_apply]
+    rw [sum_comm]
+    exact sum_eq_zero zero
+  have huK : u ∈ K := mem_filter.mpr ⟨mem_univ _, SimpleGraph.Reachable.rfl⟩
+  by_contra hno
+  push Not at hno
+  have hrest : ∀ k ∈ K.erase u, s k = 0 := by
+    intro k hk
+    obtain ⟨hku, hkK⟩ := mem_erase.1 hk
+    by_contra hk0
+    exact hno k hku hk0 (mem_filter.1 hkK).2 |>.elim
+  rw [← Finset.add_sum_erase K s huK, Finset.sum_eq_zero hrest, add_zero] at parity
+  exact hu parity
+
+omit [DecidableEq V] in
+private theorem lift_walk (S : Finset E) {u v : V}
+    (p : (LabelledCycles.graph ends S).Walk u v) :
+    ∃ ls : List E, (∀ i ∈ ls, i ∈ S) ∧ ls.map (LabelledCycles.footprint ends) = p.edges := by
+  induction p with
+  | nil => exact ⟨[], by simp, rfl⟩
+  | @cons u v w adj p ih =>
+    obtain ⟨_, i, hi, eq⟩ := adj
+    obtain ⟨ls, mem, hp⟩ := ih
+    refine ⟨i :: ls, ?_, ?_⟩
+    · simpa using And.intro hi mem
+    · change LabelledCycles.footprint ends i :: ls.map (LabelledCycles.footprint ends) =
+        s(u, v) :: p.edges
+      rw [eq, hp]
+
 /-- **Extracting a path.** If an edge set has odd degree at `u`, it contains a simple path from
 `u` to another vertex of odd degree. -/
 theorem exists_isPath [Finite V] [DecidableEq E] (S : Finset E) (u : V)
@@ -159,10 +208,10 @@ theorem exists_isPath [Finite V] [DecidableEq E] (S : Finset E) (u : V)
     rw [LabelledCycles.edgeMark, EndpointPairing.mark, heq]
     exact F2.vec_add_self _
   rw [← hsum] at hu ⊢
-  obtain ⟨v, hvu, hv, hreach⟩ := LabelledCycles.reachable_of_odd ends S'
+  obtain ⟨v, hvu, hv, hreach⟩ := reachable_of_odd ends S'
     (fun i hi => (mem_filter.1 hi).2) u hu
   obtain ⟨p, hp⟩ := hreach.exists_isPath
-  obtain ⟨ls, mem, walk, -⟩ := LabelledCycles.lift_walk ends S' p
+  obtain ⟨ls, mem, walk⟩ := lift_walk ends S' p
   have nd : ls.Nodup := List.Nodup.of_map _ (walk ▸ hp.edges_nodup)
   let route := p.transfer (⊤ : SimpleGraph V) (fun e he =>
     SimpleGraph.edgeSet_mono le_top (p.edges_subset_edgeSet he))
@@ -367,11 +416,23 @@ theorem rank_submatrix_compl [Fintype ι] [Finite κ] [Nonempty ι] (M : Matrix 
     rw [Fintype.card_subtype_compl, Fintype.card_coe]
   have hle : T.card ≤ Fintype.card ι := Finset.card_le_univ T
   rcases T.eq_empty_or_nonempty with rfl | hT
-  · have h1 : M'.rank = M.rank :=
-      Matrix.rank_submatrix M (Equiv.subtypeUnivEquiv Finset.notMem_empty) (Equiv.refl κ)
-    have := SurfaceCode.rank_eq_card_sub_one M h
+  · have hne : Nonempty {i // i ∉ (∅ : Finset ι)} :=
+      ⟨⟨Classical.arbitrary ι, Finset.notMem_empty _⟩⟩
+    have h' : ∀ c : {i // i ∉ (∅ : Finset ι)} → F2, c ᵥ* M' = 0 ↔ c = 0 ∨ c = 1 := by
+      intro c
+      rw [vecMul_submatrix_val, h]
+      have e0 : extendZero ∅ c = 0 ↔ c = 0 := by
+        constructor
+        · intro hc; funext i; rw [← extendZero_val c i, hc]; rfl
+        · rintro rfl; funext i; simp [extendZero]
+      have e1 : extendZero ∅ c = 1 ↔ c = 1 := by
+        constructor
+        · intro hc; funext i; rw [← extendZero_val c i, hc]; rfl
+        · rintro rfl; funext i; simp [extendZero]
+      rw [e0, e1]
+    have := SurfaceCode.rank_eq_card_sub_one M' h'
     have hpos : 0 < Fintype.card ι := Fintype.card_pos
-    simp only [Finset.card_empty, zero_tsub, add_zero]
+    simp only [Finset.card_empty, zero_tsub, add_zero] at hcardT ⊢
     omega
   · have hker : LinearMap.ker M'ᵀ.mulVecLin = ⊥ := by
       rw [LinearMap.ker_eq_bot']
@@ -586,29 +647,6 @@ theorem exists_loop_or_path_of_logical [DecidableEq E] {z : E → F2}
   · exact Or.inl (exists_isLoop_not_mem K.ends _ z h0 hnt)
   · exact Or.inr (K.exists_isPath_of_bd_ne_zero R S hz h0)
 
-/-- The `Z` distance is attained on cycles that are not stabilizers or on paths joining two distinct
-rough boundaries. -/
-theorem zDistance_eq_min_cycle [DecidableEq E] :
-    (K.code R S).zDistance =
-      min (⨅ z : {z : E → F2 // bd K.ends z = 0 ∧ z ∉ (K.code R S).C_Z},
-          (hammingNorm z.val : ℕ∞))
-        (⨅ C : {C : Finset E // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧ IsPath K.ends C r₁ r₂},
-          (C.val.card : ℕ∞)) := by
-  apply le_antisymm
-  · refine le_min (le_iInf fun ⟨z, hz, hnt⟩ => ?_)
-      (le_iInf fun ⟨C, r₁, h₁, r₂, h₂, hne, hC⟩ => ?_)
-    · exact iInf_le_of_le
-        ⟨z, (K.mem_C_X_dual_iff R S z).2 fun v _ => congrFun hz v, hnt⟩ le_rfl
-    · rw [← hammingNorm_indicator C]
-      exact iInf_le_of_le ⟨indicator C, K.indicator_mem_C_X_dual_of_isPath R S h₁ h₂ hC,
-        K.indicator_not_mem_C_Z_of_isPath R S hne hC⟩ le_rfl
-  · rw [CSSCode.zDistance]
-    refine le_iInf fun ⟨z, hz, hnt⟩ => ?_
-    by_cases h0 : bd K.ends z = 0
-    · exact min_le_left _ _ |>.trans (iInf_le_of_le ⟨z, h0, hnt⟩ le_rfl)
-    · obtain ⟨C, hC, hcard⟩ := K.exists_isPath_of_bd_ne_zero R S hz h0
-      exact min_le_right _ _ |>.trans (iInf_le_of_le ⟨C, hC⟩ (by exact_mod_cast hcard))
-
 /-- **The `Z` distance of a surface code with boundaries** (§17.1.4, p. 334): the length of the
 shortest simple loop that is not a stabilizer (a homologically nontrivial loop of the surface
 with the smooth boundaries cut out), or of the shortest simple path joining two distinct rough
@@ -619,13 +657,21 @@ theorem zDistance_eq [DecidableEq E] :
           (C.val.card : ℕ∞))
         (⨅ C : {C : Finset E // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧ IsPath K.ends C r₁ r₂},
           (C.val.card : ℕ∞)) := by
-  rw [zDistance_eq_min_cycle]
-  congr 1
-  refine le_antisymm (le_iInf fun ⟨C, hC, hnt⟩ => ?_) (le_iInf fun ⟨z, hz, hnt⟩ => ?_)
-  · rw [← hammingNorm_indicator C]
-    exact iInf_le_of_le ⟨indicator C, bd_indicator_of_isLoop K.ends hC, hnt⟩ le_rfl
-  · obtain ⟨C, hC, hCnt, hcard⟩ := exists_isLoop_not_mem K.ends _ z hz hnt
-    exact iInf_le_of_le ⟨C, hC, hCnt⟩ (by exact_mod_cast hcard)
+  apply le_antisymm
+  · refine le_min (le_iInf fun ⟨C, hC, hnt⟩ => ?_)
+      (le_iInf fun ⟨C, r₁, h₁, r₂, h₂, hne, hC⟩ => ?_)
+    · rw [← hammingNorm_indicator C]
+      exact iInf_le_of_le ⟨indicator C, K.indicator_mem_C_X_dual_of_isLoop R S hC, hnt⟩ le_rfl
+    · rw [← hammingNorm_indicator C]
+      exact iInf_le_of_le ⟨indicator C, K.indicator_mem_C_X_dual_of_isPath R S h₁ h₂ hC,
+        K.indicator_not_mem_C_Z_of_isPath R S hne hC⟩ le_rfl
+  · rw [CSSCode.zDistance]
+    refine le_iInf fun ⟨z, hz, hnt⟩ => ?_
+    by_cases h0 : bd K.ends z = 0
+    · obtain ⟨C, hC, hCnt, hcard⟩ := exists_isLoop_not_mem K.ends _ z h0 hnt
+      exact min_le_left _ _ |>.trans (iInf_le_of_le ⟨C, hC, hCnt⟩ (by exact_mod_cast hcard))
+    · obtain ⟨C, hC, hcard⟩ := K.exists_isPath_of_bd_ne_zero R S hz h0
+      exact min_le_right _ _ |>.trans (iInf_le_of_le ⟨C, hC⟩ (by exact_mod_cast hcard))
 
 /-- **The `X` distance of a surface code with boundaries**: the length of the shortest simple
 loop of the dual graph that is not a stabilizer, or of the shortest simple dual path joining two
@@ -887,21 +933,34 @@ theorem zDistance_eq_of_acyclic [DecidableEq E]
           (hammingNorm (a.val ᵥ* incid K.sides) : ℕ∞))
         (⨅ C : {C : Finset E // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧ IsPath K.ends C r₁ r₂},
           (C.val.card : ℕ∞)) := by
-  rw [zDistance_eq_min_cycle]
-  congr 1
-  refine le_antisymm (le_iInf fun ⟨a, ⟨s₁, hs₁, h₁⟩, ⟨s₀, hs₀, h₀⟩⟩ => ?_)
-    (le_iInf fun ⟨z, hz, hnt⟩ => ?_)
-  · refine iInf_le_of_le ⟨a ᵥ* incid K.sides, K.bd_vecMul_sides a, ?_⟩ le_rfl
-    rw [K.vecMul_sides_mem_C_Z_iff R S hF]
-    rintro (h | h)
-    · rw [h s₁ hs₁] at h₁; exact zero_ne_one h₁
-    · rw [h s₀ hs₀] at h₀; exact one_ne_zero h₀
-  · obtain ⟨a, rfl⟩ := hacyc z hz
-    rw [K.vecMul_sides_mem_C_Z_iff R S hF] at hnt
-    push Not at hnt
-    obtain ⟨⟨s₁, hs₁, h₁⟩, ⟨s₀, hs₀, h₀⟩⟩ := hnt
-    exact iInf_le_of_le ⟨a, ⟨s₁, hs₁, (F2.eq_zero_or_eq_one _).resolve_left h₁⟩,
-      ⟨s₀, hs₀, (F2.eq_zero_or_eq_one _).resolve_right h₀⟩⟩ le_rfl
+  apply le_antisymm
+  · refine le_min (le_iInf fun ⟨a, ⟨s₁, hs₁, h₁⟩, ⟨s₀, hs₀, h₀⟩⟩ => ?_)
+      (le_iInf fun ⟨C, r₁, h₁, r₂, h₂, hne, hC⟩ => ?_)
+    · refine iInf_le_of_le ⟨a ᵥ* incid K.sides, ?_, ?_⟩ le_rfl
+      · rw [mem_C_X_dual_iff]
+        intro v _
+        rw [K.bd_vecMul_sides]
+        rfl
+      · rw [K.vecMul_sides_mem_C_Z_iff R S hF]
+        rintro (h | h)
+        · rw [h s₁ hs₁] at h₁; exact zero_ne_one h₁
+        · rw [h s₀ hs₀] at h₀; exact one_ne_zero h₀
+    · rw [← hammingNorm_indicator C]
+      exact iInf_le_of_le ⟨indicator C, K.indicator_mem_C_X_dual_of_isPath R S h₁ h₂ hC,
+        K.indicator_not_mem_C_Z_of_isPath R S hne hC⟩ le_rfl
+  · rw [CSSCode.zDistance]
+    refine le_iInf fun ⟨z, hz, hnt⟩ => ?_
+    by_cases h0 : bd K.ends z = 0
+    · obtain ⟨a, rfl⟩ := hacyc z h0
+      have hsep : (∃ s ∈ S, a s = 1) ∧ ∃ s ∈ S, a s = 0 := by
+        rw [K.vecMul_sides_mem_C_Z_iff R S hF] at hnt
+        push Not at hnt
+        obtain ⟨⟨s₁, hs₁, h₁⟩, ⟨s₀, hs₀, h₀⟩⟩ := hnt
+        exact ⟨⟨s₁, hs₁, (F2.eq_zero_or_eq_one _).resolve_left h₁⟩,
+          ⟨s₀, hs₀, (F2.eq_zero_or_eq_one _).resolve_right h₀⟩⟩
+      exact min_le_left _ _ |>.trans (iInf_le_of_le ⟨a, hsep⟩ le_rfl)
+    · obtain ⟨C, hC, hcard⟩ := K.exists_isPath_of_bd_ne_zero R S hz h0
+      exact min_le_right _ _ |>.trans (iInf_le_of_le ⟨C, hC⟩ (by exact_mod_cast hcard))
 
 /-- **The exact `X` distance when the closed-up surface is a sphere**: the least length of a dual
 loop separating the rough boundaries (the coboundary of a set of vertices containing some but not

@@ -161,7 +161,11 @@ theorem card_mul_hammingBallCard_le (C : Finset (ι → F2)) {e d : ℕ}
   rw [← sum_mul, sum_const, card_univ, Fintype.card_fun, ZMod.card, nsmul_eq_mul] at hsum
   have hcount' : (∑ y : ι → F2, (#{c ∈ C | hammingDist c y ≤ e} : ℝ)) =
       (#C : ℝ) * hammingBallCard 2 (Fintype.card ι) e := by exact_mod_cast hcount
-  grind
+  rw [hcount'] at hsum
+  calc (#C : ℝ) * hammingBallCard 2 (Fintype.card ι) e *
+        (d * Fintype.card ι - 2 * e * (Fintype.card ι - e)) ≤ ((2 ^ Fintype.card ι : ℕ) : ℝ) *
+          ((d : ℝ) * Fintype.card ι) := hsum
+    _ = _ := by push_cast; ring
 
 /-- **The Elias–Bassalygo bound with entropy**:
 `|C| exp(n H(e / n)) (d n - 2 e (n - e)) ≤ (n + 1) d n 2^n` for `e ≤ n / 2`, so the rate of a

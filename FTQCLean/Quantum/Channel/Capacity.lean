@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.DiamondNorm
-import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 
 /-!
@@ -424,18 +423,6 @@ theorem _root_.KrausFamily.map_pi_congr {ι : Type} [Fintype ι] [DecidableEq ι
   simp only [h]
 
 end TensorProducts
-
-/-- The Shannon entropy of the depolarizing distribution is `h(p) + p log 3`. -/
-theorem sum_negMulLog_depolarizing (p : ℝ) :
-    ∑ v, Real.negMulLog ((![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) v) =
-      Real.binEntropy p + p * Real.log 3 := by
-  rw [Fin.sum_univ_four, Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp
-  · simp only [Real.negMulLog, Real.log_div hp (by norm_num : (3 : ℝ) ≠ 0)]
-    ring
 
 end Capacity
 

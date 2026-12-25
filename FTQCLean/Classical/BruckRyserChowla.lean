@@ -94,7 +94,9 @@ theorem IsAff.comp_cons {f : (Fin (r + 1) → ℚ) → ℚ} (hf : IsAff f) {φ :
   change f _ = _
   rw [hab, Fin.sum_univ_succ, Fin.cons_zero, hαβ]
   simp only [Fin.cons_succ, add_mul, sum_add_distrib, mul_add, mul_sum]
-  grind
+  rw [show ∑ i, a 0 * α i * y i = ∑ i, a 0 * (α i * y i) from
+    sum_congr rfl fun i _ => by ring]
+  ring
 
 /-- **Lagrange's elimination.** Affine functions `f₁, …, f_r` of `y ∈ ℚ^r` admit a `y` with
 `f_j(y)² = y_j²` for all `j`. -/
@@ -106,7 +108,10 @@ theorem elim : ∀ (r : ℕ) (f : Fin r → (Fin r → ℚ) → ℚ), (∀ j, Is
     set c := a 0
     set ε : ℚ := if c = 1 then -1 else 1
     have hε : ε ^ 2 = 1 := by simp only [ε]; split_ifs <;> norm_num
-    have hεc : ε - c ≠ 0 := by grind
+    have hεc : ε - c ≠ 0 := by
+      simp only [ε]; split_ifs with h
+      · rw [h]; norm_num
+      · exact sub_ne_zero.2 (Ne.symm h)
     set φ : (Fin r → ℚ) → ℚ := fun y' => (∑ i, a i.succ * y' i + b) / (ε - c)
     have hφ : IsAff φ := by
       have h1 : IsAff fun y' : Fin r → ℚ => ∑ i, a i.succ * y' i + b :=
@@ -204,7 +209,10 @@ theorem int_of_rat_one {n l : ℤ} {A W : ℚ} (h : A ^ 2 = n + l * W ^ 2) :
   have hA : (A.num : ℚ) = A * A.den := (Rat.mul_den_eq_num A).symm
   have hW : (W.num : ℚ) = W * W.den := (Rat.mul_den_eq_num W).symm
   have : ((A.num * W.den : ℤ) : ℚ) ^ 2 =
-      n * ((A.den * W.den : ℤ) : ℚ) ^ 2 + l * ((W.num * A.den : ℤ) : ℚ) ^ 2 := by grind
+      n * ((A.den * W.den : ℤ) : ℚ) ^ 2 + l * ((W.num * A.den : ℤ) : ℚ) ^ 2 := by
+    push_cast
+    rw [hA, hW]
+    linear_combination ((A.den : ℚ) * W.den) ^ 2 * h
   exact_mod_cast this
 
 theorem int_of_rat_three {n l : ℤ} {s W : ℚ} (h : n * s ^ 2 = 1 + l * W ^ 2) :
@@ -213,7 +221,10 @@ theorem int_of_rat_three {n l : ℤ} {s W : ℚ} (h : n * s ^ 2 = 1 + l * W ^ 2)
   have hs : (s.num : ℚ) = s * s.den := (Rat.mul_den_eq_num s).symm
   have hW : (W.num : ℚ) = W * W.den := (Rat.mul_den_eq_num W).symm
   have : ((s.den * W.den : ℤ) : ℚ) ^ 2 =
-      n * ((s.num * W.den : ℤ) : ℚ) ^ 2 - l * ((W.num * s.den : ℤ) : ℚ) ^ 2 := by grind
+      n * ((s.num * W.den : ℤ) : ℚ) ^ 2 - l * ((W.num * s.den : ℤ) : ℚ) ^ 2 := by
+    push_cast
+    rw [hs, hW]
+    linear_combination -((s.den : ℚ) * W.den) ^ 2 * h
   exact_mod_cast this
 
 /-! ### The two cases -/
@@ -262,7 +273,10 @@ theorem exists_of_one_mod_four {N : Matrix κ κ ℚ} {n l : ℕ} (hn : 0 < n)
   rw [← F.symm.sum_comp, ← F.symm.sum_comp] at hblk
   simp only [Yof, Equiv.apply_symm_apply] at hblk
   rw [hs] at hblk
-  have key : L y (e.symm none) ^ 2 = n + l * (∑ i, xof y i) ^ 2 := by grind
+  have key : L y (e.symm none) ^ 2 = n + l * (∑ i, xof y i) ^ 2 := by
+    have : (n : ℚ) * (1 + ∑ j, blk A B C D (Yof y) (F.symm j) ^ 2) =
+        n + ∑ j, y j ^ 2 := by rw [mul_add, mul_one, hblk]
+    linear_combination hq + this
   obtain ⟨X, Y, Z, hY, h⟩ := int_of_rat_one (n := n) (l := l) (by exact_mod_cast key)
   exact ⟨X, Y, Z, hY, by exact_mod_cast h⟩
 
@@ -342,7 +356,9 @@ theorem IsDesign.exists_of_symmetric_odd {k lam : ℕ} {B : Finset (Finset ι)}
   · -- `v ≡ 1 (mod 4)`
     obtain ⟨X, Y, Z, hY, h⟩ := exists_of_one_mod_four (by omega) hN (by omega)
     refine ⟨X, Y, Z, Or.inr hY, ?_⟩
-    simp_all
+    rw [show (Fintype.card ι - 1) / 2 = 2 * u by omega, pow_mul, neg_one_sq, one_pow, one_mul,
+      ← hcastZ]
+    exact h
   · -- `v ≡ 3 (mod 4)`
     obtain ⟨X, Y, Z, hX, h⟩ := exists_of_three_mod_four (by omega) hN (by omega)
     refine ⟨X, Y, Z, Or.inl hX, ?_⟩

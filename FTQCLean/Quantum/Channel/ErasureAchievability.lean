@@ -288,20 +288,55 @@ theorem prod_erasure_factor (p : ℝ) (S : Finset ι) (x x' : ι → α) (y y' :
         (if (Register.cut (fun _ : ι ↦ α) S x).1 = (Register.cut (fun _ : ι ↦ α) S x').1 ∧
           flagConfig S (Register.cut (fun _ : ι ↦ α) S x).2 = y ∧
           flagConfig S (Register.cut (fun _ : ι ↦ α) S x').2 = y' then 1 else 0) := by
-  -- the conditions on `x, x', y, y'` hold if and only if they hold at every site
-  have hC : ((Register.cut (fun _ : ι ↦ α) S x).1 = (Register.cut (fun _ : ι ↦ α) S x').1 ∧
+  set g : ι → ℂ := fun i ↦ if i ∈ S then
+    (if x i = x' i ∧ y i = none ∧ y' i = none then 1 else 0)
+    else (if y i = some (x i) ∧ y' i = some (x' i) then 1 else 0) with hg
+  have hind : (if (Register.cut (fun _ : ι ↦ α) S x).1 = (Register.cut (fun _ : ι ↦ α) S x').1 ∧
       flagConfig S (Register.cut (fun _ : ι ↦ α) S x).2 = y ∧
-      flagConfig S (Register.cut (fun _ : ι ↦ α) S x').2 = y') ↔
-      ∀ i, if i ∈ S then x i = x' i ∧ y i = none ∧ y' i = none
-        else y i = some (x i) ∧ y' i = some (x' i) := by
-    simp only [funext_iff, Subtype.forall, Register.cut_apply_fst, flagConfig,
-      Register.cut_apply_snd, ← forall_and]
-    refine forall_congr' fun i ↦ ?_
-    by_cases hi : i ∈ S <;> simp [hi, eq_comm]
-  rw [(ite_congr (propext hC) (fun _ ↦ rfl) fun _ ↦ rfl).trans Fintype.prod_boole.symm,
-    erasureWeight, Complex.ofReal_prod, ← Finset.prod_mul_distrib]
+      flagConfig S (Register.cut (fun _ : ι ↦ α) S x').2 = y' then (1 : ℂ) else 0) =
+      ∏ i, g i := by
+    have hC : ((Register.cut (fun _ : ι ↦ α) S x).1 = (Register.cut (fun _ : ι ↦ α) S x').1 ∧
+        flagConfig S (Register.cut (fun _ : ι ↦ α) S x).2 = y ∧
+        flagConfig S (Register.cut (fun _ : ι ↦ α) S x').2 = y') ↔
+        ∀ i, (i ∈ S → x i = x' i ∧ y i = none ∧ y' i = none) ∧
+          (i ∉ S → y i = some (x i) ∧ y' i = some (x' i)) := by
+      simp only [funext_iff, Subtype.forall, Register.cut_apply_fst, flagConfig,
+        Register.cut_apply_snd]
+      constructor
+      · rintro ⟨h1, h2, h3⟩ i
+        refine ⟨fun hi ↦ ⟨h1 i hi, ?_, ?_⟩, fun hi ↦ ⟨?_, ?_⟩⟩
+        · simpa [hi] using (h2 i).symm
+        · simpa [hi] using (h3 i).symm
+        · simpa [hi] using (h2 i).symm
+        · simpa [hi] using (h3 i).symm
+      · intro h
+        refine ⟨fun i hi ↦ ((h i).1 hi).1, fun i ↦ ?_, fun i ↦ ?_⟩
+        · by_cases hi : i ∈ S
+          · simp [hi, ((h i).1 hi).2.1]
+          · simp [hi, ((h i).2 hi).1]
+        · by_cases hi : i ∈ S
+          · simp [hi, ((h i).1 hi).2.2]
+          · simp [hi, ((h i).2 hi).2]
+    by_cases hc : ∀ i, (i ∈ S → x i = x' i ∧ y i = none ∧ y' i = none) ∧
+        (i ∉ S → y i = some (x i) ∧ y' i = some (x' i))
+    · rw [ite_eq_left (hC.2 hc)]
+      refine (Finset.prod_eq_one fun i _ ↦ ?_).symm
+      by_cases hi : i ∈ S
+      · simp [hg, hi, (hc i).1 hi]
+      · simp [hg, hi, (hc i).2 hi]
+    · rw [ite_eq_right (fun h ↦ hc (hC.1 h))]
+      obtain ⟨i, hi⟩ := not_forall.1 hc
+      refine (Finset.prod_eq_zero (Finset.mem_univ i) ?_).symm
+      by_cases hiS : i ∈ S
+      · have h : ¬ (x i = x' i ∧ y i = none ∧ y' i = none) :=
+          fun h ↦ hi ⟨fun _ ↦ h, fun h' ↦ absurd hiS h'⟩
+        simp only [hg, hiS, h, ite_true, ite_false]
+      · have h : ¬ (y i = some (x i) ∧ y' i = some (x' i)) :=
+          fun h ↦ hi ⟨fun h' ↦ absurd h' hiS, fun _ ↦ h⟩
+        simp only [hg, hiS, h, ite_false]
+  rw [hind, erasureWeight, Complex.ofReal_prod, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  by_cases hi : i ∈ S <;> simp [hi]
+  by_cases hi : i ∈ S <;> simp [hg, hi]
 
 /-- The erasure of the sites of `S`, followed by the flags on `S`: the channel
 `ρ ↦ V_S (tr_S ρ) V_Sᴴ`. -/

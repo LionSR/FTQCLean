@@ -218,18 +218,35 @@ theorem isPhasedPauli_of_bloch (hH : ρᴴ = ρ) (htr : ρ.trace = 0) (hsq : ρ 
     rcases mul_eq_zero.1 h with h | h
     · exact ⟨0, by rw [show r = 1 by linarith]; simp⟩
     · exact ⟨1, by rw [show r = -1 by linarith]; simp⟩
-  simp only [mul_eq_zero, pow_eq_zero_iff two_ne_zero] at hxy hyz hxz
-  have h : (b = 0 ∧ c = 0) ∨ (a = 0 ∧ c = 0) ∨ (a = 0 ∧ b = 0) := by tauto
-  rcases h with ⟨hb, hc⟩ | ⟨ha, hc⟩ | ⟨ha, hb⟩
-  · obtain ⟨k, hk⟩ := sign a (by rw [hb, hc] at hn; linarith)
+  by_cases ha : a = 0
+  · by_cases hb : b = 0
+    · have hc : c ^ 2 = 1 := by rw [ha, hb] at hn; linarith
+      obtain ⟨k, hk⟩ := sign c hc
+      exact ⟨2 * k, 0, 1, by rw [he, ha, hb]; simp [hk]⟩
+    · have hc : c = 0 := by
+        have : c ^ 2 = 0 := by
+          have := mul_eq_zero.1 hyz
+          rcases this with h | h
+          · exact absurd (pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h) hb
+          · exact h
+        exact pow_eq_zero_iff (n := 2) (by norm_num) |>.1 this
+      have hb1 : b ^ 2 = 1 := by rw [ha, hc] at hn; linarith
+      obtain ⟨k, hk⟩ := sign b hb1
+      refine ⟨2 * k + 3, 1, 1, ?_⟩
+      rw [he, ha, hc, AddChar.map_add_eq_mul, ← hk, phaseChar_apply,
+        show ZMod.val (3 : ZMod 4) = 3 from rfl, Complex.I_pow_three]
+      simp
+  · have hb : b = 0 := by
+      rcases mul_eq_zero.1 hxy with h | h
+      · exact absurd (pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h) ha
+      · exact pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h
+    have hc : c = 0 := by
+      rcases mul_eq_zero.1 hxz with h | h
+      · exact absurd (pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h) ha
+      · exact pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h
+    have ha1 : a ^ 2 = 1 := by rw [hb, hc] at hn; linarith
+    obtain ⟨k, hk⟩ := sign a ha1
     exact ⟨2 * k, 1, 0, by rw [he, hb, hc]; simp [hk]⟩
-  · obtain ⟨k, hk⟩ := sign b (by rw [ha, hc] at hn; linarith)
-    refine ⟨2 * k + 3, 1, 1, ?_⟩
-    rw [he, ha, hc, AddChar.map_add_eq_mul, ← hk, phaseChar_apply,
-      show ZMod.val (3 : ZMod 4) = 3 from rfl, Complex.I_pow_three]
-    simp
-  · obtain ⟨k, hk⟩ := sign c (by rw [ha, hb] at hn; linarith)
-    exact ⟨2 * k, 0, 1, by rw [he, ha, hb]; simp [hk]⟩
 
 end Bloch
 

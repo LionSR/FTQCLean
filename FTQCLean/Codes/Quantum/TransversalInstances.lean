@@ -468,27 +468,48 @@ theorem logicalZErrProb_eq_leading_add (p : ℝ) :
         ∑ Φ with faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z ∧ 5 ≤ #Φ,
           faultWeight (fun _ => p) Φ := by
   unfold logicalZErrProb
-  -- the weight is odd and at least 3
-  have hfive : ∀ Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0},
-      ((faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z) ∧ ¬ #Φ = 3) ↔
-        faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z ∧ 5 ≤ #Φ := fun Φ => by
-    rw [and_assoc]
-    refine and_congr_right fun h1 => and_congr_right fun h2 => ⟨fun h3 => ?_, fun h5 => by omega⟩
-    have hge3 := three_le_hammingNorm_logicalZ h1 h2
-    obtain ⟨k, hk⟩ := odd_hammingNorm_logicalZ h1 h2
-    rw [hammingNorm_faultVec] at hge3 hk
+  let S := univ.filter fun Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} =>
+    faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z
+  let S₃ := univ.filter fun Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} =>
+    faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z ∧ #Φ = 3
+  let S₅ := univ.filter fun Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} =>
+    faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z ∧ 5 ≤ #Φ
+  have hdisj : Disjoint S₃ S₅ := by
+    rw [Finset.disjoint_left]
+    intro Φ h3 h5
+    have hc3 : #Φ = 3 := (mem_filter.1 h3).2.2.2
+    have hc5 : 5 ≤ #Φ := (mem_filter.1 h5).2.2.2
     omega
-  rw [← sum_filter_add_sum_filter_not _ fun Φ => #Φ = 3, filter_filter, filter_filter]
-  simp only [hfive, and_assoc]
+  have hunion : S = S₃ ∪ S₅ := by
+    ext Φ
+    simp only [S, S₃, S₅, mem_union, mem_filter, mem_univ, true_and]
+    constructor
+    · rintro ⟨h1, h2⟩
+      have hge3 : 3 ≤ #Φ := by
+        simpa [hammingNorm_faultVec] using three_le_hammingNorm_logicalZ h1 h2
+      have hodd : Odd #Φ := by
+        simpa [hammingNorm_faultVec] using odd_hammingNorm_logicalZ h1 h2
+      obtain ⟨k, hk⟩ := hodd
+      by_cases h3 : #Φ = 3
+      · exact Or.inl ⟨h1, h2, h3⟩
+      · exact Or.inr ⟨h1, h2, by omega⟩
+    · rintro (⟨h1, h2, _⟩ | ⟨h1, h2, _⟩) <;> exact ⟨h1, h2⟩
+  change ∑ Φ ∈ S, faultWeight (fun _ => p) Φ =
+    35 * p ^ 3 * (1 - p) ^ 12 + ∑ Φ ∈ S₅, faultWeight (fun _ => p) Φ
+  rw [hunion, Finset.sum_union hdisj]
   congr 1
-  have hcard : #{Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} |
-      faultVec Φ ∈ QRM15.C_X.dual ∧ faultVec Φ ∉ QRM15.C_Z ∧ #Φ = 3} = 35 := by
-    rw [← card_logicalZ_weight_three]
-    refine Finset.card_equiv faultVecEquiv fun Φ => ?_
-    simp only [mem_filter, mem_univ, true_and, faultVecEquiv, Equiv.coe_fn_mk,
-      hammingNorm_faultVec]
-  rw [sum_congr rfl fun Φ hΦ => by
-    rw [faultWeight_const, (mem_filter.1 hΦ).2.2.2], sum_const, hcard, nsmul_eq_mul]
+  have hterm : ∀ Φ ∈ S₃, faultWeight (fun _ => p) Φ = p ^ 3 * (1 - p) ^ 12 := by
+    intro Φ hΦ
+    have hc3 : #Φ = 3 := (mem_filter.1 hΦ).2.2.2
+    rw [faultWeight_const, hc3]
+  have hcard3 : #S₃ = 35 := by
+    have hbij : #S₃ = #{z : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 |
+        z ∈ QRM15.C_X.dual ∧ z ∉ QRM15.C_Z ∧ hammingNorm z = 3} := by
+      refine Finset.card_equiv faultVecEquiv fun Φ => ?_
+      simp only [S₃, mem_filter, mem_univ, true_and, faultVecEquiv, Equiv.coe_fn_mk,
+        hammingNorm_faultVec]
+    rw [hbij, card_logicalZ_weight_three]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_const, hcard3, nsmul_eq_mul]
   push_cast
   ring
 

@@ -128,10 +128,24 @@ theorem toric_peeling_isML_pauli (hL : 2 ≤ L) {ε Fx Fz : Finset (Edge L)}
     ErasureML.success ((supp ε).toAddSubgroup.prod (supp ε).toAddSubgroup)
       ((toricCode L hL).C_X.toAddSubgroup.prod (toricCode L hL).C_Z.toAddSubgroup)
       pauliSyndrome (fun σ => (Dx σ.1, Dz σ.2)) := by
-  refine peeling_isML_prod hFx hsx hFz hsz (C_X_le_ker hL) (fun x hx => ?_) hDx hDz D
-  rw [LinearMap.mem_ker, relBd_toricEnds]
-  obtain ⟨a, rfl⟩ := (mem_zStabilizers_iff hL x).1 hx
-  exact boundary_faceBoundary hL a
+  classical
+  have hSz : (toricCode L hL).C_Z ≤ LinearMap.ker (relBd toricEnds (fun _ => False)) := by
+    intro x hx
+    rw [LinearMap.mem_ker, relBd_toricEnds]
+    obtain ⟨a, rfl⟩ := (mem_zStabilizers_iff hL x).1 hx
+    exact boundary_faceBoundary hL a
+  refine ErasureML.success_le_success ?_ (fun σ hσ => ?_) D
+  · intro xz hxz
+    rw [AddSubgroup.mem_prod] at hxz
+    exact Prod.ext (C_X_le_ker hL hxz.1) (hSz hxz.2)
+  · unfold ErasureML.realised at hσ
+    obtain ⟨⟨x, z⟩, hxz, rfl⟩ := Finset.mem_image.1 hσ
+    have hxz : x ∈ supp ε ∧ z ∈ supp ε := by simpa [AddSubgroup.mem_prod] using hxz
+    obtain ⟨σx, hrx⟩ := hDx (relBd plaquetteEnds (fun _ => False) x)
+    obtain ⟨σz, hrz⟩ := hDz (relBd toricEnds (fun _ => False) z)
+    obtain ⟨-, hAx, hσx⟩ := (peeling_decoder hFx hsx hxz.1).2.1 σx _ hrx
+    obtain ⟨-, hAz, hσz⟩ := (peeling_decoder hFz hsz hxz.2).2.1 σz _ hrz
+    exact ⟨AddSubgroup.mem_prod.2 ⟨hAx, hAz⟩, Prod.ext hσx hσz⟩
 
 /-- **Union-find decoding corrects `t` erased edges and `s` `X` errors on the toric code when
 `t + 2s < L`** (Delfosse–Nickerson, Theorem 1 with `d = L`, `X` part). -/

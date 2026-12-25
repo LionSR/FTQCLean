@@ -154,7 +154,11 @@ theorem exists_first_touch (address : G → Gate X) (gs : List G) (s : S)
     · obtain ⟨v, hv, ht⟩ := h
       have hv' : v ∈ gs := (List.mem_cons.mp hv).resolve_left (fun he => hg (he ▸ ht))
       obtain ⟨pre, w, post, hcut, hw, hpre⟩ := ih ⟨v, hv', ht⟩
-      grind
+      exact ⟨g :: pre, w, post, congrArg (List.cons g) hcut, hw, by
+        intro u hu
+        rcases List.mem_cons.mp hu with rfl | hu
+        · exact hg
+        · exact hpre u hu⟩
 
 /-- Absorb an idle replacement at a cut into the first subsequent touching
 gate, or into the last preceding touch if there is no subsequent one.

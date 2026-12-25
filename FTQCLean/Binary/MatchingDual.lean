@@ -95,7 +95,10 @@ theorem crosses_odd {D S : Finset V} {ends : P → V × V} {ps : List P}
       rw [← cover.2,List.mem_toFinset]
     simp [xs,mem, and_iff_right_of_imp (fun hv => sub hv)]
   have card := List.toFinset_card_of_nodup (cover.1.filter (fun v => decide (v ∈ S)))
-  grind
+  change xs.toFinset.card = xs.length at card
+  change xs.length % 2 = 0 at h
+  rw [eq] at card
+  omega
 
 private theorem cut_le {D : Finset V} {ends : P → V × V} {ps : List P}
     (cover : Covers D ends ps) (c : Cut V) (sub : c.side ⊆ D) (odd : c.side.card % 2 = 1)

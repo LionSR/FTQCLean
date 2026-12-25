@@ -72,7 +72,9 @@ theorem corrects_iff [Nonempty Y] {C : Set Y} {E : Set (Y → Z)} :
       if hz : ∃ x, x ∈ C ∧ ∃ e ∈ E, e x = z then hz.choose else Classical.arbitrary Y
     refine ⟨dec, fun e he x hx => ?_⟩
     have hz : ∃ x', x' ∈ C ∧ ∃ e' ∈ E, e' x' = e x := ⟨x, hx, e, he, rfl⟩
-    grind
+    obtain ⟨hmem, e', he', heq⟩ := hz.choose_spec
+    simp only [dec, hz, ↓reduceDIte]
+    exact h e' he' e he _ hmem x hx heq
 
 theorem Corrects.mono {C C' : Set Y} {E E' : Set (Y → Z)} (h : Corrects C E) (hC : C' ⊆ C)
     (hE : E' ⊆ E) : Corrects C' E' :=
@@ -250,7 +252,11 @@ theorem correctsErrors_iff_corrects {C : ClassicalCode α ι} {t : ℕ} :
     refine ⟨dec, fun x hx y hxy => ?_⟩
     let S : Finset ι := {i | x i ≠ y i}
     let e : (ι → α) → (ι → α) := fun z i => if i ∈ S then y i else z i
-    have hey : e x = y := by grind
+    have hey : e x = y := by
+      ext i
+      by_cases hi : i ∈ S
+      · simp [e, hi]
+      · simp [e, S]
     have he : e ∈ errorsOfWeightLE α ι t := ⟨S, hxy, fun z i hi => by simp [e, hi]⟩
     rw [← hey]
     exact hdec e he x hx
@@ -273,7 +279,10 @@ theorem correctsErrors_iff {C : ClassicalCode α ι} {t : ℕ} :
     have hxz : hammingDist x z ≤ t := (hammingDist_piecewise_le T).trans (by omega)
     have hyz : hammingDist y z ≤ t := by
       refine (hammingDist_le_card_of_forall_notMem (S := S \ T) fun i hi => ?_).trans ?_
-      · grind
+      · by_cases hiT : i ∈ T
+        · simp [z, hiT]
+        · have : i ∉ S := fun h => hi (mem_sdiff.2 ⟨h, hiT⟩)
+          simpa [z, hiT, S, eq_comm] using this
       · rw [card_sdiff_of_subset hTS]
         omega
     exact hxy ((hdec x hx z hxz).symm.trans (hdec y hy z hyz))
@@ -322,7 +331,9 @@ theorem detectsErrors_iff {C : ClassicalCode α ι} {s : ℕ} :
     by_contra hlt
     exact hxy (h x hx y hy (by omega))
   · intro h x hx y hy hd
-    grind
+    by_contra hxy
+    have := h x hx y hy hxy
+    omega
 
 /-! ### Parameters -/
 

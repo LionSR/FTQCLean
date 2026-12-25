@@ -36,7 +36,11 @@ theorem branch_apply_expansion [Fintype A] [Fintype L]
     branch T v e j b = ∑ l, c e l * ((T e j *ᵥ w e l) b) := by
   simp only [branch, mulVec, dotProduct, h, Finset.mul_sum]
   rw [Finset.sum_comm]
-  grind
+  apply Finset.sum_congr rfl
+  intro l _
+  apply Finset.sum_congr rfl
+  intro a _
+  ring
 
 /-- Support after a continuation can be proved on every coherent summand;
 there is no requirement that the input be a mixture of those summands. -/
@@ -76,7 +80,9 @@ theorem output_factor [Fintype E] [Fintype J] [Fintype S] [DecidableEq F]
   intro j _
   by_cases hj : report e j = f
   · simp only [ite_eq_left hj, Finset.sum_mul, h e j _ _ hj, star_mul]
-    grind
+    apply Finset.sum_congr rfl
+    intro s _
+    ring
   · simp [hj]
 
 /-- If each coherent term factors with the same logical/reference vector,
@@ -88,7 +94,10 @@ theorem branch_factor [Fintype A] [Fintype L]
     (hT : ∀ l b s, (T e j *ᵥ w e l) (b, s) = u b * g l s) (b : B) (s : S) :
     branch T v e j (b, s) = u b * ∑ l, c e l * g l s := by
   rw [branch_apply_expansion T v c w e j h, Finset.mul_sum]
-  grind
+  apply Finset.sum_congr rfl
+  intro l _
+  rw [hT]
+  ring
 
 /-- Exact reduced output given an on-sector column certificate for each
 physical tail. No claim is made for omitted outcomes, and no completeness
@@ -118,7 +127,11 @@ theorem output_congr [Fintype E] [Fintype J] [Fintype S] [DecidableEq F]
     output report z f = output report z' f := by
   ext x y
   simp only [output]
-  grind
+  apply Finset.sum_congr rfl
+  intro e _
+  apply Finset.sum_congr rfl
+  intro j _
+  by_cases hj : report e j = f <;> simp [hj, h]
 
 /-- Every reduced entry outside the certified sector vanishes. This
 guard does not require the in-sector action to preserve logical coherence. -/

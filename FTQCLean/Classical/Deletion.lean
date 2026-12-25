@@ -103,14 +103,22 @@ theorem core {n i j : ℕ} {X X' : ℕ → ℕ} (hij : i ≤ j) (hjn : j ≤ n)
   have hD : ((i + 1) * X i + s : ℤ) - (j + 1) * X' j = 0 := by
     refine Int.eq_zero_of_abs_lt_dvd (m := ((n + 2 : ℕ) : ℤ)) ?_ ?_
     · convert hS using 1
-      grind
+      rw [hT, hT', hL, hR]
+      push_cast
+      ring
     · have ha : (X i : ℤ) ≤ 1 := by exact_mod_cast hX i
       have hb : (X' j : ℤ) ≤ 1 := by exact_mod_cast hX' j
       have ha0 : (0 : ℤ) ≤ X i := by positivity
       have hb0 : (0 : ℤ) ≤ X' j := by positivity
       have e1 : ((i : ℤ) + 1) * X i ≤ i + 1 := by nlinarith
       have e2 : ((j : ℤ) + 1) * X' j ≤ j + 1 := by nlinarith
-      grind
+      have e3 : (0 : ℤ) ≤ ((i : ℤ) + 1) * X i := by positivity
+      have e4 : (0 : ℤ) ≤ ((j : ℤ) + 1) * X' j := by positivity
+      have hs : (s : ℤ) ≤ j - i := by omega
+      have hs0 : (0 : ℤ) ≤ s := by positivity
+      have hjn' : (j : ℤ) ≤ n := by exact_mod_cast hjn
+      rw [abs_lt]
+      constructor <;> push_cast <;> linarith
   -- the common value on `[i, j]`
   obtain ⟨c, hc1, hXc, hX'c⟩ : ∃ c, c ≤ 1 ∧ (∀ m, i ≤ m → m ≤ j → X m = c) ∧
       ∀ m, i ≤ m → m ≤ j → X' m = c := by
@@ -118,8 +126,13 @@ theorem core {n i j : ℕ} {X X' : ℕ → ℕ} (hij : i ≤ j) (hjn : j ≤ n)
         ∃ c, c ≤ 1 ∧ (∀ m, i ≤ m → m ≤ j → X m = c) ∧ ∀ m, i ≤ m → m ≤ j → X' m = c := by
       intro c ha hb hw
       refine ⟨c, ha ▸ hX i, fun m h1 h2 => ?_, fun m h1 h2 => ?_⟩
-      · grind
-      · grind
+      · rcases Nat.eq_or_lt_of_le h1 with rfl | h
+        · exact ha
+        · exact hw m (mem_Ico.2 ⟨h, by omega⟩)
+      · rcases Nat.eq_or_lt_of_le h2 with rfl | h
+        · exact hb
+        · rw [← hmid m h1 h]
+          exact hw (m + 1) (mem_Ico.2 ⟨by omega, by omega⟩)
     rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (hX i) with ha | ha <;>
       rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (hX' j) with hb | hb <;>
       rw [ha, hb] at hD <;> push_cast at hD
@@ -141,7 +154,12 @@ theorem core {n i j : ℕ} {X X' : ℕ → ℕ} (hij : i ≤ j) (hjn : j ≤ n)
         have := (sum_eq_zero_iff.1 hcomp) m hm
         have := hX m
         omega
-  grind
+  intro m hm
+  by_cases h1 : m < i
+  · exact hlo m h1
+  by_cases h2 : j < m
+  · exact hhi m h2 hm
+  rw [hXc m (by omega) (by omega), hX'c m (by omega) (by omega)]
 
 /-! ### Words -/
 
@@ -160,7 +178,9 @@ theorem toSeq_val {N : ℕ} (x : Fin N → ZMod 2) (k : Fin N) : toSeq x k.val =
 
 theorem toSeq_le {N : ℕ} (x : Fin N → ZMod 2) (m : ℕ) : toSeq x m ≤ 1 := by
   unfold toSeq
-  grind
+  split_ifs
+  · exact Nat.lt_succ_iff.1 (ZMod.val_lt _)
+  · exact zero_le_one
 
 theorem checksum_eq {N : ℕ} (x : Fin N → ZMod 2) : checksum x = T N (toSeq x) := by
   rw [checksum, T, ← Fin.sum_univ_eq_sum_range]
@@ -170,7 +190,9 @@ theorem val_succAbove {n : ℕ} (i : Fin (n + 1)) (k : Fin n) :
     (i.succAbove k).val = if k.val < i.val then k.val else k.val + 1 := by
   by_cases h : k.castSucc < i
   · rw [Fin.succAbove_of_castSucc_lt _ _ h]
-    grind
+    simp only [Fin.val_castSucc]
+    rw [Fin.lt_def, Fin.val_castSucc] at h
+    simp [h]
   · rw [Fin.succAbove_of_le_castSucc _ _ (not_lt.1 h)]
     rw [Fin.lt_def, Fin.val_castSucc] at h
     simp [h]
@@ -193,11 +215,19 @@ theorem eq_of_removeNth_eq_of_le {n : ℕ} {x x' : Fin (n + 1) → ZMod 2}
   have hij' : i.val ≤ j.val := hij
   have key := core (n := n) (X := toSeq x) (X' := toSeq x') hij' (by omega) (toSeq_le x)
     (toSeq_le x')
-    (fun m hm => by grind)
+    (fun m hm => by
+      have := hshift m (by omega)
+      simp only [hm, show m < j.val by omega, ite_true] at this
+      exact this)
     (fun m h1 h2 => by
       have := hshift (m - 1) (by omega)
-      grind)
-    (fun m h1 h2 => by grind)
+      simp only [show ¬ m - 1 < i.val by omega, show ¬ m - 1 < j.val by omega, ite_false,
+        show m - 1 + 1 = m by omega] at this
+      exact this)
+    (fun m h1 h2 => by
+      have := hshift m (by omega)
+      simp only [show ¬ m < i.val by omega, h2, ite_true, ite_false] at this
+      exact this)
     (by rwa [← checksum_eq, ← checksum_eq])
   funext k
   apply ZMod.val_injective

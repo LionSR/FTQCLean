@@ -73,7 +73,9 @@ theorem exists_isSyndromeDecoder_iff (H : Matrix κ ι K) (E : Set (ι → K)) :
   · intro h
     refine ⟨fun s => if hs : ∃ e ∈ E, H *ᵥ e = s then hs.choose else 0, fun e he => ?_⟩
     have hs : ∃ e' ∈ E, H *ᵥ e' = H *ᵥ e := ⟨e, he, rfl⟩
-    grind
+    change (if hs : ∃ e' ∈ E, H *ᵥ e' = H *ᵥ e then hs.choose else 0) = e
+    rw [dite_eq_left hs]
+    exact h _ hs.choose_spec.1 e he hs.choose_spec.2
 
 /-! ### Coset leaders and minimum-weight decoding -/
 

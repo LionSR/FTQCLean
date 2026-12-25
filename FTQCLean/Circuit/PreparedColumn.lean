@@ -93,7 +93,9 @@ theorem placeAt_blank_column {S : Type} [Fintype S] [DecidableEq S] [DecidableEq
       (1 : Matrix (S → D) (S → D) ℂ) y x := by
   rw [← ManyBody.placeAt_one (X := fun _ : S => D) s]
   simp only [ManyBody.placeAt_apply, blankProjector, Matrix.diagonal_apply, Matrix.one_apply]
-  grind
+  by_cases h : y s = x s
+  · simp [h, hx]
+  · simp [h]
 
 /-- Entrywise control at the real allocated columns suffices to fix
 the rectangular embedding; no claim on other columns is needed. -/

@@ -162,7 +162,10 @@ theorem realisable_of_components [Fintype V] (X : Finset E) (σ : V → F2)
     refine hu ((Finset.sum_eq_single_of_mem u ?_ fun w hw hwu => ?_).symm.trans (hcomp u ?_))
     · simp
     · exact (hno w hwu (mem_filter.1 hw).2).2
-    grind
+    · intro w hw
+      by_cases hwu : w = u
+      · exact fun h => hu (hO u (hwu ▸ h))
+      · exact (hno w hwu hw).1
   -- remove the ends of a path from `u` to `w`
   obtain ⟨z, hz, hbd⟩ := bd_of_reachable hreach
   have hrel : ∀ v, relBd ends O z v = if O v then 0 else EndpointPairing.mark u w v := fun v => by
