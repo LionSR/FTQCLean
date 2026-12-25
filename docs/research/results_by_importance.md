@@ -136,6 +136,12 @@ and none of this has been refereed.
    notes is not necessarily efficient; Fawzi–Grospellier–Leverrier (arXiv:1808.03821) have an
    efficient decoder that needs expansion; Kovalev–Pryadko (arXiv:1208.2317) treat code capacity
    with maximum-likelihood decoding.
+   `ConstantOverhead.GallagerHGP.gallager_css_cluster_constant_overhead`: the same decoder in the
+   library's constant-overhead composition (circuit noise with hook errors, overhead at most `10κ`
+   physical qubits per logical qubit), so constant overhead with an efficient decoder for these
+   codes; as in the library's version of Gottesman's theorem, the exactness of each stage of the
+   computation without faults in bad sets is a hypothesis, and the threshold depends on the depth
+   exponent.
    Not proved: only unsolvable clusters grow, unlike the printed Algorithm 1; the threshold is
    astronomically small; polynomial running time of the decoder is not formalized; that the
    noiseless circuit measures the stabilizers is not formalized.
