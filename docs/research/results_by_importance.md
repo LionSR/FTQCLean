@@ -124,6 +124,9 @@ and none of this has been refereed.
    is a multiple of the magic state; every attack made only of growth faults and masked parities
    (tree cuts of any shape) is harmless; `VerifiedCat.tree_cut_harmless`: the same at circuit
    level, for every check of `M` grown along a tree, every cut and every number of rounds.
+   `VerifiedCat.cut_data_harmless`: a cut on a set `P` together with arbitrary operators on a set
+   `W` of data qubits is harmless when `|W ∪ P| < d` or `|W ∪ Pᶜ| < d`, so a cut is worth only its
+   smaller side.
    Numerically (not in Lean; an effective model on the real growth tree of the path comb, with
    cuts, cat sign flips and data errors, `R = 1, 2, 3`) a cut plus data faults costs at least `d`
    faults for `k ≤ 2`, and
@@ -582,7 +585,9 @@ and none of this has been refereed.
     `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`;
     numerics with a side system of dimension 3 put the best one-qubit step coefficient at
     `3λ²/(1+2λ)` for the χ² of the library, the Kubo–Mori metric and the largest monotone metric
-    alike, so no such divergence improves `0.3925`: `docs/research/outlook_nogo.md`);
+    alike, so no such divergence improves `0.3925`, and a paper argument shows that treating the
+    noise on both inputs of a gate jointly does not help within the linear recursion either:
+    `docs/research/outlook_nogo.md`);
     `StabCode.exists_level_card_ge` and `StabCode.sq_le_of_level_growth` (standard level-set
     bounds, used for the weight-4 conjecture); `TCount.Circuit.tCount_ge_of_pureCubic` (the
     isotropy floor `2n + 1` of Mazumder, arXiv:2610.01024v3, Corollaries 16 and 18, formalized: a
