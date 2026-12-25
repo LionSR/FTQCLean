@@ -1,0 +1,57 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\providecommand{\gapnote}[2]{}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\Lat}{\mathcal L}
+\title{Local corrections to the paper on binomial codes}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{open}
+
+\section{Scope}
+
+We compared M.~H.~Michael et al., \emph{New class of quantum error-correcting codes for a bosonic
+mode}, arXiv:1602.00008v3, Phys.\ Rev.\ X 6, 031006 (2016), with the library; see
+\texttt{docs/coverage/binomial\_codes.md}. The library proves the exact statements of Sections I and
+II on losses, gains and dephasing. It has no Lean theorem on the approximate correction of Section
+III, so the corrections below were checked by hand only. None of them changes a conclusion of the
+paper.
+
+\section{The conditions of Section III}
+
+Write \(x=\kappa\,\delta t\).
+\begin{enumerate}
+\item Equation (22a) states \(\langle W_\sigma|B_\ell^\dagger B_\ell|W_{\sigma'}\rangle
+  =\beta_\ell\delta_{\sigma\sigma'}\) exactly. This holds for \(\ell\ge1\), since
+  \(B_\ell^\dagger B_\ell\) has degree at most \(L\) in \(\hat n\). For \(\ell=0\) the degree is
+  \(2L\). For the code (2) with \(L=1\) the two values are \(1-2x+2x^2\) and \(1-2x+x^2\). In
+  general they agree up to \(O(x^{L+1})\), which is enough for (25).
+\item Equation (19) gives the remainder \(O(x^{L+1/2})\) for \(0<\ell\le L\). The first term left out
+  of \(C_\ell\) has the order \(x^{L+1-\ell/2}\), larger for \(\ell\ge2\). Its product with
+  \(B_\ell=O(x^{\ell/2})\) is \(O(x^{L+1})\), as needed.
+\item In (20) the factor \(a^\ell\) stands on the left. Moving it there from (15) gives a factor
+  \(e^{\ell x/2}\), which belongs to the function that is expanded.
+\end{enumerate}
+
+\section{Other points}
+
+\begin{enumerate}
+\setcounter{enumi}{3}
+\item Below (12): the range should be \(-L\le j-k\le G\). As printed, \(0\le j-k\) and
+  \(0\le k-j\) force \(j=k\).
+\item Section V.D: the GKP code corrects shifts strictly below \(\sqrt\pi/2\). The shifts by
+  \(\pm\sqrt\pi/2\) differ by a logical operator.
+\item Equation (C1): the recursion needs \(\binom nm_1=\delta_{m0}\), not \(1\), to give the binomial
+  coefficients for \(d=2\).
+\item Appendix H: in the state after a jump the coefficient of \(|E^1_\downarrow\rangle\) is
+  \(1+|u|^2\gamma_1x\), and the matrix element between \(E_0\) and \(E_1\) is
+  \(+2x^{3/2}\sqrt{5-\sqrt{17}}\).
+\item Equation (26): the factor behind \(\kappa(\kappa\,\delta t)^L\) grows faster than
+  \(L^{L+1}\), by an exponential in \(L\).
+\end{enumerate}
+
+\end{document}
