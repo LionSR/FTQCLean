@@ -9,8 +9,8 @@ import Mathlib.Analysis.InnerProductSpace.Positive
 /-!
 # Tensor stability of the qudit set `B_n`
 
-The qudit version of `FTQCLean.Quantum.BoundMagic.Tensor` (arXiv:2611.41046, Lemma 2; qubit case arXiv:2611.34872, Theorem 1 (i) and
-(iii), for qudits; arXiv:2611.41046, Lemma 2, for qudits): if `ρ ∈ B_n` and `σ ∈ B_m` then
+The qudit version of `FTQCLean.Quantum.BoundMagic.Tensor` (arXiv:2611.34872, Theorem 1 (i)
+and (iii), for qubits; arXiv:2611.41046, Lemma 2, for qudits): if `ρ ∈ B_n` and `σ ∈ B_m` then
 `ρ ⊗ σ ∈ B_{n+m}`; in particular appending qudits in the state `|0⟩` keeps a state in `B`.
 
 The tensor product of Weyl channels is the Weyl channel with the product error rates, since
@@ -286,7 +286,8 @@ noncomputable def tensorLeft (A : Op d ι) : Op d κ →ₗ[ℝ] Op d (ι ⊕ κ
   map_smul' c B := by
     rw [← Complex.coe_smul, tensorOp_smul_right]; rfl
 
-/-- **Theorem 1 (i)** of arXiv:2611.41046, Lemma 2; qubit case arXiv:2611.34872, tensor stability: `ρ ∈ B_n`, `σ ∈ B_m` imply
+/-- **Tensor stability** (arXiv:2611.41046, Lemma 2; arXiv:2611.34872, Theorem 1 (i), for
+qubits): `ρ ∈ B_n`, `σ ∈ B_m` imply
 `ρ ⊗ σ ∈ B_{n+m}`. -/
 theorem tensorOp_mem_boundSet {ρ : Op d ι} {σ : Op d κ} (hρ : ρ ∈ boundSet d ι)
     (hσ : σ ∈ boundSet d κ) : tensorOp ρ σ ∈ boundSet d (ι ⊕ κ) := by
@@ -308,7 +309,8 @@ theorem tensorOp_mem_boundSet {ρ : Op d ι} {σ : Op d κ} (hρ : ρ ∈ boundS
   rw [boundSet, LinearMap.image_convexHull] at this
   exact convexHull_min himg convex_boundSet this
 
-/-- **Theorem 1 (iii)** of arXiv:2611.41046, Lemma 2; qubit case arXiv:2611.34872, appending qudits: `ρ ∈ B_n` implies
+/-- **Appending qudits** (arXiv:2611.41046, Lemma 2; arXiv:2611.34872, Theorem 1 (iii), for
+qubits): `ρ ∈ B_n` implies
 `ρ ⊗ |0…0⟩⟨0…0| ∈ B_{n+m}`, for any number `m` of appended qudits. -/
 theorem tensorOp_zeroState_mem_boundSet {ρ : Op d ι} (hρ : ρ ∈ boundSet d ι) :
     tensorOp ρ (zeroState d κ) ∈ boundSet d (ι ⊕ κ) :=
