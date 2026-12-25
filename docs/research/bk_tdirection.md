@@ -88,6 +88,17 @@ off the `T` axis, codes with more logical qubits, `n ≥ 8`.
   crosses `1` only from `r ≈ 0.717` (even `n`). The outputs approach the edge plane without
   crossing it.
 
+## Two steps
+
+Step 1: every graph code with `n₁ ≤ 5` at `r = 0.654`, every syndrome (`step1.py`): `351` distinct
+outputs up to signs and order of the components, of which `9` lie outside the octahedron
+(`|x| + |y| + |z| > 1`; the others are stabilizer states and useless). Step 2 (`two.c`): every
+graph code with `n₂ ≤ 5` on copies of one such output, with the axes of each qubit permuted
+independently (the `6` local Cliffords modulo Paulis for an input off the `T` axis): `74` million
+codes for `n₂ = 5`. No output has `T` projection above `0.654` or crosses an edge plane (best
+margins `−8.7 · 10⁻¹¹` on the `T` route, which is the trivial code, and `−0.0024` on the `H` route).
+Not covered: step 2 on copies of different step-1 outputs, more than two steps.
+
 ## Repetition codes: a uniform no-go (paper proof, not formalized)
 
 The star graph codes are the repetition codes: stabilizers `X_i X_j` (after the `I`/`H` pattern,
