@@ -12,7 +12,24 @@ int v,N,S,tmax;
 long cnt[3]; long single; long strictLL, oldold; long exs=-1; int exst,exsx,exsl,exsr,exsdl,exsdr; long exold=-1; int exoldt,exoldx,exoldg; int span[4096]; long ex[3][4]; long exset[3]={-1,-1,-1};
 static unsigned char RS[MAXS]; static int userand=0;
 long lateStrict; long L1viol2=0; long exL2=-1; int exL2t,exL2x,exL2tau; long L1viol, Xlate, Xany; double Xratio, XratioRun, L1ratio, L1ratioRun; int hcmode; long exL1=-1; int exL1t,exL1x,exL1tau; int maxStrictT=-1;
-static int run(unsigned int set, int report){
+long chain3=0, chain2=0; long exc3=-1;
+static int FLh[4096],FRh[4096],Xth[4096][2];
+static unsigned int curset;
+static void chains(int T){
+  for(int u=1;u<T;u++) for(int side=0;side<2;side++){ int ts=Xth[u][side]; if(ts>u) continue;
+    for(int tau=ts; tau<=u; tau++){
+      if((long)(u-tau)*(v-1) < span[tau]) continue;   /* late X wrt tau */
+      chain2++;
+      /* partner on other side: frontier at u' with |F(u) - F'(u')| = (u-u')v */
+      int F = side? FRh[u]:FLh[u];
+      for(int up=u-1; up>=tau; up--){ int Fp = side? FLh[up]:FRh[up];
+        if((side? F-Fp : Fp-F) == (u-up)*v){
+          if(Xth[up][1-side] <= tau && (long)(up-tau)*(v-1) >= span[tau]){ chain3++; if(exc3<0) exc3=curset; }
+          break; } }
+      break; }
+  }
+}
+static int run(unsigned int set, int report){ curset=set;
   int E[MAXS]={0}, A[MAXS], mp[MAXS],mm[MAXS]; unsigned __int128 id[MAXS],mpi[MAXS],mmi[MAXS];
   int nid=0;
   for(int r=0;r<N;r++) E[r]=userand?RS[r]:((set>>r)&1);
@@ -20,8 +37,8 @@ static int run(unsigned int set, int report){
   for(int x=0;x<S;x++){ int a=(x<N?E[x]:0)^(x>0?E[x-1]:0); A[x]=a; id[x]=a?(((unsigned __int128)1)<<((nid++)%128)):0; mp[x]=mm[x]=0; mpi[x]=mmi[x]=0;}
   int found=0; XratioRun=0; L1ratioRun=0;
   for(int t=0;t<tmax;t++){
-    int any=0; int lo=-1,hi=-1; for(int x=0;x<S;x++) if(A[x]){any=1; if(lo<0)lo=x; hi=x;} if(!any) return found;
-    span[t]=hi-lo;
+    int any=0; int lo=-1,hi=-1; for(int x=0;x<S;x++) if(A[x]){any=1; if(lo<0)lo=x; hi=x;} if(!any){ chains(t); return found; }
+    span[t]=hi-lo; FLh[t]=lo; FRh[t]=hi; Xth[t][0]=Xth[t][1]=1<<30;
     /* Lemma 1' test and X events, before computing moves we need messages: done after substeps below */
     unsigned __int128 alive=0; for(int x=0;x<S;x++) alive|=id[x];
     for(int k=0;k<v;k++){
@@ -53,6 +70,9 @@ static int run(unsigned int set, int report){
         int out = 0;
         if(x==hi2 && mm[x] && (mp[x]==0 || mm[x]<mp[x])) out=1;
         if(x==lo2 && mp[x] && (mm[x]==0 || mp[x]<mm[x])) out=1;
+        if(out && lo2!=hi2){ int mn = mm[x]; if(mp[x] && mp[x]<mn) mn=mp[x];
+          /* both old wrt tau iff mn > (t-tau+1)v  <=> tau > t+1-mn/v ; smallest tau: */
+          int tstar = t+1 - (mn-1)/v; if(tstar<0) tstar=0; Xth[t][x==hi2?1:0] = tstar; }
         if(out && lo2!=hi2){
           for(int tau=0; tau<=t; tau++){
             int th=(t-tau+1)*v;
@@ -95,7 +115,7 @@ static int run(unsigned int set, int report){
     for(int x=0;x<S;x++) if(A[x]&&!dead[x]){ int y=x+d[x]; if(nA[y]) nid2[y]|=id[x]; }
     for(int x=0;x<S;x++){ if(nA[x]&&!nid2[x]){fprintf(stderr,"id fail set %u t %d x %d\n",set,t,x);exit(1);} A[x]=nA[x]; id[x]=nid2[x]; }
   }
-  return found|8;
+  chains(tmax); return found|8;
 }
 int main(int c,char**argv){
   v=atoi(argv[1]); N=atoi(argv[2]); tmax=c>3?atoi(argv[3]):4*N+40;
@@ -122,7 +142,7 @@ int main(int c,char**argv){
   else if(c>5){ userand=1; int trials=atoi(argv[4]); srand(atoi(argv[5])); double dens=c>6?atof(argv[6]):0.5;
     for(int k=0;k<trials;k++){ for(int r=0;r<N;r++) RS[r]=(rand()/(double)RAND_MAX)<dens; int f=run(k,0); if(f&8) noterm++; } }
   else for(unsigned int s=0;s<(1u<<N);s++){ int f=run(s,0); if(f&8) noterm++; }
-  printf("maxXratio=%.3f maxL1ratio=%.3f ",Xratio,L1ratio); printf("maxStrictT=%d L1viol=%ld Xany=%ld Xlate=%ld ",maxStrictT,L1viol,Xany,Xlate); printf("L1viol(v-2)=%ld ",L1viol2); if(exL2>=0) printf("[L1(v-2) ex set=%ld t=%d x=%d tau=%d] ",exL2,exL2t,exL2x,exL2tau); if(exL1>=0) printf("[L1 ex set=%ld t=%d x=%d tau=%d] ",exL1,exL1t,exL1x,exL1tau);
+  printf("lateX=%ld chain3=%ld ex3=%ld ",chain2,chain3,exc3); printf("maxXratio=%.3f maxL1ratio=%.3f ",Xratio,L1ratio); printf("maxStrictT=%d L1viol=%ld Xany=%ld Xlate=%ld ",maxStrictT,L1viol,Xany,Xlate); printf("L1viol(v-2)=%ld ",L1viol2); if(exL2>=0) printf("[L1(v-2) ex set=%ld t=%d x=%d tau=%d] ",exL2,exL2t,exL2x,exL2tau); if(exL1>=0) printf("[L1 ex set=%ld t=%d x=%d tau=%d] ",exL1,exL1t,exL1x,exL1tau);
   printf("single=%ld strictLL(0/alive both)=%ld oldold=%ld ",single,strictLL,oldold); if(exs>=0) printf("[strict ex set=%ld t=%d x=%d m+=%d m-=%d dL=%d dR=%d] ",exs,exst,exsx,exsl,exsr,exsdl,exsdr); if(exold>=0){printf("[oldold ex set=%ld t=%d x=%d g=%d] ",exold,exoldt,exoldx,exoldg);} printf("v=%d N=%d LL=%ld L0=%ld 00=%ld nonterminating=%ld\n",v,N,cnt[0],cnt[1],cnt[2],noterm);
   for(int k=0;k<3;k++) if(exset[k]>=0){ printf(" class %d example set=",k); for(int r=0;r<N;r++) putchar(((exset[k]>>r)&1)?'1':'0'); printf(" t=%ld x=%ld mp=%ld mm=%ld\n",ex[k][0],ex[k][1],ex[k][2],ex[k][3]); }
 }
