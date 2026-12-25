@@ -238,8 +238,16 @@ of a parity that crosses the cut are `1 + |X|` faults after which the data are l
 `E₀ v + E₁ v`, `E₀` and `E₁` applying `U X U†` on the two sides of the cut. `VerifiedCat.comb_cut`:
 for the comb, `k ≥ 1`, exactly one parity a round crosses the cut at the first connector, so `R + 1`
 faults leave `E₀ (v + M v)`, with `E₀` on the data off the row `0` (`VerifiedCat.mem_cutSet`).
-Not proved: that the projection of `E₀ ψ` onto the code is not a multiple of `ψ`. For any planar layout of one cat with bounded degree, a region of `~d` qubits
-has a boundary of `O(√d)` parities, which suggests `R = Ω(√d)` for a single cat; not proved.
+This error is not harmful by itself (`FTQCLean/FT/VerifiedCat/OctagonCutDetect.lean`,
+`VerifiedCat.comb_cut_detected`): the square `(1, 0)` has one qubit on the row `0` and three off
+it, and `U X U†` anticommutes with `Z` because `U` is diagonal, so both `E₀` and `E₁` anticommute
+with the `Z` check of that square. On a state in the `+1` eigenspace of that check every slice of
+the final state is in the `−1` eigenspace: the projection onto the code is `0`, for every `k ≥ 1`,
+and the next `Z` check of the square detects it with certainty. So `comb_cut` bounds the check of
+`M` alone; the fault distance of a whole round with constant `R` stays open (faults that also hide
+the flipped `Z` check are not counted). For any planar layout of one cat with bounded degree, a
+region of `~d` qubits has a boundary of `O(√d)` parities, which suggests `R = Ω(√d)` for a single
+cat; not proved.
 
 ## The probability of acceptance
 
