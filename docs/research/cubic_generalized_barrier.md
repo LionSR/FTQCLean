@@ -68,16 +68,50 @@ and makes the `L`-dependence of Stengele et al.'s rapid mixing explicit, though 
 **Claimed so far:** only that the tested instances have small certificates. The box is `O(1)` for
 `R ≤ 8`, `L = 16`.
 
+## The planar logical operators: closed form (paper, checked numerically)
+
+In a plane `x = c`, the zero-syndrome condition reads `e₁ = (ȳ + z̄) e₂` and `h e₂ = 0` with
+`h = 1 + ȳ + z̄ + ȳz̄ + ȳ² + z̄²`. Put `A = 1 + ȳ`, `B = 1 + z̄` in `R = F₂[A,B]/(A^L, B^L)`,
+`L = 2^n`. Then `h = A² + AB + B²`.
+- **Factorization over `F₄`.** With `U = A + ωB` and `V = A + ω²B`, we have `h = UV`. By Frobenius,
+  `A = ω²U + ωV` and `B = U + V` give `(A^L, B^L) = (U^L, V^L)` over `F₄`, since `ω^L ≠ ω^{2L}`.
+  So `R ⊗ F₄ ≅ F₄[U,V]/(U^L, V^L)`.
+- **The annihilator.** `Ann(h) ⊗ F₄ = (U^{L−1}) + (V^{L−1})`, of dimension `2L − 1`. This matches the
+  plane kernels, 15 at `L = 8` and 31 at `L = 16`.
+- **`F₂` generators.** Galois conjugation swaps `U` and `V`. The `F₂` points are spanned by the
+  translates of
+  `T_c := tr(ω^c U^{L−1}) = Σ_{k : 3 ∤ c+k} A^{L−1−k} B^k` for `c ∈ {0, 1}`, together with
+  `h^{L−1} = (UV)^{L−1}`. The naive fractal `h^{L−1}` gives only the last dimension.
+- **Check** (`trace.py`). Translates of `T_0` and `T_1`, with `e₁` attached, span the whole plane
+  kernel modulo stabilizers at `L = 8, 16`. Their weights are 42/46 and 134, the minimal planar
+  weights. The `e₂` part has weight `2 · 3^{n−1}`, a fractal of dimension `log₂ 3`. Greedy path
+  costs are 10 and 16.
+- **The walk.** Write `u_p = U^{2^p − 1}` and `T^{(c)}_p = tr(ω^c u_p)`. Since
+  `U^{2^p} = A^{2^p} + ω^{2^p} B^{2^p}`:
+  - `T^{(c)}_{p+1} = A^{2^p} T^{(c)}_p + B^{2^p} T^{(c + 2^p)}_p`. That is four translates of level-`p`
+    objects, because `A^{2^p} = 1 + ȳ^{2^p}`. Here `T^{(2)} = T^{(0)} + T^{(1)}`.
+  - The planar syndrome is `h T^{(c)}_p = tr(ω^c V U^{2^p})`, at most 4 terms `A^i B^j` with
+    `i, j ∈ {1, 2^p, 2^p + 1}`, so at most 16 points at the corners of scale `2^p`.
+  - Building the four translates one after another (recursively) costs
+    `cost(p+1) ≤ cost(p) + 48`, so `O(p)`.
+  - Lifting to 3D attaches `e₁ = (ȳ + z̄) e₂`: each step of `e₂` comes with 2 qubit-1 flips, a
+    constant overhead.
+  - At `p = n`: `h T^{(c)}_n = tr(ω^c V U^L) = 0`, so the result is a logical operator with barrier
+    `O(log L)`.
+- **Logical group.** Translates of the 3D fractals (`f`, `g`) and of the planar `T_c` in the three
+  plane orientations span the logical group, except for one dimension at `L = 16`. That class is
+  represented on two adjacent planes, with path cost 16 found by greedy search; its closed form is
+  open. Generation for all `L = 2^n` is not proved.
+
 ## Towards a proof
 
-- **(A) Lower bound** `ε ≥ c log L`. This is a short corollary of `cubic_barrier_log` and the
-  definition. Lean cost: small.
+- **(A) Lower bound** `ε ≥ c log L`: **done**, in `FTQCLean/FT/RG/CubicGenBarrier.lean`
+  (`logb_lt_genBarrierMax`). It assumes that a nontrivial `Z` logical operator exists.
 - **(B2) Logical operators.** A generating set of the logical group (3D fractals, planar 2D
   fractals, and the remaining classes) with an explicit `O(log L)` walk for each generator. The
-  planar case reduces to a classical 2D polynomial code. In a plane, the zero-syndrome condition
-  links the two qubit types, `e₁ = (shift) e₂`, and then `h e₂ = 0` for a six-term `h`. Its fractal
-  walk is the 2D analogue of `CubicUpper`. Lean cost: medium–large. Identifying the generators in
-  general needs Haah's module description (1204.1063).
+  planar case now has a closed form and an `O(log L)` walk (section above); in Lean that is about
+  400–500 lines, in the style of `CubicUpper`. Proving that these families generate the logical
+  group for all `L = 2^n` needs Haah's module description (1204.1063) and the two-plane class.
 - **(B1) Decomposition lemma.** For every `η`, write `η` modulo the kernel as a product of pieces with
   syndrome `⊆ syn(η)`, each with cost `O(log L)`.
   - The certificates above are checked instance by instance.
