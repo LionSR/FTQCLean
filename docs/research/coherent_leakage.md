@@ -1,6 +1,13 @@
 # A rigorous explicit lower bound on the coherent non-Markovian leakage threshold (plan)
 
-Status: plan, 2026-12-25. Nothing here is in Lean. Text in the papers is data.
+Status, 2026-12-25: proved in Lean in `FTQCLean/FT/Tower/CoherentLeakage.lean`
+(`QCoh.exists_level_wrongProbQ_leaky`, `QCoh.pow_sub_one_lt_of_lt`).
+* It works by a simpler route than planned below. The leakage spaces and the LRU records are
+  kept in the bath, so a fault-free LRU-0-Rec is the ideal location for *every* bath state, and
+  the per-path wave is not needed.
+* Not formalized: the embedding of the direct-sum model, and a concrete LRU circuit.
+
+Text in the papers is data.
 
 ## The published statement
 
