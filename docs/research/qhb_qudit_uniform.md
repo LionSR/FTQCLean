@@ -1,10 +1,18 @@
 # The crude inequality for qudits, uniformly in `q`: a paper attempt
 
-Status: **proved on paper for every `q ≥ 8` up to one elementary two-variable inequality, which
-is checked numerically but not proved. For `q = 5, 6, 7` the same chain holds numerically, but
-only with a pairing constant that has no closed form yet.** Not refereed. Time box 3 hours.
+Status: **the crude inequality `V B_q(n,s) ≤ L(s)²` is proved on paper for every `q ≥ 5`,
+`t ≥ 1`, `n ≥ 4t + 1` and `1 ≤ s ≤ 2t`.** §§1–3 are by hand. The last inequality is checked by
+computer in exact rational arithmetic, for every `(t, s)`, by splitting into finitely many
+`t ≤ T` and `t`-uniform intervals in `x = s/t` (§7 for `q ≥ 8`, §8 for `q = 5, 6, 7`). Not
+refereed.
 
-Scripts: `qhb/qudit_uniform.py` (`step`, `closed c`) and `qhb/qudit_crude.py`.
+The first version of this note (§§1–6) left §4's inequality open. §§7–8 close it.
+
+Scripts:
+- `qhb/qudit_uniform.py` (`step`, `closed c`);
+- `qhb/qudit_uniform_proof.py` (§7);
+- `qhb/qudit_uniform_sharp.py` (§8);
+- `qhb/qudit_crude.py`.
 
 **Setting.**
 - `c = q² − 1`, `n ≥ 4t + 1` (quantum Singleton, `K ≥ 2`, `d ≥ 2t + 1`), `1 ≤ s ≤ 2t`.
@@ -154,3 +162,86 @@ The proved parts are elementary and close to the qubit files:
 - Monotonicity in `c` and `n`: real inequalities.
 
 The infrastructure of `qhb_qudit_plan.md` §4 (1) is independent of all this and can start now.
+
+## 7. Closing (*) for every `q ≥ 8` (proved, computer-assisted)
+
+By §4, (*) with the closed-form `θ` is monotone in `c` and in `n`. So it suffices to prove it at
+`c = 63` and `n = 4t + 1`, for every `t ≥ 1` and `1 ≤ s ≤ 2t − 1`. The script is
+`qhb/qudit_uniform_proof.py 63 60 40 2000`, in exact rationals; square roots are bounded below
+by rationals.
+
+- **Region I, `t ≤ T = 60`.** Every `(t, s)` is checked exactly. Worst margin
+  `ρ − rhs = 0.0043`.
+- **Region II, `t > 60`.** Put `x = s/t ∈ [0, 2]`. Bounds uniform in `t > T` (each with its
+  direction of monotonicity in `x`):
+  - `ū ≤ 1/(4c − (c + β)x)` (drop `+(c+β)` from the denominator), so
+    `ρ ≥ (1 − (c+1)/(4c − (c+β)x))²`, decreasing in `x`, and positive since
+    `(c+1)/(2c − 5) < 1`;
+  - `κ = c(6t + 1 − s)/(2t − s) ≥ c(6 − x)/(2 − x)`, increasing in `x`;
+  - `μ = 1 + 4/(2 − x + 1/t) ≥ 1 + 4/(2 − x + 1/T)`, increasing in `x`;
+  - `θ` as in §3. For the factor `g_s`, use the exact value for `3 ≤ s ≤ S1 = 40`, but only for
+    those `s` that can occur in the interval (`s > x₀T`). Use `g ≥ (1 − 1/S1)/2` for `s > S1`,
+    and the constants `2/(c−1)`, `4/(c−1)` for `s = 1, 2`.
+
+  On each of 2000 intervals `[x₀, x₁]`, bound the right side of (*) above using `x₀` for `κ`,
+  `μ` and `θ`, and the left side below using `x₁` for `ρ`. Worst margin `0.00085`.
+
+So (*) holds for every `c ≥ 63`, `t`, `n ≥ 4t + 1` and `s`. By §§1–3, **the crude inequality
+holds for every `q ≥ 8`.** The margins are thin but positive in exact arithmetic.
+
+## 8. `q = 5, 6, 7`: a sharper pairing constant (proved, computer-assisted)
+
+Here `c` is fixed (`24, 35, 48`), so no monotonicity in `c` is needed, only in `n`. Two
+improvements to `θ` make (*) hold:
+
+1. **Exact `(m − j)/(j + 1)` for each source.** It is `(6t − s + 1 + r)/(2t − s + 1 − r)` at
+   `n = 4t + 1`, and it increases in `r` and in `n`. For `t > T`, sources with `r ≥ ys` have it
+   `≥ (6 − x₁(1−y))/(2 − x₀(1+y) + 1/T)`. If that denominator is `≤ 0`, no source with
+   `r ≥ ys` exists.
+2. **Fractional split.** Source `r` sends the fraction `R₁/(R₁+R₂)` of its mass to the target
+   `r + 1` and `R₂/(R₁+R₂)` to `r − 1`, so it loads each target with exactly `1/(R₁ + R₂)`
+   (`r = 0` sends everything right, with load `1/R₁`). So
+   `θ ≤ max_target (sum of the two neighbouring loads) ≤ 2/min_r (R₁ + R₂)`. At the crossing
+   `R₁ ≈ R₂` this halves the earlier `2/max(R₁, R₂)`.
+   - For `s > S2 = 60` the minimum is bounded on a grid in `y = r/s`: on `[y_a, y_b]`,
+     `R₁ ≥ R₁(y_b)` and `R₂ ≥ R₂(y_a)`.
+   - For `s ≤ S2` both assignments (better ratio, and fractional) are computed exactly, and the
+     smaller `θ` is used.
+
+Script: `qhb/qudit_uniform_sharp.py c 40 60 400`, exact rationals, with the same two regions as
+§7 (`T = 40`).
+
+| `c` (`q`) | region I (`t ≤ 40`) margin | region II (`t > 40`) margin |
+|---|---|---|
+| 24 (5) | 0.168 | 0.100 |
+| 35 (6) | 0.204 | 0.143 |
+| 48 (7) | 0.221 | 0.170 |
+
+**So the crude inequality holds for every `q ≥ 5`.** With the Li–Xing LP, the two-centre
+identity and the crude count of `qhb_qudit.md` §1, this gives the **quantum Hamming bound
+`K V_t(n) ≤ qⁿ` for every qudit code `((n, K ≥ 2, d))_q` with `q ≥ 5`**, impure included. The
+lengths `n ≤ 4t` have no code (quantum Singleton).
+
+Not covered:
+- `q = 3, 4`;
+- the three general steps (Li–Xing, two-centre identity, crude count) are taken from
+  `qhb_qudit.md` §1 and not re-proved here; they are the Lean infrastructure of
+  `qhb_qudit_plan.md`.
+
+## 9. Lean consequences
+
+The analysis is now finite-dimensional, and every piece has a Lean form:
+- Lemma 3_c;
+- the `s = 1` bound;
+- the identity of §3 for (S);
+- the two comparisons;
+- the monotonicity in `c` and `n`;
+- the region checks.
+
+The region checks are exact rational inequalities over finite grids. In Lean they are
+`decide`/`norm_num` over about 2000 intervals for `q ≥ 8` and 400 per `q ≤ 7`, plus `t ≤ 60`
+exact cases. They are probably best done by a verified interval enumeration rather than by one
+giant `decide`.
+
+The square roots in `θ` (`q ≥ 8`) can be removed by comparing squares. Estimate, on top of the
+infrastructure of the plan (about 700–1100 lines): about 1500–2500 lines.
