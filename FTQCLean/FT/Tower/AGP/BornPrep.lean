@@ -16,7 +16,21 @@ preparation acts on prepared qubits (`AGP.PrepFirstA`). This file proves it for 
 
 `AGP.Then S P K` says that `P`, run after the qubits of `S` are prepared, uses only prepared
 qubits, and that the prepared qubits at its end satisfy `K`, whatever the record. It composes
-along programs (`AGP.then_append`) and is monotone (`AGP.Then.mono`).
+along programs (`AGP.Then.append`) and is monotone (`AGP.Then.mono`). Lists of locations are
+decided by computation (`AGP.reqAll_iff`, `AGP.finS_eq`) and moved to other wires
+(`AGP.reqAll_map`); exchanges are handled coordinate by coordinate (`AGP.then_coords`).
+
+## The gadgets
+
+* An attempt prepares its ancilla and keeps the other qubits, from any prepared qubits
+  (`AGP.then_attS`, by computation on the 57 locations); so do the three attempts
+  (`AGP.then_ancS`).
+* An error correction keeps the prepared data blocks, if its data block is prepared
+  (`AGP.then_ecS`).
+* **The simulation** (`AGP.prepFirstA_ft`): if every qubit of `P` is prepared before it is used,
+  so is every qubit of `AGP.ft P`. The proof follows every coordinate `i` of the blocks along its
+  own run of `P` (`AGP.Sim`): an exchange of the simulation acts on one coordinate, and each
+  exchange reads the record anew.
 -/
 
 namespace AGP
@@ -262,7 +276,7 @@ omit [DecidableEq L] in
 theorem swap_preimage_superset {T : Set Q} {a b : Q} (ha : a ∈ T) (hb : b ∈ T) :
     T ⊆ Equiv.swap a b ⁻¹' T := by
   intro u hu
-  show Equiv.swap a b u ∈ T
+  change Equiv.swap a b u ∈ T
   rcases eq_or_ne u a with rfl | h1
   · rwa [Equiv.swap_apply_left]
   rcases eq_or_ne u b with rfl | h2
@@ -426,5 +440,179 @@ theorem then_ecS (e : L × Bool) (q : Q) (T : Set (FQ Q L))
   exact k₁'.trans (k₂.mono (slotW_subset _))
 
 end Gadgets
+
+/-! ### Exchanges coordinate by coordinate -/
+
+section Coords
+
+variable {W Lb : Type} [DecidableEq W]
+
+/-- The wires of the coordinate `i`. -/
+def slice (T : Set (W × Fin 7)) (i : Fin 7) : Set W :=
+  {w | (w, i) ∈ T}
+
+theorem slice_swap (T : Set (W × Fin 7)) (x y : W) (i j : Fin 7) :
+    slice (Equiv.swap (x, i) (y, i) ⁻¹' T) j =
+      if j = i then Equiv.swap x y ⁻¹' slice T i else slice T j := by
+  ext w
+  by_cases h : j = i
+  · subst h
+    simp only [slice, ite_true, Set.mem_ofPred_eq, Set.mem_preimage, Equiv.swap_apply_def,
+      Prod.mk.injEq, and_true]
+    split_ifs <;> rfl
+  · simp only [slice, h, ite_false, Set.mem_ofPred_eq, Set.mem_preimage, Equiv.swap_apply_def,
+      Prod.mk.injEq, and_false]
+
+/-- **Exchanges coordinate by coordinate**: if every exchange of the coordinate `i` takes the
+wires of the coordinate from `G i` to `G' i`, the exchanges of the coordinates of `is` do,
+whatever the record of each. -/
+theorem then_coords (a : Fin 7 → W) (b : (Lb → Bool) → Fin 7 → W)
+    (G G' : Fin 7 → Set W → Prop)
+    (hstep : ∀ i r U, G i U → G' i (Equiv.swap (a i) (b r i) ⁻¹' U)) :
+    ∀ (is : List (Fin 7)), is.Nodup → ∀ T : Set (W × Fin 7),
+      (∀ i, (i ∈ is → G i (slice T i)) ∧ (i ∉ is → G' i (slice T i))) →
+      Then T (is.map fun i => AStep.sel (a i, i) fun r => (b r i, i))
+        (fun T' => ∀ i, G' i (slice T' i))
+  | [], _, _, h => fun i => (h i).2 (List.not_mem_nil)
+  | i :: is, hn, T, h => by
+    rw [List.nodup_cons] at hn
+    intro r
+    refine then_coords a b G G' hstep is hn.2 _ fun j => ⟨fun hj => ?_, fun hj => ?_⟩
+    · have hji : j ≠ i := fun e => hn.1 (e ▸ hj)
+      rw [slice_swap]
+      simp only [hji, ite_false]
+      exact (h j).1 (List.mem_cons_of_mem _ hj)
+    · rw [slice_swap]
+      split_ifs with hji
+      · subst hji
+        exact hstep j r _ ((h j).1 List.mem_cons_self)
+      · exact (h j).2 fun hm => (List.mem_cons.mp hm).elim hji hj
+
+end Coords
+
+/-! ### The simulation -/
+
+section Sim
+
+/-- The coordinate `U` of the simulation follows a run of `P` from prepared qubits whose blocks
+are prepared in `U`. -/
+def Cov (P : List (AStep Q L)) (U : Set (FB Q L)) : Prop :=
+  ∃ S, PrepFirstA S P ∧ ∀ u ∈ S, (Sum.inl u : FB Q L) ∈ U
+
+/-- Every coordinate of the simulation follows a run of `P`. -/
+def Sim (P : List (AStep Q L)) (T : Set (FQ Q L)) : Prop :=
+  ∀ i, Cov P (slice T i)
+
+omit [DecidableEq L] in
+theorem Sim.keeps {P : List (AStep Q L)} {T T' : Set (FQ Q L)} {W : Set (FQ Q L)}
+    (h : Sim P T) (hk : Keeps W T T') (hW : W ⊆ (dataW Q)ᶜ) : Sim P T' := fun i => by
+  obtain ⟨S, hS, hu⟩ := h i
+  exact ⟨S, hS, fun u hm => hk _ (fun hw => hW hw ⟨u, i, rfl⟩) (hu u hm)⟩
+
+theorem swap_inl_inl {A B : Type} [DecidableEq A] [DecidableEq B] (a b u : A) :
+    Equiv.swap (Sum.inl a : A ⊕ B) (Sum.inl b) (Sum.inl u) = Sum.inl (Equiv.swap a b u) := by
+  simp only [Equiv.swap_apply_def, Sum.inl.injEq]
+  split_ifs <;> rfl
+
+theorem swap_inl_inr {A B : Type} [DecidableEq A] [DecidableEq B] (a u : A) (b : B)
+    (h : u ≠ a) : Equiv.swap (Sum.inl a : A ⊕ B) (Sum.inr b) (Sum.inl u) = Sum.inl u := by
+  rw [Equiv.swap_apply_of_ne_of_ne (by simpa using h) (by simp)]
+
+/-- **A step of the simulation keeps every coordinate on a run.** -/
+theorem then_ftStep (x : AStep Q L) (P : List (AStep Q L)) (T : Set (FQ Q L))
+    (h : Sim (x :: P) T) : Then T (ftStep x) (Sim P) := by
+  match x with
+  | .loc l (.prep q) =>
+    rw [ftStep, List.append_assoc, List.append_assoc]
+    refine (then_ancS (.inl l) T).append fun T₁ ⟨k₁, a₁⟩ => ?_
+    refine (then_coords (Lb := FL L) (fun _ => (Sum.inl q : FB Q L))
+      (fun r _ => .inr (.inl l, pick r (.inl l), false))
+      (fun _ U => (∀ t, (.inr (.inl l, t, false) : FB Q L) ∈ U) ∧
+        ∃ S, PrepFirstA (insert q S) P ∧ ∀ u ∈ S, (Sum.inl u : FB Q L) ∈ U)
+      (fun _ U => (Sum.inl q : FB Q L) ∈ U ∧ Cov P U) ?_ _ (List.nodup_finRange 7) T₁
+      fun i => ⟨fun _ => ⟨fun t => a₁ t i, ?_⟩, fun hi => absurd (List.mem_finRange i) hi⟩).append
+      fun T₂ h₂ => ?_
+    · rintro i r U ⟨ha, S, hS, hu⟩
+      refine ⟨?_, insert q S, hS, fun u hm => ?_⟩
+      · change Equiv.swap _ _ _ ∈ U
+        rw [Equiv.swap_apply_left]
+        exact ha _
+      · change Equiv.swap _ _ _ ∈ U
+        rcases eq_or_ne u q with rfl | hne
+        · rw [Equiv.swap_apply_left]
+          exact ha _
+        · rw [swap_inl_inr _ _ _ hne]
+          exact hu u ((Set.mem_insert_iff.mp hm).resolve_left hne)
+    · obtain ⟨S, ⟨-, hS⟩, hu⟩ := h i
+      exact ⟨S, hS, fun u hm => k₁ _ (fun hw => slotW_subset _ hw ⟨u, i, rfl⟩) (hu u hm)⟩
+    refine (then_keep (gad l) (fun i => Op.wait ((Sum.inl q, i) : FQ Q L)) (fun _ _ => rfl)
+      _ T₂ fun i _ => (h₂ i).1).append fun T₃ h₃ => ?_
+    refine (then_ecS (l, false) q T₃ fun i => h₃ (h₂ i).1).imp fun T₄ k₄ => ?_
+    exact Sim.keeps (fun i => (h₂ i).2) (Keeps.trans (fun u _ hu => h₃ hu) k₄) le_rfl
+  | .loc l (.cnot a c hac) =>
+    rw [ftStep, List.append_assoc]
+    have hr : ∀ i, ((Sum.inl a, i) : FQ Q L) ∈ T ∧ ((Sum.inl c, i) : FQ Q L) ∈ T := fun i => by
+      obtain ⟨S, ⟨⟨ha, hc⟩, -⟩, hu⟩ := h i
+      exact ⟨hu a ha, hu c hc⟩
+    refine (then_keep (gad l) (fun i => Op.cnot ((Sum.inl a, i) : FQ Q L) (Sum.inl c, i)
+      (by simpa using hac)) (fun _ _ => rfl) _ T fun i _ => hr i).append fun T₁ h₁ => ?_
+    refine (then_ecS (l, false) a T₁ fun i => h₁ (hr i).1).append fun T₂ k₂ => ?_
+    refine (then_ecS (l, true) c T₂ fun i => k₂ _ (by simp [dataW]) (h₁ (hr i).2)).imp
+      fun T₃ k₃ => ?_
+    have hP : Sim P T := fun i => by
+      obtain ⟨S, ⟨-, hS⟩, hu⟩ := h i
+      exact ⟨S, hS, hu⟩
+    exact Sim.keeps hP ((Keeps.trans (fun u _ hu => h₁ hu) k₂).trans k₃) le_rfl
+  | .loc l (.meas q) =>
+    refine (then_meas (gad l) (fun i => ((Sum.inl q, i) : FQ Q L)) _ T
+      ((List.nodup_finRange 7).map fun i j hij => by simpa using hij) fun i _ => ?_).imp
+      fun T₁ k₁ i => ?_
+    · obtain ⟨S, ⟨hq, -⟩, hu⟩ := h i
+      exact hu q hq
+    · obtain ⟨S, ⟨-, hS⟩, hu⟩ := h i
+      refine ⟨_, hS, fun u ⟨hm, hne⟩ => k₁ _ ?_ (hu u hm)⟩
+      rintro ⟨j, hj⟩
+      simp only [Prod.mk.injEq, Sum.inl.injEq] at hj
+      exact hne hj.1.symm
+  | .loc l (.wait q) =>
+    have hq : ∀ i, ((Sum.inl q, i) : FQ Q L) ∈ T := fun i => by
+      obtain ⟨S, ⟨hq, -⟩, hu⟩ := h i
+      exact hu q hq
+    refine (then_keep (gad l) (fun i => Op.wait ((Sum.inl q, i) : FQ Q L)) (fun _ _ => rfl)
+      _ T fun i _ => hq i).append fun T₁ h₁ => ?_
+    refine (then_ecS (l, false) q T₁ fun i => h₁ (hq i)).imp fun T₂ k₂ => ?_
+    have hP : Sim P T := fun i => by
+      obtain ⟨S, ⟨-, hS⟩, hu⟩ := h i
+      exact ⟨S, hS, hu⟩
+    exact Sim.keeps hP (Keeps.trans (fun u _ hu => h₁ hu) k₂) le_rfl
+  | .sel q c =>
+    refine then_coords (Lb := FL L) (fun _ => (Sum.inl q : FB Q L))
+      (fun r _ => Sum.inl (c (drec r))) (fun _ U => Cov (.sel q c :: P) U) (fun _ U => Cov P U)
+      ?_ _ (List.nodup_finRange 7) T
+      fun i => ⟨fun _ => h i, fun hi => absurd (List.mem_finRange i) hi⟩
+    rintro i r U ⟨S, hS, hu⟩
+    refine ⟨_, hS (drec r), fun u hm => ?_⟩
+    change Equiv.swap _ _ _ ∈ U
+    rw [swap_inl_inl]
+    exact hu _ hm
+  | .fix q f g =>
+    refine then_fixes _ (fun y hy => ?_) h
+    obtain ⟨i, -, rfl⟩ := List.mem_map.mp hy
+    exact ⟨_, _, _, rfl⟩
+
+theorem then_ft : ∀ (P : List (AStep Q L)) (T : Set (FQ Q L)), Sim P T →
+    Then T (ft P) fun _ => True
+  | [], _, _ => trivial
+  | x :: P, T, h => by
+    rw [ft, List.flatMap_cons, ← ft]
+    exact (then_ftStep x P T h).append fun T' h' => then_ft P T' h'
+
+/-- **Every qubit of the simulation is prepared before it is used**, if every qubit of the
+circuit is. -/
+theorem prepFirstA_ft {P : List (AStep Q L)} (h : PrepFirstA ∅ P) :
+    PrepFirstA (∅ : Set (FQ Q L)) (ft P) :=
+  (then_true_iff _ _).mp (then_ft P ∅ fun _ => ⟨∅, h, fun _ hu => hu.elim⟩)
+
+end Sim
 
 end AGP
