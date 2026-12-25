@@ -80,14 +80,21 @@ theorem card_localState_le [NeZero L] {κ : Type} [Fintype κ] (bits : κ → B 
   simp only [Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, ZMod.card, h2]
   ring
 
+omit [NeZero L] in
+/-- If every site is activated at least once in every `P` consecutive events, then all sites finish
+within `N P` events. -/
+theorem count_eq_of_fair {N P : ℕ} {e : ℕ → Site D L} (he : ∀ k x, ∃ j < P, e (k + j) = x)
+    (x : Site D L) : count N e (N * P) x = N :=
+  le_antisymm (count_le _ x) (le_count he le_rfl x)
+
 open Classical in
 /-- **A memory without a common clock.** For every `D` and `a ≥ 1` there is `C` such that for
 arbitrarily large `L` and `T` there is a machine with nearest-neighbour signals, `β ≤ C (log₂ L)²`
 bits for a state and latency `ℓ < (14D+11) L` with the following property. Let the sites be
-activated in any order `e` in which after `K` events every site has made its `T + 1 + ℓ` rounds, by
-the rule `localRule`. For all local stochastic noise of rate `exp(-A)`, `A ≥ 8160 (D+1)`, on the
-errors of the stages and the outcomes, the memory fails with probability at most
-`2 (T+1) L^D exp(-A L^(1-1/a) / 80)`. -/
+activated in any order `e` in which after `K` events every site has made its `T + 1 + ℓ` rounds
+(see `count_eq_of_fair`), by the rule `localRule`. For all local stochastic noise of rate
+`exp(-A)`, `A ≥ 8160 (D+1)`, on the errors of the stages and the outcomes, the memory fails with
+probability at most `2 (T+1) L^D exp(-A L^(1-1/a) / 80)`. -/
 theorem async_memory (hD : 0 < D) {a : ℕ} (ha : 1 ≤ a) : ∃ C : ℕ, ∀ X : ℕ,
     ∃ (L T : ℕ) (_ : NeZero L), X ≤ L ∧ X ≤ T ∧
       ∃ (B : Type) (M : StreamMachine (Site D L) F2 B SiteAdj)
