@@ -2003,3 +2003,4 @@ import FTQCLean.Quantum.Code.RainsLHS
 import FTQCLean.Quantum.Code.QHBUpToNine
 import FTQCLean.Quantum.Code.RainsCert
 import FTQCLean.FT.Postselection.SlicedBound
+import FTQCLean.FT.Postselection.RepetitionCheck

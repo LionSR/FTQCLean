@@ -301,9 +301,13 @@ and none of this has been refereed.
    `sliced_bound_code` (same file, 439 lines in all): after an ideal final syndrome measurement,
    the accepted wrong-logical amplitude is at most `(256/25)ν(d+2)(16η)^d` times the no-syndrome
    norm, for every `M`, so the accepted infidelity is `O((16η)^{2d})`; the `ℓ¹` bound loses
-   `⌈d/2⌉` only through junk sectors (AGP's final unprotected step). Not covered: any instance
-   (the repetition instance has no erased slice; a cultivation check needs a model of its round
-   and its frame action).
+   `⌈d/2⌉` only through junk sectors (AGP's final unprotected step). A toy instance with an
+   erased slice, `RepetitionCheck.repetition_check_bound` (171 lines): the repetition memory with
+   an ideal decoded logical check before each noisy round; after any number of rounds
+   `|v(1…1)| ≤ (256/25)(N+3)(16η)^{N+1}‖(v(0…0), v(1…1))‖`, for `N = 2`, `q ≤ 10⁻⁵` a constant
+   `≤ 2·10⁻⁵` (`_d3`); the wrong amplitude is not projected away (a flip of all bits), but its
+   nonvanishing is not proved. Not covered: a check implemented as a circuit, phase faults, a
+   cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
