@@ -306,7 +306,8 @@ theorem N_le_theta (c a s y : ℕ) (hc : 2 ≤ c) (hpar : (y + s) % 2 = 1) (lam 
 /-- The lower bound `R₁ + R₂ ≥ (s−r)(c−1)/(2(r+1)) + 2rcμ/((c−1)(s−r+1))` on the two ratios of a
 source `r`, with `μ ≤ (a − j)/(j + 1)`. -/
 def Rlb (c : ℕ) (μ : ℚ) (s r : ℕ) : ℚ :=
-  ((s : ℚ) - r) * ((c : ℚ) - 1) / (2 * (r + 1)) + 2 * r * c * μ / (((c : ℚ) - 1) * ((s : ℚ) - r + 1))
+  ((s : ℚ) - r) * ((c : ℚ) - 1) / (2 * (r + 1)) +
+    2 * r * c * μ / (((c : ℚ) - 1) * ((s : ℚ) - r + 1))
 
 /-- The load `1/(R₁ + R₂)` that a source `r < s` puts on each of its targets (`0` for `r ≥ s`). -/
 def ell (c : ℕ) (μ : ℕ → ℚ) (s r : ℕ) : ℚ := if r < s then 1 / Rlb c (μ r) s r else 0
