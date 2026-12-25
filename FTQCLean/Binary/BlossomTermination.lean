@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Binary.BlossomAlgorithm
-import FTQCLean.Binary.BipartiteMatching
+import Mathlib.Order.RelClasses
+import Mathlib.Logic.Relation
 
 /-!
 # Termination and correctness of Algorithm 17.6 with blossoms
@@ -46,8 +47,8 @@ blossoms is a maximum-weight matching").
   every reachable terminal state carries a maximum-weight matching, certified by feasible dual
   variables in complementary slackness whose blossoms are odd and laminar.
 * `Blossom.Inv.laminar`, `Blossom.exists_laminar_certificate`: the collapsed blossoms form a
-  laminar family; hence strong duality holds with a laminar family of odd sets, which
-  `FTQCLean.Binary.BlossomDuality` leaves out.
+  laminar family; hence strong duality holds with a laminar family of odd sets. The converse of
+  the certificate theorem follows in `FTQCLean.Binary.BlossomDuality`.
 
 ## Modelling choices
 
@@ -942,11 +943,20 @@ theorem Inv.laminar (hinv : Inv E w σ) {B B' : Finset V} (hB : B ∈ σ.Ω) (hB
 variable [Fintype V]
 
 variable (E w) in
+/-- The vertex weights of step 1 of Algorithm 17.6, over `ℚ`: `xᵢ = max(0, maxⱼ wᵢⱼ) / 2`. -/
+noncomputable def initX (v : V) : ℚ := (E.filter (v ∈ ·)).fold max 0 w / 2
+
+omit [Fintype V] in
+theorem le_fold_incident {e : Sym2 V} (he : e ∈ E) {v : V} (hv : v ∈ e) :
+    w e ≤ (E.filter (v ∈ ·)).fold max 0 w :=
+  (le_fold_max _).mpr (Or.inr ⟨e, mem_filter.mpr ⟨he, hv⟩, le_rfl⟩)
+
+variable (E w) in
 /-- **Step 1 of Algorithm 17.6**: `M = ∅`, no blossom, every vertex its own surface node,
 `xᵢ = max(0, maxⱼ wᵢⱼ) / 2`, and no tree (the root `r` is only a placeholder). -/
 noncomputable def init (r : V) : State V where
   M := ∅
-  x := Bipartite.initX E w
+  x := initX E w
   Ω := ∅
   z := fun _ => 0
   cyc := fun _ => ⟨0, fun _ => ∅, fun _ => r, fun _ => r⟩
@@ -963,10 +973,10 @@ theorem inv_init (hE : Loopless E) (r : V) : Inv E w (init E w r) where
     induction e using Sym2.ind with
     | mk a b =>
       have hab : a ≠ b := fun h => hE _ he (Sym2.mk_isDiag_iff.mpr h)
-      have h1 := Bipartite.le_fold_incident (w := w) he (Sym2.mem_mk_left a b)
-      have h2 := Bipartite.le_fold_incident (w := w) he (Sym2.mem_mk_right a b)
+      have h1 := le_fold_incident (w := w) he (Sym2.mem_mk_left a b)
+      have h2 := le_fold_incident (w := w) he (Sym2.mem_mk_right a b)
       simp only [Dual.load, State.dual, init, filter_empty, sum_empty, add_zero, pot_mk _ hab,
-        Bipartite.initX]
+        initX]
       linarith
   tight e he := absurd he (notMem_empty e)
   wf := by
@@ -1046,8 +1056,7 @@ theorem algorithm_correct (hE : Loopless E) (r : V) :
 omit [Fintype V] in
 /-- **Strong duality with a laminar family of odd sets**, obtained from the algorithm: some
 maximum-weight matching has feasible vertex and set weights in complementary slackness, the
-sets being odd and laminar. (`Edmonds.exists_optimal_dual` proves this without laminarity and
-without the algorithm.) -/
+sets being odd and laminar. -/
 theorem exists_laminar_certificate [Finite V] (hE : Loopless E) :
     ∃ M, ∃ d : Dual V, IsMaxWeight E w M ∧ d.Feasible E w ∧ d.Slack w M ∧
       (∀ B ∈ d.sets, Odd B.card) ∧
