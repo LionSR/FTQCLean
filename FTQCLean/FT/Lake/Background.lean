@@ -603,9 +603,9 @@ section Islands
 variable {ι : Type*} {lev : ι → ℕ} {c d : ι → ℤ} {P : ι → Finset ℤ}
 
 /-- **Sparse island structure.** Island `i` has level `lev i`, error set `P i` inside the box
-`[c i, d i)` of width at most `w (lev i)`. Every error of an island of level at least `lev i` lies in
-`P i` or keeps distance `M (lev i)` from the box of `i`. Errors of lower islands may lie close, and
-boxes may nest. -/
+`[c i, d i)` of width at most `w (lev i)`. If `P i` is nonempty, every error of an island of level
+at least `lev i` lies in `P i` or keeps distance `M (lev i)` from the box of `i`. Errors of lower
+islands may lie close, and boxes may nest. -/
 structure Islands (lev : ι → ℕ) (c d : ι → ℤ) (P : ι → Finset ℤ) (w M : ℕ → ℤ) : Prop where
   sub : ∀ i, P i ⊆ Ico (c i) (d i)
   le : ∀ i, c i ≤ d i
