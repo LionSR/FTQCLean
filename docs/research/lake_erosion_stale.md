@@ -1,7 +1,12 @@
 # Erosion of an isolated island from arbitrary messages (Lake, Cor. 4.6, in 1D)
 
-**Status: proof sketch with a gap in Lemma 1 (see "The gap" below); not in Lean.** If completed, it
-would discharge `LakeFin.ErosionV` and make `LakeFin.background_decodedV` unconditional.
+**Status: `LakeFin.ErosionV` is false for every `v ≥ 2` and all `C, C₀`. This is proved in Lean
+(`LakeFin.not_erosionV`, `FTQCLean/FT/Lake/FiniteVErosionFalse.lean`).**
+
+The gap in Lemma 1 below is real. A two-anyon island of width `v + 1` oscillates for about `2N` steps
+when its initial messages have size about `2N` (see "Counterexample" at the end). So the sketch
+below cannot be completed for uncapped messages. `background_decodedV` and
+`iterate_eq_empty_of_islandsV'` hold only vacuously as stated.
 
 ## Setting (library definitions)
 
@@ -137,3 +142,51 @@ A new module `FiniteVErosionStale.lean`, adapting `FiniteVErosion.lean` without 
 Estimate: 700–1000 lines, most of them adapted from `FiniteVErosion`. The leak and turn machinery
 (`FiniteVLeak`, `FiniteVTurn`) is not needed: Lemma 1 makes every decision genuine after `t₀`, and
 the fronts do the rest.
+
+## Counterexample (proved in Lean)
+
+Take `v ≥ 2` and `N ≥ 1`.
+- **Error set:** `E = [0, v + 1)`, so the anyons are at `0` and `v + 1`.
+- **Initial fields:** `m⁺₀(r) = 2N + 1 + ⌊r / v⌋`, with `m⁺₀(1) = 1`, and `m⁻₀(r) = 2N + 2 - ⌊r / v⌋`.
+  Both are truncated at `0`.
+
+The anyon positions alternate:
+
+| time `t` | anyons | rays | move |
+|---|---|---|---|
+| even | `{0, v + 1}` | `0`: both stale, `m⁺ = 2N - t + τ < m⁻ = 2N + 1 - t + τ`. `v + 1`: reads `-1` at distance `v + 2` (or stale `m⁺₀(1)` at `t = 0`) | both left |
+| odd | `{-1, v}` | `-1`: reads `v + 1` at distance `v + 2`. `v`: both stale, `m⁻ = 2N - t + τ < m⁺ = 2N + 1 - t + τ` | both right |
+
+Here `τ = (t + 1) v`.
+- **Moves away from the partner:** each is a leak in the sense of `LakeFin.Leak`. The ray jumps the
+  partner at the step at which the partner had moved away.
+- **Moves towards the partner:** each reads the partner.
+- **Positions:** the pair stays inside `[-1, v + 1]`, so there is no excursion.
+- **Clearing:** the error set is not empty at time `2N`.
+
+The compared stale values `2N - t` decrease. Comparing two stale values compares `m₀` at the two
+far ends of the rays, so the oscillation cannot last forever. It lasts about as long as the initial
+messages are large. The simulation (`lake_erosion_stale/osc4.py`) clears at `2N + O(v)` for
+`v = 2 … 20`.
+
+**Lean.** `LakeFin.not_erosionV (hv : 2 ≤ v) (C C₀ : ℕ) : ¬ ErosionV v C C₀`.
+- Proof: an induction on the history, using `runFrom_msg` and `msgPi_of_hit` / `msgPi_of_no_hit`.
+- Axioms: `propext`, `Classical.choice`, `Quot.sound`.
+
+**Relation to Lake.** Lake's Cor. 4.6 says "let the initial pattern of messages be arbitrary".
+However:
+- Sec. 4 caps all messages at `m_max = ⌈log₂ L⌉`;
+- the corollary is stated for the modified feedback rules (Def. 4.3).
+
+With capped messages, the lock above lasts `O(m_max)` steps, which is not covered by `c_v W` for
+small `W`. Lake's statement may still hold for the modified rules, or with `C₀` depending on
+`m_max`; this is not checked.
+
+**What a usable hypothesis could look like (not proved).**
+- (a) A clearing time `C W + C₀ + C' B` for initial messages bounded by `B`. In the library's
+  background argument the messages entering an island are genuine readings of the global run, of
+  size up to the global time, so this bound is too weak there.
+- (b) An erosion statement for messages that are consistent with some earlier history, which is
+  what the light-cone restriction actually supplies.
+
+Both need a new argument.
