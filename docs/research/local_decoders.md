@@ -487,8 +487,13 @@ copies of the machine compute from the records gives `ψ` up to a phase if these
 zero if they do not. The state is also restored after a superposition of Pauli errors at the faulty
 locations.
 
-*Limits.* The noise is a probability distribution of the set of faulty locations; a general noise
-channel is not treated. The encoded state is prepared without errors, the last syndrome measurement
+*Pauli channels.* If an independent Pauli channel with error probability at most `exp(-A)`,
+`A ≥ 828`, acts after every location, the decoded state is a mixture over all assignments of Pauli
+errors to the locations, and its trace distance to the encoded pure state is at most
+`2 (T+1) L² exp(-A L^(1/7) / 63)`. For a correlated distribution of the errors the trace distance is
+at most the probability of the failing sets of locations.
+
+*Limits.* Channels that are not mixtures of Pauli operators are not treated. The encoded state is prepared without errors, the last syndrome measurement
 is perfect, and its outcome is repeated for the machines in the last rounds. The correction is
 applied once, at the end, without faults. The processors have no faults.
 
@@ -496,8 +501,7 @@ applied once, at the end, without faults. The processors have no faults.
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
-memory; general noise channels on the physical circuit (Statement 19 has stochastic sets of faulty
-locations); faulty classical processors; an order of activation that depends on the
+memory; noise channels on the physical circuit that are not mixtures of Pauli operators; faulty classical processors; an order of activation that depends on the
 faults; invariant machines with polylogarithmic memory and an explicit
 exponent in dimension `D ≥ 3` (Statements 15 and 16 have `D = 1, 2`); memory lower bounds;
 optimized constants;
@@ -577,4 +581,6 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
 * Statement 19: proved. `FTQCLean/FT/Sweep/CircuitHilbert.lean` (`partner_star`, `partner_face`,
   `frame_link`, `start_eq_evolved`, `record_eq_outcome`, `compat_errorsOf`),
   `FTQCLean/FT/Sweep/HilbertMemory.lean` (`records_dual`, `restores_of_not_fails`,
-  `restores_superposition`, `physical_invariant_memory`).
+  `restores_superposition`, `physical_invariant_memory`),
+  `FTQCLean/FT/Sweep/PauliChannelMemory.lean` (`IsLocalStochastic.of_independent`,
+  `traceDistance_decodedState_le`, `pauli_channel_memory`).
