@@ -567,4 +567,249 @@ theorem Zone.iterate (hz : Zone E S c d l h) (t : ℕ) :
 
 end Zone
 
+/-! ### Thickening -/
+
+/-- One step creates errors only next to existing ones. -/
+theorem exists_near_of_mem_step {E : Finset ℤ} {e : ℤ} (he : e ∈ step E) :
+    ∃ e' ∈ E, e - 1 ≤ e' ∧ e' ≤ e + 1 := by
+  by_cases h : e ∈ E
+  · exact ⟨e, h, by omega, by omega⟩
+  · have hf : e ∈ flips E := by
+      rw [mem_step] at he
+      tauto
+    rcases mem_flips.1 hf with ⟨hx, -⟩ | ⟨hx, -⟩
+    · rcases mem_or_sub_one_mem_of_mem_anyons hx with h' | h'
+      · exact absurd h' h
+      · exact ⟨_, h', by omega, by omega⟩
+    · rcases mem_or_sub_one_mem_of_mem_anyons hx with h' | h'
+      · exact ⟨_, h', by omega, by omega⟩
+      · exact ⟨_, h', by omega, by omega⟩
+
+/-- After `t` steps every error is within distance `t` of an initial error. -/
+theorem exists_near_of_mem_iterate {E : Finset ℤ} (t : ℕ) {e : ℤ} (he : e ∈ step^[t] E) :
+    ∃ e' ∈ E, e - t ≤ e' ∧ e' ≤ e + t := by
+  induction t generalizing e with
+  | zero => exact ⟨e, by simpa using he, by simp, by simp⟩
+  | succ t ih =>
+    rw [Function.iterate_succ_apply'] at he
+    obtain ⟨e₁, he₁, h1, h2⟩ := exists_near_of_mem_step he
+    obtain ⟨e', he', h3, h4⟩ := ih he₁
+    exact ⟨e', he', by push_cast; omega, by push_cast; omega⟩
+
+/-! ### Islands at several scales -/
+
+section Islands
+
+variable {ι : Type*} {lev : ι → ℕ} {c d : ι → ℤ}
+
+/-- **Sparse island structure.** Island `i` has level `lev i` and box `[c i, d i)` of width at most
+`w (lev i)`; the boxes of the other islands of level at least `lev i` keep a distance `M (lev i)`
+from it. Lower islands may lie close. -/
+structure Islands (lev : ι → ℕ) (c d : ι → ℤ) (w M : ℕ → ℤ) : Prop where
+  lt : ∀ i, c i < d i
+  width : ∀ i, d i - c i ≤ w (lev i)
+  iso : ∀ i j, i ≠ j → lev i ≤ lev j → ∀ e, c j ≤ e → e < d j →
+    e < c i - M (lev i) ∨ d i + M (lev i) ≤ e
+
+/-- The schedule: phase `k` lasts `τ k` steps and the boxes of the surviving islands have grown by
+`D k` at its start. -/
+structure Schedule (w M D : ℕ → ℤ) (τ : ℕ → ℕ) : Prop where
+  D_zero : D 0 = 0
+  D_succ : ∀ k, D (k + 1) = D k + τ k
+  w_nonneg : ∀ k, 0 ≤ w k
+  long : ∀ k, w k + 2 * D k ≤ 2 * τ k
+  far : ∀ k, w k + 4 * D k < M k
+  far' : ∀ k, 2 * D k + 2 * τ k ≤ M k
+
+theorem Schedule.D_nonneg {w M D : ℕ → ℤ} {τ : ℕ → ℕ} (hs : Schedule w M D τ) (k : ℕ) :
+    0 ≤ D k := by
+  induction k with
+  | zero => rw [hs.D_zero]
+  | succ k ih => rw [hs.D_succ]; omega
+
+/-- The invariant at the start of phase `k`: every error lies in the box, grown by `D k`, of an
+island of level at least `k`. -/
+def Covered (lev : ι → ℕ) (c d : ι → ℤ) (D : ℕ → ℤ) (k : ℕ) (E : Finset ℤ) : Prop :=
+  ∀ e ∈ E, ∃ j, k ≤ lev j ∧ c j - D k ≤ e ∧ e < d j + D k
+
+/-- **One phase.** During phase `k` every island of level `k` erodes as if alone and disappears,
+and the boxes of the higher islands grow by at most `τ k`. -/
+theorem Covered.phase {w M D : ℕ → ℤ} {τ : ℕ → ℕ} (hI : Islands lev c d w M)
+    (hs : Schedule w M D τ) {k : ℕ} {E : Finset ℤ} (hE : Covered lev c d D k E) :
+    Covered lev c d D (k + 1) (step^[τ k] E) := by
+  intro e he
+  obtain ⟨e', he', h1, h2⟩ := exists_near_of_mem_iterate (τ k) he
+  obtain ⟨j, hj, h3, h4⟩ := hE e' he'
+  rcases hj.lt_or_eq with hj | hj
+  · exact ⟨j, hj, by rw [hs.D_succ]; omega, by rw [hs.D_succ]; omega⟩
+  · exfalso
+    have hD := hs.D_nonneg k
+    have hw := hI.width j
+    have hl := hI.lt j
+    have hfar := hs.far k
+    have hfar' := hs.far' k
+    have hlong := hs.long k
+    rw [← hj] at hw
+    set S := E.filter fun x => c j - D k ≤ x ∧ x < d j + D k
+    have hz : Zone E S (c j - D k) (d j + D k) (c j + D k - M k) (d j - D k + M k) := by
+      refine ⟨fun x hx => ?_, by omega, by omega, by omega, fun x hx1 hx2 => ?_⟩
+      · rw [mem_filter] at hx
+        exact mem_Ico.2 hx.2
+      · rw [mem_filter]
+        constructor
+        · intro hx
+          refine ⟨hx, ?_⟩
+          obtain ⟨i, hi, hi1, hi2⟩ := hE x hx
+          by_cases hij : i = j
+          · subst hij; exact ⟨hi1, hi2⟩
+          · have hi' : lev j ≤ lev i := by omega
+            have hli := hI.lt i
+            -- the point of the box of `i` nearest to `x`
+            set q := max (c i) (min x (d i - 1)) with hq
+            have hq1 : c i ≤ q := le_max_left _ _
+            have hq2 : q < d i := by
+              rw [hq]; apply max_lt hli; exact lt_of_le_of_lt (min_le_right _ _) (by omega)
+            have hq3 : x - D k ≤ q ∧ q ≤ x + D k := by
+              rw [hq]; constructor
+              · exact le_max_of_le_right (le_min (by omega) (by omega))
+              · exact max_le (by omega) ((min_le_left _ _).trans (by omega))
+            rcases hI.iso j i (Ne.symm hij) hi' q hq1 hq2 with h | h <;>
+              · rw [← hj] at h; omega
+        · exact fun hx => hx.1
+    have hgone : step^[τ k] S = ∅ :=
+      iterate_step_eq_empty (c := c j - D k) (d := d j + D k)
+        (fun x hx => mem_Ico.2 (mem_filter.1 hx).2) (by omega)
+    have := hz.iterate (τ k) e (by omega) (by omega)
+    rw [hgone] at this
+    exact notMem_empty e (this.1 he)
+
+/-- After the phases `0, …, k - 1` the error set is covered by the grown boxes of the islands of
+level at least `k`. -/
+theorem Covered.iterate {w M D : ℕ → ℤ} {τ : ℕ → ℕ} (hI : Islands lev c d w M)
+    (hs : Schedule w M D τ) {E : Finset ℤ} (hE : Covered lev c d D 0 E) (k : ℕ) :
+    Covered lev c d D k (step^[∑ j ∈ range k, τ j] E) := by
+  induction k with
+  | zero => simpa using hE
+  | succ k ih =>
+    rw [sum_range_succ, add_comm (∑ j ∈ range k, τ j) (τ k), Function.iterate_add_apply]
+    exact ih.phase hI hs
+
+/-- **Multi-scale clearing.** An error set made of islands of levels `≤ K`, with the separations of
+`Islands` and a schedule as in `Schedule`, is cleared after `∑_{k ≤ K} τ k` steps. -/
+theorem iterate_eq_empty_of_islands {w M D : ℕ → ℤ} {τ : ℕ → ℕ} (hI : Islands lev c d w M)
+    (hs : Schedule w M D τ) {K : ℕ} (hK : ∀ i, lev i ≤ K) {E : Finset ℤ}
+    (hE : ∀ e ∈ E, ∃ j, c j ≤ e ∧ e < d j) :
+    step^[∑ j ∈ range (K + 1), τ j] E = ∅ := by
+  have h0 : Covered lev c d D 0 E := fun e he => by
+    obtain ⟨j, h1, h2⟩ := hE e he
+    exact ⟨j, Nat.zero_le _, by rw [hs.D_zero]; omega, by rw [hs.D_zero]; omega⟩
+  rw [eq_empty_iff_forall_notMem]
+  intro e he
+  obtain ⟨j, hj, -, -⟩ := Covered.iterate hI hs h0 (K + 1) e he
+  have := hK j
+  omega
+
+/-- **Displacement.** At every time `t` during phase `k`, every error lies within `D k + t` of the
+box of an island of level at least `k`. -/
+theorem covered_during_phase {w M D : ℕ → ℤ} {τ : ℕ → ℕ} (hI : Islands lev c d w M)
+    (hs : Schedule w M D τ) {E : Finset ℤ} (hE : Covered lev c d D 0 E) (k t : ℕ) :
+    ∀ e ∈ step^[t] (step^[∑ j ∈ range k, τ j] E), ∃ j, k ≤ lev j ∧
+      c j - D k - t ≤ e ∧ e < d j + D k + t := by
+  intro e he
+  obtain ⟨e', he', h1, h2⟩ := exists_near_of_mem_iterate t he
+  obtain ⟨j, hj, h3, h4⟩ := Covered.iterate hI hs hE k e' he'
+  exact ⟨j, hj, by omega, by omega⟩
+
+theorem Islands.mono {w M M' : ℕ → ℤ} (hI : Islands lev c d w M') (hM : ∀ k, M k ≤ M' k) :
+    Islands lev c d w M where
+  lt := hI.lt
+  width := hI.width
+  iso i j hij hl e h1 h2 := by
+    have := hM (lev i)
+    rcases hI.iso i j hij hl e h1 h2 with h | h
+    · left; omega
+    · right; omega
+
+/-! ### An explicit schedule: scale ratio `4` -/
+
+/-- The growth of the boxes: `D (k + 1) = 2 D k + 4^k`. -/
+def Dsch : ℕ → ℤ
+  | 0 => 0
+  | k + 1 => 2 * Dsch k + 4 ^ k
+
+/-- Phase `k` lasts `4^k + D k` steps. -/
+def τsch (k : ℕ) : ℕ := (4 ^ k + Dsch k).toNat
+
+theorem Dsch_nonneg (k : ℕ) : 0 ≤ Dsch k := by
+  induction k with
+  | zero => simp [Dsch]
+  | succ k ih => simp only [Dsch]; positivity
+
+theorem two_mul_Dsch_le (k : ℕ) : 2 * Dsch k ≤ 4 ^ k := by
+  induction k with
+  | zero => simp [Dsch]
+  | succ k ih => simp only [Dsch, pow_succ]; omega
+
+theorem τsch_eq (k : ℕ) : (τsch k : ℤ) = 4 ^ k + Dsch k := by
+  have := Dsch_nonneg k
+  unfold τsch
+  rw [Int.toNat_of_nonneg (by positivity)]
+
+theorem schedule4 :
+    Schedule (fun k => 2 * 4 ^ k) (fun k => 2 * 4 ^ k + 4 * Dsch k + 1) Dsch τsch where
+  D_zero := rfl
+  D_succ k := by rw [τsch_eq]; simp only [Dsch]; ring
+  w_nonneg k := by positivity
+  long k := by rw [τsch_eq]; omega
+  far k := by omega
+  far' k := by rw [τsch_eq]; omega
+
+theorem sum_τsch_le (K : ℕ) : (∑ k ∈ range (K + 1), (τsch k : ℤ)) ≤ 2 * 4 ^ K := by
+  induction K with
+  | zero => simp [τsch_eq, Dsch]
+  | succ K ih =>
+    rw [sum_range_succ, τsch_eq]
+    have := two_mul_Dsch_le (K + 1)
+    rw [pow_succ] at this ⊢
+    omega
+
+/-- **Multi-scale clearing, explicit constants.** Islands of level `k` have boxes of width at most
+`2 · 4^k`. Each keeps distance `5 · 4^k` from the boxes of all other islands of level at least `k`.
+Then an error set covered by the boxes of islands of level at most `K` is cleared after
+`2 · 4^K` steps. -/
+theorem iterate_eq_empty_of_islands4 (hI : Islands lev c d (fun k => 2 * 4 ^ k)
+    (fun k => 5 * 4 ^ k)) {K : ℕ} (hK : ∀ i, lev i ≤ K) {E : Finset ℤ}
+    (hE : ∀ e ∈ E, ∃ j, c j ≤ e ∧ e < d j) {t : ℕ} (ht : 2 * 4 ^ K ≤ t) :
+    step^[t] E = ∅ := by
+  have hI' : Islands lev c d (fun k => 2 * 4 ^ k) (fun k => 2 * 4 ^ k + 4 * Dsch k + 1) :=
+    hI.mono fun k => by
+      have := two_mul_Dsch_le k
+      have : (1 : ℤ) ≤ 4 ^ k := one_le_pow₀ (by norm_num)
+      omega
+  have h0 := iterate_eq_empty_of_islands hI' schedule4 hK hE
+  have hT : ∑ j ∈ range (K + 1), τsch j ≤ t := by
+    have := sum_τsch_le K
+    have ht' : (2 : ℤ) * 4 ^ K ≤ t := by exact_mod_cast ht
+    have h2 : ((∑ j ∈ range (K + 1), τsch j : ℕ) : ℤ) ≤ t := by push_cast; omega
+    exact_mod_cast h2
+  obtain ⟨u, rfl⟩ := Nat.exists_eq_add_of_le hT
+  rw [add_comm, Function.iterate_add_apply, h0, iterate_step_empty]
+
+/-- **Displacement, explicit constants.** Under the hypotheses of `iterate_eq_empty_of_islands4`,
+at every time every error lies within distance `2 · 4^K` of the box of some island. -/
+theorem near_box_of_islands4 (hI : Islands lev c d (fun k => 2 * 4 ^ k) (fun k => 5 * 4 ^ k))
+    {K : ℕ} (hK : ∀ i, lev i ≤ K) {E : Finset ℤ} (hE : ∀ e ∈ E, ∃ j, c j ≤ e ∧ e < d j)
+    (t : ℕ) : ∀ e ∈ step^[t] E, ∃ j, c j - 2 * 4 ^ K ≤ e ∧ e < d j + 2 * 4 ^ K := by
+  intro e he
+  by_cases ht : 2 * 4 ^ K ≤ t
+  · rw [iterate_eq_empty_of_islands4 hI hK hE ht] at he
+    exact absurd he (notMem_empty e)
+  · obtain ⟨e', he', h1, h2⟩ := exists_near_of_mem_iterate t he
+    obtain ⟨j, h3, h4⟩ := hE e' he'
+    push Not at ht
+    have : (t : ℤ) < 2 * 4 ^ K := by exact_mod_cast ht
+    exact ⟨j, by omega, by omega⟩
+
+end Islands
+
 end LakeInf
