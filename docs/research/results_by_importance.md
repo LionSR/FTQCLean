@@ -261,8 +261,19 @@ and none of this has been refereed.
    Balasubramanian–Davydova–Lake (arXiv:2412.19803) have an explicit exponent near 0.018 without
    invariance, under circuit-level noise. What is new here is the explicit exponent with
    invariance and the formal proof; the literature search was short.
-   Not proved: both error types jointly; circuit-level noise; any memory lower bound; the noise is
-   phenomenological, updates synchronous, and the outcomes after round `T` correct for a while.
+   `LocalDecoder.Sweep.toric_invariant_memory_joint`: both error types at once (two copies, any
+   Pauli error at a faulty qubit, arbitrary correlation between the types), failure at most
+   `2(T+1) L² exp(-A L^(1/7)/7)`. `LocalDecoder.Sweep.Circuit.circuit_invariant_memory`: the same
+   under circuit-level noise in the Pauli-frame model of the standard extraction circuit (ancilla
+   per check, four CNOT layers, faults on preparations, gates, measurements and idle qubits,
+   ancilla errors spreading to data), rate `exp(-A)`, `A ≥ 828`, failure at most
+   `2(T+1) L² exp(-A L^(1/7)/63)`; frames, not Hilbert space, that the gate order measures the
+   stabilizers is not proved, processors are fault-free, outcomes after round `T` correct.
+   `LocalDecoder.Memory.additive_fails`: every additive machine (linear states, rule and
+   corrections) fails with probability at least `p` for independent faults of rate `p ≤ 1/2`, with
+   any memory, latency, position or clock dependence; a restriction on the rules, not a memory
+   bound. Not proved: any memory lower bound (the literature searched states none and poses none);
+   updates are synchronous.
    `RingParity.mass_ge`: on a ring, a sum of functions of adjacent blocks is wrong about the logical
    bit with probability bounded below independently of the number of blocks.
 
