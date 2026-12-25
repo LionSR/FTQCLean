@@ -95,20 +95,20 @@ theorem isHermitian_diagonal_sign {n : Type} [DecidableEq n] (k : n → ℕ) :
 end Diagonal
 
 /-- The label of `Z` on a location. At a readout it gives the identity. -/
-def zLabel : Label := (0, fun _ => 1)
+def zAllLabel : Label := (0, fun _ => 1)
 
 theorem z_wirePauli (s : Slot L) :
-    (wirePauli s zLabel).x = 0 ∧ (wirePauli s zLabel).phase = 0 := by
+    (wirePauli s zAllLabel).x = 0 ∧ (wirePauli s zAllLabel).phase = 0 := by
   cases s <;> refine ⟨?_, rfl⟩ <;> funext w <;> rcases w with (w | w) | w <;>
-    simp [wirePauli, flipPauli, zLabel]
+    simp [wirePauli, flipPauli, zAllLabel]
 
 theorem z_slotData (s : Slot L) :
-    (slotData s zLabel).x = 0 ∧ (slotData s zLabel).phase = 0 :=
+    (slotData s zAllLabel).x = 0 ∧ (slotData s zAllLabel).phase = 0 :=
   ⟨funext fun e => congrFun (z_wirePauli s).1 (Sum.inr e), (z_wirePauli s).2⟩
 
 /-- **The terms `Z_s Z_{s'}`** for all pairs of locations. -/
 noncomputable def zErrors : PairErrors L where
-  label _ _ := (zLabel, zLabel)
+  label _ _ := (zAllLabel, zAllLabel)
   isHermitian _ _ _ _ := by
     simp only [pairPauli]
     rw [toMatrix_mul_of_z (z_wirePauli _) (z_wirePauli _)]
@@ -130,7 +130,7 @@ noncomputable def zErrors : PairErrors L where
 
 /-- The `Z` part of the term of the pair `p` on the data qubits. -/
 def pairZ (p : Slot L × Slot L) : Toric.Edge L → F2 :=
-  (slotData p.1 zLabel).z + (slotData p.2 zLabel).z
+  (slotData p.1 zAllLabel).z + (slotData p.2 zAllLabel).z
 
 /-- The eigenvalue `±1` of the term of `p` at the basis state `x`. -/
 noncomputable def pairSign (p : Slot L × Slot L) (x : Toric.Edge L → F2) : ℝ :=
@@ -139,7 +139,7 @@ noncomputable def pairSign (p : Slot L × Slot L) (x : Toric.Edge L → F2) : �
 theorem pairPauli_zErrors (p : Slot L × Slot L) :
     pairPauli slotData (zErrors (L := L)).label p =
       diagonal fun x => ((pairSign p x : ℝ) : ℂ) := by
-  change Pauli.toMatrix (slotData p.1 zLabel) * Pauli.toMatrix (slotData p.2 zLabel) = _
+  change Pauli.toMatrix (slotData p.1 zAllLabel) * Pauli.toMatrix (slotData p.2 zAllLabel) = _
   rw [toMatrix_mul_of_z (z_slotData _) (z_slotData _)]
   congr 1; funext x; simp [pairSign, pairZ]
 
@@ -315,7 +315,7 @@ def onSupp (u : Toric.Edge L → F2) : Finset (Toric.Edge L) := univ.filter fun 
 theorem pairZ_readIdle (e e' : Toric.Edge L) :
     pairZ (Slot.readIdle e, Slot.readIdle e') = Pi.single e 1 + Pi.single e' 1 := by
   funext f
-  simp [pairZ, slotData, wirePauli, zLabel, Toric.Extraction.dataPauli, Toric.Extraction.data,
+  simp [pairZ, slotData, wirePauli, zAllLabel, Toric.Extraction.dataPauli, Toric.Extraction.data,
     Pi.single_apply]
 
 /-- **The number of cut pairs**: at least `k (m - k)`. -/

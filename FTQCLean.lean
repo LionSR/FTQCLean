@@ -1980,3 +1980,5 @@ import FTQCLean.Quantum.Code.HammingCrude
 import FTQCLean.FT.Postselection.RepetitionInstance
 import FTQCLean.Quantum.Code.HammingCrudeBases
 import FTQCLean.Quantum.Code.QHBStage2
+import FTQCLean.FT.Postselection.RepetitionCircuit
+import FTQCLean.FT.Sweep.RandomSignFailure

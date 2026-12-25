@@ -283,9 +283,11 @@ and none of this has been refereed.
    measured by a fresh ancilla and postselected on `+1`, with misreports `m_j Π_odd`, all
    amplitudes `≤ q`, varying from round to round; for `2(2N+1)q ≤ 1/128` and `D ≤ 1/4` the
    accepted state from `|0…0⟩` has junk at most `4D` times its no-syndrome norm (`η = ρ = 8(2N+1)q`,
-   `ν = 1`). Junk survives in this model, so the bound is not vacuous. Not covered: phase faults
-   (the code does not detect them), inputs other than `|0…0⟩`, and the step from gates to the
-   configuration expansion of a round.
+   `ν = 1`). Junk survives in this model, so the bound is not vacuous. `RepetitionCircuit
+   .repetition_circuit_bound` (312 lines) states it for the circuit: data gates, fresh ancillas,
+   two CNOTs per check, an ancilla fault `(1+c_j)I + m_jX` before readout (the misreport),
+   postselection on `0` (`roundCircuit_eq`). Not covered: phase faults (the code does not detect
+   them), inputs other than `|0…0⟩`, faults between the CNOTs of a check or on the CNOTs.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
@@ -567,8 +569,16 @@ and none of this has been refereed.
    of probability `sin² g ≈ λ²(1+d)^(-2α)` (the main step, `average_sign`); `α > D/2` is the
    summability of probabilities, the expected stochastic analogue of the AKP condition `α > D`
    for amplitudes. A useful but expected result. Not covered: quasi-static signs (the usual
-   disorder case), typical sign choices (on paper only, through the infidelity), failure for
-   `α < 1` (paper sketch). `traceDistance_corrected_le_of_linked`
+   disorder case), typical sign choices (on paper only, through the infidelity). The converse,
+   `random_sign_no_memory` and `tendsto_eta_zero` (FT/Sweep/RandomSignFailure, 855 lines; paper
+   refereed, `referee_zero_mean_field.md`): for every `λ > 0` and `α < 1`, couplings in the same
+   class (`Z_sZ_s'`, `g = min(λ,1/2)(1+d)^(−α)`) make the sign-averaged state of one data period
+   from `ψ` and from `Z̄ψ` (orthogonal code states, `L ≥ 2`) differ by at most `η_L → 0` in trace
+   distance, so every positive trace-preserving recovery fails for one of them with probability
+   at least `(1 − η_L)/2`. So in `D = 2` the dichotomy is sharp at `2α = D` up to `α = 1`, which is
+   open. Elementary; stated for one data period applied to a code state, not for the full circuit
+   with extraction rounds and records (the covariance argument for that is on paper).
+   `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
    polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
    to the Bravyi–Haah renormalization-group decoder (`RGDecoder.css_channel_le`,
