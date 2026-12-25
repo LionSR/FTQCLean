@@ -60,24 +60,27 @@ theorem alone_congr {A A' : Vertex d L → Finset (Fin d) → Prop} {v : Vertex 
   simp only [h]
 
 theorem Slow.congr {A A' : ℕ → Vertex d L → Finset (Fin d) → Prop} {a g : ℕ} :
-    ∀ {x : Fin d → ℤ} {b : ℕ}, (∀ t (δ : Fin d → ℤ) S, (∀ i, 0 ≤ δ i ∧ δ i < g) →
-      (A t (proj L (x - δ)) S ↔ A' t (proj L (x - δ)) S)) → Slow A a g x b → Slow A' a g x b := by
+    ∀ {x : Fin d → ℤ} {b : ℕ}, (∀ t, a ≤ t → t < b → ∀ (δ : Fin d → ℤ) S,
+      (∀ i, 0 ≤ δ i ∧ δ i < g) → (A t (proj L (x - δ)) S ↔ A' t (proj L (x - δ)) S)) →
+        Slow A a g x b → Slow A' a g x b := by
   induction g with
   | zero => exact fun _ h => h
   | succ g ih =>
     rintro x b hA ⟨S, hS, h⟩
-    have h0 : ∀ t S, A t (proj L x) S ↔ A' t (proj L x) S := fun t S => by
-      have := hA t 0 S fun i => ⟨le_rfl, by simp only [Pi.zero_apply]; push_cast; positivity⟩
+    have h0 : ∀ t, a ≤ t → t < b → ∀ S, A t (proj L x) S ↔ A' t (proj L x) S := by
+      intro t h1 h2 S
+      have := hA t h1 h2 0 S fun i => ⟨le_rfl, by simp only [Pi.zero_apply]; push_cast; positivity⟩
       rwa [sub_zero] at this
-    have hal : ∀ r, Alone (A r) (proj L x) S ↔ Alone (A' r) (proj L x) S := fun r =>
-      alone_congr (h0 r)
-    have hid : ∀ {a' b'}, Idle A a' x S b' → Idle A' a' x S b' := fun h r h1 h2 h3 =>
-      h r h1 h2 ((hal r).2 h3)
-    refine ⟨S, hS, h.imp hid ?_⟩
+    have hal : ∀ r, a ≤ r → r < b → (Alone (A r) (proj L x) S ↔ Alone (A' r) (proj L x) S) :=
+      fun r h1 h2 => alone_congr (h0 r h1 h2)
+    have hid : ∀ {a'}, a ≤ a' → Idle A a' x S b → Idle A' a' x S b := fun ha h r h1 h2 h3 =>
+      h r h1 h2 ((hal r (ha.trans h1) h2).2 h3)
+    refine ⟨S, hS, h.imp (hid le_rfl) ?_⟩
     rintro ⟨r, h1, h2, h3, h4, I, hI, hne, h5⟩
-    refine ⟨r, h1, h2, (hal r).1 h3, hid h4, I, hI, hne, ih (fun t δ S' hδ => ?_) h5⟩
+    refine ⟨r, h1, h2, (hal r h1 h2).1 h3, hid (by omega) h4, I, hI, hne,
+      ih (fun t ht ht' δ S' hδ => ?_) h5⟩
     rw [sub_sub]
-    refine hA t _ S' fun i => ?_
+    refine hA t ht (ht'.trans h2) _ S' fun i => ?_
     have e1 := hδ i
     have e2 := shiftZ_bounds I i
     rw [Pi.add_apply]
@@ -85,18 +88,20 @@ theorem Slow.congr {A A' : ℕ → Vertex d L → Finset (Fin d) → Prop} {a g 
     constructor <;> linarith
 
 theorem Fast.congr {A A' : ℕ → Vertex d L → Finset (Fin d) → Prop} {a R : ℕ} :
-    ∀ {y : Fin d → ℤ} {b : ℕ}, (∀ t < b, ∀ (δ : Fin d → ℤ) S, (∀ i, 0 ≤ δ i ∧ δ i ≤ R) →
-      (A t (proj L (y - δ)) S ↔ A' t (proj L (y - δ)) S)) → Fast A a R y b → Fast A' a R y b := by
+    ∀ {y : Fin d → ℤ} {b : ℕ}, (∀ t, a ≤ t → t < b → ∀ (δ : Fin d → ℤ) S,
+      (∀ i, 0 ≤ δ i ∧ δ i ≤ R) → (A t (proj L (y - δ)) S ↔ A' t (proj L (y - δ)) S)) →
+        Fast A a R y b → Fast A' a R y b := by
   induction R with
   | zero => exact fun _ h => h
   | succ R ih =>
     rintro y b hA ⟨r, h1, h2, i, j, hij, h3, h4⟩
-    refine ⟨r, h1, h2, i, j, hij, (hA r h2 _ _ fun l => ?_).1 h3, ih (fun t ht δ S hδ => ?_) h4⟩
+    refine ⟨r, h1, h2, i, j, hij, (hA r h1 h2 _ _ fun l => ?_).1 h3,
+      ih (fun t ht0 ht δ S hδ => ?_) h4⟩
     · have e2 := shiftZ_bounds {i, j} l
       push_cast
       constructor <;> linarith [Int.natCast_nonneg R]
     · rw [sub_sub]
-      refine hA t (ht.trans h2) _ S fun l => ?_
+      refine hA t ht0 (ht.trans h2) _ S fun l => ?_
       have e1 := hδ l
       have e2 := shiftZ_bounds {i} l
       rw [Pi.add_apply]
@@ -263,7 +268,7 @@ theorem prob_slow_le (h0 : 0 ≤ q) (h1 : q ≤ 1) {a g : ℕ} (hg : g ≤ L) : 
           (forall_congr' fun t => forall₂_congr fun _ _ => not_congr (key Φ Ψ h t))
       · have key : ∀ Φ Ψ : Finset (Act T d L), Φ ∩ Vᶜ = Ψ ∩ Vᶜ →
             Slow (active' Φ) a g (x - shiftZ I) r → Slow (active' Ψ) a g (x - shiftZ I) r := by
-          refine fun Φ Ψ h => Slow.congr fun t δ S' hδ => active'_congr h fun _ => ?_
+          refine fun Φ Ψ h => Slow.congr fun t _ _ δ S' hδ => active'_congr h fun _ => ?_
           refine mem_compl.2 fun hm => ?_
           have hm := (mem_filter.1 hm).2
           rw [sub_sub] at hm
@@ -375,7 +380,7 @@ theorem prob_fast_le (h0 : 0 ≤ q) (h1 : q ≤ 1) {a R : ℕ} : ∀ (y : Fin d 
         · have key : ∀ Φ Ψ : Finset (Act T d L), Φ ∩ roundPlaces (· < a + n) =
               Ψ ∩ roundPlaces (· < a + n) → Fast (active' Φ) a R (y - shiftZ {p.1}) (a + n) →
                 Fast (active' Ψ) a R (y - shiftZ {p.1}) (a + n) := fun Φ Ψ h =>
-            Fast.congr fun t ht δ S _ => active'_congr h fun _ => mem_roundPlaces.2 ht
+            Fast.congr fun t _ ht δ S _ => active'_congr h fun _ => mem_roundPlaces.2 ht
           exact fun Φ Ψ h => ⟨key Φ Ψ h, key Ψ Φ h.symm⟩
       have h2 := (prob_exists_le hr0 hr1 (univ : Finset (Fin d × Fin d)) _).trans
         (sum_le_card_nsmul _ _ _ hterm)
