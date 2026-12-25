@@ -302,7 +302,8 @@ theorem faceMat_mulVec_dualCochain_syn {ka kb : ℕ} (KA : Matrix (Fin ka) A F2)
   revert p q r t u1 u2 u3 u4; decide
 
 omit [Group G] [DecidableEq G] [Fintype G] in
-theorem locWt_add_le (p q : LocPair A B ma mb) : locWt (p.1 + q.1, p.2 + q.2) ≤ locWt p + locWt q := by
+theorem locWt_add_le (p q : LocPair A B ma mb) :
+    locWt (p.1 + q.1, p.2 + q.2) ≤ locWt p + locWt q := by
   unfold locWt
   dsimp only
   have h1 := (card_le_card (LinearCode.colSupp_add_subset p.1 q.1)).trans (card_union_le _ _)
@@ -330,7 +331,8 @@ theorem exists_locArr {HA : Matrix (Fin ma) A F2} {HB : Matrix (Fin mb) B F2}
       TensorComplex.left HA.mulVecLin r = (sLoc HA HB (vertMat HA HB *ᵥ x) v).1 + horiz x v ∧
       TensorComplex.right HB.mulVecLin r = (sLoc HA HB (vertMat HA HB *ᵥ x) v).2 + vert x v ∧
       ((LinearCode.colSupp r).card + (LinearCode.rowSupp r).card : ℝ) ≤
-        (1 + Δ / d₂) * (locWt (sLoc HA HB (vertMat HA HB *ᵥ x) v) + locWt (horiz x v, vert x v)) := by
+        (1 + Δ / d₂) *
+          (locWt (sLoc HA HB (vertMat HA HB *ᵥ x) v) + locWt (horiz x v, vert x v)) := by
   set p := sLoc HA HB (vertMat HA HB *ᵥ x) v
   have hp := (sLoc_spec HA HB x v).1.trans (locBd_horiz_vert HA HB x v).symm
   have hbd : TensorComplex.left HA.mulVecLin (p.2 + vert x v) =
@@ -424,5 +426,206 @@ theorem sum_locWt_le (x : Qubit G A B ma mb → F2) :
   refine sum_le_card_nsmul _ _ _ fun E _ => ?_
   rw [Finset.sum_boole]
   simpa using card_edgeEnds_le E
+
+omit [Group G] [DecidableEq G] [Fintype G] in
+theorem mem_colSupp_of_ne {ι : Type*} [Fintype ι] {X : ι × B → F2} {i : ι} {b : B}
+    (h : X (i, b) ≠ 0) : b ∈ LinearCode.colSupp X := by
+  simp only [LinearCode.colSupp, mem_filter, mem_univ, true_and]
+  exact fun h0 => h (congrFun h0 i)
+
+omit [Group G] [DecidableEq G] [Fintype G] in
+theorem mem_rowSupp_of_ne {κ : Type*} [Fintype κ] {X : A × κ → F2} {a : A} {j : κ}
+    (h : X (a, j) ≠ 0) : a ∈ LinearCode.rowSupp X := by
+  simp only [LinearCode.rowSupp, mem_filter, mem_univ, true_and]
+  exact fun h0 => h (congrFun h0 j)
+
+omit [Group G] [DecidableEq G] [Fintype G] in
+theorem ne_or_ne_of_add_ne {p q : F2} (h : p + q ≠ 0) : p ≠ 0 ∨ q ≠ 0 := by
+  by_contra h'
+  simp only [not_or, not_not] at h'
+  exact h (by rw [h'.1, h'.2, add_zero])
+
+/-- **Step 4, the support.** The cochain of the dual complex is nonzero only on edges where a
+local array or a local pair at an end does not vanish. -/
+theorem edgeSupp_dualCochain_subset {ka kb : ℕ} {ρ : Vx G → A × B → F2}
+    {s : Vx G → LocPair A B ma mb} {uH : Bool × G × B → A → F2} {uV : Bool × G × A → B → F2}
+    {yH : Bool × G × B → Fin ka → F2} {yV : Bool × G × A → Fin kb → F2}
+    (hyH0 : ∀ e, tH ρ e + uH e = 0 → yH e = 0) (hyV0 : ∀ e, tV ρ e + uV e = 0 → yV e = 0)
+    (huH0 : ∀ e, t1H s e = 0 → uH e = 0) (huV0 : ∀ e, t1V s e = 0 → uV e = 0) :
+    edgeSupp (dualCochain yH yV) ⊆
+      univ.biUnion (fun v => locEdges v (LinearCode.colSupp (ρ v)) (LinearCode.rowSupp (ρ v))) ∪
+        univ.biUnion
+          (fun v => locEdges v (LinearCode.colSupp (s v).1) (LinearCode.rowSupp (s v).2)) := by
+  intro E hE
+  obtain ⟨p, hp, rfl⟩ := mem_image.1 hE
+  have hp := (mem_filter.1 hp).2
+  rcases p with ⟨r, h, b, k⟩ | ⟨c, h, a, k⟩
+  · have hy : yH (r, h, b) ≠ 0 := fun h0 => hp (by simp [dualCochain, h0])
+    have hne : tH ρ (r, h, b) + uH (r, h, b) ≠ 0 := fun h0 => hy (hyH0 _ h0)
+    by_cases ht : tH ρ (r, h, b) = 0
+    · rw [ht, zero_add] at hne
+      have h1 : t1H s (r, h, b) ≠ 0 := fun h0 => hne (huH0 _ h0)
+      obtain ⟨i, hi⟩ := Function.ne_iff.1 h1
+      refine mem_union_right _ (mem_biUnion.2 ?_)
+      rcases ne_or_ne_of_add_ne hi with h2 | h2
+      · exact ⟨(r, false, h), mem_univ _, mem_union_left _
+          (mem_image.2 ⟨b, mem_colSupp_of_ne h2, by simp [edgeOf, hInv]⟩)⟩
+      · exact ⟨(r, true, h * b), mem_univ _, mem_union_left _
+          (mem_image.2 ⟨b, mem_colSupp_of_ne h2, by simp [edgeOf, hInv]⟩)⟩
+    · obtain ⟨a, ha⟩ := Function.ne_iff.1 ht
+      refine mem_union_left _ (mem_biUnion.2 ?_)
+      rcases ne_or_ne_of_add_ne ha with h2 | h2
+      · exact ⟨(r, false, h), mem_univ _, mem_union_left _
+          (mem_image.2 ⟨b, mem_colSupp_of_ne h2, by simp [edgeOf, hInv]⟩)⟩
+      · exact ⟨(r, true, h * b), mem_univ _, mem_union_left _
+          (mem_image.2 ⟨b, mem_colSupp_of_ne h2, by simp [edgeOf, hInv]⟩)⟩
+  · have hy : yV (c, h, a) ≠ 0 := fun h0 => hp (by simp [dualCochain, h0])
+    have hne : tV ρ (c, h, a) + uV (c, h, a) ≠ 0 := fun h0 => hy (hyV0 _ h0)
+    by_cases ht : tV ρ (c, h, a) = 0
+    · rw [ht, zero_add] at hne
+      have h1 : t1V s (c, h, a) ≠ 0 := fun h0 => hne (huV0 _ h0)
+      obtain ⟨j, hj⟩ := Function.ne_iff.1 h1
+      refine mem_union_right _ (mem_biUnion.2 ?_)
+      rcases ne_or_ne_of_add_ne hj with h2 | h2
+      · exact ⟨(false, c, h), mem_univ _, mem_union_right _
+          (mem_image.2 ⟨a, mem_rowSupp_of_ne h2, by simp [edgeOf, vInv]⟩)⟩
+      · exact ⟨(true, c, a * h), mem_univ _, mem_union_right _
+          (mem_image.2 ⟨a, mem_rowSupp_of_ne h2, by simp [edgeOf, vInv]⟩)⟩
+    · obtain ⟨b, hb⟩ := Function.ne_iff.1 ht
+      refine mem_union_left _ (mem_biUnion.2 ?_)
+      rcases ne_or_ne_of_add_ne hb with h2 | h2
+      · exact ⟨(false, c, h), mem_univ _, mem_union_right _
+          (mem_image.2 ⟨a, mem_rowSupp_of_ne h2, by simp [edgeOf, vInv]⟩)⟩
+      · exact ⟨(true, c, a * h), mem_univ _, mem_union_right _
+          (mem_image.2 ⟨a, mem_rowSupp_of_ne h2, by simp [edgeOf, vInv]⟩)⟩
+
+/-! ### The theorem -/
+
+/-- **Co-Decoder → Decoder** (Dinur, Hsieh, Lin and Vidick, Theorem
+`thm:co-expansion-implies-expansion2`). Let `ker H_A` and `ker H_B` be spanned by the rows of
+`K_A` and `K_B`, let `(ker H_A, ker H_B)` be `d₂`-robust, and let `|A|, |B| ≤ Δ`. If `codec` is a
+co-decoder of the dual complex up to `T` edges (it maps `δ¹ c¹` into `c¹ + im δ⁰` whenever
+`‖c¹‖_E ≤ T`), then `DHLV.decoder` maps `∂₁ c₁` into `c₁ + im ∂₂` whenever
+`(6 + 4Δ / d₂) ‖c₁‖_E ≤ T`.
+
+The source states the robustness for the pair `(C_A^⊥, C_B^⊥)` of its codes; its proof
+(Lemma `lem:robust-testability`) uses it for the kernels of the maps `H_A`, `H_B` of the complex,
+which is the hypothesis here. -/
+theorem decoder_correct {ka kb : ℕ} {HA : Matrix (Fin ma) A F2} {HB : Matrix (Fin mb) B F2}
+    {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin kb) B F2}
+    (hA : LinearIndependent F2 HA.row) (hB : LinearIndependent F2 HB.row)
+    (hKA : HA * KAᵀ = 0) (hKB : HB * KBᵀ = 0)
+    (hkerA : ∀ y : A → F2, HA *ᵥ y = 0 → ∃ z, z ᵥ* KA = y)
+    (hkerB : ∀ y : B → F2, HB *ᵥ y = 0 → ∃ z, z ᵥ* KB = y)
+    {d₂ Δ : ℝ} (hd₂ : 0 < d₂) (hΔA : (A.card : ℝ) ≤ Δ) (hΔB : (B.card : ℝ) ≤ Δ)
+    (hrob : ∀ t ∈ LinearCode.dualTensor (LinearMap.ker HA.mulVecLin) (LinearMap.ker HB.mulVecLin),
+      ∃ u ∈ LinearCode.productCode (LinearMap.ker HA.mulVecLin) ⊤,
+        ∃ w ∈ LinearCode.productCode ⊤ (LinearMap.ker HB.mulVecLin), t = u + w ∧
+          d₂ * ((LinearCode.colSupp u).card + (LinearCode.rowSupp w).card) ≤ hammingNorm t)
+    {codec : (Face G A B → F2) → Qubit G A B ka kb → F2} {T : ℝ}
+    (hcodec : ∀ c : Qubit G A B ka kb → F2, ((edgeSupp c).card : ℝ) ≤ T →
+      ∃ c0 : VCheck G ka kb → F2, codec (faceMat KA KB *ᵥ c) = c + c0 ᵥ* vertMat KA KB)
+    {x : Qubit G A B ma mb → F2} (hx : (6 + 4 * Δ / d₂) * (edgeSupp x).card ≤ T) :
+    ∃ c2 : Face G A B → F2,
+      decoder HA HB KA KB codec (vertMat HA HB *ᵥ x) + x = c2 ᵥ* faceMat HA HB := by
+  have sA : Function.Surjective HA.mulVecLin := fun y => by
+    simpa using hA.mulVec_surjective y
+  have sB : Function.Surjective HB.mulVecLin := fun y => by
+    simpa using hB.mulVec_surjective y
+  set s := sLoc HA HB (vertMat HA HB *ᵥ x) with hs
+  choose ρ hρA hρB hρW using exists_locArr sA sB hd₂ hΔA hΔB hrob x
+  simp only [← hs] at hρA hρB hρW
+  have hsW0 : ∀ v, locWt (s v) ≤ locWt (horiz x v, vert x v) := fun v => (sLoc_spec HA HB x v).2
+  clear_value s
+  have huH : ∀ e, HA *ᵥ u2H HA s e = t1H s e ∧ (t1H s e = 0 → u2H HA s e = 0) := fun e =>
+    u2H_spec ⟨_, mulVec_tH_eq hρA e⟩
+  have huV : ∀ e, HB *ᵥ u2V HB s e = t1V s e ∧ (t1V s e = 0 → u2V HB s e = 0) := fun e =>
+    u2V_spec ⟨_, mulVec_tV_eq hρB e⟩
+  have exA : ∀ e, ∃ y, y ᵥ* KA = tH ρ e + u2H HA s e ∧ (tH ρ e + u2H HA s e = 0 → y = 0) :=
+    fun e => by
+      by_cases h0 : tH ρ e + u2H HA s e = 0
+      · exact ⟨0, by rw [zero_vecMul, h0], fun _ => rfl⟩
+      · obtain ⟨y, hy⟩ := hkerA (tH ρ e + u2H HA s e) (by
+          rw [mulVec_add, mulVec_tH_eq hρA e, (huH e).1]
+          funext i
+          rw [Pi.add_apply, Pi.zero_apply]
+          exact CharTwo.add_self_eq_zero _)
+        exact ⟨y, hy, fun h => absurd h h0⟩
+  have exB : ∀ e, ∃ y, y ᵥ* KB = tV ρ e + u2V HB s e ∧ (tV ρ e + u2V HB s e = 0 → y = 0) :=
+    fun e => by
+      by_cases h0 : tV ρ e + u2V HB s e = 0
+      · exact ⟨0, by rw [zero_vecMul, h0], fun _ => rfl⟩
+      · obtain ⟨y, hy⟩ := hkerB (tV ρ e + u2V HB s e) (by
+          rw [mulVec_add, mulVec_tV_eq hρB e, (huV e).1]
+          funext j
+          rw [Pi.add_apply, Pi.zero_apply]
+          exact CharTwo.add_self_eq_zero _)
+        exact ⟨y, hy, fun h => absurd h h0⟩
+  choose yH hyH hyH0 using exA
+  choose yV hyV hyV0 using exB
+  have hsyn := faceMat_mulVec_dualCochain_syn KA KB ρ hyH hyV
+  -- the weight of the cochain of the dual complex
+  have hsub := edgeSupp_dualCochain_subset hyH0 hyV0 (fun e => (huH e).2) (fun e => (huV e).2)
+  have hcard : (edgeSupp (dualCochain yH yV)).card ≤
+      ∑ v, ((LinearCode.colSupp (ρ v)).card + (LinearCode.rowSupp (ρ v)).card) +
+        ∑ v, locWt (s v) :=
+    (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add
+      (card_biUnion_le.trans (sum_le_sum fun v _ => card_locEdges_le _ _ _))
+      (card_biUnion_le.trans (sum_le_sum fun v _ => card_locEdges_le _ _ _))))
+  have hcard' : ((edgeSupp (dualCochain yH yV)).card : ℝ) ≤
+      ∑ v, (((LinearCode.colSupp (ρ v)).card + (LinearCode.rowSupp (ρ v)).card : ℕ) : ℝ) +
+        ∑ v, (locWt (s v) : ℝ) := by
+    exact_mod_cast hcard
+  have hsW : ∑ v, (locWt (s v) : ℝ) ≤ ∑ v, (locWt (horiz x v, vert x v) : ℝ) := by
+    have := sum_le_sum fun v (_ : v ∈ (univ : Finset (Vx G))) => hsW0 v
+    exact_mod_cast this
+  have hWx : ∑ v, (locWt (horiz x v, vert x v) : ℝ) ≤ 2 * (edgeSupp x).card := by
+    exact_mod_cast sum_locWt_le x
+  have hρs : ∑ v, (((LinearCode.colSupp (ρ v)).card + (LinearCode.rowSupp (ρ v)).card : ℕ) : ℝ) ≤
+      (1 + Δ / d₂) * (∑ v, (locWt (s v) : ℝ) + ∑ v, (locWt (horiz x v, vert x v) : ℝ)) := by
+    rw [← sum_add_distrib, mul_sum]
+    refine sum_le_sum fun v _ => ?_
+    push_cast
+    exact hρW v
+  have hk : 0 ≤ Δ / d₂ := div_nonneg (le_trans (Nat.cast_nonneg _) hΔA) hd₂.le
+  set S := ∑ v, (locWt (s v) : ℝ)
+  set W := ∑ v, (locWt (horiz x v, vert x v) : ℝ)
+  set k := Δ / d₂
+  have h4 : 4 * Δ / d₂ = 4 * k := by rw [mul_div_assoc]
+  have hSW : (1 + k) * (S + W) ≤ (1 + k) * (4 * (edgeSupp x).card) :=
+    mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+  have hW : ((edgeSupp (dualCochain yH yV)).card : ℝ) ≤ T := by
+    rw [h4] at hx
+    nlinarith
+  obtain ⟨c0, hc0⟩ := hcodec _ hW
+  rw [hsyn] at hc0
+  refine ⟨faceArr KA KB ρ c0, ?_⟩
+  simp only [decoder]
+  rw [← hs, hc0]
+  refine decOut_add hKA hKB hρA hρB c0 (fun r h b a => ?_) (fun c h a b => ?_)
+  · have e : (fun i => dualCochain yH yV (Sum.inl (r, h, b, i)) +
+        (c0 ᵥ* vertMat KA KB) (Sum.inl (r, h, b, i))) =
+        yH (r, h, b) + fun i => (c0 ᵥ* vertMat KA KB) (Sum.inl (r, h, b, i)) := rfl
+    simp only [Pi.add_apply]
+    rw [e, add_vecMul, Pi.add_apply, hyH, vecMul_coboundary_inl]
+    simp only [corr, tH, Pi.add_apply]
+    generalize u2H HA s (r, h, b) a = p
+    generalize ρ (r, false, h) (a, b) = q
+    generalize ρ (r, true, h * b) (a, b) = q'
+    generalize wLoc KA KB c0 (r, false, h) (a, b) = w
+    generalize wLoc KA KB c0 (r, true, h * b) (a, b) = w'
+    revert p q q' w w'; decide
+  · have e : (fun j => dualCochain yH yV (Sum.inr (c, h, a, j)) +
+        (c0 ᵥ* vertMat KA KB) (Sum.inr (c, h, a, j))) =
+        yV (c, h, a) + fun j => (c0 ᵥ* vertMat KA KB) (Sum.inr (c, h, a, j)) := rfl
+    simp only [Pi.add_apply]
+    rw [e, add_vecMul, Pi.add_apply, hyV, vecMul_coboundary_inr]
+    simp only [corr, tV, Pi.add_apply]
+    generalize u2V HB s (c, h, a) b = p
+    generalize ρ (false, c, h) (a, b) = q
+    generalize ρ (true, c, a * h) (a, b) = q'
+    generalize wLoc KA KB c0 (false, c, h) (a, b) = w
+    generalize wLoc KA KB c0 (true, c, a * h) (a, b) = w'
+    revert p q q' w w'; decide
 
 end DHLV
