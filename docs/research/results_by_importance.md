@@ -312,10 +312,14 @@ and none of this has been refereed.
    for arbitrary independent channels at every location, coherent ones included, whose Pauli-basis
    matrix is within `exp(-A)` of the identity (`A ≥ 2526`, `L ≥ 5000·128^20`), the trace distance is
    at most `2(T+1) L² exp(-A L^(1/140)/8)` (bad boxes of a fixed grid replace chunks, since signed
-   contributions forbid the union bound). Tamiya–Koashi (arXiv:2609.20708) treat coherent Z rotations
-   with ideal syndromes; no earlier threshold for a topological code with general channels at all
-   extraction locations was found in a short search. No reference system, ideal preparation and
-   last measurement, fault-free processors.
+   contributions forbid the union bound). `LocalDecoder.Sweep.Circuit.cluster_channel_memory`: the
+   same with exponent `1/7`, `A ≥ 578`, `L ≥ 5000`, bound `128 T L² exp(-A L^(1/7)/8)`, the exponent
+   of the local-stochastic case, by a cluster decomposition of the faults (a point surviving `j`
+   levels has `2^j` faults of one cluster near it) and the signed cluster bound. No earlier proof
+   for a local decoder of a topological code with general channels at all extraction locations was
+   found in a short search; arXiv:2412.19803 and Selub–Bhardwaj–Lake (arXiv:2609.11457) say without
+   proof that their methods should extend to coherent noise. No reference system, ideal preparation
+   and last measurement, fault-free processors.
    `LocalDecoder.Memory.additive_fails`: every additive machine (linear states, rule and
    corrections) fails with probability at least `p` for independent faults of rate `p ≤ 1/2`, with
    any memory, latency, position or clock dependence; a restriction on the rules, not a memory
