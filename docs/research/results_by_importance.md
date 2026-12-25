@@ -1294,10 +1294,15 @@ and none of this has been refereed.
   the node–edge charging and the certificates P1–P4). Lean for
   every `t` is not planned yet (about 2400–3900 lines in stages; certified ball arithmetic now
   covers every `t ≥ 4`, so no polynomial checks are needed). **Open dependency, shared with
-  Zhang–Chen:** Rains states Thm 15 without proof ("Also from [6]", a manuscript on shadow bounds for
-  self-dual codes), and v2 extends it to impure codes; we found no written argument for impure
-  codes (the reduction to a pure state on `n + 1` qubits needs purity). The library has Rains for
-  every code only for `t ≤ 3` (shadow certificates); being checked.
+  Zhang–Chen and Grishin–Zabokritskiy:** Rains states Thm 15 without proof ("Also from [6]", a
+  manuscript on shadow bounds for self-dual codes); v1 had it for pure codes only ("it seems likely
+  that this corollary holds for impure codes as well"), and v2 extends it to impure codes without a
+  written argument (`rains_thm15.md`, `docs/paper-gaps/rains99_thm15_impure.md`). The reduction to
+  Thm 14 via `(|0⟩|c₀⟩ + |1⟩|c₁⟩)/√2` works exactly for pure codes (`A_Ψ = x A_C + y (B_C − A_C)`).
+  Not readable from here: Rains, IEEE TIT 44 (1998), and Nebe–Rains–Sloane Thm 13.4.1. So the
+  quantum Hamming bound is unconditional for `n ≥ 6t − 1` (every `t`), for pure codes, and for every
+  `n` when `t ≤ 7` (shadow certificates valid for general codes; in Lean for `t ≤ 3`); impure codes
+  with `t ≥ 8` and `n < 6t − 1` rest on the citation.
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
