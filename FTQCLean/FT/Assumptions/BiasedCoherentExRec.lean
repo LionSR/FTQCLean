@@ -25,8 +25,8 @@ biased rates* (`IsLocallyBounded W (biasedRate q_Z q_X)`): the sum of `W` over t
 containing `S` has norm at most `q_Z^{#dephasing in S} q_X^{#other in S}`. This is the coherent
 counterpart of the hypothesis `IsLocalStochastic w (biasedRate p_Z p_X)` of the stochastic bound,
 and holds for the time-ordered product of location operators `V_l = G_l + D_l + O_l` with
-`‖V_l‖ ≤ 1`, `‖D_l‖ ≤ q_Z`, `‖O_l‖ ≤ q_X` (eq. (15.61) with two kinds of faults; not formalized
-here). By `FTQCLean.FT.Assumptions.BiasedHamiltonian`, Hamiltonian noise whose coupling to the
+`‖V_l‖ ≤ 1`, `‖D_l‖ ≤ q_Z`, `‖O_l‖ ≤ q_X` (`isLocallyBounded_pathOp`, eq. (15.61) with two kinds
+of faults). By `FTQCLean.FT.Assumptions.BiasedHamiltonian`, Hamiltonian noise whose coupling to the
 qubits of a `CZ`, wait or `Z`-rotation location is diagonal up to an off-diagonal part `H_O`
 gives `D_l` of dephasing form and `‖O_l‖ ≤ T ‖H_O‖`; faults at `|+⟩` and `M_X` locations are of
 dephasing form automatically.
@@ -42,6 +42,10 @@ dephasing form automatically.
 * `BiasedCoherent.norm_sum_isBad_le_of_mem_gateSet`: the same for every extended rectangle of the
   protocol with `A = exRecSize bp t`; with `bp = false` the gate set has no `CNOT` (the
   measurement-based `CNOT` of Figure 15.9), so it is the gate set of Aliferis–Preskill.
+* `BiasedCoherent.isLocallyBounded_pathOp` (eq. (15.61) with two kinds of faults): the
+  time-ordered products of location operators `V l = G l + D l + O l`, `‖V l‖ ≤ 1`,
+  `‖D l‖ ≤ q_Z`, `‖O l‖ ≤ q_X`, are locally bounded with the biased rates; with it,
+  `BiasedCoherent.norm_sum_isBad_pathOp_le` is the bound for such operators.
 
 ## Not proved here
 
@@ -51,7 +55,6 @@ dephasing form automatically.
   coherent dephasing faults (expanded into `Z`-strings).
 * The bound `‖∑_{Φ ⊇ S} W_Φ‖ ≤ (c₁ q_Z^{t+1} + c₂ q_X)^{|S|}` for sets of overlapping extended
   rectangles, and the threshold for the concatenated protocol.
-* Local boundedness of the time-ordered product of location operators with two kinds of faults.
 
 See `docs/research/biased-hamiltonian-plan.md`.
 -/
@@ -235,5 +238,162 @@ theorem norm_sum_isBad_le_of_mem_gateSet {bp : Bool} {t : ℕ} {qZ qX : ℝ} (hZ
   gcongr
 
 end ExRec
+
+section TimeOrdered
+
+/-! ### Local boundedness of the time-ordered product (eq. (15.61) with two kinds of faults) -/
+
+variable {R : Type*} [NormedRing R] {L : Type*} [DecidableEq L]
+
+/-- The factor of location `l` in the fault-path operator of `Φ`: the ideal part `G l`, the
+dephasing part `D l` (for `inl l ∈ Φ`), the other part `O l` (for `inr l ∈ Φ`), or `0` if both. -/
+def fac (G D O : L → R) (Φ : Finset (L ⊕ L)) (l : L) : R :=
+  if Sum.inl l ∈ Φ then (if Sum.inr l ∈ Φ then 0 else D l) else
+    (if Sum.inr l ∈ Φ then O l else G l)
+
+/-- The fault-path operator: the product of the factors in the time order `ord`. -/
+def pathOp (G D O : L → R) (ord : List L) (Φ : Finset (L ⊕ L)) : R :=
+  (ord.map (fac G D O Φ)).prod
+
+/-- The factor of the superset sum: `0`, `D l`, `O l`, or `V l = G l + D l + O l`. -/
+def supFac (G D O : L → R) (S : Finset (L ⊕ L)) (l : L) : R :=
+  if Sum.inl l ∈ S then (if Sum.inr l ∈ S then 0 else D l) else
+    (if Sum.inr l ∈ S then O l else G l + D l + O l)
+
+/-- The factor restricted to the fault paths containing `S` at `l`. -/
+def facS (G D O : L → R) (S Φ : Finset (L ⊕ L)) (l : L) : R :=
+  if (Sum.inl l ∈ S → Sum.inl l ∈ Φ) ∧ (Sum.inr l ∈ S → Sum.inr l ∈ Φ) then fac G D O Φ l else 0
+
+/-- The sites of the locations of `ord`. -/
+def sites (ord : List L) : Finset (L ⊕ L) := ord.toFinset.disjSum ord.toFinset
+
+theorem facS_insert_of_ne (G D O : L → R) (S Φ : Finset (L ⊕ L)) {l l' : L} (h : l' ≠ l)
+    (x : L ⊕ L) (hx : x = Sum.inl l ∨ x = Sum.inr l) :
+    facS G D O S (insert x Φ) l' = facS G D O S Φ l' := by
+  rcases hx with rfl | rfl <;> simp [facS, fac, h]
+
+/-- The four fault-path choices at one location sum to the superset factor. -/
+theorem facS_four (G D O : L → R) (S Φ : Finset (L ⊕ L)) (l : L) (h1 : Sum.inl l ∉ Φ)
+    (h2 : Sum.inr l ∉ Φ) :
+    facS G D O S Φ l + facS G D O S (insert (Sum.inr l) Φ) l +
+      (facS G D O S (insert (Sum.inl l) Φ) l +
+        facS G D O S (insert (Sum.inl l) (insert (Sum.inr l) Φ)) l) = supFac G D O S l := by
+  by_cases a : Sum.inl l ∈ S <;> by_cases b : Sum.inr l ∈ S <;>
+    simp [facS, fac, supFac, h1, h2, a, b, add_right_comm]
+
+/-- **The superset sums factor** over the locations of a duplicate-free time order. -/
+theorem sum_prod_facS (G D O : L → R) (S : Finset (L ⊕ L)) :
+    ∀ ord : List L, ord.Nodup →
+      ∑ Φ ∈ (sites ord).powerset, (ord.map (facS G D O S Φ)).prod =
+        (ord.map (supFac G D O S)).prod
+  | [], _ => by simp [sites]
+  | l :: rest, hnd => by
+    have hl : l ∉ rest := (List.nodup_cons.mp hnd).1
+    have ih := sum_prod_facS G D O S rest (List.nodup_cons.mp hnd).2
+    have hsites : sites (l :: rest) = insert (Sum.inl l) (insert (Sum.inr l) (sites rest)) := by
+      ext x
+      rcases x with x | x <;> simp [sites, eq_comm]
+    have h1 : Sum.inl l ∉ insert (Sum.inr l) (sites rest) := by simp [sites, hl]
+    have h2 : Sum.inr l ∉ sites rest := by simp [sites, hl]
+    have hrest : ∀ Φ ⊆ sites rest, ∀ x, (x = Sum.inl l ∨ x = Sum.inr l) →
+        (rest.map (facS G D O S (insert x Φ))).prod = (rest.map (facS G D O S Φ)).prod := by
+      intro Φ _ x hx
+      congr 1
+      refine List.map_congr_left fun l' hl' => facS_insert_of_ne G D O S Φ ?_ x hx
+      rintro rfl; exact hl hl'
+    rw [hsites, sum_powerset_insert h1, sum_powerset_insert h2, sum_powerset_insert h2,
+      ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
+    simp only [List.map_cons, List.prod_cons]
+    have hstep : ∀ Φ ∈ (sites rest).powerset,
+        facS G D O S Φ l * (rest.map (facS G D O S Φ)).prod +
+          facS G D O S (insert (Sum.inr l) Φ) l *
+            (rest.map (facS G D O S (insert (Sum.inr l) Φ))).prod +
+          (facS G D O S (insert (Sum.inl l) Φ) l *
+              (rest.map (facS G D O S (insert (Sum.inl l) Φ))).prod +
+            facS G D O S (insert (Sum.inl l) (insert (Sum.inr l) Φ)) l *
+              (rest.map (facS G D O S (insert (Sum.inl l) (insert (Sum.inr l) Φ)))).prod) =
+          supFac G D O S l * (rest.map (facS G D O S Φ)).prod := by
+      intro Φ hΦ
+      have hΦ' := mem_powerset.mp hΦ
+      have hin1 : Sum.inl l ∉ Φ := fun h => hl (by simpa [sites] using hΦ' h)
+      have hin2 : Sum.inr l ∉ Φ := fun h => hl (by simpa [sites] using hΦ' h)
+      rw [hrest Φ hΦ' _ (Or.inr rfl), hrest Φ hΦ' _ (Or.inl rfl),
+        ← facS_four G D O S Φ l hin1 hin2]
+      have : (rest.map (facS G D O S (insert (Sum.inl l) (insert (Sum.inr l) Φ)))).prod =
+          (rest.map (facS G D O S Φ)).prod := by
+        congr 1
+        refine List.map_congr_left fun l' hl' => ?_
+        have hne : l' ≠ l := by rintro rfl; exact hl hl'
+        rw [facS_insert_of_ne G D O S _ hne _ (Or.inl rfl),
+          facS_insert_of_ne G D O S _ hne _ (Or.inr rfl)]
+      rw [this]
+      noncomm_ring
+    rw [sum_congr rfl hstep, ← mul_sum, ih]
+
+/-- **Two-type local boundedness of the time-ordered product** (eq. (15.61) with dephasing and
+other faults). Let the time order `ord` list every location once, and let each location act as
+`V l = G l + D l + O l` with `‖V l‖ ≤ 1`, `‖D l‖ ≤ q_Z`, `‖O l‖ ≤ q_X`. Then the fault-path
+operators are locally bounded with the biased rates. -/
+theorem isLocallyBounded_pathOp [NormOneClass R] [Fintype L] {G D O : L → R} {qZ qX : ℝ}
+    (hZ : 0 ≤ qZ) (hX : 0 ≤ qX) (hV : ∀ l, ‖G l + D l + O l‖ ≤ 1) (hD : ∀ l, ‖D l‖ ≤ qZ)
+    (hO : ∀ l, ‖O l‖ ≤ qX) {ord : List L} (hnd : ord.Nodup) (hall : ∀ l, l ∈ ord) :
+    IsLocallyBounded (pathOp G D O ord) (biasedRate qZ qX) := by
+  intro S
+  have hsites : sites ord = univ := by
+    ext x; rcases x with x | x <;> simp [sites, hall]
+  -- the superset sum is the product of the superset factors
+  have hsum : ∑ Φ with S ⊆ Φ, pathOp G D O ord Φ = (ord.map (supFac G D O S)).prod := by
+    rw [← sum_prod_facS G D O S ord hnd, hsites, powerset_univ, sum_filter]
+    refine sum_congr rfl fun Φ _ => ?_
+    by_cases hS : S ⊆ Φ
+    · simp only [hS, ↓reduceIte, pathOp]
+      congr 1
+      refine List.map_congr_left fun l _ => ?_
+      have hc : (Sum.inl l ∈ S → Sum.inl l ∈ Φ) ∧ (Sum.inr l ∈ S → Sum.inr l ∈ Φ) :=
+        ⟨fun h => hS h, fun h => hS h⟩
+      unfold facS
+      split_ifs
+      rfl
+    · simp only [hS, ↓reduceIte]
+      obtain ⟨x, hxS, hxΦ⟩ := not_subset.mp hS
+      have hl : (match x with | Sum.inl l => l | Sum.inr l => l) ∈ ord := hall _
+      symm
+      refine List.prod_eq_zero (List.mem_map.mpr ⟨_, hl, ?_⟩)
+      rcases x with l | l <;> simp [facS, hxS, hxΦ]
+  rw [hsum]
+  -- the norm bound, location by location
+  have hloc : ∀ l, ‖supFac G D O S l‖ ≤
+      (if Sum.inl l ∈ S then qZ else 1) * (if Sum.inr l ∈ S then qX else 1) := by
+    intro l
+    by_cases a : Sum.inl l ∈ S <;> by_cases b : Sum.inr l ∈ S <;>
+      simp [supFac, a, b, hD l, hO l, hV l, mul_nonneg hZ hX]
+  have hprod : ∏ x ∈ S, biasedRate qZ qX x =
+      ∏ l, (if Sum.inl l ∈ S then qZ else 1) * (if Sum.inr l ∈ S then qX else 1) := by
+    rw [← prod_ite_mem_eq, Fintype.prod_sum_type, ← prod_mul_distrib]
+    simp [biasedRate]
+  have htof : ord.toFinset = univ := eq_univ_of_forall fun l => List.mem_toFinset.mpr (hall l)
+  rw [hprod]
+  refine (List.norm_prod_le _).trans ?_
+  rw [List.map_map, ← List.prod_toFinset _ hnd, htof]
+  exact prod_le_prod₀ (fun l _ => norm_nonneg _) fun l _ => hloc l
+
+/-- **The bad part of an extended rectangle of the protocol, for time-ordered location operators
+with dephasing and other faults.** Each location of an extended rectangle `E` of the gate set
+acts as `V l = G l + D l + O l` with `‖V l‖ ≤ 1`, `‖D l‖ ≤ q_Z`, `‖O l‖ ≤ q_X`, in the time
+order `ord`; then the sum of the time-ordered fault-path operators over the bad fault paths has
+norm at most `(C(A, t + 1) (2 q_Z)^{t+1} + A (2 q_X)) ((1 + 2 q_Z) (1 + 2 q_X))^A` with
+`A = exRecSize bp t`. -/
+theorem norm_sum_isBad_pathOp_le [NormedAlgebra ℝ R] [NormOneClass R] {bp : Bool} {t : ℕ}
+    {qZ qX : ℝ} (hZ : 0 ≤ qZ) (hX : 0 ≤ qX) {Ex : ExRec} (hE : Ex ∈ ExRec.gateSet bp t)
+    {G D O : Ex.Loc → R} (hV : ∀ l, ‖G l + D l + O l‖ ≤ 1)
+    (hD : ∀ l, ‖D l‖ ≤ qZ) (hO : ∀ l, ‖O l‖ ≤ qX) {ord : List Ex.Loc} (hnd : ord.Nodup)
+    (hall : ∀ l, l ∈ ord) [DecidablePred (IsBad Ex.Good)] :
+    ‖∑ Φ with IsBad Ex.Good Φ, pathOp G D O ord Φ‖ ≤
+      (((exRecSize bp t).choose (t + 1) : ℝ) * (2 * qZ) ^ (t + 1) +
+        exRecSize bp t * (2 * qX)) * ((1 + 2 * qZ) * (1 + 2 * qX)) ^ exRecSize bp t :=
+  norm_sum_isBad_le_of_mem_gateSet hZ hX hE
+    (isLocallyBounded_pathOp hZ hX hV hD hO hnd hall)
+
+end TimeOrdered
 
 end BiasedCoherent
