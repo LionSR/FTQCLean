@@ -25,10 +25,12 @@ near the corner: a path from `(t, 0, Y)` has at least `min (d, (t + Y) / 3)` lin
 **The failure probability** (`injectionFail_le`): for depolarizing noise of rate `p ≤ 1/62720` on
 every operation, and both bases `b`, the matching decoder fails with probability at most
 
-  `430 p + 12000 ρ ^ 3 + 6 (T + 2) d ρ ^ d`, with `ρ = √(980 p)`.
+  `430 p + 1080 ρ ^ 3 + 6 (T + 2) d ρ ^ d`, with `ρ = √(980 p)`.
 
 The first term is the error of the injection, the second one its corrections of higher order, and
-the third one the failure of the code of distance `d`. The first two do not depend on `d` or `T`.
+the third one the failure of the code of distance `d`. The first two do not depend on `d` or `T`. As
+`1080 ρ ^ 3 = 1080 (980 p) ^ (3/2)`, the bound is linear in `p`, but the first term dominates the
+second one only for `p` below about `10 ^ (-10)`: the constants of the count are far from the truth.
 No run is rejected.
 -/
 
@@ -237,9 +239,9 @@ noncomputable def injectionFail (p : ℝ) (dec : Decoder (injProblem b m T)) : �
 /-- The boundary vertices far from the corner contribute a geometric series. -/
 theorem sum_cornerDist_le {ρ : ℝ} (hρ0 : 0 < ρ) (hρ : ρ ≤ 1 / 8) :
     ∑ a ∈ startVertices m T, ρ ^ (max (cornerDist m a) 3 - 1) ≤
-      2048 * ρ ^ 2 + (T + 2) * (m + 1) * ρ ^ m := by
+      375 / 2 * ρ ^ 2 + (T + 2) * (m + 1) * ρ ^ m := by
   have hterm : ∀ t Y : ℕ, ρ ^ (max (cornerDist m ((t : ℤ), (0 : ℤ), (Y : ℤ))) 3 - 1) ≤
-      512 * ρ ^ 2 * ((1 / 2) ^ t * (1 / 2) ^ Y) + ρ ^ m := by
+      15 / 2 * ρ ^ 2 * ((4 / 5) ^ t * (4 / 5) ^ Y) + ρ ^ m := by
     intro t Y
     have hρ1 : ρ ≤ 1 := by linarith
     simp only [cornerDist, Int.toNat_natCast]
@@ -252,18 +254,19 @@ theorem sum_cornerDist_le {ρ : ℝ} (hρ0 : 0 < ρ) (hρ : ρ ≤ 1 / 8) :
       obtain ⟨n, hn⟩ : ∃ n, max ((t + Y + 2) / 3) 3 - 1 = n + 2 := ⟨_, (Nat.sub_add_cancel
         (by omega : 2 ≤ max ((t + Y + 2) / 3) 3 - 1)).symm⟩
       rw [hn, pow_add, mul_comm]
-      have h1 : ρ ^ n ≤ (1 / 2) ^ (3 * n) := by
+      have h1 : ρ ^ n ≤ (4 / 5) ^ (3 * n) := by
         rw [pow_mul]
         exact pow_le_pow_left₀ hρ0.le (by norm_num; linarith) n
-      have h2 : ((1 : ℝ) / 2) ^ (3 * n) ≤ 512 * ((1 / 2) ^ t * (1 / 2) ^ Y) := by
-        have h3 : ((1 : ℝ) / 2) ^ (3 * n + 9) ≤ (1 / 2) ^ (t + Y) :=
+      have h2 : ((4 : ℝ) / 5) ^ (3 * n) ≤ 15 / 2 * ((4 / 5) ^ t * (4 / 5) ^ Y) := by
+        have h3 : ((4 : ℝ) / 5) ^ (3 * n + 9) ≤ (4 / 5) ^ (t + Y) :=
           pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
         rw [pow_add, pow_add] at h3
-        norm_num at h3 ⊢
-        linarith
+        have h5 : 0 ≤ ((4 : ℝ) / 5) ^ (3 * n) := by positivity
+        have h6 : (2 : ℝ) / 15 ≤ (4 / 5) ^ 9 := by norm_num
+        nlinarith [mul_le_mul_of_nonneg_left h6 h5]
       have h4 : 0 ≤ ρ ^ 2 := by positivity
       nlinarith [h1.trans h2]
-  have hgeom : ∀ n : ℕ, ∑ t ∈ range n, ((1 : ℝ) / 2) ^ t ≤ 2 := fun n => by
+  have hgeom : ∀ n : ℕ, ∑ t ∈ range n, ((4 : ℝ) / 5) ^ t ≤ 5 := fun n => by
     rw [range_eq_Ico]
     refine (geom_sum_Ico_le_of_lt_one (by norm_num) (by norm_num)).trans ?_
     norm_num
@@ -273,16 +276,16 @@ theorem sum_cornerDist_le {ρ : ℝ} (hρ0 : 0 < ρ) (hρ : ρ ≤ 1 / 8) :
   calc ∑ t ∈ range (T + 2), ∑ Y ∈ range (m + 1),
         ρ ^ (max (cornerDist m ((t : ℤ), (0 : ℤ), (Y : ℤ))) 3 - 1)
       ≤ ∑ t ∈ range (T + 2), ∑ Y ∈ range (m + 1),
-        (512 * ρ ^ 2 * ((1 / 2) ^ t * (1 / 2) ^ Y) + ρ ^ m) :=
+        (15 / 2 * ρ ^ 2 * ((4 / 5) ^ t * (4 / 5) ^ Y) + ρ ^ m) :=
         sum_le_sum fun t _ => sum_le_sum fun Y _ => hterm t Y
-    _ = 512 * ρ ^ 2 * ((∑ t ∈ range (T + 2), (1 / 2) ^ t) * ∑ Y ∈ range (m + 1), (1 / 2) ^ Y) +
+    _ = 15 / 2 * ρ ^ 2 * ((∑ t ∈ range (T + 2), (4 / 5) ^ t) * ∑ Y ∈ range (m + 1), (4 / 5) ^ Y) +
         (T + 2) * (m + 1) * ρ ^ m := by
         simp only [sum_add_distrib, ← mul_sum, sum_mul_sum, sum_const, card_range, nsmul_eq_mul]
         push_cast
         ring
-    _ ≤ 512 * ρ ^ 2 * (2 * 2) + (T + 2) * (m + 1) * ρ ^ m := by
+    _ ≤ 15 / 2 * ρ ^ 2 * (5 * 5) + (T + 2) * (m + 1) * ρ ^ m := by
         refine add_le_add (mul_le_mul_of_nonneg_left (mul_le_mul (hgeom _) (hgeom _)
-          (sum_nonneg fun _ _ => by positivity) zero_le_two) (by positivity)) le_rfl
+          (sum_nonneg fun _ _ => by positivity) (by norm_num)) (by positivity)) le_rfl
     _ = _ := by ring
 
 theorem lineRate_le {p : ℝ} (hp : 0 < p) (e : Sym2 (ℤ × ℤ × ℤ)) :
@@ -355,10 +358,10 @@ theorem injGraph_disjoint (hm : 2 ≤ m) : ∀ v ∈ (injGraph b m T).A, v ∉ (
 qubit is injected into the surface code of distance `d = m + 1 ≥ 3` by `T + 1` rounds of the printed
 circuit, where every operation fails with probability `p ≤ 1/62720`. In both bases `b`, a matching
 decoder flips the logical operator with probability at most
-`430 p + 12000 ρ ^ 3 + 6 (T + 2) d ρ ^ d`, with `ρ = √(980 p)`. -/
+`430 p + 1080 ρ ^ 3 + 6 (T + 2) d ρ ^ d`, with `ρ = √(980 p)`. -/
 theorem injectionFail_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 2 ≤ m)
     {dec : Decoder (injProblem b m T)} (hdec : IsInjectionDecoder p dec) :
-    injectionFail p dec ≤ 430 * p + 12000 * √(p * 980) ^ 3 +
+    injectionFail p dec ≤ 430 * p + 1080 * √(p * 980) ^ 3 +
       6 * (T + 2) * (m + 1) * √(p * 980) ^ (m + 1) := by
   classical
   set ρ := √(p * 980) with hρ
@@ -402,7 +405,7 @@ theorem injectionFail_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 2 
   have hS := sum_cornerDist_le (m := m) (T := T) hρ0 hρ8
   have hfar : ∑ a ∈ startVertices m T,
       (2 : ℝ) ^ 2 * (5 / 4 * ρ * (ρ ^ (max (cornerDist m a) 3 - 1) / (1 - ρ))) ≤
-      12000 * ρ ^ 3 + 6 * (T + 2) * (m + 1) * ρ ^ (m + 1) := by
+      1080 * ρ ^ 3 + 6 * (T + 2) * (m + 1) * ρ ^ (m + 1) := by
     have h1 : ∑ a ∈ startVertices m T,
         (2 : ℝ) ^ 2 * (5 / 4 * ρ * (ρ ^ (max (cornerDist m a) 3 - 1) / (1 - ρ))) =
         5 * ρ / (1 - ρ) * ∑ a ∈ startVertices m T, ρ ^ (max (cornerDist m a) 3 - 1) := by
@@ -415,9 +418,9 @@ theorem injectionFail_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 2 
     have h4 : 0 ≤ ρ ^ 3 := by positivity
     have h5 : 0 ≤ ((T : ℝ) + 2) * (m + 1) * ρ ^ (m + 1) := by positivity
     rw [h1]
-    calc _ ≤ 40 / 7 * ρ * (2048 * ρ ^ 2 + (T + 2) * (m + 1) * ρ ^ m) :=
+    calc _ ≤ 40 / 7 * ρ * (375 / 2 * ρ ^ 2 + (T + 2) * (m + 1) * ρ ^ m) :=
           mul_le_mul h2 hS (sum_nonneg fun _ _ => by positivity) (by positivity)
-      _ = 40 / 7 * 2048 * ρ ^ 3 + 40 / 7 * ((T + 2) * (m + 1) * ρ ^ (m + 1)) := by ring
+      _ = 40 / 7 * (375 / 2) * ρ ^ 3 + 40 / 7 * ((T + 2) * (m + 1) * ρ ^ (m + 1)) := by ring
       _ ≤ _ := by linarith
   linarith
 

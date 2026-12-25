@@ -16,7 +16,7 @@ corner qubit with `|0⟩` and `|+⟩` on the other data qubits and `|0⟩` on th
 For depolarizing noise of rate `p ≤ 1/62720` on every operation of the printed circuit of Fowler
 (`1206.0800v2`), the code distance `d = m + 1 ≥ 3` and `T + 1` rounds, let
 
-  `δ = 430 p + 12000 ρ ^ 3 + 6 (T + 2) d ρ ^ d`, `ρ = √(980 p)`.
+  `δ = 430 p + 1080 ρ ^ 3 + 6 (T + 2) d ρ ^ d`, `ρ = √(980 p)`.
 
 * `tvDist_injectedLaw_le`: the decoded logical operator of each basis has the law of the same Pauli
   operator in the state `α |0⟩ + β |1⟩`, up to `δ` in total variation;
@@ -28,6 +28,8 @@ For depolarizing noise of rate `p ≤ 1/62720` on every operation of the printed
 
 An error `ε` of the raw magic state in trace distance adds `ε` to `δ`
 (`tvDist_injectedLaw_perturbed_le`). No run is rejected, so the probability of acceptance is one.
+
+The linear scaling of the injection error is well known from simulations and from counting faults.
 
 ## What is not proved
 
@@ -348,9 +350,9 @@ theorem cornerKet_X : star (cornerKet m T α β) ⬝ᵥ
 /-! ### The output of the noisy circuit -/
 
 /-- **The bound for the error of corner injection**,
-`430 p + 12000 ρ ^ 3 + 6 (T + 2) d ρ ^ d` with `ρ = √(980 p)` and `d = m + 1`. -/
+`430 p + 1080 ρ ^ 3 + 6 (T + 2) d ρ ^ d` with `ρ = √(980 p)` and `d = m + 1`. -/
 noncomputable def injectionError (m T : ℕ) (p : ℝ) : ℝ :=
-  430 * p + 12000 * √(p * 980) ^ 3 + 6 * (T + 2) * (m + 1) * √(p * 980) ^ (m + 1)
+  430 * p + 1080 * √(p * 980) ^ 3 + 6 * (T + 2) * (m + 1) * √(p * 980) ^ (m + 1)
 
 /-- The law of the decoded logical operator of the basis `b` for the input `ρ`, by the Born rule for
 the noisy circuit. -/
@@ -469,7 +471,7 @@ theorem trace_magic_projector (τ : Matrix (Fin 2) (Fin 2) ℂ) :
 The state on the corner qubit is injected into the surface code of distance `d = m + 1 ≥ 3` by
 `T + 1` rounds of the printed circuit with depolarizing noise of rate `p ≤ 1/62720`. From the
 decoded expectations of the logical `X` and `Z` the fidelity `(1 + (⟨X⟩ + ⟨Z⟩) / √2) / 2` with `|H⟩`
-is at least `1 - √2 (430 p + 12000 ρ ^ 3 + 6 (T + 2) d ρ ^ d)`, `ρ = √(980 p)`. -/
+is at least `1 - √2 (430 p + 1080 ρ ^ 3 + 6 (T + 2) d ρ ^ d)`, `ρ = √(980 p)`. -/
 theorem injected_magic_fidelity_ge {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 2 ≤ m)
     {decX : Decoder (injProblem .X m T)} (hdecX : IsInjectionDecoder p decX)
     {decZ : Decoder (injProblem .Z m T)} (hdecZ : IsInjectionDecoder p decZ)
