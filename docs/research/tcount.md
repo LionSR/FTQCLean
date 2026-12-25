@@ -21,6 +21,8 @@ of the gate matrices (the library's `Clifford.cnot`, the bit flip, `diag(1, ω^k
 | `Circuit.cczLayer_tCount_eq` | `m ≥ 1` disjoint CCZ: some circuit has `6m+1`, all have `≥ 6m+1` | Thm. 1 |
 | `Circuit.cczFanout_tCount_ge` | fan-out of `m` CCZ: `≥ 4m+3` | Thm. 38 (lower bound) |
 | `cczList_terms`, `Circuit.realize_implements` | splicing construction, `6m+1` odd terms | Lemma 39 (i) |
+| `chainTerms_spec` | splicing along a path, `4k+3` odd terms | Lemma 39 (ii) |
+| `Circuit.chainLayer_tCount_eq` | chain of `k` CCZ: exactly `4k+3 = 2n+1` | chain layer after Prop. 39 |
 
 ## Measurement model: stabilizer nullity (known; `Nullity.lean`)
 
@@ -110,6 +112,12 @@ by computer, but no local certificate on the 9 qubits of a fully crossed triangl
   obstruction appears to decide floor attainment exactly (sampled, not exhaustive).
 * `n = 7` linear patterns (all, by SAT): every pattern with a cycle (including the Fano plane)
   misses the floor `2n+1`.
+* Fano plane (row-based SAT): Hadamard-free `T`-count `19 = 2n+5`; the lifting obstruction gives
+  only `≥ 17`. A next level of the obstruction (`t = 2n+3`: an extra hyperbolic plane in
+  `L^⊥/L`, making the system quadratic) would be needed; not developed.
+* Row-based SAT (unknowns: the `t × n` parity matrix, XOR moment constraints) is far faster than
+  the `2^n`-variable coset formulation; the source's 9-block pattern (`n = 19`, `t = 39`) did not
+  finish in 13 CPU-minutes.
 
 ## Dead ends (one line each)
 
