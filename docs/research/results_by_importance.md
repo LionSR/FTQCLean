@@ -830,11 +830,15 @@ and none of this has been refereed.
 ## In progress, nothing proved yet
 
 * Quenched random error rates for the toric code with noisy syndromes (`docs/research/local_decoders.md`,
-  Statements 30–31, paper only). Proposition 3 (complete paper proof): if each check is broken for
+  Statements 30–31). Proposition 3 (complete paper proof): if each check is broken for
   all time with probability `q > 0` (outcome a uniform bit), every decoder, even one that knows the
   broken checks, fails with probability near `1/2` after `C log L` rounds, so no threshold holds
   for arbitrary fixed rates without changing the checks (consistent with Strikis–Benjamin–Brown,
-  arXiv:2111.06432). Statement 31 (an OUTLINE, not a checked proof): with rare bad data qubits
+  arXiv:2111.06432). In Lean for a given chain (`BrokenChecks.successProb_le`,
+  `BrokenChecks.toric_memory_time`, FT/BrokenChecks): if the broken checks contain `n` pieces whose
+  boundaries close a nontrivial cycle, every decoder succeeds with probability at most
+  `1/2 + (n/2)(1 − r^{2K})^T`, `r = p/(1−p)`, so the memory time is `O(log L)` for one broken vertex
+  per `K` sites of a row; the random placement (a percolation step) is not in Lean. Statement 31 (an OUTLINE, not a checked proof): with rare bad data qubits
   fixed for all time and all checks of small rate, a decoder that knows the bad edges keeps the
   memory with failure `C T L² exp(-L/(log L)^C)`, by a multiscale scheme with scales
   `λ_{j+1} = λ_j^{3/2}`. The outline has a known gap and the claim is open: the parity estimate
