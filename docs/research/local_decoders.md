@@ -697,7 +697,7 @@ long-range correlated errors for expander codes with a statistical model. We fou
 a topological code and a power law of the Hamiltonian, in a short search.
 
 *Limits.* Those of Statement 24, without the restriction on distant qubits. Only locations of the same
-period interact directly. The bound for `λ` is not optimized. For `α ≤ 2` nothing is proved.
+period interact directly. The bound for `λ` is not optimized. For `α ≤ 2` see Statement 27.
 
 ## Statement 26 (gates of finite duration)
 
@@ -732,12 +732,13 @@ topological codes the remarks of Statement 25 apply; there was no new search for
 
 *Limits.* Those of Statement 25, but only preparations and readouts are instantaneous.
 
-## Statement 27 (slow decay; plan, no Lean proof yet)
+## Statement 27 (slow decay destroys the memory)
 
 **Question.** Statement 25 needs `α > 2`, as Aharonov, Kitaev and Preskill need `α > D`. What happens
 for `α ≤ D`?
 
-**Claim.** For the noise model of Statement 25, `α > 2` is sharp. For every `α ≤ 2` and every `λ > 0`
+**Answer.** `power_law_no_memory` (`FTQCLean/FT/Sweep/LongRangeFailure.lean`): for the noise model of
+Statement 25, `α > 2` is sharp. For every `α ≤ 2` and every `λ > 0`
 there is `L₀` such that for all `L ≥ L₀` one noise Hamiltonian, with an environment of one qubit in a
 known state, in the first noise period of the first round only, has the following properties. Its terms
 act on pairs of qubits with norm at most `λ (1 + d)^(-α)`, and no term acts on a single qubit of the
@@ -785,7 +786,7 @@ sufficiently many ancillas in a known product state.
 * Fowler and Martinis, arXiv:1401.2466, say for independent two-qubit errors with probability `p/r²`
   on the surface code that every qubit has an unbounded error and that there is no threshold. This is a
   remark with numerical data, not a proof, and the noise is stochastic. So the failure at `α = D` is
-  expected; new would be a proof, for Hamiltonian noise and any decoder.
+  expected; new, as far as we found, is a proof, for Hamiltonian noise and any decoder.
 * Fellous-Asiani et al., arXiv:2007.01966, treat `z ≤ d` for concatenated codes at finite size, with the
   upper bounds of Aharonov, Kitaev and Preskill. They prove no failure.
 * Novais, Mucciolo and Baranger, quant-ph/0607155, and Ng and Preskill, arXiv:0810.4953, have the
@@ -799,9 +800,13 @@ sufficiently many ancillas in a known product state.
 
 We found no theorem that says that a threshold fails for `α ≤ D`. The search was short.
 
-**Plan for Lean**, 600 to 800 lines: the lower bound for `W(e)` (120), the pair Hamiltonian and its
-conditions (150), its evolution on prepared ancillas (150), equality of the output states for `ψ` and
-`X̄ψ` (150), the bound for any recovery and the combination with `power_law_memory` (150).
+**Lean.** `FTQCLean/FT/Sweep/OrderedAncillas.lean`: `mediumHamiltonian` (the noise and its conditions),
+`mediumHamiltonian_U_zero_mul` (its exact evolution after the preparations).
+`FTQCLean/FT/Sweep/LongRangeFailure.lean`: `exists_field_ge` (the sum has no bound), `recordState_flip`
+(records and data do not distinguish the two inputs), `exists_logical_flip` (two orthogonal code
+states), `power_law_no_memory` (any recovery that maps Hermitian matrices to Hermitian matrices),
+`power_law_no_machine` (the machines of Statement 25). The proof is for the toric code in two dimensions
+and this circuit; the remark on `D` dimensions and other codes is on paper only.
 
 ## Not covered
 
