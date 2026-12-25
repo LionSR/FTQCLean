@@ -249,6 +249,18 @@ the flipped `Z` check are not counted). For any planar layout of one cat with bo
 region of `~d` qubits has a boundary of `O(√d)` parities, which suggests `R = Ω(√d)` for a single
 cat; not proved.
 
+A cat with parities on all edges of a grid does not escape this in the sense of the charges, and
+the bound `min(d, h R + 1)` with `h` the least boundary of a growth subtree is false (numerical, not
+formalized). For a spine along the bottom row and teeth up the columns of an `H × W` grid (one cat
+qubit per data qubit, `H W ≥ 4k² + 2k + 1`), subtrees of data weight `≥ d` have boundary `H ~ d`,
+but a rectangle of `≥ d` cat qubits is made by growth faults on the tree edges it cuts and hidden by
+masking the grid edges it cuts in every round: `t + R g` faults, with `(t + R g, d)` equal to
+`(12, 17)`, `(17, 33)`, `(23, 65)`, `(33, 129)` for `R = 1` and `(56, 129)` for `R = 2`, that is
+`O(R √d)`. Such a rectangle is a small region of the data, so the error it leaves may well act as a
+scalar on the code: in the sense of the projection onto the code, used by
+`VerifiedCat.round_cultivation`, the question is open, and an answer needs charges that are
+correctable regions rather than sets of fewer than `d` qubits.
+
 ## The probability of acceptance
 
 `FTQCLean/FT/VerifiedCat/Acceptance.lean`, `AcceptRound.lean`. The readout of a check in the
