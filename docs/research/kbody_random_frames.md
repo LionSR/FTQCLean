@@ -99,3 +99,36 @@ Nothing here is in Lean.
   moment bounds; I estimate under 300 lines.
 * The square-summable `k ≥ 3` version needs the higher-chaos moment lemma first. That is a genuine
   open combinatorial step: a hypergraph analogue of haf² ≤ perm.
+
+## 6. The hypergraph moment lemma: tests and status (scripts: `kbody_random_frames/`)
+
+**Statement tested.** Let the fields be `h_i = ∑_B c_{i,B} z_B`, `i = 1..n`, with `c ≥ 0` and
+`#B ≤ d`. Put `O_{ij} = ∑_{B ∩ B' ≠ ∅} c_{i,B} c_{j,B'}` and `ρ = max_i ∑_j O_{ij}`. Claim:
+`E ∏_i h_i² ≤ (C_d ρ)^n`.
+
+Reduction: by Parseval on the Rademacher basis, `E ∏ h_i² = ∑_U a_U²`, where `a_U` is the
+coefficient of `z_U` in `∏ h_i`. So the left side is a weighted count of even covers by the
+`2n` chosen sets `B_1, …, B_n, B'_1, …, B'_n`. For `d = 1` these are pairings, and Statement 32's
+`haf² ≤ perm` applies.
+
+**Exact numerics** (exact averages over all sign vectors, up to 12 outside sites):
+* **Random families,** `d ∈ {2,3}`, `n ≤ 6`: `max E^{1/n}/ρ = 1.000`, attained at `n = 1`, where
+  `E h² = ∑ c² ≤ ρ`.
+* **Dense identical chaoses** (all `d`-sets on `m` sites, `n` copies): `E^{1/n}/ρ` stays `≤ 0.18`
+  for `d = 2` and `≤ 0.11` for `d = 3` (`m ≤ 12`, `n ≤ 6`). It saturates in `n`.
+* **Adversarial hill-climbing** over the sets and coefficients (`d = 2,3`, `n = 3..5`, `m = 8,9`):
+  the best is `0.70`. There is no growth with `n`.
+
+**Scaling check: why the dense chaos is not a counterexample.**
+* For a dense degree-`d` chaos on `m` sites, `‖h‖_{2n} ~ n^{d/2} σ` for `n ≲ m`, so
+  `E h^{2n} ~ n^{dn} σ^{2n}`.
+* But `ρ ~ n·m^{d-1}·σ²`, because the overlap sum counts `~ m^{d-1}` partners per set.
+* The required `n^{d-1} ≤ C m^{d-1}` holds throughout the Gaussian regime `n ≲ m`.
+* The hypercontractive growth is therefore absorbed by the overlap normalization.
+
+**Status.**
+* No counterexample. The evidence is consistent even with `C_d = 1` in the tested range.
+* Not proved for `d ≥ 2`.
+* The spanning-tree peeling of Wick diagrams gives a bound only with mixed norms: site strengths
+  `max_x ∑_{B∋x} c_B`, an absolute-type quantity, at branching factors. So the pure `ρ_d` form
+  needs a genuinely new argument, a hypergraph analogue of `haf² ≤ perm`.
