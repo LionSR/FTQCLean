@@ -31,3 +31,9 @@ for eps in [0.02,0.05,0.1,0.2]:
 print("persistent junk (J norm 1, like a bath with memory):")
 for eps in [0.05,0.1]:
     print(eps, run(eps=eps,epsp=1.0))
+# persistent junk J = I (a junk register never detected, as a bath with memory)
+_src = open(__file__).read().split('for eps in')[0].replace(
+    "J*=epsp/np.linalg.norm(J,2)", "J=epsp*np.eye(m-1)")
+exec(_src)
+for eps in [0.05, 0.1]:
+    print(eps, "J=I:", run(eps=eps, epsp=1.0))
