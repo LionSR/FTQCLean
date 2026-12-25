@@ -14,8 +14,8 @@ relation to the conjecture of Wei, Han, He, Li and Liu (arXiv:2601.19848) that e
 generators of weight at most `4` has `d = O(√n)`.
 
 The qubits are the edges of a multigraph of degree at most `4`. A breadth-first search from a vertex
-`o` has spheres that grow by at most `4` per step when every edge is linked to two others at each of
-its ends (`card_sphere_succ_le`); the level lemma `StabCode.exists_level_card_ge` turns this into a
+`o` has spheres that grow by at most `4` per step when, at every vertex with at least three edges,
+every edge is linked to two others (`card_sphere_succ_le`); the level lemma `StabCode.exists_level_card_ge` turns this into a
 distance bound.
 -/
 
@@ -156,6 +156,19 @@ theorem false_of_five {A : Finset ι} (hA : A.card ≤ 4) {a b c d e : ι}
   have := card_le_card hsub
   omega
 
+omit [Fintype ι] [DecidableEq V] in
+/-- Three distinct elements give a set of at least three. -/
+theorem three_le_card {A : Finset ι} {a b c : ι} (ha : a ∈ A) (hb : b ∈ A) (hc : c ∈ A)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) : 3 ≤ A.card := by
+  classical
+  have hsub : ({a, b, c} : Finset ι) ⊆ A := by
+    intro x hx
+    simp only [mem_insert, mem_singleton] at hx
+    rcases hx with rfl | rfl | rfl <;> assumption
+  have h3 : ({a, b, c} : Finset ι).card = 3 := card_eq_three.2 ⟨a, b, c, hab, hac, hbc, rfl⟩
+  have := card_le_card hsub
+  omega
+
 theorem mem_star_of_mem_par {w : V} {e : ι} (he : e ∈ par s t D w) : e ∈ star s t w :=
   (mem_filter.1 he).1
 
@@ -176,7 +189,8 @@ theorem card_par_add_card_chi_le (hdeg : ∀ v, (star s t v).card ≤ 4) (v : V)
 /-- **A single-parent child has a single-parent parent.** -/
 theorem card_par_eq_one_of_child (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     (hdeg : ∀ v, (star s t v).card ≤ 4)
-    (hlink : ∀ v, ∀ e ∈ star s t v, ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
+    (hlink : ∀ v, 3 ≤ (star s t v).card → ∀ e ∈ star s t v,
+      ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
     {w : V} {f : ι} (hw : par s t D w = {f}) (hv : 0 < D (other s t f w)) :
     (par s t D (other s t f w)).card = 1 := by
   classical
@@ -198,7 +212,8 @@ theorem card_par_eq_one_of_child (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     have := this.card_pos
     omega
   obtain ⟨p1, hp1, p2, hp2, hp12⟩ := one_lt_card.1 hlt
-  obtain ⟨a, b, hab, hla, hlb⟩ := hlink v f hfv
+  obtain ⟨a, b, hab, hla, hlb⟩ := hlink v (three_le_card hfv (mem_star_of_mem_par hp1)
+    (mem_star_of_mem_par hp2) (fun e => hfpar (e ▸ hp1)) (fun e => hfpar (e ▸ hp2)) hp12) f hfv
   -- a linked partner that is a parent edge gives `w` a second parent
   have hnot (x : ι) (hx : Linked s t v f x) : x ∉ par s t D v := by
     intro hxp
@@ -216,13 +231,13 @@ theorem card_par_eq_one_of_child (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
 /-- **A vertex with one parent edge has at most one single-parent child edge.** -/
 theorem eq_of_single_children (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     (hdeg : ∀ v, (star s t v).card ≤ 4)
-    (hlink : ∀ v, ∀ e ∈ star s t v, ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
+    (hlink : ∀ v, 3 ≤ (star s t v).card → ∀ e ∈ star s t v,
+      ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
     {v : V} {e f f' : ι} (hv : par s t D v = {e}) (hf : f ∈ chi s t D v) (hf' : f' ∈ chi s t D v)
     (hw : par s t D (other s t f v) = {f}) (hw' : par s t D (other s t f' v) = {f'}) :
     f = f' := by
   classical
   have he : e ∈ par s t D v := by rw [hv]; exact mem_singleton_self e
-  obtain ⟨a, b, hab, hla, hlb⟩ := hlink v e (mem_star_of_mem_par he)
   have hDe : D (other s t e v) + 1 ≤ D v := (mem_filter.1 he).2.le
   have hnot {g : ι} (hg : g ∈ chi s t D v) (hg1 : par s t D (other s t g v) = {g}) {x : ι}
       (hx : Linked s t v e x) : x ≠ g := by
@@ -236,6 +251,9 @@ theorem eq_of_single_children (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     have h2 := (mem_filter.1 hg).2
     omega
   by_contra hne
+  obtain ⟨a, b, hab, hla, hlb⟩ := hlink v (three_le_card (mem_star_of_mem_par he)
+    (mem_star_of_mem_chi hf) (mem_star_of_mem_chi hf') (hef f hf) (hef f' hf') hne) e
+    (mem_star_of_mem_par he)
   exact false_of_five (hdeg v) (mem_star_of_mem_par he) (mem_star_of_mem_chi hf)
     (mem_star_of_mem_chi hf') hla.2.1 hlb.2.1 (hef f hf) (hef f' hf') hla.2.2.1 hlb.2.2.1 hne
     (hnot hf hw hla).symm (hnot hf hw hlb).symm (hnot hf' hw' hla).symm
@@ -278,7 +296,8 @@ theorem card_sphere_one_le (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
 
 theorem card_single_succ_le (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     (hdeg : ∀ v, (star s t v).card ≤ 4)
-    (hlink : ∀ v, ∀ e ∈ star s t v, ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
+    (hlink : ∀ v, 3 ≤ (star s t v).card → ∀ e ∈ star s t v,
+      ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
     {r : ℕ} (hr : 0 < r) : (single s t D (r + 1)).card ≤ (single s t D r).card := by
   classical
   let φ : V → V := fun w => if hne : (par s t D w).Nonempty then other s t hne.choose w else w
@@ -322,7 +341,8 @@ theorem card_single_succ_le (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
 
 theorem card_single_le_four (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     (hdeg : ∀ v, (star s t v).card ≤ 4)
-    (hlink : ∀ v, ∀ e ∈ star s t v, ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b) :
+    (hlink : ∀ v, 3 ≤ (star s t v).card → ∀ e ∈ star s t v,
+      ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b) :
     ∀ r, 0 < r → (single s t D r).card ≤ 4
   | 0, h0 => absurd h0 (lt_irrefl 0)
   | 1, _ => ((card_le_card (filter_subset _ _)).trans (card_sphere_one_le hst h hdeg))
@@ -363,7 +383,8 @@ theorem sum_card_par_eq (hst : ∀ e, s e ≠ t e) (r : ℕ) :
 /-- **Linear growth of spheres.** -/
 theorem card_sphere_succ_le (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     (hdeg : ∀ v, (star s t v).card ≤ 4)
-    (hlink : ∀ v, ∀ e ∈ star s t v, ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
+    (hlink : ∀ v, 3 ≤ (star s t v).card → ∀ e ∈ star s t v,
+      ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
     (r : ℕ) : (sphere D (r + 1)).card ≤ (sphere D r).card + 4 := by
   classical
   rcases Nat.eq_zero_or_pos r with rfl | hr
@@ -550,8 +571,9 @@ end Graph
 
 /-- **Weight-4 codes on a graph have `d = O(√n)`.** Let the qubits `ι` be the edges of a connected
 multigraph on the vertices `V` (`s e ≠ t e` are the two ends of `e`), with at most `4` edges at
-every vertex. Suppose every edge `e` at every vertex `v` is linked at `v` (`Linked`: consecutive on
-a closed walk of length at most `4`) to two different edges, and every generator of the code acts on
+every vertex. Suppose that at every vertex `v` with at least three edges, every edge at `v` is
+linked at `v` (`Linked`: consecutive on a closed walk of length at most `4`) to two different edges
+(vertices with one or two edges need nothing), and every generator of the code acts on
 the edges at one vertex or on the edges of a closed walk of length at most `4`. If the code encodes
 a qubit and has distance at least `d`, then `d² ≤ 128 n + 384`.
 
@@ -567,16 +589,18 @@ In a CSS code with checks of weight at most `4` in which every qubit lies in exa
 the `X` checks are the vertices of such a multigraph, and a `Z` check of weight at most `4` meets
 every vertex in an even number of edges, so it is a closed walk of length at most `4` or two
 disjoint cycles of length `2`. This theorem covers that case under three further hypotheses: the
-graph is connected, the `Z` generators are single closed walks, and every edge is linked to two
-others at each end. Codes with edges linked to fewer than two others (which can be reduced by
-merging qubits) and qubits in fewer or more than two `X` checks are not covered. The class of Wang
-et al. (arXiv:2601.15446: every qubit in exactly two `X` and two `Z` checks) is the case of
-surfaces, where the link of a vertex is a cycle. -/
+graph is connected, the `Z` generators are single closed walks, and at vertices with three or four
+edges every edge is linked to two others. Edges with fewer link partners at such vertices, and
+qubits in fewer or more than two `X` checks, are not covered. For the class of Wang et al.
+(arXiv:2601.15446: every qubit in exactly two `X` and two `Z` checks, a cellulated closed surface)
+the link of a vertex of degree `3` or `4` is a cycle, so the link hypothesis holds when every face
+passes each vertex at most once; this containment is argued on paper and not formalized. -/
 theorem sq_le_of_graph {ι V : Type*} [Fintype ι] [Finite V] [DecidableEq V]
     {S : StabCode ι} {G : Set (Pauli ι)} (hG : Subgroup.closure G = S.toSubgroup) {d : ℕ}
     (hd : S.DistGE d) (hk : 0 < S.numLogical) (s t : ι → V) (hst : ∀ e, s e ≠ t e)
     (hconn : (graph s t).Connected) (hdeg : ∀ v, (star s t v).card ≤ 4)
-    (hlink : ∀ v, ∀ e ∈ star s t v, ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
+    (hlink : ∀ v, 3 ≤ (star s t v).card → ∀ e ∈ star s t v,
+      ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
     (hgen : ∀ g ∈ G, (∃ v, g.support ⊆ star s t v) ∨ OnShortWalk s t g.support) :
     (d : ℝ) ^ 2 ≤ 128 * Fintype.card ι + 384 := by
   classical
