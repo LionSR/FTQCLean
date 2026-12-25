@@ -270,8 +270,8 @@ Numerically (exact state vectors, not formalized), for `k = 2` (`d = 5`) and the
 serpentine order of the data inside the row `0`, between rows, and inside the row `4`, no operator
 on at most `3` further qubits makes the cut harmful, so such attacks cost at least `1 + R + 4 > d`;
 for `k = 1` one further qubit can suffice, which costs `1 + R + 1 ≥ d`. The least weight that
-corrects the syndrome of the comb cut is `d − 2` for `k ≤ 8` (integer programming); no bound on such combinations is proved, and the charges of
-`VerifiedCat.rounds_reach_few` do not see the commutation, so constant `R` for the check of `M` in
+corrects the syndrome of the comb cut is `d − 2` for `k ≤ 8` (integer programming). No bound on
+such combinations is proved, and the charges of `VerifiedCat.rounds_reach_few` do not see the commutation, so constant `R` for the check of `M` in
 the plane remains open.
 
 ## The probability of acceptance
