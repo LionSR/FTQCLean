@@ -24,9 +24,9 @@ pure state `|ψ⟩⟨ψ|` with `ψ` not an eigenvector of a nontrivial Weyl oper
 ## What is stronger and what is not proved
 
 * The protocol may postselect on any measurement outcomes and use any number of copies.
-* Only **exact** output of a pure state is excluded. Distillation in the usual sense asks for
-  fidelity tending to one; excluding that needs the closedness of `B_n` (compactness of the set
-  of PPT Weyl channels), which is not formalized here.
+* This file excludes **exact** output of a pure state. Distillation in the usual sense, with
+  fidelity tending to one, is excluded in `FTQCLean.Quantum.BoundMagicQudit.Gap`
+  (`wigner_negative_fidelity_gap`), by an explicit fidelity bound.
 * The excluded targets are the pure states that are not eigenvectors of any `W_u`, `u ≠ 0`.
   For prime `d` and one qudit, these are exactly the non-stabilizer pure states. For several
   qudits or composite `d`, some non-stabilizer pure states are Weyl eigenvectors, and this file
