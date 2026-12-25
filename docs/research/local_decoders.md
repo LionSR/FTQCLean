@@ -172,10 +172,35 @@ Bravyi and Haah, arXiv:1112.3252) lose a constant factor at each of `~log L` lev
 `exp(-L^β)`, `β < 1`. The difference here is that the ratio of the sides grows from level to level, so
 that `O(log log L)` levels suffice.
 
+## Statement 9 (Statement 8 with nearest-neighbour signals and memory counted at every site)
+
+A machine with a processor on every site of `(ℤ/L)^D`: in every round it receives one outcome and reads
+the states of the adjacent sites. The decoder is that of Statement 8, so the bound for the failure
+probability is the same.
+
+* *Flooding.* Every site keeps the syndrome bits of the sites `x + k`, `|k i| ≤ 2b`, for the last
+  `O(D b)` rounds, each with the delay `Σ |k i|`. The new content follows from the contents of the
+  neighbours. So everything a level needs from the level below is computed at one site.
+* *Simulation of the blocks.* The state of a block after `k` steps is computed at its corner and
+  passed on from site to site; every site holds the states of the `3^D` nearest blocks, each with a
+  delay equal to the distance of the corner. A step for blocks takes `b` rounds, exactly the time a
+  signal needs from one corner to the next.
+* *Result.* For `L = (14R+3)^m R`, `R ≥ K`: at most `C_D (m+1) 3^(D m) R^(D+1) + 1` bits on every
+  site, latency less than `(14D+11) L`, failure at most `2 (T+1) L^D exp(-A L / (20 (17K)^m))`.
+* So `exp(-Ω(L))` with `O(L^(1/a))` bits on every site, for every `a`; and with `s ~ √(log L)`,
+  `exp(-A L / 2^(C s))` with `2^(C s)` bits, both `L^(1 - o(1))` and `L^(o(1))`.
+
+Memory of a block is not shared by its sites here, so the bound is weaker than the average `O(log log
+L)` of Statement 8. The update of a site is a function of `2D + 1` states, a clock and the position;
+no bound for the cost of computing it is proved.
+
+No lower bound for the memory that grows with `L` is known to us. Statement 8 excludes one that grows faster
+than `log log L` for the average memory if the exponent may lose a polylogarithmic factor.
+
 ## Not covered
 
-An automaton with `O(log L)` bits and mean time `O(log L)`; an automaton
-with bounded computation and communication for Statement 8; exactly `exp(-Ω(L))` with polylogarithmic
+An automaton with `O(log L)` bits and mean time `O(log L)`; polylogarithmic
+memory at every site with exponent `L^(1 - o(1))`; the cost of computing the updates; exactly `exp(-Ω(L))` with polylogarithmic
 memory; circuit-level noise; faulty or
 asynchronous classical processors; decoders invariant under translations; optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.
@@ -215,3 +240,6 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
   `FTQCLean/FT/HierarchicalDecoder.lean`, `FTQCLean/FT/HierarchicalTail.lean` (`suppresses_hier`),
   `FTQCLean/FT/StreamingDecoder.lean` (`composeStream_computes`), `FTQCLean/FT/SmallMemory.lean`
   (`small_memory`, `loglog_memory`).
+* Statement 9: proved. `FTQCLean/FT/FloodRegister.lean` (`flood_succ`), `FTQCLean/FT/SiteDecoder.lean`
+  (`composeState_succ`, `composeSite_computes`), `FTQCLean/FT/SiteMemory.lean` (`site_memory`,
+  `site_memory_root`, `site_memory_subpolynomial`).
