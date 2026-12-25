@@ -301,4 +301,128 @@ theorem faceMat_mulVec_dualCochain_syn {ka kb : ℕ} (KA : Matrix (Fin ka) A F2)
   generalize uV (true, g * b, a) b = u4
   revert p q r t u1 u2 u3 u4; decide
 
+omit [Group G] [DecidableEq G] [Fintype G] in
+theorem locWt_add_le (p q : LocPair A B ma mb) : locWt (p.1 + q.1, p.2 + q.2) ≤ locWt p + locWt q := by
+  unfold locWt
+  dsimp only
+  have h1 := (card_le_card (LinearCode.colSupp_add_subset p.1 q.1)).trans (card_union_le _ _)
+  have h2 := (card_le_card (LinearCode.rowSupp_add_subset p.2 q.2)).trans (card_union_le _ _)
+  omega
+
+omit [Group G] [DecidableEq G] [Fintype G] in
+theorem fintype_card_A : Fintype.card A = A.card := by rw [← Finset.card_univ, card_univ_A]
+
+omit [Group G] [DecidableEq G] [Fintype G] in
+theorem fintype_card_B : Fintype.card B = B.card := by rw [← Finset.card_univ, card_univ_B]
+
+/-- **Step 1, the local arrays** (with Lemma `lem:robust-testability`). At each vertex the local
+pair plus `x` is a local cycle, hence the boundary of a local array of faces, which can be taken
+of weight at most `(1 + Δ / d₂)` times that of the local cycle. -/
+theorem exists_locArr {HA : Matrix (Fin ma) A F2} {HB : Matrix (Fin mb) B F2}
+    (sA : Function.Surjective HA.mulVecLin) (sB : Function.Surjective HB.mulVecLin)
+    {d₂ Δ : ℝ} (hd₂ : 0 < d₂) (hΔA : (A.card : ℝ) ≤ Δ) (hΔB : (B.card : ℝ) ≤ Δ)
+    (hrob : ∀ t ∈ LinearCode.dualTensor (LinearMap.ker HA.mulVecLin) (LinearMap.ker HB.mulVecLin),
+      ∃ u ∈ LinearCode.productCode (LinearMap.ker HA.mulVecLin) ⊤,
+        ∃ w ∈ LinearCode.productCode ⊤ (LinearMap.ker HB.mulVecLin), t = u + w ∧
+          d₂ * ((LinearCode.colSupp u).card + (LinearCode.rowSupp w).card) ≤ hammingNorm t)
+    (x : Qubit G A B ma mb → F2) (v : Vx G) :
+    ∃ r : A × B → F2,
+      TensorComplex.left HA.mulVecLin r = (sLoc HA HB (vertMat HA HB *ᵥ x) v).1 + horiz x v ∧
+      TensorComplex.right HB.mulVecLin r = (sLoc HA HB (vertMat HA HB *ᵥ x) v).2 + vert x v ∧
+      ((LinearCode.colSupp r).card + (LinearCode.rowSupp r).card : ℝ) ≤
+        (1 + Δ / d₂) * (locWt (sLoc HA HB (vertMat HA HB *ᵥ x) v) + locWt (horiz x v, vert x v)) := by
+  set p := sLoc HA HB (vertMat HA HB *ᵥ x) v
+  have hp := (sLoc_spec HA HB x v).1.trans (locBd_horiz_vert HA HB x v).symm
+  have hbd : TensorComplex.left HA.mulVecLin (p.2 + vert x v) =
+      TensorComplex.right HB.mulVecLin (p.1 + horiz x v) := by
+    funext q
+    have h := congrFun hp q
+    simp only [locBd, Pi.add_apply] at h
+    simp only [map_add, Pi.add_apply]
+    exact (f2_eq_of_add h).symm
+  obtain ⟨c, hc1, hc2⟩ := TensorComplex.exists_preimage sA sB hbd
+  have hA' : (Fintype.card A : ℝ) ≤ Δ := by rwa [fintype_card_A]
+  have hB' : (Fintype.card B : ℝ) ≤ Δ := by rwa [fintype_card_B]
+  obtain ⟨r, hr1, hr2, hr3⟩ := LinearCode.exists_preimage_le hd₂ hA' hB' hrob c
+  refine ⟨r, hr1.trans hc2, hr2.trans hc1, hr3.trans ?_⟩
+  rw [hc2, hc1]
+  have h := locWt_add_le p (horiz x v, vert x v)
+  have h' : ((LinearCode.colSupp (p.1 + horiz x v)).card +
+      (LinearCode.rowSupp (p.2 + vert x v)).card : ℝ) ≤ locWt p + locWt (horiz x v, vert x v) := by
+    exact_mod_cast h
+  have h0 : (0 : ℝ) ≤ 1 + Δ / d₂ := by
+    have : (0 : ℝ) ≤ Δ := le_trans (Nat.cast_nonneg _) hΔA
+    positivity
+  exact mul_le_mul_of_nonneg_left h' h0
+
+/-! ### Counting edges -/
+
+/-- The edges at `v` in the columns `S` and the rows `R` of a local array or pair. -/
+def locEdges (v : Vx G) (S : Finset B) (R : Finset A) : Finset (Edge G A B) :=
+  S.image (fun b : B => Sum.inl (v.1, hInv v.2.1 v.2.2 b, b)) ∪
+    R.image (fun a : A => Sum.inr (v.2.1, vInv v.1 v.2.2 a, a))
+
+omit [Fintype G] in
+theorem card_locEdges_le (v : Vx G) (S : Finset B) (R : Finset A) :
+    (locEdges v S R).card ≤ S.card + R.card :=
+  (card_union_le _ _).trans (Nat.add_le_add card_image_le card_image_le)
+
+omit [Fintype G] in
+theorem card_locEdges (v : Vx G) (S : Finset B) (R : Finset A) :
+    (locEdges v S R).card = S.card + R.card := by
+  have i1 : Function.Injective
+      (fun b : B => (Sum.inl (v.1, hInv v.2.1 v.2.2 b, b) : Edge G A B)) := fun b b' h => by
+    simp only [Sum.inl.injEq, Prod.mk.injEq] at h
+    exact h.2.2
+  have i2 : Function.Injective
+      (fun a : A => (Sum.inr (v.2.1, vInv v.1 v.2.2 a, a) : Edge G A B)) := fun a a' h => by
+    simp only [Sum.inr.injEq, Prod.mk.injEq] at h
+    exact h.2.2
+  have hd : Disjoint (S.image fun b : B => (Sum.inl (v.1, hInv v.2.1 v.2.2 b, b) : Edge G A B))
+      (R.image fun a : A => (Sum.inr (v.2.1, vInv v.1 v.2.2 a, a) : Edge G A B)) := by
+    rw [disjoint_left]
+    intro E h1 h2
+    simp only [mem_image] at h1 h2
+    obtain ⟨b, -, rfl⟩ := h1
+    obtain ⟨a, -, h⟩ := h2
+    exact Sum.inr_ne_inl h
+  rw [locEdges, card_union_of_disjoint hd, card_image_of_injective _ i1,
+    card_image_of_injective _ i2]
+
+omit [Fintype G] in
+theorem mem_edgeEnds_of_mem_locEdges {v : Vx G} {S : Finset B} {R : Finset A} {E : Edge G A B}
+    (h : E ∈ locEdges v S R) : v ∈ edgeEnds E := by
+  obtain ⟨r, c, g⟩ := v
+  simp only [locEdges, mem_union, mem_image] at h
+  rcases h with ⟨b, -, rfl⟩ | ⟨a, -, rfl⟩ <;> cases r <;> cases c <;>
+    simp [edgeEnds, hInv, vInv]
+
+theorem locEdges_subset_edgeSupp (x : Qubit G A B ma mb → F2) (v : Vx G) :
+    locEdges v (LinearCode.colSupp (horiz x v)) (LinearCode.rowSupp (vert x v)) ⊆ edgeSupp x := by
+  intro E hE
+  simp only [locEdges, mem_union, mem_image] at hE
+  rcases hE with ⟨b, hb, rfl⟩ | ⟨a, ha, rfl⟩
+  · simp only [LinearCode.colSupp, mem_filter, mem_univ, true_and] at hb
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hb
+    exact mem_edgeSupp (p := Sum.inl (v.1, hInv v.2.1 v.2.2 b, b, i)) hi
+  · simp only [LinearCode.rowSupp, mem_filter, mem_univ, true_and] at ha
+    obtain ⟨j, hj⟩ := Function.ne_iff.1 ha
+    exact mem_edgeSupp (p := Sum.inr (v.2.1, vInv v.1 v.2.2 a, a, j)) hj
+
+/-- The weights of `x` near the vertices sum to at most twice the number of edges of `x`. -/
+theorem sum_locWt_le (x : Qubit G A B ma mb → F2) :
+    ∑ v, locWt (horiz x v, vert x v) ≤ 2 * (edgeSupp x).card := by
+  classical
+  have h1 : ∀ v, locWt (horiz x v, vert x v) ≤
+      ((edgeSupp x).filter fun E => v ∈ edgeEnds E).card := fun v => by
+    rw [locWt, ← card_locEdges]
+    refine card_le_card fun E hE => mem_filter.2 ⟨locEdges_subset_edgeSupp x v hE, ?_⟩
+    exact mem_edgeEnds_of_mem_locEdges hE
+  refine (sum_le_sum fun v _ => h1 v).trans ?_
+  simp only [card_filter]
+  rw [Finset.sum_comm, mul_comm, ← smul_eq_mul]
+  refine sum_le_card_nsmul _ _ _ fun E _ => ?_
+  rw [Finset.sum_boole]
+  simpa using card_edgeEnds_le E
+
 end DHLV
