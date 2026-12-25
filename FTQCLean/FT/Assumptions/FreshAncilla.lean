@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Channel.ErrorModels
 import FTQCLean.Quantum.Channel.Noise
 
 /-!
@@ -1379,45 +1380,12 @@ theorem map_dephasingChannel_one {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     (dephasingChannel p).map 1 = 1 :=
   map_dephasingChannel_of_diagonal hp hp1 fun a b h => by simp [h]
 
-/-- The amplitude damping channel as a sum of two conjugations. -/
-theorem map_amplitudeDampingChannel {p : ℝ} (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
-    (amplitudeDampingChannel p).map ρ =
-      (Matrix.diagonal fun a ↦ if a = 0 then 1 else ((√(1 - p) : ℝ) : ℂ)) * ρ *
-        (Matrix.diagonal fun a ↦ if a = 0 then 1 else ((√(1 - p) : ℝ) : ℂ))ᴴ +
-      (((√p : ℝ) : ℂ) • Matrix.single (0 : ZMod 2) (1 : ZMod 2) (1 : ℂ)) * ρ *
-        (((√p : ℝ) : ℂ) • Matrix.single (0 : ZMod 2) (1 : ZMod 2) (1 : ℂ))ᴴ := by
-  rw [KrausFamily.map_apply]
-  exact Fin.sum_univ_two _
-
-/-- The entries of the amplitude damping channel (Gottesman, Definition 1.5): the excited
-population decays by `1 - p`, the coherences by `√(1 - p)`, and the decayed population goes to
-the ground state. -/
-theorem map_amplitudeDampingChannel_apply {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
-    (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
-    (amplitudeDampingChannel p).map ρ 0 0 = ρ 0 0 + p * ρ 1 1 ∧
-      (amplitudeDampingChannel p).map ρ 1 1 = (1 - p : ℝ) * ρ 1 1 ∧
-      (amplitudeDampingChannel p).map ρ 0 1 = (√(1 - p) : ℝ) * ρ 0 1 ∧
-      (amplitudeDampingChannel p).map ρ 1 0 = (√(1 - p) : ℝ) * ρ 1 0 := by
-  have hs : ((√(1 - p) : ℝ) : ℂ) ^ 2 = 1 - (p : ℂ) := by
-    rw [← Complex.ofReal_pow, Real.sq_sqrt (by linarith)]; push_cast; ring
-  have hs' : ((√p : ℝ) : ℂ) ^ 2 = (p : ℂ) := by
-    rw [← Complex.ofReal_pow, Real.sq_sqrt hp]
-  rw [map_amplitudeDampingChannel]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simp [Matrix.mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
-    linear_combination ρ 1 1 * hs'
-  · simp [Matrix.mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
-    linear_combination ρ 1 1 * hs
-  · simp [Matrix.mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
-    ring
-  · simp [Matrix.mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
-
 /-- The amplitude damping channel is not unital: it maps the maximally mixed state to a state
 that is not maximally mixed (Gottesman, Section 15.4.3). -/
 theorem map_amplitudeDampingChannel_one_ne {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) :
     (amplitudeDampingChannel p).map 1 ≠ 1 := by
   intro h
-  have := (map_amplitudeDampingChannel_apply hp.le hp1 1).2.1
+  have := (map_amplitudeDampingChannel_apply hp.le hp1 1).2.2.2
   rw [h] at this
   simp only [one_apply_eq, mul_one] at this
   have h' := congrArg Complex.re this
@@ -1437,7 +1405,7 @@ theorem amplitudeDamping_iterate {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
   | zero => simp
   | succ k ih =>
     rw [Function.iterate_succ_apply']
-    obtain ⟨h0, h1, -, -⟩ := map_amplitudeDampingChannel_apply hp hp1
+    obtain ⟨h0, -, -, h1⟩ := map_amplitudeDampingChannel_apply hp hp1
       ((amplitudeDampingChannel p).map^[k] ρ)
     rw [h0, h1, ← ih.2, ih.1]
     push_cast
@@ -1459,7 +1427,7 @@ its purity from `1 / 2` to `1`. Unital noise can never do this
 (`hsNormSq_unital_evolve_le`). -/
 theorem amplitudeDamping_one_reset {ρ : Matrix (ZMod 2) (ZMod 2) ℂ} (htr : ρ.trace = 1) :
     (amplitudeDampingChannel 1).map ρ = Matrix.single 0 0 1 := by
-  obtain ⟨h0, h1, h01, h10⟩ := map_amplitudeDampingChannel_apply zero_le_one le_rfl ρ
+  obtain ⟨h0, h01, h10, h1⟩ := map_amplitudeDampingChannel_apply zero_le_one le_rfl ρ
   have htr' : ρ 0 0 + ρ 1 1 = 1 := by simpa [trace, sum_zmod2] using htr
   ext a b
   rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl
