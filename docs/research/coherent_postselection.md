@@ -335,7 +335,7 @@ identifies the missing ingredient and one narrower lemma that is provable.
   Terhal–Burkard allow, is also open. It would show the local-bath case fails. It would not
   settle the Markovian case.
 
-## (E) Local baths: the no-threshold construction survives spatial locality (paper)
+## (E) Local baths: unbounded postselection has no threshold even with spatially local baths (paper; scope: unbounded postselection only)
 
 Status: paper only, 2026-12-25. The construction below is a sketch, not in Lean.
 
@@ -345,6 +345,42 @@ AGP quant-ph/0703264, §14 (arXiv HTML v2), lists as open "… the reliability o
 quantum computation in the presence of (sufficiently local) coherent noise". In §4: "It may be
 possible to prove a threshold theorem for postselected quantum computation for non-stochastic
 noise … but we will not attempt an analysis of non-stochastic noise in this paper."
+
+### Two points of scope
+
+**Terhal–Burkard's model.** Quotes are from quant-ph/0402104v2, §1.1, eqs. (1)–(4).
+* "Every qubit (q1,q2,q3...) of the system has its own bath (B1,B2,B3..)."
+* "Only during the time when two qubits interact their baths ... can interact." When they interact,
+  "they may interact with one common bath".
+* "We do not care about the time-evolution of the baths except that it has to obey the 'local
+  bath assumption'". The assumption used for the threshold is "noninteracting qubits have
+  noninteracting baths".
+* "each bath can have an arbitrarily long memory".
+* The small parameter bounds only the system–bath coupling: `Δ_SB[q_i] ≤ λ₀` (eq. (4)), with
+  `‖E[q]‖ ≤ t₀ λ₀` (eq. (10)).
+* So the bath dynamics, including bath–bath interaction during a gate, is unrestricted apart
+  from locality. Model (1) below, with `A_l` an arbitrary unitary on the baths of the location's
+  qubits, is theirs and not more generous. The construction also works in the stricter model
+  (L′).
+
+**AGP's postselection.** Quotes are from quant-ph/0703264v2.
+* Their Theorem 1 (§9) bounds the error of the simulation, with the analysis conditioned on
+  acceptance: Lemma 6 bounds "Prob(I_r bad | global acceptance)". It has no hypothesis on the
+  acceptance probability.
+* In their scheme only ancilla *preparation* is postselected: "the purpose of the postselected
+  computation … is to prepare an ancilla state that is protected by the code C2" (§8). The `C2`
+  computation is teleported and not postselected (§9).
+* The preparation is repeated until it succeeds. Its acceptance probability satisfies
+  `p ≥ (1−ε)^L ≈ e^{−εL}` (eq. (68)), with `L` the size of the preparation. Its level is chosen
+  by the noise strength, and §13 calls the cost "a 'mere' multiplicative constant" that "does
+  not depend on the size of the quantum circuit".
+* **Consequence for (E).** The construction needs a detector measured `M ≫ 2w log(1/θ)/θ'²`
+  times *within one postselected unit*. In AGP's architecture every postselected unit has a size
+  that depends on `q` but not on the circuit, so `M` is bounded. Then
+  `P(accept ∧ not F) ≥ cos^{2M} θ'` per attempt, and the conditional failure stays of order
+  `q^{2w}`. So (E) does not touch AGP's architecture, even with local baths. It concerns
+  **unbounded postselection**, where one postselected unit grows with the computation: a fully
+  postselected computation, or a postselected memory or preparation of unbounded duration.
 
 ### (1) The target model: local baths in the style of Terhal and Burkard
 
