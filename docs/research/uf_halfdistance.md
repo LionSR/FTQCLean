@@ -170,6 +170,7 @@ tested (`rules.py`):
     177293 errors per key;
   - `ringpend.py`: rings with pendant trees;
   - `sharp.py`: S is the span of all relative cycles of weight ≤ 2s, the largest S allowed with
-    d > 2s, and the graphs have up to 13 vertices.
+    d > 2s, and the graphs have up to 13 vertices. Seed 61, 15 minutes per key: 1.1M–2.1M
+    instances and 3.9M–7.4M errors per key (logs `s_*_all.txt`).
 - A proof would need to control double takes. Charging fails here: on the ring, two double takes
   were enough for the adversary to break it.
