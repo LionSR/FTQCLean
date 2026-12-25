@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Postselection.FowlerCircuit
+import FTQCLean.FT.Postselection.SoftOutput
 import FTQCLean.FT.Postselection.TradeOff
 
 /-!
@@ -24,6 +25,9 @@ goes to infinity and then `p` to zero.
 * `FowlerCircuit.postselection_exponents`: the printed circuit of Fowler, `1206.0800v2`, with
   depolarizing noise on every operation, `C = 39200`, for at most `2 ^ d - 1` rounds.
 
+* `FowlerCircuit.unionFind_postselection_exponents`: the same circuit with the union-find decoder
+  and its soft output (`FT/Postselection/SoftOutput.lean`), with a larger constant `C`.
+
 The upper bounds are those of `FT/Postselection/ToricCode.lean` and `FowlerCircuit.lean`. The lower
 bounds come from the trade-off of `TradeOff.lean`, which holds for every decoder and every rule. For
 Fowler's circuit it is applied to preparation errors on a row of data qubits
@@ -35,13 +39,13 @@ open Finset Matrix
 
 namespace Decoding
 
-/-- **Lower bounds from the trade-off and the upper bounds.** -/
-theorem exponent_lower_bounds {R F p C g η : ℝ} {d : ℕ} (hd : 1 ≤ d) (hp0 : 0 < p)
-    (hp1 : p ≤ 1 / 2) (hC : 0 ≤ C) (hη : 0 ≤ η) (hg1 : g ≤ 1) (hpη : 4 * C * p ^ (η / 2) ≤ 1)
+/-- **The lower bound for accepted failures** from the trade-off and the upper bound for the
+rejected runs. -/
+theorem acceptedFail_exponent_ge {R F p C g η : ℝ} {d : ℕ} (hd : 1 ≤ d) (hp0 : 0 < p)
+    (hp1 : p ≤ 1 / 2) (hC : 0 ≤ C) (hη : 0 ≤ η) (hpη : 4 * C * p ^ (η / 2) ≤ 1)
     (htrade : ∀ j : ℕ, 2 * j ≤ d → p ^ j ≤ R + 2 / p ^ (d - 2 * j) * F)
-    (hR : R ≤ C ^ d * p ^ ((1 - g) * d / 2)) (hF : F ≤ C ^ d * p ^ ((1 + g) * d / 2)) :
-    (0 ≤ g → g + η ≤ 1 → p ^ ((1 + g + η) * d / 2 + 1) / 4 ≤ F) ∧
-      (2 ≤ (g - η) * d → p ^ ((1 - g + η) * d / 2 + 1) / 2 ≤ R) := by
+    (hR : R ≤ C ^ d * p ^ ((1 - g) * d / 2)) (hg0 : 0 ≤ g) (hgη : g + η ≤ 1) :
+    p ^ ((1 + g + η) * d / 2 + 1) / 4 ≤ F := by
   have hp1' : p ≤ 1 := by linarith
   have hmono : ∀ {x y : ℝ}, x ≤ y → p ^ y ≤ p ^ x := fun h =>
     Real.rpow_le_rpow_of_exponent_ge hp0 hp1' h
@@ -61,75 +65,99 @@ theorem exponent_lower_bounds {R F p C g η : ℝ} {d : ℕ} (hd : 1 ≤ d) (hp0
     nlinarith
   have hsplit : ∀ j : ℕ, 2 * j ≤ d → p ^ (d - j) = p ^ j * p ^ (d - 2 * j) := fun j hj => by
     rw [← pow_add]; congr 1; omega
-  constructor
-  · intro hg0 hgη
-    set x := (1 - g - η) * d / 2 with hx
-    have hx0 : 0 ≤ x := by
-      have : 0 ≤ (1 - g - η) * d := mul_nonneg (by linarith) (by linarith)
-      linarith
-    have hfl := Nat.floor_le hx0
-    have hfl' := Nat.lt_floor_add_one x
-    set j := ⌊x⌋₊
-    have hxd : 2 * x ≤ d := by
-      rw [hx]
-      nlinarith
-    have hj : 2 * j ≤ d := by
-      have : (2 * j : ℝ) ≤ d := by linarith
-      exact_mod_cast this
-    have hr : 0 < p ^ (d - 2 * j) := by positivity
-    have h1 : R ≤ p ^ j / 4 := by
-      refine hR.trans ?_
-      rw [show (1 - g) * d / 2 = x + η * d / 2 by rw [hx]; ring]
-      refine (hsmall x).trans ?_
-      rw [← Real.rpow_natCast p j]
-      linarith [hmono hfl]
-    have h2 := htrade j hj
-    have h3 : 3 / 4 * p ^ j * p ^ (d - 2 * j) ≤ 2 * F := by
-      rw [← le_div_iff₀ hr, ← div_mul_eq_mul_div]
-      linarith
-    have h4 : p ^ ((1 + g + η) * d / 2 + 1) ≤ p ^ (d - j) := by
-      rw [← Real.rpow_natCast p (d - j)]
+  set x := (1 - g - η) * d / 2 with hx
+  have hx0 : 0 ≤ x := by
+    have : 0 ≤ (1 - g - η) * d := mul_nonneg (by linarith) (by linarith)
+    linarith
+  have hfl := Nat.floor_le hx0
+  have hfl' := Nat.lt_floor_add_one x
+  set j := ⌊x⌋₊
+  have hxd : 2 * x ≤ d := by
+    rw [hx]
+    nlinarith
+  have hj : 2 * j ≤ d := by
+    have : (2 * j : ℝ) ≤ d := by linarith
+    exact_mod_cast this
+  have hr : 0 < p ^ (d - 2 * j) := by positivity
+  have h1 : R ≤ p ^ j / 4 := by
+    refine hR.trans ?_
+    rw [show (1 - g) * d / 2 = x + η * d / 2 by rw [hx]; ring]
+    refine (hsmall x).trans ?_
+    rw [← Real.rpow_natCast p j]
+    linarith [hmono hfl]
+  have h2 := htrade j hj
+  have h3 : 3 / 4 * p ^ j * p ^ (d - 2 * j) ≤ 2 * F := by
+    rw [← le_div_iff₀ hr, ← div_mul_eq_mul_div]
+    linarith
+  have h4 : p ^ ((1 + g + η) * d / 2 + 1) ≤ p ^ (d - j) := by
+    rw [← Real.rpow_natCast p (d - j)]
+    refine hmono ?_
+    rw [Nat.cast_sub (by omega)]
+    have : (d : ℝ) - x = (1 + g + η) * d / 2 := by rw [hx]; ring
+    linarith
+  rw [hsplit j hj] at h4
+  have h5 : 0 < p ^ j * p ^ (d - 2 * j) := by positivity
+  linarith
+
+/-- **The lower bound for rejected runs** from the trade-off and the upper bound for the accepted
+failures. -/
+theorem rejected_exponent_ge {R F p C g η : ℝ} {d : ℕ} (hd : 1 ≤ d) (hp0 : 0 < p)
+    (hp1 : p ≤ 1 / 2) (hC : 0 ≤ C) (hη : 0 ≤ η) (hg1 : g ≤ 1) (hpη : 4 * C * p ^ (η / 2) ≤ 1)
+    (htrade : ∀ j : ℕ, 2 * j ≤ d → p ^ j ≤ R + 2 / p ^ (d - 2 * j) * F)
+    (hF : F ≤ C ^ d * p ^ ((1 + g) * d / 2)) (hgη : 2 ≤ (g - η) * d) :
+    p ^ ((1 - g + η) * d / 2 + 1) / 2 ≤ R := by
+  have hp1' : p ≤ 1 := by linarith
+  have hmono : ∀ {x y : ℝ}, x ≤ y → p ^ y ≤ p ^ x := fun h =>
+    Real.rpow_le_rpow_of_exponent_ge hp0 hp1' h
+  have hd0 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  -- the constant is absorbed
+  have hsmall : ∀ x : ℝ, C ^ d * p ^ (x + η * d / 2) ≤ p ^ x / 4 := by
+    intro x
+    have h1 : C ^ d * p ^ (η * d / 2) = (C * p ^ (η / 2)) ^ d := by
+      rw [mul_pow, ← Real.rpow_natCast (p ^ (η / 2)) d, ← Real.rpow_mul hp0.le]
+      congr 2
+      ring
+    have h0 : 0 ≤ C * p ^ (η / 2) := by positivity
+    have h2 : (C * p ^ (η / 2)) ^ d ≤ C * p ^ (η / 2) :=
+      pow_le_of_le_one h0 (by linarith) (by omega)
+    have h3 : 0 < p ^ x := by positivity
+    rw [Real.rpow_add hp0, mul_left_comm, h1]
+    nlinarith
+  have hsplit : ∀ j : ℕ, 2 * j ≤ d → p ^ (d - j) = p ^ j * p ^ (d - 2 * j) := fun j hj => by
+    rw [← pow_add]; congr 1; omega
+  set x := (1 - g + η) * d / 2 with hx
+  have hx0 : 0 ≤ x := by
+    have : 0 ≤ (1 - g + η) * d := mul_nonneg (by linarith) (by linarith)
+    linarith
+  have hce := Nat.le_ceil x
+  have hce' := Nat.ceil_lt_add_one hx0
+  set j := ⌈x⌉₊
+  have hxd : 2 * x + 2 ≤ d := by
+    rw [hx]
+    linarith
+  have hj : 2 * j ≤ d := by
+    have : (2 * j : ℝ) ≤ d := by linarith
+    exact_mod_cast this
+  have hr : 0 < p ^ (d - 2 * j) := by positivity
+  have h1 : F ≤ p ^ (d - j) / 4 := by
+    refine hF.trans ?_
+    rw [show (1 + g) * d / 2 = (d - x) + η * d / 2 by rw [hx]; ring]
+    refine (hsmall _).trans ?_
+    rw [← Real.rpow_natCast p (d - j)]
+    have h2 : p ^ ((d : ℝ) - x) ≤ p ^ ((d - j : ℕ) : ℝ) := by
       refine hmono ?_
       rw [Nat.cast_sub (by omega)]
-      have : (d : ℝ) - x = (1 + g + η) * d / 2 := by rw [hx]; ring
       linarith
-    rw [hsplit j hj] at h4
-    have h5 : 0 < p ^ j * p ^ (d - 2 * j) := by positivity
     linarith
-  · intro hgη
-    set x := (1 - g + η) * d / 2 with hx
-    have hx0 : 0 ≤ x := by
-      have : 0 ≤ (1 - g + η) * d := mul_nonneg (by linarith) (by linarith)
-      linarith
-    have hce := Nat.le_ceil x
-    have hce' := Nat.ceil_lt_add_one hx0
-    set j := ⌈x⌉₊
-    have hxd : 2 * x + 2 ≤ d := by
-      rw [hx]
-      linarith
-    have hj : 2 * j ≤ d := by
-      have : (2 * j : ℝ) ≤ d := by linarith
-      exact_mod_cast this
-    have hr : 0 < p ^ (d - 2 * j) := by positivity
-    have h1 : F ≤ p ^ (d - j) / 4 := by
-      refine hF.trans ?_
-      rw [show (1 + g) * d / 2 = (d - x) + η * d / 2 by rw [hx]; ring]
-      refine (hsmall _).trans ?_
-      rw [← Real.rpow_natCast p (d - j)]
-      have h2 : p ^ ((d : ℝ) - x) ≤ p ^ ((d - j : ℕ) : ℝ) := by
-        refine hmono ?_
-        rw [Nat.cast_sub (by omega)]
-        linarith
-      linarith
-    have h2 := htrade j hj
-    have h3 : 2 / p ^ (d - 2 * j) * F ≤ p ^ j / 2 := by
-      rw [div_mul_eq_mul_div, div_le_iff₀ hr]
-      rw [hsplit j hj] at h1
-      linarith
-    have h4 : p ^ (x + 1) ≤ p ^ j := by
-      rw [← Real.rpow_natCast p j]
-      exact hmono hce'.le
+  have h2 := htrade j hj
+  have h3 : 2 / p ^ (d - 2 * j) * F ≤ p ^ j / 2 := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ hr]
+    rw [hsplit j hj] at h1
     linarith
+  have h4 : p ^ (x + 1) ≤ p ^ j := by
+    rw [← Real.rpow_natCast p j]
+    exact hmono hce'.le
+  linarith
 
 end Decoding
 
@@ -202,13 +230,15 @@ theorem postselection_exponents (hL : 2 ≤ L) {p g η : ℝ} (hp0 : 0 < p) (hp 
       ((mul_le_mul_of_nonneg_left (hb.trans hpre) (by positivity)).trans_eq (by ring))
   obtain ⟨ℓ, hℓ, hcard⟩ := DistProblem.exists_logical_card_eq (zProblem_distGE hL)
     (zProblem_not_distGE hL)
-  have h := Decoding.exponent_lower_bounds (R := R) (F := F) (C := 66) (g := g) (η := η)
-    (by omega : 1 ≤ L) hp0 (by linarith) (by norm_num) hη hg1 (by linarith) (fun j hj => by
-      rw [hR, hF]
-      have := DistProblem.pow_le_rejected_add hℓ (by omega : 2 * j ≤ #ℓ) hp0 (by linarith) dec
-        ((zProblem hL).SmallGap (fun _ => 1) (g * L))
-      rwa [hcard] at this) hRu hFu
-  exact ⟨⟨hFu, h.1 hg0⟩, hRu, h.2⟩
+  have htrade : ∀ j : ℕ, 2 * j ≤ L → p ^ j ≤ R + 2 / p ^ (L - 2 * j) * F := fun j hj => by
+    rw [hR, hF]
+    have := DistProblem.pow_le_rejected_add hℓ (by omega : 2 * j ≤ #ℓ) hp0 (by linarith) dec
+      ((zProblem hL).SmallGap (fun _ => 1) (g * L))
+    rwa [hcard] at this
+  exact ⟨⟨hFu, Decoding.acceptedFail_exponent_ge (by omega) hp0 (by linarith) (by norm_num) hη
+      (by linarith) htrade hRu hg0⟩, hRu,
+    Decoding.rejected_exponent_ge (by omega) hp0 (by linarith) (by norm_num) hη hg1 (by linarith)
+      htrade hFu⟩
 
 end Toric
 
@@ -435,10 +465,142 @@ theorem postselection_exponents (hm : 1 ≤ m) (hT : T + 2 ≤ 2 ^ (m + 1)) {p g
     (hpre (1 - g) (by linarith))
   rw [← hF] at hFu
   rw [← hR] at hRu
-  have h := Decoding.exponent_lower_bounds (R := R) (F := F) (C := 39200) (g := g) (η := η)
-    (by omega : 1 ≤ m + 1) hp0 (by linarith) (by norm_num) hη hg1 (by linarith) (fun j hj => by
+  have htrade : ∀ j : ℕ, 2 * j ≤ m + 1 → p ^ j ≤ R + 2 / p ^ (m + 1 - 2 * j) * F :=
+    fun j hj => by
       rw [hR, hF]
-      exact pow_le_rejected_add hp0 (by linarith) hp0.le (by linarith) hj dec _) hRu hFu
-  exact ⟨⟨hFu, h.1 hg0⟩, hRu, h.2⟩
+      exact pow_le_rejected_add hp0 (by linarith) hp0.le (by linarith) hj dec _
+  exact ⟨⟨hFu, Decoding.acceptedFail_exponent_ge (by omega) hp0 (by linarith) (by norm_num) hη
+      (by linarith) htrade hRu hg0⟩, hRu,
+    Decoding.rejected_exponent_ge (by omega) hp0 (by linarith) (by norm_num) hη hg1 (by linarith)
+      htrade hFu⟩
+
+/-- **The exponents of postselected union-find are exact too: circuit-level noise.** Every operation
+of the printed circuit fails with probability `p ≤ 1/430000`, there are `T + 1 < 2 ^ d` rounds,
+`d = m + 1`, and `C = 2218800000`. The union-find decoder rejects a run if its soft output is at
+most `γ ≤ m` links. Let `F` be the probability that a run is accepted and fails, and `R` the
+probability that it is rejected. Then
+
+* `F ≤ C ^ d p ^ ((d + γ) / 2)` and `R ≤ C ^ d p ^ ((d - 1 - γ) / 2)`;
+* for every `η ≥ 0` with `4 C p ^ (η / 2) ≤ 1`: `F ≥ p ^ ((d + γ + 1 + η d) / 2 + 1) / 4` if
+  `γ + 1 + η d ≤ d`, and `R ≥ p ^ ((d - γ + η d) / 2 + 1) / 2` if `2 ≤ γ - η d`. -/
+theorem unionFind_postselection_exponents (hm : 1 ≤ m) (hT : T + 2 ≤ 2 ^ (m + 1)) {γ : ℕ}
+    (hγ : γ ≤ m) {p η C : ℝ} (hC : C = 2218800000) (hp0 : 0 < p) (hp : p ≤ 1 / 430000)
+    (hη : 0 ≤ η) (hpη : 4 * C * p ^ (η / 2) ≤ 1) {dec : Decoder (problem b m T)}
+    (hdec : (matchingGraph b m T).IsUnionFind ∅ dec) {F R : ℝ}
+    (hF : F = eventProb ((circuit b m T).depolWeight (strength p p)) (fun Φ =>
+      ¬ SmallRunSoftOutput b m T γ ∅ ((problem b m T).H *ᵥ F2.indicator Φ) ∧
+        (problem b m T).L *ᵥ (F2.indicator Φ +
+          dec.decode ((problem b m T).H *ᵥ F2.indicator Φ)) ≠ 0))
+    (hR : R = eventProb ((circuit b m T).depolWeight (strength p p)) (fun Φ =>
+      SmallRunSoftOutput b m T γ ∅ ((problem b m T).H *ᵥ F2.indicator Φ))) :
+    (F ≤ C ^ (m + 1) * p ^ (((m + 1 : ℕ) + γ : ℝ) / 2) ∧
+      (γ + 1 + η * (m + 1 : ℕ) ≤ (m + 1 : ℕ) →
+        p ^ (((m + 1 : ℕ) + γ + 1 + η * (m + 1 : ℕ)) / 2 + 1) / 4 ≤ F)) ∧
+    R ≤ C ^ (m + 1) * p ^ (((m + 1 : ℕ) - 1 - γ : ℝ) / 2) ∧
+      (2 ≤ γ - η * (m + 1 : ℕ) →
+        p ^ (((m + 1 : ℕ) - γ + η * (m + 1 : ℕ)) / 2 + 1) / 2 ≤ R) := by
+  classical
+  have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp0.le hp0.le)
+    fun n => by unfold strength; split_ifs <;> linarith
+  obtain ⟨D, hD, h0⟩ := exists_erasureDecoder hdec
+  obtain ⟨h1, h2⟩ := depolarizing_softUnionFind_le (b := b) (T := T) hm γ hD hp0.le hp hp0.le le_rfl
+  have hind : ∀ (Φ : Finset (circuit b m T).Mech) μ, F2.indicator Φ μ ≠ 0 → μ ∈ Φ := by
+    intro Φ μ h
+    by_contra hμ
+    exact h (by simp [hμ])
+  have hF1 : F ≤ 200 * (T + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 * √(p * 430000) ^ (m + 1 + γ) := by
+    rw [hF]
+    refine (eventProb_mono hw.nonneg fun Φ hΦ => ?_).trans h1
+    exact ⟨F2.indicator Φ, hind Φ, ∅, empty_subset _, hΦ.1, by rw [h0]; exact hΦ.2⟩
+  have hR1 : R ≤ 200 * (T + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 * 43 ^ γ * √(p * 430000) ^ (m - γ) := by
+    rw [hR]
+    exact (eventProb_mono hw.nonneg fun Φ hΦ =>
+      ⟨F2.indicator Φ, hind Φ, ∅, empty_subset _, hΦ⟩).trans h2
+  -- the constants
+  have hy : ∀ k : ℕ, k ≤ 2 * (m + 1) →
+      √(p * 430000) ^ k ≤ 430000 ^ (m + 1) * p ^ ((k : ℝ) / 2) := by
+    intro k hk
+    have h3 : √(p * 430000) ^ k = p ^ ((k : ℝ) / 2) * (430000 : ℝ) ^ ((k : ℝ) / 2) := by
+      rw [← Real.mul_rpow hp0.le (by norm_num), Real.sqrt_eq_rpow, ← Real.rpow_natCast,
+        ← Real.rpow_mul (by positivity)]
+      congr 1
+      ring
+    rw [h3, mul_comm]
+    refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+    rw [← Real.rpow_natCast]
+    refine Real.rpow_le_rpow_of_exponent_le (by norm_num) ?_
+    have : (k : ℝ) ≤ 2 * (m + 1 : ℕ) := by exact_mod_cast hk
+    linarith
+  have hK : 200 * ((T : ℝ) + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 ≤ 120 ^ (m + 1) := by
+    have h3 : ((T : ℝ) + 2) ≤ 2 ^ (m + 1) := by exact_mod_cast hT
+    have h4 : ((m + 1 : ℕ) : ℝ) ^ 2 ≤ 4 * 2 ^ (m + 1) := by
+      exact_mod_cast Toric.sq_le_four_mul_two_pow (m + 1)
+    have h5 : (4 : ℝ) ≤ 2 ^ (m + 1) := by
+      calc (4 : ℝ) = 2 ^ 2 := by norm_num
+        _ ≤ 2 ^ (m + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
+    have h6 : (200 : ℝ) ≤ 15 ^ (m + 1) := by
+      calc (200 : ℝ) ≤ 15 ^ 2 := by norm_num
+        _ ≤ 15 ^ (m + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
+    calc 200 * ((T : ℝ) + 2) * ((m + 1 : ℕ) : ℝ) ^ 2
+        ≤ 15 ^ (m + 1) * 2 ^ (m + 1) * (2 ^ (m + 1) * 2 ^ (m + 1)) := by
+          refine mul_le_mul (mul_le_mul h6 h3 (by positivity) (by positivity)) (h4.trans ?_)
+            (by positivity) (by positivity)
+          exact mul_le_mul_of_nonneg_right h5 (by positivity)
+      _ = 120 ^ (m + 1) := by
+          rw [← mul_pow, ← mul_pow, ← mul_pow]
+          norm_num
+  have h43 : (43 : ℝ) ^ γ ≤ 43 ^ (m + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
+  have hC1 : C ^ (m + 1) = 120 ^ (m + 1) * 43 ^ (m + 1) * 430000 ^ (m + 1) := by
+    rw [hC, ← mul_pow, ← mul_pow]
+    norm_num
+  have hFu : F ≤ C ^ (m + 1) * p ^ (((m + 1 : ℕ) + γ : ℝ) / 2) := by
+    have h3 := hy (m + 1 + γ) (by omega)
+    rw [Nat.cast_add (m + 1) γ] at h3
+    calc F ≤ _ := hF1
+      _ ≤ 120 ^ (m + 1) * (430000 ^ (m + 1) * p ^ (((m + 1 : ℕ) + γ : ℝ) / 2)) :=
+          mul_le_mul hK h3 (by positivity) (by positivity)
+      _ ≤ 120 ^ (m + 1) * (430000 ^ (m + 1) * p ^ (((m + 1 : ℕ) + γ : ℝ) / 2)) *
+            43 ^ (m + 1) := le_mul_of_one_le_right (by positivity) (one_le_pow₀ (by norm_num))
+      _ = _ := by rw [hC1]; ring
+  have hRu : R ≤ C ^ (m + 1) * p ^ (((m + 1 : ℕ) - 1 - γ : ℝ) / 2) := by
+    have h3 := hy (m - γ) (by omega)
+    rw [show ((m - γ : ℕ) : ℝ) = (m + 1 : ℕ) - 1 - γ by
+      rw [Nat.cast_sub hγ]; push_cast; ring] at h3
+    calc R ≤ _ := hR1
+      _ ≤ 120 ^ (m + 1) * 43 ^ (m + 1) *
+            (430000 ^ (m + 1) * p ^ (((m + 1 : ℕ) - 1 - γ : ℝ) / 2)) :=
+          mul_le_mul (mul_le_mul hK h43 (by positivity) (by positivity)) h3 (by positivity)
+            (by positivity)
+      _ = _ := by rw [hC1]; ring
+  have htrade : ∀ j : ℕ, 2 * j ≤ m + 1 → p ^ j ≤ R + 2 / p ^ (m + 1 - 2 * j) * F :=
+    fun j hj => by
+      rw [hR, hF]
+      exact pow_le_rejected_add hp0 (by linarith) hp0.le (by linarith) hj dec _
+  have hd0 : (0 : ℝ) < (m + 1 : ℕ) := by positivity
+  refine ⟨⟨hFu, fun h => ?_⟩, hRu, fun h => ?_⟩
+  · have h3 := Decoding.acceptedFail_exponent_ge (g := (γ + 1) / (m + 1 : ℕ)) (by omega) hp0
+      (by linarith) (by rw [hC]; norm_num) hη hpη htrade (by
+        refine hRu.trans_eq ?_
+        congr 3
+        field_simp
+        ring) (by positivity) (by
+        rw [← le_sub_iff_add_le, div_le_iff₀ hd0]
+        linarith)
+    refine le_trans (le_of_eq ?_) h3
+    congr 3
+    field_simp
+    ring
+  · have h3 := Decoding.rejected_exponent_ge (g := γ / (m + 1 : ℕ)) (by omega) hp0
+      (by linarith) (by rw [hC]; norm_num) hη (by
+        rw [div_le_one hd0]
+        exact_mod_cast (by omega : γ ≤ m + 1)) hpη htrade (by
+        refine hFu.trans_eq ?_
+        congr 3
+        field_simp) (by
+        rw [sub_mul, div_mul_cancel₀ _ hd0.ne']
+        exact h)
+    refine le_trans (le_of_eq ?_) h3
+    congr 3
+    field_simp
 
 end FowlerCircuit
