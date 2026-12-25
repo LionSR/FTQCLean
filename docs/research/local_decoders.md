@@ -1588,6 +1588,165 @@ This is about a quantum environment that is not reset, treated with field theory
 
 **Recommendation.** Proposition 1 alone is not a memory theorem, so a formalization has little value now. The open part is the comparison of the logical classes.
 
+## Statement 34 (the sweep rule with measurement errors in three dimensions: paper only, not refereed)
+
+**The question in print.** M. Vasmer, D. E. Browne and A. Kubica, arXiv:2004.07247, end of Section III: "In addition, we would like to prove the existence of a non-zero error threshold when measurements are
+unreliable. From our investigation of this question, it seems that the proof technique in Supplementary Note 1 breaks down for this case." Their Theorem 1 is for perfect measurements.
+
+**What was proved before.** A. Kubica and J. Preskill, arXiv:1809.10145, Theorem 3: "Consider a family of causal lattices `L` of growing linear size `L` on the `d`-dimensional torus, and define the toric code of type
+`k = 2, …, d-1` on `L`. Then, there exists a constant `p*_th > 0`, such that for any phase-flip error rate `p < p*_th` the failure probability of the Sweep Decoder for perfect syndrome extraction goes to zero as
+`L → ∞`." After it: "In Theorem 3 we assumed that the Sweep Rule is applied flawlessly, but in a realistic scenario the Rule itself is noisy [...]. We have numerically investigated the performance". Their numbers include the
+cubic lattice with qubits on faces, for the greedy rule.
+
+### The model
+
+* *Code.* The cubic lattice `(Z/L)³`, qubits on the faces, `X` stabilizers on the edges. `E ⊆ {faces}` is the set of qubits with a `Z` error and `σ = ∂E` the true syndrome. Two sets of errors that differ by boundaries of cubes are equivalent;
+  the logical class is in `H₂(T³; F₂)`. Only this sector is treated. The other one has point-like syndromes, and no sweep rule exists for it.
+* *Round `t → t+1`* (Definition 2 of 2004.07247, with one application of the rule in each round and a fixed direction):
+  1. new errors: `E' = E_t + N_t`, `N_t` a set of faces;
+  2. every edge is measured once, with errors `M_t`, a set of edges: the record is `s = ∂E' + M_t`;
+  3. at every vertex at the same time the rule reads `s` on the six edges at `v` and flips the faces `φ_v(s)`: `E_{t+1} = E' + ∑_v φ_v(s)`.
+* *Rule.* The positive edges at `v` go from `v` to `v + e_i`, `i = 1, 2, 3`. If the record at `v` is not empty and has only positive edges, `v` is trailing. If there are two of them, `i` and `j`, flip the face `f_{ij}(v)` with the
+  corners `v, v+e_i, v+e_j, v+e_i+e_j`. If `v` is not trailing, do nothing.
+* *Odd vertices.* The true syndrome has an even number of edges at every vertex. The record can have one or three positive edges at a trailing vertex, only because of measurement errors. Here the rule may do **anything** that flips only
+  faces `f_{ij}(v)`, for example nothing. The proof does not depend on it. The rule has no memory.
+* *Noise.* The faults `(N_t, M_t)`, `t < T`, are local stochastic with the rate `p`: any `r` given faults occur together with probability at most `p^r`. Independent errors with the rates `p` and `q ≤ p` are a case of this.
+* *Start and end.* `E_0 = ∅`. After `T` rounds there are `L` rounds without faults (perfect measurements, as in Algorithm 1 of 2004.07247). The memory fails if a syndrome is left or the class of `E_{T+L}` is not zero.
+
+**Theorem.** For `L ≥ 8` and `p ≤ p₀ = (750^100 · 126)^(-28)` the memory fails with probability at most
+
+`2 (T + L + 2) L³ (p/p₀)^(⌊L/4⌋/2800)`.
+
+So the threshold is positive with unreliable measurements, and the time until failure grows exponentially with `L`. The constant is about `10^(-8110)`: it is a proof of existence and says nothing about real rates.
+
+### Step 1: excuses
+
+Let `h(x) = x₁ + x₂ + x₃`, `D = {0, e_i, e_i + e_j : i ≠ j}` (7 vectors), and
+
+* `F_{t+1}`: the vertices `w` such that some `u ∈ w - D` is a corner of a face of `N_t` or an end of an edge of `M_t` (the *noise points*);
+* `A_t`: the vertices at the edges of `∂E_t`, together with `F_t`; `A_0 = ∅`.
+
+**Lemma 1.** Let `w ∈ A_{t+1} \ F_{t+1}`. Then there are `w_0, w_1, w_2, w_3 ∈ A_t ∩ (w - D)` with `(w_i)_i ≥ w_i` (the coordinate `i` of `w_i` is that of `w`) for `i = 1, 2, 3`, and `h(w_0) ≤ h(w) - 1`.
+
+*Proof.* The record at each `u ∈ w - D` is the true syndrome `σ = ∂E_t` at `u`, no new error touches `w`, and a face flipped by the rule that contains `w` belongs to a vertex in `w - D`. So these vertices have exactly two positive edges in `σ` and no
+negative one. (This is where odd vertices are excluded: they are near noise points.)
+
+1. `w = v + e_i + e_j` for a flipped `f_{ij}(v)`. Then `v, v + e_i, v + e_j ∈ A_t`. Take `v + e_i` for `i`, `v + e_j` for `j`, and `v` for the third coordinate and for `h`.
+2. Otherwise `w = v + e_i` for a flipped `f_{ij}(v)`. Then `v, w ∈ A_t`. Take `w` for the coordinates and `v` for `h`.
+3. Otherwise no flipped face contains `w`, except perhaps its own `f_{ij}(w)`. As `w` has an edge in `∂E_{t+1}`, it has one in `σ`. Take `w` for the coordinates. If `σ` has a negative edge at `w`, its lower end is in `A_t`, with
+   `h` smaller by 1. If not, `w` is trailing, the rule removes both edges, no other face changes the edges at `w`, and `w` has no edge in `∂E_{t+1}`, a contradiction. ∎
+
+So a wall `x_i ≤ a` holds and the wall `h ≥ b` moves by one in each round. This is the only property of the rule that Steps 2 and 3 use. `A_t` is bounded by a monotone cellular automaton that erodes, so Toom's theorem already gives
+`P(w ∈ A_t) → 0` for `p → 0`, uniformly in `t` and `L`. For the logical class one needs more, a bound for the diameter of connected sets.
+
+### Step 2: a large connected set has many noise points
+
+This is the proof of Toom's theorem by Berman, Simon and Gács (Gács, arXiv:2105.05968, Sections 2 and 3) with two changes: it starts from a connected set and not from a point, and there are four functionals. Work on the covering space `Z³`, with everything
+lifted periodically. Put `ℓ_0 = -h`, `ℓ_i(x) = x_i`; so `∑_i ℓ_i = 0`. For a finite set `S` let `size(S) = ∑_i max_S ℓ_i ≥ 0`. All coordinates of points of `S` differ by at most `size(S)`: with `M_i = max_S x_i` one has
+`∑_i (M_i - y_i) ≤ size(S)` for `y ∈ S`, and all terms are nonnegative.
+
+A *spanned set* is a finite set with *poles* `u_0, …, u_3` in it, not necessarily different; `span = ∑_i ℓ_i(u_i)`. It is `0` if the set is one point.
+
+**Lemma 2 (trees).** Let `R_1, …, R_m` be disjoint finite sets and let pairs `{a, b}` of points of different sets be the edges of a tree on the sets. Let `u_i` be points of `⋃ R_j`, such that every edge has a `u_i` on both sides. Then one can choose
+poles in every `R_j`, among the points `u_i` and the ends of the edges, so that every `u_i` and every end of an edge is a pole of its set, and
+
+`∑_j span(R_j) = ∑_i ℓ_i(u_i) - ∑_{edges} span(edge)`,
+
+where the span of an edge is taken for some choice of its poles.
+
+*Proof.* The pole `i` of `R_j` is `u_i` if `u_i ∈ R_j`, and otherwise the end in `R_j` of the first edge on the way to the set of `u_i`. For a fixed `i` this is a bijection between the sets without `u_i` and the edges. So `∑_j ℓ_i(pole i of R_j) = ℓ_i(u_i) + ∑_e ℓ_i(a_e^i)`,
+`a_e^i` the end of `e` that is farther from `u_i`. Let `b_e^i` be the other end. As `∑_i ℓ_i(a) + ∑_i ℓ_i(b) = 0`, one has `∑_i ℓ_i(a_e^i) = -∑_i ℓ_i(b_e^i)`. ∎
+
+**Proposition.** Let `S ⊆ A_t ∪ A_{t+1}` be finite, not empty and connected by lattice edges (as a set in `Z³`). There is a finite connected graph on points of space-time with
+
+* `n` vertices that are different noise points `(w, s)`, `w ∈ F_s`, `s ≤ t + 1`;
+* at most `25 (n - 1)` edges, each with a displacement of at most 2 in every coordinate of space and at most 1 in time;
+* `size(S) ≤ 6 (n - 1)`, and `t - T ≤ 6 (n - 1)`.
+
+*Proof.*
+
+*Graph.* For every `(w, s+1)`, `w ∈ A_{s+1} \ F_{s+1}`, choose excuses by Lemma 1. An *arrow* joins `(w, s+1)` with each of its four excuses at the time `s`. A *fork* joins two excuses of the same point. The displacement of a fork is `a - b`, `a, b ∈ D`, and
+its span is at most `max(|a|, |b|) - |a ∩ b| ≤ 2` for all poles.
+
+*Start.* Replace every `w ∈ S ∩ A_{t+1}` that is not in `F_{t+1}` (nor in `A_t`) by its four excuses, and keep the noise points at the time `t + 1`. The new set `S*` has `size(S*) ≥ size(S)`. It is connected by *links*, pairs with displacement at most 2, whose
+span is at most 6.
+
+*Clusters.* Use only the points that can be reached from `S*` by arrows backwards in time; there are finitely many. Two points of the same time `s` are equivalent if a path of arrows at times `≤ s` joins them. The classes are the *clusters*. A noise point has no
+arrows to earlier times, so it is a cluster by itself. As `A_0 = ∅`, every cluster at the time 1 is a noise point.
+
+*First tree.* The clusters that meet `S*` are connected by links. Take a smallest tree of links that contains four points `u_i` of `S*` with `∑ ℓ_i(u_i) = size(S*)`. If it has `m₀` clusters, Lemma 2 gives poles with
+`∑ span ≥ size(S*) - 6 (m₀ - 1)`.
+
+*Refinement.* Let `K` be a cluster of the tree with the poles `v_i`, not a noise point, at the latest time `s` that occurs. Let `u_i` be the excuse `i` of `v_i`. By Lemma 1 `∑_i ℓ_i(u_i) ≥ span(K) + 1`. The clusters at the time `s - 1` that contain excuses of points of `K`
+are connected by forks: a path of arrows at times `≤ s` between two points of `K` consists of pieces inside clusters of the time `s - 1`, and visits to points of `K`, where it goes from one excuse to another. Take a smallest tree of forks
+that contains the `u_i`. If it has `m` clusters, Lemma 2 gives poles with
+
+`∑ span ≥ span(K) + 1 - 2 (m - 1)`.
+
+Replace `K` by these clusters and the forks between them, keep the points `v_i` and add the arrows from `v_i` to `u_i`, at most four. Other edges end at `K` only in poles, so the graph remains connected if every cluster is counted as one point.
+
+*Different clusters stay different.* If a cluster of the time `s - 1` can be reached from `K` and `K'` at the time `s`, then `K = K'`. So all clusters that appear are different, and each is refined at most once. The process ends, and then all clusters are different noise points.
+
+*Count.* Let `g` be the number of refinements, `k` the number of links and `f` the number of forks. Every refinement adds `m - 1` clusters and `m - 1` forks, so `n - 1 = k + f`. At the end all spans are 0. So `0 ≥ size(S*) - 6 k + g - 2 f`, that is
+
+`g + size(S) ≤ 6 (n - 1)`.
+
+There are at most `4 g + k + f ≤ 25 (n - 1)` edges. There is no noise after the time `T`, so if `t > T` there is at least one refinement for each of the times `T+1, …, t`, and `t - T ≤ g`. ∎
+
+### Step 3: probability
+
+Let `m₀ = ⌊L/4⌋` from here on. Let `B` be the event that on the torus there is a walk with `m₀` steps, each with displacement at most 2 in space and 1 in time (375 possible steps), between the times `0` and `T + L + 1`, that visits at least `m₀/100` different noise points.
+
+**Lemma 3.** `P(B) ≤ 2 (T+L+2) L³ (p/p₀)^(m₀/2800)`.
+
+*Proof.* There are at most `(T+L+2) L³ 375^(m₀)` walks and `2^(m₀+1)` sets of positions. A given point is a noise point only if one of at most `7 · (6 + 12) = 126` faults occurs: 7 vertices `u`, with 6 edges and 12 faces each. One fault makes at most `4 · 7 = 28` noise points.
+So `r` given points are all noise points with probability at most `126^r p^(r/28)`. For `p ≤ p₀` the number `126 p^(1/28)` is at most 1. Together this is at most `2 (T+L+2) L³ (750 (126 p^(1/28))^(1/100))^(m₀)`. ∎
+
+**Lemma 4.** Outside `B`, for `t < T + L`, every connected set in `A_t ∪ A_{t+1}` in the covering space has all coordinate differences below `L/32`, and `A_{T+L} = ∅`.
+
+*Proof.* Take the graph of the Proposition. A closed walk of at most `2 · 25 (n-1)` steps visits all its vertices. Put `W = 50 (n - 1)`. If `W ≥ m₀`, cut it into at most `2W/m₀` pieces with at most `m₀` steps. One of them has at least `n m₀/(2W) ≥ m₀/100` noise points that are different in the covering space.
+Within a piece coordinates differ by at most `2 m₀ ≤ L/2 < L`, so these points are different on the torus. This is `B`. So `W < m₀`, and `6 (n-1) = 6W/50 < m₀/8 ≤ L/32`. This bounds the size of the set. If `A_{T+L}` is not empty, take `t = T + L - 1` and one point of it: then `L - 1 = t - T < L/32`, a contradiction.
+(An infinite connected set would contain finite connected sets with arbitrary size.) ∎
+
+### Step 4: the logical class
+
+Outside `B` every connected component `K` of `A_t` (vertices, connected by lattice edges) lies in a box with sides below `L/32`. The part `σ_t|_K` of the true syndrome on `K` is a cycle in the box, and so the boundary of a set `D_K` of faces in the box. Put `c_t = [E_t + ∑_K D_K] ∈ H₂(T³; F₂)`. It does not depend on the choice of
+`D_K`, because a box has no `H₂`.
+
+**Lemma 5.** Outside `B`, `c_{t+1} = c_t` for `t < T + L`.
+
+*Proof.* Let `X = N_t + ∑_v φ_v(s)` be the change of the errors, and `U = A_t ∪ A_{t+1}`. All corners of a face of `N_t` are in `F_{t+1} ⊆ U`. Let `f_{ij}(v)` be flipped by the rule. If the record at `v` is wrong or a new error touches `v`, then `v + D ⊆ F_{t+1}`, and all corners are in `U`. Otherwise `v` has the
+true edges `i, j`, and `v, v + e_i, v + e_j ∈ A_t`. So all corners in `U` of a face of `X` are in one component of `U`, and every edge of the face has an end in it.
+
+For a component `Q` of `U` let `Z_Q` be the sum of the faces of `X` that belong to `Q` and of the `D_K` for the components `K ⊆ Q` of `A_t` and of `A_{t+1}`. The edges in `∂Z_Q` have an end in `Q`: for the faces of `X` this was shown, and `∂D_K` is the syndrome on `K`. An edge cannot have ends in two components of `U`. So the `∂Z_Q` have no common edges.
+Their sum is `∂E_t + ∂E_{t+1} + ∂X = 0`, so every `∂Z_Q` is 0. `Z_Q` lies in a box with sides at most `L/32 + 2 < L`, so it is a boundary. The sum of the `Z_Q` is `E_t + E_{t+1} + ∑ D`, so `c_t = c_{t+1}`. ∎
+
+`c_0 = 0`. Outside `B`, `A_{T+L} = ∅` by Lemma 4, so `E_{T+L}` has no syndrome and the class `c_{T+L} = 0`. This proves the theorem. ∎
+
+### Where the older argument stops, and what replaces it
+
+* *Kubica and Preskill* divide the initial errors into chunks. A chunk of level `n` is far from the rest, and their Lemma 2 (support, propagation, removal in a time proportional to the size) removes it before it meets anything else. Lemma 2 is about the rule without errors.
+* With errors in every round, a chunk of level `n` in space-time is far only from chunks of its level and higher. During its removal it meets new small chunks at a constant rate for each site and round. The rule is not additive, so the effects cannot be separated. One can bound the union by a causal diamond, but this grows by a constant with each meeting,
+  and a diamond of side `R` that needs `R` rounds meets about `p R³` or more small chunks. For large `R` the bound grows faster than the diamond shrinks. This is our reading of "breaks down"; the authors do not give the reason.
+* Step 2 is the replacement. It counts only the noise points that are *needed* to explain the diameter of a set. Lemma 2 pays 2 for a fork and gains 1 in each round. This is the point where a Toom type argument is needed. Steps 1, 3 and 4 are elementary.
+
+### Four dimensions, and other lattices
+
+* *Qubits on the faces of `(Z/L)^d`, `d ≥ 3`.* A trailing vertex has an even number of positive edges; the rule pairs them and flips the faces of the pairs. Lemma 1 holds with the functionals `-h, x_1, …, x_d`, and Steps 2 to 4 hold with other constants. For `d = 4` the dual lattice has the qubits on faces too, so both sectors of the four-dimensional toric code are covered,
+  for the noise above in each sector (a union bound; the sectors may be correlated).
+* *Check against Ponarovsky, arXiv:2610.38847.* His Theorem 6.3 is stronger for `d = 4`: a circuit model and logical gates. It has the same form of the bound, `poly · p^(Ω(n))`. Both use an argument of Toom type and the fact that the class cannot change while the syndrome has small components. His conditions `d', d - d' ≥ 2` exclude `d = 3`. We read the introduction and the outline of
+  his paper, not all proofs, so we cannot say how much of the present proof is in it. It is likely that his method gives the loop sector for `d = 3` as well.
+* *Not covered:* the rhombic dodecahedral lattice and the boundaries of 2004.07247, where the direction of the sweep has to change with time. For another lattice one needs Lemma 1 with functionals of sum zero. With changing directions no functional improves in every round, so this is a real gap to the setting of that paper. The greedy rule is not covered either.
+* *Not covered:* errors at the level of the circuit for the syndrome extraction. (Faults that spread over a bounded distance and time should only change the constants; not written down.)
+
+**Correction of the proposal.** We wrote that the statement about sets of faults could be combined with `SparseMemory` for long-range noise. This does not work directly: here failure gives a *dense* set of faults along a walk, and `SparseMemory` controls only sparse sets. For general local channels the
+methods for connected sets (`ClusterBound`) are the candidates.
+
+**Numerical checks.** (1) Lemma 1 on random runs with `L = 5, 6, 9`, rates up to `0.3`, and random behaviour at odd vertices: no violation at 158912 points. (2) The identity of Lemma 2 on 3000 random trees, and the bounds 2 and 6 for forks and links by enumeration. (3) The full process with `p = q ≤ 0.006`, `L = 6, 10, 14`,
+`4L` rounds: no failure in 60 runs for each case. At `p = q = 0.01` it fails more often for larger `L`, so for this rule with random behaviour at odd vertices the real threshold seems to be below `0.01`.
+
+**Status.** Written by one author without a second reader. The points to check first: Lemma 1, case 3; the claim that every edge of the smallest tree has a `u_i` on both sides, so that its ends are poles; and that clusters reached from different clusters are different. Nothing is in Lean.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform

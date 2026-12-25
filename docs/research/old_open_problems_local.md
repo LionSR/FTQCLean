@@ -302,7 +302,7 @@ a new target.
 
 ## Proposed target: the sweep rule with measurement errors, in three and four dimensions
 
-Status: a proposal. Nothing here is proved. The literature check was short; we read abstracts, introductions and the passages named here, not the full proofs.
+Status: for `d = 3` there is now a proof on paper, not refereed (Statement 34 of `local_decoders.md`). It also corrects the second step below: `SparseMemory` does not apply directly. The text here is the original proposal. The literature check was short; we read abstracts, introductions and the passages named here, not the full proofs.
 
 **The question.** Vasmer, Browne and Kubica, arXiv:2004.07247, end their discussion with: "we would like to prove the existence of a non-zero error threshold when measurements are unreliable. [...] it seems
 that the proof technique in Supplementary Note 1 breaks down for this case." Kubica and Preskill, arXiv:1809.10145, prove a threshold for the sweep rule applied without errors (Theorem 3), and have only
