@@ -255,4 +255,73 @@ theorem step8 (t n s : ℕ) (hs2 : s + 1 ≤ 2 * t) (hn2 : 2 * t + 1 ≤ n)
     rw [div_le_iff₀ hd]
     nlinarith
 
+/-! ### `n₀(t)` and the target factor -/
+
+/-- `n₀(t) = ⌈(373t + 84)/84⌉`, the least `n` with `373t + 84 ≤ 84n`. -/
+def n0 (t : ℕ) : ℕ := (373 * t + 167) / 84
+
+theorem n0_spec (t : ℕ) : 373 * t + 84 ≤ 84 * n0 t := by unfold n0; omega
+
+theorem n0_le (t n : ℕ) (hn : 373 * t + 84 ≤ 84 * n) : n0 t ≤ n := by unfold n0; omega
+
+/-- The factor of the step at `s`: `fac(s)²` for `s ≥ 2`, and `min(1, (5/3) fac(1)²)` at
+`s = 1` (the chain with `γ = 3/5`). -/
+def rho8 (t n s : ℕ) : ℚ :=
+  if s = 1 then min 1 (fac6 8 t n 1 ^ 2 * (5 / 3)) else fac6 8 t n s ^ 2
+
+theorem rho8_le_one (t n s : ℕ) (hn : 373 * t + 84 ≤ 84 * n) (hs : s + 1 ≤ 2 * t) :
+    rho8 t n s ≤ 1 := by
+  unfold rho8
+  split_ifs
+  · exact min_le_left _ _
+  · exact pow_le_one₀ (fac8_nonneg t n s hn hs) (fac8_le_one t n s hn (by omega))
+
+theorem rho8_mono (t m n s : ℕ) (hm : 373 * t + 84 ≤ 84 * m) (hmn : m ≤ n) (hs : s + 1 ≤ 2 * t) :
+    rho8 t m s ≤ rho8 t n s := by
+  have h0 := fac8_nonneg t m s hm hs
+  have h := pow_le_pow_left₀ h0 (fac8_mono t m n s hm hmn (by omega)) 2
+  unfold rho8
+  split_ifs with h1
+  · subst h1
+    exact min_le_min le_rfl (by nlinarith)
+  · exact h
+
+/-! ### `s = 1`, every `t` -/
+
+/-- The step at `s = 1`: one load `2/7`, `ρ ≥ min(1, (5/3)(1 − 378/1492)²)`, `A ≥ 289/84`. -/
+theorem step_one (t n : ℕ) (ht : 1 ≤ t) (hn : 373 * t + 84 ≤ 84 * n) :
+    (QuditCrude.Bq 8 t n 2 : ℚ) ≤ rho8 t n 1 * QuditCrude.Bq 8 t n 1 := by
+  have hn' : (373 * t + 84 : ℚ) ≤ 84 * n := by exact_mod_cast hn
+  have ht' : (1 : ℚ) ≤ t := by exact_mod_cast ht
+  have hf : 1 - 378 / 1492 ≤ fac6 8 t n 1 := by
+    have hD : (0 : ℚ) < 2 * 8 * n - (2 * 8 + 6) * 1 + 6 := by nlinarith
+    rw [fac6, sub_le_sub_iff_left]
+    push_cast
+    rw [div_le_div_iff₀ hD (by norm_num)]
+    nlinarith
+  have hA : (289 : ℚ) / 84 ≤ QuditCert.Aq t n 1 := by
+    rw [QuditCert.Aq, div_le_div_iff₀ (by norm_num) (by push_cast; linarith)]
+    push_cast; nlinarith
+  have hθ : ∀ k, (if k = 0 then 0 else ell 8 (fun _ => 0) 1 (k - 1)) +
+      ell 8 (fun _ => 0) 1 (k + 1) ≤ 2 / 7 := by
+    intro k
+    have e : ∀ r, ell 8 (fun _ => 0) 1 r = if r = 0 then 2 / 7 else 0 := fun r => by
+      unfold ell Rlb
+      rcases Nat.eq_zero_or_pos r with rfl | hr
+      · norm_num
+      · rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+    rw [e, e]
+    split_ifs <;> simp_all <;> norm_num
+  have hg : Good8 (min 1 ((1 - 378 / 1492) ^ 2 * (5 / 3))) (289 / 84) (2 / 7) :=
+    good8_of_goodB8 (by decide +kernel)
+  refine step8 t n 1 (by omega) (by omega) (fun _ => 0) (fun _ => le_rfl) (fun r _ _ => ?_)
+    _ _ _ _ hθ hg ?_ (rho8_le_one t n 1 hn (by omega)) hA
+  · have : (r : ℚ) ≥ 0 := by positivity
+    simp only [zero_mul]; push_cast; nlinarith
+  · unfold rho8
+    rw [ite_eq_left rfl]
+    exact min_le_min le_rfl (by
+      have h0 : (0 : ℚ) ≤ 1 - 378 / 1492 := by norm_num
+      nlinarith [pow_le_pow_left₀ h0 hf 2])
+
 end QuditLong
