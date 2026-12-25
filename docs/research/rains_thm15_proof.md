@@ -1,4 +1,4 @@
-# Rains' length bound for odd distance, for every qubit code, impure and nonadditive included
+# Rains' length bound (Theorem 15, odd and even distance) for every qubit code, impure and nonadditive included
 
 Status: **a complete proof on paper of the odd-distance part (`d = 2t + 1`); refereed as correct
 with no gap (`referee_rains_thm15.md`).** The parts were found and checked across three sessions:
@@ -23,13 +23,14 @@ Correcting `t` errors means `d ≥ 2t + 1`, and that already forces `n ≥ 6t �
 **Scope (narrowed after an outside referee, `referee_rains_thm15.md`).** This is the
 odd-distance part of Rains' Theorem 15 (`n = 6m − 1 + l`, `l < 5`, i.e. `d ≤ 2m + 1`), together
 with its "at most `⌊(n+1)/6⌋` errors" corollary.
-- *Not proved here: the even-distance part.* For `l = 5`, the claim is `d ≤ 2m + 2`, i.e. no
-  `((n, K ≥ 2, 2t + 2))` for `n ≤ 6t + 3`. The odd result gives only `n ≤ 6t − 2` for
-  distance `2t + 2`.
+- *The even-distance part is proved separately, in §9.* For `l = 5` the claim is `d ≤ 2m + 2`,
+  i.e. no `((n, K ≥ 2, 2t + 2))` for `n ≤ 6t + 3`. The odd result alone gives only
+  `n ≤ 6t − 2` for distance `2t + 2`. §9 was added after the referee report and is not yet
+  refereed.
 - *Not proved here: the "Moreover" part.* Any `((6m − 1, K, 2m + 1))` is the even subcode of a
   `((6m − 1, 1, 2m + 1))`.
 
-These two parts are treated separately (see `qhb_crude_route.md` §12 and later notes).
+The "Moreover" part is not treated.
 
 ### Literature
 
