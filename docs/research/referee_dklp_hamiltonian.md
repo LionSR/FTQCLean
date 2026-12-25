@@ -270,3 +270,107 @@ time (`sum_le_sum` with `sum_powerLaw_le`). Its statement is unchanged.
   Their proofs now build `IsEventPeriod` from `norm_term_le` and `hsum` at each time.
 
 I did not rebuild these modules.
+
+---
+
+# Third addendum (2026-12-25): `power_law_no_threshold` (statement level)
+
+Reviewed: `FTQCLean/FT/SweepRule/Unitary/LongRangeFailure.lean` (on `claude/eager-pasteur-1slsni`),
+and the changes made by `f5d0c3c7` to `Sweep/OrderedAncillas.lean` and `Sweep/LongRangeFailure.lean`.
+I checked the sources from their PDFs: AKP quant-ph/0510231, Preskill 1207.6131 and
+Fowler–Martinis 1401.2466.
+
+**Verdict: correct and sharp.** The counterexample satisfies exactly the noise hypotheses of
+`power_law_threshold`, except `α > 4` and the smallness of `lam`. The failure is genuine. The
+listed limits are the restrictions. Two of the three literature sentences are accurate; the one
+on Fowler–Martinis needs a nuance.
+
+## (1) The same hypotheses as `power_law_threshold`
+
+- **`IsCoupling`.** It is the same structure from `LongRange.lean`, with `E = Bool` and `HB = 0`.
+- **The norm bound.** It is literally the same:
+  `∀ i q q', ∀ t ∈ Icc 0 1, ‖H i {q,q′} t‖ ≤ lam (1 + qdist q q′)^(−α)`.
+  - The couplings are `θ_{fu} X_u X_f ⊗ |1⟩⟨1|`, with
+    `θ_{fu} = (π/2) g_{fu}/Σ_{u′} g_{fu′} ≤ g_{fu}` once `Σ_u g_{fu} ≥ π/2`
+    (`exists_field_ge`).
+  - They are constant in `t`, so the time convention `t₀ = 1`, `t ∈ [0,1]` is the same.
+  - The norm is at most 1 times `θ` (`norm_fieldTerm_le`).
+  - Singletons and other sets get 0.
+- **The evolution and the output.** The evolution is the same `manyBodyEvolution T 2`, and the
+  output is the same `output ∅ … (start χ e)`, a special case of the `Ψ` there.
+
+So the theorems meet at `α = 4`: a threshold for `α > 4` with small `lam`, and failure for `α ≤ 4`
+and every `lam > 0`.
+
+*Remark.* `shellSum α` is a `tsum`, and for `α ≤ 4` the series does not converge, so Lean's
+`tsum` is 0. Then `power_law_threshold`'s condition `1024 lam shellSum ≤ linkedRate²` would hold
+trivially. The explicit hypothesis `hα : 4 < α` in `power_law_threshold` is what prevents a
+contradiction. It is present, and it is essential. The docstring of `shellSum` could warn about
+this.
+
+## (2) The failure is genuine
+
+- **The two states.** `ψ` and `φ = X_S ψ` (`exists_flip`) are both code states, normalized and
+  orthogonal. `X_S` is `X` on the plane `{0,1}` of faces, which meets the dual plane `{2,3}` in
+  one face. So it is a logical `X`.
+- **The mechanism.** Fresh ancillas are in `|+⟩`, so `X_u X_f` acts as `X_f` after the
+  preparation (`fieldTerm_mul`). The field `Σ_u θ_{fu} = π/2` for each `f ∈ S` turns the evolution
+  after step 0 into the controlled flip `|0⟩⟨0| ⊗ 1 + |1⟩⟨1| ⊗ X_S`, up to phases
+  (`evolution_field`). After it, every operation is an operator on the data alone
+  (`envFull_eq`).
+- **The output.** With the environment qubit in `|+⟩`, the output for `χ` is
+  `½(Aχχ†A† + A X_Sχ (A X_Sχ)†)`, which is symmetric under `χ ↔ X_S χ`. So `out φ = out ψ`.
+- **Not an artefact.** This is the same output map that `power_law_threshold` bounds, with the
+  discarded ancillas and the environment traced out, and `R = Unit`. Two orthogonal encoded inputs
+  give the same output state, so no later recovery can tell them apart. By the triangle
+  inequality, one of them is at trace distance at least `½` from its input.
+
+## (3) The limits
+
+The docstring lists:
+- the result concerns this scheme only;
+- the couplings are worst case: chosen for the code, all of one sign;
+- the noise acts after step 0 only;
+- there are no single-qubit terms;
+- `L₀` is exponential in `1/lam` at `α = 4`. This is right: `Σ_u (1+d)^(−4)` grows like
+  `Σ_r r³/r⁴`, that is like `log N`, so `N ~ exp(c/lam)`. For `α < 4` it is polynomial.
+
+These are the restrictions. Two more facts are implied but could be stated:
+- the environment is a single qubit, with `HB = 0`;
+- every data qubit of the plane `S` couples to all ancillas, so the bad noise is maximally
+  nonlocal, as a power law permits.
+
+Neither is a hidden strengthening.
+
+## (4) The literature sentences
+
+- **AKP.** They state the convergence "provided that `z > D`" as making their theorem apply, a
+  sufficient condition. Accurate.
+- **Preskill 1207.6131.** p. 12: "Of course, the condition for scalability derived in Theorem 1 is
+  merely sufficient and not necessary." Accurate. (His context is unbounded bath Hamiltonians.)
+- **Fowler–Martinis 1401.2466.** §III models "each pair of qubits … two-qubit depolarizing noise
+  with probability `Ap/rⁿ`", focusing on `n = 2`, and argues that "any qubit in an infinite 2-D
+  lattice of qubits will suffer unbounded error and the surface code will fail". The argument is a
+  counting one, and their simulations show practical tolerance. "Argue heuristically that there is
+  no threshold" is fair. But **their abstract calls it "a provable lack of a threshold error
+  rate"**, and the docstring should acknowledge that wording, e.g. "argue (they call it provable)
+  that there is no threshold". Their model is stochastic two-qubit errors, not Hamiltonian
+  couplings.
+
+## The two 2D files (`f5d0c3c7`)
+
+- `OrderedAncillas.lean`: `flipSet`, `controlledFlip` and their lemmas are generalized from
+  `Toric.Edge L` to any finite type `D`. At `D = Toric.Edge L` they are the same definitions.
+- `LongRangeFailure.lean`:
+  - `controlledFlip_empty` is generalized the same way;
+  - the computation in `recordState_eq` moves into a new general lemma `sum_controlledFlip`;
+  - `recordState_eq` keeps its statement, now proved by `rw` and that lemma.
+- No other statement lines changed (`git diff f5d0c3c7~1 f5d0c3c7`). So the main theorems of
+  both files are unchanged.
+
+I did not rebuild these modules.
+
+## Requested changes (optional)
+1. Fowler–Martinis sentence: mention that they call the absence of a threshold "provable".
+2. `shellSum` docstring: note that the `tsum` is 0 for `α ≤ 4`, so `4 < α` is essential in
+   `power_law_threshold`.
