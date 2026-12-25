@@ -68,22 +68,12 @@ theorem not_dvd_half_aux {r t j j' : ℕ} (ht : t ≤ r) (hj : j < 2 * t) (hj' :
       have p2 : (2 * (r : ℤ) + 1) * u ≤ (2 * r + 1) * r :=
         mul_le_mul_of_nonneg_left (by linarith) (by positivity)
       constructor <;> nlinarith
-  have hn0 : (0 : ℤ) < 2 * r ^ 2 + 2 * r + 1 := by positivity
-  rcases lt_trichotomy x 0 with hx0 | rfl | hx0
-  · rcases eq_or_lt_of_le (show x ≤ -1 by omega) with rfl | hx1
-    · have : 2 * E = -(2 * (r ^ 2 + r)) - 1 := by rw [h2E]; ring
-      omega
-    · have : (2 * (r : ℤ) ^ 2 + 2 * r + 1) * x ≤ (2 * r ^ 2 + 2 * r + 1) * (-2) :=
-        mul_le_mul_of_nonneg_left (by omega) hn0.le
-      rcases hEb with h | h <;> nlinarith
-  · rw [mul_zero] at h2E
-    rcases hEb with h | h <;> omega
-  · rcases eq_or_lt_of_le (show 1 ≤ x by omega) with rfl | hx1
-    · have : 2 * E = 2 * (r ^ 2 + r) + 1 := by rw [h2E]; ring
-      omega
-    · have : (2 * (r : ℤ) ^ 2 + 2 * r + 1) * 2 ≤ (2 * r ^ 2 + 2 * r + 1) * x :=
-        mul_le_mul_of_nonneg_left (by omega) hn0.le
-      rcases hEb with h | h <;> nlinarith
+  -- `n` is odd, so it divides `E`, which is nonzero and smaller than `n`
+  have hdvd : (2 * r ^ 2 + 2 * r + 1 : ℤ) ∣ E :=
+    ⟨E - (r ^ 2 + r) * x, by linear_combination -(r ^ 2 + r : ℤ) * h2E⟩
+  have h0 := Int.eq_zero_of_abs_lt_dvd hdvd (abs_lt.2 (by rcases hEb with h | h <;>
+    constructor <;> nlinarith))
+  omega
 
 /-- For `q = 2r` and `n = q² + 1 = 4r² + 1`: `n` divides no `q + 1 - 2qu - 2u'` with
 `1 - t ≤ u, u' ≤ t ≤ r`, an odd number of absolute value below `n`. -/
@@ -106,17 +96,9 @@ theorem not_dvd_even_aux {r t j j' : ℕ} (ht : t ≤ r) (hj : j < 2 * t) (hj' :
   have p2 : (r : ℤ) * (1 - r) ≤ r * u := mul_le_mul_of_nonneg_left (by linarith) hr
   have hD1 : D ≤ 4 * r ^ 2 - 1 := by simp only [hD]; nlinarith
   have hD2 : -(4 * r ^ 2) + 1 ≤ D := by simp only [hD]; nlinarith
-  have hn0 : (0 : ℤ) < 4 * r ^ 2 + 1 := by positivity
-  rcases lt_trichotomy x 0 with hx0 | rfl | hx0
-  · have : (4 * (r : ℤ) ^ 2 + 1) * x ≤ (4 * r ^ 2 + 1) * (-1) :=
-      mul_le_mul_of_nonneg_left (by omega) hn0.le
-    nlinarith
-  · rw [mul_zero] at hDx
-    have : D = 2 * (r - 2 * (r * u) - u') + 1 := by rw [hD]; ring
-    omega
-  · have : (4 * (r : ℤ) ^ 2 + 1) * 1 ≤ (4 * r ^ 2 + 1) * x :=
-      mul_le_mul_of_nonneg_left (by omega) hn0.le
-    nlinarith
+  have h0 := Int.eq_zero_of_abs_lt_dvd ⟨x, hDx⟩ (abs_lt.2 ⟨by linarith, by linarith⟩)
+  have : D = 2 * (r - 2 * (r * u) - u') + 1 := by rw [hD]; ring
+  omega
 
 /-! ### The defining set -/
 
