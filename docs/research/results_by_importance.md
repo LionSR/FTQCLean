@@ -185,7 +185,10 @@ and none of this has been refereed.
    so (80) is right there. On paper (docs/paper-gaps/agp05_syndrome_classes.md, not formalized):
    restricting the quadrature to paths with no fault in a leading EC is valid, and the class of
    faults invisible inside the exRec forces `M ≥ M₀`, so the gain is a constant factor and the
-   threshold for coherent noise stays quadratic in this framework. A proposal, not a conjecture;
+   threshold for coherent noise stays quadratic in this framework. For a simplified Steane CNOT
+   exRec (docs/research/agp_syndrome_classes.md, numerics): 138747 malignant Pauli pairs, 69% of
+   them touching a leading EC, largest class `M₀ = 2016`; the valid form gains at most a factor
+   1.40 in `η₀`. A proposal, not a conjecture;
    the counterexample is small. No linear threshold is claimed either way.
 
 ## B. Large improvements or new regimes
