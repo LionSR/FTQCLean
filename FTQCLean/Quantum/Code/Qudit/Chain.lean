@@ -192,12 +192,15 @@ theorem lloyd_succ_ge (c t n s : ℕ) (hc : 24 ≤ c) (ht : 1 ≤ t) (hn : 4 * t
   have hc1 : (0 : ℚ) ≤ c + 1 := by positivity
   nlinarith [mul_le_mul_of_nonneg_left hM'' hc1]
 
-/-- **The crude inequality from the step inequalities.** If `B(s+1) ≤ (1 − (c+1)ū_s)² B(s)` for
-`1 ≤ s ≤ 2t − 1`, then `V_t(n) B(s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t` (`c ≥ 24`, `t ≥ 1`,
+/-- **The chain with any factors.** If `f s ≥ 0`, `f s L(s) ≤ L(s+1)` and `B(s+1) ≤ f(s)² B(s)`
+for `1 ≤ s ≤ 2t − 1`, then `V_t(n) B(s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t` (`c ≥ 2`, `t ≥ 1`,
 `n ≥ 4t + 1`): the chain of `qhb_qudit_uniform.md` §3. -/
-theorem crude_of_steps (c t n : ℕ) (hc : 24 ≤ c) (ht : 1 ≤ t) (hn : 4 * t + 1 ≤ n)
+theorem crude_of_factors (c t n : ℕ) (hc : 2 ≤ c) (ht : 1 ≤ t) (hn : 4 * t + 1 ≤ n)
+    (f : ℕ → ℚ) (hf0 : ∀ s, 1 ≤ s → s + 1 ≤ 2 * t → 0 ≤ f s)
+    (hfL : ∀ s, 1 ≤ s → s + 1 ≤ 2 * t →
+      f s * QuditLloyd.lloyd c t n s ≤ QuditLloyd.lloyd c t n (s + 1))
     (hstep : ∀ s, 1 ≤ s → s + 1 ≤ 2 * t →
-      (QuditCrude.Bq c t n (s + 1) : ℚ) ≤ fac c t n s ^ 2 * QuditCrude.Bq c t n s)
+      (QuditCrude.Bq c t n (s + 1) : ℚ) ≤ f s ^ 2 * QuditCrude.Bq c t n s)
     (s : ℕ) (hs : 1 ≤ s) (hs2 : s ≤ 2 * t) :
     vol c t n * QuditCrude.Bq c t n s ≤ (QuditLloyd.lloyd c t n s : ℚ) ^ 2 := by
   set L1 : ℚ := (c : ℚ) ^ t * (n - 1).choose t
@@ -209,20 +212,78 @@ theorem crude_of_steps (c t n : ℕ) (hc : 24 ≤ c) (ht : 1 ≤ t) (hn : 4 * t 
     intro s hs hs2
     induction s, hs using Nat.le_induction with
     | base => exact ⟨1, zero_le_one, by rw [mul_one, hL1],
-        by rw [mul_one]; exact vol_mul_Bq_one c t n (by omega) ht hn⟩
+        by rw [mul_one]; exact vol_mul_Bq_one c t n hc ht hn⟩
     | succ s hs ih =>
       obtain ⟨Λ, hΛ0, hΛL, hΛB⟩ := ih (by omega)
-      have hf := fac_nonneg c t n s hc hn hs2
+      have hf := hf0 s hs hs2
       have hL1p : 0 ≤ L1 := by positivity
-      refine ⟨Λ * fac c t n s, mul_nonneg hΛ0 hf, ?_, ?_⟩
-      · have := lloyd_succ_ge c t n s hc ht hn hs hs2
+      refine ⟨Λ * f s, mul_nonneg hΛ0 hf, ?_, ?_⟩
+      · have := hfL s hs hs2
         nlinarith [mul_le_mul_of_nonneg_left hΛL hf]
       · have h1 := hstep s hs hs2
         have h2 := mul_le_mul_of_nonneg_left h1 hV0
-        have h3 := mul_le_mul_of_nonneg_left hΛB (sq_nonneg (fac c t n s))
+        have h3 := mul_le_mul_of_nonneg_left hΛB (sq_nonneg (f s))
         nlinarith
   obtain ⟨Λ, hΛ0, hΛL, hΛB⟩ := key s hs hs2
   have h0 : 0 ≤ L1 * Λ := mul_nonneg (by positivity) hΛ0
   exact hΛB.trans (pow_le_pow_left₀ h0 hΛL 2)
+
+/-- **The crude inequality from the step inequalities.** If `B(s+1) ≤ (1 − (c+1)ū_s)² B(s)` for
+`1 ≤ s ≤ 2t − 1`, then `V_t(n) B(s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t` (`c ≥ 24`, `t ≥ 1`,
+`n ≥ 4t + 1`): the chain of `qhb_qudit_uniform.md` §3. -/
+theorem crude_of_steps (c t n : ℕ) (hc : 24 ≤ c) (ht : 1 ≤ t) (hn : 4 * t + 1 ≤ n)
+    (hstep : ∀ s, 1 ≤ s → s + 1 ≤ 2 * t →
+      (QuditCrude.Bq c t n (s + 1) : ℚ) ≤ fac c t n s ^ 2 * QuditCrude.Bq c t n s)
+    (s : ℕ) (hs : 1 ≤ s) (hs2 : s ≤ 2 * t) :
+    vol c t n * QuditCrude.Bq c t n s ≤ (QuditLloyd.lloyd c t n s : ℚ) ^ 2 :=
+  crude_of_factors c t n (by omega) ht hn (fac c t n) (fun s _ hs2 => fac_nonneg c t n s hc hn hs2)
+    (fun s hs hs2 => lloyd_succ_ge c t n s hc ht hn hs hs2) hstep s hs hs2
+
+/-! ### The factor with `β = 3`, for `c ≥ 15` -/
+
+/-- The factor `1 − (c+1) ū_s` with `β = 3`: `ū_s = 2t/(2cn − (2c+6)s + 6)`. -/
+def fac6 (c t n s : ℕ) : ℚ := 1 - ((c : ℚ) + 1) * (2 * t) / (2 * c * n - (2 * c + 6) * s + 6)
+
+theorem den6_pos (c t n s : ℕ) (hc : 15 ≤ c) (hn : 4 * t + 1 ≤ n) (hs : s ≤ 2 * t) :
+    (0 : ℚ) < 2 * c * n - (2 * c + 6) * s + 6 := by
+  have hc' : (15 : ℚ) ≤ c := by exact_mod_cast hc
+  have hn' : (4 * t + 1 : ℚ) ≤ n := by exact_mod_cast hn
+  have hs' : (s : ℚ) ≤ 2 * t := by exact_mod_cast hs
+  nlinarith
+
+theorem fac6_nonneg (c t n s : ℕ) (hc : 15 ≤ c) (hn : 4 * t + 1 ≤ n) (hs : s + 1 ≤ 2 * t) :
+    0 ≤ fac6 c t n s := by
+  have hD := den6_pos c t n s hc hn (by omega)
+  have hc' : (15 : ℚ) ≤ c := by exact_mod_cast hc
+  have hn' : (4 * t + 1 : ℚ) ≤ n := by exact_mod_cast hn
+  have hs' : (s : ℚ) + 1 ≤ 2 * t := by exact_mod_cast hs
+  rw [fac6, sub_nonneg, div_le_one hD]
+  nlinarith
+
+theorem fac6_le_one (c t n s : ℕ) (hc : 15 ≤ c) (hn : 4 * t + 1 ≤ n) (hs : s ≤ 2 * t) :
+    fac6 c t n s ≤ 1 := by
+  have hD := den6_pos c t n s hc hn hs
+  rw [fac6, sub_le_self_iff]; positivity
+
+/-- One step of Corollary 3 with `β = 3`: `L(s+1) ≥ (1 − (c+1)ū_s) L(s)`. -/
+theorem lloyd_succ_ge6 (c t n s : ℕ) (hc : 15 ≤ c) (ht : 1 ≤ t) (hn : 4 * t + 1 ≤ n)
+    (hs : 1 ≤ s) (hs2 : s + 1 ≤ 2 * t) :
+    fac6 c t n s * QuditLloyd.lloyd c t n s ≤ QuditLloyd.lloyd c t n (s + 1) := by
+  have hsub := QuditLloyd.lloyd_sub_lloyd_succ c t n s ht hs (by omega)
+  obtain ⟨-, hM⟩ := QuditLloyd.M_mul_le6 c t n s hc ht hn hs (by omega)
+  have hD := den6_pos c t n s hc hn (by omega)
+  set M := QuditLloyd.kpc c (n - 1 - s) (s - 1) (t - 1)
+  have hsub' : (QuditLloyd.lloyd c t n s : ℚ) - QuditLloyd.lloyd c t n (s + 1) = (c + 1) * M := by
+    exact_mod_cast hsub
+  have hM' : (2 * (c : ℚ) * n - (2 * c + 6) * s + 6) * M ≤ 2 * t * QuditLloyd.lloyd c t n s := by
+    exact_mod_cast hM
+  have hM'' : (M : ℚ) ≤ 2 * t * QuditLloyd.lloyd c t n s / (2 * c * n - (2 * c + 6) * s + 6) := by
+    rw [le_div_iff₀ hD]; linarith
+  have e : fac6 c t n s * QuditLloyd.lloyd c t n s = QuditLloyd.lloyd c t n s - (c + 1) *
+      (2 * t * QuditLloyd.lloyd c t n s / (2 * c * n - (2 * c + 6) * s + 6)) := by
+    rw [fac6]; field_simp
+  rw [e]
+  have hc1 : (0 : ℚ) ≤ c + 1 := by positivity
+  nlinarith [mul_le_mul_of_nonneg_left hM'' hc1]
 
 end QuditChain
