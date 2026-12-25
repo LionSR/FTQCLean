@@ -405,3 +405,29 @@ The text does not say which two of the four edges are "positively oriented". We 
 *Not in the class:* the isotropic random rule of Dennis, Kitaev, Landahl and Preskill. The method needs walls that move in a fixed direction, so that rule is out of reach.
 
 *Theorem to prove.* For every `d ≥ 3` there are explicit constants such that with jointly local stochastic new errors and measurement errors in `T` rounds, followed by `L` rounds without faults, the probability that the errors are not a boundary of 3-cells decreases exponentially with `L`. For `d = 4` the same for the dual sector (syndrome on 3-cells) and for both sectors together.
+
+### Result: proved in Lean (December 2026)
+
+Modules `FTQCLean/FT/SweepRule/Dim/` (2230 lines), namespace `SweepRule.Dim`. The final theorems use only the axioms `propext`, `Classical.choice` and `Quot.sound`.
+
+| Theorem | Statement |
+|---|---|
+| `isEroding_toomRule` | the rule of Definition 6.2 of arXiv:2610.05589 is in the class `IsEroding` (conditions 1 and 2 above) |
+| `threshold` | every `d ≥ 1`, `L ≥ 8`, every sequence of rules of the class: the probability that the errors after `T` noisy and `L` clean rounds are not a boundary of 3-cells is at most `T L^d (p/p_d)^(⌊L/4⌋/c_d)`, for `p ≤ p_d` |
+| `threshold_second` | the same for the dual sector for `d = 4`: syndrome on 3-cells, stabilizers are coboundaries of edges |
+| `threshold_both` | `d = 4`, both sectors, one joint local stochastic distribution of all faults: at most twice this bound |
+| `threshold_toomRule` | `threshold_both` for Toom's rule |
+
+For `d ≤ 2` the statement `threshold` is true, but it is not about a quantum memory.
+
+*What is not proved.*
+
+* Nothing about the isotropic rule of Dennis, Kitaev, Landahl and Preskill.
+* No circuit noise: the faults are errors of the qubits and of the measurement records, not of the gates of the syndrome extraction.
+* The last `L` rounds are without faults, the usual idealization. There are no logical gates and no preparation of the state.
+* The threshold `p_d` is explicit and extremely small.
+* A `Y` error counts as two faults, one in each sector. Noise with `Y` errors of probability `q` satisfies the hypothesis with `p = √q`.
+* We do not know whether the proof in Ahn's thesis is complete, since we have not read it. Our proof does not depend on it.
+* The bound is for `T` rounds from the state without errors. Proposition 6.4 of arXiv:2610.05589 is about one encoded step, so it is not literally the theorem here.
+
+The three-dimensional theorem `SweepRule.sweep_threshold` is kept: it allows all eight sweep directions, and `threshold` has only the direction `(1, …, 1)`.
