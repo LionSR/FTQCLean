@@ -17,3 +17,10 @@ a control, the even-weight `[[30,2,3]]` code of `TwoBlockTransversalT.lean` (whi
 `F_2^n` (then `DiagonalGatesSchur.four_mul_eq_zero` applies): true for every code with `k > 0` and
 `(ℓ, m) ∈ {(3,3), (2,6), (3,4), (3,5), (3,6), (4,6), (3,7), (5,6)}` (304, 256, 256, 721, 4864, 4096,
 3799, 11536 codes; `(4,8)` has no code with `k > 0`).
+
+For the gross code `[[144, 12, 12]]` the conclusion is proved in Lean
+(`FTQCLean/Codes/Quantum/GrossCodeDiagonalGates.lean`, `BB144.four_mul_eq_zero`): two pairs of
+`X`-check rows meet in a single qubit of each block, and translation gives the full Schur square.
+The same argument applies to any weight-6 code with such pairs ("generic" codes); it does not cover
+the codes found by `generic.py` where no such pair exists (all `k > 0` codes for `(3,3)`, about half
+for the other sizes).
