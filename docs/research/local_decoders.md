@@ -841,11 +841,47 @@ other in a period, with independent uniform signs `ε_{ss'} = ±1`, new in every
 because the mixed terms are odd in `ε`. So the average over the signs is exactly a stochastic model with
 independent errors `P_s P_{s'}` of probability `sin² g_{ss'}`, about `λ² (1 + d)^(-2α)`. Their sum at a
 location is finite if and only if `2α > D`. For `α > D/2` and small `λ` the errors are locally
-stochastic, so the memory works on average, and by Markov's inequality for most signs. With the
+stochastic, so the memory works on average. With the
 relation `α = 2δ`, `z = 0` of Novais et al., quant-ph/0607155, this is below their criterion. For
 `α < D/2` a Fourier argument indicates failure, so `D/2` should be the boundary. For terms that do not
 commute, the identity holds for products of exponentials but not for the exponential of the sum
-(checked numerically). Signs that stay the same in all rounds are not covered.
+(checked numerically).
+
+*What it says.* The unknown couplings are quantum and coherent for given signs, but the signs are new in
+every period. So the averaged noise is stochastic, and `α > D/2` is the condition that the probabilities
+of the pair errors are summable. This is the expected stochastic analogue of the condition `α > D` of
+Aharonov, Kitaev and Preskill, quant-ph/0510231, for amplitudes. Quasi-static signs, fixed over time, are
+the physically relevant case of disorder and are **not covered**. `power_law_no_memory` uses couplings
+chosen by an adversary (and an environment of one qubit); there amplitudes with the same sign add up,
+which has no counterpart after the average over the signs.
+
+*Proof.* An event is `p = (t, s, s')` with `s`, `s'` in the same period of the round `t`.
+`π_p = sin² g_{ss'}`, `O_p = P_s P_{s'}`.
+
+1. *Expansion.* The terms of a period commute and `O_p² = 1`, so for given signs the period is the product
+   of the operators `cos g_p - i ε_p sin g_p O_p`. The other operations do not depend on the signs. So the
+   operator of all rounds with the records `r` is `∑_F (∏_{p ∈ F} ε_p) K_F(r)`, over the sets `F` of events
+   that act. `K_F(r)` has errors only at the locations of the events in `F`.
+2. *Weights.* In `K_F` every period is a unitary operator times `∏_{p ∈ F} |sin g_p| ∏_{p ∉ F} |cos g_p|`.
+   So `∑_r ‖K_F(r) ψ‖² = w(F) = ∏_{p ∈ F} π_p ∏_{p ∉ F} (1 - π_p)`, the probability of `F` for independent
+   events.
+3. *Average over the signs* (the main step). The average of `∏_{p ∈ F} ε_p ∏_{p ∈ F'} ε_p` is `1` for
+   `F = F'` and `0` otherwise. So the average state is `∑_F ∑_r K_F(r) |ψ⟩⟨ψ| K_F(r)†`, without
+   interference of different sets.
+4. *Good sets.* If the decoder corrects all errors at the locations of `F`, the term of `F` is
+   `w(F) |ψ⟩⟨ψ|` after the correction. So the trace distance is at most the probability that the
+   locations of a random `F` are a bad set.
+5. *Local stochastic noise.* If the events at every location have the total probability at most
+   `exp(-2A)`, the probability that `n` given locations are all in events of `F` is at most `exp(-An)`,
+   because an event has at most two locations. The bound for stochastic noise
+   (`physical_invariant_memory`) gives the result.
+6. *Power law.* `sin² g ≤ g² ≤ λ² (1 + d)^(-2α)`, and the sum over the torus is at most `512 λ² Z(2α)`,
+   which is finite for `2α > 2`.
+
+*A given choice of the signs* (on paper only). The infidelity `1 - ⟨ψ|ρ_ε|ψ⟩` is linear in the state, so its
+average is at most the bound `b` of the theorem. By Markov's inequality it is at most `√b`, except
+for a set of signs of probability at most `√b`. This is for one input state `ψ` and for signs that are
+new in every period.
 
 *Proved in Lean:* `random_sign_memory` and `random_sign_power_law_memory`
 (`FTQCLean/FT/Sweep/RandomSigns.lean`, with `FTQCLean/FT/SignExpansion.lean`), with the machine of
@@ -854,7 +890,9 @@ location, `A ≥ 828`. The second has `|g_{ss'}| ≤ λ (1 + d)^(-α)` for every
 `512 λ² Z(2α) ≤ exp(-2A)`. In both the state averaged over the signs has trace distance at most
 `2 (T+1) L² exp(-A L^(1/7) / 63)` to the encoded state. The terms are products of two Pauli operators that
 commute within a period, without an environment, and the ideal operations are instantaneous.
-`flipErrors` gives examples of such terms. Not in Lean: the statement for most signs, and the failure
+Step 3 is `average_sign`, steps 1 and 2 are `exists_signExpansion_memory`, and step 4 is
+`traceDistance_randomSign_le`. `flipErrors` gives examples of such terms. The bound is for the averaged
+state. Not in Lean: the statement for given signs, and the failure
 for `α < 1`.
 
 **C. A classical Gaussian field with any power law** (`δ > 0`). Let the error probability of a location be
@@ -913,6 +951,11 @@ threshold `fieldThreshold δ A`. `FTQCLean/FT/Sweep/FieldCorrelation.lean`: for 
 correlation of two locations at the distance `d` is at least
 `λ² (1024 (d+1))^(-2δ) / 2048` (`ball_covariance_ge`), for `d` up to the size of the system. So for
 `2δ ≤ 3` the field violates the criterion, with `D = 2`, `z = 1`. The error is averaged over the field.
+
+*Relation to Ng and Preskill, arXiv:0810.4953.* Their theorem is for Gaussian baths, and classical fields
+are a special case. It assumes that the integral of the modulus of the two-point function over
+space-time is bounded by a small constant. For `2δ ≤ 3` this integral of our field grows without bound with
+`L` and `T`, for every `λ > 0`. So the example is outside their theorem.
 
 *Which tools of the library are used.* The deterministic part is there: the levels `rest` and the
 sweeping machine. The recursions of the library (`SignedNoise`, `ClusterGrowth`, `css_channel_le`,

@@ -30,6 +30,12 @@ have the factor `ε`. So the average state is that of stochastic noise, where ev
 with the probability `sin² g`, independently (`SignExpansion.lean`). This noise is local stochastic
 with the square root of the total probability at a location.
 
+The step from the average state to stochastic errors of pairs is the main step (`average_sign`,
+`exists_signExpansion_memory`, `traceDistance_randomSign_le`). After it, `α > D/2 = 1` is the
+condition that the probabilities `sin² g ≈ lam² (1 + d)^(-2α)` are summable. This is the expected
+stochastic analogue of the condition `α > D` for amplitudes. The theorem does not say that disorder
+helps against a fixed Hamiltonian: the signs are new in every period.
+
 ## Comparison
 
 D. Aharonov, A. Kitaev and J. Preskill, arXiv:quant-ph/0510231, need `α > D` for concatenated codes,
@@ -39,10 +45,9 @@ average noise here, with numerical data. We found no earlier proof of the theore
 
 ## Limits
 
-* The bound is for the state averaged over the signs. By Markov's inequality most choices of the
-  signs are good, but this is not stated here.
-* The signs are independent for all pairs and periods. Signs that stay the same in all rounds are
-  not covered.
+* The bound is for the state averaged over the signs, not for typical signs.
+* The signs are independent for all pairs and periods. Quasi-static signs, which stay the same in
+  all rounds, are not covered. This is the usual case of disorder in a device.
 * The terms of one period commute, and there is no environment.
 * The ideal operations (preparations, gates, readouts) are instantaneous, between the noise periods.
   The last syndrome measurement and the decoder have no faults. The bound for `lam` is very small.
@@ -707,7 +712,10 @@ locations `s` and `s'` of the period, which commute with each other. If the sum 
 over all terms at one location is at most `exp(-2A)`, `A ≥ 828`, the state decoded by two copies of
 the machine, averaged over independent uniform signs `ε s s' = ±1` for all periods and pairs, has
 trace distance at most `2 (T+1) L² exp(-A L^(1/7) / 63)` to the encoded pure state `ψ`. The other
-operations are ideal and instantaneous. -/
+operations are ideal and instantaneous.
+
+The bound is for the average state, not for typical signs. Signs that are fixed over time are not
+covered. -/
 theorem random_sign_memory (hL : 5000 ≤ L) :
     ∃ (B : Type) (_ : Fintype B) (M : InvariantMachine 2 B) (ℓ : ℕ),
       Fintype.card B ≤ 2 ^ (2 * Nat.log 2 L ^ 2) ∧ ℓ ≤ L ∧
@@ -735,7 +743,11 @@ theorem random_sign_memory (hL : 5000 ≤ L) :
 `lam (1 + d(s, s'))^(-α)` of the distance on the torus. The memory works on average over the signs
 for every `α > 1`, if `512 lam² Z(2α) ≤ exp(-2A)`, `A ≥ 828`, where `Z(2α) = ∑ r ≥ 0, (r + 1)^(1 -
 2α)` does not depend on `L`. For couplings that an adversary chooses, with an environment of one
-qubit, `α > 2` is necessary (`power_law_no_memory`). -/
+qubit, `α > 2` is necessary (`power_law_no_memory`).
+
+The average noise has errors of pairs with probabilities of about `lam² (1 + d)^(-2α)`, and `α > 1`
+is the condition that they are summable. The bound is for the average state, not for typical signs.
+Signs that are fixed over time are not covered. -/
 theorem random_sign_power_law_memory (hL : 5000 ≤ L) :
     ∃ (B : Type) (_ : Fintype B) (M : InvariantMachine 2 B) (ℓ : ℕ),
       Fintype.card B ≤ 2 ^ (2 * Nat.log 2 L ^ 2) ∧ ℓ ≤ L ∧
