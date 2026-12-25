@@ -573,7 +573,7 @@ That the 6D code has exactly these gates is an expectation and is not worked out
 ### 7.4 What (b) needs
 
 1. **A decision (the real gap).** The logical value of a block has to control physical gates on another block. The value is a parity over a membrane of about `L²` qubits. Computed by a bare circuit it is wrong with a probability that tends to `1/2`, since one fault is enough to flip it. A way that should work: copy every data qubit in the `Z` basis into a repetition code that is kept by Toom's rule; run a classical decoder and the parity as a circuit on these protected bits, with transversal gates; then use the protected result, one copy for each qubit, as the control of the logical correction. This is the classical computer of the usual scheme, made a part of the noisy circuit. The idea is standard. Estimate 2000–3500 lines: the classical memory with gates 600–1000 (Toom's rule in the plane is simpler than here), a decoder as a circuit with its proof 800–1500, the coupling to the blocks under Hamiltonian noise 600–1000.
-   **Correction.** The estimate for item 1 overlooked what is already in the library: `FT/MeasurementFree/ClassicalRepetition.lean` and `ClassicalThreshold.lean` have classical computation on the repetition code without measurement, with a threshold for local stochastic noise, and `QuantumTowerThreshold.lean` has a measurement-free threshold for a concatenated code. So the classical memory with gates exists for stochastic noise, with majority votes instead of Toom's rule. Not there, as far as I have read (only the introductions of these files): Hamiltonian noise for it, a decoder for the 4D code, and the coupling to its blocks. The estimate has to be redone.
+   **Correction.** The estimate for item 1 overlooked what is already in the library: `FT/MeasurementFree/ClassicalRepetition.lean` and `ClassicalThreshold.lean` have classical computation on the repetition code without measurement, with a threshold for local stochastic noise, and `QuantumTowerThreshold.lean` has a measurement-free threshold for a concatenated code. So the classical memory with gates exists for stochastic noise, with majority votes instead of Toom's rule. Not there, as far as I have read (only the introductions of these files): Hamiltonian noise for it, a decoder for the 4D code, and the coupling to its blocks. A new estimate is in Part 8.
 2. **Injection.** A physical state is grown to a block. A fault in a region of fixed size near the start is not corrected, so the logical state has an error of amplitude `C η`. 600–1000 lines.
 3. **Distillation with such errors.** The errors of different inputs are not independent, since the environment is common. `QRM15.protocol132Kraus_mulVec_of_local` covers it for one round: any two bad inputs, even entangled, do no harm. So one needs a bound on fault paths with three bad injections, which the expansion in fault sets gives in the form `(C η)³`. The recursion over many rounds is new work. 800–1500 lines.
 4. **Assembly**, with the universality theorem of `Universality.lean`. 600–1000 lines.
@@ -592,9 +592,88 @@ That the 6D code has exactly these gates is an expectation and is not worked out
 2. **Then (a) only if a complete set of transversal gates is wanted for its own sake**, limit 700.
 3. **No go for (b) now.** If it is wanted, item 1 of 7.4 should first be written as a proof on paper and refereed. It is a result of its own: a decoded logical value as a control, without measurement, under Hamiltonian noise.
 
+## Part 8. A decoded logical value as a control, without measurement
+
+**Status, 2026-12-25: UNREFEREED SKETCH, not a proof.** Nothing in Lean, no check of the whole by computer. It treats item 1 of 7.4. Steps that are not proved here are marked **[open]**.
+
+**Result in short.** No new decoder is needed. The proved theorems already say that `L + 1` rounds without faults restore an encoded state. So the decoder can be these rounds, run as a classical circuit on protected bits. What remains is to protect the bits, to get a physical bit into the protected form, and a theorem on fault paths in which the ideal action depends on the discarded values.
+
+### 8.1 The gadget
+
+`M` is the block that is to be read in the `Z` basis, `D` the block that is to be controlled. Both run Toom's rule all the time until they are discarded.
+
+1. **Copy.** Every data qubit `v` of `M` is copied once by a CNOT to a new bit. `M` is then discarded. The bit is grown to a *plane*, a repetition code on a `K × K` torus kept by Toom's majority rule (8.2). Let `y(v)` be the value of the plane at `v`.
+2. **Decode.** On the planes, run `L + 1` rounds of Toom's rule *of the 4D code* for the sector of the `X` errors: the parity on every edge, then a flip of a face if both of its edges are marked. These are XOR and AND of bits, done transversally on planes. Then add the bits on a fixed membrane that represents the logical `Z` operator. The result is the plane `m`.
+3. **Distribute.** Copy the plane `m` transversally from site to site, so that every `v` has its own plane with the value `m`.
+4. **Control.** At every `v`, one bit of the plane at `v` controls a gate on the qubit `v` of `D`. Then all planes are discarded.
+
+*Why 2 gives the right value.* The string of `M` in the `Z` basis is a codeword plus the `X` errors, and `y` is this string plus the errors of the copies. The rounds of step 2 are exactly the rounds without faults at the end of `cnot_circuit_threshold`. After them the `X` errors are a stabilizer, and the parity on the membrane is the logical value. This holds unless there is a large linked set among the faults of `M` and the wrong copies. So **a wrong copy `y(v)` counts as one more fault at the place `v`.**
+
+*What can be controlled.* Any transversal gate that maps the code to itself, or two codes:
+- a logical Pauli operator, by CNOT or `CZ` from the planes on a membrane;
+- a **swap of two blocks**, by a controlled swap on every pair of qubits.
+
+A wrong bit at `v` is an error of `D` at the place `v` only. A bare parity instead of step 2 has a constant probability to be wrong for large `L`, and then the error is a logical one.
+
+### 8.2 The planes
+
+A plane is wrong at the copies that differ from its value.
+- **Rule.** The majority of a copy and two neighbours, into fresh bits. The set of wrong copies is eroded as in the planar case of Toom's rule.
+- **Gates.** A transversal gate on planes: the wrong copies of an output are in the *union* of the wrong copies of the inputs, for every Boolean gate. This is the situation of Part 5, where CNOT gates were treated by a union over the blocks. I expect the same argument **[open: written only for linear gates on chains]**.
+- **Growth.** Copy every cell to `2 × 2` cells, then run `c 2^s` rounds on the torus of side `2^s`, for `s = 1, 2, …` up to `K = 2^S`. The stage `s` leaves a wrong plane only if there is a linked set of about `2^s` faults in it, up to a power. So the amplitude of a wrong `y(v)` should be at most `∑_s poly(2^s) (η/η_c)^(c' 2^s)`, which is at most `C η` for small `η`, *for every `K`*. **[open: the errors that are left at the end of a stage are doubled in size by the next copying, so the stages are not independent]**
+
+*Check by computer* (`scripts/toom_growth_check.py`, stochastic noise of rate `p`, `K ≤ 16`, 20000 runs): the probability of a wrong value is between `0.6 p` and `2.2 p` and does not grow with `K`. This is weak evidence: at these sizes the growth without the rounds of Toom's rule is as good. It says nothing about coherent noise.
+
+*What the library has.* `ClassicalFT.prob_fail_le` treats the repetition code with a majority over all `n` copies. Its bound is `R · A.choose ⌈n/2⌉ · q^⌈n/2⌉` with `A` the number of locations of a window, and a window contains the error correction of all bits, about `4 #B n (n + 1)` locations. So `q` has to be small compared with `1 / (#B n)`, and with about `L⁴` bits this is not a constant threshold. `MFTower` has a tower of 3-bit codes with a constant threshold, for stochastic noise. Using it instead of planes would avoid 8.2, but bring back a hierarchy and gates of long range.
+
+*Geometry.* Planes at the sites of the 4D lattice give a layout in 6 dimensions, with gates between neighbours: the rule of the code is local in `v`, the parity is added site by site, and the result is copied from site to site. Then balls have polynomially many points, as `expands_linked` needs. The time is a polynomial in `L`, during which `D` waits.
+
+### 8.3 The theorem on fault paths
+
+In `ClockedCircuit` the ideal action is one isometry `V`. Now the action on `D` depends on `m`. Let `k` be the values of all discarded qubits. Two facts make this work.
+
+1. **`m` is a function of `k`.** For a fault path that is not bad, most copies of the last plane have the value `m` when they are discarded. So `m(k)`, the majority of these values, is the same for all such fault paths with the same `k`. This is needed: for a fixed `k` the amplitudes of different fault paths are added.
+2. **One factor for each `k`.** All gates on `M` after the copy and on the planes permute basis states. So for given `k` and Pauli errors the whole history of the bits is fixed, and `Z` errors on them give only a sign, the same for all states of `D`.
+
+So the condition `restores` becomes: for `Φ` not bad, every Pauli path gives `c • V_k ψ` with `V_k = C^(m(k)) Π_(m(k))`. Here `Π_m` is the projection of the logical qubit of `M` to the value `m`, and `C` the controlled operation. The target is not one vector for each state of the environment but a sum over `k` of orthogonal parts.
+
+> **Theorem C (target).** Under the noise of `cnot_hamiltonian_threshold`, now on all places of blocks and planes, with `K` about `L` and `η` below a constant, the gadget acts on encoded states, entangled with a reference and the environment, as the ideal channel `ρ ↦ ∑_m C^m Π_m ρ Π_m C^(-m)`, `M` discarded, up to a trace distance `poly(L) · (η/η₁)^(c L^a)` for some `a > 0`.
+
+*Bad fault paths.* (i) a plane has a large linked set of faults during 2, 3 or 4; (ii) the faults of `M` together with the places `v` with a wrong `y(v)` have a large linked set; (iii) the same for `D` with the places where the bit that controls is wrong. For (ii) and (iii) one needs that "`y(v)` is wrong for all `v ∈ S`" has an expansion of size `(C η)^#S`. The regions for different `v` are disjoint, so `Expands.mul` gives the product **[open: the composition with `expands_linked`, whose sets then consist of derived events and not of locations]**.
+
+### 8.4 From the gadget to universality
+
+With CNOT, the gadget in both bases, and encoded input states `|0⟩`, `|+⟩`, `|Y⟩ = (|0⟩ + i|1⟩)/√2`, `|T⟩` and `(1 ⊗ H)|Φ⁺⟩`:
+- `S^b` for a decoded bit `b`: a controlled swap, controlled by `b`, puts `|Y⟩` or `|+⟩` in the place of the ancilla. Then a CNOT to the ancilla, which is read and gives a Pauli correction. For `|+⟩` this is the identity. **So controlled Pauli operators and swaps are enough; no controlled `S` is needed.**
+- `T`: the same with `|T⟩`, and the correction `S^b`.
+- `H`: teleportation through `(1 ⊗ H)|Φ⁺⟩`, with Pauli corrections. `H_π` is not needed.
+
+A block has 6 logical qubits and the transversal CNOT acts on all of them. Reading and Pauli corrections can address one of them; for the gates one has to choose the input states of the other five. **[open: not worked out]** The preparation of the input states is 7.4, items 2 and 3, and is not treated here.
+
+This agrees with Proposition 1: AND gates and controlled swaps are not Clifford gates.
+
+### 8.5 What is open, and a new estimate
+
+| | Lines | Risk |
+|---|---|---|
+| Planes: Toom's majority rule with transversal Boolean gates, union argument | 400–700 | Low |
+| Growth of a bit to a plane | 400–900 | **High**, the first thing to write out |
+| Rounds of the 4D rule as a circuit on planes, parity, distribution | 400–700 | Low |
+| Derived faults in linked sets, bad event | 400–800 | Medium |
+| `ClockedCircuit` with an ideal action that depends on `k`, trace distance | 300–500 | Medium |
+| The gadget in Hilbert space, `restores` | 400–700 | Medium |
+| **Total** | **2300–4300** | |
+
+This replaces the 2000–3500 of 7.4, item 1. It is not smaller: no 4D decoder has to be proved, but a classical memory with a constant threshold under Hamiltonian noise is not in the library.
+
+*Not new:* classical processing inside the noisy circuit (Gottesman's book, Section 15.3.1; `FT/MeasurementFree/`). *Perhaps new, not searched:* that the decoder is the code's own rule on protected bits, and the statement for Hamiltonian noise.
+
+**Recommendation.** No Lean yet. If this line goes on: first a proof of the growth lemma on paper with a referee, since the constant threshold depends on it, then 8.3.
+
 ## Checks by computer
 
 - `scripts/hadamard_orientation_check.py`: Lemmas 1 and 2 for all faces for `L = 5`; both dualities map the `X` checks to `Z` checks; the islands under a fixed and an alternating direction.
 - `scripts/cnot_causes_check.py`: the causes of the faults of the reduced model with CNOT gates (5.2).
 - `scripts/toom_network_check.py`: Toom's rule with random additions between labels in every round (table in the proposal). It works at `p = 0.001`.
 - `scripts/measurement_free_nogo_check.py`: Propositions 1 and 2 on random circuits and random ancilla states (3000 each, 2 ancilla qubits, no mixtures).
+- `scripts/toom_growth_check.py`: growth of a bit to a plane with Toom's rule, stochastic noise (8.2).
