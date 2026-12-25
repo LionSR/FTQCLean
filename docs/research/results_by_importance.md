@@ -322,9 +322,19 @@ and none of this has been refereed.
    true.** In this model the ideal check `(1+U)/2` is the last operation on the data, and on the
    code sector it is the rank-one block at the target state, so the bounded component is
    identically 0 for every `q` and `M`; the theorems are correct but say nothing (docstrings now
-   say so). A nontrivial statement needs faults after the check or the check as a circuit: the
-   GSJ check circuit with faults inside it (`CheckGSJ.single_fault`, fault distance ≥ 2) is under
-   way. Not covered: a cultivation stage.
+   say so). A nontrivial statement needs faults after the check or the check as a circuit.
+   **The GSJ check circuit** (FT/Postselection/{GSJCertificate,CheckCircuit,CheckGSJ,
+   CheckGSJBound}, 843 lines): the `d = 3` double-cat check of Gidney–Shutty–Jones with real `T`
+   gates, as a Clifford circuit on 13 qubits with a postselected root reset and partner readout.
+   `CheckGSJ.single_fault`: for each of the 606 single faults (Paulis on every qubit at every
+   layer boundary, two-qubit Paulis after every CNOT), the accepted output has no component along
+   any code vector orthogonal to the magic state (fault distance ≥ 2; a 606-case certificate
+   checked by `decide +kernel` in 1.7 s, plus a support criterion for detection on Steane).
+   `CheckGSJBound.gsj_bound`: with coherent faults of size `≤ q` at every location, `606q ≤ 1`,
+   the wrong-magic component is at most `e(606q)²‖m̄‖`. The exponent 2 is tight (Chan–Strikis–
+   Sun–Cai 2609.17706, not proved here). Limits: one round, exact magic input, faults on the `T`
+   gates only just after `T†` or before `T`, normalization against the ideal output; that some
+   two-fault term is nonzero (non-vacuity) is not yet in Lean. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
