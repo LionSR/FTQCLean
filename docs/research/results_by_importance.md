@@ -458,6 +458,17 @@ and none of this has been refereed.
 
 ## C. Supporting results
 
+15b. **A fully rigorous DKLP threshold for minimum-weight decoding of the toric code.**
+   `Toric.prob_fail_le_dklp_of_le`: with perfect syndromes and local stochastic noise of rate
+   `p ≤ 0.0324`, every minimum-weight decoder fails with probability at most
+   `4096 L² (2λ√p)^L / (1 − 2λ√p)`, `λ = 2.7757`. The connective constant is certified by a
+   transfer-matrix certificate on windows of 6 steps checked by the kernel
+   (`SqWalk.card_SA_le_cert6`). The library's previous bound here was `p < 1/1065`. DKLP's `.0373`
+   uses a series estimate of the connective constant, not a proved bound
+   (`docs/paper-gaps/dklp02_connective_constants.tex`); rigorous constants give `.0361`
+   (Pönitz–Tittmann) and `.0366` (Couronné, arXiv:2211.16146) for independent noise. Not a
+   strengthening of DKLP; faulty syndromes not done.
+
 16. **Matching decoders.** `MatchingGrowth.mean_growthTime_le`: the growth of sparse-blossom-type
    matching takes `O(log n)` time in expectation. `MatchingGrowth.prob_window_inexact_le_of_log_le`:
    windowed matching with buffers `O(log n)` agrees with global matching with high probability.
