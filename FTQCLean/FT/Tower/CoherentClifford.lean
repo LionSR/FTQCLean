@@ -502,32 +502,41 @@ noncomputable def initVec (L Q : Type) [Fintype L] [DecidableEq L] [Fintype Q] [
     StateSp (Cfg L Q) H :=
   vec 0 (fun u => if u = 0 then 1 else 0) h₀
 
-/-- A branch whose Kraus operator does not annihilate `|0…0⟩` gives its outcome positive Born
-probability. -/
-theorem bornLaw_pos_of_kcol_ne_zero (D : STower.Circuit Out) (F : D.L → Fault) (m : D.L → Bool)
+omit [DecidableEq Out] in
+/-- A branch whose Kraus column does not vanish has a record of positive probability. -/
+theorem recDist_pos_of_kcol_ne_zero (D : STower.Circuit Out) (F : D.L → Fault) (m : D.L → Bool)
     {u : D.Q → F2} (hu : kcol D.basis D.had D.ph D.dg F D.prog m u ≠ 0) :
-    0 < D.bornLaw F (D.readout (D.qrecord F m)) := by
+    0 < D.recDist F (D.qrecord F m) := by
   have hbr : 0 < D.branchProb F m := by
     refine lt_of_lt_of_le (Complex.normSq_pos.mpr hu) ?_
     exact single_le_sum (f := fun u => Complex.normSq (D.krausOf F m u 0))
       (fun _ _ => Complex.normSq_nonneg _) (mem_univ u)
-  have hrec : D.branchProb F m ≤ D.recDist F (D.qrecord F m) := by
-    unfold STower.Circuit.recDist
-    refine le_trans (le_of_eq (ite_eq_left rfl).symm) (single_le_sum (f := fun m' =>
-      if D.qrecord F m' = D.qrecord F m then D.branchProb F m' else 0) (fun m' _ => ?_)
-      (mem_univ m))
-    split_ifs
-    · exact D.branchProb_nonneg F m'
-    · exact le_rfl
-  have hlaw : D.recDist F (D.qrecord F m) ≤ D.bornLaw F (D.readout (D.qrecord F m)) := by
-    unfold STower.Circuit.bornLaw
-    refine le_trans (le_of_eq (ite_eq_left rfl).symm) (single_le_sum (f := fun r =>
-      if D.readout r = D.readout (D.qrecord F m) then D.recDist F r else 0) (fun r _ => ?_)
-      (mem_univ (D.qrecord F m)))
-    split_ifs
-    · exact D.recDist_nonneg F r
-    · exact le_rfl
-  linarith
+  refine lt_of_lt_of_le hbr ?_
+  unfold STower.Circuit.recDist
+  refine le_trans (le_of_eq (ite_eq_left rfl).symm) (single_le_sum (f := fun m' =>
+    if D.qrecord F m' = D.qrecord F m then D.branchProb F m' else 0) (fun m' _ => ?_)
+    (mem_univ m))
+  split_ifs
+  · exact D.branchProb_nonneg F m'
+  · exact le_rfl
+
+/-- A record of positive probability gives its outcome positive Born probability. -/
+theorem bornLaw_pos_of_recDist_pos (D : STower.Circuit Out) {F : D.L → Fault} {r : D.L → Bool}
+    (hr : 0 < D.recDist F r) : 0 < D.bornLaw F (D.readout r) := by
+  refine hr.trans_le ?_
+  unfold STower.Circuit.bornLaw
+  refine le_trans (le_of_eq (ite_eq_left rfl).symm) (single_le_sum (f := fun r' =>
+    if D.readout r' = D.readout r then D.recDist F r' else 0) (fun r' _ => ?_) (mem_univ r))
+  split_ifs
+  · exact D.recDist_nonneg F r'
+  · exact le_rfl
+
+/-- A branch whose Kraus operator does not annihilate `|0…0⟩` gives its outcome positive Born
+probability. -/
+theorem bornLaw_pos_of_kcol_ne_zero (D : STower.Circuit Out) (F : D.L → Fault) (m : D.L → Bool)
+    {u : D.Q → F2} (hu : kcol D.basis D.had D.ph D.dg F D.prog m u ≠ 0) :
+    0 < D.bornLaw F (D.readout (D.qrecord F m)) :=
+  bornLaw_pos_of_recDist_pos D (recDist_pos_of_kcol_ne_zero D F m hu)
 
 /-- **Lemma 14.5 in Hilbert space, the support form.** If the fault-path operator of `Φ` maps the
 initial state to a vector with a nonzero component at the register `s`, then the circuit with some

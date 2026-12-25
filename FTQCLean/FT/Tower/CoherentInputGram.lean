@@ -71,55 +71,11 @@ namespace QIn
 
 open CSSTower HTower STower QCoh CoherentTower MTower QRead
 
-/-! ### Fault runs from an arbitrary input -/
-
-section Branches
-
-variable {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-/-- The product of locations with idle bath maps `ξ₀ ⊗ h` to the fault run tensored with `h`. -/
-theorem prod_slotOp_tensVF (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) (h : H)
-    (ξ₀ : Cfg L Q → ℂ) :
-    ∀ P : List (L × Op Q),
-      (P.map fun x => (slotOp x.1 (M x.1) (fun _ => ContinuousLinearMap.id ℂ H) :
-        CoherentTower.Op (Cfg L Q) H)).reverse.prod (tensV ξ₀ h) = tensV (runF ξ₀ P M) h := by
-  intro P
-  induction P using List.reverseRecOn with
-  | nil => simp [runF]
-  | append_singleton P x ih =>
-    rw [List.map_append, List.reverse_append, List.map_singleton, List.reverse_singleton,
-      List.singleton_append, List.prod_cons, mul_apply_eq_comp, ih,
-      slotOp_tensV_const, ContinuousLinearMap.id_apply, runF_snoc]
-
-end Branches
+/-! ### Pure inputs -/
 
 section Support
 
 variable {Out : Type}
-
-/-- **A fault run from an arbitrary input is a superposition of Pauli-fault branches**: a nonzero
-amplitude comes from a branch with Pauli faults on the fault path whose record is read from the
-register and whose Kraus operator does not annihilate the input. -/
-theorem exists_branch_of_runF_ne_zero (D : STower.Circuit Out) {Φ : Finset D.L}
-    {M : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ} (hM : M ∈ Frames D Φ)
-    (φ₀ : (D.Q → F2) → ℂ) {p : Cfg D.L D.Q} (hp : runF (cfgOf φ₀) D.prog M p ≠ 0) :
-    ∃ (F : D.L → Fault) (m : D.L → Bool), (∀ l ∉ Φ, F l = 0) ∧
-      D.qrecord F m = regRec D.prog p.1 ∧ (D.krausOf F m *ᵥ φ₀) p.2 ≠ 0 := by
-  have hmem := mem_span_gens_prod (H := ℂ) (β := D.basis) (had := D.had) (ph := D.ph)
-    (dg := D.dg) (φ₀ := φ₀) Φ (1 : ℂ) D.prog D.nodup
-    (fun l => slotOp l (M l) (fun _ => ContinuousLinearMap.id ℂ ℂ)) fun x hx =>
-      ⟨fun h => ⟨fun _ => ContinuousLinearMap.id ℂ ℂ, by
-        rw [(hM x hx).1 h]
-        rfl⟩,
-       fun h => ⟨1, fun _ => M x.1, fun _ _ => ContinuousLinearMap.id ℂ ℂ,
-        fun _ b => (hM x hx).2 h b, by rw [Fin.sum_univ_one]⟩⟩
-  rw [vec_eq_tensV, prod_slotOp_tensVF M 1 (cfgOf φ₀) D.prog] at hmem
-  have hp' : tensV (runF (cfgOf φ₀) D.prog M) (1 : ℂ) p ≠ 0 := by
-    rw [tensV_apply, smul_eq_mul, mul_one]
-    exact hp
-  obtain ⟨F, m, hF, hrec, hu⟩ := exists_branch_of_mem_span hmem p hp'
-  exact ⟨F, m, hF, hrec, hu⟩
 
 theorem re_dotProduct_star' {n : Type} [Fintype n] (v : n → ℂ) :
     (v ⬝ᵥ star v).re = ∑ s, ‖v s‖ ^ 2 := by

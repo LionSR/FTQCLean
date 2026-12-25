@@ -25,10 +25,10 @@ half of the in-tower injection of Gottesman's Section 13.4 under coherent noise 
 
 ## The argument
 
-1. **A uniform expansion** (`QEnt.UExp`, `QEnt.uexp_pathOp`, `QEnt.uexp_sum_pathOp`): the good
+1. **A uniform expansion** (`QCoh.UExp`, `QCoh.uexp_pathOp`, `QCoh.uexp_sum_pathOp`): the good
    part `G` (the fault paths with empty level-`0` image) acts on `ξ ⊗ h` as
    `∑ᵢ runF ξ (Mᵢ) ⊗ Bᵢ h`, finitely many good fault runs `Mᵢ` and bath operators `Bᵢ` **the same
-   for every input `ξ` and bath vector `h`** (`QCoh.pathOp_mem_runSpanF` is the span form for one
+   for every input `ξ` and bath vector `h`** (`QCoh.pathOp_mem_runSpan` is the span form for one
    input; the bath operator of a faulty location is made outcome-independent by splitting the
    location along its outcome bit).
 2. **Lemma 15.7 with the bath** (`QEnt.gramH_goodI`): by `QIn.gram_runsI` for every pair of runs,
@@ -87,186 +87,6 @@ open scoped ComplexOrder
 namespace QEnt
 
 open CSSTower HTower STower QCoh CoherentTower MTower QRead ATower QIn QFF
-
-/-! ### The fault-path operators as uniform superpositions of fault runs -/
-
-section Expand
-
-variable {Out : Type} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-/-- **A uniform expansion into fault runs**: the operator `T`, applied to `ξ ⊗ h`, is
-`∑ᵢ runF ξ P (M i) ⊗ B i h` for finitely many location operators `M i ∈ S` and bath operators
-`B i`, **the same for every input `ξ` and every bath vector `h`**. -/
-def UExp (D : STower.Circuit Out) (S : Set (D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ))
-    (P : List (D.L × Op D.Q)) (T : (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H) : Prop :=
-  ∃ (ι : Type) (_ : Fintype ι) (M : ι → D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)
-    (B : ι → H →L[ℂ] H), (∀ i, M i ∈ S) ∧ ∀ ξ h, T ξ h = ∑ i, tensV (runF ξ P (M i)) (B i h)
-
-theorem uexp_ideal {D : STower.Circuit Out} {Φ : Finset D.L} {P : List (D.L × Op D.Q)}
-    {x : D.L × Op D.Q} (hxp : x ∈ D.prog) (hxΦ : x.1 ∉ Φ) (A : H →L[ℂ] H)
-    {T : (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H} (hT : UExp D (Frames D Φ) P T) :
-    UExp D (Frames D Φ) (P ++ [x])
-      (fun ξ h => slotOp x.1 (idealK D x) (fun _ => A) (T ξ h)) := by
-  obtain ⟨ι, _, M, B, hM, hT⟩ := hT
-  refine ⟨ι, inferInstance, M, fun i => A.comp (B i), hM, fun ξ h => ?_⟩
-  dsimp only
-  rw [hT, map_sum]
-  refine sum_congr rfl fun i _ => ?_
-  rw [slotOp_tensV_const, runF_snoc, (hM i x hxp).1 hxΦ]
-  rfl
-
-theorem uexp_fault {D : STower.Circuit Out} {Φ : Finset D.L} {P : List (D.L × Op D.Q)}
-    {x : D.L × Op D.Q} (hxp : x ∈ D.prog) (hx : x.1 ∉ P.map Prod.fst) (hxΦ : x.1 ∈ Φ) {n : ℕ}
-    (M₁ : Fin n → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)
-    (hM₁ : ∀ j b, IsLocalMat (opSupp x.2) (M₁ j b)) (E : Fin n → Bool → H →L[ℂ] H)
-    {T : (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H} (hT : UExp D (Frames D Φ) P T) :
-    UExp D (Frames D Φ) (P ++ [x])
-      (fun ξ h => (∑ j, slotOp x.1 (M₁ j) (E j) : CoherentTower.Op (Cfg D.L D.Q) H) (T ξ h)) := by
-  obtain ⟨ι, _, M, B, hM, hT⟩ := hT
-  set M' : ι × Fin n × Bool → D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ :=
-    fun a => Function.update (M a.1) x.1 (fun b => if b = a.2.2 then M₁ a.2.1 b else 0) with hM'
-  refine ⟨ι × Fin n × Bool, inferInstance, M', fun a => (E a.2.1 a.2.2).comp (B a.1),
-    fun a y hy => ⟨fun hyΦ => ?_, fun hyΦ b => ?_⟩, fun ξ h => ?_⟩
-  · have hne : y.1 ≠ x.1 := fun h => hyΦ (h ▸ hxΦ)
-    simp only [hM', Function.update_of_ne hne]
-    exact (hM a.1 y hy).1 hyΦ
-  · by_cases hyx : y.1 = x.1
-    · have hyx' : y = x := List.inj_on_of_nodup_map D.nodup hy hxp hyx
-      subst hyx'
-      simp only [hM', Function.update_self]
-      split_ifs
-      · exact hM₁ _ b
-      · exact isLocalMat_zero _
-    · simp only [hM', Function.update_of_ne hyx]
-      exact (hM a.1 y hy).2 hyΦ b
-  · dsimp only
-    rw [hT, FunLike.coe_sum, Finset.sum_apply]
-    simp only [map_sum, slotOp_tensV]
-    conv_rhs => rw [Fintype.sum_prod_type, sum_comm, Fintype.sum_prod_type]
-    refine sum_congr rfl fun j _ => ?_
-    rw [sum_comm]
-    refine sum_congr rfl fun b _ => sum_congr rfl fun i _ => ?_
-    congr 1
-    rw [runF_snoc]
-    simp only [hM', Function.update_self]
-    rw [runF_congr (M' := M i) fun z hz => Function.update_of_ne (ne_of_not_mem_fst hx hz) _ _]
-
-theorem UExp.mono {D : STower.Circuit Out}
-    {S S' : Set (D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)} (hS : S ⊆ S')
-    {P : List (D.L × Op D.Q)}
-    {T : (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H} (hT : UExp D S P T) :
-    UExp D S' P T := by
-  obtain ⟨ι, _, M, B, hM, hT⟩ := hT
-  exact ⟨ι, inferInstance, M, B, fun i => hS (hM i), hT⟩
-
-theorem uexp_zero (D : STower.Circuit Out)
-    (S : Set (D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)) (P : List (D.L × Op D.Q)) :
-    UExp (H := H) D S P (fun _ _ => 0) :=
-  ⟨Empty, inferInstance, Empty.elim, Empty.elim, fun i => i.elim, fun _ _ => by simp⟩
-
-theorem UExp.add {D : STower.Circuit Out}
-    {S : Set (D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)} {P : List (D.L × Op D.Q)}
-    {T T' : (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H} (hT : UExp D S P T)
-    (hT' : UExp D S P T') : UExp D S P (fun ξ h => T ξ h + T' ξ h) := by
-  obtain ⟨ι, _, M, B, hM, hT⟩ := hT
-  obtain ⟨ι', _, M', B', hM', hT'⟩ := hT'
-  refine ⟨ι ⊕ ι', inferInstance, Sum.elim M M', Sum.elim B B', fun i => ?_, fun ξ h => ?_⟩
-  · cases i with
-    | inl i => exact hM i
-    | inr i => exact hM' i
-  · change T ξ h + T' ξ h = _
-    rw [hT, hT', Fintype.sum_sum_type]
-    rfl
-
-theorem uexp_sum {D : STower.Circuit Out}
-    {S : Set (D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)} {P : List (D.L × Op D.Q)}
-    {κ : Type*} (s : Finset κ) {T : κ → (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H}
-    (hT : ∀ k ∈ s, UExp D S P (T k)) : UExp D S P (fun ξ h => ∑ k ∈ s, T k ξ h) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using uexp_zero D S P
-  | insert k s hk ih =>
-    have h := (hT k (mem_insert_self k s)).add (ih fun j hj => hT j (mem_insert_of_mem hj))
-    simpa only [sum_insert hk] using h
-
-/-- A uniform expansion indexed by `Fin n`. -/
-theorem UExp.toFin {D : STower.Circuit Out}
-    {S : Set (D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)} {P : List (D.L × Op D.Q)}
-    {T : (Cfg D.L D.Q → ℂ) → H → StateSp (Cfg D.L D.Q) H} (hT : UExp D S P T) :
-    ∃ (n : ℕ) (M : Fin n → D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)
-      (B : Fin n → H →L[ℂ] H), (∀ i, M i ∈ S) ∧
-        ∀ ξ h, T ξ h = ∑ i, tensV (runF ξ P (M i)) (B i h) := by
-  obtain ⟨ι, _, M, B, hM, hT⟩ := hT
-  set e := Fintype.equivFin ι
-  refine ⟨Fintype.card ι, fun i => M (e.symm i), fun i => B (e.symm i), fun i => hM _,
-    fun ξ h => ?_⟩
-  rw [hT]
-  exact (Equiv.sum_comp e.symm (fun i => tensV (runF ξ P (M i)) (B i h))).symm
-
-/-- **Lemma 15.6 in operator form, uniformly in the input** (prefix form): the product of the
-location operators of a fault path is a uniform superposition of fault runs on the path. -/
-theorem uexp_prod {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q) (hB : N.BathIndep)
-    (Φ : Finset D.L) :
-    ∀ P : List (D.L × Op D.Q), (P.map Prod.fst).Nodup → (∀ x ∈ P, x ∈ D.prog) →
-      UExp D (Frames D Φ) P (fun ξ h =>
-        (P.map fun x => Φ.piecewise (fun l => N.V l - N.G l) N.G x.1).reverse.prod
-          (tensV ξ h)) := by
-  intro P
-  induction P using List.reverseRecOn with
-  | nil =>
-    intro _ _
-    refine ⟨Unit, inferInstance, fun _ => idealM D, fun _ => ContinuousLinearMap.id ℂ H,
-      fun _ => idealM_mem_frames D Φ, fun ξ h => ?_⟩
-    simp [runF]
-  | append_singleton P x ih =>
-    intro hnd hsub
-    have hnd' : (P.map Prod.fst).Nodup := by
-      rw [List.map_append] at hnd
-      exact (List.nodup_append.mp hnd).1
-    have hx : x.1 ∉ P.map Prod.fst := by
-      rw [List.map_append] at hnd
-      intro h
-      exact (List.nodup_append.mp hnd).2.2 _ h _ (List.mem_singleton_self _) rfl
-    have hxp : x ∈ D.prog := hsub x (List.mem_append_right _ (List.mem_singleton_self _))
-    have ih' := ih hnd' fun y hy => hsub y (List.mem_append_left _ hy)
-    have e : ∀ ξ h, ((P ++ [x]).map fun x =>
-          Φ.piecewise (fun l => N.V l - N.G l) N.G x.1).reverse.prod (tensV ξ h) =
-          Φ.piecewise (fun l => N.V l - N.G l) N.G x.1 ((P.map fun x =>
-            Φ.piecewise (fun l => N.V l - N.G l) N.G x.1).reverse.prod (tensV ξ h)) :=
-        fun ξ h => by
-      rw [List.map_append, List.reverse_append, List.map_singleton, List.reverse_singleton,
-        List.singleton_append, List.prod_cons, mul_apply_eq_comp]
-    simp only [e]
-    by_cases hxΦ : x.1 ∈ Φ
-    · rw [Finset.piecewise_eq_of_mem _ _ _ hxΦ]
-      obtain ⟨n, M, E, hM, hME⟩ := N.local_fault x hxp
-      rw [hME]
-      exact uexp_fault hxp hx hxΦ M hM E ih'
-    · rw [Finset.piecewise_eq_of_notMem _ _ _ hxΦ]
-      obtain ⟨A, hA⟩ := hB x hxp
-      rw [hA]
-      exact uexp_ideal hxp hxΦ A ih'
-
-/-- **A fault-path operator is a uniform superposition of fault runs on its path.** -/
-theorem uexp_pathOp {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q) (hB : N.BathIndep)
-    (Φ : Finset D.L) :
-    UExp D (Frames D Φ) D.prog (fun ξ h => N.pathOp Φ (tensV ξ h)) := by
-  have h := uexp_prod N hB Φ D.prog D.nodup fun _ h => h
-  simp only [QNoise.pathOp, evolS_apply]
-  exact h
-
-/-- **A sum of fault-path operators is a uniform superposition of fault runs** on its paths. -/
-theorem uexp_sum_pathOp {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q) (hB : N.BathIndep)
-    (s : Finset (Finset D.L)) :
-    UExp D {M | ∃ Φ ∈ s, M ∈ Frames D Φ} D.prog
-      (fun ξ h => (∑ Φ ∈ s, N.pathOp Φ : CoherentTower.Op (Cfg D.L D.Q) H) (tensV ξ h)) := by
-  have h := uexp_sum (H := H) (S := {M | ∃ Φ ∈ s, M ∈ Frames D Φ}) (P := D.prog) s
-    (T := fun Φ ξ h => N.pathOp Φ (tensV ξ h))
-    fun Φ hΦ => (uexp_pathOp N hB Φ).mono fun M hM => (⟨Φ, hΦ, hM⟩ : ∃ Φ ∈ s, M ∈ Frames D Φ)
-  simp only [FunLike.coe_sum, Finset.sum_apply]
-  exact h
-
-end Expand
 
 /-! ### The decoded Gram form of states with a bath -/
 
@@ -840,7 +660,6 @@ theorem statDist_ff_ent_aux (A : FCircuit Out) {n : ℕ} (ψ : Fin n → (A.C.Q 
         gcongr
         exact h1.trans hb'
     _ = 2 * ε * (1 + ε) := by ring
-
 
 /-- **Theorem 15.5 with feed-forward on a bath-entangled encoded input** (Clifford + `T` by
 injection of encoded magic states, under coherent noise). Let `A` be a Clifford circuit with

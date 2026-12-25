@@ -231,7 +231,7 @@ theorem factorAt_towerI (S : STower.Circuit Out') (L : ℕ) (q : ℝ) (ψ : (S.Q
     obtain ⟨κ, hκ⟩ := gram_runsI hΦ hΦ' hM hM'
     exact ⟨κ, fun o => by rw [hκ, dot_gE]⟩
   refine factor_of_gram (recI S L) hT (Submodule.sum_mem _ fun Φ hΦ => ?_)
-  have h := pathOp_mem_runSpanF N hB Φ (cfgOf (encVI S L ψ)) h₀
+  have h := pathOp_mem_runSpan N hB Φ (cfgOf (encVI S L ψ)) h₀
   rw [← vec_eq_tensV] at h
   refine Submodule.span_mono ?_ h
   rintro _ ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩
