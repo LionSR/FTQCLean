@@ -526,7 +526,7 @@ theorem exp_neg_two_mul_nishimoriBeta {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     Real.exp_neg, Real.exp_log (div_pos (by linarith) hp0), inv_div]
 
 /-- The weight of one qubit is `√(p (1-p)) e^{β J}` on the Nishimori line. -/
-private theorem bond_weight {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (x : F2) :
+theorem bond_weight {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (x : F2) :
     (if x = 1 then p else 1 - p) =
       Real.sqrt (p * (1 - p)) * Real.exp (nishimoriBeta p * (-1 : ℝ) ^ x.val) := by
   have hq : 0 < 1 - p := by linarith

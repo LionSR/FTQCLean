@@ -11,32 +11,31 @@ import FTQCLean.Stabilizer.Syndrome
 
 The syndrome decoding problem asks, for a list of stabilizer generators, a syndrome and a weight
 `w`, whether some error of weight at most `w` has that syndrome. This file reduces the
-satisfiability of propositional formulas to it, first for binary matrices (the decoding problem of
-a classical linear code) and then for stabilizer codes all of whose generators are products of `Z`
-operators.
+satisfiability of formulas in conjunctive normal form to it, first for binary matrices (the decoding
+problem of a classical linear code) and then for stabilizer codes all of whose generators are
+products of `Z` operators. That the problem is NP-complete is proved from this reduction in
+`FTQCLean.Stabilizer.SyndromeDecodingNPComplete`.
 
-For a CNF `F` with clauses of at most three literals the instance has
+For a family of clauses the instance has
 
-* a qubit for every literal `(x, b)`, `x` a variable of `F`, and a qubit for every pair `(C, A)` of
-  a clause `C` and a nonempty set `A` of its literals (*the literals of `C` that are true are those
-  of `A`*): at most `2 |vars F| + 7 |F|` qubits;
+* a qubit for every literal `(x, b)` of a variable `x`, and a qubit for every pair `(C, A)` of a
+  clause `C` and a nonempty set `A` of its literals (*the literals of `C` that are true are those
+  of `A`*);
 * a check for every variable `x`, with syndrome `1`, on the qubits `(x, true)` and `(x, false)`;
   a check for every clause `C`, with syndrome `1`, on the qubits `(C, A)`; and a check for every
   literal `ℓ` of a clause `C`, with syndrome `0`, on the qubit `ℓ` and the qubits `(C, A)` with
-  `ℓ ∈ A`: at most `|vars F| + 4 |F|` checks;
-* the weight bound `|vars F| + |F|`.
+  `ℓ ∈ A`;
+* as the weight bound the number of the variables and the clauses.
 
-An error with this syndrome meets each of the `|vars F| + |F|` disjoint supports of the first two
-kinds of checks, so if its weight is at most the bound it chooses exactly one set `A` for each
-clause, and the third kind of checks says that `A` is the set of true literals of `C`. With the
-Tseitin transformation every propositional formula `φ` becomes an instance whose size is linear in
-the size of `φ` and which has a solution exactly when `φ` is satisfiable.
+An error with this syndrome meets each of the disjoint supports of the first two kinds of checks, so
+if its weight is at most the bound it chooses exactly one set `A` for each clause, and the third
+kind of checks says that `A` is the set of true literals of `C`. If the `m` clauses have at most
+three literals each and `n` variables, there are at most `2 n + 7 m` qubits and `n + 4 m` checks.
+With the Tseitin transformation every propositional formula `φ` becomes an instance whose size is
+linear in the size of `φ` and which has a solution exactly when `φ` is satisfiable.
 
-**Scope.** What is proved is the reduction with its size bounds. The library has no class `NP`; the
-statement that syndrome decoding is NP-hard follows from the reduction and the theorem of Cook and
-Levin that satisfiability is NP-complete, which is not formalized here. The problem considered asks
-for an error of small weight. Decoding up to multiplication by the stabilizer is a different problem
-for degenerate codes.
+The problem considered asks for an error of small weight. Decoding up to multiplication by the
+stabilizer is a different problem for degenerate codes.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 2.6 (the syndrome decoding problem is NP-hard, also for classical codes); E. R. Berlekamp,
@@ -47,15 +46,17 @@ IEEE Trans. Inf. Theory 24 (1978).
 
 * `SyndromeDecoding.HasLightError`: the classical decoding problem.
 * `SyndromeDecoding.Qubit`, `SyndromeDecoding.Check`, `SyndromeDecoding.checkMatrix`,
-  `SyndromeDecoding.target`, `SyndromeDecoding.bound`: the instance of a CNF.
-* `SyndromeDecoding.generators`: the stabilizer generators of the instance.
+  `SyndromeDecoding.target`: the instance of a family of clauses.
+* `SyndromeDecoding.generators`: the stabilizer generators of a binary matrix.
+* `SyndromeDecoding.literals`: the clauses of a finite set of clauses, as a family.
 
 ## Main statements
 
-* `SyndromeDecoding.hasLightError_iff`: the classical instance is solvable exactly when the CNF is
-  satisfiable.
-* `SyndromeDecoding.exists_pauli_iff`: the same for the stabilizer code.
-* `SyndromeDecoding.exists_stabCode`: the generators of the instance generate a stabilizer.
+* `SyndromeDecoding.hasLightError_iff`: the classical instance is solvable exactly when the clauses
+  are satisfiable.
+* `SyndromeDecoding.exists_pauli_iff`: classical syndrome decoding is a special case of syndrome
+  decoding of stabilizer codes.
+* `SyndromeDecoding.exists_stabCode`: the generators of a binary matrix generate a stabilizer.
 * `SyndromeDecoding.exists_pauli_iff_satisfiable`, `SyndromeDecoding.card_qubit_cnf_le`,
   `SyndromeDecoding.card_check_cnf_le`: propositional formulas.
 -/
@@ -66,98 +67,109 @@ namespace SyndromeDecoding
 
 /-- The decoding problem for a binary matrix `H`: some error of weight at most `w` has the
 syndrome `s`. -/
-def HasLightError {ρ ν : Type*} [Fintype ν] [DecidableEq ν] (H : Matrix ρ ν F2) (s : ρ → F2)
+def HasLightError {ρ ν : Type*} [Fintype ν] (H : Matrix ρ ν F2) (s : ρ → F2)
     (w : ℕ) : Prop :=
   ∃ e : ν → F2, H.mulVec e = s ∧ hammingNorm e ≤ w
 
-variable {V : Type*} [DecidableEq V] (F : Finset (Finset (V × Bool)))
+/-- The decoding problem does not depend on the order of the checks and of the positions, or on
+repeated checks. -/
+theorem hasLightError_submatrix {ρ ρ' ν ν' : Type*} [Fintype ν] [Fintype ν']
+    (H : Matrix ρ ν F2) (s : ρ → F2) (w : ℕ) {f : ρ' → ρ}
+    (hf : Function.Surjective f) (e : ν' ≃ ν) :
+    HasLightError (H.submatrix f e) (s ∘ f) w ↔ HasLightError H s w := by
+  have h (x : ν → F2) : (H.submatrix f e).mulVec (x ∘ e) = H.mulVec x ∘ f := by
+    rw [Matrix.submatrix_mulVec_equiv, Function.comp_assoc, e.self_comp_symm, Function.comp_id]
+  have hw (x : ν → F2) : hammingNorm (x ∘ e) = hammingNorm x :=
+    card_equiv e fun i ↦ by simp
+  constructor
+  · rintro ⟨x, hx, hn⟩
+    obtain ⟨y, rfl⟩ : ∃ y : ν → F2, y ∘ e = x := ⟨x ∘ e.symm, by ext; simp⟩
+    rw [h] at hx
+    exact ⟨y, hf.injective_comp_right hx, (hw y).ge.trans hn⟩
+  · rintro ⟨x, hx, hn⟩
+    exact ⟨x ∘ e, by rw [h, hx], (hw x).le.trans hn⟩
 
-/-- The qubits of the instance of a CNF: one for each literal of a variable, and one for each
-nonempty set of literals of each clause. -/
-abbrev Qubit : Type _ := (vars F × Bool) ⊕ (Σ C : F, (C.val.powerset.erase ∅ : Finset _))
+/-! ### The instance of a family of clauses -/
 
-/-- The checks of the instance of a CNF: one for each variable, one for each clause, and one for
-each literal of each clause. -/
-abbrev Check : Type _ := vars F ⊕ F ⊕ (Σ C : F, C.val)
+section
 
-/-- The parity checks of the instance of a CNF. -/
-def checkMatrix : Matrix (Check F) (Qubit F) F2
-  | .inl v, .inl ℓ => if ℓ.1 = v then 1 else 0
-  | .inl _, .inr _ => 0
-  | .inr (.inl _), .inl _ => 0
-  | .inr (.inl C), .inr p => if p.1 = C then 1 else 0
-  | .inr (.inr q), .inl ℓ => if (ℓ.1.val, ℓ.2) = q.2.val then 1 else 0
-  | .inr (.inr q), .inr p => if p.1 = q.1 ∧ q.2.val ∈ p.2.val then 1 else 0
+variable {V ι : Type*} {σ : ι → Type*}
 
-/-- The syndrome of the instance of a CNF. -/
-def target : Check F → F2
+variable (V σ) in
+/-- The qubits of the instance of a family of clauses over the variables `V`, where the clause `i`
+has a literal for each element of `σ i`: one for each literal of a variable, and one for each
+nonempty set of places of each clause. -/
+abbrev Qubit : Type _ := (V × Bool) ⊕ (Σ i, {A : Finset (σ i) // A.Nonempty})
+
+variable (V σ) in
+/-- The checks of the instance of a family of clauses: one for each variable, one for each clause,
+and one for each place of each clause. -/
+abbrev Check : Type _ := V ⊕ ι ⊕ (Σ i, σ i)
+
+/-- The syndrome of the instance of a family of clauses. -/
+def target : Check V σ → F2
   | .inl _ => 1
   | .inr (.inl _) => 1
   | .inr (.inr _) => 0
 
-/-- The weight bound of the instance of a CNF. -/
-def bound : ℕ := #(vars F) + #F
+variable [DecidableEq V] [DecidableEq ι] [∀ i, DecidableEq (σ i)]
 
-variable {F}
+/-- The parity checks of the instance of the clauses with the literals `lit i k`, `k ∈ σ i`. -/
+def checkMatrix (lit : ∀ i, σ i → V × Bool) : Matrix (Check V σ) (Qubit V σ) F2
+  | .inl v, .inl ℓ => if ℓ.1 = v then 1 else 0
+  | .inl _, .inr _ => 0
+  | .inr (.inl _), .inl _ => 0
+  | .inr (.inl i), .inr p => if p.1 = i then 1 else 0
+  | .inr (.inr q), .inl ℓ => if ℓ = lit q.1 q.2 then 1 else 0
+  | .inr (.inr q), .inr p => if q ∈ p.2.val.map (.sigmaMk p.1) then 1 else 0
 
-private theorem mem_vars {C : Finset (V × Bool)} (hC : C ∈ F) {ℓ : V × Bool} (hℓ : ℓ ∈ C) :
-    ℓ.1 ∈ vars F :=
-  mem_biUnion.2 ⟨C, hC, mem_image_of_mem _ hℓ⟩
+variable [Fintype V] [Fintype ι] [∀ i, Fintype (σ i)] {lit : ∀ i, σ i → V × Bool}
 
-private theorem mulVec_var (e : Qubit F → F2) (v : vars F) :
-    (checkMatrix F).mulVec e (.inl v) = e (.inl (v, true)) + e (.inl (v, false)) := by
+private theorem mulVec_var (e : Qubit V σ → F2) (v : V) :
+    (checkMatrix lit).mulVec e (.inl v) = e (.inl (v, true)) + e (.inl (v, false)) := by
   rw [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type]
   simp only [checkMatrix, zero_mul, sum_const_zero, add_zero, Fintype.sum_bool]
   rw [sum_eq_single v (fun u _ hu ↦ by simp [hu]) (fun h ↦ absurd (mem_univ v) h)]
   simp
 
-private theorem mulVec_clause (e : Qubit F → F2) (C : F) :
-    (checkMatrix F).mulVec e (.inr (.inl C)) = ∑ A, e (.inr ⟨C, A⟩) := by
+private theorem mulVec_clause (e : Qubit V σ → F2) (i : ι) :
+    (checkMatrix lit).mulVec e (.inr (.inl i)) = ∑ A, e (.inr ⟨i, A⟩) := by
   rw [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_sigma]
   simp only [checkMatrix, zero_mul, sum_const_zero, zero_add]
-  rw [sum_eq_single C (fun D _ hD ↦ by simp [hD]) (fun h ↦ absurd (mem_univ C) h)]
+  rw [sum_eq_single i (fun j _ hj ↦ by simp [hj]) (fun h ↦ absurd (mem_univ i) h)]
   simp
 
-private theorem mulVec_literal (e : Qubit F → F2) (C : F) (ℓ : C.val) :
-    (checkMatrix F).mulVec e (.inr (.inr ⟨C, ℓ⟩)) =
-      e (.inl (⟨ℓ.val.1, mem_vars C.property ℓ.property⟩, ℓ.val.2)) +
-        ∑ A, if ℓ.val ∈ A.val then e (.inr ⟨C, A⟩) else 0 := by
+private theorem mulVec_literal (e : Qubit V σ → F2) (i : ι) (k : σ i) :
+    (checkMatrix lit).mulVec e (.inr (.inr ⟨i, k⟩)) =
+      e (.inl (lit i k)) + ∑ A, if k ∈ A.val then e (.inr ⟨i, A⟩) else 0 := by
   rw [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_sigma]
   congr 1
-  · rw [sum_eq_single (⟨ℓ.val.1, mem_vars C.property ℓ.property⟩, ℓ.val.2)]
-    · simp [checkMatrix]
-    · rintro ⟨u, b⟩ - hne
-      have : (u.val, b) ≠ ℓ.val := by
-        intro h
-        have h1 : u.val = ℓ.val.1 := congrArg Prod.fst h
-        have h2 : b = ℓ.val.2 := congrArg Prod.snd h
-        exact hne (Prod.ext (Subtype.ext h1) h2)
-      simp [checkMatrix, this]
-    · exact fun h ↦ absurd (mem_univ _) h
-  · rw [sum_eq_single C (fun D _ hD ↦ by simp [checkMatrix, hD])
-      (fun h ↦ absurd (mem_univ C) h)]
+  · simp [checkMatrix]
+  · rw [sum_eq_single i (fun j _ hj ↦ by simp [checkMatrix, hj])
+      (fun h ↦ absurd (mem_univ i) h)]
     simp [checkMatrix]
 
-private theorem hammingNorm_eq (e : Qubit F → F2) :
-    hammingNorm e = ∑ v : vars F, #{b | e (.inl (v, b)) ≠ 0} +
-      ∑ C : F, #{A | e (.inr ⟨C, A⟩) ≠ 0} := by
+omit [DecidableEq V] [DecidableEq ι] [∀ i, DecidableEq (σ i)] in
+private theorem hammingNorm_eq (e : Qubit V σ → F2) :
+    hammingNorm e = ∑ v, #{b | e (.inl (v, b)) ≠ 0} + ∑ i, #{A | e (.inr ⟨i, A⟩) ≠ 0} := by
   simp only [hammingNorm, card_filter, Fintype.sum_sum_type, Fintype.sum_prod_type,
     Fintype.sum_sigma]
 
 private theorem F2_eq_one {x : F2} (h : x ≠ 0) : x = 1 := (F2.eq_zero_or_eq_one x).resolve_left h
 
-/-- **Satisfiability reduces to classical syndrome decoding.** The instance of the CNF `F` has an
-error of weight at most `|vars F| + |F|` with the prescribed syndrome exactly when `F` is
-satisfiable. -/
+/-- **Satisfiability reduces to classical syndrome decoding.** The instance of a family of clauses
+has an error with the prescribed syndrome, and with weight at most the number of the variables and
+the clauses, exactly when some assignment satisfies all clauses. -/
 theorem hasLightError_iff :
-    HasLightError (checkMatrix F) (target F) (bound F) ↔ ∃ a : V → Bool, SatF a F := by
-  classical
+    HasLightError (checkMatrix lit) target (Fintype.card V + Fintype.card ι) ↔
+      ∃ a : V → Bool, ∀ i, ∃ k, a (lit i k).1 = (lit i k).2 := by
   constructor
   · rintro ⟨e, he, hw⟩
-    have hvar : ∀ v : vars F, e (.inl (v, true)) + e (.inl (v, false)) = 1 := fun v ↦ by
-      rw [← mulVec_var, he, target]
-    have hcl : ∀ C : F, ∑ A, e (.inr ⟨C, A⟩) = 1 := fun C ↦ by rw [← mulVec_clause, he, target]
-    have hvar1 : ∀ v : vars F, 1 ≤ #{b | e (.inl (v, b)) ≠ 0} := by
+    have hvar : ∀ v, e (.inl (v, true)) + e (.inl (v, false)) = 1 := fun v ↦ by
+      rw [← mulVec_var (lit := lit), he, target]
+    have hcl : ∀ i, ∑ A, e (.inr ⟨i, A⟩) = 1 := fun i ↦ by
+      rw [← mulVec_clause (lit := lit), he, target]
+    have hvar1 : ∀ v, 1 ≤ #{b | e (.inl (v, b)) ≠ 0} := by
       intro v
       rw [Nat.one_le_iff_ne_zero, card_ne_zero]
       by_contra h
@@ -165,122 +177,114 @@ theorem hasLightError_iff :
       have h1 := hvar v
       rw [not_not.1 (h (mem_univ true)), not_not.1 (h (mem_univ false))] at h1
       exact absurd h1 (by decide)
-    have hcl1 : ∀ C : F, 1 ≤ #{A | e (.inr ⟨C, A⟩) ≠ 0} := by
-      intro C
+    have hcl1 : ∀ i, 1 ≤ #{A | e (.inr ⟨i, A⟩) ≠ 0} := by
+      intro i
       rw [Nat.one_le_iff_ne_zero, card_ne_zero]
       by_contra h
       rw [not_nonempty_iff_eq_empty, filter_eq_empty_iff] at h
-      have h1 := hcl C
+      have h1 := hcl i
       rw [sum_eq_zero fun A hA ↦ not_not.1 (h hA)] at h1
       exact absurd h1 (by decide)
     -- each clause has exactly one chosen set
-    have hcl2 : ∀ C : F, #{A | e (.inr ⟨C, A⟩) ≠ 0} = 1 := by
-      rw [hammingNorm_eq, bound] at hw
-      have hv : #(vars F) ≤ ∑ v : vars F, #{b | e (.inl (v, b)) ≠ 0} := by
-        calc #(vars F) = ∑ _v : vars F, 1 := by simp
+    have hcl2 : ∀ i, #{A | e (.inr ⟨i, A⟩) ≠ 0} = 1 := by
+      rw [hammingNorm_eq] at hw
+      have hv : Fintype.card V ≤ ∑ v, #{b | e (.inl (v, b)) ≠ 0} := by
+        calc Fintype.card V = ∑ _v : V, 1 := by simp
           _ ≤ _ := sum_le_sum fun v _ ↦ hvar1 v
-      have hc : ∑ C : F, #{A | e (.inr ⟨C, A⟩) ≠ 0} = ∑ _C : F, 1 := by
-        refine le_antisymm ?_ (sum_le_sum fun C _ ↦ hcl1 C)
-        rw [sum_const, card_univ, Fintype.card_coe, smul_eq_mul, mul_one]
+      have hc : ∑ i, #{A | e (.inr ⟨i, A⟩) ≠ 0} = ∑ _i : ι, 1 := by
+        refine le_antisymm ?_ (sum_le_sum fun i _ ↦ hcl1 i)
+        rw [sum_const, card_univ, smul_eq_mul, mul_one]
         omega
-      intro C
-      exact ((sum_eq_sum_iff_of_le fun C _ ↦ hcl1 C).1 hc.symm C (mem_univ C)).symm
-    refine ⟨fun x ↦ if h : x ∈ vars F then decide (e (.inl (⟨x, h⟩, true)) = 1) else false,
-      fun C hC ↦ ?_⟩
-    obtain ⟨A, hA⟩ := card_eq_one.1 (hcl2 ⟨C, hC⟩)
-    have hA' : ∀ B, e (.inr ⟨⟨C, hC⟩, B⟩) ≠ 0 ↔ B = A := fun B ↦ by
-      have : B ∈ ({B | e (.inr ⟨⟨C, hC⟩, B⟩) ≠ 0} : Finset _) ↔ B ∈ ({A} : Finset _) := by rw [hA]
+      intro i
+      exact ((sum_eq_sum_iff_of_le fun i _ ↦ hcl1 i).1 hc.symm i (mem_univ i)).symm
+    refine ⟨fun v ↦ decide (e (.inl (v, true)) = 1), fun i ↦ ?_⟩
+    obtain ⟨A, hA⟩ := card_eq_one.1 (hcl2 i)
+    have hA' : ∀ B, e (.inr ⟨i, B⟩) ≠ 0 ↔ B = A := fun B ↦ by
+      have : B ∈ ({B | e (.inr ⟨i, B⟩) ≠ 0} : Finset _) ↔ B ∈ ({A} : Finset _) := by rw [hA]
       simpa using this
-    obtain ⟨hne, hsub⟩ := mem_erase.1 A.property
-    obtain ⟨ℓ, hℓ⟩ := ne_empty_iff_nonempty.1 hne
-    have hℓC : ℓ ∈ C := mem_powerset.1 hsub hℓ
-    have hrow : (checkMatrix F).mulVec e (.inr (.inr ⟨⟨C, hC⟩, ⟨ℓ, hℓC⟩⟩)) = 0 := by
-      rw [he, target]
-    rw [mulVec_literal, sum_eq_single A] at hrow
-    · rw [ite_eq_left hℓ, F2_eq_one ((hA' A).2 rfl)] at hrow
-      have hx : e (.inl (⟨ℓ.1, mem_vars hC hℓC⟩, ℓ.2)) = 1 := by
-        rcases F2.eq_zero_or_eq_one (e (.inl (⟨ℓ.1, mem_vars hC hℓC⟩, ℓ.2))) with h | h
-        · rw [h] at hrow
-          exact absurd hrow (by decide)
-        · exact h
-      refine ⟨ℓ, hℓC, ?_⟩
-      have hsum := hvar ⟨ℓ.1, mem_vars hC hℓC⟩
-      obtain ⟨x, b⟩ := ℓ
-      cases b with
-      | true => simp [mem_vars hC hℓC, hx]
-      | false =>
-        rw [hx] at hsum
-        have h0 : e (.inl (⟨x, mem_vars hC hℓC⟩, true)) = 0 := by
-          simpa using hsum
-        simp [mem_vars hC hℓC, h0]
-    · intro B _ hB
-      have : e (.inr ⟨⟨C, hC⟩, B⟩) = 0 := by
-        by_contra h
-        exact hB ((hA' B).1 h)
-      simp [this]
-    · exact fun h ↦ absurd (mem_univ A) h
+    obtain ⟨k, hk⟩ := A.property
+    have hrow : (checkMatrix lit).mulVec e (.inr (.inr ⟨i, k⟩)) = 0 := by rw [he, target]
+    rw [mulVec_literal, sum_eq_single A (fun B _ hB ↦ by
+      rw [not_not.1 fun h ↦ hB ((hA' B).1 h), ite_self]) (fun h ↦ absurd (mem_univ A) h),
+      ite_eq_left hk, F2_eq_one ((hA' A).2 rfl)] at hrow
+    have hx : e (.inl (lit i k)) = 1 := by
+      rcases F2.eq_zero_or_eq_one (e (.inl (lit i k))) with h | h
+      · rw [h] at hrow
+        exact absurd hrow (by decide)
+      · exact h
+    refine ⟨k, ?_⟩
+    have hsum := hvar (lit i k).1
+    clear hrow he
+    generalize lit i k = ℓ at hx hsum ⊢
+    obtain ⟨x, b⟩ := ℓ
+    cases b with
+    | true => simp [hx]
+    | false =>
+      rw [hx] at hsum
+      have h0 : e (.inl (x, true)) = 0 := by simpa using hsum
+      simp [h0]
   · rintro ⟨a, ha⟩
     -- the set of true literals of each clause
-    have hT : ∀ C : F, C.val.filter (fun ℓ ↦ a ℓ.1 = ℓ.2) ∈ C.val.powerset.erase ∅ := by
-      intro C
-      obtain ⟨ℓ, hℓ, hval⟩ := ha C.val C.property
-      exact mem_erase.2 ⟨ne_empty_iff_nonempty.2 ⟨ℓ, mem_filter.2 ⟨hℓ, hval⟩⟩,
-        mem_powerset.2 (filter_subset _ _)⟩
-    let e : Qubit F → F2 := Sum.elim (fun ℓ ↦ if a ℓ.1.val = ℓ.2 then 1 else 0)
-      fun p ↦ if p.2 = ⟨_, hT p.1⟩ then 1 else 0
+    let T (i : ι) : {A : Finset (σ i) // A.Nonempty} :=
+      ⟨univ.filter fun k ↦ a (lit i k).1 = (lit i k).2,
+        (ha i).imp fun k hk ↦ mem_filter.2 ⟨mem_univ k, hk⟩⟩
+    let e : Qubit V σ → F2 := Sum.elim (fun ℓ ↦ if a ℓ.1 = ℓ.2 then 1 else 0)
+      fun p ↦ if p.2 = T p.1 then 1 else 0
     refine ⟨e, ?_, ?_⟩
     · funext r
-      rcases r with v | C | ⟨C, ℓ⟩
+      rcases r with v | i | ⟨i, k⟩
       · rw [mulVec_var, target]
-        cases h : a v.val <;> simp [e, h]
+        cases h : a v <;> simp [e, h]
       · rw [mulVec_clause, target]
-        change ∑ A, (if A = (⟨_, hT C⟩ : (C.val.powerset.erase ∅ : Finset _)) then (1 : F2)
-          else 0) = 1
+        change ∑ A, (if A = T i then (1 : F2) else 0) = 1
         rw [sum_ite_eq', ite_eq_left (mem_univ _)]
-      · rw [mulVec_literal, target, sum_eq_single ⟨_, hT C⟩]
-        · by_cases h : a ℓ.val.1 = ℓ.val.2
-          · simp [e, h, F2.add_self]
-          · simp [e, h]
-        · intro B _ hB
-          simp [e, hB]
-        · exact fun h ↦ absurd (mem_univ _) h
-    · rw [hammingNorm_eq, bound]
+      · rw [mulVec_literal, target, sum_eq_single (T i) (fun B _ hB ↦ by simp [e, hB])
+          (fun h ↦ absurd (mem_univ _) h)]
+        by_cases h : a (lit i k).1 = (lit i k).2
+        · simp [e, T, h, F2.add_self]
+        · simp [e, T, h]
+    · rw [hammingNorm_eq]
       refine Nat.add_le_add ?_ ?_
-      · calc ∑ v : vars F, #{b | e (.inl (v, b)) ≠ 0} ≤ ∑ _v : vars F, 1 := by
+      · calc ∑ v, #{b | e (.inl (v, b)) ≠ 0} ≤ ∑ _v : V, 1 := by
               refine sum_le_sum fun v _ ↦ card_le_one.2 fun b hb c hc ↦ ?_
-              have h1 : a v.val = b := by
+              have h1 : a v = b := by
                 by_contra h
                 exact (mem_filter.1 hb).2 (by simp [e, h])
-              have h2 : a v.val = c := by
+              have h2 : a v = c := by
                 by_contra h
                 exact (mem_filter.1 hc).2 (by simp [e, h])
               exact h1.symm.trans h2
-          _ = #(vars F) := by simp
-      · calc ∑ C : F, #{A | e (.inr ⟨C, A⟩) ≠ 0} ≤ ∑ _C : F, 1 := by
-              refine sum_le_sum fun C _ ↦ card_le_one.2 fun B hB D hD ↦ ?_
-              have h1 : B = ⟨_, hT C⟩ := by
+          _ = Fintype.card V := by simp
+      · calc ∑ i, #{A | e (.inr ⟨i, A⟩) ≠ 0} ≤ ∑ _i : ι, 1 := by
+              refine sum_le_sum fun i _ ↦ card_le_one.2 fun B hB D hD ↦ ?_
+              have h1 : B = T i := by
                 by_contra h
                 exact (mem_filter.1 hB).2 (by simp [e, h])
-              have h2 : D = ⟨_, hT C⟩ := by
+              have h2 : D = T i := by
                 by_contra h
                 exact (mem_filter.1 hD).2 (by simp [e, h])
               exact h1.trans h2.symm
-          _ = #F := by simp
+          _ = Fintype.card ι := by simp
+
+end
 
 /-! ### Stabilizer codes -/
 
-variable (F)
+section
 
-/-- The stabilizer generators of the instance of a CNF: for every check the product of `Z` over its
-qubits. -/
-def generators (c : Check F) : Pauli (Qubit F) := GenPauli.ofZ (checkMatrix F c)
+variable {ρ ν : Type*} [Fintype ν]
 
-/-- The generators of the instance of a CNF generate a stabilizer. -/
-theorem exists_stabCode : ∃ S : StabCode (Qubit F), S.IsGeneratedBy (generators F) := by
-  have h : (-1 : Pauli (Qubit F)) ∉ Subgroup.closure (Set.range (generators F)) := by
+/-- The stabilizer generators of a binary matrix: for every row the product of `Z` over its
+support. -/
+def generators (H : Matrix ρ ν F2) (c : ρ) : Pauli ν := GenPauli.ofZ (H c)
+
+/-- Products of `Z` operators generate a stabilizer. -/
+theorem exists_stabCode (H : Matrix ρ ν F2) :
+    ∃ S : StabCode ν, S.IsGeneratedBy (generators H) := by
+  have h : (-1 : Pauli ν) ∉ Subgroup.closure (Set.range (generators H)) := by
     intro h
-    have hle : Subgroup.closure (Set.range (generators F)) ≤
-        { carrier := Set.range (GenPauli.ofZ : (Qubit F → F2) → Pauli (Qubit F))
+    have hle : Subgroup.closure (Set.range (generators H)) ≤
+        { carrier := Set.range (GenPauli.ofZ : (ν → F2) → Pauli ν)
           one_mem' := ⟨0, GenPauli.ofZ_zero⟩
           mul_mem' := by
             rintro _ _ ⟨b, rfl⟩ ⟨b', rfl⟩
@@ -297,48 +301,72 @@ theorem exists_stabCode : ∃ S : StabCode (Qubit F), S.IsGeneratedBy (generator
     exact absurd hphase (show (0 : ZMod 4) ≠ 2 by decide)
   exact ⟨StabCode.ofChecks _ h, StabCode.ofChecks_isGeneratedBy _ h⟩
 
-variable {F}
-
-/-- The syndrome of a Pauli operator for the generators of the instance is the classical syndrome
-of its `X` part. -/
-theorem syndrome_generators (P : Pauli (Qubit F)) :
-    Pauli.syndrome (generators F) P = (checkMatrix F).mulVec P.x := by
+/-- The syndrome of a Pauli operator for the generators of a binary matrix is the classical
+syndrome of its `X` part. -/
+theorem syndrome_generators (H : Matrix ρ ν F2) (P : Pauli ν) :
+    Pauli.syndrome (generators H) P = H.mulVec P.x := by
   funext c
   rw [Pauli.syndrome_apply, generators, GenPauli.toSymp_ofZ, GenPauli.toSymp, Symp.form_mk,
     zero_dotProduct, sub_zero]
   rfl
 
-/-- **Satisfiability reduces to syndrome decoding of stabilizer codes.** The stabilizer generators
-of the instance of the CNF `F` have a Pauli error of weight at most `|vars F| + |F|` with the
-prescribed syndrome exactly when `F` is satisfiable. -/
-theorem exists_pauli_iff :
-    (∃ P : Pauli (Qubit F), Pauli.syndrome (generators F) P = target F ∧ P.weight ≤ bound F) ↔
-      ∃ a : V → Bool, SatF a F := by
-  rw [← hasLightError_iff]
+/-- **Classical syndrome decoding is a special case of syndrome decoding of stabilizer codes**: the
+generators of a binary matrix `H` have a Pauli error of weight at most `w` with a given syndrome
+exactly when `H` has a classical error of weight at most `w` with this syndrome. -/
+theorem exists_pauli_iff {H : Matrix ρ ν F2} {s : ρ → F2} {w : ℕ} :
+    (∃ P : Pauli ν, Pauli.syndrome (generators H) P = s ∧ P.weight ≤ w) ↔
+      HasLightError H s w := by
   constructor
   · rintro ⟨P, hP, hw⟩
     refine ⟨P.x, by rw [← syndrome_generators, hP], le_trans (card_le_card ?_) hw⟩
     intro i hi
     exact GenPauli.mem_support.2 (Or.inl (mem_filter.1 hi).2)
   · rintro ⟨e, he, hw⟩
-    refine ⟨GenPauli.ofX e, by rw [syndrome_generators, GenPauli.ofX_x, he],
-      le_trans (card_le_card ?_) hw⟩
-    intro i hi
-    refine mem_filter.2 ⟨mem_univ _, ?_⟩
-    rcases GenPauli.mem_support.1 hi with h | h
-    · exact h
-    · exact absurd rfl h
+    exact ⟨GenPauli.ofX e, by rw [syndrome_generators, GenPauli.ofX_x, he],
+      (GenPauli.weight_ofX e).trans_le hw⟩
+
+end
+
+/-! ### Formulas in conjunctive normal form -/
+
+variable {V : Type*} [DecidableEq V]
+
+/-- The literals of the clauses of a CNF, over the variables that occur in it. -/
+def literals (F : Finset (Finset (V × Bool))) (C : F) (ℓ : C.val) : vars F × Bool :=
+  (⟨ℓ.val.1, mem_biUnion.2 ⟨C, C.property, mem_image_of_mem _ ℓ.property⟩⟩, ℓ.val.2)
+
+/-- The instance of the CNF `F` has an error of weight at most `|vars F| + |F|` with the prescribed
+syndrome exactly when `F` is satisfiable. -/
+theorem hasLightError_cnf_iff {F : Finset (Finset (V × Bool))} :
+    HasLightError (checkMatrix (literals F)) target (#(vars F) + #F) ↔ ∃ a, SatF a F := by
+  have h := hasLightError_iff (lit := literals F)
+  rw [Fintype.card_coe, Fintype.card_coe] at h
+  rw [h]
+  constructor
+  · rintro ⟨a, ha⟩
+    refine ⟨fun x ↦ if h : x ∈ vars F then a ⟨x, h⟩ else false, fun C hC ↦ ?_⟩
+    obtain ⟨ℓ, hℓ⟩ := ha ⟨C, hC⟩
+    refine ⟨ℓ.val, ℓ.property, ?_⟩
+    exact (dite_eq_left (literals F ⟨C, hC⟩ ℓ).1.property).trans hℓ
+  · rintro ⟨a, ha⟩
+    refine ⟨fun v ↦ a v.val, fun C ↦ ?_⟩
+    obtain ⟨ℓ, hℓ, h⟩ := ha C.val C.property
+    exact ⟨⟨ℓ, hℓ⟩, h⟩
 
 /-! ### The size of the instance -/
+
+variable {F : Finset (Finset (V × Bool))}
 
 /-- A CNF with clauses of at most three literals gives an instance on at most
 `2 |vars F| + 7 |F|` qubits. -/
 theorem card_qubit_le (h3 : ∀ C ∈ F, #C ≤ 3) :
-    Fintype.card (Qubit F) ≤ 2 * #(vars F) + 7 * #F := by
-  have h : ∑ C : F, #(C.val.powerset.erase ∅) ≤ 7 * #F := by
-    calc ∑ C : F, #(C.val.powerset.erase ∅) ≤ ∑ _C : F, 7 := by
+    Fintype.card (Qubit (vars F) fun C : F ↦ C.val) ≤ 2 * #(vars F) + 7 * #F := by
+  have h : ∑ C : F, Fintype.card {A : Finset C.val // A.Nonempty} ≤ 7 * #F := by
+    calc ∑ C : F, Fintype.card {A : Finset C.val // A.Nonempty} ≤ ∑ _C : F, 7 := by
           refine sum_le_sum fun C _ ↦ ?_
-          rw [card_erase_of_mem (empty_mem_powerset _), card_powerset]
+          have h1 := Fintype.card_subtype_lt (p := Finset.Nonempty) (x := (∅ : Finset C.val))
+            not_nonempty_empty
+          rw [Fintype.card_finset, Fintype.card_coe] at h1
           have := Nat.pow_le_pow_right (show 0 < 2 by norm_num) (h3 C.val C.property)
           omega
       _ = 7 * #F := by simp [mul_comm]
@@ -349,7 +377,7 @@ theorem card_qubit_le (h3 : ∀ C ∈ F, #C ≤ 3) :
 /-- A CNF with clauses of at most three literals gives an instance with at most
 `|vars F| + 4 |F|` checks. -/
 theorem card_check_le (h3 : ∀ C ∈ F, #C ≤ 3) :
-    Fintype.card (Check F) ≤ #(vars F) + 4 * #F := by
+    Fintype.card (Check (vars F) fun C : F ↦ C.val) ≤ #(vars F) + 4 * #F := by
   have h : ∑ C : F, #C.val ≤ 3 * #F := by
     calc ∑ C : F, #C.val ≤ ∑ _C : F, 3 := sum_le_sum fun C _ ↦ h3 C.val C.property
       _ = 3 * #F := by simp [mul_comm]
@@ -366,13 +394,14 @@ theorem card_vars_le (h3 : ∀ C ∈ F, #C ≤ 3) : #(vars F) ≤ 3 * #F := by
 
 /-- **Satisfiability of propositional formulas reduces to syndrome decoding.** The stabilizer code
 of the Tseitin CNF of the formula `φ` has a Pauli error with the prescribed syndrome and weight at
-most the bound exactly when `φ` is satisfiable (Gottesman, Section 2.6). -/
+most the number of the variables and the clauses exactly when `φ` is satisfiable (Gottesman,
+Section 2.6). -/
 theorem exists_pauli_iff_satisfiable (φ : Tseitin.Form V) :
-    (∃ P : Pauli (Qubit (Tseitin.cnf φ)),
-        Pauli.syndrome (generators (Tseitin.cnf φ)) P = target (Tseitin.cnf φ) ∧
-          P.weight ≤ bound (Tseitin.cnf φ)) ↔
+    (∃ P : Pauli (Qubit (vars (Tseitin.cnf φ)) fun C : Tseitin.cnf φ ↦ C.val),
+        Pauli.syndrome (generators (checkMatrix (literals (Tseitin.cnf φ)))) P = target ∧
+          P.weight ≤ #(vars (Tseitin.cnf φ)) + #(Tseitin.cnf φ)) ↔
       ∃ a : V → Bool, Tseitin.eval a φ = true :=
-  exists_pauli_iff.trans (Tseitin.equisat φ)
+  (exists_pauli_iff.trans hasLightError_cnf_iff).trans (Tseitin.equisat φ)
 
 private theorem card_clause_cnf_le (φ : Tseitin.Form V) : ∀ C ∈ Tseitin.cnf φ, #C ≤ 3 := by
   intro C hC
@@ -386,7 +415,8 @@ private theorem card_cnf_le (φ : Tseitin.Form V) :
 
 /-- The instance of a formula with `g` gates has at most `13 (3 g + 1)` qubits. -/
 theorem card_qubit_cnf_le (φ : Tseitin.Form V) :
-    Fintype.card (Qubit (Tseitin.cnf φ)) ≤ 13 * (3 * Tseitin.size φ + 1) := by
+    Fintype.card (Qubit (vars (Tseitin.cnf φ)) fun C : Tseitin.cnf φ ↦ C.val) ≤
+      13 * (3 * Tseitin.size φ + 1) := by
   have h1 := card_qubit_le (card_clause_cnf_le φ)
   have h2 := card_vars_le (card_clause_cnf_le φ)
   have h3 := card_cnf_le φ
@@ -394,7 +424,8 @@ theorem card_qubit_cnf_le (φ : Tseitin.Form V) :
 
 /-- The instance of a formula with `g` gates has at most `7 (3 g + 1)` checks. -/
 theorem card_check_cnf_le (φ : Tseitin.Form V) :
-    Fintype.card (Check (Tseitin.cnf φ)) ≤ 7 * (3 * Tseitin.size φ + 1) := by
+    Fintype.card (Check (vars (Tseitin.cnf φ)) fun C : Tseitin.cnf φ ↦ C.val) ≤
+      7 * (3 * Tseitin.size φ + 1) := by
   have h1 := card_check_le (card_clause_cnf_le φ)
   have h2 := card_vars_le (card_clause_cnf_le φ)
   have h3 := card_cnf_le φ

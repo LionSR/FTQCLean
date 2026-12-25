@@ -1,0 +1,87 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The noise model of the proven threshold for postselected computation}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The statements}
+
+Gottesman L8916--8921 and L13860--13863 say that the best proof for Knill's approach, in which the
+ancillas are protected by a concatenated error-detecting code and discarded when an error is
+detected, gives a threshold of at least $10^{-3}$. Just before (L8909--8912) the book says that
+threshold proofs work with the adversarial error model, and in Chapter~14 with the still broader
+adversarial local stochastic noise of Definition~14.1. The value is that of P.~Aliferis,
+D.~Gottesman and J.~Preskill, arXiv:quant-ph/0703264: $\varepsilon_0\ge 1.04\times 10^{-3}$ for
+computation with the $[[4,2,2]]$ code, error detection by teleportation through encoded Bell
+pairs, concatenated, in which the output is kept only when no error detection anywhere in the
+circuit reports an error. The proof is not for the noise of Definition~14.1, and cannot be: under
+that noise a computation postselected in this way has no positive threshold. The proof is for
+\emph{locally correlated stochastic noise}, which contains independent stochastic noise.
+
+L15313--15314 compare with ``a proven threshold of at least $10^{-3}$ for stochastic noise with an
+unspecified bias''; this is the same value, with the same noise model.
+
+\section{Why Definition 14.1 does not suffice}
+
+Take all rates equal to $\varepsilon$ and the fault path distributed independently, each location
+faulty with probability $\varepsilon$; this is allowed by Definition~14.1. Choose two locations
+$A$, $B$ in one level-one gadget at which suitable faults make the gadget wrong while no error
+detection reports anything. Definition~14.1 lets the faulty operations depend on the whole fault
+path. On a path containing $A$ and $B$, apply those faults and make every other faulty location
+act ideally. On any other path with a fault, keep one fault and choose it so that a later error
+detection reports it. Then the accepted runs are, up to paths whose single fault no later
+detection can see, the fault-free run, of probability $(1-\varepsilon)^{L_0}$ for $L_0$ locations,
+and the runs with faults at $A$ and $B$, of probability $\varepsilon^2$. The probability of a
+wrong output given acceptance is about
+\[
+  \frac{\varepsilon^2}{\varepsilon^2+(1-\varepsilon)^{L_0}},
+\]
+which exceeds $1/2$ once $L_0\ge 2\varepsilon^{-1}\ln(1/\varepsilon)$. At level $k$ the same
+works with $2^k$ locations, and the bound on $L_0$ only gains the factor $2^k$. So circuits of
+about $\varepsilon^{-1}\ln(1/\varepsilon)$ locations already fail at every level of concatenation,
+and no family of such protocols meets Definition~14.10 for any $\varepsilon>0$ under this noise.
+
+The argument uses the global choice of the faulty operations, not correlations of the fault
+path: it works with an independent fault path. What fails is that the operation at a faulty
+location may depend on whether locations far away are faulty.
+
+\section{Locally correlated stochastic noise}
+
+In the model of the proof, the faulty locations are independent, each faulty with probability
+$\varepsilon$. At each faulty location an adversary resides who replaces the operation. Adversaries
+may exchange quantum messages with the adversaries at the locations immediately before and
+immediately after their own, and adversaries at two faulty locations that both immediately follow
+one fault-free location may act jointly. No communication passes through two consecutive
+fault-free locations. Independent stochastic noise, in which each faulty location applies an
+operation chosen in advance, is the case without messages. The model is chosen so that level
+reduction maps it to itself, with the fault rate $\varepsilon\mapsto\varepsilon_0
+(\varepsilon/\varepsilon_0)^2$ in the simplest form; the numerical analysis uses a variant of it in
+which the faults of one level-one gadget are treated together.
+
+\section{The formalization}
+
+The threshold for postselected computation is stated with the hypothesis that the noise is
+locally correlated stochastic noise, defined on the circuits and locations of the library as a
+property of the noise, and named in its docstring as the hypothesis of
+arXiv:quant-ph/0703264. It is not stated for the noise of Definition~14.1. Since the book quotes
+the value of that theorem, stating it with the source's noise model is faithful to the book.
+
+\section{The values of L15306--15314}
+
+The points $(2.5\times 10^{-3},\,2.5\times 10^{-7})$ and $(3.5\times 10^{-3},\,3.5\times 10^{-7})$
+are from arXiv:0710.1301, for local stochastic noise with two strengths, phase errors of strength
+$\varepsilon$ and all other errors of strength $10^{-4}\varepsilon$, in a scheme whose gates are
+preparations, measurements and conditional-phase gates. The values are $2.50\times 10^{-3}$
+(repetition code of length $11$) and $3.51\times 10^{-3}$ (an improved decoder that flags close
+votes, repetition length $7$). Both use as input the threshold $0.67\times 10^{-3}$ of Knill's
+Fibonacci scheme, proved for adversarial local stochastic noise in arXiv:0809.5063, and the
+distillation threshold of $14.1\%$ for the injected states. So they rest on that scheme, not on the
+postselected computation above, and their noise model is that of Definition~14.1 with two rates.
+
+\end{document}

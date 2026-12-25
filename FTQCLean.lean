@@ -241,6 +241,7 @@ import FTQCLean.Codes.Bosonic.GKPStabilizer
 import FTQCLean.Codes.Bosonic.SpacedDephasing
 import FTQCLean.Codes.Bosonic.SpacedFock
 import FTQCLean.Codes.Bosonic.SpacedRotation
+import FTQCLean.Codes.Bosonic.CatQubit
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Small
@@ -763,6 +764,8 @@ import FTQCLean.FT.Counting.WeightedMatching
 import FTQCLean.FT.Counting.ActiveFaults
 import FTQCLean.FT.Counting.MatchingWeights
 import FTQCLean.FT.Counting.ToricPercolation
+import FTQCLean.FT.Counting.NishimoriLine
+import FTQCLean.FT.Counting.ToricGaugeModel
 import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.FowlerCircuit.Circuit
 import FTQCLean.FT.FowlerCircuit.LinkRates
@@ -1300,6 +1303,13 @@ import FTQCLean.ForMathlib.Computability.PolyTimeBinary
 import FTQCLean.ForMathlib.Computability.PolyTimeLists
 import FTQCLean.ForMathlib.Computability.StackMachine
 import FTQCLean.ForMathlib.Computability.Costed
+import FTQCLean.ForMathlib.Computability.NormalMachine
+import FTQCLean.ForMathlib.Computability.PolyTimeMachine
+import FTQCLean.ForMathlib.Computability.NPComplete
+import FTQCLean.ForMathlib.Computability.PolyTimeQuantifiers
+import FTQCLean.ForMathlib.Computability.Satisfiability
+import FTQCLean.ForMathlib.Computability.Tableau
+import FTQCLean.ForMathlib.Computability.CookLevin
 import FTQCLean.ForMathlib.Learning.Perceptron
 import FTQCLean.ForMathlib.Learning.Hedge
 import FTQCLean.ForMathlib.Learning.AdaBoost
@@ -1591,6 +1601,7 @@ import FTQCLean.ForMathlib.Matrix.CoherenceRIP
 import FTQCLean.ForMathlib.Matrix.OMPSelection
 import FTQCLean.ForMathlib.Matrix.SparkUniqueness
 import FTQCLean.ForMathlib.FiniteField.GF4
+import FTQCLean.ForMathlib.FiniteField.Kloosterman
 import FTQCLean.ForMathlib.LinearAlgebra.FourierMotzkin
 import FTQCLean.ForMathlib.LinearAlgebra.LPDuality
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
@@ -1862,6 +1873,8 @@ import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
 import FTQCLean.ForMathlib.Symplectic.SpTwo
+import FTQCLean.ForMathlib.NumberTheory.ZsqrtdTwo
+import FTQCLean.ForMathlib.RingTheory.IdealDivisors
 import FTQCLean.Machine.AtomArray
 import FTQCLean.Machine.Schedule
 import FTQCLean.Pauli.Basic
@@ -2286,6 +2299,7 @@ import FTQCLean.Quantum.NoiselessSubsystem
 import FTQCLean.Stabilizer.BaconShorExtraction
 import FTQCLean.Stabilizer.DegenerateHashing
 import FTQCLean.Classical.CatastrophicEncoder
+import FTQCLean.Classical.TraceOrthogonality
 import FTQCLean.FT.Assumptions.NonUnitalQubit
 import FTQCLean.FT.Tower.BornBridge
 import FTQCLean.FT.Tower.DelayedMeasurement
@@ -2696,6 +2710,7 @@ import FTQCLean.Quantum.Channel.IndependentNoiseBook
 import FTQCLean.Quantum.Channel.KrausCloseness
 import FTQCLean.Quantum.Channel.IndependentNoiseStrict
 import FTQCLean.Quantum.Channel.QubitUnitaryChannels
+import FTQCLean.Quantum.Channel.IndependentNoiseThreshold
 import FTQCLean.Quantum.Code.ErasureFamily
 import FTQCLean.Codes.Quantum.BoundedSurfaceMatching
 import FTQCLean.Codes.Quantum.ToricMatchingConstant
@@ -2816,8 +2831,17 @@ import FTQCLean.Quantum.Code.SmallPureCodes
 import FTQCLean.Quantum.Code.QuantumMDSQubit
 import FTQCLean.Quantum.Code.MaximalErrorSets
 import FTQCLean.Quantum.Code.SingletonEnumerator
+import FTQCLean.Quantum.Code.EnumeratorInequalities
+import FTQCLean.Quantum.Code.EquivalentDecoder
 import FTQCLean.Quantum.TwoRegisterGate
 import FTQCLean.Quantum.EntanglingGateSpread
+import FTQCLean.Quantum.BraidGroup
+import FTQCLean.Quantum.FibonacciAnyons.Circuits
+import FTQCLean.Quantum.FibonacciAnyons.Density
+import FTQCLean.Quantum.FibonacciAnyons.Gates
+import FTQCLean.Quantum.FibonacciAnyons.Model
+import FTQCLean.Quantum.FibonacciAnyons.Qubits
+import FTQCLean.Quantum.FibonacciAnyons.ThreeAnyons
 import FTQCLean.Stabilizer.EquivalenceCodeSpace
 import FTQCLean.Stabilizer.FiveQubitStabUnique
 import FTQCLean.FT.Hamiltonian.UnivRates
@@ -3016,6 +3040,10 @@ import FTQCLean.FT.Threshold.SelectFixedEnds
 import FTQCLean.FT.Threshold.SelectFixedArrive
 import FTQCLean.FT.Threshold.ChargedNoise
 import FTQCLean.FT.Threshold.ThresholdEstimates
+import FTQCLean.FT.Threshold.LocallyCorrelatedNoise
+import FTQCLean.FT.Threshold.PostSelC4.ExRec
+import FTQCLean.FT.Threshold.PostSelC4.Count
+import FTQCLean.FT.Threshold.PostSelC4.Recursion
 import FTQCLean.FT.Universal.FinalState
 import FTQCLean.FT.Universal.GateWord
 import FTQCLean.FT.Universal.SharpWord
@@ -3032,6 +3060,10 @@ import FTQCLean.FT.Universal.HamiltonianLin
 import FTQCLean.FT.Universal.FreshPrep
 import FTQCLean.FT.Universal.GateBlock
 import FTQCLean.FT.Universal.ProgRuns
+import FTQCLean.FT.Universal.ProgPrefix
+import FTQCLean.FT.Universal.ProgSlices
+import FTQCLean.FT.Universal.ProgCompSlices
+import FTQCLean.FT.Universal.ProgCompCut
 import FTQCLean.FT.Coherent.UnitaryNoise
 import FTQCLean.FT.Coherent.UnitaryOverhead
 import FTQCLean.FT.Coherent.UnitaryThreshold
@@ -3125,6 +3157,9 @@ import FTQCLean.Stabilizer.ConcatGeneratorWeight
 import FTQCLean.Stabilizer.RandomLocalGenerators
 import FTQCLean.Stabilizer.RateLimits
 import FTQCLean.Stabilizer.SyndromeDecodingHardness
+import FTQCLean.Stabilizer.SyndromeDecodingInstance
+import FTQCLean.Stabilizer.SyndromeDecodingNPComplete
+import FTQCLean.Stabilizer.RandomCodesConverse
 import FTQCLean.FT.Hamiltonian.LevelReduction
 import FTQCLean.FT.ExRec.HilbertMalignantF
 import FTQCLean.FT.Coherent.InjectOverhead
@@ -3170,6 +3205,7 @@ import FTQCLean.Clifford.HierarchyCount
 import FTQCLean.Clifford.HierarchyNotGroup
 import FTQCLean.Clifford.OctahedronSimulation
 import FTQCLean.Clifford.EncodingLowerBound
+import FTQCLean.Clifford.CliffordEncodedCodes
 import FTQCLean.FT.ExRec.Meas146Base
 import FTQCLean.FT.Generic.CompileBase
 import FTQCLean.FT.Generic.CompileDecode
@@ -3212,6 +3248,8 @@ import FTQCLean.FT.Synthesis.RunningTime
 import FTQCLean.FT.Synthesis.Statement
 import FTQCLean.FT.Synthesis.ZOmegaEuclid
 import FTQCLean.FT.Synthesis.MultiQubit
+import FTQCLean.FT.Synthesis.Kloosterman.Embedding
+import FTQCLean.FT.Synthesis.Kloosterman.DivisorSum
 import FTQCLean.FT.Hamiltonian.Uniform157Algebra
 import FTQCLean.FT.ExRec.Meas146
 import FTQCLean.FT.Generic.KitBase
@@ -3473,6 +3511,8 @@ import FTQCLean.FT.Generic.KitStretchPrefix
 import FTQCLean.FT.Generic.KitCausalSlice
 import FTQCLean.FT.Generic.KitHamiltonianCollective
 import FTQCLean.FT.Generic.KitStabCollective
+import FTQCLean.FT.Generic.KitStabAdaptCut
+import FTQCLean.FT.Generic.KitStabAdaptPure
 import FTQCLean.FT.ExRec.BlockOperators
 import FTQCLean.FT.ExRec.LayoutFaults
 import FTQCLean.FT.ExRec.CodeBlocks
@@ -3625,3 +3665,6 @@ import FTQCLean.FT.CatOneAncillaCheck
 import FTQCLean.FT.CatPhaseNoise
 import FTQCLean.FT.ECResources
 import FTQCLean.FT.UnencodedInput
+import FTQCLean.FT.CliffordEigenstate
+import FTQCLean.FT.RandomSyndromePreparation
+import FTQCLean.FT.LatticeSurgeryMergeOutcomes
