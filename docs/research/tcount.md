@@ -211,3 +211,24 @@ by computer, but no local certificate on the 9 qubits of a fully crossed triangl
 * Item 4, superlinear exact stabilizer rank: not attempted beyond a literature check. The
   best exact lower bound known is `Ω(n)` (Peleg–Shpilka–Volk), and a superlinear bound is a
   recognized open problem. No elementary idea was found, so no budget was spent on it.
+
+## The 9-block star (open)
+
+The star (qubit 0 in three blocks, each other qubit of those blocks in one outer block;
+`n = 19`) is the smallest forest outside arXiv:2610.01024v3, Proposition 39 (some block has four
+neighbours in every splice forest). Floor `39`; best known `41`. What was tried (computer only):
+
+* Tight-case SAT. At `t = 2n+1` every representation extends to rows `(y_j, z_j)` with
+  `y_a y_b = ∑ₑ αᵃᵇₑ y_e + ∑_f T(a,b,f) z_f` per row and `[Y Z]ᵀ[Y Z]` hyperbolic. This encoding
+  (with gauge fixing `α^{p(f)}_e = 0, e ≥ f`, and a `ℤ/3`-symmetric variant) decides the chain,
+  fan, triangle and 4-cycle instantly but times out on the star. It also times out on the chain of
+  9 blocks (`n = 19`), where 39 is known to exist, so a timeout carries no information.
+* Splicing (sums of lifted seven-term blocks): minimum 41 by annealing.
+* Not all optimal representations are splicing: the 3-block fan has 288 representations with 15
+  rows, of which 72 are flat sums (closed under the cubic-preserving transvections). Its
+  non-splicing ones are pairs of Lempel factorizations (controlled-Clifford type).
+* Fan representation plus ports: attaching the 6 outer blocks to 6 disjoint ports
+  `{m, m + e_u}` of a 15-row fan representation would give 39; none of the 288 has 6 disjoint
+  ports. But a "peeling" reduction (every optimal representation is such a port extension) is
+  false already for chains of 2 and 3 blocks, even up to transvections, so this does not prove
+  `≥ 41`.
