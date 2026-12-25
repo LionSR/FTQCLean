@@ -693,66 +693,16 @@ theorem rotatedSurfaceCode_xDistance (m : ℕ) :
 /-- `90°` rotation symmetry between `ZDistGE` and `XDistGE` of `rotatedSurfaceCode m`. -/
 theorem rotatedSurfaceCode_zDistGE_iff_xDistGE (m d : ℕ) :
     (rotatedSurfaceCode m).ZDistGE d ↔ (rotatedSurfaceCode m).XDistGE d := by
-  let e := gridRot90 m
-  let revCheck : (Fin (2 * m + 2) × Fin m) ≃ (Fin (2 * m + 2) × Fin m) :=
-    Equiv.prodCongr (Equiv.ofBijective Fin.rev Fin.rev_bijective)
-      (Equiv.ofBijective Fin.rev Fin.rev_bijective)
-  have hrev_invol : ∀ k, revCheck (revCheck k) = k := fun ⟨a, j⟩ => by
-    simp [revCheck]
-  have hrotHZ_e : ∀ k q, rotHZ m k (e q) = rotHX m (revCheck k) q := by
-    intro ⟨a, j⟩ ⟨r, c⟩
-    exact rotHX_comp_rot180 m a j r c
-  have hrotHX_symm : ∀ k q, rotHX m k (e.symm q) = rotHZ m (revCheck k) q := by
-    intro k q
-    have h := hrotHZ_e (revCheck k) (e.symm q)
-    rw [e.apply_symm_apply, hrev_invol] at h
-    exact h.symm
-  have hmul : ∀ z : Fin (2 * m + 1) × Fin (2 * m + 1) → F2,
-      rotHX m *ᵥ z = 0 ↔ rotHZ m *ᵥ (z ∘ e) = 0 := by
-    intro z
-    have hcomp : rotHZ m *ᵥ (z ∘ e) = rotHX m *ᵥ z := by
-      funext k
-      simp only [Matrix.mulVec, dotProduct, Function.comp_apply]
-      have hsub : ∀ p, rotHZ m k p = rotHX m k (e p) := fun _ => rfl
-      simp_rw [hsub]
-      exact Fintype.sum_equiv e (fun p => rotHX m k (e p) * z (e p))
-        (fun q => rotHX m k q * z q) (fun _ => rfl)
-    rw [hcomp]
-  have hgen : ∀ z : Fin (2 * m + 1) × Fin (2 * m + 1) → F2,
-      z ∈ LinearCode.ofGenerator (rotHZ m) ↔ z ∘ e ∈ LinearCode.ofGenerator (rotHX m) := by
-    intro z
-    simp only [LinearCode.mem_ofGenerator]
-    constructor
-    · rintro ⟨c, rfl⟩
-      refine ⟨c ∘ revCheck, ?_⟩
-      funext q
-      simp only [Matrix.vecMul, dotProduct, Function.comp_apply]
-      have h1 : ∀ k, c k * rotHZ m k (e q) = c k * rotHX m (revCheck k) q := fun k => by
-        rw [hrotHZ_e]
-      simp_rw [h1]
-      exact (Fintype.sum_equiv revCheck (fun k => c k * rotHX m (revCheck k) q)
-        (fun k => c (revCheck k) * rotHX m k q) (fun k => by rw [hrev_invol])).symm
-    · rintro ⟨c, hc⟩
-      refine ⟨c ∘ revCheck, ?_⟩
-      funext q
-      have hq := congrFun hc (e.symm q)
-      simp only [Matrix.vecMul, dotProduct, Function.comp_apply, e.apply_symm_apply] at hq ⊢
-      rw [← hq]
-      have h1 : ∀ k, c k * rotHX m k (e.symm q) = c k * rotHZ m (revCheck k) q := fun k => by
-        rw [hrotHX_symm]
-      simp_rw [h1]
-      exact (Fintype.sum_equiv revCheck (fun k => c k * rotHZ m (revCheck k) q)
-        (fun k => c (revCheck k) * rotHZ m k q) (fun k => by rw [hrev_invol])).symm
-  simp only [rotatedSurfaceCode, CSSCode.zDistGE_ofCheck_iff, CSSCode.xDistGE_ofCheck_iff]
-  constructor
-  · intro h x hx hw
-    have hx' : rotHX m *ᵥ (x ∘ e.symm) = 0 :=
-      (hmul (x ∘ e.symm)).2 (by simpa [Function.comp_assoc] using hx)
-    have hw' : hammingNorm (x ∘ e.symm) < d := by rwa [hammingNorm_comp_equiv]
-    have hmem := (hgen (x ∘ e.symm)).1 (h (x ∘ e.symm) hx' hw')
-    simpa [Function.comp_assoc] using hmem
-  · intro h z hz hw
-    exact (hgen z).2 (h (z ∘ e) ((hmul z).1 hz) (by rwa [hammingNorm_comp_equiv]))
+  -- a second rotation maps the `Z`-checks to the `X`-checks, with both indices reversed
+  have hHX : rotHX m =
+      (rotHZ m).submatrix (Equiv.prodCongr Fin.revPerm Fin.revPerm) (gridRot90 m) := by
+    ext ⟨a, j⟩ ⟨r, c⟩
+    change _ = rotHX m (a.rev, j.rev) (r.rev, c.rev)
+    simpa using (rotHX_comp_rot180 m a.rev j.rev r c).symm
+  rw [rotatedSurfaceCode, CSSCode.zDistGE_ofCheck_iff, CSSCode.xDistGE_ofCheck_iff,
+    ← CSSCode.forall_mem_ofGenerator_submatrix_iff (rotHZ m) (rotHX m)
+      (Equiv.prodCongr Fin.revPerm Fin.revPerm) (Equiv.refl _) (gridRot90 m), ← hHX]
+  rfl
 
 /-- Exact `Z`-distance of `rotatedSurfaceCode m`: `d_Z = 2m + 1`. -/
 theorem rotatedSurfaceCode_zDistance (m : ℕ) :

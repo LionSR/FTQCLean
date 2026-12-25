@@ -597,61 +597,10 @@ theorem CSSCode.zDistGE_hgp_iff {r₁ n₁ r₂ n₂ : Type*}
     [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) (d : ℕ) :
     (CSSCode.hgp H₁ H₂).ZDistGE d ↔ (CSSCode.hgp H₂ H₁).XDistGE d := by
-  let e := hgpSwapEquiv r₁ n₁ r₂ n₂
-  have hmul : ∀ z : (n₁ × n₂) ⊕ (r₁ × r₂) → F2,
-      hgpHX H₁ H₂ *ᵥ z = 0 ↔ hgpHZ H₂ H₁ *ᵥ (z ∘ e.symm) = 0 := by
-    intro z
-    have hcomp : ∀ p : r₁ × n₂, (hgpHX H₁ H₂ *ᵥ z) p = (hgpHZ H₂ H₁ *ᵥ (z ∘ e.symm)) p.swap := by
-      intro p
-      simp only [Matrix.mulVec, dotProduct, hgpHX_eq_submatrix_hgpHZ, Matrix.submatrix_apply]
-      exact Fintype.sum_equiv e _ _ fun q => by simp [e]
-    constructor
-    · intro hz
-      funext ⟨j₂, i₁⟩
-      simpa using (hcomp (i₁, j₂)).symm.trans (congrFun hz (i₁, j₂))
-    · intro hz
-      funext p
-      exact (hcomp p).trans (congrFun hz p.swap)
-  have hgen : ∀ z : (n₁ × n₂) ⊕ (r₁ × r₂) → F2,
-      z ∈ LinearCode.ofGenerator (hgpHZ H₁ H₂) ↔
-        z ∘ e.symm ∈ LinearCode.ofGenerator (hgpHX H₂ H₁) := by
-    intro z
-    simp only [LinearCode.mem_ofGenerator]
-    constructor
-    · rintro ⟨c, hc⟩
-      refine ⟨c ∘ Prod.swap, ?_⟩
-      funext q'
-      have h := congrFun hc (e.symm q')
-      simp only [Matrix.vecMul, dotProduct, hgpHZ_eq_submatrix_hgpHX, Matrix.submatrix_apply,
-        Function.comp_apply] at h ⊢
-      rw [← h]
-      exact (Fintype.sum_equiv (Equiv.prodComm n₁ r₂)
-        (fun p => c p * hgpHX H₂ H₁ p.swap (e (e.symm q')))
-        (fun p => c p.swap * hgpHX H₂ H₁ p q')
-        (fun p => by simp)).symm
-    · rintro ⟨c, hc⟩
-      refine ⟨c ∘ Prod.swap, ?_⟩
-      funext q
-      have h := congrFun hc (e q)
-      simp only [Matrix.vecMul, dotProduct, hgpHZ_eq_submatrix_hgpHX, Matrix.submatrix_apply,
-        Function.comp_apply] at h ⊢
-      rw [e.symm_apply_apply] at h
-      rw [← h]
-      exact Fintype.sum_equiv (Equiv.prodComm n₁ r₂)
-        (fun p => c p.swap * hgpHX H₂ H₁ p.swap (e q))
-        (fun p => c p * hgpHX H₂ H₁ p (e q))
-        (fun p => by simp)
-  simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff, CSSCode.xDistGE_ofCheck_iff]
-  constructor
-  · intro h z hz hw
-    have hz' : hgpHX H₁ H₂ *ᵥ (z ∘ e) = 0 :=
-      (hmul (z ∘ e)).2 (by simpa [Function.comp_assoc] using hz)
-    have hw' : hammingNorm (z ∘ e) < d := by rwa [hammingNorm_comp_equiv]
-    have hmem := (hgen (z ∘ e)).1 (h (z ∘ e) hz' hw')
-    simpa [Function.comp_assoc] using hmem
-  · intro h z hz hw
-    have hw' : hammingNorm (z ∘ e.symm) < d := by rwa [hammingNorm_comp_equiv]
-    exact (hgen z).2 (h (z ∘ e.symm) ((hmul z).1 hz) hw')
+  rw [CSSCode.hgp, CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff, CSSCode.xDistGE_ofCheck_iff,
+    hgpHX_eq_submatrix_hgpHZ H₁, hgpHZ_eq_submatrix_hgpHX H₁]
+  exact CSSCode.forall_mem_ofGenerator_submatrix_iff _ _ (Equiv.prodComm r₁ n₂)
+    (Equiv.prodComm n₁ r₂) (hgpSwapEquiv r₁ n₁ r₂ n₂) d
 
 /-- The `Z`-distance of `CSSCode.hgp H₁ H₂` equals the `X`-distance of `CSSCode.hgp H₂ H₁`. -/
 theorem CSSCode.zDistance_hgp_eq_xDistance_swap {r₁ n₁ r₂ n₂ : Type*}
