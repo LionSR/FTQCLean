@@ -34,6 +34,16 @@ data as an operator on `Cᶜ`, or as such an operator times `M`. The code detect
 
 The gadget is not fault tolerant in the sense of Shor: few faults can leave many `X` errors.
 
+## Arbitrary input
+
+`VerifiedCat.colorCode_cultivation` (`FTQCLean/FT/VerifiedCat/NoisyInput.lean`): on a self-dual
+doubly even color code of distance at least `d`, run `d` rounds, each measuring all stabilizer
+generators and then `H_XY^{⊗ n}`, with every cat verified once. For any input state, fewer than `d`
+faults never let a wrong state pass the ideal decoder. `VerifiedCat.noisy_full_distance` is the
+statement for a general code. Some round has no fault and projects any state onto the magic state;
+the earlier theorem covers the rest. All rounds are on the final code; the savings of a gradual
+growth, as in arXiv:2409.17595, are not analysed.
+
 ## Without verification
 
 `VerifiedCat.unverified_two_faults` (`FTQCLean/FT/VerifiedCat/Unverified.lean`): the same circuit
@@ -55,13 +65,19 @@ the last layer has noise. No matching protocol and no crossover with distillatio
 
 * The gauging papers ask for a graph with Cheeger constant at least 1 (arXiv:2410.02213, Theorem on
   graph desiderata). For one logical qubit and a cat, no expansion is needed here.
+* Chamberland and Noh (arXiv:2003.03049) already verify the GHZ state once in each check of the
+  triangular color codes, with nearest-neighbour gates, by the parities of some pairs of its qubits.
+  They treat `d = 3, 5, 7`, by numerical search, and leave larger distances open. Their notion is a
+  `t`-flag circuit with `t = (d - 1) / 2`, which guarantees that `(d + 1) / 2` faults are needed, and
+  they repeat the pair of a check and a round of error correction `(d - 1) / 2` times.
+* arXiv:2409.17595, 2612.05984, 2612.17257 and 2610.06828 contain no such statement; the first says
+  that GHZ states prevent the method at large distances.
 * No statement of a bounded number of verifications at every distance was found in a search of
   arXiv on 24 December 2026. This is not a proof of novelty.
 
 ## Not proved
 
-* The input is an ideal code state, as in Theorem 4 of arXiv:2611.24852. Preparation and growth are
-  not covered.
+* Fewer than `d` rounds on the final code after a gradual growth.
 * The ladder and path circuits of Proposition 12 use fewer parities; they are not decided at `d > 9`.
 * No layout on a square grid. The parities are between qubits of a common generator, so they are
   local when the code is.
