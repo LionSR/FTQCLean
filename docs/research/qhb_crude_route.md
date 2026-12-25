@@ -516,3 +516,58 @@ show that Rains' Theorem 14 argument tolerates `A'_j ≥ 0`.
 - Rains for impure codes is proved, by exact certificates, for `t ≤ 9`, at `n = 6t − 2`; this
   covers all `n` only once the lengthening lemma for `QCode` is proved.
 - For every `t` it reduces to the sign condition above. That is open here.
+
+## 13. Lean interface: the parity form of Lemma 5 (shared by Stages 2–5)
+
+Stage 2 (Lemma 5 in integer form) proposed this form, and it is adopted here. Stages 4–5 use it
+too.
+
+**Common data.** All quantities are real numbers (`ℝ`), with `t ≥ 1`, `n ≥ 6t − 1` and
+`1 ≤ s ≤ 2t`.
+- `V = volume t n` and `L(s) = lloyd t n s` (`HammingSmall`).
+- `B(s) = QHBGen.B t n s` (`HammingSmall`), as an `ℕ` cast to `ℝ`.
+- `R(s) = V B(s) / L(s)²`.
+- `n₀ = 6t − 1`.
+- `w(N, k) = 3^k C(N, k)`.
+- `N = n − s`, `R = 3(N − t + 1)` (`R ≥ 9t`), `ρ = R/t` and `ρ₀ = 3(n − t + 1)/t`.
+- `F(k) = t.descFactorial k / R^k`.
+- `ubar t n σ = t/(3n − 5σ + 2)` and `Λ t n s = ∏_{σ ∈ Ico 1 s} (1 − 4 ubar t n σ)`.
+
+**Stage 1 provides** (Lemmas 2–3, Corollary 3): `0 < Λ t n s` and
+`w(n−1, t) · Λ t n s ≤ L(s)`. Names are as chosen by Stage 1.
+
+**Parity form of Lemma 5.** These bounds are exact, with no square roots and no `Γ`:
+- **Even `s = 2m`.** Here `k_r = m + ⌈r/2⌉` and `F(m + j) ≤ F(m) q^j` with `q = (t − m)/R`.
+  Also `∑_r C(s, r) q^{⌈r/2⌉} = ∑_j C(s+1, 2j) q^j =: Pe(s, q)`. So
+  `B(s) ≤ Bb(s) := 2^s w(N, t) ρ/(ρ−1) F(m) Pe(s, (t − m)/R)`.
+- **Odd `s = 2m + 1`.** Here `k_r = m + 1 + ⌊r/2⌋` and `q = (t − m − 1)/R`. Also
+  `∑_r C(s, r) q^{⌊r/2⌋} = ∑_j C(s+1, 2j+1) q^j =: Po(s, q)`. So
+  `B(s) ≤ Bb(s) := 2^s w(N, t) ρ/(ρ−1) F(m + 1) Po(s, (t − m − 1)/R)`.
+- `V ≤ w(n, t) ρ₀/(ρ₀ − 1)`.
+
+**Definition.**
+
+    E t n s := w(n, t) · ρ₀/(ρ₀ − 1) · Bb(s) / (w(n − 1, t) · Λ t n s)²
+
+Stage 2 proves `V · B(s) ≤ E t n s · L(s)²`. With `E ≤ 1` for all `1 ≤ s ≤ 2t`, this gives the
+hypothesis `hpoly` of `QCode.hamming_bound_of_lloyd`.
+
+**Relation to §5.** Write `E_old` for the `E(s)` of §5. Then `E ≤ E_old` termwise. On paper:
+- *Even `s`.* `q ≤ q̃` and `⌈r/2⌉ ≥ r/2`.
+- *Odd `s`.* By Wendel, `F(m+1) ≤ F(s/2) · ((t − m)/R)^{1/2} ≤ F(s/2) q̃^{1/2}`. Then
+  `1/2 + ⌊r/2⌋ ≥ r/2` and `q ≤ q̃`.
+
+So §7 (`t ≥ 60`) applies to `E` unchanged. Numerically `E/E_old ≤ 0.7545` (`2 ≤ t < 40`, `n₀`).
+
+**Recomputed finite checks** (`qhb/crude_parity_arb.py`, arb, certified):
+- `E < 1` at `n₀` for every `4 ≤ t ≤ 59` and `4 ≤ s ≤ 2t`. The largest value is `≤ 0.5589`, a
+  wider margin than `E_old`'s `0.993`.
+- So Stage 5 needs only a direct check of `E(t, s) ≤ 1` at `n₀`, with no `Φ`. Step 1
+  (monotonicity in `n`) extends it to every `n`. Step 1 holds for this form: the power of `R`
+  is `m` or `m + 1`, at least `(s − 1)/2`, and `Pe`, `Po` have nonnegative coefficients in
+  a `q` that decreases in `n`.
+- For `t ≥ 60`, Stage 4 can either:
+  - prove `E ≤ E_old` (this needs `Γ` and Wendel) and reuse §7; or
+  - redo Step 3 for `E` within each parity class (`s → s + 2` keeps the parity). This avoids
+    `Γ`, but needs a bound on `Pe(s+2, q')/Pe(s, q)` and `Po(s+2, q')/Po(s, q)`.
+  The second is recommended for Lean. It is not yet worked out here.
