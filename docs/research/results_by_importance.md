@@ -979,6 +979,17 @@ and none of this has been refereed.
    A certificate of a known refutation; the positive cases (`n ≤ 6`) and the
    generalized semi-Clifford conjecture (open only for `n = 4`, `k ≥ 5`) are not treated.
 
+17m. **Worst-case noise that makes a one-qubit gate classically simulable: at least 27.1%.**
+   `Clifford.WorstCaseNoise.le_thetaTilde` (Clifford/NoisyGates/WorstCaseNoise): Buhrman–Cleve–
+   Laurent–Linden–Schrijver–Unger (quant-ph/0604141v2, §5) define `θ̃ = sup_U p_U`, the least noise
+   `p` such that `(1−p)UρU† + pE(ρ)` is a mixture of Clifford unitaries for some operation `E`, prove
+   `21% ≈ (1−1/√3)/2 ≤ θ̃ ≤ 34%` and leave its value open. Here `θ̃ ≥ (5−2√2)/8 ≈ 27.1%`, attained at
+   the rotation by `2π/3` about `(√2,0,−1)/√3` (`le_pU_U₀`), for every completely positive `E`, by a
+   Choi functional nonnegative on CP maps that equals 4 on `U₀` and at most `3/2 + √2` on every
+   Clifford unitary. Numerics (`docs/research/bcllsu06-worst-case-noise.md`) suggest the bound is
+   exact; the matching upper bound is not proved. Their Clifford operations are unitary; mixtures of
+   non-unitary stabilizer operations are not covered. Printed typo: `docs/paper-gaps/bcllsu06_theta_tilde.md`.
+
 17e. **The cubic code's generalized energy barrier (Temme): logarithmic lower bound, and
    logarithmic walks for a new family of planar logical operators.**
    `RGDecoder.Cubic.logb_lt_genBarrierMax` (FT/RG/CubicGenBarrier): Temme's generalized barrier

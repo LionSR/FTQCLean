@@ -1952,3 +1952,4 @@ import FTQCLean.FT.Sweep.DephasingBathMemory
 import FTQCLean.Clifford.SemiClifford.Refutation
 import FTQCLean.FT.Postselection.RepeatUntilSuccess
 import FTQCLean.FT.SweepRule.Dim.Dual
+import FTQCLean.Clifford.NoisyGates.WorstCaseNoise
