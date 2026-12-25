@@ -805,58 +805,30 @@ theorem stepGadget_realizes (L : CtrlLayer ι κ) (C : CatCircuit ι κ)
       (fun e b => (r + fun k => C.catZ e (Ga.out b.1) b.2 k + b.2.flip k) ∈ LinearCode.dual A)
       (fun b => Ga.faults b.1 + b.2.count) Φ.card
       ((stepGadget L C.pos Pc r).pauliBranch Pf) := by
-  obtain ⟨hPf1, hPf2⟩ := hPf
   obtain ⟨hF, hr⟩ := restrict_pauli Pc Sum.inr_injective (Pf := fun l => Pf (Sum.inl l))
-    (Φ' := Φ.toLeft) (fun l hl => hPf1 _ (by simpa using hl))
-    (fun l hl => hPf2 _ (by simpa using hl))
+    (Φ' := Φ.toLeft) (fun l hl => hPf.1 _ (by simpa using hl))
+    (fun l hl => hPf.2 _ (by simpa using hl))
   obtain ⟨φa, hφa, cα, hα⟩ := hPc _ _ hF
   set G := lprod fun k => Pf (Sum.inr (Sum.inl k))
   set Mf := lprod fun k => Pf (Sum.inr (Sum.inr k))
-  have hG : ∀ q ∈ G.support, ∃ k ∈ Φ.toRight.toLeft,
-      q ∈ ({Sum.inl (C.pos k), Sum.inr k} : Finset (ι ⊕ κ)) :=
-    fun q hq => mem_support_lprod (supp := fun k => {Sum.inl (C.pos k), Sum.inr k})
-      (fun k hk => hPf1 _ (by simpa using hk)) (fun k hk => hPf2 _ (by simpa using hk)) hq
-  have hM : ∀ q ∈ Mf.support, ∃ k ∈ Φ.toRight.toRight, q ∈ ({Sum.inr k} : Finset (ι ⊕ κ)) :=
-    fun q hq => mem_support_lprod (supp := fun k => {Sum.inr k})
-      (fun k hk => hPf1 _ (by simpa using hk)) (fun k hk => hPf2 _ (by simpa using hk)) hq
-  have hGd : ∀ i, (∀ k, C.pos k ≠ i) → G.x (Sum.inl i) = 0 ∧ G.z (Sum.inl i) = 0 := by
-    intro i hi
-    refine pauli_eq_zero_of_support fun hq => ?_
-    obtain ⟨k, -, hk⟩ := hG _ hq
-    simp only [Finset.mem_insert, Finset.mem_singleton, Sum.inl.injEq, reduceCtorEq,
-      or_false] at hk
-    exact hi k hk.symm
-  have hGk : ∀ k ∉ Φ.toRight.toLeft, (G.x (Sum.inl (C.pos k)) = 0 ∧
-      G.z (Sum.inl (C.pos k)) = 0) ∧ (G.x (Sum.inr k) = 0 ∧ G.z (Sum.inr k) = 0) := by
-    intro k hk
-    constructor <;> refine pauli_eq_zero_of_support fun hq => ?_ <;>
-      obtain ⟨k', hk', hq'⟩ := hG _ hq <;>
-      simp only [Finset.mem_insert, Finset.mem_singleton, Sum.inl.injEq, Sum.inr.injEq,
-        reduceCtorEq, or_false, false_or, C.pos_injective.eq_iff] at hq' <;>
-      exact hk (hq' ▸ hk')
-  have hMd : ∀ i, Mf.x (Sum.inl i) = 0 ∧ Mf.z (Sum.inl i) = 0 := fun i =>
-    pauli_eq_zero_of_support fun hq => by
-      obtain ⟨k, -, hk⟩ := hM _ hq
-      simp at hk
-  have hMk : ∀ k ∉ Φ.toRight.toRight, Mf.z (Sum.inr k) = 0 := fun k hk =>
-    (pauli_eq_zero_of_support fun hq => by
-      obtain ⟨k', hk', hq'⟩ := hM _ hq
-      simp only [Finset.mem_singleton, Sum.inr.injEq] at hq'
-      exact hk (hq' ▸ hk')).2
+  have hG : IsFaultLayer (fun k => Pf (.inr (.inl k))) Φ.toRight.toLeft
+      fun k => {.inl (C.pos k), .inr k} :=
+    IsFaultLayer.of_isPauliFault hPf (fun k => .inr (.inl k)) (by simp)
+  have hM : IsFaultLayer (fun k => Pf (.inr (.inr k))) Φ.toRight.toRight fun k => {.inr k} :=
+    IsFaultLayer.of_isPauliFault hPf (fun k => .inr (.inr k)) (by simp)
+  have hGd : ∀ i, (∀ k, C.pos k ≠ i) → G.x (Sum.inl i) = 0 ∧ G.z (Sum.inl i) = 0 :=
+    fun i hi => hG.eq_zero fun l _ => by simpa using (hi l).symm
+  have hMd : ∀ i, Mf.x (Sum.inl i) = 0 ∧ Mf.z (Sum.inl i) = 0 := fun i => hM.eq_zero (by simp)
   -- the frame branch
   set ψ : CatFaults κ := ⟨Symp.mk (fun k => G.x (Sum.inr k)) (fun k => G.z (Sum.inr k)),
     Symp.mk (fun k => G.x (Sum.inl (C.pos k))) (fun k => G.z (Sum.inl (C.pos k))),
     fun k => Mf.z (Sum.inr k)⟩ with hψ
   have hcount : Ga.faults φa + ψ.count ≤ Φ.card := by
     have h1 : (Symp.support ψ.gateCat ∪ Symp.support ψ.gateData).card ≤
-        Φ.toRight.toLeft.card := by
-      refine Finset.card_le_card fun k hk => ?_
-      by_contra hk'
-      have h := hGk k hk'
-      simp only [Finset.mem_union, Symp.mem_support, hψ] at hk
-      simp [h.1.1, h.1.2, h.2.1, h.2.2] at hk
-    have h2 : hammingNorm ψ.flip ≤ Φ.toRight.toRight.card :=
-      hammingNorm_le_card_of_forall _ fun k hk => hMk k hk
+        Φ.toRight.toLeft.card :=
+      Finset.card_le_card (Finset.union_subset (hG.support_siteSymp_subset (by simp))
+        (hG.support_siteSymp_subset (by simp [C.pos_injective.eq_iff])))
+    have h2 : hammingNorm ψ.flip ≤ Φ.toRight.toRight.card := hM.hammingNorm_z_le (by simp)
     have h3 : #Φ.toLeft + #Φ.toRight = #Φ := Finset.card_toLeft_add_card_toRight (u := Φ)
     have h4 : #Φ.toRight.toLeft + #Φ.toRight.toRight = #Φ.toRight :=
       Finset.card_toLeft_add_card_toRight (u := Φ.toRight)

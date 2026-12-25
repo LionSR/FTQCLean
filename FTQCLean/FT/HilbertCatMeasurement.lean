@@ -614,19 +614,6 @@ section Restrict
 
 variable {Q Q₁ : Type*} [Fintype Q] [DecidableEq Q] [Fintype Q₁] [DecidableEq Q₁]
 
-/-- The restriction of a Pauli operator supported on the image of `T` under an injective `e` is
-the Pauli operator read on the sub-register. -/
-theorem restrictLin_toMatrix_of_subset {e : Q₁ → Q} (he : Function.Injective e) {P : Pauli Q}
-    {T : Finset Q₁} (h : P.support ⊆ T.image e) :
-    restrictLin e (Pauli.toMatrix P) = Pauli.toMatrix (pullP e P) := by
-  refine restrictLin_toMatrix he fun q hq => ?_
-  by_contra hne
-  have hq' : q ∈ P.support := by
-    rw [GenPauli.mem_support]
-    tauto
-  obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (h hq')
-  exact hq ⟨j, rfl⟩
-
 omit [DecidableEq Q] [DecidableEq Q₁] in
 /-- The restriction of the identity to a sub-register is the identity. -/
 theorem restrictLin_one {e : Q₁ → Q} (he : Function.Injective e) :
@@ -636,15 +623,6 @@ theorem restrictLin_one {e : Q₁ → Q} (he : Function.Injective e) :
     (fun q hq => by simp [GenPauli.mem_support] at hq)
   rw [map_one] at this
   rw [this, show (pullP e (1 : Pauli Q)) = 1 from rfl, map_one]
-
-omit [DecidableEq Q₁] in
-/-- The pull-back of a Pauli operator supported on the image of `T` is supported on `T`. -/
-theorem support_pullP_subset {e : Q₁ → Q} (he : Function.Injective e) {P : Pauli Q}
-    {T : Finset Q₁} (h : P.support ⊆ T.image e) : (pullP e P).support ⊆ T := by
-  intro j hj
-  have hq : e j ∈ P.support := by simpa [GenPauli.mem_support] using hj
-  obtain ⟨j', hj', hjj⟩ := Finset.mem_image.1 (h hq)
-  rwa [he hjj] at hj'
 
 end Restrict
 
@@ -885,87 +863,36 @@ theorem catMeasCircuit_realizesStep {Φc : Type*} {Gc : PrepGadget κ Φc}
     (hPf : (catMeasCircuit C Pc e m).IsPauliFault Φ Pf) :
     RealizesStep (C.gadget Gc) (catProj C) Φ.card (∑ k, m k)
       ((catMeasCircuit C Pc e m).pauliBranch Pf) := by
-  obtain ⟨hPf1, hPf2⟩ := hPf
   have hinr : Function.Injective (Sum.inr : Qc → ι ⊕ Qc) := Sum.inr_injective
   have hemb : Function.Injective (Sum.map id e : ι ⊕ κ → ι ⊕ Qc) :=
     Function.Injective.sumMap Function.injective_id he
   -- the cat preparation
-  have hprep : ∀ l, restrictLin (Sum.inr : Qc → ι ⊕ Qc) (Pauli.toMatrix (Pf (Sum.inl l))) =
-      Pauli.toMatrix (pullP Sum.inr (Pf (Sum.inl l))) := by
-    intro l
-    by_cases hl : Sum.inl l ∈ Φ
-    · exact restrictLin_toMatrix_of_subset hinr (hPf1 _ hl)
-    · rw [hPf2 _ hl]
-      exact restrictLin_toMatrix_of_subset hinr (T := ∅)
-        (fun q hq => by simp [GenPauli.mem_support] at hq)
-  have hPF : Pc.IsPauliFault Φ.toLeft (fun l => pullP Sum.inr (Pf (Sum.inl l))) :=
-    ⟨fun l hl => support_pullP_subset hinr (hPf1 _ (by simpa using hl)),
-      fun l hl => by
-        change pullP Sum.inr (Pf (Sum.inl l)) = 1
-        rw [hPf2 _ (by simpa using hl)]
-        rfl⟩
+  obtain ⟨hPF, hprep⟩ := restrict_pauli Pc hinr (Pf := fun l => Pf (Sum.inl l)) (Φ' := Φ.toLeft)
+    (fun l hl => hPf.1 _ (by simpa using hl)) (fun l hl => hPf.2 _ (by simpa using hl))
   obtain ⟨φc, hφc, cγ, hγ⟩ := hPc _ _ hPF
   have hγ' : catPrepML (ι := ι) Pc (fun l => Pauli.toMatrix (Pf (Sum.inl l))) =
       cγ • frameState (Gc.out φc) (catVec κ) := by
     rw [← hγ]
-    change Pc.eval _ = Pc.eval _
-    congr 1
-    funext l
-    exact hprep l
+    exact congrArg Pc.eval hprep
   -- the controlled gates and the measurements, read on the data and the cat qubits
   set P' : κ ⊕ κ → Pauli (ι ⊕ κ) := fun l => pullP (Sum.map id e) (Pf (Sum.inr l))
-  have himg1 : ∀ k : κ, (({Sum.inl (C.pos k), Sum.inr k} : Finset (ι ⊕ κ)).image
-      (Sum.map id e)) = {Sum.inl (C.pos k), Sum.inr (e k)} := by
-    intro k
-    simp [Finset.image_insert]
-  have himg2 : ∀ k : κ, (({Sum.inr k} : Finset (ι ⊕ κ)).image (Sum.map id e)) =
-      {Sum.inr (e k)} := by
-    intro k
-    simp
-  have hsupp : ∀ l, ∃ T : Finset (ι ⊕ κ), (Pf (Sum.inr l)).support ⊆ T.image (Sum.map id e) ∧
-      (Sum.inr l ∈ Φ → T = match l with
-        | Sum.inl k => {Sum.inl (C.pos k), Sum.inr k}
-        | Sum.inr k => {Sum.inr k}) := by
-    intro l
-    by_cases hl : Sum.inr l ∈ Φ
-    · rcases l with k | k
-      · exact ⟨_, by rw [himg1]; exact hPf1 _ hl, fun _ => rfl⟩
-      · exact ⟨_, by rw [himg2]; exact hPf1 _ hl, fun _ => rfl⟩
-    · exact ⟨∅, by rw [hPf2 _ hl]; exact fun q hq => by simp [GenPauli.mem_support] at hq,
-        fun h => absurd h hl⟩
+  obtain ⟨hG, hGr⟩ := IsFaultLayer.pull hemb (supp := fun k => {Sum.inl (C.pos k), Sum.inr k})
+    (by
+      simp only [Finset.image_insert, Finset.image_singleton]
+      exact IsFaultLayer.of_isPauliFault hPf (fun k => .inr (.inl k)) (Φ' := Φ.toRight.toLeft)
+        (by simp))
+  obtain ⟨hM, hMr⟩ := IsFaultLayer.pull hemb (supp := fun k => {Sum.inr k})
+    (by
+      simp only [Finset.image_singleton]
+      exact IsFaultLayer.of_isPauliFault hPf (fun k => .inr (.inr k)) (Φ' := Φ.toRight.toRight)
+        (by simp))
   have hbodyR : ∀ l, restrictLin (Sum.map id e) (Pauli.toMatrix (Pf (Sum.inr l))) =
-      Pauli.toMatrix (P' l) := by
-    intro l
-    obtain ⟨T, hT, -⟩ := hsupp l
-    exact restrictLin_toMatrix_of_subset hemb hT
+      Pauli.toMatrix (P' l) := Sum.rec hGr hMr
   set G := lprod fun k => P' (Sum.inl k)
   set M := lprod fun k => P' (Sum.inr k)
-  have hG1 : ∀ k ∈ Φ.toRight.toLeft, (P' (Sum.inl k)).support ⊆ {Sum.inl (C.pos k), Sum.inr k} :=
-    fun k hk => by
-      obtain ⟨T, hT, hT'⟩ := hsupp (Sum.inl k)
-      have := support_pullP_subset hemb hT
-      rwa [hT' (by simpa using hk)] at this
-  have hG2 : ∀ k ∉ Φ.toRight.toLeft, P' (Sum.inl k) = 1 := fun k hk => by
-    change pullP _ (Pf _) = 1
-    rw [hPf2 _ (by simpa using hk)]
-    rfl
-  have hM1 : ∀ k ∈ Φ.toRight.toRight, (P' (Sum.inr k)).support ⊆ {Sum.inr k} :=
-    fun k hk => by
-      obtain ⟨T, hT, hT'⟩ := hsupp (Sum.inr k)
-      have := support_pullP_subset hemb hT
-      rwa [hT' (by simpa using hk)] at this
-  have hM2 : ∀ k ∉ Φ.toRight.toRight, P' (Sum.inr k) = 1 := fun k hk => by
-    change pullP _ (Pf _) = 1
-    rw [hPf2 _ (by simpa using hk)]
-    rfl
-  have hMd : ∀ i, M.x (Sum.inl i) = 0 ∧ M.z (Sum.inl i) = 0 := fun i =>
-    lprod_eq_zero_of hM1 hM2 (by intro l _ h; simp at h)
+  have hMd : ∀ i, M.x (Sum.inl i) = 0 ∧ M.z (Sum.inl i) = 0 := fun i => hM.eq_zero (by simp)
   have hGd : ∀ i, (∀ k, C.pos k ≠ i) → G.x (Sum.inl i) = 0 ∧ G.z (Sum.inl i) = 0 :=
-    fun i hi => lprod_eq_zero_of hG1 hG2 (by
-      intro l _ h
-      simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_false,
-        Sum.inl.injEq] at h
-      exact hi l h.symm)
+    fun i hi => hG.eq_zero fun l _ => by simpa using (hi l).symm
   -- the frame branch and its number of faults
   set cf : CatFaults κ := ⟨siteSymp Sum.inr G, siteSymp (fun k => Sum.inl (C.pos k)) G,
     fun k => M.z (Sum.inr k)⟩
@@ -973,24 +900,10 @@ theorem catMeasCircuit_realizesStep {Φc : Type*} {Gc : PrepGadget κ Φc}
     have c1 : (Symp.support (siteSymp Sum.inr G) ∪
         Symp.support (siteSymp (fun k => Sum.inl (C.pos k)) G)).card ≤ Φ.toRight.toLeft.card :=
       Finset.card_le_card (Finset.union_subset
-        (support_siteSymp_lprod_subset hG1 hG2 (by
-          intro k q hq j hj
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-          rcases hq with rfl | rfl <;> simp_all))
-        (support_siteSymp_lprod_subset hG1 hG2 (by
-          intro k q hq j hj
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-          rcases hq with rfl | rfl
-          · simp only [Sum.inl.injEq] at hj
-            exact C.pos_injective hj.symm
-          · simp at hj)))
+        (hG.support_siteSymp_subset (by simp))
+        (hG.support_siteSymp_subset (by simp [C.pos_injective.eq_iff])))
     have c2 : hammingNorm (fun k => M.z (Sum.inr k)) ≤ Φ.toRight.toRight.card :=
-      (hammingNorm_z_le_weight (siteSymp Sum.inr M)).trans (Finset.card_le_card
-        (support_siteSymp_lprod_subset hM1 hM2 (by
-          intro k q hq j hj
-          rw [Finset.mem_singleton] at hq
-          subst hq
-          simpa using hj.symm)))
+      hM.hammingNorm_z_le (by simp)
     have hc := card_catLoc Φ
     change Gc.faults φc + ((Symp.support (siteSymp Sum.inr G) ∪
       Symp.support (siteSymp (fun k => Sum.inl (C.pos k)) G)).card +

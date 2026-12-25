@@ -25,6 +25,8 @@ lies inside one sub-node.
 * `Blossom.ext_eq_base`, `Blossom.ext_unique`: a matched edge leaving a node meets it at its
   base, so a node is matched to the outside by at most one edge. This is why the collapsed
   matching `ℳ'` of Subroutine 17.2 is a matching.
+* `Blossom.exists_glue`: matchings inside disjoint nodes and a matching between them, which
+  meets each node at most in the vertex left free there, form one matching.
 * `Blossom.exists_cover`: **every node is factor-critical in the tight edges.** For each node
   `X` and each `s ∈ X` there is a matching of tight edges inside `X` covering exactly
   `X \ {s}` and fitting every blossom inside `X`. This is the matching that steps 5 and 6 of
@@ -433,6 +435,64 @@ structure Covers (E : Finset (Sym2 V)) (T : Sym2 V → Prop) (Ω : Finset (Finse
 theorem sym2_nonempty (e : Sym2 V) : e.toFinset.Nonempty :=
   ⟨e.out.1, Sym2.mem_toFinset.mpr (Sym2.out_fst_mem e)⟩
 
+/-- **Gluing.** Let `D 0, …, D (m - 1)` be disjoint sets, each of which can be covered around a
+vertex `t i`, and let `P` be a matching of tight edges, none inside a `D i`, that meets each `D i`
+at most in `t i`. Then `P` and the matchings inside the `D i` together form a matching. -/
+theorem exists_glue (h : WF E T Ω cyc) {m : ℕ} {D : ℕ → Finset V} {t : ℕ → V}
+    {P : Finset (Sym2 V)} (hD : ∀ i < m, ∀ k < m, ∀ v ∈ D i, v ∈ D k → i = k)
+    (hN : ∀ i < m, ∃ N, Covers E T Ω cyc (D i) (t i) N) (hP : IsMatching E P)
+    (hPT : ∀ e ∈ P, T e) (hPt : ∀ e ∈ P, ∀ v ∈ e, ∀ i < m, v ∈ D i → v = t i)
+    (hPD : ∀ e ∈ P, ∀ i < m, ¬ e.toFinset ⊆ D i) :
+    ∃ M, IsMatching E M ∧ (∀ e ∈ M, T e) ∧ P ⊆ M ∧
+      (∀ e ∈ M, e ∈ P ∨ ∃ i < m, e.toFinset ⊆ D i) ∧
+      (∀ v, v ∈ cover M ↔ v ∈ cover P ∨ ∃ i < m, v ∈ D i ∧ v ≠ t i) ∧
+      ∀ i < m, ∀ B ∈ Ω, B ⊆ D i → Fits M B (cyc B) := by
+  have : ∀ i, ∃ N, i < m → Covers E T Ω cyc (D i) (t i) N := fun i => by
+    by_cases hi : i < m
+    · exact (hN i hi).imp fun _ h _ => h
+    · exact ⟨∅, fun h => absurd h hi⟩
+  choose N hN using this
+  have memM : ∀ {e}, e ∈ P ∪ (range m).biUnion N ↔ e ∈ P ∨ ∃ i < m, e ∈ N i := by
+    simp
+  have inN : ∀ {i}, i < m → ∀ {v}, v ∈ cover (N i) ↔ v ∈ D i ∧ v ≠ t i := fun hi v => by
+    rw [(hN _ hi).cover, mem_erase, and_comm]
+  have key : ∀ {i}, i < m → ∀ {e f v}, e ∈ N i → f ∈ P → v ∈ e → v ∈ f → False :=
+    fun hi e f v he hf hve hvf =>
+      have hv := (inN hi).1 (mem_cover.mpr ⟨e, he, hve⟩)
+      hv.2 (hPt f hf v hvf _ hi hv.1)
+  refine ⟨P ∪ (range m).biUnion N, ⟨fun e he => ?_, fun e he f hf v hve hvf => ?_⟩,
+    fun e he => ?_, subset_union_left, fun e he => ?_, fun v => ?_, fun i hi B hB hBi => ?_⟩
+  · rcases memM.mp he with he | ⟨i, hi, he⟩
+    exacts [hP.subset he, (hN i hi).matching.subset he]
+  · rcases memM.mp he with he | ⟨i, hi, he⟩ <;> rcases memM.mp hf with hf | ⟨k, hk, hf⟩
+    · exact hP.disjoint e he f hf v hve hvf
+    · exact (key hk hf he hvf hve).elim
+    · exact (key hi he hf hve hvf).elim
+    · obtain rfl := hD i hi k hk v ((inN hi).1 (mem_cover.mpr ⟨e, he, hve⟩)).1
+        ((inN hk).1 (mem_cover.mpr ⟨f, hf, hvf⟩)).1
+      exact (hN i hi).matching.disjoint e he f hf v hve hvf
+  · rcases memM.mp he with he | ⟨i, hi, he⟩
+    exacts [hPT e he, (hN i hi).tight e he]
+  · exact (memM.mp he).imp_right fun ⟨i, hi, he⟩ => ⟨i, hi, (hN i hi).inside e he⟩
+  · constructor
+    · intro hv
+      obtain ⟨e, he, hve⟩ := mem_cover.mp hv
+      exact (memM.mp he).imp (fun he => mem_cover.mpr ⟨e, he, hve⟩)
+        fun ⟨i, hi, he⟩ => ⟨i, hi, (inN hi).1 (mem_cover.mpr ⟨e, he, hve⟩)⟩
+    · rintro (hv | ⟨i, hi, hv⟩)
+      · obtain ⟨e, he, hve⟩ := mem_cover.mp hv
+        exact mem_cover.mpr ⟨e, memM.mpr (Or.inl he), hve⟩
+      · obtain ⟨e, he, hve⟩ := mem_cover.mp ((inN hi).2 hv)
+        exact mem_cover.mpr ⟨e, memM.mpr (Or.inr ⟨i, hi, he⟩), hve⟩
+  · obtain ⟨j, hj⟩ := (hN i hi).fits B hB hBi
+    refine ⟨j, fitsAt_congr h hB (fun e heB => ⟨fun he => memM.mpr (Or.inr ⟨i, hi, he⟩),
+      fun he => ?_⟩) hj⟩
+    rcases memM.mp he with he | ⟨k, hk, he⟩
+    · exact (hPD e he i hi (heB.trans hBi)).elim
+    · obtain ⟨v, hv⟩ := sym2_nonempty e
+      obtain rfl := hD k hk i hi v ((hN k hk).inside e he hv) (hBi (heB hv))
+      exact he
+
 /-- **Factor-criticality of blossoms (one step).** If every sub-node of a blossom can be
 covered around any of its vertices, so can the blossom: go around the odd cycle from the sub-node
 containing `s`, alternately using and skipping cycle edges. -/
@@ -442,10 +502,13 @@ theorem exists_cover_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s 
   obtain ⟨j, hj, hsj⟩ := h.exists_idx hX hs
   have hn := h.n_pos hX
   have hodd := h.odd X hX
-  -- the vertex of `C i` left to the cycle edges
-  let t : ℕ → V := fun i => if i = j then s else if Odd (off (cyc X).n j i) then (cyc X).a i
-    else (cyc X).b (prv (cyc X).n i)
-  have ht : ∀ i < (cyc X).n, t i ∈ (cyc X).C i := by
+  set n := (cyc X).n with hndef
+  -- the cycle edge used at `C i`, and the vertex of `C i` left to it
+  let q : ℕ → ℕ := fun i => if Odd (off n j i) then i else prv n i
+  let t : ℕ → V := fun i => if i = j then s else if Odd (off n j i) then (cyc X).a i
+    else (cyc X).b (prv n i)
+  have htj : t j = s := by simp [t]
+  have ht : ∀ i < n, t i ∈ (cyc X).C i := by
     intro i hi
     simp only [t]
     split_ifs with h1 h2
@@ -453,158 +516,73 @@ theorem exists_cover_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s 
     · exact h.a_mem X hX i hi
     · have := h.b_mem X hX _ (prv_lt (i := i) hn)
       rwa [nxt_prv hi] at this
-  have := fun i (hi : i < (cyc X).n) => ih i hi (t i) (ht i hi)
-  choose N hN using this
-  let N' : ℕ → Finset (Sym2 V) := fun i => if hi : i < (cyc X).n then N i hi else ∅
-  have hN' : ∀ i (hi : i < (cyc X).n), N' i = N i hi := fun i hi => by simp [N', hi]
-  let P := (range (cyc X).n).filter fun i => Odd (off (cyc X).n j i)
-  have hP : ∀ {i}, i ∈ P ↔ i < (cyc X).n ∧ Odd (off (cyc X).n j i) := by
-    intro i; simp [P]
-  refine ⟨(range (cyc X).n).biUnion N' ∪ P.image (cyc X).edge, ?_⟩
-  have memN : ∀ {e}, e ∈ (range (cyc X).n).biUnion N' ∪ P.image (cyc X).edge ↔
-      (∃ i, ∃ hi : i < (cyc X).n, e ∈ N i hi) ∨ ∃ i ∈ P, e = (cyc X).edge i := by
-    intro e
-    simp only [mem_union, mem_biUnion, mem_range, mem_image]
-    constructor
-    · rintro (⟨i, hi, he⟩ | ⟨i, hi, rfl⟩)
-      · exact Or.inl ⟨i, hi, hN' i hi ▸ he⟩
-      · exact Or.inr ⟨i, hi, rfl⟩
-    · rintro (⟨i, hi, he⟩ | ⟨i, hi, rfl⟩)
-      · exact Or.inl ⟨i, hi, (hN' i hi).symm ▸ he⟩
-      · exact Or.inr ⟨i, hi, rfl⟩
-  -- the inside of `C i` meets no other part
-  have idx : ∀ {i k} (hi : i < (cyc X).n) (hk : k < (cyc X).n) {v}, v ∈ (cyc X).C i →
-      v ∈ (cyc X).C k → i = k := fun hi hk _ h1 h2 => h.disj X hX _ hi _ hk _ h1 h2
-  have cov_i : ∀ i (hi : i < (cyc X).n) {v}, v ∈ cover (N i hi) ↔ v ∈ (cyc X).C i ∧ v ≠ t i := by
-    intro i hi v
-    rw [(hN i hi).cover, mem_erase, and_comm]
-  have inN : ∀ i (hi : i < (cyc X).n) {e v}, e ∈ N i hi → v ∈ e → v ∈ (cyc X).C i ∧ v ≠ t i :=
-    fun i hi e v he hv => (cov_i i hi).mp (mem_cover.mpr ⟨e, he, hv⟩)
-  have Pne : ∀ {p}, p ∈ P → p ≠ j := by
-    intro p hp hpj
-    have := (hP.mp hp).2
-    rw [hpj, off_self hj] at this
-    exact Nat.not_odd_zero this
-  have tP : ∀ {p} (hp : p ∈ P), t p = (cyc X).a p := by
-    intro p hp
-    simp [t, Pne hp, (hP.mp hp).2]
-  have tPn : ∀ {p} (hp : p ∈ P), t (nxt (cyc X).n p) = (cyc X).b p ∧
-      nxt (cyc X).n p ≠ j ∧ ¬ Odd (off (cyc X).n j (nxt (cyc X).n p)) := by
-    intro p hp
-    obtain ⟨hp, ho⟩ := hP.mp hp
-    have hoff := off_nxt_of_odd hodd hp hj ho
-    have hne : nxt (cyc X).n p ≠ j := fun he => by
-      rw [he, off_self hj] at hoff; omega
-    have hev : ¬ Odd (off (cyc X).n j (nxt (cyc X).n p)) := by
-      rw [hoff, Nat.not_odd_iff_even]; exact ho.add_one
-    refine ⟨?_, hne, hev⟩
-    simp [t, hne, hev, prv_nxt hp]
-  have edge_mem : ∀ {p} (hp : p < (cyc X).n) {v}, v ∈ (cyc X).edge p →
-      (v ∈ (cyc X).C p ∧ v = (cyc X).a p) ∨
-        (v ∈ (cyc X).C (nxt (cyc X).n p) ∧ v = (cyc X).b p) := by
-    intro p hp v hv
+  let P := ((range n).filter fun p => Odd (off n j p)).image (cyc X).edge
+  have hP : ∀ {e}, e ∈ P ↔ ∃ p < n, Odd (off n j p) ∧ (cyc X).edge p = e := by
+    simp [P, and_assoc]
+  -- an end of a used edge is the vertex left in its sub-node, which determines the edge
+  have own : ∀ e ∈ P, ∀ v ∈ e, ∃ i < n, v ∈ (cyc X).C i ∧ i ≠ j ∧ v = t i ∧
+      e = (cyc X).edge (q i) := by
+    intro e he v hv
+    obtain ⟨p, hp, ho, rfl⟩ := hP.mp he
     rcases Sym2.mem_iff.mp hv with rfl | rfl
-    · exact Or.inl ⟨h.a_mem X hX p hp, rfl⟩
-    · exact Or.inr ⟨h.b_mem X hX p hp, rfl⟩
-  constructor
-  · -- a matching
-    refine ⟨fun e he => ?_, fun e he f hf v hve hvf => ?_⟩
-    · rcases memN.mp he with ⟨i, hi, he⟩ | ⟨i, hi, rfl⟩
-      · exact (hN i hi).matching.subset he
-      · exact h.edge_mem X hX i (hP.mp hi).1
-    have key : ∀ i (hi : i < (cyc X).n) p, p ∈ P → ∀ e', e' ∈ N i hi → v ∈ e' →
-        v ∈ (cyc X).edge p → False := by
-      intro i hi p hp e he hve hvp
-      obtain ⟨hvC, hvt⟩ := inN i hi he hve
-      rcases edge_mem (hP.mp hp).1 hvp with ⟨hC, rfl⟩ | ⟨hC, rfl⟩
-      · have := idx hi (hP.mp hp).1 hvC hC
-        subst this
-        exact hvt (tP hp).symm
-      · have := idx hi (nxt_lt hn) hvC hC
-        subst this
-        exact hvt (tPn hp).1.symm
-    rcases memN.mp he with ⟨i, hi, he'⟩ | ⟨p, hp, rfl⟩ <;>
-      rcases memN.mp hf with ⟨k, hk, hf'⟩ | ⟨p', hp', rfl⟩
-    · have := idx hi hk (inN i hi he' hve).1 (inN k hk hf' hvf).1
-      subst this
-      exact (hN i hi).matching.disjoint e he' f hf' v hve hvf
-    · exact (key i hi p' hp' _ he' hve hvf).elim
-    · exact (key k hk p hp _ hf' hvf hve).elim
-    · obtain ⟨hp1, ho⟩ := hP.mp hp
-      obtain ⟨hp1', ho'⟩ := hP.mp hp'
-      have step : ∀ q q', q ∈ P → q' ∈ P → q = nxt (cyc X).n q' → False := by
-        intro q q' hq hq' hqq
-        have := (tPn hq').2.2
-        rw [← hqq] at this
-        exact this (hP.mp hq).2
-      rcases edge_mem hp1 hve with ⟨h1, -⟩ | ⟨h1, -⟩ <;>
-        rcases edge_mem hp1' hvf with ⟨h2, -⟩ | ⟨h2, -⟩
-      · rw [idx hp1 hp1' h1 h2]
-      · exact (step p p' hp hp' (idx hp1 (nxt_lt hn) h1 h2)).elim
-      · exact (step p' p hp' hp (idx hp1' (nxt_lt hn) h2 h1)).elim
-      · rw [nxt_inj hp1 hp1' (idx (nxt_lt hn) (nxt_lt hn) h1 h2)]
-  · intro e he
-    rcases memN.mp he with ⟨i, hi, he⟩ | ⟨i, hi, rfl⟩
-    · exact (hN i hi).tight e he
-    · exact h.edge_T X hX i (hP.mp hi).1
-  · intro e he
-    rcases memN.mp he with ⟨i, hi, he⟩ | ⟨i, hi, rfl⟩
-    · exact ((hN i hi).inside e he).trans (h.C_subset hX hi)
-    · exact h.edge_subset hX (hP.mp hi).1
+    · have hpj : p ≠ j := fun hpj => by simp [hpj, off_self hj] at ho
+      exact ⟨p, hp, h.a_mem X hX p hp, hpj, by simp [t, hpj, ho], by simp [q, ho]⟩
+    · have hoff := off_nxt_of_odd hodd hp hj ho
+      have hpj : nxt n p ≠ j := fun hpj => by rw [hpj, off_self hj] at hoff; omega
+      have hev : ¬ Odd (off n j (nxt n p)) := by
+        rw [hoff, Nat.not_odd_iff_even]; exact ho.add_one
+      exact ⟨nxt n p, nxt_lt hn, h.b_mem X hX p hp, hpj, by simp [t, hpj, hev, prv_nxt hp],
+        by simp [q, hev, prv_nxt hp]⟩
+  have hD := h.disj X hX
+  obtain ⟨M, hM, hMT, hPM, hMP, hcov, hfit⟩ := exists_glue h (P := P) hD
+    (fun i hi => ih i hi (t i) (ht i hi))
+    ⟨fun e he => by obtain ⟨p, hp, -, rfl⟩ := hP.mp he; exact h.edge_mem X hX p hp,
+      fun e he f hf v hve hvf => by
+        obtain ⟨i, hi, hvi, -, -, rfl⟩ := own e he v hve
+        obtain ⟨k, hk, hvk, -, -, rfl⟩ := own f hf v hvf
+        rw [hD i hi k hk v hvi hvk]⟩
+    (fun e he => by obtain ⟨p, hp, -, rfl⟩ := hP.mp he; exact h.edge_T X hX p hp)
+    (fun e he v hv i hi hvi => by
+      obtain ⟨k, hk, hvk, -, hvt, -⟩ := own e he v hv
+      rwa [hD i hi k hk v hvi hvk])
+    (fun e he i hi => by obtain ⟨p, hp, -, rfl⟩ := hP.mp he; exact h.edge_not_sub hX hp hi)
+  refine ⟨M, hM, hMT, fun e he => ?_, ?_, fun B hB hBX => ?_⟩
+  · rcases hMP e he with he | ⟨i, hi, he⟩
+    · obtain ⟨p, hp, -, rfl⟩ := hP.mp he; exact h.edge_subset hX hp
+    · exact he.trans (h.C_subset hX hi)
   · ext v
-    rw [mem_cover, mem_erase]
+    rw [hcov, mem_erase]
     constructor
-    · rintro ⟨e, he, hve⟩
-      rcases memN.mp he with ⟨i, hi, he⟩ | ⟨p, hp, rfl⟩
-      · obtain ⟨hvC, hvt⟩ := inN i hi he hve
-        refine ⟨fun hvs => hvt ?_, h.C_subset hX hi hvC⟩
-        subst hvs
-        have := idx hi hj hvC hsj
-        subst this
-        simp [t]
-      · refine ⟨fun hvs => ?_, h.edge_subset hX (hP.mp hp).1 (Sym2.mem_toFinset.mpr hve)⟩
-        subst hvs
-        rcases edge_mem (hP.mp hp).1 hve with ⟨hC, -⟩ | ⟨hC, -⟩
-        · exact Pne hp (idx (hP.mp hp).1 hj hC hsj)
-        · exact (tPn hp).2.1 (idx (nxt_lt hn) hj hC hsj)
+    · rintro (hv | ⟨i, hi, hvi, hvt⟩)
+      · obtain ⟨e, he, hve⟩ := mem_cover.mp hv
+        obtain ⟨i, hi, hvi, hij, -⟩ := own e he v hve
+        exact ⟨fun hvs => hij (hD i hi j hj v hvi (hvs ▸ hsj)), h.C_subset hX hi hvi⟩
+      · refine ⟨fun hvs => hvt ?_, h.C_subset hX hi hvi⟩
+        rw [hD i hi j hj v hvi (hvs ▸ hsj), htj, hvs]
     · rintro ⟨hvs, hvX⟩
       obtain ⟨i, hi, hvi⟩ := h.exists_idx hX hvX
       by_cases hvt : v = t i
-      · have hij : i ≠ j := fun hij => by subst hij; exact hvs (by simpa [t] using hvt)
-        by_cases ho : Odd (off (cyc X).n j i)
-        · refine ⟨(cyc X).edge i, memN.mpr (Or.inr ⟨i, hP.mpr ⟨hi, ho⟩, rfl⟩), ?_⟩
-          rw [hvt]; simp [t, hij, ho, Cyc.edge]
-        · have h0 : off (cyc X).n j i ≠ 0 := fun h0 => hij ((off_eq_zero hi hj).mp h0)
-          have hpo : Odd (off (cyc X).n j (prv (cyc X).n i)) := by
+      · have hij : i ≠ j := fun hij => hvs (by rw [hvt, hij, htj])
+        refine Or.inl (mem_cover.mpr ?_)
+        by_cases ho : Odd (off n j i)
+        · exact ⟨_, hP.mpr ⟨i, hi, ho, rfl⟩, by rw [hvt]; simp [t, hij, ho, Cyc.edge]⟩
+        · have h0 : off n j i ≠ 0 := fun h0 => hij ((off_eq_zero hi hj).mp h0)
+          have hpo : Odd (off n j (prv n i)) := by
             rw [off_prv hi hj h0]
-            rcases Nat.not_odd_iff_even.mp ho with ⟨m, hm⟩
-            exact ⟨m - 1, by omega⟩
-          refine ⟨(cyc X).edge (prv (cyc X).n i),
-            memN.mpr (Or.inr ⟨_, hP.mpr ⟨prv_lt hn, hpo⟩, rfl⟩), ?_⟩
-          rw [hvt]; simp [t, hij, ho, Cyc.edge]
-      · obtain ⟨e, he, hve⟩ := mem_cover.mp ((cov_i i hi).mpr ⟨hvi, hvt⟩)
-        exact ⟨e, memN.mpr (Or.inl ⟨i, hi, he⟩), hve⟩
-  · intro B hB hBX
-    rcases h.nested X hX B hB hBX with rfl | ⟨i, hi, hBi⟩
-    · refine ⟨j, hj, fun i hi => ⟨fun he => ?_, fun ho => memN.mpr (Or.inr ⟨i, hP.mpr ⟨hi, ho⟩,
-        rfl⟩)⟩, fun e he _ => ?_⟩
-      · rcases memN.mp he with ⟨k, hk, he⟩ | ⟨p, hp, hpe⟩
-        · exact (h.edge_not_sub hB hi hk ((hN k hk).inside _ he)).elim
-        · rw [h.edge_inj hB hi (hP.mp hp).1 hpe]; exact (hP.mp hp).2
-      · rcases memN.mp he with ⟨k, hk, he⟩ | ⟨p, hp, rfl⟩
-        · exact Or.inl ⟨k, hk, (hN k hk).inside _ he⟩
-        · exact Or.inr ⟨p, (hP.mp hp).1, rfl⟩
-    · obtain ⟨jB, hjB⟩ := (hN i hi).fits B hB hBi
-      refine ⟨jB, fitsAt_congr h hB (fun e heB => ?_) hjB⟩
-      constructor
-      · exact fun he => memN.mpr (Or.inl ⟨i, hi, he⟩)
-      · intro he
-        rcases memN.mp he with ⟨k, hk, he⟩ | ⟨p, hp, rfl⟩
-        · obtain ⟨v, hv⟩ := sym2_nonempty e
-          have := idx hk hi ((hN k hk).inside _ he hv) (hBi (heB hv))
-          subst this
-          exact he
-        · exact (h.edge_not_sub hX (hP.mp hp).1 hi (heB.trans hBi)).elim
+            exact Nat.Even.sub_odd (Nat.pos_of_ne_zero h0) (Nat.not_odd_iff_even.mp ho) odd_one
+          exact ⟨_, hP.mpr ⟨_, prv_lt hn, hpo, rfl⟩, by rw [hvt]; simp [t, hij, ho, Cyc.edge]⟩
+      · exact Or.inr ⟨i, hi, hvi, hvt⟩
+  · rcases h.nested X hX B hB hBX with rfl | ⟨i, hi, hBi⟩
+    · refine ⟨j, hj, fun i hi => ⟨fun he => ?_, fun ho => hPM (hP.mpr ⟨i, hi, ho, rfl⟩)⟩,
+        fun e he _ => ?_⟩
+      · rcases hMP _ he with he | ⟨k, hk, he⟩
+        · obtain ⟨p, hp, ho, hpe⟩ := hP.mp he
+          rwa [h.edge_inj hB hi hp hpe.symm]
+        · exact (h.edge_not_sub hB hi hk he).elim
+      · rcases hMP e he with he | he
+        · obtain ⟨p, hp, -, rfl⟩ := hP.mp he; exact Or.inr ⟨p, hp, rfl⟩
+        · exact Or.inl he
+    · exact hfit i hi B hB hBi
 
 /-- **Every node is factor-critical in the tight edges.** For every node `X` and every
 `s ∈ X` there is a matching of tight edges inside `X` that covers exactly `X \ {s}` and fits

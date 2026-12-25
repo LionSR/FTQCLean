@@ -252,39 +252,18 @@ theorem parityCircuit_realizesStep (i j : κ) (b : F2) {Φ : Finset ParLoc}
     rw [card_parLoc]
     change ParityFaults.count ψ ≤ _
     unfold ParityFaults.count
-    have e0 : (if ψ.prep = 0 then 0 else 1) ≤ if Sum.inl () ∈ Φ then 1 else 0 := by
-      by_cases h : Sum.inl () ∈ Φ
-      · simp only [h, ↓reduceIte]
+    have key : ∀ (l : ParLoc) (c : Prop) [Decidable c], (l ∉ Φ → c) →
+        (if c then 0 else 1) ≤ if l ∈ Φ then 1 else 0 := fun l c _ h => by
+      by_cases hl : l ∈ Φ
+      · simp only [hl, ↓reduceIte]
         split_ifs <;> omega
-      · have := hone _ h (Sum.inr ())
-        simp only [h, ↓reduceIte, hψdef, Prod.mk_eq_zero]
-        exact le_of_eq (ite_eq_left_of_eq_true _ _ (eq_true this))
-    have e1 : (if ψ.cnot₁Cat = 0 ∧ ψ.cnot₁Anc = 0 then 0 else 1) ≤
-        if Sum.inr (Sum.inl ()) ∈ Φ then 1 else 0 := by
-      by_cases h : Sum.inr (Sum.inl ()) ∈ Φ
-      · simp only [h, ↓reduceIte]
-        split_ifs <;> omega
-      · have h1 := hone _ h (Sum.inl i)
-        have h2 := hone _ h (Sum.inr ())
-        simp only [h, ↓reduceIte, hψdef, Prod.mk_eq_zero]
-        exact le_of_eq (ite_eq_left_of_eq_true _ _ (eq_true ⟨h1, h2⟩))
-    have e2 : (if ψ.cnot₂Cat = 0 ∧ ψ.cnot₂Anc = 0 then 0 else 1) ≤
-        if Sum.inr (Sum.inr (Sum.inl ())) ∈ Φ then 1 else 0 := by
-      by_cases h : Sum.inr (Sum.inr (Sum.inl ())) ∈ Φ
-      · simp only [h, ↓reduceIte]
-        split_ifs <;> omega
-      · have h1 := hone _ h (Sum.inl j)
-        have h2 := hone _ h (Sum.inr ())
-        simp only [h, ↓reduceIte, hψdef, Prod.mk_eq_zero]
-        exact le_of_eq (ite_eq_left_of_eq_true _ _ (eq_true ⟨h1, h2⟩))
-    have e3 : (if ψ.meas = 0 then 0 else 1) ≤
-        if Sum.inr (Sum.inr (Sum.inr ())) ∈ Φ then 1 else 0 := by
-      by_cases h : Sum.inr (Sum.inr (Sum.inr ())) ∈ Φ
-      · simp only [h, ↓reduceIte]
-        split_ifs <;> omega
-      · have := hone _ h (Sum.inr ())
-        simp only [h, ↓reduceIte, hψdef]
-        exact le_of_eq (ite_eq_left_of_eq_true _ _ (eq_true this.1))
+      · simp [hl, h hl]
+    have e0 := key (Sum.inl ()) (ψ.prep = 0) fun h => Prod.ext_iff.2 (hone _ h _)
+    have e1 := key (Sum.inr (Sum.inl ())) (ψ.cnot₁Cat = 0 ∧ ψ.cnot₁Anc = 0) fun h =>
+      ⟨Prod.ext_iff.2 (hone _ h _), Prod.ext_iff.2 (hone _ h _)⟩
+    have e2 := key (Sum.inr (Sum.inr (Sum.inl ()))) (ψ.cnot₂Cat = 0 ∧ ψ.cnot₂Anc = 0) fun h =>
+      ⟨Prod.ext_iff.2 (hone _ h _), Prod.ext_iff.2 (hone _ h _)⟩
+    have e3 := key (Sum.inr (Sum.inr (Sum.inr ()))) (ψ.meas = 0) fun h => (hone _ h _).1
     omega
   -- the value of the branch
   have hval : (parityCircuit i j b).pauliBranch Pf =
