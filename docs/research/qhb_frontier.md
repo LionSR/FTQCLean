@@ -1,0 +1,115 @@
+# The degenerate quantum Hamming bound: where the question stands (December 2026)
+
+Follow-up to `docs/research/old_ftqc_open_questions.md`, item 5. Sources were read from the arXiv
+PDFs (pdftotext). Quotations are verbatim.
+
+## 1. What is settled
+
+**Statement.** An `((n, K, d))` code with `t = ⌊(d − 1)/2⌋` satisfies the quantum Hamming bound
+(QHB) if `K ∑_{j ≤ t} 3^j C(n, j) ≤ 2^n` (for qubits; `(q² − 1)^j` and `q^n` in local dimension
+`q`).
+
+| Result | Codes covered | Status |
+|---|---|---|
+| Gottesman, thesis quant-ph/9705052, §7.3 | stabilizer codes, `t = 1, 2`, all `n`; the source says all codes on fewer than 30 qubits follow from LP bounds | proof in the thesis |
+| Yu–Lai–Oh, arXiv:1005.4758 | general codes at distance 3 and 4 (as reported by arXiv:2610.30088, §1) | published claim |
+| Li–Xing (arXiv:0907.3802 and later work) | general codes, fixed `d`, `n ≥ M(t)` | asymptotic in `n` |
+| Sarvepalli–Klappenecker, arXiv:0812.2674 | CSS codes over alphabets of size `q ≥ 5`, and codes with `k + d ≤ (1 − 2e q⁻²) n` | |
+| Dallas–Andreadakis–Lidar, arXiv:2208.11800 | general qubit codes with `d < 127` | **conditional**: see below |
+| Nemec–Tansuwannont, arXiv:2306.00048 | a bound *stronger* than the QHB for degenerate stabilizer codes; Corollary 2 for all `[[n, k, 3]]`; Corollary 1 for `t ≥ 2` only when `n ≥ N(t)`, with `N(2) = 60` | |
+| **Zhang–Chen, arXiv:2606.15558 (June 2026)** | **every exact binary code with `K > 1`, all `n, d`** | preprint, 22 pages including supplementary material |
+| Zhang–Chen, arXiv:2606.22538 (v2 October 2026) | every local dimension `q ≥ 3` | preprint, 45 pages |
+| Grishin–Zabokritskiy, arXiv:2610.30088 (v2 October 2026) | Yu–Lai–Oh's strengthened bounds for every local dimension `p ≥ 2`, every `t`, `d = 2t + 1` and `2t + 2`; the case `e = 0` gives the ordinary QHB | preprint, 180 pages; states "our proof does not use their result" (Zhang–Chen's) |
+
+**Why Dallas–Andreadakis–Lidar is conditional.** In their own words: "Li and Xing do not
+explicitly prove that the minimum n for which this condition holds is N(d), but they take this to
+be true in their numerical calculations of N(d). We conjecture this in our work as well" (their
+eq. (14)). They checked the condition numerically for `d = 21`, `n ≤ 499`.
+
+**So the question as Gottesman posed it ("It is still unknown whether there are any degenerate
+codes that exceed the limits set by the quantum Hamming bound", thesis §7.3) is claimed solved,
+twice and independently, in 2026 preprints.**
+- Zhang–Chen, Theorem 1: "Every exact binary quantum subspace code ((n, K, d)) with K > 1
+  satisfies Eq. (1)."
+- Grishin–Zabokritskiy, abstract: the ordinary bound for general codes in every local dimension.
+
+The proofs are the Li–Xing linear program plus combinatorial estimates. Zhang–Chen use an exact
+count of intersections of quaternary Hamming balls, monotonicity in `n` and in the separation of
+the centres, and a node–edge charging inequality at the shortest length allowed by Rains' bound
+`n ≥ 3d − 4`. Grishin–Zabokritskiy prove `K f(0) ≤ p^n E f(X)`, with `X ~ Bin(n, 1 − p⁻²)`, for
+every real polynomial `f` of degree less than `d` that is nonnegative on `{0, …, n}` and positive
+at 0. Neither is refereed as far as I found.
+
+**Smallest open case.** For the ordinary QHB: none, if the 2026 preprints are right. What remains
+open, stated in the sources:
+- **Nemec–Tansuwannont's stronger degenerate-stabilizer bound for `t ≥ 2` at short lengths.**
+  Their eq. (18) is `k ≤ n − 1 − log₂ ∑_{i ≤ t} 3^i C(n − 2t, i)`, proved for `n ≥ N(t)`, with
+  `N(2) = 60`. Their conclusion: "It would be interesting to see if the approach used by Li and
+  Xing could lead to smaller values of N(t) that could be used to prove Corollary 1 holds for all
+  n for values of t > 1." Also their eq. (17): "We conjecture that … N(0, t) = 2t a₀."
+- Their question for nonadditive codes: "whether or not a similar bound can be found for
+  nonadditive codes".
+
+## 2. The library
+
+- `QCode.hamming_bound` (`FTQCLean/Quantum/Code/Bounds.lean`, line 467) is what it says: Gottesman,
+  Theorem 7.2, with the hypothesis `¬ IsDegenerateFor Q t` (nondegenerate). `StabCode.hamming_bound`
+  and `FieldStabCode.hamming_bound` likewise assume nondegeneracy.
+- `FTQCLean/Quantum/Code/LinearProgramming.lean` has, for general codes:
+  - the weight enumerators `A_j`, `B_j` and the shadow;
+  - the MacWilliams identities with `krawtchouk 3 n`;
+  - the certificate theorem `QCode.not_distGE_of_shadowLP`;
+  - specific non-existence results: no `((4, K, 3))`, no `((7, K ≥ 4, 3))`, no `((7–9, K, 4))`, no
+    `((10, K, 5))`.
+
+  The MacWilliams step there is stated for `K · 2^r = 2^n` (`macWilliams_of_finrank_mul`). Codes
+  of dimension at least `2^{n−r}` are reduced to that case (`QCode.exists_hasParams_of_le`).
+- **Not covered:** the QHB at `d = 3` for all `n`, for stabilizer or general codes. The LP
+  machinery handles fixed small `n` only.
+
+## 3. A new case within reach: Nemec–Tansuwannont, Corollary 1, at `t = 2` for all `n`
+
+**Computation** (`docs/research/qhb/nt_lp.py`, floating-point LP with scipy/HiGHS). For each
+`11 ≤ n ≤ 59` (Rains: `n ≥ 3d − 4 = 11`), I took every `k` that is allowed by the QHB but violates
+their eq. (18) at `t = 2`. For each I solved the LP relaxation for a degenerate `[[n, k, 5]]`
+stabilizer code:
+- the stabilizer enumerator `A`, with `A₀ = 1` and `∑ A = 2^{n−k}`;
+- the normalizer `B = 2^{−(n−k)} K A`, with `B ≥ A` and `B_j = A_j` for `1 ≤ j ≤ 4`;
+- the shadow `≥ 0`;
+- degeneracy: `A₁ + … + A₄ ≥ 1`.
+
+| n | k excluded | LP that excludes it |
+|---|---|---|
+| 15 | 5 | the ordinary LP (degeneracy not needed) |
+| 20, 21 | 9, 10 | the ordinary LP |
+| 26 | 14 | **only with the degeneracy constraint** (the ordinary LP is feasible) |
+| 27–30, 35–42, 47–59 | QHB value | the ordinary LP |
+| all other n in 11–59 | none in the gap | — |
+
+**Consequence, if confirmed with exact certificates.** Every degenerate `[[n, k, 5]]` stabilizer
+code with `n < 60` satisfies eq. (18). With Nemec–Tansuwannont's proof for `n ≥ 60`, this gives
+their Corollary 1 at `t = 2` for every `n`, the case they ask for. It is not yet confirmed: the LP
+is floating-point, and exact rational dual certificates are the next step.
+
+## 4. Proposed targets
+
+1. **(Recommended, new, small.) Corollary 1 at `t = 2` for `11 ≤ n ≤ 59`, in Lean, by exact
+   rational LP certificates.**
+   - About 25 `(n, k)` pairs.
+   - It needs the degeneracy constraint added to the library's stabilizer LP (`StabCode`
+     weight counts, MacWilliams, shadow).
+   - Estimate: 400–700 lines plus certificate data.
+   - The part `n ≥ 60` stays on paper (Nemec–Tansuwannont's analytic proof) unless formalized
+     later.
+   - It settles a case that the source states as open. A first step is to recompute the
+     certificates in exact arithmetic.
+2. **(Large, high value.) Formal verification of Zhang–Chen, arXiv:2606.15558: the QHB for all
+   qubit codes.**
+   - This would be the first machine check of a claimed resolution of a question open since 1997.
+   - It needs the Li–Xing LP theorem for general `K` (not only `K = 2^{n−r}`), the two-centre
+     intersection identity (their eq. (3)), Lemmas 1–4 of their supplementary material and the
+     node–edge charging inequality.
+   - Estimate: 3000–8000 lines. Feasible in stages: first the reduction to the ratio inequality
+     `R_{n,t}(s) ≤ 1`, then the estimates.
+3. **(Base, known.) Gottesman, thesis §7.3, `t = 1`** for stabilizer codes (≤ 600 lines). This is
+   library work only, since Yu–Lai–Oh already cover general codes at `d = 3`.
