@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Injection.CornerState
+import FTQCLean.FT.Injection.DirectRates
 import FTQCLean.FT.UnionFind.FowlerGraph
 
 /-!
@@ -17,10 +18,10 @@ For depolarizing noise of rate `p ≤ 1/62720` on every operation, `ρ = √(980
 distance `d = m + 1 ≥ 4`:
 
 * a run is accepted and the matching decoder flips the logical operator with probability at most
-  `22 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d` (`postselectedFail_le`);
+  `6.8 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d` (`postselectedFail_le`);
 * a run is rejected with probability at most `231 r (r + 1) p` (`rejectedInjection_le`).
 
-**The leading term `22 p` comes only from single faults that no detector sees**: they act on the
+**The leading term `6.8 p` comes only from single faults that no detector sees**: they act on the
 lines that connect the two boundaries directly at the corner (`directLinks`), four lines in the
 basis `Z` and two in the basis `X`. A single fault on a longer connection makes a check near the
 corner fire. Without postselection the leading term is `430 p`, and the same count gives the bound
@@ -28,7 +29,7 @@ corner fire. Without postselection the leading term is `430 p`, and the same cou
 `injectionFail_le`.
 
 The coefficients of `p²` and of the rejection come from crude counts. The first term dominates the
-second one for `p` below `10 ^ (-8)`.
+second one for `p` below `3 · 10 ^ (-9)`.
 -/
 
 open Finset Matrix QuantumCircuit
@@ -39,38 +40,12 @@ variable {m T : ℕ} {b : CheckBasis}
 
 /-! ### The links that connect the boundaries directly -/
 
-/-- The lines from the boundary `X = 0` to a random check of the first round. -/
-def directLinks : CheckBasis → Finset (Sym2 (ℤ × ℤ × ℤ))
-  | .Z => {s((0, 0, 0), (0, 1, 0)), s((0, 0, 1), (0, 1, 1)), s((1, 0, 1), (0, 1, 0)),
-      s((1, 0, 2), (0, 1, 1))}
-  | .X => {s((0, 0, 0), (0, 1, 0)), s((0, 0, 1), (0, 1, 1))}
-
 theorem mem_directLinks {a x : ℤ × ℤ × ℤ} (ha : a ∈ cornerStarts) (hx : x ∈ directions b)
     (h : IsOpenCheck (a + x)) : s(a, a + x) ∈ directLinks b := by
   have key : ∀ a ∈ cornerStarts, ∀ x ∈ directions b, IsOpenCheck (a + x) →
       s(a, a + x) ∈ directLinks b := by
     cases b <;> decide +kernel
   exact key a ha x hx h
-
-/-- The faults on the direct lines have total rate at most `22 p`. -/
-theorem sum_directLinks_le {p : ℝ} (hp : 0 < p) (hm : 2 ≤ m) :
-    ∑ e ∈ directLinks b, linkRate (injGraph b m T).lab
-      ((circuit b m T).faultRate (strength p p)) e ≤ 22 * p := by
-  have h1 : ∀ e, linkRate (injGraph b m T).lab ((circuit b m T).faultRate (strength p p)) e ≤
-      2 * lineRate b m p p e := fun e =>
-    (injGraph_rate_le hp (by omega) e).trans (mul_le_mul_of_nonneg_right
-      (injGraph_boundaryFactor_mem e).2 (lineRate_nonneg hp.le hp.le e))
-  refine (sum_le_sum fun e _ => h1 e).trans ?_
-  have hm' : (2 : ℤ) ≤ m := by exact_mod_cast hm
-  cases b
-  · rw [directLinks, sum_pair (by decide)]
-    simp only [lineRate_mk, dirRate, orient]
-    norm_num
-    split_ifs <;> linarith
-  · rw [directLinks, sum_insert (by decide), sum_insert (by decide), sum_pair (by decide)]
-    simp only [lineRate_mk, dirRate, orient]
-    norm_num
-    split_ifs <;> linarith
 
 /-! ### Two faults -/
 
@@ -577,21 +552,23 @@ noncomputable def rejectedInjection (b : CheckBasis) (m T : ℕ) (p : ℝ) (r : 
   eventProb ((circuit b m T).depolWeight (strength p p)) fun Φ =>
     ¬ IsQuiet r ((injProblem b m T).H *ᵥ F2.indicator Φ)
 
-/-- **The bound for the accepted failures**, `22 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d` with
+/-- **The bound for the accepted failures**, `6.8 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d` with
 `ρ = √(980 p)` and `d = m + 1`. -/
 noncomputable def postselectedError (m T : ℕ) (p : ℝ) : ℝ :=
-  22 * p + 2100000000 * p ^ 2 + 6 * (T + 2) * (m + 1) * √(p * 980) ^ (m + 1)
+  34 / 5 * p + 2100000000 * p ^ 2 + 6 * (T + 2) * (m + 1) * √(p * 980) ^ (m + 1)
 
 /-- **Corner injection with postselection** (circuit-level noise). A state on the corner qubit is
 injected into the surface code of distance `d = m + 1 ≥ 4` by `T + 1` rounds of the printed circuit,
 where every operation fails with probability `p ≤ 1/62720`. A run is discarded if a check
 `(t, X, Y)` with `t ≤ 1`, `X ≤ r`, `Y ≤ r` fires, `r ≥ 3`. In both bases, a run is accepted and a
 matching decoder flips the logical operator with probability at most
-`22 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d`, `ρ = √(980 p)`. The term `22 p` is the total rate of
-single faults on the lines `directLinks b`, which no detector sees (`directLinks_undetected`). -/
-theorem postselectedFail_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 3 ≤ m) {r : ℕ}
-    (hr : 3 ≤ r) {dec : Decoder (injProblem b m T)} (hdec : IsInjectionDecoder p dec) :
-    postselectedFail p r dec ≤ postselectedError m T p := by
+`c p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d`, `ρ = √(980 p)`. The term `c p`, with `c = 34/5` in the
+basis `Z` and `c = 58/15` in the basis `X`, is the total rate of single faults on the lines
+`directLinks b`, which no detector sees (`directLinks_undetected`). -/
+theorem postselectedFail_le_directCoeff {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 3 ≤ m)
+    {r : ℕ} (hr : 3 ≤ r) {dec : Decoder (injProblem b m T)} (hdec : IsInjectionDecoder p dec) :
+    postselectedFail p r dec ≤ directCoeff b * p + 2100000000 * p ^ 2 +
+      6 * (T + 2) * (m + 1) * √(p * 980) ^ (m + 1) := by
   classical
   have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp.le hp.le)
     fun n => by unfold strength; split_ifs <;> linarith
@@ -615,10 +592,11 @@ theorem postselectedFail_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm :
   have h2 := eventProb_le_sum hw.nonneg (univ : Finset (Fin 3)) (![
       fun Φ => ∃ e ∈ directLinks b, ∃ μ ∈ Φ, (matchingGraph b m T).lab μ = some e,
       fun Φ => ∃ u ∈ middleVertices, TwoFaultsAt b m T u Φ, TwoFaultsOnTriple b m T])
-    (fun Φ h => h) (b := ![22 * p, 106176 * p ^ 2, 13380000 * p ^ 2]) (by
+    (fun Φ h => h)
+    (b := ![directCoeff b * p, 106176 * p ^ 2, 13380000 * p ^ 2]) (by
       intro i _
       fin_cases i
-      · exact (prob_exists_lab_le hw _).trans (sum_directLinks_le hp (by omega))
+      · exact (prob_exists_lab_le hw _).trans (sum_directLinks_eq hp.le (by omega)).le
       · refine (eventProb_le_sum hw.nonneg _ _ (fun Φ h => h)
           fun u _ => prob_twoFaultsAt_le hp (by linarith) (by omega) u).trans_eq ?_
         rw [sum_const, show #middleVertices = 8 from rfl, nsmul_eq_mul]
@@ -628,8 +606,17 @@ theorem postselectedFail_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm :
   rw [Fin.sum_univ_three] at h2
   simp only [Matrix.cons_val] at h2
   have h3 : 0 ≤ p ^ 2 := by positivity
-  unfold postselectedFail postselectedError
+  unfold postselectedFail
   refine h1.trans ?_
+  linarith
+
+/-- The bound of `postselectedFail_le_directCoeff` with the larger coefficient of the two bases. -/
+theorem postselectedFail_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 3 ≤ m) {r : ℕ}
+    (hr : 3 ≤ r) {dec : Decoder (injProblem b m T)} (hdec : IsInjectionDecoder p dec) :
+    postselectedFail p r dec ≤ postselectedError m T p := by
+  refine (postselectedFail_le_directCoeff hp hp0 hm hr hdec).trans ?_
+  have h := mul_le_mul_of_nonneg_right (directCoeff_le b) hp.le
+  unfold postselectedError
   linarith
 
 /-- **The failure probability without postselection**, with an error of second order: at most

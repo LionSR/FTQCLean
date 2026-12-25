@@ -507,7 +507,7 @@ theorem injected_flippedQubit {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm
 the runs without a detection event near the corner in the first two rounds, `d = m + 1 ≥ 4` and
 `r ≥ 3`. The marginals of `π` are the two probabilities of a logical flip given acceptance. The
 trace distance from the input state is at most
-`2 (22 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d) / (1 - 231 r (r + 1) p)`. -/
+`2 (6.8 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d) / (1 - 231 r (r + 1) p)`. -/
 theorem postselected_flippedQubit {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 3 ≤ m) {r : ℕ}
     (hr : 3 ≤ r) (hrp : 231 * (r * (r + 1)) * p < 1)
     {decX : Decoder (injProblem .X m T)} (hdecX : IsInjectionDecoder p decX)
@@ -591,7 +591,7 @@ theorem injected_magic_state {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm 
 /-- **Injection of a magic state with postselection** (circuit-level noise). As
 `injected_magic_state`, for the runs without a detection event near the corner in the first two
 rounds, `d = m + 1 ≥ 4`, `r ≥ 3`, and with
-`δ = (22 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d) / (1 - 231 r (r + 1) p)`. -/
+`δ = (6.8 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d) / (1 - 231 r (r + 1) p)`. -/
 theorem postselected_magic_state {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 3 ≤ m) {r : ℕ}
     (hr : 3 ≤ r) (hrp : 231 * (r * (r + 1)) * p < 1)
     {decX : Decoder (injProblem .X m T)} (hdecX : IsInjectionDecoder p decX)
