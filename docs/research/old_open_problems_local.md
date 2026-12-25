@@ -108,3 +108,54 @@ and we have no approach.
 
 Not checked: Harrington's thesis (the server was not reachable from here), and the open questions of
 Brown et al., arXiv:1411.6643, beyond a search for the word "open".
+
+## Published theorems that our methods could strengthen
+
+| Theorem | What we could add | Tractability | Impact |
+|---|---|---|---|
+| A. Tamiya and Koashi, arXiv:2609.20708: coherent threshold | see below | done for local checks | very high |
+| B. Selub, Bhardwaj and Lake, arXiv:2609.11457: invariant toric decoders | explicit exponent and threshold, faulty gates, general channels | done (Statements 16, 17, 19 and 20 of `local_decoders.md`) | high |
+| C. Kim and McGinley, arXiv:2607.21706: general local channels on the code state | noise in the syndrome extraction | done for the toric code (Statement 20) | high |
+| D. Marcovici, Sablik and Taati, arXiv:1712.05500: noisy additive automata | finite systems without translation invariance | partly done (`additive_fails`) | low |
+
+*Chosen: A.* The theorem holds for coherent `Z` rotations, ideal syndrome measurement,
+maximum-likelihood recovery and a bounded number of logical qubits (the bound has a factor
+`2^k - 1`). The authors name as future work circuit-level coherent errors, more practical decoders,
+and high-rate codes.
+
+*Goal.* For stabilizer codes with local checks on a graph of polynomial growth, any number of logical
+qubits, a minimum-weight decoder, and independent general channels near the identity: failure at
+most about `n (C p)^m` with `m` of the order `d / log² d`. Later the same for noisy circuits. For
+codes on expanding graphs the counting below fails, so that this would not contain the theorem of
+Tamiya and Koashi for all codes; their exponent `d` is also better.
+
+*Plan.*
+
+1. A union bound over clusters of faults for signed weights. **Proved**
+   (`FTQCLean/FT/ClusterBound.lean`, `expands_cluster`), under a condition of Kotecký and Preiss.
+2. Clusters of size `s` that are farther apart than `15 s (log₂ s + 1)²` satisfy the condition for
+   small `p`: count the clusters by trees. **Proved** (`ClusterCount.lean`, `smallNear`,
+   `sum_large_le`; `ClusterGrowth.lean`, `growth_of_ball`).
+3. If all clusters have size at most `m`, less than half of every connected set with at least `d`
+   qubits is faulty, so that the minimum-weight decoder corrects. **Proved** (`ClusterDensity.lean`,
+   `card_inter_le`; `ClusterDecoding.lean`, `add_mem_hat`).
+4. The link to channels. **Proved** (`ClusterChannels.lean`, `traceDistance_corrected_le`).
+
+*Result.* `ClusterGrowth.traceDistance_corrected_le_of_ball`: let balls of radius `r` have at most
+`c (r+1)^D` qubits, and any two qubits of a check have distance at most 1. With
+`p₀ = exp(-(36 D + 73)) / (8 c)`, independent channels at distance at most `p ≤ p₀` from the identity,
+ideal syndrome measurement and any minimum-weight decoder give trace distance at most
+`2 (exp(n (p/p₀)^(m+1)) - 1)` to the encoded state, if the code has distance at least
+`5 m (log₂ m + 1)²`. The number of logical qubits is arbitrary, and the state may be entangled with a
+reference system. For the toric code: `ClusterToric.toric_corrected_le`, `toric_threshold`
+(`p₀ = exp(-145)/64`), and `ClusterRotation.toric_rotation_threshold` for coherent `Z` rotations with
+angles below `exp(-145)/256`.
+
+*Compared with Theorem 1 of Tamiya and Koashi.* Stronger: arbitrary channels, all stabilizer codes
+instead of CSS codes, any number of logical qubits, minimum-weight decoding. Weaker: the checks must
+be local in a space of polynomial growth; the exponent is `d / log² d`; the constant is tiny. Their
+theorem is therefore not contained in ours.
+
+*Not proved.* Errors in the syndrome measurement (the next step), codes on expanding graphs, an
+efficient decoder for general codes. Whether an exponent `d` holds for minimum-weight decoding is
+open to us.
