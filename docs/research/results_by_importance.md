@@ -75,7 +75,13 @@ and none of this has been refereed.
    lattice with `n = d² - d + 1` and distance at least `d` for every odd `d`, so cultivation with
    one verification per cat holds at every odd distance with no distance hypothesis
    (`VerifiedCat.pattern_cultivation`: a pattern of `T` and `T†` replaces uniform `T`, since some
-   faces have weight 6). This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
+   faces have weight 6). `VerifiedCat.rounds_distance`: checks whose cat is verified in more
+   rounds than faults (each round the parities of a graph connected on the measured support) keep
+   the full distance of any stabilizer code, with gate-level faults, no one-logical-qubit
+   hypothesis; `VerifiedCat.octagon_cultivation_path` uses path parities (the source's Lemma 23
+   with Theorem 4, in this model). A grid layout with nearest-neighbour gates is not reached: a
+   one-ancilla parity on the square grid joins sites of the same chessboard colour, so these rounds
+   are not connected on a cat grown by neighbouring CNOTs (`sameColor_of_commonNeighbour`). This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
    member) and its distance is regarded as known; no written proof of the lower bound at every
    distance was found in a short search. `FaultCriterion.one_code_decides`: Theorem 1 of
    arXiv:2611.24852 (whether a fault in a postselected Clifford circuit with diagonal one-qubit
@@ -199,8 +205,16 @@ and none of this has been refereed.
    `L/2` errors, so it cannot always end without syndrome; this does not exclude failure
    `exp(-Ω(L))`. Paletta, arXiv:2603.02328, is numerical (a translation-invariant signal rule with
    `O(log d)` stacks and a final global matching); neither statement implies the other.
-   Not proved: `exp(-Ω(L))` with polylogarithmic memory; any memory lower bound; the noise is
-   phenomenological.
+   `LocalDecoder.Memory.Invariant.invariant_memory_linear`: a fully translation-invariant machine
+   (one initial state, one rule, one output function, no positions or counters) on the
+   `D`-dimensional torus, for every number of rounds, with failure `(T+1) L^D exp(-A L/60)` under
+   local stochastic noise of rate `exp(-A)`, `A ≥ 960(D+1)`, with `O(L^(D+1))` bits per site; the
+   correction inside a cluster is chosen once per translation orbit. Selub–Bhardwaj–Lake
+   (arXiv:2609.11457) have translation-invariant decoders with far less memory and an unspecified
+   exponent; neither statement implies the other. The output function is chosen, not an explicit
+   circuit; updates are synchronous.
+   Not proved: `exp(-Ω(L^β))` with polylogarithmic memory and translation invariance; any memory
+   lower bound; the noise is phenomenological.
    `RingParity.mass_ge`: on a ring, a sum of functions of adjacent blocks is wrong about the logical
    bit with probability bounded below independently of the number of blocks.
 
@@ -296,6 +310,9 @@ and none of this has been refereed.
     qubits through their blocks, with `m ≡ 2 (mod 4)`, at least `2n + 3` are needed, by one uniform
     certificate; `TCount.Circuit.steiner_tCount_ge`: so every Steiner triple system on
     `n ≡ 1 (mod 4)` qubits (`STS(13)`, `STS(21)`, `STS(25)`, ...) needs `2n + 3`;
+    `TCount.Circuit.tCount_ge_of_k31`: so does every pattern containing a 15-block configuration
+    found in a cyclic `STS(31)` that no earlier criterion covers (the containment was checked by
+    computer); in all sampled Steiner systems the floor `2n + 1` is excluded;
     `TCount.Circuit.degreeTwo_floor_iff`: Conjecture 40 of the source holds for linear patterns in
     which every qubit lies in at most two blocks: `2n + 1` is reached exactly when the qubit–block
     incidence graph is a forest, and otherwise at least `2n + 3` are needed (the construction for
@@ -409,6 +426,11 @@ and none of this has been refereed.
   at his level of rigor (`docs/research/lake_conjecture2.md`). In Lean, only the deterministic part
   with infinite message speed and no background: `LakeInf.anyons_ne_empty_of_four_mul_lt`, Lake's
   pattern `S^l(X)` of weight `(n-1)^l` is not decoded before time `n^l / 4` (`n ≥ 5`).
+  `LakeInf.slow_with_background`: the same for Lake's coarsened pattern beside any background
+  whose anyons keep a partner within `s` and that clears by itself in time `T`, with empty zones
+  between them; `LakeInf.iterate_eq_empty_of_islands'`: a background that splits into isolated
+  islands of levels at most `K` (Gács-type) clears in `2·4^K` steps. Remaining: the probability
+  that independent noise splits into such islands, and the assembly over windows.
 * Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
   (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact

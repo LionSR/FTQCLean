@@ -1792,3 +1792,8 @@ import FTQCLean.Codes.Quantum.TransversalT177
 import FTQCLean.Clifford.TCount.TwoPencils
 import FTQCLean.Codes.Quantum.TransversalT.SplitProjLength7
 import FTQCLean.FT.MergeSplit.Input
+import FTQCLean.Clifford.TCount.SteinerThirtyOne
+import FTQCLean.FT.InvariantMemory
+import FTQCLean.FT.Lake.Background
+import FTQCLean.FT.Lake.InfSlow
+import FTQCLean.FT.VerifiedCat.PathRounds
