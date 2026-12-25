@@ -251,6 +251,77 @@ theorem toF2_flips_data (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) (i :
   simp only [ecDataFlip, toF2, Bool.false_eq_true, ↓reduceIte, zero_add]
   ring
 
+/-- The data block as a set of qubits. -/
+def dset : Finset Q := univ.image E.D
+
+variable [Fintype Q]
+
+/-- **The ideal records of the gadget**: with the data block in the code space and fresh
+ancillas, a record whose ideal run does not vanish has equal outcomes in all rounds and equal
+outcomes on all data qubits. -/
+theorem ideal_ec {ψ : Vec Q} (hpd : ParDep E.dset ψ) (hfr : ∀ k, Fresh (E.anc k) ψ)
+    (m : ℕ → Bool) (hne : evolve E.steps (fun _ _ => false) m ψ ≠ 0) :
+    (∀ k < 2 * t + 1, m (k * rlen (Fin 2) (2 * t + 1) + (ords (Fin 2) (2 * t + 1)).length) =
+        m (ords (Fin 2) (2 * t + 1)).length) ∧
+      ∀ i : Fin (2 * t + 1), m (nR t + i) = m (nR t) := by
+  rw [steps, evolve_append] at hne
+  set φ := evolve (reps E.dq E.anc (2 * t + 1)) (fun _ _ => false) m ψ
+  have hφ : φ ≠ 0 := fun h => hne (by rw [h, evolve_zero])
+  refine ⟨ideal_record_eq E.dq E.dq_injective E.anc E.dq_ne_anc E.hanc hfr m hφ, fun i => ?_⟩
+  have hsub : E.dset ⊆ ((ords (Fin 2) (2 * t + 1)).map E.dq).toFinset := by
+    intro q hq
+    obtain ⟨j, -, rfl⟩ := mem_image.mp hq
+    simp only [List.mem_toFinset, List.mem_map]
+    exact ⟨(0, j), by simp [ords], by simp [dq]⟩
+  have hancB : ∀ k, E.anc k ∉ E.dset := fun k h => by
+    obtain ⟨j, -, hj⟩ := mem_image.mp h
+    exact E.hDanc j k hj
+  have hpdφ : ParDep E.dset φ :=
+    parDep_reps E.dq E.dq_injective E.anc E.dq_ne_anc E.hanc (Or.inl hsub) hancB hfr hpd m _
+  rw [length_reps_ec] at hne
+  have hlist : (List.finRange (2 * t + 1)).map E.D =
+      E.D 0 :: ((List.finRange (2 * t)).map fun j => E.D j.succ) := by
+    rw [List.finRange_succ]; simp
+  rw [hlist] at hne
+  simp only [transSteps, List.map_cons, evolve, zpat_false, stepOp] at hne
+  have hD0 : E.D 0 ∈ E.dset := mem_image_of_mem _ (mem_univ _)
+  have heq := ideal_trans_eq (E.D 0) hD0 (((List.finRange (2 * t)).map fun j => E.D j.succ))
+    (fun q hq => by
+      obtain ⟨j, -, rfl⟩ := List.mem_map.mp hq
+      exact mem_image_of_mem _ (mem_univ _))
+    (m (nR t + 0)) (fun k => m (nR t + (k + 1))) (hpdφ.projX hD0 _) (eig_projX _ _ _)
+    (by simpa [transSteps] using hne)
+  rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
+  · rfl
+  · have := heq j (by simp)
+    simpa [add_assoc] using this
+
+/-- **The records of the error-correction gadget under phase faults.** With the data block in
+the code space (`ParDep`) and fresh ancillas, every record of positive probability under the
+faults `ρ` and the input errors `e` is, for some `x` and `m'` (the common outcomes of the rounds
+and of the data qubits in the ideal circuit): `measOut (ecRounds ρ) x` on the rounds, and
+`m' + (e i + ecDataFlip ρ i)` on the data qubits. With `ECGood ρ e` the two majorities are `x`
+and `m'` (`PhaseCodeThreshold.ecM`, `PhaseCodeThreshold.ecM'`). -/
+theorem ec_record (ρ : ECLoc t → Pat) (e : Fin (2 * t + 1) → F2) {ψ : Vec Q}
+    (hpd : ParDep E.dset ψ) (hfr : ∀ k, Fresh (E.anc k) ψ) (m : ℕ → Bool)
+    (hm : prob E.steps (E.Z ρ e) m ψ ≠ 0) :
+    ∃ x m' : F2, (∀ k : Fin (2 * t + 1),
+        toF2 (m (k * rlen (Fin 2) (2 * t + 1) + (ords (Fin 2) (2 * t + 1)).length)) =
+          measOut (ecRounds ρ) x k) ∧
+      ∀ i : Fin (2 * t + 1), toF2 (m (nR t + i)) = m' + (e i + ecDataFlip ρ i) := by
+  rw [prob_faulty] at hm
+  set fl := flips E.steps (fun _ => false) (E.Z ρ e)
+  set m₀ : ℕ → Bool := fun k => xor (m k) (fl k)
+  have hne : evolve E.steps (fun _ _ => false) m₀ ψ ≠ 0 := fun h0 => hm (by simp [prob, h0])
+  obtain ⟨hr, hd⟩ := E.ideal_ec hpd hfr m₀ hne
+  have hm' : ∀ k, m k = xor (m₀ k) (fl k) := fun k => by simp [m₀]
+  refine ⟨toF2 (m₀ (ords (Fin 2) (2 * t + 1)).length), toF2 (m₀ (nR t)), fun k => ?_, fun i => ?_⟩
+  · rw [hm', toF2_xor, hr k k.isLt, E.toF2_flips_round ρ e k.isLt, measOut]
+    congr 2
+    funext l
+    simp [rnd, ecRounds, k.isLt]
+  · rw [hm', toF2_xor, hd i, E.toF2_flips_data ρ e i]
+
 end ECQ
 
 end DiagCirc
