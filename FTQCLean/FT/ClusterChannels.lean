@@ -23,10 +23,12 @@ The input is a state of the code and of a reference system on which nothing acts
 * `traceDistance_corrected_le`: **the corrected state is close to the input.** The number of encoded
   qubits is arbitrary.
 
-This is step for step the setting of Y. Tamiya and M. Koashi, arXiv:2609.20708, who have coherent
-rotations about one axis, maximum-likelihood decoding and a bounded number of encoded qubits. Here
-the checks must be local for a distance of polynomial growth, and the exponent is
-`d / log² d` instead of `d`.
+Compare Theorem 1 of S. Tamiya and M. Koashi, arXiv:2609.20708, which is about CSS codes with
+sparse checks and a bounded number of encoded qubits, coherent `Z` rotations and maximum-likelihood
+decoding. Here the code is any stabilizer code with any number of encoded qubits, the channels are
+arbitrary, and the decoder has minimum weight. On the other hand the checks must be local for a
+distance of polynomial growth, which excludes codes on expanding graphs, and the bound is
+exponential in `d / log² d` instead of `d`.
 -/
 
 open Finset Matrix SignedNoise LocationChannels ClusterBound ClusterCount ClusterDensity
