@@ -1440,7 +1440,11 @@ and none of this has been refereed.
   with per-cell bounds (Qudit/Cert4, 622 lines; 7 kernel chunks, 31 s; float margins 0.020 and
   0.043; about 900 lines with the generalized Lloyd, chain and step lemmas; refereed correct:
   pairing lemma, per-cell bounds and coverage checked, margins 0.02041 / 0.04276 recomputed).
-  Not covered: `d = 3`, `K = 1` (`qhb_qudit_q34.md`: `d = 3` is blocked by the length
+  For `d = 3` only the short range is in Lean: `QCode.quditHammingBound_three_short`
+  (`17n ≤ 72t`, from the Singleton bound and `V_t(n) ≤ 81^t`; Zhang–Chen eq. (8), 109 lines). The
+  long range `n ≥ 1 + 373t/84` looks feasible (`qhb_qudit_q3_routes.md`); the bridge between needs
+  two-sided bounds on exact intersection ratios near `s = 2t`, open.
+  Not covered: `d = 3` outside the short range, `K = 1` (`qhb_qudit_q34.md`: `d = 3` is blocked by the length
   bound, since the exact qutrit shadow LP for `t ≤ 10` shows no closed-form certificate pattern,
   `qhb_qutrit_certificates.md`). Before that, **in Lean
   conditionally**:
