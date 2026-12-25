@@ -167,73 +167,93 @@ theorem kpc_one (c a b : ℕ) : kpc c a b 1 = c * (a : ℤ) - b := by
 
 /-! ### Lemma 3_c: the ratio bound -/
 
-/-- `H_k = 2ca − 5b − 2ck + 2c`, twice the `G_k` of `qhb_qudit_uniform.md` §1 (`β = 5/2`). -/
-def H (c a b k : ℕ) : ℤ := 2 * (c : ℤ) * a - 5 * b - 2 * c * k + 2 * c
+/-- `H^B_k = 2ca − Bb − 2ck + 2c`, twice the `G_k` of `qhb_qudit_uniform.md` §1 with
+`β = B/2`. -/
+def HB (B c a b k : ℕ) : ℤ := 2 * (c : ℤ) * a - B * b - 2 * c * k + 2 * c
 
-/-- **Lemma 3_c, generic form.** If `H_t > 0`, `3 H_{t−1} ≥ 2(t − 1)(2c + 5)` and
-`a + b + 1 ≥ t`, then for `1 ≤ k ≤ t`: `P_k > 0`, `P_{k−1} > 0` and `H_k P_{k−1} ≤ 2k P_k`. -/
-theorem kpc_ratio (c a b t : ℕ) (h1 : 0 < H c a b t)
-    (h2 : 2 * ((t : ℤ) - 1) * (2 * c + 5) ≤ 3 * H c a b (t - 1)) (h3 : t ≤ a + b + 1) :
+/-- `H_k = 2ca − 5b − 2ck + 2c`, twice the `G_k` of `qhb_qudit_uniform.md` §1 (`β = 5/2`). -/
+def H (c a b k : ℕ) : ℤ := HB 5 c a b k
+
+/-- **Lemma 3_c, generic form, any `β = B/2 ≥ 1`.** If `H^B_t > 0`,
+`(B − 2) H^B_{t−1} ≥ 2(t − 1)(2c + B)` and `a + b + 1 ≥ t`, then for `1 ≤ k ≤ t`: `P_k > 0`,
+`P_{k−1} > 0` and `H^B_k P_{k−1} ≤ 2k P_k`. -/
+theorem kpc_ratioB (B c a b t : ℕ) (hB : 2 ≤ B) (h1 : 0 < HB B c a b t)
+    (h2 : 2 * ((t : ℤ) - 1) * (2 * c + B) ≤ ((B : ℤ) - 2) * HB B c a b (t - 1))
+    (h3 : t ≤ a + b + 1) :
     ∀ k, 1 ≤ k → k ≤ t →
       0 < kpc c a b k ∧ 0 < kpc c a b (k - 1) ∧
-        H c a b k * kpc c a b (k - 1) ≤ 2 * k * kpc c a b k := by
+        HB B c a b k * kpc c a b (k - 1) ≤ 2 * k * kpc c a b k := by
+  have hB' : (2 : ℤ) ≤ B := by exact_mod_cast hB
   intro k hk hkt
   induction k with
   | zero => omega
   | succ k ih =>
     rcases Nat.eq_zero_or_pos k with rfl | hk0
-    · have hH1 : 0 < H c a b 1 := lt_of_lt_of_le h1 (by
-        simp only [H, Nat.cast_one]; have : (1 : ℤ) ≤ t := by exact_mod_cast hkt
+    · have hH1 : 0 < HB B c a b 1 := lt_of_lt_of_le h1 (by
+        simp only [HB, Nat.cast_one]; have : (1 : ℤ) ≤ t := by exact_mod_cast hkt
         nlinarith [mul_nonneg (show (0 : ℤ) ≤ c from by positivity) (sub_nonneg.2 this)])
       simp only [zero_add, Nat.sub_self, kpc_zero, kpc_one, Nat.cast_one]
-      simp only [H, Nat.cast_one] at hH1 ⊢
+      simp only [HB, Nat.cast_one] at hH1 ⊢
       have hb : (0 : ℤ) ≤ b := by positivity
+      have hBb : 2 * (b : ℤ) ≤ B * b := mul_le_mul_of_nonneg_right hB' hb
       refine ⟨by linarith, one_pos, by linarith⟩
     · obtain ⟨hPk, hPk1, hrat⟩ := ih hk0 (by omega)
       have hc0 : (0 : ℤ) ≤ c := by positivity
-      have hHk : 0 < H c a b k := lt_of_lt_of_le h1 (by
-        simp only [H]; have : (k : ℤ) ≤ t := by exact_mod_cast (show k ≤ t by omega)
+      have hHk : 0 < HB B c a b k := lt_of_lt_of_le h1 (by
+        simp only [HB]; have : (k : ℤ) ≤ t := by exact_mod_cast (show k ≤ t by omega)
         nlinarith)
       obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
       have hrec := kpc_recurrence c a b j
       simp only [Nat.add_sub_cancel] at hPk1 hrat ⊢
       have hCc : 0 ≤ (c : ℤ) * ((a : ℤ) + b - j) := mul_nonneg hc0 (by omega)
       have hb : (0 : ℤ) ≤ b := by positivity
-      -- `3 H_{j+1} ≥ 2(j + 1)(2c + 5)`, by monotonicity from `t − 1`
-      have hcond : 0 ≤ 3 * H c a b (j + 1) - 2 * ((j : ℤ) + 1) * (2 * c + 5) := by
+      -- `(B − 2) H_{j+1} ≥ 2(j + 1)(2c + B)`, by monotonicity from `t − 1`
+      have hcond : 0 ≤ ((B : ℤ) - 2) * HB B c a b (j + 1) - 2 * ((j : ℤ) + 1) * (2 * c + B) := by
         have hjt : (j : ℤ) + 1 ≤ t - 1 := by omega
-        have e : H c a b (j + 1) = H c a b (t - 1) + 2 * c * ((t - 1 : ℕ) - ((j + 1 : ℕ) : ℤ)) := by
-          simp only [H]; ring
+        have e : HB B c a b (j + 1) =
+            HB B c a b (t - 1) + 2 * c * ((t - 1 : ℕ) - ((j + 1 : ℕ) : ℤ)) := by
+          simp only [HB]; ring
         rw [e]
         have : ((t - 1 : ℕ) : ℤ) = t - 1 := by omega
         rw [this]; push_cast
-        nlinarith
-      have key : H c a b (j + 1) * (2 * ((j : ℤ) + 2) * kpc c a b (j + 2) -
-          H c a b (j + 1 + 1) * kpc c a b (j + 1)) =
+        have hd : (0 : ℤ) ≤ t - 1 - (j + 1) := by linarith
+        nlinarith [mul_nonneg (mul_nonneg (sub_nonneg.2 hB') hc0) hd,
+          mul_nonneg (show (0 : ℤ) ≤ 2 * c + B by positivity) hd]
+      have key : HB B c a b (j + 1) * (2 * ((j : ℤ) + 2) * kpc c a b (j + 2) -
+          HB B c a b (j + 1 + 1) * kpc c a b (j + 1)) =
           2 * ((c : ℤ) * ((a : ℤ) + b - j)) *
-            (2 * ((j : ℤ) + 1) * kpc c a b (j + 1) - H c a b (j + 1) * kpc c a b j) +
-          kpc c a b (j + 1) * b * (3 * H c a b (j + 1) - 2 * ((j : ℤ) + 1) * (2 * c + 5)) := by
-        simp only [H] at *
+            (2 * ((j : ℤ) + 1) * kpc c a b (j + 1) - HB B c a b (j + 1) * kpc c a b j) +
+          kpc c a b (j + 1) * b *
+            (((B : ℤ) - 2) * HB B c a b (j + 1) - 2 * ((j : ℤ) + 1) * (2 * c + B)) := by
+        simp only [HB] at *
         push_cast at *
-        linear_combination (2 * (2 * (c : ℤ) * a - 5 * b - 2 * c * (j + 1) + 2 * c)) * hrec
-      have hnn : 0 ≤ H c a b (j + 1) * (2 * ((j : ℤ) + 2) * kpc c a b (j + 2) -
-          H c a b (j + 1 + 1) * kpc c a b (j + 1)) := by
+        linear_combination (2 * (2 * (c : ℤ) * a - B * b - 2 * c * (j + 1) + 2 * c)) * hrec
+      have hnn : 0 ≤ HB B c a b (j + 1) * (2 * ((j : ℤ) + 2) * kpc c a b (j + 2) -
+          HB B c a b (j + 1 + 1) * kpc c a b (j + 1)) := by
         rw [key]
-        have hr : 0 ≤ 2 * ((j : ℤ) + 1) * kpc c a b (j + 1) - H c a b (j + 1) * kpc c a b j := by
+        have hr : 0 ≤ 2 * ((j : ℤ) + 1) * kpc c a b (j + 1) - HB B c a b (j + 1) * kpc c a b j := by
           push_cast at hrat; linarith
         exact add_nonneg (mul_nonneg (mul_nonneg (by norm_num) hCc) hr)
           (mul_nonneg (mul_nonneg hPk.le hb) hcond)
-      have hD : H c a b (j + 1 + 1) * kpc c a b (j + 1) ≤
+      have hD : HB B c a b (j + 1 + 1) * kpc c a b (j + 1) ≤
           2 * ((j + 1 + 1 : ℕ) : ℤ) * kpc c a b (j + 2) := by
         have := nonneg_of_mul_nonneg_right hnn hHk
         push_cast; linarith
       refine ⟨?_, hPk, hD⟩
-      have hHk1 : 0 < H c a b (j + 1 + 1) := lt_of_lt_of_le h1 (by
-        simp only [H]; have : ((j + 1 + 1 : ℕ) : ℤ) ≤ t := by exact_mod_cast hkt
+      have hHk1 : 0 < HB B c a b (j + 1 + 1) := lt_of_lt_of_le h1 (by
+        simp only [HB]; have : ((j + 1 + 1 : ℕ) : ℤ) ≤ t := by exact_mod_cast hkt
         push_cast at this ⊢; nlinarith)
       have : 0 < 2 * ((j + 1 + 1 : ℕ) : ℤ) * kpc c a b (j + 2) :=
         lt_of_lt_of_le (mul_pos hHk1 hPk) hD
       exact pos_of_mul_pos_right this (by positivity)
+
+/-- **Lemma 3_c, generic form** (`β = 5/2`). -/
+theorem kpc_ratio (c a b t : ℕ) (h1 : 0 < H c a b t)
+    (h2 : 2 * ((t : ℤ) - 1) * (2 * c + 5) ≤ 3 * H c a b (t - 1)) (h3 : t ≤ a + b + 1) :
+    ∀ k, 1 ≤ k → k ≤ t →
+      0 < kpc c a b k ∧ 0 < kpc c a b (k - 1) ∧
+        H c a b k * kpc c a b (k - 1) ≤ 2 * k * kpc c a b k :=
+  kpc_ratioB 5 c a b t (by norm_num) h1 (by simp only [H] at h2; push_cast; linarith) h3
 
 /-- The hypotheses of Lemma 3_c hold for `a = n − 1 − s`, `b = s − 1` when `c ≥ 20`, `t ≥ 1`,
 `n ≥ 4t + 1` and `1 ≤ s ≤ 2t`; then `H_t + 2ct = 2cn − (2c + 5)s + 5`. -/
@@ -246,7 +266,8 @@ theorem hyps (c t n s : ℕ) (hc : 20 ≤ c) (ht : 1 ≤ t) (hn : 4 * t + 1 ≤ 
   have e1 : ((n - 1 - s : ℕ) : ℤ) = n - 1 - s := by omega
   have e2 : ((s - 1 : ℕ) : ℤ) = s - 1 := by omega
   have e3 : ((t - 1 : ℕ) : ℤ) = t - 1 := by omega
-  simp only [H, e1, e2, e3]
+  simp only [H, HB, e1, e2, e3]
+  push_cast
   have hc' : (20 : ℤ) ≤ c := by exact_mod_cast hc
   have hn' : (4 : ℤ) * t + 1 ≤ n := by exact_mod_cast hn
   have hst' : (s : ℤ) ≤ 2 * t := by exact_mod_cast hst
@@ -273,6 +294,41 @@ theorem M_mul_le (c t n s : ℕ) (hc : 20 ≤ c) (ht : 1 ≤ t) (hn : 4 * t + 1 
         2 * t * lloyd c t n s := by
   obtain ⟨he, h1, h2, h3⟩ := hyps c t n s hc ht hn hs hst
   obtain ⟨-, hP1, hr⟩ := kpc_ratio c _ _ t h1 h2 h3 t ht le_rfl
+  refine ⟨hP1, ?_⟩
+  rw [lloyd_eq_P c t n s ht hs (by omega), ← he]
+  nlinarith
+
+/-! ### Lemma 3_c with `β = 3`, for `c ≥ 15` -/
+
+/-- The hypotheses of Lemma 3_c with `β = 3` (`B = 6`) hold for `a = n − 1 − s`, `b = s − 1`
+when `c ≥ 15`, `t ≥ 1`, `n ≥ 4t + 1` and `1 ≤ s ≤ 2t`; then
+`H^6_t + 2ct = 2cn − (2c + 6)s + 6`. -/
+theorem hyps6 (c t n s : ℕ) (hc : 15 ≤ c) (ht : 1 ≤ t) (hn : 4 * t + 1 ≤ n) (hs : 1 ≤ s)
+    (hst : s ≤ 2 * t) :
+    HB 6 c (n - 1 - s) (s - 1) t + 2 * c * t = 2 * (c : ℤ) * n - (2 * c + 6) * s + 6 ∧
+      0 < HB 6 c (n - 1 - s) (s - 1) t ∧
+      2 * ((t : ℤ) - 1) * (2 * c + (6 : ℕ)) ≤ ((6 : ℕ) - 2) * HB 6 c (n - 1 - s) (s - 1) (t - 1) ∧
+      t ≤ n - 1 - s + (s - 1) + 1 := by
+  have e1 : ((n - 1 - s : ℕ) : ℤ) = n - 1 - s := by omega
+  have e2 : ((s - 1 : ℕ) : ℤ) = s - 1 := by omega
+  have e3 : ((t - 1 : ℕ) : ℤ) = t - 1 := by omega
+  simp only [HB, e1, e2, e3]
+  push_cast
+  have hc' : (15 : ℤ) ≤ c := by exact_mod_cast hc
+  have hn' : (4 : ℤ) * t + 1 ≤ n := by exact_mod_cast hn
+  have hst' : (s : ℤ) ≤ 2 * t := by exact_mod_cast hst
+  have ht' : (1 : ℤ) ≤ t := by exact_mod_cast ht
+  refine ⟨by ring, by nlinarith, by nlinarith, by omega⟩
+
+/-- **Lemma 3_c with `β = 3`** (the ratio bound): `(2cn − (2c + 6)s + 6) M(s) ≤ 2t L_t(s)`,
+`M(s) > 0`, for `c ≥ 15`, `t ≥ 1`, `n ≥ 4t + 1`, `1 ≤ s ≤ 2t`. -/
+theorem M_mul_le6 (c t n s : ℕ) (hc : 15 ≤ c) (ht : 1 ≤ t) (hn : 4 * t + 1 ≤ n) (hs : 1 ≤ s)
+    (hst : s ≤ 2 * t) :
+    0 < kpc c (n - 1 - s) (s - 1) (t - 1) ∧
+      (2 * (c : ℤ) * n - (2 * c + 6) * s + 6) * kpc c (n - 1 - s) (s - 1) (t - 1) ≤
+        2 * t * lloyd c t n s := by
+  obtain ⟨he, h1, h2, h3⟩ := hyps6 c t n s hc ht hn hs hst
+  obtain ⟨hP, hP1, hr⟩ := kpc_ratioB 6 c _ _ t (by norm_num) h1 h2 h3 t ht le_rfl
   refine ⟨hP1, ?_⟩
   rw [lloyd_eq_P c t n s ht hs (by omega), ← he]
   nlinarith
