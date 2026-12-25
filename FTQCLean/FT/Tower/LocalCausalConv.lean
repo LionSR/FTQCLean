@@ -63,49 +63,8 @@ theorem bornLawI_convC [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → 
     (hWF : WF σ o₀) (hocc : OccOK σ o₀ D.prog) (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ)
     (F' : (conv D σ path).L → Fault) :
     bornLawI (conv D σ path) (MLocal.transport σ o₀ ρ) F' =
-      bornLawI D ρ (convG D σ path F') := by
-  classical
-  set G := convG D σ path F'
-  set g : (Lab D σ path → Bool) → D.L → Bool := fun r' l => r' (mainLab D σ path l)
-  set f : (Lab D σ path → Bool) → ℝ := recDistI (conv D σ path) (MLocal.transport σ o₀ ρ) F'
-  let μ : (D.L → Bool) → ℝ := fun r => ∑ r' with g r' = r, f r'
-  have hμ : μ = recDistI D ρ G := by
-    refine eq_of_fhat_eq fun a => ?_
-    have hfr' : g (STower.Circuit.frec (conv D σ path) F') = STower.Circuit.frec D G :=
-      funext (frec_convC D σ path F' hs o₀ hocc)
-    calc fhat μ a = ∑ r', f r' * chiR a (g r') := by
-          unfold fhat
-          simp only [μ, Finset.sum_mul]
-          rw [← Finset.sum_fiberwise Finset.univ g fun r' => f r' * chiR a (g r')]
-          refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun r' hr' => ?_
-          rw [(Finset.mem_filter.mp hr').2]
-      _ = fhat f (extA D σ path a) := by
-          unfold fhat
-          simp only [chiR_extA, g]
-      _ = chiR a (STower.Circuit.frec D G) * fhat (recDistI D ρ 0) a := by
-          simp only [f]
-          rw [recDistI_shift (conv D σ path) _ F', fhat_shift, chiR_extA,
-            MLocal.fhat_recDistI_conv D σ path hs o₀ hWF hocc ρ]
-          exact congrArg (fun r => chiR a r * _) hfr'
-      _ = fhat (recDistI D ρ G) a := by
-          rw [recDistI_shift D ρ G, fhat_shift]
-  funext x
-  rw [bornLawI_eq, bornLawI_eq, ← hμ]
-  rw [← Finset.sum_fiberwise Finset.univ g]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  simp only [μ]
-  split_ifs with hx
-  · refine Finset.sum_congr rfl fun r' hr' => ?_
-    have : (conv D σ path).readout r' = x := by
-      change D.readout (g r') = x
-      rw [(Finset.mem_filter.mp hr').2, hx]
-    exact ite_eq_left this
-  · refine Finset.sum_eq_zero fun r' hr' => ?_
-    have : (conv D σ path).readout r' ≠ x := by
-      change D.readout (g r') ≠ x
-      rw [(Finset.mem_filter.mp hr').2]
-      exact hx
-    simp [this]
+      bornLawI D ρ (convG D σ path F') :=
+  MLocal.bornLawI_conv_of_frec D σ path hs o₀ hWF hocc ρ (frec_convC D σ path F' hs o₀ hocc)
 
 theorem blkG_reflag {Out' : Type} (had ph : D.L → Bool) (ro : (D.L → Bool) → Out')
     (F' : (conv D σ path).L → Fault) :
