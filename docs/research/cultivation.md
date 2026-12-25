@@ -193,24 +193,30 @@ bridge. Validity and locality of a template are finite statements, checked by `d
   generators and `M`, need no fault to measure, act on the data only, have `d` rounds of parities,
   and leave the bridges alone. `VerifiedCat.pattern_cultivation_nn_noisy` is an instance in
   substance.
-* `VerifiedCat.octPos`: the octagon code drawn as the `4.8.8` lattice scaled by `8`; octagon
-  `(a, b)` centred at `(8 a, 8 b)` with its qubits at `(±1, ±4)`, `(±4, ±1)`; square of cell `(x, y)`
-  centred at `(8 x + 4, 8 y + 4)` with its qubits at `(±3, 0)`, `(0, ±3)`; base qubits at
-  `(8 i + 4, -1)`. `VerifiedCat.faceFits`: the qubits of every face, boundary faces included, are
-  at offsets of its template.
-* `VerifiedCat.octTmpl` (`28` cat qubits on a ring with `8` teeth and `4` corners, `11` parities
-  a round) and `VerifiedCat.sqTmpl` (`13` cat qubits, `7` parities). A missing qubit of a
-  boundary octagon leaves its tooth as a bridge, so one template serves all octagons.
-* `VerifiedCat.octagon_plane_cultivation`: for every `k` and `R ≥ 2 k + 1`, every two-qubit gate
-  of every face check acts on neighbours, every qubit of a face check lies within `4` of the face
-  centre, and at least `2 k + 1` rounds from any input with fewer than `2 k + 1` faults leave a
-  multiple of the magic state. `VerifiedCat.faceCheck_sites`: the qubits of a face check are at
-  distinct points, away from all data qubits outside the face.
+* `VerifiedCat.octPos`: the octagon code drawn as the `4.8.8` lattice scaled by `8`, with every
+  data qubit on a row `4 j` at an odd abscissa: octagon `(a, b)` centred at `(8 a, 8 b)` with its
+  qubits at `(±1, ±4)`, `(±3, 0)`, `(±5, 0)`; square of cell `(x, y)` centred at `(8 x + 4, 8 y + 4)`
+  with its qubits at `(±3, 0)`, `(-1, -4)`, `(1, 4)`; base qubit `i` at `(8 i + 5, 0)`.
+  `VerifiedCat.faceFits`: the qubits of every face, boundary faces included, are at offsets of
+  its template.
+* `VerifiedCat.octTmpl` (`37` cat qubits, `16` parities a round) and `VerifiedCat.sqTmpl` (`14`
+  cat qubits, `7` parities), found by a small search and checked by `decide`. A missing qubit of
+  a boundary octagon leaves its tooth as a bridge, so one template serves all octagons.
+* `VerifiedCat.combTmpl` (`OctagonComb.lean`): the check of `M` as one comb a data row (cat qubits
+  on the row `4 j + 1` above the data, bridges on the row `4 j + 2`, ancillas between the cat
+  qubits), the combs joined alternately on the left and on the right by a connector of `6`
+  bridges and `3` parities. Valid and local for every `k`, by arithmetic.
+* `VerifiedCat.octagon_local_cultivation`: for every `k` and `R ≥ 2 k + 1`, every two-qubit gate
+  of every check, the check of `M` included, acts on neighbours of the square grid; every qubit of
+  a face check lies within `6` of the face centre; the data qubits stay at `octPos`; and at least
+  `2 k + 1` rounds from any input with fewer than `2 k + 1` faults leave a multiple of the magic
+  state. `VerifiedCat.faceCheck_sites`, `VerifiedCat.combCheck_sites`: the qubits of each check
+  are at distinct points, none on a data qubit it does not couple to.
 
-Limits. The check of `M` is the one non-local part: its cat qubits sit next to the data, so its
-coupling gates are local, but its cat grows and its parities run between cat qubits of data qubits
-numbered consecutively, which can be far apart. Every check has `2 k + 1` rounds of parities. Not
-new as mathematics; the content is the checked layout.
+Limits. The comb has `O(k²)` qubits and grows in time linear in its size; every check has
+`2 k + 1` rounds of parities; positions are claimed per check, the ancillas and cat qubits of
+different checks reusing points in time; faces are checked one after the other. Not new as
+mathematics; the content is a checked local layout of the whole round.
 
 ## Without verification
 
