@@ -402,26 +402,9 @@ theorem sum_blockOp_mul [Fintype Y] (b₀ : B) (M : Matrix Y Y ℂ) (y : B → Y
 /-- A column of a block operator: the sum runs over the block `b₀`. -/
 theorem sum_mul_blockOp [Fintype Y] (b₀ : B) (M : Matrix Y Y ℂ) (x : B → Y) (g : (B → Y) → ℂ) :
     ∑ y, g y * blockOp b₀ M y x = ∑ z, g (Function.update x b₀ z) * M z (x b₀) := by
-  simp only [blockOp, of_apply, mul_ite, mul_zero]
-  rw [← Finset.sum_filter]
-  refine Finset.sum_nbij' (fun y => y b₀) (fun z : Y => Function.update x b₀ z)
-    (fun _ _ => mem_univ _) (fun z _ => ?_) (fun y hy => ?_) (fun z _ => ?_) (fun y hy => ?_)
-  · rw [mem_filter]
-    exact ⟨mem_univ _, fun b hb => Function.update_of_ne hb _ _⟩
-  · have h := (mem_filter.1 hy).2
-    funext b
-    by_cases hb : b = b₀
-    · subst hb
-      exact Function.update_self _ _ _
-    · rw [Function.update_of_ne hb, h b hb]
-  · exact Function.update_self _ _ _
-  · have h := (mem_filter.1 hy).2
-    congr 2
-    funext b
-    by_cases hb : b = b₀
-    · subst hb
-      rw [Function.update_self]
-    · rw [Function.update_of_ne hb, h b hb]
+  have h : ∀ y, blockOp b₀ M y x = blockOp b₀ Mᵀ x y := fun y => by
+    simp only [blockOp, of_apply, transpose_apply, eq_comm]
+  simp only [h, mul_comm (g _), sum_blockOp_mul, transpose_apply]
 
 omit [DecidableEq Y] in
 theorem prod_apply_update {Z : Type} (φ : B → Z → ℂ) (y : B → Z) (b₀ : B) (z : Z) :
@@ -439,30 +422,64 @@ section Encoded
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {ι : Type} [Fintype ι]
   [DecidableEq ι] {α : ι → F} {B : Type} [Fintype B] [DecidableEq B]
 
-/-- **A transversal operator on one block implements the logical operator on that block**: if
-`M` maps every encoded state `|s̄⟩` to `∑_t L t s |t̄⟩`, then `M` on the shares of the block `b₀`
-acts on the encoded blocks as `L` on the logical block `b₀`. -/
-theorem blockOp_mul_encoder {k : ℕ} {M : Matrix (ι → F) (ι → F) ℂ} {L : Matrix F F ℂ}
-    (hML : ∀ s, M *ᵥ shareState α k s = ∑ t, L t s • shareState α k t) (b₀ : B) :
-    blockOp b₀ M * encoder α k = encoder α k * blockOp b₀ L := by
+omit [DecidableEq ι] [DecidableEq B] in
+variable (α) in
+/-- The (unnormalized) **encoder of blocks with the thresholds `κ b`**: the column of the
+logical basis vector `s` is `⨂ b, |(s b)‾⟩` with the block `b` shared with threshold `κ b`. -/
+noncomputable def encoderMixed (κ : B → ℕ) : Matrix (B → ι → F) (B → F) ℂ :=
+  of fun x s => ∏ b, shareState α (κ b) (s b) (x b)
+
+omit [DecidableEq ι] [DecidableEq B] in
+theorem encoderMixed_const (k : ℕ) : encoderMixed (B := B) α (fun _ => k) = encoder α k := rfl
+
+/-- **A transversal operator on one block changes that block's code**: if `M` maps every
+threshold-`κ b₀` encoded state `|s̄⟩` to `∑_t L t s |t̄⟩` in the threshold-`k'` code, then `M` on
+the shares of the block `b₀` acts as `L` on the logical block `b₀`, from the encoder with the
+thresholds `κ` to the encoder with the threshold of `b₀` replaced by `k'`. -/
+theorem blockOp_mul_encoderMixed {κ : B → ℕ} {k' : ℕ} {M : Matrix (ι → F) (ι → F) ℂ}
+    {L : Matrix F F ℂ} (b₀ : B)
+    (hML : ∀ s, M *ᵥ shareState α (κ b₀) s = ∑ t, L t s • shareState α k' t) :
+    blockOp b₀ M * encoderMixed α κ = encoderMixed α (Function.update κ b₀ k') * blockOp b₀ L := by
   ext y s
   rw [Matrix.mul_apply, Matrix.mul_apply]
-  simp only [encoder, of_apply]
+  simp only [encoderMixed, of_apply]
   rw [sum_blockOp_mul, sum_mul_blockOp]
-  simp only [prod_apply_update (fun b w => shareState α k (s b) w),
-    prod_apply_update (fun b w => shareState α k w (y b))]
+  simp only [prod_apply_update (fun b w => shareState α (κ b) (s b) w),
+    prod_apply_update (fun b w => shareState α (Function.update κ b₀ k' b) w (y b)),
+    Function.update_self]
+  have hrest : ∏ b ∈ univ.erase b₀, shareState α (Function.update κ b₀ k' b) (s b) (y b) =
+      ∏ b ∈ univ.erase b₀, shareState α (κ b) (s b) (y b) :=
+    Finset.prod_congr rfl fun b hb => by rw [Function.update_of_ne (ne_of_mem_erase hb)]
+  rw [hrest]
   have h := congrFun (hML (s b₀)) (y b₀)
   rw [mulVec, dotProduct, Finset.sum_apply] at h
   simp only [Pi.smul_apply, smul_eq_mul] at h
-  calc ∑ z, M (y b₀) z * (shareState α k (s b₀) z *
-          ∏ b ∈ univ.erase b₀, shareState α k (s b) (y b))
-      = (∑ z, M (y b₀) z * shareState α k (s b₀) z) *
-          ∏ b ∈ univ.erase b₀, shareState α k (s b) (y b) := by
+  calc ∑ z, M (y b₀) z * (shareState α (κ b₀) (s b₀) z *
+          ∏ b ∈ univ.erase b₀, shareState α (κ b) (s b) (y b))
+      = (∑ z, M (y b₀) z * shareState α (κ b₀) (s b₀) z) *
+          ∏ b ∈ univ.erase b₀, shareState α (κ b) (s b) (y b) := by
         rw [Finset.sum_mul]
         exact sum_congr rfl fun z _ => by ring
     _ = _ := by
         rw [h, Finset.sum_mul]
         exact sum_congr rfl fun t _ => by ring
+
+/-- **The transversal Fourier transform on one block of a mixed-threshold encoding** changes the
+threshold of that block from `κ b₀` to `k' = n + 1 - κ b₀` and acts as the logical Fourier gate
+with the coefficient `-λ u₀` on it, up to the factor `|F|^{κ b₀ - 1}`. -/
+theorem blockOp_transversalFourier_mul_encoderMixed (hα : Function.Injective α)
+    (h0 : ∀ i, α i ≠ 0) {χ : AddChar F ℂ} (hχ : χ ≠ 1) {κ : B → ℕ} {b₀ : B} {k' : ℕ}
+    (hk : 1 ≤ κ b₀) (hk' : 1 ≤ k') (hkk : κ b₀ + k' = Fintype.card ι + 1) {lam : F}
+    (hlam : lam ≠ 0) :
+    blockOp b₀ (transversalFourier χ fun i => lam * nodeWeight α (some i)) * encoderMixed α κ =
+      ((Fintype.card F : ℂ) ^ (κ b₀ - 1)) •
+        (encoderMixed α (Function.update κ b₀ k') *
+          blockOp b₀ (logicalFourier χ (-(lam * nodeWeight α none)))) := by
+  rw [← Matrix.mul_smul, ← blockOp_smul]
+  refine blockOp_mul_encoderMixed b₀ (fun s => ?_)
+  rw [transversalFourier_mulVec_shareState hα h0 hχ hk hk' hkk hlam s, Finset.smul_sum]
+  refine sum_congr rfl fun t _ => ?_
+  rw [Matrix.smul_apply, logicalFourier, of_apply, smul_smul, smul_eq_mul]
 
 /-- **The transversal Fourier transform on one block of a self-dual sharing** (`n = 2k - 1`, the
 CGS parameters `n = 4t + 1`, `k = 2t + 1`): it acts on the encoded blocks as the logical Fourier
@@ -473,11 +490,9 @@ theorem blockOp_transversalFourier_mul_encoder (hα : Function.Injective α)
     blockOp b₀ (transversalFourier χ fun i => lam * nodeWeight α (some i)) * encoder α k =
       ((Fintype.card F : ℂ) ^ (k - 1)) •
         (encoder α k * blockOp b₀ (logicalFourier χ (-(lam * nodeWeight α none)))) := by
-  rw [← Matrix.mul_smul, ← blockOp_smul]
-  refine blockOp_mul_encoder (fun s => ?_) b₀
-  rw [transversalFourier_mulVec_shareState hα h0 hχ hk hk hkk hlam s, Finset.smul_sum]
-  refine sum_congr rfl fun t _ => ?_
-  rw [Matrix.smul_apply, logicalFourier, of_apply, smul_smul, smul_eq_mul]
+  have h := blockOp_transversalFourier_mul_encoderMixed (κ := fun _ : B => k) (b₀ := b₀) hα h0 hχ
+    hk hk hkk hlam
+  rwa [Function.update_eq_self b₀ fun _ : B => k] at h
 
 end Encoded
 

@@ -77,16 +77,6 @@ theorem IsShare.mono {k k' : ℕ} (hkk : k ≤ k') {s : F} {x : ι → F} (h : I
   exact ⟨f, degreeLT_mono hkk hf, hf0, hfx⟩
 
 omit [DecidableEq ι] [DecidableEq B] in
-variable (α) in
-/-- The (unnormalized) **encoder of blocks with the thresholds `κ b`**: the column of the
-logical basis vector `s` is `⨂ b, |(s b)‾⟩` with the block `b` shared with threshold `κ b`. -/
-noncomputable def encoderMixed (κ : B → ℕ) : Matrix (B → ι → F) (B → F) ℂ :=
-  of fun x s => ∏ b, shareState α (κ b) (s b) (x b)
-
-omit [DecidableEq ι] [DecidableEq B] in
-theorem encoderMixed_const (k : ℕ) : encoderMixed (B := B) α (fun _ => k) = encoder α k := rfl
-
-omit [DecidableEq ι] [DecidableEq B] in
 theorem encoderMixed_apply_of_isShare (hα : Function.Injective α) {κ : B → ℕ}
     (hκ : ∀ b, κ b ≤ Fintype.card ι) {s : B → F} {x : B → ι → F}
     (h : ∀ b, IsShare α (κ b) (s b) (x b)) : encoderMixed α κ x s = 1 :=
@@ -119,55 +109,6 @@ theorem encoderMixed_mulVec_of_forall_not {κ : B → ℕ} (hκ1 : ∀ b, 1 ≤ 
     (encoderMixed α κ *ᵥ v) x = 0 := by
   rw [mulVec, dotProduct]
   exact Finset.sum_eq_zero fun s _ => by rw [encoderMixed_apply_of_not hκ1 (h s), zero_mul]
-
-/-- **A transversal operator on one block changes that block's code**: if `M` maps every
-threshold-`κ b₀` encoded state `|s̄⟩` to `∑_t L t s |t̄⟩` in the threshold-`k'` code, then `M` on
-the shares of the block `b₀` acts as `L` on the logical block `b₀`, from the encoder with the
-thresholds `κ` to the encoder with the threshold of `b₀` replaced by `k'`. -/
-theorem blockOp_mul_encoderMixed {κ : B → ℕ} {k' : ℕ} {M : Matrix (ι → F) (ι → F) ℂ}
-    {L : Matrix F F ℂ} (b₀ : B)
-    (hML : ∀ s, M *ᵥ shareState α (κ b₀) s = ∑ t, L t s • shareState α k' t) :
-    blockOp b₀ M * encoderMixed α κ = encoderMixed α (Function.update κ b₀ k') * blockOp b₀ L := by
-  ext y s
-  rw [Matrix.mul_apply, Matrix.mul_apply]
-  simp only [encoderMixed, of_apply]
-  rw [sum_blockOp_mul, sum_mul_blockOp]
-  simp only [prod_apply_update (fun b w => shareState α (κ b) (s b) w),
-    prod_apply_update (fun b w => shareState α (Function.update κ b₀ k' b) w (y b)),
-    Function.update_self]
-  have hrest : ∏ b ∈ univ.erase b₀, shareState α (Function.update κ b₀ k' b) (s b) (y b) =
-      ∏ b ∈ univ.erase b₀, shareState α (κ b) (s b) (y b) :=
-    Finset.prod_congr rfl fun b hb => by rw [Function.update_of_ne (ne_of_mem_erase hb)]
-  rw [hrest]
-  have h := congrFun (hML (s b₀)) (y b₀)
-  rw [mulVec, dotProduct, Finset.sum_apply] at h
-  simp only [Pi.smul_apply, smul_eq_mul] at h
-  calc ∑ z, M (y b₀) z * (shareState α (κ b₀) (s b₀) z *
-          ∏ b ∈ univ.erase b₀, shareState α (κ b) (s b) (y b))
-      = (∑ z, M (y b₀) z * shareState α (κ b₀) (s b₀) z) *
-          ∏ b ∈ univ.erase b₀, shareState α (κ b) (s b) (y b) := by
-        rw [Finset.sum_mul]
-        exact sum_congr rfl fun z _ => by ring
-    _ = _ := by
-        rw [h, Finset.sum_mul]
-        exact sum_congr rfl fun t _ => by ring
-
-/-- **The transversal Fourier transform on one block of a mixed-threshold encoding** changes the
-threshold of that block from `κ b₀` to `k' = n + 1 - κ b₀` and acts as the logical Fourier gate
-with the coefficient `-λ u₀` on it, up to the factor `|F|^{κ b₀ - 1}`. -/
-theorem blockOp_transversalFourier_mul_encoderMixed (hα : Function.Injective α)
-    (h0 : ∀ i, α i ≠ 0) {χ : AddChar F ℂ} (hχ : χ ≠ 1) {κ : B → ℕ} {b₀ : B} {k' : ℕ}
-    (hk : 1 ≤ κ b₀) (hk' : 1 ≤ k') (hkk : κ b₀ + k' = Fintype.card ι + 1) {lam : F}
-    (hlam : lam ≠ 0) :
-    blockOp b₀ (transversalFourier χ fun i => lam * nodeWeight α (some i)) * encoderMixed α κ =
-      ((Fintype.card F : ℂ) ^ (κ b₀ - 1)) •
-        (encoderMixed α (Function.update κ b₀ k') *
-          blockOp b₀ (logicalFourier χ (-(lam * nodeWeight α none)))) := by
-  rw [← Matrix.mul_smul, ← blockOp_smul]
-  refine blockOp_mul_encoderMixed b₀ (fun s => ?_)
-  rw [transversalFourier_mulVec_shareState hα h0 hχ hk hk' hkk hlam s, Finset.smul_sum]
-  refine sum_congr rfl fun t _ => ?_
-  rw [Matrix.smul_apply, logicalFourier, of_apply, smul_smul, smul_eq_mul]
 
 end Mixed
 
