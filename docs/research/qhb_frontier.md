@@ -136,3 +136,22 @@ eq. (18) at `t = 2`. With their paper proof for `n ≥ 60`, Corollary 1 holds at
   is (numerically) feasible at `k₀`.
 - **Files.** `qhb/certs_all.json` holds the certificates. `qhb/genlean.py` and
   `qhb/DegenerateHammingTwo.template.lean` regenerate the Lean file.
+
+## 6. Zhang–Chen at d = 5, in Lean
+
+`QCode.hamming_bound_five` (`FTQCLean/Quantum/Code/HammingFive.lean`): every qubit code `((n, K, 5))`
+with `K ≥ 2`, degenerate or not and stabilizer or not, satisfies
+`K (1 + 3n + 9 C(n, 2)) ≤ 2ⁿ`. This is Zhang–Chen's Theorem 1 at `d = 5`.
+
+Ingredients:
+- `QCode.liXing`: the Li–Xing linear program for every `K` (`LiXing.lean`).
+- `Pauli.sum_lloyd_sq_mul_krawtchouk`: their two-centre identity, eq. (3).
+- Direct bounds `c(s) ≤ 16n − 12, 16n − 16, 64, 16` for `s = 1, …, 4`, and `c(s) = 0` for
+  `s ≥ 5`. They come from `s + #bad + 2 #outside ≤ wt y + wt(y + z) ≤ 4`.
+- Polynomial inequalities `V c ≤ L₂²` for `n ≥ 11`, as explicit quartics in `n − 11` with
+  positive coefficients.
+- Rains at `t = 2` for every code (`QCode.not_distGE_five_of_card_le_ten`): shadow certificates
+  for `n ≤ 9` (`qhb/rains2.json`), plus the library's `n = 10`.
+
+Zhang–Chen's general proof of `R_{n,t}(s) ≤ 1` (supplementary sections S2–S8) is not used and not
+formalized. Nor is any other `d`.
