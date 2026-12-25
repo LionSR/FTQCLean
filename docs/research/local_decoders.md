@@ -808,6 +808,84 @@ states), `power_law_no_memory` (any recovery that maps Hermitian matrices to Her
 `power_law_no_machine` (the machines of Statement 25). The proof is for the toric code in two dimensions
 and this circuit; the remark on `D` dimensions and other codes is on paper only.
 
+## Statement 28 (beyond the criterion `D + z < 2δ`; plan, no Lean proof yet)
+
+**The old question.** Let every qubit couple to a field with the scaling dimension `δ`, so that its
+correlations decay as `r^(-2δ)`, in `D` dimensions with the dynamical exponent `z`.
+
+* Ng and Preskill, arXiv:0810.4953, prove a threshold for Gaussian noise if the integral of `|Δ|`, the
+  modulus of the correlation function, is finite and small (equation (27)). This needs `D + z < 2δ`
+  (equation (36)). They add that if this is violated, "scalable quantum computing might still be
+  possible, but our version of the threshold theorem does not guarantee it".
+* Novais, Mucciolo and Baranger, arXiv:0710.1624, conclude that fault tolerance may be possible for
+  `δ < (D + z)/2`, and write: "It would be very interesting to show in any example that such is, or is
+  not, the case."
+* Novais and Castro Neto, arXiv:2604.18968, argue with a renormalization group, not a proof, that the
+  surface code with a quantum bosonic bath has a threshold only for short-range environments.
+
+Three examples are possible with proofs. All are below the criterion.
+
+**A. A bounded field with constant correlations** (`δ = 0`). Couple all qubits in all periods to the same
+operator of the environment: `H_s = λ X_s ⊗ σ_z`, with the environment in `(|0⟩ + |1⟩)/√2`. The
+correlation function is `λ²` for all distances and times, so the integral of `|Δ|` diverges. The memory
+works for `λ ≤ exp(-578)`, because `hamiltonian_memory` needs only a bound for the norm. This idea is
+not new: the theorem of Aliferis, Gottesman and Preskill, quant-ph/0504218, already allows it for
+concatenated codes. It is an example for the question of Novais et al., but the field is not Gaussian.
+
+**B. Random signs** (`D/2 < α ≤ D`). Take pair terms `ε_{ss'} g_{ss'} P_s P_{s'}` that commute with each
+other in a period, with independent uniform signs `ε_{ss'} = ±1`, new in every period. For one term
+
+`E_ε[exp(-iεθP) ρ exp(iεθP)] = cos²θ ρ + sin²θ P ρ P`,
+
+because the mixed terms are odd in `ε`. So the average over the signs is exactly a stochastic model with
+independent errors `P_s P_{s'}` of probability `sin² g_{ss'}`, about `λ² (1 + d)^(-2α)`. Their sum at a
+location is finite if and only if `2α > D`. For `α > D/2` and small `λ` the errors are locally
+stochastic, so the memory works on average, and by Markov's inequality for most signs. With the
+relation `α = 2δ`, `z = 0` of Novais et al., quant-ph/0607155, this is below their criterion. For
+`α < D/2` a Fourier argument indicates failure, so `D/2` should be the boundary. For terms that do not
+commute, the identity holds for products of exponentials but not for the exponential of the sum
+(checked numerically). Signs that stay the same in all rounds are not covered.
+
+**C. A classical Gaussian field with any power law** (`δ > 0`). Let the error probability of a location be
+`sin² φ_s`, independent for given `φ`, where `φ = ∑_k φ_k` is a Gaussian field on space-time. The parts
+`φ_k` are independent, `φ_k` has the variance `λ² Q^(-2δk)` and no correlation beyond the distance `Q^k`.
+Then the correlations of `φ` decay as `r^(-2δ)`. This is classical dephasing noise after a random choice
+of Pauli frames.
+
+*Claim.* For every `δ > 0` there is a threshold for `λ`, and the failure probability goes to zero faster
+than any power of `L`.
+
+*Argument.* Choose `0 < ε < δ` and `η_k = c η Q^(-εk)` with `∑ η_k ≤ η`.
+
+1. If `|φ_k| ≤ η_k` for all `k` near `s`, then `|φ_s| ≤ η`, and the error is dominated by an independent
+   one with probability `η²`. Otherwise treat `s` as faulty.
+2. The probability that `|φ_k| > η_k` somewhere near a box of size `Q^k` is at most
+   `b_k = C exp(-c² (η/λ)² Q^(2(δ-ε)k) / 2)`, up to powers of `Q^k` if `φ_k` is not constant on cells.
+3. Let `P_k` be the probability that a box of size `Q^k` has a chunk of level `k`, as in Statement 16,
+   from the independent errors and `φ_0, …, φ_k`. Either `φ_k` is large near the box, or there are two
+   distant chunks of level `k-1` from `φ_0, …, φ_{k-1}`. These two are independent, because the fields
+   have a finite range. So `P_k ≤ b_k + Q^6 P_{k-1}²`.
+4. For large `η/λ` this gives `P_k ≤ exp(-a μ^k)` with `μ > 1`. The decoder of Statement 16 corrects all
+   errors without a chunk of high level, for any reason of the errors. So this part needs no new proof.
+
+*Why this does not contradict the no-go of Statement 27 or arXiv:2604.18968.* A classical field commutes
+with itself. A quantum field also has a commutator, which gives interactions of the qubits with each
+other, and these are what destroys the memory in Statement 27. The argument suggests that only the
+commutator part of `Δ` needs to be summable, and that for the symmetric part any decay is enough. This
+is a conjecture.
+
+*Limits.* The noise is classical and has random Pauli frames; without them the errors are coherent and
+the proof needs signed weights for step 3, which we do not have. The decay must be in space and time: a
+field that is constant in time is not covered. For `δ = 0` there is no threshold, because one global
+fluctuation has a probability that does not depend on `L`.
+
+**Related.** Sriram, O'Dea, Li, Rakovszky and Khemani, arXiv:2409.03325, study error rates with rare
+regions and find, with arguments from statistical mechanics, that rare planar regions with a high rate
+destroy the threshold of the toric code. In example C large regions with a high rate are too rare for
+this. We found no earlier proof of B or C; the search was short.
+
+**Cost in Lean**, with the factor `1.5`: A 200 lines, B 750 lines without the converse, C 900 lines.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
