@@ -48,8 +48,20 @@ Status legend: **refuted (Lean)**, **refuted (literature)**, **proved (literatur
   for `h = 2` with weight-8 checks and `k_h = k`: a `[[48,2,4]]` 2-cover of a `[[24,2,5]]` code
   (`low_counterexample`), and a `[[40,4,7]]` 2-cover of a `[[20,4,3]]` code
   (`high_counterexample`). The covering of Tanner graphs, `k` and all four distances are proved.
-- Open part: weight-6 BB codes. About `6 · 10⁶` random 2- and 4-covers of weight-6 base codes
-  with `ℓm ≤ 18` gave no violation. The qudit version (their second conjecture) was not checked.
+- Open part: weight-6 BB codes. Searched without finding a violation:
+  - about `6 · 10⁶` random 2- and 4-covers of weight-6 base codes with `ℓm ≤ 18`;
+  - every 2- and 3-cover (both orientations, `ℓ' = uℓ` or `m' = tm`) of the codes `[[72,12,6]]`,
+    `[[90,8,10]]`, `[[108,8,10]]` and `[[144,12,12]]` of Bravyi et al., every 4-cover with
+    `u = t = 2` of `[[72,12,6]]`, and every 2-cover of `[[288,12,18]]`: in all, the lifts of the
+    six monomials with the first monomial of `A` and of `B` fixed (`16` per 2-cover family, `81`
+    per 3-cover family, `256` for `u = t = 2`).
+  The cover distances were bounded above by information-set decoding (200 rounds; up to 2000 for
+  the three 2-covers of `[[288,12,18]]` first estimated above `36`, each of which has a logical
+  operator of weight `36`). In every cover the decoder found a logical operator of weight at most `h d`, and in none one
+  lighter than the base distance `d`. This is evidence, not a proof: information-set decoding
+  gives only upper bounds on `d_h`, so a cover with `d_h > h d` among the large covers cannot be
+  excluded rigorously, while `d_h < d` would have shown up only if the decoder found the light
+  logical operator. The qudit version (their second conjecture) was not checked.
 - Impact: moderate for code search. A cover can lose distance even when `k_h = k`, and gain more
   than a factor `h`, so the cover heuristic does not give distance guarantees for even `h`.
 
