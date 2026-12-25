@@ -96,28 +96,15 @@ theorem deriv_monomial {S T : Finset (Fin m)} (hTS : #T ≤ #S) (x : Fin m → Z
       refine Finset.prod_congr rfl fun i hi => ?_
       have : i ≠ a := fun h => haT (h ▸ hi)
       simp [e, this]
-    rw [← Finset.sum_filter_add_sum_filter_not (cube S) (fun y => y a = 0)]
-    have hpair : ∑ y ∈ (cube S).filter (fun y => ¬ y a = 0), reedMullerMonomial T (x + y) =
-        ∑ y ∈ (cube S).filter (fun y => y a = 0), reedMullerMonomial T (x + y) := by
-      refine Finset.sum_nbij' (· + e) (· + e) ?_ ?_ (fun y _ => add_add_self y e)
-        (fun y _ => add_add_self y e) (fun y _ => ?_)
-      · intro y hy
-        simp only [cube, Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
-        refine ⟨fun i hi => ?_, ?_⟩
-        · have : i ≠ a := fun h => hi (h ▸ haS)
-          simp [e, this, hy.1 i hi]
-        · have h1 : y a = 1 := by
-            have := hy.2; revert this; generalize y a = u; revert u; decide
-          simp only [e, Pi.add_apply, Pi.single_eq_same, h1]; decide
-      · intro y hy
-        simp only [cube, Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
-        refine ⟨fun i hi => ?_, ?_⟩
-        · have : i ≠ a := fun h => hi (h ▸ haS)
-          simp [e, this, hy.1 i hi]
-        · simp [e, hy.2]
-      · exact (hinv y).symm
-    rw [hpair, ← two_mul]
-    exact mul_eq_zero_of_left rfl _
+    refine Finset.sum_involution (fun y _ => y + e) (fun y _ => ?_) (fun y _ _ h => ?_)
+      (fun y hy => ?_) fun y _ => add_add_self y e
+    · rw [hinv, ← two_mul]
+      exact mul_eq_zero_of_left rfl _
+    · simpa [e] using congrFun h a
+    · simp only [cube, Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
+      intro i hi
+      have : i ≠ a := fun h => hi (h ▸ haS)
+      simp [e, this, hy i hi]
 
 /-- On `R(r, m)` the derivative along `r` variables is constant. -/
 theorem deriv_const {r : ℕ} {f : (Fin m → ZMod 2) → ZMod 2} (hf : f ∈ reedMuller r m)

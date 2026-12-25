@@ -314,17 +314,10 @@ theorem sum_erasureWeight_mul_le_of_pairing {p L : ℝ} (hp : 0 ≤ p) (hp2 : p 
       simp
     rw [hpow]
     have hinv : ∑ S ∈ H.powerset, f S = ∑ S ∈ H.powerset, f (H \ S) := by
-      refine Finset.sum_nbij' (fun S ↦ H \ S) (fun S ↦ H \ S) ?_ ?_ ?_ ?_ ?_
-      · intro S _
-        simp
-      · intro S _
-        simp
-      · intro S hS
-        exact Finset.sdiff_sdiff_eq_self (Finset.mem_powerset.1 hS)
-      · intro S hS
-        exact Finset.sdiff_sdiff_eq_self (Finset.mem_powerset.1 hS)
-      · intro S hS
-        rw [Finset.sdiff_sdiff_eq_self (Finset.mem_powerset.1 hS)]
+      have hss : ∀ S ∈ H.powerset, H \ (H \ S) = S := fun S hS ↦
+        Finset.sdiff_sdiff_eq_self (Finset.mem_powerset.1 hS)
+      exact Finset.sum_nbij' (H \ ·) (H \ ·) (by simp) (by simp) hss hss
+        fun S hS ↦ by rw [hss S hS]
     have h2 : 2 * ∑ S ∈ H.powerset, f S ≤ 2 * (2 ^ #H * #Hᶜ * L) := by
       calc 2 * ∑ S ∈ H.powerset, f S = ∑ S ∈ H.powerset, (f S + f (H \ S)) := by
             rw [Finset.sum_add_distrib, ← hinv]
