@@ -1797,3 +1797,6 @@ import FTQCLean.FT.InvariantMemory
 import FTQCLean.FT.Lake.Background
 import FTQCLean.FT.Lake.InfSlow
 import FTQCLean.FT.VerifiedCat.PathRounds
+import FTQCLean.Codes.Quantum.TransversalCliffordLength11
+import FTQCLean.Codes.Quantum.TransversalT271
+import FTQCLean.FT.Lake.BackgroundProb

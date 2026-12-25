@@ -252,6 +252,10 @@ and none of this has been refereed.
      [[177,1,9]]` with `DoublyEven41.css` as the last self-dual input, gives a `[[177,1,9]]` code on
      which `T^{⊗177}` acts as logical `T` up to a global phase, smaller than the source's
      `[[189,1,9]]`; minimality and smaller codes elsewhere in the literature were not checked.
+     `TransversalCliffordLength.smallest_length_eleven`: at distance 11 the smallest length of the
+     self-dual class is exactly 47 (the quadratic-residue `[[47,1,11]]` code, `QR47.css`);
+     `TransversalT271.code271`: doubling it with the 177-qubit code gives `[[271,1,11]]` on which
+     `T^{⊗271}` acts as logical `T†`, below the source's `[[283,1,11]]` (Table II).
    The refutations are complete, but these conjectures were side remarks of their papers.
 
 12. **Reaction time of logical measurements.** `LocalDecoder.Reaction.reaction_time_theta`: if
@@ -429,8 +433,11 @@ and none of this has been refereed.
   `LakeInf.slow_with_background`: the same for Lake's coarsened pattern beside any background
   whose anyons keep a partner within `s` and that clears by itself in time `T`, with empty zones
   between them; `LakeInf.iterate_eq_empty_of_islands'`: a background that splits into isolated
-  islands of levels at most `K` (Gács-type) clears in `2·4^K` steps. Remaining: the probability
-  that independent noise splits into such islands, and the assembly over windows.
+  islands of levels at most `K` (Gács-type) clears in `2·4^K` steps;
+  `LakeInf.Gacs.prob_not_cleared_le`: independent noise of rate `p` on a window `W` alone fails to
+  clear within `2·Q^K` steps with probability at most `|W| (13 Q p)^(2^(K+1))` (`Q ≥ 16`), so with
+  probability `1 - 1/|W|` it clears in time `O((log |W|)^4)` for `p ≤ 1/416`. Remaining: noise at
+  the window's boundary, the coupling with the pattern, and the assembly over windows.
 * Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
   (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact
