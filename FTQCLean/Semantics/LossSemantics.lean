@@ -727,6 +727,25 @@ theorem regionEmbedMatrix_conjTranspose_mul_self (S : Finset Q) :
   · intro y _ hy; simp [hy]
   · intro h; exact absurd (Finset.mem_univ _) h
 
+omit [Fintype Q] in
+/-- An operator carried to three levels by the embedding, on configurations without a loss. -/
+theorem regionEmbedMatrix_conj_apply (S : Finset Q)
+    (A : Matrix (RegionConfig (QubitSystem Q) S) (RegionConfig (QubitSystem Q) S) ℂ)
+    (a b : RegionConfig (QubitSystem Q) S) :
+    (regionEmbedMatrix S * A * (regionEmbedMatrix S)ᴴ) (regionEmbed S a) (regionEmbed S b) =
+      A a b := by
+  simp [Matrix.mul_apply, regionEmbedMatrix, (regionEmbed S).injective.eq_iff]
+
+omit [Fintype Q] in
+/-- It vanishes as soon as one of the configurations has a loss. -/
+theorem regionEmbedMatrix_conj_apply_of_lost {S : Finset Q}
+    (A : Matrix (RegionConfig (QubitSystem Q) S) (RegionConfig (QubitSystem Q) S) ℂ)
+    {u w : RegionConfig (LossSystem Q) S} (h : ∃ q, u q = 2 ∨ w q = 2) :
+    (regionEmbedMatrix S * A * (regionEmbedMatrix S)ᴴ) u w = 0 := by
+  have hne : ∀ {x : RegionConfig (LossSystem Q) S} {q}, x q = 2 → ∀ a, x ≠ regionEmbed S a :=
+    fun hx a h => embedBit_ne_two (a _) ((congrFun h _).symm.trans hx)
+  obtain ⟨q, h | h⟩ := h <;> simp [Matrix.mul_apply, regionEmbedMatrix, hne h]
+
 /-- Local gate-deleting 3-level unitary on `g.support`: acts as `g.toMatrix` when every atom in
 `g.support` is in `{0, 1}` and as the identity when any atom in `g.support` is in `|2⟩`. -/
 noncomputable def localGateDelete3 (g : CliffordGate Q) :
@@ -794,125 +813,43 @@ theorem gateDelete3_apply (g : CliffordGate Q) (τ σ : Config (LossSystem Q)) :
         1
       else
         0 := by
-  have hsupp := g.isSupportedOn_toMatrix
   rw [gateDelete3, ManyBody.place_apply]
   by_cases hout : ∀ q ∉ g.support, τ q = σ q
-  · rw [ite_eq_left hout]
-    set aτ : RegionConfig (LossSystem Q) g.support := fun v => τ v.val
-    set aσ : RegionConfig (LossSystem Q) g.support := fun v => σ v.val
-    have hVV : ∀ (u w : RegionConfig (LossSystem Q) g.support),
-        (regionEmbedMatrix g.support * (regionEmbedMatrix g.support)ᴴ) u w =
-          if (∀ q : {q // q ∈ g.support}, w q ≠ 2) ∧ u = w then 1 else 0 := by
-      intro u w
-      simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, regionEmbedMatrix, Matrix.of_apply]
-      by_cases hw : ∀ q : {q // q ∈ g.support}, w q ≠ 2
-      · set bw : RegionConfig (QubitSystem Q) g.support := fun q => toBit (w q)
-        have hwb : w = regionEmbed g.support bw := funext fun q => (embedBit_toBit (hw q)).symm
-        rw [Finset.sum_eq_single bw]
-        · rw [ite_eq_left hwb, star_one, mul_one]
-          exact if_congr (by rw [← hwb]; exact (and_iff_right hw).symm) rfl rfl
-        · intro b _ hb
-          have hne : w ≠ regionEmbed g.support b := fun h =>
-            hb ((regionEmbed g.support).injective (hwb.symm.trans h)).symm
-          simp [hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
-      · simp only [hw, false_and, ↓reduceIte]
-        refine Finset.sum_eq_zero fun b _ => ?_
-        have hne : w ≠ regionEmbed g.support b := fun h => hw fun q => by
-          rw [h]; exact embedBit_ne_two _
-        simp [hne]
-    have hVUV : ∀ (u w : RegionConfig (LossSystem Q) g.support),
-        (regionEmbedMatrix g.support * gateRestrictOn g g.support *
-            (regionEmbedMatrix g.support)ᴴ) u w =
-          if (∀ q : {q // q ∈ g.support}, w q ≠ 2) ∧
-              (∀ q : {q // q ∈ g.support}, u q ≠ 2) then
-            gateRestrictOn g g.support (fun q => toBit (u q)) (fun q => toBit (w q))
-          else 0 := by
-      intro u w
-      simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, regionEmbedMatrix, Matrix.of_apply]
-      by_cases hw : ∀ q : {q // q ∈ g.support}, w q ≠ 2
-      · set bw : RegionConfig (QubitSystem Q) g.support := fun q => toBit (w q)
-        have hwb : w = regionEmbed g.support bw := funext fun q => (embedBit_toBit (hw q)).symm
-        by_cases hu : ∀ q : {q // q ∈ g.support}, u q ≠ 2
-        · set bu : RegionConfig (QubitSystem Q) g.support := fun q => toBit (u q)
-          have hub : u = regionEmbed g.support bu := funext fun q => (embedBit_toBit (hu q)).symm
-          rw [ite_eq_left ⟨hw, hu⟩, Finset.sum_eq_single bw]
-          · rw [ite_eq_left hwb, star_one, mul_one, Finset.sum_eq_single bu]
-            · rw [ite_eq_left hub, one_mul]
-            · intro b _ hb
-              have hne : u ≠ regionEmbed g.support b := fun h =>
-                hb ((regionEmbed g.support).injective (hub.symm.trans h)).symm
-              simp [hne]
-            · intro h; exact absurd (Finset.mem_univ _) h
-          · intro b _ hb
-            have hne : w ≠ regionEmbed g.support b := fun h =>
-              hb ((regionEmbed g.support).injective (hwb.symm.trans h)).symm
-            simp [hne]
-          · intro h; exact absurd (Finset.mem_univ _) h
-        · rw [ite_eq_right (fun h => hu h.2)]
-          refine Finset.sum_eq_zero fun b _ => ?_
-          have h0 : (∑ b' : RegionConfig (QubitSystem Q) g.support,
-              (if u = regionEmbed g.support b' then (1 : ℂ) else 0) *
-                gateRestrictOn g g.support b' b) = 0 :=
-            Finset.sum_eq_zero fun b' _ => by
-              have hne : u ≠ regionEmbed g.support b' := fun h => hu fun q => by
-                rw [h]; exact embedBit_ne_two _
-              simp [hne]
-          rw [h0, zero_mul]
-      · simp only [hw, false_and, ↓reduceIte]
-        refine Finset.sum_eq_zero fun b _ => ?_
-        have hne : w ≠ regionEmbed g.support b := fun h => hw fun q => by
-          rw [h]; exact embedBit_ne_two _
-        simp [hne]
-    change (localGateDelete3 g) aτ aσ = _
-    unfold localGateDelete3
-    rw [Matrix.add_apply, Matrix.sub_apply, Matrix.one_apply, hVUV, hVV]
-    by_cases hσ : ∀ q ∈ g.support, σ q ≠ 2
-    · have hσ' : ∀ q : {q // q ∈ g.support}, aσ q ≠ 2 := fun q => hσ q.val q.property
-      have hno2 : ¬ ∃ q ∈ g.support, σ q = 2 := by push Not; exact hσ
-      by_cases hτ : ∀ q ∈ g.support, τ q ≠ 2
-      · have hτ' : ∀ q : {q // q ∈ g.support}, aτ q ≠ 2 := fun q => hτ q.val q.property
-        have hvvEq : (if (∀ q : {q // q ∈ g.support}, aσ q ≠ 2) ∧ aτ = aσ then (1 : ℂ) else 0) =
-            if aτ = aσ then 1 else 0 :=
-          if_congr (and_iff_right hσ') rfl rfl
-        rw [ite_eq_left ⟨hσ', hτ'⟩, hvvEq, sub_self, add_zero, ite_eq_left ⟨hσ, hτ, hout⟩]
-        rw [gateRestrictOn, Matrix.of_apply]
-        exact hsupp.2 _ _ _ _
-          (fun v hv => by simp [hv, aτ])
-          (fun v hv => by simp [hv, aσ])
-          (fun v hv => by simp [hv])
-          (fun v hv => by simp [hout v hv])
-      · have hτ' : ¬ ∀ q : {q // q ∈ g.support}, aτ q ≠ 2 :=
-          fun h => hτ fun q hq => h ⟨q, hq⟩
-        have hne_a : aτ ≠ aσ := fun h => hτ' fun q => h ▸ hσ' q
-        rw [ite_eq_right (fun h => hτ' h.2), ite_eq_right hne_a,
-          ite_eq_right (fun h => hne_a h.2), ite_eq_right (fun h => hτ h.2.1),
-          ite_eq_right (fun h => hno2 h.1)]
-        simp
-    · have hσ' : ¬ ∀ q : {q // q ∈ g.support}, aσ q ≠ 2 :=
-        fun h => hσ fun q hq => h ⟨q, hq⟩
-      have hex : ∃ q ∈ g.support, σ q = 2 := by
-        by_contra hnot
-        push Not at hnot
-        exact hσ hnot
-      have ha_eq : aτ = aσ ↔ τ = σ := by
-        constructor
-        · intro h
-          funext q
-          by_cases hq : q ∈ g.support
-          · exact congrFun h ⟨q, hq⟩
-          · exact hout q hq
-        · intro h; funext q; exact congrFun h q.val
-      have hn1 : ¬ ((∀ q : {q // q ∈ g.support}, aσ q ≠ 2) ∧
-          ∀ q : {q // q ∈ g.support}, aτ q ≠ 2) := fun h => hσ' h.1
-      have hn2 : ¬ ((∀ q : {q // q ∈ g.support}, aσ q ≠ 2) ∧ aτ = aσ) := fun h => hσ' h.1
-      have hn3 : ¬ ((∀ q ∈ g.support, σ q ≠ 2) ∧ (∀ q ∈ g.support, τ q ≠ 2) ∧
-          ∀ q ∉ g.support, τ q = σ q) := fun h => hσ h.1
-      rw [ite_eq_right hn1, ite_eq_right hn2, ite_eq_right hn3, zero_add, sub_zero]
-      exact if_congr (by rw [ha_eq, and_iff_right hex]) rfl rfl
-  · rw [ite_eq_right hout]
-    have hne : τ ≠ σ := fun h => hout fun q _ => congrFun h q
-    simp [hout, hne]
+  swap
+  · rw [ite_eq_right hout, ite_eq_right fun h => hout h.2.2,
+      ite_eq_right fun h => hout fun q _ => congrFun h.2 q]
+  rw [ite_eq_left hout]
+  set aτ : RegionConfig (LossSystem Q) g.support := fun v => τ v.val with haτ
+  set aσ : RegionConfig (LossSystem Q) g.support := fun v => σ v.val with haσ
+  have hVV : regionEmbedMatrix g.support * (regionEmbedMatrix g.support)ᴴ =
+      regionEmbedMatrix g.support * (1 : Matrix _ _ ℂ) * (regionEmbedMatrix g.support)ᴴ := by
+    rw [Matrix.mul_one]
+  change (localGateDelete3 g) aτ aσ = _
+  rw [localGateDelete3, Matrix.add_apply, Matrix.sub_apply, hVV]
+  by_cases h2 : (∀ q ∈ g.support, σ q ≠ 2) ∧ ∀ q ∈ g.support, τ q ≠ 2
+  · -- no loss: the two projections cancel and the gate remains
+    have hτ : aτ = regionEmbed g.support fun q => toBit (τ q) :=
+      funext fun q => (embedBit_toBit (h2.2 q q.property)).symm
+    have hσ : aσ = regionEmbed g.support fun q => toBit (σ q) :=
+      funext fun q => (embedBit_toBit (h2.1 q q.property)).symm
+    rw [ite_eq_left ⟨h2.1, h2.2, hout⟩, hτ, hσ, regionEmbedMatrix_conj_apply,
+      regionEmbedMatrix_conj_apply]
+    simp only [Matrix.one_apply, (regionEmbed g.support).injective.eq_iff, sub_self, add_zero]
+    exact g.isSupportedOn_toMatrix.2 _ _ _ _ (fun v hv => by simp [hv]) (fun v hv => by simp [hv])
+      (fun v hv => by simp [hv]) (fun v hv => by simp [hout v hv])
+  · -- a loss: only the identity remains
+    have hl : ∃ q, aτ q = 2 ∨ aσ q = 2 := by
+      simp only [not_and_or, not_forall, not_not] at h2
+      rcases h2 with ⟨q, hq, h⟩ | ⟨q, hq, h⟩
+      exacts [⟨⟨q, hq⟩, Or.inr h⟩, ⟨⟨q, hq⟩, Or.inl h⟩]
+    rw [regionEmbedMatrix_conj_apply_of_lost _ hl, regionEmbedMatrix_conj_apply_of_lost _ hl,
+      zero_add, sub_zero, ite_eq_right fun h => h2 ⟨h.1, h.2.1⟩, Matrix.one_apply]
+    refine if_congr ⟨fun h => ?_, fun h => by rw [haτ, haσ, h.2]⟩ rfl rfl
+    obtain ⟨q, hq⟩ := hl
+    refine ⟨⟨q, q.property, hq.elim (fun hq => (congrFun h q).symm.trans hq) id⟩,
+      funext fun q => ?_⟩
+    by_cases hq : q ∈ g.support
+    exacts [congrFun h ⟨q, hq⟩, hout q hq]
 
 /-- If any atom in `g.support` is lost in `σ`, `gateDelete3 g` acts as the identity (gate
 deletion). -/
