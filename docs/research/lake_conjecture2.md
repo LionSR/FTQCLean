@@ -79,3 +79,51 @@ the robustness assumption with `ρ → 1`, and the lower bound above with expone
 `1/(log_6 5 + ε)` for every `ε > 0`. Neither 2510.08056 nor Selub–Bhardwaj–Lake, arXiv:2609.11457 (who
 write that Lake's decoding time "appears to grow as log L") draw this consequence for the decoding
 time.
+
+## Which decoder the conjecture is about: finite versus infinite message speed
+
+Read from the arXiv HTML of v4, 16 Oct 2025. Section 6.3, Section 7 and the appendices could not be
+retrieved.
+
+* **Numbering.** In v4 the conjecture is **Conjecture 1** (eq. (104), end of Sec. 5.3): "If ℰ is a
+  p-bounded error model with local correlations, then for p < p_c, T_dec^(ℰ) = O(log L)." This
+  document calls it Conjecture 2, which may follow another version's numbering. No "Conjecture 2"
+  appears in the parts of v4 that were read.
+* **Decoder.** `p_c` is the threshold of the message-passing decoder of Definition 3.1 / 3.4, at
+  finite speed `v`. Its threshold theorem (Thm 5.1) needs `v > 2`, and `v ≥ 3` is used from Sec. 4.2.3
+  on. The conjecture names no `v`. The natural reading is "for the decoder of Thm 5.1, any fixed
+  `v` for which it has a threshold".
+* **Definition 3.1.** Each site has messages `m⁺_r, m⁻_r ∈ {0, …, m_max}`, eq. (13).
+  * Substep, eq. (15): `m⁺_r ← 1` if `r - 1` is an anyon, else `m⁺_{r-1} + 1` if that is nonzero, else
+    `0`. This is a shift register at speed one site per substep, with no minimum taken.
+  * One time step is `v` synchronous substeps, eq. (16), then the feedback.
+  * Feedback: an anyon moves one site towards the smaller nonzero message, and does not move on a
+    tie. The edge `⟨r, r+1⟩` is flipped by OR-feedback, eq. (17)–(18).
+  * The printed force `f_r = sgn(-m⁺_r + m⁻_r)` points the other way from the verbal rule when both
+    messages are nonzero; the verbal rule is the intended one.
+  * Initial messages are `0`. `m_max = L` is allowed with `2D log₂ L` bits per site.
+* **Infinite speed.** Lake states it only informally (Fig. 1 and Fig. 3 captions): at `v = ∞` each
+  anyon moves towards its nearest neighbour. At finite `v` it moves towards the nearest anyon in its
+  past light front, possibly towards a site where an anyon was annihilated recently. The Lean modules
+  `FT/Lake/Inf*.lean` and `FT/Lake/Background*.lean` treat `v = ∞`.
+
+### What changes at finite `v`
+
+1. **Gerrymandered pattern.** Lake, Sec. 5.3: the recursion "takes ρ to (|1⟩⟨1|)^{⊗L} only if
+   v ≥ 5. For n = 6 however, any v ≥ 3 is sufficient", and "T_dec is still clearly Θ(L) since taking
+   v<∞ only slows down the decoding" (about `0.35 L` at `v = 3`, `n = 6`). That sentence is a claim,
+   not a proof. The experiments above are at `v = 3`, so the numerical evidence is already for finite
+   `v`. The Lean nominal recursion is at `v = ∞`. Transferring it needs a comparison principle: if
+   every anyon's nearest neighbours stay within `v`, the finite-`v` step equals the `v = ∞` step. In
+   the Gerrymandered pattern the gaps grow to `Θ(r)`, so this fails at the late stages, and a real
+   finite-`v` argument is needed there.
+2. **Background clearing.** Two things change.
+   * Influence from outside an island now travels as messages. A message from an anyon at distance
+     `g` carries a value `≥ g`, also when it is stale, so it does not beat an in-island partner at
+     distance `< g`. The zone lemma should therefore survive, with margins increased by `O(v)` per
+     step.
+   * The erosion of an isolated island is the delicate part. With trivial initial messages an
+     anyon does not move until a message reaches it. Stale messages can pull an anyon towards a
+     recently annihilated partner. Lake's Sec. 4.2.2 says the unmodified rules erode clusters "in the
+     limit v = ∞". For finite `v` his erosion lemma is proved for the rules as stated there, which were
+     not checked here. An erosion lemma for Definition 3.1 at finite `v` is the first thing to prove.
