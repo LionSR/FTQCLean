@@ -1,6 +1,6 @@
 # After the measurement-free 4D memory: what to prove next
 
-**Status, 2026-12-25.** A proposal, written in 30 minutes. Nothing here is in Lean or refereed, and nothing was tested numerically except the arithmetic of the constants.
+**Status, 2026-12-25.** A proposal, written in 30 minutes. Nothing here is in Lean or refereed. The lemma is written out in full in the last section, with a small numerical check.
 
 ## Ranking
 
@@ -38,9 +38,9 @@ With `g` linear there would be a factor `log n₀`; the square removes it, and `
 | | `log₁₀` of the proved threshold |
 |---|---|
 | now, `(thresholdRate 4 / causes)^7` | about `-1 450 000` |
-| with the lemma, `linkThreshold`, `G` between `10^5` and `10^7`, `D = 5` | roughly `-150` to `-200` |
+| with the lemma, `linkThreshold 5632 5 17` (last section) | about `-212` |
 
-The second line is an estimate, since `G` and the count of balls are not fixed yet. The price is a smaller constant in the exponent, `n₀` about `L / 10^7`. Both numbers are far from practice.
+The price is a smaller constant in the exponent, `n₀` about `L / 1.3·10^7`: for smaller `L` the bound does not improve with `L`. Both numbers are far from practice.
 
 **Amplitudes.** Existing: `Amplitudes.mul` and `amplitudes_const` (`FT/PeriodAmplitudes.lean`), `amplitudes_hamiltonian` (`FT/PeriodHamiltonian.lean`), `traceDistance_le_of_amplitudes` (`FT/BathAmplitudes.lean`). The reset of the
 ancillas is a complete family (`out_complete`, `inj_isometry`), as `amplitudes_const` needs. A good fault path gives a multiple of the encoded state by `decouples_of_harmless`.
@@ -56,11 +56,166 @@ ancillas is a complete family (`out_complete`, `inj_isometry`), as `amplitudes_c
 Suggested limits: 650 for part A, then a report; 1400 in all. Part A is useful alone.
 
 **Risks.**
-1. B1. The Hamiltonian module needs a labelling of the errors by locations. The locations here overlap (a data qubit has its own location in a step with gates), so disjoint locations have to be chosen. I have not checked the exact hypotheses.
-2. A1 has bookkeeping of a dyadic sum. No hard step is known to me, but the sketch is not refereed.
+1. B1. Checked: overlapping locations are **not** an obstruction, see the last section. What remains is bookkeeping, a product of `22 (T + 1 + L)` periods.
+2. A1 has bookkeeping of a dyadic sum. No hard step is known to me. The proof below is not refereed.
 3. Novelty. One web search and two searches of an index found no such theorem for a 4D code or a measurement-free circuit. The nearest paper is Zhao, Han, Liu, arXiv:2612.22323 (searched, not read in full): independent
    general channels at all locations of a circuit with measurement, noiseless classical decoding and an ideal final recovery, for qLDPC codes with *linear confinement* `|E|_σ ≤ κ |σ(E)|` up to a scale that grows with the code.
    The 4D toric code does not have this: an `ℓ × ℓ` square of faces has a syndrome of `4 ℓ` edges and no equivalent error with fewer than `ℓ²` faces. For a common environment they write: "establishing sustainable
    single-shot thresholds in non-Markovian settings remains an important future direction." So the Hamiltonian version would be new as far as this search goes, for a code outside their class.
 
 **Not covered even then.** An environment of infinite dimension, unbounded couplings, a perfect start, the last `L + 1` rounds.
+
+## The lemma in full
+
+### 1. The abstract lemma
+
+**Setting.** `V` is a finite set (the circuit locations) with a symmetric function `δ : V × V → ℕ`. No triangle inequality is used. For `G ≥ 16` let `g(s) = G s²`. Two sets `S, S'` are *far* if
+`δ(x, y) > g(min(#S, #S'))` for all `x ∈ S`, `y ∈ S'` (`ClusterCount.farRel`). Every finite `Φ ⊆ V` has a decomposition into clusters: disjoint nonempty sets, any two of them far, none of them decomposable
+(`ClusterBound.exists_decomp`). A cluster is the same as a linked set that is maximal in this sense (`LinkedSets.linked_iff_irred`).
+
+**Lemma 1.** Let `m ≥ 1`, `J ⊆ {0, …, m−1}`, `Φ ⊆ V`, `c : J → Φ`, `β' ≥ 1`, with
+
+- (i) `δ(c(j), c(k)) ≤ 2 |j − k| + 8` for `j, k ∈ J`;
+- (ii) every `l ∈ Φ` is `c(j)` for at most `β'` indices `j`.
+
+Let `M ≥ 1` be such that every cluster of `Φ` has at most `M` points. Then `#J < 4 β' M + 16 β' m / G`.
+
+*Proof.* For `i ≥ 0` let class `i` be the clusters `S` with `2^i ≤ #S < 2^(i+1)`. Only `i ≤ I = ⌊log₂ M⌋` occur.
+
+*Clusters met in one class.* Let `S ≠ S'` be of class `i`, and `c(j) ∈ S`, `c(k) ∈ S'`. Then `min(#S, #S') ≥ 2^i`, and `g` is monotone, so `G 4^i < δ(c(j), c(k)) ≤ 2 |j − k| + 8`. Since `G 4^i ≥ 16`,
+
+    |j − k| > (G 4^i − 8) / 2 ≥ G 4^i / 4.
+
+For each cluster of class `i` that contains some `c(j)` choose one such index. There are, say, `r_i` of them, all in `{0, …, m−1}`, any two at distance more than `G 4^i / 4`. So `(r_i − 1) G 4^i / 4 ≤ m`, that is
+`r_i ≤ 1 + 4 m / (G 4^i)` (also if `r_i = 0`).
+
+*Indices in one class.* By (ii) a cluster `S` contains `c(j)` for at most `β' #S < β' 2^(i+1)` indices. So the number of `j` with `c(j)` in class `i` is at most `β' 2^(i+1) r_i ≤ 2 β' 2^i + 8 β' m / (G 2^i)`.
+
+*Sum.* Every `c(j)` lies in one cluster. With `∑_{i ≤ I} 2^i < 2 · 2^I ≤ 2 M` and `∑_i 2^(−i) ≤ 2` (strictly less for a finite sum)
+
+    #J ≤ ∑_{i ≤ I} (2 β' 2^i + 8 β' m / (G 2^i)) < 4 β' M + 16 β' m / G.   ∎
+
+**Corollary 2.** Let also `m ≤ 2 α #J` with `α ≥ 1`, and `G = 64 α β'`. Then `Φ` contains a linked set with at least
+
+    n₀ = ⌊m / (16 α β')⌋ + 1
+
+points.
+
+*Proof.* `J` is not empty since `m ≥ 1`, so `Φ` has a cluster. If all clusters had fewer than `n₀` points, then `M = n₀ − 1 ≤ m / (16 α β')` would be a bound with `M ≥ 1`. The lemma gives
+`#J < m / (4α) + m / (4α) = m / (2α)`, against `m ≤ 2 α #J`. So a cluster has at least `n₀` points, and it is linked. ∎
+
+*Why the square.* With `g(s) = G s` every class would contribute `8 β' m / G`, and `log₂ M` classes would need `G` of the order `log m`. Any power larger than 1 works.
+
+### 2. The noise points and their causes
+
+**Input from the Toom proof.** `Crowded S α m` (`Dim/Window.lean`): there are a point `z` and `m` steps, each at most 1 in time and at most 2 in every coordinate, and `J ⊆ Fin m` with `m ≤ 2 α #J`, such that the
+positions `x_j = (n_j, w_j)`, `j ∈ J`, are different and `w_j ∈ S n_j`. The time is truncated at 0 and the space is `(ℤ/L)^4`. Write `|·|` for the distance to 0 on `ℤ/L` (`ZMod.valMinAbs`), and for the maximum over the
+coordinates. Truncation and reduction do not increase distances, so
+
+    |n_j − n_k| ≤ |j − k|,   |w_j − w_k| ≤ 2 |j − k|.      (1)
+
+**The distance of circuit locations.** A location is `l = ((h, μ), (v, S))`: half round `h < 2T`, step `μ < 11`, cell `(v, S)`. Odd half rounds are written on the dual lattice, and `dualCell (v, S) = (−v, Sᶜ)`. So put
+`x(l) = v` for even `h` and `x(l) = −v` for odd `h`, and
+
+    δ(l, l') = max(|h − h'|, |x(l) − x(l')|).
+
+It is symmetric. One distance serves both sectors. A ball of radius `r` has at most `(2r + 1)^5 · 11 · 16 ≤ 5632 (r + 1)^5` points, since `2r + 1 ≤ 2 (r + 1)`.
+
+**Lemma 3.** Let `P` be compatible with `Φ`, `s ∈ {0, 1}`, `σ_0(w) = w`, `σ_1(w) = −w`. Let `(n, w)` be a noise point of the sector `s`: `w ∈ noiseSet (newE P s) (measE P s) n`. Then there is `l ∈ Φ` with
+
+- `2n − h ∈ {1, 2, 3, 4}`;
+- `|x(l) − σ_s(w)| ≤ 4`.
+
+One can choose `l` such that each `l` is chosen for at most `β' = 7 · 352 = 2464` noise points of the sector.
+
+*Proof.* `n = t + 1`, as `noiseSet 0 = ∅`. By `exists_place` the point is caused by a fault `z = (t, d)` of the sector with `d.1 = w − shift I − shift I'`, `#I ≤ 2`, `I' ⊆ d.2`; every coordinate of the
+displacement is 0, 1 or 2. By `exists_mem_of_ne` there is `l ∈ Φ` with `Causes s l z`: a qubit `q ∈ supp l` with `Rel s h μ q t d`. The three cases of `Rel` are `h = 2t + s`, `h = 2t + s − 2`, `h = 2t + s − 1`, so
+`2n − h = 2t + 2 − h` is `2 − s`, `4 − s` or `3 − s`, in `{1, …, 4}`.
+In the first two cases `h ≡ s`, `d` and `q` are in the same coordinates, and `|q.1 − d.1| ≤ 1` (`edg`, `fwd` or equal). In the third `h ≢ s`, and `|q.1 − (dualCell d).1| ≤ 1` (`cof` or equal) with `(dualCell d).1 = −d.1`. In all cases
+the point `q.1` in the coordinates of `x` is at distance at most 1 from `σ_s(d.1)`. A location has `|q.1 − v| ≤ 1` for its qubits. Together `2 + 1 + 1 = 4`.
+*Count.* Choose for every noise point one place and one fault `z`, and one cause `l`. Given `l`, there are at most 7 faults `z` of the sector (`card_effects_le`), and given `z` and the place (at most 352, `placeCount_eq`), the
+point is determined. ∎
+
+**Lemma 4.** If the noise set of a sector is crowded with `(α, m)`, `m ≥ 1`, then `Φ` contains a linked set, for `δ` and `g(s) = 64 α β' s²`, with at least `⌊m / (16 α β')⌋ + 1` points.
+
+*Proof.* Let `c(j)` be the chosen cause of `x_j`. (ii) holds because the `x_j`, `j ∈ J`, are different. For (i): from `h = 2n − e` with `1 ≤ e ≤ 4` and (1), `|h_j − h_k| ≤ 2 |j − k| + 3`, and
+`|x(c(j)) − x(c(k))| ≤ 4 + 2 |j − k| + 4`, as `σ_s` preserves distances. Use Corollary 2. ∎
+
+### 3. The plug into the Toom proof
+
+Take `α = rate 4 = 82`, `m = ⌊L/4⌋`, `β' = 2464`. Then `16 α β' = 3 232 768` and
+
+    G = 64 α β' = 12 931 072,      n₀ = ⌊⌊L/4⌋ / 3 232 768⌋ + 1.
+
+**Proposition 5.** Let `L ≥ 8`. If `Φ` is not `Harmless`, then `Φ` contains a linked set with at least `n₀` points.
+
+*Proof.* The proof of `circuit_threshold` shows `Harmless Φ` if `Restored P (T + 1 + L)` for all `P` compatible with `Φ`. (In Lean this step has to be split off from the sum; it does not use the noise.) Let it fail for `P`.
+By `restored_of_good` one sector `s` is not `Good`. By `errors_faultSet` its process is `errors (toomRule) (newE P s) (measE P s)`, and there are no faults at times `t ≥ T + 1` (`exists_mem_of_ne`). `mem_boundaries_errors` with
+`T + 1` for `T`, `R = L`, `m = ⌊L/4⌋` (`4m ≤ L`, `7 < L`, `m ≤ R`) says: if the noise set is not crowded with `(82, m)`, the sector is good. So it is crowded. Use Lemma 4. ∎
+
+The event on the right is the same for both sectors, so there is no factor 2 and no union of two events.
+
+### 4. The plug into `expands_linked`
+
+Its hypotheses, for `V = CLoc T L`:
+
+| Hypothesis | Here |
+|---|---|
+| `δ` symmetric, `g` monotone | yes |
+| `#{y : δ x y ≤ r} ≤ c (r + 1)^D`, `c > 0` | `c = 5632`, `D = 5` |
+| `g(s) + 1 ≤ exp(a √s)` for all `s` | `a = 17`, see below |
+| `0 ≤ p ≤ p₀ = linkThreshold c D a = exp(−(1 + 4 a (D + 2))) / (8 c)` | `p₀ = exp(−477) / 45056`, about `10^(−211.8)` |
+
+*The third line.* For `s = 0` it is `1 ≤ 1`. For `s ≥ 1`: `G s² + 1 ≤ (G + 1) s²`. With `u = √s ≥ 1` and `ln u ≤ u − 1`, `s² = u⁴ ≤ exp(4 (u − 1)) ≤ exp(17 (u − 1))`. And `G + 1 = 12 931 073 ≤ e^17 ≈ 24 154 952`. The product is at most
+`exp(17 u)`.
+
+**Conclusion.** With `N = #CLoc = 352 T L^4` the indicator of "`Φ` contains a linked set with `n₀` points" has an expansion `∑ a_i 1[S_i ⊆ Φ]` with `∑ |a_i| p^(#S_i) ≤ ε = exp(N (p/p₀)^(n₀)) − 1`.
+
+- *Stochastic noise.* For local stochastic weights with the rate `p`, the sum of `w_Φ` over the sets that are not `Harmless` is at most `ε`: take the expectation of the expansion, with `P(S_i ⊆ Φ) ≤ p^(#S_i)`. Then
+  `decouples_of_harmless` and the proof of `memory_threshold` give the trace distance at most `ε`. Here `p` is the rate of the circuit itself.
+- *Amplitudes.* `traceDistance_le_of_amplitudes` takes exactly this expansion, and gives `3 ε`.
+
+*What it means.* For `L < 4 · 3 232 768` one has `n₀ = 1` and the bound is not better than for a single fault. The decay in `L` starts at about `1.3 · 10^7`. The present `circuit_threshold` has the exponent `⌊L/4⌋ / 57 728`
+of its small quantity, and a threshold of about `10^(−1 450 000)`. Neither theorem contains the other.
+
+### 5. Overlapping locations in the Hamiltonian module
+
+**They are not an obstruction, and nothing has to be refined.** `amplitudes_hamiltonian` (`FT/PeriodHamiltonian.lean`) asks for:
+
+- `IsLabelling P`, `P : S → X → Pauli ι`: `P s 0 = 1` and `P s (a + b)` equals `P s a · P s b` up to a phase, for **each** location `s`. There is no condition on two different locations: no disjoint supports, no commutation. The proof
+  needs only that a product of errors at the locations is again one, up to a phase (`listOp_mul`), and this holds in the Pauli group for any supports;
+- a list of the locations without repetition, and a finite `X`, one additive group for all `s`;
+- `IsPeriod`: self-adjoint terms, continuous in time, with norm at most `η`.
+
+*Choice.* `S = CLoc T L`, `X` = pairs of bit vectors on the register `Anc ⊕ Dat`, and `P s (z, x)` = the Pauli operator of `(z, x)` restricted to the qubits of `s`, with phase 0. Restriction is additive, so it is a labelling. Every operator
+on the qubits of `s` and `E` is a term of this form, by `isSupportedOn_mem_span_pauli`. That many labels give the same operator does no harm, since `X` does not enter the bounds.
+
+*What must be disjoint* are the sets of locations of two different periods, in `Amplitudes.mul`. They are, because the step is a part of the name of the location.
+
+*A good fault path.* The amplitude of `Φ` for the whole circuit is a sum of products over the steps, with Pauli errors in step `i` on the union of the supports of the locations of `Φ` in step `i`. This is `faultyAt Φ i`. So every term is a
+Pauli branch of `gadget`, and `pauliBranch_mem` makes it a scalar on the code space.
+
+**Hypotheses of `traceDistance_le_of_amplitudes`** (`FT/BathAmplitudes.lean`), for a pure state `ψ` and vectors `y Φ k`, `k` the discarded ancillas and the final state of the environment:
+
+| Hypothesis | Source |
+|---|---|
+| `‖∑_{Φ ⊇ S} y Φ‖ ≤ p^(#S)` | `Amplitudes.bounded` of the product of all periods |
+| the bad event `Expands p univ … ε` | Section 4 |
+| `y Φ k = c • ψ` for good `Φ` | the paragraph above |
+| the total vector has norm 1 | `Amplitudes.preserves` |
+
+The ideal steps enter with `amplitudes_const`: gates are isometries (`step_isometry`), the reset is a complete family (`out_complete`, `inj_isometry`). The steps without faults are periods with an empty set of locations, in which the
+environment evolves freely. `ψ` may be a state of data and reference; the environment starts in a product with it. `S` must not be empty, so `T ≥ 1`.
+
+The environment does not act on the discarded ancillas, and in this version it does not read them either: the Hamiltonians do not depend on `ks`.
+
+**So part B is work and not risk.** `Sweep/PeriodMemory.lean` (378 lines) and `HamiltonianMemory.lean` (159 lines) do the same for the 2D memory and serve as a pattern. Estimate for part B: 350–550 lines.
+
+### 6. Checks by computer
+
+`scripts/crowded_walk_check.py`:
+
+- the causes, by enumeration for every kind of location, with a superset of the gates: the space distance is at most 2 (Lemma 3 uses 4), `2n − h` takes the values 1, 2, 3, 4, and a location causes at most 154 noise points (Lemma 3 uses 2464). With 154
+  instead of 2464 all constants would improve by a factor 16; proving it is an option for later;
+- the inequality of Lemma 1 with `β' = 1`, `G = 16, 32, 64`, for 450 random and hierarchical sets with `m ≤ 1500`. It holds, and the left side is at most 0.17 times the right side. So these tests do not come close to the bound, and are only a
+  protection against gross mistakes.
