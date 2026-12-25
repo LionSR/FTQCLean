@@ -184,7 +184,9 @@ and none of this has been refereed.
     (character orthogonality and a Plotkin average, `TransversalT.Level.two_pow_succ_le`). This is
     the minimality part of the claim of Koutsioumpas–Banfield–Kay, whose argument for it is
     incomplete; the bound is attained by the punctured Reed–Muller codes. The argument is short and
-    may be folklore. Not proved: non-CSS codes, other transversal gates, several logical qubits for
+    may be folklore. `TransversalT.two_pow_mul_le_of_transversalRot`: at Z distance `d`, for every
+    level, `n + 1 ≥ 2^(l-1) (d + 1)`, by a Griesmer-type residual code (for `T`: 23 at `d = 5`,
+    weaker there than the linear programs). Not proved: non-CSS codes, other transversal gates, several logical qubits for
     the distance-5 and -7 bounds; the smallest known code at distance 5 has 49 qubits.
 
 14. **The `T`-count of `CCZ` patterns: one direction of a conjecture of Mazumder.**

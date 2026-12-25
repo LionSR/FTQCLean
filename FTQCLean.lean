@@ -1754,3 +1754,4 @@ import FTQCLean.FT.Injection.CornerState
 import FTQCLean.FT.NoGo.WeightFourSurface
 import FTQCLean.Clifford.TCount.Nullity
 import FTQCLean.FT.RG.SpaceTime
+import FTQCLean.Codes.Quantum.TransversalT.ResidualHilbert
