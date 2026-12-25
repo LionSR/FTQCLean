@@ -31,7 +31,11 @@ Both statements hold if \(D_{j+1,j+1}\) divides \(D_{j,j}\) for all \(j\), as in
 elementary divisors of alternating forms: the entries are then determined by
 \(\Lat^\perp/\Lat\cong\prod_j(\mathbb Z/D_{jj})^2\), and the number of classes is the number of such
 chains with product \(d\). The example of the source, \(\operatorname{diag}(4,1)\) and
-\(\operatorname{diag}(2,2)\) for \(d=4\), is right. The corrected statement is not in the library.
+\(\operatorname{diag}(2,2)\) for \(d=4\), is right. In the library:
+\leanid{Matrix.exists_mul_mul_transpose_eq_altDiagonal} and \leanid{Matrix.altDiagonal_unique} for
+the matrices, and for the codes \leanid{GKP.Code.sympEquiv_iff_divisors_eq} (codes are equivalent if
+and only if their chains agree), \leanid{GKP.divisors_boxCode} (every chain occurs) and
+\leanid{GKP.Code.prod_divisors} (its product is \(d\)).
 
 \section{The number of steps of the completion}
 

@@ -50,17 +50,39 @@ Construction A of the sum of the codes \(\{00,11\}\) and the \([7,3]\) simplex c
 \(\mathbb R^9\). It contains \(\mathbb Z\oplus\mathbb Z\oplus E_7\) up to rotation, and only
 \(\Delta_2^2\ge3/2\) is used (\leanid{GKP.TensorExample.three_halves_le}).
 
+\section{The proof of the first lower bound}
+
+The first lower bound is right, but its proof has two gaps.
+\begin{itemize}
+\item It writes every \(d\in\Lat_2\) in a basis \(\xi_1,\dots,\xi_n\) of vectors of length at most
+  \(\lambda_n(\Lat_2)\). Such a basis need not exist for \(n\ge5\). For the lattice of the integer
+  vectors with all coordinates of the same parity, \(n=5\), the vectors \(2e_i\) give
+  \(\lambda_5=2\), but they generate a proper sublattice, and every vector with odd coordinates has
+  length at least \(\sqrt5\).
+\item It says that the contraction of a logical vector \(\psi\) with some \(d\in\Lat_2\) is outside
+  \(\Lat_1\), since otherwise \(\psi\) is trivial. But the vectors
+  \(\psi\in\Lat_1\otimes\Lat_2^*\) have all these contractions in \(\Lat_1\), and they are trivial
+  only if they are in \(\Lat_1\otimes\Lat_2\).
+\end{itemize}
+
 \section{What remains true}
 
-For a logical vector \(\psi\) there is \(c\in\Lat_1\) with \(\|c\|\le\lambda_2(\Lat_1)\) whose
-contraction with \(\psi\) is not zero, since two independent such \(c\) exist. The contraction lies
-in \(\Lat_2^*\). If it is outside \(\Lat_2\), its length is at least \(\Delta_2\), otherwise at
-least \(\lambda_1(\Lat_2)\). So
-\[
-  \Delta_\otimes\ge\frac{\min\{\Delta_2,\lambda_1(\Lat_2)\}}{\lambda_2(\Lat_1)} .
-\]
-The first lower bound and the upper bound are right. For the upper bound, the proof has to add that
-the pairings lie strictly between \(0\) and \(1\) for suitable \(a\) and \(b\), and that the product
-of the two is then not an integer. These statements are checked by hand and are not in the library.
+Both bounds follow from one remark: a vector \(\psi\ne0\) of \((\Lat_1\otimes\Lat_2)^\perp\) has a
+nonzero contraction with one of any \(n\) independent vectors of \(\Lat_2\), and with one of any two
+independent vectors of \(\Lat_1\).
+\begin{itemize}
+\item The contraction with \(d\in\Lat_2\) lies in \(\Lat_1^\perp\). On one mode
+  \(\Lat_1=m\Lat_1^\perp\), where \(m\) is the number of levels. So for \(m\ge2\) a shortest nonzero
+  vector of \(\Lat_1^\perp\) is outside \(\Lat_1\), and \(\lambda_1(\Lat_1^\perp)=\Delta_1\). This
+  gives \(\Delta_\otimes\ge\Delta_1/\lambda_n(\Lat_2)\)
+  (\leanid{GKP.le_pnorm_of_distGE}, \leanid{GKP.distGE_tensorLattice_left}).
+\item The contraction with \(c\in\Lat_1\) lies in \(\Lat_2^*\). This gives the corrected second bound
+  \(\Delta_\otimes\ge\lambda_1(\Lat_2^*)/\lambda_2(\Lat_1)\)
+  (\leanid{GKP.distGE_tensorLattice_right}). If \(\Lat_2\ne\Lat_2^*\), then
+  \(\lambda_1(\Lat_2^*)=\min\{\Delta_2,\lambda_1(\Lat_2)\}\).
+\end{itemize}
+The upper bound is right. Its proof has to add that the pairings lie strictly between \(0\) and
+\(1\) for suitable \(a\) and \(b\), and that the product of the two is then not an integer. This
+part is checked by hand and is not in the library.
 
 \end{document}
