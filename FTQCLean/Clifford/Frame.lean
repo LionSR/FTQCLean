@@ -113,52 +113,33 @@ theorem mem_measureSubgroup_iff {S : Subgroup (Pauli ι)} {P : Pauli ι}
       (x ∈ S ∧ Commute x P) ∨ (signed b P * x ∈ S ∧ Commute (signed b P * x) P) := by
   set S₀ := commuteSubgroup S P
   set P' := signed b P
-  have hP'_inv : P'⁻¹ = P' := isHermitian_signed hP
   have hP' : P' * P' = 1 := GenPauli.isHermitian_iff_mul_self.1 (isHermitian_signed hP)
-  have hcomm : ∀ {N : Pauli ι}, N ∈ S₀ → Commute N P' := fun hN =>
-    (GenPauli.commute_congr rfl (toSymp_signed b P).symm).1 hN.2
-  let H : Subgroup (Pauli ι) :=
-    { carrier := {y | y ∈ S₀ ∨ P' * y ∈ S₀}
-      one_mem' := Or.inl S₀.one_mem
-      mul_mem' := by
-        rintro y z (hy | hy) (hz | hz)
-        · exact Or.inl (S₀.mul_mem hy hz)
-        · right
-          rw [← mul_assoc, (hcomm hy).symm.eq, mul_assoc]
-          exact S₀.mul_mem hy hz
-        · right
-          rw [← mul_assoc]
-          exact S₀.mul_mem hy hz
-        · left
-          have hyz : (P' * y) * (P' * z) = y * z := by
-            rw [← mul_assoc (P' * y), (hcomm hy).eq, ← mul_assoc, hP', one_mul]
-          exact hyz ▸ S₀.mul_mem hy hz
-      inv_mem' := by
-        rintro y (hy | hy)
-        · exact Or.inl (S₀.inv_mem hy)
-        · right
-          have hinv : P' * y⁻¹ = (P' * y)⁻¹ := by
-            have h1 : P' * y = y * P' := by
-              calc P' * y = (P' * y) * (P' * P') := by rw [hP', mul_one]
-                _ = ((P' * y) * P') * P' := by rw [← mul_assoc]
-                _ = (P' * (P' * y)) * P' := by rw [(hcomm hy).eq]
-                _ = y * P' := by rw [← mul_assoc, hP', one_mul]
-            rw [h1, _root_.mul_inv_rev, hP'_inv]
-          rw [hinv]
-          exact S₀.inv_mem hy }
-  have hEq : measureSubgroup S P b = H := by
-    refine le_antisymm ((Subgroup.closure_le _).2 ?_) fun y hy => ?_
-    · rintro y (rfl | hy)
-      · exact Or.inr (by rw [hP']; exact S₀.one_mem)
-      · exact Or.inl hy
-    · rcases hy with hy | hy
-      · exact Subgroup.subset_closure (Or.inr hy)
-      · have h1 : P' ∈ measureSubgroup S P b := Subgroup.subset_closure (Or.inl rfl)
-        have h2 : P' * y ∈ measureSubgroup S P b := Subgroup.subset_closure (Or.inr hy)
-        have h3 : P' * (P' * y) = y := by rw [← mul_assoc, hP', one_mul]
-        exact h3 ▸ (measureSubgroup S P b).mul_mem h1 h2
-  rw [hEq]
-  rfl
+  have hinv : P'⁻¹ = P' := inv_eq_of_mul_eq_one_left hP'
+  have hcancel : ∀ y, P' * (P' * y) = y := fun y => by rw [← mul_assoc, hP', one_mul]
+  have hcomm : ∀ {N : Pauli ι}, N ∈ S₀ → ∀ y, P' * (N * y) = N * (P' * y) := fun {N} hN y => by
+    rw [← mul_assoc, ← ((GenPauli.commute_congr rfl (toSymp_signed b P).symm).1 hN.2).eq,
+      mul_assoc]
+  change _ ↔ x ∈ S₀ ∨ P' * x ∈ S₀
+  refine ⟨fun hx => ?_, ?_⟩
+  · -- a product of generators, one factor at a time from the left
+    have hmul : ∀ {N y}, N ∈ S₀ → (y ∈ S₀ ∨ P' * y ∈ S₀) → N * y ∈ S₀ ∨ P' * (N * y) ∈ S₀ :=
+      fun {N y} hN => .imp (S₀.mul_mem hN) fun hy => hcomm hN y ▸ S₀.mul_mem hN hy
+    have hP'mul : ∀ {y}, (y ∈ S₀ ∨ P' * y ∈ S₀) → P' * y ∈ S₀ ∨ P' * (P' * y) ∈ S₀ :=
+      fun {y} h => by rw [hcancel]; exact h.symm
+    induction hx using Subgroup.closure_induction_left with
+    | one => exact .inl S₀.one_mem
+    | mul_left N hN y _ ih =>
+      rcases hN with rfl | hN
+      exacts [hP'mul ih, hmul hN ih]
+    | inv_mul_cancel N hN y _ ih =>
+      rcases hN with rfl | hN
+      · rw [hinv]
+        exact hP'mul ih
+      · exact hmul (S₀.inv_mem hN) ih
+  · have hle : S₀ ≤ measureSubgroup S P b := fun y hy => Subgroup.subset_closure (.inr hy)
+    rintro (hx | hx)
+    · exact hle hx
+    · exact hcancel x ▸ mul_mem (Subgroup.subset_closure (.inl rfl)) (hle hx)
 
 /-- If some element of the subgroup `S` of the Pauli group does not commute with `P`, then in
 every coset `Q S` exactly half of the elements commute with `P`; for `Q = 1`: exactly half of

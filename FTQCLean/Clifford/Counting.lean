@@ -499,37 +499,13 @@ theorem isSymplecticFamily_cons_iff (hA : B.IsAlt) {k : ℕ} (x' z' : V) (x z : 
     have hx' : ∀ i, B x' (x i) = 0 := fun i => hA.isRefl _ _ (hx (Sum.inl i))
     have hzx : ∀ i, B z' (x i) = 0 := fun i => hA.isRefl _ _ (hz (Sum.inl i))
     have hz' : ∀ i, B z' (z i) = 0 := fun i => hA.isRefl _ _ (hz (Sum.inr i))
-    refine ⟨fun i j => ?_, fun i j => ?_, fun i => ?_, fun i j hij => ?_⟩
-    · cases i using Fin.cases with
-      | zero =>
-        cases j using Fin.cases with
-        | zero => simpa using hA x'
-        | succ j => simpa using hx' j
-      | succ i =>
-        cases j using Fin.cases with
-        | zero => simpa using hx (Sum.inl i)
-        | succ j => simpa using h.apply_x_x i j
-    · cases i using Fin.cases with
-      | zero =>
-        cases j using Fin.cases with
-        | zero => simpa using hA z'
-        | succ j => simpa using hz' j
-      | succ i =>
-        cases j using Fin.cases with
-        | zero => simpa using hz (Sum.inr i)
-        | succ j => simpa using h.apply_z_z i j
-    · cases i using Fin.cases with
-      | zero => simpa using h1
-      | succ i => simpa using h.apply_z_x_self i
-    · cases i using Fin.cases with
-      | zero =>
-        cases j using Fin.cases with
-        | zero => exact absurd rfl hij
-        | succ j => simpa using hzx j
-      | succ i =>
-        cases j using Fin.cases with
-        | zero => simpa using hx (Sum.inr i)
-        | succ j => simpa using h.apply_z_x_of_ne i j (fun e => hij (by rw [e]))
+    have hzx' : ∀ i j, ¬i = j → B (z i) (x j) = 0 := h.apply_z_x_of_ne
+    have hzx₀ : ∀ i, B (z i) x' = 0 := fun i => hx (.inr i)
+    refine ⟨?_, ?_, ?_, ?_⟩ <;>
+      simp [Fin.forall_fin_succ, Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm, hA.self_eq_zero, hx',
+        hz', hzx, fun i => hA.isRefl _ _ (hx' i), fun i => hA.isRefl _ _ (hz' i), h1,
+        h.apply_x_x, h.apply_z_z, h.apply_z_x_self, hzx₀,
+        eq_true hzx']
 
 /-- Symplectic families of length `k + 1` are symplectic families of length `k` together with a
 new pair orthogonal to them. -/
