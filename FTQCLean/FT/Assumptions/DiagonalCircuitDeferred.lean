@@ -159,6 +159,60 @@ theorem sum_nsq_projRec : ∀ (ss : List (Step Q)) (Ψ : HVec Q H),
       ∑ m ∈ recSet ss, nsq (projRec ss m (stepOpH (.measX q) false Ψ)) = nsq Ψ
     rw [sum_nsq_projRec ss, sum_nsq_projRec ss, add_comm, nsq_projX]
 
+omit [Fintype Q] in
+theorem projRec_add : ∀ (ss : List (Step Q)) (m : ℕ → Bool) (Ψ Ψ' : HVec Q H),
+    projRec ss m (Ψ + Ψ') = projRec ss m Ψ + projRec ss m Ψ'
+  | [], _, _, _ => rfl
+  | .cz _ _ :: ss, m, Ψ, Ψ' => projRec_add ss _ Ψ Ψ'
+  | .measX q :: ss, m, Ψ, Ψ' => by
+    simp only [projRec]
+    rw [← projRec_add]
+    congr 1
+    funext x
+    simp only [stepOpH, Pi.add_apply, smul_add]
+    abel
+
+/-- **The wrong records carry at most the squared norm of the bad part.** If the state is
+`g + b` and the branches of `g` vanish on the records of `W`, the branches of the records of `W`
+carry at most the squared norm of `b`. -/
+theorem sum_nsq_le_of_vanish (ss : List (Step Q)) {W : Finset (ℕ → Bool)} (hW : W ⊆ recSet ss)
+    (g b : HVec Q H) (hg : ∀ m ∈ W, projRec ss m g = 0) :
+    ∑ m ∈ W, nsq (projRec ss m (g + b)) ≤ nsq b := by
+  calc ∑ m ∈ W, nsq (projRec ss m (g + b)) = ∑ m ∈ W, nsq (projRec ss m b) :=
+        sum_congr rfl fun m hm => by rw [projRec_add, hg m hm, zero_add]
+    _ ≤ ∑ m ∈ recSet ss, nsq (projRec ss m b) :=
+        sum_le_sum_of_subset_of_nonneg hW fun _ _ _ => sum_nonneg fun _ _ => sq_nonneg _
+    _ = nsq b := sum_nsq_projRec ss b
+
+omit [InnerProductSpace ℂ H] in
+/-- The squared norm is the squared norm of the Hilbert space `ℓ²(Q → Bool) ⊗ H`. -/
+theorem nsq_eq_norm (Ψ : HVec Q H) : nsq Ψ = ‖WithLp.toLp 2 Ψ‖ ^ 2 := by
+  rw [PiLp.norm_sq_eq_of_L2]; rfl
+
+/-- **The `CZ` as an operator of `ℓ²(Q → Bool) ⊗ H`, of norm at most `1`.** -/
+noncomputable def czOp (a c : Q) : PiLp 2 (fun _ : Q → Bool => H) →L[ℂ]
+    PiLp 2 (fun _ : Q → Bool => H) :=
+  LinearMap.mkContinuous
+    { toFun := fun v => WithLp.toLp 2 (stepOpH (.cz a c) false (WithLp.ofLp v))
+      map_add' := fun v w => by
+        ext x
+        simp [stepOpH, smul_add]
+      map_smul' := fun r v => by
+        ext x
+        simp [stepOpH, smul_smul, mul_comm] }
+    1 fun v => by
+      rw [one_mul]
+      refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (le_of_eq ?_)
+      rw [← nsq_eq_norm, PiLp.norm_sq_eq_of_L2]
+      unfold nsq
+      refine sum_congr rfl fun x _ => ?_
+      have : ‖sgn (x a && x c)‖ = 1 := by unfold sgn; split_ifs <;> simp
+      change ‖sgn (x a && x c) • v.ofLp x‖ ^ 2 = _
+      rw [norm_smul, this, one_mul]
+
+theorem norm_czOp_le (a c : Q) : ‖(czOp a c : PiLp 2 (fun _ : Q → Bool => H) →L[ℂ] _)‖ ≤ 1 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
+
 end Norm
 
 end DiagCirc
