@@ -782,27 +782,11 @@ theorem RealizesGatePauli.isGa [Fintype κ] [DecidableEq κ] {S : StabCode ι} {
     · rw [Gadget.decodeKraus_mulVec_eq_zero_of_mem F z hMin hψ ht', Matrix.mulVec_zero,
         Matrix.mulVec_zero, Matrix.mulVec_zero]
       exact Submodule.zero_mem _
-  · have key : ∀ (t' s_out : κ → F2), ∃ b : ℂ, (F.dec t').weight ≤ r →
-        F.decodeKraus z s_out * op * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) =
-          b • U_L := by
-      intro t' s_out
-      by_cases ht' : (F.dec t').weight ≤ r
-      · obtain ⟨E', hE', c, hc⟩ := h (F.dec t') (by omega)
-        obtain ⟨c'', hc''⟩ := Gadget.exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd
-          (Pauli.toMatrix_mem_siteErrors (show E'.weight ≤ t by omega)) s_out
-        have hop : op * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) =
-            c • (Pauli.toMatrix E' * F.encoderMatrix z * U_L) := by
-          refine matrix_eq_of_forall_mulVec fun v => ?_
-          rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-            hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), hcode, Matrix.smul_mulVec,
-            ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
-        refine ⟨c * c'', fun _ => ?_⟩
-        rw [Matrix.mul_assoc, hop, Matrix.mul_smul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hc'',
-          Matrix.smul_mul, Matrix.one_mul, smul_smul]
-      · exact ⟨0, fun h' => absurd h' ht'⟩
-    choose b hb using key
-    exact Gadget.idealDecodeCorrect_of_blocks F z hMin (fun s_out t' => b t' s_out)
-      fun t' ht' s_out => hb t' s_out ht'
+  · refine Gadget.idealDecodeCorrect_of_blocks F z hMin fun t' ht' s_out => ?_
+    obtain ⟨E', hE', c, hc⟩ := h (F.dec t') (by omega)
+    refine Gadget.exists_decodeKraus_mul_eq_smul F z hMin hd (E := E') (by omega) (a := c)
+      (fun v => ?_) s_out
+    rw [← Matrix.mulVec_mulVec, hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), hcode]
 
 /-- **Hilbert GPP and GCP under arbitrary faults** (Corollary 10.2): if the Pauli branches of a
 gate gadget circuit on the fault path `Ψ` realize `Ubar` up to Pauli errors with `#Ψ` faults, every
