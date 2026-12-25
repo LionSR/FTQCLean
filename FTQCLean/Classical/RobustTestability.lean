@@ -25,7 +25,8 @@ lengths `|A|` and `|B|`.
 
 The source states the robustness hypothesis for the pair `(C_A^⊥, C_B^⊥)`, where its matrices
 `H_A^⊥` are the parity checks of `C_A^⊥`. The proof uses the robustness of the pair of kernels
-of the maps `H_A`, `H_B` that `∂₂` applies, which is the hypothesis here.
+of the maps `H_A`, `H_B` that `∂₂` applies, which is the hypothesis here
+(`docs/paper-gaps/dhlv_decoder_robust.tex`).
 
 ## Main results
 
