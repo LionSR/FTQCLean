@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Postselection.CheckFine
+import FTQCLean.FT.Postselection.FlaggedPairs
 import FTQCLean.FT.Postselection.CheckGSJBound
 
 /-!

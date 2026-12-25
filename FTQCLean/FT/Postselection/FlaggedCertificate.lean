@@ -30,13 +30,20 @@ layer on).
 `accept r x z`: the frame is rejected (root syndrome, `Z` on a partner, `X` on a flag), or its
 data part `X^a Z^b` passes `fineM a b` or `fineM (a + 1) b`: every component
 `X^a Z^{b + c}`, `c ⊆ a`, of `T^{⊗7} X^a Z^b T^{†⊗7}` that commutes with the stabilizers is a
-stabilizer. The certificates: every single fault (`singles_ok`) and every pair of distinct faults
-(`pair_ok`, frames are linear) is accepted, by kernel `decide`.
+stabilizer. Every single fault is accepted (`singles_ok`, kernel `decide`); every pair of
+distinct faults is accepted in `FlaggedPairs.pair_ok`.
+
+Build: about 80 s; peak memory of the `lean` process 4.1 GB (measured, Dec. 2026). The pair
+modules `FlaggedPairsA`, `FlaggedPairsB`, `FlaggedPairs` take about 60–80 s each, with peaks of
+4.9, 4.5 and 4.7 GB.
 -/
 
 open Pauli ColorCode2D
 
 namespace FlaggedCertificate
+
+-- The kernel checks below run one after another, to bound the memory.
+set_option Elab.async false
 
 /-- The CNOTs (control, target) of the forward half, layer by layer. -/
 def cnots : List (ℕ × ℕ) :=
@@ -106,12 +113,29 @@ def faults : List ((Bool × ℕ) × ℕ × ℕ) :=
 
 theorem faults_length : faults.length = 912 := by decide +kernel
 
+/-- The masks compute the frame of the fault `f`. -/
+def FrameOK (f : (Bool × ℕ) × ℕ × ℕ) : Prop :=
+  (frame f.1 (ofMasks f.2.1 f.2.2)).1 = (if (frameM f.1 f.2).1 then 1 else 0) ∧
+    (frame f.1 (ofMasks f.2.1 f.2.2)).2.x = vec (frameM f.1 f.2).2.1 ∧
+    (frame f.1 (ofMasks f.2.1 f.2.2)).2.z = vec (frameM f.1 f.2).2.2
+
+instance (f : (Bool × ℕ) × ℕ × ℕ) : Decidable (FrameOK f) := by unfold FrameOK; infer_instance
+
+theorem frame_eq0 : ∀ f ∈ faults.take 228, FrameOK f := by decide +kernel
+theorem frame_eq1 : ∀ f ∈ (faults.drop 228).take 228, FrameOK f := by decide +kernel
+theorem frame_eq2 : ∀ f ∈ (faults.drop 456).take 228, FrameOK f := by decide +kernel
+theorem frame_eq3 : ∀ f ∈ faults.drop 684, FrameOK f := by decide +kernel
+
 /-- **The masks compute the frames.** -/
-theorem frame_eq : ∀ f ∈ faults, (frame f.1 (ofMasks f.2.1 f.2.2)).1 =
-    (if (frameM f.1 f.2).1 then 1 else 0) ∧ (frame f.1 (ofMasks f.2.1 f.2.2)).2.x =
-    vec (frameM f.1 f.2).2.1 ∧
-    (frame f.1 (ofMasks f.2.1 f.2.2)).2.z = vec (frameM f.1 f.2).2.2 := by
-  decide +kernel
+theorem frame_eq : ∀ f ∈ faults, FrameOK f := fun f hf => by
+  have e : ∀ n (l : List ((Bool × ℕ) × ℕ × ℕ)), f ∈ l → f ∈ l.take n ∨ f ∈ l.drop n :=
+    fun n l h => List.mem_append.1 (by rwa [List.take_append_drop])
+  rcases e 228 _ hf with h | h; · exact frame_eq0 f h
+  rcases e 228 _ h with h | h; · exact frame_eq1 f h
+  rw [List.drop_drop] at h
+  rcases e 228 _ h with h | h; · exact frame_eq2 f h
+  rw [List.drop_drop] at h
+  exact frame_eq3 f h
 
 /-! ### The test on the data part (masks in the labels of `tri7`) -/
 
@@ -159,8 +183,27 @@ def fineM (a b : ℕ) : Bool :=
 def goodD (a b : ℕ) : Bool :=
   okS (a ||| b) || okS ((a ^^^ 127) ||| b) || fineM a b || fineM (a ^^^ 127) b
 
+/-- The support test implies the finer test, for the first data mask `a`. -/
+def goodFine (a : ℕ) : Bool :=
+  (List.range 128).all fun b => !goodD a b || fineM a b || fineM (a ^^^ 127) b
+
+theorem goodFine0 : ∀ a < 32, goodFine a = true := by decide +kernel
+theorem goodFine1 : ∀ a < 32, goodFine (a + 32) = true := by decide +kernel
+theorem goodFine2 : ∀ a < 32, goodFine (a + 64) = true := by decide +kernel
+theorem goodFine3 : ∀ a < 32, goodFine (a + 96) = true := by decide +kernel
+
 theorem goodD_fine : ∀ a < 128, ∀ b < 128, goodD a b = true →
-    (fineM a b || fineM (a ^^^ 127) b) = true := by decide +kernel
+    (fineM a b || fineM (a ^^^ 127) b) = true := fun a ha b hb h => by
+  have hg : goodFine a = true := by
+    by_cases h0 : a < 32; · exact goodFine0 a h0
+    by_cases h1 : a < 64
+    · simpa [Nat.sub_add_cancel (not_lt.1 h0)] using goodFine1 (a - 32) (by omega)
+    by_cases h2 : a < 96
+    · simpa [Nat.sub_add_cancel (not_lt.1 h1)] using goodFine2 (a - 64) (by omega)
+    simpa [Nat.sub_add_cancel (not_lt.1 h2)] using goodFine3 (a - 96) (by omega)
+  have := List.all_eq_true.1 hg b (List.mem_range.2 hb)
+  simp only [h, Bool.not_true, Bool.false_or] at this
+  exact this
 
 /-- A frame is accepted. -/
 def accept (r : Bool) (x z : ℕ) : Bool :=
@@ -176,18 +219,24 @@ def rowOK : List (Bool × ℕ × ℕ) → Bool
   | [] => true
   | f :: l => l.all fun g => accept (f.1 ^^ g.1) (f.2.1 ^^^ g.2.1) (f.2.2 ^^^ g.2.2)
 
+/-- The first `n` rows of a list of frames. -/
+def rowsL : List (Bool × ℕ × ℕ) → ℕ → Bool
+  | _, 0 => true
+  | [], _ => true
+  | f :: l, n + 1 => rowOK (f :: l) && rowsL l n
+
+theorem rowsL_spec : ∀ (l : List (Bool × ℕ × ℕ)) (n : ℕ), rowsL l n = true →
+    ∀ i < n, rowOK (l.drop i) = true
+  | _, 0, _, i, hi => absurd hi (Nat.not_lt_zero i)
+  | [], _ + 1, _, i, _ => by simp [rowOK]
+  | f :: l, n + 1, h, i, hi => by
+    simp only [rowsL, Bool.and_eq_true] at h
+    rcases i with _ | i
+    · exact h.1
+    · exact rowsL_spec l n h.2 i (by omega)
+
 /-- The rows `lo, …, lo + n - 1`. -/
-def rows (lo n : ℕ) : Bool := (List.range n).all fun i => rowOK (frs.drop (lo + i))
-
-set_option Elab.async false
-
-theorem rows0 : rows 0 68 = true := by decide +kernel
-theorem rows1 : rows 68 74 = true := by decide +kernel
-theorem rows2 : rows 142 81 = true := by decide +kernel
-theorem rows3 : rows 223 92 = true := by decide +kernel
-theorem rows4 : rows 315 110 = true := by decide +kernel
-theorem rows5 : rows 425 142 = true := by decide +kernel
-theorem rows6 : rows 567 345 = true := by decide +kernel
+def rows (lo n : ℕ) : Bool := rowsL (frs.drop lo) n
 
 theorem frs_length : frs.length = 912 := by rw [frs, List.length_map, faults_length]
 
@@ -195,38 +244,5 @@ attribute [irreducible] frs
 
 /-- The frame of the fault `i`, as masks. -/
 def fm (i : ℕ) : Bool × ℕ × ℕ := frs.getD i (false, 0, 0)
-
-/-- **Every pair of distinct faults is accepted.** -/
-theorem pair_ok {i j : ℕ} (hi : i < 912) (hj : j < 912) (hij : i ≠ j) :
-    accept ((fm i).1 ^^ (fm j).1) ((fm i).2.1 ^^^ (fm j).2.1) ((fm i).2.2 ^^^ (fm j).2.2) =
-      true := by
-  have hrow : ∀ i < 912, rowOK (frs.drop i) = true := fun i hi => by
-    have h : ∀ lo n, rows lo n = true → lo ≤ i → i < lo + n → rowOK (frs.drop i) = true :=
-      fun lo n h h1 h2 => by
-        have := List.all_eq_true.1 h (i - lo) (List.mem_range.2 (by omega))
-        rwa [Nat.add_sub_cancel' h1] at this
-    by_cases h0 : i < 68; · exact h 0 68 rows0 (by omega) h0
-    by_cases h1 : i < 142; · exact h 68 74 rows1 (by omega) h1
-    by_cases h2 : i < 223; · exact h 142 81 rows2 (by omega) h2
-    by_cases h3 : i < 315; · exact h 223 92 rows3 (by omega) h3
-    by_cases h4 : i < 425; · exact h 315 110 rows4 (by omega) h4
-    by_cases h5 : i < 567; · exact h 425 142 rows5 (by omega) h5
-    exact h 567 345 rows6 (by omega) (by omega)
-  have key : ∀ i j, i < j → j < 912 →
-      accept ((fm i).1 ^^ (fm j).1) ((fm i).2.1 ^^^ (fm j).2.1) ((fm i).2.2 ^^^ (fm j).2.2) =
-        true := fun i j hlt hj => by
-    have hi' : i < frs.length := by rw [frs_length]; omega
-    have hj' : j < frs.length := by rw [frs_length]; omega
-    have h := hrow i (by omega)
-    rw [List.drop_eq_getElem_cons hi', rowOK, List.all_eq_true] at h
-    have hmem : frs[j] ∈ frs.drop (i + 1) := List.mem_iff_getElem.2
-      ⟨j - (i + 1), by rw [List.length_drop]; omega, by rw [List.getElem_drop]; congr 1; omega⟩
-    have h2 := h _ hmem
-    rw [fm, fm, List.getD_eq_getElem _ _ hi', List.getD_eq_getElem _ _ hj']
-    exact h2
-  rcases Nat.lt_or_gt_of_ne hij with h | h
-  · exact key i j h hj
-  · have := key j i h hi
-    rwa [Bool.xor_comm, Nat.xor_comm (fm j).2.1, Nat.xor_comm (fm j).2.2] at this
 
 end FlaggedCertificate
