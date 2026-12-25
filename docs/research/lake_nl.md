@@ -120,3 +120,54 @@ old, in history-consistent runs.
 
 For ErosionHC this only changes constants: the hole and fronts arguments can start at `t₀″`
 instead of `t₀′`, provided XB is proved with some explicit `κ`.
+
+## 5. XB: proof attempt (paper; not closed)
+
+Setting: a run from trivial messages; island span `W` at τ; `t₀ = τ + ⌈W/(v−2)⌉`, after which
+every fresh reading (`≤ W + 2(s−τ) + 1`) is smaller than every old nonzero one (`> (s−τ+1)v`).
+`F_R(s)`, `F_L(s)` are the frontier anyons. An **X-event** `X_R(s)` means `F_R` moves outward at `s`
+with both readings old.
+
+**Step 1 (frontier drift, proved).** For `s ≥ t₀`:
+* `F_R(s+1) ≤ F_R(s) − 1 + 2·[X_R(s)]`, and symmetrically for `F_L`.
+* Reason: a frontier with a fresh inner reading `f` and outer reading `o` moves inward. Either
+  `o = 0` and it moves toward `f`, or `o` is old and `o > f`. Annihilation only moves the frontier
+  further inward.
+* Hence `S(T) ≤ S(t₀) − 2(T − t₀) + 2·#X[t₀, T)`.
+* So the island is gone by `T ≤ t₀ + S(t₀)/2 + #X[t₀, T)`, with `S(t₀) ≤ W + 2(t₀ − τ)`.
+
+**Step 2 (injective partner map, proved).** By Lemma R, every `X_R(s)` with
+`s − τ ≥ W/(v−1)` has a partner `X_L(s')`, `s' < s`, with `(s − s')v = F_R(s) − F_L(s')`.
+* The map `s ↦ s'` is injective: as `s` grows by 1 the left side changes by `≤ 1`, while the right
+  side changes by `v ≥ 2`.
+* So the late X-events form disjoint alternating chains, each ending in the early window
+  `[τ, τ + W/(v−1))`. That window holds at most `2⌈W/(v−1)⌉` X-events.
+* Therefore `#X ≤ 2⌈W/(v−1)⌉·ℓ`, where `ℓ` is the maximal chain length, and the erosion time is
+  `≤ t₀ − τ + S(t₀)/2 + 2ℓ⌈W/(v−1)⌉ = O(ℓ·W)`.
+
+**Step 3 (c-monotonicity, proved).**
+* Write an old outer reading at `s` as `(s−τ+1)v + c(s)`, where `c ≥ 1` is the distance travelled
+  before step τ. X-events have nonzero outer readings, so `c` is finite.
+* Lemma R gives the leaked inner reading exactly, and `MoveRF/LF` gives
+  `c_R(u₀) < c_L(u₁) < c_R(u₂) < …` along a chain `u₀ > u₁ > u₂ > …`.
+* So `ℓ ≤ c(u_last) ≤` the extra distance from the frontier's outer ray at the chain's first event
+  to the first pre-τ world-line. This is at most `(u_last + 1)v`, i.e. `O(v·W/(v−1))` for the early
+  window, **if** the first event lies in the early window.
+
+  This gives `ℓ = O(W)` and an erosion time `O(W²/v)`, which is **too weak** for ErosionHC: it
+  needs linear time.
+
+**What is missing (the precise open lemma).**
+* **Lemma C:** along a chain the excess decreases by a fixed fraction of the link length,
+  `c(u_i) ≤ c(u_{i+2}) − α·(u_i − u_{i+2})v`, or the chain ends.
+* With Lemma C, `ℓ = O(log W)` and the links shrink geometrically. Combined with Step 1 this gives
+  ErosionHC with time `O(W)`.
+* Lemma C holds heuristically while both outer rays track a single pre-τ world-line each. Two
+  parallel rays offset by `ΔP ≥ (u_i − u_{i+2})(v−1)` hit a Lipschitz world-line with `c` smaller by
+  about `ΔP·v/(v+1)`.
+* It fails when a ray switches to a farther world-line, after passing one that died before τ.
+  Excluding repeated switches is a reachability statement about the pre-τ history. It is the same
+  kind of statement as matching-growth's Lemma S.
+
+Status: Steps 1–3 are paper proofs. XB with linear time is reduced to Lemma C, which is open.
+Numerically chains have length ≤ 2 (κ ≈ 1.2).
