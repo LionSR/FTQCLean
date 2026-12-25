@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Certificate
+import FTQCLean.ForMathlib.LinearAlgebra.FinrankMap
 import FTQCLean.Stabilizer.SyndromeSearch
 
 /-!
@@ -216,11 +217,7 @@ theorem grow_sound (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v)
     intro s E x h hs hx hxu _ hk
     have hv := hammingNorm_add_of_le hxu
     have h0 : u + x = 0 := hammingNorm_eq_zero.1 (by omega)
-    have hux : u = x := by
-      funext i
-      have := congrFun h0 i
-      rcases F2.eq_zero_or_eq_one (u i) with h1 | h1 <;>
-        rcases F2.eq_zero_or_eq_one (x i) with h2 | h2 <;> simp_all [F2.add_self]
+    have hux : u = x := funext fun i => CharTwo.add_eq_zero.1 (congrFun h0 i)
     subst hux
     subst hs
     rw [grow, hu0, Bool.or_eq_true] at h
@@ -436,52 +433,38 @@ theorem mem_C_X_of_code_eq_zero (Q : CSSCode ι) (e : ι ≃ Fin n)
     (hxZ : ∀ i, x i ∈ Q.C_Z.dual)
     (hxbit : ∀ i j : Fin k, (ε (x i ∘ e.symm)).testBit (b + j) = decide (i = j))
     {v : ι → F2} (hv : v ∈ Q.C_Z.dual) (h0 : ε (v ∘ e.symm) = 0) : v ∈ Q.C_X := by
-  let φ : (ι → F2) →ₗ[F2] (Fin k → F2) :=
+  -- the logical parities, as a linear map `φ`
+  let φ : (ι → F2) →ₗ[F2] (Fin k → F2) := AddMonoidHom.toZModLinearMap 2
     { toFun := fun v j => if (ε (v ∘ e.symm)).testBit (b + j) then 1 else 0
+      map_zero' := by
+        funext j
+        rw [show (0 : ι → F2) ∘ e.symm = 0 from rfl, code_zero hε, Nat.zero_testBit]
+        rfl
       map_add' := fun u v => by
         funext j
         simp only [Pi.add_apply]
         rw [show (u + v) ∘ e.symm = u ∘ e.symm + v ∘ e.symm from rfl, hε, Nat.testBit_xor]
         cases (ε (u ∘ e.symm)).testBit (b + j) <;> cases (ε (v ∘ e.symm)).testBit (b + j) <;>
-          simp [F2.add_self]
-      map_smul' := fun c v => by
-        funext j
-        rcases F2.eq_zero_or_eq_one c with rfl | rfl
-        · simp only [zero_smul, RingHom.id_apply, Pi.zero_apply]
-          rw [show (0 : ι → F2) ∘ e.symm = 0 from rfl, code_zero hε, Nat.zero_testBit]
-          rfl
-        · simp }
-  let ψ : Q.C_Z.dual →ₗ[F2] (Fin k → F2) := φ ∘ₗ Q.C_Z.dual.subtype
-  have hsurj : LinearMap.range ψ = ⊤ := by
-    refine eq_top_iff.2 fun y _ => ?_
-    refine ⟨∑ i, y i • ⟨x i, hxZ i⟩, ?_⟩
-    rw [map_sum]
+          simp [F2.add_self] }
+  have hφ (v : ι → F2) (h : ε (v ∘ e.symm) = 0) : φ v = 0 := by
     funext j
-    simp only [map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-    rw [Finset.sum_eq_single j]
-    · simp [ψ, φ, hxbit]
-    · intro i _ hij
-      simp [ψ, φ, hxbit, hij]
-    · simp
-  have hrn := LinearMap.finrank_range_add_finrank_ker ψ
+    simp [φ, h]
+  have hφx (i : Fin k) : φ (x i) = Pi.single i 1 := by
+    funext j
+    change (if (ε (x i ∘ e.symm)).testBit (b + j) then (1 : F2) else 0) = _
+    simp [hxbit, Pi.single_apply, eq_comm (a := i)]
+  have hsurj : Q.C_Z.dual.map φ = ⊤ := by
+    rw [eq_top_iff, ← (Pi.basisFun F2 (Fin k)).span_eq, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    exact ⟨x i, hxZ i, by simp [hφx]⟩
+  -- so `C_X`, which is in the kernel of `φ` on `C_Z^⊥`, is this kernel, by dimension
+  have hrn := Q.C_Z.dual.finrank_map_add_finrank_inf_ker φ
   rw [hsurj, finrank_top, Module.finrank_fin_fun] at hrn
-  set K := (LinearMap.ker ψ).map Q.C_Z.dual.subtype with hK
-  have hKr : Module.finrank F2 K = Module.finrank F2 (LinearMap.ker ψ) :=
-    Submodule.finrank_map_subtype_eq _ _
-  have hle : Q.C_X ≤ K := by
-    intro y hy
-    refine ⟨⟨y, Q.orth hy⟩, ?_, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.mem_ker]
-    funext j
-    simp [ψ, φ, hX y hy]
   have h1 := Q.numLogical_toStabCode_add
   have h2 := LinearCode.finrank_dual_add_finrank Q.C_Z
-  have heq : Q.C_X = K := Submodule.eq_of_le_of_finrank_le hle (by omega)
-  rw [heq]
-  refine ⟨⟨v, hv⟩, ?_, rfl⟩
-  rw [SetLike.mem_coe, LinearMap.mem_ker]
-  funext j
-  simp [ψ, φ, h0]
+  have heq : Q.C_X = Q.C_Z.dual ⊓ LinearMap.ker φ :=
+    Submodule.eq_of_le_of_finrank_le (fun y hy => ⟨Q.orth hy, hφ y (hX y hy)⟩) (by omega)
+  exact heq ▸ ⟨hv, hφ v h0⟩
 
 variable {nbr : ℕ → List ℕ} {b F w : ℕ}
 
