@@ -23,7 +23,8 @@ representations (`AmplitudeRep.HasRep`):
 * the coefficient of a set `Υ` of `r = s + 1 ≥ 3` locations is `(−1)^r (m − C(s, 2))`, `m` the
   number of malignant pairs inside `Υ` (`AGPLemma10.coeff_eq`), so its absolute value is at most
   `max(s, C(s, 2))`; a pair has coefficient `1` if malignant and `0` otherwise
-  (`AGPLemma10.coeff_two`);
+  (`AGPLemma10.abs_coeff_le`). The exact value only reproduces AGP's bound: the rate below uses
+  `max(r − 1, C(r − 1, 2))`, as they do;
 * the indicator of a bad Rec has an amplitude representation of cost
   `B q² + ∑_{r ≥ 3} C(A, r) max(r − 1, C(r − 1, 2)) q^r` (`AGPLemma10.hasRep_malBad`). AGP's last
   estimate of this sum by `B q² + (C + 1) C(A, 3) q³` is not yet formalized;
