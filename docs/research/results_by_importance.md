@@ -381,8 +381,12 @@ and none of this has been refereed.
    (`referee_cultivation_coherent.md`); the constant is loose (a direct count of triples gives
    `C(954,3) ≈ 1.4·10⁸` against `e·954³ ≈ 2.4·10⁹`, and only harmful triples count). Limits:
    unitary memoryless noise on the system only, noise after layers only, one round, exact magic
-   input, uniform `T` layers, and only the amplitude relative to `‖m̄‖` is bounded, not the
-   fraction in the normalized accepted state. Not covered: a cultivation stage.
+   input, uniform `T` layers. **Relative to the accepted state**
+   (`CheckCoherentAccepted.unitary_relative`, 188 lines): Parseval for each location, the
+   accepted magic component `|⟨m̄, out⟩| ≥ (1 − 954q² − e·954q)‖m̄‖²`, and so
+   `|⟨φ, out⟩|·(1 − 954q² − e·954q)‖m̄‖ ≤ e(954q)³‖φ‖·|⟨m̄, out⟩|` for every code vector
+   `φ ⊥ m̄`: the wrong-magic amplitude relative to the accepted magic amplitude is `O(q³)`.
+   Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
