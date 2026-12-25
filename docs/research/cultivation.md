@@ -84,3 +84,26 @@ the last layer has noise. No matching protocol and no crossover with distillatio
 * The library has no family of color codes with unbounded distance; the theorems take the distance
   of the code as a hypothesis.
 * With two or more logical qubits the argument fails: two separate blocks have a piece each.
+
+## Distance of the triangular `6.6.6` family: a partial argument, not formalized
+
+Let `d = 2M + 1` and `m = 3M`. Take the points `(a, b, c)` with `a, b, c ≥ 0` and `a + b + c = m`.
+Points with `a - b ≡ 1 (mod 3)` are faces, the others are the `(3d² + 1)/4` qubits, and a face
+contains the qubits next to it. Let `C` be a set of qubits of odd size that meets every face evenly.
+
+* The rows `a ∈ {3j + 1, 3j + 2, 3j + 3}` are a union of faces of one colour, which cover all
+  qubits off the side `a = 0`. So `C` has an even number of qubits in each of these `M` blocks and an
+  odd number on the side `a = 0`. The same holds for `b` and `c`.
+* If `C` meets every block in one direction, then `|C| ≥ 1 + 2M = d`.
+* If `C` misses the block `j` of `a`, no face meets both sides of it, so the part of `C` with
+  `a ≤ 3j` is again such a set and is no larger.
+
+What is left is a set confined away from all three corners, a string net with three arms. An
+exhaustive count of the `2^|F|` sets gives `1` such set at `d = 5` and `536` at `d = 7`; all have
+weight at least `d`. A proof must count two arms in one block, which parity alone does not give. A
+linear certificate from the pairings inside the faces does not reach `d` (its value is 2.25 at
+`d = 7` and `9`).
+
+The checks of `VerifiedCat.colorCode_check` and `colorCode_cultivation` use the same `T` gate on
+every qubit and need a doubly even code (`4.8.8`). The `6.6.6` family needs a pattern of `T` and
+`T†`; `VerifiedCat.exists_check` allows it, but the magic state is not worked out there.
