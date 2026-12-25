@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.Cyclic.Basic
-import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import FTQCLean.Classical.Cyclic.HartmannTzeng
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.Minpoly.Finite
 
@@ -15,14 +14,8 @@ Let `α` be a primitive `n`-th root of unity in an extension `L` of `K`. If the 
 polynomial `g` vanishes at the `δ - 1` consecutive powers `α^b, …, α^{b + δ - 2}`, every nonzero
 codeword of the cyclic code `gen g` has weight at least `δ` (`CyclicCode.bch_bound`).
 
-**Power sums.** If `∑_i w_i β_i^j = 0` for `j < s` with distinct nodes `β_i` and at most `s`
-nonzero weights, all weights vanish (`CyclicCode.eq_zero_of_sum_pow`): pair the sums with the
-polynomial vanishing at all nodes but one.
-
-**Roots of codewords.** A codeword `c` of `gen g` has `c(β) = ∑_i c_i β^i = 0` at every root `β`
-of `g` with `β^n = 1` (`CyclicCode.aeval_toPoly_eq_zero`), since `c(X) ≡ g(X) f(X)` modulo
-`X^n - 1`. At `β = α^{b + j}` this is a power sum in the distinct nodes `α^i` with weights
-`c_i α^{b i}`.
+This is the case of one run of zeros with step `1` of the Hartmann–Tzeng bound
+(`FTQCLean.Classical.Cyclic.HartmannTzeng`).
 
 **BCH codes.** The lcm of the minimal polynomials of `α^b, …, α^{b + δ - 2}` over `K`
 (`CyclicCode.bchGen`) is a monic divisor of `X^n - 1` of degree at most `(δ - 1) [L : K]`, so its
@@ -43,111 +36,14 @@ namespace CyclicCode
 
 variable {L : Type*} [Field L]
 
-/-- **Power sums with few nonzero weights vanish.** If `∑_i w_i β_i^j = 0` for all `j < s`, the
-nodes `β_i` are distinct and at most `s` weights are nonzero, then all weights vanish. -/
-theorem eq_zero_of_sum_pow [DecidableEq L] {ι : Type*} [Fintype ι] {β : ι → L}
-    (hβ : Function.Injective β) {w : ι → L} {s : ℕ}
-    (h : ∀ j < s, ∑ i, w i * β i ^ j = 0) (hw : #{i | w i ≠ 0} ≤ s) : w = 0 := by
-  classical
-  by_contra hne
-  obtain ⟨k, hk⟩ : ∃ k, w k ≠ 0 := by
-    by_contra h'
-    push Not at h'
-    exact hne (funext h')
-  set T : Finset ι := {i | w i ≠ 0}
-  have hkT : k ∈ T := by simpa [T] using hk
-  set p : L[X] := ∏ i ∈ T.erase k, (X - C (β i))
-  have hdeg : p.natDegree < s := by
-    have h1 : p.natDegree ≤ (T.erase k).card := by
-      refine (natDegree_prod_le _ _).trans ?_
-      refine (Finset.sum_le_card_nsmul _ _ 1 fun i _ => natDegree_X_sub_C_le (β i)).trans ?_
-      simp
-    have h2 : (T.erase k).card + 1 = T.card := Finset.card_erase_add_one hkT
-    omega
-  have hsum : ∑ i, w i * p.eval (β i) = 0 := by
-    simp_rw [eval_eq_sum_range' hdeg, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun j hj => ?_
-    have := h j (Finset.mem_range.1 hj)
-    calc ∑ i, w i * (p.coeff j * β i ^ j) = p.coeff j * ∑ i, w i * β i ^ j := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun i _ => by ring
-      _ = 0 := by rw [this, mul_zero]
-  rw [Finset.sum_eq_single k] at hsum
-  · have hev : p.eval (β k) ≠ 0 := by
-      simp only [p, eval_prod, eval_sub, eval_X, eval_C]
-      refine Finset.prod_ne_zero_iff.2 fun i hi => sub_ne_zero.2 ?_
-      exact fun h => (Finset.ne_of_mem_erase hi) (hβ h.symm)
-    exact mul_ne_zero hk hev hsum
-  · intro i _ hik
-    by_cases hi : w i = 0
-    · simp [hi]
-    · have hiT : i ∈ T.erase k := Finset.mem_erase.2 ⟨hik, by simpa [T] using hi⟩
-      have : p.eval (β i) = 0 := by
-        simp only [p, eval_prod, eval_sub, eval_X, eval_C]
-        exact Finset.prod_eq_zero hiT (sub_self _)
-      rw [this, mul_zero]
-  · simp
-
 variable {K : Type*} [Field K] [Algebra K L] {n : ℕ} [NeZero n]
-
-omit [NeZero n] in
-/-- Evaluating the polynomial of a word at `β`. -/
-theorem aeval_toPoly [NeZero n] (c : ZMod n → K) (β : L) :
-    aeval β (toPoly K c) = ∑ i, algebraMap K L (c i) * β ^ i.val := by
-  simp [toPoly, map_sum, aeval_monomial]
-
-/-- **Roots of codewords.** A codeword of `gen g` vanishes at every root `β` of `g` with
-`β^n = 1`. -/
-theorem aeval_toPoly_eq_zero {g : K[X]} {c : ZMod n → K} (hc : c ∈ gen n g) {β : L}
-    (hβn : β ^ n = 1) (hβ : aeval β g = 0) : aeval β (toPoly K c) = 0 := by
-  obtain ⟨f, hf⟩ := mem_gen.1 hc
-  have h1 : fold K n (toPoly K c - g * f) = 0 := by rw [map_sub, fold_toPoly, hf, sub_self]
-  obtain ⟨q, hq⟩ := (fold_eq_zero_iff _).1 h1
-  have h2 : aeval β (toPoly K c - g * f) = 0 := by
-    rw [hq, map_mul]
-    simp [hβn]
-  rw [map_sub, map_mul, hβ, zero_mul, sub_zero] at h2
-  exact h2
 
 /-- **The BCH bound.** If `α` is a primitive `n`-th root of unity and `g` vanishes at
 `α^b, …, α^{b + δ - 2}`, every nonzero codeword of `gen g` has weight at least `δ`. -/
 theorem bch_bound [DecidableEq K] {α : L} (hα : IsPrimitiveRoot α n) {g : K[X]} (b δ : ℕ)
     (hroots : ∀ j < δ - 1, aeval (α ^ (b + j)) g = 0) {c : ZMod n → K} (hc : c ∈ gen n g)
-    (hne : c ≠ 0) : δ ≤ hammingNorm c := by
-  classical
-  by_contra hlt
-  push Not at hlt
-  have hα0 : α ≠ 0 := hα.ne_zero (NeZero.ne n)
-  set w : ZMod n → L := fun i => algebraMap K L (c i) * (α ^ i.val) ^ b
-  have hinj : Function.Injective fun i : ZMod n => α ^ i.val := by
-    intro i i' h
-    exact ZMod.val_injective n (hα.pow_inj (ZMod.val_lt i) (ZMod.val_lt i') h)
-  have hsum : ∀ j < δ - 1, ∑ i, w i * (α ^ i.val) ^ j = 0 := by
-    intro j hj
-    have hβn : (α ^ (b + j)) ^ n = 1 := by
-      rw [← pow_mul, mul_comm, pow_mul, hα.pow_eq_one, one_pow]
-    have h := aeval_toPoly_eq_zero hc hβn (hroots j hj)
-    rw [aeval_toPoly] at h
-    rw [← h]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [w]
-    rw [mul_assoc, ← pow_mul, ← pow_mul, ← pow_mul, ← pow_add]
-    ring_nf
-  have hw : #{i | w i ≠ 0} ≤ δ - 1 := by
-    have : ({i | w i ≠ 0} : Finset (ZMod n)) = ({i | c i ≠ 0} : Finset (ZMod n)) := by
-      ext i
-      simp [w, hα0]
-    rw [this]
-    change hammingNorm c ≤ δ - 1
-    omega
-  have hw0 := eq_zero_of_sum_pow hinj hsum hw
-  apply hne
-  funext i
-  have := congrFun hw0 i
-  simp only [w, Pi.zero_apply, mul_eq_zero, map_eq_zero, pow_eq_zero_iff', hα0, ne_eq,
-    false_and, or_false] at this
-  exact this
+    (hne : c ≠ 0) : δ ≤ hammingNorm c :=
+  bch_bound_coprime hα (Nat.coprime_one_right n) (by simpa using hroots) hc hne
 
 omit [Algebra K L] [NeZero n] in
 theorem natDegree_lcm_le' [DecidableEq K] (p q : K[X]) :

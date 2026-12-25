@@ -17,7 +17,7 @@ divisible by `4`.
 
 *Proof.* Let `c` have support `S` of size `w` and coordinate sum `0`. For a non-square `u` the
 cyclic product of `c(x)` and `c(x⁻¹)` vanishes at every `α^s`, including `s = 0`, so it is zero
-(`CyclicCode.QR.fold_mul_comp_eq_zero`). Its coefficient at `k` is the parity of
+(`CyclicCode.QuditQR.fold_mul_comp_eq`). Its coefficient at `k` is the parity of
 `N_k = #{(i, j) ∈ S² : i - j = k}`, so every `N_k` is even. Among the `w² - w` off-diagonal pairs,
 the swap `(i, j) ↦ (j, i)` exchanges those with a residue difference and those with a non-residue
 difference, because `-1` is a non-square. Hence `w² - w = 2 ∑_{k ∈ Q} N_k ≡ 0 (mod 4)`, and since
@@ -25,8 +25,9 @@ difference, because `-1` is a non-square. Hence `w² - w = 2 ∑_{k ∈ Q} N_k �
 
 **The binary Golay code** (`CyclicCode.QR.exists_golay`). For `p = 23` the residues contain
 `1, 2, 3, 4`, so the BCH bound gives weight `≥ 5`. Even weights are multiples of `4`, hence `≥ 8`.
-Odd weights `w` satisfy `w² - w + 1 ≥ 23` (`CyclicCode.QR.add_le_sq`), hence `w ≥ 7`. So the code
-is `[23, 12, 7]`. It is perfect: the radius-3 balls around its `2^12` codewords fill `𝔽₂^{23}`.
+Odd weights `w` satisfy `w² - w + 1 ≥ 23` (`CyclicCode.QuditQR.add_le_sq`), hence `w ≥ 7`. So
+the code is `[23, 12, 7]`. It is perfect: the radius-3 balls around its `2^12` codewords fill
+`𝔽₂^{23}`.
 
 **Extended codes** (`CyclicCode.QR.isSelfDual_extCode`). Odd weights are `≡ 3 (mod 4)`, since
 `1 + c` has even weight `p - wt(c)`. Hence appending a parity check gives a doubly-even, and so
@@ -46,40 +47,6 @@ namespace CyclicCode.QR
 
 variable {p : ℕ} [Fact p.Prime] {L : Type*} [Field L] {α : L} [Algebra F2 L] {g : F2[X]}
 
-/-- For an even-weight word `c` of the quadratic residue code and a non-square `u`, the cyclic
-product of `c` and its permutation `i ↦ c(u⁻¹ i)` vanishes. -/
-theorem fold_mul_comp_eq_zero (hα : IsPrimitiveRoot α p)
-    (hg : g.map (algebraMap F2 L) = qrPoly p α) {c : ZMod p → F2} (hc : c ∈ gen p g)
-    (hsum : ∑ i, c i = 0) {u : ZMod p} (hu : ¬IsSquare u) :
-    fold F2 p (toPoly F2 c * toPoly F2 fun i => c (u⁻¹ * i)) = 0 := by
-  have hu0 : u ≠ 0 := fun h => hu (h ▸ IsSquare.zero)
-  set c' : ZMod p → F2 := fun i => c (u⁻¹ * i) with hc'
-  have hαp : α ^ p = 1 := hα.pow_eq_one
-  have hval : ∀ s : ZMod p,
-      aeval (α ^ s.val) (toPoly F2 (fold F2 p (toPoly F2 c * toPoly F2 c'))) = 0 := by
-    intro s
-    rw [← aeval_eq_aeval_toPoly_fold (pow_val_pow hα s), map_mul]
-    by_cases hs0 : s = 0
-    · subst hs0
-      simp only [ZMod.val_zero, pow_zero]
-      rw [aeval_one_toPoly, hsum, map_zero, zero_mul]
-    · by_cases hsq : IsSquare s
-      · rw [(mem_gen_iff hα hg).1 hc s (mem_Q.2 ⟨hs0, hsq⟩), zero_mul]
-      · rw [hc', aeval_toPoly_comp c hu0 (pow_val_pow hα s), ← pow_mul,
-          CyclicCode.pow_eq_pow_of_cast_eq hαp (a := s.val * u.val) (b := (s * u).val) (by simp),
-          (mem_gen_iff hα hg).1 hc _ (mul_mem_Q_of_not hs0 hsq hu), mul_zero]
-  have hpoly : toPoly F2 (fold F2 p (toPoly F2 c * toPoly F2 c')) =
-      toPoly F2 (0 : ZMod p → F2) := by
-    apply map_injective (algebraMap F2 L) (algebraMap F2 L).injective
-    refine eq_of_natDegree_lt_card_of_eval_eq _ _ (f := fun s : ZMod p => α ^ s.val)
-      (fun a b h => ZMod.val_injective p (hα.pow_inj (ZMod.val_lt a) (ZMod.val_lt b) h))
-      (fun s => ?_) ?_
-    · rw [eval_map_algebraMap, eval_map_algebraMap, hval s]
-      simp [toPoly]
-    · rw [natDegree_map, natDegree_map, ZMod.card]
-      exact max_lt (natDegree_toPoly_lt _) (natDegree_toPoly_lt _)
-  rw [← fold_toPoly (fold F2 p (toPoly F2 c * toPoly F2 c')), hpoly, fold_toPoly]
-
 /-- The coefficients of a cyclic product. -/
 theorem fold_mul_apply (a b : ZMod p → F2) (k : ZMod p) :
     fold F2 p (toPoly F2 a * toPoly F2 b) k = ∑ i, a i * b (k - i) := by
@@ -97,20 +64,6 @@ theorem fold_mul_apply (a b : ZMod p → F2) (k : ZMod p) :
     exact ite_eq_right fun h => hj (by rw [h]; abel)
   · simp
 
-/-- The coordinate sum of a binary word is the parity of its weight. -/
-theorem sum_eq_natCast_hammingNorm (c : ZMod p → F2) :
-    ∑ i, c i = (hammingNorm c : F2) := by
-  rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => F2.eq_one_of_ne_zero (mem_filter.1 hi).2,
-    sum_const, nsmul_eq_mul, mul_one]
-  rfl
-
-omit [Fact p.Prime] in
-theorem sum_eq_natCast_hammingNorm' {ι : Type*} [Fintype ι] (c : ι → F2) :
-    ∑ i, c i = (hammingNorm c : F2) := by
-  rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => F2.eq_one_of_ne_zero (mem_filter.1 hi).2,
-    sum_const, nsmul_eq_mul, mul_one]
-  rfl
-
 /-- **Even-weight words of a quadratic residue code with `-1` a non-square are doubly even.** -/
 theorem four_dvd_hammingNorm (hα : IsPrimitiveRoot α p) (hneg : ¬IsSquare (-1 : ZMod p))
     (hg : g.map (algebraMap F2 L) = qrPoly p α) {c : ZMod p → F2} (hc : c ∈ gen p g)
@@ -124,7 +77,11 @@ theorem four_dvd_hammingNorm (hα : IsPrimitiveRoot α p) (hneg : ¬IsSquare (-1
       ext i
       simp
     rw [e]
-    exact fold_mul_comp_eq_zero hα hg hc hsum hneg
+    have hp2 : 2 ≠ p := by
+      rintro rfl
+      exact hneg (ZMod.exists_sq_eq_neg_one_iff.2 (by norm_num))
+    rw [QuditQR.fold_mul_comp_eq hα hp2 hg hc hneg, hsum]
+    simp
   -- `N_k` is even
   have hN : ∀ k : ZMod p, Even #({i ∈ S | i - k ∈ S} : Finset (ZMod p)) := by
     intro k
@@ -180,7 +137,7 @@ theorem four_dvd_hammingNorm (hα : IsPrimitiveRoot α p) (hneg : ¬IsSquare (-1
   have hN0 : N 0 = #S := by simp [N]
   obtain ⟨b, hb⟩ : 2 ∣ ∑ k ∈ Q p, N k := dvd_sum fun k _ => (hN k).two_dvd
   obtain ⟨a, ha⟩ : 2 ∣ #S := by
-    have h := sum_eq_natCast_hammingNorm c
+    have h := sum_zmod_two_eq_hammingNorm c
     rwa [hsum, eq_comm, ZMod.natCast_eq_zero_iff, hw] at h
   rw [hsumN, hN0, hb, ha] at hsplit
   rw [hw, ha]
@@ -205,7 +162,7 @@ theorem golay_le_hammingNorm {α : L} (hα : IsPrimitiveRoot α 23)
       · exact ⟨by decide, 5, by decide⟩
       · exact ⟨by decide, 7, by decide⟩
       · exact ⟨by decide, 2, by decide⟩
-    have := aeval_eq_zero hg hQ
+    have := QuditQR.aeval_eq_zero hg hQ
     rwa [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)] at this
   have hneg : ¬IsSquare (-1 : ZMod 23) := by
     rw [ZMod.exists_sq_eq_neg_one_iff]
@@ -213,7 +170,7 @@ theorem golay_le_hammingNorm {α : L} (hα : IsPrimitiveRoot α 23)
   by_cases hs : ∑ i, c i = 0
   · have := four_dvd_hammingNorm hα hneg hg hc hs
     omega
-  · have h1 := add_le_sq hα (by norm_num) hneg hg hc hs
+  · have h1 := QuditQR.add_le_sq hα (by norm_num) hneg hg hc hs
     have hodd := odd_of_sum_ne_zero hs
     by_contra hlt
     push Not at hlt
@@ -228,12 +185,12 @@ theorem exists_golay :
     ∃ C : LinearCode F2 (ZMod 23), finrank F2 C = 12 ∧
       (∀ c ∈ C, c ≠ 0 → 7 ≤ hammingNorm c) ∧
       2 ^ finrank F2 C * ∑ j ∈ range 4, (23).choose j = 2 ^ 23 := by
-  obtain ⟨α, hα⟩ := exists_primitive_root (p := 23) (by norm_num)
+  obtain ⟨α, hα⟩ := QuditQR.exists_primitive_root (ℓ := 2) (p := 23) (by norm_num)
   have h2 : IsSquare (2 : ZMod 23) :=
     (ZMod.exists_sq_eq_two_iff (by norm_num)).2 (Or.inr (by norm_num))
   obtain ⟨g, hg⟩ := exists_lift hα.pow_eq_one (by norm_num) h2
   have hdim : finrank F2 (gen 23 g) = 12 := by
-    rw [finrank_gen hα hg]
+    rw [QuditQR.finrank_gen hα hg]
     have := two_mul_card_Q (p := 23) (by norm_num)
     omega
   refine ⟨gen 23 g, hdim, fun c hc hne => golay_le_hammingNorm hα hg hc hne, ?_⟩
@@ -250,10 +207,11 @@ theorem hammingNorm_mod_four_of_odd (hα : IsPrimitiveRoot α p) (hp8 : p % 8 = 
   have hneg : ¬IsSquare (-1 : ZMod p) := by
     rw [ZMod.exists_sq_eq_neg_one_iff]
     omega
-  have h1 : (1 : ZMod p → F2) + c ∈ gen p g := Submodule.add_mem _ (one_mem hα hg) hc
+  have h1 : (1 : ZMod p → F2) + c ∈ gen p g := Submodule.add_mem _ (QuditQR.one_mem hα hg) hc
   have hs1 : ∑ i, ((1 : ZMod p → F2) + c) i = 0 := by
     simp only [Pi.add_apply]
-    rw [sum_add_distrib, sum_one (by omega), F2.eq_one_of_ne_zero hsum]
+    rw [sum_add_distrib, QuditQR.sum_one, F2.eq_one_of_ne_zero hsum,
+      ZMod.natCast_eq_one_iff_odd.2 (Nat.odd_iff.2 (by omega))]
     decide
   have h4 := four_dvd_hammingNorm hα hneg hg h1 hs1
   have hcompl : hammingNorm ((1 : ZMod p → F2) + c) + hammingNorm c = p := by
@@ -314,7 +272,7 @@ theorem le_dual_of_four_dvd {ι : Type*} [Fintype ι] {C : LinearCode F2 ι}
   have h3 := h _ (C.add_mem hx hy)
   have heven : 2 ∣ hammingNorm (fun i => x i * y i) := by omega
   have : x ⬝ᵥ y = (hammingNorm (fun i => x i * y i) : F2) := by
-    rw [dotProduct, ← sum_eq_natCast_hammingNorm' (fun i => x i * y i)]
+    rw [dotProduct, ← sum_zmod_two_eq_hammingNorm (fun i => x i * y i)]
   rw [this, ZMod.natCast_eq_zero_iff]
   exact heven
 
@@ -335,7 +293,7 @@ theorem isSelfDual_extCode (hα : IsPrimitiveRoot α p) (hp8 : p % 8 = 7)
     exact four_dvd_hammingNorm_extend hα hp8 hg hc
   have hd := LinearCode.finrank_dual_add_finrank (extCode p g)
   have hk : finrank F2 (extCode p g) = p - #(Q p) := by
-    rw [finrank_extCode, finrank_gen hα hg]
+    rw [finrank_extCode, QuditQR.finrank_gen hα hg]
   have hQ := two_mul_card_Q (p := p) (by omega)
   rw [hk, Fintype.card_option, ZMod.card] at hd
   refine (Submodule.eq_of_le_of_finrank_eq hle ?_).symm
@@ -349,7 +307,7 @@ theorem extendedGolay_spec {α : L} (hα : IsPrimitiveRoot α 23)
       (∀ x ∈ extCode 23 g, 4 ∣ hammingNorm x) ∧
         (∀ x ∈ extCode 23 g, x ≠ 0 → 8 ≤ hammingNorm x) := by
   refine ⟨?_, isSelfDual_extCode hα (by norm_num) hg, fun x hx => ?_, fun x hx hne => ?_⟩
-  · rw [finrank_extCode, finrank_gen hα hg]
+  · rw [finrank_extCode, QuditQR.finrank_gen hα hg]
     have := two_mul_card_Q (p := 23) (by norm_num)
     omega
   · obtain ⟨c, hc, rfl⟩ := Submodule.mem_map.1 hx
@@ -367,7 +325,7 @@ theorem extendedGolay_spec {α : L} (hα : IsPrimitiveRoot α 23)
 theorem exists_extendedGolay :
     ∃ C : LinearCode F2 (Option (ZMod 23)), finrank F2 C = 12 ∧ C.IsSelfDual ∧
       (∀ x ∈ C, 4 ∣ hammingNorm x) ∧ (∀ x ∈ C, x ≠ 0 → 8 ≤ hammingNorm x) := by
-  obtain ⟨α, hα⟩ := exists_primitive_root (p := 23) (by norm_num)
+  obtain ⟨α, hα⟩ := QuditQR.exists_primitive_root (ℓ := 2) (p := 23) (by norm_num)
   have h2 : IsSquare (2 : ZMod 23) :=
     (ZMod.exists_sq_eq_two_iff (by norm_num)).2 (Or.inr (by norm_num))
   obtain ⟨g, hg⟩ := exists_lift hα.pow_eq_one (by norm_num) h2
