@@ -12,10 +12,13 @@ import Mathlib.Algebra.Order.Field.GeomSum
 A long postselected circuit under coherent noise with a bath can accept only failing runs
 (`FTQCLean.FT.Postselection.CoherentNoThreshold`): the error of the accepted output is divided by
 the acceptance amplitude, which can be exponentially small. Aliferis, Gottesman and Preskill
-(quant-ph/0703264, Sections 9 and 14) postselect only *bounded* ancilla preparations, and repeat
-a rejected preparation until it is accepted. This file shows that repeat-until-success turns a
-bounded postselected unit into a factory whose output is close to a correct one **in operator
-norm, for every bath state, with no division by an acceptance amplitude**.
+(quant-ph/0703264, Sections 2 and 8) postselect only ancilla preparations, whose size does not
+depend on the computation, and repeat a rejected preparation until it is accepted. This file
+shows that repeat-until-success turns a postselected unit that rejects with amplitude at most
+`r < 1`, for every bath state, into a factory whose output is close to a correct one **in operator
+norm, with only the factor `1 / (1 - r)`**. For AGP's preparations `r < 1` is not proved: the
+crude bound `(1 + q) ^ L - 1` needs `q L < ln 2` (see
+`docs/research/coherent_teleportation_scoping.md`).
 
 ## The model
 

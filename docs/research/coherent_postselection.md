@@ -552,3 +552,19 @@ proved in Lean (`FTQCLean.FT.Postselection.RepeatUntilSuccess`). The threshold v
   remained was wrong.
 * **No obstruction or counterexample** appears in this architecture.
 * (E) is consistent with this: it needs unbounded postselected units.
+
+### (5) Addendum after reading AGP §§2, 3, 7–9 (2026-12-25)
+
+See `coherent_teleportation_scoping.md` for details.
+
+* **Teleportation.** AGP teleport only at the `C2` level. Their `C1` rectangles are error
+  detection followed by a gate (§2, Fig. 2), and §3 excludes teleported `C1` gadgets. So (ii) in
+  (4) is the reduction of one `C2` teleportation layer, not one at every level of C4/C6.
+* **Size of the postselected unit.** The unit is the whole level-`k` `C1` simulation of a `C2`
+  ancilla encoder. Its size `L_k` grows like `A^k`, and `k` grows as the noise approaches AGP's
+  threshold. (3) said every postselected unit is bounded. That is true in the size of the
+  computation, but the factory lemma needs `‖T_rej‖ < 1`, which the crude bound gives only for
+  `q L ≲ ln 2`. Beyond that, the multiplicative problem of (D) returns inside one attempt.
+* **What follows.** "Removes the multiplicative problem" holds only for attempts of small total
+  amplitude. In that regime the provable threshold is lower than that of the coherent Steane
+  tower already in the library.
