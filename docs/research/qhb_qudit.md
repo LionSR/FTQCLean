@@ -118,3 +118,54 @@ root, as at `t = 25`. Lemma 3's positivity is lost as well.
 - No test of the qudit shadow LP's length threshold for `q = 3`.
 - No reading of Zhang–Chen's `q ≥ 3` paper or of Grishin–Zabokritskiy for how they handle the
   short lengths.
+
+## 5. Qutrits: the qudit shadow LP gives about `n ≥ 4.5 t`
+
+The test asks whether the qudit shadow inequalities exclude impure `((n, 2, 2t+1))₃` codes up to
+the length the crude route needs (`qhb/qudit_shadow_lp.py`, exact phase-1 simplex).
+- *The program.*
+  - Unknowns `A_i ≥ 0`, with `A_0 = 1`.
+  - `qⁿ B_j = K ∑_i A_i K_j(i)`, with the Krawtchouk polynomials for `q²` letters.
+  - `B_j = A_j` for `j < d`, and `B_j ≥ A_j` for `j ≥ d`.
+  - The shadow inequalities `∑_i (−1)^i (q−1)^{n−i} K_j(i) A_i ≥ 0`, which are
+    `QCode.quditShadow_lp` (Rains' reduction map, `ImpureCodeQuditShadow.lean`).
+- *Validation.* At `q = 2` it reproduces Rains: first feasible `n = 5, 11, 17` for
+  `t = 1, 2, 3`.
+
+**First feasible length at `q = 3`, `K = 2`.** Every shorter `n` checked from `4t + 1` up is
+infeasible, i.e. excluded.
+
+| `t` | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| first feasible `n` | 5 | 9 | 13 | 18 | 22 | 27 | 32 | 36 | 45 |
+| `n/t` | 5.00 | 4.50 | 4.33 | 4.50 | 4.40 | 4.50 | 4.57 | 4.50 | 4.50 |
+
+For `t = 10`, only `n = 43, 44` were run (both infeasible) and `n = 45` is feasible. The runs for
+`t = 12, 14, 16` did not finish (stopped after about 15 minutes; `t = 12`, `n = 51` is
+infeasible).
+
+So the qutrit shadow LP excludes lengths up to about `4.5t − 1`. The crude route needs about
+`4.44t` asymptotically, and only from `t ≈ 25` on; below that, Singleton (`4t + 1`) suffices.
+
+**The crude inequality just above `4.5t`, at `q = 3`.** For `t = 25, 40, 60` and
+`n ≈ 4.5t, 4.5t + 1`:
+- `L > 0` for all `s ≤ 2t`;
+- worst `V B₃/L² = 0.44`–`0.46`.
+
+The only failure found, at `t = 25`, `n = 101`, lies inside the excluded range.
+
+**Verdict for `q = 3`: within reach, numerically.** The route is: crude route above the LP
+threshold, quantum Singleton plus the crude route for `t ≤ 24`.
+- What a proof needs, beyond the `q`-ary version of the crude-route analysis (§3):
+  - an **all-`t` dual certificate for the qutrit shadow LP** at `n ≈ ⌊4.5t⌋ − 1`, the analogue
+    of the closed-form Rains certificate of `rains_thm15_proof.md`;
+  - the padding lift for shorter `n`. The qudit analogue needs the enumerator identities of
+    `C ⊗ |0⟩`, presumably `A(x + (q²−1)y)`-free factors as for qubits; to check.
+- Margins: `4.5` against `4.436` is thin asymptotically. The finite-`t` checks have comfortable
+  ratios (`≤ 0.46`).
+- Not done: such a certificate, its pattern, or `t > 10`.
+
+If the qutrit certificate has a closed form like the qubit one, the qudit QHB for every `q ≥ 3`
+would follow by our route. That would be an independent proof of what Zhang–Chen and
+Grishin–Zabokritskiy claim. Recommendation: continue only with a faster exact LP (to get `t` up to
+about 20) and a search for the certificate pattern. Otherwise stop here.
