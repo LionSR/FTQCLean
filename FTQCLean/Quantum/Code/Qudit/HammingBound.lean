@@ -19,9 +19,9 @@ The assembly of the crude route for qudit codes of any dimension `d`, the qudit 
 The proof is the Li–Xing bound `QCode.quditLiXing` with `f = L_t²`, the two-centre identity
 `QuditPauli.sum_lloyd_sq_mul_krawtchouk` and the crude count `QuditPauli.card_twoCentre_le_Bq`.
 
-The hypothesis, the crude inequality, is proved on paper for every `d ≥ 5`, `t ≥ 1` and
-`n ≥ 4t + 1` in `docs/research/qhb_qudit_uniform.md`; that analysis is not in Lean (only its
-Lemma 3_c, `QuditLloyd.M_mul_le`, is). So no unconditional qudit Hamming bound is proved here.
+The hypothesis, the crude inequality, is proved for every `d ≥ 5`, `t ≥ 1` and `n ≥ 4t + 1`
+in `Cert.lean` (`QuditCert.crude`), which gives the unconditional bound
+`QCode.quditHammingBound`.
 -/
 
 open Finset Module

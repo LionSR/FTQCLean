@@ -7,7 +7,15 @@ import FTQCLean.Quantum.Code.Qudit.Step
 import FTQCLean.Quantum.Code.Qudit.Lloyd
 
 /-!
-# DRAFT chain
+# The chain in `s` for the qudit crude inequality
+
+* `QuditChain.vol_mul_Bq_one`: the case `s = 1`, `V_t(n) B(1) ≤ L(1)²` for `c ≥ 2`,
+  `n ≥ 4t + 1`.
+* `QuditChain.fac`, `lloyd_succ_ge`: Corollary Λ of Lemma 3_c, `L(s+1) ≥ fac(s) L(s)`.
+* `QuditChain.crude_of_steps`: if `B(s+1) ≤ fac(s)² B(s)` for every `1 ≤ s < 2t`, the crude
+  inequality holds for every `1 ≤ s ≤ 2t` (`c ≥ 24`).
+
+Source: `docs/research/qhb_qudit_uniform.md`, §§1–2.
 -/
 
 open Finset
@@ -49,7 +57,8 @@ theorem Bq_one (c t n : ℕ) (hc : 1 ≤ c) (htn : t ≤ n) (hn : 1 ≤ n) :
   refine sum_congr rfl fun j hj => ?_
   simp only [mem_range] at hj
   simp only [sum_range_succ, sum_range_zero, zero_add, Nat.choose_zero_right, Nat.choose_one_right,
-    ite_eq_left (show 1 + 0 + 2 * j ≤ 2 * t by omega), ite_eq_left (show 1 + 1 + 2 * j ≤ 2 * t by omega)]
+    ite_eq_left (show 1 + 0 + 2 * j ≤ 2 * t by omega),
+    ite_eq_left (show 1 + 1 + 2 * j ≤ 2 * t by omega)]
   rw [Nat.cast_sub hc]
   push_cast; ring
 
