@@ -1718,7 +1718,17 @@ and none of this has been refereed.
   the same probability the faulty circuit maps every encoded two-block state `ψ` (entangled
   allowed) to `± Vψ`, `V` the ideal CNOTs, with one sign for all `ψ`. Pauli faults, perfect
   encoded start, two blocks, at most one CNOT per round; refereed genuine (the frame rule is
-  derived from the gate on vectors; the code condition is exactly `C ⊗ C`); Ponarovsky
+  derived from the gate on vectors; the code condition is exactly `C ⊗ C`); **and under
+  Hamiltonian noise** (`cnot_hamiltonian_threshold`, Unitary/{Register,CnotHamiltonian}, about
+  1165 lines with the general clocked-register refactor, refereed statement-preserving): two
+  blocks, any CNOT schedule, one Hermitian coupling per place of norm `≤ η` acting jointly on both
+  blocks, any Hamiltonian of one common environment; for every unit `Ψ` of data, environment and
+  reference with encoded data, the output is within `4·linkedBound T L η` in trace distance of
+  that of the ideal CNOT circuit (`2η` for couplings on one block each). Not covered: other
+  gates, noise during a gate, imperfect encoding, noise in the last `L + 1` rounds; the gate
+  theorem is not yet refereed. arXiv:2601.20818 has measurement-free universal computation in 2D
+  with a concatenated code under a fault-path bound; new here are the topological code without
+  hierarchy, the bound derived from a Hamiltonian, and the formal proof. Ponarovsky
   2610.38847 claims more with measured syndromes, new here are the measurement-free circuit and
   the formal proof; refereed correct (`referee_dklp_cnot.md`: Part 5 as mathematics, the Lean
   statements faithful, the in-place generalizations keep every earlier statement);
