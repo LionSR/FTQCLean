@@ -113,6 +113,9 @@ other, so no `PairPhases` corollary is derived.
   * `sum_coef_sq_eq_one`: for unitary `U`, `∑_E ‖K_E ψ‖² = 1`.
   * `twirled_errorProb_le`: `∑_{supp E ⊇ S} ‖K_E ψ‖² ≤ ((3/2) ε)^{2#S}`, for a pure bath state `ψ`.
     A mixed bath state follows by convexity, but this is not in Lean.
-* Not in Lean:
-  * the twirl identity (the frame average is the Pauli channel with `p(E) = ‖K_E ψ‖²`);
-  * the many-period version.
+* `FTQCLean/FT/FrameSquaringTwirl.lean`: the twirl identity.
+  * `twirl_eq`: the frame average is `X ↦ ∑_E (P_E ⊗ K_E) X (P_E ⊗ K_E)*`.
+  * `ptr_twirl_eq`: on `ρ ⊗ σ`, after the partial trace over the bath, this is the Pauli channel
+    with `p(E) = tr(K_E σ K_E*)`.
+  * `trace_mul_vecMulVec`: `p(E) = ‖K_E ψ‖²` for a pure bath state.
+* Not in Lean: the many-period version.
