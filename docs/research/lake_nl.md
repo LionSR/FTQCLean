@@ -39,8 +39,8 @@ by `nl 6 100 500 3000 6 0.4`).
 * At `t = 11`, `(t−τ)(v−2) = 32 ≥ 29`. The anyons are `{39, 66}`. Anyon 39 has its partner on the
   right, but its right reading is `m⁻ = 56 > (t−τ+1)v = 54`: old, a hit of a pre-τ world-line.
 
-**HC stale lock,** `v = 4`, error set `0110100011000000110001100100101111110011100001000001010001 00`
-(no space; found by hill-climbing).
+**HC stale lock,** `v = 4`, error set `011010001100000011000110010010111111001110000100000101000100`
+(found by hill-climbing).
 * From `t = 2` the island is two anyons at distance 13, `W = 13`, `τ = 2`.
 * The pair ping-pongs. At `t = 2` both move outward; at `t = 4` the right one moves outward with
   both readings old.
