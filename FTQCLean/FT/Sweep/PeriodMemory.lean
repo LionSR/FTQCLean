@@ -37,7 +37,8 @@ open Toric.Extraction (Anc Bits Slot prepK readK matchK memoryOperator dataOpera
 variable {L T : ℕ} {E : Type} [Fintype E] [DecidableEq E]
 
 /-- The locations of the period `k`. -/
-noncomputable def stepSet (L k : ℕ) : Finset (Slot L) := (slots L).toFinset.filter fun s => stepOf s = k
+noncomputable def stepSet (L k : ℕ) : Finset (Slot L) :=
+  (slots L).toFinset.filter fun s => stepOf s = k
 
 /-- **The noise of a round**: for every period its operator on qubits and environment, and the
 amplitudes of its fault paths. -/

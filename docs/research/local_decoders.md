@@ -641,47 +641,42 @@ search we found no theorem for a topological code.
 direct interaction of distant qubits. A pure input state without correlation with the environment, a
 perfect last measurement, a decoder without faults, and records that the environment does not change.
 
-## Plan: Hamiltonian noise (not proved)
+## Statement 24 (Hamiltonian noise)
 
-*Goal.* Statement 23 with interactions at the same time: during each of the seven noise periods of a
-round (after the preparations, after each of the four layers of gates, before the readout, and for
-the data qubits at the end), qubits and environment evolve with `H_B(t) + ∑_l H_l(t)`, where `H_l`
-acts on the qubits of the location `l` and the environment and has norm at most `η`. Expected rate of
-a location: `η` times the length of the period.
+`hamiltonian_memory` (`FTQCLean/FT/Sweep/HamiltonianMemory.lean`): the machine and the bound
+`192 T L² exp(-A L^(1/7) / 8)` are those of Statement 23, but the locations interact with the common
+environment at the same time. A round has seven noise periods: after the preparations, after each of
+the four layers of gates, before the readout, and for the data qubits at the end. In each period qubits
+and environment evolve with `1 ⊗ H_B(t) + ∑_l H_l(t)`, self-adjoint and continuous in time, where
+`H_l` acts on the qubits of the location `l` and the environment. If all `H_l` have norm at most
+`exp(-A)`, `A ≥ 578`, with the length of a period as unit of time, the bound holds for every `H_B`,
+every finite dimension and every initial state of the environment.
 
-*The ancillas are no obstacle.* Lemma 15.6 in the library needs one algebra. A noise period lies
-between ideal operations and has one: all wires with the environment, or the data qubits with the
-environment. So the lemma is used for every period separately, with one time step. The preparations,
-gates and readouts are isometries between the periods, and norms multiply (`Bounded.comp`).
+*Proof.* `FTQCLean/FT/PeriodAmplitudes.lean`: a period has *amplitudes* `U Φ` for the sets `Φ` of its
+locations. They are sums of Pauli errors on `Φ` times operators on the environment, their sum is an
+isometry, and `‖∑_{Φ ⊇ Q} U Φ‖ ≤ p^|Q|`. These properties hold for products (`Amplitudes.mul`), and
+`period_memory` (`FTQCLean/FT/Sweep/PeriodMemory.lean`) is the memory for all noise with such
+amplitudes. `FTQCLean/FT/PeriodHamiltonian.lean`: a Hamiltonian gives amplitudes with the rate `η`
+(`amplitudes_hamiltonian`). The bound is Lemma 15.6 of Gottesman's book, from the library, used for
+each period separately, so that preparations and readouts of ancillas are no problem. New is that the
+amplitude of `Φ` contains only errors on `Φ`: it is a combination of evolutions with interactions in
+`Φ` only, which lie in a closed algebra.
 
-*Steps.*
+*Literature.* As for Statement 23. The model is the local non-Markovian noise of Aliferis, Gottesman
+and Preskill, quant-ph/0504218. We found no earlier proof for a topological code, in a short search.
 
-1. Replace the operators of single locations in `BathCircuit.lean` by *layer amplitudes*: a family
-   `U Φ`, `Φ` a set of locations of the period, with `U Φ = ∑ P_ω ⊗ G_ω` over Pauli operators `ω` on
-   `Φ`, `∑_Φ U Φ` an isometry and `‖∑_{Φ ⊇ Q} U Φ‖ ≤ p^|Q|`. Products over the periods and rounds have
-   the same properties. About 350 lines.
-2. The memory for layer amplitudes, by `traceDistance_le_of_amplitudes` and `exists_expands_fails`.
-   About 150 lines.
-3. Hamiltonian periods give layer amplitudes. `limitW` with one time step and no system Hamiltonian:
-   the sum is the time-ordered exponential (`sum_limitW`), the bound is `isLocallyBounded_limitW`. New:
-   `limitW Ω` is a sum of Pauli operators on `Ω` times operators on the environment. By
-   `sum_subset_limitW` and inclusion-exclusion it is a combination of evolutions with interactions only
-   in `Ω`. These are limits of products in the algebra of the operators on `Ω` and the environment,
-   which is closed because the dimension is finite. Also new: the time-ordered exponential of
-   self-adjoint operators is unitary, if it is not in the library. About 300 lines.
-
-*Noise during the gates.* With ideal gates of finite duration one passes to the interaction picture.
-The gates of a layer act on disjoint pairs of qubits, so `H_l` stays an operator on the qubits of
-`l`. This reduction is on paper only.
-
-*Later.* Interactions of distant qubits with a power law: `PowerLawThreshold.lean` has the local
-boundedness (`akp_powerLaw_isLocallyBounded`), and step 1 would accept it.
+*Limits.* The ideal operations are instantaneous, between the noise periods. For gates of finite
+duration one passes to the interaction picture, where `H_l` stays an operator on the qubits of `l`,
+because the gates of a layer act on disjoint pairs; this is on paper only. A finite-dimensional
+environment. No direct interaction of distant qubits. A pure input state without correlation with the
+environment, a perfect last measurement, a decoder without faults, and records that the environment
+does not change.
 
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
-memory; Hamiltonian noise with interactions at the same time or of distant qubits;
+memory; noise during gates of finite duration; direct interactions of distant qubits;
 faulty classical processors; an order of activation that depends on the
 faults; invariant machines with polylogarithmic memory and an explicit
 exponent in dimension `D ≥ 3` (Statements 15 and 16 have `D = 1, 2`); memory lower bounds;
