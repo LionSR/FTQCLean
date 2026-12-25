@@ -471,3 +471,50 @@ of a merge, no recession is caused by a leak.
   `Y(t−q) = X(t) + (q+1)v + 1` at a receding step. In the pattern, emitter and receiver are
   translates of each other's environment, shifted by one block. That might pin the resonance
   times.
+
+## Route (a): a window family (numerics; scripts in `docs/research/lake_window/`)
+
+This searches for a pattern whose turning ends satisfy the criterion. For each turning end x, let
+R_i < D < R_{i+1} be the two ghost rungs around the gap D at its turn, i.e. the distances to the
+far-side sources whose stale signals x reads after the merge: every other far-side anyon, just
+before the merge. The criterion asks for **μ = (R_{i+1} − R_i − D)/D > 3Q/D ≈ 3/(v−1)**.
+`win2.py` computes μ at v = ∞. This corrects the previous section's reading of the c-family:
+there only the rungs adjacent to D matter, and they give μ < 0.
+
+**Family.** Two copies per level (m = 2) and level-dependent gaps:
+O_0 = 1^b, O_{j+1} = O_j 0^{G_j} O_j, with G_j = round(α_{j mod 2}·|O_j|). This is palindromic, so
+facing ends are mirror images. A constant α always gives μ < 0 (α ∈ [0.1, 0.3] tried); the scan
+is in `grid.py`. Alternating ratios work:
+
+| (α_even, α_odd), b = 3 | μ (all levels with turns) | growth exponent per level |
+|---|---|---|
+| (0.20, 0.02) | 0.765 | 1.074 |
+| (0.26, 0.02) | 0.346 | 1.093 |
+| **(0.26, 0.08)** | **0.423** | **1.116** |
+| (0.29, 0.08) | 0.276 | 1.124 |
+| (0.32, 0.11) | 0.147 | 1.144 |
+
+Here exponent = log(T growth over 2 levels)/(2 log 2). The criterion trades margin against slow
+growth.
+
+**(0.26, 0.08) in detail** (`deep.py`):
+- **Margin:** μ = 0.423 exactly at every level from l = 5 to l = 11. The turning gaps are
+  D = 26, 121, 563, 2634, growing ×4.66 every two levels, and the structure is self-similar.
+- **Decoding:** the pattern coalesces fully, T = |O_l|/2. T grows by 2.08 and then 2.26 per
+  level: exponent 1.116, comparable to Lake's n = 6 pattern (1.113).
+- **Weight:** 3·2^l.
+
+**Finite v** (`late_win.py`, late = ratio > 3), l = 7..10, v ∈ {3, 6, 11, 12, 20}: **no late
+wrong moves**. The max ratio is flat in l (1.71 at v = 3; 0.52–0.63 at v = 6, 11, 12; 1.27 at
+v = 20). **Decoding time equals the v = ∞ time exactly at every v, including v = 3.**
+
+**For a proof** (not done):
+1. The criterion with μ = 0.423 closes for 3Q < 0.42 D, i.e. v ≳ 9 for large D. Small D (≤ v)
+   are read exactly.
+2. Decisions away from turns still need margins under retardation. At v = ∞ the smallest relative
+   gap |d_l − d_r|/min(d_l, d_r) over decisions with both distances ≥ 10 is 0.079 (`ties.py`,
+   l = 9). It occurs at t = 4, i.e. in the start-up phase, where finite-v messages have not
+   arrived yet. The start-up has to be handled separately.
+3. The v = ∞ analysis of this family (the coalescence schedule, spans and rungs per level) has to
+   be done from scratch. It is not Lake's pattern, so InfGerry does not apply. It is a two-copy
+   recursion with T = |O_l|/2, which should be simpler than Lake's.

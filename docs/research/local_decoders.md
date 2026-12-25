@@ -1124,14 +1124,15 @@ independent bit flips with fixed random rates and noisy syndromes, see Statement
 ## Statement 30 (fixed random error rates with noisy syndromes, on paper only)
 
 The classical question left open in Statement 29. Every location of the circuit has an error rate that is
-random, but the same in all rounds. Nothing in this section is proved in Lean.
+random, but the same in all rounds. In Lean: Proposition 3 for a given chain of broken checks
+(`FTQCLean/FT/BrokenChecks.lean`). The rest is on paper.
 
 **Answer in short.** It depends on *which* rates are random.
 
 * **Checks:** if a positive density of checks has outcomes without information (rate `1/2` in all rounds), the
   memory time is at most of order `log L`, for every decoder, also one that knows all rates
   (Proposition 3). So no threshold theorem holds for arbitrary fixed random rates.
-* **Data qubits only:** if all checks are good, we expect a memory. Statement 31 has a proof outline.
+* **Data qubits only:** if all checks are good, we expect a memory. Statement 31 has an outline with a gap.
 
 **Proposition 3 (broken checks destroy the memory).** Take the toric code on the `L × L` torus. Let every vertex
 be broken with probability `q > 0`, independently, for all time. In each of `T` rounds every edge has a bit
@@ -1163,6 +1164,14 @@ most `1/2 + ε` for all `T ≥ C(p, q) log(L/ε)`, `0 < ε < 1/2`. The decoder m
    noncontractible cycle: they need different corrections. The ratio of their probabilities is between
    `((1-δ)/(1+δ))^n` and its inverse. For `δ ≤ 1/2` the better guess is right with probability at most
    `1/2 + nδ`. With `n ≤ L²` this is at most `1/2 + ε` for `T` of order `log(L/ε)/η`. ∎
+
+*Proved in Lean* (`FTQCLean/FT/BrokenChecks.lean`). `successProb_le`: for any code, if `n` sets of at most `K` edges have
+boundaries in the broken checks, and their sum is closed and not trivial, every decoder succeeds with probability at most
+`1/2 + n/2 (1 - r^K)^T`, `r = p/(1-p)`. `toric_successProb_le` and `toric_memory_time`: for the toric code, if every piece of `K` sites
+of one row has a broken vertex, the success probability is at most `(1+ε)/2` for `T ≥ r^(-2K) log(L/ε)`. The proof is simpler than the
+steps 3 and 4 above: every hop may act in every round, no classes modulo 3 are needed. If one path is added in any round, the
+outcomes and the sum of all errors change in the same way, so these changes cancel each other. *Not in Lean:* step 1, the
+chain for broken checks at random places.
 
 *Comments.*
 
@@ -1212,8 +1221,8 @@ Citation indexes could not be reached.
 
 ## Statement 31 (fixed bad data qubits: a multiscale proof outline)
 
-**Status: a detailed outline of a proof on paper, not a checked proof.** What is missing is listed
-below under "What is still missing". Nothing is in Lean. It replaces the attempt at the end of Statement 30.
+**Status: an outline with a known gap, not a proof.** The gap is clusters with very many parts ("Dense clusters" below).
+The claim is open. Nothing is in Lean. It replaces the attempt at the end of Statement 30.
 
 *Model.* The toric code on the `L × L` torus for `T` rounds, one type of errors. Every edge is bad with probability `r`,
 independently, for all time. Bad edges have any errors in any round, chosen without knowledge of the
@@ -1221,7 +1230,7 @@ measurement errors. A good edge has an error with probability `p` in every round
 wrong with probability `p`, all independent. One ideal measurement at the end. The decoder knows the bad
 edges.
 
-*Claim.* There are `p₀, r₀ > 0` such that for `p < p₀`, `r < r₀`, with probability at least `1 - C/L` over the bad edges, a
+*Claim (open).* There are `p₀, r₀ > 0` such that for `p < p₀`, `r < r₀`, with probability at least `1 - C/L` over the bad edges, a
 decoder fails with probability at most `C T L² exp(-L / (log L)^C)`.
 
 **Scales.** `λ_{j+1} = λ_j^(3/2)`. Bad edges are grouped into clusters: a cluster of level `j` has a diameter of order `λ_j`
@@ -1316,12 +1325,8 @@ near many disjoint windows.
   majorities are separated by the Cauchy-Schwarz inequality: at most `∏ exp(-m_j R_i / 4)` times the number of
   paths. Every step costs at least `m_j λ_{j+1} / 4` or `λ_j / 4`, and has `(θ_j λ_j r)^C` choices for a hop of
   length `r`. So `m_{j+1} = m_j / 8` is enough, instead of `m_j / 4` above, for `λ_0` large. This changes only the power of `log L`.
-  *Short hops need a separate rate:* the bound for lengths between `λ_k` and `λ_{k+1}` is `exp(-m_k R)`, with the
-  larger `m_k`, and not `exp(-m_j R)`. The sums over all scales have not been written out.
-* *Clusters of many parts.* A group of `n` clusters of level `j`, linked by distances below `λ_{j+1}`, has probability at most
-  `λ_j^(-13 n)` in a box of side `λ_{j+1}`. If `4^(i-1) < n ≤ 4^i`, `i ≥ 2`, give it the level `j+i`. This is consistent, because
-  `13 · 4^(i-1) ≥ 14 · (3/2)^i`. Then a cluster of level `j` has at most `4^j` elementary parts, and
-  `β_j ≥ exp(-C 4^j)`, still much larger than `η_j`.
+  The sums over all scales are below.
+* *Clusters of many parts: OPEN, see "Dense clusters" below.* An earlier version said that this point was done. That was wrong.
 * *Boxes.* Clusters that are not grouped at the level `j-1` have distance at least `λ_{j-1}`. So boxes of radius
   `λ_{j-1} / 3` are disjoint and contain no other cluster of level `≥ j-1`. A smaller cluster that meets the side of a box
   is made part of its free boundary.
@@ -1329,9 +1334,47 @@ near many disjoint windows.
   this parity or anything outside the cluster. So all estimates are functions of the errors on good edges and
   of the measurement errors. The errors on bad edges may depend on everything.
 
-**What is still missing.** (1) The sums over all scales in C_j, with constants. This is needed for the Lemma and for the unused times
-too. (2) The first and last block and the start of the induction in time. (3) A second reader. Until then this
-is an outline. We know of no step that fails.
+**The sums over all scales.** Suppose for now that every cluster has at most `N₀` parts, with a constant `N₀`. Then the sums converge.
+
+1. *Creation stages.* A chain of `Z_k` is created at a stage `i ≤ k`. A chain created at the stage `i ≥ 1` passes a cluster of level
+   `i-1`, so all its steps in the coarse graph have length at least `λ_i`. The hops that are used at the stage `k+1` end at a
+   cluster of level `k`, so they have length at least `λ_{k+1}`, whatever their creation stage. So short hops do not occur in
+   the coarse graphs, and one rate `m_k` for each stage is enough.
+2. *One stage.* A coarse path with the steps `r_1, …, r_n` has probability at most `∏ 2 exp(-m_k r_s / 4)`, after the Cauchy-Schwarz inequality for
+   hops and majorities. The end of a step has at most `C r_s² θ_k` positions. If `m_k λ_{k+1} ≥ C (log λ_{k+1} + log θ_k)`, half of the exponent pays
+   for the positions, and the sum over `n` is geometric. A hop of duration `τ > θ_k` is counted as a hop and `τ/θ_k`
+   wrong majorities. This costs another factor 2. So `m_{k+1} = m_k / 20`.
+3. *Connected sets* (stability). If `∑ √z_e ≤ 1/2` over the edges `e` at every vertex, the sum of `∏ z_e` over the connected sets at a
+   vertex is at most 1, because a closed walk visits every edge twice.
+4. *Different stages together.* A component of the difference of two runs consists of parts from the stages `k, k-1, …, 0`. The same
+   true event can be used at several stages, so the probabilities do not multiply. The Hölder inequality with the
+   exponents `2^(-l-1)` for the stage `l` separates them. The stage 0 loses only a factor 2, and the stage `l` loses
+   `2^(l+1)`. This is small compared with `λ_l`. (Equal exponents `1/k` are not enough: the entropy at the stage 0
+   would win for large `k`.)
+5. *Unused times.* In a block, a fraction `β_k / 8` of the times must be unused. The number of choices costs `log(8e/β_k)` for each
+   unused time, of order `4^k`, and each unused time has a cost of order `2^(-k) m_k λ_{k-1}`.
+6. *Time scales.* `w_k = λ_k² θ_{k-1}`, `θ_k = C w_k β_k^(-2) λ_k`. So `log θ_k` is of order `4^k + log λ_k`.
+
+The conditions are `m_k λ_{k+1} ≫ log λ_k + log θ_k`, `2^(-k) m_k λ_{k-1} ≫ 4^k + log θ_k` and `m_k θ_k / θ_{k-1} ≥ λ_k`. With
+`m_0 = 4`, `β_k = 2^(-4^k)` and the constant 20 for every `C` they hold numerically for all levels up to
+`log λ_k = 10^9` for `λ_0 = 10^8`, and not for `λ_0 = 10^5`. With `m_k = m_0 20^(-k)` the exponent at the end is `L / (log L)^C`, `C < 8`.
+
+**Dense clusters: the gap.** The estimate `β(K) ≥ ∏ β(K_i) - 2 n η_j` for a cluster of `n` parts of level `j` is useful only if `η_j` is
+smaller than the product, so about for `n 4^j < λ_j^(1-o(1))`. A cluster of level 0 with `n > λ_0` parts at distances of about
+`λ_0` has a probability of about `λ_0^(-13 n)` at a given place. This is tiny, but it does not depend on `L`, so for large `L` such clusters
+exist. Moving them to a higher level gives them a large isolation, but no bound for the bias: at every time some part is
+near a long chain, and we do not control the *sign* of the correlation between this and the error of the estimator.
+
+*What this means for the claim.* The outline is **not** a proof of a threshold. It covers only bad sets without dense clusters. For
+`p, r ≤ (log L)^(-C)` there are none, with high probability, but this is not a constant threshold.
+
+*A possible way.* For parts of equal size: divide space-time into boxes of side `λ_j / 10`. Call a box calm if the result of the decoder in it does
+not depend on the noise far away. The decoder near a part then depends only on the connected set of boxes that are not calm. An
+expansion in these sets (polymers) has the weight `exp(-c m_j λ_j)` for each box, against a factor `1/β` for each part that is
+touched. This would give `β(K) ≥ ∏ β(K_i)/2` for every `n`, also with the right sign. It is not enough if a part is itself a dense
+cluster of a larger size: then `1/β` of this part is much larger than the weight of one box. A multiscale expansion would be necessary.
+
+**What is missing.** (1) Dense clusters. (2) The first and last block and the start of the induction in time. (3) A second reader, after (1).
 
 *Constants at the stage 0.* There are no resolved clusters. A connected set of `n` edges of the space-time lattice at a
 given vertex can be chosen in at most `30^n` ways, and a true error on a quarter of it has probability at most
@@ -1357,13 +1400,125 @@ and long times is not new in any case. What seems specific here is that the corr
 percolation process: the parity of a cluster must be estimated from noisy data, with the product of the biases over the
 parts and the comparison of two runs of the decoder. We make no claim of novelty before the paper of Klein has been read.
 
+## Statement 32 (uniform long-range `ZZ` interaction with random Pauli frames)
+
+The theorem is proved in Lean with a slightly smaller exponent, see below. The estimate (E) was also compared with exact numbers for 12 qubits.
+
+**The noise.** `H = ∑_{a<b} J_{ab} Z_a Z_b` between the data qubits, with fixed and known or unknown signs,
+`|J_{ab}| ≤ λ (1 + d(a,b))^(-α)`. The physical case has all signs equal. The noise of a round is `U = exp(-iH)` in one idle
+period. The terms commute with each other and with the plaquette (`Z`) checks. `Z_a Z_b` anticommutes with the vertex (`X`) checks at the ends of
+the edges `a` and `b`. So only the vertex syndrome is changed, and only `Z` errors occur. Terms `Z_a Z_u` with an ancilla `u` are **not** covered: an ancilla in the
+state `|0⟩` gives a field that is the same in every round (Statement 29).
+
+**Random frames.** In every round a random string `X^η` is applied before the period and undone after it. The bits `η_a` are independent,
+uniform and known. This is the usual Pauli frame randomization. The couplings become `(-1)^(η_a + η_b) J_{ab}`.
+
+**Theorem (with fresh random Pauli frames in every round).** Assume that every noise period is between a random string `X^η` and the same string, as above. Then for every `α > 1`
+there is `λ₀(α) > 0` such that for `λ ≤ λ₀` the machine of Statement 19 keeps the encoded state under this noise, together with
+independent local stochastic noise of small rate in the rest of the circuit. The threshold `λ₀` also depends on that rate. The failure probability after `T` rounds, averaged over the frames, is at most
+`2 (T+1) L² exp(-c L^β)`, `β = 1/(7q)`, where `q ≥ 1` is the smallest integer with `128^(q(2α-2)) > 2`. So `q = 1` for `α > 15/14`.
+
+No randomness of the couplings is needed. For adversarial Hamiltonians `α > 2` is necessary (`power_law_no_memory`).
+
+*Proof.*
+
+1. *Exact distribution.* The average over `η` of `X^η U X^η ρ X^η U† X^η` is a Pauli channel: the error `Z^E` has the probability
+   `P(E) = |c_E|²`, `c_E = 2^(-n) ∑_z exp(-iH(z)) ∏_{a∈E} z_a`, `z ∈ {±1}^n`. This is because the twirl removes all products `c_E c_{E'}` with `E ≠ E'`.
+   So the errors are classical, with correlations. Different rounds are independent.
+2. *Sets.* For a set `S` of qubits, `P(E ⊇ S) = E_z |Δ_S exp(-iH)|²`, where `Δ_S` is the part of a function with all `z_a`, `a ∈ S`. Put
+   `h_a = ∑_{b∉S} J_{ab} z_b`. Expanding the pairs inside `S`:
+
+   `|Δ_S exp(-iH)| ≤ ∑_F ∏_{ab∈F} |sin J_{ab}| ∏_{a∈S, deg_F(a) even} |sin h_a|`,
+
+   over all sets `F` of pairs in `S`. (With an odd degree the factor is a cosine.)
+3. *Moments.* Let `C = |J|²` as a matrix, `C_{aa'} = ∑_b |J_{ab}| |J_{a'b}|`, and `ρ_S = 2 max_{a∈S} ∑_{a'∈S} C_{aa'}`. The signs of `J` are arbitrary. Every mean of a
+   product of the signs `z` is 0 or 1 and at most the same mean for Gaussian variables. So one can replace the coefficients by their absolute values and then the signs by Gaussian
+   variables. By Wick's formula `E ∏_{a∈A} h_a²` is at most a sum over perfect matchings of two copies of `A`, a hafnian. For a symmetric matrix with nonnegative entries
+   `haf² ≤ perm`, because a pair of matchings gives alternating cycles, which can be oriented, and `perm ≤` the product of the row sums. So
+   `E ∏_{a∈A} h_a² ≤ ρ_S^(#A)`.
+4. *The estimate.* Let `κ_S = max_{a∈S} ∑_{b∈S} |J_{ab}|` and `x² = max(ρ_S, κ_S) ≤ 1`. At most `2 #F` points have odd degree, so with
+   the triangle inequality in `L²`
+
+   `P(E ⊇ S)^(1/2) ≤ ∑_F ∏_F |J_{ab}| x^(#S - 2 #F) = x^(#S) ∏_{ab} (1 + |J_{ab}|/x²) ≤ x^(#S) e^(#S/2)`.
+
+   **(E)** `P(E ⊇ S) ≤ (e · max(ρ_S, κ_S))^(#S)`.
+
+   For `α > 2` both sums are bounded for all `S`, and the noise is local stochastic. For `1 < α ≤ 2` they are not: for a ball of radius `r` they grow
+   with `r`. The noise is then probably not local stochastic, because a large magnetization of the ball flips a positive part of it, with
+   a probability of about `exp(-c r^(2α-2)/λ²)`. But (E) is good for sparse sets.
+5. *Trees.* The theorems `physical_invariant_memory` and `toric_invariant_memory` cannot be cited: they assume local stochastic noise, that is a bound for **all** sets `S`, and (E) does not give this for
+   `1 < α ≤ 2`. We use instead the deterministic statement `restores_of_no_badAt` and `traceDistance_decodedState_le`, which holds for every correlated distribution of the errors. All distances are
+   in the maximum norm of space-time (`Nr₂`). If the machine fails, a point `u` remains after about `log₁₂₈ L` levels of `BoxHierarchy.lean`: at the level `j` it has a partner `v` that also
+   remains, at a distance between `64 · 128^j` and `4032 · 128^j`. Use the partner only at the levels `j = 0, q, 2q, …`. The points are near faulty locations (`Nr₂ 2`), so this gives a tree
+   with `2^i` different faulty locations, `i` about `log₁₂₈ L / q`. The locations below `u` at the level `j` are within `127/4 · 128^j`, so two halves have a distance of more
+   than `128^j / 2`. There are at most `(T+1) L² K_q^(2^i)` trees, `K_q = 2^(54 + 21 q)`.
+6. *Sums for trees.* Split a tree by rounds. Different rounds are independent, and locations of the same round are separated in space. For one round `κ_S` is at most
+   `λ ∑_k 2^k (1 + 128^(qk)/2)^(-α)`. For `1 < α < 2` `C_{aa'} ≤ C_α λ² (1 + d)^(-(2α-2))`, for `α = 2` with an additional logarithm (take a slightly smaller `α`). So `ρ_S ≤ C_α λ² ∑_k 2^k 128^(-qk(2α-2))`
+   up to constants, which converges by the choice of `q`. So (E)
+   gives `P(E ⊇ S) ≤ (C'_α λ)^(2^i)`. With other noise of rate `p`, independent of this, the bound for a tree is `(C₀ (p + C'_α λ))^(2^i)` with a constant `C₀`.
+   The sum over the trees is small for small `λ` and `p`, and `2^i` is of order `L^(1/(7q))`. The threshold `λ₀` depends on `α`, and with other noise also on `p`. ∎
+
+*Compare with `gaussian_memory`.* The field `h_a` has correlations `r^(-(2α-2))`, as there with `δ = α - 1`. But field and errors are functions of the
+same spins, so the causes are not independent and `prob_badAt_le` cannot be used. The estimate (E) replaces independence, and only for the sparse trees.
+
+**What the stabilizers give without frames.**
+
+* Conjugation by vertex operators gives the signs `η = ` (coboundary of a set of vertices). The average over them is the measurement of the vertex checks, so it gives
+  nothing new. It does not give independent signs: two error sets that differ by a cycle still interfere.
+* `random_sign_memory` cannot be applied, also with independent `η_a`: it needs an independent sign for each *pair*. With
+  signs `η_a η_b` two sets of pairs with the same ends, such as `{ab, cd}` and `{ac, bd}`, interfere. This is why the estimate (E) is needed.
+* *Random plaquette outcomes.* If the code state is prepared by measuring the plaquettes of a product state, their outcomes are random. The state is then
+  `X^κ ψ` with a random `κ` that the outcomes determine up to stabilizers and logical operators. Together with the vertex operators this gives all `η`, except for the four logical classes. So for **one** round
+  of noise with an ideal syndrome measurement, and random plaquette outcomes, the bound holds with a factor 4 and without active frames. For many rounds `κ` stays the
+  same. With an ideal round after every noisy round, the argument of Proposition 1 in Statement 29 gives `2 T √b`, `b` the bound for one round.
+* *All plaquette outcomes `+1` and no frames:* open. Errors that differ by a cycle interfere.
+
+**Limits.** One idle period in each round, commuting `ZZ` terms, no coupling to ancillas and no environment. The frames are applied without errors that depend on them.
+The average is over the frames; for a Pauli channel this is the actual channel if the frames are forgotten. That the memory fails for `α < 1` is not proved.
+Constants are not computed.
+
+**Comparison: what the random frames buy.** They change amplitudes into probabilities. So the squares of the couplings must be summable, and not the couplings.
+
+* *Aharonov, Kitaev and Preskill, quant-ph/0510231.* All Hamiltonians, with an environment, no frames, concatenated codes. The condition is on norms:
+  `∑_b |J_{ab}|` small, so `α > D`. Here `∑_b J_{ab}²` is finite for `α > D/2`, but the noise is a special one: commuting `ZZ` terms, no
+  environment, active frames.
+* *Independent pair errors* with probabilities `sin² J_{ab}` (the stochastic analogue, `random_sign_memory`). There `α > D/2` is the summability of the probabilities. The
+  frames alone do not give independent pairs: sets of pairs with the same ends interfere, and for dense sets the errors are more correlated.
+  The estimate (E) shows that for sparse sets the result is almost as good.
+* *Novais, Mucciolo and Baranger, arXiv:0710.1624.* Quantum baths with correlations `r^(-2δ)`, a scaling argument with the criterion `D + z < 2δ`. The field
+  `h_a` here has `2δ = 2α - 2`, so for `α ≤ 2` its correlations are not summable in `D = 2`. It is a function of the code qubits and not of a bath, so this is an analogy
+  and not an application of the criterion.
+* *Klesse and Frank, quant-ph/0505153.* Dephasing by a bath with one common Gaussian variable, perfect error correction: scalable if the variance decreases with
+  the size. Here the common part of the field in a ball of radius `r` decreases as `r^(-(2α-2))`, which is the same mechanism on every scale.
+* *Clader et al., arXiv:2101.11631.* Classical random rotation angles, correlated in space. Heavy tails destroy the code. Here the tails of `h_a` are Gaussian, because it is a sum of
+  independent signs.
+
+So the new part is the treatment of couplings that are not summable, without randomness of the couplings, at the price of active frames. We do not claim
+more than this. The frames also remove the case of adversarial signs, but only for `ZZ` terms between data qubits.
+
+**Lean.** The estimate (E), steps 2 to 4, is proved: `sum_errorProb_superset_le` in `FTQCLean/FT/PairPhases.lean`, for arbitrary couplings on a finite set. The moments (step 3) are
+proved by an induction that pairs one sign at a time (`expect_prod_lin_le`), without the hafnian. Steps 5 and 6 without the connection to the errors are in `FTQCLean/FT/Sweep/SparseMemory.lean`:
+`sum_physicalFails_le_of_spread` (a memory for all noise that is controlled on sparse sets), `IsSpread.sum_powerLaw_le` and `sum_powerLaw_mul_le`. In Lean the square of the power law has the exponent `α - 1` instead of
+`2α - 2`. This is shorter to prove, and it needs `128^(q(α-1)) ≥ 4`, so a larger `q`. Step 1 is `twirl_pairUnitary` in
+`FTQCLean/FT/PairTwirl.lean`. **The theorem is `random_frame_memory` in `FTQCLean/FT/Sweep/RandomFrameMemory.lean`**: for `2^(54+21q) (e R + p) ≤ exp(-A)`, `R = (1 + 2^α)(λ + 512 · 2^α Z(α+1) λ²) ≤ 1`, the trace
+distance is at most `(T+1) L² exp(-A (L/5000)^(1/(7q)) / 2)`. It is a theorem about the distribution of the Pauli errors in the circuit. `frameState_eq` in
+`FTQCLean/FT/Sweep/RandomFrameCircuit.lean` proves that the circuit with the operator `exp(-i ∑ J Z_a Z_b)` between fresh random bit flips at the end of every round, averaged over the bit flips,
+has exactly this distribution, and **`random_frame_hamiltonian_memory` is the theorem for the Hamiltonian**, with the same constants. The part on random plaquette outcomes is also not in Lean.
+
+**Checks.** Exact distributions for 12 qubits, 60 random configurations with `1 ≤ α ≤ 2.5`: in 5760 sets `S`, those with `x² ≤ 1`, the estimate (E) always held. The largest value of
+`(P(E ⊇ S) / bound)^(1/#S)` was `0.39`. An independent referee (another session, with the text only) found every step correct and asked for changes in the text, which are made here. The
+referee checked (E) for `n = 12` on 446835 sets (largest root ratio `0.397`) and with an adversarial search over `J` for `n = 6, 8` (`0.403`).
+
+**Literature.** Three searches. Pauli twirling and randomized compiling are standard (for example arXiv:2306.13752, 2303.06846). We found no theorem on long-range `ZZ` crosstalk with
+random frames, and no critical `α`. Citation indexes could not be reached.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
 memory; preparations and readouts of finite duration; unbounded couplings to the environment;
-faulty classical processors; an order of activation that depends on the
-faults; invariant machines with polylogarithmic memory and an explicit
+faulty classical processors, apart from majorities of copies (`noisy_invariant_memory`); an order of
+activation that depends on the faults; invariant machines with polylogarithmic memory and an explicit
 exponent in dimension `D ≥ 3` (Statements 15 and 16 have `D = 1, 2`); memory lower bounds;
 optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.

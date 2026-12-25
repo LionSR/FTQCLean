@@ -179,3 +179,123 @@ under coherent noise at the level of the circuit (Statement 20, `general_channel
 *Not proved.* Errors in the syndrome measurement (the next step), codes on expanding graphs, an
 efficient decoder for general codes. Whether an exponent `d` holds for minimum-weight decoding is
 open to us.
+
+## Harrington's decoder and translation invariance (assessment, December 2026)
+
+*The question.* Is there a translation-invariant cellular automaton with constant memory per site that keeps
+quantum information in two dimensions, for the 2D toric code with noisy measurements? J. Harrington (thesis,
+Caltech 2004) has a hierarchical decoder for the toric code. The thesis could not be reached from here; what we say
+about it is from the two papers below.
+
+**Result of the reading: the main question was answered in 2026, but not for the toric code.**
+
+| | code | rule invariant in | classical part | memory per site | clock | start |
+|---|---|---|---|---|---|---|
+| Harrington 2004, as described in arXiv:2412.19803 and arXiv:2609.11457 | toric | no | noiseless | `O(log L)` or `poly(log L)` | common | |
+| Balasubramanian, Davydova, Lake, arXiv:2412.19803 | toric | no; in 3D invariant in time only | no computation; reliable read-only program | program of `O(log L)` bits; constant in 3D | common | |
+| Lake, arXiv:2510.08056 | toric | space and time | noiseless | `poly(log L)` | not needed | uniform |
+| Selub, Bhardwaj, Lake, arXiv:2609.11457 | toric, surface | space and time | noiseless | `poly(log log L)` | common | uniform |
+| the same | toric, surface | time only | noiseless | constant | common | |
+| **Dünnweber, Styliaris, Trivedi, arXiv:2601.20818** | **concatenated** | **space and time** | **noisy** | **constant** | common; continuous time only as an outline | hierarchical |
+| this library, `physical_invariant_memory` | toric | space and time | noiseless | `2 (log₂ L)²` bits | common | uniform |
+
+**(i) Where Balasubramanian, Davydova and Lake use positions.** The gadget at a qubit in a time step (idle, split, merge, or error
+correction) is given by a substitution that is applied `log₃ L` times in space and time. At the level `k` it needs the
+position in cells of side `3^k`, and the step in the period of the level `k`. The gadgets are of a fixed finite number of types,
+but the sequence of the types at a site has a period that is polynomial in `L`. So the site needs a program of `O(log L)` bits,
+which must be reliable. In 3D the time is replaced by the third coordinate and the layers move. The rule is then
+constant in time but still depends on the position. The authors list invariance in space and time as open.
+
+*Does self-simulation remove it?* Yes for a concatenated code: in arXiv:2601.20818 every site stores its believed position in
+a block of constant size, corrected by Toom's rule, and the block simulates one site of the same automaton. That paper
+suggests, in one sentence, to use this structure for the automaton of arXiv:2412.19803, "thereby enabling fully
+translation-invariant correction of the toric code in two dimensions". It does not prove this. The authors of
+arXiv:2609.11457 also name noisy classical processing as the next step.
+
+**(ii) Our tools.** They do not give a new route. `physical_invariant_memory` needs more memory than arXiv:2609.11457. The
+sweeping machine and `ScaleEvents.lean` assume noiseless processors. If the state of a site is corrupted at a constant rate, the
+levels do not survive: the level `k` uses about `4^k` sites for a time of about `2^k`, so it almost always contains a
+corrupted site. One needs error rates that decrease with the level. This is what the self-simulation does, and it is not in the library.
+
+**(iii) What is open.**
+
+1. The toric code with a rule invariant in space and time, constant memory and noisy processors. Two groups have
+   stated it as a next step. The proof would combine the two long papers above.
+2. The same with noiseless processors and a uniform start. Known: `poly(log log L)`. If the start may depend on the position, the rule
+   can be made invariant at once: store the type of the site as a constant number of bits at the start, if the number of
+   types is finite. We did not check this for the layout of arXiv:2609.11457.
+3. Self-organization: a noisy rule that builds its hierarchy from a uniform start. Open according to arXiv:2601.20818.
+4. A lower bound on the memory for uniform starts. We have none. We do not expect a general one: for classical
+   information P. Gács, "Reliable cellular automata with self-organization" (2001), has such a rule with a constant number of
+   states. (From memory, not checked again.)
+
+*Done in Lean:* `noisy_invariant_memory` and `noisy_polylog_memory` (`FTQCLean/FT/Sweep/NoisyProcessors.lean`), the small
+theorem that is described next. The Pauli frame is kept by the noisy copies, too. The final readout of the majorities has no faults.
+
+*The argument.* Noisy processors with `R` copies of each site: every copy computes its new state from the
+majorities of the copies of the neighbours, and is wrong with probability `q`. The machine is exact unless half of the copies of some site
+are wrong at some time, with probability at most `(4q)^(R/2)` for each site and time. So the machine of `physical_invariant_memory`
+with `R = (log L)^c` works for times up to `exp(c' (log L)^c)`, invariant in space and time. This is a standard
+argument. It is weaker than arXiv:2601.20818 in memory and in lifetime, but it is for the toric code.
+A failing copy is a whole processor here, not a gate.
+
+*Also found.* D. Ponarovsky, arXiv:2610.38847, says that it answers the question of A. Kubica and J. Preskill on sweep
+rules in higher dimensions, with noiseless classical processing of constant depth. N. Drechsler, Y. Oreg and D. Aharonov,
+arXiv:2610.05589, prove a threshold for the 4D toric code with Toom's rule. C. Pattison, J. Haah and J. Preskill have announced
+a fault-tolerant computer with a constant number of control lines (cited as to appear in arXiv:2609.11457).
+
+**Recommendation.** Do not choose this as the next large target. The old question is answered, what remains is a combination that
+others have announced as their next step, and our tools have no advantage.
+
+## Next targets: a ranked proposal (December 2026)
+
+Nothing here is proved. Targets of other sessions are left out.
+
+*Preskill, arXiv:1207.6131, Theorem 1 (`k`-body noise)* is not on the list. `isLocallyBounded_coverWeight` covers events that touch
+at most `m` locations, with the rate `R^(1/m)`, `R` the total norm at a location. So for noise with one fixed `k` the qualitative
+content is in the library. Not covered: all `k` at the same time without a largest one, with the rate `2 m α exp(∑ g_k/(2 k!))` that is linear in `α`
+if the `k`-body strength is at most `f_k α^k`. With a largest `k` the library gives a rate too, but a weaker one. This is a refinement and not
+a new target.
+
+**1. A uniform interaction `λ ∑ d(a,b)^(-α) Z_a Z_b` between the data qubits.**
+
+* *Origin.* Aharonov, Kitaev and Preskill, quant-ph/0510231, need `α > D` for all Hamiltonians. `power_law_no_memory`
+  shows that `α > 2` is necessary for couplings chosen by an adversary, which use the ancillas in a product state. The physical
+  case, all signs equal and only data qubits, is not decided by either. For dipoles, `α = 3` in `D = 2` is
+  inside the theorem; `α = 2` and `1 < α < 2` (ions) are not.
+* *New angle.* The code itself gives random signs. A product `g` of vertex operators does not change the encoded state, and `g U g`
+  has the couplings `ε_a ε_b J_{ab}` with signs `ε` that depend on `g`. So the average over the stabilizer group is free, and no
+  randomness of the couplings is needed. The field `h_a = ∑_b J_{ab} Z_b` has mean zero and the variance `∑_b J_{ab}²`, finite for `α > 1`. Its
+  correlations decay as `r^(-2(α-1))`. This is the situation of `gaussian_memory` with `δ = α - 1`. So we expect that the
+  toric code tolerates this noise for every `α > D/2`, on average and also for the given couplings.
+* *First theorem.* One round of noise, then an ideal syndrome measurement and a global decoder.
+* *Risk.* The errors are coherent, and the field and the flipped qubits are the same spins. A large deviation of the field gives an error on a whole ball of radius `r` with
+  probability about `exp(-c r^(2α-2)/λ²)`, so the noise is not locally stochastic for `α < 2`. A multiscale argument for amplitudes is necessary. This is the
+  difficulty of the mixed recursion that the session on the quantum dephasing bath studies. In noisy extraction the ancillas have a definite sign and give a
+  static field; this needs echo pulses or a separate treatment.
+* *Literature.* Two searches found no proof and no numerical study of a critical `α` for this noise. Found: nearest-neighbour coherent
+  crosstalk (arXiv:2609.40279, 2503.04642) and bosonic baths (arXiv:2604.18968). Fowler and Martinis, arXiv:1401.2466, treat stochastic pairs.
+* *Why it matters.* It would say that the condition `α > D` is too strict for natural crosstalk.
+
+**2. Computation with anyons of nilpotent groups.**
+
+* *Origin.* C. Mochon, quant-ph/0306063 (then at Caltech): solvable groups that are not nilpotent are universal by braiding,
+  fusion and measurement; the nilpotent case is left open. It is still called open in arXiv:2611.18237 (search excerpt).
+* *New angle.* A limited statement for groups of class 2, for example `D₄`: describe all operations with flux and charge measurements as operations in a
+  fixed level of the Clifford hierarchy for the prime `p`, and decide if adaptive measurements leave this level.
+* *Risk.* High. The answer may depend on which measurements and ancillas are allowed. Recent work gets non-Clifford gates from
+  surface codes with an interface to a non-Abelian code (cited in arXiv:2609.11457), so the exact model must be fixed first. No tools for
+  adaptive protocols with anyons are in the library, apart from `FluxToffoli.lean`.
+* *Why it matters.* `D₄` is the non-Abelian order that has been prepared in experiments.
+
+**3. Unknown bad qubits, fixed in time.**
+
+* *Origin.* Statements 29 to 31 of `local_decoders.md`. The question is not from the Preskill era. The model behind it, unmodelled static
+  noise below a threshold, is.
+* *Open.* A threshold if a small fraction of the data qubits is bad for all time and the checks are good, with an unchanged circuit.
+* *New angle.* The scales and the stability lemma of Statement 31. Missing: clusters of very many parts, by a polymer expansion in boxes.
+* *Risk.* High, and long. A formal proof would need several thousand lines.
+* *Why it matters.* It is the difference between a broken check, where the memory is lost in a time of order `log L`
+  (`toric_memory_time`), and a broken data qubit.
+
+*Recommendation:* 1, on paper first: the case of one round, with the exact formula for the probabilities of the syndromes.

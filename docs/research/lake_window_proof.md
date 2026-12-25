@@ -1,0 +1,964 @@
+# Lake's decoder at finite speed: a pattern with slow decoding (paper proof, draft)
+
+Status: **draft; first review by cubic-barrier received (gaps A–F below, §6). v₀ = 43 is WITHDRAWN:
+v₀ is to be determined (review estimate ≈ 75–80). Nothing here is in Lean.** Parts (1) and (2) are proofs up to the
+routine checks named. Part (3) is a proof sketch with explicit inequalities. Its constant v₀ is
+crude (of order 50); numerically the statement holds already at v = 3.
+Scripts: `docs/research/lake_window/` (`recur.py`, `deep.py`, `late_win.py`, `margins.py`,
+`runs_win.py`). Background: `lake_finite_v_turn.md` (route (a)) and `lake_finite_v_collapse.md`
+(cubic-barrier's criterion and time induction).
+
+Source: E. Lake, arXiv:2506.03266, Definition 3.1 (finite speed v) and the proposition
+"Gerrymandering" (speed ∞). The pattern below is **not** Lake's. It is a two-copy variant chosen
+so that the finite-v argument closes.
+
+## 0. Conventions (speed ∞)
+
+The error set is a finite set of edges of ℤ, i.e. a union of maximal *runs* [a, b) separated by
+*gaps*. The anyons are the run ends. One step of `LakeInf.step`: each anyon moves one site toward
+its strictly nearer neighbouring anyon, flipping the edge it crosses. It does not move on a tie,
+and moves toward its only neighbour if it has one. In run language, an end of a run of span s
+that faces a gap d *approaches* (moves into the gap) if d < s, *recedes* if d > s, and stays if
+d = s. If both ends facing a gap approach, the gap shrinks by 2 per step and closes after
+⌈d/2⌉ steps; the two runs merge. A gap of 1 closes in one step because the flip set is a set.
+These are the facts behind `LakeInf.Runs.step_eq` (`InfRuns.lean`).
+
+## 1. The family and the speed-∞ schedule
+
+**Definition.**
+- L₀ = 3, O₀ = 1³ (three error edges).
+- For j ≥ 0: G_j = max(1, round(α_{j mod 2} L_j)) with (α₀, α₁) = (0.26, 0.08).
+- O_{j+1} = O_j 0^{G_j} O_j, so L_{j+1} = 2L_j + G_j.
+
+The weight of O_l is 3·2^l, and O_l is a palindrome.
+
+Inside O_l, two consecutive copies of O_i are separated by G_j, where j ≥ i is the level of their
+lowest common ancestor. Hence O_{2k+2} = A g B h C g D, with A, B, C, D copies of O_{2k},
+g-gaps G_{2k} and middle gap G_{2k+1}.
+
+**Recurrence.**
+- a₂ = t₂ = 4.
+- For k ≥ 2: S_k = L_{2k} − 2a_k, g_k = G_{2k} + 2a_k, h_k = G_{2k+1} + 2a_k, and
+  a_{k+1} = t_{k+1} = a_k + ⌈g_k/2⌉.
+
+**Lemma 1.1 (inequalities).** For every k ≥ 2:
+- (I1) g_k < S_k and h_k < S_k;
+- (I2) G_j + 2a_k > S_k for every j ≥ 2k+2;
+- (I3) ⌈h_k/2⌉ ≤ ⌈g_k/2⌉.
+
+The relative margins (S_k − max(g_k, h_k))/S_k and (min_{j≥2k+2} G_j + 2a_k − S_k)/S_k are
+≥ 0.587 and ≥ 0.047 respectively (`recur.py`: exact integer check for k = 2..39).
+
+*Proof.* Put λ_j = L_{j+1}/L_j = 2 + α_{j mod 2} + ε_j with |ε_j| ≤ 1/(2L_j), and
+r_k = a_k/L_{2k}. Then
+- r_{k+1} = (2r_k + α₀/2 + O(1/L_{2k})) / (λ_{2k} λ_{2k+1});
+- this contracts with factor 2/(λ₀λ₁) ≈ 0.43 to r* = (α₀/2)/((2+α₀)(2+α₁) − 2) = 0.04813.
+
+Every quantity in (I1)–(I3), divided by L_{2k}, is an explicit continuous function of
+(r_k, λ_{2k}, …, λ_{2k+3}) with the limits I1 → 0.6058, I2 → 0.0470, and h/g → 0.778 < 1.
+The deviation from the limit is ≤ C(0.43^k + 1/L_{2k}), and the exact check covers k ≤ 39,
+where that bound is below 10⁻¹⁰. For j ≥ 2k+4, G_j ≥ G_{2k+5} ≈ 0.85·L_{2k+2} ≈ 4.0·L_{2k} > S_k (the odd j are the smaller ones;
+the binding case is j = 2k+3: 0.946 L_{2k} against S_k = 0.904 L_{2k}). ∎
+*(To do for the final text: write the explicit C. It is routine.)*
+
+**Theorem 1 (speed-∞ schedule).** Let l ≥ 4 and 2 ≤ k ≤ ⌊l/2⌋. At time t_k the error set of
+`LakeInf.step^[t_k] (O_l)` is the union over all copies of O_{2k} in O_l (at offset p) of the
+runs [p + a_k, p + L_{2k} − a_k). Consequently the decoding time is exactly
+T_∞(O_l) = ⌈L_l/2⌉.
+
+*Proof.* By induction on k.
+
+*Base, k = 2.* A direct computation of O₄ (71 edges) alone gives the run [4, 67) at t = 4
+(`runs_win.py`, the line t = 4). *(Corrected after review: copies of O₄ next to a G₅ = 13 gap exist,
+so "G_j ≥ 18" was wrong.)* The base case is checked on O₆ (333 edges), which contains every
+adjacency type up to G₅: at t = 4 its error set is the union of the eight runs [p + 4, p + 67)
+(`runs_win.py`, the line t = 4 for l = 9). For l > 6, the outer ends of the copies of O₆ face gaps
+G_j ≥ G₆ = 87 with their own spans ≤ 63 up to t = 4, so they move as in O₆. (The ties at distance 3 at t = 0, which are G₃ = 3 against span 3, are internal to O₄ and
+covered by the computation.)
+
+*Step, k → k+1.* At t_k take a group A g B h C g D. During the phase, each run end does the
+following.
+- A: the outer end faces G_j with j ≥ 2k+2. By (I2) G_j + 2a_k > S_k, and the gap grows while A's
+  span stays S_k (one end recedes, one approaches), so it recedes throughout. The inner end faces
+  g < S_k (I1) and approaches. D is the mirror image.
+- B, C: both ends face g or h < S_k (I1). Both approach, and their spans grow.
+
+By (I3) the h-gap closes at t_k + ⌈h_k/2⌉ ≤ t_k + ⌈g_k/2⌉. Then the merged run BC has span
+> S_k, and its ends still face the shrinking g-gaps, so they keep approaching. Both g-gaps close
+at t_k + ⌈g_k/2⌉ = t_{k+1}, simultaneously by symmetry. At that time the group is the single run
+[p + a_k + ⌈g_k/2⌉, p + L_{2k+2} − a_k − ⌈g_k/2⌉) = [p + a_{k+1}, p + L_{2k+2} − a_{k+1}). Groups do
+not interact, since every gap between groups recedes.
+
+*Top level.* If l = 2K, the last phase leaves one run [a_K, L_l − a_K). Its two ends approach
+each other, so it disappears ⌈(L_l − 2a_K)/2⌉ steps later, giving T = a_K + ⌈(L_l − 2a_K)/2⌉ =
+⌈L_l/2⌉. If l is odd, the top level is O_{2K} G_{2K} O_{2K}: a phase with a single g-gap, which
+again ends in one run. ∎ (Checked against simulation: T = 1770, 3681, 8318 for l = 9, 10, 11.)
+
+**Corollary 1.2 (growth).**
+- L_{2k+2}/L_{2k} → (2+α₀)(2+α₁) = 4.7008.
+- Hence T_∞(O_l) ≥ c·4.7008^{l/2} = c·w^{κ} with w = 3·2^l the weight and
+  κ = log 4.7008 / log 4 = 1.1165.
+- In the probabilistic argument (as in `InfAsymp`), this gives E[min(τ, N)] ≥ (log N)^{κ − o(1)}
+  at speed ∞.
+
+**The turns.** An end facing G_j recedes in every phase k with 2k+2 ≤ j. It turns at
+t_{⌊j/2⌋}: it then faces g_{k'} (j = 2k') or h_{k'} (j = 2k'+1) of phase k' = ⌊j/2⌋, and by (I1)
+it approaches. Just before t_{k'}, the turning end x belongs to an outer unit (span S_{k'−1}) of
+the group that is merging into its new run.
+
+The sources x reads in order on its far side (the "rungs") are:
+- the other end of its own unit, at distance R_i = S_{k'−1};
+- after the merge, the in-flight signals of the far end of the middle run, at distance
+  R_{i+1} = S_{k'} − S_{k'−1}.
+
+All other merge points are shielded until the merge, then dark. With D = g_{k'} or h_{k'},
+
+  μ_g = (S_{k'} − 2S_{k'−1} − g_{k'})/g_{k'} → 0.457,  μ_h → 0.874
+
+(`recur.py`; the minimum over k' ≥ 3 is μ_g = 0.430 at k' = 3).
+
+## 2. Finite v: start-up
+
+The run is `LakeFin.run v (O_l)` with trivial initial messages. Anyons move by at most one site
+per step and are never created. Each anyon of `run v E t` comes from an anyon of `run v E (t−1)`
+within distance 1 (the `LocalRule` property, `FiniteVGerry`). At step t, a reading of a
+neighbour at distance d is either 0 (no signal yet) or the retarded distance to that neighbour's
+world-line (`Mp/Mm_pos_le_of_track`, `Mp/Mm_eq_zero_or_lt_of_ray`, `FiniteVRetard`). A
+neighbour that has been static and within distance v for one step is read exactly.
+
+**Lemma 2.1.** If v ≥ 71, the finite-v run agrees with the speed-∞ run up to t₂ = 4. More
+precisely, at time 4 the error set is that of Theorem 1 with k = 2, and every message field
+inside a copy of O₄ is the field of an exact read of its current neighbours.
+
+*Proof.* Up to time 4, every internal distance of a copy of O₄ is < 71 ≤ v, so each step reads
+the current internal neighbours exactly. The outer ends read their own run (distance < 71)
+exactly and the far gap (≥ 18) either exactly or as 0. In both cases they recede, as at speed ∞.
+Ghost signals of internal merges travel < 71 sites and are overwritten within the step. ∎
+
+**For 40 ≤ v < 71** (or any v₀ ≤ v < 71) the base case is a finite computation: one simulation
+of O₄ with a far right and left neighbour per v. In Lean this is a `decide` over a 71-site
+window, as for `step_eq_lift`. It gives a configuration at time t₂(v) ≤ 4 + ⌈71/v⌉ within
+offset w₂ ≤ 71/v of the speed-∞ one.
+
+## 3. Finite v: the phase induction with the criterion
+
+**Classification of ends in phase k.**
+- *Turning ends:* the ends facing g_k or h_k. They turn at the start of the phase.
+- *Certified recessors:* the outer ends facing G_j with j = 2k+2 or j ≥ 2k+4.
+- *Free ends:* the outer ends facing G_{2k+3}, the h-gap of the next phase. Their margin I2 is
+  only 4.7%, so they are allowed to do anything.
+
+**Invariant P_k** at time τ_k (the last coalescence time over the copies):
+- every copy of O_{2k} is one run whose ends are within w_k of the ideal p + a_k, p + L_{2k} − a_k;
+- the outer ends adjacent to an h-gap of phase k are within w_k + 2⌈g_{k−1}/2⌉ (free slack);
+- no anyon is inside a copy.
+
+**Bounds used.** Q(d) = ⌈(d+1)/(v−1)⌉ + 1 is the lookback of a reading at distance d.
+
+**(B1) Far readings of a receding step.** Let x recede at a step in phase k−1 or at the start of
+phase k. Its far reading is either:
+- the retarded distance to its own unit's far side (≤ S_{k−1} + 2w + Q), or
+- a far-side leak through its unit's other end z. Here z moves away from x whenever it approaches
+  its own gap, and the leaked value is ≤ distance to z's old position + z's near reading
+  ≤ S_{k−1} + g_{k−1} + 2Q + 2w.
+
+So F_max ≤ S_{k−1} + g_{k−1} + 2Q + 2w ≈ 0.268·L_{2k}. This uses `Mm_continue`,
+`Mm_le_of_lip`, and `Mm_le_of_leak_bound` with F = the near reading of z.
+
+**(B2) Clear far side after the transient.** Let x be a turning end at phase k, and let τ' be the
+time at which x's own sub-unit end (rung R_i) has merged. After τ' + (R_i + Q)/(v−1) + 2, x's far
+reading is 0 or ≥ R_{i+1} − 2w − Q, with R_{i+1} ≥ S_k − S_{k−1} − 2w. This uses
+`Mp_eq_zero_or_lt_of_ray` along the merged run, and the fact that the middle run's far end is the
+nearest live source or its in-flight signals.
+
+**Theorem 3 (turn, phase k).** Suppose
+
+  (C_k)  D_k + F_max + 4Q + 2δ_k < S_k − 2S_{k−1} − 4w_k,
+
+where D_k = g_k + 2w_k is the gap at the turn and δ_k = (S_{k−1} + Q)/(v−1) + 3 is the length of
+the transient. Then both ends of every g- or h-gap of phase k approach from
+t₁ = τ_k + δ_k until the gap closes.
+
+*Proof (cubic-barrier's time induction).* Let t ≥ t₁ be the first step at which some turning end
+x does not approach.
+- Its far reading is ≥ R_{i+1} − 2w − Q by (B2).
+- Its near reading is either genuine, hence ≤ D + Q (`Mm_le_of_lip`), or leaked from a receding
+  step e ≥ t − Q of its partner y.
+- By minimality of t, e lies before t₁, where y's receding steps have far readings ≤ F_max (B1).
+- So the leaked value is ≤ D + 2Q + F_max (`Mm_le_of_leak_bound`).
+- (C_k) makes both bounds smaller than the far reading, so x approaches
+  (`moveRF_of_leak_bound`), a contradiction.
+
+This is exactly `LakeFin.Turn.merge_turn` with hF discharged on [t₁, T₁]. ∎
+
+For the h-gaps (μ_h = 0.874), the same proof applies with D = h_k. The free slack only makes
+h_k smaller, which helps.
+
+**Theorem 3' (certified recessors).** For j = 2k+2 the margin (I2 for j = 2k+2) is 0.46·S_k. A
+certified recessor's near reading is ≥ D(t) − 2Q, because its partner recedes and leaks only
+increase the reading. Its far reading is ≤ S_k + 2w + Q + (transient leaks of its own unit's
+inner end). Hence after the inner end's turn transient (≤ δ_k steps) it recedes at every step,
+provided 3Q + 4w < 0.46 S_k. During the ≤ δ_k transient steps it may move either way.
+
+**Free ends.** A free end does anything for at most the phase length Δ_k = ⌈g_k/2⌉ (+ δ_k).
+- Its gap stays positive: h_{k+1} ≥ G_{2k+3} + 2a_k − 2(Δ_k + δ_k) ≈ (0.95 − 0.36)·L_{2k} > 0.
+- Its receding steps still satisfy (B1).
+
+So at phase k+1 it is a turning end with D ≤ h_{k+1} + 2w. Its own unit's span can be larger by
+≤ 2(Δ_k + δ_k), and this enters (C_{k+1}) only through R_i and S_k of phase k+2. On the scale
+L_{2k+4} that is ≤ 0.016.
+
+**Offsets.**
+- Each phase adds at most the transient δ_k plus the delay it causes to the closing of g_k: the
+  outer ends recede ≤ δ_k extra steps.
+- Hence w_{k+1} ≤ w_k + 2δ_k + 2Q, so w_k ≤ 0.17·L_{2k}/(v−1) + O(k) (geometric sum, ratio
+  1/4.70).
+- Asynchrony between copies (different τ's) is included in w_k: an end moves ≤ 1 per step.
+
+**Explicit v₀.** Divide (C_k) by L_{2k} and use the limits:
+- D/L = 0.356, F_max/L = 0.268 (including the 0.016 slack of R_i), (S_k − 2S_{k−1})/L ≥ 0.696 − 0.016.
+- The margin is 0.712 − 0.016 − 0.268 − 0.356 = 0.072.
+- The losses are 4Q + 2δ + 6w ≈ (1.42 + 0.54 + 1.02)·L/(v−1) ≈ 2.98·L/(v−1).
+
+So (C_k) holds for v − 1 > 41, i.e. **v ≥ 43** for all large k. Theorem 3' needs only v ≳ 12. With
+the base case (Lemma 2.1 for v ≥ 71, a finite computation for 43 ≤ v < 71), this gives:
+
+**Theorem (finite v, isolated pattern).** For v ≥ 43 and every l ≥ 4, the run `LakeFin.run v O_l`
+has at some time t* a single run containing an error edge at distance
+≥ L_l/2 − a_{⌊l/2⌋} − w ≥ 0.40·L_l from every anyon. Hence, by
+`LocalRule.anyons_ne_empty_of_far`, its anyons are non-empty until time ≥ 0.40·L_l ≥ c·w^{1.116}.
+
+**Not covered here:**
+- **The probabilistic statement at fixed v:** random background noise near the pattern. This is
+  the finite-v analogue of `InfProb`/`InfAsymp` with `FiniteVBackground`/`FiniteVDecoupleMin`,
+  and it is a separate step.
+- **Smaller v:** v < 43 is not covered by this proof. Numerically, no late wrong move occurs and
+  the decoding time equals T_∞ at every v ∈ {3, 6, 11, 12, 20} for l ≤ 11
+  (`lake_finite_v_turn.md`).
+
+**Weak points for the review:**
+1. (B1)'s far-side leak bound uses z's *near* reading ≤ g_{k−1} + Q. This is genuine only if z's
+   partner did not recede in z's lookback, which holds after z's own turn transient. Before it, a
+   chain on the far side could add more. The bound needs an inner induction over phases, which
+   P_{k−1} supplies.
+2. (B2) assumes that only the middle run's far end lies between R_i and the far end of x's new
+   run. If the h-merge and a g-merge are asynchronous by more than the margin, the order can
+   differ. Both orders give R_{i+1} ≥ S_k − S_{k−1} − 2w (checked by hand for the g-first
+   order: R_{i+1} = 2S_{k−1} + g_{k−1} ≥ that).
+3. Free ends: the claim that their slack enters the criterion only at scale 0.016 needs a careful
+   index check.
+4. The tail bound C(0.43^k + 1/L) in Lemma 1.1 is not written out.
+
+## 4. Plan: the probabilistic layer at finite v (paper plan, nothing proved)
+
+Model: `LakeInf.exists_log_rpow_le_mean_time` (`InfAsymp`, `InfProb`, `InfHBG`, `InfWindow`,
+`InfSlow`).
+- **At v = ∞:** a window holds the *coarsened* pattern, i.e. the state at phase K, with an
+  error-free zone of width D around every pattern edge. The background of level K′ is cleared by
+  T = 2·16^{K′}, and the decoder is not finished before ≈ 6^l/4.
+- **What changes at finite v:**
+  - the pattern (§1–3, restarted at phase K);
+  - the decoupling (light cones and domination instead of `FarApart` locality);
+  - the background clearing;
+  - the parameters.
+
+**(i) Coarsened window pattern.**
+- **Definition.** P_K = ⋃ over the copies p of O_{2K} in O_l of [p + a_K, p + L_{2K} − a_K): the
+  speed-∞ state at t_K by Theorem 1.
+- **Size.** It has 2^{l−2K} runs of span S_K, and its gaps are G_j + 2a_K (j ≥ 2K).
+- **Zone.** With D ≥ S_K + 2T + O(Q), the zone around P_K contains every g- and h-gap of phase K.
+  The forced region (runs plus zone) has size ≤ 2^{l−2K}·(S_K + 2D) = 2^l·(4.70/4)^K·O(1).
+  With K = O(log l) this is 2^l·poly(l).
+- **Start-up becomes simpler.** Started from P_K with trivial messages, nothing has merged yet,
+  so there are no ghosts and no transients at phase K:
+  - an end facing g/h reads its gap before its own span (g, h < S_K, distances read in order of
+    arrival), so it approaches;
+  - an end facing G_j (j ≥ 2K+2) reads its span first, so it recedes;
+  - the only effect is a start-up delay ≤ S_K/v.
+
+  So §2 (the O₄ computation and v ≥ 71) is replaced by a three-line argument. §3 runs from
+  phase K with w_K ≤ S_K/v.
+- **Slowness.** It persists until ≥ 0.40·L_l (Theorem of §3).
+
+**(ii) Decoupling from the background.** At v = ∞ this is `slow_with_background` (`InfSlow`,
+`InfThreeParts`: pattern P, near background G at distance ≥ D, outer background O at distance ≥ R).
+At finite v use `LakeFin.decoupleMin` (`FiniteVDecoupleMin`) with `DomOKMin`:
+- A pattern anyon's smaller nonzero reading is ≤ S_K + Q (its own run or its facing gap), at every
+  phase, since spans only grow.
+- The background lies at distance ≥ D − T − (light-cone drift).
+- A background message, live or stale, therefore arrives with value ≥ D − T > own reading and never
+  changes a move.
+- "Some message": the own neighbour is nearer than any background, so its signal arrives first.
+- The conditions become distance and timing inequalities, as in `FiniteVZone`/`FiniteVIsland`.
+- The pattern's outer ends face the zone D > S_K, so they recede inward as at v = ∞.
+- After T the background is empty. Its stale signals cross the zone with values ≥ D, so they are
+  dominated.
+
+**(iii) Background clearing at finite v: the real gap.**
+- **What the library has:**
+  - `LakeFin.background_decodedV` (`FiniteVBackgroundIndep`): every Gács island of level ≤ K′ is
+    cleared by T = 2·B·Q^{K′}, with the same failure bound card·((2μ+3)Q p)^{2^{K′+1}}.
+  - It takes `LakeFin.ErosionV v C C₀` as a hypothesis: erosion from **arbitrary** messages, the
+    1D form of Lake's Cor. 4.6. That is not proved in the library.
+  - What is proved unconditionally is `LakeFin.island_clear` (`FiniteVIsland`): one isolated
+    island clears from **trivial** messages.
+- **Why the multi-scale argument needs arbitrary messages.** It restarts each level from the
+  messages the lower levels left behind.
+- **Two ways to close it:**
+  - (a) **Prove `ErosionV`.** Lake proves it for v > 2 with C ≈ (3v+5)/(2(v−1)). From arbitrary
+    messages, stale signals arriving after k steps carry values ≥ kv, so they lose every comparison
+    after width/v steps. The lock of `lake_finite_v_turn.md` (gap v+1, sustained by stale
+    messages) died in every trial, which is consistent.
+  - (b) **Avoid it.** Do a trivial-message multi-scale argument: decouple each level-k island from
+    the lower-level debris by `decoupleMin`, as in (ii). The debris is at distance ≥ μQ^{k−1} and
+    its signals are dominated. Then clear the island by `island_clear`. This is new: debris inside
+    the island's own range is the hard case.
+- **Recommendation:** (a). It is a statement of Lake's paper, it is needed by every finite-v
+  background argument, and the docstring of `FiniteVBackground` says its formalization is "in progress elsewhere":
+  check that first.
+
+**(iv) Probability and asymptotics.**
+- **v-independent pieces.** `InfProb` (windows, forced rates, second-order Bonferroni) and
+  `InfHBG` (marginalization) do not use the dynamics beyond one implication, "event ⇒ not
+  decoded at t". They carry over with the window width |O_l| + 2(R + B) and the deterministic
+  input (i)+(ii)+(iii).
+- **Parameters.** K′ = O(log l) and T = 2B·Q^{K′} = poly(l) (Q depends on v through μV).
+  K = smallest with S_K ≥ c·(v+2)·T, so K = O(log l). D = S_K + O((v+2)T). R = O(L_l).
+- **Exponent.** The forced region has 2^l·poly(l) edges, so log G(l+1) ≤ 2^{l+1}·poly(l)·log(1/p),
+  while the mean time is ≥ 0.40·L_l/2 ≥ c·4.70^{l/2}.
+  - Any exponent κ < log √4.70 / log 2 = 1.1165 is reachable: for κ = 21/20, 2^{21/20} = 2.07 <
+    √4.69 = 2.166, i.e. 2^{21} < 4.69^{10}, and the poly(l) factors are absorbed for large l.
+  - Take **κ = 21/20 as in `InfAsymp`**: (log N)^{21/20} ≤ E[min(τ, N)] for large N, at every
+    fixed v ≥ v₀ = 43, and 0 < p ≤ p₀(v).
+  - **The final exponent stays > 1.**
+
+**Lean estimate for this layer** (×1.5 included; on top of the ≈ 4000 lines of §1–3; §2's
+500-line base case becomes ≈ 150):
+
+| Item | Content | Lines |
+|---|---|---|
+| (i) | Coarsened window pattern, start-up from P_K | 300 |
+| (ii) | Finite-v three-part decoupling (pattern, near background, outer background) via decoupleMin and light cones | 900 |
+| (iv) | Windows and Bonferroni: InfProb/InfHBG/InfWindow analogues (≈ 720 lines at v = ∞, mostly reusable) | 900 |
+| (iv) | Asymptotics: InfAsymp analogue with the new parameters | 900 |
+| (iii-a) | `ErosionV` (Lake Cor. 4.6, 1D, arbitrary messages) | ≈ 2500–3500, uncertain; not counted if done elsewhere |
+
+Total without `ErosionV` ≈ 3000; with it ≈ 6000. Without (iii), the final theorem would carry
+`ErosionV v C C₀` as a hypothesis, as `background_decodedV` does now.
+
+## 5. Erosion from history-consistent fields (paper analysis; replaces (iii-a))
+
+`LakeFin.ErosionV` is false (`LakeFin.not_erosionV`, coordinator's branch,
+`docs/research/lake_erosion_stale.md`). The counterexample uses stale values ≈ 2N that no history
+from trivial messages can produce. This section restricts erosion to fields that do arise.
+
+**Definition (HC, history-consistent at time τ).** A state s = ⟨E, m⁺, m⁻⟩ is HC of age τ if it is
+`run v E₀ τ` for some finite E₀, i.e. it is reached from trivial messages at time 0.
+
+**(1) Every run from trivial messages is HC at all times.** This holds by definition. The usable
+consequence is `msgPi_of_hit`/`msgPi_of_no_hit` with m₀ = 0 (`FiniteVRetard`):
+- every nonzero m⁺ at site r after step t equals the distance k ≤ (t+1)v along its backward ray to
+  the first site holding an anyon k substeps earlier;
+- in particular 1 ≤ m ≤ (t+1)v.
+
+Nothing new is needed. ∎
+
+**(3) The multi-scale clearing only applies erosion to HC states.** In `Covered.phaseV`
+(`FiniteVBackground`), phase k restarts from `runFrom v s τ_{k−1}`, where s is the global state at
+τ_{k−1}. So it is HC of age τ_{k−1}.
+
+Restate the erosion hypothesis as **ErosionHC v C C₀ λ**: for every finite E₀, every τ, and every
+interval [c, d) such that, at time τ,
+- `run v E₀ τ` has its errors in [c, d) within a window [c − M, d + M], and
+- M ≥ (v+2)·(C(d − c) + C₀ + λτ),
+
+the window has no error at time τ + C(d − c) + C₀ + λτ.
+
+The phase argument goes through with this in place of ErosionV.
+- The light cone (`Agree.iterate`) is applied to the *global* run, not to a restarted one, so no
+  arbitrary state ever appears.
+- The recursion becomes τ_k ≤ (1 + λ)τ_{k−1} + C·2Q^k + C₀. For (1 + λ) < Q it gives
+  τ_k ≤ 2CQ^k/(1 − (1+λ)/Q) + O(1), the same form as now.
+- The isolation μQ^k must absorb (v + 2)·(that time), which changes μV by a constant factor.
+
+So (3) holds with any λ < Q − 1, and λ = 0 is the natural target. This is a restatement of
+`FiniteVBackground`/`FiniteVBackgroundIndep` with a stronger hypothesis on the history, not a new
+argument. ∎ (sketch)
+
+**(2) Erosion for HC fields: reduction to one lemma.** Take the stale note's proof (fronts
+Lemma 2 and the theorem) with "stale" redefined relative to the restart. At time t ≥ τ, call a
+reading **old** if it is 0 or ≥ (t − τ + 1)v. By (1), an old nonzero reading is a hit of a
+world-line *before* τ (debris, or the island's own pre-τ positions). Call it **fresh** otherwise:
+a hit of an anyon since τ, which, inside the isolated window, is an island anyon.
+- (G′) Fresh readings are ≤ W + 2(t − τ) + 1 by (M). For v ≥ 3 and t − τ ≥ W/(v − 2), they are
+  smaller than every old nonzero reading.
+- (D′) An anyon with one fresh reading moves exactly as in a trivial run with the same fresh
+  readings.
+- Lemma 2 (fronts) and the theorem go through verbatim once **Lemma 1′** holds: from
+  t₀′ = τ + ⌈W/(v−2)⌉ on, every island anyon with an island anyon on a side has a fresh reading on
+  that side.
+- In the hole argument for Lemma 1′, the only failure is the stale note's gap: an island anyon
+  y = r + v that moves with **both readings old**. Its rays must have leaked past both its island
+  neighbours (`LakeFin.Leak`), or past one neighbour while y is extreme on the other side.
+
+**Lemma NL (needed, not proved).** In a run from trivial messages, no anyon with neighbours on
+both sides moves while both readings are non-own. Here *own* means a hit of the current
+neighbour's world-line, i.e. within the retardation band d(v+1)/(v−1) + 2. In words: there is no
+double leak.
+- With NL for interior anyons, the hole argument of Lemma 1′ closes as in `hole_mm`, giving
+  ErosionHC with λ = 0, C = 3, C₀ = 3 + O(1).
+- The extreme-anyon case (y extreme, one leaked side, one old side) needs a separate bound. A
+  lock of the stale-note type would need old readings to alternate as in the counterexample. HC
+  old readings are true retarded distances, at least (t−τ)v, to pre-τ world-lines. Such a lock can
+  last at most as long as the rays still reach the history's support. That bounds its length by
+  ≤ λ·τ for some λ = O(1/v), which (3) tolerates. **Not proved.**
+
+**Numerics** (`lake_window/foreign.py`, `foreign_pat.py`, `dleak.py`; proxy for "own": nonzero
+and ≤ d(v+1)/(v−1) + 2):
+
+| Runs, all from trivial messages | Single-side non-own moves | Double (no own reading) moves |
+|---|---|---|
+| i.i.d. noise p ∈ {0.1, 0.3, 0.45}, L = 300–400, v ∈ {3, 6, 11}, 20 trials each | — | **0** |
+| Window pattern, l = 8, v = 3 / 6 / 11 | 460 / 154 / 88 | **0** |
+| Lake n = 6, l = 4, v = 3 / 6 / 11 | 472 / 104 / 32 | **0** |
+| Random structured sets (runs with gaps ≤ 3v + 4, and dense blocks), v ∈ {2, 3, 4, 6}, 1500 each | — | **0** |
+
+Single leaks are common; a double leak was never seen. The numerics support NL. A structural
+reason is not known: both neighbours must recede at step boundaries satisfying the leak identity
+on both sides at once.
+
+**Status.**
+- (1) is free.
+- (3) is a restatement of the existing phase argument with the hypothesis ErosionHC, ≈ 400 lines
+  (×1.5) of changes to new copies of `FiniteVBackground`/`FiniteVBackgroundIndep`.
+- (2) reduces to Lemma NL, plus the extreme-anyon bound. **NL is open.**
+- If NL holds, the fronts argument of `lake_erosion_stale.md` (estimated 700–1000 lines there)
+  gives ErosionHC with explicit constants.
+
+## 6. Revision of §3 after the first review (cubic-barrier, gaps A–F)
+
+Units: L = L_{2k}, L′ = L_{2k−2} = L/4.70; S′ = S_{k−1} = 0.192L, g′ = 0.0758L, h′ = 0.059L,
+g = g_k = 0.356L, h = h_k = 0.277L, S = S_k = 0.904L. The turning end x is the outer end of A′ in
+the unit O_{2k} = A′ g′ B′ h′ C′ g′ D′. At the merge, the sources on x's far side lie at:
+- A′'s inner end z: R_i = S′;
+- B′'s right end (the h′ point): 2S′ + g′ ≈ 0.46L;
+- C′'s right end: S − S′ ≈ 0.712L.
+
+*(Review item A, last paragraph: the earlier "R_{i+1} = 2S_{k−1} + g_{k−1}" is the distance to
+B′'s right end, 0.46L, not to C′'s, and it does not satisfy the inequality claimed. The correct
+R⁺ in the dark case is S − S′ = 0.712L.)*
+
+**(A) Dark h′-window: a real condition.** After z merges at τ′, x's far ray passes z's
+annihilation point. It reads B′'s right end (0.46L) unless that world-line ended (at the h′ merge
+τ_h) early enough:
+
+  (A_k)  τ′ − τ_h ≥ (S′ + g′ + Q + 2w)/(v − 1).
+
+At v = ∞, τ′ − τ_h = (g′ − h′)/2 = 0.0084L, and asynchrony between the four units costs 2w. If
+(A_k) fails, R⁺ = 0.46L, while D + F_max ≈ 0.62L, so the criterion fails outright. (A_k) needs
+v − 1 ≥ (S′ + g′ + 2ω)/((g′ − h′)/2), where w = ωL/(v−1).
+
+**Other α do not help** (`vscan.py`). The free-end margin I2 > 0 at j = 2k+3 needs α₁ ≳ 0.075,
+which keeps h′ close to g′. Smaller α₁ would widen (A) but breaks the speed-∞ schedule of
+Theorem 1, because the ends facing G_{2k+3} would then approach in phase k. Over the admissible
+grid (α₀ ∈ [0.2, 0.5], α₁ ∈ [0, 0.12], exponent > 1.02) the best v₀ by the crude constants below is
+≈ 95, at (0.28, 0.08). The present (0.26, 0.08) gives ≈ 113. **Decision: keep (0.26, 0.08) and
+raise v₀.** Option (iii) of the review (handle the visible h′-window directly) is not attempted.
+
+**(B) Certified recessors: corrected margin.** The recessor's far ray skips its unit's inner end
+whenever that end approaches g_k, which is the whole phase. So its far reading is
+≤ S + g + Q + 2w ≈ 1.26L. Its near reading is ≥ G_{2k+2} + 2a_k − 2Q ≈ 1.32L. The margin is
+(G_{2k+2} + 2a_k) − (S + g) ≈ 0.06L, not 0.46·S_k. Condition:
+
+  (B_k)  (G_{2k+2} + 2a_k) − (S + g) ≥ 3Q + 4w.
+
+Free ends (j = 2k+3) may therefore approach; the free-end clause already allows that.
+
+**(C) Joint time induction from τ_k.** Fix a g- or h-gap of phase k with facing ends x < y, and
+let τ_k be the later of the two coalescence times. Only y lies between x and its gap, so x's near
+ray can skip only y (review item F). Define
+
+  F_max = S′ + g′ + 2Q + 2w.
+
+This bounds a far reading of x (or y) that has not yet passed its own z's merge: the z-ghost, or
+a far-side leak through z, whose value is ≤ dist(z) + z's near reading ≤ S′ + g′ + 2Q.
+
+*Claim J(t), for t ≥ τ_k.*
+- (a) Every receding step of x or y in [τ_k, t] has far reading ≤ F_max.
+- (b) From t₁ on, both x and y approach, where t₁ is the first time both far rays have passed
+  their z-merges, t₁ ≤ τ_k + (S′ + g′ + Q + 2w)/(v − 1) + 2.
+
+*Step.* Let x recede at time t, with J holding before t.
+1. If x's far ray has not passed z's merge, its far reading is ≤ F_max, which is (a).
+2. If it has passed, then by (A_k) the h′-window is dark, so the far reading is 0 or
+   ≥ R⁺ − Q − 2w with R⁺ = S − S′ (`Mp_eq_zero_or_lt_of_ray`). A receding step needs the near
+   reading to exceed this. The near reading is:
+   - genuine, ≤ D + Q (`Mm_le_of_lip`); or
+   - a leak from a receding step e ≥ t − Q of y. By J before t, e satisfies (a), so the leak is
+     ≤ D + 2Q + F_max (`Mm_le_of_leak_bound`).
+3. Under
+
+     (C_k)  D + F_max + 4Q + 2(t₁ − τ_k) + 4w < S − S′,
+
+   neither bound exceeds R⁺ − Q − 2w, so case 2 is impossible. Here D is the gap at τ_k, plus
+   2(t₁ − τ_k) for the transient.
+
+So every receding step falls under case 1, which gives (a). After t₁ both rays have passed, so
+case 2 is the only one left and neither end recedes, which gives (b). The same argument applies
+symmetrically to y. ∎
+
+This is the restructured B1: it is an inductive hypothesis of a joint induction over both ends
+from τ_k, as the review asks. (The original version started at t₁ and assumed (a) for the
+partner's whole past; review item C.)
+
+**Constants.** ω is the offset accumulated over earlier phases in units of L_{2k}. Each phase
+adds ≤ 2(transient + Q) ≈ (2(S′ + g′) + 2g)·L_{2j}/(v−1), and summing over j < k gives
+ω = (2(S′ + g′) + 2g)/(Λ − 1) ≈ 0.34 for Λ = 4.70. With Q ≈ g/(v−1):
+
+| Condition | Margin (units L) | Losses × (v−1) | Needs v ≳ |
+|---|---|---|---|
+| (A_k) | (g′ − h′)/2 = 0.0084 | S′ + g′ + 2ω ≈ 0.95 | 113 |
+| (B_k) | 0.06 | 3·1.32 + 4ω ≈ 5.3 | 92 |
+| (C_k) | (S − S′) − (S′ + g′) − g = 0.087 | 4g + 2(S′ + g′) + 6ω ≈ 3.95 | 47 |
+
+So **v₀ ≈ 115** with these crude constants. The review estimated ≈ 75 with ω ≈ 0.17. The
+difference is the offset bookkeeping. A sharper ω (offsets only from certified transients, not
+from 2Q per phase) would bring v₀ to ≈ 75. Either way v₀ is an explicit constant, not a function of
+l. Numerically, nothing fails at v = 3.
+
+**(D), (E), (F)** are fixed in the text above:
+- (D): the G_j sentence in Lemma 1.1;
+- (E): the base case on O₆;
+- (F): only y lies between x and its gap.
+
+On the review's lag question: in `LakeFin.stepF` the v message substeps run with the anyons fixed,
+and then the feedback uses those fields. So a neighbour at distance ≤ v is read at its current
+position in the same step. There is no lag relative to `LakeInf.step`, and the +j term of
+`Mp_pos_le_of_track` concerns tracks that moved during the lookback.
+
+**Open after this revision:**
+- a second review pass on §6;
+- the sharper ω;
+- the probabilistic layer's background gate (§5, Lemma NL).
+
+## 7. The extreme-anyon half of gate 2 (paper analysis and numerics; nothing proved)
+
+Task: bound the stale-type lock of an extreme island anyon, built from history-consistent (HC)
+values, by λτ, or find an example from trivial messages that lasts longer.
+
+**The λτ formulation is the wrong measure.** Old readings, i.e. hits of pre-restart world-lines,
+do not run out after ≈ τ steps. A backward ray from time t that crosses an anyon-free stretch
+eventually hits the initial noise at time ≥ 0, which is present everywhere at density p, at a
+distance ≈ (t − s)v. So old readings exist at all times, with values growing ≈ v per step. A
+bound "the lock lasts ≤ λτ" can therefore not come from the *exhaustion* of old values, as it
+does in the counterexample (stale values ≈ 2N run out after ≈ 2N steps). It has to come from the
+*structure* of the comparisons.
+
+**What sustains the counterexample (corrected).** An earlier version of this section said that
+live far readings do not sustain the lock. That test seeded the stale fields only within 2v of the
+pair, so the far readings were 0 until the far signals arrived, and the lock broke at once. With
+the seed out to radius s, the distance of the far error runs (`sustain.py`, v = 3 and 6), the lock
+**is** sustained by the live far anyons:
+
+| v | s | Pair alive with far runs | Pair alive, same seed, no far runs |
+|---|---|---|---|
+| 3 | 16 | 32 | 6 |
+| 3 | 32 | 64 | 11 |
+| 3 | 80 | 160 | 27 |
+
+So a seeded lock lasts about 2s steps, where s is the distance to the environment, not the age of
+the history. In the multi-scale argument s ~ μQ^k, far above the island width. A lock, once
+entered, would break the erosion budget. **Everything therefore hinges on seeding.**
+
+**What the leak identities give (paper).** Let X read a leak through its nearer neighbour Y at
+steps t₁ < t₂. With s_i = t_i − q_i, `leak_identity` gives
+(Y(s₂) − Y(s₁)) − (X(t₂) − X(t₁)) = (q₂ − q₁)v, and |Y(s₂) − Y(s₁)| ≤ |s₂ − s₁|.
+- *Consecutive away-moves are impossible (Lemma E₁).* Take t₂ = t₁ + 1 with X(t₂) = X(t₁) − 1,
+  i.e. X moved away. Put u = q₁ − q₂. Then |uv + 1| ≤ |u + 1| forces u = 0 for v ≥ 2. In that
+  case Y(s₂) = Y(s₁) − 1, so Y moved toward X between the two leak points, while the second leak
+  needs Y to have moved away there. This is a contradiction, so two consecutive leak-caused
+  away-moves through the same partner are impossible.
+- *The period-2 lock is not excluded.* For t₂ = t₁ + 2 and X(t₂) = X(t₁) (away, then back),
+  u = 0 is consistent when Y moves away, back, away. That is exactly the alternation of the
+  counterexample. The identities alone cannot exclude it.
+- *Speed ∞.* The suggested route "prove it at v = ∞, then perturb" does not apply: at v = ∞ the
+  readings are exact and there are no leaks, so the statement is vacuous there. Leaks exist only
+  at finite v.
+
+**Seeding from trivial messages, numerics.** All runs start from trivial messages.
+- `lockseed.py`: a random or palindromic centre island between two symmetric far error runs,
+  v ∈ {2, 3, 4, 6}, 1350 trials. The centre region always empties within
+  0.91·(4w + 2M/v + 10) steps. No lock.
+- `osc.py`: i.i.d. noise p ∈ {0.3, 0.45}, v ∈ {2, 3, 6}. The longest back-and-forth streak of any
+  anyon is 3–5 steps.
+- `awayleak.py`: i.i.d. noise p ∈ {0.3, 0.4, 0.45}, v ∈ {2, 3, 6, 11}. A move *away* from the
+  nearer neighbour caused by a nonzero leaked reading on that side occurs 0–6 times in
+  ≈ 3600–8900 moves.
+  - It never occurs on two consecutive steps of one anyon, as Lemma E₁ requires.
+  - One period-2 recurrence was found (v = 6, p = 0.45). It is an interior anyon of a 5-anyon
+    cluster, with a genuine reading on the other side, which decodes within 4 steps. It is not a
+    lock.
+  - A first version counted zero readings as leaks and reported spurious streaks; that is fixed.
+
+**The needed statement (Lemma S, "no seeding", not proved).** In a run from trivial messages, no
+pair X < Y enters the period-2 lock: gap v + 1, X reading a leak through Y in phase with Y's
+recession, and the leaked value exceeding X's other reading.
+
+E₁ (proved above, on paper) handles consecutive steps. S is about the period-2 pattern, which
+the identities allow. The numerics have no lock and no extreme-anyon period-2 recurrence, but no
+proof is known.
+
+**Status.**
+- The λτ form is the wrong measure: old values never run out, and seeded locks last ≈ 2s, not ≈ τ.
+- Lemma E₁ is proved on paper from `leak_identity` and Lip.
+- Lemma S (no seeding of the period-2 lock) is the real target for the extreme anyon. It is open.
+- NL (cubic-barrier) and S are both seeding statements about leak configurations reachable from
+  trivial messages.
+
+## 8. Exhaustive reachability test for Lemma S (`lake_window/reach.py`)
+
+**Setup.** Every error set inside a window of width w (2^w sets) is decoded from trivial messages,
+batched. It is run either alone or between two fixed error runs of length R at distance s on each
+side (far anyons that give genuine far readings and later vanish). Two things are detected:
+- **P2:** an anyon makes a move away from its nearer neighbour (either side may be empty), with
+  both readings nonzero, and repeats it from the same site in the same direction two steps later.
+- **LOCK:** anyon positions are periodic with period 2 for ≥ 6 consecutive steps while anyons
+  remain in the central window.
+
+**Validation.** On the stale counterexample (v = 2, N = 20) the detector reports a P2 at every
+step and positions of period 2.
+
+**Results** (T = 40–60 steps):
+
+| v | Far runs | w | Sets | P2 | LOCK | Max decoding time (worst set) |
+|---|---|---|---|---|---|---|
+| 2 | none | ≤ 14 | 16384 | 0 | 0 | 13 (the full run) |
+| 3 | none | ≤ 14 | 16384 | 0 | 0 | 11 (the full run) |
+| 2 | s = 6, R = 4 | 12 | 4096 | 37 | 0 | 16 (the full run) |
+| 2 | s = 10, R = 8 | 12 | 4096 | 0 | 0 | 24 (the full run) |
+| 3 | s = 8, R = 6 | 12 | 4096 | 0 | 0 | 16 (101111111110) |
+| 3 | s = 16, R = 12 | 12 | 4096 | 0 | 0 | 9 (the far runs alone; no centre set is slower) |
+
+**The 37 P2 events are ghost transients, not lock seeds.** Example 111001111010 (v = 2, s = 6,
+R = 4):
+- the far runs vanish at t = 3;
+- the remaining pair (1, 9) then steps away from its partner at t = 3, 5 and 6, reading the
+  vanished far run's last signals;
+- it decodes at t = 10, which is 2–3 steps late.
+
+Every such event dies with the ghost's visibility, about s/v steps.
+
+**Conclusion.** For v ∈ {2, 3}, from trivial messages, no lock is reachable at these sizes, and
+no set decodes slower than the full run. This is evidence for Lemma S.
+
+A candidate invariant, **not proved**:
+- Every P2 away-move seen from trivial messages is driven by a ghost, i.e. a reading of a
+  vanished anyon, and ghosts expire after their distance divided by v.
+- Once a lock is in phase, live far anyons can sustain it (§7: about 2s steps). So the invariant
+  must be about *entering* the phase.
+- Candidate: "the first period-2 away-move of a pair needs a ghost reading on the outer side whose
+  age is < its value / v, and the next one would need a ghost at least v + 1 farther, which does
+  not exist once the ghost has expired".
+- This is the target for a proof of S.
+
+## 9. Reconciliation with `lake_nl.md` (cubic-barrier) and the single remaining gate
+
+`lake_nl.md` (claude/cubic-barrier-lean, merged by the coordinator) supersedes parts of §5 and §7:
+- **Lemma NL (§5) is false.** There are explicit strict double leaks (v = 4: `1110000111100110`,
+  t = 1, x = 7) and exhaustive counts on 22 edges, all early (t ≤ 4). My `dleak.py` missed them
+  because of its t·v ≥ max(d) filter and its distance proxy for "own".
+- **Lemma 1′ (§5) with t₀′ = τ + W/(v−2) is false** (v = 6, W = 29, τ = 3, t = 11).
+- **Lemma R** reduces every late missing fresh reading to an *X-event*: the frontier anyon moving
+  outward with both readings old. X-events alternate sides along ping-pong chains.
+
+**Notation map:**
+
+| This file | `lake_nl.md` |
+|---|---|
+| old / fresh | old = 0 or > (t−τ+1)v |
+| extreme-anyon lock, Lemma S, period-2 away-moves | X-events and ping-pong chains |
+| the needed bound | **XB(κ)**: X-events only at u − τ < κW/(v−1) |
+| "entering" invariant | a bound on the first link of a chain |
+
+The single gate is **XB**. Given XB, Lemma 1″ holds from t₀″ = τ + (1 + κ(v+1)/(v−1))W/(v−1),
+and erosion from history-consistent fields follows with explicit constants. λτ: along a chain the
+pre-τ excess c of the old readings strictly decreases. Since c ≤ (τ+1)v, the naive bound depends
+on τ. The data show no τ-dependence.
+
+**My measurements on the same quantity** (`reach2.py`, κ as in `xev.py`, validated: κ = 1.154 on
+the HC lock example, equal to `xev.py`):
+
+| Width w | Result |
+|---|---|
+| ≤ 16 (exhaustive, v ∈ {3, 4, 6}) | κ = 0 (no X-event with ratio > 0 occurs); LOCK = 0, P2 = 0 |
+| 18, 20 | running |
+
+cubic-barrier's maxima κ ≈ 1.05–1.17 come from 22 edges and hill-climbing.
+
+**Chain excess on the HC lock example** (`chain_c.py`, v = 4, τ = 2, W = 13):
+
+| X-event | t = 2 | t = 2 | t = 4 | t = 5 | t = 7 |
+|---|---|---|---|---|---|
+| Side | L | R | R | L | L |
+| (c_out, c_in) | (5, 10) | (10, 11) | (9, 10) | (9, 10) | (5, 9) |
+
+The excess is of order W and decreases by as little as 1 per link, so "c strictly decreases" alone
+bounds a chain only by ≈ W links.
+
+**Window family: does a chain delay the decoder?** No. At finite v ∈ {3, 6, 11, 12, 20} and
+levels l ≤ 12, the decoding time equals the speed-∞ time exactly (§1 numerics: 17302 at l = 12).
+Hence no ping-pong chain in the window family delays decoding at all at these sizes.
+
+## 10. Second review pass on §6 (cubic-barrier): fixes P1–P5
+
+Verdict of the second pass: the joint induction closes item C, up to P2 and P3. The dark case
+enters only through (A), and the constant for (A) was pessimistic. The fixes:
+
+**P1. (A_k) uses the offsets of phase k−1, so v₀ is lower.** τ′ and τ_h are merges inside one
+copy of O_{2k} during phase k−1. Their asynchrony comes from the offsets of A′, B′, C′ at τ_{k−1},
+i.e. from w_{k−1} = (ω/Λ)·L/(v−1), not from w_k. Add the phase-(k−1) transients of the g′- and
+h′-gaps, δ′ ≈ (S″ + Q′)/(v−1) ≈ 0.04·L/(v−1) each. Then:
+- (A_k) losses × (v−1) ≈ S′ + g′ + 2ω/Λ + 2·0.04 ≈ 0.268 + 0.145 + 0.08 ≈ 0.49, against the
+  margin 0.0084. So (A) needs **v ≳ 60**.
+- (B_k) correctly uses w_k, because recessor and partner lie in different copies of O_{2k}.
+  It needs v ≳ 92 and is now the **binding** condition.
+- (C_k) uses w_k: v ≳ 47, or less with P5.
+
+**v₀ ≈ 92–95** with the crude ω = 0.34. This replaces the ≈ 115 of §6.
+
+**P2. Start of the joint induction.** Near readings at t ∈ [τ_k, τ_k + Q) can be leaks from
+receding steps e ∈ [t − Q, τ_k) of the partner. With asynchronous coalescence, the partner's far
+ray may already have passed its z-merge before τ_k. **Fix:** run J from τ_k^min − Q, where
+τ_k^min is the earlier of the two coalescence times. On [τ_k^min − Q, τ_k), (a) is proved by the
+same two cases: case 1 is the unpassed ray; case 2 uses (C_k) with D measured at τ_k^min − Q,
+which is larger by ≤ 2Q. That is absorbed into the 4Q term of (C_k) by doubling it to 6Q, so v₀
+is not changed at this precision.
+
+**P3. F_max needs z's near reading to be genuine at the ray time** (my weak point 1). The
+relevant far rays of x leave at e ≥ τ_k^min − Q and pass z at ray time ≈ e − S′/v. That is late in
+phase k−1, after z's own transient at τ_{k−1} + δ_{k−1}, provided
+
+  (P3)  (g′/2)(v − 1) ≥ S′ + S″ + 2Q,
+
+which holds for v ≳ 8. Then z's near reading is ≤ g′ + Q, with no leak from B′'s left end, so
+F_max = S′ + g′ + 2Q + 2w stands.
+
+**P4. "Approach" is strict.** (C_k) is strict, so the far reading exceeds the near reading. The
+near reading is nonzero: the partner is within D < (t+1)v, and a leak through y hits y's far run.
+So MoveLF/MoveRF holds, not a tie.
+
+**P5. Optional sharpening.** The true distance to C′'s right end at the end of phase k−1 is
+L − L′ − 2a′ = (S − S′) + G_{2k−2} ≈ 0.767L, not 0.712L. With it the (C_k) margin rises from
+0.088 to ≈ 0.143, and (C) no longer binds.
+
+Confirmed by the reviewer: the (B_k) margin 0.06L, ω ≈ 0.34 for the offset recursion as defined,
+the distance S′ + g′ = 0.268L, the (C_k) margin 0.088 with R⁺ = S − S′, and no lag.
+
+## 11. Does the multi-scale argument need XB with κ = O(1)? (answer to the coordinator, corrected)
+
+**No, but the tolerated lateness is sub-quadratic: ℓ(W) = O(W^a) with a < 2.** An earlier draft
+of this section said "any fixed degree". That is wrong, because the widths in the Gács hierarchy
+grow with the isolation. Exponential lateness fails, and so does a = 2.
+
+Suppose a weak XB: X-events stop by u − τ ≤ ℓ(W). Erosion from HC fields then has clearing time
+T(W) = O(ℓ(W) + W) (§5, §9: t₀″ = τ + O(ℓ(W)), then the fronts).
+
+**The hierarchy.** A level-k island of width w_k needs isolation r_k ≥ (v + 2)·T(w_k). A
+level-(k+1) island groups level-k islands that lie within r_k of each other, so
+w_{k+1} = Θ(r_k) = Θ(w_k^a) when T(w) = Θ(w^a). Hence w_k ≈ w₀^{a^k}.
+
+**Counting.** A level-k tree has 2^{k−j} nodes of level j, each placed within r_j of its sibling.
+The failure bound is card·Π_j (c r_j)^{2^{k−j}}·p^{2^k}, whose logarithm is
+
+  2^k·[log p + log w₀·Σ_{j≤k} (a/2)^j + O(1)].
+
+- **a < 2:** the sum converges, and the bound is (C(a, w₀)·p)^{2^k}, doubly exponentially small
+  for p < p₀(a, v).
+- **a = 2:** the sum is k·log w₀, so the bound is (C p w₀^k)^{2^k}. At the needed level
+  K′ = Θ(log l) this requires p ≤ l^{−c}, which is not a fixed rate. **This fails.**
+- **a > 2:** worse still.
+
+**Times for a < 2.** The needed level is K′ = log₂(Θ(l)), where 2^{K′} beats the window size
+4.70^{l/2}·poly. Then w_{K′} = w₀^{a^{K′}} = exp(O(l^{log₂ a})), which is sub-exponential in l
+since log₂ a < 1. So the background clearing time exp(O(l^{log₂ a})) is ≪ 4.70^{l/2} for large l.
+The zone and coarsening adapt, and **the exponent is unchanged:** any κ < 1.1165, e.g. 21/20.
+
+**Exponential lateness** ℓ(W) = exp(cW/v) is not tolerated: the hierarchy collapses already at the
+second level.
+
+**What (E1) alone gives.** Chains have ≤ W + v links. By the link inequality the lateness can grow
+by (v+1)/(v−1) per link, so ℓ(W) = exp(O(W/v)). **Not enough.**
+
+**What would suffice:**
+- **(E1) + (LD)**, where (LD) is "u − u′ ≤ C·W/(v−1) for consecutive links", gives
+  ℓ(W) = O(W²/v): a = 2, **borderline, not enough**.
+- **(E1′) + (LD)**, where (E1′) bounds the first-link excess by c₁ ≤ C·W^{1−ε} (or by O(v)), gives
+  a = 2 − ε (or a = 1). **Enough.**
+- On the HC lock example, c₁ ≈ 10 with W = 13 and v = 4, so the data cannot distinguish
+  O(v) from O(W). A scaling test of c₁ against W at fixed v would settle which bound to aim for.
+- **XB(κ = O(1))** gives a = 1 and is of course enough.
+
+## 12. Lemma C3 is false; XB holds numerically with κ ≈ 2.2, not growing with W
+
+**Tools.**
+- cubic-barrier's `nl.c` (claude/cubic-barrier-lean, `docs/research/lake_nl/`), which counts
+  `lateX` and `chain3`.
+- `nl_hc2.c`: the same file with a hill-climb mode `hc2` whose score is
+  100·chain3 + lateX + Xratio, so a score ≥ 100 means a length-3 chain.
+- Scripts `c3search.sh`, `c3hill.sh`, `kscale.sh` (here, in `lake_window/`).
+- Independent check with cubic-barrier's `xev.py`.
+
+**Exhaustive:** lateX = chain3 = 0 on 22 edges at v = 3 and v = 4. The 24- and 26-edge runs are
+in progress.
+
+**Adversarial hill-climb, length-3 chains found:**
+
+| v | N | Best score | Length-3 chains |
+|---|---|---|---|
+| 3 | 120 | 206 | 2 |
+| 3 | 200 | 205 | 2 |
+| 3 | 250 | 305 | 3 |
+| 4 | 200 | 104.95 | 1 |
+| 4 | 120 | 3.6 | 0 |
+
+Independent check (`xev.py`):
+- v = 3, the 120-edge set `1111000011100110010010000000010111001111010100010000101110001000010010110010101010101010000101000001000010010000100111`: late X-events at t = 11, 13, 15 with
+  ratio (t−τ)(v−1)/span = 1.40, 1.80, **2.20** (τ = 4, span = 10).
+- v = 4, the 200-edge set above: ratios 1.05 and **1.95** (τ = 3, span = 20).
+
+**So Lemma C3 ("no late X-event has a late partner") is false.** The previously reported
+κ ≈ 1.2 was not the maximum.
+
+**Scaling of κ** (hill-climb on Xratio, `kscale.sh`):
+
+| v | N | κ | span at τ |
+|---|---|---|---|
+| 3 | 60 | 1.50 | 8 |
+| 3 | 120 | 2.14 | 14 |
+| 3 | 200 | 2.17 | 24 |
+| 3 | 250 | 2.08 | — |
+| 4 | 60 | 1.50 | 8 |
+| 4 | 120 | 1.57 | 23 |
+| 4 | 200 | 1.95 | 20 |
+
+No growth of κ with W is visible across spans 8–24 (v = 3). So XB(κ) with κ ≈ 2.2–2.5 remains
+plausible. Linear erosion survives numerically, but a proof cannot go through "no length-3
+chains". The chains are short (≤ 3 links) and the lateness stays O(W/(v−1)).
+
+**Answer to the coordinator's question (2).** Erosion is applied, at level k of the multi-scale
+clearing, to the neighbourhood of each level-k island: width w_k, within a window of radius
+r_k ≥ (v+2)·T(w_k). Then (§11):
+- with **T = O(W²/v)** (ℓ = O(W)), a = 2: the counting gives (C p w₀^k)^{2^k}, which **does not
+  close** at fixed p;
+- with **T = O(W log W)** (ℓ = O(log W)), the widths grow as w_{k+1} ≈ w_k log w_k, which is
+  a = 1 + o(1) < 2: it **closes**, with the usual widths w_k ≈ Q^k·poly(k) and the exponent
+  unchanged;
+- linear T, as XB(κ) with constant κ would give, closes with the standard w_k = 2Q^k.
+
+## 13. c₁ against W, v and the history (requested by cubic-barrier); updated chain and κ data
+
+**Tool.** `nl_cmeasure.c`, cubic-barrier's `nl.c` with two additions. It records the pre-τ excess
+c = m_out − (u−τ+1)v of the outer reading at every X-event, for every admissible τ. It tabulates
+the maximum c by W = span(τ) and by τ (env `CTAB=1`; 300 random sets of 200 edges, density 0.4).
+
+**c is not controlled by W:**
+
+| v | W ≤ 10 | 11–20 | 21–40 | 41–80 | 81–160 |
+|---|---|---|---|---|---|
+| 3 | 50 | 48 | 69 | 58 | 38 |
+| 4 | 2 | 24 | 52 | 68 | 37 |
+| 6 | 1 | 14 | 32 | 66 | 40 |
+
+These are max c. At v = 3 an island of span ≤ 10 already has c = 50.
+
+**c grows linearly with τ:**
+
+| v | c ≈ … per step of τ | holds up to τ ≈ | then |
+|---|---|---|---|
+| 3 | 3τ (= vτ) | 27 | saturates near 58 as W shrinks |
+| 4 | 4τ | 19 | saturates |
+| 6 | 5τ | 14 | saturates |
+
+This is the trivial bound c ≤ (τ+1)v, essentially attained. The excess measures how far back in
+the pre-τ history the old reading reaches, not the island.
+
+**Consequence for cubic-barrier's Step 5.** Its bound is
+lateness ≤ W/(v−1) + c₁·S_max/(v−1) with S_max ≈ W + 4c₁W/(v−1), so lateness is O(c₁²W/v²).
+With c₁ ≈ vτ this gives O(τ²W). In the multi-scale argument τ ≈ τ_{k−1} ≈ C·w_{k−1}, which makes
+the lateness super-linear in w_k: a ≥ 2, which **does not close** (§11). So **c₁ is the wrong
+parameter.** The measured lateness is linear: κ ≤ 2.2 in every search. A proof has to bound the
+*chain length* directly, not through c₁. Since chains have ≤ 3 links while c₁ is up to ≈ 70, the
+per-link drop of c is in practice large, not 1.
+
+**Updated searches:**
+- *Exhaustive:* lateX = chain3 = 0 at N = 22 for v = 3, 4, 6, and at N = 24 for v = 3. Larger
+  sizes are running.
+- *Hill-climb on chain3 (100·chain3 + lateX + Xratio):*
+
+| v | N = 120 | N = 200 | N = 250 |
+|---|---|---|---|
+| 3 | 206 | 206 | 306 |
+| 4 | 3.6 | 105 | 206 |
+| 6 | 2.6 | 3.3 | 3.7 |
+
+  So length-3 chains exist at v = 3 and 4 and were not found at v = 6.
+- *Hill-climb on κ:*
+
+| v | N = 60 | N = 120 | N = 200 | N = 250 |
+|---|---|---|---|---|
+| 3 | 1.50 | 2.14 | 2.17 | 2.08 |
+| 4 | 1.50 | 1.57 | 1.76 | 2.08 |
+| 6 | 1.43 | 1.59 | 1.85 | — |
+
+  The values sit around 2.1 at v = 3 from 120 edges on. At v = 4 and 6 they are still rising
+  slowly over 60–250 edges, so a bound for v ≥ 4 is not yet visible at these sizes.
+
+**Suggested target (replacing C3 and the c₁ route): Lemma Lk.** Chains of late X-events have
+length ≤ L₀ for an absolute constant L₀. The data say L₀ = 3. With Step 2 this gives
+#X ≤ 2L₀⌈W/(v−1)⌉ and, by Step 1, linear erosion.
+
+## 14. The probabilistic route around XB (coordinator's suggestion): weights, and whether the recursion absorbs the defect
+
+**Question.** Do longer chains need more errors near the island? If each extra link costs Δ
+errors, can "an island with a chain of length ≥ ℓ" be treated as one more kind of level-k defect
+in the Gács recursion?
+
+**(1) Weights, numerics.** `minw.py` greedily minimizes the weight subject to a predicate:
+removals, and shift-then-remove moves. Evaluation is exact with `nl_eval.c` (cubic-barrier's
+`nl.c` with a single-set mode, env `SET`). The starting points are the hill-climbed sets of §12.
+These are greedy minima, **not certified minimal**.
+
+| v | start | late X-event (chain ≥ 2) | length-3 chain | κ ≥ 2 |
+|---|---|---|---|---|
+| 3 | 120-edge set | **24** | **29** | 33 |
+| 3 | 200-edge set | 39 | 50 | — |
+| 3 | 250-edge set | 28 | 58 | — |
+| 4 | 200-edge set | **20** | **40** | — |
+| 4 | 250-edge set | 44 | 51 | — |
+
+Over the best starts, the third link costs **Δ ≈ 5 errors at v = 3 and ≈ 20 at v = 4**. Many of
+the minimized length-3 sets keep a few errors far out (for example `1101010000…` at the left end,
+≈ 25 empty edges from the island). That matches the mechanism "an extra pre-τ world-line at a
+specific offset".
+
+**(2) Does the recursion absorb it? Only if Δ grows like the island's weight.**
+- In the Gács recursion, the failure probability of level k is f_{k+1} ≲ C·f_k², doubly
+  exponential: f_k ≈ (Cp)^{2^k}.
+- A level-k island whose chain has length > L₀ erodes in time ≈ L₀·κ·w_k/(v−1). It violates the
+  isolation budget of level k, so it must be promoted to a level-(k+1) defect.
+- Its probability is ≈ f_k·(C μ_k p)^{Δ}, so f_{k+1} ≲ C f_k² + f_k·(C μ_k p)^{Δ}.
+- To keep f_k doubly exponential, the second term must be ≲ f_k², i.e. (C μ_k p)^{Δ} ≲ (Cp)^{2^k}.
+  This needs **Δ ≳ 2^k·log(1/p)/log(1/(C μ_k p))**: extra weight proportional to the island's
+  weight 2^k.
+- With **Δ = O(1) per link**, which is what the small examples suggest, f_{k+1} ≈ ε·f_k with ε
+  constant. The decay degrades to f_k ≈ ε^k. At the needed level K′ = Θ(log l) this gives only
+  l^{−c}, while the window count is ≈ 4.70^{l/2}·poly. **This fails.**
+- Raising L₀ changes only constants. Raising K′ to Θ(l) makes the background time Q^{Θ(l)}, which
+  exceeds the pattern's lifetime.
+
+**Verdict.** The probabilistic route works only if lengthening a chain at level k requires debris
+of weight ∝ 2^k, i.e. structure at the island's own scale. Constant extra weight per link, as at
+the sizes we can test, is not enough. Testing Δ against W needs minimal weights for islands of
+growing width. The present greedy minima (W ≈ 10–25) cannot resolve a scaling. **Status: open.**
+The deterministic target remains a chain-length bound (§13, Lemma Lk). A probabilistic version
+would need "Δ ≥ c·(weight of the island)".

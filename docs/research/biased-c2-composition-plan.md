@@ -1,0 +1,80 @@
+# Composing (c1) and (c2): the failure probability of the memory extended rectangle
+
+This is a paper plan. No Lean has been written for it.
+
+The goal is the actual (c2) statement for the memory extended rectangle of the phase code
+(|+⟩, CZ, M_X) under coherent biased noise:
+
+> The probability that the decoded records of the trailing error correction are wrong is at most
+> ‖Σ_{Φ bad} pathOp Φ‖² ≤ κ², where κ = failBound(exRecSize, 2q_Z, 2q_X), q_Z ~ T‖H_D‖ and
+> q_X ~ T‖H_O‖.
+
+## What exists
+
+- **(c1)** `BiasedHam.norm_sum_isBad_pathOp_le`. For location operators G_l + D_l + O_l of norm at
+  most 1 in a normed algebra R, with ‖D_l‖ ≤ q_Z and ‖O_l‖ ≤ q_X, the operator
+  ‖Σ_{Φ bad} pathOp Φ‖ is at most κ.
+- **(c2)** `DiagCirc.MemQ.coherent_mem_sum` (records). On every record m whose decoded outcomes
+  are wrong, the sum of the bath-valued runs of the good fault paths vanishes. Each good path has
+  location faults diagonal on the location's qubits and at most t faulty locations.
+- **(a)** `BiasedHam.exists_mul_plusProj` and `exists_plusProj_mul`. Any operator applied to a
+  |+⟩ ancilla, or applied before a ⟨±| measurement of it, has the form 1 ⊗ A + Z ⊗ B.
+
+## Steps
+
+**P1. A concrete operator algebra with record registers** (about 250 lines).
+- State space: ℓ²((Q ⊕ Reg) → Bool) ⊗ ℂ^d, with a finite bath of dimension d. The register Reg
+  holds one bit per measurement.
+- An X measurement is the isometry |ψ⟩ ↦ Σ_b (Π_b^X ψ) ⊗ |b⟩_reg, a register initially |0⟩
+  followed by a coherent CNOT-type copy in the X basis. Every location is then a contraction.
+- Use R = matrices with the L2 operator norm, as in `norm_matrix_exp_sub_exp_le`. This satisfies
+  NormOneClass and NormedAlgebra.
+- Lemma: projecting the register onto the record m gives exactly the branch evolveH(… m …).
+  The branches of different records are orthogonal, so Σ_m ‖branch_m‖² = ‖total‖².
+
+**P2. Good paths are diagonal circuits** (about 250 lines).
+- For a CZ or wait location, G_l + D_l is block diagonal, so V_l restricted to {G, D} equals
+  U_l ∘ T_l with U_l the ideal diagonal step and T_l block diagonal (T_l = U_l⁻¹(G_l + D_l)).
+- pathOp over a good Φ (no O site) is then the evolveH run with location faults T_l (G-factor or
+  D-factor). Here "good" means IsBad fails.
+- The time order `ord` of pathOp must match the placement (pos, ls) of `exists_rho_of_placement`.
+  Prove this once for the memory rectangle by defining `ord` from `ls`.
+
+**P3. Composing (a) at |+⟩ preparations and X measurements** (about 200 lines).
+- A preparation location acts on a fresh ancilla: V_l ∘ |+⟩ = dephOp(A, B) ∘ |+⟩, by
+  `exists_mul_plusProj` with the bath as β.
+- So the run equals one with a fault diagonal on the ancilla before its first step, which is the
+  hypothesis form of `coherent_mem`. Measurements are dual, via `exists_plusProj_mul`.
+- **Modelling choice.** At these locations the split V = G + D + O must be chosen so that G + D
+  is the diagonal part. The norm bounds ‖D‖ ≤ q_Z and ‖O‖ ≤ q_X for that split are hypotheses on
+  the noise model, as for CZ in `location_decomposition`. I will state them as hypotheses; they
+  are not derived from a Hamiltonian.
+
+**P4. Good on not-bad paths** (about 60 lines).
+- `coherent_mem` uses count ρ ≤ |Φ| ≤ t. A not-bad Φ may have more than t dephasing sites as long
+  as every ρ within Φ is Good.
+- Restate the decode lemma with the hypothesis (ExRec.mem t).Good ρ in place of count ρ ≤ t. That
+  hypothesis is ECGood of the trailing EC only, so the claim about the leading EC's rounds drops.
+  This is right: the leading EC belongs to the previous extended rectangle.
+- Ψ_good is then Σ over not-bad Φ, and it vanishes on records whose trailing-EC decoding is wrong.
+
+**P5. The probability bound** (about 120 lines).
+- Write Ψ = Ψ_good + Ψ_bad, where Ψ_bad = (Σ_{Φ bad} pathOp Φ) Ψ₀.
+- On a wrong record m, Ψ(m) = Ψ_bad(m). So P(wrong) = Σ_{m wrong} ‖Ψ_bad(m)‖² ≤ ‖Ψ_bad‖², by
+  P1's orthogonality, and this is at most κ²‖Ψ₀‖² by (c1).
+- The final statement assumes ‖Ψ₀‖ = 1 and the fresh-ancilla conditions.
+
+## Total and risks
+
+The total is about 880 lines.
+
+Risks, largest first:
+1. **P1, the register isometry.** It must be built so that ‖V_l‖ ≤ 1 holds for the decomposed
+   operators, not only for the sum.
+2. **P3, the split at preparations and measurements.** The natural Hamiltonian model gives the
+   split only for CZ and waits, which are block diagonal. At preparations and measurements it is
+   an assumption.
+3. **P2, matching `ord` with the placement lists.** This is routine but long.
+
+Not covered: the other extended rectangles (the same P2–P5 per rectangle once each is a
+diagonal circuit), and (c3) (the output state and the tower).
