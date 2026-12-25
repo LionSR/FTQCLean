@@ -197,6 +197,9 @@ and none of this has been refereed.
     sharing floor `2n + 1` is not attained (arXiv:2610.01024v3, Conjecture 40, "only if" direction,
     for these patterns). `TCount.Circuit.triangle_tCount_eq_fifteen`: the triangle of Remark 41 has
     `T`-count exactly 15, which the source reports from exact Reed–Muller decoding only.
+    `TCount.Circuit.cycleLayer_tCount_eq`: for every `k ≥ 3`, the cycle of `k` `CCZ` gates on
+    `n = 2k` qubits has Hadamard-free `T`-count exactly `2n + 3`, with an explicit circuit (one clean
+    ancilla) and a matching lower bound; the source has only `k = 3`.
     `TCount.Circuit.cczLayer_tCount_eq`: the exact `T`-count `6m + 1` of a layer of `m` disjoint
     `CCZ` gates (the source's theorem, formalized). Not proved: patterns in which every triangle is
     fully crossed (Steiner triple systems, by computer only); the reduction of the general case to a
