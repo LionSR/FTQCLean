@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.WeylClassical
 import FTQCLean.FT.WeylHistory
+import FTQCLean.FT.TraceDistanceIntegral
 
 /-!
 # The thermal excess of a quasi-free state as a classical field
@@ -123,5 +124,97 @@ theorem kernel_mean {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (g : α → H) (f 
   exact h.symm
 
 end Kernel
+
+section Mean
+
+variable {α : Type*}
+
+/-- The form of a mean of kernels is the mean of the forms. -/
+theorem gammaForm_integral {X : Type*} [MeasurableSpace X] (μ : Measure X)
+    (F : X → FreeMonoid α → FreeMonoid α → ℂ) (hF : ∀ w w', Integrable (fun x => F x w w') μ)
+    (a' a : Hist α) :
+    gammaForm (fun w w' => ∫ x, F x w w' ∂μ) a' a = ∫ x, gammaForm (F x) a' a ∂μ := by
+  simp only [gammaForm_eq_sum (Γ := fun w w' => ∫ x, F x w w' ∂μ) subset_rfl subset_rfl,
+    gammaForm_eq_sum (Γ := fun w w' => F _ w w') subset_rfl subset_rfl]
+  rw [integral_finsetSum _ fun w' _ => integrable_finsetSum _ fun w _ =>
+    (hF w w').const_mul _]
+  refine sum_congr rfl fun w' _ => ?_
+  rw [integral_finsetSum _ fun w _ => (hF w w').const_mul _]
+  exact sum_congr rfl fun w _ => (integral_const_mul _ _).symm
+
+/-- The state of pairs of histories for a mean of kernels is the mean of the states. -/
+theorem pairHist_integral {X : Type*} [MeasurableSpace X] (μ : Measure X)
+    (F : X → FreeMonoid α → FreeMonoid α → ℂ) (hF : ∀ w w', Integrable (fun x => F x w w') μ)
+    {K N M : Type*} [Fintype K] [Fintype M] (A A' : K → Matrix N M (Hist α)) (v : M → ℂ) :
+    pairHist (fun w w' => ∫ x, F x w w' ∂μ) A A' v =
+      meanMatrix μ fun x => pairHist (F x) A A' v := by
+  have hG : ∀ a' a : Hist α, Integrable (fun x => gammaForm (F x) a' a) μ := by
+    intro a' a
+    simp only [gammaForm_eq_sum (Γ := fun w w' => F _ w w') subset_rfl subset_rfl]
+    exact integrable_finsetSum _ fun w' _ => integrable_finsetSum _ fun w _ =>
+      (hF w w').const_mul _
+  ext y y'
+  simp only [pairHist, meanMatrix, of_apply, Matrix.sum_apply, gammaForm_integral μ F hF]
+  rw [integral_finsetSum _ fun k _ => integrable_finsetSum _ fun x _ =>
+    integrable_finsetSum _ fun x' _ => (hG _ _).const_mul _]
+  refine sum_congr rfl fun k _ => ?_
+  rw [integral_finsetSum _ fun x _ => integrable_finsetSum _ fun x' _ => (hG _ _).const_mul _]
+  refine sum_congr rfl fun x _ => ?_
+  rw [integral_finsetSum _ fun x' _ => (hG _ _).const_mul _]
+  exact sum_congr rfl fun x' _ => (integral_const_mul _ _).symm
+
+end Mean
+
+section Split
+
+variable {𝒜 : Type*} [Ring 𝒜] [Algebra ℂ 𝒜] [StarRing 𝒜] [StarModule ℂ 𝒜] {α : Type*}
+
+/-- **Lemma 2: the state with a quasi-free bath traced out is the mean, over a classical
+Gaussian field for the thermal excess, of the state with the vacuum and the kicks of the field.**
+The histories `A` are evaluated to the Weyl operators of their couplings `g`, whose sums are the
+combinations of the `f` with the signs `sgn`. The kicks are the twist of the histories by the
+character of the field. No commutation of the couplings is assumed. -/
+theorem bathState_eq_mean {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (g : α → H) (f : Loc → H)
+    (sgn : FreeMonoid α →* Multiplicative (Loc → ℝ))
+    (hsgn : ∀ w, wordSum g w = comb f (Multiplicative.toAdd (sgn w)))
+    {ν : κ → Measure ℝ} [∀ c, IsProbabilityMeasure (ν c)] (wt : Loc → κ → ℝ)
+    (hw : ∀ l m, ∑ c, wt l c * wt m c =
+      (⟪f l, (Q.T - LinearMap.id : H →ₗ[ℂ] H) (f m)⟫_ℂ).re / 2)
+    (hν : GaussianWhereUsed wt ν) {K N M : Type*} [Fintype K] [Fintype M]
+    (A : K → Matrix N M (Hist α)) (v : M → ℂ) :
+    bathState Q (fun k => (A k).map (weylEv S g)) v =
+      meanMatrix (Measure.pi ν) fun x =>
+        pairHist (vacKernel g) (fun k => (A k).map (twist ((fieldChar wt x).comp sgn)))
+          (fun k => (A k).map (twist ((fieldChar wt x).comp sgn))) v := by
+  rw [bathState_eq_pairHist]
+  have hk : (fun w w' : FreeMonoid α => Q.ω (star (weylEv S g (MonoidAlgebra.of ℂ _ w')) *
+      weylEv S g (MonoidAlgebra.of ℂ _ w))) = fun w w' => ∫ x, vacKernel g w w' *
+        (star (fieldChar wt x (sgn w')) * fieldChar wt x (sgn w)) ∂(Measure.pi ν) :=
+    funext fun w => funext fun w' => kernel_mean Q g f sgn hsgn wt hw hν w w'
+  have hint : ∀ w w' : FreeMonoid α, Integrable (fun x => vacKernel g w w' *
+      (star (fieldChar wt x (sgn w')) * fieldChar wt x (sgn w))) (Measure.pi ν) := by
+    intro w w'
+    refine Integrable.of_bound (((continuous_fieldChar wt (sgn w')).star.mul
+      (continuous_fieldChar wt (sgn w))).const_mul _).aestronglyMeasurable ‖vacKernel g w w'‖
+      (Filter.Eventually.of_forall fun x => ?_)
+    rw [norm_mul, norm_mul, norm_star, norm_fieldChar, norm_fieldChar, one_mul, mul_one]
+  rw [hk, pairHist_integral _ _ hint]
+  refine congrArg (meanMatrix (Measure.pi ν)) (funext fun x => ?_)
+  have hker : (fun w w' : FreeMonoid α => vacKernel g w w' *
+      (star (fieldChar wt x (sgn w')) * fieldChar wt x (sgn w))) =
+      fun w w' => star ((fieldChar wt x).comp sgn w') * (fieldChar wt x).comp sgn w *
+        vacKernel g w w' := by
+    funext w w'
+    simp only [MonoidHom.coe_comp, Function.comp_apply]
+    ring
+  rw [hker]
+  unfold pairHist
+  refine sum_congr rfl fun k _ => congrArg Matrix.of (funext fun y => funext fun y' => ?_)
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+  change _ = v i * star (v j) * gammaForm (vacKernel g)
+    (twist ((fieldChar wt x).comp sgn) (A k y' j)) (twist ((fieldChar wt x).comp sgn) (A k y i))
+  rw [gammaForm_twist]
+
+end Split
 
 end WeylDephasing
