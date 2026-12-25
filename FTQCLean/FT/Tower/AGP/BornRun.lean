@@ -187,3 +187,197 @@ theorem swapM_conj_ppoB (q q' : Q) (x z : Q → Bool) :
 end Born
 
 end AGP
+
+/-! ### The two-bit run of a program in both pictures -/
+
+namespace AGP
+
+open Matrix CSSTower
+
+section Pair
+
+variable {Q L : Type} [DecidableEq Q] [DecidableEq L] (β : L → Bool) (F : L → Fault)
+
+/-- **One step of the two-bit run in both pictures**, the controls reading the zero record: a
+location as in `CSSTower.pstep`, an exchange of wires, a Pauli correction. -/
+def pexec (ω : L → Bool) (s : PSt Q L × PSt Q L) : AStep Q L → PSt Q L × PSt Q L
+  | .loc l op => pstep (β l) l op (F l) (ω l) s
+  | .sel q c => (⟨s.1.v ∘ Equiv.swap q (c 0), s.1.r⟩, ⟨s.2.v ∘ Equiv.swap q (c 0), s.2.r⟩)
+  | .fix q f g => (⟨s.1.v + Pi.single q (f 0), s.1.r⟩, ⟨s.2.v + Pi.single q (g 0), s.2.r⟩)
+
+/-- The two-bit run of a program in both pictures, from the point `(0, z₀)`. -/
+def prunA (P : List (AStep Q L)) (ω : L → Bool) (z₀ : Q → Bool) : PSt Q L × PSt Q L :=
+  P.foldl (pexec β F ω) (⟨0, 0⟩, ⟨z₀, 0⟩)
+
+/-- The record of the two-bit run: the `Z` measurements from the `X` picture, the `X`
+measurements from the `Z` picture. -/
+def precA (P : List (AStep Q L)) (ω : L → Bool) (z₀ : Q → Bool) (l : L) : Bool :=
+  if β l then (prunA β F P ω z₀).2.r l else (prunA β F P ω z₀).1.r l
+
+theorem prunA_snoc (P : List (AStep Q L)) (x : AStep Q L) (ω : L → Bool) (z₀ : Q → Bool) :
+    prunA β F (P ++ [x]) ω z₀ = pexec β F ω (prunA β F P ω z₀) x := by
+  simp [prunA, List.foldl_append]
+
+theorem precA_snoc_loc (P : List (AStep Q L)) (l : L) (op : Op Q) (ω : L → Bool)
+    (z₀ : Q → Bool) : precA β F (P ++ [.loc l op]) ω z₀ = qupd l op
+      (pbit (β l) op (prunA β F P ω z₀) + flipOf (β l) (F l)) (precA β F P ω z₀) := by
+  funext l'
+  unfold precA
+  cases op with
+  | meas q =>
+    simp only [prunA_snoc, pexec, pstep, step_r, qupd, pbit, flipOf]
+    by_cases hl : l' = l
+    · subst hl
+      cases β l' <;> simp
+    · cases β l <;> simp [Function.update_of_ne hl]
+  | _ => simp only [prunA_snoc, pexec, pstep, step_r, qupd]
+
+theorem precA_snoc_sel (P : List (AStep Q L)) (q : Q) (c : (L → Bool) → Q) (ω : L → Bool)
+    (z₀ : Q → Bool) : precA β F (P ++ [.sel q c]) ω z₀ = precA β F P ω z₀ := by
+  funext l'
+  simp only [precA, prunA_snoc, pexec]
+
+theorem precA_snoc_fix (P : List (AStep Q L)) (q : Q) (f g : (L → Bool) → Bool) (ω : L → Bool)
+    (z₀ : Q → Bool) : precA β F (P ++ [.fix q f g]) ω z₀ = precA β F P ω z₀ := by
+  funext l'
+  simp only [precA, prunA_snoc, pexec]
+
+theorem prunA_update {P : List (AStep Q L)} {l : L} (hl : l ∉ labels P) (ω : L → Bool)
+    (c : Bool) (z₀ : Q → Bool) : prunA β F P (Function.update ω l c) z₀ = prunA β F P ω z₀ := by
+  refine foldl_congr_mem (fun x hx s => ?_) _
+  cases x with
+  | loc l' op =>
+    have : l' ≠ l := fun e => hl (by
+      obtain ⟨P₁, P₂, rfl⟩ := List.append_of_mem hx
+      simp [labels_append, labels_loc, e])
+    simp only [pexec, Function.update_of_ne this]
+  | sel => rfl
+  | fix => rfl
+
+theorem precA_update {P : List (AStep Q L)} {l : L} (hl : l ∉ labels P) (ω : L → Bool)
+    (c : Bool) (z₀ : Q → Bool) : precA β F P (Function.update ω l c) z₀ = precA β F P ω z₀ := by
+  unfold precA
+  rw [prunA_update β F hl]
+
+omit [DecidableEq Q] [DecidableEq L] in
+theorem opsOf_append (P P' : List (AStep Q L)) : opsOf (P ++ P') = opsOf P ++ opsOf P' := by
+  induction P with
+  | nil => rfl
+  | cons x P ih => cases x <;> simp [opsOf, ih]
+
+omit [DecidableEq Q] [DecidableEq L] in
+theorem map_fst_opsOf (P : List (AStep Q L)) : (opsOf P).map Prod.fst = labels P := by
+  induction P with
+  | nil => rfl
+  | cons x P ih => cases x <;> simp [opsOf, ih, labels_loc, labels_sel, labels_fix]
+
+omit [DecidableEq Q] in
+theorem arec_snoc_loc (P : List (AStep Q L)) (l : L) (op : Op Q) (m : L → Bool) :
+    arec β F (P ++ [.loc l op]) m = qupd l op (m l + flipOf (β l) (F l)) (arec β F P m) := by
+  rw [arec, opsOf_append, opsOf, opsOf, qrec_snoc, arec]
+
+omit [DecidableEq Q] in
+theorem arec_snoc_ctl (P : List (AStep Q L)) (x : AStep Q L) (hx : x.lab? = none)
+    (m : L → Bool) : arec β F (P ++ [x]) m = arec β F P m := by
+  cases x with
+  | loc => cases hx
+  | sel => simp [arec, opsOf_append, opsOf]
+  | fix => simp [arec, opsOf_append, opsOf]
+
+omit [DecidableEq Q] in
+theorem arec_update {P : List (AStep Q L)} {l : L} (hl : l ∉ labels P) (m : L → Bool)
+    (c : Bool) : arec β F P (Function.update m l c) = arec β F P m :=
+  qrec_update β F (by rwa [map_fst_opsOf]) m c
+
+omit [DecidableEq Q] in
+theorem mask_zero (S : List L) : mask S (0 : L → Bool) = 0 := by
+  funext l; unfold mask; split_ifs <;> rfl
+
+variable [Fintype Q]
+
+omit [DecidableEq L] in
+theorem akstep_loc (ρ m : L → Bool) (l : L) (op : Op Q) :
+    akstep β F ctlM ρ m (.loc l op) = kraus (β l) op (F l) (m l) := by
+  cases op <;> rfl
+
+theorem akprod_update {P : List (AStep Q L)} {l : L} (hl : l ∉ labels P) (ρ m : L → Bool)
+    (c : Bool) : akprod β F ctlM ρ (Function.update m l c) P = akprod β F ctlM ρ m P :=
+  akprod_congr (fun _ _ => rfl) fun j hj =>
+    Function.update_of_ne (fun e => hl (by rw [← e]; exact hj)) c m
+
+variable [Fintype L]
+
+/-- **The invariant of the run of a program with classical control**, the controls reading the
+zero record: `2^n ∑_m g(rec m) K_m A(0, z₀) K_mᴴ = ∑_ω g(rec ω) A(x(ω), z(ω))`, where `n` is the
+number of locations. The exchanges of wires and the Pauli corrections act on phase-point
+operators as on points. -/
+theorem inv_progA (z₀ : Q → Bool) (P : List (AStep Q L)) (hP : (labels P).Nodup)
+    (g : (L → Bool) → ℂ) :
+    (2 : ℂ) ^ (labels P).length • ∑ m, g (arec β F P m) •
+        (akprod β F ctlM 0 m P * ppoB 0 z₀ * (akprod β F ctlM 0 m P)ᴴ) =
+      ∑ ω, g (precA β F P ω z₀) • ppS (prunA β F P ω z₀) := by
+  induction P using List.reverseRecOn generalizing g with
+  | nil =>
+    have hr : ∀ ω, precA β F ([] : List (AStep Q L)) ω z₀ = 0 := fun ω => by
+      funext l
+      simp only [precA, prunA, List.foldl_nil]
+      split_ifs <;> rfl
+    have hq : ∀ m, arec β F ([] : List (AStep Q L)) m = 0 := fun _ => rfl
+    simp only [labels_nil, List.length_nil, pow_zero, one_smul, hq, hr, akprod, List.foldl_nil,
+      Matrix.one_mul, conjTranspose_one, Matrix.mul_one, prunA]
+  | append_singleton P x ih =>
+    have hP' : (labels P).Nodup := by
+      rw [labels_append] at hP; exact hP.sublist (List.sublist_append_left _ _)
+    have ih := ih hP'
+    cases x with
+    | loc l op =>
+      have hl : l ∉ labels P := by
+        rw [labels_append] at hP
+        exact fun h => (List.nodup_append.mp hP).2.2 l h l (by simp) rfl
+      refine (smul_right_injective _ (two_ne_zero : (2 : ℂ) ≠ 0)) ?_
+      simp only
+      have hq : (2 : ℂ) • ((2 : ℂ) ^ (labels (P ++ [.loc l op])).length • ∑ m,
+          g (arec β F (P ++ [.loc l op]) m) •
+            (akprod β F ctlM 0 m (P ++ [.loc l op]) * ppoB 0 z₀ *
+              (akprod β F ctlM 0 m (P ++ [.loc l op]))ᴴ)) =
+          ∑ ω, (2 : ℂ) • ∑ b, g (qupd l op (b + flipOf (β l) (F l)) (precA β F P ω z₀)) •
+            (kraus (β l) op (F l) b * ppS (prunA β F P ω z₀) * (kraus (β l) op (F l) b)ᴴ) := by
+        simp only [labels_append, labels_loc, labels_nil, List.length_append,
+          List.length_singleton, pow_succ, arec_snoc_loc, akprod_snoc, akstep_loc, CSSTower.conj_mul]
+        rw [mul_smul, sum_flip l (fun m b =>
+            g (qupd l op (b + flipOf (β l) (F l)) (arec β F P m)) •
+              (kraus (β l) op (F l) b * (akprod β F ctlM 0 m P * ppoB 0 z₀ *
+                (akprod β F ctlM 0 m P)ᴴ) * (kraus (β l) op (F l) b)ᴴ))
+            (fun m c b => by simp only [arec_update β F hl, akprod_update β F hl]),
+          Finset.sum_comm, Finset.smul_sum]
+        have hb : ∀ b, (2 : ℂ) ^ (labels P).length • ∑ m,
+            g (qupd l op (b + flipOf (β l) (F l)) (arec β F P m)) •
+              (kraus (β l) op (F l) b * (akprod β F ctlM 0 m P * ppoB 0 z₀ *
+                (akprod β F ctlM 0 m P)ᴴ) * (kraus (β l) op (F l) b)ᴴ) =
+            ∑ ω, g (qupd l op (b + flipOf (β l) (F l)) (precA β F P ω z₀)) •
+              (kraus (β l) op (F l) b * ppS (prunA β F P ω z₀) * (kraus (β l) op (F l) b)ᴴ) := by
+          intro b
+          rw [← conj_sum_smul, ← conj_smul,
+            ih (fun R => g (qupd l op (b + flipOf (β l) (F l)) R)), conj_sum_smul]
+        simp only [hb]
+        rw [Finset.sum_comm, Finset.smul_sum]
+      rw [hq]
+      simp only [li, precA_snoc_loc, prunA_snoc, pexec]
+      rw [sum_flip l (fun ω w =>
+          g (qupd l op (pbit (β l) op (prunA β F P ω z₀) + flipOf (β l) (F l))
+            (precA β F P ω z₀)) • ppS (pstep (β l) l op (F l) w (prunA β F P ω z₀)))
+          (fun ω c w => by simp only [precA_update β F hl, prunA_update β F hl])]
+    | sel q c =>
+      simp only [labels_append, labels_sel, labels_nil, List.append_nil, arec_snoc_ctl β F P (.sel q c) rfl,
+        akprod_snoc, akstep, ctlM, mask_zero, CSSTower.conj_mul, precA_snoc_sel, prunA_snoc, pexec]
+      rw [← conj_sum_smul, ← conj_smul, ih, conj_sum_smul]
+      simp only [swapM_conj_ppoB]
+    | fix q f g' =>
+      simp only [labels_append, labels_fix, labels_nil, List.append_nil, arec_snoc_ctl β F P (.fix q f g') rfl,
+        akprod_snoc, akstep, ctlM, mask_zero, CSSTower.conj_mul, precA_snoc_fix, prunA_snoc, pexec]
+      rw [← conj_sum_smul, ← conj_smul, ih, conj_sum_smul]
+      simp only [pmat_conj_ppoB]
+
+end Pair
+
+end AGP
