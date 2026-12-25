@@ -32,8 +32,9 @@ threshold only for stochastic Pauli noise (`STower.towerS_born_statDist_le`).
    probability in the ideal circuit. The fault path is expanded into Pauli faults
    (`QCoh.mem_span_skraus`), and each Pauli-fault circuit is handled by the Born-rule level
    reduction `STower.levelReductionS` (Lemma 14.5 and Theorem 14.6 for the Steane tower).
-4. **Theorem 15.5** (`QCoh.wrongProbQ_tower_le`, `QCoh.exists_level_wrongProbQ_le`): the
-   probability of an outcome that the ideal circuit never produces is at most
+4. **Theorem 15.5** (`QCoh.wrongProbQ_le_of_cover`, `QCoh.wrongProbQ_tower_le`,
+   `QCoh.exists_level_wrongProbQ_le`): the probability of an outcome that the ideal circuit never
+   produces is at most
    `(((1 + p_L) ^ T - 1) ‖h₀‖) ^ 2`, `p_L = p_th (q / p_th) ^ (2 ^ L)`, `p_th = 1 / 10484640`; it
    tends to `0` with the level below threshold, and the accuracy `δ` is reached with
    `450 x ^ (log₂ 450) T` locations, `x = O(log (T / δ))` (`QCoh.exists_level_polylog`).
@@ -248,35 +249,39 @@ theorem norm_initVec (L Q : Type) [Fintype L] [DecidableEq L] [Fintype Q] [Decid
 
 variable [Nontrivial H]
 
-/-- **Theorem 15.5 for the quantum Clifford tower, the bound** (Gottesman, Theorem 15.5 with
-Lemmas 15.6, 15.7, Procedure 14.1 and eqs. (15.97)-(15.104)). Let `C` be a Clifford circuit with
-`T` locations acting on prepared qubits, `L` a level of its Steane tower, and let the level-`L`
-circuit undergo coherent non-Markovian noise with a shared bath (`QNoise`) with amplitude `q₀` per
-location, `(1 + 4 q₀) ^ 810 ≤ 2` and `q₀ ≤ p_th = 1 / 10484640` (`thresholdRate cohS 1`). From
-`|0⟩ ⊗ |0…0⟩ ⊗ h₀`, the final state gives an outcome that the ideal circuit `C` never produces
-with probability at most `(((1 + p_L) ^ T - 1) ‖h₀‖) ^ 2`, `p_L = p_th (q₀ / p_th) ^ (2 ^ L)`.
-Nothing is assumed of the levels. -/
-theorem wrongProbQ_tower_le (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog) (L : ℕ)
-    {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2)
-    (hth : q₀ ≤ thresholdRate cohS 1) (N : QNoise (towerS C L) H q₀) (h₀ : H) :
-    wrongProbQ C (towerS C L) (N.evolution (initVec _ _ h₀)) ≤
+omit [Nontrivial H] in
+/-- **Theorem 15.5 on the quantum Clifford tower, for any fault-path expansion.** Let the
+evolution `U` of the level-`L` simulation of `C` be a sum of operators `W_Φ` over the sets `Φ` of
+its locations, locally bounded with the rate `q₀` (below the threshold), each mapping the initial
+state only to registers whose outcome has positive Born probability for some Pauli fault pattern
+confined to `Φ`. Then the final state gives an outcome that the ideal circuit never produces with
+probability at most `(((1 + p_L) ^ T - 1) ‖h₀‖) ^ 2`. -/
+theorem wrongProbQ_le_of_cover (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
+    (L : ℕ) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2)
+    (hth : q₀ ≤ thresholdRate cohS 1)
+    (W : Finset (towerS C L).L → CoherentTower.Op (Cfg (towerS C L).L (towerS C L).Q) H)
+    (U : CoherentTower.Op (Cfg (towerS C L).L (towerS C L).Q) H) (hsum : ∑ Φ, W Φ = U)
+    (hW : IsLocallyBounded W fun _ => q₀) (h₀ : H)
+    (hsupp : ∀ Φ p, W Φ (initVec _ _ h₀) p ≠ 0 → ∃ F : (towerS C L).L → Fault,
+      (∀ l, l ∉ Φ → F l = 0) ∧
+        0 < (towerS C L).bornLaw F ((towerS C L).readout (regRec (towerS C L).prog p.1))) :
+    wrongProbQ C (towerS C L) (U (initVec _ _ h₀)) ≤
       (((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1) * ‖h₀‖) ^ 2 := by
-  obtain ⟨hsum, hW⟩ := N.sum_pathOp_and_isLocallyBounded
   set ψ₀ := initVec (towerS C L).L (towerS C L).Q h₀
-  set good := ∑ Φ with cbadS C L Φ = ∅, N.pathOp Φ with hgooddef
-  set bad := ∑ Φ with ¬ cbadS C L Φ = ∅, N.pathOp Φ with hbaddef
-  have hev : N.evolution = good + bad := by
+  set good := ∑ Φ with cbadS C L Φ = ∅, W Φ with hgooddef
+  set bad := ∑ Φ with ¬ cbadS C L Φ = ∅, W Φ with hbaddef
+  have hev : U = good + bad := by
     rw [← hsum]
     exact (sum_filter_add_sum_filter_not _ _ _).symm
   have hbad : ‖bad‖ ≤ (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1 :=
-    norm_sum_cbadS_ne_le C hq₀ hsmall hth L N.pathOp hW
+    norm_sum_cbadS_ne_le C hq₀ hsmall hth L W hW
   have hgood : ∀ p, C.bornLaw 0 ((towerS C L).readout (regRec (towerS C L).prog p.1)) = 0 →
       good ψ₀ p = 0 := by
     intro p hp
-    rw [hgooddef, FunLike.coe_sum, Finset.sum_apply, sum_apply']
+    rw [hgooddef, FunLike.coe_sum, Finset.sum_apply, QCoh.sum_apply']
     refine sum_eq_zero fun Φ hΦ => ?_
     by_contra hne
-    obtain ⟨F, hF, hpos⟩ := N.bornLaw_pos_of_pathOp_ne_zero Φ h₀ p hne
+    obtain ⟨F, hF, hpos⟩ := hsupp Φ p hne
     rw [bornLaw_eq_of_cbadS_eq_empty C hC L Φ F hF (mem_filter.mp hΦ).2, hp] at hpos
     exact lt_irrefl _ hpos
   rw [hev]
@@ -296,6 +301,22 @@ theorem wrongProbQ_tower_le (C : STower.Circuit Out) (hC : PrepFirstH C.gates �
     _ ≤ _ := by
         rw [norm_initVec]
         gcongr
+
+/-- **Theorem 15.5 for the quantum Clifford tower, the bound** (Gottesman, Theorem 15.5 with
+Lemmas 15.6, 15.7, Procedure 14.1 and eqs. (15.97)-(15.104)). Let `C` be a Clifford circuit with
+`T` locations acting on prepared qubits, `L` a level of its Steane tower, and let the level-`L`
+circuit undergo coherent non-Markovian noise with a shared bath (`QNoise`) with amplitude `q₀` per
+location, `(1 + 4 q₀) ^ 810 ≤ 2` and `q₀ ≤ p_th = 1 / 10484640` (`thresholdRate cohS 1`). From
+`|0⟩ ⊗ |0…0⟩ ⊗ h₀`, the final state gives an outcome that the ideal circuit `C` never produces
+with probability at most `(((1 + p_L) ^ T - 1) ‖h₀‖) ^ 2`, `p_L = p_th (q₀ / p_th) ^ (2 ^ L)`.
+Nothing is assumed of the levels. -/
+theorem wrongProbQ_tower_le (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog) (L : ℕ)
+    {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2)
+    (hth : q₀ ≤ thresholdRate cohS 1) (N : QNoise (towerS C L) H q₀) (h₀ : H) :
+    wrongProbQ C (towerS C L) (N.evolution (initVec _ _ h₀)) ≤
+      (((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1) * ‖h₀‖) ^ 2 :=
+  wrongProbQ_le_of_cover C hC L hq₀ hsmall hth _ _ N.sum_pathOp_and_isLocallyBounded.1
+    N.sum_pathOp_and_isLocallyBounded.2 h₀ fun Φ p => N.bornLaw_pos_of_pathOp_ne_zero Φ h₀ p
 
 /-- **Theorem 15.5 for the quantum Clifford tower, the threshold**: below the threshold, for every
 `ε > 0` there is a level from which on every simulation of `C` under every coherent non-Markovian

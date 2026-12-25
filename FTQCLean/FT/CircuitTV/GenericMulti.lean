@@ -80,13 +80,7 @@ theorem ofSched_rounds_multi (sh : Sched V) (T : ℕ) {O : Type} [Fintype O] [De
                 (depolWeight sh T p))
               (liftIdeal (zBornLaw (fun o => dataZ (S := sh) (T := T) (zL o))
                 (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh)))) := by
-  have hdist : (memDemTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o)).DistGE N :=
-    distGE_hook ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
-      (fun o => ⟨zL o, rfl, fun _ a => by rw [dotProduct_comm]; exact hzL o a,
-        fun x hx hz => hD o x (fun b => by
-          have h := hx b (mem_univ _)
-          erw [ofSched_hZ] at h
-          exact h) hz⟩) (fun _ a b _ => by rw [dotProduct_comm]; exact horth a b) hN
+  have hdist := distGE_ofSched sh T zL horth hzL hD hN
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_rounds (S := TSched.ofSched sh T)
     (zSpan sh) (zSpan_le_dual_bot sh) ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩ ∅
     (fun _ _ _ _ => rfl) (fun d _ => detCond_ofSched sh horth d) (fun o => obsRow (zL o))
@@ -152,13 +146,7 @@ theorem ofSchedX_rounds_multi (sh : Sched V) (T : ℕ) {O : Type} [Fintype O] [D
                 (depolWeight sh T p))
               (liftIdeal (xBornLaw (fun o => dataZ (S := sh) (T := T) (zL o))
                 (plusInput sh T))) := by
-  have hdist : (memDemTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o)).DistGE N :=
-    distGE_hook ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
-      (fun o => ⟨zL o, rfl, fun _ a => by rw [dotProduct_comm]; exact hzL o a,
-        fun x hx hz => hD o x (fun b => by
-          have h := hx b (mem_univ _)
-          erw [ofSched_hZ] at h
-          exact h) hz⟩) (fun _ a b _ => by rw [dotProduct_comm]; exact horth a b) hN
+  have hdist := distGE_ofSched sh T zL horth hzL hD hN
   obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_rounds (S := TSched.ofSched sh T)
     (zSpan sh) (zSpan_le_dual_bot sh) ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩ ∅
     (fun _ _ _ _ => rfl) (fun d _ => detCond_ofSched sh horth d) (fun o => obsRow (zL o))

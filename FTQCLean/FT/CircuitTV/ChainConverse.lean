@@ -238,23 +238,7 @@ theorem chainR_two_sided_depol (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤
               (patchZ d k) (patchZ_le_dual_bot d k)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := 3 * d) hp0 hp1
   obtain ⟨d₀, hup, hlow⟩ := chainR_born_two_sided d k hd
-  refine ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, le_trans ?_ (hlow hw)⟩
-  have hsub : (patchCol d k).powersetCard (d / 2 + 1) ⊆
-      (patchCol d k).powerset.filter fun Y => 2 * (patchCol d k \ Y).card < d := by
-    intro Y hY
-    obtain ⟨hYX, hYc⟩ := mem_powersetCard.1 hY
-    refine mem_filter.2 ⟨mem_powerset.2 hYX, ?_⟩
-    rw [card_sdiff_of_subset hYX, card_patchCol d k hd, hYc]
-    omega
-  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hsub fun Y _ _ => hw.nonneg _)
-  calc ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
-        (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
-          Loc (RQ (chainR d k) d) (rectSched (chainR d k) d))) =
-      ∑ Y ∈ (patchCol d k).powersetCard (d / 2 + 1), (p / 16) ^ Y.card *
-        (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
-          Loc (RQ (chainR d k) d) (rectSched (chainR d k) d)) := by
-        rw [sum_congr rfl fun Y hY => by rw [(mem_powersetCard.1 hY).2], sum_const,
-          card_powersetCard, card_patchCol d k hd, nsmul_eq_mul]
-    _ ≤ _ := sum_le_sum fun Y _ => le_depolWeight_idleSet (S := chS d k) hp0 hp1 Y
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    (choose_mul_le_sum_idleSet (S := chS d k) (card_patchCol d k hd) hd hp0 hp1).trans (hlow hw)⟩
 
 end TVChain

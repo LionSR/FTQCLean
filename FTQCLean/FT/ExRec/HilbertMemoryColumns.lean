@@ -56,6 +56,7 @@ namespace HilbertMB
 namespace MemTower
 
 open HilbertStrip MemEC BlockCode EnvSlice EnvCode PauliFrame.TInjection SteaneCh
+open DepthOne (partG colG one_mem_partG colG_mul_partG)
 
 /-! ### Data slices of operators of the compiled circuit -/
 
@@ -309,50 +310,6 @@ end Column
 section Gadgets
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
-
-/-- The partial transversal gadgets after `m` columns: the column gate `V i` on the good columns
-before `m`, anything on the faulty columns before `m`, the identity from `m` on. -/
-def partG (S : Finset Q) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
-    (Fs : Finset (Fin 7)) (m : ℕ) : Set (Matrix (Q → Fin 7 → F2) (Q → Fin 7 → F2) ℂ) :=
-  {M | ∃ W : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ,
-    (∀ i : Fin 7, m ≤ i.val → W i = 1) ∧ (∀ i : Fin 7, i.val < m → i ∉ Fs → W i = V i) ∧
-      M = placeOn (X := fun _ => Fin 7 → F2) S
-        (QCode.transversalOp (X := fun _ : Fin 7 => F2) W)}
-
-/-- The operators of the column `i`: the column gate if `i` is good, anything if it is faulty. -/
-def colG (S : Finset Q) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
-    (Fs : Finset (Fin 7)) (i : Fin 7) : Set (Matrix (Q → Fin 7 → F2) (Q → Fin 7 → F2) ℂ) :=
-  {M | ∃ K : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ, (i ∈ Fs ∨ K = V i) ∧
-    M = placeOn (X := fun _ => Fin 7 → F2) S
-      (QCode.transversalOp (X := fun _ : Fin 7 => F2) (Function.update (fun _ => 1) i K))}
-
-theorem one_mem_partG (S : Finset Q) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
-    (Fs : Finset (Fin 7)) : 1 ∈ partG S V Fs 0 :=
-  ⟨fun _ => 1, fun _ _ => rfl, fun i hi => absurd hi (Nat.not_lt_zero _), by
-    rw [QCode.transversalOp_one, placeOn_one]⟩
-
-theorem colG_mul_partG (S : Finset Q)
-    (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) (Fs : Finset (Fin 7))
-    (i : Fin 7) : colG S V Fs i * partG S V Fs i.val ⊆ partG S V Fs (i.val + 1) := by
-  rintro _ ⟨_, ⟨K, hK, rfl⟩, _, ⟨W, hW1, hW2, rfl⟩, rfl⟩
-  refine ⟨Function.update W i K, fun l hl => ?_, fun l hl hlF => ?_, ?_⟩
-  · have hli : l ≠ i := fun h => by subst h; omega
-    rw [Function.update_of_ne hli]
-    exact hW1 l (by omega)
-  · by_cases hli : l = i
-    · subst hli
-      rw [Function.update_self]
-      exact hK.resolve_left hlF
-    · rw [Function.update_of_ne hli]
-      exact hW2 l (by have : l.val ≠ i.val := fun h => hli (Fin.ext h); omega) hlF
-  · change placeOn _ _ * placeOn _ _ = _
-    rw [← placeOn_mul, QCode.transversalOp_mul]
-    congr 2
-    funext l
-    by_cases hli : l = i
-    · subst hli
-      rw [Function.update_self, Function.update_self, hW1 l le_rfl, Matrix.mul_one]
-    · rw [Function.update_of_ne hli, Function.update_of_ne hli, Matrix.one_mul]
 
 /-- **Data slices of the locations of a column**: anything if faulty, the column gate if ideal. -/
 theorem dsl_mem_colG {Eb : Type} (S : Finset Q)
