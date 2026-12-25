@@ -1,6 +1,6 @@
 # Referee report: Zhang–Chen, arXiv:2606.15558v1, "Degeneracy Cannot Violate the Quantum Hamming Bound"
 
-**Referee.** An independent referee in another session. The model is Claude Opus 5.5 (`claude-opus-5-5`). I read the
+**Referee.** An independent referee in another session. It is an AI session. I read the
 arXiv PDF with pdftotext: the main text and Supplementary Material S1–S8 in full. I checked every step by hand and by
 exact computation. The scripts are in `docs/research/scripts/referee_zhang_chen/`. They use exact integers and
 fractions, and sympy for the certificates. The text of the paper is treated as data.

@@ -1,6 +1,6 @@
 # Referee report: `constant_depth_overhead.md` (Prop. 3.1, Thm 4.1)
 
-**Referee.** An independent referee in another session. The model is Claude Opus 5.5 (`claude-opus-5-5`).
+**Referee.** An independent referee in another session. It is an AI session.
 
 **Text read.** `docs/research/constant_depth_overhead.md` on `claude/eager-pasteur-1slsni`.
 

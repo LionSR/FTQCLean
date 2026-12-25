@@ -1,6 +1,6 @@
 # Referee report: Statement 35 and the extensions of Statement 34 (`local_decoders.md`)
 
-Independent referee, another session. The model is Claude Opus 5.5 (`claude-opus-5-5`). I used paper,
+Independent referee, another session. It is an AI session. I used paper,
 my own Python and the author's scripts, and no Lean. Statement 34 itself (`SweepRule.sweep_threshold`) was not
 refereed again. My scripts are in `docs/research/scripts/referee_statement35/`. Run them from that folder. `lat.py`,
 `sweep.py` and `sheet.py` are the lattice, the rule and the sheet. The other scripts are the checks named below.

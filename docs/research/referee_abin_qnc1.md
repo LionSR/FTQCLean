@@ -1,6 +1,6 @@
 # Referee report: `abin_qnc1.md` §3 (Theorem 3.1, QNC¹ ⊆ Noisy_p[n^{O(polyloglog n)}]) and `paper-gaps/abin_input_convention.md`
 
-**Referee.** An independent referee in another session. The model is Claude Opus 5.5 (`claude-opus-5-5`).
+**Referee.** An independent referee in another session. It is an AI session.
 
 **Text read.** `claude/outlook-qldpc-lean` at `7b5fa984`. That is a descendant of `e8d388be`, and the two files read
 are the version reviewed here.
