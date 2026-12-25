@@ -1051,6 +1051,7 @@ import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadAdaptive
 import FTQCLean.FT.ConstantOverheadAncilla
 import FTQCLean.FT.ConstantOverheadBeforeUse
+import FTQCLean.FT.ConstantOverheadBlocks
 import FTQCLean.FT.ConstantOverheadBranches
 import FTQCLean.FT.ConstantOverheadCSS
 import FTQCLean.FT.ConstantOverheadCircuit
@@ -1058,6 +1059,7 @@ import FTQCLean.FT.ConstantOverheadClifford
 import FTQCLean.FT.ConstantOverheadCompile
 import FTQCLean.FT.ConstantOverheadConditions
 import FTQCLean.FT.ConstantOverheadCorrection
+import FTQCLean.FT.ConstantOverheadDelivery
 import FTQCLean.FT.ConstantOverheadEncoder
 import FTQCLean.FT.ConstantOverheadExtraction
 import FTQCLean.FT.ConstantOverheadExtractionCircuit
@@ -2550,6 +2552,7 @@ import FTQCLean.Pauli.QuditFull
 import FTQCLean.Pauli.SelfDualBasis
 import FTQCLean.Pauli.Tensor
 import FTQCLean.Pauli.Weight
+import FTQCLean.Quantum.AncillaFromStart
 import FTQCLean.Quantum.Channel.Capacity
 import FTQCLean.Quantum.Channel.CapacityConverse
 import FTQCLean.Quantum.Channel.Correction
