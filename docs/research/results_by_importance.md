@@ -989,7 +989,11 @@ and none of this has been refereed.
   wrong with probability tending to 1 as the depth grows; acceptance is then exponentially small
   (unbounded postselection). This answers negatively the spatially local reading of the question of
   Aliferis–Gottesman–Preskill (quant-ph/0703264, §14) on "(sufficiently local) coherent noise",
-  where error correction itself has a threshold (Terhal–Burkard). Open: Markovian noise (the
+  where error correction itself has a threshold (Terhal–Burkard). The construction needs
+  unboundedly many checks inside one postselected unit, so it does not apply to the AGP
+  architecture, where only ancilla preparations of bounded size are postselected; it concerns
+  fully postselected computations and postselected memories of unbounded duration. Open: Markovian
+  noise (the
   obstruction is a multiplicative control of acceptance, section (D)) and baths of bounded memory
   time. The global-bath version is in Lean (`CoherentNoThreshold.exists_accepted_fails`, 17i).
 
