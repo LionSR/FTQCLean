@@ -125,8 +125,8 @@ Write `R(s) = V B(s) / L(s)²`. In each case `ρ` below is `ρ_t(n − s)`.
   `V ≤ W (ρ/(ρ−1) + 6/(ρ−1) + 9/(ρ(ρ−1))) = W (ρ+3)²/(ρ(ρ−1))`.
 - `B(2) ≤ 4W (4/(ρ(ρ−1)) + 1/ρ) = 4W(ρ+3)/(ρ(ρ−1))`.
 - `L(2) ≥ W(1 − 1/ρ)`.
-- So `R(2) ≤ 4(ρ+3)³/(ρ−1)⁴`. This decreases in `ρ` and equals `0.922` at `ρ = 12`; it tends to
-  `0.607` as `ρ → 15`. (`t = 1` is exact: `R(2) ≤ 1`, with equality at `n = 5`.)
+- So `R(2) ≤ 4(ρ+3)³/(ρ−1)⁴`. This decreases in `ρ` and equals `0.922` at `ρ = 12`. At `n = 6t − 1`,
+  `ρ → 15` as `t → ∞`, and the bound tends to `0.607`. For larger `n`, `ρ` is larger. (`t = 1` is exact: `R(2) ≤ 1`, with equality at `n = 5`.)
 
 **`s = 3`, every `t ≥ 3`.**
 - Put `W = w_t(n−3)` and `ρ = 3(n − t − 2)/t ≥ 15 − 9/t ≥ 12`.
@@ -135,7 +135,10 @@ Write `R(s) = V B(s) / L(s)²`. In each case `ρ` below is `ρ_t(n − s)`.
 - `L(3) ≥ W(1 − 2/ρ)`, dropping the positive term `w_{t−2}`.
 - So `R(3) ≤ 32(ρ+3)³(ρ+1)/(ρ²(ρ−1)²(ρ−2)²)`.
 - This decreases in `ρ`, since `3/(ρ+3) + 1/(ρ+1) < 2/ρ + 2/(ρ−1)`. It equals `0.806` at
-  `ρ = 12` and tends to `0.401` as `ρ → 15`.
+  `ρ = 12`. At `n = 6t − 1` it tends to `0.401` as `t → ∞`, since then `ρ → 15`.
+- **`t = 2` is not covered.** There `ρ ≥ 10.5`, and the bound is about `1.26` at `n = 11`. The
+  case `t = 2`, `s = 3` rests on §6 (exact check), and independently on
+  `QCode.hamming_bound_five` in Lean.
 
 ## 5. A single upper bound on `B(s)`
 
