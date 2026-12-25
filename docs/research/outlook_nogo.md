@@ -435,3 +435,13 @@ Candidate counterexamples considered:
   Such a family would refute the conjecture for codes at `c = 1/2`.
 
 No result either way. Nothing to formalize yet.
+
+### Next fallback target: A2 with a divergence other than `χ²` (not started)
+
+Recorded as the next fallback after the weight-4 work. Goal: the contraction coefficient
+`2λ²/(1+λ)` of the qubit depolarizing channel with quantum side information, for some divergence
+that is monotone under all channels and controls the test advantage. This would improve
+`ArbitraryGates.forgetsInput_two` from `0.3925` to about `0.3597`, and `1/√(3k)` to `1/√(2k)`.
+`ChiSquareLimit.lean` proves that the `χ²` divergence used now cannot do better than `0.3596`, so a
+different divergence is needed (relative entropy, or a tailored monotone metric). Novelty check
+(2026-12-25, web and Delphi): nothing beyond Kempe–Regev–Unger–de Wolf (2008) and Razborov (2003).
