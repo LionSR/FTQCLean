@@ -585,33 +585,6 @@ theorem linearIndependent_apply (φ : PauliAut (Fin n)) {κ : Type*} {W : κ →
   funext j
   simp [PauliAut.toSymp_apply]
 
-/-- Adding a multiple of one member to the others keeps a family linearly independent. -/
-theorem linearIndependent_add_smul {κ V : Type*} [Finite κ]
-    [AddCommGroup V] [Module F2 V] {v : κ → V} (hv : LinearIndependent F2 v) (c : κ)
-    (a : κ → F2) (hac : a c = 0) : LinearIndependent F2 fun j => v j + a j • v c := by
-  classical
-  cases nonempty_fintype κ
-  rw [Fintype.linearIndependent_iff] at hv ⊢
-  intro g hg
-  have hsum : ∑ j, g j • (v j + a j • v c) =
-      ∑ j, (g j + if j = c then ∑ i, g i * a i else 0) • v j := by
-    simp only [smul_add, smul_smul, add_smul, Finset.sum_add_distrib, ite_smul, zero_smul,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Finset.sum_smul]
-  rw [hsum] at hg
-  have h1 := hv _ hg
-  have hne : ∀ j, j ≠ c → g j = 0 := fun j hj => by
-    have := h1 j
-    simpa [hj] using this
-  have hs : ∑ i, g i * a i = 0 := by
-    rw [Finset.sum_eq_single c (fun j _ hj => by rw [hne j hj, zero_mul]) (by simp), hac,
-      mul_zero]
-  intro j
-  by_cases hj : j = c
-  · subst hj
-    have := h1 j
-    simpa [hs] using this
-  · exact hne j hj
-
 variable {r : ℕ}
 
 /-- The qubit of the `j`-th generator: the `j`-th qubit. -/
@@ -750,11 +723,11 @@ theorem colStep_inv (hr : r ≤ n) (c : Fin r) {W : Fin r → Pauli (Fin n)}
     · exact (hcommV i j).mul_right (hcommV i c)
     · exact hcommV i j
   · -- independence
-    have h := linearIndependent_add_smul hliV c
-      (fun j => if j ≠ c ∧ (G.apply (W j)).x (qb hr c) = 1 then 1 else 0) (by simp)
+    have h := (linearIndependent_add_smul_iff (R := F2) (i := c)
+      (c := fun j => if j ≠ c ∧ (G.apply (W j)).x (qb hr c) = 1 then 1 else 0) (by simp)).2 hliV
     convert h using 1
     funext j
-    simp only [colStep]
+    simp only [colStep, Pi.add_apply]
     rw [← hG]
     split_ifs <;> simp [GenPauli.toSymp_mul]
 
