@@ -1415,7 +1415,7 @@ uniform and known. This is the usual Pauli frame randomization. The couplings be
 
 **Theorem (with fresh random Pauli frames in every round).** Assume that every noise period is between a random string `X^η` and the same string, as above. Then for every `α > 1`
 there is `λ₀(α) > 0` such that for `λ ≤ λ₀` the machine of Statement 19 keeps the encoded state under this noise, together with
-independent local stochastic noise of small rate in the rest of the circuit. The failure probability after `T` rounds, averaged over the frames, is at most
+independent local stochastic noise of small rate in the rest of the circuit. The threshold `λ₀` also depends on that rate. The failure probability after `T` rounds, averaged over the frames, is at most
 `2 (T+1) L² exp(-c L^β)`, `β = 1/(7q)`, where `q ≥ 1` is the smallest integer with `128^(q(2α-2)) > 2`. So `q = 1` for `α > 15/14`.
 
 No randomness of the couplings is needed. For adversarial Hamiltonians `α > 2` is necessary (`power_law_no_memory`).
@@ -1431,9 +1431,10 @@ No randomness of the couplings is needed. For adversarial Hamiltonians `α > 2` 
    `|Δ_S exp(-iH)| ≤ ∑_F ∏_{ab∈F} |sin J_{ab}| ∏_{a∈S, deg_F(a) even} |sin h_a|`,
 
    over all sets `F` of pairs in `S`. (With an odd degree the factor is a cosine.)
-3. *Moments.* Let `C = |J|²` as a matrix, `C_{aa'} = ∑_b |J_{ab}| |J_{a'b}|`, and `ρ_S = 2 max_{a∈S} ∑_{a'∈S} C_{aa'}`. The moments of signs are at most those
-   of Gaussian variables if all coefficients are positive. So by Wick's formula `E ∏_{a∈A} h_a²` is at most a sum over perfect matchings of
-   two copies of `A`, a hafnian. For a matrix with nonnegative entries `haf² ≤ perm ≤` the product of the row sums. So
+3. *Moments.* Let `C = |J|²` as a matrix, `C_{aa'} = ∑_b |J_{ab}| |J_{a'b}|`, and `ρ_S = 2 max_{a∈S} ∑_{a'∈S} C_{aa'}`. The signs of `J` are arbitrary. Every mean of a
+   product of the signs `z` is 0 or 1 and at most the same mean for Gaussian variables. So one can replace the coefficients by their absolute values and then the signs by Gaussian
+   variables. By Wick's formula `E ∏_{a∈A} h_a²` is at most a sum over perfect matchings of two copies of `A`, a hafnian. For a symmetric matrix with nonnegative entries
+   `haf² ≤ perm`, because a pair of matchings gives alternating cycles, which can be oriented, and `perm ≤` the product of the row sums. So
    `E ∏_{a∈A} h_a² ≤ ρ_S^(#A)`.
 4. *The estimate.* Let `κ_S = max_{a∈S} ∑_{b∈S} |J_{ab}|` and `x² = max(ρ_S, κ_S) ≤ 1`. At most `2 #F` points have odd degree, so with
    the triangle inequality in `L²`
@@ -1445,14 +1446,17 @@ No randomness of the couplings is needed. For adversarial Hamiltonians `α > 2` 
    For `α > 2` both sums are bounded for all `S`, and the noise is local stochastic. For `1 < α ≤ 2` they are not: for a ball of radius `r` they grow
    with `r`. The noise is then probably not local stochastic, because a large magnetization of the ball flips a positive part of it, with
    a probability of about `exp(-c r^(2α-2)/λ²)`. But (E) is good for sparse sets.
-5. *Trees.* If the machine fails, a point `u` remains after about `log₁₂₈ L` levels of `BoxHierarchy.lean`: at the level `j` it has a partner `v` that also
-   remains, at a distance between `64 · 128^j` and `4032 · 128^j`. Use the partner only at the levels `j = 0, q, 2q, …`. This gives a tree
-   with `2^m` different error points, `m` about `log₁₂₈ L / q`. The points below `u` at the level `j` are within `32 · 128^j`, up to rounding within
-   `31.75 · 128^j`, so two halves have distance at least `128^j / 2`. The number of trees is at most `L² T C_q^(2^m)`.
-6. *Sums for trees.* Points in different rounds are independent. For the points of one round `κ_S ≤ λ ∑_i 2^i (1 + 128^(qi)/2)^(-α) ≤ C λ`. For `1 < α < 2`
-   `C_{aa'} ≤ C_α λ² (1 + d)^(-(2α-2))`, so `ρ_S ≤ C_α λ² ∑_i 2^i 128^(-qi(2α-2))`, which converges by the choice of `q`. So (E)
-   gives `P(E ⊇ S) ≤ (C'_α λ)^(2^m)`. With other noise of rate `p`, independent of this, the bound for a tree is `(p + C'_α λ)^(2^m)`, up to a factor 2 for each point.
-   The sum over the trees is small for small `λ` and `p`, and `2^m` is of order `L^(1/(7q))`. ∎
+5. *Trees.* The theorems `physical_invariant_memory` and `toric_invariant_memory` cannot be cited: they assume local stochastic noise, that is a bound for **all** sets `S`, and (E) does not give this for
+   `1 < α ≤ 2`. We use instead the deterministic statement `restores_of_no_badAt` and `traceDistance_decodedState_le`, which holds for every correlated distribution of the errors. All distances are
+   in the maximum norm of space-time (`Nr₂`). If the machine fails, a point `u` remains after about `log₁₂₈ L` levels of `BoxHierarchy.lean`: at the level `j` it has a partner `v` that also
+   remains, at a distance between `64 · 128^j` and `4032 · 128^j`. Use the partner only at the levels `j = 0, q, 2q, …`. The points are near faulty locations (`Nr₂ 2`), so this gives a tree
+   with `2^i` different faulty locations, `i` about `log₁₂₈ L / q`. The locations below `u` at the level `j` are within `127/4 · 128^j`, so two halves have a distance of more
+   than `128^j / 2`. There are at most `(T+1) L² K_q^(2^i)` trees, `K_q = 2^(54 + 21 q)`.
+6. *Sums for trees.* Split a tree by rounds. Different rounds are independent, and locations of the same round are separated in space. For one round `κ_S` is at most
+   `λ ∑_k 2^k (1 + 128^(qk)/2)^(-α)`. For `1 < α < 2` `C_{aa'} ≤ C_α λ² (1 + d)^(-(2α-2))`, for `α = 2` with an additional logarithm (take a slightly smaller `α`). So `ρ_S ≤ C_α λ² ∑_k 2^k 128^(-qk(2α-2))`
+   up to constants, which converges by the choice of `q`. So (E)
+   gives `P(E ⊇ S) ≤ (C'_α λ)^(2^i)`. With other noise of rate `p`, independent of this, the bound for a tree is `(C₀ (p + C'_α λ))^(2^i)` with a constant `C₀`.
+   The sum over the trees is small for small `λ` and `p`, and `2^i` is of order `L^(1/(7q))`. The threshold `λ₀` depends on `α`, and with other noise also on `p`. ∎
 
 *Compare with `gaussian_memory`.* The field `h_a` has correlations `r^(-(2α-2))`, as there with `δ = α - 1`. But field and errors are functions of the
 same spins, so the causes are not independent and `prob_badAt_le` cannot be used. The estimate (E) replaces independence, and only for the sparse trees.
@@ -1493,11 +1497,13 @@ So the new part is the treatment of couplings that are not summable, without ran
 more than this. The frames also remove the case of adversarial signs, but only for `ZZ` terms between data qubits.
 
 **Lean.** The estimate (E), steps 2 to 4, is proved: `sum_errorProb_superset_le` in `FTQCLean/FT/PairPhases.lean`, for arbitrary couplings on a finite set. The moments (step 3) are
-proved by an induction that pairs one sign at a time (`expect_prod_lin_le`), without the hafnian. Not in Lean: that the channel with random frames has these probabilities (step 1), the
-trees and sums (steps 5 and 6), and the connection to the memory.
+proved by an induction that pairs one sign at a time (`expect_prod_lin_le`), without the hafnian. Steps 5 and 6 without the connection to the errors are in `FTQCLean/FT/Sweep/SparseMemory.lean`:
+`sum_physicalFails_le_of_spread` (a memory for all noise that is controlled on sparse sets), `IsSpread.sum_powerLaw_le` and `sum_powerLaw_mul_le`. In Lean the square of the power law has the exponent `α - 1` instead of
+`2α - 2`. This is shorter to prove, and it needs `128^(q(α-1)) ≥ 4`, so a larger `q`. Not in Lean yet: that the channel with random frames has these probabilities (step 1), and the connection to the memory.
 
 **Checks.** Exact distributions for 12 qubits, 60 random configurations with `1 ≤ α ≤ 2.5`: in 5760 sets `S`, those with `x² ≤ 1`, the estimate (E) always held. The largest value of
-`(P(E ⊇ S) / bound)^(1/#S)` was `0.39`. The proof has been written by one session and not read by a second one.
+`(P(E ⊇ S) / bound)^(1/#S)` was `0.39`. An independent referee (another session, with the text only) found every step correct and asked for changes in the text, which are made here. The
+referee checked (E) for `n = 12` on 446835 sets (largest root ratio `0.397`) and with an adversarial search over `J` for `n = 6, 8` (`0.403`).
 
 **Literature.** Three searches. Pauli twirling and randomized compiling are standard (for example arXiv:2306.13752, 2303.06846). We found no theorem on long-range `ZZ` crosstalk with
 random frames, and no critical `α`. Citation indexes could not be reached.
