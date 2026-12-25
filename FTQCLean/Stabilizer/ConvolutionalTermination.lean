@@ -1439,9 +1439,19 @@ theorem linearIndependent_closedGen {W : ℕ} (hW : 0 < W) :
       else (if p.2 = 0 then .inl 0 else .inr 1) := fun p => by
     simp only [pivot]
     split_ifs <;> rfl
+  have hlead : ∀ i, blk (closedPoly W i) (start W i) (pivot W i) ≠ 0 ∧ ∀ c',
+      qrank c' < qrank (pivot W i) → blk (closedPoly W i) (start W i) c' = 0 := by
+    rintro (a | p)
+    · simp only [start, pivot, closedPoly, blk_leftTerm]
+      exact hL a
+    · rw [start, hblk, hpiv]
+      by_cases h : (p.1 : ℕ) < W <;> simp only [h, ite_true, ite_false]
+      · exact hG p.2
+      · exact hR p.2
   refine linearIndependent_windowSymp (R := 6) qrank (fun c => by
     rcases c with q | q <;> simp [qrank] <;> omega) (closedPoly W) (start W) (pivot W)
-    (fun i => ?_) (fun i k hk => ?_) (fun i => ?_) (fun i c' hc' => ?_) ?_
+    (fun i => ?_) (fun i k hk => ?_) (fun i => (hlead i).1)
+    (fun i => (hlead i).2) ?_
   · rcases i with a | p
     · simp only [start]; omega
     · have := p.1.isLt
@@ -1454,25 +1464,6 @@ theorem linearIndependent_closedGen {W : ℕ} (hW : 0 < W) :
       split_ifs
       · exact blk_eq_zero_of_supportedIn (supportedIn_gen p.2) (by omega)
       · exact blk_eq_zero_of_supportedIn (supportedIn_rightTerm p.2) (by omega)
-  · rcases i with a | p
-    · simp only [start, pivot, closedPoly]
-      rw [blk_leftTerm]
-      exact (hL a).1
-    · simp only [start]
-      rw [hblk, hpiv]
-      by_cases h : (p.1 : ℕ) < W <;> simp only [h, ite_true, ite_false]
-      · exact (hG p.2).1
-      · exact (hR p.2).1
-  · rcases i with a | p
-    · simp only [start, pivot, closedPoly] at hc' ⊢
-      rw [blk_leftTerm]
-      exact (hL a).2 c' hc'
-    · simp only [start] at hc' ⊢
-      rw [hpiv] at hc'
-      rw [hblk]
-      by_cases h : (p.1 : ℕ) < W <;> simp only [h, ite_true, ite_false] at hc' ⊢
-      · exact (hG p.2).2 c' hc'
-      · exact (hR p.2).2 c' hc'
   · intro i i' h
     simp only [Prod.mk.injEq] at h
     rcases i with a | ⟨t, j⟩ <;> rcases i' with b | ⟨t', j'⟩
