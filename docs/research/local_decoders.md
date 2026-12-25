@@ -88,8 +88,8 @@ Phenomenological local stochastic noise on `(ℤ/L)^D` for `T + 1` rounds; `N = 
 
 A parameter `R = O(log N)` does **not** give `exp(-Ω(L))` here: the bound has the term `N r^(R+1)`.
 Lake (arXiv:2510.08056) and Selub–Bhardwaj–Lake (arXiv:2609.11457) have `exp(-c L^β)`, `β > 0`
-unspecified, with polylogarithmic and smaller memory. Whether `exp(-Ω(L))` is possible with
-polylogarithmic memory is open; see Statement 8 for a decoder that is not an automaton.
+unspecified, with polylogarithmic and smaller memory. Whether exactly `exp(-Ω(L))` is possible
+with polylogarithmic memory is open; Statement 11 has every exponent `β < 1`.
 
 ## Statement 5 (reaction time of logical measurements)
 
@@ -215,10 +215,29 @@ outcome, its bits and the bits of the adjacent sites.
 The circuits depend on the site and on the round, and no uniformity is claimed. The gates have no
 errors. The exponent `c` is large.
 
+## Statement 11 (polylogarithmic memory and gates at every site)
+
+In the machines of Statements 9 and 10 every site relays the whole states of the nearest blocks, which
+costs a factor `3^D` per level. It is enough to relay, for every direction, the message that a block
+sends to its neighbour in this direction, and the corrections of the nearest blocks (`D` bits each).
+The message of a site in turn contains only one of the relayed messages. So the length of a message
+grows linearly with the number `m` of levels, the memory of a site quadratically, and the number of
+gates linearly.
+
+Take all parameters equal to `R = (17K)^a`, a constant, and `m ~ log L`. The loss `(17K)^m` in the
+exponent is then at most `L^(1/a)`. *Result.* For every `a ≥ 1` there is `C`: at most `C (log₂ L)²` bits
+on every site, at most `C log₂ L` gates for every site and round, latency less than `(14D+11) L`, and
+failure at most `2 (T+1) L^D exp(-A L^(1-1/a) / 20)`.
+
+So the exponent `β` in `exp(-c L^β)` can be any number below `1` with polylogarithmic local memory and
+local computation. Lake (arXiv:2510.08056) and Selub–Bhardwaj–Lake (arXiv:2609.11457) have an
+unspecified `β > 0`, for simpler and uniform machines. Here `C` grows with `a`, the circuits depend
+on the site and the round, there is a common clock, and the threshold is far below practical rates.
+
 ## Not covered
 
-An automaton with `O(log L)` bits and mean time `O(log L)`; polylogarithmic
-memory and gates at every site with exponent `L^(1 - o(1))`; uniform circuits; exactly `exp(-Ω(L))` with polylogarithmic
+An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
+circuits; exactly `exp(-Ω(L))` with polylogarithmic
 memory; circuit-level noise; faulty or
 asynchronous classical processors; decoders invariant under translations; optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.
@@ -265,3 +284,6 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
   `FTQCLean/Binary/UnionFindGates.lean` (`cost_corrAt`), `FTQCLean/FT/LocalGates.lean`,
   `FTQCLean/FT/GateDecoder.lean` (`gateCompose`), `FTQCLean/FT/GateMemory.lean` (`gate_memory`,
   `gate_memory_root`).
+* Statement 11: proved. `FTQCLean/FT/MessageDecoder.lean` (`msgState_step`, `msgOut_computes`),
+  `FTQCLean/FT/MessageCost.lean` (`msgCompose`), `FTQCLean/FT/PolylogMemory.lean`
+  (`polylog_memory`).
