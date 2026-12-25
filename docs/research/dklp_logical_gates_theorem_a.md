@@ -298,6 +298,8 @@ locations: A, B1, B2, a part of B3 and of B4, about 1300–1900 lines. The Hamil
 
 ## Part 4. A plan for Lean: CNOT between two measurement-free memories
 
+**Done, 2026-12-25.** Target 1 is `cnot_frame_threshold` (`Unitary/CnotFrame.lean`, `Dim/Network.lean`), target 2 is `cnot_circuit_threshold` (`Unitary/CnotCircuit.lean`). The text below is the plan as it was written before.
+
 **Status, 2026-12-25.** A plan, written in 30 minutes. Nothing in Lean, not refereed. It replaces the estimate of 2.7 and, for two blocks and CNOT only, those of 3.5.
 
 ### 4.1 The statement

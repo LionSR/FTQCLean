@@ -39,7 +39,7 @@ and the formal proof.
 ## Limits
 
 * Pauli frames only: the action of the gates on Pauli errors is a definition here. The theorem for
-  state vectors is not proved in this file.
+  state vectors is `cnot_circuit_threshold` in `CnotCircuit.lean`.
 * The encoded states are perfect at the start, and the last `L + 1` rounds have no faults. They may
   have CNOT gates.
 * Two blocks. For `K` blocks the same argument would divide the threshold by `K`.
