@@ -1302,9 +1302,11 @@ and none of this has been refereed.
    CoherentNoise.lean, 299 lines): the measurement-free classical tower, with any bath and every
    coherent amplitude `q < 1/532896`, gives a wrong final bit at level `m` with probability
    `≤ (((1+p_m)^T − 1)‖ψ₀‖)²`, `p_m = (532896q)^(2^m)/532896`. The constant is about 47 times
-   below the measured tower's `1/11232` because the majority votes are coherent. Limits: the
-   final register is read without faults, gates have long range, all bits start at 0, resets
-   need a bath that takes up the old values. Not refereed. Prior work on measurement-free
+   below the measured tower's `1/11232` because the majority votes are coherent (both are proved
+   bounds, not true thresholds). Limits: classical bits and reversible gates only, the guarantee
+   is for the final readout, which is read without faults, gates have long range, all bits start
+   at 0, resets need a bath that takes up the old values. Refereed correct
+   (`referee_measurement_free_nogo.md`). Prior work on measurement-free
    classical towers: arXiv:2601.20818 (Toom-corrected registers in a self-simulating hierarchy).
 
 18. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
