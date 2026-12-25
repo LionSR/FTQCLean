@@ -614,3 +614,49 @@ proof is known.
 - Lemma S (no seeding of the period-2 lock) is the real target for the extreme anyon. It is open.
 - NL (cubic-barrier) and S are both seeding statements about leak configurations reachable from
   trivial messages.
+
+## 8. Exhaustive reachability test for Lemma S (`lake_window/reach.py`)
+
+**Setup.** Every error set inside a window of width w (2^w sets) is decoded from trivial messages,
+batched. It is run either alone or between two fixed error runs of length R at distance s on each
+side (far anyons that give genuine far readings and later vanish). Two things are detected:
+- **P2:** an anyon makes a move away from its nearer neighbour (either side may be empty), with
+  both readings nonzero, and repeats it from the same site in the same direction two steps later.
+- **LOCK:** anyon positions are periodic with period 2 for ≥ 6 consecutive steps while anyons
+  remain in the central window.
+
+**Validation.** On the stale counterexample (v = 2, N = 20) the detector reports a P2 at every
+step and positions of period 2.
+
+**Results** (T = 40–60 steps):
+
+| v | Far runs | w | Sets | P2 | LOCK | Max decoding time (worst set) |
+|---|---|---|---|---|---|---|
+| 2 | none | ≤ 14 | 16384 | 0 | 0 | 13 (the full run) |
+| 3 | none | ≤ 14 | 16384 | 0 | 0 | 11 (the full run) |
+| 2 | s = 6, R = 4 | 12 | 4096 | 37 | 0 | 16 (the full run) |
+| 2 | s = 10, R = 8 | 12 | 4096 | 0 | 0 | 24 (the full run) |
+| 3 | s = 8, R = 6 | 12 | 4096 | 0 | 0 | see below |
+| 3 | s = 16, R = 12 | 12 | 4096 | 0 | 0 | 9 (the far runs alone; no centre set is slower) |
+
+**The 37 P2 events are ghost transients, not lock seeds.** Example 111001111010 (v = 2, s = 6,
+R = 4):
+- the far runs vanish at t = 3;
+- the remaining pair (1, 9) then steps away from its partner at t = 3, 5 and 6, reading the
+  vanished far run's last signals;
+- it decodes at t = 10, which is 2–3 steps late.
+
+Every such event dies with the ghost's visibility, about s/v steps.
+
+**Conclusion.** For v ∈ {2, 3}, from trivial messages, no lock is reachable at these sizes, and
+no set decodes slower than the full run. This is evidence for Lemma S.
+
+A candidate invariant, **not proved**:
+- Every P2 away-move seen from trivial messages is driven by a ghost, i.e. a reading of a
+  vanished anyon, and ghosts expire after their distance divided by v.
+- Once a lock is in phase, live far anyons can sustain it (§7: about 2s steps). So the invariant
+  must be about *entering* the phase.
+- Candidate: "the first period-2 away-move of a pair needs a ghost reading on the outer side whose
+  age is < its value / v, and the next one would need a ghost at least v + 1 farther, which does
+  not exist once the ghost has expired".
+- This is the target for a proof of S.
