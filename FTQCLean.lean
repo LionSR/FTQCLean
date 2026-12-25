@@ -1715,6 +1715,8 @@ import FTQCLean.FT.ConstantOverheadCompile
 import FTQCLean.FT.ConstantOverheadDelivery
 import FTQCLean.FT.ConstantOverheadBorn
 import FTQCLean.FT.ConstantOverheadBornOrder
+import FTQCLean.FT.ConstantOverheadPlaced
+import FTQCLean.FT.ConstantOverheadPlacedRound
 import FTQCLean.ForMathlib.Combinatorics.ListReorder
 import FTQCLean.FT.ConstantOverheadCorrection
 import FTQCLean.FT.ConstantOverheadEncoder
