@@ -253,5 +253,8 @@ and none of this has been refereed.
   Numerically only: two-qubit Pauli channels whose single-qubit stabilizer reductions are
   entanglement-breaking appear to map every state into the stabilizer polytope, which would
   explain why the channel method of arXiv:2611.34872 gives no bound magic in two qubits.
-* The general case of the weight-4 conjecture; the exact exponent of the renormalization group
+* The general case of the weight-4 conjecture is closed here with negative findings: the growth
+  method cannot handle edges with one link partner (products `G × {0,1}` have exponential sphere
+  growth, yet `d_X = 2`), and a natural local lemma fails in a search (`docs/research/outlook_nogo.md`).
+* The exact exponent of the renormalization group
   decoder; the bivariate bicycle cover conjecture for checks of weight 6 (no violation among the 2- and 3-covers of the four smallest codes of Bravyi et al., by information-set decoding; see `docs/research/conjectures.md`).
