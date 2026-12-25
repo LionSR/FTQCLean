@@ -105,6 +105,33 @@ following.
 Numerically this never bites at `v ≥ 20`: at `l = 5`, `v = 20, 30` no leak lands on a deciding
 side.
 
+**Bound on the far reading of a receding anyon** (from the matching-growth session). Suppose `y`
+is right of `x`, recedes at step `s` (`MoveRF`), and its slice is read by `x` at step `t` through
+block `q` (`LakeFin.Mm_continue`). By the move rule, `y`'s far reading `mm_y` is nonzero and
+`mm_y < mp_y` unless `mp_y = 0`. The leaked value is `L = (q+1) v + mm_y`.
+- If `x` did not move away from `y` during `y`'s look-back, `mp_y ≤ (Y s − X s) + j`
+  (`Mp_pos_le_of_track`), so `L < (q+1) v + (Y s − X s) + j ≤ 2 (q+1) v + 1 + j`. A bounce at most
+  doubles the distance term.
+- If `mp_y = 0`, nothing bounds `L` this way; that case needs `x`'s own far reading.
+
+**Numerics on leaks that land on the deciding side** (pattern alone). For `n = 6`, near-side
+leaks occurred 16 times at `l = 5, v = 6`, causing 16 single-step reversals, and 8 times at
+`l = 5, v = 10`, with no reversal. There were none at `l = 5` with `v ∈ {8, 12, 16, 20, 25, 30, 40}`,
+none at `l = 6` with `v ∈ {12, 30}`, and 8 at `l = 6, v = 20`. They are rare and not monotone in
+`v`, so a proof must handle them. For `n = 8` they are much more frequent: 96 at `l = 4, v = 10`
+and 672 at `l = 5, v = 10`. A larger `n` gives a larger margin `s_k / g_k = n − 3`, but more
+leaks.
+
+**Why the turn is marginal.** Groups are mirror-symmetric, so the two facing ends see their ghosts
+clear at the same rate. A leak read by `x` at `t` carries about `D` plus `y`'s far reading at
+`t − D/v`, which by symmetry is about `x`'s own far reading at `t − D/v`. While ghosts clear, far
+readings grow by about `v` per step, so the two sides of the comparison differ by about `D − D`:
+leaked values are borderline exactly during the turn. A proof needs either the resonance
+arithmetic (`LakeFin.Leak` on the matching-growth branch) applied to approach-mode ping-pong, or a
+variant pattern where the two facing ends turn at clearly different times. For example, the left
+block could clear its ghosts faster than the right one, so that the end that turns first reads only
+small leaks.
+
 **Induction.** Phase `k` at finite `v` is described by `ε_k`-perturbed runs: the same combinatorial
 structure, ends displaced by at most `w_k`, and a per-group delay of at most `δ_k`. Each phase adds
 `O(n^k / v)` to both. So `w_k ≤ Σ_{j<k} c n^j / v ≤ c' n^k / v`, which is `≤ ε n^k` for
