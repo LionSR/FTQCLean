@@ -218,6 +218,25 @@ Limits. The comb has `O(k²)` qubits and grows in time linear in its size; every
 different checks reusing points in time; faces are checked one after the other. Not new as
 mathematics; the content is a checked local layout of the whole round.
 
+## Constant rounds for the face checks
+
+`FTQCLean/FT/VerifiedCat/OctagonFew.lean`. `VerifiedCat.rounds_reach_few`: a check with `R` rounds
+that touches at most `R` data qubits needs no more: with fewer faults than rounds one round is
+fault-free, and with at least `R` faults it is charged with the data qubits it touches.
+`VerifiedCat.octagon_local_cultivation_few`: `8` rounds in each face check and `2 k + 1` in the
+check of `M` keep the fault distance `2 k + 1` at every `k`, with the local layout.
+
+Already in the library: one round per check suffices when the parities join all pairs of qubits of a
+common generator (`VerifiedCat.colorCode_check`, `VerifiedCat.octagon_cultivation`, with
+`VerifiedCat.Check.VerifiedFor`), at every distance; those parities are not nearest-neighbour. The
+`2 k + 1` repetitions of the round there are for an unencoded input only.
+
+Not proved: fewer than `2 k + 1` rounds for the local check of `M`. Its parities follow one path
+through the qubits; a fault in the growth of the cat flips all cat qubits beyond one point, which
+one parity a round sees, and one ancilla fault a round hides it: `R + 1` faults leave an operator on
+about half the qubits. For any planar layout of one cat with bounded degree, a region of `~d` qubits
+has a boundary of `O(√d)` parities, which suggests `R = Ω(√d)` for a single cat; not proved.
+
 ## The probability of acceptance
 
 `FTQCLean/FT/VerifiedCat/Acceptance.lean`, `AcceptRound.lean`. The readout of a check in the

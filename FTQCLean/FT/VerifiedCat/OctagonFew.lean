@@ -57,7 +57,7 @@ theorem gAny_good_few {L : Layout κ B} {t : Tmpl} {c : ℤ × ℤ} (ht : t.Vali
 end
 
 /-- A shortcut for the equality of qubits, which keeps the search for instances short. -/
-local instance (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
+local instance instDecEqQubitOctagonFew (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
 
 variable (k : ℕ)
 
