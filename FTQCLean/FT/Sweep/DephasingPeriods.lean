@@ -16,9 +16,17 @@ couplings `J`, a period is the kicks `exp(-i ∑ φ_s Z_s)` and the Ising unitar
 kicks at the forced slots, then the Ising couplings and the other kicks. Since all the terms are
 diagonal, the period is the diagonal matrix of the phases (`dephasingU_eq`).
 
-* `dephasingRound`: the `KickPairRound` of one round, with no noise in the last period.
-* `dephasingU_eq`: **its operator of the period `k < 6` is the diagonal matrix
-  `exp(-i (∑_s φ_s z_s(b) + ∑_{s ≠ s'} J_{ss'} z_s(b) z_{s'}(b)))`.**
+* `toMatrix_zLabel`: the coupling operators are diagonal with the signs `zsign`.
+* `isPairPeriod_ising`, `isPeriod_kicks`: the Ising couplings and the kicks satisfy the conditions
+  of `KickPairRound` (fault spans, norms, self-adjointness).
+* `dephasingRound`: the `KickPairRound` of one round, with no noise in the last period; by
+  `KickPairRound.exists_forcedPeriodNoise` it gives a `ForcedPeriodNoise`.
+* `timeOrderedExp_diagonal`: the evolution of a constant diagonal Hamiltonian is the diagonal of
+  the phases.
+
+Not yet done: the identification of the operators `(dephasingRound φ J F).U k` with the diagonal
+matrix of the phases (from `timeOrderedExp_diagonal` and `sum_diagonal`), and the use of
+`dephasingRound` in place of the hypothesis on `N` in `commuting_bath_memory`.
 -/
 
 open Finset Matrix LocalFamilies BathAmplitudes BathFamilies PeriodAmplitudes NonMarkovianModel
@@ -238,5 +246,39 @@ theorem isPeriod_kicks_data (φ : Slot L → ℝ) (A : Finset (Slot L))
   norm_term_le s hs t _ := by
     rw [term_kickCoef_data φ (hA s hs), norm_zero]
     exact sum_nonneg fun _ _ => abs_nonneg _
+
+theorem sum_diagonal {ι n : Type} [DecidableEq n] (A : Finset ι) (v : ι → n → ℂ) :
+    ∑ i ∈ A, diagonal (v i) = diagonal fun q => ∑ i ∈ A, v i q := by
+  rw [← Finset.sum_fn]; exact (map_sum (diagonalAddMonoidHom n ℂ) v A).symm
+
+theorem timeOrderedExp_diagonal {n : Type} [Fintype n] [DecidableEq n] [Nonempty n] (v : n → ℝ) :
+    timeOrderedExp (fun _ => diagonal fun q => (v q : ℂ)) 1 =
+      diagonal fun q => Complex.exp (-Complex.I * v q) := by
+  rw [timeOrderedExp_const _ zero_le_one, stepExp, Complex.ofReal_one, ← diagonal_smul,
+    Matrix.exp_diagonal]
+  congr 1; funext q; rw [Pi.exp_def]
+  simp only [Pi.smul_apply, smul_eq_mul, ← Complex.exp_eq_exp_ℂ]; ring_nf
+
+theorem isPairPeriod_zero (g : Slot L → Slot L → ℝ) (hg : ∀ s s', 0 ≤ g s s') :
+    IsPairPeriod idleOp (stepSet L 6) (fun _ => (0 : Matrix Unit Unit ℂ))
+      (fun _ _ _ => 0) g where
+  isHermitian_bath _ := isHermitian_zero
+  continuous_bath := continuous_const
+  isHermitian_term _ _ _ _ _ := isHermitian_zero
+  continuous_term _ _ _ _ := continuous_const
+  mem_term _ _ _ _ _ := Submodule.zero_mem _
+  norm_term_le s _ s' _ _ _ := by rw [norm_zero]; exact hg s s'
+
+/-- **The round of pure dephasing**: kicks of the field `φ`, Ising couplings `J`, forced slots
+`F`, and no noise in the last period. -/
+noncomputable def dephasingRound (φ : Slot L → ℝ) (J : Slot L → Slot L → ℝ)
+    (F : Finset (Slot L)) : KickPairRound L Unit (isingBound φ J F) F where
+  HF _ _ := 0
+  hF := kickCoef φ
+  ηF _ := ∑ s, |φ s|
+  P := ⟨fun _ _ => 0, isingTerm φ J F, fun _ _ _ => 0, fun k _ => isPairPeriod_ising φ J F k,
+    isPairPeriod_zero _ fun s s' => by unfold isingBound; split_ifs <;> simp [abs_nonneg]⟩
+  periodF _ _ := isPeriod_kicks φ _
+  dataF := isPeriod_kicks_data φ _ fun s hs => (mem_filter.1 hs).2.1
 
 end LocalDecoder.Sweep.Circuit
