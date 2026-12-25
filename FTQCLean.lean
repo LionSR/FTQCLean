@@ -1890,3 +1890,5 @@ import FTQCLean.FT.Assumptions.MalignantPairsAmplitude
 import FTQCLean.FT.Assumptions.DiagonalCircuit
 import FTQCLean.FT.BrokenChecks
 import FTQCLean.FT.Assumptions.DiagonalCircuitRounds
+import FTQCLean.FT.BathAmplitudesOn
+import FTQCLean.FT.ForcedPeriods
