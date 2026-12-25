@@ -1675,6 +1675,7 @@ and none of this has been refereed.
   two orthogonal encoded states with the same output (fresh ancillas in `|+⟩` add up to a logical
   `X` controlled by one environment qubit), so `α > 4` is exactly the condition for this scheme;
   not a general no-go (no proof that AKP's `z > D` is necessary for every scheme was found);
+  refereed correct and sharp (third addendum of `referee_dklp_hamiltonian.md`);
   LongRange refereed faithful to
   AKP (addendum in `referee_dklp_hamiltonian.md`). Statement refereed faithful
   (`referee_dklp_hamiltonian.md`: no hidden triviality, `η` is exactly the AGP/AKP noise strength
