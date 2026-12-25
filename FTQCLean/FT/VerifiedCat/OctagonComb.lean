@@ -24,7 +24,17 @@ acts on neighbours of the grid.
 ## Main statements
 
 * `VerifiedCat.combTmpl_valid`, `VerifiedCat.combTmpl_local`, `VerifiedCat.combFits`.
-* `VerifiedCat.octagon_local_cultivation`.
+* `VerifiedCat.octagon_local_cultivation`: the round with every gate between neighbours.
+* `VerifiedCat.faceCheck_sites`, `VerifiedCat.combCheck_sites`: the qubits of each check are at
+  distinct points.
+
+## What is not proved
+
+The comb has `(2 k + 1) (24 k + 16)` cat qubits and grows in time linear in its size, not in
+depth `O(1)`; every check uses `2 k + 1` rounds of parities, as the fault-free round argument
+needs; the acceptance probability is not bounded; the checks of the faces are applied one after
+the other, not in parallel layers. The positions are claimed for each check separately: the cat
+qubits and ancillas of different checks may share points, as qubits reused in time.
 -/
 
 open Matrix OctagonCode Cultivation
@@ -387,6 +397,41 @@ theorem combTmpl_local : (combTmpl k).Local where
       combTmpl_apos hi]
     exact ⟨combPos_pa hi, combPos_pb hi⟩
 
+/-! ### The qubits of the comb are at distinct points -/
+
+theorem combPos_inj {j l j' l' : ℕ} (hl : l < cNr k) (hl' : l' < cNr k)
+    (h : combPos k j l = combPos k j' l') : j = j' ∧ l = l' := by
+  change l < 24 * k + 16 at hl
+  change l' < 24 * k + 16 at hl'
+  unfold combPos at h
+  split_ifs at h <;> simp only [Prod.mk.injEq] at h <;> omega
+
+theorem combAnc_inj {j i j' i' : ℕ} (hi : i < cPr k) (hi' : i' < cPr k)
+    (h : combAnc k j i = combAnc k j' i') : j = j' ∧ i = i' := by
+  change i < 8 * k + 5 at hi
+  change i' < 8 * k + 5 at hi'
+  unfold combAnc at h
+  split_ifs at h <;> simp only [Prod.mk.injEq] at h <;> omega
+
+theorem combPos_ne_anc {j l j' i : ℕ} (hl : l < cNr k) (hi : i < cPr k) :
+    combPos k j l ≠ combAnc k j' i := by
+  change l < 24 * k + 16 at hl
+  change i < 8 * k + 5 at hi
+  unfold combPos combAnc
+  split_ifs <;> simp only [ne_eq, Prod.mk.injEq] <;> omega
+
+theorem data_ne_combPos {i j j' l : ℕ} (hi : i < 8 * k + 3) (hl : l < cNr k) :
+    (2 * (i : ℤ) + 1, 4 * (j : ℤ)) ≠ combPos k j' l := by
+  change l < 24 * k + 16 at hl
+  unfold combPos
+  split_ifs <;> simp only [ne_eq, Prod.mk.injEq] <;> omega
+
+theorem data_ne_combAnc {i j j' i' : ℕ} (hi' : i' < cPr k) :
+    (2 * (i : ℤ) + 1, 4 * (j : ℤ)) ≠ combAnc k j' i' := by
+  change i' < 8 * k + 5 at hi'
+  unfold combAnc
+  split_ifs <;> simp only [ne_eq, Prod.mk.injEq] <;> omega
+
 /-! ### The data qubits are under the cat qubits -/
 
 theorem octPos_range (q : Qubit k) :
@@ -529,6 +574,42 @@ theorem faceCheck_sites (U : Qubit k → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U
   exact gCheck_pos_inj _ _ _ _ _ _ _ _ _ h1 h2 h3
     (fun q j hj => hfar _ ((faceTmpl_inner f).1 j hj) q)
     (fun q p hp => hfar _ ((faceTmpl_inner f).2 p hp) q)
+
+/-- **The qubits of the check of `M` are at distinct points of the grid**, none of them at the point
+of a data qubit, except that the ancilla of a parity is reused in every round. -/
+theorem combCheck_sites (D : Finset (Qubit k)) (R : ℕ) :
+    ∀ ℓ ∈ (combCheck k D R).circuit, ∀ ℓ' ∈ (combCheck k D R).circuit,
+      ∀ a ∈ (combCheck k D R).support ℓ, ∀ b ∈ (combCheck k D R).support ℓ',
+        gPos (octLayout k) (combTmpl k) 0 R a = gPos (octLayout k) (combTmpl k) 0 R b →
+        a = b ∨ ∃ e e', a = anc e ∧ b = anc e' ∧ e.2 = e'.2 := by
+  refine gCheck_pos_inj _ _ _ _ _ _ _ _ _ ?_ ?_ ?_ ?_ ?_
+  · intro n hn n' hn' h
+    obtain ⟨j, l, hl, rfl, -⟩ := combN_dec hn
+    obtain ⟨j', l', hl', rfl, -⟩ := combN_dec hn'
+    rw [combTmpl_tpos hl, combTmpl_tpos hl'] at h
+    obtain ⟨rfl, rfl⟩ := combPos_inj hl hl' h
+    rfl
+  · intro p hp p' hp' h
+    obtain ⟨j, i, hi, rfl, -, -⟩ := combP_dec hp
+    obtain ⟨j', i', hi', rfl, -, -⟩ := combP_dec hp'
+    rw [combTmpl_apos hi, combTmpl_apos hi'] at h
+    obtain ⟨rfl, rfl⟩ := combAnc_inj hi hi' h
+    rfl
+  · intro n hn p hp h
+    obtain ⟨j, l, hl, rfl, -⟩ := combN_dec hn
+    obtain ⟨j', i, hi, rfl, -, -⟩ := combP_dec hp
+    rw [combTmpl_tpos hl, combTmpl_apos hi] at h
+    exact combPos_ne_anc hl hi h
+  · intro q n hn h
+    obtain ⟨j, l, hl, rfl, -⟩ := combN_dec hn
+    obtain ⟨i, hi, j', -, hq⟩ := octPos_range q
+    rw [combTmpl_tpos hl, zero_add] at h
+    exact data_ne_combPos hi hl (hq.symm.trans h)
+  · intro q p hp h
+    obtain ⟨j, i', hi', rfl, -, -⟩ := combP_dec hp
+    obtain ⟨i, -, j', -, hq⟩ := octPos_range q
+    rw [combTmpl_apos hi', zero_add] at h
+    exact data_ne_combAnc hi' (hq.symm.trans h)
 
 end Round
 
