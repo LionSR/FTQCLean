@@ -761,4 +761,143 @@ theorem Qq_nonpos (t n z : ℕ) (ht : 1 ≤ t) (hn : 2 * t + 1 ≤ n) (hz : 2 * 
       rw [Top, hT z (by omega), hT (z + 1) (by omega), hT (z - 1) (by omega)]; ring
     rw [Qq, hTT, hT z (by omega), hC z (by omega)]; ring_nf; rfl
 
+theorem Lq_zero (t n : ℕ) : Lq t n 0 = ∑ i ∈ range (t + 1), (8 : ℤ) ^ i * (n.choose i : ℤ) := by
+  simp only [Lq, QuditLloyd.lloyd, krawtchouk_zero_right]; push_cast; rfl
+
+theorem Cq_zero (t n : ℕ) : Cq t n 0 = ∑ i ∈ range (t + 1), (8 : ℤ) ^ i * (n.choose i : ℤ) := by
+  have hc := card_twoCentre_eq_Cnt (d := 3) (ι := Fin n) t 0
+  have hb := QuditPauli.card_ball (d := 3) (ι := Fin n) t
+  have hw : Symp.weight (0 : Symp (Fin n) (ZMod 3)) = 0 := Symp.weight_eq_zero.2 rfl
+  rw [hw] at hc
+  simp only [Fintype.card_fin] at hc hb
+  rw [hb] at hc
+  push_cast at hc
+  norm_num at hc
+  rw [Cq, Nat.sub_zero, ← hc]
+
+theorem Lq_zero_pos (t n : ℕ) : 0 < Lq t n 0 := by
+  rw [Lq_zero, sum_range_succ']
+  have : 0 ≤ ∑ i ∈ range t, (8 : ℤ) ^ (i + 1) * ((n.choose (i + 1) : ℕ) : ℤ) :=
+    sum_nonneg fun i _ => by positivity
+  simp; linarith
+
+/-- **The remaining inequality of the qutrit bridge**, on the overlapping shells:
+`V · Qq(j) ≤ 81 h(j) L(j)²` for `1 ≤ j ≤ 2t`, i.e. `F(j) ≤ (9ⁿ/V) f(j)` for the filtered
+square. Not proved here. -/
+def BridgeCore (t n : ℕ) : Prop :=
+  ∀ j, 1 ≤ j → j ≤ 2 * t → Lq t n 0 * Qq t n j ≤ 81 * hf t n j * Lq t n j ^ 2
+
 end QuditBridge
+
+namespace QCode
+
+open Module QuditBridge
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] (Q : QCode (ι → ZMod 3))
+
+/-- **The qutrit quantum Hamming bound from the bridge inequality.** Let `Q` be a qutrit code
+with `K ≥ 2`, distance at least `2t + 1`, `t ≥ 2`, and length `n` with `8n ≤ 7t² + 23t + 8`. If
+`BridgeCore t n` holds, then `K V_t(n) ≤ 3ⁿ`. The proof is the Li–Xing bound with Zhang–Chen's
+quadratic-filtered Lloyd square `f_i = h(i) L(i)²` (arXiv:2606.22538v2, eq. (9)), the moment
+identity `QuditBridge.Fq_zero`, and `QuditBridge.Qq_nonpos` beyond the overlap. The hypothesis
+`BridgeCore t n` is not proved here. -/
+theorem quditHammingBound_three_of_core (t : ℕ) (ht : 2 ≤ t) (hK : 2 ≤ finrank ℂ Q)
+    (hd : DistGE (X := fun _ : ι => ZMod 3) Q (2 * t + 1))
+    (hn2 : 8 * Fintype.card ι ≤ 7 * t ^ 2 + 23 * t + 8)
+    (hcore : BridgeCore t (Fintype.card ι)) :
+    finrank ℂ Q * quditVolume 3 t (Fintype.card ι) ≤ 3 ^ Fintype.card ι := by
+  set n := Fintype.card ι
+  have hQ : Q ≠ ⊥ := by rintro rfl; simp at hK
+  have hn := two_mul_add_one_le_card_of_distGE hK (δ := 2 * t) hd
+  set V : ℤ := Lq t n 0
+  have hV : 0 < V := Lq_zero_pos t n
+  have hVv : (quditVolume 3 t n : ℤ) = V := by
+    simp only [V, Lq_zero, quditVolume]; push_cast; norm_num
+  set f : ℕ → ℝ := fun i => ((hf t n i * Lq t n i ^ 2 : ℤ) : ℝ)
+  have hsum : ∀ j, ∑ i ∈ range (n + 1), f i * (krawtchouk (3 ^ 2 - 1) n i j : ℝ) =
+      ((Fq t n j : ℤ) : ℝ) := by
+    intro j
+    simp only [f, Fq, tr, show (3 : ℕ) ^ 2 - 1 = 8 by norm_num]; push_cast; rfl
+  have h81 : ∀ j, j ≤ n → ((Fq t n j : ℤ) : ℝ) = 9 ^ n * (Qq t n j : ℝ) / 81 := by
+    intro j hj
+    have := Fq_eq_Qq t n j hj
+    have h' : ((81 * Fq t n j : ℤ) : ℝ) = ((9 ^ n * Qq t n j : ℤ) : ℝ) := by rw [this]
+    push_cast at h'; linarith
+  have hVr : (0 : ℝ) < V := by exact_mod_cast hV
+  have hlx := Q.quditLiXing hQ hd f (9 ^ n / V) (fun i hi => ?_) ?_ (fun j hj hj2 => ?_)
+    (fun j hj hj2 => ?_)
+  · -- conclusion
+    rw [le_div_iff₀ hVr] at hlx
+    have h9 : (9 : ℝ) ^ n = (3 : ℝ) ^ n * 3 ^ n := by rw [← mul_pow]; norm_num
+    rw [h9] at hlx
+    push_cast at hlx
+    have h3 : (0 : ℝ) < 3 ^ n := by positivity
+    have h4 : (3 : ℝ) ^ n * ((finrank ℂ Q : ℝ) * V) ≤ 3 ^ n * 3 ^ n := by linarith
+    have : (finrank ℂ Q : ℝ) * V ≤ 3 ^ n := le_of_mul_le_mul_left h4 h3
+    have hVq : ((quditVolume 3 t n : ℕ) : ℝ) = V := by exact_mod_cast hVv
+    rw [← hVq] at this
+    exact_mod_cast this
+  · -- `f ≥ 0`
+    have : 0 ≤ hf t n i := by
+      simp only [hf]
+      have : (i : ℤ) ≤ n := by exact_mod_cast hi
+      have : (0 : ℤ) ≤ 9 * i + n + 7 * t - 1 := by
+        have : (1 : ℤ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+        have : (0 : ℤ) ≤ i := by positivity
+        have : (0 : ℤ) ≤ t := by positivity
+        linarith
+      nlinarith
+    have h' : (0 : ℤ) ≤ hf t n i * Lq t n i ^ 2 := mul_nonneg this (sq_nonneg _)
+    simp only [f]; exact_mod_cast h'
+  · -- `f 0 > 0`
+    have h0 : (0 : ℤ) < hf t n 0 := by
+      simp only [hf]; push_cast
+      have : (1 : ℤ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+      nlinarith
+    have h' : (0 : ℤ) < hf t n 0 * Lq t n 0 ^ 2 := mul_pos h0 (pow_pos hV 2)
+    simp only [f]; exact_mod_cast h'
+  · -- beyond the overlap
+    rw [hsum, h81 j hj]
+    have := Qq_nonpos t n j (by omega) (by omega) hj2 hn2
+    have : (Qq t n j : ℝ) ≤ 0 := by exact_mod_cast this
+    have : (0 : ℝ) < 9 ^ n := by positivity
+    nlinarith
+  · -- the overlapping shells and the origin
+    rw [hsum]
+    rcases Nat.eq_zero_or_pos j with rfl | hj1
+    · have h0 := Fq_zero t n (by omega) (by omega)
+      rw [tr_Lq_sq t n 0 (by omega), Cq_zero, ← Lq_zero] at h0
+      refine le_of_eq ?_
+      have h0' : ((Fq t n 0 : ℤ) : ℝ) = (n : ℝ) * (n + 7 * t - 1) * (9 ^ n * V) := by
+        rw [h0]; push_cast; rfl
+      simp only [f, hf]
+      rw [h0']
+      push_cast
+      field_simp
+      ring
+    · rw [h81 j hj]
+      have hc := hcore j hj1 (by omega)
+      have hc' : (V : ℝ) * (Qq t n j : ℝ) ≤ 81 * (hf t n j : ℝ) * (Lq t n j : ℝ) ^ 2 := by
+        exact_mod_cast hc
+      simp only [f]; push_cast
+      rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 81), div_mul_eq_mul_div, div_mul_eq_mul_div,
+        le_div_iff₀ hVr]
+      have : (0 : ℝ) < 9 ^ n := by positivity
+      nlinarith [mul_le_mul_of_nonneg_left hc' this.le]
+
+/-- **The qutrit quantum Hamming bound at `t = 1`, `n = 5`**, the only bridge length for
+`t = 1` (Zhang–Chen, arXiv:2606.22538v2, after eq. (8)), from the crude inequality, checked by
+`decide`. -/
+theorem quditHamming_three_one_five (hn : Fintype.card ι = 5) (hK : 2 ≤ finrank ℂ Q)
+    (hd : DistGE (X := fun _ : ι => ZMod 3) Q 3) : finrank ℂ Q * quditVolume 3 1 5 ≤ 3 ^ 5 := by
+  have hQ : Q ≠ ⊥ := by rintro rfl; simp at hK
+  have h := Q.quditHammingBound_of_crude 1 hQ hd fun s h1 h2 h3 => by
+    rw [hn]
+    interval_cases s
+    · rw [show quditVolume 3 1 5 = 41 by decide, show QuditCrude.Bq (3 ^ 2 - 1) 1 5 1 = 9 by decide,
+        show QuditLloyd.lloyd (3 ^ 2 - 1) 1 5 1 = 32 by decide]; norm_num
+    · rw [show quditVolume 3 1 5 = 41 by decide, show QuditCrude.Bq (3 ^ 2 - 1) 1 5 2 = 4 by decide,
+        show QuditLloyd.lloyd (3 ^ 2 - 1) 1 5 2 = 23 by decide]; norm_num
+  rwa [hn] at h
+
+end QCode
