@@ -60,6 +60,42 @@ instance IsTreeFrom.decidable {J : Type*} [DecidableEq J] :
     haveI := IsTreeFrom.decidable (insert pq.2 S) l
     inferInstanceAs (Decidable (pq.1 ∈ S ∧ pq.2 ∉ S ∧ IsTreeFrom (insert pq.2 S) l))
 
+theorem isTreeFrom_append_singleton {J : Type*} [DecidableEq J] (x : J × J) :
+    ∀ (l : List (J × J)) (S : Finset J), IsTreeFrom S l →
+      x.1 ∈ S ∪ (l.map Prod.snd).toFinset → x.2 ∉ S ∪ (l.map Prod.snd).toFinset →
+        IsTreeFrom S (l ++ [x])
+  | [], S, _, h1, h2 => by
+    simp only [List.map_nil, List.toFinset_nil, Finset.union_empty] at h1 h2
+    exact ⟨h1, h2, trivial⟩
+  | pq :: l, S, ⟨ha, hb, hl⟩, h1, h2 => by
+    refine ⟨ha, hb, isTreeFrom_append_singleton x l _ hl ?_ ?_⟩
+    · simp only [List.map_cons, List.toFinset_cons, Finset.mem_union, Finset.mem_insert] at h1 ⊢
+      tauto
+    · simp only [List.map_cons, List.toFinset_cons, Finset.mem_union, Finset.mem_insert] at h2 ⊢
+      tauto
+
+/-- A list of pairs grows along a tree from `r` if each second entry is new and each first entry
+is `r` or an earlier second entry. -/
+theorem isTreeFrom_of_prev {J : Type*} [DecidableEq J] (r : J) (f : ℕ → J × J) :
+    ∀ P : ℕ, (∀ p < P, (f p).2 ≠ r) → (∀ p < P, ∀ p' < p, (f p).2 ≠ (f p').2) →
+      (∀ p < P, (f p).1 = r ∨ ∃ p' < p, (f p').2 = (f p).1) →
+        IsTreeFrom {r} ((List.range P).map f)
+  | 0, _, _, _ => trivial
+  | P + 1, h1, h2, h3 => by
+    rw [List.range_succ, List.map_append, List.map_singleton]
+    refine isTreeFrom_append_singleton _ _ _
+      (isTreeFrom_of_prev r f P (fun p hp => h1 p (by omega))
+        (fun p hp p' hp' => h2 p (by omega) p' hp') (fun p hp => h3 p (by omega))) ?_ ?_
+    · rcases h3 P (by omega) with h | ⟨p', hp', h⟩
+      · simp [h]
+      · refine Finset.mem_union_right _ (List.mem_toFinset.2 (List.mem_map.2 ⟨f p',
+          List.mem_map.2 ⟨p', List.mem_range.2 hp', rfl⟩, h⟩))
+    · simp only [Finset.mem_union, Finset.mem_singleton, List.mem_toFinset, List.mem_map,
+        List.mem_range, not_or, not_exists, not_and]
+      refine ⟨h1 P (by omega), fun pq ⟨p', hp', hpq⟩ hq => ?_⟩
+      subst hpq
+      exact h2 P (by omega) p' hp' hq.symm
+
 /-- A template of a check on the square grid. -/
 structure Tmpl where
   /-- The number of cat qubits. -/
