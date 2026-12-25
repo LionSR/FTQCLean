@@ -49,6 +49,7 @@ equivalence of stabilizer states to graph states under local Clifford operations
 * `StabCode.graphState_mem_codeSpace`, `StabCode.star_graphState_dotProduct_self`,
   `StabCode.codeSpace_ofGraph_eq_span`: `graphState G` is a unit vector spanning the code space
   of `ofGraph G`, prepared from `graphState ⊥` by `Clifford.graphCZ G`.
+* `StabCode.exists_inner_mapAut_eq_ofGraph`: fixing the signs of a graph state stabilizer.
 * `StabCode.exists_localClifford_eq_ofGraph`: every stabilizer state (`S.numLogical = 0`) is
   mapped to a graph state stabilizer `ofGraph G` by a local Clifford operation.
 -/
@@ -749,6 +750,46 @@ theorem exists_hadamardOn_x_injective (S : StabCode ι) :
   change (PauliAut.hadamardOn (Finset.univ \ I) P).toSymp = 0
   rw [hP1, map_one, GenPauli.toSymp_one]
 
+/-- **Fixing the signs.** A stabilizer with the same classes as a graph state stabilizer is
+mapped to it by conjugation with a `Z`-type Pauli operator. -/
+theorem exists_inner_mapAut_eq_ofGraph (S : StabCode ι) (H : SimpleGraph ι) [DecidableRel H.Adj]
+    (hS : S.hat = (ofGraph H).hat) :
+    ∃ b : ι → F2, S.mapAut (PauliAut.inner (ofZ b)) = ofGraph H := by
+  classical
+  let b : ι → F2 := fun u => if graphGen H u ∈ S then 0 else 1
+  refine ⟨b, ?_⟩
+  let φ : PauliAut ι := PauliAut.inner (ofZ b)
+  have hform : ∀ u : ι, Symp.form (ofZ b : Pauli ι).toSymp (graphGen H u).toSymp = b u := by
+    intro u
+    rw [GenPauli.toSymp_ofZ, Symp.form_apply]
+    simp
+  have hgen_mem : ∀ u : ι, graphGen H u ∈ S.mapAut φ := by
+    intro u
+    by_cases hu : graphGen H u ∈ S
+    · have hb : b u = 0 := by simp [b, hu]
+      have hfix : φ (graphGen H u) = graphGen H u :=
+        PauliAut.inner_apply_of_form_eq_zero ((hform u).trans hb)
+      rw [← hfix]
+      exact map_mem_map hu
+    · have hneg : -(graphGen H u) ∈ S := by
+        have hor := S.mem_or_neg_mem_of_isHermitian (isHermitian_graphGen H u)
+          (hS ▸ toSymp_mem_hat ((isBasis_graphGen_ofGraph H).isGeneratedBy.mem u))
+        exact hor.resolve_left hu
+      have hb : b u = 1 := by simp [b, hu]
+      have hflip : φ (-(graphGen H u)) = graphGen H u := by
+        rw [PauliAut.apply_neg, PauliAut.inner_apply_of_form_eq_one ((hform u).trans hb),
+          neg_neg]
+      rw [← hflip]
+      exact map_mem_map hneg
+  have hle : ofGraph H ≤ S.mapAut φ := by
+    change (ofGraph H).toSubgroup ≤ (S.mapAut φ).toSubgroup
+    rw [← (isBasis_graphGen_ofGraph H).isGeneratedBy, Subgroup.closure_le]
+    rintro _ ⟨u, rfl⟩
+    exact hgen_mem u
+  refine (eq_of_le_of_hat_le hle (Submodule.eq_of_le_of_finrank_eq (hat_mono hle) ?_).ge).symm
+  change _ = (S.mapAut φ).rank
+  rw [rank_mapAut, rank, hS]
+
 /-- Every stabilizer state (`S.numLogical = 0`) is locally Clifford equivalent to a graph state:
 there exist a local Clifford operation `φ` (a product of single-qubit Hadamard and phase gates)
 and a simple graph `G` such that `S.mapAut φ = StabCode.ofGraph G` (Van den Nest, Dehaene,
@@ -827,49 +868,13 @@ theorem exists_localClifford_eq_ofGraph (S : StabCode ι) (hS : S.numLogical = 0
     rw [rank_ofGraph, rank_mapAut]
     exact hS₁_rank.symm
   -- Step 4: Fix the signs of the generators using conjugation by a `Z`-type Pauli operator.
-  let b : ι → F2 := fun u => if graphGen G u ∈ S₂ then 0 else 1
-  let φ₃ : PauliAut ι := PauliAut.inner (ofZ b)
-  let S₃ : StabCode ι := S₂.mapAut φ₃
-  have hφ₃_form : ∀ u : ι,
-      Symp.form (ofZ b : Pauli ι).toSymp (graphGen G u).toSymp = b u := by
-    intro u
-    rw [GenPauli.toSymp_ofZ, Symp.form_apply]
-    simp
-  have hgen_mem : ∀ u : ι, graphGen G u ∈ S₃ := by
-    intro u
-    by_cases hu : graphGen G u ∈ S₂
-    · have hb : b u = 0 := by simp [b, hu]
-      have hfix : φ₃ (graphGen G u) = graphGen G u :=
-        PauliAut.inner_apply_of_form_eq_zero ((hφ₃_form u).trans hb)
-      rw [← hfix]
-      exact map_mem_map hu
-    · have hneg : -(graphGen G u) ∈ S₂ := by
-        have hor := S₂.mem_or_neg_mem_of_isHermitian (isHermitian_graphGen G u)
-          (hS₂_hat ▸ toSymp_mem_hat ((isBasis_graphGen_ofGraph G).isGeneratedBy.mem u))
-        exact hor.resolve_left hu
-      have hb : b u = 1 := by simp [b, hu]
-      have hflip : φ₃ (-(graphGen G u)) = graphGen G u := by
-        rw [PauliAut.apply_neg,
-          PauliAut.inner_apply_of_form_eq_one ((hφ₃_form u).trans hb), neg_neg]
-      rw [← hflip]
-      exact map_mem_map hneg
-  have hle : ofGraph G ≤ S₃ := by
-    change (ofGraph G).toSubgroup ≤ S₃.toSubgroup
-    rw [← (isBasis_graphGen_ofGraph G).isGeneratedBy, Subgroup.closure_le]
-    rintro _ ⟨u, rfl⟩
-    exact hgen_mem u
-  have hhat_eq : (ofGraph G).hat = S₃.hat := by
-    refine Submodule.eq_of_le_of_finrank_eq (hat_mono hle) ?_
-    change (ofGraph G).rank = S₃.rank
-    rw [rank_ofGraph, rank_mapAut, rank_mapAut]
-    exact hS₁_rank.symm
-  have hS₃_eq : S₃ = ofGraph G := (eq_of_le_of_hat_le hle hhat_eq.ge).symm
-  refine ⟨φ₃ * φ₂ * φ₁, ?_, G, inferInstance, ?_⟩
+  obtain ⟨b, hb⟩ := exists_inner_mapAut_eq_ofGraph S₂ G hS₂_hat.symm
+  refine ⟨PauliAut.inner (ofZ b) * φ₂ * φ₁, ?_, G, inferInstance, ?_⟩
   · exact PauliAut.isLocalClifford_mul
       (PauliAut.isLocalClifford_mul (PauliAut.inner_mem_localClifford _)
         (PauliAut.phaseGateOn_mem_localClifford D))
       (PauliAut.hadamardOn_mem_localClifford T)
   · rw [← mapAut_mul, ← mapAut_mul]
-    exact hS₃_eq
+    exact hb
 
 end StabCode
