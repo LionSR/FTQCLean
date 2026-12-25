@@ -52,7 +52,7 @@ closed form:
 | Quantity | Closed form | Where proved |
 |---|---|---|
 | `2^r wB_j` | `v_{2m} = 2^{2t−1}(2t−m)(3t−1−m)!/(t−m)!`, `v_{2m+1} = 2^{2t−1}(6t−4−m)(3t−2−m)!/(t−1−m)!`, `0` for `j > 2t` | `rains_w_family.md` (tcount, 63973b46) |
-| `2^r wS_j` | `u_{2k} = 2^{2t−1}(3t−1−k)!/(t−1−k)!`, `u_{2k+1} = 2^{2t−1}·3k(3t−2−k)!/(t−1−k)!`, `0` for `j ≥ 2t` | `qhb_crude_route.md` §12 (8) (e555e679) |
+| `2^r wS_j` | `u_{2k} = 2^{2t−1}(3t−1−k)!/(t−1−k)!`, `u_{2k+1} = 2^{2t−1}·3k(3t−2−k)!/(t−1−k)!`, `0` for `j ≥ 2t` | `qhb_crude_route.md` §12 (8) (e555e679); independently `rains_w_family.md`, "The wS family" (tcount, 52883609) |
 | `w_i` | `w_{2m} = 3·2^{2t−1}(3t−1−m)!/(t−1−m)!`, `w_{2m+1} = 3·2^{2t−1}(3t−2−m)(3t−2−m)!/(t−1−m)!` (`m ≤ t−1`), `0` for `i ≥ 2t` | `rains_w_family.md` |
 
 Both closed-form proofs use the same method:
