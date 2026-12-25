@@ -1246,6 +1246,16 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
+* **Constant depth overhead (Aharonov–Ben-Or, quant-ph/9906129 §12, conjectured impossible)**
+  (`constant_depth_overhead.md`, paper only, not refereed). In their model (no mid-circuit
+  measurement, fresh qubits, block-wise decoding of each output from `r ≤ log^(2−δ)(1/ε)` qubits),
+  simulating a depth-2 Bell-sampling circuit to error `ε` needs depth `≥ c δ log log(1/ε)`, so
+  constant overhead uniform in `ε` fails there; one imported concentration step for shallow
+  quantum circuits (arXiv:2204.03455) is still to be checked. The same holds for classical
+  circuits, so this does not address the fixed-`ε` reading ABO meant; that stays open. Also: with
+  noiseless polynomial-time post-processing, any depth lower bound for a no-input task implies a
+  classical sampling lower bound (a barrier).
+
 * **Knill's question whether postselected thresholds are strictly higher (2004)**
   (`knill_postselection.md`, paper only, not refereed). (a) In the model of
   Buhrman–Cleve–Laurent–Linden–Schrijver–Unger (perfect Clifford operations, depolarized
