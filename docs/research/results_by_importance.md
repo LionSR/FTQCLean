@@ -1336,12 +1336,19 @@ and none of this has been refereed.
   Not readable from here: Rains, IEEE TIT 44 (1998), and Nebe–Rains–Sloane Thm 13.4.1. So the
   quantum Hamming bound is unconditional for `n ≥ 6t − 1` (every `t`), for pure codes, and for every
   `n` when `t ≤ 9` (exact Farkas certificates of the general-code shadow LP at `n = 6t − 2`, checked
-  in integers, `qhb/rains_certs/`; in Lean for `t ≤ 7`, `QCode.six_mul_sub_one_le_card`,
-  Quantum/Code/RainsGeneral); impure codes with `t ≥ 10` and
-  `n < 6t − 1` rest on the citation, but an explicit dual certificate in closed form (product
-  polynomials `g_B ± h`, weights by Krawtchouk inversion) is checked exactly for every `t ≤ 80`;
-  that it works for every `t` reduces to hypergeometric identities, not yet proved
-  (`qhb_crude_route.md` §12). The reduction to Thm 14 cannot cover impure codes: the
+  in integers, `qhb/rains_certs/`; in Lean for `t ≤ 9`, `QCode.six_mul_sub_one_le_card`,
+  Quantum/Code/RainsGeneral, the shorter lengths by a padding lift of the certificate).
+  **New, on paper for every `t`, not yet refereed:** Rains's Thm 15 for every qubit code, impure
+  and nonadditive included. An explicit dual certificate of the general-code shadow LP at
+  `n = 6t − 2` in closed form (product polynomials `g_B ± h` with constants `−5t/2`,
+  `−(15t−8)/2`; weights by Krawtchouk inversion, `w_{2k} = w_0 C(t−1,k)/C(3t−1,k)` and
+  hypergeometric companions), proved valid for every `t` by a residue computation (substitution
+  `z = −s/(4+3s)`, then two cubics coincide); the `w` family in `rains_w_family.md` (tcount
+  session), the shadow weights twice independently (`rains_w_family.md` and
+  `qhb_crude_route.md` §12 (8)); exact step checks for small `t`, the whole certificate exact for
+  `t ≤ 80`; the padding lift gives every `n ≤ 6t − 2`. With the crude route this makes the
+  quantum Hamming bound unconditional on paper for every `t` and every `n`, with no citation
+  left. The reduction to Thm 14 cannot cover impure codes: the
   Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
