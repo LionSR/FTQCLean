@@ -1089,30 +1089,20 @@ private theorem bh_linearIndependent (m : ℕ) :
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, Fintype.sum_sum_type,
       Sum.elim_inl, Sum.elim_inr, Matrix.row_apply, Fin.sum_univ_three] at hq
     exact hq
+  -- the rows of `G₁` vanish on the qubits `5, 6, 7`, which read off `G₀`
+  have hr : ∀ r : Fin 8, (∀ j, bhG₁ m j (Sum.inr r) = 0) →
+      c (Sum.inr 0) * bhG₀ m 0 (Sum.inr r) + c (Sum.inr 1) * bhG₀ m 1 (Sum.inr r) +
+        c (Sum.inr 2) * bhG₀ m 2 (Sum.inr r) = 0 := fun r hf => by
+    simpa only [hf, mul_zero, Finset.sum_const_zero, zero_add] using hpt (Sum.inr r)
   have hb2 : c (Sum.inr 2) = 0 := by
-    have h7 := hpt (Sum.inr 7)
-    have hf : ∀ j : Fin (2 * m), bhG₁ m j (Sum.inr 7) = 0 := fun _ => rfl
-    simp only [hf, mul_zero, Finset.sum_const_zero, zero_add] at h7
-    have hg0 : bhG₀ m 0 (Sum.inr 7) = 0 := rfl
-    have hg1 : bhG₀ m 1 (Sum.inr 7) = 0 := rfl
-    have hg2 : bhG₀ m 2 (Sum.inr 7) = 1 := rfl
-    rw [hg0, hg1, hg2] at h7
-    simpa using h7
+    simpa using show c (Sum.inr 0) * 0 + c (Sum.inr 1) * 0 + c (Sum.inr 2) * 1 = 0 from
+      hr 7 fun _ => rfl
   have hb0 : c (Sum.inr 0) = 0 := by
-    have h5 := hpt (Sum.inr 5)
-    have hf : ∀ j : Fin (2 * m), bhG₁ m j (Sum.inr 5) = 0 := fun _ => rfl
-    simp only [hf, mul_zero, Finset.sum_const_zero, zero_add, hb2, zero_mul, add_zero] at h5
-    have hg0 : bhG₀ m 0 (Sum.inr 5) = 1 := rfl
-    have hg1 : bhG₀ m 1 (Sum.inr 5) = 0 := rfl
-    rw [hg0, hg1] at h5
-    simpa using h5
+    simpa [hb2] using show c (Sum.inr 0) * 1 + c (Sum.inr 1) * 0 + c (Sum.inr 2) * _ = 0 from
+      hr 5 fun _ => rfl
   have hb1 : c (Sum.inr 1) = 0 := by
-    have h6 := hpt (Sum.inr 6)
-    have hf : ∀ j : Fin (2 * m), bhG₁ m j (Sum.inr 6) = 0 := fun _ => rfl
-    simp only [hf, mul_zero, Finset.sum_const_zero, zero_add, hb2, hb0, zero_mul, add_zero] at h6
-    have hg1 : bhG₀ m 1 (Sum.inr 6) = 1 := rfl
-    rw [hg1] at h6
-    simpa using h6
+    simpa [hb2, hb0] using
+      show c (Sum.inr 0) * _ + c (Sum.inr 1) * 1 + c (Sum.inr 2) * _ = 0 from hr 6 fun _ => rfl
   intro u
   cases u with
   | inr r =>
