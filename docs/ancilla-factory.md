@@ -13,13 +13,13 @@ built. A step is done only if a Lean name stands next to it.
    together with the faults of the gates and measurements of the teleportation.
 2. **State.** The ancilla of step `t` is `vecState (U Π)` with a Pauli error (`teleBranch`), `U` the
    gate and `Π` the projector on the code of the at most two active blocks.
-3. **Size.** Two factories have at most `2 facQubits Cf a n ε₀ = 2 Cf n (log (n / ε₀)) ^ a` qubits.
+3. **Size.** Two factories have at most `2 facQubits Cf b a n ε₀ = 2 Cf n ^ b (log (n / ε₀)) ^ a`
+   qubits, for any `b` with `α b < 1`.
 
-**The size must be generalized first.** The programs of the tower act one location after another on
-fresh ancillas. An encoding circuit of a block of `n` qubits has about `n²` locations, so the size
-is about `n² polylog`, not `n polylog`. The theorem chooses `n ≤ γ W ^ α` for any `0 < α < 1`, so a
-size `Cf n ^ b (log (n / ε₀)) ^ a` is still a vanishing fraction of `W` when `α b < 1`. The space
-bound has to be proved in this form.
+The power `b` is needed. The programs of the tower act one location after another on fresh ancillas.
+An encoding circuit of a block of `n` qubits has about `n²` locations, so the size is about
+`n² polylog`, not `n polylog`. The theorem allows every `0 < α < 1`, so the block size
+`n ≤ γ W ^ α` can be chosen with `α b < 1`, and the factories are still a vanishing fraction of `W`.
 
 The time to run a factory is not a hypothesis. Steps without an active block are allowed, and such
 steps count in the depth `D ≤ A W ^ β`.
@@ -54,7 +54,7 @@ construction with magic states (`FTQCLean.FT.Tower.DistillTower`).
 | Decoding | The recursion `T_k`, and the hypotheses of the noise theorem on witnesses and regions | open |
 | Preparation | Information sets: `KX` in `\|0⟩`, `KZ` in `\|+⟩`, the logical state on the other qubits | `CSSCode.exists_infoSets` |
 | Preparation | The encoding circuit prepares `vecState (U Π)` | open |
-| Main theorem | The space bound for factories of polynomial size | open |
+| Main theorem | The space bound for factories of polynomial size | `ConstantOverheadTeleport.space_le` |
 | Main theorem | One noise on the factories and the code blocks gives `IsNearLS` on `RegLoc`; substitution | open |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which

@@ -497,13 +497,14 @@ theorem spRate_lt_of_lt_histThreshold {S : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp : 
 memory and the factories, at which the Peierls bounds of `D` rounds of both sectors, for `2 D`
 teleported blocks and one final measurement of every block, and the failures of the ancillas add up
 to at most `ε`. -/
-theorem exists_block_size (S κ : ℕ) {α β A Cf a ε η p : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
-    (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
+theorem exists_block_size (S κ : ℕ) {α β A Cf b a ε η p : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
+    (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (hb : 0 ≤ b) (hαb : α * b < 1) (ha : 0 ≤ a)
+    (hε0 : 0 < ε) (hε1 : ε ≤ 1)
     (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
     ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
       ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
         ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
-            2 * facQubits Cf a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
+            2 * facQubits Cf b a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
         (2 * D + (F.spacetimeFamily 0).numBlocks m W) *
             (peierlsBlockFail (Fintype.card (Bit (F.Q m) (F.Cp m) D)) F.cssΔ (F.d m)
                 (spRate (secK F.r F.c S + 2) (secM F.r F.c) p) +
@@ -514,8 +515,8 @@ theorem exists_block_size (S κ : ℕ) {α β A Cf a ε η p : ℝ} (hα0 : 0 < 
   have hq0 := spRate_nonneg (secK F.r F.c S + 2) (secM F.r F.c) hp0
   set q := spRate (secK F.r F.c S + 2) (secM F.r F.c) p with hq
   obtain ⟨W₀, hW₀⟩ := teleported_constant_overhead (F.spacetimeFamily 0) κ (α := α) (β := 2 * β)
-    (A := 2 * (A + 1) ^ 2) (Cf := Cf) (a := a) hα0 hα1 (by positivity) (by positivity) hCf ha
-    hε0 hε1 hη hq0 hlt
+    (A := 2 * (A + 1) ^ 2) (Cf := Cf) (b := b) (a := a) hα0 hα1 (by positivity) (by positivity)
+    hCf hb hαb ha hε0 hε1 hη hq0 hlt
   refine ⟨max W₀ 1, fun W D hW hD => ?_⟩
   have hW1 : (1 : ℝ) ≤ W := by exact_mod_cast le_of_max_le_right hW
   have hD0 : (0 : ℝ) ≤ D := Nat.cast_nonneg D
@@ -579,8 +580,8 @@ open scoped Classical in
 super-logarithmic distance, with codes `C m`. Below `histThreshold F S > 0`, all sufficiently wide
 computations of width `W` with `D ≤ A W ^ β` steps have a block size `n_m ≈ W ^ α` such that
 
-* the memory and two factories of `C_f n (log (n / ε₀)) ^ a` qubits use at most `(κ / R + η) W`
-  qubits, for ancillas of failure probability `ε₀ = ancTarget ε (2 (D + 1) ^ 2)`;
+* the memory and two factories of `C_f n ^ b (log (n / ε₀)) ^ a` qubits use at most `(κ / R + η) W`
+  qubits, if `α b < 1`, for ancillas of failure probability `ε₀ = ancTarget ε (2 (D + 1) ^ 2)`;
 * every computation in which each step is a noisy extraction round on all blocks and the
   teleportation of a gate on at most two blocks is `Exact` except with probability `ε`. The noise
   is local stochastic of rate `p` on all locations, hooks included, with arbitrary (adversarial)
@@ -591,13 +592,14 @@ factories are not: their size and the quality `IsNearLS` of the ancillas are hyp
 extraction rounds are modelled by the Pauli errors that they leave and by their outcomes; see
 `constant_overhead_circuit_output` for the circuits. -/
 theorem constant_overhead_teleported {C : ∀ m, CSSCode (F.Q m)}
-    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ : ℕ) {α β A Cf a ε η p : ℝ}
-    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a)
+    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ : ℕ) {α β A Cf b a ε η p : ℝ}
+    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (hb : 0 ≤ b)
+    (hαb : α * b < 1) (ha : 0 ≤ a)
     (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
     ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
       ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
         ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
-            2 * facQubits Cf a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
+            2 * facQubits Cf b a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
         ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S)
           (decP : ∀ T, Decoder (spacetime (F.Pp m) T))
           (decB : ∀ T, Decoder (spacetime (F.Pb m) T)),
@@ -615,7 +617,7 @@ theorem constant_overhead_teleported {C : ∀ m, CSSCode (F.Q m)}
             then w ω * adv ω e else 0) ≤ ε := by
   obtain ⟨hlt, hK1⟩ := spRate_lt_of_lt_histThreshold F hp0 hp
   have hq0 := spRate_nonneg (secK F.r F.c S + 2) (secM F.r F.c) hp0
-  obtain ⟨W₀, hW₀⟩ := exists_block_size F S κ hα0 hα1 hβ hA hCf ha hε0 hε1 hη hp0 hp
+  obtain ⟨W₀, hW₀⟩ := exists_block_size F S κ hα0 hα1 hβ hA hCf hb hαb ha hε0 hε1 hη hp0 hp
   refine ⟨W₀, fun W D hW hD => ?_⟩
   obtain ⟨m, hk, hn1, hn2, hspace, hfail⟩ := hW₀ W D hW hD
   refine ⟨m, hk, hn1, hn2, hspace, fun τp τb decP decB hdP hdB act hact w δ hw hδ adv ha0 ha1 =>
