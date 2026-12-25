@@ -554,20 +554,36 @@ bound "the lock lasts ≤ λτ" can therefore not come from the *exhaustion* of 
 does in the counterexample (stale values ≈ 2N run out after ≈ 2N steps). It has to come from the
 *structure* of the comparisons.
 
-**What sustains the counterexample.** At every step both anyons compare two stale values whose
-difference is engineered: m⁺ = 2N − t + τ against m⁻ = 2N + 1 − t + τ. Two checks show that live
-far readings do not reproduce it.
-- *Modelling.* A naive lock model, "one side reads a leak through the partner, the other side a
-  far reading A or B, and the lock persists while |A − B| < v + 1", predicts that live
-  symmetric far anyons sustain the lock. This is not what happens.
-- *Simulation* (`lake_window/sustain.py`, v = 3). The pair X = 0, Y = v + 1 is seeded with the
-  counterexample's stale fields only within distance 2v of the pair. Far error runs at s = 4(v+1)
-  or 20(v+1) give genuine far readings. The pair region empties by t = 3 in every case. The only
-  longer cases (22 steps) are runs where the far runs' near ends invade the region (R > s), not a
-  lock. With the stale field seeded *everywhere*, the lock lasts ≈ 2N as in the note.
-- So sustaining needs stale values on both sides along the whole ray. HC values are retarded
-  distances to world-lines of speed ≤ 1, so their increments per step lie in [v − 2, v + 2] while
-  the ray stays on one world-line. They do not have the engineered decrease.
+**What sustains the counterexample (corrected).** An earlier version of this section said that
+live far readings do not sustain the lock. That test seeded the stale fields only within 2v of the
+pair, so the far readings were 0 until the far signals arrived, and the lock broke at once. With
+the seed out to radius s, the distance of the far error runs (`sustain.py`, v = 3 and 6), the lock
+**is** sustained by the live far anyons:
+
+| v | s | Pair alive with far runs | Pair alive, same seed, no far runs |
+|---|---|---|---|
+| 3 | 16 | 32 | 6 |
+| 3 | 32 | 64 | 11 |
+| 3 | 80 | 160 | 27 |
+
+So a seeded lock lasts about 2s steps, where s is the distance to the environment, not the age of
+the history. In the multi-scale argument s ~ μQ^k, far above the island width. A lock, once
+entered, would break the erosion budget. **Everything therefore hinges on seeding.**
+
+**What the leak identities give (paper).** Let X read a leak through its nearer neighbour Y at
+steps t₁ < t₂. With s_i = t_i − q_i, `leak_identity` gives
+(Y(s₂) − Y(s₁)) − (X(t₂) − X(t₁)) = (q₂ − q₁)v, and |Y(s₂) − Y(s₁)| ≤ |s₂ − s₁|.
+- *Consecutive away-moves are impossible (Lemma E₁).* Take t₂ = t₁ + 1 with X(t₂) = X(t₁) − 1,
+  i.e. X moved away. Put u = q₁ − q₂. Then |uv + 1| ≤ |u + 1| forces u = 0 for v ≥ 2. In that
+  case Y(s₂) = Y(s₁) − 1, so Y moved toward X between the two leak points, while the second leak
+  needs Y to have moved away there. This is a contradiction, so two consecutive leak-caused
+  away-moves through the same partner are impossible.
+- *The period-2 lock is not excluded.* For t₂ = t₁ + 2 and X(t₂) = X(t₁) (away, then back),
+  u = 0 is consistent when Y moves away, back, away. That is exactly the alternation of the
+  counterexample. The identities alone cannot exclude it.
+- *Speed ∞.* The suggested route "prove it at v = ∞, then perturb" does not apply: at v = ∞ the
+  readings are exact and there are no leaks, so the statement is vacuous there. Leaks exist only
+  at finite v.
 
 **Seeding from trivial messages, numerics.** All runs start from trivial messages.
 - `lockseed.py`: a random or palindromic centre island between two symmetric far error runs,
@@ -575,23 +591,26 @@ far readings do not reproduce it.
   0.91·(4w + 2M/v + 10) steps. No lock.
 - `osc.py`: i.i.d. noise p ∈ {0.3, 0.45}, v ∈ {2, 3, 6}. The longest back-and-forth streak of any
   anyon is 3–5 steps.
-- `awayleak.py`: i.i.d. noise p = 0.4, v ∈ {2, 3, 6, 11}. A move *away* from the nearer
-  neighbour caused by a leaked reading on that side occurs 1–7 times in ≈ 6000 moves, and
-  **never on two consecutive steps of the same anyon**.
+- `awayleak.py`: i.i.d. noise p ∈ {0.3, 0.4, 0.45}, v ∈ {2, 3, 6, 11}. A move *away* from the
+  nearer neighbour caused by a nonzero leaked reading on that side occurs 0–6 times in
+  ≈ 3600–8900 moves.
+  - It never occurs on two consecutive steps of one anyon, as Lemma E₁ requires.
+  - One period-2 recurrence was found (v = 6, p = 0.45). It is an interior anyon of a 5-anyon
+    cluster, with a genuine reading on the other side, which decodes within 4 steps. It is not a
+    lock.
+  - A first version counted zero readings as leaks and reported spurious streaks; that is fixed.
 
-**Proposed replacement for the extreme-anyon bound (Lemma E, not proved).** In a run from trivial
-messages, an anyon never moves away from its nearer neighbour on two consecutive steps because of
-a leaked reading on that side.
+**The needed statement (Lemma S, "no seeding", not proved).** In a run from trivial messages, no
+pair X < Y enters the period-2 lock: gap v + 1, X reading a leak through Y in phase with Y's
+recession, and the leaked value exceeding X's other reading.
 
-With Lemma E (and Lemma NL for interior anyons), an extreme anyon's outward moves are isolated
-single steps, each followed by a genuine approach. A leak needs the identity
-Y(t−q) = X + (q+1)v + 1, and by `leak_spacing` two leaks through a unit-speed receding partner are
-≥ (v+1)/2 steps apart unless the reader moves in lockstep. So the fronts of the stale-note
-argument advance at average speed ≥ 1 − O(1/v), and erosion holds with C = 3 + O(1/v) and no λτ
-term.
+E₁ (proved above, on paper) handles consecutive steps. S is about the period-2 pattern, which
+the identities allow. The numerics have no lock and no extreme-anyon period-2 recurrence, but no
+proof is known.
 
 **Status.**
-- The λτ form is not provable as stated: old values never run out.
-- Lemma E is the right target. It is supported by the numerics above, but not proved.
-- NL (cubic-barrier) and E are the same kind of statement: a leak-driven wrong step cannot be
-  followed by a second one at the same anyon. A joint attempt via the leak identities is natural.
+- The λτ form is the wrong measure: old values never run out, and seeded locks last ≈ 2s, not ≈ τ.
+- Lemma E₁ is proved on paper from `leak_identity` and Lip.
+- Lemma S (no seeding of the period-2 lock) is the real target for the extreme anyon. It is open.
+- NL (cubic-barrier) and S are both seeding statements about leak configurations reachable from
+  trivial messages.
