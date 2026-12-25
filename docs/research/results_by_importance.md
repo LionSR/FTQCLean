@@ -1130,7 +1130,9 @@ and none of this has been refereed.
   `n_r q ≤ 1/(132 e)` per round. The second term is AGP's unprotected final decoding step. The
   fault-distance hypothesis (FD) is assumed, derived informally only for rounds without hooks.
   This is the Markovian side of (E): there the bath's memory defeats postselection. Lean: the
-  graded cone lemma is being formalized.
+  graded cone lemma is in Lean (`GradedCone.act_inCone`, FT/Postselection/GradedCone); the referee
+  (`referee_postselection_G.md`) found no fatal error; (FD) must be stated with the fault distance
+  of the round (hooks) and for rounds whose circuit preserves the single-fault errors.
 
 * Non-commuting Gaussian bath, local memory (`docs/research/noncommuting_bath_proof.md`, 9 lemmas;
   refereed, `referee_noncommuting_bath.md`: no fatal error, two fixable points). At zero
@@ -1139,7 +1141,8 @@ and none of this has been refereed.
   local, translation-invariant memory in place of concatenation. At positive temperature only the
   vacuum part must be summable and the thermal excess may decay as any power (scale form), where
   Ng–Preskill's sufficient condition does not apply. Lean: stage 1 of 4 done
-  (`LocalDecoder.Sweep.Circuit.traceDistance_twoSided_le`, FT/Sweep/TwoSidedTrace).
+  (`LocalDecoder.Sweep.Circuit.traceDistance_twoSided_le`, FT/Sweep/TwoSidedTrace), and the bath
+  is realized by coherent vectors, constructed, not assumed (`CoherentRealization.exists_weyl_step`).
 
 * The sweep rule on the cubic lattice with rough boundaries (arXiv:2004.07247, Supplementary
   Note 2) has no threshold for local stochastic noise once the period `τ ≥ C log(1/p)/p`
@@ -1148,8 +1151,14 @@ and none of this has been refereed.
   rough boundary that the rule can raise but not lower, and after `L` cycles no noiseless sweeps
   return the error to a stabilizer, except with probability `2Lδ^L`. In particular no threshold for
   the period `c log L` that the paper recommends. The paper's evidence is numerical for independent
-  noise (`≈ 1.7%`), which this does not contradict. Open: a constant period. Statement 35 (the
-  rhombic dodecahedral lattice with smooth boundaries) fails for another reason.
+  noise (`≈ 1.7%`), which this does not contradict. Statement 37 (paper and simulation, refereeing
+  and Lean under way) covers constant periods too, on the torus as well: with the eight directions
+  in a fixed periodic order, each for `τ` rounds, a planar region with sides `≥ 4τ+1` returns to
+  itself after one cycle, so local stochastic noise that adds one tile of side `O(τ)` waits at most
+  about `L² p^(−100τ²)` rounds for a logical error. So the long period of `SweepRule.sweep_threshold`
+  (`≥ C log(LT)`, or a fixed direction) is not an artifact of the proof. Statement 35 (the
+  rhombic dodecahedral lattice with smooth boundaries) fails for another reason; its referee
+  report (`referee_statement35.md`) found no fatal error.
 
 * Quenched random error rates for the toric code with noisy syndromes (`docs/research/local_decoders.md`,
   Statements 30–31). Proposition 3 (complete paper proof): if each check is broken for
