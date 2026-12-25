@@ -277,44 +277,47 @@ theorem inner_expChecks_le {t w : ℕ} (hw : 1 ≤ w) (hwt : 10 ^ 10 * w ≤ t) 
   rw [mul_pow] at h3
   nlinarith [pow_pos hw0 3]
 
+/-- The union bound for degrees `l + m` and `r`: if the term of each weight `w ≤ W` is at most
+`(1 / 8) ^ w`, then at most `n! / 7` of the `n!` configurations have a set of at most `W` bits
+hitting at most `l` checks per bit. -/
+theorem card_badExpansion_le_div_seven {N T r l m W : ℕ} (hcard : N * (l + m) = T * r)
+    (hr : 0 < r) (hl : 1 ≤ l) (hT : 0 < T) (hW : l * W ≤ T) (hWr : W * (l + m) ≤ T * r)
+    (h : ∀ w, 1 ≤ w → w ≤ W →
+      (3 * (N : ℝ) / w) * (3 ^ l * (((l * w : ℕ) : ℝ) / T) ^ m) ≤ 1 / 8) :
+    (#{σ : Fin N × Fin (l + m) ≃ Fin T × Fin r | ∃ S : Finset (Fin N), 1 ≤ #S ∧ #S ≤ W ∧
+        #(((S ×ˢ (univ : Finset (Fin (l + m)))).map σ.toEmbedding).image Prod.fst) ≤
+          l * #S} : ℝ) ≤ (T * r).factorial / 7 := by
+  set n := (T * r).factorial
+  refine (card_badExpansion_le (by simpa only [Fintype.card_fin] using hcard) W l
+    (by simpa only [Fintype.card_fin]) (by simpa only [Fintype.card_fin])
+    (by simpa only [Fintype.card_fin]) hr).trans ?_
+  simp only [Fintype.card_fin]
+  calc ∑ w ∈ Icc 1 W, (N.choose w : ℝ) *
+        (n * (T.choose (l * w) * (((l * w : ℕ) : ℝ) / T) ^ (w * (l + m))))
+      ≤ ∑ w ∈ Icc 1 W, n * (1 / 8 : ℝ) ^ w := by
+        refine sum_le_sum fun w hw => ?_
+        obtain ⟨hw1, hwW⟩ := mem_Icc.1 hw
+        have hb := choose_mul_choose_mul_pow_le' N T (m * w) hw1 (Nat.mul_pos hl hw1) hT
+        rw [pow_mul _ l w, pow_mul _ m w, ← mul_pow, ← mul_pow] at hb
+        rw [mul_left_comm, mul_comm w, add_mul]
+        gcongr
+        exact hb.trans (pow_le_pow_left₀ (by positivity) (h w hw1 hwW) w)
+    _ ≤ n * (1 / 7) := by
+        rw [← mul_sum]
+        gcongr
+        exact geom_eighth_le _
+    _ = n / 7 := by ring
+
 /-- **Most `(16, 32)`-regular configurations expand on the bit side.** -/
 theorem card_badExpansion_bits_le {t : ℕ} (ht : 1 ≤ t) :
     (#{σ : Fin (32 * t) × Fin 16 ≃ Fin (16 * t) × Fin 32 | ∃ S : Finset (Fin (32 * t)),
         1 ≤ #S ∧ #S ≤ expRad t ∧
         #(((S ×ˢ (univ : Finset (Fin 16))).map σ.toEmbedding).image Prod.fst) ≤ 14 * #S} : ℝ) ≤
       (16 * t * 32).factorial / 7 := by
-  have hcard : Fintype.card (Fin (32 * t)) * 16 = Fintype.card (Fin (16 * t)) * 32 := by
-    simp only [Fintype.card_fin]; ring
   have hR := expRad_mul_le t
-  set n := (16 * t * 32).factorial
-  refine (card_badExpansion_le hcard (expRad t) 14 (by simp only [Fintype.card_fin]; omega)
-    (by simp only [Fintype.card_fin]; omega) (by simp only [Fintype.card_fin]; omega)
-    (by norm_num)).trans ?_
-  simp only [Fintype.card_fin]
-  have hterm : ∀ w ∈ Icc 1 (expRad t), ((32 * t).choose w : ℝ) * (n * ((16 * t).choose (14 * w) *
-      (((14 * w : ℕ) : ℝ) / ((16 * t : ℕ) : ℝ)) ^ (w * 16))) ≤ n * (1 / 8) ^ w := by
-    intro w hw
-    rw [mem_Icc] at hw
-    have hwt : 10 ^ 10 * w ≤ t := (Nat.mul_le_mul_left _ hw.2).trans hR
-    have hb := choose_mul_choose_mul_pow_le' (32 * t) (16 * t) (2 * w) hw.1 (k := 14 * w)
-      (by omega) (by omega)
-    have hin := inner_expBits_le hw.1 hwt
-    have he : w * 16 = 14 * w + 2 * w := by ring
-    have hpow : (3 * ((32 * t : ℕ) : ℝ) / w) ^ w * (3 ^ (14 * w) *
-        (((14 * w : ℕ) : ℝ) / ((16 * t : ℕ) : ℝ)) ^ (2 * w)) ≤ (1 / 8) ^ w := by
-      set a : ℝ := (((14 * w : ℕ) : ℝ) / ((16 * t : ℕ) : ℝ))
-      rw [pow_mul, pow_mul, ← mul_pow, ← mul_pow]
-      exact pow_le_pow_left₀ (by positivity) hin w
-    calc ((32 * t).choose w : ℝ) * (n * ((16 * t).choose (14 * w) *
-          (((14 * w : ℕ) : ℝ) / ((16 * t : ℕ) : ℝ)) ^ (w * 16)))
-        = n * (((32 * t).choose w : ℝ) * ((16 * t).choose (14 * w) *
-          (((14 * w : ℕ) : ℝ) / ((16 * t : ℕ) : ℝ)) ^ (14 * w + 2 * w))) := by rw [he]; ring
-      _ ≤ n * (1 / 8) ^ w := by gcongr; exact hb.trans hpow
-  refine (sum_le_sum hterm).trans ?_
-  rw [← mul_sum]
-  have := geom_eighth_le (expRad t)
-  calc (n : ℝ) * ∑ w ∈ Icc 1 (expRad t), (1 / 8 : ℝ) ^ w ≤ n * (1 / 7) := by gcongr
-    _ = n / 7 := by ring
+  exact card_badExpansion_le_div_seven (l := 14) (m := 2) (by ring) (by norm_num) (by norm_num)
+    (by omega) (by omega) (by omega)
+    fun w hw hwW => inner_expBits_le hw ((Nat.mul_le_mul_left _ hwW).trans hR)
 
 /-- **Most `(32, 16)`-regular configurations expand**: the transposed ensemble. -/
 theorem card_badExpansion_checks_le {t : ℕ} (ht : 1 ≤ t) :
@@ -322,38 +325,10 @@ theorem card_badExpansion_checks_le {t : ℕ} (ht : 1 ≤ t) :
         1 ≤ #S ∧ #S ≤ expRad t ∧
         #(((S ×ˢ (univ : Finset (Fin 32))).map τ.toEmbedding).image Prod.fst) ≤ 28 * #S} : ℝ) ≤
       (32 * t * 16).factorial / 7 := by
-  have hcard : Fintype.card (Fin (16 * t)) * 32 = Fintype.card (Fin (32 * t)) * 16 := by
-    simp only [Fintype.card_fin]; ring
   have hR := expRad_mul_le t
-  set n := (32 * t * 16).factorial
-  refine (card_badExpansion_le hcard (expRad t) 28 (by simp only [Fintype.card_fin]; omega)
-    (by simp only [Fintype.card_fin]; omega) (by simp only [Fintype.card_fin]; omega)
-    (by norm_num)).trans ?_
-  simp only [Fintype.card_fin]
-  have hterm : ∀ w ∈ Icc 1 (expRad t), ((16 * t).choose w : ℝ) * (n * ((32 * t).choose (28 * w) *
-      (((28 * w : ℕ) : ℝ) / ((32 * t : ℕ) : ℝ)) ^ (w * 32))) ≤ n * (1 / 8) ^ w := by
-    intro w hw
-    rw [mem_Icc] at hw
-    have hwt : 10 ^ 10 * w ≤ t := (Nat.mul_le_mul_left _ hw.2).trans hR
-    have hb := choose_mul_choose_mul_pow_le' (16 * t) (32 * t) (4 * w) hw.1 (k := 28 * w)
-      (by omega) (by omega)
-    have hin := inner_expChecks_le hw.1 hwt
-    have he : w * 32 = 28 * w + 4 * w := by ring
-    have hpow : (3 * ((16 * t : ℕ) : ℝ) / w) ^ w * (3 ^ (28 * w) *
-        (((28 * w : ℕ) : ℝ) / ((32 * t : ℕ) : ℝ)) ^ (4 * w)) ≤ (1 / 8) ^ w := by
-      set a : ℝ := (((28 * w : ℕ) : ℝ) / ((32 * t : ℕ) : ℝ))
-      rw [pow_mul, pow_mul, ← mul_pow, ← mul_pow]
-      exact pow_le_pow_left₀ (by positivity) hin w
-    calc ((16 * t).choose w : ℝ) * (n * ((32 * t).choose (28 * w) *
-          (((28 * w : ℕ) : ℝ) / ((32 * t : ℕ) : ℝ)) ^ (w * 32)))
-        = n * (((16 * t).choose w : ℝ) * ((32 * t).choose (28 * w) *
-          (((28 * w : ℕ) : ℝ) / ((32 * t : ℕ) : ℝ)) ^ (28 * w + 4 * w))) := by rw [he]; ring
-      _ ≤ n * (1 / 8) ^ w := by gcongr; exact hb.trans hpow
-  refine (sum_le_sum hterm).trans ?_
-  rw [← mul_sum]
-  have := geom_eighth_le (expRad t)
-  calc (n : ℝ) * ∑ w ∈ Icc 1 (expRad t), (1 / 8 : ℝ) ^ w ≤ n * (1 / 7) := by gcongr
-    _ = n / 7 := by ring
+  exact card_badExpansion_le_div_seven (l := 28) (m := 4) (by ring) (by norm_num) (by norm_num)
+    (by omega) (by omega) (by omega)
+    fun w hw hwW => inner_expChecks_le hw ((Nat.mul_le_mul_left _ hwW).trans hR)
 
 /-- **Good `(16, 32)`-regular expanders exist.** For every `t ≥ 1` there is a configuration on
 `32 t` bits and `16 t` checks whose Tanner graph is a `3/4`-expander on sets of at most

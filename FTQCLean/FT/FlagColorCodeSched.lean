@@ -51,12 +51,6 @@ open CSSFlag
 variable {V F : Type*} [Fintype V] [DecidableEq V] [Fintype F] [DecidableEq F]
   (K : ColorComplex2D V F)
 
-theorem hammingNorm_row (f : F) : hammingNorm (K.checkMatrix.row f) = #(K.face f) := by
-  unfold hammingNorm
-  congr 1
-  ext v
-  simp [Matrix.row]
-
 /-- **Flag fault-tolerant error correction of 2D color codes up to half the distance.** If every
 face has at most seven vertices and the `X`- and `Z`-distances are at least `2 t + 1`, measuring
 every face as an `X`- and as a `Z`-check with the schedule for its weight, in blocks of
@@ -67,8 +61,8 @@ theorem flagShorEC_isFTEC [Nonempty F] (e : Order K.checkMatrix K.checkMatrix)
     (hz : ((2 * t + 1 : ℕ) : ℕ∞) ≤ K.toCSSCode.zDistance) :
     (flagShorEC (gadget sched e) (Fintype.card F + Fintype.card F) (fun j => (circ e j).pauli)
       (errors sched e) t ((t + 1) * (t + 1)) (t + 1)).IsFTEC K.toStabCode.hat t :=
-  CSSFlag.flagShorEC_isFTEC e _ (fun f => (hammingNorm_row K f).trans_le (hw f))
-    (fun f => (hammingNorm_row K f).trans_le (hw f)) hx hz
+  CSSFlag.flagShorEC_isFTEC e _ (fun f => (K.hammingNorm_checkMatrix_row f).trans_le (hw f))
+    (fun f => (K.hammingNorm_checkMatrix_row f).trans_le (hw f)) hx hz
 
 /-- The same with a schedule `σ` on the faces with `v ≤ 2 t + 3` vertices that satisfies the core
 for `t` faults. -/
@@ -81,8 +75,9 @@ theorem flagShorEC_isFTEC_update [Nonempty F] (e : Order K.checkMatrix K.checkMa
       (Fintype.card F + Fintype.card F) (fun j => (circ e j).pauli)
       (errors (Function.update sched v ⟨nf, nc, σ⟩) e) t ((t + 1) * (t + 1)) (t + 1)).IsFTEC
       K.toStabCode.hat t :=
-  CSSFlag.flagShorEC_isFTEC_update e _ hσ hv (fun f => by rw [hammingNorm_row]; exact hw f)
-    (fun f => by rw [hammingNorm_row]; exact hw f) hx hz
+  have h f : hammingNorm (K.checkMatrix.row f) ≤ 7 ∨ hammingNorm (K.checkMatrix.row f) = v :=
+    K.hammingNorm_checkMatrix_row f ▸ hw f
+  CSSFlag.flagShorEC_isFTEC_update e _ hσ hv h h hx hz
 
 open ColorCode2D
 

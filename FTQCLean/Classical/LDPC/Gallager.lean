@@ -8,6 +8,7 @@ import Mathlib.Data.Fintype.Perm
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -174,13 +175,6 @@ end Blocks
 
 /-! ### Arithmetic -/
 
-theorem choose_le_pow' (n k : ℕ) : n.choose k ≤ n ^ k := by
-  have h1 := Nat.descFactorial_eq_factorial_mul_choose n k
-  have h2 := Nat.descFactorial_le_pow n k
-  have h3 := Nat.factorial_pos k
-  calc n.choose k ≤ k ! * n.choose k := Nat.le_mul_of_pos_left _ h3
-    _ ≤ n ^ k := h1 ▸ h2
-
 theorem pow_le_choose_mul {n w : ℕ} (h : 2 * w ≤ n + 2) : n ^ w ≤ n.choose w * (2 * w) ^ w := by
   have h1 := Nat.descFactorial_eq_factorial_mul_choose n w
   have h2 := Nat.pow_sub_le_descFactorial n w
@@ -213,8 +207,8 @@ theorem two_pow_mul_bound_le {b r w : ℕ} (hr : 0 < r) (hw : 16 * w ^ 7 * r ^ 4
     have : 1 ≤ r ^ 4 := Nat.one_le_pow _ _ hr
     nlinarith
   have hE : E ≤ n ^ (w / 2) * (w * r) ^ w := by
-    refine Nat.mul_le_mul ((choose_le_pow' _ _).trans (Nat.pow_le_pow_left hbn _))
-      ((choose_le_pow' _ _).trans (Nat.pow_le_pow_left ?_ _))
+    refine Nat.mul_le_mul ((Nat.choose_le_pow _ _).trans (Nat.pow_le_pow_left hbn _))
+      ((Nat.choose_le_pow _ _).trans (Nat.pow_le_pow_left ?_ _))
     exact Nat.mul_le_mul_right _ (Nat.div_le_self w 2)
   have hE4 : E ^ 4 ≤ n ^ (2 * w) * (w * r) ^ (4 * w) := by
     calc E ^ 4 ≤ (n ^ (w / 2) * (w * r) ^ w) ^ 4 := Nat.pow_le_pow_left hE 4
