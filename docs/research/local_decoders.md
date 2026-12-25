@@ -641,6 +641,42 @@ search we found no theorem for a topological code.
 direct interaction of distant qubits. A pure input state without correlation with the environment, a
 perfect last measurement, a decoder without faults, and records that the environment does not change.
 
+## Plan: Hamiltonian noise (not proved)
+
+*Goal.* Statement 23 with interactions at the same time: during each of the seven noise periods of a
+round (after the preparations, after each of the four layers of gates, before the readout, and for
+the data qubits at the end), qubits and environment evolve with `H_B(t) + ∑_l H_l(t)`, where `H_l`
+acts on the qubits of the location `l` and the environment and has norm at most `η`. Expected rate of
+a location: `η` times the length of the period.
+
+*The ancillas are no obstacle.* Lemma 15.6 in the library needs one algebra. A noise period lies
+between ideal operations and has one: all wires with the environment, or the data qubits with the
+environment. So the lemma is used for every period separately, with one time step. The preparations,
+gates and readouts are isometries between the periods, and norms multiply (`Bounded.comp`).
+
+*Steps.*
+
+1. Replace the operators of single locations in `BathCircuit.lean` by *layer amplitudes*: a family
+   `U Φ`, `Φ` a set of locations of the period, with `U Φ = ∑ P_ω ⊗ G_ω` over Pauli operators `ω` on
+   `Φ`, `∑_Φ U Φ` an isometry and `‖∑_{Φ ⊇ Q} U Φ‖ ≤ p^|Q|`. Products over the periods and rounds have
+   the same properties. About 350 lines.
+2. The memory for layer amplitudes, by `traceDistance_le_of_amplitudes` and `exists_expands_fails`.
+   About 150 lines.
+3. Hamiltonian periods give layer amplitudes. `limitW` with one time step and no system Hamiltonian:
+   the sum is the time-ordered exponential (`sum_limitW`), the bound is `isLocallyBounded_limitW`. New:
+   `limitW Ω` is a sum of Pauli operators on `Ω` times operators on the environment. By
+   `sum_subset_limitW` and inclusion-exclusion it is a combination of evolutions with interactions only
+   in `Ω`. These are limits of products in the algebra of the operators on `Ω` and the environment,
+   which is closed because the dimension is finite. Also new: the time-ordered exponential of
+   self-adjoint operators is unitary, if it is not in the library. About 300 lines.
+
+*Noise during the gates.* With ideal gates of finite duration one passes to the interaction picture.
+The gates of a layer act on disjoint pairs of qubits, so `H_l` stays an operator on the qubits of
+`l`. This reduction is on paper only.
+
+*Later.* Interactions of distant qubits with a power law: `PowerLawThreshold.lean` has the local
+boundedness (`akp_powerLaw_isLocallyBounded`), and step 1 would accept it.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
