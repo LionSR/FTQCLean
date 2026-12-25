@@ -98,6 +98,20 @@ section Run
 
 variable {K : Type} {mk : L → Bool → K} {β : L → Bool} {F : L → Fault} {ω : L → Bool}
 
+/-- **What the control of a run reads is the mask of the final record**: if the labels are
+distinct, the record after the part `P₁` of the program `P₁ ++ P₂` is the final record on the
+labels of `P₁`, and `0` on the others. This is why the Born semantics reads `AGP.mask`. -/
+theorem arun_r_mask (P₁ P₂ : List (AStep Q L)) (hn : (labels (P₁ ++ P₂)).Nodup) :
+    (arun mk β F ω P₁ St.init).r = mask (labels P₁) (arun mk β F ω (P₁ ++ P₂) St.init).r := by
+  rw [labels_append] at hn
+  funext l
+  unfold mask
+  split_ifs with hl
+  · rw [arun_append]
+    exact ((o_eq_iff.mp (arun_o_of_notMem (fun h => (List.nodup_append.mp hn).2.2 l hl l h rfl)
+      _)).1).symm
+  · exact (o_eq_iff.mp (arun_o_of_notMem hl St.init)).1
+
 /-- The invariant of the frozen run: on the event that one of the two runs ends with the record
 `ρ`, the runs agree. -/
 theorem arun_freezeAux (ρ : L → Bool) : ∀ (S : List L) (P : List (AStep Q L)) (s : St Q L K),
@@ -337,7 +351,10 @@ variable [Fintype L]
 /-- **The invariant of the run of a program with classical control**, the controls reading the
 zero record: `2^n ∑_m g(rec m) K_m A(0, z₀) K_mᴴ = ∑_ω g(rec ω) A(x(ω), z(ω))`, where `n` is the
 number of locations. The exchanges of wires and the Pauli corrections act on phase-point
-operators as on points. -/
+operators as on points.
+
+On a program of locations only this is `CSSTower.inv_prog`. That theorem stays, since it comes
+before the Kraus operators of `STower` used here in the order of the imports. -/
 theorem inv_progA (z₀ : Q → Bool) (P : List (AStep Q L)) (hP : (labels P).Nodup)
     (g : (L → Bool) → ℂ) :
     (2 : ℂ) ^ (labels P).length • ∑ m, g (arec β F P m) •
@@ -588,7 +605,12 @@ theorem precA_eq_arun {P : List (AStep Q L)} (hp : PrepFirstA ∅ P) (hc : Const
 /-- **The Born rule of a circuit with classical control is its two-bit model**: if distinct
 locations have distinct labels and every `CNOT` and every measurement acts on prepared qubits,
 the Born probability of every record, on `|0…0⟩` with the Pauli faults `F`, is the probability
-that the run of `AGP.exec` over a uniform tape ends with this record. -/
+that the run of `AGP.exec` over a uniform tape ends with this record.
+
+The hypothesis `AGP.PrepFirstA ∅ P` is the convention of the circuits of the source: every qubit
+is prepared before it is used, and a measured qubit is discarded. The two-bit model starts every
+qubit at the point `(0, 0)` and sets a measured qubit to `0`; neither is a quantum state, and the
+hypothesis says that the record never sees them. -/
 theorem arecDist_eq_lawOf (P : List (AStep Q L)) (hn : (labels P).Nodup) (hp : PrepFirstA ∅ P)
     (ρ : L → Bool) :
     arecDist β F ctlM P ρ = lawOf (fun ω => (arun mk β F ω P St.init).r) ρ := by
