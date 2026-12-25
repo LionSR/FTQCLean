@@ -328,11 +328,24 @@ def inputChecks (b : CheckBasis) (m T k : ℕ) : Set (Matrix (Qubit m T → F2) 
   {P | (∃ i Y, P = Pauli.toMatrix (startOp b (patchCheck k i Y))) ∨
     (∃ r i Y, P = Pauli.toMatrix (startOp b (Pi.single (Qubit.za r i Y) 1))) ∨
     (∃ (i : Fin m) (Y : _), i.val ≠ k ∧ P = Pauli.toMatrix (startOp b.other (checkSupport i Y))) ∨
-    ∃ r i Y, P = Pauli.toMatrix (startOp b.other (Pi.single (Qubit.za r i Y) 1))}
+    (∃ r i Y, P = Pauli.toMatrix (startOp b.other (Pi.single (Qubit.za r i Y) 1))) ∨
+    ∃ i Y : Fin m, Y.val = k ∧ P = Pauli.toMatrix (startOp b (Pi.single (Qubit.v i Y) 1))}
 
-/-- **There is an encoder of two logical qubits in the two patches.** -/
-theorem exists_isEncoder (b : CheckBasis) (T : ℕ) (hk : k < m) : ∃ V, IsEncoder b m T k V := by
-  obtain ⟨ψ, h, h'⟩ := exists_input b m T k
+/-- The logical operators of the measured basis commute with the qubits of the seam. -/
+theorem form_seam_read (j : Fin 2) (i Y : Fin m) :
+    Symp.form (startOp b (Pi.single (Qubit.v i Y) 1 : Qubit m T → F2)).toSymp
+      (startOp b.other (surgeryParity k j.castSucc)).toSymp = 0 := by
+  rw [form_eq_sum_h (fun _ _ _ => rfl) (fun _ _ _ => by fin_cases j <;> rfl)
+    fun _ _ => by fin_cases j <;> exact mul_zero _]
+  exact sum_eq_zero fun X _ => sum_eq_zero fun Z _ =>
+    mul_eq_zero_of_left (Pi.single_eq_of_ne (by rintro ⟨⟩) _) _
+
+/-- An encoder of two logical qubits in the two patches, with the qubits of the seam in the state
+`|0⟩` of the basis `b`. -/
+theorem exists_isEncoder_seam (b : CheckBasis) (T : ℕ) (hk : k < m) :
+    ∃ V, IsEncoder b m T k V ∧ ∀ i Y : Fin m, Y.val = k → ∀ φ, Pauli.toMatrix
+      (startOp b (Pi.single (Qubit.v i Y) 1)) *ᵥ (V *ᵥ φ) = V *ᵥ φ := by
+  obtain ⟨ψ, h, h', hs⟩ := exists_input_seam b m T k
   have hψ : ψ ≠ 0 := by
     rintro rfl
     have h1 := h.norm
@@ -353,12 +366,13 @@ theorem exists_isEncoder (b : CheckBasis) (T : ℕ) (hk : k < m) : ∃ V, IsEnco
         Pauli.toMatrix (startOp b.other (surgeryParity k j.castSucc)) * P ∧
       P * Pauli.toMatrix (startOp b (halfParity k j)) =
         Pauli.toMatrix (startOp b (halfParity k j)) * P := by
-    rintro P (⟨i, Y, rfl⟩ | ⟨r, i, Y, rfl⟩ | ⟨i, Y, hi, rfl⟩ | ⟨r, i, Y, rfl⟩) j
+    rintro P (⟨i, Y, rfl⟩ | ⟨r, i, Y, rfl⟩ | ⟨i, Y, hi, rfl⟩ | ⟨r, i, Y, rfl⟩ | ⟨i, Y, hY, rfl⟩) j
     · exact ⟨commute_of_form (form_check_read j i Y), startOp_mul_comm _ _ _⟩
     · exact ⟨commute_of_form (form_ancilla r i Y (hr j)), startOp_mul_comm _ _ _⟩
     · exact ⟨startOp_mul_comm _ _ _, (commute_of_form (form_half_check j i Y hi)).symm⟩
     · exact ⟨startOp_mul_comm _ _ _,
         (commute_of_form (form_ancilla_other r i Y fun _ _ _ => rfl)).symm⟩
+    · exact ⟨commute_of_form (form_seam_read j i Y), startOp_mul_comm _ _ _⟩
   have h01 : ¬ ((0 : Fin 2) = 1) := by decide
   have h10 : ¬ ((1 : Fin 2) = 0) := by decide
   obtain ⟨V, hV, hfix⟩ := exists_logicalBasis (S := inputChecks b m T k)
@@ -370,17 +384,23 @@ theorem exists_isEncoder (b : CheckBasis) (T : ℕ) (hk : k < m) : ∃ V, IsEnco
     (startOp_mul_comm _ _ _) (startOp_mul_comm _ _ _) (by simpa using hrel 0 0)
     (by simpa [h10] using hrel 1 0) (by simpa [h01] using hrel 0 1) (by simpa using hrel 1 1)
     (fun P hP => ⟨(hS P hP 0).1, (hS P hP 1).1, (hS P hP 0).2, (hS P hP 1).2⟩) hψ (by
-      rintro P (⟨i, Y, rfl⟩ | ⟨r, i, Y, rfl⟩ | ⟨i, Y, hi, rfl⟩ | ⟨r, i, Y, rfl⟩)
+      rintro P (⟨i, Y, rfl⟩ | ⟨r, i, Y, rfl⟩ | ⟨i, Y, hi, rfl⟩ | ⟨r, i, Y, rfl⟩ | ⟨i, Y, hY, rfl⟩)
       · exact h.check i Y
       · exact h.ancilla r i Y
       · exact h'.check i Y hi
-      · exact h'.ancilla r i Y)
+      · exact h'.ancilla r i Y
+      · exact hs i Y hY)
   rw [← map_mul, ← startOp_add, halfParity_add] at hV
   have hnorm : ∀ φ : F2 × F2 → ℂ, star φ ⬝ᵥ φ = 1 → star (V *ᵥ φ) ⬝ᵥ (V *ᵥ φ) = 1 :=
     fun φ hφ => (hV.inner φ φ).trans hφ
-  exact ⟨V, hV, fun φ hφ => ⟨hnorm φ hφ, fun i Y => hfix _ (Or.inl ⟨i, Y, rfl⟩) φ,
+  refine ⟨V, ⟨hV, fun φ hφ => ⟨hnorm φ hφ, fun i Y => hfix _ (Or.inl ⟨i, Y, rfl⟩) φ,
     fun r i Y => hfix _ (Or.inr (Or.inl ⟨r, i, Y, rfl⟩)) φ⟩, fun φ hφ => ⟨hnorm φ hφ,
       fun i Y hi => hfix _ (Or.inr (Or.inr (Or.inl ⟨i, Y, hi, rfl⟩))) φ,
-      fun r i Y => hfix _ (Or.inr (Or.inr (Or.inr ⟨r, i, Y, rfl⟩))) φ⟩⟩
+      fun r i Y => hfix _ (Or.inr (Or.inr (Or.inr (Or.inl ⟨r, i, Y, rfl⟩)))) φ⟩⟩,
+    fun i Y hY φ => hfix _ (Or.inr (Or.inr (Or.inr (Or.inr ⟨i, Y, hY, rfl⟩)))) φ⟩
+
+/-- **There is an encoder of two logical qubits in the two patches.** -/
+theorem exists_isEncoder (b : CheckBasis) (T : ℕ) (hk : k < m) : ∃ V, IsEncoder b m T k V :=
+  (exists_isEncoder_seam b T hk).imp fun _ h => h.1
 
 end FowlerCircuit
