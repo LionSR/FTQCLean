@@ -357,11 +357,8 @@ theorem le_hammingNorm [Nonempty V] {d : ℕ} (hd : G.IsRegularOfDegree d) (hd0 
   have hsum := sum_hammingNorm_localView x
   -- vertices outside `W` see weight zero
   have hsumW : ∑ v ∈ W, hammingNorm (localView G x v) = 2 * hammingNorm x := by
-    rw [← hsum, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun v _ => ?_
-    split_ifs with h
-    · rfl
-    · rw [not_not.1 h, hammingNorm_zero]
+    rw [← hsum]
+    exact Finset.sum_filter_of_ne fun v _ h h0 => h (by rw [h0, hammingNorm_zero])
   have hW0 : W.Nonempty := by
     rw [← Finset.ne_empty_iff_nonempty]
     intro h
@@ -395,18 +392,14 @@ theorem le_hammingNorm [Nonempty V] {d : ℕ} (hd : G.IsRegularOfDegree d) (hd0 
     exact_mod_cast h1.trans h2
   have hcard := le_card_of_minDegree hd hd0 hlam hG hW0 hdeg
   have hlow : (δ : ℝ) * W.card ≤ 2 * hammingNorm x := by
-    have : δ * W.card ≤ 2 * hammingNorm x := by
-      rw [← hsumW, mul_comm, ← smul_eq_mul, ← Finset.sum_const]
-      exact Finset.sum_le_sum hloc
+    have := W.card_nsmul_le_sum _ _ hloc
+    rw [hsumW, smul_eq_mul, mul_comm] at this
     exact_mod_cast this
   have hd0' : (0 : ℝ) < d := by exact_mod_cast hd0
-  have hδ : (0 : ℝ) ≤ δ := Nat.cast_nonneg _
   rw [div_le_iff₀ (by positivity)]
-  have h3 : (δ : ℝ) * (Fintype.card V * (δ - lam) / d) ≤ δ * W.card :=
-    mul_le_mul_of_nonneg_left hcard hδ
-  have h4 : (δ : ℝ) * (Fintype.card V * (δ - lam) / d) * d =
-      Fintype.card V * δ * (δ - lam) := by
-    field_simp
-  nlinarith
+  calc (Fintype.card V : ℝ) * δ * (δ - lam) = δ * (Fintype.card V * (δ - lam) / d) * d := by
+        field_simp
+    _ ≤ δ * W.card * d := by gcongr
+    _ ≤ hammingNorm x * (2 * d) := by nlinarith
 
 end TannerCode

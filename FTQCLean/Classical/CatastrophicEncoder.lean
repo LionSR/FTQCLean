@@ -216,12 +216,10 @@ theorem exists_mul_eq_one_of_not_isCatastrophic {G : Matrix κ ι F2[ℤ]}
   obtain ⟨j, hj⟩ : ∃ j, Pi.single j (1 : F2[ℤ]) ∉ M := by
     by_contra h
     push Not at h
-    refine hM.1 (eq_top_iff.2 fun a _ => ?_)
-    have ha : a = ∑ l, a l • Pi.single l (1 : F2[ℤ]) := by
-      funext s
-      simp [Finset.sum_apply, Pi.single_apply]
-    rw [ha]
-    exact Submodule.sum_mem _ fun l _ => M.smul_mem _ (h l)
+    refine hM.1 (top_le_iff.1 ?_)
+    rw [← (Pi.basisFun F2[ℤ] κ).span_eq, Submodule.span_le]
+    rintro _ ⟨l, rfl⟩
+    simpa using h l
   obtain ⟨p, hp, hpM⟩ := exists_ne_zero_smul_mem_of_isCoatom hM (Pi.single j 1)
   -- a functional on the quotient not vanishing on `e_j`
   obtain ⟨ψ, hψ⟩ : ∃ ψ : Module.Dual F2 ((κ → F2[ℤ]) ⧸ M), ψ (M.mkQ (Pi.single j 1)) ≠ 0 := by

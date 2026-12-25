@@ -572,60 +572,56 @@ Procedure 6.5): every symplectic matrix over `ZMod p` is the symplectic matrix o
 the gates `F_j`, `B_j` and `SUM_{c, t}`, for `p` an odd prime. -/
 theorem exists_mem_closure_toSympHom_eq (hp : Odd p) (A : Matrix.symplecticGroup ι (ZMod p)) :
     ∃ φ ∈ Subgroup.closure (gateSet hp), toSympHom φ = A := by
-  have hA : ∀ v w : Symp ι (ZMod p),
-      Symp.form ((A : Matrix (ι ⊕ ι) (ι ⊕ ι) (ZMod p)) *ᵥ v) (A *ᵥ w) = Symp.form v w :=
-    (Symp.mem_symplecticGroup_iff _).1 A.property
+  have form_mulVec (B : Matrix.symplecticGroup ι (ZMod p)) (v w : Symp ι (ZMod p)) :
+      Symp.form (B.val *ᵥ v) (B.val *ᵥ w) = Symp.form v w :=
+    (Symp.mem_symplecticGroup_iff _).1 B.property v w
+  have mul_mulVec (φ : QuditPauliAut p ι) (B : Matrix.symplecticGroup ι (ZMod p))
+      (v : Symp ι (ZMod p)) : (toSympHom φ * B).val *ᵥ v = φ.sympImage (B.val *ᵥ v) := by
+    rw [MulMemClass.coe_mul, coe_toSympHom, ← mulVec_mulVec, symplecticMatrix_mulVec,
+      ← sympImage_apply]
+  -- one site after the other, clear the images of `X_k` and `Z_k`
   have key : ∀ s : Finset ι, ∃ φ ∈ Subgroup.closure (gateSet hp), ∀ i ∈ s,
-      φ.sympImage ((A : Matrix (ι ⊕ ι) (ι ⊕ ι) (ZMod p)) *ᵥ sympX i) = sympX i ∧
-        φ.sympImage ((A : Matrix (ι ⊕ ι) (ι ⊕ ι) (ZMod p)) *ᵥ sympZ i) = sympZ i := by
+      (toSympHom φ * A).val *ᵥ sympX i = sympX i ∧
+        (toSympHom φ * A).val *ᵥ sympZ i = sympZ i := by
     intro s
     induction s using Finset.induction_on with
     | empty => exact ⟨1, one_mem _, by simp⟩
     | insert k s hks ih =>
       obtain ⟨φ, hφ, hfix⟩ := ih
-      set f : Symp ι (ZMod p) → Symp ι (ZMod p) := fun u => φ.sympImage (A.val *ᵥ u) with hf_def
-      have hf : ∀ v w, Symp.form (f v) (f w) = Symp.form v w := fun v w => by
-        rw [hf_def, form_sympImage, hA]
-      have hv0 : f (sympX k) ≠ 0 := by
-        intro h0
-        have h := hf (sympZ k) (sympX k)
+      set B := toSympHom φ * A
+      have hv0 : B.val *ᵥ sympX k ≠ 0 := fun h0 => by
+        have h := form_mulVec B (sympZ k) (sympX k)
         rw [h0, map_zero, form_sympZ_left, x_sympX, Pi.single_eq_same] at h
         exact zero_ne_one h
-      obtain ⟨ψ₁, hψ₁, h₁⟩ :=
-        exists_sympImage_eq_sympX hp hks (offSites_of_form hf hfix (offSites_sympX hks)) hv0
-      set g : Symp ι (ZMod p) → Symp ι (ZMod p) := fun u => ψ₁.sympImage (f u) with hg_def
-      have hg : ∀ v w, Symp.form (g v) (g w) = Symp.form v w := fun v w => by
-        rw [hg_def, form_sympImage, hf]
-      have hgfix : ∀ i ∈ s, g (sympX i) = sympX i ∧ g (sympZ i) = sympZ i := fun i hi => by
-        change ψ₁.sympImage (φ.sympImage (A.val *ᵥ sympX i)) = sympX i ∧
-          ψ₁.sympImage (φ.sympImage (A.val *ᵥ sympZ i)) = sympZ i
-        exact ⟨by rw [(hfix i hi).1, (hψ₁.2 i hi).1], by rw [(hfix i hi).2, (hψ₁.2 i hi).2]⟩
-      have hgX : g (sympX k) = sympX k := h₁
-      have hzk : Symp.z (g (sympZ k)) k = 1 := by
-        have h := hg (sympX k) (sympZ k)
-        rw [hgX, form_sympX_left, form_sympX_left, z_sympZ, Pi.single_eq_same] at h
+      obtain ⟨ψ₁, hψ₁, h₁⟩ := exists_sympImage_eq_sympX hp hks
+        (offSites_of_form (form_mulVec B) hfix (offSites_sympX hks)) hv0
+      set B₁ := toSympHom ψ₁ * B with hB₁
+      have hfix₁ : ∀ i ∈ s, B₁.val *ᵥ sympX i = sympX i ∧ B₁.val *ᵥ sympZ i = sympZ i :=
+        fun i hi => by simp only [hB₁, mul_mulVec, hfix i hi, hψ₁.2 i hi, and_self]
+      have hX : B₁.val *ᵥ sympX k = sympX k := (mul_mulVec _ _ _).trans h₁
+      have hzk : Symp.z (B₁.val *ᵥ sympZ k) k = 1 := by
+        have h := form_mulVec B₁ (sympX k) (sympZ k)
+        rw [hX, form_sympX_left, form_sympX_left, z_sympZ, Pi.single_eq_same] at h
         exact neg_inj.1 h
-      obtain ⟨ψ₂, hψ₂, h₂X, h₂⟩ :=
-        exists_sympImage_eq_sympZ hp hks (offSites_of_form hg hgfix (offSites_sympZ hks)) hzk
-      refine ⟨ψ₂ * ψ₁ * φ, mul_mem (mul_mem hψ₂.1 hψ₁.1) hφ, fun i hi => ?_⟩
-      simp only [sympImage_mul]
+      obtain ⟨ψ₂, hψ₂, h₂X, h₂⟩ := exists_sympImage_eq_sympZ hp hks
+        (offSites_of_form (form_mulVec B₁) hfix₁ (offSites_sympZ hks)) hzk
+      have h₃ (v : Symp ι (ZMod p)) :
+          (toSympHom (ψ₂ * (ψ₁ * φ)) * A).val *ᵥ v = ψ₂.sympImage (B₁.val *ᵥ v) := by
+        rw [map_mul, map_mul, mul_assoc, mul_assoc]
+        exact mul_mulVec _ _ _
+      refine ⟨ψ₂ * (ψ₁ * φ), mul_mem hψ₂.1 (mul_mem hψ₁.1 hφ), fun i hi => ?_⟩
+      rw [h₃, h₃]
       rcases Finset.mem_insert.1 hi with rfl | hi
-      · exact ⟨by rw [show ψ₁.sympImage (φ.sympImage (A.val *ᵥ sympX i)) = sympX i from h₁, h₂X],
-          h₂⟩
-      · rw [(hfix i hi).1, (hfix i hi).2, (hψ₁.2 i hi).1, (hψ₁.2 i hi).2, (hψ₂.2 i hi).1,
-          (hψ₂.2 i hi).2]
-        exact ⟨rfl, rfl⟩
+      · exact ⟨by rw [hX, h₂X], h₂⟩
+      · rw [(hfix₁ i hi).1, (hfix₁ i hi).2]
+        exact hψ₂.2 i hi
   obtain ⟨φ, hφ, hfix⟩ := key Finset.univ
   refine ⟨φ⁻¹, inv_mem hφ, ?_⟩
-  have h1 : toSympHom φ * A = 1 := by
-    rw [← Subtype.coe_inj, MulMemClass.coe_mul, coe_toSympHom, OneMemClass.coe_one]
-    refine Matrix.ext_of_mulVec_single fun c => ?_
-    rw [← mulVec_mulVec, symplecticMatrix_mulVec, ← sympImage_apply, one_mulVec]
+  have h1 : toSympHom φ * A = 1 := Subtype.ext <| Matrix.ext_of_mulVec_single fun c => by
+    rw [OneMemClass.coe_one, one_mulVec]
     rcases c with i | i
-    · rw [single_inl_eq_sympX]
-      exact (hfix i (Finset.mem_univ i)).1
-    · rw [single_inr_eq_sympZ]
-      exact (hfix i (Finset.mem_univ i)).2
+    · rw [single_inl_eq_sympX, (hfix i (Finset.mem_univ i)).1]
+    · rw [single_inr_eq_sympZ, (hfix i (Finset.mem_univ i)).2]
   rw [map_inv, inv_eq_of_mul_eq_one_right h1]
 
 /-- **Gottesman Theorem 8.9, symplectic part**: for an odd prime `p`, every symplectic matrix

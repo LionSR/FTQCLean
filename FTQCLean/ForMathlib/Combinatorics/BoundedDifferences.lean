@@ -111,6 +111,14 @@ theorem iid_cons {n : ℕ} (a : α) (y : Fin n → α) :
     iid r (Fin.cons a y : Fin (n + 1) → α) = r a * iid r y := by
   simp [iid, Fin.prod_univ_succ]
 
+/-- A weighted mean of numbers of absolute value at most `c` has absolute value at most `c`. -/
+theorem abs_sum_mul_le {ι : Type*} [Fintype ι] {w z : ι → ℝ} (hw0 : ∀ i, 0 ≤ w i)
+    (hw1 : ∑ i, w i = 1) {c : ℝ} (hz : ∀ i, |z i| ≤ c) : |∑ i, w i * z i| ≤ c :=
+  calc |∑ i, w i * z i| ≤ ∑ i, w i * |z i| := (abs_sum_le_sum_abs _ _).trans_eq <|
+        sum_congr rfl fun i _ => by rw [abs_mul, abs_of_nonneg (hw0 i)]
+    _ ≤ ∑ i, w i * c := sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hz i) (hw0 i)
+    _ = c := by rw [← sum_mul, hw1, one_mul]
+
 /-- **The moment generating function bound** `E e^{l (f - E f)} ≤ e^{l² ∑ cᵢ² / 2}`. -/
 theorem mgf_le (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) :
     ∀ (n : ℕ) (c : Fin n → ℝ) (f : (Fin n → α) → ℝ), BD c f → ∀ l : ℝ,
@@ -131,31 +139,16 @@ theorem mgf_le (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) :
       | succ k =>
         simp only [Fin.cons_succ]
         exact hxy k fun h => hj (by rw [h])
-    have hg : ∀ a a', |g a - g a'| ≤ c 0 := by
-      intro a a'
-      have : g a - g a' = ∑ y : Fin n → α, iid r y * (f (Fin.cons a y) - f (Fin.cons a' y)) := by
-        simp only [g, mul_sub, sum_sub_distrib]
-      rw [this]
-      calc |∑ y : Fin n → α, iid r y * (f (Fin.cons a y) - f (Fin.cons a' y))|
-          ≤ ∑ y : Fin n → α, |iid r y * (f (Fin.cons a y) - f (Fin.cons a' y))| :=
-            abs_sum_le_sum_abs _ _
-        _ ≤ ∑ y : Fin n → α, iid r y * c 0 := sum_le_sum fun y _ => by
-            rw [abs_mul, abs_of_nonneg (iid_nonneg hr0 y)]
-            refine mul_le_mul_of_nonneg_left (hf _ _ 0 fun j hj => ?_) (iid_nonneg hr0 y)
-            obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 hj
-            simp
-        _ = c 0 := by rw [← sum_mul, sum_iid hr1, one_mul]
-    have hZ : ∀ a, |g a - Ef| ≤ c 0 := by
-      intro a
-      have : g a - Ef = ∑ a', r a' * (g a - g a') := by
-        rw [hEf, eq_comm]
-        simp only [mul_sub, sum_sub_distrib, ← sum_mul, hr1, one_mul]
-      rw [this]
-      calc |∑ a', r a' * (g a - g a')| ≤ ∑ a', |r a' * (g a - g a')| := abs_sum_le_sum_abs _ _
-        _ ≤ ∑ a', r a' * c 0 := sum_le_sum fun a' _ => by
-            rw [abs_mul, abs_of_nonneg (hr0 a')]
-            exact mul_le_mul_of_nonneg_left (hg a a') (hr0 a')
-        _ = c 0 := by rw [← sum_mul, hr1, one_mul]
+    have hg : ∀ a a', |g a - g a'| ≤ c 0 := fun a a' => by
+      rw [show g a - g a' = ∑ y : Fin n → α, iid r y * (f (Fin.cons a y) - f (Fin.cons a' y)) by
+        simp only [g, mul_sub, sum_sub_distrib]]
+      refine abs_sum_mul_le (iid_nonneg hr0) (sum_iid hr1) fun y => hf _ _ 0 fun j hj => ?_
+      obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 hj
+      simp
+    have hZ : ∀ a, |g a - Ef| ≤ c 0 := fun a => by
+      rw [show g a - Ef = ∑ a', r a' * (g a - g a') by
+        simp only [hEf, mul_sub, sum_sub_distrib, ← sum_mul, hr1, one_mul]]
+      exact abs_sum_mul_le hr0 hr1 (hg a)
     have hZ0 : ∑ a, r a * (g a - Ef) = 0 := by
       rw [hEf]
       simp only [mul_sub, sum_sub_distrib, ← sum_mul, hr1, one_mul, sub_self]

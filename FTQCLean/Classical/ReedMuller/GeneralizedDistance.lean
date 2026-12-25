@@ -105,66 +105,45 @@ theorem dist_succ_le {q r m t : ℕ} (hq : 2 ≤ q) (htr : t ≤ r) (htq : t ≤
   rw [dist_eq hr hb]
   by_cases ham : a < m + 1
   swap
-  · rw [ite_eq_right_of_eq_false _ _ (eq_false ham)]
+  · rw [ite_eq_right ham]
     have := one_le_dist (q := q) (r := r - t) (m := m) hq
     have : 1 ≤ q - t := by omega
     nlinarith
-  rw [ite_eq_left_of_eq_true _ _ (eq_true ham)]
+  rw [ite_eq_left ham]
   by_cases htb : t ≤ b
   · -- `r - t = s a + (b - t)`
     have hr' : r - t = s * a + (b - t) := by omega
     rw [dist_eq hr' (by omega)]
     by_cases ham' : a < m
-    · rw [ite_eq_left_of_eq_true _ _ (eq_true ham')]
-      have e : q ^ (m + 1 - a - 1) = q * q ^ (m - a - 1) := by
-        rw [← pow_succ']
-        congr 1
-        omega
-      rw [e]
+    · rw [ite_eq_left ham', show m + 1 - a - 1 = m - a - 1 + 1 by omega, pow_succ']
       have key : (q - b) * q ≤ (q - t) * (q - (b - t)) := by
-        have hAB : q - b ≤ q - t := by omega
-        calc (q - b) * q = (q - b) * (q - t) + (q - b) * t := by
-              rw [← mul_add]
-              congr 1
-              omega
-          _ ≤ (q - b) * (q - t) + (q - t) * t := Nat.add_le_add_left (Nat.mul_le_mul_right t hAB) _
-          _ = (q - t) * (q - (b - t)) := by
-              rw [show q - (b - t) = (q - b) + t by omega]
-              ring
+        obtain ⟨u, c, hu, hc⟩ : ∃ u c, q = u + t + c ∧ b = t + c :=
+          ⟨q - b, b - t, by omega, by omega⟩
+        rw [show q - b = u by omega, show q - t = u + c by omega, show q - (b - t) = u + t by omega,
+          hu]
+        nlinarith
       calc (q - b) * (q * q ^ (m - a - 1)) = ((q - b) * q) * q ^ (m - a - 1) := by ring
         _ ≤ ((q - t) * (q - (b - t))) * q ^ (m - a - 1) := Nat.mul_le_mul_right _ key
         _ = _ := by ring
-    · rw [ite_eq_right_of_eq_false _ _ (eq_false ham')]
+    · rw [ite_eq_right ham']
       have ha : a = m := by omega
       rw [ha, show m + 1 - m - 1 = 0 by omega, pow_zero, mul_one, mul_one]
       omega
   · -- `t > b`: `r - t = s (a - 1) + (s + b - t)`
-    push Not at htb
-    have ha1 : 1 ≤ a := by
-      by_contra h
-      push Not at h
-      have : a = 0 := Nat.lt_one_iff.1 h
-      rw [this, mul_zero, zero_add] at hr
+    obtain ⟨a', ha'⟩ : ∃ a', a = a' + 1 := Nat.exists_eq_succ_of_ne_zero fun h => by
+      rw [h, mul_zero, zero_add] at hr
       omega
-    have hr' : r - t = s * (a - 1) + (s + b - t) := by
-      have : s * a = s * (a - 1) + s := by
-        rw [← Nat.mul_succ]
-        congr 1
-        omega
+    have hr' : r - t = s * a' + (s + b - t) := by
+      rw [ha', mul_add, mul_one] at hr
       omega
-    rw [dist_eq hr' (by omega), ite_eq_left_of_eq_true _ _ (eq_true (show a - 1 < m by omega))]
-    have e : m + 1 - a - 1 = m - (a - 1) - 1 := by omega
-    rw [e]
-    have key : q - b ≤ (q - t) * (q - (s + b - t)) := by
-      have h1 : q - (s + b - t) = 1 + (t - b) := by omega
-      rw [h1]
-      have h2 : q - b = (q - t) + (t - b) := by omega
-      rw [h2]
-      have h3 : 1 ≤ q - t := by omega
-      nlinarith
-    calc (q - b) * q ^ (m - (a - 1) - 1) ≤ ((q - t) * (q - (s + b - t))) * q ^ (m - (a - 1) - 1) :=
-          Nat.mul_le_mul_right _ key
-      _ = _ := by ring
+    rw [dist_eq hr' (by omega), ite_eq_left (by omega), ha',
+      show m + 1 - (a' + 1) - 1 = m - a' - 1 by omega, ← mul_assoc]
+    refine Nat.mul_le_mul_right _ ?_
+    obtain ⟨u, c, hu, hc⟩ : ∃ u c, q = u + 1 + b + c ∧ t = b + c :=
+      ⟨q - t - 1, t - b, by omega, by omega⟩
+    rw [show q - b = u + 1 + c by omega, show q - t = u + 1 by omega,
+      show q - (s + b - t) = 1 + c by omega]
+    nlinarith
 
 /-! ### The lower bound -/
 
@@ -260,11 +239,10 @@ theorem dist_le_hammingNorm [DecidableEq K] :
     calc (Fintype.card K - t) * dist (Fintype.card K) (r - t) m
         ≤ (Fintype.card K - t) * #{x' : Fin m → K | eval x' g ≠ 0} :=
           Nat.mul_le_mul_left _ IH
-      _ = ∑ x' ∈ ({x' : Fin m → K | eval x' g ≠ 0} : Finset _), (Fintype.card K - t) := by
-          rw [sum_const, smul_eq_mul, mul_comm]
       _ ≤ ∑ x' ∈ ({x' : Fin m → K | eval x' g ≠ 0} : Finset _),
-            #{y : K | eval (Fin.cons y x' : Fin (m + 1) → K) p ≠ 0} :=
-          sum_le_sum fun x' hx' => hfib x' (mem_filter.1 hx').2
+            #{y : K | eval (Fin.cons y x' : Fin (m + 1) → K) p ≠ 0} := by
+          rw [mul_comm]
+          exact card_nsmul_le_sum _ _ _ fun x' hx' => hfib x' (mem_filter.1 hx').2
       _ ≤ _ := sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => Nat.zero_le _
 
 end GRM

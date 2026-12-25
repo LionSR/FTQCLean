@@ -211,21 +211,12 @@ theorem exists_linear_code {p R η : ℝ} (h0 : 0 ≤ p) (hp : p < 1 / 2) (hR0 :
   set c0 := Real.log 2 - R * Real.log 2 - Real.binEntropy p with hc0
   have hc0pos : 0 < c0 := by linarith
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  obtain ⟨δ, hδ, hδh⟩ :=
-    Metric.continuous_iff.1 Real.binEntropy_continuous p (c0 / 2) (by positivity)
-  set γ := min (δ / 2) ((1 / 2 - p) / 2) with hγ
-  have hγ0 : 0 < γ := lt_min (by positivity) (by linarith)
-  have hγδ : γ < δ := (min_le_left _ _).trans_lt (by linarith)
-  have hγp : p + γ ≤ 1 / 2 := by
-    have := min_le_right (δ / 2) ((1 / 2 - p) / 2)
-    linarith
-  have hhγ : Real.binEntropy (p + γ) < Real.binEntropy p + c0 / 2 := by
-    have hd : dist (p + γ) p < δ := by
-      rw [Real.dist_eq, add_sub_cancel_left, abs_of_pos hγ0]
-      exact hγδ
-    have := hδh (p + γ) hd
-    rw [Real.dist_eq] at this
-    linarith [le_abs_self (Real.binEntropy (p + γ) - Real.binEntropy p)]
+  obtain ⟨x, ⟨hhγ, hx2⟩, hpx⟩ := ((((Real.binEntropy_continuous.tendsto p).eventually_lt_const
+    (lt_add_of_pos_right _ (half_pos hc0pos))).and (eventually_lt_nhds hp)).filter_mono
+      nhdsWithin_le_nhds |>.and self_mem_nhdsWithin : ∀ᶠ x in nhdsWithin p (Set.Ioi p), _).exists
+  obtain ⟨γ, rfl⟩ : ∃ γ, x = p + γ := ⟨x - p, by ring⟩
+  have hγ0 : 0 < γ := pos_of_lt_add_right hpx
+  have hγp : p + γ ≤ 1 / 2 := hx2.le
   set c := c0 / 2 with hc
   have hcpos : 0 < c := by positivity
   obtain ⟨N, hN⟩ := exists_forall_ge_chebyshev_le hcpos hγ0 hη
