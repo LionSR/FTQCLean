@@ -140,7 +140,8 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Joint computation | An extraction round on two sets of blocks is the product of two rounds. Blocks without errors keep their state | `ConstantOverheadProtocol.extractionRound_blkTensor`, `ConstantOverheadProtocol.extractionRound_idle` |
 | Joint computation | In the main computation all blocks are in the encoded state from the step 0. In a real circuit the block `b` exists only from the round `pt b` on. If the errors on `b` before that round are zero, as in a circuit without locations there, the outcome law is the same | `ConstantOverheadProtocol.bornRun`, `ConstantOverheadProtocol.circRun_eq_bornRun`, `ConstantOverheadProtocol.AdaptiveRun.recLaw_eq_bornRun` |
 | Joint computation | One circuit on the qubits of all factories, with the events in the order of a common clock. The probabilities do not depend on the order, so the factories can act first. Their outputs are then in a product state on every record | `ConstantOverheadProtocol.circuitProb`, `ConstantOverheadProtocol.circuitProb_eq`, `ConstantOverheadProtocol.sum_facState` |
-| Joint computation | If no factory fails, the Born probabilities of this circuit are the product form of the joint law, and they have the sum one. The main theorem holds with the law of this circuit | `ConstantOverheadProtocol.circuitProb_eq_mul`, `ConstantOverheadProtocol.sum_sum_circuitProb`, `ConstantOverheadProtocol.constant_overhead_universal_circuit_law` |
+| Joint computation | Every event of this circuit is a complete measurement that depends only on earlier outcomes. So the Born probabilities have the sum one on every fault path, also if a factory fails | `CausalProduct.sum_trace_foldl`, `ConstantOverheadProtocol.sum_cellOp`, `ConstantOverheadProtocol.sum_circuitProb_eq_one` |
+| Joint computation | If no factory fails, the Born probabilities of this circuit are the product form of the joint law. The main theorem holds with the law of this circuit on every fault path | `ConstantOverheadProtocol.circuitProb_eq_mul`, `ConstantOverheadProtocol.constant_overhead_universal_circuit_law` |
 | Joint computation | A computation that gets each ancilla just before its step, and one that has all ancillas from the start, have the same state | `AncillaFromStart.runAll_eq` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
@@ -150,11 +151,6 @@ is why every output ends with a wait: the leading error correction of a wait act
 
 * **Places that depend on outcomes.** The set of the faulty locations has a law that does not depend
   on the outcomes. Only the Pauli error at each of them can depend on earlier outcomes.
-* **A circuit with a failing factory.** The joint law is derived from one circuit
-  (`ConstantOverheadProtocol.circuitProb_eq_mul`) for the fault paths on which no factory fails. On
-  the others the main theorem allows any probability law, and it is not proved that the
-  probabilities of the circuit have the sum one there. They are not negative
-  (`ConstantOverheadProtocol.circuitProb_nonneg`).
 * **Parts of the circuit that are one operator.** An extraction round with its fresh check qubits is
   one operator on the blocks. The known corrections of the outputs of the factories have no faults
   and take no time, and the faults of the gates and measurements of a teleportation are errors at
