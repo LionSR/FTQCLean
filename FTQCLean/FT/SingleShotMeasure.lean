@@ -10,7 +10,7 @@ import FTQCLean.FT.HGPSingleShotGates
 
 Gate teleportation measures some code blocks transversally in the middle of a computation. The
 outcome is decoded classically: the measured bits give the perfect syndrome of the error of the
-block, which is decoded once. In the error-propagation picture of `FTQCLean.FT.SingleShotGates`:
+block, which is decoded once. In the error-propagation picture of `FTQCLean.FT.SingleShotRounds`:
 
 * the measured outcome is wrong (`MeasError`) when the error of the block after `s` rounds,
   corrected by the decoder of one block from its perfect syndrome, ends outside `S`;

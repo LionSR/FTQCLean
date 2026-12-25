@@ -12,7 +12,7 @@ import FTQCLean.FT.HGPSingleShotGatesCSS
 
 `FTQCLean.FT.SingleShotCircuit` derives the phenomenological noise of single-shot memory from the
 syndrome-extraction circuit. This file does the same for the rounds with gates of
-`FTQCLean.FT.SingleShotGates`: before round `t` a linear gate `L t` acts on the data.
+`FTQCLean.FT.SingleShotRounds`: before round `t` a linear gate `L t` acts on the data.
 
 ## The circuit
 
