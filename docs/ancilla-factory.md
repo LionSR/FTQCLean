@@ -203,14 +203,23 @@ with feed-forward.
   ancilla (`CDist.wordConsumer`, `MagicRealize.exists_word_ancilla`), its size for given `k` and `r`
   (`CDist.card_word_le`), and `k = r` as a function of the target error (`CDist.exists_level`). The
   main theorem with these factories (`ConstantOverheadProtocol.constant_overhead_word_output`).
-* **To prove.** Waits: `pad` and `Tight` for the injection prefix and the distillation, about 400.
+* **To prove.** Waits, about 1000 to 1500 in all:
+  * `InjCircuit` has no time steps. It needs a schedule, `pad` and `Tight` as for `OutCircuit`, with
+    the injection encoder of a qubit just before the first gadget on its block.
+  * The composite of the distillation and the consumer needs a schedule. Each distillation has to end
+    just before its magic state is used. If all of them ran first, about `n²` magic states would wait
+    for up to `n²` steps, and a factory would have about `n⁴` locations instead of `n³`.
+  * A gate must come later in this schedule than the outcomes on which it depends. The order `rk` of
+    `InjCircuit` does not show this, because the waits of different qubits overlap in time.
+  * The noise bounds and the sizes with `STower.pairs w` and `STower.nears w`. The main theorem then
+    needs `α < 1/3`.
 * **Main risk, now removed.** The Pauli error of the output and the faults on the raw magic states
   could depend on the whole decoded record `κ` of the factory. A fault on a magic state that depends
   on later outcomes would defeat the distillation. `STower.InjCircuit.tower_out` shows that a fault
   depends only on earlier outcomes, that the weights of the slices sum to one, and that the *places*
   that can have an error do not depend on `κ`. So the theorem of the main computation can still be
   used: its adversary may choose the errors at random, given the fault path.
-* **Total.** About 400 lines remain.
+* **Total.** About 1000 to 1500 lines remain.
 
 ### (b) The adaptive tower of AGP
 
