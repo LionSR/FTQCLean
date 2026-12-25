@@ -383,8 +383,13 @@ and none of this has been refereed.
    memory, not computation; a classical field with random Pauli errors, not their quantum bosonic
    bath (no commutator, so no bath-mediated interactions; `power_law_no_memory` shows those can
    destroy a memory); correlations must decay in time; ideal last measurement and decoder; tiny
-   threshold; only a lower bound on the correlations. Related: rare-region work (Sriram et al.,
-   arXiv:2409.03325); no earlier proof found in a short search. The multiscale recursion
+   threshold; only a lower bound on the correlations. Related, none a proof of this: Clader et al.
+   (arXiv:2101.11631: Gaussian rotation angles equal on all qubits give no threshold, heavy tails
+   make codes fail, so both the decay and the Gaussian tail are used here); Sriram et al.
+   (arXiv:2409.03325, statistical mechanics: rare events raising the error rate on the whole patch
+   at a fixed rate in time destroy the threshold; here large fluctuations are much rarer); Aitchison
+   et al. (arXiv:2611.26506, random error rates). No earlier proof found in a longer search (which
+   cannot exclude one). The multiscale recursion
    (`ScaleEvents`) applies to any noise whose faults have finite-range causes on scales `128^i` of
    small probability. `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
