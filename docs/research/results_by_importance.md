@@ -172,6 +172,22 @@ and none of this has been refereed.
    Not proved: the rate at a fixed `p` below threshold; the limits are stated in the docstrings,
    from the two bounds, not as a Lean statement about limits.
 
+7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
+   `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
+   propose to improve their threshold for local coherent noise, whose amplitude is effectively the
+   square of the stochastic one, by splitting the bad fault paths of an exRec into `N` syndrome
+   classes that "cannot interfere", giving `‖B⁽¹⁾‖² ≤ N(Meη²)²` (80) and `η₀⁻¹ = eM√N` (81); they
+   did not attempt the bounds on `N`, `M`, and Preskill (arXiv:1207.6131) repeats the proposal.
+   The recursion needs (80) for every input; on a superposition of syndromes, faults of different
+   classes write the same record on different branches and add coherently: two faults of norm `η`
+   in different classes whose sum has norm `2η` (three qubits, the record an orthogonal register).
+   `AGP80.norm_add_sq_of_definite`: for inputs of definite syndrome the norms do add in quadrature,
+   so (80) is right there. On paper (docs/paper-gaps/agp05_syndrome_classes.md, not formalized):
+   restricting the quadrature to paths with no fault in a leading EC is valid, and the class of
+   faults invisible inside the exRec forces `M ≥ M₀`, so the gain is a constant factor and the
+   threshold for coherent noise stays quadratic in this framework. A proposal, not a conjecture;
+   the counterexample is small. No linear threshold is claimed either way.
+
 ## B. Large improvements or new regimes
 
 7. **Cluster decoders cannot correct more than `O(log d)` errors on quantum LDPC codes, and need

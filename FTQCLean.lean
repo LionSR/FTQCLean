@@ -1876,3 +1876,4 @@ import FTQCLean.FT.Lake.FiniteVErosionFalse
 import FTQCLean.FT.Sweep.LongRangeFailure
 import FTQCLean.FT.Sweep.GaussianMemory
 import FTQCLean.FT.Sweep.FieldCorrelation
+import FTQCLean.FT.Tower.AGPSyndromeClasses
