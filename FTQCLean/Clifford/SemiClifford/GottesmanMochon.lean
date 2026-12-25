@@ -214,6 +214,37 @@ theorem gm_mem_hierarchy_three : gmW ∈ hierarchy (Fin 7) 3 := by
       simp only [coe_gmW, coe_gmW_inv, gmU_eq, gmV_eq, coe_ofPauli, toMatrix_Z_sp, spMat_mul]
       exact spMat_congr (forall_of_bits (by decide))
 
+/-! ### `W⁻¹ ∉ C₃` -/
+
+set_option maxRecDepth 20000 in
+/-- **The inverse `V U` of the Gottesman–Mochon gate is not in the third level**: it conjugates
+`X_R` to `X_R S D`, and the `CNOT`s from `Bᵢ` to `Aᵢ` turn `D` into `CCZ(A₁, A₂, A₃)`, which is not
+Clifford. -/
+theorem gm_inv_notMem_hierarchy_three : gmW⁻¹ ∉ hierarchy (Fin 7) 3 := by
+  intro h
+  rw [mem_hierarchy_three_iff] at h
+  have hE := h (Pauli.X 6)
+  rw [inv_inv] at hE
+  set E := gmW⁻¹ * Pauli.toUnitary (Pauli.X 6) * gmW with hEdef
+  set Cc : Clifford (Fin 7) :=
+    cnotC 3 0 (by decide) * cnotC 4 1 (by decide) * cnotC 5 2 (by decide) with hCc
+  set Sc : Clifford (Fin 7) :=
+    cnotC 0 3 (by decide) * cnotC 3 0 (by decide) * cnotC 0 3 (by decide) *
+      (cnotC 1 4 (by decide) * cnotC 4 1 (by decide) * cnotC 1 4 (by decide)) *
+      (cnotC 2 5 (by decide) * cnotC 5 2 (by decide) * cnotC 2 5 (by decide)) with hSc
+  have heq : (⟨ccz 0 1 2, ccz_mem_unitaryGroup 0 1 2⟩ : Matrix.unitaryGroup (Fin 7 → F2) ℂ) =
+      ((Cc * (Sc * pC (Pauli.X 6)) : Clifford (Fin 7)) : Matrix.unitaryGroup (Fin 7 → F2) ℂ) *
+        E * (Cc : Matrix.unitaryGroup (Fin 7 → F2) ℂ) := by
+    apply Subtype.ext
+    simp only [hEdef, hCc, hSc, Submonoid.coe_mul, Subgroup.coe_mul, coe_gmW, coe_gmW_inv,
+      Pauli.coe_toUnitary, coe_ofPauli, cnotC, toMatrix_X_sp, cnot_sp, ccz_sp, gmU_eq, gmV_eq,
+      spMat_mul]
+    exact spMat_congr (forall_of_bits (by decide))
+  refine ccz_notMem_clifford (ι := Fin 7) (a := 0) (b := 1) (c := 2) (by decide) (by decide)
+    (by decide) ?_
+  rw [heq]
+  exact mul_mem (mul_mem (Cc * (Sc * pC (Pauli.X 6))).property hE) Cc.property
+
 end GottesmanMochon
 
 end Clifford
