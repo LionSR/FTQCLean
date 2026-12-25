@@ -132,7 +132,7 @@ theorem round_eq (Pp : DistProblem Cp Op Q) (τp : Cp → Q → Fin S) (Pb : Dis
       (regErr e) t F G)
     (hFG' : RoundFaults (blockMat β Pp.H) (blockSched β τp) (blockMat β Pb.H) (blockSched β τb)
       (regErr e') t F' G') (w v : β → Q → F2 × F2)
-    (he : ∀ b l, e' (.inl (b, l)) = e (.inl (b, l)) +
+    (he : ∀ b l, roundOf l = t.val → e' (.inl (b, l)) = e (.inl (b, l)) +
       ∑ q, if pt b = t ∧ l = .inl (q, 0, t) then (v b q, 0) else 0) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ mX mZ χ ψ,
       (matOf (extractionRound (blockMat _ Pp.H) (blockSched _ τp) (blockMat _ Pb.H)
@@ -147,7 +147,7 @@ theorem round_eq (Pp : DistProblem Cp Op Q) (τp : Cp → Q → Fin S) (Pb : Dis
   have hd : ∀ (b : β) (q : Q) (k : Fin (S + 1)), e' (.inl (b, .inl (q, k, t))) =
       e (.inl (b, .inl (q, k, t))) + if k = 0 ∧ pt b = t then (v b q, 0) else 0 := by
     intro b q k
-    rw [he]
+    rw [he b _ rfl]
     refine congrArg _ ?_
     split_ifs with h
     · obtain ⟨rfl, h⟩ := h
@@ -158,9 +158,14 @@ theorem round_eq (Pp : DistProblem Cp Op Q) (τp : Cp → Q → Fin S) (Pb : Dis
       have := h'.2
       simp only [Sum.inl.injEq, Prod.mk.injEq] at this
       exact this.2.1
-  have ho : ∀ (b : β) l, (∀ q k, l ≠ .inl (q, k, t)) → e' (.inl (b, l)) = e (.inl (b, l)) := by
-    intro b l hl
-    rw [he, sum_eq_zero fun q _ => ite_eq_right fun h => hl _ _ h.2, add_zero]
+  have ho : ∀ (b : β) l, roundOf l = t.val → (∀ q k, l ≠ .inl (q, k, t)) →
+      e' (.inl (b, l)) = e (.inl (b, l)) := by
+    intro b l h1 hl
+    rw [he b l h1, sum_eq_zero fun q _ => ite_eq_right fun h => hl _ _ h.2, add_zero]
+  have h1 b j k := ho b (.inr (.inl (j, k, t))) rfl (by simp)
+  have h2 b j k := ho b (.inr (.inr (.inl (j, k, t)))) rfl (by simp)
+  have h3 b j k := ho b (.inr (.inr (.inr (.inl (j, k, t))))) rfl (by simp)
+  have h4 b j k := ho b (.inr (.inr (.inr (.inr (.inl (j, k, t)))))) rfl (by simp)
   have hi : ∀ k : Fin (S + 1), (blkPauli (Subtype.val : Born pt (t + 1) → β) 0 (F' k)).toSymp =
       (blkPauli Subtype.val 0 (F k)).toSymp + if k = 0 then
         Symp.mk (Sum.elim (fun x : Born pt (t + 1) × Q =>
@@ -176,20 +181,20 @@ theorem round_eq (Pp : DistProblem Cp Op Q) (τp : Cp → Q → Fin S) (Pb : Dis
       funext y
       rcases y with ⟨c, y⟩ | ⟨c, y⟩ | ⟨c, y⟩ <;> by_cases hk : k = 0 <;>
         by_cases hc : pt c = t <;>
-        simp [onBlkWire, onBlk, wireSymp, idleStep, bitErr, regErr, blockOf, swapLoc, hd, ho, hk,
-          hc]
+        simp [onBlkWire, onBlk, wireSymp, idleStep, bitErr, regErr, blockOf, swapLoc, hd, h1, h2,
+          hk, hc]
     · change onBlkWire _ (F' k).z = onBlkWire _ (F k).z + _
       rw [hz, hz']
       funext y
       rcases y with ⟨c, y⟩ | ⟨c, y⟩ | ⟨c, y⟩ <;> by_cases hk : k = 0 <;>
         by_cases hc : pt c = t <;>
-        simp [onBlkWire, onBlk, wireSymp, idleStep, phaseErr, regErr, blockOf, hd, ho, hk, hc]
+        simp [onBlkWire, onBlk, wireSymp, idleStep, phaseErr, regErr, blockOf, hd, h1, h2, hk, hc]
   have hg : ∀ k < S, (blkPauli (Subtype.val : Born pt (t + 1) → β) 0 (G' k)).toSymp =
       (blkPauli Subtype.val 0 (G k)).toSymp := fun k hk => by
     have hx : (G k).toSymp = (G' k).toSymp := by
       rw [hFG.gate k hk, hFG'.gate k hk]
       refine sympExt ?_ ?_ <;> funext y <;> rcases y with ⟨c, y⟩ | ⟨c, y⟩ | ⟨c, y⟩ <;>
-        simp [wireSymp, gateStep, bitErr, phaseErr, regErr, blockOf, swapLoc, ho]
+        simp [wireSymp, gateStep, bitErr, phaseErr, regErr, blockOf, swapLoc, h3, h4]
     exact congrArg₂ (fun x z => (blkPauli Subtype.val 0 ⟨x, z, 0⟩).toSymp)
       (congrArg Symp.x hx).symm (congrArg Symp.z hx).symm
   obtain ⟨c1, hc1, h1⟩ := newPauli_mul pt t w v
