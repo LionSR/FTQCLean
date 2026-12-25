@@ -1830,3 +1830,5 @@ import FTQCLean.FT.AdditiveMachine
 import FTQCLean.FT.Sweep.CircuitMemory
 import FTQCLean.FT.VerifiedCat.OctagonLayout
 import FTQCLean.FT.Sweep.HilbertMemory
+import FTQCLean.FT.MergeSplit.SeamSharp
+import FTQCLean.FT.MergeSplit.StripEncoder
