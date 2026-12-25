@@ -101,33 +101,8 @@ end HilbertSchmidt
 theorem sqrt_sum_normSq_le {ι : Type} [Fintype ι] (u v : ι → ℂ) :
     √(∑ i, Complex.normSq (u i)) ≤
       √(∑ i, Complex.normSq (u i - v i)) + √(∑ i, Complex.normSq (v i)) := by
-  set A := ∑ i, Complex.normSq (u i - v i)
-  set B := ∑ i, Complex.normSq (v i)
-  have hA : 0 ≤ A := Finset.sum_nonneg fun _ _ ↦ Complex.normSq_nonneg _
-  have hB : 0 ≤ B := Finset.sum_nonneg fun _ _ ↦ Complex.normSq_nonneg _
-  have hcs := Real.sum_mul_le_sqrt_mul_sqrt univ (fun i ↦ ‖u i - v i‖) (fun i ↦ ‖v i‖)
-  have hsq : ∀ i, Complex.normSq (u i) ≤ ‖u i - v i‖ ^ 2 + 2 * (‖u i - v i‖ * ‖v i‖) +
-      ‖v i‖ ^ 2 := fun i ↦ by
-    rw [Complex.normSq_eq_norm_sq]
-    have := norm_add_le (u i - v i) (v i)
-    rw [sub_add_cancel] at this
-    nlinarith [norm_nonneg (u i), norm_nonneg (u i - v i), norm_nonneg (v i)]
-  have hsum : ∑ i, Complex.normSq (u i) ≤ (√A + √B) ^ 2 := by
-    calc ∑ i, Complex.normSq (u i)
-        ≤ ∑ i, (‖u i - v i‖ ^ 2 + 2 * (‖u i - v i‖ * ‖v i‖) + ‖v i‖ ^ 2) :=
-          Finset.sum_le_sum fun i _ ↦ hsq i
-      _ = A + 2 * ∑ i, ‖u i - v i‖ * ‖v i‖ + B := by
-          simp only [Finset.sum_add_distrib, ← Finset.mul_sum, A, B, Complex.normSq_eq_norm_sq]
-      _ ≤ A + 2 * (√A * √B) + B := by
-          have e1 : ∑ i, ‖u i - v i‖ ^ 2 = A := by simp [A, Complex.normSq_eq_norm_sq]
-          have e2 : ∑ i, ‖v i‖ ^ 2 = B := by simp [B, Complex.normSq_eq_norm_sq]
-          rw [e1, e2] at hcs
-          linarith
-      _ = (√A + √B) ^ 2 := by
-          rw [add_sq, Real.sq_sqrt hA, Real.sq_sqrt hB]
-          ring
-  calc √(∑ i, Complex.normSq (u i)) ≤ √((√A + √B) ^ 2) := Real.sqrt_le_sqrt hsum
-    _ = √A + √B := Real.sqrt_sq (by positivity)
+  simpa [EuclideanSpace.norm_eq, Complex.normSq_eq_norm_sq] using
+    norm_add_le (WithLp.toLp 2 (u - v)) (WithLp.toLp 2 v)
 
 /-! ### Sufficiency: near an exactly correctable channel -/
 
@@ -174,40 +149,30 @@ theorem exists_recovery_of_kraus_near [Nonempty k] {ι : Type} [Fintype ι]
     linarith
   have hF := entFidelity_comp_eq G (⟨ι, K⟩ : KrausFamily k m)
   set F := entFidelity (G.map ∘ₗ (⟨ι, K⟩ : KrausFamily k m).map)
-  have hF0 : 0 ≤ F := by
-    rw [hF]
-    exact div_nonneg (Finset.sum_nonneg fun _ _ ↦ Complex.normSq_nonneg _) (sq_nonneg _)
   have hsumF : ∑ p : G.Index × ι, Complex.normSq (G.op p.1 * K p.2).trace = M ^ 2 * F := by
     rw [hF]
     field_simp
     rfl
   -- the error term
-  have herr : ∑ p : G.Index × ι, Complex.normSq (G.op p.1 * (K' p.2 - K p.2)).trace ≤
+  have herr : ∑ p : G.Index × ι, Complex.normSq (G.op p.1 * (K p.2 - K' p.2)).trace ≤
       M * δ := by
     rw [Fintype.sum_prod_type, Finset.sum_comm, Finset.mul_sum]
-    refine Finset.sum_le_sum fun a _ ↦ ?_
-    have := sum_normSq_trace_op_mul_le hG (K' a - K a)
-    have hsym : hsNormSq (K' a - K a) = hsNormSq (K a - K' a) := by
-      simp only [hsNormSq, Matrix.sub_apply]
-      refine Finset.sum_congr rfl fun y _ ↦ Finset.sum_congr rfl fun x _ ↦ ?_
-      rw [← Complex.normSq_neg, neg_sub]
-    rwa [hsym] at this
+    exact Finset.sum_le_sum fun a _ ↦ sum_normSq_trace_op_mul_le hG (K a - K' a)
   have hmink := sqrt_sum_normSq_le (fun p : G.Index × ι ↦ (G.op p.1 * K' p.2).trace)
-    (fun p ↦ (G.op p.1 * (K' p.2 - K p.2)).trace)
+    (fun p ↦ -(G.op p.1 * (K p.2 - K' p.2)).trace)
   have hsub : ∀ p : G.Index × ι, (G.op p.1 * K' p.2).trace -
-      (G.op p.1 * (K' p.2 - K p.2)).trace = (G.op p.1 * K p.2).trace := fun p ↦ by
-    rw [Matrix.mul_sub, trace_sub, sub_sub_cancel]
-  simp only [hsub, hexact, hsumF] at hmink
+      -(G.op p.1 * (K p.2 - K' p.2)).trace = (G.op p.1 * K p.2).trace := fun p ↦ by
+    rw [Matrix.mul_sub, trace_sub, sub_neg_eq_add, add_sub_cancel]
+  simp only [hsub, Complex.normSq_neg, hexact, hsumF] at hmink
   rw [Real.sqrt_sq hMpos.le, Real.sqrt_mul (sq_nonneg M), Real.sqrt_sq hMpos.le] at hmink
-  have herr' : √(∑ p : G.Index × ι, Complex.normSq (G.op p.1 * (K' p.2 - K p.2)).trace) ≤
+  have herr' : √(∑ p : G.Index × ι, Complex.normSq (G.op p.1 * (K p.2 - K' p.2)).trace) ≤
       M * √(δ / M) := by
     calc _ ≤ √(M * δ) := Real.sqrt_le_sqrt herr
       _ = M * √(δ / M) := by
         rw [show M * δ = M ^ 2 * (δ / M) by field_simp, Real.sqrt_mul (sq_nonneg M),
           Real.sqrt_sq hMpos.le]
   have : M * 1 ≤ M * (√F + √(δ / M)) := by nlinarith
-  have := le_of_mul_le_mul_left this hMpos
-  linarith
+  linarith [le_of_mul_le_mul_left this hMpos]
 
 end Sufficiency
 
@@ -347,11 +312,7 @@ theorem exists_approxKL_of_entFidelity {F : KrausFamily k m} (hF : F.IsTP)
           (∑ r, c r a * star (c r b)) • (1 : Matrix k k ℂ)) ≤
         3 * (2 * Fintype.card k * ε + (Fintype.card k : ℝ) ^ 2 * ε ^ 2) := by
   rcases isEmpty_or_nonempty k with hk | hk
-  · refine ⟨fun _ _ ↦ 0, ?_, ?_⟩
-    · have : entFidelity (G.map ∘ₗ F.map) = 0 := by simp [entFidelity]
-      simp only [map_zero, Finset.sum_const_zero]
-      linarith
-    · simp [hsNormSq]
+  · exact ⟨fun _ _ ↦ 0, by simpa [entFidelity] using hε, by simp [hsNormSq]⟩
   set M : ℝ := (Fintype.card k : ℝ) with hM
   have hMpos : 0 < M := Nat.cast_pos.mpr Fintype.card_pos
   set c : G.Index → F.Index → ℂ := fun r a ↦ (G.op r * F.op a).trace / (Fintype.card k : ℂ)
@@ -429,14 +390,7 @@ theorem exists_approxKL_of_entFidelity {F : KrausFamily k m} (hF : F.IsTP)
     simp only [Complex.star_def, Complex.normSq_conj, hsNormSq_conjTranspose] at t1 t2
     exact add_le_add (add_le_add t1 t2) t3
   have hsum : ∑ a, ∑ b, (w b * e a + w a * e b + e b * e a) = 2 * Fe * S + S ^ 2 := by
-    simp only [Finset.sum_add_distrib]
-    have s1 : ∑ a, ∑ b, w b * e a = Fe * S := by
-      rw [← hw, ← he, Finset.sum_mul_sum, Finset.sum_comm]
-    have s2 : ∑ a, ∑ b, w a * e b = Fe * S := by
-      rw [← hw, ← he, Finset.sum_mul_sum]
-    have s3 : ∑ a, ∑ b, e b * e a = S ^ 2 := by
-      rw [← he, sq, Finset.sum_mul_sum, Finset.sum_comm]
-    rw [s1, s2, s3]
+    simp only [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul, hw, he]
     ring
   calc ∑ a, ∑ b, hsNormSq ((F.op b)ᴴ * F.op a - (∑ r, c r a * star (c r b)) • 1)
       ≤ ∑ a, ∑ b, 3 * (w b * e a + w a * e b + e b * e a) :=
