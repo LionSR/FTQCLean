@@ -1514,7 +1514,10 @@ and none of this has been refereed.
   schedule), and every `T ≥ T₀`, some noise, local stochastic of rate `p` for every value of the
   coins (it may depend on the schedule), makes every minimum-weight correction leave a logical
   error (odd parity across every position of the plane) with probability `≥ 1 − ε`. Not in
-  Lean: independent noise, other final decoders, the dual (`X`) errors.
+  Lean: independent noise, other final decoders, the dual (`X`) errors. Audited (round 8 of
+  `audit_vacuity_2026-12-25.md`): nonvacuous; the noise is genuinely local stochastic at rate `p`,
+  `Fails` is satisfiable and not automatic; Lean does not yet prove that an admissible schedule
+  exists (a lemma for `w = 21` is recommended).
 * DKLP's "we can dispense with measurement" (§X.A) for Toom's rule, both sectors
   (`dklp_measurement_free.md`, paper, not refereed): a local measurement-free circuit (CNOT
   extraction into fresh ancillas, CCZ/CCX updates, ancillas discarded and refreshed; 21 steps per
