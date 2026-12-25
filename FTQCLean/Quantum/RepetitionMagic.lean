@@ -16,8 +16,9 @@ octahedron, and remarks that the two-qubit code of `ZZ` takes a `T`-axis state o
 
 Here we treat one round of the `n`-qubit repetition code, for every `n ≥ 1`: measure the parities
 of all pairs of qubits (in the eigenbasis of the parities, so the code of `X X` or, after a
-Hadamard gate on some qubits, the same on inputs `H ρ H`, of Bloch vector `(a, −a, a)`), keep
-any syndrome, and read the logical qubit. Each input is the `T`-axis state with Bloch components `a = r/√3`.
+Hadamard gate on some qubits, the same on inputs `H ρ H`, of Bloch vector `(a, −a, a)`),
+keep any syndrome, and read the logical qubit. Each input is the `T`-axis state with Bloch
+components `a = r/√3`.
 In the eigenbasis `|+⟩, |−⟩` of the measured operator its entries are `(1 + a)/2`, `(1 − a)/2` on
 the diagonal and `a (1 ± i)/2` off it (`RepetitionMagic.ent`, `RepetitionMagic.ent_eq`); the sign
 `±` is the pattern of Hadamard gates. A syndrome fixes the pattern `s` of the qubits up to a global
