@@ -377,8 +377,12 @@ and none of this has been refereed.
    unitaries** (`CheckCoherentUnitary.coherent_unitary`, 277 lines): any unitary `U_ℓ` supported
    on each location's qubits (every one-qubit unitary at the `T` locations), every Pauli
    coefficient `tr(σ_v U_ℓ)/2^15`, `v ≠ 0`, of modulus `≤ q`, `954q ≤ 1`: wrong-magic amplitude
-   `≤ e(954q)³‖φ‖‖m̄‖`; the Pauli expansion is derived, not assumed. Limits: noise after layers
-   only, one round, exact magic input, uniform `T` layers. Not covered: a cultivation stage.
+   `≤ e(954q)³‖φ‖‖m̄‖`; the Pauli expansion is derived, not assumed. Refereed correct
+   (`referee_cultivation_coherent.md`); the constant is loose (a direct count of triples gives
+   `C(954,3) ≈ 1.4·10⁸` against `e·954³ ≈ 2.4·10⁹`, and only harmful triples count). Limits:
+   unitary memoryless noise on the system only, noise after layers only, one round, exact magic
+   input, uniform `T` layers, and only the amplitude relative to `‖m̄‖` is bounded, not the
+   fraction in the normalized accepted state. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
