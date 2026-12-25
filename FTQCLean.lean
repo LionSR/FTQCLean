@@ -217,6 +217,7 @@ import FTQCLean.Clifford.GateProduct
 import FTQCLean.Clifford.Generation
 import FTQCLean.Clifford.Hierarchy
 import FTQCLean.Clifford.Matrix.Encoder
+import FTQCLean.Clifford.Matrix.BasisMap
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Clifford.Matrix.Generation
 import FTQCLean.Clifford.Matrix.Group
