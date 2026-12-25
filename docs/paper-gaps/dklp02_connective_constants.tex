@@ -60,7 +60,9 @@ Lean, where the factor \(1-p\) is not available.
 \end{center}
 With faulty syndromes and \(p=q\), the crude count \(6\cdot5^{\ell-1}\)
 of eq.~(56) gives \(p(1-p)<1/100\), that is \(p<.0101\), against
-DKLP's \(.0114\).
+DKLP's \(.0114\). The Lean certificate for the cubic lattice,
+\(\lambda_3=4.8646\) (walks without squares), gives
+\(p(1-p)<(4\lambda_3^2)^{-1}=.01056\), that is \(p<.0106\).
 
 \section{What is proved in Lean}
 
@@ -78,9 +80,24 @@ vector for the transfer matrix of walks whose windows of six steps are
 self-avoiding (\(284\) states, spectral radius \(2.77559\ldots\)),
 checked by the kernel (\texttt{SqWalk.card\_SA\_le\_cert6}).
 
+With faulty syndromes,
+\texttt{Toric.Spacetime.prob\_logicalFailure\_le\_dklp} (module
+\texttt{FTQCLean.FT.Counting.SpacetimeDKLP}) bounds the failure
+probability of the library's spacetime decoder, with integer costs
+matched to the log-odds of data faults (rate \(p\)) and readout faults
+(rate \(q\)), by
+\[
+  1128\,(T+1)\,L^2\,\frac{(\lambda_3 u)^L}{1-\lambda_3 u},\qquad
+  u=\max\bigl(2\sqrt{p(1-p)},\,2\sqrt{q(1-q)}\bigr),
+\]
+for local stochastic noise, which is DKLP's condition (60) with
+\(\mu_3\) replaced by \(\lambda_3\);
+\texttt{prob\_logicalFailure\_le\_dklp\_of\_le} states it for
+\(p,q\le .0105\).
+
 Not proved in Lean: the independent-noise form with the factor
-\(1-p\); the larger bounds of the table, which need bigger automata;
-faulty syndromes.
+\(1-p\) for perfect syndromes; the larger bounds of the table, which
+need bigger automata.
 
 \begin{thebibliography}{9}
 \bibitem{dklp} E.~Dennis, A.~Kitaev, A.~Landahl, J.~Preskill,
