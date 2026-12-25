@@ -1487,6 +1487,7 @@ import FTQCLean.FT.Tower.IdlePadding
 import FTQCLean.FT.Tower.IdleSchedule
 import FTQCLean.FT.Tower.OutputTower
 import FTQCLean.FT.Tower.OutputWait
+import FTQCLean.FT.Tower.FeedForwardOutput
 import FTQCLean.FT.Tower.CliffordPreparation
 import FTQCLean.FT.Tower.CliffordAncilla
 import FTQCLean.FT.Tower.FactoryNoise
