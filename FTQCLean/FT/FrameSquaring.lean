@@ -93,7 +93,7 @@ omit [CStarRing E] in
 theorem D_eq_zero_of_commute {a : Loc} {X : E} (h : π.CommAt a X) : π.D a X = 0 := by
   rw [D_apply]
   have h1 : ∀ i, (π.u a i : E) * X * star (π.u a i : E) = X := fun i => by
-    rw [h i, mul_assoc, Unitary.mul_star_self_of_mem (π.u a i).2, mul_one]
+    rw [h i, mul_assoc, Unitary.mul_star_self_of_mem (π.u a i).prop, mul_one]
   simp only [h1, sum_const, card_univ, Fintype.card_fin]
   have h3 : (3 : ℕ) • X = (3 : ℂ) • X := by rw [← Nat.cast_smul_eq_nsmul ℂ]; norm_num
   rw [h3, smul_smul, ← sub_smul]
@@ -110,8 +110,10 @@ theorem commAt_D {a b : Loc} (hab : a ≠ b) {X : E} (h : π.CommAt a X) : π.Co
   · refine sum_congr rfl fun j _ => ?_
     have hc := π.comm a b hab i j
     have hcs : (π.u a i : E) * star (π.u b j : E) = star (π.u b j : E) * π.u a i := by
-      have e1 : star (π.u b j : E) * π.u b j = 1 := Unitary.star_mul_self_of_mem (π.u b j).2
-      have e2 : (π.u b j : E) * star (π.u b j : E) = 1 := Unitary.mul_star_self_of_mem (π.u b j).2
+      have e1 : star (π.u b j : E) * π.u b j = 1 :=
+        Unitary.star_mul_self_of_mem (π.u b j).prop
+      have e2 : (π.u b j : E) * star (π.u b j : E) = 1 :=
+        Unitary.mul_star_self_of_mem (π.u b j).prop
       calc (π.u a i : E) * star (π.u b j : E)
           = star (π.u b j : E) * π.u b j * π.u a i * star (π.u b j : E) := by
             rw [e1, one_mul]
