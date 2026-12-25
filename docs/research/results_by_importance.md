@@ -835,8 +835,19 @@ and none of this has been refereed.
    the twirled channel, for any bath state. This answers, in the twirled setting (ideal frame gates,
    independent frames, Winick et al. 2212.07500), the question of Ng–Preskill (0810.4953) whether
    the rate can be squared for coherent noise with a bath; neither this bound nor the `k`-body one
-   contains the other (this one charges every coupling at a site). The many-period version is on
-   paper only (`docs/research/frame_squaring.md`). Not formalized: the continuum limit of the fine-step
+   contains the other (this one charges every coupling at a site).
+   End to end (`FrameSquaring.frame_tower_threshold`, FT/FrameSquaringCircuit, FrameSquaringThreshold):
+   for the Clifford circuits of the library's Steane tower (preparations, `H`, `S`, `CNOT`, waits,
+   Pauli measurements), with after each location an arbitrary unitary on its qubits and one bath
+   shared by all locations, each conjugated by a fresh ideal random Pauli frame, the Born-rule
+   outcome law is the average of the stochastic laws over Pauli histories (`physLaw_eq_out`), and
+   if the space-time fault paths are locally bounded with rate `ε < √(2p_th/9) ≈ 8.2·10⁻⁴`, every
+   accuracy is reached at high enough levels. Without frames the library's coherent threshold on the
+   same tower is about `9.5·10⁻⁸` in amplitude (`thresholdRate_cohS`), so the frames gain a factor
+   of about 8600, `ε_th ≈ √p_th`, the "much higher estimate" Ng and Preskill ask for, in the twirled
+   setting. Not covered: noise on qubits outside locations, faulty or noise-dependent frames,
+   magic-state circuits (a different semantics in the library), and the locality of each location's
+   unitary is a hypothesis on its coefficients. Not formalized: the continuum limit of the fine-step
    expansion (his eqs. (18)–(21)); the per-location form of his eq. (4) is a hypothesis; the
    corollaries assume the rate is at most `1`.
 
