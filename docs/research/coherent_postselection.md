@@ -656,3 +656,7 @@ adversarial choice makes it unbounded, which is B2.
   * Rounds with large amplitude (`n_r q ≳ 0.1`).
 * **Lean.** About 600–800 lines: the cone lemma, abstract on `ℂ ⊕ V'`, 200–250; the round
   decomposition `T ⊗ Ū + B` for a Stage-like model with junk sectors, 300–400; assembly, 100–150.
+
+**Update.** The complete proof, with constants and corrections to this sketch, is in
+`memoryless_postselection.md`. The corrections are a graded cone, `n_r q ≲ 1/360`, and an end
+term `(8η)^{⌈d/2⌉}`.
