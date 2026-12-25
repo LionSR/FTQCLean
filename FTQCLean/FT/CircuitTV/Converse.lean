@@ -179,6 +179,29 @@ theorem isLogical_idleSet (B : LinearCode F2 V) (E : Finset (Fin (T + 2) × Fin 
 
 variable [DecidableEq O]
 
+/-- **The noiseless run on the logical `|0⟩` input is deterministic**: if `d₀` is its only
+detector record, then the outcome is `(d₀, 0)` with certainty. -/
+theorem cleanDetObsProb_zeroInput (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
+    (hWz : ∀ o, ZSupp (W o)) (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0)
+    {d₀ : Fin (T + 2) × Fin S.sh.nZ → F2}
+    (hz : ∀ d o, d ≠ d₀ → cleanDetObsProb (circT S) (detectorsTM S E W)
+      (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
+        (star (zeroInput (S := S.sh) (T := T) B hB))) (d, o) = 0) (x) :
+    cleanDetObsProb (circT S) (detectorsTM S E W)
+      (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
+        (star (zeroInput (S := S.sh) (T := T) B hB))) x =
+      if x = (d₀, 0) then 1 else 0 := by
+  obtain ⟨d, o⟩ := x
+  by_cases hdd : d = d₀
+  · subst hdd
+    have h := congrFun (cleanObsLaw_circT ⊥ B hB (zeroInput_mem (S := S.sh) (T := T) B hB) E W hWz
+      hWX hz) o
+    rw [zBornLaw_zeroInput] at h
+    exact h.trans (by simp [delta, Prod.ext_iff])
+  · rw [hz d o hdd]
+    simp [Prod.ext_iff, hdd]
+
 /-- **The converse of the threshold bound on the logical `|0⟩` input.** Let `X` be a logical `X`
 operator (orthogonal to the `Z`-stabilizers `B`, odd overlap with an observable) and let the
 detector error model have distance at least `N`. Then for every reference syndrome `d₀` of the
@@ -206,20 +229,7 @@ theorem tvR_born_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).du
         (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
           (zeroInput (S := S.sh) (T := T) B hB))) := by
   rw [zBornLaw_zeroInput]
-  have hdet' : ∀ x, cleanDetObsProb (circT S) (detectorsTM S E W)
-      (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
-        (star (zeroInput (S := S.sh) (T := T) B hB))) x = if x = (d₀, 0) then 1 else 0 := by
-    rintro ⟨d, o⟩
-    by_cases hdd : d = d₀
-    · subst hdd
-      have hsum := sum_cleanDetObsProb_circT ⊥ B hB (zeroInput_mem (S := S.sh) (T := T) B hB) E
-        W hWz hWX o
-      rw [Finset.sum_eq_single d (fun d' _ hd' => hz d' o hd')
-        (fun h => absurd (mem_univ _) h), zBornLaw_zeroInput] at hsum
-      rw [hsum]
-      simp [delta, Prod.ext_iff]
-    · rw [hz d o hdd]
-      simp [Prod.ext_iff, hdd]
+  have hdet' := cleanDetObsProb_zeroInput B hB E W hWz hWX hz
   rw [← sum_image (s := X.powerset.filter fun Y => 2 * (X \ Y).card < N)
     (g := idleSet S) fun a _ b _ h => idleSet_injective h]
   refine le_tvDist_mixedDecodedOutLaw_of_half _ _ _ hmin hd _ d₀ 0 hdet' hw.nonneg
@@ -283,22 +293,10 @@ theorem tvR_born_two_sided (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F
                   (star (zeroInput (S := S.sh) (T := T) B hB))) w)
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (zeroInput (S := S.sh) (T := T) B hB))) := by
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) ⊥ B hB)
-    (detectorsTM_isDeterministic_B ⊥ B hB E W hdet)
-    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun hXB _ ho _ _ hw =>
+  obtain ⟨d₀, hz, hup⟩ := exists_reference_tvR_le ⊥ B hB hsub E hconst hdet W hWz
+    hWX hX hZ hN1 hd hmin.isClusterHalving
+  exact ⟨d₀, hup, fun hXB _ ho _ _ hw =>
     tvR_born_ge B hB E hdet W hWz hWX hd hmin d₀
       (hz (zeroInput_mem (S := S.sh) (T := T) B hB)) hXB ho hw⟩
-  have hlaw : cleanObsLaw (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
-  rw [← hlaw]
-  exact qicCircuit_decoded_tv_le_random_of_ldpc (circT S) (detectorsTM S E W) (faultModelT S)
-    hmin.isClusterHalving (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hd
-    hN1 _ d₀ (hz hψ) (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ))
-    hw hp0 hp
 
 end TVExtraction
