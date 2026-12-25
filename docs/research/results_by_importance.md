@@ -224,6 +224,10 @@ and none of this has been refereed.
     `TCount.Circuit.cycleLayer_tCount_eq`: for every `k ≥ 3`, the cycle of `k` `CCZ` gates on
     `n = 2k` qubits has Hadamard-free `T`-count exactly `2n + 3`, with an explicit circuit (one clean
     ancilla) and a matching lower bound; the source has only `k = 3`.
+    `TCount.Circuit.chainLayer_tCount_eq` (the chain of `CCZ` gates, `2n + 1`, as in the source) and
+    `TCount.Circuit.tCount_ge_slice` (the lower bound of Campbell–Howard, Appendix C, for
+    controlled diagonal Cliffords, with a short new proof; controlled-`S^{⊗k}` needs
+    `2k + (k mod 2)`) are known results, formalized.
     `TCount.Circuit.cczLayer_tCount_eq`: the exact `T`-count `6m + 1` of a layer of `m` disjoint
     `CCZ` gates (the source's theorem, formalized). Not proved: patterns in which every triangle is
     fully crossed (Steiner triple systems, by computer only); the reduction of the general case to a
