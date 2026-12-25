@@ -922,7 +922,15 @@ fluctuation has a probability that does not depend on `L`.
 **Related.** Sriram, O'Dea, Li, Rakovszky and Khemani, arXiv:2409.03325, study error rates with rare
 regions and find, with arguments from statistical mechanics, that rare planar regions with a high rate
 destroy the threshold of the toric code. In example C large regions with a high rate are too rare for
-this. We found no earlier proof of B or C; the search was short.
+this. Clader, Trout, Barnes, Schultz, Quiroz and Titum, arXiv:2101.11631, study classical rotation
+angles with correlations in space and time. For Gaussian angles that are the same for all qubits they
+find that a code of a fixed distance suppresses the noise, but that there is no threshold, which agrees
+with the case `δ = 0`; for distributions with heavy tails the codes fail. This shows that the fast decay
+of the Gaussian tail, step 2, is essential. Aitchison et al., arXiv:2611.26506, treat error rates
+that are random variables, with the replica trick and numerics. A second, longer search (six more
+queries: correlated and disordered error rates, rare events, the criterion of Novais et al., multiscale
+proofs) found no earlier proof of B or C, and no rigorous example for the question of Novais et al.
+A search cannot exclude one.
 
 **Cost in Lean**, estimated: A 200 lines, B 750 lines without the converse.
 
