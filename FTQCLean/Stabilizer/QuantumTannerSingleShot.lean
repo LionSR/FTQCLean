@@ -212,7 +212,7 @@ theorem singleShotU_round_of_equiv (τ₀ : Bool × Bool) {S : Submodule F2 (Sq 
   refine ⟨s, hs, ?_⟩
   have hmem := Submodule.add_mem _ hxy (hdist _ hviews (lt_of_le_of_lt (hwt.trans ?_) hX))
   · rwa [show ∀ o, (x + y) + (y + o + s) = x + o + s + (y + y) from fun o => by abel,
-      add_self_F2, add_zero] at hmem
+      F2.vec_add_self, add_zero] at hmem
   · gcongr
 
 /-! ### Bit flips -/
@@ -263,7 +263,7 @@ theorem singleShot_round {dX : ℝ}
     hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig (true, false)
     (fun z hz => (mem_dual_C_Z_iff z).1 ((code CA CB).orth hz))
     (fun z hz => hdist z ((mem_dual_C_Z_iff z).2 hz))
-    (y := e) (by rw [add_self_F2]; exact Submodule.zero_mem _) le_rfl le_rfl hn1 hn2 hX hreach
+    (y := e) (by rw [F2.vec_add_self]; exact Submodule.zero_mem _) le_rfl le_rfl hn1 hn2 hX hreach
     hfinal⟩
 
 end QuantumTanner

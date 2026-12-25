@@ -116,12 +116,6 @@ theorem IsLocal.apply_eq_zero {φ : PauliAut ι} (hφ : φ.IsLocal) {P : Pauli �
   have h := hφ P 1 k hx hz
   rwa [map_one] at h
 
-/-- Operators with the same class have images with the same class. -/
-theorem toSymp_apply_congr (φ : PauliAut ι) {P Q : Pauli ι}
-    (h : P.toSymp = Q.toSymp) : (φ P).toSymp = (φ Q).toSymp := by
-  classical
-  rw [toSymp_apply, toSymp_apply, h]
-
 theorem toSymp_apply_mul (φ : PauliAut ι) (P Q : Pauli ι) :
     (φ (P * Q)).toSymp = (φ P).toSymp + (φ Q).toSymp := by
   rw [map_mul, GenPauli.toSymp_mul]

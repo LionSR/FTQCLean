@@ -422,16 +422,6 @@ theorem phaseRealizes_cnot {a b : Fin 2} (h : a ≠ b) :
   rw [cnot_eq_hadamard_cz h, toPair_mul, toPair_mul]
   exact ((phaseRealizes_hadamard b).mul hcz).mul (phaseRealizes_hadamard b)
 
-theorem cnot_conjTranspose {a b : Fin 2} (h : a ≠ b) :
-    (Clifford.cnot a b)ᴴ = Clifford.cnot a b := by
-  have hcz : (Clifford.cz a b)ᴴ = Clifford.cz a b := by
-    rw [Clifford.cz, Matrix.diagonal_conjTranspose]
-    congr 1
-    funext s
-    simp
-  rw [cnot_eq_hadamard_cz h, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
-    Clifford.hadamard_conjTranspose, hcz, Matrix.mul_assoc]
-
 end CNOT
 
 /-! ### Every two-qubit unitary up to a phase -/
@@ -466,11 +456,11 @@ theorem phaseRealizes_toPair (U : Matrix.unitaryGroup (Fin 2 → ZMod 2) ℂ) :
     · rcases hx with rfl | rfl
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change PhaseRealizes (toPair (Clifford.cnot (0 : Fin 2) 1)ᴴ)
-        rw [cnot_conjTranspose (by decide)]
+        rw [Clifford.conjTranspose_cnot (by decide)]
         exact phaseRealizes_cnot (by decide)
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change PhaseRealizes (toPair (Clifford.cnot (1 : Fin 2) 0)ᴴ)
-        rw [cnot_conjTranspose (by decide)]
+        rw [Clifford.conjTranspose_cnot (by decide)]
         exact phaseRealizes_cnot (by decide)
   · rw [Matrix.UnitaryGroup.one_val, toPair_one]
     exact realizes_one.phaseRealizes

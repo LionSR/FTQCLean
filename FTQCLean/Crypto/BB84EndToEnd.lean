@@ -118,20 +118,12 @@ theorem I_pow_natCast_val (n : ℕ) : Complex.I ^ (n : ZMod 4).val = Complex.I ^
   rw [ZMod.val_natCast]
   conv_rhs => rw [← Nat.div_add_mod n 4, pow_add, pow_mul, Complex.I_pow_four, one_pow, one_mul]
 
-theorem neg_one_pow_val_add (u w : F2) :
-    (-1 : ℂ) ^ (u + w).val = (-1) ^ u.val * (-1) ^ w.val := by
-  rcases F2.eq_zero_or_eq_one u with rfl | rfl <;> rcases F2.eq_zero_or_eq_one w with rfl | rfl
-  · simp
-  · simp
-  · simp
-  · simp [show (1 + 1 : F2) = 0 from rfl, ZMod.val_one]
-
 theorem neg_one_pow_val_sum {ι : Type} (s : Finset ι) (f : ι → F2) :
     (-1 : ℂ) ^ (∑ i ∈ s, f i).val = ∏ i ∈ s, (-1 : ℂ) ^ (f i).val := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert j s hj ih => rw [sum_insert hj, prod_insert hj, neg_one_pow_val_add, ih]
+  | insert j s hj ih => rw [sum_insert hj, prod_insert hj, F2.neg_one_pow_val_add, ih]
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
@@ -745,17 +737,11 @@ noncomputable def keyPairs (M : (Matrix G G F2)ˣ) (RX RZ : Finset G)
   partialTraceRight ((σ.submatrix (decodePair M) (decodePair M)).submatrix
     (splitPair (keySplit RX RZ)).symm (splitPair (keySplit RX RZ)).symm)
 
-/-- Reindexing a matrix along an equivalence preserves the trace. -/
-theorem trace_submatrix_equiv {S T : Type} [Fintype S] [Fintype T] (J : S ≃ T)
-    (X : Matrix T T ℂ) : (X.submatrix J J).trace = X.trace := by
-  simp only [Matrix.trace, Matrix.diag, submatrix_apply]
-  exact Equiv.sum_comp J fun t => X t t
-
 /-- The decoding and the discarding of the check pairs preserve the trace. -/
 theorem trace_keyPairs (M : (Matrix G G F2)ˣ) (RX RZ : Finset G)
     (σ : Matrix ((G → F2) × (G → F2)) ((G → F2) × (G → F2)) ℂ) :
     (keyPairs M RX RZ σ).trace = σ.trace := by
-  rw [keyPairs, trace_partialTraceRight, trace_submatrix_equiv, trace_submatrix_equiv]
+  rw [keyPairs, trace_partialTraceRight, Matrix.trace_submatrix_equiv, Matrix.trace_submatrix_equiv]
 
 open Classical in
 /-- **The fidelity of the key pairs with `|Φ⁺⟩` is at least the weight of the distilled pairs on

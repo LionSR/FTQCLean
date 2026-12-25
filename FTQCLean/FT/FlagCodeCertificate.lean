@@ -164,12 +164,6 @@ theorem code_ne_of_flagErr_two (hπ : ∀ v, hammingNorm (π v) ≤ Symp.weight 
 
 end Codes
 
-theorem hammingNorm_z_le_weight' (v : Symp ι F2) : hammingNorm (Symp.z v) ≤ Symp.weight v := by
-  classical
-  refine Finset.card_le_card fun i hi => ?_
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-  exact Symp.mem_support.2 (Or.inr hi)
-
 /-- **Flag distinguishability for two faults from codes.** On a CSS-split code, if the codes of
 the `X` parts and of the `Z` parts satisfy the finite conditions, and a part with trivial
 syndrome whose code is not `T` lies in the stabilizer, then two errors compatible with the same
@@ -190,6 +184,6 @@ theorem flagDistinguishable_two_of_codes {V : Submodule F2 (Symp ι F2)} (hS : I
   obtain ⟨hdx, hdz⟩ := hS.mem_dual _ hxy
   refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
   · exact code_ne_of_flagErr_two (π := Symp.x) hammingNorm_x_le_weight hεx hY₁x hY₂x hPX hCx hx hy
-  · exact code_ne_of_flagErr_two (π := Symp.z) hammingNorm_z_le_weight' hεz hY₁z hY₂z hPZ hCz hx hy
+  · exact code_ne_of_flagErr_two (π := Symp.z) hammingNorm_z_le_weight hεz hY₁z hY₂z hPZ hCz hx hy
 
 end PauliFrame

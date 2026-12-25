@@ -150,10 +150,6 @@ theorem sum_flip_idleSet {w : Fin (circT S).numMeas → F2} (hw : ZSupp w) (X : 
   rw [flip_idle hw]
   simp [xBit, region_zero_dq]
 
-theorem dReg_zero_mask (r : ℕ) : dReg (S := S) 0 r = 0 := by
-  funext q
-  simp [dReg, finPart]
-
 variable {O : Type} [Fintype O]
 
 /-- **Idle `X` faults on a logical `X` form a logical fault path**: if the indicator of `X` is
@@ -169,7 +165,7 @@ theorem isLogical_idleSet (B : LinearCode F2 V) (E : Finset (Fin (T + 2) × Fin 
     change ∑ μ ∈ idleSet S X, detRowE E d ⬝ᵥ (faultModelT S).flipVec μ = 0
     rw [sum_flip_idleSet (zSupp_detRowE E d), F2.sum_eq_dotProduct_indicator]
     by_cases hd : d ∈ E
-    · simp only [detRowE, hd, ↓reduceIte, dReg_zero_mask, zero_dotProduct]
+    · simp only [detRowE, hd, ↓reduceIte, dReg_zero, zero_dotProduct]
     · simp only [detRowE, hd, ↓reduceIte]
       exact LinearCode.mem_dual.1 hXB _ (hdet d hd).mem_B
   · have h1 := congrFun h o₁

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Circuit.GateSupport
 import FTQCLean.Circuit.Loss
 import FTQCLean.FT.AFT
 import FTQCLean.FT.Assumptions.NoiseModels
@@ -212,120 +213,6 @@ theorem reducedOn_pauliDepolarize (L : Finset Q) (M : Matrix (Q → F2) (Q → F
   rw [hcard, Nat.cast_pow, Nat.cast_ofNat, inv_mul_cancel₀ (pow_ne_zero L.card two_ne_zero),
     one_smul]
 
-/-- Every elementary `CliffordGate` matrix is supported on `g.support`. -/
-theorem cliffordGate_toMatrix_isSupportedOn (g : CliffordGate Q) :
-    Matrix.IsSupportedOn (X := QubitSystem Q) g.toMatrix g.support := by
-  cases g with
-  | H j =>
-    have heq : (CliffordGate.H j).toMatrix =
-        Matrix.piKron (X := QubitSystem Q) (Y := QubitSystem Q)
-          (fun i => if i ∈ ({j} : Finset Q) then Qubit.hadamard else 1) := by
-      change Qubit.onSite j Qubit.hadamard = _
-      unfold Qubit.onSite
-      congr 1
-      funext i
-      by_cases hi : i = j
-      · subst hi; simp
-      · simp [hi]
-    rw [CliffordGate.support_H, heq]
-    exact Matrix.isSupportedOn_piKron_ite {j} (fun _ => Qubit.hadamard)
-  | S j =>
-    have heq : (CliffordGate.S j).toMatrix =
-        Matrix.piKron (X := QubitSystem Q) (Y := QubitSystem Q)
-          (fun i => if i ∈ ({j} : Finset Q) then Qubit.rot (Real.pi / 4) else 1) := by
-      change Qubit.onSite j (Qubit.rot (Real.pi / 4)) = _
-      unfold Qubit.onSite
-      congr 1
-      funext i
-      by_cases hi : i = j
-      · subst hi; simp
-      · simp [hi]
-    rw [CliffordGate.support_S, heq]
-    exact Matrix.isSupportedOn_piKron_ite {j} (fun _ => Qubit.rot (Real.pi / 4))
-  | CNOT c t h =>
-    refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
-    · have hvt : v ≠ t := fun heq => hv (by simp [heq])
-      have hne' : σ ≠ Function.update τ t (τ t + τ c) := fun heq =>
-        hne (by simpa [Function.update_of_ne hvt] using congrFun heq v)
-      simp [CliffordGate.toMatrix, Clifford.cnot, hne']
-    · have hc : τ c = τ' c := h2 c (by simp)
-      have ht : τ t = τ' t := h2 t (by simp)
-      have hst : σ t = σ' t := h1 t (by simp)
-      have hsc : σ c = σ' c := h1 c (by simp)
-      have hiff : σ = Function.update τ t (τ t + τ c) ↔
-          σ' = Function.update τ' t (τ' t + τ' c) := by
-        constructor <;> intro heq <;> funext i
-        · by_cases hit : i = t
-          · rw [hit]
-            simpa [hc, ht, hst] using congrFun heq t
-          · by_cases hic : i = c
-            · rw [hic]
-              simpa [h, hsc, hc] using congrFun heq c
-            · have hi : i ∉ ({c, t} : Finset Q) := by simp [hic, hit]
-              simp [Function.update_of_ne hit, h4 i hi]
-        · by_cases hit : i = t
-          · rw [hit]
-            simpa [hc, ht, hst] using congrFun heq t
-          · by_cases hic : i = c
-            · rw [hic]
-              simpa [h, hsc, hc] using congrFun heq c
-            · have hi : i ∉ ({c, t} : Finset Q) := by simp [hic, hit]
-              simp [Function.update_of_ne hit, h3 i hi]
-      simp [CliffordGate.toMatrix, Clifford.cnot, hiff]
-  | CZ a b h =>
-    refine ⟨fun σ τ ⟨v, _, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
-    · have hne' : σ ≠ τ := fun heq => hne (congrFun heq v)
-      simp [CliffordGate.toMatrix, Clifford.cz, Matrix.diagonal_apply_ne _ hne']
-    · have hiff : σ = τ ↔ σ' = τ' := by
-        constructor <;> intro heq <;> funext i
-        · by_cases hi : i ∈ ({a, b} : Finset Q)
-          · rw [← h1 i hi, ← h2 i hi, heq]
-          · exact h4 i hi
-        · by_cases hi : i ∈ ({a, b} : Finset Q)
-          · rw [h1 i hi, h2 i hi, heq]
-          · exact h3 i hi
-      have ha : σ a = σ' a := h1 a (by simp)
-      have hb : σ b = σ' b := h1 b (by simp)
-      simp only [CliffordGate.toMatrix, Clifford.cz, Matrix.diagonal_apply, hiff, ha, hb]
-  | pauli P =>
-    refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
-    · have hvP : P.x v = 0 ∧ P.z v = 0 := by
-        simpa [CliffordGate.support_pauli, GenPauli.mem_support, not_or] using hv
-      have hne' : σ ≠ τ + P.x := fun heq =>
-        hne (by simpa [hvP.1] using congrFun heq v)
-      simp [CliffordGate.toMatrix, Pauli.toMatrix_apply, hne']
-    · have hiff : σ = τ + P.x ↔ σ' = τ' + P.x := by
-        constructor <;> intro heq <;> funext i
-        · by_cases hi : i ∈ P.support
-          · have hsi := h1 i hi
-            have hti := h2 i hi
-            simpa [hsi, hti] using congrFun heq i
-          · have hPx : P.x i = 0 := by
-              have hnot := (GenPauli.mem_support.not.1 hi)
-              push Not at hnot
-              exact hnot.1
-            simp [hPx, h4 i hi]
-        · by_cases hi : i ∈ P.support
-          · have hsi := h1 i hi
-            have hti := h2 i hi
-            simpa [hsi, hti] using congrFun heq i
-          · have hPx : P.x i = 0 := by
-              have hnot := (GenPauli.mem_support.not.1 hi)
-              push Not at hnot
-              exact hnot.1
-            simp [hPx, h3 i hi]
-      have hdot : P.z ⬝ᵥ τ = P.z ⬝ᵥ τ' := by
-        simp only [dotProduct]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        by_cases hi : i ∈ P.support
-        · rw [h2 i hi]
-        · have hPz : P.z i = 0 := by
-            have hnot := (GenPauli.mem_support.not.1 hi)
-            push Not at hnot
-            exact hnot.2
-          simp [hPz]
-      simp only [CliffordGate.toMatrix, Pauli.toMatrix_apply, hiff, hdot]
-
 /-- Restriction of a `CliffordGate`'s 2-level matrix to any region `S` containing `g.support`. -/
 noncomputable def gateRestrictOn (g : CliffordGate Q) (S : Finset Q) :
     Matrix (RegionConfig (QubitSystem Q) S) (RegionConfig (QubitSystem Q) S) ℂ :=
@@ -335,7 +222,7 @@ noncomputable def gateRestrictOn (g : CliffordGate Q) (S : Finset Q) :
 theorem placeOn_gateRestrictOn (g : CliffordGate Q) {S : Finset Q} (hS : g.support ⊆ S) :
     Matrix.placeOn (X := QubitSystem Q) S (gateRestrictOn g S) = g.toMatrix := by
   have hsupp : Matrix.IsSupportedOn (X := QubitSystem Q) g.toMatrix S :=
-    (cliffordGate_toMatrix_isSupportedOn g).mono hS
+    g.isSupportedOn_toMatrix.mono hS
   ext σ τ
   rw [Matrix.placeOn_apply]
   split_ifs with h
@@ -907,7 +794,7 @@ theorem gateDelete3_apply (g : CliffordGate Q) (τ σ : Config (LossSystem Q)) :
         1
       else
         0 := by
-  have hsupp := cliffordGate_toMatrix_isSupportedOn g
+  have hsupp := g.isSupportedOn_toMatrix
   rw [gateDelete3, ManyBody.place_apply]
   by_cases hout : ∀ q ∉ g.support, τ q = σ q
   · rw [ite_eq_left hout]
@@ -1057,7 +944,7 @@ theorem gateDelete3_on_sector_disjoint (g : CliffordGate Q) {L : Finset Q}
     gateDelete3 g * sectorIsometry L = sectorIsometry L * gateRestrictOn g Lᶜ := by
   have hsub : g.support ⊆ Lᶜ := Finset.subset_compl_iff_disjoint_right.mpr hdisj
   have hsupp : Matrix.IsSupportedOn (X := QubitSystem Q) g.toMatrix Lᶜ :=
-    (cliffordGate_toMatrix_isSupportedOn g).mono hsub
+    g.isSupportedOn_toMatrix.mono hsub
   ext τ b
   simp only [Matrix.mul_apply, sectorIsometry, Matrix.of_apply]
   rw [Finset.sum_eq_single (sectorConfig L b)]
@@ -1096,7 +983,7 @@ theorem gateDelete3_on_sector_disjoint (g : CliffordGate Q) {L : Finset Q}
             intro heq
             apply hne
             rw [sectorConfig_of_mem_compl L a hqc, sectorConfig_of_mem_compl L b hqc, heq]
-          exact ((cliffordGate_toMatrix_isSupportedOn g).1 _ _ ⟨q, hqg, hne_b⟩).symm
+          exact (g.isSupportedOn_toMatrix.1 _ _ ⟨q, hqg, hne_b⟩).symm
       · intro a' _ ha'
         have hne : τ ≠ sectorConfig L a' := fun h =>
           ha' ((sectorConfig L).injective (hτa.symm.trans h)).symm

@@ -53,16 +53,8 @@ theorem lightWord_notMem_C_X : lightWord ∉ tri31.toCSSCode.C_X := by
   omega
 
 /-- **The `X`-distance is 7.** -/
-theorem xDistance_eq : tri31.toCSSCode.xDistance = 7 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le
-      (fun x : {x : Fin 31 → F2 // x ∈ tri31.toCSSCode.C_Z.dual ∧ x ∉ tri31.toCSSCode.C_X} =>
-        (hammingNorm x.val : ℕ∞))
-      ⟨lightWord, lightWord_mem_dual, lightWord_notMem_C_X⟩
-    have hw : hammingNorm lightWord = 7 := by decide
-    simpa [CSSCode.xDistance, hw] using hle
-  · rw [show (7 : ℕ∞) = ((7 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff]
-    exact xDistGE
+theorem xDistance_eq : tri31.toCSSCode.xDistance = 7 :=
+  xDistGE.xDistance_eq (d := 7) lightWord_mem_dual lightWord_notMem_C_X (by decide)
 
 /-- **The distance is 7.** -/
 theorem distance_eq : tri31.toStabCode.distance = 7 := by
@@ -97,16 +89,8 @@ theorem lightWord_notMem_C_X : lightWord ∉ tri37.toCSSCode.C_X := by
   omega
 
 /-- **The `X`-distance is 7.** -/
-theorem xDistance_eq : tri37.toCSSCode.xDistance = 7 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le
-      (fun x : {x : Fin 37 → F2 // x ∈ tri37.toCSSCode.C_Z.dual ∧ x ∉ tri37.toCSSCode.C_X} =>
-        (hammingNorm x.val : ℕ∞))
-      ⟨lightWord, lightWord_mem_dual, lightWord_notMem_C_X⟩
-    have hw : hammingNorm lightWord = 7 := by decide
-    simpa [CSSCode.xDistance, hw] using hle
-  · rw [show (7 : ℕ∞) = ((7 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff]
-    exact xDistGE
+theorem xDistance_eq : tri37.toCSSCode.xDistance = 7 :=
+  xDistGE.xDistance_eq (d := 7) lightWord_mem_dual lightWord_notMem_C_X (by decide)
 
 /-- **The distance is 7.** -/
 theorem distance_eq : tri37.toStabCode.distance = 7 := by
@@ -141,16 +125,8 @@ theorem lightWord_notMem_C_X : lightWord ∉ css.C_X := by
   omega
 
 /-- **The `X`-distance is 7.** -/
-theorem xDistance_eq : css.xDistance = 7 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le
-      (fun x : {x : Fin 23 → F2 // x ∈ css.C_Z.dual ∧ x ∉ css.C_X} =>
-        (hammingNorm x.val : ℕ∞))
-      ⟨lightWord, lightWord_mem_dual, lightWord_notMem_C_X⟩
-    have hw : hammingNorm lightWord = 7 := by decide
-    simpa [CSSCode.xDistance, hw] using hle
-  · rw [show (7 : ℕ∞) = ((7 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff]
-    exact xDistGE
+theorem xDistance_eq : css.xDistance = 7 :=
+  xDistGE.xDistance_eq (d := 7) lightWord_mem_dual lightWord_notMem_C_X (by decide)
 
 /-- **The distance is 7.** -/
 theorem distance_eq : css.toStabCode.distance = 7 := by

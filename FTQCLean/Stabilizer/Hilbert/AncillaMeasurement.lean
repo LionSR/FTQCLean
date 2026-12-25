@@ -121,23 +121,6 @@ theorem joint_zero_left (φ : (α → F2) → ℂ) : joint (0 : (ι → F2) → 
 variable [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α]
 
 omit [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] in
-/-- The action of a Pauli matrix on a state: `i^k X^x Z^z` sends the amplitude at `t + x` to `t`
-with the sign `(-1)^(z · (t + x))`. -/
-theorem toMatrix_mulVec_apply {κ : Type*} [Fintype κ] [DecidableEq κ] (P : Pauli κ)
-    (ψ : (κ → F2) → ℂ) (t : κ → F2) :
-    (toMatrix P *ᵥ ψ) t =
-      Complex.I ^ P.phase.val * (-1 : ℂ) ^ (P.z ⬝ᵥ (t + P.x)).val * ψ (t + P.x) := by
-  have hxx : P.x + P.x = 0 := funext fun i => F2.add_self (P.x i)
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (t + P.x)]
-  · rw [toMatrix_apply, add_assoc, hxx, add_zero, ite_eq_left rfl]
-  · intro s _ hs
-    rw [toMatrix_apply]
-    have hne : t ≠ s + P.x := fun h => hs (by rw [h, add_assoc, hxx, add_zero])
-    simp [hne]
-  · intro habs
-    exact absurd (Finset.mem_univ _) habs
-
-omit [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] in
 /-- The action of a Pauli operator on integer-valued states, without its phase: the amplitude at
 `t + x` moves to `t` with the sign `(-1)^(z · (t + x))`. It computes Pauli matrices on states
 with integer amplitudes by `decide`. -/
@@ -540,33 +523,10 @@ the target bit. -/
 theorem cnot_mulVec_apply {κ : Type*} [Fintype κ] [DecidableEq κ] {c t : κ} (h : c ≠ t)
     (Φ : (κ → F2) → ℂ) (s : κ → F2) :
     (Clifford.cnot c t *ᵥ Φ) s = Φ (s + Pi.single t (s c)) := by
-  have key : ∀ u : κ → F2, s = Function.update u t (u t + u c) ↔ u = s + Pi.single t (s c) := by
-    intro u
-    constructor
-    · rintro rfl
-      ext k
-      by_cases hk : k = t
-      · subst hk
-        simp [Function.update_of_ne h, add_assoc, F2.add_self]
-      · simp [Function.update_of_ne hk, Pi.single_eq_of_ne hk]
-    · rintro rfl
-      ext k
-      by_cases hk : k = t
-      · subst hk
-        simp [Pi.single_eq_of_ne h, add_assoc, F2.add_self]
-      · simp [Function.update_of_ne hk, Pi.single_eq_of_ne hk]
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (s + Pi.single t (s c))]
-  · have hk := (key (s + Pi.single t (s c))).2 rfl
-    simp only [Clifford.cnot, Matrix.of_apply]
-    split_ifs
-    rw [one_mul]
-  · intro u _ hu
-    have hk : ¬ s = Function.update u t (u t + u c) := fun h' => hu ((key u).1 h')
-    simp only [Clifford.cnot, Matrix.of_apply]
-    split_ifs
-    rw [zero_mul]
-  · intro habs
-    exact absurd (Finset.mem_univ _) habs
+  rw [Clifford.cnot_mulVec_apply h]
+  congr 1
+  ext k
+  by_cases hk : k = t <;> simp_all
 
 variable {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α]
 

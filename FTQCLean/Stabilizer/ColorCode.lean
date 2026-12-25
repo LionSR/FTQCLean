@@ -150,20 +150,6 @@ theorem dotProduct_colorIndicator_eq_zero_iff (s t : Finset V) :
     colorIndicator s ⬝ᵥ colorIndicator t = 0 ↔ 2 ∣ (s ∩ t).card := by
   rw [dotProduct_colorIndicator, ZMod.natCast_eq_zero_iff]
 
-/-- Exact binary Hamming-weight addition law:
-`|x + y| + 2 |x * y| = |x| + |y|`. -/
-theorem hammingNorm_add_add_two_mul {ι : Type*} [Fintype ι] (x y : ι → F2) :
-    hammingNorm (x + y) + 2 * hammingNorm (fun i => x i * y i) =
-      hammingNorm x + hammingNorm y := by
-  simp only [hammingNorm, Finset.card_filter, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change (if x i + y i ≠ 0 then 1 else 0) + 2 * (if x i * y i ≠ 0 then 1 else 0) =
-    (if x i ≠ 0 then 1 else 0) + (if y i ≠ 0 then 1 else 0)
-  generalize x i = a
-  generalize y i = b
-  revert a b
-  decide
-
 /-- The binary dot product equals the Hamming weight of the entrywise product modulo `2`. -/
 theorem dotProduct_eq_hammingNorm_mul {ι : Type*} [Fintype ι] (x y : ι → F2) :
     x ⬝ᵥ y = (hammingNorm (fun i => x i * y i) : F2) :=
@@ -453,14 +439,12 @@ in an even number of qubits supports a logical operator. -/
 theorem xDistance_eq_of_xDistGE (K : ColorComplex2D V F) {s : Finset V}
     (hs : ∀ f, 2 ∣ (K.face f ∩ s).card) (hodd : ¬ 2 ∣ s.card)
     (h : K.toCSSCode.XDistGE s.card) : K.toCSSCode.xDistance = s.card := by
-  refine le_antisymm ?_ (K.toCSSCode.le_xDistance_iff.2 h)
   have hmem : colorIndicator s ∈ K.toCSSCode.C_Z.dual := by
     rw [toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
     exact funext fun f => (dotProduct_colorIndicator_eq_zero_iff _ _).2 (hs f)
   have hnot : colorIndicator s ∉ K.toCSSCode.C_X := fun hX =>
     hodd (hammingNorm_colorIndicator s ▸ K.even_hammingNorm_C_X hX)
-  exact (iInf_le (fun x : {x : V → F2 // x ∈ K.toCSSCode.C_Z.dual ∧ x ∉ K.toCSSCode.C_X} =>
-    (hammingNorm x.val : ℕ∞)) ⟨_, hmem, hnot⟩).trans_eq (by simp [hammingNorm_colorIndicator])
+  exact h.xDistance_eq hmem hnot (hammingNorm_colorIndicator s)
 
 /-- The set of the qubits of a face as a bit mask. -/
 def faceMask {n : ℕ} (K : ColorComplex2D (Fin n) F) (f : F) : ℕ := ∑ v ∈ K.face f, 2 ^ v.val
@@ -1589,38 +1573,31 @@ theorem hex666_1_1_numLogical : (hex666 1 1).toStabCode.numLogical = 4 :=
 
 /-- The `X`-distance of the `[[18, 4, 4]]` toric color code `hex666 1 1` is `4`. -/
 theorem hex666_1_1_xDistance : (hex666 1 1).toCSSCode.xDistance = 4 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le
-      (fun x : {x : HexVert 1 1 → F2 //
-        x ∈ (hex666 1 1).toCSSCode.C_Z.dual ∧ x ∉ (hex666 1 1).toCSSCode.C_X} =>
-        (hammingNorm x.val : ℕ∞))
-      ⟨hex11LightWord, hex11LightWord_mem_dual, hex11LightWord_notMem_C_X⟩
-    have h4 : hammingNorm hex11LightWord = 4 := by decide
-    simpa [CSSCode.xDistance, h4] using hle
-  · have hmin : ((4 : ℕ) : ℕ∞) ≤
-        ClassicalCode.minDist (LinearCode.ofCheck hex11CheckFin : Set (Fin 18 → F2)) :=
-      LinearCode.natCast_le_minDist_ofCheck_of_lowWeightCheck hex11CheckFin
-        (SyndromePacking.bitmask 9) (by decide) rfl hex11_lowWeightCheck
-    rw [show (4 : ℕ∞) = ((4 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff,
-      ColorComplex2D.toCSSCode, CSSCode.xDistGE_ofCheck_iff]
-    intro x hx hw
-    by_cases hx0 : x = 0
-    · rw [hx0]
-      exact (LinearCode.ofGenerator (hex666 1 1).checkMatrix).zero_mem
-    · exfalso
-      have hx' : hex11CheckFin *ᵥ (x ∘ hexVert11Equiv) = 0 := by
-        funext i
-        have hi := congrFun hx (hexFace11Equiv i)
-        simpa [Matrix.mulVec, dotProduct, hex11CheckFin] using
-          (Equiv.sum_comp hexVert11Equiv
-            (fun v => (hex666 1 1).checkMatrix (hexFace11Equiv i) v * x v)).trans hi
-      have hne : x ∘ hexVert11Equiv ≠ 0 := fun h0 =>
-        hx0 (funext fun v => by simpa using congrFun h0 (hexVert11Equiv.symm v))
-      have hge := LinearCode.minDist_le_hammingNorm (LinearCode.ofCheck hex11CheckFin)
-        (LinearCode.mem_ofCheck.2 hx') hne
-      have hge4 : (4 : ℕ) ≤ hammingNorm (x ∘ hexVert11Equiv) := Nat.cast_le.1 (hmin.trans hge)
-      rw [hammingNorm_comp_equiv] at hge4
-      omega
+  have hmin : ((4 : ℕ) : ℕ∞) ≤
+      ClassicalCode.minDist (LinearCode.ofCheck hex11CheckFin : Set (Fin 18 → F2)) :=
+    LinearCode.natCast_le_minDist_ofCheck_of_lowWeightCheck hex11CheckFin
+      (SyndromePacking.bitmask 9) (by decide) rfl hex11_lowWeightCheck
+  refine CSSCode.XDistGE.xDistance_eq (d := 4) ?_ hex11LightWord_mem_dual
+    hex11LightWord_notMem_C_X (by decide)
+  rw [ColorComplex2D.toCSSCode, CSSCode.xDistGE_ofCheck_iff]
+  intro x hx hw
+  by_cases hx0 : x = 0
+  · rw [hx0]
+    exact (LinearCode.ofGenerator (hex666 1 1).checkMatrix).zero_mem
+  · exfalso
+    have hx' : hex11CheckFin *ᵥ (x ∘ hexVert11Equiv) = 0 := by
+      funext i
+      have hi := congrFun hx (hexFace11Equiv i)
+      simpa [Matrix.mulVec, dotProduct, hex11CheckFin] using
+        (Equiv.sum_comp hexVert11Equiv
+          (fun v => (hex666 1 1).checkMatrix (hexFace11Equiv i) v * x v)).trans hi
+    have hne : x ∘ hexVert11Equiv ≠ 0 := fun h0 =>
+      hx0 (funext fun v => by simpa using congrFun h0 (hexVert11Equiv.symm v))
+    have hge := LinearCode.minDist_le_hammingNorm (LinearCode.ofCheck hex11CheckFin)
+      (LinearCode.mem_ofCheck.2 hx') hne
+    have hge4 : (4 : ℕ) ≤ hammingNorm (x ∘ hexVert11Equiv) := Nat.cast_le.1 (hmin.trans hge)
+    rw [hammingNorm_comp_equiv] at hge4
+    omega
 
 /-- The `Z`-distance of the `[[18, 4, 4]]` toric color code `hex666 1 1` is `4`. -/
 theorem hex666_1_1_zDistance : (hex666 1 1).toCSSCode.zDistance = 4 := by
@@ -2150,10 +2127,6 @@ def cube8 : ColorComplex3D (Fin 3 → ZMod 2) (Fin 1) (Fin 3 × F2) where
   four_dvd_cell_inter := by decide
   two_dvd_cell_triple := by decide
   even_cell_face_inter := by decide
-
-/-- `cube8` has `8` physical qubits. -/
-theorem cube8_card_qubits : Fintype.card (Fin 3 → ZMod 2) = 8 :=
-  card_quantumReedMuller_0_1_3
 
 /-- The single 3-cell of `cube8` has exact weight `8`. -/
 theorem cube8_card_cell (c : Fin 1) : (cube8.cell c).card = 8 := by

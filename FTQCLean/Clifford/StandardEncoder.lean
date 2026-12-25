@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.GroupTheory.Centralizer
 import FTQCLean.Clifford.Circuit
 import FTQCLean.Clifford.Encoding
 import FTQCLean.Clifford.Matrix.Encoder
@@ -1109,25 +1110,14 @@ theorem commute_stdEncoder_apply_logical (hS : S.IsBasis g) {q : Fin n} (hq : r 
     rw [hgen]
     exact hP
   rw [closure_range_comp, mem_pmap] at hP'
-  have hcent : ∀ Q ∈ Subgroup.closure (Set.range fun j => (Z (qb hr j) : Pauli (Fin n))),
-      Commute (X q) Q ∧ Commute (Z q) Q := by
-    intro Q hQ
-    induction hQ using Subgroup.closure_induction with
-    | mem Q hQ =>
-      obtain ⟨j, rfl⟩ := hQ
-      have hne : q ≠ qb hr j := fun h => by
-        have := congrArg Fin.val h
-        simp only [val_qb] at this
-        omega
-      refine ⟨Pauli.commute_iff.2 ?_, Pauli.commute_iff.2 ?_⟩
-      · rw [Symp.form_apply]
-        simp [hne]
-      · rw [Symp.form_apply]
-        simp
-    | one => exact ⟨Commute.one_right _, Commute.one_right _⟩
-    | mul Q R _ _ hQ hR => exact ⟨hQ.1.mul_right hR.1, hQ.2.mul_right hR.2⟩
-    | inv Q _ hQ => exact ⟨hQ.1.inv_right, hQ.2.inv_right⟩
-  obtain ⟨h1, h2⟩ := hcent _ hP'
+  have hne : ∀ j, q ≠ qb hr j := fun j h => by
+    have := congrArg Fin.val h
+    simp only [val_qb] at this
+    omega
+  have h1 : Commute (X q) (φ⁻¹ P) := (Subgroup.commute_of_mem_closure (Set.forall_mem_range.2
+    fun j => Pauli.commute_iff.2 (by simp [Symp.form_apply, (hne j).symm])) hP').symm
+  have h2 : Commute (Z q) (φ⁻¹ P) := (Subgroup.commute_of_mem_closure (Set.forall_mem_range.2
+    fun j => Pauli.commute_iff.2 (by simp [Symp.form_apply])) hP').symm
   rw [← CliffordCircuit.toPauliAut_apply, ← CliffordCircuit.toPauliAut_apply]
   have hPeq : P = φ (φ⁻¹ P) := by simp
   rw [hPeq]

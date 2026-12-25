@@ -459,14 +459,6 @@ theorem not_distGE_two_of_card_three (hn : Fintype.card ι = 3) (hK : 2 ≤ finr
   obtain ⟨Q', _, hQ'⟩ := exists_hasParams_of_le hd hK
   exact Q'.not_hasParams_three_two_two hn hQ'
 
-/-- The same result from an explicit dual certificate of the shadow linear program. -/
-theorem not_distGE_two_of_card_three' (hn : Fintype.card ι = 3) (hK : 2 ≤ finrank ℂ Q) :
-    ¬ DistGE (X := fun _ : ι => F2) Q 2 := by
-  let wB : ℕ → ℤ := fun j => match j with | 0 => 1 | 1 => 1 | _ => 0
-  let wS : ℕ → ℤ := fun j => match j with | 0 => 2 | _ => 0
-  refine Q.not_distGE_of_shadowLP_le (r := 2) (by omega) (by rw [hn]; simpa using hK) wB wS
-    ?_ ?_ ?_ ?_ <;> rw [hn] <;> decide
-
 /-- There is no `((3, K, 3))` code with `K ≥ 2`. -/
 theorem not_distGE_three_of_card_three (hn : Fintype.card ι = 3) (hK : 2 ≤ finrank ℂ Q) :
     ¬ DistGE (X := fun _ : ι => F2) Q 3 := fun hd =>

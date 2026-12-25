@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import FTQCLean.FT.Universality
 import FTQCLean.FT.GateTeleportation
 import FTQCLean.Clifford.Matrix.Generation
@@ -425,62 +426,18 @@ theorem cover_ineq {a b c d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) 
   by_contra hcon
   simp only [not_or, not_le] at hcon
   obtain ⟨h_a, h_b, h_c, h_d, h_ab, h_ac, h_ad, h_bc, h_bd, h_cd, hS⟩ := hcon
-  rcases le_total a b with o1 | o1
-  · rcases le_total b c with o2 | o2
-    · rcases le_total c d with o3 | o3
-      · exact cover_max ha hb hc (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_d
-          (by rw [add_comm]; exact h_ad)
-          (by rw [add_comm]; exact h_bd)
-          (by rw [add_comm]; exact h_cd)
-          ((by ring : (d + a + b + c) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-      · exact cover_max ha hb hd (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_c
-          (by rw [add_comm]; exact h_ac)
-          (by rw [add_comm]; exact h_bc)
-          h_cd
-          ((by ring : (c + a + b + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-    · rcases le_total b d with o3 | o3
-      · exact cover_max ha hb hc (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_d
-          (by rw [add_comm]; exact h_ad)
-          (by rw [add_comm]; exact h_bd)
-          (by rw [add_comm]; exact h_cd)
-          ((by ring : (d + a + b + c) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-      · exact cover_max ha hc hd (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_b
-          (by rw [add_comm]; exact h_ab)
-          h_bc
-          h_bd
-          ((by ring : (b + a + c + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-  · rcases le_total a c with o2 | o2
-    · rcases le_total c d with o3 | o3
-      · exact cover_max ha hb hc (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_d
-          (by rw [add_comm]; exact h_ad)
-          (by rw [add_comm]; exact h_bd)
-          (by rw [add_comm]; exact h_cd)
-          ((by ring : (d + a + b + c) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-      · exact cover_max ha hb hd (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_c
-          (by rw [add_comm]; exact h_ac)
-          (by rw [add_comm]; exact h_bc)
-          h_cd
-          ((by ring : (c + a + b + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-    · rcases le_total a d with o3 | o3
-      · exact cover_max ha hb hc (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_d
-          (by rw [add_comm]; exact h_ad)
-          (by rw [add_comm]; exact h_bd)
-          (by rw [add_comm]; exact h_cd)
-          ((by ring : (d + a + b + c) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-      · exact cover_max hb hc hd (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_a
-          h_ab
-          h_ac
-          h_ad
-          ((by ring : (a + b + c + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-
+  have hmax : (a ≤ d ∧ b ≤ d ∧ c ≤ d) ∨ (a ≤ c ∧ b ≤ c ∧ d ≤ c) ∨ (a ≤ b ∧ c ≤ b ∧ d ≤ b) ∨
+      (b ≤ a ∧ c ≤ a ∧ d ≤ a) := by
+    grind
+  rcases hmax with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
+  · exact cover_max ha hb hc h1 h2 h3 (by linarith) h_d (by linarith) (by linarith) (by linarith)
+      (by linarith)
+  · exact cover_max ha hb hd h1 h2 h3 (by linarith) h_c (by linarith) (by linarith) (by linarith)
+      (by linarith)
+  · exact cover_max ha hc hd h1 h2 h3 (by linarith) h_b (by linarith) (by linarith) (by linarith)
+      (by linarith)
+  · exact cover_max hb hc hd h1 h2 h3 (by linarith) h_a (by linarith) (by linarith) (by linarith)
+      (by linarith)
 
 /-- The sign `±1` of a real number, with `sgn 0 = 1`. -/
 noncomputable def sgn (v : ℝ) : ℝ := if 0 ≤ v then 1 else -1
@@ -1164,35 +1121,6 @@ theorem swapUnitary_mem_clifford {a b : ι} (h : a ≠ b) : swapUnitary h ∈ Cl
   (Clifford ι).mul_mem ((Clifford ι).mul_mem (GateTeleportation.cnot_mem_clifford h)
     (GateTeleportation.cnot_mem_clifford h.symm)) (GateTeleportation.cnot_mem_clifford h)
 
-/-- Every unitary is a phase times a special unitary. -/
-theorem exists_phase_root {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
-    (U : Matrix.unitaryGroup n ℂ) :
-    ∃ μ : ℂ, ‖μ‖ = 1 ∧ μ⁻¹ • (U : Matrix n n ℂ) ∈ Matrix.specialUnitaryGroup n ℂ := by
-  have hpos : 0 < Fintype.card n := Fintype.card_pos
-  have hdet_norm : ‖U.val.det‖ = 1 := by
-    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.property)
-    rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
-      Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
-    exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
-      (by exact_mod_cast h)
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq U.val.det hpos
-  have hμn : ‖μ‖ = 1 := by
-    have h : ‖μ‖ ^ Fintype.card n = 1 := by rw [← norm_pow, hμ, hdet_norm]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hpos.ne').mp h
-  refine ⟨μ, hμn, ?_⟩
-  rw [Matrix.mem_specialUnitaryGroup_iff]
-  refine ⟨?_, ?_⟩
-  · rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-      Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      show star μ⁻¹ * μ⁻¹ = 1 by
-        rw [star_inv₀, ← mul_inv, Complex.star_def, Complex.conj_mul', hμn]; simp,
-      one_smul]
-    exact Matrix.mem_unitaryGroup_iff'.mp U.property
-  · rw [Matrix.det_smul, inv_pow, hμ, inv_mul_cancel₀]
-    intro h
-    rw [h] at hdet_norm
-    simp at hdet_norm
-
 /-- A phase multiple of a unitary matrix is unitary. -/
 theorem smul_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
     {μ : ℂ} (hμ : ‖μ‖ = 1) (hA : A ∈ Matrix.unitaryGroup n ℂ) :
@@ -1227,7 +1155,7 @@ theorem clifford_le_phaseExt {K : Subgroup (Matrix.specialUnitaryGroup (ι → F
     (hC : ∀ U : Matrix.specialUnitaryGroup (ι → F2) ℂ,
       specialUnitaryToUnitary ι U ∈ Clifford ι → U ∈ K) : Clifford ι ≤ phaseExt K := by
   intro C hCmem
-  obtain ⟨μ, hμ, hsu⟩ := exists_phase_root C
+  obtain ⟨μ, hμ, hsu⟩ := exists_phase_mem_specialUnitaryGroup C
   have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
   refine ⟨μ, hμ, ⟨μ⁻¹ • C.val, hsu⟩, hC _ ?_, ?_⟩
   · exact smul_mem_clifford hCmem rfl
@@ -1363,7 +1291,7 @@ theorem dense_unitary_of_clifford_le_of_onSite
       Matrix.unitaryGroup (ι → F2) ℂ) ∈ G) :
     Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) := by
   set G' := G.comap (specialUnitaryToUnitary ι)
-  obtain ⟨μ, hμ, hsu⟩ := exists_phase_root V
+  obtain ⟨μ, hμ, hsu⟩ := exists_phase_mem_specialUnitaryGroup V
   have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
   set V' : Matrix.specialUnitaryGroup F2 ℂ := ⟨μ⁻¹ • V.val, hsu⟩
   have hμinv : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμ, inv_one]
@@ -1390,7 +1318,7 @@ theorem dense_unitary_of_clifford_le_of_onSite
     exact G.mul_mem (hCG hphase) hVG
   rw [dense_iff_closure_eq, Set.eq_univ_iff_forall]
   intro X
-  obtain ⟨ν, hν, hXsu⟩ := exists_phase_root X
+  obtain ⟨ν, hν, hXsu⟩ := exists_phase_mem_specialUnitaryGroup X
   have hν0 : ν ≠ 0 := by rintro rfl; simp at hν
   let ψ : Matrix.specialUnitaryGroup (ι → F2) ℂ → Matrix.unitaryGroup (ι → F2) ℂ :=
     fun g => ⟨ν • g.val, smul_mem_unitaryGroup hν g.property.1⟩

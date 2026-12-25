@@ -886,9 +886,6 @@ theorem delta_le_z (hv : Valid σ) {B : Finset V} (hBI : B ∈ σ.I) (hB : B ∈
   simp only [cands, mem_union, mem_image, mem_filter]
   exact Or.inr ⟨B, ⟨hBI, hB⟩, rfl⟩
 
-/-- The node of a vertex. -/
-theorem Inv.exists_node (hinv : Inv E w σ) (v : V) : ∃ X ∈ σ.S, v ∈ X := hinv.S_cover v
-
 /-- Loads of edges joining an outer and an inner node do not change. -/
 theorem load_adjusted_OI (hinv : Inv E w σ) {X Y : Finset V} (hX : X ∈ σ.O) (hY : Y ∈ σ.I)
     {u v : V} (hu : u ∈ X) (hv : v ∈ Y) :

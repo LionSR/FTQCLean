@@ -627,17 +627,13 @@ theorem hashing_bound {q : F2 × F2 → ℝ} (hq : ∀ a, 0 ≤ q a) (hq1 : ∑ 
   simp only [Fintype.card_fin] at hS
   exact ⟨S, by rw [hSk]; exact Nat.le_ceil _, fun σ hσ Q hQ => hb.trans (hS σ hσ Q hQ)⟩
 
-/-- A sum over the two bits. -/
-theorem sum_F2 {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ x : F2, f x = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- The single-qubit depolarizing distribution: no error with probability `1 - p`, and each of
 `X`, `Y`, `Z` with probability `p / 3` (Gottesman, Section 1.2.3). -/
 noncomputable def depolarizingDist (p : ℝ) (a : F2 × F2) : ℝ :=
   if a = 0 then 1 - p else p / 3
 
 theorem sum_depolarizingDist (p : ℝ) : ∑ a, depolarizingDist p a = 1 := by
-  simp only [depolarizingDist, Fintype.sum_prod_type, sum_F2, Prod.mk_eq_zero,
+  simp only [depolarizingDist, Fintype.sum_prod_type, F2.sum_eq, Prod.mk_eq_zero,
     show (1 : F2) ≠ 0 from by decide, and_true, and_false, ↓reduceIte]
   ring
 
@@ -649,7 +645,7 @@ theorem depolarizingDist_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a : F
 /-- The entropy of the depolarizing distribution is `h(p) + p log 3`. -/
 theorem entropy_depolarizingDist (p : ℝ) :
     entropy (depolarizingDist p) = Real.binEntropy p + p * Real.log 3 := by
-  simp only [entropy, depolarizingDist, Fintype.sum_prod_type, sum_F2, Prod.mk_eq_zero,
+  simp only [entropy, depolarizingDist, Fintype.sum_prod_type, F2.sum_eq, Prod.mk_eq_zero,
     show (1 : F2) ≠ 0 from by decide, and_true, and_false, ↓reduceIte]
   rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
   rcases eq_or_ne p 0 with rfl | hp

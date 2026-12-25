@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.Clifford.Matrix.Maximal
 import FTQCLean.FT.ClosedSubgroupTangent
 import FTQCLean.FT.UniversalityPauliRotation
@@ -122,24 +123,16 @@ theorem neg_symp (x : Symp ι F2) : -x = x :=
 theorem sum_sgn_form (a : Symp ι F2) :
     ∑ w : Symp ι F2, sgn (Symp.form a w) =
       if a = 0 then (Fintype.card (Symp ι F2) : ℝ) else 0 := by
-  split_ifs with ha
-  · subst ha
-    simp [sgn]
-  · obtain ⟨w₀, hw₀⟩ : ∃ w₀, Symp.form a w₀ ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact ha (Symp.form_nondegenerate.1 a h)
-    have hw₀' : Symp.form a w₀ = 1 := (F2.eq_zero_or_eq_one _).resolve_left hw₀
-    have hshift : ∑ w : Symp ι F2, sgn (Symp.form a w) =
-        ∑ w : Symp ι F2, sgn (Symp.form a (w + w₀)) :=
-      (Fintype.sum_equiv (Equiv.addRight w₀) _ _ fun _ ↦ rfl).symm
-    have hneg : ∑ w : Symp ι F2, sgn (Symp.form a (w + w₀)) =
-        -∑ w : Symp ι F2, sgn (Symp.form a w) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun w _ ↦ ?_
-      rw [map_add, sgn_add, hw₀']
-      simp [sgn]
-    linarith
+  classical
+  have h : ∀ u : F2, sgn u = (-1) ^ u.val := fun u => by
+    rcases F2.eq_zero_or_eq_one u with rfl | rfl <;> simp [sgn, show (1 : ZMod 2).val = 1 from rfl]
+  have hs := F2.sum_neg_one_pow_hom (R := ℝ) (Symp.form a).toAddMonoidHom
+  have ha : (Symp.form a).toAddMonoidHom = 0 ↔ a = 0 :=
+    ⟨fun h => Symp.form_nondegenerate.1 a fun w => DFunLike.congr_fun h w,
+      fun h => by subst h; ext; simp⟩
+  simp only [ha] at hs
+  simp only [h]
+  exact hs
 
 /-- Products of two commutation signs. -/
 theorem sum_sgn_mul_sgn (v u : Symp ι F2) :
@@ -205,11 +198,6 @@ theorem twirl_eq (v : Symp ι F2) (M : Matrix (ι → F2) (ι → F2) ℂ) :
 
 /-! ### A Pauli direction in the Lie algebra -/
 
-/-- Scalar multiplication by a real number, as a complex scalar or a real one. -/
-theorem ofReal_smul_matrix {m : Type*} (r : ℝ) (M : Matrix m m ℂ) : (r : ℂ) • M = r • M := by
-  ext i j
-  simp only [Matrix.smul_apply, smul_eq_mul, Complex.real_smul]
-
 theorem herm_mem_clifford (w : Symp ι F2) :
     (toUnitary (herm w) : Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι :=
   (Clifford.ofPauli (herm w)).property
@@ -235,7 +223,7 @@ theorem exists_pauli_mem_lieAlgebra {G : Subgroup (Matrix.unitaryGroup (ι → F
   -- The twirl of `X` is in the Lie algebra.
   have htw : twirl v X ∈ lieAlgebra G := by
     refine Submodule.sum_mem _ fun w _ ↦ ?_
-    rw [ofReal_smul_matrix]
+    rw [Complex.coe_smul]
     refine Submodule.smul_mem _ _ ?_
     have hmem := conj_mem_lieAlgebra (G.le_topologicalClosure (hCG (herm_mem_clifford w))) hX
     rwa [coe_toUnitary, sig_conjTranspose] at hmem
@@ -254,7 +242,7 @@ theorem exists_pauli_mem_lieAlgebra {G : Subgroup (Matrix.unitaryGroup (ι → F
   rw [twirl_eq, ← hz, hzI] at htw
   have hr : ((2 : ℂ) ^ Fintype.card ι * ((z.im : ℂ) * Complex.I)) • sig v =
       ((2 ^ Fintype.card ι * z.im : ℝ)) • (Complex.I • sig v) := by
-    rw [← ofReal_smul_matrix, smul_smul]
+    rw [← Complex.coe_smul, smul_smul]
     congr 1
     push_cast
     ring
@@ -291,7 +279,7 @@ theorem exp_smul_I_smul {m : Type*} [Fintype m] [DecidableEq m] {A : Matrix m m 
   simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
     Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero, Complex.add_im,
     Complex.mul_im, zero_add]
-  rw [← ofReal_smul_matrix, ← ofReal_smul_matrix, smul_smul, mul_comm (Real.sin t : ℂ)]
+  rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, mul_comm (Real.sin t : ℂ)]
 
 /-! ### Theorem 6.9 for groups that are infinite modulo phases -/
 
@@ -447,7 +435,7 @@ theorem cliffordMaximal (ι : Type*) [Fintype ι] [DecidableEq ι] : CliffordMax
   have hroot : ∀ W ∈ G, ∃ μ : ℂ, ∃ V ∈ G₀, μ ≠ 0 ∧
       (V : Matrix (ι → F2) (ι → F2) ℂ) = μ⁻¹ • (W : Matrix (ι → F2) (ι → F2) ℂ) := by
     intro W hW
-    obtain ⟨μ, hμ, hsu⟩ := Universality.exists_phase_root W
+    obtain ⟨μ, hμ, hsu⟩ := exists_phase_mem_specialUnitaryGroup W
     have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
     obtain ⟨hu, hdet⟩ := Matrix.mem_specialUnitaryGroup_iff.1 hsu
     have hph : (⟨μ⁻¹ • 1, Universality.smul_mem_unitaryGroup (by rw [norm_inv, hμ, inv_one])

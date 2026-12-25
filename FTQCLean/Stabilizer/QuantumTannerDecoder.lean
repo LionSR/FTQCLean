@@ -110,15 +110,9 @@ theorem hammingNorm_le_mul_rowSupp (x : ι₁ × ι₂ → F2) :
   exact hp (by simpa [row] using congrFun h0 p.2)
 
 omit [Fintype ι₁] [Fintype ι₂] in
-/-- Over `F₂`, subtraction is addition. -/
-theorem sub_eq_add_F2 (x y : ι₁ → F2) : x - y = x + y := by
-  funext p
-  exact CharTwo.sub_eq_add (x p) (y p)
-
-omit [Fintype ι₁] [Fintype ι₂] in
 /-- Over `F₂`, `x + y = 0` means `x = y`. -/
 theorem eq_of_add_eq_zero_F2 {x y : ι₁ → F2} (h : x + y = 0) : x = y := by
-  calc x = x + (y + y) := by rw [add_self_F2, add_zero]
+  calc x = x + (y + y) := by rw [F2.vec_add_self, add_zero]
     _ = (x + y) + y := by rw [add_assoc]
     _ = y := by rw [h, zero_add]
 
@@ -467,7 +461,7 @@ theorem sum_plc_ckVw (τ₀ : Bool × Bool) (x : Sq A B → F2) :
     ∑ v : Bool × G, plc (ckT τ₀ v.1) v.2 (ckVw τ₀ x v) = 0 := by
   rw [Fintype.sum_prod_type, Fintype.sum_bool]
   simp only [ckVw, ckT, Bool.cond_true, Bool.cond_false]
-  rw [sum_plc_vw, sum_plc_vw, add_self_F2]
+  rw [sum_plc_vw, sum_plc_vw, F2.vec_add_self]
 
 omit [DecidableEq G] in
 theorem sum_hammingNorm_ckVw (τ₀ : Bool × Bool) (x : Sq A B → F2) :
@@ -530,7 +524,7 @@ theorem ckVw_add_minRep_memU (τ₀ : Bool × Bool) (e : Sq A B → F2)
     ckVw τ₀ e v + (minRep CA CB (noisySynU CA CB τ₀ e η v) + η v) ∈ dualTensor CA CB := by
   have := noisyPartU_mem (CA := CA) (CB := CB) τ₀ e η v
   unfold noisyPartU at this
-  rw [sub_eq_add_F2] at this
+  rw [F2.vec_sub_eq_add] at this
   convert this using 1
   abel
 
@@ -675,7 +669,7 @@ theorem residualU_views (τ₀ : Bool × Bool) (e : Sq A B → F2) (η : Bool ×
             (simp only [outputU, noiseWordU0, Lines.sum, map_add, Finset.sum_add_distrib,
               Bool.not_false, Bool.not_true]; abel)
       _ = 0 := by
-          rw [← D.sum, ← hZ, ← hN, hW, add_self_F2, add_self_F2, add_zero]
+          rw [← D.sum, ← hZ, ← hN, hW, F2.vec_add_self, F2.vec_add_self, add_zero]
   constructor
   · have hv : vw (i, j) g (e + outputU CA CB (i, j) σ L + (D.C (i, j).1 + D.R (i, j).2) +
         noiseWordU0 (i, j) η) = (ckVw (i, j) e (false, g) + (minRep CA CB (σ (false, g)) +
@@ -791,7 +785,7 @@ theorem noisySynU_eq_of_views (τ₀ : Bool × Bool) (η : Bool × G → A × B 
   funext v
   rw [noisySynU, noisySynU, Submodule.Quotient.eq]
   have : ckVw τ₀ x v + η v - (ckVw τ₀ y v + η v) = ckVw τ₀ (x + y) v := by
-    rw [add_sub_add_right_eq_sub, sub_eq_add_F2]
+    rw [add_sub_add_right_eq_sub, F2.vec_sub_eq_add]
     rfl
   rw [this]
   rcases v with ⟨_ | _, g⟩

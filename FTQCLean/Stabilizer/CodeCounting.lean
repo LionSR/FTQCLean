@@ -335,10 +335,6 @@ theorem mapAut_mul_eq_mapAut_mapAut (φ ψ : PauliAut ι) (S : StabCode ι) :
   ext P
   simp [mul_inv_rev]
 
-@[simp] theorem mapAut_one_eq_self (S : StabCode ι) : S.mapAut 1 = S := by
-  ext P
-  simp
-
 @[simp] theorem rank_mapAut (φ : PauliAut ι) (S : StabCode ι) : (S.mapAut φ).rank = S.rank :=
   rank_map _ _ _
 
@@ -360,7 +356,7 @@ theorem card_fixer_mul_card_rank_eq (S : StabCode ι) :
       { toFun := fun φ => ⟨ψ⁻¹ * φ.val, by
           rw [mapAut_mul_eq_mapAut_mapAut,
             show S.mapAut φ.val = T.val from congrArg Subtype.val φ.property, ← hψ,
-            ← mapAut_mul_eq_mapAut_mapAut, inv_mul_cancel, mapAut_one_eq_self]⟩
+            ← mapAut_mul_eq_mapAut_mapAut, inv_mul_cancel, mapAut_one]⟩
         invFun := fun φ => ⟨ψ * φ.val, Subtype.ext (by
           change S.mapAut (ψ * φ.val) = T.val
           rw [mapAut_mul_eq_mapAut_mapAut, φ.property, hψ])⟩

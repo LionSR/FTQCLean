@@ -92,6 +92,19 @@ theorem eq_zero_of_mem_span_of_biorthogonal {ι : Type*} [DecidableEq ι] {v : �
     simpa using this
   simp [hc]
 
+/-- An independent family `g` and a family `v` are independent together if some functionals
+biorthogonal to `v` vanish on `g`. -/
+theorem linearIndependent_sumElim_of_biorthogonal {ι : Type*} [DecidableEq ι] {v : ι → V}
+    (f : ι → Module.Dual K V) (hf : ∀ i j, f i (v j) = if i = j then 1 else 0) {g : μ → V}
+    (hg : LinearIndependent K g) (hfg : ∀ i k, f i (g k) = 0) :
+    LinearIndependent K (Sum.elim g v) := by
+  refine hg.sum_type (linearIndependent_of_biorthogonal f hf) (Submodule.disjoint_def.2
+    fun y hy hy' =>
+    eq_zero_of_mem_span_of_biorthogonal f hf hy' fun i => ?_)
+  have : Submodule.span K (Set.range g) ≤ LinearMap.ker (f i) :=
+    Submodule.span_le.2 (by rintro _ ⟨k, rfl⟩; exact hfg i k)
+  exact this hy
+
 namespace IsSymplecticFamily
 
 variable {x z : κ → V}

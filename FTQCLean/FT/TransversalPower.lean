@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.LogicalClifford
+import FTQCLean.Pauli.Product
 
 /-!
 # Transversal Clifford gates `U^⊗n` on several blocks of a code
@@ -573,69 +574,27 @@ theorem mapAut_transversalPow_blockPower (C : CSSCode ι) (hSD : C.IsSelfDual)
     fun c hc Q => by
       rw [PauliAut.transversalPow_colRep]
       exact colRep_mem_blockPower C hc (hSD ▸ hc) (hDE c hc) _
-  have hrow : ∀ (w : β × ι → F2) (b : β), (fun p : β × ι => if p.1 = b then w p else 0) =
-      fun p => (fun i => w (b, i)) p.2 * (Pi.single b (1 : F2) : β → F2) p.1 := by
-    intro w b
-    funext ⟨b', i⟩
-    by_cases h : b' = b
-    · subst h; simp
-    · simp [h]
+  have hsum : ∀ w : β × ι → F2,
+      w = ∑ b, fun p => (fun i => w (b, i)) p.2 * (Pi.single b (1 : F2) : β → F2) p.1 := by
+    intro w
+    ext p
+    simp [Finset.sum_apply, Pi.single_apply]
   have hX : ∀ w : β × ι → F2, (∀ b, (fun i => w (b, i)) ∈ C.C_X) → T (ofX w) ∈ B := by
     intro w hw
-    have key : ∀ s : Finset β,
-        T (ofX fun p => if p.1 ∈ s then w p else 0) ∈ B := by
-      intro s
-      induction s using Finset.induction_on with
-      | empty =>
-        have : (fun p : β × ι => if p.1 ∈ (∅ : Finset β) then w p else 0) = 0 := by
-          funext p; simp
-        rw [this, GenPauli.ofX_zero, map_one]
-        exact one_mem B
-      | insert b s hb ih =>
-        have hsplit : (fun p : β × ι => if p.1 ∈ insert b s then w p else 0) =
-            (fun p => if p.1 = b then w p else 0) + fun p => if p.1 ∈ s then w p else 0 := by
-          funext p
-          by_cases h : p.1 = b
-          · simp [h, hb]
-          · simp [h]
-        have hcol : (ofX fun p : β × ι => if p.1 = b then w p else 0) =
-            colRep (Equiv.refl _) (fun i => w (b, i)) (X b) := by
-          ext1
-          · rw [hrow]; funext p; simp [GenPauli.X_def]
-          · funext p; simp [GenPauli.X_def]
-          · simp [GenPauli.X_def]
-        rw [hsplit, GenPauli.ofX_add, map_mul, hcol]
-        exact mul_mem (hrep _ (hw b) _) ih
-    have := key Finset.univ
-    simpa using this
+    rw [hsum w]
+    refine sum_mem (S := xVectors (B.toSubgroup.comap T.toMulAut.toMonoidHom)) fun b _ => ?_
+    have h : ofX (fun p : β × ι => w (b, p.2) * (Pi.single b 1 : β → F2) p.1) =
+        colRep (Equiv.refl _) (fun i => w (b, i)) (X b) := by
+      ext1 <;> (try ext p) <;> simp [GenPauli.X_def]
+    exact (congrArg (T · ∈ B) h).mpr (hrep _ (hw b) _)
   have hZ : ∀ w : β × ι → F2, (∀ b, (fun i => w (b, i)) ∈ C.C_Z) → T (ofZ w) ∈ B := by
     intro w hw
-    have key : ∀ s : Finset β,
-        T (ofZ fun p => if p.1 ∈ s then w p else 0) ∈ B := by
-      intro s
-      induction s using Finset.induction_on with
-      | empty =>
-        have : (fun p : β × ι => if p.1 ∈ (∅ : Finset β) then w p else 0) = 0 := by
-          funext p; simp
-        rw [this, GenPauli.ofZ_zero, map_one]
-        exact one_mem B
-      | insert b s hb ih =>
-        have hsplit : (fun p : β × ι => if p.1 ∈ insert b s then w p else 0) =
-            (fun p => if p.1 = b then w p else 0) + fun p => if p.1 ∈ s then w p else 0 := by
-          funext p
-          by_cases h : p.1 = b
-          · simp [h, hb]
-          · simp [h]
-        have hcol : (ofZ fun p : β × ι => if p.1 = b then w p else 0) =
-            colRep (Equiv.refl _) (fun i => w (b, i)) (Z b) := by
-          ext1
-          · funext p; simp [GenPauli.Z_def]
-          · rw [hrow]; funext p; simp [GenPauli.Z_def]
-          · simp [GenPauli.Z_def]
-        rw [hsplit, GenPauli.ofZ_add, map_mul, hcol]
-        exact mul_mem (hrep _ (hSD ▸ hw b) _) ih
-    have := key Finset.univ
-    simpa using this
+    rw [hsum w]
+    refine sum_mem (S := zVectors (B.toSubgroup.comap T.toMulAut.toMonoidHom)) fun b _ => ?_
+    have h : ofZ (fun p : β × ι => w (b, p.2) * (Pi.single b 1 : β → F2) p.1) =
+        colRep (Equiv.refl _) (fun i => w (b, i)) (Z b) := by
+      ext1 <;> (try ext p) <;> simp [GenPauli.Z_def]
+    exact (congrArg (T · ∈ B) h).mpr (hrep _ (hSD ▸ hw b) _)
   refine StabCode.mapAut_eq_of_forall_apply_mem fun P hP => ?_
   obtain ⟨hx, hz, hp⟩ := (mem_blockPower_iff C).1 hP
   rw [← ofX_mul_ofZ_eq P hp, map_mul]

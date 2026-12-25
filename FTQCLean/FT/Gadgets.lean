@@ -3,10 +3,14 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.CSS
+import FTQCLean.Clifford.GateProduct
+import FTQCLean.Clifford.Matrix.BasisMap
 import FTQCLean.FT.Transversal
+import FTQCLean.Pauli.Product
 import FTQCLean.FT.GateTeleportation
 import FTQCLean.FT.Location.Basic
 import FTQCLean.FT.Threshold.StarCorrect
@@ -1140,9 +1144,7 @@ theorem steaneEC_X_fault_tolerance (e_x e_z a_z : ι → F2) {s : ℕ}
       (Pauli.ofX e_x * Pauli.ofZ (e_z + a_z) : Pauli ι).weight ≤
         (Pauli.ofX e_x * Pauli.ofZ e_z : Pauli ι).weight + s := by
   classical
-  have hwz : (Pauli.ofZ a_z : Pauli ι).weight = hammingNorm a_z := by
-    rw [GenPauli.weight_def, GenPauli.toSymp_ofZ, Symp.weight, Symp.support_mk, hammingNorm]
-    exact congrArg Finset.card (Finset.ext fun i => by simp)
+  have hwz : (Pauli.ofZ a_z : Pauli ι).weight = hammingNorm a_z := GenPauli.weight_ofZ a_z
   have hfac : (Pauli.ofX e_x * Pauli.ofZ (e_z + a_z) : Pauli ι) =
       (Pauli.ofX e_x * Pauli.ofZ e_z) * Pauli.ofZ a_z := by
     rw [mul_assoc, ← GenPauli.ofZ_add]
@@ -1216,17 +1218,10 @@ private def tcnotRevMap (s : Bool × ι → F2) : Bool × ι → F2 :=
   fun p => if p.1 then s (true, p.2) else s (false, p.2) + s (true, p.2)
 
 omit [Fintype ι] in
-private theorem tcnotRevMap_invol (s : Bool × ι → F2) : tcnotRevMap (tcnotRevMap s) = s := by
+private theorem tcnotRevMap_invol : Function.Involutive (tcnotRevMap (ι := ι)) := by
+  intro s
   ext ⟨b, i⟩
   cases b <;> simp [tcnotRevMap, add_assoc, CharTwo.add_self_eq_zero]
-
-omit [Fintype ι] in
-private theorem tcnotRevMap_add (u v : Bool × ι → F2) :
-    tcnotRevMap (u + v) = tcnotRevMap u + tcnotRevMap v := by
-  ext ⟨b, i⟩
-  cases b
-  · simp only [tcnotRevMap, Pi.add_apply, Bool.false_eq_true, ↓reduceIte]; ring
-  · simp [tcnotRevMap]
 
 /-- Reversed transversal CNOT matrix (`anc → data`) on `Bool × ι`. -/
 def transversalCNOTRev (ι : Type*) [Fintype ι] [DecidableEq ι] :
@@ -1235,47 +1230,8 @@ def transversalCNOTRev (ι : Type*) [Fintype ι] [DecidableEq ι] :
 
 theorem transversalCNOTRev_mul_toMatrix [DecidableEq ι] (P : Pauli (Bool × ι)) :
     transversalCNOTRev ι * Pauli.toMatrix P =
-      Pauli.toMatrix (transversalCNOTRevAut ι P) * transversalCNOTRev ι := by
-  ext t' s
-  have hL : (transversalCNOTRev ι * Pauli.toMatrix P) t' s =
-      Pauli.toMatrix P (tcnotRevMap t') s := by
-    simp only [Matrix.mul_apply, transversalCNOTRev, Matrix.of_apply, ite_mul, one_mul, zero_mul]
-    rw [Finset.sum_eq_single (tcnotRevMap t')]
-    · simp [tcnotRevMap_invol]
-    · intro u _ hu
-      have hne : t' ≠ tcnotRevMap u := fun heq => hu (by rw [heq, tcnotRevMap_invol])
-      simp [hne]
-    · intro habs; exact absurd (Finset.mem_univ _) habs
-  have hR : (Pauli.toMatrix (transversalCNOTRevAut ι P) * transversalCNOTRev ι) t' s =
-      Pauli.toMatrix (transversalCNOTRevAut ι P) t' (tcnotRevMap s) := by
-    simp only [Matrix.mul_apply, transversalCNOTRev, Matrix.of_apply, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  rw [hL, hR, Pauli.toMatrix_apply, Pauli.toMatrix_apply]
-  have hcond : tcnotRevMap t' = s + P.x ↔
-      t' = tcnotRevMap s + (transversalCNOTRevFun P).x := by
-    change tcnotRevMap t' = s + P.x ↔ t' = tcnotRevMap s + tcnotRevMap P.x
-    rw [← tcnotRevMap_add]
-    exact ⟨fun heq => by rw [← tcnotRevMap_invol t', heq],
-      fun heq => by rw [heq, tcnotRevMap_invol]⟩
-  have hdot : (transversalCNOTRevFun P).z ⬝ᵥ tcnotRevMap s = P.z ⬝ᵥ s := by
-    rw [dotProduct, dotProduct, Fintype.sum_prod_type, Fintype.sum_prod_type,
-      Fintype.sum_bool, Fintype.sum_bool, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [transversalCNOTRevFun, tcnotRevMap, ↓reduceIte, Bool.false_eq_true]
-    generalize P.z (true, i) = a
-    generalize P.z (false, i) = b
-    generalize s (true, i) = c
-    generalize s (false, i) = d
-    revert a b c d
-    decide
-  change (if tcnotRevMap t' = s + P.x then
-      Complex.I ^ P.phase.val * (-1) ^ (P.z ⬝ᵥ s).val else 0) =
-    if t' = tcnotRevMap s + (transversalCNOTRevFun P).x then
-      Complex.I ^ (transversalCNOTRevFun P).phase.val *
-        (-1) ^ ((transversalCNOTRevFun P).z ⬝ᵥ tcnotRevMap s).val
-    else 0
-  simp only [hcond, hdot]
-  rfl
+      Pauli.toMatrix (transversalCNOTRevAut ι P) * transversalCNOTRev ι :=
+  Clifford.permMat_mul_toMatrix tcnotRevMap_invol _ (fun _ => rfl) (fun _ => rfl) P
 
 /-- The maximal CSS stabilizer for the Steane EC `|0̄⟩_C` ancilla state: `X`-stabilizers `C.C_X`
 and `Z`-stabilizers `C.C_X.dual` (Gottesman, Section 11.2, p. 189). -/
@@ -1360,15 +1316,8 @@ theorem transversalCNOTRev_mulVec_tensorBlock_steaneZeroState [DecidableEq ι] {
   ext t
   have hmul : (transversalCNOTRev ι *ᵥ
       GateTeleportation.tensorBlock ψ (steaneZeroState C)) t =
-      GateTeleportation.tensorBlock ψ (steaneZeroState C) (tcnotRevMap t) := by
-    simp only [Matrix.mulVec, dotProduct, transversalCNOTRev, Matrix.of_apply, ite_mul, one_mul,
-      zero_mul]
-    rw [Finset.sum_eq_single (tcnotRevMap t)]
-    · simp [tcnotRevMap_invol]
-    · intro s _ hs
-      have hne : t ≠ tcnotRevMap s := fun heq => hs (by rw [heq, tcnotRevMap_invol])
-      simp [hne]
-    · intro habs; exact absurd (Finset.mem_univ _) habs
+      GateTeleportation.tensorBlock ψ (steaneZeroState C) (tcnotRevMap t) :=
+    Clifford.permMat_mulVec_apply tcnotRevMap_invol _ t
   rw [hmul, GateTeleportation.tensorBlock, GateTeleportation.tensorBlock]
   simp only [tcnotRevMap, Bool.false_eq_true, ↓reduceIte, steaneZeroState, CSSCode.cosetState,
     sub_zero]
@@ -1382,49 +1331,18 @@ def xBasisState (m : ι → F2) : (ι → F2) → ℂ :=
   fun y => (-1 : ℂ) ^ (m ⬝ᵥ y).val
 
 omit [Fintype ι] in
-private theorem measProj_X_apply {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (j : κ) (b : F2) (t s : κ → F2) :
-    Pauli.measProj (Pauli.X j) b t s =
-      if ∀ k ≠ j, t k = s k then (1 / 2 : ℂ) * (-1 : ℂ) ^ (b * (t j + s j)).val else 0 := by
-  rw [Pauli.measProj, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, smul_eq_mul]
-  have hxs : Pauli.toMatrix (Pauli.signed b (Pauli.X j)) t s =
-      if t = s + Pi.single j 1 then (-1 : ℂ) ^ b.val else 0 := by
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl
-    · simp [Pauli.toMatrix_X_apply]
-    · simp only [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_apply, Pauli.toMatrix_X_apply,
-        show (1 : F2).val = 1 from rfl, pow_one]
-      split_ifs <;> simp
-  rw [hxs]
-  by_cases hne : ∀ k ≠ j, t k = s k
-  · have h1 : t = s ↔ t j = s j :=
-      ⟨fun h => congrFun h j, fun hj => funext fun k => by by_cases hk : k = j <;> simp_all⟩
-    have h2 : t = s + Pi.single j 1 ↔ t j ≠ s j := by
-      constructor
-      · intro h hj
-        have h' := congrFun h j
-        simp only [Pi.add_apply, Pi.single_eq_same, hj] at h'
-        have : ∀ a : F2, a ≠ a + 1 := by decide
-        exact this _ h'
-      · intro hj
-        ext k
-        by_cases hk : k = j
-        · subst hk
-          simp only [Pi.add_apply, Pi.single_eq_same]
-          generalize t k = a at hj ⊢; generalize s k = c at hj ⊢
-          revert a c hj; decide
-        · simp [hne k hk, hk]
-    rw [ite_eq_left hne]
-    simp only [h1, h2]
-    by_cases hj : t j = s j
-    · simp [hj, F2.add_self]
-    · have hadd : t j + s j = 1 := by
-        generalize t j = a at hj ⊢; generalize s j = c at hj ⊢
-        revert a c hj; decide
-      simp [hj, hadd]
-  · have h1 : t ≠ s := fun h => hne (fun k _ => congrFun h k)
-    have h2 : t ≠ s + Pi.single j 1 := fun h => hne fun k hk => by
-      simpa [Pi.single_eq_of_ne hk] using congrFun h k
-    simp [hne, h1, h2]
+private theorem measProj_X_mul_apply {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (j : κ) (b : F2) (M : Matrix (κ → F2) (κ → F2) ℂ) (t s : κ → F2) :
+    (Pauli.measProj (Pauli.X j) b * M) t s =
+      1 / 2 * (M t s + (-1 : ℂ) ^ b.val * M (t + Pi.single j 1) s) := by
+  have h : (Pauli.toMatrix (Pauli.X j) * M) t s = M (t + Pi.single j 1) s := by
+    have ht : ∀ u : κ → F2, t = u + Pi.single j 1 ↔ u = t + Pi.single j 1 := fun u => by
+      constructor <;> rintro rfl <;> rw [add_assoc, F2.vec_add_self, add_zero]
+    simp [Matrix.mul_apply, Pauli.toMatrix_X_apply, ht]
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl
+  · simp [Pauli.measProj, Matrix.add_mul, h, mul_add]
+  · simp [Pauli.measProj, Matrix.add_mul, Pauli.toMatrix_neg, h, mul_add,
+      show (1 : F2).val = 1 from rfl]
 
 private theorem pairwise_commute_measProj_X [DecidableEq ι] (m : ι → F2) :
     ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
@@ -1465,110 +1383,39 @@ private theorem noncommProd_measProj_X_apply [DecidableEq ι] (m : ι → F2) (S
       else 0 := by
   induction S using Finset.induction generalizing t with
   | empty =>
-    simp only [Finset.noncommProd_empty, Matrix.one_apply, Finset.notMem_empty, not_false_eq_true,
-      forall_const, Finset.card_empty, pow_zero, Finset.sum_empty, ZMod.val_zero, mul_one]
-    have hiff : t = s ↔ (∀ i : ι, t (false, i) = s (false, i)) ∧
-        (∀ i : ι, t (true, i) = s (true, i)) := by
-      constructor
-      · intro h; subst h; exact ⟨fun _ => rfl, fun _ => rfl⟩
-      · rintro ⟨hf, ht⟩
-        ext ⟨b, i⟩
-        cases b with
-        | false => exact hf i
-        | true => exact ht i
-    simp [hiff]
+    simp [Matrix.one_apply, funext_iff, Prod.forall, Bool.forall_bool]
   | insert a S ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem S a _ hcomm ha, Matrix.mul_apply]
-    have hsplit :
-        (∑ u : Bool × ι → F2,
-          Pauli.measProj (Pauli.X (true, a)) (m a) t u *
-          S.noncommProd (fun i => Pauli.measProj (Pauli.X (true, i)) (m i))
-            (hcomm.mono (Finset.subset_insert a S)) u s) =
-        ∑ b : F2,
-          ((1 / 2 : ℂ) * (-1 : ℂ) ^ (m a * (t (true, a) + b)).val) *
-          S.noncommProd (fun i => Pauli.measProj (Pauli.X (true, i)) (m i))
-            (hcomm.mono (Finset.subset_insert a S)) (Function.update t (true, a) b) s := by
-      have hterm : ∀ u : Bool × ι → F2,
-          Pauli.measProj (Pauli.X (true, a)) (m a) t u *
-          S.noncommProd (fun i => Pauli.measProj (Pauli.X (true, i)) (m i))
-            (hcomm.mono (Finset.subset_insert a S)) u s =
-          if u = Function.update t (true, a) (u (true, a)) then
-            ((1 / 2 : ℂ) * (-1 : ℂ) ^ (m a * (t (true, a) + u (true, a))).val) *
-            S.noncommProd (fun i => Pauli.measProj (Pauli.X (true, i)) (m i))
-              (hcomm.mono (Finset.subset_insert a S)) u s
-          else 0 := by
-        intro u
-        rw [measProj_X_apply]
-        have hiff : (∀ k ≠ (true, a), t k = u k) ↔
-            u = Function.update t (true, a) (u (true, a)) := by
-          constructor
-          · intro h; ext k; by_cases hk : k = (true, a)
-            · subst hk; simp
-            · simp [hk, (h k hk).symm]
-          · intro h k hk
-            have := congrFun h k
-            simp [hk] at this
-            exact this.symm
-        simp only [hiff]; split_ifs <;> simp
-      simp_rw [hterm]
-      rw [← Finset.sum_filter]
-      refine Finset.sum_bij (fun u _ => u (true, a)) ?_ ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
-      · intro u₁ hu₁ u₂ hu₂ hEq
-        rw [Finset.mem_filter] at hu₁ hu₂
-        rw [hu₁.2, hu₂.2, hEq]
-      · intro b _
-        refine ⟨Function.update t (true, a) b, Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩,
-          Function.update_self _ _ _⟩
-        simp
-      · intro u hu
-        rw [Finset.mem_filter] at hu
-        conv_lhs => rw [hu.2]
-        simp
-    rw [hsplit]
-    have hih : ∀ b : F2,
-        S.noncommProd (fun i => Pauli.measProj (Pauli.X (true, i)) (m i))
-          (hcomm.mono (Finset.subset_insert a S)) (Function.update t (true, a) b) s =
-        if ((∀ i : ι, t (false, i) = s (false, i)) ∧
-            (∀ i ∉ insert a S, t (true, i) = s (true, i))) ∧ b = s (true, a) then
-          (1 / 2 : ℂ) ^ S.card * (-1 : ℂ) ^ (∑ i ∈ S, m i * (t (true, i) + s (true, i))).val
-        else 0 := by
-      intro b
-      rw [ih]
-      have hcond : ((∀ i : ι, Function.update t (true, a) b (false, i) = s (false, i)) ∧
-            (∀ i ∉ S, Function.update t (true, a) b (true, i) = s (true, i))) ↔
-          ((∀ i : ι, t (false, i) = s (false, i)) ∧
-            (∀ i ∉ insert a S, t (true, i) = s (true, i))) ∧ b = s (true, a) := by
-        constructor
-        · rintro ⟨hf, ht⟩
-          refine ⟨⟨fun i => by simpa using hf i, fun i hi => ?_⟩, by simpa using ht a ha⟩
-          have hia : i ≠ a := fun h => hi (h ▸ Finset.mem_insert_self a S)
-          have hiS : i ∉ S := fun h => hi (Finset.mem_insert_of_mem h)
-          simpa [hia] using ht i hiS
-        · rintro ⟨⟨hf, ht⟩, rfl⟩
-          refine ⟨fun i => by simpa using hf i, fun i hiS => ?_⟩
-          by_cases hia : i = a
-          · subst hia; simp
-          · have hi : i ∉ insert a S := by simp [hia, hiS]
-            simpa [hia] using ht i hi
-      have hsum_eq : ∑ i ∈ S, m i * (Function.update t (true, a) b (true, i) + s (true, i)) =
-          ∑ i ∈ S, m i * (t (true, i) + s (true, i)) := by
-        refine Finset.sum_congr rfl fun i hi => ?_
-        have hne : (true, i) ≠ (true, a) := fun h => ha ((Prod.mk.inj h).2 ▸ hi)
-        simp [Function.update_of_ne hne]
-      simp only [hcond, hsum_eq]
-    simp_rw [hih]
-    rw [Finset.sum_eq_single (s (true, a))]
-    · by_cases hok : (∀ i : ι, t (false, i) = s (false, i)) ∧
-          (∀ i ∉ insert a S, t (true, i) = s (true, i))
-      · rw [ite_eq_left hok, ite_eq_left ⟨hok, rfl⟩, Finset.card_insert_of_notMem ha,
-          Finset.sum_insert ha, pow_succ', ← Pauli.phaseChar_toPhase, ← Pauli.phaseChar_toPhase,
-          ← Pauli.phaseChar_toPhase, map_add, AddChar.map_add_eq_mul]
-        ring
-      · rw [ite_eq_right fun h => absurd h hok, ite_eq_right fun h => absurd h.1 hok, mul_zero]
-    · intro b _ hb
-      rw [ite_eq_right fun h => absurd h.2 hb, mul_zero]
-    · intro habs; exact absurd (Finset.mem_univ _) habs
+    rw [Finset.noncommProd_insert_of_notMem S a _ hcomm ha, measProj_X_mul_apply, ih, ih]
+    -- the row `t` or the row `t` flipped at `a` agrees with `s` at `a`
+    have hcond : ∀ u : Bool × ι → F2, ((∀ i, u (false, i) = s (false, i)) ∧
+        ∀ i ∉ S, u (true, i) = s (true, i)) ↔ ((∀ i, u (false, i) = s (false, i)) ∧
+        ∀ i ∉ insert a S, u (true, i) = s (true, i)) ∧ u (true, a) = s (true, a) := fun u => by
+      refine ⟨fun h => ⟨⟨h.1, fun i hi => h.2 i fun h' => hi (Finset.mem_insert_of_mem h')⟩,
+        h.2 a ha⟩, fun h => ⟨h.1.1, fun i hi => ?_⟩⟩
+      by_cases hia : i = a
+      · exact hia ▸ h.2
+      · exact h.1.2 i (by simp [hia, hi])
+    set t' : Bool × ι → F2 := t + Pi.single (true, a) 1 with ht'
+    have hf : ∀ i, t' (false, i) = t (false, i) := fun i => by simp [ht']
+    have hne : ∀ i ≠ a, t' (true, i) = t (true, i) := fun i hi => by simp [ht', hi]
+    have ha' : t' (true, a) = t (true, a) + 1 := by simp [ht']
+    have hQ : ((∀ i, t' (false, i) = s (false, i)) ∧ ∀ i ∉ insert a S, t' (true, i) = s (true, i)) ↔
+        (∀ i, t (false, i) = s (false, i)) ∧ ∀ i ∉ insert a S, t (true, i) = s (true, i) :=
+      and_congr (by simp only [hf]) (forall₂_congr fun i hi => by
+        rw [hne i fun h => hi (h ▸ Finset.mem_insert_self a S)])
+    have hsum : ∑ i ∈ S, m i * (t' (true, i) + s (true, i)) =
+        ∑ i ∈ S, m i * (t (true, i) + s (true, i)) :=
+      Finset.sum_congr rfl fun i hi => by rw [hne i fun h => ha (h ▸ hi)]
+    rw [if_congr (hcond t) rfl rfl,
+      if_congr ((hcond t').trans (and_congr hQ (by rw [ha']))) rfl rfl, hsum,
+      Finset.card_insert_of_notMem ha, Finset.sum_insert ha]
+    by_cases h : (∀ i, t (false, i) = s (false, i)) ∧ ∀ i ∉ insert a S, t (true, i) = s (true, i)
+    · simp only [← Pauli.phaseChar_toPhase, map_add, AddChar.map_add_eq_mul]
+      rcases F2.eq_zero_or_eq_one (t (true, a)) with hx | hx <;>
+        rcases F2.eq_zero_or_eq_one (s (true, a)) with hy | hy <;>
+        simp [h, hx, hy, F2.add_self, pow_succ'] <;> ring
+    · rw [ite_eq_right h, ite_eq_right fun h' => h h'.1, ite_eq_right fun h' => h h'.1, mul_zero,
+        add_zero, mul_zero]
 
 /-- Entrywise formula for the ancilla `X`-basis measurement projector `ancXProj m`. -/
 theorem ancXProj_apply [DecidableEq ι] (m : ι → F2) (t s : Bool × ι → F2) :
@@ -1629,46 +1476,6 @@ theorem ancXProj_mulVec_tensorBlock [DecidableEq ι] (m : ι → F2) (χ φ : (�
           rw [dotProduct_add, ← Pauli.phaseChar_toPhase, ← Pauli.phaseChar_toPhase,
             ← Pauli.phaseChar_toPhase, map_add, AddChar.map_add_eq_mul]
           ring
-
-open Classical in
-/-- Character orthogonality over a binary linear code `L`: `∑ u ∈ L, (-1)^{v · u}` equals `|L|`
-if `v ∈ L.dual` and `0` otherwise. -/
-theorem sum_neg_one_dotProduct_linearCode [DecidableEq ι] (L : LinearCode F2 ι)
-    (v : ι → F2) :
-    ∑ u ∈ Finset.univ.filter (· ∈ L), (-1 : ℂ) ^ (v ⬝ᵥ u).val =
-      if v ∈ L.dual then (Nat.card L : ℂ) else 0 := by
-  split_ifs with hv
-  · have h1 : ∀ u ∈ Finset.univ.filter (· ∈ L), (-1 : ℂ) ^ (v ⬝ᵥ u).val = 1 := fun u hu => by
-      have hdot : v ⬝ᵥ u = 0 := by
-        rw [dotProduct_comm]
-        exact LinearCode.mem_dual.1 hv u (Finset.mem_filter.1 hu).2
-      simp [hdot]
-    rw [Finset.sum_congr rfl h1, Finset.sum_const, nsmul_eq_mul, mul_one,
-      Nat.card_eq_fintype_card, Fintype.card_subtype]
-  · rw [LinearCode.mem_dual] at hv
-    push Not at hv
-    obtain ⟨u₀, hu₀, hdot⟩ := hv
-    have hdot1 : v ⬝ᵥ u₀ = 1 := by
-      rw [dotProduct_comm]
-      exact F2.eq_one_of_ne_zero hdot
-    have hneg :
-        ∑ u ∈ Finset.univ.filter (· ∈ L), (-1 : ℂ) ^ (v ⬝ᵥ u).val =
-        -(∑ u ∈ Finset.univ.filter (· ∈ L), (-1 : ℂ) ^ (v ⬝ᵥ u).val) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_bij (fun u _ => u + u₀) ?_ ?_ ?_ ?_
-      · intro u hu
-        exact Finset.mem_filter.2 ⟨Finset.mem_univ _, L.add_mem (Finset.mem_filter.1 hu).2 hu₀⟩
-      · intro u₁ _ u₂ _ h
-        exact add_right_cancel h
-      · intro u hu
-        exact ⟨u + u₀,
-          Finset.mem_filter.2 ⟨Finset.mem_univ _, L.add_mem (Finset.mem_filter.1 hu).2 hu₀⟩,
-          by rw [add_assoc, F2.vec_add_self, add_zero]⟩
-      · intro u _
-        rw [dotProduct_add, hdot1, ← Pauli.phaseChar_toPhase, ← Pauli.phaseChar_toPhase,
-          map_add, AddChar.map_add_eq_mul, F2.toPhase_one, Pauli.phaseChar_two, mul_neg_one,
-          neg_neg]
-    exact CharZero.eq_neg_self_iff.1 hneg
 
 /-- **Exact post-measurement state of Steane `Z`-error extraction (Gottesman, Section 11.2)**:
 for any codeword `ψ ∈ C.toStabCode.codeSpace`, data error `X^{e_x} Z^{e_z}`, ancilla error
@@ -1743,7 +1550,8 @@ theorem steaneEC_Z_outcome_mem [DecidableEq ι] {C : CSSCode ι} {ψ : (ι → F
       _ = if m + e_z + a_z ∈ C.C_X.dual then
             (-1 : ℂ) ^ (m ⬝ᵥ a_x).val * (Nat.card C.C_X : ℂ)
           else 0 := by
-          rw [sum_neg_one_dotProduct_linearCode]
+          simp only [dotProduct_comm (m + e_z + a_z)]
+          rw [LinearCode.sum_neg_one_pow_dotProduct]
           split_ifs <;> simp
   rw [hinner]
   split_ifs <;> simp
@@ -1789,9 +1597,7 @@ theorem steaneEC_Z_fault_tolerance (e_x e_z a_x : ι → F2) {s : ℕ}
       (Pauli.ofX (e_x + a_x) * Pauli.ofZ e_z : Pauli ι).weight ≤
         (Pauli.ofX e_x * Pauli.ofZ e_z : Pauli ι).weight + s := by
   classical
-  have hwx : (Pauli.ofX a_x : Pauli ι).weight = hammingNorm a_x := by
-    rw [GenPauli.weight_def, GenPauli.toSymp_ofX, Symp.weight, Symp.support_mk, hammingNorm]
-    exact congrArg Finset.card (Finset.ext fun i => by simp)
+  have hwx : (Pauli.ofX a_x : Pauli ι).weight = hammingNorm a_x := GenPauli.weight_ofX a_x
   have hfac : (Pauli.ofX (e_x + a_x) * Pauli.ofZ e_z : Pauli ι) =
       Pauli.ofX a_x * (Pauli.ofX e_x * Pauli.ofZ e_z) := by
     rw [← mul_assoc, ← GenPauli.ofX_add, add_comm]
@@ -2071,101 +1877,46 @@ private theorem knillBellGen_isIndependent [Finite κ] {S : StabCode ι} {M : κ
     (hM : S.IsBasis M) (L : S.LogicalFrame lam) :
     GenPauli.IsIndependent (knillBellGen M L) := by
   classical
-  have : Fintype κ := Fintype.ofFinite κ
-  rw [GenPauli.isIndependent_iff, linearIndependent_iff']
-  intro s f hsum
-  let g : (κ ⊕ κ) ⊕ (lam ⊕ lam) → F2 := fun a => if a ∈ s then f a else 0
-  have htot : ∑ a : (κ ⊕ κ) ⊕ (lam ⊕ lam), g a • (knillBellGen M L a).toSymp = 0 := by
-    rw [← hsum]
-    simp [g]
-  let vf : Symp ι F2 :=
-    (∑ i : κ, g (.inl (.inl i)) • (M i).toSymp) +
-      (∑ j : lam, g (.inr (.inl j)) • (L.xbar j).toSymp) +
-      (∑ j : lam, g (.inr (.inr j)) • (L.zbar j).toSymp)
-  let vt : Symp ι F2 :=
-    (∑ i : κ, g (.inl (.inr i)) • (M i).toSymp) +
-      (∑ j : lam, g (.inr (.inl j)) • (L.xbar j).toSymp) +
-      (∑ j : lam, g (.inr (.inr j)) • (L.zbar j).toSymp)
-  have htoSymp_inl : ∀ (P : Pauli (Bool × ι)) (p : Bool × ι), P.toSymp (Sum.inl p) = P.x p :=
-    fun _ _ => rfl
-  have htoSymp_inr : ∀ (P : Pauli (Bool × ι)) (p : Bool × ι), P.toSymp (Sum.inr p) = P.z p :=
-    fun _ _ => rfl
-  have htoSymp_inl' : ∀ (P : Pauli ι) (q : ι), P.toSymp (Sum.inl q) = P.x q := fun _ _ => rfl
-  have htoSymp_inr' : ∀ (P : Pauli ι) (q : ι), P.toSymp (Sum.inr q) = P.z q := fun _ _ => rfl
-  have hvf : vf = 0 := by
-    apply Symp.ext_xz
-    · ext q
-      have hq := congrFun htot (Sum.inl (false, q))
-      simp only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, Fintype.sum_sum_type,
-        knillBellGen, htoSymp_inl, twoBlockPauli_x, Bool.false_eq_true, ↓reduceIte,
-        GenPauli.one_x, smul_zero, Finset.sum_const_zero, add_zero] at hq
-      simpa [vf, map_add, map_sum, map_smul, Finset.sum_apply, htoSymp_inl', add_assoc] using hq
-    · ext q
-      have hq := congrFun htot (Sum.inr (false, q))
-      simp only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, Fintype.sum_sum_type,
-        knillBellGen, htoSymp_inr, twoBlockPauli_z, Bool.false_eq_true, ↓reduceIte,
-        GenPauli.one_z, smul_zero, Finset.sum_const_zero, add_zero] at hq
-      simpa [vf, map_add, map_sum, map_smul, Finset.sum_apply, htoSymp_inr', add_assoc] using hq
-  have hvt : vt = 0 := by
-    apply Symp.ext_xz
-    · ext q
-      have hq := congrFun htot (Sum.inl (true, q))
-      simp only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, Fintype.sum_sum_type,
-        knillBellGen, htoSymp_inl, twoBlockPauli_x, ↓reduceIte,
-        GenPauli.one_x, smul_zero, Finset.sum_const_zero, zero_add] at hq
-      simpa [vt, map_add, map_sum, map_smul, Finset.sum_apply, htoSymp_inl', add_assoc] using hq
-    · ext q
-      have hq := congrFun htot (Sum.inr (true, q))
-      simp only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, Fintype.sum_sum_type,
-        knillBellGen, htoSymp_inr, twoBlockPauli_z, ↓reduceIte,
-        GenPauli.one_z, smul_zero, Finset.sum_const_zero, zero_add] at hq
-      simpa [vt, map_add, map_sum, map_smul, Finset.sum_apply, htoSymp_inr', add_assoc] using hq
-  have hgx : ∀ k : lam, g (.inr (.inl k)) = 0 := fun k => by
-    have hk := congrArg (fun v : Symp ι F2 => Symp.form v (L.zbar k).toSymp) hvf
-    simp only [vf, map_add, map_sum, map_smul, LinearMap.add_apply, LinearMap.sum_apply,
-      LinearMap.smul_apply, LinearMap.zero_apply, map_zero, smul_eq_mul] at hk
-    have h1 : ∀ i : κ, Symp.form (M i).toSymp (L.zbar k).toSymp = 0 := fun i =>
-      Pauli.commute_iff.1 (L.zbar_mem k (M i) (hM.isGeneratedBy.mem i))
-    have h2 : ∀ j : lam, Symp.form (L.zbar j).toSymp (L.zbar k).toSymp = 0 := fun j =>
-      L.isSymplecticFamily.apply_z_z j k
-    have h3 : ∀ j : lam, Symp.form (L.xbar j).toSymp (L.zbar k).toSymp =
-        if j = k then 1 else 0 := fun j => by
-      rw [Symp.form_comm, L.isSymplecticFamily.apply_z_x k j]
+  let T : (Symp ι F2 × Symp ι F2) →ₗ[F2] Symp (Bool × ι) F2 :=
+    { toFun := fun v => Symp.mk (fun p => if p.1 then Symp.x v.2 p.2 else Symp.x v.1 p.2)
+        fun p => if p.1 then Symp.z v.2 p.2 else Symp.z v.1 p.2
+      map_add' := fun _ _ => by apply Symp.ext_xz <;> ext ⟨b, i⟩ <;> cases b <;> simp
+      map_smul' := fun _ _ => by apply Symp.ext_xz <;> ext ⟨b, i⟩ <;> cases b <;> simp }
+  have hT : LinearMap.ker T = ⊥ := LinearMap.ker_eq_bot'.2 fun v hv => by
+    have h (b : Bool) (i : ι) := And.intro (congrFun (congrArg Symp.x hv) (b, i))
+      (congrFun (congrArg Symp.z hv) (b, i))
+    refine Prod.ext ?_ ?_ <;> apply Symp.ext_xz <;> ext i
+    exacts [(h false i).1, (h false i).2, (h true i).1, (h true i).2]
+  have hg := (linearIndependent_inl_union_inr' (GenPauli.isIndependent_iff.1 hM.isIndependent)
+    (GenPauli.isIndependent_iff.1 hM.isIndependent)).map' T hT
+  rw [GenPauli.isIndependent_iff]
+  -- the logical operators on the first block separate the logical Bell generators
+  let f : lam ⊕ lam → Module.Dual F2 (Symp (Bool × ι) F2) := Sum.elim
+    (fun j => Symp.form (twoBlockPauli (L.zbar j, 1)).toSymp)
+    fun j => Symp.form (twoBlockPauli (L.xbar j, 1)).toSymp
+  have hL := L.isSymplecticFamily
+  have hMx i j : Symp.form (L.xbar j).toSymp (M i).toSymp = 0 := by
+    rw [Symp.form_comm, ← Pauli.commute_iff]; exact L.xbar_mem j (M i) (hM.isGeneratedBy.mem i)
+  have hMz i j : Symp.form (L.zbar j).toSymp (M i).toSymp = 0 := by
+    rw [Symp.form_comm, ← Pauli.commute_iff]; exact L.zbar_mem j (M i) (hM.isGeneratedBy.mem i)
+  convert LinearMap.BilinForm.linearIndependent_sumElim_of_biorthogonal f
+    (v := fun j => (knillBellGen M L (.inr j)).toSymp) ?_ hg ?_ using 1
+  · ext ((i | i) | j) q
+    · rcases q with ⟨b, q⟩ | ⟨b, q⟩ <;> cases b <;> rfl
+    · rcases q with ⟨b, q⟩ | ⟨b, q⟩ <;> cases b <;> rfl
+    · rfl
+  · rintro (i | i) (j | j) <;> simp only [f, knillBellGen, Sum.elim_inl, Sum.elim_inr,
+      form_twoBlockPauli, GenPauli.toSymp_one, map_zero, LinearMap.zero_apply, add_zero]
+    · simp [hL.apply_z_x]
+    · simp [hL.apply_z_z]
+    · simp [hL.apply_x_x]
+    · rw [Symp.form_comm, hL.apply_z_x]
       simp [eq_comm]
-    simp only [h1, h2, h3, mul_zero, Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hk
-    exact hk
-  have hgz : ∀ k : lam, g (.inr (.inr k)) = 0 := fun k => by
-    have hk := congrArg (fun v : Symp ι F2 => Symp.form v (L.xbar k).toSymp) hvf
-    simp only [vf, map_add, map_sum, map_smul, LinearMap.add_apply, LinearMap.sum_apply,
-      LinearMap.smul_apply, LinearMap.zero_apply, map_zero, smul_eq_mul] at hk
-    have h1 : ∀ i : κ, Symp.form (M i).toSymp (L.xbar k).toSymp = 0 := fun i =>
-      Pauli.commute_iff.1 (L.xbar_mem k (M i) (hM.isGeneratedBy.mem i))
-    have h2 : ∀ j : lam, Symp.form (L.xbar j).toSymp (L.xbar k).toSymp = 0 := fun j =>
-      L.isSymplecticFamily.apply_x_x j k
-    have h3 : ∀ j : lam, Symp.form (L.zbar j).toSymp (L.xbar k).toSymp =
-        if j = k then 1 else 0 := fun j => L.isSymplecticFamily.apply_z_x j k
-    simp only [h1, h2, h3, mul_zero, Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hk
-    exact hk
-  have hgl : ∀ i : κ, g (.inl (.inl i)) = 0 := by
-    simp only [vf, hgx, hgz, zero_smul, Finset.sum_const_zero, add_zero] at hvf
-    intro i
-    exact linearIndependent_iff'.1 hM.isIndependent Finset.univ (fun k => g (.inl (.inl k)))
-      hvf i (Finset.mem_univ i)
-  have hgr : ∀ i : κ, g (.inl (.inr i)) = 0 := by
-    simp only [vt, hgx, hgz, zero_smul, Finset.sum_const_zero, add_zero] at hvt
-    intro i
-    exact linearIndependent_iff'.1 hM.isIndependent Finset.univ (fun k => g (.inl (.inr k)))
-      hvt i (Finset.mem_univ i)
-  intro a ha
-  have hga : g a = 0 := by
-    rcases a with (i | i) | (j | j)
-    · exact hgl i
-    · exact hgr i
-    · exact hgx j
-    · exact hgz j
-  simpa [g, ha] using hga
+  · rintro (j | j) (i | i)
+    · exact (form_twoBlockPauli _ _ (M i) 1).trans (by simp [hMz])
+    · exact (form_twoBlockPauli _ _ 1 (M i)).trans (by simp)
+    · exact (form_twoBlockPauli _ _ (M i) 1).trans (by simp [hMx])
+    · exact (form_twoBlockPauli _ _ 1 (M i)).trans (by simp)
 
 /-- The encoded logical Bell pair stabilizer on two code blocks `(anc1, anc2) = Bool × ι`,
 generated by `S ⊗ 1`, `1 ⊗ S`, `X̄_j ⊗ X̄_j`, and `Z̄_j ⊗ Z̄_j`
@@ -2208,46 +1959,18 @@ theorem twoBlockPauli_left_mem_knillBellStab {S : StabCode ι} (L : S.LogicalFra
     {P : Pauli ι} (hP : P ∈ S) : twoBlockPauli (P, 1) ∈ knillBellStab S L := by
   have hgen := S.exists_isBasis.choose_spec.isGeneratedBy
   rw [← StabCode.mem_toSubgroup, ← hgen] at hP
-  induction hP using Subgroup.closure_induction with
-  | mem Q hQ =>
-    rcases hQ with ⟨i, rfl⟩
-    exact Subgroup.subset_closure ⟨.inl (.inl i), rfl⟩
-  | one =>
-    rw [show (twoBlockPauli (1, 1) : Pauli (Bool × ι)) = 1 from map_one twoBlockPauli]
-    exact one_mem _
-  | mul Q R _ _ hQ hR =>
-    have hmul : twoBlockPauli (Q * R, 1) = twoBlockPauli (Q, 1) * twoBlockPauli (R, 1) := by
-      rw [← map_mul]; simp
-    rw [hmul]
-    exact mul_mem hQ hR
-  | inv Q _ hQ =>
-    have hinv : twoBlockPauli (Q⁻¹, 1) = (twoBlockPauli (Q, 1))⁻¹ := by
-      rw [← map_inv]; simp
-    rw [hinv]
-    exact inv_mem hQ
+  exact (Subgroup.closure_le ((knillBellStab S L).toSubgroup.comap
+    (twoBlockPauli.comp (MonoidHom.inl (Pauli ι) (Pauli ι))))).2
+    (Set.forall_mem_range.2 fun i => Subgroup.subset_closure ⟨.inl (.inl i), rfl⟩) hP
 
 /-- Every `1 ⊗ P` with `P ∈ S` lies in `knillBellStab S L`. -/
 theorem twoBlockPauli_right_mem_knillBellStab {S : StabCode ι} (L : S.LogicalFrame lam)
     {P : Pauli ι} (hP : P ∈ S) : twoBlockPauli (1, P) ∈ knillBellStab S L := by
   have hgen := S.exists_isBasis.choose_spec.isGeneratedBy
   rw [← StabCode.mem_toSubgroup, ← hgen] at hP
-  induction hP using Subgroup.closure_induction with
-  | mem Q hQ =>
-    rcases hQ with ⟨i, rfl⟩
-    exact Subgroup.subset_closure ⟨.inl (.inr i), rfl⟩
-  | one =>
-    rw [show (twoBlockPauli (1, 1) : Pauli (Bool × ι)) = 1 from map_one twoBlockPauli]
-    exact one_mem _
-  | mul Q R _ _ hQ hR =>
-    have hmul : twoBlockPauli (1, Q * R) = twoBlockPauli (1, Q) * twoBlockPauli (1, R) := by
-      rw [← map_mul]; simp
-    rw [hmul]
-    exact mul_mem hQ hR
-  | inv Q _ hQ =>
-    have hinv : twoBlockPauli (1, Q⁻¹) = (twoBlockPauli (1, Q))⁻¹ := by
-      rw [← map_inv]; simp
-    rw [hinv]
-    exact inv_mem hQ
+  exact (Subgroup.closure_le ((knillBellStab S L).toSubgroup.comap
+    (twoBlockPauli.comp (MonoidHom.inr (Pauli ι) (Pauli ι))))).2
+    (Set.forall_mem_range.2 fun i => Subgroup.subset_closure ⟨.inl (.inr i), rfl⟩) hP
 
 /-- Every logical `X̄_j ⊗ X̄_j` lies in `knillBellStab S L`. -/
 theorem xbar_pair_mem_knillBellStab {S : StabCode ι} (L : S.LogicalFrame lam) (j : lam) :
@@ -2429,75 +2152,29 @@ private theorem pair_ofX_eq_noncommProd [DecidableEq ι] (x : ι → F2) :
     blockEmbed 0 (Pauli.ofX x) * blockEmbed 1 (Pauli.ofX x) =
       ((Finset.univ.filter fun i : ι => x i = 1).image (fun i => (false, i))).noncommProd
         bellOp (setPairwise_commute_fun bellOp_commute _) := by
-  have hS : ∀ S : Finset ι,
-      blockEmbed 0 (Pauli.ofX fun i => if i ∈ S then 1 else 0) *
-        blockEmbed 1 (Pauli.ofX fun i => if i ∈ S then 1 else 0) =
-      (S.image (fun i => (false, i))).noncommProd
-        bellOp (setPairwise_commute_fun bellOp_commute _) := by
-    intro S
-    induction S using Finset.induction with
-    | empty =>
-      ext ⟨c, i⟩
-      · simp
-      · simp
-      · simp [dotProduct, Fintype.sum_prod_type]
-    | insert a S ha ih =>
-      have ha' : (false, a) ∉ S.image (fun i => (false, i)) := by
-        simp [ha]
-      rw [Finset.image_insert, Finset.noncommProd_insert_of_notMem _ _ _ _ ha', ← ih]
-      ext ⟨c, i⟩
-      · fin_cases c
-        · by_cases hia : i = a
-          · subst hia; simp [bellOp, ha]
-          · simp [bellOp, hia]
-        · by_cases hia : i = a
-          · subst hia; simp [bellOp, ha]
-          · simp [bellOp, hia]
-        · simp [bellOp]
-      · fin_cases c <;> simp [bellOp]
-      · simp [bellOp, dotProduct, Fintype.sum_prod_type]
-  have hx : x = fun i => if i ∈ Finset.univ.filter (fun i : ι => x i = 1) then 1 else 0 := by
-    ext i
-    rcases F2.eq_zero_or_eq_one (x i) with h | h <;> simp [h]
-  conv_lhs => rw [hx]
-  exact hS _
+  rw [GenPauli.noncommProd_eq_ofX (fun p => Pi.single (0, p.2) 1 + Pi.single (1, p.2) 1)]
+  · have hx : ∀ a : F2, (if a = 1 then 1 else 0) = a := by decide
+    ext ⟨c, i⟩
+    · fin_cases c <;> simp [Finset.sum_apply, Pi.single_apply, Finset.sum_image, hx]
+    · fin_cases c <;> simp [Finset.sum_image]
+    · simp [dotProduct, Fintype.sum_prod_type]
+  · intro p hp
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hp
+    exact (GenPauli.ofX_add _ _).symm
 
 private theorem pair_ofZ_eq_noncommProd [DecidableEq ι] (z : ι → F2) :
     blockEmbed 0 (Pauli.ofZ z) * blockEmbed 1 (Pauli.ofZ z) =
       ((Finset.univ.filter fun i : ι => z i = 1).image (fun i => (true, i))).noncommProd
         bellOp (setPairwise_commute_fun bellOp_commute _) := by
-  have hS : ∀ S : Finset ι,
-      blockEmbed 0 (Pauli.ofZ fun i => if i ∈ S then 1 else 0) *
-        blockEmbed 1 (Pauli.ofZ fun i => if i ∈ S then 1 else 0) =
-      (S.image (fun i => (true, i))).noncommProd
-        bellOp (setPairwise_commute_fun bellOp_commute _) := by
-    intro S
-    induction S using Finset.induction with
-    | empty =>
-      ext ⟨c, i⟩
-      · simp
-      · simp
-      · simp [dotProduct, Fintype.sum_prod_type]
-    | insert a S ha ih =>
-      have ha' : (true, a) ∉ S.image (fun i => (true, i)) := by
-        simp [ha]
-      rw [Finset.image_insert, Finset.noncommProd_insert_of_notMem _ _ _ _ ha', ← ih]
-      ext ⟨c, i⟩
-      · fin_cases c <;> simp [bellOp]
-      · fin_cases c
-        · by_cases hia : i = a
-          · subst hia; simp [bellOp, ha]
-          · simp [bellOp, hia]
-        · by_cases hia : i = a
-          · subst hia; simp [bellOp, ha]
-          · simp [bellOp, hia]
-        · simp [bellOp]
-      · simp [bellOp, dotProduct, Fintype.sum_prod_type]
-  have hz : z = fun i => if i ∈ Finset.univ.filter (fun i : ι => z i = 1) then 1 else 0 := by
-    ext i
-    rcases F2.eq_zero_or_eq_one (z i) with h | h <;> simp [h]
-  conv_lhs => rw [hz]
-  exact hS _
+  rw [GenPauli.noncommProd_eq_ofZ (fun p => Pi.single (0, p.2) 1 + Pi.single (1, p.2) 1)]
+  · have hx : ∀ a : F2, (if a = 1 then 1 else 0) = a := by decide
+    ext ⟨c, i⟩
+    · fin_cases c <;> simp [Finset.sum_image]
+    · fin_cases c <;> simp [Finset.sum_apply, Pi.single_apply, Finset.sum_image, hx]
+    · simp [dotProduct, Fintype.sum_prod_type]
+  · intro p hp
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hp
+    exact (GenPauli.ofZ_add _ _).symm
 
 /-- **Key Knill EC algebraic identity**: for every Hermitian Pauli operator `P : Pauli ι`, the
 paired operator `P ⊗ P ⊗ 1` on blocks `(0, 1)` is absorbed by `bellMeasProj m_x m_z` with sign
@@ -2761,12 +2438,7 @@ theorem knillEC_frame_update_correct [DecidableEq lam] [Finite κ] {S : StabCode
       F.toSymp_toHom_mem_hat_iff.2 hact
     rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv] at hS
     rw [← htr]
-    have heq : (F.transition (E_0 * E_1) 0 : Pauli ι).toSymp =
-        (F.toHom (F.logicalAction (E_0 * E_1) 0)).toSymp +
-          (-(F.toHom (F.logicalAction (E_0 * E_1) 0)).toSymp +
-            (F.transition (E_0 * E_1) 0 : Pauli ι).toSymp) := by abel
-    rw [heq]
-    exact add_mem hL hS
+    exact (S.hat.add_mem_iff_right (neg_mem hL)).1 hS
   have hform_eq : ∀ Q ∈ S.normalizer,
       Symp.form Q.toSymp (E_0 * E_1).toSymp = Symp.form Q.toSymp (F.dec s_m).toSymp := by
     intro Q hQ
@@ -2775,7 +2447,28 @@ theorem knillEC_frame_update_correct [DecidableEq lam] [Finite κ] {S : StabCode
       exact StabCode.mem_normalizer_iff_toSymp.1 hQ _ hdec_hat
     rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, map_add, map_neg, F2.neg_eq] at h0
     exact (CharTwo.add_eq_zero.1 h0).symm
-  refine ⟨hsyn, fun M hM => ?_, fun j => ?_, fun j => ?_⟩
+  -- a logical operator `L` that meets the frame operator with the sign read from the outcomes
+  have key : ∀ L : Pauli ι, L.IsHermitian → L ∈ S.normalizer →
+      twoBlockPauli (L, L) ∈ knillBellStab S F.toLogicalFrame →
+      Symp.form L.toSymp frameOp.toSymp =
+        bellOutcomeBit m_x m_z L + Symp.form L.toSymp (F.dec s_m).toSymp →
+      Pauli.toMatrix (blockEmbed 2 L) *ᵥ (Pauli.toMatrix (blockEmbed 2 frameOp) *ᵥ χ) =
+        Pauli.toMatrix (blockEmbed 2 frameOp) *ᵥ
+          (bellMeasProj m_x m_z *ᵥ
+            (Pauli.toMatrix (blockEmbed 0 E_0 * blockEmbed 1 E_1 * blockEmbed 2 1) *ᵥ
+              tensorDataBell (Pauli.toMatrix L *ᵥ ψ) φ)) := by
+    intro L hL hLn hpair hform
+    have htele := knillEC_logical_teleportation (ψ := ψ) hφ E_0 E_1 1 m_x m_z hL hpair
+    rw [mul_one, hform_eq L hLn, ← hform] at htele
+    rw [Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 L)),
+      GenPauli.toMatrix_mul_comm, form_blockEmbed_same, Pauli.phaseChar_toPhase,
+      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 frameOp)),
+      htele, Matrix.mulVec_smul, smul_smul, ← Pauli.phaseChar_toPhase,
+      ← AddChar.map_add_eq_mul, ← map_add, F2.add_self, map_zero, AddChar.map_zero_eq_one,
+      one_smul]
+  refine ⟨hsyn, fun M hM => ?_, fun j => key _ (F.isHermitian_xbar j) (F.xbar_mem j)
+    (xbar_pair_mem_knillBellStab F.toLogicalFrame j) ?_, fun j => key _ (F.isHermitian_zbar j)
+    (F.zbar_mem j) (zbar_pair_mem_knillBellStab F.toLogicalFrame j) ?_⟩
   · have hcomm : Commute (blockEmbed 2 M) (blockEmbed 2 frameOp) := by
       rw [Pauli.commute_iff, form_blockEmbed_same]
       exact Pauli.commute_iff.1 (F.toHom_mem_normalizer _ M hM)
@@ -2784,40 +2477,14 @@ theorem knillEC_frame_update_correct [DecidableEq lam] [Finite κ] {S : StabCode
     rw [Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 M)),
       (GenPauli.toMatrix_commute Pauli.phaseChar hcomm).eq,
       ← Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 frameOp)), hMχ]
-  · have hformX : Symp.form (F.xbar j).toSymp frameOp.toSymp = zFrame j := by
-      rw [← F.toHom_X j]
-      change Symp.form (F.toHom (Pauli.X j)).toSymp
-        (F.toHom (Pauli.ofX xFrame * Pauli.ofZ zFrame)).toSymp = zFrame j
-      rw [F.form_toHom, GenPauli.X_def, GenPauli.toSymp_ofX, GenPauli.toSymp_mul,
-        GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, map_add, Symp.form_mk, Symp.form_mk]
-      simp [single_dotProduct]
-    have htele := knillEC_logical_teleportation (ψ := ψ) hφ E_0 E_1 1 m_x m_z
-      (F.isHermitian_xbar j) (xbar_pair_mem_knillBellStab F.toLogicalFrame j)
-    rw [mul_one, hform_eq (F.xbar j) (F.xbar_mem j)] at htele
-    rw [Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 (F.xbar j))),
-      GenPauli.toMatrix_mul_comm, form_blockEmbed_same, hformX, Pauli.phaseChar_toPhase,
-      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 frameOp)),
-      htele, Matrix.mulVec_smul, smul_smul, ← Pauli.phaseChar_toPhase,
-      ← AddChar.map_add_eq_mul, ← map_add]
-    change Pauli.phaseChar (F2.toPhase (zFrame j + zFrame j)) • _ = _
-    rw [F2.add_self, map_zero, AddChar.map_zero_eq_one, one_smul]
-  · have hformZ : Symp.form (F.zbar j).toSymp frameOp.toSymp = xFrame j := by
-      rw [← F.toHom_Z j]
-      change Symp.form (F.toHom (Pauli.Z j)).toSymp
-        (F.toHom (Pauli.ofX xFrame * Pauli.ofZ zFrame)).toSymp = xFrame j
-      rw [F.form_toHom, GenPauli.Z_def, GenPauli.toSymp_ofZ, GenPauli.toSymp_mul,
-        GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, map_add, Symp.form_mk, Symp.form_mk]
-      simp [single_dotProduct]
-    have htele := knillEC_logical_teleportation (ψ := ψ) hφ E_0 E_1 1 m_x m_z
-      (F.isHermitian_zbar j) (zbar_pair_mem_knillBellStab F.toLogicalFrame j)
-    rw [mul_one, hform_eq (F.zbar j) (F.zbar_mem j)] at htele
-    rw [Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 (F.zbar j))),
-      GenPauli.toMatrix_mul_comm, form_blockEmbed_same, hformZ, Pauli.phaseChar_toPhase,
-      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 frameOp)),
-      htele, Matrix.mulVec_smul, smul_smul, ← Pauli.phaseChar_toPhase,
-      ← AddChar.map_add_eq_mul, ← map_add]
-    change Pauli.phaseChar (F2.toPhase (xFrame j + xFrame j)) • _ = _
-    rw [F2.add_self, map_zero, AddChar.map_zero_eq_one, one_smul]
+  · have h := F.form_toHom (Pauli.X j) (Pauli.ofX xFrame * Pauli.ofZ zFrame)
+    rw [F.toHom_X j, GenPauli.X_def, GenPauli.toSymp_ofX, GenPauli.toSymp_mul,
+      GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, map_add, Symp.form_mk, Symp.form_mk] at h
+    exact h.trans (show _ = zFrame j by simp [single_dotProduct])
+  · have h := F.form_toHom (Pauli.Z j) (Pauli.ofX xFrame * Pauli.ofZ zFrame)
+    rw [F.toHom_Z j, GenPauli.Z_def, GenPauli.toSymp_ofZ, GenPauli.toSymp_mul,
+      GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, map_add, Symp.form_mk, Symp.form_mk] at h
+    exact h.trans (show _ = xFrame j by simp [single_dotProduct])
 
 end KnillMain
 
@@ -3168,33 +2835,24 @@ def shorXCheck (loc : Fin w ↪ ι) : Pauli ι :=
 def shorZCheck (loc : Fin w ↪ ι) : Pauli ι :=
   Pauli.ofZ (liftLoc loc (fun _ => 1))
 
+private theorem hammingNorm_liftLoc (loc : Fin w ↪ ι) (v : Fin w → F2) :
+    hammingNorm (liftLoc loc v) = hammingNorm v := by
+  rw [hammingNorm, hammingNorm, ← Finset.card_map loc]
+  congr 1
+  ext i
+  by_cases h : i ∈ Set.range loc
+  · obtain ⟨j, rfl⟩ := h
+    simp
+  · simp only [Finset.mem_filter, liftLoc_apply_of_notMem loc v h, Finset.mem_map]
+    exact iff_of_false (fun h' => h'.2 rfl) fun ⟨j, _, hj⟩ => h ⟨j, hj⟩
+
 theorem weight_shorXCheck (loc : Fin w ↪ ι) : (shorXCheck loc).weight = w := by
-  have hsupp : (shorXCheck loc).support = Finset.univ.image loc := by
-    ext i
-    simp only [GenPauli.mem_support, shorXCheck, GenPauli.ofX_x, GenPauli.ofX_z, Pi.zero_apply,
-      ne_eq, not_true_eq_false, or_false, Finset.mem_image, Finset.mem_univ, true_and]
-    constructor
-    · intro h
-      by_contra hnot
-      exact h (liftLoc_apply_of_notMem loc (fun _ => 1) hnot)
-    · rintro ⟨j, rfl⟩
-      simp
-  rw [GenPauli.weight_eq_card_support, hsupp, Finset.card_image_of_injective _ loc.injective,
-    Finset.card_univ, Fintype.card_fin]
+  rw [shorXCheck, GenPauli.weight_ofX, hammingNorm_liftLoc]
+  simp [hammingNorm]
 
 theorem weight_shorZCheck (loc : Fin w ↪ ι) : (shorZCheck loc).weight = w := by
-  have hsupp : (shorZCheck loc).support = Finset.univ.image loc := by
-    ext i
-    simp only [GenPauli.mem_support, shorZCheck, GenPauli.ofZ_x, GenPauli.ofZ_z, Pi.zero_apply,
-      ne_eq, not_true_eq_false, false_or, Finset.mem_image, Finset.mem_univ, true_and]
-    constructor
-    · intro h
-      by_contra hnot
-      exact h (liftLoc_apply_of_notMem loc (fun _ => 1) hnot)
-    · rintro ⟨j, rfl⟩
-      simp
-  rw [GenPauli.weight_eq_card_support, hsupp, Finset.card_image_of_injective _ loc.injective,
-    Finset.card_univ, Fintype.card_fin]
+  rw [shorZCheck, GenPauli.weight_ofZ, hammingNorm_liftLoc]
+  simp [hammingNorm]
 
 theorem form_toSymp_shorXCheck (loc : Fin w ↪ ι) (E_d : Pauli ι) :
     Symp.form E_d.toSymp (shorXCheck loc).toSymp = ∑ j : Fin w, E_d.z (loc j) := by
@@ -3232,60 +2890,18 @@ def pairSupport (loc : Fin w ↪ ι) (F : Finset (Fin w)) : Finset (ι ⊕ Fin w
 
 theorem weight_ofX_liftLoc_le (loc : Fin w ↪ ι) (E : Pauli (Fin w)) :
     (Pauli.ofX (liftLoc loc E.x) : Pauli ι).weight ≤ E.weight := by
-  have hsub : (Pauli.ofX (liftLoc loc E.x) : Pauli ι).support ⊆ E.support.image loc := by
-    intro i hi
-    rw [GenPauli.mem_support] at hi
-    simp only [GenPauli.ofX_x, GenPauli.ofX_z, Pi.zero_apply, ne_eq, not_true_eq_false,
-      or_false] at hi
-    have hmem : i ∈ Set.range loc := by
-      by_contra hnot
-      exact hi (liftLoc_apply_of_notMem loc E.x hnot)
-    rcases hmem with ⟨j, rfl⟩
-    rw [liftLoc_apply_loc] at hi
-    exact Finset.mem_image.2 ⟨j, GenPauli.mem_support.2 (Or.inl hi), rfl⟩
-  calc (Pauli.ofX (liftLoc loc E.x) : Pauli ι).weight
-      = (Pauli.ofX (liftLoc loc E.x) : Pauli ι).support.card := rfl
-    _ ≤ (E.support.image loc).card := Finset.card_le_card hsub
-    _ ≤ E.support.card := Finset.card_image_le
-    _ = E.weight := rfl
+  rw [GenPauli.weight_ofX, hammingNorm_liftLoc]
+  exact Symp.hammingNorm_x_le_weight E.toSymp
 
 theorem weight_ofZ_liftLoc_x_le (loc : Fin w ↪ ι) (E : Pauli (Fin w)) :
     (Pauli.ofZ (liftLoc loc E.x) : Pauli ι).weight ≤ E.weight := by
-  have hsub : (Pauli.ofZ (liftLoc loc E.x) : Pauli ι).support ⊆ E.support.image loc := by
-    intro i hi
-    rw [GenPauli.mem_support] at hi
-    simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, Pi.zero_apply, ne_eq, not_true_eq_false,
-      false_or] at hi
-    have hmem : i ∈ Set.range loc := by
-      by_contra hnot
-      exact hi (liftLoc_apply_of_notMem loc E.x hnot)
-    rcases hmem with ⟨j, rfl⟩
-    rw [liftLoc_apply_loc] at hi
-    exact Finset.mem_image.2 ⟨j, GenPauli.mem_support.2 (Or.inl hi), rfl⟩
-  calc (Pauli.ofZ (liftLoc loc E.x) : Pauli ι).weight
-      = (Pauli.ofZ (liftLoc loc E.x) : Pauli ι).support.card := rfl
-    _ ≤ (E.support.image loc).card := Finset.card_le_card hsub
-    _ ≤ E.support.card := Finset.card_image_le
-    _ = E.weight := rfl
+  rw [GenPauli.weight_ofZ, hammingNorm_liftLoc]
+  exact Symp.hammingNorm_x_le_weight E.toSymp
 
 theorem weight_ofZ_liftLoc_z_le (loc : Fin w ↪ ι) (E : Pauli (Fin w)) :
     (Pauli.ofZ (liftLoc loc E.z) : Pauli ι).weight ≤ E.weight := by
-  have hsub : (Pauli.ofZ (liftLoc loc E.z) : Pauli ι).support ⊆ E.support.image loc := by
-    intro i hi
-    rw [GenPauli.mem_support] at hi
-    simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, Pi.zero_apply, ne_eq, not_true_eq_false,
-      false_or] at hi
-    have hmem : i ∈ Set.range loc := by
-      by_contra hnot
-      exact hi (liftLoc_apply_of_notMem loc E.z hnot)
-    rcases hmem with ⟨j, rfl⟩
-    rw [liftLoc_apply_loc] at hi
-    exact Finset.mem_image.2 ⟨j, GenPauli.mem_support.2 (Or.inr hi), rfl⟩
-  calc (Pauli.ofZ (liftLoc loc E.z) : Pauli ι).weight
-      = (Pauli.ofZ (liftLoc loc E.z) : Pauli ι).support.card := rfl
-    _ ≤ (E.support.image loc).card := Finset.card_le_card hsub
-    _ ≤ E.support.card := Finset.card_image_le
-    _ = E.weight := rfl
+  rw [GenPauli.weight_ofZ, hammingNorm_liftLoc]
+  exact Symp.hammingNorm_z_le_weight E.toSymp
 
 theorem weight_dataPart_le_of_mem_pairSupport (loc : Fin w ↪ ι) {F : Finset (Fin w)}
     {P : Pauli (ι ⊕ Fin w)}
@@ -3363,60 +2979,18 @@ noncomputable def catZMeasProj (m : Fin w → F2) :
     Matrix (ι ⊕ Fin w → F2) (ι ⊕ Fin w → F2) ℂ :=
   jointMeasProj (fun j : Fin w => (Pauli.Z (Sum.inr j) : Pauli (ι ⊕ Fin w))) commute_Z_inr m
 
-private theorem noncommProd_X_inr (S : Finset (Fin w)) :
-    S.noncommProd (fun j => (Pauli.X (Sum.inr j) : Pauli (ι ⊕ Fin w)))
-        (setPairwise_commute_fun (commute_X_inr (ι := ι)) _) =
-      GenPauli.inr (Pauli.ofX fun j => if j ∈ S then 1 else 0) := by
-  induction S using Finset.induction_on with
-  | empty =>
-    rw [Finset.noncommProd_empty]
-    ext q
-    · cases q <;> simp [GenPauli.inr]
-    · cases q <;> simp [GenPauli.inr]
-    · simp [GenPauli.inr]
-  | @insert a s ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, ih]
-    ext q
-    · cases q with
-      | inl i => simp [GenPauli.inr, GenPauli.X_def]
-      | inr j =>
-        by_cases hja : j = a
-        · subst hja; simp [GenPauli.inr, GenPauli.X_def, ha]
-        · simp [GenPauli.inr, GenPauli.X_def, hja]
-    · cases q <;> simp [GenPauli.inr, GenPauli.X_def]
-    · simp [GenPauli.inr, GenPauli.X_def]
-
-private theorem noncommProd_Z_inr (S : Finset (Fin w)) :
-    S.noncommProd (fun j => (Pauli.Z (Sum.inr j) : Pauli (ι ⊕ Fin w)))
-        (setPairwise_commute_fun (commute_Z_inr (ι := ι)) _) =
-      GenPauli.inr (Pauli.ofZ fun j => if j ∈ S then 1 else 0) := by
-  induction S using Finset.induction_on with
-  | empty =>
-    rw [Finset.noncommProd_empty]
-    ext q
-    · cases q <;> simp [GenPauli.inr]
-    · cases q <;> simp [GenPauli.inr]
-    · simp [GenPauli.inr]
-  | @insert a s ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, ih]
-    ext q
-    · cases q <;> simp [GenPauli.inr, GenPauli.Z_def]
-    · cases q with
-      | inl i => simp [GenPauli.inr, GenPauli.Z_def]
-      | inr j =>
-        by_cases hja : j = a
-        · subst hja; simp [GenPauli.inr, GenPauli.Z_def, ha]
-        · simp [GenPauli.inr, GenPauli.Z_def, hja]
-    · simp [GenPauli.inr, GenPauli.Z_def]
-
 /-- Absorbing the global ancilla observable `X^{⊗ w}` into `catXMeasProj m` extracts the parity
 `(-1)^(∑ j, m j)` of the individual `X`-basis measurement outcomes. -/
 theorem catXMeasProj_mul_ofX_all (m : Fin w → F2) :
     catXMeasProj m * Pauli.toMatrix (GenPauli.inr (Pauli.ofX (fun _ : Fin w => 1)) :
         Pauli (ι ⊕ Fin w)) =
       ((-1 : ℂ) ^ (∑ j : Fin w, m j).val) • catXMeasProj m := by
-  have hprod := noncommProd_X_inr (ι := ι) (Finset.univ : Finset (Fin w))
-  simp only [Finset.mem_univ, ↓reduceIte] at hprod
+  have hprod : (Finset.univ : Finset (Fin w)).noncommProd
+      (fun j => (Pauli.X (Sum.inr j) : Pauli (ι ⊕ Fin w)))
+      (setPairwise_commute_fun (commute_X_inr (ι := ι)) _) =
+      GenPauli.inr (Pauli.ofX fun _ => 1) := by
+    refine (GenPauli.noncommProd_eq_ofX _ (fun _ _ => rfl) _).trans ?_
+    ext (i | j) <;> simp [GenPauli.inr, Finset.sum_apply, Pi.single_apply]
   rw [← hprod, catXMeasProj]
   exact jointMeasProj_mul_toMatrix_prod (fun j => (Pauli.X (Sum.inr j) : Pauli (ι ⊕ Fin w)))
     (fun j => Pauli.isHermitian_X (Sum.inr j)) commute_X_inr m Finset.univ
@@ -3427,11 +3001,60 @@ theorem catZMeasProj_mul_ofZ_all (m : Fin w → F2) :
     catZMeasProj m * Pauli.toMatrix (GenPauli.inr (Pauli.ofZ (fun _ : Fin w => 1)) :
         Pauli (ι ⊕ Fin w)) =
       ((-1 : ℂ) ^ (∑ j : Fin w, m j).val) • catZMeasProj m := by
-  have hprod := noncommProd_Z_inr (ι := ι) (Finset.univ : Finset (Fin w))
-  simp only [Finset.mem_univ, ↓reduceIte] at hprod
+  have hprod : (Finset.univ : Finset (Fin w)).noncommProd
+      (fun j => (Pauli.Z (Sum.inr j) : Pauli (ι ⊕ Fin w)))
+      (setPairwise_commute_fun (commute_Z_inr (ι := ι)) _) =
+      GenPauli.inr (Pauli.ofZ fun _ => 1) := by
+    refine (GenPauli.noncommProd_eq_ofZ _ (fun _ _ => rfl) _).trans ?_
+    ext (i | j) <;> simp [GenPauli.inr, Finset.sum_apply, Pi.single_apply]
   rw [← hprod, catZMeasProj]
   exact jointMeasProj_mul_toMatrix_prod (fun j => (Pauli.Z (Sum.inr j) : Pauli (ι ⊕ Fin w)))
     (fun j => Pauli.isHermitian_Z (Sum.inr j)) commute_Z_inr m Finset.univ
+
+/-- Let the gate `M` map the observable `Q` to `Q'`, and let the outcome of the measurement operator
+`C` fix the value `a` of `Q'`. If `Q` fixes `Ψ`, an outcome that is possible after the error `E`
+satisfies `a = Symp.form Q.toSymp E.toSymp`. -/
+private theorem readout_eq_form {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {M C : Matrix (κ → F2) (κ → F2) ℂ} {Q Q' E : Pauli κ} {Ψ : (κ → F2) → ℂ} {a : F2}
+    (hM : M * Pauli.toMatrix Q = Pauli.toMatrix Q' * M)
+    (hC : C * Pauli.toMatrix Q' = ((-1 : ℂ) ^ a.val) • C) (hQ : Pauli.toMatrix Q *ᵥ Ψ = Ψ)
+    (hne : C *ᵥ (M *ᵥ (Pauli.toMatrix E *ᵥ Ψ)) ≠ 0) : a = Symp.form Q.toSymp E.toSymp := by
+  refine neg_one_val_eq_of_smul_eq hne ?_
+  rw [← Matrix.smul_mulVec, ← hC, ← Matrix.mulVec_mulVec,
+    Matrix.mulVec_mulVec _ (Pauli.toMatrix Q'), ← hM, ← Matrix.mulVec_mulVec,
+    Matrix.mulVec_mulVec _ (Pauli.toMatrix Q), GenPauli.toMatrix_mul_comm, Pauli.phaseChar_toPhase,
+    Matrix.smul_mulVec, Matrix.mulVec_smul, Matrix.mulVec_smul,
+    ← Matrix.mulVec_mulVec _ (Pauli.toMatrix E), hQ]
+
+/-- A coupling gate `(loc j, j)` changes only the two qubits it acts on. If the output `G'` vanishes
+at a qubit whenever the input `G` vanishes at that qubit and at its partners, then faults of the
+gates in `F` stay on the qubits of these gates. -/
+private theorem no_hook_of_local (loc : Fin w ↪ ι) {F : Finset (Fin w)} {s : ℕ} (hF : F.card ≤ s)
+    {G G' : Pauli (ι ⊕ Fin w)}
+    (hG : G ∈ GenPauli.supportedOn (pairSupport loc F : Set (ι ⊕ Fin w)))
+    (hinl : ∀ i, G.x (.inl i) = 0 ∧ G.z (.inl i) = 0 →
+      liftLoc loc (G.x ∘ .inr) i = 0 ∧ liftLoc loc (G.z ∘ .inr) i = 0 →
+      G'.x (.inl i) = 0 ∧ G'.z (.inl i) = 0)
+    (hinr : ∀ j, G.x (.inr j) = 0 ∧ G.z (.inr j) = 0 →
+      G.x (.inl (loc j)) = 0 ∧ G.z (.inl (loc j)) = 0 → G'.x (.inr j) = 0 ∧ G'.z (.inr j) = 0) :
+    G' ∈ GenPauli.supportedOn (pairSupport loc F : Set (ι ⊕ Fin w)) ∧
+      (dataPart G').weight ≤ s := by
+  rw [GenPauli.mem_supportedOn] at hG
+  have hl : ∀ i, (.inl i : ι ⊕ Fin w) ∉ (pairSupport loc F : Set (ι ⊕ Fin w)) ↔
+      ∀ j ∈ F, loc j ≠ i := by simp [pairSupport]
+  have hr : ∀ j, (.inr j : ι ⊕ Fin w) ∉ (pairSupport loc F : Set (ι ⊕ Fin w)) ↔ j ∉ F := by
+    simp [pairSupport]
+  have hmem : G' ∈ GenPauli.supportedOn (pairSupport loc F : Set (ι ⊕ Fin w)) := by
+    rw [GenPauli.mem_supportedOn]
+    rintro (i | j) hq
+    · have h : ∀ j, loc j = i → G.x (.inr j) = 0 ∧ G.z (.inr j) = 0 := fun j hj =>
+        hG _ ((hr j).2 fun hjF => (hl i).1 hq j hjF hj)
+      refine hinl i (hG _ hq) ⟨Finset.sum_eq_zero fun j _ => ?_, Finset.sum_eq_zero fun j _ => ?_⟩
+      · exact ite_eq_right_iff.2 fun hj => (h j hj).1
+      · exact ite_eq_right_iff.2 fun hj => (h j hj).2
+    · refine hinr j (hG _ hq) (hG _ ((hl _).2 fun k hk hkj => (hr j).1 hq ?_))
+      exact loc.injective hkj ▸ hk
+  exact ⟨hmem, (weight_dataPart_le_of_mem_pairSupport loc hmem).trans hF⟩
 
 /-! ### Shor `X`-check gadget (transversal CNOT `anc → data` on `|cat⟩`, `X`-basis readout) -/
 
@@ -3442,191 +3065,29 @@ def shorXFun (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) : Pauli (ι ⊕ Fin
    Sum.elim (P.z ∘ Sum.inl) (P.z ∘ Sum.inr + P.z ∘ Sum.inl ∘ loc),
    P.phase⟩
 
-omit [Fintype ι] in
-private theorem shorXFun_invol (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) :
-    shorXFun loc (shorXFun loc P) = P := by
-  ext q
-  · cases q with
-    | inl i => simp [shorXFun, add_assoc, F2.add_self]
-    | inr j => rfl
-  · cases q with
-    | inl i => rfl
-    | inr j => simp [shorXFun, add_assoc, F2.add_self]
-  · rfl
-
-private theorem shorXFun_mul (loc : Fin w ↪ ι) (P Q : Pauli (ι ⊕ Fin w)) :
-    shorXFun loc (P * Q) = shorXFun loc P * shorXFun loc Q := by
-  ext q
-  · cases q with
-    | inl i =>
-      change P.x (Sum.inl i) + Q.x (Sum.inl i) +
-          liftLoc loc ((P.x + Q.x) ∘ Sum.inr) i =
-        (P.x (Sum.inl i) + liftLoc loc (P.x ∘ Sum.inr) i) +
-          (Q.x (Sum.inl i) + liftLoc loc (Q.x ∘ Sum.inr) i)
-      have hcomp : (P.x + Q.x) ∘ Sum.inr = P.x ∘ Sum.inr + Q.x ∘ Sum.inr := rfl
-      rw [hcomp, liftLoc_add]
-      simp only [Pi.add_apply]; abel
-    | inr j => rfl
-  · cases q with
-    | inl i => rfl
-    | inr j =>
-      simp only [shorXFun, GenPauli.mul_z, Sum.elim_inr, Pi.add_apply, Function.comp_apply]
-      abel
-  · change P.phase + Q.phase + F2.toPhase (P.z ⬝ᵥ Q.x) =
-      P.phase + Q.phase + F2.toPhase ((shorXFun loc P).z ⬝ᵥ (shorXFun loc Q).x)
-    congr 2
-    have hdot : (shorXFun loc P).z ⬝ᵥ (shorXFun loc Q).x = P.z ⬝ᵥ Q.x := by
-      simp only [shorXFun, dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-        Pi.add_apply, Function.comp_apply, mul_add, add_mul, Finset.sum_add_distrib]
-      have hcross : ∑ i : ι, P.z (Sum.inl i) * liftLoc loc (Q.x ∘ Sum.inr) i =
-          ∑ j : Fin w, P.z (Sum.inl (loc j)) * Q.x (Sum.inr j) :=
-        dotProduct_liftLoc loc (P.z ∘ Sum.inl) (Q.x ∘ Sum.inr)
-      rw [hcross]
-      calc ∑ i : ι, P.z (Sum.inl i) * Q.x (Sum.inl i) +
-              ∑ j : Fin w, P.z (Sum.inl (loc j)) * Q.x (Sum.inr j) +
-              (∑ j : Fin w, P.z (Sum.inr j) * Q.x (Sum.inr j) +
-                ∑ j : Fin w, P.z (Sum.inl (loc j)) * Q.x (Sum.inr j))
-          = ∑ i : ι, P.z (Sum.inl i) * Q.x (Sum.inl i) +
-              ∑ j : Fin w, P.z (Sum.inr j) * Q.x (Sum.inr j) +
-              ((∑ j : Fin w, P.z (Sum.inl (loc j)) * Q.x (Sum.inr j)) +
-                (∑ j : Fin w, P.z (Sum.inl (loc j)) * Q.x (Sum.inr j))) := by abel
-        _ = ∑ i : ι, P.z (Sum.inl i) * Q.x (Sum.inl i) +
-              ∑ j : Fin w, P.z (Sum.inr j) * Q.x (Sum.inr j) := by
-              rw [F2.add_self, add_zero]
-    rw [hdot]
-
 /-- The transversal CNOT (`anc j → data (loc j)`) Pauli automorphism for Shor `X`-check
 extraction (Gottesman, Section 11.1, pp. 180–185). -/
 def shorXAut (loc : Fin w ↪ ι) : PauliAut (ι ⊕ Fin w) :=
-  PauliAut.mk
-    { toFun := shorXFun loc
-      invFun := shorXFun loc
-      left_inv := shorXFun_invol loc
-      right_inv := shorXFun_invol loc
-      map_mul' := shorXFun_mul loc }
-    (fun k => by
-      ext q
-      · cases q <;> simp [shorXFun]
-      · cases q <;> simp [shorXFun]
-      · rfl)
+  (Finset.univ : Finset (Fin w)).noncommProd
+    (fun j => PauliAut.cnot (Sum.inr j) (Sum.inl (loc j)) (by simp))
+    fun _ _ _ _ _ => PauliAut.commute_cnot _ _ (by simp) (by simp)
 
 @[simp] theorem shorXAut_apply (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) :
-    shorXAut loc P = shorXFun loc P := rfl
-
-private theorem commute_cnot_shorX (loc : Fin w ↪ ι) (a b : Fin w) :
-    Commute (PauliAut.cnot (Sum.inr a) (Sum.inl (loc a)) (by simp))
-      (PauliAut.cnot (Sum.inr b) (Sum.inl (loc b)) (by simp)) := by
-  by_cases hab : a = b
-  · subst hab; exact Commute.refl _
-  · ext P q
-    · cases q with
-      | inl i =>
-        by_cases ha : i = loc a <;> by_cases hb : i = loc b
-        · exact absurd (loc.injective (ha.symm.trans hb)) hab
-        · subst ha; simp [Pauli.cnotFun, loc.injective.ne hab]
-        · subst hb; simp [Pauli.cnotFun, loc.injective.ne (Ne.symm hab)]
-        · simp [Pauli.cnotFun, ha, hb]
-      | inr j => simp [Pauli.cnotFun]
-    · cases q with
-      | inl i => simp [Pauli.cnotFun]
-      | inr j =>
-        by_cases ha : j = a <;> by_cases hb : j = b
-        · exact absurd (ha.symm.trans hb) hab
-        · subst ha; simp [Pauli.cnotFun, hab]
-        · subst hb; simp [Pauli.cnotFun, Ne.symm hab]
-        · simp [Pauli.cnotFun, ha, hb]
-    · rfl
-
-/-- `shorXAut loc` is the product of the `w` commuting elementary two-qubit CNOT gates
-`CNOT (anc j, data (loc j))`. -/
-theorem shorXAut_eq_noncommProd (loc : Fin w ↪ ι) :
-    shorXAut loc =
-      (Finset.univ : Finset (Fin w)).noncommProd
-        (fun j => PauliAut.cnot (Sum.inr j) (Sum.inl (loc j)) (by simp))
-        (setPairwise_commute_fun (commute_cnot_shorX loc) _) := by
-  have hS : ∀ (S : Finset (Fin w)) (P : Pauli (ι ⊕ Fin w)),
-      S.noncommProd (fun j => PauliAut.cnot (Sum.inr j) (Sum.inl (loc j)) (by simp))
-          (setPairwise_commute_fun (commute_cnot_shorX loc) _) P =
-        ⟨Sum.elim (fun i => P.x (Sum.inl i) + ∑ j ∈ S, if loc j = i then P.x (Sum.inr j) else 0)
-            (P.x ∘ Sum.inr),
-         Sum.elim (P.z ∘ Sum.inl)
-            (fun j => P.z (Sum.inr j) + if j ∈ S then P.z (Sum.inl (loc j)) else 0),
-         P.phase⟩ := by
-    intro S
-    induction S using Finset.induction_on with
-    | empty =>
-      intro P
-      rw [Finset.noncommProd_empty]
-      ext q
-      · cases q <;> simp
-      · cases q <;> simp
-      · rfl
-    | @insert a s ha ih =>
-      intro P
-      rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, PauliAut.mul_apply, ih]
-      ext q
-      · cases q with
-        | inl i =>
-          by_cases hia : i = loc a
-          · subst hia
-            have hzero : ∑ j ∈ s, (if loc j = loc a then P.x (Sum.inr j) else 0) = 0 :=
-              Finset.sum_eq_zero fun j hj =>
-                ite_eq_right fun h => absurd (loc.injective h ▸ hj) ha
-            simp only [PauliAut.cnot_apply, Pauli.cnotFun, Sum.elim_inl, Sum.elim_inr,
-              Function.update_self, Function.comp_apply, Finset.sum_insert ha, ↓reduceIte,
-              hzero, add_zero]
-          · simp only [PauliAut.cnot_apply, Pauli.cnotFun,
-              Function.update_of_ne (show (Sum.inl i : ι ⊕ Fin w) ≠ Sum.inl (loc a) by simp [hia]),
-              Sum.elim_inl, Finset.sum_insert ha,
-              ite_eq_right (fun h : loc a = i => hia h.symm), zero_add]
-        | inr j =>
-          simp only [PauliAut.cnot_apply, Pauli.cnotFun,
-            Function.update_of_ne (show (Sum.inr j : ι ⊕ Fin w) ≠ Sum.inl (loc a) by simp),
-            Sum.elim_inr]
-      · cases q with
-        | inl i =>
-          simp only [PauliAut.cnot_apply, Pauli.cnotFun,
-            Function.update_of_ne (show (Sum.inl i : ι ⊕ Fin w) ≠ Sum.inr a by simp), Sum.elim_inl]
-        | inr j =>
-          by_cases hja : j = a
-          · subst hja
-            simp only [PauliAut.cnot_apply, Pauli.cnotFun, Function.update_self, Sum.elim_inl,
-              Sum.elim_inr, Function.comp_apply, Finset.mem_insert, true_or, ↓reduceIte, ha,
-              add_zero]
-          · simp only [PauliAut.cnot_apply, Pauli.cnotFun,
-              Function.update_of_ne (show (Sum.inr j : ι ⊕ Fin w) ≠ Sum.inr a by simp [hja]),
-              Sum.elim_inr, Finset.mem_insert, hja, false_or]
-      · rfl
-  ext P q
-  · rw [hS Finset.univ P]
-    cases q <;> simp [shorXFun, liftLoc]
-  · rw [hS Finset.univ P]
-    cases q <;> simp [shorXFun]
-  · rw [hS Finset.univ P]
-    rfl
+    shorXAut loc P = shorXFun loc P := by
+  refine (PauliAut.noncommProd_cnot_apply Sum.inr (fun j => Sum.inl (loc j)) (by simp) _ _
+    P).trans ?_
+  ext (i | j) <;>
+    simp [shorXFun, liftLoc, Finset.sum_apply, Pi.single_apply, eq_comm]
 
 private def shorXMap (loc : Fin w ↪ ι) (s : ι ⊕ Fin w → F2) : ι ⊕ Fin w → F2 :=
   Sum.elim (s ∘ Sum.inl + liftLoc loc (s ∘ Sum.inr)) (s ∘ Sum.inr)
 
 omit [Fintype ι] in
-private theorem shorXMap_invol (loc : Fin w ↪ ι) (s : ι ⊕ Fin w → F2) :
-    shorXMap loc (shorXMap loc s) = s := by
+private theorem shorXMap_invol (loc : Fin w ↪ ι) : Function.Involutive (shorXMap loc) := by
+  intro s
   ext q
   cases q with
   | inl i => simp [shorXMap, add_assoc, F2.add_self]
-  | inr j => rfl
-
-omit [Fintype ι] in
-private theorem shorXMap_add (loc : Fin w ↪ ι) (s t : ι ⊕ Fin w → F2) :
-    shorXMap loc (s + t) = shorXMap loc s + shorXMap loc t := by
-  ext q
-  cases q with
-  | inl i =>
-    change s (Sum.inl i) + t (Sum.inl i) + liftLoc loc (s ∘ Sum.inr + t ∘ Sum.inr) i =
-      (s (Sum.inl i) + liftLoc loc (s ∘ Sum.inr) i) +
-        (t (Sum.inl i) + liftLoc loc (t ∘ Sum.inr) i)
-    rw [liftLoc_add]
-    simp only [Pi.add_apply]; abel
   | inr j => rfl
 
 /-- The unitary matrix of transversal CNOT (`anc j → data (loc j)`) on `ι ⊕ Fin w`. -/
@@ -3634,62 +3095,14 @@ def shorXMatrix (loc : Fin w ↪ ι) : Matrix (ι ⊕ Fin w → F2) (ι ⊕ Fin 
   Matrix.of fun t s => if t = shorXMap loc s then 1 else 0
 
 theorem shorXMatrix_mem_unitaryGroup (loc : Fin w ↪ ι) :
-    shorXMatrix loc ∈ Matrix.unitaryGroup (ι ⊕ Fin w → F2) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hH : (shorXMatrix loc)ᴴ = shorXMatrix loc := by
-    ext t s
-    simp only [Matrix.conjTranspose_apply, shorXMatrix, Matrix.of_apply]
-    have hiff : s = shorXMap loc t ↔ t = shorXMap loc s :=
-      ⟨fun h => by rw [h, shorXMap_invol], fun h => by rw [h, shorXMap_invol]⟩
-    simp only [hiff]
-    split_ifs <;> simp
-  rw [hH]
-  ext t s
-  simp only [Matrix.mul_apply, shorXMatrix, Matrix.of_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Matrix.one_apply, shorXMap_invol]
+    shorXMatrix loc ∈ Matrix.unitaryGroup (ι ⊕ Fin w → F2) ℂ :=
+  Clifford.permMat_mem_unitaryGroup_of_involutive (shorXMap_invol loc)
 
 /-- Conjugation by `shorXMatrix loc` implements `shorXAut loc` on all Pauli matrices. -/
 theorem shorXMatrix_mul_toMatrix (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) :
-    shorXMatrix loc * Pauli.toMatrix P = Pauli.toMatrix (shorXAut loc P) * shorXMatrix loc := by
-  ext t s
-  have hL : (shorXMatrix loc * Pauli.toMatrix P) t s = Pauli.toMatrix P (shorXMap loc t) s := by
-    simp only [Matrix.mul_apply, shorXMatrix, Matrix.of_apply, ite_mul, one_mul, zero_mul]
-    rw [Finset.sum_eq_single (shorXMap loc t)]
-    · simp [shorXMap_invol]
-    · intro u _ hu
-      have hne : t ≠ shorXMap loc u := fun h => hu (by rw [h, shorXMap_invol])
-      simp [hne]
-    · intro habs; exact absurd (Finset.mem_univ _) habs
-  have hR : (Pauli.toMatrix (shorXAut loc P) * shorXMatrix loc) t s =
-      Pauli.toMatrix (shorXAut loc P) t (shorXMap loc s) := by
-    simp only [Matrix.mul_apply, shorXMatrix, Matrix.of_apply, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  rw [hL, hR, Pauli.toMatrix_apply, Pauli.toMatrix_apply]
-  have hcond : shorXMap loc t = s + P.x ↔ t = shorXMap loc s + (shorXAut loc P).x := by
-    have hx : (shorXAut loc P).x = shorXMap loc P.x := rfl
-    rw [hx, ← shorXMap_add]
-    exact ⟨fun h => by rw [← shorXMap_invol loc t, h], fun h => by rw [h, shorXMap_invol]⟩
-  have hdot : (shorXAut loc P).z ⬝ᵥ shorXMap loc s = P.z ⬝ᵥ s := by
-    simp only [shorXAut_apply, shorXFun, shorXMap, dotProduct, Fintype.sum_sum_type,
-      Sum.elim_inl, Sum.elim_inr, Pi.add_apply, Function.comp_apply, mul_add, add_mul,
-      Finset.sum_add_distrib]
-    have hcross : ∑ i : ι, P.z (Sum.inl i) * liftLoc loc (s ∘ Sum.inr) i =
-        ∑ j : Fin w, P.z (Sum.inl (loc j)) * s (Sum.inr j) :=
-      dotProduct_liftLoc loc (P.z ∘ Sum.inl) (s ∘ Sum.inr)
-    rw [hcross]
-    calc ∑ i : ι, P.z (Sum.inl i) * s (Sum.inl i) +
-            ∑ j : Fin w, P.z (Sum.inl (loc j)) * s (Sum.inr j) +
-            (∑ j : Fin w, P.z (Sum.inr j) * s (Sum.inr j) +
-              ∑ j : Fin w, P.z (Sum.inl (loc j)) * s (Sum.inr j))
-        = ∑ i : ι, P.z (Sum.inl i) * s (Sum.inl i) +
-            ∑ j : Fin w, P.z (Sum.inr j) * s (Sum.inr j) +
-            ((∑ j : Fin w, P.z (Sum.inl (loc j)) * s (Sum.inr j)) +
-              (∑ j : Fin w, P.z (Sum.inl (loc j)) * s (Sum.inr j))) := by abel
-      _ = ∑ i : ι, P.z (Sum.inl i) * s (Sum.inl i) +
-            ∑ j : Fin w, P.z (Sum.inr j) * s (Sum.inr j) := by
-            rw [F2.add_self, add_zero]
-  simp only [hcond, hdot]
-  rfl
+    shorXMatrix loc * Pauli.toMatrix P = Pauli.toMatrix (shorXAut loc P) * shorXMatrix loc :=
+  Clifford.permMat_mul_toMatrix (shorXMap_invol loc) _
+    (fun Q => by rw [shorXAut_apply]; rfl) (fun Q => by rw [shorXAut_apply]; rfl) P
 
 /-- **Shor `X`-check Pauli propagation (Gottesman, Section 11.1, p. 182)**:
 transversal CNOT from cat ancilla to data copies ancilla `X`-errors onto `data (loc j)` and
@@ -3718,42 +3131,17 @@ theorem shorXCheck_syndrome_readout (loc : Fin w ↪ ι)
       (shorXMatrix loc *ᵥ
         (Pauli.toMatrix (GenPauli.tensor (E_d, E_a)) *ᵥ tensorSum ψ φ)) ≠ 0) :
     ∑ j : Fin w, m j = Symp.form E_d.toSymp (shorXCheck loc).toSymp + ∑ j : Fin w, E_a.z j := by
-  let Xall : Pauli (Fin w) := Pauli.ofX (fun _ => 1)
-  let Q : Pauli (ι ⊕ Fin w) := GenPauli.tensor (shorXCheck loc, Xall)
-  let E : Pauli (ι ⊕ Fin w) := GenPauli.tensor (E_d, E_a)
-  have hshorQ : shorXAut loc Q = GenPauli.inr Xall := by
-    ext q
-    · cases q with
-      | inl i => simp [Q, Xall, shorXCheck, shorXFun, GenPauli.inr, F2.add_self]
-      | inr j => simp [Q, Xall, shorXFun, GenPauli.inr]
-    · cases q with
-      | inl i => simp [Q, shorXCheck, shorXFun, GenPauli.inr]
-      | inr j => simp [Q, Xall, shorXCheck, shorXFun, GenPauli.inr]
-    · simp [Q, Xall, shorXCheck, shorXFun, GenPauli.inr]
-  have hQfix : Pauli.toMatrix Q *ᵥ tensorSum ψ φ = tensorSum ψ φ := by
-    rw [toMatrix_tensor_mulVec_tensorSum, hψ, hφ _ (ofX_all_mem_catStab w)]
-  have hform : Symp.form Q.toSymp E.toSymp =
-      Symp.form E_d.toSymp (shorXCheck loc).toSymp + ∑ j : Fin w, E_a.z j := by
-    rw [GenPauli.toSymp_tensor, GenPauli.toSymp_tensor, Symp.form_sumElim,
-      Symp.form_comm (shorXCheck loc).toSymp E_d.toSymp]
+  have hQ : shorXAut loc (GenPauli.tensor (shorXCheck loc, Pauli.ofX fun _ => 1)) =
+      GenPauli.inr (Pauli.ofX fun _ => 1) := by
+    rw [shorXAut_apply]
+    ext (i | j) <;> simp [shorXCheck, shorXFun, GenPauli.inr, F2.add_self]
+  refine (readout_eq_form (hQ ▸ shorXMatrix_mul_toMatrix loc _) (catXMeasProj_mul_ofX_all m)
+    ?_ hne).trans ?_
+  · rw [toMatrix_tensor_mulVec_tensorSum, hψ, hφ _ (ofX_all_mem_catStab w)]
+  · rw [GenPauli.toSymp_tensor, GenPauli.toSymp_tensor, Symp.form_sumElim, Symp.form_comm]
     congr 1
-    rw [show Xall.toSymp = Symp.mk (fun _ => 1) 0 from GenPauli.toSymp_ofX _, Symp.form_apply]
+    rw [GenPauli.toSymp_ofX, Symp.form_apply]
     simp [dotProduct]; rfl
-  have hL : (catXMeasProj m * Pauli.toMatrix (GenPauli.inr Xall)) *ᵥ
-      (shorXMatrix loc *ᵥ (Pauli.toMatrix E *ᵥ tensorSum ψ φ)) =
-      ((-1 : ℂ) ^ (∑ j : Fin w, m j).val) •
-        (catXMeasProj m *ᵥ (shorXMatrix loc *ᵥ (Pauli.toMatrix E *ᵥ tensorSum ψ φ))) := by
-    rw [catXMeasProj_mul_ofX_all, Matrix.smul_mulVec]
-  have hR : (catXMeasProj m * Pauli.toMatrix (GenPauli.inr Xall)) *ᵥ
-      (shorXMatrix loc *ᵥ (Pauli.toMatrix E *ᵥ tensorSum ψ φ)) =
-      ((-1 : ℂ) ^ (Symp.form E_d.toSymp (shorXCheck loc).toSymp + ∑ j : Fin w, E_a.z j).val) •
-        (catXMeasProj m *ᵥ (shorXMatrix loc *ᵥ (Pauli.toMatrix E *ᵥ tensorSum ψ φ))) := by
-    rw [← Matrix.mulVec_mulVec _ (catXMeasProj m), Matrix.mulVec_mulVec _ (Pauli.toMatrix _),
-      ← hshorQ, ← shorXMatrix_mul_toMatrix loc Q, ← Matrix.mulVec_mulVec _ (shorXMatrix loc),
-      Matrix.mulVec_mulVec _ (Pauli.toMatrix Q), GenPauli.toMatrix_mul_comm, hform,
-      Pauli.phaseChar_toPhase, Matrix.smul_mulVec, Matrix.mulVec_smul, Matrix.mulVec_smul,
-      ← Matrix.mulVec_mulVec _ (Pauli.toMatrix E), hQfix]
-  exact neg_one_val_eq_of_smul_eq hne (hL.symm.trans hR)
 
 /-- When the cat state has no `Z`-errors (`E_a.z = 0`), the `X`-basis measurement parity equals the
 exact syndrome bit `Symp.form E_d.toSymp (shorXCheck loc).toSymp`. -/
@@ -3794,36 +3182,9 @@ theorem shorXCheck_gate_faults_no_hook (loc : Fin w ↪ ι) {F : Finset (Fin w)}
     (hG : G ∈ GenPauli.supportedOn (pairSupport loc F : Set (ι ⊕ Fin w))) :
     shorXAut loc G ∈ GenPauli.supportedOn (pairSupport loc F : Set (ι ⊕ Fin w)) ∧
       (dataPart (shorXAut loc G)).weight ≤ s := by
-  have hmem : shorXAut loc G ∈ GenPauli.supportedOn (pairSupport loc F : Set (ι ⊕ Fin w)) := by
-    rw [GenPauli.mem_supportedOn]
-    intro q hq
-    cases q with
-    | inl i =>
-      have ⟨hGx, hGz⟩ := GenPauli.mem_supportedOn.1 hG (Sum.inl i) hq
-      have hlift : liftLoc loc (G.x ∘ Sum.inr) i = 0 := by
-        refine Finset.sum_eq_zero fun j _ => ?_
-        by_cases hj : loc j = i
-        · have hjF : j ∉ F := fun h => hq (by
-            simp only [pairSupport, Finset.coe_union, Finset.coe_image, Set.mem_union,
-              Set.mem_image, Finset.mem_coe, Function.comp_apply]
-            exact Or.inl ⟨j, h, by simp [hj]⟩)
-          have hj_not : (Sum.inr j : ι ⊕ Fin w) ∉ (pairSupport loc F : Set (ι ⊕ Fin w)) := by
-            simp [pairSupport, hjF]
-          have hx0 := (GenPauli.mem_supportedOn.1 hG (Sum.inr j) hj_not).1
-          simp [hj, hx0]
-        · simp [hj]
-      simp [shorXFun, hGx, hGz, hlift]
-    | inr j =>
-      have ⟨hGx, hGz⟩ := GenPauli.mem_supportedOn.1 hG (Sum.inr j) hq
-      have hjF : j ∉ F := fun h => hq (by
-        simp only [pairSupport, Finset.coe_union, Finset.coe_image, Set.mem_union,
-          Set.mem_image, Finset.mem_coe]
-        exact Or.inr ⟨j, h, rfl⟩)
-      have hloc_not : (Sum.inl (loc j) : ι ⊕ Fin w) ∉ (pairSupport loc F : Set (ι ⊕ Fin w)) := by
-        simp [pairSupport, loc.injective.eq_iff, hjF]
-      have hz0 := (GenPauli.mem_supportedOn.1 hG (Sum.inl (loc j)) hloc_not).2
-      simp [shorXFun, hGx, hGz, hz0]
-  exact ⟨hmem, (weight_dataPart_le_of_mem_pairSupport loc hmem).trans hF⟩
+  rw [shorXAut_apply]
+  exact no_hook_of_local loc hF hG (fun i h h' => by simp [shorXFun, h, h'])
+    fun j h h' => by simp [shorXFun, h, h']
 
 /-! ### Shor `Z`-check gadget via transversal `CZ` on `|cat⟩` (`X`-basis readout) -/
 
@@ -3833,172 +3194,19 @@ def shorZFun (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) : Pauli (ι ⊕ Fin
    Sum.elim (P.z ∘ Sum.inl + liftLoc loc (P.x ∘ Sum.inr)) (P.z ∘ Sum.inr + P.x ∘ Sum.inl ∘ loc),
    P.phase + F2.toPhase ((P.x ∘ Sum.inl ∘ loc) ⬝ᵥ (P.x ∘ Sum.inr))⟩
 
-omit [Fintype ι] in
-private theorem shorZFun_invol (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) :
-    shorZFun loc (shorZFun loc P) = P := by
-  ext q
-  · rfl
-  · cases q with
-    | inl i => simp [shorZFun, add_assoc, F2.add_self]
-    | inr j => simp [shorZFun, add_assoc, F2.add_self]
-  · change P.phase + F2.toPhase ((P.x ∘ Sum.inl ∘ loc) ⬝ᵥ (P.x ∘ Sum.inr)) +
-        F2.toPhase ((P.x ∘ Sum.inl ∘ loc) ⬝ᵥ (P.x ∘ Sum.inr)) = P.phase
-    rw [add_assoc, ← map_add, F2.add_self, map_zero, add_zero]
-
-private theorem shorZFun_mul (loc : Fin w ↪ ι) (P Q : Pauli (ι ⊕ Fin w)) :
-    shorZFun loc (P * Q) = shorZFun loc P * shorZFun loc Q := by
-  ext q
-  · rfl
-  · cases q with
-    | inl i =>
-      change P.z (Sum.inl i) + Q.z (Sum.inl i) +
-          liftLoc loc ((P.x + Q.x) ∘ Sum.inr) i =
-        (P.z (Sum.inl i) + liftLoc loc (P.x ∘ Sum.inr) i) +
-          (Q.z (Sum.inl i) + liftLoc loc (Q.x ∘ Sum.inr) i)
-      have hcomp : (P.x + Q.x) ∘ Sum.inr = P.x ∘ Sum.inr + Q.x ∘ Sum.inr := rfl
-      rw [hcomp, liftLoc_add]
-      simp only [Pi.add_apply]; abel
-    | inr j =>
-      simp only [shorZFun, GenPauli.mul_z, GenPauli.mul_x, Sum.elim_inr, Pi.add_apply,
-        Function.comp_apply]
-      abel
-  · change P.phase + Q.phase + F2.toPhase (P.z ⬝ᵥ Q.x) +
-        F2.toPhase (((P.x + Q.x) ∘ Sum.inl ∘ loc) ⬝ᵥ ((P.x + Q.x) ∘ Sum.inr)) =
-      P.phase + F2.toPhase ((P.x ∘ Sum.inl ∘ loc) ⬝ᵥ (P.x ∘ Sum.inr)) +
-        (Q.phase + F2.toPhase ((Q.x ∘ Sum.inl ∘ loc) ⬝ᵥ (Q.x ∘ Sum.inr))) +
-        F2.toPhase ((shorZFun loc P).z ⬝ᵥ Q.x)
-    have hdot1 : ((P.x + Q.x) ∘ Sum.inl ∘ loc) ⬝ᵥ ((P.x + Q.x) ∘ Sum.inr) =
-        (P.x ∘ Sum.inl ∘ loc) ⬝ᵥ (P.x ∘ Sum.inr) +
-          (P.x ∘ Sum.inl ∘ loc) ⬝ᵥ (Q.x ∘ Sum.inr) +
-          (Q.x ∘ Sum.inl ∘ loc) ⬝ᵥ (P.x ∘ Sum.inr) +
-          (Q.x ∘ Sum.inl ∘ loc) ⬝ᵥ (Q.x ∘ Sum.inr) := by
-      simp only [dotProduct, Function.comp_apply, Pi.add_apply, add_mul, mul_add,
-        Finset.sum_add_distrib]
-      abel
-    have hdot2 : (shorZFun loc P).z ⬝ᵥ Q.x =
-        P.z ⬝ᵥ Q.x + (Q.x ∘ Sum.inl ∘ loc) ⬝ᵥ (P.x ∘ Sum.inr) +
-          (P.x ∘ Sum.inl ∘ loc) ⬝ᵥ (Q.x ∘ Sum.inr) := by
-      have hcross : liftLoc loc (P.x ∘ Sum.inr) ⬝ᵥ (Q.x ∘ Sum.inl) =
-          (Q.x ∘ Sum.inl ∘ loc) ⬝ᵥ (P.x ∘ Sum.inr) := by
-        rw [liftLoc_dotProduct, dotProduct_comm]
-        rfl
-      simp only [shorZFun, dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-        Pi.add_apply, add_mul, Finset.sum_add_distrib]
-      change ∑ i, P.z (Sum.inl i) * Q.x (Sum.inl i) +
-            liftLoc loc (P.x ∘ Sum.inr) ⬝ᵥ (Q.x ∘ Sum.inl) +
-            (∑ j, P.z (Sum.inr j) * Q.x (Sum.inr j) +
-              (P.x ∘ Sum.inl ∘ loc) ⬝ᵥ (Q.x ∘ Sum.inr)) =
-          ∑ i, P.z (Sum.inl i) * Q.x (Sum.inl i) + ∑ j, P.z (Sum.inr j) * Q.x (Sum.inr j) +
-            (Q.x ∘ Sum.inl ∘ loc) ⬝ᵥ (P.x ∘ Sum.inr) +
-            (P.x ∘ Sum.inl ∘ loc) ⬝ᵥ (Q.x ∘ Sum.inr)
-      rw [hcross]; abel
-    rw [hdot1, hdot2]
-    simp only [map_add]
-    abel
-
 /-- The transversal `CZ (anc j, data (loc j))` Pauli automorphism for Shor `Z`-check extraction
 using `|cat⟩` and `X`-basis measurement (Gottesman, Section 11.1, pp. 181–182). -/
 def shorZAut (loc : Fin w ↪ ι) : PauliAut (ι ⊕ Fin w) :=
-  PauliAut.mk
-    { toFun := shorZFun loc
-      invFun := shorZFun loc
-      left_inv := shorZFun_invol loc
-      right_inv := shorZFun_invol loc
-      map_mul' := shorZFun_mul loc }
-    (fun k => by
-      ext q
-      · rfl
-      · cases q <;> simp [shorZFun]
-      · simp [shorZFun])
+  (Finset.univ : Finset (Fin w)).noncommProd
+    (fun j => PauliAut.cz (Sum.inr j) (Sum.inl (loc j)) (by simp))
+    fun _ _ _ _ _ => PauliAut.commute_cz _ _ _ _ _ _
 
 @[simp] theorem shorZAut_apply (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) :
-    shorZAut loc P = shorZFun loc P := rfl
-
-private theorem commute_cz_shorZ (loc : Fin w ↪ ι) (a b : Fin w) :
-    Commute (PauliAut.cz (Sum.inr a) (Sum.inl (loc a)) (by simp))
-      (PauliAut.cz (Sum.inr b) (Sum.inl (loc b)) (by simp)) := by
-  by_cases hab : a = b
-  · subst hab; exact Commute.refl _
-  · ext P q
-    · rfl
-    · cases q with
-      | inl i =>
-        by_cases ha : i = loc a <;> by_cases hb : i = loc b
-        · exact absurd (loc.injective (ha.symm.trans hb)) hab
-        · subst ha; simp [Pauli.czFun, loc.injective.ne hab]
-        · subst hb; simp [Pauli.czFun, loc.injective.ne (Ne.symm hab)]
-        · simp [Pauli.czFun, ha, hb]
-      | inr j =>
-        by_cases ha : j = a <;> by_cases hb : j = b
-        · exact absurd (ha.symm.trans hb) hab
-        · subst ha; simp [Pauli.czFun, hab]
-        · subst hb; simp [Pauli.czFun, Ne.symm hab]
-        · simp [Pauli.czFun, ha, hb]
-    · simp only [PauliAut.mul_apply, PauliAut.cz_apply, Pauli.czFun]
-      abel
-
-/-- `shorZAut loc` is the product of the `w` commuting elementary two-qubit `CZ` gates
-`CZ (anc j, data (loc j))`. -/
-theorem shorZAut_eq_noncommProd (loc : Fin w ↪ ι) :
-    shorZAut loc =
-      (Finset.univ : Finset (Fin w)).noncommProd
-        (fun j => PauliAut.cz (Sum.inr j) (Sum.inl (loc j)) (by simp))
-        (setPairwise_commute_fun (commute_cz_shorZ loc) _) := by
-  have hS : ∀ (S : Finset (Fin w)) (P : Pauli (ι ⊕ Fin w)),
-      S.noncommProd (fun j => PauliAut.cz (Sum.inr j) (Sum.inl (loc j)) (by simp))
-          (setPairwise_commute_fun (commute_cz_shorZ loc) _) P =
-        ⟨P.x,
-         Sum.elim (fun i => P.z (Sum.inl i) + ∑ j ∈ S, if loc j = i then P.x (Sum.inr j) else 0)
-            (fun j => P.z (Sum.inr j) + if j ∈ S then P.x (Sum.inl (loc j)) else 0),
-         P.phase + F2.toPhase (∑ j ∈ S, P.x (Sum.inl (loc j)) * P.x (Sum.inr j))⟩ := by
-    intro S
-    induction S using Finset.induction_on with
-    | empty =>
-      intro P
-      rw [Finset.noncommProd_empty]
-      ext q
-      · rfl
-      · cases q <;> simp
-      · simp
-    | @insert a s ha ih =>
-      intro P
-      rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, PauliAut.mul_apply, ih]
-      ext q
-      · rfl
-      · cases q with
-        | inl i =>
-          by_cases hia : i = loc a
-          · subst hia
-            have hzero : ∑ j ∈ s, (if loc j = loc a then P.x (Sum.inr j) else 0) = 0 :=
-              Finset.sum_eq_zero fun j hj =>
-                ite_eq_right fun h => absurd (loc.injective h ▸ hj) ha
-            simp only [PauliAut.cz_apply, Pauli.czFun, Sum.elim_inl, Function.update_self,
-              Finset.sum_insert ha, ↓reduceIte, hzero, add_zero]
-          · simp only [PauliAut.cz_apply, Pauli.czFun,
-              Function.update_of_ne (show (Sum.inl i : ι ⊕ Fin w) ≠ Sum.inl (loc a) by simp [hia]),
-              Function.update_of_ne (show (Sum.inl i : ι ⊕ Fin w) ≠ Sum.inr a by simp),
-              Sum.elim_inl, Finset.sum_insert ha,
-              ite_eq_right (fun h : loc a = i => hia h.symm), zero_add]
-        | inr j =>
-          by_cases hja : j = a
-          · subst hja
-            simp only [PauliAut.cz_apply, Pauli.czFun,
-              Function.update_of_ne (show (Sum.inr j : ι ⊕ Fin w) ≠ Sum.inl (loc j) by simp),
-              Function.update_self, Sum.elim_inr, Finset.mem_insert, true_or, ↓reduceIte, ha,
-              add_zero]
-          · simp only [PauliAut.cz_apply, Pauli.czFun,
-              Function.update_of_ne (show (Sum.inr j : ι ⊕ Fin w) ≠ Sum.inl (loc a) by simp),
-              Function.update_of_ne (show (Sum.inr j : ι ⊕ Fin w) ≠ Sum.inr a by simp [hja]),
-              Sum.elim_inr, Finset.mem_insert, hja, false_or]
-      · simp only [PauliAut.cz_apply, Pauli.czFun, Finset.sum_insert ha, map_add]
-        rw [mul_comm (P.x (Sum.inr a)) (P.x (Sum.inl (loc a)))]
-        abel
-  ext P q
-  · rw [hS Finset.univ P]; rfl
-  · rw [hS Finset.univ P]
-    cases q <;> simp [shorZFun, liftLoc]
-  · rw [hS Finset.univ P]
-    simp [shorZFun, dotProduct]
+    shorZAut loc P = shorZFun loc P := by
+  refine (PauliAut.noncommProd_cz_apply Sum.inr (fun j => Sum.inl (loc j)) (by simp) _ _
+    P).trans ?_
+  ext (i | j) <;>
+    simp [shorZFun, liftLoc, Finset.sum_apply, Pi.single_apply, eq_comm, dotProduct, mul_comm]
 
 /-- The unitary diagonal matrix of transversal `CZ (anc j, data (loc j))` on `ι ⊕ Fin w`. -/
 def shorZMatrix (loc : Fin w ↪ ι) : Matrix (ι ⊕ Fin w → F2) (ι ⊕ Fin w → F2) ℂ :=
@@ -4091,40 +3299,17 @@ theorem shorZCheck_syndrome_readout (loc : Fin w ↪ ι)
       (shorZMatrix loc *ᵥ
         (Pauli.toMatrix (GenPauli.tensor (E_d, E_a)) *ᵥ tensorSum ψ φ)) ≠ 0) :
     ∑ j : Fin w, m j = Symp.form E_d.toSymp (shorZCheck loc).toSymp + ∑ j : Fin w, E_a.z j := by
-  let Xall : Pauli (Fin w) := Pauli.ofX (fun _ => 1)
-  let Q : Pauli (ι ⊕ Fin w) := GenPauli.tensor (shorZCheck loc, Xall)
-  let E : Pauli (ι ⊕ Fin w) := GenPauli.tensor (E_d, E_a)
-  have hshorQ : shorZAut loc Q = GenPauli.inr Xall := by
-    ext q
-    · cases q <;> simp [Q, Xall, shorZCheck, shorZFun, GenPauli.inr]
-    · cases q with
-      | inl i => simp [Q, Xall, shorZCheck, shorZFun, GenPauli.inr, F2.add_self]
-      | inr j => simp [Q, Xall, shorZCheck, shorZFun, GenPauli.inr]
-    · simp [Q, Xall, shorZCheck, shorZFun, GenPauli.inr, dotProduct]
-  have hQfix : Pauli.toMatrix Q *ᵥ tensorSum ψ φ = tensorSum ψ φ := by
-    rw [toMatrix_tensor_mulVec_tensorSum, hψ, hφ _ (ofX_all_mem_catStab w)]
-  have hform : Symp.form Q.toSymp E.toSymp =
-      Symp.form E_d.toSymp (shorZCheck loc).toSymp + ∑ j : Fin w, E_a.z j := by
-    rw [GenPauli.toSymp_tensor, GenPauli.toSymp_tensor, Symp.form_sumElim,
-      Symp.form_comm (shorZCheck loc).toSymp E_d.toSymp]
+  have hQ : shorZAut loc (GenPauli.tensor (shorZCheck loc, Pauli.ofX fun _ => 1)) =
+      GenPauli.inr (Pauli.ofX fun _ => 1) := by
+    rw [shorZAut_apply]
+    ext (i | j) <;> simp [shorZCheck, shorZFun, GenPauli.inr, F2.add_self, dotProduct]
+  refine (readout_eq_form (hQ ▸ shorZMatrix_mul_toMatrix loc _) (catXMeasProj_mul_ofX_all m)
+    ?_ hne).trans ?_
+  · rw [toMatrix_tensor_mulVec_tensorSum, hψ, hφ _ (ofX_all_mem_catStab w)]
+  · rw [GenPauli.toSymp_tensor, GenPauli.toSymp_tensor, Symp.form_sumElim, Symp.form_comm]
     congr 1
-    rw [show Xall.toSymp = Symp.mk (fun _ => 1) 0 from GenPauli.toSymp_ofX _, Symp.form_apply]
+    rw [GenPauli.toSymp_ofX, Symp.form_apply]
     simp [dotProduct]; rfl
-  have hL : (catXMeasProj m * Pauli.toMatrix (GenPauli.inr Xall)) *ᵥ
-      (shorZMatrix loc *ᵥ (Pauli.toMatrix E *ᵥ tensorSum ψ φ)) =
-      ((-1 : ℂ) ^ (∑ j : Fin w, m j).val) •
-        (catXMeasProj m *ᵥ (shorZMatrix loc *ᵥ (Pauli.toMatrix E *ᵥ tensorSum ψ φ))) := by
-    rw [catXMeasProj_mul_ofX_all, Matrix.smul_mulVec]
-  have hR : (catXMeasProj m * Pauli.toMatrix (GenPauli.inr Xall)) *ᵥ
-      (shorZMatrix loc *ᵥ (Pauli.toMatrix E *ᵥ tensorSum ψ φ)) =
-      ((-1 : ℂ) ^ (Symp.form E_d.toSymp (shorZCheck loc).toSymp + ∑ j : Fin w, E_a.z j).val) •
-        (catXMeasProj m *ᵥ (shorZMatrix loc *ᵥ (Pauli.toMatrix E *ᵥ tensorSum ψ φ))) := by
-    rw [← Matrix.mulVec_mulVec _ (catXMeasProj m), Matrix.mulVec_mulVec _ (Pauli.toMatrix _),
-      ← hshorQ, ← shorZMatrix_mul_toMatrix loc Q, ← Matrix.mulVec_mulVec _ (shorZMatrix loc),
-      Matrix.mulVec_mulVec _ (Pauli.toMatrix Q), GenPauli.toMatrix_mul_comm, hform,
-      Pauli.phaseChar_toPhase, Matrix.smul_mulVec, Matrix.mulVec_smul, Matrix.mulVec_smul,
-      ← Matrix.mulVec_mulVec _ (Pauli.toMatrix E), hQfix]
-  exact neg_one_val_eq_of_smul_eq hne (hL.symm.trans hR)
 
 /-- When the cat state has no `Z`-errors (`E_a.z = 0`), the `X`-basis measurement parity after
 transversal `CZ` equals the exact syndrome bit `Symp.form E_d.toSymp (shorZCheck loc).toSymp`. -/
@@ -4159,36 +3344,9 @@ theorem shorZCheck_gate_faults_no_hook (loc : Fin w ↪ ι) {F : Finset (Fin w)}
     (hG : G ∈ GenPauli.supportedOn (pairSupport loc F : Set (ι ⊕ Fin w))) :
     shorZAut loc G ∈ GenPauli.supportedOn (pairSupport loc F : Set (ι ⊕ Fin w)) ∧
       (dataPart (shorZAut loc G)).weight ≤ s := by
-  have hmem : shorZAut loc G ∈ GenPauli.supportedOn (pairSupport loc F : Set (ι ⊕ Fin w)) := by
-    rw [GenPauli.mem_supportedOn]
-    intro q hq
-    cases q with
-    | inl i =>
-      have ⟨hGx, hGz⟩ := GenPauli.mem_supportedOn.1 hG (Sum.inl i) hq
-      have hlift : liftLoc loc (G.x ∘ Sum.inr) i = 0 := by
-        refine Finset.sum_eq_zero fun j _ => ?_
-        by_cases hj : loc j = i
-        · have hjF : j ∉ F := fun h => hq (by
-            simp only [pairSupport, Finset.coe_union, Finset.coe_image, Set.mem_union,
-              Set.mem_image, Finset.mem_coe, Function.comp_apply]
-            exact Or.inl ⟨j, h, by simp [hj]⟩)
-          have hj_not : (Sum.inr j : ι ⊕ Fin w) ∉ (pairSupport loc F : Set (ι ⊕ Fin w)) := by
-            simp [pairSupport, hjF]
-          have hx0 := (GenPauli.mem_supportedOn.1 hG (Sum.inr j) hj_not).1
-          simp [hj, hx0]
-        · simp [hj]
-      simp [shorZFun, hGx, hGz, hlift]
-    | inr j =>
-      have ⟨hGx, hGz⟩ := GenPauli.mem_supportedOn.1 hG (Sum.inr j) hq
-      have hjF : j ∉ F := fun h => hq (by
-        simp only [pairSupport, Finset.coe_union, Finset.coe_image, Set.mem_union,
-          Set.mem_image, Finset.mem_coe]
-        exact Or.inr ⟨j, h, rfl⟩)
-      have hloc_not : (Sum.inl (loc j) : ι ⊕ Fin w) ∉ (pairSupport loc F : Set (ι ⊕ Fin w)) := by
-        simp [pairSupport, loc.injective.eq_iff, hjF]
-      have hx0 := (GenPauli.mem_supportedOn.1 hG (Sum.inl (loc j)) hloc_not).1
-      simp [shorZFun, hGx, hGz, hx0]
-  exact ⟨hmem, (weight_dataPart_le_of_mem_pairSupport loc hmem).trans hF⟩
+  rw [shorZAut_apply]
+  exact no_hook_of_local loc hF hG (fun i h h' => by simp [shorZFun, h, h'])
+    fun j h h' => by simp [shorZFun, h, h']
 
 /-! ### Shor `Z`-check gadget via transversal `CNOT (data → anc)` (`Z`-basis readout) -/
 
@@ -4199,251 +3357,45 @@ def shorZCNOTFun (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) : Pauli (ι ⊕
    Sum.elim (P.z ∘ Sum.inl + liftLoc loc (P.z ∘ Sum.inr)) (P.z ∘ Sum.inr),
    P.phase⟩
 
-omit [Fintype ι] in
-private theorem shorZCNOTFun_invol (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) :
-    shorZCNOTFun loc (shorZCNOTFun loc P) = P := by
-  ext q
-  · cases q with
-    | inl i => rfl
-    | inr j => simp [shorZCNOTFun, add_assoc, F2.add_self]
-  · cases q with
-    | inl i => simp [shorZCNOTFun, add_assoc, F2.add_self]
-    | inr j => rfl
-  · rfl
-
-private theorem shorZCNOTFun_mul (loc : Fin w ↪ ι) (P Q : Pauli (ι ⊕ Fin w)) :
-    shorZCNOTFun loc (P * Q) = shorZCNOTFun loc P * shorZCNOTFun loc Q := by
-  ext q
-  · cases q with
-    | inl i => rfl
-    | inr j =>
-      simp only [shorZCNOTFun, GenPauli.mul_x, Sum.elim_inr, Pi.add_apply, Function.comp_apply]
-      abel
-  · cases q with
-    | inl i =>
-      change P.z (Sum.inl i) + Q.z (Sum.inl i) +
-          liftLoc loc ((P.z + Q.z) ∘ Sum.inr) i =
-        (P.z (Sum.inl i) + liftLoc loc (P.z ∘ Sum.inr) i) +
-          (Q.z (Sum.inl i) + liftLoc loc (Q.z ∘ Sum.inr) i)
-      have hcomp : (P.z + Q.z) ∘ Sum.inr = P.z ∘ Sum.inr + Q.z ∘ Sum.inr := rfl
-      rw [hcomp, liftLoc_add]
-      simp only [Pi.add_apply]; abel
-    | inr j => rfl
-  · change P.phase + Q.phase + F2.toPhase (P.z ⬝ᵥ Q.x) =
-      P.phase + Q.phase + F2.toPhase ((shorZCNOTFun loc P).z ⬝ᵥ (shorZCNOTFun loc Q).x)
-    congr 2
-    have hdot : (shorZCNOTFun loc P).z ⬝ᵥ (shorZCNOTFun loc Q).x = P.z ⬝ᵥ Q.x := by
-      simp only [shorZCNOTFun, dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-        Pi.add_apply, Function.comp_apply, mul_add, add_mul, Finset.sum_add_distrib]
-      have hcross : ∑ i : ι, liftLoc loc (P.z ∘ Sum.inr) i * Q.x (Sum.inl i) =
-          ∑ j : Fin w, P.z (Sum.inr j) * Q.x (Sum.inl (loc j)) :=
-        liftLoc_dotProduct loc (P.z ∘ Sum.inr) (Q.x ∘ Sum.inl)
-      rw [hcross]
-      calc ∑ i : ι, P.z (Sum.inl i) * Q.x (Sum.inl i) +
-              ∑ j : Fin w, P.z (Sum.inr j) * Q.x (Sum.inl (loc j)) +
-              (∑ j : Fin w, P.z (Sum.inr j) * Q.x (Sum.inr j) +
-                ∑ j : Fin w, P.z (Sum.inr j) * Q.x (Sum.inl (loc j)))
-          = ∑ i : ι, P.z (Sum.inl i) * Q.x (Sum.inl i) +
-              ∑ j : Fin w, P.z (Sum.inr j) * Q.x (Sum.inr j) +
-              ((∑ j : Fin w, P.z (Sum.inr j) * Q.x (Sum.inl (loc j))) +
-                (∑ j : Fin w, P.z (Sum.inr j) * Q.x (Sum.inl (loc j)))) := by abel
-        _ = ∑ i : ι, P.z (Sum.inl i) * Q.x (Sum.inl i) +
-              ∑ j : Fin w, P.z (Sum.inr j) * Q.x (Sum.inr j) := by
-              rw [F2.add_self, add_zero]
-    rw [hdot]
-
 /-- The transversal CNOT (`data (loc j) → anc j`) Pauli automorphism for Shor `Z`-check
 extraction using `H^{⊗ w} |cat⟩` and `Z`-basis measurement. -/
 def shorZCNOTAut (loc : Fin w ↪ ι) : PauliAut (ι ⊕ Fin w) :=
-  PauliAut.mk
-    { toFun := shorZCNOTFun loc
-      invFun := shorZCNOTFun loc
-      left_inv := shorZCNOTFun_invol loc
-      right_inv := shorZCNOTFun_invol loc
-      map_mul' := shorZCNOTFun_mul loc }
-    (fun k => by
-      ext q
-      · cases q <;> simp [shorZCNOTFun]
-      · cases q <;> simp [shorZCNOTFun]
-      · rfl)
+  (Finset.univ : Finset (Fin w)).noncommProd
+    (fun j => PauliAut.cnot (Sum.inl (loc j)) (Sum.inr j) (by simp))
+    fun _ _ _ _ _ => PauliAut.commute_cnot _ _ (by simp) (by simp)
 
 @[simp] theorem shorZCNOTAut_apply (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) :
-    shorZCNOTAut loc P = shorZCNOTFun loc P := rfl
-
-private theorem commute_cnot_shorZCNOT (loc : Fin w ↪ ι) (a b : Fin w) :
-    Commute (PauliAut.cnot (Sum.inl (loc a)) (Sum.inr a) (by simp))
-      (PauliAut.cnot (Sum.inl (loc b)) (Sum.inr b) (by simp)) := by
-  by_cases hab : a = b
-  · subst hab; exact Commute.refl _
-  · ext P q
-    · cases q with
-      | inl i => simp [Pauli.cnotFun]
-      | inr j =>
-        by_cases ha : j = a <;> by_cases hb : j = b
-        · exact absurd (ha.symm.trans hb) hab
-        · subst ha; simp [Pauli.cnotFun, hab]
-        · subst hb; simp [Pauli.cnotFun, Ne.symm hab]
-        · simp [Pauli.cnotFun, ha, hb]
-    · cases q with
-      | inl i =>
-        by_cases ha : i = loc a <;> by_cases hb : i = loc b
-        · exact absurd (loc.injective (ha.symm.trans hb)) hab
-        · subst ha; simp [Pauli.cnotFun, loc.injective.ne hab]
-        · subst hb; simp [Pauli.cnotFun, loc.injective.ne (Ne.symm hab)]
-        · simp [Pauli.cnotFun, ha, hb]
-      | inr j => simp [Pauli.cnotFun]
-    · rfl
-
-/-- `shorZCNOTAut loc` is the product of the `w` commuting elementary two-qubit CNOT gates
-`CNOT (data (loc j), anc j)`. -/
-theorem shorZCNOTAut_eq_noncommProd (loc : Fin w ↪ ι) :
-    shorZCNOTAut loc =
-      (Finset.univ : Finset (Fin w)).noncommProd
-        (fun j => PauliAut.cnot (Sum.inl (loc j)) (Sum.inr j) (by simp))
-        (setPairwise_commute_fun (commute_cnot_shorZCNOT loc) _) := by
-  have hS : ∀ (S : Finset (Fin w)) (P : Pauli (ι ⊕ Fin w)),
-      S.noncommProd (fun j => PauliAut.cnot (Sum.inl (loc j)) (Sum.inr j) (by simp))
-          (setPairwise_commute_fun (commute_cnot_shorZCNOT loc) _) P =
-        ⟨Sum.elim (P.x ∘ Sum.inl)
-            (fun j => P.x (Sum.inr j) + if j ∈ S then P.x (Sum.inl (loc j)) else 0),
-         Sum.elim (fun i => P.z (Sum.inl i) + ∑ j ∈ S, if loc j = i then P.z (Sum.inr j) else 0)
-            (P.z ∘ Sum.inr),
-         P.phase⟩ := by
-    intro S
-    induction S using Finset.induction_on with
-    | empty =>
-      intro P
-      rw [Finset.noncommProd_empty]
-      ext q
-      · cases q <;> simp
-      · cases q <;> simp
-      · rfl
-    | @insert a s ha ih =>
-      intro P
-      rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, PauliAut.mul_apply, ih]
-      ext q
-      · cases q with
-        | inl i =>
-          simp only [PauliAut.cnot_apply, Pauli.cnotFun,
-            Function.update_of_ne (show (Sum.inl i : ι ⊕ Fin w) ≠ Sum.inr a by simp), Sum.elim_inl]
-        | inr j =>
-          by_cases hja : j = a
-          · subst hja
-            simp only [PauliAut.cnot_apply, Pauli.cnotFun, Function.update_self, Sum.elim_inl,
-              Sum.elim_inr, Function.comp_apply, Finset.mem_insert, true_or, ↓reduceIte, ha,
-              add_zero]
-          · simp only [PauliAut.cnot_apply, Pauli.cnotFun,
-              Function.update_of_ne (show (Sum.inr j : ι ⊕ Fin w) ≠ Sum.inr a by simp [hja]),
-              Sum.elim_inr, Finset.mem_insert, hja, false_or]
-      · cases q with
-        | inl i =>
-          by_cases hia : i = loc a
-          · subst hia
-            have hzero : ∑ j ∈ s, (if loc j = loc a then P.z (Sum.inr j) else 0) = 0 :=
-              Finset.sum_eq_zero fun j hj =>
-                ite_eq_right fun h => absurd (loc.injective h ▸ hj) ha
-            simp only [PauliAut.cnot_apply, Pauli.cnotFun, Sum.elim_inl, Sum.elim_inr,
-              Function.update_self, Function.comp_apply, Finset.sum_insert ha, ↓reduceIte,
-              hzero, add_zero]
-          · simp only [PauliAut.cnot_apply, Pauli.cnotFun,
-              Function.update_of_ne (show (Sum.inl i : ι ⊕ Fin w) ≠ Sum.inl (loc a) by simp [hia]),
-              Sum.elim_inl, Finset.sum_insert ha,
-              ite_eq_right (fun h : loc a = i => hia h.symm), zero_add]
-        | inr j =>
-          simp only [PauliAut.cnot_apply, Pauli.cnotFun,
-            Function.update_of_ne (show (Sum.inr j : ι ⊕ Fin w) ≠ Sum.inl (loc a) by simp),
-            Sum.elim_inr]
-      · rfl
-  ext P q
-  · rw [hS Finset.univ P]
-    cases q <;> simp [shorZCNOTFun]
-  · rw [hS Finset.univ P]
-    cases q <;> simp [shorZCNOTFun, liftLoc]
-  · rw [hS Finset.univ P]
-    rfl
+    shorZCNOTAut loc P = shorZCNOTFun loc P := by
+  refine (PauliAut.noncommProd_cnot_apply (fun j => Sum.inl (loc j)) Sum.inr (by simp) _ _
+    P).trans ?_
+  ext (i | j) <;>
+    simp [shorZCNOTFun, liftLoc, Finset.sum_apply, Pi.single_apply, eq_comm]
 
 private def shorZCNOTMap (loc : Fin w ↪ ι) (s : ι ⊕ Fin w → F2) : ι ⊕ Fin w → F2 :=
   Sum.elim (s ∘ Sum.inl) (s ∘ Sum.inr + s ∘ Sum.inl ∘ loc)
 
 omit [Fintype ι] [DecidableEq ι] in
-private theorem shorZCNOTMap_invol (loc : Fin w ↪ ι) (s : ι ⊕ Fin w → F2) :
-    shorZCNOTMap loc (shorZCNOTMap loc s) = s := by
+private theorem shorZCNOTMap_invol (loc : Fin w ↪ ι) : Function.Involutive (shorZCNOTMap loc) := by
+  intro s
   ext q
   cases q with
   | inl i => rfl
   | inr j => simp [shorZCNOTMap, add_assoc, F2.add_self]
-
-omit [Fintype ι] [DecidableEq ι] in
-private theorem shorZCNOTMap_add (loc : Fin w ↪ ι) (s t : ι ⊕ Fin w → F2) :
-    shorZCNOTMap loc (s + t) = shorZCNOTMap loc s + shorZCNOTMap loc t := by
-  ext q
-  cases q with
-  | inl i => rfl
-  | inr j => simp [shorZCNOTMap]; abel
 
 /-- The unitary matrix of transversal CNOT (`data (loc j) → anc j`) on `ι ⊕ Fin w`. -/
 def shorZCNOTMatrix (loc : Fin w ↪ ι) : Matrix (ι ⊕ Fin w → F2) (ι ⊕ Fin w → F2) ℂ :=
   Matrix.of fun t s => if t = shorZCNOTMap loc s then 1 else 0
 
 theorem shorZCNOTMatrix_mem_unitaryGroup (loc : Fin w ↪ ι) :
-    shorZCNOTMatrix loc ∈ Matrix.unitaryGroup (ι ⊕ Fin w → F2) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hH : (shorZCNOTMatrix loc)ᴴ = shorZCNOTMatrix loc := by
-    ext t s
-    simp only [Matrix.conjTranspose_apply, shorZCNOTMatrix, Matrix.of_apply]
-    have hiff : s = shorZCNOTMap loc t ↔ t = shorZCNOTMap loc s :=
-      ⟨fun h => by rw [h, shorZCNOTMap_invol], fun h => by rw [h, shorZCNOTMap_invol]⟩
-    simp only [hiff]
-    split_ifs <;> simp
-  rw [hH]
-  ext t s
-  simp only [Matrix.mul_apply, shorZCNOTMatrix, Matrix.of_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Matrix.one_apply, shorZCNOTMap_invol]
+    shorZCNOTMatrix loc ∈ Matrix.unitaryGroup (ι ⊕ Fin w → F2) ℂ :=
+  Clifford.permMat_mem_unitaryGroup_of_involutive (shorZCNOTMap_invol loc)
 
 /-- Conjugation by `shorZCNOTMatrix loc` implements `shorZCNOTAut loc` on all Pauli matrices. -/
 theorem shorZCNOTMatrix_mul_toMatrix (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) :
     shorZCNOTMatrix loc * Pauli.toMatrix P =
-      Pauli.toMatrix (shorZCNOTAut loc P) * shorZCNOTMatrix loc := by
-  ext t s
-  have hL : (shorZCNOTMatrix loc * Pauli.toMatrix P) t s =
-      Pauli.toMatrix P (shorZCNOTMap loc t) s := by
-    simp only [Matrix.mul_apply, shorZCNOTMatrix, Matrix.of_apply, ite_mul, one_mul, zero_mul]
-    rw [Finset.sum_eq_single (shorZCNOTMap loc t)]
-    · simp [shorZCNOTMap_invol]
-    · intro u _ hu
-      have hne : t ≠ shorZCNOTMap loc u := fun h => hu (by rw [h, shorZCNOTMap_invol])
-      simp [hne]
-    · intro habs; exact absurd (Finset.mem_univ _) habs
-  have hR : (Pauli.toMatrix (shorZCNOTAut loc P) * shorZCNOTMatrix loc) t s =
-      Pauli.toMatrix (shorZCNOTAut loc P) t (shorZCNOTMap loc s) := by
-    simp only [Matrix.mul_apply, shorZCNOTMatrix, Matrix.of_apply, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  rw [hL, hR, Pauli.toMatrix_apply, Pauli.toMatrix_apply]
-  have hcond : shorZCNOTMap loc t = s + P.x ↔ t = shorZCNOTMap loc s + (shorZCNOTAut loc P).x := by
-    have hx : (shorZCNOTAut loc P).x = shorZCNOTMap loc P.x := rfl
-    rw [hx, ← shorZCNOTMap_add]
-    exact ⟨fun h => by rw [← shorZCNOTMap_invol loc t, h], fun h => by rw [h, shorZCNOTMap_invol]⟩
-  have hdot : (shorZCNOTAut loc P).z ⬝ᵥ shorZCNOTMap loc s = P.z ⬝ᵥ s := by
-    simp only [shorZCNOTAut_apply, shorZCNOTFun, shorZCNOTMap, dotProduct, Fintype.sum_sum_type,
-      Sum.elim_inl, Sum.elim_inr, Pi.add_apply, Function.comp_apply, mul_add, add_mul,
-      Finset.sum_add_distrib]
-    have hcross : ∑ i : ι, liftLoc loc (P.z ∘ Sum.inr) i * s (Sum.inl i) =
-        ∑ j : Fin w, P.z (Sum.inr j) * s (Sum.inl (loc j)) :=
-      liftLoc_dotProduct loc (P.z ∘ Sum.inr) (s ∘ Sum.inl)
-    rw [hcross]
-    calc ∑ i : ι, P.z (Sum.inl i) * s (Sum.inl i) +
-            ∑ j : Fin w, P.z (Sum.inr j) * s (Sum.inl (loc j)) +
-            (∑ j : Fin w, P.z (Sum.inr j) * s (Sum.inr j) +
-              ∑ j : Fin w, P.z (Sum.inr j) * s (Sum.inl (loc j)))
-        = ∑ i : ι, P.z (Sum.inl i) * s (Sum.inl i) +
-            ∑ j : Fin w, P.z (Sum.inr j) * s (Sum.inr j) +
-            ((∑ j : Fin w, P.z (Sum.inr j) * s (Sum.inl (loc j))) +
-              (∑ j : Fin w, P.z (Sum.inr j) * s (Sum.inl (loc j)))) := by abel
-      _ = ∑ i : ι, P.z (Sum.inl i) * s (Sum.inl i) +
-            ∑ j : Fin w, P.z (Sum.inr j) * s (Sum.inr j) := by
-            rw [F2.add_self, add_zero]
-  simp only [hcond, hdot]
-  rfl
+      Pauli.toMatrix (shorZCNOTAut loc P) * shorZCNOTMatrix loc :=
+  Clifford.permMat_mul_toMatrix (shorZCNOTMap_invol loc) _
+    (fun Q => by rw [shorZCNOTAut_apply]; rfl) (fun Q => by rw [shorZCNOTAut_apply]; rfl) P
 
 /-- **Shor `Z`-check (`CNOT data → anc`) Pauli propagation**:
 transversal CNOT (`data → anc`) copies data `X`-errors onto ancilla and copies ancilla `Z`-errors
@@ -4469,43 +3421,17 @@ theorem shorZCNOT_syndrome_readout (loc : Fin w ↪ ι)
       (shorZCNOTMatrix loc *ᵥ
         (Pauli.toMatrix (GenPauli.tensor (E_d, E_a)) *ᵥ tensorSum ψ (catStateH w))) ≠ 0) :
     ∑ j : Fin w, m j = Symp.form E_d.toSymp (shorZCheck loc).toSymp + ∑ j : Fin w, E_a.x j := by
-  let Zall : Pauli (Fin w) := Pauli.ofZ (fun _ => 1)
-  let Q : Pauli (ι ⊕ Fin w) := GenPauli.tensor (shorZCheck loc, Zall)
-  let E : Pauli (ι ⊕ Fin w) := GenPauli.tensor (E_d, E_a)
-  have hshorQ : shorZCNOTAut loc Q = GenPauli.inr Zall := by
-    ext q
-    · cases q <;> simp [Q, Zall, shorZCheck, shorZCNOTFun, GenPauli.inr]
-    · cases q with
-      | inl i => simp [Q, Zall, shorZCheck, shorZCNOTFun, GenPauli.inr, F2.add_self]
-      | inr j => simp [Q, Zall, shorZCheck, shorZCNOTFun, GenPauli.inr]
-    · simp [Q, Zall, shorZCheck, shorZCNOTFun, GenPauli.inr]
-  have hQfix : Pauli.toMatrix Q *ᵥ tensorSum ψ (catStateH w) = tensorSum ψ (catStateH w) := by
-    rw [toMatrix_tensor_mulVec_tensorSum, hψ, toMatrix_ofZ_all_mulVec_catStateH]
-  have hform : Symp.form Q.toSymp E.toSymp =
-      Symp.form E_d.toSymp (shorZCheck loc).toSymp + ∑ j : Fin w, E_a.x j := by
-    rw [GenPauli.toSymp_tensor, GenPauli.toSymp_tensor, Symp.form_sumElim,
-      Symp.form_comm (shorZCheck loc).toSymp E_d.toSymp]
+  have hQ : shorZCNOTAut loc (GenPauli.tensor (shorZCheck loc, Pauli.ofZ fun _ => 1)) =
+      GenPauli.inr (Pauli.ofZ fun _ => 1) := by
+    rw [shorZCNOTAut_apply]
+    ext (i | j) <;> simp [shorZCheck, shorZCNOTFun, GenPauli.inr, F2.add_self]
+  refine (readout_eq_form (hQ ▸ shorZCNOTMatrix_mul_toMatrix loc _) (catZMeasProj_mul_ofZ_all m)
+    ?_ hne).trans ?_
+  · rw [toMatrix_tensor_mulVec_tensorSum, hψ, toMatrix_ofZ_all_mulVec_catStateH]
+  · rw [GenPauli.toSymp_tensor, GenPauli.toSymp_tensor, Symp.form_sumElim, Symp.form_comm]
     congr 1
-    rw [show Zall.toSymp = Symp.mk 0 (fun _ => 1) from GenPauli.toSymp_ofZ _, Symp.form_apply]
+    rw [GenPauli.toSymp_ofZ, Symp.form_apply]
     simp [dotProduct]; rfl
-  have hL : (catZMeasProj m * Pauli.toMatrix (GenPauli.inr Zall)) *ᵥ
-      (shorZCNOTMatrix loc *ᵥ (Pauli.toMatrix E *ᵥ tensorSum ψ (catStateH w))) =
-      ((-1 : ℂ) ^ (∑ j : Fin w, m j).val) •
-        (catZMeasProj m *ᵥ
-          (shorZCNOTMatrix loc *ᵥ (Pauli.toMatrix E *ᵥ tensorSum ψ (catStateH w)))) := by
-    rw [catZMeasProj_mul_ofZ_all, Matrix.smul_mulVec]
-  have hR : (catZMeasProj m * Pauli.toMatrix (GenPauli.inr Zall)) *ᵥ
-      (shorZCNOTMatrix loc *ᵥ (Pauli.toMatrix E *ᵥ tensorSum ψ (catStateH w))) =
-      ((-1 : ℂ) ^ (Symp.form E_d.toSymp (shorZCheck loc).toSymp + ∑ j : Fin w, E_a.x j).val) •
-        (catZMeasProj m *ᵥ
-          (shorZCNOTMatrix loc *ᵥ (Pauli.toMatrix E *ᵥ tensorSum ψ (catStateH w)))) := by
-    rw [← Matrix.mulVec_mulVec _ (catZMeasProj m), Matrix.mulVec_mulVec _ (Pauli.toMatrix _),
-      ← hshorQ, ← shorZCNOTMatrix_mul_toMatrix loc Q,
-      ← Matrix.mulVec_mulVec _ (shorZCNOTMatrix loc),
-      Matrix.mulVec_mulVec _ (Pauli.toMatrix Q), GenPauli.toMatrix_mul_comm, hform,
-      Pauli.phaseChar_toPhase, Matrix.smul_mulVec, Matrix.mulVec_smul, Matrix.mulVec_smul,
-      ← Matrix.mulVec_mulVec _ (Pauli.toMatrix E), hQfix]
-  exact neg_one_val_eq_of_smul_eq hne (hL.symm.trans hR)
 
 /-- When the `H^{⊗ w}|cat⟩` ancilla has zero `X`-errors (`E_a.x = 0`), the `Z`-basis measurement
 parity equals the exact syndrome bit `Symp.form E_d.toSymp (shorZCheck loc).toSymp`. -/
@@ -4539,36 +3465,9 @@ theorem shorZCNOT_gate_faults_no_hook (loc : Fin w ↪ ι) {F : Finset (Fin w)} 
     (hG : G ∈ GenPauli.supportedOn (pairSupport loc F : Set (ι ⊕ Fin w))) :
     shorZCNOTAut loc G ∈ GenPauli.supportedOn (pairSupport loc F : Set (ι ⊕ Fin w)) ∧
       (dataPart (shorZCNOTAut loc G)).weight ≤ s := by
-  have hmem : shorZCNOTAut loc G ∈ GenPauli.supportedOn (pairSupport loc F : Set (ι ⊕ Fin w)) := by
-    rw [GenPauli.mem_supportedOn]
-    intro q hq
-    cases q with
-    | inl i =>
-      have ⟨hGx, hGz⟩ := GenPauli.mem_supportedOn.1 hG (Sum.inl i) hq
-      have hlift : liftLoc loc (G.z ∘ Sum.inr) i = 0 := by
-        refine Finset.sum_eq_zero fun j _ => ?_
-        by_cases hj : loc j = i
-        · have hjF : j ∉ F := fun h => hq (by
-            simp only [pairSupport, Finset.coe_union, Finset.coe_image, Set.mem_union,
-              Set.mem_image, Finset.mem_coe, Function.comp_apply]
-            exact Or.inl ⟨j, h, by simp [hj]⟩)
-          have hj_not : (Sum.inr j : ι ⊕ Fin w) ∉ (pairSupport loc F : Set (ι ⊕ Fin w)) := by
-            simp [pairSupport, hjF]
-          have hz0 := (GenPauli.mem_supportedOn.1 hG (Sum.inr j) hj_not).2
-          simp [hj, hz0]
-        · simp [hj]
-      simp [shorZCNOTFun, hGx, hGz, hlift]
-    | inr j =>
-      have ⟨hGx, hGz⟩ := GenPauli.mem_supportedOn.1 hG (Sum.inr j) hq
-      have hjF : j ∉ F := fun h => hq (by
-        simp only [pairSupport, Finset.coe_union, Finset.coe_image, Set.mem_union,
-          Set.mem_image, Finset.mem_coe]
-        exact Or.inr ⟨j, h, rfl⟩)
-      have hloc_not : (Sum.inl (loc j) : ι ⊕ Fin w) ∉ (pairSupport loc F : Set (ι ⊕ Fin w)) := by
-        simp [pairSupport, loc.injective.eq_iff, hjF]
-      have hx0 := (GenPauli.mem_supportedOn.1 hG (Sum.inl (loc j)) hloc_not).1
-      simp [shorZCNOTFun, hGx, hGz, hx0]
-  exact ⟨hmem, (weight_dataPart_le_of_mem_pairSupport loc hmem).trans hF⟩
+  rw [shorZCNOTAut_apply]
+  exact no_hook_of_local loc hF hG (fun i h h' => by simp [shorZCNOTFun, h, h'])
+    fun j h h' => by simp [shorZCNOTFun, h, h']
 
 end ShorHelpers
 
