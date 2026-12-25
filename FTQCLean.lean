@@ -1762,3 +1762,4 @@ import FTQCLean.FT.SmallMemory
 import FTQCLean.FT.VerifiedCat.Pattern
 import FTQCLean.FT.Injection.DecodedQubit
 import FTQCLean.Codes.Quantum.TransversalT.SplitLength
+import FTQCLean.FT.SiteMemory
