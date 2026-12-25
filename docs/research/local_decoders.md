@@ -672,11 +672,40 @@ environment. No direct interaction of distant qubits. A pure input state without
 environment, a perfect last measurement, a decoder without faults, and records that the environment
 does not change.
 
+## Statement 25 (long-range interactions)
+
+`power_law_memory` (`FTQCLean/FT/Sweep/PowerLawMemory.lean`): the setting, the machine and the bound
+`192 T L² exp(-A L^(1/7) / 8)` are those of Statement 24, but now all pairs of locations of a noise
+period interact directly. The Hamiltonian of a period is `1 ⊗ H_B(t) + ∑_{s,s'} H_{s,s'}(t)`, where
+`H_{s,s'}` acts on the qubits of the locations `s` and `s'` and on the environment, with norm at most
+`λ (1 + d(s,s'))^(-α)` for the distance `d` on the torus. The bound holds for every `α > 2` and
+`512 λ Z(α) ≤ exp(-2A)`, `A ≥ 578`, `Z(α) = ∑_{r ≥ 0} (r+1)^(1-α)`. This threshold does not depend on
+`L`. `pair_memory` is the version for any strengths of the pairs: at every location their sum is at most
+`exp(-2A)`.
+
+*Proof.* `FTQCLean/FT/PeriodEvents.lean`: the terms are events that touch at most `m` locations. If
+the strengths at a location have a sum of at most `ρ^m`, all sets of events that touch every
+location in `Q` contribute at most `ρ^|Q|` (`norm_sum_cover_limitW_le`). This is the bound of
+Aharonov, Kitaev and Preskill, which the library has for a finite time step; the limit of continuous
+time is taken after the sum over events. Local boundedness of the events alone would need `α > 4`.
+The amplitudes of a period follow (`amplitudes_events`, `amplitudes_pairs`), and `period_memory`
+applies. At most `256 (r+1)` locations have the distance `r` from a given one, so `α > 2` is enough.
+
+*Literature.* Aharonov, Kitaev and Preskill, quant-ph/0510231, prove a threshold for concatenated codes
+with this noise, if `α` is larger than the dimension; Preskill, arXiv:1207.6131, treats terms with more
+qubits. Hutter and Loss, arXiv:1402.3108, study the surface code with a bosonic environment, where the
+interactions are not bounded; this theorem does not apply there. Chatterjee, arXiv:2510.04561, treats
+long-range correlated errors for expander codes with a statistical model. We found no earlier proof for
+a topological code and a power law of the Hamiltonian, in a short search.
+
+*Limits.* Those of Statement 24, without the restriction on distant qubits. Only locations of the same
+period interact directly. The bound for `λ` is not optimized. For `α ≤ 2` nothing is proved.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
-memory; noise during gates of finite duration; direct interactions of distant qubits;
+memory; noise during gates of finite duration; unbounded couplings to the environment;
 faulty classical processors; an order of activation that depends on the
 faults; invariant machines with polylogarithmic memory and an explicit
 exponent in dimension `D ≥ 3` (Statements 15 and 16 have `D = 1, 2`); memory lower bounds;
