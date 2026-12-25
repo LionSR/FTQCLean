@@ -245,6 +245,26 @@ all have `d_X = 2` and `d_Z` equal to the girth of `G`. So one-sided configurati
 with exponential growth, and a proof of the conjecture there must exhibit small logical operators
 near the branching instead of bounding the growth of spheres. Not attempted further.
 
+### The local lemma fails; weight-4 thread closed
+
+Tested statement: if an edge at a vertex of degree at least 3 has exactly one link partner, some
+`X` operator of weight at most 2 commutes with all `Z` checks (a qubit in no `Z` check, or two qubits
+in exactly the same `Z` checks). Search (`weight4_onesided_search.py`, 4 runs of 55 s): about
+1.74 million random multigraphs with 4–10 vertices, 5–20 edges and degree at most 4. The `Z` checks
+were random subsets of the cycles of length 2–4 that pass each vertex once. About 1.4 million had a
+one-sided edge, and about 17,400 of those had no such weight-2 operator, so the statement is false.
+Every counterexample that encoded a qubit had `d = 2` (`d_X ≤ 3`, `d_Z = 2`); the sizes are too small
+to suggest a replacement.
+
+Summary of the weight-4 thread. Proved in Lean, standard axioms only:
+`StabCode.sq_le_of_level_growth` (growth lemma); `WeightFour.sq_le_of_graph` (codes on a
+multigraph with the link condition at vertices of degree at least 3); `WeightFour.sq_le_of_css_twoX_twoZ`
+(the class of Wang et al. with four stated extra hypotheses), all with `d² ≤ 128 n + 384`. Open:
+one-sided vertices, where `G × I` shows that sphere growth can be exponential (yet `d_X = 2`), so a
+different argument is needed; qubits in three or more `X` checks; non-CSS codes. A Lean
+certificate of `d_X = 2` for `K₄ × I` was not made: it needs a proof that a weight-2 operator lies
+outside the span of the stabilizer generators of a 16-qubit code.
+
 ### Limits of A1
 
 For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi (2202.00119)
