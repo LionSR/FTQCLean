@@ -1501,8 +1501,9 @@ proved by an induction that pairs one sign at a time (`expect_prod_lin_le`), wit
 `sum_physicalFails_le_of_spread` (a memory for all noise that is controlled on sparse sets), `IsSpread.sum_powerLaw_le` and `sum_powerLaw_mul_le`. In Lean the square of the power law has the exponent `α - 1` instead of
 `2α - 2`. This is shorter to prove, and it needs `128^(q(α-1)) ≥ 4`, so a larger `q`. Step 1 is `twirl_pairUnitary` in
 `FTQCLean/FT/PairTwirl.lean`. **The theorem is `random_frame_memory` in `FTQCLean/FT/Sweep/RandomFrameMemory.lean`**: for `2^(54+21q) (e R + p) ≤ exp(-A)`, `R = (1 + 2^α)(λ + 512 · 2^α Z(α+1) λ²) ≤ 1`, the trace
-distance is at most `(T+1) L² exp(-A (L/5000)^(1/(7q)) / 2)`. It is a theorem about the distribution of the Pauli errors in the circuit. That the channel of one period can be put into the operators of the whole
-circuit in this way is clear, but not formalized. The part on random plaquette outcomes is also not in Lean.
+distance is at most `(T+1) L² exp(-A (L/5000)^(1/(7q)) / 2)`. It is a theorem about the distribution of the Pauli errors in the circuit. `frameState_eq` in
+`FTQCLean/FT/Sweep/RandomFrameCircuit.lean` proves that the circuit with the operator `exp(-i ∑ J Z_a Z_b)` between fresh random bit flips at the end of every round, averaged over the bit flips,
+has exactly this distribution, and **`random_frame_hamiltonian_memory` is the theorem for the Hamiltonian**, with the same constants. The part on random plaquette outcomes is also not in Lean.
 
 **Checks.** Exact distributions for 12 qubits, 60 random configurations with `1 ≤ α ≤ 2.5`: in 5760 sets `S`, those with `x² ≤ 1`, the estimate (E) always held. The largest value of
 `(P(E ⊇ S) / bound)^(1/#S)` was `0.39`. An independent referee (another session, with the text only) found every step correct and asked for changes in the text, which are made here. The

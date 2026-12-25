@@ -37,9 +37,10 @@ sets. We found no earlier theorem of this kind; the search was limited.
 * Only `Z_a Z_b` terms between data qubits, in one waiting period of each round, without an
   environment. Couplings to the ancillas are not covered. They give fields that are the same in
   every round.
-* The theorem is for the distribution `frameLaw J R` of Pauli errors. That one period of the
-  interaction gives this distribution is `twirl_pairUnitary`. The insertion of this channel into
-  the operators of the whole circuit is not formalized.
+* The theorem is for the distribution `frameLaw J R` of Pauli errors. That the circuit with the
+  Hamiltonian gives this distribution is `frameState_eq` in
+  `FTQCLean.FT.Sweep.RandomFrameCircuit`; the theorem for the Hamiltonian is
+  `random_frame_hamiltonian_memory`.
 * The condition `128^(q (α - 1)) ≥ 4` is stronger than necessary. The allowed `lam` is very small.
   That the memory fails for `α < 1` is not proved.
 -/
