@@ -25,7 +25,7 @@ import FTQCLean.Quantum.Channel.DiamondBounds
 
 The channels are Pauli channels; the channels of different locations are independent, or, in
 `traceDistance_decodedState_le`, correlated in any way. Channels that are not mixtures of Pauli
-operators are not treated. The other limits are those of `HilbertMemory.lean`.
+operators are treated in `ChannelMemory.lean`. The other limits are those of `HilbertMemory.lean`.
 -/
 
 open Finset Peeling UnionFind Matrix QAuth IndependentNoise
