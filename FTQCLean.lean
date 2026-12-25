@@ -1829,3 +1829,4 @@ import FTQCLean.FT.Lake.FiniteVDecouple
 import FTQCLean.FT.AdditiveMachine
 import FTQCLean.FT.Sweep.CircuitMemory
 import FTQCLean.FT.VerifiedCat.OctagonLayout
+import FTQCLean.FT.Sweep.HilbertMemory

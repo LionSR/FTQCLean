@@ -272,8 +272,12 @@ and none of this has been refereed.
    under circuit-level noise in the Pauli-frame model of the standard extraction circuit (ancilla
    per check, four CNOT layers, faults on preparations, gates, measurements and idle qubits,
    ancilla errors spreading to data), rate `exp(-A)`, `A ≥ 828`, failure at most
-   `2(T+1) L² exp(-A L^(1/7)/63)`; frames, not Hilbert space, that the gate order measures the
-   stabilizers is not proved, processors are fault-free, outcomes after round `T` correct.
+   `2(T+1) L² exp(-A L^(1/7)/63)`. `LocalDecoder.Sweep.Circuit.physical_invariant_memory`: the same
+   on Hilbert space, through the library's toric extraction circuit: except with that probability,
+   every encoded state is restored up to a phase for every Pauli error (and superposition of Pauli
+   errors) at the faulty locations and every record. Noise is a distribution over sets of faulty
+   locations, not a channel; encoding, the last measurement and the correction are ideal;
+   processors are fault-free.
    `LocalDecoder.Memory.additive_fails`: every additive machine (linear states, rule and
    corrections) fails with probability at least `p` for independent faults of rate `p ≤ 1/2`, with
    any memory, latency, position or clock dependence; a restriction on the rules, not a memory
