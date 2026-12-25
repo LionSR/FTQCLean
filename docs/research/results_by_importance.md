@@ -1462,7 +1462,17 @@ and none of this has been refereed.
   Hadamard from permutation-and-phase gates with ancillas) is known in substance (Shi
   quant-ph/0205115; detection-incoherent operations, Theurer et al. 1806.07332); only their
   combination into the recursive obstruction `E_ℓ ≥ 2^ℓ` appears new, and it is a limit of this
-  proof strategy, not an impossibility theorem.
+  proof strategy, not an impossibility theorem. **Line closed** (`sparse_ec_window_lemma.md` §9,
+  sketches, not refereed): the pair-tolerant Lemma P holds in a Steane-style design (fan-out
+  forests, private decoders; one fault corrupts one sub-block position), so Clifford layers can
+  get constant overhead if decoders of depth `O(log t)` exist; but each Toffoli layer still costs
+  `≈ ρ^K` with `ρ = d+1 ≥ 2`, so `Θ(log n)` Toffoli layers give overhead
+  `(log n)^{log ρ/log(t+1)}`, never constant and worse than Anshu et al. No-go in a model
+  (Proposition N): self-similar measurement-free schemes whose teleported Toffoli needs a decode
+  before its non-Clifford correction (forced by Lemma H; Lemma G: a Clifford online part with any
+  offline ancillas, magic states included, gives only logical Cliffords) have overhead
+  `≥ (c log n)^{1/log₂(t+1)}`. Not covered: codes with a transversal non-Clifford gate, codes
+  growing with the level, non-concatenated schemes.
 * Dennis–Kitaev–Landahl–Preskill's own local rule for the 4D toric code (quant-ph/0110143, compared
   there with a heat bath only through an "effective temperature") has no threshold for local
   stochastic noise (`dklp_no_threshold.md`, paper; refereed, `referee_dklp_no_threshold.md`:
