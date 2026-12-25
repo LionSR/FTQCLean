@@ -8,10 +8,10 @@ import FTQCLean.FT.SweepRule.Unitary.Gadget
 /-!
 # The measurement-free circuit with a persistent environment
 
-After every step of the circuit of `Circuit.lean` an *arbitrary* operator acts on the qubits of all
-faulty locations of the step and on an environment `E`, which is never renewed. If the fault set is
-`Harmless`, the data decouple: the circuit maps `ψ ⊗ e` to `ψ ⊗ V e`, for every encoded state `ψ`,
-with an operator `V` on the environment that does not depend on `ψ`.
+After every step of the circuit of `Circuit.lean` an arbitrary operator in `interactionsOn` acts on
+the qubits of all faulty locations of the step and on an environment `E`, which is never renewed.
+If the fault set is `Harmless`, the data decouple: the circuit maps `ψ ⊗ e` to `ψ ⊗ V e`, for
+every encoded state `ψ`, with an operator `V` on the environment that does not depend on `ψ`.
 
 * `decouples_of_harmless`: the statement for one fault set, with a reference system.
 * `decouples_threshold`: **it holds except with the probability of `circuit_threshold`.**

@@ -82,7 +82,10 @@ def quditVolume (d t n : ℕ) : ℕ := ∑ i ∈ range (t + 1), (d ^ 2 - 1) ^ i 
 
 /-- **The qudit quantum Hamming bound from the crude inequality**: if
 `V_t(n) B_{d²−1}(t, n, s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t` (`s ≤ n`), then every qudit code of
-positive dimension `K` and distance at least `2t + 1` has `K V_t(n) ≤ dⁿ`. -/
+positive dimension `K` and distance at least `2t + 1` has `K V_t(n) ≤ dⁿ`. Any `d ≥ 1`, not
+necessarily prime. The hypothesis `hpoly` is a concrete numerical inequality; it is not proved
+in Lean for any family `(d, t, n)` (it holds, for example, for `d = 3`, `t = 1`, `n = 4`, where the
+bound gives `K ≤ 2`). -/
 theorem quditHammingBound_of_crude (t : ℕ) (hQ : Q ≠ ⊥)
     (hd : DistGE (X := fun _ : ι => ZMod d) Q (2 * t + 1))
     (hpoly : ∀ s, 1 ≤ s → s ≤ 2 * t → s ≤ Fintype.card ι →

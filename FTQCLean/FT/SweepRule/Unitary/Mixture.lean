@@ -15,8 +15,9 @@ on the discarded ancillas of the half rounds before (`IsAdversary`). Then the op
 over all states of the discarded ancillas, are the Kraus operators of a channel
 (`sum_envCirc`). For a mixture over local stochastic fault sets:
 
-* `memory_threshold`: **the state of the data and a reference system after the circuit has at most
-  the trace distance of the bound of `circuit_threshold` from the state before it.**
+* `memory_threshold`: **the state of the data and a reference system after the circuit is within
+  trace distance `2 (T + 1) L⁴ ε^(⌊L/4⌋ / (2 · rate 4 · placeCount 4))`,
+  `ε = causes · r / thresholdRate 4`, of the state before it** (the bound of `circuit_threshold`).
 -/
 
 open Finset Matrix PersistentEnv
@@ -347,11 +348,14 @@ open Classical in
 arbitrary noise on random faulty locations.**
 
 `Ψ` is a unit vector of data, environment and a reference system `R`, with encoded data. The set `Φ`
-of faulty locations is random, local stochastic with the rate `p ≤ r ^ 7`, on `T` rounds, and
-`L + 1` rounds without faults follow. For every `Φ` there is an adversary `U Φ` (`IsAdversary`): an
+of faulty locations is random, local stochastic with the rate `p ≤ r ^ 7`, where
+`causes · r ≤ Dim.thresholdRate 4` and `8 ≤ L`, on `T` rounds, and `L + 1` rounds without faults
+follow. For every `Φ` there is an adversary `U Φ` (`IsAdversary`): an
 isometry after every step on the faulty qubits and an environment that is never renewed. Then the
 state of data and reference after the circuit, averaged over `Φ`, has at most the trace distance on
 the right (half the trace norm) from the state before it. The bound is that of `circuit_threshold`.
+It is below `1` only for `r` well below `Dim.thresholdRate 4 / causes` (an astronomically small
+rate), and for each such `r` it tends to `0` as `L → ∞`.
 
 The noise model is that of Aharonov and Ben-Or, arXiv:quant-ph/9906129, Section 2.10, without their
 constant factor, and contains the adversarial independent stochastic noise of Aliferis, Gottesman
