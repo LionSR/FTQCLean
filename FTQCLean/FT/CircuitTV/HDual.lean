@@ -14,7 +14,7 @@ The time-varying extraction circuit consists of `Z`-type instructions only, so i
 qubits) has the same detector error model (`FlatCircuit.dem_hc`) and inherits determinism from
 the dual input state. The dual circuit measures the `X`-type versions of the `Z`-checks (and vice
 versa) and reads out the data in the `X` basis: the threshold bound of the `Z`-type circuit
-becomes one for the `X`-type circuit with the same constants (`FT/CircuitTV/RandomH.lean`).
+becomes one for the `X`-type circuit with the same constants (`FT/CircuitTV/BornError.lean`).
 
 ## Main results
 

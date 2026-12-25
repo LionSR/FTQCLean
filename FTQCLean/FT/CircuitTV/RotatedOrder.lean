@@ -61,58 +61,23 @@ theorem rotated_good_distanceX (R C T : ℕ) (hR : 1 ≤ R) (hC : 1 ≤ C) :
       (by rw [dotProduct_comm, zrow_dotProduct_xcol hR hC]; exact one_ne_zero)
     rwa [hammingNorm_zrow hR] at h
 
-/-- **The decoded error of the rotated surface-code `Z`-memory is `Θ((T + 1) p^⌈R/2⌉)`.** Under
-depolarizing noise of strength `p` below the threshold `(2 e Δ)^-2` with `Δ = memDelta 4 4 4`, there
-is one reference syndrome `d₀` for which, on the logical `|0⟩` input, no decoder is closer to the
-Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with `a = C(R, k) (p/16)^k (1 - p)^k` and
-`R ≤ 2k ≤ 2R`, while minimum-weight decoding is within
-`|faults| / (e Δ) · (2 e Δ)^R p^⌈R/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. -/
-theorem rotated_good_theta (R C T : ℕ) (hR : 1 ≤ R) (hC : 1 ≤ C) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
-    ∃ d₀ : Fin (T + 2) × Fin (rectSched R C).nZ → F2,
-      (∀ (dec : Decoder (memDemTM (TSched.ofSched (rectSched R C) T) ∅
-          fun _ : Unit => obsRow (zrow R C 0))) {k : ℕ},
-        R ≤ 2 * k → k ≤ R →
-        (T + 1 : ℕ) * depolTerm R k p / (2 * (1 + (T + 1 : ℕ) * depolTerm R k p)) ≤
-          memErr (rectSched R C) T (fun _ : Unit => zrow R C 0) dec d₀ (zeroIn (rectSched R C) T)
-            (depolWeight (rectSched R C) T p)) ∧
-      memErr (rectSched R C) T (fun _ : Unit => zrow R C 0) (DistProblem.minWeightDecoder _) d₀
-          (zeroIn (rectSched R C) T) (depolWeight (rectSched R C) T p) ≤
-        clusterBound
-          (Fintype.card (Mech (RQ R C) (rectSched R C).nX (rectSched R C).nZ
-            (rectSched R C).W T)) (memDelta 4 4 4) R p :=
-  ofSched_theta_logical (rectSched R C) T (zrow R C 0) horth (fun a => hX_dotProduct_zrow a 0)
-    card_sX_le card_sZ_le hR (rotated_good_distance R C T hR hC).1 (xcol R C 0)
-    (fun b => hZ_dotProduct_xcol b 0) (by rw [zrow_dotProduct_xcol hR hC]; exact one_ne_zero)
-    (hammingNorm_xcol hC) hp0 hp
+/-- **The decoded error of the rotated surface-code memory is `Θ((T + 1) p^⌈R/2⌉)`** for the readout
+of the logical `Z`, a row. For `b = X` the circuit is the Hadamard dual. -/
+theorem rotated_good_theta (b : CheckBasis) (R C T : ℕ) (hR : 1 ≤ R) (hC : 1 ≤ C) :
+    MemoryErrorTheta b (rectSched R C) T (zrow R C 0) (memDelta 4 4 4) R :=
+  IsMemory.theta_logical ⟨horth, fun _ a => hX_dotProduct_zrow a 0, card_sX_le, card_sZ_le⟩ b hR
+    (rotated_good_distance R C T hR hC).1 (xcol R C 0) (fun b => hZ_dotProduct_xcol b 0)
+    (by rw [zrow_dotProduct_xcol hR hC]; exact one_ne_zero) (hammingNorm_xcol hC)
 
-/-- **The decoded error of the rotated surface-code `X`-memory is `Θ((T + 1) p^⌈C/2⌉)`.** Under
-depolarizing noise of strength `p` below the threshold `(2 e Δ)^-2` with `Δ = memDelta 4 4 4`, there
-is one reference syndrome `d₀` for which, on the logical `|+⟩` input, no decoder is closer to the
-Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with `a = C(C, k) (p/16)^k (1 - p)^k` and
-`C ≤ 2k ≤ 2C`, while minimum-weight decoding is within
-`|faults| / (e Δ) · (2 e Δ)^C p^⌈C/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. -/
-theorem rotated_good_thetaX (R C T : ℕ) (hR : 1 ≤ R) (hC : 1 ≤ C) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
-    ∃ d₀ : Fin (T + 2) × Fin (rectSched R C).swap.nZ → F2,
-      (∀ (dec : Decoder (dem (circHT (TSched.ofSched (rectSched R C).swap T))
-          (detectorsHTM (TSched.ofSched (rectSched R C).swap T) ∅
-            fun _ : Unit => obsRow (xcol R C 0))
-          (faultModelHT (TSched.ofSched (rectSched R C).swap T)))) {k : ℕ},
-        C ≤ 2 * k → k ≤ C →
-        (T + 1 : ℕ) * depolTerm C k p / (2 * (1 + (T + 1 : ℕ) * depolTerm C k p)) ≤
-          memErrX (rectSched R C).swap T (fun _ : Unit => xcol R C 0) dec d₀
-            (plusInput (rectSched R C).swap T) (depolWeight (rectSched R C).swap T p)) ∧
-      memErrX (rectSched R C).swap T (fun _ : Unit => xcol R C 0) (DistProblem.minWeightDecoder _)
-          d₀ (plusInput (rectSched R C).swap T) (depolWeight (rectSched R C).swap T p) ≤
-        clusterBound
-          (Fintype.card (Mech (RQ R C) (rectSched R C).swap.nX (rectSched R C).swap.nZ
-            (rectSched R C).swap.W T)) (memDelta 4 4 4) C p :=
-  ofSchedX_theta_logical (rectSched R C).swap T (xcol R C 0) (Sched.swap_orth horth)
-    (fun b => hZ_dotProduct_xcol b 0) card_sZ_le card_sX_le hC
-    (rotated_good_distanceX R C T hR hC).1 (zrow R C 0) (fun a => hX_dotProduct_zrow a 0)
-    (by rw [dotProduct_comm, zrow_dotProduct_xcol hR hC]; exact one_ne_zero)
-    (hammingNorm_zrow hR) hp0 hp
+/-- **The decoded error of the rotated surface-code memory is `Θ((T + 1) p^⌈C/2⌉)`** for the readout
+of the logical `X`, a column. The exchanged schedule in the basis `b = X` measures the original
+checks. -/
+theorem rotated_good_thetaX (b : CheckBasis) (R C T : ℕ) (hR : 1 ≤ R) (hC : 1 ≤ C) :
+    MemoryErrorTheta b (rectSched R C).swap T (xcol R C 0) (memDelta 4 4 4) C :=
+  IsMemory.theta_logical ⟨Sched.swap_orth horth, fun _ b => hZ_dotProduct_xcol b 0, card_sZ_le,
+      card_sX_le⟩ b hC (rotated_good_distanceX R C T hR hC).1 (zrow R C 0)
+    (fun a => hX_dotProduct_zrow a 0)
+    (by rw [dotProduct_comm, zrow_dotProduct_xcol hR hC]; exact one_ne_zero) (hammingNorm_zrow hR)
 
 /-- **The `CNOT` order decides the circuit distance of the rotated surface code.** With the
 `X`-checks measured row by row the circuit distance is exactly `d`; with the same checks measured

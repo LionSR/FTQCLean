@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.HookLower
-import FTQCLean.FT.CircuitTV.GenericTheta
+import FTQCLean.FT.CircuitTV.MemoryError
 
 /-!
 # The Steane code with bare ancillas has circuit distance two, in every `CNOT` order
@@ -62,9 +61,6 @@ def third (q q' : Fin 7) : Fin 7 :=
   ⟨(((q.val + 1) ^^^ (q'.val + 1)) - 1) % 7, Nat.mod_lt _ (by norm_num)⟩
 
 theorem third_lab : ∀ q q' : Fin 7, q ≠ q' → ∀ j, lab q j + lab q' j + lab (third q q') j = 0 := by
-  decide
-
-theorem third_ne : ∀ q q' : Fin 7, q ≠ q' → third q q' ≠ q ∧ third q q' ≠ q' := by
   decide
 
 /-! ### The schedules -/
@@ -189,9 +185,6 @@ def hook (σ τ : Fin 3 → Fin 4 → Fin 7) : Finset (Fin (steane σ τ).nX × 
 /-- The idle fault completing the hook to a Fano line. -/
 def idle (σ : Fin 3 → Fin 4 → Fin 7) : Finset (Fin 7) := {third (σ 0 2) (σ 0 3)}
 
-theorem sum_upSlots_two (g : Fin 4 → F2) : ∑ k ∈ upSlots 4 2, g k = g 2 + g 3 := by
-  simp [upSlots, Finset.sum_filter, Fin.sum_univ_four]
-
 theorem hookVec_eq :
     sHookVec (steane σ τ) (hook σ τ) + F2.indicator (idle σ) =
       Pi.single (σ 0 2) 1 + Pi.single (σ 0 3) 1 + Pi.single (third (σ 0 2) (σ 0 3)) 1 := by
@@ -236,28 +229,12 @@ theorem steane_distance (hv : Valid σ τ) (T : ℕ) :
     hxo_steane
   rwa [card_hook_idle] at h
 
-/-- **The decoded error of the bare-ancilla Steane code is `Θ((T + 1) p)`, in every `CNOT`
-order.** Under depolarizing noise of strength `p` below the threshold `(2 e Δ)^-2` with
-`Δ = memDelta 4 3 3`, there is one reference syndrome `d₀` for which, on the logical `|0⟩` input,
-no decoder is closer to the Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with
-`a = C(2, k) (p/16)^k (1 - p)^k`, `k = 1` or `2` (for `k = 1`, `a = (p/8)(1 - p)`), while
-minimum-weight decoding is within `|faults| / (e Δ) · (2 e Δ)^2 p (1 + 2 e Δ) / (1 - 2 e Δ √p)`. -/
-theorem steane_theta (hv : Valid σ τ) (T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < ((2 * Real.exp 1 * (memDelta 4 3 3 : ℝ)) ^ 2)⁻¹) :
-    ∃ d₀ : Fin (T + 2) × Fin (steane σ τ).nZ → F2,
-      (∀ (dec : Decoder (memDemTM (TSched.ofSched (steane σ τ) T) ∅
-          fun _ : Unit => obsRow ones)) {k : ℕ},
-        2 ≤ 2 * k → k ≤ 2 →
-        (T + 1 : ℕ) * depolTerm 2 k p / (2 * (1 + (T + 1 : ℕ) * depolTerm 2 k p)) ≤
-          memErr (steane σ τ) T (fun _ : Unit => ones) dec d₀ (zeroIn (steane σ τ) T)
-            (depolWeight (steane σ τ) T p)) ∧
-      memErr (steane σ τ) T (fun _ : Unit => ones) (DistProblem.minWeightDecoder _) d₀
-          (zeroIn (steane σ τ) T) (depolWeight (steane σ τ) T p) ≤
-        clusterBound
-          (Fintype.card (Mech (Fin 7) (steane σ τ).nX (steane σ τ).nZ (steane σ τ).W T))
-          (memDelta 4 3 3) 2 p :=
-  ofSched_theta (steane σ τ) T ones (horth_steane hv) (hzL_steane hv) (card_sX_steane hv)
-    (card_sZ_steane hv) (by norm_num) (steane_distance hv T).1 (hook σ τ) (idle σ) (hxZ_steane hv)
-    hxo_steane card_hook_idle hp0 hp
+/-- **The decoded error of the bare-ancilla Steane code is `Θ((T + 1) p)`, in every `CNOT` order**
+and in both bases. -/
+theorem steane_theta (hv : Valid σ τ) (b : CheckBasis) (T : ℕ) :
+    MemoryErrorTheta b (steane σ τ) T ones (memDelta 4 3 3) 2 :=
+  IsMemory.theta ⟨horth_steane hv, fun _ => hzL_steane hv, card_sX_steane hv, card_sZ_steane hv⟩ b
+    one_le_two (steane_distance hv T).1 (hook σ τ) (idle σ) (hxZ_steane hv) hxo_steane
+    card_hook_idle
 
 end TVSteane

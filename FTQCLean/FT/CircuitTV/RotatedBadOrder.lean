@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.HookLower
-import FTQCLean.FT.CircuitTV.GenericTheta
+import FTQCLean.FT.CircuitTV.MemoryError
 import FTQCLean.FT.CircuitMemory.RotRect
 
 /-!
@@ -126,9 +125,6 @@ theorem card_hooks (hd : 2 ≤ d) : (hooks d hd).card = (d + 1) / 2 := by
   have h1 := congrArg (fun p => (finProdFinEquiv.symm p.1).1) h
   simpa using h1
 
-theorem sum_upSlots_two (g : Fin 4 → F2) : ∑ k ∈ upSlots 4 2, g k = g 2 + g 3 := by
-  simp [upSlots, Finset.sum_filter, Fin.sum_univ_four]
-
 /-- **`⌈d/2⌉` hooks make a logical bit flip**: the hooks on the odd plaquette rows of column `1`
 put `X` on the whole column `1`. -/
 theorem sHookVec_hooks (hd : 2 ≤ d) : sHookVec (badSched d) (hooks d hd) = xcol d d 1 := by
@@ -234,30 +230,12 @@ theorem rotated_bad_distance (d T : ℕ) (hd : 2 ≤ d) :
   rwa [card_hooks_empty hd] at h
 
 /-- **The decoded error of the rotated surface code with the wrong `CNOT` order is
-`Θ((T + 1) p^⌈⌈d/2⌉/2⌉)`.** For distance `d ≥ 2` and the column-by-column `X`-checks, under
-depolarizing noise of strength `p` below the threshold `(2 e Δ)^-2` with `Δ = memDelta 4 4 4`, there
-is one reference syndrome `d₀` for which, on the logical `|0⟩` input, no decoder is closer to the
-Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with `a = C(N, k) (p/16)^k (1 - p)^k`,
-`N = ⌈d/2⌉` and `N ≤ 2k ≤ 2N`, while minimum-weight decoding is within
-`|faults| / (e Δ) · (2 e Δ)^N p^⌈N/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. The generic hook bound
-`D / ⌊W/2⌋` of `distGE_ofSched` is attained. -/
-theorem rotated_bad_theta (d T : ℕ) (hd : 2 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
-    ∃ d₀ : Fin (T + 2) × Fin (badSched d).nZ → F2,
-      (∀ (dec : Decoder (memDemTM (TSched.ofSched (badSched d) T) ∅
-          fun _ : Unit => obsRow (zrow d d 0))) {k : ℕ},
-        (d + 1) / 2 ≤ 2 * k → k ≤ (d + 1) / 2 →
-        (T + 1 : ℕ) * depolTerm ((d + 1) / 2) k p /
-            (2 * (1 + (T + 1 : ℕ) * depolTerm ((d + 1) / 2) k p)) ≤
-          memErr (badSched d) T (fun _ : Unit => zrow d d 0) dec d₀ (zeroIn (badSched d) T)
-            (depolWeight (badSched d) T p)) ∧
-      memErr (badSched d) T (fun _ : Unit => zrow d d 0) (DistProblem.minWeightDecoder _) d₀
-          (zeroIn (badSched d) T) (depolWeight (badSched d) T p) ≤
-        clusterBound
-          (Fintype.card (Mech (RQ d d) (badSched d).nX (badSched d).nZ (badSched d).W T))
-          (memDelta 4 4 4) ((d + 1) / 2) p :=
-  ofSched_theta (badSched d) T (zrow d d 0) horth_bad hzL_bad card_sX_bad card_sZ_bad (by omega)
+`Θ((T + 1) p^⌈⌈d/2⌉/2⌉)`**, for distance `d ≥ 2` and the column-by-column `X`-checks. The generic
+hook bound `D / ⌊W/2⌋` of `distGE_ofSched` is attained. -/
+theorem rotated_bad_theta (b : CheckBasis) (d T : ℕ) (hd : 2 ≤ d) :
+    MemoryErrorTheta b (badSched d) T (zrow d d 0) (memDelta 4 4 4) ((d + 1) / 2) :=
+  IsMemory.theta ⟨horth_bad, fun _ => hzL_bad, card_sX_bad, card_sZ_bad⟩ b (by omega)
     (rotated_bad_distance d T hd).1 (hooks d hd) ∅ (hxZ_hooks hd) (hxo_hooks hd)
-    (card_hooks_empty hd) hp0 hp
+    (card_hooks_empty hd)
 
 end TVRotatedBad

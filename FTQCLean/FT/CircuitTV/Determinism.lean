@@ -16,7 +16,7 @@ A parity `w` of `Z`-type measurements back-propagates through the time-varying e
 region seen by the `X`-checks of round `r` (`region_zero_dq`, `region_zero_xa`). So `w` is
 deterministic on an input with data `Z`-stabilizers `A^⊥`, `X`-ancillas in `|+⟩` and `Z`-ancillas in
 `|0⟩` as soon as `dReg w 0 ∈ A^⊥` and every `X`-check of every round `r` is orthogonal to
-`dReg w r`. This condition is `DetCond A w`; `FT/CircuitTV/Random.lean` proves that it suffices
+`dReg w r`. This condition is `DetCond A w`; `FT/CircuitTV/BornError.lean` proves that it suffices
 (`deterministicCheck_of_dReg_B`).
 
 For a comparison of two consecutive outcomes of a check whose support does not change, this is the

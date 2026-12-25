@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.ChainRounds
+import FTQCLean.FT.CircuitTV.Multi
 
 /-!
 # A circuit distance for every code and every schedule
@@ -19,9 +19,8 @@ Up to the `X`-check itself, a stabilizer that commutes with the `Z`-checks and w
 observables, a hook flips the complementary slots instead, so the bound improves to
 `D / max(1, ⌊W/2⌋)`.
 
-This is a circuit distance for every CSS code and every check schedule, with no geometric input:
-with `ofSched_rounds` (`FT/CircuitTV/HookLower.lean`) it gives a threshold for every LDPC code
-family.
+This is a circuit distance for every CSS code and every check schedule, with no geometric input.
+With `TVExtraction.memErr_le_clusterBound` it gives a threshold for every LDPC code family.
 
 ## Main results
 
@@ -37,7 +36,7 @@ family.
   representatives of the logical that no hook meets twice.
 -/
 
-open Finset Matrix FlatCircuit ComposableFT CSSExtraction
+open Finset Matrix FlatCircuit CSSExtraction
 
 namespace TVExtraction
 
@@ -334,11 +333,6 @@ theorem ofSched_hX (sh : Sched V) (r : Fin (T + 1)) (a : Fin sh.nX) :
 
 /-- The span of the `Z`-checks of a schedule. -/
 def zSpan (sh : Sched V) : LinearCode F2 V := Submodule.span F2 (Set.range sh.hZ)
-
-theorem zSpan_le_dual_bot (sh : Sched V) : zSpan sh ≤ (⊥ : LinearCode F2 V).dual :=
-  fun _ _ => LinearCode.mem_dual.2 fun y hy => by
-    rw [Submodule.mem_bot] at hy
-    rw [hy, zero_dotProduct]
 
 /-- Every comparison of the fixed schedule is deterministic on the states stabilized by the
 `Z`-checks, if the checks are orthogonal. -/
