@@ -1,0 +1,121 @@
+# Erosion of an isolated island from arbitrary messages (Lake, Cor. 4.6, in 1D)
+
+**Status: paper proof, checked against the library's definitions; not yet in Lean.** It would discharge
+the hypothesis `LakeFin.ErosionV` and make `LakeFin.background_decodedV` unconditional.
+
+## Setting (library definitions)
+
+- `LakeFin.runFrom v s t` (`FiniteV.lean`): `t` steps of `stepF v` from the state `s = ⟨E, mp, mm⟩`.
+  Here `E ⊆ [c, d)`, `W = d - c`, and the fields `mp, mm : ℤ → ℕ` are arbitrary.
+- One step does `v` message substeps and then the feedback.
+  - Substep (`substepP`): `m⁺(r) ← 1` if `r - 1` is an anyon, else `0` if `m⁺(r - 1) = 0`, else
+    `m⁺(r - 1) + 1`. Mirror for `m⁻`.
+  - Feedback: an anyon moves right iff `MoveRF`: `m⁻ ≠ 0 ∧ (m⁺ = 0 ∨ m⁻ < m⁺)`. Mirror for left.
+- Write `Mp t r`, `Mm t r` for the fields after the `v` substeps of step `t`, i.e. after `(t+1)v`
+  substeps in total.
+
+## Genuine and stale readings
+
+Call a value `m` of `Mp t r` or `Mm t r` **genuine** if `1 ≤ m ≤ (t+1) v`, and **stale** otherwise
+(`m = 0` or `m > (t+1) v`).
+
+**(G)** `Mp t r` is genuine iff the backward ray from `r` hits an anyon within `(t+1)v` substeps, and
+then it is the distance of the first hit. Otherwise it equals `0` or `m₀(r - (t+1)v) + (t+1)v`, which
+is stale. This is `msgPi_of_hit` / `msgPi_of_no_hit`, with arbitrary initial field `m₀`.
+
+**(D) Decisions.** Let an anyon have a genuine reading on at least one side. Then its move is the same
+as with trivial initial messages, given the same readings on its genuine sides:
+- one side genuine, the other stale: it moves towards the genuine side, since genuine `<` stale or the
+  stale value is `0`;
+- both genuine: the usual comparison.
+
+So stale messages can change a decision only for an anyon with **no** genuine reading.
+
+**(M) Motion.** Every anyon at `t + 1` is within distance `1` of an anyon at `t` (`LakeFin.prov`).
+This does not depend on the messages. Hence at time `t` all anyons lie in `[c - t, d + t]`.
+
+## Lemma 1 (genuine messages from `t₀ = ⌈W/(v-1)⌉` on)
+
+**Claim.** If `t (v - 1) ≥ W`, then every anyon `x` at time `t` with an anyon `b > x` has a genuine
+`Mm t x`. Mirror: an anyon `a < x` gives a genuine `Mp t x`.
+
+**Proof.** This is the hole argument of `LakeFin.hole_mm` with "`= 0`" replaced by "stale". Suppose
+`r` lies between two anyons at time `t + 1`, `a ≤ r < b`, and `Mm (t+1) r` is stale.
+- No anyon of time `t + 1` lies in `r + 1 … r + v`; otherwise the value is `≤ v`, which is genuine.
+- So `Mm (t+1) r` is `0` or `Mm t (r+v) + v`, and in both cases `Mm t (r+v)` is stale.
+- The flanking anyons persist to time `t` on both sides of `r + v`. This uses `prov` exactly as in
+  `hole_mm`; the case `b - 1 = r + v` needs `Mm t (r+v) ≠ 0`, which a stale nonzero value satisfies.
+
+Iterating down to time `0` puts `r + (t+1)v` between two anyons of `E ⊆ [c, d)`, so
+`r + (t+1)v < d`. By (M), `r ≥ a ≥ c - (t+1)`. Hence `c - (t+1) + (t+1)v < d`, that is
+`(t+1)(v-1) < W`, a contradiction. ∎
+
+The only change from the trivial case is `r ≥ c - t` (from (M)) in place of `r ≥ c`. That is why the
+threshold time is `W/(v-1)` and not `W/v`.
+
+## Lemma 2 (the fronts)
+
+**Claim.** For `v ≥ 2` let `f(t) = c - t` for `t ≤ t₀` and `f(t) = c - t₀ + (t - t₀)` for `t ≥ t₀`.
+Then for every `t`:
+1. every anyon at time `t` lies at `≥ f(t)`;
+2. every stored `m⁺` at a site `r` with `r + v ≤ f(t) + 1` is stale (at the start of step `t`, i.e.
+   `0` or `> t v`).
+
+The mirror holds on the right with `g(t) = d + t` for `t ≤ t₀` and `g(t) = d + t₀ - (t - t₀)` after.
+
+**Proof.** Induction on `t`.
+
+*Phase 1 (`t ≤ t₀`).*
+- Part 1 is (M).
+- Part 2: during step `t` the substeps at a site `r ≤ f(t+1) + 1 - v` see no anyon in
+  `r - v … r - 1`, because those sites are `< f(t)`. So the new value is the old value at `r - v`
+  plus `v`, or `0`, and stale stays stale. This is `iterate_substepP_of_none`.
+- At `t = 0` every value counts as stale, since `t v = 0`.
+
+*Phase 2 (`t ≥ t₀`).* This is exactly `LakeFin.erosion_left`, with "`mp = 0`" replaced by "`mp`
+stale" and `mm_ne_zero` replaced by Lemma 1. Take an anyon `x ≤ f(t)`, so `x = f(t)`.
+- Its `Mp` is stale, by part 2 and the empty strip.
+- Its `Mm` is genuine, by Lemma 1, since some anyon lies to its right (the number of anyons is even).
+- By (D) it moves right.
+- No flip creates an anyon left of `f(t) + 1`.
+  - A `MoveLF` at `x + 1` would need a stale `Mp` to beat a genuine `Mm`, which is impossible.
+  - Or it would need `Mm(x+1)` to be stale; Lemma 1 rules that out, because an anyon at `x + 1 ≤ f+1`
+    with the anyon at `x` gone has an anyon to its right.
+
+The case analysis of `erosion_left` carries over line by line. ∎
+
+## Theorem (erosion from arbitrary messages)
+
+For `v ≥ 2`, `E ⊆ [c, d)` and arbitrary `mp, mm`:
+- at time `t₀ + s`, with `t₀ = ⌈W/(v-1)⌉`, every anyon lies in `[c - t₀ + s, d + t₀ - s]`;
+- the error set is empty from `t₀ + s` on as soon as `2s > W + 2t₀`.
+
+So the clearing time is `T ≤ W/2 + 2⌈W/(v-1)⌉ + 1`. During the transient the island stays inside
+`[c - t₀, d + t₀]`, a window of width `W (v+1)/(v-1)` up to rounding: **Lake's buffer**.
+
+**Consequence.** `LakeFin.ErosionV v C C₀` holds with `C = 3`, `C₀ = 3` for every `v ≥ 2`, and with
+`C = 1`, `C₀ = 3` for `v ≥ 5`. With it, `background_decodedV` becomes unconditional.
+
+## Numerics
+
+`lake_conjecture2/finite_v_erosion.py` covers trivial messages. Random stale fields and the
+lock-seeded configurations of `lake_finite_v_turn.md` (4 anyons, stale fields near the pair, `v = 3, 6,
+11`) gave the following, all far inside the bound:
+- `T/W ≤ 0.61`;
+- no excursion outside `[c, d)`;
+- no configuration failed to clear.
+
+## Lean plan (not started)
+
+A new module `FiniteVErosionStale.lean`, adapting `FiniteVErosion.lean` without editing it:
+- `Mp, Mm` for `runFrom`;
+- `Stale`;
+- `hole_mm`/`hole_mp` with stale holes and the drift bound;
+- `mm_genuine`/`mp_genuine` (Lemma 1);
+- the two fronts with the two-phase `f`;
+- `erosion_clear_stale`;
+- the instance of `ErosionV`.
+
+Estimate: 700–1000 lines, most of them adapted from `FiniteVErosion`. The leak and turn machinery
+(`FiniteVLeak`, `FiniteVTurn`) is not needed: Lemma 1 makes every decision genuine after `t₀`, and
+the fronts do the rest.
