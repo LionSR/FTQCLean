@@ -326,7 +326,14 @@ and none of this has been refereed.
    found in a short search; arXiv:2412.19803 and Selub–Bhardwaj–Lake (arXiv:2609.11457) say without
    proof that their methods should extend to coherent noise. No reference system, ideal preparation
    and last measurement, fault-free processors. `LocalDecoder.Sweep.Circuit.reference_channel_memory`:
-   the same with a reference system of any finite dimension. `traceDistance_corrected_le_of_linked`
+   the same with a reference system of any finite dimension.
+   `LocalDecoder.Sweep.Circuit.bath_memory`: the same machine with all locations in all rounds
+   acting one after the other on one common environment of any finite dimension, each within
+   `exp(-A)` in operator norm of an isometry acting on the environment alone; trace distance at most
+   `192 T L² exp(-A L^(1/7)/8)`, independent of the environment's dimension. Not the Hamiltonian
+   model of Aliferis–Gottesman–Preskill or Aharonov–Kitaev–Preskill (no simultaneous interactions,
+   no couplings between distant qubits). Known for concatenated codes (Terhal–Burkard, AGP, AKP,
+   Ng–Preskill); no earlier proof for a topological code was found. `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
    polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
    to the Bravyi–Haah renormalization-group decoder (`RGDecoder.css_channel_le`,
