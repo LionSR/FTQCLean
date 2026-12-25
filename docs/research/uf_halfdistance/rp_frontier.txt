@@ -1,0 +1,1 @@
+frontier all ring+pendants seed 3 cases 345181 no failure

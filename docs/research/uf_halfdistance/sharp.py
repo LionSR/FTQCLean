@@ -15,6 +15,7 @@ for it in range(N):
     Zb = A.relcycles(n, ends, O)
     if not Zb or len(Zb) > 13: continue
     Z = A.all_in(Zb); ni += 1
+    if ni % 2000 == 0: print(key, tie, "seed", seed, "instances", ni, "cases", nc, "no failure so far", flush=True)
     for s in (2, 3, 4):
         Ss = [w for w in Z if w and bin(w).count('1') <= 2 * s]
         I = A.Inst.__new__(A.Inst); I.n, I.ends, I.O, I.m = n, ends, set(O), m
