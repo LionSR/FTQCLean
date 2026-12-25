@@ -366,7 +366,7 @@ The paper imports this and does not prove it. Ponarovsky writes "we discuss gaps
 > (R) a face is flipped only if both of its forward edges at its first corner are marked, and a vertex whose marked edges are all forward (their number is then even) loses all of them.
 
 * The rule of item 2 satisfies (R): with `k` marked forward edges every edge is in `k - 1` flipped faces, which is odd for even `k`. The sweep rule and the rule of item 3 satisfy it too.
-* Lemma 1 of Statement 34 uses only (R). The proof is the same with the functionals `-h, x_1, …, x_d`. Simulation for `d = 3, 4, 5` and three rules (`docs/research/scripts/sweep_boundaries/excuses_any_dimension.py`): no violation at 24541 points.
+* Lemma 1 of Statement 34 uses only (R). The proof is the same with the functionals `-h, x_1, …, x_d`. Simulation for `d = 3, 4, 5` and three rules (`docs/research/scripts/sweep_boundaries/excuses_any_dimension.py`): no violation at 25071 points.
 * For `d = 4` the dual of a 2-face is a 2-face, so the other sector is the same statement on the dual lattice.
 * This would prove, with measurement errors in the model, what arXiv:2610.05589 takes from Ahn (their Corollary 6.6), whatever the gaps are.
 
