@@ -1782,3 +1782,4 @@ import FTQCLean.FT.MergeSplit.Joint
 import FTQCLean.Clifford.TCount.Steiner
 import FTQCLean.Codes.Quantum.TransversalCliffordLength
 import FTQCLean.Codes.Quantum.TransversalCliffordMinimal
+import FTQCLean.FT.PolylogMemory

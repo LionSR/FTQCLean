@@ -181,8 +181,14 @@ and none of this has been refereed.
    automaton; `L` has a special form. `LocalDecoder.Memory.site_memory_root`,
    `LocalDecoder.Memory.site_memory_subpolynomial`: the same failure `exp(-Ω(L))` with
    nearest-neighbour machines and `O(L^(1/a))` bits on every single site, for every `a`, or
-   `L^{o(1)}` bits with a loss `L^{o(1)}` in the exponent; the update rule is defined by choice,
-   with no bound on its cost.
+   `L^{o(1)}` bits with a loss `L^{o(1)}` in the exponent. `LocalDecoder.Memory.gate_memory_root`:
+   the same with `O(L^(1/a))` gates per site and round in a Boolean-circuit cost model.
+   `LocalDecoder.Memory.polylog_memory`: failure `exp(-c L^(1-1/a))` for every `a`, so every
+   exponent `β < 1` in `exp(-c L^β)`, with `O(log² L)` bits on every site and `O(log L)` gates per
+   site and round; the circuits may depend on the site and the round, with a common clock, gates
+   are error-free and `L` has a special form, so this is a space- and time-dependent automaton,
+   not a translation-invariant one; Paletta, arXiv:2603.02328, should be read before any priority
+   claim.
    Not proved: `exp(-Ω(L))` with polylogarithmic memory; any memory lower bound; the noise is
    phenomenological.
    `RingParity.mass_ge`: on a ring, a sum of functions of adjacent blocks is wrong about the logical

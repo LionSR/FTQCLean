@@ -134,7 +134,7 @@ theorem pot_eq_base_iff (hO : ∀ v, ¬ O v) (v : V) : pot ends O num X v = base
 
 omit [Fintype E] [DecidableEq V] [DecidableEq E] in
 /-- Every vertex has a root in its cluster, which determines its label. -/
-theorem exists_root (v : V) : ∃ r, (LabelledCycles.graph ends X).Reachable r v ∧
+theorem exists_cycleRoot (v : V) : ∃ r, (LabelledCycles.graph ends X).Reachable r v ∧
     pot ends O num X r = base O num r ∧
       dep ends O num X v = (LabelledCycles.graph ends X).dist r v ∧
         pot ends O num X v = base O num r + (LabelledCycles.graph ends X).dist r v := by
@@ -155,7 +155,7 @@ theorem dep_le_iff (hO : ∀ v, ¬ O v) (hnum : Function.Injective num) (hX : In
     {v : V} (hv : v ∈ W) (k : ℕ) : dep ends O num X v ≤ k ↔
       ∃ r ∈ W, pot ends O num X r = base O num r ∧ JoinedIn ends X k r v := by
   classical
-  obtain ⟨r, hr, h1, h2, -⟩ := exists_root (ends := ends) (O := O) (num := num) (X := X) v
+  obtain ⟨r, hr, h1, h2, -⟩ := exists_cycleRoot (ends := ends) (O := O) (num := num) (X := X) v
   constructor
   · intro h
     obtain ⟨p, hp⟩ := hr.exists_walk_length_eq_dist
@@ -174,9 +174,9 @@ theorem pot_succ_iff (hO : ∀ v, ¬ O v) (hnum : Function.Injective num) {h : E
       dep ends O num X (endOf ends (mirror h)) + 1 = dep ends O num X (endOf ends h) := by
   classical
   refine ⟨dep_of_succ, fun hd => ?_⟩
-  obtain ⟨r, hr, h1, h2, h3⟩ := exists_root (ends := ends) (O := O) (num := num) (X := X)
+  obtain ⟨r, hr, h1, h2, h3⟩ := exists_cycleRoot (ends := ends) (O := O) (num := num) (X := X)
     (endOf ends h)
-  obtain ⟨r', hr', h1', h2', h3'⟩ := exists_root (ends := ends) (O := O) (num := num) (X := X)
+  obtain ⟨r', hr', h1', h2', h3'⟩ := exists_cycleRoot (ends := ends) (O := O) (num := num) (X := X)
     (endOf ends (mirror h))
   have h4 := (root_unique (ends := ends) (X := X) hnum (hO r) h1
     (mem_cluster.2 ((hr.trans (endOf_reachable hh)).trans hr'.symm))).2 h1'
@@ -198,7 +198,7 @@ theorem subtree_eq (hO : ∀ v, ¬ O v) (hnum : Function.Injective num) (hX : In
   | zero =>
     intro v hv h
     have h1 := (dep_le_iff (num := num) hO hnum hX hv #W).2 (by
-      obtain ⟨r, hr, h1, -⟩ := exists_root (ends := ends) (O := O) (num := num) (X := X) v
+      obtain ⟨r, hr, h1, -⟩ := exists_cycleRoot (ends := ends) (O := O) (num := num) (X := X) v
       have hrW := mem_of_reachable hX hv hr.symm
       exact ⟨r, hrW, h1, (reachable_iff_joinedIn hX hrW).1 hr⟩)
     omega
@@ -424,7 +424,7 @@ theorem cost_corr (hO : ∀ v, ¬ O v) (hnum : Function.Injective num) {δ : ℕ
     fun k hk v hv => Or.inr ⟨(k, v), mem_product.2 ⟨mem_range.2 (by omega), hv⟩, rfl⟩
   have hdepW : ∀ a, ∀ v ∈ W, dep ends O num (X a) v ≤ #W := fun a v hv => by
     refine (dep_le_iff hO hnum (hX a) hv #W).2 ?_
-    obtain ⟨r, hr, h1, -⟩ := exists_root (ends := ends) (O := O) (num := num) (X := X a) v
+    obtain ⟨r, hr, h1, -⟩ := exists_cycleRoot (ends := ends) (O := O) (num := num) (X := X a) v
     have hrW := mem_of_reachable (hX a) hv hr.symm
     exact ⟨r, hrW, h1, (reachable_iff_joinedIn (hX a) hrW).1 hr⟩
   have hXI₃ : ∀ h ∈ inner ends W, (fun a => bit (h.1 ∈ X a)) ∈ I₃ := fun h hh =>
