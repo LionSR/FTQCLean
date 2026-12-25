@@ -1618,7 +1618,8 @@ and none of this has been refereed.
   `L + 1` clean final rounds, a tiny threshold, one fixed finite environment. **Next, under way:**
   a threshold for AGP §11 Hamiltonian-bath ("local") noise, `dklp_measurement_free_next.md`, via
   a crowded-walk lemma (its abstract part in Lean: `LinkedSets.exists_linked_of_walk`,
-  FT/LinkedWalk, 175 lines; the Toom-specific part with the referee). Prior art
+  FT/LinkedWalk, 175 lines; the Toom-specific part refereed correct, `referee_dklp_nonmarkovian.md`,
+  including adversarial numerics and the match with the library's Hamiltonian-noise module). Prior art
   (`dklp_nonmarkovian_prior_art.md`): no paper combines the 4D code, no measurement,
   non-Markovian bath noise and a trace-distance conclusion; closest is Dünnweber–Styliaris–Trivedi
   2601.20818 (2D concatenated, fault-path bound assumed), and 2610.05589 and 2612.22323 name this
