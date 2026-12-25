@@ -699,6 +699,22 @@ and none of this has been refereed.
    as a source, Kuperberg–Samperton's link-complement model, and quantum universality for
    nilpotent groups (open).
 
+17e. **The cubic code's generalized energy barrier (Temme): logarithmic lower bound, and
+   logarithmic walks for a new family of planar logical operators.**
+   `RGDecoder.Cubic.logb_lt_genBarrierMax` (FT/RG/CubicGenBarrier): Temme's generalized barrier
+   (arXiv:1412.2858, eqs. (78)–(79), unit couplings) of Haah's cubic code exceeds `log₂₀ L − 1`
+   for `L ≥ 100`, given a nontrivial `Z` logical operator, as a corollary of Bravyi–Haah.
+   `RGDecoder.Cubic.planar_upper` (FT/RG/CubicPlanar): for `L = 2^n` the planar operators
+   `T_c = tr(ω^c (A+ωB)^{L−1})` (from `h = A²+AB+B² = (A+ωB)(A+ω²B)` over `F₄`) and their
+   translates are reached by single-qubit walks with at most `48n + 24` violated checks.
+   Stengele–Caha–Capel–Warzel (arXiv:2609.39959) state that no upper bound on the generalized
+   barrier is known. Numerics (`docs/research/cubic_generalized_barrier.md`, not Lean): boxes and
+   all tested syndromes decompose into cheap pieces, and the 3D fractals and the planar `T_c`
+   span the logical group at `L = 8` and all but one dimension at `L = 16`; this suggests
+   `ε = Θ(log L)`, which would give Temme an explicit mixing time `L^{O(β)}`. Not proved: that the
+   `T_c` are not stabilizers, generation of the logical group, the decomposition for all
+   syndromes, any upper bound on `ε`.
+
 18. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
     `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`;
     numerics with a side system of dimension 3 put the best one-qubit step coefficient at
