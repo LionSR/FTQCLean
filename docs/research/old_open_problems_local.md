@@ -299,3 +299,40 @@ a new target.
   (`toric_memory_time`), and a broken data qubit.
 
 *Recommendation:* 1, on paper first: the case of one round, with the exact formula for the probabilities of the syndromes.
+
+## Proposed target: the sweep rule with measurement errors, in three and four dimensions
+
+Status: a proposal. Nothing here is proved. The literature check was short; we read abstracts, introductions and the passages named here, not the full proofs.
+
+**The question.** Vasmer, Browne and Kubica, arXiv:2004.07247, end their discussion with: "we would like to prove the existence of a non-zero error threshold when measurements are unreliable. [...] it seems
+that the proof technique in Supplementary Note 1 breaks down for this case." Kubica and Preskill, arXiv:1809.10145, prove a threshold for the sweep rule applied without errors (Theorem 3), and have only
+numbers for noisy syndromes. The question for four dimensions is older: Dennis, Kitaev, Landahl and Preskill, quant-ph/0110143, proposed local rules of Toom type, and Ahn (thesis, 2004) studied one.
+
+**What is known in 2026.**
+
+* Ponarovsky, arXiv:2610.38847v3 (preprint): a circuit threshold for the sweep rule on `(d, d')` toric codes with `d' ≥ 2` and `d - d' ≥ 2`, so for `d = 4`, with local stochastic Pauli noise, by a version of Toom's contours. It says
+  that Ahn's proof has gaps and refers to a companion paper, which we did not find. The three-dimensional code has `d - d' = 1` and is not in the statement; for its loop syndrome alone the method probably applies.
+* Drechsler, Oreg and Aharonov, arXiv:2610.05589: the four-dimensional code with Toom's rule as an autonomous memory. It imports the threshold from Ahn. So if there is a gap, it matters there.
+* We found no treatment of coherent or long-range noise for these rules, and no machine-checked proof.
+
+**The theorem to prove.** Qubits on the faces of the cubic lattice `(Z/L)^d`, `d ≥ 3`, syndrome on the edges, a fixed sweep rule with **no memory at all**, with errors of the qubits and of the measurements in every round. There is `p₀ > 0` such that for local
+stochastic noise of rate `p < p₀` the logical class is wrong after `T` rounds with probability at most `T poly(L) (p/p₀)^(c L)`, or `exp(-c L^β)` if only the hierarchical argument works.
+
+* `d = 3` answers the question of Vasmer, Browne and Kubica for the periodic cubic lattice (not for their lattice with boundaries).
+* `d = 4` for both sectors gives a memory for the four-dimensional code, with an independent proof of what Ponarovsky claims and Ahn is cited for.
+* Second step, where our methods add something: the failure as a statement about sets of faults, and then general channels (`ChannelMemory`) and correlated noise that is controlled only on sparse sets (`SparseMemory`).
+
+**Steps.**
+
+1. The rule. At a vertex with an odd number of marked positive edges, which happens only with measurement errors, it does a fixed local thing. The proof must allow this.
+2. Without noise a set of loops in a simplex `{x_i ≤ a_i, ∑ x_i ≥ b}` stays in it, and `b` grows in every round.
+3. With noise: every syndrome edge has a space-time explanation with a number of faults proportional to its size (Toom's contours, in the short form of Gács, arXiv:2105.05968).
+4. While all connected parts of the syndrome are small, the homology class of the error does not change.
+
+**Risks.** Step 3 is the main cost: the library has no proof of Toom's theorem. The novelty for `d = 4` is small if Ponarovsky's proof is correct. The answer for `d = 3` may appear soon as a corollary of it.
+
+**Rejected in this search.**
+
+* *Constant memory for the two-dimensional toric code with measurement errors* (Harrington): done with noiseless processors by Selub, Bhardwaj and Lake, arXiv:2609.11457, with constant memory if the rule may depend on the position and `poly(log log L)` if not.
+* *Refute a threshold for the signal rule* (Paletta, arXiv:2603.02328) *or SCALA* (arXiv:2604.21866) with measurement errors. The authors claim only a pseudothreshold, or give evidence against a threshold themselves, and arXiv:2609.11457 also expects none.
+  A proof would have to show that a complicated noisy automaton forgets, and we have no method.

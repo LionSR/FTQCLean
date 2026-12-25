@@ -1512,7 +1512,7 @@ referee checked (E) for `n = 12` on 446835 sets (largest root ratio `0.397`) and
 **Literature.** Three searches. Pauli twirling and randomized compiling are standard (for example arXiv:2306.13752, 2303.06846). We found no theorem on long-range `ZZ` crosstalk with
 random frames, and no critical `α`. Citation indexes could not be reached.
 
-## Statement 33 (the uniform long-range `ZZ` interaction without frames, on paper only)
+## Statement 33 (the uniform long-range `ZZ` interaction without frames: paper only, not refereed)
 
 **Question.** The interaction of Statement 32 with `1 < α ≤ 2`, all plaquette outcomes `+1` and no random frames. Do the amplitudes add up and destroy the memory, or is `α > D` of
 Aharonov, Kitaev and Preskill all that can be proved?
