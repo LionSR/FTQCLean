@@ -1787,3 +1787,4 @@ import FTQCLean.Clifford.TCount.DegreeTwo
 import FTQCLean.FT.Lake.InfGerry
 import FTQCLean.FT.AsyncMemory
 import FTQCLean.FT.UniformMachine
+import FTQCLean.FT.Lake.InfSpeed
