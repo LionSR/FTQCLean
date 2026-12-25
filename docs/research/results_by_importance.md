@@ -1466,7 +1466,11 @@ and none of this has been refereed.
   pairing lemma, per-cell bounds and coverage checked, margins 0.02041 / 0.04276 recomputed).
   For `d = 3` only the short range is in Lean: `QCode.quditHammingBound_three_short`
   (`17n ≤ 72t`, from the Singleton bound and `V_t(n) ≤ 81^t`; Zhang–Chen eq. (8), 109 lines). The
-  long range `n ≥ 1 + 373t/84` is being written (`QutritLong`, not yet merged). For the bridge
+  long range is **proved in Lean**: `QCode.quditHammingBound_three_long` (Quantum/Code/Qudit/
+  QutritLong, 699 lines): every qutrit code, degenerate included, with `K ≥ 2`, distance
+  `≥ 2t + 1` and `84(n − 1) ≥ 373t` has `K·V_t(n) ≤ 3ⁿ` (Zhang–Chen eq. (8) in this range; the
+  crude route with Lemma 3 at `c = 8`, a `γ = 3/5` chain and kernel certificates in two regions,
+  not their proof). So for `d = 3` only `72t/17 < n < 1 + 373t/84` is open. For the bridge
   between, in Lean (`QutritBridge`, 1141 lines): the exact two-ball count by its generating
   function, Zhang–Chen eq. (12), the termwise ratio bound, the moment identity, `F ≤ 0` beyond
   `2t`, and the reduction `QCode.quditHammingBound_three_of_core` of the bridge bound to an
