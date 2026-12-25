@@ -39,7 +39,7 @@ code does not have.
 
 They are those of `ChannelMemory.lean`: independent channels without a common environment, an input
 without errors, a perfect last syndrome measurement, a decoder without faults, and the size of a
-channel is measured in amplitudes.
+channel is measured in amplitudes. `ReferenceMemory.lean` has inputs with a reference system.
 -/
 
 open Finset Peeling UnionFind Matrix QAuth IndependentNoise SignedNoise LocationChannels
@@ -292,29 +292,15 @@ theorem exp_neg_le_clusterThreshold : Real.exp (-289) ≤ clusterThreshold := by
   calc Real.exp (-289) * 2048 ≤ Real.exp (-289) * Real.exp 8 := by gcongr
     _ = _ := by rw [← Real.exp_add]; norm_num
 
-/-- **The memory with general channels**, at a fixed scale. -/
-theorem traceDistance_channelState_le_cluster (h2 : 2 ≤ L) {m : ℕ} (hL : 5000 * 128 ^ m ≤ L)
-    {J : Type} [Fintype J] [DecidableEq J] [Nonempty J] {a : Fin T × Slot L → J → Coef}
-    (ha : ∀ l, IsChannelAt l.2 (a l)) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : ∀ l, ∑ q, ‖gram (a l) (a l) q - idGram q‖ ≤ p) (hpp : p ≤ clusterThreshold)
-    {ψ : (Toric.Edge L → F2) → ℂ} (hψ : ψ ∈ (toricCode L h2).toStabCode.codeSpace)
-    (h1 : star ψ ⬝ᵥ ψ = 1) :
-    traceDistance (vecMulVec ψ (star ψ))
-      (channelState (planeSweeper m) (2000 * 128 ^ m + 30) a ψ) ≤
-        2 * (Real.exp (32 * (T * (L : ℝ) ^ 2) * (p / clusterThreshold) ^ 2 ^ (m + 1)) - 1) := by
+/-- **The failure of the memory with signed weights**: outside an event with an expansion of small
+weight the memory restores every encoded state for all Pauli errors at the faulty locations. -/
+theorem exists_expands_fails (h2 : 2 ≤ L) {m : ℕ} (hL : 5000 * 128 ^ m ≤ L) (T : ℕ) {p : ℝ}
+    (hp0 : 0 ≤ p) (hpp : p ≤ clusterThreshold) : ∃ (Bad : Finset (Fin T × Slot L) → Prop) (ε : ℝ),
+      Expands p Set.univ (fun Φ => ind (Bad Φ)) ε ∧
+      ε ≤ Real.exp (32 * (T * (L : ℝ) ^ 2) * (p / clusterThreshold) ^ 2 ^ (m + 1)) - 1 ∧
+      ∀ Φ, ¬ Bad Φ → ¬ PhysicalFails h2 (planeSweeper m) (2000 * 128 ^ m + 30) Φ := by
   classical
-  obtain ⟨j₀⟩ := ‹Nonempty J›
-  set M := planeSweeper m
-  set ℓ := 2000 * 128 ^ m + 30
   have ht := clusterThreshold_pos
-  have hnorm : ∀ (S : Finset (Fin T × Slot L)) (y : Fin T × Slot L → Label),
-      Normalized (pauliVector M ℓ ψ) fun l => if l ∈ S then pauliFamily j₀ (y l) else a l := by
-    intro S y
-    have : Nonempty J := ⟨j₀⟩
-    refine normalized_pauliVector M ℓ h1 fun l => ?_
-    by_cases hl : l ∈ S
-    · rw [ite_eq_left hl]; exact isChannelAt_single j₀ _ _
-    · rw [ite_eq_right hl]; exact ha l
   have hsymm : ∀ l l' : Fin T × Slot L, locDist l l' = locDist l' l := fun l l' =>
     ptDist_comm (placeOf l) (placeOf l')
   have hfar := isFar_farRel (g := clusterGap) hsymm clusterGap_mono
@@ -335,23 +321,47 @@ theorem traceDistance_channelState_le_cluster (h2 : 2 ≤ L) {m : ℕ} (hL : 500
   have hexp := expands_cluster hfar hp0 hsm univ
     (univ.filter fun S : Finset (Fin T × Slot L) => 2 ^ (m + 1) ≤ #S)
   simp only [coe_univ, inter_univ] at hexp
-  rw [channelState_eq]
-  refine (traceDistance_le_of_expands j₀ h1 hnorm hp hexp ?_).trans ?_
-  · intro Φ hΦ ω hω rs
-    obtain ⟨D, hD, hi⟩ := exists_decomp hfar Φ
-    have h3 := restores_of_small_clusters h2 hL hD fun S hS => by
-      by_contra hbig
-      exact hΦ ⟨S, mem_filter.2 ⟨mem_univ _, not_lt.1 hbig⟩, D, hD, hi, hS⟩
-    have h4 : Restores h2 M ℓ T (List.ofFn fun t => roundFaults fun s => ω (t, s)) := by
-      by_contra hno
-      exact h3 ⟨_, at_roundFaults hω, hno⟩
-    obtain ⟨c, hc, -⟩ := h4 ψ hψ (List.ofFn rs)
-    exact ⟨c, hc⟩
+  refine ⟨_, _, hexp, ?_, fun Φ hΦ => ?_⟩
   · have hcard : (Fintype.card (Fin T × Slot L) : ℝ) ≤ 32 * (T * (L : ℝ) ^ 2) := by
       exact_mod_cast card_loc_le (L := L) (T := T)
     have hq : 0 ≤ (p / clusterThreshold) ^ 2 ^ (m + 1) := by positivity
     gcongr
     exact hsum.trans (mul_le_mul_of_nonneg_right hcard hq)
+  · obtain ⟨D, hD, hi⟩ := exists_decomp hfar Φ
+    refine restores_of_small_clusters h2 hL hD fun S hS => ?_
+    by_contra hbig
+    exact hΦ ⟨S, mem_filter.2 ⟨mem_univ _, not_lt.1 hbig⟩, D, hD, hi, hS⟩
+
+/-- **The memory with general channels**, at a fixed scale. -/
+theorem traceDistance_channelState_le_cluster (h2 : 2 ≤ L) {m : ℕ} (hL : 5000 * 128 ^ m ≤ L)
+    {J : Type} [Fintype J] [DecidableEq J] [Nonempty J] {a : Fin T × Slot L → J → Coef}
+    (ha : ∀ l, IsChannelAt l.2 (a l)) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : ∀ l, ∑ q, ‖gram (a l) (a l) q - idGram q‖ ≤ p) (hpp : p ≤ clusterThreshold)
+    {ψ : (Toric.Edge L → F2) → ℂ} (hψ : ψ ∈ (toricCode L h2).toStabCode.codeSpace)
+    (h1 : star ψ ⬝ᵥ ψ = 1) :
+    traceDistance (vecMulVec ψ (star ψ))
+      (channelState (planeSweeper m) (2000 * 128 ^ m + 30) a ψ) ≤
+        2 * (Real.exp (32 * (T * (L : ℝ) ^ 2) * (p / clusterThreshold) ^ 2 ^ (m + 1)) - 1) := by
+  classical
+  obtain ⟨j₀⟩ := ‹Nonempty J›
+  set M := planeSweeper m
+  set ℓ := 2000 * 128 ^ m + 30
+  have hnorm : ∀ (S : Finset (Fin T × Slot L)) (y : Fin T × Slot L → Label),
+      Normalized (pauliVector M ℓ ψ) fun l => if l ∈ S then pauliFamily j₀ (y l) else a l := by
+    intro S y
+    have : Nonempty J := ⟨j₀⟩
+    refine normalized_pauliVector M ℓ h1 fun l => ?_
+    by_cases hl : l ∈ S
+    · rw [ite_eq_left hl]; exact isChannelAt_single j₀ _ _
+    · rw [ite_eq_right hl]; exact ha l
+  obtain ⟨Bad, ε, hexp, hε, hgood⟩ := exists_expands_fails h2 hL T hp0 hpp
+  rw [channelState_eq]
+  refine (traceDistance_le_of_expands j₀ h1 hnorm hp hexp fun Φ hΦ ω hω rs => ?_).trans (by gcongr)
+  have h4 : Restores h2 M ℓ T (List.ofFn fun t => roundFaults fun s => ω (t, s)) := by
+    by_contra hno
+    exact hgood Φ hΦ ⟨_, at_roundFaults hω, hno⟩
+  obtain ⟨c, hc, -⟩ := h4 ψ hψ (List.ofFn rs)
+  exact ⟨c, hc⟩
 
 /-- The trace distance of the decoded state is at most `1`. -/
 theorem traceDistance_channelState_le_one {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {J : Type}
@@ -371,6 +381,59 @@ theorem traceDistance_channelState_le_one {B : Type} (M : InvariantMachine 2 B) 
   refine (traceDistance_le_re_trace (posSemidef_vecMulVec_self_star ψ) hpos
     (htr.trans htr'.symm)).trans ?_
   rw [htr, Complex.one_re]
+
+theorem exp_neg_le_threshold {A : ℝ} (hA : 578 ≤ A) : Real.exp (-A) ≤ clusterThreshold :=
+  (Real.exp_le_exp.2 (by linarith)).trans exp_neg_le_clusterThreshold
+
+omit [NeZero L] in
+/-- The bound in terms of the size of the torus. -/
+theorem channel_bound_le {m : ℕ} (h3 : L < 5000 * 128 ^ (m + 1)) {A : ℝ} (hA : 578 ≤ A) {x : ℝ}
+    (hx1 : x ≤ 1) (hx : x ≤ 2 * (Real.exp (32 * (T * (L : ℝ) ^ 2) *
+      (Real.exp (-A) / clusterThreshold) ^ 2 ^ (m + 1)) - 1)) :
+    x ≤ 128 * (T * (L : ℝ) ^ 2 * Real.exp (-(A * (L : ℝ) ^ ((1 : ℝ) / 7) / 8))) := by
+  have ht := clusterThreshold_pos
+  -- the exponent
+  have h6 : (L : ℝ) ^ ((1 : ℝ) / 7) ≤ 4 * 2 ^ (m + 1) := by
+    have h8 : (L : ℝ) ≤ (4 * 2 ^ (m + 1)) ^ (7 : ℕ) := by
+      have h9 : L ≤ (4 * 2 ^ (m + 1)) ^ 7 := by
+        have e2 : (4 * 2 ^ (m + 1)) ^ 7 = 16384 * 128 ^ (m + 1) := by
+          rw [mul_pow, ← pow_mul, mul_comm (m + 1), pow_mul]; norm_num
+        rw [e2]
+        exact h3.le.trans (Nat.mul_le_mul_right _ (by norm_num))
+      exact_mod_cast h9
+    calc (L : ℝ) ^ ((1 : ℝ) / 7) ≤ ((4 * 2 ^ (m + 1)) ^ (7 : ℕ)) ^ ((1 : ℝ) / 7) :=
+          Real.rpow_le_rpow (Nat.cast_nonneg _) h8 (by norm_num)
+      _ = 4 * 2 ^ (m + 1) := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+          norm_num
+  have h7 : (Real.exp (-A) / clusterThreshold) ^ 2 ^ (m + 1) ≤
+      Real.exp (-(A * (L : ℝ) ^ ((1 : ℝ) / 7) / 8)) := by
+    have h8 : Real.exp (-A) / clusterThreshold ≤ Real.exp (-(A / 2)) := by
+      rw [div_le_iff₀ ht]
+      calc Real.exp (-A) ≤ Real.exp (-(A / 2)) * Real.exp (-289) := by
+            rw [← Real.exp_add]; exact Real.exp_le_exp.2 (by linarith)
+        _ ≤ _ := by gcongr; exact exp_neg_le_clusterThreshold
+    calc _ ≤ Real.exp (-(A / 2)) ^ 2 ^ (m + 1) := by gcongr
+      _ = Real.exp (-(2 ^ (m + 1) * (A / 2))) := by
+          rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
+      _ ≤ _ := Real.exp_le_exp.2 (by nlinarith)
+  set q := (Real.exp (-A) / clusterThreshold) ^ 2 ^ (m + 1) with hq
+  have hq0 : 0 ≤ q := by positivity
+  have hle : x ≤ 128 * (T * (L : ℝ) ^ 2 * q) := by
+    set y := 32 * (T * (L : ℝ) ^ 2) * q with hy
+    have hy0 : 0 ≤ y := by positivity
+    have e : 128 * (T * (L : ℝ) ^ 2 * q) = 4 * y := by rw [hy]; ring
+    rw [e]
+    by_cases hbig : y ≤ 1 / 2
+    · refine hx.trans ?_
+      -- `exp y ≤ 1 / (1 - y) ≤ 1 + 2 y`
+      have h9 := Real.add_one_le_exp (-y)
+      have h10 : Real.exp y * Real.exp (-y) = 1 := by rw [← Real.exp_add]; simp
+      have h11 := Real.exp_pos y
+      nlinarith
+    · linarith
+  refine hle.trans ?_
+  gcongr
 
 /-- **A translation-invariant memory for the toric code with general noise channels and the exponent
 of stochastic noise.** For every `L ≥ 5000` there is one machine without positions and without a
@@ -401,53 +464,8 @@ theorem cluster_channel_memory (hL : 5000 ≤ L) :
   have hone : 1 ≤ 128 ^ m := Nat.one_le_pow _ _ (by norm_num)
   refine ⟨PlaneState m, inferInstance, planeSweeper m, 2000 * 128 ^ m + 30, card_planeState_le h2,
     by omega, fun T A hA J _ _ _ a ha hp ψ hψ hψ1 => ?_⟩
-  have ht := clusterThreshold_pos
-  have hpt : Real.exp (-A) ≤ clusterThreshold :=
-    (Real.exp_le_exp.2 (by linarith)).trans exp_neg_le_clusterThreshold
-  -- the exponent
-  have h6 : (L : ℝ) ^ ((1 : ℝ) / 7) ≤ 4 * 2 ^ (m + 1) := by
-    have h8 : (L : ℝ) ≤ (4 * 2 ^ (m + 1)) ^ (7 : ℕ) := by
-      have h9 : L ≤ (4 * 2 ^ (m + 1)) ^ 7 := by
-        have e2 : (4 * 2 ^ (m + 1)) ^ 7 = 16384 * 128 ^ (m + 1) := by
-          rw [mul_pow, ← pow_mul, mul_comm (m + 1), pow_mul]; norm_num
-        rw [e2]
-        exact h3.le.trans (Nat.mul_le_mul_right _ (by norm_num))
-      exact_mod_cast h9
-    calc (L : ℝ) ^ ((1 : ℝ) / 7) ≤ ((4 * 2 ^ (m + 1)) ^ (7 : ℕ)) ^ ((1 : ℝ) / 7) :=
-          Real.rpow_le_rpow (Nat.cast_nonneg _) h8 (by norm_num)
-      _ = 4 * 2 ^ (m + 1) := by
-          rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-          norm_num
-  have h7 : (Real.exp (-A) / clusterThreshold) ^ 2 ^ (m + 1) ≤
-      Real.exp (-(A * (L : ℝ) ^ ((1 : ℝ) / 7) / 8)) := by
-    have h8 : Real.exp (-A) / clusterThreshold ≤ Real.exp (-(A / 2)) := by
-      rw [div_le_iff₀ ht]
-      calc Real.exp (-A) ≤ Real.exp (-(A / 2)) * Real.exp (-289) := by
-            rw [← Real.exp_add]; exact Real.exp_le_exp.2 (by linarith)
-        _ ≤ _ := by gcongr; exact exp_neg_le_clusterThreshold
-    calc _ ≤ Real.exp (-(A / 2)) ^ 2 ^ (m + 1) := by gcongr
-      _ = Real.exp (-(2 ^ (m + 1) * (A / 2))) := by
-          rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
-      _ ≤ _ := Real.exp_le_exp.2 (by nlinarith)
-  set q := (Real.exp (-A) / clusterThreshold) ^ 2 ^ (m + 1) with hq
-  have hq0 : 0 ≤ q := by positivity
-  have hle : traceDistance (vecMulVec ψ (star ψ)) (channelState (planeSweeper m)
-      (2000 * 128 ^ m + 30) a ψ) ≤ 128 * (T * (L : ℝ) ^ 2 * q) := by
-    set y := 32 * (T * (L : ℝ) ^ 2) * q with hy
-    have hy0 : 0 ≤ y := by positivity
-    have e : 128 * (T * (L : ℝ) ^ 2 * q) = 4 * y := by rw [hy]; ring
-    rw [e]
-    by_cases hbig : y ≤ 1 / 2
-    · refine (traceDistance_channelState_le_cluster _ h2 ha (Real.exp_nonneg _) hp hpt hψ
-        hψ1).trans ?_
-      rw [← hq, ← hy]
-      -- `exp y ≤ 1 / (1 - y) ≤ 1 + 2 y`
-      have h9 := Real.add_one_le_exp (-y)
-      have h10 : Real.exp y * Real.exp (-y) = 1 := by rw [← Real.exp_add]; simp
-      have h11 := Real.exp_pos y
-      nlinarith
-    · exact (traceDistance_channelState_le_one _ _ ha hψ1).trans (by linarith)
-  refine hle.trans ?_
-  gcongr
+  exact channel_bound_le h3 hA (traceDistance_channelState_le_one _ _ ha hψ1)
+    (traceDistance_channelState_le_cluster _ h2 ha (Real.exp_nonneg _) hp (exp_neg_le_threshold hA)
+      hψ hψ1)
 
 end LocalDecoder.Sweep.Circuit

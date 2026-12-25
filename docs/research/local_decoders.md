@@ -569,7 +569,12 @@ extend to coherent noise. We found no theorem for a local decoder of the toric c
 noise in the circuit. The search consisted of a few queries, and these two papers were searched for
 words only, not read completely.
 
-*Limits.* Those of Statement 20.
+*Reference system.* `reference_channel_memory` (`FTQCLean/FT/Sweep/ReferenceMemory.lean`): the same
+bound if the encoded state is entangled with a reference system of any finite dimension. For good
+sets of faults the correction times the Pauli errors has every code state as an eigenvector, so that
+it is a scalar on the code space.
+
+*Limits.* Those of Statement 20, except for the reference system.
 
 ## Statement 22 (transfer from stochastic noise to general channels, and a second decoder)
 
