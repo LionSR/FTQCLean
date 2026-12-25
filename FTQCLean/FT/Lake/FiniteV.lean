@@ -26,6 +26,9 @@ E. Lake, arXiv:2506.03266 (v4), Definition 3.1. Every site `r` carries two messa
 * `LakeFin.iterate_substepP_of_mem`, `LakeFin.iterate_substepP_of_none`: after `j` substeps, `m⁺_r`
   is the distance to the nearest anyon among `r - 1, …, r - j`, or else the old message from
   `r - j` advanced by `j`.
+* `LakeFin.msgP_of_hit`, `LakeFin.msgP_of_no_hit`, `LakeFin.run_msg`, **messages are backward
+  light rays**: from trivial messages, `m⁺_r` after `τ` substeps is the least `k ≥ 1` such that
+  `r - k` holds an anyon during substep `τ - k`, or `0` if there is none.
 * `LakeFin.Confined.iterate`, **confinement**: an error set inside `[c, d)` with no messages
   entering from outside stays inside `[c, d)` forever.
 * `LakeFin.stepF_E_eq`, **agreement with infinite speed**: every anyon has its nearest anyon on each
@@ -369,5 +372,157 @@ theorem Confined.iterate {v : ℕ} {s : St} {c d : ℤ} (h : Confined s c d) (t 
   induction t with
   | zero => exact h
   | succ t ih => rw [Function.iterate_succ_apply']; exact ih.next
+
+/-! ### Messages as backward light rays -/
+
+section Rays
+
+variable (A : ℕ → Finset ℤ)
+
+/-- The `m⁺` field after `τ` substeps, starting from no messages, when the anyon set during
+substep `σ` is `A σ`. -/
+def msgP : ℕ → ℤ → ℕ
+  | 0 => fun _ => 0
+  | τ + 1 => substepP (A τ) (msgP τ)
+
+/-- The `m⁻` field after `τ` substeps. -/
+def msgM : ℕ → ℤ → ℕ
+  | 0 => fun _ => 0
+  | τ + 1 => substepM (A τ) (msgM τ)
+
+variable {A}
+
+/-- **A message is the first hit of a backward light ray.** If `r - k` holds an anyon during
+substep `τ - k`, and no `r - k'` with `1 ≤ k' < k` holds one during substep `τ - k'`, then `m⁺_r`
+after `τ` substeps is `k`. -/
+theorem msgP_of_hit {τ k : ℕ} {r : ℤ} (hk1 : 1 ≤ k) (hkτ : k ≤ τ) (hA : r - k ∈ A (τ - k))
+    (hno : ∀ k' : ℕ, 1 ≤ k' → k' < k → r - k' ∉ A (τ - k')) : msgP A τ r = k := by
+  induction τ generalizing r k with
+  | zero => omega
+  | succ τ ih =>
+    simp only [msgP]
+    rw [substepP_apply]
+    by_cases h1 : k = 1
+    · subst h1
+      simp only [Nat.cast_one, Nat.add_sub_cancel] at hA
+      simp [hA]
+    · have hr1 : r - 1 ∉ A τ := by simpa using hno 1 le_rfl (by omega)
+      simp only [hr1, ↓reduceIte]
+      have h := ih (r := r - 1) (k := k - 1) (by omega) (by omega)
+        (by
+          rw [show r - 1 - ((k - 1 : ℕ) : ℤ) = r - k by
+            push_cast [Nat.cast_sub (by omega : 1 ≤ k)]; ring,
+            show τ - (k - 1) = τ + 1 - k by omega]
+          exact hA)
+        (fun k' h1' h2' => by
+          have := hno (k' + 1) (by omega) (by omega)
+          rw [show r - 1 - (k' : ℤ) = r - ((k' + 1 : ℕ) : ℤ) by push_cast; ring,
+            show τ - k' = τ + 1 - (k' + 1) by omega]
+          exact this)
+      have hne : k - 1 ≠ 0 := by omega
+      simp only [h, hne, ↓reduceIte]
+      omega
+
+/-- With no hit on the backward light ray, there is no message. -/
+theorem msgP_of_no_hit {τ : ℕ} {r : ℤ} (hno : ∀ k : ℕ, 1 ≤ k → k ≤ τ → r - k ∉ A (τ - k)) :
+    msgP A τ r = 0 := by
+  induction τ generalizing r with
+  | zero => rfl
+  | succ τ ih =>
+    simp only [msgP]
+    rw [substepP_apply]
+    have hr1 : r - 1 ∉ A τ := by simpa using hno 1 le_rfl (by omega)
+    have h := ih (r := r - 1) (fun k h1 h2 => by
+      have := hno (k + 1) (by omega) (by omega)
+      rw [show r - 1 - (k : ℤ) = r - ((k + 1 : ℕ) : ℤ) by push_cast; ring,
+        show τ - k = τ + 1 - (k + 1) by omega]
+      exact this)
+    simp [hr1, h]
+
+theorem msgM_of_hit {τ k : ℕ} {r : ℤ} (hk1 : 1 ≤ k) (hkτ : k ≤ τ) (hA : r + k ∈ A (τ - k))
+    (hno : ∀ k' : ℕ, 1 ≤ k' → k' < k → r + k' ∉ A (τ - k')) : msgM A τ r = k := by
+  induction τ generalizing r k with
+  | zero => omega
+  | succ τ ih =>
+    simp only [msgM]
+    rw [substepM_apply]
+    by_cases h1 : k = 1
+    · subst h1
+      simp only [Nat.cast_one, Nat.add_sub_cancel] at hA
+      simp [hA]
+    · have hr1 : r + 1 ∉ A τ := by simpa using hno 1 le_rfl (by omega)
+      simp only [hr1, ↓reduceIte]
+      have h := ih (r := r + 1) (k := k - 1) (by omega) (by omega)
+        (by
+          rw [show r + 1 + ((k - 1 : ℕ) : ℤ) = r + k by
+            push_cast [Nat.cast_sub (by omega : 1 ≤ k)]; ring,
+            show τ - (k - 1) = τ + 1 - k by omega]
+          exact hA)
+        (fun k' h1' h2' => by
+          have := hno (k' + 1) (by omega) (by omega)
+          rw [show r + 1 + (k' : ℤ) = r + ((k' + 1 : ℕ) : ℤ) by push_cast; ring,
+            show τ - k' = τ + 1 - (k' + 1) by omega]
+          exact this)
+      have hne : k - 1 ≠ 0 := by omega
+      simp only [h, hne, ↓reduceIte]
+      omega
+
+theorem msgM_of_no_hit {τ : ℕ} {r : ℤ} (hno : ∀ k : ℕ, 1 ≤ k → k ≤ τ → r + k ∉ A (τ - k)) :
+    msgM A τ r = 0 := by
+  induction τ generalizing r with
+  | zero => rfl
+  | succ τ ih =>
+    simp only [msgM]
+    rw [substepM_apply]
+    have hr1 : r + 1 ∉ A τ := by simpa using hno 1 le_rfl (by omega)
+    have h := ih (r := r + 1) (fun k h1 h2 => by
+      have := hno (k + 1) (by omega) (by omega)
+      rw [show r + 1 + (k : ℤ) = r + ((k + 1 : ℕ) : ℤ) by push_cast; ring,
+        show τ - k = τ + 1 - (k + 1) by omega]
+      exact this)
+    simp [hr1, h]
+
+end Rays
+
+/-! ### The decoder's messages are light-ray messages -/
+
+/-- The run of the decoder at speed `v` from the error set `E` with no messages. -/
+def run (v : ℕ) (E : Finset ℤ) (t : ℕ) : St := (stepF v)^[t] ⟨E, fun _ => 0, fun _ => 0⟩
+
+/-- The anyon set during global substep `σ`: that of the error set at step `σ / v`. -/
+def hist (v : ℕ) (E : Finset ℤ) (σ : ℕ) : Finset ℤ := anyons (run v E (σ / v)).E
+
+theorem msgP_add_of_const {A : ℕ → Finset ℤ} {τ : ℕ} {B : Finset ℤ} (j : ℕ)
+    (hB : ∀ σ, τ ≤ σ → σ < τ + j → A σ = B) : msgP A (τ + j) = (substepP B)^[j] (msgP A τ) := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [← add_assoc, Function.iterate_succ_apply', ← ih (fun σ h1 h2 => hB σ h1 (by omega))]
+    simp only [msgP, hB (τ + j) (by omega) (by omega)]
+
+theorem msgM_add_of_const {A : ℕ → Finset ℤ} {τ : ℕ} {B : Finset ℤ} (j : ℕ)
+    (hB : ∀ σ, τ ≤ σ → σ < τ + j → A σ = B) : msgM A (τ + j) = (substepM B)^[j] (msgM A τ) := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [← add_assoc, Function.iterate_succ_apply', ← ih (fun σ h1 h2 => hB σ h1 (by omega))]
+    simp only [msgM, hB (τ + j) (by omega) (by omega)]
+
+/-- **The decoder's messages after `t` steps are the light-ray messages of its anyon history.** -/
+theorem run_msg (v : ℕ) (E : Finset ℤ) (t : ℕ) :
+    (run v E t).mp = msgP (hist v E) (t * v) ∧ (run v E t).mm = msgM (hist v E) (t * v) := by
+  induction t with
+  | zero => exact ⟨by simp [run, msgP], by simp [run, msgM]⟩
+  | succ t ih =>
+    have hrun : run v E (t + 1) = stepF v (run v E t) := by
+      simp only [run]; rw [Function.iterate_succ_apply']
+    have hB : ∀ σ, t * v ≤ σ → σ < t * v + v → hist v E σ = anyons (run v E t).E := by
+      intro σ h1 h2
+      unfold hist
+      congr 3
+      exact Nat.div_eq_of_lt_le h1 (by rw [Nat.succ_mul]; exact h2)
+    rw [hrun, Nat.succ_mul]
+    exact ⟨by rw [msgP_add_of_const v hB, ← ih.1]; rfl,
+      by rw [msgM_add_of_const v hB, ← ih.2]; rfl⟩
 
 end LakeFin
