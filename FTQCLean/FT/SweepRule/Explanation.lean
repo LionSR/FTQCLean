@@ -22,7 +22,7 @@ functions `ℓ i`, and the sum of the values of the functions improves by at lea
 * `Reg.glue`: two regions with explanations, no common noise point and a link have an explanation.
 * `System.reg_cluster`: **every cluster of points has an explanation**: a closed walk in space-time
   through given points `u i` of the cluster that visits `n` different noise points, such that
-  `length + β ∑ ℓ i (u i) ≤ α (n - 1)`.
+  `lam * length + β ∑ ℓ i (u i) ≤ α (n - 1)`.
 
 ## Differences to the source
 
@@ -99,21 +99,21 @@ variable [Fintype ι]
 
 /-- The region `R` has explanations with noise points in `B`: for all points `u i` of `R` there is a
 closed walk through them that visits enough different points of `B`. -/
-def Reg (G : SimpleGraph P) (ℓ : ι → P → ℤ) (α β : ℤ) (R B : Set P) : Prop :=
+def Reg (G : SimpleGraph P) (ℓ : ι → P → ℤ) (lam α β : ℤ) (R B : Set P) : Prop :=
   ∀ u : ι → P, (∀ i, u i ∈ R) → ∃ (a : P) (w : G.Walk a a) (F : Finset P),
     (∀ i, u i ∈ w.support) ∧ (∀ x ∈ F, x ∈ w.support ∧ x ∈ B) ∧ F.Nonempty ∧
-      w.length + β * ∑ i, ℓ i (u i) ≤ α * (#F - 1)
+      lam * w.length + β * ∑ i, ℓ i (u i) ≤ α * (#F - 1)
 
-variable {ℓ : ι → P → ℤ} {α β φ : ℤ} {R R' B B' : Set P}
+variable {ℓ : ι → P → ℤ} {lam α β φ : ℤ} {R R' B B' : Set P}
 
-theorem Reg.mono (h : Reg G ℓ α β R B) (hR : R' ⊆ R) (hB : B ⊆ B') : Reg G ℓ α β R' B' :=
+theorem Reg.mono (h : Reg G ℓ lam α β R B) (hR : R' ⊆ R) (hB : B ⊆ B') : Reg G ℓ lam α β R' B' :=
   fun u hu => by
     obtain ⟨a, w, F, h1, h2, h3⟩ := h u fun i => hR (hu i)
     exact ⟨a, w, F, h1, fun x hx => ⟨(h2 x hx).1, hB (h2 x hx).2⟩, h3⟩
 
 /-- One noise point explains itself. -/
 theorem Reg.single (hβ : 0 ≤ β) {x : P} (hx : ∑ i, ℓ i x ≤ 0) (hB : x ∈ B) :
-    Reg G ℓ α β {x} B := fun u hu => by
+    Reg G ℓ lam α β {x} B := fun u hu => by
   have hu' : u = fun _ => x := funext hu
   subst hu'
   refine ⟨x, .nil, {x}, by simp, by simpa using hB, singleton_nonempty _, ?_⟩
@@ -124,9 +124,9 @@ def LinkCost (ℓ : ι → P → ℤ) (φ : ℤ) (a b : P) : Prop :=
   ∀ I : ι → Prop, [DecidablePred I] → -φ ≤ ∑ i, if I i then ℓ i b else ℓ i a
 
 /-- **Gluing.** Two regions with different noise points and a link between them. -/
-theorem Reg.glue (h : Reg G ℓ α β R B) (h' : Reg G ℓ α β R' B') (hB : Disjoint B B')
-    (hβ : 0 ≤ β) (hα : 2 + β * φ ≤ α) {a b : P} (ha : a ∈ R) (hb : b ∈ R') (hab : G.Adj a b)
-    (hφ : LinkCost ℓ φ a b) : Reg G ℓ α β (R ∪ R') (B ∪ B') := by
+theorem Reg.glue (h : Reg G ℓ lam α β R B) (h' : Reg G ℓ lam α β R' B') (hB : Disjoint B B')
+    (hβ : 0 ≤ β) (hα : 2 * lam + β * φ ≤ α) {a b : P} (ha : a ∈ R) (hb : b ∈ R') (hab : G.Adj a b)
+    (hφ : LinkCost ℓ φ a b) : Reg G ℓ lam α β (R ∪ R') (B ∪ B') := by
   classical
   intro u hu
   by_cases h1 : ∀ i, u i ∈ R
@@ -285,9 +285,9 @@ structure Explains (Y : System V ι) (G : SimpleGraph (ℕ × V)) (ℓ : ι → 
     ∑ i, ℓ i (u i) + 1 ≤ ∑ i, ℓ i (Y.exc s (u i) i)
 
 /-- A union of clusters with explanations. -/
-def Cover (Y : System V ι) (G : SimpleGraph (ℕ × V)) (ℓ : ι → V → ℤ) (α β : ℤ) (s : ℕ)
+def Cover (Y : System V ι) (G : SimpleGraph (ℕ × V)) (ℓ : ι → V → ℤ) (lam α β : ℤ) (s : ℕ)
     (X : Set V) : Prop :=
-  Reg G (fun k z => ℓ k z.2) α β (⋃ e ∈ X, Y.cluster s e) (⋃ e ∈ X, Y.noiseBelow s e)
+  Reg G (fun k z => ℓ k z.2) lam α β (⋃ e ∈ X, Y.cluster s e) (⋃ e ∈ X, Y.noiseBelow s e)
 
 variable {G : SimpleGraph (ℕ × V)} {ℓ : ι → V → ℤ}
 
@@ -297,11 +297,11 @@ theorem cluster_subset {s : ℕ} {x y : V} (h : Y.Conn s x y) : Y.cluster s y �
   fun _ hz => ⟨hz.1, h.trans hz.2⟩
 
 /-- One more cluster, with a link to the others. -/
-theorem Cover.insert {s : ℕ} {X : Set V} (h : Y.Cover G ℓ α β s X) (hβ : 0 ≤ β)
-    (hα : 2 + β * φ ≤ α) {x e : V} (hx : (s, x) ∈ ⋃ e ∈ X, Y.cluster s e)
-    (he : Reg G (fun k z => ℓ k z.2) α β (Y.cluster s e) (Y.noiseBelow s e))
+theorem Cover.insert {s : ℕ} {X : Set V} (h : Y.Cover G ℓ lam α β s X) (hβ : 0 ≤ β)
+    (hα : 2 * lam + β * φ ≤ α) {x e : V} (hx : (s, x) ∈ ⋃ e ∈ X, Y.cluster s e)
+    (he : Reg G (fun k z => ℓ k z.2) lam α β (Y.cluster s e) (Y.noiseBelow s e))
     (hxe : x = e ∨ G.Adj (s, x) (s, e) ∧ LinkCost (fun k z => ℓ k z.2) φ (s, x) (s, e)) :
-    Y.Cover G ℓ α β s (Insert.insert e X) := by
+    Y.Cover G ℓ lam α β s (Insert.insert e X) := by
   by_cases hc : ∃ f ∈ X, Y.Conn s f e
   · obtain ⟨f, hf, hfe⟩ := hc
     refine Reg.mono h ?_ (Set.biUnion_mono (Set.subset_insert _ _) fun _ _ => subset_rfl)
@@ -317,19 +317,19 @@ theorem Cover.insert {s : ℕ} {X : Set V} (h : Y.Cover G ℓ α β s X) (hβ : 
       exact Set.disjoint_iUnion₂_left.2 fun f hf => disjoint_noiseBelow (hc f hf)
 
 /-- A union of clusters of excuses of points in the cluster of `x`. -/
-structure Good (Y : System V ι) (G : SimpleGraph (ℕ × V)) (ℓ : ι → V → ℤ) (α β : ℤ) (s : ℕ)
+structure Good (Y : System V ι) (G : SimpleGraph (ℕ × V)) (ℓ : ι → V → ℤ) (lam α β : ℤ) (s : ℕ)
     (x : V) (X : Set V) : Prop where
-  cover : Y.Cover G ℓ α β s X
+  cover : Y.Cover G ℓ lam α β s X
   mem : ∀ e ∈ X, ∃ y i, Y.Conn (s + 1) x y ∧ Y.Alive (s + 1) y ∧ e = Y.exc s y i
 
 /-- All excuses of a point can be added if one of them is there. -/
-theorem Good.add {s : ℕ} (hE : Y.Explains G ℓ φ s) (hβ : 0 ≤ β) (hα : 2 + β * φ ≤ α) {x y : V}
-    (ih : ∀ e ∈ Y.occ s, Reg G (fun k z => ℓ k z.2) α β (Y.cluster s e) (Y.noiseBelow s e))
-    {X : Set V} (hX : Y.Good G ℓ α β s x X) (hy : Y.Alive (s + 1) y) (hxy : Y.Conn (s + 1) x y)
+theorem Good.add {s : ℕ} (hE : Y.Explains G ℓ φ s) (hβ : 0 ≤ β) (hα : 2 * lam + β * φ ≤ α) {x y : V}
+    (ih : ∀ e ∈ Y.occ s, Reg G (fun k z => ℓ k z.2) lam α β (Y.cluster s e) (Y.noiseBelow s e))
+    {X : Set V} (hX : Y.Good G ℓ lam α β s x X) (hy : Y.Alive (s + 1) y) (hxy : Y.Conn (s + 1) x y)
     {j : ι} (hj : (s, Y.exc s y j) ∈ ⋃ e ∈ X, Y.cluster s e) :
-    ∃ X', X ⊆ X' ∧ Y.Good G ℓ α β s x X' ∧ ∀ i, Y.exc s y i ∈ X' := by
+    ∃ X', X ⊆ X' ∧ Y.Good G ℓ lam α β s x X' ∧ ∀ i, Y.exc s y i ∈ X' := by
   classical
-  have key : ∀ I : Finset ι, ∃ X', X ⊆ X' ∧ Y.Good G ℓ α β s x X' ∧
+  have key : ∀ I : Finset ι, ∃ X', X ⊆ X' ∧ Y.Good G ℓ lam α β s x X' ∧
       ∀ i ∈ I, Y.exc s y i ∈ X' := by
     intro I
     induction I using Finset.induction_on with
@@ -352,7 +352,7 @@ theorem Good.add {s : ℕ} (hE : Y.Explains G ℓ φ s) (hβ : 0 ≤ β) (hα : 
 
 /-- A noise point is its own explanation. -/
 theorem reg_noise (hβ : 0 ≤ β) (hℓ : ∀ x, ∑ i, ℓ i x ≤ 0) {s : ℕ} {x : V} (hx : x ∈ Y.noise s) :
-    Reg G (fun k z => ℓ k z.2) α β (Y.cluster s x) (Y.noiseBelow s x) := by
+    Reg G (fun k z => ℓ k z.2) lam α β (Y.cluster s x) (Y.noiseBelow s x) := by
   refine Reg.mono (Reg.single hβ (x := (s, x)) (hℓ x) rfl) ?_
     (Set.singleton_subset_iff.2 ⟨⟨x, conn_refl s x, ?_⟩, hx⟩)
   · rintro ⟨t, y⟩ ⟨rfl, h⟩
@@ -360,21 +360,33 @@ theorem reg_noise (hβ : 0 ≤ β) (hℓ : ∀ x, ∑ i, ℓ i x ≤ 0) {s : ℕ
   · cases s
     exacts [rfl, .inl rfl]
 
+/-- There is a closed walk with enough noise points for the values of the functions at `v`. -/
+def Short (Y : System V ι) (G : SimpleGraph (ℕ × V)) (ℓ : ι → V → ℤ) (lam α β : ℤ) (v : ι → V) :
+    Prop :=
+  ∃ (a : ℕ × V) (w : G.Walk a a) (F : Finset (ℕ × V)),
+    (∀ x ∈ F, x ∈ w.support ∧ x.2 ∈ Y.noise x.1) ∧ F.Nonempty ∧
+      lam * w.length + β * ∑ i, ℓ i (v i) ≤ α * (#F - 1)
+
 /-- **One step.** If the clusters at the time `s` have explanations, so have those at the time
-`s + 1`. -/
-theorem reg_succ [Nonempty ι] {s : ℕ} (hE : Y.Explains G ℓ φ s)
-    (hβ : 2 * (Fintype.card ι : ℤ) ≤ β) (hα : 2 + β * φ ≤ α)
-    (ih : ∀ x ∈ Y.occ s, Reg G (fun k z => ℓ k z.2) α β (Y.cluster s x) (Y.noiseBelow s x)) {x : V}
+`s + 1`. The constant `α` may become smaller, `α'`, if the sets of noise points are not too
+large. -/
+theorem reg_succ_drop [Nonempty ι] {s : ℕ} {α' : ℤ} (hE : Y.Explains G ℓ φ s) (hβ0 : 0 ≤ β)
+    (hα : 2 * lam + β * φ ≤ α)
+    (ih : ∀ x ∈ Y.occ s, Reg G (fun k z => ℓ k z.2) lam α β (Y.cluster s x) (Y.noiseBelow s x))
+    (hdrop : ∀ v : ι → V, (∀ σ : ι → ι, Y.Short G ℓ lam α β fun i => v (σ i)) →
+      ∀ (a : ℕ × V) (w : G.Walk a a) (F : Finset (ℕ × V)),
+        (∀ x ∈ F, x ∈ w.support ∧ x.2 ∈ Y.noise x.1) → F.Nonempty →
+          lam * w.length + β * ∑ i, ℓ i (v i) ≤ α * (#F - 1) →
+            2 * lam * Fintype.card ι + (α - α') * (#F - 1) ≤ β) {x : V}
     (hx : x ∈ Y.occ (s + 1)) :
-    Reg G (fun k z => ℓ k z.2) α β (Y.cluster (s + 1) x) (Y.noiseBelow (s + 1) x) := by
+    Reg G (fun k z => ℓ k z.2) lam α' β (Y.cluster (s + 1) x) (Y.noiseBelow (s + 1) x) := by
   classical
-  have hβ0 : 0 ≤ β := le_trans (by positivity) hβ
   by_cases hn : x ∈ Y.noise (s + 1)
   · exact reg_noise hβ0 hE.sum_nonpos hn
   have hxa : Y.Alive (s + 1) x := ⟨hx, hn⟩
   -- the excuses of `x`
   obtain ⟨i₀⟩ := ‹Nonempty ι›
-  have h0 : Y.Good G ℓ α β s x {Y.exc s x i₀} := by
+  have h0 : Y.Good G ℓ lam α β s x {Y.exc s x i₀} := by
     refine ⟨?_, fun e he => ⟨x, i₀, conn_refl _ _, hxa, he⟩⟩
     unfold Cover
     rw [Set.biUnion_singleton, Set.biUnion_singleton]
@@ -382,8 +394,8 @@ theorem reg_succ [Nonempty ι] {s : ℕ} (hE : Y.Explains G ℓ φ s)
   obtain ⟨X₀, -, h1, h2⟩ := h0.add hE hβ0 hα ih hxa (conn_refl _ _) (j := i₀)
     (Set.mem_biUnion rfl (mem_cluster_self _ _))
   -- the excuses of a point of the cluster
-  have hpath : ∀ y, Y.Conn (s + 1) x y → ∀ X, X₀ ⊆ X → Y.Good G ℓ α β s x X →
-      Y.Alive (s + 1) y ∧ ∃ X', X ⊆ X' ∧ Y.Good G ℓ α β s x X' ∧ ∀ i, Y.exc s y i ∈ X' := by
+  have hpath : ∀ y, Y.Conn (s + 1) x y → ∀ X, X₀ ⊆ X → Y.Good G ℓ lam α β s x X →
+      Y.Alive (s + 1) y ∧ ∃ X', X ⊆ X' ∧ Y.Good G ℓ lam α β s x X' ∧ ∀ i, Y.exc s y i ∈ X' := by
     intro y hy
     induction hy with
     | refl => exact fun X hX h => ⟨hxa, X, subset_rfl, h, fun i => hX (h2 i)⟩
@@ -397,7 +409,7 @@ theorem reg_succ [Nonempty ι] {s : ℕ} (hE : Y.Explains G ℓ φ s)
       exact ⟨hc, X'', h3.trans h6, h7, h8⟩
   intro u hu
   have hu1 : ∀ i, (u i).1 = s + 1 := fun i => (hu i).1
-  have hall : ∀ I : Finset ι, ∃ X, X₀ ⊆ X ∧ Y.Good G ℓ α β s x X ∧
+  have hall : ∀ I : Finset ι, ∃ X, X₀ ⊆ X ∧ Y.Good G ℓ lam α β s x X ∧
       ∀ i ∈ I, ∀ j, Y.exc s (u i).2 j ∈ X := by
     intro I
     induction I using Finset.induction_on with
@@ -410,8 +422,16 @@ theorem reg_succ [Nonempty ι] {s : ℕ} (hE : Y.Explains G ℓ φ s)
       exacts [h8, fun j => h6 (h5 k hk j)]
   obtain ⟨X, -, h4, h5⟩ := hall univ
   have halive : ∀ i, Y.Alive (s + 1) (u i).2 := fun i => (hpath _ (hu i).2 X₀ subset_rfl h1).1
+  have hcov : ∀ {z}, (z ∈ ⋃ e ∈ X, Y.noiseBelow s e) → z.2 ∈ Y.noise z.1 := fun hz => by
+    obtain ⟨e, -, hz⟩ := Set.mem_iUnion₂.1 hz
+    exact hz.2
   obtain ⟨a, w, F, e1, e2, e3, e4⟩ := h4.cover (fun i => (s, Y.exc s (u i).2 i)) fun i =>
     Set.mem_biUnion (h5 i (mem_univ i) i) (mem_cluster_self _ _)
+  have hd := hdrop (fun i => Y.exc s (u i).2 i) (fun σ => by
+    obtain ⟨a, w, F, -, e2, e3, e4⟩ := h4.cover (fun i => (s, Y.exc s (u (σ i)).2 (σ i))) fun i =>
+      Set.mem_biUnion (h5 (σ i) (mem_univ _) (σ i)) (mem_cluster_self _ _)
+    exact ⟨a, w, F, fun x hx => ⟨(e2 x hx).1, hcov (e2 x hx).2⟩, e3, e4⟩) a w F
+    (fun x hx => ⟨(e2 x hx).1, hcov (e2 x hx).2⟩) e3 e4
   obtain ⟨b, q, q1, q2, q3⟩ := exists_closed_arrows
     (fun i => hE.arrow (u i).2 i (halive i)) univ w e1
   refine ⟨b, q, F, fun i => ?_, fun z hz => ⟨q3 z (e2 z hz).1, ?_⟩, e3, ?_⟩
@@ -426,16 +446,26 @@ theorem reg_succ [Nonempty ι] {s : ℕ} (hE : Y.Explains G ℓ φ s)
     push_cast
     linarith
 
+/-- One step with the same constant. -/
+theorem reg_succ [Nonempty ι] {s : ℕ} (hE : Y.Explains G ℓ φ s) (hlam : 0 ≤ lam)
+    (hβ : 2 * lam * (Fintype.card ι : ℤ) ≤ β) (hα : 2 * lam + β * φ ≤ α)
+    (ih : ∀ x ∈ Y.occ s, Reg G (fun k z => ℓ k z.2) lam α β (Y.cluster s x) (Y.noiseBelow s x))
+    {x : V} (hx : x ∈ Y.occ (s + 1)) :
+    Reg G (fun k z => ℓ k z.2) lam α β (Y.cluster (s + 1) x) (Y.noiseBelow (s + 1) x) :=
+  reg_succ_drop hE (le_trans (by positivity) hβ) hα ih
+    (fun _ _ _ _ _ _ _ _ => by rwa [sub_self, zero_mul, add_zero]) hx
+
 /-- **Explanations.** For points `u i` in the cluster of a point there is a closed walk in
 space-time through them that visits `n ≥ 1` different noise points in the past of the cluster, and
-`length + β ∑ ℓ i (u i) ≤ α (n - 1)`. -/
+`lam * length + β ∑ ℓ i (u i) ≤ α (n - 1)`. -/
 theorem reg_cluster [Nonempty ι] (hE : ∀ s, Y.Explains G ℓ φ s)
-    (hβ : 2 * (Fintype.card ι : ℤ) ≤ β) (hα : 2 + β * φ ≤ α) (s : ℕ) :
-    ∀ x ∈ Y.occ s, Reg G (fun k z => ℓ k z.2) α β (Y.cluster s x) (Y.noiseBelow s x) := by
+    (hlam : 0 ≤ lam)
+    (hβ : 2 * lam * (Fintype.card ι : ℤ) ≤ β) (hα : 2 * lam + β * φ ≤ α) (s : ℕ) :
+    ∀ x ∈ Y.occ s, Reg G (fun k z => ℓ k z.2) lam α β (Y.cluster s x) (Y.noiseBelow s x) := by
   induction s with
   | zero => exact fun x hx =>
       reg_noise (le_trans (by positivity) hβ) (hE 0).sum_nonpos (Y.occ_zero hx)
-  | succ s ih => exact fun x hx => reg_succ (hE s) hβ hα ih hx
+  | succ s ih => exact fun x hx => reg_succ (hE s) hlam hβ hα ih hx
 
 end System
 

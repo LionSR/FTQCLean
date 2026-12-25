@@ -1745,7 +1745,7 @@ methods for connected sets (`ClusterBound`) are the candidates.
 **Numerical checks.** (1) Lemma 1 on random runs with `L = 5, 6, 9`, rates up to `0.3`, and random behaviour at odd vertices: no violation at 158912 points. (2) The identity of Lemma 2 on 3000 random trees, and the bounds 2 and 6 for forks and links by enumeration. (3) The full process with `p = q ≤ 0.006`, `L = 6, 10, 14`,
 `4L` rounds: no failure in 60 runs for each case. At `p = q = 0.01` it fails more often for larger `L`, so for this rule with random behaviour at odd vertices the real threshold seems to be below `0.01`.
 
-**Status.** An independent referee (another session, by hand) found no error in the theorem and its proof, and asked for four changes of wording, which are made (`docs/research/referee_statement34.md`). The extensions below were refereed later (`docs/research/referee_statement35.md`) and corrected; they are not in Lean. (Later: the theorem in every dimension, for the direction `(1, …, 1)`, and for both sectors of the four-dimensional code is in Lean, `FTQCLean/FT/SweepRule/Dim/`; see `old_open_problems_local.md`.)
+**Status.** An independent referee (another session, by hand) found no error in the theorem and its proof, and asked for four changes of wording, which are made (`docs/research/referee_statement34.md`). The extensions below were refereed later (`docs/research/referee_statement35.md`) and corrected; they are not in Lean. (Later: extension 1 is in Lean, `FTQCLean/FT/SweepRule/Schedule.lean`; the theorem in every dimension, for the direction `(1, …, 1)`, and for both sectors of the four-dimensional code is in Lean, `FTQCLean/FT/SweepRule/Dim/`; see `old_open_problems_local.md`.)
 
 **Lean.** The theorem is `sweep_threshold` in `FTQCLean/FT/SweepRule/Threshold.lean`: for `L ≥ 8` and `p ≤ p₀` the failure probability is at most `T L³ (p/p₀)^(⌊L/4⌋/2800)`, slightly better than above. Axioms: `propext`, `Classical.choice`, `Quot.sound`.
 `sweep_memory` is the form with free parameters, and `isBoundary_errors` the deterministic part. The rule may be different in every round, as long as it satisfies `IsSweep`; the sweep direction is any of the eight, but fixed.
@@ -1785,6 +1785,11 @@ Their setting (arXiv:2004.07247, Section II): the rhombic dodecahedral lattice, 
   `g + size(S) ≤ 18 (ν - 1)` and at most `122 (ν - 1)` edges.
 * If `S` is at the end of the block and `r ≥ 1`, then `g ≥ τ'`, so `ν - 1 ≥ τ'/18`. The closed walk of at most `244 (ν - 1)` steps is then longer than `m₀ = ⌊τ'/4⌋`, and one of its pieces with `m₀` steps has at least `m₀/488` noise points. So `B'` occurs. Hence outside `B'` one has `r = 0`, and the induction continues.
 * Outside `B'` all sets have coordinate differences below `L/32`, so Step 4 holds. After a full block without faults nothing is left. `P(B')` is bounded as in Lemma 3. ∎
+
+*In Lean, with a simpler proof* (`FTQCLean/FT/SweepRule/Schedule.lean`): `slow_threshold`: if every direction is used for at least `τ` rounds before it changes, `L ≥ 8` and `p ≤ p₀ = (126 · 750^2000)^(-28)`, the failure probability after `T` noisy and `L` clean rounds is at most `T L³ (p/p₀)^(min(τ, ⌊L/4⌋)/56000)`.
+`slow_threshold_log`: so for `p ≤ p₀/e` a period of `56000 log(T L³/ε)` rounds is enough for a failure probability `ε`. There is no upper limit for the length of the blocks. The proof has no induction over blocks and no poles.
+It keeps the inequality `λ · length + β ∑ ℓ_i(u_i) ≤ α (n - 1)` for closed walks through four points `u_i` of a cluster with `n` noise points. For a new direction it holds with `5 α`: some permutation `π` of the four points satisfies `|∑ ℓ'_i(u_i)| ≤ 5 ∑ ℓ_i(u_π(i))`, and the walk for `u_π` visits the same points.
+In each round the sum improves by 1, and this lowers `α` by a constant amount if `n - 1 ≤ m/49`, which holds without a crowded walk of `m` steps, with `λ = m`. After `m` rounds `α` has its old value.
 
 *A constant period.* The count breaks, because a cluster can pass through many blocks: the gain of one block is `τ`, and the change of the functionals can cost three times the size. This is not only the proof. Without noise a flat square loop with side `s` stays in its plane.
 The direction `(1,1)` cuts one corner, and `(-1,-1)` fills it again. In an exact run with the four directions `(1,1), (1,-1), (-1,1), (-1,-1)`, `τ` rounds each, for `τ = 1, 2, 4, 8`, the smallest square that is still there after `160 τ` rounds has the side `2τ + 1`. So for a constant period the removal property is false for loops larger than about `2τ`.
@@ -1941,7 +1946,7 @@ So for every rate `p` there is a finite period `τ₀(p)` from which on the memo
 
 *The simpler proof.* In the plane the rule is monotone: a face takes the value of the three faces behind it if these agree. Take an octagon, a square of side `4m + 2` with cut corners. One round only displaces its diagonal sides, and by at most `m` in total. So this tile stays for ever. By monotonicity unions of tiles stay too, so no concave corners have to be studied, and tiles can be added everywhere at the same time.
 
-*What remains between constant and logarithmic periods.* `SweepRule.sweep_threshold` (Lean) is for one fixed direction. For periods of at least `C log(L T)` there is a threshold on paper only (Statement 34, extension 1). The bound on the life time here is `p^(-O(τ²)) log L`. It still allows a life time that is polynomial in `L` for `τ ~ √(log L)`. Periods that grow more slowly than `log L` are open.
+*What remains between constant and logarithmic periods.* `SweepRule.sweep_threshold` (Lean) is for one fixed direction. For periods of at least `C log(L T)` there is a threshold: `SweepRule.slow_threshold` (Lean, Statement 34, extension 1). The bound on the life time here is `p^(-O(τ²)) log L`. It still allows a life time that is polynomial in `L` for `τ ~ √(log L)`. Periods that grow more slowly than `log L` are open.
 
 **The paper version, also for the lattice with boundaries.**
 

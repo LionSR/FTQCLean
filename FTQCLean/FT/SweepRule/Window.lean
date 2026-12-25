@@ -13,10 +13,10 @@ import Mathlib.Combinatorics.SimpleGraph.Walk.Traversal
 A closed walk on the infinite lattice that visits many noise points may visit the same point of the
 torus twice. A piece that is shorter than the torus does not have this problem.
 
-* `Crowded`: there are a start on the torus and `m` steps such that at least `m / 100` of the
+* `Crowded`: there are a start on the torus and `m` steps such that at least `m / (2 A)` of the
   positions are different noise points.
-* `crowded_of_walk`: **a closed walk with `n` different noise points, `length ≤ 50 (n - 1)` and
-  `m ≤ 50 (n - 1)` has such a piece.**
+* `crowded_of_walk`: **a closed walk with `n` different noise points, `length ≤ A (n - 1)` and
+  `m ≤ A (n - 1)` has such a piece.**
 -/
 
 open Finset
@@ -40,10 +40,10 @@ def pos {m : ℕ} (z : ℕ × Vertex L) (d : Fin m → Stp) (j : ℕ) : ℕ × V
   ((z.1 + ∑ l ∈ range j, if h : l < m then (d ⟨l, h⟩).time else 0).toNat,
     z.2 + proj L fun i => ∑ l ∈ range j, if h : l < m then (d ⟨l, h⟩).space i else 0)
 
-/-- A piece of a walk with `m` steps and at least `m / 100` different noise points, that starts at a
-noise point. -/
-def Crowded (S : ℕ → Set (Vertex L)) (m : ℕ) : Prop :=
-  ∃ (z : ℕ × Vertex L) (d : Fin m → Stp) (J : Finset (Fin m)), z.2 ∈ S z.1 ∧ m ≤ 100 * #J ∧
+/-- A piece of a walk with `m` steps and at least `m / (2 A)` different noise points, that starts at
+a noise point. -/
+def Crowded (S : ℕ → Set (Vertex L)) (A m : ℕ) : Prop :=
+  ∃ (z : ℕ × Vertex L) (d : Fin m → Stp) (J : Finset (Fin m)), z.2 ∈ S z.1 ∧ m ≤ 2 * A * #J ∧
     Set.InjOn (fun j : Fin m => pos z d j) J ∧ ∀ j ∈ J, (pos z d j).2 ∈ S (pos z d j).1
 
 theorem exists_stp {a b : ℕ × (Fin 3 → ℤ)} (h : a = b ∨ nearGraph.Adj a b) :
@@ -85,28 +85,28 @@ theorem abs_getVert_sub_le {a b : ℕ × (Fin 3 → ℤ)} (w : nearGraph.Walk a 
     linarith
 
 /-- **A piece with many noise points.** -/
-theorem crowded_of_walk {S : ℕ → Set (Vertex L)} {m : ℕ} (hm : 0 < m) (hL : 2 * m ≤ L)
+theorem crowded_of_walk {S : ℕ → Set (Vertex L)} {A m : ℕ} (hm : 0 < m) (hL : 2 * m ≤ L)
     {a : ℕ × (Fin 3 → ℤ)} (w : nearGraph.Walk a a) {F : Finset (ℕ × (Fin 3 → ℤ))}
-    (hF : ∀ p ∈ F, p ∈ w.support ∧ proj L p.2 ∈ S p.1) (hmw : m + 50 ≤ 50 * #F)
-    (hw : w.length + 50 ≤ 50 * #F) : Crowded S m := by
+    (hF : ∀ p ∈ F, p ∈ w.support ∧ proj L p.2 ∈ S p.1) (hmw : m + A ≤ A * #F)
+    (hw : w.length + A ≤ A * #F) : Crowded S A m := by
   classical
   choose! f hf hfw using fun p (hp : p ∈ F) =>
     SimpleGraph.Walk.mem_support_iff_exists_getVert.1 (hF p hp).1
   -- a block with many noise points
-  obtain ⟨q, hq⟩ : ∃ q, m ≤ 100 * #{p ∈ F | f p / m = q} := by
+  obtain ⟨q, hq⟩ : ∃ q, m ≤ 2 * A * #{p ∈ F | f p / m = q} := by
     by_contra! hc
     have h1 : #F = ∑ q ∈ range (w.length / m + 1), #{p ∈ F | f p / m = q} :=
       card_eq_sum_card_fiberwise fun p hp => by
         simpa using Nat.lt_succ_of_le (Nat.div_le_div_right (hfw p hp))
-    have h2 : 100 * #F ≤ (w.length / m + 1) * m := by
+    have h2 : 2 * A * #F ≤ (w.length / m + 1) * m := by
       rw [h1, mul_sum]
       calc _ ≤ ∑ q ∈ range (w.length / m + 1), m := sum_le_sum fun q _ => (hc q).le
         _ = _ := by rw [sum_const, card_range, smul_eq_mul]
     have h3 := Nat.div_mul_le_self w.length m
     rw [add_mul, one_mul] at h2
-    omega
+    nlinarith
   set F' := {p ∈ F | f p / m = q} with hF'
-  have hne : F'.Nonempty := card_pos.1 (by omega)
+  have hne : F'.Nonempty := card_pos.1 (Nat.pos_of_ne_zero fun h => by rw [h] at hq; omega)
   obtain ⟨p₀, hp₀, hmin⟩ := exists_min_image F' f hne
   have hmem : ∀ p ∈ F', p ∈ F ∧ f p / m = q := fun p hp => mem_filter.1 hp
   set n₀ := f p₀
