@@ -134,8 +134,6 @@ theorem sgn_one : sgn 1 = -1 := by
 theorem sgn_mul_self (v : F2) : sgn v * sgn v = 1 := by
   rw [← sgn_add, f2_add_self, sgn_zero]
 
-theorem f2fun_sub (a b : Q → F2) : a - b = a + b := f2_sub a b
-
 /-- The Pauli operator `P` read on the sites `e a`, with its phase. -/
 def pullP (e : Q₁ → Q) (P : Pauli Q) : Pauli Q₁ := ⟨P.x ∘ e, P.z ∘ e, P.phase⟩
 
@@ -192,15 +190,7 @@ variable [DecidableEq Q] [DecidableEq Q₁] [DecidableEq Q₂]
 ψ(t + x)`. -/
 theorem toMatrix_mulVec_apply (P : Pauli Q) (ψ : (Q → F2) → ℂ) (t : Q → F2) :
     (Pauli.toMatrix P *ᵥ ψ) t = Pauli.phaseChar P.phase * sgn (P.z ⬝ᵥ (t + P.x)) * ψ (t + P.x) := by
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (t + P.x)]
-  · rw [GenPauli.toMatrix_apply, ite_eq_left (by rw [add_assoc, f2_add_self, add_zero])]
-    rfl
-  · intro s _ hs
-    rw [GenPauli.toMatrix_apply, ite_eq_right, zero_mul]
-    intro h
-    exact hs (by rw [h, add_assoc, f2_add_self, add_zero])
-  · intro h
-    exact absurd (Finset.mem_univ _) h
+  rw [Pauli.toMatrix_mulVec_apply, sgn, Pauli.phaseChar_toPhase, Pauli.phaseChar_apply]
 
 /-- **A Pauli operator acts factorwise on a product state.** -/
 theorem toMatrix_mulVec_tensor (σ : Q₁ ⊕ Q₂ ≃ Q) (P : Pauli Q) (ψ₁ : (Q₁ → F2) → ℂ)
@@ -823,11 +813,8 @@ noncomputable def ampX (m : ι → F2) (ζ : (ι → F2) → ℂ) : ℂ := ∑ a
 /-- A codeword of a CSS code is invariant under the `X` stabilizers. -/
 theorem cssCodeword_add {C : CSSCode ι} {χ : (ι → F2) → ℂ}
     (hχ : χ ∈ C.toStabCode.codeSpace) {a : ι → F2} (ha : a ∈ C.C_X) (d : ι → F2) :
-    χ (d + a) = χ d := by
-  have h := congrFun (hχ (Pauli.ofX a) (CSSCode.ofX_mem_toStabCode ha)) d
-  rw [toMatrix_mulVec_apply] at h
-  simpa using h
-
+    χ (d + a) = χ d :=
+  C.apply_add_of_mem_codeSpace hχ ha d
 /-- **The transversal `X` measurement of `|0̄⟩` only gives words of `C_X^⊥`**: the amplitude of
 the outcome `m` vanishes unless `m ∈ C_X^⊥`. -/
 theorem mem_dual_of_ampX_zeroState_ne_zero {C : CSSCode ι} {m : ι → F2}
@@ -887,7 +874,7 @@ theorem steane_cnots_ideal (C : CSSCode ι) {χ : (ι → F2) → ℂ}
         ⟨fun h' => by simpa [add_assoc, f2_add_self] using C.C_Z.dual.add_mem h' hd,
           fun h' => C.C_Z.dual.add_mem h' hd⟩
       simp [plusState, hb]
-    · rw [cssCodeword_eq_zero hχ hd]
+    · rw [CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ hd]
       simp
   · simp [zeroState, ha]
 

@@ -148,7 +148,7 @@ theorem stab_zero : stab 0 = 0 :=
 /-- The characters of `𝔽₂⁴`: `∑_a (-1)^{a · t} = 16 [t = 0]`. -/
 theorem sum_sign (t : Fin 4 → F2) :
     ∑ a : Fin 4 → F2, (-1 : ℂ) ^ (a ⬝ᵥ t).val = if t = 0 then 16 else 0 := by
-  rw [HierarchyTeleportation.sum_neg_one_pow_dotProduct]
+  rw [F2.sum_neg_one_pow_dotProduct]
   norm_num
 
 theorem sum_sign' (a : Fin 4 → F2) :
@@ -193,7 +193,7 @@ theorem synProj_mulVec_ofZ {w : (Q15 → F2) → ℂ} (hw : w ∈ QRM15.toStabCo
       (Pauli.toMatrix (Pauli.ofZ f) *ᵥ w) (y + stab a) =
         (-1 : ℂ) ^ (a ⬝ᵥ (s + syn f)).val * (Pauli.toMatrix (Pauli.ofZ f) *ᵥ w) y := by
     intro a
-    rw [CSSCode.toMatrix_ofZ_mulVec_apply, CSSCode.toMatrix_ofZ_mulVec_apply,
+    rw [Pauli.toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply,
       QRM15.apply_add_of_mem_codeSpace hw (stab_mem a), dotProduct_add, dotProduct_comm f (stab a),
       stab_dotProduct, dotProduct_add, F2.neg_one_pow_val_add,
       F2.neg_one_pow_val_add]
@@ -282,7 +282,7 @@ theorem toMatrix_ofZ_mulVec_ofZ (c f : Q15 → F2) (w : (Q15 → F2) → ℂ) :
     Pauli.toMatrix (Pauli.ofZ c) *ᵥ (Pauli.toMatrix (Pauli.ofZ f) *ᵥ w) =
       Pauli.toMatrix (Pauli.ofZ (f + c)) *ᵥ w := by
   funext y
-  simp only [CSSCode.toMatrix_ofZ_mulVec_apply, add_dotProduct, F2.neg_one_pow_val_add]
+  simp only [Pauli.toMatrix_ofZ_mulVec_apply, add_dotProduct, F2.neg_one_pow_val_add]
   ring
 
 /-- A phase error preserves the norm. -/
@@ -291,7 +291,7 @@ theorem star_toMatrix_ofZ_dotProduct (c : Q15 → F2) (w : (Q15 → F2) → ℂ)
       star w ⬝ᵥ w := by
   rw [dotProduct, dotProduct]
   refine Finset.sum_congr rfl fun y _ => ?_
-  rw [Pi.star_apply, Pi.star_apply, CSSCode.toMatrix_ofZ_mulVec_apply, star_mul', star_pow,
+  rw [Pi.star_apply, Pi.star_apply, Pauli.toMatrix_ofZ_mulVec_apply, star_mul', star_pow,
     star_neg, star_one]
   have := sign_mul_self (c ⬝ᵥ y).val
   linear_combination (star (w y) * w y) * this
@@ -942,7 +942,7 @@ theorem vPerf_y0_one : vPerf (y0 + 1) = -(c0 * ω ^ 3) / 2 := by
 
 theorem toMatrix_ofZ_single_apply (v : (Q15 → F2) → ℂ) (x : Q15 → F2) :
     (Pauli.toMatrix (Pauli.ofZ (Pi.single j0 1)) *ᵥ v) x = (-1 : ℂ) ^ (x j0).val * v x := by
-  rw [CSSCode.toMatrix_ofZ_mulVec_apply, single_dotProduct, one_mul]
+  rw [Pauli.toMatrix_ofZ_mulVec_apply, single_dotProduct, one_mul]
 
 theorem vErr_y0 : vErr y0 = -(c0 / 2) := by
   rw [vErr, synProj_mulVec_apply]

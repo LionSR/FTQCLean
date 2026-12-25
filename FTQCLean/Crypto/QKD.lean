@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.Stabilizer.CSS
 import Mathlib.Data.Nat.Choose.Sum
 
@@ -136,23 +137,8 @@ variable [DecidableEq ι]
 /-- **The character sum over all words**: `∑_z (-1)^{z · y} = 2^n` if `y = 0` and `0`
 otherwise. -/
 theorem sum_sign (y : ι → F2) :
-    ∑ z : ι → F2, sign z y = if y = 0 then (2 : ℂ) ^ Fintype.card ι else 0 := by
-  classical
-  split_ifs with hy
-  · subst hy
-    simp [sign_zero_right]
-  · obtain ⟨i, hi⟩ := Function.ne_iff.mp hy
-    have hyi : y i = 1 := F2.eq_one_of_ne_zero hi
-    have hd : Pi.single i 1 ⬝ᵥ y = 1 := by rw [single_dotProduct, one_mul, hyi]
-    set S := ∑ z : ι → F2, sign z y
-    have hS : S = -S := by
-      calc S = ∑ z : ι → F2, sign (z + Pi.single i 1) y :=
-            (Fintype.sum_equiv (Equiv.addRight (Pi.single i 1)) _ _ fun _ ↦ rfl).symm
-        _ = -S := by
-          simp only [sign_add_left, sign_of_dotProduct_eq_one hd, mul_neg_one,
-            Finset.sum_neg_distrib, S]
-    have : (2 : ℂ) * S = 0 := by linear_combination hS
-    simpa using this
+    ∑ z : ι → F2, sign z y = if y = 0 then (2 : ℂ) ^ Fintype.card ι else 0 :=
+  F2.sum_neg_one_pow_dotProduct y
 
 open scoped Classical in
 /-- **The character sum over a linear code**: `∑_{w ∈ C} (-1)^{z · w} = |C|` if `z ∈ C^⊥` and `0`
@@ -160,59 +146,15 @@ otherwise. -/
 theorem sum_sign_mem (C : LinearCode F2 ι) (z : ι → F2) :
     ∑ w : ι → F2, (if w ∈ C then sign z w else 0) =
       if z ∈ C.dual then (Nat.card C : ℂ) else 0 := by
-  split_ifs with hz
-  · have h1 : ∀ w : ι → F2, (if w ∈ C then sign z w else 0) = if w ∈ C then 1 else 0 := by
-      intro w
-      split_ifs with hw
-      · rw [sign, dotProduct_comm, LinearCode.mem_dual.mp hz w hw]
-        simp
-      · rfl
-    simp only [h1, Finset.sum_boole, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  · obtain ⟨w₀, hw₀, hne⟩ : ∃ w₀ ∈ C, w₀ ⬝ᵥ z ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hz (LinearCode.mem_dual.mpr h)
-    have hd : z ⬝ᵥ w₀ = 1 := by rw [dotProduct_comm]; exact F2.eq_one_of_ne_zero hne
-    set S := ∑ w : ι → F2, (if w ∈ C then sign z w else 0)
-    have hS : S = -S := by
-      calc S = ∑ w : ι → F2, (if w + w₀ ∈ C then sign z (w + w₀) else 0) :=
-            (Fintype.sum_equiv (Equiv.addRight w₀) _ _ fun _ ↦ rfl).symm
-        _ = -S := by
-          simp only [S, ← Finset.sum_neg_distrib]
-          refine Finset.sum_congr rfl fun w _ ↦ ?_
-          rw [show (w + w₀ ∈ C ↔ w ∈ C) from ⟨fun h ↦ by simpa using C.sub_mem h hw₀,
-            fun h ↦ C.add_mem h hw₀⟩, sign_add_right, sign_of_dotProduct_eq_one hd]
-          split_ifs <;> simp
-    have : (2 : ℂ) * S = 0 := by linear_combination hS
-    simpa using this
+  simp only [sign, dotProduct_comm z]
+  rw [← Finset.sum_filter, LinearCode.sum_neg_one_pow_dotProduct]
 
 /-! ### Phase and bit errors on basis states -/
 
 /-- The phase error `Z^b` multiplies the amplitude of `|v⟩` by `(-1)^{b · v}`. -/
 theorem toMatrix_ofZ_mulVec (b : ι → F2) (ψ : (ι → F2) → ℂ) :
-    Pauli.toMatrix (Pauli.ofZ b) *ᵥ ψ = fun v ↦ sign b v * ψ v := by
-  ext t
-  simp only [mulVec, dotProduct, Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z,
-    GenPauli.ofZ_phase, add_zero, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-    ite_true, show (0 : ZMod 4).val = 0 from rfl, pow_zero, one_mul]
-  rfl
-
-/-- The bit error `X^a` sends the amplitude of `|v⟩` to `|v + a⟩`. -/
-theorem toMatrix_ofX_mulVec (a : ι → F2) (ψ : (ι → F2) → ℂ) :
-    Pauli.toMatrix (Pauli.ofX a) *ᵥ ψ = fun v ↦ ψ (v + a) := by
-  ext t
-  simp only [mulVec, dotProduct]
-  rw [Finset.sum_eq_single (t + a)]
-  · rw [Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, add_assoc,
-      F2.vec_add_self, add_zero, ite_eq_left rfl, zero_dotProduct]
-    simp [show (0 : ZMod 4).val = 0 from rfl, show (0 : F2).val = 0 from rfl]
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply, GenPauli.ofX_x, ite_eq_right, zero_mul]
-    intro hts
-    exact hs (by rw [hts, add_assoc, F2.vec_add_self, add_zero])
-  · intro hmem
-    exact absurd (Finset.mem_univ _) hmem
-
+    Pauli.toMatrix (Pauli.ofZ b) *ᵥ ψ = fun v ↦ sign b v * ψ v :=
+  Pauli.toMatrix_ofZ_mulVec b ψ
 
 /-! ### The coset states of Shor and Preskill -/
 
@@ -258,7 +200,7 @@ theorem toMatrix_ofZ_mulVec_cssState (C₂ : LinearCode F2 ι) (x z e : ι → F
 theorem toMatrix_ofX_mulVec_cssState (C₂ : LinearCode F2 ι) (x z e : ι → F2) :
     Pauli.toMatrix (Pauli.ofX e) *ᵥ cssState C₂ x z = sign z e • cssState C₂ (x + e) z := by
   classical
-  rw [toMatrix_ofX_mulVec]
+  rw [Pauli.toMatrix_ofX_mulVec]
   funext v
   have hsub : v + e - x = v - (x + e) := by
     rw [sub_add_eq_sub_sub, sub_eq_add_neg (v - x), neg_word e]

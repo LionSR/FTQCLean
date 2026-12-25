@@ -117,7 +117,7 @@ theorem add_lift_pairing_mem_dual (c : ι → F2) : c + lift P (pairing P c) ∈
 /-- Reading the pairings of `c`, with noise `z`, gives `c` plus the word of `z`, modulo `P^⊥`. -/
 theorem lift_pairing_add_sub_mem_dual (c : ι → F2) (z : Fin (Module.finrank F2 P) → F2) :
     lift P (pairing P c + z) - (c + lift P z) ∈ P.dual := by
-  rw [lift_add, add_sub_add_right_eq_sub, sub_eq_add_F2, add_comm]
+  rw [lift_add, add_sub_add_right_eq_sub, F2.vec_sub_eq_add, add_comm]
   exact add_lift_pairing_mem_dual P c
 
 theorem hammingNorm_lift_le (σ : Fin (Module.finrank F2 P) → F2) :

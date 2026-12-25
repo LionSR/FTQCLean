@@ -104,7 +104,7 @@ theorem hadamardSwitch_mul_encoder :
     rw [hw_def, ← hadamardSwitch_logicalZ, toMatrix_ofZ_one_mulVec_logicalKet_zero]
   have hw10 : w 1 = w 0 := by
     have h := congrFun hX 0
-    rwa [CSSCode.toMatrix_ofX_mulVec_apply, zero_add] at h
+    rwa [Pauli.toMatrix_ofX_mulVec_apply, zero_add] at h
   set β : ℂ := 4 * w 0 with hβ
   have hw' : w = β • logicalKet 0 + β • logicalKet 1 := by
     have h := eq_encoder_mulVec hw

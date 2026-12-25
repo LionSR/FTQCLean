@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.Clifford.Matrix.Maximal
 import FTQCLean.FT.ClosedSubgroupTangent
 import FTQCLean.FT.UniversalityPauliRotation
@@ -122,24 +123,16 @@ theorem neg_symp (x : Symp ι F2) : -x = x :=
 theorem sum_sgn_form (a : Symp ι F2) :
     ∑ w : Symp ι F2, sgn (Symp.form a w) =
       if a = 0 then (Fintype.card (Symp ι F2) : ℝ) else 0 := by
-  split_ifs with ha
-  · subst ha
-    simp [sgn]
-  · obtain ⟨w₀, hw₀⟩ : ∃ w₀, Symp.form a w₀ ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact ha (Symp.form_nondegenerate.1 a h)
-    have hw₀' : Symp.form a w₀ = 1 := (F2.eq_zero_or_eq_one _).resolve_left hw₀
-    have hshift : ∑ w : Symp ι F2, sgn (Symp.form a w) =
-        ∑ w : Symp ι F2, sgn (Symp.form a (w + w₀)) :=
-      (Fintype.sum_equiv (Equiv.addRight w₀) _ _ fun _ ↦ rfl).symm
-    have hneg : ∑ w : Symp ι F2, sgn (Symp.form a (w + w₀)) =
-        -∑ w : Symp ι F2, sgn (Symp.form a w) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun w _ ↦ ?_
-      rw [map_add, sgn_add, hw₀']
-      simp [sgn]
-    linarith
+  classical
+  have h : ∀ u : F2, sgn u = (-1) ^ u.val := fun u => by
+    rcases F2.eq_zero_or_eq_one u with rfl | rfl <;> simp [sgn, show (1 : ZMod 2).val = 1 from rfl]
+  have hs := F2.sum_neg_one_pow_hom (R := ℝ) (Symp.form a).toAddMonoidHom
+  have ha : (Symp.form a).toAddMonoidHom = 0 ↔ a = 0 :=
+    ⟨fun h => Symp.form_nondegenerate.1 a fun w => DFunLike.congr_fun h w,
+      fun h => by subst h; ext; simp⟩
+  simp only [ha] at hs
+  simp only [h]
+  exact hs
 
 /-- Products of two commutation signs. -/
 theorem sum_sgn_mul_sgn (v u : Symp ι F2) :

@@ -388,7 +388,7 @@ theorem sum_vecMulVec_pauliBell_mk (x : ι → F2) :
       simp only [hterm, ← Finset.mul_sum]
       have hs : ∑ z : ι → F2, (-1 : ℂ) ^ (z ⬝ᵥ (a + a')).val =
           if a + a' = 0 then (2 : ℂ) ^ Fintype.card ι else 0 :=
-        HierarchyTeleportation.sum_neg_one_pow_dotProduct (a + a')
+        F2.sum_neg_one_pow_dotProduct (a + a')
       rw [hs, amp_mul_amp]
       by_cases ha : a = a'
       · subst ha

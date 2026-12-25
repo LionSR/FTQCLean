@@ -78,7 +78,9 @@ theorem H_zero : H *ᵥ zeroKet = plusKet := by
   funext m
   simp only [Matrix.mulVec, dotProduct, H_apply, zeroKet_apply, mul_ite, mul_zero, ← sum_filter]
   simp_rw [mul_right_comm _ _ scale]
-  have hs := Gadget.sum_neg_one_dotProduct_linearCode S m
+  have hs : ∑ v with v ∈ S, (-1 : ℂ) ^ (m ⬝ᵥ v).val = _ :=
+    (sum_congr rfl fun v _ => by rw [dotProduct_comm]).trans
+      (LinearCode.sum_neg_one_pow_dotProduct S m)
   simp only [dotProduct] at hs
   rw [← Finset.mul_sum, hs, LinearCode.dual_dual,
     plusKet_apply, card]

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.FT.GateTeleportation
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 
@@ -248,30 +249,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 theorem star_neg_one_pow_val (a : F2) : star ((-1 : ℂ) ^ a.val) = (-1) ^ a.val := by
   simp
 
-/-- The character sum `∑_b (-1)^{b · v} = 2^n [v = 0]`. -/
-theorem sum_neg_one_pow_dotProduct (v : ι → F2) :
-    ∑ b : ι → F2, (-1 : ℂ) ^ (b ⬝ᵥ v).val =
-      if v = 0 then (2 : ℂ) ^ Fintype.card ι else 0 := by
-  split_ifs with hv
-  · subst hv
-    simp [ZMod.card]
-  · obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hv (funext h)
-    have h1 : (Pi.single i (1 : F2)) ⬝ᵥ v = 1 := by
-      rw [single_dotProduct, one_mul]
-      exact F2.eq_one_of_ne_zero hi
-    set T := ∑ b : ι → F2, (-1 : ℂ) ^ (b ⬝ᵥ v).val
-    have hT : T = -T := by
-      calc T = ∑ b : ι → F2, (-1 : ℂ) ^ ((b + Pi.single i 1) ⬝ᵥ v).val :=
-            (Fintype.sum_equiv (Equiv.addRight (Pi.single i 1)) _ _ fun _ => rfl).symm
-        _ = -T := by
-          simp only [add_dotProduct, F2.neg_one_pow_val_add, h1,
-            show (1 : ZMod 2).val = 1 from rfl, pow_one, mul_neg_one, Finset.sum_neg_distrib, T]
-    have : (2 : ℂ) * T = 0 := by linear_combination hT
-    simpa using this
-
 /-- The Pauli operator `X^a Z^b` with trivial phase. -/
 def xz (a b : ι → F2) : Pauli ι := ⟨a, b, 0⟩
 
@@ -346,7 +323,7 @@ theorem sum_vecMulVec_bellVec_xz :
       have e2 : (x' = y' + a) = True := eq_true h.2
       have e3 : (x = y + a ∧ x' = y' + a) = True := eq_true h
       simp only [e1, e2, ite_true, star_neg_one_pow_val]
-      rw [← sum_neg_one_pow_dotProduct]
+      rw [← F2.sum_neg_one_pow_dotProduct]
       refine Finset.sum_congr rfl fun b _ => ?_
       rw [dotProduct_add, F2.neg_one_pow_val_add]
     · have e3 : (x = y + a ∧ x' = y' + a) = False := eq_false h

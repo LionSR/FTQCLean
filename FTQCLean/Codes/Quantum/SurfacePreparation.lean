@@ -57,28 +57,6 @@ namespace CSSPrep
 
 variable {ι ρ : Type*} [Fintype ι] [DecidableEq ι] [Fintype ρ]
 
-theorem toMatrix_ofZ_mulVec' (b : ι → F2) (ψ : (ι → F2) → ℂ) :
-    Pauli.toMatrix (Pauli.ofZ b) *ᵥ ψ = fun v ↦ (-1 : ℂ) ^ (b ⬝ᵥ v).val * ψ v := by
-  ext t
-  simp only [mulVec, dotProduct, Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z,
-    GenPauli.ofZ_phase, add_zero, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-    ite_true, show (0 : ZMod 4).val = 0 from rfl, pow_zero, one_mul]
-
-theorem toMatrix_ofX_mulVec' (a : ι → F2) (ψ : (ι → F2) → ℂ) :
-    Pauli.toMatrix (Pauli.ofX a) *ᵥ ψ = fun v ↦ ψ (v + a) := by
-  ext t
-  simp only [mulVec, dotProduct]
-  rw [Finset.sum_eq_single (t + a)]
-  · rw [Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, add_assoc,
-      F2.vec_add_self, add_zero, ite_eq_left rfl, zero_dotProduct]
-    simp [show (0 : ZMod 4).val = 0 from rfl, show (0 : F2).val = 0 from rfl]
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply, GenPauli.ofX_x, ite_eq_right, zero_mul]
-    intro hts
-    exact hs (by rw [hts, add_assoc, F2.vec_add_self, add_zero])
-  · intro hmem
-    exact absurd (Finset.mem_univ _) hmem
-
 theorem neg_one_pow_mul_self (a : F2) : (-1 : ℂ) ^ a.val * (-1) ^ a.val = 1 := by
   rw [← F2.neg_one_pow_val_add, F2.add_self]
   rfl
@@ -106,7 +84,7 @@ theorem translate_of_mem {H : Matrix ρ ι F2} {s : ρ → F2} {w : (ι → F2) 
   have hrow : ∀ r y, w (y + H r) = (-1 : ℂ) ^ (s r).val * w y := by
     intro r y
     have := congrFun (hw r) y
-    rw [xChecks, toMatrix_ofX_mulVec'] at this
+    rw [xChecks, Pauli.toMatrix_ofX_mulVec] at this
     simpa using this
   have key : ∀ S : Finset ρ, ∀ y, w (y + ∑ r ∈ S, a r • H r) =
       (-1 : ℂ) ^ (∑ r ∈ S, a r * s r).val * w y := by
@@ -139,7 +117,7 @@ theorem zeroOutcome_apply (C : CSSCode ι) (z y : ι → F2) :
     zeroOutcome C z y =
       (Nat.card C.C_X : ℂ)⁻¹ * ((-1 : ℂ) ^ (z ⬝ᵥ y).val * (if y ∈ C.C_X then 1 else 0)) := by
   classical
-  simp only [zeroOutcome, toMatrix_ofZ_mulVec', Pi.smul_apply, smul_eq_mul, CSSCode.cosetState,
+  simp only [zeroOutcome, Pauli.toMatrix_ofZ_mulVec, Pi.smul_apply, smul_eq_mul, CSSCode.cosetState,
     sub_zero]
 
 omit [DecidableEq ι] in
@@ -161,7 +139,7 @@ theorem measure_xChecks_zero [Finite ρ] {C : CSSCode ι} (hH : C.C_X = LinearCo
   constructor
   · intro r
     funext y
-    rw [xChecks, toMatrix_ofX_mulVec']
+    rw [xChecks, Pauli.toMatrix_ofX_mulVec]
     have hr : H r ∈ C.C_X := hH ▸ LinearCode.row_mem_ofGenerator H r
     have hiff : y + H r ∈ C.C_X ↔ y ∈ C.C_X := by
       constructor
@@ -278,7 +256,7 @@ theorem measure_zChecks_plus (s : ρ → F2) :
   constructor
   · intro r
     funext y
-    rw [zChecks, toMatrix_ofZ_mulVec']
+    rw [zChecks, Pauli.toMatrix_ofZ_mulVec]
     simp only [plusOutcome, Pi.smul_apply, smul_eq_mul]
     split_ifs with hy
     · have : H r ⬝ᵥ y = s r := by rw [← hy]; rfl
@@ -292,7 +270,7 @@ theorem measure_zChecks_plus (s : ρ → F2) :
         push Not at h
         exact hy (funext h)
       have := congrFun (hw r) y
-      rw [zChecks, toMatrix_ofZ_mulVec'] at this
+      rw [zChecks, Pauli.toMatrix_ofZ_mulVec] at this
       simp only [Pi.smul_apply, smul_eq_mul] at this
       have hne := neg_one_pow_ne hr
       have : ((-1 : ℂ) ^ (H r ⬝ᵥ y).val - (-1) ^ (s r).val) * w y = 0 := by
@@ -310,7 +288,7 @@ superposition of `ker H`. -/
 theorem plusOutcome_eq (x : ι → F2) :
     plusOutcome H (H *ᵥ x) = Pauli.toMatrix (Pauli.ofX x) *ᵥ kerState H := by
   funext y
-  rw [toMatrix_ofX_mulVec']
+  rw [Pauli.toMatrix_ofX_mulVec]
   simp only [kerState, plusOutcome, mulVec_add]
   congr 1
   apply propext
@@ -321,7 +299,7 @@ theorem plusOutcome_eq (x : ι → F2) :
 theorem kerState_fixed_X {u : ι → F2} (hu : H *ᵥ u = 0) :
     Pauli.toMatrix (Pauli.ofX u) *ᵥ kerState H = kerState H := by
   funext y
-  rw [toMatrix_ofX_mulVec']
+  rw [Pauli.toMatrix_ofX_mulVec]
   simp only [kerState, plusOutcome, mulVec_add, hu, add_zero]
 
 /-- The uniform superposition of `ker H` is fixed by every `Z^g` with `g` in the row space of
@@ -330,7 +308,7 @@ theorem kerState_fixed_Z {g : ι → F2} (hg : g ∈ LinearCode.ofGenerator H) :
     Pauli.toMatrix (Pauli.ofZ g) *ᵥ kerState H = kerState H := by
   classical
   funext y
-  rw [toMatrix_ofZ_mulVec']
+  rw [Pauli.toMatrix_ofZ_mulVec]
   simp only [kerState, plusOutcome]
   split_ifs with hy
   · rw [LinearCode.mem_ofGenerator] at hg
@@ -344,7 +322,7 @@ restores the uniform superposition of `ker H`. -/
 theorem correct_plusOutcome {x x' : ι → F2} (hx : H *ᵥ x' = H *ᵥ x) :
     Pauli.toMatrix (Pauli.ofX x') *ᵥ plusOutcome H (H *ᵥ x) = kerState H := by
   funext y
-  rw [toMatrix_ofX_mulVec']
+  rw [Pauli.toMatrix_ofX_mulVec]
   simp only [kerState, plusOutcome, mulVec_add, hx]
   congr 1
   apply propext

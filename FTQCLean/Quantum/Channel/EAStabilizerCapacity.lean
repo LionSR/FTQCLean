@@ -322,7 +322,7 @@ theorem sum_star_mul_eq_sum_bobPauli {L : Type} (E : Matrix ((ι ⊕ κ) → F2)
     rw [show (if b' = v then (2 : ℂ) ^ Fintype.card κ else 0) =
         if b' + v = 0 then (2 : ℂ) ^ Fintype.card κ else 0 from
         if_congr F2.vec_add_eq_zero_iff.symm rfl rfl,
-      ← HierarchyTeleportation.sum_neg_one_pow_dotProduct, Finset.mul_sum]
+      ← F2.sum_neg_one_pow_dotProduct, Finset.mul_sum]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
     rw [dotProduct_add, F2.neg_one_pow_val_add]
     ring

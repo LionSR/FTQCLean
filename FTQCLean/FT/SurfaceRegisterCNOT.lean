@@ -189,32 +189,12 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 theorem ofX_mul_ofX (u v : ι → F2) :
     Pauli.toMatrix (Pauli.ofX u) * Pauli.toMatrix (Pauli.ofX v) =
       Pauli.toMatrix (Pauli.ofX (u + v)) := by
-  rw [Matrix.ext_iff_mulVec]
-  intro ψ
-  funext x
-  rw [← Matrix.mulVec_mulVec, CSSCode.toMatrix_ofX_mulVec_apply, CSSCode.toMatrix_ofX_mulVec_apply,
-    CSSCode.toMatrix_ofX_mulVec_apply, add_assoc]
+  rw [GenPauli.ofX_add, map_mul]
 
 theorem ofZ_mul_ofZ (u v : ι → F2) :
     Pauli.toMatrix (Pauli.ofZ u) * Pauli.toMatrix (Pauli.ofZ v) =
       Pauli.toMatrix (Pauli.ofZ (u + v)) := by
-  rw [Matrix.ext_iff_mulVec]
-  intro ψ
-  funext x
-  rw [← Matrix.mulVec_mulVec, toMatrix_ofZ_mulVec_apply, toMatrix_ofZ_mulVec_apply,
-    toMatrix_ofZ_mulVec_apply, add_dotProduct, sgn_add, mul_assoc]
-
-theorem ofZ_zero_toMatrix : Pauli.toMatrix (Pauli.ofZ (0 : ι → F2)) = 1 := by
-  rw [Matrix.ext_iff_mulVec]
-  intro ψ
-  funext x
-  rw [toMatrix_ofZ_mulVec_apply, zero_dotProduct, sgn_zero, one_mul, Matrix.one_mulVec]
-
-theorem ofX_zero_toMatrix : Pauli.toMatrix (Pauli.ofX (0 : ι → F2)) = 1 := by
-  rw [Matrix.ext_iff_mulVec]
-  intro ψ
-  funext x
-  rw [CSSCode.toMatrix_ofX_mulVec_apply, add_zero, Matrix.one_mulVec]
+  rw [GenPauli.ofZ_add, map_mul]
 
 theorem ofZ_mul_ofX (z v : ι → F2) :
     Pauli.toMatrix (Pauli.ofZ z) * Pauli.toMatrix (Pauli.ofX v) =
@@ -223,19 +203,20 @@ theorem ofZ_mul_ofX (z v : ι → F2) :
   intro ψ
   funext x
   rw [← Matrix.mulVec_mulVec, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec,
-    toMatrix_ofZ_mulVec_apply, CSSCode.toMatrix_ofX_mulVec_apply, Pi.smul_apply,
-    CSSCode.toMatrix_ofX_mulVec_apply, toMatrix_ofZ_mulVec_apply, smul_eq_mul, dotProduct_add,
-    sgn_add]
+    Pauli.toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofX_mulVec_apply, Pi.smul_apply,
+    Pauli.toMatrix_ofX_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply, smul_eq_mul, dotProduct_add,
+    F2.neg_one_pow_val_add]
   have hs := sgn_mul_self (z ⬝ᵥ v)
-  linear_combination (-(sgn (z ⬝ᵥ x) * ψ (x + v))) * hs
+  rw [sgn] at hs ⊢
+  linear_combination (-((-1) ^ (z ⬝ᵥ x).val * ψ (x + v))) * hs
 
 end OnePatch
 
 theorem XL_mul_self (k : Fin n) : XL (m := m) k * XL k = 1 := by
-  rw [XL, onPatch_mul, ofX_mul_ofX, F2.vec_add_self, ofX_zero_toMatrix, onPatch_one]
+  rw [XL, onPatch_mul, ofX_mul_ofX, F2.vec_add_self, GenPauli.ofX_zero, map_one, onPatch_one]
 
 theorem ZL_mul_self (k : Fin n) : ZL (m := m) k * ZL k = 1 := by
-  rw [ZL, onPatch_mul, ofZ_mul_ofZ, F2.vec_add_self, ofZ_zero_toMatrix, onPatch_one]
+  rw [ZL, onPatch_mul, ofZ_mul_ofZ, F2.vec_add_self, GenPauli.ofZ_zero, map_one, onPatch_one]
 
 /-- `Z̄` and `X̄` of the same patch anticommute. -/
 theorem ZL_mul_XL (k : Fin n) : ZL (m := m) k * XL k = -(XL k * ZL k) := by

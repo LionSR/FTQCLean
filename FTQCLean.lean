@@ -37,6 +37,7 @@ import FTQCLean.Circuit.ReversibleArithmetic
 import FTQCLean.Circuit.AddressedFaultSupport
 import FTQCLean.Circuit.AddressedFaultBudget
 import FTQCLean.Classical.Bounds
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Code
 import FTQCLean.Classical.LDPC.Gallager

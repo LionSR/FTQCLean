@@ -330,7 +330,7 @@ theorem prepare_comp_layersMap [DecidableEq Q] [Fintype Cb] (h : IsMeasuringCSS 
   have hx : (fun i => s (.inr (.inl i))) ᵥ* HX ∈ C.C_X := by
     rw [vecMul_eq_sum]
     exact C.C_X.sum_mem fun i _ => C.C_X.smul_mem _ (hX i)
-  have h1 := PauliFrame.ECCircuit.cssCodeword_add hχ hx fun q => s (.inl q)
+  have h1 := CSSCode.apply_add_of_mem_codeSpace _ hχ hx fun q => s (.inl q)
   change (if (fun j => s (.inr (.inr j))) + HZ *ᵥ ((fun q => s (.inl q)) + _) = 0 then
     χ ((fun q => s (.inl q)) + _) else 0) = _
   by_cases h0 : χ (fun q => s (.inl q)) = 0

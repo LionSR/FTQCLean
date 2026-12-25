@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.CSS
@@ -1476,46 +1477,6 @@ theorem ancXProj_mulVec_tensorBlock [DecidableEq ι] (m : ι → F2) (χ φ : (�
             ← Pauli.phaseChar_toPhase, map_add, AddChar.map_add_eq_mul]
           ring
 
-open Classical in
-/-- Character orthogonality over a binary linear code `L`: `∑ u ∈ L, (-1)^{v · u}` equals `|L|`
-if `v ∈ L.dual` and `0` otherwise. -/
-theorem sum_neg_one_dotProduct_linearCode [DecidableEq ι] (L : LinearCode F2 ι)
-    (v : ι → F2) :
-    ∑ u ∈ Finset.univ.filter (· ∈ L), (-1 : ℂ) ^ (v ⬝ᵥ u).val =
-      if v ∈ L.dual then (Nat.card L : ℂ) else 0 := by
-  split_ifs with hv
-  · have h1 : ∀ u ∈ Finset.univ.filter (· ∈ L), (-1 : ℂ) ^ (v ⬝ᵥ u).val = 1 := fun u hu => by
-      have hdot : v ⬝ᵥ u = 0 := by
-        rw [dotProduct_comm]
-        exact LinearCode.mem_dual.1 hv u (Finset.mem_filter.1 hu).2
-      simp [hdot]
-    rw [Finset.sum_congr rfl h1, Finset.sum_const, nsmul_eq_mul, mul_one,
-      Nat.card_eq_fintype_card, Fintype.card_subtype]
-  · rw [LinearCode.mem_dual] at hv
-    push Not at hv
-    obtain ⟨u₀, hu₀, hdot⟩ := hv
-    have hdot1 : v ⬝ᵥ u₀ = 1 := by
-      rw [dotProduct_comm]
-      exact F2.eq_one_of_ne_zero hdot
-    have hneg :
-        ∑ u ∈ Finset.univ.filter (· ∈ L), (-1 : ℂ) ^ (v ⬝ᵥ u).val =
-        -(∑ u ∈ Finset.univ.filter (· ∈ L), (-1 : ℂ) ^ (v ⬝ᵥ u).val) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_bij (fun u _ => u + u₀) ?_ ?_ ?_ ?_
-      · intro u hu
-        exact Finset.mem_filter.2 ⟨Finset.mem_univ _, L.add_mem (Finset.mem_filter.1 hu).2 hu₀⟩
-      · intro u₁ _ u₂ _ h
-        exact add_right_cancel h
-      · intro u hu
-        exact ⟨u + u₀,
-          Finset.mem_filter.2 ⟨Finset.mem_univ _, L.add_mem (Finset.mem_filter.1 hu).2 hu₀⟩,
-          by rw [add_assoc, F2.vec_add_self, add_zero]⟩
-      · intro u _
-        rw [dotProduct_add, hdot1, ← Pauli.phaseChar_toPhase, ← Pauli.phaseChar_toPhase,
-          map_add, AddChar.map_add_eq_mul, F2.toPhase_one, Pauli.phaseChar_two, mul_neg_one,
-          neg_neg]
-    exact CharZero.eq_neg_self_iff.1 hneg
-
 /-- **Exact post-measurement state of Steane `Z`-error extraction (Gottesman, Section 11.2)**:
 for any codeword `ψ ∈ C.toStabCode.codeSpace`, data error `X^{e_x} Z^{e_z}`, ancilla error
 `X^{a_x} Z^{a_z}`, and ancilla `X`-measurement outcome `m`, the post-measurement state is nonzero
@@ -1589,7 +1550,8 @@ theorem steaneEC_Z_outcome_mem [DecidableEq ι] {C : CSSCode ι} {ψ : (ι → F
       _ = if m + e_z + a_z ∈ C.C_X.dual then
             (-1 : ℂ) ^ (m ⬝ᵥ a_x).val * (Nat.card C.C_X : ℂ)
           else 0 := by
-          rw [sum_neg_one_dotProduct_linearCode]
+          simp only [dotProduct_comm (m + e_z + a_z)]
+          rw [LinearCode.sum_neg_one_pow_dotProduct]
           split_ifs <;> simp
   rw [hinner]
   split_ifs <;> simp

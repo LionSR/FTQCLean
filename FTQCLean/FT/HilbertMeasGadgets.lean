@@ -630,9 +630,9 @@ theorem coset_zeroState_eq {C : CSSCode ι} {χ : (ι → F2) → ℂ}
   funext d
   by_cases hd : d ∈ C.C_Z.dual
   swap
-  · rw [cssCodeword_eq_zero hχ hd, zero_mul]
+  · rw [CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ hd, zero_mul]
     split_ifs
-    · simp [zParityProj, Matrix.mulVec_diagonal, cssCodeword_eq_zero hχ hd]
+    · simp [zParityProj, Matrix.mulVec_diagonal, CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ hd]
     · rfl
   split_ifs with hm
   · have key : d + m ∈ C.C_X ↔ zParities C d = zParities C m := by

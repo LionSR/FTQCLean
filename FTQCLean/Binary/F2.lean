@@ -54,6 +54,10 @@ theorem vec_add_eq_zero_iff {ι : Type*} {a b : ι → F2} : a + b = 0 ↔ a = b
 theorem vec_add_add_cancel {ι : Type*} (a b : ι → F2) : a + b + b = a := by
   rw [add_assoc, vec_add_self, add_zero]
 
+/-- Subtraction of binary vectors is addition. -/
+theorem vec_sub_eq_add {ι : Type*} (a b : ι → F2) : a - b = a + b := by
+  rw [sub_eq_add_neg, show -b = b from funext fun j => neg_eq (b j)]
+
 /-- An element of `F2` is zero or one. -/
 theorem eq_zero_or_eq_one (a : F2) : a = 0 ∨ a = 1 := by
   revert a; decide

@@ -121,23 +121,6 @@ theorem joint_zero_left (φ : (α → F2) → ℂ) : joint (0 : (ι → F2) → 
 variable [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α]
 
 omit [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] in
-/-- The action of a Pauli matrix on a state: `i^k X^x Z^z` sends the amplitude at `t + x` to `t`
-with the sign `(-1)^(z · (t + x))`. -/
-theorem toMatrix_mulVec_apply {κ : Type*} [Fintype κ] [DecidableEq κ] (P : Pauli κ)
-    (ψ : (κ → F2) → ℂ) (t : κ → F2) :
-    (toMatrix P *ᵥ ψ) t =
-      Complex.I ^ P.phase.val * (-1 : ℂ) ^ (P.z ⬝ᵥ (t + P.x)).val * ψ (t + P.x) := by
-  have hxx : P.x + P.x = 0 := funext fun i => F2.add_self (P.x i)
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (t + P.x)]
-  · rw [toMatrix_apply, add_assoc, hxx, add_zero, ite_eq_left rfl]
-  · intro s _ hs
-    rw [toMatrix_apply]
-    have hne : t ≠ s + P.x := fun h => hs (by rw [h, add_assoc, hxx, add_zero])
-    simp [hne]
-  · intro habs
-    exact absurd (Finset.mem_univ _) habs
-
-omit [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] in
 /-- The action of a Pauli operator on integer-valued states, without its phase: the amplitude at
 `t + x` moves to `t` with the sign `(-1)^(z · (t + x))`. It computes Pauli matrices on states
 with integer amplitudes by `decide`. -/

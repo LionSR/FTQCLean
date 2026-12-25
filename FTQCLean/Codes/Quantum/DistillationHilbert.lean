@@ -91,29 +91,6 @@ namespace CSSCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] (C : CSSCode ι)
 
-/-- `Z^b` multiplies the amplitude of `|v⟩` by `(-1)^{b · v}`. -/
-theorem toMatrix_ofZ_mulVec_apply (b : ι → F2) (ψ : (ι → F2) → ℂ) (v : ι → F2) :
-    (Pauli.toMatrix (Pauli.ofZ b) *ᵥ ψ) v = (-1 : ℂ) ^ (b ⬝ᵥ v).val * ψ v := by
-  simp only [mulVec, dotProduct, Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z,
-    GenPauli.ofZ_phase, add_zero, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-    ite_true, show (0 : ZMod 4).val = 0 from rfl, pow_zero, one_mul]
-
-/-- `X^a` sends the amplitude of `|v⟩` to `|v + a⟩`. -/
-theorem toMatrix_ofX_mulVec_apply (a : ι → F2) (ψ : (ι → F2) → ℂ) (v : ι → F2) :
-    (Pauli.toMatrix (Pauli.ofX a) *ᵥ ψ) v = ψ (v + a) := by
-  simp only [mulVec, dotProduct]
-  rw [Finset.sum_eq_single (v + a)]
-  · rw [Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, add_assoc,
-      F2.vec_add_self, add_zero, ite_eq_left rfl, zero_dotProduct]
-    simp [show (0 : ZMod 4).val = 0 from rfl, show (0 : F2).val = 0 from rfl]
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply, GenPauli.ofX_x, ite_eq_right, zero_mul]
-    intro hts
-    apply hs
-    rw [hts, add_assoc, F2.vec_add_self, add_zero]
-  · intro h
-    exact absurd (Finset.mem_univ _) h
-
 /-- `Z^b` is the diagonal matrix of the signs `(-1)^{b · v}`. -/
 theorem toMatrix_ofZ_eq_diagonal (b : ι → F2) :
     Pauli.toMatrix (Pauli.ofZ b) = Matrix.diagonal fun v => (-1 : ℂ) ^ (b ⬝ᵥ v).val := by
@@ -146,25 +123,14 @@ theorem card_filter_mem (D : LinearCode F2 ι) :
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 open Classical in
-/-- The character sum over a linear code, as a sum over its elements. -/
-theorem sum_filter_neg_one_pow (D : LinearCode F2 ι) (w : ι → F2) :
-    ∑ v ∈ univ.filter (· ∈ D), (-1 : ℂ) ^ (w ⬝ᵥ v).val =
-      if w ∈ D.dual then (Nat.card D : ℂ) else 0 := by
-  rw [Finset.sum_filter, ← sum_neg_one_pow_dotProduct D w]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  rw [dotProduct_comm]
-
-open Classical in
 /-- `Π_Z` keeps the amplitudes on `C_Z⊥` and kills the others. -/
 theorem projZ_mulVec_apply (ψ : (ι → F2) → ℂ) (y : ι → F2) :
     (C.projZ *ᵥ ψ) y = if y ∈ C.C_Z.dual then ψ y else 0 := by
   classical
   rw [projZ, Matrix.smul_mulVec, Matrix.sum_mulVec, Pi.smul_apply, Finset.sum_apply]
-  simp only [toMatrix_ofZ_mulVec_apply, smul_eq_mul]
+  simp only [Pauli.toMatrix_ofZ_mulVec_apply, smul_eq_mul]
   rw [← Finset.sum_mul]
-  have h := sum_filter_neg_one_pow C.C_Z y
-  simp only [dotProduct_comm y] at h
-  rw [h]
+  rw [LinearCode.sum_neg_one_pow_dotProduct]
   split_ifs
   · rw [← mul_assoc, inv_mul_cancel₀ (natCard_ne_zero _), one_mul]
   · simp
@@ -176,24 +142,7 @@ theorem projX_mulVec_apply (ψ : (ι → F2) → ℂ) (y : ι → F2) :
       (Nat.card C.C_X : ℂ)⁻¹ * ∑ x ∈ univ.filter (· ∈ C.C_X), ψ (y + x) := by
   classical
   rw [projX, Matrix.smul_mulVec, Matrix.sum_mulVec, Pi.smul_apply, Finset.sum_apply]
-  simp only [toMatrix_ofX_mulVec_apply, smul_eq_mul]
-
-/-- The vectors of the code space are invariant under the translations by `C_X` and vanish off
-`C_Z⊥`. -/
-theorem apply_add_of_mem_codeSpace {w : (ι → F2) → ℂ} (hw : w ∈ C.toStabCode.codeSpace)
-    {x : ι → F2} (hx : x ∈ C.C_X) (y : ι → F2) : w (y + x) = w y := by
-  have h := congrFun (hw (Pauli.ofX x) (ofX_mem_toStabCode_iff.2 hx)) y
-  rwa [toMatrix_ofX_mulVec_apply] at h
-
-theorem apply_eq_zero_of_mem_codeSpace {w : (ι → F2) → ℂ} (hw : w ∈ C.toStabCode.codeSpace)
-    {y : ι → F2} (hy : y ∉ C.C_Z.dual) : w y = 0 := by
-  rw [LinearCode.mem_dual] at hy
-  push Not at hy
-  obtain ⟨z, hz, hzy⟩ := hy
-  have h := congrFun (hw (Pauli.ofZ z) (ofZ_mem_toStabCode_iff.2 hz)) y
-  rw [toMatrix_ofZ_mulVec_apply, F2.eq_one_of_ne_zero hzy,
-    show (1 : F2).val = 1 from rfl, pow_one, neg_one_mul] at h
-  exact CharZero.neg_eq_self_iff.1 h
+  simp only [Pauli.toMatrix_ofX_mulVec_apply, smul_eq_mul]
 
 /-- **`Π = Π_X Π_Z`** (Gottesman, eq. (13.24)): the projector onto the code space of a CSS code,
 the average of its stabilizers, is the product of the averages of its `X`-type and of its
@@ -259,7 +208,7 @@ theorem projector_mulVec_ofZ_mulVec {w : (ι → F2) → ℂ} (hw : w ∈ C.toSt
     rw [projZ_mulVec_apply]
     split_ifs with hy
     · rfl
-    · rw [toMatrix_ofZ_mulVec_apply, C.apply_eq_zero_of_mem_codeSpace hw hy, mul_zero]
+    · rw [Pauli.toMatrix_ofZ_mulVec_apply, C.apply_eq_zero_of_mem_codeSpace hw hy, mul_zero]
   rw [projector_eq_projX_mul_projZ, ← Matrix.mulVec_mulVec, hZ]
   funext y
   rw [projX_mulVec_apply]
@@ -267,11 +216,13 @@ theorem projector_mulVec_ofZ_mulVec {w : (ι → F2) → ℂ} (hw : w ∈ C.toSt
       (Pauli.toMatrix (Pauli.ofZ e) *ᵥ w) (y + x) =
         (-1 : ℂ) ^ (e ⬝ᵥ x).val * (Pauli.toMatrix (Pauli.ofZ e) *ᵥ w) y := by
     intro x hx
-    rw [toMatrix_ofZ_mulVec_apply, toMatrix_ofZ_mulVec_apply,
+    rw [Pauli.toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply,
       C.apply_add_of_mem_codeSpace hw (Finset.mem_filter.1 hx).2, dotProduct_add,
       F2.neg_one_pow_val_add]
     ring
-  rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul, sum_filter_neg_one_pow]
+  rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul]
+  simp only [dotProduct_comm e]
+  rw [LinearCode.sum_neg_one_pow_dotProduct]
   split_ifs with he
   · rw [← mul_assoc, inv_mul_cancel₀ (natCard_ne_zero _), one_mul]
   · simp
@@ -698,7 +649,7 @@ theorem teleport_ofZ {u : (ι → F2) → ℂ} (hu : ∀ x, star (u x) * u x = 1
   rw [magicState, ← diagonal_mulVec_ofZ_comm, teleport_diagonal_mulVec hu]
   funext s
   simp only [tensorBlock, Pi.smul_apply, smul_eq_mul, Matrix.mulVec_diagonal,
-    CSSCode.toMatrix_ofZ_mulVec_apply, plusState_apply, dotProduct_add,
+    Pauli.toMatrix_ofZ_mulVec_apply, plusState_apply, dotProduct_add,
     F2.neg_one_pow_val_add]
   ring
 
@@ -746,7 +697,7 @@ theorem diagonal_eq_sum_zCoeff (d : (ι → F2) → ℂ) :
       ring
     simp_rw [key]
     rw [← Finset.mul_sum, Finset.sum_comm]
-    simp_rw [← Finset.mul_sum, HierarchyTeleportation.sum_neg_one_pow_dotProduct]
+    simp_rw [← Finset.mul_sum, F2.sum_neg_one_pow_dotProduct]
     rw [Finset.sum_eq_single x]
     · rw [F2.vec_add_self, ite_eq_left rfl, mul_comm (d x), ← mul_assoc, inv_mul_cancel₀ h2,
         one_mul]
@@ -1274,7 +1225,7 @@ theorem projZ_mulVec_ofZ {ι : Type*} [Fintype ι] [DecidableEq ι] (C : CSSCode
       Pauli.toMatrix (Pauli.ofZ e) *ᵥ (C.projZ *ᵥ v) := by
   classical
   funext y
-  rw [C.projZ_mulVec_apply, CSSCode.toMatrix_ofZ_mulVec_apply, CSSCode.toMatrix_ofZ_mulVec_apply,
+  rw [C.projZ_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply,
     C.projZ_mulVec_apply]
   split_ifs <;> simp
 
