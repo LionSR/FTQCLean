@@ -22,7 +22,7 @@ operators on the outputs are tested.
 * `STower.postCat`, `STower.outVal_postCat`: a circuit followed by a measurement-free program, and
   its output.
 * `STower.dec_back`: the decoding circuit decodes, checked in the Heisenberg picture.
-* `STower.dft`: `FT(C)` followed by the decoders of the outputs `O`.
+* `STower.dft`: `FT(C)` followed by the decoders of the outputs.
 * `STower.push_outVal`: the ideal output of `FT(C)`, on the records that decode to `s`, is the ideal
   output of `C` on the record `s`.
 * `STower.level_out` (**one level of the simulation with decoded outputs**): for all Pauli faults
@@ -33,7 +33,8 @@ operators on the outputs are tested.
 ## Restrictions
 
 Clifford circuits, the Steane code, Pauli faults fixed in advance. One level only: the recursion
-over the levels, and the law of the errors under local stochastic noise, are not proved here.
+over the levels, and the law of the errors under local stochastic noise, are in
+`FTQCLean.FT.Tower.OutputTower`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Section 5 (the ancillas are prepared on a concatenated code and decoded level
@@ -368,18 +369,18 @@ theorem sum_outVal_postCat {Out : Type} (S : STower.Circuit Out) (E : Pre S.Q)
 
 section Level
 
-variable {Out : Type} (C : STower.Circuit Out)
+variable {Out I : Type} (C : STower.Circuit Out)
 
-/-- The block of `FT(C)` of an output `q ∈ O` of `C`. -/
-abbrev outB (O : Finset C.Q) (q : O) : BN C.Q C.L (Lnk C.prog) := Sum.inl q.val
+/-- The block of `FT(C)` of the output `o i` of `C`. -/
+abbrev outB (o : I → C.Q) (i : I) : BN C.Q C.L (Lnk C.prog) := Sum.inl (o i)
 
-theorem outB_injective (O : Finset C.Q) : Function.Injective (outB C O) :=
-  fun _ _ h => Subtype.ext (Sum.inl_injective h)
+theorem outB_injective {o : I → C.Q} (ho : Function.Injective o) : Function.Injective (outB C o) :=
+  fun _ _ h => ho (Sum.inl_injective h)
 
 /-- **`FT(C)` with decoded outputs**: `FT(C)`, and then the decoding circuit of the Steane code on
-the block of every output `q ∈ O` of `C`. The logical qubit of the block ends on its qubit `2`. -/
-noncomputable def dft (O : Finset C.Q) : STower.Circuit Out :=
-  postCat (sft C) (decPost (outB C O))
+the block of every output `o i` of `C`. The logical qubit of the block ends on its qubit `2`. -/
+noncomputable def dft [Fintype I] [DecidableEq I] (o : I → C.Q) : STower.Circuit Out :=
+  postCat (sft C) (decPost (outB C o))
 
 /-- **The operator on the decoded outputs** with the `X` word `A` and the `Z` word `A'`. -/
 def outOp (A A' : C.Q → Bool) : PV (sft C).Q := (0, lay at2 (dbl A), lay at2 (dbl A'))
@@ -445,36 +446,38 @@ theorem outEst_add (hC : PrepFirstS ∅ C.prog) (φ : (sft C).L → Bool) {ρ : 
     (B := (⟨0, 0⟩, ⟨0, 0⟩)) (C := (⟨0, 0⟩, ⟨0, 0⟩)) h1 h1
   exact Prod.ext k1.1 k2.1
 
-/-- The output `q` is **clean** for the faults `F` of `FT(C)` with decoded outputs, confined to `Φ`
-on `FT(C)`: the last location of `C` on `q` is a plain wait, this wait is good, and there is no
-fault in its gadget, in its leading EC gadget and in the decoder of the block of `q`. -/
-def CleanOut (O : Finset C.Q) (Φ : Finset (sft C).L) (F : (dft C O).L → Fault) (q : C.Q) : Prop :=
-  ∃ A B l, A ++ (l, .wait q) :: B = C.prog ∧ (∀ y ∈ B, q ∉ y.2.supp) ∧ C.had l = false ∧
+/-- The output `o i` is **clean** for the faults `F` of `FT(C)` with decoded outputs, confined to
+`Φ` on `FT(C)`: the last location of `C` on `o i` is a plain wait, this wait is good, and there is
+no fault in its gadget, in its leading EC gadget and in the decoder of the block. -/
+def CleanOut [Fintype I] [DecidableEq I] (o : I → C.Q) (Φ : Finset (sft C).L)
+    (F : (dft C o).L → Fault) (i : I) : Prop :=
+  ∃ A B l, A ++ (l, .wait (o i)) :: B = C.prog ∧ (∀ y ∈ B, o i ∉ y.2.supp) ∧ C.had l = false ∧
     C.ph l = false ∧ l ∉ badX C.nodup Φ ∧ (∀ g, F (Sum.inl (gs C.prog l g)) = 0) ∧
-    (∀ k : Lnk C.prog, k.cons = l → k.val.2 = q → ∀ a, F (Sum.inl (DagExRec.Site.ec k a)) = 0) ∧
-    ∀ h : q ∈ O, ∀ k, F (Sum.inr (⟨q, h⟩, k)) = 0
+    (∀ k : Lnk C.prog, k.cons = l → k.val.2 = o i → ∀ a, F (Sum.inl (DagExRec.Site.ec k a)) = 0) ∧
+    ∀ k, F (Sum.inr (i, k)) = 0
 
 /-- **One level of the simulation with decoded outputs.** For the faults `F` of `FT(C)` with
 decoded outputs there are faults `G` of `C`, zero at the good locations, and a Pauli error `e` of
 the outputs, zero on the clean outputs, such that the corrected output of `FT(C)` on the
 records that decode to `s` is the output of `C` with the faults `G` on the record `s`, with the
-error `e`. The states are compared by all Pauli operators on the outputs `O`. -/
-theorem level_out (hC : PrepFirstS ∅ C.prog) (O : Finset C.Q)
-    (hO : ∀ q ∈ O, ∃ y ∈ C.prog, q ∈ y.2.supp) {Φ : Finset (sft C).L} {F : (dft C O).L → Fault}
+error `e`. The states are compared by all Pauli operators on the outputs. -/
+theorem level_out [Fintype I] [DecidableEq I] (hC : PrepFirstS ∅ C.prog) {o : I → C.Q}
+    (ho : Function.Injective o) (hO : ∀ i, ∃ y ∈ C.prog, o i ∈ y.2.supp)
+    {Φ : Finset (sft C).L} {F : (dft C o).L → Fault}
     (hF : ∀ s, s ∉ Φ → F (Sum.inl s) = 0) :
     ∃ (G : C.L → Fault) (e : (C.Q → Bool) × (C.Q → Bool)),
       (∀ l, l ∉ badX C.nodup Φ → G l = 0) ∧
-      (∀ q, CleanOut C O Φ F q → e.1 q = false ∧ e.2 q = false) ∧
-      ∀ A A' : C.Q → Bool, (∀ q ∉ O, A q = false ∧ A' q = false) → ∀ s,
-        ∑ r : (dft C O).L → Bool, (if decS C (r ∘ Sum.inl) = s then
+      (∀ i, CleanOut C o Φ F i → e.1 (o i) = false ∧ e.2 (o i) = false) ∧
+      ∀ A A' : C.Q → Bool, (∀ q, (∀ i, o i ≠ q) → A q = false ∧ A' q = false) → ∀ s,
+        ∑ r : (dft C o).L → Bool, (if decS C (r ∘ Sum.inl) = s then
           sg (bf (Circuit.errSign (outCor C (r ∘ Sum.inl)) ((0, A, A') : PV C.Q))) else 0) *
-            (dft C O).outVal F (outOp C A A') r =
+            (dft C o).outVal F (outOp C A A') r =
           sg (bf (Circuit.errSign e ((0, A, A') : PV C.Q))) * C.outVal G (0, A, A') s := by
   obtain ⟨G, hG, hfr, hcl⟩ := frame_simS_out C (F := F ∘ Sum.inl) hF
   replace hfr : C.frec G = decS C ((sft C).frec (F ∘ Sum.inl)) := hfr
   set φ := (sft C).frec (F ∘ Sum.inl) with hφ
-  set D := frun (decPost (outB C O)).basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr)
-    (decPost (outB C O)).prog 0 with hD
+  set D := frun (decPost (outB C o)).basis (fun _ => false) (fun _ => false) (F ∘ Sum.inr)
+    (decPost (outB C o)).prog 0 with hD
   set E := (sft C).endFrame (F ∘ Sum.inl)
   have hcf := fun w => confine_eq_of_gauge
     (f := fun G => C.outVal G w) C.nodup C.complete (C.outVal_gauge w)
@@ -485,13 +488,13 @@ theorem level_out (hC : PrepFirstS ∅ C.prog) (O : Finset C.Q)
     fun q => (outCor C φ).2 q + D.2.v (Sum.inl q, 2) +
       (fun i => E.2 (Sum.inl q, i)) ⬝ᵥ decU + (C.endFrame G).2 q),
     fun l hl => ite_eq_right hl, ?_, ?_⟩
-  · rintro q ⟨A, B, l, h1, h2, h3, h4, h5, h6, h7, h8⟩
-    obtain ⟨⟨x1, x2⟩, z1, z2⟩ := hcl A B l q h1 h2 h3 h4 h5 h6 h7
-    obtain ⟨d1, d2⟩ := decPost_frame (outB_injective C O) (F ∘ Sum.inr) (Sum.inl q, 2)
+  · rintro i ⟨A, B, l, h1, h2, h3, h4, h5, h6, h7, h8⟩
+    obtain ⟨⟨x1, x2⟩, z1, z2⟩ := hcl A B l (o i) h1 h2 h3 h4 h5 h6 h7
+    obtain ⟨d1, d2⟩ := decPost_frame (outB_injective C ho) (F ∘ Sum.inr) (Sum.inl (o i), 2)
       fun r hr k => by
-        have hq : q = r.val := Sum.inl_injective hr
+        have hq : i = r := ho (Sum.inl_injective hr)
         subst hq
-        exact h8 r.property k
+        exact h8 k
     have kX : ∀ v : W7, syn v = 0 → v ⬝ᵥ decV = par v := by decide +kernel
     have kZ : ∀ v : W7, syn v = 0 → v ⬝ᵥ decU = par v := by decide +kernel
     have e1 := kX _ x1
@@ -503,20 +506,20 @@ theorem level_out (hC : PrepFirstS ∅ C.prog) (O : Finset C.Q)
   · intro A A' hA s
     rw [hcf]
     set x₀ : PV (sft C).Q := (0, lay decU (dbl A), lay decV (dbl A')) with hx₀
-    have hback : (decPost (outB C O)).back 0 (some (outOp C A A')) = some x₀ := by
-      refine decPost_back (outB_injective C O) (fun b hb => ?_) fun b hb => ?_
+    have hback : (decPost (outB C o)).back 0 (some (outOp C A A')) = some x₀ := by
+      refine decPost_back (outB_injective C ho) (fun b hb => ?_) fun b hb => ?_
       · rcases b with q | b
-        · exact (hA q fun h => hb ⟨q, h⟩ rfl).1
+        · exact (hA q fun i h => hb i (congrArg Sum.inl h)).1
         · rfl
       · rcases b with q | b
-        · exact (hA q fun h => hb ⟨q, h⟩ rfl).2
+        · exact (hA q fun i h => hb i (congrArg Sum.inl h)).2
         · rfl
     have hz : ∀ q, (∀ y ∈ C.prog, q ∉ y.2.supp) → A q = false ∧ A' q = false := fun q hq =>
-      hA q fun h => let ⟨y, hy, hs⟩ := hO q h; hq y hy hs
+      hA q fun i h => let ⟨y, hy, hs⟩ := hO i; hq y hy (h ▸ hs)
     set u : ℂ := sg (bf (Circuit.errSign (outCor C φ) ((0, A, A') : PV C.Q)))
     set v : ℂ := sg (bf (spair D (outOp C A A')))
     set w : ℂ := sg (bf (Circuit.errSign E x₀))
-    refine (sum_outVal_postCat (sft C) (decPost (outB C O)) F hback fun ρ =>
+    refine (sum_outVal_postCat (sft C) (decPost (outB C o)) F hback fun ρ =>
       if decS C ρ = s then
         sg (bf (Circuit.errSign (outCor C ρ) ((0, A, A') : PV C.Q))) else 0).trans ?_
     rw [(sft C).outVal_shift]
