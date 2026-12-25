@@ -47,11 +47,6 @@ theorem Book.LocalRule.boundary_mono {G : Alphabet Q} {m k : ℕ} {P : Book G S 
     (hw : ∀ T, b.write T → c.write T) : P.LocalRule c k :=
   fun g a ha => (h g a ha).trans (Boundary.through_mono hr hw _ _ _)
 
-/-- The local rule for `k` faults implies the one for fewer faults. -/
-theorem Book.LocalRule.faults_mono {G : Alphabet Q} {m k l : ℕ} {P : Book G S m}
-    {b : Boundary Q (words S Q)} (h : P.LocalRule b k) (hl : l ≤ k) : P.LocalRule b l :=
-  fun g a ha => h g a (ha.trans hl)
-
 namespace ComputationCode
 
 section
@@ -103,12 +98,6 @@ theorem range_of_resets (h : ∀ i, ∃ L : Act Q one S, u.ideal.op i = c.embed 
   calc
     Y = c.embed * c.embedᴴ * Y * (c.embed * c.embedᴴ) := by rw [hY, hY']
     _ = _ := by simp only [Matrix.mul_assoc]
-
-/-- An arbitrary operator on at most `k` sites of a code block is written by the boundary. -/
-theorem cut_supported_write (c : Code Q S) {s : Finset S} (hs : s.card ≤ k) {M : Act Q S S}
-    (hm : Matrix.IsSupportedOn (X := fun _ : S => Q) M s) :
-    (cut c k).write (outputBlock (M * c.embed)) :=
-  ⟨_, supported_sector c hs hm, rfl⟩
 
 /-- Copying a letter to all sites of a nonempty block is an isometry. -/
 theorem repeat_gram (Q S : Ports) [Nonempty S] : (Code.repeat Q S)ᴴ * Code.repeat Q S = 1 := by

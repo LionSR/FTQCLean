@@ -218,10 +218,6 @@ theorem condEntropy_eq_conditionalEntropy {ρ : Matrix (α × β) (α × β) ℂ
   rw [condEntropy, Entropy.conditionalEntropy, stateEntropy_eq hρ,
     stateEntropy_eq (partialTraceLeft_isHermitian hρ)]
 
-theorem ofReal_smul_eq {γ : Type*} (r : ℝ) (A : Matrix γ γ ℂ) : ((r : ℂ)) • A = r • A := by
-  ext i j
-  simp [Complex.real_smul]
-
 /-- **Concavity of the conditional entropy** (used in eq. (15.9)):
 `(1 - q) S(A|B)_ρ + q S(A|B)_σ ≤ S(A|B)_{(1 - q) ρ + q σ}` for states `ρ`, `σ` and
 `0 ≤ q ≤ 1`. -/
@@ -324,7 +320,7 @@ theorem entropy_step {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     rw [trace_kronecker, trace_siteMixed, hρB1, one_mul]
   have hσeq : tensorMapId (replaceMap d q) ρ =
       (1 - q) • ρ + q • (siteMixed d ⊗ₖ partialTraceLeft ρ) := by
-    rw [tensorMapId_replaceMap, ← ofReal_smul_eq, ← ofReal_smul_eq, siteMixed, smul_kronecker,
+    rw [tensorMapId_replaceMap, ← Complex.coe_smul, ← Complex.coe_smul, siteMixed, smul_kronecker,
       smul_smul]
     congr 2
     push_cast
@@ -404,7 +400,7 @@ theorem entropy_depolAll_ge [NeZero d] {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     have hd : d ≠ 0 := NeZero.ne d
     let e := regEquiv d n
     have hρ' : (ρ.submatrix e e).PosSemidef := hρ.submatrix e
-    have hρ'1 : (ρ.submatrix e e).trace = 1 := by rw [trace_submatrix_equiv, hρ1]
+    have hρ'1 : (ρ.submatrix e e).trace = 1 := by rw [Matrix.trace_submatrix_equiv, hρ1]
     have h := entropy_step hq0 hq1 (isKrausCPTP_depolAll hd hq0 hq1 n)
       (entropy_depolAll_ge hq0 hq1 n) hρ' hρ'1
     have hτ : (idTensorMap (depolAll d q n) (tensorMapId (replaceMap d q)
@@ -520,7 +516,7 @@ noncomputable def maxMixed (α : Type*) [Fintype α] [DecidableEq α] : Matrix �
 
 theorem maxMixed_eq_algebraMap :
     maxMixed α = algebraMap ℝ (Matrix α α ℂ) ((Fintype.card α : ℝ)⁻¹) := by
-  rw [Algebra.algebraMap_eq_smul_one, maxMixed, ← ofReal_smul_eq]
+  rw [Algebra.algebraMap_eq_smul_one, maxMixed, ← Complex.coe_smul]
   push_cast
   rfl
 

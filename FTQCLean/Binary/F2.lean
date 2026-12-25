@@ -27,7 +27,7 @@ Source: Gottesman, Section 3.1 (phases of Pauli operators), Section 3.4.3 (binar
 ## Main statements
 
 * `F2.toPhase_injective`: the sign `(-1) ^ a` determines the bit `a`.
-* `F2.sum_univ`: a sum over a bit has two terms.
+* `F2.sum_eq`: a sum over a bit has two terms.
 * `F2.neg_one_pow_val_add`: `(-1) ^ (a + b) = (-1) ^ a (-1) ^ b` for bits.
 -/
 
@@ -48,6 +48,18 @@ theorem add_self (a : F2) : a + a = 0 :=
 theorem vec_add_self {ι : Type*} (a : ι → F2) : a + a = 0 :=
   funext fun j => add_self (a j)
 
+/-- Two binary vectors have sum zero if and only if they are equal. -/
+theorem vec_add_eq_zero_iff {ι : Type*} {a b : ι → F2} : a + b = 0 ↔ a = b := by
+  rw [add_eq_zero_iff_eq_neg, show -b = b from funext fun j => neg_eq (b j)]
+
+/-- Adding a binary vector twice changes nothing. -/
+theorem vec_add_add_cancel {ι : Type*} (a b : ι → F2) : a + b + b = a := by
+  rw [add_assoc, vec_add_self, add_zero]
+
+/-- Subtraction of binary vectors is addition. -/
+theorem vec_sub_eq_add {ι : Type*} (a b : ι → F2) : a - b = a + b := by
+  rw [sub_eq_add_neg, show -b = b from funext fun j => neg_eq (b j)]
+
 /-- An element of `F2` is zero or one. -/
 theorem eq_zero_or_eq_one (a : F2) : a = 0 ∨ a = 1 := by
   revert a; decide
@@ -56,8 +68,8 @@ theorem eq_zero_or_eq_one (a : F2) : a = 0 ∨ a = 1 := by
 theorem eq_one_of_ne_zero {a : F2} (h : a ≠ 0) : a = 1 :=
   (eq_zero_or_eq_one a).resolve_left h
 
-/-- A sum over a bit is the sum of its two terms. -/
-theorem sum_univ {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ a, f a = f 0 + f 1 :=
+/-- A sum over `F2` has two terms. -/
+theorem sum_eq {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ a, f a = f 0 + f 1 :=
   Fin.sum_univ_two f
 
 /-- The sign `(-1) ^ a` of a bit `a` takes sums to products. -/

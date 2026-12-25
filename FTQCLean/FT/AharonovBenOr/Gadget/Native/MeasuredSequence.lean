@@ -859,21 +859,6 @@ local notation "Q" => (ZMod p × ZMod p)
 describe common sources of flags in several clock windows. -/
 abbrev Ledger (w : Waits I p) (t : ℕ) := (Fin t × f.Clock w) ⊕ Sensor I p ⊕ I
 
-def bodyClock (w : Waits I p) (t : ℕ) (i : Fin t) : f.Clock w ↪ f.Ledger w t :=
-  ⟨fun a => .inl (i, a), fun _ _ h => congrArg Prod.snd (Sum.inl.inj h)⟩
-
-def outputClock (w : Waits I p) (t : ℕ) : ReadClock I p (f.Ledger w t) where
-  quantum := ⟨fun a => .inr (.inl a), fun _ _ h => Sum.inl.inj (Sum.inr.inj h)⟩
-  classical := ⟨fun a => .inr (.inr a), fun _ _ h => Sum.inr.inj (Sum.inr.inj h)⟩
-
-theorem ledger_card (w : Waits I p) (t : ℕ) :
-    Fintype.card (f.Ledger w t) =
-      t * Fintype.card (f.Clock w) + 3 * Fintype.card I := by
-  rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin,
-    show Fintype.card (Sensor I p ⊕ I) = Fintype.card (Sensor I p) + Fintype.card I from
-      Fintype.card_sum, sensor_count]
-  omega
-
 variable (c : Fin t → f.Clock w ↪ A) (s : ReadClock I p A)
 
 /-- A good draw includes both types of measurement location. -/

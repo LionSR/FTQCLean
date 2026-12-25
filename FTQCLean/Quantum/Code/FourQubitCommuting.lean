@@ -218,7 +218,7 @@ theorem eq_zero_of_mulVec_eq_zero (C : QCode (Fin 4 → F2))
       ∑ p : F2 × F2, (f2Sign (p.2 * a - p.1 * b) : ℂ) = 0 := by
     intro a b hab
     rw [Fintype.sum_prod_type]
-    simp only [F2.sum_univ]
+    simp only [F2.sum_eq]
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · simp at hab
@@ -511,7 +511,7 @@ private theorem pm_lt_anticomm (a b : Fin 3) :
 /-- A sum over the bit pairs of a qubit: the identity and the three Pauli letters. -/
 private theorem sum_letters {M : Type*} [AddCommMonoid M] (F : F2 × F2 → M) :
     ∑ ℓ, F ℓ = F 0 + ∑ a : Fin 3, F (lt a) := by
-  simp only [Fintype.sum_prod_type, F2.sum_univ, Fin.sum_univ_three, Prod.mk_zero_zero]
+  simp only [Fintype.sum_prod_type, F2.sum_eq, Fin.sum_univ_three, Prod.mk_zero_zero]
   change _ = F 0 + (F (1, 0) + F (1, 1) + F (0, 1))
   abel
 

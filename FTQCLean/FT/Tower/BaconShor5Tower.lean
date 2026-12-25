@@ -117,13 +117,7 @@ theorem eq_zero_of_wt (v : W5) (h : wt v = 0) : v = 0 := by
 theorem wt_add_le (u v : W5) : wt (u + v) ≤ wt u + wt v := by
   revert u v; decide
 
-theorem wt_le_five (v : W5) : wt v ≤ 5 := by
-  unfold wt
-  exact (card_filter_le _ _).trans (by simp)
-
 theorem cst5_add (a b : Bool) : cst5 (a + b) = cst5 a + cst5 b := rfl
-
-theorem cst5_zero : cst5 0 = 0 := rfl
 
 theorem maj5_cst5 (b : Bool) : maj5 (cst5 b) = b := by
   revert b; decide
@@ -143,8 +137,6 @@ theorem synW5_add (u v : W5) : synW5 (u + v) = synW5 u + synW5 v := by
 theorem synW5_cst5 (b : Bool) : synW5 (cst5 b) = 0 := by
   revert b; decide
 
-theorem synW5_zero : synW5 0 = 0 := synW5_cst5 false
-
 /-- **Anchored decoding**: a word corrected by the anchored correction of its syndrome is the
 codeword of its first bit. -/
 theorem add_corrA_synW5 (u : W5) : u + corrA (synW5 u) = cst5 (u 0) := by
@@ -158,8 +150,6 @@ theorem add_corr5_synW5 (u : W5) : u + corr5 (synW5 u) = cst5 (maj5 u) := by
 theorem corrA_add (σ τ : Fin 4 → Bool) : corrA (σ + τ) = corrA σ + corrA τ := by
   funext i
   fin_cases i <;> simp [corrA] <;> abel
-
-theorem corrA_zero : corrA 0 = 0 := by decide
 
 theorem corr5_zero : corr5 0 = 0 := by decide
 
@@ -532,14 +522,26 @@ theorem ecProg_fst (k : Lnk P) : (ecProg P k).map Prod.fst = (ecOpsL.map Prod.fs
 theorem gadProg_fst (l : L) (op : Op Q) : (gadProg P l op).map Prod.fst = posList.map (gs P l) := by
   simp [gadProg, Function.comp_def]
 
+/-- The labels of the gadgets of `FT(C)`. -/
+def blocks (P : List (L × Op Q)) : Blocks P (ELab) Pos (Op (BQ P)) where
+  ec := ecProg P
+  gad := fun x => gadProg P x.1 x.2
+  ecLabels := ecOpsL.map Prod.fst
+  gadLabels := posList
+  ec_fst k := ecProg_fst k
+  gad_fst _ := gadProg_fst _ _
+  nodup_ecLabels := nodup_ecOpsL
+  nodup_gadLabels := nodup_posList
+  mem_ecLabels := mem_ecOpsL
+  mem_gadLabels := mem_posList
+
 theorem mem_ecsOf {l : L} {qs : List Q} {s : Site P} (h : s ∈ (ecsOf P l qs).map Prod.fst) :
-    ∃ (k : Lnk P) (e : ELab), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
-  obtain ⟨k, e, -, h⟩ := (DagExRec.mem_trailingECs ecProg_fst).mp h
-  exact ⟨k, e, h⟩
+    ∃ (k : Lnk P) (e : ELab), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e :=
+  (blocks P).mem_ecs.mp h
 
 theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
     (e : ELab) : (DagExRec.Site.ec k e : Site P) ∈ (ecsOf P l qs).map Prod.fst :=
-  (DagExRec.mem_trailingECs ecProg_fst).mpr ⟨k, e, mem_ecOpsL e, hk, hq, rfl⟩
+  (blocks P).mem_ecs.mpr ⟨k, e, hk, hq, rfl⟩
 
 theorem blockProg_fst (x : L × Op Q) : (blockProg P x).map Prod.fst =
     posList.map (gs P x.1) ++ (ecsOf P x.1 x.2.supp).map Prod.fst := by
@@ -553,20 +555,17 @@ def owner : Site P → L
 
 theorem owner_of_mem_block {x : L × Op Q} {s : Site P}
     (h : s ∈ (blockProg P x).map Prod.fst) : owner P s = x.1 := by
-  rw [← DagExRec.owner_of_mem_block ecProg_fst (gadProg_fst x.1 x.2) h]
-  rcases s with s | s <;> rfl
+  rcases s with ⟨_, _⟩ | ⟨_, _⟩ <;> exact (blocks P).owner_of_mem_block h
 
 /-- **The locations of `FT(C)` are pairwise distinct.** -/
 theorem nodup_ftProg (hP : (P.map Prod.fst).Nodup) :
     ((ftProg P).map Prod.fst).Nodup :=
-  DagExRec.nodup_compiled ecProg_fst (fun x => gadProg_fst x.1 x.2)
-    nodup_ecOpsL (fun _ => nodup_posList) Op.supp_nodup hP
+  (blocks P).nodup_ft hP
 
 /-- **Every site is a location of `FT(C)`.** -/
 theorem mem_ftProg (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : Site P) :
     s ∈ (ftProg P).map Prod.fst :=
-  DagExRec.mem_compiled ecProg_fst (fun x => gadProg_fst x.1 x.2)
-    mem_ecOpsL (fun _ => mem_posList) (fun _ => exists_mem_of_isLink) hc s
+  (blocks P).mem_ft hc s
 
 end FT
 

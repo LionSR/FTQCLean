@@ -131,8 +131,6 @@ theorem eq_cst3_of_synW (u : W3) (h : synW u = 0) : u = cst3 (maj3 u) := by
 theorem add_corrS_of_small (e : W3) (h : maj3 e = false) : e + corrS (synW e) = 0 := by
   revert e; decide
 
-theorem maj3_zero : maj3 0 = false := rfl
-
 /-! ### The EC gadget on its local qubits -/
 
 /-- **The gauge checks of the EC gadget**: `(r, d, k, m)` is the check of the round `r` on the
@@ -387,14 +385,26 @@ theorem gadProg_fst (l : L) (d : Bool) (op : Op Q) :
     (gadProg P l d op).map Prod.fst = gList.map (gs P l) := by
   cases op <;> simp [gadProg, progG, Function.comp_def]
 
+/-- The labels of the gadgets of `FT(C)`. -/
+def blocks (P : List (L × Op Q)) (δ : L → Bool) : Blocks P (ELab) GLab (Op (BQ P)) where
+  ec := ecProg P
+  gad := fun x => gadProg P x.1 (δ x.1) x.2
+  ecLabels := ecOpsL.map Prod.fst
+  gadLabels := gList
+  ec_fst k := ecProg_fst k
+  gad_fst _ := gadProg_fst _ _ _
+  nodup_ecLabels := nodup_ecOpsL
+  nodup_gadLabels := nodup_gList
+  mem_ecLabels := mem_ecOpsL
+  mem_gadLabels := mem_gList
+
 theorem mem_ecsOf {l : L} {qs : List Q} {s : Site P} (h : s ∈ (ecsOf P l qs).map Prod.fst) :
-    ∃ (k : Lnk P) (e : ELab), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
-  obtain ⟨k, e, -, h⟩ := (DagExRec.mem_trailingECs ecProg_fst).mp h
-  exact ⟨k, e, h⟩
+    ∃ (k : Lnk P) (e : ELab), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e :=
+  (blocks P fun _ => false).mem_ecs.mp h
 
 theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
     (e : ELab) : (DagExRec.Site.ec k e : Site P) ∈ (ecsOf P l qs).map Prod.fst :=
-  (DagExRec.mem_trailingECs ecProg_fst).mpr ⟨k, e, mem_ecOpsL e, hk, hq, rfl⟩
+  (blocks P fun _ => false).mem_ecs.mpr ⟨k, e, hk, hq, rfl⟩
 
 theorem blockProg_fst (δ : L → Bool) (x : L × Op Q) : (blockProg P δ x).map Prod.fst =
     gList.map (gs P x.1) ++ (ecsOf P x.1 x.2.supp).map Prod.fst := by
@@ -408,20 +418,17 @@ def owner : Site P → L
 
 theorem owner_of_mem_block {δ : L → Bool} {x : L × Op Q} {s : Site P}
     (h : s ∈ (blockProg P δ x).map Prod.fst) : owner P s = x.1 := by
-  rw [← DagExRec.owner_of_mem_block ecProg_fst (gadProg_fst x.1 (δ x.1) x.2) h]
-  rcases s with s | s <;> rfl
+  rcases s with ⟨_, _⟩ | ⟨_, _⟩ <;> exact (blocks P δ).owner_of_mem_block h
 
 /-- **The locations of `FT(C)` are pairwise distinct.** -/
 theorem nodup_ftProg (δ : L → Bool) (hP : (P.map Prod.fst).Nodup) :
     ((ftProg P δ).map Prod.fst).Nodup :=
-  DagExRec.nodup_compiled ecProg_fst (fun x => gadProg_fst x.1 (δ x.1) x.2)
-    nodup_ecOpsL (fun _ => nodup_gList) Op.supp_nodup hP
+  (blocks P δ).nodup_ft hP
 
 /-- **Every site is a location of `FT(C)`.** -/
 theorem mem_ftProg (δ : L → Bool) (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : Site P) :
     s ∈ (ftProg P δ).map Prod.fst :=
-  DagExRec.mem_compiled ecProg_fst (fun x => gadProg_fst x.1 (δ x.1) x.2)
-    mem_ecOpsL (fun _ => mem_gList) (fun _ => exists_mem_of_isLink) hc s
+  (blocks P δ).mem_ft hc s
 
 end FT
 

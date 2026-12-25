@@ -309,32 +309,6 @@ theorem probeTail_record (α : W) (ha : Function.Injective α)
   · rw [beforeTailWithProbe, beforeTail_coherentFourth_mulVec_of_lt p α ha h₀ e hd]
     simp only [Function.comp_apply, Equiv.apply_symm_apply]
 
-/-- A bad fourth resource changes only the coefficient after either
-setting of the final paired selector. -/
-theorem fourthProbe_selectedScalar (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
-    (D : Set W) (β : W → ℂ) (ψ : R → ℂ) (f : W)
-    (s : TailReference R I p) (q y other : W) :
-    let C := zeroLabelCode α h₀ d
-    let S := syndromeTarget C.toAddSubgroup
-    let raw := PairedReplacement.packProbe p q y
-    let z := PairedReplacement.reject p C D raw
-    let a := if (fun _ : I => z) = f then
-      ψ s.1.1 * coherentProbeAmplitude p α ha h₀ d β raw s.1.2 s.2 * S other
-      else 0
-    (fun x => (elementaryTail p (C : Set W) D f
-      (beforeTailWithProbe p α ha h₀ e .fourth β) *ᵥ ψ)
-      (selectedSourceRecord p (C : Set W) D s q y other x)) = a • S := by
-  intro C S raw z a
-  funext x
-  rw [probeTail_record p α ha h₀ e hd D .fourth β ψ f s q y other x]
-  change (if (fun _ : I => z) = f then coherentTailKet p α ha h₀ d β ψ
-    (selectedInput p C D s q y other x) else 0) = a * S x
-  by_cases hf : (fun _ : I => z) = f
-  · simp only [a, hf, ite_true, selectedInput]
-    split_ifs <;> dsimp [coherentTailKet, S, C, raw] <;> ring
-  · simp [a, hf]
-
 /-- Probe preparation with either selected resource. A third preparation
 replacement can cause a radius-one shift in a kept branch. On rejection
 the fifth resource is clean. A fourth replacement leaves both factors clean. -/

@@ -561,13 +561,6 @@ theorem handoff_before_clean {T V : M} {n : ℕ}
   obtain ⟨L, hl, rfl⟩ := f.reads_of_reset hv hc
   exact ⟨_, _, f.encoder_mem 0, f.reads_after hl ht hn, Matrix.mul_assoc _ _ _⟩
 
-theorem handoff_good {T : M} {n : ℕ} (h : f.Handoff n T) : f.Confining n T := by
-  obtain ⟨A, L, ha, hl, rfl⟩ := h
-  intro E he
-  obtain ⟨c, hc⟩ := hl E he
-  rw [Matrix.mul_assoc, hc, Matrix.mul_smul, Matrix.mul_one]
-  exact Submodule.smul_mem _ _ ha
-
 /-- This form is also useful when the final physical stage costs zero
 columns even though a reserve operation was marked. -/
 theorem handoff_both {T V : M} {a b : ℕ} (ha : a ≤ f.budget)

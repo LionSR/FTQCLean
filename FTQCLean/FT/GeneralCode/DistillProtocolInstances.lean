@@ -122,7 +122,7 @@ theorem exists_smul_magicStateT_of_card_le_two {K : Matrix F2 (Q15 → F2) ℂ}
   · have h1 : f ⬝ᵥ 1 = 0 := by
       by_contra hne
       have h3 := QRM15.three_le_hammingNorm_logicalZ hX fun hZ => hne (QRM15.mem_C_Z_iff.1 hZ).2
-      have := hammingNorm_le_card hf
+      have := hammingNorm_le_card_of_forall_notMem hf
       omega
     exact ⟨κ f, by rw [h f hX, h1, xzMat_zero_zero, Matrix.one_mulVec]⟩
   · exact ⟨0, by rw [h0 f hX, zero_smul]⟩
@@ -131,7 +131,7 @@ theorem exists_smul_magicStateT_of_card_le_two {K : Matrix F2 (Q15 → F2) ℂ}
 theorem blockVec_magicStateT_eq_ofZ : blockVec (fun _ : Q15 => magicStateT) =
     Pauli.toMatrix (Pauli.ofZ 0) *ᵥ magicState (Clifford.transversalT Q15) := by
   funext x
-  rw [CSSCode.toMatrix_ofZ_mulVec_apply, zero_dotProduct, blockVec_magicStateT]
+  rw [Pauli.toMatrix_ofZ_mulVec_apply, zero_dotProduct, blockVec_magicStateT]
   simp
 
 open Classical in
@@ -226,7 +226,7 @@ theorem ketBra_magicStateR : ketBra magicStateR = projRPlus := by
     rfl
   have h2 : projRPlus a 0 * projRPlus 0 b = projRPlus 0 0 * projRPlus a b := by
     have h := congrFun (congrFun hr a) b
-    simpa [Matrix.mul_apply, Matrix.single_apply, Matrix.trace, sum_F2] using h
+    simpa [Matrix.mul_apply, Matrix.single_apply, Matrix.trace, F2.sum_eq] using h
   rw [ketBra, Matrix.vecMulVec_apply, Pi.star_apply]
   simp only [magicStateR, star_mul', star_inv₀, Complex.star_def, Complex.conj_ofReal]
   rw [← Complex.star_def, h1]

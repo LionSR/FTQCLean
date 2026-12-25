@@ -195,20 +195,6 @@ theorem inverseGate_beforeTail_of_lt (α : W) (ha : Function.Injective α)
     rw [FactoryProbes.profile_flags p C 0 w bank hp, hz]
     rfl
 
-theorem inverseGate_beforeTail (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (j : I) (F : Matrix Dit Dit ℂ) (ψ : R → ℂ) (s : Spectators R I p)
-    (y w : W) (bank : PreBank I p) :
-    let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ E : Matrix W W ℂ, E.IsSupportedOn {j} ∧
-      firstSlice p (inverseGateBeforeTail p α ha h₀ e j F *ᵥ ψ) s y w bank =
-        E *ᵥ syndromeTarget C ∧
-      (E ≠ 0 → PrivateRejectionFlags.flags p bank = 0 ∧
-        PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
-          (PairedReplacement.packProbe p s.1.2 y) = 0) := by
-  have h := inverseGate_beforeTail_of_lt p α ha h₀ e (by omega) j F ψ s y w bank
-  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using h
-
 /-- The common pre-tail contract holds for the actual elementary
 replacement and, separately, for the actual inverse-gate replacement. -/
 theorem lateGate_beforeTail_of_lt (α : W) (ha : Function.Injective α)
@@ -366,24 +352,6 @@ noncomputable def LocatedFault.branch [Nonempty I]
   | .finalCopy cut => nativeCopyBranch p α ha h₀ e cut f
   | .finalTail whereAt => FinalFactoryFault.factoryBranch p α ha h₀ e whereAt f
 
-/-- The two actual copy schedules share the same final report contract. -/
-theorem copyLocations_reject_zero [Nonempty I]
-    (α : Word I p) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (loc : PreliminaryCopyCut (I := I) p ⊕ CopyCut (I := I) p) (f : Word I p) (hf : f ≠ 0)
-    (ψ : R → ℂ) :
-    let indexed : LocatedFault p α ha h₀ e :=
-      loc.elim LocatedFault.preliminaryCopy LocatedFault.finalCopy
-    indexed.branch p f *ᵥ ψ = 0 := by
-  cases loc with
-  | inl cut =>
-    change factoryWithCopyFault p α ha h₀ e cut.before cut.after cut.replacement f *ᵥ ψ = 0
-    rw [factoryWithCopyFault_mulVec p α ha h₀ e hm cut.before cut.after cut.visit.1 cut.visit.2
-      cut.cut cut.replacement cut.support, ite_eq_right hf]
-  | inr cut =>
-    change nativeCopyBranch p α ha h₀ e cut f *ᵥ ψ = 0
-    rw [nativeCopyBranch_mulVec p α ha h₀ e hm, ite_eq_right hf]
-
 end
 
 end FTQCLean.AharonovBenOr.PreparedFactory
@@ -540,16 +508,6 @@ inductive FaultStatus where
   | unmodeled
   deriving DecidableEq
 
-def Step.faultStatus : Step I p → FaultStatus
-  | .initializeResource .. => .nonseedInitialization
-  | .initializePreCopy .. | .initializeFinalCopy .. => .copyInitialization
-  | .initializePreWorkspace .. | .initializeFinalWorkspace .. => .workspaceInitialization
-  | .initializeSwapScratch .. => .scratchInitialization
-  | .initializeSeed .. => .seedInitialization
-  | .selectedIdle _ => .selectedIdle
-  | .flagReadout _ => .flagInstrument
-  | _ => .coveredGate
-
 end FTQCLean.AharonovBenOr.PreparedFactory.Schedule
 
 /-!
@@ -679,12 +637,6 @@ theorem retired_append (xs ys : List (Step I p)) :
     retired p (xs ++ ys) = retired p xs ∪ retired p ys := by
   simp [retired, List.filterMap_append, List.toFinset_append]
 
-theorem live_snoc (xs : List (Step I p)) (g : Step I p) :
-    live p (xs ++ [g]) = (allocated p xs ∪ (birth p g).toFinset) \
-      (retired p xs ∪ (retirement p g).toFinset) := by
-  rw [live, allocated_append, retired_append]
-  cases hb : birth p g <;> cases hr : retirement p g <;> simp [allocated, retired, hb, hr]
-
 theorem no_retirement_of_mem {xs : List (Step I p)} {w : Wire p I}
     (hw : ∀ i, w ≠ pairedFlag p i) : w ∉ retired p xs := by
   rintro h
@@ -737,16 +689,6 @@ theorem retirement_mem_ports {g : Step I p} {w : Wire p I}
     (h : retirement p g = some w) : w ∈ ports p g := by
   cases g <;> simp_all [retirement, ports]
 
-/-- A site disjoint from the current operation has the same
-quantum lifetime status on both sides of that occurrence. -/
-theorem live_through_iff_of_disjoint {xs : List (Step I p)} (t : Occurrence p xs)
-    (w : Wire p I) (h : w ∉ ports p (operation p t)) :
-    w ∈ live p (through p t) ↔ w ∈ live p (before p t) := by
-  have hb : birth p (operation p t) ≠ some w := fun h' => h (birth_mem_ports p h')
-  have hr : retirement p (operation p t) ≠ some w := fun h' => h (retirement_mem_ports p h')
-  rw [through_eq, live_snoc, live]
-  simp [hb, hr]
-
 theorem classify_wait_iff {xs : List (Step I p)} (t : Occurrence p xs) (w : Wire p I) :
     classify p t w = .wait ↔ IsWait p t w := by
   by_cases hp : w ∈ ports p (operation p t)
@@ -773,14 +715,6 @@ def Slice.at {xs body : List (Step I p)} (s : Slice p xs body)
     have hs := congrArg List.length s.split
     simp only [List.length_append] at hs
     omega⟩
-
-theorem Slice.at_injective {xs body : List (Step I p)} (s : Slice p xs body) :
-    Function.Injective (s.at p) := by
-  intro t u h
-  apply Fin.ext
-  have h' := congrArg Fin.val h
-  change s.prior.length + t.val = s.prior.length + u.val at h'
-  omega
 
 /-- Membership is determined by the position, even when two gates
 carry the same label. -/

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.MatchingWeights
 import FTQCLean.FT.FowlerCircuit.Threshold
+import FTQCLean.FT.DecoderLaw
 import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!

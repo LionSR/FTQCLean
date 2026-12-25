@@ -46,7 +46,7 @@ magic state. Physical faults are fixed in advance, and the faults the level redu
 are, physically, determined by the faults and gates of the extended rectangle of each location,
 whose gates depend only on earlier records: they are **causal** (`DistillTower.CausalG`: the
 fault of a location depends only on the records of locations of smaller rank than its owner). The
-existing level reduction (`MInj.jReduction`, through `STower.exists_run_s`) produces its faults
+existing level reduction (`MInj.jReduction`, through `STower.exists_run_inv`) produces its faults
 by choice, record by record, and does not record this causality.
 
 * `DistillTower.cnoisy`: the noisy level with causal realizations.
@@ -616,6 +616,23 @@ theorem extend_inl_comp {Z : Type} (u : A.C.Q → F2) (τ : A.C.Q ⊕ Z → F2) 
   exact Function.extend_apply' _ _ _ fun ⟨q, e⟩ => Sum.inl_ne_inr e
 
 omit [DecidableEq Rm] in
+/-- **The consumer acts on `|T⟩`, in a product with the other qubits.** -/
+theorem branch_prod {Z : Type} [Fintype Z] [DecidableEq Z]
+    (K : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ) (w : (A.C.Q ⊕ Z → F2) → ℂ)
+    (hT : ∀ r, FacT w (.inl (M.ι r))) (hz : ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt w (.inl q))
+    (τ : A.C.Q ⊕ Z → F2) :
+    (liftM Sum.inl K *ᵥ w) τ = (K *ᵥ phiT M.ι) (τ ∘ Sum.inl) *
+      (w (Sum.elim (0 : A.C.Q → F2) (τ ∘ Sum.inr)) / ∏ _r : Rm, magicStateT 0) := by
+  have hP : (∏ _r : Rm, magicStateT 0) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun _ _ => magicStateT_ne_zero 0
+  rw [liftM_mulVec Sum.inl_injective, mulVec, dotProduct, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun u _ => ?_
+  have h1 := prod_form A M w hT hz (Function.extend Sum.inl u τ)
+  rw [extend_comp Sum.inl_injective, extend_inl_comp] at h1
+  rw [eq_div_of_mul_eq hP h1]
+  ring
+
+omit [DecidableEq Rm] in
 /-- **The squared norm of a branch**: the consumer acting on `|T⟩` on its magic qubits, times
 the squared norm of the factory part. -/
 theorem norm_branch {Z : Type} [Fintype Z] [DecidableEq Z]
@@ -623,18 +640,7 @@ theorem norm_branch {Z : Type} [Fintype Z] [DecidableEq Z]
     (hT : ∀ r, FacT w (.inl (M.ι r))) (hz : ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt w (.inl q)) :
     ∑ τ, ‖(liftM Sum.inl K *ᵥ w) τ‖ ^ 2 = (∑ u, ‖(K *ᵥ phiT M.ι) u‖ ^ 2) *
       ∑ y : Z → F2, ‖w (Sum.elim (0 : A.C.Q → F2) y) / ∏ _r : Rm, magicStateT 0‖ ^ 2 := by
-  have hP : (∏ _r : Rm, magicStateT 0) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun _ _ => Distillation.magicStateT_apply_ne_zero 0
-  have hv : ∀ τ, (liftM Sum.inl K *ᵥ w) τ = (K *ᵥ phiT M.ι) (τ ∘ Sum.inl) *
-      (w (Sum.elim (0 : A.C.Q → F2) (τ ∘ Sum.inr)) / ∏ _r : Rm, magicStateT 0) := by
-    intro τ
-    rw [liftM_mulVec Sum.inl_injective, mulVec, dotProduct, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    have h1 := prod_form A M w hT hz (Function.extend Sum.inl u τ)
-    rw [extend_comp Sum.inl_injective, extend_inl_comp] at h1
-    rw [eq_div_of_mul_eq hP h1]
-    ring
-  simp only [hv, norm_mul, mul_pow]
+  simp only [branch_prod A M K w hT hz, norm_mul, mul_pow]
   rw [MagicRealize.sum_sumArrow, Finset.sum_mul]
   refine Finset.sum_congr rfl fun u _ => ?_
   rw [Finset.mul_sum]
@@ -647,31 +653,38 @@ section CompMain
 variable {Out Rm : Type} [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
   (A : FCircuit Out) (M : MInj.MagicIn A Rm) (F : Fac)
 
-/-- **Factories feeding a consumer** (Gottesman, Section 13.4): run on an input with `|T⟩` on
-every good leaf (arbitrary, possibly entangled states on the bad leaves) and `|0⟩` on the other
-qubits of the consumer, if the bad leaves of every factory contain no malignant set, the
-composite has exactly the outcome distribution of the consumer on perfect magic states. -/
-theorem comp_adaptLaw [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ) (hn : ∑ τ, ‖ψ τ‖ ^ 2 = 1)
+omit [DecidableEq Out] in
+/-- **The output of the factories on every branch**: on an input with `|T⟩` on every good leaf and
+`|0⟩` on the other qubits of the consumer, if the bad leaves of every factory contain no malignant
+set, the magic qubits of the consumer end in `|T⟩` and its other qubits in `|0⟩`. -/
+theorem facState_facT_zeroAt (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ)
     (B : Rm → Finset F.Lv) (hB : ∀ r, ∀ S ∈ F.mal, ¬ S ⊆ B r)
     (hψ : ∀ r x, x ∉ B r → FacT ψ (leafQ A M F (r, x)))
-    (hz : ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt ψ (.inl q)) :
+    (hz : ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt ψ (.inl q)) (mf : Rm × F.L → Bool) :
+    (∀ r, FacT (facState A M F mf ψ) (.inl (M.ι r))) ∧
+      ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt (facState A M F mf ψ) (.inl q) := by
+  refine ⟨fun r => ?_, fun q hq => ?_⟩
+  · have := seq_facT F (fun k => gr A M F ((eR (Rm := Rm)).symm k))
+      (fun k => gr_injective A M F _)
+      (fun k k' a b e => (eR (Rm := Rm)).symm.injective (gr_eq_imp A M F e))
+      (fun k => B ((eR (Rm := Rm)).symm k)) (fun k l => mf ((eR (Rm := Rm)).symm k, l))
+      (List.finRange _) (List.nodup_finRange _) ψ (fun k _ x hx => hψ _ x hx)
+      (eR r) (List.mem_finRange _) (by rw [Equiv.symm_apply_apply]; exact hB r)
+    rw [Equiv.symm_apply_apply, gr_out] at this
+    exact this
+  · exact foldl_zeroAt _ (fun k => gr_injective A M F _) _ _
+      (fun k _ a => gr_ne_inl A M F hq) ψ (hz q hq)
+
+/-- **Factories that output `|T⟩` on every branch reproduce the consumer**: if on every branch the
+magic qubits of the consumer end in `|T⟩` and its other qubits in `|0⟩`, the composite has exactly
+the outcome distribution of the consumer on perfect magic states. -/
+theorem comp_adaptLaw_of_facState [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ)
+    (hn : ∑ τ, ‖ψ τ‖ ^ 2 = 1)
+    (hW : ∀ mf, (∀ r, FacT (facState A M F mf ψ) (.inl (M.ι r))) ∧
+      ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt (facState A M F mf ψ) (.inl q)) :
     (comp A M F).adaptLaw (vecMulVec ψ (star ψ)) = A.adaptLaw (MInj.embed M.ι sigmaT) := by
   set c : ℝ := ∑ mf : Rm × F.L → Bool, ∑ y : Rm × F.Q → F2,
     ‖facState A M F mf ψ (Sum.elim (0 : A.C.Q → F2) y) / ∏ _r : Rm, magicStateT 0‖ ^ 2 with hc
-  have hW : ∀ mf, (∀ r, FacT (facState A M F mf ψ) (.inl (M.ι r))) ∧
-      ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt (facState A M F mf ψ) (.inl q) := by
-    intro mf
-    refine ⟨fun r => ?_, fun q hq => ?_⟩
-    · have := seq_facT F (fun k => gr A M F ((eR (Rm := Rm)).symm k))
-        (fun k => gr_injective A M F _)
-        (fun k k' a b e => (eR (Rm := Rm)).symm.injective (gr_eq_imp A M F e))
-        (fun k => B ((eR (Rm := Rm)).symm k)) (fun k l => mf ((eR (Rm := Rm)).symm k, l))
-        (List.finRange _) (List.nodup_finRange _) ψ (fun k _ x hx => hψ _ x hx)
-        (eR r) (List.mem_finRange _) (by rw [Equiv.symm_apply_apply]; exact hB r)
-      rw [Equiv.symm_apply_apply, gr_out] at this
-      exact this
-    · exact foldl_zeroAt _ (fun k => gr_injective A M F _) _ _
-        (fun k _ a => gr_ne_inl A M F hq) ψ (hz q hq)
   have key : ∀ x, (comp A M F).adaptLaw (vecMulVec ψ (star ψ)) x =
       c * A.adaptLaw (MInj.embed M.ι sigmaT) x := by
     intro x
@@ -707,6 +720,17 @@ theorem comp_adaptLaw [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ)
     exact h1
   funext x
   rw [key, hc1, one_mul]
+
+/-- **Factories feeding a consumer** (Gottesman, Section 13.4): run on an input with `|T⟩` on
+every good leaf (arbitrary, possibly entangled states on the bad leaves) and `|0⟩` on the other
+qubits of the consumer, if the bad leaves of every factory contain no malignant set, the
+composite has exactly the outcome distribution of the consumer on perfect magic states. -/
+theorem comp_adaptLaw [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ) (hn : ∑ τ, ‖ψ τ‖ ^ 2 = 1)
+    (B : Rm → Finset F.Lv) (hB : ∀ r, ∀ S ∈ F.mal, ¬ S ⊆ B r)
+    (hψ : ∀ r x, x ∉ B r → FacT ψ (leafQ A M F (r, x)))
+    (hz : ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt ψ (.inl q)) :
+    (comp A M F).adaptLaw (vecMulVec ψ (star ψ)) = A.adaptLaw (MInj.embed M.ι sigmaT) :=
+  comp_adaptLaw_of_facState A M F ψ hn (facState_facT_zeroAt A M F ψ B hB hψ hz)
 
 end CompMain
 
@@ -1134,77 +1158,7 @@ theorem wRec_inr' (E : (Rm × F.Lv) ⊕ (comp A M F).C.L → Fault) (hE : ∀ l,
   funext l
   exact wRec_inr A M F E hE m l
 
-omit [Fintype Out] in
-/-- **The level `0` with faults on the input waits only** has the adaptive Born law of the
-composite on the raw magic states with their Pauli errors. -/
-theorem lawG0_waits (E : (Rm × F.Lv) ⊕ (comp A M F).C.L → Fault) (hE : ∀ l, E (.inr l) = 0)
-    (x : Out) :
-    ((MInj.jlevel (compMagic A M F) 0).toI sigmaT).lawG (fun _ => E) x =
-      (comp A M F).adaptLaw (vecMulVec (uE A M F E *ᵥ phiT (leafQ A M F))
-        (star (uE A M F E *ᵥ phiT (leafQ A M F)))) x := by
-  refine (lawG_level0 (compMagic A M F) sigmaT (embed_sigmaT (leafQ_injective A M F))
-    (fun _ => E) x).trans ?_
-  refine (sum_recDistI_pure (compW A M F).C (compW A M F).had (compW A M F).ph
-    (compW A M F).C.readout E (phiT (leafQ A M F)) x).trans ?_
-  rw [adaptLaw_pure]
-  change (∑ m : (Rm × F.Lv) ⊕ (comp A M F).C.L → Bool,
-    if (comp A M F).C.readout (wRec A M F E m ∘ Sum.inr) = x then
-      ∑ τ, ‖(skprod (wBasis A M F)
-        (Sum.elim (fun _ => false) ((comp A M F).had (wRec A M F E m ∘ Sum.inr)))
-        (Sum.elim (fun _ => false) ((comp A M F).ph (wRec A M F E m ∘ Sum.inr)))
-        (Sum.elim (fun _ => false) (comp A M F).C.dg) E (wProg A M F) m *ᵥ
-          phiT (leafQ A M F)) τ‖ ^ 2
-    else 0) = _
-  have hE' : (fun l => E (Sum.inr l)) = (0 : (comp A M F).C.L → Fault) := funext hE
-  have split : ∀ m : (Rm × F.Lv) ⊕ (comp A M F).C.L → Bool,
-      skprod (wBasis A M F)
-        (Sum.elim (fun _ => false) ((comp A M F).had (wRec A M F E m ∘ Sum.inr)))
-        (Sum.elim (fun _ => false) ((comp A M F).ph (wRec A M F E m ∘ Sum.inr)))
-        (Sum.elim (fun _ => false) (comp A M F).C.dg) E (wProg A M F) m *ᵥ
-          phiT (leafQ A M F) =
-      skprod (comp A M F).C.basis ((comp A M F).had (wRec A M F E m ∘ Sum.inr))
-        ((comp A M F).ph (wRec A M F E m ∘ Sum.inr)) (comp A M F).C.dg 0 (comp A M F).C.prog
-          (m ∘ Sum.inr) *ᵥ
-        (skprod (fun _ => false) (fun _ => false) (fun _ => false) (fun _ => false)
-          (fun y => E (.inl y)) (waitList A M F) (m ∘ Sum.inl) *ᵥ
-            phiT (leafQ A M F)) := by
-    intro m
-    rw [wProg, skprod_append_mulVec, skprod_mapL Sum.inl, skprod_mapL Sum.inr]
-    simp only [Function.comp_def, wBasis, Sum.elim_inl, Sum.elim_inr, hE']
-  simp only [split]
-  rw [MagicRealize.sum_sumArrow, Finset.sum_eq_single (0 : Rm × F.Lv → Bool)]
-  · refine Finset.sum_congr rfl fun mc _ => ?_
-    rw [wRec_inr' A M F E hE]
-    rfl
-  · intro mw _ hmw
-    refine Finset.sum_eq_zero fun mc _ => ?_
-    split_ifs
-    · refine Finset.sum_eq_zero fun τ _ => ?_
-      have : (Sum.elim mw mc ∘ Sum.inl) = mw := rfl
-      rw [this, waits_skprod_ne A M F E mw hmw]
-      simp
-    · rfl
-  · simp
-
-end Level0
-
-/-! ### The threshold theorem with distilled magic states -/
-
-section Main
-
-variable {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
-  (A : FCircuit Out) (M : MInj.MagicIn A Rm) (F : Fac)
-
-/-- **The malignant sets at the level `0`**: every single location of the composite other than
-an input wait, and, for every magic qubit, the malignant sets of leaves of its factory. -/
-noncomputable def malSet : Finset (Finset (compW A M F).C.L) :=
-  (Finset.univ.image fun l : (comp A M F).C.L => ({Sum.inr l} : Finset (compW A M F).C.L)) ∪
-    Finset.univ.biUnion fun r : Rm => F.mal.image fun S =>
-      S.map ⟨fun x => (Sum.inl (r, x) : (compW A M F).C.L), fun _ _ h =>
-        (Prod.mk.inj (Sum.inl_injective h)).2⟩
-
-theorem isDensity_sigmaL : IsDensity (sigmaT (Rm := Rm × F.Lv)) := isDensity_sigmaT
-
+omit [Fintype Rm] [DecidableEq Rm] [Fintype Out] [DecidableEq Out] in
 theorem phiT_props {Q R' : Type} [Fintype Q] [DecidableEq Q] [Fintype R']
     {ι : R' → Q} (hι : Function.Injective ι) :
     (∀ r, FacT (phiT ι) (ι r)) ∧ (∀ q, (∀ r, ι r ≠ q) → ZeroAt (phiT ι) q) ∧
@@ -1239,6 +1193,103 @@ theorem phiT_props {Q R' : Type} [Fintype Q] [DecidableEq Q] [Fintype R']
     rw [e] at h
     exact_mod_cast h
 
+omit [Fintype Out] [DecidableEq Out] in
+/-- **A branch of the composite with faults on its input waits only**: the waits, then the
+composite. -/
+theorem waits_split (E : (Rm × F.Lv) ⊕ (comp A M F).C.L → Fault) (hE : ∀ l, E (.inr l) = 0)
+    (m : (Rm × F.Lv) ⊕ (comp A M F).C.L → Bool) :
+    skprod (wBasis A M F)
+        (Sum.elim (fun _ => false) ((comp A M F).had (wRec A M F E m ∘ Sum.inr)))
+        (Sum.elim (fun _ => false) ((comp A M F).ph (wRec A M F E m ∘ Sum.inr)))
+        (Sum.elim (fun _ => false) (comp A M F).C.dg) E (wProg A M F) m *ᵥ
+          phiT (leafQ A M F) =
+      skprod (comp A M F).C.basis ((comp A M F).had (wRec A M F E m ∘ Sum.inr))
+        ((comp A M F).ph (wRec A M F E m ∘ Sum.inr)) (comp A M F).C.dg 0 (comp A M F).C.prog
+          (m ∘ Sum.inr) *ᵥ
+        (skprod (fun _ => false) (fun _ => false) (fun _ => false) (fun _ => false)
+          (fun y => E (.inl y)) (waitList A M F) (m ∘ Sum.inl) *ᵥ phiT (leafQ A M F)) := by
+  have hE' : (fun l => E (Sum.inr l)) = (0 : (comp A M F).C.L → Fault) := funext hE
+  rw [wProg, skprod_append_mulVec, skprod_mapL Sum.inl, skprod_mapL Sum.inr]
+  simp only [Function.comp_def, wBasis, Sum.elim_inl, Sum.elim_inr, hE']
+
+omit [Fintype Out] [DecidableEq Out] in
+/-- The raw magic states with the Pauli errors of the input waits: a leaf without a fault is in
+`|T⟩`, and the other qubits of the consumer are in `|0⟩`. -/
+theorem uE_props (E : (Rm × F.Lv) ⊕ (comp A M F).C.L → Fault) :
+    (∀ r x, x ∉ (Finset.univ.filter fun x => E (.inl (r, x)) ≠ 0) →
+      FacT (uE A M F E *ᵥ phiT (leafQ A M F)) (leafQ A M F (r, x))) ∧
+    (∀ q, (∀ r, M.ι r ≠ q) → ZeroAt (uE A M F E *ᵥ phiT (leafQ A M F)) (.inl q)) ∧
+    ∑ τ, ‖(uE A M F E *ᵥ phiT (leafQ A M F)) τ‖ ^ 2 = 1 := by
+  obtain ⟨h1, h2, h3⟩ := phiT_props (leafQ_injective A M F)
+  have hP : ∀ z ∈ waitList A M F, ∃ q, z.2 = .wait q := fun z hz => by
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hz
+    exact ⟨_, rfl⟩
+  refine ⟨fun r x hx => ?_, fun q hq => ?_, (norm_wK _ _ hP _).trans h3⟩
+  · refine facT_wK _ _ hP _ (fun z hz hzq => ?_) _ (h1 (r, x))
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hz
+    have : y = (r, x) := leafQ_injective A M F (Op.wait.inj hzq)
+    subst this
+    by_contra hne
+    exact hx (by simp [hne])
+  · refine zeroAt_wK _ _ hP _ (fun z hz hzq => ?_) _ (h2 _ fun y e => gr_ne_inl A M F hq e)
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hz
+    exact gr_ne_inl A M F hq (Op.wait.inj hzq)
+
+omit [Fintype Out] in
+/-- **The level `0` with faults on the input waits only** has the adaptive Born law of the
+composite on the raw magic states with their Pauli errors. -/
+theorem lawG0_waits (E : (Rm × F.Lv) ⊕ (comp A M F).C.L → Fault) (hE : ∀ l, E (.inr l) = 0)
+    (x : Out) :
+    ((MInj.jlevel (compMagic A M F) 0).toI sigmaT).lawG (fun _ => E) x =
+      (comp A M F).adaptLaw (vecMulVec (uE A M F E *ᵥ phiT (leafQ A M F))
+        (star (uE A M F E *ᵥ phiT (leafQ A M F)))) x := by
+  refine (lawG_level0 (compMagic A M F) sigmaT (embed_sigmaT (leafQ_injective A M F))
+    (fun _ => E) x).trans ?_
+  refine (sum_recDistI_pure (compW A M F).C (compW A M F).had (compW A M F).ph
+    (compW A M F).C.readout E (phiT (leafQ A M F)) x).trans ?_
+  rw [adaptLaw_pure]
+  change (∑ m : (Rm × F.Lv) ⊕ (comp A M F).C.L → Bool,
+    if (comp A M F).C.readout (wRec A M F E m ∘ Sum.inr) = x then
+      ∑ τ, ‖(skprod (wBasis A M F)
+        (Sum.elim (fun _ => false) ((comp A M F).had (wRec A M F E m ∘ Sum.inr)))
+        (Sum.elim (fun _ => false) ((comp A M F).ph (wRec A M F E m ∘ Sum.inr)))
+        (Sum.elim (fun _ => false) (comp A M F).C.dg) E (wProg A M F) m *ᵥ
+          phiT (leafQ A M F)) τ‖ ^ 2
+    else 0) = _
+  simp only [waits_split A M F E hE]
+  rw [MagicRealize.sum_sumArrow, Finset.sum_eq_single (0 : Rm × F.Lv → Bool)]
+  · refine Finset.sum_congr rfl fun mc _ => ?_
+    rw [wRec_inr' A M F E hE]
+    rfl
+  · intro mw _ hmw
+    refine Finset.sum_eq_zero fun mc _ => ?_
+    split_ifs
+    · refine Finset.sum_eq_zero fun τ _ => ?_
+      have : (Sum.elim mw mc ∘ Sum.inl) = mw := rfl
+      rw [this, waits_skprod_ne A M F E mw hmw]
+      simp
+    · rfl
+  · simp
+
+end Level0
+
+/-! ### The threshold theorem with distilled magic states -/
+
+section Main
+
+variable {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
+  (A : FCircuit Out) (M : MInj.MagicIn A Rm) (F : Fac)
+
+/-- **The malignant sets at the level `0`**: every single location of the composite other than
+an input wait, and, for every magic qubit, the malignant sets of leaves of its factory. -/
+noncomputable def malSet : Finset (Finset (compW A M F).C.L) :=
+  (Finset.univ.image fun l : (comp A M F).C.L => ({Sum.inr l} : Finset (compW A M F).C.L)) ∪
+    Finset.univ.biUnion fun r : Rm => F.mal.image fun S =>
+      S.map ⟨fun x => (Sum.inl (r, x) : (compW A M F).C.L), fun _ _ h =>
+        (Prod.mk.inj (Sum.inl_injective h)).2⟩
+
+theorem isDensity_sigmaL : IsDensity (sigmaT (Rm := Rm × F.Lv)) := isDensity_sigmaT
+
 omit [Fintype Out] in
 /-- **The ideal outcome distribution of the tower of the composite** is that of the consumer on
 perfect magic states. -/
@@ -1254,6 +1305,31 @@ theorem comp_ideal [Finite Out] :
   rw [Finset.subset_empty.mp h, Finset.card_empty] at hc
   exact absurd hc.symm (pow_ne_zero _ two_ne_zero)
 
+omit [Fintype Out] [DecidableEq Out] in
+/-- **Causal faults of the level `0` that contain no malignant set** are on the input waits only, do
+not depend on the record, and leave a set of bad leaves in every factory that is not malignant. -/
+theorem faults_good {Φ : Finset (compW A M F).C.L}
+    {G : ((compW A M F).C.L → Bool) → (compW A M F).C.L → Fault}
+    (hconf : ∀ κ l, l ∉ Φ → G κ l = 0)
+    (hcaus : ∀ κ κ' y, G κ (Sum.inl y) = G κ' (Sum.inl y))
+    (hΦ : ∀ S ∈ malSet A M F, ¬ S ⊆ Φ) :
+    ∃ E : (Rm × F.Lv) ⊕ (comp A M F).C.L → Fault, (∀ κ, G κ = E) ∧ (∀ l, E (.inr l) = 0) ∧
+      ∀ r, ∀ S ∈ F.mal, ¬ S ⊆ Finset.univ.filter fun x => E (.inl (r, x)) ≠ 0 := by
+  have hinr : ∀ l, (Sum.inr l : (compW A M F).C.L) ∉ Φ := fun l h =>
+    hΦ {Sum.inr l} (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨l, Finset.mem_univ _, rfl⟩))
+      (Finset.singleton_subset_iff.mpr h)
+  refine ⟨G fun _ => false, fun κ => funext fun l => ?_, fun l => hconf _ _ (hinr l),
+    fun r S hS h => ?_⟩
+  · rcases l with y | l
+    · exact hcaus κ _ y
+    · exact (hconf κ _ (hinr l)).trans (hconf _ _ (hinr l)).symm
+  · refine hΦ _ (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨r, Finset.mem_univ _,
+      Finset.mem_image.mpr ⟨S, hS, rfl⟩⟩)) fun y hy => ?_
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hy
+    have hne := (Finset.mem_filter.mp (h hx)).2
+    by_contra hn
+    exact hne (hconf _ _ hn)
+
 /-- **At the level `0`, a causal realization whose faults contain no malignant set is ideal**:
 its faults are on the input waits (the raw magic states) only, do not depend on the record, and
 leave at most a non-malignant set of bad leaves in every factory. -/
@@ -1263,18 +1339,9 @@ theorem level0_good {Φ : Finset (compW A M F).C.L}
     (cn (compMagic A M F) (isDensity_sigmaL F (Rm := Rm)) 0).out G =
       (cn (compMagic A M F) (isDensity_sigmaL F (Rm := Rm)) 0).ideal := by
   obtain ⟨G, hconf, hcaus, -⟩ := G
-  set E : (compW A M F).C.L → Fault := G fun _ => false
-  have hinr : ∀ l, (Sum.inr l : (compW A M F).C.L) ∉ Φ := fun l h =>
-    hΦ {Sum.inr l} (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨l, Finset.mem_univ _, rfl⟩))
-      (Finset.singleton_subset_iff.mpr h)
-  have hconst : ∀ κ, G κ = E := by
-    intro κ
-    funext l
-    rcases l with y | l
-    · exact hcaus κ _ (.inl y) fun i hi => absurd hi (Nat.not_lt_zero _)
-    · exact (hconf κ _ (hinr l)).trans (hconf _ _ (hinr l)).symm
-  have hE : ∀ l, E (.inr l) = 0 := fun l => hconf _ _ (hinr l)
-  have hG : G = fun _ => E := funext hconst
+  obtain ⟨E, hG, hE, hB⟩ := faults_good A M F hconf
+    (fun κ κ' y => hcaus κ κ' (.inl y) fun i hi => absurd hi (Nat.not_lt_zero _)) hΦ
+  have hG' : G = fun _ => E := funext hG
   change ((MInj.jlevel (compMagic A M F) 0).toI sigmaT).lawG G =
     ((MInj.jlevel (compMagic A M F) 0).toI sigmaT).lawG fun _ => 0
   have hlaw : ∀ E' : (Rm × F.Lv) ⊕ (comp A M F).C.L → Fault, (∀ l, E' (.inr l) = 0) →
@@ -1284,35 +1351,14 @@ theorem level0_good {Φ : Finset (compW A M F).C.L}
     intro E' hE' hB
     funext x
     refine (lawG0_waits A M F E' hE' x).trans ?_
-    obtain ⟨h1, h2, h3⟩ := phiT_props (leafQ_injective A M F)
-    have hP : ∀ z ∈ waitList A M F, ∃ q, z.2 = .wait q := fun z hz => by
-      obtain ⟨y, -, rfl⟩ := List.mem_map.mp hz
-      exact ⟨_, rfl⟩
-    refine congrFun (comp_adaptLaw A M F _
-      ((norm_wK _ _ hP _).trans h3) _ hB (fun r x hx => ?_) fun q hq => ?_) x
-    · refine facT_wK _ _ hP _ (fun z hz hzq => ?_) _ (h1 (r, x))
-      obtain ⟨y, -, rfl⟩ := List.mem_map.mp hz
-      have : y = (r, x) := leafQ_injective A M F (Op.wait.inj hzq)
-      subst this
-      by_contra hne
-      exact hx (by simp [hne])
-    · refine zeroAt_wK _ _ hP _ (fun z hz hzq => ?_) _ (h2 _ fun y e => gr_ne_inl A M F hq e)
-      obtain ⟨y, -, rfl⟩ := List.mem_map.mp hz
-      exact gr_ne_inl A M F hq (Op.wait.inj hzq)
-  rw [hG]
-  refine (hlaw E hE ?_).trans (hlaw 0 (fun _ => rfl) ?_).symm
-  · intro r S hS h
-    refine hΦ _ (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨r, Finset.mem_univ _,
-      Finset.mem_image.mpr ⟨S, hS, rfl⟩⟩)) fun y hy => ?_
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hy
-    have hne := (Finset.mem_filter.mp (h hx)).2
-    by_contra hn
-    exact hne (hconf _ _ hn)
-  · intro r S hS h
-    have hc := F.card_S S hS
-    have : S = ∅ := Finset.subset_empty.mp fun x hx => by simpa using h hx
-    rw [this, Finset.card_empty] at hc
-    exact absurd hc.symm (pow_ne_zero _ two_ne_zero)
+    obtain ⟨h1, h2, h3⟩ := uE_props A M F E'
+    exact congrFun (comp_adaptLaw A M F (uE A M F E' *ᵥ phiT (leafQ A M F)) h3 _ hB h1 h2) x
+  rw [hG']
+  refine (hlaw E hE hB).trans (hlaw 0 (fun _ => rfl) fun r S hS h => ?_).symm
+  have hc := F.card_S S hS
+  have : S = ∅ := Finset.subset_empty.mp fun x hx => by simpa using h hx
+  rw [this, Finset.card_empty] at hc
+  exact absurd hc.symm (pow_ne_zero _ two_ne_zero)
 
 end Main
 
@@ -1357,6 +1403,36 @@ theorem sum_biUnion_mal {α : Type} [DecidableEq α] (emb : Rm → F.Lv ↪ α) 
         exact F.sum_mal_le (fun x => h0 _) (fun x => hε i x) hε0
     _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
+omit [Fintype Out] [DecidableEq Out] in
+/-- **The total rate of the malignant sets**, for the rates `c` of the locations and `ω` of the raw
+magic states. -/
+theorem sum_malSet_le {q : (compW A M F).C.L → ℝ} {c ω : ℝ} (h0 : ∀ l, 0 ≤ q l) (hc0 : 0 ≤ c)
+    (hc : ∀ l : (comp A M F).C.L, q (Sum.inr l) ≤ c) (hω : ∀ y, q (Sum.inl y) ≤ ω)
+    (hω0 : 0 ≤ ω) : ∑ S ∈ malSet A M F, ∏ l ∈ S, q l ≤
+      Fintype.card (compW A M F).C.L * c +
+        Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * ω ^ (2 ^ F.dep)) := by
+  have hf : ∀ S : Finset (compW A M F).C.L, 0 ≤ ∏ l ∈ S, q l := fun S =>
+    Finset.prod_nonneg fun l _ => h0 l
+  refine (sum_union_le_of_nonneg hf _ _).trans (add_le_add ?_ ?_)
+  · refine (le_of_eq (sum_image_singleton (fun l : (comp A M F).C.L =>
+      (Sum.inr l : (compW A M F).C.L)) Sum.inr_injective _)).trans ?_
+    calc ∑ l : (comp A M F).C.L, q (Sum.inr l)
+        ≤ ∑ _l : (comp A M F).C.L, c := Finset.sum_le_sum fun l _ => hc l
+      _ = Fintype.card (comp A M F).C.L * c := by
+          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      _ ≤ Fintype.card (compW A M F).C.L * c := by
+          gcongr
+          exact Fintype.card_le_of_injective (fun l : (comp A M F).C.L =>
+            (Sum.inr l : (compW A M F).C.L)) Sum.inr_injective
+  · exact sum_biUnion_mal F (fun r => ⟨fun x => (Sum.inl (r, x) : (compW A M F).C.L),
+      fun _ _ h => (Prod.mk.inj (Sum.inl_injective h)).2⟩) h0
+      (fun r x => hω (r, x)) hω0
+
+omit [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm] in
+theorem cRate_eq_threshold (n : ℕ) (p : ℝ) :
+    MInj.cRate n p = towerThreshold * (p / towerThreshold) ^ (2 ^ n) := by
+  rw [MInj.cRate_eq, towerThreshold_eq, one_div, div_inv_eq_mul, mul_comm p, inv_mul_eq_div]
+
 /-- **The threshold theorem with magic states distilled inside the tower, under causal level
 reduction.** Let `A` be a Clifford circuit with causal feed-forward consuming the magic states of
 its register `M` (never prepared, first waits of minimal rank), and `F` a factory of `F.dep`
@@ -1385,31 +1461,11 @@ theorem distill_statDist_le_of_causal (n : ℕ)
   refine (statDist_le_of_good _ (malSet A M F) fun i hi => level0_good A M F _ hi).trans ?_
   obtain ⟨hC, hΩ⟩ := rate_credTo (compMagic A M F) hσ n H ν hp0 (fun l _ => hν l) fun r => hν _
   set ν0 := credTo (compMagic A M F) hσ n H ν
-  have hc0 : 0 ≤ MInj.cRate n p := by
-    rw [MInj.cRate_eq]
-    positivity
-  have hω : ∀ y, ν0.rate (Sum.inl y) ≤ 37 * p := fun y =>
-    (hΩ y).trans (by have := MInj.ωRate_le n p hp0 hK; linarith)
-  have hct : MInj.cRate n p = towerThreshold * (p / towerThreshold) ^ (2 ^ n) := by
-    rw [MInj.cRate_eq, towerThreshold_eq, one_div, div_inv_eq_mul, mul_comm p, inv_mul_eq_div]
-  have hf : ∀ S : Finset (compW A M F).C.L, 0 ≤ ∏ l ∈ S, ν0.rate l := fun S =>
-    Finset.prod_nonneg fun l _ => ν0.rate_nonneg l
-  refine (sum_union_le_of_nonneg hf _ _).trans (add_le_add ?_ ?_)
-  · refine (le_of_eq (sum_image_singleton (fun l : (comp A M F).C.L =>
-      (Sum.inr l : (compW A M F).C.L)) Sum.inr_injective _)).trans ?_
-    calc ∑ l : (comp A M F).C.L, ν0.rate (Sum.inr l)
-        ≤ ∑ _l : (comp A M F).C.L, MInj.cRate n p :=
-          Finset.sum_le_sum fun l _ => hC _ fun r h => Sum.inr_ne_inl h
-      _ = Fintype.card (comp A M F).C.L * MInj.cRate n p := by
-          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-      _ ≤ Fintype.card (compW A M F).C.L * MInj.cRate n p := by
-          gcongr
-          exact Fintype.card_le_of_injective (fun l : (comp A M F).C.L =>
-            (Sum.inr l : (compW A M F).C.L)) Sum.inr_injective
-      _ = _ := by rw [hct]
-  · exact sum_biUnion_mal F (fun r => ⟨fun x => (Sum.inl (r, x) : (compW A M F).C.L),
-      fun _ _ h => (Prod.mk.inj (Sum.inl_injective h)).2⟩) ν0.rate_nonneg
-      (fun r x => hω (r, x)) (by positivity)
+  rw [cRate_eq_threshold] at hC
+  have hT : 0 < towerThreshold := by rw [towerThreshold_eq]; norm_num
+  exact sum_malSet_le A M F ν0.rate_nonneg (by positivity)
+    (fun l => hC _ fun r h => Sum.inr_ne_inl h)
+    (fun y => (hΩ y).trans (by have := MInj.ωRate_le n p hp0 hK; linarith)) (by positivity)
 
 /-- **The threshold theorem with distilled magic states, physical form, under causal level
 reduction**: physical Pauli faults fixed in advance (local stochastic of rate `p ≤ p_th / 2`) on

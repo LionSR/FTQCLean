@@ -81,7 +81,7 @@ theorem sum_prod_qAmp_mul_ω (m : Fin n → ZMod r) {c : ZMod r} (hc : ∑ p, m 
       ((Real.sqrt r : ℝ) : ℂ)⁻¹ ^ n * ω (a * (c - ∑ p, m p)) := by
     intro a
     simp only [QuditCat.qAmp, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-      Fintype.card_fin, ← CliffordMeasurement.addChar_sum, mul_assoc, ← AddChar.map_add_eq_mul]
+      Fintype.card_fin, ← AddChar.map_sum_eq_prod, mul_assoc, ← AddChar.map_add_eq_mul]
     congr 2
     rw [Finset.sum_neg_distrib, ← Finset.sum_mul]
     ring

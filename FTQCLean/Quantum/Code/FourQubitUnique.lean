@@ -100,12 +100,12 @@ theorem pairProd_smul (c c' : ℂ) (β γ : (Fin 2 → F2) → ℂ) :
 /-- For traceless `2 × 2` matrices, `A B + B A = tr (A B)`. -/
 theorem mul_add_mul_of_trace_eq_zero {A B : Matrix F2 F2 ℂ} (hA : A.trace = 0)
     (hB : B.trace = 0) : A * B + B * A = (A * B).trace • (1 : Matrix F2 F2 ℂ) := by
-  simp only [Matrix.trace, Matrix.diag, sum_F2] at hA hB ⊢
+  simp only [Matrix.trace, Matrix.diag, F2.sum_eq] at hA hB ⊢
   have hA' : A 1 1 = -A 0 0 := by linear_combination hA
   have hB' : B 1 1 = -B 0 0 := by linear_combination hB
   ext i j
   rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
-    simp [Matrix.mul_apply, sum_F2, hA', hB'] <;> ring
+    simp [Matrix.mul_apply, F2.sum_eq, hA', hB'] <;> ring
 
 /-- A traceless unitary `2 × 2` matrix squares to a nonzero scalar `κ`, and its adjoint is
 `κ⁻¹ P`. -/
@@ -250,7 +250,7 @@ theorem exists_frame {P₁ P₂ : Matrix F2 F2 ℂ} (hu₁ : P₁ᴴ * P₁ = 1)
 theorem exists_eq_smul_xzMat_one_one {Q : Matrix F2 F2 ℂ} (hu : Qᴴ * Q = 1)
     (ht : Q.trace = 0) (hz : (Qᴴ * xzMat 0 1).trace = 0) (hx : (Qᴴ * xzMat 1 0).trace = 0) :
     ∃ l : ℂ, l ≠ 0 ∧ Q = l • xzMat 1 1 := by
-  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, sum_F2, conjTranspose_apply,
+  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, F2.sum_eq, conjTranspose_apply,
     xzMat_apply] at ht hz hx
   simp only [RCLike.star_def, add_zero, ↓reduceIte, mul_zero, ZMod.val_zero, pow_zero, mul_one,
     one_ne_zero, zero_ne_one, F2_val_one, pow_one, mul_neg, zero_add, F2_one_add_one] at hz hx

@@ -437,7 +437,7 @@ theorem sum_ite_eq_one {N : ℕ} (c x y : Fin N → F2) :
 /-- The character sum of `F₂ⁿ`. -/
 theorem sum_sgn_dotProduct {n : ℕ} (v : Fin n → F2) :
     ∑ t : Fin n → F2, sgn (t ⬝ᵥ v) = if v = 0 then (2 : ℂ) ^ n else 0 := by
-  simpa [neg_one_pow_val] using HierarchyTeleportation.sum_neg_one_pow_dotProduct v
+  simpa [neg_one_pow_val] using F2.sum_neg_one_pow_dotProduct (R := ℂ) v
 
 /-- Two vectors of `F₂ⁿ` add up to zero exactly when they are equal. -/
 theorem add_eq_zero_iff_eq' {n : ℕ} (a b : Fin n → F2) : a + b = 0 ↔ a = b := by

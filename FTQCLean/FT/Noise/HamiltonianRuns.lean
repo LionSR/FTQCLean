@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.DistanceSupport
 import FTQCLean.FT.Noise.HamiltonianBathDynamics
 import FTQCLean.FT.Noise.HamiltonianLimit
@@ -117,12 +118,12 @@ theorem tensSp_span (S : Set (X → ℂ)) : tensSp H (Submodule.span ℂ S) =
 /-- The fault runs of a circuit with a bath are the states with amplitudes in the span of the fault
 runs. -/
 theorem runSpan_eq_tensSp {Out : Type} (D : STower.Circuit Out) (Φ : Finset D.L) :
-    runSpan (H := H) D Φ D.prog = tensSp H (runSpanC D Φ) :=
+    runSpanP (H := H) D Φ D.prog = tensSp H (runSpanC D Φ) :=
   (tensSp_span _).symm
 
 /-- **The fault runs of a circuit on a fault path, with a bath, are a closed set.** -/
 theorem isClosed_runSpan {Out : Type} (D : STower.Circuit Out) (Φ : Finset D.L) :
-    IsClosed (runSpan (H := H) D Φ D.prog : Set (StateSp (Cfg D.L D.Q) H)) := by
+    IsClosed (runSpanP (H := H) D Φ D.prog : Set (StateSp (Cfg D.L D.Q) H)) := by
   rw [runSpan_eq_tensSp]
   exact isClosed_tensSp _
 
@@ -137,8 +138,8 @@ theorem matB_one_mem_tensSp [Fintype X] [DecidableEq X] {F : Submodule ℂ (X �
 
 /-- An operator of the bath keeps the fault runs with a bath. -/
 theorem matB_one_mem_runSpan {Out : Type} (D : STower.Circuit Out) {Φ : Finset D.L}
-    (E : H →L[ℂ] H) {Ψ : StateSp (Cfg D.L D.Q) H} (hΨ : Ψ ∈ runSpan (H := H) D Φ D.prog) :
-    matB 1 E Ψ ∈ runSpan (H := H) D Φ D.prog := by
+    (E : H →L[ℂ] H) {Ψ : StateSp (Cfg D.L D.Q) H} (hΨ : Ψ ∈ runSpanP (H := H) D Φ D.prog) :
+    matB 1 E Ψ ∈ runSpanP (H := H) D Φ D.prog := by
   rw [runSpan_eq_tensSp] at hΨ ⊢
   exact matB_one_mem_tensSp E hΨ
 
@@ -307,8 +308,8 @@ theorem IsRegular.W_apply_mem (hM : M.IsRegular) {η : ℝ}
 circuit on `Φ` tensored with bath vectors, for integrable terms. -/
 theorem IsRegular.W_mem_runSpan (hM : M.IsRegular) {η : ℝ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) (Φ : Finset D.L) (h₀ : H) :
-    M.W Φ (initVec D.L D.Q h₀) ∈ runSpan (H := H) D Φ D.prog :=
-  hM.W_apply_mem hη (F := fun Φ => runSpan (H := H) D Φ D.prog)
+    M.W Φ (initVec D.L D.Q h₀) ∈ runSpanP (H := H) D Φ D.prog :=
+  hM.W_apply_mem hη (F := fun Φ => runSpanP (H := H) D Φ D.prog)
     (fun _ _ h => runSpan_mono D h _) (isClosed_runSpan D)
     (fun M' Ξ => M'.switchedEvolution_mem_runSpan Ξ h₀) Φ
 

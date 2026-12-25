@@ -310,7 +310,7 @@ theorem firstPrep_of_isMeasDestructive (hC : C.IsMeasDestructive) {pre rest : Li
     rw [h]
     simp
   have hout : q ∈ BitTower.outs (skel C.prog) x.1 := by
-    rw [BitTower.outs_eq_of_mem C.nodup_skel (mem_skel hx), Op.supp_toBit]
+    rw [BitTower.outs_eq_of_mem C.nodup_skel (mem_skel hx), Op.hasSupp_toBit]
     exact hq
   let k : C.Link := ⟨(x.1, q), hout, by simp [hnext]⟩
   have hk : k.cons = y.1 :=

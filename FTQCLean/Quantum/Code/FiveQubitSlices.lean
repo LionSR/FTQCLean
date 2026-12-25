@@ -197,7 +197,7 @@ theorem eq_of_xzMat_sum (G : F2 → F2 → ℂ)
   have h10 := h 1 0 (by decide)
   have h01 := h 0 1 (by decide)
   have h11 := h 1 1 (by decide)
-  simp [xzMat_apply, sum_F2, F2_one_add_one, hv] at h10 h01 h11
+  simp [xzMat_apply, F2.sum_eq, F2_one_add_one, hv] at h10 h01 h11
   rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> rcases F2.eq_zero_or_eq_one t with rfl | rfl
   · rw [ite_eq_left rfl]; linear_combination h01 / 2
   · rw [ite_eq_right (by decide)]; linear_combination (h10 - h11) / 2
@@ -255,7 +255,7 @@ theorem star_sliceMap_dotProduct (hQ : Q.IsPure 3) {ψ φ : (Fin 5 → F2) → �
     star (sliceMap a s ψ) ⬝ᵥ sliceMap a t φ = if s = t then star ψ ⬝ᵥ φ / 2 else 0 := by
   have h := star_sliceMap_dotProduct_piKron hQ hψ hφ a 0 (by simp) s t
   simp only [pauliFactors_zero, piKron_one, one_mulVec] at h
-  rw [h, star_dotProduct_eq_sum_slice a ψ φ, sum_F2]
+  rw [h, star_dotProduct_eq_sum_slice a ψ φ, F2.sum_eq]
 
 /-- For a code pure to distance three, a Pauli matrix of weight one has vanishing form between
 any two slices of code vectors. -/
@@ -267,7 +267,7 @@ theorem star_sliceMap_dotProduct_sigma (hQ : Q.IsPure 3) {ψ φ : (Fin 5 → F2)
   have h00 := star_dotProduct_insertNth_eq_zero hQ hψ hφ a w hw.le 0 0 (Or.inr hw0)
   rw [star_dotProduct_insertNth] at h00
   simp only [xzMat_apply, add_zero, zero_mul, ZMod.val_zero, pow_zero, ite_mul, one_mul,
-    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, sum_F2] at h00
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, F2.sum_eq] at h00
   rw [sigma_eq_smul_piKron_pauliFactors, smul_mulVec, dotProduct_smul,
     star_sliceMap_dotProduct_piKron hQ hψ hφ a w hw.le, h00]
   simp

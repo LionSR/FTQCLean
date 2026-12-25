@@ -3,8 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.Order.MinWeight
+import FTQCLean.ForMathlib.Order.ENatInfimum
 import FTQCLean.ForMathlib.Symplectic.Basis
+import FTQCLean.Pauli.Product
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.GenDistance
 import Mathlib.LinearAlgebra.Quotient.Basic
@@ -510,7 +511,7 @@ theorem dressedDistGE_iff_gauge {C : SubsystemCode ι} {d : ℕ} :
 /-- The dressed distance condition in the symplectic space. -/
 theorem dressedDistGE_iff_symp {C : SubsystemCode ι} {d : ℕ} :
     C.DressedDistGE d ↔ ∀ v ∈ Symp.dual C.stab.hat, Symp.weight v < d → v ∈ C.gaugeHat :=
-  GenPauli.forall_weight_lt_iff StabCode.mem_normalizer_iff_toSymp
+  GenPauli.forall_weight_lt_iff_of_mem StabCode.mem_normalizer_iff_toSymp
 
 /-- `d ≤ C.dressedDistance` if and only if `C.DressedDistGE d`. -/
 theorem le_dressedDistance_iff {C : SubsystemCode ι} {d : ℕ} :
@@ -607,7 +608,7 @@ noncomputable def bareDistance (C : SubsystemCode ι) : ℕ∞ :=
 /-- The bare distance condition in the symplectic space. -/
 theorem bareDistGE_iff_symp {C : SubsystemCode ι} {d : ℕ} :
     C.BareDistGE d ↔ ∀ v ∈ Symp.dual C.gaugeHat, Symp.weight v < d → v ∈ C.stab.hat :=
-  GenPauli.forall_weight_lt_iff mem_bareNormalizer_iff_toSymp
+  GenPauli.forall_weight_lt_iff_of_mem mem_bareNormalizer_iff_toSymp
 
 /-- `d ≤ C.bareDistance` if and only if `C.BareDistGE d`. -/
 theorem le_bareDistance_iff {C : SubsystemCode ι} {d : ℕ} :
@@ -938,10 +939,7 @@ theorem finrank_baconShorGX {m n : ℕ} (hn : 1 ≤ n) :
     Module.finrank_fintype_fun_eq_card, Fintype.card_fin, Fintype.card_prod, Fintype.card_fin,
     Fintype.card_fin] at h1
   change m + finrank F2 (baconShorGX m n) = m * n at h1
-  have hmn : m * (n - 1) + m = m * n := by
-    calc m * (n - 1) + m = m * (n - 1) + m * 1 := by ring
-      _ = m * ((n - 1) + 1) := by rw [← mul_add]
-      _ = m * n := by rw [Nat.sub_add_cancel hn]
+  rw [Nat.mul_sub_one]
   omega
 
 theorem finrank_baconShorGZ {m n : ℕ} (hm : 1 ≤ m) :
@@ -954,12 +952,18 @@ theorem finrank_baconShorGZ {m n : ℕ} (hm : 1 ≤ m) :
     Module.finrank_fintype_fun_eq_card, Fintype.card_fin, Fintype.card_prod, Fintype.card_fin,
     Fintype.card_fin] at h1
   change n + finrank F2 (baconShorGZ m n) = m * n at h1
-  have hmn : n * (m - 1) + n = m * n := by
-    calc n * (m - 1) + n = n * (m - 1) + n * 1 := by ring
-      _ = n * ((m - 1) + 1) := by rw [← mul_add]
-      _ = n * m := by rw [Nat.sub_add_cancel hm]
-      _ = m * n := mul_comm n m
+  rw [Nat.mul_sub_one, Nat.mul_comm n m]
   omega
+
+/-- Transposing the grid carries the dual of a code to the dual of the transposed code. -/
+private theorem mem_dual_transpose {m n : ℕ} {L : LinearCode F2 (Fin m × Fin n)}
+    {L' : LinearCode F2 (Fin n × Fin m)} (h : ∀ x, x ∈ L ↔ x ∘ Prod.swap ∈ L')
+    {z : Fin m × Fin n → F2} : z ∈ L.dual ↔ z ∘ Prod.swap ∈ L'.dual := by
+  have hdot : ∀ x y : Fin m × Fin n → F2, (x ∘ Prod.swap) ⬝ᵥ (y ∘ Prod.swap) = x ⬝ᵥ y :=
+    fun x y => comp_equiv_dotProduct_comp_equiv x y (Equiv.prodComm (Fin n) (Fin m))
+  simp only [LinearCode.mem_dual]
+  refine ⟨fun hz x hx => ?_, fun hz x hx => hdot x z ▸ hz _ ((h x).1 hx)⟩
+  exact (hdot (x ∘ Prod.swap) z).trans (hz _ ((h _).2 hx))
 
 /-- A binary grid lies in `(baconShorGZ m n).dual` if and only if it is constant along every
 column. -/
@@ -968,28 +972,10 @@ theorem mem_dual_baconShorGZ {m n : ℕ} {x : Fin m × Fin n → F2} :
   rw [LinearCode.mem_dual]
   constructor
   · intro hx i i' j
-    let z : Fin m × Fin n → F2 := Pi.single (i, j) 1 + Pi.single (i', j) 1
-    have hz : z ∈ baconShorGZ m n := by
-      rw [mem_baconShorGZ]
-      intro j'
-      simp only [z, Pi.add_apply, Finset.sum_add_distrib]
-      by_cases hj : j' = j
-      · subst hj
-        have h1 : ∀ a : Fin m, ∑ k : Fin m, (Pi.single (a, j') (1 : F2) : Fin m × Fin n → F2)
-            (k, j') = 1 := fun a => by
-          rw [Finset.sum_eq_single a]
-          · simp
-          · intro k _ hka
-            simp [Prod.mk.injEq, hka]
-          · intro ha; exact absurd (Finset.mem_univ a) ha
-        rw [h1 i, h1 i', F2.add_self]
-      · simp [Prod.mk.injEq, hj]
-    have hdot := hx z hz
-    simp only [z, add_dotProduct, single_dotProduct, one_mul] at hdot
-    have hadd : x (i, j) + x (i', j) = 0 := hdot
-    calc x (i, j) = x (i, j) + (x (i', j) + x (i', j)) := by rw [F2.add_self, add_zero]
-      _ = (x (i, j) + x (i', j)) + x (i', j) := by abel
-      _ = x (i', j) := by rw [hadd, zero_add]
+    have hdot := hx (Pi.single (i, j) 1 + Pi.single (i', j) 1) (mem_baconShorGZ.2 fun j' => by
+      by_cases hj : j' = j <;>
+        simp [Pi.single_apply, Finset.sum_add_distrib, Prod.mk.injEq, hj, F2.add_self])
+    simpa [add_dotProduct, CharTwo.add_eq_zero] using hdot
   · intro hx z hz
     rw [mem_baconShorGZ] at hz
     change ∑ p : Fin m × Fin n, z p * x p = 0
@@ -1007,43 +993,11 @@ theorem mem_dual_baconShorGZ {m n : ℕ} {x : Fin m × Fin n → F2} :
 row. -/
 theorem mem_dual_baconShorGX {m n : ℕ} {z : Fin m × Fin n → F2} :
     z ∈ (baconShorGX m n).dual ↔ ∀ (i : Fin m) (j j' : Fin n), z (i, j) = z (i, j') := by
-  rw [LinearCode.mem_dual]
-  constructor
-  · intro hz i j j'
-    let x : Fin m × Fin n → F2 := Pi.single (i, j) 1 + Pi.single (i, j') 1
-    have hx : x ∈ baconShorGX m n := by
-      rw [mem_baconShorGX]
-      intro i'
-      simp only [x, Pi.add_apply, Finset.sum_add_distrib]
-      by_cases hi : i' = i
-      · subst hi
-        have h1 : ∀ b : Fin n, ∑ k : Fin n, (Pi.single (i', b) (1 : F2) : Fin m × Fin n → F2)
-            (i', k) = 1 := fun b => by
-          rw [Finset.sum_eq_single b]
-          · simp
-          · intro k _ hkb
-            simp [Prod.mk.injEq, hkb]
-          · intro hb; exact absurd (Finset.mem_univ b) hb
-        rw [h1 j, h1 j', F2.add_self]
-      · simp [Prod.mk.injEq, hi]
-    have hdot := hz x hx
-    simp only [x, add_dotProduct, single_dotProduct, one_mul] at hdot
-    have hadd : z (i, j) + z (i, j') = 0 := hdot
-    calc z (i, j) = z (i, j) + (z (i, j') + z (i, j')) := by rw [F2.add_self, add_zero]
-      _ = (z (i, j) + z (i, j')) + z (i, j') := by abel
-      _ = z (i, j') := by rw [hadd, zero_add]
-  · intro hz x hx
-    rw [mem_baconShorGX] at hx
-    change ∑ p : Fin m × Fin n, x p * z p = 0
-    rw [Fintype.sum_prod_type]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    rcases isEmpty_or_nonempty (Fin n) with hne | ⟨⟨j₀⟩⟩
-    · simp
-    · calc ∑ j : Fin n, x (i, j) * z (i, j)
-          = ∑ j : Fin n, x (i, j) * z (i, j₀) :=
-            Finset.sum_congr rfl fun j _ => by rw [hz i j j₀]
-        _ = (∑ j : Fin n, x (i, j)) * z (i, j₀) := (Finset.sum_mul _ _ _).symm
-        _ = 0 := by rw [hx i, zero_mul]
+  have h (x : Fin m × Fin n → F2) : x ∈ baconShorGX m n ↔ x ∘ Prod.swap ∈ baconShorGZ n m := by
+    rw [mem_baconShorGX, mem_baconShorGZ]
+    rfl
+  rw [mem_dual_transpose h, mem_dual_baconShorGZ]
+  exact ⟨fun h i j j' => h j j' i, fun h j j' i => h i j j'⟩
 
 /-- The `X`-stabilizer code of the `m × n` Bacon–Shor code: grids constant on every column with
 an even number of active columns (generated by double-column `X` products). -/
@@ -1288,42 +1242,6 @@ theorem baconShorGaugeZ_mem_gauge {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n)
     rw [h1 i, h1 i', F2.add_self]
   · simp [Prod.mk.injEq, hj]
 
-private theorem ofX_sum_mem_subgroup {α κ : Type*} [Fintype α] (H : Subgroup (Pauli α))
-    (s : Finset κ) (f : κ → α → F2) (hf : ∀ k ∈ s, (Pauli.ofX (f k) : Pauli α) ∈ H) :
-    (Pauli.ofX (∑ k ∈ s, f k) : Pauli α) ∈ H := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [H.one_mem]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, GenPauli.ofX_add]
-    exact H.mul_mem (hf a (Finset.mem_insert_self a s))
-      (ih fun k hk => hf k (Finset.mem_insert_of_mem hk))
-
-private theorem ofZ_sum_mem_subgroup {α κ : Type*} [Fintype α] (H : Subgroup (Pauli α))
-    (s : Finset κ) (f : κ → α → F2) (hf : ∀ k ∈ s, (Pauli.ofZ (f k) : Pauli α) ∈ H) :
-    (Pauli.ofZ (∑ k ∈ s, f k) : Pauli α) ∈ H := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [H.one_mem]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, GenPauli.ofZ_add]
-    exact H.mul_mem (hf a (Finset.mem_insert_self a s))
-      (ih fun k hk => hf k (Finset.mem_insert_of_mem hk))
-
-private theorem ofX_smul_mem_subgroup {α : Type*} [Fintype α] (H : Subgroup (Pauli α))
-    (c : F2) {v : α → F2} (hv : (Pauli.ofX v : Pauli α) ∈ H) :
-    (Pauli.ofX (c • v) : Pauli α) ∈ H := by
-  rcases F2.eq_zero_or_eq_one c with rfl | rfl
-  · simp [H.one_mem]
-  · simpa using hv
-
-private theorem ofZ_smul_mem_subgroup {α : Type*} [Fintype α] (H : Subgroup (Pauli α))
-    (c : F2) {v : α → F2} (hv : (Pauli.ofZ v : Pauli α) ∈ H) :
-    (Pauli.ofZ (c • v) : Pauli α) ∈ H := by
-  rcases F2.eq_zero_or_eq_one c with rfl | rfl
-  · simp [H.one_mem]
-  · simpa using hv
-
 /-- The set of nearest-neighbor weight-2 gauge checks (and phases) of the `m × n` Bacon–Shor
 code: `X_{(i, j)} X_{(i, j+1)}` and `Z_{(i, j)} Z_{(i+1, j)}` together with phases. -/
 def baconShorAdjGaugeSet (m n : ℕ) : Set (Pauli (Fin m × Fin n)) :=
@@ -1422,87 +1340,23 @@ theorem baconShor_gauge_eq_closure_adj (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n)
       (Subgroup.subset_closure (Or.inl (Or.inl ⟨P.phase, rfl⟩))) ?_) ?_
     · have hxeq : P.x = ∑ i : Fin m, ∑ j : Fin n,
           P.x (i, j) • (Pi.single (i, j) (1 : F2) + Pi.single (i, ⟨0, hn⟩) 1) := by
+        simp only [smul_add, Finset.sum_add_distrib, ← Finset.sum_smul, hPx, zero_smul,
+          add_zero]
         ext ⟨i', j'⟩
-        simp only [Finset.sum_apply, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-        rw [Finset.sum_eq_single i']
-        · by_cases hj0 : j' = ⟨0, hn⟩
-          · subst hj0
-            have hterm : ∀ j : Fin n,
-                P.x (i', j) * ((Pi.single (i', j) (1 : F2) : Fin m × Fin n → F2) (i', ⟨0, hn⟩) +
-                  (Pi.single (i', ⟨0, hn⟩) (1 : F2) : Fin m × Fin n → F2) (i', ⟨0, hn⟩)) =
-                if j = ⟨0, hn⟩ then 0 else P.x (i', j) := fun j => by
-              by_cases hj : j = ⟨0, hn⟩
-              · subst hj; simp [F2.add_self]
-              · simp [Prod.mk.injEq, Ne.symm hj, hj]
-            simp only [hterm, Finset.sum_ite, Finset.sum_const_zero, zero_add]
-            have hrow := hPx i'
-            rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (⟨0, hn⟩ : Fin n))] at hrow
-            have hfilt : (Finset.univ.filter fun x : Fin n => ¬x = ⟨0, hn⟩) =
-                Finset.univ.erase ⟨0, hn⟩ := by
-              ext j; simp
-            rw [hfilt]
-            calc P.x (i', ⟨0, hn⟩)
-                = P.x (i', ⟨0, hn⟩) + (∑ j ∈ Finset.univ.erase ⟨0, hn⟩, P.x (i', j) +
-                    ∑ j ∈ Finset.univ.erase ⟨0, hn⟩, P.x (i', j)) := by rw [F2.add_self, add_zero]
-              _ = (P.x (i', ⟨0, hn⟩) + ∑ j ∈ Finset.univ.erase ⟨0, hn⟩, P.x (i', j)) +
-                    ∑ j ∈ Finset.univ.erase ⟨0, hn⟩, P.x (i', j) := by abel
-              _ = ∑ j ∈ Finset.univ.erase ⟨0, hn⟩, P.x (i', j) := by rw [hrow, zero_add]
-          · rw [Finset.sum_eq_single j']
-            · simp [Prod.mk.injEq, hj0]
-            · intro j _ hjj'
-              simp [Prod.mk.injEq, hj0, Ne.symm hjj']
-            · intro h; exact absurd (Finset.mem_univ j') h
-        · intro i _ hii'
-          refine Finset.sum_eq_zero fun j _ => ?_
-          simp [Prod.mk.injEq, Ne.symm hii']
-        · intro h; exact absurd (Finset.mem_univ i') h
-      rw [hxeq]
-      refine ofX_sum_mem_subgroup H _ _ fun i _ =>
-        ofX_sum_mem_subgroup H _ _ fun j _ =>
-          ofX_smul_mem_subgroup H _ ?_
-      rw [GenPauli.ofX_add]
+        simp [Finset.sum_apply, Pi.single_apply, Prod.mk.injEq, ite_and, Finset.sum_ite_eq]
+      rw [hxeq, ← Pauli.mem_xVectors]
+      refine sum_mem fun i _ => sum_mem fun j _ => (Pauli.xVectors H).smul_mem _ ?_
+      rw [Pauli.mem_xVectors, GenPauli.ofX_add]
       exact baconShorGaugeX_mem_closure_adj i j ⟨0, hn⟩
     · have hzeq : P.z = ∑ j : Fin n, ∑ i : Fin m,
           P.z (i, j) • (Pi.single (i, j) (1 : F2) + Pi.single (⟨0, hm⟩, j) 1) := by
+        simp only [smul_add, Finset.sum_add_distrib, ← Finset.sum_smul, hPz, zero_smul,
+          add_zero]
         ext ⟨i', j'⟩
-        simp only [Finset.sum_apply, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-        rw [Finset.sum_eq_single j']
-        · by_cases hi0 : i' = ⟨0, hm⟩
-          · subst hi0
-            have hterm : ∀ i : Fin m,
-                P.z (i, j') * ((Pi.single (i, j') (1 : F2) : Fin m × Fin n → F2) (⟨0, hm⟩, j') +
-                  (Pi.single (⟨0, hm⟩, j') (1 : F2) : Fin m × Fin n → F2) (⟨0, hm⟩, j')) =
-                if i = ⟨0, hm⟩ then 0 else P.z (i, j') := fun i => by
-              by_cases hi : i = ⟨0, hm⟩
-              · subst hi; simp [F2.add_self]
-              · simp [Prod.mk.injEq, Ne.symm hi, hi]
-            simp only [hterm, Finset.sum_ite, Finset.sum_const_zero, zero_add]
-            have hcol := hPz j'
-            rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (⟨0, hm⟩ : Fin m))] at hcol
-            have hfilt : (Finset.univ.filter fun x : Fin m => ¬x = ⟨0, hm⟩) =
-                Finset.univ.erase ⟨0, hm⟩ := by
-              ext i; simp
-            rw [hfilt]
-            calc P.z (⟨0, hm⟩, j')
-                = P.z (⟨0, hm⟩, j') + (∑ i ∈ Finset.univ.erase ⟨0, hm⟩, P.z (i, j') +
-                    ∑ i ∈ Finset.univ.erase ⟨0, hm⟩, P.z (i, j')) := by rw [F2.add_self, add_zero]
-              _ = (P.z (⟨0, hm⟩, j') + ∑ i ∈ Finset.univ.erase ⟨0, hm⟩, P.z (i, j')) +
-                    ∑ i ∈ Finset.univ.erase ⟨0, hm⟩, P.z (i, j') := by abel
-              _ = ∑ i ∈ Finset.univ.erase ⟨0, hm⟩, P.z (i, j') := by rw [hcol, zero_add]
-          · rw [Finset.sum_eq_single i']
-            · simp [Prod.mk.injEq, hi0]
-            · intro i _ hii'
-              simp [Prod.mk.injEq, hi0, Ne.symm hii']
-            · intro h; exact absurd (Finset.mem_univ i') h
-        · intro j _ hjj'
-          refine Finset.sum_eq_zero fun i _ => ?_
-          simp [Prod.mk.injEq, Ne.symm hjj']
-        · intro h; exact absurd (Finset.mem_univ j') h
-      rw [hzeq]
-      refine ofZ_sum_mem_subgroup H _ _ fun j _ =>
-        ofZ_sum_mem_subgroup H _ _ fun i _ =>
-          ofZ_smul_mem_subgroup H _ ?_
-      rw [GenPauli.ofZ_add]
+        simp [Finset.sum_apply, Pi.single_apply, Prod.mk.injEq, ite_and, Finset.sum_ite_eq]
+      rw [hzeq, ← Pauli.mem_zVectors]
+      refine sum_mem fun j _ => sum_mem fun i _ => (Pauli.zVectors H).smul_mem _ ?_
+      rw [Pauli.mem_zVectors, GenPauli.ofZ_add]
       exact baconShorGaugeZ_mem_closure_adj i ⟨0, hm⟩ j
   · rw [Subgroup.closure_le]
     rintro _ ((⟨a, rfl⟩ | ⟨⟨i, j⟩, rfl⟩) | ⟨⟨i, j⟩, rfl⟩)
@@ -1691,9 +1545,9 @@ theorem baconShor_stab_isGeneratedBy_adj (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ 
           · simp [hj0]
           · intro j _ hjj'; simp [hj0, Ne.symm hjj']
           · intro h; exact absurd (Finset.mem_univ j') h
-      rw [hxeq]
-      refine ofX_sum_mem_subgroup H _ _ fun j _ => ofX_smul_mem_subgroup H _ ?_
-      rw [GenPauli.ofX_add]
+      rw [hxeq, ← Pauli.mem_xVectors]
+      refine sum_mem fun j _ => (Pauli.xVectors H).smul_mem _ ?_
+      rw [Pauli.mem_xVectors, GenPauli.ofX_add]
       exact baconShorStabX_mem_closure_adj j ⟨0, hn⟩
     · have hzeq : P.z = ∑ i : Fin m, P.z (i, ⟨0, hn⟩) •
           ((fun p : Fin m × Fin n => if p.1 = i then (1 : F2) else 0) +
@@ -1730,9 +1584,9 @@ theorem baconShor_stab_isGeneratedBy_adj (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ 
           · simp [hi0]
           · intro i _ hii'; simp [hi0, Ne.symm hii']
           · intro h; exact absurd (Finset.mem_univ i') h
-      rw [hzeq]
-      refine ofZ_sum_mem_subgroup H _ _ fun i _ => ofZ_smul_mem_subgroup H _ ?_
-      rw [GenPauli.ofZ_add]
+      rw [hzeq, ← Pauli.mem_zVectors]
+      refine sum_mem fun i _ => (Pauli.zVectors H).smul_mem _ ?_
+      rw [Pauli.mem_zVectors, GenPauli.ofZ_add]
       exact baconShorStabZ_mem_closure_adj i ⟨0, hm⟩
 
 /-- The stabilizer of the `m × n` Bacon–Shor code is generated by all double-column `X` products
@@ -1772,15 +1626,11 @@ theorem baconShor_numGauge (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) :
     (baconShor m n hm hn).numGauge = (m - 1) * (n - 1) := by
   rw [numGauge, baconShor_eq_ofCSS, ofCSS_finrank_gaugeHat, finrank_baconShorGX hn,
     finrank_baconShorGZ hm, ← baconShor_eq_ofCSS m n hm hn, baconShor_rank m n hm hn]
-  have h1 : m * (n - 1) + n * (m - 1) - ((m - 1) + (n - 1)) = 2 * ((m - 1) * (n - 1)) := by
-    have hm1 : m = (m - 1) + 1 := (Nat.sub_add_cancel hm).symm
-    have hn1 : n = (n - 1) + 1 := (Nat.sub_add_cancel hn).symm
-    set a := m - 1
-    set b := n - 1
-    have hmul : (a + 1) * b + (b + 1) * a = 2 * (a * b) + (a + b) := by ring
-    conv_lhs => rw [hm1, hn1]
-    omega
-  rw [h1, Nat.mul_div_right _ (by omega)]
+  obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le' hm
+  obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp only [Nat.add_sub_cancel]
+  rw [show (a + 1) * b + (b + 1) * a = 2 * (a * b) + (a + b) by ring, Nat.add_sub_cancel,
+    Nat.mul_div_right _ two_pos]
 
 /-- The `m × n` Bacon–Shor code encodes `k = 1` logical qubit. -/
 theorem baconShor_numLogical (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) :
@@ -1788,14 +1638,10 @@ theorem baconShor_numLogical (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) :
   have h := (baconShor m n hm hn).rank_add_numGauge_add_numLogical
   rw [baconShor_rank m n hm hn, baconShor_numGauge m n hm hn, Fintype.card_prod,
     Fintype.card_fin, Fintype.card_fin] at h
-  have hprod : (m - 1) + (n - 1) + (m - 1) * (n - 1) + 1 = m * n := by
-    have hm1 : m = (m - 1) + 1 := (Nat.sub_add_cancel hm).symm
-    have hn1 : n = (n - 1) + 1 := (Nat.sub_add_cancel hn).symm
-    set a := m - 1
-    set b := n - 1
-    calc a + b + a * b + 1 = (a + 1) * (b + 1) := by ring
-      _ = m * n := by rw [← hm1, ← hn1]
-  omega
+  obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le' hm
+  obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp only [Nat.add_sub_cancel] at h
+  linarith [show (a + 1) * (b + 1) = a + b + a * b + 1 by ring]
 
 /-- A binary grid lies in `(baconShorSZ m n hn).dual` if and only if all of its rows have the
 same parity. -/
@@ -1805,35 +1651,11 @@ theorem mem_dual_baconShorSZ {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) {x : Fin 
   rw [LinearCode.mem_dual]
   constructor
   · intro hx i
-    let z : Fin m × Fin n → F2 := fun p =>
-      (if p.1 = i then (1 : F2) else 0) + (if p.1 = ⟨0, hm⟩ then 1 else 0)
-    have hz : z ∈ baconShorSZ m n hn := by
-      refine ⟨fun _ _ => rfl, ?_⟩
-      simp only [z, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
-        F2.add_self]
-    have hdot := hx z hz
-    change ∑ p : Fin m × Fin n, z p * x p = 0 at hdot
-    rw [Fintype.sum_prod_type] at hdot
-    have hsum : ∑ i' : Fin m, ∑ j : Fin n, z (i', j) * x (i', j) =
-        (∑ j : Fin n, x (i, j)) + ∑ j : Fin n, x (⟨0, hm⟩, j) := by
-      simp only [z, add_mul, Finset.sum_add_distrib, ite_mul, one_mul, zero_mul]
-      congr 1
-      · rw [Finset.sum_eq_single i]
-        · simp
-        · intro i' _ hi'; simp [hi']
-        · intro h; exact absurd (Finset.mem_univ i) h
-      · rw [Finset.sum_eq_single (⟨0, hm⟩ : Fin m)]
-        · simp
-        · intro i' _ hi'; simp [hi']
-        · intro h; exact absurd (Finset.mem_univ _) h
-    rw [hsum] at hdot
-    calc ∑ j : Fin n, x (i, j)
-        = (∑ j : Fin n, x (i, j)) +
-            ((∑ j : Fin n, x (⟨0, hm⟩, j)) + ∑ j : Fin n, x (⟨0, hm⟩, j)) := by
-          rw [F2.add_self, add_zero]
-      _ = ((∑ j : Fin n, x (i, j)) + ∑ j : Fin n, x (⟨0, hm⟩, j)) +
-            ∑ j : Fin n, x (⟨0, hm⟩, j) := by abel
-      _ = ∑ j : Fin n, x (⟨0, hm⟩, j) := by rw [hdot, zero_add]
+    let r : Fin m → F2 := Pi.single i 1 + Pi.single ⟨0, hm⟩ 1
+    have hdot := hx (fun p => r p.1)
+      ⟨fun _ _ => rfl, by simp [r, Finset.sum_add_distrib, F2.add_self]⟩
+    simp only [dotProduct, Fintype.sum_prod_type, ← Finset.mul_sum] at hdot
+    simpa [r, add_mul, Finset.sum_add_distrib, Pi.single_apply, CharTwo.add_eq_zero] using hdot
   · intro hx z hz
     obtain ⟨hconst, hsum⟩ := hz
     change ∑ p : Fin m × Fin n, z p * x p = 0
@@ -1854,52 +1676,9 @@ same parity. -/
 theorem mem_dual_baconShorSX {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) {z : Fin m × Fin n → F2} :
     z ∈ (baconShorSX m n hm).dual ↔
       ∀ j : Fin n, ∑ i : Fin m, z (i, j) = ∑ i : Fin m, z (i, ⟨0, hn⟩) := by
-  rw [LinearCode.mem_dual]
-  constructor
-  · intro hz j
-    let x : Fin m × Fin n → F2 := fun p =>
-      (if p.2 = j then (1 : F2) else 0) + (if p.2 = ⟨0, hn⟩ then 1 else 0)
-    have hx : x ∈ baconShorSX m n hm := by
-      refine ⟨fun _ _ => rfl, ?_⟩
-      simp only [x, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
-        F2.add_self]
-    have hdot := hz x hx
-    change ∑ p : Fin m × Fin n, x p * z p = 0 at hdot
-    rw [Fintype.sum_prod_type_right] at hdot
-    have hsum : ∑ j' : Fin n, ∑ i : Fin m, x (i, j') * z (i, j') =
-        (∑ i : Fin m, z (i, j)) + ∑ i : Fin m, z (i, ⟨0, hn⟩) := by
-      simp only [x, add_mul, Finset.sum_add_distrib, ite_mul, one_mul, zero_mul]
-      congr 1
-      · rw [Finset.sum_eq_single j]
-        · simp
-        · intro j' _ hj'; simp [hj']
-        · intro h; exact absurd (Finset.mem_univ j) h
-      · rw [Finset.sum_eq_single (⟨0, hn⟩ : Fin n)]
-        · simp
-        · intro j' _ hj'; simp [hj']
-        · intro h; exact absurd (Finset.mem_univ _) h
-    rw [hsum] at hdot
-    calc ∑ i : Fin m, z (i, j)
-        = (∑ i : Fin m, z (i, j)) +
-            ((∑ i : Fin m, z (i, ⟨0, hn⟩)) + ∑ i : Fin m, z (i, ⟨0, hn⟩)) := by
-          rw [F2.add_self, add_zero]
-      _ = ((∑ i : Fin m, z (i, j)) + ∑ i : Fin m, z (i, ⟨0, hn⟩)) +
-            ∑ i : Fin m, z (i, ⟨0, hn⟩) := by abel
-      _ = ∑ i : Fin m, z (i, ⟨0, hn⟩) := by rw [hdot, zero_add]
-  · intro hz x hx
-    obtain ⟨hconst, hsum⟩ := hx
-    change ∑ p : Fin m × Fin n, x p * z p = 0
-    rw [Fintype.sum_prod_type_right]
-    calc ∑ j : Fin n, ∑ i : Fin m, x (i, j) * z (i, j)
-        = ∑ j : Fin n, x (⟨0, hm⟩, j) * ∑ i : Fin m, z (i, j) :=
-          Finset.sum_congr rfl fun j _ => by
-            rw [Finset.mul_sum]
-            exact Finset.sum_congr rfl fun i _ => by rw [hconst i j]
-      _ = ∑ j : Fin n, x (⟨0, hm⟩, j) * ∑ i : Fin m, z (i, ⟨0, hn⟩) :=
-          Finset.sum_congr rfl fun j _ => by rw [hz j]
-      _ = (∑ j : Fin n, x (⟨0, hm⟩, j)) * ∑ i : Fin m, z (i, ⟨0, hn⟩) :=
-          (Finset.sum_mul _ _ _).symm
-      _ = 0 := by rw [hsum, zero_mul]
+  have h (x : Fin m × Fin n → F2) : x ∈ baconShorSX m n hm ↔ x ∘ Prod.swap ∈ baconShorSZ n m hm :=
+    and_congr_left' forall_comm
+  exact (mem_dual_transpose h).trans (mem_dual_baconShorSZ hn hm)
 
 /-- The dressed distance of the `m × n` Bacon–Shor code is at least `min m n`. -/
 theorem baconShor_dressedDistGE (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) :
@@ -2058,6 +1837,17 @@ theorem baconShor_bareDistance (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) :
   rw [← baconShor_dressedDistance m n hm hn]
   exact (baconShor m n hm hn).dressedDistance_le_bareDistance
 
+/-- An array with equal row sums, at least two rows and at most one nonzero entry is zero. -/
+private theorem eq_zero_of_row_sums_eq {α β : Type*} [Nontrivial α] [Fintype β] {w : α → β → F2}
+    (hw : ∀ i j i' j', w i j ≠ 0 → w i' j' ≠ 0 → i = i' ∧ j = j')
+    (hsum : ∀ i i', ∑ j, w i j = ∑ j, w i' j) (i : α) (j : β) : w i j = 0 := by
+  by_contra h
+  obtain ⟨i', hi'⟩ := exists_ne i
+  have hi : ∑ j', w i j' = w i j := Finset.sum_eq_single j
+    (fun j' _ hj' => by_contra fun h' => hj' (hw i j' i j h' h).2) (by simp)
+  obtain ⟨j', -, hj'⟩ := Finset.exists_ne_zero_of_sum_ne_zero ((hsum i' i).trans hi ▸ h)
+  exact hi' (hw i' j' i j hj' h).1
+
 /-- For `m ≥ 2` and `n ≥ 2`, the underlying stabilizer code `S` of the `m × n` Bacon–Shor code
 has distance `2` (attained by any weight-2 gauge check), strictly smaller than `min m n`
 whenever `m ≥ 3` and `n ≥ 3`. -/
@@ -2096,68 +1886,17 @@ theorem baconShor_stab_distance {m n : ℕ} (hm : 2 ≤ m) (hn : 2 ≤ n) :
     change P.z ∈ (baconShorSX m n (by omega)).dual at hPz
     rw [mem_dual_baconShorSZ (by omega) (by omega)] at hPx
     rw [mem_dual_baconShorSX (by omega) (by omega)] at hPz
-    have hPx0 : P.x = 0 := by
-      by_contra hx0
-      obtain ⟨⟨i₀, j₀⟩, hij⟩ := Function.ne_iff.1 hx0
-      have hother : ∀ p : Fin m × Fin n, p ≠ (i₀, j₀) → P.x p = 0 := by
-        intro p hp
-        by_contra hpx
-        have h2 : 2 ≤ P.weight := by
-          have hsub : ({(i₀, j₀), p} : Finset (Fin m × Fin n)) ⊆ P.support := by
-            intro q hq
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-            rcases hq with rfl | rfl
-            · exact GenPauli.mem_support.2 (Or.inl hij)
-            · exact GenPauli.mem_support.2 (Or.inl hpx)
-          calc 2 = ({(i₀, j₀), p} : Finset (Fin m × Fin n)).card :=
-                (Finset.card_pair hp.symm).symm
-            _ ≤ P.support.card := Finset.card_le_card hsub
-        omega
-      obtain ⟨i₁, hi₁⟩ : ∃ i₁ : Fin m, i₁ ≠ i₀ := by
-        by_cases h0 : i₀ = ⟨0, by omega⟩
-        · exact ⟨⟨1, by omega⟩, by simp [h0, Fin.ext_iff]⟩
-        · exact ⟨⟨0, by omega⟩, Ne.symm h0⟩
-      have hs0 : ∑ j : Fin n, P.x (i₀, j) = P.x (i₀, j₀) := by
-        rw [Finset.sum_eq_single j₀]
-        · intro j _ hj; exact hother (i₀, j) (fun h => hj (congrArg Prod.snd h))
-        · intro h; exact absurd (Finset.mem_univ j₀) h
-      have hs1 : ∑ j : Fin n, P.x (i₁, j) = 0 :=
-        Finset.sum_eq_zero fun j _ => hother (i₁, j) (fun h => hi₁ (congrArg Prod.fst h))
-      have heq : ∑ j : Fin n, P.x (i₀, j) = ∑ j : Fin n, P.x (i₁, j) :=
-        (hPx i₀).trans (hPx i₁).symm
-      rw [hs0, hs1] at heq
-      exact hij heq
-    have hPz0 : P.z = 0 := by
-      by_contra hz0
-      obtain ⟨⟨i₀, j₀⟩, hij⟩ := Function.ne_iff.1 hz0
-      have hother : ∀ p : Fin m × Fin n, p ≠ (i₀, j₀) → P.z p = 0 := by
-        intro p hp
-        by_contra hpz
-        have h2 : 2 ≤ P.weight := by
-          have hsub : ({(i₀, j₀), p} : Finset (Fin m × Fin n)) ⊆ P.support := by
-            intro q hq
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-            rcases hq with rfl | rfl
-            · exact GenPauli.mem_support.2 (Or.inr hij)
-            · exact GenPauli.mem_support.2 (Or.inr hpz)
-          calc 2 = ({(i₀, j₀), p} : Finset (Fin m × Fin n)).card :=
-                (Finset.card_pair hp.symm).symm
-            _ ≤ P.support.card := Finset.card_le_card hsub
-        omega
-      obtain ⟨j₁, hj₁⟩ : ∃ j₁ : Fin n, j₁ ≠ j₀ := by
-        by_cases h0 : j₀ = ⟨0, by omega⟩
-        · exact ⟨⟨1, by omega⟩, by simp [h0, Fin.ext_iff]⟩
-        · exact ⟨⟨0, by omega⟩, Ne.symm h0⟩
-      have hs0 : ∑ i : Fin m, P.z (i, j₀) = P.z (i₀, j₀) := by
-        rw [Finset.sum_eq_single i₀]
-        · intro i _ hi; exact hother (i, j₀) (fun h => hi (congrArg Prod.fst h))
-        · intro h; exact absurd (Finset.mem_univ i₀) h
-      have hs1 : ∑ i : Fin m, P.z (i, j₁) = 0 :=
-        Finset.sum_eq_zero fun i _ => hother (i, j₁) (fun h => hj₁ (congrArg Prod.snd h))
-      have heq : ∑ i : Fin m, P.z (i, j₀) = ∑ i : Fin m, P.z (i, j₁) :=
-        (hPz j₀).trans (hPz j₁).symm
-      rw [hs0, hs1] at heq
-      exact hij heq
+    have : Nontrivial (Fin m) := Fin.nontrivial_iff_two_le.2 hm
+    have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 hn
+    have hone : ∀ p ∈ P.support, ∀ q ∈ P.support, p = q := Finset.card_le_one.1 hle1
+    have hPx0 : P.x = 0 := funext fun p => eq_zero_of_row_sums_eq (w := fun i j => P.x (i, j))
+      (fun i j i' j' h h' => Prod.ext_iff.1 (hone (i, j) (GenPauli.mem_support.2 (Or.inl h))
+        (i', j') (GenPauli.mem_support.2 (Or.inl h'))))
+      (fun i i' => (hPx i).trans (hPx i').symm) p.1 p.2
+    have hPz0 : P.z = 0 := funext fun p => eq_zero_of_row_sums_eq (w := fun j i => P.z (i, j))
+      (fun j i j' i' h h' => (Prod.ext_iff.1 (hone (i, j) (GenPauli.mem_support.2 (Or.inr h))
+        (i', j') (GenPauli.mem_support.2 (Or.inr h')))).symm)
+      (fun j j' => (hPz j).trans (hPz j').symm) p.2 p.1
     have h0 : P.toSymp = 0 := Symp.ext_xz hPx0 hPz0
     rw [h0]
     exact zero_mem _

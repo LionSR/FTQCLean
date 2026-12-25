@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.Timed
-import FTQCLean.FT.DecoderLaw
+import FTQCLean.FT.AlgorithmicFT.CleanLaw
 
 /-!
 # Outputs that are random without noise, and the parities that are reliable
@@ -208,10 +208,10 @@ theorem tvDist_mixedDecodedOutLaw_le_reliable (c : FlatCircuit Q) (δ : Detector
     (Λ : FaultModel c) {dec : Decoder (dem c δ Λ)} (hdec : dec.IsConsistent)
     (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2)
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hπ : IsProbDist (cleanObsLaw c δ ρ d₀)) (A : Matrix R O F2)
-    (hinv : ∀ v, A *ᵥ v = 0 → ∀ o, cleanObsLaw c δ ρ d₀ (o + v) = cleanObsLaw c δ ρ d₀ o)
+    (hπ : IsProbDist (cleanObsLawAt c δ ρ d₀)) (A : Matrix R O F2)
+    (hinv : ∀ v, A *ᵥ v = 0 → ∀ o, cleanObsLawAt c δ ρ d₀ (o + v) = cleanObsLawAt c δ ρ d₀ o)
     {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ d₀)) ≤
+    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLawAt c δ ρ d₀)) ≤
       failProb (dec.mapObs A) w := by
   refine tvDist_mixture_le_pred hw0 hw1
     (fun E => isProbDist_decodedOutLaw_random c δ Λ dec ρ d₀ hz hπ (F2.indicator E))
@@ -235,14 +235,15 @@ theorem tvDist_mixedDecodedOutLaw_le_reliable (c : FlatCircuit Q) (δ : Detector
     rw [hs, hdec f, ite_eq_left rfl]
   rw [decodedOutLaw_eq_of_detDet c δ Λ dec ρ d₀ hz]
   simp only [hdecode]
-  have h2 : ∀ o, cleanObsLaw c δ ρ d₀ (o + (dem c δ Λ).L *ᵥ f) = cleanObsLaw c δ ρ d₀ (o + r) := by
+  have h2 : ∀ o, cleanObsLawAt c δ ρ d₀ (o + (dem c δ Λ).L *ᵥ f) =
+      cleanObsLawAt c δ ρ d₀ (o + r) := by
     intro o
     rw [← hinv _ hres (o + r), add_comm ((dem c δ Λ).L *ᵥ f) r, ← add_assoc, add_assoc o r r,
       F2.vec_add_self, add_zero]
   simp only [h2]
   rw [Fintype.sum_equiv (Equiv.addRight r)
-    (fun o => cleanObsLaw c δ ρ d₀ (o + r) * if some (o + r) = y then 1 else 0)
-    (fun o => cleanObsLaw c δ ρ d₀ o * if some o = y then 1 else 0) fun _ => rfl]
+    (fun o => cleanObsLawAt c δ ρ d₀ (o + r) * if some (o + r) = y then 1 else 0)
+    (fun o => cleanObsLawAt c δ ρ d₀ o * if some o = y then 1 else 0) fun _ => rfl]
   cases y with
   | none => simp [liftIdeal]
   | some o => simp [liftIdeal]

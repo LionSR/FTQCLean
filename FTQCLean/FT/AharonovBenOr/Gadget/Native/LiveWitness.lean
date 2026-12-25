@@ -324,12 +324,6 @@ theorem successorColumns_eq_cover (clock : PairedClock s post ↪ A) (f : Finset
       · exact Or.inr ⟨u, h, hi⟩
     · simp [successorFoot] at hi
 
-theorem successorColumns_card_le_draw (clock : PairedClock s post ↪ A) (f : Finset A) :
-    (successorColumns clock f).card ≤ f.card := by
-  rw [successorColumns_eq_cover]
-  simpa only [one_mul] using OccurrenceCover.card_columns_le clock (successorFoot clock) f 1
-    (successorFoot_card_le_one clock)
-
 theorem successorColumns_mono_draw (clock : PairedClock s post ↪ A)
     {f g : Finset A} (h : f ⊆ g) : successorColumns clock f ⊆ successorColumns clock g := by
   rw [successorColumns_eq_cover, successorColumns_eq_cover]
@@ -428,34 +422,6 @@ theorem liveCutGood_of_subdraw [Fintype A] (clock : Clock ↪ A) {m : ℕ}
     (hn : ∀ w ∈ liveCutWitnesses clock m, ¬ w ⊆ f) :
     ¬ PipeBad clock g ∧ (successorColumns (pipePost clock) g).card ≤ m :=
   (liveCutGood_iff clock g m).mpr (fun w hw hwg => hn w hw (hwg.trans hgf))
-
-/-- A cardinal cutoff is a sufficient certificate, not the definition
-of goodness. A larger draw may still avoid every physical witness. -/
-theorem liveCut_witnessFree_of_card_le [Fintype A] (clock : Clock ↪ A) {m : ℕ}
-    (hhead : PipeHeadroom b s m) {f : Finset A} (hf : f.card ≤ m) :
-    ∀ w ∈ liveCutWitnesses clock m, ¬ w ⊆ f :=
-  (liveCutGood_iff clock f m).mp ⟨not_pipeBad_of_card_le clock hhead hf,
-    (successorColumns_card_le_draw (pipePost clock) f).trans hf⟩
-
-/-- For positive stochastic records, the joint early-or-late failure
-event is bounded by the budget of this one physical witness family.
-This is not a bound for signed Kraus differences. -/
-theorem liveCutBadMass_le [Fintype A] {O : Type} [Fintype O]
-    (a : FTQCLean.FaultRecordLaw A O) (clock : Clock ↪ A) (m : ℕ) :
-    a.jointEventMass (fun f _ => PipeBad clock f ∨
-      m < (successorColumns (pipePost clock) f).card) ≤ a.budget (liveCutWitnesses clock m) := by
-  classical
-  refine (a.jointEventMass_le_marginal _
-    (fun f => PipeBad clock f ∨ m < (successorColumns (pipePost clock) f).card)
-    (fun _ _ _ h => h)).trans ?_
-  apply a.stochastic.sum_le_sum_of_exists_subset
-  intro f h
-  rcases h with hp | hl
-  · obtain ⟨w, hw, hsub⟩ := (pipeBad_iff_witness clock f).mp hp
-    exact ⟨w, mem_union_left _ hw, hsub⟩
-  · obtain ⟨w, hw, hsub⟩ :=
-      (successorColumns_overflow_iff_mem_witness (pipePost clock) f m).mp hl
-    exact ⟨w, mem_union_right _ hw, hsub⟩
 
 end
 

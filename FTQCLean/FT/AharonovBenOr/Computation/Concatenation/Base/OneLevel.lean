@@ -109,11 +109,6 @@ def recoverBlock : Script (hardware p) (positionsOf I) (positionsOf I) :=
 theorem recoverBlock_timed : (recoverBlock f).Timed :=
   (physical_fits p).script_timed (recovery_timed f)
 
-/-- Without faults the recovery corrects as many errors as the distance allows. -/
-theorem recoverBlock_corrects (hd : 0 < f.degree) {q : ℕ} (hq : 2 * q ≤ f.degree) :
-    Corrects (polynomialCode f hd) q (recoverBlock f) :=
-  (recovery_corrects f hd hq).transfer ((physical_exact p).script_ideal _)
-
 /-- Fault-free recovery sends every state to a code word. -/
 theorem recoverBlock_range (hd : 0 < f.degree) :
     RecoveryRange (polynomialCode f hd) (recoverBlock f) :=

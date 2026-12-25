@@ -224,6 +224,7 @@ decoder fails with probability at most `5 (T + 2) d ρ ^ d / (1 - ρ)`, with `ρ
 theorem eightStep_logicalFail_le_of_side {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 960) (hm : 1 ≤ m)
     {dec : Decoder (problem b m T)} (hdec : IsSideDecoder p p dec) :
     logicalFail p p dec ≤ 5 * (T + 2) * (m + 1) * √(p * 960) ^ (m + 1) / (1 - √(p * 960)) := by
+  rw [logicalFail, hdec.1.failProb_eq_failProb]
   refine isPatchGraph_matchingGraph.failProb_le_of_scaled (fun _ _ _ => sub_mem_directions)
     ((circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp.le hp.le) fun n => ?_)
     (W := eightStepFactors b) ?_ ?_ (fun _ => rfl) (rate_le_sideRates hp.le hp.le hm) hp
@@ -244,6 +245,7 @@ theorem eightStep_logicalFail_le_of_side {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 9
 theorem sixStep_logicalFail_le_of_side {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 740) (hm : 1 ≤ m)
     {dec : Decoder (problem b m T)} (hdec : IsSideDecoder p 0 dec) :
     logicalFail p 0 dec ≤ 5 * (T + 2) * (m + 1) * √(p * 740) ^ (m + 1) / (1 - √(p * 740)) := by
+  rw [logicalFail, hdec.1.failProb_eq_failProb]
   refine isPatchGraph_matchingGraph.failProb_le_of_scaled (fun _ _ _ => sub_mem_directions)
     ((circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp.le le_rfl) fun n => ?_)
     (W := sixStepFactors b) ?_ ?_ (fun _ => rfl) (rate_le_sideRates hp.le le_rfl hm) hp
@@ -267,7 +269,7 @@ theorem eightStep_tvDist_memoryLaw_le_of_side {p : ℝ} (hp : 0 < p) (hp0 : p < 
     (hm : 1 ≤ m) {dec : Decoder (problem b m T)} (hdec : IsSideDecoder p p dec) :
     tvDist (memoryLaw p p dec) (delta (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(p * 960) ^ (m + 1) / (1 - √(p * 960)) :=
-  (tvDist_memoryLaw_le hp.le (by linarith) hp.le (by linarith) hdec.1).trans
+  (tvDist_memoryLaw_eq hp.le (by linarith) hp.le (by linarith) dec).le.trans
     (eightStep_logicalFail_le_of_side hp hp0 hm hdec)
 
 /-- **Below the threshold `1/960` the corrected logical operator tends to its noiseless value** with
@@ -285,7 +287,7 @@ theorem sixStep_tvDist_memoryLaw_le_of_side {p : ℝ} (hp : 0 < p) (hp0 : p < 1 
     (hm : 1 ≤ m) {dec : Decoder (problem b m T)} (hdec : IsSideDecoder p 0 dec) :
     tvDist (memoryLaw p 0 dec) (delta (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(p * 740) ^ (m + 1) / (1 - √(p * 740)) :=
-  (tvDist_memoryLaw_le hp.le (by linarith) le_rfl zero_le_one hdec.1).trans
+  (tvDist_memoryLaw_eq hp.le (by linarith) le_rfl zero_le_one dec).le.trans
     (sixStep_logicalFail_le_of_side hp hp0 hm hdec)
 
 end FowlerCircuit

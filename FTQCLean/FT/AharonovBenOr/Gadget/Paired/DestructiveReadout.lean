@@ -372,22 +372,6 @@ omit [Fintype I] [DecidableEq I] in
     applyReadoutResponse a (identityProbe p) ((q, s), raw) = a s raw q := by
   simp [applyReadoutResponse, identityProbe]
 
-/-- Every nonzero report path selects one column of the *same*
-physical response. Probing all columns at once avoids a different
-choice of branch scalar for every logical input. -/
-theorem readoutResponse_support {S : Type}
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) {D E : Finset I}
-    (hcard : 2 * (D ∪ E).card ≤ Fintype.card I - (d + 1))
-    (k : PairReportKernel (p := p) E) (a : S → W → Q → ℂ)
-    (ha : RecordedPairSpan D (encodedPair α hα d (identityProbe p))
-      (applyReadoutResponse a (identityProbe p)))
-    (s : S) {raw report : W} (hk : k.weight raw report ≠ 0)
-    (q : Q) (hq : q ≠ reportedPairLabel α d report) :
-    a s raw q = 0 := by
-  obtain ⟨c, hc⟩ := reported_readout_reference α hi hα hd (identityProbe p) hcard k ha s hk
-  simpa [identityProbe, hq] using hc q
-
 omit [Fintype I] [DecidableEq I] in
 /-- A supported report evaluates the linear response by a single
 logical coefficient, preserving the reference and the complex phase. -/
@@ -418,21 +402,6 @@ theorem readoutBasisComplete_of_kraus {S : Type} [Fintype S]
     Matrix.one_apply_eq] at h
   rw [sum_comm]
   simpa only [mul_comm] using h
-
-/-- Restrict a complete physical instrument along an isometric code
-embedding. All physical outcomes are retained, so no additional
-normalization is needed after restriction. -/
-theorem readoutBasisComplete_of_encoded_kraus {A S : Type} [Fintype A]
-    [DecidableEq A] [Fintype S] (C : Matrix A Q ℂ) (hC : Cᴴ * C = 1)
-    (M : S → Matrix W A ℂ) (hM : ∑ s, (M s)ᴴ * M s = 1) :
-    ReadoutBasisComplete (fun s raw q => (M s * C) raw q) := by
-  apply readoutBasisComplete_of_kraus (fun s => M s * C)
-  calc
-    _ = ∑ s, (Cᴴ * ((M s)ᴴ * M s)) * C := by
-      apply sum_congr rfl
-      intro s _
-      simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-    _ = 1 := by rw [← Matrix.sum_mul, ← Matrix.mul_sum, hM, Matrix.mul_one, hC]
 
 omit [Fintype I] [DecidableEq I] in
 /-- A physical Kraus operator restricted to encoded inputs commutes
@@ -495,39 +464,6 @@ theorem decodedReferenceBlock_eq_ideal_of_support {R S : Type} [Fintype S]
     applyReadoutResponse_of_support a ψ r' s raw q (hc s), applyReadoutResponse_probe,
     star_mul]
   ring
-
-/-- Exact decoded classical/quantum instrument. Individual raw
-reports and recovery histories are not declared independent. The
-absolute coefficients follow from completeness, not postselection. -/
-theorem decodedReferenceBlock_eq_ideal {R S : Type} [Fintype S]
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) {D E : Finset I}
-    (hcard : 2 * (D ∪ E).card ≤ Fintype.card I - (d + 1))
-    (k : PairReportKernel (p := p) E) (a : S → W → Q → ℂ)
-    (ha : RecordedPairSpan D (encodedPair α hα d (identityProbe p))
-      (applyReadoutResponse a (identityProbe p)))
-    (hn : ReadoutBasisComplete a) (ψ : R × Q → ℂ) (q : Q) :
-    decodedReferenceBlock α d k (applyReadoutResponse a ψ) q =
-      idealOutput (fun r => ψ (r, q)) :=
-  decodedReferenceBlock_eq_ideal_of_support α d k a
-    (fun s _ _ hk v hv => readoutResponse_support α hi hα hd hcard k a ha s hk v hv)
-    hn ψ q
-
-/-- The probability of a reported logical label is the ordinary
-Born probability on the input logical/reference ket. -/
-theorem decodedReferenceBlock_trace {R S : Type} [Fintype R] [Fintype S]
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) {D E : Finset I}
-    (hcard : 2 * (D ∪ E).card ≤ Fintype.card I - (d + 1))
-    (k : PairReportKernel (p := p) E) (M : S → Matrix W Q ℂ)
-    (ha : RecordedPairSpan D (encodedPair α hα d (identityProbe p))
-      (applyReadoutResponse (fun s => M s) (identityProbe p)))
-    (hn : ∑ s, (M s)ᴴ * M s = 1) (ψ : R × Q → ℂ) (q : Q) :
-    (decodedReferenceBlock α d k (applyReadoutResponse (fun s => M s) ψ) q).trace =
-      ∑ r, ψ (r, q) * star (ψ (r, q)) := by
-  rw [decodedReferenceBlock_eq_ideal α hi hα hd hcard k _ ha
-    (readoutBasisComplete_of_kraus M hn)]
-  rfl
 
 end
 

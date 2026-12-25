@@ -233,6 +233,7 @@ end Rot
 section QRM
 
 open FlagQRM15
+open FlagReedMuller (cs)
 
 theorem qrm_circ_mem (j : ℕ) : (circ j).pauli ∈ qrmV := by
   have h : circ j = circ (j % 14) := by simp only [circ, Nat.mod_mod]

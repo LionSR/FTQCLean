@@ -407,7 +407,7 @@ theorem walk (C : Circuit Out) [DecidableEq (Site C.prog)] (Ψ : Finset C.L)
     -- the gadget of `l`
     have hW : ∀ q ∈ opSupp op, EncAt W q (cl l).1 (cl l).2 (w.1 q, w.2 q) := fun q hq => by
       obtain ⟨cr, he, hcr⟩ := henc q
-      rw [← hcr l (by rw [CSSTower.skel_cons, BitTower.firstUse_cons, CSSTower.Op.supp_toBit,
+      rw [← hcr l (by rw [CSSTower.skel_cons, BitTower.firstUse_cons, CSSTower.Op.hasSupp_toBit,
         ite_eq_left ((mem_opSupp_iff _ _).mp hq)])]
       exact he
     obtain ⟨W₁, G, hg, he₁, hf₁, hm₁⟩ :=
@@ -458,7 +458,8 @@ theorem walk (C : Circuit Out) [DecidableEq (Site C.prog)] (Ψ : Finset C.L)
           obtain ⟨a1, a2⟩ := hf₂ (q, i) hq
           obtain ⟨b1, b2⟩ := hf₁ (q, i) hqo
           exact ⟨a1.trans b1, a2.trans b2⟩
-        · rw [CSSTower.skel_cons, BitTower.firstUse_cons, CSSTower.Op.supp_toBit, ite_eq_right hq]
+        · rw [CSSTower.skel_cons, BitTower.firstUse_cons, CSSTower.Op.hasSupp_toBit,
+            ite_eq_right hq]
           exact hl'
     obtain ⟨W₃, F₃, hz₃, hec₃, hm₃⟩ :=
       walk C Ψ S cl sw hok R w₁ wf F W₂ ⟨pre ++ [(l, op)], by rw [hpre]; simp⟩ hrest henc'

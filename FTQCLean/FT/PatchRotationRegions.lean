@@ -551,6 +551,36 @@ def hrun (x0 x1 y0 : ℕ) : Region := fun x y => decide (y = y0 ∧ x0 ≤ x ∧
 /-- The vertical run of sites `(x, y)`, `y₀ ≤ y ≤ y₁`, `y ≡ y₀ (mod 2)`. -/
 def vrun (x0 y0 y1 : ℕ) : Region := fun x y => decide (x = x0 ∧ y0 ≤ y ∧ y ≤ y1 ∧ y % 2 = y0 % 2)
 
+/-- The overlap parity is additive over disjoint strings. -/
+theorem nbP_uni {P Q : Region} (hd : ∀ u v, P u v = true → Q u v = true → False) (x y : ℕ) :
+    nbP (uni P Q) x y = nbP P x y + nbP Q x y := by
+  have key : ∀ u v, ind (uni P Q u v) = ind (P u v) + ind (Q u v) := by
+    intro u v
+    simp only [uni]
+    cases hP : P u v <;> cases hQ : Q u v
+    · decide
+    · decide
+    · decide
+    · exact (hd u v hP hQ).elim
+  simp only [nbP, key]
+  ring
+
+/-- A horizontal run meets a check between its qubits evenly, except next to its two ends. -/
+theorem nbP_hrun {x0 x1 y0 x y : ℕ} (hx : x % 2 ≠ x0 % 2) (hy : y % 2 = y0 % 2)
+    (h01 : x0 ≤ x1 + 2) (hp : x1 % 2 = x0 % 2) (hx0 : 1 ≤ x0) :
+    nbP (hrun x0 x1 y0) x y =
+      ind (decide (y = y0 ∧ x + 1 = x0)) + ind (decide (y = y0 ∧ x = x1 + 1)) := by
+  simp only [nbP, hrun, ind_decide]
+  split_ifs <;> first | decide | (exfalso; omega)
+
+/-- A vertical run meets a check between its qubits evenly, except next to its two ends. -/
+theorem nbP_vrun {x0 y0 y1 x y : ℕ} (hx : x % 2 = x0 % 2) (hy : y % 2 ≠ y0 % 2)
+    (h01 : y0 ≤ y1 + 2) (hp : y1 % 2 = y0 % 2) (hy0 : 1 ≤ y0) :
+    nbP (vrun x0 y0 y1) x y =
+      ind (decide (x = x0 ∧ y + 1 = y0)) + ind (decide (x = x0 ∧ y = y1 + 1)) := by
+  simp only [nbP, vrun, ind_decide]
+  split_ifs <;> first | decide | (exfalso; omega)
+
 /-- The data part after the upper split, as a union of boxes. -/
 def D1 (L : ℕ) : Region :=
   uni (box (a L - 1) (a L + 2 * L - 2) (b L - 2 * L) (b L - 1))
@@ -576,6 +606,14 @@ def D3 (L : ℕ) : Region :=
 side to `x₁` (the lowest one from the lower ancilla). -/
 def zRow (L x1 i : ℕ) : Region := fun x y =>
   decide (y = b L + 2 * i ∧ x % 2 = 1 ∧ x ≤ x1 ∧ (a L - 1 ≤ x ∨ (1 ≤ i ∧ a L - 2 * L - 1 ≤ x)))
+
+/-- A row of `zRow` is a horizontal run: from the rough left side of the lower ancilla for
+the lowest row, and of the left ancilla for the others. -/
+theorem zRow_eq (L x1 i : ℕ) : zRow L x1 i =
+    if 1 ≤ i then hrun (a L - 2 * L - 1) x1 (b L + 2 * i) else hrun (a L - 1) x1 (b L + 2 * i) := by
+  funext x y
+  rw [zRow]
+  split_ifs <;> rw [hrun, Bool.eq_iff_iff, decide_eq_true_eq, decide_eq_true_eq, a_def] <;> omega
 
 /-! ### Subtraction-free coordinates
 
@@ -621,6 +659,26 @@ macro "reg_simp" : tactic => `(tactic| (
 neighbours, and close every case by `decide` or `omega`. -/
 macro "par_omega" : tactic => `(tactic| (
   simp only [nbP, hrun, vrun, zRow, uni, ← Bool.decide_and, ← Bool.decide_or, ind_decide] <;>
+  split_ifs <;> reg_simp <;> first | decide | (exfalso; omega)))
+
+/-- Close a side condition of linear arithmetic in the coordinates of the layout. -/
+macro "lin_omega" : tactic => `(tactic| ((try reg_simp) <;> omega))
+
+set_option hygiene false in
+/-- Prove that a string made of disjoint runs (`hrun`, `vrun`, `zRow`, possibly chosen by an
+`if`) meets the check `hc` at `(x, y)` of the region `h` evenly. The string is cut into its
+runs (`nbP_uni`); each run meets the check evenly except next to its two ends (`nbP_hrun`,
+`nbP_vrun`), and only these few cases are left to `omega`. Much faster than `par_omega`, which
+splits the four neighbours of the check over every run. -/
+macro "par_runs" : tactic => `(tactic| (
+  (try simp only [zRow_eq]) <;> (try split_ifs) <;>
+  simp only [isCheck, ↓reduceIte, Bool.and_eq_true, beq_iff_eq, Bool.false_eq_true] at hc <;>
+  (repeat rw [nbP_uni (fun u v h1 h2 => by lin_omega)]) <;>
+  (repeat (first
+    | rw [nbP_hrun (by lin_omega) (by lin_omega) (by lin_omega) (by lin_omega) (by lin_omega)]
+    | rw [nbP_vrun (by lin_omega) (by lin_omega) (by lin_omega) (by lin_omega) (by lin_omega)]))
+    <;>
+  simp only [ind_decide] <;>
   split_ifs <;> reg_simp <;> first | decide | (exfalso; omega)))
 
 /-- Prove that a site of a union of boxes satisfies one of a disjunction: split the
@@ -687,8 +745,8 @@ theorem patchD_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (patchD L) L
   · intro x y h _; box_pick
   · intro j hj u v h; box_pick
   · intro i hi u v h; box_pick
-  · intro j hj x y h hc; par_omega
-  · intro i hi x y h hc; par_omega
+  · intro j hj x y h hc; par_runs
+  · intro i hi x y h hc; par_runs
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi; cross_tac (a L + 2 * i) (b L + 1)

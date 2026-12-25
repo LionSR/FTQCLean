@@ -27,8 +27,6 @@ variable {L : ℕ}
 
 /-! ### The patches after the merges -/
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the strings
 theorem merged1_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (merged1 L) L := by
   refine encodesOneIn_of (fun x y h => by reg_simp; omega) (merged1_diag hL)
     (chi_merged1 hL) true true true true ?_ ?_
@@ -40,15 +38,13 @@ theorem merged1_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (merged1 L)
   · intro x y h _; box_pick
   · intro j hj u v h; box_pick
   · intro i hi u v h; box_pick
-  · intro j hj x y h hc; par_omega
-  · intro i hi x y h hc; par_omega
+  · intro j hj x y h hc; par_runs
+  · intro i hi x y h hc; par_runs
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi; cross_tac (a L + 2 * i) (b L + 1)
   · intro j hj; cross_tac (a L) (b L + 1 + 2 * j)
 
-set_option maxHeartbeats 4000000 in
--- case analysis over the boxes of the region and the sites of the strings
 theorem merged2_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (merged2 L) L := by
   refine encodesOneIn_of (fun x y h => by reg_simp; omega) (merged2_diag hL)
     (chi_merged2 hL) true true true false ?_ ?_
@@ -61,8 +57,8 @@ theorem merged2_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (merged2 L)
   · exact merged2_quadZ
   · intro j hj u v h; box_pick
   · intro i hi u v h; box_pick
-  · intro j hj x y h hc; par_omega
-  · intro i hi x y h hc; par_omega
+  · intro j hj x y h hc; par_runs
+  · intro i hi x y h hc; par_runs
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi; cross_tac (a L + 2 * i) (b L + 1)

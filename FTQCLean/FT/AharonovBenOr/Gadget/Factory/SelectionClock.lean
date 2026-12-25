@@ -360,10 +360,6 @@ particular part of the native readout. Other flags remain live. -/
 noncomputable def readPart (is : List I) (f : W) : Matrix Work Work ℂ :=
   Matrix.diagonal fun y => if ∀ i ∈ is, flags p y i = f i then 1 else 0
 
-omit [Fintype R] in
-theorem readPart_nil (f : W) : readPart (R := R) p [] f = 1 := by
-  simp [readPart, Matrix.diagonal_one]
-
 /-- The sequential fixed-record projectors implement the readout of
 the combined port list. This also identifies each singleton gate cut. -/
 theorem readPart_append (pre post : List I) (f : W) :
@@ -675,11 +671,6 @@ structure Slot (I : Type) [Fintype I] [DecidableEq I] where
 /-- The physical site in the actual partial basis after this tick. -/
 def Slot.liveSite (s : Slot I) : LiveSite (I := I) (s.tick.val + 1) :=
   ⟨s.site, ((admissible_iff s.tick s.site).mpr s.resident).1⟩
-
-/-- These scratch ticks are the same occurrences as the already
-verified spectator clock, with the same initializer as active port. -/
-noncomputable def Slot.activeTick (s : Slot I) : FactorySelectionLifetime.Tick p I :=
-  .scratch s.tick
 
 /-- Retain the given active grid and initialize the scratch prefix in zero. -/
 def initializePrefix (n : ℕ) : Grid ↪ (LiveSite (I := I) n → ZMod p) where

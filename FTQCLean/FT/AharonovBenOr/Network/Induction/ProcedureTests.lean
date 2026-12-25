@@ -618,11 +618,6 @@ def Stage.singleRun (u : Stage G m S one one) (h : Fin m → Bool)
   Index := (u.run h d).Index
   op i := stripOne (blocks ((u.run h d).op i))
 
-theorem Stage.singleRun_tp (u : Stage G m S one one) (h : Fin m → Bool)
-    (d : Hardware G (Fin m)) : (Stage.singleRun u h d).IsTP :=
-  ((u.run_tp h d).reindex (collect one S Q).symm (collect one S Q).symm).reindex
-    (oneBasis (words S Q)).symm (oneBasis (words S Q)).symm
-
 theorem Repair.of_marginals {u : Stage G m S one one} (hd : u.events.Nodup)
     (p : Probes c ℓ)
     (hq : ∀ d, p.Corrects (Stage.singleRun u (fun _ => false) d))
@@ -754,16 +749,6 @@ theorem reset_mixed {c : Coding Q S} {K : KrausFamily (words S Q) (words S Q)}
   refine sum_congr rfl fun i _ => ?_
   rw [Matrix.mul_one, he, Matrix.conjTranspose_mul]
   simp only [Matrix.mul_assoc]
-
-theorem Stage.via_channel {u : Stage G m S A B} (hd : u.events.Nodup)
-    {W : Space (words S Q) B A}
-    (hx : ∀ d, ∃ K : Device (words S Q) A B,
-      (grouped u h d).map = K.map ∧ ∀ i, K.op i ∈ W) :
-    grouping (u.path h) ≤ W := by
-  apply (passes_iff hd h W).mp
-  intro d i
-  obtain ⟨K, he, hK⟩ := hx d
-  exact channel_span he hK i
 
 theorem Stage.via_single {u : Stage G m S one one} (hd : u.events.Nodup)
     {P : Mat (words S Q) (words S Q) → Prop}

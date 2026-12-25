@@ -712,6 +712,7 @@ theorem toSymp_classicalRecovery_minWeightDecoder_of_weight_le {HX : Matrix ρX 
     (classicalRecovery (LinearCode.minWeightDecoder HZ) (LinearCode.minWeightDecoder HX)
       (Pauli.syndrome (checkGenerators HX HZ) E)).toSymp = E.toSymp :=
   toSymp_classicalRecovery_minWeightDecoder hdX hdZ
-    ⟨(GenPauli.hammingNorm_x_le_weight E).trans hE, (GenPauli.hammingNorm_z_le_weight E).trans hE⟩
+    ⟨(Symp.hammingNorm_x_le_weight E.toSymp).trans hE,
+      (Symp.hammingNorm_z_le_weight E.toSymp).trans hE⟩
 
 end CSSCode

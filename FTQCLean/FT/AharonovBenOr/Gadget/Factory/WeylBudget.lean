@@ -325,33 +325,6 @@ theorem one_native_both_uniform (sX sZ : Schedule I) (α : W) (ha : Function.Inj
   simpa only [nativeTerm, oneTerm_diagonal j k hjk] using
     runBoth_oneTerm sX sZ C₁ C₂ d qZ c bX bZ hjk U hd hqZ hX hZ (transfer B U ψ) hV hF'
 
-/-- Exact residual of a native initializer plus a clean second
-source. This equality is for the original pure branch matrices
-and an arbitrary encoded input entangled with the live reference.
-The operators in the sum are amplitudes, not a sampled error ensemble. -/
-theorem one_native_both (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 1 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    (K : KrausFamily PUnit (ZMod p)) (j k : I) (hjk : j ≠ k)
-    (i : (nativeSource (R := R) α ha h₀ e₁ l₁ K).Index)
-    (l : (nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)).Index)
-    (C₂ : LinearCode (ZMod p) I) (qZ : ℕ) (hqZ : 1 ≤ qZ) (bX bZ : W)
-    (c : I → (ZMod p)ˣ)
-    (hX : ((2 * d + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α (d + 1) : Set W))
-    (hZ : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C₂ : Set W))
-    (ψ : R × W → ℂ) (hv : ∀ y, ψ y ≠ 0 → y.2 ∈ reedSolomon α (d + 1))
-    (hF : ∀ y, wordAction (weightedFourierCircuit p c).op ψ y ≠ 0 → y.2 ∈ C₂) :
-    let V := nativeSource (R := R) α ha h₀ e₁ l₁ K
-    let T := nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)
-    let M := prepare j k hjk (supply p V) (fun _ => ()) (fun _ => T)
-    let C₁ := reedSolomon α (d + 1)
-    ∃ B : R → R → Small → ℂ,
-      runBoth (R := R) sX sZ C₁ C₂ d qZ c bX bZ j k (M.op ⟨i, l⟩ *ᵥ ψ) =
-        nativeExpansion C₁ C₂ d qZ c bX bZ j k B ψ := by
-  obtain ⟨B, hB⟩ := one_native_both_uniform sX sZ α ha h₀ hm hd e₁ e₂ l₁ l₂
-    K j k hjk i l C₂ qZ hqZ bX bZ c hX hZ
-  exact ⟨B, hB ψ hv hF⟩
-
 /-- The paper's polynomial code supplies both distance and support
 hypotheses. Only the physical source and circuit alternatives remain
 as explicit parameters. A single expansion works for every entangled input. -/
@@ -476,20 +449,6 @@ local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance
-
-/-- A selected terminal idle really acts on the retained word, not
-on the flag bank. The same matrix may be moved from before to after
-flag projection. This is an exact local placement, not a two-fault
-decoder correctness theorem. -/
-theorem selectedIdle_afterReport (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin d ↪ I) (j : Fin (ElementaryReplacement.coordinates I).length)
-    (K : Matrix (ZMod p) (ZMod p) ℂ) (f : W) :
-    RecoveryComplementaryFactory.terminalBranch (R := R) p α ha h₀ e (.selectedIdle j) K f =
-      FactoryTerminalClock.portOp (R := R) p
-        ((ElementaryReplacement.coordinates I)[j.val], some .data) K *
-      RecoveryComplementaryFactory.cleanBranch (R := R) p α ha h₀ e f := by
-  rw [RecoveryComplementaryFactory.terminalBranch, FactoryNativeRecovery.selected_columns,
-    RecoveryComplementaryFactory.cleanBranch, Matrix.mul_assoc]
 
 end FTQCLean.AharonovBenOr.FactorySingleTargetBudget
 
@@ -646,58 +605,6 @@ noncomputable def recoveredAmplitude (C D : LinearCode (ZMod p) I) (qX qZ : ℕ)
   (QuditPauli.phaseChar p h * bankAmplitude C D qX qZ c bX bZ j k U u *
     QuditPauli.phaseChar p ((Pi.single l z : W) ⬝ᵥ x)) *
     syndromeTarget C.toAddSubgroup (rX - e) * syndromeTarget D.toAddSubgroup (rZ - f)
-
-omit [DecidableEq I] in
-/-- Two nonzero raw coefficients in the correctable radius have the
-same error label. This uses the code distance, not agreement of copies. -/
-theorem same_label_of_raw (C : LinearCode (ZMod p) I) (raw e e' : W)
-    (he : ((2 * hammingNorm e + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (he' : ((2 * hammingNorm e' + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (hn : syndromeTarget C.toAddSubgroup (raw - e) ≠ 0)
-    (hn' : syndromeTarget C.toAddSubgroup (raw - e') ≠ 0) : e = e' := by
-  have hmem (v : W) (h : syndromeTarget C.toAddSubgroup (raw - v) ≠ 0) :
-      raw - v ∈ C := by
-    by_contra hh
-    apply h
-    exact ite_eq_right (show raw - v ∉ C.toAddSubgroup from hh)
-  exact (correctionLeader_eq_error C raw e (hmem e hn) he).symm.trans
-    (correctionLeader_eq_error C raw e' (hmem e' hn') he')
-
-/-- Even when the full amplitude contains many source and final-operator
-terms, the fresh raw record distinguishes the combined shift and
-rotated phase labels of all nonzero terms. It need not identify how
-a common label was assembled. -/
-theorem recoveredAmplitude_same_labels (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (bX bZ rX rZ : W) (j k l : I) (u : Banks)
-    (U V : Small) (a z h a' z' h' : ZMod p) :
-    let C := reedSolomon α (d + 1)
-    let D := reedSolomon α (2 * d + 1)
-    let c := polynomialFourierWeights p α ha h₀
-    recoveredAmplitude C D d (d / 2) c bX bZ rX rZ j k l U u a z h ≠ 0 →
-    recoveredAmplitude C D d (d / 2) c bX bZ rX rZ j k l V u a' z' h' ≠ 0 →
-    ditLabel j l a (-(U.val.x j)) = ditLabel j l a' (-(V.val.x j)) ∧
-      weightedFourierPhaseShift p c (Pi.single l z) =
-        weightedFourierPhaseShift p c (Pi.single l z') := by
-  intro C D c hn hn'
-  obtain ⟨he, hz⟩ := polynomial_radii α ha hm hd j l a (-(U.val.x j)) z
-  obtain ⟨he', hz'⟩ := polynomial_radii α ha hm hd j l a' (-(V.val.x j)) z'
-  have hcoeff (T : Small) (a₀ z₀ h₀' : ZMod p)
-      (ht : recoveredAmplitude C D d (d / 2) c bX bZ rX rZ j k l T u a₀ z₀ h₀' ≠ 0) :
-      syndromeTarget C.toAddSubgroup (rX - ditLabel j l a₀ (-(T.val.x j))) ≠ 0 ∧
-      syndromeTarget D.toAddSubgroup
-        (rZ - weightedFourierPhaseShift p c (Pi.single l z₀)) ≠ 0 := by
-    constructor
-    · intro H
-      exact ht (by simp only [recoveredAmplitude, H, mul_zero, zero_mul])
-    · intro H
-      exact ht (by simp only [recoveredAmplitude, H, mul_zero])
-  obtain ⟨hX, hZ⟩ := hcoeff U a z h hn
-  obtain ⟨hX', hZ'⟩ := hcoeff V a' z' h' hn'
-  exact ⟨same_label_of_raw C rX _ _ he he' hX hX',
-    same_label_of_raw D rZ _ _
-      (by rwa [hammingNorm_weightedFourierPhaseShift])
-      (by rwa [hammingNorm_weightedFourierPhaseShift]) hZ hZ'⟩
 
 /-- At length `3*d+1`, ideal trailing correction removes both errors
 on every raw branch of the codified component. The logical input is

@@ -177,7 +177,10 @@ theorem projector_zStabPart_mulVec_single (C : CSSCode ι) (y : ι → F2) :
   have hcard : (Nat.card C.C_Z : ℂ) ≠ 0 := by
     have hpos : 0 < Nat.card C.C_Z := Nat.card_pos_iff.2 ⟨⟨0, C.C_Z.zero_mem⟩, inferInstance⟩
     exact_mod_cast hpos.ne'
-  have hchar := sum_neg_one_pow_dotProduct C.C_Z y
+  have hchar : ∑ v : ι → F2, (if v ∈ C.C_Z then (-1 : ℂ) ^ (v ⬝ᵥ y).val else 0) =
+      if y ∈ C.C_Z.dual then (Nat.card C.C_Z : ℂ) else 0 := by
+    rw [← Finset.sum_filter]
+    convert LinearCode.sum_neg_one_pow_dotProduct (R := ℂ) C.C_Z y
   ext t
   rw [projector_zStabPart, Matrix.mulVec_single_one, Matrix.col_apply, Matrix.smul_apply,
     Matrix.sum_apply, smul_eq_mul]

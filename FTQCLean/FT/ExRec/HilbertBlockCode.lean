@@ -523,6 +523,127 @@ variable {B : Type} [Fintype B] [DecidableEq B] {n : ℕ} {Out : Type}
   (C : StripCircuit n (B → Lb) Out) {Lk : Type} [Fintype Lk] [DecidableEq Lk] (Λ : Layout n B Lk)
   {t : ℕ} {Le Lg : Type} [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg]
 
+omit [Fintype Lk] [DecidableEq Lk] in
+/-- **Maps on distinct blocks compose to a product operator.** Let `φ` embed the operators on the
+blocks (into the operators on the blocks and an environment, say), and let every Kraus operator of
+`ec k` be the identity or the image of an operator `N` on one block `b`, with `P k b N`. If each
+block has at most one such `k ∈ s`, a Kraus operator of the composition over `s` is the image of
+`⨂ c, K c`, where `K c` is the identity or one of these operators. -/
+theorem exists_listComp_op_eq {X : Type} [Fintype X] [DecidableEq X]
+    (φ : Matrix (B → Y) (B → Y) ℂ →* Matrix X X ℂ) {ec : Lk → KFam X}
+    {P : Lk → B → Matrix Y Y ℂ → Prop}
+    (hec : ∀ k a, (ec k).op a = 1 ∨ ∃ b N, (ec k).op a = φ (place1 b N) ∧ P k b N) {s : Finset Lk}
+    (hs : ∀ k ∈ s, ∀ k' ∈ s, ∀ b N N', P k b N → P k' b N' → k = k')
+    (a : (KFam.listComp (s.toList.map ec)).idx) :
+    ∃ K : B → Matrix Y Y ℂ, (KFam.listComp (s.toList.map ec)).op a = φ (piKron K) ∧
+      ∀ c, K c = 1 ∨ ∃ k ∈ s, P k c (K c) := by
+  have key : ∀ l : List Lk, l.Nodup → (∀ k ∈ l, k ∈ s) → ∀ a : (KFam.listComp (l.map ec)).idx,
+      ∃ K : B → Matrix Y Y ℂ, (KFam.listComp (l.map ec)).op a = φ (piKron K) ∧
+        ∀ c, K c = 1 ∨ ∃ k ∈ l, P k c (K c) := by
+    intro l
+    induction l with
+    | nil => exact fun _ _ a => ⟨fun _ => 1, by rw [piKron_one, map_one]; rfl, fun _ => Or.inl rfl⟩
+    | cons k₀ l ih =>
+      intro hnd hsub a
+      obtain ⟨hk₀, hnd⟩ := List.nodup_cons.1 hnd
+      obtain ⟨K, hK, hKc⟩ := ih hnd (fun k hk => hsub k (List.mem_cons_of_mem _ hk)) a.1
+      have hop : (KFam.listComp ((k₀ :: l).map ec)).op a =
+          (ec k₀).op a.2 * (KFam.listComp (l.map ec)).op a.1 := rfl
+      rw [hop, hK]
+      rcases hec k₀ a.2 with h1 | ⟨b, N, hN, hP⟩
+      · exact ⟨K, by rw [h1, Matrix.one_mul], fun c =>
+          (hKc c).imp_right fun ⟨k, hk, h⟩ => ⟨k, List.mem_cons_of_mem _ hk, h⟩⟩
+      have hK0 : K b = 1 := (hKc b).resolve_right fun ⟨k, hk, h⟩ => hk₀
+        (hs k (hsub k (List.mem_cons_of_mem _ hk)) k₀ (hsub k₀ List.mem_cons_self) _ _ _ h hP ▸ hk)
+      refine ⟨Function.update K b N, ?_, fun c => ?_⟩
+      · rw [hN, ← map_mul, place1_mul_piKron, hK0, Matrix.mul_one]
+      · rcases eq_or_ne c b with rfl | hc
+        · exact Or.inr ⟨k₀, List.mem_cons_self, by rwa [Function.update_self]⟩
+        · rw [Function.update_of_ne hc]
+          exact (hKc c).imp_right fun ⟨k, hk, h⟩ => ⟨k, List.mem_cons_of_mem _ hk, h⟩
+  obtain ⟨K, hK, hKc⟩ := key s.toList (Finset.nodup_toList s) (fun k => Finset.mem_toList.1) a
+  exact ⟨K, hK, fun c => (hKc c).imp_right fun ⟨k, hk, h⟩ => ⟨k, Finset.mem_toList.1 hk, h⟩⟩
+
+omit [Fintype Lk] in
+variable {Q C Λ} in
+/-- **The EC gadgets of links on distinct blocks compose to a product operator**: a Kraus
+operator of the composition of the EC gadgets of the links of `s` is `⨂ c, K c`, where `K c` is
+the identity or the Kraus operator of the EC gadget of a link of `s` on the block `c`. -/
+theorem listK_op_eq {Φ : Finset (Site n Lk Le Lg)} (r : (Q.mbSim C Λ t Le Lg).Realization Φ)
+    (s : Finset Lk) (hs : ∀ k ∈ s, ∀ k' ∈ s, Λ.lblk k = Λ.lblk k' → k = k')
+    (a : (r.listK s).idx) :
+    ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = piKron K ∧
+      ∀ c, K c = 1 ∨ ∃ k ∈ s, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card :=
+  exists_listComp_op_eq (MonoidHom.id _)
+    (P := fun k b N => Λ.lblk k = b ∧ Q.IsECb t N (ecFaults Φ k).card)
+    (fun k a => Or.inr <| let ⟨N, hN, h⟩ := (r.ec_adm k).2 a; ⟨_, N, hN, rfl, h⟩)
+    (fun k hk k' hk' _ _ _ h h' => hs k hk k' hk' (h.1.trans h'.1.symm)) a
+
+/-- An operator on one block that is Hermitian in decoded coordinates is Hermitian. -/
+theorem isHermitian_place1_conj (b : B) {M : Matrix (Lb × Rb) (Lb × Rb) ℂ} (hM : M.IsHermitian) :
+    (place1 b (Q.Dᴴ * M * Q.D)).IsHermitian := by
+  rw [IsHermitian, place1_conjTranspose, (isHermitian_conjTranspose_mul_mul Q.D hM).eq]
+
+/-- The filter `1 ⊗ filt m` of the logical and the syndrome register is Hermitian. -/
+theorem isHermitian_one_kronecker_filt (m : ℕ) :
+    ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m).IsHermitian := by
+  rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one, (Q.filt_isHermitian _).eq]
+
+variable {Q} in
+/-- **An EC gadget with `m ≤ t` faults outputs filtered states** (the ECRP), in the coordinates of
+the physical qubits. -/
+theorem IsECb.filter_mul {N : Matrix Y Y ℂ} {m : ℕ} (h : Q.IsECb t N m) (hm : m ≤ t) :
+    Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m) * Q.D * N = N := by
+  calc Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m) * Q.D * N
+      = Q.Dᴴ * (((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m) * (Q.D * N * Q.Dᴴ)) * Q.D := by
+        simp only [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
+    _ = N := by
+        rw [h.ecrp hm]
+        simp only [← Matrix.mul_assoc, Q.D_isometry, Matrix.one_mul]
+        rw [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
+
+/-- The filter of one block in decoded coordinates of all blocks. -/
+theorem gDec_conj_place1_filter (b : B) (m : ℕ) :
+    Q.gDec B * place1 b (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m) * Q.D) * (Q.gDec B)ᴴ =
+      (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+        piKron (Function.update (fun _ => (1 : Matrix Rb Rb ℂ)) b (Q.filt m)) := by
+  rw [gDec_conj, piKron_place1_conj (fun _ => Q.D_unitary), ← piKron_one (X := fun _ : B => Lb),
+    ← piKron_kronecker_submatrix, place1]
+  have hD : Q.D * (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m) * Q.D) * Q.Dᴴ =
+      (1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m := by
+    simp only [← Matrix.mul_assoc, Q.D_unitary, Matrix.one_mul]
+    rw [Matrix.mul_assoc, Q.D_unitary, Matrix.mul_one]
+  congr 2
+  funext c
+  by_cases hc : c = b
+  · subst hc
+    simp [hD]
+  · simp [hc]
+
+/-- Filters on the blocks of a set combine. -/
+theorem one_kronecker_gFilt_mul_eq {S : Finset B} (φ : B → Matrix Rb Rb ℂ)
+    {X : Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ}
+    (h : ∀ b ∈ S, ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+      piKron (Function.update (fun _ => (1 : Matrix Rb Rb ℂ)) b (φ b))) * X = X) :
+    ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKron fun b => if b ∈ S then φ b else 1) * X = X := by
+  induction S using Finset.induction_on with
+  | empty =>
+    simp only [Finset.notMem_empty, ↓reduceIte, piKron_one, one_kronecker_one, Matrix.one_mul]
+  | insert b S hb ih =>
+    have hsplit : (piKron fun c => if c ∈ insert b S then φ c else 1) =
+        piKron (Function.update (fun _ => (1 : Matrix Rb Rb ℂ)) b (φ b)) *
+          piKron (fun c => if c ∈ S then φ c else 1) := by
+      rw [piKron_mul]
+      congr 1
+      funext c
+      by_cases hc : c = b
+      · subst hc
+        simp [hb]
+      · simp [hc, Finset.mem_insert]
+    rw [hsplit, ← Matrix.one_mul (1 : Matrix (B → Lb) (B → Lb) ℂ), mul_kronecker_mul,
+      Matrix.mul_assoc, ih fun c hc => h c (Finset.mem_insert_of_mem hc),
+      h b (Finset.mem_insert_self b S)]
+
 /-- **Theorem 14.1 for the multi-block simulation by a code, for every badness criterion** under
 which the exRecs that are not bad have few faults block by block (`Layout.FewFaults`): every such
 exRec of `mbSim` is correct for \*-decoding. The filter of a good exRec is the product of the

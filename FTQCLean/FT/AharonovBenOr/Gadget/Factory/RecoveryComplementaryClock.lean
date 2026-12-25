@@ -89,26 +89,6 @@ section
 attribute [local irreducible] FactoryWireClock.operation FactoryWireClock.ports
   FactoryWireClock.live FactoryWireClock.before Schedule.nativeSchedule
 
-/-- Each nonbirth port of an actual corrected prefix operation is
-already live before that occurrence. -/
-theorem early_ports_live_or_birth (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin k ↪ I) (q : EarlyOccurrence p α ha h₀ e)
-    (w : Wire p I) (hw : w ∈ ports p (operation p ((recompiledSlice p α ha h₀ e).at p q))) :
-    w ∈ live p (before p ((recompiledSlice p α ha h₀ e).at p q)) ∨
-      birth p (operation p ((recompiledSlice p α ha h₀ e).at p q)) = some w := by
-  obtain ⟨_, hop, _⟩ := shared_occurrence p α ha h₀ e q
-  have hw' : w ∈ ports p (operation p ((originalSlice p α ha h₀ e).at p q)) := by
-    rw [hop]
-    exact hw
-  have hbefore : before p ((originalSlice p α ha h₀ e).at p q) =
-      before p ((recompiledSlice p α ha h₀ e).at p q) := by
-    rw [Slice.before_at, Slice.before_at]
-    simp only [originalSlice, recompiledSlice]
-  have hp := FactoryWireCoverage.native_ports_live_or_birth p α ha h₀ e
-    ((originalSlice p α ha h₀ e).at p q) w hw'
-  rw [hop, hbefore] at hp
-  exact hp
-
 end
 
 /-- Original occurrence IDs and live wires survive the recompile. -/
@@ -595,38 +575,5 @@ theorem wait_dispatch [Nonempty I] (α : W) (ha : Function.Injective α)
             (branchSlice p (corrected (k := k) p α h₀ (z.branch p K)) ψ t) := by
   obtain ⟨z, hz, hwire⟩ := wait_at p α ha h₀ e q w hw
   exact ⟨z, hz, hwire, wait_witness_support p α ha h₀ e hpos hk q z hz K⟩
-
-/-- One early active fault followed by the ideal appended Fourier
-supplies the dit-half target at the actual complementary parameters. -/
-theorem dit_active_support [Nonempty I] {d : ℕ} (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin (2 * d) ↪ I) (hd : 1 ≤ d)
-    (hm : Fintype.card I = 3 * d + 1) (q : EarlyOccurrence p α ha h₀ e)
-    (x : ActiveLocation p α ha h₀ e) (hx : x.occurrence p = (originalSlice p α ha h₀ e).at p q)
-    (K : ActiveReplacement p x) (ψ : R → ℂ) (t : FactoryOutputRecord R I p) :
-    SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup)
-      ((weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ
-        branchSlice p (corrected (k := 2 * d) p α h₀
-          (Location.branch p (by omega) (.inl x) K)) ψ t) := by
-  obtain ⟨g, he, hs⟩ := active_dispatch (R := R) p α ha h₀ e (by omega) (by omega) q x hx K
-  unfold corrected
-  rw [funext he]
-  exact RecoveryComplementaryFactory.dit_rotate_support p hm α ha h₀ (hs ψ t)
-
-/-- One early quantum wait followed by the ideal appended Fourier
-supplies the dit-half target, preserving its original fault ID. -/
-theorem dit_wait_support [Nonempty I] {d : ℕ} (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin (2 * d) ↪ I) (hd : 1 ≤ d)
-    (hm : Fintype.card I = 3 * d + 1) (q : EarlyOccurrence p α ha h₀ e) (w : Wire p I)
-    (hw : IsWait p ((recompiledSlice p α ha h₀ e).at p q) w) (K : DitOp) :
-    ∃ z : FactoryWireCoverage.NativeWait p α ha h₀ e,
-      z.occurrence p = (originalSlice p α ha h₀ e).at p q ∧ z.wire p = w ∧
-      ∀ (ψ : R → ℂ) (t : FactoryOutputRecord R I p),
-        SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup)
-          ((weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ
-            branchSlice p (corrected (k := 2 * d) p α h₀ (z.branch p K)) ψ t) := by
-  obtain ⟨z, hz, hwire, hs⟩ := wait_dispatch (R := R) p α ha h₀ e
-    (by omega) (by omega) q w hw K
-  exact ⟨z, hz, hwire, fun ψ t => RecoveryComplementaryFactory.dit_rotate_support p hm α ha h₀
-    (hs ψ t)⟩
 
 end FTQCLean.AharonovBenOr.RecoveryComplementaryClock

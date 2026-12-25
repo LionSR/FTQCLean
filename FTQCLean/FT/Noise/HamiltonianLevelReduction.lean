@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.Coherent157Magic
 import FTQCLean.FT.Noise.HamiltonianRuns
 
@@ -92,7 +93,7 @@ theorem IsFaultFamily.levelReduction (hσ : IsSched E.prog σ) (hfull : IsFull E
     (∑ Ω, levelW E σ (fun Φ => W Φ h₀) Ω = (∑ Φ, W Φ) h₀) ∧
       (∀ Ω, levelW E σ (fun Φ => W Φ h₀) Ω ∈
         ⨆ Φ ∈ {Φ : Finset (ftW E σ).L | badW E σ Φ = Ω},
-          runSpan (H := H) (ftW E σ) Φ (ftW E σ).prog) ∧
+          runSpanP (H := H) (ftW E σ) Φ (ftW E σ).prog) ∧
       IsLocallyBounded (levelW E σ fun Φ => W Φ h₀) (fun _ => levelRateW p) ∧
       levelRateW p ≤ cohW * p ^ 2 := by
   refine ⟨?_, fun Ω => ?_, isLocallyBounded_levelW E σ hσ hfull hp hsmall
@@ -182,7 +183,7 @@ theorem IsRegular.levelReduction (hM : M.IsRegular) (hσ : IsSched E.prog σ)
     (∑ Ω, levelW E σ (fun Φ => M.W Φ (initVec _ _ h₀)) Ω = M.evolution (initVec _ _ h₀)) ∧
       (∀ Ω, levelW E σ (fun Φ => M.W Φ (initVec _ _ h₀)) Ω ∈
         ⨆ Φ ∈ {Φ : Finset (ftW E σ).L | badW E σ Φ = Ω},
-          runSpan (H := H) (ftW E σ) Φ (ftW E σ).prog) ∧
+          runSpanP (H := H) (ftW E σ) Φ (ftW E σ).prog) ∧
       IsLocallyBounded (levelW E σ fun Φ => M.W Φ (initVec _ _ h₀))
         (fun _ => levelRateW (m * η)) ∧
       levelRateW (m * η) ≤ cohW * ((m : ℝ) * η) ^ 2 := by
@@ -203,7 +204,7 @@ theorem levelReduction_bathEvolution {U : ℝ → H →L[ℂ] H} (hU : ∀ s, U 
         M.bathEvolution U (initVec _ _ h₀)) ∧
       (∀ Ω, levelW E σ (fun Φ => M.bathW U Φ (initVec _ _ h₀)) Ω ∈
         ⨆ Φ ∈ {Φ : Finset (ftW E σ).L | badW E σ Φ = Ω},
-          runSpan (H := H) (ftW E σ) Φ (ftW E σ).prog) ∧
+          runSpanP (H := H) (ftW E σ) Φ (ftW E σ).prog) ∧
       IsLocallyBounded (levelW E σ fun Φ => M.bathW U Φ (initVec _ _ h₀))
         (fun _ => levelRateW (m * η)) ∧
       levelRateW (m * η) ≤ cohW * ((m : ℝ) * η) ^ 2 := by

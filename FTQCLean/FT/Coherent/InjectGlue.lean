@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.Univ157Family
 
 /-!
@@ -69,8 +70,8 @@ theorem FFNoise.isFFFaultFamily_fam (hg : IGood A lv) (N : FFNoise lv H q)
     (hB : ∀ κ, (N.N κ).BathIndep) {φ : (lv.B.Q → F2) → ℂ} (hφ : ∑ y, ‖φ y‖ ^ 2 = 1) :
     IsFFFaultFamily lv φ (N.fam φ) fun _ => q :=
   ⟨fun κ Φ h₀ => by
-    rw [FFNoise.fam, ContinuousLinearMap.comp_apply, regI_apply, QRead.vec_eq_tensV]
-    exact QRead.pathOp_mem_runSpanF (N.N κ) (hB κ) Φ (QRead.cfgOf φ) h₀,
+    rw [FFNoise.fam, ContinuousLinearMap.comp_apply, regI_apply, QCoh.vec_eq_tensV]
+    exact QRead.pathOp_mem_runSpanF (N.N κ) (hB κ) Φ (QCoh.cfgOf φ) h₀,
   fun g hc => isLocallyBounded_ffFam_comp_regI
     ((N.withCtrl g hc).pathOp_apply (igood_withCtrl hg hc)) hφ
     ((N.withCtrl g hc).sum_pathOp_and_isLocallyBounded (igood_withCtrl hg hc)).2⟩

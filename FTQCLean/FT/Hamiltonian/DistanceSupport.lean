@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.Support
 import FTQCLean.FT.Tower.CoherentCliffordFrames
 
@@ -50,7 +51,7 @@ theorem frames_mono (D : STower.Circuit Out) {Φ Φ' : Finset D.L} (h : Φ ⊆ �
 
 /-- The span of the fault runs grows with the fault path. -/
 theorem runSpan_mono (D : STower.Circuit Out) {Φ Φ' : Finset D.L} (h : Φ ⊆ Φ')
-    (P : List (D.L × CSSTower.Op D.Q)) : runSpan (H := H) D Φ P ≤ runSpan D Φ' P :=
+    (P : List (D.L × CSSTower.Op D.Q)) : runSpanP (H := H) D Φ P ≤ runSpanP D Φ' P :=
   Submodule.span_mono fun _ ⟨ξ, ⟨M, hM, hξ⟩, h₀, hw⟩ =>
     ⟨ξ, ⟨M, frames_mono D h hM, hξ⟩, h₀, hw⟩
 
@@ -61,7 +62,7 @@ theorem runC_apply_eq_zero {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] 
   induction P using List.reverseRecOn generalizing p with
   | nil =>
     have hne : p ≠ ((0 : L → Bool), (0 : Q → F2)) := fun he => by simp [he] at hp
-    simp [runC, cfg0, hne]
+    simp [runC, runF, cfg0, hne]
   | append_singleton P x ih =>
     have hcx : c ≠ x.1 := fun he => hc (by simp [he])
     rw [runC_snoc, slotC]
@@ -73,7 +74,7 @@ theorem runC_apply_eq_zero {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] 
 /-- The combinations of fault runs of a program, tensored with bath vectors, vanish at the
 registers with a set cell outside the program. -/
 theorem apply_eq_zero_of_mem_runSpan (D : STower.Circuit Out) {Φ : Finset D.L}
-    {P : List (D.L × Op D.Q)} {Ψ : StateSp (Cfg D.L D.Q) H} (hΨ : Ψ ∈ runSpan (H := H) D Φ P)
+    {P : List (D.L × Op D.Q)} {Ψ : StateSp (Cfg D.L D.Q) H} (hΨ : Ψ ∈ runSpanP (H := H) D Φ P)
     {c : D.L} (hc : c ∉ P.map Prod.fst) (p : Cfg D.L D.Q) (hp : p.1 c = true) : Ψ p = 0 := by
   induction hΨ using Submodule.span_induction with
   | mem v hv =>
@@ -87,7 +88,7 @@ theorem apply_eq_zero_of_mem_runSpan (D : STower.Circuit Out) {Φ : Finset D.L}
 /-- A bath operator, with the identity on register and qubits, keeps the fault runs. -/
 theorem qbOp_one_mem_runSpan (D : STower.Circuit Out) {Φ : Finset D.L}
     {P : List (D.L × Op D.Q)} (E : H →L[ℂ] H) {Ψ : StateSp (Cfg D.L D.Q) H}
-    (hΨ : Ψ ∈ runSpan (H := H) D Φ P) : qbOp D.L 1 E Ψ ∈ runSpan (H := H) D Φ P := by
+    (hΨ : Ψ ∈ runSpanP (H := H) D Φ P) : qbOp D.L 1 E Ψ ∈ runSpanP (H := H) D Φ P := by
   refine map_mem_span (qbOp D.L 1 E).toLinearMap (fun w hw => ?_) hΨ
   obtain ⟨ξ, hξ, h, rfl⟩ := hw
   refine Submodule.subset_span ⟨ξ, hξ, E h, ?_⟩
@@ -105,10 +106,10 @@ theorem prod_slotOp_mem_runSpan (D : STower.Circuit Out) {Φ : Finset D.L}
       (∀ x ∈ ys, x ∈ D.prog) →
       (∀ x ∈ ys, (x.1 ∉ Φ → N x.1 = idealK D x) ∧
         (x.1 ∈ Φ → ∀ b, IsLocalMat (opSupp x.2) (N x.1 b))) →
-      ∀ Ψ ∈ runSpan (H := H) D Φ P,
+      ∀ Ψ ∈ runSpanP (H := H) D Φ P,
         (ys.map fun x =>
             slotOp x.1 (N x.1) fun _ => ContinuousLinearMap.id ℂ H).reverse.prod Ψ ∈
-          runSpan (H := H) D Φ (P ++ ys) := by
+          runSpanP (H := H) D Φ (P ++ ys) := by
   intro ys
   induction ys with
   | nil =>
@@ -123,7 +124,7 @@ theorem prod_slotOp_mem_runSpan (D : STower.Circuit Out) {Φ : Finset D.L}
     have hxp : x ∈ D.prog := hprog x List.mem_cons_self
     obtain ⟨hid, hloc⟩ := hN x List.mem_cons_self
     have hstep : slotOp x.1 (N x.1) (fun _ => ContinuousLinearMap.id ℂ H) Ψ ∈
-        runSpan (H := H) D Φ (P ++ [x]) := by
+        runSpanP (H := H) D Φ (P ++ [x]) := by
       by_cases hxΦ : x.1 ∈ Φ
       · exact fault_step_runC hxp hx hxΦ _ (hloc hxΦ) _ hΨ
       · rw [hid hxΦ]
@@ -150,8 +151,8 @@ variable {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r)
 switched off outside `Ξ` maps the combinations of fault runs of the locations before `j`, on the
 fault path `Ξ`, tensored with bath vectors, to those of the locations before `j + 1`. -/
 theorem stepEvol_mem_runSpan (Ξ : Finset (Option D.L)) {j : ℕ} (hj : j < M.steps)
-    {Ψ : StateSp (Cfg D.L D.Q) H} (hΨ : Ψ ∈ runSpan D Ξ.eraseNone (M.before j)) :
-    M.stepEvol Ξ j Ψ ∈ runSpan D Ξ.eraseNone (M.before (j + 1)) := by
+    {Ψ : StateSp (Cfg D.L D.Q) H} (hΨ : Ψ ∈ runSpanP D Ξ.eraseNone (M.before j)) :
+    M.stepEvol Ξ j Ψ ∈ runSpanP D Ξ.eraseNone (M.before (j + 1)) := by
   obtain ⟨ι, _, E, N, hid, hloc, hEq⟩ := M.stepEvol_apply_clear Ξ hj
   have hclear : ∀ p : Cfg D.L D.Q, (∃ x ∈ M.layer j, p.1 x.1 = true) → Ψ p = 0 := by
     rintro p ⟨x, hx, hpx⟩
@@ -175,10 +176,10 @@ theorem stepEvol_mem_runSpan (Ξ : Finset (Option D.L)) {j : ℕ} (hj : j < M.st
 combination of fault runs of the circuit on `Ξ` tensored with bath vectors. -/
 theorem switchedEvolution_mem_runSpan (Ξ : Finset (Option D.L)) (h₀ : H) :
     switchedEvolution M.HS M.HB M.hSB M.cloc M.steps Ξ (initVec D.L D.Q h₀) ∈
-      runSpan D Ξ.eraseNone D.prog := by
+      runSpanP D Ξ.eraseNone D.prog := by
   rw [M.switchedEvolution_eq]
   have key : ∀ j ≤ M.steps, tprod (M.stepEvol Ξ) j (initVec D.L D.Q h₀) ∈
-      runSpan (H := H) D Ξ.eraseNone (M.before j) := by
+      runSpanP (H := H) D Ξ.eraseNone (M.before j) := by
     intro j
     induction j with
     | zero =>
@@ -193,7 +194,7 @@ theorem switchedEvolution_mem_runSpan (Ξ : Finset (Option D.L)) (h₀ : H) :
 /-- **The fault-path operator of `Ω`** sends the initial state to a combination of fault runs of
 the circuit on `Ω` tensored with bath vectors. -/
 theorem W_mem_runSpan (Ω : Finset D.L) (h₀ : H) :
-    M.W Ω (initVec D.L D.Q h₀) ∈ runSpan D Ω D.prog := by
+    M.W Ω (initVec D.L D.Q h₀) ∈ runSpanP D Ω D.prog := by
   rw [W_eq_limitW, limitW, _root_.sum_apply]
   refine Submodule.sum_mem _ fun Ξ hΞ => ?_
   have hsub : Ξ.eraseNone ⊆ Ω := fun l hl => by

@@ -154,90 +154,11 @@ def majority {m : Nat} (alphabet : List α) (fallback : α) :
   | 0, x => x
   | _r + 1, x => majorityRow alphabet fallback (fun j => majority alphabet fallback (x j))
 
-/-- If the disagreement with a repetition is sparse, recursive
-majority recovers the logical symbol. No symbol-specific noise model
-is imposed. -/
-theorem majority_of_sparse {m k r : Nat} (alphabet : List α)
-    (fallback : α) {a : α} (ha : a ∈ alphabet) (hradius : 2 * k < m)
-    {x : Word α m r} (h : Labels.Sparse k (differs x (repetition a r))) :
-    majority alphabet fallback x = a := by
-  induction r with
-  | zero =>
-      have h' : decide ((show α from x) ≠ a) = false := h
-      simpa [majority] using h'
-  | succ r ih =>
-      let bad : Fin m → Bool := fun i =>
-        Labels.bad k (differs (x i) (repetition a r))
-      let decoded : Fin m → α := fun i => majority alphabet fallback (x i)
-      have hc : tally bad ≤ k := (Labels.sparse_succ _).mp h
-      have hh : tally (fun i => !decide (decoded i = a)) ≤ tally bad := by
-        apply tally_mono
-        intro i hi
-        cases hh : bad i
-        · have hi' := ih hh
-          have : decoded i = a := hi'
-          simp [this] at hi
-        · rfl
-      have hsum := tally_complement (fun i => decide (decoded i = a))
-      have hmaj : m < 2 * score decoded a := by
-        unfold score
-        omega
-      exact majorityRow_eq ha hmaj
-
 /-- Erase the masked sites using an arbitrary fixed filler. Equality of
 the result is independent of the filler. -/
 def retain {m : Nat} (filler : α) : {r : Nat} → Labels m r → Word α m r → Word α m r
   | 0, erase, x => if (show Bool from erase) then filler else x
   | _r + 1, erase, x => fun i => retain filler (erase i) (x i)
-
-/-- Equality of retained data is precisely containment of disagreement
-in the discarded set. -/
-theorem retain_eq_iff {m r : Nat} (filler : α) (mask : Labels m r) (x y : Word α m r) :
-    retain filler mask x = retain filler mask y ↔ Labels.Contained (differs x y) mask := by
-  induction r with
-  | zero =>
-      change α at x y
-      change Bool at mask
-      cases mask
-      · change x = y ↔ (decide (x ≠ y) = true → (false : Bool) = true)
-        by_cases he : x = y <;> simp [he]
-      · change filler = filler ↔ (decide (x ≠ y) = true → (true : Bool) = true)
-        simp
-  | succ r ih =>
-      change (fun i => retain filler (mask i) (x i)) =
-          (fun i => retain filler (mask i) (y i)) ↔
-        ∀ i, Labels.Contained (differs (x i) (y i)) (mask i)
-      constructor
-      · intro h i
-        exact (ih (mask i) (x i) (y i)).mp (congrFun h i)
-      · intro h
-        funext i
-        exact (ih (mask i) (x i) (y i)).mpr (h i)
-
-omit [DecidableEq α] in
-theorem retain_idem {m r : Nat} (filler : α) (mask : Labels m r) (x : Word α m r) :
-    retain filler mask (retain filler mask x) = retain filler mask x := by
-  induction r with
-  | zero =>
-      change Bool at mask
-      cases mask <;> rfl
-  | succ r ih =>
-      funext i
-      exact ih (mask i) (x i)
-
-theorem majority_of_retained_eq {m r k : Nat} (alphabet : List α)
-    (fallback filler : α) {a : α} (ha : a ∈ alphabet) (hradius : 2 * k < m)
-    {mask : Labels m r} {x : Word α m r} (hm : Labels.Sparse k mask)
-    (hview : retain filler mask x = retain filler mask (repetition a r)) :
-    majority alphabet fallback x = a := by
-  apply majority_of_sparse alphabet fallback ha hradius
-  have hh := (retain_eq_iff filler mask x _).mp hview
-  unfold Labels.Sparse at hm ⊢
-  cases h : Labels.bad k (differs x (repetition a r))
-  · rfl
-  · have h' := hh.bad_mono h
-    rw [hm] at h'
-    contradiction
 
 end Word
 

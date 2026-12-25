@@ -264,9 +264,9 @@ theorem ec_ne_of_snd_ne {k k' : Lnk P} (h : k.val.2 ≠ k'.val.2) (e e' : ELab) 
 
 /-- **The EC gadgets of the outgoing links of `l`**, on its qubits `qs`: each acts as `ec_x` on
 its block, and nothing else changes. -/
-theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (BQ P) (Site P)) (tr : TrZ Q L)
-    (r' : Site P → Bool), (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs →
-      r' (es P k e) = (run (ftBasis P β o) (ecsOf P l qs) F ω s).r (es P k e)) →
+theorem ecs_x (l : L) (qs : List Q) (hnd : qs.Nodup) (s : PSt (BQ P) (Site P)) (tr : TrZ Q L)
+    (r' : Site P → Bool) (hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs →
+      r' (es P k e) = (run (ftBasis P β o) (ecsOf P l qs) F ω s).r (es P k e)) :
     (∀ q, (q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q)) →
       bw (run (ftBasis P β o) (ecsOf P l qs) F ω s) q = bw s q ∧
         (trEcs P o l r' tr qs).est q = tr.est q) ∧
@@ -281,34 +281,20 @@ theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (BQ P) (Sit
           (trEcs P o l r' tr qs).est q = 0 ∧ ValidEC o ⟨(l, q), hk⟩ r')) ∧
       (SingleOn F (es P ⟨(l, q), hk⟩) → ∀ x, Exact3 (cw o s tr q) x →
         Near3 (cw o (run (ftBasis P β o) (ecsOf P l qs) F ω s) (trEcs P o l r' tr qs) q) x) := by
-  intro qs hnd s tr r' hr
-  have loc := fun (k : Lnk P) s tr =>
-    ec_x (β := β) (o := o) (F := F) (ω := ω) k s tr _ fun _ => rfl
-  obtain ⟨i1, i2, i3, i4⟩ := BitTower.fold_links
-    (act := fun (k : Lnk P) (x : PSt _ _ × TrZ Q L) =>
-      (run (ftBasis P β o) (ecProg P k) F ω x.1, trEC P o k r' x.2))
-    (lab := es P) (dat := fun x q => (bw x.1 q, x.2.est q)) (rcd := fun x => x.1.r)
-    (inv := fun x => x.2.reg)
-    (Fd := fun qs x => (run (ftBasis P β o) (ecsOf P l qs) F ω x.1, trEcs P o l r' x.2 qs))
-    l (fun _ => rfl) (fun q qs x => by
-      have h : run (ftBasis P β o) (ecsOf P l (q :: qs)) F ω x.1 =
-        run (ftBasis P β o) (ecsOf P l qs) F ω _ := run_append ..
-      by_cases hk : BitTower.IsLink (skel P) (l, q) <;> simp [h, trEcs, hk])
-    (fun _ _ _ _ he => (DagExRec.Site.ec_injective2 he).1)
-    (fun k x q hq => Prod.ext ((loc k x.1 x.2).1 q hq) (by
-      unfold trEC
-      split_ifs <;> simp [hq]))
-    (fun k x l' hl => (loc k x.1 x.2).2.2.2.1 l' hl)
-    (fun k x => by unfold trEC; split_ifs <;> rfl) qs hnd (s, tr)
-  refine ⟨fun q hq => Prod.ext_iff.mp (i1 q hq), i2, i3, fun q hq hk => ?_⟩
-  obtain ⟨⟨s', tr'⟩, a, -, c, d⟩ := i4 q hq hk
-  obtain ⟨a1, a2⟩ := Prod.ext_iff.mp a
-  obtain ⟨c1, c2⟩ := Prod.ext_iff.mp c
-  dsimp only at a1 a2 c1 c2
-  have h := (ec_x (β := β) (o := o) (F := F) (ω := ω) ⟨(l, q), hk⟩ s' tr' r'
-    fun e => (hr _ e rfl hq).trans (d e)).2.2.2.2
-  simp only [cw, a1, a2, ← c1, ← c2] at h ⊢
-  exact h
+  obtain ⟨h1, h2, h3, h4⟩ := run_gadgets (lk := fun q => BitTower.IsLink (skel P) (l, q))
+    (fun q h => ecProg P ⟨(l, q), h⟩) (fun q h => es P ⟨(l, q), h⟩)
+    (fun q q' h h' hne => ec_ne_of_snd_ne (k := ⟨(l, q), h⟩) (k' := ⟨(l, q'), h'⟩) hne) bw
+    TrZ.est TrZ.reg (fun q h => trEC P o ⟨(l, q), h⟩ r') r' (fun _ => True)
+    (fun q h v e v' e' =>
+      (EClean F ⟨(l, q), h⟩ → Exact3 (lp o v' + e') (maj3 (lp o v + e)) ∧
+        (e = 0 → synW (lp o v) = 0 → e' = 0 ∧ ValidEC o ⟨(l, q), h⟩ r')) ∧
+      (SingleOn F (es P ⟨(l, q), h⟩) → ∀ x, Exact3 (lp o v + e) x → Near3 (lp o v' + e') x))
+    (fun q h s tr hr => by
+      obtain ⟨c1, c2, c3, c4, c5⟩ := ec_x (β := β) (o := o) (F := F) (ω := ω) ⟨(l, q), h⟩ s
+        tr r' fun e => hr e trivial
+      exact ⟨fun q' hq' => ⟨c1 q' hq', c2 q' hq'⟩, c3, c4, c5⟩) qs hnd s tr
+    fun q hq h e _ => hr ⟨(l, q), h⟩ e rfl hq
+  exact ⟨h1, h2, fun l' hl' => h3 l' fun q hq h e => hl' ⟨(l, q), h⟩ e rfl hq, h4⟩
 
 end EC
 

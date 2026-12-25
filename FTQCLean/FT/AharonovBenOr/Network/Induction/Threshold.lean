@@ -331,9 +331,6 @@ table at the marked locations. -/
 def histories (u : Net G J A B) (h : J → Bool) : Set (Act Q B A) :=
   {M | ∃ d : Hardware G J, ∃ i, (u.run h d).op i = M}
 
-theorem history_mem {u : Net G J A B} (i : (u.run h d).Index) :
-    (u.run h d).op i ∈ u.histories h := ⟨d, i, rfl⟩
-
 theorem histories_le (u : Net G J A B) (h : J → Bool) :
     Submodule.span ℂ (u.histories h) ≤ u.path h := by
   refine Submodule.span_le.mpr ?_

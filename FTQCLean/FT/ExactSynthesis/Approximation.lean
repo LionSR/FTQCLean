@@ -96,7 +96,7 @@ def toF2 (M : Matrix (Fin 2) (Fin 2) ℂ) : Matrix F2 F2 ℂ := M
 theorem toF2_mul (A B : Matrix (Fin 2) (Fin 2) ℂ) : toF2 (A * B) = toF2 A * toF2 B := by
   ext i j
   change ∑ l : Fin 2, A i l * B l j = ∑ l : F2, A i l * B l j
-  rw [Fin.sum_univ_two, F2.sum_univ]
+  rw [Fin.sum_univ_two, F2.sum_eq]
   rfl
 
 theorem toF2_one : toF2 1 = 1 := by

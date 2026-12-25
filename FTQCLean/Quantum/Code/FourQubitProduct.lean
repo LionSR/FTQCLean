@@ -323,7 +323,7 @@ private def lab (a b : F2) : Symp (Fin 2) F2 := Sum.elim ![a, 0] ![b, 0]
 private theorem sum_two_qubits {M : Type*} [AddCommMonoid M] (f : (Fin 2 → F2) → M) :
     ∑ p, f p = f ![0, 0] + f ![0, 1] + f ![1, 0] + f ![1, 1] := by
   rw [← (piFinTwoEquiv fun _ => F2).symm.sum_comp, Fintype.sum_prod_type]
-  simp only [F2.sum_univ, piFinTwoEquiv_symm_apply, add_assoc]
+  simp only [F2.sum_eq, piFinTwoEquiv_symm_apply, add_assoc]
   rfl
 
 /-- The number of `Y` factors of the labels `X`, `Z`, `Y` on the first qubit of a pair. -/
@@ -370,7 +370,7 @@ private theorem coeffMatrix_mul_conjTranspose_eq (β β' : (Fin 2 → F2) → �
     show ZMod.val (1 : F2) = 1 from rfl] at hX hY hZ
   ext a a'
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a' with rfl | rfl <;>
-    simp [coeffMatrix, Matrix.mul_apply, F2.sum_univ]
+    simp [coeffMatrix, Matrix.mul_apply, F2.sum_eq]
   · linear_combination (1 / 2 : ℂ) * hZ
   · linear_combination (norm := ring_nf) (1 / 2 : ℂ) * hX - (Complex.I / 2) * hY
     simp only [Complex.I_sq]

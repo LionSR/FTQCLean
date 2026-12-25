@@ -102,38 +102,35 @@ theorem Path.branch_apply (p : Path) (r s : Boundary) (d : State) :
     p.branch r s d = p.trailing s (p.gate.matrix *ᵥ p.leading r d) := by
   rw [Path.branch, LinearMap.comp_apply, LinearMap.comp_apply, Matrix.mulVecLin_apply]
 
-/-! Equations for the components of each kind of path, stated separately so that `simp` does
-not have to discharge the side conditions of the overlapping-pattern equation lemmas. -/
+/-! Equations for the three components of each kind of path, stated separately so that `simp`
+does not have to discharge the side conditions of the overlapping-pattern equation lemmas. -/
 
-namespace Path
+theorem Path.ideal_leading (r : Boundary) : Path.ideal.leading r = r.ideal := rfl
+theorem Path.ideal_trailing (r : Boundary) : Path.ideal.trailing r = r.ideal := rfl
+theorem Path.ideal_gate : Path.ideal.gate = .ideal := rfl
 
-theorem ideal_leading (r : Boundary) : ideal.leading r = r.ideal := rfl
-theorem ideal_trailing (r : Boundary) : ideal.trailing r = r.ideal := rfl
-theorem ideal_gate : ideal.gate = .ideal := rfl
-
-theorem inl_leading (t : Bool) (a : Address) (F : Site.Error (.inl (t, a))) (r : Boundary) :
-    (fault (.inl (t, a)) F).leading r = r.onSide t (.fault a.1 a.2.1 a.2.2 F) := rfl
-theorem inl_trailing (t : Bool) (a : Address) (F : Site.Error (.inl (t, a))) (r : Boundary) :
-    (fault (.inl (t, a)) F).trailing r = r.ideal := rfl
-theorem inl_gate (t : Bool) (a : Address) (F : Site.Error (.inl (t, a))) :
-    (fault (.inl (t, a)) F).gate = .ideal := rfl
-
-theorem mid_leading (i : Wire) (F : Site.Error (.inr (.inl i))) (r : Boundary) :
-    (fault (.inr (.inl i)) F).leading r = r.ideal := rfl
-theorem mid_trailing (i : Wire) (F : Site.Error (.inr (.inl i))) (r : Boundary) :
-    (fault (.inr (.inl i)) F).trailing r = r.ideal := rfl
-theorem mid_gate (i : Wire) (F : Site.Error (.inr (.inl i))) :
-    (fault (.inr (.inl i)) F).gate = .fault i F := rfl
-
-theorem inr_leading (t : Bool) (a : Address) (F : Site.Error (.inr (.inr (t, a))))
-    (r : Boundary) : (fault (.inr (.inr (t, a))) F).leading r = r.ideal := rfl
-theorem inr_trailing (t : Bool) (a : Address) (F : Site.Error (.inr (.inr (t, a))))
+theorem Path.inl_leading (t : Bool) (a : Address) (F : Site.Error (.inl (t, a)))
     (r : Boundary) :
-    (fault (.inr (.inr (t, a))) F).trailing r = r.onSide t (.fault a.1 a.2.1 a.2.2 F) := rfl
-theorem inr_gate (t : Bool) (a : Address) (F : Site.Error (.inr (.inr (t, a)))) :
-    (fault (.inr (.inr (t, a))) F).gate = .ideal := rfl
+    (Path.fault (.inl (t, a)) F).leading r = r.onSide t (.fault a.1 a.2.1 a.2.2 F) := rfl
+theorem Path.inl_trailing (t : Bool) (a : Address) (F : Site.Error (.inl (t, a)))
+    (r : Boundary) : (Path.fault (.inl (t, a)) F).trailing r = r.ideal := rfl
+theorem Path.inl_gate (t : Bool) (a : Address) (F : Site.Error (.inl (t, a))) :
+    (Path.fault (.inl (t, a)) F).gate = .ideal := rfl
 
-end Path
+theorem Path.mid_leading (i : Wire) (F : Site.Error (.inr (.inl i))) (r : Boundary) :
+    (Path.fault (.inr (.inl i)) F).leading r = r.ideal := rfl
+theorem Path.mid_trailing (i : Wire) (F : Site.Error (.inr (.inl i))) (r : Boundary) :
+    (Path.fault (.inr (.inl i)) F).trailing r = r.ideal := rfl
+theorem Path.mid_gate (i : Wire) (F : Site.Error (.inr (.inl i))) :
+    (Path.fault (.inr (.inl i)) F).gate = .fault i F := rfl
+
+theorem Path.inr_leading (t : Bool) (a : Address) (F : Site.Error (.inr (.inr (t, a))))
+    (r : Boundary) : (Path.fault (.inr (.inr (t, a))) F).leading r = r.ideal := rfl
+theorem Path.inr_trailing (t : Bool) (a : Address) (F : Site.Error (.inr (.inr (t, a))))
+    (r : Boundary) :
+    (Path.fault (.inr (.inr (t, a))) F).trailing r = r.onSide t (.fault a.1 a.2.1 a.2.2 F) := rfl
+theorem Path.inr_gate (t : Bool) (a : Address) (F : Site.Error (.inr (.inr (t, a)))) :
+    (Path.fault (.inr (.inr (t, a))) F).gate = .ideal := rfl
 
 theorem Path.kraus (p : Path) (r s : Boundary) (j : p.gate.circuit.Index) (d : State) :
     p.branch r s d = p.trailing s
@@ -189,7 +186,8 @@ theorem ideal_corrects (r s : Boundary) {d v : State} (hd : d ∈ Encoded) (hv :
   obtain ⟨k, hk⟩ := s.clean_scalar
   refine Submodule.mem_span_singleton.mpr ⟨a * k, ?_⟩
   rw [Path.branch_apply, Path.ideal_leading, Path.ideal_trailing, Path.ideal_gate,
-    Gate.matrix_ideal, ← ha, mulVec_smul, map_smul, hk _ (logical_encoded hd), smul_smul]
+    Gate.matrix_ideal,
+    ← ha, mulVec_smul, map_smul, hk _ (logical_encoded hd), smul_smul]
 
 /-- For each entire physical transcript the same residual linear operator works
 on every entangled encoded input. It maps every ket into its one-error-per-block

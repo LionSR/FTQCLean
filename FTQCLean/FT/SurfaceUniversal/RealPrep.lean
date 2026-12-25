@@ -606,7 +606,7 @@ theorem act_plus (x : κ) (θ : Finset (PrepSlot d) × R.Rec) :
   refine ⟨(nX (d - 1))⁻¹, fun φ => ?_⟩
   have hχ : ∑ a, GateTeleportation.ketPlus a • (surfaceLogicalBlock (d - 1)).ket a =
       (surfaceLogicalBlock (d - 1)).ketPlus := by
-    rw [(surfaceLogicalBlock (d - 1)).ketPlus_eq, F2.sum_univ, smul_add]
+    rw [(surfaceLogicalBlock (d - 1)).ketPlus_eq, F2.sum_eq, smul_add]
     rfl
   have hI : (⟨dataPatch x, spareZero, dataPatch_ne_spareZero x, R.step true⟩ :
       PairStep _ (nPatch κ) (d - 1)).lift.ideal θ = onPatch (dataPatch x)

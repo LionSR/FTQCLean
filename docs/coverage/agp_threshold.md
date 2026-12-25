@@ -1,0 +1,69 @@
+# Coverage ledger: the threshold theorem for concatenated codes
+
+Tracking issues: LionSR/FTQCLean#166, #2, #17. The ledger compares them with this branch. Comments on the issues also describe work on the branches `claude/funny-goodall-ih2cwq` and `claude/affectionate-franklin-3fzvmv`. That work is not on `main` and is not counted here. Statuses: **done**, **restricted** (a narrower Lean statement exists; the restriction is named), **open**.
+
+## Aliferis, Gottesman, Preskill, arXiv:quant-ph/0504218v3 (#166)
+
+| Item | Status | Lean |
+|---|---|---|
+| Lemma 1, exRec-Cor at level 1 | **done** | `FT/ExRec/Generic.lean` (Pauli frames, any stabilizer code, any `t`), `FT/ExRec/HilbertCorrect.lean` (operators and CP maps) |
+| Lemmas 2–4 and Theorem 1, `t = 1` | **restricted** | Pauli faults, CSS circuits: `CSSTower.towerQ_born_statDist_le`. Clifford and universal circuits: `STower.towerS_born_statDist_le`, `CTower.distill_statDist_le`. CP faults local to a block: `HilbertMB.MemTower.toleratesRate_towerSpec_ec` (preparations, `H`, `CNOT`, measurements, classically controlled Paulis; no `T`) |
+| Theorem 2, malignant sets | **done** for the reduction | `LevelReduction.levelReduces`, `toleratesRate_of_enumerator_le`: any enumerator of malignant sets |
+| Section 8.2, the count `35235` | **done** | `AGP.cnt_listFig`, `AGP.support_mem_figPairs` |
+| Theorem 3, `2.73 × 10⁻⁵` | **restricted** | `AGP.statDist_le`: `1/38923 ≈ 2.569 × 10⁻⁵`, for CSS circuits and Pauli faults. Only the listed locations count: an idle qubit is a location only at a listed rest, and, as in the paper, a verified ancilla is ready when it is needed. The printed constant does not follow from the count, see `docs/paper-gaps/agp_cnot_exrec_order.tex` |
+| Section 8.3, the count `2330` for the preparation of `A_{π/4}` | **open** | |
+| Lemma 5, exRec-Cor for `t` errors | **done** | As for Lemma 1; exRecs of several blocks: `FT/ExRec/HilbertBlockCode.lean` |
+| Theorem 4, codes that correct `t` errors | **restricted** | Reduction for any `t`: `statDist_le_thresholdRate_pow_of_exRecs`, `toleratesRate_of_lt_thresholdRate`. One level for every located protocol: `PauliFrame.FTProtocol.levelReduces`. A tower with no hypothesis for `t = 2`: `BS5Tower.tower_statDist_le` ([[25,1,5]] Bacon–Shor code, CSS circuits, Pauli faults, rate `1/179584`) |
+| Lemma 6 and Theorem 5, alternative version | **open** | |
+| Lemmas 7–9 and Theorem 6, non-Markovian noise | **restricted** | `FT/Assumptions/NonMarkovianLevelReduction.lean` (strips of one-block gadgets), `FT/Tower/CoherentTruncated.lean`, `FT/Tower/CoherentClifford*.lean` |
+| Lemma 10, malignant pairs for non-Markovian noise | **open** | |
+
+The twenty units listed in #166:
+
+* **On main in another form:** 1–6 (the reduction, the fault counts and exRec-Cor for general `t`), 8 (`exists_level_statDist_le_and_card_le` has `t = 1`; the thresholds are for any `t`), 15 (a `t = 2` instance, with the Bacon–Shor code in place of [[17,1,5]]), 18 (Born rule: `Circuit.bornLaw`, `STower.towerS_born_statDist_le`).
+* **Closed by this branch:** 16 (level reduction with malignant sets on the tower), 17 for the `CNOT` count and with the constant above, and 14 for the Steane exRec (`AGP.sigX`, `AGP.cnt`).
+* **Partly done:** 7 (thresholds for general `t` need a level reduction for each tower), 19 (CP faults, for the gate set above), 20 (one-block strips and the Clifford tower).
+* **Open:** 9–13 as one certificate `CertificateT t` that takes a circuit as data; 14 for `t ≥ 2`; the [[17,1,5]] instance; a tower in which postselected ancillas of a code with `t ≥ 2` are used at every level. The tower of `FT/Tower/AGP` has postselected ancillas at every level for the Steane code.
+
+## Gottesman, Chapters 12–14 (#2)
+
+| Acceptance criterion | Status | Lean |
+|---|---|---|
+| A concrete distance-three protocol, with its ancillas, noise locations and gate set | **done** | `FT/Tower/Steane.lean`, `FT/Tower/SteaneGadgets.lean`; with verification and rejection: `FT/Tower/AGP/Step.lean` |
+| One concrete error correction with zero- and one-fault correctness on the logical map | **done** | `FT/ExRec/HilbertSteaneFTEC.lean` (arbitrary CP faults), `FT/Threshold/SteaneScheduledEC.lean` |
+| Replacement rules for bad and truncated rectangles, `LevelReduction`, joint witnesses | **done** | `CSSTower.levelReduction`, `BS5Tower.levelReduction`, `HilbertMB.MemTower.QSpec.levelReduces_compile`, `AGP.levelReduces` |
+| Threshold and overhead for a concrete tower | **done** | `CSSTower.SemMal.towerQ_born_exists_level_card_le_pow_nine_sem`, `AGP.exists_level_length_le`; universal: `CTower.distill_lt` |
+| Commit, build and axiom audit | **open** | To be recorded when the branch is merged |
+
+## Gadget conditions, Shor and Steane error correction (#17)
+
+| Item | Status | Lean |
+|---|---|---|
+| Conditions on the gadgets | **done** | `FT/Gadgets.lean`, `FT/FrameGadgets.lean`, arbitrary codes: `FT/GeneralCode/Gadgets.lean` |
+| A good extended rectangle is correct | **done** | `FT/ExRec/Generic.lean`, `FT/ExRec/HilbertCorrect.lean`, `FT/ExRec/HilbertBlockCode.lean` |
+| Simulation of whole circuits, beyond linear chains | **done** | `FT/ExRec/MultiBlockSimulation.lean`, `FT/ExRec/HilbertMultiBlock.lean` |
+| Iteration over the levels | **done** | The towers above |
+| Shor and Steane error correction | **done** | `FT/FTErrorCorrection.lean`; as circuits with CP faults: `FT/HilbertShorEC.lean`, `FT/HilbertECCircuits.lean` |
+| Preparation by verification | **done** | `FT/HilbertVerifiedPrep.lean`, `FT/VerifiedCSSPrep.lean` |
+
+All items of #17 are on `main`.
+
+## The statements that carry the level reduction
+
+`FT/Tower` and `FT/ExRec` prove many towers, but each is an instance of a short chain.
+
+1. **A good rectangle is correct.** With at most `t` faults, the rectangle followed by the ideal decoder is the ideal decoder followed by the gate. For Pauli faults this is a statement about the parity checks of one block; for CP faults it is Theorem 14.1 in `FT/ExRec/HilbertCorrect.lean` and `HilbertBlockCode.lean`.
+2. **Bad rectangles have disjoint witnesses** (Procedure 14.1, `DagExRec.Wiring.bad` in `FT/ExRec/MultiBlock.lean`). It uses only the graph of the links, not the code.
+3. **The simulation** (Lemma 14.5). A walk along the program keeps one invariant per link: the residual error of the block after the leading error correction is as small as the number of faults in it. Each tower proves one step of this walk for each gate.
+4. **`LevelReduction`** (`FT/Threshold/LevelReduction.lean`) joins 2 and 3; `LevelReduction.levelReduces` turns it into a bound on the rates by the enumerator of the malignant sets.
+5. **The recursion** (`FT/Threshold/Threshold.lean`): `toleratesRate_of_levelReduces` and `statDist_out_ideal_le_of_levelReduces_sq`.
+
+`FT/Tower/AGP` does not go through `LevelReduction`: with rejected ancillas the bad locations depend on the faults themselves and not only on the fault path. It proves `LevelReduces` directly, for noise that also records the wiring (`AGP.noisyCtx`).
+
+What repeats:
+
+* **For each code:** the labels of the simulating program are distinct and complete. This is now one lemma, `CSSTower.Blocks` (`FT/Tower/BlockProgram.lean`).
+* **For each gate set:** step 3 is proved again for the CSS, Hadamard, phase, adaptive, magic and phase-code towers. A common proof needs one step type for all programs. `AGP.AStep` has classical control and could serve, after gates `H` and `S` are added.
+* **For each picture:** `X` and `Z` are related by an exchange of the bases (`CSSTower.ftBasis_dual`, `AGP.fpic`), so that one proof serves both.
+
+`FT/Threshold/Steane*.lean` is a separate line, with a scheduled three-round error correction and its physical records. Its last statement is a one-level reduction for two blocks (`Steane713.Syndrome.Bare.noise_rate`). The towers above go further, but they use other circuits and do not imply its statements about the fixed schedule.

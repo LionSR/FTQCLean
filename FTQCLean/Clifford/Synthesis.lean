@@ -22,8 +22,8 @@ Clifford group.
   controlled-`Z` gates followed by one Pauli operator (`CliffordCircuit.exists_eq_length_le`;
   at most `11 n^2 + 1` gates, `CliffordCircuit.exists_eq_length_le_sq`), and a circuit of at
   most `3 n (5n + 6) + 6n ≤ 39 n^2` gates `H`, `R_{π/4}`, `CNOT` alone
-  (`CliffordCircuit.exists_isHSCNOT_length_le`). The proof is the elimination of Procedure 6.5
-  with every step counted (`Symp.gateProd_of_mem`): at most `5n + 6` gates per qubit.
+  (`CliffordCircuit.exists_isHSCNOT_length_le`). The elimination of Procedure 6.5 is
+  `Symp.isGateProduct_of_mem` (left multiplications only, at most `5n + 6` gates per qubit).
 * **Section 6.4.2, Option 1.** A stabilizer code with prescribed logical Pauli operators has an
   encoding circuit of `O(n^2)` gates realizing exactly these logical operators
   (`StabFrame.IsValid.exists_encoderCircuit`). Option 2 (Procedure 6.6 followed by a logical
@@ -299,30 +299,22 @@ theorem cz {a b : ι} (h : a ≠ b) : Realizes 1 (Symp.czMatrix a b) := by
 
 end Realizes
 
-/-- A product of gate matrices is the matrix of the circuit of these gates. -/
-theorem realizes_of_gateProd {m : ℕ} {L : Matrix (ι ⊕ ι) (ι ⊕ ι) F2} (h : Symp.GateProd m L) :
-    Realizes m L := by
-  induction h with
-  | one => exact .one
-  | mono _ hm ih => exact ih.mono hm
-  | mul _ _ ih ih' => exact ih.mul ih'
-  | hadamard j => exact .hadamard j
-  | phase j => exact .phase j
-  | cnot h => exact .cnot h
-  | cz h => exact .cz h
-
 /-- **Procedure 6.5, counted.** Every binary symplectic matrix is the matrix of a circuit of at
 most `n (5n + 6)` Hadamard, phase, controlled-NOT and controlled-`Z` gates. -/
 theorem realizes_of_mem {U : Matrix (ι ⊕ ι) (ι ⊕ ι) F2}
     (hU : U ∈ Matrix.symplecticGroup ι F2) :
-    Realizes (Fintype.card ι * (5 * Fintype.card ι + 6)) U :=
-  realizes_of_gateProd (Symp.gateProd_of_mem hU)
-
-end CliffordCircuit
-
-namespace CliffordCircuit
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+    Realizes (Fintype.card ι * (5 * Fintype.card ι + 6)) U := by
+  have key : ∀ {m : ℕ} {L : Matrix (ι ⊕ ι) (ι ⊕ ι) F2}, Symp.IsGateProduct m L → Realizes m L := by
+    intro m L h
+    induction h with
+    | one => exact Realizes.one
+    | hadamard j => exact Realizes.hadamard j
+    | phase j => exact Realizes.phase j
+    | cnot h => exact Realizes.cnot h
+    | cz h => exact Realizes.cz h
+    | mul _ _ ih ih' => exact ih.mul ih'
+    | mono _ hm ih => exact ih.mono hm
+  exact key (Symp.isGateProduct_of_mem hU)
 
 /-- **Every Clifford operation is a circuit of `O(n^2)` gates** (Gottesman, Procedure 6.5 and
 the gate count of p. 104). Up to a global phase, every Clifford operation on `n` qubits is a
@@ -714,15 +706,10 @@ theorem card_le_two_mul_length (C : CliffordCircuit ι) (A : Set ι)
     apply hMq
     have hcomm : ∀ N ∈ Subgroup.closure ((fun a => toPauliAut C (Z a)) '' A),
         Commute N (toPauliAut C (Z q)) := by
-      intro N hN
-      induction hN using Subgroup.closure_induction with
-      | mem N hN =>
-        obtain ⟨a, -, rfl⟩ := hN
-        rw [PauliAut.commute_apply, Pauli.commute_iff]
-        simp [Symp.form_apply, GenPauli.toSymp]
-      | one => exact Commute.one_left _
-      | mul N N' _ _ h h' => exact h.mul_left h'
-      | inv N _ h => exact h.inv_left
+      refine fun N hN => Subgroup.commute_of_mem_closure ?_ hN
+      rintro _ ⟨a, -, rfl⟩
+      rw [PauliAut.commute_apply, Pauli.commute_iff]
+      simp [Symp.form_apply, GenPauli.toSymp]
     rcases toPauliAut_Z_of_notMem_qubits hq with h | h
     · simpa [h] using hcomm M hM
     · have := hcomm M hM

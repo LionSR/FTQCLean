@@ -20,7 +20,7 @@ Let `G ≥ C_n` be finite modulo phases and `diag(d) ∈ G`. A diagonal matrix i
 along every set of qubits, and its blocks are diagonal. The blocks on one, two and three qubits
 lie in groups that contain the Clifford group of these qubits and are finite modulo phases
 (`CliffordDense.exists_subgroup_blockAt_mem`). On one qubit such a group is the Clifford group
-(`UniversalityInfinite.cliffordMaximal_unique`), which gives the edge condition of a quadratic
+(`UniversalityInfinite.cliffordMaximal`), which gives the edge condition of a quadratic
 phase; on two and three qubits the square and cube conditions follow from
 `CliffordDense.sq_eq_of_finiteModPhases_two` and
 `CliffordDense.prod_eq_of_finiteModPhases_three`. So `d` is a quadratic phase and `diag(d)` is a
@@ -72,7 +72,7 @@ theorem pow_four_eq_of_finiteModPhases {G : Subgroup (Matrix.unitaryGroup (ι �
     d (x + Pi.single j 1) ^ 4 = d x ^ 4 := by
   have he : Function.Injective fun _ : Unit => j := Function.injective_of_subsingleton _
   obtain ⟨H, hCH, hH, V, hV, hVe⟩ := exists_subgroup_diagonal_glue_mem he hCG hG hU hd x
-  have h := (isQuadraticPhase_of_mem_clifford hVe (cliffordMaximal_unique H hCH hH hV)).1
+  have h := (isQuadraticPhase_of_mem_clifford hVe (cliffordMaximal _ H hCH hH hV)).1
     (x ∘ fun _ => j) ()
   simpa only [glue_add_single he, glue_comp_self he] using h
 

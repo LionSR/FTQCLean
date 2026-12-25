@@ -193,12 +193,12 @@ omit [DecidableEq L] [Fintype L] in
 theorem firstUse_of_notMem {rest : List (L × MOp Q)} {l : L} {op : MOp Q} {q : Q} {j : L}
     (hq : q ∉ op.supp) (hj : BitTower.firstUse (skel (sk rest)) q = some j) :
     BitTower.firstUse (skel (sk ((l, op) :: rest))) q = some j := by
-  simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq, hj]
+  simp [skel_cons, BitTower.firstUse_cons, Op.toBit_supp, hq, hj]
 
 omit [DecidableEq L] [Fintype L] in
 theorem firstUse_of_mem {rest : List (L × MOp Q)} {l : L} {op : MOp Q} {q : Q}
     (hq : q ∈ op.supp) : BitTower.firstUse (skel (sk ((l, op) :: rest))) q = some l := by
-  simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq]
+  simp [skel_cons, BitTower.firstUse_cons, Op.toBit_supp, hq]
 
 /-- **The end of one step of Lemma 14.5 at a good location**: from what the gadget does to the
 data blocks (`hword`), the EC gadgets of the outgoing links restore the invariant. -/

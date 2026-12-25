@@ -121,23 +121,6 @@ theorem joint_zero_left (φ : (α → F2) → ℂ) : joint (0 : (ι → F2) → 
 variable [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α]
 
 omit [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] in
-/-- The action of a Pauli matrix on a state: `i^k X^x Z^z` sends the amplitude at `t + x` to `t`
-with the sign `(-1)^(z · (t + x))`. -/
-theorem toMatrix_mulVec_apply {κ : Type*} [Fintype κ] [DecidableEq κ] (P : Pauli κ)
-    (ψ : (κ → F2) → ℂ) (t : κ → F2) :
-    (toMatrix P *ᵥ ψ) t =
-      Complex.I ^ P.phase.val * (-1 : ℂ) ^ (P.z ⬝ᵥ (t + P.x)).val * ψ (t + P.x) := by
-  have hxx : P.x + P.x = 0 := funext fun i => F2.add_self (P.x i)
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (t + P.x)]
-  · rw [toMatrix_apply, add_assoc, hxx, add_zero, ite_eq_left rfl]
-  · intro s _ hs
-    rw [toMatrix_apply]
-    have hne : t ≠ s + P.x := fun h => hs (by rw [h, add_assoc, hxx, add_zero])
-    simp [hne]
-  · intro habs
-    exact absurd (Finset.mem_univ _) habs
-
-omit [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] in
 /-- The action of a Pauli operator on integer-valued states, without its phase: the amplitude at
 `t + x` moves to `t` with the sign `(-1)^(z · (t + x))`. It computes Pauli matrices on states
 with integer amplitudes by `decide`. -/
@@ -204,18 +187,6 @@ section Hadamard
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-omit [Fintype κ] in
-private theorem eq_add_single_iff' (j : κ) (t s : κ → F2) :
-    t = s + Pi.single j 1 ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j + 1 := by
-  constructor
-  · rintro rfl
-    exact ⟨fun i hi => by simp [Pi.single_eq_of_ne hi], by simp⟩
-  · rintro ⟨hne, hj⟩
-    ext i
-    by_cases hi : i = j
-    · subst hi; simpa using hj
-    · simp [Pi.single_eq_of_ne hi, hne i hi]
-
 omit [Fintype κ] [DecidableEq κ] in
 private theorem eq_iff' (j : κ) (t s : κ → F2) :
     t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
@@ -234,7 +205,7 @@ theorem hadamard_eq_smul (j : κ) :
   ext t s
   rw [Clifford.hadamard, Qubit.onSite_apply, Matrix.smul_apply, Matrix.add_apply, toMatrix_X_apply,
     toMatrix_Z_apply]
-  simp only [eq_add_single_iff' j t s, eq_iff' j t s]
+  simp only [Qubit.eq_add_single_iff j t s, eq_iff' j t s]
   by_cases h : ∀ i ≠ j, t i = s i
   · rcases F2.eq_zero_or_eq_one (t j) with ht | ht <;>
       rcases F2.eq_zero_or_eq_one (s j) with hs | hs <;>
@@ -451,24 +422,7 @@ theorem measProj_zero_add_measProj_one (P : Pauli ι) : measProj P 0 + measProj 
 projectors. -/
 theorem conjTranspose_measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     (measProj P b)ᴴ * measProj P b = measProj P b := by
-  have hH : (toMatrix P)ᴴ = toMatrix P := (isHermitian_toMatrix_iff.2 hP).eq
-  have hsq : toMatrix P * toMatrix P = 1 := toMatrix_mul_self_of_isHermitian hP
-  have hhalf : star (1 / 2 : ℂ) = 1 / 2 := by norm_num
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · rw [measProj_zero_eq, Matrix.conjTranspose_smul, Matrix.conjTranspose_add, hH,
-      Matrix.conjTranspose_one, hhalf, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, hsq, Matrix.one_mul, Matrix.mul_one,
-      Matrix.one_mul]
-    rw [show (1 : Matrix (ι → F2) (ι → F2) ℂ) + toMatrix P + (toMatrix P + 1) =
-      (2 : ℂ) • (1 + toMatrix P) by rw [two_smul]; abel, smul_smul]
-    norm_num
-  · rw [measProj_one_eq, Matrix.conjTranspose_smul, Matrix.conjTranspose_sub, hH,
-      Matrix.conjTranspose_one, hhalf, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, hsq, Matrix.one_mul, Matrix.mul_one,
-      Matrix.one_mul]
-    rw [show (1 : Matrix (ι → F2) (ι → F2) ℂ) - toMatrix P - (toMatrix P - 1) =
-      (2 : ℂ) • (1 - toMatrix P) by rw [two_smul]; abel, smul_smul]
-    norm_num
+  rw [(measProj_isHermitian hP b).eq, measProj_mul_self hP b]
 
 /-- **Born rule for the one-ancilla circuit.** For a Hermitian Pauli operator the probabilities
 `‖(1 ± P) ψ / 2‖²` of the two ancilla outcomes add up to `‖ψ‖²`. -/
@@ -567,33 +521,10 @@ the target bit. -/
 theorem cnot_mulVec_apply {κ : Type*} [Fintype κ] [DecidableEq κ] {c t : κ} (h : c ≠ t)
     (Φ : (κ → F2) → ℂ) (s : κ → F2) :
     (Clifford.cnot c t *ᵥ Φ) s = Φ (s + Pi.single t (s c)) := by
-  have key : ∀ u : κ → F2, s = Function.update u t (u t + u c) ↔ u = s + Pi.single t (s c) := by
-    intro u
-    constructor
-    · rintro rfl
-      ext k
-      by_cases hk : k = t
-      · subst hk
-        simp [Function.update_of_ne h, add_assoc, F2.add_self]
-      · simp [Function.update_of_ne hk, Pi.single_eq_of_ne hk]
-    · rintro rfl
-      ext k
-      by_cases hk : k = t
-      · subst hk
-        simp [Pi.single_eq_of_ne h, add_assoc, F2.add_self]
-      · simp [Function.update_of_ne hk, Pi.single_eq_of_ne hk]
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (s + Pi.single t (s c))]
-  · have hk := (key (s + Pi.single t (s c))).2 rfl
-    simp only [Clifford.cnot, Matrix.of_apply]
-    split_ifs
-    rw [one_mul]
-  · intro u _ hu
-    have hk : ¬ s = Function.update u t (u t + u c) := fun h' => hu ((key u).1 h')
-    simp only [Clifford.cnot, Matrix.of_apply]
-    split_ifs
-    rw [zero_mul]
-  · intro habs
-    exact absurd (Finset.mem_univ _) habs
+  rw [Clifford.cnot_mulVec_apply h]
+  congr 1
+  ext k
+  by_cases hk : k = t <;> simp_all
 
 variable {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α]
 

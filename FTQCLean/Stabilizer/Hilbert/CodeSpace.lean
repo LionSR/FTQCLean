@@ -3,11 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.Matrix.EuclideanBridge
-import FTQCLean.Pauli.Matrix.Qubit
 import FTQCLean.Pauli.Matrix.Tensor
 import FTQCLean.Quantum.Code.Basic
 import FTQCLean.Stabilizer.Generators
+import FTQCLean.Stabilizer.Hilbert.FixedSpace
 
 /-!
 # The code space of a stabilizer
@@ -50,34 +49,22 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 Definition 3.4, p. 46, for an arbitrary set of Pauli operators). -/
 def fixedSpace (T : Set (Pauli ι)) : QCode (ι → F2) where
   carrier := {ψ | ∀ P ∈ T, toMatrix P *ᵥ ψ = ψ}
-  add_mem' := by
-    intro a b ha hb P hP
-    rw [Matrix.mulVec_add, ha P hP, hb P hP]
-  zero_mem' := fun P _ => Matrix.mulVec_zero _
-  smul_mem' := by
-    intro c a ha P hP
-    rw [Matrix.mulVec_smul, ha P hP]
+  add_mem' := (GenPauli.fixedSpace phaseChar T).add_mem'
+  zero_mem' := (GenPauli.fixedSpace phaseChar T).zero_mem'
+  smul_mem' := (GenPauli.fixedSpace phaseChar T).smul_mem'
 
 theorem mem_fixedSpace {T : Set (Pauli ι)} {ψ : (ι → F2) → ℂ} :
     ψ ∈ fixedSpace T ↔ ∀ P ∈ T, toMatrix P *ᵥ ψ = ψ :=
   Iff.rfl
 
 theorem fixedSpace_anti {T T' : Set (Pauli ι)} (h : T ⊆ T') : fixedSpace T' ≤ fixedSpace T :=
-  fun _ hψ P hP => hψ P (h hP)
+  GenPauli.fixedSpace_anti h
 
 /-- A state fixed by a set of Pauli operators is fixed by the subgroup they generate
 (Gottesman, Section 3.3, p. 47). -/
 theorem fixedSpace_closure (T : Set (Pauli ι)) :
-    fixedSpace (Subgroup.closure T : Set (Pauli ι)) = fixedSpace T := by
-  refine le_antisymm (fixedSpace_anti Subgroup.subset_closure) fun ψ hψ P hP => ?_
-  induction hP using Subgroup.closure_induction with
-  | mem Q hQ => exact hψ Q hQ
-  | one => rw [map_one, Matrix.one_mulVec]
-  | mul Q R _ _ hQ hR => rw [map_mul, ← Matrix.mulVec_mulVec, hR, hQ]
-  | inv Q _ hQ =>
-    have h : toMatrix Q⁻¹ *ᵥ (toMatrix Q *ᵥ ψ) = ψ := by
-      rw [Matrix.mulVec_mulVec, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mulVec]
-    rwa [hQ] at h
+    fixedSpace (Subgroup.closure T : Set (Pauli ι)) = fixedSpace T :=
+  GenPauli.fixedSpace_closure T
 
 /-- No nonzero state is fixed by `-1` (Gottesman, Proposition 3.1, p. 46). -/
 theorem fixedSpace_eq_bot_of_neg_one_mem {T : Set (Pauli ι)} (h : (-1 : Pauli ι) ∈ T) :
@@ -98,17 +85,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 (Gottesman, Definition 3.3, p. 46). -/
 def pauliStabilizer (Q : QCode (ι → F2)) : Subgroup (Pauli ι) where
   carrier := {P | ∀ ψ ∈ Q, Pauli.toMatrix P *ᵥ ψ = ψ}
-  mul_mem' := by
-    intro P P' hP hP' ψ hψ
-    rw [map_mul, ← Matrix.mulVec_mulVec, hP' ψ hψ, hP ψ hψ]
-  one_mem' := by
-    intro ψ _
-    rw [map_one, Matrix.one_mulVec]
-  inv_mem' := by
-    intro P hP ψ hψ
-    have h : Pauli.toMatrix P⁻¹ *ᵥ (Pauli.toMatrix P *ᵥ ψ) = ψ := by
-      rw [Matrix.mulVec_mulVec, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mulVec]
-    rwa [hP ψ hψ] at h
+  mul_mem' := (GenPauli.stabilizer Pauli.phaseChar _ Q).mul_mem'
+  one_mem' := (GenPauli.stabilizer Pauli.phaseChar _ Q).one_mem'
+  inv_mem' := (GenPauli.stabilizer Pauli.phaseChar _ Q).inv_mem'
 
 theorem mem_pauliStabilizer {Q : QCode (ι → F2)} {P : Pauli ι} :
     P ∈ pauliStabilizer Q ↔ ∀ ψ ∈ Q, Pauli.toMatrix P *ᵥ ψ = ψ :=
@@ -162,9 +141,7 @@ theorem mem_codeSpace {S : StabCode ι} {ψ : (ι → F2) → ℂ} :
 theorem codeSpace_anti {S T : StabCode ι} (h : S ≤ T) : T.codeSpace ≤ S.codeSpace :=
   fixedSpace_anti h
 
-@[simp] theorem codeSpace_bot : (⊥ : StabCode ι).codeSpace = ⊤ := by
-  refine eq_top_iff.2 fun ψ _ P hP => ?_
-  rw [mem_bot.1 hP, map_one, Matrix.one_mulVec]
+@[simp] theorem codeSpace_bot : (⊥ : StabCode ι).codeSpace = ⊤ := GenPauli.fixedSpace_bot
 
 /-- The code space is the space of the states fixed by a generating family. -/
 theorem IsGeneratedBy.codeSpace_eq {S : StabCode ι} {M : κ → Pauli ι} (h : S.IsGeneratedBy M) :
@@ -187,42 +164,8 @@ noncomputable def projector (S : StabCode ι) : Matrix (ι → F2) (ι → F2) �
 (Gottesman, eq. (3.10), p. 48). -/
 theorem projector_eq_projMatrix (S : StabCode ι) : S.projector = S.codeSpace.projMatrix := by
   classical
-  have hcard_eq : (Finset.univ.filter (· ∈ S)).card = Nat.card S := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have hcard_ne : (Nat.card S : ℂ) ≠ 0 := by
-    rw [S.card_eq]
-    exact_mod_cast (pow_pos two_pos S.rank).ne'
-  refine Submodule.eq_projMatrix_of_isHermitian ?_ ?_ ?_
-  · rw [projector, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
-    have hstar : star ((Nat.card S : ℂ)⁻¹) = (Nat.card S : ℂ)⁻¹ := by simp
-    rw [hstar]
-    refine congrArg _ (Finset.sum_congr rfl fun P hP => ?_)
-    exact (isHermitian_toMatrix_iff.2 (S.isHermitian (Finset.mem_filter.1 hP).2)).eq
-  · intro ψ Q hQ
-    have hmul : toMatrix Q * S.projector = S.projector := by
-      rw [projector, Matrix.mul_smul, Matrix.mul_sum]
-      congr 1
-      refine Finset.sum_bij (fun P _ => Q * P) ?_ ?_ ?_ ?_
-      · intro P hP
-        exact Finset.mem_filter.2 ⟨Finset.mem_univ _, mul_mem hQ (Finset.mem_filter.1 hP).2⟩
-      · intro P₁ _ P₂ _ h
-        exact mul_left_cancel h
-      · intro R hR
-        refine ⟨Q⁻¹ * R, Finset.mem_filter.2
-          ⟨Finset.mem_univ _, mul_mem (inv_mem hQ) (Finset.mem_filter.1 hR).2⟩, ?_⟩
-        simp
-      · intro P _
-        rw [map_mul]
-    rw [Matrix.mulVec_mulVec, hmul]
-  · intro ψ hψ
-    rw [projector, Matrix.smul_mulVec, Matrix.sum_mulVec]
-    have hsum : ∑ P ∈ Finset.univ.filter (· ∈ S), toMatrix P *ᵥ ψ = (Nat.card S : ℂ) • ψ := by
-      calc ∑ P ∈ Finset.univ.filter (· ∈ S), toMatrix P *ᵥ ψ
-          = ∑ _P ∈ Finset.univ.filter (· ∈ S), ψ :=
-            Finset.sum_congr rfl fun P hP => hψ P (Finset.mem_filter.1 hP).2
-        _ = (Finset.univ.filter (· ∈ S)).card • ψ := Finset.sum_const _
-        _ = (Nat.card S : ℂ) • ψ := by rw [hcard_eq, Nat.cast_smul_eq_nsmul]
-    rw [hsum, smul_smul, inv_mul_cancel₀ hcard_ne, one_smul]
+  exact Matrix.groupAverage_eq_projMatrix (S := S.toSubgroup) conjTranspose_toMatrix
+    fun _ => Iff.rfl
 
 /-- The projector onto the code space is the product of the projectors `(1 + M i) / 2` over a
 generating family (Gottesman, eq. (3.9), p. 48). The family need not be independent. -/
@@ -317,28 +260,9 @@ theorem IsGeneratedBy.projector_eq_prod {S : StabCode ι} {r : ℕ} {M : Fin r �
 /-- The dimension of the code space times the number of elements of the stabilizer is `2 ^ n`
 (Gottesman, Proposition 3.3, p. 48, without subtraction). -/
 theorem finrank_codeSpace_mul_card (S : StabCode ι) :
-    finrank ℂ S.codeSpace * Nat.card S = 2 ^ Fintype.card ι := by
-  classical
-  have htr := congrArg Matrix.trace S.projector_eq_projMatrix
-  rw [Submodule.trace_projMatrix, projector, Matrix.trace_smul, smul_eq_mul, Matrix.trace_sum]
-    at htr
-  have hsum : ∑ P ∈ Finset.univ.filter (· ∈ S), (toMatrix P).trace =
-      (2 : ℂ) ^ Fintype.card ι := by
-    rw [Finset.sum_eq_single (1 : Pauli ι)]
-    · rw [map_one, Matrix.trace_one, Fintype.card_fun, ZMod.card, Nat.cast_pow, Nat.cast_ofNat]
-    · intro P hP hP1
-      rw [Pauli.trace_toMatrix, ite_eq_right]
-      intro h0
-      exact hP1 (S.eq_one_of_toSymp_eq_zero (Finset.mem_filter.1 hP).2 h0)
-    · intro h1
-      exact absurd (Finset.mem_filter.2 ⟨Finset.mem_univ _, one_mem S⟩) h1
-  rw [hsum] at htr
-  have hcard_ne : (Nat.card S : ℂ) ≠ 0 := by
-    rw [S.card_eq]
-    exact_mod_cast (pow_pos two_pos S.rank).ne'
-  have hmul : (finrank ℂ S.codeSpace : ℂ) * (Nat.card S : ℂ) = (2 : ℂ) ^ Fintype.card ι := by
-    rw [← htr, mul_comm ((Nat.card S : ℂ)⁻¹), mul_assoc, inv_mul_cancel₀ hcard_ne, mul_one]
-  exact_mod_cast hmul
+    finrank ℂ S.codeSpace * Nat.card S = 2 ^ Fintype.card ι :=
+  (S.phaseFree.finrank_fixedSpace_mul_card isPrimitive_phaseChar_toPhase).trans
+    (by rw [ZMod.card])
 
 /-- The code space of a stabilizer on `n` qubits with `r` independent generators has dimension
 `2 ^ k`, where `r + k = n` (Gottesman, Proposition 3.3, p. 48). -/
@@ -348,11 +272,8 @@ theorem finrank_codeSpace (S : StabCode ι) : finrank ℂ S.codeSpace = 2 ^ S.nu
   exact Nat.eq_of_mul_eq_mul_left (pow_pos two_pos _) h
 
 /-- The code space of a stabilizer is not zero. -/
-theorem codeSpace_ne_bot (S : StabCode ι) : S.codeSpace ≠ ⊥ := by
-  intro h
-  have h1 := S.finrank_codeSpace
-  rw [h, finrank_bot] at h1
-  exact (pow_pos two_pos _).ne h1
+theorem codeSpace_ne_bot (S : StabCode ι) : S.codeSpace ≠ ⊥ :=
+  S.phaseFree.fixedSpace_ne_bot isPrimitive_phaseChar_toPhase
 
 /-- The code space is one-dimensional, a stabilizer state, exactly when no qubit is encoded
 (Gottesman, Definition 3.6, p. 49). -/
@@ -368,21 +289,8 @@ theorem finrank_codeSpace_eq_one_iff (S : StabCode ι) :
 of the code space that it moves, and overlooks the operators `-M` and `± i M` with `M` in `S`
 and the case of a full set of `n` generators. The statement is correct. -/
 theorem pauliStabilizer_codeSpace (S : StabCode ι) :
-    QCode.pauliStabilizer S.codeSpace = S.toSubgroup := by
-  let S' : StabCode ι := QCode.stabCode S.codeSpace S.codeSpace_ne_bot
-  have hle : S ≤ S' := fun P hP ψ hψ => hψ P hP
-  have hcs : S'.codeSpace = S.codeSpace :=
-    le_antisymm (codeSpace_anti hle) (QCode.le_fixedSpace_pauliStabilizer S.codeSpace)
-  have hnum : S'.numLogical = S.numLogical :=
-    Nat.pow_right_injective le_rfl (by
-      dsimp only
-      rw [← finrank_codeSpace, ← finrank_codeSpace, hcs])
-  have hrank : S.rank = S'.rank := by
-    have h1 := S.rank_add_numLogical
-    have h2 := S'.rank_add_numLogical
-    omega
-  have hhat : S.hat = S'.hat := Submodule.eq_of_le_of_finrank_eq (hat_mono hle) hrank
-  exact (congrArg toSubgroup (eq_of_le_of_hat_le hle hhat.ge)).symm
+    QCode.pauliStabilizer S.codeSpace = S.toSubgroup :=
+  S.phaseFree.stabilizer_fixedSpace isPrimitive_phaseChar_toPhase phaseChar_injective
 
 /-- A stabilizer is determined by its code space. -/
 theorem codeSpace_injective :

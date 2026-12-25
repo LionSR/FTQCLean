@@ -62,7 +62,7 @@ namespace QSpec
 
 theorem hZ_zero_mul_ket0bra (o : F2) : hZ 0 * ket0bra o = ket0bra o := by
   ext a b
-  rcases f2_cases a with rfl | rfl <;> simp [Matrix.mul_apply, F2.sum_univ, hZ, ket0bra]
+  rcases f2_cases a with rfl | rfl <;> simp [Matrix.mul_apply, F2.sum_eq, hZ, ket0bra]
 
 /-- The two outcomes of the `X` measurement of `|0⟩` differ by a bit flip. -/
 theorem hX_add_one_mul_hZ (a : F2) : hX (a + 1) * hZ 0 = pauliM 1 0 * (hX a * hZ 0) := by
@@ -346,7 +346,7 @@ theorem out_recall_add_one (o : F2) : r.out (o + 1) = r.out o := by
 theorem out_recall (o : F2) : r.out o = 1 / 2 := by
   have h := r.isProbDist_out.sum_eq_one
   have h0 := r.out_recall_add_one 0
-  rw [F2.sum_univ] at h
+  rw [F2.sum_eq] at h
   rw [zero_add] at h0
   rcases f2_cases o with rfl | rfl <;> linarith
 
@@ -508,7 +508,7 @@ theorem out_recallView : recallView.real.toViewRealization.out 1 = 0 := by
   change (recallU 4 m₁ * place1 () (ket0bra o)) x y = 0
   rw [recallU, ite_eq_left rfl, place1_mul, CompiledEC.place1_apply]
   split_ifs
-  · rw [Matrix.mul_apply, F2.sum_univ]
+  · rw [Matrix.mul_apply, F2.sum_eq]
     rcases f2_cases (m₁ ()) with h | h <;> rcases f2_cases (x ()) with h1 | h1 <;>
       simp_all [pauliM, ket0bra, f2_one_add_one]
   · rfl

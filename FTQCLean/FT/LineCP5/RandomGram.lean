@@ -150,8 +150,9 @@ theorem SimData.decodesIdeal (S : SimData C D dec G) {q : ℝ} (N : QNoise D H q
   refine factor_of_gram (S := {ξ | ∃ Φ, G Φ ∧ ∃ M ∈ Frames D Φ, ξ = runC D.prog M}) _ ?_ ?_
   · rintro _ ⟨Φ, hΦ, M, hM, rfl⟩ _ ⟨Φ', hΦ', M', hM', rfl⟩
     exact S.gramQ_readQ_eq hΦ hΦ' hM hM'
-  · rw [FunLike.coe_sum, Finset.sum_apply]
-    refine Submodule.sum_mem _ fun Φ hΦ => Submodule.span_mono ?_ (pathOp_mem_span_runC N hB Φ h₀)
+  · rw [FunLike.coe_sum, Finset.sum_apply, initVec_eq_tensV]
+    refine Submodule.sum_mem _ fun Φ hΦ =>
+      Submodule.span_mono ?_ (pathOp_mem_runSpan N hB Φ cfg0 h₀)
     rintro _ ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩
     exact ⟨_, ⟨Φ, (mem_filter.mp hΦ).2, M, hM, rfl⟩, h, rfl⟩
 

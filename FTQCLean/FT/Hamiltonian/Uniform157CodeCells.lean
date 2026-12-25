@@ -576,7 +576,7 @@ theorem runC_append3 {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [Decid
     runC P₀ M = P₃.foldl (fun ξ x => slotC x.1 (M x.1) ξ)
       (P₂.foldl (fun ξ x => slotC x.1 (M x.1) ξ) (runC P₁ M)) := by
   subst h
-  simp only [runC, List.foldl_append]
+  simp only [runC, runF, List.foldl_append]
 
 /-- The cells of the preparations of a block of `|0⟩`s in the gadget of a preparation. -/
 theorem blockProg_prep {L Q : Type} [DecidableEq Q] [DecidableEq L] (P : List (L × Op Q))

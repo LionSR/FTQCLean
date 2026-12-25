@@ -78,17 +78,6 @@ theorem readoutCopyOutside_mul {D E : Finset I} {M N : Matrix W W ℂ}
   exact (hdiff ((hM raw mid hm j i (fun h => hi (mem_union_left E h))).trans
     (hN mid input hNzero j i (fun h => hi (mem_union_right D h))))).elim
 
-omit [DecidableEq I] [Fact p.Prime] in
-/-- A product of per-port operations with diagonal clean factors
-copies each clean symbol. The entry may still accrue a phase. -/
-theorem readoutCopyOutside_port_product (D : Finset I)
-    (F : Wire I → Matrix (ZMod p) (ZMod p) ℂ)
-    (hF : ∀ j i, i ∉ D → ∀ u v, u ≠ v → F (j, i) u v = 0) :
-    ReadoutCopyOutside D (fun raw input => ∏ w, F w (raw w) (input w)) := by
-  intro raw input hn j i hi
-  by_contra h
-  exact hn (Finset.prod_eq_zero (mem_univ (j, i)) (hF j i hi _ _ h))
-
 /-- The polynomial code restricted to its computational-basis
 coordinates; the row index is the addressed physical word pair. -/
 def readoutCode (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ) : Matrix W Q ℂ :=
@@ -199,42 +188,6 @@ theorem readoutCopyOutside_report_support
   exact Prod.ext (hb none q.1 (left_ne_zero_of_mul hc)).symm
     (hb (some ()) q.2 (right_ne_zero_of_mul hc)).symm
 
-/-- All coherent terms may share a record. The radius is imposed on
-each term before summing, never on the union of different terms. -/
-theorem coherentReadoutResponse_support {S J : Type} [Fintype J]
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) {E : Finset I}
-    (k : PairReportKernel (p := p) E)
-    (D : S → J → Finset I) (M : S → J → Matrix W W ℂ)
-    (hD : ∀ s j, 2 * (D s j ∪ E).card ≤ Fintype.card I - (d + 1))
-    (hM : ∀ s j, ReadoutCopyOutside (D s j) (M s j))
-    (s : S) (raw report : W) (hk : k.weight raw report ≠ 0)
-    (q : Q) (hq : q ≠ reportedPairLabel α d report) :
-    ((∑ j, M s j) * readoutCode α hα d) raw q = 0 := by
-  rw [Matrix.sum_mul, Matrix.sum_apply]
-  exact sum_eq_zero fun j _ =>
-    readoutCopyOutside_report_support α hi hα hd (hD s j) k _ (hM s j) hk q hq
-
-/-- The actual complete physical response is used for normalization;
-the individual terms are not positive instruments or independent
-fault events. -/
-theorem coherentReadout_eq_ideal {R S J : Type} [Fintype S] [Fintype J]
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) {E : Finset I}
-    (k : PairReportKernel (p := p) E)
-    (D : S → J → Finset I) (M : S → J → Matrix W W ℂ)
-    (hD : ∀ s j, 2 * (D s j ∪ E).card ≤ Fintype.card I - (d + 1))
-    (hM : ∀ s j, ReadoutCopyOutside (D s j) (M s j))
-    (hn : ∑ s, (∑ j, M s j)ᴴ * (∑ j, M s j) = 1)
-    (ψ : R × Q → ℂ) (q : Q) :
-    decodedReferenceBlock α d k
-      (applyReadoutResponse (fun s => (∑ j, M s j) * readoutCode α hα d) ψ) q =
-      idealOutput (fun r => ψ (r, q)) :=
-  decodedReferenceBlock_eq_ideal_of_support α d k _
-    (coherentReadoutResponse_support α hi hα hd k D M hD hM)
-    (readoutBasisComplete_of_encoded_kraus _ (readoutCode_isometry α hi hα hd)
-      (fun s => ∑ j, M s j) hn) ψ q
-
 end
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary
@@ -277,46 +230,6 @@ theorem readoutCopyOutside_of_supported {L : Finset (Wire I)} {D : Finset I}
   exact hm (ManyBody.apply_eq_zero_of_mem_supportedOperators hM
     (fun h => hi ((mem_region D (j, i)).mp (hL h))) hh)
 
-/-- A sequence of ideal symbol-preserving operations need not be
-the identity: diagonal phases are allowed. -/
-theorem idealTerminal_copy (gs : List (Gate X))
-    (hg : ∀ g ∈ gs, ReadoutCopyOutside (∅ : Finset I) g.op) :
-    ReadoutCopyOutside (∅ : Finset I) (eval gs) := by
-  induction gs with
-  | nil => exact readoutCopyOutside_one
-  | cons g rest ih =>
-    have hr := ih (fun a ha => hg a (List.mem_cons_of_mem _ ha))
-    simpa only [eval, empty_union] using
-      readoutCopyOutside_mul hr (hg g List.mem_cons_self)
-
-/-- Factor the actual native branch relative to its ideal suffix.
-The allowed footprint is that of the propagated replacement, in
-addition to any coordinates deliberately changed by the ideal map. -/
-theorem nativeTerminal_path_copy {gs : List (Gate X)} {K : Fin gs.length → Type}
-    [∀ i, Fintype (K i)] (P : NativeKrausPattern gs K) (u : P.Outcome)
-    {D A : Finset I} (hA : ReadoutCopyOutside A (eval gs))
-    (hD : historyForward (P.steps u) ⊆ region D) :
-    ReadoutCopyOutside (D ∪ A) (P.operator u) := by
-  obtain ⟨M, hM, heq⟩ := evalHistory_factor (P.steps u)
-  rw [P.steps_schedule] at heq
-  change ReadoutCopyOutside (D ∪ A) (evalHistory (P.steps u))
-  rw [heq]
-  exact readoutCopyOutside_mul (readoutCopyOutside_of_supported hM hD) hA
-
-/-- For a fixed located pattern, a column set closed under the
-scheduled gates certifies the footprint for *every* internal record.
-A shared gate touching a dirty port must be entirely covered. -/
-theorem nativeTerminal_forward_subset {gs : List (Gate X)} {K : Fin gs.length → Type}
-    [∀ i, Fintype (K i)] (P : NativeKrausPattern gs K) (u : P.Outcome) {D : Finset I}
-    (hm : ∀ i, P.marked i = true → (gs[i]).ports ⊆ region D)
-    (hc : ∀ g ∈ gs, Disjoint (region D) g.ports ∨ g.ports ⊆ region D) :
-    historyForward (P.steps u) ⊆ region D := by
-  apply historyForward_subset_of_closed
-  · intro t ht
-    obtain ⟨i, hi, hp⟩ := (P.steps_faultPorts u t).mp ht
-    exact hm i hi hp
-  · simpa only [P.steps_schedule] using hc
-
 /-- For ideal gates that copy *all* computational-basis symbols,
 entangling phases can spread phase support, but cannot relay altered
 symbols to a clean port. It is therefore enough to bound the original
@@ -342,30 +255,6 @@ theorem terminalHistory_copy_of_faultPorts (steps : List (Step X)) {D : Finset I
         (readoutCopyOutside_of_supported hF hhead)
       simpa only [evalHistory, Step.op, union_self] using hs
 
-/-- A fully summed native replacement pattern, followed by a correlated
-classical report kernel, implements exact destructive logical readout
-whenever its addressed support lies within the decoding radius. No
-completeness or copy hypothesis is imposed separately on each outcome. -/
-theorem nativeTerminal_eq_ideal {R : Type} {gs : List (Gate X)} {K : Fin gs.length → Type}
-    [∀ i, Fintype (K i)] (P : NativeKrausPattern gs K)
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) {D E : Finset I}
-    (k : PairReportKernel (p := p) E)
-    (hg : ∀ g ∈ gs, ReadoutCopyOutside (∅ : Finset I) g.op)
-    (hf : ∀ u, faultPorts (P.steps u) ⊆ region D)
-    (hcard : 2 * (D ∪ E).card ≤ Fintype.card I - (d + 1))
-    (ψ : R × Q → ℂ) (q : Q) :
-    decodedReferenceBlock α d k
-      (applyReadoutResponse (fun u => P.operator u * readoutCode α hα d) ψ) q =
-      idealOutput (fun r => ψ (r, q)) := by
-  apply decodedReferenceBlock_eq_ideal_of_support
-  · intro u raw report hk v hv
-    apply readoutCopyOutside_report_support α hi hα hd hcard k _ _ hk v hv
-    exact terminalHistory_copy_of_faultPorts (P.steps u)
-      (by simpa only [P.steps_schedule] using hg) (hf u)
-  · exact readoutBasisComplete_of_encoded_kraus _ (readoutCode_isometry α hi hα hd)
-      P.operator P.operator_complete
-
 /-- Charge original marked locations once, then project their physical
 ports to paired report columns. Idle locations are not erased. -/
 def terminalMarkedColumns {gs : List (Gate X)} {K : Fin gs.length → Type}
@@ -379,21 +268,6 @@ theorem nativeTerminal_marked_ports {gs : List (Gate X)} {K : Fin gs.length → 
   intro t ht
   apply (mem_region _ _).mpr
   exact mem_biUnion.mpr ⟨i, mem_filter.mpr ⟨mem_univ _, hi⟩, mem_image_of_mem _ ht⟩
-
-/-- A schedule whose locations are each confined to one column is
-closed under every union of whole columns. -/
-theorem terminalColumns_closed {gs : List (Gate X)}
-    (hport : ∀ g ∈ gs, ∃ i, g.ports ⊆ region ({i} : Finset I)) (D : Finset I) :
-    ∀ g ∈ gs, Disjoint (region D) g.ports ∨ g.ports ⊆ region D := by
-  intro g hg
-  obtain ⟨i, hi⟩ := hport g hg
-  by_cases hd : i ∈ D
-  · exact Or.inr (hi.trans (region_mono (singleton_subset_iff.mpr hd)))
-  · left
-    rw [Finset.disjoint_left]
-    intro t ht ht'
-    have hti : t.2 = i := mem_singleton.mp ((mem_region _ _).mp (hi ht'))
-    exact hd (hti ▸ (mem_region _ _).mp ht)
 
 /-- With one column per addressed location, even a shared two-wire
 fault consumes at most one column. Duplicate or idle addresses do
@@ -415,29 +289,6 @@ theorem terminalMarkedColumns_card_le {gs : List (Gate X)} {K : Fin gs.length �
         exact (mem_region _ _).mp (hj hpt)
       simpa only [card_singleton] using card_le_card hs
     _ = _ := by simp
-
-/-- In the column-local native schedule no extra influence premise
-is needed. The physical mark count and later classical report error
-count alone certify the exact logical/reference instrument. -/
-theorem columnLocalTerminal_eq_ideal {R : Type} {gs : List (Gate X)}
-    {K : Fin gs.length → Type} [∀ i, Fintype (K i)] (P : NativeKrausPattern gs K)
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) {E : Finset I}
-    (k : PairReportKernel (p := p) E)
-    (hg : ∀ g ∈ gs, ReadoutCopyOutside (∅ : Finset I) g.op)
-    (hport : ∀ g ∈ gs, ∃ i, g.ports ⊆ region ({i} : Finset I))
-    (hb : 2 * ((univ.filter fun i => P.marked i = true).card + E.card) ≤
-      Fintype.card I - (d + 1))
-    (ψ : R × Q → ℂ) (q : Q) :
-    decodedReferenceBlock α d k
-      (applyReadoutResponse (fun u => P.operator u * readoutCode α hα d) ψ) q =
-      idealOutput (fun r => ψ (r, q)) := by
-  apply nativeTerminal_eq_ideal P α hi hα hd (D := terminalMarkedColumns P) k hg
-  · intro u t ht
-    obtain ⟨i, hi, hp⟩ := (P.steps_faultPorts u t).mp ht
-    exact nativeTerminal_marked_ports P i hi hp
-  · exact (Nat.mul_le_mul_left _ ((card_union_le _ _).trans
-      (Nat.add_le_add_right (terminalMarkedColumns_card_le P hport) _))).trans hb
 
 end
 
@@ -652,35 +503,6 @@ inverse controls which physical input codeword is placed in each column. -/
 def preSUMCode (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ) : Matrix W Q ℂ :=
   fun w q => readoutCode α hα d w (q.1, q.2 - q.1)
 
-theorem preSUMCode_isometry
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) :
-    (preSUMCode α hα d)ᴴ * preSUMCode α hα d = 1 := by
-  ext a b
-  let e : Q ≃ Q :=
-    { toFun := fun q => (q.1, q.2 - q.1)
-      invFun := fun q => (q.1, q.2 + q.1)
-      left_inv := fun q => Prod.ext rfl (sub_add_cancel _ _)
-      right_inv := fun q => Prod.ext rfl (add_sub_cancel_right _ _) }
-  change ((readoutCode α hα d)ᴴ * readoutCode α hα d) (e a) (e b) = _
-  rw [readoutCode_isometry α hi hα hd]
-  simp [Matrix.one_apply, e.injective.eq_iff]
-
-omit [Fintype I] [DecidableEq I] in
-/-- Pulling the probe back through the logical encoding changes only
-the column label, before any real physical operation. -/
-theorem preSUMCode_probe (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ) :
-    (fun y : Q × W => preSUMCode α hα d y.2 y.1) =
-      encodedPair α hα d (fun y : Q × Q => identityProbe p (y.1, (y.2.1, y.2.2 + y.2.1))) := by
-  funext ⟨q, w⟩
-  have he (v : Q) : q = (v.1, v.2 + v.1) ↔ (q.1, q.2 - q.1) = v := by
-    constructor
-    · rintro rfl
-      simp
-    · rintro rfl
-      simp
-  simp [preSUMCode, encodedPair, polynomialPairKet, readoutCode, identityProbe, he, wordBasis]
-
 end Successor
 
 section Owned
@@ -709,97 +531,6 @@ noncomputable local instance nativeReportRight : Fintype (Label × (Env × Env) 
 
 noncomputable local instance nativeReportBoth :
     Fintype (Label × Label × (Env × Env) × (Env × Env)) := inferInstance
-
-set_option maxHeartbeats 2000000 in
--- Elaborates both the owned recovery clock and the terminal outcome alphabet.
-/-- Run the real marked native SUM, two outgoing owned noisy recoveries,
-and an addressed native terminal circuit before corruptible classical
-reporting. The logical label and absolute reference state are correct
-under the joint budget; no recovery or terminal record is postselected. -/
-theorem ownedSuccessorNativeReport_eq
-    (clock : (PairedClock b pre ⊕ PairedClock s post) ↪ A)
-    (M : ∀ j, OwnedRecoveryInstrument (s j) A Ω H T₀ J V)
-    (hM : ∀ j, (M j).MatchesDraw s (incomingEmbedding (pipePost clock)) j)
-    (weights : Bool → I → (ZMod p)ˣ) (bX bZ : Bool → U)
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I)
-    (hX : ∀ j, ((2 * (s j).ditRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).ditCode : Set U))
-    (hZ : ∀ j, ((2 * (s j).phaseRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).phaseCode : Set U))
-    (hC : ∀ j (y : ZMod p × U), polynomialLabelKet α hα d y.1 y.2 ≠ 0 →
-      y.2 ∈ (s j).ditCode)
-    (hFourier : ∀ j (y : ZMod p × U),
-      wordAction (weightedFourierCircuit p (weights j)).op
-        (fun a => polynomialLabelKet α hα d a.1 a.2) y ≠ 0 → y.2 ∈ (s j).phaseCode)
-    (hn : pre.Nodup) (hall : ∀ i, i ∈ pre)
-    (x : Finset A × Ω) (hx : ¬ PipeBad clock x.1)
-    (P : NativeKrausPattern (addressedSUM (p := p) pre) K)
-    (hP : ∀ j, P.marked j = true ↔ sumEmbedding (pipePre clock) j ∈ x.1)
-    {gs : List (Gate X)} {K' : Fin gs.length → Type} [∀ i, Fintype (K' i)]
-    (B : NativeKrausPattern gs K') {D E : Finset I}
-    (k : PairReportKernel (p := p) E)
-    (hg : ∀ g ∈ gs, ReadoutCopyOutside (∅ : Finset I) g.op)
-    (hf : ∀ u, faultPorts (B.steps u) ⊆ region D)
-    (hcard : 2 * ((D ∪ successorColumns (pipePost clock) x.1) ∪ E).card ≤
-      Fintype.card I - (d + 1))
-    (ψ : R × Q → ℂ) (q : Q) :
-    let m j := ownedSelectedFamily (M j) (weights j) 0 0 (bX j) (bZ j) x
-    let C a := successorOperator P (fun _ => m false) (fun _ => m true) a
-    decodedReferenceBlock α d k
-      (applyReadoutResponse
-        (fun (t : (P.Outcome × Label × Label × (Env × Env) × (Env × Env)) × B.Outcome)
-          raw v => (B.operator t.2 * (C t.1 * preSUMCode α hα d)) raw v)
-        (fun y => ψ (y.1, (y.2.1, y.2.2 - y.2.1)))) q =
-      idealOutput (fun r => ψ (r, (q.1, q.2 - q.1))) := by
-  intro m C
-  have hm j : ∑ l, (m j l)ᴴ * m j l = 1 :=
-    ownedSelectedFamily_complete (M j) (weights j) 0 0 (bX j) (bZ j) x
-  have hc : ∑ a, (C a)ᴴ * C a = 1 :=
-    successorOperator_complete P (fun _ => m false) (fun _ => m true)
-      (fun _ => hm false) (fun _ => hm true)
-  let F := preSUMCode α hα d
-  have hCF : ∑ a, (C a * F)ᴴ * (C a * F) = 1 := by
-    calc
-      _ = Fᴴ * (∑ a, (C a)ᴴ * C a) * F := by
-        rw [Matrix.mul_sum, Matrix.sum_mul]
-        apply sum_congr rfl
-        intro a _
-        simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-      _ = 1 := by rw [hc, Matrix.mul_one, preSUMCode_isometry α hi hα hd]
-  apply nativeSuffix_of_recordedResponse B α hi hα hd k hg hf hcard _ hCF
-  let φ : Q × Q → ℂ := fun y => identityProbe p (y.1, (y.2.1, y.2.2 + y.2.1))
-  let v : Q × W → ℂ := encodedPair α hα d φ
-  have hφ : (fun y : Q × Q => φ (y.1, (y.2.1, y.2.2 - y.2.1))) = identityProbe p := by
-    funext y
-    simp [φ]
-  let w : (Q × Unit) × W → ℂ := fun y => v (y.1.1, y.2)
-  have hw : RecordedPairSpan (successorColumns (pipePre clock) x.1) v w :=
-    fun _ => ideal_mem _ _
-  rintro ⟨u, j, l, e, f⟩
-  have hs := pipeGood_encodedHandoff clock M hM weights bX bZ α hα d
-    hX hZ hC hFourier hn hall φ hx hw P hP u j l
-  rw [hφ] at hs
-  have he : (fun y : Q × W =>
-      applyReadoutResponse (fun a => C a * F) (identityProbe p)
-        ((y.1, (u, j, l, e, f)), y.2)) =
-      (fun y : Q × W => appendPairRecovery (m false j) (m true l)
-        (onPair (P.operator u) w) ((y.1, ((), e, f)), y.2)) := by
-    funext ⟨r, raw⟩
-    calc
-      _ = (C (u, j, l, e, f) * F) raw r :=
-        applyReadoutResponse_probe (fun a raw q => (C a * F) raw q) r (u, j, l, e, f) raw
-      _ = onPair (C (u, j, l, e, f)) (fun y : Q × W => F y.2 y.1) (r, raw) := rfl
-      _ = _ := by
-        change onPair (successorOperator P (fun _ => m false) (fun _ => m true)
-          (u, j, l, e, f)) (fun y : Q × W => preSUMCode α hα d y.2 y.1) (r, raw) = _
-        rw [preSUMCode_probe α hα d, successorOperator_apply]
-        rfl
-  change (fun y : Q × W => applyReadoutResponse (fun a => C a * F) (identityProbe p)
-    ((y.1, (u, j, l, e, f)), y.2)) ∈
-      pairSpan (successorColumns (pipePost clock) x.1) (encodedPair α hα d (identityProbe p))
-  rw [he]
-  exact hs ((), e, f)
 
 end Owned
 

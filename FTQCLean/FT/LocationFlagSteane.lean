@@ -145,22 +145,12 @@ def steaneDec : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2
 
 /-! ### The gadget -/
 
-/-- A flagged gadget, forgetting the flag, is a measurement step without faults. -/
-def toStep {ι Φ : Type*} [Fintype ι] (G : LocationFlagGadget ι Φ) : StepGadget ι Φ :=
-  ⟨G.out, G.bit, G.faults⟩
-
-theorem isMeasStep_toStep {ι Φ : Type*} [Fintype ι] {G : LocationFlagGadget ι Φ} {M : Symp ι F2}
-    {H : Set (Symp ι F2)} (hG : G.IsFlagStep M H) : (toStep G).IsMeasStep M 0 := by
-  intro e ψ hψ
-  obtain ⟨⟨a, ha⟩, hb, -⟩ := hG.clean e ψ (Nat.le_zero.1 hψ)
-  exact ⟨⟨a, 0, by simp, by rw [add_zero]; exact ha⟩, fun _ => hb⟩
-
 /-- **The flag error-correction gadget for the Steane code**: flagged measurements of the six
 generators, stopped at the first flag or nontrivial outcome; then the same circuits as a bare
 round and the decoder `steaneDec`. -/
 noncomputable def steaneFlagEC : ECGadget (Fin 7)
     (LocationFlagFaults (Fin 7) (fun _ => FLoc 4 → LocFault) (fun _ => FLoc 4 → LocFault)) :=
-  locationFlagEC (fun j => (circ j).gadget) (fun j => toStep (circ j).gadget) 6 steaneDec
+  locationFlagEC (fun j => (circ j).gadget) (fun j => (circ j).gadget.toStep) 6 steaneDec
 
 /-! ### The decoder tables -/
 
@@ -219,13 +209,13 @@ theorem dec_flag_mem (j : ℕ) (hj : j < 6) (g : Symp (Fin 7) F2) (hg : g ∈ (c
 with at most one input error or one fault, the output decodes to the input logical frame. -/
 theorem steaneFlagEC_isECCP : steaneFlagEC.IsECCP steaneV 1 :=
   locationFlagEC_isECCP (M := gen) (H := fun j => (circ j).hookSet) steaneV_le_dual gen_mem
-    isFlagStep_circ (fun j => isMeasStep_toStep (isFlagStep_circ j)) dec_none_mem dec_flag_mem
+    isFlagStep_circ (fun j => (isFlagStep_circ j).isMeasStep_toStep) dec_none_mem dec_flag_mem
 
 /-- **Without faults, flag error correction returns every input to the Steane code space.** -/
 theorem steaneFlagEC_isECRP_zero : steaneFlagEC.IsECRP steaneV 0 :=
   locationFlagEC_isECRP_zero (M := gen) (H := fun j => (circ j).hookSet) steaneV_le_dual gen_mem
     (fun _ h => mem_dual_of_syn_eq_zero (M := gen6) rfl h) isFlagStep_circ
-    (fun j => isMeasStep_toStep (isFlagStep_circ j)) fun _ => syn_dec _
+    (fun j => (isFlagStep_circ j).isMeasStep_toStep) fun _ => syn_dec _
 
 /-! ### Repeated flagged rounds: a fault-tolerant error-correction gadget -/
 
@@ -283,25 +273,25 @@ theorem stop_xErr (q : Fin 7) (hq : q = 0 ∨ q = 4) :
   refine flagStop_eq_some_of (by norm_num) ?_ ?_ <;> rcases hq with rfl | rfl <;> decide
 
 theorem faults_φz {δ : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2} :
-    (locationFlagEC (fun j => (circ j).gadget) (fun j => toStep (circ j).gadget) 6 δ).faults φz =
+    (locationFlagEC (fun j => (circ j).gadget) (fun j => (circ j).gadget.toStep) 6 δ).faults φz =
         0 := by
   change (∑ j ∈ range 6, (circ j).gadget.faults (φz.flagged j)) +
-    roundFaults (fun j => toStep (circ j).gadget) 6 φz.bare + Symp.weight φz.corr = 0
+    roundFaults (fun j => (circ j).gadget.toStep) 6 φz.bare + Symp.weight φz.corr = 0
   decide
 
 theorem faults_φy {δ : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2} :
-    (locationFlagEC (fun j => (circ j).gadget) (fun j => toStep (circ j).gadget) 6 δ).faults φy =
+    (locationFlagEC (fun j => (circ j).gadget) (fun j => (circ j).gadget.toStep) 6 δ).faults φy =
         1 := by
   change (∑ j ∈ range 6, (circ j).gadget.faults (φy.flagged j)) +
-    roundFaults (fun j => toStep (circ j).gadget) 6 φy.bare + Symp.weight φy.corr = 1
+    roundFaults (fun j => (circ j).gadget.toStep) 6 φy.bare + Symp.weight φy.corr = 1
   decide
 
 theorem flagInfo_zero : flagInfo (fun j => (circ j).gadget) (fun _ => 0) 3 = none := by
   decide
 
-theorem round_φz : roundTraj (fun j => toStep (circ j).gadget)
+theorem round_φz : roundTraj (fun j => (circ j).gadget.toStep)
       (locationFlagTraj (fun j => (circ j).gadget) (xErr 4) (fun _ => 0) 4) φz.bare 6 = xErr 4 ∧
-    roundBits (fun j => toStep (circ j).gadget) 6
+    roundBits (fun j => (circ j).gadget.toStep) 6
       (locationFlagTraj (fun j => (circ j).gadget) (xErr 4) (fun _ => 0) 4) φz.bare =
       syn (fun j : Fin 6 => gen j) (xErr 4) := by
   decide
@@ -309,9 +299,9 @@ theorem round_φz : roundTraj (fun j => toStep (circ j).gadget)
 /-- The data after the faulty second round: `X_0` from the input and `Y_6` from the fault. -/
 def tY : Symp (Fin 7) F2 := Symp.mk (Pi.single 0 1 + Pi.single 6 1) (Pi.single 6 1)
 
-theorem round_φy : roundTraj (fun j => toStep (circ j).gadget)
+theorem round_φy : roundTraj (fun j => (circ j).gadget.toStep)
       (locationFlagTraj (fun j => (circ j).gadget) (xErr 0) (fun _ => 0) 4) φy.bare 6 = tY ∧
-    roundBits (fun j => toStep (circ j).gadget) 6
+    roundBits (fun j => (circ j).gadget.toStep) 6
       (locationFlagTraj (fun j => (circ j).gadget) (xErr 0) (fun _ => 0) 4) φy.bare =
       syn (fun j : Fin 6 => gen j) (xErr 4) := by
   decide
@@ -329,7 +319,7 @@ and a `Y` fault on qubit `6` between the `Z`-type measurements of the bare round
 inconsistent syndrome. A decoder that satisfies ECRP without faults must correct that syndrome as
 it corrects `X_4`, and the output is then two errors (`X_2 Z_6`) away from the code space. -/
 theorem not_isECRP_one (δ : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2) :
-    ¬ (locationFlagEC (fun j => (circ j).gadget) (fun j => toStep (circ j).gadget) 6 δ).IsECRP
+    ¬ (locationFlagEC (fun j => (circ j).gadget) (fun j => (circ j).gadget.toStep) 6 δ).IsECRP
       steaneV 1 := by
   intro h
   have hdual : ∀ x, x ∈ Symp.dual steaneV → syn (fun j : Fin 6 => gen j) x = 0 :=

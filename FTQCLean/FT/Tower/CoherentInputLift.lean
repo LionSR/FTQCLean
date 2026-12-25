@@ -169,10 +169,6 @@ def withRd {Out' : Type} (D : STower.Circuit Out) (g : (D.L → Bool) → Out') 
     STower.Circuit Out' :=
   { D with readout := g }
 
-theorem sft_withRd (D : STower.Circuit Out) {Out' : Type} (g : (D.L → Bool) → Out') :
-    sft (withRd D g) = withRd (sft D) fun r => g (decRecS D.prog D.had D.ph D.basis false r) :=
-  rfl
-
 /-- **The decoder of the input tower**: the level-`k` records decoded to records of `C`. -/
 noncomputable def decI (C : STower.Circuit Out) : (k : ℕ) → ((towerI C k).L → Bool) → C.L → Bool
   | 0, r => r
@@ -188,8 +184,6 @@ theorem readout_towerI (C : STower.Circuit Out) :
 /-- The level-`k` circuit read out by its decoded record. -/
 noncomputable def recT (C : STower.Circuit Out) (k : ℕ) : STower.Circuit (C.L → Bool) :=
   withRd (towerI C k) (decI C k)
-
-theorem recT_succ (C : STower.Circuit Out) (k : ℕ) : recT C (k + 1) = sft (recT C k) := rfl
 
 theorem bornLawI_recT_zero (C : STower.Circuit Out) (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ)
     (r : C.L → Bool) : bornLawI (recT C 0) ρ 0 r = recDistI C ρ 0 r := by
@@ -349,7 +343,7 @@ theorem liftS_encF (cur : Q → Fin 7) (w : Fr Q) :
     LiftS (P := P) (false, fun q => tb (w.1 q), fun q => tb (w.2 q))
       (false, fun y => tb ((encF P cur w).1 y), fun y => tb ((encF P cur w).2 y)) := by
   refine ⟨rfl, fun q => ⟨syn_sc_lw (w.1 q) (cur q), par_sc_lw (w.1 q) (cur q),
-    syn_sc_lw (w.2 q) (cur q), par_sc_lw (w.2 q) (cur q)⟩, 
+    syn_sc_lw (w.2 q) (cur q), par_sc_lw (w.2 q) (cur q)⟩,
     fun b i => ⟨by simp [encF, tb], by simp [encF, tb]⟩⟩
 
 omit [Fintype L] [DecidableEq L] in

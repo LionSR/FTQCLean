@@ -256,7 +256,7 @@ theorem good_step_named (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L �
   have hest0 := hinv.2.2
   have hin : Input F l op sC sF tr := fun q hq => by
     have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some l := by
-      simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq]
+      simp [skel_cons, BitTower.firstUse_cons, Op.toBit_supp, hq]
     exact hinv.2.1 q l hfu hl
   -- the end of the step, from what the gadget does
   have fin : ∀ w, GadGood β Φ F l op sC (step (β l) l op 0 w sC) sF sG tr trG →
@@ -324,7 +324,7 @@ theorem firstUse_skel_eq_none {Q L : Type} [DecidableEq Q] :
       BitTower.firstUse (skel rest) q = none
   | [], _, _ => rfl
   | (l, op) :: rest, q, h => by
-    rw [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, ite_eq_right (h _ List.mem_cons_self)]
+    rw [skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit, ite_eq_right (h _ List.mem_cons_self)]
     exact firstUse_skel_eq_none rest q fun y hy => h y (List.mem_cons_of_mem _ hy)
 
 section Bad
@@ -584,7 +584,7 @@ theorem good_flag_word (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L ×
   have htr : ∀ (o : Bool) (r : Site P → Bool) (tr : TrSt Q L), trEcs P o l r tr [q] = tr :=
     fun o r tr => by simp [trEcs, hk]
   have hfu : BitTower.firstUse (skel ((l, Op.wait q) :: rest)) q = some l := by
-    simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, Op.supp]
+    simp [skel_cons, BitTower.firstUse_cons, Op.toBit_supp, Op.supp]
   have hG : ∀ s, s ∉ Φ → indF F s = 0 := fun s hs => by simp [indF, hF s hs]
   have hGX : ∀ s, indF F s = 0 → (fun s => (F s).1) s = 0 := fun s h => by
     simp only [indF_zero h]; rfl

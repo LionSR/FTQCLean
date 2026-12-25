@@ -251,7 +251,7 @@ theorem run_v_eq_inSt (β : C.L → Bool) (G : C.L → PF) (ω : C.L → Bool)
       have hnext : BitTower.nextUse (skel C.prog) l q = some j := by
         rw [hsk, BitTower.nextUse_append _ hl', hj]
       have hout : q ∈ BitTower.outs (skel C.prog) l := by
-        rw [hsk, BitTower.outs_append _ hl', Op.supp_toBit]
+        rw [hsk, BitTower.outs_append _ hl', Op.hasSupp_toBit]
         exact hq
       set k₀ : C.Link := ⟨(l, q), hout, by rw [hnext]; rfl⟩
       have hk₀ : k₀.cons = j := Option.some_injective _ (k₀.nextUse_eq.symm.trans hnext)
@@ -265,7 +265,7 @@ theorem run_v_eq_inSt (β : C.L → Bool) (G : C.L → PF) (ω : C.L → Bool)
           exact ⟨hk₀, rfl⟩
       simp only [inSt, hfil, sum_singleton, linkVal, k₀, after_eq hsplit]
     · have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some j := by
-        rw [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, ite_eq_right hq]
+        rw [skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit, ite_eq_right hq]
         exact hj
       rw [step_v_of_notMem hq]
       exact ih ((l, op) :: rest) (by rw [← h]; simp) q j hfu
@@ -285,7 +285,7 @@ theorem step_run_pre {pre rest : List (C.L × Op C.Q)} {j : C.L} {op : Op C.Q}
         (C.locSt β G ω j (C.linkVal β G ω)).r j := by
   rw [locSt_eq h]
   refine step_congr (fun q hq => run_v_eq_inSt β G ω pre _ h.symm q j ?_) ?_ _ _
-  · rw [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, ite_eq_left hq]
+  · rw [skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit, ite_eq_left hq]
   · rw [run_pre_r h]
     rfl
 
@@ -401,7 +401,7 @@ theorem exists_fault_at (ω : C.L → Bool) (j : C.L) (x : C.Link → Bool × Bo
   obtain ⟨pre, op, rest, hs⟩ := C.exists_split j
   have hl : j ∉ (skel pre).map Prod.fst := by rw [map_fst_skel]; exact (notMem_of_split hs).1
   have hout : BitTower.outs (skel C.prog) j = op.supp := by
-    rw [hs, skel_append, skel_cons, BitTower.outs_append _ hl, Op.supp_toBit]
+    rw [hs, skel_append, skel_cons, BitTower.outs_append _ hl, Op.hasSupp_toBit]
   let t : Bool → C.Q → Bool := fun p q =>
     if h : BitTower.IsLink (skel C.prog) (j, q) then
       (if p then (x ⟨(j, q), h⟩).1 else (x ⟨(j, q), h⟩).2) else false

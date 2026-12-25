@@ -214,10 +214,10 @@ theorem mem_outs_iff {j : C.L} {q : C.Q} :
     obtain ⟨op, hop⟩ : ∃ op, (j, op) ∈ C.prog := by
       obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (C.complete j)
       exact ⟨x.2, hx⟩
-    rw [outs_eq_of_mem C.nodup_skel (mem_skel hop), Op.supp_toBit] at h
+    rw [outs_eq_of_mem C.nodup_skel (mem_skel hop), Op.hasSupp_toBit] at h
     exact ⟨op, hop, h⟩
   · rintro ⟨op, hop, h⟩
-    rwa [outs_eq_of_mem C.nodup_skel (mem_skel hop), Op.supp_toBit]
+    rwa [outs_eq_of_mem C.nodup_skel (mem_skel hop), Op.hasSupp_toBit]
 
 /-! ### Splits of the program -/
 
@@ -285,11 +285,11 @@ theorem nextUse_eq_none_iff {l : C.L} {q : C.Q} :
   · intro h0 z hz hq
     by_contra hlt
     have hr := (mem_rest_iff h hz).mpr (by omega)
-    exact h0 (z.1, z.2.toBit) (List.mem_map.mpr ⟨z, hr, rfl⟩) (by rwa [Op.supp_toBit])
+    exact h0 (z.1, z.2.toBit) (List.mem_map.mpr ⟨z, hr, rfl⟩) (by rwa [Op.hasSupp_toBit])
   · intro h0 y hy hq
     obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy
     have hzP : z ∈ C.prog := by rw [h]; simp [hz]
-    rw [Op.supp_toBit] at hq
+    rw [Op.hasSupp_toBit] at hq
     have h1 := (mem_rest_iff h hzP).mp hz
     have h2 := h0 z hzP hq
     omega
@@ -332,7 +332,7 @@ theorem firstUse_eq_some_iff {j : C.L} {q : C.Q} :
   rintro ⟨⟨op, hop, hq⟩, h3⟩
   cases h : firstUse (skel C.prog) q with
   | none =>
-    exact absurd (by rwa [Op.supp_toBit])
+    exact absurd (by rwa [Op.hasSupp_toBit])
       (firstUse_eq_none_iff.mp h (j, op.toBit) (mem_skel hop))
   | some j' =>
     obtain ⟨⟨op', hop', hq'⟩, h3'⟩ := key j' h

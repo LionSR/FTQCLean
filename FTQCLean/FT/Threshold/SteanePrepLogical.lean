@@ -32,7 +32,7 @@ theorem eigenstate (a : Axis) (P : Bare.Label) :
   funext t
   have cond (u b : F2) : (fun _ : Unit => u) = (fun _ => b) + P.x ↔ u = b + P.x () :=
     ⟨fun h => congrFun h (), fun h => funext fun | () => h⟩
-  simp only [basisKet, Matrix.mulVec, dotProduct, F2.sum_univ, Bare.matrix,
+  simp only [basisKet, Matrix.mulVec, dotProduct, F2.sum_eq, Bare.matrix,
     submatrix_apply, Pauli.toMatrix_apply, cond, Fintype.sum_unique, eigenphase, errorBit,
     Pi.smul_apply, smul_eq_mul, Matrix.col_apply]
   rcases F2.eq_zero_or_eq_one (P.x ()) with hx | hx <;>

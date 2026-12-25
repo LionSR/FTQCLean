@@ -429,7 +429,7 @@ theorem dense_of_clifford_le_of_blockAt_unique [Unique κ] {e : κ → ι}
     (hV : (V : Matrix (κ → F2) (κ → F2) ℂ) = blockAt e s (U : Matrix (ι → F2) (ι → F2) ℂ))
     (hVC : V ∉ Clifford κ) : Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) :=
   dense_of_clifford_le_of_blockAt_notMem (Function.injective_of_subsingleton e)
-    cliffordMaximal_unique hCG hU hb s hV hVC
+    (cliffordMaximal _) hCG hU hb s hV hVC
 
 end Fin
 

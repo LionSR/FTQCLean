@@ -83,7 +83,7 @@ theorem clifford_le_phaseSat {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)
     (hC : ∀ U ∈ Clifford ι, (U : Matrix (ι → F2) (ι → F2) ℂ).det = 1 → U ∈ G) :
     Clifford ι ≤ phaseSat G := by
   intro C hCmem
-  obtain ⟨μ, hμ, hsu⟩ := Universality.exists_phase_root C
+  obtain ⟨μ, hμ, hsu⟩ := Matrix.exists_phase_mem_specialUnitaryGroup C
   have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
   have hsu' := Matrix.mem_specialUnitaryGroup_iff.mp hsu
   refine ⟨μ, hμ, ⟨μ⁻¹ • C.val, hsu'.1⟩, hC _ (Universality.smul_mem_clifford hCmem rfl) hsu'.2, ?_⟩
@@ -201,6 +201,6 @@ theorem specialUnitaryGroup_subset_closure_of_unique [Unique ι]
     (Matrix.specialUnitaryGroup (ι → F2) ℂ : Set (Matrix (ι → F2) (ι → F2) ℂ)) ⊆
       closure ((fun U : Matrix.unitaryGroup (ι → F2) ℂ => (U : Matrix (ι → F2) (ι → F2) ℂ)) ''
         (G : Set (Matrix.unitaryGroup (ι → F2) ℂ))) :=
-  specialUnitaryGroup_subset_closure_of_cliffordMaximal cliffordMaximal_unique hG hC hne
+  specialUnitaryGroup_subset_closure_of_cliffordMaximal (cliffordMaximal _) hG hC hne
 
 end CliffordDense

@@ -36,13 +36,6 @@ def tally : {n : Nat} → (Fin n → Bool) → Nat
   | 0, _ => 0
   | n + 1, f => tally (fun i : Fin n => f i.castSucc) + (if f (Fin.last n) then 1 else 0)
 
-theorem tally_le_size {n : Nat} (f : Fin n → Bool) : tally f ≤ n := by
-  induction n with
-  | zero => exact Nat.le_refl _
-  | succ n ih =>
-      have h := ih (fun i => f i.castSucc)
-      cases hlast : f (Fin.last n) <;> simp [tally, hlast] <;> omega
-
 theorem tally_false (n : Nat) : tally (fun _ : Fin n => false) = 0 := by
   induction n with
   | zero => rfl
@@ -181,14 +174,6 @@ theorem sumNat_indicator {n a : Nat} (flags : Fin n → Bool) :
   | succ n ih =>
       cases hl : flags (Fin.last n) <;> simp [sumNat, tally, ih, hl, Nat.add_mul]
 
-theorem tally_prefix (n a : Nat) :
-    tally (fun i : Fin n => decide (i.val < a)) = min n a := by
-  induction n with
-  | zero => simp [tally]
-  | succ n ih =>
-      simp only [tally, Fin.val_castSucc, Fin.val_last, ih, decide_eq_true_eq]
-      split <;> omega
-
 namespace Labels
 
 private theorem sumNat_zero (n : Nat) : sumNat (fun _ : Fin n => 0) = 0 := by
@@ -231,44 +216,6 @@ def extremizer {m : Nat} (k : Nat) : (r : Nat) → Labels m r
   | 0 => true
   | r + 1 => fun i =>
       if i.val < k + 1 then extremizer (m := m) k r else constant false r
-
-theorem extremizer_bad {m k : Nat} (hkm : k < m) (r : Nat) :
-    bad k (extremizer (m := m) k r) = true := by
-  induction r with
-  | zero => rfl
-  | succ r ih =>
-      change decide (k < tally (fun i : Fin m =>
-        bad k (if i.val < k + 1 then extremizer (m := m) k r else constant false r))) = true
-      have hflags : (fun i : Fin m =>
-          bad k (if i.val < k + 1 then extremizer (m := m) k r else constant false r)) =
-          fun i => decide (i.val < k + 1) := by
-        funext i
-        split <;> rename_i hi
-        · simp [hi, ih]
-        · simp [hi, show bad k (constant (m := m) false r) = false from sparse_empty]
-      rw [hflags, tally_prefix, Nat.min_eq_right (by omega : k + 1 ≤ m)]
-      exact decide_eq_true (by omega)
-
-theorem weight_extremizer {m k : Nat} (hkm : k < m) (r : Nat) :
-    weight (extremizer (m := m) k r) = (k + 1) ^ r := by
-  induction r with
-  | zero => rfl
-  | succ r ih =>
-      change sumNat (fun i : Fin m => weight
-        (if i.val < k + 1 then extremizer (m := m) k r else constant false r)) = _
-      have hweights : (fun i : Fin m => weight
-          (if i.val < k + 1 then extremizer (m := m) k r else constant false r)) =
-          fun i => if decide (i.val < k + 1) then (k + 1) ^ r else 0 := by
-        funext i
-        split <;> rename_i hi <;> simp [hi, ih]
-      rw [hweights, sumNat_indicator, tally_prefix,
-        Nat.min_eq_right (by omega : k + 1 ≤ m), Nat.pow_succ']
-
-/-- If the budget reaches the arity, every positive-height rectangle is
-sparse, even though its leaves need not be clean. -/
-theorem sparse_of_arity_le {m r k : Nat} (h : m ≤ k) (x : Labels m (r + 1)) :
-    Sparse k x :=
-  (sparse_succ x).2 (Nat.le_trans (tally_le_size _) h)
 
 end Labels
 
@@ -347,28 +294,6 @@ theorem Contained.bad_mono {m r k : Nat} {x y : Labels m r}
         tally_mono (fun i hi => ih (hxy i) hi)
       exact decide_eq_true (Nat.lt_of_lt_of_le (of_decide_eq_true hx) hc)
 
-theorem Contained.weight_mono {m r : Nat} {x y : Labels m r} (h : Contained x y) :
-    weight x ≤ weight y := by
-  have sumNat_mono : ∀ {n : Nat} (f g : Fin n → Nat),
-      (∀ i, f i ≤ g i) → sumNat f ≤ sumNat g := by
-    intro n
-    induction n with
-    | zero => intro f g _; exact Nat.le_refl _
-    | succ n ih =>
-        intro f g h
-        exact Nat.add_le_add (ih _ _ (fun i => h i.castSucc)) (h (Fin.last n))
-  induction r with
-  | zero =>
-      change (if (show Bool from x) then 1 else 0) ≤
-        (if (show Bool from y) then 1 else 0)
-      cases hx : (show Bool from x)
-      · simp
-      · have hy := h hx
-        change (show Bool from y) = true at hy
-        simp [hy]
-  | succ r ih =>
-      exact sumNat_mono _ _ (fun i => ih (h i))
-
 /-- The selected witness discards every unselected branch. The function
 has a total definition; exact weight requires that the input be bad. -/
 def witness {m : Nat} (k : Nat) : {r : Nat} → Labels m r → Labels m r
@@ -378,53 +303,6 @@ def witness {m : Nat} (k : Nat) : {r : Nat} → Labels m r → Labels m r
         witness k (x i)
       else
         constant false r
-
-theorem witness_contained {m r k : Nat} (x : Labels m r) :
-    Contained (witness k x) x := by
-  induction r with
-  | zero => exact fun hx => hx
-  | succ r ih =>
-      intro i
-      simp only [witness]
-      split
-      · exact ih (x i)
-      · exact contained_empty (x i)
-
-/-- Every bad rectangle contains an exactly minimum-weight bad support. -/
-theorem witness_spec {m r k : Nat} {x : Labels m r} (hx : bad k x = true) :
-    bad k (witness k x) = true ∧ weight (witness k x) = (k + 1) ^ r := by
-  induction r with
-  | zero =>
-      change x = true at hx
-      simp [witness, bad, weight, hx]
-  | succ r ih =>
-      let flags : Fin m → Bool := fun i => bad k (x i)
-      let chosen := takeFlags (k + 1) flags
-      have hk : k + 1 ≤ tally flags := of_decide_eq_true hx
-      have hc : tally chosen = k + 1 := by
-        simp [chosen, tally_takeFlags, Nat.min_eq_left hk]
-      have hgood : ∀ i, chosen i = true →
-          bad k (witness k (x i)) = true ∧ weight (witness k (x i)) = (k + 1) ^ r :=
-        fun i hi => ih (takeFlags_imp flags i hi)
-      have hflags : (fun i : Fin m => bad k (witness k x i)) = chosen := by
-        funext i
-        change bad k (if chosen i then witness k (x i) else constant false r) = chosen i
-        cases hi : chosen i
-        · simp [show bad k (constant (m := m) false r) = false from sparse_empty]
-        · simp [(hgood i hi).1]
-      have hweight : (fun i : Fin m => weight (witness k x i)) =
-          fun i => if chosen i then (k + 1) ^ r else 0 := by
-        funext i
-        change weight (if chosen i then witness k (x i) else constant false r) = _
-        cases hi : chosen i
-        · simp
-        · simp [(hgood i hi).2]
-      constructor
-      · change decide (k < tally (fun i : Fin m => bad k (witness k x i))) = true
-        rw [hflags, hc]
-        exact decide_eq_true (Nat.lt_succ_self _)
-      · change sumNat (fun i : Fin m => weight (witness k x i)) = _
-        rw [hweight, sumNat_indicator, hc, Nat.pow_succ']
 
 end Labels
 
@@ -623,20 +501,6 @@ theorem bound_succ (m k : Nat) (η : ℝ) (r : Nat) :
   rw [bound, Certificate.card_succ, Nat.cast_mul, Nat.cast_pow, Nat.pow_succ, pow_mul,
     bound, mul_pow, mul_assoc]
 
-/-- Every bad circuit history is bad at some root rectangle; the same
-union bound applies even when root rectangles are correlated. -/
-theorem circuitBadMass_le {ι : Type} [Fintype ι] {m k r : Nat}
-    {w : Ω → ℝ} (hw : ∀ ω, 0 ≤ w ω) {fault : ι → Ω → Labels m r} {η : ℝ}
-    (hloc : ∀ i, HasLocalBound w (fault i) η) :
-    eventMass w (fun ω => ∃ i, Labels.bad k (fault i ω) = true) ≤
-      Fintype.card ι * bound m k η r := by
-  classical
-  calc
-    _ ≤ ∑ i : ι, eventMass w (fun ω => Labels.bad k (fault i ω) = true) :=
-      eventMass_union_le hw _
-    _ ≤ ∑ _i : ι, bound m k η r := Finset.sum_le_sum (fun i _ => badMass_le hw (hloc i))
-    _ = _ := by simp
-
 end
 
 /-!
@@ -740,24 +604,6 @@ theorem support_subset_iff {L : Type} [DecidableEq L] {m r : Nat}
     exact h a (Finset.mem_filter.mp ha).2
 
 end Address
-
-theorem hasLocalBound_of_stochastic {L : Type} [Fintype L] [DecidableEq L]
-    {m r : Nat} (loc : Address m r ↪ L) {w : Finset L → ℝ} {η : ℝ}
-    (h : IsLocalStochastic w (fun _ => η)) :
-    HasLocalBound w (Address.faultLabels loc) η := by
-  classical
-  intro s
-  simpa [eventMass, ← Address.support_subset_iff loc s] using
-    h.sum_superset_le (Address.support loc s)
-
-/-- The circuit bound uses the original fault set law directly and applies
-to a correlated family of rectangles. -/
-theorem badMass_of_stochastic {L ι : Type} [Fintype L] [DecidableEq L] [Fintype ι]
-    {m k r : Nat} (loc : ι → Address m r ↪ L) {w : Finset L → ℝ} {η : ℝ}
-    (h : IsLocalStochastic w (fun _ => η)) :
-    eventMass w (fun φ => ∃ i, Labels.bad k (Address.faultLabels (loc i) φ) = true) ≤
-      Fintype.card ι * bound m k η r :=
-  circuitBadMass_le h.nonneg (fun i => hasLocalBound_of_stochastic (loc i) h)
 
 end FTQCLean.AharonovBenOr
 

@@ -99,7 +99,7 @@ theorem sum_prod_qAmp_mul_ω {P : Type} [Fintype P] (m : P → ZMod r) {c : ZMod
       ((Real.sqrt r : ℝ) : ℂ)⁻¹ ^ Fintype.card P * ω (a * (c - ∑ p, m p)) := by
     intro a
     simp only [QuditCat.qAmp, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-      ← CliffordMeasurement.addChar_sum, mul_assoc, ← AddChar.map_add_eq_mul]
+      ← AddChar.map_sum_eq_prod, mul_assoc, ← AddChar.map_add_eq_mul]
     congr 2
     rw [Finset.sum_neg_distrib, ← Finset.sum_mul]
     ring

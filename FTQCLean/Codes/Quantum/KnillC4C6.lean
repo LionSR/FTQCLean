@@ -112,17 +112,13 @@ def logicalXVec : Fin 2 → Fin 4 → F2 := ![xL, xS]
 /-- The `Z` vectors of the encoded operators of the pair `(L, S)`. -/
 def logicalZVec : Fin 2 → Fin 4 → F2 := ![zL, zS]
 
-theorem mem_dual_iff {x : Fin 4 → F2} :
-    x ∈ Code422.classicalCode.dual ↔ Code422.checkMatrix *ᵥ x = 0 := by
-  rw [Code422.classicalCode, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
-
 theorem logicalXVec_mem_dual (a : Fin 2) : logicalXVec a ∈ Code422.classicalCode.dual := by
-  rw [mem_dual_iff]
+  rw [Code422.mem_classicalCode_dual_iff]
   revert a
   decide
 
 theorem logicalZVec_mem_dual (a : Fin 2) : logicalZVec a ∈ Code422.classicalCode.dual := by
-  rw [mem_dual_iff]
+  rw [Code422.mem_classicalCode_dual_iff]
   revert a
   decide
 
@@ -165,7 +161,7 @@ theorem logicalZ_add_mem_hat (a : Fin 2) :
 
 theorem eq_zero_of_mem_classicalCode_dual {x : Fin 4 → F2}
     (hx : x ∈ Code422.classicalCode.dual) (hw : hammingNorm x < 2) : x = 0 := by
-  rw [mem_dual_iff] at hx
+  rw [Code422.mem_classicalCode_dual_iff] at hx
   exact (by decide : ∀ y : Fin 4 → F2, Code422.checkMatrix *ᵥ y = 0 → hammingNorm y < 2 → y = 0)
     x hx hw
 
@@ -304,14 +300,10 @@ theorem logicalXVec_notMem : logicalXVec 0 ∉ classicalCode := by
 
 /-- The `X`-distance of `C6` is `2` (`X_L = IXXIII` has weight `2`). -/
 theorem xDistance_eq : css.xDistance = 2 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le (fun x : {x : Fin 3 × Fin 2 → F2 // x ∈ css.C_Z.dual ∧ x ∉ css.C_X} =>
-      (hammingNorm x.val : ℕ∞)) ⟨logicalXVec 0, logicalXVec_mem_dual 0, logicalXVec_notMem⟩
-    have h2 : hammingNorm (logicalXVec 0) = 2 := by decide
-    simpa [CSSCode.xDistance, h2] using hle
-  · refine (CSSCode.le_xDistance_iff (d := 2)).2 fun x hx hw => ?_
-    rw [eq_zero_of_mem_classicalCode_dual hx hw]
-    exact css.C_X.zero_mem
+  refine CSSCode.XDistGE.xDistance_eq (d := 2) (fun x hx hw => ?_)
+    (logicalXVec_mem_dual 0) (logicalXVec_notMem) (by decide)
+  rw [eq_zero_of_mem_classicalCode_dual hx hw]
+  exact css.C_X.zero_mem
 
 theorem zDistance_eq : css.zDistance = 2 := by
   rw [← isSelfDual.xDistance_eq_zDistance, xDistance_eq]
@@ -546,13 +538,10 @@ theorem weight_logicalXVec (a : Fin 2) : hammingNorm (logicalXVec a) = 4 := by
 
 /-- The `X`-distance of the level-2 code is `4`. -/
 theorem xDistance_eq : css.xDistance = 4 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le (fun x : {x : Fin 3 × Fin 4 → F2 // x ∈ css.C_Z.dual ∧ x ∉ css.C_X} =>
-      (hammingNorm x.val : ℕ∞)) ⟨logicalXVec 0, logicalXVec_mem_dual 0, logicalXVec_notMem 0⟩
-    simpa [CSSCode.xDistance, weight_logicalXVec] using hle
-  · refine (CSSCode.le_xDistance_iff (d := 4)).2 fun x hx hw => ?_
-    rw [eq_zero_of_mem_dual_C_Z hx hw]
-    exact css.C_X.zero_mem
+  refine CSSCode.XDistGE.xDistance_eq (d := 4) (fun x hx hw => ?_)
+    (logicalXVec_mem_dual 0) (logicalXVec_notMem 0) (by decide)
+  rw [eq_zero_of_mem_dual_C_Z hx hw]
+  exact css.C_X.zero_mem
 
 theorem logicalZVec_notMem (a : Fin 2) : logicalZVec a ∉ css.C_Z := by
   intro h
@@ -569,13 +558,10 @@ theorem weight_logicalZVec (a : Fin 2) : hammingNorm (logicalZVec a) = 4 := by
 
 /-- The `Z`-distance of the level-2 code is `4`. -/
 theorem zDistance_eq : css.zDistance = 4 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le (fun z : {z : Fin 3 × Fin 4 → F2 // z ∈ css.C_X.dual ∧ z ∉ css.C_Z} =>
-      (hammingNorm z.val : ℕ∞)) ⟨logicalZVec 0, logicalZVec_mem_dual 0, logicalZVec_notMem 0⟩
-    simpa [CSSCode.zDistance, weight_logicalZVec] using hle
-  · refine (CSSCode.le_zDistance_iff (d := 4)).2 fun z hz hw => ?_
-    rw [eq_zero_of_mem_dual_C_X hz hw]
-    exact css.C_Z.zero_mem
+  refine CSSCode.ZDistGE.zDistance_eq (d := 4) (fun z hz hw => ?_)
+    (logicalZVec_mem_dual 0) (logicalZVec_notMem 0) (by decide)
+  rw [eq_zero_of_mem_dual_C_X hz hw]
+  exact css.C_Z.zero_mem
 
 /-- **The level-2 code of the `C4/C6` architecture is a `[[12, 2, 4]]` code**: concatenating two
 distance-`2` codes doubles the distance twice (`2 · 2 = 4`). -/

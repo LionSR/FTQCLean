@@ -117,22 +117,6 @@ section SUM
 variable {R F S T : Type} {order : List I}
   {K : Fin (addressedSUM (p := p) order).length → Type} [∀ i, Fintype (K i)]
 
-/-- A noisy SUM followed by two noisy recovery instruments exports a
-coherent supported span relative to the ideal SUM, not the clean decoded
-matrix of the preceding operation. -/
-theorem appendPairRecovery_afterSUM
-    (P : FTQCLean.AharonovBenOr.NativeKrausPattern (addressedSUM (p := p) order) K)
-    (M : Matrix (S × U) U ℂ) (N : Matrix (T × U) U ℂ)
-    {D E : Finset I} {ψ : R × W → ℂ} {v : (R × F) × W → ℂ}
-    (hv : RecordedPairSpan D ψ v)
-    (hgen : ∀ Q : QuditPauli p (Wire I), Q.support ⊆ region (D ∪ nativeSUMColumns P) →
-      let φ := onPair (eval (addressedSUM order)) ψ
-      RecordedPairSpan E φ (applyLocalPair M N (onPair (QuditPauli.toMatrix Q) φ)))
-    (u : P.Outcome) :
-    RecordedPairSpan E (onPair (eval (addressedSUM order)) ψ)
-      (appendPairRecovery M N (onPair (P.operator u) v)) :=
-  appendPairRecovery_recordedSpan M N (nativeSUM_recordedSpan P D ψ hv u) hgen
-
 /-- Subsequent instruments may depend on the actual SUM outcome.
 The sum uses complete physical Kraus families, not norm preservation
 conditioned on good reports. -/
@@ -349,92 +333,6 @@ theorem ownedSelectedFamily_mul_weyl (j : Bool)
     (M.phaseExtract x k.1 k.2.1.1) (M.phaseTail x k.1 k.2.1.2)
     weights e z bX bZ k.2.2.1 k.2.2.2
 
-set_option maxHeartbeats 800000 in
--- Both native schedules and the paired dependent outcomes are elaborated.
-/-- Export a noisy physical pair handoff at a good draw of the outgoing
-clock. The previous support must fit each scheduled input mask; the
-resulting budget is the union of the two new terminal masks. -/
-theorem appendOwnedRecovery_recordedSpan [DecidableEq A]
-    {order : List I} (clock : PairedClock s order ↪ A)
-    (M : ∀ j, OwnedRecoveryInstrument (s j) A Ω H T₀ J V)
-    (hM : ∀ j, (M j).MatchesDraw s (incomingEmbedding clock) j)
-    (weights : Bool → I → (ZMod p)ˣ) (bX bZ : Bool → U)
-    (α : U) (hα₀ : ∀ i, α i ≠ 0) (degree : ℕ)
-    (hdX : ∀ j, ((2 * (s j).ditRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).ditCode : Set U))
-    (hdZ : ∀ j, ((2 * (s j).phaseRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).phaseCode : Set U))
-    (hC : ∀ j (y : ZMod p × U), polynomialLabelKet α hα₀ degree y.1 y.2 ≠ 0 →
-      y.2 ∈ (s j).ditCode)
-    (hFourier : ∀ j (y : ZMod p × U),
-      JointPhaseExtractionFault.wordAction
-        (weightedFourierCircuit p (weights j)).op
-        (fun a => polynomialLabelKet α hα₀ degree a.1 a.2) y ≠ 0 →
-      y.2 ∈ (s j).phaseCode)
-    (ψ : R × (ZMod p × ZMod p) → ℂ) {u : (R × F) × W → ℂ}
-    {D : Finset I} (hu : RecordedPairSpan D (encodedPair α hα₀ degree ψ) u)
-    (hX : ∀ j, D ⊆ (s j).ditInput) (hZ : ∀ j, D ⊆ (s j).phaseInput)
-    {budget : ℕ} {x : Finset A × Ω} (hx : ¬ PairedBad clock budget x.1) (k l : Label) :
-    RecordedPairSpan ((incomingMasks clock false x.1).terminal ∪
-        (incomingMasks clock true x.1).terminal) (encodedPair α hα₀ degree ψ)
-      (appendPairRecovery
-        (ownedSelectedFamily (M false) (weights false) 0 0 (bX false) (bZ false) x k)
-        (ownedSelectedFamily (M true) (weights true) 0 0 (bX true) (bZ true) x l) u) := by
-  apply appendPairRecovery_recordedSpan _ _ hu
-  apply applyLocalPair_spanGenerator
-  intro a z b t ha hz hb ht
-  rw [ownedSelectedFamily_mul_weyl, ownedSelectedFamily_mul_weyl]
-  have hc := ownedSelectedFamily_response clock false (M false) (hM false) (weights false)
-    a z (bX false) (bZ false) (ha.trans (hX false)) (hz.trans (hZ false)) (hdX false) (hdZ false)
-    (polynomialLabelKet α hα₀ degree) (hC false) (hFourier false) hx k
-  have hd := ownedSelectedFamily_response clock true (M true) (hM true) (weights true)
-    b t (bX true) (bZ true) (hb.trans (hX true)) (ht.trans (hZ true)) (hdX true) (hdZ true)
-    (polynomialLabelKet α hα₀ degree) (hC true) (hFourier true) hx l
-  exact pairedSpan_of_ownedResponses α hα₀ degree hc hd ψ
-
-set_option maxHeartbeats 800000 in
--- The expanded family carries two clocks' dependent outputs.
-/-- A transversal SUM with native two-port faults followed by the true
-outgoing noisy recovery gives the encoded logical SUM with a new
-supported residual, retaining all prior records. -/
-theorem appendOwnedRecovery_afterSUM_recordedSpan [DecidableEq A] [Finite R]
-    {order post : List I} {K : Fin (addressedSUM (p := p) order).length → Type}
-    [∀ i, Fintype (K i)]
-    (P : FTQCLean.AharonovBenOr.NativeKrausPattern (addressedSUM (p := p) order) K)
-    (clock : PairedClock s post ↪ A)
-    (M : ∀ j, OwnedRecoveryInstrument (s j) A Ω H T₀ J V)
-    (hM : ∀ j, (M j).MatchesDraw s (incomingEmbedding clock) j)
-    (weights : Bool → I → (ZMod p)ˣ) (bX bZ : Bool → U)
-    (α : U) (hα₀ : ∀ i, α i ≠ 0) (degree : ℕ)
-    (hdX : ∀ j, ((2 * (s j).ditRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).ditCode : Set U))
-    (hdZ : ∀ j, ((2 * (s j).phaseRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).phaseCode : Set U))
-    (hC : ∀ j (y : ZMod p × U), polynomialLabelKet α hα₀ degree y.1 y.2 ≠ 0 →
-      y.2 ∈ (s j).ditCode)
-    (hFourier : ∀ j (y : ZMod p × U),
-      wordAction (weightedFourierCircuit p (weights j)).op
-        (fun a => polynomialLabelKet α hα₀ degree a.1 a.2) y ≠ 0 →
-      y.2 ∈ (s j).phaseCode)
-    (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (ψ : R × (ZMod p × ZMod p) → ℂ) {u : (R × F) × W → ℂ}
-    {D : Finset I} (hu : RecordedPairSpan D (encodedPair α hα₀ degree ψ) u)
-    (hX : ∀ j, D ∪ nativeSUMColumns P ⊆ (s j).ditInput)
-    (hZ : ∀ j, D ∪ nativeSUMColumns P ⊆ (s j).phaseInput)
-    {budget : ℕ} {x : Finset A × Ω} (hx : ¬ PairedBad clock budget x.1)
-    (a : P.Outcome) (k l : Label) :
-    RecordedPairSpan ((incomingMasks clock false x.1).terminal ∪
-        (incomingMasks clock true x.1).terminal)
-      (encodedPair α hα₀ degree (fun y => ψ (y.1, (y.2.1, y.2.2 - y.2.1))))
-      (appendPairRecovery
-        (ownedSelectedFamily (M false) (weights false) 0 0 (bX false) (bZ false) x k)
-        (ownedSelectedFamily (M true) (weights true) 0 0 (bX true) (bZ true) x l)
-        (onPair (P.operator a) u)) := by
-  have hh := nativeSUM_recordedSpan P D (encodedPair α hα₀ degree ψ) hu a
-  rw [sum_encodedPair order hn hall α hα₀ degree ψ] at hh
-  exact appendOwnedRecovery_recordedSpan clock M hM weights bX bZ α hα₀ degree hdX hdZ hC hFourier
-    _ hh hX hZ hx k l
-
 end NativeRecords
 
 end
@@ -611,15 +509,6 @@ def pipePre (clock : Clock ↪ A) : PairedClock b pre ↪ A :=
 def pipePost (clock : Clock ↪ A) : PairedClock s post ↪ A :=
   ⟨fun l => clock (Sum.inr l), fun _ _ h => Sum.inr.inj (clock.injective h)⟩
 
-/-- Distinct times are not identified even if the corresponding fault
-footprints strike the same data column. -/
-theorem pipePre_ne_pipePost (clock : Clock ↪ A)
-    (u : PairedClock b pre) (v : PairedClock s post) :
-    pipePre clock u ≠ pipePost clock v := by
-  intro h
-  have hh : Sum.inl u = Sum.inr v := clock.injective h
-  cases hh
-
 variable [DecidableEq A]
 
 /-- Failure belongs to one draw on the combined clock. At the second
@@ -722,39 +611,6 @@ theorem pipeBad_iff_witness (clock : Clock ↪ A) (f : Finset A) :
       exact ⟨k, hk, hkj.trans hsub⟩
   · rintro ⟨g, hg, hgf⟩
     exact pipeBad_mono clock hgf (mem_filter.mp hg).2.1
-
-theorem pipeBadMass_le {O : Type} [Fintype O] (a : FTQCLean.FaultRecordLaw A O)
-    (clock : Clock ↪ A) :
-    a.jointEventMass (fun f _ => PipeBad clock f) ≤ a.budget (pipeWitnesses clock) := by
-  classical
-  refine (a.jointEventMass_le_marginal _ (PipeBad clock) (fun _ _ _ h => h)).trans ?_
-  exact a.stochastic.sum_le_sum_of_exists_subset _ _
-    (fun f h => (pipeBad_iff_witness clock f).mp h)
-
-/-- If the concrete schedule rules out failure before the d-th marked
-occurrence, the witness estimate starts at degree d. No such schedule
-claim is assumed as a theorem of this module. -/
-theorem pipeBadMass_le_card_mul_pow {O : Type} [Fintype O] (a : FTQCLean.FaultRecordLaw A O)
-    (clock : Clock ↪ A) (d : ℕ) (η : ℝ) (hη : 0 ≤ η) (hη1 : η ≤ 1)
-    (hr : ∀ l, a.rates l ≤ η) (hsafe : ∀ f : Finset A, f.card < d → ¬ PipeBad clock f) :
-    a.jointEventMass (fun f _ => PipeBad clock f) ≤ (pipeWitnesses clock).card * η ^ d := by
-  apply (pipeBadMass_le a clock).trans
-  classical
-  calc
-    _ ≤ ∑ _w ∈ pipeWitnesses clock, η ^ d := by
-      apply Finset.sum_le_sum
-      intro w hw
-      have hd : d ≤ w.card := by
-        by_contra! h
-        exact hsafe w h (mem_filter.mp hw).2.1
-      calc
-        _ ≤ η ^ w.card := by
-          rw [← Finset.prod_const]
-          exact Finset.prod_le_prod₀ (fun l _ => a.stochastic.rate_nonneg l) (fun l _ => hr l)
-        _ ≤ η ^ d := by
-          rw [show w.card = d + (w.card - d) by omega, pow_add]
-          exact mul_le_of_le_one_right (pow_nonneg hη _) (pow_le_one₀ hη hη1)
-    _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
 
 end Pipeline
 

@@ -109,7 +109,7 @@ theorem star_siteAmp (x : Bool) (u v : F2) : star (siteAmp x u v) = siteAmp x u 
 /-- The one-qubit BB84 states of a basis are orthonormal. -/
 theorem sum_siteAmp_mul (x : Bool) (u u' : F2) :
     ∑ v, siteAmp x u v * siteAmp x u' v = if u = u' then 1 else 0 := by
-  rw [F2.sum_univ]
+  rw [F2.sum_eq]
   rcases x with _ | _ <;> rcases F2.eq_zero_or_eq_one u with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one u' with rfl | rfl <;>
     simp [siteAmp, ZMod.val_one, invSqrtTwo_mul_self_add]
@@ -117,7 +117,7 @@ theorem sum_siteAmp_mul (x : Bool) (u u' : F2) :
 /-- The one-qubit BB84 states of a basis are complete. -/
 theorem sum_mul_siteAmp (x : Bool) (v v' : F2) :
     ∑ u, siteAmp x u v * siteAmp x u v' = if v = v' then 1 else 0 := by
-  rw [F2.sum_univ]
+  rw [F2.sum_eq]
   rcases x with _ | _ <;> rcases F2.eq_zero_or_eq_one v with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one v' with rfl | rfl <;>
     simp [siteAmp, ZMod.val_one, invSqrtTwo_mul_self_add]
@@ -360,15 +360,6 @@ theorem syndromeProj_mul_self {r : ℕ} (M : Fin r → Pauli ι) (s : Fin r → 
     rw [h', ite_eq_left h]
   · exact Matrix.mul_zero _
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem add_eq_zero_iff_F2 (a a' : ι → F2) : a + a' = 0 ↔ a = a' := by
-  constructor
-  · intro h
-    rw [← add_add_self_F2 a a', h, zero_add]
-  · rintro rfl
-    funext i
-    exact (by decide : ∀ u : F2, u + u = 0) (a i)
-
 /-- **The Bell states with bit-flip label `x`, summed over the phase-flip labels**, give the
 projector onto the computational basis states `|a, a + x⟩`: the phase information is erased. -/
 theorem sum_vecMulVec_pauliBell_mk (x : ι → F2) :
@@ -397,17 +388,17 @@ theorem sum_vecMulVec_pauliBell_mk (x : ι → F2) :
       simp only [hterm, ← Finset.mul_sum]
       have hs : ∑ z : ι → F2, (-1 : ℂ) ^ (z ⬝ᵥ (a + a')).val =
           if a + a' = 0 then (2 : ℂ) ^ Fintype.card ι else 0 :=
-        HierarchyTeleportation.sum_neg_one_pow_dotProduct (a + a')
+        F2.sum_neg_one_pow_dotProduct (a + a')
       rw [hs, amp_mul_amp]
       by_cases ha : a = a'
       · subst ha
         have h2 : (Fintype.card (ι → F2) : ℂ) = 2 ^ Fintype.card ι := by
           simp [ZMod.card]
         have hbb : b = b' := hb.trans hb'.symm
-        rw [ite_eq_left ((add_eq_zero_iff_F2 a a).2 rfl), h2, ite_eq_left ⟨rfl, hbb⟩,
+        rw [ite_eq_left (F2.vec_add_self a), h2, ite_eq_left ⟨rfl, hbb⟩,
           ite_eq_left hb]
         exact inv_mul_cancel₀ (pow_ne_zero _ two_ne_zero)
-      · rw [ite_eq_right fun h => ha ((add_eq_zero_iff_F2 a a').1 h),
+      · rw [ite_eq_right fun h => ha (F2.vec_add_eq_zero_iff.1 h),
           ite_eq_right fun h => ha h.1, mul_zero]
     · simp only [hb', ite_false, zero_mul, star_zero, mul_zero, Finset.sum_const_zero]
       by_cases h : a = a' ∧ b = b'
@@ -534,10 +525,10 @@ theorem trace_diagonal_mul_hashingOutput {r : ℕ} (M : Fin r → Pauli ι)
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun p _ => ?_
   rw [Finset.sum_eq_single (p.1 + p.2)]
-  · rw [ite_eq_left (by rw [← add_assoc, (add_eq_zero_iff_F2 p.1 p.1).2 rfl, zero_add])]
+  · rw [ite_eq_left (by rw [← add_assoc, F2.vec_add_self p.1, zero_add])]
   · intro x _ hx
     refine ite_eq_right_iff.2 fun h => absurd ?_ hx
-    rw [h, ← add_assoc, (add_eq_zero_iff_F2 p.1 p.1).2 rfl, zero_add]
+    rw [h, ← add_assoc, F2.vec_add_self p.1, zero_add]
   · simp
 
 end Commutation

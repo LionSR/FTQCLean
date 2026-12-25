@@ -143,7 +143,7 @@ theorem outs_getElem (hP : (P.map Prod.fst).Nodup) {m : ℕ} (hm : m < P.length)
   have hn := notMem_take hP hm
   generalize P[m] = x at h hn ⊢
   rw [h, CSSTower.skel_append, CSSTower.skel_cons, BitTower.outs_append _ (by
-    rw [CSSTower.map_fst_skel]; exact hn), CSSTower.Op.supp_toBit]
+    rw [CSSTower.map_fst_skel]; exact hn), CSSTower.Op.hasSupp_toBit]
 
 variable [DecidableEq Q]
 

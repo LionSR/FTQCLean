@@ -714,8 +714,6 @@ theorem sstep_of_fstep {β h p d : Bool} {op : Op Q} {l : L} {U W : PFrame L Q}
     rw [h1, h2]
     exact hxz
 
-theorem bf_eq_ite (b : Bool) : bf b = if b then 1 else 0 := rfl
-
 omit [DecidableEq Q] in
 theorem ite_mul_x (γ : Bool) (A B : Pauli Q) (j : Q) :
     (if γ then A * B else A).x j = A.x j + bf γ * B.x j := by

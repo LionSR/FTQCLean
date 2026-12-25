@@ -836,10 +836,22 @@ end Stages
 
 /-! ### Diagonal closedness and segments -/
 
-/-- Try the disjuncts of a goal one after another with `omega`. -/
+theorem or_of_not_left {A B : Prop} (_ : ¬A) (hb : B) : A ∨ B := Or.inr hb
+
+theorem or_of_not_imp {A B : Prop} (hb : ¬A → B) : A ∨ B :=
+  (Classical.em A).elim Or.inl fun h => Or.inr (hb h)
+
+/-- Prove a disjunction of linear conditions by `omega`, one disjunct at a time: a disjunct
+that holds closes the goal, a disjunct that `omega` refutes is dropped, and any other one is
+kept as a negated hypothesis. A single `omega` call on the whole disjunction splits the negation
+of every disjunct at once, which is exponential in their number. -/
 syntax "pick_disj" : tactic
 macro_rules
-  | `(tactic| pick_disj) => `(tactic| first | (left; omega) | (right; pick_disj) | omega)
+  | `(tactic| pick_disj) => `(tactic| first
+    | (left; omega)
+    | (refine or_of_not_left (fun hA => by omega) ?_; pick_disj)
+    | (refine or_of_not_imp fun hA => ?_; pick_disj)
+    | omega)
 
 /-- A region is diagonally closed when two diagonal check sites in it always have both of
 their common neighbours in it. -/

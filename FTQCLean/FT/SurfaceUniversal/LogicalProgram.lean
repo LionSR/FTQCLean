@@ -159,7 +159,7 @@ theorem resetOp_mulVec (i : κ) (φ : F2 → ℂ) (b : F2) (ψ : (κ → F2) →
 theorem vecNormSq_rot_ketPlus (θ : ℝ) :
     vecNormSq (Qubit.rot θ *ᵥ GateTeleportation.ketPlus) = 1 := by
   rw [vecNormSq_mulVec_of_mem_unitaryGroup]
-  · simp only [vecNormSq, GateTeleportation.ketPlus, F2.sum_univ, Complex.normSq_inv,
+  · simp only [vecNormSq, GateTeleportation.ketPlus, F2.sum_eq, Complex.normSq_inv,
       Complex.normSq_ofReal, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
     norm_num
   · rw [Matrix.mem_unitaryGroup_iff', MagicRealize.rot_eq_diagonal, star_eq_conjTranspose,
@@ -174,9 +174,9 @@ theorem vecNormSq_rot_ketPlus (θ : ℝ) :
 /-- Every state of `PrepState` is a unit vector. -/
 theorem PrepState.vecNormSq_vec (s : PrepState) : vecNormSq s.vec = 1 := by
   cases s with
-  | zero => simp [PrepState.vec, vecNormSq, GateTeleportation.ketZero, F2.sum_univ]
+  | zero => simp [PrepState.vec, vecNormSq, GateTeleportation.ketZero, F2.sum_eq]
   | plus =>
-    simp only [PrepState.vec, vecNormSq, GateTeleportation.ketPlus, F2.sum_univ, Complex.normSq_inv,
+    simp only [PrepState.vec, vecNormSq, GateTeleportation.ketPlus, F2.sum_eq, Complex.normSq_inv,
       Complex.normSq_ofReal, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
     norm_num
   | magicT => exact vecNormSq_rot_ketPlus _
@@ -195,7 +195,7 @@ theorem sum_vecNormSq_xProj (w : κ → F2) (ψ : (κ → F2) → ℂ) :
     ∑ b, vecNormSq (xProj w b *ᵥ ψ) = vecNormSq ψ := by
   have hw : ∑ u, Complex.normSq (ψ (u + w)) = ∑ u, Complex.normSq (ψ u) :=
     Fintype.sum_equiv (Equiv.addRight w) _ _ fun _ => rfl
-  simp only [vecNormSq, xProj_mulVec, F2.sum_univ, ← Finset.sum_add_distrib]
+  simp only [vecNormSq, xProj_mulVec, F2.sum_eq, ← Finset.sum_add_distrib]
   calc _ = ∑ u, (2⁻¹ * Complex.normSq (ψ u) + 2⁻¹ * Complex.normSq (ψ (u + w))) := by
         refine Finset.sum_congr rfl fun u _ => ?_
         simp only [ZMod.val_zero, pow_zero, one_mul, ZMod.val_one, pow_one, neg_one_mul,
@@ -227,9 +227,9 @@ add up to the squared norm of the state. -/
 theorem LInstr.sum_vecNormSq_kraus (I : LInstr κ) (ψ : (κ → F2) → ℂ) :
     ∑ b, vecNormSq (I.kraus b *ᵥ ψ) = vecNormSq ψ := by
   cases I with
-  | skip => simp [LInstr.kraus, F2.sum_univ]
+  | skip => simp [LInstr.kraus, F2.sum_eq]
   | had i =>
-    simpa [LInstr.kraus, F2.sum_univ] using
+    simpa [LInstr.kraus, F2.sum_eq] using
       vecNormSq_mulVec_of_mem_unitaryGroup (Clifford.hadamard_mem_unitaryGroup i) ψ
   | mzz i j => exact sum_vecNormSq_zProj _ ψ
   | mxx i j => exact sum_vecNormSq_xProj _ ψ

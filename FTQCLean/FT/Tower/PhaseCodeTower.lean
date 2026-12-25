@@ -61,27 +61,26 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 
 /-- **The EC gadgets of the outgoing links of `l` in the X picture**: they act on their blocks
 only, write their own records only, and keep the parity of a block when fault-free. -/
-theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ s : PSt (PQ P) (PSite P),
+theorem ecs_x (l : L) (qs : List Q) (hnd : qs.Nodup) (s : PSt (PQ P) (PSite P)) :
     (∀ q, (q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q)) →
       bw (run (ftBasis P β) (ecsOf P l qs) F ω s) q = bw s q) ∧
     (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs → l' ≠ pe P k e) →
       (run (ftBasis P β) (ecsOf P l qs) F ω s).r l' = s.r l') ∧
     ∀ q ∈ qs, ∀ hk : BitTower.IsLink (skel P) (l, q), (∀ e, F (pe P ⟨(l, q), hk⟩ e) = 0) →
       par3 (bw (run (ftBasis P β) (ecsOf P l qs) F ω s) q) = par3 (bw s q) := by
-  intro qs hnd s
-  obtain ⟨i1, -, i3, i4⟩ := BitTower.fold_links
-    (act := fun (k : Lnk P) s => run (ftBasis P β) (ecProg P k) F ω s) (lab := pe P) (dat := bw)
-    (rcd := (·.r)) (inv := fun _ => ()) (Fd := fun qs s => run (ftBasis P β) (ecsOf P l qs) F ω s)
-    l (fun _ => rfl) (fun q qs x => by
-      have h : run (ftBasis P β) (ecsOf P l (q :: qs)) F ω x =
-        run (ftBasis P β) (ecsOf P l qs) F ω _ := run_append ..
-      by_cases hk : BitTower.IsLink (skel P) (l, q) <;> simp [h, hk])
-    (fun _ _ _ _ he => (DagExRec.Site.ec_injective2 he).1) (fun k x => (ec_loc k x).1)
-    (fun k x => (ec_loc k x).2) (fun _ _ => rfl) qs hnd s
-  refine ⟨i1, i3, fun q hq hk hc => ?_⟩
-  obtain ⟨y, a, -, c, -⟩ := i4 q hq hk
-  rw [c, ← a]
-  exact (ec_x (βf := ftBasis P β) ⟨(l, q), hk⟩ (fun e => rfl) hc y).1
+  obtain ⟨h1, -, h3, h4⟩ := run_gadgets (β := ftBasis P β) (F := F) (ω := ω)
+    (lk := fun q => BitTower.IsLink (skel P) (l, q)) (fun q h => ecProg P ⟨(l, q), h⟩)
+    (fun q h => pe P ⟨(l, q), h⟩)
+    (fun q q' h h' hne => ec_ne_of_snd_ne (k := ⟨(l, q), h⟩) (k' := ⟨(l, q'), h'⟩) hne) bw
+    (fun (_ : Unit) _ => ()) id (fun _ _ => id) 0 (fun _ => False)
+    (fun q h v _ v' _ => (∀ e, F (pe P ⟨(l, q), h⟩ e) = 0) → par3 v' = par3 v)
+    (fun q h s _ _ => by
+      obtain ⟨c1, c2⟩ := ec_loc (βf := ftBasis P β) (F := F) (ω := ω) ⟨(l, q), h⟩ s
+      exact ⟨fun q' hq' => ⟨c1 q' hq', rfl⟩, rfl, c2, fun hc =>
+        (ec_x (βf := ftBasis P β) ⟨(l, q), h⟩ (fun e => rfl) hc s).1⟩) qs hnd s ()
+    fun _ _ _ _ h => h.elim
+  exact ⟨fun q hq => (h1 q hq).1, fun l' hl' => h3 l' fun q hq h e => hl' ⟨(l, q), h⟩ e rfl hq,
+    h4⟩
 
 variable (β B) in
 /-- **The invariant of Lemma 14.5 in the X picture**: the decoded record is the record of `D`,

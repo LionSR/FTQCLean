@@ -180,12 +180,6 @@ theorem refresh_restores (hd : 2 ≤ f.degree) (hl : f.lowSource.Line (uniformCo
   · rintro c U _ ⟨a, hu⟩
     exact ⟨c * a, by rw [Matrix.mul_smul, hu, smul_smul]⟩
 
-/-- Without faults the recovery preserves the encoded word, up to a scalar. -/
-theorem refresh_fixes (hd : 2 ≤ f.degree) (hl : f.lowSource.Line (uniformColumn Low))
-    (hh : f.highSource.Line (uniformColumn High)) {A} (ha : f.refresh.act 0 A) :
-    ∃ z : ℂ, A * f.encodeWord = z • f.encodeWord :=
-  f.refresh_restores hd hl hh ha (f.encoder_mem 1)
-
 end
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame

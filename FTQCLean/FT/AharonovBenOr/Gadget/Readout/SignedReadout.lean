@@ -533,55 +533,9 @@ namespace FTQCLean.SignedExpansion
 
 variable {Out : Type} [Fintype Out]
 
-/-- A signed remainder need not be positive. With normalized actual and
-ideal totals, any normalization deficit of the ideal component is
-already paid for by the absolute mass of the signed remainder. -/
-theorem statDist_le_sum_abs_remainder {actual ideal remainder : Out → ℝ} {a : ℝ}
-    (htotal : ∑ o, actual o = 1) (hideal : IsProbDist ideal)
-    (hsplit : actual = a • ideal + remainder) :
-    statDist actual ideal ≤ ∑ o, |remainder o| := by
-  have ha : a - 1 = -(∑ o, remainder o) := by
-    rw [hsplit] at htotal
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, sum_add_distrib, ← mul_sum,
-      hideal.sum_eq_one, mul_one] at htotal
-    linarith
-  have hmass : |a - 1| ≤ ∑ o, |remainder o| := by
-    rw [ha, abs_neg]
-    exact abs_sum_le_sum_abs _ _
-  have hpoint (i : Out) :
-      |actual i - ideal i| ≤ |a - 1| * ideal i + |remainder i| := by
-    have he : actual i - ideal i = (a - 1) * ideal i + remainder i := by
-      rw [hsplit]
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-    rw [he]
-    simpa only [abs_mul, abs_of_nonneg (hideal.nonneg i)] using
-      abs_add_le ((a - 1) * ideal i) (remainder i)
-  have hsum : ∑ i, |actual i - ideal i| ≤ |a - 1| + ∑ i, |remainder i| := by
-    calc
-      _ ≤ ∑ i, (|a - 1| * ideal i + |remainder i|) := sum_le_sum (fun i _ => hpoint i)
-      _ = _ := by rw [sum_add_distrib, ← mul_sum, hideal.sum_eq_one, mul_one]
-  unfold statDist
-  linarith
-
 variable {Loc : Type} [Fintype Loc] [DecidableEq Loc]
   {Slot : Loc → Type} [∀ l, AddCommGroup (Slot l)] [∀ l, Module ℝ (Slot l)]
   {W : Type} [AddCommGroup W] [Module ℝ W]
-
-/-- Conditional linear-readout form of the general-noise threshold
-argument. The concrete program still must supply physical good-path
-correctness and a bound on the signed bad operator sum. -/
-theorem statDist_le_observed_bad_sum
-    (eval : MultilinearMap (RingHom.id ℝ) Slot W) (observe : W →ₗ[ℝ] (Out → ℝ))
-    (scale : Loc → ℝ) (ideal actual : ∀ l, Slot l)
-    (good : Finset (Finset Loc)) (p : Out → ℝ)
-    (hp : IsProbDist p) (htotal : ∑ o, observe (eval actual) o = 1)
-    (hdown : ∀ F ∈ good, ∀ S ⊆ F, S ∈ good)
-    (hgood : ∀ S ∈ good, observe (eval (S.piecewise actual ideal)) = p) :
-    statDist (observe (eval actual)) p ≤
-      ∑ o, |observe (∑ F ∈ goodᶜ, eval (markedInput scale ideal actual F)) o| :=
-  statDist_le_sum_abs_remainder htotal hp
-    (observe_eq_good_add_bad eval observe scale ideal actual good p hdown hgood)
 
 end FTQCLean.SignedExpansion
 
@@ -604,51 +558,6 @@ open FTQCLean.Readout
 namespace FTQCLean.SignedExpansion
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {n : Nat}
-
-/-- If the original and ideal outputs are normalized, the trace norm
-of the signed bad output bounds the total variation of the decoded
-readouts. The exact good-path premise is made on genuine physical
-histories, not on their signed linear combinations. -/
-theorem statDist_decodedDiagonal_le_bad_traceNorm
-    {Loc : Type} [Fintype Loc] [DecidableEq Loc]
-    {Slot : Loc → Type} [∀ l, AddCommGroup (Slot l)] [∀ l, Module ℝ (Slot l)]
-    (eval : MultilinearMap (RingHom.id ℝ) Slot (Matrix (Fin n) (Fin n) ℂ))
-    (decode : Fin n → Out) (scale : Loc → ℝ) (ideal actual : ∀ l, Slot l)
-    (good : Finset (Finset Loc)) (p : Out → ℝ)
-    (hp : IsProbDist p) (htrace : (eval actual).trace.re = 1)
-    (hdown : ∀ F ∈ good, ∀ S ⊆ F, S ∈ good)
-    (hgood : ∀ S ∈ good, decodedDiagonal decode (eval (S.piecewise actual ideal)) = p) :
-    statDist (decodedDiagonal decode (eval actual)) p ≤
-      (∑ F ∈ goodᶜ, eval (markedInput scale ideal actual F)).traceNorm := by
-  have htotal : ∑ o, decodedDiagonal decode (eval actual) o = 1 :=
-    (decodedDiagonal_sum decode _).trans htrace
-  exact (statDist_le_observed_bad_sum eval (decodedDiagonal decode) scale ideal actual good
-    p hp htotal hdown hgood).trans (sum_abs_decodedDiagonal_le_traceNorm decode _)
-
-/-- Source-facing formulation for a circuit with a genuine location
-semantics. The exact good-history theorem is expressed using the
-circuit's own support and physical-operation predicates. The latter
-exclude zero and other non-normalized operators in the span. -/
-theorem statDist_locCircuit_le_bad_traceNorm
-    {Loc : Type} [Fintype Loc] [DecidableEq Loc]
-    {Slot : Loc → Type} [∀ l, AddCommGroup (Slot l)] [∀ l, Module ℝ (Slot l)]
-    (C : LocCircuit ℝ Slot (Matrix (Fin n) (Fin n) ℂ))
-    (decode : Fin n → Out) (scale : Loc → ℝ) (ideal actual : ∀ l, Slot l)
-    (good : Finset (Finset Loc)) (p : Out → ℝ)
-    (hp : IsProbDist p) (htrace : (C.eval actual).trace.re = 1)
-    (hideal : ∀ l, ideal l ∈ C.good l) (physical : ∀ l, Set (Slot l))
-    (hphysIdeal : ∀ l, ideal l ∈ physical l) (hphysActual : ∀ l, actual l ∈ physical l)
-    (hdown : ∀ F ∈ good, ∀ S ⊆ F, S ∈ good)
-    (hgood : ∀ S ∈ good, ∀ f, C.Supported S f → (∀ l, f l ∈ physical l) →
-      decodedDiagonal decode (C.eval f) = p) :
-    statDist (decodedDiagonal decode (C.eval actual)) p ≤
-      (∑ F ∈ goodᶜ, C.eval (markedInput scale ideal actual F)).traceNorm :=
-  statDist_decodedDiagonal_le_bad_traceNorm C.eval decode scale ideal actual good p
-    hp htrace hdown (fun S hS =>
-      hgood S hS _ (C.supported_piecewise S actual hideal) (fun l => by
-        by_cases hl : l ∈ S
-        · simpa [hl] using hphysActual l
-        · simpa [hl] using hphysIdeal l))
 
 end FTQCLean.SignedExpansion
 

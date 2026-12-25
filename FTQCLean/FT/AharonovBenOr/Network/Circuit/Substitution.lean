@@ -734,11 +734,6 @@ theorem blocks_mul (M : Act Q (grid C S) (grid B S)) (N : Act Q (grid B S) (grid
     blocks (M * N) = blocks M * blocks N :=
   (Matrix.submatrix_mul_equiv _ _ _ _ _).symm
 
-theorem blocks_beside (M : Act Q (grid B S) (grid A S))
-    (N : Act Q (grid D S) (grid C S)) :
-    blocks (rename (splitGrid B D S) (splitGrid A C S) (beside M N)) =
-      beside (blocks M) (blocks N) := rfl
-
 theorem blocks_route (e : D ≃ B) (d : C ≃ A) (M : Act Q (grid B S) (grid A S)) :
     blocks (rename (gridMove S e) (gridMove S d) M) = rename e d (blocks M) := rfl
 

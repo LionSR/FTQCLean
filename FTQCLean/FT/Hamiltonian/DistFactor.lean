@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.DistGramLeaf
 import FTQCLean.FT.Hamiltonian.DistReflag
 import FTQCLean.FT.Hamiltonian.DistanceSupport
@@ -84,14 +85,14 @@ variable {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
 program. -/
 theorem runF_cfgOf_apply_eq_zero (φ : (Q → F2) → ℂ) (P : List (L × CSSTower.Op Q))
     (N : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) {c : L} (hc : c ∉ P.map Prod.fst)
-    (p : Cfg L Q) (hp : p.1 c = true) : QRead.runF (QRead.cfgOf φ) P N p = 0 := by
+    (p : Cfg L Q) (hp : p.1 c = true) : QCoh.runF (QCoh.cfgOf φ) P N p = 0 := by
   induction P using List.reverseRecOn generalizing p with
   | nil =>
     have hne : p.1 ≠ 0 := fun he => by simp [he] at hp
-    simp [QRead.runF, QRead.cfgOf, hne]
+    simp [QCoh.runF, QCoh.cfgOf, hne]
   | append_singleton P x ih =>
     have hcx : c ≠ x.1 := fun he => hc (by simp [he])
-    rw [QRead.runF_snoc, slotC]
+    rw [QCoh.runF_snoc, slotC]
     refine Finset.sum_eq_zero fun y _ => ?_
     rw [ih (fun h => hc (by simp [h])) _ (by
       change Function.update p.1 x.1 false c = true
@@ -114,12 +115,12 @@ theorem runSpanF_mono (D : STower.Circuit Out) {Φ Φ' : Finset D.L} (h : Φ ⊆
 the registers with a set cell outside the program. -/
 theorem apply_eq_zero_of_mem_runSpanF (D : STower.Circuit Out) {Φ : Finset D.L}
     (φ : (D.Q → F2) → ℂ) {P : List (D.L × CSSTower.Op D.Q)} {Ψ : StateSp (Cfg D.L D.Q) H}
-    (hΨ : Ψ ∈ QRead.runSpanF (H := H) D Φ (QRead.cfgOf φ) P) {c : D.L}
+    (hΨ : Ψ ∈ QRead.runSpanF (H := H) D Φ (QCoh.cfgOf φ) P) {c : D.L}
     (hc : c ∉ P.map Prod.fst) (p : Cfg D.L D.Q) (hp : p.1 c = true) : Ψ p = 0 := by
   induction hΨ using Submodule.span_induction with
   | mem v hv =>
     obtain ⟨_, ⟨N, -, rfl⟩, h, rfl⟩ := hv
-    change QRead.runF (QRead.cfgOf φ) P N p • h = 0
+    change QCoh.runF (QCoh.cfgOf φ) P N p • h = 0
     rw [runF_cfgOf_apply_eq_zero φ P N hc p hp, zero_smul]
   | zero => rfl
   | add v w _ _ hv hw => rw [PiLp.add_apply, hv, hw, add_zero]
@@ -190,8 +191,8 @@ before `j` from the register `φ`, on the fault path `Ξ`, to those of the locat
 `j + 1`. -/
 theorem stepEvol_mem_runSpanF (Ξ : Finset (Option D.L)) (φ : (D.Q → F2) → ℂ) {j : ℕ}
     (hj : j < M.steps) {Ψ : StateSp (Cfg D.L D.Q) H}
-    (hΨ : Ψ ∈ QRead.runSpanF D Ξ.eraseNone (QRead.cfgOf φ) (M.before j)) :
-    M.stepEvol Ξ j Ψ ∈ QRead.runSpanF D Ξ.eraseNone (QRead.cfgOf φ) (M.before (j + 1)) := by
+    (hΨ : Ψ ∈ QRead.runSpanF D Ξ.eraseNone (QCoh.cfgOf φ) (M.before j)) :
+    M.stepEvol Ξ j Ψ ∈ QRead.runSpanF D Ξ.eraseNone (QCoh.cfgOf φ) (M.before (j + 1)) := by
   obtain ⟨ι, _, E, N, hid, hloc, hEq⟩ := M.stepEvol_apply_clear Ξ hj
   have hclear : ∀ p : Cfg D.L D.Q, (∃ x ∈ M.layer j, p.1 x.1 = true) → Ψ p = 0 := by
     rintro p ⟨x, hx, hpx⟩
@@ -217,15 +218,15 @@ vectors. -/
 theorem switchedEvolution_mem_runSpanF (Ξ : Finset (Option D.L)) (φ : (D.Q → F2) → ℂ)
     (h₀ : H) :
     switchedEvolution M.HS M.HB M.hSB M.cloc M.steps Ξ (vec 0 φ h₀) ∈
-      QRead.runSpanF D Ξ.eraseNone (QRead.cfgOf φ) D.prog := by
+      QRead.runSpanF D Ξ.eraseNone (QCoh.cfgOf φ) D.prog := by
   rw [M.switchedEvolution_eq]
   have key : ∀ j ≤ M.steps, tprod (M.stepEvol Ξ) j (vec 0 φ h₀) ∈
-      QRead.runSpanF (H := H) D Ξ.eraseNone (QRead.cfgOf φ) (M.before j) := by
+      QRead.runSpanF (H := H) D Ξ.eraseNone (QCoh.cfgOf φ) (M.before j) := by
     intro j
     induction j with
     | zero =>
       intro _
-      rw [NonMarkovianModel.tprod_zero, one_apply_eq_self, M.before_zero, QRead.vec_eq_tensV]
+      rw [NonMarkovianModel.tprod_zero, one_apply_eq_self, M.before_zero, QCoh.vec_eq_tensV]
       exact Submodule.subset_span ⟨_, ⟨idealM D, idealM_mem_frames D _, rfl⟩, h₀, rfl⟩
     | succ j ih =>
       intro hj

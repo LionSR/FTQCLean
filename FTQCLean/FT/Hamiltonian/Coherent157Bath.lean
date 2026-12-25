@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.Coherent157Complete
 
 /-!
@@ -183,7 +184,7 @@ theorem exists_decoder_runSpan (E : STower.Circuit Out) (σ : E.L → ℕ)
         (Cfg E.L E.Q × Cfg (ftW E σ).L (ftW E σ).Q → ℂ),
       IsRecDecoder (decR E σ) (fun q : Cfg E.L E.Q => regRec E.prog q.1) Dec ∧
         ∀ Φ : Finset (ftW E σ).L, badW E σ Φ ⊆ Ω →
-          ∀ v ∈ runSpan (H := H) (ftW E σ) Φ (ftW E σ).prog,
+          ∀ v ∈ runSpanP (H := H) (ftW E σ) Φ (ftW E σ).prog,
             liftH Dec v ∈ slicesH (H := H) _ (runSpanC E Ω) := by
   obtain ⟨Dec, hrec, hDec⟩ := exists_decoder_runSpanC E σ hE hσ Ω
   refine ⟨Dec, hrec, fun Φ hΦ v hv => liftH_mem_slicesH hDec (Submodule.span_mono ?_ hv)⟩

@@ -98,11 +98,11 @@ theorem firstUse_skel_eq_none_iff {P : List (L × Op Q)} {q : Q} :
   constructor
   · intro h z hz
     have := h (z.1, z.2.toBit) (List.mem_map_of_mem hz)
-    rwa [Op.supp_toBit] at this
+    rwa [Op.hasSupp_toBit] at this
   · intro h z hz
     obtain ⟨z', hz', rfl⟩ := List.mem_map.mp hz
     change q ∉ HasSupp.supp z'.2.toBit
-    rw [Op.supp_toBit]
+    rw [Op.hasSupp_toBit]
     exact h z' hz'
 
 theorem exists_of_firstUse_skel {P : List (L × Op Q)} {q : Q} {j : L}
@@ -113,7 +113,7 @@ theorem exists_of_firstUse_skel {P : List (L × Op Q)} {q : Q} {j : L}
     change firstUse [] q = some j at h
     simp only [firstUse, reduceCtorEq] at h
   | cons x P ih =>
-    rw [skel_cons, firstUse_cons, Op.supp_toBit] at h
+    rw [skel_cons, firstUse_cons, Op.hasSupp_toBit] at h
     split_ifs at h with hq
     · obtain rfl := Option.some_inj.mp h
       exact ⟨[], x.2, P, rfl, hq, fun _ hz => absurd hz List.not_mem_nil⟩
@@ -128,14 +128,14 @@ theorem firstUse_skel_append_of {A : List (L × Op Q)} {q : Q} (hA : ∀ z ∈ A
   induction A with
   | nil => rfl
   | cons x A ih =>
-    rw [List.cons_append, skel_cons, firstUse_cons, Op.supp_toBit]
+    rw [List.cons_append, skel_cons, firstUse_cons, Op.hasSupp_toBit]
     simp only [hA x List.mem_cons_self, ↓reduceIte]
     exact ih fun z hz => hA z (List.mem_cons_of_mem _ hz)
 
 theorem firstUse_skel_append_cons {A B : List (L × Op Q)} {q : Q} {x : L × Op Q}
     (hA : ∀ z ∈ A, q ∉ z.2.supp) (hq : q ∈ x.2.supp) :
     firstUse (skel (A ++ x :: B)) q = some x.1 := by
-  rw [firstUse_skel_append_of hA, skel_cons, firstUse_cons, Op.supp_toBit]
+  rw [firstUse_skel_append_of hA, skel_cons, firstUse_cons, Op.hasSupp_toBit]
   simp only [hq, ↓reduceIte]
 
 variable [DecidableEq L]
@@ -399,7 +399,7 @@ theorem trackUse_eq_firstUse_of_gap {ys : List (C.L × Op C.Q)} {t : C.Q}
   induction ys with
   | nil => rfl
   | cons y ys ih =>
-    rw [skel_cons, firstUse_cons, Op.supp_toBit]
+    rw [skel_cons, firstUse_cons, Op.hasSupp_toBit]
     by_cases ht : t ∈ y.2.supp
     · rw [C.trackUse_cons_of_mem c ht]
       simp only [ht, ↓reduceIte]

@@ -38,7 +38,7 @@ concatenated tower all act on the encoded non-stabilizer state.
 The evolution is the sum of the fault-path operators; those with a bad level-`0` image have norm
 at most `ε = (1 + p_L) ^ T - 1` (`QIn.norm_badI_le`, Lemma 15.7's level reduction with the
 constant `10484640`); the good part is a superposition of good fault runs from the encoded input
-tensored with bath vectors (`QRead.pathOp_mem_runSpanF`), and by Lemma 15.7 in operator form on
+tensored with bath vectors (`QCoh.pathOp_mem_runSpan`), and by Lemma 15.7 in operator form on
 encoded inputs (`QIn.gram_runsI`) every two of them have a decoded Gram form `κ` times the Born
 rule of `ψ`. Then `QCoh.factor_of_gram` and `QCoh.statDist_outDistQ_le_of_factor`.
 
@@ -194,7 +194,7 @@ theorem statDist_input_le [Fintype Out] [DecidableEq Out] (C : STower.Circuit Ou
       Submodule.span ℂ {w | ∃ ξ ∈ S, ∃ h : H, w = tensV ξ h} := by
     rw [goodI, FunLike.coe_sum, Finset.sum_apply]
     refine Submodule.sum_mem _ fun Φ hΦ => ?_
-    have h := pathOp_mem_runSpanF N hB Φ (cfgOf (encVI C L ψ)) h₀
+    have h := pathOp_mem_runSpan N hB Φ (cfgOf (encVI C L ψ)) h₀
     rw [← vec_eq_tensV] at h
     refine Submodule.span_mono ?_ h
     rintro _ ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩
@@ -306,7 +306,7 @@ theorem sum_unit_fun {X M : Type} [Fintype X] [AddCommMonoid M] (g : (Unit → X
     congr 1
 
 theorem sum_norm_psiX : ∑ y, ‖psiX y‖ ^ 2 = 1 := by
-  rw [sum_unit_fun, F2.sum_univ]
+  rw [sum_unit_fun, F2.sum_eq]
   simp only [psiX, ↓reduceIte, one_ne_zero]
   rw [norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg 2),
     inv_pow, Real.sq_sqrt (by norm_num), Complex.sq_norm, Complex.normSq_apply]
@@ -345,7 +345,7 @@ theorem bornLawI_cX : bornLawI cX (vecMulVec psiX (star psiX)) 0 false = (2 + Re
   simp only [Bool.true_eq_false, ↓reduceIte, zero_add]
   rw [recDistI_cX]
   simp only [bf_false]
-  rw [sum_unit_fun, F2.sum_univ]
+  rw [sum_unit_fun, F2.sum_eq]
   have hX : ∀ x : Unit → F2, (prj (pmat (Pi.single () 1) 0) 0 *ᵥ psiX) x =
       (1 / 2 : ℂ) * (psiX x + psiX (x + Pi.single () 1)) := by
     intro x

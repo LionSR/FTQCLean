@@ -59,14 +59,6 @@ theorem sum_zeroWeight_eval_mul (α : I → K) (hα : Function.Injective α)
     (∑ j, zeroWeight α j * (f.eval (α j) * g.eval (α j))) = f.eval 0 * g.eval 0 := by
   simpa only [eval_mul] using sum_zeroWeight_eval α hα (f * g) hfg
 
-/-- The weighted cubic phase is constant on each triple of polynomial
-code cosets when their product stays in the reconstruction range. -/
-theorem sum_zeroWeight_eval_triple (α : I → K) (hα : Function.Injective α)
-    (f g h : K[X]) (hdeg : (f * g * h).degree < Fintype.card I) :
-    (∑ j, zeroWeight α j * (f.eval (α j) * g.eval (α j) * h.eval (α j))) =
-      f.eval 0 * g.eval 0 * h.eval 0 := by
-  simpa only [eval_mul] using sum_zeroWeight_eval α hα (f * g * h) hdeg
-
 omit [DecidableEq I] in
 theorem poly_mul_in_range {d e : Nat} {f g : K[X]}
     (hf : f.natDegree ≤ d) (hg : g.natDegree ≤ e) (hde : d + e < Fintype.card I) :

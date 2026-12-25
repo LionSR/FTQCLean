@@ -633,12 +633,26 @@ theorem nodup_ftProgM (δ : L → Bool) (hP : (P.map Prod.fst).Nodup) :
 
 /-- **Every site is a location of `FT(C)`.** -/
 theorem mem_ftProgM (δ : L → Bool) (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : MSite P) :
-    s ∈ (ftProgM P δ).map Prod.fst :=
-  DagExRec.mem_compiled ecPm_fst (fun x => gadM_fst x.1 (δ x.1) x.2) mem_ecM
-    (fun x => mem_gLabs x.2) (fun p hp => by
-      obtain ⟨y, hy, h1, h2⟩ := exists_mem_of_isLink hp
-      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
-      exact ⟨x, hx, h1, by simpa using h2⟩) hc s
+    s ∈ (ftProgM P δ).map Prod.fst := by
+  rw [ftProgM, List.map_flatMap, List.mem_flatMap]
+  rcases s with ⟨k, e⟩ | ⟨j, g⟩
+  · obtain ⟨ins, hmem, hq⟩ := BitTower.exists_of_mem_outs k.property.1
+    obtain ⟨⟨l', op⟩, hmem', he⟩ := List.mem_map.mp hmem
+    simp only [Prod.mk.injEq] at he
+    obtain ⟨rfl, rfl⟩ := he
+    obtain ⟨⟨l'', op'⟩, hmem'', he'⟩ := List.mem_map.mp hmem'
+    simp only [Prod.mk.injEq] at he'
+    obtain ⟨rfl, rfl⟩ := he'
+    rw [Op.hasSupp_toBit, MOp.supp_skelOp] at hq
+    refine ⟨(k.val.1, op'), hmem'', ?_⟩
+    rw [blockM_fst, List.mem_append]
+    exact Or.inr (mem_ecsOfM_of rfl hq e)
+  · obtain ⟨⟨j', op⟩, hmem, hj⟩ := List.mem_map.mp (hc j)
+    simp only at hj
+    subst hj
+    refine ⟨(j', op), hmem, ?_⟩
+    rw [blockM_fst, List.mem_append]
+    exact Or.inl (List.mem_map.mpr ⟨g, mem_gLabs op g, rfl⟩)
 
 end FT
 

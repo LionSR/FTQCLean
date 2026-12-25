@@ -66,18 +66,6 @@ theorem compensate_tp (i : I) (K : KrausFamily Out Out) (h : K.IsTP) :
     Matrix.mul_assoc, ← Matrix.mul_assoc U Uᴴ, hu, Matrix.one_mul]
   exact h
 
-theorem compensate_ports (i : I) (K : KrausFamily Out Out)
-    (h : ∀ a, K.op a ∈ ManyBody.supportedOperators Reg {site i}) (a : K.Index) :
-    (compensate d c i K).op a ∈ ManyBody.supportedOperators Reg (waitGate (site i)).ports :=
-  mul_mem (star_mem (turn d c i).supported) (h a)
-
-theorem compensate_exact (i : I) (K : KrausFamily Out Out) (a : K.Index) :
-    (turn d c i).op * (compensate d c i K).op a = K.op a := by
-  change (turn d c i).op * ((turn d c i).opᴴ * K.op a) = _
-  have hu : (turn d c i).op * (turn d c i).opᴴ = 1 :=
-    Matrix.mem_unitaryGroup_iff.mp (turn d c i).unitary
-  rw [← Matrix.mul_assoc, hu, Matrix.one_mul]
-
 /-- Joint interpretation of the same location in the proof and in the
 physical schedule. Both the clean/faulty choice and the ports coincide. -/
 inductive Match : List I → Steps → Steps → Prop

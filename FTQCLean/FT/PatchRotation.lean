@@ -321,9 +321,163 @@ def rounds : List (MRound × MStage) :=
       stageOf (split4 3) [] [] 72198331807301632 288230926714929152),
     (⟨true, []⟩, stageOf (split4 3) [] [] (gmask 3 (xBarRot 3)) (gmask 3 (zBarRot 3)))]
 
+/-! ### Kernel evaluation of the checks
+
+The checks below are evaluated by `decide +kernel`. The kernel reduces a function defined by
+structural recursion through its `brecOn` encoding, which costs several times more than a
+direct application of the recursor. The private copies below are written with the recursors
+and proved equal to the originals, so that the kernel evaluates the same Booleans faster. -/
+
+private theorem beq_eq_natBeq (a b : ℕ) : (a == b) = Nat.beq a b := by
+  rw [Bool.eq_iff_iff]
+  simp
+
+/-- `List.idxOf` with the recursor. -/
+private noncomputable def idxR (a : Site) (l : List Site) : ℕ :=
+  List.rec (motive := fun _ => ℕ) 0
+    (fun b _ ih => cond (Nat.beq b.1 a.1 && Nat.beq b.2 a.2) 0 (Nat.succ ih)) l
+
+private theorem idxOf_eq_idxR (a : Site) (l : List Site) : l.idxOf a = idxR a l := by
+  induction l with
+  | nil => rfl
+  | cons b l ih =>
+    rw [List.idxOf_cons, ih]
+    have hb : (Nat.beq b.1 a.1 && Nat.beq b.2 a.2) = (b == a) := by
+      rw [Bool.eq_iff_iff]
+      simp [Prod.ext_iff]
+    change _ = cond (Nat.beq b.1 a.1 && Nat.beq b.2 a.2) 0 (Nat.succ (idxR a l))
+    rw [hb, Bool.cond_eq_ite]
+
+/-- `checks` with `idxR`. -/
+private noncomputable def checksR (W H : ℕ) (R : Region) (qs : List Site) (t : Bool) :
+    List ℕ :=
+  (sites W H fun x y => R x y && isCheck t x y).map fun p =>
+    ((nbrs p.1 p.2).filter fun q => R q.1 q.2 && isQ q.1 q.2).foldl
+      (fun m q => m ||| 2 ^ idxR q qs) 0
+
+private theorem checks_eq_checksR (W H : ℕ) (R : Region) (qs : List Site) (t : Bool) :
+    checks W H R qs t = checksR W H R qs t := by
+  simp only [checks, checksR, checkMask, maskOf, idxOf_eq_idxR]
+
+/-- `FTQCLean.Cert.parityNat` with the recursor. -/
+private noncomputable def parityR (n : ℕ) : ℕ → Bool :=
+  Nat.rec (motive := fun _ => ℕ → Bool) (fun _ => false)
+    (fun _ ih x => cond (Nat.beq x 0) false (xor (Nat.beq (Nat.mod x 2) 1) (ih (Nat.div x 2)))) n
+
+private theorem parityNat_eq_parityR (n x : ℕ) : parityNat n x = parityR n x := by
+  induction n generalizing x with
+  | zero => rfl
+  | succ n ih =>
+    change _ = cond (Nat.beq x 0) false (xor (Nat.beq (x % 2) 1) (parityR n (x / 2)))
+    simp only [parityNat, ih, beq_eq_natBeq]
+    cases Nat.beq x 0 <;> rfl
+
+/-- `CodeDeformation.reduce` with the recursor. -/
+private noncomputable def reduceR (B : List (ℕ × ℕ × ℕ)) : ℕ → ℕ → ℕ × ℕ :=
+  List.rec (motive := fun _ => ℕ → ℕ → ℕ × ℕ) (fun v c => (v, c))
+    (fun e _ ih v c => cond (Nat.beq (Nat.land v e.1) 0) (ih v c)
+      (ih (Nat.xor v e.2.1) (Nat.xor c e.2.2))) B
+
+private theorem reduce_eq_reduceR (B : List (ℕ × ℕ × ℕ)) (v c : ℕ) :
+    reduce B v c = reduceR B v c := by
+  induction B generalizing v c with
+  | nil => rfl
+  | cons e B ih =>
+    obtain ⟨p, b, cb⟩ := e
+    change _ = cond (Nat.beq (v &&& p) 0) (reduceR B v c) (reduceR B (v ^^^ b) (c ^^^ cb))
+    simp only [reduce, ih, Bool.cond_eq_ite, Nat.beq_eq]
+
+/-- `CodeDeformation.selMask` with the recursor. -/
+private noncomputable def selMaskR (L : List ℕ) : ℕ → ℕ :=
+  List.rec (motive := fun _ => ℕ → ℕ) (fun _ => 0)
+    (fun v _ ih c => Nat.xor (cond (Nat.beq (Nat.mod c 2) 1) v 0) (ih (Nat.div c 2))) L
+
+private theorem selMask_eq_selMaskR (L : List ℕ) (c : ℕ) : selMask L c = selMaskR L c := by
+  induction L generalizing c with
+  | nil => rfl
+  | cons v L ih =>
+    change _ = (cond (Nat.beq (c % 2) 1) v 0) ^^^ selMaskR L (c / 2)
+    simp only [selMask, ih, Bool.cond_eq_ite, Nat.beq_eq]
+
+/-- `List.append` with the recursor. -/
+private noncomputable def appendR {α : Type} (l₁ l₂ : List α) : List α :=
+  List.rec (motive := fun _ => List α) l₂ (fun a _ ih => a :: ih) l₁
+
+private theorem append_eq_appendR {α : Type} (l₁ l₂ : List α) : l₁ ++ l₂ = appendR l₁ l₂ := by
+  induction l₁ with
+  | nil => rfl
+  | cons a l₁ ih => rw [List.cons_append, ih]; rfl
+
+/-- `List.foldl` with the recursor. -/
+private noncomputable def foldlR {α β : Type} (f : β → α → β) (b : β) (l : List α) : β :=
+  List.rec (motive := fun _ => β → β) (fun b => b) (fun a _ ih b => ih (f b a)) l b
+
+private theorem foldl_eq_foldlR {α β : Type} (f : β → α → β) (b : β) (l : List α) :
+    l.foldl f b = foldlR f b l := by
+  induction l generalizing b with
+  | nil => rfl
+  | cons a l ih => rw [List.foldl_cons, ih]; rfl
+
+/-- `CodeDeformation.basisOf` with the recursor and `reduceR`. -/
+private noncomputable def basisOfR (L : List ℕ) : ℕ → List (ℕ × ℕ × ℕ) → List (ℕ × ℕ × ℕ) :=
+  List.rec (motive := fun _ => ℕ → List (ℕ × ℕ × ℕ) → List (ℕ × ℕ × ℕ)) (fun _ B => B)
+    (fun v _ ih i B => ih (i + 1) (bif (reduceR B v (2 ^ i)).1 == 0 then B else
+      appendR B [(lowBit (reduceR B v (2 ^ i)).1, (reduceR B v (2 ^ i)).1,
+        (reduceR B v (2 ^ i)).2)]))
+    L
+
+private theorem basisOf_eq_basisOfR (L : List ℕ) (i : ℕ) (B : List (ℕ × ℕ × ℕ)) :
+    basisOf L i B = basisOfR L i B := by
+  induction L generalizing i B with
+  | nil => rfl
+  | cons v L ih =>
+    have hR : basisOfR (v :: L) i B = basisOfR L (i + 1)
+        (bif (reduceR B v (2 ^ i)).1 == 0 then B else appendR B [(lowBit (reduceR B v (2 ^ i)).1,
+          (reduceR B v (2 ^ i)).1, (reduceR B v (2 ^ i)).2)]) := rfl
+    rw [hR, basisOf, ih, insertBasis, reduce_eq_reduceR]
+    simp only [append_eq_appendR]
+    rcases reduceR B v (2 ^ i) with ⟨_ | w, d⟩ <;> rfl
+
+/-- `CodeDeformation.checkTarget` with the copies above. -/
+private noncomputable def checkTargetR (n : ℕ) (same : Bool) (L : List ℕ)
+    (B : List (ℕ × ℕ × ℕ)) (M : List ℕ) (x y : ℕ) : Bool :=
+  Nat.beq (selMaskR L (reduceR B (Nat.xor x y) 0).2) (Nat.xor x y) &&
+    (same || M.all fun m => !parityR n (Nat.land y m))
+
+/-- `CodeDeformation.checkStep` with the copies above. -/
+private noncomputable def checkStepR (n : ℕ) (r : MRound) (s s' : MStage) : Bool :=
+  let ty (τ : Bool) : Bool :=
+    (s'.gens τ).all (fun g => checkTargetR n (τ == r.typ) (combList r s τ)
+        (basisOfR (combList r s τ) 0 []) r.meas 0 g) &&
+      checkTargetR n (τ == r.typ) (combList r s τ) (basisOfR (combList r s τ) 0 []) r.meas
+        (s.logical τ) (s'.logical τ)
+  ty true && ty false
+
+/-- `CodeDeformation.checkProtocol` with the copies above. -/
+private noncomputable def checkProtocolR (n : ℕ) (s : MStage) (P : List (MRound × MStage)) :
+    Bool :=
+  List.rec (motive := fun _ => MStage → Bool) (fun _ => true)
+    (fun p _ ih s => checkStepR n p.1 s p.2 && ih p.2) P s
+
+private theorem checkProtocol_eq_checkProtocolR (n : ℕ) (s : MStage)
+    (P : List (MRound × MStage)) : checkProtocol n s P = checkProtocolR n s P := by
+  induction P generalizing s with
+  | nil => rfl
+  | cons p P ih =>
+    obtain ⟨r, s'⟩ := p
+    change _ = (checkStepR n r s s' && checkProtocolR n s' P)
+    simp only [checkProtocol, ih, checkStep, checkType, checkTarget, comb, perpAll, dotNat,
+      basisOf_eq_basisOfR, reduce_eq_reduceR, selMask_eq_selMaskR, parityNat_eq_parityR]
+    simp only [beq_eq_natBeq]
+    rfl
+
 theorem N_three : N 3 = 97 := by decide +kernel
 
-theorem rounds_check : checkProtocol (N 3) stage0 rounds = true := by decide +kernel
+theorem rounds_check : checkProtocol (N 3) stage0 rounds = true := by
+  rw [checkProtocol_eq_checkProtocolR]
+  simp only [rounds, stage0, stageOf, gens, gsingles, gsites, gmask, singles, maskOf,
+    checks_eq_checksR, idxOf_eq_idxR]
+  decide +kernel
 
 /-- The logical representatives of the initial and final stages. -/
 theorem logical_reps :
@@ -427,6 +581,215 @@ theorem certZero_sound {R : Region} (h : certZero R = true) : EncodesNone R := b
   obtain ⟨hc, -, -, hk, -⟩ := checkCSSLogicalFrame_sound (by omega) hframe
   exact ⟨hc, hk⟩
 
+/-! ### Kernel evaluation of the certificates
+
+Recursor-based copies of the certificate checks, as for `rounds_check`. -/
+
+/-- `restrict` with `idxR`. -/
+private noncomputable def restrictR (R : Region) (g : ℕ) : ℕ :=
+  ((qubits (W 3) (H 3) R).zipIdx).foldl
+    (fun m pi => if Nat.testBit g (idxR pi.1 (gq 3)) then m ||| 2 ^ pi.2 else m) 0
+
+private theorem restrict_eq_restrictR (R : Region) (g : ℕ) : restrict R g = restrictR R g := by
+  simp only [restrict, restrictR, idxOf_eq_idxR]
+
+/-- `mulVecRows` with the recursor. -/
+private noncomputable def mulVecRowsR (n : ℕ) (rs : List ℕ) (v : ℕ) : ℕ :=
+  List.rec (motive := fun _ => ℕ) 0
+    (fun r _ ih => Nat.add (cond (parityR n (Nat.land r v)) 1 0) (Nat.mul 2 ih)) rs
+
+private theorem mulVecRows_eq_mulVecRowsR (n : ℕ) (rs : List ℕ) (v : ℕ) :
+    PMat.mulVecRows n rs v = mulVecRowsR n rs v := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih =>
+    change _ = (cond (parityR n (r &&& v)) 1 0) + 2 * mulVecRowsR n rs v
+    simp only [PMat.mulVecRows, ih, dotNat, parityNat_eq_parityR, Bool.cond_eq_ite]
+
+/-- `checkCSSLogicalFrame` with `mulVecRowsR`. -/
+private noncomputable def frameR {mX mZ k rX rZ n : ℕ} (HX : PMat mX n) (HZ : PMat mZ n)
+    (LX LZ : PMat k n) (selX : List ℕ) (RX : PMat rX n) (selZ : List ℕ) (RZ : PMat rZ n) :
+    Bool :=
+  let css (A B : List ℕ) : Bool := (A.map fun r => mulVecRowsR n B r).all fun r => Nat.beq r 0
+  let rank (m r : ℕ) (Hr sel Rr : List ℕ) : Bool :=
+    (sel.length == r) && sel.all (fun i => decide (i < m)) &&
+      PMat.isIdRows 0 ((selectRows Hr sel).map fun row => mulVecRowsR n Rr row)
+  css HX.rows HZ.rows && css HX.rows LZ.rows && css HZ.rows LX.rows &&
+    PMat.isIdRows 0 (LX.rows.map fun r => mulVecRowsR n LZ.rows r) &&
+    rank mX rX HX.rows selX RX.rows && rank mZ rZ HZ.rows selZ RZ.rows
+
+private theorem checkCSSLogicalFrame_eq_frameR {mX mZ k rX rZ n : ℕ} (HX : PMat mX n)
+    (HZ : PMat mZ n) (LX LZ : PMat k n) (selX : List ℕ) (RX : PMat rX n) (selZ : List ℕ)
+    (RZ : PMat rZ n) :
+    checkCSSLogicalFrame HX HZ LX LZ selX RX selZ RZ = frameR HX HZ LX LZ selX RX selZ RZ := by
+  simp only [checkCSSLogicalFrame, checkCSS, PMat.allZero, PMat.mulTranspose, PMat.isIdentity,
+    checkRankLower, frameR, mulVecRows_eq_mulVecRowsR, beq_eq_natBeq]
+
+/-- `checkDistColsAux` with the recursors. -/
+private noncomputable def distR : List (ℕ × ℕ) → ℕ → ℕ → ℕ → Bool :=
+  List.rec (motive := fun _ => ℕ → ℕ → ℕ → Bool)
+    (fun _ synH synL => !Nat.beq synH 0 || Nat.beq synL 0)
+    (fun c _ ih w synH synL => Nat.rec (motive := fun _ => Bool) (!Nat.beq synH 0 || Nat.beq synL 0)
+      (fun w' _ => ih w synH synL && ih w' (Nat.xor synH c.1) (Nat.xor synL c.2)) w)
+
+private theorem checkDistColsAux_eq_distR (cols : List (ℕ × ℕ)) (w a b : ℕ) :
+    checkDistColsAux cols w a b = distR cols w a b := by
+  induction cols generalizing w a b with
+  | nil => cases w <;> simp only [checkDistColsAux, bne, beq_eq_natBeq] <;> rfl
+  | cons c cols ih =>
+    obtain ⟨hc, lc⟩ := c
+    cases w with
+    | zero => simp only [checkDistColsAux, bne, beq_eq_natBeq]; rfl
+    | succ w => simp only [checkDistColsAux, ih]; rfl
+
+
+/-- `packColBit` with the recursor. -/
+private noncomputable def packColBitR (j : ℕ) (rs : List ℕ) : ℕ :=
+  List.rec (motive := fun _ => ℕ) 0 (fun r _ ih => (bif r.testBit j then 1 else 0) + 2 * ih) rs
+
+/-- `transposeRows` with the recursors. -/
+private noncomputable def transposeRowsR (k : ℕ) : ℕ → List ℕ → List ℕ :=
+  Nat.rec (motive := fun _ => ℕ → List ℕ → List ℕ) (fun _ _ => [])
+    (fun _ ih j₀ rs => packColBitR j₀ rs :: ih (j₀ + 1) rs) k
+
+private theorem transposeRows_eq_transposeRowsR (k j₀ : ℕ) (rs : List ℕ) :
+    PMat.transposeRows k j₀ rs = transposeRowsR k j₀ rs := by
+  have hp (j : ℕ) (rs : List ℕ) : PMat.packColBit j rs = packColBitR j rs := by
+    induction rs with
+    | nil => rfl
+    | cons r rs ih =>
+      change _ = (bif r.testBit j then 1 else 0) + 2 * packColBitR j rs
+      simp only [PMat.packColBit, ih, Bool.cond_eq_ite]
+  induction k generalizing j₀ with
+  | zero => rfl
+  | succ k ih => simp only [PMat.transposeRows, ih, hp]; rfl
+
+/-- `rankAux` with the recursor and `reduceR`. -/
+private noncomputable def rankAuxR : List ℕ → ℕ → List ℕ → List (ℕ × ℕ × ℕ) →
+    List ℕ × List (ℕ × ℕ × ℕ) :=
+  List.rec (motive := fun _ => ℕ → List ℕ → List (ℕ × ℕ × ℕ) → List ℕ × List (ℕ × ℕ × ℕ))
+    (fun _ sel B => (sel, B))
+    (fun v _ ih i sel B => cond (Nat.beq (reduceR B v 0).1 0) (ih (i + 1) sel B) <|
+      ih (i + 1) (appendR sel [i])
+        (appendR B [(lowBit (reduceR B v 0).1, (reduceR B v 0).1,
+          (reduceR B v 0).2 ^^^ 2 ^ sel.length)]))
+
+private theorem rankAux_eq_rankAuxR (vs : List ℕ) (i : ℕ) (sel : List ℕ)
+    (B : List (ℕ × ℕ × ℕ)) : rankAux vs i sel B = rankAuxR vs i sel B := by
+  induction vs generalizing i sel B with
+  | nil => rfl
+  | cons v vs ih =>
+    have hR : rankAuxR (v :: vs) i sel B = cond (Nat.beq (reduceR B v 0).1 0)
+        (rankAuxR vs (i + 1) sel B) (rankAuxR vs (i + 1) (appendR sel [i])
+          (appendR B [(lowBit (reduceR B v 0).1, (reduceR B v 0).1,
+            (reduceR B v 0).2 ^^^ 2 ^ sel.length)])) := rfl
+    rw [hR, rankAux, reduce_eq_reduceR]
+    simp only [append_eq_appendR]
+    rcases reduceR B v 0 with ⟨_ | w, d⟩ <;> simp [ih]
+
+/-- The step of `fullReduce`. -/
+private def clearStep (e f : ℕ × ℕ × ℕ) : ℕ × ℕ × ℕ :=
+  if e.2.1 &&& f.1 = 0 then e else (e.1, e.2.1 ^^^ f.2.1, e.2.2 ^^^ f.2.2)
+
+/-- `fullReduce` with the recursors: each vector is reduced by the ones after it. -/
+private noncomputable def fullReduceR (B : List (ℕ × ℕ × ℕ)) : List (ℕ × ℕ × ℕ) :=
+  List.rec (motive := fun _ => List (ℕ × ℕ × ℕ)) []
+    (fun e tl ih => foldlR (fun e f => cond (Nat.beq (Nat.land e.2.1 f.1) 0) e
+      (e.1, Nat.xor e.2.1 f.2.1, Nat.xor e.2.2 f.2.2)) e tl :: ih) B
+
+private theorem fullReduce_eq_fullReduceR (B : List (ℕ × ℕ × ℕ)) :
+    fullReduce B = fullReduceR B := by
+  have hstep : (fun e f : ℕ × ℕ × ℕ => cond (Nat.beq (Nat.land e.2.1 f.1) 0) e
+      (e.1, Nat.xor e.2.1 f.2.1, Nat.xor e.2.2 f.2.2)) = clearStep := by
+    funext e f
+    simp only [clearStep, Bool.cond_eq_ite, Nat.beq_eq]
+    rfl
+  have key : ∀ (L : List (ℕ × ℕ × ℕ)) (k : ℕ), B.drop k = L →
+      (L.zipIdx k).map (fun ek => (B.drop (ek.2 + 1)).foldl clearStep ek.1) = fullReduceR L := by
+    intro L
+    induction L with
+    | nil => intro k _; rfl
+    | cons e tl ih =>
+      intro k hk
+      have hk' : B.drop (k + 1) = tl := by
+        rw [← List.drop_drop, hk, List.drop_one, List.tail_cons]
+      rw [List.zipIdx_cons, List.map_cons, ih (k + 1) hk', hk', foldl_eq_foldlR, ← hstep]
+      rfl
+  exact key B 0 rfl
+
+/-- `rankCert` with the copies above. -/
+private noncomputable def rankCertR (rows : List ℕ) : List ℕ × List ℕ :=
+  let p := rankAuxR rows 0 [] []
+  let B := fullReduceR p.2
+  (p.1, (List.range p.1.length).map fun i =>
+    foldlR (fun m e => cond (Nat.testBit e.2.2 i) (Nat.lor m e.1) m) 0 B)
+
+private theorem rankCert_eq_rankCertR (rows : List ℕ) : rankCert rows = rankCertR rows := by
+  simp only [rankCert, rankCertR, rankAux_eq_rankAuxR, fullReduce_eq_fullReduceR,
+    foldl_eq_foldlR, Bool.cond_eq_ite]
+  rfl
+
+/-- `checkDistLower` with `distR`. -/
+private noncomputable def distLowerR {m l n : ℕ} (H : PMat m n) (L : PMat l n) (d : ℕ) : Bool :=
+  match d with
+  | 0 => true
+  | w + 1 => distR (List.zip (transposeRowsR n 0 H.rows) (transposeRowsR n 0 L.rows)) w 0 0
+
+private theorem checkDistLower_eq_distLowerR {m l n : ℕ} (H : PMat m n) (L : PMat l n) (d : ℕ) :
+    checkDistLower H L d = distLowerR H L d := by
+  cases d with
+  | zero => rfl
+  | succ w =>
+    simp only [checkDistLower, distLowerR, PMat.transpose, transposeRows_eq_transposeRowsR,
+      checkDistColsAux_eq_distR]
+
+/-- `hRows` with `idxR`. -/
+private noncomputable def hRowsR (R : Region) (t : Bool) : List ℕ :=
+  checksR (W 3) (H 3) R (qubits (W 3) (H 3) R) t
+
+/-- `certOne` with the recursor-based copies. -/
+private noncomputable def certOneR (R : Region) (lx lz d : ℕ) : Bool :=
+  frameR (PMat.ofRows (nq R) (hRowsR R true)) (PMat.ofRows (nq R) (hRowsR R false))
+      (⟨[restrictR R lx], rfl⟩ : PMat 1 (nq R)) (⟨[restrictR R lz], rfl⟩ : PMat 1 (nq R))
+      (rankCertR (hRowsR R true)).1 (PMat.ofRows (nq R) (rankCertR (hRowsR R true)).2)
+      (rankCertR (hRowsR R false)).1 (PMat.ofRows (nq R) (rankCertR (hRowsR R false)).2) &&
+    ((rankCertR (hRowsR R true)).2.length + (rankCertR (hRowsR R false)).2.length + 1 ==
+      nq R) &&
+    distLowerR (PMat.ofRows (nq R) (hRowsR R false)) (⟨[restrictR R lz], rfl⟩ : PMat 1 (nq R))
+      d &&
+    distLowerR (PMat.ofRows (nq R) (hRowsR R true)) (⟨[restrictR R lx], rfl⟩ : PMat 1 (nq R)) d
+
+private theorem certOne_eq_certOneR (R : Region) (lx lz d : ℕ) :
+    certOne R lx lz d = certOneR R lx lz d := by
+  have hx : hRows R true = hRowsR R true := checks_eq_checksR _ _ _ _ _
+  have hz : hRows R false = hRowsR R false := checks_eq_checksR _ _ _ _ _
+  unfold certOne certOneR hMat
+  rw [hx, hz, rankCert_eq_rankCertR, rankCert_eq_rankCertR]
+  simp only [restrict_eq_restrictR, checkCSSLogicalFrame_eq_frameR,
+    checkDistLower_eq_distLowerR]
+
+private theorem encodesOne_of_certOneR {R : Region} {lx lz d : ℕ}
+    (h : certOneR R lx lz d = true) : EncodesOne R d :=
+  certOne_sound ((certOne_eq_certOneR R lx lz d).trans h)
+
+
+/-- `certZero` with the recursor-based copies. -/
+private noncomputable def certZeroR (R : Region) : Bool :=
+  frameR (PMat.ofRows (nq R) (hRowsR R true)) (PMat.ofRows (nq R) (hRowsR R false))
+      (⟨[], rfl⟩ : PMat 0 (nq R)) (⟨[], rfl⟩ : PMat 0 (nq R))
+      (rankCertR (hRowsR R true)).1 (PMat.ofRows (nq R) (rankCertR (hRowsR R true)).2)
+      (rankCertR (hRowsR R false)).1 (PMat.ofRows (nq R) (rankCertR (hRowsR R false)).2) &&
+    ((rankCertR (hRowsR R true)).2.length + (rankCertR (hRowsR R false)).2.length == nq R)
+
+private theorem encodesNone_of_certZeroR {R : Region} (h : certZeroR R = true) :
+    EncodesNone R := by
+  refine certZero_sound ?_
+  have hx : hRows R true = hRowsR R true := checks_eq_checksR _ _ _ _ _
+  have hz : hRows R false = hRowsR R false := checks_eq_checksR _ _ _ _ _
+  unfold certZero hMat
+  rw [hx, hz, rankCert_eq_rankCertR, rankCert_eq_rankCertR, checkCSSLogicalFrame_eq_frameR]
+  exact h
+
 /-- **`k = 1` and distance `≥ L` at every stage (`L = 3`).** The data patch, the patches after
 each of the four merges (the last one the cross), and the data parts after each of the four
 splits all encode exactly one qubit, with `X` and `Z` distance at least `3`: in the book's
@@ -437,20 +800,23 @@ theorem encodesOne_stages :
     EncodesOne (patchD 3) 3 ∧ EncodesOne (merged1 3) 3 ∧ EncodesOne (merged2 3) 3 ∧
       EncodesOne (merged3 3) 3 ∧ EncodesOne (merged4 3) 3 ∧ EncodesOne (data1 3) 3 ∧
       EncodesOne (data2 3) 3 ∧ EncodesOne (data3 3) 3 ∧ EncodesOne (patchDRot 3) 3 :=
-  ⟨certOne_sound (lx := gmask 3 (xBarD 3)) (lz := gmask 3 (zBarD 3)) (by decide +kernel),
-    certOne_sound (lx := 73787117032594997248) (lz := 37779508324810855809024)
+  ⟨encodesOne_of_certOneR (lx := gmask 3 (xBarD 3)) (lz := gmask 3 (zBarD 3)) (by decide +kernel),
+    encodesOne_of_certOneR (lx := 73787117032594997248) (lz := 37779508324810855809024)
       (by decide +kernel),
-    certOne_sound (lx := 4796153599902240210944) (lz := 37779508324810855809024)
+    encodesOne_of_certOneR (lx := 4796153599902240210944) (lz := 37779508324810855809024)
       (by decide +kernel),
-    certOne_sound (lx := 4796153599902240210944) (lz := 37779508324810857906176)
+    encodesOne_of_certOneR (lx := 4796153599902240210944) (lz := 37779508324810857906176)
       (by decide +kernel),
-    certOne_sound (lx := 4796153599902269571072) (lz := 37779508324810857906176)
+    encodesOne_of_certOneR (lx := 4796153599902269571072) (lz := 37779508324810857906176)
       (by decide +kernel),
-    certOne_sound (lx := 4796153599902252793856) (lz := 2436741393391663645196288)
+    encodesOne_of_certOneR (lx := 4796153599902252793856) (lz := 2436741393391663645196288)
       (by decide +kernel),
-    certOne_sound (lx := 36965686479226404864) (lz := 288230926714929152) (by decide +kernel),
-    certOne_sound (lx := 72198331807301632) (lz := 288230926714929152) (by decide +kernel),
-    certOne_sound (lx := gmask 3 (xBarRot 3)) (lz := gmask 3 (zBarRot 3)) (by decide +kernel)⟩
+    encodesOne_of_certOneR (lx := 36965686479226404864) (lz := 288230926714929152)
+      (by decide +kernel),
+    encodesOne_of_certOneR (lx := 72198331807301632) (lz := 288230926714929152)
+      (by decide +kernel),
+    encodesOne_of_certOneR (lx := gmask 3 (xBarRot 3)) (lz := gmask 3 (zBarRot 3))
+      (by decide +kernel)⟩
 
 /-- **The ancillas and the split-off pieces encode nothing (`L = 3`).** Each ancilla has two
 adjacent rough and two adjacent smooth sides (`k = 0`), and each piece split off at the end
@@ -462,10 +828,10 @@ theorem encodesNone_ancillas :
       EncodesNone (fun x y => split2 3 x y && remR 3 x y) ∧
       EncodesNone (fun x y => split3 3 x y && remB 3 x y) ∧
       EncodesNone (fun x y => split4 3 x y && remL 3 x y) :=
-  ⟨certZero_sound (by decide +kernel), certZero_sound (by decide +kernel),
-    certZero_sound (by decide +kernel), certZero_sound (by decide +kernel),
-    certZero_sound (by decide +kernel), certZero_sound (by decide +kernel),
-    certZero_sound (by decide +kernel), certZero_sound (by decide +kernel)⟩
+  ⟨encodesNone_of_certZeroR (by decide +kernel), encodesNone_of_certZeroR (by decide +kernel),
+    encodesNone_of_certZeroR (by decide +kernel), encodesNone_of_certZeroR (by decide +kernel),
+    encodesNone_of_certZeroR (by decide +kernel), encodesNone_of_certZeroR (by decide +kernel),
+    encodesNone_of_certZeroR (by decide +kernel), encodesNone_of_certZeroR (by decide +kernel)⟩
 
 /-! ### The logical action of the rotation -/
 

@@ -40,26 +40,29 @@ section Gens
 variable {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
+/-- The input `|0…0⟩` of the qubits. -/
+abbrev zeroIn : (Q → F2) → ℂ := fun u => if u = 0 then 1 else 0
+
 /-- The branch vectors with faults in a smaller set are branch vectors with faults in a larger
 set. -/
 theorem gens_mono (β had ph dg : L → Bool) {Φ Φ' : Finset L} (hΦ : Φ ⊆ Φ')
     (P : List (L × CSSTower.Op Q)) :
-    gens (H := H) β had ph dg Φ P ⊆ gens β had ph dg Φ' P :=
+    gens (H := H) β had ph dg zeroIn Φ P ⊆ gens β had ph dg zeroIn Φ' P :=
   fun _ ⟨s, F, m, h, hF, hs, hrec, e⟩ =>
     ⟨s, F, m, h, fun l hl => hF l fun hl' => hl (hΦ hl'), hs, hrec, e⟩
 
 /-- The initial state is a branch vector of the empty program. -/
 theorem initVec_mem_gens (β had ph dg : L → Bool) (Φ : Finset L) (h₀ : H) :
-    initVec L Q h₀ ∈ gens β had ph dg Φ ([] : List (L × CSSTower.Op Q)) := by
+    initVec L Q h₀ ∈ gens β had ph dg zeroIn Φ ([] : List (L × CSSTower.Op Q)) := by
   refine ⟨0, 0, 0, h₀, fun _ _ => rfl, fun _ _ => rfl, rfl, ?_⟩
-  rw [initVec]
+  rw [initVec, kvec_zero]
   congr 1
 
 /-- The combinations of branch vectors of a program vanish at the registers with a set cell
 outside the program. -/
 theorem apply_eq_zero_of_mem_span_gens {β had ph dg : L → Bool} {Φ : Finset L}
     {P : List (L × CSSTower.Op Q)} {Ψ : StateSp (Cfg L Q) H}
-    (hΨ : Ψ ∈ Submodule.span ℂ (gens β had ph dg Φ P)) (p : Cfg L Q) {l : L}
+    (hΨ : Ψ ∈ Submodule.span ℂ (gens β had ph dg zeroIn Φ P)) (p : Cfg L Q) {l : L}
     (hl : l ∉ P.map Prod.fst) (hp : p.1 l = true) : Ψ p = 0 := by
   induction hΨ using Submodule.span_induction with
   | mem v hv =>
@@ -83,10 +86,10 @@ theorem prod_slotOp_mem_span {β had ph dg : L → Bool} {Φ : Finset L}
       (∀ x ∈ ys,
         (x.1 ∉ Φ → N x.1 = fun b => skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 0 b) ∧
           (x.1 ∈ Φ → ∀ b, IsLocalMat (opSupp x.2) (N x.1 b))) →
-      ∀ Ψ ∈ Submodule.span ℂ (gens (H := H) β had ph dg Φ P),
+      ∀ Ψ ∈ Submodule.span ℂ (gens (H := H) β had ph dg zeroIn Φ P),
         (ys.map fun x =>
             slotOp x.1 (N x.1) fun _ => ContinuousLinearMap.id ℂ H).reverse.prod Ψ ∈
-          Submodule.span ℂ (gens β had ph dg Φ (P ++ ys)) := by
+          Submodule.span ℂ (gens β had ph dg zeroIn Φ (P ++ ys)) := by
   intro ys
   induction ys with
   | nil =>
@@ -99,7 +102,7 @@ theorem prod_slotOp_mem_span {β had ph dg : L → Bool} {Φ : Finset L}
       rw [List.map_append, List.map_cons] at hnd
       exact (List.nodup_append.mp hnd).2.2 _ h _ List.mem_cons_self rfl
     have hstep : slotOp x.1 (N x.1) (fun _ => ContinuousLinearMap.id ℂ H) Ψ ∈
-        Submodule.span ℂ (gens β had ph dg Φ (P ++ [x])) := by
+        Submodule.span ℂ (gens β had ph dg zeroIn Φ (P ++ [x])) := by
       refine map_mem_span (slotOp x.1 (N x.1) fun _ => ContinuousLinearMap.id ℂ H).toLinearMap
         (fun v hv => ?_) hΨ
       obtain ⟨hid, hloc⟩ := hN x List.mem_cons_self
@@ -167,9 +170,9 @@ the coupling switched off outside `Ξ` maps the combinations of branch vectors o
 before `j`, with Pauli faults in `Ξ`, to those of the locations before `j + 1`. -/
 theorem stepEvol_mem_span (Ξ : Finset (Option D.L)) {j : ℕ} (hj : j < M.steps)
     {Ψ : StateSp (Cfg D.L D.Q) H}
-    (hΨ : Ψ ∈ Submodule.span ℂ (gens D.basis D.had D.ph D.dg Ξ.eraseNone (M.before j))) :
+    (hΨ : Ψ ∈ Submodule.span ℂ (gens D.basis D.had D.ph D.dg zeroIn Ξ.eraseNone (M.before j))) :
     M.stepEvol Ξ j Ψ ∈
-      Submodule.span ℂ (gens D.basis D.had D.ph D.dg Ξ.eraseNone (M.before (j + 1))) := by
+      Submodule.span ℂ (gens D.basis D.had D.ph D.dg zeroIn Ξ.eraseNone (M.before (j + 1))) := by
   obtain ⟨ι, _, E, N, hid, hloc, hEq⟩ := M.stepEvol_apply_clear Ξ hj
   have hclear : ∀ p : Cfg D.L D.Q, (∃ x ∈ M.layer j, p.1 x.1 = true) → Ψ p = 0 := by
     rintro p ⟨x, hx, hpx⟩
@@ -196,10 +199,10 @@ theorem stepEvol_mem_span (Ξ : Finset (Option D.L)) {j : ℕ} (hj : j < M.steps
 the span of the branch vectors of the circuit with Pauli faults in `Ξ`. -/
 theorem switchedEvolution_mem_span (Ξ : Finset (Option D.L)) (h₀ : H) :
     switchedEvolution M.HS M.HB M.hSB M.cloc M.steps Ξ (initVec D.L D.Q h₀) ∈
-      Submodule.span ℂ (gens D.basis D.had D.ph D.dg Ξ.eraseNone D.prog) := by
+      Submodule.span ℂ (gens D.basis D.had D.ph D.dg zeroIn Ξ.eraseNone D.prog) := by
   rw [M.switchedEvolution_eq]
   have key : ∀ j ≤ M.steps, tprod (M.stepEvol Ξ) j (initVec D.L D.Q h₀) ∈
-      Submodule.span ℂ (gens D.basis D.had D.ph D.dg Ξ.eraseNone (M.before j)) := by
+      Submodule.span ℂ (gens D.basis D.had D.ph D.dg zeroIn Ξ.eraseNone (M.before j)) := by
     intro j
     induction j with
     | zero =>
@@ -215,7 +218,7 @@ theorem switchedEvolution_mem_span (Ξ : Finset (Option D.L)) (h₀ : H) :
 with Pauli faults in `Ω`. -/
 theorem W_mem_span (Ω : Finset D.L) (h₀ : H) :
     M.W Ω (initVec D.L D.Q h₀) ∈
-      Submodule.span ℂ (gens D.basis D.had D.ph D.dg Ω D.prog) := by
+      Submodule.span ℂ (gens D.basis D.had D.ph D.dg zeroIn Ω D.prog) := by
   rw [W_eq_limitW, limitW, _root_.sum_apply]
   refine Submodule.sum_mem _ fun Ξ hΞ => ?_
   have hsub : Ξ.eraseNone ⊆ Ω := fun l hl => by
@@ -235,6 +238,7 @@ theorem bornLaw_pos_of_W [DecidableEq Out] (Ω : Finset D.L) (h₀ : H) (p : Cfg
       0 < D.bornLaw F (D.readout (regRec D.prog p.1)) := by
   obtain ⟨F, m, hF, hrec, hu⟩ := exists_branch_of_mem_span (M.W_mem_span Ω h₀) p hp
   refine ⟨F, hF, ?_⟩
+  rw [kvec_zero] at hu
   have h := bornLaw_pos_of_kcol_ne_zero D F m hu
   rwa [show D.qrecord F m = regRec D.prog p.1 from hrec] at h
 

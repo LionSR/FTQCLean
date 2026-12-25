@@ -82,22 +82,20 @@ namespace RemoteCNOT
 
 /-! ### Two-valued amplitudes -/
 
-theorem bit_cases : ∀ a : F2, a = 0 ∨ a = 1 := by decide
-
 theorem bit_one_add_one : (1 : F2) + 1 = 0 := by decide
 
 /-- The sign `(-1)^a` of a bit. -/
 def chi (a : F2) : ℂ := if a = 0 then 1 else -1
 
 theorem chi_add (a b : F2) : chi (a + b) = chi a * chi b := by
-  rcases bit_cases a with rfl | rfl <;> rcases bit_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [chi, bit_one_add_one]
 
 theorem chi_mul_self (a : F2) : chi a * chi a = 1 := by
-  rcases bit_cases a with rfl | rfl <;> simp [chi]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [chi]
 
 theorem star_chi (a : F2) : star (chi a) = chi a := by
-  rcases bit_cases a with rfl | rfl <;> simp [chi]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [chi]
 
 /-- The amplitude `1/√2`. -/
 noncomputable def sh : ℂ := ((Real.sqrt 2)⁻¹ : ℝ)
@@ -166,9 +164,10 @@ def pauliErr (x z : F2) (ψ : State2) : State2 := fun c t => chi (z * c) * ψ c 
 /-- After Alice's measurement and Bob's correction, the pair forces `b = c + x`. -/
 theorem pairState_shift (x z m c b : F2) :
     pairState x z (m + c) (b + m) = if b = c + x then sh * chi (z * (c + m)) else 0 := by
-  rcases bit_cases x with rfl | rfl <;> rcases bit_cases z with rfl | rfl <;>
-    rcases bit_cases m with rfl | rfl <;> rcases bit_cases c with rfl | rfl <;>
-    rcases bit_cases b with rfl | rfl <;> simp [pairState, chi, bit_one_add_one]
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one m with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [pairState, chi, bit_one_add_one]
 
 /-- **The remote `CNOT` theorem**: for every outcome `(m, k)` the output is
 `(±1/2) Z_c^z X_t^x CNOT |ψ⟩`: the `X` error of the pair becomes an `X` error on the target, its

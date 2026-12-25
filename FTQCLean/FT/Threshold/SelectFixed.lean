@@ -266,7 +266,7 @@ theorem trackUse_eq_firstUse {ys : List (C.L × Op C.Q)} {q : C.Q}
   induction ys with
   | nil => rfl
   | cons y ys ih =>
-    rw [skel_cons, BitTower.firstUse_cons, Op.supp_toBit]
+    rw [skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit]
     by_cases hq : q ∈ y.2.supp
     · rw [C.trackUse_cons_of_mem c hq]
       simp only [hq, ↓reduceIte]
@@ -307,7 +307,7 @@ theorem firstUse_fixAux (ys : List (C.L × Op C.Q)) (q : C.Q) :
   induction ys generalizing q with
   | nil => rfl
   | cons y ys ih =>
-    rw [fixAux, skel_cons, BitTower.firstUse_cons, Op.supp_toBit, supp_map]
+    rw [fixAux, skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit, supp_map]
     have e : renSwaps (C.movesOf c (y :: ys)) q =
         renSwaps (C.movesOf c ys) (renSwaps (C.movesAt c y) q) := by
       rw [movesOf_cons, renSwaps_append, Equiv.trans_apply]
@@ -362,7 +362,7 @@ theorem outs_fix {pre rest : List (C.L × Op C.Q)} {x : C.L × Op C.Q}
     exact fun hm => hnd.2.2 x.1 hm x.1 (by simp) rfl
   rw [hsplit, h1, fixAux, skel_append, skel_cons, BitTower.outs_append _ hx]
   change BitTower.HasSupp.supp (Op.toBit _) = _
-  rw [Op.supp_toBit, supp_map]
+  rw [Op.hasSupp_toBit, supp_map]
 
 /-- The qubits that are dead after the locations `pre`: those of the blocks of the attempts of
 the choices made there. -/

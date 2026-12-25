@@ -80,9 +80,6 @@ theorem zmod_two_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
 private theorem zmod_two_one_add_one : (1 : ZMod 2) + 1 = 0 :=
   rfl
 
-private theorem zmod_two_zero_ne_one : (0 : ZMod 2) ≠ 1 := by
-  decide
-
 /-- The Pauli matrix `X` is unitary. -/
 theorem pauliX_conjTranspose_mul_self : pauliXᴴ * pauliX = 1 := by
   ext a b
@@ -130,6 +127,16 @@ noncomputable def dephasingChannel (p : ℝ) : KrausFamily (ZMod 2) (ZMod 2) :=
 (Gottesman, Definition 1.3, p. 13). -/
 noncomputable def depolarizingChannel (p : ℝ) : KrausFamily (ZMod 2) (ZMod 2) :=
   pauliChannel ![1 - p, p / 3, p / 3, p / 3]
+
+theorem depolarizing_weight_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (i : Fin 4) :
+    0 ≤ (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i := by
+  fin_cases i <;> simp <;> linarith
+
+theorem sum_depolarizing_weight (p : ℝ) :
+    ∑ i, (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i = 1 := by
+  simp only [Fin.sum_univ_four]
+  simp
+  ring
 
 /-- The amplitude damping channel with decay probability `p`
 (Gottesman, Definition 1.5, p. 15): the Kraus operators are the diagonal matrix with entries

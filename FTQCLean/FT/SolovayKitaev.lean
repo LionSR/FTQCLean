@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SolovayKitaev.Commutator
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Topology.Algebra.Star.Unitary
 
 /-!
 # The Solovay–Kitaev theorem
@@ -36,12 +36,13 @@ approximates every `U ∈ SU(2)` to accuracy `ε` in the operator norm with word
    (`IsNet.solovayKitaev`); equivalently `≤ K log^κ (1/ε)` for `ε ≤ 1/2`
    (`IsNet.solovayKitaev_polylog`).
 
-4. **Initial nets and instantiation.** `SU(n)` is compact (`isCompact_specialUnitaryGroup`), so
-   density of the generated subgroup yields an `(L₀, ε₀)`-net for every `ε₀ > 0`
-   (`exists_isNet_of_dense`). This gives the Solovay–Kitaev theorem for every inverse-closed
-   dense gate set in `SU(2)` (`solovayKitaev_su2`), and in particular for Clifford + T,
-   `{H, H†, T, T†}`, using `Universality.su2CliffordT_dense` (`solovayKitaev_cliffordT`), and
-   up to a global phase for every `U ∈ U(2)` (`solovayKitaev_cliffordT_unitary`).
+4. **Initial nets and instantiation.** `SU(n)` is compact
+   (`Matrix.specialUnitaryGroup.isCompact`), so density of the generated subgroup yields an
+   `(L₀, ε₀)`-net for every `ε₀ > 0` (`exists_isNet_of_dense`). This gives the Solovay–Kitaev
+   theorem for every inverse-closed dense gate set in `SU(2)` (`solovayKitaev_su2`), and in
+   particular for Clifford + T, `{H, H†, T, T†}`, using `Universality.su2CliffordT_dense`
+   (`solovayKitaev_cliffordT`), and up to a global phase for every `U ∈ U(2)`
+   (`solovayKitaev_cliffordT_unitary`).
 
 5. **Whole circuits** (Gottesman, Section 15.1.1). Replacing the `T` gates of a circuit by
    approximations changes the product by at most the sum of the gate errors
@@ -436,11 +437,13 @@ theorem norm_prod_skApprox_sub_le {base : SU[n] → List SU[n]} {ε₀ : ℝ}
     set l₀ := skApprox base decomp k U
     set Δ : SU[n] := U * l₀.prod⁻¹
     have hΔ : ‖(Δ : Matrix n n ℂ) - 1‖ ≤ ε := by
+      have hu : star ((l₀.prod : SU[n]) : Matrix n n ℂ) ∈ unitary (Matrix n n ℂ) :=
+        Unitary.star_mem (coe_mem_unitary l₀.prod)
       have h : (Δ : Matrix n n ℂ) - 1 =
           ((U : Matrix n n ℂ) - (l₀.prod : SU[n])) * star ((l₀.prod : SU[n]) : Matrix n n ℂ) := by
         change (U : Matrix n n ℂ) * star ((l₀.prod : SU[n]) : Matrix n n ℂ) - 1 = _
-        rw [sub_mul, Unitary.mul_star_self_of_mem (coe_mem_unitary _)]
-      rw [h, CStarRing.norm_mul_mem_unitary _ (Unitary.star_mem (coe_mem_unitary _)), norm_sub_rev]
+        rw [sub_mul, Unitary.mul_star_self_of_mem (coe_mem_unitary l₀.prod)]
+      rw [h, CStarRing.norm_mul_mem_unitary _ hu, norm_sub_rev]
       exact ih U
     obtain ⟨hVW, hV, hW⟩ := hdecomp Δ (hΔ.trans (h1.trans hε₀r))
     have hsq : √‖(Δ : Matrix n n ℂ) - 1‖ ≤ √ε := Real.sqrt_le_sqrt hΔ
@@ -507,7 +510,7 @@ theorem IsNet.solovayKitaev {S : Set SU[n]} (hS : IsInvClosed S) {C r : ℝ} (hC
         Real.log (1 / (skConst C ^ 2 * ε₀))) ^ skExponent) := by
   set c := skConst C
   have hc1 : 1 ≤ c := one_le_skConst hC
-  have hc2 : 1 ≤ c ^ 2 := by nlinarith
+  have hc2 : 1 ≤ c ^ 2 := one_le_pow₀ hc1
   set x₀ := c ^ 2 * ε₀
   have hx₀ : 0 < x₀ := by positivity
   set a := Real.log (1 / x₀)
@@ -516,8 +519,7 @@ theorem IsNet.solovayKitaev {S : Set SU[n]} (hS : IsInvClosed S) {C r : ℝ} (hC
   have hℓ : 0 ≤ ℓ := Real.log_nonneg (by rw [le_one_div (by norm_num) hε]; simpa using hε1)
   have hbound_nonneg : 0 ≤ (ℓ / a) ^ skExponent := Real.rpow_nonneg (div_nonneg hℓ ha.le) _
   have hL₀ : (L₀ : ℝ) ≤ L₀ * (1 + 5 * (ℓ / a) ^ skExponent) := by
-    have : (1 : ℝ) ≤ 1 + 5 * (ℓ / a) ^ skExponent := by linarith
-    nlinarith [(Nat.cast_nonneg L₀ : (0 : ℝ) ≤ L₀)]
+    linarith [mul_nonneg (Nat.cast_nonneg L₀ : (0 : ℝ) ≤ L₀) hbound_nonneg]
   rcases lt_or_ge ε₀ ε with hlt | hle
   · -- the initial net is already accurate enough
     obtain ⟨l, hl, hlen, hdist⟩ := hnet U
@@ -532,8 +534,7 @@ theorem IsNet.solovayKitaev {S : Set SU[n]} (hS : IsInvClosed S) {C r : ℝ} (hC
     have hRℓ : R ≤ ℓ / a := by
       apply div_le_div_of_nonneg_right _ ha.le
       apply Real.log_le_log (by positivity)
-      apply one_div_le_one_div_of_le hε
-      nlinarith
+      exact one_div_le_one_div_of_le hε (le_mul_of_one_le_left hε.le hc2)
     have hex : ∃ k : ℕ, R < (3 / 2 : ℝ) ^ k := pow_unbounded_of_one_lt R (by norm_num)
     classical
     set k := Nat.find hex
@@ -559,7 +560,7 @@ theorem IsNet.solovayKitaev {S : Set SU[n]} (hS : IsInvClosed S) {C r : ℝ} (hC
         have hlogy : Real.log y = -(R * a) := by
           simp [R, div_mul_cancel₀ _ ha.ne', Real.log_inv]
         rw [hlogx, hlogy]
-        nlinarith
+        linarith [mul_lt_mul_of_pos_right hk ha]
       have hc2pos : 0 < c ^ 2 := by positivity
       have : c ^ 2 * skEps c ε₀ k < c ^ 2 * ε := by rw [hcf]; exact hlt
       exact lt_of_mul_lt_mul_left this hc2pos.le
@@ -572,7 +573,7 @@ theorem IsNet.solovayKitaev {S : Set SU[n]} (hS : IsInvClosed S) {C r : ℝ} (hC
       have hL0 : (0 : ℝ) ≤ L₀ := Nat.cast_nonneg L₀
       calc (l.length : ℝ) ≤ 5 ^ m * 5 * L₀ := hlen'
         _ ≤ (ℓ / a) ^ skExponent * 5 * L₀ := by gcongr
-        _ ≤ L₀ * (1 + 5 * (ℓ / a) ^ skExponent) := by nlinarith
+        _ ≤ L₀ * (1 + 5 * (ℓ / a) ^ skExponent) := by linarith
 
 /-- **Solovay–Kitaev, `O(log^κ (1/ε))` form**: under the hypotheses of
 `IsNet.solovayKitaev` there is a constant `K` such that every `U ∈ SU(n)` is `ε`-approximated,
@@ -618,36 +619,6 @@ theorem IsNet.solovayKitaev_polylog {S : Set SU[n]} (hS : IsInvClosed S) {C r : 
 end Complexity
 
 /-! ### Compactness of `SU(n)` and initial nets from density -/
-
-section Compactness
-
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- `SU(n)` is a compact subset of `Matrix n n ℂ`: it is closed and its entries are bounded
-by `1`. -/
-theorem isCompact_specialUnitaryGroup :
-    IsCompact (Matrix.specialUnitaryGroup n ℂ : Set (Matrix n n ℂ)) := by
-  have hK : IsCompact (Set.univ.pi fun _ : n => Set.univ.pi fun _ : n =>
-      Metric.closedBall (0 : ℂ) 1) :=
-    isCompact_univ_pi fun _ => isCompact_univ_pi fun _ => isCompact_closedBall _ _
-  have hclosed : IsClosed (Matrix.specialUnitaryGroup n ℂ : Set (Matrix n n ℂ)) := by
-    have heq : (Matrix.specialUnitaryGroup n ℂ : Set (Matrix n n ℂ)) =
-        (unitary (Matrix n n ℂ) : Set (Matrix n n ℂ)) ∩ {A | A.det = 1} := by
-      ext A
-      exact Matrix.mem_specialUnitaryGroup_iff
-    rw [heq]
-    exact IsClosed.inter isClosed_unitary (isClosed_eq (continuous_id.matrix_det) continuous_const)
-  refine hK.of_isClosed_subset hclosed ?_
-  intro A hA
-  simp only [Set.mem_pi, Set.mem_univ, true_implies, Metric.mem_closedBall, dist_zero_right]
-  intro i j
-  exact entry_norm_bound_of_unitary (Matrix.mem_specialUnitaryGroup_iff.mp hA).1 i j
-
-instance instCompactSpaceSpecialUnitaryGroup :
-    CompactSpace (Matrix.specialUnitaryGroup n ℂ) :=
-  isCompact_iff_compactSpace.mp isCompact_specialUnitaryGroup
-
-end Compactness
 
 section Nets
 
@@ -695,7 +666,7 @@ local notation "SU[" n "]" => Matrix.specialUnitaryGroup n ℂ
 theorem hasBalancedCommutators_su2 (r : ℝ) : HasBalancedCommutators F2 1 r := by
   intro U _
   obtain ⟨V, W, h, hV, hW⟩ := su2_exists_balanced_groupComm U
-  exact ⟨V, W, h, by rwa [one_mul], by rwa [one_mul]⟩
+  exact ⟨V, W, h, by rw [one_mul]; exact hV, by rw [one_mul]; exact hW⟩
 
 theorem skConst_one : skConst 1 = 10 := by
   norm_num [skConst]
@@ -788,36 +759,6 @@ theorem solovayKitaev_cliffordT :
         ‖((l.prod : SU[F2]) : Matrix F2 F2 ℂ) - U‖ < ε ∧
         (l.length : ℝ) ≤ K * Real.log (1 / ε) ^ skExponent :=
   solovayKitaev_su2 isInvClosed_cliffordTGateSet dense_closure_cliffordTGateSet
-
-/-- Every unitary is a global phase times a special unitary: for `U ∈ U(n)` (`n` nonempty) there
-is `μ` with `|μ| = 1` and `μ⁻¹ U ∈ SU(n)`. -/
-theorem exists_phase_mem_specialUnitaryGroup {n : Type*} [Fintype n] [DecidableEq n]
-    [Nonempty n] (U : Matrix.unitaryGroup n ℂ) :
-    ∃ μ : ℂ, ‖μ‖ = 1 ∧ μ⁻¹ • (U : Matrix n n ℂ) ∈ Matrix.specialUnitaryGroup n ℂ := by
-  have hpos : 0 < Fintype.card n := Fintype.card_pos
-  have hdet_norm : ‖(U : Matrix n n ℂ).det‖ = 1 := by
-    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.property)
-    rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
-      Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
-    exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
-      (by exact_mod_cast h)
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq (U : Matrix n n ℂ).det hpos
-  have hμn : ‖μ‖ = 1 := by
-    have h : ‖μ‖ ^ Fintype.card n = 1 := by rw [← norm_pow, hμ, hdet_norm]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hpos.ne').mp h
-  refine ⟨μ, hμn, ?_⟩
-  rw [Matrix.mem_specialUnitaryGroup_iff]
-  refine ⟨?_, ?_⟩
-  · rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-      Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      show star μ⁻¹ * μ⁻¹ = 1 by
-        rw [star_inv₀, ← mul_inv, Complex.star_def, Complex.conj_mul', hμn]; simp,
-      one_smul]
-    exact Matrix.mem_unitaryGroup_iff'.mp U.property
-  · rw [Matrix.det_smul, inv_pow, hμ, inv_mul_cancel₀]
-    intro h
-    rw [h] at hdet_norm
-    simp at hdet_norm
 
 /-- **Solovay–Kitaev for arbitrary single-qubit unitaries up to global phase**: there is a
 constant `K` such that every `U ∈ U(2)` is approximated within `ε ∈ (0, 1/2]` in the operator

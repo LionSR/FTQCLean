@@ -50,7 +50,7 @@ noncomputable def outcomeData (L : TimedCircuit β) : DetectorData L.flat Empty 
 /-- **The law of the outcomes of the logical circuit** without noise, for blocks prepared in the
 bases `pb`. -/
 noncomputable def outcomeLaw (L : TimedCircuit β) (pb : β → CheckBasis) : (β → F2) → ℝ :=
-  cleanObsLaw L.flat L.outcomeData (vecMulVec (productKet pb) (star (productKet pb))) 0
+  cleanObsLawAt L.flat L.outcomeData (vecMulVec (productKet pb) (star (productKet pb))) 0
 
 /-- The parities of the outcomes that the logical circuit determines. -/
 noncomputable def outcomeParities (L : TimedCircuit β) (pb mb : β → CheckBasis) :
@@ -153,7 +153,7 @@ logical qubit of the code. -/
 theorem cleanObsLaw_withExtraction (hcol : IsSchedule τ H col) (hL : L.IsTransversal pb mb)
     (hG : ∀ t, LinearIndependent F2 (G t)) (hGH : ∀ t l j, τ j ≠ t → H j ⬝ᵥ G t l = 0)
     (hcss : ∀ j j', τ j ≠ τ j' → H j ⬝ᵥ H j' = 0) :
-    cleanObsLaw _ (L.detectorData pb mb τ H col hcol G) (L.physicalInput pb τ) 0 =
+    cleanObsLawAt _ (L.detectorData pb mb τ H col hcol G) (L.physicalInput pb τ) 0 =
       fun o => ∏ l, L.outcomeLaw pb fun b => o (b, l) := by
   classical
   have hbd := fun (d : Fin L.N × β × K) q => eq_of_detectorRegion_ne_zero (col := col) hL hcss d q

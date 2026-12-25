@@ -245,6 +245,23 @@ theorem firstOn_epre {ι : R → B} (hι : Function.Injective ι) (r : R) :
   have := hι (supp_mapOp7 _ _ hm)
   exact hn (this ▸ hr')
 
+/-- The simulation acts on qubits that the injection has prepared. -/
+theorem prepFirstH_sft_inj {Out : Type} (C : STower.Circuit Out) (ι : R → C.Q)
+    (hS : PrepFirstS (Set.range ι) C.prog) :
+    PrepFirstH (sft C).gates (Set.range (injQ C ι) ∪ prepSet (injPre C ι).prog)
+      (sft C).prog := by
+  have e : (sft C).gates = ftHad C.prog C.gates := funext fun s => ftHad_or C.prog C.had C.ph s
+  rw [e]
+  refine (prepFirstH_flatMap C.nodup C.gates C.prog _ hS fun _ h => h).mono fun y hy => ?_
+  obtain ⟨q, ⟨r, rfl⟩, hq⟩ := hy
+  obtain ⟨b, i⟩ := y
+  simp only at hq
+  subst hq
+  by_cases hi : i = 2
+  · subst hi
+    exact Or.inl ⟨r, rfl⟩
+  · exact Or.inr (mem_prepSet_epre (fun r => dB C (ι r)) r i hi)
+
 end InjFacts
 
 /-! ### The levels -/

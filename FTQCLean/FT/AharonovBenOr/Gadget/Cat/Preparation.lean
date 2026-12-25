@@ -119,19 +119,6 @@ theorem copy_op (i : I) :
   · exact (ite_eq_right h).trans
       (ite_eq_right (fun he => h ((copyEquiv_local p i x y).mpr he).1)).symm
 
-omit [Fintype I] in
-/-- The actual location shared by the two outputs of one SUM.
-The other sites are the independent free sites of the layer. -/
-theorem copy_owns_both (i : I) :
-    let L := Layer.single (Γ := geometry I) (G := KrausGate) (X := System I p) i (KrausFamily.single
-      (QuditClifford.sumGateMatrix (p := p) (root i) (leaf i) (root_ne_leaf i)))
-    L.locationAt none = L.locationAt (some i) := by
-  intro L
-  let loc : L.Location := .inl ⟨i, Finset.mem_singleton_self i⟩
-  have hr : none ∈ loc.sites L := by change none ∈ wirePair i; simp
-  have hl : some i ∈ loc.sites L := by change some i ∈ wirePair i; simp
-  exact (L.locationAt_eq loc _ hr).trans (L.locationAt_eq loc _ hl).symm
-
 noncomputable def amplitude : ℂ := ((Real.sqrt p : ℝ) : ℂ)⁻¹
 
 /-- Support after copying from the root to exactly the sites in `A`. -/
@@ -602,13 +589,6 @@ theorem diagnosticIndex_kraus (js : List I) (hn : js.Nodup) (hall : ∀ i, i ∈
     simp only [record, diagnosticIndex, Equiv.apply_symm_apply]
     rfl
   rw [hr]
-
-theorem reject_nonzero_phase (js : List I) (hn : js.Nodup) (hall : ∀ i, i ∈ js)
-    (s : Site I) {z : ZMod p} (hz : z ≠ 0) (q : (diagnostic p js s z).Index)
-    (h : parity p (record p js s z q) = 0) :
-    (diagnostic p js s z).kraus KrausGate.ev q = 0 := by
-  ext u v
-  simp [diagnostic_kraus p js hn hall, h, hz, eq_comm]
 
 /-- Weights for the row that reads the polynomial's evaluation at zero. -/
 noncomputable def weightedWord (α : Site I → ZMod p) (w : Word I p) : Word I p :=

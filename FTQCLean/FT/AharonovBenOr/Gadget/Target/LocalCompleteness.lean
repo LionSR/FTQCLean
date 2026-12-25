@@ -157,9 +157,6 @@ noncomputable instance idleFinite : Fintype (f.Idle b) := inferInstance
 def asCut (i : f.Active b) : Cut p f.points f.inj f.nz (f.seeds b) :=
   (cut_at p f.points f.inj f.nz (f.seeds b) i).choose
 
-theorem asCut_at (i : f.Active b) : (f.asCut b i).occurrence p = i :=
-  (cut_at p f.points f.inj f.nz (f.seeds b) i).choose_spec
-
 def Payload : f.Internal b → Type
   | .inl i => (f.asCut b i).Replacement p
   | .inr _ => Matrix (ZMod p) (ZMod p) ℂ
@@ -178,11 +175,6 @@ theorem idleRun_placement (i : f.Idle b) :
     Placement p f.points f.inj f.nz (f.seeds b) i.val.1 i.val.2 (f.idleRun b hp i) :=
   (placement_at (R := Unit) p f.points f.inj f.nz (f.seeds b)
     (f.sourceDegree_pos hp b) (f.sourceDegree_lt b) i.property).choose_spec
-
-theorem idleRun_resolves (i : f.Idle b) (K : Matrix (ZMod p) (ZMod p) ℂ) :
-    RecoveryComplementaryWaitCoverage.Resolves p f.points f.inj f.nz (f.seeds b) K
-      i.val.1 i.val.2 (f.idleRun b hp i K) :=
-  (f.idleRun_placement b hp i).resolves p f.points f.inj f.nz (f.seeds b) K
 
 def markedRun : (i : f.Internal b) → f.Payload b i → Branches
   | .inl i, K => Cut.branch p f.points f.inj f.nz (f.seeds b) (f.sourceDegree_pos hp b)

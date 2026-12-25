@@ -472,13 +472,6 @@ def logicalZ (i : Port n m) : Matrix (Data n m) (Data n m) ℂ :=
 def physicalZ (i : Port n m) (a : Address m r) : KrausFamily (State n m r) (State n m r) :=
   KrausFamily.single (diagonal (fun x => sign (Address.get (x i) a)))
 
-theorem physicalZ_tp (i : Port n m) (a : Address m r) : (physicalZ i a).IsTP := by
-  rw [physicalZ, KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single,
-    Matrix.diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
-  congr 1
-  funext x
-  cases h : Address.get (x i) a <;> simp [sign, h]
-
 theorem get_encoded (a : Address m r) (b : Bool) :
     Address.get (Labels.constant b r) a = b := by
   induction r with

@@ -203,47 +203,6 @@ section Local
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 
-omit [DecidableEq Q] in
-theorem outs_append_of_notMem {K : Type} {pre R : List (L × BitTower.Instr Q K)} {l : L}
-    (hl : l ∉ pre.map Prod.fst) : BitTower.outs (pre ++ R) l = BitTower.outs R l := by
-  induction pre with
-  | nil => rfl
-  | cons x pre ih =>
-    obtain ⟨l', ins⟩ := x
-    simp only [List.map_cons, List.mem_cons, not_or] at hl
-    simp only [List.cons_append, BitTower.outs, Ne.symm hl.1, ↓reduceIte]
-    exact ih hl.2
-
-theorem nextUse_append_of_notMem {K : Type} {pre R : List (L × BitTower.Instr Q K)} {l : L}
-    (hl : l ∉ pre.map Prod.fst) (q : Q) :
-    BitTower.nextUse (pre ++ R) l q = BitTower.nextUse R l q := by
-  induction pre with
-  | nil => rfl
-  | cons x pre ih =>
-    obtain ⟨l', ins⟩ := x
-    simp only [List.map_cons, List.mem_cons, not_or] at hl
-    simp only [List.cons_append, BitTower.nextUse, Ne.symm hl.1, ↓reduceIte]
-    exact ih hl.2
-
-/-- **The producer of the link entering the first use of a qubit in `rest` is before `rest`.** -/
-theorem prod_mem_pre_of (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)}
-    (hpre : pre ++ rest = P) {l : L} {q : Q} {j : L}
-    (hn : BitTower.nextUse (skel P) l q = some j) (ho : q ∈ BitTower.outs (skel P) l)
-    (hj : BitTower.firstUse (skel rest) q = some j) : l ∈ pre.map Prod.fst := by
-  by_contra hl
-  have hl' : l ∉ (skel pre).map Prod.fst := by rwa [map_fst_skel]
-  rw [← hpre, skel_append] at hn ho
-  rw [nextUse_append_of_notMem hl'] at hn
-  rw [outs_append_of_notMem hl'] at ho
-  have hnd : ((skel rest).map Prod.fst).Nodup := by
-    rw [map_fst_skel]
-    have h := hpre ▸ hP
-    rw [List.map_append] at h
-    exact (List.nodup_append.mp h).2.1
-  have h1 := BitTower.lpos_lt_of_nextUse hnd hn
-  have h2 := BitTower.lpos_firstUse_le hnd hj ho
-  omega
-
 theorem prod_mem_pre (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)}
     (hpre : pre ++ rest = P) {k : Lnk P} {q : Q} {j : L} (hc : k.cons = j) (hq : k.val.2 = q)
     (hj : BitTower.firstUse (skel rest) q = some j) : k.val.1 ∈ pre.map Prod.fst := by
@@ -492,101 +451,15 @@ theorem inj_simD {wl : C.Q → C.L} (hok : InjOK C R wl) {Φ : Finset (IL C R)}
               (BS5Tower.piHom C.prog C.basis false (fun s => ω (.inr s)) + h)) := by
   obtain ⟨hG, h, hsim⟩ := exists_simD false C (Φ := phiS C R wl Φ) (F := simF C R wl F)
     (simF_eq_zero C R wl hF)
-  refine ⟨hG, h, fun X Z x z hx hz ω => ?_⟩
-  set ω' : BS5Tower.Site C.prog → Bool := fun s => ω (.inr s)
-  set VX := vStar C R encB ω X
-  set VZ := vStar C R (fun e => !encB e) ω Z
-  have hX : EncP false (fun q => if q ∈ R then X (.inl (q, (0, 0))) else false) VX :=
-    encP_vStar C R encB false encX ω X
-  have hZ : EncP (!false) (fun q => if q ∈ R then Z (.inl (q, (0, 0))) else false) VZ :=
-    encP_vStar C R (fun e => !encB e) true encZ ω Z
-  have key := hsim _ _ VX VZ hX hZ ω'
-  have hrec : (fun s => grecord (injC C R) X Z F ω (.inr s)) =
-      grecord (BS5Tower.ftR false C) VX VZ (simF C R wl F) ω' := by
-    have cX := picture_core C R hok encB (BS5Tower.ftBasis C.prog C.basis false)
-      (fun l => (F l).1) ω X
-    have cZ := picture_core C R hok (fun e => !encB e)
-      (fun s => !BS5Tower.ftBasis C.prog C.basis false s) (fun l => (F l).2) ω Z
-    have bX : pBasis C R encB (BS5Tower.ftBasis C.prog C.basis false) = (injC C R).basis := by
-      funext l
-      rcases l with e | s <;> rfl
-    have bZ : pBasis C R (fun e => !encB e) (fun s => !BS5Tower.ftBasis C.prog C.basis false s) =
-        fun l => !(injC C R).basis l := by
-      funext l
-      rcases l with e | s <;> rfl
-    rw [bX] at cX
-    rw [bZ] at cZ
-    funext s
-    have eX := congrFun cX s
-    have eZ := congrFun cZ s
-    change (if (injC C R).basis (.inr s) then
-        (run (fun l => !(injC C R).basis l) (injC C R).prog (fun l => (F l).2) ω ⟨Z, 0⟩).r
-          (.inr s)
-      else (run (injC C R).basis (injC C R).prog (fun l => (F l).1) ω ⟨X, 0⟩).r (.inr s)) =
-      (if (BS5Tower.ftR false C).basis s then
-        (run (fun l => !(BS5Tower.ftR false C).basis l) (BS5Tower.ftR false C).prog
-          (fun l => (simF C R wl F l).2) ω' ⟨VZ, 0⟩).r s
-      else (run (BS5Tower.ftR false C).basis (BS5Tower.ftR false C).prog
-          (fun l => (simF C R wl F l).1) ω' ⟨VX, 0⟩).r s)
-    have hb : (injC C R).basis (.inr s) = (BS5Tower.ftR false C).basis s := rfl
-    rw [hb]
-    split_ifs
-    · exact eZ
-    · exact eX
-  change (BS5Tower.ftR false C).readout (fun s => grecord (injC C R) X Z F ω (.inr s)) = _
-  rw [hrec, key]
-  congr 1
-  refine grecord_fresh C R hok _ _ (fun r hr => ?_) (fun r hr => ?_)
-  · simp [hr, hx r hr]
-  · simp [hr, hz r hr]
+  exact ⟨hG, h, injSim_of_sim C R hok hsim⟩
 
 /-- **Lemma 14.5 and Theorem 14.6 with injection, Born rule, deterministic faults**
 (`BS5Inj.bornLawI_inj` with the faults `simGI`). -/
 theorem bornLawI_injD [DecidableEq Out] {wl : C.Q → C.L} (hok : InjOK C R wl)
     {Φ : Finset (IL C R)} {F : IL C R → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) (ρ) :
     bornLawI (injC C R) (liftM C ρ) F = bornLawI C ρ (simGI C R wl Φ F) := by
-  obtain ⟨-, h, hsim⟩ := inj_simD C R hok hF
-  set G := simGI C R wl Φ F
-  funext out
-  rw [bornLawI_eq_wtr, bornLawI_eq_wtr, liftM_sum]
-  conv_rhs => rw [← sum_ppCoef_smul ρ]
-  congr 1
-  rw [wtr_finsum, wtr_finsum]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [wtr_sum, wtr_sum]
-  refine Finset.sum_congr rfl fun z _ => ?_
-  congr 1
-  rw [liftM_ppoB, wtr_smul, wtr_finsum]
-  have hpt : ∀ w : BQ C.prog → Bool,
-      wtr (injC C R) F (fun r => if (injC C R).readout r = out then 1 else 0)
-        (ppoB (liftB C x) (extZ C z w)) =
-      wtr C G (fun r => if C.readout r = out then 1 else 0) (ppoB x z) := by
-    intro w
-    rw [wtr_ppoB, wtr_ppoB]
-    have e1 := lawOf_eq_avg
-      (fun ω => (injC C R).readout (grecord (injC C R) (liftB C x) (extZ C z w) F ω)) out
-    have e2 := lawOf_eq_avg (fun τ => C.readout (grecord C x z G τ)) out
-    rw [← e1, ← e2]
-    refine congrArg Complex.ofReal ?_
-    have e3 : (fun ω => (injC C R).readout (grecord (injC C R) (liftB C x) (extZ C z w) F ω)) =
-        fun ω => C.readout (grecord C x z G
-          (((BS5Tower.piHom C.prog C.basis false).comp (resH C R)) ω + h)) :=
-      funext fun ω => hsim _ _ x z (fun r _ => by simp [liftB]) (fun r _ => by simp [extZ]) ω
-    rw [e3]
-    have hs : Function.Surjective ((BS5Tower.piHom C.prog C.basis false).comp (resH C R)) := by
-      rw [AddMonoidHom.coe_comp]
-      exact (BS5Tower.piHom_surjective C.basis false).comp (resH_surjective C R)
-    exact congrFun (lawOf_comp_add ((BS5Tower.piHom C.prog C.basis false).comp (resH C R)) hs h
-      fun τ => C.readout (grecord C x z G τ)) out
-  rw [Finset.sum_congr rfl fun w _ => hpt w, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fun, Fintype.card_bool, nsmul_eq_mul]
-  push_cast
-  field_simp
-
-theorem simF_reb {O : Type} (b : C.L → Bool) (ro : (C.L → Bool) → O) (wl : C.Q → C.L)
-    (F : IL C R → Fault) : simF (reb C b ro) R wl F = simF C R wl F := by
-  funext s
-  rfl
+  obtain ⟨-, _, hsim⟩ := inj_simD C R hok hF
+  exact bornLawI_of_injSim C R hsim ρ
 
 end Circ
 
@@ -752,41 +625,9 @@ theorem rate_credTo : ∀ (n : ℕ) (ν : AdvNoise (jcn M n) I) {c ω : ℝ}, 0 
       ∀ r ∈ M.R, (credTo M n ν).rate (M.wl r) ≤ ωR n c ω
   | 0, _, _, _, _, _, hc, hω => ⟨hc, hω⟩
   | n + 1, ν, c, ω, hc0, hω0, hc, hω => by
-    have hg := jgood_level M n
-    set X := jlevel M n with hX
-    have hwl : ∀ r ∈ (jlevel M (n + 1)).R, ∃ r0 : RQ X.lv.B X.R,
-        (jlevel M (n + 1)).wl r = Sum.inl (r0, Sum.inl (0, 0)) := by
-      intro r hr
-      obtain ⟨r0, hr0, rfl⟩ := (mem_regN (X.lv.slice 0) X.R).mp hr
-      exact ⟨⟨r0, hr0⟩, wlN_inp (X.lv.slice 0) X.R X.wl hr0⟩
-    have hle : ∀ l, (cjred M n).rate ν.rate l ≤
-        kC * c ^ 3 + if ∃ r ∈ X.R, X.wl r = l then 49 * c + ω else 0 := by
-      intro l
-      refine sum_malInj_le X.lv.B X.R hg.ok ν.rate_nonneg hc0 hω0 (fun s => hc _ ?_)
-        (fun r e he => hc _ ?_) (fun r => ?_) l
-      · intro r hr h
-        obtain ⟨r0, h0⟩ := hwl r hr
-        rw [h0] at h
-        exact Sum.inr_ne_inl h
-      · intro r' hr' h
-        obtain ⟨r0, h0⟩ := hwl r' hr'
-        rw [h0] at h
-        exact he (Prod.mk.inj (Sum.inl_injective h)).2
-      · have hm : inp (X.lv.slice 0) r.val ∈ (jlevel M (n + 1)).R :=
-          (mem_regN (X.lv.slice 0) X.R).mpr ⟨r.val, r.property, rfl⟩
-        have := hω _ hm
-        have e : (jlevel M (n + 1)).wl (inp (X.lv.slice 0) r.val) = Sum.inl (r, Sum.inl (0, 0)) :=
-          wlN_inp (X.lv.slice 0) X.R X.wl r.property
-        rwa [e] at this
     have hc' : 0 ≤ kC * c ^ 3 := by have := kC_pos; positivity
-    refine rate_credTo n ((cjred M n).reduce ν) hc' (by positivity) (fun l hl => ?_) fun r hr => ?_
-    · rw [LevelReduction.reduce_rate]
-      refine (hle l).trans ?_
-      rw [ite_eq_right fun ⟨r, hr, he⟩ => hl r hr he.symm, add_zero]
-    · rw [LevelReduction.reduce_rate]
-      refine (hle _).trans ?_
-      rw [ite_eq_left ⟨r, hr, rfl⟩]
-      linarith
+    have h := jred_rate_le M n ν.rate_nonneg hc0 hω0 hc hω
+    exact rate_credTo n ((cjred M n).reduce ν) hc' (by positivity) h.1 h.2
 
 /-- **The universal threshold theorem with injected magic states, causal form** (`[[25, 1, 5]]`
 code, `t = 2`): for every adversarial local stochastic noise of rate at most `p ≤ p_th / 2` on the

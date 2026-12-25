@@ -911,8 +911,6 @@ def hoist (B : STower.Circuit Out) : STower.Circuit Out where
   ph := Sum.elim (fun l => !prepAt B.prog l && B.ph l) fun _ => false
   dg := Sum.elim B.dg fun _ => false
 
-theorem hoist_prog (B : STower.Circuit Out) : (hoist B).prog = frontProg B ++ bodyProg B := rfl
-
 /-- **Only the start prepares**: every preparation of `hoist B` is one of the preparations at the
 start (a label `inr l`), and these come first. -/
 theorem isPrep_body (B : STower.Circuit Out) : ∀ y ∈ bodyProg B, isPrep y.2 = false := by
@@ -942,12 +940,6 @@ theorem isPrep_body (B : STower.Circuit Out) : ∀ y ∈ bodyProg B, isPrep y.2 
 theorem card_hoist_Q (B : STower.Circuit Out) :
     Fintype.card (hoist B).Q = Fintype.card B.Q + Fintype.card B.L :=
   Fintype.card_sum
-
-theorem card_hoist_L (B : STower.Circuit Out) :
-    Fintype.card (hoist B).L = 2 * Fintype.card B.L := by
-  change Fintype.card (B.L ⊕ B.L) = _
-  rw [Fintype.card_sum]
-  ring
 
 /-- **The fault of `B` equivalent to the faults `F` of the locations and `G` of the stored
 wires** of `hoist B`: at a preparation, the `X` flip of its stored wire is the fault `tau`

@@ -377,26 +377,6 @@ theorem transversal_perm {E : Matrix (I → X) J ℂ} (e : I → Equiv.Perm X)
   ext x a
   rw [perm_pull, post_perm, h]
 
-/-- Phases applied in every column, on encoded basis states. -/
-theorem transversal_phase {E : Matrix (I → X) J ℂ} (e : I → X → ℂ) (g : J → ℂ)
-    (h : ∀ x a, E x a ≠ 0 → ∏ i, e i (x i) = g a) :
-    Matrix.piKron (fun i => Matrix.diagonal (e i)) * E = E * Matrix.diagonal g := by
-  have hd : Matrix.piKron (fun i => Matrix.diagonal (e i)) =
-      Matrix.diagonal fun x : I → X => ∏ i, e i (x i) := by
-    ext x y
-    rw [Matrix.piKron_apply, Matrix.diagonal_apply]
-    by_cases hx : x = y
-    · subst hx
-      simp
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
-    rw [ite_eq_right hx]
-    exact prod_eq_zero (mem_univ i) (by rw [Matrix.diagonal_apply, ite_eq_right hi])
-  ext x a
-  rw [hd, Matrix.diagonal_mul, Matrix.mul_diagonal]
-  by_cases hx : E x a = 0
-  · rw [hx, mul_zero, zero_mul]
-  rw [h x a hx, mul_comm]
-
 end
 
 /-! ### One more gate -/

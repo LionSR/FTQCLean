@@ -4,9 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Encoding
-import FTQCLean.Clifford.Gate
+import FTQCLean.Clifford.GateProduct
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Clifford.Matrix.Stabilizer
+import FTQCLean.Pauli.Product
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.Generators
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
@@ -74,17 +75,9 @@ theorem commute_Z (u v : ι) : Commute (Z u : Pauli ι) (Z v) := by
 theorem noncommProd_Z (s : Finset ι) :
     s.noncommProd (Z : ι → Pauli ι) (setPairwise_commute_of_forall commute_Z _) =
       ofZ (fun u => if u ∈ s then 1 else 0) := by
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [Finset.noncommProd_empty]
-    ext i <;> simp
-  | insert a s ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, ih, GenPauli.Z_def, ← GenPauli.ofZ_add]
-    congr 1
-    funext u
-    by_cases hu : u = a
-    · subst hu; simp [ha]
-    · simp [hu]
+  refine (GenPauli.noncommProd_eq_ofZ _ (fun _ _ => rfl) _).trans (congrArg ofZ ?_)
+  ext u
+  simp [Finset.sum_apply, Pi.single_apply]
 
 /-- The graph state stabilizer generator at vertex `v` of a simple graph `G`:
 `K_v = X_v ∏_{u ~ v} Z_u` (Gottesman, Section 5.3). -/
@@ -187,61 +180,6 @@ namespace PauliAut
 open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The controlled-`Z` automorphism is symmetric in its two qubits. -/
-theorem cz_comm (a b : ι) (h : a ≠ b) : cz a b h = cz b a h.symm := by
-  refine ext fun P => ?_
-  ext i
-  · rfl
-  · by_cases ha : i = a <;> by_cases hb : i = b <;> simp_all [czFun]
-  · simp [czFun, mul_comm]
-
-omit [Fintype ι] in
-private theorem czFun_z_eq {a b : ι} (h : a ≠ b) (P : Pauli ι) :
-    (czFun a b P).z = P.z + Pi.single a (P.x b) + Pi.single b (P.x a) := by
-  funext k
-  by_cases ha : k = a <;> by_cases hb : k = b <;> simp_all [czFun, h.symm]
-
-/-- Any two controlled-`Z` automorphisms commute. -/
-theorem commute_cz (a b c d : ι) (hab : a ≠ b) (hcd : c ≠ d) :
-    Commute (cz a b hab) (cz c d hcd) := by
-  refine ext fun P => ?_
-  ext1
-  · rfl
-  · simp only [mul_apply, cz_apply, czFun_z_eq hab, czFun_z_eq hcd]
-    change P.z + Pi.single c (P.x d) + Pi.single d (P.x c) + Pi.single a (P.x b) +
-        Pi.single b (P.x a) =
-      P.z + Pi.single a (P.x b) + Pi.single b (P.x a) + Pi.single c (P.x d) +
-        Pi.single d (P.x c)
-    abel
-  · simp only [mul_apply, cz_apply, czFun]
-    abel
-
-/-- The controlled-`Z` automorphism associated with an unordered pair of vertices `e : Sym2 ι`
-(and the identity if `e` is a diagonal pair). -/
-def czEdge (e : Sym2 ι) : PauliAut ι :=
-  Sym2.lift ⟨fun a b => if h : a ≠ b then cz a b h else 1, fun a b => by
-    dsimp only
-    split_ifs with h1 h2 h3
-    · exact cz_comm a b h1
-    · exact absurd h1.symm h2
-    · exact absurd h3.symm h1
-    · rfl⟩ e
-
-/-- On an off-diagonal pair `s(a, b)`, `czEdge` is `PauliAut.cz a b`. -/
-@[simp] theorem czEdge_mk_of_ne {a b : ι} (h : a ≠ b) : czEdge s(a, b) = cz a b h := by
-  simp [czEdge, h]
-
-/-- Any two `czEdge` automorphisms commute. -/
-theorem commute_czEdge (e₁ e₂ : Sym2 ι) : Commute (czEdge e₁) (czEdge e₂) := by
-  refine Sym2.ind (fun a b => ?_) e₁
-  refine Sym2.ind (fun c d => ?_) e₂
-  by_cases hab : a = b
-  · subst hab; simp [czEdge]
-  · by_cases hcd : c = d
-    · subst hcd; simp [czEdge]
-    · simp only [czEdge_mk_of_ne hab, czEdge_mk_of_ne hcd]
-      exact commute_cz a b c d hab hcd
 
 /-- The product of controlled-`Z` automorphisms over a finite set of edges. -/
 private def prodCZ (E : Finset (Sym2 ι)) : PauliAut ι :=
@@ -724,9 +662,6 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι]
 
-@[simp] theorem mapAut_one (S : StabCode ι) : S.mapAut 1 = S := by
-  ext P; simp
-
 theorem mapAut_mul (φ ψ : PauliAut ι) (S : StabCode ι) :
     (S.mapAut ψ).mapAut φ = S.mapAut (φ * ψ) := by
   ext P
@@ -751,59 +686,9 @@ theorem exists_hadamardOn_x_injective (S : StabCode ι) :
   classical
   let ex : ι → (S.hat →ₗ[F2] F2) := fun j =>
     (LinearMap.proj j).comp (Symp.x.comp S.hat.subtype)
-  let valid : Finset ι → Prop := fun I => LinearIndependent F2 (fun j : I => ex j.val)
-  have hne : (Finset.univ.filter valid).Nonempty := by
-    refine ⟨∅, Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩⟩
-    exact linearIndependent_empty_type
-  obtain ⟨I, hI_mem, hI_max⟩ := Finset.exists_max_image _ Finset.card hne
-  have hI_li : LinearIndependent F2 (fun j : I => ex j.val) := (Finset.mem_filter.1 hI_mem).2
-  have hI_span : ∀ k : ι, ex k ∈ Submodule.span F2 (Set.range fun j : I => ex j.val) := by
-    intro k
-    by_contra hk_not
-    have hk_notI : k ∉ I := fun hkI => hk_not (Submodule.subset_span ⟨⟨k, hkI⟩, rfl⟩)
-    have hIns_li : LinearIndependent F2 (fun j : (insert k I : Finset ι) => ex j.val) := by
-      refine Fintype.linearIndependent_iff.2 fun c hc j => ?_
-      have hsum : c ⟨k, Finset.mem_insert_self k I⟩ • ex k +
-          ∑ i : I, c ⟨i.val, Finset.mem_insert_of_mem i.property⟩ • ex i.val = 0 := by
-        have h1 : ∑ i : (insert k I : Finset ι), c i • ex i.val =
-            ∑ i ∈ (insert k I).attach, c i • ex i.val := rfl
-        rw [← hc, h1]
-        let emb : {x // x ∈ I} ↪ {x // x ∈ insert k I} :=
-          ⟨fun i => ⟨i.val, Finset.mem_insert_of_mem i.property⟩,
-            fun a b h => Subtype.ext (by simpa using congrArg Subtype.val h)⟩
-        have hattach : (insert k I).attach =
-            insert ⟨k, Finset.mem_insert_self k I⟩ (I.attach.map emb) := by
-          ext ⟨x, hx⟩
-          simp only [Finset.mem_attach, Finset.mem_insert, Subtype.mk.injEq, Finset.mem_map,
-            emb, true_iff]
-          rcases Finset.mem_insert.1 hx with rfl | hxI
-          · exact Or.inl rfl
-          · exact Or.inr ⟨⟨x, hxI⟩, trivial, rfl⟩
-        rw [hattach, Finset.sum_insert, Finset.sum_map]
-        · rfl
-        · intro hmem
-          obtain ⟨⟨x, hxI⟩, _, hx⟩ := Finset.mem_map.1 hmem
-          have hxk : x = k := congrArg Subtype.val hx
-          exact hk_notI (hxk ▸ hxI)
-      have hck : c ⟨k, Finset.mem_insert_self k I⟩ = 0 := by
-        by_contra hck0
-        have hck1 : c ⟨k, Finset.mem_insert_self k I⟩ = 1 := F2.eq_one_of_ne_zero hck0
-        rw [hck1, one_smul, add_eq_zero_iff_eq_neg] at hsum
-        apply hk_not
-        rw [hsum]
-        refine neg_mem (Submodule.sum_mem _ fun i _ => ?_)
-        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-      rw [hck, zero_smul, zero_add] at hsum
-      have hrest := Fintype.linearIndependent_iff.1 hI_li
-        (fun i : I => c ⟨i.val, Finset.mem_insert_of_mem i.property⟩) hsum
-      rcases Finset.mem_insert.1 j.property with hjk | hjI
-      · have : j = ⟨k, Finset.mem_insert_self k I⟩ := Subtype.ext hjk
-        rwa [this]
-      · exact hrest ⟨j.val, hjI⟩
-    have hcard_le : (insert k I).card ≤ I.card :=
-      hI_max (insert k I) (Finset.mem_filter.2 ⟨Finset.mem_univ _, hIns_li⟩)
-    rw [Finset.card_insert_of_notMem hk_notI] at hcard_le
-    omega
+  obtain ⟨κ, a, ha, hspan, hli⟩ := exists_linearIndependent' F2 ex
+  have := Fintype.ofInjective a ha
+  let I : Finset ι := Finset.univ.image a
   refine ⟨Finset.univ \ I, ?_⟩
   rw [injective_iff_map_eq_zero]
   rintro ⟨w, hw⟩ hwx
@@ -826,39 +711,37 @@ theorem exists_hadamardOn_x_injective (S : StabCode ι) :
       ite_eq_left_iff.2 fun h => False.elim (h hjT)] at h1
     exact h1
   have hv_x_all : Symp.x v.val = 0 := by
-    have hspan_zero : ∀ f ∈ Submodule.span F2 (Set.range fun j : I => ex j.val), f v = 0 := by
+    have hspan_zero : ∀ f ∈ Submodule.span F2 (Set.range ex), f v = 0 := by
       intro f hf
+      rw [← hspan] at hf
       induction hf using Submodule.span_induction with
       | mem f hf =>
-        obtain ⟨⟨j, hj⟩, rfl⟩ := hf
-        exact hv_x_I j hj
+        obtain ⟨k, rfl⟩ := hf
+        exact hv_x_I (a k) (Finset.mem_image_of_mem _ (Finset.mem_univ k))
       | zero => simp
       | add f g _ _ hf hg => simp [hf, hg]
       | smul a f _ hf => simp [hf]
     funext k
-    exact hspan_zero (ex k) (hI_span k)
-  have hL_zero : ∑ j : I, (Symp.z v.val j.val) • ex j.val = 0 := by
+    exact hspan_zero (ex k) (Submodule.subset_span ⟨k, rfl⟩)
+  have hL_zero : ∑ k, Symp.z v.val (a k) • ex (a k) = 0 := by
     refine LinearMap.ext fun u => ?_
     simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, LinearMap.zero_apply]
-    have hsum_eq : ∑ j : I, Symp.z v.val j.val * ex j.val u =
+    have hsum_eq : ∑ k, Symp.z v.val (a k) * ex (a k) u =
         ∑ j : ι, Symp.z v.val j * Symp.x u.val j := by
-      calc ∑ j : I, Symp.z v.val j.val * ex j.val u
-          = ∑ j ∈ I, Symp.z v.val j * Symp.x u.val j :=
-            Finset.sum_coe_sort I fun j => Symp.z v.val j * Symp.x u.val j
-        _ = ∑ j : ι, Symp.z v.val j * Symp.x u.val j := by
-            refine Finset.sum_subset (Finset.subset_univ I) fun j _ hj => ?_
-            rw [hv_z_compl j hj, zero_mul]
+      rw [← Finset.sum_subset (Finset.subset_univ I) fun j _ hj => by
+          rw [hv_z_compl j hj, zero_mul],
+        Finset.sum_image fun _ _ _ _ h => ha h]
+      rfl
     rw [hsum_eq]
     have hiso : Symp.form v.val u.val = 0 :=
       Symp.isIsotropic_iff.1 S.isIsotropic_hat v.val v.property u.val u.property
     rw [Symp.form_apply, hv_x_all, zero_dotProduct, sub_zero] at hiso
     exact hiso
-  have hv_z_I : ∀ j : I, Symp.z v.val j.val = 0 :=
-    Fintype.linearIndependent_iff.1 hI_li (fun j : I => Symp.z v.val j.val) hL_zero
   have hv_z_all : Symp.z v.val = 0 := by
     funext j
     by_cases hj : j ∈ I
-    · exact hv_z_I ⟨j, hj⟩
+    · obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 hj
+      exact Fintype.linearIndependent_iff.1 hli (fun k => Symp.z v.val (a k)) hL_zero k
     · exact hv_z_compl j hj
   have hP0 : P.toSymp = 0 := Symp.eq_zero_iff.2 ⟨hv_x_all, hv_z_all⟩
   have hP1 : P = 1 := S.eq_one_of_toSymp_eq_zero hP hP0

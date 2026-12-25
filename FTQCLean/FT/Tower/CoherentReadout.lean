@@ -370,7 +370,6 @@ theorem isLocallyBounded_badTop {E : Type*} [NormedAddCommGroup E] [NormedSpace 
 
 end Levels
 
-
 /-! ### Bits, signs and Pauli matrices -/
 
 section Bits
@@ -776,30 +775,11 @@ theorem fL_bvec (β : Fin n → Bool) (j : Fin n) (o : Fin n → Bool) :
 
 end Basis
 
-
 /-! ### Fault runs from an arbitrary input -/
 
 section Runs
 
 variable {L Q : Type} [DecidableEq L] [Fintype Q] [DecidableEq Q]
-
-/-- The amplitude vector with a clear register and the qubit amplitudes `φ`. -/
-def cfgOf [Fintype L] (φ : (Q → F2) → ℂ) : Cfg L Q → ℂ := fun p => if p.1 = 0 then φ p.2 else 0
-
-/-- **The fault run from the input `ξ₀`** of the program `P` with the location operators `M`. -/
-def runF (ξ₀ : Cfg L Q → ℂ) (P : List (L × Op Q))
-    (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) : Cfg L Q → ℂ :=
-  P.foldl (fun ξ x => slotC x.1 (M x.1) ξ) ξ₀
-
-theorem runF_snoc (ξ₀ : Cfg L Q → ℂ) (P : List (L × Op Q)) (x : L × Op Q)
-    (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) :
-    runF ξ₀ (P ++ [x]) M = slotC x.1 (M x.1) (runF ξ₀ P M) := by
-  simp [runF, List.foldl_append]
-
-theorem runF_congr {ξ₀ : Cfg L Q → ℂ} {P : List (L × Op Q)}
-    {M M' : L → Bool → Matrix (Q → F2) (Q → F2) ℂ} (h : ∀ x ∈ P, M x.1 = M' x.1) :
-    runF ξ₀ P M = runF ξ₀ P M' :=
-  foldl_congr_mem (fun x hx _ => by rw [h x hx]) ξ₀
 
 theorem slotC_comb {ι : Type*} (s : Finset ι) (c : ι → ℂ) (ξ : ι → Cfg L Q → ℂ) (l : L)
     (K : Bool → Matrix (Q → F2) (Q → F2) ℂ) :
@@ -843,12 +823,6 @@ theorem cfgOf_smul (c : ℂ) (φ : (Q → F2) → ℂ) : cfgOf (L := L) (c • �
   simp only [cfgOf, Pi.smul_apply, smul_eq_mul]
   split_ifs <;> simp
 
-theorem vec_eq_tensV (φ : (Q → F2) → ℂ) (h₀ : H) :
-    vec (0 : L → Bool) φ h₀ = tensV (cfgOf φ) h₀ := by
-  ext p
-  rw [vec_apply, tensV_apply, cfgOf]
-  split_ifs <;> simp
-
 theorem norm_vec_zero [DecidableEq L] [Fintype Q] [DecidableEq Q] (φ : (Q → F2) → ℂ) (h₀ : H) :
     ‖vec (0 : L → Bool) φ h₀‖ ^ 2 = (∑ y, ‖φ y‖ ^ 2) * ‖h₀‖ ^ 2 := by
   rw [PiLp.norm_sq_eq_of_L2, Fintype.sum_prod_type, sum_eq_single (0 : L → Bool)]
@@ -870,139 +844,6 @@ theorem vec_zero_clearOff (φ : (Q → F2) → ℂ) (h₀ : H) :
   · rfl
 
 end CfgOf
-
-section NoiseRuns
-
-variable {Out : Type} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-/-- **Isometric coherent noise preserves the norm of every input with a clear register.** -/
-theorem norm_evolution_of_clear {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q)
-    (hN : N.IsIsometric) {v : StateSp (Cfg D.L D.Q) H} (hv : ClearOff (fun _ => False) v) :
-    ‖N.evolution v‖ = ‖v‖ := by
-  have key : ∀ P : List (D.L × Op D.Q), (P.map Prod.fst).Nodup → (∀ x ∈ P, x ∈ D.prog) →
-      ClearOff (fun l => l ∈ P.map Prod.fst) ((P.map fun x => N.V x.1).reverse.prod v) ∧
-        ‖(P.map fun x => N.V x.1).reverse.prod v‖ = ‖v‖ := by
-    intro P
-    induction P using List.reverseRecOn with
-    | nil =>
-      intro _ _
-      refine ⟨fun p l' _ hp => hv p l' id hp, ?_⟩
-      rw [List.map_nil, List.reverse_nil, List.prod_nil, one_apply_eq_self]
-    | append_singleton P x ih =>
-      intro hnd hsub
-      have hnd' : (P.map Prod.fst).Nodup := by
-        rw [List.map_append] at hnd
-        exact (List.nodup_append.mp hnd).1
-      have hx : x.1 ∉ P.map Prod.fst := by
-        rw [List.map_append] at hnd
-        intro h
-        exact (List.nodup_append.mp hnd).2.2 _ h _ (List.mem_singleton_self _) rfl
-      obtain ⟨hc, hn⟩ := ih hnd' fun y hy => hsub y (List.mem_append_left _ hy)
-      have hxp : x ∈ D.prog := hsub x (List.mem_append_right _ (List.mem_singleton_self _))
-      have e : ((P ++ [x]).map fun x => N.V x.1).reverse.prod =
-          N.V x.1 * (P.map fun x => N.V x.1).reverse.prod := by simp
-      rw [e]
-      change ClearOff _ (N.V x.1 _) ∧ ‖N.V x.1 _‖ = _
-      refine ⟨fun p l' hl hp => ?_, ?_⟩
-      · refine N.clearOff_V hxp hc p l' (fun h => hl ?_) hp
-        rcases h with h | h
-        · exact List.mem_map.mpr (by obtain ⟨y, hy, rfl⟩ := List.mem_map.mp h
-                                     exact ⟨y, List.mem_append_left _ hy, rfl⟩)
-        · exact List.mem_map.mpr ⟨x, List.mem_append_right _ (List.mem_singleton_self _), h.symm⟩
-      · exact (hN x.1 _ fun p hp => hc p x.1 hx hp).trans hn
-  have h := (key D.prog D.nodup fun _ h => h).2
-  rwa [QNoise.evolution, evolS_apply]
-
-/-- The span of the fault runs on `Φ` from the input `ξ₀`, tensored with bath vectors. -/
-def runSpanF (D : STower.Circuit Out) (Φ : Finset D.L) (ξ₀ : Cfg D.L D.Q → ℂ)
-    (P : List (D.L × Op D.Q)) : Submodule ℂ (StateSp (Cfg D.L D.Q) H) :=
-  Submodule.span ℂ {w | ∃ ξ ∈ (fun M => runF ξ₀ P M) '' Frames D Φ, ∃ h : H, w = tensV ξ h}
-
-theorem ideal_step_runF {D : STower.Circuit Out} {Φ : Finset D.L} {ξ₀ : Cfg D.L D.Q → ℂ}
-    {P : List (D.L × Op D.Q)} {x : D.L × Op D.Q} (hxp : x ∈ D.prog) (hxΦ : x.1 ∉ Φ)
-    (A : H →L[ℂ] H) {v : StateSp (Cfg D.L D.Q) H} (hv : v ∈ runSpanF (H := H) D Φ ξ₀ P) :
-    slotOp x.1 (idealK D x) (fun _ => A) v ∈ runSpanF (H := H) D Φ ξ₀ (P ++ [x]) := by
-  refine map_mem_span (slotOp x.1 (idealK D x) (fun _ => A) :
-    CoherentTower.Op (Cfg D.L D.Q) H).toLinearMap (fun w hw => ?_) hv
-  obtain ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩ := hw
-  refine Submodule.subset_span ⟨runF ξ₀ (P ++ [x]) M, ⟨M, hM, rfl⟩, A h, ?_⟩
-  change slotOp x.1 (idealK D x) (fun _ => A) (tensV (runF ξ₀ P M) h) = _
-  rw [slotOp_tensV_const, runF_snoc, (hM x hxp).1 hxΦ]
-
-theorem fault_step_runF {D : STower.Circuit Out} {Φ : Finset D.L} {ξ₀ : Cfg D.L D.Q → ℂ}
-    {P : List (D.L × Op D.Q)} {x : D.L × Op D.Q} (hxp : x ∈ D.prog)
-    (hx : x.1 ∉ P.map Prod.fst) (hxΦ : x.1 ∈ Φ)
-    (M₁ : Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ) (hM₁ : ∀ b, IsLocalMat (opSupp x.2) (M₁ b))
-    (E : Bool → H →L[ℂ] H) {v : StateSp (Cfg D.L D.Q) H}
-    (hv : v ∈ runSpanF (H := H) D Φ ξ₀ P) :
-    slotOp x.1 M₁ E v ∈ runSpanF (H := H) D Φ ξ₀ (P ++ [x]) := by
-  refine map_mem_span (slotOp x.1 M₁ E : CoherentTower.Op (Cfg D.L D.Q) H).toLinearMap
-    (fun w hw => ?_) hv
-  obtain ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩ := hw
-  change slotOp x.1 M₁ E (tensV (runF ξ₀ P M) h) ∈ _
-  rw [slotOp_tensV]
-  refine Submodule.sum_mem _ fun b₀ _ => Submodule.subset_span ?_
-  set M' := Function.update M x.1 (fun b => if b = b₀ then M₁ b else 0) with hM'
-  refine ⟨runF ξ₀ (P ++ [x]) M', ⟨M', fun y hy => ⟨fun hyΦ => ?_, fun hyΦ b => ?_⟩, rfl⟩,
-    E b₀ h, ?_⟩
-  · have hne : y.1 ≠ x.1 := fun h => hyΦ (h ▸ hxΦ)
-    rw [hM', Function.update_of_ne hne]
-    exact (hM y hy).1 hyΦ
-  · by_cases hyx : y.1 = x.1
-    · have hyx' : y = x := List.inj_on_of_nodup_map D.nodup hy hxp hyx
-      subst hyx'
-      rw [hM', Function.update_self]
-      split_ifs
-      · exact hM₁ b
-      · exact isLocalMat_zero _
-    · rw [hM', Function.update_of_ne hyx]
-      exact (hM y hy).2 hyΦ b
-  · rw [runF_snoc, hM', Function.update_self,
-      runF_congr (M' := M) fun z hz => Function.update_of_ne (ne_of_not_mem_fst hx hz) _ _]
-
-/-- **Lemma 15.6 in operator form from an arbitrary input** (prefix form). -/
-theorem prod_mem_runSpanF {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q)
-    (hB : N.BathIndep) (Φ : Finset D.L) (ξ₀ : Cfg D.L D.Q → ℂ) (h₀ : H) :
-    ∀ P : List (D.L × Op D.Q), (P.map Prod.fst).Nodup → (∀ x ∈ P, x ∈ D.prog) →
-      (P.map fun x => Φ.piecewise (fun l => N.V l - N.G l) N.G x.1).reverse.prod
-        (tensV ξ₀ h₀) ∈ runSpanF (H := H) D Φ ξ₀ P := by
-  intro P
-  induction P using List.reverseRecOn with
-  | nil =>
-    intro _ _
-    rw [List.map_nil, List.reverse_nil, List.prod_nil, one_apply_eq_self]
-    exact Submodule.subset_span ⟨ξ₀, ⟨idealM D, idealM_mem_frames D Φ, rfl⟩, h₀, rfl⟩
-  | append_singleton P x ih =>
-    intro hnd hsub
-    have hnd' : (P.map Prod.fst).Nodup := by
-      rw [List.map_append] at hnd
-      exact (List.nodup_append.mp hnd).1
-    have hx : x.1 ∉ P.map Prod.fst := by
-      rw [List.map_append] at hnd
-      intro h
-      exact (List.nodup_append.mp hnd).2.2 _ h _ (List.mem_singleton_self _) rfl
-    have hxp : x ∈ D.prog := hsub x (List.mem_append_right _ (List.mem_singleton_self _))
-    have ih' := ih hnd' fun y hy => hsub y (List.mem_append_left _ hy)
-    rw [List.map_append, List.reverse_append, List.map_singleton, List.reverse_singleton,
-      List.singleton_append, List.prod_cons, mul_apply_eq_comp]
-    by_cases hxΦ : x.1 ∈ Φ
-    · rw [Finset.piecewise_eq_of_mem _ _ _ hxΦ]
-      obtain ⟨n, M, E, hM, hME⟩ := N.local_fault x hxp
-      rw [hME, FunLike.coe_sum, Finset.sum_apply]
-      exact Submodule.sum_mem _ fun i _ => fault_step_runF hxp hx hxΦ (M i) (hM i) (E i) ih'
-    · rw [Finset.piecewise_eq_of_notMem _ _ _ hxΦ]
-      obtain ⟨A, hA⟩ := hB x hxp
-      rw [hA]
-      exact ideal_step_runF hxp hxΦ A ih'
-
-theorem pathOp_mem_runSpanF {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q)
-    (hB : N.BathIndep) (Φ : Finset D.L) (ξ₀ : Cfg D.L D.Q → ℂ) (h₀ : H) :
-    N.pathOp Φ (tensV ξ₀ h₀) ∈ runSpanF (H := H) D Φ ξ₀ D.prog := by
-  rw [QNoise.pathOp, evolS_apply]
-  exact prod_mem_runSpanF N hB Φ ξ₀ h₀ D.prog D.nodup fun _ h => h
-
-end NoiseRuns
-
 
 /-! ### Spacetime Pauli frames on the readout circuit -/
 
@@ -1334,7 +1175,6 @@ theorem act_dFr_univ (j : Fin n) (w : Wd m) (ξ : Cfg (RQ n m) (RQ n m) → ℂ)
 
 end Frames
 
-
 /-! ### Lemma 14.5 and Lemma 15.7 for the readout -/
 
 section Gram
@@ -1588,7 +1428,7 @@ theorem statDist_readout_le {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 512)
   have hspan : goodR N v ∈ Submodule.span ℂ {w | ∃ ξ ∈ S, ∃ h : H, w = tensV ξ h} := by
     rw [goodR, FunLike.coe_sum, Finset.sum_apply]
     refine Submodule.sum_mem _ fun Φ hΦ => ?_
-    have h := pathOp_mem_runSpanF N hB Φ (cfgOf (encA m ψ)) h₀
+    have h := pathOp_mem_runSpan N hB Φ (cfgOf (encA m ψ)) h₀
     rw [← vec_eq_tensV] at h
     refine Submodule.span_mono ?_ h
     rintro _ ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩

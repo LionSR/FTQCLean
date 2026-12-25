@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.Coherent157Bath
 import FTQCLean.FT.Hamiltonian.Uniform157Gadget
 /-!
@@ -89,7 +90,7 @@ every fault path `Φ` of the simulation, the fault runs on `Φ` with a bath into
 `E` on the bad locations of `Φ` with junk and bath. -/
 theorem IsUniformDecoder.liftH_mem_slicesH (hDec : IsUniformDecoder E σ J Dec)
     {Ω : Finset E.L} {Φ : Finset (ftW E σ).L} (hΦ : badW E σ Φ ⊆ Ω) {v : StateSp _ H}
-    (hv : v ∈ runSpan (H := H) (ftW E σ) Φ (ftW E σ).prog) :
+    (hv : v ∈ runSpanP (H := H) (ftW E σ) Φ (ftW E σ).prog) :
     liftH Dec v ∈ slicesH (H := H) J (runSpanC E Ω) := by
   refine QHam.liftH_mem_slicesH (hDec.2 Ω) (Submodule.span_mono ?_ hv)
   rintro _ ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩

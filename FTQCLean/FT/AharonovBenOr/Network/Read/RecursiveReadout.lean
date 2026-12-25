@@ -134,14 +134,6 @@ def expand (P : Book G S m) (R : Reader G S m) [Nonempty B] :
     | some t => (P.grow t).thenDo (R.panel v.marks).net)
   marks := R.below v.marks
 
-theorem finish_expand (P : Book G S m) (R : Reader G S m) [Nonempty B]
-    (u : Net G J A B) :
-    (v.expand P R).finish (P.grow u) =
-      match v.body with
-      | none => (P.grow u).thenDo (R.panel v.marks).net
-      | some t => (P.grow u).thenDo ((P.grow t).thenDo (R.panel v.marks).net) := by
-  cases v with | mk body _ => cases body <;> rfl
-
 variable [DecidableEq O]
 
 structure Records (u : Net G J A B) (h : J → Bool)

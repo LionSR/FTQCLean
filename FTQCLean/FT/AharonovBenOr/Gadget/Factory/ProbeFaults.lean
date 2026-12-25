@@ -752,14 +752,6 @@ region. The region may be larger than a single gate's ports. -/
 def NearRegion (C : AddSubgroup (Word I p)) (S : Finset I) (z : Word I p) : Prop :=
   ∃ c ∈ C, ∀ i ∉ S, z i = c i
 
-omit [DecidableEq I] in
-theorem nearRegion_hamming (C : AddSubgroup (Word I p)) (S : Finset I) (z : Word I p)
-    (hz : NearRegion p C S z) : ∃ c ∈ C, hammingDist z c ≤ S.card := by
-  obtain ⟨c, hc, he⟩ := hz
-  refine ⟨c, hc, ?_⟩
-  rw [hammingDist_eq_hammingNorm_sub]
-  exact hammingNorm_le_card_of_forall_notMem (fun i hi => sub_eq_zero.mpr (he i hi))
-
 private theorem firstAfterProbes_zero_off_region (C : AddSubgroup (Word I p))
     (S : Finset I) (w z a : Word I p) (hz : NearRegion p C S z)
     (ha : ¬ NearRegion p C S a) : firstAfterProbes p C w z a = 0 := by
@@ -901,23 +893,6 @@ theorem simultaneousPreparation_map_on_image (α : Word I p) (ha : Function.Inje
     (KrausFamily.single (simultaneousPreparationBranch p R α ha h₀ e loc₃ loc₄ K₃ K₄ f)).map ρ
         (J x) (J y) = A x * ρ x.1.1.1.1.1 y.1.1.1.1.1 * star (A y) :=
   factoryWithProbes_map_on_image p α ha h₀ e hm _ _ ρ f x y
-
-/-- The physical Hamming radius is bounded by the size of the
-third location's forward region, independently of the fourth
-replacement. -/
-theorem simultaneousPreparation_accepted_zero_outside_radius (α : Word I p)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (hm : Fintype.card I = 3 * d + 1)
-    (loc₃ loc₄ : NativePreparationLocation p α ha h₀ e)
-    (K₃ : Matrix (loc₃.Local p) (loc₃.Local p) ℂ) (K₄ : Matrix (loc₄.Local p) (loc₄.Local p) ℂ)
-    (ψ : R → ℂ) (o : TailOutput R I p)
-    (ho : ∀ c ∈ zeroLabelCode α h₀ d,
-      (loc₃.outputRegion p).card < hammingDist o.1.1.1.1.2 c) :
-    (simultaneousPreparationBranch p R α ha h₀ e loc₃ loc₄ K₃ K₄ 0 *ᵥ ψ) o = 0 := by
-  apply simultaneousPreparation_accepted_zero_off_region p α ha h₀ e hm loc₃ loc₄ K₃ K₄ ψ o
-  intro h
-  obtain ⟨c, hc, hd⟩ := nearRegion_hamming p _ _ _ h
-  exact (not_lt_of_ge hd) (ho c hc)
 
 /-- Contribution of one third computational word at a fixed record.
 The fourth-resource amplitude is evaluated at the matching input

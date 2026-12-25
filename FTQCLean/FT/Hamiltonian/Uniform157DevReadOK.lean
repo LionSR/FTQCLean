@@ -334,7 +334,7 @@ private theorem dec_bw_add_of_good {Q L : Type} [DecidableEq Q] [DecidableEq L] 
     (he : ∀ i, gs P l (Sum.inl (Sum.inl (0, Sum.inl i))) ∉ Φ → e i = false) :
     dec (fun i => (CSSTower.bw sF q i + e i) + tr.est q i) = sC.v q := by
   have hfu : BitTower.firstUse (skel ((l, Op.prep q) :: rest)) q = some l := by
-    simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, Op.supp]
+    simp [skel_cons, BitTower.firstUse_cons, Op.toBit_supp, Op.supp]
   obtain ⟨hn, hx⟩ := hinv.2.1 q l hfu hl
   have hw : (fun i => (CSSTower.bw sF q i + e i) + tr.est q i) =
       (CSSTower.bw sF q + tr.est q) + e := funext fun i => add_right_comm _ _ _

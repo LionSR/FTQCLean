@@ -759,7 +759,7 @@ noncomputable def runW (n : ℕ)
         ((jlevelW M n).B.Q → F2) ℂ)
     (ψ : (R → F2) → ℂ) :
     Cfg (jlevelW M n).B.L (jlevelW M n).B.Q → ℂ :=
-  QRead.runF (QRead.cfgOf (isoM (jlevelW M n).ι *ᵥ ψ))
+  QCoh.runF (QCoh.cfgOf (isoM (jlevelW M n).ι *ᵥ ψ))
     (jlevelW M n).B.prog N
 
 /-- **The ideal effect of a logical record on the raw register**: the level-`0` effect
@@ -840,10 +840,10 @@ theorem exists_frame_jlevelW (κ' : A.C.L → Bool) {Ψ₀ : Finset A.C.L}
       N ∈ Frames D Ψ → Ψ ⊆ Φ ∪ Φ' →
         ∀ ψ, runW M n N (pmat u.1 u.2 *ᵥ ψ) = V.act (runW M n N ψ) := by
     intro Ψ N hN hΨ ψ
-    have h := foldl_slotC_act N _ U V (QRead.cfgOf (isoM (jlevelW M n).ι *ᵥ ψ))
+    have h := foldl_slotC_act N _ U V (QCoh.cfgOf (isoM (jlevelW M n).ι *ᵥ ψ))
       (chain_of_achain D hN hΨ hV hsub)
     rw [act_cfgOf' U rfl fun _ _ => rfl] at h
-    unfold runW QRead.runF
+    unfold runW QCoh.runF
     rw [← hlog ψ]
     exact h
   refine ⟨V, hcph, fun p => ?_, hrun hN subset_union_left, hrun hN' subset_union_right⟩

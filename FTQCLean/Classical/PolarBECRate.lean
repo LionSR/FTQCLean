@@ -150,7 +150,7 @@ theorem card_ones_le (n : ℕ) : #{v : Fin n → Bool | ones v ≤ 4} ≤ 5 * (n
     funext i
     have := congrArg (i ∈ ·) h
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, eq_iff_iff] at this
-    cases hv : v i <;> cases hv' : v' i <;> simp_all
+    exact Bool.eq_iff_iff.2 this
   calc #{v : Fin n → Bool | ones v ≤ 4}
       ≤ #((range 5).biUnion fun k => powersetCard k (univ : Finset (Fin n))) :=
         Finset.card_le_card_of_injOn _ hmaps hinj
@@ -191,9 +191,11 @@ theorem card_lt_Z_le {ε δ τ : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hτ : 0 <
       have hz := Z_mem h0 h1 n u
       refine Real.sqrt_le_sqrt ?_
       by_cases hz2 : Z ε n u ≤ 1 / 2
-      · nlinarith [hu.1, hz.1]
-      · nlinarith [hu.2, hz.2]
-    · have : √(ε * (1 - ε)) ≤ 1 := Real.sqrt_le_one.2 (by nlinarith)
+      · linarith only [hu.1, mul_nonneg hz.1 (sub_nonneg.2 hz2)]
+      · linarith only [hu.2, hτδ,
+          mul_nonneg (sub_nonneg.2 (not_le.1 hz2).le) (sub_nonneg.2 hz.2)]
+    · have : √(ε * (1 - ε)) ≤ 1 := Real.sqrt_le_one.2
+        (by linarith only [h1, mul_le_mul_of_nonneg_left (sub_le_self 1 h0) h0])
       calc √3 ^ n * √(ε * (1 - ε)) ≤ √3 ^ n * 1 :=
             mul_le_mul_of_nonneg_left this (by positivity)
         _ = √3 ^ n := mul_one _
@@ -233,12 +235,13 @@ theorem exists_good_set {ε R η : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : R 
   have hρ2 : ρ ^ 2 = 3 / 4 := sqrt_three_div_two_sq
   have hs3 : √3 = 2 * ρ := by rw [hρ]; ring
   set δ : ℝ := min (1 / 2) (g / 8)
-  have hδ0 : 0 < δ := lt_min (by norm_num) (by linarith)
+  have hδ0 : 0 < δ := lt_min (by norm_num) (div_pos hg0 (by norm_num))
   have hδh : δ ≤ 1 / 2 := min_le_left _ _
   have hδg : δ ≤ g / 8 := min_le_right _ _
   have hεδ : ε / (1 - δ) ≤ ε + g / 4 := by
-    rw [div_le_iff₀ (by linarith)]
-    nlinarith [mul_le_mul_of_nonneg_left hδg h0, mul_le_mul_of_nonneg_left hδg hg0.le]
+    rw [div_le_iff₀ (by linarith only [hδh])]
+    linarith only [hg0, mul_le_mul_of_nonneg_left hδg h0, mul_le_mul_of_nonneg_left hδg hg0.le,
+      mul_le_mul_of_nonneg_left h1 hg0.le, mul_le_mul_of_nonneg_left hg1 hg0.le]
   -- stage B: the length `n₁` of the suction stage
   obtain ⟨n₁, hn₁, hn₁1⟩ := ((tendsto_pow_const_div_const_pow_of_one_lt 4
     (by norm_num : (1 : ℝ) < 2)).eventually (gt_mem_nhds (by positivity : (0 : ℝ) < g / 320))
@@ -254,7 +257,7 @@ theorem exists_good_set {ε R η : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : R 
       calc ((n₁ : ℝ) + 1) ^ 4 ≤ (2 * n₁) ^ 4 := pow_le_pow_left₀ (by positivity) this 4
         _ = 16 * (n₁ : ℝ) ^ 4 := by ring
     rw [div_lt_iff₀ h2n₁] at hn₁
-    nlinarith
+    linarith only [hc, hn, hn₁]
   set Vg : Finset (Fin n₁ → Bool) := {v | 5 ≤ ones v}
   have hVg : (1 - g / 4) * 2 ^ n₁ ≤ (#Vg : ℝ) := by
     have hsplit := Finset.card_filter_add_card_filter_not (s := (univ : Finset (Fin n₁ → Bool)))
@@ -263,7 +266,7 @@ theorem exists_good_set {ε R η : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : R 
       ext v; simp [Vg]; omega
     rw [hnot, Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at hsplit
     have : (#{v : Fin n₁ → Bool | ones v ≤ 4} : ℝ) + #Vg = 2 ^ n₁ := by exact_mod_cast hsplit
-    nlinarith
+    linarith only [this, hVbad]
   -- stage A: the length `2 m` of the polarization stage
   have hpow : Tendsto (fun m : ℕ => ρ ^ m) atTop (𝓝 0) :=
     tendsto_pow_atTop_nhds_zero_of_lt_one hρ0.le hρ1
@@ -271,7 +274,8 @@ theorem exists_good_set {ε R η : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : R 
     rw [show ρ ^ 32 = (ρ ^ 2) ^ 16 by ring, hρ2]; norm_num
   have h8 : Tendsto (fun m : ℕ => (8 * ρ ^ 32) ^ m) atTop (𝓝 0) :=
     tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) h8lt
-  have ha := (hpow.const_mul √2).eventually (gt_mem_nhds (by linarith : (√2 * 0 : ℝ) < g / 4))
+  have ha := (hpow.const_mul √2).eventually
+    (gt_mem_nhds (by linarith only [hg0] : (√2 * 0 : ℝ) < g / 4))
   have hb := (hpow.const_mul (2 ^ n₁)).eventually (gt_mem_nhds (by simp : (2 ^ n₁ * 0 : ℝ) < 1))
   have hd := h8.eventually (gt_mem_nhds hη)
   have he := hpow.eventually (gt_mem_nhds hδ0)
@@ -282,7 +286,8 @@ theorem exists_good_set {ε R η : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : R 
   set τ : ℝ := ρ ^ (2 * m)
   have hτ : τ = ρ ^ m * ρ ^ m := by simp only [τ, ← pow_add, two_mul]
   have hτ0 : 0 < τ := by positivity
-  have hτδ : τ ≤ δ := by rw [hτ]; nlinarith
+  have hτδ : τ ≤ δ := by
+    rw [hτ]; linarith only [hem, mul_le_mul_of_nonneg_left hρm1 hρm0.le]
   have hsqτ : √τ = ρ ^ m := by
     rw [hτ, ← sq, Real.sqrt_sq hρm0.le]
   set U : Finset (Fin (2 * m) → Bool) := {u | Z ε (2 * m) u ≤ τ}
@@ -305,41 +310,30 @@ theorem exists_good_set {ε R η : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : R 
     rw [hterm, mul_div_assoc] at hA
     have h1' := mul_le_mul_of_nonneg_left hεδ h22.le
     have h2' := mul_le_mul_of_nonneg_left ham.le h22.le
-    nlinarith
+    have hg' : (2 : ℝ) ^ (2 * m) * g = 2 ^ (2 * m) * (1 - ε - R) := by rw [hg]
+    linarith only [hA, hs, h1', h2', hg']
   -- the good set
+  have hinj : Set.InjOn (fun p : (Fin n₁ → Bool) × (Fin (2 * m) → Bool) => combine p.1 p.2)
+      (Vg ×ˢ U : Finset _) := fun p _ q _ h => Prod.ext
+    (by simpa only [first_combine] using congrArg first h)
+    (by simpa only [last_combine] using congrArg last h)
   refine ⟨2 * m + n₁, (Vg ×ˢ U).image fun p => combine p.1 p.2, ?_, ?_⟩
-  · have hinj : Set.InjOn (fun p : (Fin n₁ → Bool) × (Fin (2 * m) → Bool) => combine p.1 p.2)
-        (Vg ×ˢ U : Finset _) := by
-      rintro ⟨v, u⟩ _ ⟨v', u'⟩ _ h
-      simp only at h
-      have h1 := congrArg first h
-      have h2 := congrArg last h
-      rw [first_combine, first_combine] at h1
-      rw [last_combine, last_combine] at h2
-      rw [h1, h2]
-    rw [Finset.card_image_of_injOn hinj, Finset.card_product, Nat.cast_mul, pow_add]
-    have hR1 : R ≤ 1 := by linarith
-    have hfac : R ≤ (1 - g / 4) * (R + g / 2) := by nlinarith
+  · rw [Finset.card_image_of_injOn hinj, Finset.card_product, Nat.cast_mul, pow_add]
+    have hR1 : R ≤ 1 := by linarith only [hR, h0]
+    have hfac : R ≤ (1 - g / 4) * (R + g / 2) := by
+      linarith only [hg0, mul_le_mul_of_nonneg_left hR1 hg0.le,
+        mul_le_mul_of_nonneg_left hg1 hg0.le]
     calc R * (2 ^ (2 * m) * 2 ^ n₁) ≤ (1 - g / 4) * (R + g / 2) * (2 ^ (2 * m) * 2 ^ n₁) :=
           mul_le_mul_of_nonneg_right hfac (by positivity)
       _ = ((1 - g / 4) * 2 ^ n₁) * ((R + g / 2) * 2 ^ (2 * m)) := by ring
-      _ ≤ #Vg * #U := mul_le_mul hVg hU (mul_nonneg (by linarith) (by positivity))
+      _ ≤ #Vg * #U := mul_le_mul hVg hU (mul_nonneg (by linarith only [hR0, hg0]) (by positivity))
           (Nat.cast_nonneg _)
-  · have hinj : Set.InjOn (fun p : (Fin n₁ → Bool) × (Fin (2 * m) → Bool) => combine p.1 p.2)
-        (Vg ×ˢ U : Finset _) := by
-      rintro ⟨v, u⟩ _ ⟨v', u'⟩ _ h
-      simp only at h
-      have h1 := congrArg first h
-      have h2 := congrArg last h
-      rw [first_combine, first_combine] at h1
-      rw [last_combine, last_combine] at h2
-      rw [h1, h2]
-    rw [Finset.sum_image hinj]
+  · rw [Finset.sum_image hinj]
     set B : ℝ := 2 ^ n₁ * τ
     have hB0 : 0 ≤ B := by positivity
     have hBρ : B ≤ ρ ^ m := by
       simp only [B, hτ]
-      nlinarith
+      linarith only [mul_le_mul_of_nonneg_right hbm.le hρm0.le]
     have hterm : ∀ p ∈ Vg ×ˢ U, Z ε (2 * m + n₁) (combine p.1 p.2) ≤ (ρ ^ m) ^ 32 := by
       rintro ⟨v, u⟩ hp
       simp only [Finset.mem_product, Vg, U, Finset.mem_filter, Finset.mem_univ, true_and] at hp

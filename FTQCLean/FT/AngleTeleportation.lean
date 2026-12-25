@@ -55,7 +55,7 @@ theorem measProj_ofZ_mulVec (z : ι → F2) (m : F2) (v : (ι → F2) → ℂ) :
     Pauli.measProj (Pauli.ofZ z) m *ᵥ v = fun s => if z ⬝ᵥ s = m then v s else 0 := by
   funext s
   rw [Pauli.measProj, smul_mulVec, add_mulVec, one_mulVec, Pi.smul_apply, Pi.add_apply,
-    AncillaMeas.toMatrix_mulVec_apply]
+    Pauli.toMatrix_mulVec_apply]
   simp only [Pauli.signed, GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, add_zero,
     zero_add, smul_eq_mul]
   generalize z ⬝ᵥ s = c

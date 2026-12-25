@@ -155,7 +155,7 @@ theorem sqrtXOp_dg_sqrtXOp (q : κ) (s₁ l₃ l₄ s₃ : F2) (φ : (κ → F2)
     have : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 := by simp
     field_simp
   simp only [sqrtXOp, dg, Pi.add_apply, Pi.smul_apply, smul_eq_mul, flipOp_mulVec, e2,
-    pauliAt_mulVec, hadamard_mulVec, e3, F2.sum_univ, hs]
+    pauliAt_mulVec, hadamard_mulVec, e3, F2.sum_eq, hs]
   simp only [Pi.single_eq_same]
   have h1 : φ (v + Pi.single q 1) = φ (Function.update v q (v q + 1)) := by
     rw [update_eq_add_single]

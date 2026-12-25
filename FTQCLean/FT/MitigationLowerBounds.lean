@@ -546,7 +546,7 @@ theorem rescaled_estimator_unbiased {p : ℝ} (hp : 0 ≤ p) (hp34 : p < 3 / 4)
         outcomeProb (depolarizingChannel p).map zProj ρ c = (pauliZ * ρ).trace.re := by
   have hlam : depolLam p ≠ 0 := by rw [depolLam]; linarith
   have h01 : (1 : ZMod 2) ≠ 0 := by decide
-  simp only [outcomeProb, zProj, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, F2.sum_univ,
+  simp only [outcomeProb, zProj, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, F2.sum_eq,
     map_depolarizingChannel_eq hp (by linarith)]
   simp [h01, pauliZ, Complex.mul_re]
   field_simp

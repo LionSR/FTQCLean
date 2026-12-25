@@ -140,11 +140,6 @@ theorem swapI_none {u v : P} (h : u ≠ v) (s : St P K) :
       Function.update (Function.update s.x u (s.x v)) v (s.x u) := by
   simp [swapI, h, Instr.swap, Instr.apply, Instr.applyC, Instr.qact]
 
-theorem swapI_some {u v : P} (h : u ≠ v) (w : Fault) (s : St P K) :
-    ((swapI u v : Instr P K).apply (some w) s).x =
-      Function.update (Function.update s.x u w.1) v w.2 := by
-  simp [swapI, h, Instr.swap, Instr.apply, Instr.applyC, Instr.qfault]
-
 theorem gateI_none {u v : P} (h : u ≠ v) (g : Bool → Bool → Bool × Bool) (s : St P K) :
     ((gateI u v g : Instr P K).apply none s).x =
       Function.update (Function.update s.x u (g (s.x u) (s.x v)).1) v (g (s.x u) (s.x v)).2 := by
@@ -441,20 +436,6 @@ theorem mem_rawProg {home : Q ↪ P} {path : Q → Q → List P} {prog : List (L
   obtain ⟨x, hx, hy⟩ := List.mem_flatMap.mp h
   obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy
   exact ⟨x, hx, z, hz, rfl⟩
-
-omit [DecidableEq Q] [DecidableEq P] [DecidableEq K] in
-theorem labBlock_label_unique {B : List (Instr P K × Option P)} {n : ℕ}
-    {y y' : (ℕ × Option P) × Instr P K} (hy : y ∈ labBlock B n) (hy' : y' ∈ labBlock B n)
-    (h : y.1.1 = y'.1.1) : y = y' := by
-  induction B generalizing n with
-  | nil => simp at hy
-  | cons b B ih =>
-    rw [labBlock_cons, List.mem_cons] at hy hy'
-    rcases hy with rfl | hy <;> rcases hy' with rfl | hy'
-    · rfl
-    · have := (mem_labBlock hy').2.1; simp only at h; omega
-    · have := (mem_labBlock hy).2.1; simp only at h; omega
-    · exact ih hy hy'
 
 omit [DecidableEq Q] [DecidableEq K] [DecidableEq L] in
 theorem nodup_rawProg (home : Q ↪ P) (path : Q → Q → List P) {prog : List (L × Instr Q K)}
@@ -976,10 +957,6 @@ circuit at level `0`, and at level `k + 1` the conversion to two lines of `FT` o
 def tower (X : Placed Out) : ℕ → Placed Out
   | 0 => X
   | k + 1 => step t (tower X k)
-
-theorem tower_succ_C (X : Placed Out) (k : ℕ) :
-    (tower t X (k + 1)).C = stripConv (ft t (tower t X k).C) (ftPos t (tower t X k).pos) :=
-  rfl
 
 /-- **Every level has range at most `max r₀ 2`**, where `r₀` is the range of the logical
 circuit. -/

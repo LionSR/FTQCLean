@@ -54,10 +54,6 @@ open CSSTower PhaseTower
 theorem wt_single (j : Fin 5) (x : Bool) : wt (Pi.single j x) = if x then 1 else 0 := by
   revert j x; decide
 
-theorem wt_single_le (j : Fin 5) (x : Bool) : wt (Pi.single j x) ≤ 1 := by
-  rw [wt_single]
-  split_ifs <;> omega
-
 theorem wt_listSum_le (l : List W5) : wt l.sum ≤ (l.map wt).sum := by
   induction l with
   | nil => simp [wt_zero]
@@ -81,9 +77,6 @@ theorem lp_listSum (o : Bool) (l : List (Pos → Bool)) : lp o l.sum = (l.map (l
 
 theorem add_self5 (v : W5) : v + v = 0 := by
   revert v; decide
-
-theorem wt_add_cst5_self (v : W5) (y : Bool) : wt (v + cst5 y + cst5 y) = wt v := by
-  revert v y; decide
 
 /-! ### A gauge check on its local qubits -/
 
@@ -773,10 +766,10 @@ theorem ec_ne_of_snd_ne {k k' : Lnk P} (h : k.val.2 ≠ k'.val.2) (e e' : ELab) 
 
 /-- **The EC gadgets of the outgoing links of `l`**, on its qubits `qs`: each satisfies the
 specification of an EC gadget on its block, and nothing else changes. -/
-theorem ecs_x {β : L → Bool} {o : Bool} (anch : Bool) (l : L) : ∀ (qs : List Q), qs.Nodup →
-    ∀ (s : PSt (BQ P) (Site P)) (tr : Tr5 Q L) (r' : Site P → Bool),
-    (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs →
-      r' (es P k e) = (run (ftBasis P β o) (ecsOf P l qs) F ω s).r (es P k e)) →
+theorem ecs_x {β : L → Bool} {o : Bool} (anch : Bool) (l : L) (qs : List Q)
+    (hnd : qs.Nodup) (s : PSt (BQ P) (Site P)) (tr : Tr5 Q L) (r' : Site P → Bool)
+    (hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs →
+      r' (es P k e) = (run (ftBasis P β o) (ecsOf P l qs) F ω s).r (es P k e)) :
     (∀ q, (q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q)) →
       bw (run (ftBasis P β o) (ecsOf P l qs) F ω s) q = bw s q ∧
         (trEcs P anch o l r' tr qs).est q = tr.est q) ∧
@@ -787,37 +780,19 @@ theorem ecs_x {β : L → Bool} {o : Bool} (anch : Bool) (l : L) : ∀ (qs : Lis
       ECSpec anch (cw o s tr q)
         (cw o (run (ftBasis P β o) (ecsOf P l qs) F ω s) (trEcs P anch o l r' tr qs) q)
         (nE F ⟨(l, q), hk⟩) (fun i => eSyn P o ⟨(l, q), hk⟩ i r' + synW5 (tr.est q)) := by
-  intro qs hnd s tr r' hr
-  have loc := fun (k : Lnk P) s tr =>
-    ec_x (β := β) (o := o) (F := F) (ω := ω) anch k s tr _ fun _ => rfl
-  obtain ⟨i1, i2, i3, i4⟩ := BitTower.fold_links
-    (act := fun (k : Lnk P) (x : PSt _ _ × Tr5 Q L) =>
-      (run (ftBasis P β o) (ecProg P k) F ω x.1, trEC P anch o k r' x.2))
-    (lab := es P) (dat := fun x q => (bw x.1 q, x.2.est q)) (rcd := fun x => x.1.r)
-    (inv := fun x => x.2.reg)
-    (Fd := fun qs x => (run (ftBasis P β o) (ecsOf P l qs) F ω x.1, trEcs P anch o l r' x.2 qs))
-    l (fun _ => rfl) (fun q qs x => by
-      have h : run (ftBasis P β o) (ecsOf P l (q :: qs)) F ω x.1 =
-        run (ftBasis P β o) (ecsOf P l qs) F ω _ := run_append ..
-      by_cases hk : BitTower.IsLink (skel P) (l, q) <;> simp [h, trEcs, hk])
-    (fun _ _ _ _ he => (DagExRec.Site.ec_injective2 he).1)
-    (fun k x q hq => by
-      have h1 := (loc k x.1 x.2).1 q hq
-      have h2 : (trEC P anch o k r' x.2).est q = x.2.est q := Function.update_of_ne hq _ _
-      simp only [h1, h2])
-    (fun k x l' hl => by
-      have h := (loc k x.1 x.2).2.2.2.1 l' hl
-      simp only [h])
-    (fun _ _ => rfl) qs hnd (s, tr)
-  refine ⟨fun q hq => Prod.ext_iff.mp (i1 q hq), i2, i3, fun q hq hk => ?_⟩
-  obtain ⟨⟨s', tr'⟩, a, -, c, d⟩ := i4 q hq hk
-  obtain ⟨a1, a2⟩ := Prod.ext_iff.mp a
-  obtain ⟨c1, c2⟩ := Prod.ext_iff.mp c
-  dsimp only at a1 a2 c1 c2 d
-  have h := (ec_x (β := β) (o := o) (F := F) (ω := ω) anch ⟨(l, q), hk⟩ s' tr' r'
-    fun e => by rw [hr _ e rfl hq, d]).2.2.2.2
-  simp only [cw, a1, a2, ← c1, ← c2] at h ⊢
-  exact h
+  obtain ⟨h1, h2, h3, h4⟩ := run_gadgets (lk := fun q => BitTower.IsLink (skel P) (l, q))
+    (fun q h => ecProg P ⟨(l, q), h⟩) (fun q h => es P ⟨(l, q), h⟩)
+    (fun q q' h h' hne => ec_ne_of_snd_ne (k := ⟨(l, q), h⟩) (k' := ⟨(l, q'), h'⟩) hne) bw
+    Tr5.est Tr5.reg (fun q h => trEC P anch o ⟨(l, q), h⟩ r') r' (fun _ => True)
+    (fun q h v e v' e' =>
+      ECSpec anch (lp o v + e) (lp o v' + e') (nE F ⟨(l, q), h⟩)
+        fun i => eSyn P o ⟨(l, q), h⟩ i r' + synW5 e)
+    (fun q h s tr hr => by
+      obtain ⟨c1, c2, c3, c4, c5⟩ := ec_x (β := β) (o := o) (F := F) (ω := ω) anch ⟨(l, q), h⟩ s
+        tr r' fun e => hr e trivial
+      exact ⟨fun q' hq' => ⟨c1 q' hq', c2 q' hq'⟩, c3, c4, c5⟩) qs hnd s tr
+    fun q hq h e _ => hr ⟨(l, q), h⟩ e rfl hq
+  exact ⟨h1, h2, fun l' hl' => h3 l' fun q hq h e => hl' ⟨(l, q), h⟩ e rfl hq, h4⟩
 
 end Placed
 
@@ -937,36 +912,6 @@ theorem wt_fR (o : Bool) (l : L) : wt (lp o (fR F l)) ≤ nG F l :=
     unfold fR at h2
     rw [h] at h2
     exact absurd h2 (by decide))
-
-theorem fX1_zero {l : L} (h : nG F l = 0) : fX1 F l = 0 := by
-  funext p
-  have : F (gs P l p) = 0 := by
-    by_contra hne
-    have hm : p ∈ (univ.filter fun p => F (gs P l p) ≠ 0) := by simp [hne]
-    rw [nG, card_eq_zero] at h
-    rw [h] at hm
-    exact notMem_empty p hm
-  simp [fX1, this]
-
-theorem fR_zero {l : L} (h : nG F l = 0) : fR F l = 0 := by
-  funext p
-  have : F (gs P l p) = 0 := by
-    by_contra hne
-    have hm : p ∈ (univ.filter fun p => F (gs P l p) ≠ 0) := by simp [hne]
-    rw [nG, card_eq_zero] at h
-    rw [h] at hm
-    exact notMem_empty p hm
-  simp [fR, this]
-
-theorem fX2_zero {l : L} (h : nG F l = 0) : fX2 F l = 0 := by
-  funext p
-  have : F (gs P l p) = 0 := by
-    by_contra hne
-    have hm : p ∈ (univ.filter fun p => F (gs P l p) ≠ 0) := by simp [hne]
-    rw [nG, card_eq_zero] at h
-    rw [h] at hm
-    exact notMem_empty p hm
-  simp [fX2, this]
 
 variable {l : L} {b : Bool}
 

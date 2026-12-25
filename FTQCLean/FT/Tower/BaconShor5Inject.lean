@@ -1139,23 +1139,25 @@ theorem grecord_fresh {wl : C.Q → C.L} (hok : InjOK C R wl) (G : C.L → Fault
   funext l
   simp only [grecord, grec, grun, h1, h2]
 
-/-- **Lemma 14.5 and Theorem 14.6 with injection, two-bit model** (`[[25, 1, 5]]` code, `t = 2`):
-for Pauli faults `F` of the injected circuit confined to `Φ` there are faults `G` of `C`
-confined to the bad locations of `phiS Φ` (the faulty sites of `FT(C)`, plus the transversal
-wait of the first location of every register qubit with a faulty encoder) and a tape shift `h`
-such that, from every initial point whose encoder inputs carry the bits `(x r, z r)` of the
-register, the outcome of the injected circuit is the outcome of `C` from `(x, z)`. -/
-theorem inj_sim {wl : C.Q → C.L} (hok : InjOK C R wl) {Φ : Finset (IL C R)}
-    {F : IL C R → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
-    ∃ G : C.L → Fault, (∀ l, l ∉ badS C.nodup (phiS C R wl Φ) → G l = 0) ∧ ∃ h : C.L → Bool,
-      ∀ (X Z : BQ C.prog → Bool) (x z : C.Q → Bool), (∀ r ∈ R, X (.inl (r, (0, 0))) = x r) →
-        (∀ r ∈ R, Z (.inl (r, (0, 0))) = z r) → ∀ ω : IL C R → Bool,
-          (injC C R).readout (grecord (injC C R) X Z F ω) =
-            C.readout (grecord C x z G
-              (BS5Tower.piHom C.prog C.basis false (fun s => ω (.inr s)) + h)) := by
-  obtain ⟨G, hG, h, hsim⟩ := exists_simR false C (Φ := phiS C R wl Φ) (F := simF C R wl F)
-    (simF_eq_zero C R wl hF)
-  refine ⟨G, hG, h, fun X Z x z hx hz ω => ?_⟩
+/-- **The injected circuit simulates `C` with the faults `G` and the tape shift `h`**: from every
+initial point whose encoder inputs carry the bits `(x r, z r)` of the register, its outcome is the
+outcome of `C` from `(x, z)`. -/
+def InjSim (F : IL C R → Fault) (G : C.L → Fault) (h : C.L → Bool) : Prop :=
+  ∀ (X Z : BQ C.prog → Bool) (x z : C.Q → Bool), (∀ r ∈ R, X (.inl (r, (0, 0))) = x r) →
+    (∀ r ∈ R, Z (.inl (r, (0, 0))) = z r) → ∀ ω : IL C R → Bool,
+      (injC C R).readout (grecord (injC C R) X Z F ω) =
+        C.readout (grecord C x z G
+          (BS5Tower.piHom C.prog C.basis false (fun s => ω (.inr s)) + h))
+
+/-- If `C` with the faults `G` simulates `FT(C)` with the encoder errors moved to the first waits
+(`simF`), it simulates the injected circuit. -/
+theorem injSim_of_sim {wl : C.Q → C.L} (hok : InjOK C R wl) {F : IL C R → Fault}
+    {G : C.L → Fault} {h : C.L → Bool}
+    (hsim : ∀ (x z : C.Q → Bool) (X Z : BQ C.prog → Bool), EncP false x X → EncP (!false) z Z →
+      ∀ ω, (BS5Tower.ftR false C).readout (grecord (BS5Tower.ftR false C) X Z (simF C R wl F) ω) =
+        C.readout (grecord C x z G (BS5Tower.piHom C.prog C.basis false ω + h))) :
+    InjSim C R F G h := by
+  intro X Z x z hx hz ω
   set ω' : BS5Tower.Site C.prog → Bool := fun s => ω (.inr s)
   set VX := vStar C R encB ω X
   set VZ := vStar C R (fun e => !encB e) ω Z
@@ -1199,9 +1201,27 @@ theorem inj_sim {wl : C.Q → C.L} (hok : InjOK C R wl) {Φ : Finset (IL C R)}
   change (BS5Tower.ftR false C).readout (fun s => grecord (injC C R) X Z F ω (.inr s)) = _
   rw [hrec, key]
   congr 1
-  refine grecord_fresh C R hok G _ (fun r hr => ?_) (fun r hr => ?_)
+  refine grecord_fresh C R hok _ _ (fun r hr => ?_) (fun r hr => ?_)
   · simp [hr, hx r hr]
   · simp [hr, hz r hr]
+
+/-- **Lemma 14.5 and Theorem 14.6 with injection, two-bit model** (`[[25, 1, 5]]` code, `t = 2`):
+for Pauli faults `F` of the injected circuit confined to `Φ` there are faults `G` of `C`
+confined to the bad locations of `phiS Φ` (the faulty sites of `FT(C)`, plus the transversal
+wait of the first location of every register qubit with a faulty encoder) and a tape shift `h`
+such that, from every initial point whose encoder inputs carry the bits `(x r, z r)` of the
+register, the outcome of the injected circuit is the outcome of `C` from `(x, z)`. -/
+theorem inj_sim {wl : C.Q → C.L} (hok : InjOK C R wl) {Φ : Finset (IL C R)}
+    {F : IL C R → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
+    ∃ G : C.L → Fault, (∀ l, l ∉ badS C.nodup (phiS C R wl Φ) → G l = 0) ∧ ∃ h : C.L → Bool,
+      ∀ (X Z : BQ C.prog → Bool) (x z : C.Q → Bool), (∀ r ∈ R, X (.inl (r, (0, 0))) = x r) →
+        (∀ r ∈ R, Z (.inl (r, (0, 0))) = z r) → ∀ ω : IL C R → Bool,
+          (injC C R).readout (grecord (injC C R) X Z F ω) =
+            C.readout (grecord C x z G
+              (BS5Tower.piHom C.prog C.basis false (fun s => ω (.inr s)) + h)) := by
+  obtain ⟨G, hG, h, hsim⟩ := exists_simR false C (Φ := phiS C R wl Φ) (F := simF C R wl F)
+    (simF_eq_zero C R wl hF)
+  exact ⟨G, hG, h, injSim_of_sim C R hok hsim⟩
 
 end Sim
 
@@ -1359,19 +1379,13 @@ theorem liftM_sum (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) :
   · rfl
   · simp
 
-/-- **Lemma 14.5 and Theorem 14.6 with injection, Born rule** (`[[25, 1, 5]]` code, `t = 2`): for
-Pauli faults `F` of the injected circuit (noisy encoders, then `FT(C)`) confined to `Φ`, there
-are Pauli faults `G` of `C` confined to the bad locations of `phiS Φ` — the faulty sites of
-`FT(C)` and the transversal wait of the first location of every register qubit whose encoder has
-a faulty location — such that for every input `ρ` of `C`, the injected circuit on the physical
-input `liftM ρ` (`ρ` at the input positions, `|0⟩` elsewhere) has the Born-rule outcome
-distribution of `C` with the faults `G` on `ρ`. -/
-theorem bornLawI_inj {wl : C.Q → C.L} (hok : InjOK C R wl) {Φ : Finset (IL C R)}
-    {F : IL C R → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
-    ∃ G : C.L → Fault, (∀ l, l ∉ badS C.nodup (phiS C R wl Φ) → G l = 0) ∧
-      ∀ ρ, bornLawI (injC C R) (liftM C ρ) F = bornLawI C ρ G := by
-  obtain ⟨G, hG, h, hsim⟩ := inj_sim C R hok hF
-  refine ⟨G, hG, fun ρ => funext fun out => ?_⟩
+/-- **The Born rule from the simulation of points**: if the injected circuit simulates `C` with the
+faults `G`, it has on `liftM ρ` the Born-rule outcome distribution of `C` with the faults `G` on
+`ρ`. -/
+theorem bornLawI_of_injSim {F : IL C R → Fault} {G : C.L → Fault} {h : C.L → Bool}
+    (hsim : InjSim C R F G h) (ρ) :
+    bornLawI (injC C R) (liftM C ρ) F = bornLawI C ρ G := by
+  funext out
   rw [bornLawI_eq_wtr, bornLawI_eq_wtr, liftM_sum]
   conv_rhs => rw [← sum_ppCoef_smul ρ]
   congr 1
@@ -1406,6 +1420,20 @@ theorem bornLawI_inj {wl : C.Q → C.L} (hok : InjOK C R wl) {Φ : Finset (IL C 
     Fintype.card_fun, Fintype.card_bool, nsmul_eq_mul]
   push_cast
   field_simp
+
+/-- **Lemma 14.5 and Theorem 14.6 with injection, Born rule** (`[[25, 1, 5]]` code, `t = 2`): for
+Pauli faults `F` of the injected circuit (noisy encoders, then `FT(C)`) confined to `Φ`, there
+are Pauli faults `G` of `C` confined to the bad locations of `phiS Φ` — the faulty sites of
+`FT(C)` and the transversal wait of the first location of every register qubit whose encoder has
+a faulty location — such that for every input `ρ` of `C`, the injected circuit on the physical
+input `liftM ρ` (`ρ` at the input positions, `|0⟩` elsewhere) has the Born-rule outcome
+distribution of `C` with the faults `G` on `ρ`. -/
+theorem bornLawI_inj {wl : C.Q → C.L} (hok : InjOK C R wl) {Φ : Finset (IL C R)}
+    {F : IL C R → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
+    ∃ G : C.L → Fault, (∀ l, l ∉ badS C.nodup (phiS C R wl Φ) → G l = 0) ∧
+      ∀ ρ, bornLawI (injC C R) (liftM C ρ) F = bornLawI C ρ G := by
+  obtain ⟨G, hG, h, hsim⟩ := inj_sim C R hok hF
+  exact ⟨G, hG, bornLawI_of_injSim C R hsim⟩
 
 end Born
 

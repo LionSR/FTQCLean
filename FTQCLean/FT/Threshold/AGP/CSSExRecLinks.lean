@@ -79,7 +79,7 @@ theorem exists_link_cons_of_prepInitAt {j : C.L} (hC : C.PrepInitAt j) {op : Op 
     rw [hC q h] at hp
     simp at hp
   obtain ⟨l, hl1, hl2⟩ := BitTower.exists_nextUse_of_firstUse_ne C.nodup_skel (mem_skel hj)
-    (by rwa [Op.supp_toBit]) hf
+    (by rwa [Op.hasSupp_toBit]) hf
   have hlink : BitTower.IsLink (skel C.prog) (l, q) := ⟨hl1, by simp [hl2]⟩
   refine ⟨⟨(l, q), hlink⟩, ?_, rfl⟩
   exact Option.some.inj ((BitTower.Link.nextUse_eq (P := skel C.prog) ⟨(l, q), hlink⟩).symm.trans
@@ -91,7 +91,7 @@ theorem isLink_of_measFinalAt {j : C.L} (hC : C.MeasFinalAt j) {op : Op C.Q}
     (hj : (j, op) ∈ C.prog) (hm : C.isMeasAt j = false) {q : C.Q} (hq : q ∈ op.supp) :
     BitTower.IsLink (skel C.prog) (j, q) := by
   have hout : q ∈ BitTower.outs (skel C.prog) j := by
-    rw [BitTower.outs_eq_of_mem C.nodup_skel (mem_skel hj), Op.supp_toBit]
+    rw [BitTower.outs_eq_of_mem C.nodup_skel (mem_skel hj), Op.hasSupp_toBit]
     exact hq
   refine ⟨hout, ?_⟩
   cases h : BitTower.nextUse (skel C.prog) j q with

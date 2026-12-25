@@ -63,7 +63,7 @@ theorem firstUse_mapP (P : List (L × Op Q)) (q : Q) :
   | cons x P ih =>
     have h1 : e q ∈ BitTower.HasSupp.supp (x.2.map e he).toBit ↔
         q ∈ BitTower.HasSupp.supp x.2.toBit := by
-      rw [Op.supp_toBit, Op.supp_toBit, supp_map, List.mem_map_of_injective he]
+      rw [Op.hasSupp_toBit, Op.hasSupp_toBit, supp_map, List.mem_map_of_injective he]
     refine (BitTower.firstUse_cons (eL x.1) (x.2.map e he).toBit (skel (mapP eL e he P))
       (e q)).trans ?_
     rw [skel_cons, BitTower.firstUse_cons, if_congr h1 rfl rfl, ih]
@@ -159,13 +159,13 @@ namespace IsTail
 omit [DecidableEq Q] [DecidableEq Q'] in
 theorem outs_eq (H : IsTail eL e Pre P P') (l : L) :
     BitTower.outs (skel P') (eL l) = (BitTower.outs (skel P) l).map e := by
-  rw [H.eq, skel_append, CFrame.outs_append_of_notMem, outs_mapP H.injL]
+  rw [H.eq, skel_append, CSSTower.outs_append_of_notMem, outs_mapP H.injL]
   rw [map_fst_skel]
   exact H.off l
 
 theorem nextUse_eq (H : IsTail eL e Pre P P') (l : L) (q : Q) :
     BitTower.nextUse (skel P') (eL l) (e q) = (BitTower.nextUse (skel P) l q).map eL := by
-  rw [H.eq, skel_append, CFrame.nextUse_append_of_notMem, nextUse_mapP H.injL]
+  rw [H.eq, skel_append, CSSTower.nextUse_append_of_notMem, nextUse_mapP H.injL]
   rw [map_fst_skel]
   exact H.off l
 

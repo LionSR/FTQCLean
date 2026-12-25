@@ -120,8 +120,9 @@ private theorem path_filtered (s : Suffix) (r : Boundary) (p : s.AllowedPath) (x
   | fault l F =>
     rcases l with ⟨b, a⟩ | i | ⟨b, a⟩
     · cases b <;> simp only [Suffix.branch, Path.inl_output, Path.inl_leading, Path.inl_gate,
-        Gate.matrix_ideal, LinearMap.comp_apply, Matrix.mulVecLin_apply, Boundary.onSide, ite_true,
-        Bool.false_eq_true, ite_false, Boundary.run, blocks_product]
+        Gate.matrix_ideal, LinearMap.comp_apply, Matrix.mulVecLin_apply, Boundary.onSide,
+        ite_true, Bool.false_eq_true,
+        ite_false, Boundary.run, blocks_product]
       · exact leading_filtered s false (ec _ _ x) (r.target.ideal_code y)
       · exact leading_filtered s true (ec _ _ y) (r.control.ideal_code x)
     · have h := replaces_filtered (s.gate_fault i F) clean

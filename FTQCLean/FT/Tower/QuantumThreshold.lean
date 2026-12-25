@@ -1166,7 +1166,7 @@ theorem inv_step (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × Op Q)
   · -- a good location: `C` is ideal
     have hin : Input F l op sC sF tr := fun q hq => by
       have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some l := by
-        simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq]
+        simp [skel_cons, BitTower.firstUse_cons, Op.toBit_supp, hq]
       exact hinv.2.1 q l hfu hl
     have fin := fun {sC' : PSt Q L} (hg : GadGood β Φ F l op sC sC' sF sG tr trG) =>
       finish_good (o := o) (ω := ω) hF hpre hl hinv hg.1 hg.2.1 hg.2.2.1 hg.2.2.2 hr

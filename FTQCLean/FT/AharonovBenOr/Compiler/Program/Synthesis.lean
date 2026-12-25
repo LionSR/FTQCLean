@@ -517,9 +517,6 @@ theorem Achieves.mono {T : Process X Z} (h : Achieves G L N w d T) (hw : w ≤ a
   obtain ⟨P, he, hu⟩ := h ε hp hb
   exact ⟨P, he.mono hw (budget_mono hw hd hp le_rfl), hu⟩
 
-theorem achieves_self (P : Program G L N) : Achieves G L N P.charge 0 P.channel.map :=
-  fun _ hp _ => ⟨P, P.own_charge.mono le_rfl (budget_base _ _ _), (Diamond.refl _).mono hp.le⟩
-
 def realizes (P : Program G L M) (R : Program G M N) (U : Un) : Process X Z :=
   R.channel.map.comp ((KrausFamily.single (U : Mat)).map.comp P.channel.map)
 

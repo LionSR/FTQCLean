@@ -41,15 +41,6 @@ omit [Fintype I] [DecidableEq A] [DecidableEq B] in
 
 variable [DecidableEq I]
 
-theorem dist_eq_card_union (x u : I → A) (y v : I → B) :
-    hammingDist (zip x y) (zip u v) =
-      ((univ.filter (fun i => x i ≠ u i)) ∪ (univ.filter (fun i => y i ≠ v i))).card := by
-  unfold hammingDist
-  congr 1
-  ext i
-  simp [zip]
-  tauto
-
 omit [DecidableEq I] in
 private theorem dist_left_le (x u : I → A) (y v : I → B) :
     hammingDist x u ≤ hammingDist (zip x y) (zip u v) :=

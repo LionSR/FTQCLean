@@ -4,8 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.CSS
-import FTQCLean.Clifford.Gate
+import FTQCLean.Clifford.GateProduct
 import FTQCLean.Clifford.Encoding
+import FTQCLean.Clifford.Matrix.BasisMap
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.Clifford.Hierarchy
@@ -411,111 +412,20 @@ private theorem pairwise_commute_cnot_block :
     ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
       Commute (cnot (false, i) (true, i) (cnot_block_ne i))
         (cnot (false, j) (true, j) (cnot_block_ne j)) := by
-  intro i _ j _ hij
-  refine ext fun P => ?_
-  ext p
-  · by_cases h1 : p = (true, i) <;> by_cases h2 : p = (true, j) <;>
-      simp [cnotFun, h1, h2, hij, hij.symm]
-  · by_cases h1 : p = (false, i) <;> by_cases h2 : p = (false, j) <;>
-      simp [cnotFun, h1, h2, hij, hij.symm]
-  · rfl
+  exact fun i _ j _ _ => commute_cnot _ _ (by simp) (by simp)
 
 /-- Transversal CNOT equals the commuting product of `cnot (false, i) (true, i)` over `i : ι`. -/
 theorem transversalCNOT_eq_noncommProd :
     transversalCNOT ι =
       Finset.univ.noncommProd (fun i => cnot (false, i) (true, i) (cnot_block_ne i))
         pairwise_commute_cnot_block := by
-  have hX_false : ∀ (s : Finset ι) (hs) (j : ι),
-      (s.noncommProd (fun i => cnot (false, i) (true, i) (cnot_block_ne i)) hs) (X (false, j)) =
-        if j ∈ s then X (false, j) * X (true, j) else X (false, j) := by
-    intro s hs j
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, mul_apply, ih]
-      by_cases hja : j = a
-      · subst hja
-        simp only [Finset.mem_insert, true_or, ↓reduceIte, ha]
-        exact cnot_X_control (false, j) (true, j) (cnot_block_ne j)
-      · simp only [Finset.mem_insert, hja, false_or]
-        split_ifs with hjs
-        · rw [map_mul, cnot_apply_of_eq_zero _ _ _ (by simp [hja]) (by simp),
-            cnot_apply_of_eq_zero _ _ _ (by simp) (by simp)]
-        · exact cnot_apply_of_eq_zero _ _ _ (by simp [hja]) (by simp)
-  have hX_true : ∀ (s : Finset ι) (hs) (j : ι),
-      (s.noncommProd (fun i => cnot (false, i) (true, i) (cnot_block_ne i)) hs) (X (true, j)) =
-        X (true, j) := by
-    intro s hs j
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, mul_apply, ih]
-      exact cnot_apply_of_eq_zero _ _ _ (by simp) (by simp)
-  have hZ_false : ∀ (s : Finset ι) (hs) (j : ι),
-      (s.noncommProd (fun i => cnot (false, i) (true, i) (cnot_block_ne i)) hs) (Z (false, j)) =
-        Z (false, j) := by
-    intro s hs j
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, mul_apply, ih]
-      exact cnot_apply_of_eq_zero _ _ _ (by simp) (by simp)
-  have hZ_true : ∀ (s : Finset ι) (hs) (j : ι),
-      (s.noncommProd (fun i => cnot (false, i) (true, i) (cnot_block_ne i)) hs) (Z (true, j)) =
-        if j ∈ s then Z (false, j) * Z (true, j) else Z (true, j) := by
-    intro s hs j
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, mul_apply, ih]
-      by_cases hja : j = a
-      · subst hja
-        simp only [Finset.mem_insert, true_or, ↓reduceIte, ha]
-        exact cnot_Z_target (false, j) (true, j) (cnot_block_ne j)
-      · simp only [Finset.mem_insert, hja, false_or]
-        split_ifs with hjs
-        · rw [map_mul, cnot_apply_of_eq_zero _ _ _ (by simp) (by simp),
-            cnot_apply_of_eq_zero _ _ _ (by simp) (by simp [hja])]
-        · exact cnot_apply_of_eq_zero _ _ _ (by simp) (by simp [hja])
-  refine ext_gen (fun p => ?_) (fun p => ?_)
-  · cases p with
-    | mk b j =>
-      cases b
-      · rw [hX_false, ite_eq_left (Finset.mem_univ j)]
-        ext q
-        · cases q with
-          | mk b' k =>
-            cases b' <;> by_cases hkj : k = j <;> simp [transversalCNOTFun, hkj]
-        · cases q with
-          | mk b' k => cases b' <;> simp [transversalCNOTFun]
-        · simp [transversalCNOTFun]
-      · rw [hX_true]
-        ext q
-        · cases q with
-          | mk b' k =>
-            cases b' <;> by_cases hkj : k = j <;> simp [transversalCNOTFun, hkj]
-        · cases q with
-          | mk b' k => cases b' <;> simp [transversalCNOTFun]
-        · simp [transversalCNOTFun]
-  · cases p with
-    | mk b j =>
-      cases b
-      · rw [hZ_false]
-        ext q
-        · cases q with
-          | mk b' k => cases b' <;> simp [transversalCNOTFun]
-        · cases q with
-          | mk b' k =>
-            cases b' <;> by_cases hkj : k = j <;> simp [transversalCNOTFun, hkj]
-        · simp [transversalCNOTFun]
-      · rw [hZ_true, ite_eq_left (Finset.mem_univ j)]
-        ext q
-        · cases q with
-          | mk b' k => cases b' <;> simp [transversalCNOTFun]
-        · cases q with
-          | mk b' k =>
-            cases b' <;> by_cases hkj : k = j <;> simp [transversalCNOTFun, hkj]
-        · simp [transversalCNOTFun]
+  refine ext fun P => ?_
+  rw [noncommProd_cnot_apply (fun i : ι => (false, i)) (fun i => (true, i)) (by simp),
+    transversalCNOT_apply]
+  ext ⟨b, i⟩
+  · cases b <;> simp [transversalCNOTFun, Finset.sum_apply, Pi.single_apply]
+  · cases b <;> simp [transversalCNOTFun, Finset.sum_apply, Pi.single_apply]
+  · rfl
 
 end PauliAut
 
@@ -538,21 +448,11 @@ private def tcnotMap (s : Bool × ι → F2) : Bool × ι → F2 :=
   fun p => if p.1 then s (true, p.2) + s (false, p.2) else s (false, p.2)
 
 omit [Fintype ι] [DecidableEq ι] in
-private theorem tcnotMap_invol (s : Bool × ι → F2) : tcnotMap (tcnotMap s) = s := by
+private theorem tcnotMap_invol : Function.Involutive (tcnotMap (ι := ι)) := by
+  intro s
   ext p
   cases p with
   | mk b i => cases b <;> simp [tcnotMap, add_assoc, CharTwo.add_self_eq_zero]
-
-omit [Fintype ι] [DecidableEq ι] in
-private theorem tcnotMap_add (u v : Bool × ι → F2) :
-    tcnotMap (u + v) = tcnotMap u + tcnotMap v := by
-  ext p
-  cases p with
-  | mk b i =>
-    cases b
-    · simp [tcnotMap]
-    · simp only [tcnotMap, Pi.add_apply, ↓reduceIte]
-      ring
 
 omit [Fintype ι] [DecidableEq ι] in
 private theorem tcnotMap_sub (u v : Bool × ι → F2) :
@@ -565,94 +465,38 @@ private theorem tcnotMap_sub (u v : Bool × ι → F2) :
     · simp only [tcnotMap, Pi.sub_apply, ↓reduceIte]
       ring
 
-private theorem transversalCNOT_apply (s' s : Bool × ι → F2) :
-    transversalCNOT ι s' s = if s' = tcnotMap s then 1 else 0 :=
-  rfl
-
-private theorem mul_transversalCNOT_apply (M : Matrix (Bool × ι → F2) (Bool × ι → F2) ℂ)
-    (t' s : Bool × ι → F2) : (M * transversalCNOT ι) t' s = M t' (tcnotMap s) := by
-  simp only [Matrix.mul_apply, transversalCNOT_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-
-private theorem transversalCNOT_mul_apply (M : Matrix (Bool × ι → F2) (Bool × ι → F2) ℂ)
-    (t' s : Bool × ι → F2) : (transversalCNOT ι * M) t' s = M (tcnotMap t') s := by
-  simp only [Matrix.mul_apply, transversalCNOT_apply, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (tcnotMap t')]
-  · simp [tcnotMap_invol]
-  · intro u _ hu
-    have hne : t' ≠ tcnotMap u := fun heq => hu (by rw [heq, tcnotMap_invol])
-    simp [hne]
-  · intro habs
-    exact absurd (Finset.mem_univ _) habs
-
 /-- Transversal CNOT is Hermitian (a self-inverse permutation matrix). -/
-theorem transversalCNOT_conjTranspose : (transversalCNOT ι)ᴴ = transversalCNOT ι := by
-  ext t' s
-  rw [Matrix.conjTranspose_apply, transversalCNOT_apply, transversalCNOT_apply]
-  have hiff : s = tcnotMap t' ↔ t' = tcnotMap s :=
-    ⟨fun hs => by rw [hs, tcnotMap_invol], fun ht => by rw [ht, tcnotMap_invol]⟩
-  simp only [hiff]
-  split_ifs <;> simp
+theorem transversalCNOT_conjTranspose : (transversalCNOT ι)ᴴ = transversalCNOT ι :=
+  permMat_conjTranspose_of_involutive tcnotMap_invol
 
 /-- Transversal CNOT squares to the identity. -/
-theorem transversalCNOT_mul_self : transversalCNOT ι * transversalCNOT ι = 1 := by
-  ext t' s
-  rw [transversalCNOT_mul_apply, transversalCNOT_apply, Matrix.one_apply]
-  have hiff : tcnotMap t' = tcnotMap s ↔ t' = s :=
-    ⟨fun heq => by rw [← tcnotMap_invol t', heq, tcnotMap_invol], fun heq => heq ▸ rfl⟩
-  simp only [hiff]
+theorem transversalCNOT_mul_self : transversalCNOT ι * transversalCNOT ι = 1 :=
+  permMat_mul_self_of_involutive tcnotMap_invol
 
 /-- Transversal CNOT is unitary. -/
 theorem transversalCNOT_mem_unitaryGroup :
-    transversalCNOT ι ∈ Matrix.unitaryGroup (Bool × ι → F2) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, transversalCNOT_conjTranspose,
-    transversalCNOT_mul_self]
+    transversalCNOT ι ∈ Matrix.unitaryGroup (Bool × ι → F2) ℂ :=
+  permMat_mem_unitaryGroup_of_involutive tcnotMap_invol
 
 /-- Conjugating a two-block operator `E` by `transversalCNOT ι` permutes its indices by
 `tcnotMap`. -/
 private theorem conj_transversalCNOT_apply (E : Matrix (Bool × ι → F2) (Bool × ι → F2) ℂ)
     (σ τ : Bool × ι → F2) :
     (transversalCNOT ι * E * (transversalCNOT ι)ᴴ) σ τ = E (tcnotMap σ) (tcnotMap τ) := by
-  rw [transversalCNOT_conjTranspose, mul_transversalCNOT_apply, transversalCNOT_mul_apply]
+  rw [transversalCNOT_conjTranspose]
+  exact (mul_permMat_apply _ _ _ _).trans (permMat_mul_apply tcnotMap_invol _ _ _)
 
 /-- Transversal CNOT acts on a state vector by permuting basis labels via `tcnotMap`. -/
 private theorem transversalCNOT_mulVec_apply (ψ : (Bool × ι → F2) → ℂ) (t : Bool × ι → F2) :
-    (transversalCNOT ι *ᵥ ψ) t = ψ (tcnotMap t) := by
-  simp only [Matrix.mulVec, dotProduct, transversalCNOT_apply, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (tcnotMap t)]
-  · simp [tcnotMap_invol]
-  · intro s _ hs
-    have hne : t ≠ tcnotMap s := fun heq => hs (by rw [heq, tcnotMap_invol])
-    simp [hne]
-  · intro habs
-    exact absurd (Finset.mem_univ _) habs
+    (transversalCNOT ι *ᵥ ψ) t = ψ (tcnotMap t) :=
+  permMat_mulVec_apply tcnotMap_invol ψ t
 
 /-- Transversal CNOT conjugates every two-block Pauli matrix according to
 `PauliAut.transversalCNOT ι`. -/
 theorem transversalCNOT_mul_toMatrix (P : Pauli (Bool × ι)) :
     transversalCNOT ι * toMatrix P =
-      toMatrix (PauliAut.transversalCNOT ι P) * transversalCNOT ι := by
-  ext t' s
-  rw [transversalCNOT_mul_apply, mul_transversalCNOT_apply, PauliAut.transversalCNOT_apply,
-    toMatrix_apply, toMatrix_apply]
-  have hcond : tcnotMap t' = s + P.x ↔ t' = tcnotMap s + (transversalCNOTFun P).x := by
-    change tcnotMap t' = s + P.x ↔ t' = tcnotMap s + tcnotMap P.x
-    rw [← tcnotMap_add]
-    exact ⟨fun heq => by rw [← tcnotMap_invol t', heq],
-      fun heq => by rw [heq, tcnotMap_invol]⟩
-  have hdot : (transversalCNOTFun P).z ⬝ᵥ tcnotMap s = P.z ⬝ᵥ s := by
-    rw [dotProduct, dotProduct, Fintype.sum_prod_type, Fintype.sum_prod_type,
-      Fintype.sum_bool, Fintype.sum_bool, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [transversalCNOTFun, tcnotMap, ↓reduceIte, Bool.false_eq_true]
-    generalize P.z (true, i) = a
-    generalize P.z (false, i) = b
-    generalize s (true, i) = c
-    generalize s (false, i) = d
-    revert a b c d
-    decide
-  simp only [hcond, hdot]
-  rfl
+      toMatrix (PauliAut.transversalCNOT ι P) * transversalCNOT ι :=
+  permMat_mul_toMatrix tcnotMap_invol _ (fun _ => rfl) (fun _ => rfl) P
 
 /-- Transversal CNOT lies in the Clifford group on `Bool × ι`. -/
 theorem transversalCNOT_mem_clifford :

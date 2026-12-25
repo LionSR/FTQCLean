@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Dual
 import FTQCLean.ForMathlib.Coding.RankCertificate
-import FTQCLean.ForMathlib.Order.MinWeight
+import FTQCLean.ForMathlib.Order.ENatInfimum
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CSS
@@ -468,39 +468,12 @@ theorem exists_darbouxBasis (V : Submodule F2 (Symp ι F2)) :
     (hgRad k).2 (q i) (vq i).property
   have hgg : ∀ k l, Symp.form (g k) (g l) = 0 := fun k l =>
     (hgRad l).2 (g k) (radical_le V (hgRad k))
-  have hli : LinearIndependent F2 (Sum.elim g (Sum.elim p q)) := by
-    rw [Fintype.linearIndependent_iff]
-    intro f hf
-    have hsplit : (∑ k, f (Sum.inl k) • g k) +
-        (∑ i, f (Sum.inr (Sum.inl i)) • p i) +
-        (∑ i, f (Sum.inr (Sum.inr i)) • q i) = 0 := by
-      have h1 := hf
-      rw [Fintype.sum_sum_type, Fintype.sum_sum_type, ← add_assoc] at h1
-      exact h1
-    have hfp : ∀ j, f (Sum.inr (Sum.inl j)) = 0 := by
-      intro j
-      have h0 := congrArg (Symp.form (q j)) hsplit
-      simp only [map_add, map_sum, map_smul, map_zero, smul_eq_mul, hqg, hqq, mul_zero,
-        Finset.sum_const_zero, zero_add, add_zero] at h0
-      simp only [hqp, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-        ↓reduceIte] at h0
-      exact h0
-    have hfq : ∀ j, f (Sum.inr (Sum.inr j)) = 0 := by
-      intro j
-      have h0 := congrArg (Symp.form (p j)) hsplit
-      simp only [map_add, map_sum, map_smul, map_zero, smul_eq_mul, hpg, hpp, mul_zero,
-        Finset.sum_const_zero, zero_add] at h0
-      simp only [hpq, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-        ↓reduceIte] at h0
-      exact h0
-    have hfg : ∀ k, f (Sum.inl k) = 0 := by
-      have h0 : ∑ k, f (Sum.inl k) • g k = 0 := by
-        simpa [hfp, hfq] using hsplit
-      exact Fintype.linearIndependent_iff.1 hgLI _ h0
-    rintro (k | (i | i))
-    · exact hfg k
-    · exact hfp i
-    · exact hfq i
+  have hsf : Symp.form.IsSymplecticFamily p q :=
+    ⟨hpp, hqq, fun i => by simp [hqp], fun i j hij => by simp [hqp, hij]⟩
+  have hli : LinearIndependent F2 (Sum.elim g (Sum.elim p q)) :=
+    BilinForm.linearIndependent_sumElim_of_biorthogonal _
+      (hsf.dualFamily_apply Symp.form_isAlt) hgLI
+      (by rintro (i | i) k <;> simp [BilinForm.IsSymplecticFamily.dualFamily, hpg, hqg])
   have hspan_le : Submodule.span F2 (Set.range (Sum.elim g (Sum.elim p q))) ≤ V := by
     rw [Submodule.span_le]
     rintro _ ⟨k | (i | i), rfl⟩

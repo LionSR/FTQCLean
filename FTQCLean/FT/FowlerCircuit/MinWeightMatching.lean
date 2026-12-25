@@ -135,6 +135,7 @@ theorem eightStep_logicalFail_le_of_minWeight {p : ℝ} (hp : 0 < p) (hp0 : p < 
     (hdec : IsMinWeightMatching (matchingGraph b m T) dec) :
     logicalFail p p dec ≤ 5 * (T + 2) * (m + 1) * (22 * √(24 / 5 * p)) ^ (m + 1) /
       (1 - 22 * √(24 / 5 * p)) := by
+  rw [logicalFail, hdec.1.failProb_eq_failProb]
   refine isPatchGraph_matchingGraph.failProb_le_of_minWeight (fun _ _ _ => sub_mem_directions)
     ((circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp.le hp.le) fun n => ?_)
     (by positivity) (by linarith) (fun e => (rate_le_sideRates hp.le hp.le hm e).trans
@@ -148,7 +149,7 @@ theorem eightStep_tvDist_memoryLaw_le_of_minWeight {p : ℝ} (hp : 0 < p) (hp0 :
     (hdec : IsMinWeightMatching (matchingGraph b m T) dec) :
     tvDist (memoryLaw p p dec) (delta (some 0)) ≤
       5 * (T + 2) * (m + 1) * (22 * √(24 / 5 * p)) ^ (m + 1) / (1 - 22 * √(24 / 5 * p)) :=
-  (tvDist_memoryLaw_le hp.le (by linarith) hp.le (by linarith) hdec.1).trans
+  (tvDist_memoryLaw_eq hp.le (by linarith) hp.le (by linarith) dec).le.trans
     (eightStep_logicalFail_le_of_minWeight hp hp0 hm hdec)
 
 /-- **Below the threshold `5/11616` of minimum-weight matching the corrected logical operator tends

@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.PauliCircuit
-import FTQCLean.FT.Tower.SiteLabels
+import FTQCLean.FT.Tower.BlockProgram
 
 /-!
 # The fault-tolerant simulation by the 7-qubit Steane code, as a CSS circuit
@@ -207,8 +206,6 @@ theorem exact_add_corr (v : W7) : Exact (v + corr (syn v)) (dec v) := by
   funext k
   simp only [Pi.add_apply, Pi.zero_apply]
   grind
-
-theorem near_iff (v : W7) (b : Bool) : Near v b ↔ dec v = b := Iff.rfl
 
 theorem exact_zero : Exact 0 0 := ⟨syn_zero, par_zero⟩
 
@@ -488,15 +485,38 @@ theorem ecProg_labels (k : Lnk P) :
     (ecProg P k).map Prod.fst = ecLabels.map (DagExRec.Site.ec k) := by
   rw [ecProg_fst, ecLabels, List.map_append, List.map_map, List.map_map]
   rfl
+/-- The labels of the gadgets of `FT(C)`. -/
+def blocks (P : List (L × Op Q)) : Blocks P (Bool × HLoc) HLoc (Op (FQ P)) where
+  ec := ecProg P
+  gad := fun x => gProg (gs P x.1) (gadOp x.1 x.2)
+  ecLabels := hLabels.map (Prod.mk false) ++ hLabels.map (Prod.mk true)
+  gadLabels := hLabels
+  ec_fst k := by simp [ecProg_fst, Function.comp_def]
+  gad_fst _ := map_fst_gProg _ _
+  nodup_ecLabels := by
+    refine List.nodup_append.mpr ⟨nodup_hLabels.map (Prod.mk_right_injective _),
+      nodup_hLabels.map (Prod.mk_right_injective _), fun a ha b hb => ?_⟩
+    obtain ⟨g, -, rfl⟩ := List.mem_map.mp ha
+    obtain ⟨g', -, rfl⟩ := List.mem_map.mp hb
+    simp
+  nodup_gadLabels := nodup_hLabels
+  mem_ecLabels := by
+    rintro ⟨_ | _, g⟩ <;> simp [mem_hLabels]
+  mem_gadLabels := mem_hLabels
+
+theorem mem_ecProg {k : Lnk P} {s : Site P} (h : s ∈ (ecProg P k).map Prod.fst) :
+    ∃ a, s = DagExRec.Site.ec k a := by
+  rw [show (ecProg P k).map Prod.fst = _ from (blocks P).ec_fst k] at h
+  obtain ⟨a, -, rfl⟩ := List.mem_map.mp h
+  exact ⟨a, rfl⟩
 
 theorem mem_ecsOf {l : L} {qs : List Q} {s : Site P} (h : s ∈ (ecsOf P l qs).map Prod.fst) :
-    ∃ (k : Lnk P) (e : Bool × HLoc), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
-  obtain ⟨k, e, -, h⟩ := (DagExRec.mem_trailingECs ecProg_labels).mp h
-  exact ⟨k, e, h⟩
+    ∃ (k : Lnk P) (e : Bool × HLoc), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e :=
+  (blocks P).mem_ecs.mp h
 
 theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
     (e : Bool × HLoc) : (DagExRec.Site.ec k e : Site P) ∈ (ecsOf P l qs).map Prod.fst :=
-  (DagExRec.mem_trailingECs ecProg_labels).mpr ⟨k, e, mem_ecLabels e, hk, hq, rfl⟩
+  (blocks P).mem_ecs.mpr ⟨k, e, hk, hq, rfl⟩
 
 theorem blockProg_fst (x : L × Op Q) : (blockProg P x).map Prod.fst =
     hLabels.map (gs P x.1) ++ (ecsOf P x.1 x.2.supp).map Prod.fst := by
@@ -514,21 +534,17 @@ def owner : Site P → L
 
 theorem owner_of_mem_block {x : L × Op Q} {s : Site P}
     (h : s ∈ (blockProg P x).map Prod.fst) : owner P s = x.1 := by
-  rw [← DagExRec.owner_of_mem_block ecProg_labels
-    (map_fst_gProg (gs P x.1) (gadOp x.1 x.2)) h]
-  rcases s with s | s <;> rfl
+  rcases s with ⟨_, _⟩ | ⟨_, _⟩ <;> exact (blocks P).owner_of_mem_block h
 
 /-- **The locations of `FT(C)` are pairwise distinct.** -/
 theorem nodup_ftProg (hP : (P.map Prod.fst).Nodup) :
     ((ftProg P).map Prod.fst).Nodup :=
-  DagExRec.nodup_compiled ecProg_labels (fun x => map_fst_gProg (gs P x.1) (gadOp x.1 x.2))
-    nodup_ecLabels (fun _ => nodup_hLabels) Op.supp_nodup hP
+  (blocks P).nodup_ft hP
 
 /-- **Every site is a location of `FT(C)`.** -/
 theorem mem_ftProg (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : Site P) :
     s ∈ (ftProg P).map Prod.fst :=
-  DagExRec.mem_compiled ecProg_labels (fun x => map_fst_gProg (gs P x.1) (gadOp x.1 x.2))
-    mem_ecLabels (fun _ => mem_hLabels) (fun _ => exists_mem_of_isLink) hc s
+  (blocks P).mem_ft hc s
 
 end FT
 

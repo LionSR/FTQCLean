@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.Levels157Decoder
 
 /-!
@@ -124,7 +125,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 /-- A combination of fault runs tensored with a bath vector is a combination of products of fault
 runs and bath vectors. -/
 theorem tensV_mem_runSpan (D : STower.Circuit Out) (Φ : Finset D.L) {ξ : Cfg D.L D.Q → ℂ}
-    (hξ : ξ ∈ runSpanC D Φ) (h : H) : tensV ξ h ∈ runSpan (H := H) D Φ D.prog := by
+    (hξ : ξ ∈ runSpanC D Φ) (h : H) : tensV ξ h ∈ runSpanP (H := H) D Φ D.prog := by
   induction hξ using Submodule.span_induction with
   | mem ξ hξ => exact Submodule.subset_span ⟨ξ, hξ, h, rfl⟩
   | zero =>
@@ -149,7 +150,7 @@ theorem tensV_mem_runSpan (D : STower.Circuit Out) (Φ : Finset D.L) {ξ : Cfg D
 /-- A combination of products of fault runs and bath vectors that does not vanish at `p` involves
 a combination of fault runs that does not vanish at `p`. -/
 theorem exists_runSpanC_ne_zero (D : STower.Circuit Out) (Φ : Finset D.L)
-    {Ψ : StateSp (Cfg D.L D.Q) H} (hΨ : Ψ ∈ runSpan (H := H) D Φ D.prog) {p : Cfg D.L D.Q}
+    {Ψ : StateSp (Cfg D.L D.Q) H} (hΨ : Ψ ∈ runSpanP (H := H) D Φ D.prog) {p : Cfg D.L D.Q}
     (hp : Ψ p ≠ 0) : ∃ ξ ∈ runSpanC D Φ, ξ p ≠ 0 := by
   by_contra! hc
   refine hp ?_
@@ -173,7 +174,7 @@ combinations of fault runs on `Φ` from the clear register and the qubits in `|0
 of the `W Φ` over `Φ ⊇ S` has norm at most `p ^ |S|`. No Hamiltonian is involved. -/
 structure IsFaultFamily (D : STower.Circuit Out)
     (W : Finset D.L → H₀ →L[ℂ] StateSp (Cfg D.L D.Q) H) (p : ℝ) : Prop where
-  mem : ∀ (Φ : Finset D.L) (h₀ : H₀), W Φ h₀ ∈ runSpan (H := H) D Φ D.prog
+  mem : ∀ (Φ : Finset D.L) (h₀ : H₀), W Φ h₀ ∈ runSpanP (H := H) D Φ D.prog
   bound : IsLocallyBounded W fun _ => p
 
 variable {F E : STower.Circuit Out} {bad : Finset F.L → Finset E.L}
@@ -197,13 +198,13 @@ theorem decFam_apply (hDec : IsCircuitDecoder F E bad dr J Dec)
 /-- **The decoder on fault runs with a bath** (Lemma 15.7, eq. (15.63)): it maps the fault runs of
 `F` on `Φ` with a bath to combinations of fault runs of `E` on `bad Φ` with the new bath. -/
 theorem IsCircuitDecoder.decH_mem_runSpan (hDec : IsCircuitDecoder F E bad dr J Dec)
-    {Φ : Finset F.L} {Ψ : StateSp (Cfg F.L F.Q) H} (hΨ : Ψ ∈ runSpan (H := H) F Φ F.prog) :
-    decI Dec hDec.isRec.1 Ψ ∈ runSpan (H := StateSp J H) E (bad Φ) E.prog := by
+    {Φ : Finset F.L} {Ψ : StateSp (Cfg F.L F.Q) H} (hΨ : Ψ ∈ runSpanP (H := H) F Φ F.prog) :
+    decI Dec hDec.isRec.1 Ψ ∈ runSpanP (H := StateSp J H) E (bad Φ) E.prog := by
   classical
-  refine (Submodule.span_le (p := (runSpan (H := StateSp J H) E (bad Φ) E.prog).comap
+  refine (Submodule.span_le (p := (runSpanP (H := StateSp J H) E (bad Φ) E.prog).comap
     (decI Dec hDec.isRec.1).toLinearMap)).mpr ?_ hΨ
   rintro _ ⟨ξ, hξ, h, rfl⟩
-  change decH Dec (tensV ξ h) ∈ runSpan (H := StateSp J H) E (bad Φ) E.prog
+  change decH Dec (tensV ξ h) ∈ runSpanP (H := StateSp J H) E (bad Φ) E.prog
   rw [decH_tensV]
   exact Submodule.sum_mem _ fun j _ =>
     tensV_mem_runSpan E (bad Φ) (hDec.mem Φ ξ (Submodule.subset_span hξ) j) _
@@ -212,8 +213,8 @@ theorem IsCircuitDecoder.decH_mem_runSpan (hDec : IsCircuitDecoder F E bad dr J 
 combinations of fault runs of `E` on `Ω`. -/
 theorem IsCircuitDecoder.decFam_mem (hDec : IsCircuitDecoder F E bad dr J Dec)
     {W : Finset F.L → H₀ →L[ℂ] StateSp (Cfg F.L F.Q) H}
-    (hW : ∀ Φ h₀, W Φ h₀ ∈ runSpan (H := H) F Φ F.prog) (Ω : Finset E.L) (h₀ : H₀) :
-    decFam hDec W Ω h₀ ∈ runSpan (H := StateSp J H) E Ω E.prog := by
+    (hW : ∀ Φ h₀, W Φ h₀ ∈ runSpanP (H := H) F Φ F.prog) (Ω : Finset E.L) (h₀ : H₀) :
+    decFam hDec W Ω h₀ ∈ runSpanP (H := StateSp J H) E Ω E.prog := by
   rw [decFam_apply, map_sum]
   refine Submodule.sum_mem _ fun Φ hΦ => ?_
   have h := hDec.decH_mem_runSpan (hW Φ h₀)
@@ -239,10 +240,10 @@ the decoded state has the distribution of the readout of the simulation. -/
 theorem IsCircuitDecoder.outDistQ_sum_decFam [DecidableEq Out]
     (hDec : IsCircuitDecoder F E bad dr J Dec)
     {W : Finset F.L → H₀ →L[ℂ] StateSp (Cfg F.L F.Q) H}
-    (hW : ∀ Φ h₀, W Φ h₀ ∈ runSpan (H := H) F Φ F.prog) (h₀ : H₀) (o : Out) :
+    (hW : ∀ Φ h₀, W Φ h₀ ∈ runSpanP (H := H) F Φ F.prog) (h₀ : H₀) (o : Out) :
     outDistQ (readQ E) ((∑ Ω, decFam hDec W Ω) h₀) o =
       outDistQ (readQ F) ((∑ Φ, W Φ) h₀) o := by
-  have hmem : (∑ Φ, W Φ) h₀ ∈ runSpan (H := H) F univ F.prog := by
+  have hmem : (∑ Φ, W Φ) h₀ ∈ runSpanP (H := H) F univ F.prog := by
     rw [_root_.sum_apply]
     exact Submodule.sum_mem _ fun Φ _ => runSpan_mono F (subset_univ Φ) _ (hW Φ h₀)
   set Ψ := (∑ Φ, W Φ) h₀ with hΨ

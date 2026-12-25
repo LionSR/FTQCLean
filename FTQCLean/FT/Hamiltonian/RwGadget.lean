@@ -79,9 +79,9 @@ theorem exists_kraus_mulVec_eq_smul_of_corr (b : Q15 → F2) {s : Fin 4 → F2} 
     have h1 : (f + DistillCorrect.corr s) ⬝ᵥ 1 = 0 := by
       by_contra hne
       have h3 := QRM15.three_le_hammingNorm_logicalZ hX fun hZ => hne (QRM15.mem_C_Z_iff.1 hZ).2
-      have := DistillationHilbert.hammingNorm_le_card hsupp
+      have := hammingNorm_le_card_of_forall_notMem hsupp
       omega
-    exact ⟨_, by rw [h1, DistillationHilbert.xzMat_zero_zero, Matrix.one_mulVec]⟩
+    exact ⟨_, by rw [h1, MagicTwirl.xzMat_zero_zero, Matrix.one_mulVec]⟩
   · exact ⟨0, (zero_smul ℂ _).symm⟩
 
 /-! ### The two statements -/

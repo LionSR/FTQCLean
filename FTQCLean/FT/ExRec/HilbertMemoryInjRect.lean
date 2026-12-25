@@ -606,7 +606,7 @@ theorem colSupp_ketAbra (c : F2) : ColSupp (ketAbra c * 1) c := fun z z' hz => b
 /-- The adjoint of `|A⟩⟨0|` has its range in `|0⟩`. -/
 theorem hZ_mul_ketAbra_conj : hZ 0 * (ketAbra 0)ᴴ = (ketAbra 0)ᴴ := by
   ext a b
-  simp only [Matrix.mul_apply, conjTranspose_apply, ketAbra, hZ, Matrix.of_apply, F2.sum_univ]
+  simp only [Matrix.mul_apply, conjTranspose_apply, ketAbra, hZ, Matrix.of_apply, F2.sum_eq]
   by_cases ha : a = 0
   · subst ha
     simp
@@ -615,7 +615,7 @@ theorem hZ_mul_ketAbra_conj : hZ 0 * (ketAbra 0)ᴴ = (ketAbra 0)ᴴ := by
 /-- `|A⟩⟨0|` times the matrix unit `|0⟩⟨x|` is `|A⟩⟨x|`. -/
 theorem ketAbra_mul_single (x : F2) : ketAbra 0 * Matrix.single 0 x (1 : ℂ) = ketAbra x := by
   ext a b
-  simp only [Matrix.mul_apply, ketAbra, of_apply, Matrix.single_apply, F2.sum_univ]
+  simp only [Matrix.mul_apply, ketAbra, of_apply, Matrix.single_apply, F2.sum_eq]
   by_cases hb : b = x
   · subst hb
     simp

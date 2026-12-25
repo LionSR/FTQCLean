@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Coherent.InjectThreshold
 import FTQCLean.FT.Threshold.NoisyCircuit
 
@@ -273,7 +274,7 @@ theorem isFFFaultFamily_mixFam [Nontrivial H] (hg : IGood A lv) {w : I → ℝ} 
     by_cases h : path i = Φ
     · refine Submodule.smul_mem _ _ (mapBath_mem_runSpanF _ ?_)
       obtain ⟨-, hB, hV⟩ := (x i).property.2 κ
-      rw [QRead.vec_eq_tensV]
+      rw [QCoh.vec_eq_tensV]
       exact QNoise.evolution_mem_runSpanF _ hB (h ▸ hV) _ _
     · rw [ite_eq_right h, Real.sqrt_zero, Complex.ofReal_zero, zero_smul]
       exact Submodule.zero_mem _

@@ -31,6 +31,22 @@ operators.
 
 open Finset Matrix
 
+namespace PauliFrame.AncCircuit
+
+open PauliFrame.ECCircuit
+
+/-- **Two Pauli matrices commute up to the sign of their symplectic form.** -/
+theorem toMatrix_mul_toMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (P R : Pauli ι) :
+    Pauli.toMatrix P * Pauli.toMatrix R =
+      sgn (Symp.form P.toSymp R.toSymp) • (Pauli.toMatrix R * Pauli.toMatrix P) := by
+  rcases F2.eq_zero_or_eq_one (Symp.form P.toSymp R.toSymp) with h | h
+  · rw [h, sgn_zero, one_smul]
+    exact Pauli.toMatrix_mul_eq_iff.2 h
+  · rw [h, sgn_one, neg_one_smul]
+    exact Pauli.toMatrix_mul_eq_neg_iff.2 h
+
+end PauliFrame.AncCircuit
+
 namespace Pauli
 
 variable {ι : Type*} [Fintype ι]

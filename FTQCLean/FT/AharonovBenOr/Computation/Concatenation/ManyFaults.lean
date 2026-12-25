@@ -33,16 +33,6 @@ theorem near_mono {p : F → B} {T : Act Q F X} (h : n ≤ k) : near p n T ≤ n
 theorem near_own (p : F → B) (n : ℕ) (T : Act Q F X) : T ∈ near p n T :=
   Submodule.subset_span ⟨∅, Nat.zero_le _, 1, one_hurt _, (Matrix.one_mul T).symm⟩
 
-theorem near_mul {p : F → B} {T : Act Q F X} {M : Act Q F X} (hm : M ∈ near p n T)
-    (R : Act Q X Y) : M * R ∈ near p n (T * R) := by
-  induction hm using Submodule.span_induction with
-  | zero => rw [Matrix.zero_mul]; exact Submodule.zero_mem _
-  | add X Y _ _ hx hy => rw [Matrix.add_mul]; exact Submodule.add_mem _ hx hy
-  | smul a X _ hx => rw [Matrix.smul_mul]; exact Submodule.smul_mem _ a hx
-  | mem M hM =>
-    obtain ⟨D, hD, N, hN, rfl⟩ := hM
-    exact Submodule.subset_span ⟨D, hD, N, hN, Matrix.mul_assoc _ _ _⟩
-
 /-- Damage on the sites of few blocks is damage on few sites. -/
 theorem near_hurt {p : F → B} {T : Act Q F X} {P : Act Q F X → Prop}
     (hz : P 0) (ha : ∀ x y, P x → P y → P (x + y)) (hs : ∀ (a : ℂ) x, P x → P (a • x))

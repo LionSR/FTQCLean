@@ -203,7 +203,7 @@ theorem su2OfAxis_mul (c₁ x₁ y₁ z₁ c₂ x₂ y₂ z₂ : ℝ) :
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    (rw [Matrix.mul_apply, F2.sum_univ]; apply Complex.ext <;> simp <;> ring)
+    (rw [Matrix.mul_apply, F2.sum_eq]; apply Complex.ext <;> simp <;> ring)
 
 theorem su2OfAxis_det (c x y z : ℝ) :
     (su2OfAxis c x y z).det = ((c ^ 2 + x ^ 2 + y ^ 2 + z ^ 2 : ℝ) : ℂ) := by
@@ -257,16 +257,16 @@ theorem exists_su2OfAxis_of_mem_specialUnitaryGroup {U : Matrix F2 F2 ℂ}
     ext a b
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl
-    · rw [Matrix.mul_apply, F2.sum_univ]
+    · rw [Matrix.mul_apply, F2.sum_eq]
       simp only [A, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, one_ne_zero]
       linear_combination hdet
-    · rw [Matrix.mul_apply, F2.sum_univ]
+    · rw [Matrix.mul_apply, F2.sum_eq]
       simp only [A, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, zero_ne_one, one_ne_zero]
       ring
-    · rw [Matrix.mul_apply, F2.sum_univ]
+    · rw [Matrix.mul_apply, F2.sum_eq]
       simp only [A, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, one_ne_zero]
       ring
-    · rw [Matrix.mul_apply, F2.sum_univ]
+    · rw [Matrix.mul_apply, F2.sum_eq]
       simp only [A, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, one_ne_zero]
       linear_combination hdet
   have hadj : Uᴴ = A := by
@@ -305,19 +305,27 @@ theorem continuous_su2OfAxis :
   · have h : (fun p : ℝ × ℝ × ℝ × ℝ => (⟨p.1, -p.2.2.2⟩ : ℂ)) =
         fun p => (p.1 : ℂ) + ((-p.2.2.2 : ℝ) : ℂ) * Complex.I := by
       funext p; apply Complex.ext <;> simp
-    rw [h]; fun_prop
+    rw [h]
+    exact (Complex.continuous_ofReal.comp' continuous_fst).add
+      ((Complex.continuous_ofReal.comp' continuous_snd.snd.snd.neg).mul continuous_const)
   · have h : (fun p : ℝ × ℝ × ℝ × ℝ => (⟨-p.2.2.1, -p.2.1⟩ : ℂ)) =
         fun p => ((-p.2.2.1 : ℝ) : ℂ) + ((-p.2.1 : ℝ) : ℂ) * Complex.I := by
       funext p; apply Complex.ext <;> simp
-    rw [h]; fun_prop
+    rw [h]
+    exact (Complex.continuous_ofReal.comp' continuous_snd.snd.fst.neg).add
+      ((Complex.continuous_ofReal.comp' continuous_snd.fst.neg).mul continuous_const)
   · have h : (fun p : ℝ × ℝ × ℝ × ℝ => (⟨p.2.2.1, -p.2.1⟩ : ℂ)) =
         fun p => (p.2.2.1 : ℂ) + ((-p.2.1 : ℝ) : ℂ) * Complex.I := by
       funext p; apply Complex.ext <;> simp
-    rw [h]; fun_prop
+    rw [h]
+    exact (Complex.continuous_ofReal.comp' continuous_snd.snd.fst).add
+      ((Complex.continuous_ofReal.comp' continuous_snd.fst.neg).mul continuous_const)
   · have h : (fun p : ℝ × ℝ × ℝ × ℝ => (⟨p.1, p.2.2.2⟩ : ℂ)) =
         fun p => (p.1 : ℂ) + (p.2.2.2 : ℂ) * Complex.I := by
       funext p; apply Complex.ext <;> simp
-    rw [h]; fun_prop
+    rw [h]
+    exact (Complex.continuous_ofReal.comp' continuous_fst).add
+      ((Complex.continuous_ofReal.comp' continuous_snd.snd.snd).mul continuous_const)
 
 instance instIsTopologicalGroupSpecialUnitaryGroup {n : Type*} [Fintype n] [DecidableEq n] :
     IsTopologicalGroup (Matrix.specialUnitaryGroup n ℂ) where
@@ -1664,23 +1672,14 @@ private theorem pauliX_mul_pauliX : pauliX * pauliX = 1 := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    (rw [Matrix.mul_apply, F2.sum_univ]; simp [pauliX, show (1 : F2) + 1 = 0 by decide])
-
-private theorem pauliX_mem_unitaryGroup : pauliX ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hH : pauliXᴴ = pauliX := by
-    ext a b
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-      rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-      simp [pauliX, Matrix.conjTranspose_apply, show (1 : F2) + 1 = 0 by decide]
-  rw [hH, pauliX_mul_pauliX]
+    (rw [Matrix.mul_apply, F2.sum_eq]; simp [pauliX, show (1 : F2) + 1 = 0 by decide])
 
 private theorem pauliX_mul_rotAxis_ez_mul_pauliX (t : ℝ) :
     pauliX * rotAxis ez t * pauliX = rotAxis ez (-t) := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp only [Matrix.mul_apply, F2.sum_univ, pauliX, rotAxis, ez, Matrix.of_apply,
+    simp only [Matrix.mul_apply, F2.sum_eq, pauliX, rotAxis, ez, Matrix.of_apply,
       su2OfAxis_00, su2OfAxis_01, su2OfAxis_10, su2OfAxis_11, vec3_0, vec3_1, vec3_2,
       zero_add, show (1 : F2) + 1 = 0 by decide, zero_ne_one, one_ne_zero, ↓reduceIte,
       mul_zero, zero_mul, add_zero, mul_one, one_mul, Real.cos_neg, Real.sin_neg,
@@ -1691,7 +1690,7 @@ private theorem pauliX_mul_rotAxis_ey_mul_pauliX (t : ℝ) :
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp only [Matrix.mul_apply, F2.sum_univ, pauliX, rotAxis, ey, Matrix.of_apply,
+    simp only [Matrix.mul_apply, F2.sum_eq, pauliX, rotAxis, ey, Matrix.of_apply,
       su2OfAxis_00, su2OfAxis_01, su2OfAxis_10, su2OfAxis_11, vec3_0, vec3_1, vec3_2,
       zero_add, show (1 : F2) + 1 = 0 by decide, zero_ne_one, one_ne_zero, ↓reduceIte,
       mul_zero, zero_mul, add_zero, mul_one, one_mul, Real.cos_neg, Real.sin_neg,
@@ -1815,8 +1814,8 @@ theorem onSite_mem_specialUnitaryGroup (j : ι) {K : Matrix F2 F2 ℂ}
 theorem onSite_smul (j : ι) (c : ℂ) (K : Matrix F2 F2 ℂ) :
     Qubit.onSite j (c • K) = c • Qubit.onSite j K := by
   ext t s
-  rw [Matrix.smul_apply, Qubit.onSite_apply, Qubit.onSite_apply, Matrix.smul_apply, smul_eq_mul,
-    smul_eq_mul]
+  rw [Matrix.smul_apply, Qubit.onSite_apply, Qubit.onSite_apply, Matrix.smul_apply,
+    smul_eq_mul, smul_eq_mul]
   split_ifs <;> simp
 
 theorem continuous_onSite (j : ι) : Continuous (Qubit.onSite j) := by
@@ -2080,8 +2079,8 @@ theorem conj_su2X_ctrlOpSet_singleton {s t : ι} (hst : s ≠ t) (u : Matrix F2 
       ext a b
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-        (rw [Matrix.mul_apply, F2.sum_univ, Matrix.mul_apply, Matrix.mul_apply, F2.sum_univ,
-          F2.sum_univ];
+        (rw [Matrix.mul_apply, F2.sum_eq, Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq,
+          F2.sum_eq];
          simp only [su2X_eq_su2OfAxis, Matrix.diagonal_apply, Matrix.conjTranspose_apply,
            su2OfAxis_00, su2OfAxis_01, su2OfAxis_10, su2OfAxis_11,
            ↓reduceIte, zero_ne_one, one_ne_zero];

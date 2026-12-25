@@ -221,38 +221,6 @@ theorem nativePattern_complete {n : ℕ} {K : Fin n → Type} [∀ i, Fintype (K
   exact addressedKraus_complete _ (fun i =>
     nativePatternStep_complete (marked i) (g i) (F i) (hF i) (hc i))
 
-/-- The same closed support region works for all internal Kraus
-labels of a fixed admissible pattern. The prefactor can differ with
-the label, but the ideal suffix and the support proof do not. -/
-theorem nativePattern_factor_of_closed {n : ℕ} {K : Fin n → Type}
-    (marked : Fin n → Bool) (g : Fin n → AddressedFaultSupport.Gate X)
-    (F : (i : Fin n) → K i → Matrix (Config X) (Config X) ℂ)
-    (hF : ∀ i k, F i k ∈ ManyBody.supportedOperators X (g i).ports)
-    (D : Finset S) (hmarked : ∀ i, marked i = true → (g i).ports ⊆ D)
-    (hclosed : ∀ i, Disjoint D (g i).ports ∨ (g i).ports ⊆ D)
-    (u : (i : Fin n) → PatternLabel (marked i) (K i)) :
-    let steps := List.ofFn fun i => nativePatternStep (marked i) (g i) (F i) (hF i) (u i)
-    ∃ V ∈ ManyBody.supportedOperators X D, evalHistory steps = V * eval (List.ofFn g) := by
-  let step (i : Fin n) (k : PatternLabel (marked i) (K i)) :=
-    nativePatternStep (marked i) (g i) (F i) (hF i) k
-  let steps := List.ofFn fun i => step i (u i)
-  have hg := addressedKraus_schedule step g (fun i k =>
-    nativePatternStep_gate (marked i) (g i) (F i) (hF i) k) u
-  change steps.map Step.gate = List.ofFn g at hg
-  have hf : faultPorts steps ⊆ D := by
-    intro t ht
-    obtain ⟨i, hm, hi⟩ := (nativePattern_mem_faultPorts marked g F hF u t).mp ht
-    exact hmarked i hm hi
-  have hregion : historyForward steps ⊆ D := by
-    apply historyForward_subset_of_closed steps hf
-    intro G hG
-    rw [hg] at hG
-    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hG
-    exact hclosed i
-  obtain ⟨V, hV, heq⟩ := evalHistory_factor steps
-  rw [hg] at heq
-  exact ⟨V, ManyBody.supportedOperators_mono hregion hV, heq⟩
-
 /-- A located stochastic pattern attached to an existing native
 schedule. The type indexes the actual gates, not a surrogate circuit. -/
 structure NativeKrausPattern (gs : List (AddressedFaultSupport.Gate X)) (K : Fin gs.length → Type)
@@ -477,37 +445,6 @@ def historyMasks {B C : LinearCode (ZMod p) I} {qX qZ : ℕ} {sX sZ : Schedule I
     (TX : TailHistory B qX sX.order waitsX)
     (HZ : ExtractionHistory sZ p) (TZ : TailHistory C qZ sZ.order waitsZ) : RecoveryMasks I :=
   ⟨HX.coordinates, TX.coordinates, HZ.coordinates, TZ.coordinates⟩
-
-/-- Extraction coordinates of an actual native pattern do not
-depend on the selected internal Kraus label. -/
-theorem nativeExtraction_coordinates_eq {s : Schedule I}
-    {K : Fin (RepeatedExtraction.addressedExtraction (p := p) s.visits).length → Type}
-    [∀ i, Fintype (K i)]
-    (P : FTQCLean.AharonovBenOr.NativeKrausPattern
-      (RepeatedExtraction.addressedExtraction (p := p) s.visits) K)
-    (u v : P.Outcome) :
-    (NativeKrausPattern.extractionHistory P u).coordinates =
-      (NativeKrausPattern.extractionHistory P v).coordinates := by
-  have h : faultPorts (P.steps u) = faultPorts (P.steps v) := by
-    ext t
-    rw [P.steps_faultPorts, P.steps_faultPorts]
-  change (faultPorts (P.steps u)).image Prod.snd = (faultPorts (P.steps v)).image Prod.snd
-  rw [h]
-
-/-- In a tail, lanes are the first rather than the second port
-coordinate; all wait locations are retained in the executed list. -/
-theorem nativeTail_coordinates_eq {C : LinearCode (ZMod p) I} {q : ℕ}
-    {order : List I} {waits : List Ports}
-    {K : Fin (tailWithWaits C q order waits).length → Type} [∀ i, Fintype (K i)]
-    (P : FTQCLean.AharonovBenOr.NativeKrausPattern (tailWithWaits C q order waits) K)
-    (u v : P.Outcome) :
-    (NativeKrausPattern.tailHistory P u).coordinates =
-      (NativeKrausPattern.tailHistory P v).coordinates := by
-  have h : faultPorts (P.steps u) = faultPorts (P.steps v) := by
-    ext t
-    rw [P.steps_faultPorts, P.steps_faultPorts]
-  change (faultPorts (P.steps u)).image Prod.fst = (faultPorts (P.steps v)).image Prod.fst
-  rw [h]
 
 /-- Substitute the four actual history operators into the ambient
 stochastic outcome. No projection onto a provisional raw bank is

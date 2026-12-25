@@ -141,7 +141,7 @@ theorem prod_ne_of_isPlaceholder (hS : C.IsSwitched) {j : C.L} (hj : C.isPlaceho
   intro e
   obtain ⟨a, h1, h2⟩ := exists_wait_of_isPlaceholder hS hj
   obtain ⟨h3, h4⟩ := k.property
-  rw [e, outs_eq_of_mem C.toCircuit.nodup_skel (Circuit.mem_skel h1), Op.supp_toBit] at h3
+  rw [e, outs_eq_of_mem C.toCircuit.nodup_skel (Circuit.mem_skel h1), Op.hasSupp_toBit] at h3
   have h5 : k.val.2 = a := List.mem_singleton.mp h3
   rw [e, h5, h2] at h4
   simp only [Option.isSome_none, Bool.false_eq_true] at h4

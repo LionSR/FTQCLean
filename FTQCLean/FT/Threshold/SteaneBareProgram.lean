@@ -59,9 +59,9 @@ private theorem h_columns : Columns bitKet H.mulVecLin Qubit.hadamard := by
   intro b
   change H *ᵥ _ = _
   rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · rw [h_zero, F2.sum_univ]
+  · rw [h_zero, F2.sum_eq]
     simp [Qubit.hadamard, smul_add]
-  · rw [h_one, F2.sum_univ]
+  · rw [h_one, F2.sum_eq]
     simp [Qubit.hadamard, sub_eq_add_neg, show (1 : F2).val = 1 from rfl]
 
 theorem hadamard_column (b : F2) : H *ᵥ bitKet b = ∑ c, Qubit.hadamard c b • bitKet c :=

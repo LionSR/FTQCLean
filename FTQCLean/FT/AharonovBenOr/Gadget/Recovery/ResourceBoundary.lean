@@ -207,38 +207,6 @@ theorem LoadFault.tail_supported (b : W) (f : LoadFault I p) :
       (Finset.mem_singleton_self s.val.1))
   | clean | target => exact one_mem _
 
-/-- On every actual incoming raw record and data word, the selected
-resource address has its specified reserved basis value or zero. -/
-theorem tailResource_value (s : TailResource I p) (b : W) (x : In) :
-    attachTail b x s.val = if s.val.2 = .inr 1 then b s.val.1 else 0 := by
-  rcases s with ⟨⟨i, s⟩, hd, hr⟩
-  rcases s with s | k
-  · cases s with
-    | raw j =>
-      cases j with
-      | none => rfl
-      | some j => exact (hr i j rfl).elim
-    | data j => rfl
-    | product j => rfl
-    | factor => rfl
-    | coefficient => rfl
-  · fin_cases k
-    · exact (hd rfl).elim
-    · rfl
-    · rfl
-
-open scoped _root_.Classical in
-/-- The faulty column is a genuine replacement of the initialized
-basis value. It preserves every still-live address and multiplies
-each possible newly initialized dit by its original amplitude. -/
-theorem tailLoad_column (s : TailResource I p) (b : W) (a : ZMod p → ℂ)
-    (x : In) (y : Out) :
-    (LoadFault.tail (I := I) (p := p) s a).tailOp b y (attachTail b x) =
-      if ∀ u ≠ s.val, y u = attachTail b x u then a (y s.val) else 0 := by
-  change ManyBody.placeAt s.val
-    (replaceBasis (if s.val.2 = .inr 1 then b s.val.1 else 0) a) y (attachTail b x) = _
-  rw [ManyBody.placeAt_apply, replaceBasis, Matrix.of_apply, tailResource_value, ite_eq_left rfl]
-
 /-- A target replacement changes the ket at the specified copy
 address. The data word and all other target entries stay live. -/
 theorem targetLoad_apply (j i : I) (K : Matrix (ZMod p) (ZMod p) ℂ)

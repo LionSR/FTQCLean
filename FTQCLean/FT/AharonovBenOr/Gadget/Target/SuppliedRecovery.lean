@@ -126,12 +126,6 @@ theorem ExtractionHistory.mem {n : ℕ} (H : ExtractionHistory s p) (h : H.coord
     evalHistory H.steps ∈ extractionSpace s p n :=
   Submodule.subset_span ⟨H, h, rfl⟩
 
-theorem extractionSpace_mono {n m : ℕ} (h : n ≤ m) :
-    extractionSpace s p n ≤ extractionSpace s p m := by
-  apply Submodule.span_le.mpr
-  rintro _ ⟨H, hH, rfl⟩
-  exact H.mem (hH.trans h)
-
 theorem extractionSpace_one {n : ℕ} {A E : Op}
     (hA : A ∈ extractionSpace s p n) (hE : E ∈ siteErrors Reg 1) :
     A * E ∈ extractionSpace s p (n + 1) := by
@@ -156,30 +150,6 @@ theorem extractionSpace_one {n : ℕ} {A E : Op}
     apply K.mem
     exact (card_le_card hK).trans ((card_union_le _ _).trans
       (Nat.add_le_add hH (by simp)))
-
-/-- Paying an arbitrary coherent target or input error by its weight.
-The original history need not be clean. -/
-theorem extractionSpace_mul {n m : ℕ} {A E : Op}
-    (hA : A ∈ extractionSpace s p n) (hE : E ∈ siteErrors Reg m) :
-    A * E ∈ extractionSpace s p (n + m) := by
-  induction m generalizing E with
-  | zero =>
-    rw [siteErrors_eq_span] at hE
-    change E ∈ (extractionSpace s p n).comap (LinearMap.mulLeft ℂ A)
-    refine (Submodule.span_le.mpr ?_) hE
-    intro B hB
-    change B.opSupport.card ≤ 0 at hB
-    obtain ⟨c, rfl⟩ := opSupport_eq_empty_iff.mp (card_eq_zero.mp (Nat.eq_zero_of_le_zero hB))
-    change A * (c • 1) ∈ extractionSpace s p n
-    rw [Matrix.mul_smul, Matrix.mul_one]
-    exact Submodule.smul_mem _ _ hA
-  | succ m ih =>
-    change E ∈ (extractionSpace s p (n + (m + 1))).comap (LinearMap.mulLeft ℂ A)
-    refine (Submodule.span_le.mpr ?_) (siteErrors_add_le_span_mul m 1 hE)
-    rintro _ ⟨B, hB, C, hC, rfl⟩
-    change A * (Bᴴ * C) ∈ extractionSpace s p (n + (m + 1))
-    rw [← Matrix.mul_assoc, ← Nat.add_assoc]
-    exact extractionSpace_one (ih (conjTranspose_mem_siteErrors hB)) hC
 
 end
 
@@ -469,11 +439,6 @@ def half (A : KrausFamily In In) (T : KrausFamily Out Out) : KrausFamily W W :=
   let D := A.comp (prepare d)
   splitWork ⟨D.Index × T.Index, fun a =>
     T.op a.2 * basisInjection (attachTailEmbedding 0) * D.op a.1⟩
-
-theorem half_tp {A : KrausFamily In In} {T : KrausFamily Out Out}
-    (hA : A.IsTP) (hT : T.IsTP) : (half d A T).IsTP := by
-  apply splitWork_tp
-  exact kraus_stitch_gram _ _ _ (basisInjection_gram _) (hA.comp (prepare_tp d)) hT
 
 def rotated (c : I → (ZMod p)ˣ) (K : KrausFamily W W) : KrausFamily W W :=
   let U := weightedFourierCircuit p c

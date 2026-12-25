@@ -96,7 +96,7 @@ theorem star_tKet_dotProduct : star tKet ⬝ᵥ tKet = 1 := by
       Complex.conj_I, mul_neg, neg_add_cancel, Complex.exp_zero]
   have h := congrArg (fun x : ℝ ↦ (x : ℂ)) (Real.cos_sq_add_sin_sq beta)
   simp only [Complex.ofReal_add, Complex.ofReal_pow, Complex.ofReal_one] at h
-  simp only [dotProduct, MagicTwirl.sum_F2, Pi.star_apply, tKet, ite_true,
+  simp only [dotProduct, F2.sum_eq, Pi.star_apply, tKet, ite_true,
     show (1 : F2) ≠ 0 by decide, ite_false, Complex.star_def, map_mul, Complex.conj_ofReal]
   simp only [Complex.star_def] at he
   linear_combination (Real.sin beta : ℂ) ^ 2 * he + h
@@ -268,9 +268,9 @@ theorem zz_teleportation_prob (θ : ℝ) {ψ : F2 → ℂ} (hψ : star ψ ⬝ᵥ
       Real.mul_self_sqrt (by norm_num)]
     push_cast
     ring
-  rw [dotProduct, MagicTwirl.sum_F2] at hψ
+  rw [dotProduct, F2.sum_eq] at hψ
   rw [measProj_ofZ_mulVec, dotProduct, sum_fin_two_arrow]
-  simp only [MagicTwirl.sum_F2, dotProduct, Fin.sum_univ_two, Pi.one_apply, one_mul,
+  simp only [F2.sum_eq, dotProduct, Fin.sum_univ_two, Pi.one_apply, one_mul,
     Matrix.cons_val_zero, Matrix.cons_val_one, GateTeleportation.tensorVec, Pi.smul_apply,
     smul_eq_mul, aState, Pi.star_apply]
   generalize Complex.exp (θ * Complex.I) = e at he ⊢

@@ -207,10 +207,6 @@ theorem sum_split {M : Type*} [AddCommMonoid M] (f : (Q → F2) → M) :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hτ
     rw [extend_extend hℓ, ← hτ, extend_self hℓ]
 
-omit [Fintype Q] [DecidableEq Q] [Fintype Y] [DecidableEq Y] in
-theorem extend_comp_eq (x : Y → F2) (σ : Q → F2) : Function.extend ℓ x σ ∘ ℓ = x :=
-  Function.extend_comp hℓ _ _
-
 end Basis
 
 section Orth
@@ -381,13 +377,19 @@ theorem sum_brK [Finite Out] (v : (A.C.Q → F2) → ℂ) :
     rw [← hs]
     simp
 
-/-- **Continuity of the adaptive Born law in a pure input**: for unit inputs `ψ`, `φ`, the
-`ℓ¹` distance of the outcome distributions is at most `2 ‖ψ - φ‖`. -/
-theorem sum_abs_adaptLaw_sub_le [Fintype Out] [DecidableEq Out] (ψ φ : (A.C.Q → F2) → ℂ)
-    (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1)
-    (hφ : ∑ τ, ‖φ τ‖ ^ 2 = 1) :
+/-- The vector norm `√(∑ |v τ|²)`. -/
+noncomputable def vn {n : Type} [Fintype n] (v : n → ℂ) : ℝ := Real.sqrt (∑ τ, ‖v τ‖ ^ 2)
+
+theorem vn_sq {n : Type} [Fintype n] (v : n → ℂ) : vn v ^ 2 = ∑ τ, ‖v τ‖ ^ 2 :=
+  Real.sq_sqrt (Finset.sum_nonneg fun _ _ => by positivity)
+
+theorem vn_nonneg {n : Type} [Fintype n] (v : n → ℂ) : 0 ≤ vn v := Real.sqrt_nonneg _
+
+/-- **Continuity of the adaptive Born law in an unnormalized pure input**: the `ℓ¹` distance of
+the outcome weights of `ψ` and `φ` is at most `‖ψ - φ‖ (‖ψ‖ + ‖φ‖)`. -/
+theorem sum_abs_adaptLaw_sub_le' [Fintype Out] [DecidableEq Out] (ψ φ : (A.C.Q → F2) → ℂ) :
     ∑ x, |A.adaptLaw (vecMulVec ψ (star ψ)) x - A.adaptLaw (vecMulVec φ (star φ)) x| ≤
-      2 * Real.sqrt (∑ τ, ‖(ψ - φ) τ‖ ^ 2) := by
+      vn (ψ - φ) * (vn ψ + vn φ) := by
   set a : (A.C.L → Bool) → ℝ := fun m =>
     ‖(WithLp.toLp 2 (brK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with ha
   set b : (A.C.L → Bool) → ℝ := fun m =>
@@ -411,9 +413,9 @@ theorem sum_abs_adaptLaw_sub_le [Fintype Out] [DecidableEq Out] (ψ φ : (A.C.Q 
     rw [e, abs_mul, abs_of_nonneg (add_nonneg ha0 hb0)]
     have := mul_le_mul_of_nonneg_right h2 (add_nonneg ha0 hb0)
     linarith
-  have hsa : ∑ m, a m ^ 2 = 1 := by simp only [ha2]; exact sum_brK_of_unit A ψ hψ
-  have hsb : ∑ m, b m ^ 2 = 1 := by simp only [hb2]; exact sum_brK_of_unit A φ hφ
-  have hsd : ∑ m, d m ^ 2 = ∑ τ, ‖(ψ - φ) τ‖ ^ 2 := by simp only [hd2]; exact sum_brK A _
+  have hsa : ∑ m, a m ^ 2 = vn ψ ^ 2 := by simp only [ha2, vn_sq]; exact sum_brK A ψ
+  have hsb : ∑ m, b m ^ 2 = vn φ ^ 2 := by simp only [hb2, vn_sq]; exact sum_brK A φ
+  have hsd : ∑ m, d m ^ 2 = vn (ψ - φ) ^ 2 := by simp only [hd2, vn_sq]; exact sum_brK A _
   calc ∑ x, |A.adaptLaw (vecMulVec ψ (star ψ)) x - A.adaptLaw (vecMulVec φ (star φ)) x|
       ≤ ∑ x, ∑ m, (if A.C.readout (qrec A.C.basis 0 A.C.prog m) = x then
           |a m ^ 2 - b m ^ 2| else 0) := by
@@ -431,9 +433,21 @@ theorem sum_abs_adaptLaw_sub_le [Fintype Out] [DecidableEq Out] (ψ φ : (A.C.Q 
     _ ≤ Real.sqrt (∑ m, d m ^ 2) * Real.sqrt (∑ m, a m ^ 2) +
           Real.sqrt (∑ m, d m ^ 2) * Real.sqrt (∑ m, b m ^ 2) :=
         add_le_add (Real.sum_mul_le_sqrt_mul_sqrt _ _ _) (Real.sum_mul_le_sqrt_mul_sqrt _ _ _)
-    _ = 2 * Real.sqrt (∑ τ, ‖(ψ - φ) τ‖ ^ 2) := by
-        rw [hsa, hsb, hsd, Real.sqrt_one]
+    _ = vn (ψ - φ) * (vn ψ + vn φ) := by
+        rw [hsa, hsb, hsd, Real.sqrt_sq (vn_nonneg _), Real.sqrt_sq (vn_nonneg _),
+          Real.sqrt_sq (vn_nonneg _)]
         ring
+
+/-- **Continuity of the adaptive Born law in a pure input**: for unit inputs `ψ`, `φ`, the
+`ℓ¹` distance of the outcome distributions is at most `2 ‖ψ - φ‖`. -/
+theorem sum_abs_adaptLaw_sub_le [Fintype Out] [DecidableEq Out] (ψ φ : (A.C.Q → F2) → ℂ)
+    (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1)
+    (hφ : ∑ τ, ‖φ τ‖ ^ 2 = 1) :
+    ∑ x, |A.adaptLaw (vecMulVec ψ (star ψ)) x - A.adaptLaw (vecMulVec φ (star φ)) x| ≤
+      2 * Real.sqrt (∑ τ, ‖(ψ - φ) τ‖ ^ 2) := by
+  refine (sum_abs_adaptLaw_sub_le' A ψ φ).trans_eq ?_
+  simp only [vn, hψ, hφ, Real.sqrt_one]
+  ring
 
 /-- **The statistical distance of the outcome distributions of two unit inputs** is at most the
 distance of the inputs. -/
@@ -623,7 +637,7 @@ theorem sum_norm_aRot (φ : ℝ) : ∑ b, ‖aRot φ b‖ ^ 2 = 1 := by
 /-- **The fidelity amplitude of the over-rotated state** is `cos φ`. -/
 theorem amp_aRot (φ : ℝ) : amp magicStateT (aRot φ) = Real.cos φ := by
   unfold amp aRot
-  rw [F2.sum_univ]
+  rw [F2.sum_eq]
   simp only [ite_true, show (1 : F2) ≠ 0 by decide, ite_false]
   have e : ∀ (z : ℂ) (b : F2), star (magicStateT b) * (z * magicStateT b) = z * 2⁻¹ :=
     fun z b => by rw [← star_mul_magicStateT b]; ring
@@ -739,19 +753,8 @@ variable (A M F) in
 containing no malignant set of its factory, and `|0⟩` on the other qubits of the consumer. -/
 theorem goodIn_of (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ) (B : Rm → Finset F.Lv)
     (hB : ∀ r, ∀ S ∈ F.mal, ¬ S ⊆ B r) (hψ : ∀ r x, x ∉ B r → FacT ψ (leafQ A M F (r, x)))
-    (hz : ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt ψ (.inl q)) : GoodIn A M F ψ := by
-  intro mf
-  refine ⟨fun r => ?_, fun q hq => ?_⟩
-  · have := seq_facT F (fun k => gr A M F ((eR (Rm := Rm)).symm k))
-      (fun k => gr_injective A M F _)
-      (fun k k' a b e => (eR (Rm := Rm)).symm.injective (gr_eq_imp A M F e))
-      (fun k => B ((eR (Rm := Rm)).symm k)) (fun k l => mf ((eR (Rm := Rm)).symm k, l))
-      (List.finRange _) (List.nodup_finRange _) ψ (fun k _ x hx => hψ _ x hx)
-      (eR r) (List.mem_finRange _) (by rw [Equiv.symm_apply_apply]; exact hB r)
-    rw [Equiv.symm_apply_apply, gr_out] at this
-    exact this
-  · exact foldl_zeroAt _ (fun k => gr_injective A M F _) _ _
-      (fun k _ a => gr_ne_inl A M F hq) ψ (hz q hq)
+    (hz : ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt ψ (.inl q)) : GoodIn A M F ψ :=
+  facState_facT_zeroAt A M F ψ B hB hψ hz
 
 variable [DecidableEq Out]
 
@@ -761,44 +764,8 @@ on the subspace of good inputs): on a good unit input, the composite has exactly
 distribution of the consumer on perfect magic states `|T⟩`. -/
 theorem comp_adaptLaw_goodIn [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ)
     (hn : ∑ τ, ‖ψ τ‖ ^ 2 = 1) (hW : GoodIn A M F ψ) :
-    (comp A M F).adaptLaw (vecMulVec ψ (star ψ)) = A.adaptLaw (MInj.embed M.ι sigmaT) := by
-  set c : ℝ := ∑ mf : Rm × F.L → Bool, ∑ y : Rm × F.Q → F2,
-    ‖facState A M F mf ψ (Sum.elim (0 : A.C.Q → F2) y) / ∏ _r : Rm, magicStateT 0‖ ^ 2 with hc
-  have key : ∀ x, (comp A M F).adaptLaw (vecMulVec ψ (star ψ)) x =
-      c * A.adaptLaw (MInj.embed M.ι sigmaT) x := by
-    intro x
-    rw [adaptLaw_pure, embed_sigmaT M.inj, adaptLaw_pure, MagicRealize.sum_sumArrow, hc,
-      Finset.sum_mul]
-    refine Finset.sum_congr rfl fun mf _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun mc _ => ?_
-    have hro : (qrec (compC A M F).basis 0 (compProg A M F) (Sum.elim mf mc)) ∘ Sum.inr =
-        qrec A.C.basis 0 A.C.prog mc := by
-      funext l
-      exact compRec_inr A M F _ l
-    change (if A.C.readout ((qrec (compC A M F).basis 0 (compProg A M F) (Sum.elim mf mc)) ∘
-      Sum.inr) = x then _ else _) = _
-    rw [hro]
-    split_ifs
-    · have hb := comp_branch A M F (Sum.elim mf mc) ψ
-      change ∑ τ, ‖(skprod (compC A M F).basis (compHad A F _) (compPh A F _) (compC A M F).dg 0
-        (compProg A M F) (Sum.elim mf mc) *ᵥ ψ) τ‖ ^ 2 = _
-      rw [hb]
-      have e1 : (Sum.elim mf mc ∘ Sum.inr) = mc := rfl
-      have e2 : (fun rl => Sum.elim mf mc (Sum.inl rl)) = mf := rfl
-      rw [e1, e2]
-      rw [norm_branch A M (consK A mc) _ (hW mf).1 (hW mf).2]
-      unfold consK
-      ring
-    · ring
-  have := Fintype.ofFinite Out
-  have h1 := sum_adaptLaw (comp A M F) (isDensity_pure ψ hn)
-  have h2 := sum_adaptLaw A (MInj.isDensity_embed M.inj isDensity_sigmaT)
-  have hc1 : c = 1 := by
-    simp only [key, ← Finset.mul_sum, h2, mul_one] at h1
-    exact h1
-  funext x
-  rw [key, hc1, one_mul]
+    (comp A M F).adaptLaw (vecMulVec ψ (star ψ)) = A.adaptLaw (MInj.embed M.ι sigmaT) :=
+  comp_adaptLaw_of_facState A M F ψ hn hW
 
 end Comp
 

@@ -37,6 +37,10 @@ eqs. (15.33)-(15.38). The error model of Definition 15.2 is `HamNoise.HamModel`
 Not formalized here: Stinespring continuity (the existence of purifications within `ε`, eq. (15.33),
 is a hypothesis).
 
+The purifications within `ε` of eq. (15.33) are a hypothesis of `isLocallyBounded_purified`. Their
+existence is `StinespringContinuity.exists_unitary_purification_close`, and
+`StinespringContinuity.exists_isLocallyBounded_purified` starts from the diamond distances.
+
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.2 (eqs. (15.33)-(15.38)), Section 15.8.3 (Lemma 15.6, eqs. (15.39)-(15.58)).
 

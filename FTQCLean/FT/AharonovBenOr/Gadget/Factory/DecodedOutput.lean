@@ -85,11 +85,6 @@ def sliceRecord (f : W) (r : R) (j : J) : FactoryOutputRecord R I p :=
 def nativeFlag (t : Work) : W :=
   PairedReplacement.flags p t.1.2
 
-omit [Fintype R] in
-theorem projector_eq (f : W) :
-    (flagRead (nativeFlag (R := R) p)).op f =
-      FinalFactoryFault.projectReport (R := TailReference R I p) p f := rfl
-
 /-- Compose genuine flag readout, reindexing, and the work trace in
 chronological order. A hidden index retains both the physical alternative
 and the discarded workspace; the output remains the joint selected/reference. -/
@@ -124,54 +119,6 @@ theorem terminal_entry (K : KrausFamily R Work) (k : K.Index) (f : W)
       (layout p) id)) (x, r) a = _
   rw [Matrix.conjTranspose_basisInclusion_mul_apply]
   rfl
-
-/-- Summing over truly discarded work preserves the actual outcome
-normalization. This hypothesis is deliberately about the original
-premeasurement schedule, not about its already postselected branches. -/
-theorem terminal_sum_trace (K : KrausFamily R Work) (hK : K.IsTP) (ρ : Matrix R R ℂ) :
-    ∑ f, (outcome (terminal p K) (report p K) ρ f).trace = ρ.trace :=
-  sum_trace_outcome _ _ (terminal_isTP p K hK) ρ
-
-/-- The raw branch acts on a pure input exactly as the corresponding
-column of the flagged terminal family. The same link is used in each
-factor of a mixed-state Kraus update. -/
-theorem terminal_mulVec (K : KrausFamily R Work) (k : K.Index) (f : W)
-    (j : J) (x : W) (r : R) (ψ : R → ℂ) :
-    ((terminal p K).op ⟨⟨k, f⟩, j⟩ *ᵥ ψ) (x, r) =
-      ((FinalFactoryFault.projectReport (R := TailReference R I p) p f * K.op k) *ᵥ ψ)
-        (layout p ((x, r), j)) := by
-  simp only [Matrix.mulVec, dotProduct, terminal_entry]
-
-/-- Each matrix unit of the input reference contributes one first-column
-amplitude and the conjugate of the other. In particular this formula is
-not a sum of squared amplitudes unless both output coordinates coincide. -/
-theorem terminal_record_matrixUnit (K : KrausFamily R Work) (f : W) (a a' : R)
-    (x x' : W) (r r' : R) :
-    outcome (terminal p K) (report p K) (Matrix.single a a' (1 : ℂ)) f (x, r) (x', r') =
-      ∑ k : K.Index, ∑ j : J,
-        (FinalFactoryFault.projectReport (R := TailReference R I p) p f * K.op k)
-            (layout p ((x, r), j)) a *
-          star ((FinalFactoryFault.projectReport (R := TailReference R I p) p f * K.op k)
-            (layout p ((x', r'), j)) a') := by
-  rw [outcome_entry]
-  simp only [sum_filter]
-  change (∑ u : Σ _ : Σ _ : K.Index, W, J,
-    if u.1.2 = f then branch (terminal p K) (Matrix.single a a' 1) u (x, r) (x', r')
-      else 0) = _
-  rw [Fintype.sum_sigma, Fintype.sum_sigma]
-  apply sum_congr rfl
-  intro k _
-  rw [sum_eq_single f]
-  · apply sum_congr rfl
-    intro j _
-    simp only [ite_true]
-    exact (branch_matrixUnit (terminal p K) ⟨⟨k, f⟩, j⟩ a a' (x, r) (x', r')).trans
-      (congrArg₂ (fun u v : ℂ => u * star v) (terminal_entry p K k f j x r a)
-        (terminal_entry p K k f j x' r' a'))
-  · intro b _ hb
-    simp [hb]
-  · intro hf
-    exact (hf (mem_univ _)).elim
 
 end FTQCLean.AharonovBenOr.FactoryInstrumentBoundary
 
@@ -419,39 +366,6 @@ theorem terminalFault_isTP (α : W) (ha : Function.Injective α)
     (terminal p (terminalFaultPrefix (R := R) p α ha h₀ e q fault)).IsTP :=
   terminal_isTP p _ (terminalFaultPrefix_isTP p α ha h₀ e q hF)
 
-/-- The total Born mass of the honest reports equals the input mass. -/
-theorem terminalFault_sum_trace (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (q : Tick I)
-    {fault : KrausFamily D D} (hF : fault.IsTP) (ρ : Matrix R R ℂ) :
-    let K := terminalFaultPrefix p α ha h₀ e q fault
-    ∑ f, (outcome (terminal p K) (report p K) ρ f).trace = ρ.trace :=
-  terminal_sum_trace p _ (terminalFaultPrefix_isTP p α ha h₀ e q hF) ρ
-
-/-- Any law of physical Kraus alternatives at this fixed port produces
-positive report branches for positive input operators. -/
-theorem terminalFault_outcome_posSemidef (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (q : Tick I)
-    (fault : KrausFamily D D) {ρ : Matrix R R ℂ} (hρ : ρ.PosSemidef) (f : W) :
-    let K := terminalFaultPrefix p α ha h₀ e q fault
-    (outcome (terminal p K) (report p K) ρ f).PosSemidef :=
-  outcome_posSemidef _ _ hρ f
-
-/-- The probability law of the genuinely recorded word is normalized.
-No promise about accepted flags is made: the sum includes the rejected
-records and their actual resident fallback outputs. -/
-theorem terminalFault_born_normalized (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (q : Tick I)
-    {fault : KrausFamily D D} (hF : fault.IsTP) {ρ : Matrix R R ℂ}
-    (hρ : ρ.PosSemidef) (hρ₁ : ρ.trace.re = 1) :
-    let K := terminalFaultPrefix p α ha h₀ e q fault
-    let mass := fun f => (outcome (terminal p K) (report p K) ρ f).trace.re
-    (∀ f, 0 ≤ mass f) ∧ ∑ f, mass f = 1 := by
-  constructor
-  · intro f
-    exact (terminalFault_outcome_posSemidef p α ha h₀ e q fault hρ f).trace_nonneg.1
-  · rw [← Complex.re_sum, terminalFault_sum_trace p α ha h₀ e q hF ρ]
-    exact hρ₁
-
 end FTQCLean.AharonovBenOr.FactoryDecodedInstrument
 
 end
@@ -623,58 +537,6 @@ theorem terminal_decoded_isTP_iff (α : W) (ha : Function.Injective α)
     (decode p α ha h₀ d (terminal p K)).IsTP ↔ K.IsTP := by
   rw [KrausFamily.isTP_iff_effect_eq_one, decode_effect p α ha h₀ hm hd _ hs,
     terminal_effect, KrausFamily.isTP_iff_effect_eq_one]
-
-/-- At each hidden physical alternative, ideal correction is applied to
-exactly the supported slice of the measured factory, not to an average
-over true flags. -/
-theorem terminalFault_slice (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (e : Fin d ↪ I) (q : Tick I) (fault : KrausFamily L L) :
-    let T := terminal p (terminalFaultPrefix (R := R) p α ha h₀ e q fault)
-    ∀ i a r, SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
-      (fun x => T.op i (x, r) a) := by
-  dsimp only
-  apply terminal_slice_support p α h₀ d
-  intro k ψ t
-  have he (f : W) := terminalFaultPrefix_eq (R := R) p α ha h₀ e q fault k f
-  rw [funext he]
-  exact RecoveryComplementaryFactory.terminal_support p α ha h₀ e (by omega) q
-    (fault.op k) ψ t
-
-theorem terminalFault_decoded_report_trace (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e : Fin d ↪ I) (q : Tick I) (fault : KrausFamily L L) (ρ : Matrix R R ℂ) (f : W) :
-    let K := terminalFaultPrefix p α ha h₀ e q fault
-    let T := terminal p K
-    (outcome (decode p α ha h₀ d T) (report p K) ρ f).trace =
-      (outcome T (report p K) ρ f).trace :=
-  decode_outcome_trace p α ha h₀ hm hd _ _ ρ f fun i _ =>
-    terminalFault_slice p α ha h₀ hm e q fault i
-
-/-- The physical terminal replacement followed by the actual ideal
-decoder is trace preserving, although the label adjoint alone is not. -/
-theorem terminalFault_decoded_isTP (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e : Fin d ↪ I) (q : Tick I) {fault : KrausFamily L L} (hF : fault.IsTP) :
-    (decode p α ha h₀ d (terminal p (terminalFaultPrefix (R := R) p α ha h₀ e q fault))).IsTP := by
-  exact (terminal_decoded_isTP_iff p α ha h₀ hm hd _
-    (terminalFault_slice p α ha h₀ hm e q fault)).mpr
-      (terminalFaultPrefix_isTP p α ha h₀ e q hF)
-
-/-- Discarding the fixed logical zero does not change normalization.
-This is the actual quantum spectator channel, including both syndrome
-words and the live reference; it is not a family of normalized states
-conditioned on each record. -/
-theorem terminalFault_spectator_isTP (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e : Fin d ↪ I) (q : Tick I) {fault : KrausFamily L L} (hF : fault.IsTP) :
-    let T := terminal p (terminalFaultPrefix (R := R) p α ha h₀ e q fault)
-    (restrictLabel (decode p α ha h₀ d T) 0).IsTP := by
-  dsimp only
-  apply restrictLabel_isTP _ _ (terminalFault_decoded_isTP p α ha h₀ hm hd e q hF)
-  rintro i ⟨l, r, z, y⟩ a hl
-  exact decode_off_zero p α ha h₀ hm hd _ i a r
-    (terminalFault_slice p α ha h₀ hm e q fault i a r) l hl z y
 
 end FTQCLean.AharonovBenOr.FactoryDecodedInstrument
 

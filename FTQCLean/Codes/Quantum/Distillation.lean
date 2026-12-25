@@ -125,7 +125,7 @@ theorem chi_sum (a : Fin 4 → ZMod 2) (Φ : Finset {x : Fin 4 → ZMod 2 // x �
 private theorem card_dot_ne_zero :
     ∀ v : Fin 4 → ZMod 2, v ≠ 0 →
       #{a : Fin 4 → ZMod 2 | a ⬝ᵥ v = 0} = 8 ∧ #{a : Fin 4 → ZMod 2 | ¬ a ⬝ᵥ v = 0} = 8 := by
-  decide
+  decide +kernel
 
 /-- Orthogonality of the characters of `𝔽₂⁴`: `∑ₐ (-1)^(a · v) = 16 [v = 0]`. -/
 theorem sum_chi (v : Fin 4 → ZMod 2) : ∑ a, chi a v = if v = 0 then 16 else 0 := by
@@ -141,7 +141,7 @@ theorem sum_chi (v : Fin 4 → ZMod 2) : ∑ a, chi a v = if v = 0 then 16 else 
 private theorem card_q_dot_ne_zero :
     ∀ a : Fin 4 → ZMod 2,
       #{q : {x : Fin 4 → ZMod 2 // x ≠ 0} | ¬ a ⬝ᵥ q.val = 0} = if a = 0 then 0 else 8 := by
-  decide
+  decide +kernel
 
 /-- The product `∏_q (y + (-1)^(a · q) x)` over the fifteen nonzero `q ∈ 𝔽₂⁴`: the simplex code
 `C_X` has one word of weight `0` and fifteen of weight `8`. -/
@@ -202,7 +202,7 @@ theorem sum_accepted_pow (x y : ℝ) :
         simp_rw [prod_chi]
         rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const, Finset.filter_eq']
         simp only [Finset.mem_univ, ↓reduceIte, Finset.card_singleton]
-        have h15 : #{a : Fin 4 → ZMod 2 | ¬ a = 0} = 15 := by decide
+        have h15 : #{a : Fin 4 → ZMod 2 | ¬ a = 0} = 15 := by decide +kernel
         rw [h15]
         simp
         ring
@@ -337,39 +337,44 @@ theorem distill15Step_lt_iff {ε : ℝ} (hε0 : 0 < ε) (hε : ε < 1 / 2) :
         14 * ((1 - 2 * ε) ^ 2) ^ 3 + ((1 - 2 * ε) ^ 2) ^ 2 + (1 - 2 * ε) ^ 2 + 1 < 0 := by
   have hD := qrm15_den_pos ε
   set l := 1 - 2 * ε with hl
-  have hl0 : 0 < l := by rw [hl]; linarith
-  have hl1 : l < 1 := by rw [hl]; linarith
-  have hu1 : 0 < 1 - l ^ 2 := by nlinarith
+  have hl0 : 0 < l := by rw [hl]; linarith only [hε]
+  have hl1 : l < 1 := by rw [hl]; linarith only [hε0]
+  have hu1 : 0 < 1 - l ^ 2 := sub_pos.2 (pow_lt_one₀ hl0.le hl1 two_ne_zero)
   have hkey : (1 + 15 * l ^ 8 - 15 * l ^ 7 - l ^ 15) - 2 * ε * (2 * (1 + 15 * l ^ 8)) / 2 =
       l * (1 - l ^ 2) * ((l ^ 2) ^ 6 + (l ^ 2) ^ 5 + (l ^ 2) ^ 4 - 14 * (l ^ 2) ^ 3 +
         (l ^ 2) ^ 2 + l ^ 2 + 1) := by
     have : 2 * ε = 1 - l := by rw [hl]; ring
     rw [show 2 * ε * (2 * (1 + 15 * l ^ 8)) / 2 = (2 * ε) * (1 + 15 * l ^ 8) by ring, this]
     ring
+  have e : 2 * ε * (2 * (1 + 15 * l ^ 8)) / 2 = ε * (2 * (1 + 15 * l ^ 8)) := by ring
   rw [distill15Step_eq, div_lt_iff₀ (by positivity)]
   constructor
   · intro h
     have hneg : l * (1 - l ^ 2) * ((l ^ 2) ^ 6 + (l ^ 2) ^ 5 + (l ^ 2) ^ 4 - 14 * (l ^ 2) ^ 3 +
-        (l ^ 2) ^ 2 + l ^ 2 + 1) < 0 := by rw [← hkey]; linarith
+        (l ^ 2) ^ 2 + l ^ 2 + 1) < 0 := by rw [← hkey, e, sub_neg]; exact h
     by_contra hc
     push Not at hc
-    have := mul_nonneg (mul_nonneg hl0.le hu1.le) hc
-    linarith
+    exact absurd hneg (not_lt.2 (mul_nonneg (mul_nonneg hl0.le hu1.le) hc))
   · intro h
     have : l * (1 - l ^ 2) * ((l ^ 2) ^ 6 + (l ^ 2) ^ 5 + (l ^ 2) ^ 4 - 14 * (l ^ 2) ^ 3 +
         (l ^ 2) ^ 2 + l ^ 2 + 1) < 0 := mul_neg_of_pos_of_neg (mul_pos hl0 hu1) h
-    rw [← hkey] at this
-    linarith
+    rw [← hkey, e, sub_neg] at this
+    exact this
 
 /-- **15-to-1 distillation improves every input error `0 < ε ≤ 1/8`** (far beyond the
 `ε ≤ 1/100` of `QRM15.distillation_improves`). -/
 theorem distill15Step_lt_self {ε : ℝ} (hε0 : 0 < ε) (hε : ε ≤ 1 / 8) : distill15Step ε < ε := by
-  rw [distill15Step_lt_iff hε0 (by linarith)]
+  rw [distill15Step_lt_iff hε0 (by linarith only [hε])]
   set u := (1 - 2 * ε) ^ 2 with hu
-  have hu0 : 9 / 16 ≤ u := by rw [hu]; nlinarith
-  have hu1 : u < 1 := by rw [hu]; nlinarith
-  have hu' : (0 : ℝ) < u := by linarith
-  nlinarith [mul_nonneg (sub_nonneg.2 hu0) (sub_nonneg.2 hu1.le), pow_pos hu' 3, pow_pos hu' 4,
+  have hu0 : 9 / 16 ≤ u := by
+    have := pow_le_pow_left₀ (by norm_num) (show (3 : ℝ) / 4 ≤ 1 - 2 * ε by linarith only [hε]) 2
+    rw [hu]; linarith only [this]
+  have hu1 : u < 1 := by
+    rw [hu]
+    exact pow_lt_one₀ (by linarith only [hε]) (by linarith only [hε0]) two_ne_zero
+  have hu' : (0 : ℝ) < u := by linarith only [hu0]
+  nlinarith only [hu0, hu1, hu', mul_nonneg (sub_nonneg.2 hu0) (sub_nonneg.2 hu1.le),
+    pow_pos hu' 3, pow_pos hu' 4,
     mul_nonneg (mul_nonneg (sub_nonneg.2 hu0) (sub_nonneg.2 hu1.le)) hu'.le]
 
 /-- The gain of one round of 15-to-1 distillation in closed form: with `λ = 1 - 2ε` and
@@ -392,15 +397,18 @@ theorem lt_distill15Step {ε : ℝ} (hε0 : 1 / 4 ≤ ε) (hε : ε < 1 / 2) : �
   have hpos : 0 < distill15Step ε - ε := by
     rw [distill15Step_sub_self]
     set u := (1 - 2 * ε) ^ 2 with hu
-    have hl0 : 0 < 1 - 2 * ε := by linarith
+    have hl0 : 0 < 1 - 2 * ε := by linarith only [hε]
     have hu0 : 0 < u := by rw [hu]; positivity
-    have hu1 : u ≤ 1 / 4 := by rw [hu]; nlinarith
+    have hu1 : u ≤ 1 / 4 := by
+      have := pow_le_pow_left₀ hl0.le (show 1 - 2 * ε ≤ 1 / 2 by linarith only [hε0]) 2
+      rw [hu]; linarith only [this]
     have hg : 0 < u ^ 6 + u ^ 5 + u ^ 4 - 14 * u ^ 3 + u ^ 2 + u + 1 := by
-      nlinarith [pow_pos hu0 2, pow_pos hu0 3, pow_pos hu0 4, pow_pos hu0 5, pow_pos hu0 6]
+      linarith only [hu0, pow_pos hu0 2, pow_pos hu0 4, pow_pos hu0 5, pow_pos hu0 6,
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hu0.le hu1 2) hu0.le]
     have := qrm15_den_pos ε
     apply div_pos _ (by positivity)
-    exact mul_pos (mul_pos hl0 (by linarith)) hg
-  linarith
+    exact mul_pos (mul_pos hl0 (by linarith only [hu1])) hg
+  linarith only [hpos]
 
 
 /-! ### Part 2: The twirled 15-to-1 input is the independent `Z`-error model -/
@@ -530,7 +538,7 @@ noncomputable def faceFactor (c : ℂ) (x z : F2) : ℂ :=
 theorem trace_faceState_mul_xzMat (c : ℂ) (x z : F2) :
     (faceState c * xzMat x z).trace = faceFactor c x z := by
   simp only [faceState, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.trace, Matrix.diag_apply,
-    Matrix.mul_apply, sum_F2, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, xzMat_apply,
+    Matrix.mul_apply, F2.sum_eq, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, xzMat_apply,
     smul_eq_mul, faceFactor]
   rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;> simp <;> ring
 
@@ -592,23 +600,44 @@ theorem stabElt_mem (b : Fin 4 → F2) : stabElt b ∈ cyclic :=
   mul_mem (mul_mem (mul_mem (gpow_mem _ 0) (gpow_mem _ 1)) (gpow_mem _ 2)) (gpow_mem _ 3)
 
 theorem stabElt_injective : Function.Injective stabElt := by
-  intro b b'
-  revert b b'
-  decide
+  have h : Function.LeftInverse (fun P : Pauli (Fin 5) => ![P.z 1, P.x 4, P.x 2, P.z 0])
+      stabElt := by
+    intro b; revert b; decide +kernel
+  exact h.injective
 
 theorem stabElt_mul (b b' : Fin 4 → F2) : stabElt b * stabElt b' = stabElt (b + b') := by
-  revert b b'
-  decide
+  have hsq : ∀ i, cyclicGenerators i * cyclicGenerators i = 1 := fun i =>
+    GenPauli.isHermitian_iff_mul_self.1 (cyclicGenerators_isHermitian i)
+  have hadd : ∀ (a a' : F2) i, gpow (a + a') (cyclicGenerators i) =
+      gpow a (cyclicGenerators i) * gpow a' (cyclicGenerators i) := by
+    intro a a' i
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one a' with rfl | rfl <;> simp [gpow, hsq]
+  -- the factors `gᵢ ^ bᵢ` commute, so they generate a commutative subgroup
+  let S : Set (Pauli (Fin 5)) := Set.range fun p : F2 × Fin 4 => gpow p.1 (cyclicGenerators p.2)
+  have hS : S.Pairwise Commute := by
+    rintro _ ⟨⟨a, i⟩, rfl⟩ _ ⟨⟨a', j⟩, rfl⟩ -
+    simp only [gpow]
+    split_ifs
+    · exact cyclicGenerators_commute i j
+    all_goals simp
+  have := Subgroup.isMulCommutative_closure hS
+  let e : F2 → Fin 4 → Subgroup.closure S := fun a i =>
+    ⟨gpow a (cyclicGenerators i), Subgroup.subset_closure ⟨⟨a, i⟩, rfl⟩⟩
+  simp only [stabElt, Pi.add_apply, hadd]
+  exact congrArg Subtype.val (show e (b 0) 0 * e (b 1) 1 * e (b 2) 2 * e (b 3) 3 *
+      (e (b' 0) 0 * e (b' 1) 1 * e (b' 2) 2 * e (b' 3) 3) =
+      e (b 0) 0 * e (b' 0) 0 * (e (b 1) 1 * e (b' 1) 1) * (e (b 2) 2 * e (b' 2) 2) *
+      (e (b 3) 3 * e (b' 3) 3) by ac_rfl)
 
-theorem stabElt_inv (b : Fin 4 → F2) : (stabElt b)⁻¹ = stabElt b := by
-  revert b
-  decide
+theorem stabElt_inv (b : Fin 4 → F2) : (stabElt b)⁻¹ = stabElt b :=
+  inv_eq_of_mul_eq_one_right (by rw [stabElt_mul, F2.vec_add_self]; decide +kernel)
 
-theorem stabElt_zero : stabElt 0 = 1 := by decide
+theorem stabElt_zero : stabElt 0 = 1 := by decide +kernel
 
 theorem stabElt_single (i : Fin 4) : stabElt (Pi.single i 1) = cyclicGenerators i := by
   revert i
-  decide
+  decide +kernel
 
 /-- The sixteen elements `stabElt b` are exactly the stabilizer of the five-qubit code. -/
 theorem mem_cyclic_iff (P : Pauli (Fin 5)) : P ∈ cyclic ↔ ∃ b, stabElt b = P := by
@@ -650,13 +679,13 @@ theorem projector_cyclic : cyclic.projector = (16 : ℂ)⁻¹ • ∑ b, toMatri
 /-- Every stabilizer element of the five-qubit code carries the sign `+1` as a tensor product
 of `1, X, Y, Z` (Gottesman, p. 243: "all elements of the stabilizer appear with overall phase
 `+1`"). -/
-theorem hsign_stabElt : ∀ b, hsign (stabElt b) = 0 := by decide
+theorem hsign_stabElt : ∀ b, hsign (stabElt b) = 0 := by decide +kernel
 
 /-- The supports of the sixteen stabilizers: the identity, and three elements of weight `4`
 supported on each of the five four-element subsets (the weight enumerator `1 + 15 x⁴`). -/
 theorem card_stabElt_support : ∀ T : Finset (Fin 5),
     #{b | GenPauli.support (stabElt b) = T} = if T = ∅ then 1 else if #T = 4 then 3 else 0 := by
-  decide
+  decide +kernel
 
 /-- The transversal logical operators `X̄ = XXXXX`, `Ȳ = i X̄ Z̄ = YYYYY`, `Z̄ = ZZZZZ`. -/
 def logicalOp : Fin 3 → Pauli (Fin 5)
@@ -669,14 +698,14 @@ elements have sign `-1`. -/
 theorem hsign_logicalOp_mul_stabElt : ∀ k b,
     hsign (logicalOp k * stabElt b) =
       if #(GenPauli.support (logicalOp k * stabElt b)) = 5 then 0 else 2 := by
-  decide
+  decide +kernel
 
 /-- The supports of the logical cosets `L̄ S`: six elements of weight `5`, and one element on each
 of the ten three-element subsets. -/
 theorem card_logicalOp_mul_stabElt_support : ∀ k (T : Finset (Fin 5)),
     #{b | GenPauli.support (logicalOp k * stabElt b) = T} =
       if #T = 5 then 6 else if #T = 3 then 1 else 0 := by
-  decide
+  decide +kernel
 
 /-- Grouping a sum over the sixteen stabilizers by support. -/
 theorem sum_fiber {f : (Fin 4 → F2) → Finset (Fin 5)} {cnt : Finset (Fin 5) → ℕ}
@@ -832,7 +861,7 @@ theorem eq_pauli_expansion (M : Matrix F2 F2 ℂ) :
     M = (2 : ℂ)⁻¹ • (M.trace • (1 : Matrix F2 F2 ℂ) + (sigmaX * M).trace • sigmaX +
       (sigmaY * M).trace • sigmaY + (sigmaZ * M).trace • sigmaZ) := by
   ext a b
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, sum_F2, sigmaX, sigmaY, sigmaZ,
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, F2.sum_eq, sigmaX, sigmaY, sigmaZ,
     xzMat_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, smul_eq_mul]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp <;> ring_nf <;>
     simp only [Complex.I_sq] <;> ring
@@ -847,7 +876,7 @@ private theorem hadamard_eq :
 theorem corrYH_mul_conjTranspose : corrYH * corrYHᴴ = 1 := by
   rw [corrYH, hadamard_eq]
   ext a b
-  simp only [Matrix.mul_apply, sum_F2, Matrix.conjTranspose_apply, Matrix.smul_apply,
+  simp only [Matrix.mul_apply, F2.sum_eq, Matrix.conjTranspose_apply, Matrix.smul_apply,
     Matrix.of_apply, sigmaY, xzMat_apply, smul_eq_mul, Matrix.one_apply]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
     simp [star_invSqrt2] <;> ring_nf <;> simp [invSqrt2_sq, Complex.I_sq]
@@ -857,7 +886,7 @@ theorem corrYH_mul_conjTranspose : corrYH * corrYHᴴ = 1 := by
 theorem corrYH_conj_sigmaSum : corrYH * sigmaSum * corrYHᴴ = -sigmaSum := by
   rw [corrYH, hadamard_eq]
   ext a b
-  simp only [Matrix.mul_apply, sum_F2, Matrix.conjTranspose_apply, Matrix.smul_apply,
+  simp only [Matrix.mul_apply, F2.sum_eq, Matrix.conjTranspose_apply, Matrix.smul_apply,
     Matrix.of_apply, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.add_apply, xzMat_apply,
     smul_eq_mul, Matrix.neg_apply]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
@@ -1064,8 +1093,9 @@ theorem tendsto_err5_div_sq :
   set q : ℝ → ℝ := fun ε => 8 * (5 - 15 * ε + 15 * ε ^ 2 - 4 * ε ^ 3) /
     (3 + 5 * (1 - 2 * ε) ^ 4) with hq
   have hcont : ContinuousAt q 0 := by
-    rw [hq]
-    fun_prop (disch := norm_num)
+    have hn : Continuous fun ε : ℝ => 8 * (5 - 15 * ε + 15 * ε ^ 2 - 4 * ε ^ 3) := by fun_prop
+    have hd : Continuous fun ε : ℝ => 3 + 5 * (1 - 2 * ε) ^ 4 := by fun_prop
+    exact hn.continuousAt.div hd.continuousAt (by norm_num)
   have hq0 : q 0 = 5 := by rw [hq]; norm_num
   have hlim : Filter.Tendsto q (nhdsWithin 0 {0}ᶜ) (nhds 5) :=
     hq0 ▸ tendsto_nhdsWithin_of_tendsto_nhds hcont.tendsto
@@ -1090,21 +1120,21 @@ theorem err5_lt_self_iff {ε : ℝ} (hε0 : 0 < ε) (hε : ε < 1 / 2) :
     err5 ε < ε ↔ 0 < 7 * ε ^ 2 - 7 * ε + 1 := by
   have h1 : (0 : ℝ) < 3 + 5 * (1 - 2 * ε) ^ 4 := by positivity
   have hpos : 0 < 8 * ε * (1 - ε) * (1 - 2 * ε) := by
-    have : 0 < 1 - ε := by linarith
-    have : 0 < 1 - 2 * ε := by linarith
+    have : 0 < 1 - ε := by linarith only [hε]
+    have : 0 < 1 - 2 * ε := by linarith only [hε]
     positivity
   have hnum : 8 * ε * (1 - ε) * (2 * ε - 1) * (7 * ε ^ 2 - 7 * ε + 1) =
       -(8 * ε * (1 - ε) * (1 - 2 * ε) * (7 * ε ^ 2 - 7 * ε + 1)) := by ring
   rw [← sub_neg, err5_sub_self, div_neg_iff, hnum]
   constructor
   · rintro (⟨-, h⟩ | ⟨h, -⟩)
-    · linarith
+    · linarith only [h, h1]
     · by_contra hq
       push Not at hq
-      nlinarith [mul_le_mul_of_nonneg_left hq hpos.le]
+      linarith only [h, mul_le_mul_of_nonneg_left hq hpos.le]
   · intro h
     right
-    exact ⟨by nlinarith [mul_pos hpos h], h1⟩
+    exact ⟨by linarith only [mul_pos hpos h], h1⟩
 
 /-- **The threshold of Protocol 13.5** (Bravyi–Kitaev 2005): for `0 < ε < 1/2`, one round
 strictly lowers the face-state error exactly when `ε < ε* = (7 - √21)/14 = (1 - √(3/7))/2
@@ -1121,17 +1151,17 @@ theorem err5_lt_self_iff_lt_threshold {ε : ℝ} (hε0 : 0 < ε) (hε : ε < 1 /
   have hfac : 7 * ε ^ 2 - 7 * ε + 1 =
       7 * (ε - (7 - Real.sqrt 21) / 14) * (ε - (7 + Real.sqrt 21) / 14) := by
     linear_combination (1 / 28 : ℝ) * h21
-  have hr2 : ε - (7 + Real.sqrt 21) / 14 < 0 := by linarith
+  have hr2 : ε - (7 + Real.sqrt 21) / 14 < 0 := by linarith only [hε, hs0]
   rw [hfac]
   constructor
   · intro h
     by_contra hc
     push Not at hc
-    have : 0 ≤ 7 * (ε - (7 - Real.sqrt 21) / 14) := by linarith
-    nlinarith
+    have : 0 ≤ 7 * (ε - (7 - Real.sqrt 21) / 14) := by linarith only [hc]
+    exact absurd h (not_lt.2 (mul_nonpos_of_nonneg_of_nonpos this hr2.le))
   · intro h
-    have : 7 * (ε - (7 - Real.sqrt 21) / 14) < 0 := by linarith
-    nlinarith
+    have : 7 * (ε - (7 - Real.sqrt 21) / 14) < 0 := by linarith only [h]
+    exact mul_pos_of_neg_of_neg this hr2
 
 /-- Five perfect face states, all `|R+⟩` or all `|R-⟩`, are accepted with probability `1/6`
 (Gottesman, eq. (13.37): `A(±1/√3)/16 = 1/6` for the weight enumerator `A(x) = 1 + 15 x⁴`). -/
@@ -1185,7 +1215,7 @@ theorem trace_oneError_mul_projector (k : Fin 5) :
   rw [Finset.sum_congr rfl hT, ← Finset.sum_mul, Finset.sum_ite, Finset.sum_const,
     Finset.sum_const]
   have hc : ∀ k : Fin 5, #((Finset.powersetCard 4 Finset.univ).filter fun T => k ∈ T) = 4 ∧
-      #((Finset.powersetCard 4 Finset.univ).filter fun T => k ∉ T) = 1 := by decide
+      #((Finset.powersetCard 4 Finset.univ).filter fun T => k ∉ T) = 1 := by decide +kernel
   rw [(hc k).1, (hc k).2, show invSqrt3 ^ 4 = (invSqrt3 ^ 2) ^ 2 by ring, invSqrt3_sq]
   norm_num
 

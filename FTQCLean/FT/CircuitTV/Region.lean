@@ -4,15 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.Determinism
-import FTQCLean.FT.CircuitMemory.Region
 
 /-!
 # Regions of single measurements and flips of `Z`-supported parities, time-varying case
 
 The regions `rho ℓ s` of the single `Z`-type measurements of the time-varying extraction circuit
-`circT S` on every qubit, and the flip of a `Z`-supported parity under every fault mechanism, as in
-`FT/CircuitMemory/Region.lean`; the checks are those of the round of the measurement and of the
-gates.
+`circT S` on every qubit, and the flip of a `Z`-supported parity under every fault mechanism. The
+region of a `Z`-check readout is its ancilla, the data of the check not yet coupled, and the
+`X`-ancillas of the same or earlier rounds through their remaining overlap with the check; the
+checks are those of the round of the measurement and of the gates.
 
 ## Main results
 

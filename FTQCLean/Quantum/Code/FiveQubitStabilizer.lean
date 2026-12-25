@@ -45,7 +45,7 @@ theorem isReflection_pauliMat (i : Fin 3) : IsReflection (pauliMat i) := by
   · ext s t
     fin_cases i <;> rcases F2_cases s with rfl | rfl <;> rcases F2_cases t with rfl | rfl <;>
       simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.conjTranspose_apply]
-  · fin_cases i <;> simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.trace, sum_F2]
+  · fin_cases i <;> simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.trace, F2.sum_eq]
   · ext s t
     fin_cases i <;> rcases F2_cases s with rfl | rfl <;> rcases F2_cases t with rfl | rfl <;>
       simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.mul_apply]
@@ -89,7 +89,7 @@ theorem IsReflection.eq_pauliMat_of_commute_or_anticommute {R : Matrix F2 F2 ℂ
     rcases h 0 with e | e <;>
     · have e1 := congrFun (congrFun e 0) 0
       have e2 := congrFun (congrFun e 0) 1
-      simp [pauliMat, sigmaX, Matrix.mul_apply, sum_F2, xzMat_apply, h00, h11, h01, h10]
+      simp [pauliMat, sigmaX, Matrix.mul_apply, F2.sum_eq, xzMat_apply, h00, h11, h01, h10]
         at e1 e2
       simp only [Complex.ext_iff] at e1 e2
       simp at e1 e2
@@ -98,7 +98,7 @@ theorem IsReflection.eq_pauliMat_of_commute_or_anticommute {R : Matrix F2 F2 ℂ
     rcases h 1 with e | e <;>
     · have e1 := congrFun (congrFun e 0) 0
       have e2 := congrFun (congrFun e 0) 1
-      simp [pauliMat, sigmaY, Matrix.mul_apply, sum_F2, xzMat_apply, h00, h11, h01, h10]
+      simp [pauliMat, sigmaY, Matrix.mul_apply, F2.sum_eq, xzMat_apply, h00, h11, h01, h10]
         at e1 e2
       simp only [Complex.ext_iff] at e1 e2
       simp at e1 e2

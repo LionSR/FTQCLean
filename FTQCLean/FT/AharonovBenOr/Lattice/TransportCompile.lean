@@ -64,12 +64,6 @@ theorem Panel.laidOut_assemble [Nonempty B] (tag : B → Fin m → J) {p : B →
 def Reader.LaidOn (L : Reader G S m) (t : Tiles X S Y) (σ : Shape G Y) : Prop :=
   ∀ x, LaidOut σ L.body (t.tile x) (t.seat x) (t.seat x)
 
-/-- Reserving slots for a reader does not change its placement. -/
-theorem Reader.laidOn_install {u : Script G S S} (ht : u.Timed) (x : Q)
-    (h : ∀ x, LaidOut σ u (t.tile x) (t.seat x) (t.seat x)) :
-    (Reader.install u m ht x).LaidOn t σ := fun x =>
-  (laidOut_index _).mpr ((laidOut_place (Nat.le_add_left _ m)).mpr (h x))
-
 /-- One reader for each symbol, on the tile of the symbol. -/
 theorem Reader.LaidOn.panel [Nonempty B] {L : Reader G S m} (hL : L.LaidOn t σ) (e : B ↪ J)
     {p : B → X} (hp : p.Injective) :
@@ -145,24 +139,6 @@ theorem covers_mono (r : ℕ) {R R' : Set X} (h : R ⊆ R') : t.covers r R ⊆ t
   | zero => exact h
   | succ r ih => exact ih (t.cover_mono h)
 
-theorem disjoint_covers (r : ℕ) {R R' : Set X} (h : Disjoint R R') :
-    Disjoint (t.covers r R) (t.covers r R') := by
-  induction r generalizing R R' with
-  | zero => exact h
-  | succ r ih => exact ih (t.disjoint_cover h)
-
-theorem places_mem (r : ℕ) {A : Ports} {R : Set X} {p : A → X} (h : ∀ i, p i ∈ R)
-    (i : region S r A) : t.places r p i ∈ t.covers r R := by
-  induction r generalizing A R with
-  | zero => exact h i
-  | succ r ih => exact ih (t.place_mem h) i
-
-theorem places_injective (r : ℕ) {A : Ports} {p : A → X} (h : p.Injective) :
-    (t.places r p).Injective := by
-  induction r generalizing A with
-  | zero => exact h
-  | succ r ih => exact ih (t.place_injective h)
-
 /-- The block of a symbol sits on the iterated tile of the site of that symbol. -/
 theorem places_mem_owner (r : ℕ) {A : Ports} (p : A → X) (i : region S r A) :
     t.places r p i ∈ t.covers r {p (region.owner r i)} := by
@@ -182,14 +158,6 @@ section
 
 variable {σ : Shape G X} {t : Tiles X S X} {P : Book G S m} {L W : Reader G S m}
   {R : Set X} {p : A → X} {q : B → X}
-
-/-- Iterated substitution of rectangles runs on the iterated tiles. -/
-theorem LaidOut.book_compile (hP : P.LaidOn t σ σ) (r : ℕ) {u : Net G J A B}
-    (h : LaidOut σ u R p q) :
-    LaidOut σ (P.compile r u) (t.covers r R) (t.places r p) (t.places r q) := by
-  induction r generalizing A B J R with
-  | zero => exact h
-  | succ r ih => exact ih (h.grow hP)
 
 variable [Nonempty S]
 

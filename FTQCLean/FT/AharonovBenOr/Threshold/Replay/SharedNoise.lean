@@ -32,36 +32,13 @@ variable {Q A B : Ports} {G : Alphabet Q} {J O : Type}
 ## Noise that does nothing
 -/
 
-theorem jointLift_one (s : B → Bool) :
-    (jointLift s (KrausFamily.single (1 : Act Q (active s) (active s)))).map = LinearMap.id := by
-  apply LinearMap.ext
-  intro ρ
-  rw [KrausFamily.map_apply]
-  have h (i) : (jointLift s (KrausFamily.single (1 : Act Q (active s) (active s)))).op i = 1 := by
-    refine (congrArg (Matrix.submatrix · (parts s Q) (parts s Q))
-      Matrix.one_kronecker_one).trans ?_
-    exact Matrix.submatrix_one_equiv _
-  refine (sum_congr rfl fun i _ => ?_).trans
-    (show ∑ _ : Unit × Unit, ρ = ρ by simp)
-  rw [h, Matrix.one_mul, Matrix.conjTranspose_one, Matrix.mul_one]
-
 /-- The noise that does nothing. -/
 def Rows.idle (h : J → Bool) : {A B : Ports} → (z : Rows G J A B) → z.Noise h
   | _, _, .last _ _ => ⟨KrausFamily.single 1, Coding.identity_tp _ _⟩
   | _, _, .cons _ _ t => (⟨KrausFamily.single 1, Coding.identity_tp _ _⟩, idle h t)
 
-theorem Rows.operate_idle (h k : J → Bool) (z : Rows G J A B) (ρ : Act Q A A) :
-    (z.operate h (z.idle h)).map ρ = (z.operate k (z.idle k)).map ρ := by
-  induction z with
-  | last s _ => simp only [operate, idle, KrausFamily.map_comp, jointLift_one]
-  | cons s _ t ih => simp only [operate, idle, KrausFamily.map_comp, jointLift_one, ih]
-
 /-- The adversary that does nothing. -/
 def Rows.passive (h : J → Bool) (z : Rows G J A B) : z.Adversary h := (z.idle h).adversary
-
-theorem Rows.channel_passive (h k : J → Bool) (z : Rows G J A B) (ρ : Act Q A A) :
-    (z.passive h).channel.map ρ = (z.passive k).channel.map ρ := by
-  rw [passive, passive, Noise.channel_map, Noise.channel_map, z.operate_idle h k]
 
 /-!
 ## A timed circuit as a noisy circuit

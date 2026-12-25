@@ -59,11 +59,6 @@ theorem boundary_apply (e : Edge L → F2) (i j : Fin L) :
     boundary e (i, j) = e (.inl (i, j)) + e (.inl (finRotate L i, j)) +
       (e (.inr (i, j)) + e (.inr (i, (finRotate L).symm j))) := rfl
 
-theorem finRotate_symm_ne (hL : 2 ≤ L) (j : Fin L) : (finRotate L).symm j ≠ j := by
-  intro h
-  apply rotate_ne hL ((finRotate L).symm j)
-  rw [Equiv.apply_symm_apply, h]
-
 /-- The parity of the horizontal edges in column `i`. -/
 def colPar (e : Edge L → F2) (i : Fin L) : F2 := ∑ j, e (.inl (i, j))
 
@@ -216,7 +211,7 @@ theorem four_le_hammingNorm_of_boundary_eq_zero (hL : 4 ≤ L) {e : Edge L → F
     have X : e (.inr (i, (finRotate L).symm j)) ≠ 0 := by
       rw [← CharTwo.add_eq_zero.mp hb]; exact hq
     obtain ⟨i'', hi'', h₃⟩ := exists_other_of_sum_eq_zero (hr ((finRotate L).symm j)) X
-    have hrj := finRotate_symm_ne hL2 j
+    have hrj := rotate_symm_ne hL2 j
     exact four_le_hammingNorm (a := .inr (i, j)) (b := .inr (i', j))
       (c := .inr (i, (finRotate L).symm j)) (d := .inr (i'', (finRotate L).symm j))
       (inr_ne_of_fst hi'.symm) (inr_ne_of_snd hrj.symm) (inr_ne_of_snd hrj.symm)
@@ -233,7 +228,7 @@ theorem faceLoop_ne_zero (hL : 2 ≤ L) (p : Site L) : faceLoop p ≠ 0 := by
   obtain ⟨i, j⟩ := p
   have h1 := congrFun h (.inl (i, j))
   have hne : (i, (finRotate L).symm j) ≠ (i, j) := fun heq =>
-    finRotate_symm_ne hL j (congrArg Prod.snd heq)
+    rotate_symm_ne hL j (congrArg Prod.snd heq)
   change (Pi.single (i, j) 1 : Site L → F2) (i, j) +
     (Pi.single (i, j) 1 : Site L → F2) (i, (finRotate L).symm j) = 0 at h1
   rw [Pi.single_eq_same, Pi.single_eq_of_ne hne, add_zero] at h1
@@ -379,6 +374,12 @@ theorem openRepCheck_zero_right (m : ℕ) (i : Fin (m + 1)) :
   apply propext
   omega
 
+private theorem hammingNorm_col_openRepCheck_zero (m : ℕ) :
+    hammingNorm ((openRepCheck (m + 1)).col 0) ≤ 1 :=
+  hammingNorm_le_card_of_forall_notMem (S := {0}) fun i hi => by
+    rw [Matrix.col_apply, openRepCheck_zero_right,
+      ite_eq_right fun h : i.val = 0 => hi (mem_singleton.2 (Fin.ext h))]
+
 /-- **A planar patch has classical distance at most `3`** in its cycle code: the incomplete face
 at a rough boundary has three edges. The value `4` printed in §17.3.2 holds only away from the
 boundaries. -/
@@ -396,26 +397,10 @@ theorem minDist_cycleCode_le_three (m : ℕ) :
     have := congrFun h (.inl (0, 0))
     simp [w, H, openRepCheck_zero_left] at this
   have hw : hammingNorm w ≤ 3 := by
-    have hsub : univ.filter (w · ≠ 0) ⊆ {.inl (0, 0), .inl (0, 1), .inr (0, 0)} := by
-      intro q hq
-      obtain ⟨-, hq⟩ := mem_filter.mp hq
-      simp only [mem_insert, mem_singleton]
-      rcases q with ⟨a, b⟩ | ⟨a, b⟩
-      · simp only [w, hgpHZ_apply_inl, H, openRepCheck_zero_left] at hq
-        split_ifs at hq with h1 h2
-        · subst h1
-          rcases h2 with h2 | h2
-          · left; congr; exact Fin.ext h2
-          · right; left; congr; exact Fin.ext h2
-        · exact absurd rfl hq
-        · exact absurd rfl hq
-      · simp only [w, hgpHZ_apply_inr, H, openRepCheck_zero_right] at hq
-        split_ifs at hq with h1 h2
-        · subst h1
-          right; right; congr; exact Fin.ext h2
-        · exact absurd rfl hq
-        · exact absurd rfl hq
-    exact (card_le_card hsub).trans card_le_three
+    have h := hammingNorm_row_hgpHZ H H 0 0
+    have h₁ : hammingNorm (H.row 0) ≤ 2 := rowWeightLe_openRepCheck (m + 1) 0
+    have h₂ : hammingNorm (H.col 0) ≤ 1 := hammingNorm_col_openRepCheck_zero m
+    exact h.trans_le (by omega)
   exact (LinearCode.minDist_le_hammingNorm _ hmem hne).trans (by exact_mod_cast hw)
 
 /-- **The cocycle code of a planar patch has distance at most `3`**: the vertex check at a
@@ -434,26 +419,10 @@ theorem minDist_cocycleCode_le_three (m : ℕ) :
     have := congrFun h (.inl (0, 0))
     simp [w, H, openRepCheck_zero_right] at this
   have hw : hammingNorm w ≤ 3 := by
-    have hsub : univ.filter (w · ≠ 0) ⊆ {.inl (0, 0), .inl (1, 0), .inr (0, 0)} := by
-      intro q hq
-      obtain ⟨-, hq⟩ := mem_filter.mp hq
-      simp only [mem_insert, mem_singleton]
-      rcases q with ⟨a, b⟩ | ⟨a, b⟩
-      · simp only [w, hgpHX_apply_inl, H, openRepCheck_zero_left] at hq
-        split_ifs at hq with h1 h2
-        · subst h1
-          rcases h2 with h2 | h2
-          · left; congr; exact Fin.ext h2
-          · right; left; congr; exact Fin.ext h2
-        · exact absurd rfl hq
-        · exact absurd rfl hq
-      · simp only [w, hgpHX_apply_inr, H, openRepCheck_zero_right] at hq
-        split_ifs at hq with h1 h2
-        · subst h1
-          right; right; congr; exact Fin.ext h2
-        · exact absurd rfl hq
-        · exact absurd rfl hq
-    exact (card_le_card hsub).trans card_le_three
+    have h := hammingNorm_row_hgpHX H H 0 0
+    have h₁ : hammingNorm (H.row 0) ≤ 2 := rowWeightLe_openRepCheck (m + 1) 0
+    have h₂ : hammingNorm (H.col 0) ≤ 1 := hammingNorm_col_openRepCheck_zero m
+    exact h.trans_le (by omega)
   exact (LinearCode.minDist_le_hammingNorm _ hmem hne).trans (by exact_mod_cast hw)
 
 end Planar

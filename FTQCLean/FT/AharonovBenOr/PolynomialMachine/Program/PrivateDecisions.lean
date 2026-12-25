@@ -574,11 +574,6 @@ def feed : Program G₁ ((L.pair M).many I) (L.many I) :=
   (forkBank L M I).program.seq ((privateBank L M f).program.route
     (crossWires L M I) (Wiring.refl _))
 
-theorem feed_time :
-    (feed L M f).time = (forkColumn L M I).time + (duration L M f + 1) := by
-  rw [feed, Program.seq_time, Program.route_time, (forkBank L M I).time,
-    (privateBank L M f).time]
-
 variable [DecidableEq X] [Fintype X] [Fintype Y]
 
 theorem feed_columns {s : Finset I}

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.Listing
 import FTQCLean.FT.Noise.HamiltonianFeedForward
 
@@ -115,7 +116,7 @@ structure IsFFFaultFamily (lv : ILevel A) (φ : (lv.B.Q → F2) → ℂ)
     (W : (A.C.L → Bool) → Finset lv.B.L → H₀ →L[ℂ] StateSp (Cfg lv.B.L lv.B.Q) H)
     (p : lv.B.L → ℝ) : Prop where
   mem : ∀ (κ : A.C.L → Bool) (Φ : Finset lv.B.L) (h₀ : H₀),
-    W κ Φ h₀ ∈ QRead.runSpanF (H := H) (lv.slice κ) Φ (QRead.cfgOf φ) lv.B.prog
+    W κ Φ h₀ ∈ QRead.runSpanF (H := H) (lv.slice κ) Φ (QCoh.cfgOf φ) lv.B.prog
   bound : ∀ g, IsCausalMap A g → IsLocallyBounded (ffFam lv g W) p
 
 /-! ### The families of Hamiltonian models -/
@@ -127,11 +128,11 @@ states of the bath. -/
 noncomputable def regI (L : Type) {Q : Type} [Fintype L] [DecidableEq L] [Fintype Q]
     [DecidableEq Q] (φ : (Q → F2) → ℂ) : H →L[ℂ] StateSp (Cfg L Q) H :=
   (PiLp.continuousLinearEquiv 2 ℂ (fun _ : Cfg L Q => H)).symm.toContinuousLinearMap ∘L
-    ContinuousLinearMap.pi fun p : Cfg L Q => QRead.cfgOf φ p • ContinuousLinearMap.id ℂ H
+    ContinuousLinearMap.pi fun p : Cfg L Q => QCoh.cfgOf φ p • ContinuousLinearMap.id ℂ H
 
 theorem regI_apply (L : Type) {Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
     (φ : (Q → F2) → ℂ) (h : H) : regI L φ h = vec 0 φ h := by
-  rw [QRead.vec_eq_tensV]
+  rw [QCoh.vec_eq_tensV]
   ext p
   simp [regI, tensV_apply]
 
@@ -397,8 +398,8 @@ def GramFactors (lv : ILevel (relist (compW A M F) Λ)) (φ : (lv.B.Q → F2) �
     ∀ ⦃N N' : lv.B.L → Bool → Matrix (lv.B.Q → F2) (lv.B.Q → F2) ℂ⦄,
       N ∈ Frames (lv.slice κ') Ω → N' ∈ Frames (lv.slice κ') Ω' →
         ∃ c : ℂ, ∀ κ, fac A M F κ = fac A M F κ' →
-          gramQ (readQ (lv.slice κ')) (QRead.runF (QRead.cfgOf φ) lv.B.prog N)
-              (QRead.runF (QRead.cfgOf φ) lv.B.prog N') κ =
+          gramQ (readQ (lv.slice κ')) (QCoh.runF (QCoh.cfgOf φ) lv.B.prog N)
+              (QCoh.runF (QCoh.cfgOf φ) lv.B.prog N') κ =
             c * (pA A M (cons A M F κ') (cons A M F κ) : ℂ)
 
 omit [Fintype Out] [DecidableEq Out] in
@@ -413,7 +414,7 @@ theorem exists_qlawW_factor {φ : (lv.B.Q → F2) → ℂ}
     ∃ a : ℝ, ∀ κ, fac A M F κ = fac A M F κ' →
       qlawW W good h₀ κ' κ = pA A M (cons A M F κ') (cons A M F κ) * a := by
   let S : Set (Cfg lv.B.L lv.B.Q → ℂ) := {ξ | ∃ Ω, good Ω ∧ ∃ N ∈ Frames (lv.slice κ') Ω,
-    ξ = QRead.runF (QRead.cfgOf φ) lv.B.prog N}
+    ξ = QCoh.runF (QCoh.cfgOf φ) lv.B.prog N}
   have hv : (∑ Ω with good Ω, W κ' Ω) h₀ ∈
       Submodule.span ℂ {w | ∃ ξ ∈ S, ∃ h : H, w = tensV ξ h} := by
     rw [_root_.sum_apply]

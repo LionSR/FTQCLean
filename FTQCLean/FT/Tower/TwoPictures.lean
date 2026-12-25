@@ -143,7 +143,7 @@ theorem link_facts (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)} {
   refine ⟨fun q => ?_, ?_, hnd.2.1.1⟩
   · rw [← hpre, skel_append, skel_cons]
     exact BitTower.nextUse_append _ hlpre q
-  · rw [← hpre, skel_append, skel_cons, BitTower.outs_append _ hlpre, Op.supp_toBit]
+  · rw [← hpre, skel_append, skel_cons, BitTower.outs_append _ hlpre, Op.hasSupp_toBit]
 
 theorem link_of (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)} {l : L} {op : Op Q}
     (hpre : pre ++ (l, op) :: rest = P) {q : Q} {j : L} (hq : q ∈ op.supp)
@@ -218,7 +218,7 @@ omit [DecidableEq L] in
 theorem firstUse_skel_cons (l : L) (op : Op Q) (P' : List (L × Op Q)) (q : Q) :
     BitTower.firstUse (skel ((l, op) :: P')) q =
       if q ∈ op.supp then some l else BitTower.firstUse (skel P') q := by
-  rw [skel_cons, BitTower.firstUse_cons, Op.supp_toBit]
+  rw [skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit]
 
 /-- **The invariant of Lemma 14.5 on the record and on the wires**, before the locations `rest`,
 in the picture where the locations of basis `false` are the `Z` measurements: the decoded record

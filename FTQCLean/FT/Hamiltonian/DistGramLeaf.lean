@@ -61,13 +61,13 @@ input, provided the register is clear outside the program. -/
 theorem runF_cfgOf_apply [Fintype L] [DecidableEq L] (N : L → Bool → Matrix (Q → F2) (Q → F2) ℂ)
     (x : (Q → F2) → ℂ) :
     ∀ P : List (L × CSSTower.Op Q), (P.map Prod.fst).Nodup → ∀ p : Cfg L Q,
-      QRead.runF (QRead.cfgOf x) P N p =
+      QCoh.runF (QCoh.cfgOf x) P N p =
         if ∀ l, l ∉ P.map Prod.fst → p.1 l = false then (nprod N P p.1 *ᵥ x) p.2 else 0 := by
   intro P
   induction P using List.reverseRecOn with
   | nil =>
     intro _ p
-    simp only [QRead.runF, List.foldl_nil, QRead.cfgOf, List.map_nil, List.not_mem_nil,
+    simp only [QCoh.runF, List.foldl_nil, QCoh.cfgOf, List.map_nil, List.not_mem_nil,
       not_false_eq_true, forall_const, nprod, one_mulVec]
     by_cases hs : ∀ l, p.1 l = false
     · have h0 : p.1 = 0 := funext hs
@@ -83,7 +83,7 @@ theorem runF_cfgOf_apply [Fintype L] [DecidableEq L] (N : L → Bool → Matrix 
       rw [List.map_append] at hnd
       intro h
       exact (List.nodup_append.mp hnd).2.2 _ h _ (List.mem_singleton_self _) rfl
-    rw [QRead.runF_snoc, slotC]
+    rw [QCoh.runF_snoc, slotC]
     simp only [ih hnd']
     have hcond : (∀ l, l ∉ P.map Prod.fst → Function.update p.1 x.1 false l = false) ↔
         ∀ l, l ∉ (P ++ [x]).map Prod.fst → p.1 l = false := by
@@ -148,15 +148,15 @@ theorem nprod_idealM (D : STower.Circuit Out) (s : D.L → Bool) :
 /-- **The ideal run from a clear register**: its amplitude at `p` is that of the ideal Kraus
 operator of the branch `p.1` applied to the input. -/
 theorem runF_idealM_apply (D : STower.Circuit Out) (x : (D.Q → F2) → ℂ) (p : Cfg D.L D.Q) :
-    QRead.runF (QRead.cfgOf x) D.prog (idealM D) p = (D.krausOf 0 p.1 *ᵥ x) p.2 := by
+    QCoh.runF (QCoh.cfgOf x) D.prog (idealM D) p = (D.krausOf 0 p.1 *ᵥ x) p.2 := by
   rw [runF_cfgOf_apply _ x D.prog D.nodup, ite_eq_left fun l hl => absurd (D.complete l) hl,
     nprod_idealM]
 
 /-- **The Born rule for the ideal run from any input**: the decoded Gram norm of the ideal run
 from `x` is the ideal outcome distribution on `x`. -/
 theorem gramQ_idealM [DecidableEq Out] (D : STower.Circuit Out) (x : (D.Q → F2) → ℂ) (o : Out) :
-    gramQ (readQ D) (QRead.runF (QRead.cfgOf x) D.prog (idealM D))
-        (QRead.runF (QRead.cfgOf x) D.prog (idealM D)) o =
+    gramQ (readQ D) (QCoh.runF (QCoh.cfgOf x) D.prog (idealM D))
+        (QCoh.runF (QCoh.cfgOf x) D.prog (idealM D)) o =
       ((bornLawI D (vecMulVec x (star x)) 0 o : ℝ) : ℂ) := by
   have hR m : D.qrecord 0 m = regRec D.prog m := (regRec_eq_qrec_zero D D.prog m).symm
   have hB : bornLawI D (vecMulVec x (star x)) 0 o = ∑ m, if D.readout (regRec D.prog m) = o

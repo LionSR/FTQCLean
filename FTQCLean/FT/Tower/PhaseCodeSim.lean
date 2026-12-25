@@ -151,9 +151,9 @@ theorem ec_ne_of_snd_ne {k k' : Lnk P} (h : k.val.2 ≠ k'.val.2) (a a' : Fin 11
 
 /-- **The EC gadgets of the outgoing links of `l`** in the Z picture: each acts as `ec_step_z`
 on its block, and nothing else changes. -/
-theorem ecs_z (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (PQ P) (PSite P))
-    (tr : TrZ Q L) (r' : PSite P → Bool), (∀ (k : Lnk P) i, k.val.1 = l → k.val.2 ∈ qs →
-      r' (pe P k (ecM i)) = (run (βZ P β) (ecsOf P l qs) F ω s).r (pe P k (ecM i))) →
+theorem ecs_z (l : L) (qs : List Q) (hnd : qs.Nodup) (s : PSt (PQ P) (PSite P))
+    (tr : TrZ Q L) (r' : PSite P → Bool) (hr : ∀ (k : Lnk P) i, k.val.1 = l → k.val.2 ∈ qs →
+      r' (pe P k (ecM i)) = (run (βZ P β) (ecsOf P l qs) F ω s).r (pe P k (ecM i))) :
     (∀ q, (q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q)) →
       bw (run (βZ P β) (ecsOf P l qs) F ω s) q = bw s q ∧
         (trEcsZ P l r' tr qs).est q = tr.est q) ∧
@@ -168,33 +168,20 @@ theorem ecs_z (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (PQ P) (PSi
           (trEcsZ P l r' tr qs).est q = 0 ∧ ValidEC ⟨(l, q), hk⟩ r')) ∧
       (SingleOn F (pe P ⟨(l, q), hk⟩) → ∀ b, bw s q + tr.est q = cst3 b →
         maj3 (bw (run (βZ P β) (ecsOf P l qs) F ω s) q + (trEcsZ P l r' tr qs).est q) = b) := by
-  intro qs hnd s tr r' hr
-  have loc := fun (k : Lnk P) s tr =>
-    ec_step_z (β := β) (F := F) (ω := ω) k s tr _ fun _ => rfl
-  obtain ⟨i1, i2, i3, i4⟩ := BitTower.fold_links
-    (act := fun (k : Lnk P) (x : PSt _ _ × TrZ Q L) =>
-      (run (βZ P β) (ecProg P k) F ω x.1, trECZ P k r' x.2))
-    (lab := pe P) (dat := fun x q => (bw x.1 q, x.2.est q)) (rcd := fun x => x.1.r)
-    (inv := fun x => x.2.reg)
-    (Fd := fun qs x => (run (βZ P β) (ecsOf P l qs) F ω x.1, trEcsZ P l r' x.2 qs))
-    l (fun _ => rfl) (fun q qs x => by
-      have h : run (βZ P β) (ecsOf P l (q :: qs)) F ω x.1 =
-        run (βZ P β) (ecsOf P l qs) F ω _ := run_append ..
-      by_cases hk : BitTower.IsLink (skel P) (l, q) <;> simp [h, trEcsZ, hk])
-    (fun _ _ _ _ he => (DagExRec.Site.ec_injective2 he).1)
-    (fun k x q hq => Prod.ext ((loc k x.1 x.2).1 q hq) (by simp [trECZ, hq]))
-    (fun k x l' hl => (loc k x.1 x.2).2.2.2.1 l' hl)
-    (fun _ _ => rfl) qs hnd (s, tr)
-  refine ⟨fun q hq => Prod.ext_iff.mp (i1 q hq), i2, i3, fun q hq hk => ?_⟩
-  obtain ⟨⟨s', tr'⟩, a, -, c, d⟩ := i4 q hq hk
-  obtain ⟨a1, a2⟩ := Prod.ext_iff.mp a
-  obtain ⟨c1, c2⟩ := Prod.ext_iff.mp c
-  dsimp only at a1 a2 c1 c2
-  have h := (ec_step_z (β := β) (F := F) (ω := ω) ⟨(l, q), hk⟩ s' tr' r'
-    fun e => (hr _ e rfl hq).trans (d _)).2.2.2.2
-  rw [a1, a2] at h
-  rw [c1, c2]
-  exact h
+  obtain ⟨h1, h2, h3, h4⟩ := run_gadgets (lk := fun q => BitTower.IsLink (skel P) (l, q))
+    (fun q h => ecProg P ⟨(l, q), h⟩) (fun q h => pe P ⟨(l, q), h⟩)
+    (fun q q' h h' hne => ec_ne_of_snd_ne (k := ⟨(l, q), h⟩) (k' := ⟨(l, q'), h'⟩) hne) bw
+    TrZ.est TrZ.reg (fun q h => trECZ P ⟨(l, q), h⟩ r') r' (· ∈ Set.range ecM)
+    (fun q h v e v' e' =>
+      ((∀ a, F (pe P ⟨(l, q), h⟩ a) = 0) → v' + e' = cst3 (maj3 (v + e)) ∧
+        (e = 0 → (∃ b, v = cst3 b) → e' = 0 ∧ ValidEC ⟨(l, q), h⟩ r')) ∧
+      (SingleOn F (pe P ⟨(l, q), h⟩) → ∀ b, v + e = cst3 b → maj3 (v' + e') = b))
+    (fun q h s tr hr => by
+      obtain ⟨c1, c2, c3, c4, c5⟩ := ec_step_z (β := β) (F := F) (ω := ω) ⟨(l, q), h⟩ s tr r'
+        fun i => hr _ ⟨i, rfl⟩
+      exact ⟨fun q' hq' => ⟨c1 q' hq', c2 q' hq'⟩, c3, c4, c5⟩) qs hnd s tr
+    fun q hq h _ ⟨i, hi⟩ => hi ▸ hr ⟨(l, q), h⟩ i rfl hq
+  exact ⟨h1, h2, fun l' hl' => h3 l' fun q hq h e => hl' ⟨(l, q), h⟩ e rfl hq, h4⟩
 
 end ECZ
 
@@ -222,8 +209,6 @@ def phHom (β : L → Bool) : (PSite P → Bool) →+ (L → Bool) where
     funext l
     simp only [phT, Pi.add_apply]
     split_ifs <;> abel
-
-theorem phHom_apply (β : L → Bool) (ω : PSite P → Bool) : phHom P β ω = phT P β ω := rfl
 
 theorem phHom_surjective (β : L → Bool) : Function.Surjective (phHom P β) := by
   intro τ

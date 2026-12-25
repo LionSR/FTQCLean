@@ -247,8 +247,8 @@ theorem cleanObsLaw_add_of_typed (hd : ∀ d, δ.det d = parityMask (Ud d) C.fla
     (hRo : ∀ o, C.IsRegion (fun _ _ => σo o) (Uo o) (Ro o))
     (hbd : ∀ d q, Rd d 0 q ≠ 0 → b q = σd d) (v : O → F2)
     (hv : reliableParities σo Ro b *ᵥ v = 0) (o : O → F2) :
-    cleanObsLaw C.flat δ (vecMulVec (productKet b) (star (productKet b))) 0 (o + v) =
-      cleanObsLaw C.flat δ (vecMulVec (productKet b) (star (productKet b))) 0 o := by
+    cleanObsLawAt C.flat δ (vecMulVec (productKet b) (star (productKet b))) 0 (o + v) =
+      cleanObsLawAt C.flat δ (vecMulVec (productKet b) (star (productKet b))) 0 o := by
   refine cleanDetObsProb_add C.measHermitian_flat δ (fun s => ?_) (fun s hs => ?_) _ _
   · rw [vecMul_fromRows_eq_parityMask hd ho]
     exact isCommutingCheck_of_typed (isRegion_elim hRd hRo) _
@@ -290,8 +290,8 @@ theorem isProbDist_cleanObsLaw_of_typed (hd : ∀ d, δ.det d = parityMask (Ud d
     (hRd : ∀ d, C.IsRegion (fun _ _ => σd d) (Ud d) (Rd d))
     (hRo : ∀ o, C.IsRegion (fun _ _ => σo o) (Uo o) (Ro o))
     (hbd : ∀ d q, Rd d 0 q ≠ 0 → b q = σd d) :
-    IsProbDist (cleanObsLaw C.flat δ (vecMulVec (productKet b) (star (productKet b))) 0) :=
-  isProbDist_cleanObsLaw _ C.measHermitian_flat δ (star_productKet_dotProduct b) _
+    IsProbDist (cleanObsLawAt C.flat δ (vecMulVec (productKet b) (star (productKet b))) 0) :=
+  isProbDist_cleanObsLawAt _ C.measHermitian_flat δ (star_productKet_dotProduct b) _
     fun d o hne => cleanDetObsProb_eq_zero_of_typed hd ho hRd hRo hbd d o hne
 
 open Classical in
@@ -302,7 +302,7 @@ theorem cleanObsLaw_eq_of_typed (hd : ∀ d, δ.det d = parityMask (Ud d) C.flat
     (hRd : ∀ d, C.IsRegion (fun _ _ => σd d) (Ud d) (Rd d))
     (hRo : ∀ o, C.IsRegion (fun _ _ => σo o) (Uo o) (Ro o))
     (hbd : ∀ d q, Rd d 0 q ≠ 0 → b q = σd d) (o : O → F2) :
-    cleanObsLaw C.flat δ (vecMulVec (productKet b) (star (productKet b))) 0 o =
+    cleanObsLawAt C.flat δ (vecMulVec (productKet b) (star (productKet b))) 0 o =
       if reliableParities σo Ro b *ᵥ o = 0 then
         ((#{o : O → F2 | reliableParities σo Ro b *ᵥ o = 0} : ℝ))⁻¹ else 0 :=
   (isProbDist_cleanObsLaw_of_typed hd ho hRd hRo hbd).eq_uniform_of_invariant

@@ -79,7 +79,7 @@ private theorem qubit_hadamard_mem_unitaryGroup : Qubit.hadamard ∈ unitaryGrou
   rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
   ext a b
   rw [Qubit.hadamard, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hstar,
-    hsq, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, F2.sum_univ]
+    hsq, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, F2.sum_eq]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [conjTranspose_apply, show (1 : F2).val = 1 from rfl] <;>

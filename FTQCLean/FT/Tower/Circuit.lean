@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ExRec.MultiBlockSimulation
-import FTQCLean.FT.Tower.Wiring
+import FTQCLean.FT.Tower.Links
 
 /-!
 # Bit circuits: a circuit model of elementary locations for concatenation
@@ -46,7 +45,7 @@ of `FTQCLean.FT.Tower.Repetition` is again a circuit of the class.
 ## The wiring
 
 The links of a circuit and its circuit graph (`BitTower.Link`, `BitTower.wiring`) depend only on
-the supports of the locations and are those of `FTQCLean.FT.Tower.Wiring`. Every location has at
+the supports of the locations and are those of `FTQCLean.FT.Tower.Links`. Every location has at
 most two incoming and two outgoing links (`BitTower.deg_wiring_le`).
 
 ## Main definitions
@@ -251,26 +250,20 @@ theorem run_congr {P : List (L × Instr Q K)} {F G : L → Option Fault}
 
 end Lists
 
-/-! ### Links and the wiring of a circuit -/
-
 section Wiring
 
-variable {Q K L : Type} [DecidableEq L]
+variable {Q K L : Type}
 
-/-- The support of a location of a bit circuit, for the wiring (`FTQCLean.FT.Tower.Wiring`). -/
-instance : HasSupp (Instr Q K) Q :=
-  ⟨Instr.supp⟩
+instance : HasSupp (Instr Q K) Q := ⟨Instr.supp⟩
 
-theorem hasSupp_supp (ins : Instr Q K) : HasSupp.supp ins = ins.supp :=
-  rfl
-
-theorem length_outs_le (P : List (L × Instr Q K)) (l : L) : (outs P l).length ≤ 2 :=
-  length_outs_le_of Instr.length_supp_le P l
+@[simp]
+theorem hasSupp_supp (ins : Instr Q K) : HasSupp.supp ins = ins.supp := rfl
 
 /-- **Every location has at most four links**: at most two incoming (one per bit) and two
 outgoing. -/
-theorem deg_wiring_le [DecidableEq Q] [Fintype Q] [Fintype L] {P : List (L × Instr Q K)}
-    (hP : (P.map Prod.fst).Nodup) (j : L) : (wiring P hP).deg j ≤ 4 :=
+theorem deg_wiring_le [DecidableEq Q] [DecidableEq L] [Fintype Q] [Fintype L]
+    {P : List (L × Instr Q K)} (hP : (P.map Prod.fst).Nodup) (j : L) :
+    (wiring P hP).deg j ≤ 4 :=
   deg_wiring_le_of Instr.length_supp_le hP j
 
 end Wiring

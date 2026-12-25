@@ -325,39 +325,6 @@ theorem bankKet_sum_dot (v w : Physical → ℂ) :
         star (v (e z)) * w (e z))).symm
     _ = _ := e.sum_comp (fun z => star (v z) * w z)
 
-/-- With all bank outcomes retained, placing a single wait Kraus
-matrix on the data does not hide extra alternative indices. -/
-theorem waitBanks_sum_dot (l : I) {N : KrausFamily Dit Dit} (hN : N.IsTP)
-    (v w : Physical → ℂ) :
-    (∑ i : N.Index, ∑ u : Env × Env,
-      star (bankKet ((waitFamily (R := R) l N).op i *ᵥ v) u) ⬝ᵥ
-        bankKet ((waitFamily (R := R) l N).op i *ᵥ w) u) = star v ⬝ᵥ w := by
-  simp only [bankKet_sum_dot]
-  exact waitFamily_sum_dot l hN v w
-
-/-- Even a report-dependent wait leaves the effect of the preceding
-source record unchanged when that particular continuation is complete.
-No trace-preservation assumption is made on the selected source. -/
-theorem earlierReportEffect_wait {A F : Type} [DecidableEq F]
-    (T : KrausFamily A Physical) (report : T.Index → F)
-    (site : F → I) (noise : F → KrausFamily Dit Dit)
-    (f : F) (h : (noise f).IsTP) :
-    reportEffect (onOutcome T report (fun g => waitFamily (R := R) (site g) (noise g)))
-      (fun i => report i.1) f = reportEffect T report f :=
-  onOutcome_reportEffect_of_isTP T report _ f (waitFamily_isTP (site f) h)
-
-/-- The actual unpostselected continuation is trace preserving if
-both the initializer disturbance and the local wait are complete. -/
-theorem prefix_wait_isTP (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e₁ e₂ : Fin (2 * d) ↪ I)
-    (l₁ : Initializer p e₁) (l₂ : Initializer p e₂) {K : KrausFamily PUnit Dit}
-    (hK : K.IsTP) (bX bZ : W) (j k l : I) (hjk : j ≠ k)
-    {N : KrausFamily Dit Dit} (hN : N.IsTP) :
-    (bind (physicalPrefix (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk)
-      (fun _ => waitFamily (R := R) l N)).IsTP :=
-  bind_isTP _ _ (physicalPrefix_isTP sX sZ α ha h₀ e₁ e₂ l₁ l₂ hK bX bZ j k hjk)
-    (fun _ => waitFamily_isTP l hN)
-
 end Wait
 
 end FTQCLean.AharonovBenOr.FactoryTargetPairCompleteness
@@ -516,53 +483,6 @@ theorem kraus_sum_dot {A B : Type} [Fintype A] [DecidableEq A] [Fintype B]
       simp only [KrausFamily.effect, Matrix.sum_mulVec, dotProduct_sum]
     _ = _ := by rw [KrausFamily.isTP_iff_effect_eq_one.mp hT, Matrix.one_mulVec]
 
-/-- At fixed earlier bank outcomes and fixed physical alternatives,
-summing the two new raw words preserves the physical mixed inner product.
-The label adjoint is invoked on branchwise certified encoded amplitudes. -/
-theorem decodedWaitBranch_sum_dot (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    (K : KrausFamily PUnit Dit) (j k l : I) (hjk : j ≠ k)
-    (i₁ : (nativeSource (R := R) α ha h₀ e₁ l₁ K).Index)
-    (i₂ : (nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)).Index)
-    (bX bZ : W) (u : Env × Env) (M : Matrix Dit Dit ℂ)
-    (v w : R × Dit → ℂ) :
-    let T := decodedWaitBranch sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K j k l hjk i₁ i₂ bX bZ
-    let ψ := fun a => bankKet (outputAction (ManyBody.placeAt (dataAddress (p := p) l) M)
-      (polynomialPrefix sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K j k hjk bX bZ a (i₁, i₂))) u
-    (∑ x : W, ∑ z : W, star (T x z u M v) ⬝ᵥ T x z u M w) =
-      star (ψ v) ⬝ᵥ ψ w := by
-  intro T ψ
-  let c := polynomialFourierWeights p α ha h₀
-  let C := reedSolomon α (d + 1)
-  let D := reedSolomon α (2 * d + 1)
-  let V := fun x z a => idealPhaseBranch c D z (idealDitBranch C x (ψ a))
-  have hs (x z : W) : ∃ A : Matrix R R ℂ, ∀ a,
-      V x z a = polynomialJointKet α h₀ d (referenceAction A a) := by
-    let N : Matrix W W ℂ := ManyBody.placeAt (X := fun _ : I => Dit) l M
-    have hN : N ∈ ManyBody.supportedOperators (fun _ : I => Dit) {l} :=
-      ManyBody.placeAt_mem_supportedOperators (X := fun _ : I => Dit) l M
-    obtain ⟨A, hA⟩ := native_terminal_referenceOnly (R := R) sX sZ α ha h₀ hm hd
-      e₁ e₂ l₁ l₂ K j k l hjk i₁ i₂ bX bZ x z u N hN
-    refine ⟨A, fun a => ?_⟩
-    change idealPhaseBranch c D z (idealDitBranch C x (ψ a)) = _
-    rw [show ψ a = wordAction N (bankKet (polynomialPrefix sX sZ α ha h₀ d
-      e₁ e₂ l₁ l₂ K j k hjk bX bZ a (i₁, i₂)) u) from
-      bankKet_outputAction_placeAt _ u l M]
-    exact hA a
-  calc
-    _ = ∑ x : W, ∑ z : W, star (V x z v) ⬝ᵥ V x z w := by
-      apply Finset.sum_congr rfl
-      intro x _
-      apply Finset.sum_congr rfl
-      intro z _
-      obtain ⟨A, hA⟩ := hs x z
-      change star (decodeOnData α h₀ d (V x z v)) ⬝ᵥ decodeOnData α h₀ d (V x z w) = _
-      rw [hA, hA]
-      exact decodeOnData_joint_dot α ha h₀ (by omega) _ _
-    _ = _ := idealPair_sum_dot c C D (ψ v) (ψ w)
-
 /-- Trace preservation can be certified by the mixed Gram products
 of the matrix-unit input columns. -/
 theorem kraus_isTP_of_sum_dot {A B : Type} [Fintype A] [DecidableEq A] [Fintype B]
@@ -586,71 +506,6 @@ theorem kraus_isTP_of_sum_dot {A B : Type} [Fintype A] [DecidableEq A] [Fintype 
   simp only [he, Finset.sum_ite_eq', Finset.mem_univ, ite_true] at hh
   simpa only [KrausFamily.effect, Matrix.sum_apply, Matrix.mul_apply,
     Matrix.conjTranspose_apply, Matrix.one_apply] using hh
-
-/-- All indices of the actual decoded instrument. Hidden source
-alternatives, the wait Kraus index, the two old banks, and the fresh
-readout pair are distinct; none is silently normalized or duplicated. -/
-noncomputable abbrev nativeDecodedBranch (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    (K : KrausFamily PUnit Dit) (bX bZ : W) (j k l : I) (hjk : j ≠ k)
-    (N : KrausFamily Dit Dit)
-    (i : (physicalPrefix (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk).Index ×
-      N.Index × (Env × Env) × W × W) (ψ : R × Dit → ℂ) : R × Dit → ℂ :=
-  decodedWaitBranch sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K j k l hjk i.1.1 i.1.2 bX bZ
-    i.2.2.2.1 i.2.2.2.2 i.2.2.1 (N.op i.2.1) ψ
-
-/-- Exact normalization of the fully enumerated decoded amplitudes.
-This uses complete physical alternatives and fresh *ideal* recovery. -/
-theorem nativeDecoded_sum_dot (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    {K : KrausFamily PUnit Dit} (hK : K.IsTP) (bX bZ : W) (j k l : I) (hjk : j ≠ k)
-    {N : KrausFamily Dit Dit} (hN : N.IsTP) (v w : R × Dit → ℂ) :
-    let T := physicalPrefix (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk
-    let B := nativeDecodedBranch (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k l hjk N
-    (∑ i : T.Index × N.Index × (Env × Env) × W × W, star (B i v) ⬝ᵥ B i w) =
-      star v ⬝ᵥ w := by
-  intro T B
-  let enc := polynomialJointKet α h₀ d (R := R)
-  calc
-    _ = ∑ t : T.Index, star (T.op t *ᵥ enc v) ⬝ᵥ (T.op t *ᵥ enc w) := by
-      rw [Fintype.sum_prod_type
-        (fun i : T.Index × N.Index × (Env × Env) × W × W => star (B i v) ⬝ᵥ B i w)]
-      apply Finset.sum_congr rfl
-      intro t _
-      have h (n : N.Index) (u : Env × Env) :
-          (∑ x : W, ∑ z : W, star (B (t, n, u, x, z) v) ⬝ᵥ B (t, n, u, x, z) w) =
-            star (bankKet ((waitFamily (R := R) l N).op n *ᵥ (T.op t *ᵥ enc v)) u) ⬝ᵥ
-              bankKet ((waitFamily (R := R) l N).op n *ᵥ (T.op t *ᵥ enc w)) u := by
-        have hp (a : R × Dit → ℂ) : T.op t *ᵥ enc a =
-            polynomialPrefix sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K j k hjk bX bZ a (t.1, t.2) :=
-          physicalPrefix_polynomial sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk a t.1 t.2
-        have he (a : R × Dit → ℂ) : (waitFamily (R := R) l N).op n *ᵥ (T.op t *ᵥ enc a) =
-            outputAction (ManyBody.placeAt (dataAddress (p := p) l) (N.op n))
-              (polynomialPrefix sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K j k hjk bX bZ a (t.1, t.2)) :=
-          (waitFamily_mulVec l N n (T.op t *ᵥ enc a)).trans (congrArg _ (hp a))
-        rw [he v, he w]
-        exact decodedWaitBranch_sum_dot sX sZ α ha h₀ hm hd e₁ e₂ l₁ l₂ K j k l hjk
-          t.1 t.2 bX bZ u (N.op n) v w
-      let f (i : N.Index × (Env × Env) × W × W) := star (B (t, i) v) ⬝ᵥ B (t, i) w
-      change (∑ i, f i) = _
-      rw [Fintype.sum_prod_type f]
-      calc
-        _ = ∑ n : N.Index, ∑ u : Env × Env, ∑ x : W, ∑ z : W, f (n, u, x, z) := by
-          apply Finset.sum_congr rfl
-          intro n _
-          rw [Fintype.sum_prod_type (fun i : (Env × Env) × W × W => f (n, i))]
-          apply Finset.sum_congr rfl
-          intro u _
-          exact Fintype.sum_prod_type (fun i : W × W => f (n, u, i))
-        _ = _ := by
-          simp only [f, h]
-          exact waitBanks_sum_dot l hN _ _
-    _ = star (enc v) ⬝ᵥ enc w :=
-      kraus_sum_dot T (physicalPrefix_isTP sX sZ α ha h₀ e₁ e₂ l₁ l₂ hK bX bZ j k hjk) _ _
-    _ = _ := polynomialJoint_dot α ha h₀ (by omega) _ _
 
 omit [DecidableEq R] in
 /-- Testing on a single logical basis vector is sufficient to extract
@@ -693,52 +548,6 @@ theorem reference_isTP_of_joint_dot {E L : Type} [Fintype E] [Fintype L] [Decida
         (referenceTensor (A e) *ᵥ lift w) :=
       (Finset.sum_congr rfl fun e _ => referenceTensor_dot_on_label a (A e) v w).symm
     _ = _ := (h (lift v) (lift w)).trans he
-
-/-- The fault-dependent reported reference operators form a normalized
-instrument on the canonical record space. The reported joint map
-acts as the same instrument on each logical block. -/
-theorem nativeDecoded_referenceTP {F : Type} [DecidableEq F]
-    (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    {K : KrausFamily PUnit Dit} (hK : K.IsTP) (bX bZ : W) (j k l : I) (hjk : j ≠ k)
-    {N : KrausFamily Dit Dit} (hN : N.IsTP)
-    (report : (physicalPrefix (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk).Index ×
-      N.Index × (Env × Env) × W × W → F) :
-    let E := (physicalPrefix (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk).Index ×
-      N.Index × (Env × Env) × W × W
-    let B := nativeDecodedBranch (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k l hjk N
-    ∃ A : E → Matrix R R ℂ, (⟨E, A⟩ : KrausFamily R R).IsTP ∧ ∀ f : F,
-      reportedColumns B report f = reportedReference A report f := by
-  intro E B
-  have hs (i : E) : ∃ A : Matrix R R ℂ, ∀ ψ, B i ψ = referenceTensor A *ᵥ ψ :=
-    decodedWaitBranch_referenceOnly sX sZ α ha h₀ hm hd e₁ e₂ l₁ l₂ K j k l hjk
-      i.1.1 i.1.2 bX bZ i.2.2.2.1 i.2.2.2.2 i.2.2.1 (N.op i.2.1)
-  choose A hA using hs
-  refine ⟨A, ?_, fun f => reportedColumns_eq_reference B A hA report f⟩
-  apply reference_isTP_of_joint_dot (0 : Dit)
-  intro v w
-  have h := nativeDecoded_sum_dot sX sZ α ha h₀ hm hd e₁ e₂ l₁ l₂ hK bX bZ j k l hjk hN v w
-  change (∑ i, star (B i v) ⬝ᵥ B i w) = star v ⬝ᵥ w at h
-  simpa only [hA] using h
-
-/-- Discarding all reports leaves every logical matrix entry,
-including off-diagonal entries of an entangled input, unchanged. -/
-theorem nativeDecoded_logicalEntry (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    {K : KrausFamily PUnit Dit} (hK : K.IsTP) (bX bZ : W) (j k l : I) (hjk : j ≠ k)
-    {N : KrausFamily Dit Dit} (hN : N.IsTP) (ρ : Matrix (R × Dit) (R × Dit) ℂ)
-    (a b : Dit) :
-    let B := nativeDecodedBranch (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k l hjk N
-    (∑ r : R, (reportedColumns B (fun _ => ()) ()).map ρ (r, a) (r, b)) =
-      ∑ r : R, ρ (r, a) (r, b) := by
-  intro B
-  obtain ⟨A, hA, hg⟩ := nativeDecoded_referenceTP (R := R) sX sZ α ha h₀ hm hd
-    e₁ e₂ l₁ l₂ hK bX bZ j k l hjk hN (fun _ => ())
-  rw [show reportedColumns B (fun _ => ()) () = reportedReference A (fun _ => ()) () from hg ()]
-  exact unobservedReference_logicalEntry A hA ρ a b
 
 end Native
 

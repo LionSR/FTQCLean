@@ -340,9 +340,6 @@ def focus (e : L.ports ↪ I) : Wiring (Wₚ I) (L.pair (Wₚ (Unused e))) where
   law x i := (congrFun ((L.pair (Wₚ (Unused e))).unpack.symm_apply_apply
     (fun j => x (joinPorts e j))) i).symm
 
-theorem focus_basis (e : L.ports ↪ I) (x : I → κ) :
-    (focus e).basis x = (L.unpack fun i => x (e i), fun i => x i.val) := rfl
-
 def addressed (u : Program G₁ L L) (hu : u.time = 1)
     (e : L.ports ↪ I) (h : Fintype.card L.ports < Fintype.card I) :
     Program G₁ (Wₚ I) (Wₚ I) :=
@@ -445,9 +442,6 @@ def release : Program G₁ (L.pair M) L :=
   ((hold L).par (unload M) ((hold_time L).trans (unload_time M).symm)).route
     (Wiring.refl _) (Wiring.addRight L)
 
-theorem allocate_time : (allocate L M).time = 1 := by
-  rw [allocate, Program.route_time, Program.par_time, hold_time]
-
 theorem release_time : (release L M).time = 1 := by
   rw [release, Program.route_time, Program.par_time, hold_time]
 
@@ -482,12 +476,6 @@ variable {L M}
 
 def scratch (U : Program G₁ (L.pair M) (L.pair M)) : Program G₁ L L :=
   ((allocate L M).seq U).seq (release L M)
-
-omit [DecidableEq X] [DecidableEq Y] in
-theorem scratch_time (U : Program G₁ (L.pair M) (L.pair M)) :
-    (scratch U).time = U.time + 2 := by
-  rw [scratch, Program.seq_time, Program.seq_time, allocate_time, release_time]
-  omega
 
 theorem scratch_perm
     {U : Program G₁ (L.pair M) (L.pair M)} {u : Equiv.Perm (X × Y)}
@@ -551,16 +539,6 @@ def tick (h : 4 ≤ Fintype.card I) (g : FeedbackGate I p) : Program G₁ (Wₚ 
     addressed (multiply p) rfl (pinThree l r t u v w) (by
       exact lt_of_lt_of_le (show Fintype.card (Option Unit ⊕ Unit) < 4 by decide) h)
 
-theorem addressed_time (u : Program G₁ L L) (hu : u.time = 1)
-    (e : L.ports ↪ I) (h : Fintype.card L.ports < Fintype.card I) :
-    (addressed u hu e h).time = 1 := by
-  unfold addressed
-  rw [Program.route_time, Program.par_time, hu]
-
-theorem tick_time (h : 4 ≤ Fintype.card I) (g : FeedbackGate I p) :
-    (tick h g).time = 1 := by
-  cases g <;> simp only [tick, addressed, Program.route_time, Program.par_time] <;> rfl
-
 theorem tick_exact (h : 4 ≤ Fintype.card I) (g : FeedbackGate I p) :
     (tick h g).Exact (forwardMatrix g.perm) := by
   cases g with
@@ -622,14 +600,6 @@ def listProgram [Nonempty I] (h : 4 ≤ Fintype.card I) :
     List (FeedbackGate I p) → Program G₁ (Wₚ I) (Wₚ I)
   | [] => hold _
   | g :: gs => (tick h g).seq (listProgram h gs)
-
-theorem list_time [Nonempty I] (h : 4 ≤ Fintype.card I) (gs : List (FeedbackGate I p)) :
-    (listProgram h gs).time = gs.length + 1 := by
-  induction gs with
-  | nil => exact hold_time _
-  | cons g gs ih =>
-    rw [listProgram, Program.seq_time, tick_time, ih, List.length_cons]
-    omega
 
 theorem list_exact [Nonempty I] (h : 4 ≤ Fintype.card I) (gs : List (FeedbackGate I p)) :
     (listProgram h gs).Exact (forwardMatrix (schedulePerm gs)) := by
@@ -718,11 +688,6 @@ theorem table_line (f : (I → κ) → (I → κ)) :
     ((x, y), origin (Wₚ (Aux n)))) = (packTable p I n).basis
       ((x + f y, y), origin (Wₚ (Aux n)))
   rw [table_zero, tableSchedule_apply, table_zero]
-
-theorem table_time (f : (I → κ) → (I → κ)) :
-    (table f).time = (tableSchedule f).length + 3 := by
-  unfold table
-  rw [scratch_time, Program.route_time, list_time]
 
 end
 

@@ -111,7 +111,7 @@ local macro "table_entry" "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| (
     norm_num [after, before, lag, strength, Nat.add_mod, -Fin.val_eq_zero_iff, $hs,*]
     try split_ifs
-    all_goals first | (exfalso; omega) | linarith))
+    all_goals first | (exfalso; omega) | (apply sub_nonneg.1; ring_nf; positivity) | linarith))
 
 /-- The entries of a table are nonnegative. -/
 local macro "table_nonneg" "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
@@ -123,7 +123,7 @@ local macro "table_nonneg" "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
 local macro "table_sum" "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| (
     simp only [sum_range_succ, range_zero, sum_empty, $hs,*]
-    split_ifs <;> first | (exfalso; omega) | linarith))
+    split_ifs <;> first | (exfalso; omega) | (apply sub_nonneg.1; ring_nf; positivity)))
 
 /-! ### Links with a large rate -/
 
@@ -145,7 +145,23 @@ theorem rate_space_Z_le {p h : ℝ} (hp : 0 ≤ p) (hh : 0 ≤ h) (hm : 1 ≤ m)
     rate .Z m T p h s((t, X, Y), (t, X + 1, Y)) ≤
       (if X = 0 ∨ X = m then 2 else 1) * ((52 * p + 20 * h) / 15) := by
   refine (rate_le_of_table hp hh t (spaceTableZ m T p h t X Y) 11 (by table_nonneg [spaceTableZ])
-    (by wires_inj) ?_).trans (by table_sum [spaceTableZ])
+    (by wires_inj) ?_).trans ?_
+  swap
+  · -- Bound the entries of the time steps and those of the sides separately.
+    simp only [sum_range_succ, range_zero, sum_empty, spaceTableZ]
+    have ht : (if t = T + 1 then 15 * p else 0) + (if t = 0 ∨ t = T + 1 then 0 else 10 * p) +
+        (if t = T + 1 then 0 else if t = 0 then 15 * p else 10 * p) ≤ 20 * p := by
+      split_ifs <;> first | (exfalso; omega) | linarith
+    have hXY : (if X = 0 then 10 else 4) * p + (if Y = 0 then 10 else 4) * p +
+        (if Y = m then 14 else 8) * p + (if Y = m then 0 else 8 * p) +
+        (if Y = 0 then 0 else (if X = m then 14 else 8) * p) ≤
+        (if X = 0 ∨ X = m then 38 else 32) * p := by
+      split_ifs <;> first | (exfalso; omega) | linarith
+    by_cases hc : X = 0 ∨ X = m
+    · rw [ite_eq_left hc] at hXY ⊢
+      linarith
+    · rw [ite_eq_right hc] at hXY ⊢
+      linarith
   intro k q hw
   cases q with
   | h X' Y' =>

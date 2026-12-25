@@ -160,7 +160,7 @@ theorem mem_supp_of_firstUse_skel {s : L} {op : Op Q} {q' : Q} :
   | [], P2, _, h2, h => by
     rw [List.nil_append, skel_cons, BitTower.firstUse_cons] at h
     split_ifs at h with hq
-    · simpa using hq
+    · simpa [Op.toBit_supp] using hq
     · exact absurd (by simpa using BitTower.mem_of_firstUse h) h2
   | (l0, op0) :: P1, P2, h1, h2, h => by
     rw [List.cons_append, skel_cons, BitTower.firstUse_cons] at h
@@ -195,7 +195,7 @@ theorem nextUse_ne_of_firstOn {q : Q} {s : L} {q' : Q} {l : L} :
       have := mem_supp_of_firstUse_skel hs hs2 h
       simp only [Op.supp, List.mem_singleton] at this
       subst this
-      exact h1 _ List.mem_cons_self (by simpa using hq')
+      exact h1 _ List.mem_cons_self (by simpa [Op.toBit_supp] using hq')
     · exact nextUse_ne_of_firstOn hP.2 (fun x hx => h1 x (List.mem_cons_of_mem _ hx)) hq' h
 
 end Lists

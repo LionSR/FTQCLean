@@ -397,9 +397,11 @@ theorem step1 (hL : 2 ≤ L) :
       fun u v h _ => hM1 u v h
     obtain ⟨hx, hy, -, -⟩ := merged4_bounds (hM1 x y hc)
     rw [show (!true) = false from rfl, lgOf_false, Z1, Z0, add_dotProduct,
-      vseg_dot_checkSupp L hx hy hM4 (fun u v h => by region_arith) (by region_arith)
+      vseg_dot_checkSupp L hx hy hM4 (fun u v h => by clear hc hct hM4; region_arith)
+        (by clear hc hct hM4; simp only [a_def, b_def]; omega)
         (by clear * - hct; region_arith),
-      hseg_dot_checkSupp L hx hy hM4 (fun u v h => by region_arith) (by region_arith)
+      hseg_dot_checkSupp L hx hy hM4 (fun u v h => by clear hc hct hM4; region_arith)
+        (by clear hc hct hM4; simp only [a_def, b_def]; omega)
         (by clear * - hct; region_arith)]
     clear hM4 hM1
     unfold_regions
@@ -487,9 +489,11 @@ theorem step3 (hL : 2 ≤ L) :
       fun u v h _ => merged2_le u v h
     obtain ⟨hx, hy, -, -⟩ := merged4_bounds (merged2_le x y hc)
     rw [Bool.not_false, lgOf_true, X3, X0, add_dotProduct,
-      hseg_dot_checkSupp L hx hy hM4 (fun u v h => by region_arith) (by region_arith)
+      hseg_dot_checkSupp L hx hy hM4 (fun u v h => by clear hc hct hM4; region_arith)
+        (by clear hc hct hM4; simp only [a_def, b_def]; omega)
         (by clear * - hct; region_arith),
-      vseg_dot_checkSupp L hx hy hM4 (fun u v h => by region_arith) (by region_arith)
+      vseg_dot_checkSupp L hx hy hM4 (fun u v h => by clear hc hct hM4; region_arith)
+        (by clear hc hct hM4; simp only [a_def, b_def]; omega)
         (by clear * - hct; region_arith)]
     clear hM4
     unfold_regions
@@ -544,11 +548,14 @@ theorem step5 (hL : 2 ≤ L) :
       fun u v h _ => merged3_le u v h
     obtain ⟨hx, hy, -, -⟩ := merged4_bounds (merged3_le x y hc)
     rw [Bool.not_true, lgOf_false, Z5, Z1, Z0, add_dotProduct, add_dotProduct,
-      vseg_dot_checkSupp L hx hy hM4 (fun u v h => by region_arith) (by region_arith)
+      vseg_dot_checkSupp L hx hy hM4 (fun u v h => by clear hc hct hM4; region_arith)
+        (by clear hc hct hM4; simp only [a_def, b_def]; omega)
         (by clear * - hct; region_arith),
-      hseg_dot_checkSupp L hx hy hM4 (fun u v h => by region_arith) (by region_arith)
+      hseg_dot_checkSupp L hx hy hM4 (fun u v h => by clear hc hct hM4; region_arith)
+        (by clear hc hct hM4; simp only [a_def, b_def]; omega)
         (by clear * - hct; region_arith),
-      hseg_dot_checkSupp L hx hy hM4 (fun u v h => by region_arith) (by region_arith)
+      hseg_dot_checkSupp L hx hy hM4 (fun u v h => by clear hc hct hM4; region_arith)
+        (by clear hc hct hM4; simp only [a_def, b_def]; omega)
         (by clear * - hct; region_arith)]
     clear hM4
     unfold_regions
@@ -604,11 +611,14 @@ theorem step7 (hL : 2 ≤ L) :
         fun u v h _ => h
       obtain ⟨hx, hy, -, -⟩ := merged4_bounds hc
       rw [Bool.not_false, lgOf_true, X7, X3, X0, add_dotProduct, add_dotProduct,
-        hseg_dot_checkSupp L hx hy hM4 (fun u v h => by region_arith) (by region_arith)
+        hseg_dot_checkSupp L hx hy hM4 (fun u v h => by clear hc hct hM4; region_arith)
+        (by clear hc hct hM4; simp only [a_def, b_def]; omega)
           (by clear * - hct; region_arith),
-        vseg_dot_checkSupp L hx hy hM4 (fun u v h => by region_arith) (by region_arith)
+        vseg_dot_checkSupp L hx hy hM4 (fun u v h => by clear hc hct hM4; region_arith)
+        (by clear hc hct hM4; simp only [a_def, b_def]; omega)
           (by clear * - hct; region_arith),
-        vseg_dot_checkSupp L hx hy hM4 (fun u v h => by region_arith) (by region_arith)
+        vseg_dot_checkSupp L hx hy hM4 (fun u v h => by clear hc hct hM4; region_arith)
+        (by clear hc hct hM4; simp only [a_def, b_def]; omega)
           (by clear * - hct; region_arith)]
       clear hM4
       unfold_regions

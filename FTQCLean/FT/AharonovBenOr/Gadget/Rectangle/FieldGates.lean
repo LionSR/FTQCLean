@@ -228,10 +228,6 @@ theorem coset_sum (a b : Q) (x y : I → Q) : E x a * E (y - x) b = E x a * E y 
     exact ite_congr (propext hm) (fun _ => rfl) (fun _ => rfl)
   · rw [show E x a = 0 from ite_eq_right hx, zero_mul, zero_mul]
 
-omit [Fintype I] [DecidableEq I] in
-theorem coset_of_nonzero {x : I → Q} {a : Q} (h : E x a ≠ 0) : (x - fun _ => a) ∈ K :=
-  of_not_not fun hn => h (ite_eq_right hn)
-
 /-- A map from letters to words, as a map between the words of the alphabet. -/
 abbrev blockEncoder (T : Matrix (I → Q) Q ℂ) : Mat (words Γi Σp) Σp := T
 

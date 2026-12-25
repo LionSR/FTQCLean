@@ -31,9 +31,6 @@ theorem rows_mul (T : Act Q F C) (U : Act Q C D) : rows A T * rows A U = rows A 
   rw [rows, rows, Matrix.submatrix_mul_equiv, bank_mul]
   rfl
 
-theorem rows_apply (T : Act Q F C) (x : Wire (grid A F) Q) (y : Wire (grid A C) Q) :
-    rows A T x y = ∏ a, T (fun f => x (a, f)) fun d => y (a, d) := rfl
-
 /-- The sites of the blocks over a register `B ≃ A × C`, sorted by `A`. -/
 def splitSites (S : Ports) {B A C : Ports} (f : B ≃ grid A C) : grid B S ≃ grid A (grid C S) where
   toFun x := ((f x.1).1, ((f x.1).2, x.2))
@@ -136,12 +133,6 @@ theorem tower_columns (c : Code Q S) (t r : ℕ) (A : Ports) :
   simp only [rename, Matrix.submatrix_apply]
   refine congrArg₂ (rows A _) ?_ rfl
   exact funext fun i => congrArg x ((towerSites S t r A).apply_symm_apply i).symm
-
-theorem tower_block (t r : ℕ) (A : Ports) (x : region S t (region S (r + 1) A)) :
-    (towerSites S t r A x).1 = root S (r + 1) A (root S t _ x) := by
-  have h₁ := congrArg Prod.fst (root_split t (splitRegion S (r + 1) A A one (withOne A)) x)
-  have h₂ := congrArg Prod.fst (root_split (r + 1) (withOne A) (root S t (region S (r + 1) A) x))
-  exact h₁.symm.trans h₂.symm
 
 end ComputationCode
 

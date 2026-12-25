@@ -460,10 +460,6 @@ def faultEquiv : Finset (Fin 7) ≃ (Fin 7 → F2) where
     · simp [CSSCode.faultVec, h]
     · simp [CSSCode.faultVec, F2.eq_one_of_ne_zero h]
 
-theorem faultWeight_seven (p : ℝ) (Φ : Finset (Fin 7)) :
-    faultWeight (fun _ => p) Φ = p ^ #Φ * (1 - p) ^ (7 - #Φ) := by
-  rw [faultWeight, prod_const, prod_const, card_compl, Fintype.card_fin]
-
 private theorem sum_faults (P : (Fin 7 → F2) → Prop) [DecidablePred P]
     (Q : Finset (Fin 7) → Prop) [DecidablePred Q] (hPQ : ∀ Φ, Q Φ ↔ P (CSSCode.faultVec Φ))
     (p : ℝ) :
@@ -473,7 +469,7 @@ private theorem sum_faults (P : (Fin 7 → F2) → Prop) [DecidablePred P]
   refine Fintype.sum_equiv faultEquiv _ _ fun Φ => ?_
   change _ = if P (CSSCode.faultVec Φ) then p ^ hammingNorm (CSSCode.faultVec Φ) *
     (1 - p) ^ (7 - hammingNorm (CSSCode.faultVec Φ)) else 0
-  rw [CSSCode.hammingNorm_faultVec, faultWeight_seven]
+  rw [CSSCode.hammingNorm_faultVec, faultWeight_eq_pow, Fintype.card_fin]
   by_cases h : Q Φ
   · simp only [h, (hPQ Φ).mp h, ↓reduceIte]
   · have h' : ¬ P (CSSCode.faultVec Φ) := fun h' => h ((hPQ Φ).mpr h')
@@ -486,16 +482,6 @@ private theorem sum_by_weight (S : Finset (Fin 7 → F2)) (g : ℕ → ℝ) :
     mem_range.mpr (Nat.lt_succ_of_le (hammingNorm_le_card_fintype.trans (by simp)))]
   refine sum_congr rfl fun k _ => ?_
   rw [sum_congr rfl fun x hx => by rw [(mem_filter.mp hx).2], sum_const, nsmul_eq_mul]
-
-theorem steane_mem_C_X_dual (x : Fin 7 → F2) :
-    x ∈ Steane713.css.C_X.dual ↔ Hamming743.checkMatrix *ᵥ x = 0 := by
-  rw [Steane713.css, CSSCode.ofWeaklySelfDual_C_X, LinearCode.dual_dual, Hamming743.code,
-    LinearCode.mem_ofCheck]
-
-theorem steane_mem_C_Z (x : Fin 7 → F2) :
-    x ∈ Steane713.css.C_Z ↔ ∃ c : Fin 3 → F2, c ᵥ* Hamming743.checkMatrix = x := by
-  rw [Steane713.css, CSSCode.ofWeaklySelfDual_C_Z, Hamming743.dual_code,
-    LinearCode.mem_ofGenerator]
 
 set_option maxRecDepth 100000 in
 private theorem accepted_counts :
@@ -526,7 +512,7 @@ theorem steane_acceptProb (p : ℝ) :
       (1 - p) ^ 7 + 7 * p ^ 3 * (1 - p) ^ 4 + 7 * p ^ 4 * (1 - p) ^ 3 + p ^ 7 := by
   classical
   rw [CSSCode.acceptProb, sum_faults (fun x => Hamming743.checkMatrix *ᵥ x = 0) _
-    (fun Φ => steane_mem_C_X_dual _) p, sum_by_weight _
+    (fun Φ => Steane713.mem_dual_C_X_iff _) p, sum_by_weight _
     (fun k => p ^ k * (1 - p) ^ (7 - k))]
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := accepted_counts
   simp only [sum_range_succ, range_zero, sum_empty, h0, h1, h2, h3, h4, h5, h6, h7]
@@ -570,7 +556,7 @@ theorem steane_logicalZErrProb (p : ℝ) :
   classical
   rw [CSSCode.logicalZErrProb, sum_faults (fun x => Hamming743.checkMatrix *ᵥ x = 0 ∧
       ¬ ∃ c : Fin 3 → F2, c ᵥ* Hamming743.checkMatrix = x) _
-    (fun Φ => by rw [steane_mem_C_X_dual, steane_mem_C_Z]) p, sum_by_weight _
+    (fun Φ => by rw [Steane713.mem_dual_C_X_iff, Steane713.mem_C_Z_iff]) p, sum_by_weight _
     (fun k => p ^ k * (1 - p) ^ (7 - k))]
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := bad_counts
   simp only [sum_range_succ, range_zero, sum_empty, h0, h1, h2, h3, h4, h5, h6, h7]

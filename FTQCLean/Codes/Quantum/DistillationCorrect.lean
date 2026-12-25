@@ -139,15 +139,6 @@ theorem eq_corr_syn {f : Q15 → F2} {E : Finset Q15} (hE : E.card ≤ 1)
     rw [syn_single]
     simp [corr, j.property]
 
-/-- Over `𝔽₂`, `u + v = 0` exactly when `u = v`. -/
-theorem vadd_eq_zero_iff {ι : Type*} (u v : ι → F2) : u + v = 0 ↔ u = v := by
-  constructor
-  · intro h
-    have := congrArg (· + v) h
-    simpa [add_assoc, F2.vec_add_self] using this
-  · rintro rfl
-    exact F2.vec_add_self _
-
 theorem stab_add (a a' : Fin 4 → F2) : stab (a + a') = stab a + stab a' :=
   Matrix.add_vecMul _ _ _
 
@@ -157,7 +148,7 @@ theorem stab_zero : stab 0 = 0 :=
 /-- The characters of `𝔽₂⁴`: `∑_a (-1)^{a · t} = 16 [t = 0]`. -/
 theorem sum_sign (t : Fin 4 → F2) :
     ∑ a : Fin 4 → F2, (-1 : ℂ) ^ (a ⬝ᵥ t).val = if t = 0 then 16 else 0 := by
-  rw [HierarchyTeleportation.sum_neg_one_pow_dotProduct]
+  rw [F2.sum_neg_one_pow_dotProduct]
   norm_num
 
 theorem sum_sign' (a : Fin 4 → F2) :
@@ -202,14 +193,14 @@ theorem synProj_mulVec_ofZ {w : (Q15 → F2) → ℂ} (hw : w ∈ QRM15.toStabCo
       (Pauli.toMatrix (Pauli.ofZ f) *ᵥ w) (y + stab a) =
         (-1 : ℂ) ^ (a ⬝ᵥ (s + syn f)).val * (Pauli.toMatrix (Pauli.ofZ f) *ᵥ w) y := by
     intro a
-    rw [CSSCode.toMatrix_ofZ_mulVec_apply, CSSCode.toMatrix_ofZ_mulVec_apply,
+    rw [Pauli.toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply,
       QRM15.apply_add_of_mem_codeSpace hw (stab_mem a), dotProduct_add, dotProduct_comm f (stab a),
       stab_dotProduct, dotProduct_add, F2.neg_one_pow_val_add,
       F2.neg_one_pow_val_add]
     ring
   simp_rw [hterm]
   rw [← Finset.sum_mul, sum_sign]
-  have hiff : s + syn f = 0 ↔ syn f = s := (vadd_eq_zero_iff _ _).trans eq_comm
+  have hiff : s + syn f = 0 ↔ syn f = s := F2.vec_add_eq_zero_iff.trans eq_comm
   by_cases h : syn f = s
   · rw [ite_eq_left (hiff.2 h), ite_eq_left h]
     ring
@@ -256,7 +247,7 @@ theorem synProj_mulVec_synProj (s t : Fin 4 → F2) (v : (Q15 → F2) → ℂ) :
   · subst hst
     rw [F2.vec_add_self, ite_eq_left rfl, ite_eq_left rfl, ← mul_assoc,
       inv_mul_cancel₀ (by norm_num), one_mul]
-  · rw [ite_eq_right fun h => hst ((vadd_eq_zero_iff _ _).1 h), ite_eq_right hst]
+  · rw [ite_eq_right fun h => hst (F2.vec_add_eq_zero_iff.1 h), ite_eq_right hst]
     simp
 
 /-- `∑_s P_s = 1`: the syndrome measurement is complete. -/
@@ -291,7 +282,7 @@ theorem toMatrix_ofZ_mulVec_ofZ (c f : Q15 → F2) (w : (Q15 → F2) → ℂ) :
     Pauli.toMatrix (Pauli.ofZ c) *ᵥ (Pauli.toMatrix (Pauli.ofZ f) *ᵥ w) =
       Pauli.toMatrix (Pauli.ofZ (f + c)) *ᵥ w := by
   funext y
-  simp only [CSSCode.toMatrix_ofZ_mulVec_apply, add_dotProduct, F2.neg_one_pow_val_add]
+  simp only [Pauli.toMatrix_ofZ_mulVec_apply, add_dotProduct, F2.neg_one_pow_val_add]
   ring
 
 /-- A phase error preserves the norm. -/
@@ -300,7 +291,7 @@ theorem star_toMatrix_ofZ_dotProduct (c : Q15 → F2) (w : (Q15 → F2) → ℂ)
       star w ⬝ᵥ w := by
   rw [dotProduct, dotProduct]
   refine Finset.sum_congr rfl fun y _ => ?_
-  rw [Pi.star_apply, Pi.star_apply, CSSCode.toMatrix_ofZ_mulVec_apply, star_mul', star_pow,
+  rw [Pi.star_apply, Pi.star_apply, Pauli.toMatrix_ofZ_mulVec_apply, star_mul', star_pow,
     star_neg, star_one]
   have := sign_mul_self (c ⬝ᵥ y).val
   linear_combination (star (w y) * w y) * this
@@ -428,7 +419,7 @@ theorem kraus_mulVec_transversalT_apply (b : Q15 → F2) (s : Fin 4 → F2) (ξ 
       (-1 : ℂ) ^ (corr s ⬝ᵥ (a • 1)).val * ((16 : ℂ)⁻¹ *
         ∑ y, (-1 : ℂ) ^ (y ⬝ᵥ s).val * ξ (a • 1 + stab y + b)) * magicStateT a := by
   have h := congrFun (corrected_diagonal (fun x => ξ (x + b)) s) (a • 1 + stab 0)
-  rw [encoder_mulVec_apply, stab_zero, add_zero, CSSCode.toMatrix_ofZ_mulVec_apply,
+  rw [encoder_mulVec_apply, stab_zero, add_zero, Pauli.toMatrix_ofZ_mulVec_apply,
     synProj_mulVec_apply] at h
   simp only [Matrix.mulVec_diagonal, encoder_mulVec_apply] at h
   have hsum : ∑ y, (-1 : ℂ) ^ (y ⬝ᵥ s).val *
@@ -784,7 +775,7 @@ theorem sum_faultWeight_one_lt (ε : ℝ) :
     ∑ Φ : Finset Q15 with 1 < Φ.card, faultWeight (fun _ => ε) Φ =
       ∑ j ∈ Icc (1 + 1) 15, (Nat.choose 15 j : ℝ) * ε ^ j * (1 - ε) ^ (15 - j) := by
   have hw : ∀ Φ : Finset Q15, faultWeight (fun _ => ε) Φ = ε ^ Φ.card * (1 - ε) ^ (15 - Φ.card) :=
-    fun Φ => by rw [faultWeight, prod_const, prod_const, card_compl, QRM15.card]
+    fun Φ => by rw [faultWeight_eq_pow, QRM15.card]
   rw [sum_filter, ← powerset_univ]
   simp_rw [hw]
   rw [sum_powerset_apply_card (f := fun j => if 1 < j then ε ^ j * (1 - ε) ^ (15 - j) else 0),
@@ -991,7 +982,7 @@ theorem vPerf_y0_one : vPerf (y0 + 1) = -(c0 * ω ^ 3) / 2 := by
 
 theorem toMatrix_ofZ_single_apply (v : (Q15 → F2) → ℂ) (x : Q15 → F2) :
     (Pauli.toMatrix (Pauli.ofZ (Pi.single j0 1)) *ᵥ v) x = (-1 : ℂ) ^ (x j0).val * v x := by
-  rw [CSSCode.toMatrix_ofZ_mulVec_apply, single_dotProduct, one_mul]
+  rw [Pauli.toMatrix_ofZ_mulVec_apply, single_dotProduct, one_mul]
 
 theorem vErr_y0 : vErr y0 = -(c0 / 2) := by
   rw [vErr, synProj_mulVec_apply]

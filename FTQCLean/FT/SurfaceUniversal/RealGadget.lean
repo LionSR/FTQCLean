@@ -106,7 +106,7 @@ theorem vecNormSq_resetOp_single (i : κ) {φ : F2 → ℂ} (hφ : vecNormSq φ 
 /-- An instruction without outcome has a norm-preserving Kraus operator for the bit `0`. -/
 theorem LInstr.vecNormSq_kraus_zero (I : LInstr κ) (h1 : I.kraus 1 = 0) (ψ : (κ → F2) → ℂ) :
     vecNormSq (I.kraus 0 *ᵥ ψ) = vecNormSq ψ := by
-  simpa [F2.sum_univ, h1] using I.sum_vecNormSq_kraus ψ
+  simpa [F2.sum_eq, h1] using I.sum_vecNormSq_kraus ψ
 
 /-- **Every Kraus operator of an instruction is zero or attains norm one**: either it vanishes
 or it maps some unit vector to a unit vector. -/

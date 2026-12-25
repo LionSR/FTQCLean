@@ -311,15 +311,6 @@ recovery's input budget. Include both in the event. -/
 def TerminalPipeBad (clock : Clock ↪ A) (c d : TerminalBlock I p) (f : Finset A) : Prop :=
   PipeBad clock f ∨ terminalBudget c d < (successorColumns (pipePost clock) f).card
 
-theorem terminalPipeBad_mono (clock : Clock ↪ A) (c d : TerminalBlock I p)
-    {f g : Finset A} (h : f ⊆ g) :
-    TerminalPipeBad clock c d f → TerminalPipeBad clock c d g := by
-  rintro (hp | ht)
-  · exact Or.inl (pipeBad_mono clock h hp)
-  · exact Or.inr (ht.trans_le (card_le_card (union_subset_union
-      (incomingTerminal_mono (pipePost clock) false h)
-      (incomingTerminal_mono (pipePost clock) true h))))
-
 /-- Expose the outgoing columns on the original physical clock. -/
 theorem successorColumns_eq_occurrences (clock : PairedClock s post ↪ A) (f : Finset A) :
     successorColumns clock f = OccurrenceCover.columns (incomingEmbedding clock)

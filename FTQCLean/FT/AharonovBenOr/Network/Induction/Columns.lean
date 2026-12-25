@@ -54,10 +54,6 @@ theorem weave_mul (L : S → Act Q C B) (R : S → Act Q B A) :
 theorem weave_one : weave (fun _ : S => (1 : Act Q A A)) = 1 := by
   rw [weave, Matrix.piKron_one, Matrix.submatrix_one_equiv]
 
-theorem weave_adj (L : S → Act Q B A) : (weave L)ᴴ = weave (fun i => (L i)ᴴ) := by
-  rw [weave, Matrix.conjTranspose_submatrix, Matrix.piKron_conjTranspose]
-  rfl
-
 theorem weave_rows (L : S → A → Mat Q Q) :
     blocks (weave (fun i => bank (L i))) =
       bank (A := A) (Q := words S Q) (X := words S Q) (fun a => bank (fun i => L i a)) := by

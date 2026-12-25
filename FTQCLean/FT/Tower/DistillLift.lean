@@ -418,8 +418,10 @@ theorem FacT.gen {v : (Q → F2) → ℂ} {q : Q} (h : FacT v q) (τ : Q → F2)
   · exact h τ
   · rfl
 
-omit [Fintype Q] in
-theorem update_update_self' (τ : Q → F2) (q : Q) : Function.update τ q (τ q) = τ := by simp
+omit [Fintype Q] [DecidableEq Q] in
+theorem magicStateT_ne_zero (a : F2) : magicStateT a ≠ 0 := by
+  rw [DistillCircuit.magicStateT_apply, DistillCircuit.gT_eq]
+  exact mul_ne_zero (pow_ne_zero _ DistillCircuit.w8_ne_zero) (by simp)
 
 /-- **The state `|T⟩` on every qubit outside `E` is perfection off `E`**, the hypothesis on the
 inputs of a distillation protocol (`Distillation.Protocol.sound`). -/
@@ -604,11 +606,6 @@ theorem prepFirstH_mapQ (had : L → Bool) :
     | cnot a b _ => exact ⟨⟨a, h.1, rfl⟩, ⟨b, h.2.1, rfl⟩, prepFirstH_mapQ had h.2.2⟩
     | meas q => exact ⟨⟨q, h.1, rfl⟩, prepFirstH_mapQ had h.2⟩
     | wait q => exact ⟨fun hh => ⟨q, h.1 hh, rfl⟩, prepFirstH_mapQ had h.2⟩
-
-theorem prepSet_mapQ (P : List (L × Op Q)) :
-    g '' prepSet P ⊆ prepSet (P.map fun x => (x.1, x.2.map g hg)) := by
-  rintro _ ⟨q, ⟨l, hl⟩, rfl⟩
-  exact ⟨l, List.mem_map.mpr ⟨_, hl, rfl⟩⟩
 
 /-- A program whose locations act on qubits of `S` prepares before use. -/
 theorem prepFirstH_of_supp (had : L → Bool) {S : Set Q'} :

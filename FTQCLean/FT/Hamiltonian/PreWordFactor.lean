@@ -91,20 +91,20 @@ theorem gram_pair_rwP (hF : F.OutputPair) (n : ℕ) :
   have e : readQ ((lvnP A M F n).slice κ') = fun p : Cfg ((lvnP A M F n).slice κ').L D.Q =>
       D.readout (regRec D.prog fun l => p.1 (Sum.inl l)) := funext fun p =>
     congrArg D.readout (funext fun l => regRec_pfill D _ _ p.1 l)
-  have e' : ∀ i, gramQ (readQ D) (QRead.runF (QRead.cfgOf φ) D.prog (N₁ i))
-      (QRead.runF (QRead.cfgOf φ) D.prog (N₂ i)) κ = ∑ r, if D.readout r = κ then
-        gramQ (fun p : Cfg D.L D.Q => regRec D.prog p.1) (QRead.runF (QRead.cfgOf φ) D.prog (N₁ i))
-          (QRead.runF (QRead.cfgOf φ) D.prog (N₂ i)) r else 0 := fun i =>
+  have e' : ∀ i, gramQ (readQ D) (QCoh.runF (QCoh.cfgOf φ) D.prog (N₁ i))
+      (QCoh.runF (QCoh.cfgOf φ) D.prog (N₂ i)) κ = ∑ r, if D.readout r = κ then
+        gramQ (fun p : Cfg D.L D.Q => regRec D.prog p.1) (QCoh.runF (QCoh.cfgOf φ) D.prog (N₁ i))
+          (QCoh.runF (QCoh.cfgOf φ) D.prog (N₂ i)) r else 0 := fun i =>
     QIn.gramQ_comp (fun p : Cfg D.L D.Q => regRec D.prog p.1) D.readout _ _ κ
   refine (congrArg (fun f => gramQ f _ _ κ) e).trans ?_
   refine (QIn.gramQ_comp (fun p : Cfg ((lvnP A M F n).slice κ').L D.Q =>
     regRec D.prog fun l => p.1 (Sum.inl l)) D.readout _ _ κ).trans ?_
   rw [sum_mul]
   have e3 : ∀ r, (if D.readout r = κ then ∑ i, c i * gramQ (fun p : Cfg D.L D.Q =>
-      regRec D.prog p.1) (QRead.runF (QRead.cfgOf φ) D.prog (N₁ i))
-        (QRead.runF (QRead.cfgOf φ) D.prog (N₂ i)) r else 0) = ∑ i, c i *
+      regRec D.prog p.1) (QCoh.runF (QCoh.cfgOf φ) D.prog (N₁ i))
+        (QCoh.runF (QCoh.cfgOf φ) D.prog (N₂ i)) r else 0) = ∑ i, c i *
       if D.readout r = κ then gramQ (fun p : Cfg D.L D.Q => regRec D.prog p.1)
-        (QRead.runF (QRead.cfgOf φ) D.prog (N₁ i)) (QRead.runF (QRead.cfgOf φ) D.prog (N₂ i)) r
+        (QCoh.runF (QCoh.cfgOf φ) D.prog (N₁ i)) (QCoh.runF (QCoh.cfgOf φ) D.prog (N₂ i)) r
       else 0 := fun r => by
     split_ifs
     · rfl

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.DistFactor
 import FTQCLean.FT.Hamiltonian.MagicCausal
 import FTQCLean.FT.Noise.HamiltonianRuns
@@ -55,7 +56,7 @@ variable {Out : Type} (D : STower.Circuit Out) (Φ : Finset D.L) (ξ₀ : Cfg D.
 /-- The fault runs from a state of the qubits with a bath are the states with amplitudes in the span
 of the fault runs. -/
 theorem runSpanF_eq_tensSp : QRead.runSpanF (H := H) D Φ ξ₀ D.prog =
-    tensSp H (Submodule.span ℂ ((fun M => QRead.runF ξ₀ D.prog M) '' Frames D Φ)) :=
+    tensSp H (Submodule.span ℂ ((fun M => QCoh.runF ξ₀ D.prog M) '' Frames D Φ)) :=
   (tensSp_span _).symm
 
 /-- **The fault runs from a state of the qubits, with a bath, are a closed set.** -/
@@ -94,8 +95,8 @@ combination of fault runs of the circuit on `Φ` tensored with bath vectors, for
 theorem IsRegular.W_mem_runSpanF (hM : M.IsRegular) {η : ℝ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) (Φ : Finset D.L)
     (φ : (D.Q → F2) → ℂ) (h₀ : H) :
-    M.W Φ (vec 0 φ h₀) ∈ QRead.runSpanF D Φ (QRead.cfgOf φ) D.prog :=
-  hM.W_apply_mem hη (F := fun Φ => QRead.runSpanF D Φ (QRead.cfgOf φ) D.prog)
+    M.W Φ (vec 0 φ h₀) ∈ QRead.runSpanF D Φ (QCoh.cfgOf φ) D.prog :=
+  hM.W_apply_mem hη (F := fun Φ => QRead.runSpanF D Φ (QCoh.cfgOf φ) D.prog)
     (fun _ _ h => runSpanF_mono D h _ _) (fun _ => isClosed_runSpanF D _ _)
     (fun M' Ξ => M'.switchedEvolution_mem_runSpanF Ξ φ h₀) Φ
 
@@ -105,7 +106,7 @@ theorem bathW_mem_runSpanF {U : ℝ → H →L[ℂ] H} (hU : ∀ s, U s ∈ unit
     (hM : (M.interactionPicture U).IsRegular) {η : ℝ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) (Φ : Finset D.L)
     (φ : (D.Q → F2) → ℂ) (h₀ : H) :
-    M.bathW U Φ (vec 0 φ h₀) ∈ QRead.runSpanF D Φ (QRead.cfgOf φ) D.prog :=
+    M.bathW U Φ (vec 0 φ h₀) ∈ QRead.runSpanF D Φ (QCoh.cfgOf φ) D.prog :=
   matB_one_mem_runSpanF (U M.steps) (hM.W_mem_runSpanF
     (fun a s hs => (norm_interactionPicture_hSB hU a s).trans_le (hη a s hs)) Φ φ h₀)
 

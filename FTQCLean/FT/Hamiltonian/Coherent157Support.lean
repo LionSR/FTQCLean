@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.Coherent157
 
 /-!
@@ -72,7 +73,7 @@ theorem runC_pauliFaultM_apply (D : STower.Circuit Out) (G : D.L → Fault) :
   | nil =>
     intro _ _ p
     obtain ⟨s, u⟩ := p
-    simp only [runC, List.foldl_nil, cfg0, List.map_nil, List.not_mem_nil, not_false_eq_true,
+    simp only [runC, runF, List.foldl_nil, cfg0, List.map_nil, List.not_mem_nil, not_false_eq_true,
       forall_const, kcol, skprod, Matrix.one_apply]
     by_cases hs : s = 0
     · subst hs

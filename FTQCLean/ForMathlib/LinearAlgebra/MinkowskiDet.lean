@@ -17,7 +17,7 @@ For positive semidefinite real `n × n` matrices `A, B` (with `n ≥ 1`),
 * `one_add_det_rpow_le` : `1 + det Q ^ (1/n) ≤ det (1 + Q) ^ (1/n)` for `Q ⪰ 0`;
 * `minkowski` : Minkowski's determinant inequality.
 
-The proof reduces to `A = 1` by the Cholesky factorisation, as for
+The proof reduces to `A = 1` (`DetSuperadditive.exists_posSemidef_det_smul_add`), as for
 `DetSuperadditive.det_add_le_det_add`, which it strengthens.
 -/
 
@@ -65,40 +65,15 @@ theorem one_add_det_rpow_le {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
   simp only [RCLike.ofReal_real_eq_id, id]
   exact one_add_geomMean_le fun i => hQ.eigenvalues_nonneg i
 
-/-- Minkowski's inequality on `Fin k` when `A` is positive definite. -/
-theorem minkowski_of_posDef {k : ℕ} [NeZero k] {A B : Matrix (Fin k) (Fin k) ℝ}
-    (hA : A.PosDef) (hB : B.PosSemidef) :
-    A.det ^ (1 / k : ℝ) + B.det ^ (1 / k : ℝ) ≤ (A + B).det ^ (1 / k : ℝ) := by
-  obtain ⟨C, -, -, hC⟩ := Cholesky.exists_cholesky hA
-  have hdetA : A.det = C.det * C.det := by
-    rw [← hC, det_mul, det_transpose]
-  have hCdet : C.det ≠ 0 := by
-    intro h
-    have := hA.det_pos
-    rw [hdetA, h, zero_mul] at this
-    exact lt_irrefl _ this
-  have hCinv : C * C⁻¹ = 1 := mul_nonsing_inv C (isUnit_iff_ne_zero.mpr hCdet)
-  set Q := C⁻¹ * B * (C⁻¹)ᵀ
-  have hQ : Q.PosSemidef := by
-    have := hB.mul_mul_conjTranspose_same C⁻¹
-    rwa [conjTranspose_eq_transpose_of_trivial] at this
-  have h1 : C * Q * Cᵀ = B := by
-    simp only [Q, ← mul_assoc, hCinv, one_mul]
-    rw [mul_assoc, ← transpose_mul, hCinv, transpose_one, mul_one]
-  have hT : A + B = C * (1 + Q) * Cᵀ := by
-    rw [mul_add, add_mul, mul_one, hC, h1]
-  have hdetB : B.det = C.det * C.det * Q.det := by
-    rw [← h1, det_mul, det_mul, det_transpose]
-    ring
-  have hdetT : (A + B).det = C.det * C.det * (1 + Q).det := by
-    rw [hT, det_mul, det_mul, det_transpose]
-    ring
-  have hD : 0 ≤ C.det * C.det := mul_self_nonneg _
-  have key := one_add_det_rpow_le hQ
-  rw [Fintype.card_fin] at key
-  rw [hdetT, hdetB, hdetA, mul_rpow hD (hQ.det_nonneg), mul_rpow hD]
-  · nlinarith [rpow_nonneg hD (1 / k : ℝ)]
-  · exact (PosSemidef.one.add hQ).det_nonneg
+/-- Minkowski's inequality when `A` is positive definite. -/
+theorem minkowski_of_posDef {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
+    {A B : Matrix n n ℝ} (hA : A.PosDef) (hB : B.PosSemidef) :
+    A.det ^ (1 / Fintype.card n : ℝ) + B.det ^ (1 / Fintype.card n : ℝ) ≤
+      (A + B).det ^ (1 / Fintype.card n : ℝ) := by
+  obtain ⟨Q, hQ, hdetB, hdet, -⟩ := DetSuperadditive.exists_posSemidef_det_smul_add hA hB
+  have hD := hA.det_pos.le
+  rw [hdetB, hdet, mul_rpow hD hQ.det_nonneg, mul_rpow hD (PosSemidef.one.add hQ).det_nonneg]
+  nlinarith [one_add_det_rpow_le hQ, rpow_nonneg hD (1 / Fintype.card n : ℝ)]
 
 /-- **Minkowski's determinant inequality**: for positive semidefinite real `n × n`
 matrices, `det A ^ (1/n) + det B ^ (1/n) ≤ det (A + B) ^ (1/n)`. -/
@@ -106,16 +81,6 @@ theorem minkowski {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
     {A B : Matrix n n ℝ} (hA : A.PosSemidef) (hB : B.PosSemidef) :
     A.det ^ (1 / Fintype.card n : ℝ) + B.det ^ (1 / Fintype.card n : ℝ) ≤
       (A + B).det ^ (1 / Fintype.card n : ℝ) := by
-  let e := (Fintype.equivFin n).symm
-  have : NeZero (Fintype.card n) := ⟨Fintype.card_ne_zero⟩
-  have key : ∀ {A B : Matrix n n ℝ}, A.PosDef → B.PosSemidef →
-      A.det ^ (1 / Fintype.card n : ℝ) + B.det ^ (1 / Fintype.card n : ℝ) ≤
-        (A + B).det ^ (1 / Fintype.card n : ℝ) := by
-    intro A B hA hB
-    have h := minkowski_of_posDef (hA.submatrix e.injective) (hB.submatrix e)
-    have hs : A.submatrix e e + B.submatrix e e = (A + B).submatrix e e := rfl
-    rwa [hs, det_submatrix_equiv_self, det_submatrix_equiv_self,
-      det_submatrix_equiv_self] at h
   have hr : (1 / Fintype.card n : ℝ) ≠ 0 := by
     have : (0 : ℝ) < Fintype.card n := by exact_mod_cast Fintype.card_pos
     positivity
@@ -123,8 +88,8 @@ theorem minkowski {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
   · by_cases hB0 : B.det = 0
     · rw [hA0, hB0, zero_rpow hr, add_zero]
       exact rpow_nonneg (hA.add hB).det_nonneg _
-    · have := key (hB.posDef_iff_det_ne_zero.2 hB0) hA
+    · have := minkowski_of_posDef (hB.posDef_iff_det_ne_zero.2 hB0) hA
       rwa [add_comm (B.det ^ _), add_comm B] at this
-  · exact key (hA.posDef_iff_det_ne_zero.2 hA0) hB
+  · exact minkowski_of_posDef (hA.posDef_iff_det_ne_zero.2 hA0) hB
 
 end MinkowskiDet

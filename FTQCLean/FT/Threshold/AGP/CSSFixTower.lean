@@ -129,6 +129,7 @@ noncomputable def cssFamily : ProtocolFamily.{0, 0, 0, 1} where
   Out _ := Out
   Loc C k := (towerSel C.val k).L
   tower C k := (towerSel C.val k).noisy
+  nonempty_real _ _ := ⟨⟨0, fun _ _ => rfl⟩⟩
 
 /-- **Level `0` of the tower of a circuit of the family is the noisy circuit of the circuit.** -/
 theorem tower_zero (C : (cssFamily Out).Circ) :

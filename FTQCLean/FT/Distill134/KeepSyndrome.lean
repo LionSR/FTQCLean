@@ -51,8 +51,8 @@ open Classical in
 the others. -/
 theorem projZShift_mulVec_apply (c : Q15 → F2) (ψ : (Q15 → F2) → ℂ) (v : Q15 → F2) :
     (projZShift c *ᵥ ψ) v = if v + c ∈ QRM15.C_Z.dual then ψ v else 0 := by
-  rw [projZShift, ← mulVec_mulVec, ← mulVec_mulVec, CSSCode.toMatrix_ofX_mulVec_apply,
-    QRM15.projZ_mulVec_apply, CSSCode.toMatrix_ofX_mulVec_apply, add_assoc, F2.vec_add_self,
+  rw [projZShift, ← mulVec_mulVec, ← mulVec_mulVec, Pauli.toMatrix_ofX_mulVec_apply,
+    QRM15.projZ_mulVec_apply, Pauli.toMatrix_ofX_mulVec_apply, add_assoc, F2.vec_add_self,
     add_zero]
 
 /-- **The correction is a Clifford group gate.** -/
@@ -75,9 +75,9 @@ theorem syndromeCorr_mul_projZShift_mulVec (c e : Q15 → F2) :
   funext v
   rw [syndromeCorr, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, hTu,
     diagonal_conjTranspose, magicState]
-  simp only [mulVec_diagonal, CSSCode.toMatrix_ofX_mulVec_apply, projZShift_mulVec_apply,
+  simp only [mulVec_diagonal, Pauli.toMatrix_ofX_mulVec_apply, projZShift_mulVec_apply,
     add_assoc, F2.vec_add_self, add_zero, Pi.smul_apply, QRM15.projZ_mulVec_apply,
-    CSSCode.toMatrix_ofZ_mulVec_apply, dotProduct_add, F2.neg_one_pow_val_add, smul_eq_mul,
+    Pauli.toMatrix_ofZ_mulVec_apply, dotProduct_add, F2.neg_one_pow_val_add, smul_eq_mul,
     Pi.star_apply, plusState_apply]
   split_ifs
   · linear_combination (-1 : ℂ) ^ (e ⬝ᵥ v).val * (-1 : ℂ) ^ (e ⬝ᵥ c).val * u v *

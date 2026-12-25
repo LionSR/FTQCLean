@@ -126,9 +126,6 @@ theorem par3_add (u v : W3) : par3 (u + v) = par3 u + par3 v := by
 
 theorem cst3_add (a b : Bool) : cst3 (a + b) = cst3 a + cst3 b := rfl
 
-theorem w3_add_self (u : W3) : u + u = 0 := by
-  revert u; decide
-
 /-! ### Localization of gadgets -/
 
 section Loc
@@ -235,10 +232,6 @@ def ecM : Fin 3 → Fin 11 := ![8, 9, 10]
 /-- The program of a local gadget with the labels `Fin n`, in order. -/
 def progL {X : Type} {n : ℕ} (f : Fin n → Op X) : List (Fin n × Op X) :=
   (List.finRange n).map fun g => (g, f g)
-
-theorem map_fst_progL {X : Type} {n : ℕ} (f : Fin n → Op X) :
-    (progL f).map Prod.fst = List.finRange n := by
-  simp [progL, Function.comp_def]
 
 /-- The local qubits of a one-block gadget: the block `inl i` and the ancilla `inr ()`. -/
 abbrev GQ1 : Type := Fin 3 ⊕ Unit
@@ -396,14 +389,26 @@ theorem gadProg_fst (l : L) (b : Bool) (op : Op Q) :
     (gadProg P l b op).map Prod.fst = (List.finRange 7).map (pg P l) := by
   cases op <;> simp [gadProg, progL, Function.comp_def]
 
+/-- The labels of the gadgets of `PFT(D)`. -/
+def blocks (P : List (L × Op Q)) (β : L → Bool) : Blocks P (Fin 11) (Fin 7) (Op (PQ P)) where
+  ec := ecProg P
+  gad := fun x => gadProg P x.1 (β x.1) x.2
+  ecLabels := List.finRange 11
+  gadLabels := List.finRange 7
+  ec_fst k := ecProg_fst k
+  gad_fst _ := gadProg_fst _ _ _
+  nodup_ecLabels := List.nodup_finRange 11
+  nodup_gadLabels := List.nodup_finRange 7
+  mem_ecLabels := List.mem_finRange
+  mem_gadLabels := List.mem_finRange
+
 theorem mem_ecsOf {l : L} {qs : List Q} {s : PSite P} (h : s ∈ (ecsOf P l qs).map Prod.fst) :
-    ∃ (k : Lnk P) (e : Fin 11), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
-  obtain ⟨k, e, -, h⟩ := (DagExRec.mem_trailingECs ecProg_fst).mp h
-  exact ⟨k, e, h⟩
+    ∃ (k : Lnk P) (e : Fin 11), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e :=
+  (blocks P fun _ => false).mem_ecs.mp h
 
 theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
     (e : Fin 11) : (DagExRec.Site.ec k e : PSite P) ∈ (ecsOf P l qs).map Prod.fst :=
-  (DagExRec.mem_trailingECs ecProg_fst).mpr ⟨k, e, List.mem_finRange e, hk, hq, rfl⟩
+  (blocks P fun _ => false).mem_ecs.mpr ⟨k, e, hk, hq, rfl⟩
 
 theorem blockProg_fst (β : L → Bool) (x : L × Op Q) : (blockProg P β x).map Prod.fst =
     (List.finRange 7).map (pg P x.1) ++ (ecsOf P x.1 x.2.supp).map Prod.fst := by
@@ -417,20 +422,17 @@ def owner : PSite P → L
 
 theorem owner_of_mem_block {β : L → Bool} {x : L × Op Q} {s : PSite P}
     (h : s ∈ (blockProg P β x).map Prod.fst) : owner P s = x.1 := by
-  rw [← DagExRec.owner_of_mem_block ecProg_fst (gadProg_fst x.1 (β x.1) x.2) h]
-  rcases s with s | s <;> rfl
+  rcases s with ⟨_, _⟩ | ⟨_, _⟩ <;> exact (blocks P β).owner_of_mem_block h
 
 /-- **The locations of `PFT(D)` are pairwise distinct.** -/
 theorem nodup_ftProg (β : L → Bool) (hP : (P.map Prod.fst).Nodup) :
     ((ftProg P β).map Prod.fst).Nodup :=
-  DagExRec.nodup_compiled ecProg_fst (fun x => gadProg_fst x.1 (β x.1) x.2)
-    (List.nodup_finRange 11) (fun _ => List.nodup_finRange 7) Op.supp_nodup hP
+  (blocks P β).nodup_ft hP
 
 /-- **Every site is a location of `PFT(D)`.** -/
 theorem mem_ftProg (β : L → Bool) (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : PSite P) :
     s ∈ (ftProg P β).map Prod.fst :=
-  DagExRec.mem_compiled ecProg_fst (fun x => gadProg_fst x.1 (β x.1) x.2)
-    List.mem_finRange (fun _ => List.mem_finRange) (fun _ => exists_mem_of_isLink) hc s
+  (blocks P β).mem_ft hc s
 
 end FT
 
@@ -523,8 +525,6 @@ noncomputable def pft (C : Circuit Out) : Circuit Out where
   readout r := C.readout fun l =>
     if C.basis l then (trackZ C.prog C.basis (mask C.prog (ftBasis C.prog C.basis) true r)).reg l
     else trackX C.prog C.basis (mask C.prog (ftBasis C.prog C.basis) false r) l
-
-theorem pft_prog (C : Circuit Out) : (pft C).prog = ftProg C.prog C.basis := rfl
 
 theorem pft_basis (C : Circuit Out) : (pft C).basis = ftBasis C.prog C.basis := rfl
 

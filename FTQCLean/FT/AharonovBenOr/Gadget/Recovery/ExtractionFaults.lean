@@ -270,17 +270,6 @@ theorem recoveredColumns_basis_of_reportBudget
     ring
   · rfl
 
-theorem recoveredColumns_basis (C : LinearCode (ZMod p) I) (q : ℕ) (s : Schedule I)
-    (D : Finset I) (P : Pauli) (hp : P.support ⊆ columns D)
-    (e b : W) (he : phaseBudget D e ≤ q)
-    (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (c : C) (t : I → C) :
-    terminal C q s.order b (recentered c e t + P.x) =
-      PrivateReports.reported C q ((c.val + columnResidue P, b), columnRaw P e t) :=
-  recoveredColumns_basis_of_reportBudget C q s P e b
-    (fun j => (hammingNorm_add_le_phaseBudget D e _ (reportShift_support hp j)).trans he)
-    hd c t
-
 private def dataOnly (x : W) : Input I p := wordBasis.symm (x, 0)
 
 omit [DecidableEq I] in
@@ -467,39 +456,6 @@ theorem extraction_tail_recovered {R : Type} {C : LinearCode (ZMod p) I} {q : �
     selectRaw raw (runHalf C e b ψ (evalHistory HX.steps) (evalHistory HT.steps)) ∈
       weylSetSpan (HX.coordinates ∪ HT.coordinates) (extendCode C ψ) :=
   selectRaw_weylSetSpan _ _ _ _ (extraction_tail_recovered_coherent HX HT e b he hd ψ)
-
-/-- Stitch the noisy dit extraction and tail to the real supplied-target
-complementary half with a possibly faulty tail. A fault in the first
-extraction or tail can contribute a new incoming phase coordinate.
-The second tail contributes to final support after ideal phase
-extraction and leaves that earlier radius unchanged. -/
-theorem extraction_tail_stitched {R : Type}
-    {B C : LinearCode (ZMod p) I} {qX qZ : ℕ} {sX sZ : Schedule I}
-    {waitsX waitsZ : List (PrivateReports.Site I p)}
-    (HX : ExtractionHistory sX p) (TX : TailHistory B qX sX.order waitsX)
-    (TZ : TailHistory C qZ sZ.order waitsZ)
-    (c : I → (ZMod p)ˣ) (e z bX bZ : W)
-    (he : phaseBudget HX.coordinates e ≤ qX)
-    (hX : ((2 * qX + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (B : Set W))
-    (hz : phaseBudget (HX.coordinates ∪ TX.coordinates) z ≤ qZ)
-    (hZ : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (ψ : R × W → ℂ) (hψ : ∀ y, ψ y ≠ 0 → y.2 ∈ B)
-    (hF : ∀ y, wordAction (weightedFourierCircuit p c).op ψ y ≠ 0 → y.2 ∈ C)
-    (rawX rawZ : Record) :
-    let ψ' : R × B → ℂ := fun y => dataWeyl 0 z ψ (y.1, y.2.val)
-    let w := selectRaw rawX (runHalf B e bX ψ' (evalHistory HX.steps) (evalHistory TX.steps))
-    selectRaw rawZ (TZ.phaseRun c bZ (keepEarlierPorts w)) ∈
-      stitchedWeylSpan ((HX.coordinates ∪ TX.coordinates) ∪ TZ.coordinates) ψ := by
-  intro ψ' w
-  apply TZ.after_weylSetSpan c z bZ (HX.coordinates ∪ TX.coordinates) hz hZ ψ hF w _ rawZ
-  have hψz : ∀ y, dataWeyl 0 z ψ y ≠ 0 → y.2 ∈ B := by
-    rintro ⟨r, x⟩ hx
-    apply hψ (r, x)
-    intro h
-    apply hx
-    simp [dataWeyl, h]
-  have h := extraction_tail_recovered HX TX e bX he hX ψ' rawX
-  rwa [show extendCode B ψ' = _ from extendCode_restrict B _ hψz] at h
 
 end
 
@@ -800,19 +756,6 @@ def appendCharge {s : Schedule I} {C : LinearCode (ZMod p) I} {q : ℕ}
     {waits : List Ports} (H : ExtractionHistory s p) (T : TailHistory C q s.order waits) : ℕ :=
   replacementCount H.steps + replacementCount T.steps
 
-theorem card_union_coordinates_le_appendCharge {s : Schedule I}
-    {C : LinearCode (ZMod p) I} {q : ℕ} {waits : List Ports}
-    (H : ExtractionHistory s p) (T : TailHistory C q s.order waits) :
-    (H.coordinates ∪ T.coordinates).card ≤ appendCharge H T :=
-  (Finset.card_union_le _ _).trans
-    (Nat.add_le_add H.card_coordinates_le_replacements T.card_coordinates_le_replacements)
-
-theorem extraction_card_le_appendCharge {s : Schedule I}
-    {C : LinearCode (ZMod p) I} {q : ℕ} {waits : List Ports}
-    (H : ExtractionHistory s p) (T : TailHistory C q s.order waits) :
-    H.coordinates.card ≤ appendCharge H T :=
-  H.card_coordinates_le_replacements.trans (Nat.le_add_right _ _)
-
 /-- If both stages are unmarked their matrices are exactly the scheduled
 ideal matrices, including the identity contribution of scheduled waits. -/
 theorem appendCharge_zero_evaluations {s : Schedule I}
@@ -826,20 +769,6 @@ theorem appendCharge_zero_evaluations {s : Schedule I}
   · rw [evalHistory_eq_eval_of_replacementCount_eq_zero H.steps hX, H.schedule_eq]
   · rw [evalHistory_eq_eval_of_replacementCount_eq_zero T.steps hT, T.schedule_eq,
       eval_tailWithWaits]
-
-/-- Accounting for an earlier window and this appended circuit using
-one budget. An earlier charge of one forces all appended gates ideal;
-a zero earlier charge leaves at most one appended coordinate. -/
-theorem split_single_charge {s : Schedule I} {C : LinearCode (ZMod p) I} {q : ℕ}
-    {waits : List Ports} (H : ExtractionHistory s p) (T : TailHistory C q s.order waits)
-    (earlier : ℕ) (h : earlier + appendCharge H T ≤ 1) :
-    (earlier = 0 ∧ (H.coordinates ∪ T.coordinates).card ≤ 1) ∨
-      (earlier = 1 ∧ appendCharge H T = 0) := by
-  by_cases h0 : earlier = 0
-  · left
-    exact ⟨h0, (card_union_coordinates_le_appendCharge H T).trans (by simpa [h0] using h)⟩
-  · right
-    omega
 
 end FTQCLean.AharonovBenOr.RecoveryFaultSets
 

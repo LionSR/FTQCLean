@@ -60,32 +60,8 @@ open scoped Classical in
 theorem sum_sgn_code (C : LinearCode F2 ι) (v : ι → F2) :
     ∑ y, (if y ∈ C then CodeDeformation.sgn (v ⬝ᵥ y) else 0) =
       if v ∈ C.dual then (Fintype.card C : ℂ) else 0 := by
-  classical
-  split_ifs with hv
-  · have h : ∀ y, (if y ∈ C then CodeDeformation.sgn (v ⬝ᵥ y) else 0) =
-        if y ∈ C then (1 : ℂ) else 0 := by
-      intro y
-      split_ifs with hy
-      · rw [dotProduct_comm, LinearCode.mem_dual.1 hv y hy, CodeDeformation.sgn_zero]
-      · rfl
-    rw [Finset.sum_congr rfl fun y _ => h y, Finset.sum_boole]
-    simp [Fintype.card_subtype]
-  · rw [LinearCode.mem_dual] at hv
-    push Not at hv
-    obtain ⟨c, hc, hcv⟩ := hv
-    have hvc : v ⬝ᵥ c = 1 := by
-      rw [dotProduct_comm]
-      exact F2.eq_one_of_ne_zero hcv
-    set F : (ι → F2) → ℂ := fun y => if y ∈ C then CodeDeformation.sgn (v ⬝ᵥ y) else 0 with hF
-    have hshift : ∀ y, F (y + c) = -F y := by
-      intro y
-      simp only [hF, C.add_mem_iff_left hc, dotProduct_add, CodeDeformation.sgn_add, hvc,
-        CodeDeformation.sgn_one, mul_neg_one]
-      split_ifs <;> simp
-    have hsum : ∑ y, F y = ∑ y, F (y + c) :=
-      (Fintype.sum_equiv (Equiv.addRight c) (fun y => F (y + c)) F (fun _ => rfl)).symm
-    simp only [hshift, Finset.sum_neg_distrib] at hsum
-    exact CharZero.neg_eq_self_iff.1 hsum.symm
+  simp only [CodeDeformation.sgn, dotProduct_comm v]
+  rw [← Finset.sum_filter, LinearCode.sum_neg_one_pow_dotProduct, Nat.card_eq_fintype_card]
 
 end Fourier
 
@@ -316,7 +292,7 @@ theorem apply_smul_eq_inner {χ : (SurfaceQubit m → F2) → ℂ}
       intro v
       split_ifs with hv
       · rw [star_one, one_mul]
-        have := apply_add_of_mem hχ (a • surfaceXLog m) hv
+        have := CSSCode.apply_add_of_mem_codeSpace _ hχ hv (a • surfaceXLog m)
         rwa [add_sub_cancel] at this
       · rw [star_zero, zero_mul]
     rw [Finset.sum_congr rfl fun v _ => e v]

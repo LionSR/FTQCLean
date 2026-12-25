@@ -492,12 +492,6 @@ section
 
 variable {S : Ports} {E₀ : Mat (words S Q) Q} {a b n : ℕ}
 
-theorem columnErrors_mono (h : a ≤ b) :
-    columnErrors E₀ A a ≤ columnErrors E₀ A b := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨s, R, hs, hr, rfl⟩
-  exact Submodule.subset_span ⟨s, R, hs.trans h, hr, rfl⟩
-
 theorem combine_errors {M : InputCols Q S A} {N : InputCols Q S B}
     (hm : M ∈ columnErrors E₀ A a) (hn : N ∈ columnErrors E₀ B b) :
     beside M N ∈ columnErrors E₀ (side A B) (a + b) := by

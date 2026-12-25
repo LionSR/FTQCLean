@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.Quantum.Channel.Noise
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 
@@ -728,23 +729,13 @@ otherwise. -/
 theorem sum_neg_one_pow_form (x : Symp ι F2) :
     ∑ u : Symp ι F2, (-1 : ℂ) ^ (Symp.form u x).val =
       if x = 0 then (Fintype.card (Symp ι F2) : ℂ) else 0 := by
-  split_ifs with hx
-  · subst hx
-    simp
-  · obtain ⟨u₀, hu₀⟩ : ∃ u₀, Symp.form u₀ x ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hx (Symp.form_nondegenerate.2 x h)
-    have h1 : Symp.form u₀ x = 1 := F2.eq_one_of_ne_zero hu₀
-    set S := ∑ u : Symp ι F2, (-1 : ℂ) ^ (Symp.form u x).val
-    have hS : S = -S := by
-      calc S = ∑ u : Symp ι F2, (-1 : ℂ) ^ (Symp.form (u + u₀) x).val :=
-            (Fintype.sum_equiv (Equiv.addRight u₀) _ _ fun u ↦ rfl).symm
-        _ = -S := by
-          simp only [map_add, LinearMap.add_apply, F2.neg_one_pow_val_add, h1,
-            show (1 : ZMod 2).val = 1 from rfl, pow_one, mul_neg_one, Finset.sum_neg_distrib, S]
-    have : (2 : ℂ) * S = 0 := by linear_combination hS
-    simpa using this
+  classical
+  have hs := F2.sum_neg_one_pow_hom (R := ℂ) (Symp.form.flip x).toAddMonoidHom
+  have hx : (Symp.form.flip x).toAddMonoidHom = 0 ↔ x = 0 :=
+    ⟨fun h => Symp.form_nondegenerate.2 x fun u => DFunLike.congr_fun h u,
+      fun h => by subst h; ext; simp⟩
+  simp only [hx] at hs
+  exact hs
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- In characteristic two, `v + w = 0` exactly when `v = w`. -/

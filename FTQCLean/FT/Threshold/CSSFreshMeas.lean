@@ -378,7 +378,7 @@ theorem IsMeasDestructive.measThenPrep (hMD : C.IsMeasDestructive) : MeasThenPre
       intro j hj
       have hlink : BitTower.IsLink (skel C.prog) (l, q) := by
         refine ⟨?_, by simp [hnext, hj]⟩
-        rw [hskel, BitTower.outs_append _ (by rwa [map_fst_skel]), Op.supp_toBit]
+        rw [hskel, BitTower.outs_append _ (by rwa [map_fst_skel]), Op.hasSupp_toBit]
         simp [Op.supp]
       have h := hMD ⟨(l, q), hlink⟩ (by rw [isMeasAt_eq hsplit]; rfl)
       have hc := BitTower.Link.nextUse_eq (P := skel C.prog) ⟨(l, q), hlink⟩

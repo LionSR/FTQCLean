@@ -64,8 +64,8 @@ open CSSTower hiding Input Inv Site TrRel ValidBlock ValidEC ValidGad bell_tower
   blockProg_fst bw card_exRec_le card_ft_le card_tower_le ecProg ecProg_fst ec_ne_of_snd_ne
   ec_x ecsOf ecs_x es es_injective exists_sim fR finish_bad finish_good ft ftBasis ftBasis_dual
   ftProg ft_basis ft_outcome ft_prog ft_readout gadOp gadProg good_cnot good_meas good_prep
-  good_wait gs gs_injective ideal_ft inv_init inv_step levelReduction
-  mem_ecsOf mem_ecsOf_of mem_ftProg nodup_blockProg nodup_ftProg
+  good_wait gs gs_injective ideal_ft inv_init inv_step levelReduction mem_ecProg
+  mem_ecsOf mem_ecsOf_of mem_ftProg nodup_ftProg
   noisy_tower_ideal owner owner_of_mem_block piHom piHom_surjective sim_pic tower towerThreshold
   tower_statDist_le tower_succ tower_toleratesRate tower_zero trEC trEC_rel trEcs trEcs_rel trGad
   trGad_reg_ne trGad_reg_self trGad_rel trStep track track_add track_congr

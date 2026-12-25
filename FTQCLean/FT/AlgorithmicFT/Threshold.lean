@@ -260,7 +260,7 @@ theorem tvDist_withExtraction_le (hcol : IsSchedule τ H col) (hL : L.IsTransver
     (hw : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p) (hp : p < aftThreshold D r c) :
     tvDist (mixedDecodedOutLaw _ (L.detectorData pb mb τ H col hcol G)
         (L.withExtraction τ H col hcol).faultModel dec 0 (L.physicalInput pb τ) w)
-      (liftIdeal (cleanObsLaw _ (L.detectorData pb mb τ H col hcol G) (L.physicalInput pb τ) 0)) ≤
+      (liftIdeal (cleanObsLawAt _ (L.detectorData pb mb τ H col hcol G) (L.physicalInput pb τ) 0)) ≤
       16 * L.spacetimeVolume ι K D /
         (1 - √(p / aftThreshold D r c)) *
           (p / aftThreshold D r c) ^ ((d : ℝ) / (2 * (max 1 (r / 2) : ℕ))) := by
@@ -291,7 +291,7 @@ theorem tvDist_withExtraction_depolarizing_le (hcol : IsSchedule τ H col)
     tvDist (mixedDecodedOutLaw _ (L.detectorData pb mb τ H col hcol G)
         (L.withExtraction τ H col hcol).faultModel dec 0 (L.physicalInput pb τ)
           ((L.withExtraction τ H col hcol).depolWeight q))
-      (liftIdeal (cleanObsLaw _ (L.detectorData pb mb τ H col hcol G) (L.physicalInput pb τ) 0)) ≤
+      (liftIdeal (cleanObsLawAt _ (L.detectorData pb mb τ H col hcol G) (L.physicalInput pb τ) 0)) ≤
       16 * L.spacetimeVolume ι K D /
         (1 - √(p / aftThreshold D r c)) *
           (p / aftThreshold D r c) ^ ((d : ℝ) / (2 * (max 1 (r / 2) : ℕ))) :=

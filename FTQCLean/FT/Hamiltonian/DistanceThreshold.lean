@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentPrefixRuns
 import FTQCLean.FT.Hamiltonian.Threshold
 import FTQCLean.FT.Tower.CoherentCliffordPolylog
 import FTQCLean.FT.Hamiltonian.DistanceSupport
@@ -54,7 +55,7 @@ theorem statDist_le_of_cover [Fintype Out] [DecidableEq Out] (D : STower.Circuit
     (hG : ∀ Φ Φ', good Φ → good Φ' → ∀ M ∈ Frames D Φ, ∀ M' ∈ Frames D Φ', ∃ c : ℂ, ∀ o,
       gramQ (readQ D) (runC D.prog M) (runC D.prog M') o = c * P o)
     (W : Finset D.L → CoherentTower.Op (Cfg D.L D.Q) H) (ψ₀ : StateSp (Cfg D.L D.Q) H)
-    (hspan : ∀ Φ, W Φ ψ₀ ∈ runSpan D Φ D.prog) (hn : ‖(∑ Φ, W Φ) ψ₀‖ = 1) {ε : ℝ}
+    (hspan : ∀ Φ, W Φ ψ₀ ∈ runSpanP D Φ D.prog) (hn : ‖(∑ Φ, W Φ) ψ₀‖ = 1) {ε : ℝ}
     (hB : ‖(∑ Φ with ¬ good Φ, W Φ) ψ₀‖ ≤ ε) :
     statDist (outDistQ (readQ D) ((∑ Φ, W Φ) ψ₀)) P ≤ ε * (2 + 3 * ε) := by
   set S : Set (Cfg D.L D.Q → ℂ) :=

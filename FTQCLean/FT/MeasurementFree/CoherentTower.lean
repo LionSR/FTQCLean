@@ -350,27 +350,32 @@ theorem mrun_moveList_r_of_notMem (site : L → L') (P : List (L × MInstr Q K))
 
 end Runs
 
-/-! ### Links and the wiring of a circuit -/
+/-! ### Uses, links and the wiring of a circuit -/
 
 section Wiring
 
-variable {Q K L : Type} [DecidableEq L]
+export BitTower (firstUse nextUse outs lpos firstUse_cons lpos_le_length mem_of_firstUse
+  mem_of_nextUse exists_of_mem_outs mem_of_mem_outs nextUse_append outs_append mem_outs_of_firstUse
+  mem_outs_of_nextUse lpos_lt_of_nextUse lpos_firstUse_le lpos_nextUse_le lpos_injOn IsLink Link
+  wiring wiring_prod wiring_cons link_eq_of_cons_eq)
 
-/-- The support of a location, for the wiring (`FTQCLean.FT.Tower.Wiring`). -/
-instance : BitTower.HasSupp (MInstr Q K) Q :=
-  ⟨MInstr.supp⟩
+variable {Q K L : Type}
 
-theorem hasSupp_supp (ins : MInstr Q K) : BitTower.HasSupp.supp ins = ins.supp :=
-  rfl
+instance : BitTower.HasSupp (MInstr Q K) Q := ⟨MInstr.supp⟩
 
-theorem length_outs_le (P : List (L × MInstr Q K)) (l : L) : (outs P l).length ≤ 3 :=
-  length_outs_le_of MInstr.length_supp_le P l
+@[simp]
+theorem hasSupp_supp (ins : MInstr Q K) : BitTower.HasSupp.supp ins = ins.supp := rfl
+
+theorem length_outs_le [DecidableEq L] (P : List (L × MInstr Q K)) (l : L) :
+    (outs P l).length ≤ 3 :=
+  BitTower.length_outs_le_of MInstr.length_supp_le P l
 
 /-- **Every location has at most six links**: at most three incoming (one per bit) and three
 outgoing. -/
-theorem deg_wiring_le [DecidableEq Q] [Fintype Q] [Fintype L] {P : List (L × MInstr Q K)}
-    (hP : (P.map Prod.fst).Nodup) (j : L) : (wiring P hP).deg j ≤ 6 :=
-  deg_wiring_le_of MInstr.length_supp_le hP j
+theorem deg_wiring_le [DecidableEq Q] [DecidableEq L] [Fintype Q] [Fintype L]
+    {P : List (L × MInstr Q K)} (hP : (P.map Prod.fst).Nodup) (j : L) :
+    (wiring P hP).deg j ≤ 6 :=
+  BitTower.deg_wiring_le_of MInstr.length_supp_le hP j
 
 end Wiring
 
@@ -1400,7 +1405,7 @@ theorem card_link_le (C : MCircuit Out) :
     _ = 3 * Fintype.card C.L := by rw [sum_const, card_univ, smul_eq_mul, mul_comm]
   refine (card_le_card_of_injOn (fun k : Link C.prog => k.val.2) (t := (outs C.prog l).toFinset)
     (fun k hk => ?_) (fun k hk k' hk' h => ?_)).trans
-      ((List.toFinset_card_le _).trans (length_outs_le C.prog l))
+      ((List.toFinset_card_le _).trans (BitTower.length_outs_le_of MInstr.length_supp_le C.prog l))
   · have hk := (mem_filter.mp hk).2
     rw [List.coe_toFinset]
     exact hk ▸ k.property.1

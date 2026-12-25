@@ -137,7 +137,7 @@ theorem hZ_conj_mul (o : F2) :
 theorem hX_eq (o : F2) : hX o = hZ o * hadM := by
   ext a b
   rcases f2_cases a with rfl | rfl <;> rcases f2_cases o with rfl | rfl <;>
-    simp [hX, hZ, hadM, Matrix.mul_apply, F2.sum_univ]
+    simp [hX, hZ, hadM, Matrix.mul_apply, F2.sum_eq]
 
 theorem hadM_unitary : hadMᴴ * hadM = 1 := by
   rw [hadM_conjTranspose, hadM_mul_self]
@@ -180,7 +180,7 @@ theorem ketAbra_conj_mul (x : F2) :
   simp only [Matrix.mul_apply, conjTranspose_apply, ketAbra, Matrix.of_apply, diagonal_apply]
   by_cases ha : a = x <;> by_cases hb : b = x
   · subst ha; subst hb
-    rw [F2.sum_univ]
+    rw [F2.sum_eq]
     simpa using magicAmp_norm
   · have : a ≠ b := fun h => hb (h ▸ ha)
     simp [hb, this]

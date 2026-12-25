@@ -288,7 +288,7 @@ theorem isSome_firstUse {Mid : List (L × Op Q)} {x₀ : L × Op Q} (hx₀ : x�
   induction Mid with
   | nil => simp at hx₀
   | cons z Mid ih =>
-    rw [skel_cons, BitTower.firstUse_cons, Op.supp_toBit]
+    rw [skel_cons, BitTower.firstUse_cons, Op.hasSupp_toBit]
     split_ifs with h
     · rfl
     · rcases List.mem_cons.mp hx₀ with rfl | h'
@@ -308,7 +308,7 @@ theorem isLink_of_mem (hP : (P.map Prod.fst).Nodup) {Pre Mid : List (L × Op Q)}
     rw [h, skel_append, skel_cons]
   refine ⟨?_, ?_⟩
   · change q ∈ BitTower.outs (skel P) x₁.1
-    rw [hs, BitTower.outs_append _ hl, Op.supp_toBit]
+    rw [hs, BitTower.outs_append _ hl, Op.hasSupp_toBit]
     exact hq₁
   · change (BitTower.nextUse (skel P) x₁.1 q).isSome = true
     rw [hs, BitTower.nextUse_append _ hl]

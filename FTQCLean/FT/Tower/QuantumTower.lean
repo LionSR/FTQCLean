@@ -196,6 +196,34 @@ def PrepFirstS (S : Set Q) : List (L × Op Q) → Prop
     | .meas q => q ∈ S ∧ PrepFirstS S P
     | .wait q => q ∈ S ∧ PrepFirstS S P
 
+/-- **The first location of a program that prepares first**: it acts on prepared qubits unless it is
+a preparation, and the rest of the program prepares first from a set `S'` that contains `S` and the
+qubits of this location, and has at most the qubit prepared by it more than `S`. -/
+theorem PrepFirstS.exists_tail_subset {S : Set Q} {l : L} {op : Op Q}
+    {R : List (L × Op Q)} (h : PrepFirstS S ((l, op) :: R)) : ∃ S', PrepFirstS S' R ∧
+      (∀ q ∈ op.supp, q ∈ S ∨ op = .prep q) ∧ (∀ q, q ∈ S' → q ∉ S → op = .prep q) ∧
+      S ⊆ S' ∧ ∀ q ∈ op.supp, q ∈ S' := by
+  cases op with
+  | prep q =>
+    exact ⟨insert q S, h, by simp [Op.supp], fun q' h1 h2 => by rw [h1.resolve_right h2],
+      Set.subset_insert _ _, by simp [Op.supp]⟩
+  | cnot a b _ =>
+    exact ⟨S, h.2.2, by simp [Op.supp, h.1, h.2.1], fun q h1 h2 => absurd h1 h2, subset_rfl,
+      by simp [Op.supp, h.1, h.2.1]⟩
+  | meas q =>
+    exact ⟨S, h.2, by simp [Op.supp, h.1], fun q h1 h2 => absurd h1 h2, subset_rfl,
+      by simp [Op.supp, h.1]⟩
+  | wait q =>
+    exact ⟨S, h.2, by simp [Op.supp, h.1], fun q h1 h2 => absurd h1 h2, subset_rfl,
+      by simp [Op.supp, h.1]⟩
+
+/-- `PrepFirstS.exists_tail_subset` without the lower bound on `S'`. -/
+theorem PrepFirstS.exists_tail {S : Set Q} {l : L} {op : Op Q} {R : List (L × Op Q)}
+    (h : PrepFirstS S ((l, op) :: R)) : ∃ S', PrepFirstS S' R ∧
+      (∀ q ∈ op.supp, q ∈ S ∨ op = .prep q) ∧ ∀ q, q ∈ S' → q ∉ S → op = .prep q :=
+  let ⟨S', h1, h2, h3, _⟩ := h.exists_tail_subset
+  ⟨S', h1, h2, h3⟩
+
 variable [DecidableEq Q]
 
 /-- **The waits on unprepared qubits become preparations** (`T`: the qubits already prepared).
@@ -572,9 +600,6 @@ noncomputable def towerQ (C : Circuit Out) : ℕ → Circuit Out
 
 @[simp]
 theorem towerQ_zero (C : Circuit Out) : towerQ C 0 = C := rfl
-
-theorem towerQ_succ (C : Circuit Out) (k : ℕ) : towerQ C (k + 1) = ft false (fixC (towerQ C k)) :=
-  rfl
 
 /-- **Every level of the quantum tower acts on prepared qubits only**, if `C` does. -/
 theorem prepFirst_towerQ (C : Circuit Out) (hC : PrepFirst ∅ C.prog) :

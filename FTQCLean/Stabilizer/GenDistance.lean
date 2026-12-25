@@ -23,7 +23,7 @@ variable {ι K A : Type*} [Fintype ι] [CommRing K] [DecidableEq K] [AddCommGrou
 /-- **The distance condition in symplectic form**: for a subgroup `N` whose membership is decided
 by the symplectic vector, the elements of `N` of weight less than `d` have symplectic vector in `H`
 exactly when the vectors of `N` of weight less than `d` lie in `H`. -/
-theorem forall_weight_lt_iff {N : Subgroup (GenPauli ι φ)} {W H : Set (Symp ι K)}
+theorem forall_weight_lt_iff_of_mem {N : Subgroup (GenPauli ι φ)} {W H : Set (Symp ι K)}
     (hN : ∀ {P : GenPauli ι φ}, P ∈ N ↔ P.toSymp ∈ W) {d : ℕ} :
     (∀ P ∈ N, P.weight < d → P.toSymp ∈ H) ↔ ∀ v ∈ W, Symp.weight v < d → v ∈ H := by
   constructor

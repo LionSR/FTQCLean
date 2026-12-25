@@ -277,7 +277,7 @@ theorem outs1_of_waits {t : ℕ} (hw : ∀ {B : Type} [Fintype B] [DecidableEq B
     rfl
   have h := hw (fun _ : Unit => r) Q (fun _ => hr) (fun _ => ρ) (fun _ => hρ)
     (M.submatrix eV.symm eV.symm) (by
-      refine (hM.submatrix_comp_equiv g).mono fun v hv => ?_
+      refine (hM.submatrix_equiv g).mono fun v hv => ?_
       obtain ⟨a, ha, rfl⟩ := mem_map.1 hv
       exact mem_filter.2 ⟨mem_univ _, (mem_filter.1 ha).2⟩)
   have h1 : ∀ T ∈ outs Cq pass (fun _ : Unit => r + #Q) {1},

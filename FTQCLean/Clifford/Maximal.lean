@@ -5,37 +5,24 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.DenseSU
 import FTQCLean.Clifford.MaximalReduction
+import FTQCLean.FT.UniversalityInfinite
 import Mathlib.GroupTheory.Nilpotent
 
 /-!
-# Maximality of the Clifford group and Theorem 6.9 on every register
+# Theorem 6.9 on every register, and steps of a second proof of maximality
 
-This file proves that the Clifford group `C_n` on `n` qubits is maximal among the subgroups of
-`U(2^n)` that are finite modulo phases (Nebe, Rains and Sloane), for every `n`, and deduces
+The maximality of the Clifford group `C_n` among the subgroups of `U(2^n)` that are finite modulo
+phases (Nebe, Rains and Sloane) is `UniversalityInfinite.cliffordMaximal`, proved in
+`FTQCLean.Clifford.Matrix.Maximal` and `FTQCLean.FT.UniversalityInfinite`. This file deduces from it
 Theorem 6.9 of the book without any restriction on the extra gate: every group of unitaries that
 strictly contains the Clifford group is dense.
 
-The proof of maximality. Let `C_n ≤ G` with `G` finite modulo phases, and let `G₁` be the finite
-group of the elements of `G` of determinant one.
-
-1. **Congruence kernel** (`FTQCLean.Clifford.MaximalReduction`). Let `O` be a valuation ring of `ℂ`
-   in which `2` is not a unit, `𝔪` its maximal ideal, and `R` the `O`-span of `G₁`. The elements
-   `g ∈ G₁` with `g - 1 ∈ 𝔪 R` form a normal `2`-subgroup `K` of `G₁`.
-2. **`K` contains the Pauli matrices up to phases.** For `v ≠ 0` the rotation
-   `r = exp(-iπ/4 σ_v) = (1 - i σ_v)/√2` is a Clifford unitary of determinant one with
-   `r² = -i σ_v` and `r² - 1 = √2 (r - √2) ∈ 𝔪 R` (`pauliRot_sq_sub_one`).
-3. **The Clifford unitaries in `K` are phases times Pauli matrices.** Their images in the
-   symplectic group `Sp(2n, F₂)` form a normal `2`-subgroup, and there is no nontrivial one
-   (`eq_bot_of_normal_of_isPGroup`): it fixes a nonzero vector, hence all of them by
-   transitivity.
-4. **`K` consists of phases times Pauli matrices** (`exists_smul_sig_of_mem`). An element of `K`
-   that normalizes `K ∩ C_n` conjugates Pauli matrices to phases times Pauli matrices, so it lies
-   in `C_n`; as `K` is nilpotent, `K ∩ C_n = K`.
-5. Since `K` is normal in `G₁`, every element of `G₁` conjugates Pauli matrices to phases times
-   Pauli matrices, so `G₁ ≤ C_n`, and `G ≤ C_n` because `C_n` contains all phases.
-
-Theorem 6.9 for the groups that are infinite modulo phases is in `FTQCLean.FT.UniversalityInfinite`
-and the passage to the special unitary group in `FTQCLean.Clifford.DenseSU`.
+The file also keeps the steps of a second argument for maximality, through a congruence kernel
+(`FTQCLean.Clifford.MaximalReduction`): for `v ≠ 0` the rotation `r = exp(-iπ/4 σ_v)` is a
+Clifford unitary of determinant one with `r² = -i σ_v` and `r² - 1 = √2 (r - √2)`
+(`pauliRot_sq_sub_one`); the symplectic group `Sp(2n, F₂)` has no nontrivial normal `2`-subgroup
+(`eq_bot_of_normal_of_isPGroup`); a normal `2`-subgroup containing these rotations consists of
+phases times Pauli matrices (`exists_smul_sig_of_mem`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
 Section 6.5, Theorem 6.9 (p. 107); G. Nebe, E. M. Rains and N. J. A. Sloane, *The invariants of
@@ -45,11 +32,11 @@ the Clifford groups*, Des. Codes Cryptogr. 24 (2001), Theorem 6.5 (maximality).
 
 * `CliffordMaximality.eq_bot_of_normal_of_isPGroup`: `Sp(2n, F₂)` has no nontrivial normal
   `2`-subgroup.
-* `UniversalityInfinite.cliffordMaximal`: the Clifford group is maximal among the groups that are
-  finite modulo phases.
 * `UniversalityInfinite.dense_of_clifford_lt`, `UniversalityInfinite.dense_clifford_sup_zpowers`,
   `UniversalityInfinite.eq_clifford_or_dense`: **Theorem 6.9** in the unitary group.
-* `Clifford.specialUnitaryGroup_subset_closure`: **Theorem 6.9** in the special unitary group.
+
+Theorem 6.9 in the special unitary group is `Clifford.specialUnitaryGroup_subset_closure` in
+`FTQCLean.Clifford.Matrix.Universality`.
 -/
 
 open Matrix Pauli ClosedSubgroupTangent UniversalityInfinite UniversalityPauliRotation
@@ -262,7 +249,7 @@ theorem exists_phase_mul_det_eq_one {n : Type*} [Fintype n] [DecidableEq n] [Non
     (g : Matrix.unitaryGroup n ℂ) : ∃ (μ : ℂ) (z : Matrix.unitaryGroup n ℂ),
       (z : Matrix n n ℂ) = μ • 1 ∧
         ((z * g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ).det = 1 := by
-  obtain ⟨μ, -, hsu⟩ := Universality.exists_phase_root g
+  obtain ⟨μ, -, hsu⟩ := Matrix.exists_phase_mem_specialUnitaryGroup g
   obtain ⟨hU, hdet⟩ := Matrix.mem_specialUnitaryGroup_iff.mp hsu
   refine ⟨μ⁻¹, ⟨_, hU⟩ * g⁻¹, ?_, ?_⟩
   · change (μ⁻¹ • g.val) * g.valᴴ = μ⁻¹ • 1
@@ -382,68 +369,6 @@ matrices. -/
 def matrixHom {n : Type*} [Fintype n] [DecidableEq n] (G : Subgroup (Matrix.unitaryGroup n ℂ)) :
     G →* Matrix n n ℂ := (Matrix.unitaryGroup n ℂ).subtype.comp G.subtype
 
-/-- **The Clifford group is maximal among the groups that are finite modulo phases**, on every
-finite register (Nebe, Rains and Sloane, *The invariants of the Clifford groups*, Theorem 6.5):
-a subgroup of `U(2^n)` that contains the Clifford group and is finite modulo phases is the
-Clifford group. -/
-theorem _root_.UniversalityInfinite.cliffordMaximal (ι : Type*) [Fintype ι] [DecidableEq ι] :
-    CliffordMaximal ι := by
-  intro G hCG hfin
-  -- The finite subgroup of the elements of determinant one.
-  set G₁ : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ) :=
-    G ⊓ (Matrix.detMonoidHom.comp (Matrix.unitaryGroup (ι → F2) ℂ).subtype).ker with hG₁
-  have hmem : ∀ g, g ∈ G₁ ↔ g ∈ G ∧ (g : Matrix (ι → F2) (ι → F2) ℂ).det = 1 := fun g ↦ Iff.rfl
-  have : Finite G₁ := by
-    obtain ⟨F, hF⟩ := hfin
-    exact finite_of_finiteModPhases ⟨F, fun g hg ↦ hF g hg.1⟩ fun g hg ↦ ((hmem g).mp hg).2
-  -- A valuation ring of `ℂ` in which `2` is not a unit, and the congruence kernel.
-  obtain ⟨O, hO⟩ := ValuationSubring.exists_natCast_mem_maximalIdeal (K := ℂ) Nat.prime_two
-  set K₁ : Subgroup G₁ := congruenceKernel (maximalIdeal O) (matrixHom G₁) with hK₁
-  have hinj : Function.Injective (matrixHom G₁) :=
-    Subtype.val_injective.comp Subtype.val_injective
-  have hK : IsPGroup 2 (K₁.map G₁.subtype) :=
-    (isPGroup_congruenceKernel Nat.prime_two hO hinj).map _
-  have : Finite (K₁.map G₁.subtype) :=
-    Set.Finite.to_subtype ((Set.toFinite (K₁ : Set G₁)).image G₁.subtype)
-  have hn : ∀ C ∈ G₁, ∀ k ∈ K₁.map G₁.subtype, C * k * C⁻¹ ∈ K₁.map G₁.subtype :=
-    fun C hC k hk ↦ conj_mem_map_subtype (normal_congruenceKernel _ _) hC hk
-  -- The congruence kernel contains `-i σ_v` for `v ≠ 0`.
-  have hsq : ((√2 : ℝ) : ℂ) ^ 2 = 2 := by
-    rw [← Complex.ofReal_pow, Real.sq_sqrt zero_le_two, Complex.ofReal_ofNat]
-  have hsO : ((√2 : ℝ) : ℂ) ∈ O :=
-    O.mem_of_pow_mem two_ne_zero (hsq ▸ (2 : O).property)
-  have hsm : (⟨_, hsO⟩ : O) ∈ maximalIdeal O := by
-    refine Ideal.IsPrime.mem_of_pow_mem inferInstance 2 ?_
-    convert hO
-    exact Subtype.ext hsq
-  have hP : ∀ v : Symp ι F2, v ≠ 0 → ∃ k ∈ K₁.map G₁.subtype,
-      (k : Matrix (ι → F2) (ι → F2) ℂ) = (-Complex.I) • sig v := by
-    intro v hv
-    set r : G₁ := ⟨_, (hmem _).mpr ⟨hCG (pauliRot_mem_clifford v), det_pauliRot hv _⟩⟩
-    refine ⟨_, ⟨r * r, ?_, rfl⟩, pauliRot_sq v⟩
-    rw [SetLike.mem_coe, hK₁, mem_congruenceKernel]
-    have h1 : matrixHom G₁ (r * r) - 1 = (⟨_, hsO⟩ : O) • (matrixHom G₁ r -
-        (⟨_, hsO⟩ : O) • matrixHom G₁ 1) := by
-      rw [map_mul, map_one]
-      exact pauliRot_sq_sub_one v
-    rw [h1]
-    exact Submodule.smul_mem_smul hsm (sub_mem (subset_span ⟨r, rfl⟩)
-      (Submodule.smul_mem _ _ (subset_span ⟨1, rfl⟩)))
-  -- Every element of determinant one is a Clifford unitary.
-  have hG₁C : G₁ ≤ Clifford ι := by
-    intro g hg
-    refine mem_clifford_of_forall_conj fun v hv ↦ ?_
-    obtain ⟨k, hk, hkv⟩ := hP v hv
-    obtain ⟨c, w, hw⟩ := exists_smul_sig_of_mem hK
-      (fun C hC hdet ↦ hn C ((hmem C).mpr ⟨hCG hC, hdet⟩)) hP (hn g hg k hk)
-    exact ⟨k, c, w, hkv, hw⟩
-  -- Remove the phase of an arbitrary element.
-  intro g hg
-  obtain ⟨μ, z, hz, hdet⟩ := exists_phase_mul_det_eq_one g
-  have hzC : z ∈ Clifford ι := Universality.phase_mem_clifford hz
-  exact (Subgroup.mul_mem_cancel_left _ hzC).mp
-    (hG₁C ((hmem _).mpr ⟨G.mul_mem (hCG hzC) hg, hdet⟩))
-
 end CliffordMaximality
 
 namespace UniversalityInfinite
@@ -473,23 +398,3 @@ theorem eq_clifford_or_dense {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)
   hG.eq_or_lt.imp Eq.symm dense_of_clifford_lt
 
 end UniversalityInfinite
-
-/-- **Gottesman, Theorem 6.9** (p. 107), in the special unitary group, on every finite register: a
-group of unitaries of determinant one that contains every Clifford unitary of determinant one and
-some unitary outside the Clifford group is dense in the special unitary group: every unitary of
-determinant one is a limit of elements of the group.
-
-**Book ambiguity:** the book writes `Ĉ_n ⊂ G ⊆ SU(2^n)` and `G ≠ Ĉ_n`, although `Ĉ_n` is a
-quotient of the Clifford group and not a subgroup of `SU(2^n)`. The reading formalized here: `G`
-contains the Clifford unitaries of determinant one (which map onto `Ĉ_n`) and an element that is
-not in the Clifford group. -/
-theorem Clifford.specialUnitaryGroup_subset_closure {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)}
-    (hG : ∀ U ∈ G, (U : Matrix (ι → F2) (ι → F2) ℂ).det = 1)
-    (hC : ∀ U ∈ Clifford ι, (U : Matrix (ι → F2) (ι → F2) ℂ).det = 1 → U ∈ G)
-    (hne : ∃ U ∈ G, U ∉ Clifford ι) :
-    (Matrix.specialUnitaryGroup (ι → F2) ℂ : Set (Matrix (ι → F2) (ι → F2) ℂ)) ⊆
-      closure ((fun U : Matrix.unitaryGroup (ι → F2) ℂ => (U : Matrix (ι → F2) (ι → F2) ℂ)) ''
-        (G : Set (Matrix.unitaryGroup (ι → F2) ℂ))) :=
-  CliffordDense.specialUnitaryGroup_subset_closure_of_cliffordMaximal (cliffordMaximal ι)
-    hG hC hne

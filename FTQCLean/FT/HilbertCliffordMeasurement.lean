@@ -839,7 +839,7 @@ theorem sum_piKron_eq {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i = 1)
     split_ifs with hi
     · rw [Matrix.mul_assoc, wpow_mul_self (hW i), Matrix.mul_one]
     · rw [Matrix.smul_mul, Matrix.one_mul, hA b i hi]
-  rw [F2.sum_univ, key, key]
+  rw [F2.sum_eq, key, key]
   congr 1
   simp [wpow]
 
@@ -882,7 +882,7 @@ theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i
     catOut (m i) * onCat (M i) * G i * ctrlW (W i) * catIn (N i *ᵥ Pi.single b 1)
   have hcat : PauliFrame.CatMeasCircuit.catVec ι =
       ∑ b : F2, blockVec (fun _ : ι => (Pi.single b 1 : F2 → ℂ)) := by
-    rw [F2.sum_univ, blockVec_single, blockVec_single]
+    rw [F2.sum_eq, blockVec_single, blockVec_single]
     rfl
   have hround : round W (Matrix.piKron N *ᵥ PauliFrame.CatMeasCircuit.catVec ι) G M m =
       ∑ b, Matrix.piKron (A b) := by
@@ -1062,7 +1062,7 @@ theorem hadOne_mul_self : hadOne * hadOne = 1 := by
   have h11 : (1 : F2) * 1 = 1 := by decide
   have h := inv_sqrt_two_mul_self'
   ext a b
-  rw [Matrix.mul_apply, F2.sum_univ]
+  rw [Matrix.mul_apply, F2.sum_eq]
   simp only [hadOne, hAmp, Matrix.of_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
@@ -1106,7 +1106,7 @@ theorem logProj_hBar_mulVec (y : (Fin 1 → F2) → ℂ) :
     norm_num at hq
   have hsum : ∀ f : (Fin 1 → F2) → ℂ, ∑ x, f x = f (fun _ => 0) + f (fun _ => 1) := by
     intro f
-    rw [← (Equiv.funUnique (Fin 1) F2).symm.sum_comp, F2.sum_univ]
+    rw [← (Equiv.funUnique (Fin 1) F2).symm.sum_comp, F2.sum_eq]
     rfl
   have hP : ∀ s x : Fin 1 → F2, logProj hBar 0 s x =
       (1 / 2) * ((if s 0 = x 0 then 1 else 0) + q⁻¹ * sgn (s 0 * x 0)) := by

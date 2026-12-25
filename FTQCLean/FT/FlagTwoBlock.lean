@@ -51,8 +51,8 @@ theorem CSSCode.distGE_hat_of_xDistGE_of_zDistGE {ι : Type*} [Fintype ι]
   intro v hv hw
   rw [CSSCode.mem_dual_hat_toStabCode] at hv
   rw [CSSCode.mem_hat_toStabCode]
-  exact ⟨hx _ hv.1 ((Symp.hammingNorm_x_le_weight v).trans_lt hw),
-    hz _ hv.2 ((Symp.hammingNorm_z_le_weight v).trans_lt hw)⟩
+  exact ⟨hx _ hv.1 ((PauliFrame.hammingNorm_x_le_weight v).trans_lt hw),
+    hz _ hv.2 ((PauliFrame.hammingNorm_z_le_weight v).trans_lt hw)⟩
 
 namespace PauliFrame
 

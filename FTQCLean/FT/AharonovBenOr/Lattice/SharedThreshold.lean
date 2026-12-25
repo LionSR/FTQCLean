@@ -80,7 +80,8 @@ structure Stretched (V : SetUp T) (C : Problem X d b) where
 abbrev simulationFamily {V : SetUp T} (z : ∀ C : Problem X d b, ℕ → Stretched V C) :
     ProtocolFamily :=
   .ofAccurate (fun C => C.task.noisy)
-    fun C k => (z C k).rows.noisyCircuit ((z C k).load C.task.word) (C.task.result ∘ (z C k).read)
+    (fun C k => (z C k).rows.noisyCircuit ((z C k).load C.task.word) (C.task.result ∘ (z C k).read))
+    (fun _ => ⟨Rows.passive _ _⟩) fun _ _ => ⟨Rows.passive _ _⟩
 
 /-- **Theorem 15 of Aharonov and Ben-Or, for the threshold of a protocol family** (Gottesman,
 Definition 14.10), on lattices of dimension `d + 1`. The threshold is at least a positive number

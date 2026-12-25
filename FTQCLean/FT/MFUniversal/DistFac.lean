@@ -765,7 +765,7 @@ theorem prod_tz_listMap {σ : FW → F2} (h : ∀ i, i ∉ infoQ → σ (FW.q i)
 otherwise. -/
 theorem sum_hb_mul_sgn (a c : F2) :
     ∑ t, hb a t * sgn (c * t) = if a = c then 2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ else 0 := by
-  rw [F2.sum_univ]
+  rw [F2.sum_eq]
   rcases f2_cases a with rfl | rfl <;> rcases f2_cases c with rfl | rfl <;>
     simp [hb, PauliFrame.ECCircuit.sgn_one] <;> ring
 

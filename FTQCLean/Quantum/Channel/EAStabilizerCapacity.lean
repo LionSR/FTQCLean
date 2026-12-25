@@ -321,8 +321,8 @@ theorem sum_star_mul_eq_sum_bobPauli {L : Type} (E : Matrix ((ι ⊕ κ) → F2)
     intro v A
     rw [show (if b' = v then (2 : ℂ) ^ Fintype.card κ else 0) =
         if b' + v = 0 then (2 : ℂ) ^ Fintype.card κ else 0 from
-        if_congr HierarchyTeleportation.fn_add_eq_zero_iff.symm rfl rfl,
-      ← HierarchyTeleportation.sum_neg_one_pow_dotProduct, Finset.mul_sum]
+        if_congr F2.vec_add_eq_zero_iff.symm rfl rfl,
+      ← F2.sum_neg_one_pow_dotProduct, Finset.mul_sum]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
     rw [dotProduct_add, F2.neg_one_pow_val_add]
     ring
@@ -331,7 +331,7 @@ theorem sum_star_mul_eq_sum_bobPauli {L : Type} (E : Matrix ((ι ⊕ κ) → F2)
   simp_rw [← Finset.mul_sum, mul_right_comm _ _ (E _ r'), hchar, mul_ite, mul_zero,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   rw [sum_elim_add_sum_elim, show b' + (b + b') = b by
-    rw [add_comm b b', ← add_assoc, HierarchyTeleportation.fn_add_self, zero_add]]
+    rw [add_comm b b', ← add_assoc, F2.vec_add_self, zero_add]]
   field_simp
 
 /-- The encoder sandwiches every Pauli operator of nonzero syndrome to zero:
@@ -375,7 +375,7 @@ theorem sum_star_encoderMatrix_mul
   simp_rw [hsand]
   rw [Finset.sum_eq_single (0 : κ → F2) (fun w _ hw ↦ by simp [hw]) (by simp)]
   simp only [zero_dotProduct, ZMod.val_zero, pow_zero, one_mul, and_true,
-    HierarchyTeleportation.fn_add_eq_zero_iff]
+    F2.vec_add_eq_zero_iff]
   by_cases hb : b = b' <;> by_cases hr : r = r' <;> simp [hb, hr, Matrix.one_apply]
 
 end BobMarginal
@@ -569,7 +569,7 @@ theorem succProb_le_fidelity_eaFrameCode [Fintype K'] [DecidableEq K'] [NeZero M
         F.encoderMatrix z).trace := by
     intro s
     rw [eaKraus_op_eaFrameCode, Matrix.trace_smul, smul_eq_mul, Complex.normSq_mul,
-      Complex.normSq_ofReal, trace_submatrix_equiv, Equiv.symm_apply_apply, hc]
+      Complex.normSq_ofReal, Matrix.trace_submatrix_equiv, Equiv.symm_apply_apply, hc]
   refine le_of_le_of_eq ?_ (Finset.sum_congr rfl fun s _ ↦ key s).symm
   rw [← Finset.mul_sum]
   split_ifs with hs
@@ -697,13 +697,8 @@ theorem eaCapacity_pauliChannel {p : Fin 4 → ℝ} (hp : ∀ i, 0 ≤ p i) (hp1
 theorem eaCapacity_depolarizingChannel {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     eaCapacity (depolarizingChannel p) =
       1 - (Real.binEntropy p + p * Real.log 3) / (2 * Real.log 2) := by
-  have hw : ∀ i, 0 ≤ (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i := fun i ↦ by
-    fin_cases i <;> simp <;> linarith
-  have hs : ∑ i, (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i = 1 := by
-    simp only [Fin.sum_univ_four]
-    simp
-    ring
-  rw [depolarizingChannel, eaCapacity_pauliChannel hw hs, sum_negMulLog_depolarizing']
+  rw [depolarizingChannel, eaCapacity_pauliChannel (depolarizing_weight_nonneg hp0 hp1)
+    (sum_depolarizing_weight p), sum_negMulLog_depolarizing]
 
 end EAHashing
 

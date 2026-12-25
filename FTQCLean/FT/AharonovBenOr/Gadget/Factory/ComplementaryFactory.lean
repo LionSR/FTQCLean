@@ -190,22 +190,6 @@ noncomputable def terminalPrefix (α : W) (ha : Function.Injective α)
     List.filterMap_map, Function.comp_def, apply_ite]
   simp [FactoryWireClock.retirement]
 
-/-- A resource cut has the same occurrence index and physical label
-after recompiling the paired predicate. -/
-theorem resource_clock (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin k ↪ I) (b : FactoryResourceCoverage.BlockTick)
-    (t : FactoryResourceClock.Tick p e (FactoryResourceCoverage.Fill p α ha h₀ e)) :
-    ∃ q : FactoryWireClock.Occurrence p ((nativeSegments p α ha h₀ e).steps p),
-      q.val = (FactoryResourceCoverage.occurrence p α ha h₀ e b t).val ∧
-        FactoryWireClock.operation p q = FactoryWireClock.operation p
-          (FactoryResourceCoverage.occurrence p α ha h₀ e b t) :=
-  by
-    let s := nativeSegments p α ha h₀ e
-    have hs : s.resources = (Schedule.nativeSegments p α ha h₀ e).resources := by
-      simp only [s, nativeSegments]
-    exact ⟨FactoryResourceCoverage.occurrenceWithin p α ha h₀ e s hs b t,
-      FactoryResourceCoverage.occurrenceWithin_eq p α ha h₀ e s hs b t⟩
-
 /-- The corrected compiler with its flag bank still live, immediately
 after the elementary conditional swap. -/
 noncomputable def cleanBeforeReadout (α : W) (ha : Function.Injective α)

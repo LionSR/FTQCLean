@@ -182,10 +182,6 @@ private theorem edgeFinset_pathGraph (n : ℕ) :
       · left; simp
       · right; simp
 
-private theorem edgePhase_eq_czSign {n : ℕ} (x : Fin (n + 1) → F2) (i : Fin n) :
-    StabCode.edgePhase x s(i.castSucc, i.succ) = czSign (x i.castSucc) (x i.succ) :=
-  rfl
-
 /-- The amplitudes of the cluster state with input `|+⟩`. -/
 private theorem cluster_plus_apply (n : ℕ) (x : Fin (n + 1) → Fin 2) :
     cluster n plus x = s2 ^ (n + 1) * ∏ i : Fin n, czSign (x i.castSucc) (x i.succ) := by
@@ -304,7 +300,7 @@ theorem toF2_hadamard_mul_rz (φ : ℝ) :
       cons_val_zero, cons_val_one, show (0 : F2).val = 0 from rfl,
       show (1 : F2).val = 1 from rfl, Fin.zero_eta, Fin.mk_one, mul_one, mul_zero, add_zero,
       zero_add, Qubit.hadamard, smul_of, Qubit.rot, Matrix.smul_apply, Pi.smul_apply, zero_mul,
-      pow_zero, smul_eq_mul, F2.sum_univ, diagonal_apply_eq, pow_one, one_mul, ne_eq, one_ne_zero,
+      pow_zero, smul_eq_mul, F2.sum_eq, diagonal_apply_eq, pow_one, one_mul, ne_eq, one_ne_zero,
       zero_ne_one, not_false_eq_true, diagonal_apply_ne, Nat.reduceAdd, even_two, Even.neg_pow,
       one_pow, mul_neg, neg_inj] <;>
     first

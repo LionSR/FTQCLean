@@ -64,6 +64,12 @@ theorem rotate_ne (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
     rw [hi', Nat.mod_self] at h
     omega
 
+theorem rotate_symm_ne (hL : 2 ≤ L) (i : Fin L) : (finRotate L).symm i ≠ i := by
+  intro h
+  apply rotate_ne hL i
+  conv_lhs => rw [← h]
+  exact (finRotate L).apply_symm_apply i
+
 private theorem ring_entry (hL : 2 ≤ L) (i j : Fin L) :
     ringRepCheck L hL i j =
       (if i = j then 1 else 0) + (if finRotate L i = j then 1 else 0) := by
