@@ -7,16 +7,16 @@ import FTQCLean.FT.AsyncNoise
 import FTQCLean.FT.SweepRule.Unitary.Reduction
 
 /-!
-# The measurement-free circuit: causes, effects, and the reduction to Toom's rule
+# A threshold for the measurement-free circuit, for Pauli frames
 
-`restored_of_good`: for Pauli errors on the locations of the circuit of `Frame.lean` the encoded
-state of the 4D toric code survives if the success condition of the threshold theorem for Toom's
-rule, `SweepRule.Dim.threshold`, holds in both sectors. The probability is not yet estimated here.
+`frame_threshold`: with local stochastic Pauli noise on all locations of the circuit of `Frame.lean`
+the encoded state of the 4D toric code survives. The proof reduces each sector to the threshold
+theorem for Toom's rule, `SweepRule.Dim.threshold`.
 
 **Constants.** One faulty location causes at most `7` new errors and measurement errors of one
 sector (`card_effects_le`). The two sectors are treated one after the other, so faults that act on
 both are not counted twice. Each new error has at most `causes = 1368576` possible locations; this
-number is very crude.
+number is very crude. So noise of the rate `p` gives noise of the rate `causes * p ^ (1 / 7)`.
 -/
 
 open Finset
@@ -25,7 +25,8 @@ namespace SweepRule.Unitary
 
 variable {L T : ℕ}
 
-/-- The locations of `T` rounds: the half round, the step, and the cell of the gate. -/
+/-- The locations of `T` rounds: the half round, the step, and the cell of the gate. In a step with
+gates a data qubit has a location of its own as well, so more faults are allowed than necessary. -/
 abbrev CLoc (T L : ℕ) := (Fin (2 * T) × Fin 11) × Cell 4 L
 
 /-- The location can cause the fault `z` of the sector `s`. -/
@@ -335,5 +336,57 @@ theorem restored_of_good (hP : Compat P Φ) (h0 : Good L T (faultSet P T 0))
     omega
   rw [st_succ, Bool.not_false, Dim.dualCell_dualCell]
   exact run_spread h2 (fun m hm => h0 m hm _ _) fun _ _ _ _ _ m hm => h0 m (by omega) _ _
+
+open Classical in
+/-- **Toom's rule on the 4D toric code without measurement has a threshold**, for Pauli frames.
+
+The circuit is the one of `Frame.lean`: ancillas prepared anew, CNOT, Hadamard and `CCZ` gates, no
+measurement. Let the set of faulty locations in `T` rounds (preparations, gates, waiting qubits) be
+local stochastic with the rate `p ≤ r ^ 7`. Then `L + 1` rounds without faults follow. Except with
+the probability on the right, the encoded state is restored **for all Pauli errors** on the qubits
+of the faulty locations. The bound is `2 (T + 1) L^4 ε^(c L)`, `ε = causes * r / thresholdRate 4`.
+So there is a threshold for `p`, the number `(thresholdRate 4 / causes) ^ 7`, which is tiny.
+
+*Limits.* Pauli errors only. The action of the gates on frames is a definition, see `Frame.lean`.
+The state is perfect at the beginning, and the last `L + 1` rounds have no faults. -/
+theorem frame_threshold (hL : 8 ≤ L) {p r : ℝ} (hp : 0 ≤ p) (hr : 0 < r) (hr1 : r ≤ 1)
+    (hpr : p ≤ r ^ 7) (hθ : causes * r ≤ Dim.thresholdRate 4) {w : Finset (CLoc T L) → ℝ}
+    (hw : IsLocalStochastic w fun _ => p) :
+    ∑ Φ with ¬ ∀ P, Compat P Φ → Restored P (T + 1 + L), w Φ ≤
+      2 * ((T + 1 : ℕ) * L ^ 4 * (causes * r / Dim.thresholdRate 4) ^
+        (((L / 4 : ℕ) : ℝ) / (2 * Dim.rate 4 * Dim.placeCount 4))) := by
+  have key : ∀ s ≤ 1, ∑ Φ with ∃ P, Compat P Φ ∧ ¬ Good L T (faultSet P T s), w Φ ≤
+      (T + 1 : ℕ) * L ^ 4 * (causes * r / Dim.thresholdRate 4) ^
+        (((L / 4 : ℕ) : ℝ) / (2 * Dim.rate 4 * Dim.placeCount 4)) := by
+    intro s hs
+    -- the worst Pauli errors for each set of faults
+    let g : Finset (CLoc T L) → Finset (Loc (T + 1) 4 L) := fun Φ =>
+      if h : ∃ P, Compat P Φ ∧ ¬ Good L T (faultSet P T s) then faultSet h.choose T s else ∅
+    have h1 := hw.of_causes hp hr.le hr1 hpr g (fun z => univ.filter fun l => Causes s l z)
+      (card_causes_le s) (fun l => by simpa using card_effects_le s l) fun Φ z hz => by
+        by_cases h : ∃ P, Compat P Φ ∧ ¬ Good L T (faultSet P T s)
+        · simp only [g, dite_eq_left h] at hz
+          obtain ⟨_, l, hl, h2⟩ := exists_mem_of_ne h.choose_spec.1 hs (mem_filter.1 hz).2
+          exact ⟨l, mem_filter.2 ⟨mem_univ _, h2⟩, hl⟩
+        · simp [g, dite_eq_right h] at hz
+    have h2 := Dim.threshold (φ := fun _ => toomRule) (by norm_num) hL
+      (fun _ => Dim.isEroding_toomRule) h1 (mul_pos (by norm_num [causes]) hr) hθ
+    rw [sum_pathPushWeight] at h2
+    refine (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ).trans h2
+    have h := (mem_filter.1 hΦ).2
+    refine mem_filter.2 ⟨mem_univ _, ?_⟩
+    simp only [g, dite_eq_left h]
+    exact h.choose_spec.2
+  refine le_trans ?_ ((sum_union_inter.le.trans (add_le_add (key 0 (by omega))
+    (key 1 le_rfl))).trans (two_mul _).ge)
+  refine (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ).trans
+    (le_add_of_nonneg_right (sum_nonneg fun Φ _ => hw.nonneg Φ))
+  have h := (mem_filter.1 hΦ).2
+  push Not at h
+  obtain ⟨P, hP, h⟩ := h
+  by_cases h0 : Good L T (faultSet P T 0)
+  · exact mem_union_right _ (mem_filter.2 ⟨mem_univ _, P, hP, fun h1 =>
+      h (restored_of_good hP h0 h1)⟩)
+  · exact mem_union_left _ (mem_filter.2 ⟨mem_univ _, P, hP, h0⟩)
 
 end SweepRule.Unitary
