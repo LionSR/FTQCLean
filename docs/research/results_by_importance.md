@@ -12,6 +12,39 @@ and none of this has been refereed.
 
 ## A. Open questions of others, settled completely
 
+0. **The converse of Veitch–Ferrie–Gross–Emerson fails: Wigner negativity does not imply
+   distillability (odd `d ≥ 5`), verified formally.** `BoundMagicQudit.wigner_negative_fidelity_gap`:
+   for every odd `d ≥ 5` there is a single-qudit state with `W(0) = -1/(4d)` such that for every
+   pure target `ψ`, on any number of qudits, that is not an eigenvector of a nontrivial Weyl
+   operator, there is `ε > 0` with fidelity at most `1 − ε` for every output of every stabilizer
+   protocol on any number of copies (Clifford unitaries, ancillas, `Z` measurements with
+   postselection, mixing); explicitly the fidelity is at most `(1 + μ)/2` with
+   `μ = max_{u≠0} |⟨ψ|W_u|ψ⟩| < 1`. `BoundMagicQudit.wigner_negative_not_distillable_prime`: VFGE's
+   question literally, for prime `d ≥ 5` and every non-stabilizer one-qudit target (Weyl
+   eigenvectors are stabilizer states in prime dimension: `proj_mem_pureStab_of_weyl_eigen`).
+   `BoundMagicQudit.wigner_negative_not_distillable`: the exact version.
+   The counterexample is Yu Luo's (arXiv:2611.41046, unrefereed); the Lean proof is independent and
+   its route differs (no twirl; an explicit fidelity bound instead of compactness). Not proved: `d = 3`
+   (Luo's argument there rests on another preprint); targets on several qudits that are Weyl
+   eigenvectors but not stabilizer states; Luo's reduction of general targets to one qudit.
+
+0a. **The worst-case noise that makes every one-qubit gate a mixture of Clifford gates is exactly
+   `(5 − 2√2)/8 ≈ 27.1%`.** `Clifford.WorstCaseNoise.thetaTilde_eq` (Clifford/NoisyGates/
+   WorstCaseNoise, WorstCaseNoiseUpper): Buhrman–Cleve–Laurent–Linden–Schrijver–Unger
+   (quant-ph/0604141v2, §5 "Worst case noise") define `θ̃ = sup_{U ∈ SU(2)} p_U`, where `p_U` is the
+   least `p` such that `(1−p)UρU† + pE(ρ)` is a mixture of Clifford unitaries for some operation `E`,
+   prove `21% ≈ (1−1/√3)/2 ≤ θ̃ ≤ (3/4)θ̂ ≈ 34%`, and leave the precise value open. Lower bound
+   (`le_thetaTilde`, `le_pU_U₀`): attained at the rotation by `2π/3` about `(√2,0,−1)/√3`, for every
+   completely positive `E`, by a Choi functional nonnegative on CP maps, equal to 4 on `U₀` and at most
+   `3/2 + √2` on every Clifford unitary. Upper bound (`pStar_mem_admissible`): for every `U`, with
+   `h = cos²(π/8)`, `h·q` (`q` the unit quaternion of `U`) is a mixture of at most six of the 48
+   binary-octahedral quaternions (the 288-cell has inradius `h`), by a two-cell certificate after
+   sorting the coordinates; Jensen's inequality then gives an explicit `E`, a mixture of six unitaries,
+   at `p = 1 − h²`. Scope: Clifford operations are Clifford unitaries, as in the source; mixtures of
+   non-unitary or adaptive stabilizer operations are not covered. Printed typo (θ̂ for θ̃):
+   `docs/paper-gaps/bcllsu06_theta_tilde.md`. Paper proof refereed with no error
+   (`referee_bcllsu06_upper.md`). A literature search found no earlier determination.
+
 1. **The time overhead of noisy quantum circuits is logarithmic, and this is tight.**
    `NoisyReads.time_overhead`: computing the parity of `W D` bits with noisy circuits on `O(W)`
    qudits needs depth `Ω(log (W D))` times the noiseless depth `D`.
@@ -92,11 +125,35 @@ and none of this has been refereed.
    from any input, tolerates `2k` gate-level faults at distance `2k + 1`, for every `k`; the data
    sit in a row and every check uses a cat along all `n` columns, so the gates are local but the
    layout is not (`O(n)` qubits and `O(nd)` parities per face check); no acceptance probability.
-   `VerifiedCat.octagon_plane_cultivation`: with the data at fixed positions of the 4.8.8 lattice,
-   every face check uses only qubits within distance 4 of its face (28 cat qubits and 11 parities
-   for an octagon, 13 and 7 for a square) and nearest-neighbour gates, and the same fault tolerance
-   holds; the logical check is the only non-local piece (its cat couples to the data locally, but
-   is grown between consecutively numbered data qubits). This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
+   `VerifiedCat.octagon_local_cultivation`: with the data at fixed positions of the 4.8.8 lattice,
+   every face check uses only qubits within distance 6 of its face and nearest-neighbour gates, the
+   logical check is a comb along the data rows with nearest-neighbour gates only, and the same
+   fault tolerance holds; the comb has `O(n)` qubits and grows in linear depth, faces are checked
+   one after another. `VerifiedCat.octagon_local_cultivation_few`: 8 rounds per face check suffice
+   at every distance (a check touching at most `R` data qubits needs no more than `R` rounds); the
+   logical check still uses `2k + 1` rounds. `VerifiedCat.comb_cut`: for the path-grown comb check
+   with `R` rounds there are `R + 1` faults leaving `U X U†` on a nonempty proper part of the data,
+   so the check of `M` alone has fault distance at most `R + 1` in the operator sense; but
+   `VerifiedCat.comb_cut_detected`: that error anticommutes with a `Z` check of the code, so it is
+   detected by the next round, and the bound says nothing about the whole protocol.
+   `VerifiedCat.cut_harmless`: more generally, for one logical qubit, any error made of the
+   operators `U X U†` on any set of data qubits commutes with `M`, so its projection onto the code
+   is a multiple of the magic state; every attack made only of growth faults and masked parities
+   (tree cuts of any shape) is harmless; `VerifiedCat.tree_cut_harmless`: the same at circuit
+   level, for every check of `M` grown along a tree, every cut and every number of rounds.
+   `VerifiedCat.cut_data_harmless`: a cut on a set `P` together with arbitrary operators on a set
+   `W` of data qubits is harmless when `|W ∪ P| < d` or `|W ∪ Pᶜ| < d`, so a cut is worth only its
+   smaller side.
+   Numerically (not in Lean; an effective model on the real growth tree of the path comb, with
+   cuts, cat sign flips and data errors, `R = 1, 2, 3`) a cut plus data faults costs at least `d`
+   faults for `k ≤ 2`, and
+   correcting the comb cut's syndrome needs weight `d − 2` for `k ≤ 8`; whether a constant number of
+   rounds suffices for the planar check of `M` remains open. Whether a round
+   with a constant number of repetitions of the check of `M` keeps fault distance `2k + 1` is open. `VerifiedCat.octagon_round_accept`: fault-free rounds accept the magic state
+   with certainty (summed over all accepted readout strings), and noisy rounds whose branches
+   contain the fault-free ones scaled by `√cᵢ` accept with probability at least `∏ cᵢ`; with the
+   exact location counts this gives the standard `(1-p)^{O(k³)}` per round, not derived from a
+   channel. This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
    member) and its distance is regarded as known; no written proof of the lower bound at every
    distance was found in a short search. `FaultCriterion.one_code_decides`: Theorem 1 of
    arXiv:2611.24852 (whether a fault in a postselected Clifford circuit with diagonal one-qubit
@@ -114,6 +171,15 @@ and none of this has been refereed.
    formalized for `d ≤ 16` by exact shadow certificates, degenerate codes included).
    Not proved: the usual triangular 4.8.8 family at every distance; no layout on the square grid;
    the growth stage is not analysed (the input is arbitrary instead).
+   `CultivationCoherent.Stage.stage_bound`: a check stage under coherent noise with an arbitrary
+   bath (each single-site slot an isometry on the bath plus a fault of norm at most `q` on its site
+   and the bath, hook faults included; ideal checks of a transversal involution `M` on a code of
+   distance `t + 1`): acceptance amplitude at least `1 − ((1+q)^L − 1)`, and the normalized accepted
+   output lies within `C(L, t+1)(2eq)^{t+1} / (1 − ((1+q)^L − 1))` of the correct outputs, so
+   infidelity of order `q^{2(t+1)}`, the same exponent as the depolarizing analysis, with crude
+   constants. We found no theorem bounding cultivation under coherent or non-Markovian noise
+   (`docs/research/cultivation_coherent.md`). Scope: the check stage only, ideal check
+   projectors (no misreported outcomes), single-site slots, and informative only for `Lq ≲ ln 2`.
 
 6. **Postselection by the matching gap multiplies the error exponent by exactly `1 + g`.**
    `Toric.postselection_exponents`, `FowlerCircuit.postselection_exponents`,
@@ -131,6 +197,43 @@ and none of this has been refereed.
    the symmetry used by Chen et al. and to Chow's optimal rejection rule.
    Not proved: the rate at a fixed `p` below threshold; the limits are stated in the docstrings,
    from the two bounds, not as a Lean statement about limits.
+
+6a. **Postselection under memoryless coherent noise: the accepted output is close to the ideal one,
+   with no division by the acceptance probability.** `MemorylessPostselection.memoryless_bound`
+   (FT/Postselection: GradedCone, GradedContraction, GradedLeakage, MemorylessPostselection; about
+   1,350 lines): `M` noisy rounds `S_r ⊗ 1 + B_r` (good part `S_r` contracting on junk, bad part
+   `B_r` with fault exponents) from `e₀ ⊗ ψ`, `ψ` the ideal logical state; with `s = 16η`,
+   `τ = ⌈d/2⌉`, `a = 2ν(d+4)s^d`, `b = 2ν(τ+2)s^τ`, `D = (127/126)(63/61)(Ma + (3/2)b) ≤ 1/4`, the
+   accepted output's component orthogonal to the ideal logical state is at most `4D` times its
+   no-syndrome norm, for every `M`. Coherent errors can concentrate on the accepted branch, so the
+   usual bound `ε/P(accept)` blows up as acceptance decays; this bound does not. The second term is
+   AGP's unprotected final decoding step and counts once. Scope (assumptions (A1)–(A3) of the
+   note): every round measures a generating set; the round's logical circuit preserves the
+   fault-unit weight (transversal CNOTs between blocks and non-transversal gates excluded); `d` is
+   the round's fault distance `d_f`, hooks included, flags not counted. The step from circuits to
+   the hypotheses of the theorem (Lemma 1, the grading of a round) is on paper; the theorem is
+   stated in the interaction picture; constants are coarser than the paper's (`16η` for `8η`).
+   Paper proof refereed (`referee_postselection_G.md`: no fatal error). Contrast: with a bath of
+   unbounded memory, postselection has no threshold (In progress, section (E)).
+
+7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
+   `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
+   propose to improve their threshold for local coherent noise, whose amplitude is effectively the
+   square of the stochastic one, by splitting the bad fault paths of an exRec into `N` syndrome
+   classes that "cannot interfere", giving `‖B⁽¹⁾‖² ≤ N(Meη²)²` (80) and `η₀⁻¹ = eM√N` (81); they
+   did not attempt the bounds on `N`, `M`, and Preskill (arXiv:1207.6131) repeats the proposal.
+   The recursion needs (80) for every input; on a superposition of syndromes, faults of different
+   classes write the same record on different branches and add coherently: two faults of norm `η`
+   in different classes whose sum has norm `2η` (three qubits, the record an orthogonal register).
+   `AGP80.norm_add_sq_of_definite`: for inputs of definite syndrome the norms do add in quadrature,
+   so (80) is right there. On paper (docs/paper-gaps/agp05_syndrome_classes.md, not formalized):
+   restricting the quadrature to paths with no fault in a leading EC is valid, and the class of
+   faults invisible inside the exRec forces `M ≥ M₀`, so the gain is a constant factor and the
+   threshold for coherent noise stays quadratic in this framework. For a simplified Steane CNOT
+   exRec (docs/research/agp_syndrome_classes.md, numerics): 138747 malignant Pauli pairs, 69% of
+   them touching a leading EC, largest class `M₀ = 2016`; the valid form gains at most a factor
+   1.40 in `η₀`. A proposal, not a conjecture;
+   the counterexample is small. No linear threshold is claimed either way.
 
 ## B. Large improvements or new regimes
 
@@ -277,7 +380,130 @@ and none of this has been refereed.
    every encoded state is restored up to a phase for every Pauli error (and superposition of Pauli
    errors) at the faulty locations and every record. Noise is a distribution over sets of faulty
    locations, not a channel; encoding, the last measurement and the correction are ideal;
-   processors are fault-free.
+   processors are fault-free. `LocalDecoder.Sweep.Circuit.pauli_channel_memory`: with independent
+   Pauli channels at every location, the decoded state is within trace distance
+   `2(T+1) L² exp(-A L^(1/7)/63)` of the encoded one. `LocalDecoder.Sweep.Circuit.general_channel_memory`:
+   for arbitrary independent channels at every location, coherent ones included, whose Pauli-basis
+   matrix is within `exp(-A)` of the identity (`A ≥ 2526`, `L ≥ 5000·128^20`), the trace distance is
+   at most `2(T+1) L² exp(-A L^(1/140)/8)` (bad boxes of a fixed grid replace chunks, since signed
+   contributions forbid the union bound). `LocalDecoder.Sweep.Circuit.cluster_channel_memory`: the
+   same with exponent `1/7`, `A ≥ 578`, `L ≥ 5000`, bound `128 T L² exp(-A L^(1/7)/8)`, the exponent
+   of the local-stochastic case, by a cluster decomposition of the faults (a point surviving `j`
+   levels has `2^j` faults of one cluster near it) and the signed cluster bound. No earlier proof
+   for a local decoder of a topological code with general channels at all extraction locations was
+   found in a short search; arXiv:2412.19803 and Selub–Bhardwaj–Lake (arXiv:2609.11457) say without
+   proof that their methods should extend to coherent noise. No reference system, ideal preparation
+   and last measurement, fault-free processors. `LocalDecoder.Sweep.Circuit.reference_channel_memory`:
+   the same with a reference system of any finite dimension.
+   `LocalDecoder.Sweep.Circuit.bath_memory`: the same machine with all locations in all rounds
+   acting one after the other on one common environment of any finite dimension, each within
+   `exp(-A)` in operator norm of an isometry acting on the environment alone; trace distance at most
+   `192 T L² exp(-A L^(1/7)/8)`, independent of the environment's dimension. Not the Hamiltonian
+   model of Aliferis–Gottesman–Preskill or Aharonov–Kitaev–Preskill (no simultaneous interactions,
+   no couplings between distant qubits). Known for concatenated codes (Terhal–Burkard, AGP, AKP,
+   Ng–Preskill); no earlier proof for a topological code was found.
+   `LocalDecoder.Sweep.Circuit.hamiltonian_memory`: the same with simultaneous interactions: in each
+   of the 7 noise periods of a round the qubits and one common environment evolve under
+   `1 ⊗ H_B(t) + Σ_l H_l(t)`, continuous in `t`, each `H_l` on the qubits of location `l` and the
+   environment with norm at most `exp(-A)`; same bound. This is the local-coupling Hamiltonian model
+   of Aliferis–Gottesman–Preskill (quant-ph/0504218, for concatenated codes) for the toric code with
+   a local decoder. Not covered: noise during gates of finite duration (ideal operations are
+   instantaneous between the periods), infinite-dimensional environments, a noisy final
+   measurement, a faulty decoder.
+   `LocalDecoder.Sweep.Circuit.power_law_memory`: the same bound when all pairs of locations of a
+   noise period interact through the environment with norm at most `λ (1 + dist)^(-α)`, for every
+   `α > 2`, if `512 λ Σ_r (r+1)^(1-α) ≤ exp(-2A)`; the condition on `λ` does not depend on `L`. The
+   amplitude bound is that of Aharonov–Kitaev–Preskill (quant-ph/0510231, for concatenated codes);
+   no earlier proof for a topological code with power-law couplings was found in a short search
+   (Hutter–Loss, arXiv:1402.3108, treat the surface code with a bosonic bath and unbounded
+   couplings, outside this theorem). Nothing for `α ≤ 2`; `λ` is very small.
+   `LocalDecoder.Sweep.Circuit.gate_pair_memory`, `gate_power_law_memory`: the same bounds with
+   noise during the CNOT layers: the gates are made by Hermitian, continuous two-qubit Hamiltonians
+   of any size, acting for unit time together with the noise, which may differ from round to round
+   (`cnotPulses`: they exist). Preparations and readouts remain ideal and instantaneous. Noise during
+   gates is part of the models of Aliferis–Gottesman–Preskill and Aharonov–Kitaev–Preskill for
+   concatenated codes.
+   `LocalDecoder.Sweep.Circuit.power_law_no_memory`, `power_law_no_machine`: the converse for
+   `α ≤ 2`: for every `λ > 0` and all large `L` there are pair couplings of norm at most
+   `λ (1 + dist)^(-α)` (each a product of Pauli operators on two different qubits and an operator
+   on a one-qubit environment) under which two orthogonal code states give the same data state for
+   every record string, so every recovery fails for one of them with trace distance at least `1/2`.
+   So `α = 2` is the exact boundary for this circuit and this worst-case class. The couplings are
+   chosen by an adversary; nothing is claimed for a natural interaction such as `Σ d^(-α) Z_i Z_j`;
+   asymptotic only (at `α = 2`, `L` must grow exponentially in `1/λ`). Aharonov–Kitaev–Preskill
+   prove `α > D` sufficient and do not pose `α ≤ D`; Fowler–Martinis, arXiv:1401.2466, give the
+   heuristic for stochastic noise; no earlier proof was found in a short search.
+   `LocalDecoder.Sweep.Circuit.gaussian_memory`, `ball_covariance_ge` (FT/Sweep/GaussianMemory,
+   FieldCorrelation, ScaleEvents): a proof, for all distances and noisy syndrome extraction, of a
+   mechanism visible in Klesse–Frank (quant-ph/0505153: one common Gaussian variable, perfect
+   correction, random CSS codes; no threshold at fixed variance, scalable correction when the
+   variance falls as a power of the size); it gives an example of fault tolerance below the
+   criterion `D + z < 2δ` of Novais–Mucciolo–Baranger (arXiv:0710.1624, who ask for "any example"
+   either way), for a classical field and a memory. The renormalization is of the type of
+   Muirhead–Severo (arXiv:2206.10723), whose theorems give no decoder and suggest the exponent
+   `min(δ, 1/12)` is not optimal. The noise
+   is a classical Gaussian field on space-time, a sum of independent fields of range `128^i/4` and
+   standard deviation at most `λ 128^(-δ i)`; given the field, each location independently has a
+   Pauli error of any type with probability `sin² φ`. For every `δ > 0` and `A ≥ 2` there is a
+   threshold for `λ`, independent of `L`, `T` and the number of scales, below which the same local
+   machine keeps the encoded state within `(T+1) L² exp(-A (L/5000)^κ)`, `κ = min(δ, 1/12)`,
+   averaged over the field. For averages over balls the correlation at space-time distance `d` is
+   at least `λ² (1024(d+1))^(-2δ)/2048`, so for `2δ ≤ 3` the field violates the criterion. A
+   memory, not computation; a classical field with random Pauli errors, not their quantum bosonic
+   bath (no commutator, so no bath-mediated interactions; `power_law_no_memory` shows those can
+   destroy a memory); correlations must decay in time; ideal last measurement and decoder; tiny
+   threshold; only a lower bound on the correlations. Related, none a proof of this: Clader et al.
+   (arXiv:2101.11631: Gaussian rotation angles equal on all qubits give no threshold, heavy tails
+   make codes fail, so both the decay and the Gaussian tail are used here); Sriram et al.
+   (arXiv:2409.03325, statistical mechanics: rare events raising the error rate on the whole patch
+   at a fixed rate in time destroy the threshold; here large fluctuations are much rarer); Aitchison
+   et al. (arXiv:2611.26506, random error rates). No earlier proof found in a longer search (which
+   cannot exclude one). The multiscale recursion
+   (`ScaleEvents`) applies to any noise whose faults have finite-range causes on scales `128^i` of
+   small probability.
+   Toward the quantum bath (`docs/research/quantum_dephasing_bath.md`, route B):
+   `LocalDecoder.Sweep.Circuit.field_kick_memory` (FT/Sweep/KickMemory) replaces the random Paulis
+   by coherent kicks `exp(-iφZ)`, forced (any strength, any noise) where `|φ| > η` and of rate `q`
+   elsewhere, with coherent period terms in place of the commutator, and bounds, at a fixed scale
+   `K`, the trace distance of each field realization by a function `g` whose mean is at most
+   `#locations·exp(-Aβ^{20K+1}) + 18(T+1)L² exp(-(A/(2β^19))β^{20K})`;
+   `field_kick_memory_scaled` (FT/Sweep/KickMemoryScale): for `L ≥ 5000·128^19` one local machine
+   keeps the field-averaged state within `(#locations + 18(T+1)L²) exp(-c (L/5000·128^20)^κ)`,
+   `κ = min(δ, 1/140)`, assuming the state's entries are measurable in the field
+   (`Matrix.traceDistance_integral_le`: trace distance to an entrywise average);
+   `field_kick_memory_hamiltonian` (FT/Sweep/KickMemoryHamiltonian): the same bound when each
+   period is generated by system–environment Hamiltonians, the terms at forced slots (any strength)
+   acting before the others (a Trotter-type split, exact when they commute) and the others of norm
+   at most `q`. Not proved: deriving that split and the field statistics from a microscopic bath;
+   measurability in the field is a hypothesis. Constants astronomical.
+   `LocalDecoder.Sweep.Circuit.commuting_bath_dephasing_memory` (FT/Sweep/DephasingBathMemory, with
+   WeylClassical, CommutingBathMemory, DephasingPeriods): the same machine and bound for a quantum
+   Gaussian bath whose couplings commute at all times (`Im⟨f_l, f_m⟩ = 0` for all locations), with
+   the bath traced out: by `reducedState_eq_mean` such a bath acts on the data exactly as a classical
+   Gaussian field with the same covariance, so here the field statistics are derived, not assumed,
+   given the period form `e^{-iθ(z)} W(f_z)` (dephasing kicks and bath-mediated Ising terms `J`
+   with `Σ_s (|J_ls| + |J_sl|) + 2η ≤ q²`), which is cited data (Reina–Quiroga–Johnson 2002,
+   Novais–Baranger 2006). The covariances must be of the multiscale form of `gaussian_memory`
+   (named hypothesis `CouplesAsScaleField`, correlations as slow as `r^{-2δ}`). Not covered: the
+   non-commuting bath (the core of Novais–Mucciolo–Baranger), a general spectral density, deriving
+   the period form from a bath Hamiltonian, noise in the data-idle period (scope restriction).
+   `LocalDecoder.Sweep.Circuit.random_sign_memory`, `random_sign_power_law_memory`
+   (FT/SignExpansion, FT/Sweep/RandomSigns): coherent pair couplings `ε g P_s P_s'` with independent
+   uniform signs `ε = ±1`, new for every pair and every period, no environment; for the state
+   averaged over the signs, the same machine works for `|g| ≤ λ (1+d)^(-α)` with every `α > 1`,
+   where `power_law_no_memory` excludes `α ≤ 2` for adversarial couplings (with a one-qubit
+   environment, so not exactly the same class). The averaged noise is stochastic with pair errors
+   of probability `sin² g ≈ λ²(1+d)^(-2α)` (the main step, `average_sign`); `α > D/2` is the
+   summability of probabilities, the expected stochastic analogue of the AKP condition `α > D`
+   for amplitudes. A useful but expected result. Not covered: quasi-static signs (the usual
+   disorder case), typical sign choices (on paper only, through the infidelity), failure for
+   `α < 1` (paper sketch). `traceDistance_corrected_le_of_linked`
+   (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
+   polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
+   to the Bravyi–Haah renormalization-group decoder (`RGDecoder.css_channel_le`,
+   `RGDecoder.Cubic.cubic_channel_le`, ideal syndromes). For the cubic code a threshold under such
+   channels is known for minimum-weight decoding with a better exponent (Han et al.,
+   arXiv:2609.20537, Theorem 19); the new part is the renormalization-group decoder.
    `LocalDecoder.Memory.additive_fails`: every additive machine (linear states, rule and
    corrections) fails with probability at least `p` for independent faults of rate `p ≤ 1/2`, with
    any memory, latency, position or clock dependence; a restriction on the rules, not a memory
@@ -285,6 +511,100 @@ and none of this has been refereed.
    updates are synchronous.
    `RingParity.mass_ge`: on a ring, a sum of functions of adjacent blocks is wrong about the logical
    bit with probability bounded below independently of the number of blocks.
+
+10b. **A local memory under uniform long-range `ZZ` crosstalk, for every `α > 1 = D/2`.**
+   `LocalDecoder.Sweep.Circuit.random_frame_memory`: for every `L ≥ 5000` one translation-invariant
+   machine without clock (at most `2 (log₂ L)²` bits per site) keeps the 2D toric code when in every
+   round the data qubits carry the `Z` errors of `exp(-i Σ J_ab Z_a Z_b)` taken between a fresh
+   random `X` frame and its inverse, with couplings of any signs (all equal allowed) and
+   `|J_ab| + |J_ba| ≤ λ(1+d)^{-α}`, plus any other local stochastic Pauli noise of rate `p`. For
+   `α > 1` and small `λ`, `p` (conditions independent of `L` and `T`) the trace distance to the
+   encoded state is at most `(T+1) L² exp(-A (L/5000)^{1/(7q)} / 2)`. The frames turn amplitudes
+   into probabilities, so `Σ J²` must converge rather than `Σ |J|`: Aharonov–Kitaev–Preskill's
+   threshold for such Hamiltonian noise needs `α > D` (no frames). `PairPhases.twirl_pairUnitary`:
+   the twirled evolution is the Pauli channel with probabilities `errorProb J`.
+   `PairPhases.sum_errorProb_superset_le`: `P(E ⊇ S) ≤ (e R)^{|S|}`, which is not a local
+   stochastic bound for dense `S`; `sum_physicalFails_le_of_spread` runs the memory for any noise
+   with such a bound on sparse tree-like `S` only, which may serve for other correlated noise.
+   Paper proof checked by an independent referee with numerics (`docs/research/local_decoders.md`,
+   Statement 32). `random_frame_hamiltonian_memory` states the same bound for the circuit itself:
+   at the end of every round the data qubits evolve with `exp(-i Σ J_ab Z_a Z_b)` between fresh
+   uniform bit flips and the same flips (`frameState_eq` identifies its decoded state with the one
+   for the Pauli law `frameLaw J R`). The frames are applied without faults, and there is one
+   waiting period per round. Not covered:
+   no frames, ancilla couplings, an environment, `α ≤ 1` (failure there is not proved). The exponent
+   condition uses `α − 1` where the paper has `2α − 2`. Novelty: nothing found in three searches.
+
+10a. **The memoryless sweep rule of the 3D toric code has a threshold with measurement errors.**
+   `SweepRule.sweep_threshold` (FT/SweepRule, about 2800 lines): 3D toric code on the periodic
+   cubic lattice, `L ≥ 8`, Z errors (loop sector). Every round has new errors, one noisy
+   measurement of every check and one application of the Kubica–Preskill sweep rule in one of the
+   eight directions (the rule is free at records it never sees and may change from round to round
+   within the fixed direction). Faults on data and records jointly local stochastic with rate
+   `p ≤ (126·750^100)^(-28) ≈ 10^(-8110)`. After `T` noisy rounds and `L` clean rounds the errors are
+   a stabilizer except with probability at most `T L³ (p/p₀)^(⌊L/4⌋/2800)`.
+   Vasmer–Browne–Kubica (arXiv:2004.07247) ask for a threshold of the sweep rule with measurement
+   errors and say that their technique seems to break down; Kubica–Preskill (arXiv:1809.10145)
+   prove the rule without measurement errors. This answers the question for the periodic cubic
+   lattice, not for their rhombic dodecahedral lattice with boundaries. `SweepRule.System.reg_cluster`
+   is a lattice-independent form of Gács's proof of Toom's theorem.
+   Not proved: X errors (point-like syndrome, no sweep rule), changing directions and the rhombic
+   dodecahedral lattice (paper only, `docs/research/local_decoders.md`, Statement 34), boundaries
+   (the proof breaks there), circuit noise, `d = 4`. The threshold is an existence result only.
+   Ponarovsky (arXiv:2610.38847, unrefereed) claims a stronger theorem in `d = 4` whose method
+   probably covers this case.
+
+10c. **Toom-type local rules for toric codes in every dimension, and the 4D toric code in both
+   sectors, with measurement errors.** `SweepRule.Dim.threshold` (FT/SweepRule/Dim, about 2200
+   lines): the toric code on `(ℤ/L)^d`, `d > 0`, qubits on 2-faces, checks on edges; in every round
+   new errors, one noisy measurement of every check and one application of a rule of the class
+   `IsEroding` (a face is flipped only if both its forward edges are marked; a vertex whose marked
+   edges are all forward loses all of them; the rule may change from round to round); faults on
+   faces and records jointly local stochastic with rate `p ≤ p_d`: after `T` noisy and `L` clean
+   rounds the errors are a boundary except with probability at most
+   `T L^d (p/p_d)^(⌊L/4⌋/c_d)`. `threshold_both`: for `d = 4` both sectors at once (the second as
+   the first sector of the dual lattice, records on 3-cells), one joint distribution on all faults.
+   `threshold_toomRule`: the same for the rule "flip a face iff both its forward edges are marked",
+   which Drechsler–Oreg–Aharonov (arXiv:2610.05589, Definition 6.2) attribute to Ahn's thesis
+   (2004, not read here) and whose failure estimate (their Proposition 6.4) they import without
+   proof; ours has the form `T × (clean-round bound)` with `L` clean rounds rather than their
+   per-round form with a decoder. Dennis–Kitaev–Landahl–Preskill (quant-ph/0110143, §X) argue a
+   threshold for an isotropic random rule by a heat-bath analogy; that rule is not in the class
+   and is out of reach of the method. Ponarovsky (arXiv:2610.38847v3, Theorem 6.3) claims a 4D
+   memory for another sweep rule with fault-free cycles (no separate measurement errors). Not
+   proved: circuit noise in syndrome extraction, gates, other wall directions (by reflection, not
+   formalized); `Y` errors count as two faults; tiny constants.
+
+10d. **Sweep rules with changing directions: a period of order `log L` is necessary and sufficient
+   for a threshold, on the 3D torus.**
+   `SweepRule.Balanced.no_threshold` (FT/SweepRule/Balanced, 652 lines): the same sweep-rule
+   memory as `SweepRule.sweep_threshold` (the 3D toric code with perfect or noisy measurements, any
+   rule `IsSweep` in the direction of the round), but with directions that change so that the
+   times of opposite directions in a plane differ by at most `m` at every time. For every
+   `0 ≤ p ≤ 1` there is a local stochastic noise of rate `p`, with perfect measurements, such that
+   after `T` rounds the errors are a complete plane (a logical operator without syndrome) and stay
+   so without noise, with probability at least `1 − L²(1 − p^(16m+8))^T` (the tile is the boundary
+   of an octagon, at most `16m + 8` faces). The key step
+   (`Covers.step`) is deterministic: in the plane the rule is monotone, a round only displaces the
+   diagonal sides of an octagonal tile, and unions of tiles never shrink. `no_threshold_periodic`:
+   the eight directions in any fixed order, `τ` rounds each: for
+   `T ≥ p^(−(32τ+8))(2 log L + log(1/ε))` the errors are not a stabilizer with probability
+   `≥ 1 − ε`, after any number of clean rounds. So with a constant period the memory time is
+   `O(log L)`, while a fixed direction has a threshold (`sweep_threshold`, item 10a).
+   **The other half, also in Lean:** `SweepRule.slow_threshold` (FT/SweepRule/Schedule): if every
+   direction is kept for at least `τ` rounds before it changes (any order, blocks of any length),
+   `L ≥ 8` and `p ≤ p₀`, the errors after `T` noisy and `L` clean rounds are not a stabilizer with
+   probability at most `T L³ (p/p₀)^(min(τ, L/4)/56000)`; `slow_threshold_log`: so `τ` and `L/4`
+   of order `log(TL³/ε)` suffice for failure `≤ ε`. So for the same rule a period of order
+   `log(LT)` is enough. `Balanced.no_threshold_sublog`: if `(32τ + 8) log(1/p) ≤ a log L`, the
+   memory is lost after `L^a (2 log L + log(1/ε))` rounds, so for `τ = o(log L)` the memory time is
+   below every power of `L` at every fixed `p`. So a period of order `log L` is necessary and
+   sufficient, up to constants (which are far apart). Constants
+   are tiny (`p₀ = (126·750²⁰⁰⁰)^(−28)`); data and record noise only, no circuit noise; the proof
+   is shorter than the paper proof of extension (1) and its sketch is not refereed (the theorem
+   does not depend on it). Vasmer–Browne–Kubica (arXiv:2004.07247) change directions to handle
+   boundaries and simulate independent noise; this says nothing about independent noise.
+   Refereed on paper (`referee_statement37.md`: no error, independent torus simulation).
 
 11. **Three published conjectures and one published claim are false.**
    * `EnergyBarrier.not_zhaoConjecture` (Zhao, arXiv:2506.19219, Conjecture 12, on energy barriers
@@ -298,6 +618,29 @@ and none of this has been refereed.
    * `not_A2BGATransversalCliffordConjecture` (Hopkin et al., arXiv:2605.19298v1): a `[[30, 2, 3]]`
      two-block code with a transversal logical `T†`, and `not_A2BGATransversalCliffordConjecture_sqrtT`,
      a `[[62, 2, 3]]` code with a transversal `√T`, a gate of the fourth level.
+     Converse in part, for odd weights: `TwoBlockDiagonalGates.four_mul_wt_eq_zero` and
+     `bivariateBicycle_diagGate_pm_one`: on a two-block code over a finite abelian group with both
+     polynomials of odd weight, any code-preserving product of single-qubit `T`, `T†`, `S`, `S†`,
+     `Z` gives logical phases in `{±1, ±i}` (no logical `T`); if moreover the weights agree mod 4
+     (every weight-6 bivariate bicycle code), it acts on every coset state by `±1` (no logical `T`,
+     `S` or `CS`; logical `CCZ`-type actions are not excluded). Our `[[30, 2, 3]]` code shows the
+     odd weights are needed. `TwoBlockDiagonalGates.four_mul_eq_zero`: for any CSS code whose X
+     checks cover every qubit and whose `C_Z^⊥` has full Schur square, every such gate uses only
+     powers of `S`, hence is Clifford; a computer scan finds the Schur square full for every
+     weight-6 bivariate bicycle code with `k > 0` for the eight pairs `(ℓ, m)` listed in
+     `docs/research/bbt/README.md`, up to `(5, 6)` (25,832 codes; not in Lean).
+     `BB144.four_mul_eq_zero`: on the gross code `[[144, 12, 12]]` every code-preserving product of
+     single-qubit `T`, `T†`, `S`, `S†`, `Z` has even exponents, so it is a product of `S`-type gates
+     and acts as a logical Clifford (the last step is standard and not restated);
+     `four_mul_eq_zero_of_unit_products` gives the same for every two-block code with two pairs of
+     check rows meeting in one qubit of each block.
+     Not proved: non-diagonal gates, levels above 3, `CCZ` for general odd weights. Fu–Zheng–Li–Liu,
+     arXiv:2507.16797, prove the analogue for hypergraph products; arXiv:2611.31953 uses the same
+     Schur-square mechanism for qudit codes with `p ≥ 5`; no such statement for these qubit codes
+     was found.
+     `AbelianTwoBlockDimension.numLogical_eq_zero_or_four_le`: such a code with one polynomial of
+     odd weight has `k = 0` or `k ≥ 4` (Postema–Kokkelmans, arXiv:2502.17052, Lemma 3.6, state it for
+     bivariate bicycle trinomials; here for any finite abelian group).
    * `DoublyEven41.css` (Jain et al., arXiv:2408.12752, claim that CSS codes from classically
      optimal doubly-even codes subsume the smallest codes with transversal Clifford group at each
      distance; their smallest at `d ≥ 9` is `[[47,1,11]]`): a self-dual doubly-even `[[41,1,9]]` code
@@ -323,9 +666,17 @@ and none of this has been refereed.
      `TransversalCliffordLength.smallest_length_eleven`: at distance 11 the smallest length of the
      self-dual class is exactly 47 (the quadratic-residue `[[47,1,11]]` code, `QR47.css`);
      `TransversalT271.code271`: doubling it with the 177-qubit code gives `[[271,1,11]]` on which
-     `T^{⊗271}` acts as logical `T†`, below the source's `[[283,1,11]]` (Table II).
+     `T^{⊗271}` acts as logical `T†`, below the source's `[[283,1,11]]` (Table II), and also below
+     the triorthogonal `[[279,1,11]]` of its other table, which needs Clifford corrections.
      `TransversalCliffordLength.sixtyFive_le_card`: `n ≥ 65` at distance 13 for the self-dual
      class (the linear program is feasible at 65, and no code of length 65 or 73 was found).
+     `QR79.css`: the quadratic-residue `[[79,1,15]]` code has distance exactly 15 (a cyclic window
+     argument and a kernel search). `Doubling.isSTE_double`: doubling with signs, so the
+     transversal gate is a pattern of `T` and `T†`; `TransversalT429.code429` (`[[429,1,13]]`) and
+     `TransversalT429.code587` (`[[587,1,15]]`), on which such a pattern acts as logical `T` up to a
+     global phase with no Clifford correction, below the source's `[[441,1,13]]` and `[[599,1,15]]`
+     but above its triorthogonal `[[417,1,13]]` and `[[575,1,15]]`, which need Clifford
+     corrections; minimality and the wider literature were not checked.
    The refutations are complete, but these conjectures were side remarks of their papers.
 
 12. **Reaction time of logical measurements.** `LocalDecoder.Reaction.reaction_time_theta`: if
@@ -432,6 +783,40 @@ and none of this has been refereed.
 
 ## C. Supporting results
 
+15c. **Coherent and general single-qubit noise with minimum-weight decoding**, a formal proof of a
+   known type of result by a different argument. `ClusterGrowth.traceDistance_corrected_le_of_ball`:
+   stabilizer codes with checks local for a metric of polynomial growth, arbitrary channels near the
+   identity, ideal syndromes, any minimum-weight correction, error exponent `d / log² d`;
+   `ClusterToric.toric_threshold`, `ClusterRotation.toric_rotation_threshold` for the toric code.
+   Han–Zhao–Xu–Wang–Liu (arXiv:2609.20537, Theorems 18–19) prove more: all sparse stabilizer codes
+   with `d = Ω(log n)`, exponent `d`. Tamiya–Koashi (arXiv:2609.20708, Theorem 1) treat coherent
+   `Z` rotations with maximum-likelihood recovery.
+
+15b. **A fully rigorous DKLP threshold for minimum-weight decoding of the toric code.**
+   `Toric.prob_fail_le_dklp_of_le`: with perfect syndromes and local stochastic noise of rate
+   `p ≤ 0.0324`, every minimum-weight decoder fails with probability at most
+   `4096 L² (2λ√p)^L / (1 − 2λ√p)`, `λ = 2.7757`. The connective constant is certified by a
+   transfer-matrix certificate on windows of 6 steps checked by the kernel
+   (`SqWalk.card_SA_le_cert6`). The library's previous bound here was `p < 1/1065`. DKLP's `.0373`
+   uses a series estimate of the connective constant, not a proved bound
+   (`docs/paper-gaps/dklp02_connective_constants.tex`); rigorous constants give `.0361`
+   (Pönitz–Tittmann) and `.0366` (Couronné, arXiv:2211.16146) for independent noise. Not a
+   strengthening of DKLP. `Toric.prob_fail_le_dklp_odds_of_le`: DKLP's form with `p(1−p)`, for
+   local stochastic noise, `p ≤ 0.0335`. Faulty syndromes: `Toric.Spacetime.prob_logicalFailure_le_dklp_of_le`,
+   the library's spacetime decoder with log-odds costs, data and readout faults of rates
+   `p, q ≤ 0.0105` (DKLP eqs. (60)–(62) with a proved `μ₃ ≤ 4.8646`, certificate
+   `card_SA_le_cert3`), failure at most `1128 (T+1) L² (λ₃u)^L / (1 − λ₃u)`; the library had
+   `p(1−p) < 0.00034`, DKLP's estimate gives `.0114`. Not proved: circuit-level noise.
+   Erasures: `Toric.prob_erasedCycle_le_of_le`, every decoder that corrects inside the erasure
+   (maximum likelihood, peeling, union-find) succeeds unless a homologically nontrivial cycle is
+   erased, which has probability at most `4096 L² (λp)^L/(1 − λp)` for `p ≤ 0.36`;
+   `Toric.Spacetime.prob_erasedWitness_le`: erased data and readouts, `p ≤ 0.2055`. The true
+   erasure threshold is `1/2` (bond percolation on `ℤ²`); not proved here.
+   `Toric.prob_erasedCycle_le_arm`, `Toric.prob_erasedCycle_le_of_decay`: for independent erasures the
+   failure probability is at most `L² θ(p, n)` with `θ` the one-arm probability of a box of `ℤ²`
+   (`2n + 1 ≤ L`), so exponential decay of `θ` for `p < 1/2` (Harris, Kesten, Duminil-Copin–Tassion),
+   taken as a hypothesis, gives the exact threshold `1/2`; that decay is not proved here.
+
 16. **Matching decoders.** `MatchingGrowth.mean_growthTime_le`: the growth of sparse-blossom-type
    matching takes `O(log n)` time in expectation. `MatchingGrowth.prob_window_inexact_le_of_log_le`:
    windowed matching with buffers `O(log n)` agrees with global matching with high probability.
@@ -441,8 +826,250 @@ and none of this has been refereed.
    `FowlerCircuit.exists_threshold_greedy` at circuit level. Wootton (arXiv:1310.2393) found the
    exponent informally.
 
+17b. **Repetition codes cannot distill in the T direction below `r₁ = √3(√2−1) ≈ 0.7174`, and
+   this is sharp.** `RepetitionMagic.no_edge`, `no_gain`, `edge_sharp` (Quantum/RepetitionMagic):
+   one round of the `n`-qubit repetition code, any `n ≥ 1`, any pattern of `H` on the inputs and any
+   syndrome, applied to copies of a state on the `T` axis with Bloch radius `r ≤ r₁`: the output
+   crosses no edge plane of the stabilizer octahedron (so Reichardt's `H`-type distillation never
+   applies) and has no larger `T` projection after any Clifford correction; for every even `n` the
+   all-equal syndrome crosses an edge plane for every `r > r₁`. Part of the Bravyi–Kitaev question
+   whether `T`-direction states with `r < √(3/7)` are distillable; since `r₁ > √(3/7)`, it rules
+   out one family used once and says nothing about the threshold itself. `n = 2` is presumably
+   known (Reichardt). Computer searches (C, not Lean; `docs/research/bk_tdirection.md`): no
+   one-logical-qubit code with `n ≤ 8` (for `n = 8`: all 12346 graphs, about `8 × 10⁸` codes), used
+   once, improves `r = 0.654`, nor do two-step protocols
+   with both codes of length `≤ 5`.
+
+17c. **No bias-preserving continuous evolution of `n` qubits reaches a non-diagonal gate.**
+   `BiasNoGo.isDiag_of_path` (FT/Assumptions/BiasPreservingNoGo): a continuous unitary path from the
+   identity with `U(t) Z_j U(t)†` diagonal for all `t` and `j` stays diagonal; `not_path_cnot`
+   (Guillaud–Mirrahimi, arXiv:1904.09474, App. A, Thm. 1, two qubits, by Lie theory),
+   `not_path_toffoli` (asserted there without proof). Elementary proof (rows of a bias-preserving
+   unitary have one nonzero entry, then the intermediate value theorem); the first step is Thm. 2.1
+   of Roy–Kolhe–Lalitha–Kashyap (arXiv:2510.07532). No earlier statement for `n` qubits was found.
+   The library already had the two-qubit `CNOT` case in another form
+   (`PhaseCodeGates.no_biasPreserving_cnot`, a target phase fault along any continuous path).
+   `BiasedHam.norm_exp_sub_exp_le`, `exists_mul_plusProj` (FT/Assumptions/BiasedHamiltonian): the
+   single-location part of Aliferis–Preskill's "more realistic Hamiltonian biased noise model"
+   (arXiv:0710.1301): faults at `|+⟩` preparations and `X` measurements are dephasing-type for any
+   noise, and for `CZ`, idle and `Z`-rotation locations Hamiltonian noise is block diagonal up to
+   `T‖H_O‖`. `BiasedCoherent.norm_sum_isBad_pathOp_le`, `norm_sum_isBad_le_of_mem_gateSet`
+   (FT/Assumptions/BiasedCoherentExRec): the one-level amplitude bound, a two-type version of
+   Gottesman's Claim 15.8: for locations `G + D + O` with `‖D‖ ≤ q_Z` (dephasing part) and
+   `‖O‖ ≤ q_X`, the bad part of every exRec of the `CZ`/`|+⟩`/`M_X` protocol tolerating `t` phase
+   faults has norm at most `(C(A,t+1)(2q_Z)^{t+1} + 2A q_X)((1+2q_Z)(1+2q_X))^A`. Not done: the
+   Hilbert-space meaning of the good part, overlapping exRecs and the concatenated threshold.
+   `BiasedHam.location_decomposition` connects the two: for Hermitian `H_id + H_D + H_O` on bath ⊗
+   location with `H_id`, `H_D` block diagonal, `e^{-iTH} = G + D + O` with `G`, `D` block diagonal,
+   `‖D‖ ≤ T‖H_D‖`, `‖O‖ ≤ T‖H_O‖`, which are the hypotheses of the amplitude bound.
+   The good part, for the memory rectangle: `DiagCirc.MemQ.coherent_mem`
+   (FT/Assumptions/DiagonalCircuitCoherentMem): for a `CZ`/`|+⟩`/`M_X` memory exRec of the
+   repetition phase code tolerating `t` phase faults, with a bath, arbitrary input on the data,
+   fresh ancillas and location faults block diagonal on their qubits outside at most `t`
+   locations (acting on the bath only elsewhere), every record with a nonzero branch decodes, by
+   majorities, to the common outcomes of an ideal record of some input; `coherent_mem_sum` for the
+   good part as a sum over good fault paths; `MXQ.coherent_mx` for the `M_X̄` rectangle, with
+   `dec(X̄) = x + dec(EC₁)` for an input of logical value `x`. Composed with the amplitude bound for
+   the `M_X̄` exRec: `DiagCirc.MXQ.prob_fail_le` (FT/Assumptions/DiagonalCircuitMXFail): with
+   measurements deferred, the probability that the decoded `X̄` outcome is wrong is at most `κ²`
+   times the input norm, `κ` the bound above, for location operators `G + D + O` with `G` acting
+   on the bath only and `D` diagonal on the location's qubits. These forms are hypotheses: at `CZ`
+   and waits they follow from `location_decomposition`, at `|+⟩` and `M_X` they are assumed
+   (`exists_mul_plusProj` is cited, not composed). For the memory exRec no failure event can be read
+   from the records alone for arbitrary input, so no such bound is stated there. Not done: the
+   other exRecs, the output state, and the concatenated threshold.
+
+17f. **AGP Lemma 10 for local non-Markovian noise, nonoverlapping Recs (formalization).**
+   `AGPLemma10.norm_sum_allBad_le` (FT/Assumptions/MalignantPairsAmplitude): Aliferis–Gottesman–
+   Preskill (quant-ph/0504218 §11.5, eqs. (78)–(79)): for pairwise disjoint Recs of at most `A`
+   locations with at most `B` malignant pairs each, and any fault-path weight locally bounded at
+   rate `q`, the norm of the sum over fault paths making every Rec bad is at most
+   `(B q² + Σ_{3≤r≤A} C(A,r) max(r−1, C(r−1,2)) q^r)^{|I|}`, with AGP's inclusion–exclusion
+   coefficients computed exactly (`coeff_eq`), and `rate_le`, AGP's eq. (79): the rate is at most
+   `B q² + (K+1) C(A,3) q³` for `K ≥ (1+q)^{A−3}`. Not done: overlapping Recs, and the use in the
+   coherent Clifford tower.
+
+17g. **The coherent Clifford-tower threshold raised about 30-fold.**
+   `QCoh.exists_level_wrongProbQ_exact` (FT/Tower/CoherentCliffordExact): Gottesman's Theorem 15.5
+   for the Steane-code Clifford tower under coherent non-Markovian noise with a shared bath, below
+   `1/c` with `c = 327645 · 2601/2500 · 101/100` (about `1/344291`), in place of the library's
+   earlier `1/10484640`. The gain is from exact Möbius coefficients in the truncated Lemma 15.7
+   (`DagExRec.Wiring.norm_sum_superset_bad_le_exactRate`, rate `C(A,t+1)(Kq)^{t+1}(1+Kq)^{2A}`,
+   `K = 51/50`) in place of the bound `2^{|Υ|}`; no malignant-pair certificate is used. This improves
+   the library's own constant. In the form `1/q_th = C(810,2)·c` it has `c ≈ 1.05`, matching the
+   refined form of AGP's Lemma 10 (eq. (79)) up to `K² ≈ 1.04`; it is not a better constant than that
+   (AGP compute no number for local noise).
+
+17j. **Preskill's `k`-body correlated-noise threshold (arXiv:1207.6131, Theorem 1), with better
+   constants and without his condition on the growth in `k`.** `KBodyThreshold.preskill_theorem1`:
+   his statement (if `η̃^{(k)}₁ ≤ f_k α^k` for all `k`, fault paths have rate
+   `ε = 2mα exp(Σ_k g_k/(2k!))`), derived from a weighted version of the library's covering bound
+   (`isLocallyBounded_coverWeight_weighted`). `kbody_rate_two_m_alpha`: for `f_k = 1` the rate is
+   `2mα` (his Corollary 1 gives about `4.72 mα`); `kbody_rate_four_m_alpha`: for `f_k = k!` the rate
+   is `4mα`, uniformly in the largest term size, where his Corollary 2 needs `f_k ≤ k!/k^p` with
+   `p > 1`. `kbody_threshold`, `kbody_tower`, `kbody_tower_factorial`: the threshold through the
+   level-reduction tower, as for `akp_tower` (level reductions a hypothesis). Not found in the
+   sources checked. With random Pauli frames around `Z`-type `k`-body terms
+   (`KBodyPhases.sum_errorProbK_superset_le`): if `Σ_{T∋a} |J_T| ε^{−#(T∩S)} ≤ 1` on `S`, then
+   `P(E ⊇ S) ≤ (eε)^{2#S}`: the rate is squared, only the part of a term inside `S` is charged, and
+   no factorials enter; `KBodyPhases.twirl_kUnitary` shows these are the probabilities of the
+   twirled channel. Open: square-summable strengths for `k ≥ 3`, a hypergraph analogue of
+   `haf² ≤ perm` (exact numerics up to 12 sites find no counterexample,
+   `docs/research/kbody_random_frames.md` §6). For an arbitrary finite bath and arbitrary
+   couplings (`FrameSquaring.twirled_errorProb_le`, FT/FrameSquaring*): if the fault paths of one
+   period are locally bounded with rate `ε`, random Pauli frames give
+   `P(E ⊇ S) ≤ ((3/2)ε)^{2#S}`; `FrameSquaring.ptr_twirl_eq` shows these are the probabilities of
+   the twirled channel, for any bath state. This answers, in the twirled setting (ideal frame gates,
+   independent frames, Winick et al. 2212.07500), the question of Ng–Preskill (0810.4953) whether
+   the rate can be squared for coherent noise with a bath; neither this bound nor the `k`-body one
+   contains the other (this one charges every coupling at a site).
+   End to end (`FrameSquaring.frame_tower_threshold`, FT/FrameSquaringCircuit, FrameSquaringThreshold):
+   for the Clifford circuits of the library's Steane tower (preparations, `H`, `S`, `CNOT`, waits,
+   Pauli measurements), with after each location an arbitrary unitary on its qubits and one bath
+   shared by all locations, each conjugated by a fresh ideal random Pauli frame, the Born-rule
+   outcome law is the average of the stochastic laws over Pauli histories (`physLaw_eq_out`), and
+   if the space-time fault paths are locally bounded with rate `ε < √(2p_th/9) ≈ 8.2·10⁻⁴`, every
+   accuracy is reached at high enough levels. Without frames the library's coherent threshold on the
+   same tower is about `9.5·10⁻⁸` in amplitude (`thresholdRate_cohS`), so the frames gain a factor
+   of about 8600, `ε_th ≈ √p_th`, the "much higher estimate" Ng and Preskill ask for, in the twirled
+   setting. With injected magic states (`FrameSquaring.frame_inj_statDist_le`,
+   FT/FrameSquaringMagic): the same framed bath noise on the library's magic-injection tower (ideal
+   raw magic states, encoded by noisy encoders), so universal computation, with the injection error
+   `37|R|(9/2)ε²` that does not decrease with the level (no distillation inside the tower, as in the
+   library's injection theorem). Not covered: noise on qubits outside locations, faulty or
+   noise-dependent frames, and the locality of each location's unitary is a hypothesis on its
+   coefficients. Not formalized: the continuum limit of the fine-step
+   expansion (his eqs. (18)–(21)); the per-location form of his eq. (4) is a hypothesis; the
+   corollaries assume the rate is at most `1`.
+
+17i. **Postselection under coherent and correlated noise: a rigorous acceptance bound for one gadget,
+   and no guarantee for unbounded postselection without an independence assumption.**
+   `CoherentPostselection.infDist_accepted_le_choose`: under Gottesman's locally bounded noise with
+   an arbitrary bath, rate `q` on `L` locations, if the fault-free path is accepted, then
+   `p_acc ≥ 1 − ((1+q)^L − 1)²` and the normalized accepted vector lies within
+   `C(L,t+1)(2eq)^{t+1} / √p_acc` of the good outputs (`markov_acceptProb_ge`: the Hilbert-space
+   model of Gottesman's Section 16.3). This makes rigorous, for an arbitrary bath, the sketch of
+   Ng–Preskill eq. (73); the CP analogue `p_acc ≥ ∏(1−ε_k)` is in Fujii (1610.03632). Scope: one
+   gadget of fixed size; distances between joint vectors, not reduced states.
+   `CorrelatedPostselection.exists_fail_given_accept`: for any postselected circuit with at least
+   `1/ε` locations where one fault is surely rejected and an undetected failing fault set after
+   the last check, some local stochastic law of rate `ε` gives `P(fail | accept) = 1`. AGP
+   (0703264, §2–3) say informally that their i.i.d. restriction is needed; we did not find this
+   construction written. `CoherentNoThreshold.exists_accepted_fails`, a coherent version in the
+   same model (ideal resting locations, contractions, rate `q`, a shared bath holding a fault
+   counter): for every `w ≥ 1` and `q > 0`, after `w + ⌈π/(2q)⌉ + 1` locations the accepted part is
+   nonzero (amplitude `sin^w θ`) and orthogonal to the correct outputs, so unbounded postselection
+   has no threshold in Gottesman's model without a further assumption.
+   `exists_hyps_hold_accepted_fails`: the same gadget also satisfies the hypothesis of the
+   acceptance bound (paths with fewer than `w` faults give correct accepted outputs); the bound is
+   not contradicted because its condition `((1+q)^L − 1)² < 1` fails at `L ≥ π/(2q)`.
+   Without a bath, `CoherentLogicalBias.abs_acceptProb_sub_le_choose`: if pairings of fault paths
+   with fewer than `d` faults do not depend on the logical input (a Knill–Laflamme-type
+   hypothesis), the acceptance probabilities of two inputs differ by at most
+   `2 C(2L, d)(eq)^d`, the coherent counterpart, for one gadget, of the Bayes step of AGP Lemma 4;
+   numerics (`docs/research/coherent_postselection.md`, (C)) find no Markovian counterexample for
+   the [[4,2,2]] and Steane codes. The hypothesis is shown satisfiable only for `d = 1`. In the
+   no-threshold example, code checks are not modelled (the ideal circuit is the identity); locality is described in the
+   docstring, not checked.
+   `RepeatUntilSuccess.factory_norm`, `cultivation_factory` (FT/Postselection/RepeatUntilSuccess):
+   repeating a bounded postselected unit until it succeeds removes the division by the acceptance
+   amplitude. If one attempt's rejected branch has norm at most `r < 1` and its accepted branch is
+   within `β` of a target (after a decoder, for instance), the whole factory, records kept, is within
+   `β/(1−r) + r^N` of the target in operator norm, for every bath state. Instance: the coherent
+   cultivation check stage repeated until success, with `β = C(L,t+1)(2eq)^{t+1}`; the rejected
+   branch is a hypothesis (from the acceptance bound, `r ≈ √(2((1+q)^L − 1))`). This is the piece
+   of AGP's own architecture (only bounded preparations postselected) under coherent noise with a
+   bath that unbounded postselection lacks. It does not give AGP's architecture a threshold under
+   coherent noise: their postselected unit (a level-`k` C4/C6 simulation of a C2 ancilla encoder)
+   grows with `k`, the factory needs `qL ≲ ln 2` inside one attempt, and the resulting bound is no
+   better than the library's coherent Steane tower (`docs/research/coherent_teleportation_scoping.md`).
+
+17k. **A rigorous explicit threshold for coherent non-Markovian leakage (Aliferis–Terhal,
+   quant-ph/0511065).** `QCoh.exists_level_wrongProbQ_leaky` (FT/Tower/CoherentLeakage): if every
+   location is an LRU-0-Rec of at most `α` fine operations, each within amplitude `ε` of its ideal
+   part, with ideal LRUs that return leaked qubits and gates ideal on non-leaked inputs, then
+   `(1+ε)^α − 1 < 1/cohX` gives the coherent tower threshold; `ε < 1/(α(cohX+1))` suffices, about
+   `2.2·10⁻⁷` in amplitude for `α = 13`. Aliferis and Terhal prove that a threshold exists, give
+   numbers only for probabilistic leakage, and state (footnote 3) that for a coherent
+   non-Markovian model their lower bound "has not been rigorously established". No AGP-style
+   decoder wave is needed: a fault-free LRU-0-Rec is the ideal location for every input. Leakage
+   spaces are modelled in the bath; `QCoh.flagNoise` (FT/Tower/CoherentLeakageFlags) satisfies all
+   hypotheses with leak flags in the bath and a resetting LRU, and returns a leaked input
+   (`QCoh.flagNoise_leaked`); their direct-sum qubit space embeds isometrically
+   (`QCoh.norm_leakEmbed`), but the register-level lift, noisy instances and a concrete LRU
+   circuit are not formalized, and the constant is for the library's Steane–Clifford tower, not
+   their `[[7,1,3]]` gadgets. Supporting: the tower theorem for any locally bounded fault weights
+   (`QCoh.exists_level_wrongProbQ_exact_weights`) and coarse-graining of blocks
+   (`IsLocallyBounded.coarse`).
+
+17h. **Every decoder of the 2D toric code fails with probability at least 1/4 at phase-flip rate
+   `p ∈ [1/4, 3/4]`, at every size `L ≥ 2`.** `Toric.one_fourth_le_one_sub_succProb`
+   (Codes/Quantum/ToricMLThreshold): so the maximum-likelihood threshold of the toric code under
+   independent phase flips is at most `1/4`. Proof: flips at rate `1/4` are an erasure at rate `1/2`
+   with a random fill; by cleaning and the self-duality of the torus at least half of the erasure
+   sets support a nontrivial logical, on which any decoder is right at most half the time; larger
+   `p` by degradation. Asymptotically `p_c ≤ 1/4` also follows from the erasure threshold `1/2`
+   (Stace–Barrett–Doherty 2009, Kesten); the finite-`L`, every-decoder bound was not found in the
+   sources checked, and may be folklore. The bound is code-specific: phase-flip noise is degradable
+   with positive capacity. With it, DKLP's Nishimori-line facts on the finite torus
+   (Codes/Quantum/ToricNishimori, formalization): failure as the expected wrong-class ratio of
+   random-bond Ising partition functions (`Toric.one_sub_succProb_eq`), `E[Z(e+λ)/Z(e)] = 1`,
+   optimality of the Nishimori temperature among all decoders, and Nishimori's 1981 correlation
+   inequality (`Toric.abs_nishimori_corr_le`). Not proved: anything below `1/4`, and the phase
+   boundary below the Nishimori point. Going below `1/4` by erasure-type decompositions fails
+   (`docs/research/dklp_below_quarter.md`): the coordinate decomposition is unique and block
+   decompositions give coarse lattices with bond probability at most `2p`; a better bound would need
+   a percolation theorem below bond probability `1/2`.
+
+17d. **Ogburn–Preskill's question on solvable groups, in the flux-braiding model (formalization,
+   not new).** `FluxToffoli.no_toffoli_of_solvable` (Quantum/FluxToffoli): for a solvable group no
+   product of control fluxes, their inverses and fixed ancilla fluxes conjugates the target as
+   Toffoli on the encoding `{b, aba⁻¹}`; Mochon (quant-ph/0306063, §V.A) argues this in prose
+   (`docs/paper-gaps/mochon04_solvable_toffoli.md`). `FluxToffoli.a5_toffoli`: an explicit Toffoli
+   in `A5` on Ogburn–Preskill's basis (quant-ph/9712048, §7.4), 35 pull-throughs (theirs has 16,
+   not read here). Not covered: conjugating elements differing by the centralizer, the target used
+   as a source, Kuperberg–Samperton's link-complement model, and quantum universality for
+   nilpotent groups (open).
+
+17l. **The third level of the Clifford hierarchy is not all semi-Clifford (formalization, not
+   new).** `Clifford.SemiClifford.not_forall_mem_hierarchy_three_isSemiClifford`
+   (Clifford/SemiClifford): the conjecture "All gates in C3 are semi-Clifford operations" (Zeng–
+   Chen–Chuang, arXiv:0712.2084, as printed in Beigi–Shor, arXiv:0810.5108, §1) fails, by the
+   7-qubit gate of Gottesman and Mochon (published in Beigi–Shor §1.1): `gm_not_isSemiClifford`.
+   The proof formalizes Beigi–Shor's structural argument: the gate is in `C₃`, its inverse is not
+   (kernel `decide` on signed permutations), a semi-Clifford gate is diagonal up to Clifford gates
+   (`IsSemiClifford.exists_isDiag`, ZCC Proposition 1), so a semi-Clifford gate of `C₃` has its
+   inverse in `C₃` (`inv_mem_hierarchy_three`). Semi-Clifford is taken in its weakest reading (one
+   maximal abelian Pauli subgroup mapped into Paulis); Beigi–Shor's Definition 1.2 implies it by an
+   order argument (an abelian Pauli subgroup has order at most `4·2ⁿ`) that is not formalized.
+   A certificate of a known refutation; the positive cases (`n ≤ 6`) and the
+   generalized semi-Clifford conjecture (open only for `n = 4`, `k ≥ 5`) are not treated.
+
+17e. **The cubic code's generalized energy barrier (Temme): logarithmic lower bound, and
+   logarithmic walks for a new family of planar logical operators.**
+   `RGDecoder.Cubic.logb_lt_genBarrierMax` (FT/RG/CubicGenBarrier): Temme's generalized barrier
+   (arXiv:1412.2858, eqs. (78)–(79), unit couplings) of Haah's cubic code exceeds `log₂₀ L − 1`
+   for `L ≥ 100`, given a nontrivial `Z` logical operator, as a corollary of Bravyi–Haah.
+   `RGDecoder.Cubic.planar_upper` (FT/RG/CubicPlanar): for `L = 2^n` the planar operators
+   `T_c = tr(ω^c (A+ωB)^{L−1})` (from `h = A²+AB+B² = (A+ωB)(A+ω²B)` over `F₄`) and their
+   translates are reached by single-qubit walks with at most `48n + 24` violated checks.
+   Stengele–Caha–Capel–Warzel (arXiv:2609.39959) state that no upper bound on the generalized
+   barrier is known. Numerics (`docs/research/cubic_generalized_barrier.md`, not Lean): boxes and
+   all tested syndromes decompose into cheap pieces, and the 3D fractals and the planar `T_c`
+   span the logical group at `L = 8` and all but one dimension at `L = 16`; this suggests
+   `ε = Θ(log L)`, which would give Temme an explicit mixing time `L^{O(β)}`. Not proved: that the
+   `T_c` are not stabilizers, generation of the logical group, the decomposition for all
+   syndromes, any upper bound on `ε`. The certificate classes are incomplete (a cut planar
+   operator lies outside their span, though a direct walk is cheap), so no uniform proof method
+   is known; the line is stopped there.
+
 18. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
-    `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`);
+    `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`;
+    numerics with a side system of dimension 3 put the best one-qubit step coefficient at
+    `3λ²/(1+2λ)` for the χ² of the library, the Kubo–Mori metric and the largest monotone metric
+    alike, so no such divergence improves `0.3925`, and a paper argument shows that treating the
+    noise on both inputs of a gate jointly does not help within the linear recursion either:
+    `docs/research/outlook_nogo.md`);
     `StabCode.exists_level_card_ge` and `StabCode.sq_le_of_level_growth` (standard level-set
     bounds, used for the weight-4 conjecture); `TCount.Circuit.tCount_ge_of_pureCubic` (the
     isotropy floor `2n + 1` of Mazumder, arXiv:2610.01024v3, Corollaries 16 and 18, formalized: a
@@ -496,7 +1123,17 @@ and none of this has been refereed.
     rounds and separate rounds, with noisy preparation and measurement of the seam qubits and
     truncated checks beside the seam, decoded at once (threshold `p < 1/1150`); still one merge per
     circuit, ideal encoding before and ideal checks after, composition only through ideal decoding
-    and re-encoding, an outcome term growing with the rounds before the merge; `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
+    and re-encoding, an outcome term growing with the rounds before the merge;
+    `FowlerCircuit.Strip.stripFail_le`, `FowlerCircuit.Strip.diamondNorm_stripMeasurement_sub_le`:
+    a row of any number of patches with every seam merged in its own window (any order, overlaps
+    allowed), all in one noisy circuit decoded at once, is the ideal measurement of every
+    neighbouring `ZZ` up to an explicitly bounded failure; these products commute and are Clifford,
+    so the circuit alone distils nothing, and each seam is merged once;
+    `FowlerCircuit.Layout.fail_sum_le`: for any layout of used qubits and checks per round (any
+    sequence of merges and splits, any patch shapes), each logical observable fails with
+    probability at most a sum over its boundary vertices, `p < 1/2450`; this covers one merge of
+    any number of patches but not products on shared patches in sequence, where an error loop
+    through several merges can flip an outcome (a counting theorem with loops is missing); `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
     every qubit state with the two decoded expectations has fidelity at least `1 - δ` with the magic
     state; logical Y is not measured, the two expectations come from two circuits whose
     postselections are not treated jointly, and the trace-distance `2δ` statement models the decoded
@@ -518,6 +1155,100 @@ and none of this has been refereed.
     question in that regime by an elementary construction; sublinear rate is open).
 
 ## In progress, nothing proved yet
+
+* **The degenerate quantum Hamming bound (Gottesman's thesis §7.3, open since 1997) is settled for
+  qubit codes by Zhang–Chen (arXiv:2606.15558, unrefereed):** every qubit code `((n, K, d))`,
+  `K > 1`, degenerate or not, satisfies the quantum Hamming bound. Our referee found no error
+  (`referee_zhang_chen_qhb.md`: the Li–Xing LP re-derived from Rains's enumerators for every `K`;
+  Rains's length bound `n ≥ 6t − 1` is the one external input; the key inequality checked exactly
+  for `t ≤ 30`, certificates rebuilt). Grishin–Zabokritskiy (arXiv:2610.30088) claim a different
+  proof of a more general statement. Frontier and what remains (Nemec–Tansuwannont's stronger
+  bound for `t ≥ 2`, `n < N(t)`): `qhb_frontier.md`. Lean: NT's bound at `t = 2` for
+  `11 ≤ n ≤ 59` by exact LP certificates is under way; a staged Lean check of Zhang–Chen is
+  planned. Not our theorem.
+* **A time-independent local memory out of equilibrium: the 4D toric code with Toom's rule in
+  continuous time** (`docs/research/async_toom.md`; paper only; refereed,
+  `referee_async_toom.md`: no fatal error; the locality gap in §5 is fixed and rechecked; the
+  extension to syndrome-dependent rates, §3.2, is not written out). On `(ℤ/L)^d`, `d ≥ 3`,
+  each face is active with probability `q ≤ 1/2` per step and flips if both forward edges are
+  marked; local stochastic noise of rate `p ≤ p₀q`, `p₀` independent of `q`: failure after `T/q`
+  steps at most `C T L^d e^{−cL}`. For `q → 0` this is a Lindbladian with jumps `X_f Π_f`,
+  `Z_f Π_f` (rate 1 per face) and Pauli noise, with no dependence on time or place, so for
+  `d = 4` all six logical qubits are kept for times exponential in `L`, both sectors. Pastawski–
+  Clemente–Cirac (arXiv:1010.2901) wrote this master equation with numerics only; Drechsler–Oreg–
+  Aharonov (arXiv:2610.05589): "Proving memory in the asynchronous setting for this model is an
+  open problem". Why Gray's instability of asynchronous eroders does not apply: the coordinate
+  functions lose nothing for every subset of simultaneous updates; only the height must gain, and
+  it needs one isolated activation. Novelty: classical Toom stability in continuous time is
+  Gray's (1999, reportedly: Toom's rule with small noise is non-ergodic in continuous time); the
+  new part is the quantum code, whose rule is not monotone on syndromes, with both sectors and a
+  bound uniform in `q`. Dünnweber–Styliaris–Trivedi (arXiv:2601.20818) leave the continuous-time
+  proof of their 2D scheme to future work; no paper found proves the 4D case. Not covered:
+  coherent or non-Pauli noise, circuit and measurement noise, gates. Lean under way.
+* Postselected computation under spatially local non-Markovian coherent noise has no threshold
+  (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
+  `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
+  schedules that repeat a pair of qubits). In the
+  Terhal–Burkard model (a bath per qubit, baths interacting only when their qubits do), for every
+  fixed fault amplitude, a bath that records a minimal top-level logical fault and relays the
+  record along the gates can bias the repeated postselected checks so that the accepted output is
+  wrong with probability tending to 1 as the depth grows; acceptance is then exponentially small
+  (unbounded postselection). This answers negatively the spatially local reading of the question of
+  Aliferis–Gottesman–Preskill (quant-ph/0703264, §14) on "(sufficiently local) coherent noise",
+  where error correction itself has a threshold (Terhal–Burkard). The construction needs
+  unboundedly many checks inside one postselected unit, so it does not apply to the AGP
+  architecture, where only ancilla preparations of bounded size are postselected; it concerns
+  fully postselected computations and postselected memories of unbounded duration. Open: Markovian
+  noise (the
+  obstruction is a multiplicative control of acceptance, section (D)) and baths of bounded memory
+  time. The global-bath version is in Lean (`CoherentNoThreshold.exists_accepted_fails`, 17i).
+
+* Non-commuting Gaussian bath, local memory (`docs/research/noncommuting_bath_proof.md`, 9 lemmas;
+  refereed, `referee_noncommuting_bath.md`: no fatal error, two fixable points). At zero
+  temperature the condition coincides with Ng–Preskill's (arXiv:0810.4953, eq. (27)) and with the
+  Novais–Mucciolo–Baranger criterion `D + z < 2δ`; the novelty there is only a geometrically
+  local, translation-invariant memory in place of concatenation. At positive temperature only the
+  vacuum part must be summable and the thermal excess may decay as any power (scale form), where
+  Ng–Preskill's sufficient condition does not apply. Lean: stage 1 of 4 done
+  (`LocalDecoder.Sweep.Circuit.traceDistance_twoSided_le`, FT/Sweep/TwoSidedTrace), and the bath
+  is realized by coherent vectors, constructed, not assumed (`CoherentRealization.exists_weyl_step`).
+
+* The sweep rule on the cubic lattice with rough boundaries (arXiv:2004.07247, Supplementary
+  Note 2) has no threshold for local stochastic noise once the period `τ ≥ C log(1/p)/p`
+  (`docs/research/local_decoders.md`, Statement 36; paper proof and simulation, refereeing in
+  progress): an adversarial local stochastic noise of rate `p` builds a wall of columns from a
+  rough boundary that the rule can raise but not lower, and after `L` cycles no noiseless sweeps
+  return the error to a stabilizer, except with probability `2Lδ^L`. In particular no threshold for
+  the period `c log L` that the paper recommends. The paper's evidence is numerical for independent
+  noise (`≈ 1.7%`), which this does not contradict. Statement 37 (paper and simulation, refereeing
+  and Lean under way) covers constant periods too, on the torus as well: with the eight directions
+  in a fixed periodic order, each for `τ` rounds, a planar region with sides `≥ 4τ+1` returns to
+  itself after one cycle, so local stochastic noise that adds one tile of side `O(τ)` waits at most
+  about `L² p^(−100τ²)` rounds for a logical error. The torus version is now in Lean, stronger
+  (item 10d). Statement 35 (the
+  rhombic dodecahedral lattice with smooth boundaries) fails for another reason; its referee
+  report (`referee_statement35.md`) found no fatal error, and the corrected text was re-read with
+  no error found. Statement 37 was refereed (`referee_statement37.md`): no error, confirmed on the
+  torus by an independent implementation. Statement 36's referee found the height model and the
+  counting correct; the result holds for the reading of the rule in which a vertex with one marked
+  edge does nothing, which is a choice of rule, not VBK's Definition 1 read literally.
+
+* Quenched random error rates for the toric code with noisy syndromes (`docs/research/local_decoders.md`,
+  Statements 30–31). Proposition 3 (complete paper proof): if each check is broken for
+  all time with probability `q > 0` (outcome a uniform bit), every decoder, even one that knows the
+  broken checks, fails with probability near `1/2` after `C log L` rounds, so no threshold holds
+  for arbitrary fixed rates without changing the checks (consistent with Strikis–Benjamin–Brown,
+  arXiv:2111.06432). In Lean for a given chain (`BrokenChecks.successProb_le`,
+  `BrokenChecks.toric_memory_time`, FT/BrokenChecks): if the broken checks contain `n` pieces whose
+  boundaries close a nontrivial cycle, every decoder succeeds with probability at most
+  `1/2 + (n/2)(1 − r^{2K})^T`, `r = p/(1−p)`, so the memory time is `O(log L)` for one broken vertex
+  per `K` sites of a row; the random placement (a percolation step) is not in Lean. Statement 31 (an OUTLINE, not a checked proof): with rare bad data qubits
+  fixed for all time and all checks of small rate, a decoder that knows the bad edges keeps the
+  memory with failure `C T L² exp(-L/(log L)^C)`, by a multiscale scheme with scales
+  `λ_{j+1} = λ_j^{3/2}`. The outline has a known gap and the claim is open: the parity estimate
+  fails for clusters of more than about `λ_j` parts, which have a small but `L`-independent density;
+  the argument works only for `p, r ≤ (log L)^{-C}`, which is not a threshold. Related: Klein (Ann. Probab. 1994, multiscale extinction in a random
+  environment, not read), Sriram et al. (arXiv:2409.03325, time-like rare regions).
 
 * Lake's Conjecture 1 (arXiv:2506.03266, eq. (104), in every version v1–v4; earlier notes here
   called it Conjecture 2: his message-passing decoder takes time `O(log L)` below threshold):
@@ -547,11 +1278,56 @@ and none of this has been refereed.
   independent noise of rate `0 < p ≤ 1/416` on an open chain of `N` edges and all large `N`, every
   stopping time at which the rule has cleared every fault pattern has mean at least
   `(log N)^(21/20)`, the form of `LocalDecoder.Torus.exists_log_le_mean_time`; so Lake's rule at
-  infinite speed is not `O(log N)`. Not proved: an exponent above `21/20` (the heuristic one is
-  `log 6 / log 5 ≈ 1.11`), larger `p`, the ring. At finite speed `v` (Lake's Definition 3.1 exactly,
+  infinite speed is not `O(log N)`; `LakeInf.exists_decoding_time`: on the line every pattern is
+  decoded (the leftmost anyon always moves right), so this bound is not vacuous. Not proved: an exponent above `21/20` (the heuristic one is
+  `log 6 / log 5 ≈ 1.11`), larger `p`. `LakeRing.exists_log_rpow_le_mean_time_cap`: the same on the ring
+  `ℤ_N`, Lake's geometry in one dimension, with the rule defined natively by cyclic distances
+  (`LakeRing.step_eq_lift` relates it to the line), for the decoding time capped at `N`:
+  `E[min(T_dec, N)] ≥ (log N)^(21/20)`. The cap matters: on rings of even length some fault
+  patterns are never decoded (two anyons at distance `N/2` are frozen by the no-move-on-tie rule;
+  found by exhaustive search, not in Lean), so the mean decoding time is infinite there and the
+  uncapped `LakeRing.exists_log_rpow_le_mean_time` is vacuous for even `N`. This is an artefact of
+  the tie rule, not a refutation worth claiming. So at infinite speed the only gap to Conjecture 1
+  is the finite speed. Numerically (`docs/research/lake_finite_v_turn.md`, "Route (a)"), a two-copy
+  family `O_{j+1} = O_j 0^{G_j} O_j` with alternating gap ratios `(0.26, 0.08)` has growth exponent
+  `1.116` at infinite speed, its turning gaps sit inside the window that the finite-`v` time
+  induction needs (margin `0.42` at every level `5..11`), and at `v ∈ {3,…,20}` and levels `7..10`
+  its decoding time equals the infinite-speed time exactly. Paper proof
+  (`docs/research/lake_window_proof.md`, reviewed twice by a second session): the speed-`∞` growth
+  and the finite-`v` phase induction for this family look sound for `v ≥ v₀ ≈ 95` (an earlier
+  `v₀ = 43` was withdrawn). The remaining gate is erosion from the fields reached from trivial
+  messages: the natural lemma "no double leak" is false (exhaustive counterexamples,
+  `docs/research/lake_nl.md`), and the gate reduces to one statement on ping-pong chains between
+  the two frontier anyons of an island. On paper (`lake_nl.md` §5) the erosion lateness is at most
+  `W/(v−1) + c₁ S_max/(v−1)` with `S_max = O(W + c₁W/v)`, where `c₁` is how far a stale outer
+  reading travelled before the restart; the multi-scale argument tolerates lateness `O(W^a)` with
+  `a < 2`, and a term `λτ` is absorbed when the hierarchy ratio exceeds `1 + λ`. On paper
+  (`lake_window_proof.md` §15–21, refereed once): chain links shrink geometrically (Lemma LS), the
+  interleaving lag is non-increasing, and time spent on one pre-restart world-line is `O(τ)`, and
+  a chain switches world-lines at most `(τ+1)(v+2) + 1` times (each switch passes a death point).
+  Conditional result on paper (`lake_window_proof.md` §25): if the sustained lag, or the number of
+  switches per chain, is bounded by a constant, then at fixed `v ≥ v₀ ≈ 92–95` and noise
+  `p ≤ p₀(v)` the expected decoding time of the window family is at least `(log N)^{21/20}`, so
+  the conjecture fails. Both assumptions are open on paper; numerically the lag is 1 and the
+  switches at most 2. Simpler routes were refuted on the way: "no late
+  X-event has a late partner" and "chain length bounded" are false. Nothing is
+  proved in Lean for this route. At finite speed `v` (Lake's Definition 3.1 exactly,
   namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
   `W + T + 1` evolves as if alone for `T + 1` steps, provided every anyon of the isolated run
-  receives some message; stale messages from outside are covered. `LakeFin.erosion`: Lake's (40) in
+  receives some message; stale messages from outside are covered; `LakeFin.island_clear`: an
+  isolated island of width `W` inside any configuration clears within `⌈W/v⌉ + ⌊W/2⌋ + 1` steps,
+  unconditionally; `LakeFin.background_decodedV`: the finite-speed analogue of
+  `LakeInf.background_decoded`, conditional on erosion from arbitrary messages, a hypothesis that
+  is false as stated (`LakeFin.not_erosionV`: for every `v ≥ 2` an island of width `v + 1` with
+  stale messages survives as many steps as the messages are large), so that theorem is vacuous;
+  Lake's Corollary 4.6 is not contradicted, since it caps messages at `⌈log₂ L⌉` and uses modified
+  feedback rules (`docs/research/lake_erosion_stale.md`); numerically, with the cap the lock lives
+  about `m_max/(v + 1)` steps, so the stated clearing time `c_v W` needs an additive `O(m_max/v)`
+  for small islands (not proved); `LakeFin.pattern_slow_of_perturb`: Lake's pattern at any
+  speed still has anyons for `d` more steps once its anyons are within `w` of the two ends of the
+  infinite-speed run, with `2(w + d) + 2 ≤ n^l − A_l − C_l`; that the finite-speed run comes that
+  close (numerically `w ≈ 0.06·6^l` at `v = 3`) is not proved, and exact decoupling of pattern and
+  background fails at every finite speed, so no restriction `v ≥ 11` is claimed. `LakeFin.erosion`: Lake's (40) in
   one dimension, for every `v ≥ 2`: an error set in `[c, d)` run alone from trivial messages has,
   from `t₀ ≥ (d − c)/v` on, all anyons in `[c + (t − t₀), d − (t − t₀)]`, and
   `LakeFin.erosion_decoded` clears it within `t₀ + ⌈(d − c)/2⌉` steps (an outward wobble before
@@ -567,6 +1343,22 @@ and none of this has been refereed.
   two; the result shows that the mechanism, nearest-anyon attraction, is incompatible with
   `O(log L)`, and the finite-speed automaton still needs its own recursion with message delays,
   decoupling and background clearing.
+* Two-state probabilistic cellular automata on `ℤ` whose new state depends on a site and its right
+  neighbour (Toom et al. 1990 conjecture ergodicity when `p01 = p10`, all rates in `(0,1)`; open
+  for about 10% of parameters per Casse, arXiv:2212.02176, quoted, original not read).
+  `SimpleAutomaton.forgets_of_additive`: exponential forgetting when `p01 = p10` and `p00 ≤ p11`,
+  half of the conjectured cube, by the Leontovitch–Vaserstein criterion with a suitable basis
+  (possibly known); `SimpleAutomaton.forgets_of_monotone`: Gray's monotone case. Open here: the
+  half `p11 < p00`, in particular near `p11 = 0`, `p01 = 1`.
+* The extremal self-dual additive `(24, 2^24, 10)` code over GF(4), i.e. `[[24,0,10]]`, open since
+  Calderbank–Rains–Shor–Sloane 1996. Exhaustive computer searches in C: no
+  self-dual additive `(24, 2^24, d ≥ 9)` code has an automorphism of prime order `p ≥ 5`
+  (orders 5, 7, 11, 23 by exhaustive search over the invariant maximal isotropic subspaces, e.g.
+  195,118,127 for order 7; the other cycle types by two Delsarte LP bounds, checked in exact
+  rationals; odd-order automorphisms reduce to pure permutations for `p ≥ 5`). Probably already in Huffman, Adv. Math. Commun. 1 (2007), which could not be read here.
+  `SelfDual24.exists_weight_le_eight_of_monomial` (Lean, kernel-checked witness table of 2048
+  rows): order 23, for every automorphism (permutation with local GL(2,F2) maps). Open: orders 3
+  and 2 (order 3 leaves 16 cycle types, too large here), and Lean certificates for 5, 7, 11.
 * Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
   (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact

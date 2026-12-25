@@ -538,7 +538,7 @@ section Octagon
 open OctagonCode
 
 /-- A shortcut for the equality of qubits, which keeps the search for instances short. -/
-local instance (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
+local instance instDecEqQubitNNCultivation (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
 
 /-- **A round of cultivation with nearest-neighbour gates on the octagon codes, at every
 distance.** For every `k` there are a pattern `D` of `T` and `T†` and a magic state `ψ` of the
