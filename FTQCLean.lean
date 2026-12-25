@@ -1843,3 +1843,4 @@ import FTQCLean.FT.Sweep.ChannelMemory
 import FTQCLean.FT.VerifiedCat.AcceptRound
 import FTQCLean.FT.VerifiedCat.OctagonFew
 import FTQCLean.FT.SimpleAutomaton
+import FTQCLean.FT.Lake.RingAsymp

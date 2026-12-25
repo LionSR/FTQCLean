@@ -582,7 +582,10 @@ and none of this has been refereed.
   stopping time at which the rule has cleared every fault pattern has mean at least
   `(log N)^(21/20)`, the form of `LocalDecoder.Torus.exists_log_le_mean_time`; so Lake's rule at
   infinite speed is not `O(log N)`. Not proved: an exponent above `21/20` (the heuristic one is
-  `log 6 / log 5 ≈ 1.11`), larger `p`, the ring. At finite speed `v` (Lake's Definition 3.1 exactly,
+  `log 6 / log 5 ≈ 1.11`), larger `p`. `LakeRing.exists_log_rpow_le_mean_time`: the same on the ring
+  `ℤ_N`, Lake's geometry in one dimension, with the rule defined natively by cyclic distances
+  (`LakeRing.step_eq_lift` relates it to the line); so at infinite speed the only gap to Conjecture 1
+  as stated is the finite speed. At finite speed `v` (Lake's Definition 3.1 exactly,
   namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
   `W + T + 1` evolves as if alone for `T + 1` steps, provided every anyon of the isolated run
   receives some message; stale messages from outside are covered; `LakeFin.island_clear`: an
