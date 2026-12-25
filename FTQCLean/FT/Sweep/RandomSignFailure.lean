@@ -16,32 +16,36 @@ and independent uniform signs `ε = ±1` that are new in every period. Here is t
 `α < 1`, in the same model.
 
 * `random_sign_no_memory`: **for every `α < 1` and every `lam > 0` there are terms of this class
-  (`O s s' = Z_s Z_{s'}`, `g s s' = min lam (1/2) · (1 + d(s, s'))^(-α)`) and, for every `L ≥ 2`, two
-  orthogonal code states `ψ` and `Z̄ ψ` such that after one data period of this noise, averaged over
-  the signs, every recovery fails for one of them with trace distance at least `(1 - η L) / 2`.**
+  (`O s s' = Z_s Z_{s'}`, `g s s' = min lam (1/2) · (1 + d(s, s'))^(-max α 0)`) and, for every
+  `L ≥ 2`, two orthogonal code states `ψ` and `Z̄ ψ` such that after one data period of this noise,
+  averaged over the signs, every recovery fails for one of them with trace distance at least
+  `(1 - η L) / 2`.**
   Here a recovery is any positive, trace-preserving linear map, and `η L → 0`
   (`tendsto_eta_zero`).
 
 ## Proof
 
 The terms commute and are diagonal, so for fixed signs the period multiplies the amplitude of the
-basis state `x` by a phase `exp(-i θ_ε(x))`. Averaged over the signs, the entry `(a, b)` of the state
-is multiplied by `∏_p cos(g_p (σ_p(a) - σ_p(b)))` (`periodAverage_apply`), where `σ_p = ±1` is the
-eigenvalue of `Z_s Z_{s'}`. If `a + b = u`, at least `k (m - k)` factors are `cos(2 g_p)`, where `k`
-is the weight of `u` and `m = 2L²`: those of the pairs of data qubits with one qubit in the support
-of `u`. Since `Z̄` has even weight, the two averaged states differ only in entries with `u ≠ 0, 𝟙`.
-Summing the entries gives `η = 2((1 + q)^m - 1)` with `q = exp(-m c₀)`,
-`c₀ = sin²(lam (1 + L)^(-α))`. For `α < 1`, `m c₀ ≥ const · L^(2 - 2α)` grows faster than `log m`,
-and `η → 0`. This is the Fourier argument of `docs/research/zero_mean_field.md` §2; it is
-elementary.
+basis state `x` by a phase `exp(-i θ_ε(x))`. Averaged over the signs, the entry `(a, b)` of the
+state is multiplied by `∏_p cos(g_p (σ_p(a) - σ_p(b)))` (`periodAverage_apply`), where
+`σ_p = ±1` is the eigenvalue of `Z_s Z_{s'}`. If `a + b = u`, at least `k (m - k)` factors are
+`cos(2 g_p)`, where `k` is the weight of `u` and `m = 2L²`: those of the pairs of waiting data
+qubits with one qubit in the support of `u` (`card_cut_ge`). As `Z̄` has even weight, the two
+average states differ only in entries with `u ≠ 0, 𝟙`. The trace distance is at most half the sum
+of the norms of the entries of the difference (`traceDistance_le_sum_norm`), and the sum over `u`
+gives `η = 2((1 + q)^m - 1)` with `q = exp(-m c₀)` and `c₀ = sin²(lam' (1 + L)^(-α'))`,
+`lam' = min lam (1/2)`, `α' = max α 0` (`sum_cut_le`). For `α < 1`, `m c₀ ≥ κ L^(2 - 2α')`, which
+grows faster than `log m`, and `η → 0`. The argument is elementary; it is the one of
+`docs/research/zero_mean_field.md` §2, with a sum over the entries in place of Parseval.
 
 ## What this says and what it does not say
 
-* With `random_sign_power_law_memory` the exponent `D / 2 = 1` is sharp for random signs that are new
-  in every period. `α = 1` is open.
-* The bound is for the state averaged over the signs. Only the period of the waiting data qubits is
-  used; the recovery may know everything else, including the signs of all other periods.
-* `g` is the largest coupling of the class for `lam ≤ 1/2`; for larger `lam` the same `g` lies in
+* With `random_sign_power_law_memory` the exponent `D / 2 = 1` is sharp for random signs that are
+  new in every period. `α = 1` is open.
+* The bound is for the state averaged over the signs. The theorem is about one data period applied
+  to a code state, followed by any positive trace-preserving map; it is not stated for the whole
+  circuit of `randomSignState` (syndrome rounds before and after the period).
+* For `α ≥ 0` and `lam ≤ 1/2`, `g` is the largest coupling of the class; otherwise `g` lies in
   the class.
 * For signs fixed in all periods (quasi-static disorder), and for equal signs, nothing is proved.
 -/
@@ -68,7 +72,8 @@ theorem toMatrix_ofZ (v : ι → F2) :
   rw [Pauli.toMatrix_apply, diagonal_apply]
   by_cases h : t = s <;> simp [h]
 
-theorem toMatrix_mul_of_z {P Q : Pauli ι} (hP : P.x = 0 ∧ P.phase = 0) (hQ : Q.x = 0 ∧ Q.phase = 0) :
+theorem toMatrix_mul_of_z {P Q : Pauli ι} (hP : P.x = 0 ∧ P.phase = 0)
+    (hQ : Q.x = 0 ∧ Q.phase = 0) :
     Pauli.toMatrix P * Pauli.toMatrix Q = diagonal fun x => (-1 : ℂ) ^ ((P.z + Q.z) ⬝ᵥ x).val := by
   have e : ∀ {R : Pauli ι}, R.x = 0 ∧ R.phase = 0 → R = Pauli.ofZ R.z := fun {R} h =>
     GenPauli.ext (by simp [h.1]) (by simp) (by simp [h.2])
@@ -134,7 +139,7 @@ noncomputable def pairSign (p : Slot L × Slot L) (x : Toric.Edge L → F2) : �
 theorem pairPauli_zErrors (p : Slot L × Slot L) :
     pairPauli slotData (zErrors (L := L)).label p =
       diagonal fun x => ((pairSign p x : ℝ) : ℂ) := by
-  show Pauli.toMatrix (slotData p.1 zLabel) * Pauli.toMatrix (slotData p.2 zLabel) = _
+  change Pauli.toMatrix (slotData p.1 zLabel) * Pauli.toMatrix (slotData p.2 zLabel) = _
   rw [toMatrix_mul_of_z (z_slotData _) (z_slotData _)]
   congr 1; funext x; simp [pairSign, pairZ]
 
@@ -473,7 +478,8 @@ theorem sum_F2 (h : F2 → ℝ) : ∑ b : F2, h b = h 0 + h 1 := by
 theorem sum_cut_le {c₀ : ℝ} (h0 : 0 ≤ c₀) {z : Toric.Edge L → F2} (hz : ∑ e, z e = 0) :
     (∑ u : Toric.Edge L → F2, if z ⬝ᵥ u = 1 then
       Real.exp (-(2 * c₀ * ((#(onSupp u) * #(offSupp u) : ℕ) : ℝ))) else 0) ≤
-      2 * ((1 + Real.exp (-(c₀ * Fintype.card (Toric.Edge L)))) ^ Fintype.card (Toric.Edge L) - 1) := by
+      2 * ((1 + Real.exp (-(c₀ * Fintype.card (Toric.Edge L)))) ^ Fintype.card (Toric.Edge L) -
+        1) := by
   set m := Fintype.card (Toric.Edge L)
   set q := Real.exp (-(c₀ * m))
   set A : (Toric.Edge L → F2) → ℝ := fun u => q ^ #(onSupp u)
@@ -598,12 +604,8 @@ theorem exists_logical_phase (hL : 2 ≤ L) : ∃ (z : Toric.Edge L → F2)
       have h2 : x ⬝ᵥ z = 1 := by
         rw [Toric.dualLoops_dotProduct_loops]; simp
       rw [Pauli.syndrome_apply] at h1
-      have h3 : x ⬝ᵥ z = 0 ∨ z ⬝ᵥ x = 0 := by
-        simp [M, Symp.form_apply] at h1
-        exact .inl h1
-      rcases h3 with h3 | h3
-      · rw [h2] at h3; exact absurd h3 (by decide)
-      · rw [dotProduct_comm, h2] at h3; exact absurd h3 (by decide)
+      have h3 : x ⬝ᵥ z = 0 := by simpa [M, Symp.form_apply] using h1
+      rw [h2] at h3; exact absurd h3 (by decide)
 
 /-! ### Recoveries -/
 
@@ -627,7 +629,8 @@ theorem traceDistance_map_le {n : Type} [Fintype n] [DecidableEq n]
     fun X => by rw [hT]; ext; simp
   have hH : ∀ X : Matrix n n ℂ, X.IsHermitian → (R X).IsHermitian := fun X hX => by
     rw [hback]
-    exact (isHermitian_map_of_positive hTpos ((isHermitian_submatrix_equiv e.symm).2 hX)).submatrix e
+    exact (isHermitian_map_of_positive hTpos
+      ((isHermitian_submatrix_equiv e.symm).2 hX)).submatrix e
   refine ⟨hH ρ hρ, ?_⟩
   have h1 := traceDistance_submatrix_equiv e.symm (hH ρ hρ) (hH σ hσ)
   have h2 := traceDistance_submatrix_equiv e.symm hρ hσ
@@ -638,5 +641,215 @@ theorem traceDistance_map_le {n : Type} [Fintype n] [DecidableEq n]
   rw [h3]
   exact div_le_div_of_nonneg_right (traceNorm_map_le_of_positive_of_tracePreserving hTpos hTtr
     ((hρ.submatrix e.symm).sub (hσ.submatrix e.symm))) (by norm_num)
+
+/-! ### The couplings and the bound -/
+
+section Couplings
+
+variable [NeZero L]
+
+/-- **The couplings of the converse**: `min lam (1/2) · (1 + d(s, s'))^(-max α 0)`. -/
+noncomputable def failCoupling (lam α : ℝ) (s s' : Slot L) : ℝ :=
+  min lam (1 / 2) * (1 + (siteDist s s' : ℝ)) ^ (-max α 0)
+
+/-- The bound `η` of the trace distance, for the side `L`. -/
+noncomputable def eta (lam α : ℝ) (L : ℕ) : ℝ :=
+  2 * ((1 + Real.exp (-(Real.sin (min lam (1 / 2) * (1 + (L : ℝ)) ^ (-max α 0)) ^ 2 *
+    ((2 * L ^ 2 : ℕ) : ℝ)))) ^ (2 * L ^ 2) - 1)
+
+theorem siteDist_le (s s' : Slot L) : siteDist s s' ≤ L := by
+  unfold siteDist ringDist
+  exact max_le ((ZMod.natAbs_valMinAbs_le _).trans (Nat.div_le_self _ _))
+    ((ZMod.natAbs_valMinAbs_le _).trans (Nat.div_le_self _ _))
+
+/-- The couplings are in the class of `random_sign_power_law_memory`. -/
+theorem abs_failCoupling_le {lam α : ℝ} (hlam : 0 < lam) (s s' : Slot L) :
+    |failCoupling lam α s s'| ≤ lam * (1 + (siteDist s s' : ℝ)) ^ (-α) := by
+  have h1 : (1 : ℝ) ≤ 1 + siteDist s s' := by simp
+  have h2 : 0 < min lam (1 / 2) := lt_min hlam (by norm_num)
+  rw [failCoupling, abs_of_nonneg (by positivity)]
+  exact mul_le_mul (min_le_left _ _) (Real.rpow_le_rpow_of_exponent_le h1
+    (neg_le_neg (le_max_left α 0))) (by positivity) hlam.le
+
+theorem failCoupling_bounds {lam α : ℝ} (hlam : 0 < lam) (s s' : Slot L) :
+    0 ≤ failCoupling lam α s s' ∧ failCoupling lam α s s' ≤ 1 / 2 ∧
+      Real.sin (min lam (1 / 2) * (1 + (L : ℝ)) ^ (-max α 0)) ^ 2 ≤
+        Real.sin (failCoupling lam α s s') ^ 2 := by
+  have h1 : (1 : ℝ) ≤ 1 + siteDist s s' := by simp
+  have h2 : 0 < min lam (1 / 2) := lt_min hlam (by norm_num)
+  have h3 : min lam (1 / 2) ≤ 1 / 2 := min_le_right _ _
+  have hle : failCoupling lam α s s' ≤ 1 / 2 :=
+    (mul_le_of_le_one_right h2.le (Real.rpow_le_one_of_one_le_of_nonpos h1
+      (neg_nonpos.2 (le_max_right α 0)))).trans h3
+  have hlow : min lam (1 / 2) * (1 + (L : ℝ)) ^ (-max α 0) ≤ failCoupling lam α s s' :=
+    mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos (by positivity)
+      (by
+        have : (siteDist s s' : ℝ) ≤ L := by exact_mod_cast siteDist_le s s'
+        linarith)
+      (neg_nonpos.2 (le_max_right α 0))) h2.le
+  have hpos : 0 ≤ min lam (1 / 2) * (1 + (L : ℝ)) ^ (-max α 0) := by positivity
+  refine ⟨hpos.trans hlow, hle, pow_le_pow_left₀ (Real.sin_nonneg_of_nonneg_of_le_pi hpos
+    (by linarith [Real.two_le_pi])) (Real.sin_le_sin_of_le_of_le_pi_div_two
+      (by linarith [Real.two_le_pi]) (by linarith [Real.two_le_pi]) hlow) 2⟩
+
+omit [NeZero L] in
+theorem card_edge : Fintype.card (Toric.Edge L) = 2 * L ^ 2 := by
+  simp [Toric.Edge, Toric.Site]; ring
+
+/-- **The trace distance of the two average states is at most `η`.** -/
+theorem traceDistance_failCoupling_le {lam α : ℝ} (hlam : 0 < lam) {ψ : (Toric.Edge L → F2) → ℂ}
+    (hψ : star ψ ⬝ᵥ ψ = 1) {z : Toric.Edge L → F2} (hz : ∑ e, z e = 0) :
+    traceDistance (periodAverage (failCoupling lam α) ψ)
+      (periodAverage (failCoupling lam α) (Pauli.toMatrix (Pauli.ofZ z) *ᵥ ψ)) ≤ eta lam α L := by
+  set c₀ := Real.sin (min lam (1 / 2) * (1 + (L : ℝ)) ^ (-max α 0)) ^ 2
+  refine (traceDistance_periodAverage_le _ hψ z).trans ((sum_le_sum fun u _ => ?_).trans
+    ((sum_cut_le (c₀ := c₀) (by positivity) hz).trans (le_of_eq ?_)))
+  · split_ifs
+    · exact cutFactor_le _ (c₀ := c₀) (by positivity)
+        (fun p _ => (failCoupling_bounds hlam p.1 p.2).2.2)
+        (fun p _ => ⟨(failCoupling_bounds hlam p.1 p.2).1,
+          (failCoupling_bounds hlam p.1 p.2).2.1⟩) u
+    · exact le_rfl
+  · rw [eta, card_edge]
+
+end Couplings
+
+/-! ### The main theorem -/
+
+/-- **Random signs: no memory for slowly decaying couplings.** Let `lam > 0` and `α` be real and
+`L ≥ 2`. The couplings `g = failCoupling lam α`, `min lam (1/2) (1 + d)^(-max α 0)`, are in the
+class of `random_sign_power_law_memory` (`|g| ≤ lam (1 + d)^(-α)`), with the terms `Z_s Z_{s'}`
+(`zErrors`). There are two orthogonal code states `ψ` and `φ = Z̄ ψ` such that after one data period
+of this noise, averaged over the independent uniform signs (`periodAverage`, the last period of
+`randomSignState`):
+
+* the two states have trace distance at most `eta lam α L`;
+* for every positive, trace-preserving linear map `R` (every recovery, also one that knows the
+  noise), one of the two inputs has trace distance at least `(1 - eta lam α L) / 2` to the result.
+
+For `α < 1`, `eta lam α L → 0` (`tendsto_eta_zero`). With `random_sign_power_law_memory` (memory
+for `α > 1`) this makes `α = D / 2 = 1` the sharp exponent for random signs that are new in every
+period; the case `α = 1` is open. The argument is elementary (`docs/research/zero_mean_field.md`
+§2). -/
+theorem random_sign_no_memory [NeZero L] {lam α : ℝ} (hlam : 0 < lam) (hL : 2 ≤ L) :
+    (∀ s s' : Slot L, |failCoupling lam α s s'| ≤ lam * (1 + (siteDist s s' : ℝ)) ^ (-α)) ∧
+    ∃ ψ φ : (Toric.Edge L → F2) → ℂ,
+      ψ ∈ (toricCode L hL).toStabCode.codeSpace ∧ φ ∈ (toricCode L hL).toStabCode.codeSpace ∧
+      star ψ ⬝ᵥ ψ = 1 ∧ star φ ⬝ᵥ φ = 1 ∧ star ψ ⬝ᵥ φ = 0 ∧
+      traceDistance (periodAverage (failCoupling lam α) ψ)
+        (periodAverage (failCoupling lam α) φ) ≤ eta lam α L ∧
+      ∀ R : Matrix (Toric.Edge L → F2) (Toric.Edge L → F2) ℂ →ₗ[ℂ]
+          Matrix (Toric.Edge L → F2) (Toric.Edge L → F2) ℂ,
+        (∀ ρ, ρ.PosSemidef → (R ρ).PosSemidef) → (∀ ρ, (R ρ).trace = ρ.trace) →
+        (1 - eta lam α L) / 2 ≤
+            traceDistance (vecMulVec ψ (star ψ)) (R (periodAverage (failCoupling lam α) ψ)) ∨
+          (1 - eta lam α L) / 2 ≤
+            traceDistance (vecMulVec φ (star φ)) (R (periodAverage (failCoupling lam α) φ)) := by
+  obtain ⟨z, ψ, hz, hψ, hφ, hψ1, hφ1, horth⟩ := exists_logical_phase hL
+  set φ := Pauli.toMatrix (Pauli.ofZ z) *ᵥ ψ
+  have hd := traceDistance_failCoupling_le (α := α) hlam hψ1 hz
+  refine ⟨abs_failCoupling_le hlam, ψ, φ, hψ, hφ, hψ1, hφ1, horth, hd, fun R hpos htr => ?_⟩
+  set g := failCoupling (L := L) lam α
+  obtain ⟨hRψ, hc⟩ := traceDistance_map_le R hpos htr (isHermitian_periodAverage g ψ)
+    (isHermitian_periodAverage g φ)
+  have hRφ := (traceDistance_map_le R hpos htr (isHermitian_periodAverage g φ)
+    (isHermitian_periodAverage g ψ)).1
+  have h1 := traceDistance_triangle (isHermitian_vecMulVec ψ) (isHermitian_vecMulVec φ) hRψ
+  have h2 := traceDistance_triangle hRψ (isHermitian_vecMulVec φ) hRφ
+  rw [traceDistance_of_orthogonal hψ1 hφ1 horth] at h1
+  rw [traceDistance_comm (R (periodAverage g φ))] at h2
+  by_contra hno
+  rw [not_or, not_le, not_le] at hno
+  linarith [hno.1, hno.2]
+
+/-! ### `η → 0` for `α < 1` -/
+
+theorem tendsto_eta_zero {lam α : ℝ} (hlam : 0 < lam) (hα : α < 1) :
+    Filter.Tendsto (fun L : ℕ => eta lam α L) Filter.atTop (nhds 0) := by
+  set a := min lam (1 / 2)
+  set β := max α 0
+  have ha : 0 < a := lt_min hlam (by norm_num)
+  have ha2 : a ≤ 1 / 2 := min_le_right _ _
+  have hβ0 : 0 ≤ β := le_max_right _ _
+  have hβ1 : β < 1 := max_lt hα one_pos
+  set γ := 2 - 2 * β
+  have hγ : 0 < γ := by linarith
+  set κ := 8 / Real.pi ^ 2 * a ^ 2 * (2 : ℝ) ^ (-(2 * β))
+  have hκ : 0 < κ := by positivity
+  -- the bound `2 L² exp(-κ L^γ) → 0`
+  set F : ℕ → ℝ := fun L => (L : ℝ) ^ 2 * Real.exp (-(κ * (L : ℝ) ^ γ))
+  have hF : Filter.Tendsto F Filter.atTop (nhds 0) := by
+    have h1 := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (2 / γ) κ hκ).comp
+      ((tendsto_rpow_atTop hγ).comp tendsto_natCast_atTop_atTop)
+    refine h1.congr fun L => ?_
+    simp only [Function.comp, F]
+    rw [← Real.rpow_mul (Nat.cast_nonneg _), mul_div_cancel₀ _ hγ.ne', Real.rpow_two]
+    ring_nf
+  -- the exponent
+  have hexp : ∀ L : ℕ, 1 ≤ L → κ * (L : ℝ) ^ γ ≤
+      Real.sin (a * (1 + (L : ℝ)) ^ (-β)) ^ 2 * ((2 * L ^ 2 : ℕ) : ℝ) := by
+    intro L hL
+    have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
+    have hx : 0 ≤ a * (1 + (L : ℝ)) ^ (-β) := by positivity
+    have hx2 : a * (1 + (L : ℝ)) ^ (-β) ≤ Real.pi / 2 := by
+      have : a * (1 + (L : ℝ)) ^ (-β) ≤ a * 1 := mul_le_mul_of_nonneg_left
+        (Real.rpow_le_one_of_one_le_of_nonpos (by linarith) (by linarith)) ha.le
+      linarith [Real.two_le_pi]
+    have hs := Real.mul_le_sin hx hx2
+    have hs2 : (2 / Real.pi * (a * (1 + (L : ℝ)) ^ (-β))) ^ 2 ≤
+        Real.sin (a * (1 + (L : ℝ)) ^ (-β)) ^ 2 :=
+      pow_le_pow_left₀ (by positivity) hs 2
+    have h2L : (1 + (L : ℝ)) ^ (-(2 * β)) ≥ (2 : ℝ) ^ (-(2 * β)) * (L : ℝ) ^ (-(2 * β)) := by
+      rw [← Real.mul_rpow (by norm_num) (by positivity)]
+      exact Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by linarith)
+    have hsq : (2 / Real.pi * (a * (1 + (L : ℝ)) ^ (-β))) ^ 2 =
+        4 / Real.pi ^ 2 * a ^ 2 * (1 + (L : ℝ)) ^ (-(2 * β)) := by
+      rw [mul_pow, mul_pow, ← Real.rpow_natCast ((1 + (L : ℝ)) ^ (-β)),
+        ← Real.rpow_mul (by positivity)]
+      push_cast; ring_nf
+    have hLγ : (L : ℝ) ^ γ = (L : ℝ) ^ (-(2 * β)) * (L : ℝ) ^ 2 := by
+      rw [← Real.rpow_natCast, ← Real.rpow_add (by positivity)]
+      congr 1; push_cast; simp only [γ]; ring
+    push_cast
+    rw [hLγ]
+    have h4 : 0 ≤ (L : ℝ) ^ 2 := by positivity
+    calc κ * ((L : ℝ) ^ (-(2 * β)) * (L : ℝ) ^ 2) =
+        2 * (4 / Real.pi ^ 2 * a ^ 2 * ((2 : ℝ) ^ (-(2 * β)) * (L : ℝ) ^ (-(2 * β)))) *
+          (L : ℝ) ^ 2 := by simp only [κ]; ring
+      _ ≤ 2 * (4 / Real.pi ^ 2 * a ^ 2 * (1 + (L : ℝ)) ^ (-(2 * β))) * (L : ℝ) ^ 2 := by
+          gcongr
+      _ ≤ _ := by rw [← hsq]; nlinarith
+  -- the squeeze
+  have hup : ∀ᶠ L : ℕ in Filter.atTop, eta lam α L ≤ 2 * (Real.exp (2 * F L) - 1) := by
+    filter_upwards [Filter.eventually_ge_atTop 1] with L hL
+    set m := 2 * L ^ 2
+    set q := Real.exp (-(Real.sin (a * (1 + (L : ℝ)) ^ (-β)) ^ 2 * ((m : ℕ) : ℝ)))
+    have h1 : (1 + q) ^ m ≤ Real.exp ((m : ℝ) * q) := by
+      rw [Real.exp_natCast_mul]
+      exact pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp q]) m
+    have h2 : (m : ℝ) * q ≤ 2 * F L := by
+      simp only [F, q, m]
+      push_cast
+      have := hexp L hL
+      push_cast at this
+      rw [show 2 * ((L : ℝ) ^ 2 * Real.exp (-(κ * (L : ℝ) ^ γ))) =
+        2 * (L : ℝ) ^ 2 * Real.exp (-(κ * (L : ℝ) ^ γ)) by ring]
+      exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) (by positivity)
+    change 2 * ((1 + q) ^ m - 1) ≤ _
+    have := Real.exp_le_exp.2 h2
+    linarith
+  have hlow : ∀ L : ℕ, 0 ≤ eta lam α L := fun L => by
+    unfold eta
+    have h := one_le_pow₀ (n := 2 * L ^ 2) (le_add_of_nonneg_right (Real.exp_pos
+      (-(Real.sin (min lam (1 / 2) * (1 + (L : ℝ)) ^ (-max α 0)) ^ 2 *
+        ((2 * L ^ 2 : ℕ) : ℝ)))).le : (1 : ℝ) ≤ 1 + _)
+    linarith
+  have hlim : Filter.Tendsto (fun L => 2 * (Real.exp (2 * F L) - 1)) Filter.atTop (nhds 0) := by
+    have h2F : Filter.Tendsto (fun L => 2 * F L) Filter.atTop (nhds 0) := by
+      simpa using hF.const_mul 2
+    have := ((Real.continuous_exp.tendsto 0).comp h2F).sub_const 1 |>.const_mul 2
+    simpa using this
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (Filter.Eventually.of_forall hlow) hup
 
 end LocalDecoder.Sweep.Circuit

@@ -131,14 +131,18 @@ dimensions coincide at `2α = D`, away from the marginal case.
 * Quantum baths with non-commuting couplings (Ng–Preskill's setting). Here the couplings commute
   within a period.
 
-## 3. Lean estimate
+## 3. Lean
 
-About 450 lines on top of `RandomSigns.lean`, `SignExpansion.lean` and the trace-distance tools:
+`FTQCLean/FT/Sweep/RandomSignFailure.lean` (about 850 lines) proves the theorem for the toric code
+(`D = 2`) in the model of `random_sign_power_law_memory`:
 
-* the Fourier bound on `𝔽₂^n` (Parseval on the even-weight subspace, the product formula for the
-  characteristic function of a sum of independent Bernoulli pair vectors, the binomial sum), about
-  200 lines; the library's Walsh–Fourier files under `ForMathlib/Combinatorics` may shorten it;
-* the averaged noise period as `E_N Z^N · Z^N`, reusing `average_sign`, about 80 lines;
-* the two-input indistinguishability and the recovery bound, as in `power_law_no_memory`, about
-  120 lines;
-* the size estimate on the torus, about 50 lines.
+* `random_sign_no_memory`: for every `lam > 0`, `α` and `L ≥ 2`, the terms `Z_s Z_{s'}` with
+  `g = min lam (1/2) (1 + d)^(-max α 0)` (in the class `|g| ≤ lam (1 + d)^(-α)`), and two orthogonal
+  code states `ψ`, `Z̄ψ` (`Z̄` a loop of both windings, weight `2L`): after one averaged data
+  period the trace distance is at most `η_L`. For every positive trace-preserving recovery, one input
+  ends at trace distance at least `(1 - η_L) / 2`.
+* `tendsto_eta_zero`: `η_L → 0` for `α < 1`.
+
+In place of Parseval, the proof bounds the trace norm by the sum of the norms of the entries. That
+gives `η = 2((1 + q)^m - 1)` instead of `√η`. The statement is about one period applied to a code
+state, followed by a recovery. It is not stated for the full circuit of `randomSignState`.
