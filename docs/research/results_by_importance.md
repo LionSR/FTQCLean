@@ -808,7 +808,15 @@ and none of this has been refereed.
    no factorials enter; `KBodyPhases.twirl_kUnitary` shows these are the probabilities of the
    twirled channel. Open: square-summable strengths for `k ≥ 3`, a hypergraph analogue of
    `haf² ≤ perm` (exact numerics up to 12 sites find no counterexample,
-   `docs/research/kbody_random_frames.md` §6). Not formalized: the continuum limit of the fine-step
+   `docs/research/kbody_random_frames.md` §6). For an arbitrary finite bath and arbitrary
+   couplings (`FrameSquaring.twirled_errorProb_le`, FT/FrameSquaring*): if the fault paths of one
+   period are locally bounded with rate `ε`, random Pauli frames give
+   `P(E ⊇ S) ≤ ((3/2)ε)^{2#S}`; `FrameSquaring.ptr_twirl_eq` shows these are the probabilities of
+   the twirled channel, for any bath state. This answers, in the twirled setting (ideal frame gates,
+   independent frames, Winick et al. 2212.07500), the question of Ng–Preskill (0810.4953) whether
+   the rate can be squared for coherent noise with a bath; neither this bound nor the `k`-body one
+   contains the other (this one charges every coupling at a site). The many-period version is on
+   paper only (`docs/research/frame_squaring.md`). Not formalized: the continuum limit of the fine-step
    expansion (his eqs. (18)–(21)); the per-location form of his eq. (4) is a hypothesis; the
    corollaries assume the rate is at most `1`.
 
