@@ -192,22 +192,6 @@ theorem vecHom_add_single (xs : ι → M) (hx : ∀ j, xs j * xs j = 1)
     vecHom xs hx hxx (ofAdd (a + Pi.single j 1)) = vecHom xs hx hxx (ofAdd a) * xs j := by
   rw [ofAdd_add, map_mul, vecHom_single]
 
-/-- `vecHom xs` sends the indicator vector of a finite set to the product of the `xs j` over it. -/
-theorem vecHom_indicator (xs : ι → M) (hx : ∀ j, xs j * xs j = 1)
-    (hxx : ∀ i j, Commute (xs i) (xs j)) (s : Finset ι)
-    (hs : (s : Set ι).Pairwise (Function.onFun Commute xs)) :
-    vecHom xs hx hxx (ofAdd fun i => if i ∈ s then 1 else 0) = s.noncommProd xs hs := by
-  induction s using Finset.induction_on with
-  | empty => exact (map_one (vecHom xs hx hxx)).trans (Finset.noncommProd_empty _ _).symm
-  | insert j s hj ih =>
-    rw [Finset.noncommProd_insert_of_notMem' _ _ _ _ hj,
-      ← ih (hs.mono (Finset.coe_subset.2 (Finset.subset_insert j s))), ← vecHom_add_single]
-    congr 2
-    funext i
-    by_cases h : i = j
-    · subst h; simp [hj]
-    · simp [h]
-
 omit [DecidableEq ι] in
 /-- An element that commutes with all `xs j` commutes with every value of `vecHom xs`. -/
 theorem commute_vecHom (xs : ι → M) (hx : ∀ j, xs j * xs j = 1)

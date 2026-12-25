@@ -39,9 +39,9 @@ theorem tvDist_mixedDecodedOutLaw_le (c : FlatCircuit Q) (δ : DetectorData c D 
     (Λ : FaultModel c) {dec : Decoder (dem c δ Λ)} (hdec : dec.IsConsistent)
     (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2)
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hπ : IsProbDist (cleanObsLaw c δ ρ)) {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E)
+    (hπ : IsProbDist (cleanObsLaw c δ ρ d₀)) {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E)
     (hw1 : ∑ E, w E = 1) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ)) ≤
+    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ d₀)) ≤
       failProb dec w :=
   tvDist_mixture_le_pred hw0 hw1
     (fun E => isProbDist_decodedOutLaw_random c δ Λ dec ρ d₀ hz hπ (F2.indicator E))
@@ -56,7 +56,10 @@ theorem tvDist_mixedDecodedOutLaw_le_of_det (c : FlatCircuit Q) (δ : DetectorDa
     (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
     {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1) :
     tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (delta (some o₀)) ≤ failProb dec w := by
-  have h : cleanObsLaw c δ ρ = delta o₀ := cleanObsLaw_eq_delta hdet
+  have h : cleanObsLaw c δ ρ d₀ = delta o₀ := by
+    funext o
+    rw [cleanObsLaw, hdet]
+    simp [delta]
   rw [← liftIdeal_delta, ← h]
   refine tvDist_mixedDecodedOutLaw_le c δ Λ hdec ρ d₀ (fun d o hd => ?_)
     (h ▸ isProbDist_delta o₀) hw0 hw1

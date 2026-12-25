@@ -71,6 +71,11 @@ theorem form_ofZ_ofX (z x : ι → F2) :
     Symp.form (Pauli.ofZ z : Pauli ι).toSymp (Pauli.ofX x : Pauli ι).toSymp = z ⬝ᵥ x := by
   simp [GenPauli.toSymp_ofZ, GenPauli.toSymp_ofX]
 
+omit [DecidableEq ι] in
+theorem form_ofX_ofZ (x z : ι → F2) :
+    Symp.form (Pauli.ofX x : Pauli ι).toSymp (Pauli.ofZ z : Pauli ι).toSymp = x ⬝ᵥ z := by
+  simp [GenPauli.toSymp_ofZ, GenPauli.toSymp_ofX]
+
 end Sign
 
 /-! ### Adjoint boundary maps -/
@@ -120,7 +125,7 @@ theorem braiding_dual_around_primal (hL : 2 ≤ L) (a : Site L → F2) (z : Edge
       ((-1 : ℂ) ^ (a ⬝ᵥ boundary z).val) • (Pauli.toMatrix (Pauli.ofZ z) *ᵥ ψ) := by
   rw [mulVec_stabilizer_sign (StabCode.mem_codeSpace.mp hψ _
       (CSSCode.ofX_mem_toStabCode (starChain_mem hL a))),
-    CSSCode.form_ofX_ofZ, starChain_dotProduct hL]
+    form_ofX_ofZ, starChain_dotProduct hL]
 
 /-- A primal defect circling primal defects picks up no phase. -/
 theorem braiding_same_type (hL : 2 ≤ L) (a : Site L → F2) (z : Edge L → F2)
@@ -149,7 +154,7 @@ noncomputable def hamiltonian (hL : 2 ≤ L) : Matrix (Edge L → F2) (Edge L �
   ∑ f : Site L, (1 / 2 : ℂ) • (1 - Pauli.toMatrix (Pauli.ofZ (faceBoundary (Pi.single f 1)))) +
     ∑ v : Site L, (1 / 2 : ℂ) • (1 - Pauli.toMatrix (Pauli.ofX (starChain hL (Pi.single v 1))))
 
-theorem half_sub_sign {ι : Type*} (c : F2) (φ : ι → ℂ) :
+private theorem half_sub_sign {ι : Type*} (c : F2) (φ : ι → ℂ) :
     (1 / 2 : ℂ) • (φ - ((-1 : ℂ) ^ c.val) • φ) = (c.val : ℂ) • φ := by
   rcases F2.eq_zero_or_eq_one c with rfl | rfl
   · simp
@@ -157,7 +162,7 @@ theorem half_sub_sign {ι : Type*} (c : F2) (φ : ι → ℂ) :
     simp [show (1 : F2).val = 1 from rfl]
     ring
 
-theorem sum_val_eq_hammingNorm {α : Type*} [Fintype α] (p : α → F2) :
+private theorem sum_val_eq_hammingNorm {α : Type*} [Fintype α] (p : α → F2) :
     ∑ i, ((p i).val : ℂ) = (hammingNorm p : ℂ) := by
   rw [hammingNorm, Finset.card_filter, Nat.cast_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
@@ -189,7 +194,7 @@ theorem hamiltonian_mulVec (hL : 2 ≤ L) (x z : Edge L → F2) {ψ : (Edge L �
     rw [mulVec_stabilizer_sign (StabCode.mem_codeSpace.mp hψ _
       (CSSCode.ofX_mem_toStabCode (starChain_mem hL _)))]
     congr 3
-    simp only [E, GenPauli.toSymp_mul, map_add, CSSCode.form_ofX_ofZ]
+    simp only [E, GenPauli.toSymp_mul, map_add, form_ofX_ofZ]
     rw [starChain_dotProduct hL, single_one_dotProduct]
     simp [GenPauli.toSymp_ofX]
   rw [hamiltonian, add_mulVec, sum_mulVec, sum_mulVec]
@@ -198,6 +203,28 @@ theorem hamiltonian_mulVec (hL : 2 ≤ L) (x z : Edge L → F2) {ψ : (Edge L �
     sum_val_eq_hammingNorm, Nat.cast_add]
 
 /-! ### Creating, moving and annihilating defects -/
+
+private theorem rotate_val (i : Fin L) : (finRotate L i).val = (i.val + 1) % L := by
+  have := i.neZero
+  rw [finRotate_apply]
+  simp [Fin.val_add, Nat.add_mod_mod]
+
+private theorem rotate_ne (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
+  intro heq
+  have h := congrArg Fin.val heq
+  rw [rotate_val] at h
+  by_cases hi : i.val + 1 < L
+  · rw [Nat.mod_eq_of_lt hi] at h
+    omega
+  · have hi' : i.val + 1 = L := by omega
+    rw [hi', Nat.mod_self] at h
+    omega
+
+private theorem rotate_symm_ne (hL : 2 ≤ L) (i : Fin L) : (finRotate L).symm i ≠ i := by
+  intro h
+  apply rotate_ne hL i
+  conv_lhs => rw [← h]
+  exact (finRotate L).apply_symm_apply i
 
 theorem edgeEnds_ne (hL : 2 ≤ L) (q : Edge L) : (edgeEnds q).1 ≠ (edgeEnds q).2 := by
   rcases q with ⟨i, j⟩ | ⟨i, j⟩

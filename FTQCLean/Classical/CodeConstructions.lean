@@ -87,8 +87,19 @@ theorem hammingNorm_parityMap (x : ι → K) :
   rw [h1, add_comm]
   by_cases h : ∑ i, x i = 0 <;> simp [h]
 
+/-- Over `𝔽₂` the coordinate sum is the parity of the weight. -/
+theorem sum_eq_hammingNorm (x : ι → ZMod 2) : ∑ i, x i = (hammingNorm x : ZMod 2) := by
+  classical
+  rw [← Finset.sum_filter_ne_zero, hammingNorm, Finset.card_eq_sum_ones, Nat.cast_sum]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have h := (Finset.mem_filter.1 hi).2
+  revert h
+  generalize x i = a
+  revert a
+  decide
+
 theorem sum_ne_zero_iff_odd (x : ι → ZMod 2) : ∑ i, x i ≠ 0 ↔ Odd (hammingNorm x) := by
-  rw [sum_zmod_two_eq_hammingNorm, Ne, ZMod.natCast_eq_zero_iff_even, Nat.not_even_iff_odd]
+  rw [sum_eq_hammingNorm, Ne, ZMod.natCast_eq_zero_iff_even, Nat.not_even_iff_odd]
 
 /-- **Binary parity extension raises an odd distance.** If every nonzero word of a binary code
 has weight at least `d` with `d` odd, every nonzero word of the extended code has weight at least
@@ -111,7 +122,7 @@ theorem le_hammingNorm_parityExtend_binary {C : LinearCode (ZMod 2) ι} {d : ℕ
 theorem even_hammingNorm_parityExtend {C : LinearCode (ZMod 2) ι} {y : Option ι → ZMod 2}
     (hy : y ∈ parityExtend C) : Even (hammingNorm y) := by
   have h := sum_eq_zero_of_mem_parityExtend hy
-  rw [sum_zmod_two_eq_hammingNorm, ZMod.natCast_eq_zero_iff_even] at h
+  rw [sum_eq_hammingNorm, ZMod.natCast_eq_zero_iff_even] at h
   exact h
 
 end Parity

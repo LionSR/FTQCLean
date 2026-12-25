@@ -154,6 +154,12 @@ theorem cover_up {x y : ZMod (2 * n)} (hxy : x = y → n ≤ x.val) (i : ZMod 3)
   · refine ⟨t3 n i x w, t3_mem i (Ne.symm hwx), by simp [t3], ?_⟩
     simp [t3, hw]
 
+theorem levels : ∀ i j : ZMod 3, i ≠ j → j = i + 1 ∨ i = j + 1 := by decide
+
+theorem level_ne : ∀ i : ZMod 3, i ≠ i + 1 := by decide
+
+theorem level_cases : ∀ l : ZMod 3, l = 0 ∨ l = 1 ∨ l = 2 := by decide
+
 /-- Any two points lie in a common triple. -/
 theorem cover_pair {x y : ZMod (2 * n)} {i j : ZMod 3} (hne : (x, i) ≠ (y, j)) :
     ∃ b ∈ blocks n, some (x, i) ∈ b ∧ some (y, j) ∈ b := by
@@ -161,12 +167,12 @@ theorem cover_pair {x y : ZMod (2 * n)} {i j : ZMod 3} (hne : (x, i) ≠ (y, j))
   · obtain ⟨rfl, hx⟩ := hxn
     refine ⟨t1 n x, t1_mem hx, ?_, ?_⟩ <;>
       simp only [t1, mem_insert, mem_singleton, Option.some.injEq, Prod.mk.injEq, true_and] <;>
-      exact Bose.level_cases _
+      exact level_cases _
   by_cases hij : i = j
   · subst hij
     have hxy : x ≠ y := fun h => hne (by rw [h])
     exact ⟨t3 n i x y, t3_mem i hxy, by simp [t3], by simp [t3]⟩
-  rcases Bose.levels i j hij with rfl | rfl
+  rcases levels i j hij with rfl | rfl
   · exact cover_up (fun h => by by_contra h'; exact hxn ⟨h, by omega⟩) i
   · obtain ⟨b, hb, h1, h2⟩ := cover_up (x := y) (y := x)
       (fun h => by by_contra h'; exact hxn ⟨h.symm, by rw [← h]; omega⟩) j
@@ -192,12 +198,12 @@ theorem isDesign : Designs.IsDesign 2 3 1 (blocks n) := by
     · refine card_eq_three.2 ⟨_, _, _, ?_, ?_, ?_, rfl⟩ <;>
         simp only [ne_eq, Option.some.injEq, Prod.mk.injEq, true_and] <;> decide
     · refine card_eq_three.2 ⟨_, _, _, by simp, by simp, ?_, rfl⟩
-      simp [Bose.level_ne i]
+      simp [level_ne i]
     · have hne : x ≠ y := fun e => by simp [e] at hxy
       refine card_eq_three.2 ⟨_, _, _, ?_, ?_, ?_, rfl⟩
       · simp [hne]
-      · simp [Bose.level_ne i]
-      · simp [Bose.level_ne i]
+      · simp [level_ne i]
+      · simp [level_ne i]
   · -- every pair is covered
     obtain ⟨P, Q, hPQ, rfl⟩ := card_eq_two.1 hT
     simp only [insert_subset_iff, singleton_subset_iff]

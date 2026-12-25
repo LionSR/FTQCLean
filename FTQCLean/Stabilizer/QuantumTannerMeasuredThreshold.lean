@@ -11,13 +11,12 @@ import FTQCLean.Stabilizer.QuantumTannerSingleShotThreshold
 
 This file puts the Pauli memory read from measured bits
 (`QuantumTanner.singleShot_pauli_memory_measured_stochastic`) in the linear-distance regime of
-`QuantumTanner.distGE_linear` (`s⁸ ≤ Δ ≤ 2 s⁸`) and chooses the fault budget. A fault flips a
-qubit
+`QuantumTanner.distGE_linear` (`Δ = s⁸`) and chooses the fault budget. A fault flips a qubit
 (bit flip, phase flip or both) or a measured check bit, of either type. A round with `k` faults
-has data errors and syndrome noise of weight at most `Δ² k`. So the per-round fault budget is
-`k = ⌊c |G| / Δ²⌋` with the rate `c = ssRate s D Δ ε ρ α` of
+has data errors and syndrome noise of weight at most `s¹⁶ k`. So the per-round fault budget is
+`k = ⌊c |G| / s¹⁶⌋` with the rate `c = ssRate s D ε ρ α` of
 `FTQCLean.Stabilizer.QuantumTannerSingleShotThreshold`. The threshold is
-`p₀ = c / (10 e Δ⁴)` (`QuantumTanner.ssThresholdM`).
+`p₀ = c / (10 e s³²)` (`QuantumTanner.ssThresholdM`).
 
 For local stochastic noise of rate `p ≤ p₀` on the qubits and measured bits of `T` rounds, the
 memory fails with probability at most `T · 2^{-(k+1)}`. This is exponentially small in `|G|` for
@@ -33,13 +32,13 @@ open Finset LinearCode RobustComplex Matrix
 
 namespace QuantumTanner
 
-/-- **The threshold with measurement errors**: `p₀ = c / (10 e Δ⁴)`. -/
-noncomputable def ssThresholdM (s D Δ : ℕ) (ε ρ α : ℝ) : ℝ :=
-  ssRate s D Δ ε ρ α / (10 * Real.exp 1 * (Δ : ℝ) ^ 4)
+/-- **The threshold with measurement errors**: `p₀ = c / (10 e s³²)`. -/
+noncomputable def ssThresholdM (s D : ℕ) (ε ρ α : ℝ) : ℝ :=
+  ssRate s D ε ρ α / (10 * Real.exp 1 * (s : ℝ) ^ 32)
 
-theorem ssThresholdM_pos {s D Δ : ℕ} {ε ρ α : ℝ} (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ)
-    (hα : 0 < α) (hD : 1 ≤ D) (hs : 0 < s) (hΔ : 0 < Δ) : 0 < ssThresholdM s D Δ ε ρ α := by
-  have := ssRate_pos hε hε1 hρ hα hD hs hΔ
+theorem ssThresholdM_pos {s D : ℕ} {ε ρ α : ℝ} (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ)
+    (hα : 0 < α) (hD : 1 ≤ D) (hs : 0 < s) : 0 < ssThresholdM s D ε ρ α := by
+  have := ssRate_pos hε hε1 hρ hα hD hs
   unfold ssThresholdM
   positivity
 
@@ -49,14 +48,14 @@ variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
 /-- **A threshold for the single-shot quantum memory with measurement errors.** In the
 linear-distance regime, let the faults on the qubits and the measured bits of both types of
 checks, over `T` rounds, be drawn from a local stochastic distribution of rate
-`p ≤ ssThresholdM s D Δ ε ρ α`, and let `k = ⌊c |G| / Δ²⌋` with `c = ssRate s D Δ ε ρ α`. The fault
+`p ≤ ssThresholdM s D ε ρ α`, and let `k = ⌊c |G| / s¹⁶⌋` with `c = ssRate s D ε ρ α`. The fault
 paths with more than `k` faults in some round have probability at most `T · 2^{-(k+1)}`. On
 every other fault path, for all errors on the faulty qubits, all flips of the faulty measured bits,
-initial errors of weight at most `K₀ Δ² k`, and all decoder runs, the final noiseless round leaves
+initial errors of weight at most `K₀ s¹⁶ k`, and all decoder runs, the final noiseless round leaves
 no logical error in either sector. -/
-theorem singleShot_pauli_memory_measured_threshold {s D d Δ : ℕ} {lam ε ρ α : ℝ} (hD : 1 ≤ D)
-    (hs : 32768 * D ^ 3 ≤ s) (hΔ : s ^ 8 ≤ Δ) (hΔ' : Δ ≤ 2 * s ^ 8) (hd : Δ ≤ D * d)
-    (hΔA : A.card = Δ) (hΔB : B.card = Δ) (hlam : 0 ≤ lam) (hlamS : lam ^ 2 ≤ 4 * Δ)
+theorem singleShot_pauli_memory_measured_threshold {s D d : ℕ} {lam ε ρ α : ℝ} (hD : 1 ≤ D)
+    (hs : 32768 * D ^ 3 ≤ s) (hd : s ^ 8 ≤ D * d) (hΔA : A.card = s ^ 8) (hΔB : B.card = s ^ 8)
+    (hlam : 0 ≤ lam) (hlamS : lam ≤ 2 * s ^ 4)
     (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
     (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
     (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
@@ -70,16 +69,16 @@ theorem singleShot_pauli_memory_measured_threshold {s D d Δ : ℕ} {lam ε ρ �
     (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α)
     (hpe : IsProductExpanding CA CB ρ) (hpe' : IsProductExpanding CA.dual CB.dual ρ)
     (hαL : 2048 * α ≤ (ε / D) ^ 2) (hαδ : 8 * α ≤ ε / D)
-    (hbig : 12288 ≤ (ε * ρ * α) ^ 2 * (Δ : ℕ))
+    (hbig : 12288 ≤ (ε * ρ * α) ^ 2 * (s ^ 8 : ℕ))
     {T : ℕ} [DecidableEq (RoundLocP CA CB)] {w : Finset (Fin T × RoundLocP CA CB) → ℝ}
     {p : ℝ} (hw : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p)
-    (hpth : p ≤ ssThresholdM s D Δ ε ρ α) :
+    (hpth : p ≤ ssThresholdM s D ε ρ α) :
     ∑ Φ with (∃ t : Fin T,
-      ⌊ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2⌋₊ < #(Φ.filter (·.1 = t))), w Φ ≤
-      T * (1 / 2) ^ (⌊ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2⌋₊ + 1) ∧
+      ⌊ssRate s D ε ρ α * Fintype.card G / (s : ℝ) ^ 16⌋₊ < #(Φ.filter (·.1 = t))), w Φ ≤
+      T * (1 / 2) ^ (⌊ssRate s D ε ρ α * Fintype.card G / (s : ℝ) ^ 16⌋₊ + 1) ∧
     ∀ Φ : Finset (Fin T × RoundLocP CA CB),
       (∀ t : Fin T,
-        #(Φ.filter (·.1 = t)) ≤ ⌊ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2⌋₊) →
+        #(Φ.filter (·.1 = t)) ≤ ⌊ssRate s D ε ρ α * Fintype.card G / (s : ℝ) ^ 16⌋₊) →
       ∀ (xX xZ : ℕ → Sq A B → F2) (ζZ : ℕ → ZRow CA CB → F2) (ζX : ℕ → XRow CA CB → F2)
         (fX fZ : ℕ → Sq A B → F2) (LX : ℕ → Lines CA CB) (LZ : ℕ → Lines CA.dual CB.dual)
         (LFX : Lines CA CB) (LFZ : Lines CA.dual CB.dual),
@@ -100,10 +99,10 @@ theorem singleShot_pauli_memory_measured_threshold {s D d Δ : ℕ} {lam ε ρ �
         (measSynX CA CB (hX CA CB *ᵥ xZ t + ζX t))) ε ρ (LZ t) L') →
       (∀ t < T, xZ (t + 1) = xZ t + outputU CA.dual CB.dual (false, false)
         (measSynX CA CB (hX CA CB *ᵥ xZ t + ζX t)) (LZ t) + fZ t) →
-      (hammingNorm (xX 0) : ℝ) ≤ ssK Δ D ε ρ α *
-        ((Δ : ℝ) ^ 2 * ⌊ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2⌋₊) →
-      (hammingNorm (xZ 0) : ℝ) ≤ ssK Δ D ε ρ α *
-        ((Δ : ℝ) ^ 2 * ⌊ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2⌋₊) →
+      (hammingNorm (xX 0) : ℝ) ≤ ssK s D ε ρ α *
+        ((s : ℝ) ^ 16 * ⌊ssRate s D ε ρ α * Fintype.card G / (s : ℝ) ^ 16⌋₊) →
+      (hammingNorm (xZ 0) : ℝ) ≤ ssK s D ε ρ α *
+        ((s : ℝ) ^ 16 * ⌊ssRate s D ε ρ α * Fintype.card G / (s : ℝ) ^ 16⌋₊) →
       Relation.ReflTransGen (Step CA CB (mismatch CA CB (locSyn CA CB (xX T))) ε ρ)
         (Lines.zero CA CB) LFX →
       (∀ L', ¬ Step CA CB (mismatch CA CB (locSyn CA CB (xX T))) ε ρ LFX L') →
@@ -116,50 +115,67 @@ theorem singleShot_pauli_memory_measured_threshold {s D d Δ : ℕ} {lam ε ρ �
       xX T + output CA CB (locSyn CA CB (xX T)) LFX ∈ (code CA CB).C_X ∧
       xZ T + outputU CA.dual CB.dual (false, false)
         (locSynU CA.dual CB.dual (false, false) (xZ T)) LFZ ∈ (code CA CB).C_Z := by
-  obtain ⟨hDr, hs0, hΔ0, hδd⟩ := regime_bounds hD hs hΔ hd
+  have hDr : (0 : ℝ) < D := by exact_mod_cast hD
+  have hs0 : 0 < s := by
+    have : 0 < 32768 * D ^ 3 := by positivity
+    omega
   have hsr : (0 : ℝ) < s := by exact_mod_cast hs0
   have hn : (0 : ℝ) ≤ Fintype.card G := Nat.cast_nonneg _
-  have hc := ssRate_pos hε hε1 hρ hα hD hs0 hΔ0
-  set k := ⌊ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2⌋₊ with hkdef
-  have hk : (Δ : ℝ) ^ 2 * k ≤ ssRate s D Δ ε ρ α * Fintype.card G := by
-    have := Nat.floor_le (by positivity : 0 ≤ ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2)
+  have hc := ssRate_pos hε hε1 hρ hα hD hs0
+  set k := ⌊ssRate s D ε ρ α * Fintype.card G / (s : ℝ) ^ 16⌋₊ with hkdef
+  have hk : (s : ℝ) ^ 16 * k ≤ ssRate s D ε ρ α * Fintype.card G := by
+    have := Nat.floor_le (by positivity : 0 ≤ ssRate s D ε ρ α * Fintype.card G / (s : ℝ) ^ 16)
     rw [← hkdef, le_div_iff₀ (by positivity)] at this
     linarith
-  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ssRate_spec hε hε1 hρ hα hD hΔ0 hn hk
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ssRate_spec hε hε1 hρ hα hD hs0 hn hk
   -- the distances
-  obtain ⟨hdistX, hdistZ⟩ := mem_of_hammingNorm_lt
-    (distGE_linear hD hs hΔ hΔ' hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob'
-      hpunct hpunct')
-  have hdlt : (s : ℝ) ^ 10 * Fintype.card G / (4 * D * Δ) <
-      ((s ^ 10 * Fintype.card G / (4 * D * Δ) + 1 : ℕ) : ℝ) := by
-    have := div_lt_natDiv_add_one (s ^ 10 * Fintype.card G) (4 * D * Δ) (by positivity)
+  have hdist := CSSCode.distGE_toStabCode_iff.1
+    (distGE_linear hD hs hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob' hpunct
+      hpunct')
+  have hdistX : ∀ x ∈ (code CA CB).C_Z.dual,
+      (hammingNorm x : ℝ) < ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ) →
+      x ∈ (code CA CB).C_X := fun x hx hlt => hdist.1 x hx (by exact_mod_cast hlt)
+  have hdistZ : ∀ z ∈ (code CA CB).C_X.dual,
+      (hammingNorm z : ℝ) < ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ) →
+      z ∈ (code CA CB).C_Z := fun z hz hlt => hdist.2 z hz (by exact_mod_cast hlt)
+  have hdlt : (s : ℝ) ^ 2 * Fintype.card G / (4 * D) <
+      ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ) := by
+    have := div_lt_natDiv_add_one (s ^ 2 * Fintype.card G) (4 * D) (by omega)
     rw [Nat.cast_add, Nat.cast_one]
     push_cast at this ⊢
     exact this
+  have hl2 : lam ^ 2 ≤ 4 * ((s ^ 8 : ℕ) : ℝ) := by
+    push_cast
+    have : lam ^ 2 ≤ (2 * (s : ℝ) ^ 4) ^ 2 := pow_le_pow_left₀ hlam hlamS 2
+    linarith [show (2 * (s : ℝ) ^ 4) ^ 2 = 4 * (s : ℝ) ^ 8 by ring]
+  have hδd : 1 / (D : ℝ) * ((s ^ 8 : ℕ) : ℝ) ≤ d := by
+    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ hDr]
+    have : ((s ^ 8 : ℕ) : ℝ) ≤ (D * d : ℕ) := by exact_mod_cast hd
+    push_cast at this ⊢
+    linarith
   have hK : 128 / (ε * (1 / (D : ℝ))) = 128 * D / ε := by field_simp
-  have hcast : ((Δ : ℕ) : ℝ) ^ 2 = (Δ : ℝ) ^ 2 := rfl
+  have hcast : ((s ^ 8 : ℕ) : ℝ) ^ 2 = (s : ℝ) ^ 16 := by push_cast; ring
   -- the rate condition
-  have hp : 2 * Real.exp 1 * (5 * Fintype.card G * Δ ^ 2 : ℕ) * p ≤ (k : ℝ) + 1 := by
-    have hfl := Nat.lt_floor_add_one (ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2)
+  have hp : 2 * Real.exp 1 * (5 * Fintype.card G * (s ^ 8) ^ 2 : ℕ) * p ≤ (k : ℝ) + 1 := by
+    have hfl := Nat.lt_floor_add_one (ssRate s D ε ρ α * Fintype.card G / (s : ℝ) ^ 16)
     rw [← hkdef] at hfl
     have hpth' := hpth
     rw [ssThresholdM, le_div_iff₀ (by positivity)] at hpth'
-    have e : 2 * Real.exp 1 * ((5 * Fintype.card G * Δ ^ 2 : ℕ) : ℝ) * p =
-        Fintype.card G * (p * (10 * Real.exp 1 * (Δ : ℝ) ^ 4)) / (Δ : ℝ) ^ 2 := by
+    have e : 2 * Real.exp 1 * ((5 * Fintype.card G * (s ^ 8) ^ 2 : ℕ) : ℝ) * p =
+        Fintype.card G * (p * (10 * Real.exp 1 * (s : ℝ) ^ 32)) / (s : ℝ) ^ 16 := by
       field_simp
       push_cast
       ring
     rw [e, div_le_iff₀ (by positivity)]
     have h1' := mul_le_mul_of_nonneg_left hpth' hn
-    have h2' : ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2 * (Δ : ℝ) ^ 2 =
-        ssRate s D Δ ε ρ α * Fintype.card G := by field_simp
-    have h3' := mul_le_mul_of_nonneg_right hfl.le (by positivity : (0 : ℝ) ≤ (Δ : ℝ) ^ 2)
+    have h2' : ssRate s D ε ρ α * Fintype.card G / (s : ℝ) ^ 16 * (s : ℝ) ^ 16 =
+        ssRate s D ε ρ α * Fintype.card G := by field_simp
+    have h3' := mul_le_mul_of_nonneg_right hfl.le (by positivity : (0 : ℝ) ≤ (s : ℝ) ^ 16)
     rw [h2'] at h3'
     nlinarith
   refine singleShot_pauli_memory_measured_stochastic (δ := 1 / (D : ℝ)) (L := 4) hε hε1 hρ hα
-    (by positivity) hpe hpe' hΔA hΔB hΔ0 hδd hdA hdB hdA' hdB' (by
-      norm_num) hlam
-    hlam hlamS hlamS hA hB ?_ ?_ ?_ hdistX hdistZ hw hp0 k hp ?_ ?_ ?_ ?_ h4 ?_ ?_
+    (by positivity) hpe hpe' hΔA hΔB (pow_pos hs0 8) hδd hdA hdB hdA' hdB' (by norm_num) hlam
+    hlam hl2 hl2 hA hB ?_ ?_ ?_ hdistX hdistZ hw hp0 k hp ?_ ?_ ?_ ?_ h4 ?_ ?_
   · rw [mul_one_div]; linarith
   · rw [mul_one_div]; exact hαδ
   · linarith

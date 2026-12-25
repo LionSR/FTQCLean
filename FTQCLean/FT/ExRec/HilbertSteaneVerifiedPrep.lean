@@ -609,6 +609,11 @@ theorem resetV_mul_apply (c : Fin 3) (φ : (Fin 7 → F2) → ℂ) (x : Fin 7 �
   funext ⟨c, i⟩
   fin_cases c <;> rfl
 
+theorem gl_eq_gl_iff (d a b d' a' b' : Fin 7 → F2) :
+    gl d a b = gl d' a' b' ↔ d = d' ∧ a = a' ∧ b = b' := by
+  rw [eq_gl_iff]
+  simp
+
 theorem gl_eq_off_zero (d a b d' a' b' : Fin 7 → F2) :
     (∀ q : Fin 3 × Fin 7, q.1 ≠ 0 → gl d a b q = gl d' a' b' q) ↔ a = a' ∧ b = b' := by
   constructor
@@ -1733,6 +1738,19 @@ theorem vsl_mul_anc {s : Fin 3 × Fin 7} (hs : s.1 ≠ 0) {W : Matrix V V ℂ}
 /-- The block-`0` part of an operator, at fixed records of the copies. -/
 def blk0Op (W : Matrix V V ℂ) (b c : Fin 7 → F2) : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ :=
   Matrix.of fun d d'' => W (gl d b c) (gl d'' b c)
+
+theorem update_gl_zero (i : Fin 7) (d b c : Fin 7 → F2) (z : F2) :
+    Function.update (gl d b c) (0, i) z = gl (Function.update d i z) b c := by
+  funext ⟨c', j⟩
+  by_cases h : (c', j) = (0, i)
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+    simp
+  · rw [Function.update_of_ne h]
+    fin_cases c'
+    · have hj : j ≠ i := fun h' => h (by rw [h']; rfl)
+      simp [Function.update_of_ne hj]
+    · rfl
+    · rfl
 
 theorem sum_V_blk0 (f : V → ℂ) (b c : Fin 7 → F2) (hf : ∀ v, f v ≠ 0 → b1 v = b ∧ b2 v = c) :
     ∑ v, f v = ∑ d, f (gl d b c) := by

@@ -158,7 +158,33 @@ theorem cssBellPrep_isBellBounded {t : ℕ} {A₁ : PrepGadget ι Φ₁} {A₂ :
     (cssBellPrep A₁ A₂).IsBellBounded C.toStabCode.hat t := by
   intro φ hφ
   change A₁.faults φ.plus + A₂.faults φ.zero + gateCount φ.gate₁ φ.gate₂ ≤ t at hφ
-  exact cssBellPrep_decomp_of_decodes φ (h₁ φ.plus (by omega)) (h₂ φ.zero (by omega))
+  obtain ⟨f, hf, hm⟩ := h₁ φ.plus (by omega)
+  obtain ⟨f', hf', hm'⟩ := h₂ φ.zero (by omega)
+  rw [add_zero] at hm hm'
+  have hmem := cnotFrame_mem_bellHat hm hm'
+  rw [cnotFrame_add] at hmem
+  have hg₁ := weight_le_gateCount_left φ.gate₁ φ.gate₂
+  have hg₂ := weight_le_gateCount_right φ.gate₁ φ.gate₂
+  refine ⟨(cnotFrame f f').1 + φ.gate₁, (cnotFrame f f').2 + φ.gate₂, ?_, ?_, ?_⟩
+  · have h1 := Symp.weight_add_le (f + Symp.mk 0 (Symp.z f')) φ.gate₁
+    have h2 := Symp.weight_add_le f (Symp.mk 0 (Symp.z f'))
+    have h3 := weight_mk_zero_z_le f'
+    change Symp.weight ((f + Symp.mk 0 (Symp.z f')) + φ.gate₁) ≤
+      A₁.faults φ.plus + A₂.faults φ.zero + gateCount φ.gate₁ φ.gate₂
+    omega
+  · have h1 := Symp.weight_add_le (f' + Symp.mk (Symp.x f) 0) φ.gate₂
+    have h2 := Symp.weight_add_le f' (Symp.mk (Symp.x f) 0)
+    have h3 := weight_mk_x_zero_le f
+    change Symp.weight ((f' + Symp.mk (Symp.x f) 0) + φ.gate₂) ≤
+      A₁.faults φ.plus + A₂.faults φ.zero + gateCount φ.gate₁ φ.gate₂
+    omega
+  · have : (((cssBellPrep A₁ A₂).out φ).1 + ((cnotFrame f f').1 + φ.gate₁),
+        ((cssBellPrep A₁ A₂).out φ).2 + ((cnotFrame f f').2 + φ.gate₂)) =
+        (cnotFrame (A₁.out φ.plus) (A₂.out φ.zero) + cnotFrame f f') := by
+      simp only [cssBellPrep]
+      ext1 <;> simp only [Prod.fst_add, Prod.snd_add] <;> f2_abel
+    rw [this]
+    exact hmem
 
 variable (C) in
 /-- **Knill's verified encoded Bell pair** (Knill, p. 6): encoded `|+̄⟩` and `|0̄⟩` from

@@ -70,6 +70,14 @@ theorem hammingNorm_single_sub_single_le (i j : ι) :
   push Not at h
   exact hl (by simp [h.1, h.2])
 
+/-- A unit vector has Hamming weight at most `1`. -/
+theorem hammingNorm_single_le (i : ι) : hammingNorm (Pi.single i 1 : ι → F2) ≤ 1 := by
+  refine le_trans (card_le_card (t := {i}) fun l hl => ?_) (card_singleton i).le
+  simp only [mem_filter, mem_univ, true_and] at hl
+  simp only [mem_singleton]
+  by_contra h
+  exact hl (by simp [h])
+
 /-- For a linear functional `g` on `ι → F2`, `z ⬝ᵥ (g eᵢ)ᵢ = g z`. -/
 theorem dotProduct_apply_single (g : (ι → F2) →ₗ[F2] F2) (z : ι → F2) :
     z ⬝ᵥ (fun i => g (Pi.single i 1)) = g z := by
@@ -163,7 +171,7 @@ theorem syndromeQ_injOn (hZ : C.ZDistGE 3) :
 theorem unitClass_eq_zero_of_syndromeQ (hZ : C.ZDistGE 3) {i : ι}
     (h : C.syndromeQ (C.unitClass i) = 0) : C.unitClass i = 0 := by
   simp only [unitClass, syndromeQ_mk, Submodule.Quotient.mk_eq_zero] at h ⊢
-  exact hZ _ h (lt_of_le_of_lt (hammingNorm_single_le i _) (by norm_num))
+  exact hZ _ h (lt_of_le_of_lt (hammingNorm_single_le i) (by norm_num))
 
 theorem card_unitClasses_le (hZ : C.ZDistGE 3) :
     #C.unitClasses + 1 ≤ 2 ^ finrank F2 C.C_X := by

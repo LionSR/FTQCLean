@@ -306,19 +306,6 @@ theorem pure_of_mds (V : Submodule K (Symp ι K)) (hiso : V ≤ dual V) {d : ℕ
   have := weight_ge_of_mds V hiso hdim hn hdist (hdist x hx h) hx0
   omega
 
-/-- Both weight bounds in terms of the parameters: `V` is the stabilizer of a code with
-`k = n - dim V ≥ 1` and `k + 2d = n + 2`. -/
-theorem weight_ge_of_isMDS (V : Submodule K (Symp ι K)) (hiso : V ≤ dual V) {d : ℕ}
-    (hk : 1 ≤ Fintype.card ι - finrank K V)
-    (hmds : Fintype.card ι - finrank K V + 2 * d = Fintype.card ι + 2)
-    (hdist : ∀ x ∈ dual V, weight x < d → x ∈ V) :
-    (∀ x ∈ dual V, x ≠ 0 → d ≤ weight x) ∧
-      ∀ x ∈ V, x ≠ 0 → Fintype.card ι + 2 ≤ weight x + d :=
-  have hdim : finrank K V = 2 * (d - 1) := by omega
-  have hn : 2 * d ≤ Fintype.card ι + 1 := by omega
-  ⟨fun _ hx hx0 => pure_of_mds V hiso hdim hn hdist hx hx0,
-    fun _ hx hx0 => weight_ge_of_mds V hiso hdim hn hdist hx hx0⟩
-
 omit [Finite K] in
 variable [Fintype K] in
 /-- **The quantum MDS length bound**, without assuming purity: if `V` is isotropic of dimension
@@ -345,10 +332,19 @@ theorem pure_of_mds (S : FieldStabCode p F ι) (hS : S.IsTrue) {d : ℕ}
     (h : S.DistGE d) :
     (∀ v ∈ Symp.traceDual p S.hat, v ≠ 0 → d ≤ Symp.weight v) ∧
       ∀ v ∈ S.hat, v ≠ 0 → Fintype.card ι + 2 ≤ Symp.weight v + d := by
-  have key := Symp.weight_ge_of_isMDS (S.hatF hS) (S.isIsotropic_hatF hS) hk hmds
-    fun x hx hw => distGE_iff_symp.1 h x (by rw [traceDual_hat_of_isTrue S hS]; exact hx) hw
-  rw [traceDual_hat_of_isTrue S hS]
-  exact key
+  have hiso := S.isIsotropic_hatF hS
+  have h1 := hiso.finrank_le
+  simp only [numLogicalF, rankF] at hmds hk
+  have hdim : finrank F (S.hatF hS) = 2 * (d - 1) := by omega
+  have hn : 2 * d ≤ Fintype.card ι + 1 := by omega
+  have hdist : ∀ x ∈ Symp.dual (S.hatF hS), Symp.weight x < d → x ∈ S.hatF hS := by
+    intro x hx hw
+    refine distGE_iff_symp.1 h x ?_ hw
+    rw [traceDual_hat_of_isTrue S hS]
+    exact hx
+  refine ⟨fun v hv hv0 => ?_, fun v hv hv0 => Symp.weight_ge_of_mds _ hiso hdim hn hdist hv hv0⟩
+  rw [traceDual_hat_of_isTrue S hS] at hv
+  exact Symp.pure_of_mds _ hiso hdim hn hdist hv hv0
 
 omit [Finite F] in
 variable [Fintype F] in
@@ -372,10 +368,19 @@ theorem pure_of_mds (S : EvenFieldStabCode F ι) (hS : S.IsTrue) {d : ℕ}
     (h : S.DistGE d) :
     (∀ v ∈ Symp.traceDual 2 S.hat, v ≠ 0 → d ≤ Symp.weight v) ∧
       ∀ v ∈ S.hat, v ≠ 0 → Fintype.card ι + 2 ≤ Symp.weight v + d := by
-  have key := Symp.weight_ge_of_isMDS (S.hatF hS) (S.isIsotropic_hatF hS) hk hmds
-    fun x hx hw => distGE_iff_symp.1 h x (by rw [traceDual_hat_of_isTrue S hS]; exact hx) hw
-  rw [traceDual_hat_of_isTrue S hS]
-  exact key
+  have hiso := S.isIsotropic_hatF hS
+  have h1 := hiso.finrank_le
+  simp only [numLogicalF, rankF] at hmds hk
+  have hdim : finrank F (S.hatF hS) = 2 * (d - 1) := by omega
+  have hn : 2 * d ≤ Fintype.card ι + 1 := by omega
+  have hdist : ∀ x ∈ Symp.dual (S.hatF hS), Symp.weight x < d → x ∈ S.hatF hS := by
+    intro x hx hw
+    refine distGE_iff_symp.1 h x ?_ hw
+    rw [traceDual_hat_of_isTrue S hS]
+    exact hx
+  refine ⟨fun v hv hv0 => ?_, fun v hv hv0 => Symp.weight_ge_of_mds _ hiso hdim hn hdist hv hv0⟩
+  rw [traceDual_hat_of_isTrue S hS] at hv
+  exact Symp.pure_of_mds _ hiso hdim hn hdist hv hv0
 
 omit [Finite F] in
 variable [Fintype F] in

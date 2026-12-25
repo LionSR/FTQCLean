@@ -11,23 +11,21 @@ import FTQCLean.Binary.F2
 
 We instantiate the bound on bad pairs of `FTQCLean.Classical.RandomLocalCodes` over `𝔽₂` in the
 parameter regime of the quantum Tanner family (`FTQCLean.FT.QuantumTannerOverhead`): local codes
-of length `n` with `s⁸ ≤ n ≤ 2 s⁸`, local distance `dloc = n / D + 1`, robustness up to weight
-`s¹⁰`, and
+of length `Δ = s⁸`, local distance `dloc = s⁸ / D + 1`, robustness up to weight `s¹⁰`, and
 resistance to puncturing of `s⁷` positions with robustness up to weight `s¹¹`.
 
 **Main result** (`LinearCode.exists_good_localCodes`). If `64 ≤ D` and
-`512 D (log₂ s + 1) ≤ s`, then for any two index sets `A`, `B` of size `n`, `s⁸ ≤ n ≤ 2 s⁸`,
-there are codes
+`512 D (log₂ s + 1) ≤ s`, then for any two index sets `A`, `B` of size `s⁸` there are codes
 `C_A ≤ 𝔽₂^A`, `C_B ≤ 𝔽₂^B` with
 
-* `dim C_A + dim C_B = n` and `dim C_A ≠ dim C_B`;
-* `C_A`, `C_B`, `C_A^⊥`, `C_B^⊥` of distance at least `dloc`, and `n ≤ D dloc`;
+* `dim C_A + dim C_B = s⁸` and `dim C_A ≠ dim C_B`;
+* `C_A`, `C_B`, `C_A^⊥`, `C_B^⊥` of distance at least `dloc`, and `s⁸ ≤ D dloc`;
 * `C_A ⊞ C_B` and `C_A^⊥ ⊞ C_B^⊥` both `s¹⁰`-robust with parameters `dloc`;
 * every puncturing of either removing at most `s⁷` positions `s¹¹`-robust with parameters
   `dloc - s⁷`.
 
 These are exactly the local-code hypotheses of `QuantumTannerFamily`. In fact the proof shows
-that at least five eighths of all pairs of `n / 4 × n` matrices `(G, H)` give such codes, as
+that at least five eighths of all pairs of `s⁸ / 4 × s⁸` matrices `(G, H)` give such codes, as
 `C_A = rowspace G` and `C_B = ker H` (`LinearCode.card_not_goodPair_regime_le`), following
 Leverrier–Zémor, Theorem 18.
 
@@ -110,15 +108,15 @@ theorem hammingBallCard_two_le_pow (n d : ℕ) :
 
 /-! ### The parameters -/
 
-/-- The quantum Tanner local distance `n / D + 1` for local codes of length `n`. -/
-def qtDloc (n D : ℕ) : ℕ := n / D + 1
+/-- The quantum Tanner local distance `s⁸ / D + 1`. -/
+def qtDloc (s D : ℕ) : ℕ := s ^ 8 / D + 1
 
-/-- The number of rows of the random matrices, `n / 4`. -/
-def qtRows (n : ℕ) : ℕ := n / 4
+/-- The number of rows of the random matrices, `s⁸ / 4`. -/
+def qtRows (s : ℕ) : ℕ := s ^ 8 / 4
 
-theorem le_mul_qtDloc (n D : ℕ) (hD : 0 < D) : n ≤ D * qtDloc n D := by
+theorem le_mul_qtDloc (s D : ℕ) (hD : 0 < D) : s ^ 8 ≤ D * qtDloc s D := by
   unfold qtDloc
-  have := Nat.lt_mul_div_succ n hD
+  have := Nat.lt_mul_div_succ (s ^ 8) hD
   linarith
 
 /-- The regime hypothesis: `512 D (log₂ s + 1) ≤ s`. -/
@@ -126,7 +124,7 @@ def QtRegime (s D : ℕ) : Prop := 64 ≤ D ∧ 512 * D * (Nat.log 2 s + 1) ≤ 
 
 namespace QtRegime
 
-variable {s D n : ℕ} (h : QtRegime s D)
+variable {s D : ℕ} (h : QtRegime s D)
 
 include h
 
@@ -140,28 +138,26 @@ theorem D_le : 512 * D ≤ s := by
   have := h.2
   nlinarith
 
-/-- `s⁷ ≤ n / D` for `s⁸ ≤ n`. -/
-theorem pow_seven_le (hn : s ^ 8 ≤ n) : s ^ 7 ≤ n / D := by
+/-- `s⁷ ≤ s⁸ / D`. -/
+theorem pow_seven_le : s ^ 7 ≤ s ^ 8 / D := by
   rw [Nat.le_div_iff_mul_le h.D_pos]
   have : D ≤ s := by have := h.D_le; omega
   calc s ^ 7 * D ≤ s ^ 7 * s := Nat.mul_le_mul_left _ this
     _ = s ^ 8 := by ring
-    _ ≤ n := hn
 
-theorem pow_seven_le_dloc (hn : s ^ 8 ≤ n) : s ^ 7 ≤ qtDloc n D := by
-  have := h.pow_seven_le hn; unfold qtDloc; omega
+theorem pow_seven_le_dloc : s ^ 7 ≤ qtDloc s D := by
+  have := h.pow_seven_le; unfold qtDloc; omega
 
 /-- The number of rows exceeds the puncturing budget. -/
-theorem pow_seven_le_rows (hn : s ^ 8 ≤ n) : s ^ 7 ≤ qtRows n := by
+theorem pow_seven_le_rows : s ^ 7 ≤ qtRows s := by
   unfold qtRows
   rw [Nat.le_div_iff_mul_le (by norm_num)]
   have := h.s_ge
   calc s ^ 7 * 4 ≤ s ^ 7 * s := Nat.mul_le_mul_left _ (by omega)
     _ = s ^ 8 := by ring
-    _ ≤ n := hn
 
 /-- The light-row threshold `q₀ = dloc / s⁴` is at least `512 (log₂ s + 1) s³`. -/
-theorem le_q₀ (hn : s ^ 8 ≤ n) : 512 * (Nat.log 2 s + 1) * s ^ 3 ≤ qtDloc n D / s ^ 4 := by
+theorem le_q₀ : 512 * (Nat.log 2 s + 1) * s ^ 3 ≤ qtDloc s D / s ^ 4 := by
   have hD := h.D_pos
   have hs := h.s_ge
   have hs4 : 0 < s ^ 4 := by positivity
@@ -181,10 +177,8 @@ theorem le_q₀ (hn : s ^ 8 ≤ n) : 512 * (Nat.log 2 s + 1) * s ^ 3 ≤ qtDloc 
     calc s ^ 4 / D * s ^ 4 * D = s ^ 4 / D * D * s ^ 4 := by ring
       _ ≤ s ^ 4 * s ^ 4 := Nat.mul_le_mul_right _ (Nat.div_mul_le_self _ _)
       _ = s ^ 8 := by ring
-  have h3 : s ^ 8 / D / s ^ 4 ≤ qtDloc n D / s ^ 4 := by
-    refine Nat.div_le_div_right ?_
-    have := Nat.div_le_div_right (c := D) hn
-    unfold qtDloc; omega
+  have h3 : s ^ 8 / D / s ^ 4 ≤ qtDloc s D / s ^ 4 :=
+    Nat.div_le_div_right (by unfold qtDloc; omega)
   calc 512 * L * s ^ 3 ≤ s / D * s ^ 3 := Nat.mul_le_mul_right _ hu
     _ ≤ _ := h1.trans (h2.trans h3)
 
@@ -245,73 +239,68 @@ theorem two_pow_div_le {a b : ℕ} (h : a + 4 ≤ b) : (2 : ℝ) ^ a / 2 ^ b ≤
 
 /-- The key nonlinear estimate: the decay of a bad light word beats the number of light words
 and of puncturings. -/
-theorem QtRegime.exponent_le {s D n : ℕ} (h : QtRegime s D) (hn : s ^ 8 ≤ n)
-    (hn' : n ≤ 2 * s ^ 8) :
-    2 * n + 1 + (16 * (Nat.log 2 s + 1) + 2) * s ^ 11 + 4 ≤
-      (qtRows n - s ^ 7) * (qtDloc n D / s ^ 4) := by
+theorem QtRegime.exponent_le {s D : ℕ} (h : QtRegime s D) :
+    2 * s ^ 8 + 1 + 16 * (Nat.log 2 s + 1) * s ^ 11 + 4 ≤
+      (qtRows s - s ^ 7) * (qtDloc s D / s ^ 4) := by
   have hs := h.s_ge
   set L := Nat.log 2 s + 1
   have hL : 1 ≤ L := Nat.le_add_left _ _
   set a := s / 8
   have ha : s ≤ 8 * a + 7 := by omega
   have ha1 : 4096 ≤ a := by omega
-  -- `qtRows n - s⁷ ≥ s⁷ a`
-  have hk : s ^ 7 * a ≤ qtRows n - s ^ 7 := by
-    have h4 : s ^ 7 * (s / 4) ≤ qtRows n := by
+  -- `qtRows s - s⁷ ≥ s⁷ a`
+  have hk : s ^ 7 * a ≤ qtRows s - s ^ 7 := by
+    have h4 : s ^ 7 * (s / 4) ≤ qtRows s := by
       unfold qtRows
       rw [Nat.le_div_iff_mul_le (by norm_num)]
       calc s ^ 7 * (s / 4) * 4 = s ^ 7 * (s / 4 * 4) := by ring
         _ ≤ s ^ 7 * s := Nat.mul_le_mul_left _ (Nat.div_mul_le_self _ _)
         _ = s ^ 8 := by ring
-        _ ≤ n := hn
     have h48 : 2 * a ≤ s / 4 := by omega
     have : s ^ 7 * (2 * a) ≤ s ^ 7 * (s / 4) := Nat.mul_le_mul_left _ h48
     have h1 : s ^ 7 ≤ s ^ 7 * a := Nat.le_mul_of_pos_right _ (by omega)
     have : s ^ 7 * (2 * a) = s ^ 7 * a + s ^ 7 * a := by ring
     omega
-  have hq := h.le_q₀ hn
-  have hprod : s ^ 7 * a * (512 * L * s ^ 3) ≤ (qtRows n - s ^ 7) * (qtDloc n D / s ^ 4) :=
+  have hq := h.le_q₀
+  have hprod : s ^ 7 * a * (512 * L * s ^ 3) ≤ (qtRows s - s ^ 7) * (qtDloc s D / s ^ 4) :=
     Nat.mul_le_mul hk hq
   have he : s ^ 7 * a * (512 * L * s ^ 3) = 512 * L * a * s ^ 10 := by ring
   rw [he] at hprod
   refine le_trans ?_ hprod
-  -- `(16 L + 2) s¹¹ ≤ (16 L + 2) (8 a + 7) s¹⁰`
+  -- `16 L s¹¹ ≤ 16 L (8 a + 7) s¹⁰`
   have hY : s ^ 8 ≤ s ^ 10 := Nat.pow_le_pow_right (by omega) (by norm_num)
   have hY1 : 1 ≤ s ^ 8 := Nat.one_le_pow _ _ (by omega)
-  have h11 : (16 * L + 2) * s ^ 11 ≤ (16 * L + 2) * (8 * a + 7) * s ^ 10 := by
+  have h11 : 16 * L * s ^ 11 ≤ 16 * L * (8 * a + 7) * s ^ 10 := by
     have : s ^ 11 = s * s ^ 10 := by ring
     rw [this, ← mul_assoc]
     exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ ha)
   have hLY : s ^ 10 ≤ L * s ^ 10 := Nat.le_mul_of_pos_left _ hL
-  have hc : (16 * L + 2) * (8 * a + 7) + 10 ≤ 512 * L * a := by nlinarith
-  have : (16 * L + 2) * (8 * a + 7) * s ^ 10 + 10 * s ^ 10 ≤ 512 * L * a * s ^ 10 := by
-    have := Nat.mul_le_mul_right (s ^ 10) hc
-    linarith
-  omega
+  nlinarith
 
 open scoped Classical in
 /-- **Most random local codes are good** (Leverrier–Zémor, Theorem 18, in the quantum Tanner
-regime). For a length `n` with `s⁸ ≤ n ≤ 2 s⁸`, at most three eighths of the pairs of
-`n / 4 × n` matrices over `𝔽₂` fail to be good. -/
+regime). At most three eighths of the pairs of `s⁸ / 4 × s⁸` matrices over `𝔽₂` fail to be
+good. -/
 theorem card_not_goodPair_regime_le {A B : Type u} [Fintype A] [DecidableEq A] [Fintype B]
-    [DecidableEq B] {s D n : ℕ} (h : QtRegime s D) (hn : s ^ 8 ≤ n) (hn' : n ≤ 2 * s ^ 8)
-    (hA : Fintype.card A = n) (hB : Fintype.card B = n) :
-    (#{GH : Matrix (Fin (qtRows n)) A F2 × Matrix (Fin (qtRows n)) B F2 |
-        ¬ GoodPair (qtRows n) (2 * qtDloc n D) (s ^ 7) (s ^ 11) (s ^ 4)
-          ((qtDloc n D / s ^ 4 - 1) * s ^ 4 + 1) GH.1 GH.2} : ℝ) ≤
-      Fintype.card (Matrix (Fin (qtRows n)) A F2) *
-        Fintype.card (Matrix (Fin (qtRows n)) B F2) * (3 / 8) := by
+    [DecidableEq B] {s D : ℕ} (h : QtRegime s D) (hA : Fintype.card A = s ^ 8)
+    (hB : Fintype.card B = s ^ 8) :
+    (#{GH : Matrix (Fin (qtRows s)) A F2 × Matrix (Fin (qtRows s)) B F2 |
+        ¬ GoodPair (qtRows s) (2 * qtDloc s D) (s ^ 7) (s ^ 11) (s ^ 4)
+          ((qtDloc s D / s ^ 4 - 1) * s ^ 4 + 1) GH.1 GH.2} : ℝ) ≤
+      Fintype.card (Matrix (Fin (qtRows s)) A F2) *
+        Fintype.card (Matrix (Fin (qtRows s)) B F2) * (3 / 8) := by
   have hs := h.s_ge
-  set k := qtRows n
-  set dl := qtDloc n D
+  set n := s ^ 8 with hn_def
+  set k := qtRows s
+  set dl := qtDloc s D
   set q₀ := dl / s ^ 4
   set L := Nat.log 2 s + 1
-  have hn0 : 32768 ≤ n := le_trans hs ((Nat.le_self_pow (by norm_num) _).trans hn)
+  have hn : 32768 ≤ n := le_trans hs (Nat.le_self_pow (by norm_num) _)
   have hq₀ : q₀ * s ^ 4 ≤ dl := Nat.div_mul_le_self _ _
-  have h7 := h.pow_seven_le_dloc (D := D) hn
+  have h7 := h.pow_seven_le_dloc
   have hbound := card_not_goodPair_le (K := F2) (A := A) (B := B) (n := n) (k := k)
     (d := 2 * dl) (p := s ^ 7) (w := s ^ 11) (ℓ := s ^ 4) (q₀ := q₀) hA hB (by omega)
-    (h.pow_seven_le_rows hn) (by omega)
+    h.pow_seven_le_rows (by omega)
   refine hbound.trans ?_
   rw [ZMod.card]
   gcongr
@@ -331,18 +320,15 @@ theorem card_not_goodPair_regime_le {A B : Type u} [Fintype A] [DecidableEq A] [
       _ ≤ 1 / 16 := two_pow_div_le (by simp only [k, qtRows]; omega)
   have t3 : ((2 : ℝ) ^ (2 * n) + 1) * hammingBallCard 2 (n * n) (s ^ 11) *
       ((2 : ℝ) ^ s ^ 7 / 2 ^ k) ^ q₀ ≤ 1 / 16 := by
-    have hpk : s ^ 7 ≤ k := h.pow_seven_le_rows hn
-    have hsL : n * n + 1 ≤ 2 ^ (16 * L + 2) := by
+    have hpk : s ^ 7 ≤ k := h.pow_seven_le_rows
+    have hsL : n * n + 1 ≤ 2 ^ (16 * L) := by
       have hlt : s < 2 ^ L := Nat.lt_pow_succ_log_self (by norm_num) _
-      have h16 : s ^ 16 < 2 ^ (16 * L) := by
-        calc s ^ 16 < (2 ^ L) ^ 16 := Nat.pow_lt_pow_left hlt (by norm_num)
+      have : n * n < 2 ^ (16 * L) := by
+        calc n * n = s ^ 16 := by rw [hn_def]; ring
+          _ < (2 ^ L) ^ 16 := Nat.pow_lt_pow_left hlt (by norm_num)
           _ = 2 ^ (16 * L) := by rw [← pow_mul, mul_comm]
-      have : n * n ≤ 4 * s ^ 16 := by
-        calc n * n ≤ (2 * s ^ 8) * (2 * s ^ 8) := Nat.mul_le_mul hn' hn'
-          _ = 4 * s ^ 16 := by ring
-      have e : 2 ^ (16 * L + 2) = 4 * 2 ^ (16 * L) := by rw [pow_add]; ring
       omega
-    have hW : (hammingBallCard 2 (n * n) (s ^ 11) : ℝ) ≤ 2 ^ ((16 * L + 2) * s ^ 11) := by
+    have hW : (hammingBallCard 2 (n * n) (s ^ 11) : ℝ) ≤ 2 ^ (16 * L * s ^ 11) := by
       have := (hammingBallCard_two_le (n * n) (s ^ 11)).trans
         (Nat.pow_le_pow_left hsL (s ^ 11))
       rw [← pow_mul] at this
@@ -357,44 +343,42 @@ theorem card_not_goodPair_regime_le {A B : Type u} [Fintype A] [DecidableEq A] [
     rw [hθ]
     calc ((2 : ℝ) ^ (2 * n) + 1) * hammingBallCard 2 (n * n) (s ^ 11) *
           (1 / 2 ^ ((k - s ^ 7) * q₀))
-        ≤ 2 ^ (2 * n + 1) * 2 ^ ((16 * L + 2) * s ^ 11) * (1 / 2 ^ ((k - s ^ 7) * q₀)) := by
-          gcongr
-      _ = 2 ^ (2 * n + 1 + (16 * L + 2) * s ^ 11) / 2 ^ ((k - s ^ 7) * q₀) := by
+        ≤ 2 ^ (2 * n + 1) * 2 ^ (16 * L * s ^ 11) * (1 / 2 ^ ((k - s ^ 7) * q₀)) := by gcongr
+      _ = 2 ^ (2 * n + 1 + 16 * L * s ^ 11) / 2 ^ ((k - s ^ 7) * q₀) := by
           rw [pow_add]; ring
-      _ ≤ 1 / 16 := two_pow_div_le (h.exponent_le hn hn')
+      _ ≤ 1 / 16 := two_pow_div_le h.exponent_le
   linarith
 
-/-- **Good local codes** for quantum Tanner codes with parameters `s`, `D` and length `n`: every
-local-code hypothesis of `QuantumTannerFamily`, with local distance `dloc = n / D + 1` and
-dimensions that differ by at least `n / 2`. -/
+/-- **Good local codes** for quantum Tanner codes with parameters `s`, `D`: every local-code
+hypothesis of `QuantumTannerFamily`, with local distance `dloc = s⁸ / D + 1`. -/
 structure GoodLocalCodes {A B : Type u} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
-    (s D n : ℕ) (CA : LinearCode F2 A) (CB : LinearCode F2 B) : Prop where
-  distA : ∀ a ∈ CA, a ≠ 0 → qtDloc n D ≤ hammingNorm a
-  distB : ∀ b ∈ CB, b ≠ 0 → qtDloc n D ≤ hammingNorm b
-  distA' : ∀ a ∈ CA.dual, a ≠ 0 → qtDloc n D ≤ hammingNorm a
-  distB' : ∀ b ∈ CB.dual, b ≠ 0 → qtDloc n D ≤ hammingNorm b
-  rob : IsRobust CA CB (qtDloc n D) (qtDloc n D) (s ^ 10)
-  rob' : IsRobust CA.dual CB.dual (qtDloc n D) (qtDloc n D) (s ^ 10)
+    (s D : ℕ) (CA : LinearCode F2 A) (CB : LinearCode F2 B) : Prop where
+  distA : ∀ a ∈ CA, a ≠ 0 → qtDloc s D ≤ hammingNorm a
+  distB : ∀ b ∈ CB, b ≠ 0 → qtDloc s D ≤ hammingNorm b
+  distA' : ∀ a ∈ CA.dual, a ≠ 0 → qtDloc s D ≤ hammingNorm a
+  distB' : ∀ b ∈ CB.dual, b ≠ 0 → qtDloc s D ≤ hammingNorm b
+  rob : IsRobust CA CB (qtDloc s D) (qtDloc s D) (s ^ 10)
+  rob' : IsRobust CA.dual CB.dual (qtDloc s D) (qtDloc s D) (s ^ 10)
   punct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
-    IsRobust (CA.puncture A') (CB.puncture B') (qtDloc n D - s ^ 7) (qtDloc n D - s ^ 7) (s ^ 11)
+    IsRobust (CA.puncture A') (CB.puncture B') (qtDloc s D - s ^ 7) (qtDloc s D - s ^ 7) (s ^ 11)
   punct' : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
-    IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (qtDloc n D - s ^ 7)
-      (qtDloc n D - s ^ 7) (s ^ 11)
-  rank : finrank F2 CA + finrank F2 CB = n
-  rank_gap : n ≤ 2 * ((finrank F2 CA : ℤ) - finrank F2 CB).natAbs
+    IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (qtDloc s D - s ^ 7)
+      (qtDloc s D - s ^ 7) (s ^ 11)
+  rank : finrank F2 CA + finrank F2 CB = s ^ 8
+  rank_ne : finrank F2 CA ≠ finrank F2 CB
 
 /-- **Good pairs give good local codes.** In the quantum Tanner regime, a good pair `(G, H)`
 yields local codes `ofGenerator G` and `ofCheck H` with every property required by
 `QuantumTannerFamily`. -/
 theorem goodLocalCodes_of_goodPair {A B : Type u} [Fintype A] [DecidableEq A] [Fintype B]
-    [DecidableEq B] {s D n : ℕ} (h : QtRegime s D) (hn : s ^ 8 ≤ n) (hB : Fintype.card B = n)
-    {G : Matrix (Fin (qtRows n)) A F2} {H : Matrix (Fin (qtRows n)) B F2}
-    (hGH : GoodPair (qtRows n) (2 * qtDloc n D) (s ^ 7) (s ^ 11) (s ^ 4)
-      ((qtDloc n D / s ^ 4 - 1) * s ^ 4 + 1) G H) :
-    GoodLocalCodes s D n (ofGenerator G) (ofCheck H) := by
-  set dl := qtDloc n D
+    [DecidableEq B] {s D : ℕ} (h : QtRegime s D) (hB : Fintype.card B = s ^ 8)
+    {G : Matrix (Fin (qtRows s)) A F2} {H : Matrix (Fin (qtRows s)) B F2}
+    (hGH : GoodPair (qtRows s) (2 * qtDloc s D) (s ^ 7) (s ^ 11) (s ^ 4)
+      ((qtDloc s D / s ^ 4 - 1) * s ^ 4 + 1) G H) :
+    GoodLocalCodes s D (ofGenerator G) (ofCheck H) := by
+  set dl := qtDloc s D
   have hs := h.s_ge
-  have h7 := h.pow_seven_le_dloc (D := D) hn
+  have h7 := h.pow_seven_le_dloc
   have hm : (dl / s ^ 4 - 1) * s ^ 4 ≤ dl :=
     le_trans (Nat.mul_le_mul_right _ (Nat.sub_le _ _)) (Nat.div_mul_le_self _ _)
   have hw : s ^ 11 / (s ^ 4 + 1) ≤ s ^ 7 := by
@@ -421,35 +405,36 @@ theorem goodLocalCodes_of_goodPair {A B : Type u} [Fintype A] [DecidableEq A] [F
   · have hB' := hGH.finrank_B
     rw [hGH.finrank_A]
     rw [hB] at hB'
-    have : 4 * qtRows n ≤ n := by unfold qtRows; omega
+    have : 4 * qtRows s ≤ s ^ 8 := by unfold qtRows; omega
+    have : 1 ≤ qtRows s := le_trans (Nat.one_le_pow _ _ (by omega)) h.pow_seven_le_rows
     omega
 
 /-- **Existence of good local codes** for quantum Tanner codes. In the regime
-`64 ≤ D`, `512 D (log₂ s + 1) ≤ s`, there are local codes of every length `n` with
-`s⁸ ≤ n ≤ 2 s⁸` with every property required by `QuantumTannerFamily`. -/
+`64 ≤ D`, `512 D (log₂ s + 1) ≤ s`, there are local codes of length `s⁸` with every property
+required by `QuantumTannerFamily`. -/
 theorem exists_good_localCodes {A B : Type u} [Fintype A] [DecidableEq A] [Fintype B]
-    [DecidableEq B] {s D n : ℕ} (h : QtRegime s D) (hn : s ^ 8 ≤ n) (hn' : n ≤ 2 * s ^ 8)
-    (hA : Fintype.card A = n) (hB : Fintype.card B = n) :
-    ∃ (CA : LinearCode F2 A) (CB : LinearCode F2 B), GoodLocalCodes s D n CA CB := by
+    [DecidableEq B] {s D : ℕ} (h : QtRegime s D) (hA : Fintype.card A = s ^ 8)
+    (hB : Fintype.card B = s ^ 8) :
+    ∃ (CA : LinearCode F2 A) (CB : LinearCode F2 B), GoodLocalCodes s D CA CB := by
   classical
-  have hcount := card_not_goodPair_regime_le h hn hn' hA hB
-  set N := Fintype.card (Matrix (Fin (qtRows n)) A F2) *
-    Fintype.card (Matrix (Fin (qtRows n)) B F2)
+  have hcount := card_not_goodPair_regime_le h hA hB
+  set N := Fintype.card (Matrix (Fin (qtRows s)) A F2) *
+    Fintype.card (Matrix (Fin (qtRows s)) B F2)
   have hN : 0 < N := Nat.mul_pos Fintype.card_pos Fintype.card_pos
-  obtain ⟨⟨G, H⟩, hGH⟩ : ∃ GH : Matrix (Fin (qtRows n)) A F2 × Matrix (Fin (qtRows n)) B F2,
-      GoodPair (qtRows n) (2 * qtDloc n D) (s ^ 7) (s ^ 11) (s ^ 4)
-        ((qtDloc n D / s ^ 4 - 1) * s ^ 4 + 1) GH.1 GH.2 := by
+  obtain ⟨⟨G, H⟩, hGH⟩ : ∃ GH : Matrix (Fin (qtRows s)) A F2 × Matrix (Fin (qtRows s)) B F2,
+      GoodPair (qtRows s) (2 * qtDloc s D) (s ^ 7) (s ^ 11) (s ^ 4)
+        ((qtDloc s D / s ^ 4 - 1) * s ^ 4 + 1) GH.1 GH.2 := by
     by_contra hall
     simp only [not_exists] at hall
-    have : (#{GH : Matrix (Fin (qtRows n)) A F2 × Matrix (Fin (qtRows n)) B F2 |
-        ¬ GoodPair (qtRows n) (2 * qtDloc n D) (s ^ 7) (s ^ 11) (s ^ 4)
-          ((qtDloc n D / s ^ 4 - 1) * s ^ 4 + 1) GH.1 GH.2} : ℝ) = N := by
+    have : (#{GH : Matrix (Fin (qtRows s)) A F2 × Matrix (Fin (qtRows s)) B F2 |
+        ¬ GoodPair (qtRows s) (2 * qtDloc s D) (s ^ 7) (s ^ 11) (s ^ 4)
+          ((qtDloc s D / s ^ 4 - 1) * s ^ 4 + 1) GH.1 GH.2} : ℝ) = N := by
       rw [filter_true_of_mem fun GH _ => hall GH, card_univ, Fintype.card_prod]
     rw [this] at hcount
     have : (0 : ℝ) < N := by exact_mod_cast hN
     push_cast [N] at hcount this
     linarith
   dsimp only at hGH
-  exact ⟨_, _, goodLocalCodes_of_goodPair h hn hB hGH⟩
+  exact ⟨_, _, goodLocalCodes_of_goodPair h hB hGH⟩
 
 end LinearCode

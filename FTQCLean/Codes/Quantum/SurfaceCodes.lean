@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Quantum.LocalCodeGrid
+import FTQCLean.Circuit.Loss
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.Equivalence
 import FTQCLean.Stabilizer.GraphState
@@ -84,6 +84,30 @@ open Finset Matrix Module
 
 /-! ## Helper lemmas -/
 
+private theorem enat_le_of_forall_natCast_le {a b : ℕ∞}
+    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a → (d : ℕ∞) ≤ b) : a ≤ b := by
+  cases b with
+  | top => exact le_top
+  | coe n =>
+    cases a with
+    | top =>
+      have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ (n : ℕ∞) := h (n + 1) le_top
+      exact absurd (Nat.cast_le.1 h1) (by omega)
+    | coe m => exact h m le_rfl
+
+private theorem enat_eq_of_forall_natCast_le_iff {a b : ℕ∞}
+    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a ↔ (d : ℕ∞) ≤ b) : a = b :=
+  le_antisymm (enat_le_of_forall_natCast_le fun d hd => (h d).1 hd)
+    (enat_le_of_forall_natCast_le fun d hd => (h d).2 hd)
+
+private theorem rank_submatrix_equiv {K m n m' n' : Type*} [Field K] [Finite n] [Finite n']
+    (H : Matrix m n K) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
+    (H.submatrix e₁ e₂).rank = H.rank := by
+  refine le_antisymm (Matrix.rank_submatrix_le H e₁ e₂) ?_
+  have h := Matrix.rank_submatrix_le (H.submatrix e₁ e₂) e₁.symm e₂.symm
+  simp only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] at h
+  exact h
+
 /-! ## Part 1: Rotated Surface Code Family `[[(2m + 1)², 1, 2m + 1]]` -/
 
 section RotatedSurfaceCode
@@ -115,13 +139,6 @@ def rotXRowInd (m : ℕ) (a : Fin (2 * m + 2)) (r : Fin (2 * m + 1)) : F2 :=
 def rotXColInd (m : ℕ) (a : Fin (2 * m + 2)) (j : Fin m) (c : Fin (2 * m + 1)) : F2 :=
   let c₀ := 2 * j.val + (a.val + 1) % 2
   if c.val = c₀ ∨ c.val = c₀ + 1 then 1 else 0
-
-theorem rotXInd_mul (m : ℕ) (a : Fin (2 * m + 2)) (j : Fin m) (r c : Fin (2 * m + 1)) :
-    rotXRowInd m a r * rotXColInd m a j c =
-      if (r.val = a.val ∨ r.val + 1 = a.val) ∧
-        (c.val = 2 * j.val + (a.val + 1) % 2 ∨ c.val = 2 * j.val + (a.val + 1) % 2 + 1)
-      then 1 else 0 := by
-  simp only [rotXRowInd, rotXColInd, ite_mul, one_mul, zero_mul, ite_and]
 
 /-- The `X`-parity-check matrix of the rotated surface code of distance `2m + 1`.
 Rows are indexed by `(a, j) : Fin (2m + 2) × Fin m`: `a = 0` gives the `m` top weight-2 boundary
@@ -358,26 +375,6 @@ theorem ofCheck_rotHX_transpose_eq_bot (m : ℕ) :
   rw [Submodule.eq_bot_iff]
   intro u hu
   rw [LinearCode.mem_ofCheck] at hu
-  -- qubit `(r, c)` determines `u` on check `(a, j)` once `u` vanishes on the other checks there
-  have key : ∀ (r c : Fin (2 * m + 1)) (a : Fin (2 * m + 2)) (j : Fin m),
-      (r.val = a.val ∨ r.val + 1 = a.val) →
-      (c.val = 2 * j.val + (a.val + 1) % 2 ∨ c.val = 2 * j.val + (a.val + 1) % 2 + 1) →
-      (∀ (a' : Fin (2 * m + 2)) (j' : Fin m), (r.val = a'.val ∨ r.val + 1 = a'.val) →
-        (c.val = 2 * j'.val + (a'.val + 1) % 2 ∨ c.val = 2 * j'.val + (a'.val + 1) % 2 + 1) →
-        ¬(a'.val = a.val ∧ j'.val = j.val) → u (a', j') = 0) → u (a, j) = 0 := by
-    intro r c a j hr hc hother
-    have heq := congrFun hu (r, c)
-    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.zero_apply] at heq
-    rw [Finset.sum_eq_single (a, j)] at heq
-    · simpa [rotHX_apply, rotXRowInd, rotXColInd, hr, hc] using heq
-    · rintro ⟨a', j'⟩ _ hne
-      by_cases hr' : r.val = a'.val ∨ r.val + 1 = a'.val
-      · by_cases hc' : c.val = 2 * j'.val + (a'.val + 1) % 2 ∨
-            c.val = 2 * j'.val + (a'.val + 1) % 2 + 1
-        · rw [hother a' j' hr' hc' fun h => hne (Prod.ext (Fin.ext h.1) (Fin.ext h.2)), mul_zero]
-        · simp [rotHX_apply, rotXColInd, hc']
-      · simp [rotHX_apply, rotXRowInd, hr']
-    · exact fun hmem => absurd (Finset.mem_univ _) hmem
   have hzero : ∀ (j : ℕ) (hj : j < m) (a : Fin (2 * m + 2)), u (a, ⟨j, hj⟩) = 0 := by
     intro j
     induction j using Nat.strong_induction_on with
@@ -385,17 +382,65 @@ theorem ofCheck_rotHX_transpose_eq_bot (m : ℕ) :
       intro hj
       have hodd : ∀ a : Fin (2 * m + 2), a.val % 2 = 1 → u (a, ⟨j, hj⟩) = 0 := by
         intro a ha
-        refine key ⟨a.val - 1, by omega⟩ ⟨2 * j, by omega⟩ a ⟨j, hj⟩ (by dsimp only; omega)
-          (by dsimp only; omega) fun a' j' hr hc hne => ?_
-        dsimp only at hr hc hne
-        exact ih j'.val (by omega) j'.isLt a'
+        let r : Fin (2 * m + 1) := ⟨a.val - 1, by omega⟩
+        let c : Fin (2 * m + 1) := ⟨2 * j, by omega⟩
+        have heq := congrFun hu (r, c)
+        simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.zero_apply] at heq
+        rw [Finset.sum_eq_single (a, ⟨j, hj⟩)] at heq
+        · have h1 : rotHX m (a, ⟨j, hj⟩) (r, c) = 1 := by
+            simp only [rotHX_apply, rotXRowInd, rotXColInd, r, c]
+            have h1a : a.val - 1 = a.val ∨ a.val - 1 + 1 = a.val := by omega
+            have h1b : (a.val + 1) % 2 = 0 := by omega
+            simp [h1a, h1b]
+          simpa [h1] using heq
+        · rintro ⟨a', j'⟩ _ hne
+          by_cases hval : rotHX m (a', j') (r, c) = 0
+          · simp [hval]
+          · simp only [rotHX_apply, mul_eq_zero, not_or] at hval
+            have hr' : r.val = a'.val ∨ r.val + 1 = a'.val := by
+              by_contra h; exact hval.1 (by simp [rotXRowInd, h])
+            have hc' : c.val = 2 * j'.val + (a'.val + 1) % 2 ∨
+                c.val = 2 * j'.val + (a'.val + 1) % 2 + 1 := by
+              by_contra h; exact hval.2 (by simp [rotXColInd, h])
+            dsimp only [r, c] at hr' hc'
+            rcases hr' with hre | hro
+            · have hjlt : j'.val < j := by omega
+              rw [ih j'.val hjlt j'.isLt a', mul_zero]
+            · exfalso
+              have ha' : a' = a := Fin.ext (by omega)
+              have hj' : j' = ⟨j, hj⟩ := Fin.ext (by dsimp; omega)
+              exact hne (Prod.ext ha' hj')
+        · intro hmem; exact absurd (Finset.mem_univ _) hmem
       intro a
       rcases Nat.mod_two_eq_zero_or_one a.val with heven | hodd'
-      · refine key ⟨a.val, by omega⟩ ⟨2 * j + 1, by omega⟩ a ⟨j, hj⟩ (Or.inl rfl)
-          (by dsimp only; omega) fun a' j' hr hc hne => ?_
-        dsimp only at hr hc hne
-        obtain rfl : j' = ⟨j, hj⟩ := Fin.ext (by dsimp only; omega)
-        exact hodd a' (by dsimp only at hc hne; omega)
+      · let r : Fin (2 * m + 1) := ⟨a.val, by omega⟩
+        let c : Fin (2 * m + 1) := ⟨2 * j + 1, by omega⟩
+        have heq := congrFun hu (r, c)
+        simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.zero_apply] at heq
+        rw [Finset.sum_eq_single (a, ⟨j, hj⟩)] at heq
+        · have h1 : rotHX m (a, ⟨j, hj⟩) (r, c) = 1 := by
+            simp only [rotHX_apply, rotXRowInd, rotXColInd, r, c]
+            have h1b : (a.val + 1) % 2 = 1 := by omega
+            simp [h1b]
+          simpa [h1] using heq
+        · rintro ⟨a', j'⟩ _ hne
+          by_cases hval : rotHX m (a', j') (r, c) = 0
+          · simp [hval]
+          · simp only [rotHX_apply, mul_eq_zero, not_or] at hval
+            have hr' : r.val = a'.val ∨ r.val + 1 = a'.val := by
+              by_contra h; exact hval.1 (by simp [rotXRowInd, h])
+            have hc' : c.val = 2 * j'.val + (a'.val + 1) % 2 ∨
+                c.val = 2 * j'.val + (a'.val + 1) % 2 + 1 := by
+              by_contra h; exact hval.2 (by simp [rotXColInd, h])
+            dsimp only [r, c] at hr' hc'
+            rcases hr' with hre | hro
+            · exfalso
+              have ha' : a' = a := Fin.ext (by omega)
+              have hj' : j' = ⟨j, hj⟩ := Fin.ext (by dsimp; omega)
+              exact hne (Prod.ext ha' hj')
+            · have hj'eq : j' = ⟨j, hj⟩ := Fin.ext (by dsimp only; omega)
+              rw [hj'eq, hodd a' (by omega), mul_zero]
+        · intro hmem; exact absurd (Finset.mem_univ _) hmem
       · exact hodd a hodd'
   funext ⟨a, j⟩
   exact hzero j.val j.isLt a
@@ -409,7 +454,7 @@ theorem rank_rotHX (m : ℕ) : (rotHX m).rank = (2 * m + 2) * m := by
 
 /-- `rotHZ m` has full row rank `(2m + 2) * m`. -/
 theorem rank_rotHZ (m : ℕ) : (rotHZ m).rank = (2 * m + 2) * m :=
-  (Matrix.rank_submatrix (rotHX m) (Equiv.refl _) (gridRot90 m)).trans (rank_rotHX m)
+  (rank_submatrix_equiv (rotHX m) (Equiv.refl _) (gridRot90 m)).trans (rank_rotHX m)
 
 /-- The rotated surface code `rotatedSurfaceCode m` encodes exactly `k = 1` logical qubit for
 every `m : ℕ`. -/
@@ -677,6 +722,7 @@ theorem rotatedSurfaceCode_xDistGE (m : ℕ) : (rotatedSurfaceCode m).XDistGE (2
 /-- Exact `X`-distance of `rotatedSurfaceCode m`: `d_X = 2m + 1`. -/
 theorem rotatedSurfaceCode_xDistance (m : ℕ) :
     (rotatedSurfaceCode m).xDistance = 2 * m + 1 := by
+  refine le_antisymm ?_ (CSSCode.le_xDistance_iff.2 (rotatedSurfaceCode_xDistGE m))
   have hXmem : rotXLog m ∈ (rotatedSurfaceCode m).C_Z.dual := by
     rw [rotatedSurfaceCode, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
       LinearCode.mem_ofCheck]
@@ -690,27 +736,81 @@ theorem rotatedSurfaceCode_xDistance (m : ℕ) :
     have h0 := LinearCode.mem_dual.1 hz (rotXLog m) hin
     rw [rotXLog_dotProduct_rotZLog] at h0
     exact one_ne_zero h0
-  exact_mod_cast (rotatedSurfaceCode_xDistGE m).xDistance_eq hXmem hXnot (hammingNorm_rotXLog m)
+  calc (rotatedSurfaceCode m).xDistance
+      ≤ (hammingNorm (rotXLog m) : ℕ∞) :=
+        iInf_le (fun x : {x // x ∈ (rotatedSurfaceCode m).C_Z.dual ∧
+          x ∉ (rotatedSurfaceCode m).C_X} => (hammingNorm x.val : ℕ∞)) ⟨rotXLog m, hXmem, hXnot⟩
+    _ = 2 * m + 1 := by rw [hammingNorm_rotXLog]; norm_cast
 
 /-- `90°` rotation symmetry between `ZDistGE` and `XDistGE` of `rotatedSurfaceCode m`. -/
 theorem rotatedSurfaceCode_zDistGE_iff_xDistGE (m d : ℕ) :
     (rotatedSurfaceCode m).ZDistGE d ↔ (rotatedSurfaceCode m).XDistGE d := by
-  -- a second rotation maps the `Z`-checks to the `X`-checks, with both indices reversed
-  have hHX : rotHX m =
-      (rotHZ m).submatrix (Equiv.prodCongr Fin.revPerm Fin.revPerm) (gridRot90 m) := by
-    ext ⟨a, j⟩ ⟨r, c⟩
-    change _ = rotHX m (a.rev, j.rev) (r.rev, c.rev)
-    simpa using (rotHX_comp_rot180 m a.rev j.rev r c).symm
-  rw [rotatedSurfaceCode, CSSCode.zDistGE_ofCheck_iff, CSSCode.xDistGE_ofCheck_iff,
-    ← CSSCode.forall_mem_ofGenerator_submatrix_iff (rotHZ m) (rotHX m)
-      (Equiv.prodCongr Fin.revPerm Fin.revPerm) (Equiv.refl _) (gridRot90 m), ← hHX]
-  rfl
+  let e := gridRot90 m
+  let revCheck : (Fin (2 * m + 2) × Fin m) ≃ (Fin (2 * m + 2) × Fin m) :=
+    Equiv.prodCongr (Equiv.ofBijective Fin.rev Fin.rev_bijective)
+      (Equiv.ofBijective Fin.rev Fin.rev_bijective)
+  have hrev_invol : ∀ k, revCheck (revCheck k) = k := fun ⟨a, j⟩ => by
+    simp [revCheck]
+  have hrotHZ_e : ∀ k q, rotHZ m k (e q) = rotHX m (revCheck k) q := by
+    intro ⟨a, j⟩ ⟨r, c⟩
+    exact rotHX_comp_rot180 m a j r c
+  have hrotHX_symm : ∀ k q, rotHX m k (e.symm q) = rotHZ m (revCheck k) q := by
+    intro k q
+    have h := hrotHZ_e (revCheck k) (e.symm q)
+    rw [e.apply_symm_apply, hrev_invol] at h
+    exact h.symm
+  have hmul : ∀ z : Fin (2 * m + 1) × Fin (2 * m + 1) → F2,
+      rotHX m *ᵥ z = 0 ↔ rotHZ m *ᵥ (z ∘ e) = 0 := by
+    intro z
+    have hcomp : rotHZ m *ᵥ (z ∘ e) = rotHX m *ᵥ z := by
+      funext k
+      simp only [Matrix.mulVec, dotProduct, Function.comp_apply]
+      have hsub : ∀ p, rotHZ m k p = rotHX m k (e p) := fun _ => rfl
+      simp_rw [hsub]
+      exact Fintype.sum_equiv e (fun p => rotHX m k (e p) * z (e p))
+        (fun q => rotHX m k q * z q) (fun _ => rfl)
+    rw [hcomp]
+  have hgen : ∀ z : Fin (2 * m + 1) × Fin (2 * m + 1) → F2,
+      z ∈ LinearCode.ofGenerator (rotHZ m) ↔ z ∘ e ∈ LinearCode.ofGenerator (rotHX m) := by
+    intro z
+    simp only [LinearCode.mem_ofGenerator]
+    constructor
+    · rintro ⟨c, rfl⟩
+      refine ⟨c ∘ revCheck, ?_⟩
+      funext q
+      simp only [Matrix.vecMul, dotProduct, Function.comp_apply]
+      have h1 : ∀ k, c k * rotHZ m k (e q) = c k * rotHX m (revCheck k) q := fun k => by
+        rw [hrotHZ_e]
+      simp_rw [h1]
+      exact (Fintype.sum_equiv revCheck (fun k => c k * rotHX m (revCheck k) q)
+        (fun k => c (revCheck k) * rotHX m k q) (fun k => by rw [hrev_invol])).symm
+    · rintro ⟨c, hc⟩
+      refine ⟨c ∘ revCheck, ?_⟩
+      funext q
+      have hq := congrFun hc (e.symm q)
+      simp only [Matrix.vecMul, dotProduct, Function.comp_apply, e.apply_symm_apply] at hq ⊢
+      rw [← hq]
+      have h1 : ∀ k, c k * rotHX m k (e.symm q) = c k * rotHZ m (revCheck k) q := fun k => by
+        rw [hrotHX_symm]
+      simp_rw [h1]
+      exact (Fintype.sum_equiv revCheck (fun k => c k * rotHZ m (revCheck k) q)
+        (fun k => c (revCheck k) * rotHZ m k q) (fun k => by rw [hrev_invol])).symm
+  simp only [rotatedSurfaceCode, CSSCode.zDistGE_ofCheck_iff, CSSCode.xDistGE_ofCheck_iff]
+  constructor
+  · intro h x hx hw
+    have hx' : rotHX m *ᵥ (x ∘ e.symm) = 0 :=
+      (hmul (x ∘ e.symm)).2 (by simpa [Function.comp_assoc] using hx)
+    have hw' : hammingNorm (x ∘ e.symm) < d := by rwa [hammingNorm_comp_equiv]
+    have hmem := (hgen (x ∘ e.symm)).1 (h (x ∘ e.symm) hx' hw')
+    simpa [Function.comp_assoc] using hmem
+  · intro h z hz hw
+    exact (hgen z).2 (h (z ∘ e) ((hmul z).1 hz) (by rwa [hammingNorm_comp_equiv]))
 
 /-- Exact `Z`-distance of `rotatedSurfaceCode m`: `d_Z = 2m + 1`. -/
 theorem rotatedSurfaceCode_zDistance (m : ℕ) :
     (rotatedSurfaceCode m).zDistance = 2 * m + 1 := by
   have heq : (rotatedSurfaceCode m).zDistance = (rotatedSurfaceCode m).xDistance := by
-    refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
+    refine enat_eq_of_forall_natCast_le_iff fun d => ?_
     rw [CSSCode.le_zDistance_iff, CSSCode.le_xDistance_iff]
     exact rotatedSurfaceCode_zDistGE_iff_xDistGE m d
   rw [heq, rotatedSurfaceCode_xDistance]
@@ -875,8 +975,35 @@ theorem xzzxGenerators_bulk (m : ℕ) (r c : Fin (2 * m))
       by_cases hr' : r'.val = r.val ∨ r'.val = r.val + 1 <;>
         by_cases hc' : c'.val = c.val ∨ c'.val = c.val + 1 <;> simp [hr', hc']
     rw [hHX]
-    constructor <;> simp only [Prod.mk.injEq, Fin.ext_iff] <;> split_ifs <;>
-      first | rfl | (exfalso; omega)
+    constructor
+    · by_cases h1 : (r', c') = (⟨r.val, by omega⟩, ⟨c.val, by omega⟩) ∨
+          (r', c') = (⟨r.val + 1, by omega⟩, ⟨c.val + 1, by omega⟩)
+      · simp only [h1, ↓reduceIte]
+        simp only [Prod.mk.injEq, Fin.ext_iff] at h1
+        have hpar' : (r'.val + c'.val) % 2 ≠ 1 := by omega
+        have hbox : (r'.val = r.val ∨ r'.val = r.val + 1) ∧
+            (c'.val = c.val ∨ c'.val = c.val + 1) := by omega
+        simp [hpar', hbox]
+      · simp only [h1, ↓reduceIte]
+        simp only [Prod.mk.injEq, Fin.ext_iff, not_or] at h1
+        split_ifs with hp hb
+        · rfl
+        · exfalso; omega
+        · rfl
+    · by_cases h1 : (r', c') = (⟨r.val, by omega⟩, ⟨c.val + 1, by omega⟩) ∨
+          (r', c') = (⟨r.val + 1, by omega⟩, ⟨c.val, by omega⟩)
+      · simp only [h1, ↓reduceIte]
+        simp only [Prod.mk.injEq, Fin.ext_iff] at h1
+        have hpar' : (r'.val + c'.val) % 2 = 1 := by omega
+        have hbox : (r'.val = r.val ∨ r'.val = r.val + 1) ∧
+            (c'.val = c.val ∨ c'.val = c.val + 1) := by omega
+        simp [hpar', hbox]
+      · simp only [h1, ↓reduceIte]
+        simp only [Prod.mk.injEq, Fin.ext_iff, not_or] at h1
+        split_ifs with hp hb
+        · exfalso; omega
+        · rfl
+        · rfl
   · simp only [bulkCheckIdx, hpar, ↓reduceIte]
     rw [xzzxGenerators_inr_x, xzzxGenerators_inr_z]
     have hHZ : rotHZ m (⟨c.val + 1, by omega⟩, ⟨(2 * m - 1 - r.val) / 2, by omega⟩) (r', c') =
@@ -894,8 +1021,35 @@ theorem xzzxGenerators_bulk (m : ℕ) (r c : Fin (2 * m))
       by_cases hr' : r'.val = r.val ∨ r'.val = r.val + 1 <;>
         by_cases hc' : c'.val = c.val ∨ c'.val = c.val + 1 <;> simp [hr', hc']
     rw [hHZ]
-    constructor <;> simp only [Prod.mk.injEq, Fin.ext_iff] <;> split_ifs <;>
-      first | rfl | (exfalso; omega)
+    constructor
+    · by_cases h1 : (r', c') = (⟨r.val, by omega⟩, ⟨c.val, by omega⟩) ∨
+          (r', c') = (⟨r.val + 1, by omega⟩, ⟨c.val + 1, by omega⟩)
+      · simp only [h1, ↓reduceIte]
+        simp only [Prod.mk.injEq, Fin.ext_iff] at h1
+        have hpar' : (r'.val + c'.val) % 2 = 1 := by omega
+        have hbox : (r'.val = r.val ∨ r'.val = r.val + 1) ∧
+            (c'.val = c.val ∨ c'.val = c.val + 1) := by omega
+        simp [hpar', hbox]
+      · simp only [h1, ↓reduceIte]
+        simp only [Prod.mk.injEq, Fin.ext_iff, not_or] at h1
+        split_ifs with hp hb
+        · exfalso; omega
+        · rfl
+        · rfl
+    · by_cases h1 : (r', c') = (⟨r.val, by omega⟩, ⟨c.val + 1, by omega⟩) ∨
+          (r', c') = (⟨r.val + 1, by omega⟩, ⟨c.val, by omega⟩)
+      · simp only [h1, ↓reduceIte]
+        simp only [Prod.mk.injEq, Fin.ext_iff] at h1
+        have hpar' : (r'.val + c'.val) % 2 ≠ 1 := by omega
+        have hbox : (r'.val = r.val ∨ r'.val = r.val + 1) ∧
+            (c'.val = c.val ∨ c'.val = c.val + 1) := by omega
+        simp [hpar', hbox]
+      · simp only [h1, ↓reduceIte]
+        simp only [Prod.mk.injEq, Fin.ext_iff, not_or] at h1
+        split_ifs with hp hb
+        · rfl
+        · exfalso; omega
+        · rfl
 
 /-! ### Biased-noise 1D repetition decoupling for pure-`Z` and pure-`X` errors -/
 
@@ -904,10 +1058,6 @@ private theorem syndrome_ofZ_eq_dotProduct {ι κ : Type*} [Fintype ι]
     (M : κ → Pauli ι) (z : ι → F2) (k : κ) :
     Pauli.syndrome M (Pauli.ofZ z) k = (M k).x ⬝ᵥ z := by
   simp [Pauli.syndrome_apply, Symp.form_apply]
-
-private theorem dotProduct_eq_apply {ι : Type*} [Fintype ι] [DecidableEq ι] {v z : ι → F2} {i : ι}
-    (h : ∀ j, v j = if j = i then 1 else 0) : v ⬝ᵥ z = z i := by
-  simp [dotProduct, h]
 
 /-- The pure-`X` syndrome of `Pauli.ofX x` against any check `g` is simply `g.z ⬝ᵥ x`. -/
 private theorem syndrome_ofX_eq_dotProduct {ι κ : Type*} [Fintype ι]
@@ -1058,127 +1208,209 @@ private theorem xzzx_pureZ_syndrome_top (m : ℕ)
     (z : Fin (2 * m + 1) × Fin (2 * m + 1) → F2) (j : Fin m) :
     Pauli.syndrome (xzzxGenerators m) (Pauli.ofZ z) (Sum.inl (⟨0, by omega⟩, j)) =
       z (⟨0, by omega⟩, ⟨2 * j.val + 2, by omega⟩) := by
-  rw [syndrome_ofZ_eq_dotProduct]
-  refine dotProduct_eq_apply fun ⟨r, c⟩ => ?_
-  rw [xzzxGenerators_inl_x, rotHX_apply, rotXInd_mul]
-  split_ifs <;> first | rfl | (simp only [Prod.mk.injEq, Fin.ext_iff, or_false] at *; omega)
+  rw [syndrome_ofZ_eq_dotProduct, dotProduct]
+  let q₀ : Fin (2 * m + 1) × Fin (2 * m + 1) := (⟨0, by omega⟩, ⟨2 * j.val + 2, by omega⟩)
+  rw [Finset.sum_eq_single q₀]
+  · have h1 : (xzzxGenerators m (Sum.inl (⟨0, by omega⟩, j))).x q₀ = 1 := by
+      rw [xzzxGenerators_inl_x]
+      simp only [q₀, rotHX_apply, rotXRowInd, rotXColInd]
+      simp
+    rw [h1, one_mul]
+  · intro q _ hq
+    have h0 : (xzzxGenerators m (Sum.inl (⟨0, by omega⟩, j))).x q = 0 := by
+      by_contra hnz
+      rcases q with ⟨r, c⟩
+      rw [xzzxGenerators_inl_x] at hnz
+      simp only [ite_eq_left_iff, not_forall] at hnz
+      obtain ⟨hpar, hHX⟩ := hnz
+      simp only [rotHX_apply, mul_eq_zero, not_or] at hHX
+      have hr : r.val = 0 ∨ r.val + 1 = 0 := by
+        by_contra h; exact hHX.1 (by simp only [rotXRowInd, h, ↓reduceIte])
+      have hc : c.val = 2 * j.val + (0 + 1) % 2 ∨ c.val = 2 * j.val + (0 + 1) % 2 + 1 := by
+        by_contra h; exact hHX.2 (by simp only [rotXColInd, h, ↓reduceIte])
+      apply hq
+      ext <;> dsimp [q₀] <;> omega
+    rw [h0, zero_mul]
+  · intro h; exact absurd (Finset.mem_univ q₀) h
 
 /-- Every bottom boundary check pins `z (2m, 2j) = 0` under pure-`Z` noise. -/
 private theorem xzzx_pureZ_syndrome_bottom (m : ℕ)
     (z : Fin (2 * m + 1) × Fin (2 * m + 1) → F2) (j : Fin m) :
     Pauli.syndrome (xzzxGenerators m) (Pauli.ofZ z) (Sum.inl (⟨2 * m + 1, by omega⟩, j)) =
       z (⟨2 * m, by omega⟩, ⟨2 * j.val, by omega⟩) := by
-  rw [syndrome_ofZ_eq_dotProduct]
-  refine dotProduct_eq_apply fun ⟨r, c⟩ => ?_
-  rw [xzzxGenerators_inl_x, rotHX_apply, rotXInd_mul]
-  split_ifs <;> first | rfl | (simp only [Prod.mk.injEq, Fin.ext_iff] at *; omega)
+  rw [syndrome_ofZ_eq_dotProduct, dotProduct]
+  let q₀ : Fin (2 * m + 1) × Fin (2 * m + 1) := (⟨2 * m, by omega⟩, ⟨2 * j.val, by omega⟩)
+  rw [Finset.sum_eq_single q₀]
+  · have h1 : (xzzxGenerators m (Sum.inl (⟨2 * m + 1, by omega⟩, j))).x q₀ = 1 := by
+      rw [xzzxGenerators_inl_x]
+      simp only [q₀, rotHX_apply, rotXRowInd, rotXColInd]
+      simp [show (2 * m + 1 + 1) % 2 = 0 by omega]
+    rw [h1, one_mul]
+  · intro q _ hq
+    have h0 : (xzzxGenerators m (Sum.inl (⟨2 * m + 1, by omega⟩, j))).x q = 0 := by
+      by_contra hnz
+      rcases q with ⟨r, c⟩
+      rw [xzzxGenerators_inl_x] at hnz
+      simp only [ite_eq_left_iff, not_forall] at hnz
+      obtain ⟨hpar, hHX⟩ := hnz
+      simp only [rotHX_apply, mul_eq_zero, not_or] at hHX
+      have hr : r.val = 2 * m + 1 ∨ r.val + 1 = 2 * m + 1 := by
+        by_contra h; exact hHX.1 (by simp only [rotXRowInd, h, ↓reduceIte])
+      have hc : c.val = 2 * j.val + (2 * m + 1 + 1) % 2 ∨
+          c.val = 2 * j.val + (2 * m + 1 + 1) % 2 + 1 := by
+        by_contra h; exact hHX.2 (by simp only [rotXColInd, h, ↓reduceIte])
+      apply hq
+      ext <;> dsimp [q₀] <;> omega
+    rw [h0, zero_mul]
+  · intro h; exact absurd (Finset.mem_univ q₀) h
 
 /-- Every left boundary check pins `z (2m - 2i - 1, 0) = 0` under pure-`Z` noise. -/
 private theorem xzzx_pureZ_syndrome_left (m : ℕ)
     (z : Fin (2 * m + 1) × Fin (2 * m + 1) → F2) (i : Fin m) :
     Pauli.syndrome (xzzxGenerators m) (Pauli.ofZ z) (Sum.inr (⟨0, by omega⟩, i)) =
       z (⟨2 * m - 2 * i.val - 1, by omega⟩, ⟨0, by omega⟩) := by
-  rw [syndrome_ofZ_eq_dotProduct]
-  refine dotProduct_eq_apply fun ⟨r, c⟩ => ?_
-  rw [xzzxGenerators_inr_x, rotHZ_apply, rotXInd_mul]
-  split_ifs <;> first
-    | rfl
-    | (simp only [Prod.mk.injEq, Fin.ext_iff, Fin.val_rev, or_false] at *; omega)
+  rw [syndrome_ofZ_eq_dotProduct, dotProduct]
+  let q₀ : Fin (2 * m + 1) × Fin (2 * m + 1) :=
+    (⟨2 * m - 2 * i.val - 1, by omega⟩, ⟨0, by omega⟩)
+  rw [Finset.sum_eq_single q₀]
+  · have h1 : (xzzxGenerators m (Sum.inr (⟨0, by omega⟩, i))).x q₀ = 1 := by
+      rw [xzzxGenerators_inr_x]
+      simp only [q₀, rotHZ_apply, rotXRowInd, rotXColInd, Fin.val_rev]
+      simp only [show (2 * m - 2 * i.val - 1 + 0) % 2 = 1 by omega, true_or,
+        show 2 * m + 1 - (2 * m - 2 * i.val - 1 + 1) = 2 * i.val + (0 + 1) % 2 ∨
+          2 * m + 1 - (2 * m - 2 * i.val - 1 + 1) = 2 * i.val + (0 + 1) % 2 + 1 by omega,
+        ↓reduceIte, mul_one]
+    rw [h1, one_mul]
+  · intro q _ hq
+    have h0 : (xzzxGenerators m (Sum.inr (⟨0, by omega⟩, i))).x q = 0 := by
+      by_contra hnz
+      rcases q with ⟨r, c⟩
+      rw [xzzxGenerators_inr_x] at hnz
+      simp only [ite_eq_right_iff, not_forall] at hnz
+      obtain ⟨hpar, hHZ⟩ := hnz
+      simp only [rotHZ_apply, mul_eq_zero, not_or] at hHZ
+      have hc : c.val = 0 ∨ c.val + 1 = 0 := by
+        by_contra h; exact hHZ.1 (by simp only [rotXRowInd, h, ↓reduceIte])
+      have hr : 2 * m - r.val = 2 * i.val + (0 + 1) % 2 ∨
+          2 * m - r.val = 2 * i.val + (0 + 1) % 2 + 1 := by
+        by_contra h; exact hHZ.2 (by simp [rotXColInd, Fin.val_rev]; omega)
+      apply hq
+      ext <;> dsimp [q₀] <;> omega
+    rw [h0, zero_mul]
+  · intro h; exact absurd (Finset.mem_univ q₀) h
 
 /-- Every right boundary check pins `z (2m - 2i - 1, 2m) = 0` under pure-`Z` noise. -/
 private theorem xzzx_pureZ_syndrome_right (m : ℕ)
     (z : Fin (2 * m + 1) × Fin (2 * m + 1) → F2) (i : Fin m) :
     Pauli.syndrome (xzzxGenerators m) (Pauli.ofZ z) (Sum.inr (⟨2 * m + 1, by omega⟩, i)) =
       z (⟨2 * m - 2 * i.val - 1, by omega⟩, ⟨2 * m, by omega⟩) := by
-  rw [syndrome_ofZ_eq_dotProduct]
-  refine dotProduct_eq_apply fun ⟨r, c⟩ => ?_
-  rw [xzzxGenerators_inr_x, rotHZ_apply, rotXInd_mul]
-  split_ifs <;> first | rfl | (simp only [Prod.mk.injEq, Fin.ext_iff, Fin.val_rev] at *; omega)
-
-/-- Every check is a bulk plaquette or one of the checks on the four boundaries. -/
-private theorem xzzx_check_cases (m : ℕ)
-    (k : (Fin (2 * m + 2) × Fin m) ⊕ (Fin (2 * m + 2) × Fin m)) :
-    (∃ r c, k = bulkCheckIdx m r c) ∨ (∃ j, k = Sum.inl (⟨0, by omega⟩, j)) ∨
-      (∃ j, k = Sum.inl (⟨2 * m + 1, by omega⟩, j)) ∨ (∃ i, k = Sum.inr (⟨0, by omega⟩, i)) ∨
-      ∃ i, k = Sum.inr (⟨2 * m + 1, by omega⟩, i) := by
-  rcases k with ⟨a, j⟩ | ⟨b, i⟩
-  · by_cases h0 : a.val = 0
-    · exact Or.inr (Or.inl ⟨j, by rw [show a = ⟨0, by omega⟩ from Fin.ext h0]⟩)
-    by_cases h1 : a.val = 2 * m + 1
-    · exact Or.inr (Or.inr (Or.inl ⟨j, by rw [show a = ⟨2 * m + 1, by omega⟩ from Fin.ext h1]⟩))
-    refine Or.inl ⟨⟨a.val - 1, by omega⟩, ⟨2 * j.val + (a.val + 1) % 2, by omega⟩, ?_⟩
-    simp only [bulkCheckIdx, show (a.val - 1 + (2 * j.val + (a.val + 1) % 2)) % 2 = 0 by omega,
-      ↓reduceIte, Sum.inl.injEq, Prod.mk.injEq, Fin.ext_iff]
-    omega
-  · by_cases h0 : b.val = 0
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨i, by rw [show b = ⟨0, by omega⟩ from Fin.ext h0]⟩)))
-    by_cases h1 : b.val = 2 * m + 1
-    · exact Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨i, by rw [show b = ⟨2 * m + 1, by omega⟩ from Fin.ext h1]⟩)))
-    refine Or.inl ⟨⟨2 * m - 1 - (2 * i.val + (b.val + 1) % 2), by omega⟩, ⟨b.val - 1, by omega⟩, ?_⟩
-    simp only [bulkCheckIdx,
-      show ¬ (2 * m - 1 - (2 * i.val + (b.val + 1) % 2) + (b.val - 1)) % 2 = 0 by omega,
-      ↓reduceIte, Sum.inr.injEq, Prod.mk.injEq, Fin.ext_iff]
-    omega
-
-private theorem eq_zero_of_val_eq {n : ℕ} {z : Fin n × Fin n → F2} {p q : Fin n × Fin n}
-    (h : z q = 0) (h₁ : p.1.val = q.1.val) (h₂ : p.2.val = q.2.val) : z p = 0 := by
-  rwa [Prod.ext (Fin.ext h₁) (Fin.ext h₂)]
-
-/-- A word that is constant along the diagonals and vanishes at an end of every diagonal other than
-the main one is `0` or the main diagonal. -/
-private theorem eq_zero_or_eq_xzzxMainDiag {m : ℕ} {z : Fin (2 * m + 1) × Fin (2 * m + 1) → F2}
-    (hstep : ∀ (r c : ℕ) (hr : r < 2 * m) (hc : c < 2 * m),
-      z (⟨r, by omega⟩, ⟨c, by omega⟩) = z (⟨r + 1, by omega⟩, ⟨c + 1, by omega⟩))
-    (hupper : ∀ (d : ℕ) (_ : 0 < d) (hd : d ≤ 2 * m),
-      z (⟨0, by omega⟩, ⟨d, by omega⟩) = 0 ∨ z (⟨2 * m - d, by omega⟩, ⟨2 * m, by omega⟩) = 0)
-    (hlower : ∀ (d : ℕ) (_ : 0 < d) (hd : d ≤ 2 * m),
-      z (⟨d, by omega⟩, ⟨0, by omega⟩) = 0 ∨ z (⟨2 * m, by omega⟩, ⟨2 * m - d, by omega⟩) = 0) :
-    z = 0 ∨ z = xzzxMainDiag m := by
-  have hadd : ∀ (k r c : ℕ) (hr : r + k < 2 * m + 1) (hc : c + k < 2 * m + 1),
-      z (⟨r, by omega⟩, ⟨c, by omega⟩) = z (⟨r + k, hr⟩, ⟨c + k, hc⟩) := by
-    intro k
-    induction k with
-    | zero => exact fun r c hr hc => rfl
-    | succ k ih =>
-      exact fun r c hr hc => (ih r c (by omega) (by omega)).trans
-        (hstep (r + k) (c + k) (by omega) (by omega))
-  have hle : ∀ p q : Fin (2 * m + 1) × Fin (2 * m + 1), p.1.val ≤ q.1.val →
-      p.1.val + q.2.val = q.1.val + p.2.val → z p = z q := fun p q h h' =>
-    (hadd (q.1.val - p.1.val) p.1 p.2 (by omega) (by omega)).trans
-      (congrArg z (Prod.ext (Fin.ext (by dsimp; omega)) (Fin.ext (by dsimp; omega))))
-  have hdiag : ∀ p q : Fin (2 * m + 1) × Fin (2 * m + 1),
-      p.1.val + q.2.val = q.1.val + p.2.val → z p = z q := fun p q h =>
-    (le_total p.1.val q.1.val).elim (hle p q · h) fun h' => (hle q p h' h.symm).symm
-  have hoff : ∀ p : Fin (2 * m + 1) × Fin (2 * m + 1), p.1 ≠ p.2 → z p = 0 := fun p hp => by
-    rcases Nat.lt_or_gt_of_ne (Fin.val_ne_iff.2 hp) with h | h
-    · rcases hupper (p.2 - p.1) (by omega) (by omega) with h1 | h1 <;>
-        exact (hdiag p _ (by dsimp; omega)).trans h1
-    · rcases hlower (p.1 - p.2) (by omega) (by omega) with h1 | h1 <;>
-        exact (hdiag p _ (by dsimp; omega)).trans h1
-  refine (F2.eq_zero_or_eq_one (z (0, 0))).imp (fun h => ?_) fun h => ?_ <;> funext p <;>
-    by_cases hp : p.1 = p.2
-  · exact (hdiag p (0, 0) (by simp [hp])).trans h
-  · exact hoff p hp
-  · simpa [xzzxMainDiag, hp] using (hdiag p (0, 0) (by simp [hp])).trans h
-  · simpa [xzzxMainDiag, hp] using hoff p hp
+  rw [syndrome_ofZ_eq_dotProduct, dotProduct]
+  let q₀ : Fin (2 * m + 1) × Fin (2 * m + 1) :=
+    (⟨2 * m - 2 * i.val - 1, by omega⟩, ⟨2 * m, by omega⟩)
+  rw [Finset.sum_eq_single q₀]
+  · have h1 : (xzzxGenerators m (Sum.inr (⟨2 * m + 1, by omega⟩, i))).x q₀ = 1 := by
+      rw [xzzxGenerators_inr_x]
+      simp only [q₀, rotHZ_apply, rotXRowInd, rotXColInd, Fin.val_rev]
+      simp only [show (2 * m - 2 * i.val - 1 + 2 * m) % 2 = 1 by omega, or_true,
+        show 2 * m + 1 - (2 * m - 2 * i.val - 1 + 1) = 2 * i.val + (2 * m + 1 + 1) % 2 ∨
+          2 * m + 1 - (2 * m - 2 * i.val - 1 + 1) = 2 * i.val + (2 * m + 1 + 1) % 2 + 1 by omega,
+        ↓reduceIte, mul_one]
+    rw [h1, one_mul]
+  · intro q _ hq
+    have h0 : (xzzxGenerators m (Sum.inr (⟨2 * m + 1, by omega⟩, i))).x q = 0 := by
+      by_contra hnz
+      rcases q with ⟨r, c⟩
+      rw [xzzxGenerators_inr_x] at hnz
+      simp only [ite_eq_right_iff, not_forall] at hnz
+      obtain ⟨hpar, hHZ⟩ := hnz
+      simp only [rotHZ_apply, mul_eq_zero, not_or] at hHZ
+      have hc : c.val = 2 * m + 1 ∨ c.val + 1 = 2 * m + 1 := by
+        by_contra h; exact hHZ.1 (by simp only [rotXRowInd, h, ↓reduceIte])
+      have hr : 2 * m - r.val = 2 * i.val + (2 * m + 1 + 1) % 2 ∨
+          2 * m - r.val = 2 * i.val + (2 * m + 1 + 1) % 2 + 1 := by
+        by_contra h; exact hHZ.2 (by simp [rotXColInd, Fin.val_rev]; omega)
+      apply hq
+      ext <;> dsimp [q₀] <;> omega
+    rw [h0, zero_mul]
+  · intro h; exact absurd (Finset.mem_univ q₀) h
 
 /-- `Pauli.ofZ (xzzxMainDiag m)` commutes with every check of `xzzxSurfaceCode m`. -/
 theorem xzzxMainDiag_mem_normalizer (m : ℕ) :
     (Pauli.ofZ (xzzxMainDiag m) : Pauli _) ∈ (xzzxSurfaceCode m).normalizer := by
   rw [← (xzzxSurfaceCode_isGeneratedBy m).syndrome_eq_zero_iff]
   funext k
-  rcases xzzx_check_cases m k with ⟨r, c, rfl⟩ | ⟨j, rfl⟩ | ⟨j, rfl⟩ | ⟨i, rfl⟩ | ⟨i, rfl⟩
-  · rw [xzzx_pureZ_syndrome_bulk]
-    simp [xzzxMainDiag, F2.add_self]
-  · rw [xzzx_pureZ_syndrome_top]
-    simp [xzzxMainDiag]
-  · rw [xzzx_pureZ_syndrome_bottom]
-    simp [xzzxMainDiag]; omega
-  · rw [xzzx_pureZ_syndrome_left]
-    simp [xzzxMainDiag]; omega
-  · rw [xzzx_pureZ_syndrome_right]
-    simp [xzzxMainDiag]; omega
+  rw [syndrome_ofZ_eq_dotProduct]
+  change (xzzxGenerators m k).x ⬝ᵥ xzzxMainDiag m = 0
+  by_cases hdiag : xzzxZDiag m k = 0
+  · cases k with
+    | inl p =>
+      rcases p with ⟨a, j⟩
+      simp only [xzzxZDiag] at hdiag
+      set c₀ := 2 * j.val + (a.val + 1) % 2 with hc₀_def
+      have ha1 : 1 ≤ a.val := by omega
+      have ha2 : a.val ≤ 2 * m := by omega
+      have hc0 : c₀ = a.val - 1 := by omega
+      let q₁ : Fin (2 * m + 1) × Fin (2 * m + 1) := (⟨a.val - 1, by omega⟩, ⟨a.val - 1, by omega⟩)
+      let q₂ : Fin (2 * m + 1) × Fin (2 * m + 1) := (⟨a.val, by omega⟩, ⟨a.val, by omega⟩)
+      have hne : q₁ ≠ q₂ := fun h => by
+        have := congrArg (fun p : Fin (2 * m + 1) × Fin (2 * m + 1) => p.1.val) h
+        simp only [q₁, q₂] at this; omega
+      have hsum : (xzzxGenerators m (Sum.inl (a, j))).x ⬝ᵥ xzzxMainDiag m =
+          (xzzxGenerators m (Sum.inl (a, j))).x q₁ * xzzxMainDiag m q₁ +
+            (xzzxGenerators m (Sum.inl (a, j))).x q₂ * xzzxMainDiag m q₂ := by
+        rw [dotProduct]
+        rw [← Finset.sum_subset (s₁ := ({q₁, q₂} : Finset _)) (Finset.subset_univ _)]
+        · exact Finset.sum_pair hne
+        · intro q _ hq
+          simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hq
+          by_cases hqq : q.1 = q.2
+          · have hx0 : (xzzxGenerators m (Sum.inl (a, j))).x q = 0 := by
+              rcases q with ⟨r, c⟩
+              simp only at hqq; subst hqq
+              rw [xzzxGenerators_inl_x]
+              have hp : (r.val + r.val) % 2 ≠ 1 := by omega
+              simp only [hp, ↓reduceIte, rotHX_apply, rotXRowInd]
+              have hnr : ¬ (r.val = a.val ∨ r.val + 1 = a.val) := by
+                intro hr
+                rcases hr with hr | hr
+                · exact hq.2 (Prod.ext (Fin.ext hr) (Fin.ext hr))
+                · exact hq.1 (Prod.ext (Fin.ext (by dsimp [q₁]; omega))
+                    (Fin.ext (by dsimp [q₁]; omega)))
+              simp [hnr]
+            rw [hx0, zero_mul]
+          · simp [xzzxMainDiag, hqq]
+      rw [hsum]
+      have hx1 : (xzzxGenerators m (Sum.inl (a, j))).x q₁ = 1 := by
+        rw [xzzxGenerators_inl_x]
+        simp only [q₁, rotHX_apply, rotXRowInd, rotXColInd, ← hc₀_def]
+        simp only [show (a.val - 1 + (a.val - 1)) % 2 ≠ 1 by omega,
+          show a.val - 1 = a.val ∨ a.val - 1 + 1 = a.val by omega,
+          show a.val - 1 = c₀ ∨ a.val - 1 = c₀ + 1 by omega, ↓reduceIte, mul_one]
+      have hx2 : (xzzxGenerators m (Sum.inl (a, j))).x q₂ = 1 := by
+        rw [xzzxGenerators_inl_x]
+        simp only [q₂, rotHX_apply, rotXRowInd, rotXColInd, ← hc₀_def]
+        simp only [show (a.val + a.val) % 2 ≠ 1 by omega, true_or,
+          show a.val = c₀ ∨ a.val = c₀ + 1 by omega, ↓reduceIte, mul_one]
+      have hm1 : xzzxMainDiag m q₁ = 1 := by simp [xzzxMainDiag, q₁]
+      have hm2 : xzzxMainDiag m q₂ = 1 := by simp [xzzxMainDiag, q₂]
+      rw [hx1, hx2, hm1, hm2, mul_one, F2.add_self]
+    | inr p =>
+      rcases p with ⟨b, i⟩
+      refine Finset.sum_eq_zero fun ⟨r, c⟩ _ => ?_
+      by_cases hrc : r = c
+      · subst hrc
+        rw [xzzxGenerators_inr_x]
+        have hp : (r.val + r.val) % 2 ≠ 1 := by omega
+        simp [hp]
+      · simp [xzzxMainDiag, hrc]
+  · refine Finset.sum_eq_zero fun q _ => ?_
+    by_cases hx : (xzzxGenerators m k).x q = 0
+    · simp [hx]
+    · have hq := xzzxGenerators_x_support_on_single_diag m k q hx
+      have hne : q.1 ≠ q.2 := fun h => by
+        rw [h, sub_self] at hq
+        exact hdiag hq.symm
+      simp [xzzxMainDiag, hne]
 
 /-- **XZZX Pure-`Z` Classification Theorem**: a pure-`Z` Pauli error `Pauli.ofZ z` commutes with
 every stabilizer of `xzzxSurfaceCode m` if and only if `z = 0` or `z = xzzxMainDiag m`. -/
@@ -1188,27 +1420,79 @@ theorem xzzxSurfaceCode_pureZ_normalizer_iff (m : ℕ)
       z = 0 ∨ z = xzzxMainDiag m := by
   constructor
   · intro hN
-    have hsyn (k) : Pauli.syndrome (xzzxGenerators m) (Pauli.ofZ z) k = 0 :=
-      congrFun ((xzzxSurfaceCode_isGeneratedBy m).syndrome_eq_zero_iff.2 hN) k
-    refine eq_zero_or_eq_xzzxMainDiag (fun r c hr hc => ?_)
-      (fun d h0 hd => ?_) fun d h0 hd => ?_
-    · have h0 := hsyn (bulkCheckIdx m ⟨r, hr⟩ ⟨c, hc⟩)
+    have hsyn : Pauli.syndrome (xzzxGenerators m) (Pauli.ofZ z) = 0 :=
+      (xzzxSurfaceCode_isGeneratedBy m).syndrome_eq_zero_iff.2 hN
+    have hstep : ∀ (r c : ℕ) (hr : r < 2 * m) (hc : c < 2 * m),
+        z (⟨r, by omega⟩, ⟨c, by omega⟩) = z (⟨r + 1, by omega⟩, ⟨c + 1, by omega⟩) := by
+      intro r c hr hc
+      have h0 := congrFun hsyn (bulkCheckIdx m ⟨r, hr⟩ ⟨c, hc⟩)
       rw [xzzx_pureZ_syndrome_bulk] at h0
       exact CharTwo.add_eq_zero.1 h0
-    · rcases Nat.mod_two_eq_zero_or_one d with h | h
-      · exact Or.inl (eq_zero_of_val_eq
-          ((xzzx_pureZ_syndrome_top m _ ⟨d / 2 - 1, by omega⟩).symm.trans (hsyn _))
-          rfl (by dsimp; omega))
-      · exact Or.inr (eq_zero_of_val_eq
-          ((xzzx_pureZ_syndrome_right m _ ⟨d / 2, by omega⟩).symm.trans (hsyn _))
-          (by dsimp; omega) rfl)
-    · rcases Nat.mod_two_eq_zero_or_one d with h | h
-      · exact Or.inr (eq_zero_of_val_eq
-          ((xzzx_pureZ_syndrome_bottom m _ ⟨(2 * m - d) / 2, by omega⟩).symm.trans (hsyn _))
-          rfl (by dsimp; omega))
-      · exact Or.inl (eq_zero_of_val_eq
-          ((xzzx_pureZ_syndrome_left m _ ⟨(2 * m - 1 - d) / 2, by omega⟩).symm.trans (hsyn _))
-          (by dsimp; omega) rfl)
+    have hshift : ∀ (k r c : ℕ) (hr : r + k < 2 * m + 1) (hc : c + k < 2 * m + 1),
+        z (⟨r, by omega⟩, ⟨c, by omega⟩) = z (⟨r + k, hr⟩, ⟨c + k, hc⟩) := by
+      intro k
+      induction k with
+      | zero => intro r c hr hc; rfl
+      | succ k ih =>
+        intro r c hr hc
+        exact (ih r c (by omega) (by omega)).trans (hstep (r + k) (c + k) (by omega) (by omega))
+    have hoff : ∀ (r c : Fin (2 * m + 1)), r ≠ c → z (r, c) = 0 := by
+      intro ⟨r, hr⟩ ⟨c, hc⟩ hne
+      have hne' : r ≠ c := fun h => hne (Fin.ext h)
+      rcases Nat.lt_or_gt_of_ne hne' with hlt | hgt
+      · rcases Nat.mod_two_eq_zero_or_one (c - r) with hev | hod
+        · have h1 := hshift r 0 (c - r) (by omega) (by omega)
+          have hpin := congrFun hsyn (Sum.inl (⟨0, by omega⟩, ⟨(c - r) / 2 - 1, by omega⟩))
+          rw [xzzx_pureZ_syndrome_top] at hpin
+          have heq1 : ((⟨r, hr⟩, ⟨c, hc⟩) : Fin (2 * m + 1) × Fin (2 * m + 1)) =
+              (⟨0 + r, by omega⟩, ⟨c - r + r, by omega⟩) := by ext <;> dsimp <;> omega
+          have heq2 : ((⟨0, by omega⟩, ⟨c - r, by omega⟩) : Fin (2 * m + 1) × Fin (2 * m + 1)) =
+              (⟨0, by omega⟩, ⟨2 * ((c - r) / 2 - 1) + 2, by omega⟩) :=
+            Prod.ext rfl (Fin.ext (by dsimp; omega))
+          rw [heq1, ← h1, heq2, hpin]; rfl
+        · have h1 := hshift (2 * m - c) r c (by omega) (by omega)
+          have hpin := congrFun hsyn (Sum.inr (⟨2 * m + 1, by omega⟩, ⟨(c - r - 1) / 2, by omega⟩))
+          rw [xzzx_pureZ_syndrome_right] at hpin
+          have heq2 : ((⟨r + (2 * m - c), by omega⟩, ⟨c + (2 * m - c), by omega⟩) :
+                Fin (2 * m + 1) × Fin (2 * m + 1)) =
+              (⟨2 * m - 2 * ((c - r - 1) / 2) - 1, by omega⟩, ⟨2 * m, by omega⟩) := by
+            ext <;> dsimp <;> omega
+          rw [h1, heq2, hpin]; rfl
+      · rcases Nat.mod_two_eq_zero_or_one (r - c) with hev | hod
+        · have h1 := hshift (2 * m - r) r c (by omega) (by omega)
+          have hpin := congrFun hsyn
+            (Sum.inl (⟨2 * m + 1, by omega⟩, ⟨(2 * m - (r - c)) / 2, by omega⟩))
+          rw [xzzx_pureZ_syndrome_bottom] at hpin
+          have heq2 : ((⟨r + (2 * m - r), by omega⟩, ⟨c + (2 * m - r), by omega⟩) :
+                Fin (2 * m + 1) × Fin (2 * m + 1)) =
+              (⟨2 * m, by omega⟩, ⟨2 * ((2 * m - (r - c)) / 2), by omega⟩) := by
+            ext <;> dsimp <;> omega
+          rw [h1, heq2, hpin]; rfl
+        · have h1 := hshift c (r - c) 0 (by omega) (by omega)
+          have hpin := congrFun hsyn
+            (Sum.inr (⟨0, by omega⟩, ⟨(2 * m - 1 - (r - c)) / 2, by omega⟩))
+          rw [xzzx_pureZ_syndrome_left] at hpin
+          have heq1 : ((⟨r, hr⟩, ⟨c, hc⟩) : Fin (2 * m + 1) × Fin (2 * m + 1)) =
+              (⟨r - c + c, by omega⟩, ⟨0 + c, by omega⟩) := by ext <;> dsimp <;> omega
+          have heq2 : ((⟨r - c, by omega⟩, ⟨0, by omega⟩) : Fin (2 * m + 1) × Fin (2 * m + 1)) =
+              (⟨2 * m - 2 * ((2 * m - 1 - (r - c)) / 2) - 1, by omega⟩, ⟨0, by omega⟩) :=
+            Prod.ext (Fin.ext (by dsimp; omega)) rfl
+          rw [heq1, ← h1, heq2, hpin]; rfl
+    have hdiag : ∀ r : Fin (2 * m + 1), z (r, r) = z (0, 0) := by
+      intro ⟨r, hr⟩
+      have h1 := hshift r 0 0 (by omega) (by omega)
+      simpa using h1.symm
+    rcases F2.eq_zero_or_eq_one (z (0, 0)) with h0 | h1
+    · left
+      funext ⟨r, c⟩
+      by_cases hrc : r = c
+      · subst hrc; rw [hdiag r, h0]; rfl
+      · exact hoff r c hrc
+    · right
+      funext ⟨r, c⟩
+      by_cases hrc : r = c
+      · subst hrc; simp only [xzzxMainDiag, ↓reduceIte]; rw [hdiag r, h1]
+      · simp [xzzxMainDiag, hrc, hoff r c hrc]
   · rintro (rfl | rfl)
     · have : (Pauli.ofZ (0 : Fin (2 * m + 1) × Fin (2 * m + 1) → F2) : Pauli _) = 1 :=
         GenPauli.ext rfl rfl rfl
@@ -1312,56 +1596,214 @@ private theorem xzzx_pureX_syndrome_top (m : ℕ)
     (x : Fin (2 * m + 1) × Fin (2 * m + 1) → F2) (j : Fin m) :
     Pauli.syndrome (xzzxGenerators m) (Pauli.ofX x) (Sum.inl (⟨0, by omega⟩, j)) =
       x (⟨0, by omega⟩, ⟨2 * j.val + 1, by omega⟩) := by
-  rw [syndrome_ofX_eq_dotProduct]
-  refine dotProduct_eq_apply fun ⟨r, c⟩ => ?_
-  rw [xzzxGenerators_inl_z, rotHX_apply, rotXInd_mul]
-  split_ifs <;> first | rfl | (simp only [Prod.mk.injEq, Fin.ext_iff, or_false] at *; omega)
+  rw [syndrome_ofX_eq_dotProduct, dotProduct]
+  let q₀ : Fin (2 * m + 1) × Fin (2 * m + 1) := (⟨0, by omega⟩, ⟨2 * j.val + 1, by omega⟩)
+  rw [Finset.sum_eq_single q₀]
+  · have h1 : (xzzxGenerators m (Sum.inl (⟨0, by omega⟩, j))).z q₀ = 1 := by
+      rw [xzzxGenerators_inl_z]
+      simp only [q₀, rotHX_apply, rotXRowInd, rotXColInd]
+      simp
+    rw [h1, one_mul]
+  · intro q _ hq
+    have h0 : (xzzxGenerators m (Sum.inl (⟨0, by omega⟩, j))).z q = 0 := by
+      by_contra hnz
+      rcases q with ⟨r, c⟩
+      rw [xzzxGenerators_inl_z] at hnz
+      simp only [ite_eq_right_iff, not_forall] at hnz
+      obtain ⟨hpar, hHX⟩ := hnz
+      simp only [rotHX_apply, mul_eq_zero, not_or] at hHX
+      have hr : r.val = 0 ∨ r.val + 1 = 0 := by
+        by_contra h; exact hHX.1 (by simp only [rotXRowInd, h, ↓reduceIte])
+      have hc : c.val = 2 * j.val + (0 + 1) % 2 ∨ c.val = 2 * j.val + (0 + 1) % 2 + 1 := by
+        by_contra h; exact hHX.2 (by simp only [rotXColInd, h, ↓reduceIte])
+      apply hq
+      ext <;> dsimp [q₀] <;> omega
+    rw [h0, zero_mul]
+  · intro h; exact absurd (Finset.mem_univ q₀) h
 
 private theorem xzzx_pureX_syndrome_bottom (m : ℕ)
     (x : Fin (2 * m + 1) × Fin (2 * m + 1) → F2) (j : Fin m) :
     Pauli.syndrome (xzzxGenerators m) (Pauli.ofX x) (Sum.inl (⟨2 * m + 1, by omega⟩, j)) =
       x (⟨2 * m, by omega⟩, ⟨2 * j.val + 1, by omega⟩) := by
-  rw [syndrome_ofX_eq_dotProduct]
-  refine dotProduct_eq_apply fun ⟨r, c⟩ => ?_
-  rw [xzzxGenerators_inl_z, rotHX_apply, rotXInd_mul]
-  split_ifs <;> first | rfl | (simp only [Prod.mk.injEq, Fin.ext_iff] at *; omega)
+  rw [syndrome_ofX_eq_dotProduct, dotProduct]
+  let q₀ : Fin (2 * m + 1) × Fin (2 * m + 1) := (⟨2 * m, by omega⟩, ⟨2 * j.val + 1, by omega⟩)
+  rw [Finset.sum_eq_single q₀]
+  · have h1 : (xzzxGenerators m (Sum.inl (⟨2 * m + 1, by omega⟩, j))).z q₀ = 1 := by
+      rw [xzzxGenerators_inl_z]
+      simp only [q₀, rotHX_apply, rotXRowInd, rotXColInd]
+      simp only [show (2 * m + (2 * j.val + 1)) % 2 = 1 by omega, or_true,
+        show 2 * j.val + 1 = 2 * j.val + (2 * m + 1 + 1) % 2 ∨
+          2 * j.val + 1 = 2 * j.val + (2 * m + 1 + 1) % 2 + 1 by omega, ↓reduceIte, mul_one]
+    rw [h1, one_mul]
+  · intro q _ hq
+    have h0 : (xzzxGenerators m (Sum.inl (⟨2 * m + 1, by omega⟩, j))).z q = 0 := by
+      by_contra hnz
+      rcases q with ⟨r, c⟩
+      rw [xzzxGenerators_inl_z] at hnz
+      simp only [ite_eq_right_iff, not_forall] at hnz
+      obtain ⟨hpar, hHX⟩ := hnz
+      simp only [rotHX_apply, mul_eq_zero, not_or] at hHX
+      have hr : r.val = 2 * m + 1 ∨ r.val + 1 = 2 * m + 1 := by
+        by_contra h; exact hHX.1 (by simp only [rotXRowInd, h, ↓reduceIte])
+      have hc : c.val = 2 * j.val + (2 * m + 1 + 1) % 2 ∨
+          c.val = 2 * j.val + (2 * m + 1 + 1) % 2 + 1 := by
+        by_contra h; exact hHX.2 (by simp only [rotXColInd, h, ↓reduceIte])
+      apply hq
+      ext <;> dsimp [q₀] <;> omega
+    rw [h0, zero_mul]
+  · intro h; exact absurd (Finset.mem_univ q₀) h
 
 private theorem xzzx_pureX_syndrome_left (m : ℕ)
     (x : Fin (2 * m + 1) × Fin (2 * m + 1) → F2) (i : Fin m) :
     Pauli.syndrome (xzzxGenerators m) (Pauli.ofX x) (Sum.inr (⟨0, by omega⟩, i)) =
       x (⟨2 * m - 2 * i.val - 2, by omega⟩, ⟨0, by omega⟩) := by
-  rw [syndrome_ofX_eq_dotProduct]
-  refine dotProduct_eq_apply fun ⟨r, c⟩ => ?_
-  rw [xzzxGenerators_inr_z, rotHZ_apply, rotXInd_mul]
-  split_ifs <;> first
-    | rfl
-    | (simp only [Prod.mk.injEq, Fin.ext_iff, Fin.val_rev, or_false] at *; omega)
+  rw [syndrome_ofX_eq_dotProduct, dotProduct]
+  let q₀ : Fin (2 * m + 1) × Fin (2 * m + 1) :=
+    (⟨2 * m - 2 * i.val - 2, by omega⟩, ⟨0, by omega⟩)
+  rw [Finset.sum_eq_single q₀]
+  · have h1 : (xzzxGenerators m (Sum.inr (⟨0, by omega⟩, i))).z q₀ = 1 := by
+      rw [xzzxGenerators_inr_z]
+      simp only [q₀, rotHZ_apply, rotXRowInd, rotXColInd, Fin.val_rev]
+      simp only [show (2 * m - 2 * i.val - 2 + 0) % 2 ≠ 1 by omega, true_or,
+        show 2 * m + 1 - (2 * m - 2 * i.val - 2 + 1) = 2 * i.val + (0 + 1) % 2 ∨
+          2 * m + 1 - (2 * m - 2 * i.val - 2 + 1) = 2 * i.val + (0 + 1) % 2 + 1 by omega,
+        ↓reduceIte, mul_one]
+    rw [h1, one_mul]
+  · intro q _ hq
+    have h0 : (xzzxGenerators m (Sum.inr (⟨0, by omega⟩, i))).z q = 0 := by
+      by_contra hnz
+      rcases q with ⟨r, c⟩
+      rw [xzzxGenerators_inr_z] at hnz
+      simp only [ite_eq_left_iff, not_forall] at hnz
+      obtain ⟨hpar, hHZ⟩ := hnz
+      simp only [rotHZ_apply, mul_eq_zero, not_or] at hHZ
+      have hc : c.val = 0 ∨ c.val + 1 = 0 := by
+        by_contra h; exact hHZ.1 (by simp only [rotXRowInd, h, ↓reduceIte])
+      have hr : 2 * m - r.val = 2 * i.val + (0 + 1) % 2 ∨
+          2 * m - r.val = 2 * i.val + (0 + 1) % 2 + 1 := by
+        by_contra h; exact hHZ.2 (by simp [rotXColInd, Fin.val_rev]; omega)
+      apply hq
+      ext <;> dsimp [q₀] <;> omega
+    rw [h0, zero_mul]
+  · intro h; exact absurd (Finset.mem_univ q₀) h
 
 private theorem xzzx_pureX_syndrome_right (m : ℕ)
     (x : Fin (2 * m + 1) × Fin (2 * m + 1) → F2) (i : Fin m) :
     Pauli.syndrome (xzzxGenerators m) (Pauli.ofX x) (Sum.inr (⟨2 * m + 1, by omega⟩, i)) =
       x (⟨2 * m - 2 * i.val, by omega⟩, ⟨2 * m, by omega⟩) := by
-  rw [syndrome_ofX_eq_dotProduct]
-  refine dotProduct_eq_apply fun ⟨r, c⟩ => ?_
-  rw [xzzxGenerators_inr_z, rotHZ_apply, rotXInd_mul]
-  split_ifs <;> first | rfl | (simp only [Prod.mk.injEq, Fin.ext_iff, Fin.val_rev] at *; omega)
+  rw [syndrome_ofX_eq_dotProduct, dotProduct]
+  let q₀ : Fin (2 * m + 1) × Fin (2 * m + 1) :=
+    (⟨2 * m - 2 * i.val, by omega⟩, ⟨2 * m, by omega⟩)
+  rw [Finset.sum_eq_single q₀]
+  · have h1 : (xzzxGenerators m (Sum.inr (⟨2 * m + 1, by omega⟩, i))).z q₀ = 1 := by
+      rw [xzzxGenerators_inr_z]
+      simp only [q₀, rotHZ_apply, rotXRowInd, rotXColInd, Fin.val_rev]
+      simp only [show (2 * m - 2 * i.val + 2 * m) % 2 ≠ 1 by omega, or_true,
+        show 2 * m + 1 - (2 * m - 2 * i.val + 1) = 2 * i.val + (2 * m + 1 + 1) % 2 ∨
+          2 * m + 1 - (2 * m - 2 * i.val + 1) = 2 * i.val + (2 * m + 1 + 1) % 2 + 1 by omega,
+        ↓reduceIte, mul_one]
+    rw [h1, one_mul]
+  · intro q _ hq
+    have h0 : (xzzxGenerators m (Sum.inr (⟨2 * m + 1, by omega⟩, i))).z q = 0 := by
+      by_contra hnz
+      rcases q with ⟨r, c⟩
+      rw [xzzxGenerators_inr_z] at hnz
+      simp only [ite_eq_left_iff, not_forall] at hnz
+      obtain ⟨hpar, hHZ⟩ := hnz
+      simp only [rotHZ_apply, mul_eq_zero, not_or] at hHZ
+      have hc : c.val = 2 * m + 1 ∨ c.val + 1 = 2 * m + 1 := by
+        by_contra h; exact hHZ.1 (by simp only [rotXRowInd, h, ↓reduceIte])
+      have hr : 2 * m - r.val = 2 * i.val + (2 * m + 1 + 1) % 2 ∨
+          2 * m - r.val = 2 * i.val + (2 * m + 1 + 1) % 2 + 1 := by
+        by_contra h; exact hHZ.2 (by simp [rotXColInd, Fin.val_rev]; omega)
+      apply hq
+      ext <;> dsimp [q₀] <;> omega
+    rw [h0, zero_mul]
+  · intro h; exact absurd (Finset.mem_univ q₀) h
 
 /-- `Pauli.ofX (xzzxAntiDiag m)` commutes with every check of `xzzxSurfaceCode m`. -/
 theorem xzzxAntiDiag_mem_normalizer (m : ℕ) :
     (Pauli.ofX (xzzxAntiDiag m) : Pauli _) ∈ (xzzxSurfaceCode m).normalizer := by
   rw [← (xzzxSurfaceCode_isGeneratedBy m).syndrome_eq_zero_iff]
   funext k
-  rcases xzzx_check_cases m k with ⟨r, c, rfl⟩ | ⟨j, rfl⟩ | ⟨j, rfl⟩ | ⟨i, rfl⟩ | ⟨i, rfl⟩
-  · rw [xzzx_pureX_syndrome_bulk]
-    simp [xzzxAntiDiag, F2.add_self, add_comm, add_left_comm]
-  · rw [xzzx_pureX_syndrome_top]
-    simp [xzzxAntiDiag]; omega
-  · rw [xzzx_pureX_syndrome_bottom]
-    simp [xzzxAntiDiag]
-  · rw [xzzx_pureX_syndrome_left]
-    simp [xzzxAntiDiag]; omega
-  · rw [xzzx_pureX_syndrome_right]
-    simp [xzzxAntiDiag]; omega
+  rw [syndrome_ofX_eq_dotProduct]
+  change (xzzxGenerators m k).z ⬝ᵥ xzzxAntiDiag m = 0
+  cases k with
+  | inl p =>
+    rcases p with ⟨a, j⟩
+    refine Finset.sum_eq_zero fun ⟨r, c⟩ _ => ?_
+    by_cases hrc : r.val + c.val = 2 * m
+    · rw [xzzxGenerators_inl_z]
+      have hp : (r.val + c.val) % 2 ≠ 1 := by omega
+      simp [hp]
+    · simp [xzzxAntiDiag, hrc]
+  | inr p =>
+    rcases p with ⟨b, i⟩
+    set r₀ := 2 * i.val + (b.val + 1) % 2 with hr₀_def
+    by_cases hanti : b.val = r₀ + 1
+    · have hb1 : 1 ≤ b.val := by omega
+      have hb2 : b.val ≤ 2 * m := by omega
+      let q₁ : Fin (2 * m + 1) × Fin (2 * m + 1) :=
+        (⟨2 * m - b.val, by omega⟩, ⟨b.val, by omega⟩)
+      let q₂ : Fin (2 * m + 1) × Fin (2 * m + 1) :=
+        (⟨2 * m + 1 - b.val, by omega⟩, ⟨b.val - 1, by omega⟩)
+      have hne : q₁ ≠ q₂ := fun h => by
+        have := congrArg (fun p : Fin (2 * m + 1) × Fin (2 * m + 1) => p.2.val) h
+        simp only [q₁, q₂] at this; omega
+      have hsum : (xzzxGenerators m (Sum.inr (b, i))).z ⬝ᵥ xzzxAntiDiag m =
+          (xzzxGenerators m (Sum.inr (b, i))).z q₁ * xzzxAntiDiag m q₁ +
+            (xzzxGenerators m (Sum.inr (b, i))).z q₂ * xzzxAntiDiag m q₂ := by
+        rw [dotProduct]
+        rw [← Finset.sum_subset (s₁ := ({q₁, q₂} : Finset _)) (Finset.subset_univ _)]
+        · exact Finset.sum_pair hne
+        · intro q _ hq
+          simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hq
+          by_cases hrc : q.1.val + q.2.val = 2 * m
+          · have hz0 : (xzzxGenerators m (Sum.inr (b, i))).z q = 0 := by
+              rcases q with ⟨r, c⟩
+              dsimp only at hrc
+              rw [xzzxGenerators_inr_z]
+              have hp : (r.val + c.val) % 2 ≠ 1 := by omega
+              simp only [hp, ↓reduceIte, rotHZ_apply, rotXRowInd]
+              have hnc : ¬ (c.val = b.val ∨ c.val + 1 = b.val) := by
+                intro hc
+                rcases hc with hc | hc
+                · exact hq.1 (Prod.ext (Fin.ext (by dsimp [q₁]; omega)) (Fin.ext hc))
+                · exact hq.2 (Prod.ext (Fin.ext (by dsimp [q₂]; omega))
+                    (Fin.ext (by dsimp [q₂]; omega)))
+              simp [hnc]
+            rw [hz0, zero_mul]
+          · simp [xzzxAntiDiag, hrc]
+      rw [hsum]
+      have hz1 : (xzzxGenerators m (Sum.inr (b, i))).z q₁ = 1 := by
+        rw [xzzxGenerators_inr_z]
+        simp only [q₁, rotHZ_apply, rotXRowInd, rotXColInd, Fin.val_rev, ← hr₀_def]
+        simp only [show (2 * m - b.val + b.val) % 2 ≠ 1 by omega, true_or,
+          show 2 * m + 1 - (2 * m - b.val + 1) = r₀ ∨
+            2 * m + 1 - (2 * m - b.val + 1) = r₀ + 1 by omega, ↓reduceIte, mul_one]
+      have hz2 : (xzzxGenerators m (Sum.inr (b, i))).z q₂ = 1 := by
+        rw [xzzxGenerators_inr_z]
+        simp only [q₂, rotHZ_apply, rotXRowInd, rotXColInd, Fin.val_rev, ← hr₀_def]
+        simp only [show (2 * m + 1 - b.val + (b.val - 1)) % 2 ≠ 1 by omega,
+          show b.val - 1 = b.val ∨ b.val - 1 + 1 = b.val by omega,
+          show 2 * m + 1 - (2 * m + 1 - b.val + 1) = r₀ ∨
+            2 * m + 1 - (2 * m + 1 - b.val + 1) = r₀ + 1 by omega, ↓reduceIte, mul_one]
+      have ha1 : xzzxAntiDiag m q₁ = 1 := by simp [xzzxAntiDiag, q₁]; omega
+      have ha2 : xzzxAntiDiag m q₂ = 1 := by simp [xzzxAntiDiag, q₂]; omega
+      rw [hz1, hz2, ha1, ha2, mul_one, F2.add_self]
+    · refine Finset.sum_eq_zero fun ⟨r, c⟩ _ => ?_
+      by_cases hrc : r.val + c.val = 2 * m
+      · have hz0 : (xzzxGenerators m (Sum.inr (b, i))).z (r, c) = 0 := by
+          rw [xzzxGenerators_inr_z]
+          have hp : (r.val + c.val) % 2 ≠ 1 := by omega
+          simp only [hp, ↓reduceIte, rotHZ_apply, rotXRowInd, rotXColInd, Fin.val_rev]
+          by_cases hc : c.val = b.val ∨ c.val + 1 = b.val
+          · have hnr : ¬ (2 * m + 1 - (r.val + 1) = 2 * i.val + (b.val + 1) % 2 ∨
+                2 * m + 1 - (r.val + 1) = 2 * i.val + (b.val + 1) % 2 + 1) := by omega
+            simp only [hnr, ↓reduceIte, mul_zero]
+          · simp [hc]
+        rw [hz0, zero_mul]
+      · simp [xzzxAntiDiag, hrc]
 
 /-- **XZZX Pure-`X` Classification Theorem**: a pure-`X` Pauli error `Pauli.ofX x` commutes with
 every stabilizer of `xzzxSurfaceCode m` if and only if `x = 0` or `x = xzzxAntiDiag m`. -/
@@ -1371,35 +1813,99 @@ theorem xzzxSurfaceCode_pureX_normalizer_iff (m : ℕ)
       x = 0 ∨ x = xzzxAntiDiag m := by
   constructor
   · intro hN
-    have hsyn (k) : Pauli.syndrome (xzzxGenerators m) (Pauli.ofX x) k = 0 :=
-      congrFun ((xzzxSurfaceCode_isGeneratedBy m).syndrome_eq_zero_iff.2 hN) k
-    refine (eq_zero_or_eq_xzzxMainDiag (z := fun p => x (p.1, p.2.rev)) (fun r c hr hc => ?_)
-      (fun d h0 hd => ?_) fun d h0 hd => ?_).imp
-        (fun h => ?_) fun h => ?_
-    · have h0 := hsyn (bulkCheckIdx m ⟨r, hr⟩ ⟨2 * m - 1 - c, by omega⟩)
+    have hsyn : Pauli.syndrome (xzzxGenerators m) (Pauli.ofX x) = 0 :=
+      (xzzxSurfaceCode_isGeneratedBy m).syndrome_eq_zero_iff.2 hN
+    have hstep : ∀ (r c : ℕ) (hr : r < 2 * m) (hc : c < 2 * m),
+        x (⟨r, by omega⟩, ⟨c + 1, by omega⟩) = x (⟨r + 1, by omega⟩, ⟨c, by omega⟩) := by
+      intro r c hr hc
+      have h0 := congrFun hsyn (bulkCheckIdx m ⟨r, hr⟩ ⟨c, hc⟩)
       rw [xzzx_pureX_syndrome_bulk] at h0
-      refine (congrArg x ?_).trans ((CharTwo.add_eq_zero.1 h0).trans (congrArg x ?_)) <;>
-        ext <;> simp [Fin.val_rev] <;> omega
-    · rcases Nat.mod_two_eq_zero_or_one d with h | h
-      · exact Or.inr (eq_zero_of_val_eq
-          ((xzzx_pureX_syndrome_left m _ ⟨(d - 2) / 2, by omega⟩).symm.trans (hsyn _))
-          (by dsimp; omega) (by dsimp; omega))
-      · exact Or.inl (eq_zero_of_val_eq
-          ((xzzx_pureX_syndrome_top m _ ⟨(2 * m - d) / 2, by omega⟩).symm.trans (hsyn _))
-          rfl (by dsimp; omega))
-    · rcases Nat.mod_two_eq_zero_or_one d with h | h
-      · exact Or.inl (eq_zero_of_val_eq
-          ((xzzx_pureX_syndrome_right m _ ⟨(2 * m - d) / 2, by omega⟩).symm.trans (hsyn _))
-          (by dsimp; omega) (by dsimp))
-      · exact Or.inr (eq_zero_of_val_eq
-          ((xzzx_pureX_syndrome_bottom m _ ⟨d / 2, by omega⟩).symm.trans (hsyn _))
-          rfl (by dsimp; omega))
-    · funext p
-      simpa using congrFun h (p.1, p.2.rev)
-    · funext p
-      have h1 := congrFun h (p.1, p.2.rev)
-      simp only [Fin.rev_rev, xzzxMainDiag, Fin.ext_iff, Fin.val_rev] at h1
-      exact h1.trans (if_congr (by omega) rfl rfl)
+      exact CharTwo.add_eq_zero.1 h0
+    have hshift : ∀ (k r c : ℕ) (hr : r + k < 2 * m + 1) (hc1 : k ≤ c) (hc2 : c < 2 * m + 1),
+        x (⟨r, by omega⟩, ⟨c, hc2⟩) = x (⟨r + k, hr⟩, ⟨c - k, by omega⟩) := by
+      intro k
+      induction k with
+      | zero => intro r c hr hc1 hc2; rfl
+      | succ k ih =>
+        intro r c hr hc1 hc2
+        have h1 := ih r c (by omega) (by omega) hc2
+        have h2 := hstep (r + k) (c - k - 1) (by omega) (by omega)
+        have heq1 : ((⟨r + k, by omega⟩, ⟨c - k, by omega⟩) :
+              Fin (2 * m + 1) × Fin (2 * m + 1)) =
+            (⟨r + k, by omega⟩, ⟨c - k - 1 + 1, by omega⟩) :=
+          Prod.ext rfl (Fin.ext (by dsimp; omega))
+        have heq2 : ((⟨r + k + 1, by omega⟩, ⟨c - k - 1, by omega⟩) :
+              Fin (2 * m + 1) × Fin (2 * m + 1)) =
+            (⟨r + (k + 1), hr⟩, ⟨c - (k + 1), by omega⟩) := by ext <;> dsimp <;> omega
+        rw [h1, heq1, h2, heq2]
+    have hoff : ∀ (r c : Fin (2 * m + 1)), r.val + c.val ≠ 2 * m → x (r, c) = 0 := by
+      intro ⟨r, hr⟩ ⟨c, hc⟩ hne
+      dsimp only at hne
+      rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
+      · rcases Nat.mod_two_eq_zero_or_one (r + c) with hev | hod
+        · have h1 := hshift c r c (by omega) le_rfl hc
+          have hpin := congrFun hsyn
+            (Sum.inr (⟨0, by omega⟩, ⟨(2 * m - 2 - (r + c)) / 2, by omega⟩))
+          rw [xzzx_pureX_syndrome_left] at hpin
+          have heq2 : ((⟨r + c, by omega⟩, ⟨c - c, by omega⟩) :
+                Fin (2 * m + 1) × Fin (2 * m + 1)) =
+              (⟨2 * m - 2 * ((2 * m - 2 - (r + c)) / 2) - 2, by omega⟩, ⟨0, by omega⟩) := by
+            ext <;> dsimp <;> omega
+          rw [h1, heq2, hpin]; rfl
+        · have h1 := hshift r 0 (r + c) (by omega) (by omega) (by omega)
+          have hpin := congrFun hsyn (Sum.inl (⟨0, by omega⟩, ⟨(r + c - 1) / 2, by omega⟩))
+          rw [xzzx_pureX_syndrome_top] at hpin
+          have heq1 : ((⟨r, hr⟩, ⟨c, hc⟩) : Fin (2 * m + 1) × Fin (2 * m + 1)) =
+              (⟨0 + r, by omega⟩, ⟨r + c - r, by omega⟩) := by ext <;> dsimp <;> omega
+          have heq2 : ((⟨0, by omega⟩, ⟨r + c, by omega⟩) : Fin (2 * m + 1) × Fin (2 * m + 1)) =
+              (⟨0, by omega⟩, ⟨2 * ((r + c - 1) / 2) + 1, by omega⟩) :=
+            Prod.ext rfl (Fin.ext (by dsimp; omega))
+          rw [heq1, ← h1, heq2, hpin]; rfl
+      · rcases Nat.mod_two_eq_zero_or_one (r + c) with hev | hod
+        · have h1 := hshift (2 * m - c) (r + c - 2 * m) (2 * m) (by omega) (by omega) (by omega)
+          have hpin := congrFun hsyn
+            (Sum.inr (⟨2 * m + 1, by omega⟩, ⟨(4 * m - (r + c)) / 2, by omega⟩))
+          rw [xzzx_pureX_syndrome_right] at hpin
+          have heq1 : ((⟨r, hr⟩, ⟨c, hc⟩) : Fin (2 * m + 1) × Fin (2 * m + 1)) =
+              (⟨r + c - 2 * m + (2 * m - c), by omega⟩, ⟨2 * m - (2 * m - c), by omega⟩) := by
+            ext <;> dsimp <;> omega
+          have heq2 : ((⟨r + c - 2 * m, by omega⟩, ⟨2 * m, by omega⟩) :
+                Fin (2 * m + 1) × Fin (2 * m + 1)) =
+              (⟨2 * m - 2 * ((4 * m - (r + c)) / 2), by omega⟩, ⟨2 * m, by omega⟩) :=
+            Prod.ext (Fin.ext (by dsimp; omega)) rfl
+          rw [heq1, ← h1, heq2, hpin]; rfl
+        · have h1 := hshift (2 * m - r) r c (by omega) (by omega) hc
+          have hpin := congrFun hsyn
+            (Sum.inl (⟨2 * m + 1, by omega⟩, ⟨(r + c - 2 * m - 1) / 2, by omega⟩))
+          rw [xzzx_pureX_syndrome_bottom] at hpin
+          have heq2 : ((⟨r + (2 * m - r), by omega⟩, ⟨c - (2 * m - r), by omega⟩) :
+                Fin (2 * m + 1) × Fin (2 * m + 1)) =
+              (⟨2 * m, by omega⟩, ⟨2 * ((r + c - 2 * m - 1) / 2) + 1, by omega⟩) := by
+            ext <;> dsimp <;> omega
+          rw [h1, heq2, hpin]; rfl
+    have hdiag : ∀ r : Fin (2 * m + 1),
+        x (r, r.rev) = x (⟨0, by omega⟩, ⟨2 * m, by omega⟩) := by
+      intro ⟨r, hr⟩
+      have h1 := hshift r 0 (2 * m) (by omega) (by omega) (by omega)
+      have heq : ((⟨r, hr⟩, (⟨r, hr⟩ : Fin (2 * m + 1)).rev) :
+            Fin (2 * m + 1) × Fin (2 * m + 1)) =
+          (⟨0 + r, by omega⟩, ⟨2 * m - r, by omega⟩) :=
+        Prod.ext (Fin.ext (by dsimp; omega)) (Fin.ext (by dsimp; omega))
+      rw [heq, ← h1]
+    rcases F2.eq_zero_or_eq_one (x (⟨0, by omega⟩, ⟨2 * m, by omega⟩)) with h0 | h1
+    · left
+      funext ⟨r, c⟩
+      by_cases hrc : r.val + c.val = 2 * m
+      · have hcr : c = r.rev := Fin.ext (by rw [Fin.val_rev]; omega)
+        rw [hcr, hdiag r, h0]; rfl
+      · exact hoff r c hrc
+    · right
+      funext ⟨r, c⟩
+      by_cases hrc : r.val + c.val = 2 * m
+      · have hcr : c = r.rev := Fin.ext (by rw [Fin.val_rev]; omega)
+        simp only [xzzxAntiDiag, hrc, ↓reduceIte]
+        rw [hcr, hdiag r, h1]
+      · simp [xzzxAntiDiag, hrc, hoff r c hrc]
   · rintro (rfl | rfl)
     · have : (Pauli.ofX (0 : Fin (2 * m + 1) × Fin (2 * m + 1) → F2) : Pauli _) = 1 :=
         GenPauli.ext rfl rfl rfl
@@ -1591,36 +2097,93 @@ theorem IsSeparated.symm {L r : ℕ} {U V : Finset (Fin L × Fin L)}
   · exact Or.inr (Or.inr (Or.inr h3))
   · exact Or.inr (Or.inr (Or.inl h4))
 
-/-- The `L_∞`-distance of the grid `Fin L × Fin L`. -/
-def dist2D {L : ℕ} (p q : Fin L × Fin L) : ℕ :=
-  max (LocalCode.ad p.1.val q.1.val) (LocalCode.ad p.2.val q.2.val)
-
-theorem isLocal2D_iff {L r : ℕ} {S : StabCode (Fin L × Fin L)} :
-    IsLocal2D L r S ↔ LocalCode.IsLocal dist2D r S := by
-  refine exists_congr fun G => and_congr_right fun _ => forall₂_congr fun g _ => ?_
-  constructor <;> intro h p hp q hq
-  · have h1 := h p hp q hq
-    have h2 := h q hq p hp
-    simp only [dist2D, LocalCode.ad]
-    omega
-  · have h1 := h p hp q hq
-    simp only [dist2D, LocalCode.ad] at h1
-    omega
-
-theorem isSeparated_iff {L r : ℕ} {U V : Finset (Fin L × Fin L)} :
-    IsSeparated r U V ↔ LocalCode.IsSeparated dist2D r U V := by
-  refine forall₂_congr fun p _ => forall₂_congr fun q _ => ?_
-  simp only [dist2D, LocalCode.ad]
+/-- A generator of range `r` cannot meet two `r`-separated regions simultaneously. -/
+private theorem disjoint_or_disjoint_of_isSeparated {L r : ℕ}
+    {g : Pauli (Fin L × Fin L)} {U V : Finset (Fin L × Fin L)}
+    (hg : ∀ p ∈ g.support, ∀ q ∈ g.support, p.1.val < q.1.val + r ∧ p.2.val < q.2.val + r)
+    (hsep : IsSeparated r U V) :
+    Disjoint g.support U ∨ Disjoint g.support V := by
+  by_contra h
+  rw [not_or, Finset.not_disjoint_iff, Finset.not_disjoint_iff] at h
+  obtain ⟨⟨p, hpg, hpU⟩, ⟨q, hqg, hqV⟩⟩ := h
+  have h1 := hg p hpg q hqg
+  have h2 := hg q hqg p hpg
+  have h3 := hsep p hpU q hqV
   omega
+
+/-- Membership in `Symp.dual S.hat` can be checked against any generating set `G` of `S`. -/
+private theorem mem_dual_hat_of_closure {ι : Type*} [Fintype ι] {S : StabCode ι}
+    {G : Set (Pauli ι)} (hG : Subgroup.closure G = S.toSubgroup) {v : Symp ι F2}
+    (hv : ∀ g ∈ G, Symp.form g.toSymp v = 0) : v ∈ Symp.dual S.hat := by
+  rintro _ ⟨P, hP, rfl⟩
+  have hP' : P ∈ Subgroup.closure G := by rwa [hG]
+  clear hP
+  induction hP' using Subgroup.closure_induction with
+  | mem g hg => exact hv g hg
+  | one => simp
+  | mul P Q _ _ ihP ihQ =>
+    rw [GenPauli.toSymp_mul, map_add, LinearMap.add_apply, ihP, ihQ, add_zero]
+  | inv P _ ihP =>
+    rw [GenPauli.toSymp_inv, map_neg, LinearMap.neg_apply, ihP, neg_zero]
 
 /-- **BPT Separated-Union Lemma**: if `U` and `V` are `r`-separated correctable erasure regions of
 a range-`r` 2D local code `S`, then `U ∪ V` is also correctable. -/
 theorem correctsErasure_union_of_separated {L r : ℕ} {S : StabCode (Fin L × Fin L)}
     (hloc : IsLocal2D L r S) (hr : 1 ≤ r) {U V : Finset (Fin L × Fin L)}
     (hU : S.CorrectsErasure U) (hV : S.CorrectsErasure V) (hsep : IsSeparated r U V) :
-    S.CorrectsErasure (U ∪ V) :=
-  LocalCode.correctsErasure_union_of_separated (by simp [dist2D]) (isLocal2D_iff.1 hloc) hr hU hV
-    (isSeparated_iff.1 hsep)
+    S.CorrectsErasure (U ∪ V) := by
+  obtain ⟨G, hG, hbox⟩ := hloc
+  have hdisj : Disjoint U V := hsep.disjoint hr
+  rw [StabCode.correctsErasure_iff_symp]
+  intro v ⟨hvD, hvUV⟩
+  let vU : Symp (Fin L × Fin L) F2 := Symp.restrict (U : Set (Fin L × Fin L)) v
+  let vV : Symp (Fin L × Fin L) F2 := Symp.restrict (V : Set (Fin L × Fin L)) v
+  have hv_split : v = vU + vV := by
+    apply Symp.ext_xz <;> funext p
+    · change v (Sum.inl p) = (if p ∈ U then v (Sum.inl p) else 0) +
+        (if p ∈ V then v (Sum.inl p) else 0)
+      by_cases hpU : p ∈ U
+      · have hpV : p ∉ V := Finset.disjoint_left.1 hdisj hpU
+        simp [hpU, hpV]
+      · by_cases hpV : p ∈ V
+        · simp [hpU, hpV]
+        · have hpUV : p ∉ ((U ∪ V : Finset _) : Set _) := by simp [hpU, hpV]
+          simp [hpU, hpV, (hvUV p hpUV).1]
+    · change v (Sum.inr p) = (if p ∈ U then v (Sum.inr p) else 0) +
+        (if p ∈ V then v (Sum.inr p) else 0)
+      by_cases hpU : p ∈ U
+      · have hpV : p ∉ V := Finset.disjoint_left.1 hdisj hpU
+        simp [hpU, hpV]
+      · by_cases hpV : p ∈ V
+        · simp [hpU, hpV]
+        · have hpUV : p ∉ ((U ∪ V : Finset _) : Set _) := by simp [hpU, hpV]
+          simp [hpU, hpV, (hvUV p hpUV).2]
+  have hvU_D : vU ∈ Symp.dual S.hat := by
+    refine mem_dual_hat_of_closure hG fun g hg => ?_
+    have hgS : g ∈ S := by
+      rw [← StabCode.mem_toSubgroup, ← hG]
+      exact Subgroup.subset_closure hg
+    have hgv : Symp.form g.toSymp v = 0 := hvD g.toSymp (StabCode.toSymp_mem_hat hgS)
+    rcases disjoint_or_disjoint_of_isSeparated (hbox g hg) hsep with hdgU | hdgV
+    · refine Symp.form_eq_zero_of_disjoint (s := (g.support : Set _)) (t := (U : Set _))
+        (Finset.disjoint_coe.2 hdgU) ?_ (Symp.restrict_mem_supported _ _)
+      exact Symp.mem_supported_iff.2 subset_rfl
+    · have hgvV : Symp.form g.toSymp vV = 0 :=
+        Symp.form_eq_zero_of_disjoint (s := (g.support : Set _)) (t := (V : Set _))
+          (Finset.disjoint_coe.2 hdgV) (Symp.mem_supported_iff.2 subset_rfl)
+          (Symp.restrict_mem_supported _ _)
+      rw [hv_split, map_add, hgvV, add_zero] at hgv
+      exact hgv
+  have hvU_S : vU ∈ S.hat :=
+    StabCode.correctsErasure_iff_symp.1 hU ⟨hvU_D, Symp.restrict_mem_supported _ _⟩
+  have hvV_D : vV ∈ Symp.dual S.hat := by
+    have : vV = v - vU := by rw [hv_split]; abel
+    rw [this]
+    exact sub_mem hvD (S.hat_le_dual hvU_S)
+  have hvV_S : vV ∈ S.hat :=
+    StabCode.correctsErasure_iff_symp.1 hV ⟨hvV_D, Symp.restrict_mem_supported _ _⟩
+  rw [hv_split]
+  exact add_mem hvU_S hvV_S
 
 /-- Multi-region separated union: any finite family of pairwise `r`-separated correctable regions
 has a correctable union. -/
@@ -1629,9 +2192,28 @@ theorem correctsErasure_biUnion_of_separated {α : Type*}
     (I : Finset α) (F : α → Finset (Fin L × Fin L))
     (hcorr : ∀ i ∈ I, S.CorrectsErasure (F i))
     (hsep : ∀ i ∈ I, ∀ j ∈ I, i ≠ j → IsSeparated r (F i) (F j)) :
-    S.CorrectsErasure (I.biUnion F) :=
-  LocalCode.correctsErasure_biUnion_of_separated (by simp [dist2D]) (isLocal2D_iff.1 hloc) hr I F
-    hcorr fun i hi j hj hij => isSeparated_iff.1 (hsep i hi j hj hij)
+    S.CorrectsErasure (I.biUnion F) := by
+  classical
+  induction I using Finset.induction_on with
+  | empty =>
+    rw [Finset.biUnion_empty, StabCode.correctsErasure_iff_symp]
+    intro v ⟨_, hv⟩
+    rw [Finset.coe_empty, Symp.supported_empty, SetLike.mem_coe, Submodule.mem_bot] at hv
+    rw [hv]
+    exact zero_mem _
+  | insert a I ha ih =>
+    rw [Finset.biUnion_insert]
+    have hFa : S.CorrectsErasure (F a) := hcorr a (Finset.mem_insert_self a I)
+    have hFI : S.CorrectsErasure (I.biUnion F) :=
+      ih (fun i hi => hcorr i (Finset.mem_insert_of_mem hi))
+        (fun i hi j hj hij => hsep i (Finset.mem_insert_of_mem hi) j
+          (Finset.mem_insert_of_mem hj) hij)
+    have hsep' : IsSeparated r (F a) (I.biUnion F) := by
+      intro p hp q hq
+      obtain ⟨j, hjI, hqj⟩ := Finset.mem_biUnion.1 hq
+      exact hsep a (Finset.mem_insert_self a I) j (Finset.mem_insert_of_mem hjI)
+        (fun h => ha (h ▸ hjI)) p hp q hqj
+    exact correctsErasure_union_of_separated hloc hr hFa hFI hsep'
 
 /-- **Bravyi–Poulin–Terhal Expansion Lemma** (PRL 104, 050503 (2010), Lemma 2): if `M₁` is
 correctable, `M₂` is correctable, and `M₂` forms a width-`r` collar separating `M₁` from
@@ -1640,9 +2222,70 @@ theorem correctsErasure_union_of_collar {L r : ℕ} {S : StabCode (Fin L × Fin 
     (hloc : IsLocal2D L r S) {M₁ M₂ : Finset (Fin L × Fin L)}
     (hM₁ : S.CorrectsErasure M₁) (hM₂ : S.CorrectsErasure M₂)
     (hcollar : IsSeparated r M₁ (M₁ ∪ M₂)ᶜ) :
-    S.CorrectsErasure (M₁ ∪ M₂) :=
-  LocalCode.correctsErasure_union_of_collar (isLocal2D_iff.1 hloc) hM₁ hM₂
-    (isSeparated_iff.1 hcollar)
+    S.CorrectsErasure (M₁ ∪ M₂) := by
+  obtain ⟨G, hG, hbox⟩ := hloc
+  have hclean₂ : Symp.dual S.hat ≤ S.hat ⊔ Symp.supported (M₂ : Set (Fin L × Fin L))ᶜ := by
+    have h1 := Symp.dual_le_dual (StabCode.correctsErasure_iff_symp.1 hM₂)
+    rwa [Symp.dual_inf, Symp.dual_dual, Symp.dual_supported] at h1
+  rw [StabCode.correctsErasure_iff_symp]
+  intro v ⟨hvD, hvM⟩
+  rw [← Symp.dual_dual S.hat]
+  intro w hwD
+  -- Clean `w` off the collar `M₂`
+  obtain ⟨s, hs, w', hw'M₂, hsw⟩ := Submodule.mem_sup.1 (hclean₂ hwD)
+  have hw'D : w' ∈ Symp.dual S.hat := by
+    have : w' = w - s := by rw [← hsw]; abel
+    rw [this]
+    exact sub_mem hwD (S.hat_le_dual hs)
+  let w₁ : Symp (Fin L × Fin L) F2 := Symp.restrict (M₁ : Set (Fin L × Fin L)) w'
+  let wOut : Symp (Fin L × Fin L) F2 :=
+    Symp.restrict (((M₁ ∪ M₂)ᶜ : Finset (Fin L × Fin L)) : Set (Fin L × Fin L)) w'
+  have hw₁M := Symp.restrict_mem_supported ((M₁ : Finset (Fin L × Fin L)) : Set (Fin L × Fin L)) w'
+  have hwOutM := Symp.restrict_mem_supported
+    (((M₁ ∪ M₂)ᶜ : Finset (Fin L × Fin L)) : Set (Fin L × Fin L)) w'
+  have hw'_split : w' = w₁ + wOut := by
+    apply Symp.ext_xz <;> funext p
+    · change w' (Sum.inl p) = (if p ∈ M₁ then w' (Sum.inl p) else 0) +
+        (if p ∈ (M₁ ∪ M₂)ᶜ then w' (Sum.inl p) else 0)
+      by_cases hp₂ : p ∈ M₂
+      · have h0 := (hw'M₂ p (Set.notMem_compl_iff.2 hp₂)).1
+        simp [h0, hp₂]
+      · by_cases hp₁ : p ∈ M₁
+        · simp [hp₁]
+        · simp [hp₁, hp₂]
+    · change w' (Sum.inr p) = (if p ∈ M₁ then w' (Sum.inr p) else 0) +
+        (if p ∈ (M₁ ∪ M₂)ᶜ then w' (Sum.inr p) else 0)
+      by_cases hp₂ : p ∈ M₂
+      · have h0 := (hw'M₂ p (Set.notMem_compl_iff.2 hp₂)).2
+        simp [h0, hp₂]
+      · by_cases hp₁ : p ∈ M₁
+        · simp [hp₁]
+        · simp [hp₁, hp₂]
+  have hw₁_D : w₁ ∈ Symp.dual S.hat := by
+    refine mem_dual_hat_of_closure hG fun g hg => ?_
+    have hgS : g ∈ S := by
+      rw [← StabCode.mem_toSubgroup, ← hG]
+      exact Subgroup.subset_closure hg
+    have hgw' : Symp.form g.toSymp w' = 0 := hw'D g.toSymp (StabCode.toSymp_mem_hat hgS)
+    rcases disjoint_or_disjoint_of_isSeparated (hbox g hg) hcollar with hdg₁ | hdgOut
+    · exact Symp.form_eq_zero_of_disjoint (s := (g.support : Set _)) (t := (M₁ : Set _))
+        (Finset.disjoint_coe.2 hdg₁) (Symp.mem_supported_iff.2 subset_rfl) hw₁M
+    · have hgwOut : Symp.form g.toSymp wOut = 0 :=
+        Symp.form_eq_zero_of_disjoint (s := (g.support : Set _))
+          (t := (((M₁ ∪ M₂)ᶜ : Finset _) : Set _))
+          (Finset.disjoint_coe.2 hdgOut) (Symp.mem_supported_iff.2 subset_rfl) hwOutM
+      rw [hw'_split, map_add, hgwOut, add_zero] at hgw'
+      exact hgw'
+  have hw₁_S : w₁ ∈ S.hat :=
+    StabCode.correctsErasure_iff_symp.1 hM₁ ⟨hw₁_D, hw₁M⟩
+  have hform_s : Symp.form s v = 0 := hvD s hs
+  have hform_w₁ : Symp.form w₁ v = 0 := hvD w₁ hw₁_S
+  have hform_wOut : Symp.form wOut v = 0 :=
+    Symp.form_eq_zero_of_disjoint (s := (((M₁ ∪ M₂)ᶜ : Finset _) : Set _))
+      (t := ((M₁ ∪ M₂ : Finset _) : Set _))
+      (Finset.disjoint_coe.2 disjoint_compl_left) hwOutM hvM
+  rw [← hsw, map_add, LinearMap.add_apply, hform_s, zero_add, hw'_split, map_add,
+    LinearMap.add_apply, hform_w₁, hform_wOut, add_zero]
 
 /-! ### Bravyi–Terhal 2D Distance Bound `d ≤ r * L` -/
 
@@ -2316,8 +2959,24 @@ private theorem isLocal2D_mapAut {L r : ℕ} {S : StabCode (Fin L × Fin L)}
     BPT.IsLocal2D L r (S.mapAut f) := by
   obtain ⟨G, hG, hbox⟩ := hloc
   refine ⟨f '' G, ?_, ?_⟩
-  · let φ : Pauli (Fin L × Fin L) →* Pauli (Fin L × Fin L) := (PauliAut.toMulAut f).toMonoidHom
-    exact (φ.map_closure G).symm.trans (congrArg (Subgroup.map φ) hG)
+  · refine le_antisymm ?_ ?_
+    · rw [Subgroup.closure_le]
+      rintro _ ⟨g, hg, rfl⟩
+      rw [SetLike.mem_coe, StabCode.mem_toSubgroup, StabCode.mem_mapAut,
+        PauliAut.inv_apply_apply, ← StabCode.mem_toSubgroup, ← hG]
+      exact Subgroup.subset_closure hg
+    · intro P hP
+      have hQ : f⁻¹ P ∈ Subgroup.closure G := by
+        rw [hG, StabCode.mem_toSubgroup]
+        exact StabCode.mem_mapAut.1 hP
+      suffices h : ∀ Q ∈ Subgroup.closure G, f Q ∈ Subgroup.closure (f '' G) by
+        simpa [PauliAut.apply_inv_apply] using h (f⁻¹ P) hQ
+      intro Q hQ'
+      induction hQ' using Subgroup.closure_induction with
+      | mem g hg => exact Subgroup.subset_closure ⟨g, hg, rfl⟩
+      | one => rw [map_one]; exact one_mem _
+      | mul a b _ _ iha ihb => rw [map_mul]; exact mul_mem iha ihb
+      | inv a _ iha => rw [map_inv]; exact inv_mem iha
   · rintro _ ⟨g, hg, rfl⟩ p hp q hq
     rw [hsupp] at hp hq
     exact hbox g hg p hp q hq

@@ -114,6 +114,11 @@ def blkM : (Q → (Fin 7 → F2) × EM Eb) ≃ (Q × MQ → F2) × (Q × MQ → 
 
 variable {Q Eb}
 
+theorem blkM_apply (y : Q → (Fin 7 → F2) × EM Eb) :
+    blkM Q Eb y = (fun x => (eqM (MQ → Eb) (y x.1)).1 x.2,
+      fun x => (eqM (MQ → Eb) (y x.1)).2 x.2) :=
+  rfl
+
 variable [Fintype Q] [DecidableEq Q] [Fintype Eb] [DecidableEq Eb]
 
 omit [Fintype Eb] [DecidableEq Eb] in

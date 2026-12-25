@@ -19,16 +19,15 @@ their sum. A vertex is **active** when its own part is nonzero.
 ## Main results
 
 * `QuantumTanner.Decomp`, `QuantumTanner.Decomp.norm`, `QuantumTanner.Decomp.IsMin`.
-* `QuantumTanner.Decomp.exists_move`: exchanging the lines at one vertex.
-* `QuantumTanner.Decomp.IsLocMin`, `QuantumTanner.Decomp.IsMin.isLocMin`: a minimum-norm
-  decomposition is minimal at every vertex.
+* `QuantumTanner.Decomp.lnorm_le_of_isMin`: a minimum-norm decomposition is minimal at every
+  vertex.
 * `QuantumTanner.Decomp.mul_lnorm_le`: with product expansion `ρ`, `ρ Δ ‖c_v + r_v‖ ≤ |c_v + r_v|`.
 * `QuantumTanner.Decomp.card_active_le`: each active set has at most `norm` vertices.
 * `QuantumTanner.Decomp.oth_eq_own_diag`: the other part at `v` is the own part at the diagonal
   vertex sharing the square.
 * `QuantumTanner.Decomp.oth_eq_own_corner`: along a column of `v`, the other part is the own part
   of the row neighbour of the column neighbour.
-* `QuantumTanner.Stalled`, `QuantumTanner.Stalled.ov_lt`: the stalled decoder.
+* `QuantumTanner.Stalled`, `QuantumTanner.Decomp.stall_own`: Lemma 14 (the stalled decoder).
 -/
 
 open Finset LinearCode
@@ -46,6 +45,11 @@ variable {ι : Type*} [Fintype ι]
 
 /-- The overlap of two binary words: the positions where both are nonzero. -/
 def ov (x y : ι → F2) : ℕ := #{p | x p ≠ 0 ∧ y p ≠ 0}
+
+omit [Fintype ι] in
+theorem add_self_F2 (x : ι → F2) : x + x = 0 := by
+  funext p
+  exact CharTwo.add_self_eq_zero (x p)
 
 /-- `|x + y| + 2 ov(x, y) = |x| + |y|` over `F₂`. -/
 theorem hammingNorm_add_add_ov (x y : ι → F2) :
@@ -199,22 +203,20 @@ theorem sum_vw_add_plc [DecidableEq G] (f : (A × B → F2) → ℕ) (τ : Bool 
   rw [hrest, vw_add, vw_plc_self]
   ring
 
-/-- **Moving lines at a vertex.** A splitting `c' + r'` of the own part at `h` can replace the
-lines through `h`: this gives a decomposition of the same word, and the norm changes by the change
-of the number of lines at `h`. -/
-theorem exists_move [DecidableEq G] (τ : Bool × Bool) (h : G) {c' r' : A × B → F2}
+/-- **A minimum-norm decomposition is locally minimal**: at every vertex, the lines through it
+are a minimum-norm splitting of its own part. -/
+theorem lnorm_le_of_isMin (hD : D.IsMin) (τ : Bool × Bool) (h : G) {c' r' : A × B → F2}
     (hc' : c' ∈ productCode CA ⊤) (hr' : r' ∈ productCode ⊤ CB) (he : c' + r' = D.own τ h) :
-    ∃ D' : Decomp CA CB Z,
-      D'.C = Function.update D.C τ.1 (D.C τ.1 + plc τ h (c' + D.cl τ h)) ∧
-      D'.R = Function.update D.R τ.2 (D.R τ.2 + plc τ h (r' + D.rl τ h)) ∧
-      D'.norm + D.lnorm τ h = D.norm + (#(colSupp c') + #(rowSupp r')) := by
+    D.lnorm τ h ≤ #(colSupp c') + #(rowSupp r') := by
+  classical
   rcases τ with ⟨i, j⟩
+  -- the modification
   have hdc : c' + D.cl (i, j) h ∈ productCode CA ⊤ := Submodule.add_mem _ hc' (D.cl_mem _ h)
   have hdr : r' + D.rl (i, j) h ∈ productCode ⊤ CB := Submodule.add_mem _ hr' (D.rl_mem _ h)
   have hsum0 : (c' + D.cl (i, j) h) + (r' + D.rl (i, j) h) = 0 := by
     have : (c' + D.cl (i, j) h) + (r' + D.rl (i, j) h) = (c' + r') + D.own (i, j) h := by
       simp only [own]; abel
-    rw [this, he, F2.vec_add_self]
+    rw [this, he, add_self_F2]
   have hz : plc (i, j) h (c' + D.cl (i, j) h) + plc (i, j) h (r' + D.rl (i, j) h) = 0 := by
     rw [← map_add, hsum0, map_zero]
   obtain ⟨D', hD'C, hD'R⟩ : ∃ D' : Decomp CA CB Z,
@@ -238,13 +240,14 @@ theorem exists_move [DecidableEq G] (τ : Bool × Bool) (h : G) {c' r' : A × B 
         (simp only [Function.update_self, ne_eq, Bool.false_eq_true, not_false_eq_true,
             Function.update_of_ne, Bool.true_eq_false]
          linear_combination -hz)
-  refine ⟨D', hD'C, hD'R, ?_⟩
+  have hle := hD D'
+  -- compare the norms
   have hcol : colCnt i (D.C i + plc (i, j) h (c' + D.cl (i, j) h)) + #(colSupp (D.cl (i, j) h)) =
       colCnt i (D.C i) + #(colSupp c') := by
     rw [colCnt_eq i j, colCnt_eq i j]
     have := sum_vw_add_plc (fun y => #(colSupp y)) (i, j) h (D.C i) (c' + D.cl (i, j) h)
     have e : vw (i, j) h (D.C i) + (c' + D.cl (i, j) h) = c' := by
-      simp only [cl]; rw [add_comm c', ← add_assoc, F2.vec_add_self, zero_add]
+      simp only [cl]; rw [add_comm c', ← add_assoc, add_self_F2, zero_add]
     rw [e] at this
     exact this
   have hrow : rowCnt j (D.R j + plc (i, j) h (r' + D.rl (i, j) h)) + #(rowSupp (D.rl (i, j) h)) =
@@ -252,33 +255,19 @@ theorem exists_move [DecidableEq G] (τ : Bool × Bool) (h : G) {c' r' : A × B 
     rw [rowCnt_eq i j, rowCnt_eq i j]
     have := sum_vw_add_plc (fun y => #(rowSupp y)) (i, j) h (D.R j) (r' + D.rl (i, j) h)
     have e : vw (i, j) h (D.R j) + (r' + D.rl (i, j) h) = r' := by
-      simp only [rl]; rw [add_comm r', ← add_assoc, F2.vec_add_self, zero_add]
+      simp only [rl]; rw [add_comm r', ← add_assoc, add_self_F2, zero_add]
     rw [e] at this
     exact this
-  simp only [norm, lnorm, hD'C, hD'R]
+  simp only [norm, hD'C, hD'R] at hle
+  simp only [lnorm]
   cases i <;> cases j <;>
     (simp only [Function.update_self, ne_eq, Bool.false_eq_true, not_false_eq_true,
-        Function.update_of_ne, Bool.true_eq_false]; omega)
+        Function.update_of_ne, Bool.true_eq_false] at hle; omega)
 
-/-- **Local minimality**: at every vertex, the lines through it are a splitting of its own part
-with as few lines as possible. -/
-def IsLocMin : Prop := ∀ (τ : Bool × Bool) (h : G) (c' r' : A × B → F2),
-  c' ∈ productCode CA ⊤ → r' ∈ productCode ⊤ CB → c' + r' = D.own τ h →
-    D.lnorm τ h ≤ #(colSupp c') + #(rowSupp r')
-
-variable {D} in
-/-- **A minimum-norm decomposition is locally minimal.** -/
-theorem IsMin.isLocMin (hD : D.IsMin) : D.IsLocMin := by
-  classical
-  intro τ h c' r' hc' hr' he
-  obtain ⟨D', -, -, hn⟩ := D.exists_move τ h hc' hr' he
-  have := hD D'
-  omega
-
-omit [Fintype G] in
-theorem lnorm_eq_zero_of_own (hD : D.IsLocMin) {τ : Bool × Bool} {h : G} (h0 : D.own τ h = 0) :
+theorem lnorm_eq_zero_of_own (hD : D.IsMin) {τ : Bool × Bool} {h : G} (h0 : D.own τ h = 0) :
     D.lnorm τ h = 0 := by
-  have := hD τ h 0 0 (Submodule.zero_mem _) (Submodule.zero_mem _) (by rw [h0, add_zero])
+  have := D.lnorm_le_of_isMin hD τ h (Submodule.zero_mem _) (Submodule.zero_mem _)
+    (by rw [h0, add_zero])
   simp only [colSupp_zero, rowSupp_zero, Finset.card_empty] at this
   omega
 
@@ -305,14 +294,13 @@ theorem card_act_le (τ : Bool × Bool) : #(D.act τ) ≤ D.norm := by
     _ ≤ ∑ h, D.lnorm τ h := Finset.sum_le_sum_of_subset (Finset.subset_univ _)
     _ ≤ D.norm := D.sum_lnorm_le_norm τ
 
-omit [Fintype G] in
-/-- **Product expansion at a vertex**: `ρ Δ ‖c_v + r_v‖ ≤ |c_v + r_v|` for a locally minimal
+/-- **Product expansion at a vertex**: `ρ Δ ‖c_v + r_v‖ ≤ |c_v + r_v|` for a minimum-norm
 decomposition. -/
-theorem mul_lnorm_le (hD : D.IsLocMin) {ρ : ℝ} (hρ : 0 ≤ ρ) (hpe : IsProductExpanding CA CB ρ)
+theorem mul_lnorm_le (hD : D.IsMin) {ρ : ℝ} (hρ : 0 ≤ ρ) (hpe : IsProductExpanding CA CB ρ)
     {Δ : ℕ} (hA : A.card = Δ) (hB : B.card = Δ) (τ : Bool × Bool) (h : G) :
     ρ * Δ * D.lnorm τ h ≤ hammingNorm (D.own τ h) := by
   obtain ⟨c', hc', r', hr', he, hle⟩ := hpe _ (D.own_mem τ h)
-  have hloc := hD τ h c' r' hc' hr' he.symm
+  have hloc := D.lnorm_le_of_isMin hD τ h hc' hr' he.symm
   simp only [Fintype.card_coe, hA, hB] at hle
   calc ρ * Δ * D.lnorm τ h ≤ ρ * Δ * (#(colSupp c') + #(rowSupp r') : ℕ) :=
         mul_le_mul_of_nonneg_left (by exact_mod_cast hloc) (by positivity)
@@ -380,7 +368,7 @@ theorem row_rl (τ : Bool × Bool) (h : G) (a : A) :
 
 end Decomp
 
-/-! ### The stalled decoder -/
+/-! ### The stalled decoder (Lemma 14) -/
 
 variable [DecidableEq G]
 
@@ -403,5 +391,23 @@ theorem Stalled.ov_lt {Z : Sq A B → F2} {ε : ℝ} (hs : Stalled CA CB Z ε) (
   have h3' : (hammingNorm (vw τ h Z + x) : ℝ) + 2 * ov (vw τ h Z) x =
       hammingNorm (vw τ h Z) + hammingNorm x := by exact_mod_cast h3
   linarith
+
+namespace Decomp
+
+variable {Z : Sq A B → F2} (D : Decomp CA CB Z)
+
+/-- **Lemma 14, own part**: in a stalled state, `ε |y_v| < 2 ov(y_v, o_v)` at an active vertex.
+-/
+theorem stall_own {ε : ℝ} (hs : Stalled CA CB Z ε) {τ : Bool × Bool} {h : G}
+    (h0 : D.own τ h ≠ 0) :
+    ε * hammingNorm (D.own τ h) < 2 * ov (D.own τ h) (D.oth τ h) := by
+  have h1 := hs.ov_lt τ h (D.own_mem τ h) h0
+  rw [D.vw_eq τ h] at h1
+  have h2 := ov_add_self (D.own τ h) (D.oth τ h)
+  have h2' : (ov (D.own τ h + D.oth τ h) (D.own τ h) : ℝ) + ov (D.own τ h) (D.oth τ h) =
+      hammingNorm (D.own τ h) := by exact_mod_cast h2
+  linarith
+
+end Decomp
 
 end QuantumTanner

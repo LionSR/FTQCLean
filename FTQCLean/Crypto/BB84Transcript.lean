@@ -744,14 +744,88 @@ theorem exists_bb84_params {δ R : ℝ} (hδ0 : 0 ≤ δ) (hδ : δ < 1 / 2) (hR
       ⌊δ * N⌋₊ ≤ t ∧ 0 < N ∧ R * N ≤ Fintype.card (KeySite RX RZ) ∧
       2 * Real.exp (-(((t + 1 - ⌊δ * N⌋₊ : ℕ) : ℝ) ^ 2 / (2 * N))) +
         hammingBallCard 2 N t * (((2 : ℝ) ^ #RZ)⁻¹ + ((2 : ℝ) ^ #RX)⁻¹) ≤ ε := by
-  obtain ⟨N₀, h⟩ := exists_params hδ0 hδ hR0 hR hε
-  refine ⟨N₀, fun N hN => ?_⟩
-  obtain ⟨t, RX, RZ, hdisj, hst, hN0, -, hk, hb⟩ := h N hN
-  refine ⟨t, RX, RZ, hdisj, hst, hN0, ?_, hb⟩
-  have hle : #RX + #RZ ≤ N := by
-    have : (0 : ℝ) ≤ R * N := by positivity
-    exact_mod_cast (show ((#RX + #RZ : ℕ) : ℝ) ≤ N by linarith)
-  rw [card_keySite hdisj, Nat.cast_sub hle]
+  have hlog : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hev : ∀ᶠ x in nhds δ, R * Real.log 2 + 2 * Real.binEntropy x < Real.log 2 :=
+    ((Real.binEntropy_continuous.const_smul (2 : ℝ)).const_add (R * Real.log 2)
+      |>.tendsto δ).eventually (gt_mem_nhds (by simpa using hR))
+  obtain ⟨ρ, hρ, hρev⟩ := Metric.eventually_nhds_iff.1 hev
+  set γ : ℝ := min (ρ / 2) (1 / 2 - δ) with hγdef
+  have hγ0 : 0 < γ := lt_min (by linarith) (by linarith)
+  have hγ1 : δ + γ ≤ 1 / 2 := by linarith [min_le_right (ρ / 2) (1 / 2 - δ)]
+  have hγR : R * Real.log 2 + 2 * Real.binEntropy (δ + γ) < Real.log 2 := by
+    refine hρev ?_
+    rw [Real.dist_eq, add_sub_cancel_left, abs_of_pos hγ0]
+    linarith [min_le_left (ρ / 2) (1 / 2 - δ)]
+  set D : ℝ := Real.log 2 - R * Real.log 2 - 2 * Real.binEntropy (δ + γ) with hDdef
+  have hD : 0 < D := by linarith
+  have hR1 : R < 1 := by
+    have := Real.binEntropy_nonneg hδ0 (by linarith : δ ≤ 1)
+    nlinarith
+  have hlim : Filter.Tendsto (fun N : ℕ => 2 * Real.exp (-(γ ^ 2 / 2 * N)) +
+      4 * Real.exp (-(D / 2 * N))) Filter.atTop (nhds 0) := by
+    have h1 := (tendsto_exp_neg_mul (c := γ ^ 2 / 2) (by positivity)).const_mul 2
+    have h2 := (tendsto_exp_neg_mul (c := D / 2) (by positivity)).const_mul 4
+    simpa using h1.add h2
+  obtain ⟨N₁, hN₁⟩ := Filter.eventually_atTop.1 ((tendsto_order.1 hlim).2 ε hε)
+  refine ⟨max N₁ 1, fun N hN => ?_⟩
+  have hN1 : 1 ≤ N := le_of_max_le_right hN
+  have hNr : (0 : ℝ) < N := by exact_mod_cast hN1
+  set s := ⌊δ * N⌋₊
+  set t := ⌊(δ + γ) * N⌋₊
+  set r := ⌊(1 - R) * N / 2⌋₊
+  have hr : (r : ℝ) ≤ (1 - R) * N / 2 := Nat.floor_le (by nlinarith)
+  have hr' : (1 - R) * N / 2 < r + 1 := Nat.lt_floor_add_one _
+  have h2r : 2 * r ≤ N := by
+    have : (2 * r : ℝ) ≤ N := by nlinarith
+    exact_mod_cast this
+  obtain ⟨RX, RZ, hdisj, hRX, hRZ⟩ := exists_disjoint_card h2r
+  have hs : (s : ℝ) ≤ δ * N := Nat.floor_le (by positivity)
+  have ht : (t : ℝ) ≤ (δ + γ) * N := Nat.floor_le (by positivity)
+  have ht' : (δ + γ) * N < t + 1 := Nat.lt_floor_add_one _
+  have hst : s ≤ t := Nat.floor_le_floor (by nlinarith)
+  have h2t : 2 * t ≤ N := by
+    have : (2 * t : ℝ) ≤ N := by nlinarith
+    exact_mod_cast this
+  refine ⟨t, RX, RZ, hdisj, hst, by omega, ?_, ?_⟩
+  · rw [card_keySite hdisj, hRX, hRZ, Nat.cast_sub (by omega)]
+    push_cast
+    nlinarith
+  refine le_trans ?_ (hN₁ N (le_of_max_le_left hN)).le
+  rw [hRX, hRZ]
+  have hgap : γ * N ≤ ((t + 1 - s : ℕ) : ℝ) := by
+    rw [Nat.cast_sub (by omega)]
+    push_cast
+    nlinarith
+  have hterm1 : Real.exp (-(((t + 1 - s : ℕ) : ℝ) ^ 2 / (2 * N))) ≤
+      Real.exp (-(γ ^ 2 / 2 * N)) := by
+    apply Real.exp_le_exp.2
+    rw [neg_le_neg_iff, le_div_iff₀ (by positivity)]
+    have h0 : 0 ≤ γ * N := by positivity
+    nlinarith [mul_self_le_mul_self h0 hgap]
+  have hV : (hammingBallCard 2 N t : ℝ) ≤ Real.exp (N * Real.binEntropy (δ + γ)) := by
+    refine (hammingBallCard_two_le h2t).trans (Real.exp_le_exp.2 ?_)
+    refine mul_le_mul_of_nonneg_left ?_ hNr.le
+    have htN : (t : ℝ) / N ≤ δ + γ := by rw [div_le_iff₀ hNr]; exact ht
+    exact Real.binEntropy_strictMonoOn.monotoneOn ⟨by positivity, htN.trans (by linarith)⟩
+      ⟨by linarith, by linarith⟩ htN
+  have h2pow : ((2 : ℝ) ^ r)⁻¹ = Real.exp (-(r * Real.log 2)) := by
+    rw [Real.exp_neg, ← Real.log_pow, Real.exp_log (by positivity)]
+  have hterm2 : (hammingBallCard 2 N t : ℝ) * (((2 : ℝ) ^ r)⁻¹ + ((2 : ℝ) ^ r)⁻¹) ≤
+      4 * Real.exp (-(D / 2 * N)) := by
+    rw [← two_mul, h2pow]
+    calc (hammingBallCard 2 N t : ℝ) * (2 * Real.exp (-(r * Real.log 2)))
+        ≤ Real.exp (N * Real.binEntropy (δ + γ)) * (2 * Real.exp (-(r * Real.log 2))) :=
+          mul_le_mul_of_nonneg_right hV (by positivity)
+      _ = 2 * Real.exp (N * Real.binEntropy (δ + γ) - r * Real.log 2) := by
+          rw [sub_eq_add_neg, Real.exp_add]
+          ring
+      _ ≤ 2 * Real.exp (Real.log 2 - D / 2 * N) := by
+          refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by norm_num)
+          rw [hDdef]
+          nlinarith
+      _ = 4 * Real.exp (-(D / 2 * N)) := by
+          rw [sub_eq_add_neg, Real.exp_add, Real.exp_log (by norm_num)]
+          ring
   linarith
 
 open Classical in

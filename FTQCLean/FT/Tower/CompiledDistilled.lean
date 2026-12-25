@@ -284,26 +284,6 @@ theorem trace_back_prepPre {P : Type} [Fintype P] [DecidableEq P] (ι : P → Q)
 
 end Prep
 
-/-! ### Prepared circuits -/
-
-/-- A circuit whose qubits are prepared, except the magic qubits `S`. -/
-theorem prepPre_pf {Out : Type} (A : FCircuit Out) {P : Type} [Fintype P] [DecidableEq P]
-    (p : P → A.C.Q) {S : Set A.C.Q} (hS : ∀ q, q ∈ S ∨ ∃ x, p x = q)
-    (κ : (withPre A (prepPre p)).C.L → Bool) :
-    PrepFirstH (fun l => (withPre A (prepPre p)).had κ l || (withPre A (prepPre p)).ph κ l) S
-      (withPre A (prepPre p)).C.prog := by
-  have e : (withPre A (prepPre p)).C.prog = (prepPre p).prog.map (fun x => (Sum.inl x.1, x.2)) ++
-      A.C.prog.map (fun x => (Sum.inr x.1, x.2)) := rfl
-  rw [e]
-  refine PrepFirstH.append (prepFirstH_preps _ fun x hx => ?_)
-    ((MInj.prepFirstH_univ _ _).mono fun q _ => (hS q).imp_right ?_)
-  · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-    obtain ⟨x, -, rfl⟩ := List.mem_map.mp hy
-    exact ⟨_, rfl⟩
-  · rintro ⟨x, rfl⟩
-    exact ⟨Sum.inl x, List.mem_map.mpr ⟨(x, .prep (p x)),
-      List.mem_map.mpr ⟨x, mem_toList.mpr (mem_univ x), rfl⟩, rfl⟩⟩
-
 /-! ### The realized word with its register prepared and its magic register -/
 
 section Word
@@ -335,14 +315,6 @@ theorem pQ_notMem (x : ι ⊕ CIdx g) (r : TIdx g) : tQ g r ≠ pQ g x := by
     have e : r.val = i := Sum.inr_injective h
     exact hi (e ▸ r.property)
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem mem_tQ_or_pQ (q : ι ⊕ Fin k) : q ∈ Set.range (tQ g) ∨ ∃ x, pQ g x = q := by
-  rcases q with j | i
-  · exact Or.inr ⟨.inl j, rfl⟩
-  · by_cases hi : (g i).isT = true
-    · exact Or.inl ⟨⟨i, hi⟩, rfl⟩
-    · exact Or.inr ⟨.inr ⟨i, hi⟩, rfl⟩
-
 /-- **The circuit of the word with its qubits prepared**: `|0⟩` prepared on the register and on
 the ancillas of the Hadamard gates and `CNOT`s, then `MagicRealize.circ g`. -/
 noncomputable def pcirc : FCircuit (ι → F2) := withPre (circ g) (prepPre (pQ g))
@@ -353,8 +325,27 @@ noncomputable def ccirc : FCircuit (ι → F2) := withWaits (pcirc g) (tQ g)
 /-- **Every gate acts on a magic qubit or on a prepared qubit.** -/
 theorem pcirc_pf (κ : (pcirc g).C.L → Bool) :
     PrepFirstH (fun l => (pcirc g).had κ l || (pcirc g).ph κ l) (Set.range (tQ g))
-      (pcirc g).C.prog :=
-  prepPre_pf (circ g) (pQ g) (mem_tQ_or_pQ g) κ
+      (pcirc g).C.prog := by
+  have e : (pcirc g).C.prog = (prepPre (pQ g)).prog.map (fun x => (Sum.inl x.1, x.2)) ++
+      (circ g).C.prog.map (fun x => (Sum.inr x.1, x.2)) := rfl
+  have hu : Set.range (tQ g) ∪ prepSet ((prepPre (pQ g)).prog.map
+      (fun x => ((Sum.inl x.1 : (prepPre (pQ g)).Lp ⊕ (circ g).C.L), x.2))) = Set.univ := by
+    refine Set.eq_univ_of_forall fun q => ?_
+    have hp : ∀ x : ι ⊕ CIdx g, pQ g x ∈ prepSet ((prepPre (pQ g)).prog.map
+        (fun x => ((Sum.inl x.1 : (prepPre (pQ g)).Lp ⊕ (circ g).C.L), x.2))) := fun x =>
+      ⟨Sum.inl x, List.mem_map.mpr ⟨(x, .prep (pQ g x)),
+        List.mem_map.mpr ⟨x, Finset.mem_toList.mpr (Finset.mem_univ x), rfl⟩, rfl⟩⟩
+    rcases q with j | i
+    · exact Or.inr (hp (.inl j))
+    · by_cases hi : (g i).isT = true
+      · exact Or.inl ⟨⟨i, hi⟩, rfl⟩
+      · exact Or.inr (hp (.inr ⟨i, hi⟩))
+  rw [e]
+  refine PrepFirstH.append (prepFirstH_preps _ fun x hx => ?_) ?_
+  · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨p, -, rfl⟩ := List.mem_map.mp hy
+    exact ⟨_, rfl⟩
+  · exact (prepFirstH_univ _ _).mono fun q _ => Set.eq_univ_iff_forall.mp hu q
 
 /-- **The magic register of the word**: the ancillas of the injections, each with an input
 wait. -/

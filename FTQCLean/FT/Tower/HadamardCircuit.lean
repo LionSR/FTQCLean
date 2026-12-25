@@ -1466,6 +1466,9 @@ noncomputable def hnoisy (C : Circuit Out) : NoisyCircuit C.L Out where
     change C.bornLaw F.val = _
     rw [this]
 
+theorem hnoisy_out (C : Circuit Out) {Φ : Finset C.L} (F : (hnoisy C).Real Φ) :
+    (hnoisy C).out F = C.bornLaw F.val := rfl
+
 theorem hnoisy_ideal (C : Circuit Out) : (hnoisy C).ideal = C.bornLaw 0 := rfl
 
 end HTower

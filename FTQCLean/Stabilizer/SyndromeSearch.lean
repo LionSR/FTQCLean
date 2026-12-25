@@ -19,18 +19,22 @@ the running code on these bits can no longer be reached, and a branch with no ta
 pruned.
 
 For geometrically local codes with the qubits ordered along the lattice, the checks close
-early and the search visits few nodes.
+early and the search visits few nodes: about `4 · 10⁴` for the distance of a `[[49, 1, 9]]`
+color code, where listing the codes of all vectors of weight at most four takes `1.5 · 10⁵`
+entries.
 
 ## Main statements
 
 * `SyndromeSearch.not_reach_of_search`: soundness of the check.
 * `SyndromeSearch.code_notMem_of_search`: no vector of weight at most `k` has its code in `C`.
-* `SyndromeSearch.lt_hammingNorm_of_searchNZ`: no vector of weight at most `k` with one of the
-  first `r` qubits has code zero, by a search that also bounds the number of flipped checks.
+* `SyndromeSearch.searchOne_of_expandG`: the search split at the leaves of a splitting.
+* `SyndromeSearch.lt_hammingNorm_of_searchNZ`: no nonzero vector of weight at most `k` has code
+  zero, by a search that also bounds the number of flipped checks.
+* `SyndromeSearch.lt_hammingNorm_of_searchG`: the same with a leaf test, for the vectors with
+  a first or second qubit; `SyndromeSearch.searchG_of_expandS` splits that search.
 * `SyndromeSearch.bitMatrix_mul`: products of bit matrices by parities of bit masks.
-* `SyndromeSearch.xDistGE_of_search`: the `X`-distance of a CSS code from a search.
-
-For codes with few checks open at a time, `Trellis.Check` is faster.
+* `SyndromeSearch.xDistGE_of_search`, `SyndromeSearch.xDistGE_of_search_odd`: the `X`-distance
+  of a CSS code from a search.
 -/
 
 open Finset
@@ -111,68 +115,67 @@ theorem not_reach_of_search : ∀ {L : List (ℕ × ℕ)} {k s : ℕ} {C : List 
         · exact absurd (Nat.eq_of_beq_eq_true h1) (Nat.succ_ne_zero _)
         · exact not_reach_of_search h1 hV2 c hcC h
 
-/-- Splitting off the first qubit: the code of the rest is the code of a vector one shorter. -/
-theorem code_split {n : ℕ} (ε : (Fin (n + 1) → F2) → ℕ) (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v)
-    (u : Fin (n + 1) → F2) :
-    ε u = (if u 0 = 0 then 0 else ε (Pi.single 0 1)) ^^^ ε (Fin.cons 0 fun i => u i.succ) ∧
-      (∀ u v : Fin n → F2, ε (Fin.cons 0 (u + v)) = ε (Fin.cons 0 u) ^^^ ε (Fin.cons 0 v)) ∧
-      (∀ i : Fin n, ε (Fin.cons 0 (Pi.single i 1)) = ε (Pi.single i.succ 1)) := by
-  have hε0 : ε 0 = 0 := by
-    have h := hε 0 0
-    rw [add_zero] at h
-    have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
-    omega
-  have hcadd : ∀ u v : Fin n → F2, (Fin.cons 0 (u + v) : Fin (n + 1) → F2) =
-      Fin.cons 0 u + Fin.cons 0 v := fun u v => by
-    funext i
-    refine Fin.cases ?_ (fun j => ?_) i <;> simp
-  have hcsingle : ∀ i : Fin n, (Fin.cons 0 (Pi.single i 1) : Fin (n + 1) → F2) =
-      Pi.single i.succ 1 := fun i => by
-    funext j
-    refine Fin.cases ?_ (fun j => ?_) j
-    · simp [(Fin.succ_ne_zero i).symm]
-    · simp [Pi.single_apply, Fin.succ_inj]
-  have hsplit : u = Fin.cons (u 0) 0 + Fin.cons 0 (fun i => u i.succ) := by
-    funext i
-    refine Fin.cases ?_ (fun j => ?_) i <;> simp
-  refine ⟨?_, fun u v => by rw [hcadd, hε], fun i => by rw [hcsingle]⟩
-  conv_lhs => rw [hsplit, hε]
-  congr 1
-  rcases F2.eq_zero_or_eq_one (u 0) with h | h
-  · have hz : (Fin.cons 0 0 : Fin (n + 1) → F2) = 0 := by
-      funext i
-      refine Fin.cases ?_ (fun j => ?_) i <;> simp
-    rw [h, ite_eq_left rfl, hz, hε0]
-  · have hs : (Fin.cons 1 0 : Fin (n + 1) → F2) = Pi.single 0 1 := by
-      funext i
-      refine Fin.cases ?_ (fun j => ?_) i
-      · simp
-      · simp [Fin.succ_ne_zero]
-    rw [h, ite_eq_right one_ne_zero, hs]
-
 /-- The codes of the vectors of weight at most `k` are reached from `s` along the list of the
 qubits. -/
 theorem reach_code : ∀ {n : ℕ} (g : Fin n → ℕ × ℕ) (ε : (Fin n → F2) → ℕ),
     (∀ u v, ε (u + v) = ε u ^^^ ε v) → (∀ i, ε (Pi.single i 1) = (g i).2) →
     ∀ (u : Fin n → F2) (k s : ℕ), hammingNorm u ≤ k → Reach (List.ofFn g) k s (s ^^^ ε u)
   | 0, g, ε, hε, _, u, k, s, _ => by
-    have h : ε 0 = ε 0 ^^^ ε 0 := by simpa using hε 0 0
-    rw [Subsingleton.elim u 0, h, Nat.xor_self, Nat.xor_zero, List.ofFn_zero]
+    have hε0 : ε 0 = 0 := by
+      have h := hε 0 0
+      rw [add_zero] at h
+      have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
+      omega
+    rw [Subsingleton.elim u 0, hε0, Nat.xor_zero, List.ofFn_zero]
     exact Reach.nil k s
   | n + 1, g, ε, hε, hg, u, k, s, hu => by
-    obtain ⟨hsplit, hεa, hεg⟩ := code_split ε hε u
-    have hrest := reach_code (fun i => g i.succ) (fun v => ε (Fin.cons 0 v)) hεa
-      (fun i => (hεg i).trans (hg _)) fun i => u i.succ
-    rw [hammingNorm_fin_succ] at hu
-    rw [hsplit, List.ofFn_succ]
+    have hε0 : ε 0 = 0 := by
+      have h := hε 0 0
+      rw [add_zero] at h
+      have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
+      omega
+    have hcadd : ∀ u v : Fin n → F2, (Fin.cons 0 (u + v) : Fin (n + 1) → F2) =
+        Fin.cons 0 u + Fin.cons 0 v := fun u v => by
+      funext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp
+    have hcsingle : ∀ i : Fin n, (Fin.cons 0 (Pi.single i 1) : Fin (n + 1) → F2) =
+        Pi.single i.succ 1 := fun i => by
+      funext j
+      refine Fin.cases ?_ (fun j => ?_) j
+      · simp [(Fin.succ_ne_zero i).symm]
+      · simp [Pi.single_apply, Fin.succ_inj]
+    set ε' : (Fin n → F2) → ℕ := fun v => ε (Fin.cons 0 v) with hε'
+    have hε'a : ∀ u v, ε' (u + v) = ε' u ^^^ ε' v := fun u v => by
+      simp only [hε', hcadd, hε]
+    have hε'g : ∀ i, ε' (Pi.single i 1) = (g i.succ).2 := fun i => by
+      simp only [hε', hcsingle, hg]
+    have hsplit : u = Fin.cons (u 0) 0 + Fin.cons 0 (fun i => u i.succ) := by
+      funext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp
+    have hu' := hu
+    rw [hammingNorm_fin_succ] at hu'
+    have hfirst : ε (Fin.cons (u 0) 0) = if u 0 = 0 then 0 else (g 0).2 := by
+      rcases F2.eq_zero_or_eq_one (u 0) with h | h
+      · have hz : (Fin.cons 0 0 : Fin (n + 1) → F2) = 0 := by
+          funext i
+          refine Fin.cases ?_ (fun j => ?_) i <;> simp
+        rw [h, ite_eq_left rfl, hz, hε0]
+      · have hs : (Fin.cons 1 0 : Fin (n + 1) → F2) = Pi.single 0 1 := by
+          funext i
+          refine Fin.cases ?_ (fun j => ?_) i
+          · simp
+          · simp [Fin.succ_ne_zero]
+        rw [h, ite_eq_right one_ne_zero, hs, hg]
+    rw [hsplit, hε, hfirst, List.ofFn_succ]
+    have hrest := reach_code (fun i => g i.succ) ε' hε'a hε'g (fun i => u i.succ)
     by_cases h0 : u 0 = 0
-    · rw [ite_eq_left h0] at hu ⊢
-      rw [Nat.zero_xor]
-      exact Reach.skip _ (hrest k s (by omega))
-    · rw [ite_eq_right h0] at hu ⊢
+    · rw [ite_eq_left h0, Nat.zero_xor]
+      exact Reach.skip _ (hrest k s (by rw [ite_eq_left h0] at hu'; omega))
+    · rw [ite_eq_right h0] at hu' ⊢
       obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-      rw [hg, ← Nat.xor_assoc]
-      exact Reach.take _ (hrest k' _ (by omega))
+      refine Reach.take _ ?_
+      rw [← Nat.xor_assoc]
+      exact hrest k' _ (by omega)
 
 /-- **No vector of weight at most `k` has its code in `C`**, from a search. -/
 theorem code_notMem_of_search {n : ℕ} {ε : (Fin n → F2) → ℕ}
@@ -198,7 +201,22 @@ theorem xDistGE_of_search {n : ℕ} (Q : CSSCode (Fin n)) {ε : (Fin n → F2) �
   by_contra hX
   exact code_notMem_of_search hε hL hV hS u (by omega) (hlog u hu hX)
 
-/-! ### One target, and a list of states in chunks -/
+/-- **The `X`-distance of a CSS code from a search, for odd weights**: if every `X` logical
+candidate outside the stabilizer has odd weight and its code in `C`, then for odd `d` a search
+over the weights up to `d - 2` shows that the `X`-distance is at least `d`. -/
+theorem xDistGE_of_search_odd {n : ℕ} (Q : CSSCode (Fin n)) {ε : (Fin n → F2) → ℕ}
+    (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v) {C : List ℕ}
+    (hlog : ∀ u ∈ Q.C_Z.dual, u ∉ Q.C_X → ε u ∈ C)
+    (hodd : ∀ u ∈ Q.C_Z.dual, u ∉ Q.C_X → hammingNorm u % 2 = 1) {L : List (ℕ × ℕ)}
+    {M : Fin n → ℕ} (hL : L = List.ofFn fun i => (M i, ε (Pi.single i 1))) {d : ℕ}
+    (hd : d % 2 = 1) (hV : Valid L = true) (hS : search L 0 (d - 2) C = true) :
+    Q.XDistGE d := by
+  intro u hu hw
+  by_contra hX
+  have := hodd u hu hX
+  exact code_notMem_of_search hε hL hV hS u (by omega) (hlog u hu hX)
+
+/-! ### One target, and splitting the search -/
 
 /-- The search for a single target `T`, with lighter terms for the kernel. -/
 def searchOne (T : ℕ) : List (ℕ × ℕ) → ℕ → ℕ → Bool
@@ -231,6 +249,34 @@ theorem searchOne_eq (T : ℕ) : ∀ (L : List (ℕ × ℕ)) (s k : ℕ),
       rw [hp, Bool.eq_false_iff.2 h]
       rfl
 
+/-- The states (running code, remaining weight) of the search for `T` after the first `D`
+qubits, without the pruned branches. -/
+def expandOne (T : ℕ) : List (ℕ × ℕ) → ℕ → ℕ → ℕ → List (ℕ × ℕ)
+  | _, 0, s, k => [(s, k)]
+  | [], _ + 1, s, k => [(s, k)]
+  | (M, col) :: L, D + 1, s, k =>
+    if !((s ^^^ T) &&& M).beq 0 then [] else
+      expandOne T L D s k ++ (if k.beq 0 then [] else expandOne T L D (s ^^^ col) (k - 1))
+
+/-- **The search from the states after the first `D` qubits.** -/
+theorem searchOne_of_expand {T : ℕ} : ∀ {L : List (ℕ × ℕ)} {D s k : ℕ},
+    (∀ x ∈ expandOne T L D s k, searchOne T (L.drop D) x.1 x.2 = true) →
+      searchOne T L s k = true
+  | L, 0, s, k, h => h (s, k) (by simp [expandOne])
+  | [], _ + 1, s, k, h => h (s, k) (by simp [expandOne])
+  | (M, col) :: L, D + 1, s, k, h => by
+    rw [searchOne, Bool.or_eq_true, Bool.and_eq_true, Bool.or_eq_true]
+    by_cases hE : (!((s ^^^ T) &&& M).beq 0) = true
+    · exact Or.inl hE
+    · refine Or.inr ⟨searchOne_of_expand fun x hx => h x ?_, ?_⟩
+      · rw [expandOne, ite_eq_right hE]
+        exact List.mem_append_left _ hx
+      · by_cases hk : k.beq 0 = true
+        · exact Or.inl hk
+        · refine Or.inr (searchOne_of_expand fun x hx => h x ?_)
+          rw [expandOne, ite_eq_right hE, ite_eq_right hk]
+          exact List.mem_append_right _ hx
+
 /-- A property of the members of `F.drop a`, in chunks with the bounds `bs`. -/
 def Chunks {α : Type*} (P : α → Prop) (F : List α) : ℕ → List ℕ → Prop
   | a, [] => F.drop a = []
@@ -253,6 +299,53 @@ theorem forall_mem_of_chunks {α : Type*} {P : α → Prop} {F : List α} :
     · refine forall_mem_of_chunks h2 x ?_
       rw [show a = b + (a - b) by omega, ← List.drop_drop] at hx
       exact List.mem_of_mem_drop hx
+
+/-- The states (position, running code, remaining weight) of the search for `T` at the leaves of
+a splitting of the search tree: the list `o` of decisions, in preorder, says which nodes are split
+(`true`) and which are leaves (`false`). Also returns the unused decisions. -/
+def expandG (T : ℕ) : List (ℕ × ℕ) → ℕ → List Bool → ℕ → ℕ → List (ℕ × ℕ × ℕ) × List Bool
+  | _, i, [], s, k => ([(i, s, k)], [])
+  | _, i, false :: o, s, k => ([(i, s, k)], o)
+  | [], i, true :: o, s, k => ([(i, s, k)], o)
+  | (M, col) :: L, i, true :: o, s, k =>
+    if !((s ^^^ T) &&& M).beq 0 then ([], o) else
+      if k.beq 0 then expandG T L (i + 1) o s k else
+        ((expandG T L (i + 1) o s k).1 ++
+            (expandG T L (i + 1) (expandG T L (i + 1) o s k).2 (s ^^^ col) (k - 1)).1,
+          (expandG T L (i + 1) (expandG T L (i + 1) o s k).2 (s ^^^ col) (k - 1)).2)
+
+/-- **The search from the leaves of a splitting.** -/
+theorem searchOne_of_expandG {T : ℕ} {L₀ : List (ℕ × ℕ)} : ∀ {L : List (ℕ × ℕ)} {i : ℕ}
+    {o : List Bool} {s k : ℕ}, L₀.drop i = L →
+    (∀ x ∈ (expandG T L i o s k).1, searchOne T (L₀.drop x.1) x.2.1 x.2.2 = true) →
+      searchOne T L s k = true
+  | L, i, [], s, k, hL, h => by
+    have := h (i, s, k) (by simp [expandG])
+    rwa [hL] at this
+  | L, i, false :: o, s, k, hL, h => by
+    have := h (i, s, k) (by simp [expandG])
+    rwa [hL] at this
+  | [], i, true :: o, s, k, hL, h => by
+    have := h (i, s, k) (by simp [expandG])
+    rwa [hL] at this
+  | (M, col) :: L, i, true :: o, s, k, hL, h => by
+    have hL' : L₀.drop (i + 1) = L := by
+      rw [← List.drop_drop, hL]
+      rfl
+    rw [searchOne, Bool.or_eq_true, Bool.and_eq_true, Bool.or_eq_true]
+    by_cases hE : (!((s ^^^ T) &&& M).beq 0) = true
+    · exact Or.inl hE
+    · by_cases hk : k.beq 0 = true
+      · refine Or.inr ⟨searchOne_of_expandG (o := o) hL' fun x hx => h x ?_, Or.inl hk⟩
+        rw [expandG, ite_eq_right hE, ite_eq_left hk]
+        exact hx
+      · refine Or.inr ⟨searchOne_of_expandG (o := o) hL' fun x hx => h x ?_,
+          Or.inr (searchOne_of_expandG (o := (expandG T L (i + 1) o s k).2) hL'
+            fun x hx => h x ?_)⟩
+        · rw [expandG, ite_eq_right hE, ite_eq_right hk]
+          exact List.mem_append_left _ hx
+        · rw [expandG, ite_eq_right hE, ite_eq_right hk]
+          exact List.mem_append_right _ hx
 
 /-! ### Nonzero vectors, with a bound by the number of flipped checks -/
 
@@ -373,23 +466,20 @@ theorem not_reach_of_searchZ {b w : ℕ} : ∀ {L : List (ℕ × ℕ)} {k s : �
         · exact absurd (Nat.eq_of_beq_eq_true h1) (Nat.succ_ne_zero _)
         · exact not_reach_of_searchZ h1 hV2 hP' (Nat.xor_lt_two_pow hs hcol) h
 
-/-- The codes reached from `s` by choosing at least one of the first `r` listed qubits and at most
-`k` in all. -/
-inductive ReachNZ : ℕ → List (ℕ × ℕ) → ℕ → ℕ → ℕ → Prop
+/-- The codes reached from `s` by choosing at least one and at most `k` of the listed qubits. -/
+inductive ReachNZ : List (ℕ × ℕ) → ℕ → ℕ → ℕ → Prop
   /-- The first qubit is not chosen. -/
-  | skip {L : List (ℕ × ℕ)} {r k s c : ℕ} (p : ℕ × ℕ) :
-      ReachNZ r L k s c → ReachNZ (r + 1) (p :: L) k s c
+  | skip {L : List (ℕ × ℕ)} {k s c : ℕ} (p : ℕ × ℕ) : ReachNZ L k s c → ReachNZ (p :: L) k s c
   /-- The first qubit is the first chosen. -/
-  | take {L : List (ℕ × ℕ)} {r k s c : ℕ} (p : ℕ × ℕ) :
-      Reach L k (s ^^^ p.2) c → ReachNZ (r + 1) (p :: L) (k + 1) s c
+  | take {L : List (ℕ × ℕ)} {k s c : ℕ} (p : ℕ × ℕ) :
+      Reach L k (s ^^^ p.2) c → ReachNZ (p :: L) (k + 1) s c
 
-/-- **The search over the nonzero vectors**: no vector of weight at most `k` with one of the first
-`r` qubits reaches zero from `s`. -/
-def searchNZ (w : ℕ) : ℕ → List (ℕ × ℕ) → ℕ → ℕ → Bool
-  | 0, _, _, _ => true
-  | _ + 1, [], _, _ => true
-  | r + 1, (_, col) :: L, s, k =>
-    searchNZ w r L s k && (k.beq 0 || searchZ w L (s ^^^ col) (k - 1))
+/-- **The search over the nonzero vectors**: no vector of weight between one and `k` reaches
+zero from `s`. -/
+def searchNZ (w : ℕ) : List (ℕ × ℕ) → ℕ → ℕ → Bool
+  | [], _, _ => true
+  | (_, col) :: L, s, k =>
+    searchNZ w L s k && (k.beq 0 || searchZ w L (s ^^^ col) (k - 1))
 
 theorem valid_tail {p : ℕ × ℕ} {L : List (ℕ × ℕ)} (h : Valid (p :: L) = true) :
     Valid L = true := by
@@ -397,12 +487,11 @@ theorem valid_tail {p : ℕ × ℕ} {L : List (ℕ × ℕ)} (h : Valid (p :: L) 
   exact h.2
 
 /-- **Soundness of the search over the nonzero vectors.** -/
-theorem not_reachNZ_of_searchNZ {b w : ℕ} : ∀ {r : ℕ} {L : List (ℕ × ℕ)} {k s : ℕ},
-    searchNZ w r L s k = true → Valid L = true → (∀ p ∈ L, pop b p.2 ≤ w ∧ p.2 < 2 ^ b) →
-      s < 2 ^ b → ¬ ReachNZ r L k s 0
-  | 0, _, _, _, _, _, _, _, hR => nomatch hR
-  | _ + 1, [], _, _, _, _, _, _, hR => nomatch hR
-  | r + 1, (M, col) :: L, k, s, hS, hV, hP, hs, hR => by
+theorem not_reachNZ_of_searchNZ {b w : ℕ} : ∀ {L : List (ℕ × ℕ)} {k s : ℕ},
+    searchNZ w L s k = true → Valid L = true → (∀ p ∈ L, pop b p.2 ≤ w ∧ p.2 < 2 ^ b) →
+      s < 2 ^ b → ¬ ReachNZ L k s 0
+  | [], _, _, _, _, _, _, hR => nomatch hR
+  | (M, col) :: L, k, s, hS, hV, hP, hs, hR => by
     have hP' : ∀ p ∈ L, pop b p.2 ≤ w ∧ p.2 < 2 ^ b := fun p hp =>
       hP p (List.mem_cons_of_mem _ hp)
     have hcol : col < 2 ^ b := (hP (M, col) List.mem_cons_self).2
@@ -415,48 +504,298 @@ theorem not_reachNZ_of_searchNZ {b w : ℕ} : ∀ {r : ℕ} {L : List (ℕ × �
       · exact absurd (Nat.eq_of_beq_eq_true h1) (Nat.succ_ne_zero _)
       · exact not_reach_of_searchZ h1 (valid_tail hV) hP' (Nat.xor_lt_two_pow hs hcol) h
 
-/-- The codes of the vectors of weight at most `k` with one of the first `r` qubits are reached
-from `s` along the list of the qubits, choosing one of the first `r`. -/
-theorem reachNZ_code : ∀ {n r : ℕ} (g : Fin n → ℕ × ℕ) (ε : (Fin n → F2) → ℕ),
+/-- The codes of the nonzero vectors of weight at most `k` are reached from `s` along the list
+of the qubits, choosing at least one. -/
+theorem reachNZ_code : ∀ {n : ℕ} (g : Fin n → ℕ × ℕ) (ε : (Fin n → F2) → ℕ),
     (∀ u v, ε (u + v) = ε u ^^^ ε v) → (∀ i, ε (Pi.single i 1) = (g i).2) →
-    ∀ (u : Fin n → F2) (k s : ℕ), (∃ i : Fin n, i.val < r ∧ u i ≠ 0) →
-      hammingNorm u ≤ k → ReachNZ r (List.ofFn g) k s (s ^^^ ε u)
-  | 0, _, _, _, _, _, _, _, _, hu0, _ => hu0.choose.elim0
-  | _ + 1, 0, _, _, _, _, _, _, _, hu0, _ => absurd hu0.choose_spec.1 (Nat.not_lt_zero _)
-  | n + 1, r + 1, g, ε, hε, hg, u, k, s, hu0, hu => by
-    obtain ⟨hsplit, hεa, hεg⟩ := code_split ε hε u
-    rw [hammingNorm_fin_succ] at hu
-    rw [hsplit, List.ofFn_succ]
+    ∀ (u : Fin n → F2) (k s : ℕ), u ≠ 0 → hammingNorm u ≤ k →
+      ReachNZ (List.ofFn g) k s (s ^^^ ε u)
+  | 0, _, _, _, _, u, _, _, hu0, _ => absurd (Subsingleton.elim u 0) hu0
+  | n + 1, g, ε, hε, hg, u, k, s, hu0, hu => by
+    have hε0 : ε 0 = 0 := by
+      have h := hε 0 0
+      rw [add_zero] at h
+      have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
+      omega
+    have hcadd : ∀ u v : Fin n → F2, (Fin.cons 0 (u + v) : Fin (n + 1) → F2) =
+        Fin.cons 0 u + Fin.cons 0 v := fun u v => by
+      funext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp
+    have hcsingle : ∀ i : Fin n, (Fin.cons 0 (Pi.single i 1) : Fin (n + 1) → F2) =
+        Pi.single i.succ 1 := fun i => by
+      funext j
+      refine Fin.cases ?_ (fun j => ?_) j
+      · simp [(Fin.succ_ne_zero i).symm]
+      · simp [Pi.single_apply, Fin.succ_inj]
+    set ε' : (Fin n → F2) → ℕ := fun v => ε (Fin.cons 0 v) with hε'
+    have hε'a : ∀ u v, ε' (u + v) = ε' u ^^^ ε' v := fun u v => by
+      simp only [hε', hcadd, hε]
+    have hε'g : ∀ i, ε' (Pi.single i 1) = (g i.succ).2 := fun i => by
+      simp only [hε', hcsingle, hg]
+    have hsplit : u = Fin.cons (u 0) 0 + Fin.cons 0 (fun i => u i.succ) := by
+      funext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp
+    have hu' := hu
+    rw [hammingNorm_fin_succ] at hu'
+    rw [List.ofFn_succ]
     by_cases h0 : u 0 = 0
-    · have htail : ∃ i : Fin n, i.val < r ∧ u i.succ ≠ 0 := by
-        obtain ⟨i, hi, hui⟩ := hu0
-        refine Fin.cases (fun _ h => absurd h0 h) (fun j hj h => ⟨j, ?_, h⟩) i hi hui
-        simpa using hj
-      rw [ite_eq_left h0] at hu ⊢
-      rw [Nat.zero_xor]
-      exact ReachNZ.skip _ (reachNZ_code (fun i => g i.succ) (fun v => ε (Fin.cons 0 v)) hεa
-        (fun i => (hεg i).trans (hg _)) _ k s htail (by omega))
-    · rw [ite_eq_right h0] at hu ⊢
+    · have hz : (Fin.cons 0 0 : Fin (n + 1) → F2) = 0 := by
+        funext i
+        refine Fin.cases ?_ (fun j => ?_) i <;> simp
+      have htail : (fun i : Fin n => u i.succ) ≠ 0 := fun h => hu0 (by
+        rw [hsplit, h0, h, hz, zero_add])
+      rw [hsplit, hε, h0, hz, hε0, Nat.zero_xor]
+      exact ReachNZ.skip _ (reachNZ_code (fun i => g i.succ) ε' hε'a hε'g _ k s htail
+        (by rw [ite_eq_left h0] at hu'; omega))
+    · have h1 : u 0 = 1 := F2.eq_one_of_ne_zero h0
+      have hs : (Fin.cons 1 0 : Fin (n + 1) → F2) = Pi.single 0 1 := by
+        funext i
+        refine Fin.cases ?_ (fun j => ?_) i
+        · simp
+        · simp [Fin.succ_ne_zero]
+      rw [ite_eq_right h0] at hu'
       obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-      rw [hg, ← Nat.xor_assoc]
-      exact ReachNZ.take _ (reach_code (fun i => g i.succ) (fun v => ε (Fin.cons 0 v)) hεa
-        (fun i => (hεg i).trans (hg _)) _ k' _ (by omega))
+      rw [hsplit, hε, h1, hs, hg]
+      refine ReachNZ.take _ ?_
+      rw [← Nat.xor_assoc]
+      exact reach_code (fun i => g i.succ) ε' hε'a hε'g _ k' _ (by omega)
 
-/-- **No vector of weight at most `k` with one of the first `r` qubits has code zero**, from a
-search. -/
+/-- **No nonzero vector of weight at most `k` has code zero**, from a search. -/
 theorem lt_hammingNorm_of_searchNZ {n : ℕ} {ε : (Fin n → F2) → ℕ}
     (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v) {L : List (ℕ × ℕ)} {M : Fin n → ℕ}
-    (hL : L = List.ofFn fun i => (M i, ε (Pi.single i 1))) {b w r k : ℕ}
+    (hL : L = List.ofFn fun i => (M i, ε (Pi.single i 1))) {b w k : ℕ}
     (hV : Valid L = true) (hP : ∀ p ∈ L, pop b p.2 ≤ w ∧ p.2 < 2 ^ b)
-    (hS : searchNZ w r L 0 k = true)
-    (u : Fin n → F2) (hu0 : ∃ i : Fin n, i.val < r ∧ u i ≠ 0) (hεu : ε u = 0) :
-    k < hammingNorm u := by
+    (hS : searchNZ w L 0 k = true)
+    (u : Fin n → F2) (hu0 : u ≠ 0) (hεu : ε u = 0) : k < hammingNorm u := by
   by_contra hk
   subst hL
   have h := reachNZ_code (fun i => (M i, ε (Pi.single i 1))) ε hε (fun i => rfl) u k 0 hu0
     (by omega)
   rw [Nat.zero_xor, hεu] at h
   exact not_reachNZ_of_searchNZ hS hV hP (Nat.two_pow_pos b) h
+
+/-! ### A search with a leaf test, from the first two qubits -/
+
+/-- **The search with a leaf test `bad`**: for the qubits listed as pairs (mask `M`, code
+`col`), from the running code `s` with at most `k` more qubits, no code `c` with `bad c` and no
+bit of `F` is reached. A branch is cut when a check of the mask is flipped, or when more than
+`w * k` bits of `F` are flipped. -/
+def searchG (w F : ℕ) (bad : ℕ → Bool) : List (ℕ × ℕ) → ℕ → ℕ → Bool
+  | [], s, _ => !bad s
+  | (M, col) :: L, s, k =>
+    !popLE (s &&& F) (w * k) || !(s &&& M).beq 0 ||
+      (searchG w F bad L s k && (k.beq 0 || searchG w F bad L (s ^^^ col) (k - 1)))
+
+/-- Along a path, the bits of `F` flipped are at most `w` per chosen qubit. -/
+theorem pop_and_le_of_reach {b w F : ℕ} : ∀ {L : List (ℕ × ℕ)} {k s c : ℕ}, Reach L k s c →
+    (∀ p ∈ L, pop b (p.2 &&& F) ≤ w) → pop b ((s ^^^ c) &&& F) ≤ w * k
+  | _, _, s, _, .nil _ _, _ => by
+    rw [Nat.xor_self, Nat.zero_and, pop_zero]
+    exact Nat.zero_le _
+  | _, _, _, _, .skip p h, hL =>
+    pop_and_le_of_reach h fun q hq => hL q (List.mem_cons_of_mem _ hq)
+  | _, _, s, c, .take p h, hL => by
+    have h1 := pop_and_le_of_reach h fun q hq => hL q (List.mem_cons_of_mem _ hq)
+    have h2 := hL p List.mem_cons_self
+    have he : s ^^^ c = ((s ^^^ p.2) ^^^ c) ^^^ p.2 := by
+      apply Nat.eq_of_testBit_eq
+      intro i
+      simp only [Nat.testBit_xor]
+      cases s.testBit i <;> cases c.testBit i <;> cases p.2.testBit i <;> rfl
+    rw [he, Nat.and_xor_distrib_right]
+    have := pop_xor_le b (((s ^^^ p.2) ^^^ c) &&& F) (p.2 &&& F)
+    rw [Nat.mul_succ]
+    omega
+
+/-- **Soundness of the search with a leaf test.** -/
+theorem not_reach_of_searchG {b w F : ℕ} {bad : ℕ → Bool} (hF : F < 2 ^ b) :
+    ∀ {L : List (ℕ × ℕ)} {k s c : ℕ}, searchG w F bad L s k = true → Valid L = true →
+      (∀ p ∈ L, p.1 &&& F = p.1 ∧ pop b (p.2 &&& F) ≤ w) → bad c = true → c &&& F = 0 →
+        ¬ Reach L k s c
+  | [], k, s, c, hS, _, _, hb, _, hR => by
+    cases hR
+    rw [searchG, hb] at hS
+    exact absurd hS (by decide)
+  | (M, col) :: L, k, s, c, hS, hV, hP, hb, hc, hR => by
+    rw [Valid, Bool.and_eq_true, List.all_eq_true] at hV
+    obtain ⟨hV1, hV2⟩ := hV
+    have hM : ∀ p ∈ (M, col) :: L, p.2 &&& M = 0 := fun p hp => Nat.eq_of_beq_eq_true (hV1 p hp)
+    have hP' : ∀ p ∈ L, p.1 &&& F = p.1 ∧ pop b (p.2 &&& F) ≤ w := fun p hp =>
+      hP p (List.mem_cons_of_mem _ hp)
+    have hpop := pop_and_le_of_reach hR fun p hp => (hP p hp).2
+    have hand := and_eq_of_reach hR hM
+    rw [Nat.and_xor_distrib_right, hc, Nat.xor_zero] at hpop
+    have hMF : M &&& F = M := (hP (M, col) List.mem_cons_self).1
+    have hcM : c &&& M = 0 := by
+      rw [← hMF, ← Nat.and_assoc, Nat.and_comm c M, Nat.and_assoc, hc, Nat.and_zero]
+    rw [Nat.and_xor_distrib_right, hcM, Nat.xor_zero] at hand
+    rw [searchG, Bool.or_eq_true, Bool.or_eq_true, Bool.and_eq_true, Bool.or_eq_true] at hS
+    rcases hS with (hW | hA) | ⟨h0, h1⟩
+    · rw [popLE_of_pop_le _ _ (lt_of_le_of_lt Nat.and_le_right hF) hpop] at hW
+      exact absurd hW (by decide)
+    · rw [hand] at hA
+      exact absurd hA (by decide)
+    · cases hR with
+      | skip _ h => exact not_reach_of_searchG hF h0 hV2 hP' hb hc h
+      | take _ h =>
+        rcases h1 with h1 | h1
+        · exact absurd (Nat.eq_of_beq_eq_true h1) (Nat.succ_ne_zero _)
+        · exact not_reach_of_searchG hF h1 hV2 hP' hb hc h
+
+/-- Splitting off the first qubit: the code of the rest is the code of a vector one shorter. -/
+theorem code_split {n : ℕ} (ε : (Fin (n + 1) → F2) → ℕ) (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v)
+    (u : Fin (n + 1) → F2) :
+    ε u = (if u 0 = 0 then 0 else ε (Pi.single 0 1)) ^^^ ε (Fin.cons 0 fun i => u i.succ) ∧
+      (∀ u v : Fin n → F2, ε (Fin.cons 0 (u + v)) = ε (Fin.cons 0 u) ^^^ ε (Fin.cons 0 v)) ∧
+      (∀ i : Fin n, ε (Fin.cons 0 (Pi.single i 1)) = ε (Pi.single i.succ 1)) := by
+  have hε0 : ε 0 = 0 := by
+    have h := hε 0 0
+    rw [add_zero] at h
+    have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
+    omega
+  have hcadd : ∀ u v : Fin n → F2, (Fin.cons 0 (u + v) : Fin (n + 1) → F2) =
+      Fin.cons 0 u + Fin.cons 0 v := fun u v => by
+    funext i
+    refine Fin.cases ?_ (fun j => ?_) i <;> simp
+  have hcsingle : ∀ i : Fin n, (Fin.cons 0 (Pi.single i 1) : Fin (n + 1) → F2) =
+      Pi.single i.succ 1 := fun i => by
+    funext j
+    refine Fin.cases ?_ (fun j => ?_) j
+    · simp [(Fin.succ_ne_zero i).symm]
+    · simp [Pi.single_apply, Fin.succ_inj]
+  have hsplit : u = Fin.cons (u 0) 0 + Fin.cons 0 (fun i => u i.succ) := by
+    funext i
+    refine Fin.cases ?_ (fun j => ?_) i <;> simp
+  refine ⟨?_, fun u v => by rw [hcadd, hε], fun i => by rw [hcsingle]⟩
+  conv_lhs => rw [hsplit, hε]
+  congr 1
+  rcases F2.eq_zero_or_eq_one (u 0) with h | h
+  · have hz : (Fin.cons 0 0 : Fin (n + 1) → F2) = 0 := by
+      funext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp
+    rw [h, ite_eq_left rfl, hz, hε0]
+  · have hs : (Fin.cons 1 0 : Fin (n + 1) → F2) = Pi.single 0 1 := by
+      funext i
+      refine Fin.cases ?_ (fun j => ?_) i
+      · simp
+      · simp [Fin.succ_ne_zero]
+    rw [h, ite_eq_right one_ne_zero, hs]
+
+/-- **No vector with a first or second qubit has a code with `bad` and no bit of `F`**, from
+the searches after these two qubits. -/
+theorem lt_hammingNorm_of_searchG {n : ℕ} {ε : (Fin (n + 2) → F2) → ℕ}
+    (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v) {L : List (ℕ × ℕ)} {M : Fin (n + 2) → ℕ}
+    (hL : L = List.ofFn fun i => (M i, ε (Pi.single i 1))) {b w F k : ℕ} {bad : ℕ → Bool}
+    (hF : F < 2 ^ b) (hV : Valid L = true)
+    (hP : ∀ p ∈ L, p.1 &&& F = p.1 ∧ pop b (p.2 &&& F) ≤ w)
+    (hS0 : searchG w F bad (L.drop 1) (ε (Pi.single 0 1)) k = true)
+    (hS1 : searchG w F bad (L.drop 2) (ε (Pi.single 1 1)) k = true)
+    (u : Fin (n + 2) → F2) (h01 : u 0 ≠ 0 ∨ u 1 ≠ 0) (hbad : bad (ε u) = true)
+    (hF0 : ε u &&& F = 0) : k + 1 < hammingNorm u := by
+  by_contra hk
+  have hV1 : Valid (L.drop 1) = true := by
+    have hV' := hV
+    rw [hL, List.ofFn_succ] at hV'
+    rw [hL, List.ofFn_succ, List.drop_one, List.tail_cons]
+    exact valid_tail hV'
+  have hV2 : Valid (L.drop 2) = true := by
+    rw [show 2 = 1 + 1 from rfl, ← List.drop_drop]
+    obtain ⟨p, L', hpL⟩ : ∃ p L', L.drop 1 = p :: L' := by
+      rw [hL, List.ofFn_succ, List.drop_one, List.tail_cons, List.ofFn_succ]
+      exact ⟨_, _, rfl⟩
+    rw [hpL, List.drop_one, List.tail_cons]
+    exact valid_tail (hpL ▸ hV1)
+  have hPd : ∀ j, ∀ p ∈ L.drop j, p.1 &&& F = p.1 ∧ pop b (p.2 &&& F) ≤ w := fun j p hp =>
+    hP p (List.mem_of_mem_drop hp)
+  obtain ⟨hsp, hεa, hεs⟩ := code_split ε hε u
+  have hw := hammingNorm_fin_succ u
+  rcases F2.eq_zero_or_eq_one (u 0) with h0 | h0
+  · -- The first qubit is not chosen; the second is.
+    have h1 : u 1 ≠ 0 := h01.resolve_left (by rw [h0]; exact not_not.2 rfl)
+    set ε' : (Fin (n + 1) → F2) → ℕ := fun v => ε (Fin.cons 0 v) with hε'
+    obtain ⟨hsp', hεa', hεs'⟩ := code_split ε' hεa (fun i => u i.succ)
+    have hw' := hammingNorm_fin_succ (fun i : Fin (n + 1) => u i.succ)
+    have hu1 : u (Fin.succ 0) ≠ 0 := h1
+    have he1 : ε' (Pi.single 0 1) = ε (Pi.single 1 1) := hεs 0
+    rw [ite_eq_right hu1, he1] at hsp'
+    rw [h0, ite_eq_left rfl, Nat.zero_xor,
+      show ε (Fin.cons 0 fun i => u i.succ) = ε' (fun i => u i.succ) from rfl, hsp'] at hsp
+    have hL2 : L.drop 2 = List.ofFn fun i : Fin n => (M i.succ.succ,
+        ε (Fin.cons 0 (Fin.cons 0 (Pi.single i 1)))) := by
+      rw [hL, List.ofFn_succ, List.ofFn_succ]
+      simp only [List.drop_succ_cons, List.drop_zero]
+      congr 1
+      funext i
+      congr 1
+      rw [show ε (Fin.cons 0 (Fin.cons 0 (Pi.single i 1))) = ε' (Fin.cons 0 (Pi.single i 1))
+        from rfl, hεs' i]
+      exact (hεs i.succ).symm
+    have hR := reach_code (fun i : Fin n => (M i.succ.succ,
+        ε (Fin.cons 0 (Fin.cons 0 (Pi.single i 1))))) (fun v => ε' (Fin.cons 0 v))
+      (fun u v => hεa' u v) (fun i => rfl) (fun i => u i.succ.succ) k
+      (ε (Pi.single 1 1)) (by rw [ite_eq_left h0] at hw; rw [ite_eq_right hu1] at hw'; omega)
+    rw [← hL2, ← hsp] at hR
+    exact not_reach_of_searchG hF hS1 hV2 (hPd 2) hbad hF0 hR
+  · -- The first qubit is chosen.
+    have hL1 : L.drop 1 = List.ofFn fun i : Fin (n + 1) => (M i.succ,
+        ε (Fin.cons 0 (Pi.single i 1))) := by
+      rw [hL, List.ofFn_succ]
+      simp only [List.drop_succ_cons, List.drop_zero, hεs]
+    have hR := reach_code (fun i : Fin (n + 1) => (M i.succ, ε (Fin.cons 0 (Pi.single i 1))))
+      (fun v => ε (Fin.cons 0 v)) hεa (fun i => rfl) (fun i => u i.succ) k
+      (ε (Pi.single 0 1)) (by rw [ite_eq_right (by rw [h0]; exact one_ne_zero)] at hw; omega)
+    rw [h0, ite_eq_right one_ne_zero] at hsp
+    rw [← hL1, ← hsp] at hR
+    exact not_reach_of_searchG hF hS0 hV1 (hPd 1) hbad hF0 hR
+
+/-- The states (position, running code, remaining weight) of the search with a leaf test at the
+leaves of a splitting of the search tree: the list `o` of decisions, in preorder, says which
+nodes are split (`true`) and which are leaves (`false`). Also returns the unused decisions. -/
+def expandS (w F : ℕ) : List (ℕ × ℕ) → ℕ → List Bool → ℕ → ℕ → List (ℕ × ℕ × ℕ) × List Bool
+  | _, i, [], s, k => ([(i, s, k)], [])
+  | _, i, false :: o, s, k => ([(i, s, k)], o)
+  | [], i, true :: o, s, k => ([(i, s, k)], o)
+  | (M, col) :: L, i, true :: o, s, k =>
+    if !popLE (s &&& F) (w * k) || !(s &&& M).beq 0 then ([], o) else
+      if k.beq 0 then expandS w F L (i + 1) o s k else
+        ((expandS w F L (i + 1) o s k).1 ++
+            (expandS w F L (i + 1) (expandS w F L (i + 1) o s k).2 (s ^^^ col) (k - 1)).1,
+          (expandS w F L (i + 1) (expandS w F L (i + 1) o s k).2 (s ^^^ col) (k - 1)).2)
+
+/-- **The search with a leaf test from the leaves of a splitting.** -/
+theorem searchG_of_expandS {w F : ℕ} {bad : ℕ → Bool} {L₀ : List (ℕ × ℕ)} :
+    ∀ {L : List (ℕ × ℕ)} {i : ℕ} {o : List Bool} {s k : ℕ}, L₀.drop i = L →
+    (∀ x ∈ (expandS w F L i o s k).1, searchG w F bad (L₀.drop x.1) x.2.1 x.2.2 = true) →
+      searchG w F bad L s k = true
+  | L, i, [], s, k, hL, h => by
+    have := h (i, s, k) (by simp [expandS])
+    rwa [hL] at this
+  | L, i, false :: o, s, k, hL, h => by
+    have := h (i, s, k) (by simp [expandS])
+    rwa [hL] at this
+  | [], i, true :: o, s, k, hL, h => by
+    have := h (i, s, k) (by simp [expandS])
+    rwa [hL] at this
+  | (M, col) :: L, i, true :: o, s, k, hL, h => by
+    have hL' : L₀.drop (i + 1) = L := by
+      rw [← List.drop_drop, hL]
+      rfl
+    rw [searchG]
+    by_cases hE : (!popLE (s &&& F) (w * k) || !(s &&& M).beq 0) = true
+    · rw [hE]
+      rfl
+    · rw [Bool.eq_false_iff.2 hE, Bool.false_or, Bool.and_eq_true, Bool.or_eq_true]
+      by_cases hk : k.beq 0 = true
+      · refine ⟨searchG_of_expandS (o := o) hL' fun x hx => h x ?_, Or.inl hk⟩
+        rw [expandS, ite_eq_right hE, ite_eq_left hk]
+        exact hx
+      · refine ⟨searchG_of_expandS (o := o) hL' fun x hx => h x ?_,
+          Or.inr (searchG_of_expandS (o := (expandS w F L (i + 1) o s k).2) hL'
+            fun x hx => h x ?_)⟩
+        · rw [expandS, ite_eq_right hE, ite_eq_right hk]
+          exact List.mem_append_left _ hx
+        · rw [expandS, ite_eq_right hE, ite_eq_right hk]
+          exact List.mem_append_right _ hx
 
 /-! ### Products of bit matrices -/
 

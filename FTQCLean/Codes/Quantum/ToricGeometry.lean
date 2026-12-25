@@ -46,12 +46,12 @@ def faceBoundary (a : Site L → F2) : Edge L → F2
   | .inl (i, j) => a (i, j) + a (i, (finRotate L).symm j)
   | .inr (i, j) => a (i, j) + a (finRotate L i, j)
 
-theorem rotate_val (i : Fin L) : (finRotate L i).val = (i.val + 1) % L := by
+private theorem rotate_val (i : Fin L) : (finRotate L i).val = (i.val + 1) % L := by
   have := i.neZero
   rw [finRotate_apply]
   simp [Fin.val_add, Nat.add_mod_mod]
 
-theorem rotate_ne (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
+private theorem rotate_ne (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
   intro heq
   have h := congrArg Fin.val heq
   rw [rotate_val] at h
@@ -61,12 +61,6 @@ theorem rotate_ne (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
   · have hi' : i.val + 1 = L := by omega
     rw [hi', Nat.mod_self] at h
     omega
-
-theorem rotate_symm_ne (hL : 2 ≤ L) (i : Fin L) : (finRotate L).symm i ≠ i := by
-  intro h
-  apply rotate_ne hL i
-  conv_lhs => rw [← h]
-  exact (finRotate L).apply_symm_apply i
 
 private theorem ring_entry (hL : 2 ≤ L) (i j : Fin L) :
     ringRepCheck L hL i j =

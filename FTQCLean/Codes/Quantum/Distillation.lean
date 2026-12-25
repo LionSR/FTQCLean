@@ -538,7 +538,7 @@ noncomputable def faceFactor (c : ℂ) (x z : F2) : ℂ :=
 theorem trace_faceState_mul_xzMat (c : ℂ) (x z : F2) :
     (faceState c * xzMat x z).trace = faceFactor c x z := by
   simp only [faceState, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.trace, Matrix.diag_apply,
-    Matrix.mul_apply, F2.sum_eq, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, xzMat_apply,
+    Matrix.mul_apply, sum_F2, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, xzMat_apply,
     smul_eq_mul, faceFactor]
   rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;> simp <;> ring
 
@@ -861,7 +861,7 @@ theorem eq_pauli_expansion (M : Matrix F2 F2 ℂ) :
     M = (2 : ℂ)⁻¹ • (M.trace • (1 : Matrix F2 F2 ℂ) + (sigmaX * M).trace • sigmaX +
       (sigmaY * M).trace • sigmaY + (sigmaZ * M).trace • sigmaZ) := by
   ext a b
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, F2.sum_eq, sigmaX, sigmaY, sigmaZ,
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, sum_F2, sigmaX, sigmaY, sigmaZ,
     xzMat_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, smul_eq_mul]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp <;> ring_nf <;>
     simp only [Complex.I_sq] <;> ring
@@ -876,7 +876,7 @@ private theorem hadamard_eq :
 theorem corrYH_mul_conjTranspose : corrYH * corrYHᴴ = 1 := by
   rw [corrYH, hadamard_eq]
   ext a b
-  simp only [Matrix.mul_apply, F2.sum_eq, Matrix.conjTranspose_apply, Matrix.smul_apply,
+  simp only [Matrix.mul_apply, sum_F2, Matrix.conjTranspose_apply, Matrix.smul_apply,
     Matrix.of_apply, sigmaY, xzMat_apply, smul_eq_mul, Matrix.one_apply]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
     simp [star_invSqrt2] <;> ring_nf <;> simp [invSqrt2_sq, Complex.I_sq]
@@ -886,7 +886,7 @@ theorem corrYH_mul_conjTranspose : corrYH * corrYHᴴ = 1 := by
 theorem corrYH_conj_sigmaSum : corrYH * sigmaSum * corrYHᴴ = -sigmaSum := by
   rw [corrYH, hadamard_eq]
   ext a b
-  simp only [Matrix.mul_apply, F2.sum_eq, Matrix.conjTranspose_apply, Matrix.smul_apply,
+  simp only [Matrix.mul_apply, sum_F2, Matrix.conjTranspose_apply, Matrix.smul_apply,
     Matrix.of_apply, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.add_apply, xzMat_apply,
     smul_eq_mul, Matrix.neg_apply]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>

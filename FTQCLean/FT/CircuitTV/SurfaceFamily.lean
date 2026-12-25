@@ -54,16 +54,23 @@ theorem memory_uniform (d T : ℕ) (hd : 1 ≤ d) :
                 (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
   have hM : Windows 0 T (fun _ => 0) (fun _ => 0) d := fun _ h1 h2 => absurd h2 (by omega)
-  have hW := chainW_detCond_bot hd hM
+  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
+    (fun _ _ => mem_dual_bot_chain _)
   have hdist := distGE_chainJoint hd hM
   rw [min_self] at hdist
-  have e := dataZ_dReg_chainW hd hM
+  have e : (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
+      (dReg (S := memSch d T) (memWs d T o) 0)) =
+      fun o => dataZ (chainLog d 0 o) :=
+    funext fun o => by rw [dReg_chainW_zero hd hM]
+  have hdet : ∀ c ∉ memEs d T, DetCond (S := memSch d T) (patchZ d 0).dual (detRow c) :=
+    cut_detCond (patchZ d 0).dual fun b hb _ => by
+      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
   obtain ⟨d₀, hup, -⟩ := tvR_threshold_depol_rounds (patchZ d 0) (patchZ_le_dual_bot d 0)
-    cut_isSub (memEs d T) cut_constAt chainE_detCond _
+    cut_isSub (memEs d T) cut_constAt hdet _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le hd hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm {p} hp0 hp => ?_⟩
-  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
   have h := hup hψ hnorm (isLocalStochastic_depolWeight (S := rectSched (chainR d 0) d) (T := T)
     hp0 hp1) hp0 hp
   rwa [e] at h
@@ -93,7 +100,7 @@ theorem memory_family (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
     fun {p} hp0 hp ε hε => ?_⟩
   have hΔ : (0 : ℝ) < memDelta 4 4 4 := by exact_mod_cast one_le_memDelta 4 4 4
   have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
-  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
   set A : ℝ := 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) with hA
   have hA0 : 0 < A := by positivity
   set ρ : ℝ := A * Real.sqrt p with hρ
@@ -180,7 +187,7 @@ theorem memory_lifetime (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
             (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
               (chainLog d 0 o)) (zeroInput (S := rectSched (chainR d 0) d) (T := T)
                 (patchZ d 0) (patchZ_le_dual_bot d 0)))) := by
-  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
   have hΔ : (0 : ℝ) < memDelta 4 4 4 := by exact_mod_cast one_le_memDelta 4 4 4
   have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
   obtain ⟨d₀, hup, hlow⟩ := memory_rounds_linear d T hd hp0 hp1
@@ -233,15 +240,23 @@ theorem chain_uniform (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ 
               (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ min d M * p ^ ((min d M + 1) / 2) *
                 (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  have hW := chainW_detCond_bot hd hM
+  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
+    (fun _ _ => mem_dual_bot_chain _)
   have hdist := distGE_chainJoint hd hM
-  have e := dataZ_dReg_chainW hd hM
+  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
+      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
+      fun o => dataZ (chainLog d k o) :=
+    funext fun o => by rw [dReg_chainW_zero hd hM]
+  have hdet : ∀ c ∉ chainE d k T m0 m1, DetCond (S := chainSched d k T m0 m1)
+      (patchZ d k).dual (detRow c) :=
+    cut_detCond (patchZ d k).dual fun b hb _ => by
+      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
   obtain ⟨d₀, hup, -⟩ := tvR_threshold_depol_rounds_on (patchZ d k) (patchZ_le_dual_bot d k)
-    cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
+    cut_isSub (chainE d k T m0 m1) cut_constAt hdet _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm {p} hp0 hp => ?_⟩
-  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
   have h := hup hψ hnorm (isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T)
     hp0 hp1) hp0 hp
   rwa [e] at h
@@ -274,7 +289,7 @@ theorem chain_family (k : ℕ) (T : ℕ → ℕ) (m0 m1 : ℕ → ℕ → ℕ) (
     (h.trans (hMd d))).choose else 0, fun {p} hp0 hp ε hε => ?_⟩
   have hΔ : (0 : ℝ) < memDelta 4 4 4 := by exact_mod_cast one_le_memDelta 4 4 4
   have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
-  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
   set A : ℝ := 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) with hA
   have hA0 : 0 < A := by positivity
   set ρ : ℝ := A * Real.sqrt p with hρ
@@ -338,7 +353,7 @@ theorem surface_threshold_ge {p : ℝ} (hp : p ≤ 1 / 10 ^ 12) :
     p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ := by
   have he := Real.exp_one_lt_d9
   have he0 : 0 < Real.exp 1 := Real.exp_pos 1
-  rw [show memDelta 4 4 4 = 141078 from rfl]
+  rw [SurfaceMemory.memDelta_four]
   have h1 : (2 * Real.exp 1 * ((141078 : ℕ) : ℝ)) ^ 2 < 10 ^ 12 := by
     push_cast
     nlinarith

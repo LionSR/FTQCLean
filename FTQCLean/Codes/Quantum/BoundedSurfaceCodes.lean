@@ -69,8 +69,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (20
 -/
 
 open Finset Matrix
-open SurfaceCode.CombinatorialMap (indicator hammingNorm_indicator eq_indicator
-  sum_edgeMark_of_simpleLoop exists_simpleLoop_not_mem)
+open SurfaceCode.CombinatorialMap (indicator hammingNorm_indicator)
 
 namespace BoundedSurface
 
@@ -117,7 +116,12 @@ def IsPath [DecidableEq E] (C : Finset E) (u v : V) : Prop :=
 theorem bd_indicator_of_isLoop [Fintype E] [DecidableEq E] {C : Finset E}
     (hC : IsLoop ends C) : bd ends (indicator C) = 0 := by
   rw [bd_indicator]
-  exact sum_edgeMark_of_simpleLoop ends hC
+  rcases hC with ⟨e, rfl, he⟩ | ⟨r, -, -, p, -, ls, hls, hnd, hC⟩
+  · rw [Finset.sum_singleton, LabelledCycles.edgeMark, EndpointPairing.mark, he]
+    exact F2.vec_add_self _
+  · rw [← hC, List.sum_toFinset _ hnd, List.map_cons, List.sum_cons,
+      SurfaceCode.CombinatorialMap.sum_edgeMark_of_walk ends p ls hls]
+    exact F2.vec_add_self _
 
 /-- A simple path from `u` to `v` has boundary `{u, v}`. -/
 theorem bd_indicator_of_isPath [Fintype E] [DecidableEq E] {C : Finset E} {u v : V}
@@ -222,6 +226,22 @@ theorem exists_isPath [Finite V] [DecidableEq E] (S : Finset E) (u : V)
 
 /-! #### Extracting a loop from a cycle outside a subspace -/
 
+omit [DecidableEq V] in
+private theorem list_sum_indicator [DecidableEq E] (cs : List (Finset E))
+    (h : cs.Pairwise _root_.Disjoint) :
+    (cs.map indicator).sum = fun e => if ∃ C ∈ cs, e ∈ C then 1 else 0 := by
+  induction cs with
+  | nil => funext e; simp
+  | cons C cs ih =>
+    rw [List.pairwise_cons] at h
+    rw [List.map_cons, List.sum_cons, ih h.2]
+    funext e
+    by_cases hC : e ∈ C
+    · have hn : ¬∃ C' ∈ cs, e ∈ C' := fun ⟨C', hC', heC'⟩ =>
+        Finset.disjoint_left.mp (h.1 C' hC') hC heC'
+      simp [indicator, hC, hn]
+    · simp [indicator, hC]
+
 /-- **Extracting a loop.** A cycle outside a subspace `W` contains a simple loop outside `W`: a
 cycle splits into its loop edges and edge-disjoint simple cycles (`LabelledCycles.decompose`),
 and if all of them lay in `W` so would their sum. -/
@@ -229,8 +249,54 @@ theorem exists_isLoop_not_mem [Finite V] [Fintype E] [DecidableEq E]
     (W : Submodule F2 (E → F2)) (z : E → F2)
     (hz : bd ends z = 0) (hnt : z ∉ W) :
     ∃ C, IsLoop ends C ∧ indicator C ∉ W ∧ C.card ≤ hammingNorm z := by
-  refine exists_simpleLoop_not_mem ends W z ?_ hnt
-  rw [← bd_indicator, ← eq_indicator, hz]
+  classical
+  set S := univ.filter fun e => z e ≠ 0 with hS
+  have hzS : z = indicator S := by
+    funext e
+    rcases F2.eq_zero_or_eq_one (z e) with h | h <;> simp [indicator, hS, h]
+  let loop : E → Prop := fun e => (ends e).1 = (ends e).2
+  set Sl := S.filter loop
+  set Sn := S.filter fun e => ¬loop e
+  have hloop0 : ∑ e ∈ Sl, LabelledCycles.edgeMark ends e = 0 := by
+    refine Finset.sum_eq_zero fun e he => ?_
+    rw [LabelledCycles.edgeMark, EndpointPairing.mark, (Finset.mem_filter.1 he).2]
+    exact F2.vec_add_self _
+  have heven : ∑ e ∈ Sn, LabelledCycles.edgeMark ends e = 0 := by
+    have h := Finset.sum_filter_add_sum_filter_not S loop (LabelledCycles.edgeMark ends)
+    have hS0 : ∑ e ∈ S, LabelledCycles.edgeMark ends e = 0 := by
+      rw [← bd_indicator, ← hzS, hz]
+    rw [hloop0, zero_add, hS0] at h
+    exact h
+  obtain ⟨cs, hdisj, hcyc, hcover⟩ := LabelledCycles.decompose ends Sn
+    (fun e he => (Finset.mem_filter.1 he).2) heven
+  by_contra hno
+  simp only [not_exists, not_and, not_le] at hno
+  apply hnt
+  have hpiece : ∀ C ⊆ S, IsLoop ends C → indicator C ∈ W := by
+    intro C hCS hC
+    by_contra hb
+    have := hno C hC hb
+    have := Finset.card_le_card hCS
+    have : S.card = hammingNorm z := rfl
+    omega
+  have hSl : indicator Sl = ∑ e ∈ Sl, indicator ({e} : Finset E) := by
+    funext e
+    rw [Finset.sum_apply]
+    by_cases he : e ∈ Sl <;> simp [indicator, he]
+  have hSn : indicator Sn = (cs.map indicator).sum := by
+    rw [list_sum_indicator cs hdisj]
+    funext e
+    simp only [indicator, hcover]
+  have hsplit : indicator S = indicator Sl + indicator Sn := by
+    funext e
+    by_cases h1 : e ∈ S <;> by_cases h2 : loop e <;> simp [indicator, Sl, Sn, h1, h2]
+  rw [hzS, hsplit, hSl, hSn]
+  refine W.add_mem (W.sum_mem fun e he => ?_) (list_sum_mem fun x hx => ?_)
+  · refine hpiece {e} ?_ (Or.inl ⟨e, rfl, (Finset.mem_filter.1 he).2⟩)
+    exact Finset.singleton_subset_iff.2 (Finset.mem_filter.1 he).1
+  · obtain ⟨C, hC, rfl⟩ := List.mem_map.1 hx
+    refine hpiece C (fun e he => ?_) (Or.inr (hcyc C hC))
+    exact (Finset.mem_filter.1 ((hcover e).2 ⟨C, hC, he⟩)).1
 
 end Graph
 
@@ -456,7 +522,8 @@ theorem mem_C_Z_of_numLogical_eq_zero {ι : Type*} [Fintype ι] (C : CSSCode ι)
     (h0 : C.toStabCode.numLogical = 0) {z : ι → F2} (hz : z ∈ C.C_X.dual) : z ∈ C.C_Z := by
   by_contra hn
   have htop := CSSCode.zDistance_eq_top_iff.2 h0
-  have hle := CSSCode.zDistance_le hz hn
+  have hle : C.zDistance ≤ hammingNorm z :=
+    iInf_le (fun z : {z // z ∈ C.C_X.dual ∧ z ∉ C.C_Z} => (hammingNorm z.val : ℕ∞)) ⟨z, hz, hn⟩
   rw [htop, top_le_iff] at hle
   exact ENat.natCast_ne_top _ hle
 

@@ -53,6 +53,27 @@ theorem dlink_compatible (x : Sq A B → F2) : (dlink A B).Compatible (chkView x
 
 /-! ### Mixing for the inverse link -/
 
+theorem sum_ddeg_eq (S T : Finset (Bool × G)) :
+    ∑ t ∈ T, (dlink A B).deg S t =
+      #{e : G × A | e.1 ∈ sl T false ∧ (e.2 : G)⁻¹ * e.1 ∈ sl S false} +
+      #{e : G × B | e.1 ∈ sl T false ∧ e.1 * (e.2 : G) ∈ sl S true} +
+      (#{e : G × A | e.1 ∈ sl T true ∧ (e.2 : G) * e.1 ∈ sl S true} +
+      #{e : G × B | e.1 ∈ sl T true ∧ e.1 * (e.2 : G)⁻¹ ∈ sl S false}) := by
+  have h0 : ∀ h, (dlink A B).deg S (false, h) =
+      #{a : A | (a : G)⁻¹ * h ∈ sl S false} + #{b : B | h * (b : G) ∈ sl S true} := by
+    intro h
+    unfold Link.deg
+    congr 1 <;> congr 1 <;> exact Finset.filter_congr fun a _ => by simp [dlink, link, sl]
+  have h1 : ∀ k, (dlink A B).deg S (true, k) =
+      #{a : A | (a : G) * k ∈ sl S true} + #{b : B | k * (b : G)⁻¹ ∈ sl S false} := by
+    intro k
+    unfold Link.deg
+    congr 1 <;> congr 1 <;> exact Finset.filter_congr fun a _ => by simp [dlink, link, sl]
+  rw [sum_split]
+  simp only [h0, h1, Finset.sum_add_distrib]
+  rw [sum_card_eq_card_prod, sum_card_eq_card_prod, sum_card_eq_card_prod,
+    sum_card_eq_card_prod]
+
 /-- Mixing between generator and check vertices for the inverse link. -/
 theorem sum_ddeg_le {Δ : ℕ} {lam : ℝ} (hΔA : A.card ≤ Δ) (hΔB : B.card ≤ Δ) (hlam : 0 ≤ lam)
     (hA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lam ^ 2 * ∑ g, w g ^ 2)
@@ -60,11 +81,46 @@ theorem sum_ddeg_le {Δ : ℕ} {lam : ℝ} (hΔA : A.card ≤ Δ) (hΔB : B.card
     (S T : Finset (Bool × G)) :
     (∑ t ∈ T, (dlink A B).deg S t : ℝ) ≤
       Δ / Fintype.card G * S.card * T.card + 2 * lam * √(S.card * T.card) := by
-  refine sum_deg_le_of_card_le _ hΔA hΔB hlam S T ?_ ?_ <;> rintro (_ | _)
-  · simpa [dlink, link, sl] using card_rowR_le hlam hA (sl T false) (sl S false)
-  · simpa [dlink, link, sl] using card_rowL_le hlam hA (sl T true) (sl S true)
-  · simpa [dlink, link, sl] using card_colL_le hlam hB (sl T false) (sl S true)
-  · simpa [dlink, link, sl] using card_colR_le hlam hB (sl T true) (sl S false)
+  have hId := sum_ddeg_eq (A := A) (B := B) S T
+  have hcast : (∑ t ∈ T, ((dlink A B).deg S t : ℝ)) =
+      ((∑ t ∈ T, (dlink A B).deg S t : ℕ) : ℝ) := by push_cast; rfl
+  rw [hcast, hId]
+  push_cast
+  have h1 := card_rowR_le hlam hA (sl T false) (sl S false)
+  have h2 := card_colL_le hlam hB (sl T false) (sl S true)
+  have h3 := card_rowL_le hlam hA (sl T true) (sl S true)
+  have h4 := card_colR_le hlam hB (sl T true) (sl S false)
+  rw [card_split S, card_split T]
+  set t0 : ℝ := ((sl T false).card : ℝ)
+  set t1 : ℝ := ((sl T true).card : ℝ)
+  set s0 : ℝ := ((sl S false).card : ℝ)
+  set s1 : ℝ := ((sl S true).card : ℝ)
+  have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
+  have hsq := four_sqrt_le (a := t0) (b := s0) (c := s1) (d := t1) (by positivity)
+    (by positivity) (by positivity) (by positivity)
+  have hmean : (A.card : ℝ) * t0 * s0 / Fintype.card G + B.card * t0 * s1 / Fintype.card G +
+      A.card * t1 * s1 / Fintype.card G + B.card * t1 * s0 / Fintype.card G ≤
+      Δ / Fintype.card G * (s0 + s1) * (t0 + t1) := by
+    have hA' : (A.card : ℝ) ≤ Δ := by exact_mod_cast hΔA
+    have hB' : (B.card : ℝ) ≤ Δ := by exact_mod_cast hΔB
+    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, ← add_div, ← add_div]
+    refine div_le_div_of_nonneg_right ?_ hG.le
+    have : 0 ≤ t0 * s0 := by positivity
+    have : 0 ≤ t0 * s1 := by positivity
+    have : 0 ≤ t1 * s1 := by positivity
+    have : 0 ≤ t1 * s0 := by positivity
+    nlinarith
+  nlinarith
+
+omit [Group G] [Fintype G] [DecidableEq G] in
+theorem view_sq00_L00 (x : Sq A B → F2) (q : Sq A B) :
+    view sq00 (L00 A B q) x (q.2.1, q.2.2) = x q := by
+  simp only [view]; rw [isChart_00.eq q]
+
+omit [Fintype G] [DecidableEq G] in
+theorem view_sq11_L11 (x : Sq A B → F2) (q : Sq A B) :
+    view sq11 (L11 A B q) x (q.2.1, q.2.2) = x q := by
+  simp only [view]; rw [isChart_11.eq q]
 
 /-- Squares between `P` (type `00`) and `Q` (type `11`). -/
 theorem card_square_le' {lamA lamB : ℝ} (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB)
@@ -84,6 +140,79 @@ theorem card_square_le' {lamA lamB : ℝ} (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ la
     field_simp
   rwa [e] at h
 
+omit [DecidableEq G] in
+/-- Mixing among the vertices of types `00` and `11` through the square graph `(L00, L11)`. -/
+theorem sum_hammingNorm_genView_le {Δ : ℕ} {lam : ℝ} (hΔA : A.card ≤ Δ) (hΔB : B.card ≤ Δ)
+    (hlam : 0 ≤ lam)
+    (hA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lam ^ 2 * ∑ g, w g ^ 2)
+    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (x : Sq A B → F2) (P Q : Finset (Bool × G)) (hQ : ∀ v ∉ Q, genView x v = 0) :
+    (∑ v ∈ P, hammingNorm (genView x v) : ℝ) ≤
+      (Δ : ℝ) ^ 2 / Fintype.card G * P.card * Q.card + lam ^ 2 * √(P.card * Q.card) := by
+  classical
+  have hcast : (∑ v ∈ P, (hammingNorm (genView x v) : ℝ)) =
+      ((∑ v ∈ P, hammingNorm (genView x v) : ℕ) : ℝ) := by push_cast; rfl
+  rw [hcast, sum_split]
+  simp only [genView, Bool.cond_false, Bool.cond_true]
+  rw [sum_hammingNorm_view isChart_00, sum_hammingNorm_view isChart_11]
+  -- nonzero squares at `P` see check vertices of `Q`
+  have e1 : #{q | L00 A B q ∈ sl P false ∧ x q ≠ 0} ≤
+      #{q | L00 A B q ∈ sl P false ∧ L11 A B q ∈ sl Q true} := by
+    refine Finset.card_le_card fun q hq => ?_
+    obtain ⟨h1, h2⟩ := (Finset.mem_filter.1 hq).2
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, h1, ?_⟩
+    simp only [sl, Finset.mem_filter, Finset.mem_univ, true_and]
+    by_contra hn
+    have := congrFun (hQ _ hn) (q.2.1, q.2.2)
+    simp only [genView, Bool.cond_true, Pi.zero_apply] at this
+    rw [view_sq11_L11] at this
+    exact h2 this
+  have e2 : #{q | L11 A B q ∈ sl P true ∧ x q ≠ 0} ≤
+      #{q | L00 A B q ∈ sl Q false ∧ L11 A B q ∈ sl P true} := by
+    refine Finset.card_le_card fun q hq => ?_
+    obtain ⟨h1, h2⟩ := (Finset.mem_filter.1 hq).2
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_, h1⟩
+    simp only [sl, Finset.mem_filter, Finset.mem_univ, true_and]
+    by_contra hn
+    have := congrFun (hQ _ hn) (q.2.1, q.2.2)
+    simp only [genView, Bool.cond_false, Pi.zero_apply] at this
+    rw [view_sq00_L00] at this
+    exact h2 this
+  have m1 := card_square_le' hlam hlam hA hB (sl P false) (sl Q true)
+  have m2 := card_square_le' hlam hlam hA hB (sl Q false) (sl P true)
+  have e1' : ((#{q | L00 A B q ∈ sl P false ∧ x q ≠ 0} : ℕ) : ℝ) ≤
+      #{q | L00 A B q ∈ sl P false ∧ L11 A B q ∈ sl Q true} := by exact_mod_cast e1
+  have e2' : ((#{q | L11 A B q ∈ sl P true ∧ x q ≠ 0} : ℕ) : ℝ) ≤
+      #{q | L00 A B q ∈ sl Q false ∧ L11 A B q ∈ sl P true} := by exact_mod_cast e2
+  push_cast
+  rw [card_split P, card_split Q]
+  set p₀ : ℝ := ((sl P false).card : ℝ)
+  set p₁ : ℝ := ((sl P true).card : ℝ)
+  set q₀ : ℝ := ((sl Q false).card : ℝ)
+  set q₁ : ℝ := ((sl Q true).card : ℝ)
+  have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
+  have hsq := two_sqrt_le (p₀ := p₀) (p₁ := p₁) (q₀ := q₀) (q₁ := q₁) (by positivity)
+    (by positivity) (by positivity) (by positivity)
+  have hAB : (A.card : ℝ) * B.card ≤ (Δ : ℝ) ^ 2 := by
+    have hA' : (A.card : ℝ) ≤ Δ := by exact_mod_cast hΔA
+    have hB' : (B.card : ℝ) ≤ Δ := by exact_mod_cast hΔB
+    nlinarith [(Nat.cast_nonneg A.card : (0 : ℝ) ≤ A.card),
+      (Nat.cast_nonneg B.card : (0 : ℝ) ≤ B.card)]
+  have hmean : (A.card : ℝ) * B.card * p₀ * q₁ / Fintype.card G +
+      A.card * B.card * q₀ * p₁ / Fintype.card G ≤
+      (Δ : ℝ) ^ 2 / Fintype.card G * (p₀ + p₁) * (q₀ + q₁) := by
+    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div]
+    refine div_le_div_of_nonneg_right ?_ hG.le
+    have : 0 ≤ p₀ * q₁ := by positivity
+    have : 0 ≤ q₀ * p₁ := by positivity
+    have : 0 ≤ p₀ * q₀ := by positivity
+    have : 0 ≤ p₁ * q₁ := by positivity
+    nlinarith
+  have hl2 : 0 ≤ lam * lam := mul_nonneg hlam hlam
+  have : lam * lam * (√(p₀ * q₁) + √(q₀ * p₁)) ≤ lam * lam * √((p₀ + p₁) * (q₀ + q₁)) :=
+    mul_le_mul_of_nonneg_left hsq hl2
+  nlinarith
+
 /-! ### The distance theorem -/
 
 variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
@@ -102,6 +231,15 @@ theorem place_mem_C_Z_01 {c : A × B → F2} (hc : c ∈ productCode CA.dual CB.
       place (L01 A B) h' ((Pi.single h ⟨c, hc⟩ : G → productCode CA.dual CB.dual) h' :
         A × B → F2)) h (fun h' _ hh' => by simp [Pi.single_eq_of_ne hh']) (by simp)]
   simp
+
+omit [DecidableEq G] in
+theorem sum_hammingNorm_genView (x : Sq A B → F2) :
+    ∑ v, hammingNorm (genView x v) = 2 * hammingNorm x := by
+  classical
+  rw [Fintype.sum_prod_type, Fintype.sum_bool]
+  simp only [genView, Bool.cond_true, Bool.cond_false]
+  rw [sum_univ_hammingNorm_view isChart_11, sum_univ_hammingNorm_view isChart_00]
+  ring
 
 /-- **Distance of quantum Tanner codes, `X`-side** (Leverrier–Zémor, Theorem 17). The same
 hypotheses for the dual local codes `C_A^⊥`, `C_B^⊥` make every word of `C_X^⊥` of weight at
@@ -127,25 +265,114 @@ theorem mem_C_Z_of_mem_dual_C_X {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
       (d₁ + 1) * (w : ℝ) ^ 2 * ((d - κ : ℕ) : ℝ))
     {x : Sq A B → F2} (hx : x ∈ (code CA CB).C_X.dual) (hxW : hammingNorm x ≤ W) :
     x ∈ (code CA CB).C_Z := by
-  have hs : ∀ i, IsChart (bif i then L11 A B else L00 A B) (bif i then sq11 else sq00) := by
-    rintro (_ | _)
-    exacts [isChart_00, isChart_11]
-  refine mem_of_reduce (L := fun i => bif i then L01 A B else L10 A B)
-    (s := fun i => bif i then sq01 else sq10) ?_ (code CA CB).C_Z_le_C_X_dual
-    (fun x hx hx0 hxW => ?_) hx hxW
-  · rintro (_ | _)
-    exacts [isChart_10, isChart_01]
-  · have hY : ∀ i h, genView x (i, h) = view (bif i then sq11 else sq00) h x := by
-      rintro (_ | _) h <;> rfl
-    have hloc : ∀ v, genView x v ∈ dualTensor CA.dual CB.dual := by
-      rintro ⟨_ | _, h⟩
-      exacts [((mem_dual_C_X_iff x).1 hx h).1, ((mem_dual_C_X_iff x).1 hx h).2]
-    obtain ⟨⟨_ | _, h⟩, c, hc, hlt⟩ := exists_reduce_of_views hlam hdA hdB hrob hκ
-      hκd hpunct hd' hd'd hw' hκw' hdec hw0 hC1 hC2 hC3 hC4 hC5 (dlink_compatible x)
-      (sum_ddeg_le hΔA hΔB hlam hA hB)
-      (sum_hammingNorm_pair_le hs hΔA hΔB hlam (card_square_le' hlam hlam hA hB) hY)
-      (sum_hammingNorm_pair hs hY) hloc hx0 hxW
-    exacts [⟨false, h, c, place_mem_C_Z_10 hc h, hlt⟩, ⟨true, h, c, place_mem_C_Z_01 hc h, hlt⟩]
+  induction hn : hammingNorm x using Nat.strong_induction_on generalizing x with
+  | _ n ih =>
+  by_cases hx0 : x = 0
+  · rw [hx0]; exact Submodule.zero_mem _
+  have hY : ∀ v, genView x v ∈ dualTensor CA.dual CB.dual := by
+    rintro ⟨_ | _, h⟩
+    · exact ((mem_dual_C_X_iff x).1 hx h).1
+    · exact ((mem_dual_C_X_iff x).1 hx h).2
+  have hne : ∃ v, genView x v ≠ 0 := by
+    obtain ⟨q, hq⟩ : ∃ q, x q ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact hx0 (funext h)
+    refine ⟨(false, L00 A B q), fun h0 => hq ?_⟩
+    have := congrFun h0 (q.2.1, q.2.2)
+    simp only [genView, Bool.cond_false, Pi.zero_apply] at this
+    rwa [view_sq00_L00] at this
+  -- the support of the check views is small
+  have hd0 : 0 < d := by omega
+  have hScard : #{v | genView x v ≠ 0} * d ≤ 2 * W := by
+    calc #{v | genView x v ≠ 0} * d = #{v | genView x v ≠ 0} • d := by rw [smul_eq_mul]
+      _ ≤ ∑ v ∈ {v | genView x v ≠ 0}, hammingNorm (genView x v) :=
+          Finset.card_nsmul_le_sum _ _ _ fun v hv => by
+            have := min_le_hammingNorm_of_mem_dualTensor hdA hdB (hY v)
+              (Finset.mem_filter.1 hv).2
+            rwa [min_self] at this
+      _ ≤ ∑ v, hammingNorm (genView x v) :=
+          Finset.sum_le_sum_of_subset (Finset.subset_univ _)
+      _ = 2 * hammingNorm x := sum_hammingNorm_genView x
+      _ ≤ 2 * W := Nat.mul_le_mul_left _ hxW
+  have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
+  have hC1' : 2 * ((Δ : ℝ) / Fintype.card G) * (#{v | genView x v ≠ 0} : ℕ) ≤
+      ((d - κ : ℕ) : ℝ) := by
+    have hn : 2 * Δ * #{v | genView x v ≠ 0} ≤ (d - κ) * Fintype.card G := by
+      have : 2 * Δ * #{v | genView x v ≠ 0} * d ≤ (d - κ) * Fintype.card G * d := by
+        have h1 : 2 * Δ * (#{v | genView x v ≠ 0} * d) ≤ 2 * Δ * (2 * W) :=
+          Nat.mul_le_mul_left _ hScard
+        calc 2 * Δ * #{v | genView x v ≠ 0} * d = 2 * Δ * (#{v | genView x v ≠ 0} * d) := by
+              ring
+          _ ≤ 2 * Δ * (2 * W) := h1
+          _ = 4 * Δ * W := by ring
+          _ ≤ (d - κ) * d * Fintype.card G := hC1
+          _ = (d - κ) * Fintype.card G * d := by ring
+      exact Nat.le_of_mul_le_mul_right this hd0
+    have hn' : (2 * Δ * #{v | genView x v ≠ 0} : ℝ) ≤ ((d - κ : ℕ) : ℝ) * Fintype.card G := by
+      exact_mod_cast hn
+    rw [show 2 * ((Δ : ℝ) / Fintype.card G) * ((#{v | genView x v ≠ 0} : ℕ) : ℝ) =
+      (2 * Δ * #{v | genView x v ≠ 0}) / Fintype.card G by ring, div_le_iff₀ hG]
+    exact hn'
+  have hC2' : 2 * ((Δ : ℝ) ^ 2 / Fintype.card G) * (#{v | genView x v ≠ 0} : ℕ) ≤ w := by
+    have hn : 2 * Δ ^ 2 * #{v | genView x v ≠ 0} ≤ w * Fintype.card G := by
+      have : 2 * Δ ^ 2 * #{v | genView x v ≠ 0} * d ≤ w * Fintype.card G * d := by
+        have h1 : 2 * Δ ^ 2 * (#{v | genView x v ≠ 0} * d) ≤ 2 * Δ ^ 2 * (2 * W) :=
+          Nat.mul_le_mul_left _ hScard
+        calc 2 * Δ ^ 2 * #{v | genView x v ≠ 0} * d =
+              2 * Δ ^ 2 * (#{v | genView x v ≠ 0} * d) := by ring
+          _ ≤ 2 * Δ ^ 2 * (2 * W) := h1
+          _ = 4 * Δ ^ 2 * W := by ring
+          _ ≤ w * d * Fintype.card G := hC2
+          _ = w * Fintype.card G * d := by ring
+      exact Nat.le_of_mul_le_mul_right this hd0
+    have hn' : (2 * (Δ : ℝ) ^ 2 * #{v | genView x v ≠ 0} : ℝ) ≤ (w : ℝ) * Fintype.card G := by
+      exact_mod_cast hn
+    rw [show 2 * ((Δ : ℝ) ^ 2 / Fintype.card G) * ((#{v | genView x v ≠ 0} : ℕ) : ℝ) =
+      (2 * Δ ^ 2 * #{v | genView x v ≠ 0}) / Fintype.card G by ring, div_le_iff₀ hG]
+    exact hn'
+  have hC3' : 16 * (lam ^ 2) ^ 2 ≤ (w : ℝ) ^ 2 := by
+    rw [← pow_mul]; exact hC3
+  have hC4' : 16 * (m₀ : ℝ) * (2 * lam) ^ 2 ≤ ((d - κ : ℕ) : ℝ) ^ 2 := by
+    have e : 16 * (m₀ : ℝ) * (2 * lam) ^ 2 = 64 * m₀ * lam ^ 2 := by ring
+    rw [e]; exact hC4
+  have hC5' : 2 * ((Fintype.card A + Fintype.card B : ℕ) : ℝ) *
+      (8 * (lam ^ 2) ^ 2 * (2 * lam) ^ 2 + 4 * lam ^ 2 * (2 * lam) ^ 2 * w) <
+      (d₁ + 1) * (w : ℝ) ^ 2 * ((d - κ : ℕ) : ℝ) := by
+    have e : 8 * (lam ^ 2) ^ 2 * (2 * lam) ^ 2 + 4 * lam ^ 2 * (2 * lam) ^ 2 * w =
+        32 * lam ^ 6 + 16 * lam ^ 4 * (w : ℝ) := by ring
+    rw [e, Fintype.card_coe, Fintype.card_coe]
+    exact hC5
+  obtain ⟨t, c, hc, hlt⟩ := Link.exists_reduce (L := dlink A B) (μ := (Δ : ℝ) / Fintype.card G)
+    (lam := 2 * lam) (μQ := (Δ : ℝ) ^ 2 / Fintype.card G) (lamQ := lam ^ 2)
+    (dlink_compatible x) hdA hdB hrob hκ hκd hpunct hd' hd'd hw'
+    (by simpa [Fintype.card_coe] using hκw') (by simpa [Fintype.card_coe] using hdec) hw0
+    (by positivity) (by positivity) (by positivity) (sum_ddeg_le hΔA hΔB hlam hA hB)
+    (fun P Q hQ => sum_hammingNorm_genView_le hΔA hΔB hlam hA hB x P Q hQ) hY hC1' hC2'
+    hC3' hC4' hC5' hne
+  rcases t with ⟨_ | _, h⟩
+  · -- a generator at a vertex of type `10`
+    have hw := hammingNorm_sub_place isChart_10 h x c
+    have hX : chkView x (false, h) = view sq10 h x := rfl
+    rw [hX] at hlt
+    have hp := place_mem_C_Z_10 hc h
+    have hx' : x - place (L10 A B) h c ∈ (code CA CB).C_X.dual :=
+      Submodule.sub_mem _ hx ((code CA CB).C_Z_le_C_X_dual hp)
+    have hmem := ih _ (by omega) hx' (by omega) rfl
+    have e : x = (x - place (L10 A B) h c) + place (L10 A B) h c := by abel
+    rw [e]
+    exact Submodule.add_mem _ hmem hp
+  · -- a generator at a vertex of type `01`
+    have hw := hammingNorm_sub_place isChart_01 h x c
+    have hX : chkView x (true, h) = view sq01 h x := rfl
+    rw [hX] at hlt
+    have hp := place_mem_C_Z_01 hc h
+    have hx' : x - place (L01 A B) h c ∈ (code CA CB).C_X.dual :=
+      Submodule.sub_mem _ hx ((code CA CB).C_Z_le_C_X_dual hp)
+    have hmem := ih _ (by omega) hx' (by omega) rfl
+    have e : x = (x - place (L01 A B) h c) + place (L01 A B) h c := by abel
+    rw [e]
+    exact Submodule.add_mem _ hmem hp
 
 /-- **Quantum Tanner codes have distance larger than `W`** (Leverrier–Zémor, Theorem 17): with
 the hypotheses of `mem_C_X_of_mem_dual_C_Z` for `(C_A, C_B)` and of `mem_C_Z_of_mem_dual_C_X`

@@ -62,12 +62,10 @@ A gadget is certified when its failure event is witnessed in its own region. The
   `∑ l ∈ R, ρ l`.
 * **Assumed cluster witness**: `Witnessed.ofCluster` certifies any gadget whose failure is known
   to force a connected half-faulty cluster of size at least `d` in a graph of degree `≤ Δ` on its
-  locations; `ofCluster` takes this as an explicit hypothesis. This file proves it for the three
-  gadgets above. Later files prove it for the `X̄ X̄` (rough) merge
-  (`SurfaceComputation.witnessed_mergeXX` in `FTQCLean.FT.SurfaceRoughWitness`) and, as statements
-  about decoding problems, for the `Z` frame of a smooth split and the stages of the patch
-  rotation of Fig. 17.24 (`witnessed_split`, `witnessed_xStage`, `witnessed_zStage` in
-  `FTQCLean.FT.SurfaceSplitWitness`).
+  locations. The library proves this for the three gadgets above; for the `X̄ X̄` (rough) merge,
+  the splits and the patch rotation of Fig. 17.24 the library has the distance statements
+  (`LatticeSurgery.RoughSeam.xx_decode`, `LatticeSurgery.RoughSeam.xx_sharp`) but not the cluster
+  witness, and `ofCluster` takes it as an explicit hypothesis.
 
 All certificates have the form `clusterBound V Δ d p = V / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`;
 `clusterBound_le_uniform` bounds all of them, for patches of distance `d`, by one uniform function

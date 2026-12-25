@@ -127,6 +127,44 @@ section Config
 
 variable {α β : Type*} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β] {c r : ℕ}
 
+/-- **Events on the image of a support.** For any property `P` of subsets of the check sockets,
+the configurations under which the image of the sockets of `S` has `P` number
+`#{T | P T} n! / C(n, |S| c)`. -/
+theorem card_config_mul_choose (hcard : Fintype.card α * c = Fintype.card β * r)
+    (S : Finset α) (P : Finset (β × Fin r) → Prop) [DecidablePred P] :
+    #{σ : α × Fin c ≃ β × Fin r | P ((S ×ˢ (univ : Finset (Fin c))).map σ.toEmbedding)} *
+        (Fintype.card β * r).choose (#S * c) =
+      #{T ∈ powersetCard (#S * c) (univ : Finset (β × Fin r)) | P T} *
+        (Fintype.card β * r).factorial := by
+  set X : Finset (α × Fin c) := S ×ˢ univ
+  have hX : #X = #S * c := by rw [card_product, card_univ, Fintype.card_fin]
+  have hPQ : Fintype.card (α × Fin c) = Fintype.card (β × Fin r) := by
+    simp only [Fintype.card_prod, Fintype.card_fin, hcard]
+  have hQ : Fintype.card (β × Fin r) = Fintype.card β * r := by
+    rw [Fintype.card_prod, Fintype.card_fin]
+  set 𝒯 : Finset (Finset (β × Fin r)) := {T ∈ powersetCard (#S * c) univ | P T}
+  have hE : ({σ : α × Fin c ≃ β × Fin r | P (X.map σ.toEmbedding)} : Finset _) =
+      ({σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding ∈ 𝒯} : Finset _) := by
+    ext σ
+    simp only [mem_filter, mem_univ, true_and, 𝒯, mem_powersetCard, subset_univ, card_map, hX]
+  rw [hE]
+  have hsum : #{σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding ∈ 𝒯} =
+      ∑ T ∈ 𝒯, #{σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding = T} := by
+    rw [card_eq_sum_card_fiberwise (f := fun σ : α × Fin c ≃ β × Fin r => X.map σ.toEmbedding)
+      (s := ({σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding ∈ 𝒯} : Finset _)) (t := 𝒯)
+      fun σ hσ => (mem_filter.1 hσ).2]
+    refine sum_congr rfl fun T hT => congrArg card ?_
+    ext σ
+    simp only [mem_filter, mem_univ, true_and]
+    exact ⟨fun h => h.2, fun h => ⟨h ▸ hT, h⟩⟩
+  have hf : ∀ T ∈ 𝒯, #{σ : α × Fin c ≃ β × Fin r | X.map σ.toEmbedding = T} *
+      (Fintype.card β * r).choose (#S * c) = (Fintype.card β * r).factorial := by
+    intro T hT
+    have hTc : #T = #X := by rw [hX]; exact (mem_powersetCard.1 (mem_filter.1 hT).1).2
+    have := card_map_eq_mul_choose hPQ X hTc
+    rwa [hQ, hX] at this
+  rw [hsum, sum_mul, sum_congr rfl hf, sum_const, smul_eq_mul]
+
 /-- **The image of a fixed support rarely hits few checks**: at most `n! C(|β|, k) (k / |β|)^L`
 configurations, where `L = |S| c`. -/
 theorem card_smallConfig_le (hcard : Fintype.card α * c = Fintype.card β * r) (S : Finset α)

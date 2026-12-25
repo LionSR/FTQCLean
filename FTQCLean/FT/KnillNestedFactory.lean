@@ -12,7 +12,7 @@ import FTQCLean.FT.KnillFactoryBridge
 Nature 434, 39 (2005); Gottesman, Section 16.1, titled only; book lines L8921, L13867, L15313)
 **assuming** a recursive layout (`KnillConcat.RecLayout.Sound`). This file builds a circuit model
 of the full nested recursion of Knill's Bell-pair factories and **derives** the layout from it,
-in the dynamic form `KnillConcat.RecLayout.SoundD` of `FTQCLean.FT.KnillRecursiveLayout`; the
+in the dynamic form `KnillConcat.RecLayout.SoundD` of `FTQCLean.FT.KnillFactoryBridge`; the
 threshold of the nested scheme follows with explicit constants.
 
 ## The circuit model

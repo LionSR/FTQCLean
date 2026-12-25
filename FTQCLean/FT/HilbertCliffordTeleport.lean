@@ -348,11 +348,98 @@ theorem teleCircuit_branch (S : StabCode ι) (M : κ' → Symp ι F2)
               (Ubar *ᵥ (S.projector *ᵥ (Pauli.toMatrix (GenPauli.ofSymp (knillRecord mx mz
                 (knillTotal G Mx Mz Cf (teleCorr M δ w mx mz) E (Gb.out φb).1
                   (Gb.out φb).2))) *ᵥ χ)))) := by
-  obtain ⟨φb, G, Mx, Mz, Cf, cb, hcard, hG, hMx, hMz, hCf, hval⟩ :=
-    exists_layers_of_isPauliFault hPb (teleCorr M δ w mx mz) mx mz hPf
-  refine ⟨φb, G, Mx, Mz, Cf, cb, fun _ => hcard, hG, hMx, hMz, hCf, fun E χ => ?_⟩
-  rw [teleCircuit, hval, cliffordAncState, teleport_chain, smul_smul,
-    ← Matrix.mulVec_mulVec _ Ubar S.projector]
+  obtain ⟨hPf1, hPf2⟩ := hPf
+  have he : Function.Injective fun p : Fin 2 × ι => ((p.1.succ, p.2) : Fin 3 × ι) := by
+    rintro ⟨a, i⟩ ⟨b, j⟩ h
+    simp only [Prod.mk.injEq, Fin.succ_inj] at h
+    rw [h.1, h.2]
+  obtain ⟨hFb, hrb⟩ := prep_restrict_of_injective Pb he (Pf := fun l => Pf (Sum.inl l))
+    (Φ' := Φ.toLeft) (fun l hl => hPf1 _ (by simpa using hl))
+    (fun l hl => hPf2 _ (by simpa using hl))
+  obtain ⟨φb, hφb, cb, hb⟩ := hPb _ _ hFb
+  set G := lprod fun i => Pf (Sum.inr (Sum.inl i))
+  set Mx := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inl i)))
+  set Mz := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inl i))))
+  set Cf := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr i))))
+  have L1 : IsLayer (fun i => Pf (Sum.inr (Sum.inl i))) Φ.toRight.toLeft {0, 1} :=
+    isLayer_of (fun i => {(0, i), (1, i)}) (fun i hi => hPf1 _ (by simpa using hi))
+      (fun i hi => hPf2 _ (by simpa using hi)) (by
+        intro i q hq
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hq
+        rcases hq with rfl | rfl <;> simp)
+  have L2 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inl i)))) Φ.toRight.toRight.toLeft {0} :=
+    isLayer_of (fun i => {(0, i)}) (fun i hi => hPf1 _ (by simpa using hi))
+      (fun i hi => hPf2 _ (by simpa using hi)) (by
+        intro i q hq
+        rw [Finset.mem_singleton] at hq
+        subst hq
+        simp)
+  have L3 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inl i)))))
+      Φ.toRight.toRight.toRight.toLeft {1} :=
+    isLayer_of (fun i => {(1, i)}) (fun i hi => hPf1 _ (by simpa using hi))
+      (fun i hi => hPf2 _ (by simpa using hi)) (by
+        intro i q hq
+        rw [Finset.mem_singleton] at hq
+        subst hq
+        simp)
+  have L4 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr i)))))
+      Φ.toRight.toRight.toRight.toRight {2} :=
+    isLayer_of (fun i => {(2, i)}) (fun i hi => hPf1 _ (by simpa using hi))
+      (fun i hi => hPf2 _ (by simpa using hi)) (by
+        intro i q hq
+        rw [Finset.mem_singleton] at hq
+        subst hq
+        simp)
+  have hG : ∀ i, G.x (2, i) = 0 ∧ G.z (2, i) = 0 := fun i => L1.eq_zero (Or.inr (by decide))
+  have hMx : ∀ i, (Mx.x (1, i) = 0 ∧ Mx.z (1, i) = 0) ∧ (Mx.x (2, i) = 0 ∧ Mx.z (2, i) = 0) :=
+    fun i => ⟨L2.eq_zero (Or.inr (by decide)), L2.eq_zero (Or.inr (by decide))⟩
+  have hMz : ∀ i, (Mz.x (0, i) = 0 ∧ Mz.z (0, i) = 0) ∧ (Mz.x (2, i) = 0 ∧ Mz.z (2, i) = 0) :=
+    fun i => ⟨L3.eq_zero (Or.inr (by decide)), L3.eq_zero (Or.inr (by decide))⟩
+  have hCf : ∀ i, (Cf.x (0, i) = 0 ∧ Cf.z (0, i) = 0) ∧ (Cf.x (1, i) = 0 ∧ Cf.z (1, i) = 0) :=
+    fun i => ⟨L4.eq_zero (Or.inr (by decide)), L4.eq_zero (Or.inr (by decide))⟩
+  -- the number of faults of the frame branch
+  have hcount : ∀ ρ₀, (cliffordTeleport S.hat M δ w Gb).faults (teleFaults S φb G Mx Mz Cf ρ₀) ≤
+      Φ.card := by
+    intro ρ₀
+    have c1 : gateCount (blkSymp 0 G) (blkSymp 1 G) ≤ Φ.toRight.toLeft.card :=
+      L1.gateCount_le 0 1
+    have c2 : hammingNorm (fun i => Mx.z (0, i)) ≤ Φ.toRight.toRight.toLeft.card :=
+      (L2.hammingNorm_le 0).2
+    have c3 : hammingNorm (fun i => Mz.x (1, i)) ≤ Φ.toRight.toRight.toRight.toLeft.card :=
+      (L3.hammingNorm_le 1).1
+    have c4 : Symp.weight (blkSymp 2 Cf) ≤ Φ.toRight.toRight.toRight.toRight.card :=
+      L4.weight_le 2
+    have hc := card_knillLoc Φ
+    change Gb.faults φb + (gateCount (blkSymp 0 G) (blkSymp 1 G) +
+      hammingNorm (fun i => Mz.x (1, i)) + hammingNorm (fun i => Mx.z (0, i))) +
+      Symp.weight (blkSymp 2 Cf) ≤ Φ.card
+    omega
+  -- the value of the branch
+  have hbranch : ∀ E : Pauli ι, ∀ χ : (ι → F2) → ℂ,
+      (teleCircuit M δ w Pb mx mz).pauliBranch Pf *ᵥ (Pauli.toMatrix E *ᵥ χ) =
+        (cb * knillAmp mx mz (knillTotal G Mx Mz Cf (teleCorr M δ w mx mz) E (Gb.out φb).1
+          (Gb.out φb).2)) •
+          (Pauli.toMatrix (GenPauli.ofSymp (blkSymp 2 (knillTotal G Mx Mz Cf
+            (teleCorr M δ w mx mz) E (Gb.out φb).1 (Gb.out φb).2))) *ᵥ
+            (Ubar *ᵥ (S.projector *ᵥ (Pauli.toMatrix (GenPauli.ofSymp (knillRecord mx mz
+              (knillTotal G Mx Mz Cf (teleCorr M δ w mx mz) E (Gb.out φb).1
+                (Gb.out φb).2))) *ᵥ χ)))) := by
+    intro E χ
+    have hanc : knillAnc Pb (fun l => Pauli.toMatrix (Pf (Sum.inl l))) =
+        cb • (Pauli.toMatrix (glueP (pairEquiv ι) (GenPauli.ofSymp (Gb.out φb).1)
+          (GenPauli.ofSymp (Gb.out φb).2)) *ᵥ vecState (Ubar * S.projector)) := by
+      rw [← cliffordAncState, ← hb]
+      exact congrArg Pb.eval hrb
+    have hbody : knillBody (Pauli.toMatrix (teleCorr M δ w mx mz))
+        (fun l => Pauli.toMatrix (Pf (Sum.inr l))) =
+        Pauli.toMatrix Cf * Pauli.toMatrix (teleCorr M δ w mx mz) * (Pauli.toMatrix Mz * 1) *
+          (Pauli.toMatrix Mx * 1) * (Pauli.toMatrix G * cnotMat 0 1) :=
+      knillBody_pauli _ _
+    rw [teleCircuit, ecCircuit_pauliBranch, hbody, hanc, map_smul, Matrix.mul_smul,
+      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, embedLin_mulVec]
+    simp only [Matrix.mul_one, ← Matrix.mulVec_mulVec]
+    rw [teleport_chain, smul_smul, ← Matrix.mulVec_mulVec _ Ubar S.projector]
+  exact ⟨φb, G, Mx, Mz, Cf, cb, hcount, hG, hMx, hMz, hCf, hbranch⟩
 
 /-- **The Pauli branches of the teleportation circuit realize the frame teleportation gadget.**
 Let the generators `M` lie in the stabilizer space of the code `S`, let the decoder `δ` correct

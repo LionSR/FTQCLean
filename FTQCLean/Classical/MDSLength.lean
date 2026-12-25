@@ -166,11 +166,12 @@ theorem card_le_of_mds (C : LinearCode K ι) (hk : 2 ≤ finrank K C)
   rw [pow_one] at this
   omega
 
-omit [Fintype K] in
-/-- The nonzero words of a linear MDS code have weight at least `n + 1 - k`. -/
-theorem IsMDS.le_hammingNorm {C : LinearCode K ι} (hC : IsMDS C) {x : ι → K} (hx : x ∈ C)
-    (hx0 : x ≠ 0) : Fintype.card ι + 1 - finrank K C ≤ hammingNorm x := by
+/-- **Bush's bound for MDS codes**: `n ≤ q + k - 1` when `k ≥ 2`. -/
+theorem IsMDS.card_le {C : LinearCode K ι} (hC : IsMDS C) (hk : 2 ≤ finrank K C) :
+    Fintype.card ι ≤ Fintype.card K + finrank K C - 1 := by
+  refine card_le_of_mds C hk fun x hx hx0 => ?_
   have h1 := minDist_le_hammingNorm C hx hx0
+  have hkn : finrank K C ≤ Fintype.card ι := by simpa using Submodule.finrank_le C
   have h2 : ClassicalCode.minDist (C : Set (ι → K)) = (Fintype.card ι + 1 - finrank K C : ℕ) := by
     have := hC
     rw [IsMDS] at this
@@ -185,11 +186,6 @@ theorem IsMDS.le_hammingNorm {C : LinearCode K ι} (hC : IsMDS C) {x : ι → K}
     omega
   rw [h2] at h1
   exact_mod_cast h1
-
-/-- **Bush's bound for MDS codes**: `n ≤ q + k - 1` when `k ≥ 2`. -/
-theorem IsMDS.card_le {C : LinearCode K ι} (hC : IsMDS C) (hk : 2 ≤ finrank K C) :
-    Fintype.card ι ≤ Fintype.card K + finrank K C - 1 :=
-  card_le_of_mds C hk fun _ hx hx0 => hC.le_hammingNorm hx hx0
 
 /-- **The dual bound**: an MDS code with `n - k ≥ 2` has dimension `k ≤ q - 1`. -/
 theorem IsMDS.finrank_le {C : LinearCode K ι} (hC : IsMDS C)

@@ -868,6 +868,9 @@ theorem advOf_out (hg : b.Good rk) (ν : AdvNoise (b.pnoisy out hg) I) :
   rw [lawG_const out hg]
   rfl
 
+theorem advOf_rate (hg : b.Good rk) (ν : AdvNoise (b.pnoisy out hg) I) :
+    (advOf out hg ν).rate = ν.rate := rfl
+
 end PBot
 
 end Bot

@@ -499,6 +499,14 @@ noncomputable def idealMBProtocolOn (hV : V ≤ Symp.dual V) (hd : DistGE V (2 *
     prepTarget_le_dual := hT
     prep_pcp := PrepGadget.idealWithError_isPCP T t }
 
+theorem idealMBProtocolOn_prepTarget (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1))
+    (T : Submodule F2 (Symp ι F2)) (hVT : V ≤ T) (hT : T ≤ Symp.dual V) {G₁ G₂ : Type}
+    (act : G₁ → (Symp ι F2 →+ Symp ι F2)) (hact : ∀ g, IsFrameAction V (act g))
+    (act₂ : G₂ → (Symp ι F2 × Symp ι F2 →+ Symp ι F2 × Symp ι F2))
+    (hact₂ : ∀ g, IsPairFrameAction V (act₂ g)) {P : Symp ι F2} (hP : P ∈ Symp.dual V) :
+    (idealMBProtocolOn hV hd T hVT hT act hact act₂ hact₂ hP).prepTarget = T :=
+  rfl
+
 /-- **One level of fault tolerance for every stabilizer code, every prepared logical stabilizer
 state and every circuit**, for the full outcome distribution: under adversarial local stochastic
 noise of rate `q`, the outcome distribution of `FT(C)` is within

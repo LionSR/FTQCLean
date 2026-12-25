@@ -1,5 +1,0 @@
-size toric6 max deficiency in one final cluster found: 2
-size toric8 max deficiency in one final cluster found: 3
-size ring40 max deficiency in one final cluster found: 2
-size rand max deficiency in one final cluster found: 3
-size rand max deficiency in one final cluster found: 3

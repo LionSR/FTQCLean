@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.CSSCleaning
 import FTQCLean.Stabilizer.LogicalCounting
 import FTQCLean.Stabilizer.Subsystem
 
@@ -133,15 +132,33 @@ omit [DecidableEq ι] in
 -/
 theorem dressedCount_eq_zero_iff (A : Finset ι) :
     C.dressedCount A = 0 ↔
-      Symp.dual C.stab.hat ⊓ Symp.supported (A : Set ι) ≤ C.gaugeHat :=
-  Submodule.finrank_inf_sub_finrank_inf_eq_zero_iff C.gaugeHat_le_dual_hat _
+      Symp.dual C.stab.hat ⊓ Symp.supported (A : Set ι) ≤ C.gaugeHat := by
+  rw [dressedCount, Nat.sub_eq_zero_iff_le]
+  have hle : C.gaugeHat ⊓ Symp.supported (A : Set ι) ≤
+      Symp.dual C.stab.hat ⊓ Symp.supported (A : Set ι) :=
+    inf_le_inf_right _ C.gaugeHat_le_dual_hat
+  constructor
+  · intro h
+    rw [← Submodule.eq_of_le_of_finrank_le hle h]
+    exact inf_le_left
+  · intro h
+    exact Submodule.finrank_mono fun v hv => ⟨h hv, hv.2⟩
 
 omit [DecidableEq ι] in
 /-- No nontrivial bare logical operator is supported on `A` exactly when `bareCount A = 0`. -/
 theorem bareCount_eq_zero_iff (A : Finset ι) :
     C.bareCount A = 0 ↔
-      Symp.dual C.gaugeHat ⊓ Symp.supported (A : Set ι) ≤ C.stab.hat :=
-  Submodule.finrank_inf_sub_finrank_inf_eq_zero_iff C.hat_le_dual_gaugeHat _
+      Symp.dual C.gaugeHat ⊓ Symp.supported (A : Set ι) ≤ C.stab.hat := by
+  rw [bareCount, Nat.sub_eq_zero_iff_le]
+  have hle : C.stab.hat ⊓ Symp.supported (A : Set ι) ≤
+      Symp.dual C.gaugeHat ⊓ Symp.supported (A : Set ι) :=
+    inf_le_inf_right _ C.hat_le_dual_gaugeHat
+  constructor
+  · intro h
+    rw [← Submodule.eq_of_le_of_finrank_le hle h]
+    exact inf_le_left
+  · intro h
+    exact Submodule.finrank_mono fun v hv => ⟨h hv, hv.2⟩
 
 /-- If no nontrivial dressed logical operator is supported on `A`, all `2 k` bare logical
 operators are supported on `Aᶜ`. -/

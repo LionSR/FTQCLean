@@ -139,7 +139,7 @@ theorem data_add_frame (decS : (κ → F2) → (κ → F2) × (Q → F2)) (x : E
   | zero =>
     intro _
     funext q
-    simp [dataBefore_zero, frame, phys, physG]
+    simp [dataBefore_zero, frame, phys]
   | succ t ih =>
     intro ht
     have h : t < T := ht

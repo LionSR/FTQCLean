@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Pauli.Matrix.Intertwine
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Stabilizer.Logical
 import FTQCLean.Stabilizer.Hilbert.Sectors
@@ -226,37 +225,61 @@ noncomputable def encoder (z : L.ZeroState) : Encoder S.codeSpace (lam → F2) :
 logical qubits (Gottesman, Section 3.4.2, pp. 53-54). -/
 theorem toMatrix_toHom_mul_encoderMatrix (z : L.ZeroState) (P : Pauli lam) :
     toMatrix (L.toHom P) * L.encoderMatrix z = L.encoderMatrix z * toMatrix P := by
-  refine toMatrix_map_mul_of_generators L.toHom L.toHom_scalar_one ?_ ?_ P
-  · intro j
-    have hX : ∀ x : lam → F2, toMatrix (X j) *ᵥ Pi.single x 1 =
-        Pi.single (x + Pi.single j 1) 1 := by
-      intro x
-      funext t
-      rw [Matrix.mulVec_single_one, Matrix.col_apply, Pauli.toMatrix_X_apply, Pi.single_apply]
-    ext c x
-    have hcol : (toMatrix (L.toHom (X j)) * L.encoderMatrix z) *ᵥ Pi.single x 1 =
-        (L.encoderMatrix z * toMatrix (X j)) *ᵥ Pi.single x 1 := by
-      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hX x,
-        L.encoderMatrix_mulVec_single z x, L.encoderMatrix_mulVec_single z,
-        Matrix.mulVec_mulVec, ← map_mul, ← map_mul, GenPauli.X_def, ← GenPauli.ofX_add,
-        add_comm]
-    have hentry := congrFun hcol c
-    simpa [Matrix.mulVec_single_one] using hentry
-  · intro j
-    have hZ : ∀ x : lam → F2, toMatrix (Z j) *ᵥ Pi.single x 1 =
-        ((-1 : ℂ) ^ (x j).val) • Pi.single x 1 := by
-      intro x
-      funext t
-      rw [Matrix.mulVec_single_one, Matrix.col_apply, Pauli.toMatrix_Z_apply, Pi.smul_apply,
-        Pi.single_apply, smul_eq_mul]
-      split_ifs <;> simp
-    ext c x
-    have hcol : (toMatrix (L.toHom (Z j)) * L.encoderMatrix z) *ᵥ Pi.single x 1 =
-        (L.encoderMatrix z * toMatrix (Z j)) *ᵥ Pi.single x 1 := by
-      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hZ x, Matrix.mulVec_smul,
-        L.encoderMatrix_mulVec_single z x, L.toHom_Z, L.zbar_mulVec_toHom_ofX z j x]
-    have hentry := congrFun hcol c
-    simpa [Matrix.mulVec_single_one] using hentry
+  let U := L.encoderMatrix z
+  let H : Subgroup (Pauli lam) :=
+    { carrier := {Q | toMatrix (L.toHom Q) * U = U * toMatrix Q}
+      one_mem' := by simp
+      mul_mem' := by
+        intro Q R hQ hR
+        change toMatrix (L.toHom (Q * R)) * U = U * toMatrix (Q * R)
+        rw [map_mul, map_mul, map_mul, Matrix.mul_assoc, hR, ← Matrix.mul_assoc, hQ,
+          Matrix.mul_assoc]
+      inv_mem' := by
+        intro Q hQ
+        change toMatrix (L.toHom Q⁻¹) * U = U * toMatrix Q⁻¹
+        have h1 : toMatrix (L.toHom Q⁻¹) * (toMatrix (L.toHom Q) * U) * toMatrix Q⁻¹ =
+            toMatrix (L.toHom Q⁻¹) * (U * toMatrix Q) * toMatrix Q⁻¹ := by rw [hQ]
+        rw [← Matrix.mul_assoc, ← map_mul, ← map_mul, inv_mul_cancel, map_one, map_one,
+          Matrix.one_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← map_mul, mul_inv_cancel, map_one,
+          Matrix.mul_one] at h1
+        exact h1.symm }
+  have htop : (⊤ : Subgroup (Pauli lam)) ≤ H := by
+    rw [← Pauli.closure_generators, Subgroup.closure_le]
+    rintro Q ((rfl | ⟨j, rfl⟩) | ⟨j, rfl⟩)
+    · change toMatrix (L.toHom (scalar 1)) * U = U * toMatrix (scalar 1)
+      rw [L.toHom_scalar_one, Pauli.toMatrix_scalar, Pauli.toMatrix_scalar, Matrix.smul_mul,
+        Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
+    · change toMatrix (L.toHom (X j)) * U = U * toMatrix (X j)
+      have hX : ∀ x : lam → F2, toMatrix (X j) *ᵥ Pi.single x 1 =
+          Pi.single (x + Pi.single j 1) 1 := by
+        intro x
+        funext t
+        rw [Matrix.mulVec_single_one, Matrix.col_apply, Pauli.toMatrix_X_apply, Pi.single_apply]
+      ext c x
+      have hcol : (toMatrix (L.toHom (X j)) * U) *ᵥ Pi.single x 1 =
+          (U * toMatrix (X j)) *ᵥ Pi.single x 1 := by
+        rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hX x,
+          L.encoderMatrix_mulVec_single z x, L.encoderMatrix_mulVec_single z,
+          Matrix.mulVec_mulVec, ← map_mul, ← map_mul, GenPauli.X_def, ← GenPauli.ofX_add,
+          add_comm]
+      have hentry := congrFun hcol c
+      simpa [Matrix.mulVec_single_one] using hentry
+    · change toMatrix (L.toHom (Z j)) * U = U * toMatrix (Z j)
+      have hZ : ∀ x : lam → F2, toMatrix (Z j) *ᵥ Pi.single x 1 =
+          ((-1 : ℂ) ^ (x j).val) • Pi.single x 1 := by
+        intro x
+        funext t
+        rw [Matrix.mulVec_single_one, Matrix.col_apply, Pauli.toMatrix_Z_apply, Pi.smul_apply,
+          Pi.single_apply, smul_eq_mul]
+        split_ifs <;> simp
+      ext c x
+      have hcol : (toMatrix (L.toHom (Z j)) * U) *ᵥ Pi.single x 1 =
+          (U * toMatrix (Z j)) *ᵥ Pi.single x 1 := by
+        rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hZ x, Matrix.mulVec_smul,
+          L.encoderMatrix_mulVec_single z x, L.toHom_Z, L.zbar_mulVec_toHom_ofX z j x]
+      have hentry := congrFun hcol c
+      simpa [Matrix.mulVec_single_one] using hentry
+  exact htop (Subgroup.mem_top P)
 
 /-- An element of the normalizer acts on encoded states as the logical Pauli operator it
 performs (Gottesman, Section 3.4.2, pp. 53-54, and Proposition 3.10). -/

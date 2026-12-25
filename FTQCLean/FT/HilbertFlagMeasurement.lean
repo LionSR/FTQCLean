@@ -190,8 +190,33 @@ theorem gateMat_pushes (g : FGate w) : Pushes (H.gateMat g) (H.gateH g) := by
 theorem gateOp_eq (k : Fin w) :
     H.C.gateOp k = Symp.mk (Pi.single (H.C.pos k) (Symp.x H.C.ctrl k))
       (Pi.single (H.C.pos k) (Symp.z H.C.ctrl k)) := by
-  rw [← push_single1, LocationFlagCircuit.gateOp, mask, single1, ← Pi.single_mul_left,
-    ← Pi.single_mul_left, one_mul, one_mul]
+  apply Symp.ext_xz <;> funext i
+  · rw [LocationFlagCircuit.gateOp, x_push]
+    by_cases hi : ∃ k', H.C.pos k' = i
+    · obtain ⟨k', rfl⟩ := hi
+      rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
+        ext k''; simp [H.C.pos_injective.eq_iff], sum_singleton]
+      by_cases hk : k' = k
+      · subst hk
+        simp [mask]
+      · simp [mask, hk, H.C.pos_injective.ne hk]
+    · simp only [not_exists] at hi
+      rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
+        ext k''; simp [hi k''], sum_empty]
+      rw [Symp.x_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
+  · rw [LocationFlagCircuit.gateOp, z_push]
+    by_cases hi : ∃ k', H.C.pos k' = i
+    · obtain ⟨k', rfl⟩ := hi
+      rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
+        ext k''; simp [H.C.pos_injective.eq_iff], sum_singleton]
+      by_cases hk : k' = k
+      · subst hk
+        simp [mask]
+      · simp [mask, hk, H.C.pos_injective.ne hk]
+    · simp only [not_exists] at hi
+      rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
+        ext k''; simp [hi k''], sum_empty]
+      rw [Symp.z_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
 
 /-- **The gates act on the register frame as in the frame model.** -/
 theorem emb_act (g : FGate w) (F : FFrame ι) :
@@ -587,6 +612,9 @@ section Read
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
 
 omit [Fintype ι] [DecidableEq ι] in
+theorem sum_F2 (f : F2 → ℂ) : ∑ a : F2, f a = f 0 + f 1 := Fin.sum_univ_two f
+
+omit [Fintype ι] [DecidableEq ι] in
 theorem single_vec2 (c : Fin 2 → F2) (a r : F2) :
     (Pi.single c (1 : ℂ) : (Fin 2 → F2) → ℂ) ![a, r] = if a = c 0 ∧ r = c 1 then 1 else 0 := by
   rw [Pi.single_apply]
@@ -617,7 +645,7 @@ theorem read_ideal (b f : F2) {M : Pauli ι} {χ : (ι → F2) → ℂ}
         χ := by
   rw [hχ]
   funext d
-  rw [read_mulVec, F2.sum_eq, Pi.smul_apply, smul_eq_mul]
+  rw [read_mulVec, sum_F2, Pi.smul_apply, smul_eq_mul]
   change hadA b 0 * (χ d * (Pi.single ![0, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![0, f] +
       χ d * (Pi.single ![1, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![0, f]) +
     hadA b 1 * (χ d * (Pi.single ![0, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![1, f] +
@@ -681,6 +709,36 @@ def locFault : FLoc w → Pauli (ι ⊕ Fin 2) → LocFault
 theorem locFault_one (L : FLoc w) : H.locFault L 1 = 0 := by
   funext j
   cases L <;> fin_cases j <;> rfl
+
+theorem push_single1 (k : Fin w) (u v : F2) :
+    push H.C.pos (single1 k u v) = Symp.mk (Pi.single (H.C.pos k) u) (Pi.single (H.C.pos k) v) := by
+  apply Symp.ext_xz <;> funext i
+  · rw [x_push]
+    by_cases hi : ∃ k', H.C.pos k' = i
+    · obtain ⟨k', rfl⟩ := hi
+      rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
+        ext k''; simp [H.C.pos_injective.eq_iff], sum_singleton]
+      by_cases hk : k' = k
+      · subst hk
+        simp [single1]
+      · simp [single1, hk, H.C.pos_injective.ne hk]
+    · simp only [not_exists] at hi
+      rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
+        ext k''; simp [hi k''], sum_empty]
+      rw [Symp.x_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
+  · rw [z_push]
+    by_cases hi : ∃ k', H.C.pos k' = i
+    · obtain ⟨k', rfl⟩ := hi
+      rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
+        ext k''; simp [H.C.pos_injective.eq_iff], sum_singleton]
+      by_cases hk : k' = k
+      · subst hk
+        simp [single1]
+      · simp [single1, hk, H.C.pos_injective.ne hk]
+    · simp only [not_exists] at hi
+      rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
+        ext k''; simp [hi k''], sum_empty]
+      rw [Symp.z_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
 
 /-- **The frame of the local fault read off a Pauli operator on the qubits of a location is the
 vector of the operator.** -/
@@ -749,6 +807,9 @@ end Circuit
 section Realize
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem f2_eq_of_add_eq_zero : ∀ a b : F2, a + b = 0 → b = a := by decide
 
 namespace FlagHCircuit
 
@@ -838,11 +899,11 @@ theorem flagMeasCircuit_realizes (hS : ScheduleOK w) (o r : F2) {X : Set ((ι �
   · constructor
     · by_contra hb
       have hb' : ¬ (o + H.C.gadget.bit e (fun L => H.locFault L (P L)) = 0) := fun h =>
-        hb (CharTwo.add_eq_zero.1 h).symm
+        hb (f2_eq_of_add_eq_zero _ _ h)
       exact hne (by simp [hb'])
     · by_contra hf
       have hf' : ¬ (r + H.C.gadget.flag (fun L => H.locFault L (P L)) = 0) := fun h =>
-        hf (CharTwo.add_eq_zero.1 h).symm
+        hf (f2_eq_of_add_eq_zero _ _ h)
       exact hne (by simp [hf'])
 
 end FlagHCircuit

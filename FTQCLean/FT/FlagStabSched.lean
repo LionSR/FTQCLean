@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagCSSSched
-import FTQCLean.Pauli.Product
 
 /-!
 # Flag error correction of stabilizer codes with generators of weight at most seven
@@ -132,14 +131,24 @@ theorem stabCode_flagShorEC_isFTEC (S : StabCode ι) {κ : Type*} [Fintype κ] [
       exact ⟨⟨Fintype.equivFin κ k, (Fintype.equivFin κ k).isLt⟩, by
         simp only [CSSFlag.elem_index]⟩
 
+omit [DecidableEq ι] in
+theorem weight_ofX (x : ι → F2) : (Pauli.ofX x : Pauli ι).weight = hammingNorm x := by
+  rw [GenPauli.weight_eq_card_support, hammingNorm]
+  exact congrArg Finset.card (Finset.ext fun i => by simp)
+
+omit [DecidableEq ι] in
+theorem weight_ofZ (z : ι → F2) : (Pauli.ofZ z : Pauli ι).weight = hammingNorm z := by
+  rw [GenPauli.weight_eq_card_support, hammingNorm]
+  exact congrArg Finset.card (Finset.ext fun i => by simp)
+
 theorem xzzxGenerators_weight_le (m : ℕ)
     (k : (Fin (2 * m + 2) × Fin m) ⊕ (Fin (2 * m + 2) × Fin m)) :
     (xzzxGenerators m k).weight ≤ 4 := by
   rw [xzzxGenerators, checkerboardH, PauliAut.weight_hadamardOn]
   rcases k with k | k
-  · rw [CSSCode.checkGenerators_inl, GenPauli.weight_ofX]
+  · rw [CSSCode.checkGenerators_inl, weight_ofX]
     exact rowWeightLe_rotHX m k
-  · rw [CSSCode.checkGenerators_inr, GenPauli.weight_ofZ]
+  · rw [CSSCode.checkGenerators_inr, weight_ofZ]
     exact rowWeightLe_rotHZ m k
 
 /-- **The XZZX surface code of distance `2 m + 1` corrects `m` faults with flag circuits**: each

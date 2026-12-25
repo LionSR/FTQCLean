@@ -291,11 +291,19 @@ noncomputable def embU {e : κ → ι} (he : Function.Injective e)
     (U : Matrix.unitaryGroup (κ → F2) ℂ) : Matrix.unitaryGroup (ι → F2) ℂ :=
   ⟨embMat e U, embMat_mem_unitary he U.property⟩
 
+theorem onSite_apply_entry' {ν : Type*} [Fintype ν] [DecidableEq ν] (j : ν)
+    (K : Matrix F2 F2 ℂ) (t s : ν → F2) :
+    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
+  unfold Qubit.onSite
+  rw [Matrix.piKron_update_apply]
+  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
+    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
+
 /-- **A single-qubit gate on `j` is moved to the qubit `e j`.** -/
 theorem embMat_onSite {e : κ → ι} (he : Function.Injective e) (j : κ) (K : Matrix F2 F2 ℂ) :
     embMat e (Qubit.onSite j K) = Qubit.onSite (e j) K := by
   ext t s
-  rw [embMat_apply, Qubit.onSite_apply, Qubit.onSite_apply]
+  rw [embMat_apply, onSite_apply_entry', onSite_apply_entry']
   simp only [Function.comp_apply]
   have hiff : ((∀ i, (∀ k, e k ≠ i) → t i = s i) ∧ ∀ k ≠ j, t (e k) = s (e k)) ↔
       ∀ i ≠ e j, t i = s i := by

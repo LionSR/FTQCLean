@@ -111,34 +111,6 @@ theorem le_hammingNorm_hermitianDual [DecidableEq L] (hL : finrank K L = 2) {k :
 
 variable [DecidableEq K]
 
-/-- A Hermitian self-orthogonal code over `GF(q²)`, `q` odd, whose Hermitian dual has minimum
-weight at least `d` gives a `[[n, n - 2 dim C, ≥ d]]_q` stabilizer code
-(`Hermitian.exists_fieldStabCode` for the Frobenius of `L / K`). -/
-theorem exists_fieldStabCode_of_hermitianDual [DecidableEq L] {ι : Type*} [Fintype ι] {p : ℕ}
-    [Fact p.Prime] [Algebra (ZMod p) K] (hp : Odd p) (hL : finrank K L = 2) (C : LinearCode L ι)
-    (hC : C ≤ C.hermitianDual (frob (K := K) (L := L) : L →+* L)) {d : ℕ}
-    (hd : ∀ y ∈ C.hermitianDual (frob (K := K) (L := L) : L →+* L), y ≠ 0 →
-      d ≤ hammingNorm y) :
-    ∃ (S : FieldStabCode p K ι) (hS : S.IsTrue),
-      S.numLogicalF hS + 2 * finrank L C = Fintype.card ι ∧ S.DistGE d := by
-  classical
-  obtain ⟨β, hβ⟩ := exists_frob_ne hL
-  exact Hermitian.exists_fieldStabCode (frob (K := K)) hp (frob_frob hL) hβ hL C hC
-    fun y hy hyC => hd y hy fun h0 => hyC (h0 ▸ C.zero_mem)
-
-/-- The form of `exists_fieldStabCode_of_hermitianDual` in characteristic two. -/
-theorem exists_evenFieldStabCode_of_hermitianDual [DecidableEq L] {ι : Type*} [Fintype ι]
-    [Algebra (ZMod 2) K] (hL : finrank K L = 2) (C : LinearCode L ι)
-    (hC : C ≤ C.hermitianDual (frob (K := K) (L := L) : L →+* L)) {d : ℕ}
-    (hd : ∀ y ∈ C.hermitianDual (frob (K := K) (L := L) : L →+* L), y ≠ 0 →
-      d ≤ hammingNorm y) :
-    ∃ (S : EvenFieldStabCode K ι) (hS : S.IsTrue),
-      S.numLogicalF hS + 2 * finrank L C = Fintype.card ι ∧ S.DistGE d := by
-  classical
-  obtain ⟨β, hβ⟩ := exists_frob_ne hL
-  exact Hermitian.exists_evenFieldStabCode (frob (K := K)) (frob_frob hL) hβ hL C hC
-    fun y hy hyC => hd y hy fun h0 => hyC (h0 ▸ C.zero_mem)
-
 /-- **Quantum MDS codes of length `q²`, odd characteristic.** For a quadratic extension
 `L = 𝔽_{q²}` of `K = 𝔽_q` and `k ≤ q - 1`, there is a true `GF(q)` stabilizer code on `q²`
 registers with `q² - 2k` logical registers and distance at least `k + 1`. -/
@@ -147,10 +119,16 @@ theorem exists_quantumMDS_hermitian_field {p : ℕ} [Fact p.Prime] [Algebra (ZMo
     ∃ (S : FieldStabCode p K L) (hS : S.IsTrue),
       S.numLogicalF hS + 2 * k = Fintype.card K ^ 2 ∧ S.DistGE (k + 1) := by
   classical
-  have hkL : k ≤ Fintype.card L := by rw [card_eq_sq hL, sq]; nlinarith
-  have h := exists_fieldStabCode_of_hermitianDual hp hL (reedSolomon (id : L → L) k)
-    (le_hermitianDual_full hL hk) fun _ hy hy0 => le_hammingNorm_hermitianDual hL hkL hy hy0
-  rwa [finrank_reedSolomon Function.injective_id hkL, card_eq_sq hL] at h
+  obtain ⟨β, hβ⟩ := exists_frob_ne hL
+  have hkL : k ≤ Fintype.card L := by
+    rw [card_eq_sq hL, sq]
+    nlinarith
+  obtain ⟨S, hS, h1, h2⟩ := Hermitian.exists_fieldStabCode (frob (K := K)) hp (frob_frob hL) hβ
+    hL (reedSolomon (id : L → L) k) (le_hermitianDual_full hL hk) (d := k + 1)
+    fun y hy hyC => le_hammingNorm_hermitianDual hL hkL hy fun h0 => hyC (h0 ▸ Submodule.zero_mem _)
+  refine ⟨S, hS, ?_, h2⟩
+  rw [finrank_reedSolomon Function.injective_id hkL, card_eq_sq hL] at h1
+  exact h1
 
 /-- **Quantum MDS codes of length `q²`, even characteristic.** -/
 theorem exists_quantumMDS_hermitian_even [Algebra (ZMod 2) K] (hL : finrank K L = 2) {k : ℕ}
@@ -158,10 +136,16 @@ theorem exists_quantumMDS_hermitian_even [Algebra (ZMod 2) K] (hL : finrank K L 
     ∃ (S : EvenFieldStabCode K L) (hS : S.IsTrue),
       S.numLogicalF hS + 2 * k = Fintype.card K ^ 2 ∧ S.DistGE (k + 1) := by
   classical
-  have hkL : k ≤ Fintype.card L := by rw [card_eq_sq hL, sq]; nlinarith
-  have h := exists_evenFieldStabCode_of_hermitianDual hL (reedSolomon (id : L → L) k)
-    (le_hermitianDual_full hL hk) fun _ hy hy0 => le_hammingNorm_hermitianDual hL hkL hy hy0
-  rwa [finrank_reedSolomon Function.injective_id hkL, card_eq_sq hL] at h
+  obtain ⟨β, hβ⟩ := exists_frob_ne hL
+  have hkL : k ≤ Fintype.card L := by
+    rw [card_eq_sq hL, sq]
+    nlinarith
+  obtain ⟨S, hS, h1, h2⟩ := Hermitian.exists_evenFieldStabCode (frob (K := K)) (frob_frob hL) hβ
+    hL (reedSolomon (id : L → L) k) (le_hermitianDual_full hL hk) (d := k + 1)
+    fun y hy hyC => le_hammingNorm_hermitianDual hL hkL hy fun h0 => hyC (h0 ▸ Submodule.zero_mem _)
+  refine ⟨S, hS, ?_, h2⟩
+  rw [finrank_reedSolomon Function.injective_id hkL, card_eq_sq hL] at h1
+  exact h1
 
 /-! ### Exact distances -/
 

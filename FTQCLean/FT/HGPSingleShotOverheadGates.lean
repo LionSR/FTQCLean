@@ -76,8 +76,8 @@ def GatesBound {c b r : ℕ} (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2)
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **Constant-overhead transversal CNOT circuits with single-shot decoding under circuit noise**
-(a step toward Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes
-`H m` whose hypergraph products have `N_m` data qubits and at least `k_m` logical qubits, with
+(Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes `H m` whose
+hypergraph products have `N_m` data qubits and at least `k_m` logical qubits, with
 `N_m (r - c)² = k_m (r² + c²)`, and both distances greater than `A_m`, such that the following
 holds. Fix gate degrees `a, d ≥ 1`, a schedule depth `S`, a composite-fault structure `(s, K')`, a
 rate `0 ≤ p ≤ min(p_comp(r, a, d, S, s, K'), p_comp(r, d, a, S, s, K'))`, a polynomial `A N^β` and
@@ -125,10 +125,29 @@ theorem exists_css_constant_overhead_gates {c r : ℕ} (hc121 : 121 ≤ c) (hcr 
   have hNβ : (1 : ℝ) ≤ N ^ β := Real.one_le_rpow hN1 hβ
   have hT1 : (T : ℝ) + 1 ≤ (A + 1) * N ^ β := by nlinarith
   have hB1 : (B : ℝ) ≤ (A + 1) * N ^ β := by nlinarith
+  have hcard : (Fintype.card (BQ (Fin B) c (famB r m) r ⊕ BX (Fin B) c (famB r m) r) : ℝ) ≤
+      B * (2 * N) := by
+    have h := card_noise c (famB r m) r
+    rw [Fintype.card_sum] at h
+    rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_prod, Fintype.card_fin, ← mul_add, h]
+    simp only [N, famN]
+    push_cast
+    have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
+    have : ((famB r m : ℝ) * r) ^ 2 + ((c : ℝ) * famB r m) ^ 2 + (c * famB r m) * (famB r m * r)
+        ≤ 2 * (((famB r m : ℝ) * r) ^ 2 + ((c : ℝ) * famB r m) ^ 2) := by
+      nlinarith [sq_nonneg ((famB r m : ℝ) * r - c * famB r m)]
+    exact mul_le_mul_of_nonneg_left this hB0
+  have hdeg : (1 : ℝ) ≤ Real.exp 1 * (degG r : ℝ) := by
+    have h1 : (1 : ℝ) ≤ degG r := by exact_mod_cast degG_pos hr
+    have h2 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp (by norm_num)
+    nlinarith
   have hC : 2 * (Fintype.card (BQ (Fin B) c (famB r m) r ⊕ BX (Fin B) c (famB r m) r) : ℝ) /
       (Real.exp 1 * (degG r : ℝ)) ≤ (A + 1) * N ^ β * (4 * N) := by
-    refine (card_noise_blocks_div_le B c hr m).trans ?_
-    gcongr
+    refine (div_le_self (by positivity) hdeg).trans ?_
+    calc 2 * (Fintype.card (BQ (Fin B) c (famB r m) r ⊕ BX (Fin B) c (famB r m) r) : ℝ)
+        ≤ 2 * (B * (2 * N)) := by linarith
+      _ = B * (4 * N) := by ring
+      _ ≤ (A + 1) * N ^ β * (4 * N) := by gcongr
   have hh : (0 : ℝ) ≤ (1 / 2) ^ (m + 1) := by positivity
   calc 2 * (((T : ℝ) + 1) * (2 * (Fintype.card (BQ (Fin B) c (famB r m) r ⊕
           BX (Fin B) c (famB r m) r) : ℝ) / (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ (m + 1)))

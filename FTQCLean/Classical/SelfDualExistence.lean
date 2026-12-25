@@ -118,6 +118,12 @@ theorem IsSelfDual.reindex {C : LinearCode K ι} (e : ι ≃ κ) (hC : C.IsSelfD
   unfold IsSelfDual at *
   rw [dual_reindex, hC]
 
+theorem hammingNorm_comp_equiv [DecidableEq K] (e : ι ≃ κ) (x : κ → K) :
+    hammingNorm (x ∘ e) = hammingNorm x := by
+  classical
+  simp only [hammingNorm, card_filter, Function.comp]
+  exact e.sum_comp fun j => if x j ≠ 0 then 1 else 0
+
 /-- A self-orthogonal code of half the length is self-dual. -/
 theorem isSelfDual_of_le_dual {C : LinearCode K ι} (h : C ≤ C.dual)
     (hdim : 2 * finrank K C = Fintype.card ι) : C.IsSelfDual := by

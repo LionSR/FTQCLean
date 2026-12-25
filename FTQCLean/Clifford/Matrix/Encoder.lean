@@ -15,8 +15,8 @@ apply a Clifford unitary. The unitary is the one that maps the operators `Z` on 
 the generators of the stabilizer and `X`, `Z` on the data qubits to the logical operators; it
 exists by `StabFrame.IsValid.exists_pauliAut` and the surjectivity of `Clifford.conjAut`. The
 book's Procedure 6.6, which writes such a unitary as an explicit circuit from the standard form
-of the stabilizer, is in `FTQCLean.Clifford.StandardEncoder`; an explicit circuit for the
-five-qubit code is `CliffordCircuit.fiveQubitEncoder`.
+of the stabilizer, is not formalized; an explicit circuit for the five-qubit code is
+`CliffordCircuit.fiveQubitEncoder`.
 
 Source: Gottesman, Section 6.4.1.
 

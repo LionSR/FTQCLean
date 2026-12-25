@@ -14,7 +14,7 @@ erasure. With half-edge rounds (`UnionFind.grow`) the bound is `2s`.
 
 The argument: every odd cluster has, by parity, an edge of the error with exactly one end in
 the cluster; erased edges are grown from the start, so it is an edge of the error outside the
-erasure, and one of its half-edges is grown in this round (`exists_ungrown_of_isOdd`). Hence each
+erasure, and one of its half-edges is grown in this round (`exists_grow_of_isOdd`). Hence each
 round with an odd cluster grows a new half-edge of the `2s` half-edges of the error outside the
 erasure (`grow_iterate_fixed`).
 
@@ -28,14 +28,12 @@ namespace UnionFind
 variable {V E : Type*} [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
 variable {ends : E → V × V} {O : V → Prop} [DecidablePred O]
 
-omit [DecidableEq E] in
 /-- **An odd cluster grows a half-edge of the error.** If the syndrome is the relative boundary
-of `z` and a cluster is odd, some half-edge of an edge of the support of `z` at a node of this
-cluster is not grown yet. The next round grows it. -/
-theorem exists_ungrown_of_isOdd {σ : V → F2} {z : E → F2} (hσ : relBd ends O z = σ)
+of `z` and a cluster is odd, a round of growth adds a half-edge of an edge of the support of `z`
+that was not grown before. -/
+theorem exists_grow_of_isOdd {σ : V → F2} {z : E → F2} (hσ : relBd ends O z = σ)
     {H : Finset (E × Bool)} {p : V ⊕ E} (hodd : IsOdd ends O H σ p) :
-    ∃ h : E × Bool, z h.1 ≠ 0 ∧ h ∉ H ∧ ((halfGraph ends H).Reachable p (.inl (endOf ends h)) ∨
-      (halfGraph ends H).Reachable p (.inr h.1)) := by
+    ∃ h : E × Bool, z h.1 ≠ 0 ∧ h ∉ H ∧ h ∈ grow ends O σ H := by
   classical
   by_contra hne
   push Not at hne
@@ -45,7 +43,7 @@ theorem exists_ungrown_of_isOdd {σ : V → F2} {z : E → F2} (hσ : relBd ends
       G.Reachable p (.inr h.1)) → h ∈ H := by
     intro h hz hr
     by_contra hH
-    exact hr.elim (hne h hz hH).1 (hne h hz hH).2
+    exact hne h hz hH (Finset.mem_union_right _ (mem_filter.2 ⟨mem_univ _, p, hodd, hr⟩))
   have hclosed : ∀ (e : E) (b : Bool), z e ≠ 0 → endOf ends (e, b) ∈ W →
       endOf ends (e, !b) ∈ W := by
     intro e b hz hb
@@ -89,9 +87,7 @@ theorem card_ungrown_grow_lt {σ : V → F2} {z : E → F2} (hσ : relBd ends O 
     push Not at h
     exact hH (grow_eq_of_forall_not_isOdd h)
   obtain ⟨p, hp⟩ := hodd
-  obtain ⟨h, hz, hnot, hr⟩ := exists_ungrown_of_isOdd hσ hp
-  have hin : h ∈ grow ends O σ H :=
-    Finset.mem_union_right _ (mem_filter.2 ⟨mem_univ _, p, hp, hr⟩)
+  obtain ⟨h, hz, hnot, hin⟩ := exists_grow_of_isOdd hσ hp
   refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨?_, fun heq => ?_⟩)
   · exact Finset.sdiff_subset_sdiff (subset_refl _) (subset_grow σ H)
   · have hmem : h ∈ ungrown z H := by

@@ -46,8 +46,17 @@ variable {ι : Type*} [Fintype ι] {C : Finset (ι → ZMod 2)} {e : ℕ}
 /-- **The balls around a perfect code tile the space.** -/
 theorem card_mul_ball (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 ≤ hammingDist x y)
     (hcov : ∀ x, ∃ c ∈ C, hammingDist x c ≤ e) :
-    #C * hammingBallCard 2 (Fintype.card ι) e = 2 ^ Fintype.card ι :=
-  QaryLloyd.card_mul_ball (p := 2) hd hcov
+    #C * hammingBallCard 2 (Fintype.card ι) e = 2 ^ Fintype.card ι := by
+  classical
+  apply le_antisymm
+  · have := ClassicalCode.card_biUnion_hammingBall (α := ZMod 2) hd
+    rw [ZMod.card] at this
+    rw [← this]
+    exact (card_le_univ _).trans_eq (by simp)
+  · have := ClassicalCode.sphere_covering_bound (C := C) (ρ := e) fun y => by
+      obtain ⟨c, hc, h⟩ := hcov y
+      exact ⟨c, by simpa using hc, h⟩
+    simpa using this
 
 theorem ball_dvd (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 ≤ hammingDist x y)
     (hcov : ∀ x, ∃ c ∈ C, hammingDist x c ≤ e) :
@@ -72,7 +81,7 @@ theorem perfect_one (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 3 ≤ hammingDis
 /-! ### `e = 2` -/
 
 theorem two_mul_ball_two (n : ℕ) : 2 * (hammingBallCard 2 n 2 : ℤ) = n ^ 2 + n + 2 := by
-  have := QaryLloyd.two_mul_choose_two n
+  have := two_mul_choose_two n
   simp only [hammingBallCard, sum_range_succ, sum_range_zero, Nat.choose_zero_right,
     Nat.choose_one_right, Nat.reduceSub, one_pow, one_mul, zero_add]
   push_cast

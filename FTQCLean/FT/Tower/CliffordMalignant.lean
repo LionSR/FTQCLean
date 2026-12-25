@@ -48,7 +48,6 @@ are the **idle sites** `STower.IdleSite`.
 4. **The pruned threshold `1 / 231681`** for the three towers, with the threshold of
    eq. (14.61) for `M_2 = 231681` (`STower.toleratesRate_pruned`,
    `STower.towerS_born_toleratesRate_pruned`, `STower.towerS_born_toleratesRate_of_lt_pruned`,
-   `STower.box_subset_thresholdRegion_towerS`,
    `ATower.adaptive_toleratesRate_of_lt_pruned`, `MTower.magic_toleratesRate_of_lt_pruned`), the
    accuracy `T (231681 p) ^ (2 ^ l) / 231681` of level `l`
    (`STower.towerS_born_statDist_le_pruned`, `ATower.adaptive_statDist_le_pruned`,
@@ -521,7 +520,7 @@ theorem mem_supp_of_mem_outs {Q L : Type} [DecidableEq L] {P : List (L × Op Q)}
   simp only [Prod.mk.injEq] at he
   obtain ⟨rfl, rfl⟩ := he
   obtain rfl : op' = op := congrArg Prod.snd (List.inj_on_of_nodup_map hP hmem' hj rfl)
-  rwa [Op.hasSupp_toBit] at hq
+  rwa [Op.supp_toBit] at hq
 
 /-- At most `|supp op|` links enter a location. -/
 theorem card_in_le_supp (D : CSSTower.Circuit Out) {j : D.L} {op : Op D.Q}
@@ -772,21 +771,6 @@ theorem towerS_born_toleratesRate_of_lt_pruned (C : Circuit Out)
     (hC : PrepFirstH C.gates ∅ C.prog) {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 231681) :
     ToleratesRate (Loc := fun k => (towerS C k).L) I (fun k => snoisy (towerS C k)) p :=
   towerS_born_toleratesRate_pruned C hC hp0 (by rwa [fixedThreshold_pairCountsOf (by norm_num)])
-
-/-- **The box around the noiseless point inside the threshold region of the Clifford tower**:
-every nonnegative profile with all rates below `1 / 231681`. -/
-theorem box_subset_thresholdRegion_towerS (C : Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog) :
-    {r : LocKind → ℝ | 0 ≤ r ∧ ∀ κ, r κ < 1 / 231681} ⊆
-      thresholdRegion (Loc := fun k => (towerS C k).L) I (fun k => snoisy (towerS C k))
-        (fun k => (towerS C k).skindAt) := by
-  intro r hr
-  have : Nonempty LocKind := ⟨.prep⟩
-  obtain ⟨κ₀, hκ₀⟩ := Finite.exists_max r
-  have hp0 : 0 < max (r κ₀) (1 / 600000) := lt_max_of_lt_right (by norm_num)
-  have hp : max (r κ₀) (1 / 600000) < 1 / 231681 := max_lt (hr.2 κ₀) (by norm_num)
-  exact ⟨hr.1, ToleratesRate.toleratesProfile
-    (towerS_born_toleratesRate_of_lt_pruned C hC hp0 hp)
-    fun κ => (hκ₀ κ).trans (le_max_left _ _)⟩
 
 /-- **Theorem 10.4 with its overhead for the Clifford tower, pruned constant**: for
 `0 < p < 1 / 231681` and `ε > 0`, some level is `ε`-accurate under every adversarial local

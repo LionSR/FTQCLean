@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.GroupTheory.Centralizer
 import FTQCLean.Clifford.Circuit
 import FTQCLean.Clifford.Encoding
 import FTQCLean.Clifford.Matrix.Encoder
@@ -330,6 +329,9 @@ theorem apply_swap {a b : Fin n} (hab : a ≠ b) (P : Pauli (Fin n)) :
         decide
       · simp [hpa, hpb]
 
+private theorem f2_eq_one_of_ne_zero {a : F2} (h : a ≠ 0) : a = 1 :=
+  (F2.eq_zero_or_eq_one a).resolve_left h
+
 private theorem f2_eq_zero_of_ne_one {a : F2} (h : a ≠ 1) : a = 0 :=
   (F2.eq_zero_or_eq_one a).resolve_right h
 
@@ -460,7 +462,7 @@ theorem stageGates_spec (c : Fin n) (P : Pauli (Fin n))
         · rw [h0] at h; exact absurd h (by decide)
         · exact h
       · simp only [h0, ↓reduceIte, circ_apply_nil]
-        exact F2.eq_one_of_ne_zero h0
+        exact f2_eq_one_of_ne_zero h0
     generalize CliffordCircuit.apply (if P.x (pivot c P) = 0 then
         [CliffordGate.H (pivot c P)] else []) P = P1 at hx1
     by_cases hqc : pivot c P = c
@@ -942,7 +944,7 @@ theorem pauli_apply_Z (m : Fin n → F2) (q : Fin n) :
     simp [GenPauli.toSymp_ofX]
   split_ifs with h
   · exact PauliAut.inner_apply_of_form_eq_zero (by rw [hform, h])
-  · exact PauliAut.inner_apply_of_form_eq_one (by rw [hform]; exact F2.eq_one_of_ne_zero h)
+  · exact PauliAut.inner_apply_of_form_eq_one (by rw [hform]; exact f2_eq_one_of_ne_zero h)
 
 /-! ### The encoder of Procedure 6.6 -/
 
@@ -1110,14 +1112,25 @@ theorem commute_stdEncoder_apply_logical (hS : S.IsBasis g) {q : Fin n} (hq : r 
     rw [hgen]
     exact hP
   rw [closure_range_comp, mem_pmap] at hP'
-  have hne : ∀ j, q ≠ qb hr j := fun j h => by
-    have := congrArg Fin.val h
-    simp only [val_qb] at this
-    omega
-  have h1 : Commute (X q) (φ⁻¹ P) := (Subgroup.commute_of_mem_closure (Set.forall_mem_range.2
-    fun j => Pauli.commute_iff.2 (by simp [Symp.form_apply, (hne j).symm])) hP').symm
-  have h2 : Commute (Z q) (φ⁻¹ P) := (Subgroup.commute_of_mem_closure (Set.forall_mem_range.2
-    fun j => Pauli.commute_iff.2 (by simp [Symp.form_apply])) hP').symm
+  have hcent : ∀ Q ∈ Subgroup.closure (Set.range fun j => (Z (qb hr j) : Pauli (Fin n))),
+      Commute (X q) Q ∧ Commute (Z q) Q := by
+    intro Q hQ
+    induction hQ using Subgroup.closure_induction with
+    | mem Q hQ =>
+      obtain ⟨j, rfl⟩ := hQ
+      have hne : q ≠ qb hr j := fun h => by
+        have := congrArg Fin.val h
+        simp only [val_qb] at this
+        omega
+      refine ⟨Pauli.commute_iff.2 ?_, Pauli.commute_iff.2 ?_⟩
+      · rw [Symp.form_apply]
+        simp [hne]
+      · rw [Symp.form_apply]
+        simp
+    | one => exact ⟨Commute.one_right _, Commute.one_right _⟩
+    | mul Q R _ _ hQ hR => exact ⟨hQ.1.mul_right hR.1, hQ.2.mul_right hR.2⟩
+    | inv Q _ hQ => exact ⟨hQ.1.inv_right, hQ.2.inv_right⟩
+  obtain ⟨h1, h2⟩ := hcent _ hP'
   rw [← CliffordCircuit.toPauliAut_apply, ← CliffordCircuit.toPauliAut_apply]
   have hPeq : P = φ (φ⁻¹ P) := by simp
   rw [hPeq]

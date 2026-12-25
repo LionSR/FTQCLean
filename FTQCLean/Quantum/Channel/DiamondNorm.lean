@@ -771,6 +771,15 @@ noncomputable def piMap (Φ : ∀ i, Matrix (X i) (X i) ℂ →ₗ[ℂ] Matrix (
   map_add' ρ σ := by simp [add_smul, Finset.sum_add_distrib]
   map_smul' c ρ := by simp [Finset.smul_sum, smul_smul]
 
+omit [DecidableEq ι] [∀ i, Fintype (X i)] in
+/-- A matrix unit of the register is the product of the matrix units of the sites. -/
+theorem single_eq_piKron (x y : ∀ i, X i) :
+    (single x y (1 : ℂ) : Matrix (∀ i, X i) (∀ i, X i) ℂ) =
+      piKron fun i => single (x i) (y i) (1 : ℂ) := by
+  ext p q
+  simp only [piKron_apply, single_apply, Finset.prod_boole, Finset.mem_univ, true_imp_iff,
+    funext_iff, ← forall_and]
+
 theorem piMap_single (Φ : ∀ i, Matrix (X i) (X i) ℂ →ₗ[ℂ] Matrix (X i) (X i) ℂ)
     (x y : ∀ i, X i) :
     piMap Φ (single x y 1) = piKron fun i => Φ i (single (x i) (y i) 1) := by
@@ -827,7 +836,7 @@ theorem piMap_comp (Φ Ψ : ∀ i, Matrix (X i) (X i) ℂ →ₗ[ℂ] Matrix (X 
 theorem piMap_id : piMap (fun i => (LinearMap.id : Matrix (X i) (X i) ℂ →ₗ[ℂ] _)) =
     LinearMap.id := by
   refine linearMap_ext_single fun x y => ?_
-  rw [piMap_single, LinearMap.id_apply, Matrix.single_one_eq_piKron]
+  rw [piMap_single, LinearMap.id_apply, single_eq_piKron]
   rfl
 
 /-- The map of an independent product of Kraus families is the tensor product of the maps
@@ -835,7 +844,7 @@ theorem piMap_id : piMap (fun i => (LinearMap.id : Matrix (X i) (X i) ℂ →ₗ
 theorem map_pi_eq_piMap (K : ∀ i, KrausFamily (X i) (X i)) :
     (KrausFamily.pi K).map = piMap fun i => (K i).map := by
   refine linearMap_ext_single fun x y => ?_
-  rw [piMap_single, Matrix.single_one_eq_piKron, KrausFamily.map_pi_piKron]
+  rw [piMap_single, single_eq_piKron, KrausFamily.map_pi_piKron]
 
 omit [∀ i, Fintype (X i)] in
 /-- One factor of a product of entries replaced by `χ`. -/

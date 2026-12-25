@@ -263,6 +263,20 @@ section Parity
 
 variable {m n : ℕ}
 
+theorem hammingNorm_single_le {κ : Type*} [Fintype κ] [DecidableEq κ] (k : κ) (a : F2) :
+    hammingNorm (Pi.single k a : κ → F2) ≤ 1 := by
+  refine (hammingNorm_le_card_of_forall_notMem (S := {k}) fun i hi ↦ ?_).trans (by simp)
+  simp [Finset.mem_singleton.not.mp hi]
+
+theorem hammingNorm_add_le {κ : Type*} [Fintype κ] (a b : κ → F2) :
+    hammingNorm (a + b) ≤ hammingNorm a + hammingNorm b := by
+  classical
+  refine (hammingNorm_le_card_of_forall_notMem
+    (S := (univ.filter fun i ↦ a i ≠ 0) ∪ (univ.filter fun i ↦ b i ≠ 0)) fun i hi ↦ ?_).trans
+    (card_union_le _ _)
+  simp only [mem_union, mem_filter, mem_univ, true_and, not_or, not_not] at hi
+  simp [hi.1, hi.2]
+
 theorem rowSum_single (p : Fin m × Fin n) (a : F2) :
     baconShorRowSum m n (Pi.single p a) = (Pi.single p.1 a : Fin m → F2) := by
   funext i

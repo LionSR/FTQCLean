@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.F2
 import FTQCLean.Classical.ReedMuller.Basic
 import FTQCLean.Classical.CoveringRadius
 import FTQCLean.Classical.PlessMoments
@@ -77,7 +76,7 @@ theorem sum_χ_dotProduct (z : ι → ZMod 2) :
       by_contra h
       push Not at h
       exact hz (funext h)
-    have hi1 := F2.eq_one_of_ne_zero hi
+    have hi1 := LinearCode.eq_one_of_ne_zero hi
     set S := ∑ a : ι → ZMod 2, χ (a ⬝ᵥ z)
     have hS : S = ∑ a : ι → ZMod 2, χ ((a + Pi.single i 1) ⬝ᵥ z) :=
       (Fintype.sum_equiv (Equiv.addRight (Pi.single i 1)) _ _ fun a => rfl).symm
@@ -171,14 +170,6 @@ theorem sum_walsh_sq (f : (Fin m → ZMod 2) → ZMod 2) :
   push_cast
   ring
 
-private theorem two_mul_radius {k : ℕ} (hk : 1 ≤ k) :
-    2 * ((2 ^ (2 * k - 1) - 2 ^ (k - 1) : ℕ) : ℤ) = 2 ^ (k + k) - 2 ^ k := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  rw [Nat.cast_sub (Nat.pow_le_pow_right (by norm_num) (by omega)),
-    show 2 * (k + 1) - 1 = k + k + 1 by omega, Nat.add_sub_cancel]
-  push_cast
-  ring
-
 /-- **Every Boolean function is close to an affine one**: for `m = 2k`, within distance
 `2^{m-1} - 2^{k-1}` of some word of `R(1, m)`. -/
 theorem exists_affine_le (k : ℕ) (hk : 1 ≤ k) (f : (Fin (k + k) → ZMod 2) → ZMod 2) :
@@ -200,8 +191,16 @@ theorem exists_affine_le (k : ℕ) (hk : 1 ≤ k) (f : (Fin (k + k) → ZMod 2) 
   refine ⟨fun x => a ⬝ᵥ x + b, mem_reedMuller_one_iff.2 ⟨a, b, rfl⟩, ?_⟩
   have h := two_mul_hammingDist f a b
   rw [hb] at h
-  have := two_mul_radius hk
-  zify
+  have h2k : (2 : ℤ) ^ (2 * k - 1) * 2 = 2 ^ (k + k) := by
+    rw [← pow_succ]
+    congr 1
+    omega
+  have h2k' : (2 : ℤ) ^ (k - 1) * 2 = 2 ^ k := by
+    rw [← pow_succ]
+    congr 1
+    omega
+  have hle : (2 : ℕ) ^ (k - 1) ≤ 2 ^ (2 * k - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  zify [hle]
   linarith
 
 /-! ### The bent function `u · v` -/
@@ -269,8 +268,16 @@ theorem le_hammingDist_bent (k : ℕ) (hk : 1 ≤ k) {c : (Fin (k + k) → ZMod 
   have hW : χ b * walsh (bent k) a ≤ 2 ^ k := by
     calc χ b * walsh (bent k) a ≤ |χ b * walsh (bent k) a| := le_abs_self _
       _ = 2 ^ k := by rw [abs_mul, abs_χ, one_mul, abs_walsh_bent]
-  have := two_mul_radius hk
-  zify
+  have h2k : (2 : ℤ) ^ (2 * k - 1) * 2 = 2 ^ (k + k) := by
+    rw [← pow_succ]
+    congr 1
+    omega
+  have h2k' : (2 : ℤ) ^ (k - 1) * 2 = 2 ^ k := by
+    rw [← pow_succ]
+    congr 1
+    omega
+  have hle : (2 : ℕ) ^ (k - 1) ≤ 2 ^ (2 * k - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  zify [hle]
   linarith
 
 /-- **The covering radius of `R(1, 2k)` is `2^{2k-1} - 2^{k-1}`.** -/

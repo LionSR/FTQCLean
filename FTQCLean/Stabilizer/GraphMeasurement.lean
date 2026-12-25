@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Frame
 import FTQCLean.Clifford.Matrix.Quotient
-import FTQCLean.Pauli.Generated
 import FTQCLean.Stabilizer.CWS
 import FTQCLean.Stabilizer.LCEquivalence
 
@@ -112,13 +111,23 @@ the classes of the stabilizer orthogonal to it; they do not depend on the outcom
 theorem hat_measure (S : StabCode ι) (P : Pauli ι) (hP : P.IsHermitian)
     (h : ∃ M ∈ S, ¬ Commute M P) (b : F2) :
     (S.measure P hP h b).hat = measureHat S.hat P.toSymp := by
-  refine (GenPauli.toZModSubmodule_closure 2 _).trans (congrArg (Submodule.span F2) ?_)
-  rw [Set.image_insert_eq, toSymp_signed]
-  refine congrArg (insert _) (Set.ext fun v => ⟨?_, ?_⟩)
-  · rintro ⟨N, ⟨hN, hNP⟩, rfl⟩
-    exact ⟨toSymp_mem_hat hN, Pauli.commute_iff.1 hNP⟩
-  · rintro ⟨⟨N, hN, rfl⟩, hNP⟩
-    exact ⟨N, ⟨hN, Pauli.commute_iff.2 hNP⟩, rfl⟩
+  classical
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨Q, hQ, rfl⟩
+    change Q ∈ measureSubgroup S.toSubgroup P b at hQ
+    induction hQ using Subgroup.closure_induction with
+    | mem Q hQ =>
+      rcases hQ with rfl | ⟨hQS, hQP⟩
+      · exact Submodule.subset_span (Set.mem_insert _ _)
+      · exact Submodule.subset_span
+          (Set.mem_insert_of_mem _ ⟨toSymp_mem_hat hQS, Pauli.commute_iff.1 hQP⟩)
+    | one => rw [GenPauli.toSymp_one]; exact zero_mem _
+    | mul _ _ _ _ hQ hR => rw [GenPauli.toSymp_mul]; exact add_mem hQ hR
+    | inv _ _ hQ => rw [GenPauli.toSymp_inv]; exact neg_mem hQ
+  · rw [measureHat, Submodule.span_le]
+    rintro v (rfl | ⟨⟨N, hN, rfl⟩, hNP⟩)
+    · exact ⟨signed b P, signed_mem_measure S P hP h b, toSymp_signed b P⟩
+    · exact toSymp_mem_hat (mem_measure_of_commute b hN (Pauli.commute_iff.2 hNP))
 
 variable [DecidableEq ι]
 

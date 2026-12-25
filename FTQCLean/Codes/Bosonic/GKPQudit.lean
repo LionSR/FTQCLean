@@ -233,6 +233,32 @@ theorem symplecticDual_quditConstructionA (V : Submodule (ZMod p) (Symp ι (ZMod
 /-! ## The index -/
 
 omit [Fintype ι] in
+/-- The index of a subgroup of a finite vector space over `ZMod p` in a larger one. -/
+theorem relIndex_toAddSubgroup_zmod [Finite ι] {V W : Submodule (ZMod p) (Symp ι (ZMod p))}
+    (h : V ≤ W) :
+    V.toAddSubgroup.relIndex W.toAddSubgroup = p ^ (finrank (ZMod p) W - finrank (ZMod p) V) := by
+  classical
+  cases nonempty_fintype ι
+  have hp := (Fact.out : p.Prime).pos
+  have h1 := AddSubgroup.relIndex_mul_index (H := V.toAddSubgroup) (K := W.toAddSubgroup) h
+  have h2 := AddSubgroup.card_mul_index V.toAddSubgroup
+  have h3 := AddSubgroup.card_mul_index W.toAddSubgroup
+  have hcard : ∀ U : Submodule (ZMod p) (Symp ι (ZMod p)),
+      Nat.card U.toAddSubgroup = p ^ finrank (ZMod p) U := by
+    intro U
+    change Nat.card U = _
+    rw [Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := ZMod p) (V := U), ZMod.card]
+  rw [hcard] at h2 h3
+  have hWi : W.toAddSubgroup.index ≠ 0 := AddSubgroup.index_ne_zero_of_finite
+  have hle : finrank (ZMod p) V ≤ finrank (ZMod p) W := Submodule.finrank_mono h
+  have key : p ^ finrank (ZMod p) V * V.toAddSubgroup.relIndex W.toAddSubgroup =
+      p ^ finrank (ZMod p) V * p ^ (finrank (ZMod p) W - finrank (ZMod p) V) := by
+    rw [← pow_add, Nat.add_sub_cancel' hle]
+    apply Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hWi)
+    rw [mul_assoc, h1, h2, h3]
+  exact Nat.eq_of_mul_eq_mul_left (by positivity) key
+
+omit [Fintype ι] in
 theorem toAddSubgroup_quditConstructionA (V : Submodule (ZMod p) (Symp ι (ZMod p))) :
     (quditConstructionA p V).toAddSubgroup =
       (V.toAddSubgroup.comap (reduceModP p)).map (embedSqrt p) := by
@@ -255,12 +281,40 @@ theorem relIndex_quditConstructionA [Finite ι] {V W : Submodule (ZMod p) (Symp 
 /-- The squared length of `v/√p` is at least `1/p` times the weight of `v mod p`. -/
 theorem weight_le_prime_mul_pnorm_sq (v : Symp ι ℤ) :
     (Symp.weight (reduceModP p v) : ℝ) ≤ p * pnorm (embedSqrt p v) ^ 2 := by
+  classical
   have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
   have hp : Real.sqrt p ^ 2 = p := Real.sq_sqrt (Nat.cast_nonneg p)
   rw [pnorm_sq]
   simp only [embedSqrt_apply, div_pow, hp]
   rw [← Finset.sum_div, mul_div_cancel₀ _ hp0]
-  exact weight_le_sum_sq v fun i h => by simp [h]
+  -- each site of the support contributes at least `1` to `∑ (v i)²`
+  rw [Fintype.sum_sum_type]
+  have hsite : ∀ j : ι, (if j ∈ Symp.support (reduceModP p v) then (1 : ℝ) else 0) ≤
+      (v (Sum.inl j) : ℝ) ^ 2 + (v (Sum.inr j) : ℝ) ^ 2 := by
+    intro j
+    split_ifs with hj
+    · rw [Symp.mem_support] at hj
+      rcases hj with hj | hj
+      · have : v (Sum.inl j) ≠ 0 := fun h0 => hj (by simp [h0])
+        have : (1 : ℝ) ≤ (v (Sum.inl j) : ℝ) ^ 2 := by
+          have : (1 : ℤ) ≤ v (Sum.inl j) ^ 2 := by
+            nlinarith [Int.one_le_abs this, sq_abs (v (Sum.inl j))]
+          exact_mod_cast this
+        nlinarith [sq_nonneg (v (Sum.inr j) : ℝ)]
+      · have : v (Sum.inr j) ≠ 0 := fun h0 => hj (by simp [h0])
+        have : (1 : ℝ) ≤ (v (Sum.inr j) : ℝ) ^ 2 := by
+          have : (1 : ℤ) ≤ v (Sum.inr j) ^ 2 := by
+            nlinarith [Int.one_le_abs this, sq_abs (v (Sum.inr j))]
+          exact_mod_cast this
+        nlinarith [sq_nonneg (v (Sum.inl j) : ℝ)]
+    · positivity
+  calc (Symp.weight (reduceModP p v) : ℝ)
+      = ∑ j, (if j ∈ Symp.support (reduceModP p v) then (1 : ℝ) else 0) := by
+        rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, nsmul_eq_mul, mul_one]
+        rfl
+    _ ≤ ∑ j, ((v (Sum.inl j) : ℝ) ^ 2 + (v (Sum.inr j) : ℝ) ^ 2) :=
+        Finset.sum_le_sum fun j _ => hsite j
+    _ = _ := by rw [Finset.sum_add_distrib]
 
 /-- **Distance.** If every element of `W \ V` has weight at least `d`, every vector of
 `Λ_p(W) \ Λ_p(V)` has length at least `√(d/p)`. -/

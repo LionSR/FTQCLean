@@ -1,1 +1,0 @@
-size seed 5 deficiency histogram {0: 682067, 1: 3457} tested >= 2: 0 no failure

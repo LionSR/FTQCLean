@@ -279,7 +279,30 @@ theorem cnot_mem_clifford {c t : ι} (h : c ≠ t) :
   (Clifford.exists_conjAut_eq_of_forall_mul_eq (Clifford.cnot_mem_unitaryGroup h)
     (PauliAut.cnot c t h) (Clifford.cnot_mul_toMatrix c t h)).1
 
-export Clifford (cnot_mulVec_apply)
+/-- Action of `Clifford.cnot c t` on a state vector: it adds the control bit `s c` to the target
+bit `s t`. -/
+theorem cnot_mulVec_apply {c t : ι} (h : c ≠ t) (v : (ι → F2) → ℂ) (s : ι → F2) :
+    (Clifford.cnot c t *ᵥ v) s = v (Function.update s t (s t + s c)) := by
+  have hinvol : ∀ u : ι → F2,
+      s = Function.update u t (u t + u c) ↔ u = Function.update s t (s t + s c) := by
+    have step : ∀ a b : ι → F2, a = Function.update b t (b t + b c) →
+        b = Function.update a t (a t + a c) := by
+      intro a b hab
+      ext i
+      by_cases hi : i = t
+      · subst hi
+        have hat := congrFun hab i
+        have hac := congrFun hab c
+        simp only [Function.update_self] at hat
+        simp only [Function.update_of_ne h] at hac
+        rw [Function.update_self, hat, hac, add_assoc, F2.add_self, add_zero]
+      · have hai := congrFun hab i
+        simp only [Function.update_of_ne hi] at hai
+        rw [Function.update_of_ne hi, hai]
+    intro u
+    exact ⟨step s u, step u s⟩
+  simp only [Matrix.mulVec, dotProduct, Clifford.cnot, Matrix.of_apply, hinvol, ite_mul, one_mul,
+    zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
 
 private theorem pairwise_commute_cnot_block :
     ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>

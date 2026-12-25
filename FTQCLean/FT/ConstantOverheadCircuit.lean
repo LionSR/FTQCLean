@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.Coding.SpacetimeMatrix
 import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.AncillaFactory
 import FTQCLean.FT.Assumptions.NoiseModels
@@ -314,39 +313,87 @@ theorem distGE_spacetime {P : DistProblem C O Q} {d : ℕ} (hd : P.DistGE d) (T 
     exact hL
   exact (hd _ ⟨hHt, hLt⟩).trans (hammingNorm_totalData_le T f)
 
-omit [Fintype Q] [Fintype C] [Fintype O] in
-private theorem stH_inl_ne_zero {H : Matrix C Q F2} {T : ℕ} (t : Fin (T + 1)) (j : C)
-    (t' : Fin (T + 1)) (q : Q) (h : stH H T (j, t) (.inl (q, t')) ≠ 0) : t' = t ∧ H j q ≠ 0 := by
-  simpa [stH] using h
-
-omit [Fintype Q] [Fintype C] [Fintype O] in
-private theorem stH_inr_ne_zero {H : Matrix C Q F2} {T : ℕ} (t : Fin (T + 1)) (j : C)
-    (t' : Fin T) (j' : C) (h : stH H T (j, t) (.inr (j', t')) ≠ 0) :
-    j' = j ∧ (t'.val = t.val ∨ t'.val + 1 = t.val) := by
-  simp only [stH] at h
-  split_ifs at h with h'
-  · exact h'
-  · exact absurd rfl h
-
 omit [Fintype O] in
 /-- A detector involves at most `r + 2` bits when every check has weight at most `r`. -/
 theorem hammingNorm_stH_row_le {H : Matrix C Q F2} {r : ℕ} (hrow : ∀ j, hammingNorm (H.row j) ≤ r)
     (T : ℕ) (x : C × Fin (T + 1)) : hammingNorm ((stH H T).row x) ≤ r + 2 := by
-  rw [← hammingNorm_comp_equiv (.sumCongr (.prodComm _ _) (.prodComm _ _))]
-  exact SpacetimeMatrix.hammingNorm_row_le
-    (M := (stH H T).submatrix Prod.swap (Sum.map Prod.swap Prod.swap))
-    (stH_inl_ne_zero (H := H)) (stH_inr_ne_zero (H := H)) hrow x.swap
+  classical
+  let A : Finset (Bit Q C T) :=
+    (univ.filter fun q => H x.1 q ≠ 0).image fun q => Sum.inl (q, x.2)
+  let B : Finset (Bit Q C T) :=
+    (univ.filter fun t' : Fin T => t'.val = x.2.val ∨ t'.val + 1 = x.2.val).image
+      fun t' => Sum.inr (x.1, t')
+  have hsub : (univ.filter fun b => (stH H T).row x b ≠ 0) ⊆ A ∪ B := by
+    intro b hb
+    have hb' := (mem_filter.mp hb).2
+    rcases b with ⟨q, t⟩ | ⟨j', t'⟩
+    · simp only [row, stH] at hb'
+      split_ifs at hb' with ht
+      · subst ht
+        exact mem_union_left _ (mem_image.mpr ⟨q, mem_filter.mpr ⟨mem_univ _, hb'⟩, rfl⟩)
+      · exact absurd rfl hb'
+    · simp only [row, stH] at hb'
+      split_ifs at hb' with ht
+      · obtain ⟨rfl, ht⟩ := ht
+        exact mem_union_right _ (mem_image.mpr ⟨t', mem_filter.mpr ⟨mem_univ _, ht⟩, rfl⟩)
+      · exact absurd rfl hb'
+  have hA : #A ≤ r := card_image_le.trans (hrow x.1)
+  have hB : #B ≤ 2 := by
+    refine card_image_le.trans ?_
+    have hval : ((univ.filter fun t' : Fin T => t'.val = x.2.val ∨ t'.val + 1 = x.2.val).image
+        Fin.val) ⊆ {x.2.val, x.2.val - 1} := by
+      intro v hv
+      obtain ⟨t', ht', rfl⟩ := mem_image.mp hv
+      have := (mem_filter.mp ht').2
+      simp only [mem_insert, mem_singleton]
+      omega
+    rw [← card_image_of_injective _ Fin.val_injective]
+    exact (card_le_card hval).trans card_le_two
+  calc hammingNorm ((stH H T).row x) = #(univ.filter fun b => (stH H T).row x b ≠ 0) := rfl
+    _ ≤ #(A ∪ B) := card_le_card hsub
+    _ ≤ #A + #B := card_union_le _ _
+    _ ≤ r + 2 := by omega
 
 omit [Fintype O] [Fintype Q] in
 /-- A bit is seen by at most `max c 2` detectors when every data bit lies in at most `c`
 checks. -/
 theorem hammingNorm_stH_col_le {H : Matrix C Q F2} {c : ℕ} (hcol : ∀ q, hammingNorm (H.col q) ≤ c)
     (T : ℕ) (b : Bit Q C T) : hammingNorm ((stH H T).col b) ≤ max c 2 := by
-  rw [← hammingNorm_comp_equiv (.prodComm _ _)]
-  have h := SpacetimeMatrix.hammingNorm_col_le
-    (M := (stH H T).submatrix Prod.swap (Sum.map Prod.swap Prod.swap))
-    (stH_inl_ne_zero (H := H)) (stH_inr_ne_zero (H := H)) hcol (b.map Prod.swap Prod.swap)
-  rcases b with b | b <;> exact h
+  classical
+  rcases b with ⟨q, t⟩ | ⟨j, t'⟩
+  · have hsub : (univ.filter fun x => (stH H T).col (.inl (q, t)) x ≠ 0) ⊆
+        (univ.filter fun j => H j q ≠ 0).image fun j => (j, t) := by
+      intro x hx
+      have hx' := (mem_filter.mp hx).2
+      simp only [col, transpose_apply, stH] at hx'
+      split_ifs at hx' with ht
+      · exact mem_image.mpr ⟨x.1, mem_filter.mpr ⟨mem_univ _, hx'⟩, by rw [ht]⟩
+      · exact absurd rfl hx'
+    calc hammingNorm ((stH H T).col (.inl (q, t)))
+        = #(univ.filter fun x => (stH H T).col (.inl (q, t)) x ≠ 0) := rfl
+      _ ≤ _ := card_le_card hsub
+      _ ≤ #(univ.filter fun j => H j q ≠ 0) := card_image_le
+      _ ≤ c := hcol q
+      _ ≤ max c 2 := le_max_left _ _
+  · have hsub : (univ.filter fun x => (stH H T).col (.inr (j, t')) x ≠ 0) ⊆
+        {(j, t'.castSucc), (j, t'.succ)} := by
+      intro x hx
+      have hx' := (mem_filter.mp hx).2
+      simp only [col, transpose_apply, stH] at hx'
+      split_ifs at hx' with ht
+      · obtain ⟨hj, ht⟩ := ht
+        obtain ⟨j₀, t₀⟩ := x
+        simp only at hj ht
+        subst hj
+        simp only [mem_insert, mem_singleton, Prod.mk.injEq, true_and, Fin.ext_iff,
+          Fin.val_castSucc, Fin.val_succ]
+        omega
+      · exact absurd rfl hx'
+    calc hammingNorm ((stH H T).col (.inr (j, t')))
+        = #(univ.filter fun x => (stH H T).col (.inr (j, t')) x ≠ 0) := rfl
+      _ ≤ _ := card_le_card hsub
+      _ ≤ 2 := card_le_two
+      _ ≤ max c 2 := le_max_right _ _
 
 omit [Fintype O] [DecidableEq C] in
 /-- The number of bits of `T` rounds. -/
@@ -1227,20 +1274,7 @@ with `r W` attempts of acceptance at least `a` and output error at most `ε_f W`
 probability `G W ((1 - a) ^ r W + ε_f W) ≤ ε / 2`. Then below the circuit-level threshold, every
 sufficiently wide polynomial-depth circuit runs with spatial overhead at most `2 κ / R + η` and
 fails with probability at most `ε`: the LDPC part (circuit noise on the extraction circuits)
-and the factory part (independent of it) fail with probability at most `ε / 2` each.
-
-This is the probabilistic part of the statement. Two facts about the protocol are premises in the
-conclusion and are not derived here from a circuit:
-
-* `Bad`, the failure of the LDPC part, has probability at most `totalFail`;
-* **soundness of the teleported gates**: the protocol fails (`Fail`) only if `Bad` occurs or some
-  gate is served badly by its factories (`ServesBadly`).
-
-The existence of factories of this size and quality (`hfact`, `hN`) is a hypothesis as well.
-Soundness of teleportation is proved in a separate model, with other noise assumptions, in
-`ConstantOverheadTeleport.run_eq_of_good` and
-`ConstantOverheadTeleport.teleported_computation_threshold`; the two are not connected.
-`ConstantOverheadProtocol.constant_overhead_teleported` has neither of the two premises. -/
+and the factory part (independent of it) fail with probability at most `ε / 2` each. -/
 theorem constant_overhead_with_factories {F : ConstantOverhead.GoodLDPCFamily}
     [∀ m, DecidableEq (F.Con m)] (T S : ℕ) {C_c : ℝ}
     (hC_c : 0 ≤ C_c) (hcon : ∀ m, (Fintype.card (F.Con m) : ℝ) ≤ C_c * F.n m) {κ : ℕ}

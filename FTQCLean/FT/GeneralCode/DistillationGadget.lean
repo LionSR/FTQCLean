@@ -660,51 +660,6 @@ theorem distillOp_mul_blockEnc [Nonempty L] {O : Type} (S : J → D.TeleSlot O)
         rw [hGe]
         simp only [distillLogical, Matrix.mul_assoc]
 
-/-- **The output of the distillation gadget from its action on corrupted codewords.** After EC
-branches `ec j` with `e j ≤ t` faults on the magic blocks, let the gadget act on encoded blocks with
-at most `e j` site errors as the logical distillation circuit, up to an output error on `σ` sites.
-If the logical inputs lie in a subspace `V` on which that circuit outputs multiples of `m`, the
-output satisfies PPP and PCP for `m`. -/
-theorem distillOp_isFTPrep_of_mul_blockEnc [Nonempty L] {O : Type} (S : J → D.TeleSlot O)
-    {xP : (J → L) → ℂ} {ΨP : (J → ∀ i, X i) → ℂ}
-    {Dop : Matrix (∀ i, X i) (J → ∀ i, X i) ℂ} {Mdec : Matrix L (J → L) ℂ}
-    {ec : J → Matrix (∀ i, X i) (∀ i, X i) ℂ} {e : J → ℕ} {σ : ℕ}
-    (hec : ∀ j, D.IsFTEC (ec j) (e j)) (he : ∀ j, e j ≤ t)
-    (hop : ∀ E : J → Matrix (∀ i, X i) (∀ i, X i) ℂ, (∀ j, E j ∈ siteErrors X (e j)) →
-      ∃ G ∈ siteErrors X σ, distillOp S ΨP Dop * Matrix.piKron E * blockEnc D.enc J =
-        G * D.enc.toMatrix * distillLogical S xP Mdec)
-    (Ψin : (J → ∀ i, X i) → ℂ) {V : Submodule ℂ ((J → L) → ℂ)}
-    (hV : ∀ k, (D.blockDec J).op k *ᵥ (Matrix.piKron ec *ᵥ Ψin) ∈ V) {m : L → ℂ}
-    (hm : ∀ y ∈ V, ∃ c : ℂ, distillLogical S xP Mdec *ᵥ y = c • m) :
-    D.IsFTPrep m (distillOp S ΨP Dop *ᵥ (Matrix.piKron ec *ᵥ Ψin)) σ := by
-  have hmem := piKron_mulVec_mem_blockFilterSpace ec (C := C) (e := e)
-    (fun j ψ => (hec j).ecrp (he j) ψ) Ψin
-  obtain ⟨Y, hY, hrec⟩ := D.exists_block_reconstruct he
-  choose E hE hEY using hY
-  set Ψ' := Matrix.piKron ec *ᵥ Ψin
-  have hterm : ∀ k : J → D.dec.Index, ∃ G ∈ siteErrors X σ, ∃ c : ℂ,
-        distillOp S ΨP Dop *ᵥ (Matrix.piKron (fun a => Y a (k a)) *ᵥ
-          ((D.blockDec J).op k *ᵥ Ψ')) = (G * D.enc.toMatrix) *ᵥ (c • m) := by
-    intro k
-    obtain ⟨G, hG, hGe⟩ := hop _ fun a => hE a (k a)
-    obtain ⟨c, hc⟩ := hm _ (hV k)
-    refine ⟨G, hG, c, ?_⟩
-    calc distillOp S ΨP Dop *ᵥ (Matrix.piKron (fun a => Y a (k a)) *ᵥ
-          ((D.blockDec J).op k *ᵥ Ψ'))
-        = (distillOp S ΨP Dop * Matrix.piKron (fun a => E a (k a)) * blockEnc D.enc J) *ᵥ
-            ((D.blockDec J).op k *ᵥ Ψ') := by
-          rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, blockEnc, Matrix.piKron_mul,
-            show (fun a => E a (k a) * D.enc.toMatrix) = fun a => Y a (k a) from
-              funext fun a => (hEY a (k a)).symm]
-      _ = (G * D.enc.toMatrix) *ᵥ (distillLogical S xP Mdec *ᵥ ((D.blockDec J).op k *ᵥ Ψ')) := by
-          rw [hGe]
-          simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc]
-      _ = (G * D.enc.toMatrix) *ᵥ (c • m) := by rw [hc]
-  choose G hG c hc using hterm
-  refine D.isFTPrep_of_eq_sum hG c ?_
-  conv_lhs => rw [hrec Ψ' hmem, Matrix.mulVec_sum]
-  exact Finset.sum_congr rfl fun k _ => hc k
-
 /-- **Protocol 13.4, steps 2–7, as a fault-tolerant preparation gadget** (Gottesman, p. 239:
 "one fault ... anywhere in steps 2 or later still has the protocol satisfy the PPP and PCP").
 The magic blocks are in an **arbitrary** state `Ψin` (the output of the non-fault-tolerant
@@ -726,11 +681,39 @@ theorem distillOp_isFTPrep [Nonempty L] {O : Type} (S : J → D.TeleSlot O)
     (hbud : ∑ j, (rP j + e j + (S j).faults) + sD ≤ t) :
     D.IsFTPrep m (distillOp S ΨP Dop *ᵥ (Matrix.piKron ec *ᵥ Ψin))
       (∑ j, (rP j + e j + (S j).sG + (S j).sC) + sD) := by
-  refine distillOp_isFTPrep_of_mul_blockEnc S hec (fun j => ?_)
-    (fun E hE => distillOp_mul_blockEnc S hP hD (piKron_mem_blockErrors hE) hbud) Ψin hV hm
-  have := le_of_sum_le hbud j
-  unfold TeleSlot.faults at this
-  omega
+  have he : ∀ j, e j ≤ t := fun j => by
+    have := le_of_sum_le hbud j
+    unfold TeleSlot.faults at this
+    omega
+  have hmem := piKron_mulVec_mem_blockFilterSpace ec (C := C) (e := e)
+    (fun j ψ => (hec j).ecrp (he j) ψ) Ψin
+  obtain ⟨Y, hY, hrec⟩ := D.exists_block_reconstruct he
+  choose E hE hEY using hY
+  set Ψ' := Matrix.piKron ec *ᵥ Ψin
+  have hterm : ∀ k : J → D.dec.Index, ∃ G ∈ siteErrors X
+      (∑ j, (rP j + e j + (S j).sG + (S j).sC) + sD), ∃ c : ℂ,
+        distillOp S ΨP Dop *ᵥ (Matrix.piKron (fun a => Y a (k a)) *ᵥ
+          ((D.blockDec J).op k *ᵥ Ψ')) = (G * D.enc.toMatrix) *ᵥ (c • m) := by
+    intro k
+    obtain ⟨G, hG, hGe⟩ := distillOp_mul_blockEnc S hP hD
+      (piKron_mem_blockErrors (r := e) fun a => hE a (k a)) hbud
+    obtain ⟨c, hc⟩ := hm _ (hV k)
+    refine ⟨G, hG, c, ?_⟩
+    calc distillOp S ΨP Dop *ᵥ (Matrix.piKron (fun a => Y a (k a)) *ᵥ
+          ((D.blockDec J).op k *ᵥ Ψ'))
+        = (distillOp S ΨP Dop * Matrix.piKron (fun a => E a (k a)) * blockEnc D.enc J) *ᵥ
+            ((D.blockDec J).op k *ᵥ Ψ') := by
+          rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, blockEnc, Matrix.piKron_mul,
+            show (fun a => E a (k a) * D.enc.toMatrix) = fun a => Y a (k a) from
+              funext fun a => (hEY a (k a)).symm]
+      _ = (G * D.enc.toMatrix) *ᵥ (distillLogical S xP Mdec *ᵥ ((D.blockDec J).op k *ᵥ Ψ')) := by
+          rw [hGe]
+          simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc]
+      _ = (G * D.enc.toMatrix) *ᵥ (c • m) := by rw [hc]
+  choose G hG c hc using hterm
+  refine D.isFTPrep_of_eq_sum hG c ?_
+  conv_lhs => rw [hrec Ψ' hmem, Matrix.mulVec_sum]
+  exact Finset.sum_congr rfl fun k _ => hc k
 
 end IdealDecoder
 

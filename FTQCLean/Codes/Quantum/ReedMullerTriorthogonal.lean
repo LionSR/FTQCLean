@@ -149,6 +149,22 @@ theorem hammingNorm_eq_puncture_add_one (f : (Fin m → ZMod 2) → ZMod 2) (h0 
   rintro ⟨x, _, hx⟩
   exact x.property hx
 
+/-- A Hamming weight is invariant under a permutation of the coordinates. -/
+theorem hammingNorm_comp_equiv {α : Type*} [Fintype α] (f : α → ZMod 2) (e : α ≃ α) :
+    hammingNorm (f ∘ e) = hammingNorm f := by
+  classical
+  unfold hammingNorm
+  rw [← card_map e.toEmbedding]
+  congr 1
+  ext y
+  simp only [mem_map, mem_filter, mem_univ, true_and, Function.comp_apply,
+    Equiv.toEmbedding_apply]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact hx
+  · intro hy
+    exact ⟨e.symm y, by simpa using hy, by simp⟩
+
 /-- The complemented monomial `∏_{i ∈ S} (1 + x_i)`, the indicator of `{x : x_i = 0, i ∈ S}`. -/
 def coMonomial (S : Finset (Fin m)) : (Fin m → ZMod 2) → ZMod 2 := fun x => ∏ i ∈ S, (1 + x i)
 
@@ -487,6 +503,7 @@ theorem exists_card_eq {k : ℕ} (hk : k ≤ m) : ∃ S : Finset (Fin m), #S = k
 
 /-- The `X`-distance is exactly `2^{m-r} - 1`. -/
 theorem xDistance_eq : (triorthogonal hr hm).toCSSCode.xDistance = (2 ^ (m - r) - 1 : ℕ) := by
+  refine le_antisymm ?_ (CSSCode.le_xDistance_iff.2 (xDistGE' hr hm))
   obtain ⟨S, hS⟩ := exists_card_eq (m := m) (k := r) (by omega)
   have hmem : (fun x : Qubit m => coMonomial S x.val) ∈
       (triorthogonal hr hm).toCSSCode.C_Z.dual := by
@@ -495,10 +512,14 @@ theorem xDistance_eq : (triorthogonal hr hm).toCSSCode.xDistance = (2 ^ (m - r) 
   have hnot : (fun x : Qubit m => coMonomial S x.val) ∉ (triorthogonal hr hm).toCSSCode.C_X := by
     rw [C_X_eq]
     exact puncture_coMonomial_notMem (by omega) hS.le
-  exact (xDistGE' hr hm).xDistance_eq hmem hnot (by rw [hammingNorm_puncture_coMonomial, hS])
+  have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (triorthogonal hr hm).toCSSCode.C_Z.dual ∧
+      u ∉ (triorthogonal hr hm).toCSSCode.C_X} => (hammingNorm u.val : ℕ∞)) ⟨_, hmem, hnot⟩
+  rw [hammingNorm_puncture_coMonomial, hS] at hle
+  exact hle
 
 /-- The `Z`-distance is exactly `2^{r+1} - 1`. -/
 theorem zDistance_eq : (triorthogonal hr hm).toCSSCode.zDistance = (2 ^ (r + 1) - 1 : ℕ) := by
+  refine le_antisymm ?_ (CSSCode.le_zDistance_iff.2 (zDistGE hr hm))
   obtain ⟨S, hS⟩ := exists_card_eq (m := m) (k := m - r - 1) (by omega)
   have hmem : (fun x : Qubit m => coMonomial S x.val) ∈
       (triorthogonal hr hm).toCSSCode.C_X.dual := by
@@ -514,8 +535,10 @@ theorem zDistance_eq : (triorthogonal hr hm).toCSSCode.zDistance = (2 ^ (r + 1) 
         LinearCode.dual_dual]
     rw [hd] at h
     exact puncture_coMonomial_notMem (by omega) hS.le h
-  exact (zDistGE hr hm).zDistance_eq hmem hnot
-    (by rw [hammingNorm_puncture_coMonomial, hS, show m - (m - r - 1) = r + 1 by omega])
+  have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (triorthogonal hr hm).toCSSCode.C_X.dual ∧
+      u ∉ (triorthogonal hr hm).toCSSCode.C_Z} => (hammingNorm u.val : ℕ∞)) ⟨_, hmem, hnot⟩
+  rw [hammingNorm_puncture_coMonomial, hS, show m - (m - r - 1) = r + 1 by omega] at hle
+  exact hle
 
 /-- **The punctured Reed–Muller triorthogonal code has distance exactly `2^{r+1} - 1`.** -/
 theorem distance_eq :
@@ -525,6 +548,82 @@ theorem distance_eq :
   exact min_eq_right (by exact_mod_cast Nat.sub_le_sub_right h2 1)
 
 end PuncturedRMTriorthogonal
+
+/-! ### Error suppression of order `d` in distillation -/
+
+namespace CSSCode
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **Order-`d` error suppression**: if every undetected logical `Z` error has weight at least `d`
+(`C.ZDistGE d`, `1 ≤ d`), then under independent `Z` noise of rate `0 ≤ p ≤ 1` the probability
+of an undetected logical error is at most `(n choose d) p^d`. -/
+theorem logicalZErrProb_le_choose_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1 ≤ d)
+    (hd : C.ZDistGE d) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    C.logicalZErrProb p ≤ ((Fintype.card ι).choose d : ℝ) * p ^ d := by
+  classical
+  have hls := isLocalStochastic_faultWeight (p := fun _ : ι => p) (fun _ => hp0) (fun _ => hp1)
+  have hsub : (univ.filter fun Φ : Finset ι => faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z) ⊆
+      univ.filter fun Φ : Finset ι => d - 1 < #(Φ ∩ univ) := by
+    intro Φ hΦ
+    obtain ⟨hmem, hnot⟩ := (Finset.mem_filter.1 hΦ).2
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ Φ, ?_⟩
+    rw [Finset.inter_univ]
+    by_contra hle
+    have hlt : hammingNorm (faultVec Φ) < d := by
+      rw [hammingNorm_faultVec]
+      omega
+    exact hnot (hd (faultVec Φ) hmem hlt)
+  have h1 : C.logicalZErrProb p ≤
+      ∑ Φ with d - 1 < #(Φ ∩ (univ : Finset ι)), faultWeight (fun _ => p) Φ :=
+    Finset.sum_le_sum_of_subset_of_nonneg hsub fun Φ _ _ =>
+      faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) Φ
+  have h2 := hls.sum_card_inter_le (univ : Finset ι) (d - 1) (q := p) (fun _ _ => le_rfl)
+  rw [Nat.sub_add_cancel hd1, card_univ] at h2
+  exact h1.trans h2
+
+theorem one_sub_mul_le_one_sub_pow {p : ℝ} (hp1 : p ≤ 1) (n : ℕ) :
+    1 - (n : ℝ) * p ≤ (1 - p) ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ]
+    have hmul : (1 - (n : ℝ) * p) * (1 - p) ≤ (1 - p) ^ n * (1 - p) :=
+      mul_le_mul_of_nonneg_right ih (by linarith)
+    have hsq : 0 ≤ (n : ℝ) * p ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg p)
+    push_cast
+    nlinarith
+
+/-- **Post-selected order-`d` error suppression**: for `0 ≤ p ≤ 1 / (2n)`, the output error rate
+of a distillation round on a code with `C.ZDistGE d` is at most `2 (n choose d) p^d`. -/
+theorem postSelectedErr_le_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1 ≤ d) (hd : C.ZDistGE d)
+    (hne : 0 < Fintype.card ι) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p ≤ 1 / (2 * (Fintype.card ι : ℝ))) :
+    C.logicalZErrProb p / C.acceptProb p ≤ 2 * ((Fintype.card ι).choose d : ℝ) * p ^ d := by
+  have hn_pos : (0 : ℝ) < (Fintype.card ι : ℝ) := Nat.cast_pos.2 hne
+  have hn_ge1 : (1 : ℝ) ≤ (Fintype.card ι : ℝ) := by exact_mod_cast hne
+  have hp1 : p ≤ 1 := by
+    have h2 : 1 / (2 * (Fintype.card ι : ℝ)) ≤ 1 := by
+      rw [div_le_one (by positivity)]; linarith
+    exact hp.trans h2
+  have hnp : (Fintype.card ι : ℝ) * p ≤ 1 / 2 := by
+    have := mul_le_mul_of_nonneg_left hp hn_pos.le
+    calc (Fintype.card ι : ℝ) * p ≤ (Fintype.card ι : ℝ) * (1 / (2 * (Fintype.card ι : ℝ))) :=
+          this
+      _ = 1 / 2 := by field_simp
+  have hacc : (1 / 2 : ℝ) ≤ C.acceptProb p :=
+    calc (1 / 2 : ℝ) ≤ 1 - (Fintype.card ι : ℝ) * p := by linarith
+      _ ≤ (1 - p) ^ Fintype.card ι := one_sub_mul_le_one_sub_pow hp1 (Fintype.card ι)
+      _ ≤ C.acceptProb p := C.acceptProb_ge hp0 hp1
+  have hacc_pos : 0 < C.acceptProb p := by linarith
+  have hnum := C.logicalZErrProb_le_choose_of_zDistGE hd1 hd hp0 hp1
+  rw [div_le_iff₀ hacc_pos]
+  calc C.logicalZErrProb p ≤ ((Fintype.card ι).choose d : ℝ) * p ^ d := hnum
+    _ = (2 * ((Fintype.card ι).choose d : ℝ) * p ^ d) * (1 / 2) := by ring
+    _ ≤ (2 * ((Fintype.card ι).choose d : ℝ) * p ^ d) * C.acceptProb p :=
+        mul_le_mul_of_nonneg_left hacc (by positivity)
+
+end CSSCode
 
 namespace PuncturedRMTriorthogonal
 

@@ -132,10 +132,15 @@ theorem mem_infoSet_of_ne {x : Q15} (hx : x ∈ infoSet) (hne : x ≠ pAll) : x 
 
 /-! ### The systematic encoder of `R*(1, 4)` and the networks -/
 
+theorem f2_two : (2 : F2) = 0 := by decide
+theorem f2_three : (3 : F2) = 1 := by decide
+theorem f2_five : (5 : F2) = 1 := by decide
+theorem f2_six : (6 : F2) = 0 := by decide
+
 /-- Normalize a ring identity over `𝔽₂`. -/
 macro "f2_ring" : tactic =>
-  `(tactic| (ring_nf <;> simp only [PauliFrame.f2_two, PauliFrame.f2_three, PauliFrame.f2_five,
-    PauliFrame.f2_six, mul_zero, mul_one, zero_add, add_zero, zero_mul]))
+  `(tactic| (ring_nf <;> simp only [f2_two, f2_three, f2_five, f2_six, mul_zero, mul_one,
+    zero_add, add_zero, zero_mul]))
 
 /-- `𝔽₂` has characteristic two. -/
 theorem f2_add_eq_zero_iff {a b : F2} : a + b = 0 ↔ a = b := by

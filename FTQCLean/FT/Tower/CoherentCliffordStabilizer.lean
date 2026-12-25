@@ -991,74 +991,6 @@ theorem act_Z_cfg0 {L Q : Type} [Fintype L] [Fintype Q] [DecidableEq Q]
     simp [Ne.symm hy]
   · simp
 
-/-- **A dead character is flipped by a chain from the trivial frame**: if the Heisenberg evolution
-of `χ_a` dies, the operator conjugate to it is inserted where it dies and pushed to the end. -/
-theorem exists_chain_of_heis_eq_none (C : STower.Circuit Out) (a : C.L → Bool)
-    (hW : C.heis 0 a = none) :
-    ∃ V, Chain (idealM C) C.prog idF V ∧ chiR a (regRec C.prog V.flip) = -1 := by
-  have hheis : C.heis 0 a =
-      sback C.basis C.had C.ph C.dg a 0 C.prog (some ((0 : ZMod 4), 0, 0)) := rfl
-  rw [hheis] at hW
-  obtain ⟨P₁, x, P₂, w, hP, hP₂, hx⟩ :=
-    exists_split_none C.basis C.had C.ph C.dg a 0 C.prog _ hW (by simp)
-  rw [Pi.zero_apply] at hx
-  obtain ⟨q, hop, hbit⟩ := sstep_eq_none hx
-  have hnd := C.nodup
-  rw [hP, List.map_append, List.map_cons, List.nodup_append] at hnd
-  have hxmem : x ∈ C.prog := by rw [hP]; simp
-  have hsub₂ : ∀ y ∈ P₂, y ∈ C.prog := fun y hy => by rw [hP]; simp [hy]
-  have hnd₂ : (P₂.map Prod.fst).Nodup := (List.nodup_cons.mp hnd.2.1).2
-  have hx₂ : x.1 ∉ P₂.map Prod.fst := (List.nodup_cons.mp hnd.2.1).1
-  obtain ⟨ν, hν, hK⟩ := insert_step (C.basis x.1) (C.had x.1) (C.ph x.1) (C.dg x.1) hop
-  set σ : Pauli C.Q := if C.basis x.1 then Pauli.X q else Pauli.Z q with hσ
-  set J : PFrame C.L C.Q := (idF : PFrame C.L C.Q).next x.1 false ν σ with hJ
-  have hstep : FStep x.1 (idealM C x.1) idF J := by
-    refine ⟨false, ν, σ, ⟨rfl, rfl⟩, hν, ?_, rfl⟩
-    rw [idealM_apply C hxmem]
-    exact hK
-  have hclean : ∀ y ∈ P₂, J.Clean y.1 := by
-    intro y hy
-    have hne : y.1 ≠ x.1 := fun h => hx₂ (h ▸ List.mem_map_of_mem hy)
-    refine ⟨?_, by simp [hJ, next, Function.update_of_ne hne, idF]⟩
-    simp only [hJ, next, Function.update_of_ne hne, idF]
-    rfl
-  obtain ⟨V, hV⟩ := exists_chain C P₂ J hsub₂ hnd₂ hclean
-  have hfull : Chain (idealM C) C.prog idF V := by
-    rw [hP]
-    exact chain_append _ (chain_idF _ P₁) ⟨J, hstep, hV⟩
-  refine ⟨V, hfull, ?_⟩
-  have hpair := chain_pairing C a P₂ J V hsub₂ hnd₂ hV _ 1 (conj_end V.pauli)
-  rw [hP₂] at hpair
-  have hconj : (Pauli.toMatrix J.pauli)ᴴ * pmatO (some w) * Pauli.toMatrix J.pauli =
-      -pmatO (some w) := by
-    change (Pauli.toMatrix σ)ᴴ * pmat4 w * Pauli.toMatrix σ = -pmat4 w
-    rw [hσ]
-    cases hb : C.basis x.1
-    · simp only [hb, Bool.false_eq_true, ↓reduceIte] at hbit
-      simp only [Bool.false_eq_true, ↓reduceIte]
-      rw [conj_Z_pmat4, hbit, bf_true, sg_one, neg_one_smul]
-    · simp only [hb, ↓reduceIte] at hbit
-      simp only [↓reduceIte]
-      rw [conj_X_pmat4, hbit, bf_true, sg_one, neg_one_smul]
-  rw [hconj, one_mul] at hpair
-  have h2 := eq_neg_one_of_smul (pmat4_ne_zero w) (chiR_pm a _) hpair
-  have hzero : ∀ y ∈ P₁ ++ [x], V.flip y.1 = false := by
-    intro y hy
-    have hy₂ : y.1 ∉ P₂.map Prod.fst := by
-      rcases List.mem_append.mp hy with hy | hy
-      · exact fun h => hnd.2.2 _ (List.mem_map_of_mem hy) _ (List.mem_cons_of_mem _ h) rfl
-      · rw [List.mem_singleton] at hy
-        rw [hy]
-        exact hx₂
-    rw [chain_flip_of_notMem hV _ hy₂]
-    by_cases hyx : y.1 = x.1
-    · rw [hyx]
-      simp [hJ, next]
-    · simp only [hJ, next, Function.update_of_ne hyx, idF]
-      rfl
-  rw [hP, show P₁ ++ x :: P₂ = (P₁ ++ [x]) ++ P₂ by simp, regRec_append_of_zero _ _ _ hzero]
-  exact h2
-
 /-- **The hard direction of the stabilizer formalism** (Gottesman–Knill for the records): a
 character of the records with Fourier coefficient `0` is flipped by a spacetime stabilizer of the
 ideal circuit. The stabilizer is found where the Heisenberg evolution of the character dies (or at
@@ -1073,8 +1005,67 @@ theorem exists_stab_of_fhat_eq_zero (C : STower.Circuit Out) (a : C.L → Bool)
   have hheis : C.heis 0 a =
       sback C.basis C.had C.ph C.dg a 0 C.prog (some ((0 : ZMod 4), 0, 0)) := rfl
   rcases hW : C.heis 0 a with _ | w
-  · obtain ⟨V, hV, h⟩ := exists_chain_of_heis_eq_none C a hW
-    exact ⟨V, ⟨idF, idF_act _, fun _ _ => by simp [idF], achain_empty_of_chain C hsub hV⟩, h⟩
+  · rw [hheis] at hW
+    obtain ⟨P₁, x, P₂, w, hP, hP₂, hx⟩ :=
+      exists_split_none C.basis C.had C.ph C.dg a 0 C.prog _ hW (by simp)
+    rw [Pi.zero_apply] at hx
+    obtain ⟨q, hop, hbit⟩ := sstep_eq_none hx
+    have hnd := C.nodup
+    rw [hP, List.map_append, List.map_cons, List.nodup_append] at hnd
+    have hxmem : x ∈ C.prog := by rw [hP]; simp
+    have hsub₂ : ∀ y ∈ P₂, y ∈ C.prog := fun y hy => by rw [hP]; simp [hy]
+    have hnd₂ : (P₂.map Prod.fst).Nodup := (List.nodup_cons.mp hnd.2.1).2
+    have hx₂ : x.1 ∉ P₂.map Prod.fst := (List.nodup_cons.mp hnd.2.1).1
+    obtain ⟨ν, hν, hK⟩ := insert_step (C.basis x.1) (C.had x.1) (C.ph x.1) (C.dg x.1) hop
+    set σ : Pauli C.Q := if C.basis x.1 then Pauli.X q else Pauli.Z q with hσ
+    set J : PFrame C.L C.Q := (idF : PFrame C.L C.Q).next x.1 false ν σ with hJ
+    have hstep : FStep x.1 (idealM C x.1) idF J := by
+      refine ⟨false, ν, σ, ⟨rfl, rfl⟩, hν, ?_, rfl⟩
+      rw [idealM_apply C hxmem]
+      exact hK
+    have hclean : ∀ y ∈ P₂, J.Clean y.1 := by
+      intro y hy
+      have hne : y.1 ≠ x.1 := fun h => hx₂ (h ▸ List.mem_map_of_mem hy)
+      refine ⟨?_, by simp [hJ, next, Function.update_of_ne hne, idF]⟩
+      simp only [hJ, next, Function.update_of_ne hne, idF]
+      rfl
+    obtain ⟨V, hV⟩ := exists_chain C P₂ J hsub₂ hnd₂ hclean
+    have hfull : Chain (idealM C) C.prog idF V := by
+      rw [hP]
+      exact chain_append _ (chain_idF _ P₁) ⟨J, hstep, hV⟩
+    refine ⟨V, ⟨idF, idF_act _, fun _ _ => by simp [idF], achain_empty_of_chain C hsub hfull⟩,
+      ?_⟩
+    have hpair := chain_pairing C a P₂ J V hsub₂ hnd₂ hV _ 1 (conj_end V.pauli)
+    rw [hP₂] at hpair
+    have hconj : (Pauli.toMatrix J.pauli)ᴴ * pmatO (some w) * Pauli.toMatrix J.pauli =
+        -pmatO (some w) := by
+      change (Pauli.toMatrix σ)ᴴ * pmat4 w * Pauli.toMatrix σ = -pmat4 w
+      rw [hσ]
+      cases hb : C.basis x.1
+      · simp only [hb, Bool.false_eq_true, ↓reduceIte] at hbit
+        simp only [Bool.false_eq_true, ↓reduceIte]
+        rw [conj_Z_pmat4, hbit, bf_true, sg_one, neg_one_smul]
+      · simp only [hb, ↓reduceIte] at hbit
+        simp only [↓reduceIte]
+        rw [conj_X_pmat4, hbit, bf_true, sg_one, neg_one_smul]
+    rw [hconj, one_mul] at hpair
+    have h2 := eq_neg_one_of_smul (pmat4_ne_zero w) (chiR_pm a _) hpair
+    have hzero : ∀ y ∈ P₁ ++ [x], V.flip y.1 = false := by
+      intro y hy
+      have hy₂ : y.1 ∉ P₂.map Prod.fst := by
+        rcases List.mem_append.mp hy with hy | hy
+        · exact fun h => hnd.2.2 _ (List.mem_map_of_mem hy) _ (List.mem_cons_of_mem _ h) rfl
+        · rw [List.mem_singleton] at hy
+          rw [hy]
+          exact hx₂
+      rw [chain_flip_of_notMem hV _ hy₂]
+      by_cases hyx : y.1 = x.1
+      · rw [hyx]
+        simp [hJ, next]
+      · simp only [hJ, next, Function.update_of_ne hyx, idF]
+        rfl
+    rw [hP, show P₁ ++ x :: P₂ = (P₁ ++ [x]) ++ P₂ by simp, regRec_append_of_zero _ _ _ hzero]
+    exact h2
   · rw [C.pmatO_apply_zero, hW] at hf
     simp only at hf
     have hu : w.2.1 ≠ 0 := by

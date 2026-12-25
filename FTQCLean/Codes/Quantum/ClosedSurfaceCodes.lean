@@ -642,12 +642,6 @@ theorem hammingNorm_indicator {ι : Type*} [Fintype ι] [DecidableEq ι] (C : Fi
   ext e
   by_cases h : e ∈ C <;> simp [indicator, h]
 
-omit [Fintype D] [DecidableEq D] in
-theorem eq_indicator {ι : Type*} [Fintype ι] [DecidableEq ι] (z : ι → F2) :
-    z = indicator (univ.filter fun e => z e ≠ 0) := by
-  funext e
-  rcases F2.eq_zero_or_eq_one (z e) with h | h <;> simp [indicator, h]
-
 theorem starCheck_mulVec_indicator (C : Finset M.Edge) :
     M.starCheck *ᵥ indicator C = ∑ e ∈ C, LabelledCycles.edgeMark M.ends e := by
   funext v
@@ -684,24 +678,16 @@ theorem sum_edgeMark_of_walk {ι V : Type*} [DecidableEq V] (ends : ι → V × 
         F2.vec_add_self, zero_add]
       rfl
 
-omit [Fintype D] [DecidableEq D] in
-/-- The endpoint marks of the edges of a simple loop cancel. -/
-theorem sum_edgeMark_of_simpleLoop {ι V : Type*} [DecidableEq ι] [DecidableEq V] (ends : ι → V × V)
-    {C : Finset ι}
-    (hC : (∃ e, C = {e} ∧ (ends e).1 = (ends e).2) ∨ LabelledCycles.IsSimpleCycle ends C) :
-    ∑ e ∈ C, LabelledCycles.edgeMark ends e = 0 := by
-  rcases hC with ⟨e, rfl, he⟩ | ⟨r, -, -, p, -, ls, hls, hnd, hC⟩
-  · rw [Finset.sum_singleton, LabelledCycles.edgeMark, EndpointPairing.mark, he]
-    exact F2.vec_add_self _
-  · rw [← hC, List.sum_toFinset _ hnd, List.map_cons, List.sum_cons,
-      sum_edgeMark_of_walk ends p ls hls]
-    exact F2.vec_add_self _
-
 /-- A simple loop is a cycle: it commutes with every star. -/
 theorem starCheck_mulVec_indicator_of_isSimpleLoop {C : Finset M.Edge} (hC : M.IsSimpleLoop C) :
     M.starCheck *ᵥ indicator C = 0 := by
   rw [starCheck_mulVec_indicator]
-  exact sum_edgeMark_of_simpleLoop M.ends hC
+  rcases hC with ⟨e, rfl, he⟩ | ⟨r, -, -, p, -, ls, hls, hnd, hC⟩
+  · rw [Finset.sum_singleton, LabelledCycles.edgeMark, EndpointPairing.mark, he]
+    exact F2.vec_add_self _
+  · rw [← hC, List.sum_toFinset _ hnd, List.map_cons, List.sum_cons,
+      sum_edgeMark_of_walk M.ends p ls hls]
+    exact F2.vec_add_self _
 
 omit [Fintype D] [DecidableEq D] in
 private theorem list_sum_indicator {ι : Type*} [DecidableEq ι] (cs : List (Finset ι))
@@ -719,45 +705,46 @@ private theorem list_sum_indicator {ι : Type*} [DecidableEq ι] (cs : List (Fin
       simp [indicator, hC, hn]
     · simp [indicator, hC]
 
-omit [Fintype D] [DecidableEq D] in
-/-- **Extracting a loop.** In a graph with edge ends `ends`, a set of edges with no boundary whose
-indicator lies outside a subspace `W` contains a simple loop outside `W`. It splits into its loop
-edges and edge-disjoint simple cycles (`LabelledCycles.decompose`); if all the pieces lay in `W`, so
-would their sum. -/
-theorem exists_simpleLoop_not_mem {ι V : Type*} [Fintype ι] [DecidableEq ι] [Finite V]
-    [DecidableEq V] (ends : ι → V × V) (W : Submodule F2 (ι → F2)) (z : ι → F2)
-    (hz : ∑ e with z e ≠ 0, LabelledCycles.edgeMark ends e = 0) (hnt : z ∉ W) :
-    ∃ C, ((∃ e, C = {e} ∧ (ends e).1 = (ends e).2) ∨ LabelledCycles.IsSimpleCycle ends C) ∧
-      indicator C ∉ W ∧ C.card ≤ hammingNorm z := by
+/-- **Every homologically nontrivial cycle contains a nontrivial simple loop.** A cycle splits
+into its loop edges and edge-disjoint simple cycles (`LabelledCycles.decompose`); if all the
+pieces were boundaries, so would be their sum. -/
+theorem exists_simpleLoop (z : M.Edge → F2) (hz : M.starCheck *ᵥ z = 0)
+    (hnt : ¬M.IsBoundary z) :
+    ∃ C, M.IsSimpleLoop C ∧ ¬M.IsBoundary (indicator C) ∧ C.card ≤ hammingNorm z := by
   classical
   set S := univ.filter fun e => z e ≠ 0 with hS
-  have hzS : z = indicator S := eq_indicator z
+  have hzS : z = indicator S := by
+    funext e
+    rcases F2.eq_zero_or_eq_one (z e) with h | h <;> simp [indicator, hS, h]
   have hcardS : S.card = hammingNorm z := rfl
-  let loop : ι → Prop := fun e => (ends e).1 = (ends e).2
+  let loop : M.Edge → Prop := fun e => (M.ends e).1 = (M.ends e).2
   set Sl := S.filter loop
   set Sn := S.filter fun e => ¬loop e
-  have hloop0 : ∑ e ∈ Sl, LabelledCycles.edgeMark ends e = 0 := by
+  have hloop0 : ∑ e ∈ Sl, LabelledCycles.edgeMark M.ends e = 0 := by
     refine Finset.sum_eq_zero fun e he => ?_
     rw [LabelledCycles.edgeMark, EndpointPairing.mark, (Finset.mem_filter.1 he).2]
     exact F2.vec_add_self _
-  have heven : ∑ e ∈ Sn, LabelledCycles.edgeMark ends e = 0 := by
-    have h := Finset.sum_filter_add_sum_filter_not S loop (LabelledCycles.edgeMark ends)
-    rw [hloop0, zero_add, hz] at h
+  have heven : ∑ e ∈ Sn, LabelledCycles.edgeMark M.ends e = 0 := by
+    have h := Finset.sum_filter_add_sum_filter_not S loop (LabelledCycles.edgeMark M.ends)
+    have hS0 : ∑ e ∈ S, LabelledCycles.edgeMark M.ends e = 0 := by
+      rw [← starCheck_mulVec_indicator, ← hzS, hz]
+    rw [hloop0, zero_add, hS0] at h
     exact h
-  obtain ⟨cs, hdisj, hcyc, hcover⟩ := LabelledCycles.decompose ends Sn
+  obtain ⟨cs, hdisj, hcyc, hcover⟩ := LabelledCycles.decompose M.ends Sn
     (fun e he => (Finset.mem_filter.1 he).2) heven
   by_contra hno
   simp only [not_exists, not_and, not_le] at hno
   apply hnt
-  have hpiece : ∀ C ⊆ S,
-      ((∃ e, C = {e} ∧ (ends e).1 = (ends e).2) ∨ LabelledCycles.IsSimpleCycle ends C) →
-      indicator C ∈ W := by
+  rw [← mem_C_Z_iff]
+  -- every piece is a boundary
+  have hpiece : ∀ C ⊆ S, M.IsSimpleLoop C → indicator C ∈ M.code.C_Z := by
     intro C hCS hC
     by_contra hb
+    rw [mem_C_Z_iff] at hb
     have := hno C hC hb
     have := Finset.card_le_card hCS
     omega
-  have hSl : indicator Sl = ∑ e ∈ Sl, indicator ({e} : Finset ι) := by
+  have hSl : indicator Sl = ∑ e ∈ Sl, indicator ({e} : Finset M.Edge) := by
     funext e
     rw [Finset.sum_apply]
     by_cases he : e ∈ Sl <;> simp [indicator, he]
@@ -775,14 +762,6 @@ theorem exists_simpleLoop_not_mem {ι V : Type*} [Fintype ι] [DecidableEq ι] [
   · obtain ⟨C, hC, rfl⟩ := List.mem_map.1 hx
     refine hpiece C (fun e he => ?_) (Or.inr (hcyc C hC))
     exact (Finset.mem_filter.1 ((hcover e).2 ⟨C, hC, he⟩)).1
-
-/-- **Every homologically nontrivial cycle contains a nontrivial simple loop.** -/
-theorem exists_simpleLoop (z : M.Edge → F2) (hz : M.starCheck *ᵥ z = 0)
-    (hnt : ¬M.IsBoundary z) :
-    ∃ C, M.IsSimpleLoop C ∧ ¬M.IsBoundary (indicator C) ∧ C.card ≤ hammingNorm z := by
-  simp_rw [← mem_C_Z_iff] at hnt ⊢
-  refine exists_simpleLoop_not_mem M.ends M.code.C_Z z ?_ hnt
-  rw [← starCheck_mulVec_indicator, ← eq_indicator, hz]
 
 /-- **The `Z` distance is the shortest nontrivial loop** (§17.1.4, p. 333): the least length
 of a simple loop of `G` that is not the boundary of a set of faces. -/

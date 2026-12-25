@@ -125,6 +125,9 @@ theorem par3_add (u v : W3) : par3 (u + v) = par3 u + par3 v := by
 
 theorem cst3_add (a b : Bool) : cst3 (a + b) = cst3 a + cst3 b := rfl
 
+theorem w3_add_self (u : W3) : u + u = 0 := by
+  revert u; decide
+
 /-! ### Localization of gadgets -/
 
 section Loc
@@ -231,6 +234,10 @@ def ecM : Fin 3 → Fin 11 := ![8, 9, 10]
 /-- The program of a local gadget with the labels `Fin n`, in order. -/
 def progL {X : Type} {n : ℕ} (f : Fin n → Op X) : List (Fin n × Op X) :=
   (List.finRange n).map fun g => (g, f g)
+
+theorem map_fst_progL {X : Type} {n : ℕ} (f : Fin n → Op X) :
+    (progL f).map Prod.fst = List.finRange n := by
+  simp [progL, Function.comp_def]
 
 /-- The local qubits of a one-block gadget: the block `inl i` and the ancilla `inr ()`. -/
 abbrev GQ1 : Type := Fin 3 ⊕ Unit
@@ -388,30 +395,62 @@ theorem gadProg_fst (l : L) (b : Bool) (op : Op Q) :
     (gadProg P l b op).map Prod.fst = (List.finRange 7).map (pg P l) := by
   cases op <;> simp [gadProg, progL, Function.comp_def]
 
-/-- The labels of the gadgets of `PFT(D)`. -/
-def blocks (P : List (L × Op Q)) (β : L → Bool) : Blocks P (Fin 11) (Fin 7) (Op (PQ P)) where
-  ec := ecProg P
-  gad := fun x => gadProg P x.1 (β x.1) x.2
-  ecLabels := List.finRange 11
-  gadLabels := List.finRange 7
-  ec_fst k := ecProg_fst k
-  gad_fst _ := gadProg_fst _ _ _
-  nodup_ecLabels := List.nodup_finRange 11
-  nodup_gadLabels := List.nodup_finRange 7
-  mem_ecLabels := List.mem_finRange
-  mem_gadLabels := List.mem_finRange
+theorem nodup_ecProg (k : Lnk P) : ((ecProg P k).map Prod.fst).Nodup := by
+  rw [ecProg_fst]
+  exact (List.nodup_finRange 11).map (pe_injective P k)
+
+theorem mem_ecProg {k : Lnk P} {s : PSite P} (h : s ∈ (ecProg P k).map Prod.fst) :
+    ∃ e, s = DagExRec.Site.ec k e := by
+  rw [ecProg_fst] at h
+  obtain ⟨e, -, rfl⟩ := List.mem_map.mp h
+  exact ⟨e, rfl⟩
+
+theorem mem_dite_ecProg {l : L} {q : Q} {s : PSite P}
+    (h : s ∈ (if h : BitTower.IsLink (skel P) (l, q) then ecProg P ⟨(l, q), h⟩ else []).map
+      Prod.fst) :
+    ∃ (k : Lnk P) (e : Fin 11), k.val = (l, q) ∧ s = DagExRec.Site.ec k e := by
+  by_cases hl : BitTower.IsLink (skel P) (l, q)
+  · rw [dite_eq_left hl] at h
+    obtain ⟨e, he⟩ := mem_ecProg h
+    exact ⟨_, e, rfl, he⟩
+  · rw [dite_eq_right hl] at h
+    simp at h
 
 theorem mem_ecsOf {l : L} {qs : List Q} {s : PSite P} (h : s ∈ (ecsOf P l qs).map Prod.fst) :
-    ∃ (k : Lnk P) (e : Fin 11), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e :=
-  (blocks P fun _ => false).mem_ecs.mp h
+    ∃ (k : Lnk P) (e : Fin 11), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp h
+  obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
+  obtain ⟨k, e, hk, he⟩ := mem_dite_ecProg (List.mem_map.mpr ⟨y, hy, rfl⟩)
+  exact ⟨k, e, by rw [hk], by rw [hk]; exact hq, he⟩
 
-theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
-    (e : Fin 11) : (DagExRec.Site.ec k e : PSite P) ∈ (ecsOf P l qs).map Prod.fst :=
-  (blocks P fun _ => false).mem_ecs.mpr ⟨k, e, hk, hq, rfl⟩
+theorem nodup_ecsOf (l : L) {qs : List Q} (hqs : qs.Nodup) :
+    ((ecsOf P l qs).map Prod.fst).Nodup := by
+  rw [ecsOf, List.map_flatMap, List.nodup_flatMap]
+  refine ⟨fun q _ => ?_, (List.Nodup.pairwise_of_forall_ne hqs fun q _ q' _ hne => ?_)⟩
+  · by_cases hl : BitTower.IsLink (skel P) (l, q)
+    · rw [dite_eq_left hl]
+      exact nodup_ecProg _
+    · rw [dite_eq_right hl]
+      simp
+  · intro s hs hs'
+    obtain ⟨k, c, hk, rfl⟩ := mem_dite_ecProg hs
+    obtain ⟨k', c', hk', he⟩ := mem_dite_ecProg hs'
+    have := (DagExRec.Site.ec_injective2 he).1
+    subst this
+    exact hne ((congrArg Prod.snd hk).symm.trans (congrArg Prod.snd hk'))
 
 theorem blockProg_fst (β : L → Bool) (x : L × Op Q) : (blockProg P β x).map Prod.fst =
     (List.finRange 7).map (pg P x.1) ++ (ecsOf P x.1 x.2.supp).map Prod.fst := by
   rw [blockProg, List.map_append, gadProg_fst]
+
+theorem nodup_blockProg (β : L → Bool) (x : L × Op Q) :
+    ((blockProg P β x).map Prod.fst).Nodup := by
+  rw [blockProg_fst, List.nodup_append]
+  refine ⟨(List.nodup_finRange 7).map (pg_injective P x.1), nodup_ecsOf x.1 x.2.supp_nodup,
+    fun a ha b hb => ?_⟩
+  obtain ⟨k, c, -, -, rfl⟩ := mem_ecsOf hb
+  obtain ⟨g, -, rfl⟩ := List.mem_map.mp ha
+  exact (DagExRec.Site.ec_ne_gad (Lg := fun _ : L => Fin 7) k c x.1 g).symm
 
 variable (P) in
 /-- The location of `D` whose block a site belongs to. -/
@@ -421,17 +460,55 @@ def owner : PSite P → L
 
 theorem owner_of_mem_block {β : L → Bool} {x : L × Op Q} {s : PSite P}
     (h : s ∈ (blockProg P β x).map Prod.fst) : owner P s = x.1 := by
-  rcases s with ⟨_, _⟩ | ⟨_, _⟩ <;> exact (blocks P β).owner_of_mem_block h
+  rw [blockProg_fst, List.mem_append] at h
+  rcases h with h | h
+  · obtain ⟨g, -, rfl⟩ := List.mem_map.mp h
+    rfl
+  · obtain ⟨k, a, hk, -, rfl⟩ := mem_ecsOf h
+    exact hk
 
 /-- **The locations of `PFT(D)` are pairwise distinct.** -/
 theorem nodup_ftProg (β : L → Bool) (hP : (P.map Prod.fst).Nodup) :
-    ((ftProg P β).map Prod.fst).Nodup :=
-  (blocks P β).nodup_ft hP
+    ((ftProg P β).map Prod.fst).Nodup := by
+  rw [ftProg, List.map_flatMap, List.nodup_flatMap]
+  refine ⟨fun x _ => nodup_blockProg β x, ?_⟩
+  have hpw : P.Pairwise fun x y => x.1 ≠ y.1 := List.pairwise_map.mp hP
+  refine hpw.imp fun {x y} hne s hs hs' => hne ?_
+  rw [← owner_of_mem_block hs, ← owner_of_mem_block hs']
+
+theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
+    (e : Fin 11) : (DagExRec.Site.ec k e : PSite P) ∈ (ecsOf P l qs).map Prod.fst := by
+  obtain ⟨⟨l', q⟩, hkl⟩ := k
+  simp only at hk hq
+  subst hk
+  have hs : (DagExRec.Site.ec (⟨(l', q), hkl⟩ : Lnk P) e : PSite P) ∈
+      (ecProg P ⟨(l', q), hkl⟩).map Prod.fst := by
+    rw [ecProg_fst]
+    exact List.mem_map.mpr ⟨e, List.mem_finRange e, rfl⟩
+  obtain ⟨y, hy, hye⟩ := List.mem_map.mp hs
+  refine List.mem_map.mpr ⟨y, List.mem_flatMap.mpr ⟨q, hq, ?_⟩, hye⟩
+  rw [dite_eq_left hkl]
+  exact hy
 
 /-- **Every site is a location of `PFT(D)`.** -/
 theorem mem_ftProg (β : L → Bool) (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : PSite P) :
-    s ∈ (ftProg P β).map Prod.fst :=
-  (blocks P β).mem_ft hc s
+    s ∈ (ftProg P β).map Prod.fst := by
+  rw [ftProg, List.map_flatMap, List.mem_flatMap]
+  rcases s with ⟨k, e⟩ | ⟨j, g⟩
+  · obtain ⟨ins, hmem, hq⟩ := BitTower.exists_of_mem_outs k.property.1
+    obtain ⟨⟨l', op⟩, hmem', he⟩ := List.mem_map.mp hmem
+    simp only [Prod.mk.injEq] at he
+    obtain ⟨rfl, rfl⟩ := he
+    rw [Op.supp_toBit] at hq
+    refine ⟨(k.val.1, op), hmem', ?_⟩
+    rw [blockProg_fst, List.mem_append]
+    exact Or.inr (mem_ecsOf_of rfl hq e)
+  · obtain ⟨⟨j', op⟩, hmem, hj⟩ := List.mem_map.mp (hc j)
+    simp only at hj
+    subst hj
+    refine ⟨(j', op), hmem, ?_⟩
+    rw [blockProg_fst, List.mem_append]
+    exact Or.inl (List.mem_map.mpr ⟨g, List.mem_finRange g, rfl⟩)
 
 end FT
 
@@ -524,6 +601,8 @@ noncomputable def pft (C : Circuit Out) : Circuit Out where
   readout r := C.readout fun l =>
     if C.basis l then (trackZ C.prog C.basis (mask C.prog (ftBasis C.prog C.basis) true r)).reg l
     else trackX C.prog C.basis (mask C.prog (ftBasis C.prog C.basis) false r) l
+
+theorem pft_prog (C : Circuit Out) : (pft C).prog = ftProg C.prog C.basis := rfl
 
 theorem pft_basis (C : Circuit Out) : (pft C).basis = ftBasis C.prog C.basis := rfl
 

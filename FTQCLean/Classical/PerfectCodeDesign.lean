@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.F2
 import FTQCLean.Classical.CoveringRadius
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
@@ -134,6 +133,11 @@ def ind (T : Finset ι) : ι → ZMod 2 := fun i => if i ∈ T then 1 else 0
 omit [DecidableEq ι] in
 theorem card_supp (c : ι → ZMod 2) : #(supp c) = hammingNorm c := rfl
 
+theorem eq_one_of_ne_zero {a : ZMod 2} (ha : a ≠ 0) : a = 1 := by
+  fin_cases a
+  · exact absurd rfl ha
+  · rfl
+
 /-- The distance from an indicator is the size of the symmetric difference. -/
 theorem hammingDist_ind (T : Finset ι) (c : ι → ZMod 2) :
     hammingDist (ind T) c = #(T \ supp c) + #(supp c \ T) := by
@@ -143,7 +147,7 @@ theorem hammingDist_ind (T : Finset ι) (c : ι → ZMod 2) :
   ext i
   rw [mem_filter, mem_union, mem_sdiff, mem_sdiff]
   simp only [mem_univ, true_and, supp, mem_filter, ind]
-  by_cases hi : i ∈ T <;> by_cases hc : c i = 0 <;> simp [hi, hc, F2.eq_one_of_ne_zero]
+  by_cases hi : i ∈ T <;> by_cases hc : c i = 0 <;> simp [hi, hc, eq_one_of_ne_zero]
 
 theorem hammingNorm_ind (T : Finset ι) : hammingNorm (ind T) = #T := by
   rw [← hammingDist_zero_right, hammingDist_ind]
@@ -286,7 +290,7 @@ theorem supp_injective : Function.Injective (supp : (ι → ZMod 2) → Finset �
   · rw [hc, eq_comm]
     by_contra h'
     exact hi.2 h' hc
-  · rw [F2.eq_one_of_ne_zero hc, F2.eq_one_of_ne_zero (hi.1 hc)]
+  · rw [eq_one_of_ne_zero hc, eq_one_of_ne_zero (hi.1 hc)]
 
 /-- **The number of minimum-weight words of a perfect code.** A perfect `e`-error-correcting
 binary code containing `0` has exactly `C(n, e + 1) / C(2e + 1, e + 1)` words of weight

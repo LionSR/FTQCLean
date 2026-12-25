@@ -817,6 +817,15 @@ def mulComp (C₂ : LocGadget Q Loc₂ (Matrix Y X ℂ)) (C₁ : LocGadget Q Loc
 
 variable {C₂ : LocGadget Q Loc₂ (Matrix Y X ℂ)} {C₁ : LocGadget Q Loc₁ (Matrix X Z ℂ)}
 
+theorem mulComp_eval (N : Loc₁ ⊕ Loc₂ → Matrix (Q → F2) (Q → F2) ℂ) :
+    (mulComp C₂ C₁).eval N = C₂.eval (fun l => N (.inr l)) * C₁.eval (fun l => N (.inl l)) :=
+  rfl
+
+theorem pauliBranch_mulComp (P : Loc₁ ⊕ Loc₂ → Pauli Q) :
+    (mulComp C₂ C₁).pauliBranch P =
+      C₂.pauliBranch (fun l => P (.inr l)) * C₁.pauliBranch (fun l => P (.inl l)) :=
+  rfl
+
 /-- A Pauli branch of a composite circuit on `Φ` is a pair of Pauli branches of its parts on
 `Φ.toLeft` and `Φ.toRight`. -/
 theorem isPauliFault_mulComp_iff {Φ : Finset (Loc₁ ⊕ Loc₂)} {P : Loc₁ ⊕ Loc₂ → Pauli Q} :

@@ -547,8 +547,12 @@ theorem CapacityCode.log_le_chanCohInfo [Nonempty α] {N : KrausFamily α β} (h
     Real.log M ≤ chanCohInfo (N.tensorPow n) + 2 * √(1 - C.fidelity) * Real.log M + 3 := by
   have h := C.log_le hN
   set τ := blockExt C.enc.map (Fin M) (maxEntState (Fin M))
-  have hΦ : (maxEntState (Fin M)).PosSemidef := maxEntState_posSemidef _
-  have hΦ1 : (maxEntState (Fin M)).trace = 1 := trace_maxEntState_fin M
+  have hΦ : (maxEntState (Fin M)).PosSemidef := by
+    rw [maxEntState]
+    exact posSemidef_self_mul_conjTranspose _
+  have hΦ1 : (maxEntState (Fin M)).trace = 1 := by
+    rw [maxEntState_fin_eq_omegaProj]
+    exact trace_omegaProj (Nat.pos_of_ne_zero (NeZero.ne M))
   obtain ⟨hτ, hτ1⟩ := blockExt_state C.isTP_enc hΦ hΦ1
   have := outCohInfo_le_chanCohInfo (KrausFamily.isTP_tensorPow hN n) hτ hτ1
   rw [outCohInfo] at this
@@ -562,6 +566,88 @@ theorem CapacityCode.log_le_regCohInfo [Nonempty α] {N : KrausFamily α β} (hN
   have h1 := C.log_le_chanCohInfo hN
   have h2 := chanCohInfo_tensorPow_le hN n
   linarith
+
+/-- **From one-code bounds to a rate bound.** Suppose that for every `ε > 0` and all large `n`
+there are a dimension `M` with `log₂ M / n ≥ R - ε` and a fidelity `F ≥ 1 - ε` such that
+`(1 - 2 √(1 - F)) log M ≤ n L + 3` whenever `M ≥ 1`, for a constant `L ≥ 0`. Then
+`R ≤ L / log 2`. -/
+theorem le_div_log_two_of_code_bound {L R : ℝ} (hL : 0 ≤ L)
+    (hR : ∀ ε > 0, ∃ n₀ : ℕ, ∀ n ≥ n₀, ∃ M : ℕ, R - ε ≤ Real.logb 2 M / n ∧
+      ∃ F : ℝ, 1 - ε ≤ F ∧ (0 < M → (1 - 2 * √(1 - F)) * Real.log M ≤ n * L + 3)) :
+    R ≤ L / Real.log 2 := by
+  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  set c := L / Real.log 2 with hc
+  have hc0 : 0 ≤ c := div_nonneg hL hlog2.le
+  have hclog : c * Real.log 2 = L := by rw [hc, div_mul_cancel₀ _ hlog2.ne']
+  by_contra hRc
+  push Not at hRc
+  set gap := R - c with hgap
+  have hgap0 : 0 < gap := by linarith
+  set s := min (1 / 4) (gap / (4 * (|R| + 1))) with hs
+  have hs0 : 0 < s := lt_min (by norm_num) (by positivity)
+  have hs14 : s ≤ 1 / 4 := min_le_left _ _
+  have hsg : s * (4 * (|R| + 1)) ≤ gap := by
+    have := min_le_right (1 / 4 : ℝ) (gap / (4 * (|R| + 1)))
+    rw [← hs, le_div_iff₀ (by positivity)] at this
+    exact this
+  set ε := s ^ 2 with hε
+  have hε0 : 0 < ε := by positivity
+  have hsmall : ¬ R ≤ ε := by
+    intro h
+    have hR0 : 0 ≤ R := by linarith
+    have : ε ≤ s := by nlinarith
+    have habs : |R| = R := abs_of_nonneg hR0
+    rw [habs] at hsg
+    nlinarith
+  obtain ⟨n₀, hn₀⟩ := hR ε hε0
+  set n := n₀ + ⌈3 / (ε * Real.log 2)⌉₊ + 1 with hn
+  obtain ⟨M, hrate, F, hF, hcode⟩ := hn₀ n (by omega)
+  have hnpos : (0 : ℝ) < n := by positivity
+  have hn3 : 3 ≤ ε * Real.log 2 * n := by
+    have h1 : 3 / (ε * Real.log 2) ≤ n := by
+      have := Nat.le_ceil (3 / (ε * Real.log 2))
+      have : (⌈3 / (ε * Real.log 2)⌉₊ : ℝ) ≤ n := by
+        rw [hn]
+        push_cast
+        linarith [(Nat.cast_nonneg n₀ : (0 : ℝ) ≤ n₀)]
+      linarith
+    rw [div_le_iff₀ (by positivity)] at h1
+    linarith
+  rcases Nat.eq_zero_or_pos M with hM | hM
+  · subst hM
+    simp only [Nat.cast_zero, Real.logb_zero, zero_div, sub_nonpos] at hrate
+    exact hsmall hrate
+  · have hcode' := hcode hM
+    have hlogM : 0 ≤ Real.log M := Real.log_nonneg (by exact_mod_cast hM)
+    have hsqrt : √(1 - F) ≤ s := by
+      rw [show s = √ε by rw [hε, Real.sqrt_sq hs0.le]]
+      exact Real.sqrt_le_sqrt (by linarith)
+    have hlogM2 : (R - ε) * n * Real.log 2 ≤ Real.log M := by
+      have h := (le_div_iff₀ hnpos).1 hrate
+      rw [Real.logb, le_div_iff₀ hlog2] at h
+      linarith
+    have hRε : 0 < R - ε := by
+      by_contra h
+      push Not at h
+      exact hsmall (by linarith)
+    have hkey : (1 - 2 * s) * ((R - ε) * n * Real.log 2) ≤ c * n * Real.log 2 + 3 := by
+      have h1 : (1 - 2 * s) * Real.log M ≤ (1 - 2 * √(1 - F)) * Real.log M := by
+        gcongr
+      have h2 : (1 - 2 * s) * ((R - ε) * n * Real.log 2) ≤ (1 - 2 * s) * Real.log M := by
+        gcongr
+        linarith
+      have h3 : c * n * Real.log 2 = n * L := by
+        rw [mul_right_comm, hclog]
+        ring
+      linarith
+    have hkey2 : (1 - 2 * s) * (R - ε) ≤ c + ε := by
+      have hpos : 0 < n * Real.log 2 := by positivity
+      have : (1 - 2 * s) * (R - ε) * (n * Real.log 2) ≤ (c + ε) * (n * Real.log 2) := by
+        nlinarith
+      exact le_of_mul_le_mul_right this hpos
+    have hRabs : -|R| ≤ R := neg_abs_le R
+    have hss : s ^ 2 ≤ s := by nlinarith
+    nlinarith [abs_nonneg R, le_abs_self R]
 
 /-- **The regularized coherent-information converse** (Barnum–Knill–Nielsen; Lloyd–Shor–Devetak
 capacity theorem, converse half): every achievable rate of a channel `N` is at most its
@@ -1084,19 +1170,25 @@ end ChannelMutualInfo
 
 section Continuity
 
-/-- **Continuity of `S(R | B)` near the maximally entangled state, with the trace distance**:
-for a state `σ` with overlap `F` with `Φ_M` there is `0 ≤ T ≤ √(1 - F)`, `T ≤ 1`, with
-`S(R | B)_σ ≤ -log M + 2 T log M + η(T) - η(1 + T)`. -/
-theorem refCondEntropy_le_of_overlap {M : ℕ} [NeZero M]
-    {σ : Matrix (Fin M × Fin M) (Fin M × Fin M) ℂ} (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1) :
-    ∃ T : ℝ, 0 ≤ T ∧ T ≤ √(1 - maxEntangledOverlap M σ) ∧ T ≤ 1 ∧
-      refCondEntropy σ ≤ -Real.log M + 2 * T * Real.log M + Real.negMulLog T -
-        Real.negMulLog (1 + T) := by
+/-- **A state close to `Φ_M` has coherent information close to `log M`**:
+`log M ≤ -S(R | B)_σ + 2 √(1 - F) log M + 3` with `F = ⟨Φ_M| σ |Φ_M⟩`. -/
+theorem log_le_of_overlap {M : ℕ} [NeZero M] {σ : Matrix (Fin M × Fin M) (Fin M × Fin M) ℂ}
+    (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1) :
+    Real.log M ≤ -refCondEntropy σ + 2 * √(1 - maxEntangledOverlap M σ) * Real.log M + 3 := by
   set Φ := maxEntState (Fin M) with hΦdef
-  have hΦ : Φ.PosSemidef := maxEntState_posSemidef _
-  have htrΦ : Φ.trace = 1 := trace_maxEntState_fin M
+  have hΦ : Φ.PosSemidef := by
+    rw [hΦdef, maxEntState]
+    exact posSemidef_self_mul_conjTranspose _
+  have hM : (0 : ℝ) < M := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne M))
+  have hM1 : (1 : ℝ) ≤ M := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne M)
+  have hlogM : 0 ≤ Real.log M := Real.log_nonneg hM1
+  have htrΦ : Φ.trace = 1 := by
+    rw [hΦdef, maxEntState_fin_eq_omegaProj]
+    exact trace_omegaProj (Nat.pos_of_ne_zero (NeZero.ne M))
   set F := maxEntangledOverlap M σ
   have hF0 : 0 ≤ F := maxEntangledOverlap_nonneg_of_posSemidef hσ
+  set e := Equiv.prodCongr (Equiv.refl (Fin M)) (Equiv.refl (Fin M)) |>.trans
+    (Equiv.prodComm (Fin M) (Fin M))
   have hcont := ConditionalMovement.QuantumSSA.conditional_continuity
     (ConditionalMovement.QuantumSSA.reindexHom_posSemidef (Equiv.prodComm (Fin M) (Fin M)) hσ)
     (ConditionalMovement.QuantumSSA.reindexHom_posSemidef (Equiv.prodComm (Fin M) (Fin M)) hΦ)
@@ -1107,8 +1199,8 @@ theorem refCondEntropy_le_of_overlap {M : ℕ} [NeZero M]
     show refCondEntropy Φ = -Real.log M by rw [hΦdef, refCondEntropy_maxEntState, Fintype.card_fin],
     Fintype.card_fin] at hcont
   set T := ConditionalMovement.QuantumSSA.traceDistance
-    (reindexHom (Equiv.prodComm (Fin M) (Fin M)) σ)
-    (reindexHom (Equiv.prodComm (Fin M) (Fin M)) Φ) with hTdef
+    (reindexHom (Equiv.prodComm (Fin M) (Fin M)) σ) (reindexHom (Equiv.prodComm (Fin M) (Fin M)) Φ)
+    with hTdef
   have hT : T ≤ √(1 - F) := by
     have h1 : T = rectangularTraceNorm (σ - Φ) / 2 := by
       rw [hTdef, ConditionalMovement.QuantumSSA.traceDistance, ← map_sub,
@@ -1121,20 +1213,9 @@ theorem refCondEntropy_le_of_overlap {M : ℕ} [NeZero M]
     linarith
   have hT0 : 0 ≤ T := ConditionalMovement.QuantumSSA.traceDistance_nonneg _ _
   have hT1 : T ≤ 1 := hT.trans (Real.sqrt_le_one.2 (by linarith))
-  refine ⟨T, hT0, hT, hT1, ?_⟩
-  have habs := (abs_le.1 hcont).2
-  linarith
-
-/-- **A state close to `Φ_M` has coherent information close to `log M`**:
-`log M ≤ -S(R | B)_σ + 2 √(1 - F) log M + 3` with `F = ⟨Φ_M| σ |Φ_M⟩`. -/
-theorem log_le_of_overlap {M : ℕ} [NeZero M] {σ : Matrix (Fin M × Fin M) (Fin M × Fin M) ℂ}
-    (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1) :
-    Real.log M ≤ -refCondEntropy σ + 2 * √(1 - maxEntangledOverlap M σ) * Real.log M + 3 := by
-  obtain ⟨T, hT0, hT, hT1, h⟩ := refCondEntropy_le_of_overlap hσ hσ1
-  have hlogM : 0 ≤ Real.log M :=
-    Real.log_nonneg (by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne M))
   have hη := negMulLog_sub_negMulLog_one_add_le hT0 hT1
-  have h2T : 2 * T * Real.log M ≤ 2 * √(1 - maxEntangledOverlap M σ) * Real.log M := by gcongr
+  have habs := (abs_le.1 hcont).2
+  have h2T : 2 * T * Real.log M ≤ 2 * √(1 - F) * Real.log M := by gcongr
   linarith
 
 end Continuity
@@ -1203,6 +1284,15 @@ def IsAchievableEARate (N : KrausFamily α β) (R : ℝ) : Prop :=
 with entanglement assistance. -/
 noncomputable def eaCapacity (N : KrausFamily α β) : ℝ :=
   sSup {R | IsAchievableEARate N R}
+
+theorem maxEntState_posSemidef (k : Type) [Fintype k] [DecidableEq k] :
+    (maxEntState k).PosSemidef := by
+  rw [maxEntState]
+  exact posSemidef_self_mul_conjTranspose _
+
+theorem trace_maxEntState_fin (M : ℕ) [NeZero M] : (maxEntState (Fin M)).trace = 1 := by
+  rw [maxEntState_fin_eq_omegaProj]
+  exact trace_omegaProj (Nat.pos_of_ne_zero (NeZero.ne M))
 
 theorem eaInput_posSemidef (M K : ℕ) : (eaInput M K).PosSemidef :=
   ((maxEntState_posSemidef _).kronecker (maxEntState_posSemidef _)).submatrix _

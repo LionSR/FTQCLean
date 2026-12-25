@@ -128,16 +128,6 @@ noncomputable def dephasingChannel (p : ℝ) : KrausFamily (ZMod 2) (ZMod 2) :=
 noncomputable def depolarizingChannel (p : ℝ) : KrausFamily (ZMod 2) (ZMod 2) :=
   pauliChannel ![1 - p, p / 3, p / 3, p / 3]
 
-theorem depolarizing_weight_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (i : Fin 4) :
-    0 ≤ (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i := by
-  fin_cases i <;> simp <;> linarith
-
-theorem sum_depolarizing_weight (p : ℝ) :
-    ∑ i, (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i = 1 := by
-  simp only [Fin.sum_univ_four]
-  simp
-  ring
-
 /-- The amplitude damping channel with decay probability `p`
 (Gottesman, Definition 1.5, p. 15): the Kraus operators are the diagonal matrix with entries
 `1` and `√(1 - p)`, and `√p` times the matrix unit that sends the basis state `1` to the

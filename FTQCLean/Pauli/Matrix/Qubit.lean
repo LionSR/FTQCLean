@@ -114,37 +114,6 @@ theorem toMatrix_Y_apply (j : ι) (t s : ι → F2) :
     toMatrix (Y j) t s = if t = s + Pi.single j 1 then Complex.I * (-1) ^ (s j).val else 0 := by
   simp [toMatrix_apply, single_dotProduct, show (1 : ZMod 4).val = 1 from rfl]
 
-/-- The action of a Pauli matrix on a state: `i^k X^x Z^z` sends the amplitude at `t + x` to `t`
-with the sign `(-1)^(z · (t + x))`. -/
-theorem toMatrix_mulVec_apply (P : Pauli ι) (ψ : (ι → F2) → ℂ) (t : ι → F2) :
-    (toMatrix P *ᵥ ψ) t =
-      Complex.I ^ P.phase.val * (-1 : ℂ) ^ (P.z ⬝ᵥ (t + P.x)).val * ψ (t + P.x) := by
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (t + P.x)]
-  · rw [toMatrix_apply, F2.vec_add_add_cancel, ite_eq_left rfl]
-  · intro s _ hs
-    rw [toMatrix_apply, ite_eq_right fun h => hs (by rw [h, F2.vec_add_add_cancel]), zero_mul]
-  · exact fun h => absurd (Finset.mem_univ _) h
-
-/-- `X^a` sends the amplitude of `|v⟩` to `|v + a⟩`. -/
-theorem toMatrix_ofX_mulVec (a : ι → F2) (ψ : (ι → F2) → ℂ) :
-    toMatrix (ofX a) *ᵥ ψ = fun v => ψ (v + a) := by
-  ext v
-  simp [toMatrix_mulVec_apply]
-
-/-- `Z^b` multiplies the amplitude of `|v⟩` by `(-1)^{b · v}`. -/
-theorem toMatrix_ofZ_mulVec (b : ι → F2) (ψ : (ι → F2) → ℂ) :
-    toMatrix (ofZ b) *ᵥ ψ = fun v => (-1 : ℂ) ^ (b ⬝ᵥ v).val * ψ v := by
-  ext v
-  simp [toMatrix_mulVec_apply]
-
-theorem toMatrix_ofX_mulVec_apply (a : ι → F2) (ψ : (ι → F2) → ℂ) (v : ι → F2) :
-    (toMatrix (ofX a) *ᵥ ψ) v = ψ (v + a) := by
-  rw [toMatrix_ofX_mulVec]
-
-theorem toMatrix_ofZ_mulVec_apply (b : ι → F2) (ψ : (ι → F2) → ℂ) (v : ι → F2) :
-    (toMatrix (ofZ b) *ᵥ ψ) v = (-1 : ℂ) ^ (b ⬝ᵥ v).val * ψ v := by
-  rw [toMatrix_ofZ_mulVec]
-
 /-- The phase `i^k` goes to the scalar matrix `i^k`. -/
 theorem toMatrix_scalar (k : ZMod 4) :
     toMatrix (scalar k : Pauli ι) = Complex.I ^ k.val • (1 : Matrix (ι → F2) (ι → F2) ℂ) :=

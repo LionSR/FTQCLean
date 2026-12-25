@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.GroupTheory.AddCharSum
 import FTQCLean.FT.HierarchyTeleportation
 import FTQCLean.FT.UniversalityGeneral
 import FTQCLean.Clifford.HierarchyLevels
@@ -87,6 +86,14 @@ namespace CliffordMeasurement
 section Projectors
 
 variable {r : ℕ} [NeZero r] {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The value of an additive character on a sum is the product of its values. -/
+theorem addChar_sum {A M ι : Type*} [AddCommMonoid A] [CommMonoid M] (ψ : AddChar A M)
+    (s : Finset ι) (f : ι → A) : ψ (∑ i ∈ s, f i) = ∏ i ∈ s, ψ (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, AddChar.map_add_eq_mul, ih]
 
 /-- `U^b` for `b : ZMod r`, through the representative `b.val`. -/
 def zpowMod (U : Matrix n n ℂ) (b : ZMod r) : Matrix n n ℂ := U ^ b.val
@@ -339,8 +346,7 @@ omit [DecidableEq κ] in
 /-- The inverse Fourier transform of `|b … b⟩` at the outcome `m`: `ω^{-(∑ m) b}`. -/
 theorem qftAll_const (m : κ → ZMod r) (b : ZMod r) :
     (qftAll (r := r) (κ := κ)) m (fun _ => b) = ω (-((∑ a, m a) * b)) := by
-  rw [qftAll, Matrix.piKron_apply, Finset.sum_mul, ← Finset.sum_neg_distrib,
-    AddChar.map_sum_eq_prod]
+  rw [qftAll, Matrix.piKron_apply, Finset.sum_mul, ← Finset.sum_neg_distrib, addChar_sum]
   rfl
 
 /-- **The cat-state circuit measures `U = ⨂_a W_a`** (eq. (13.19) and the inverse Fourier
@@ -412,7 +418,7 @@ theorem catReadout_phaseFault (W : ∀ a, Matrix (Q a) (Q a) ℂ) (ψ : (∀ a, 
   refine Finset.sum_congr rfl fun c _ => ?_
   simp only [phaseFault, ← mul_assoc]
   congr 1
-  simp only [qftAll, Matrix.piKron_apply, qftInv, Matrix.of_apply, ← AddChar.map_sum_eq_prod,
+  simp only [qftAll, Matrix.piKron_apply, qftInv, Matrix.of_apply, ← addChar_sum,
     ← AddChar.map_add_eq_mul]
   congr 1
   have hs : ∑ a, (Pi.single a₀ k : κ → ZMod r) a * c a = k * c a₀ := by
@@ -700,8 +706,7 @@ theorem eigProj_two_conj {V : Matrix (ι → F2) (ι → F2) ℂ} (hV : V ∈ Ma
     eigProj (r := 2) (V * Pauli.toMatrix P * Vᴴ) c = conjMeasProj V P c := by
   have hV' : V * Vᴴ = 1 := Unitary.mul_star_self_of_mem hV
   have huniv : (Finset.univ : Finset (ZMod 2)) = {0, 1} := by decide
-  rw [eigProj, huniv, Finset.sum_pair (by decide), conjMeasProj, Pauli.measProj,
-    Pauli.toMatrix_signed]
+  rw [eigProj, huniv, Finset.sum_pair (by decide), conjMeasProj, Pauli.measProj, toMatrix_signed]
   have h1 : zpowMod (V * Pauli.toMatrix P * Vᴴ) (1 : ZMod 2) = V * Pauli.toMatrix P * Vᴴ := by
     rw [zpowMod, show (1 : ZMod 2).val = 1 from rfl, pow_one]
   rw [h1, zpowMod_zero, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.smul_mul,

@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.Analysis.ExpInvolution
 import FTQCLean.Quantum.NoiselessSubsystem
 import FTQCLean.FT.Universality
 import FTQCLean.Quantum.QuantumRepeaters
@@ -96,6 +95,33 @@ theorem pow_eq_of_mul_self_eq_one {A : 𝔸} (hA : A * A = 1) (n : ℕ) :
     rw [show A + 1 = 1 + A by abel, show A - 1 = -(1 - A) by abel, smul_neg, ← neg_smul]
     congr 2
     ring
+
+/-- **The exponential of an involution**: if `A² = 1` then `e^{cA} = cosh c + sinh c · A`. -/
+theorem exp_smul_of_mul_self_eq_one {A : 𝔸} (hA : A * A = 1) (c : ℂ) :
+    exp (c • A) = Complex.cosh c • (1 : 𝔸) + Complex.sinh c • A := by
+  have hs := NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) (c • A)
+  have h1 := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) c).smul_const
+    ((1 / 2 : ℂ) • (1 + A))
+  have h2 := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) (-c)).smul_const
+    ((1 / 2 : ℂ) • (1 - A))
+  have h := h1.add h2
+  have heq : (fun n : ℕ ↦ ((n ! : ℂ)⁻¹) • (c • A) ^ n) = fun n : ℕ ↦
+      ((n ! : ℂ)⁻¹ • c ^ n) • ((1 / 2 : ℂ) • (1 + A)) +
+        ((n ! : ℂ)⁻¹ • (-c) ^ n) • ((1 / 2 : ℂ) • (1 - A)) := by
+    funext n
+    rw [smul_pow, pow_eq_of_mul_self_eq_one hA n, smul_add, smul_add, smul_smul, smul_smul,
+      smul_smul, smul_smul, smul_smul, smul_smul, neg_pow]
+    congr 2
+    simp only [smul_eq_mul]
+    ring
+  rw [heq] at hs
+  rw [hs.unique h, ← Complex.exp_eq_exp_ℂ]
+  have hc : Complex.cosh c = (Complex.exp c + Complex.exp (-c)) / 2 := by
+    rw [← Complex.two_cosh]; ring
+  have hs' : Complex.sinh c = (Complex.exp c - Complex.exp (-c)) / 2 := by
+    rw [← Complex.two_sinh]; ring
+  rw [hc, hs']
+  module
 
 /-- **The exchange evolution**: for an involution `A` (such as a `SWAP`),
 `e^{-iθA} = cos θ - i sin θ A`. -/

@@ -177,6 +177,15 @@ theorem agreeOff_trans_same {B : Finset Q} {s s' s'' : St Q K} (h : AgreeOff B s
   classical
   simpa using h.trans h'
 
+theorem eq_of_agreeOff_empty {s s' : St Q K} (h : AgreeOff ∅ s s') : s = s' := by
+  obtain ⟨x, r⟩ := s
+  obtain ⟨x', r'⟩ := s'
+  obtain ⟨hr, hx⟩ := h
+  have : x = x' := funext fun b => hx b (notMem_empty b)
+  subst this
+  subst hr
+  rfl
+
 variable [DecidableEq Q] [DecidableEq K]
 
 /-- **An ideal location not touching the bits of `B` preserves agreement outside `B`.** -/

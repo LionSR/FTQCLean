@@ -269,23 +269,6 @@ theorem firstOn_epre {ι : R → B} (hι : Function.Injective ι) (r : R) :
   have := hι (supp_mapOp7 _ _ hm)
   exact hn (this ▸ hr')
 
-/-- The simulation acts on qubits that the injection has prepared. -/
-theorem prepFirstH_sft_inj {Out : Type} (C : STower.Circuit Out) (ι : R → C.Q)
-    (hS : PrepFirstS (Set.range ι) C.prog) :
-    PrepFirstH (sft C).gates (Set.range (injQ C ι) ∪ prepSet (injPre C ι).prog)
-      (sft C).prog := by
-  have e : (sft C).gates = ftHad C.prog C.gates := funext fun s => ftHad_or C.prog C.had C.ph s
-  rw [e]
-  refine (prepFirstH_flatMap C.nodup C.gates C.prog _ hS fun _ h => h).mono fun y hy => ?_
-  obtain ⟨q, ⟨r, rfl⟩, hq⟩ := hy
-  obtain ⟨b, i⟩ := y
-  simp only at hq
-  subst hq
-  by_cases hi : i = 2
-  · subst hi
-    exact Or.inl ⟨r, rfl⟩
-  · exact Or.inr (mem_prepSet_epre (fun r => dB C (ι r)) r i hi)
-
 end InjFacts
 
 /-! ### The levels -/
@@ -407,12 +390,27 @@ theorem pf_next (hg : JGood A lv) (κ : A.C.L → Bool) :
   have hS : PrepFirstS (Set.range lv.ι) lv.fP := by
     rw [← lv.coe_regT]
     exact prepFirstS_fixP lv.range_subset_regT (hg.pf κ).prepFirst
+  have h2 := prepFirstH_flatMap (fixT lv.B lv.regT).nodup
+    (fun l => lv.hadK κ l || lv.phK κ l) lv.fP _ hS fun _ h => h
   refine PrepFirstH.append ?_ ?_
   · refine prepFirstH_map Sum.inl _ (PrepFirstH.of_prepFirst ?_ fun x _ q _ hh => ?_)
     · exact prepFirst_epre _ fun r => ⟨r, rfl⟩
     · rcases hh with hh | hh
-  · exact prepFirstH_map Sum.inr _ ((prepFirstH_sft_inj (reflag (fixT lv.B lv.regT) (lv.hadK κ)
-      (lv.phK κ) (lv.roK κ)) lv.ι hS).mono (Set.union_subset_union_right _ (prepSet_map _)))
+  · refine prepFirstH_map Sum.inr _ ?_
+    have e : (fun s => lv.next.hadK κ (Sum.inr s) || lv.next.phK κ (Sum.inr s)) =
+        ftHad lv.fP (fun l => lv.hadK κ l || lv.phK κ l) :=
+      funext fun s => ftHad_or lv.fP (lv.hadK κ) (lv.phK κ) s
+    rw [e]
+    refine h2.mono fun y hy => ?_
+    obtain ⟨q, ⟨r, rfl⟩, hq⟩ := hy
+    obtain ⟨b, i⟩ := y
+    simp only at hq
+    subst hq
+    by_cases hi : i = 2
+    · subst hi
+      exact Or.inl ⟨r, rfl⟩
+    · exact Or.inr (prepSet_map _ (mem_prepSet_epre (fun r => dB (fixT lv.B lv.regT) (lv.ι r))
+        r i hi))
 
 /-- **The invariants pass to the next level.** -/
 theorem next (hg : JGood A lv) : JGood A lv.next where
@@ -511,140 +509,22 @@ theorem mem_phiS {Out' : Type} {C : STower.Circuit Out'} {wl : R → C.L}
   unfold phiS at h
   exact (Finset.mem_filter.mp h).2
 
-section Mal
-
-variable {Out R : Type} [Fintype R] [DecidableEq R]
-
-/-- The extended rectangle of a location of `C` in `FT(C)`. -/
-noncomputable def rectS (C : STower.Circuit Out) (L : C.L) : Finset (sft C).L :=
-  (wir C.nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) L fun _ => false
-
-/-- **The malignant sets of a location of `C`** in the injection encoders and `FT(C)`: the pairs of
-locations of its extended rectangle (Procedure 14.1), and, for the first location on a qubit of the
-input, every single location of the encoder of that qubit. -/
-noncomputable def malS (C : STower.Circuit Out) (wl : R → C.L) (L : C.L) :
-    Finset (Finset ((R × Fin 18) ⊕ (sft C).L)) :=
-  ((rectS C L).powersetCard 2).image (Finset.map ⟨Sum.inr, Sum.inr_injective⟩) ∪
-    (Finset.univ.filter fun r => wl r = L).biUnion fun r =>
-      Finset.univ.image fun k : Fin 18 => {Sum.inl (r, k)}
-
-/-- **The bad locations have pairwise disjoint malignant sets of faults.** -/
-theorem exists_wit_phiS (C : STower.Circuit Out) (wl : R → C.L)
-    (Φ : Finset ((R × Fin 18) ⊕ (sft C).L)) :
-    ∃ g : C.L → Finset ((R × Fin 18) ⊕ (sft C).L),
-      (∀ L ∈ badX C.nodup (phiS C wl Φ), g L ∈ malS C wl L ∧ g L ⊆ Φ) ∧
-      ∀ L ∈ badX C.nodup (phiS C wl Φ), ∀ L' ∈ badX C.nodup (phiS C wl Φ), L ≠ L' →
-        Disjoint (g L) (g L') := by
-  obtain ⟨g0, hg0, hd0⟩ := (wir C.nodup).exists_disjoint_witness_full (t := 1) (phiS C wl Φ)
-  let hit : C.L → Prop := fun L => ∃ r, wl r = L ∧ ∃ k, Sum.inl (r, k) ∈ Φ
-  have : DecidablePred hit := fun _ => Classical.propDecidable _
-  let g : C.L → Finset ((R × Fin 18) ⊕ (sft C).L) := fun L =>
-    if h : hit L then {Sum.inl (h.choose, h.choose_spec.2.choose)}
-    else (g0 L).map ⟨Sum.inr, Sum.inr_injective⟩
-  have hgad : ∀ L, ∀ s ∈ g0 L, ∀ r, (∃ k, Sum.inl (r, k) ∈ Φ) →
-      ∀ i : Fin 7, s = gs C.prog (wl r) (Sum.inr (false, i)) →
-      g0 L ∈ (rectS C L).powersetCard 2 → hit L := by
-    intro L s hs r hk i he hm
-    have hsub := (Finset.mem_powersetCard.mp hm).1 hs
-    rw [he] at hsub
-    have h1 := (wir C.nodup).mem_exRec.mp hsub
-    have h2 := ((wir C.nodup).inExRec_gad (Le := Bool × HLoc)
-      (Lg := fun _ => HLoc) L _ (wl r) _).mp h1
-    exact ⟨r, h2, hk⟩
-  refine ⟨g, fun L hL => ?_, fun L hL L' hL' hne => ?_⟩
-  · by_cases h : hit L
-    · simp only [g, h, ↓reduceDIte]
-      refine ⟨?_, ?_⟩
-      · unfold malS
-        refine Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨h.choose,
-          by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact h.choose_spec.1,
-          ?_⟩)
-        exact Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩
-      · exact Finset.singleton_subset_iff.mpr h.choose_spec.2.choose_spec
-    · simp only [g, h, ↓reduceDIte]
-      obtain ⟨hm, hsub⟩ := hg0 L hL
-      refine ⟨?_, fun x hx => ?_⟩
-      · unfold malS
-        exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨g0 L, hm, rfl⟩)
-      · obtain ⟨s, hs, rfl⟩ := Finset.mem_map.mp hx
-        rcases mem_phiS (hsub hs) with h1 | ⟨r, hk, i, he⟩
-        · exact h1
-        · exact absurd (hgad L s hs r hk i he hm) h
-  · by_cases h : hit L <;> by_cases h' : hit L' <;>
-      simp only [g, h, h', ↓reduceDIte]
-    · refine Finset.disjoint_singleton.mpr fun he => hne ?_
-      have := congrArg Prod.fst (Sum.inl_injective he)
-      simp only at this
-      rw [← h.choose_spec.1, ← h'.choose_spec.1, this]
-    · exact Finset.disjoint_singleton_left.mpr fun hm => by
-        obtain ⟨s, -, hs⟩ := Finset.mem_map.mp hm
-        exact Sum.inr_ne_inl hs
-    · exact Finset.disjoint_singleton_right.mpr fun hm => by
-        obtain ⟨s, -, hs⟩ := Finset.mem_map.mp hm
-        exact Sum.inr_ne_inl hs
-    · exact (Finset.disjoint_map _).mpr (hd0 L hL L' hL' hne)
-
-/-- **The rate of a location after level reduction.** -/
-theorem sum_malS_le (C : STower.Circuit Out) (wl : R → C.L) {p : (R × Fin 18) ⊕ (sft C).L → ℝ}
-    (hp0 : ∀ l, 0 ≤ p l) {c ω : ℝ} (hc : ∀ s, p (Sum.inr s) ≤ c)
-    (hk : ∀ r k, k ≠ 0 → p (Sum.inl (r, k)) ≤ c) (hω : ∀ r, p (Sum.inl (r, 0)) ≤ ω) (L : C.L) :
-    ∑ S ∈ malS C wl L, ∏ l ∈ S, p l ≤
-      327645 * c ^ 2 + ∑ _r ∈ Finset.univ.filter (fun r => wl r = L), (17 * c + ω) := by
-  have hf0 : ∀ S : Finset ((R × Fin 18) ⊕ (sft C).L), 0 ≤ ∏ l ∈ S, p l := fun S =>
-    Finset.prod_nonneg fun l _ => hp0 l
-  unfold malS
-  refine (le_of_add_le_of_nonneg_left (Finset.sum_union_inter).le
-    (Finset.sum_nonneg fun S _ => hf0 S)).trans (add_le_add ?_ ?_)
-  · rw [Finset.sum_image fun T _ T' _ h => Finset.map_injective _ h]
-    calc ∑ T ∈ (rectS C L).powersetCard 2, ∏ l ∈ T.map ⟨Sum.inr, Sum.inr_injective⟩, p l
-        ≤ ∑ _T ∈ (rectS C L).powersetCard 2, c ^ 2 := by
-          refine Finset.sum_le_sum fun T hT => ?_
-          calc ∏ l ∈ T.map ⟨Sum.inr, Sum.inr_injective⟩, p l
-              ≤ ∏ _l ∈ T.map ⟨Sum.inr, Sum.inr_injective⟩, c :=
-                Finset.prod_le_prod₀ (fun _ _ => hp0 _) fun l hl => by
-                  obtain ⟨s, -, rfl⟩ := Finset.mem_map.mp hl
-                  exact hc s
-            _ = c ^ 2 := by
-                rw [Finset.prod_const, Finset.card_map, (Finset.mem_powersetCard.mp hT).2]
-      _ = ((#(rectS C L)).choose 2 : ℝ) * c ^ 2 := by
-          rw [Finset.sum_const, Finset.card_powersetCard, nsmul_eq_mul]
-      _ ≤ ((810 : ℕ).choose 2 : ℝ) * c ^ 2 := by
-          gcongr
-          exact card_exRec_le C.toHCircuit.toCircuit L _
-      _ = 327645 * c ^ 2 := by norm_num [Nat.choose_two_right]
-  · have hd : (↑(Finset.univ.filter fun r => wl r = L) : Set R).PairwiseDisjoint
-        fun r => Finset.univ.image fun k : Fin 18 =>
-          ({Sum.inl (r, k)} : Finset ((R × Fin 18) ⊕ (sft C).L)) := by
-      intro r _ r' _ hne
-      refine Finset.disjoint_left.mpr fun S hS hS' => hne ?_
-      obtain ⟨k, -, rfl⟩ := Finset.mem_image.mp hS
-      obtain ⟨k', -, he⟩ := Finset.mem_image.mp hS'
-      have := congrArg Prod.fst (Sum.inl_injective (Finset.singleton_inj.mp he))
-      exact this.symm
-    rw [Finset.sum_biUnion hd]
-    refine Finset.sum_le_sum fun r _ => ?_
-    rw [Finset.sum_image fun k _ k' _ h => by
-      have := Sum.inl_injective (Finset.singleton_inj.mp h)
-      exact congrArg Prod.snd this]
-    have e : ∀ k : Fin 18, ∏ l ∈ ({Sum.inl (r, k)} : Finset ((R × Fin 18) ⊕ (sft C).L)), p l =
-        p (Sum.inl (r, k)) := fun k => Finset.prod_singleton p _
-    refine (Finset.sum_congr rfl fun k _ => e k).trans_le ?_
-    rw [Fin.sum_univ_succ]
-    have h17 : ∑ k : Fin 17, p (Sum.inl (r, k.succ)) ≤ 17 * c := by
-      calc ∑ k : Fin 17, p (Sum.inl (r, k.succ)) ≤ ∑ _k : Fin 17, c :=
-            Finset.sum_le_sum fun k _ => hk r _ (Fin.succ_ne_zero k)
-        _ = 17 * c := by simp
-    linarith [hω r]
-
-end Mal
-
 namespace JLevel
 
 variable (lv : JLevel A R)
 
-/-- **The malignant sets of a location of a level** (`malS`). -/
+/-- The extended rectangle of a location of a level in the next level. -/
+noncomputable abbrev exJ (L : lv.B.L) : Finset (sft (fixT lv.B lv.regT)).L :=
+  (wir (fixT lv.B lv.regT).nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) L
+    fun _ => false
+
+/-- **The malignant sets of a location of a level**: the pairs of locations of its extended
+rectangle in `FT` (Procedure 14.1), and, for the first location on a register qubit, every single
+location of the encoder of that qubit. -/
 noncomputable def malJ (L : lv.B.L) : Finset (Finset lv.next.B.L) :=
-  malS (fixT lv.B lv.regT) lv.wl L
+  ((lv.exJ L).powersetCard 2).image (Finset.map ⟨Sum.inr, Sum.inr_injective⟩) ∪
+    (Finset.univ.filter fun r => lv.wl r = L).biUnion fun r =>
+      Finset.univ.image fun k : Fin 18 => ({Sum.inl (r, k)} : Finset lv.next.B.L)
 
 end JLevel
 
@@ -682,13 +562,68 @@ noncomputable def jReduction (lv : JLevel A R) (hg : JGood A lv)
       funext x
       simp only [ILevel.lawG, hlaw]
     exact ⟨⟨G', fun κ => hG' κ, he ▸ G.property.2⟩, he⟩
-  exists_disjoint_witness Φ := exists_wit_phiS (fixT lv.B lv.regT) lv.wl Φ
+  exists_disjoint_witness Φ := by
+    obtain ⟨g0, hg0, hd0⟩ := (CSSTower.levelReduction false
+      (fixT lv.B lv.regT).toHCircuit.toCircuit).exists_disjoint_witness
+        (phiS (fixT lv.B lv.regT) lv.wl Φ)
+    let hit : lv.B.L → Prop := fun L => ∃ r, lv.wl r = L ∧ ∃ k, Sum.inl (r, k) ∈ Φ
+    have : DecidablePred hit := fun _ => Classical.propDecidable _
+    let g : lv.B.L → Finset lv.next.B.L := fun L =>
+      if h : hit L then {Sum.inl (h.choose, h.choose_spec.2.choose)}
+      else (g0 L).map ⟨Sum.inr, Sum.inr_injective⟩
+    have hgad : ∀ L, ∀ s ∈ g0 L, ∀ r, (∃ k, Sum.inl (r, k) ∈ Φ) →
+        ∀ i : Fin 7, s = gs (fixT lv.B lv.regT).prog (lv.wl r) (Sum.inr (false, i)) →
+        g0 L ∈ (CSSTower.levelReduction false
+          (fixT lv.B lv.regT).toHCircuit.toCircuit).malignant L → hit L := by
+      intro L s hs r hk i he hm
+      have hsub := (Finset.mem_powersetCard.mp hm).1 hs
+      rw [he] at hsub
+      have h1 := (wir (fixT lv.B lv.regT).nodup).mem_exRec.mp hsub
+      have h2 := ((wir (fixT lv.B lv.regT).nodup).inExRec_gad (Le := Bool × HLoc)
+        (Lg := fun _ => HLoc) L _ (lv.wl r) _).mp h1
+      exact ⟨r, h2, hk⟩
+    refine ⟨g, fun L hL => ?_, fun L hL L' hL' hne => ?_⟩
+    · by_cases h : hit L
+      · simp only [g, h, ↓reduceDIte]
+        refine ⟨?_, ?_⟩
+        · unfold JLevel.malJ
+          refine Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨h.choose,
+            by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact h.choose_spec.1,
+            ?_⟩)
+          exact Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩
+        · exact Finset.singleton_subset_iff.mpr h.choose_spec.2.choose_spec
+      · simp only [g, h, ↓reduceDIte]
+        obtain ⟨hm, hsub⟩ := hg0 L hL
+        refine ⟨?_, fun x hx => ?_⟩
+        · unfold JLevel.malJ
+          exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨g0 L, hm, rfl⟩)
+        · obtain ⟨s, hs, rfl⟩ := Finset.mem_map.mp hx
+          rcases mem_phiS (hsub hs) with h1 | ⟨r, hk, i, he⟩
+          · exact h1
+          · exact absurd (hgad L s hs r hk i he hm) h
+    · by_cases h : hit L <;> by_cases h' : hit L' <;>
+        simp only [g, h, h', ↓reduceDIte]
+      · refine Finset.disjoint_singleton.mpr fun he => hne ?_
+        have := congrArg Prod.fst (Sum.inl_injective he)
+        simp only at this
+        rw [← h.choose_spec.1, ← h'.choose_spec.1, this]
+      · exact Finset.disjoint_singleton_left.mpr fun hm => by
+          obtain ⟨s, -, hs⟩ := Finset.mem_map.mp hm
+          exact Sum.inr_ne_inl hs
+      · exact Finset.disjoint_singleton_right.mpr fun hm => by
+          obtain ⟨s, -, hs⟩ := Finset.mem_map.mp hm
+          exact Sum.inr_ne_inl hs
+      · exact (Finset.disjoint_map _).mpr (hd0 L hL L' hL' hne)
 
 /-! ### The rates -/
 
 namespace JLevel
 
 variable (lv : JLevel A R)
+
+omit [DecidableEq R] [Fintype Out] [DecidableEq Out] in
+theorem card_exJ_le (L : lv.B.L) : #(lv.exJ L) ≤ 810 :=
+  card_exRec_le (fixT lv.B lv.regT).toHCircuit.toCircuit L _
 
 omit [Fintype Out] [DecidableEq Out] in
 /-- **The rate of a location after level reduction**: at most `C(810, 2) c²` from the pairs of
@@ -698,8 +633,51 @@ theorem sum_malJ_le {p : lv.next.B.L → ℝ} (hp0 : ∀ l, 0 ≤ p l) {c ω : �
     (hc : ∀ s, p (Sum.inr s) ≤ c) (hk : ∀ r k, k ≠ 0 → p (Sum.inl (r, k)) ≤ c)
     (hω : ∀ r, p (Sum.inl (r, 0)) ≤ ω) (L : lv.B.L) :
     ∑ S ∈ lv.malJ L, ∏ l ∈ S, p l ≤
-      327645 * c ^ 2 + ∑ _r ∈ Finset.univ.filter (fun r => lv.wl r = L), (17 * c + ω) :=
-  sum_malS_le (fixT lv.B lv.regT) lv.wl hp0 hc hk hω L
+      327645 * c ^ 2 + ∑ _r ∈ Finset.univ.filter (fun r => lv.wl r = L), (17 * c + ω) := by
+  have hf0 : ∀ S : Finset lv.next.B.L, 0 ≤ ∏ l ∈ S, p l := fun S =>
+    Finset.prod_nonneg fun l _ => hp0 l
+  unfold malJ
+  refine (le_of_add_le_of_nonneg_left (Finset.sum_union_inter).le
+    (Finset.sum_nonneg fun S _ => hf0 S)).trans (add_le_add ?_ ?_)
+  · rw [Finset.sum_image fun T _ T' _ h => Finset.map_injective _ h]
+    calc ∑ T ∈ (lv.exJ L).powersetCard 2, ∏ l ∈ T.map ⟨Sum.inr, Sum.inr_injective⟩, p l
+        ≤ ∑ _T ∈ (lv.exJ L).powersetCard 2, c ^ 2 := by
+          refine Finset.sum_le_sum fun T hT => ?_
+          calc ∏ l ∈ T.map ⟨Sum.inr, Sum.inr_injective⟩, p l
+              ≤ ∏ _l ∈ T.map ⟨Sum.inr, Sum.inr_injective⟩, c :=
+                Finset.prod_le_prod₀ (fun _ _ => hp0 _) fun l hl => by
+                  obtain ⟨s, -, rfl⟩ := Finset.mem_map.mp hl
+                  exact hc s
+            _ = c ^ 2 := by
+                rw [Finset.prod_const, Finset.card_map, (Finset.mem_powersetCard.mp hT).2]
+      _ = ((#(lv.exJ L)).choose 2 : ℝ) * c ^ 2 := by
+          rw [Finset.sum_const, Finset.card_powersetCard, nsmul_eq_mul]
+      _ ≤ ((810 : ℕ).choose 2 : ℝ) * c ^ 2 := by
+          gcongr
+          exact lv.card_exJ_le L
+      _ = 327645 * c ^ 2 := by norm_num [Nat.choose_two_right]
+  · have hd : (↑(Finset.univ.filter fun r => lv.wl r = L) : Set R).PairwiseDisjoint
+        fun r => Finset.univ.image fun k : Fin 18 => ({Sum.inl (r, k)} : Finset lv.next.B.L) := by
+      intro r _ r' _ hne
+      refine Finset.disjoint_left.mpr fun S hS hS' => hne ?_
+      obtain ⟨k, -, rfl⟩ := Finset.mem_image.mp hS
+      obtain ⟨k', -, he⟩ := Finset.mem_image.mp hS'
+      have := congrArg Prod.fst (Sum.inl_injective (Finset.singleton_inj.mp he))
+      exact this.symm
+    rw [Finset.sum_biUnion hd]
+    refine Finset.sum_le_sum fun r _ => ?_
+    rw [Finset.sum_image fun k _ k' _ h => by
+      have := Sum.inl_injective (Finset.singleton_inj.mp h)
+      exact congrArg Prod.snd this]
+    have e : ∀ k : Fin 18, ∏ l ∈ ({Sum.inl (r, k)} : Finset lv.next.B.L), p l =
+        p (Sum.inl (r, k)) := fun k => Finset.prod_singleton p _
+    refine (Finset.sum_congr rfl fun k _ => e k).trans_le ?_
+    rw [Fin.sum_univ_succ]
+    have h17 : ∑ k : Fin 17, p (Sum.inl (r, k.succ)) ≤ 17 * c := by
+      calc ∑ k : Fin 17, p (Sum.inl (r, k.succ)) ≤ ∑ _k : Fin 17, c :=
+            Finset.sum_le_sum fun k _ => hk r _ (Fin.succ_ne_zero k)
+        _ = 17 * c := by simp
+    linarith [hω r]
 
 end JLevel
 

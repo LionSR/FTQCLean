@@ -45,6 +45,19 @@ namespace Steane713
 /-- The binary indicator vector of a set `Φ` of input states carrying a `Z` error. -/
 def yFaultVec (Φ : Finset (Fin 7)) : Fin 7 → F2 := fun i => if i ∈ Φ then 1 else 0
 
+/-- The `Z`-error pattern has trivial `X` syndrome exactly when it is a word of the `[7, 4, 3]`
+Hamming code `C_X^⊥`. -/
+theorem mem_dual_C_X_iff (x : Fin 7 → F2) :
+    x ∈ css.C_X.dual ↔ Hamming743.checkMatrix *ᵥ x = 0 := by
+  rw [css, CSSCode.ofWeaklySelfDual_C_X, LinearCode.dual_dual, Hamming743.code,
+    LinearCode.mem_ofCheck]
+
+/-- The `Z` stabilizers of the 7-qubit code are the words of the `[7, 3, 4]` simplex code spanned
+by the rows of the Hamming check matrix. -/
+theorem mem_C_Z_iff (x : Fin 7 → F2) :
+    x ∈ css.C_Z ↔ ∃ c : Fin 3 → F2, c ᵥ* Hamming743.checkMatrix = x := by
+  rw [css, CSSCode.ofWeaklySelfDual_C_Z, Hamming743.dual_code, LinearCode.mem_ofGenerator]
+
 /-- The decidable form of "accepted": trivial `X` syndrome. -/
 def YAccepted (Φ : Finset (Fin 7)) : Prop := Hamming743.checkMatrix *ᵥ yFaultVec Φ = 0
 
@@ -118,12 +131,16 @@ into the orthogonal state). -/
 noncomputable def yLogicalErrProb (p : ℝ) : ℝ :=
   ∑ Φ with yFaultVec Φ ∈ css.C_X.dual ∧ yFaultVec Φ ∉ css.C_Z, faultWeight (fun _ => p) Φ
 
+theorem faultWeight_const_seven (p : ℝ) (Φ : Finset (Fin 7)) :
+    faultWeight (fun _ => p) Φ = p ^ #Φ * (1 - p) ^ (7 - #Φ) := by
+  rw [faultWeight, Finset.prod_const, Finset.prod_const, Finset.card_compl, Fintype.card_fin]
+
 /-- **The output error of `|Y⟩` distillation, exactly**: `7 p³ (1 - p)⁴ + p⁷`. -/
 theorem yLogicalErrProb_eq (p : ℝ) :
     yLogicalErrProb p = 7 * p ^ 3 * (1 - p) ^ 4 + p ^ 7 := by
   classical
   rw [yLogicalErrProb, Finset.filter_congr (q := YLogicalErr) fun Φ _ => (yLogicalErr_iff Φ).symm]
-  simp only [faultWeight_eq_pow, Fintype.card_fin]
+  simp only [faultWeight_const_seven]
   rw [Finset.sum_comp (fun k => p ^ k * (1 - p) ^ (7 - k)) Finset.card, image_card_yLogicalErr,
     Finset.sum_insert (by decide), Finset.sum_singleton, card_yLogicalErr_three,
     card_yLogicalErr_seven]
@@ -136,7 +153,7 @@ theorem yAcceptProb_eq (p : ℝ) :
     yAcceptProb p = (1 - p) ^ 7 + 7 * p ^ 3 * (1 - p) ^ 4 + 7 * p ^ 4 * (1 - p) ^ 3 + p ^ 7 := by
   classical
   rw [yAcceptProb, Finset.filter_congr (q := YAccepted) fun Φ _ => (yAccepted_iff Φ).symm]
-  simp only [faultWeight_eq_pow, Fintype.card_fin]
+  simp only [faultWeight_const_seven]
   rw [Finset.sum_comp (fun k => p ^ k * (1 - p) ^ (7 - k)) Finset.card, image_card_yAccepted,
     Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_insert (by decide),
     Finset.sum_singleton, card_yAccepted_zero, card_yAccepted_three, card_yAccepted_four,

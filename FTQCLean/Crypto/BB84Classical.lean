@@ -823,16 +823,24 @@ theorem tendsto_exp_neg_mul {c : ℝ} (hc : 0 < c) :
   refine Filter.tendsto_neg_atTop_atBot.comp ?_
   exact (tendsto_natCast_atTop_atTop).const_mul_atTop hc
 
-/-- **The parameters of BB84 at the key rate `1 - 2 H(δ)`**: for `δ < 1/2`, `R < 1 - 2 H₂(δ)` and
-`ε > 0`, for all large `N` there are a decoding threshold `t ≥ ⌊δ N⌋` and disjoint check sets of at
-most `(1 - R) N` positions together such that
-`2 exp (-(t + 1 - ⌊δ N⌋)² / (2 N)) + V(N, t) (2^{-|R_Z|} + 2^{-|R_X|}) ≤ ε`. -/
-theorem exists_params {δ R : ℝ} (hδ0 : 0 ≤ δ) (hδ : δ < 1 / 2) (hR0 : 0 ≤ R)
+open Classical in
+/-- **The key rate `1 - 2 H(δ)` of BB84** (Shor-Preskill 2000). Let `δ < 1/2` be the tolerated
+error rate and `R ≥ 0` a rate with `R < 1 - 2 H₂(δ)`, that is `R log 2 + 2 h(δ) < log 2` in
+natural units. For every `ε > 0` and all large `N` there are a decoding threshold `t` and disjoint
+check sets `R_X`, `R_Z` among the `N` key positions such that every CSS code of the random
+ensemble encodes at least `R N` key bits, and for **every attack** (every law `P` of the Bell
+label of the `3 N` transmitted pairs) the probability that the test with threshold `⌊δ N⌋`
+passes but the key pairs are not corrected is at most `ε`. -/
+theorem keyRate {δ R : ℝ} (hδ0 : 0 ≤ δ) (hδ : δ < 1 / 2) (hR0 : 0 ≤ R)
     (hR : R * Real.log 2 + 2 * Real.binEntropy δ < Real.log 2) {ε : ℝ} (hε : 0 < ε) :
-    ∃ N₀ : ℕ, ∀ N ≥ N₀, ∃ (t : ℕ) (RX RZ : Finset (Fin N)), Disjoint RX RZ ∧
-      ⌊δ * N⌋₊ ≤ t ∧ 0 < N ∧ 2 * t ≤ N ∧ R * N + (#RX + #RZ : ℕ) ≤ N ∧
-      2 * Real.exp (-(((t + 1 - ⌊δ * N⌋₊ : ℕ) : ℝ) ^ 2 / (2 * N))) +
-        hammingBallCard 2 N t * (((2 : ℝ) ^ #RZ)⁻¹ + ((2 : ℝ) ^ #RX)⁻¹) ≤ ε := by
+    ∃ N₀ : ℕ, ∀ N ≥ N₀, ∃ (t : ℕ) (RX RZ : Finset (Fin N)) (h : Disjoint RX RZ),
+      (∀ M : (Matrix (Fin N) (Fin N) F2)ˣ,
+        R * N ≤ (cssCode M RX RZ h).toStabCode.numLogical) ∧
+      ∀ P : Symp (Fin N × Fin 3) F2 → ℝ, (∀ e, 0 ≤ P e) → ∑ e, P e = 1 →
+        ((6 : ℝ) ^ N * Fintype.card (Matrix (Fin N) (Fin N) F2)ˣ)⁻¹ *
+          ∑ ω : Roles (Fin N), ∑ M : (Matrix (Fin N) (Fin N) F2)ˣ, ∑ e,
+            (if Passes ⌊δ * N⌋₊ ω e ∧ ¬ Decodes M RX RZ t (keyLabel ω e) then P e else 0) ≤
+          ε := by
   have hlog : 0 < Real.log 2 := Real.log_pos (by norm_num)
   -- a margin `γ` keeping the rate below `1 - 2 H(δ + γ)`
   have hev : ∀ᶠ x in nhds δ, R * Real.log 2 + 2 * Real.binEntropy x < Real.log 2 :=
@@ -870,6 +878,12 @@ theorem exists_params {δ R : ℝ} (hδ0 : 0 ≤ δ) (hδ : δ < 1 / 2) (hR0 : 0
     have : (2 * r : ℝ) ≤ N := by nlinarith
     exact_mod_cast this
   obtain ⟨RX, RZ, hdisj, hRX, hRZ⟩ := exists_disjoint_card h2r
+  refine ⟨t, RX, RZ, hdisj, fun M => ?_, fun P hP hP1 => ?_⟩
+  · have hk := numLogical_cssCode_add_le M hdisj
+    rw [Fintype.card_fin, hRX, hRZ] at hk
+    have hk' : (N : ℝ) ≤ (cssCode M RX RZ hdisj).toStabCode.numLogical + r + r := by
+      exact_mod_cast hk
+    nlinarith
   have hs : (s : ℝ) ≤ δ * N := Nat.floor_le (by positivity)
   have ht : (t : ℝ) ≤ (δ + γ) * N := Nat.floor_le (by positivity)
   have ht' : (δ + γ) * N < t + 1 := Nat.lt_floor_add_one _
@@ -877,12 +891,10 @@ theorem exists_params {δ R : ℝ} (hδ0 : 0 ≤ δ) (hδ : δ < 1 / 2) (hR0 : 0
   have h2t : 2 * t ≤ N := by
     have : (2 * t : ℝ) ≤ N := by nlinarith
     exact_mod_cast this
-  refine ⟨t, RX, RZ, hdisj, hst, by omega, h2t, ?_, ?_⟩
-  · rw [hRX, hRZ]
-    push_cast
-    nlinarith
-  refine le_trans ?_ (hN₁ N (le_of_max_le_left hN)).le
-  rw [hRX, hRZ]
+  have hmain := average_passes_not_decodes_le P hP hP1 hst
+    (by rw [Fintype.card_fin]; omega) RX RZ
+  rw [Fintype.card_fin, hRX, hRZ] at hmain
+  refine hmain.trans (le_trans ?_ (hN₁ N (le_of_max_le_left hN)).le)
   -- the sampling term
   have hgap : γ * N ≤ ((t + 1 - s : ℕ) : ℝ) := by
     rw [Nat.cast_sub (by omega)]
@@ -920,38 +932,6 @@ theorem exists_params {δ R : ℝ} (hδ0 : 0 ≤ δ) (hδ : δ < 1 / 2) (hR0 : 0
           rw [sub_eq_add_neg, Real.exp_add, Real.exp_log (by norm_num)]
           ring
   linarith
-
-open Classical in
-/-- **The key rate `1 - 2 H(δ)` of BB84** (Shor-Preskill 2000). Let `δ < 1/2` be the tolerated
-error rate and `R ≥ 0` a rate with `R < 1 - 2 H₂(δ)`, that is `R log 2 + 2 h(δ) < log 2` in
-natural units. For every `ε > 0` and all large `N` there are a decoding threshold `t` and disjoint
-check sets `R_X`, `R_Z` among the `N` key positions such that every CSS code of the random
-ensemble encodes at least `R N` key bits, and for **every attack** (every law `P` of the Bell
-label of the `3 N` transmitted pairs) the probability that the test with threshold `⌊δ N⌋`
-passes but the key pairs are not corrected is at most `ε`. -/
-theorem keyRate {δ R : ℝ} (hδ0 : 0 ≤ δ) (hδ : δ < 1 / 2) (hR0 : 0 ≤ R)
-    (hR : R * Real.log 2 + 2 * Real.binEntropy δ < Real.log 2) {ε : ℝ} (hε : 0 < ε) :
-    ∃ N₀ : ℕ, ∀ N ≥ N₀, ∃ (t : ℕ) (RX RZ : Finset (Fin N)) (h : Disjoint RX RZ),
-      (∀ M : (Matrix (Fin N) (Fin N) F2)ˣ,
-        R * N ≤ (cssCode M RX RZ h).toStabCode.numLogical) ∧
-      ∀ P : Symp (Fin N × Fin 3) F2 → ℝ, (∀ e, 0 ≤ P e) → ∑ e, P e = 1 →
-        ((6 : ℝ) ^ N * Fintype.card (Matrix (Fin N) (Fin N) F2)ˣ)⁻¹ *
-          ∑ ω : Roles (Fin N), ∑ M : (Matrix (Fin N) (Fin N) F2)ˣ, ∑ e,
-            (if Passes ⌊δ * N⌋₊ ω e ∧ ¬ Decodes M RX RZ t (keyLabel ω e) then P e else 0) ≤
-          ε := by
-  obtain ⟨N₀, h⟩ := exists_params hδ0 hδ hR0 hR hε
-  refine ⟨N₀, fun N hN => ?_⟩
-  obtain ⟨t, RX, RZ, hdisj, hst, hN0, h2t, hk, hb⟩ := h N hN
-  refine ⟨t, RX, RZ, hdisj, fun M => ?_, fun P hP hP1 => ?_⟩
-  · have hk' := numLogical_cssCode_add_le M hdisj
-    rw [Fintype.card_fin, add_assoc] at hk'
-    rify at hk hk'
-    linarith
-  · have hmain := average_passes_not_decodes_le P hP hP1 hst
-      (by rwa [Fintype.card_fin]) RX RZ
-    rw [Fintype.card_fin] at hmain
-    refine hmain.trans (le_trans (le_of_eq ?_) hb)
-    ring
 
 end Rate
 

@@ -432,13 +432,20 @@ theorem exists_optionTwo {F : StabFrame (Fin n) (Fin r) (Fin (n - r))} (hF : F.I
       F.stabilizer := by
     rw [← closure_range_comp, ← hS]
     simp only [hφapply]
+  -- the stabilizer commutes with the prescribed logical operators
+  have hcomm : ∀ (L : Pauli (Fin n)), (∀ i, Commute (F.gen i) L) →
+      ∀ P ∈ F.stabilizer, Commute P L := fun L hL P hP => by
+    induction hP using Subgroup.closure_induction with
+    | mem P hP => obtain ⟨i, rfl⟩ := hP; exact hL i
+    | one => exact Commute.one_left _
+    | mul P Q _ _ hP hQ => exact hP.mul_left hQ
+    | inv P _ hP => exact hP.inv_left
   -- the logical operators pulled back through the encoder
   have hpull : ∀ L : Pauli (Fin n), (∀ i, Commute (F.gen i) L) →
       ∀ i, (φ⁻¹ L).x (qb hr i) = 0 := fun L hL i => by
     refine x_eq_zero_of_commute_Z ((φ.commute_apply).1 ?_)
     rw [hφapply, show φ (φ⁻¹ L) = L by simp]
-    refine Subgroup.commute_of_mem_closure (Set.forall_mem_range.2 hL) ?_
-    change _ ∈ F.stabilizer
+    refine hcomm L hL _ ?_
     rw [← hS]
     exact Subgroup.subset_closure ⟨i, rfl⟩
   set Lx : Fin (n - r) → Pauli (Fin n) := fun j => φ⁻¹ (F.logX j)
@@ -559,6 +566,14 @@ theorem encoder_mul_toMatrix {T : CliffordCircuit (Fin n)} {S : Subgroup (Pauli 
   simp only [Matrix.mul_assoc]
   rw [hfix]
 
+theorem commute_of_mem_stabilizer {ρ κ : Type*} {F : StabFrame (Fin n) ρ κ} {L : Pauli (Fin n)}
+    (hL : ∀ i, Commute (F.gen i) L) {P : Pauli (Fin n)} (hP : P ∈ F.stabilizer) : Commute P L := by
+  induction hP using Subgroup.closure_induction with
+  | mem P hP => obtain ⟨i, rfl⟩ := hP; exact hL i
+  | one => exact Commute.one_left _
+  | mul P Q _ _ hP hQ => exact hP.mul_left hQ
+  | inv P _ hP => exact hP.inv_left
+
 /-- **Option 2 of Section 6.4.2 in Hilbert space** (Gottesman, p. 107): the circuit of
 `exists_optionTwo`, a logical Clifford of at most `k (5k + 6) + 1` gates on the last `k` qubits
 followed by the standard encoder of Procedure 6.6, is an encoder of the code with the prescribed
@@ -586,13 +601,11 @@ theorem exists_optionTwo_encoder {F : StabFrame (Fin n) (Fin r) (Fin (n - r))}
   refine ⟨CL, hlen, hq, htot, range_of_closure_eq hr hcl, fun j => ?_, fun j => ?_⟩
   · obtain ⟨s, hs, hsX⟩ := hX j
     refine encoder_mul_toMatrix hr hcl hs
-      (Subgroup.commute_of_mem_closure
-        (Set.forall_mem_range.2 fun i => hF.commute_gen_logX i j) hs) ?_ (by rwa [extP_X])
+      (commute_of_mem_stabilizer (fun i => hF.commute_gen_logX i j) hs) ?_ (by rwa [extP_X])
     rw [extP_X, (Clifford.ancillaEmbed_mul_toMatrix _ j).1, ancillaFirst_inr]
   · obtain ⟨s, hs, hsZ⟩ := hZ j
     refine encoder_mul_toMatrix hr hcl hs
-      (Subgroup.commute_of_mem_closure
-        (Set.forall_mem_range.2 fun i => hF.commute_gen_logZ i j) hs) ?_ (by rwa [extP_Z])
+      (commute_of_mem_stabilizer (fun i => hF.commute_gen_logZ i j) hs) ?_ (by rwa [extP_Z])
     rw [extP_Z, (Clifford.ancillaEmbed_mul_toMatrix _ j).2, ancillaFirst_inr]
 
 end StdEncoder

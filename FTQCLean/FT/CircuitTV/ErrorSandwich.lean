@@ -33,7 +33,7 @@ namespace TVChain
 theorem one_sub_two_e_delta_sqrt_pos {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
     0 < 1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p := by
-  have hΔ : (0 : ℝ) < memDelta 4 4 4 := memDelta_pos _ _ _
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
   have hA : 0 < 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) := by positivity
   have hs : Real.sqrt p < (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ))⁻¹ := by
     have := Real.sqrt_lt_sqrt hp0 hp
@@ -88,9 +88,9 @@ theorem chainR_error_sandwich (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ 
         420 * ((k : ℝ) + 1) * ((d : ℝ) + 1) ^ 3 / (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
           (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
           (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
   have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
-  have hΔ : (0 : ℝ) < memDelta 4 4 4 := memDelta_pos _ _ _
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
   obtain ⟨d₀, hup, hlow⟩ := chainR_exponent_depol d k hd hp0 hp1
   refine ⟨d₀, fun dec => (pow_le_choose_mul (by omega) hp0 hp1).trans (hlow dec), ?_⟩
   refine (hup (zeroInput_mem (S := rectSched (chainR d k) d) (T := 3 * d) _ _)
@@ -123,9 +123,9 @@ theorem chainXR_error_sandwich (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤
         420 * ((k : ℝ) + 1) * ((d : ℝ) + 1) ^ 3 / (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
           (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
           (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
+  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
   have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
-  have hΔ : (0 : ℝ) < memDelta 4 4 4 := memDelta_pos _ _ _
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
   obtain ⟨d₀, hup, hlow⟩ := chainXR_exponent_depol d k hd hp0 hp1
   refine ⟨d₀, fun dec => (pow_le_choose_mul (by omega) hp0 hp1).trans (hlow dec), ?_⟩
   refine (hup (plusInput_mem (S := rectSched (chainR d k) d) (T := 3 * d) _ _)

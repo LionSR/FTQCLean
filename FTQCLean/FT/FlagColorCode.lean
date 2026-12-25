@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Cert.BitCheck
 import FTQCLean.FT.FlagTwoFlags
 import FTQCLean.FT.FlagCodeCertificate
 import FTQCLean.Stabilizer.ColorCode
@@ -49,7 +48,6 @@ arXiv:1705.02329.
 -/
 
 open Finset
-open BitCheck
 
 namespace PauliFrame
 
@@ -162,6 +160,7 @@ private def xorBits : List ℕ → ℕ → ℕ
   | [], _ => 0
   | c :: l, n => (if n % 2 = 1 then c else 0) ^^^ xorBits l (n / 2)
 
+
 private theorem fcode_eq_encW (c : Fin 2 → F2) : fcode c = encW c := by
   simp only [fcode, encW, Fin.sum_univ_two, Fin.val_zero, Fin.val_one, pow_zero, pow_one]
   ring
@@ -224,6 +223,15 @@ private def sm (w t : ℕ) : List ℕ := (List.range (2 ^ w)).filter fun n => pc
 
 private theorem mem_sm {w t n : ℕ} : n ∈ sm w t ↔ n < 2 ^ w ∧ pc w n ≤ t := by
   simp [sm]
+
+private def allR {α : Type} (l : List α) (p : α → Bool) : Bool :=
+  List.rec true (fun a _ r => p a && r) l
+
+private theorem all_eq_allR {α : Type} : @List.all α = allR := by
+  funext l p
+  induction l with
+  | nil => rfl
+  | cons a l ih => rw [List.all_cons, ih]; rfl
 
 private def chk : Bool :=
   allR [0, 1, 2] fun i => allR (sm 6 2) fun s => !(pc 6 s == i) ||
@@ -313,6 +321,7 @@ theorem core_masks : ∀ S : Finset (Fin 6), S.card ≤ 2 →
     _ (mem_sm.2 ⟨encW_lt_pow _, by omega⟩) _ (mem_sm.2 ⟨encW_lt_pow _, by omega⟩) (by omega)
     _ (mem_sm.2 ⟨encW_lt_pow _, by omega⟩) _ (mem_sm.2 ⟨encW_lt_pow _, by omega⟩) hcount hfl
     _ (mem_sm.2 ⟨encW_lt_pow _, by omega⟩) hd
+
 
 end TwoFlag
 
@@ -727,6 +736,22 @@ private def codeSingle : List ℕ :=
 
 private theorem code_single_eq : ∀ i : Fin 19, code (Pi.single i 1) = codeSingle.getD i 0 := by
   decide +kernel
+
+/-- A list of numbers as the set bits of one number, for fast membership tests. -/
+private def bitsOf (l : List ℕ) : ℕ := List.rec 0 (fun a _ r => Nat.lor (Nat.pow 2 a) r) l
+
+private theorem testBit_bitsOf (l : List ℕ) (x : ℕ) : (bitsOf l).testBit x = true ↔ x ∈ l := by
+  induction l with
+  | nil => simp [bitsOf]
+  | cons a l ih =>
+    change (2 ^ a ||| bitsOf l).testBit x = true ↔ _
+    rw [Nat.testBit_lor, Nat.testBit_two_pow, Bool.or_eq_true, ih, List.mem_cons,
+      decide_eq_true_iff, eq_comm]
+
+private theorem notMem_of_bitsOf {l : List ℕ} {x : ℕ} (h : (!(bitsOf l).testBit x) = true) :
+    x ∉ l := fun hx => by
+  rw [(testBit_bitsOf l x).2 hx] at h
+  exact absurd h (by decide)
 
 theorem code_single_mem_yOne : ∀ i : Fin 19, code (Pi.single i (1 : F2)) ∈ yOne := by
   simp only [code_single_eq]

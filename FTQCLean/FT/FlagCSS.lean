@@ -53,8 +53,7 @@ theorem hammingNorm_le_two_or_add_one {κ : Type*} [Fintype κ] (hκ : Fintype.c
 /-- A word on the qubits of one gate has weight at most one. -/
 theorem hammingNorm_le_one_of_supported {a : Fin w → F2} {n : ℕ}
     (h : ∀ j : Fin w, j.val ≠ n → a j = 0) : hammingNorm a ≤ 1 := by
-  refine (hammingNorm_le_card_of_forall_notMem (S := univ.filter fun j : Fin w => j.val = n)
-    fun j hj =>
+  refine (hammingNorm_le_card_of_forall (univ.filter fun j : Fin w => j.val = n) fun j hj =>
     h j fun e => hj (Finset.mem_filter.2 ⟨Finset.mem_univ _, e⟩)).trans ?_
   exact Finset.card_le_one.2 fun a ha b hb => Fin.ext (by
     rw [(Finset.mem_filter.1 ha).2, (Finset.mem_filter.1 hb).2])
@@ -168,7 +167,7 @@ theorem distinguishable_of_xType (hV : V ≤ Symp.dual V)
     refine hd _ hz ((weight_push_mk_le _ _ _).trans_lt ?_)
     have h1 := hammingNorm_le_one_of_supported (a := Symp.z v) fun j hj => (hv j hj).2
     have h2 := hammingNorm_le_one_of_supported (a := Symp.z v') fun j hj => (hv' j hj).2
-    have := hammingNorm_add_le (Symp.z v) (Symp.z v')
+    have := hammingNorm_add_le' (Symp.z v) (Symp.z v')
     simp only [hammingNorm_zero]
     omega
 
@@ -195,7 +194,7 @@ theorem distinguishable_of_zType (hV : V ≤ Symp.dual V)
     refine hd _ hx ((weight_push_mk_le _ _ _).trans_lt ?_)
     have h1 := hammingNorm_le_one_of_supported (a := Symp.x v) fun j hj => (hv j hj).1
     have h2 := hammingNorm_le_one_of_supported (a := Symp.x v') fun j hj => (hv' j hj).1
-    have := hammingNorm_add_le (Symp.x v) (Symp.x v')
+    have := hammingNorm_add_le' (Symp.x v) (Symp.x v')
     simp only [hammingNorm_zero]
     omega
   · rw [z_push_mk, Symp.z_mk] at hz ⊢

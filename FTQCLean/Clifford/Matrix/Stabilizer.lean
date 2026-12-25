@@ -24,7 +24,7 @@ measurement outcomes and a stabilizer of the final state.
 The Gottesman-Knill theorem is stated as the correctness of the simulation. The simulation
 manipulates only Pauli operators: `n` generators, each a string of `2n + 2` bits, updated by
 the rules `StabFrame.map` and `StabFrame.measure`. The running time `O(n^2 m)` of the book is
-proved for the simulator of `FTQCLean.Clifford.TableauSim`.
+not formalized.
 
 Source: Gottesman, Sections 6.2.2 and 6.2.3.
 
@@ -49,12 +49,6 @@ namespace Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- `(-1)^b P` as a matrix. -/
-theorem toMatrix_signed (b : F2) (P : Pauli ι) :
-    Pauli.toMatrix (Pauli.signed b P) = (-1 : ℂ) ^ b.val • Pauli.toMatrix P := by
-  rw [Pauli.signed_eq_scalar_mul, map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul,
-    Matrix.one_mul, Pauli.phaseChar_toPhase]
-
 /-! ### Clifford operations on code spaces -/
 
 /-- A unitary that conjugates the matrix of every Pauli operator `P` to the matrix of `φ P`
@@ -75,8 +69,12 @@ theorem map_fixedSpace_of_forall_mul_eq {U : Matrix (ι → F2) (ι → F2) ℂ}
   · intro hχ
     refine ⟨Uᴴ *ᵥ χ, fun P hP => ?_, by rw [Matrix.mulVec_mulVec, hUU, Matrix.one_mulVec]⟩
     have hconj : toMatrix P * Uᴴ = Uᴴ * toMatrix (φ P) := by
-      rw [← Matrix.one_mul (toMatrix P * Uᴴ), ← hU'U, Matrix.mul_assoc, ← Matrix.mul_assoc U, h P,
-        Matrix.mul_assoc (toMatrix (φ P)), hUU, Matrix.mul_one]
+      calc toMatrix P * Uᴴ
+          = (Uᴴ * U) * toMatrix P * Uᴴ := by rw [hU'U, Matrix.one_mul]
+        _ = Uᴴ * (U * toMatrix P) * Uᴴ := by simp only [Matrix.mul_assoc]
+        _ = Uᴴ * (toMatrix (φ P) * U) * Uᴴ := by rw [h P]
+        _ = Uᴴ * toMatrix (φ P) * (U * Uᴴ) := by simp only [Matrix.mul_assoc]
+        _ = Uᴴ * toMatrix (φ P) := by rw [hUU, Matrix.mul_one]
     rw [Matrix.mulVec_mulVec, hconj, ← Matrix.mulVec_mulVec, hχ hP]
 
 end Pauli
@@ -118,20 +116,26 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def measProj (P : Pauli ι) (b : F2) : Matrix (ι → F2) (ι → F2) ℂ :=
   (1 / 2 : ℂ) • (1 + toMatrix (signed b P))
 
-/-- The projection of a measurement is Hermitian. -/
-theorem measProj_isHermitian {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+omit [DecidableEq ι] in
+private theorem isHermitian_signed {b : F2} {P : Pauli ι} (hP : P.IsHermitian) :
+    (signed b P).IsHermitian := by
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl
+  · simpa using hP
+  · rw [signed_one, GenPauli.isHermitian_iff_mul_self, neg_mul_neg]
+    exact GenPauli.isHermitian_iff_mul_self.1 hP
+
+private theorem measProj_isHermitian {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     (measProj P b).IsHermitian := by
   have hhalf : star (1 / 2 : ℂ) = 1 / 2 := by norm_num
   rw [measProj, Matrix.IsHermitian, Matrix.conjTranspose_smul, hhalf, Matrix.conjTranspose_add,
     Matrix.conjTranspose_one, (isHermitian_toMatrix_iff.2 (isHermitian_signed hP)).eq]
 
-theorem toMatrix_signed_mul_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+private theorem toMatrix_signed_mul_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     toMatrix (signed b P) * measProj P b = measProj P b := by
   rw [measProj, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
     toMatrix_mul_self_of_isHermitian (isHermitian_signed hP), add_comm]
 
-/-- The projection of a measurement is idempotent. -/
-theorem measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+private theorem measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     measProj P b * measProj P b = measProj P b := by
   calc measProj P b * measProj P b
       = (1 / 2 : ℂ) • (1 + toMatrix (signed b P)) * measProj P b := rfl
@@ -381,7 +385,7 @@ such circuit are computed by manipulating Pauli operators (Gottesman, Theorem 6.
 
 **Book ambiguity:** the book states that "there is an efficient classical simulation of the
 circuit", without defining simulation or efficiency. This statement is the correctness of the
-simulation of Procedure 6.4; the cost is bounded in `FTQCLean.Clifford.TableauSim`. -/
+simulation of Procedure 6.4; its cost is not formalized. -/
 theorem sim_spec (C : StabCircuit ι) (hC : C.MeasHermitian) (S : Subgroup (Pauli ι))
     (bs : List F2) {w : ℚ} {S' : Subgroup (Pauli ι)} (h : C.sim S bs = some (w, S'))
     {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ fixedSpace (S : Set (Pauli ι))) :

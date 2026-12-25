@@ -520,19 +520,23 @@ theorem weight_mk_x_zero_le (v : Symp ι F2) :
   weight_le_card_of_forall _ fun i hi => by
     simp [(Symp.notMem_support.1 hi).1]
 
-/-- If the outputs of the two ancillas are, up to as many errors as they have faults, in `|+̄⟩`
-and `|0̄⟩`, the output of the Bell-pair preparation is, up to as many errors on each block as it has
-faults, in the encoded Bell pair. -/
-theorem cssBellPrep_decomp_of_decodes {A₁ : PrepGadget ι Φ₁} {A₂ : PrepGadget ι Φ₂}
-    (φ : CSSBellFaults ι Φ₁ Φ₂)
-    (h₁ : Decodes (plusHat C) (A₁.faults φ.plus) (A₁.out φ.plus) 0)
-    (h₂ : Decodes (zeroHat C) (A₂.faults φ.zero) (A₂.out φ.zero) 0) :
+/-- PPP and PCP of the two ancillas give the decomposition of the Bell-pair frames. -/
+theorem cssBellPrep_decomp {t : ℕ} (hd : C.toStabCode.DistGE (2 * t + 1))
+    {A₁ : PrepGadget ι Φ₁} {A₂ : PrepGadget ι Φ₂}
+    (h₁P : A₁.IsPPP C.toStabCode.hat t) (h₁C : A₁.IsPCP (plusHat C) t)
+    (h₂P : A₂.IsPPP C.toStabCode.hat t) (h₂C : A₂.IsPCP (zeroHat C) t)
+    (φ : CSSBellFaults ι Φ₁ Φ₂) (hφ : (cssBellPrep A₁ A₂).faults φ ≤ t) :
     ∃ w₁ w₂ : Symp ι F2, Symp.weight w₁ ≤ (cssBellPrep A₁ A₂).faults φ ∧
       Symp.weight w₂ ≤ (cssBellPrep A₁ A₂).faults φ ∧
       (((cssBellPrep A₁ A₂).out φ).1 + w₁, ((cssBellPrep A₁ A₂).out φ).2 + w₂) ∈
         bellHat C.toStabCode.hat := by
-  obtain ⟨f, hf, hm⟩ := h₁
-  obtain ⟨f', hf', hm'⟩ := h₂
+  change A₁.faults φ.plus + A₂.faults φ.zero + gateCount φ.gate₁ φ.gate₂ ≤ t at hφ
+  obtain ⟨f, hf, hm⟩ := A₁.decodes_of_isPPP_of_isPCP C.toStabCode.hat_le_dual
+    (hat_le_plusHat C) (plusHat_le_dual C) (StabCode.distGE_iff_frame.1 hd) h₁P h₁C φ.plus
+    (by omega)
+  obtain ⟨f', hf', hm'⟩ := A₂.decodes_of_isPPP_of_isPCP C.toStabCode.hat_le_dual
+    (hat_le_zeroHat C) (zeroHat_le_dual C) (StabCode.distGE_iff_frame.1 hd) h₂P h₂C φ.zero
+    (by omega)
   rw [add_zero] at hm hm'
   have hmem := cnotFrame_mem_bellHat hm hm'
   rw [cnotFrame_add] at hmem
@@ -558,23 +562,6 @@ theorem cssBellPrep_decomp_of_decodes {A₁ : PrepGadget ι Φ₁} {A₂ : PrepG
       ext1 <;> simp only [Prod.fst_add, Prod.snd_add] <;> f2_abel
     rw [this]
     exact hmem
-
-/-- PPP and PCP of the two ancillas give the decomposition of the Bell-pair frames. -/
-theorem cssBellPrep_decomp {t : ℕ} (hd : C.toStabCode.DistGE (2 * t + 1))
-    {A₁ : PrepGadget ι Φ₁} {A₂ : PrepGadget ι Φ₂}
-    (h₁P : A₁.IsPPP C.toStabCode.hat t) (h₁C : A₁.IsPCP (plusHat C) t)
-    (h₂P : A₂.IsPPP C.toStabCode.hat t) (h₂C : A₂.IsPCP (zeroHat C) t)
-    (φ : CSSBellFaults ι Φ₁ Φ₂) (hφ : (cssBellPrep A₁ A₂).faults φ ≤ t) :
-    ∃ w₁ w₂ : Symp ι F2, Symp.weight w₁ ≤ (cssBellPrep A₁ A₂).faults φ ∧
-      Symp.weight w₂ ≤ (cssBellPrep A₁ A₂).faults φ ∧
-      (((cssBellPrep A₁ A₂).out φ).1 + w₁, ((cssBellPrep A₁ A₂).out φ).2 + w₂) ∈
-        bellHat C.toStabCode.hat := by
-  change A₁.faults φ.plus + A₂.faults φ.zero + gateCount φ.gate₁ φ.gate₂ ≤ t at hφ
-  exact cssBellPrep_decomp_of_decodes φ
-    (A₁.decodes_of_isPPP_of_isPCP C.toStabCode.hat_le_dual (hat_le_plusHat C) (plusHat_le_dual C)
-      (StabCode.distGE_iff_frame.1 hd) h₁P h₁C φ.plus (by omega))
-    (A₂.decodes_of_isPPP_of_isPCP C.toStabCode.hat_le_dual (hat_le_zeroHat C) (zeroHat_le_dual C)
-      (StabCode.distGE_iff_frame.1 hd) h₂P h₂C φ.zero (by omega))
 
 /-- **Section 13.1.3, the CSS Bell pair: PPP.** -/
 theorem cssBellPrep_isPPP {t : ℕ} (hd : C.toStabCode.DistGE (2 * t + 1))

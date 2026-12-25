@@ -17,7 +17,8 @@ of rounds is unbounded: one noisy syndrome measurement per round suffices.
 
 ## Main results
 
-* `QuantumTanner.exists_equiv_of_rounds`: a bound on one round propagates over all rounds.
+* `QuantumTanner.noisySyn_add_of_mem_dual_C_Z`: the noisy syndromes depend on the error only
+  modulo `C_Z^⊥`.
 * `QuantumTanner.singleShot_round_of_equiv`: one round for an error equivalent to a small one.
 * `QuantumTanner.singleShot_rounds`: the accumulated error stays bounded over all rounds.
 -/
@@ -29,47 +30,42 @@ namespace QuantumTanner
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G] {A B : Finset G}
 variable {CA : LinearCode F2 A} {CB : LinearCode F2 B} {ρ : ℝ} {Δ : ℕ}
 
-/-- **Repeated rounds, abstractly.** An accumulated error `x t` gains an estimate `o t` and a fresh
-error `f t` in every round. If `x t + y ∈ S` with `|y| ≤ b` always gives `x t + o t + s ∈ S` with
-`|s| ≤ c t`, and `c t + |f t| ≤ b`, then the accumulated error stays equivalent modulo `S` to a word
-of weight at most `b`. -/
-theorem exists_equiv_of_rounds {ι : Type*} [Fintype ι] {S : Submodule F2 (ι → F2)} {T : ℕ}
-    {x o f : ℕ → ι → F2} {b : ℝ} {c : ℕ → ℝ} (hx : ∀ t < T, x (t + 1) = x t + o t + f t)
-    (hx0 : (hammingNorm (x 0) : ℝ) ≤ b) (hb : ∀ t < T, c t + hammingNorm (f t) ≤ b)
-    (hround : ∀ t < T, ∀ y, x t + y ∈ S → (hammingNorm y : ℝ) ≤ b →
-      ∃ s, (hammingNorm s : ℝ) ≤ c t ∧ x t + o t + s ∈ S) :
-    ∀ t ≤ T, ∃ y, x t + y ∈ S ∧ (hammingNorm y : ℝ) ≤ b := by
-  intro t
-  induction t with
-  | zero => exact fun _ => ⟨x 0, by rw [F2.vec_add_self]; exact Submodule.zero_mem _, hx0⟩
-  | succ t ih =>
-    intro ht
-    obtain ⟨y, hxy, hy⟩ := ih (by omega)
-    obtain ⟨s, hs, hmem⟩ := hround t ht y hxy hy
-    refine ⟨s + f t, ?_, ?_⟩
-    · rwa [hx t ht, show x t + o t + f t + (s + f t) = x t + o t + s + (f t + f t) by abel,
-        F2.vec_add_self, add_zero]
-    · have : (hammingNorm (s + f t) : ℝ) ≤ hammingNorm s + hammingNorm (f t) := by
-        exact_mod_cast _root_.hammingNorm_add_le _ _
-      linarith [hb t ht]
+/-- The noisy syndromes depend on the error only modulo `C_Z^⊥`. -/
+theorem noisySyn_add_of_mem_dual_C_Z (e : Sq A B → F2) (η : Bool × G → A × B → F2)
+    {z : Sq A B → F2} (hz : z ∈ (code CA CB).C_Z.dual) :
+    noisySyn CA CB (e + z) η = noisySyn CA CB e η := by
+  funext v
+  simp only [noisySyn]
+  rw [Submodule.Quotient.eq]
+  have : chkView (e + z) v + η v - (chkView e v + η v) = chkView z v := by
+    rcases v with ⟨_ | _, h⟩ <;> (funext p; simp [chkView, view])
+  rw [this]
+  rcases v with ⟨_ | _, h⟩
+  · exact ((mem_dual_C_Z_iff z).1 hz h).1
+  · exact ((mem_dual_C_Z_iff z).1 hz h).2
 
-variable {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α)
-  (hδ : 0 < δ) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ) (hB : B.card = Δ)
-  (hΔ : 0 < Δ) (hδd : δ * Δ ≤ d) (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x)
-  (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x) (hL : 0 ≤ L) (hlamA : 0 ≤ lamA)
-  (hlamB : 0 ≤ lamB) (hlA : lamA ^ 2 ≤ L * Δ) (hlB : lamB ^ 2 ≤ L * Δ)
-  (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
-  (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
-  (hαL : 512 * L * α ≤ (ε * δ) ^ 2) (hαδ : 8 * α ≤ ε * δ)
-  (hbig : 768 * L ^ 2 ≤ (ε * ρ * α) ^ 2 * Δ)
-
-include hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig
+/-- The noisy syndromes of errors equivalent modulo `C_X` agree. -/
+theorem noisySyn_eq_of_add_mem (η : Bool × G → A × B → F2) {x y : Sq A B → F2}
+    (hxy : x + y ∈ (code CA CB).C_X) : noisySyn CA CB x η = noisySyn CA CB y η := by
+  have hx : x = y + (x + y) := by
+    rw [add_comm x y, ← add_assoc, add_self_F2, zero_add]
+  rw [hx, noisySyn_add_of_mem_dual_C_Z y η ((code CA CB).orth hxy)]
 
 /-- **One round for an error equivalent to a small one.** If `x + y ∈ C_X` and `y` satisfies the
 hypotheses of `singleShot_round`, the decoder run on the noisy syndromes of `x` stops, and at any
 stop `x + ê + s ∈ C_X` for a word `s` of weight at most `(1 + Δ K) |η|`. -/
-theorem singleShot_round_of_equiv {dX : ℝ}
-    (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX → x ∈ (code CA CB).C_X)
+theorem singleShot_round_of_equiv {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (hε1 : ε < 1)
+    (hρ : 0 < ρ) (hα : 0 < α) (hδ : 0 < δ) (hpe : IsProductExpanding CA CB ρ)
+    (hA : A.card = Δ) (hB : B.card = Δ) (hΔ : 0 < Δ) (hδd : δ * Δ ≤ d)
+    (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x) (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x)
+    (hL : 0 ≤ L) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB) (hlA : lamA ^ 2 ≤ L * Δ)
+    (hlB : lamB ^ 2 ≤ L * Δ)
+    (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
+    (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
+    (hαL : 512 * L * α ≤ (ε * δ) ^ 2) (hαδ : 8 * α ≤ ε * δ)
+    (hbig : 768 * L ^ 2 ≤ (ε * ρ * α) ^ 2 * Δ)
+    {dX : ℝ} (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX →
+      x ∈ (code CA CB).C_X)
     (x y : Sq A B → F2) (hxy : x + y ∈ (code CA CB).C_X) (η : Bool × G → A × B → F2)
     (hn1 : 8 * ((4 * hammingNorm y + 2 * noiseWt η) / (ρ * Δ) +
         (2 * hammingNorm y + noiseWt η) / ((1 - ε) * ρ * Δ)) ≤ ε * ρ * α * Fintype.card G)
@@ -86,12 +82,17 @@ theorem singleShot_round_of_equiv {dX : ℝ}
       ∃ s : Sq A B → F2,
         (hammingNorm s : ℝ) ≤ (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * noiseWt η ∧
         x + output CA CB (noisySyn CA CB x η) L + s ∈ (code CA CB).C_X := by
-  simp only [mismatch_eq_mismatchU, noisySyn_eq_noisySynU, output_eq_outputU]
-  exact ⟨exists_final hε1 _, fun Lf hreach hfinal => singleShotU_round_of_equiv hε hε1 hρ hα hδ
-    hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig (true, false)
-    (fun z hz => (mem_dual_C_Z_iff z).1 ((code CA CB).orth hz))
-    (fun z hz => hdist z ((mem_dual_C_Z_iff z).2 hz))
-    hxy le_rfl le_rfl hn1 hn2 hX hreach hfinal⟩
+  rw [noisySyn_eq_of_add_mem η hxy]
+  obtain ⟨h1, h2⟩ := singleShot_round hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB hlA
+    hlB hspA hspB hαL hαδ hbig hdist y η hn1 hn2 hX
+  refine ⟨h1, fun Lf hr hf => ?_⟩
+  obtain ⟨s, hs, hmem⟩ := h2 Lf hr hf
+  refine ⟨s, hs, ?_⟩
+  set o := output CA CB (noisySyn CA CB y η) Lf
+  have e1 : (x + y) + (y + o + s) = x + o + s := by
+    rw [show (x + y) + (y + o + s) = x + (y + y) + o + s by abel, add_self_F2, add_zero]
+  rw [← e1]
+  exact Submodule.add_mem _ hxy hmem
 
 /-- **Repeated rounds of single-shot decoding.** In round `t` the accumulated error `x t` is
 decoded from its noisy syndromes with noise `η t`, the decoder stops at `Lf t`, and a fresh data
@@ -99,8 +100,18 @@ error `f t` occurs: `x (t + 1) = x t + ê t + f t`. If `|x 0| ≤ b`, every roun
 `(1 + Δ K) |η t| + |f t| ≤ b`, and the hypotheses of `singleShot_round` hold at error weight `b`
 in every round, then in every round the accumulated error is equivalent modulo `C_X` to a word of
 weight at most `b`. -/
-theorem singleShot_rounds {dX : ℝ}
-    (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX → x ∈ (code CA CB).C_X)
+theorem singleShot_rounds {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (hε1 : ε < 1)
+    (hρ : 0 < ρ) (hα : 0 < α) (hδ : 0 < δ) (hpe : IsProductExpanding CA CB ρ)
+    (hA : A.card = Δ) (hB : B.card = Δ) (hΔ : 0 < Δ) (hδd : δ * Δ ≤ d)
+    (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x) (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x)
+    (hL : 0 ≤ L) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB) (hlA : lamA ^ 2 ≤ L * Δ)
+    (hlB : lamB ^ 2 ≤ L * Δ)
+    (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
+    (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
+    (hαL : 512 * L * α ≤ (ε * δ) ^ 2) (hαδ : 8 * α ≤ ε * δ)
+    (hbig : 768 * L ^ 2 ≤ (ε * ρ * α) ^ 2 * Δ)
+    {dX : ℝ} (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX →
+      x ∈ (code CA CB).C_X)
     (x : ℕ → Sq A B → F2) (η : ℕ → Bool × G → A × B → F2) (f : ℕ → Sq A B → F2)
     (Lf : ℕ → Lines CA CB)
     (hreach : ∀ t, Relation.ReflTransGen
@@ -117,12 +128,38 @@ theorem singleShot_rounds {dX : ℝ}
     (hX : ∀ t, 2 * b + noiseWt (η t) + 2 * (2 * b + noiseWt (η t)) / ((1 - ε) * ρ) +
         (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * noiseWt (η t) < dX) :
     ∀ t, ∃ y : Sq A B → F2, x t + y ∈ (code CA CB).C_X ∧ (hammingNorm y : ℝ) ≤ b := by
-  simp only [mismatch_eq_mismatchU, noisySyn_eq_noisySynU, output_eq_outputU] at hreach hfinal hx
-  exact fun t => exists_equiv_of_rounds (T := t) (fun t _ => hx t) hx0 (fun t _ => hb t)
-    (fun t _ y hxy hy => singleShotU_round_of_equiv hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL
-      hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig (true, false)
-      (fun z hz => (mem_dual_C_Z_iff z).1 ((code CA CB).orth hz))
-      (fun z hz => hdist z ((mem_dual_C_Z_iff z).2 hz))
-      hxy hy le_rfl (hn1 t) (hn2 t) (hX t) (hreach t) (hfinal t)) t le_rfl
+  have hΔr : (0 : ℝ) < Δ := by exact_mod_cast hΔ
+  have h1ε : 0 < 1 - ε := by linarith
+  intro t
+  induction t with
+  | zero => exact ⟨x 0, by rw [add_self_F2]; exact Submodule.zero_mem _, hx0⟩
+  | succ t ih =>
+    obtain ⟨y, hxy, hy⟩ := ih
+    have hd1 : (0 : ℝ) < ρ * Δ := by positivity
+    have hd2 : (0 : ℝ) < (1 - ε) * ρ * Δ := by positivity
+    have hd3 : (0 : ℝ) < (1 - ε) * ρ := by positivity
+    have hmono : (4 * hammingNorm y + 2 * noiseWt (η t)) / (ρ * Δ) +
+        (2 * hammingNorm y + noiseWt (η t)) / ((1 - ε) * ρ * Δ) ≤
+        (4 * b + 2 * noiseWt (η t)) / (ρ * Δ) + (2 * b + noiseWt (η t)) / ((1 - ε) * ρ * Δ) := by
+      gcongr
+    have hmonoX : 2 * hammingNorm y + noiseWt (η t) +
+        2 * (2 * hammingNorm y + noiseWt (η t)) / ((1 - ε) * ρ) ≤
+        2 * b + noiseWt (η t) + 2 * (2 * b + noiseWt (η t)) / ((1 - ε) * ρ) := by
+      gcongr
+    obtain ⟨-, h2⟩ := singleShot_round_of_equiv hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA
+      hlamB hlA hlB hspA hspB hαL hαδ hbig hdist (x t) y hxy (η t)
+      ((mul_le_mul_of_nonneg_left hmono (by norm_num)).trans (hn1 t))
+      ((mul_le_mul_of_nonneg_left hmono (by norm_num)).trans (hn2 t))
+      (lt_of_le_of_lt (by linarith) (hX t))
+    obtain ⟨s, hs, hmem⟩ := h2 (Lf t) (hreach t) (hfinal t)
+    refine ⟨s + f t, ?_, ?_⟩
+    · rw [hx t]
+      set o := output CA CB (noisySyn CA CB (x t) (η t)) (Lf t)
+      rw [show x t + o + f t + (s + f t) = x t + o + s + (f t + f t) by abel, add_self_F2,
+        add_zero]
+      exact hmem
+    · have h1 : (hammingNorm (s + f t) : ℝ) ≤ hammingNorm s + hammingNorm (f t) := by
+        exact_mod_cast _root_.hammingNorm_add_le _ _
+      linarith [hb t]
 
 end QuantumTanner

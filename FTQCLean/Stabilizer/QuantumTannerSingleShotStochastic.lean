@@ -70,46 +70,91 @@ namespace QuantumTanner
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G] {A B : Finset G}
 variable {CA : LinearCode F2 A} {CB : LinearCode F2 B} {ρ : ℝ} {Δ : ℕ}
 
+/-! ### Rounds driven by fault counts -/
+
+/-- **Single-shot rounds with few faults per round.** Over `T` rounds, if every round has
+`|f t| + |η t| ≤ k`, `(1 + Δ K) k ≤ b`, and `b`, `k` satisfy the smallness conditions of
+`singleShot_round`, then through round `T` the accumulated error is equivalent modulo `C_X` to a
+word of weight at most `b`. -/
+theorem singleShot_rounds_of_faults {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (hε1 : ε < 1)
+    (hρ : 0 < ρ) (hα : 0 < α) (hδ : 0 < δ) (hpe : IsProductExpanding CA CB ρ)
+    (hA : A.card = Δ) (hB : B.card = Δ) (hΔ : 0 < Δ) (hδd : δ * Δ ≤ d)
+    (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x) (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x)
+    (hL : 0 ≤ L) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB) (hlA : lamA ^ 2 ≤ L * Δ)
+    (hlB : lamB ^ 2 ≤ L * Δ)
+    (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
+    (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
+    (hαL : 512 * L * α ≤ (ε * δ) ^ 2) (hαδ : 8 * α ≤ ε * δ)
+    (hbig : 768 * L ^ 2 ≤ (ε * ρ * α) ^ 2 * Δ)
+    {dX : ℝ} (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX →
+      x ∈ (code CA CB).C_X)
+    (T : ℕ) (x : ℕ → Sq A B → F2) (η : ℕ → Bool × G → A × B → F2) (f : ℕ → Sq A B → F2)
+    (Lf : ℕ → Lines CA CB)
+    (hreach : ∀ t < T, Relation.ReflTransGen
+      (Step CA CB (mismatch CA CB (noisySyn CA CB (x t) (η t))) ε ρ) (Lines.zero CA CB) (Lf t))
+    (hfinal : ∀ t < T, ∀ L',
+      ¬ Step CA CB (mismatch CA CB (noisySyn CA CB (x t) (η t))) ε ρ (Lf t) L')
+    (hx : ∀ t < T, x (t + 1) = x t + output CA CB (noisySyn CA CB (x t) (η t)) (Lf t) + f t)
+    {b k : ℝ} (hx0 : (hammingNorm (x 0) : ℝ) ≤ b)
+    (hfault : ∀ t < T, (hammingNorm (f t) : ℝ) + noiseWt (η t) ≤ k)
+    (hbk : (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k ≤ b)
+    (hn1 : 8 * ((4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ)) ≤
+      ε * ρ * α * Fintype.card G)
+    (hn2 : 8 * ((4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ)) ≤
+      ε * δ * Fintype.card G)
+    (hX : 2 * b + k + 2 * (2 * b + k) / ((1 - ε) * ρ) +
+      (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k < dX) :
+    ∀ t ≤ T, ∃ y : Sq A B → F2, x t + y ∈ (code CA CB).C_X ∧ (hammingNorm y : ℝ) ≤ b := by
+  have hΔr : (0 : ℝ) < Δ := by exact_mod_cast hΔ
+  have h1ε : 0 < 1 - ε := by linarith
+  have hK0 : 0 ≤ 1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ)) := by positivity
+  intro t
+  induction t with
+  | zero => exact fun _ => ⟨x 0, by rw [add_self_F2]; exact Submodule.zero_mem _, hx0⟩
+  | succ t ih =>
+    intro ht
+    have htT : t < T := by omega
+    obtain ⟨y, hxy, hy⟩ := ih (by omega)
+    have hd1 : (0 : ℝ) < ρ * Δ := by positivity
+    have hd2 : (0 : ℝ) < (1 - ε) * ρ * Δ := by positivity
+    have hd3 : (0 : ℝ) < (1 - ε) * ρ := by positivity
+    have hf0 : (0 : ℝ) ≤ hammingNorm (f t) := Nat.cast_nonneg _
+    have hnk : (noiseWt (η t) : ℝ) ≤ k := by linarith [hfault t htT]
+    have hmono : (4 * hammingNorm y + 2 * noiseWt (η t)) / (ρ * Δ) +
+        (2 * hammingNorm y + noiseWt (η t)) / ((1 - ε) * ρ * Δ) ≤
+        (4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ) := by
+      gcongr
+    have hmonoX : 2 * hammingNorm y + noiseWt (η t) +
+        2 * (2 * hammingNorm y + noiseWt (η t)) / ((1 - ε) * ρ) +
+          (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * noiseWt (η t) ≤
+        2 * b + k + 2 * (2 * b + k) / ((1 - ε) * ρ) +
+          (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k := by
+      gcongr
+    obtain ⟨-, h2⟩ := singleShot_round_of_equiv hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA
+      hlamB hlA hlB hspA hspB hαL hαδ hbig hdist (x t) y hxy (η t)
+      ((mul_le_mul_of_nonneg_left hmono (by norm_num)).trans hn1)
+      ((mul_le_mul_of_nonneg_left hmono (by norm_num)).trans hn2)
+      (lt_of_le_of_lt hmonoX hX)
+    obtain ⟨s, hs, hmem⟩ := h2 (Lf t) (hreach t htT) (hfinal t htT)
+    refine ⟨s + f t, ?_, ?_⟩
+    · rw [hx t htT]
+      set o := output CA CB (noisySyn CA CB (x t) (η t)) (Lf t)
+      rw [show x t + o + f t + (s + f t) = x t + o + s + (f t + f t) by abel, add_self_F2,
+        add_zero]
+      exact hmem
+    · have h1 : (hammingNorm (s + f t) : ℝ) ≤ hammingNorm s + hammingNorm (f t) := by
+        exact_mod_cast _root_.hammingNorm_add_le _ _
+      have h4 := hfault t htT
+      have hK1 : 1 ≤ 1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ)) := by
+        have : 0 ≤ Δ * (96 / (ε * ρ * α) + 128 / (ε * δ)) := by positivity
+        linarith
+      have h5 : (hammingNorm (f t) : ℝ) ≤
+          (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * hammingNorm (f t) :=
+        le_mul_of_one_le_left hf0 hK1
+      have h6 := mul_le_mul_of_nonneg_left h4 hK0
+      nlinarith
+
 /-! ### Fault paths -/
-
-/-- Errors supported on two disjoint sets of locations of round `t` have total weight at most the
-number of faults of that round. -/
-theorem hammingNorm_add_le_of_disjoint {Loc X Y : Type*} [Fintype X] [Fintype Y]
-    {T : ℕ} (Φ : Finset (Fin T × Loc)) (t : Fin T) (i : X → Loc)
-    (j : Y → Loc) (hi : Function.Injective i) (hj : Function.Injective j)
-    (hij : ∀ x y, i x ≠ j y) (f : X → F2) (g : Y → F2)
-    (hf : ∀ x, f x ≠ 0 → (t, i x) ∈ Φ) (hg : ∀ y, g y ≠ 0 → (t, j y) ∈ Φ) :
-    hammingNorm f + hammingNorm g ≤ #(Φ.filter (·.1 = t)) := by
-  classical
-  set S1 : Finset X := {x | f x ≠ 0}
-  set S2 : Finset Y := {y | g y ≠ 0}
-  let e1 : X ↪ Fin T × Loc := ⟨fun x => (t, i x), fun a b h => hi (by simpa using h)⟩
-  let e2 : Y ↪ Fin T × Loc := ⟨fun y => (t, j y), fun a b h => hj (by simpa using h)⟩
-  have hsub : S1.map e1 ∪ S2.map e2 ⊆ Φ.filter (·.1 = t) := by
-    intro z hz
-    rcases Finset.mem_union.1 hz with h | h
-    · obtain ⟨x, hx, rfl⟩ := Finset.mem_map.1 h
-      exact Finset.mem_filter.2 ⟨hf x (Finset.mem_filter.1 hx).2, rfl⟩
-    · obtain ⟨y, hy, rfl⟩ := Finset.mem_map.1 h
-      exact Finset.mem_filter.2 ⟨hg y (Finset.mem_filter.1 hy).2, rfl⟩
-  have hdisj : Disjoint (S1.map e1) (S2.map e2) := by
-    refine Finset.disjoint_left.2 fun z hz1 hz2 => ?_
-    obtain ⟨x, -, rfl⟩ := Finset.mem_map.1 hz1
-    obtain ⟨y, -, h⟩ := Finset.mem_map.1 hz2
-    have h' : ((t, j y) : Fin T × Loc) = (t, i x) := h
-    exact hij x y (Prod.ext_iff.1 h').2.symm
-  have := Finset.card_le_card hsub
-  rw [Finset.card_union_of_disjoint hdisj, Finset.card_map, Finset.card_map] at this
-  exact this
-
-theorem sum_hammingNorm_curry {V I : Type*} [Fintype V] [Fintype I] (ζ : V × I → F2) :
-    ∑ v, hammingNorm (fun i => ζ (v, i)) = hammingNorm ζ := by
-  classical
-  have h1 : hammingNorm ζ = ∑ r : V × I, if ζ r ≠ 0 then 1 else 0 := Finset.card_filter _ _
-  have h2 : ∀ v, hammingNorm (fun i => ζ (v, i)) = ∑ i : I, if ζ (v, i) ≠ 0 then 1 else 0 :=
-    fun v => Finset.card_filter _ _
-  rw [h1, Fintype.sum_prod_type]
-  exact Finset.sum_congr rfl fun v _ => h2 v
 
 variable (A B) in
 /-- The locations of a round: a qubit, for a data error, or an entry of the syndrome array at a
@@ -123,10 +168,37 @@ theorem hammingNorm_add_noiseWt_le {T : ℕ} (Φ : Finset (Fin T × RoundLoc A B
     (f : Sq A B → F2) (η : Bool × G → A × B → F2)
     (hf : ∀ q, f q ≠ 0 → (t, Sum.inl q) ∈ Φ)
     (hη : ∀ v p, η v p ≠ 0 → (t, Sum.inr (v, p)) ∈ Φ) :
-    hammingNorm f + noiseWt η ≤ #(Φ.filter (·.1 = t)) := 
-  (congrArg (hammingNorm f + ·) (sum_hammingNorm_curry fun vp => η vp.1 vp.2)).trans_le
-    (hammingNorm_add_le_of_disjoint Φ t Sum.inl Sum.inr Sum.inl_injective Sum.inr_injective
-      (fun _ _ => Sum.inl_ne_inr) f (fun vp => η vp.1 vp.2) hf fun vp => hη vp.1 vp.2)
+    hammingNorm f + noiseWt η ≤ #(Φ.filter (·.1 = t)) := by
+  classical
+  set S1 : Finset (Sq A B) := {q | f q ≠ 0}
+  set S2 : Finset ((Bool × G) × (A × B)) := {vp | η vp.1 vp.2 ≠ 0}
+  have hn : noiseWt η = #S2 := by
+    have h1 : #S2 = ∑ vp : (Bool × G) × (A × B), if η vp.1 vp.2 ≠ 0 then 1 else 0 :=
+      Finset.card_filter _ _
+    have h2 : ∀ v, hammingNorm (η v) = ∑ p : A × B, if η v p ≠ 0 then 1 else 0 := fun v =>
+      Finset.card_filter _ _
+    rw [h1, Fintype.sum_prod_type, noiseWt]
+    exact Finset.sum_congr rfl fun v _ => h2 v
+  let e1 : Sq A B ↪ Fin T × RoundLoc A B := ⟨fun q => (t, Sum.inl q), fun a b h => by simpa using h⟩
+  let e2 : (Bool × G) × (A × B) ↪ Fin T × RoundLoc A B :=
+    ⟨fun vp => (t, Sum.inr vp), fun a b h => by simpa using h⟩
+  have hsub : S1.map e1 ∪ S2.map e2 ⊆ Φ.filter (·.1 = t) := by
+    intro z hz
+    rcases Finset.mem_union.1 hz with h | h
+    · obtain ⟨q, hq, rfl⟩ := Finset.mem_map.1 h
+      exact Finset.mem_filter.2 ⟨hf q (Finset.mem_filter.1 hq).2, rfl⟩
+    · obtain ⟨vp, hvp, rfl⟩ := Finset.mem_map.1 h
+      exact Finset.mem_filter.2 ⟨hη vp.1 vp.2 (Finset.mem_filter.1 hvp).2, rfl⟩
+  have hdisj : Disjoint (S1.map e1) (S2.map e2) := by
+    refine Finset.disjoint_left.2 fun z hz1 hz2 => ?_
+    obtain ⟨q, -, rfl⟩ := Finset.mem_map.1 hz1
+    obtain ⟨vp, -, h⟩ := Finset.mem_map.1 hz2
+    have h' : ((t, Sum.inr vp) : Fin T × RoundLoc A B) = (t, Sum.inl q) := h
+    simp at h'
+  have := Finset.card_le_card hsub
+  rw [Finset.card_union_of_disjoint hdisj, Finset.card_map, Finset.card_map] at this
+  rw [hn]
+  exact this
 
 /-- Each round has as many locations as `RoundLoc`. -/
 theorem card_filter_fst_eq {T : ℕ} {X : Type*} [Fintype X] (t : Fin T) :
@@ -168,92 +240,6 @@ theorem sum_bad_le {X : Type*} [Fintype X] [DecidableEq X] {T : ℕ}
     _ = T * ((Fintype.card X).choose (k + 1) * p ^ (k + 1)) := by
         simp only [hR, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
 
-omit [Group G] [DecidableEq G] in
-/-- A round has `3 |G| Δ²` locations: `|G| Δ²` qubits and `2 |G|` check vertices with `Δ²` array
-entries each. -/
-theorem card_roundLoc (hA : A.card = Δ) (hB : B.card = Δ) :
-    Fintype.card (RoundLoc A B) = 3 * Fintype.card G * Δ ^ 2 := by
-  simp only [RoundLoc, Fintype.card_sum, Fintype.card_prod, Fintype.card_coe, hA, hB,
-    Fintype.card_bool]
-  ring
-
-/-- The fault paths with more than `k` faults in some round have probability at most
-`T · 2^{-(k+1)}` when a round has at most `m` locations and `2 e m p ≤ k + 1`. -/
-theorem sum_bad_le_half_pow {X : Type*} [Fintype X] [DecidableEq X] {T m : ℕ}
-    {w : Finset (Fin T × X) → ℝ} {p : ℝ} (hw : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p)
-    (hm : Fintype.card X ≤ m) (k : ℕ) (hp : 2 * Real.exp 1 * m * p ≤ k + 1) :
-    ∑ Φ with (∃ t : Fin T, k < #(Φ.filter (·.1 = t))), w Φ ≤ T * (1 / 2) ^ (k + 1) := by
-  refine (sum_bad_le hw k).trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
-  have hc : ((Fintype.card X).choose (k + 1) : ℝ) ≤ m.choose (k + 1) := by
-    exact_mod_cast Nat.choose_le_choose (k + 1) hm
-  exact (mul_le_mul_of_nonneg_right hc (pow_nonneg hp0 _)).trans
-    (choose_mul_pow_le_half_pow _ _ (Nat.succ_pos k) hp0 (by exact_mod_cast hp))
-
-omit [Group G] [DecidableEq G] in
-/-- The fault paths with more than `k` faults in some round have probability at most
-`T · 2^{-(k+1)}` when `2 e (3 |G| Δ²) p ≤ k + 1`. -/
-theorem sum_bad_roundLoc_le (hA : A.card = Δ) (hB : B.card = Δ) {T : ℕ}
-    [DecidableEq (RoundLoc A B)] {w : Finset (Fin T × RoundLoc A B) → ℝ}
-    {p : ℝ} (hw : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p) (k : ℕ)
-    (hp : 2 * Real.exp 1 * (3 * Fintype.card G * Δ ^ 2 : ℕ) * p ≤ k + 1) :
-    ∑ Φ with (∃ t : Fin T, k < #(Φ.filter (·.1 = t))), w Φ ≤ T * (1 / 2) ^ (k + 1) := 
-  sum_bad_le_half_pow hw hp0 (card_roundLoc hA hB).le k hp
-
-/-! ### Rounds driven by fault counts -/
-
-/-- `(1 + Δ K) |η| + |f| ≤ (1 + Δ K) k` when `|f| + |η| ≤ k`. -/
-theorem mul_add_le_of_faults {ε α δ f n k : ℝ} (hε : 0 < ε) (hρ : 0 < ρ) (hα : 0 < α) (hδ : 0 < δ)
-    (hf : 0 ≤ f) (hk : f + n ≤ k) :
-    (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * n + f ≤
-      (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k := by
-  have hK : 0 ≤ Δ * (96 / (ε * ρ * α) + 128 / (ε * δ)) := by positivity
-  nlinarith [mul_nonneg hK hf, mul_le_mul_of_nonneg_left hk hK]
-
-variable {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α)
-  (hδ : 0 < δ) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ) (hB : B.card = Δ)
-  (hΔ : 0 < Δ) (hδd : δ * Δ ≤ d) (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x)
-  (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x) (hL : 0 ≤ L) (hlamA : 0 ≤ lamA)
-  (hlamB : 0 ≤ lamB) (hlA : lamA ^ 2 ≤ L * Δ) (hlB : lamB ^ 2 ≤ L * Δ)
-  (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
-  (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
-  (hαL : 512 * L * α ≤ (ε * δ) ^ 2) (hαδ : 8 * α ≤ ε * δ)
-  (hbig : 768 * L ^ 2 ≤ (ε * ρ * α) ^ 2 * Δ)
-
-include hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig
-
-/-- **Single-shot rounds with few faults per round.** Over `T` rounds, if every round has
-`|f t| + |η t| ≤ k`, `(1 + Δ K) k ≤ b`, and `b`, `k` satisfy the smallness conditions of
-`singleShot_round`, then through round `T` the accumulated error is equivalent modulo `C_X` to a
-word of weight at most `b`. -/
-theorem singleShot_rounds_of_faults {dX : ℝ}
-    (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX → x ∈ (code CA CB).C_X)
-    (T : ℕ) (x : ℕ → Sq A B → F2) (η : ℕ → Bool × G → A × B → F2) (f : ℕ → Sq A B → F2)
-    (Lf : ℕ → Lines CA CB)
-    (hreach : ∀ t < T, Relation.ReflTransGen
-      (Step CA CB (mismatch CA CB (noisySyn CA CB (x t) (η t))) ε ρ) (Lines.zero CA CB) (Lf t))
-    (hfinal : ∀ t < T, ∀ L',
-      ¬ Step CA CB (mismatch CA CB (noisySyn CA CB (x t) (η t))) ε ρ (Lf t) L')
-    (hx : ∀ t < T, x (t + 1) = x t + output CA CB (noisySyn CA CB (x t) (η t)) (Lf t) + f t)
-    {b k : ℝ} (hx0 : (hammingNorm (x 0) : ℝ) ≤ b)
-    (hfault : ∀ t < T, (hammingNorm (f t) : ℝ) + noiseWt (η t) ≤ k)
-    (hbk : (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k ≤ b)
-    (hn1 : 8 * ((4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ)) ≤
-      ε * ρ * α * Fintype.card G)
-    (hn2 : 8 * ((4 * b + 2 * k) / (ρ * Δ) + (2 * b + k) / ((1 - ε) * ρ * Δ)) ≤
-      ε * δ * Fintype.card G)
-    (hX : 2 * b + k + 2 * (2 * b + k) / ((1 - ε) * ρ) +
-      (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k < dX) :
-    ∀ t ≤ T, ∃ y : Sq A B → F2, x t + y ∈ (code CA CB).C_X ∧ (hammingNorm y : ℝ) ≤ b := by
-  simp only [mismatch_eq_mismatchU, noisySyn_eq_noisySynU, output_eq_outputU] at hreach hfinal hx
-  refine exists_equiv_of_rounds hx hx0 (fun t ht => ?_) fun t ht y hxy hy =>
-    singleShotU_round_of_equiv hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB
-      hlA hlB hspA hspB hαL hαδ hbig (true, false)
-      (fun z hz => (mem_dual_C_Z_iff z).1 ((code CA CB).orth hz))
-      (fun z hz => hdist z ((mem_dual_C_Z_iff z).2 hz))
-      hxy hy ?_ hn1 hn2 hX (hreach t ht) (hfinal t ht)
-  · exact (mul_add_le_of_faults hε hρ hα hδ (Nat.cast_nonneg _) (hfault t ht)).trans hbk
-  · linarith [hfault t ht, (Nat.cast_nonneg (hammingNorm (f t)) : (0 : ℝ) ≤ hammingNorm (f t))]
-
 /-- **Single-shot decoding under local stochastic noise.** Over `T` rounds with faults drawn from
 a local stochastic distribution `w` of rate `p` on the locations `Fin T × RoundLoc A B`:
 
@@ -262,8 +248,18 @@ a local stochastic distribution `w` of rate `p` on the locations `Fin T × Round
 * on every other fault path, for any data errors and syndrome noise supported on the faults and
   any decoder runs, the accumulated error stays equivalent modulo `C_X` to a word of weight at
   most `b` through round `T`, under the conditions of `singleShot_rounds_of_faults`. -/
-theorem singleShot_stochastic {dX : ℝ}
-    (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX → x ∈ (code CA CB).C_X)
+theorem singleShot_stochastic {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (hε1 : ε < 1)
+    (hρ : 0 < ρ) (hα : 0 < α) (hδ : 0 < δ) (hpe : IsProductExpanding CA CB ρ)
+    (hA : A.card = Δ) (hB : B.card = Δ) (hΔ : 0 < Δ) (hδd : δ * Δ ≤ d)
+    (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x) (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x)
+    (hL : 0 ≤ L) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB) (hlA : lamA ^ 2 ≤ L * Δ)
+    (hlB : lamB ^ 2 ≤ L * Δ)
+    (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
+    (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
+    (hαL : 512 * L * α ≤ (ε * δ) ^ 2) (hαδ : 8 * α ≤ ε * δ)
+    (hbig : 768 * L ^ 2 ≤ (ε * ρ * α) ^ 2 * Δ)
+    {dX : ℝ} (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX →
+      x ∈ (code CA CB).C_X)
     {T : ℕ} [DecidableEq (RoundLoc A B)] {w : Finset (Fin T × RoundLoc A B) → ℝ}
     {p : ℝ} (hw : IsLocalStochastic w fun _ => p) (k : ℕ) {b : ℝ}
     (hbk : (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ))) * k ≤ b)
@@ -297,13 +293,32 @@ theorem singleShot_stochastic {dX : ℝ}
   have h' := h.trans (hΦ ⟨t, ht⟩)
   exact_mod_cast h'
 
+omit [Group G] [DecidableEq G] in
+/-- A round has `3 |G| Δ²` locations: `|G| Δ²` qubits and `2 |G|` check vertices with `Δ²` array
+entries each. -/
+theorem card_roundLoc (hA : A.card = Δ) (hB : B.card = Δ) :
+    Fintype.card (RoundLoc A B) = 3 * Fintype.card G * Δ ^ 2 := by
+  simp only [RoundLoc, Fintype.card_sum, Fintype.card_prod, Fintype.card_coe, hA, hB,
+    Fintype.card_bool]
+  ring
+
 /-- **Single-shot decoding under local stochastic noise, exponential form.** If
 `2 e (3 |G| Δ²) p ≤ k + 1`, the fault paths with more than `k` faults in some round have total
 probability at most `T · 2^{-(k+1)}`; on all other fault paths decoding succeeds as in
 `singleShot_stochastic`. With `k` a constant fraction of `|G|`, the failure probability is
 exponentially small in the number of qubits for `p` below a constant. -/
-theorem singleShot_stochastic_exp {dX : ℝ}
-    (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX → x ∈ (code CA CB).C_X)
+theorem singleShot_stochastic_exp {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (hε1 : ε < 1)
+    (hρ : 0 < ρ) (hα : 0 < α) (hδ : 0 < δ) (hpe : IsProductExpanding CA CB ρ)
+    (hA : A.card = Δ) (hB : B.card = Δ) (hΔ : 0 < Δ) (hδd : δ * Δ ≤ d)
+    (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x) (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x)
+    (hL : 0 ≤ L) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB) (hlA : lamA ^ 2 ≤ L * Δ)
+    (hlB : lamB ^ 2 ≤ L * Δ)
+    (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
+    (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
+    (hαL : 512 * L * α ≤ (ε * δ) ^ 2) (hαδ : 8 * α ≤ ε * δ)
+    (hbig : 768 * L ^ 2 ≤ (ε * ρ * α) ^ 2 * Δ)
+    {dX : ℝ} (hdist : ∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < dX →
+      x ∈ (code CA CB).C_X)
     {T : ℕ} [DecidableEq (RoundLoc A B)] {w : Finset (Fin T × RoundLoc A B) → ℝ}
     {p : ℝ} (hw : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p) (k : ℕ) {b : ℝ}
     (hp : 2 * Real.exp 1 * (3 * Fintype.card G * Δ ^ 2 : ℕ) * p ≤ k + 1)
@@ -328,7 +343,11 @@ theorem singleShot_stochastic_exp {dX : ℝ}
       (∀ t < T, x (t + 1) = x t + output CA CB (noisySyn CA CB (x t) (η t)) (Lf t) + f t) →
       (hammingNorm (x 0) : ℝ) ≤ b →
       ∀ t ≤ T, ∃ y : Sq A B → F2, x t + y ∈ (code CA CB).C_X ∧ (hammingNorm y : ℝ) ≤ b := by
-  exact ⟨sum_bad_roundLoc_le hA hB hw hp0 k hp, (singleShot_stochastic hε hε1 hρ hα hδ hpe hA hB hΔ
-    hδd hdA hdB hL hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig hdist hw k hbk hn1 hn2 hX).2⟩
+  obtain ⟨h1, h2⟩ := singleShot_stochastic hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA
+    hlamB hlA hlB hspA hspB hαL hαδ hbig hdist hw k hbk hn1 hn2 hX
+  refine ⟨h1.trans ?_, h2⟩
+  rw [card_roundLoc hA hB]
+  refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+  exact choose_mul_pow_le_half_pow _ _ (Nat.succ_pos k) hp0 (by push_cast at hp ⊢; linarith)
 
 end QuantumTanner

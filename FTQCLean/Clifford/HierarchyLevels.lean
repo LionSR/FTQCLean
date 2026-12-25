@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Hierarchy
-import FTQCLean.Clifford.Matrix.BasisMap
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Order.Interval.Set.Infinite
 
@@ -71,6 +70,71 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-! ### Permutation matrices of bit-string maps -/
 
 section Perm
+
+/-- The matrix of a map `f` of bit strings: entry `1` at `(f s, s)` and `0` elsewhere. -/
+def permMat (f : (ι → F2) → (ι → F2)) : Matrix (ι → F2) (ι → F2) ℂ :=
+  Matrix.of fun s' s => if s' = f s then 1 else 0
+
+theorem permMat_mul_permMat (f g : (ι → F2) → (ι → F2)) :
+    permMat f * permMat g = permMat (f ∘ g) := by
+  ext s' s
+  rw [Matrix.mul_apply, Finset.sum_eq_single (g s)]
+  · simp [permMat]
+  · intro u _ hu
+    simp [permMat, hu]
+  · simp
+
+theorem diagonal_mul_permMat (d : (ι → F2) → ℂ) (f : (ι → F2) → (ι → F2)) :
+    Matrix.diagonal d * permMat f = Matrix.of fun s' s => if s' = f s then d s' else 0 := by
+  ext s' s
+  rw [Matrix.diagonal_mul]
+  simp [permMat]
+
+theorem permMat_mul_diagonal (d : (ι → F2) → ℂ) (f : (ι → F2) → (ι → F2)) :
+    permMat f * Matrix.diagonal d = Matrix.of fun s' s => if s' = f s then d s else 0 := by
+  ext s' s
+  rw [Matrix.mul_diagonal]
+  simp [permMat]
+
+omit [DecidableEq ι] in
+theorem permMat_id : permMat (id : (ι → F2) → (ι → F2)) = 1 := by
+  ext s' s
+  simp [permMat, Matrix.one_apply]
+
+omit [DecidableEq ι] in
+theorem permMat_conjTranspose_of_involutive {f : (ι → F2) → (ι → F2)}
+    (hf : Function.Involutive f) : (permMat f)ᴴ = permMat f := by
+  ext s' s
+  simp only [Matrix.conjTranspose_apply, permMat, Matrix.of_apply]
+  have : (s = f s') ↔ (s' = f s) := by
+    constructor
+    · intro h; rw [h, hf]
+    · intro h; rw [h, hf]
+  by_cases h : s' = f s
+  · subst h
+    simp [hf s]
+  · have h' : ¬ s = f s' := fun e => h (this.mp e)
+    simp [h, h']
+
+theorem permMat_mul_self_of_involutive {f : (ι → F2) → (ι → F2)}
+    (hf : Function.Involutive f) : permMat f * permMat f = 1 := by
+  rw [permMat_mul_permMat, hf.comp_self, permMat_id]
+
+theorem permMat_mul_diagonal_of_involutive {f : (ι → F2) → (ι → F2)}
+    (hf : Function.Involutive f) (d : (ι → F2) → ℂ) :
+    permMat f * Matrix.diagonal d = Matrix.diagonal (d ∘ f) * permMat f := by
+  rw [permMat_mul_diagonal, diagonal_mul_permMat]
+  ext s' s
+  simp only [Matrix.of_apply, Function.comp_apply]
+  by_cases h : s' = f s
+  · subst h
+    simp [hf s]
+  · simp [h]
+
+theorem permMat_mem_unitaryGroup_of_involutive {f : (ι → F2) → (ι → F2)}
+    (hf : Function.Involutive f) : permMat f ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose,
+    permMat_conjTranspose_of_involutive hf, permMat_mul_self_of_involutive hf]
 
 theorem toMatrix_X_eq_permMat (j : ι) :
     Pauli.toMatrix (Pauli.X j) = permMat (fun s => s + Pi.single j 1) := by
@@ -339,13 +403,21 @@ private theorem tof_eq_ctrlBoth (hat : a ≠ t) (hbt : b ≠ t) :
         simp [hta, htb, hab1, hne]
       · simp [hs, hss]
 
+omit [DecidableEq ι] in
+private theorem onSite_apply' [DecidableEq ι] (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
+    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
+  unfold Qubit.onSite
+  rw [Matrix.piKron_update_apply]
+  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
+    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
+
 /-- A diagonal matrix whose entries do not depend on the bit `j` commutes with every gate acting
 on qubit `j` alone. -/
 theorem diagonal_mul_onSite_of_indep {j : ι} (d : (ι → F2) → ℂ)
     (hd : ∀ s x, d (Function.update s j x) = d s) (K : Matrix F2 F2 ℂ) :
     Matrix.diagonal d * Qubit.onSite j K = Qubit.onSite j K * Matrix.diagonal d := by
   ext s' s
-  rw [Matrix.diagonal_mul, Matrix.mul_diagonal, Qubit.onSite_apply]
+  rw [Matrix.diagonal_mul, Matrix.mul_diagonal, onSite_apply']
   split_ifs with h
   · have hs : s' = Function.update s j (s' j) := by
       funext i
@@ -635,6 +707,13 @@ private theorem sq_sq_eq_of_sq_smul {c d : ℂ} {A : Matrix (ι → F2) (ι → 
   obtain ⟨δ, hδ, h2⟩ := hd'
   exact key ε δ hε hδ h1 h2
 
+private theorem coe_conj_unitary (U : Matrix.unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
+    ((U * Pauli.toUnitary P * U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
+      Matrix (ι → F2) (ι → F2) ℂ) =
+      (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
+  change (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P * star (U : Matrix _ _ ℂ) = _
+  rw [Matrix.star_eq_conjTranspose]
+
 /-- The statement that the set `F` represents `C_k` modulo phases. -/
 private def RepModPhase (k : ℕ) (F : Set (Matrix.unitaryGroup (ι → F2) ℂ)) : Prop :=
   ∀ U ∈ hierarchy ι k, ∃ V ∈ F, ∃ c : ℂ,
@@ -654,7 +733,7 @@ private theorem finite_mod_phase_succ (k : ℕ) {F' : Set (Matrix.unitaryGroup (
       (U : M) * Pauli.toMatrix P * (U : M)ᴴ ∈ W := by
     intro U hU P
     obtain ⟨V, hV, c, hc⟩ := hrep _ (hU P)
-    rw [coe_conj_toUnitary] at hc
+    rw [coe_conj_unitary] at hc
     have hUU : (U : M)ᴴ * (U : M) = 1 := conjTranspose_mul_self U
     have hsq : c ^ 2 • ((V : M) * V) = 1 ∨ c ^ 2 • ((V : M) * V) = -1 := by
       have e : c ^ 2 • ((V : M) * V) =

@@ -41,6 +41,22 @@ section Eigen
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- Measuring `P` with outcome `m` on an eigenvector of eigenvalue `(-1)^c` keeps it if
+`c = m` and annihilates it otherwise. -/
+theorem measProj_mulVec_of_eigen {P : Pauli ι} {v : (ι → F2) → ℂ} {c : F2}
+    (h : Pauli.toMatrix P *ᵥ v = ((-1 : ℂ) ^ c.val) • v) (m : F2) :
+    Pauli.measProj P m *ᵥ v = if c = m then v else 0 := by
+  rw [Pauli.measProj, smul_mulVec, add_mulVec, one_mulVec]
+  rcases F2.eq_zero_or_eq_one m with rfl | rfl <;> rcases F2.eq_zero_or_eq_one c with rfl | rfl
+  · rw [Pauli.signed_zero, h]
+    ext t; simp; ring
+  · rw [Pauli.signed_zero, h]
+    ext t; simp [show (1 : F2).val = 1 from rfl]
+  · rw [Pauli.signed_one, Pauli.toMatrix_neg, neg_mulVec, h]
+    ext t; simp
+  · rw [Pauli.signed_one, Pauli.toMatrix_neg, neg_mulVec, h]
+    ext t; simp [show (1 : F2).val = 1 from rfl]; ring
+
 /-- Pauli matrices preserve the squared norm. -/
 theorem norm_toMatrix_mulVec (P : Pauli ι) (v : (ι → F2) → ℂ) :
     star (Pauli.toMatrix P *ᵥ v) ⬝ᵥ (Pauli.toMatrix P *ᵥ v) = star v ⬝ᵥ v := by

@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.Order.ENatInfimum
-import FTQCLean.Pauli.PhaseFree
 import FTQCLean.Stabilizer.Syndrome
+import Mathlib.Data.ENat.Lattice
 
 /-!
 # Detection, correction and distance of a stabilizer, combinatorially
@@ -44,6 +43,33 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
   (Theorem 3.12, corrected).
 -/
 
+/-- A symplectic vector of weight at most `2 * t` is `-a + b` for two vectors `a` and `b` of
+weight at most `t`: restrict it to a set of at most `t` sites of its support and to the
+complement of that set. -/
+theorem Symp.exists_neg_add_eq_of_weight_le {ι K : Type*} [Fintype ι] [Ring K] [DecidableEq K]
+    {v : Symp ι K} {t : ℕ} (hv : Symp.weight v ≤ 2 * t) :
+    ∃ a b : Symp ι K, Symp.weight a ≤ t ∧ Symp.weight b ≤ t ∧ -a + b = v := by
+  classical
+  obtain ⟨s, hs, hcard⟩ :=
+    Finset.exists_subset_card_eq (min_le_right t (Symp.support v).card)
+  refine ⟨-Symp.restrict (s : Set ι) v, v - Symp.restrict (s : Set ι) v, ?_, ?_, by abel⟩
+  · rw [Symp.weight_neg, Symp.weight]
+    refine (Finset.card_le_card fun i hi => ?_).trans (hcard.le.trans (min_le_left _ _))
+    by_contra his
+    have hi' := Symp.mem_support.1 hi
+    simp [show i ∉ (s : Set ι) from his] at hi'
+  · rw [Symp.weight]
+    refine (Finset.card_le_card (t := Symp.support v \ s) fun i hi => ?_).trans ?_
+    · have hi' := Symp.mem_support.1 hi
+      rw [Finset.mem_sdiff]
+      by_cases his : i ∈ s
+      · simp [show i ∈ (s : Set ι) from his] at hi'
+      · refine ⟨Symp.mem_support.2 ?_, his⟩
+        simpa [show i ∉ (s : Set ι) from his] using hi'
+    · rw [Finset.card_sdiff_of_subset hs, hcard]
+      rw [Symp.weight] at hv
+      omega
+
 namespace StabCode
 
 open Pauli
@@ -53,12 +79,17 @@ variable {ι κ : Type*} [Fintype ι]
 /-- An operator of weight at most `2 * t` is, up to a phase, `E⁻¹ * F` for two operators of
 weight at most `t`, and the class of `E⁻¹ * F` is that of the operator. -/
 theorem exists_inv_mul_toSymp_eq {P : Pauli ι} {t : ℕ} (hP : P.weight ≤ 2 * t) :
-    ∃ E F : Pauli ι, E.weight ≤ t ∧ F.weight ≤ t ∧ (E⁻¹ * F).toSymp = P.toSymp :=
-  GenPauli.exists_inv_mul_toSymp_eq hP
+    ∃ E F : Pauli ι, E.weight ≤ t ∧ F.weight ≤ t ∧ (E⁻¹ * F).toSymp = P.toSymp := by
+  obtain ⟨a, b, ha, hb, hab⟩ := Symp.exists_neg_add_eq_of_weight_le (GenPauli.weight_def P ▸ hP)
+  refine ⟨GenPauli.ofSymp a, GenPauli.ofSymp b, ?_, ?_, ?_⟩
+  · rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp]
+  · rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp]
+  · rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp,
+      GenPauli.toSymp_ofSymp, hab]
 
 /-- The weight of `E⁻¹ * F` is at most the sum of the weights. -/
-theorem weight_inv_mul_le (E F : Pauli ι) : (E⁻¹ * F).weight ≤ E.weight + F.weight :=
-  GenPauli.weight_inv_mul_le E F
+theorem weight_inv_mul_le (E F : Pauli ι) : (E⁻¹ * F).weight ≤ E.weight + F.weight := by
+  simpa using GenPauli.weight_mul_le E⁻¹ F
 
 /-- The stabilizer `S` detects the set `𝓔` of Pauli operators: every member of `𝓔` that lies in
 the normalizer `N(S)` is an element of `S` up to phase (Gottesman, Theorem 3.4, p. 50). -/
@@ -122,13 +153,25 @@ noncomputable def distance (S : StabCode ι) : ℕ∞ :=
 
 /-- The distance condition in the symplectic space. -/
 theorem distGE_iff_symp {S : StabCode ι} {d : ℕ} :
-    S.DistGE d ↔ ∀ v ∈ Symp.dual S.hat, Symp.weight v < d → v ∈ S.hat :=
-  (forall_congr' fun _ => imp_congr_left mem_normalizer_iff_toSymp).trans
-    GenPauli.forall_weight_lt_iff_symp
+    S.DistGE d ↔ ∀ v ∈ Symp.dual S.hat, Symp.weight v < d → v ∈ S.hat := by
+  constructor
+  · intro h v hv hw
+    have h1 := h (GenPauli.ofSymp v)
+      (mem_normalizer_iff_toSymp.2 (by rwa [GenPauli.toSymp_ofSymp]))
+      (by rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp])
+    rwa [GenPauli.toSymp_ofSymp] at h1
+  · intro h P hP hw
+    exact h _ (mem_normalizer_iff_toSymp.1 hP) hw
 
 /-- `d ≤ S.distance` exactly when `S` has distance at least `d`. -/
-theorem le_distance_iff {S : StabCode ι} {d : ℕ} : (d : ℕ∞) ≤ S.distance ↔ S.DistGE d :=
-  ENat.natCast_le_iInf_and_not_iff.trans distGE_iff_symp.symm
+theorem le_distance_iff {S : StabCode ι} {d : ℕ} : (d : ℕ∞) ≤ S.distance ↔ S.DistGE d := by
+  rw [distance, le_iInf_iff, distGE_iff_symp]
+  constructor
+  · intro h v hv hw
+    by_contra hn
+    exact absurd (Nat.cast_le.1 (h ⟨v, hv, hn⟩)) (not_le.2 hw)
+  · rintro h ⟨v, hv, hn⟩
+    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h v hv hw))
 
 theorem DistGE.anti {S : StabCode ι} {d e : ℕ} (h : S.DistGE e) (hde : d ≤ e) : S.DistGE d :=
   fun P hP hw => h P hP (lt_of_lt_of_le hw hde)
@@ -236,8 +279,19 @@ operators of weight at most `t` with different classes differ by an element of t
 up to phase (Gottesman, Proposition 3.6, p. 51). -/
 theorem isDegenerateFor_iff {S : StabCode ι} {t : ℕ} :
     S.IsDegenerateFor t ↔ ∃ E F : Pauli ι, E.weight ≤ t ∧ F.weight ≤ t ∧
-      E.toSymp ≠ F.toSymp ∧ (E⁻¹ * F).toSymp ∈ S.hat :=
-  GenPauli.PhaseFree.exists_weight_le_iff S.phaseFree
+      E.toSymp ≠ F.toSymp ∧ (E⁻¹ * F).toSymp ∈ S.hat := by
+  constructor
+  · rintro ⟨P, hP, h1, hw⟩
+    obtain ⟨E, F, hE, hF, hEF⟩ := exists_inv_mul_toSymp_eq hw
+    refine ⟨E, F, hE, hF, fun he => h1 (S.eq_one_of_toSymp_eq_zero hP ?_), hEF ▸ toSymp_mem_hat hP⟩
+    rw [← hEF, GenPauli.toSymp_mul, GenPauli.toSymp_inv, he, neg_add_cancel]
+  · rintro ⟨E, F, hE, hF, hne, hm⟩
+    obtain ⟨P, hP, hPEF⟩ := mem_hat.1 hm
+    refine ⟨P, hP, fun h1 => hne ?_, ?_⟩
+    · rw [h1, GenPauli.toSymp_one, GenPauli.toSymp_mul, GenPauli.toSymp_inv] at hPEF
+      exact neg_add_eq_zero.1 hPEF.symm
+    · rw [GenPauli.weight_congr hPEF]
+      exact (weight_inv_mul_le E F).trans (by omega)
 
 /-- A stabilizer of distance at least `2 t + 1` that is degenerate for errors of weight at
 most `t` is degenerate. -/

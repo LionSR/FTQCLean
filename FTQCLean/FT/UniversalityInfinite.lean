@@ -3,19 +3,19 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.CharacterSum
-import FTQCLean.Clifford.Matrix.Maximal
 import FTQCLean.FT.ClosedSubgroupTangent
 import FTQCLean.FT.UniversalityPauliRotation
 
 /-!
-# Theorem 6.9: the Clifford group and any other gate are universal
+# Theorem 6.9 for infinite extensions of the Clifford group
 
-Gottesman's Theorem 6.9 says that every group of gates `G` with `Ĉ_n ⊊ G` is dense. This file
-proves it in `U(2^n)`, on any number of qubits (`dense_of_clifford_le`). If `G` is infinite modulo
-phases, steps 1 to 3 reduce the theorem to the case of a Pauli rotation
-(`FTQCLean.FT.UniversalityPauliRotation`). If `G` is finite modulo phases, it lies in the Clifford
-group (Nebe, Rains and Sloane; `cliffordMaximal`, step 4).
+Gottesman's Theorem 6.9 says that every group of gates `G` with `Ĉ_n ⊊ G` is dense. The library
+proves it when the extra gate is a single-qubit gate (`FTQCLean.FT.UniversalityGeneral`), a Pauli
+rotation (`FTQCLean.FT.UniversalityPauliRotation`) or `CCZ`/Toffoli
+(`FTQCLean.FT.UniversalityToffoli`). This file proves it, on any number of qubits, for every
+group `G ⊇ C_n` that is **infinite modulo phases**, whatever its extra elements are, and shows
+that the remaining case is exactly the maximality of the Clifford group among the groups that are
+finite modulo phases (Nebe–Rains–Sloane).
 
 1. **Lie algebra** (`FTQCLean.FT.ClosedSubgroupTangent`). If `G` is not finite modulo phases,
    the closure of `G` contains `exp(tX)` for all `t` and some nonzero traceless skew-Hermitian
@@ -33,19 +33,20 @@ group (Nebe, Rains and Sloane; `cliffordMaximal`, step 4).
    sending `i` to `i σ_v`) lies in the closure of `G` for every `t`; with `t = π/8` the
    Pauli-rotation case of Theorem 6.9 (`dense_of_clifford_le_of_pauliRot`) applies.
 
-4. **Maximality of the Clifford group** (`cliffordMaximal`). If `G ⊇ C_n` is finite modulo phases,
-   its elements of determinant one form a finite group that contains the Hadamard and phase gates
-   up to phases, so they are Clifford unitaries (`Clifford.le_of_finite`).
-
-5. **Statements.** `dense_of_clifford_le_of_not_finiteModPhases` is the infinite case;
-   `dense_of_clifford_le_of_pow` and `dense_of_clifford_le_of_eigenvalues` cover every extra gate
-   none of whose positive powers is a phase. These do not use maximality.
-   `theorem69_iff_cliffordMaximal` shows that Theorem 6.9 for all groups on a register is
-   equivalent to the maximality of its Clifford group.
+4. **Statements.** `dense_of_clifford_le_of_not_finiteModPhases` is Theorem 6.9 for groups that
+   are infinite modulo phases; `dense_of_clifford_le_of_pow` and
+   `dense_of_clifford_le_of_eigenvalues` cover every extra gate `U` none of whose positive
+   powers is a phase, for example any `U` with two eigenvalues whose ratio is not a root of
+   unity. `theorem69_iff_cliffordMaximal` shows that Theorem 6.9 for all groups on the register
+   is *equivalent* to `CliffordMaximal`: every group `C_n ≤ G ≤ U(2^n)` that is finite modulo
+   phases lies in `C_n`. That maximality statement (Nebe, Rains and Sloane, Theorem 6.5 of
+   *The invariants of the Clifford groups*) is not proved here; it is the one missing piece of
+   the general Theorem 6.9. It holds for one qubit (`cliffordMaximal_unique`), by the
+   single-qubit Theorem 6.9 of `FTQCLean.FT.UniversalityGeneral` and the equivalence.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
 Section 6.5, Theorem 6.9; G. Nebe, E. M. Rains and N. J. A. Sloane, *The invariants of the
-Clifford groups*, Des. Codes Cryptogr. 24 (2001), Theorem 6.5 (maximality of the Clifford group).
+Clifford groups*, Des. Codes Cryptogr. 24 (2001), Section 6 (maximality of the Clifford group).
 
 ## Main definitions
 
@@ -66,11 +67,12 @@ Clifford groups*, Des. Codes Cryptogr. 24 (2001), Theorem 6.5 (maximality of the
   modulo phases.
 * `UniversalityInfinite.theorem69_iff_cliffordMaximal`: Theorem 6.9 on a register is equivalent
   to the maximality of its Clifford group.
-* `UniversalityInfinite.cliffordMaximal`: **the Clifford group is maximal** among the groups that
-  are finite modulo phases.
-* `UniversalityInfinite.dense_of_clifford_le`: **Theorem 6.9** in `U(2^n)`.
-* `UniversalityInfinite.dense_closure_gateSet_insert`: the gate set `{H, S, CNOT, phases, U}` is
-  universal for every `U` outside the Clifford group.
+* `UniversalityInfinite.cliffordMaximal_unique`: the single-qubit Clifford group is maximal among
+  the groups that are finite modulo phases.
+
+The maximality of the `n`-qubit Clifford group for `n ≥ 2` (equivalently, Theorem 6.9 for the
+groups `C_n ⊊ G` that are finite modulo phases, a case which Theorem 6.9 asserts does not occur)
+is not proved.
 -/
 
 open Matrix Filter Topology Pauli ClosedSubgroupTangent UniversalityPauliRotation
@@ -123,16 +125,24 @@ theorem neg_symp (x : Symp ι F2) : -x = x :=
 theorem sum_sgn_form (a : Symp ι F2) :
     ∑ w : Symp ι F2, sgn (Symp.form a w) =
       if a = 0 then (Fintype.card (Symp ι F2) : ℝ) else 0 := by
-  classical
-  have h : ∀ u : F2, sgn u = (-1) ^ u.val := fun u => by
-    rcases F2.eq_zero_or_eq_one u with rfl | rfl <;> simp [sgn, show (1 : ZMod 2).val = 1 from rfl]
-  have hs := F2.sum_neg_one_pow_hom (R := ℝ) (Symp.form a).toAddMonoidHom
-  have ha : (Symp.form a).toAddMonoidHom = 0 ↔ a = 0 :=
-    ⟨fun h => Symp.form_nondegenerate.1 a fun w => DFunLike.congr_fun h w,
-      fun h => by subst h; ext; simp⟩
-  simp only [ha] at hs
-  simp only [h]
-  exact hs
+  split_ifs with ha
+  · subst ha
+    simp [sgn]
+  · obtain ⟨w₀, hw₀⟩ : ∃ w₀, Symp.form a w₀ ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact ha (Symp.form_nondegenerate.1 a h)
+    have hw₀' : Symp.form a w₀ = 1 := (F2.eq_zero_or_eq_one _).resolve_left hw₀
+    have hshift : ∑ w : Symp ι F2, sgn (Symp.form a w) =
+        ∑ w : Symp ι F2, sgn (Symp.form a (w + w₀)) :=
+      (Fintype.sum_equiv (Equiv.addRight w₀) _ _ fun _ ↦ rfl).symm
+    have hneg : ∑ w : Symp ι F2, sgn (Symp.form a (w + w₀)) =
+        -∑ w : Symp ι F2, sgn (Symp.form a w) := by
+      rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun w _ ↦ ?_
+      rw [map_add, sgn_add, hw₀']
+      simp [sgn]
+    linarith
 
 /-- Products of two commutation signs. -/
 theorem sum_sgn_mul_sgn (v u : Symp ι F2) :
@@ -198,6 +208,11 @@ theorem twirl_eq (v : Symp ι F2) (M : Matrix (ι → F2) (ι → F2) ℂ) :
 
 /-! ### A Pauli direction in the Lie algebra -/
 
+/-- Scalar multiplication by a real number, as a complex scalar or a real one. -/
+theorem ofReal_smul_matrix {m : Type*} (r : ℝ) (M : Matrix m m ℂ) : (r : ℂ) • M = r • M := by
+  ext i j
+  simp only [Matrix.smul_apply, smul_eq_mul, Complex.real_smul]
+
 theorem herm_mem_clifford (w : Symp ι F2) :
     (toUnitary (herm w) : Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι :=
   (Clifford.ofPauli (herm w)).property
@@ -223,7 +238,7 @@ theorem exists_pauli_mem_lieAlgebra {G : Subgroup (Matrix.unitaryGroup (ι → F
   -- The twirl of `X` is in the Lie algebra.
   have htw : twirl v X ∈ lieAlgebra G := by
     refine Submodule.sum_mem _ fun w _ ↦ ?_
-    rw [Complex.coe_smul]
+    rw [ofReal_smul_matrix]
     refine Submodule.smul_mem _ _ ?_
     have hmem := conj_mem_lieAlgebra (G.le_topologicalClosure (hCG (herm_mem_clifford w))) hX
     rwa [coe_toUnitary, sig_conjTranspose] at hmem
@@ -242,7 +257,7 @@ theorem exists_pauli_mem_lieAlgebra {G : Subgroup (Matrix.unitaryGroup (ι → F
   rw [twirl_eq, ← hz, hzI] at htw
   have hr : ((2 : ℂ) ^ Fintype.card ι * ((z.im : ℂ) * Complex.I)) • sig v =
       ((2 ^ Fintype.card ι * z.im : ℝ)) • (Complex.I • sig v) := by
-    rw [← Complex.coe_smul, smul_smul]
+    rw [← ofReal_smul_matrix, smul_smul]
     congr 1
     push_cast
     ring
@@ -279,7 +294,7 @@ theorem exp_smul_I_smul {m : Type*} [Fintype m] [DecidableEq m] {A : Matrix m m 
   simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
     Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero, Complex.add_im,
     Complex.mul_im, zero_add]
-  rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, mul_comm (Real.sin t : ℂ)]
+  rw [← ofReal_smul_matrix, ← ofReal_smul_matrix, smul_smul, mul_comm (Real.sin t : ℂ)]
 
 /-! ### Theorem 6.9 for groups that are infinite modulo phases -/
 
@@ -367,7 +382,7 @@ theorem dense_closure_clifford_sup_zpowers {U : Matrix.unitaryGroup (ι → F2) 
   dense_of_clifford_le_of_pow le_sup_left
     (le_sup_right (a := Clifford ι) (Subgroup.mem_zpowers U)) hpow
 
-/-! ### Maximality of the Clifford group and Theorem 6.9 -/
+/-! ### The remaining case: maximality of the Clifford group -/
 
 /-- **Maximality of the Clifford group** among groups that are finite modulo phases
 (Nebe–Rains–Sloane): every subgroup `C_n ≤ G ≤ U(2^n)` covered by finitely many phase classes
@@ -409,67 +424,56 @@ theorem theorem69_iff_cliffordMaximal [Nonempty ι] :
       Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ))) ↔ CliffordMaximal ι :=
   ⟨cliffordMaximal_of_dense, fun hmax _ hCG hG ↦ dense_of_cliffordMaximal hmax hCG hG⟩
 
-/-- **The Clifford group is maximal among the groups of unitaries that are finite modulo phases**,
-on any number of qubits (Nebe, Rains and Sloane, Theorem 6.5). The elements of determinant one of
-such a group form a finite group, to which `Clifford.le_of_finite` applies. -/
-theorem cliffordMaximal (ι : Type*) [Fintype ι] [DecidableEq ι] : CliffordMaximal ι := by
-  rintro G hCG ⟨F, hF⟩ U hU
-  let G₀ : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ) :=
-    G ⊓ (Matrix.detMonoidHom.comp (Matrix.unitaryGroup (ι → F2) ℂ).subtype).ker
-  have hmem : ∀ {W}, W ∈ G₀ ↔ W ∈ G ∧ (W : Matrix (ι → F2) (ι → F2) ℂ).det = 1 := Iff.rfl
-  have : Finite G₀ := by
-    let R : Matrix.unitaryGroup (ι → F2) ℂ → Finset ℂ := fun h =>
-      (Polynomial.nthRoots (Fintype.card (ι → F2))
-        (h : Matrix (ι → F2) (ι → F2) ℂ).det⁻¹).toFinset
-    refine Set.Finite.of_finite_image (f := Subtype.val) (((F.finite_toSet).biUnion fun h _ =>
-      (R h).finite_toSet.image fun c : ℂ => c • (h : Matrix (ι → F2) (ι → F2) ℂ)).subset ?_)
-      Subtype.val_injective.injOn
-    rintro _ ⟨W, hW, rfl⟩
-    obtain ⟨hWG, hdet⟩ := hmem.mp hW
-    obtain ⟨h, hhF, c, hc⟩ := hF W hWG
-    refine Set.mem_biUnion hhF ⟨c, ?_, hc.symm⟩
-    rw [hc, Matrix.det_smul] at hdet
-    rw [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_nthRoots Fintype.card_pos]
-    exact eq_inv_of_mul_eq_one_left hdet
-  -- every element of `G` is a phase times an element of `G₀`
-  have hroot : ∀ W ∈ G, ∃ μ : ℂ, ∃ V ∈ G₀, μ ≠ 0 ∧
-      (V : Matrix (ι → F2) (ι → F2) ℂ) = μ⁻¹ • (W : Matrix (ι → F2) (ι → F2) ℂ) := by
-    intro W hW
-    obtain ⟨μ, hμ, hsu⟩ := exists_phase_mem_specialUnitaryGroup W
-    have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
-    obtain ⟨hu, hdet⟩ := Matrix.mem_specialUnitaryGroup_iff.1 hsu
-    have hph : (⟨μ⁻¹ • 1, Universality.smul_mem_unitaryGroup (by rw [norm_inv, hμ, inv_one])
-        (Matrix.unitaryGroup _ ℂ).one_mem⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ G :=
-      hCG (Universality.phase_mem_clifford rfl)
-    refine ⟨μ, ⟨_, hu⟩, hmem.mpr ⟨?_, hdet⟩, hμ0, rfl⟩
-    convert G.mul_mem hph hW using 1
-    apply Subtype.ext
-    rw [Submonoid.coe_mul, Matrix.smul_mul, Matrix.one_mul]
-  have hG₀ : G₀ ≤ Clifford ι := by
-    refine Clifford.le_of_finite (fun j => ?_) (fun j => ?_)
-    · obtain ⟨μ, V, hV, -, h⟩ := hroot _ (hCG (Clifford.hadamard_mem_clifford j))
-      exact ⟨μ⁻¹, V, hV, h⟩
-    · obtain ⟨μ, V, hV, -, h⟩ := hroot _ (hCG (Clifford.phaseGate_mem_clifford j))
-      exact ⟨μ⁻¹, V, hV, h⟩
-  obtain ⟨μ, V, hV, hμ0, h⟩ := hroot U hU
-  exact Universality.smul_mem_clifford (hG₀ hV) (μ := μ)
-    (by rw [h, smul_smul, mul_inv_cancel₀ hμ0, one_smul])
+/-! ### One qubit: maximality from the single-qubit case of Theorem 6.9 -/
 
-/-- **Gottesman, Theorem 6.9, unitary form.** Every subgroup of `U(2^n)` that contains the
-Clifford group and is not contained in it is dense, on any number of qubits. -/
-theorem dense_of_clifford_le {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)}
+section OneQubit
+
+variable [Unique ι]
+
+theorem onSite_apply_unique (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
+    Qubit.onSite (default : ι) K t s = K (t default) (s default) := by
+  unfold Qubit.onSite
+  rw [Matrix.piKron_update_apply]
+  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
+    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
+  exact ite_eq_left_of_eq_true _ _ (eq_true fun i hi ↦ absurd (Subsingleton.elim i default) hi)
+
+/-- On a one-qubit register every operator is a single-qubit gate on the qubit. -/
+theorem eq_onSite_unique (U : Matrix (ι → F2) (ι → F2) ℂ) :
+    U = Qubit.onSite (default : ι) (U.submatrix (Equiv.funUnique ι F2).symm
+      (Equiv.funUnique ι F2).symm) := by
+  ext t s
+  rw [onSite_apply_unique, Matrix.submatrix_apply]
+  have h : ∀ x : ι → F2, (Equiv.funUnique ι F2).symm (x default) = x := fun x ↦
+    (Equiv.funUnique ι F2).symm_apply_apply x
+  rw [h, h]
+
+theorem submatrix_funUnique_mem_unitaryGroup {U : Matrix (ι → F2) (ι → F2) ℂ}
+    (hU : U ∈ Matrix.unitaryGroup (ι → F2) ℂ) :
+    U.submatrix (Equiv.funUnique ι F2).symm (Equiv.funUnique ι F2).symm ∈
+      Matrix.unitaryGroup F2 ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_submatrix,
+    Matrix.submatrix_mul_equiv, ← Matrix.star_eq_conjTranspose,
+    (Matrix.mem_unitaryGroup_iff).mp hU, Matrix.submatrix_one_equiv]
+
+/-- **Theorem 6.9 for one qubit**, in the form used here: on a one-qubit register every subgroup
+of `U(2)` strictly containing the Clifford group is dense (from
+`Universality.dense_unitary_of_clifford_le_of_onSite`). -/
+theorem dense_of_clifford_lt_unique {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)}
     (hCG : Clifford ι ≤ G) (hG : ¬ G ≤ Clifford ι) :
-    Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) :=
-  dense_of_cliffordMaximal (cliffordMaximal ι) hCG hG
+    Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) := by
+  obtain ⟨U, hUG, hUC⟩ := Set.not_subset.mp hG
+  set V : Matrix.unitaryGroup F2 ℂ := ⟨_, submatrix_funUnique_mem_unitaryGroup U.property⟩
+  have hUV : (⟨Qubit.onSite (default : ι) V.val,
+      Universality.onSite_mem_unitaryGroup _ V.property⟩ : Matrix.unitaryGroup (ι → F2) ℂ) = U :=
+    Subtype.ext (eq_onSite_unique (U : Matrix (ι → F2) (ι → F2) ℂ)).symm
+  exact Universality.dense_unitary_of_clifford_le_of_onSite hCG (hUV ▸ hUC) (hUV ▸ hUG)
 
-/-- **Clifford gates plus any non-Clifford gate are universal**: the subgroup of `U(2^n)` generated
-by the Hadamard, phase and `CNOT` gates, the global phases, and one gate `U` outside the Clifford
-group is dense in `U(2^n)`. -/
-theorem dense_closure_gateSet_insert {U : Matrix.unitaryGroup (ι → F2) ℂ} (hU : U ∉ Clifford ι) :
-    Dense (Subgroup.closure (Clifford.gateSet ι ∪
-        {V | ∃ μ : ℂ, (V : Matrix (ι → F2) (ι → F2) ℂ) = μ • 1} ∪ {U}) :
-      Set (Matrix.unitaryGroup (ι → F2) ℂ)) :=
-  dense_of_clifford_le (Universality.clifford_le_closure_gateSet_union_phases _) fun h =>
-    hU (h (Subgroup.subset_closure (Or.inr rfl)))
+/-- **The single-qubit Clifford group is maximal** among the groups that are finite modulo
+phases: the case `n = 1` of `CliffordMaximal`, from Theorem 6.9 for one qubit. -/
+theorem cliffordMaximal_unique : CliffordMaximal ι :=
+  cliffordMaximal_of_dense fun _ hCG hG ↦ dense_of_clifford_lt_unique hCG hG
+
+end OneQubit
 
 end UniversalityInfinite

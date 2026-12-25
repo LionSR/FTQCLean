@@ -81,9 +81,13 @@ theorem three_E_Q_sq_sub (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : F
   | zero => simp [S_zero, Q, E]
   | succ j ih =>
     have hjn : j < n := by omega
+    have hfil : univ.filter (fun i : Fin n => (i : ℕ) < j + 1) =
+        insert ⟨j, hjn⟩ (univ.filter fun i : Fin n => (i : ℕ) < j) := by
+      ext i
+      simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
+      omega
     obtain ⟨ih1, ih2⟩ := ih (by omega)
-    rw [E_pow_four_succ hr1 φ hφ hjn, E_Q_sq_succ hr1 φ hjn, filter_val_lt_succ hjn,
-      sum_insert (by simp),
+    rw [E_pow_four_succ hr1 φ hφ hjn, E_Q_sq_succ hr1 φ hjn, hfil, sum_insert (by simp),
       E_Q hr1, ← E_sq_S hr1 φ hφ j (by omega)]
     have hv : 0 ≤ v r φ ⟨j, hjn⟩ := sum_nonneg fun c _ => mul_nonneg (hr0 c) (sq_nonneg _)
     have hS : 0 ≤ E r (fun x => S φ j x ^ 2) :=

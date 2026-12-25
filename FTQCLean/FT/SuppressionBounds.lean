@@ -949,6 +949,12 @@ open scoped Matrix.Norms.L2Operator ComplexOrder
 variable {V n : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n]
   (F : HermitianErrorBasis V n)
 
+omit [DecidableEq n] in
+theorem trace_submatrix_equiv {m : Type} [Fintype m] (M : Matrix m m ℂ) (e : m ≃ m) :
+    (M.submatrix e e).trace = M.trace := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.submatrix_apply]
+  exact Equiv.sum_comp e fun i => M i i
+
 /-- The block of `|Φ⁺⟩⟨Φ⁺|` at the reference indices `r, r'` is `d⁻¹ |r⟩⟨r'|`. -/
 theorem blk_phiPlus (r r' : n) :
     blk (vecMulVec (phiPlus n) (star (phiPlus n))) r r' =
@@ -1085,7 +1091,7 @@ theorem diamondNorm_pauliMap [Nonempty n] (c : V → ℂ) :
     have htr : (X * W).trace = ∑ v, (‖c v‖ : ℂ) := by
       rw [show X = _ from blockExt_pauliMap_phiPlus F c,
         submatrix_mul_equiv (e₂ := Equiv.prodComm n n),
-        Matrix.trace_submatrix_equiv, trace_bellDiag_mul_bellDiag]
+        trace_submatrix_equiv _ (Equiv.prodComm n n), trace_bellDiag_mul_bellDiag]
       exact Finset.sum_congr rfl fun v _ => mul_phaseOf (c v)
     have h1 := Matrix.norm_trace_mul_le_l2_opNorm_mul_rectangularTraceNorm X W
     have h2 : ‖W‖ ≤ 1 := Matrix.l2_opNorm_unitary_le_one hW

@@ -497,18 +497,19 @@ theorem hammingNorm_res_union {α : Type*} [Fintype α] [DecidableEq α] {A B : 
 
 variable {Φ : Finset (Q ⊕ κ)} {L : List (Q → F2)} {Δ : ℕ}
 
-/-- **Induction on the clusters.** Write `x_Y` for the data error and the flips on the qubits of
-`Y`. If a property holds for the empty set, is additive over disjoint sets, and holds for
-`x_C + y` with some `y ∈ S` for every component `C` of the support of a run, then it holds for
-`x_Y + y` with some `y ∈ S` for every union `Y` of components. -/
-theorem exists_mem_of_components {S : Submodule F2 (Q → F2)} {s : κ → F2}
-    {R : Finset (Q ⊕ κ) → (Q → F2) → Prop} (hrun : Run HX G K s L) (h0 : R ∅ 0)
-    (hadd : ∀ A B x y, Disjoint A B → R A x → R B y → R (A ∪ B) (x + y))
-    (hcomp : ∀ v ∈ supp Φ L, ∃ y ∈ S, R (componentOf (clusterGraph HX G) (supp Φ L) v)
-      (res (componentOf (clusterGraph HX G) (supp Φ L) v).toLeft (errQ Φ) +
-        (L.filter (PY (componentOf (clusterGraph HX G) (supp Φ L) v))).sum + y))
+/-- **Combining the clusters.** If every component of the support of a stopped run is small, every
+union `Y` of components has its part of the residual within `20 K` times its syndrome error of
+`S`. -/
+theorem combine [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ} (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
+    (hdist : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) (hkey : Key HX G S K W)
+    (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ)
+    (hrun : Run HX G K (HX *ᵥ errQ Φ + errC Φ) L)
+    (hterm : Terminal HX G K (HX *ᵥ errQ Φ + errC Φ + HX *ᵥ L.sum, (0 : Q → F2)))
+    (hcomp : ∀ v ∈ supp Φ L,
+      (1 + 2 * K * (Δ + 1)) * #(componentOf (clusterGraph HX G) (supp Φ L) v) < W)
     (Y : Finset (Q ⊕ κ)) (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
-    ∃ y ∈ S, R Y (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) := by
+    ∃ y ∈ S, hammingNorm (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) ≤
+      20 * K * hammingNorm (res Y.toRight (errC Φ)) := by
   induction Y using Finset.strongInduction with
   | H Y ih =>
   rcases Y.eq_empty_or_nonempty with rfl | ⟨v, hv⟩
@@ -516,21 +517,24 @@ theorem exists_mem_of_components {S : Submodule F2 (Q → F2)} {s : κ → F2}
     have h1 : res (∅ : Finset (Q ⊕ κ)).toLeft (errQ Φ) = 0 := res_eq_zero (by simp)
     have h2 : L.filter (PY (∅ : Finset (Q ⊕ κ))) = [] :=
       List.filter_eq_nil_iff.2 fun F _ => by simp [PY]
-    rw [h1, h2]
-    simpa using h0
+    simp [h1, h2]
   set C := componentOf (clusterGraph HX G) (supp Φ L) v
   have hCY : C ⊆ Y := hY.componentOf_subset hv
   have hC : Sep (clusterGraph HX G) (supp Φ L) C := sep_componentOf _ _
   have hvC : v ∈ C := self_mem_componentOf (hY.1 hv)
   have hY' := hY.sdiff hC
-  obtain ⟨y₁, hy₁, h₁⟩ := hcomp v (hY.1 hv)
+  obtain ⟨y₁, hy₁, h₁⟩ := cluster_res hS0 hdist hkey hcol hC hrun hterm (hcomp v (hY.1 hv))
   obtain ⟨y₂, hy₂, h₂⟩ := ih (Y \ C) (sdiff_ssubset hCY ⟨v, hvC⟩) hY'
   have hdisj : Disjoint C (Y \ C) := disjoint_sdiff
   have hYeq : Y = C ∪ (Y \ C) := (union_sdiff_of_subset hCY).symm
   have hL : Disjoint C.toLeft (Y \ C).toLeft := by
     rw [disjoint_left]; intro q h1 h2
     exact disjoint_left.1 hdisj (mem_toLeft.1 h1) (mem_toLeft.1 h2)
+  have hR : Disjoint C.toRight (Y \ C).toRight := by
+    rw [disjoint_left]; intro k h1 h2
+    exact disjoint_left.1 hdisj (mem_toRight.1 h1) (mem_toRight.1 h2)
   have hYL : Y.toLeft = C.toLeft ∪ (Y \ C).toLeft := by rw [← toLeft_union, ← hYeq]
+  have hYR : Y.toRight = C.toRight ∪ (Y \ C).toRight := by rw [← toRight_union, ← hYeq]
   have hsplit : (L.filter (PY Y)).sum = (L.filter (PY C)).sum + (L.filter (PY (Y \ C))).sum := by
     refine sum_filter_split L _ _ _ (fun F _ => ?_) (fun F hFL => ?_)
     · simp only [PY, hYL, mem_union]
@@ -550,31 +554,8 @@ theorem exists_mem_of_components {S : Submodule F2 (Q → F2)} {s : κ → F2}
         (res (Y \ C).toLeft (errQ Φ) + (L.filter (PY (Y \ C))).sum + y₂) := by
     rw [hsplit, hYL, res_union hL]
     abel
-  rw [heq]
-  have := hadd _ _ _ _ hdisj h₁ h₂
-  rwa [← hYeq] at this
-
-/-- **Combining the clusters.** If every component of the support of a stopped run is small, every
-union `Y` of components has its part of the residual within `20 K` times its syndrome error of
-`S`. -/
-theorem combine [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ} (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
-    (hdist : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) (hkey : Key HX G S K W)
-    (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ)
-    (hrun : Run HX G K (HX *ᵥ errQ Φ + errC Φ) L)
-    (hterm : Terminal HX G K (HX *ᵥ errQ Φ + errC Φ + HX *ᵥ L.sum, (0 : Q → F2)))
-    (hcomp : ∀ v ∈ supp Φ L,
-      (1 + 2 * K * (Δ + 1)) * #(componentOf (clusterGraph HX G) (supp Φ L) v) < W)
-    (Y : Finset (Q ⊕ κ)) (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
-    ∃ y ∈ S, hammingNorm (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) ≤
-      20 * K * hammingNorm (res Y.toRight (errC Φ)) := by
-  refine exists_mem_of_components (R := fun Y x => hammingNorm x ≤
-    20 * K * hammingNorm (res Y.toRight (errC Φ))) hrun (by simp) (fun A B x y hAB hx hy => ?_)
-    (fun v hv => cluster_res hS0 hdist hkey hcol (sep_componentOf _ _) hrun hterm (hcomp v hv)) Y hY
-  have hR : Disjoint A.toRight B.toRight := by
-    rw [disjoint_left]; intro k h1 h2
-    exact disjoint_left.1 hAB (mem_toRight.1 h1) (mem_toRight.1 h2)
-  rw [toRight_union, hammingNorm_res_union hR, mul_add]
-  exact (hammingNorm_add_le _ _).trans (Nat.add_le_add hx hy)
+  rw [heq, hYR, hammingNorm_res_union hR, mul_add]
+  exact (hammingNorm_add_le _ _).trans (Nat.add_le_add h₁ h₂)
 
 /-- **Single-shot decoding of errors with small clusters.** Let `Δ` bound the column weights and
 `M = (1 + 2 K)(1 + Δ)`. Suppose no connected set `C` of at least `t` vertices of the cluster

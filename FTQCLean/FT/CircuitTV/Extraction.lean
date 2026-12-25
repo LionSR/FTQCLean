@@ -8,13 +8,13 @@ import FTQCLean.FT.CircuitMemory.Extraction
 /-!
 # Syndrome extraction with round-dependent schedules
 
-A memory experiment (`FT/CircuitMemory/Extraction.lean`) measures the same checks in every round.
-Lattice surgery, patch growth and patch splitting change the measured checks from round to round. A
-*time-varying schedule* `TSched V T` keeps the layout of a schedule `sh` (the numbers of `X`- and
-`Z`-checks and of slots, hence the qubits, the slots and the step indices of the circuit), but lets
-the data qubit acted on in slot `k` of a check depend on the round: `tX r a k`, `tZ r b k`. A check
-whose slots are all empty in a round is idle: its ancilla is prepared and measured without coupling
-to the data.
+The extraction circuit of `FT/CircuitMemory/Extraction.lean` measures the same checks in every
+round. Lattice surgery, patch growth and patch splitting change the measured checks from round to
+round. A *time-varying schedule* `TSched V T` keeps the layout of a schedule `sh` (the numbers of
+`X`- and `Z`-checks and of slots, hence the qubits, the slots and the step indices of the circuit),
+but lets the data qubit acted on in slot `k` of a check depend on the round: `tX r a k`,
+`tZ r b k`. A check whose slots are all empty in a round is idle: its ancilla is prepared and
+measured without coupling to the data.
 
 All facts about the layout (`CSSExtraction.code`, `CSSExtraction.off`, the order of the steps)
 are those of `sh`; this file defines the circuit `circT S` and pulls back `Z`-vectors through it.

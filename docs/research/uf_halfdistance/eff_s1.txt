@@ -1,6 +1,0 @@
-bverts L 21 failures at s = half-1: 0 / 4000  at s = half: 262 / 4000
-bverts L 23 failures at s = half-1: 0 / 4000  at s = half: 283 / 4000
-bverts L 25 failures at s = half-1: 0 / 4000  at s = half: 345 / 4000
-bverts L 27 failures at s = half-1: 0 / 4000  at s = half: 397 / 4000
-bverts L 29 failures at s = half-1: 0 / 4000  at s = half: 439 / 4000
-bverts L 31 failures at s = half-1: 0 / 4000  at s = half: 433 / 4000

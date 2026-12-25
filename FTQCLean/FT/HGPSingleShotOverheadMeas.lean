@@ -18,7 +18,6 @@ the failure probability tends to zero for polynomially many blocks and rounds.
 
 ## Main statements
 
-* `SingleShotCSS.MeasBound`: one circuit fails with probability at most `ε`.
 * `SingleShotCSS.GatesMeasBound`: every such circuit on `B` blocks of `hgp H H` fails with
   probability at most `ε`.
 * `SingleShotCSS.exists_css_constant_overhead_gates_meas`: below threshold, for every polynomial
@@ -36,16 +35,19 @@ namespace SingleShotCSS
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The circuit with the block-linear gates `Ms s` and noisy transversal measurements on `B`
-blocks of `hgp H H` fails with probability at most `ε`**, for every set of
+/-- **Every circuit with block-linear gates and noisy transversal measurements on `B` blocks of
+`hgp H H` fails with probability at most `ε`.** Here "every circuit" means: every sequence of
+gates `Ms s` with at most `a` nonzero entries per row and `d` per column, every set of
 measurements, every pair of extraction schedules of depth `S`, every stopped small-set-flip
 decoder of the blocks and of one block, every physical circuit with locations `Λ` (at most `s`
 elementary locations per physical location, at most `K'` physical locations per elementary
 location) together with the read-out locations, every local stochastic law of rate `p` of the
 faulty locations, and every joint adversary. Failure means a wrong measured outcome or a final
 logical error in either sector. -/
-def MeasBound {c b r : ℕ} (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2)
-    (S T B s K' : ℕ) (p ε : ℝ) (Ms : ℕ → Matrix (Fin B) (Fin B) F2) : Prop :=
+def GatesMeasBound {c b r : ℕ} (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2)
+    (S T B a d s K' : ℕ) (p ε : ℝ) : Prop :=
+  ∀ (Ms : ℕ → Matrix (Fin B) (Fin B) F2), (∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a) →
+    (∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d) →
   ∀ (Meas : Finset (Fin (T + 1) × Fin B))
     (τX : BX (Fin B) c b r → BQ (Fin B) c b r → Fin S)
     (τZ : BZ (Fin B) c b r → BQ (Fin B) c b r → Fin S)
@@ -83,20 +85,12 @@ def MeasBound {c b r : ℕ} (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2)
             (restrictTo (ω.toLeft.biUnion effZ) x.2.1) (readFlip ω x.2.2))
         then w ω * ad ω x else 0) ≤ ε
 
-/-- **Every circuit with block-linear gates and noisy transversal measurements on `B` blocks of
-`hgp H H` fails with probability at most `ε`** (`MeasBound`), for every sequence of gates `Ms s`
-with at most `a` nonzero entries per row and `d` per column. -/
-def GatesMeasBound {c b r : ℕ} (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2)
-    (S T B a d s K' : ℕ) (p ε : ℝ) : Prop :=
-  ∀ Ms : ℕ → Matrix (Fin B) (Fin B) F2, (∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a) →
-    (∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d) → MeasBound H S T B s K' p ε Ms
-
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **Constant-overhead CNOT circuits with noisy measurements and single-shot decoding under
 circuit noise**
-(a step toward Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes
-`H m` whose hypergraph products have `N_m` data qubits and at least `k_m` logical qubits, with
+(Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes `H m` whose
+hypergraph products have `N_m` data qubits and at least `k_m` logical qubits, with
 `N_m (r - c)² = k_m (r² + c²)`, and both distances greater than `A_m`, such that the following
 holds. Fix gate degrees `a, d ≥ 1`, a schedule depth `S`, a composite-fault structure `(s, K')`, a
 rate `0 ≤ p ≤ min(p_comp(r, a, d, S, s, K'), p_comp(r, d, a, S, s, K'))`, a polynomial `A N^β` and
@@ -145,14 +139,41 @@ theorem exists_css_constant_overhead_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) 
   have hNβ : (1 : ℝ) ≤ N ^ β := Real.one_le_rpow hN1 hβ
   have hT1 : (T : ℝ) + 1 ≤ (A + 1) * N ^ β := by nlinarith
   have hB1 : (B : ℝ) ≤ (A + 1) * N ^ β := by nlinarith
+  have hcard : (Fintype.card (BQ (Fin B) c (famB r m) r ⊕ BX (Fin B) c (famB r m) r) : ℝ) ≤
+      B * (2 * N) := by
+    have h := card_noise c (famB r m) r
+    rw [Fintype.card_sum] at h
+    rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_prod, Fintype.card_fin, ← mul_add, h]
+    simp only [N, famN]
+    push_cast
+    have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
+    have : ((famB r m : ℝ) * r) ^ 2 + ((c : ℝ) * famB r m) ^ 2 + (c * famB r m) * (famB r m * r)
+        ≤ 2 * (((famB r m : ℝ) * r) ^ 2 + ((c : ℝ) * famB r m) ^ 2) := by
+      nlinarith [sq_nonneg ((famB r m : ℝ) * r - c * famB r m)]
+    exact mul_le_mul_of_nonneg_left this hB0
+  have hdeg : (1 : ℝ) ≤ Real.exp 1 * (degG r : ℝ) := by
+    have h1 : (1 : ℝ) ≤ degG r := by exact_mod_cast degG_pos hr
+    have h2 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp (by norm_num)
+    nlinarith
   have hC : 2 * (Fintype.card (BQ (Fin B) c (famB r m) r ⊕ BX (Fin B) c (famB r m) r) : ℝ) /
       (Real.exp 1 * (degG r : ℝ)) ≤ (A + 1) * N ^ β * (4 * N) := by
-    refine (card_noise_blocks_div_le B c hr m).trans ?_
-    gcongr
+    refine (div_le_self (by positivity) hdeg).trans ?_
+    calc 2 * (Fintype.card (BQ (Fin B) c (famB r m) r ⊕ BX (Fin B) c (famB r m) r) : ℝ)
+        ≤ 2 * (B * (2 * N)) := by linarith
+      _ = B * (4 * N) := by ring
+      _ ≤ (A + 1) * N ^ β * (4 * N) := by gcongr
   have hh : (0 : ℝ) ≤ (1 / 2) ^ (m + 1) := by positivity
   -- One block, and the number of measurements.
   have hcard1 : 2 * (Fintype.card (QG c (famB r m) r ⊕ KX c (famB r m) r) : ℝ) /
-      (Real.exp 1 * (degG r : ℝ)) ≤ 4 * N := card_noise_div_le c hr m
+      (Real.exp 1 * (degG r : ℝ)) ≤ 4 * N := by
+    refine (div_le_self (by positivity) hdeg).trans ?_
+    have h := card_noise c (famB r m) r
+    have : (Fintype.card (QG c (famB r m) r ⊕ KX c (famB r m) r) : ℝ) ≤ 2 * N := by
+      rw [h]
+      simp only [N, famN]
+      push_cast
+      nlinarith [sq_nonneg ((famB r m : ℝ) * r - c * famB r m)]
+    linarith
   have hMeas : (#Meas : ℝ) ≤ ((A + 1) * N ^ β) * ((A + 1) * N ^ β) := by
     have h1 : #Meas ≤ (T + 1) * B := by
       have := card_le_univ Meas

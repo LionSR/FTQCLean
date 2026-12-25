@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.CoherentDistillTower
+import FTQCLean.FT.Tower.CoherentEntangledInput
 
 /-!
 # Distillation inside the coherent tower from raw magic states entangled with the bath
@@ -24,7 +24,7 @@ and a malignant part, and the amplitudes of the malignant parts add up in quadra
 * `QEnt.comp_statDist_le_mix` (**distillation of bath-entangled raw states**, ideal Clifford
   part): on the reduced state `∑ₖ |ψₖ⟩⟨ψₖ|` the composite is within `√X + X / 2` of the consumer
   on perfect magic states, `X = |R| 105 ^ (2 ^ r - 1) p ^ (2 ^ r)`. Ingredients:
-  `QDistill.sum_abs_adaptLaw_sub_le'` (continuity in an unnormalized input),
+  `QEnt.sum_abs_adaptLaw_sub_le'` (continuity in an unnormalized input),
   `QEnt.comp_adaptLaw_goodIn'` (good inputs, unnormalized), `QEnt.sum_wgt_badSet_le_mix`.
 * `QEnt.statDist_distill_ff_ent` (**Theorem 15.5 under coherent noise, magic states distilled in
   the tower from bath-entangled raw states**): the composite on `∑ₖ Enc_L ψₖ ⊗ eₖ` is within
@@ -76,6 +76,67 @@ theorem adaptLaw_sum {ι : Type*} (s : Finset ι) (ρ : ι → Matrix (A.C.Q →
   rw [sum_comm]
   refine sum_congr rfl fun r _ => ?_
   split_ifs <;> simp
+
+/-- The vector norm `√(∑ |v τ|²)`. -/
+noncomputable def vn {n : Type} [Fintype n] (v : n → ℂ) : ℝ := Real.sqrt (∑ τ, ‖v τ‖ ^ 2)
+
+theorem vn_sq {n : Type} [Fintype n] (v : n → ℂ) : vn v ^ 2 = ∑ τ, ‖v τ‖ ^ 2 :=
+  Real.sq_sqrt (sum_nonneg fun _ _ => by positivity)
+
+theorem vn_nonneg {n : Type} [Fintype n] (v : n → ℂ) : 0 ≤ vn v := Real.sqrt_nonneg _
+
+/-- **Continuity of the adaptive Born law in an unnormalized pure input**: the `ℓ¹` distance of
+the outcome weights of `ψ` and `φ` is at most `‖ψ - φ‖ (‖ψ‖ + ‖φ‖)`. -/
+theorem sum_abs_adaptLaw_sub_le' [Fintype Out] (ψ φ : (A.C.Q → F2) → ℂ) :
+    ∑ x, |A.adaptLaw (vecMulVec ψ (star ψ)) x - A.adaptLaw (vecMulVec φ (star φ)) x| ≤
+      vn (ψ - φ) * (vn ψ + vn φ) := by
+  set a : (A.C.L → Bool) → ℝ := fun m =>
+    ‖(WithLp.toLp 2 (brK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with ha
+  set b : (A.C.L → Bool) → ℝ := fun m =>
+    ‖(WithLp.toLp 2 (brK A m *ᵥ φ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hb
+  set d : (A.C.L → Bool) → ℝ := fun m =>
+    ‖(WithLp.toLp 2 (brK A m *ᵥ (ψ - φ)) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hd
+  have ha2 : ∀ m, a m ^ 2 = ∑ τ, ‖(brK A m *ᵥ ψ) τ‖ ^ 2 := fun m => norm_toLp_sq _
+  have hb2 : ∀ m, b m ^ 2 = ∑ τ, ‖(brK A m *ᵥ φ) τ‖ ^ 2 := fun m => norm_toLp_sq _
+  have hd2 : ∀ m, d m ^ 2 = ∑ τ, ‖(brK A m *ᵥ (ψ - φ)) τ‖ ^ 2 := fun m => norm_toLp_sq _
+  have hab : ∀ m, |a m ^ 2 - b m ^ 2| ≤ d m * a m + d m * b m := by
+    intro m
+    have h1 : d m = ‖(WithLp.toLp 2 (brK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2)) -
+        WithLp.toLp 2 (brK A m *ᵥ φ)‖ := by
+      simp only [hd, mulVec_sub, WithLp.toLp_sub]
+    have h2 := abs_norm_sub_norm_le (WithLp.toLp 2 (brK A m *ᵥ ψ) :
+      EuclideanSpace ℂ (A.C.Q → F2)) (WithLp.toLp 2 (brK A m *ᵥ φ))
+    rw [← h1] at h2
+    have ha0 : 0 ≤ a m := norm_nonneg _
+    have hb0 : 0 ≤ b m := norm_nonneg _
+    have e : a m ^ 2 - b m ^ 2 = (a m - b m) * (a m + b m) := by ring
+    rw [e, abs_mul, abs_of_nonneg (add_nonneg ha0 hb0)]
+    have := mul_le_mul_of_nonneg_right h2 (add_nonneg ha0 hb0)
+    linarith
+  have hsa : ∑ m, a m ^ 2 = vn ψ ^ 2 := by simp only [ha2, vn_sq]; exact sum_brK A ψ
+  have hsb : ∑ m, b m ^ 2 = vn φ ^ 2 := by simp only [hb2, vn_sq]; exact sum_brK A φ
+  have hsd : ∑ m, d m ^ 2 = vn (ψ - φ) ^ 2 := by simp only [hd2, vn_sq]; exact sum_brK A _
+  calc ∑ x, |A.adaptLaw (vecMulVec ψ (star ψ)) x - A.adaptLaw (vecMulVec φ (star φ)) x|
+      ≤ ∑ x, ∑ m, (if A.C.readout (qrec A.C.basis 0 A.C.prog m) = x then
+          |a m ^ 2 - b m ^ 2| else 0) := by
+        refine sum_le_sum fun x _ => ?_
+        rw [adaptLaw_brK, adaptLaw_brK, ← sum_sub_distrib]
+        refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun m _ => ?_)
+        split_ifs
+        · rw [ha2, hb2]
+        · simp
+    _ = ∑ m, |a m ^ 2 - b m ^ 2| := by
+        rw [sum_comm]
+        simp only [sum_ite_eq, mem_univ, ite_true]
+    _ ≤ ∑ m, (d m * a m + d m * b m) := sum_le_sum fun m _ => hab m
+    _ = ∑ m, d m * a m + ∑ m, d m * b m := sum_add_distrib
+    _ ≤ Real.sqrt (∑ m, d m ^ 2) * Real.sqrt (∑ m, a m ^ 2) +
+          Real.sqrt (∑ m, d m ^ 2) * Real.sqrt (∑ m, b m ^ 2) :=
+        add_le_add (Real.sum_mul_le_sqrt_mul_sqrt _ _ _) (Real.sum_mul_le_sqrt_mul_sqrt _ _ _)
+    _ = vn (ψ - φ) * (vn ψ + vn φ) := by
+        rw [hsa, hsb, hsd, Real.sqrt_sq (vn_nonneg _), Real.sqrt_sq (vn_nonneg _),
+          Real.sqrt_sq (vn_nonneg _)]
+        ring
 
 /-- The adaptive Born law of a pure input scales with its squared norm. -/
 theorem adaptLaw_smul_pure (c : ℂ) (ψ : (A.C.Q → F2) → ℂ) (x : Out) :

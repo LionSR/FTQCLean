@@ -41,9 +41,7 @@ register of `n` qubits is compiled gate by gate into Clifford + T register circu
 
 * The bound `q ≤ p_l ∑ |w_i|` on the failure probability of the fault-tolerant simulation is a
   hypothesis, as in `CompilingBudget.cliffordT_compiled_statDist_lt`: it is the guarantee of a
-  concatenated Clifford + T tower (Theorem 10.4). The theorem without this hypothesis, for the
-  tower with distilled magic states, is `CDist.compiled_distilled_level`
-  (`FTQCLean.FT.Tower.CompiledDistilled`).
+  concatenated Clifford + T tower (Theorem 10.4), which the library has for CSS circuits only.
 * Every gate of the circuit is a unitary on the whole register `ι`; the constant `K` depends on
   the register (it is uniform for a fixed number of qubits, in particular for the 2- and 3-qubit
   registers `Fin 2`, `Fin 3` of the book). Embedding a 2-qubit gate into a larger register is not

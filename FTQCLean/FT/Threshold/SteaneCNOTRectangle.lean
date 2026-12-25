@@ -79,6 +79,8 @@ theorem ec_clock_coverage (logs : Bool → Layout.ThreeRound.Position → Layout
   rw [Fintype.sum_prod_type, Fintype.sum_bool]
   exact congrArg₂ (· + ·) (one true) (one false)
 
+private def ecFault (a : Address) (F : a.2.2.Error) := Circuit.fault a.1 a.2.1 a.2.2 F
+
 inductive Path
   | ideal
   | fault (site : Site) (F : site.Error)
@@ -88,11 +90,11 @@ def Path.gate : Path → Gate
   | _ => .ideal
 
 noncomputable def Path.leading : Path → Boundary → EndPair
-  | .fault (.inl (t, a)) F, b => b.onSide t (.fault a.1 a.2.1 a.2.2 F)
+  | .fault (.inl (t, a)) F, b => b.onSide t (ecFault a F)
   | _, b => b.ideal
 
 noncomputable def Path.trailing : Path → Boundary → EndPair
-  | .fault (.inr (.inr (t, a))) F, b => b.onSide t (.fault a.1 a.2.1 a.2.2 F)
+  | .fault (.inr (.inr (t, a))) F, b => b.onSide t (ecFault a F)
   | _, b => b.ideal
 
 noncomputable def Path.branch (p : Path) (r s : Boundary) : EndPair :=
@@ -105,31 +107,30 @@ theorem Path.branch_apply (p : Path) (r s : Boundary) (d : State) :
 /-! Equations for the three components of each kind of path, stated separately so that `simp`
 does not have to discharge the side conditions of the overlapping-pattern equation lemmas. -/
 
-theorem Path.ideal_leading (r : Boundary) : Path.ideal.leading r = r.ideal := rfl
-theorem Path.ideal_trailing (r : Boundary) : Path.ideal.trailing r = r.ideal := rfl
-theorem Path.ideal_gate : Path.ideal.gate = .ideal := rfl
+private theorem ideal_leading (r : Boundary) : Path.ideal.leading r = r.ideal := rfl
+private theorem ideal_trailing (r : Boundary) : Path.ideal.trailing r = r.ideal := rfl
+private theorem ideal_gate : Path.ideal.gate = .ideal := rfl
 
-theorem Path.inl_leading (t : Bool) (a : Address) (F : Site.Error (.inl (t, a)))
-    (r : Boundary) :
-    (Path.fault (.inl (t, a)) F).leading r = r.onSide t (.fault a.1 a.2.1 a.2.2 F) := rfl
-theorem Path.inl_trailing (t : Bool) (a : Address) (F : Site.Error (.inl (t, a)))
+private theorem inl_leading (t : Bool) (a : Address) (F : Site.Error (.inl (t, a)))
+    (r : Boundary) : (Path.fault (.inl (t, a)) F).leading r = r.onSide t (ecFault a F) := rfl
+private theorem inl_trailing (t : Bool) (a : Address) (F : Site.Error (.inl (t, a)))
     (r : Boundary) : (Path.fault (.inl (t, a)) F).trailing r = r.ideal := rfl
-theorem Path.inl_gate (t : Bool) (a : Address) (F : Site.Error (.inl (t, a))) :
+private theorem inl_gate (t : Bool) (a : Address) (F : Site.Error (.inl (t, a))) :
     (Path.fault (.inl (t, a)) F).gate = .ideal := rfl
 
-theorem Path.mid_leading (i : Wire) (F : Site.Error (.inr (.inl i))) (r : Boundary) :
+private theorem mid_leading (i : Wire) (F : Site.Error (.inr (.inl i))) (r : Boundary) :
     (Path.fault (.inr (.inl i)) F).leading r = r.ideal := rfl
-theorem Path.mid_trailing (i : Wire) (F : Site.Error (.inr (.inl i))) (r : Boundary) :
+private theorem mid_trailing (i : Wire) (F : Site.Error (.inr (.inl i))) (r : Boundary) :
     (Path.fault (.inr (.inl i)) F).trailing r = r.ideal := rfl
-theorem Path.mid_gate (i : Wire) (F : Site.Error (.inr (.inl i))) :
+private theorem mid_gate (i : Wire) (F : Site.Error (.inr (.inl i))) :
     (Path.fault (.inr (.inl i)) F).gate = .fault i F := rfl
 
-theorem Path.inr_leading (t : Bool) (a : Address) (F : Site.Error (.inr (.inr (t, a))))
+private theorem inr_leading (t : Bool) (a : Address) (F : Site.Error (.inr (.inr (t, a))))
     (r : Boundary) : (Path.fault (.inr (.inr (t, a))) F).leading r = r.ideal := rfl
-theorem Path.inr_trailing (t : Bool) (a : Address) (F : Site.Error (.inr (.inr (t, a))))
+private theorem inr_trailing (t : Bool) (a : Address) (F : Site.Error (.inr (.inr (t, a))))
     (r : Boundary) :
-    (Path.fault (.inr (.inr (t, a))) F).trailing r = r.onSide t (.fault a.1 a.2.1 a.2.2 F) := rfl
-theorem Path.inr_gate (t : Bool) (a : Address) (F : Site.Error (.inr (.inr (t, a)))) :
+    (Path.fault (.inr (.inr (t, a))) F).trailing r = r.onSide t (ecFault a F) := rfl
+private theorem inr_gate (t : Bool) (a : Address) (F : Site.Error (.inr (.inr (t, a)))) :
     (Path.fault (.inr (.inr (t, a))) F).gate = .ideal := rfl
 
 theorem Path.kraus (p : Path) (r s : Boundary) (j : p.gate.circuit.Index) (d : State) :
@@ -185,8 +186,7 @@ theorem ideal_corrects (r s : Boundary) {d v : State} (hd : d ∈ Encoded) (hv :
   obtain ⟨a, ha⟩ := hr
   obtain ⟨k, hk⟩ := s.clean_scalar
   refine Submodule.mem_span_singleton.mpr ⟨a * k, ?_⟩
-  rw [Path.branch_apply, Path.ideal_leading, Path.ideal_trailing, Path.ideal_gate,
-    Gate.matrix_ideal,
+  rw [Path.branch_apply, ideal_leading, ideal_trailing, ideal_gate, Gate.matrix_ideal,
     ← ha, mulVec_smul, map_smul, hk _ (logical_encoded hd), smul_smul]
 
 /-- For each entire physical transcript the same residual linear operator works
@@ -204,23 +204,23 @@ theorem replacement (p : Path) (r s : Boundary) :
     apply scalar
     have h := leading_scalar r s false .ideal
     simp only [Boundary.onSide, Bool.false_eq_true, ite_false] at h
-    simpa only [Path.branch_apply, Path.ideal_leading, Path.ideal_trailing, Path.ideal_gate,
+    simpa only [Path.branch_apply, ideal_leading, ideal_trailing, ideal_gate,
       Gate.matrix_ideal] using h
   | fault l F =>
     rcases l with ⟨t, a⟩ | i | ⟨t, a⟩
     · apply scalar
-      simpa only [Path.branch_apply, Path.inl_leading, Path.inl_trailing, Path.inl_gate,
-        Gate.matrix_ideal] using leading_scalar r s t (.fault a.1 a.2.1 a.2.2 F)
+      simpa only [Path.branch_apply, inl_leading, inl_trailing, inl_gate, Gate.matrix_ideal]
+        using leading_scalar r s t (ecFault a F)
     · apply scalar
-      simpa only [Path.branch_apply, Path.mid_leading, Path.mid_trailing, Path.mid_gate]
+      simpa only [Path.branch_apply, mid_leading, mid_trailing, mid_gate]
         using coupling_scalar r s i F
-    · obtain ⟨c, hc⟩ := trailing_expansion r s t (.fault a.1 a.2.1 a.2.2 F)
+    · obtain ⟨c, hc⟩ := trailing_expansion r s t (ecFault a F)
       refine ⟨∑ e, c e • sideError t e, ?_, ?_⟩
       · intro v
         simp only [LinearMap.sum_apply, LinearMap.smul_apply]
         exact (near v).sum_mem fun e _ => (near v).smul_mem _ (side_near _ _ _)
       · intro d hd
-        simpa only [Path.branch_apply, Path.inr_leading, Path.inr_trailing, Path.inr_gate,
-          Gate.matrix_ideal, LinearMap.sum_apply, LinearMap.smul_apply] using hc d hd
+        simpa only [Path.branch_apply, inr_leading, inr_trailing, inr_gate, Gate.matrix_ideal,
+          LinearMap.sum_apply, LinearMap.smul_apply] using hc d hd
 
 end Steane713.Syndrome.CNOT

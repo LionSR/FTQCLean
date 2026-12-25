@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Clifford.GateProduct
+import FTQCLean.Clifford.Gate
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Pauli.Weight
 import FTQCLean.Quantum.Register.Support
@@ -688,6 +688,23 @@ private theorem cz_comm (a b : Q) : Clifford.cz a b = Clifford.cz b a := by
   funext s
   rw [mul_comm]
 
+omit [Fintype Q] in
+private theorem czFun_z_eq {a b : Q} (hab : a ≠ b) (P : Pauli Q) (i : Q) :
+    (Pauli.czFun a b P).z i =
+      P.z i + (if i = a then P.x b else 0) + (if i = b then P.x a else 0) := by
+  by_cases ha : i = a <;> by_cases hb : i = b <;>
+    simp [Pauli.czFun, ha, hb, hab, hab.symm]
+
+/-- `PauliAut.cz` is symmetric in its two qubit arguments. -/
+private theorem pauliAut_cz_comm {a b : Q} (h : a ≠ b) :
+    PauliAut.cz a b h = PauliAut.cz b a h.symm := by
+  refine PauliAut.ext fun P => ?_
+  ext i
+  · rfl
+  · simp only [PauliAut.cz_apply, czFun_z_eq h, czFun_z_eq h.symm]
+    ring
+  · simp [Pauli.czFun, mul_comm]
+
 /-- The controlled-`Z` matrix indexed by an unordered pair `e : Sym2 Q`. -/
 def czOfSym2 (e : Sym2 Q) : Matrix (Q → F2) (Q → F2) ℂ :=
   Sym2.lift ⟨Clifford.cz, fun a b => cz_comm a b⟩ e
@@ -719,26 +736,76 @@ theorem pairwise_commute_czOfSym2 (S : Finset (Sym2 Q)) :
     (S : Set (Sym2 Q)).Pairwise (Function.onFun Commute (czOfSym2 (Q := Q))) :=
   fun _ _ _ _ _ => commute_czOfSym2 _ _
 
-theorem czEdge_x (e : Sym2 Q) (P : Pauli Q) : (PauliAut.czEdge e P).x = P.x := by
+/-- The controlled-`Z` Pauli automorphism indexed by an unordered pair `e : Sym2 Q` (defined as the
+identity on diagonal elements `s(a, a)`). -/
+def czAutOfSym2 (e : Sym2 Q) : PauliAut Q :=
+  Sym2.lift
+    ⟨fun a b => if h : a = b then 1 else PauliAut.cz a b h,
+      fun a b => by
+        by_cases h : a = b
+        · subst h; simp
+        · have h' : b ≠ a := Ne.symm h
+          simp only [h, h', ↓reduceDIte]
+          exact pauliAut_cz_comm h⟩ e
+
+theorem czAutOfSym2_mk_of_ne {a b : Q} (h : a ≠ b) :
+    czAutOfSym2 s(a, b) = PauliAut.cz a b h := by
+  change (if h' : a = b then 1 else PauliAut.cz a b h') = PauliAut.cz a b h
+  simp [h]
+
+theorem czAutOfSym2_x (e : Sym2 Q) (P : Pauli Q) : (czAutOfSym2 e P).x = P.x := by
   induction e using Sym2.ind with
   | _ a b =>
     by_cases h : a = b
     · subst h
+      change ((if h' : a = a then (1 : PauliAut Q) else PauliAut.cz a a h') P).x = P.x
       simp
-    · rw [PauliAut.czEdge_mk_of_ne h]
+    · rw [czAutOfSym2_mk_of_ne h]
       rfl
 
-/-- Any set of unordered pairs yields pairwise-commuting `PauliAut.czEdge` automorphisms. -/
-theorem pairwise_commute_czEdge (S : Finset (Sym2 Q)) :
-    (S : Set (Sym2 Q)).Pairwise (Function.onFun Commute (PauliAut.czEdge (ι := Q))) :=
-  fun _ _ _ _ _ => PauliAut.commute_czEdge _ _
+theorem commute_czAutOfSym2 (e₁ e₂ : Sym2 Q) : Commute (czAutOfSym2 e₁) (czAutOfSym2 e₂) := by
+  have hcz : ∀ (a b c d : Q) (hab : a ≠ b) (hcd : c ≠ d),
+      Commute (PauliAut.cz a b hab) (PauliAut.cz c d hcd) := fun a b c d hab hcd => by
+    refine PauliAut.ext fun P => ?_
+    ext i
+    · rfl
+    · simp only [PauliAut.mul_apply, PauliAut.cz_apply, czFun_z_eq hab, czFun_z_eq hcd,
+        show (Pauli.czFun c d P).x = P.x from rfl, show (Pauli.czFun a b P).x = P.x from rfl]
+      ring
+    · simp only [PauliAut.mul_apply, PauliAut.cz_apply, Pauli.czFun]
+      ring
+  induction e₁ using Sym2.ind with
+  | _ a b =>
+    induction e₂ using Sym2.ind with
+    | _ c d =>
+      by_cases hab : a = b
+      · subst hab
+        have h1 : czAutOfSym2 s(a, a) = 1 := by
+          change (if h' : a = a then (1 : PauliAut Q) else PauliAut.cz a a h') = 1
+          simp
+        rw [h1]
+        exact Commute.one_left _
+      · by_cases hcd : c = d
+        · subst hcd
+          have h2 : czAutOfSym2 s(c, c) = 1 := by
+            change (if h' : c = c then (1 : PauliAut Q) else PauliAut.cz c c h') = 1
+            simp
+          rw [h2]
+          exact Commute.one_right _
+        · rw [czAutOfSym2_mk_of_ne hab, czAutOfSym2_mk_of_ne hcd]
+          exact hcz a b c d hab hcd
+
+/-- Any set of unordered pairs yields pairwise-commuting `czAutOfSym2` automorphisms. -/
+theorem pairwise_commute_czAutOfSym2 (S : Finset (Sym2 Q)) :
+    (S : Set (Sym2 Q)).Pairwise (Function.onFun Commute (czAutOfSym2 (Q := Q))) :=
+  fun _ _ _ _ _ => commute_czAutOfSym2 _ _
 
 theorem czOfSym2_mul_toMatrix {e : Sym2 Q} (he : ¬ e.IsDiag) (P : Pauli Q) :
-    czOfSym2 e * Pauli.toMatrix P = Pauli.toMatrix (PauliAut.czEdge e P) * czOfSym2 e := by
+    czOfSym2 e * Pauli.toMatrix P = Pauli.toMatrix (czAutOfSym2 e P) * czOfSym2 e := by
   induction e using Sym2.ind with
   | _ a b =>
     have hab : a ≠ b := fun h => he (Sym2.mk_isDiag_iff.mpr h)
-    rw [czOfSym2_mk, PauliAut.czEdge_mk_of_ne hab]
+    rw [czOfSym2_mk, czAutOfSym2_mk_of_ne hab]
     exact Clifford.cz_mul_toMatrix a b hab P
 
 private theorem noncommProd_czOfSym2_eq_diagonal (S : Finset (Sym2 Q)) :
@@ -755,16 +822,16 @@ private theorem noncommProd_czOfSym2_eq_diagonal (S : Finset (Sym2 Q)) :
     funext s
     rw [Finset.prod_insert he]
 
-private theorem noncommProd_czEdge_x (S : Finset (Sym2 Q)) (P : Pauli Q) :
-    ((S.noncommProd PauliAut.czEdge (pairwise_commute_czEdge S)) P).x = P.x := by
+private theorem noncommProd_czAutOfSym2_x (S : Finset (Sym2 Q)) (P : Pauli Q) :
+    ((S.noncommProd czAutOfSym2 (pairwise_commute_czAutOfSym2 S)) P).x = P.x := by
   induction S using Finset.induction generalizing P with
   | empty => simp
   | insert e S he ih =>
-    rw [Finset.noncommProd_insert_of_notMem S e _ _ he, PauliAut.mul_apply, czEdge_x, ih]
+    rw [Finset.noncommProd_insert_of_notMem S e _ _ he, PauliAut.mul_apply, czAutOfSym2_x, ih]
 
-private theorem noncommProd_czEdge_z_of_notMem {S : Finset (Sym2 Q)} {q : Q}
+private theorem noncommProd_czAutOfSym2_z_of_notMem {S : Finset (Sym2 Q)} {q : Q}
     (hq : ∀ e ∈ S, q ∉ e) (P : Pauli Q) :
-    ((S.noncommProd PauliAut.czEdge (pairwise_commute_czEdge S)) P).z q = P.z q := by
+    ((S.noncommProd czAutOfSym2 (pairwise_commute_czAutOfSym2 S)) P).z q = P.z q := by
   induction S using Finset.induction generalizing P with
   | empty => simp
   | insert e S he ih =>
@@ -777,13 +844,16 @@ private theorem noncommProd_czEdge_z_of_notMem {S : Finset (Sym2 Q)} {q : Q}
       have hqb : q ≠ b := fun h => hqe (h ▸ Sym2.mem_mk_right a b)
       by_cases hab : a = b
       · subst hab
-        rw [PauliAut.czEdge_mk_self, PauliAut.one_apply, ih hqS]
-      · rw [PauliAut.czEdge_mk_of_ne hab, PauliAut.cz_apply]
+        have h1 : czAutOfSym2 s(a, a) = 1 := by
+          change (if h' : a = a then (1 : PauliAut Q) else PauliAut.cz a a h') = 1
+          simp
+        rw [h1, PauliAut.one_apply, ih hqS]
+      · rw [czAutOfSym2_mk_of_ne hab, PauliAut.cz_apply]
         simp [Pauli.czFun, hqa, hqb, ih hqS]
 
-private theorem noncommProd_czEdge_eq_self {S : Finset (Sym2 Q)} {P : Pauli Q}
+private theorem noncommProd_czAutOfSym2_eq_self {S : Finset (Sym2 Q)} {P : Pauli Q}
     (hP : ∀ e ∈ S, ∀ a b, e = s(a, b) → P.x a = 0 ∧ P.x b = 0) :
-    (S.noncommProd PauliAut.czEdge (pairwise_commute_czEdge S)) P = P := by
+    (S.noncommProd czAutOfSym2 (pairwise_commute_czAutOfSym2 S)) P = P := by
   induction S using Finset.induction with
   | empty => simp
   | insert e S he ih =>
@@ -794,8 +864,11 @@ private theorem noncommProd_czEdge_eq_self {S : Finset (Sym2 Q)} {P : Pauli Q}
       obtain ⟨ha, hb⟩ := hP s(a, b) (Finset.mem_insert_self _ S) a b rfl
       by_cases hab : a = b
       · subst hab
-        rw [PauliAut.czEdge_mk_self, PauliAut.one_apply]
-      · rw [PauliAut.czEdge_mk_of_ne hab]
+        have h1 : czAutOfSym2 s(a, a) = 1 := by
+          change (if h' : a = a then (1 : PauliAut Q) else PauliAut.cz a a h') = 1
+          simp
+        rw [h1, PauliAut.one_apply]
+      · rw [czAutOfSym2_mk_of_ne hab]
         exact PauliAut.cz_apply_of_eq_zero a b hab ha hb
 
 end RydbergHelpers
@@ -937,7 +1010,7 @@ def toMatrix (cfg : RydbergConfig Q) : Matrix (Q → F2) (Q → F2) ℂ :=
 /-- The exact Pauli-group automorphism of the global Rydberg CZ pulse: the commuting product of
 `PauliAut.cz a b` over all intended pairs `s(a, b) ∈ cfg.pairs`. -/
 def toPauliAut (cfg : RydbergConfig Q) : PauliAut Q :=
-  cfg.pairs.noncommProd PauliAut.czEdge (pairwise_commute_czEdge cfg.pairs)
+  cfg.pairs.noncommProd czAutOfSym2 (pairwise_commute_czAutOfSym2 cfg.pairs)
 
 /-- Explicit diagonal form of the global Rydberg CZ unitary. -/
 theorem toMatrix_eq_diagonal (cfg : RydbergConfig Q) :
@@ -970,7 +1043,7 @@ theorem toMatrix_mul_toMatrix (cfg : RydbergConfig Q) (P : Pauli Q) :
     cfg.toMatrix * Pauli.toMatrix P = Pauli.toMatrix (cfg.toPauliAut P) * cfg.toMatrix := by
   have aux : ∀ (S : Finset (Sym2 Q)), (∀ e ∈ S, ¬ e.IsDiag) → ∀ R : Pauli Q,
       S.noncommProd czOfSym2 (pairwise_commute_czOfSym2 S) * Pauli.toMatrix R =
-        Pauli.toMatrix ((S.noncommProd PauliAut.czEdge (pairwise_commute_czEdge S)) R) *
+        Pauli.toMatrix ((S.noncommProd czAutOfSym2 (pairwise_commute_czAutOfSym2 S)) R) *
           S.noncommProd czOfSym2 (pairwise_commute_czOfSym2 S) := by
     intro S hS
     induction S using Finset.induction with
@@ -1004,13 +1077,13 @@ theorem conjAut_toMatrix (cfg : RydbergConfig Q) :
 
 /-- The global Rydberg CZ pulse leaves the `X` component of every Pauli operator unchanged. -/
 theorem toPauliAut_x (cfg : RydbergConfig Q) (P : Pauli Q) : (cfg.toPauliAut P).x = P.x :=
-  noncommProd_czEdge_x cfg.pairs P
+  noncommProd_czAutOfSym2_x cfg.pairs P
 
 /-- On an unpaired atom `q`, the global Rydberg CZ pulse leaves the `Z` component of `P`
 unchanged. -/
 theorem toPauliAut_z_of_unpaired (cfg : RydbergConfig Q) {q : Q}
     (hq : ∀ e ∈ cfg.pairs, q ∉ e) (P : Pauli Q) : (cfg.toPauliAut P).z q = P.z q :=
-  noncommProd_czEdge_z_of_notMem hq P
+  noncommProd_czAutOfSym2_z_of_notMem hq P
 
 /-- On a paired atom `a` with partner `b` (`s(a, b) ∈ cfg.pairs`), the global Rydberg CZ pulse
 adds `P.x b` to `P.z a`. -/
@@ -1018,33 +1091,33 @@ theorem toPauliAut_z_of_mem_pairs (cfg : RydbergConfig Q) {a b : Q}
     (h : s(a, b) ∈ cfg.pairs) (P : Pauli Q) : (cfg.toPauliAut P).z a = P.z a + P.x b := by
   have hab : a ≠ b := cfg.ne_of_mem_pairs h
   have hsplit : cfg.toPauliAut =
-      PauliAut.czEdge s(a, b) *
-        (cfg.pairs.erase s(a, b)).noncommProd PauliAut.czEdge
-          (pairwise_commute_czEdge (cfg.pairs.erase s(a, b))) := by
+      czAutOfSym2 s(a, b) *
+        (cfg.pairs.erase s(a, b)).noncommProd czAutOfSym2
+          (pairwise_commute_czAutOfSym2 (cfg.pairs.erase s(a, b))) := by
     unfold toPauliAut
-    exact (Finset.mul_noncommProd_erase cfg.pairs h PauliAut.czEdge
-      (pairwise_commute_czEdge cfg.pairs)).symm
+    exact (Finset.mul_noncommProd_erase cfg.pairs h czAutOfSym2
+      (pairwise_commute_czAutOfSym2 cfg.pairs)).symm
   have ha_out : ∀ e ∈ cfg.pairs.erase s(a, b), a ∉ e := fun e he hae => by
     obtain ⟨hne, hmem⟩ := Finset.mem_erase.mp he
     exact cfg.disjoint_pairs e hmem s(a, b) h hne a ⟨hae, Sym2.mem_mk_left a b⟩
-  rw [hsplit, PauliAut.mul_apply, PauliAut.czEdge_mk_of_ne hab, PauliAut.cz_apply]
+  rw [hsplit, PauliAut.mul_apply, czAutOfSym2_mk_of_ne hab, PauliAut.cz_apply]
   simp only [Pauli.czFun, Function.update_of_ne hab, Function.update_self]
-  rw [noncommProd_czEdge_z_of_notMem ha_out, noncommProd_czEdge_x]
+  rw [noncommProd_czAutOfSym2_z_of_notMem ha_out, noncommProd_czAutOfSym2_x]
 
 /-- On a paired atom `a` with partner `b`, the global Rydberg CZ pulse maps `X_a ↦ X_a Z_b`. -/
 theorem toPauliAut_X_of_mem_pairs (cfg : RydbergConfig Q) {a b : Q}
     (h : s(a, b) ∈ cfg.pairs) : cfg.toPauliAut (Pauli.X a) = Pauli.X a * Pauli.Z b := by
   have hab : a ≠ b := cfg.ne_of_mem_pairs h
   have hsplit : cfg.toPauliAut =
-      PauliAut.czEdge s(a, b) *
-        (cfg.pairs.erase s(a, b)).noncommProd PauliAut.czEdge
-          (pairwise_commute_czEdge (cfg.pairs.erase s(a, b))) := by
+      czAutOfSym2 s(a, b) *
+        (cfg.pairs.erase s(a, b)).noncommProd czAutOfSym2
+          (pairwise_commute_czAutOfSym2 (cfg.pairs.erase s(a, b))) := by
     unfold toPauliAut
-    exact (Finset.mul_noncommProd_erase cfg.pairs h PauliAut.czEdge
-      (pairwise_commute_czEdge cfg.pairs)).symm
-  have hfix : (cfg.pairs.erase s(a, b)).noncommProd PauliAut.czEdge
-      (pairwise_commute_czEdge (cfg.pairs.erase s(a, b))) (Pauli.X a) = Pauli.X a := by
-    refine noncommProd_czEdge_eq_self fun e he c d hcd => ?_
+    exact (Finset.mul_noncommProd_erase cfg.pairs h czAutOfSym2
+      (pairwise_commute_czAutOfSym2 cfg.pairs)).symm
+  have hfix : (cfg.pairs.erase s(a, b)).noncommProd czAutOfSym2
+      (pairwise_commute_czAutOfSym2 (cfg.pairs.erase s(a, b))) (Pauli.X a) = Pauli.X a := by
+    refine noncommProd_czAutOfSym2_eq_self fun e he c d hcd => ?_
     obtain ⟨hne, hmem⟩ := Finset.mem_erase.mp he
     have hca : c ≠ a := fun hca =>
       cfg.disjoint_pairs e hmem s(a, b) h hne a
@@ -1053,13 +1126,13 @@ theorem toPauliAut_X_of_mem_pairs (cfg : RydbergConfig Q) {a b : Q}
       cfg.disjoint_pairs e hmem s(a, b) h hne a
         ⟨hcd ▸ hda ▸ Sym2.mem_mk_right c d, Sym2.mem_mk_left a b⟩
     simp [Pauli.X, hca, hda]
-  rw [hsplit, PauliAut.mul_apply, hfix, PauliAut.czEdge_mk_of_ne hab]
+  rw [hsplit, PauliAut.mul_apply, hfix, czAutOfSym2_mk_of_ne hab]
   exact PauliAut.cz_X_left a b hab
 
 /-- On an unpaired atom `q`, the global Rydberg CZ pulse fixes `X_q`. -/
 theorem toPauliAut_X_of_unpaired (cfg : RydbergConfig Q) {q : Q}
     (hq : ∀ e ∈ cfg.pairs, q ∉ e) : cfg.toPauliAut (Pauli.X q) = Pauli.X q := by
-  refine noncommProd_czEdge_eq_self fun e he a b hab => ?_
+  refine noncommProd_czAutOfSym2_eq_self fun e he a b hab => ?_
   have haq : a ≠ q := fun h => hq e he (hab ▸ h ▸ Sym2.mem_mk_left a b)
   have hbq : b ≠ q := fun h => hq e he (hab ▸ h ▸ Sym2.mem_mk_right a b)
   simp [Pauli.X, haq, hbq]
@@ -1067,7 +1140,7 @@ theorem toPauliAut_X_of_unpaired (cfg : RydbergConfig Q) {q : Q}
 /-- The global Rydberg CZ pulse fixes every single-qubit `Z_q`. -/
 theorem toPauliAut_Z (cfg : RydbergConfig Q) (q : Q) :
     cfg.toPauliAut (Pauli.Z q) = Pauli.Z q :=
-  noncommProd_czEdge_eq_self fun _ _ _ _ _ => ⟨rfl, rfl⟩
+  noncommProd_czAutOfSym2_eq_self fun _ _ _ _ _ => ⟨rfl, rfl⟩
 
 /-- Pairwise commutativity of transversal `Clifford.cz` gates across two aligned blocks `Bool × ι`.
 -/
@@ -1163,7 +1236,7 @@ theorem weight_toPauliAut_le_two_of_weight_one (cfg : RydbergConfig Q) {P : Paul
 pulse. -/
 theorem toPauliAut_eq_self_of_unpaired (cfg : RydbergConfig Q) {P : Pauli Q}
     (hP : ∀ q ∈ P.support, ∀ e ∈ cfg.pairs, q ∉ e) : cfg.toPauliAut P = P := by
-  refine noncommProd_czEdge_eq_self fun e he a b hab => ?_
+  refine noncommProd_czAutOfSym2_eq_self fun e he a b hab => ?_
   have ha : a ∉ P.support := fun ha => hP a ha e he (hab ▸ Sym2.mem_mk_left a b)
   have hb : b ∉ P.support := fun hb => hP b hb e he (hab ▸ Sym2.mem_mk_right a b)
   rw [GenPauli.mem_support] at ha hb

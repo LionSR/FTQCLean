@@ -234,6 +234,10 @@ noncomputable def stepLevel (lv : Level A) : Level A where
   roK := lv.next.roK
   own := lv.next.own
 
+theorem slice_stepLevel (lv : Level A) (κ : A.C.L → Bool) :
+    (stepLevel lv).slice κ = (lv.next.slice κ).fixC :=
+  rfl
+
 /-- `FT(C')` with its waits prepared acts on prepared qubits, if `C` does. -/
 theorem prepFirstS_ftY_of {Out' : Type} (C : STower.Circuit Out') (hC : PrepFirst ∅ C.prog) :
     PrepFirstS ∅ (ftY C).prog :=

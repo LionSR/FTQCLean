@@ -178,6 +178,10 @@ theorem card_hat_eq (hV : Symp.IsIsotropic V) :
   rw [Nat.card_congr (hatEquivSigns hV), Nat.card_fun, Nat.card_eq_fintype_card (α := Bool),
     Fintype.card_bool, Nat.card_eq_fintype_card, Fintype.card_fin]
 
+/-- Every isotropic subspace is the space of classes of some stabilizer. -/
+theorem exists_hat_eq (hV : Symp.IsIsotropic V) : ∃ S : StabCode ι, S.hat = V :=
+  ⟨ofSigns hV fun _ => true, hat_ofSigns hV _⟩
+
 end Signs
 
 /-! ### The number of stabilizers -/
@@ -335,6 +339,10 @@ theorem mapAut_mul_eq_mapAut_mapAut (φ ψ : PauliAut ι) (S : StabCode ι) :
   ext P
   simp [mul_inv_rev]
 
+@[simp] theorem mapAut_one_eq_self (S : StabCode ι) : S.mapAut 1 = S := by
+  ext P
+  simp
+
 @[simp] theorem rank_mapAut (φ : PauliAut ι) (S : StabCode ι) : (S.mapAut φ).rank = S.rank :=
   rank_map _ _ _
 
@@ -356,7 +364,7 @@ theorem card_fixer_mul_card_rank_eq (S : StabCode ι) :
       { toFun := fun φ => ⟨ψ⁻¹ * φ.val, by
           rw [mapAut_mul_eq_mapAut_mapAut,
             show S.mapAut φ.val = T.val from congrArg Subtype.val φ.property, ← hψ,
-            ← mapAut_mul_eq_mapAut_mapAut, inv_mul_cancel, mapAut_one]⟩
+            ← mapAut_mul_eq_mapAut_mapAut, inv_mul_cancel, mapAut_one_eq_self]⟩
         invFun := fun φ => ⟨ψ * φ.val, Subtype.ext (by
           change S.mapAut (ψ * φ.val) = T.val
           rw [mapAut_mul_eq_mapAut_mapAut, φ.property, hψ])⟩
@@ -451,27 +459,82 @@ theorem exists_distGE_of_gilbertVarshamov_sharp {k d : ℕ} (hk : k ≤ Fintype.
       (4 ^ k - 1) < 4 ^ Fintype.card ι - 1) :
     ∃ S : StabCode ι, S.numLogical = k ∧ S.DistGE d := by
   classical
+  set n := Fintype.card ι
+  set r := n - k
+  set Bd := ∑ j ∈ range d, n.choose j * 3 ^ j
+  have : Finite (Submodule F2 (Symp ι F2)) := Finite.of_injective _ SetLike.coe_injective
+  let _ : Fintype (Submodule F2 (Symp ι F2)) := Fintype.ofFinite _
+  -- the isotropic subspaces of dimension `r`
+  let ℐ : Finset (Submodule F2 (Symp ι F2)) :=
+    univ.filter fun V => Symp.form.IsTotallyIsotropic V ∧ finrank F2 V = r
+  -- those for which `u` is a nontrivial logical operator
+  let L : Symp ι F2 → Finset (Submodule F2 (Symp ι F2)) := fun u =>
+    univ.filter fun V => Symp.form.IsTotallyIsotropic V ∧ finrank F2 V = r ∧
+      u ∈ Symp.form.orthogonal V ∧ u ∉ V
+  have hℐ : #ℐ = Nat.card {V : Submodule F2 (Symp ι F2) //
+      Symp.form.IsTotallyIsotropic V ∧ finrank F2 V = r} := by
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  have hL : ∀ u, #(L u) = Nat.card {V : Submodule F2 (Symp ι F2) //
+      Symp.form.IsTotallyIsotropic V ∧ finrank F2 V = r ∧
+        u ∈ Symp.form.orthogonal V ∧ u ∉ V} := fun u => by
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  -- the count (7.3) for each nonzero `u`
+  have hC : ∀ u : Symp ι F2, u ≠ 0 → (4 ^ n - 1) * #(L u) = #ℐ * (2 ^ r * (4 ^ k - 1)) := by
+    intro u hu
+    have h1 := LinearMap.BilinForm.card_sub_one_mul_card_orthogonal
+      (Symp.form_nondegenerate (ι := ι)) (Symp.form_isAlt (K := F2)) hu r
+    rw [Symp.finrank_eq, Nat.card_zmod, show 2 * n - r = n + k by omega, pow_mul,
+      show (2 : ℕ) ^ 2 = 4 by norm_num, two_pow_add_sub_two_pow_sub hk] at h1
+    rw [hL, hℐ]
+    exact h1
+  -- there are isotropic subspaces of dimension `r`
+  have hℐpos : 0 < #ℐ := by
+    have h1 := card_isIsotropic_mul_prod (ι := ι) r
+    rw [hℐ]
+    refine Nat.pos_of_ne_zero fun h0 => ?_
+    rw [show Nat.card {V : Submodule F2 (Symp ι F2) // Symp.IsIsotropic V ∧ finrank F2 V = r} =
+      0 from h0, zero_mul] at h1
+    refine (prod_pos fun i hi => ?_).ne' h1.symm
+    rw [mem_range] at hi
+    exact Nat.sub_pos_of_lt (Nat.one_lt_pow (by omega) (by norm_num))
+  -- the nonzero errors of weight less than `d`
   let E : Finset (Symp ι F2) := univ.filter fun u => u ≠ 0 ∧ Symp.weight u < d
-  have hE : #E ≤ ∑ j ∈ range d, (Fintype.card ι).choose j * 3 ^ j - 1 := by
+  have hE : #E ≤ Bd - 1 := by
     rcases Nat.eq_zero_or_pos d with rfl | hd
-    · simp [E]
+    · have : E = ∅ := by ext u; simp [E]
+      rw [this, card_empty]
+      exact Nat.zero_le _
     · have hEq : E = (univ.filter fun u : Symp ι F2 => Symp.weight u < d).erase 0 := by
         ext u
         simp [E, and_comm]
-      rw [hEq, card_erase_of_mem (by simpa using hd), ← Fintype.card_subtype,
-        ← Nat.card_eq_fintype_card, Symp.card_weight_lt]
-  obtain ⟨V, hViso, hVdim, hV⟩ := Symp.exists_isIsotropic_avoiding hk E
-    (fun u hu => (mem_filter.1 hu).2.1) <| by
-      rw [ZMod.card, two_pow_add_sub_two_pow_sub hk, pow_mul, ← mul_assoc]
-      refine (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hE)).trans_lt ?_
-      rwa [mul_comm (_ - 1)]
-  obtain ⟨S, hS⟩ := exists_hat_eq hViso
-  refine ⟨S, by rw [numLogical_eq_iff hk, rank, hS, hVdim], ?_⟩
-  rw [distGE_iff_symp, hS]
-  intro u hu hw
-  by_cases hu0 : u = 0
-  · exact hu0 ▸ zero_mem V
-  · exact hV u (mem_filter.2 ⟨mem_univ _, hu0, hw⟩) hu
+      have h0 : (0 : Symp ι F2) ∈ univ.filter fun u : Symp ι F2 => Symp.weight u < d := by
+        simpa using hd
+      rw [hEq, card_erase_of_mem h0, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+        Symp.card_weight_lt]
+  -- the codes that fail
+  let Bad : Finset (Submodule F2 (Symp ι F2)) := E.biUnion L
+  have hBad : (4 ^ n - 1) * #Bad < (4 ^ n - 1) * #ℐ := by
+    calc (4 ^ n - 1) * #Bad
+        ≤ (4 ^ n - 1) * ∑ u ∈ E, #(L u) := Nat.mul_le_mul_left _ card_biUnion_le
+      _ = ∑ u ∈ E, (4 ^ n - 1) * #(L u) := by rw [mul_sum]
+      _ = ∑ _u ∈ E, #ℐ * (2 ^ r * (4 ^ k - 1)) :=
+          sum_congr rfl fun u hu => hC u (mem_filter.1 hu).2.1
+      _ = #E * (#ℐ * (2 ^ r * (4 ^ k - 1))) := by rw [sum_const, smul_eq_mul]
+      _ ≤ (Bd - 1) * (#ℐ * (2 ^ r * (4 ^ k - 1))) := Nat.mul_le_mul_right _ hE
+      _ = #ℐ * (2 ^ r * (Bd - 1) * (4 ^ k - 1)) := by ring
+      _ < #ℐ * (4 ^ n - 1) := Nat.mul_lt_mul_of_pos_left h hℐpos
+      _ = (4 ^ n - 1) * #ℐ := mul_comm _ _
+  obtain ⟨V, hVℐ, hVBad⟩ := exists_mem_notMem_of_card_lt_card (lt_of_mul_lt_mul_left' hBad)
+  simp only [ℐ, mem_filter, mem_univ, true_and] at hVℐ
+  obtain ⟨S, hS⟩ := exists_hat_eq (ι := ι) hVℐ.1
+  refine ⟨S, ?_, ?_⟩
+  · rw [numLogical_eq_iff hk, rank, hS, hVℐ.2]
+  · rw [distGE_iff_symp, hS]
+    intro u hu hw
+    by_contra huV
+    have hu0 : u ≠ 0 := fun h0 => huV (h0 ▸ zero_mem V)
+    exact hVBad (mem_biUnion.2 ⟨u, mem_filter.2 ⟨mem_univ _, hu0, hw⟩,
+      mem_filter.2 ⟨mem_univ _, hVℐ.1, hVℐ.2, hu, huV⟩⟩)
 
 /-- The usual form (7.1) of the quantum Gilbert-Varshamov bound implies the sharp form (7.6)
 when `1 ≤ k ≤ n` (Gottesman, eqs. (7.7)-(7.8), p. 110). -/

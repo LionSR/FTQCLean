@@ -39,7 +39,6 @@ numbers of set bits.
 -/
 
 open Finset
-open BitCheck
 
 namespace PauliFrame
 
@@ -688,6 +687,16 @@ the number of ancilla faults on flag gates. -/
 
 namespace FlagSchedule
 
+/-- `List.all` by the recursor. -/
+private def allR {α : Type} (l : List α) (p : α → Bool) : Bool :=
+  List.rec true (fun a _ r => p a && r) l
+
+private theorem all_eq_allR {α : Type} : @List.all α = allR := by
+  funext l p
+  induction l with
+  | nil => rfl
+  | cons a l ih => rw [List.all_cons, ih]; rfl
+
 private theorem one_land_shiftRight (m k : ℕ) :
     Nat.land 1 (Nat.shiftRight m k) = if m.testBit k then 1 else 0 := by
   change 1 &&& m >>> k = _
@@ -938,6 +947,7 @@ theorem fiveFlagEight_core : fiveFlagEight.Core 4 :=
 namespace FourFlagEight
 
 open FlagSchedule
+
 
 /-- The hook patterns of one fault with flags `f` (in binary) on eight gates. -/
 def hookMask1 : ℕ → ℕ

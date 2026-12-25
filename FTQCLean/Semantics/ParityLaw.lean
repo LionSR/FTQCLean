@@ -3,8 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.CharacterSum
-import FTQCLean.Pauli.Product
 import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Circuit.ZBack
 
@@ -79,18 +77,49 @@ theorem sum_neg_one_pow_trace_branchOp (c : FlatCircuit Q) (hc : MeasHermitian c
 
 /-! ### Fourier inversion over `F₂^O` -/
 
+/-- The character sum `∑_s (-1)^{s ⬝ v} = 2^{|O|} [v = 0]`. -/
+theorem sum_neg_one_pow_dotProduct_F2 {O : Type} [Fintype O] [DecidableEq O] (v : O → F2) :
+    ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ v).val =
+      if v = 0 then (2 : ℂ) ^ Fintype.card O else 0 := by
+  split_ifs with hv
+  · subst hv
+    simp [ZMod.card]
+  · obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact hv (funext h)
+    have h1 : (Pi.single i (1 : F2)) ⬝ᵥ v = 1 := by
+      rw [single_dotProduct, one_mul]
+      exact F2.eq_one_of_ne_zero hi
+    set T := ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ v).val
+    have hT : T = -T := by
+      calc T = ∑ s : O → F2, (-1 : ℂ) ^ ((s + Pi.single i 1) ⬝ᵥ v).val :=
+            (Fintype.sum_equiv (Equiv.addRight (Pi.single i 1)) _ _ fun _ => rfl).symm
+        _ = -T := by
+          simp only [add_dotProduct, neg_one_pow_add_F2, h1,
+            show (1 : ZMod 2).val = 1 from rfl, pow_one, mul_neg_one, Finset.sum_neg_distrib, T]
+    have : (2 : ℂ) * T = 0 := by linear_combination hT
+    simpa using this
+
+theorem add_self_F2 {O : Type} (v : O → F2) : v + v = 0 := by
+  funext i
+  change v i + v i = 0
+  generalize v i = a
+  revert a
+  decide
+
 /-- The indicator of `x = o` as a character sum. -/
 theorem indicator_eq_sum_neg_one_pow {O : Type} [Fintype O] [DecidableEq O] (x o : O → F2) :
     (if x = o then (1 : ℂ) else 0) =
       ((2 : ℂ) ^ Fintype.card O)⁻¹ * ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ (x + o)).val := by
-  rw [F2.sum_neg_one_pow_dotProduct]
+  rw [sum_neg_one_pow_dotProduct_F2]
   have h2 : (2 : ℂ) ^ Fintype.card O ≠ 0 := pow_ne_zero _ two_ne_zero
   by_cases h : x = o
   · subst h
-    rw [ite_eq_left rfl, ite_eq_left (F2.vec_add_self x)]
+    rw [ite_eq_left rfl, ite_eq_left (add_self_F2 x)]
     exact (inv_mul_cancel₀ h2).symm
   · have h' : x + o ≠ 0 := fun h0 => h (by
-      calc x = x + (o + o) := by rw [F2.vec_add_self, add_zero]
+      calc x = x + (o + o) := by rw [add_self_F2, add_zero]
         _ = (x + o) + o := (add_assoc _ _ _).symm
         _ = o := by rw [h0, zero_add])
     rw [ite_eq_right h, ite_eq_right h', mul_zero]
@@ -140,7 +169,7 @@ theorem sum_cleanDetObsProb_eq {D O : Type} [Fintype D] [Fintype O] [DecidableEq
   refine Finset.sum_congr rfl fun s _ => ?_
   rw [← sum_neg_one_pow_trace_branchOp c hc (hcomm s), Finset.mul_sum]
   refine Finset.sum_congr rfl fun r _ => ?_
-  rw [dotProduct_add, F2.neg_one_pow_val_add, Matrix.dotProduct_mulVec]
+  rw [dotProduct_add, neg_one_pow_add_F2, Matrix.dotProduct_mulVec]
   simp only [Matrix.mul_assoc]
   ring
 
@@ -156,45 +185,51 @@ theorem cnot_ofZ_apply (c t : Q) (h : c ≠ t) (v : Q → F2) :
 
 theorem cnot_inv_ofZ (c t : Q) (h : c ≠ t) (v : Q → F2) :
     (PauliAut.cnot c t h)⁻¹ (Pauli.ofZ v) = Pauli.ofZ (Function.update v c (v c + v t)) := by
-  rw [inv_eq_of_mul_eq_one_left (PauliAut.cnot_mul_cnot c t h), cnot_ofZ_apply]
-
-/-- If a subgroup of the Pauli group is stable under the inverses of the `CNOT` gates and contains
-the measured operators in a parity, then in a circuit of `CNOT` gates, identity gates and
-measurements it contains the back-propagated operator. -/
-private theorem backPropPauli_mem {H : Subgroup (Pauli Q)}
-    (hH : ∀ a t h, ∀ P ∈ H, (PauliAut.cnot a t h)⁻¹ P ∈ H) :
-    ∀ (c : FlatCircuit Q) (w : Fin (numMeas c) → F2), (∀ i ∈ c, i.IsCnotInstr) →
-      (∀ m, w m ≠ 0 → c.measPauli m ∈ H) → backPropPauli c w ∈ H
-  | [], _, _, _ => H.one_mem
-  | .gate g :: c, w, hc, hw => by
-    have ih := backPropPauli_mem hH c w (fun i hi => hc i (List.mem_cons_of_mem _ hi)) hw
-    have hg := hc _ List.mem_cons_self
-    cases g with
-    | CNOT a b h => exact hH a b h _ ih
-    | pauli P =>
-      obtain rfl : P = 1 := hg
-      simpa [backPropPauli, CliffordGate.toPauliAut] using ih
-    | H _ => exact hg.elim
-    | S _ => exact hg.elim
-    | CZ _ _ _ => exact hg.elim
-  | .mpp P :: c, w, hc, hw => by
-    refine H.mul_mem ?_ (backPropPauli_mem hH c (fun m => w m.succ)
-      (fun i hi => hc i (List.mem_cons_of_mem _ hi)) fun m hm => hw m.succ hm)
-    split_ifs with h0
-    · exact hw (0 : Fin (numMeas c + 1)) (by rw [h0]; exact one_ne_zero)
-    · exact H.one_mem
+  have e : PauliAut.cnot c t h (Pauli.ofZ (Function.update v c (v c + v t))) = Pauli.ofZ v := by
+    rw [cnot_ofZ_apply]
+    congr 1
+    funext i
+    by_cases hi : i = c
+    · subst hi
+      simp only [Function.update_self, Function.update_of_ne h.symm, add_assoc]
+      rw [show v t + v t = 0 by generalize v t = a; revert a; decide, add_zero]
+    · simp only [Function.update_of_ne hi]
+  rw [← e, PauliAut.inv_apply_apply]
 
 /-- **Back-propagated `Z`-parities are `Z`-type operators with trivial phase**: in a circuit of
 `CNOT` gates, identity gates and measurements, a parity of measurements of `Z`-type operators
 back-propagates to a `Z`-type operator. -/
-theorem backPropPauli_eq_ofZ (c : FlatCircuit Q) (w : Fin (numMeas c) → F2)
-    (hc : ∀ i ∈ c, i.IsCnotInstr) (hw : ∀ m, w m ≠ 0 → ∃ v, c.measPauli m = Pauli.ofZ v) :
-    ∃ v, backPropPauli c w = Pauli.ofZ v := by
-  obtain ⟨v, hv⟩ := backPropPauli_mem
-    (H := (GenPauli.ofZHom : Multiplicative (Q → F2) →* Pauli Q).range)
-    (by rintro a t h _ ⟨v, rfl⟩; exact ⟨_, (cnot_inv_ofZ a t h v.toAdd).symm⟩) c w hc
-    fun m hm => (hw m hm).imp fun _ h => h.symm
-  exact ⟨v, hv.symm⟩
+theorem backPropPauli_eq_ofZ : ∀ (c : FlatCircuit Q) (w : Fin (numMeas c) → F2),
+    (∀ i ∈ c, i.IsCnotInstr) → (∀ m, w m ≠ 0 → ∃ v, c.measPauli m = Pauli.ofZ v) →
+    ∃ v, backPropPauli c w = Pauli.ofZ v
+  | [], _, _, _ => ⟨0, rfl⟩
+  | .gate g :: c, w, hc, hw => by
+    obtain ⟨v, hv⟩ := backPropPauli_eq_ofZ c w (fun i hi => hc i (List.mem_cons_of_mem _ hi))
+      (fun m hm => hw m hm)
+    have hg := hc _ List.mem_cons_self
+    rw [backPropPauli, hv]
+    cases g with
+    | CNOT a b h => exact ⟨_, cnot_inv_ofZ a b h v⟩
+    | pauli P =>
+      change P = 1 at hg
+      subst hg
+      exact ⟨v, by simp [CliffordGate.toPauliAut]⟩
+    | H _ => exact hg.elim
+    | S _ => exact hg.elim
+    | CZ _ _ _ => exact hg.elim
+  | .mpp P :: c, w, hc, hw => by
+    obtain ⟨v, hv⟩ := backPropPauli_eq_ofZ c (fun m => w m.succ)
+      (fun i hi => hc i (List.mem_cons_of_mem _ hi)) (fun m hm => by
+        obtain ⟨u, hu⟩ := hw m.succ hm
+        exact ⟨u, by simpa [measPauli] using hu⟩)
+    rw [backPropPauli, hv]
+    by_cases h0 : w (0 : Fin (numMeas c + 1)) = 1
+    · obtain ⟨u, hu⟩ := hw (0 : Fin (numMeas c + 1)) (by rw [h0]; exact one_ne_zero)
+      change P = Pauli.ofZ u at hu
+      simp only [h0, ↓reduceIte, hu]
+      exact ⟨u + v, (GenPauli.ofZ_add u v).symm⟩
+    · simp only [h0, ↓reduceIte, one_mul]
+      exact ⟨v, rfl⟩
 
 /-! ### The Born law of commuting `Z`-type operators -/
 
@@ -206,6 +241,12 @@ noncomputable def zBornLaw {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype 
   (((2 : ℂ) ^ Fintype.card O)⁻¹ * ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ o).val *
     (star ψ ⬝ᵥ (Pauli.toMatrix (Pauli.ofZ (∑ i, s i • z i)) *ᵥ ψ))).re
 
+
+theorem toMatrix_ofZ_mulVec {ι : Type} [Fintype ι] [DecidableEq ι] (v : ι → F2)
+    (ψ : (ι → F2) → ℂ) :
+    Pauli.toMatrix (Pauli.ofZ v) *ᵥ ψ = fun x => (-1 : ℂ) ^ (v ⬝ᵥ x).val * ψ x := by
+  funext x
+  simp [Matrix.mulVec, dotProduct, Pauli.toMatrix_apply]
 
 theorem sum_smul_dotProduct {ι O : Type} [Fintype ι] [Fintype O] (s : O → F2) (z : O → ι → F2)
     (x : ι → F2) : (∑ i, s i • z i) ⬝ᵥ x = s ⬝ᵥ fun i => z i ⬝ᵥ x := by
@@ -224,7 +265,7 @@ theorem zBornLaw_eq_sum {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] 
       star ψ ⬝ᵥ (Pauli.toMatrix (Pauli.ofZ (∑ i, s i • z i)) *ᵥ ψ) =
         ∑ x : ι → F2, (-1 : ℂ) ^ (s ⬝ᵥ fun i => z i ⬝ᵥ x).val * (Complex.normSq (ψ x) : ℂ) := by
     intro s
-    rw [Pauli.toMatrix_ofZ_mulVec]
+    rw [toMatrix_ofZ_mulVec]
     refine Finset.sum_congr rfl fun x _ => ?_
     beta_reduce
     rw [sum_smul_dotProduct, Complex.normSq_eq_conj_mul_self]
@@ -239,7 +280,7 @@ theorem zBornLaw_eq_sum {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] 
     simp only [indicator_eq_sum_neg_one_pow, Finset.mul_sum, Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun s _ => ?_
-    rw [dotProduct_add, F2.neg_one_pow_val_add]
+    rw [dotProduct_add, neg_one_pow_add_F2]
     ring
   rw [h, Complex.re_sum]
   refine Finset.sum_congr rfl fun x _ => ?_
@@ -258,19 +299,51 @@ theorem cnot_ofX_apply (c t : Q) (h : c ≠ t) (v : Q → F2) :
 
 theorem cnot_inv_ofX (c t : Q) (h : c ≠ t) (v : Q → F2) :
     (PauliAut.cnot c t h)⁻¹ (Pauli.ofX v) = Pauli.ofX (Function.update v t (v t + v c)) := by
-  rw [inv_eq_of_mul_eq_one_left (PauliAut.cnot_mul_cnot c t h), cnot_ofX_apply]
+  have e : PauliAut.cnot c t h (Pauli.ofX (Function.update v t (v t + v c))) = Pauli.ofX v := by
+    rw [cnot_ofX_apply]
+    congr 1
+    funext i
+    by_cases hi : i = t
+    · subst hi
+      simp only [Function.update_self, Function.update_of_ne h, add_assoc]
+      rw [show v c + v c = 0 by generalize v c = a; revert a; decide, add_zero]
+    · simp only [Function.update_of_ne hi]
+  rw [← e, PauliAut.inv_apply_apply]
 
 /-- **Back-propagated `X`-parities are `X`-type operators with trivial phase**: in a circuit of
 `CNOT` gates, identity gates and measurements, a parity of measurements of `X`-type operators
 back-propagates to an `X`-type operator. -/
-theorem backPropPauli_eq_ofX (c : FlatCircuit Q) (w : Fin (numMeas c) → F2)
-    (hc : ∀ i ∈ c, i.IsCnotInstr) (hw : ∀ m, w m ≠ 0 → ∃ v, c.measPauli m = Pauli.ofX v) :
-    ∃ v, backPropPauli c w = Pauli.ofX v := by
-  obtain ⟨v, hv⟩ := backPropPauli_mem
-    (H := (GenPauli.ofXHom : Multiplicative (Q → F2) →* Pauli Q).range)
-    (by rintro a t h _ ⟨v, rfl⟩; exact ⟨_, (cnot_inv_ofX a t h v.toAdd).symm⟩) c w hc
-    fun m hm => (hw m hm).imp fun _ h => h.symm
-  exact ⟨v, hv.symm⟩
+theorem backPropPauli_eq_ofX : ∀ (c : FlatCircuit Q) (w : Fin (numMeas c) → F2),
+    (∀ i ∈ c, i.IsCnotInstr) → (∀ m, w m ≠ 0 → ∃ v, c.measPauli m = Pauli.ofX v) →
+    ∃ v, backPropPauli c w = Pauli.ofX v
+  | [], _, _, _ => ⟨0, rfl⟩
+  | .gate g :: c, w, hc, hw => by
+    obtain ⟨v, hv⟩ := backPropPauli_eq_ofX c w (fun i hi => hc i (List.mem_cons_of_mem _ hi))
+      (fun m hm => hw m hm)
+    have hg := hc _ List.mem_cons_self
+    rw [backPropPauli, hv]
+    cases g with
+    | CNOT a b h => exact ⟨_, cnot_inv_ofX a b h v⟩
+    | pauli P =>
+      change P = 1 at hg
+      subst hg
+      exact ⟨v, by simp [CliffordGate.toPauliAut]⟩
+    | H _ => exact hg.elim
+    | S _ => exact hg.elim
+    | CZ _ _ _ => exact hg.elim
+  | .mpp P :: c, w, hc, hw => by
+    obtain ⟨v, hv⟩ := backPropPauli_eq_ofX c (fun m => w m.succ)
+      (fun i hi => hc i (List.mem_cons_of_mem _ hi)) (fun m hm => by
+        obtain ⟨u, hu⟩ := hw m.succ hm
+        exact ⟨u, by simpa [measPauli] using hu⟩)
+    rw [backPropPauli, hv]
+    by_cases h0 : w (0 : Fin (numMeas c + 1)) = 1
+    · obtain ⟨u, hu⟩ := hw (0 : Fin (numMeas c + 1)) (by rw [h0]; exact one_ne_zero)
+      change P = Pauli.ofX u at hu
+      simp only [h0, ↓reduceIte, hu]
+      exact ⟨u + v, (GenPauli.ofX_add u v).symm⟩
+    · simp only [h0, ↓reduceIte, one_mul]
+      exact ⟨v, rfl⟩
 
 /-- **The joint Born law of commuting `X`-type operators** `X^{z_o}`, `o ∈ O`, on a vector `ψ`, in
 Fourier form. -/

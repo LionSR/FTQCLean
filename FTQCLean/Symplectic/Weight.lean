@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Symplectic.Basic
 import Mathlib.Data.Finset.Card
-import Mathlib.InformationTheory.Hamming
 
 /-!
 # Support and weight of symplectic vectors
@@ -27,8 +26,6 @@ Source: Gottesman, Section 1.2.5 and Section 3.1 (weight of a Pauli operator, p.
 ## Main statements
 
 * `Symp.weight_add_le`: the weight is subadditive.
-* `Symp.hammingNorm_x_le_weight`, `Symp.hammingNorm_z_le_weight`, `Symp.weight_mk_zero_right`,
-  `Symp.weight_mk_zero_left`: the weight against the Hamming weights of the two parts.
 * `Symp.mem_supported_iff`: membership in `supported s` in terms of the support.
 * `Symp.form_eq_zero_of_disjoint`: vectors with disjoint supports are orthogonal.
 -/
@@ -96,27 +93,7 @@ theorem weight_eq_sum (v : Symp ι K) :
 theorem support_mk (a b : ι → K) :
     support (mk a b) = Finset.univ.filter fun i => a i ≠ 0 ∨ b i ≠ 0 := rfl
 
-/-- The weight of a vector of `X` type is the Hamming weight of its `x` part. -/
-theorem weight_mk_zero_right (a : ι → K) : weight (mk a 0) = hammingNorm a := by
-  simp [weight, support_mk, hammingNorm]
-
-/-- The weight of a vector of `Z` type is the Hamming weight of its `z` part. -/
-theorem weight_mk_zero_left (b : ι → K) : weight (mk 0 b) = hammingNorm b := by
-  simp [weight, support_mk, hammingNorm]
-
 end Zero
-
-section Semiring
-
-variable [Semiring K]
-
-theorem hammingNorm_x_le_weight (v : Symp ι K) : hammingNorm (x v) ≤ weight v :=
-  Finset.card_le_card fun _ hi => mem_support.2 (Or.inl (Finset.mem_filter.1 hi).2)
-
-theorem hammingNorm_z_le_weight (v : Symp ι K) : hammingNorm (z v) ≤ weight v :=
-  Finset.card_le_card fun _ hi => mem_support.2 (Or.inr (Finset.mem_filter.1 hi).2)
-
-end Semiring
 
 section Add
 

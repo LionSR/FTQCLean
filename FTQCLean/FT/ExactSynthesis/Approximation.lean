@@ -93,10 +93,13 @@ theorem zeta_eq_exp : zeta = Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.
 `FTQCLean.FT.Universality` (the two types are the same, but their instances differ). -/
 def toF2 (M : Matrix (Fin 2) (Fin 2) ℂ) : Matrix F2 F2 ℂ := M
 
+theorem sum_F2_two (f : F2 → ℂ) : ∑ x : F2, f x = f 0 + f 1 :=
+  Fin.sum_univ_two f
+
 theorem toF2_mul (A B : Matrix (Fin 2) (Fin 2) ℂ) : toF2 (A * B) = toF2 A * toF2 B := by
   ext i j
   change ∑ l : Fin 2, A i l * B l j = ∑ l : F2, A i l * B l j
-  rw [Fin.sum_univ_two, F2.sum_eq]
+  rw [Fin.sum_univ_two, sum_F2_two]
   rfl
 
 theorem toF2_one : toF2 1 = 1 := by

@@ -1193,68 +1193,257 @@ abbrev normalForm (b r : ℕ → ℕ) : BasedComplex where
     rcases mid with m | m | m <;> rcases row with i | i | i <;>
       first | exact zero_mul _ | exact mul_zero _
 
+private theorem normalFormD_mulVec_H (b r : ℕ → ℕ) (n : ℕ)
+    (v : (Fin (b (n + 1)) ⊕ Fin (r (n + 1)) ⊕ Fin (r n)) → F2) (i : Fin (b n)) :
+    (normalFormD b r n *ᵥ v) (Sum.inl i) = 0 := by
+  simp [Matrix.mulVec, dotProduct, normalFormD]
+
+private theorem normalFormD_mulVec_B (b r : ℕ → ℕ) (n : ℕ)
+    (v : (Fin (b (n + 1)) ⊕ Fin (r (n + 1)) ⊕ Fin (r n)) → F2) (i : Fin (r n)) :
+    (normalFormD b r n *ᵥ v) (Sum.inr (Sum.inl i)) = v (Sum.inr (Sum.inr i)) := by
+  simp [Matrix.mulVec, dotProduct, normalFormD, Fintype.sum_sum_type]
+
+private theorem normalFormD_mulVec_E (b r : ℕ → ℕ) (n : ℕ)
+    (v : (Fin (b (n + 1)) ⊕ Fin (r (n + 1)) ⊕ Fin (r n)) → F2) (i : Fin (shiftZero r n)) :
+    (normalFormD b r n *ᵥ v) (Sum.inr (Sum.inr i)) = 0 := by
+  simp [Matrix.mulVec, dotProduct, normalFormD]
+
+set_option linter.longDeclaration false in
 /-- Every finite based chain complex `C` over `F2` is chain-equivalent to the canonical normal-form
-complex `normalForm C.betti (fun n => (C.d n).rank)`. Extend a basis of the boundaries to the
-cycles, and then to all chains by a basis of the quotient by the cycles, which `C.d` maps
-isomorphically onto the boundaries one degree below. In this basis `C.d` is `normalFormD`. -/
+complex `normalForm C.betti (fun n => (C.d n).rank)`. -/
 theorem exists_chainEquiv_normalForm (C : BasedComplex) :
     Nonempty (ChainEquiv C (normalForm C.betti (fun n => (C.d n).rank))) := by
-  let B : ∀ n, Submodule F2 (C.cycles n) := fun n => (C.boundaries n).submoduleOf (C.cycles n)
-  let eB := fun n => Submodule.submoduleOfEquivOfLe (C.boundaries_le_cycles n)
-  have hH : ∀ n, finrank F2 (C.cycles n ⧸ B n) = C.betti n := fun n => by
-    have h := (B n).finrank_quotient_add_finrank
-    rw [(eB n).finrank_eq, finrank_boundaries, ← C.betti_add_rank] at h
-    exact Nat.add_right_cancel h
-  -- Bases of the boundaries, of the cycles, and of the chains modulo cycles.
-  let bB : ∀ n, Basis (Fin (C.d n).rank) F2 (C.boundaries n) :=
-    fun n => finBasisOfFinrankEq F2 _ (C.finrank_boundaries n)
-  let bZ := fun n => ((bB n).map (eB n).symm).sumQuot (finBasisOfFinrankEq F2 _ (hH n))
-  let bE : ∀ n, Basis (Fin (shiftZero (fun n => (C.d n).rank) n)) F2
-      ((C.Cell n → F2) ⧸ C.cycles n)
-    | 0 => haveI : Subsingleton ((C.Cell 0 → F2) ⧸ C.cycles 0) :=
-        Submodule.Quotient.subsingleton_iff.2 rfl
-      haveI : IsEmpty (Fin (shiftZero (fun n => (C.d n).rank) 0)) := Fin.isEmpty
-      Basis.empty _
-    | i + 1 => (bB i).map (C.d i).mulVecLin.quotKerEquivRange.symm
-  -- Together they are a basis of the chains, in the order of the normal form.
-  let β := fun n => ((bZ n).sumQuot (bE n)).reindex
-    (((Equiv.sumComm _ _).sumCongr (Equiv.refl _)).trans (Equiv.sumAssoc _ _ _))
-  have hZ : ∀ n x, C.d n *ᵥ (bZ (n + 1) x : C.Cell (n + 1) → F2) = 0 :=
-    fun n x => (bZ (n + 1) x).property
-  have hB : ∀ n j, β n (.inr (.inl j)) = bB n j := fun n j => by
-    simp [β, bZ]
-    rfl
-  have hE : ∀ n (j : Fin (C.d n).rank), C.d n *ᵥ β (n + 1) (.inr (.inr j)) = bB n j :=
-    fun n j => by
-      have h := (congrArg (C.d n).mulVecLin.quotKerEquivRange
-        (Basis.sumQuot_inr (bZ (n + 1)) (bE (n + 1)) j)).trans
-          ((C.d n).mulVecLin.quotKerEquivRange.apply_symm_apply (bB n j))
-      rw [show β (n + 1) (.inr (.inr j)) = (bZ (n + 1)).sumQuot (bE (n + 1)) (.inr j)
-        from Basis.reindex_apply _ _ _]
-      exact congrArg Subtype.val h
-  let e : ChainEquiv (normalForm C.betti (fun n => (C.d n).rank)) C :=
-    { toMat := fun n => (Pi.basisFun F2 _).toMatrix (β n)
-      invMat := fun n => (β n).toMatrix (Pi.basisFun F2 _)
-      left_inv := fun n => Basis.toMatrix_mul_toMatrix_flip _ _
-      right_inv := fun n => Basis.toMatrix_mul_toMatrix_flip _ _
+  set b : ℕ → ℕ := C.betti
+  set r : ℕ → ℕ := fun n => (C.d n).rank
+  -- Step 1: for each degree `n`, choose complements `H n` of `boundaries n` in `cycles n` and
+  -- `E n` of `cycles n` in `C.Cell n → F2`.
+  have hsplit : ∀ n, ∃ (H E : Submodule F2 (C.Cell n → F2)),
+      H ≤ C.cycles n ∧
+      C.boundaries n ⊓ H = ⊥ ∧
+      C.boundaries n ⊔ H = C.cycles n ∧
+      IsCompl (C.cycles n) E := by
+    intro n
+    let Bsub : Submodule F2 (C.cycles n) := (C.boundaries n).comap (C.cycles n).subtype
+    obtain ⟨Hsub, hBH⟩ := Bsub.exists_isCompl
+    let H : Submodule F2 (C.Cell n → F2) := Hsub.map (C.cycles n).subtype
+    obtain ⟨E, hZE⟩ := (C.cycles n).exists_isCompl
+    have hHle : H ≤ C.cycles n := Submodule.map_subtype_le _ _
+    have hinf : C.boundaries n ⊓ H = ⊥ := by
+      rw [eq_bot_iff]
+      rintro x ⟨hxB, hxH⟩
+      obtain ⟨⟨y, hyZ⟩, hyH, rfl⟩ := hxH
+      have h0 : (⟨y, hyZ⟩ : C.cycles n) ∈ Bsub ⊓ Hsub := ⟨hxB, hyH⟩
+      rw [hBH.inf_eq_bot, Submodule.mem_bot] at h0
+      exact (Submodule.mem_bot F2).2 (congrArg Subtype.val h0)
+    have hsup : C.boundaries n ⊔ H = C.cycles n := by
+      refine le_antisymm (sup_le (C.boundaries_le_cycles n) hHle) fun x hx => ?_
+      have hx' : (⟨x, hx⟩ : C.cycles n) ∈ Bsub ⊔ Hsub := by
+        rw [hBH.sup_eq_top]; trivial
+      obtain ⟨⟨u, huZ⟩, huB, ⟨v, hvZ⟩, hvH, huv⟩ := Submodule.mem_sup.1 hx'
+      have hx_eq : x = u + v := (congrArg Subtype.val huv).symm
+      rw [hx_eq]
+      exact Submodule.add_mem_sup huB ⟨⟨v, hvZ⟩, hvH, rfl⟩
+    exact ⟨H, E, hHle, hinf, hsup, hZE⟩
+  choose H E hHle hBHinf hBHsup hZE using hsplit
+  -- Step 2: compute `finrank (H n) = b n` and build adapted bases for `H n`, `B n`, and `E n`.
+  have hfinH : ∀ n, Module.finrank F2 (H n) = b n := by
+    intro n
+    have h1 := Submodule.finrank_sup_add_finrank_inf_eq (C.boundaries n) (H n)
+    rw [hBHsup n, hBHinf n, finrank_bot, add_zero, finrank_boundaries] at h1
+    have h2 : b n + (C.d n).rank = Module.finrank F2 (C.cycles n) := C.betti_add_rank n
+    omega
+  let hBasis : ∀ n, Module.Basis (Fin (b n)) F2 (H n) :=
+    fun n => (Module.finBasis F2 (H n)).reindex (finCongr (hfinH n))
+  let bBasis : ∀ n, Module.Basis (Fin (r n)) F2 (C.boundaries n) :=
+    fun n => (Module.finBasis F2 (C.boundaries n)).reindex (finCongr (C.finrank_boundaries n))
+  -- Linear isomorphism `E (i + 1) ≃ₗ[F2] boundaries i` induced by `C.d i`.
+  let dLin : ∀ i, E (i + 1) →ₗ[F2] C.boundaries i := fun i =>
+    { toFun := fun x => ⟨C.d i *ᵥ (x : C.Cell (i + 1) → F2), (x : C.Cell (i + 1) → F2), rfl⟩
+      map_add' := fun x y => Subtype.ext (Matrix.mulVec_add _ _ _)
+      map_smul' := fun a x => Subtype.ext (Matrix.mulVec_smul (C.d i) a _) }
+  let dIso : ∀ i, E (i + 1) ≃ₗ[F2] C.boundaries i := fun i =>
+    LinearEquiv.ofBijective (dLin i)
+      ⟨fun x y hxy => by
+        apply Subtype.ext
+        have hker : x.val - y.val ∈ C.cycles (i + 1) := by
+          change (C.d i) *ᵥ (x.val - y.val) = 0
+          rw [Matrix.mulVec_sub, sub_eq_zero]
+          exact congrArg Subtype.val hxy
+        have hmem : x.val - y.val ∈ C.cycles (i + 1) ⊓ E (i + 1) :=
+          ⟨hker, (E (i + 1)).sub_mem x.property y.property⟩
+        rw [(hZE (i + 1)).inf_eq_bot, Submodule.mem_bot] at hmem
+        exact sub_eq_zero.1 hmem,
+       fun ⟨y, x, hxy⟩ => by
+        have hx : x ∈ C.cycles (i + 1) ⊔ E (i + 1) := by
+          rw [(hZE (i + 1)).sup_eq_top]; trivial
+        obtain ⟨z, hz, e, he, hze⟩ := Submodule.mem_sup.1 hx
+        refine ⟨⟨e, he⟩, Subtype.ext ?_⟩
+        change C.d i *ᵥ e = y
+        have hz0 : C.d i *ᵥ z = 0 := hz
+        calc C.d i *ᵥ e
+            = C.d i *ᵥ z + C.d i *ᵥ e := by rw [hz0, zero_add]
+          _ = C.d i *ᵥ (z + e) := (Matrix.mulVec_add _ _ _).symm
+          _ = C.d i *ᵥ x := by rw [hze]
+          _ = y := hxy⟩
+  let eVec : ∀ n, Fin (shiftZero r n) → (C.Cell n → F2)
+    | 0 => Fin.elim0
+    | i + 1 => fun j => ((dIso i).symm (bBasis i j) : C.Cell (i + 1) → F2)
+  have heVec_mem : ∀ n (j : Fin (shiftZero r n)), eVec n j ∈ E n := by
+    intro n
+    cases n with
+    | zero => intro j; exact Fin.elim0 j
+    | succ i => intro j; exact ((dIso i).symm (bBasis i j)).property
+  have hd_eVec : ∀ i (j : Fin (r i)),
+      C.d i *ᵥ eVec (i + 1) j = (bBasis i j : C.Cell i → F2) := by
+    intro i j
+    exact congrArg Subtype.val ((dIso i).apply_symm_apply (bBasis i j))
+  -- Step 3: assemble the degreewise linear map `ψ n` from normal-form coordinates to chains.
+  let ψ : ∀ n, ((Fin (b n) ⊕ Fin (r n) ⊕ Fin (shiftZero r n)) → F2) →ₗ[F2] (C.Cell n → F2) :=
+    fun n =>
+    { toFun := fun v =>
+        (∑ j : Fin (b n), v (Sum.inl j) • (hBasis n j : C.Cell n → F2)) +
+        (∑ j : Fin (r n), v (Sum.inr (Sum.inl j)) • (bBasis n j : C.Cell n → F2)) +
+        (∑ j : Fin (shiftZero r n), v (Sum.inr (Sum.inr j)) • eVec n j)
+      map_add' := fun u v => by
+        simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
+        abel
+      map_smul' := fun a v => by
+        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, smul_add, Finset.smul_sum,
+          mul_smul] }
+  -- Step 4: each `ψ n` is bijective (injective between spaces of equal dimension).
+  have hψ_inj : ∀ n, Function.Injective (ψ n) := by
+    intro n
+    rw [injective_iff_map_eq_zero]
+    intro v hv
+    set uH := ∑ j : Fin (b n), v (Sum.inl j) • (hBasis n j : C.Cell n → F2)
+    set uB := ∑ j : Fin (r n), v (Sum.inr (Sum.inl j)) • (bBasis n j : C.Cell n → F2)
+    set uE := ∑ j : Fin (shiftZero r n), v (Sum.inr (Sum.inr j)) • eVec n j
+    have huH : uH ∈ H n :=
+      Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (hBasis n j).property
+    have huB : uB ∈ C.boundaries n :=
+      Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (bBasis n j).property
+    have huE : uE ∈ E n := Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (heVec_mem n j)
+    have hsum0 : uH + uB + uE = 0 := hv
+    have huHB_Z : uH + uB ∈ C.cycles n :=
+      (C.cycles n).add_mem (hHle n huH) (C.boundaries_le_cycles n huB)
+    have huE0 : uE = 0 := by
+      have hmem : uE ∈ C.cycles n ⊓ E n :=
+        ⟨by rw [show uE = -(uH + uB) by exact eq_neg_of_add_eq_zero_right hsum0]
+            exact (C.cycles n).neg_mem huHB_Z, huE⟩
+      rwa [(hZE n).inf_eq_bot, Submodule.mem_bot] at hmem
+    have huHB0 : uH + uB = 0 := by rwa [huE0, add_zero] at hsum0
+    have huB0 : uB = 0 := by
+      have hmem : uB ∈ C.boundaries n ⊓ H n :=
+        ⟨huB, by rw [show uB = -uH by exact eq_neg_of_add_eq_zero_right huHB0]
+                 exact (H n).neg_mem huH⟩
+      rwa [hBHinf n, Submodule.mem_bot] at hmem
+    have huH0 : uH = 0 := by rwa [huB0, add_zero] at huHB0
+    have hvH : ∀ j : Fin (b n), v (Sum.inl j) = 0 := by
+      have hsub : ∑ j : Fin (b n), v (Sum.inl j) • hBasis n j = 0 := by
+        apply Subtype.ext
+        rw [Submodule.coe_sum, Submodule.coe_zero]
+        exact huH0
+      exact fun j => Fintype.linearIndependent_iff.1 (hBasis n).linearIndependent _ hsub j
+    have hvB : ∀ j : Fin (r n), v (Sum.inr (Sum.inl j)) = 0 := by
+      have hsub : ∑ j : Fin (r n), v (Sum.inr (Sum.inl j)) • bBasis n j = 0 := by
+        apply Subtype.ext
+        rw [Submodule.coe_sum, Submodule.coe_zero]
+        exact huB0
+      exact fun j => Fintype.linearIndependent_iff.1 (bBasis n).linearIndependent _ hsub j
+    have hvE : ∀ j : Fin (shiftZero r n), v (Sum.inr (Sum.inr j)) = 0 := by
+      cases n with
+      | zero => intro j; exact Fin.elim0 j
+      | succ i =>
+        have hsub : ∑ j : Fin (r i), v (Sum.inr (Sum.inr j)) • bBasis i j = 0 := by
+          apply Subtype.ext
+          rw [Submodule.coe_sum, Submodule.coe_zero]
+          have hlin : C.d i *ᵥ uE =
+              ∑ j : Fin (r i), v (Sum.inr (Sum.inr j)) • (bBasis i j : C.Cell i → F2) := by
+            rw [Matrix.mulVec_sum]
+            exact Finset.sum_congr rfl fun j _ => by rw [Matrix.mulVec_smul, hd_eVec i j]
+          rw [huE0, Matrix.mulVec_zero] at hlin
+          exact hlin.symm
+        exact fun j => Fintype.linearIndependent_iff.1 (bBasis i).linearIndependent _ hsub j
+    funext c
+    rcases c with j | j | j
+    · exact hvH j
+    · exact hvB j
+    · exact hvE j
+  have hfin_eq : ∀ n, Module.finrank F2 ((Fin (b n) ⊕ Fin (r n) ⊕ Fin (shiftZero r n)) → F2) =
+      Module.finrank F2 (C.Cell n → F2) := by
+    intro n
+    rw [Module.finrank_fintype_fun_eq_card, Module.finrank_fintype_fun_eq_card,
+      Fintype.card_sum, Fintype.card_sum, Fintype.card_fin, Fintype.card_fin, Fintype.card_fin]
+    cases n with
+    | zero =>
+      have h : b 0 + r 0 = Fintype.card (C.Cell 0) := C.betti_zero_add_rank
+      simp only [shiftZero]
+      omega
+    | succ i =>
+      have h : b (i + 1) + r i + r (i + 1) = Fintype.card (C.Cell (i + 1)) :=
+        C.betti_succ_add_ranks i
+      simp only [shiftZero]
+      omega
+  let ψEquiv : ∀ n, ((Fin (b n) ⊕ Fin (r n) ⊕ Fin (shiftZero r n)) → F2) ≃ₗ[F2]
+      (C.Cell n → F2) := fun n =>
+    LinearEquiv.ofBijective (ψ n)
+      ⟨hψ_inj n, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (hfin_eq n)).1
+        (hψ_inj n)⟩
+  -- Step 5: `ψ` intertwines the normal-form boundary `normalFormD b r n` with `C.d n`.
+  have hψ_comm : ∀ n (v : (Fin (b (n + 1)) ⊕ Fin (r (n + 1)) ⊕ Fin (r n)) → F2),
+      C.d n *ᵥ ψ (n + 1) v = ψ n (normalFormD b r n *ᵥ v) := by
+    intro n v
+    have h1 : C.d n *ᵥ (∑ j : Fin (b (n + 1)),
+        v (Sum.inl j) • (hBasis (n + 1) j : C.Cell (n + 1) → F2)) = 0 := by
+      rw [Matrix.mulVec_sum]
+      refine Finset.sum_eq_zero fun j _ => ?_
+      have hz : C.d n *ᵥ (hBasis (n + 1) j : C.Cell (n + 1) → F2) = 0 :=
+        hHle (n + 1) (hBasis (n + 1) j).property
+      rw [Matrix.mulVec_smul, hz, smul_zero]
+    have h2 : C.d n *ᵥ (∑ j : Fin (r (n + 1)),
+        v (Sum.inr (Sum.inl j)) • (bBasis (n + 1) j : C.Cell (n + 1) → F2)) = 0 := by
+      rw [Matrix.mulVec_sum]
+      refine Finset.sum_eq_zero fun j _ => ?_
+      have hz : C.d n *ᵥ (bBasis (n + 1) j : C.Cell (n + 1) → F2) = 0 :=
+        C.boundaries_le_cycles (n + 1) (bBasis (n + 1) j).property
+      rw [Matrix.mulVec_smul, hz, smul_zero]
+    have h3 : C.d n *ᵥ (∑ j : Fin (r n), v (Sum.inr (Sum.inr j)) • eVec (n + 1) j) =
+        ∑ j : Fin (r n), v (Sum.inr (Sum.inr j)) • (bBasis n j : C.Cell n → F2) := by
+      rw [Matrix.mulVec_sum]
+      exact Finset.sum_congr rfl fun j _ => by rw [Matrix.mulVec_smul, hd_eVec n j]
+    change C.d n *ᵥ ((∑ j : Fin (b (n + 1)),
+        v (Sum.inl j) • (hBasis (n + 1) j : C.Cell (n + 1) → F2)) +
+      (∑ j : Fin (r (n + 1)),
+        v (Sum.inr (Sum.inl j)) • (bBasis (n + 1) j : C.Cell (n + 1) → F2)) +
+      (∑ j : Fin (r n), v (Sum.inr (Sum.inr j)) • eVec (n + 1) j)) =
+      (∑ j : Fin (b n), (normalFormD b r n *ᵥ v) (Sum.inl j) • (hBasis n j : C.Cell n → F2)) +
+      (∑ j : Fin (r n),
+        (normalFormD b r n *ᵥ v) (Sum.inr (Sum.inl j)) • (bBasis n j : C.Cell n → F2)) +
+      (∑ j : Fin (shiftZero r n), (normalFormD b r n *ᵥ v) (Sum.inr (Sum.inr j)) • eVec n j)
+    rw [Matrix.mulVec_add, Matrix.mulVec_add, h1, h2, h3]
+    simp only [normalFormD_mulVec_H, normalFormD_mulVec_B, normalFormD_mulVec_E, zero_smul,
+      Finset.sum_const_zero, zero_add, add_zero]
+  -- Step 6: convert `ψEquiv` to matrices and invert to obtain `ChainEquiv C N`.
+  let eNC : ChainEquiv (normalForm b r) C :=
+    { toMat := fun n => LinearMap.toMatrix' (ψEquiv n).toLinearMap
+      invMat := fun n => LinearMap.toMatrix' (ψEquiv n).symm.toLinearMap
+      left_inv := fun n => by
+        have h : (ψEquiv n).symm.toLinearMap.comp (ψEquiv n).toLinearMap = LinearMap.id :=
+          LinearMap.ext fun x => (ψEquiv n).symm_apply_apply x
+        exact (LinearMap.toMatrix'_comp _ _).symm.trans
+          ((congrArg LinearMap.toMatrix' h).trans LinearMap.toMatrix'_id)
+      right_inv := fun n => by
+        have h : (ψEquiv n).toLinearMap.comp (ψEquiv n).symm.toLinearMap = LinearMap.id :=
+          LinearMap.ext fun x => (ψEquiv n).apply_symm_apply x
+        exact (LinearMap.toMatrix'_comp _ _).symm.trans
+          ((congrArg LinearMap.toMatrix' h).trans LinearMap.toMatrix'_id)
       comm := fun n => by
-        ext c x
-        change ∑ m : Fin (C.betti n) ⊕ Fin (C.d n).rank ⊕
-            Fin (shiftZero (fun n => (C.d n).rank) n),
-          β n m c * normalFormD C.betti (fun n => (C.d n).rank) n m x = (C.d n *ᵥ β (n + 1) x) c
-        rcases x with j | j | j
-        · rw [show β (n + 1) (.inl j) = bZ (n + 1) (.inr j) by simp [β], hZ]
-          exact Finset.sum_eq_zero fun m _ => by rcases m with m | m | m <;> exact mul_zero _
-        · rw [show β (n + 1) (.inr (.inl j)) = bZ (n + 1) (.inl j) by simp [β], hZ]
-          exact Finset.sum_eq_zero fun m _ => by rcases m with m | m | m <;> exact mul_zero _
-        · refine Eq.trans ?_ (congrFun ((hE n j).trans (hB n j).symm) c).symm
-          refine (Finset.sum_eq_single (.inr (.inl j)) ?_ (by simp)).trans ?_
-          · rintro (m | m | m) - hm
-            · exact mul_zero _
-            · exact mul_eq_zero_of_right _ (ite_eq_right fun h => hm (by rw [h]))
-            · exact mul_zero _
-          · exact (congrArg _ (ite_eq_left rfl)).trans (mul_one _) }
-  exact ⟨e.symm⟩
+        apply Matrix.mulVecLin_injective
+        refine LinearMap.ext fun v => ?_
+        rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec,
+          ← Matrix.mulVec_mulVec, LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec]
+        exact (hψ_comm n v).symm }
+  exact ⟨eNC.symm⟩
 
 /-! ### Exact rank of `(normalForm b₁ r₁ ⊗ normalForm b₂ r₂).d k` and the Künneth formula -/
 

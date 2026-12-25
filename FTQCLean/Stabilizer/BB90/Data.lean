@@ -44,13 +44,30 @@ def diagOrder : Fin 45 → Fin 45 :=
 def diagPerm : Fin 45 ≃ Fin 45 where
   toFun := diagIndex
   invFun := diagOrder
-  left_inv := show ∀ i, _ = i by decide +kernel
-  right_inv := show ∀ i, _ = i by decide +kernel
+  left_inv := by
+    unfold Function.LeftInverse
+    decide +kernel
+  right_inv := by
+    unfold Function.RightInverse Function.LeftInverse
+    decide +kernel
+
+/-- The two qubits of each group element in turn. -/
+def interleave : Fin 90 ≃ Fin 90 where
+  toFun i := ⟨if i.val < 45 then 2 * i.val else 2 * (i.val - 45) + 1, by split_ifs <;> omega⟩
+  invFun j := ⟨if j.val % 2 = 0 then j.val / 2 else 45 + j.val / 2, by split_ifs <;> omega⟩
+  left_inv i := by
+    ext
+    dsimp only
+    split_ifs <;> omega
+  right_inv j := by
+    ext
+    dsimp only
+    split_ifs <;> omega
 
 /-- The qubits numbered in the order of the search. -/
 def qubitEquiv : ((ZMod 15 × ZMod 3) ⊕ (ZMod 15 × ZMod 3)) ≃ Fin 90 :=
   ((Equiv.sumCongr ((gridEquiv 15 3).trans diagPerm) ((gridEquiv 15 3).trans diagPerm)).trans
-    finSumFinEquiv).trans (interleave 45)
+    finSumFinEquiv).trans interleave
 
 /-- The `Z`-checks in the opposite order of the search. -/
 def checkEquiv : Fin 45 ≃ ZMod 15 × ZMod 3 :=

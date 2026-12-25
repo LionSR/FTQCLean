@@ -273,6 +273,22 @@ section Agreed
 
 variable {m : ℕ}
 
+theorem agreed_congr {N t : ℕ} {σ σ' : ℕ → Fin m → F2} (h : ∀ i < N, σ i = σ' i) :
+    agreed N t σ = agreed N t σ' := by
+  have hR : runStarts N t σ = runStarts N t σ' := by
+    ext i
+    simp only [mem_runStarts]
+    constructor <;> rintro ⟨h1, h2, h3⟩ <;> refine ⟨h1, h2, fun k hk => ?_⟩
+    · rw [← h _ (by omega), ← h _ h1]
+      exact h3 k hk
+    · rw [h _ (by omega), h _ h1]
+      exact h3 k hk
+  unfold agreed
+  rw [hR]
+  split_ifs with hne
+  · exact h _ (mem_runStarts.1 (Finset.max'_mem _ hne)).1
+  · rfl
+
 end Agreed
 
 /-! ### The protocol -/

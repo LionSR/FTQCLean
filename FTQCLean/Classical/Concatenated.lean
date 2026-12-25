@@ -133,22 +133,6 @@ theorem exists_inner_gv (m : ℕ) :
 
 /-! ### The Zyablov construction -/
 
-omit [Algebra F2 K] in
-/-- The Reed–Solomon code of dimension `2^{m-1}` on all of a field with `2^m` elements has distance
-at least `2^{m-1} + 1`. -/
-theorem le_minDist_reedSolomon_half [Fintype K] [DecidableEq K] {m : ℕ}
-    (hK : Fintype.card K = 2 ^ m) (hm : 1 ≤ m) :
-    ((2 ^ (m - 1) + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist (reedSolomon (id : K → K) (2 ^ (m - 1)) : Set (K → K)) := by
-  have hm1 : 2 ^ m = 2 * 2 ^ (m - 1) := by rw [← pow_succ']; congr 1; omega
-  have h := minDist_reedSolomon (injective_id (α := K)) (Nat.one_le_two_pow (n := m - 1))
-    (by rw [hK]; omega)
-  refine (ENat.add_le_add_iff_right (ENat.natCast_ne_top (2 ^ (m - 1)))).1 ?_
-  push_cast at h ⊢
-  rw [h, hK, hm1]
-  push_cast
-  exact le_of_eq (by ring)
-
 /-- **Concatenated Reed–Solomon codes with Gilbert–Varshamov inner codes.** Over a field `K`
 with `2^m` elements, `m ≥ 1`, there is an injective inner encoder `E : K → 𝔽₂^{2m}` such that
 the concatenation of the Reed–Solomon code of dimension `2^{m-1}` on all of `K` with `E` has
@@ -171,10 +155,26 @@ theorem exists_zyablov [Fintype K] {m : ℕ} (hK : Fintype.card K = 2 ^ m) (hm :
     rw [← pow_succ']; congr 1; omega
   have hcard : Fintype.card (K × Fin (2 * m)) = 2 * m * 2 ^ m := by
     simp only [Fintype.card_prod, Fintype.card_fin, hK]; ring
+  have hk1 : 1 ≤ 2 ^ (m - 1) := Nat.one_le_two_pow
   have hkn : 2 ^ (m - 1) ≤ Fintype.card K := by rw [hK]; omega
   refine ⟨E, hE, hcard, ?_, ?_, ?_⟩
   · rw [finrank_concat _ hE, hKm, finrank_reedSolomon injective_id hkn, hcard, hm1]; ring
-  · exact le_minDist (le_minDist_reedSolomon_half hK hm) hEw
+  · have hRS := minDist_reedSolomon (injective_id (α := K)) hk1 hkn
+    have hD : (((2 ^ (m - 1) + 1 : ℕ)) : ℕ∞) ≤
+        ClassicalCode.minDist (↑(reedSolomon (id : K → K) (2 ^ (m - 1))) : Set (K → K)) := by
+      have hne : ClassicalCode.minDist (↑(reedSolomon (id : K → K) (2 ^ (m - 1))) : Set (K → K))
+          ≠ ⊤ := by
+        intro h
+        rw [h] at hRS
+        simp only [top_add] at hRS
+        have : (⊤ : ℕ∞) = ((Fintype.card K + 1 : ℕ) : ℕ∞) := by exact_mod_cast hRS
+        exact ENat.top_ne_natCast _ this
+      lift ClassicalCode.minDist (↑(reedSolomon (id : K → K) (2 ^ (m - 1))) : Set (K → K)) to ℕ
+        using hne with D hDe
+      rw [hK] at hRS
+      have : D + 2 ^ (m - 1) = 2 ^ m + 1 := by exact_mod_cast hRS
+      exact_mod_cast (by omega : 2 ^ (m - 1) + 1 ≤ D)
+    exact le_minDist hD hEw
   · rw [hcard]
     have : m ≤ 8 * (m / 8 + 1) := by omega
     calc 2 * m * 2 ^ m ≤ 2 * (8 * (m / 8 + 1)) * (2 * 2 ^ (m - 1)) := by rw [← hm1]; gcongr

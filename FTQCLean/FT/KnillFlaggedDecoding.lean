@@ -63,12 +63,10 @@ events, and that the resulting recursion has a threshold.
 ## Restrictions
 
 * The level-reduction hypothesis (`hV` of `KnillConcat.prob_decF_ne_le`) and the gadget counts
-  `c`, `d` are not derived in this file from a circuit-level layout of the full recursive
-  simulation: the file proves the decoding-level reduction and the recursion. The layout (which
-  gadget acts on which block in which window, and the disjointness of their locations) is
-  constructed and proved sound in `FTQCLean.FT.KnillTopComputation`
-  (`KnillConcat.Top.layout_soundD`).
-* A verified level-`(m + 1)` Bell-pair preparation in which one failed level-`m` gadget damages at
+  `c`, `d` are not derived from a circuit-level layout of the full recursive simulation: the file
+  proves the decoding-level reduction and the recursion, the layout (which gadget acts on which
+  block in which window, and the disjointness of their locations) is the remaining step. A
+  verified level-`(m + 1)` Bell-pair preparation in which one failed level-`m` gadget damages at
   most one sub-block of each Bell block is what makes `d X_m ^ 2` quadratic; it is not proved
   here for the `C6` encoders.
 * The `C4` level detects only (an erased qubit flags its `C4` block), as in

@@ -76,7 +76,16 @@ theorem xDistGE_bivariateBicycle_of_grow {n N k : ℕ}
   · exact forall_natAdd_eq_zero_of_rows M e (bbHX ℓ m A B)
       (mulVec_row_eq_zero_of_masks M hcol e _ rowMask hrow hrowCode)
   · intro u hu hX
-    obtain ⟨g, hg⟩ := exists_twoBlockShift_ne_zero fun h : u = 0 => hX (h ▸ zero_mem _)
+    have hne : ∃ q, u q ≠ 0 := by
+      by_contra h
+      simp only [not_exists, not_not] at h
+      exact hX (by rw [show u = 0 from funext h]; exact zero_mem _)
+    obtain ⟨q, hq⟩ := hne
+    obtain ⟨g, hg⟩ : ∃ g : ZMod ℓ × ZMod m,
+        u (twoBlockShift g (Sum.inl 0)) ≠ 0 ∨ u (twoBlockShift g (Sum.inr 0)) ≠ 0 := by
+      rcases q with g | g
+      · exact ⟨g, Or.inl (by simpa [twoBlockShift] using hq)⟩
+      · exact ⟨g, Or.inr (by simpa [twoBlockShift] using hq)⟩
     refine ⟨u ∘ twoBlockShift g, CSSCode.abelianTwoBlock_dual_C_Z_shift _ _ g hu,
       fun h => hX (CSSCode.abelianTwoBlock_C_X_of_shift _ _ g h), hammingNorm_comp_equiv _ _, ?_⟩
     rcases hg with hg | hg

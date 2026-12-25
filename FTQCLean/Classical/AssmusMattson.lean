@@ -215,7 +215,7 @@ theorem two_pow_mul_sum_choose {D : LinearCode (ZMod 2) ι} {T : Finset ι} {j :
         simp [this, hT i hi]
       · have := hSu hi
         simp only [supp, mem_filter, mem_univ, true_and] at this
-        simp [hi, F2.eq_one_of_ne_zero this]
+        simp [hi, eq_one_of_ne_zero this]
     · rintro ⟨hu, h⟩
       refine ⟨⟨hu, fun i hi => ?_⟩, fun i hi => ?_⟩
       · have : i ∉ S := fun h => disjoint_left.1 hS.1.2 h hi

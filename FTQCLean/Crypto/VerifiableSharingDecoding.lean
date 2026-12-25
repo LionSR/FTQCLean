@@ -48,11 +48,11 @@ and through any channel whose Kraus operators are supported on `Hᶜ`.
 ## Restrictions
 
 * "Close to code space plus cheater errors" is stated projectively: exact binding of the
-  post-selected state, with the failing weight bounded separately. The trace-distance bound on
-  the unconditioned state is in `FTQCLean.Crypto.VerifiableSharingGentle`.
-* The decoder is abstract (it corrects errors on `Hᶜ`). That the decoder of the doubled code has
-  this property is `QCode.exists_decoder_doubled_binding`, in the same later file. The full
-  Crépeau-Gottesman-Smith round schedule and simulation-based security are not treated here.
+  post-selected state, with the failing weight bounded separately. It is not yet a trace-distance
+  bound on the unconditioned state, which needs a gentle-measurement step.
+* The decoder is abstract (it corrects errors on `Hᶜ`). Identifying it with the doubled
+  polynomial-code decoder `exists_decoder_doubled` is left open, as are the full
+  Crépeau-Gottesman-Smith round schedule and simulation-based security.
 -/
 
 open Matrix Finset

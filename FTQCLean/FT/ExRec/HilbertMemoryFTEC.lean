@@ -225,6 +225,10 @@ theorem enc2_comp_jrV (r : R2) (κ : Fin 2) : enc2 r ∘ jrV κ = enc1 (r κ.cas
 
 theorem enc2_comp_inl (r : R2) : enc2 r ∘ Sum.inl = enc1 (r 2) := rfl
 
+theorem enc1_injective : Function.Injective enc1 := fun r r' h => by
+  funext p
+  exact congrFun h (p.1, p.2, 0)
+
 /-- **The records of one part of the gadget, the others unchanged.** -/
 theorem eq_enc2_update_iff {g : Fin 3} {jr : RIdx → CQ}
     (hc : ∀ r, enc2 r ∘ jr = enc1 (r g))
@@ -246,6 +250,9 @@ theorem eq_enc2_update_iff {g : Fin 3} {jr : RIdx → CQ}
   · rintro rfl
     refine ⟨fun x hx => hoff r s x hx, ?_⟩
     rw [hc, Function.update_self]
+
+theorem jrV_injective (κ : Fin 2) : Function.Injective (jrV κ) := fun q q' h => by
+  simpa [jrV] using h
 
 theorem enc2_update_off_jrV (κ : Fin 2) (r : R2) (s : R1) (x : CQ)
     (hx : ∀ q, jrV κ q ≠ x) : enc2 (Function.update r κ.castSucc s) x = enc2 r x := by

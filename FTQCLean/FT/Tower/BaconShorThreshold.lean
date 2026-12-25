@@ -264,9 +264,9 @@ theorem ec_ne_of_snd_ne {k k' : Lnk P} (h : k.val.2 ≠ k'.val.2) (e e' : ELab) 
 
 /-- **The EC gadgets of the outgoing links of `l`**, on its qubits `qs`: each acts as `ec_x` on
 its block, and nothing else changes. -/
-theorem ecs_x (l : L) (qs : List Q) (hnd : qs.Nodup) (s : PSt (BQ P) (Site P)) (tr : TrZ Q L)
-    (r' : Site P → Bool) (hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs →
-      r' (es P k e) = (run (ftBasis P β o) (ecsOf P l qs) F ω s).r (es P k e)) :
+theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (BQ P) (Site P)) (tr : TrZ Q L)
+    (r' : Site P → Bool), (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs →
+      r' (es P k e) = (run (ftBasis P β o) (ecsOf P l qs) F ω s).r (es P k e)) →
     (∀ q, (q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q)) →
       bw (run (ftBasis P β o) (ecsOf P l qs) F ω s) q = bw s q ∧
         (trEcs P o l r' tr qs).est q = tr.est q) ∧
@@ -280,21 +280,88 @@ theorem ecs_x (l : L) (qs : List Q) (hnd : qs.Nodup) (s : PSt (BQ P) (Site P)) (
         (tr.est q = 0 → synW (lp o (bw s q)) = 0 →
           (trEcs P o l r' tr qs).est q = 0 ∧ ValidEC o ⟨(l, q), hk⟩ r')) ∧
       (SingleOn F (es P ⟨(l, q), hk⟩) → ∀ x, Exact3 (cw o s tr q) x →
-        Near3 (cw o (run (ftBasis P β o) (ecsOf P l qs) F ω s) (trEcs P o l r' tr qs) q) x) := by
-  obtain ⟨h1, h2, h3, h4⟩ := run_gadgets (lk := fun q => BitTower.IsLink (skel P) (l, q))
-    (fun q h => ecProg P ⟨(l, q), h⟩) (fun q h => es P ⟨(l, q), h⟩)
-    (fun q q' h h' hne => ec_ne_of_snd_ne (k := ⟨(l, q), h⟩) (k' := ⟨(l, q'), h'⟩) hne) bw
-    TrZ.est TrZ.reg (fun q h => trEC P o ⟨(l, q), h⟩ r') r' (fun _ => True)
-    (fun q h v e v' e' =>
-      (EClean F ⟨(l, q), h⟩ → Exact3 (lp o v' + e') (maj3 (lp o v + e)) ∧
-        (e = 0 → synW (lp o v) = 0 → e' = 0 ∧ ValidEC o ⟨(l, q), h⟩ r')) ∧
-      (SingleOn F (es P ⟨(l, q), h⟩) → ∀ x, Exact3 (lp o v + e) x → Near3 (lp o v' + e') x))
-    (fun q h s tr hr => by
-      obtain ⟨c1, c2, c3, c4, c5⟩ := ec_x (β := β) (o := o) (F := F) (ω := ω) ⟨(l, q), h⟩ s
-        tr r' fun e => hr e trivial
-      exact ⟨fun q' hq' => ⟨c1 q' hq', c2 q' hq'⟩, c3, c4, c5⟩) qs hnd s tr
-    fun q hq h e _ => hr ⟨(l, q), h⟩ e rfl hq
-  exact ⟨h1, h2, fun l' hl' => h3 l' fun q hq h e => hl' ⟨(l, q), h⟩ e rfl hq, h4⟩
+        Near3 (cw o (run (ftBasis P β o) (ecsOf P l qs) F ω s) (trEcs P o l r' tr qs) q) x)
+  | [], _, s, tr, r', _ => ⟨fun _ _ => ⟨rfl, rfl⟩, rfl, fun _ _ => rfl, fun _ h => by simp at h⟩
+  | q₀ :: qs, hnd, s, tr, r', hr => by
+    rw [List.nodup_cons] at hnd
+    have hrun : run (ftBasis P β o) (ecsOf P l (q₀ :: qs)) F ω s = run (ftBasis P β o)
+        (ecsOf P l qs) F ω (run (ftBasis P β o) (if h : BitTower.IsLink (skel P) (l, q₀) then
+          ecProg P ⟨(l, q₀), h⟩ else []) F ω s) := by
+      rw [← run_append]
+      rfl
+    have htr : trEcs P o l r' tr (q₀ :: qs) = trEcs P o l r'
+        (if h : BitTower.IsLink (skel P) (l, q₀) then trEC P o ⟨(l, q₀), h⟩ r' tr else tr) qs :=
+      rfl
+    rw [hrun, htr]
+    set s1 := run (ftBasis P β o) (if h : BitTower.IsLink (skel P) (l, q₀) then
+      ecProg P ⟨(l, q₀), h⟩ else []) F ω s
+    set tr1 := if h : BitTower.IsLink (skel P) (l, q₀) then trEC P o ⟨(l, q₀), h⟩ r' tr else tr
+    obtain ⟨i1, i2, i3, i4⟩ := ecs_x l qs hnd.2 s1 tr1 r' fun k e hk hq => by
+      rw [hr k e hk (List.mem_cons_of_mem _ hq), hrun]
+    have hfirst : (∀ q, q ≠ q₀ → bw s1 q = bw s q ∧ tr1.est q = tr.est q) ∧ tr1.reg = tr.reg ∧
+        (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 = q₀ → l' ≠ es P k e) →
+          s1.r l' = s.r l') := by
+      by_cases hl : BitTower.IsLink (skel P) (l, q₀)
+      · have e1 : s1 = run (ftBasis P β o) (ecProg P ⟨(l, q₀), hl⟩) F ω s := by
+          simp only [s1, dite_eq_left hl]
+        have e2 : tr1 = trEC P o ⟨(l, q₀), hl⟩ r' tr := by simp only [tr1, dite_eq_left hl]
+        obtain ⟨c1, c2, c3, c4, -, -⟩ := ec_x (β := β) (o := o) (F := F) (ω := ω) ⟨(l, q₀), hl⟩
+          s tr r' fun e => by
+            rw [hr _ e rfl List.mem_cons_self, hrun, ← e1]
+            exact (i3 _ fun k e' hk hq => ec_ne_of_snd_ne (k := ⟨(l, q₀), hl⟩) (k' := k)
+              (fun he => hnd.1 (by rw [show q₀ = k.val.2 from he]; exact hq)) e e').trans rfl
+        rw [e1, e2]
+        exact ⟨fun q hq => ⟨c1 q hq, c2 q hq⟩, c3, fun l' hl' => c4 l' fun e => hl' _ e rfl rfl⟩
+      · have e1 : s1 = s := by simp only [s1, dite_eq_right hl]; rfl
+        have e2 : tr1 = tr := by simp only [tr1, dite_eq_right hl]
+        rw [e1, e2]
+        exact ⟨fun _ _ => ⟨rfl, rfl⟩, rfl, fun _ _ => rfl⟩
+    refine ⟨fun q hq => ?_, by rw [i2, hfirst.2.1], fun l' hl' => ?_, fun q hq hk => ?_⟩
+    · have hq' : q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q) := by
+        rcases hq with hq | hq
+        · exact Or.inl fun h => hq (List.mem_cons_of_mem _ h)
+        · exact Or.inr hq
+      obtain ⟨j1, j2⟩ := i1 q hq'
+      rw [j1, j2]
+      by_cases hqq : q = q₀
+      · subst hqq
+        rcases hq with hq | hq
+        · exact absurd List.mem_cons_self hq
+        · have e1 : s1 = s := by simp only [s1, dite_eq_right hq]; rfl
+          have e2 : tr1 = tr := by simp only [tr1, dite_eq_right hq]
+          rw [e1, e2]
+          exact ⟨rfl, rfl⟩
+      · exact hfirst.1 q hqq
+    · rw [i3 l' fun k e hk hq => hl' k e hk (List.mem_cons_of_mem _ hq)]
+      exact hfirst.2.2 l' fun k e hk hq => hl' k e hk (hq ▸ List.mem_cons_self)
+    · rcases List.mem_cons.mp hq with rfl | hq
+      · obtain ⟨j1, j2⟩ := i1 q (Or.inl hnd.1)
+        have hcw : cw o (run (ftBasis P β o) (ecsOf P l qs) F ω s1) (trEcs P o l r' tr1 qs) q =
+            cw o s1 tr1 q := by
+          unfold cw
+          rw [j1, j2]
+        rw [hcw]
+        have e1 : s1 = run (ftBasis P β o) (ecProg P ⟨(l, q), hk⟩) F ω s := by
+          simp only [s1, dite_eq_left hk]
+        have e2 : tr1 = trEC P o ⟨(l, q), hk⟩ r' tr := by simp only [tr1, dite_eq_left hk]
+        have hj2 : (trEcs P o l r' tr1 qs).est q = tr1.est q := j2
+        obtain ⟨-, -, -, -, c5, c6⟩ := ec_x (β := β) (o := o) (F := F) (ω := ω) ⟨(l, q), hk⟩
+          s tr r' fun e => by
+            rw [hr _ e rfl List.mem_cons_self, hrun, ← e1]
+            exact (i3 _ fun k e' hk' hq' => ec_ne_of_snd_ne (k := ⟨(l, q), hk⟩) (k' := k)
+              (fun he => hnd.1 (by rw [show q = k.val.2 from he]; exact hq')) e e').trans rfl
+        rw [hj2]
+        rw [e1, e2]
+        exact ⟨c5, c6⟩
+      · have hne : q ≠ q₀ := fun he => hnd.1 (he ▸ hq)
+        obtain ⟨f1, f2⟩ := hfirst.1 q hne
+        obtain ⟨k5, k6⟩ := i4 q hq hk
+        have hc : cw o s1 tr1 q = cw o s tr q := by
+          unfold cw
+          rw [f1, f2]
+        rw [hc, f1, f2] at k5
+        rw [hc] at k6
+        exact ⟨k5, k6⟩
 
 end EC
 

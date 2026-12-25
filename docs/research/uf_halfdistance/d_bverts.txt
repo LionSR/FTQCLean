@@ -1,1 +1,0 @@
-bverts seed 7 deficiency histogram {0: 1027707, 1: 3717} tested >= 2: 0 no failure

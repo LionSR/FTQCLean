@@ -104,7 +104,7 @@ theorem hadamardSwitch_mul_encoder :
     rw [hw_def, ← hadamardSwitch_logicalZ, toMatrix_ofZ_one_mulVec_logicalKet_zero]
   have hw10 : w 1 = w 0 := by
     have h := congrFun hX 0
-    rwa [Pauli.toMatrix_ofX_mulVec_apply, zero_add] at h
+    rwa [CSSCode.toMatrix_ofX_mulVec_apply, zero_add] at h
   set β : ℂ := 4 * w 0 with hβ
   have hw' : w = β • logicalKet 0 + β • logicalKet 1 := by
     have h := eq_encoder_mulVec hw
@@ -151,7 +151,7 @@ theorem hadamardSwitch_mul_encoder :
     ext y a
     rw [mul_encoder_apply]
     simp only [Matrix.mul_apply, encoder, Matrix.of_apply, Matrix.smul_apply, Qubit.hadamard,
-      smul_eq_mul, F2.sum_eq]
+      smul_eq_mul, MagicTwirl.sum_F2]
     rcases F2.eq_zero_or_eq_one a with rfl | rfl
     · rw [← hw_def, hw']
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]

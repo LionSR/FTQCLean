@@ -49,14 +49,6 @@ theorem sum_image_le_sum_of_nonneg [DecidableEq α] (s : Finset ι) (g : ι → 
   rw [biUnion_singleton] at h
   simpa using h
 
-/-- Union bound for two properties. -/
-theorem sum_filter_or_le [Fintype α] {f : α → M} (hf : ∀ a, 0 ≤ f a) (P Q : α → Prop)
-    [DecidablePred P] [DecidablePred Q] :
-    ∑ a with (P a ∨ Q a), f a ≤ ∑ a with P a, f a + ∑ a with Q a, f a := by
-  classical
-  rw [filter_or, ← sum_union_inter]
-  exact le_add_of_nonneg_right (sum_nonneg fun a _ => hf a)
-
 /-- Union bound over a finite family of properties: the total weight of the elements having at
 least one property `E i`, `i ∈ s`, is at most the sum over `i ∈ s` of the weight of `E i`. -/
 theorem sum_filter_exists_le [Fintype α] (s : Finset ι) (E : ι → α → Prop)

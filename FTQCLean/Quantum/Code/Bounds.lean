@@ -226,6 +226,14 @@ theorem piKron_smul {Y : ι → Type*} (c : ι → ℂ) (K : ∀ i, Matrix (X i)
 
 variable [∀ i, DecidableEq (X i)]
 
+omit [DecidableEq ι] in
+/-- A matrix unit of the register is the product of the matrix units of the sites. -/
+theorem single_eq_piKron (x y : ∀ i, X i) :
+    single x y (1 : ℂ) = piKron fun i ↦ single (x i) (y i) 1 := by
+  ext σ τ
+  simp only [single_apply, piKron_apply, Finset.prod_ite_zero, Finset.prod_const_one,
+    Finset.mem_univ, forall_const, funext_iff, forall_and]
+
 omit [DecidableEq ι] [∀ i, DecidableEq (X i)] in
 /-- The product operators span all operators on the register. -/
 theorem span_range_piKron [∀ i, Finite (X i)] :
@@ -236,7 +244,7 @@ theorem span_range_piKron [∀ i, Finite (X i)] :
   rw [matrix_eq_sum_single A]
   refine Submodule.sum_mem _ fun x _ ↦ Submodule.sum_mem _ fun y _ ↦ ?_
   rw [show single x y (A x y) = A x y • single x y 1 by rw [smul_single, smul_eq_mul, mul_one],
-    Matrix.single_one_eq_piKron]
+    single_eq_piKron]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
 
 end PiKronSpan

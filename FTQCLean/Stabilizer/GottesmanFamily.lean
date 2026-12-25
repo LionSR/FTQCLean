@@ -50,6 +50,17 @@ namespace StabCode.Gottesman
 
 variable {V : Type*} [AddCommGroup V] [Module F2 V]
 
+omit [AddCommGroup V] in
+theorem F2_cases (c : F2) : c = 0 ∨ c = 1 := by
+  revert c
+  decide
+
+theorem add_self_eq_zero (t : V) : t + t = 0 := by
+  rw [← two_smul F2 t, show (2 : F2) = 0 from rfl, zero_smul]
+
+theorem neg_eq_self (t : V) : -t = t := by
+  rw [← neg_one_smul F2 t, show (-1 : F2) = 1 from rfl, one_smul]
+
 section Fintype
 
 variable [Fintype V]
@@ -60,10 +71,10 @@ theorem sum_eq_zero_of_invariant {h : V → F2} {t : V} (ht : t ≠ 0)
   refine Finset.sum_involution (fun a _ => a + t) (fun a _ => ?_) (fun a _ _ => ?_)
     (fun a _ => Finset.mem_univ _) (fun a _ => ?_)
   · rw [hh]
-    rcases F2.eq_zero_or_eq_one (h a) with h0 | h0 <;> rw [h0] <;> rfl
+    rcases F2_cases (h a) with h0 | h0 <;> rw [h0] <;> rfl
   · intro hat
     exact ht (by simpa using congrArg (· - a) hat)
-  · rw [add_assoc, ZModModule.add_self, add_zero]
+  · rw [add_assoc, add_self_eq_zero, add_zero]
 
 end Fintype
 
@@ -189,30 +200,30 @@ theorem eq_zero_of_mem_dual (hA : ∀ a, A a = 0 → a = 0) (hA1 : ∀ a, A a - 
     rw [Fintype.sum_eq_add p q hpq fun a ha => by rw [(hoff a ha).1, (hoff a ha).2,
       zero_smul, zero_smul, sub_zero]] at hvec
     have hxq : v (Sum.inl q) = v (Sum.inl p) := by
-      rcases F2.eq_zero_or_eq_one (v (Sum.inl p)) with h | h <;>
-        rcases F2.eq_zero_or_eq_one (v (Sum.inl q)) with h' | h' <;>
+      rcases F2_cases (v (Sum.inl p)) with h | h <;>
+        rcases F2_cases (v (Sum.inl q)) with h' | h' <;>
         rw [h, h'] at hx ⊢ <;> exact absurd hx (by decide)
     have hzq : v (Sum.inr q) = v (Sum.inr p) := by
-      rcases F2.eq_zero_or_eq_one (v (Sum.inr p)) with h | h <;>
-        rcases F2.eq_zero_or_eq_one (v (Sum.inr q)) with h' | h' <;>
+      rcases F2_cases (v (Sum.inr p)) with h | h <;>
+        rcases F2_cases (v (Sum.inr q)) with h' | h' <;>
         rw [h, h'] at hz ⊢ <;> exact absurd hz (by decide)
     rw [hxq, hzq] at hvec
     have hvec' : v (Sum.inl p) • A (p + q) - v (Sum.inr p) • (p + q) = 0 := by
       rw [← hvec, map_add, smul_add, smul_add]
       abel
     have hsum : p + q ≠ 0 := fun h => hpq (by
-      rw [← ZModModule.neg_eq_self q]
+      rw [← neg_eq_self q]
       exact eq_neg_of_add_eq_zero_left h)
     rcases Symp.mem_support.1 hp' with hxp | hzp
-    · rcases F2.eq_zero_or_eq_one (v (Sum.inl p)) with h | h
+    · rcases F2_cases (v (Sum.inl p)) with h | h
       · exact hxp h
-      rcases F2.eq_zero_or_eq_one (v (Sum.inr p)) with h' | h' <;> rw [h, h'] at hvec' <;>
+      rcases F2_cases (v (Sum.inr p)) with h' | h' <;> rw [h, h'] at hvec' <;>
         simp only [one_smul, zero_smul, sub_zero] at hvec'
       · exact hsum (hA _ hvec')
       · exact hsum (hA1 _ hvec')
-    · rcases F2.eq_zero_or_eq_one (v (Sum.inr p)) with h' | h'
+    · rcases F2_cases (v (Sum.inr p)) with h' | h'
       · exact hzp h'
-      rcases F2.eq_zero_or_eq_one (v (Sum.inl p)) with h | h <;> rw [h, h'] at hvec' <;>
+      rcases F2_cases (v (Sum.inl p)) with h | h <;> rw [h, h'] at hvec' <;>
         simp only [one_smul, zero_smul, zero_sub, neg_eq_zero] at hvec'
       · exact hsum hvec'
       · exact hsum (hA1 _ hvec')

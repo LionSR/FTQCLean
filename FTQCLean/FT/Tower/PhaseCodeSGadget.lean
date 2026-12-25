@@ -696,7 +696,7 @@ theorem bit_eq_frec (β ph a : L → Bool) (G : L → Fault) {P₁ P₂ : List (
     have hl2 : l ∉ P₂.map Prod.fst := h2.1
     have : x.1 ≠ l := fun e => hl2 (by rw [← e]; exact List.mem_map_of_mem hx)
     simp [zAt, this]
-  rw [STower.frun_append, frunF_congr β _ ph P₁ hz1, QLocal.frun_zero_zero]
+  rw [STower.frun_append, frunF_congr β _ ph P₁ hz1, DLocal.frun_zero_zero]
   have hfr := sback_frame β (fun _ => false) ph (fun _ => false) a G P₂ h2.2 (0, 0, 0)
   rw [hw] at hfr
   cases h0 : sback β (fun _ => false) ph (fun _ => false) a 0 P₂ (some (0, 0, 0)) with
@@ -837,8 +837,8 @@ theorem heis_dS_zc (D : STower.Circuit Out) (G : D.L → Fault) (a : D.L → Boo
   rw [sback_frame _ _ _ _ _ (G + zc D) _ (dS D).nodup, sback_frame _ _ _ _ _ G _ (dS D).nodup,
     addPh_addPh]
   congr 1
-  have h0 := QLocal.frun_add (dS D).basis (dS D).had (dS D).ph G (zc D) (dS D).prog 0 0
-  rw [QLocal.pst_add_zero] at h0
+  have h0 := DLocal.frun_add (dS D).basis (dS D).had (dS D).ph G (zc D) (dS D).prog 0 0
+  rw [DLocal.pst_add_zero] at h0
   have hsp : ∀ s : PSt (dS D).Q (dS D).L × PSt (dS D).Q (dS D).L,
       spair s ((0, 0, 0) : PV (dS D).Q) = false := fun s => by simp [spair]; rfl
   rw [hsp, hsp, h0, crec_add', dotProduct_add, bool_add_false, bool_add_false, sgn4_add]

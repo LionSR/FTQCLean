@@ -28,6 +28,17 @@ reading:
 
 tasks:
   # Theorems to prove, with what the library already has.
+  - id: ftqc-universality
+    title: The Clifford group and any other gate are universal
+    kind: formal
+    paper: arxiv/math/0001038
+    url: https://github.com/LionSR/FTQCLean/blob/main/skeleton/FTQCSkel/Clifford/Matrix/Universality.lean
+    summary: >-
+      Prove Theorem 6.9 of Gottesman's book for every non-Clifford gate. The library has it for Pauli rotations and the
+      Toffoli gate. The general case needs the result of Nebe, Rains and Sloane on finite groups that contain the Clifford group.
+      Done when: the last sorry in skeleton/ is gone.
+    why: Every scheme that adds one gate to the Clifford group relies on it.
+    adds: The finite groups that contain the Clifford group.
   - id: ftqc-agp-threshold
     title: The threshold of 2.73 × 10⁻⁵
     kind: formal
@@ -35,14 +46,8 @@ tasks:
     url: https://github.com/LionSR/FTQCLean/issues/166
     summary: >-
       Prove Theorem 3, a threshold of at least 2.73 × 10⁻⁵ for the seven-qubit code. It rests on a computer count of the
-      harmful pairs of faults. Lean checks the printed count, 35,235, but it holds for one order of the syndrome
-      measurements, which cannot be used for every gate (docs/paper-gaps/agp_cnot_exrec_order.tex). With one order for
-      all gates the library proves 1/38923 ≈ 2.569 × 10⁻⁵ for circuits of preparations, CNOTs and measurements.
-      Only the listed locations count: an idle qubit is a location only at a listed rest, and, as in the paper, a
-      verified ancilla is ready when it is needed.
-      A simpler count, which leaves out some harmless pairs, gives 1/206985, about 4.8 × 10⁻⁶, for the same circuits.
-      Open: the H, S and T gates at this constant, and a choice of gadgets which gives 2.73 × 10⁻⁵.
-      Done when: Lean proves the theorem for a universal gate set.
+      harmful pairs of faults. The library counts all pairs and gets about 3 × 10⁻⁶.
+      Done when: Lean checks the count and the theorem.
     why: The standard threshold proof for concatenated codes. Its number comes from a computer count that Lean can check.
     adds: A verified count of harmful fault pairs, for any small code.
   - id: ftqc-quantum-hamming
@@ -66,8 +71,8 @@ tasks:
     paper: arxiv/1206.0800
     url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/FowlerCircuit/Threshold.lean
     summary: >-
-      Done. The error rate of each edge of the matching graph is derived from the circuit that measures the checks,
-      for both logical operators and a decoder that weights the edges by their rates. The rate assumed in the paper
+      Derive the error rate of each edge of the matching graph from the circuit that measures the checks.
+      Proved, for both logical operators and a decoder that weights the edges by their rates. The rate assumed in the paper
       does not hold for the printed circuit (docs/paper-gaps/fowler_line_rates.tex).
       Done when: the threshold holds for the circuit in the paper with no assumption on the edges.
     why: A proof that matching works at an error rate of 1.02 × 10⁻³.
@@ -78,11 +83,8 @@ tasks:
     paper: arxiv/2202.13641
     url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/QuantumTannerRandomLocal.lean
     summary: >-
-      The library proves constant overhead for these codes if the expander graphs exist: left-right Cayley complexes
-      with generator sets of a fixed size Δ, s⁸ ≤ Δ ≤ 2s⁸, and λ² ≤ 4Δ. The random local codes are constructed. The
-      complexes of Dinur, Evra, Livne, Lubotzky and Mozes over PSL₂(q^i), with Ramanujan Cayley graphs of degree q + 1,
-      satisfy this on paper. Their spectral bound rests on the Ramanujan conjecture (Deligne), which Mathlib lacks.
-      Construct such complexes and prove their expansion, or follow another route (docs/paper-gaps/lz22_expander_hypothesis.tex).
+      The library proves constant overhead for these codes if the expander graphs exist. Construct the Cayley graphs of
+      Lubotzky, Phillips and Sarnak, or others that are good enough, and prove their expansion.
       Done when: the theorem on constant overhead has no assumption about graphs.
     why: Codes with constant rate and linear distance, and a simpler proof than the first one.
     adds: Explicit expander graphs, which many other codes use.
@@ -107,8 +109,7 @@ tasks:
     paper: arxiv/2604.16209
     url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/Stabilizer/PermLift.lean
     summary: >-
-      The paper gives only an upper bound of 12. The library builds a code with the geometry of the paper's code and proves
-      that it has at least 580 logical qubits and distance at least 4.
+      The paper gives only an upper bound of 12, and the library proves that the distance is at least 4.
       Done when: Lean checks a better lower bound, or a logical operator of weight below 12 is found.
     why: More than half of the qubits are logical, and the code was designed for atom arrays.
   - id: ftqc-composable-aft
@@ -122,12 +123,12 @@ tasks:
       Done when: there is a gadget and a threshold theorem that uses it.
     why: It would let one proof combine this fast scheme with other codes and with distillation.
   - id: ftqc-realistic-threshold
-    title: A larger proven surface-code threshold
+    title: A proven surface-code threshold above 10⁻³
     kind: open problem
     uses: [ftqc-fowler-circuit]
     summary: >-
       Fowler's proof gives 7.4 × 10⁻⁴, while simulations give about 10⁻². Close part of the gap with a finite computation that
       Lean can check. Proved so far: 1/980 for Fowler's circuit and 1/760 for its version with six steps in a round, by a
       count of weighted paths. Next: a larger value, for example with a better count or with correlated errors.
-      Done when: Lean proves a threshold above 1/760 for a stated circuit and noise model.
+      Done when: Lean proves a threshold above 10⁻³ for a stated circuit and noise model.
     why: Present experiments work above the error rates that proofs cover.

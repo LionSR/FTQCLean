@@ -48,8 +48,16 @@ theorem doob_weak (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n �
   have hA0 : ∀ k x, 0 ≤ A k x := fun k x => by simp only [A]; split_ifs <;> norm_num
   -- the maximal indicator is the sum of the first-passage indicators
   have hsum : ∀ x, (if ∃ k ≤ n, l ≤ |S φ k x| then (1 : ℝ) else 0) =
-      ∑ k ∈ range (n + 1), A k x := fun x =>
-    (sum_firstTime n (fun k => l ≤ |S φ k x|) fun _ => not_le).symm
+      ∑ k ∈ range (n + 1), A k x := by
+    intro x
+    refine le_antisymm (one_le_sum_first φ l x) ?_
+    split_ifs with h
+    · exact sum_first_le_one φ l (n + 1) x
+    · refine (sum_eq_zero fun k hk => ?_).le
+      simp only [A]
+      rw [ite_eq_right_iff]
+      intro hf
+      exact absurd ⟨k, Nat.lt_succ_iff.mp (mem_range.mp hk), hf.1⟩ h
   have hpiece : ∀ k, l * E r (A k) ≤ E r (fun x => A k x * |S φ n x|) := by
     intro k
     set σ : (Fin n → α) → ℝ := fun x => if 0 ≤ S φ k x then 1 else -1
@@ -109,8 +117,36 @@ theorem exp_maximal (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n 
       Real.exp (-(θ * t)) * E r (fun x => Real.exp (θ * S φ n x)) := by
   set A : ℕ → (Fin n → α) → ℝ := fun k x => if t ≤ S φ k x ∧ ∀ j < k, S φ j x < t then 1 else 0
   have hA0 : ∀ k x, 0 ≤ A k x := fun k x => by simp only [A]; split_ifs <;> norm_num
-  have hsum : ∀ x, ∑ k ∈ range (n + 1), A k x = if ∃ k ≤ n, t ≤ S φ k x then 1 else 0 :=
-    fun x => sum_firstTime n (fun k => t ≤ S φ k x) fun _ => not_le
+  have hcover : ∀ x, (if ∃ k ≤ n, t ≤ S φ k x then (1 : ℝ) else 0) ≤
+      ∑ k ∈ range (n + 1), A k x := by
+    intro x
+    split_ifs with h
+    · have hk : Nat.find h ≤ n ∧ t ≤ S φ (Nat.find h) x := Nat.find_spec h
+      have hf : t ≤ S φ (Nat.find h) x ∧ ∀ j < Nat.find h, S φ j x < t :=
+        ⟨hk.2, fun j hj => by
+          have := Nat.find_min h hj
+          push Not at this
+          exact this (by omega)⟩
+      have := single_le_sum (f := fun j => A j x) (fun j _ => hA0 j x)
+        (mem_range.mpr (Nat.lt_succ_of_le hk.1))
+      have hAk : A (Nat.find h) x = 1 := by
+        simp only [A]; rw [ite_eq_left_of_eq_true _ _ (eq_true hf)]
+      calc (1 : ℝ) = A (Nat.find h) x := hAk.symm
+        _ ≤ _ := this
+    · exact sum_nonneg fun j _ => hA0 j x
+  have hdisj : ∀ x, ∑ k ∈ range (n + 1), A k x ≤ 1 := by
+    intro x
+    by_contra hgt
+    push Not at hgt
+    have : 1 < #((range (n + 1)).filter fun k => t ≤ S φ k x ∧ ∀ j < k, S φ j x < t) := by
+      simp only [A] at hgt
+      rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_one] at hgt
+      exact_mod_cast hgt
+    obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp this
+    simp only [mem_filter] at hu hv
+    rcases lt_or_gt_of_ne huv with h' | h'
+    · exact absurd hu.2.1 (not_le.mpr (hv.2.2 u h'))
+    · exact absurd hv.2.1 (not_le.mpr (hu.2.2 v h'))
   have hpiece : ∀ k, E r (A k) ≤
       Real.exp (-(θ * t)) * E r (fun x => A k x * Real.exp (θ * S φ n x)) := by
     intro k
@@ -156,7 +192,7 @@ theorem exp_maximal (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n 
           gcongr
           exact le_mul_of_one_le_right hE0 hge
   calc E r (fun x => if ∃ k ≤ n, t ≤ S φ k x then 1 else 0)
-      ≤ ∑ k ∈ range (n + 1), E r (A k) := by rw [← E_sum]; simp only [hsum, le_refl]
+      ≤ ∑ k ∈ range (n + 1), E r (A k) := by rw [← E_sum]; exact E_mono hr0 hcover
     _ ≤ ∑ k ∈ range (n + 1),
           Real.exp (-(θ * t)) * E r (fun x => A k x * Real.exp (θ * S φ n x)) :=
         sum_le_sum fun k _ => hpiece k
@@ -166,7 +202,7 @@ theorem exp_maximal (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n 
     _ ≤ _ := by
         gcongr
         refine E_mono hr0 fun x => ?_
-        have : ∑ k ∈ range (n + 1), A k x ≤ 1 := by rw [hsum x]; split_ifs <;> norm_num
+        have := hdisj x
         have := (Real.exp_pos (θ * S φ n x)).le
         nlinarith
 

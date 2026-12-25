@@ -597,6 +597,9 @@ noncomputable def qtower (X : QPlaced Out) : ℕ → QPlaced Out
   | 0 => X
   | k + 1 => (qtower X k).step
 
+theorem qtower_succ_C (X : QPlaced Out) (k : ℕ) :
+    (qtower X (k + 1)).C = nextC (qtower X k).C (qtower X k).pos := rfl
+
 /-- **Every level `k ≥ 1` has range at most `2`**, every level at most `max r₀ 2`. -/
 theorem rangeOK_qtower (X : QPlaced Out) {r₀ : ℕ} (h0 : RangeOK X.pos X.C.prog r₀) (k : ℕ) :
     RangeOK (qtower X k).pos (qtower X k).C.prog (max r₀ 2) := by

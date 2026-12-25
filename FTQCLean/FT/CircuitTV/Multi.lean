@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitMemory.Degree
-import FTQCLean.FT.CircuitTV.Distance
+import FTQCLean.FT.CircuitTV.Threshold
 
 /-!
 # Several observables and final-readout cuts for time-varying extraction
@@ -22,11 +21,12 @@ the last round that are compared in every round.
 ## Main results
 
 * `TVExtraction.distGE_memDemTM`: the distance with several observables.
+* `TVExtraction.tvM_decoded_tv_le`: the threshold bound for the joint law of several observables.
 * `TVExtraction.distGE_memDemT_readout`: the distance of a final readout parity from disjoint,
   hook-safe representatives.
 -/
 
-open Finset Matrix FlatCircuit CSSExtraction
+open Finset Matrix FlatCircuit ComposableFT CSSExtraction
 
 namespace TVExtraction
 
@@ -65,8 +65,16 @@ theorem distGE_memDemTM (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
   refine h o f ⟨hH, fun h0 => ho ?_⟩
   exact congrFun h0 ()
 
-/-- **The degree of the detector error model** is at most the constant `memDelta W cX cZ` of the
-fixed-schedule memory, where `cX`, `cZ` are the slot degrees of the layout. -/
+theorem detectorsTM_isStateDeterministic (A : LinearCode F2 V)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
+    (hdet : ∀ d ∉ E, DetCond A (detRow d : Fin (circT S).numMeas → F2))
+    (hW : ∀ o, DetCond A (W o)) :
+    (detectorsTM S E W).IsStateDeterministic (stateCode (S := S.sh) (T := T) A) :=
+  ⟨fun d => (detectorsT_isStateDeterministic A E 0 hdet
+      ⟨zSupp_zero, by rw [dReg_zero]; exact A.dual.zero_mem,
+        fun r a => by rw [dReg_zero]; exact dotProduct_zero _⟩).1 d,
+    fun o => deterministicCheck_of_dReg A (hW o).1 (hW o).2.1 (hW o).2.2⟩
+
 theorem degree_memDemTM_le (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     (hconst : ∀ d ∉ E, ConstAt S d) (W : O → Fin (circT S).numMeas → F2) {cX cZ : ℕ}
     (hX : ∀ q, (univ.filter fun p : Fin S.sh.nX × Fin S.sh.W =>
@@ -74,8 +82,60 @@ theorem degree_memDemTM_le (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh
     (hZ : ∀ q, (univ.filter fun p : Fin S.sh.nZ × Fin S.sh.W =>
       S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
     (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
-    ((memDemTM S E W).adjGraph.neighborFinset μ).card ≤ memDelta S.sh.W cX cZ :=
-  degree_le_memDelta (memDemTM S E W) hX hZ (fun _ _ h => H_support hsub E hconst 0 h) μ
+    ((memDemTM S E W).adjGraph.neighborFinset μ).card ≤ memDelta S.sh.W cX cZ := by
+  refine DistProblem.degree_le_of_footprint (memDemTM S E W) mechLoc (Rel (S := S.sh))
+    (fun l => card_fiber_mechLoc_le l) (fun d => ?_) (fun l => ?_)
+    (fun d μ h => H_support hsub E hconst 0 h) μ
+  · obtain ⟨t, b⟩ := d
+    calc (univ.filter fun l => Rel (S := S.sh) (t, b) l).card
+        ≤ ((univ.filter fun r => RoundOK t r) ×ˢ
+            (univ.filter fun g => Nb (S := S.sh) b g)).card := by
+          refine card_le_card fun l hl => ?_
+          simp only [mem_filter, mem_univ, true_and] at hl
+          exact mem_product.2 ⟨by simpa using hl.1, by simpa using hl.2⟩
+      _ ≤ 2 * nbR S.sh.W cX cZ := by
+          rw [card_product]
+          exact Nat.mul_le_mul (card_roundOK_le t) (card_nb_le hX hZ b)
+  · obtain ⟨r, g⟩ := l
+    calc (univ.filter fun d => Rel (S := S.sh) d (r, g)).card
+        ≤ ((univ.filter fun t => RoundOK t r) ×ˢ
+            (univ.filter fun b => Nb (S := S.sh) b g)).card := by
+          refine card_le_card fun d hd => ?_
+          simp only [mem_filter, mem_univ, true_and] at hd
+          exact mem_product.2 ⟨by simpa using hd.1, by simpa using hd.2⟩
+      _ ≤ 2 * nbC S.sh.W cZ := by
+          rw [card_product]
+          exact Nat.mul_le_mul (card_roundOK_le' r) (card_nb_right_le hZ g)
+
+/-- **Circuit-level threshold for the joint law of several observables.** -/
+theorem tvM_decoded_tv_le [DecidableEq O] (A : LinearCode F2 V) (hsub : S.IsSub)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (hconst : ∀ d ∉ E, ConstAt S d)
+    (hdet : ∀ d ∉ E, DetCond A (detRow d : Fin (circT S).numMeas → F2))
+    (W : O → Fin (circT S).numMeas → F2) (hW : ∀ o, DetCond A (W o)) {cX cZ : ℕ}
+    (hX : ∀ q, (Finset.univ.filter fun p : Fin S.sh.nX × Fin S.sh.W =>
+      S.sh.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (Finset.univ.filter fun p : Fin S.sh.nZ × Fin S.sh.W =>
+      S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
+    {D : ℕ} (hD1 : 1 ≤ D) (hdist : (memDemTM S E W).DistGE D)
+    {dec : Decoder (memDemTM S E W)} (hdec : dec.IsClusterHalving) :
+    ∃ (d₀ : Fin (T + 2) × Fin S.sh.nZ → F2) (o₀ : O → F2),
+      ∀ {ψ : (Qb V S.sh T → F2) → ℂ}, ψ ∈ (stateCode (S := S.sh) (T := T) A).codeSpace →
+        star ψ ⬝ᵥ ψ = 1 →
+        ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
+          IsLocalStochastic wt (fun _ => p) →
+          0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
+          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) wt) (liftIdeal (delta o₀)) ≤
+            (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
+                (Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) *
+              (2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) ^ D /
+              (1 - 2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) :=
+  qicCircuit_decoded_tv_le_of_isStateDeterministic (circT S) measHermitian_circT
+    (detectorsTM S E W) (faultModelT S) (stateCode (S := S.sh) (T := T) A)
+    (detectorsTM_isStateDeterministic A E W hdet hW)
+    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
+    (fun o => isCommutingCheck_of_zSupp (hW o).1) hdec
+    (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hdist hD1
 
 /-! ### Final-readout cuts -/
 

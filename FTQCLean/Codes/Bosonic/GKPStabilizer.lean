@@ -223,27 +223,23 @@ theorem symplecticDual_constructionA (V : Submodule F2 (Symp ι F2)) :
 /-! ## The index -/
 
 omit [Fintype ι] in
-/-- The index of a subgroup of a finite vector space over `ZMod p` in a larger one. -/
-theorem relIndex_toAddSubgroup_zmod {p : ℕ} [Fact p.Prime] [Finite ι]
-    {V W : Submodule (ZMod p) (Symp ι (ZMod p))}
-    (h : V ≤ W) :
-    V.toAddSubgroup.relIndex W.toAddSubgroup = p ^ (finrank (ZMod p) W - finrank (ZMod p) V) := by
+/-- The index of a subgroup of a finite vector space over `F₂` in a larger one. -/
+theorem relIndex_toAddSubgroup_F2 [Finite ι] {V W : Submodule F2 (Symp ι F2)} (h : V ≤ W) :
+    V.toAddSubgroup.relIndex W.toAddSubgroup = 2 ^ (finrank F2 W - finrank F2 V) := by
   classical
   cases nonempty_fintype ι
-  have hp := (Fact.out : p.Prime).pos
   have h1 := AddSubgroup.relIndex_mul_index (H := V.toAddSubgroup) (K := W.toAddSubgroup) h
   have h2 := AddSubgroup.card_mul_index V.toAddSubgroup
   have h3 := AddSubgroup.card_mul_index W.toAddSubgroup
-  have hcard : ∀ U : Submodule (ZMod p) (Symp ι (ZMod p)),
-      Nat.card U.toAddSubgroup = p ^ finrank (ZMod p) U := by
+  have hcard : ∀ U : Submodule F2 (Symp ι F2), Nat.card U.toAddSubgroup = 2 ^ finrank F2 U := by
     intro U
     change Nat.card U = _
-    rw [Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := ZMod p) (V := U), ZMod.card]
+    rw [Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := F2) (V := U), ZMod.card]
   rw [hcard] at h2 h3
   have hWi : W.toAddSubgroup.index ≠ 0 := AddSubgroup.index_ne_zero_of_finite
-  have hle : finrank (ZMod p) V ≤ finrank (ZMod p) W := Submodule.finrank_mono h
-  have key : p ^ finrank (ZMod p) V * V.toAddSubgroup.relIndex W.toAddSubgroup =
-      p ^ finrank (ZMod p) V * p ^ (finrank (ZMod p) W - finrank (ZMod p) V) := by
+  have hle : finrank F2 V ≤ finrank F2 W := Submodule.finrank_mono h
+  have key : 2 ^ finrank F2 V * V.toAddSubgroup.relIndex W.toAddSubgroup =
+      2 ^ finrank F2 V * 2 ^ (finrank F2 W - finrank F2 V) := by
     rw [← pow_add, Nat.add_sub_cancel' hle]
     apply Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hWi)
     rw [mul_assoc, h1, h2, h3]
@@ -262,27 +258,9 @@ theorem relIndex_constructionA [Finite ι] {V W : Submodule F2 (Symp ι F2)} (h 
   rw [toAddSubgroup_constructionA, toAddSubgroup_constructionA,
     AddSubgroup.relIndex_map_map_of_injective _ _ embedHalf_injective,
     AddSubgroup.relIndex_comap, AddSubgroup.map_comap_eq_self_of_surjective reduceMod2_surjective]
-  exact relIndex_toAddSubgroup_zmod h
+  exact relIndex_toAddSubgroup_F2 h
 
 /-! ## Distance -/
-
-/-- The weight of a phase-space vector vanishing wherever the integer vector `v` does is at most the
-squared length of `v`: each site of the support contributes at least `1`. -/
-theorem weight_le_sum_sq {R : Type*} [Zero R] [DecidableEq R] (v : Symp ι ℤ) {s : Symp ι R}
-    (h : ∀ i, v i = 0 → s i = 0) : (Symp.weight s : ℝ) ≤ ∑ i, (v i : ℝ) ^ 2 := by
-  classical
-  have hv : ∀ i, s i ≠ 0 → (1 : ℝ) ≤ (v i : ℝ) ^ 2 := fun i hi => by
-    have : (1 : ℤ) ≤ v i ^ 2 := by
-      nlinarith [Int.one_le_abs (mt (h i) hi), sq_abs (v i)]
-    exact_mod_cast this
-  rw [Fintype.sum_sum_type, ← Finset.sum_add_distrib]
-  calc (Symp.weight s : ℝ) = ∑ j ∈ Symp.support s, (1 : ℝ) := by simp [Symp.weight]
-    _ ≤ ∑ j ∈ Symp.support s, ((v (Sum.inl j) : ℝ) ^ 2 + (v (Sum.inr j) : ℝ) ^ 2) := by
-        refine Finset.sum_le_sum fun j hj => ?_
-        rcases Symp.mem_support.1 hj with hj | hj
-        · linarith [hv _ hj, sq_nonneg (v (Sum.inr j) : ℝ)]
-        · linarith [hv _ hj, sq_nonneg (v (Sum.inl j) : ℝ)]
-    _ ≤ _ := Finset.sum_le_univ_sum_of_nonneg fun j => by positivity
 
 /-- The squared length of `v/√2` is at least half the number of nonzero coordinates of `v mod 2`,
 hence at least half the weight of `v mod 2`. -/
@@ -293,7 +271,34 @@ theorem weight_le_two_mul_pnorm_sq (v : Symp ι ℤ) :
   rw [pnorm_sq]
   simp only [embedHalf_apply, div_pow, h2]
   rw [← Finset.sum_div, mul_div_cancel₀ _ (two_ne_zero)]
-  exact weight_le_sum_sq v fun i h => by simp [h]
+  -- each site of the support contributes at least `1` to `∑ (v i)²`
+  rw [Fintype.sum_sum_type]
+  have hsite : ∀ j : ι, (if j ∈ Symp.support (reduceMod2 v) then (1 : ℝ) else 0) ≤
+      (v (Sum.inl j) : ℝ) ^ 2 + (v (Sum.inr j) : ℝ) ^ 2 := by
+    intro j
+    split_ifs with hj
+    · rw [Symp.mem_support] at hj
+      rcases hj with hj | hj
+      · have : v (Sum.inl j) ≠ 0 := fun h0 => hj (by simp [h0])
+        have : (1 : ℝ) ≤ (v (Sum.inl j) : ℝ) ^ 2 := by
+          have : (1 : ℤ) ≤ v (Sum.inl j) ^ 2 := by
+            nlinarith [Int.one_le_abs this, sq_abs (v (Sum.inl j))]
+          exact_mod_cast this
+        nlinarith [sq_nonneg (v (Sum.inr j) : ℝ)]
+      · have : v (Sum.inr j) ≠ 0 := fun h0 => hj (by simp [h0])
+        have : (1 : ℝ) ≤ (v (Sum.inr j) : ℝ) ^ 2 := by
+          have : (1 : ℤ) ≤ v (Sum.inr j) ^ 2 := by
+            nlinarith [Int.one_le_abs this, sq_abs (v (Sum.inr j))]
+          exact_mod_cast this
+        nlinarith [sq_nonneg (v (Sum.inl j) : ℝ)]
+    · positivity
+  calc (Symp.weight (reduceMod2 v) : ℝ)
+      = ∑ j, (if j ∈ Symp.support (reduceMod2 v) then (1 : ℝ) else 0) := by
+        rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, nsmul_eq_mul, mul_one]
+        rfl
+    _ ≤ ∑ j, ((v (Sum.inl j) : ℝ) ^ 2 + (v (Sum.inr j) : ℝ) ^ 2) :=
+        Finset.sum_le_sum fun j _ => hsite j
+    _ = _ := by rw [Finset.sum_add_distrib]
 
 /-- **Distance.** If every element of `W \ V` has weight at least `d`, every vector of
 `Λ(W) \ Λ(V)` has length at least `√(d/2)`. -/

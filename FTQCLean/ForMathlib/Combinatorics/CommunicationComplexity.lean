@@ -127,7 +127,23 @@ theorem card_leafPaths_le (P : Protocol X Y) :
     (P.leafPaths true).card + (P.leafPaths false).card ≤ 2 ^ P.depth := by
   induction P with
   | leaf b => cases b <;> simp [leafPaths, depth]
-  | alice _ p0 p1 ih0 ih1 | bob _ p0 p1 ih0 ih1 =>
+  | alice f p0 p1 ih0 ih1 =>
+    simp only [leafPaths, depth]
+    have h1 := card_union_le ((p0.leafPaths true).image (List.cons false))
+      ((p1.leafPaths true).image (List.cons true))
+    have h2 := card_union_le ((p0.leafPaths false).image (List.cons false))
+      ((p1.leafPaths false).image (List.cons true))
+    have := card_image_le (s := p0.leafPaths true) (f := List.cons false)
+    have := card_image_le (s := p1.leafPaths true) (f := List.cons true)
+    have := card_image_le (s := p0.leafPaths false) (f := List.cons false)
+    have := card_image_le (s := p1.leafPaths false) (f := List.cons true)
+    have e0 : 2 ^ p0.depth ≤ 2 ^ max p0.depth p1.depth :=
+      Nat.pow_le_pow_right (by norm_num) (le_max_left _ _)
+    have e1 : 2 ^ p1.depth ≤ 2 ^ max p0.depth p1.depth :=
+      Nat.pow_le_pow_right (by norm_num) (le_max_right _ _)
+    rw [pow_succ]
+    omega
+  | bob g p0 p1 ih0 ih1 =>
     simp only [leafPaths, depth]
     have h1 := card_union_le ((p0.leafPaths true).image (List.cons false))
       ((p1.leafPaths true).image (List.cons true))

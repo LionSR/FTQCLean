@@ -70,22 +70,30 @@ theorem chainXR_born_two_sided (d k : ℕ) (hd : 1 ≤ d) :
             (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := 3 * d)
               (chainLog d k o)) (plusInput (rectSched (chainR d k) d) (3 * d)))) := by
   have hM := windows_ghz d k
-  have hW := chainW_detCond_bot hd hM
+  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
+    (fun _ _ => mem_dual_bot_chain _)
   have hdist : (memDemTM (chS d k) (chE d k) (chW d k)).DistGE d := by
     have h := distGE_chainJoint hd hM
     rwa [show min d (d + 1) = d by omega] at h
-  have e := dataZ_dReg_chainW hd hM
+  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := 3 * d)
+      (dReg (S := chS d k) (chW d k o) 0)) = fun o => dataZ (chainLog d k o) :=
+    funext fun o => by rw [dReg_chainW_zero hd hM]
   obtain ⟨d₀, hup, hlow⟩ := tvRH_born_two_sided (patchZ d k) (patchZ_le_dual_bot d k) cut_isSub
     (chE d k) cut_constAt
-    chainE_detCond _
+    (cut_detCond (patchZ d k).dual fun b hb _ => by
+      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩) _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le hd hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm {w p} hw hp0 hp => ?_, fun {w q} hw => ?_⟩
   · have h := hup hψ hnorm hw hp0 hp
     rwa [e] at h
-  · have ho := dReg_chainW_dot_patchCol hd hM
+  · have ho : dReg (S := chS d k) (chW d k (.inr 0)) 0 ⬝ᵥ F2.indicator (patchCol d k) ≠ 0 := by
+      rw [indicator_patchCol, dReg_chainW_zero hd hM]
+      simp only [chainLog, Fin.val_zero, zero_mul]
+      rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
+      exact one_ne_zero
     have h := hlow (X := patchCol d k)
-      (indicator_patchCol_mem_dual d k) ho hw
+      (by rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k) ho hw
     rwa [e] at h
 
 /-- **The two-sided threshold bound for `X`-type chain lattice surgery under depolarizing
@@ -124,7 +132,23 @@ theorem chainXR_two_sided_depol (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 �
             (chainLog d k o)) (plusInput (rectSched (chainR d k) d) (3 * d)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := 3 * d) hp0 hp1
   obtain ⟨d₀, hup, hlow⟩ := chainXR_born_two_sided d k hd
-  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
-    (choose_mul_le_sum_idleSet (S := chS d k) (card_patchCol d k hd) hd hp0 hp1).trans (hlow hw)⟩
+  refine ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, le_trans ?_ (hlow hw)⟩
+  have hsub : (patchCol d k).powersetCard (d / 2 + 1) ⊆
+      (patchCol d k).powerset.filter fun Y => 2 * (patchCol d k \ Y).card < d := by
+    intro Y hY
+    obtain ⟨hYX, hYc⟩ := mem_powersetCard.1 hY
+    refine mem_filter.2 ⟨mem_powerset.2 hYX, ?_⟩
+    rw [card_sdiff_of_subset hYX, card_patchCol d k hd, hYc]
+    omega
+  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hsub fun Y _ _ => hw.nonneg _)
+  calc ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
+        (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
+          Loc (RQ (chainR d k) d) (rectSched (chainR d k) d))) =
+      ∑ Y ∈ (patchCol d k).powersetCard (d / 2 + 1), (p / 16) ^ Y.card *
+        (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
+          Loc (RQ (chainR d k) d) (rectSched (chainR d k) d)) := by
+        rw [sum_congr rfl fun Y hY => by rw [(mem_powersetCard.1 hY).2], sum_const,
+          card_powersetCard, card_patchCol d k hd, nsmul_eq_mul]
+    _ ≤ _ := sum_le_sum fun Y _ => le_depolWeight_idleSet (S := chS d k) hp0 hp1 Y
 
 end TVChain

@@ -756,7 +756,7 @@ theorem hadamardAll_mul_self :
         rw [← hs]
         ring
     _ = if x = z then 1 else 0 := by
-        rw [F2.sum_neg_one_pow_dotProduct]
+        rw [sum_neg_one_pow_dotProduct]
         by_cases h : x = z
         · rw [ite_eq_left (by rw [h, F2.vec_add_self]), ite_eq_left h, hc]
         · rw [ite_eq_right (fun h' => h (by

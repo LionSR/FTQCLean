@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.FT.Transversal
-import FTQCLean.Pauli.Product
 import FTQCLean.Stabilizer.Concatenation
 
 /-!
@@ -234,6 +233,18 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι]
 
+private theorem ofX_smul_mem {S : StabCode ι} (c : F2) {x : ι → F2} (hx : (ofX x : Pauli ι) ∈ S) :
+    (ofX (c • x) : Pauli ι) ∈ S := by
+  rcases F2.eq_zero_or_eq_one c with rfl | rfl
+  · rw [zero_smul, GenPauli.ofX_zero]; exact one_mem S
+  · rwa [one_smul]
+
+private theorem ofZ_smul_mem {S : StabCode ι} (c : F2) {z : ι → F2} (hz : (ofZ z : Pauli ι) ∈ S) :
+    (ofZ (c • z) : Pauli ι) ∈ S := by
+  rcases F2.eq_zero_or_eq_one c with rfl | rfl
+  · rw [zero_smul, GenPauli.ofZ_zero]; exact one_mem S
+  · rwa [one_smul]
+
 theorem ofX_mul_ofZ_eq (P : Pauli ι) (h : P.phase = 0) : (ofX P.x : Pauli ι) * ofZ P.z = P := by
   ext1
   · simp
@@ -243,8 +254,28 @@ theorem ofX_mul_ofZ_eq (P : Pauli ι) (h : P.phase = 0) : (ofX P.x : Pauli ι) *
 /-- The CSS code of the `X`-type and `Z`-type elements of a stabilizer `S`: `C_X` consists of the
 `x` with `X^x ∈ S` and `C_Z` of the `z` with `Z^z ∈ S` (Gottesman, Section 11.4). -/
 def ofStabCode (S : StabCode ι) : CSSCode ι where
-  C_X := xVectors S.toSubgroup
-  C_Z := zVectors S.toSubgroup
+  C_X :=
+    { carrier := {x | (ofX x : Pauli ι) ∈ S}
+      add_mem' := fun {x y} hx hy => by
+        change (ofX (x + y) : Pauli ι) ∈ S
+        rw [GenPauli.ofX_add]
+        exact mul_mem hx hy
+      zero_mem' := by
+        change (ofX 0 : Pauli ι) ∈ S
+        rw [GenPauli.ofX_zero]
+        exact one_mem S
+      smul_mem' := fun c x hx => ofX_smul_mem c hx }
+  C_Z :=
+    { carrier := {z | (ofZ z : Pauli ι) ∈ S}
+      add_mem' := fun {x y} hx hy => by
+        change (ofZ (x + y) : Pauli ι) ∈ S
+        rw [GenPauli.ofZ_add]
+        exact mul_mem hx hy
+      zero_mem' := by
+        change (ofZ 0 : Pauli ι) ∈ S
+        rw [GenPauli.ofZ_zero]
+        exact one_mem S
+      smul_mem' := fun c z hz => ofZ_smul_mem c hz }
   orth := by
     intro x hx
     rw [LinearCode.mem_dual]

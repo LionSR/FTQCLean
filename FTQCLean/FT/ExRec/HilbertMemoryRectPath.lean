@@ -833,50 +833,7 @@ set_option maxRecDepth 8000 in
 eqs. (14.9)–(14.14)): for every Kraus operator of the rectangle of a good location `j`, a Kraus
 operator of the gadget, writing the same data slots, such that whenever the gadget acts on the
 inputs passing the leading-EC filters as `U ⊗ A₀`, its outputs passing on the blocks of `j` the
-filter of the faults so far, the rectangle acts on them as `U ⊗ A'`. The Kraus operator of the
-gadget does not depend on the decoded memory. -/
-theorem rect_of_gad' {j : Fin (n + 2)} (hj : j ∉ A.badSet F')
-    (p : A.compile.PathIdx r.toViewRealization (A.rectL (A.procCut F') j)) :
-    ∃ p1 : A.compile.PathIdx r.toViewRealization (finRng (A.nc + 2) (A.off j) (gLen (A.kind j))),
-      (∀ (M : Q × MQ → F2) (q : Q) (i : Fin 7),
-        A.compile.pathNxt r.toViewRealization (A.rectL (A.procCut F') j) M p (q, dq i) =
-          A.compile.pathNxt r.toViewRealization
-            (finRng (A.nc + 2) (A.off j) (gLen (A.kind j))) M p1 (q, dq i)) ∧
-      ∀ (d : Q → F2) (U : Matrix (Q → F2) (Q → F2) ℂ) (A0 : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ),
-        Wd Q e₀ * A.compile.pathOp r.toViewRealization
-            (finRng (A.nc + 2) (A.off j) (gLen (A.kind j))) (canon d) p1 * (Wd Q e₀)ᴴ *
-          ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j)) =
-          U ⊗ₖ A0 →
-        (∀ b ∈ A.blk j, ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 b ((cB Eb e₀).filt
-          (∑ c ∈ A.blk j, A.sLead F' j c + (A.stretchFaults F' j 0 (gLen (A.kind j))).card))) *
-          (Wd Q e₀ * A.compile.pathOp r.toViewRealization
-            (finRng (A.nc + 2) (A.off j) (gLen (A.kind j))) (canon d) p1 * (Wd Q e₀)ᴴ *
-          ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j))) =
-          Wd Q e₀ * A.compile.pathOp r.toViewRealization
-            (finRng (A.nc + 2) (A.off j) (gLen (A.kind j))) (canon d) p1 * (Wd Q e₀)ᴴ *
-          ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j))) →
-        ∃ A' : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ,
-          Wd Q e₀ * A.rectOp (A.procCut F') r.toViewRealization j d p * (Wd Q e₀)ᴴ *
-            ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j)) =
-            U ⊗ₖ A' := by
-  obtain ⟨p', hp'⟩ := A.compile.pathOp_transport r.toViewRealization (A.rectL_good F' hj) p
-  obtain ⟨p1, p2, hp⟩ := A.compile.pathOp_append r.toViewRealization _ _ p'
-  refine ⟨p1, fun M q i => ?_, fun d U A0 hG hP => ?_⟩
-  · rw [(hp' M).2, (hp M).2]
-    refine A.compile.pathNxt_apply_of_notMem _ ∅ _ p2 fun hz => ?_
-    rcases (A.compile.mem_wrAll _ _).1 hz with h | ⟨y, hy, hz⟩
-    · exact Finset.notMem_empty _ h
-    · exact A.ecPart_wr hy hz i rfl
-  · obtain ⟨A', hA'⟩ := A.ecPart_correct e₀ r _ (fun x hx hc => A.budget_ec F' hj hx hc)
-      (ecStarts (A.kind j)) (fun _ h => h) (ecStarts_nodup (A.kind j) (A.valid j)) _ p2 _ A0 hG
-      (fun x hx => hP x.1 (ecStarts_ecOff (A.kind j) (A.valid j) x hx).1)
-    refine ⟨A', ?_⟩
-    unfold QSpec.rectOp
-    rw [(hp' (canon d)).1, (hp (canon d)).1, Wd_conj_mul]
-    simp only [Matrix.mul_assoc] at hA' ⊢
-    exact hA'
-
-/-- `QSpec.rect_of_gad'` for one value `d` of the decoded memory. -/
+filter of the faults so far, the rectangle acts on them as `U ⊗ A'`. -/
 theorem rect_of_gad {j : Fin (n + 2)} (hj : j ∉ A.badSet F') (d : Q → F2)
     (p : A.compile.PathIdx r.toViewRealization (A.rectL (A.procCut F') j)) :
     ∃ p1 : A.compile.PathIdx r.toViewRealization (finRng (A.nc + 2) (A.off j) (gLen (A.kind j))),
@@ -900,9 +857,22 @@ theorem rect_of_gad {j : Fin (n + 2)} (hj : j ∉ A.badSet F') (d : Q → F2)
         ∃ A' : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ,
           Wd Q e₀ * A.rectOp (A.procCut F') r.toViewRealization j d p * (Wd Q e₀)ᴴ *
             ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j)) =
-            U ⊗ₖ A' :=
-  let ⟨p1, hw, h⟩ := A.rect_of_gad' e₀ r hj p
-  ⟨p1, hw, h d⟩
+            U ⊗ₖ A' := by
+  obtain ⟨p', hp'⟩ := A.compile.pathOp_transport r.toViewRealization (A.rectL_good F' hj) p
+  obtain ⟨p1, p2, hp⟩ := A.compile.pathOp_append r.toViewRealization _ _ p'
+  refine ⟨p1, fun M q i => ?_, fun U A0 hG hP => ?_⟩
+  · rw [(hp' M).2, (hp M).2]
+    refine A.compile.pathNxt_apply_of_notMem _ ∅ _ p2 fun hz => ?_
+    rcases (A.compile.mem_wrAll _ _).1 hz with h | ⟨y, hy, hz⟩
+    · exact Finset.notMem_empty _ h
+    · exact A.ecPart_wr hy hz i rfl
+  · obtain ⟨A', hA'⟩ := A.ecPart_correct e₀ r _ (fun x hx hc => A.budget_ec F' hj hx hc)
+      (ecStarts (A.kind j)) (fun _ h => h) (ecStarts_nodup (A.kind j) (A.valid j)) _ p2 _ A0 hG
+      (fun x hx => hP x.1 (ecStarts_ecOff (A.kind j) (A.valid j) x hx).1)
+    refine ⟨A', ?_⟩
+    rw [rectOp, (hp' (canon d)).1, (hp (canon d)).1, Wd_conj_mul]
+    simp only [Matrix.mul_assoc] at hA' ⊢
+    exact hA'
 
 /-! ### The correctness of the good rectangles from Kraus-level correctness -/
 

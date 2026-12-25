@@ -277,8 +277,36 @@ theorem ind_pass_le (hW0 : ∀ a b, 0 ≤ W a b) (hP0 : ∀ a, 0 ≤ P a) (θ : 
   rcases hw0.eq_or_lt with h | h
   · rw [← h, zero_mul, zero_mul]
   refine mul_le_mul_of_nonneg_left ?_ hw0
-  simp only [pass_blockW_iff hW0 hP0 θ h]
-  split_ifs with h1 h2 <;> first | exact absurd h1.le h2 | norm_num
+  have hpos : ∀ i, 0 < P (x i) ∧ 0 < W (x i) (y i) := by
+    intro i
+    by_contra hc
+    have : P (x i) * W (x i) (y i) = 0 := by
+      rcases not_and_or.1 hc with hc | hc
+      · rw [le_antisymm (not_lt.1 hc) (hP0 _), zero_mul]
+      · rw [le_antisymm (not_lt.1 hc) (hW0 _ _), mul_zero]
+    have h0 : iid P x * blockW W x y = 0 := by
+      rw [iid, blockW, ← prod_mul_distrib]
+      exact prod_eq_zero (mem_univ i) this
+    linarith
+  have hout : ∀ i, 0 < out W P (y i) := fun i =>
+    lt_of_lt_of_le (mul_pos (hpos i).1 (hpos i).2)
+      (single_le_sum (f := fun a => P a * W a (y i))
+        (fun a _ => mul_nonneg (hP0 a) (hW0 a _)) (mem_univ (x i)))
+  by_cases hp : pass (blockW W) (iid P) θ x y
+  · simp only [hp, ↓reduceIte]
+    have hlt : exp θ * ∏ i, out W P (y i) < blockW W x y := by
+      unfold pass at hp
+      rw [out_blockW] at hp
+      exact hp
+    have hlog := log_lt_log (mul_pos (exp_pos θ) (prod_pos fun i _ => hout i)) hlt
+    rw [log_mul (exp_pos θ).ne' (prod_pos fun i _ => hout i).ne', log_exp,
+      blockW, log_prod (fun i _ => (hpos i).2.ne'), log_prod (fun i _ => (hout i).ne')] at hlog
+    have : θ ≤ ∑ i, dens W P (x i) (y i) := by
+      simp only [dens, sum_sub_distrib]
+      linarith
+    simp [this]
+  · simp only [hp, ↓reduceIte]
+    split_ifs <;> norm_num
 
 /-- **The rate–distortion theorem (achievability).**  Let `W` be a test channel with mean
 distortion at most `D`, and `0 ≤ d ≤ d_max`.  For `n` source letters and

@@ -136,50 +136,33 @@ end GoodPair
 
 /-! ### Counting bad pairs -/
 
-section Pairs
+omit [DecidableEq K] [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] in
+/-- Counting pairs by their first component. -/
+theorem card_filter_fst_le {α β : Type*} [Fintype α] [Fintype β] {P : α × β → Prop}
+    {_ : DecidablePred P} (Q : α → Prop) [DecidablePred Q] (h : ∀ xy, P xy → Q xy.1) :
+    #(univ.filter P) ≤ #{x | Q x} * Fintype.card β := by
+  rw [← card_univ, ← card_product]
+  exact card_le_card fun xy hxy => mem_product.2
+    ⟨mem_filter.2 ⟨mem_univ _, h xy (mem_filter.1 hxy).2⟩, mem_univ _⟩
 
-variable {α β : Type*} [Fintype α] [Fintype β]
+omit [DecidableEq K] [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] in
+/-- Counting pairs by their second component. -/
+theorem card_filter_snd_le {α β : Type*} [Fintype α] [Fintype β] {P : α × β → Prop}
+    {_ : DecidablePred P} (Q : β → Prop) [DecidablePred Q] (h : ∀ xy, P xy → Q xy.2) :
+    #(univ.filter P) ≤ Fintype.card α * #{y | Q y} := by
+  rw [← card_univ, ← card_product]
+  exact card_le_card fun xy hxy => mem_product.2
+    ⟨mem_univ _, mem_filter.2 ⟨mem_univ _, h xy (mem_filter.1 hxy).2⟩⟩
 
-/-- The union bound for two events, relative to the size `N` of the space. -/
-theorem card_filter_or_le {P Q : α → Prop} {_ : DecidablePred P} {_ : DecidablePred Q}
-    {N x y : ℝ} (hP : (#{a | P a} : ℝ) ≤ N * x)
-    (hQ : (#{a | Q a} : ℝ) ≤ N * y) : (#{a | P a ∨ Q a} : ℝ) ≤ N * (x + y) := by
-  classical
-  rw [filter_or, mul_add]
-  refine le_trans ?_ (add_le_add hP hQ)
-  exact_mod_cast card_union_le _ _
-
-/-- **Counting bad pairs.** Let every bad pair `(a, b)` have a bad member or satisfy one of two
-joint events. If the bad members have density at most `x` on both sides, and the joint events have
-density at most `y`, then the bad pairs have density at most `2 (x + y)`. -/
-theorem card_bad_pairs_le {P R : α × β → Prop} {R' : β × α → Prop} {Q : α → Prop} {Q' : β → Prop}
-    {_ : DecidablePred P} {_ : DecidablePred R} {_ : DecidablePred R'} {_ : DecidablePred Q}
-    {_ : DecidablePred Q'} {x y : ℝ} (hP : ∀ a b, P (a, b) → Q a ∨ Q' b ∨ R (a, b) ∨ R' (b, a))
-    (hQ : (#{a | Q a} : ℝ) ≤ Fintype.card α * x) (hQ' : (#{b | Q' b} : ℝ) ≤ Fintype.card β * x)
-    (hR : (#{p | R p} : ℝ) ≤ Fintype.card α * Fintype.card β * y)
-    (hR' : (#{p | R' p} : ℝ) ≤ Fintype.card β * Fintype.card α * y) :
-    (#{p | P p} : ℝ) ≤ Fintype.card α * Fintype.card β * (2 * (x + y)) := by
-  have e1 : (#{p : α × β | Q p.1} : ℝ) ≤ Fintype.card α * Fintype.card β * x := by
-    rw [show ({p : α × β | Q p.1} : Finset _) = ({a | Q a} : Finset α) ×ˢ univ by ext; simp,
-      card_product, Nat.cast_mul, card_univ, mul_right_comm]
-    exact mul_le_mul_of_nonneg_right hQ (Nat.cast_nonneg _)
-  have e2 : (#{p : α × β | Q' p.2} : ℝ) ≤ Fintype.card α * Fintype.card β * x := by
-    rw [show ({p : α × β | Q' p.2} : Finset _) = univ ×ˢ ({b | Q' b} : Finset β) by ext; simp,
-      card_product, Nat.cast_mul, card_univ, mul_assoc]
-    exact mul_le_mul_of_nonneg_left hQ' (Nat.cast_nonneg _)
-  have e4 : (#{p : α × β | R' p.swap} : ℝ) ≤ Fintype.card α * Fintype.card β * y := by
-    rw [mul_comm (Fintype.card α : ℝ)]
-    have h : #{p : α × β | R' p.swap} = #{p | R' p} :=
-      card_equiv (Equiv.prodComm α β) fun p => by simp
-    rwa [h]
-  have hsub : #{p | P p} ≤ #{p : α × β | Q p.1 ∨ Q' p.2 ∨ R p ∨ R' p.swap} :=
-    card_le_card (monotone_filter_right _ fun p _ hp => hP p.1 p.2 hp)
-  have h := card_filter_or_le e1 (card_filter_or_le e2 (card_filter_or_le hR e4))
-  calc (#{p | P p} : ℝ) ≤ #{p : α × β | Q p.1 ∨ Q' p.2 ∨ R p ∨ R' p.swap} := Nat.cast_le.2 hsub
-    _ ≤ _ := h
-    _ = _ := by ring
-
-end Pairs
+omit [DecidableEq K] [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] in
+theorem card_union6_le {α : Type*} [DecidableEq α] (s₁ s₂ s₃ s₄ s₅ s₆ : Finset α) :
+    #(s₁ ∪ s₂ ∪ s₃ ∪ s₄ ∪ (s₅ ∪ s₆)) ≤ #s₁ + #s₂ + #s₃ + #s₄ + (#s₅ + #s₆) := by
+  have := card_union_le (s₁ ∪ s₂ ∪ s₃ ∪ s₄) (s₅ ∪ s₆)
+  have := card_union_le (s₁ ∪ s₂ ∪ s₃) s₄
+  have := card_union_le (s₁ ∪ s₂) s₃
+  have := card_union_le s₁ s₂
+  have := card_union_le s₅ s₆
+  omega
 
 omit [DecidableEq K] [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] in
 /-- Counting pairs fiberwise. -/
@@ -220,6 +203,10 @@ theorem card_not_goodPair_le {n k d p w ℓ q₀ : ℕ} (hA : Fintype.card A = n
     intro ι _ _ hι
     rw [Fintype.card_eq_nat_card]
     simp [Matrix, ← pow_mul, mul_comm, q, ← hι]
+  set NA := Fintype.card (Matrix (Fin k) A K)
+  set NB := Fintype.card (Matrix (Fin k) B K)
+  have hNA : (NA : ℝ) = (q : ℝ) ^ (k * n) := hcard A hA
+  have hNB : (NB : ℝ) = (q : ℝ) ^ (k * n) := hcard B hB
   -- the four distance events
   have hgen : ∀ (ι : Type _) [Fintype ι] [DecidableEq ι], Fintype.card ι = n →
       (#{G : Matrix (Fin k) ι K | ¬ Generates k d G} : ℝ) ≤
@@ -266,28 +253,108 @@ theorem card_not_goodPair_le {n k d p w ℓ q₀ : ℕ} (hA : Fintype.card A = n
     refine h.trans (le_of_eq ?_)
     rw [hcard ι₂ h₂, mul_comm k n]
     ring
-  have hpair : ∀ (ι₁ ι₂ : Type u) [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂],
-      Fintype.card ι₁ = n → Fintype.card ι₂ = n →
-      (#{GH : Matrix (Fin k) ι₁ K × Matrix (Fin k) ι₂ K |
-          Generates k d GH.1 ∧ ¬ NoBadLight (ofGenerator GH.1) (ofCheck GH.2) p w ℓ m} : ℝ) ≤
-        Fintype.card (Matrix (Fin k) ι₁ K) * Fintype.card (Matrix (Fin k) ι₂ K) *
-          ((2 ^ (2 * n) + 1) * hammingBallCard q (n * n) w * θ ^ q₀) := by
-    intro ι₁ ι₂ _ _ _ _ h₁ h₂
+  -- the union
+  have hsub : ({GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+      ¬ GoodPair k d p w ℓ m GH.1 GH.2} : Finset _) ⊆
+      (({GH : Matrix (Fin k) A K × Matrix (Fin k) B K | ¬ Generates k d GH.1} : Finset _) ∪
+        ({GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+          ¬ ∀ x ∈ ofCheck GH.1, x ≠ 0 → d + 1 ≤ hammingNorm x} : Finset _) ∪
+        ({GH : Matrix (Fin k) A K × Matrix (Fin k) B K | ¬ Generates k d GH.2} : Finset _) ∪
+        ({GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+          ¬ ∀ x ∈ ofCheck GH.2, x ≠ 0 → d + 1 ≤ hammingNorm x} : Finset _)) ∪
+      (({GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+          Generates k d GH.1 ∧ ¬ NoBadLight (ofGenerator GH.1) (ofCheck GH.2) p w ℓ m} :
+            Finset _) ∪
+        ({GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+          Generates k d GH.2 ∧ ¬ NoBadLight (ofGenerator GH.2) (ofCheck GH.1) p w ℓ m} :
+            Finset _)) := by
+    intro GH hGH
+    simp only [mem_filter, mem_univ, true_and] at hGH
+    simp only [mem_union, mem_filter, mem_univ, true_and]
+    by_contra hc
+    simp only [not_or, not_and, not_not] at hc
+    obtain ⟨⟨⟨⟨c1, c2⟩, c3⟩, c4⟩, c5, c6⟩ := hc
+    exact hGH ⟨c1, c2, c3, c4, c5 c1, c6 c3⟩
+  have e1 : (#{GH : Matrix (Fin k) A K × Matrix (Fin k) B K | ¬ Generates k d GH.1} : ℝ) ≤
+      NA * NB * ((q : ℝ) ^ k * V / (q : ℝ) ^ n) := by
+    refine le_trans (Nat.cast_le.2 (card_filter_fst_le (fun G => ¬ Generates k d G)
+      fun _ h => h)) ?_
+    push_cast
+    have := hgen A hA
+    nlinarith [show (0 : ℝ) ≤ NB from Nat.cast_nonneg _]
+  have e2 : (#{GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+      ¬ ∀ x ∈ ofCheck GH.1, x ≠ 0 → d + 1 ≤ hammingNorm x} : ℝ) ≤ NA * NB * (V / (q : ℝ) ^ k) := by
+    refine le_trans (Nat.cast_le.2 (card_filter_fst_le (fun G : Matrix (Fin k) A K =>
+      ¬ ∀ x ∈ ofCheck G, x ≠ 0 → d + 1 ≤ hammingNorm x) fun _ h => h)) ?_
+    push_cast
+    have := hker A hA
+    nlinarith [show (0 : ℝ) ≤ NB from Nat.cast_nonneg _]
+  have e3 : (#{GH : Matrix (Fin k) A K × Matrix (Fin k) B K | ¬ Generates k d GH.2} : ℝ) ≤
+      NA * NB * ((q : ℝ) ^ k * V / (q : ℝ) ^ n) := by
+    refine le_trans (Nat.cast_le.2 (card_filter_snd_le (fun H => ¬ Generates k d H)
+      fun _ h => h)) ?_
+    push_cast
+    have := hgen B hB
+    nlinarith [show (0 : ℝ) ≤ NA from Nat.cast_nonneg _]
+  have e4 : (#{GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+      ¬ ∀ x ∈ ofCheck GH.2, x ≠ 0 → d + 1 ≤ hammingNorm x} : ℝ) ≤ NA * NB * (V / (q : ℝ) ^ k) := by
+    refine le_trans (Nat.cast_le.2 (card_filter_snd_le (fun H : Matrix (Fin k) B K =>
+      ¬ ∀ x ∈ ofCheck H, x ≠ 0 → d + 1 ≤ hammingNorm x) fun _ h => h)) ?_
+    push_cast
+    have := hker B hB
+    nlinarith [show (0 : ℝ) ≤ NA from Nat.cast_nonneg _]
+  have e5 : (#{GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+      Generates k d GH.1 ∧ ¬ NoBadLight (ofGenerator GH.1) (ofCheck GH.2) p w ℓ m} : ℝ) ≤
+      NA * NB * ((2 ^ (2 * n) + 1) * hammingBallCard q (n * n) w * θ ^ q₀) := by
     rw [mul_assoc]
     refine card_filter_pair_le fun G => ?_
     by_cases hG : Generates k d G
-    · refine le_trans ?_ (hrob ι₁ ι₂ h₁ h₂ _ (le_hammingNorm_of_generates hG))
+    · refine le_trans ?_ (hrob A B hA hB _ (le_hammingNorm_of_generates hG))
       refine Nat.cast_le.2 (card_le_card fun H hH => ?_)
       simp only [mem_filter, mem_univ, true_and] at hH ⊢
       exact hH.2
     · simp only [hG, false_and, filter_false, card_empty, Nat.cast_zero]
       positivity
-  refine card_bad_pairs_le (fun G H hGH => ?_) (card_filter_or_le (hgen A hA) (hker A hA))
-    (card_filter_or_le (hgen B hB) (hker B hB)) (hpair A B hA hB) (hpair B A hB hA)
-  by_contra hc
-  simp only [not_or, not_and, not_not] at hc
-  obtain ⟨⟨c1, c2⟩, ⟨c3, c4⟩, c5, c6⟩ := hc
-  exact hGH ⟨c1, c2, c3, c4, c5 c1, c6 c3⟩
+  have e6 : (#{GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+      Generates k d GH.2 ∧ ¬ NoBadLight (ofGenerator GH.2) (ofCheck GH.1) p w ℓ m} : ℝ) ≤
+      NA * NB * ((2 ^ (2 * n) + 1) * hammingBallCard q (n * n) w * θ ^ q₀) := by
+    have hswap : #{GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+        Generates k d GH.2 ∧ ¬ NoBadLight (ofGenerator GH.2) (ofCheck GH.1) p w ℓ m} =
+        #{HG : Matrix (Fin k) B K × Matrix (Fin k) A K |
+          Generates k d HG.1 ∧ ¬ NoBadLight (ofGenerator HG.1) (ofCheck HG.2) p w ℓ m} := by
+      refine card_bij (fun GH _ => GH.swap) (fun GH hGH => ?_) (fun _ _ _ _ h => ?_)
+        fun HG hHG => ⟨HG.swap, ?_, rfl⟩
+      · simp only [mem_filter, mem_univ, true_and] at hGH ⊢
+        exact hGH
+      · exact Prod.swap_injective h
+      · simp only [mem_filter, mem_univ, true_and] at hHG ⊢
+        exact hHG
+    rw [hswap, mul_comm (NA : ℝ), mul_assoc]
+    refine card_filter_pair_le fun H => ?_
+    by_cases hH : Generates k d H
+    · refine le_trans ?_ (hrob B A hB hA _ (le_hammingNorm_of_generates hH))
+      refine Nat.cast_le.2 (card_le_card fun G hG => ?_)
+      simp only [mem_filter, mem_univ, true_and] at hG ⊢
+      exact hG.2
+    · simp only [hH, false_and, filter_false, card_empty, Nat.cast_zero]
+      positivity
+  have htot := card_le_card hsub
+  have hu : (#{GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+      ¬ GoodPair k d p w ℓ m GH.1 GH.2} : ℝ) ≤
+      #{GH : Matrix (Fin k) A K × Matrix (Fin k) B K | ¬ Generates k d GH.1} +
+      #{GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+        ¬ ∀ x ∈ ofCheck GH.1, x ≠ 0 → d + 1 ≤ hammingNorm x} +
+      #{GH : Matrix (Fin k) A K × Matrix (Fin k) B K | ¬ Generates k d GH.2} +
+      #{GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+        ¬ ∀ x ∈ ofCheck GH.2, x ≠ 0 → d + 1 ≤ hammingNorm x} +
+      (#{GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+        Generates k d GH.1 ∧ ¬ NoBadLight (ofGenerator GH.1) (ofCheck GH.2) p w ℓ m} +
+      #{GH : Matrix (Fin k) A K × Matrix (Fin k) B K |
+        Generates k d GH.2 ∧ ¬ NoBadLight (ofGenerator GH.2) (ofCheck GH.1) p w ℓ m}) := by
+    exact_mod_cast htot.trans (card_union6_le _ _ _ _ _ _)
+  refine hu.trans ?_
+  have : (0 : ℝ) ≤ NA * NB := by positivity
+  nlinarith [e1, e2, e3, e4, e5, e6]
 
 end Good
 

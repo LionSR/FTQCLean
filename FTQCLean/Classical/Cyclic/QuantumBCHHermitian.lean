@@ -187,17 +187,15 @@ theorem natCast_ne_zero {m n : ℕ} (hm : 1 ≤ m) (hn : Fintype.card K ^ (2 * m
   rw [FiniteField.cast_card_eq_zero, zero_pow (by omega), h0, zero_add] at this
   exact zero_ne_one this
 
-omit [Finite L] in
-/-- The Hermitian pair of the BCH codes: an `L`-linear code `A ⊆ A^{⊥h}` of length
-`n = q^{2m} - 1` and dimension at most `m (δ - 1)` whose Hermitian dual has minimum weight at
-least `δ`. -/
-theorem exists_code [Fintype L] [DecidableEq L] (hL : finrank K L = 2) {m n δ : ℕ} [NeZero n]
+/-- **Hermitian quantum BCH codes, `q` odd**: for `2 ≤ δ ≤ q^m - 1` there is a
+`[[q^{2m} - 1, ≥ q^{2m} - 1 - 2m(δ - 1), ≥ δ]]_q` stabilizer code. -/
+theorem exists_fieldStabCode {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : Odd p)
+    [DecidableEq K] (hL : finrank K L = 2) {m n δ : ℕ} [NeZero n]
     (hn : Fintype.card K ^ (2 * m) = n + 1) (hδ : δ + 1 ≤ Fintype.card K ^ m) :
-    ∃ A : LinearCode L (ZMod n),
-      A ≤ A.hermitianDual (ReedSolomon.frob (K := K) (L := L) : L →+* L) ∧
-      finrank L A ≤ m * (δ - 1) ∧
-      ∀ y ∈ A.hermitianDual (ReedSolomon.frob (K := K) (L := L) : L →+* L), y ≠ 0 →
-        δ ≤ hammingNorm y := by
+    ∃ (S : FieldStabCode p K (ZMod n)) (hS : S.IsTrue),
+      n ≤ S.numLogicalF hS + 2 * (m * (δ - 1)) ∧ S.DistGE δ := by
+  classical
+  cases nonempty_fintype L
   have hq : 2 ≤ Fintype.card K := Fintype.one_lt_card
   have hQ : Fintype.card L = Fintype.card K ^ 2 := ReedSolomon.card_eq_sq hL
   have hm : 1 ≤ m := by
@@ -214,23 +212,9 @@ theorem exists_code [Fintype L] [DecidableEq L] (hL : finrank K L = 2) {m n δ :
   have : Finite M := Module.finite_of_finite L
   have hα := IsCyclotomicExtension.zeta_spec n L M
   obtain ⟨Z, hcard, hfrob, hdisj, hcons⟩ := exists_defSet hq hn hδ hα
-  obtain ⟨A, hA, hdim, hd⟩ := ConstacyclicCode.Quantum.exists_code (M := M) (L := L) hL
-    (lam := 1) one_ne_zero hα (β := 1) (by rw [one_pow, map_one]) (s := 0)
+  obtain ⟨S, hS, h1, h2⟩ := ConstacyclicCode.Quantum.exists_fieldStabCode (M := M) (L := L) hp
+    hL (lam := 1) one_ne_zero hα (β := 1) (by rw [one_pow, map_one]) (s := 0)
     (by rw [one_pow, pow_zero]) Z (by rw [hQ]; exact hfrob) hdisj (b := 1) (δ := δ) hcons
-  exact ⟨A, hA, hdim.trans_le hcard, hd⟩
-
-/-- **Hermitian quantum BCH codes, `q` odd**: for `2 ≤ δ ≤ q^m - 1` there is a
-`[[q^{2m} - 1, ≥ q^{2m} - 1 - 2m(δ - 1), ≥ δ]]_q` stabilizer code. -/
-theorem exists_fieldStabCode {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : Odd p)
-    [DecidableEq K] (hL : finrank K L = 2) {m n δ : ℕ} [NeZero n]
-    (hn : Fintype.card K ^ (2 * m) = n + 1) (hδ : δ + 1 ≤ Fintype.card K ^ m) :
-    ∃ (S : FieldStabCode p K (ZMod n)) (hS : S.IsTrue),
-      n ≤ S.numLogicalF hS + 2 * (m * (δ - 1)) ∧ S.DistGE δ := by
-  classical
-  cases nonempty_fintype L
-  obtain ⟨A, hA, hdim, hd⟩ := exists_code hL hn hδ
-  obtain ⟨S, hS, h1, h2⟩ := ReedSolomon.exists_fieldStabCode_of_hermitianDual hp hL A hA hd
-  rw [ZMod.card] at h1
   exact ⟨S, hS, by omega, h2⟩
 
 /-- **Hermitian quantum BCH codes over `GF(2^r)`**: for `2 ≤ δ ≤ q^m - 1` there is a
@@ -242,9 +226,25 @@ theorem exists_evenFieldStabCode [Algebra (ZMod 2) K] [DecidableEq K] (hL : finr
       n ≤ S.numLogicalF hS + 2 * (m * (δ - 1)) ∧ S.DistGE δ := by
   classical
   cases nonempty_fintype L
-  obtain ⟨A, hA, hdim, hd⟩ := exists_code hL hn hδ
-  obtain ⟨S, hS, h1, h2⟩ := ReedSolomon.exists_evenFieldStabCode_of_hermitianDual hL A hA hd
-  rw [ZMod.card] at h1
+  have hq : 2 ≤ Fintype.card K := Fintype.one_lt_card
+  have hQ : Fintype.card L = Fintype.card K ^ 2 := ReedSolomon.card_eq_sq hL
+  have hm : 1 ≤ m := by
+    rcases Nat.eq_zero_or_pos m with rfl | h
+    · have := NeZero.ne n
+      simp at hn
+      omega
+    · exact h
+  have hnK : ((n : ℕ) : K) ≠ 0 := natCast_ne_zero hm hn
+  have : NeZero ((n : ℕ) : L) :=
+    ⟨by rw [← map_natCast (algebraMap K L)]; exact (_root_.map_ne_zero _).2 hnK⟩
+  let M := CyclotomicField n L
+  have : FiniteDimensional L M := IsCyclotomicExtension.finiteDimensional {n} L M
+  have : Finite M := Module.finite_of_finite L
+  have hα := IsCyclotomicExtension.zeta_spec n L M
+  obtain ⟨Z, hcard, hfrob, hdisj, hcons⟩ := exists_defSet hq hn hδ hα
+  obtain ⟨S, hS, h1, h2⟩ := ConstacyclicCode.Quantum.exists_evenFieldStabCode (M := M) (L := L)
+    hL (lam := 1) one_ne_zero hα (β := 1) (by rw [one_pow, map_one]) (s := 0)
+    (by rw [one_pow, pow_zero]) Z (by rw [hQ]; exact hfrob) hdisj (b := 1) (δ := δ) hcons
   exact ⟨S, hS, by omega, h2⟩
 
 end Codes

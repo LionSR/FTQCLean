@@ -232,18 +232,16 @@ theorem card_octads' : #(octads C) = A C 8 := by
   exact card_image_of_injective _ supp_injective
 
 omit [DecidableEq ι] in
-/-- A `t`-set can lie in at most one support of a weight-`w` codeword when `2 (w - t) < d`. -/
-theorem _root_.BinaryDesign.eq_of_subset {C : LinearCode (ZMod 2) ι} {d w t : ℕ}
-    (hd : ∀ x ∈ C, x ≠ 0 → d ≤ hammingNorm x) (hlt : 2 * (w - t) < d)
-    {c c' : ι → ZMod 2} (hc : c ∈ C) (hc' : c' ∈ C) (hw : hammingNorm c = w)
-    (hw' : hammingNorm c' = w) {T : Finset ι} (hT : #T = t) (hTc : T ⊆ supp c)
-    (hTc' : T ⊆ supp c') : c = c' := by
+/-- Two octads through the same `5`-set coincide. -/
+theorem eq_of_subset (h8 : ∀ x ∈ C, x ≠ 0 → 8 ≤ hammingNorm x) {c c' : ι → ZMod 2}
+    (hc : c ∈ C) (hc' : c' ∈ C) (hw : hammingNorm c = 8) (hw' : hammingNorm c' = 8)
+    {T : Finset ι} (hT : #T = 5) (hTc : T ⊆ supp c) (hTc' : T ⊆ supp c') : c = c' := by
   classical
   by_contra hne
   have hsub : c + c' ≠ 0 := by
     intro h
     exact hne (by rw [← LinearCode.add_add_cancel c c', h, zero_add])
-  have hlow := hd _ (C.add_mem hc hc') hsub
+  have hlow := h8 _ (C.add_mem hc hc') hsub
   have hss : supp (c + c') ⊆ (supp c \ T) ∪ (supp c' \ T) := by
     intro i hi
     simp only [supp, mem_filter, mem_univ, true_and, Pi.add_apply] at hi
@@ -253,7 +251,7 @@ theorem _root_.BinaryDesign.eq_of_subset {C : LinearCode (ZMod 2) ι} {d w t : �
       have h1 := hTc hiT
       have h2 := hTc' hiT
       simp only [supp, mem_filter, mem_univ, true_and] at h1 h2
-      rw [F2.eq_one_of_ne_zero h1, F2.eq_one_of_ne_zero h2] at hi
+      rw [eq_one_of_ne_zero h1, eq_one_of_ne_zero h2] at hi
       exact hi (by decide)
     · by_cases h1 : c i = 0
       · right
@@ -268,53 +266,47 @@ theorem _root_.BinaryDesign.eq_of_subset {C : LinearCode (ZMod 2) ι} {d w t : �
     hw, hw', hT] at this
   omega
 
-/-- **Steiner systems by counting.** A family of `k`-sets in which every `t`-set lies in at most
-one block, with `|B| C(k, t) ≥ C(N, t)`, covers every `t`-set exactly once. -/
-theorem _root_.BinaryDesign.steiner_of_count {X : Type*} [Fintype X] (B : Finset (Finset X))
-    {t k : ℕ} (hk : ∀ b ∈ B, #b = k)
-    (huniq : ∀ b ∈ B, ∀ b' ∈ B, ∀ T : Finset X, #T = t → T ⊆ b → T ⊆ b' → b = b')
-    (hcount : (Fintype.card X).choose t ≤ #B * k.choose t) (T : Finset X) (hT : #T = t) :
-    ∃! b ∈ B, T ⊆ b := by
-  classical
-  set U := B.biUnion fun b => b.powersetCard t with hU
-  have hdisj : (B : Set (Finset X)).PairwiseDisjoint fun b => b.powersetCard t := by
-    intro b hb b' hb' hne
-    rw [Function.onFun, disjoint_left]
-    intro S hS hS'
-    rw [mem_powersetCard] at hS hS'
-    exact hne (huniq b hb b' hb' S hS.2 hS.1 hS'.1)
-  have hcard : #U = #B * k.choose t := by
-    rw [hU, card_biUnion hdisj, sum_congr rfl fun b hb => by rw [card_powersetCard, hk b hb],
-      sum_const, smul_eq_mul]
-  have hsub : U ⊆ (univ : Finset X).powersetCard t := by
-    intro S hS
-    simp only [hU, mem_biUnion, mem_powersetCard] at hS
-    obtain ⟨_, _, _, hS⟩ := hS
-    exact mem_powersetCard.2 ⟨subset_univ _, hS⟩
-  have heq : U = (univ : Finset X).powersetCard t := by
-    refine eq_of_subset_of_card_le hsub ?_
-    rw [hcard, card_powersetCard, card_univ]
-    exact hcount
-  have hT' : T ∈ U := heq ▸ mem_powersetCard.2 ⟨subset_univ _, hT⟩
-  simp only [hU, mem_biUnion, mem_powersetCard] at hT'
-  obtain ⟨b, hb, hTb, _⟩ := hT'
-  exact ⟨b, ⟨hb, hTb⟩, fun b' hb' => huniq b' hb'.1 b hb T hT hb'.2 hTb⟩
-
 include h24 hk hsd h4 h8 in
 /-- **The octads form a Steiner system `S(5, 8, 24)`**: every `5`-set of coordinates lies in
 exactly one octad. -/
 theorem steiner (T : Finset ι) (hT : #T = 5) : ∃! B ∈ octads C, T ⊆ B := by
-  refine BinaryDesign.steiner_of_count (k := 8) _ (fun B hB => ?_) (fun B hB B' hB' S hS h h' => ?_)
-    ?_ T hT
-  · simp only [octads, mem_image, mem_filter, mem_words] at hB
-    obtain ⟨c, ⟨_, hw⟩, rfl⟩ := hB
-    rw [card_supp, hw]
-  · simp only [octads, mem_image, mem_filter, mem_words] at hB hB'
+  -- the `5`-sets covered by octads
+  set U := (octads C).biUnion fun B => B.powersetCard 5 with hU
+  have hdisj : (octads C : Set (Finset ι)).PairwiseDisjoint fun B => B.powersetCard 5 := by
+    intro B hB B' hB' hne
+    simp only [coe_image, octads, coe_filter, Set.mem_image, Set.mem_ofPred_eq,
+      mem_words] at hB hB'
     obtain ⟨c, ⟨hc, hw⟩, rfl⟩ := hB
     obtain ⟨c', ⟨hc', hw'⟩, rfl⟩ := hB'
-    exact congrArg supp (BinaryDesign.eq_of_subset h8 (by norm_num) hc hc' hw hw' hS h h')
-  · rw [h24, card_octads', card_octads h24 hk hsd h4 h8]
-    decide
+    rw [Function.onFun, disjoint_left]
+    intro S hS hS'
+    rw [mem_powersetCard] at hS hS'
+    exact hne (congrArg supp (eq_of_subset h8 hc hc' hw hw' hS.2 hS.1 hS'.1))
+  have hcard : #U = 42504 := by
+    rw [hU, card_biUnion hdisj]
+    have : ∀ B ∈ octads C, #(B.powersetCard 5) = 56 := by
+      intro B hB
+      simp only [octads, mem_image, mem_filter, mem_words] at hB
+      obtain ⟨c, ⟨_, hw⟩, rfl⟩ := hB
+      rw [card_powersetCard, card_supp, hw]
+      rfl
+    rw [sum_congr rfl this, sum_const, smul_eq_mul, card_octads', card_octads h24 hk hsd h4 h8]
+  have hsub : U ⊆ (univ : Finset ι).powersetCard 5 := by
+    intro S hS
+    simp only [hU, mem_biUnion, mem_powersetCard] at hS
+    obtain ⟨_, _, _, hS⟩ := hS
+    exact mem_powersetCard.2 ⟨subset_univ _, hS⟩
+  have heq : U = (univ : Finset ι).powersetCard 5 := by
+    refine eq_of_subset_of_card_le hsub ?_
+    rw [hcard, card_powersetCard, card_univ, h24]
+    rfl
+  have hT' : T ∈ U := heq ▸ mem_powersetCard.2 ⟨subset_univ _, hT⟩
+  simp only [hU, mem_biUnion, mem_powersetCard] at hT'
+  obtain ⟨B, hB, hTB, _⟩ := hT'
+  refine ⟨B, ⟨hB, hTB⟩, fun B' hB' => ?_⟩
+  by_contra hne
+  exact disjoint_left.1 (hdisj hB'.1 hB hne) (mem_powersetCard.2 ⟨hB'.2, hT⟩)
+    (mem_powersetCard.2 ⟨hTB, hT⟩)
 
 end
 

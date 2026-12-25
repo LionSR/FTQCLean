@@ -1,2 +1,0 @@
-planar d=9 bverts tie all: random errors of weight 4: 300000 failures 0
-planar d=9 size tie all: random errors of weight 4: 300000 failures 0

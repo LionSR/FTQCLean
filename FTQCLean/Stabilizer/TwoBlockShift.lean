@@ -29,14 +29,6 @@ variable {G : Type*} [AddCommGroup G]
 def twoBlockShift (g : G) : (G ⊕ G) ≃ (G ⊕ G) :=
   Equiv.sumCongr (Equiv.addRight g) (Equiv.addRight g)
 
-/-- A nonzero vector has a translate with one of the two qubits of the origin. -/
-theorem exists_twoBlockShift_ne_zero {u : G ⊕ G → F2} (hu : u ≠ 0) :
-    ∃ g : G, u (twoBlockShift g (Sum.inl 0)) ≠ 0 ∨ u (twoBlockShift g (Sum.inr 0)) ≠ 0 := by
-  obtain ⟨q, hq⟩ := Function.ne_iff.1 hu
-  rcases q with g | g
-  · exact ⟨g, Or.inl (by simpa [twoBlockShift] using hq)⟩
-  · exact ⟨g, Or.inr (by simpa [twoBlockShift] using hq)⟩
-
 theorem twoBlockHX_shift (a b : G → F2) (g h : G) (p : G ⊕ G) :
     twoBlockMatrixHX (circMatrix a) (circMatrix b) h ((twoBlockShift g).symm p) =
       twoBlockMatrixHX (circMatrix a) (circMatrix b) (h + g) p := by

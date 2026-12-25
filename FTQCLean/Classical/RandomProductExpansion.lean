@@ -29,8 +29,7 @@ words of weight at most `w` follows.
 
 * `LinearCode.colComb`, `LinearCode.colComb_mem_of_mem_dualTensor`.
 * `LinearCode.finrank_rowSpace`: the row and column spaces have the same dimension.
-* `LinearCode.card_mem_dualTensor_sub_le`, `LinearCode.card_mem_dualTensor_le`,
-  `LinearCode.card_mem_dualTensor_mul_le`.
+* `LinearCode.card_mem_dualTensor_le`, `LinearCode.card_mem_dualTensor_mul_le`.
 * `LinearCode.card_exists_highRank_le`.
 
 ## References
@@ -98,18 +97,6 @@ theorem finrank_comap_colComb_add_le [Finite ι₁] (x : ι₁ × ι₂ → K) (
   omega
 
 end Columns
-
-/-- `X' ∩ U` has at most the codimension in `X'` that `X ∩ U` has in `X ≥ X'`. -/
-theorem finrank_inf_add_le [Finite ι] {X X' U : Submodule K (ι → K)} (h : X' ≤ X) :
-    finrank K (X ⊓ U : Submodule K (ι → K)) + finrank K X' ≤
-      finrank K X + finrank K (X' ⊓ U : Submodule K (ι → K)) := by
-  have h1 := Submodule.finrank_sup_add_finrank_inf_eq (X ⊓ U) X'
-  have h2 : finrank K ((X ⊓ U) ⊔ X' : Submodule K (ι → K)) ≤ finrank K X :=
-    Submodule.finrank_mono (sup_le inf_le_left h)
-  have h3 : finrank K ((X ⊓ U) ⊓ X' : Submodule K (ι → K)) ≤
-      finrank K (X' ⊓ U : Submodule K (ι → K)) :=
-    Submodule.finrank_mono (le_inf inf_le_right (inf_le_left.trans inf_le_right))
-  omega
 
 /-! ### Counting matrices -/
 
@@ -182,18 +169,19 @@ theorem card_le_finrank_inf_ofGenerator_eq_zero [Fintype ι] [Fintype κ]
 variable [Fintype ι₁] [Fintype ι₂] [Fintype κ₁] [Fintype κ₂]
 
 open scoped Classical in
-/-- **A fixed word in a random dual tensor code**, through a subspace `X'` of its column space. -/
-theorem card_mem_dualTensor_sub_le (x : ι₁ × ι₂ → K) {X' : Submodule K (ι₁ → K)}
-    (hX' : X' ≤ colSpace x) {j : ℕ} (hj : 1 ≤ j) :
+/-- **A fixed word in a random dual tensor code**, for any splitting level `j ≥ 1`. -/
+theorem card_mem_dualTensor_le (x : ι₁ × ι₂ → K) {j : ℕ} (hj : 1 ≤ j) :
     #{p : Matrix κ₁ ι₁ K × Matrix κ₂ ι₂ K | x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2)} ≤
-      #{G : Matrix κ₁ ι₁ K | j ≤ finrank K (X' ⊓ ofGenerator G : LinearCode K ι₁)} *
+      #{G : Matrix κ₁ ι₁ K | j ≤ finrank K (colSpace x ⊓ ofGenerator G : LinearCode K ι₁)} *
           Fintype.card K ^ (Fintype.card ι₂ * Fintype.card κ₂) +
         Fintype.card K ^ (Fintype.card ι₁ * Fintype.card κ₁) *
-          (Fintype.card K ^ (Fintype.card ι₂ + (j - 1) - finrank K X')) ^ Fintype.card κ₂ := by
+          (Fintype.card K ^ (Fintype.card ι₂ + (j - 1) - finrank K (colSpace x))) ^
+            Fintype.card κ₂ := by
   set A := Fintype.card K ^ (Fintype.card ι₂ * Fintype.card κ₂)
-  set B := (Fintype.card K ^ (Fintype.card ι₂ + (j - 1) - finrank K X')) ^ Fintype.card κ₂
+  set B := (Fintype.card K ^ (Fintype.card ι₂ + (j - 1) - finrank K (colSpace x))) ^
+    Fintype.card κ₂
   set bad : Matrix κ₁ ι₁ K → Prop :=
-    fun G => j ≤ finrank K (X' ⊓ ofGenerator G : LinearCode K ι₁)
+    fun G => j ≤ finrank K (colSpace x ⊓ ofGenerator G : LinearCode K ι₁)
   have hfib : ∀ G : Matrix κ₁ ι₁ K,
       #{H : Matrix κ₂ ι₂ K | x ∈ dualTensor (ofGenerator G) (ofCheck H)} ≤
         if bad G then A else B := by
@@ -212,11 +200,10 @@ theorem card_mem_dualTensor_sub_le (x : ι₁ × ι₂ → K) {X' : Submodule K 
       refine (card_le_card hsub).trans ?_
       rw [card_forall_row_mem P]
       refine Nat.pow_le_pow_left (Nat.pow_le_pow_right Fintype.card_pos ?_) _
-      have h1 : finrank K P + finrank K X' ≤ Fintype.card ι₂ + (j - 1) := by
-        have h2 := finrank_comap_colComb_add_le x (ofGenerator G)
-        have h3 := finrank_inf_add_le (U := ofGenerator G) hX'
+      have h1 : finrank K P + finrank K (colSpace x) ≤ Fintype.card ι₂ + (j - 1) := by
+        have := finrank_comap_colComb_add_le x (ofGenerator G)
         simp only [bad, not_le] at hG
-        change finrank K P + _ ≤ _ at h2
+        change finrank K P + _ ≤ _ at this
         omega
       exact Nat.le_sub_of_add_le h1
   have hsplit : #{p : Matrix κ₁ ι₁ K × Matrix κ₂ ι₂ K |
@@ -231,17 +218,6 @@ theorem card_mem_dualTensor_sub_le (x : ι₁ × ι₂ → K) {X' : Submodule K 
   refine add_le_add (le_of_eq (by congr 1)) ?_
   exact Nat.mul_le_mul_right _ ((card_le_univ (α := Matrix κ₁ ι₁ K) _).trans
     (le_of_eq card_matrix))
-
-open scoped Classical in
-/-- **A fixed word in a random dual tensor code**, for any splitting level `j ≥ 1`. -/
-theorem card_mem_dualTensor_le (x : ι₁ × ι₂ → K) {j : ℕ} (hj : 1 ≤ j) :
-    #{p : Matrix κ₁ ι₁ K × Matrix κ₂ ι₂ K | x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2)} ≤
-      #{G : Matrix κ₁ ι₁ K | j ≤ finrank K (colSpace x ⊓ ofGenerator G : LinearCode K ι₁)} *
-          Fintype.card K ^ (Fintype.card ι₂ * Fintype.card κ₂) +
-        Fintype.card K ^ (Fintype.card ι₁ * Fintype.card κ₁) *
-          (Fintype.card K ^ (Fintype.card ι₂ + (j - 1) - finrank K (colSpace x))) ^
-            Fintype.card κ₂ :=
-  card_mem_dualTensor_sub_le x le_rfl hj
 
 open scoped Classical in
 /-- **High-rank words are rarely in a random dual tensor code.** With `n`-column, `k`-row

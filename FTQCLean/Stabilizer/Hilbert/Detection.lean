@@ -37,7 +37,6 @@ Section 7.3 (Theorem 7.3), p. 112.
 -/
 
 open Matrix Module
-open scoped ComplexOrder
 
 namespace StabCode
 
@@ -48,8 +47,58 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S : StabCode ι}
 /-- A Pauli operator is detectable by the code of a stabilizer `S` exactly when it is outside
 the normalizer `N(S)` or an element of `S` up to phase (Gottesman, Theorem 3.4, p. 50). -/
 theorem toMatrix_mem_detectable_iff {P : Pauli ι} :
-    toMatrix P ∈ QCode.detectable S.codeSpace ↔ (P ∈ S.normalizer → P.toSymp ∈ S.hat) :=
-  S.phaseFree.toMatrix_mem_detectable_iff isPrimitive_phaseChar_toPhase phaseChar_injective
+    toMatrix P ∈ QCode.detectable S.codeSpace ↔ (P ∈ S.normalizer → P.toSymp ∈ S.hat) := by
+  constructor
+  · rintro ⟨c, hc⟩ hP
+    have hact : ∀ φ ∈ S.codeSpace, toMatrix P *ᵥ φ = c • φ := fun φ hφ =>
+      Matrix.eq_of_forall_star_dotProduct_eq (toMatrix_mulVec_mem_codeSpace hP hφ)
+        (S.codeSpace.smul_mem c hφ) fun ψ hψ => by
+          rw [hc ψ hψ φ hφ, dotProduct_smul, smul_eq_mul]
+    obtain ⟨ψ₀, hψ₀, hψ₀_ne⟩ :=
+      Submodule.exists_mem_ne_zero_of_ne_bot S.codeSpace_ne_bot
+    have hsq : toMatrix (P * P) *ᵥ ψ₀ = (c * c) • ψ₀ := by
+      rw [map_mul, ← Matrix.mulVec_mulVec, hact ψ₀ hψ₀, Matrix.mulVec_smul, hact ψ₀ hψ₀,
+        smul_smul]
+    have hcc : c * c = 1 ∨ c * c = -1 := by
+      rcases Pauli.mul_self_eq_one_or P with h1 | h1
+      · rw [h1, map_one, Matrix.one_mulVec] at hsq
+        exact Or.inl (smul_left_injective ℂ hψ₀_ne (by dsimp only; rwa [one_smul])).symm
+      · rw [h1, toMatrix_neg, map_one, Matrix.neg_mulVec, Matrix.one_mulVec] at hsq
+        exact Or.inr (smul_left_injective ℂ hψ₀_ne (by dsimp only; rwa [neg_one_smul])).symm
+    have hphase : ∃ a : ZMod 4, Complex.I ^ a.val * c = 1 := by
+      rcases hcc with h1 | h1
+      · rcases mul_self_eq_one_iff.1 h1 with rfl | rfl
+        · exact ⟨0, by simp⟩
+        · exact ⟨2, by rw [show (2 : ZMod 4).val = 2 from rfl, Complex.I_sq]; ring⟩
+      · have hI : (c - Complex.I) * (c + Complex.I) = 0 := by
+          linear_combination h1 - Complex.I_mul_I
+        rcases mul_eq_zero.1 hI with h2 | h2
+        · have hcI : c = Complex.I := sub_eq_zero.1 h2
+          exact ⟨3, by rw [hcI, show (3 : ZMod 4).val = 3 from rfl, Complex.I_pow_three]; simp⟩
+        · have hcI : c = -Complex.I := eq_neg_of_add_eq_zero_left h2
+          exact ⟨1, by rw [hcI, show (1 : ZMod 4).val = 1 from rfl, pow_one]; simp⟩
+    obtain ⟨a, ha⟩ := hphase
+    refine toSymp_mem_hat_iff.2 ⟨a, ?_⟩
+    rw [← mem_toSubgroup, ← S.pauliStabilizer_codeSpace]
+    intro φ hφ
+    rw [map_mul, toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mulVec, hact φ hφ,
+      smul_smul, ha, one_smul]
+  · intro h
+    by_cases hP : P ∈ S.normalizer
+    · obtain ⟨a, ha⟩ := toSymp_mem_hat_iff.1 (h hP)
+      refine ⟨Complex.I ^ (-a).val, fun ψ _ φ hφ => ?_⟩
+      have hPa : P = scalar (-a) * (scalar a * P) := by
+        rw [← mul_assoc, ← GenPauli.scalar_add, neg_add_cancel, GenPauli.scalar_zero, one_mul]
+      rw [hPa, map_mul, toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mulVec,
+        hφ _ ha, dotProduct_smul, smul_eq_mul]
+    · obtain ⟨M, hM⟩ := S.exists_isBasis
+      refine ⟨0, fun ψ hψ φ hφ => ?_⟩
+      rw [zero_mul]
+      refine star_dotProduct_eq_zero_of_mem_syndromeSpace hM.isGeneratedBy.isHermitian
+        (Ne.symm (mt hM.isGeneratedBy.syndrome_eq_zero_iff.1 hP))
+        (hM.isGeneratedBy.syndromeSpace_zero.symm ▸ hψ) ?_
+      rw [hM.isGeneratedBy.syndromeSpace_syndrome, codeSpace_conj]
+      exact Submodule.mem_map_of_mem hφ
 
 /-- The code of a stabilizer detects a set of Pauli errors exactly when the stabilizer detects
 it in the combinatorial sense (Gottesman, Theorem 3.4, p. 50). -/
@@ -75,46 +124,26 @@ theorem corrects_codeSpace_iff {𝓔 : Set (Pauli ι)} :
 /-- The code space of a stabilizer has distance at least `d` exactly when the stabilizer has
 (Gottesman, Theorem 3.4, p. 50). -/
 theorem distGE_codeSpace_iff {d : ℕ} :
-    QCode.DistGE (X := fun _ : ι => F2) S.codeSpace d ↔ S.DistGE d :=
-  S.phaseFree.distGE_fixedSpace_iff isPrimitive_phaseChar_toPhase phaseChar_injective
+    QCode.DistGE (X := fun _ : ι => F2) S.codeSpace d ↔ S.DistGE d := by
+  rw [QCode.distGE_iff_pauli]
+  exact forall_congr' fun P => ⟨fun h hP hw => toMatrix_mem_detectable_iff.1 (h hw) hP,
+    fun h hw => toMatrix_mem_detectable_iff.2 fun hP => h hP hw⟩
 
 /-- The distance of the code space of a stabilizer is the distance of the stabilizer: the least
 weight of an element of `N(S)` that is not in `S` up to phase (Gottesman, Theorem 3.4,
 p. 50). Both are `⊤` when no qubit is encoded. -/
 theorem distance_codeSpace (S : StabCode ι) :
-    QCode.distance (X := fun _ : ι => F2) S.codeSpace = S.distance :=
-  ENat.eq_of_forall_natCast_le_iff fun _ => by
-    rw [QCode.le_distance_iff, distGE_codeSpace_iff, le_distance_iff]
+    QCode.distance (X := fun _ : ι => F2) S.codeSpace = S.distance := by
+  refine le_antisymm (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
+    (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
+  · exact le_distance_iff.2 (distGE_codeSpace_iff.1 (QCode.le_distance_iff.1 hd))
+  · exact QCode.le_distance_iff.2 (distGE_codeSpace_iff.2 (le_distance_iff.1 hd))
 
 /-- A stabilizer on `n` qubits with `k` encoded qubits and distance at least `d` gives an
 `((n, 2 ^ k, d))` code, which the book writes `[[n, k, d]]` (Gottesman, Notation 3.8, p. 51). -/
 theorem hasParams_codeSpace {d : ℕ} (h : S.DistGE d) :
     QCode.HasParams (X := fun _ : ι => F2) S.codeSpace (2 ^ S.numLogical) d :=
   ⟨S.finrank_codeSpace, distGE_codeSpace_iff.2 h⟩
-
-/-- The projector onto the code space sees only the phase part of a Pauli operator `P` that is
-trivial or outside the stabilizer up to phase: `2 ^ n tr (P Π) = (dim Q) tr P`. -/
-theorem trace_toMatrix_mul_projector {P : Pauli ι} (hP : P.toSymp ∈ S.hat → P.toSymp = 0) :
-    2 ^ Fintype.card ι * (toMatrix P * S.projector).trace =
-      finrank ℂ S.codeSpace * (toMatrix P).trace := by
-  classical
-  by_cases h0 : P.toSymp = 0
-  · have hsc : toMatrix P = phaseChar P.phase • 1 := by
-      conv_lhs => rw [GenPauli.eq_scalar_mul_ofSymp P, h0]
-      rw [map_mul, GenPauli.toMatrix_scalar,
-        show (ofSymp 0 : Pauli ι) = 1 from rfl, map_one, Matrix.mul_one]
-    rw [hsc, Matrix.smul_mul, Matrix.one_mul, S.projector_eq_projMatrix, Matrix.trace_smul,
-      Submodule.trace_projMatrix, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fun, ZMod.card,
-      smul_eq_mul, smul_eq_mul]
-    push_cast
-    ring
-  · rw [Pauli.trace_toMatrix, ite_eq_right h0, mul_zero, projector, Matrix.mul_smul,
-      Matrix.trace_smul, Matrix.mul_sum, Matrix.trace_sum, Finset.sum_eq_zero, smul_zero, mul_zero]
-    intro R hR
-    rw [← map_mul, Pauli.trace_toMatrix, ite_eq_right]
-    rw [GenPauli.toSymp_mul]
-    exact fun h => h0 (hP (eq_neg_of_add_eq_zero_left h ▸
-      neg_mem (toSymp_mem_hat (Finset.mem_filter.1 hR).2)))
 
 /-- The code of a stabilizer is degenerate for a set of Pauli errors exactly when two errors
 of the set with different classes differ by an element of the stabilizer up to phase
@@ -132,49 +161,98 @@ theorem isDegenerate_codeSpace_iff {𝓔 : Set (Pauli ι)} :
   · rintro ⟨A, hA, hA0, hAQ⟩
     by_contra hcontra
     push Not at hcontra
-    have hproj : A * S.projector = 0 := by
+    have hspan : ∀ B ∈ Submodule.span ℂ (toMatrix '' 𝓔),
+        ∃ c : Symp ι F2 → ℂ, (∀ v, c v ≠ 0 → ∃ E ∈ 𝓔, E.toSymp = v) ∧
+          B = ∑ v : Symp ι F2, c v • toMatrix (ofSymp v : Pauli ι) := by
+      intro B hB
+      induction hB using Submodule.span_induction with
+      | mem _ h =>
+        obtain ⟨E, hE, rfl⟩ := h
+        refine ⟨Pi.single E.toSymp (phaseChar E.phase), fun v hv => ?_, ?_⟩
+        · have hvE : v = E.toSymp := by
+            by_contra hne
+            exact hv (Pi.single_eq_of_ne hne _)
+          exact ⟨E, hE, hvE.symm⟩
+        · rw [Finset.sum_eq_single E.toSymp]
+          · rw [Pi.single_eq_same]
+            conv_lhs => rw [GenPauli.eq_scalar_mul_ofSymp E]
+            rw [map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
+          · intro v _ hv
+            rw [Pi.single_eq_of_ne hv, zero_smul]
+          · intro hmem
+            exact absurd (Finset.mem_univ _) hmem
+      | zero =>
+        exact ⟨0, fun _ hv => absurd rfl hv, by simp⟩
+      | add _ _ _ _ ih₁ ih₂ =>
+        obtain ⟨c₁, hc₁, rfl⟩ := ih₁
+        obtain ⟨c₂, hc₂, rfl⟩ := ih₂
+        refine ⟨c₁ + c₂, fun v hv => ?_, ?_⟩
+        · by_cases h1 : c₁ v = 0
+          · exact hc₂ v fun h2 => hv (by simp [h1, h2])
+          · exact hc₁ v h1
+        · simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
+      | smul a _ _ ih =>
+        obtain ⟨c, hc, rfl⟩ := ih
+        refine ⟨a • c, fun v hv => hc v (right_ne_zero_of_mul hv), ?_⟩
+        simp only [Pi.smul_apply, smul_eq_mul, Finset.smul_sum, smul_smul]
+    obtain ⟨c, hc, rfl⟩ := hspan A hA
+    have hproj :
+        (∑ v : Symp ι F2, c v • toMatrix (ofSymp v : Pauli ι)) * S.projector = 0 := by
       apply Matrix.mulVecLin_injective
       refine LinearMap.ext fun ψ => ?_
       simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.zero_mulVec,
         S.projector_eq_projMatrix]
       exact hAQ _ (S.codeSpace.projMatrix_mulVec_mem ψ)
+    have hcv : ∃ v, c v ≠ 0 := by
+      by_contra h0
+      push Not at h0
+      exact hA0 (Finset.sum_eq_zero fun v _ => by rw [h0 v, zero_smul])
+    obtain ⟨v, hv⟩ := hcv
+    obtain ⟨E, hE, hEv⟩ := hc v hv
+    have htr0 : ((toMatrix (ofSymp v : Pauli ι))ᴴ *
+        ((∑ w : Symp ι F2, c w • toMatrix (ofSymp w : Pauli ι)) * S.projector)).trace = 0 :=
+      by rw [hproj, Matrix.mul_zero, Matrix.trace_zero]
+    rw [Finset.sum_mul, Matrix.mul_sum, Matrix.trace_sum] at htr0
+    have htr_eq : ∑ w : Symp ι F2,
+        ((toMatrix (ofSymp v : Pauli ι))ᴴ *
+          (c w • toMatrix (ofSymp w : Pauli ι) * S.projector)).trace =
+        c v * (finrank ℂ S.codeSpace : ℂ) := by
+      rw [Finset.sum_eq_single v]
+      · rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, ← Matrix.mul_assoc,
+          conjTranspose_toMatrix, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mul,
+          S.projector_eq_projMatrix, Submodule.trace_projMatrix]
+      · intro w _ hwv
+        by_cases hcw : c w = 0
+        · simp [hcw]
+        · obtain ⟨F, hF, hFw⟩ := hc w hcw
+          rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, projector,
+            Matrix.mul_smul, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, Matrix.mul_sum,
+            Matrix.mul_sum, Matrix.trace_sum]
+          have hsum0 : ∑ P ∈ Finset.univ.filter (· ∈ S),
+              ((toMatrix (ofSymp v : Pauli ι))ᴴ *
+                (toMatrix (ofSymp w : Pauli ι) * toMatrix P)).trace = 0 := by
+            refine Finset.sum_eq_zero fun P hP => ?_
+            rw [conjTranspose_toMatrix, ← map_mul, ← map_mul, Pauli.trace_toMatrix,
+              ite_eq_right]
+            intro h0
+            have hhat : (E⁻¹ * F).toSymp ∈ S.hat := by
+              have hP' : P ∈ S := (Finset.mem_filter.1 hP).2
+              have hsymp : (E⁻¹ * F).toSymp = P⁻¹.toSymp := by
+                rw [GenPauli.toSymp_mul, GenPauli.toSymp_mul, GenPauli.toSymp_inv,
+                  GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp, ← add_assoc] at h0
+                rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_inv, hEv, hFw]
+                exact eq_neg_of_add_eq_zero_left h0
+              rw [hsymp]
+              exact toSymp_mem_hat (inv_mem hP')
+            exact hcontra E hE F hF (by rw [hEv, hFw]; exact hwv.symm) hhat
+          rw [hsum0, mul_zero, mul_zero]
+      · intro hmem
+        exact absurd (Finset.mem_univ _) hmem
+    rw [htr_eq] at htr0
     have hdim : (finrank ℂ S.codeSpace : ℂ) ≠ 0 := by
       rw [S.finrank_codeSpace]
       exact_mod_cast (pow_pos two_pos S.numLogical).ne'
-    -- `A` is orthogonal to every error of the set
-    have horth : ∀ E ∈ 𝓔, ((toMatrix E)ᴴ * A).trace = 0 := by
-      intro E hE
-      have h : ∀ B ∈ Submodule.span ℂ (toMatrix '' 𝓔),
-          2 ^ Fintype.card ι * ((toMatrix E)ᴴ * (B * S.projector)).trace =
-            finrank ℂ S.codeSpace * ((toMatrix E)ᴴ * B).trace := by
-        intro B hB
-        induction hB using Submodule.span_induction with
-        | mem _ h =>
-          obtain ⟨F, hF, rfl⟩ := h
-          rw [← Matrix.mul_assoc, conjTranspose_toMatrix, ← map_mul]
-          refine trace_toMatrix_mul_projector fun h => ?_
-          by_contra hne
-          refine hcontra E hE F hF (fun hEF => hne ?_) h
-          rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, hEF, neg_add_cancel]
-        | zero => simp
-        | add _ _ _ _ h₁ h₂ =>
-          simp only [Matrix.add_mul, Matrix.trace_add, mul_add, h₁, h₂]
-        | smul a _ _ h =>
-          simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul,
-            mul_left_comm _ a, h]
-      have := h A hA
-      rw [hproj, Matrix.mul_zero, Matrix.trace_zero, mul_zero] at this
-      exact (mul_eq_zero.1 this.symm).resolve_left hdim
-    have hself : ∀ B ∈ Submodule.span ℂ (toMatrix '' 𝓔), (Bᴴ * A).trace = 0 := by
-      intro B hB
-      induction hB using Submodule.span_induction with
-      | mem _ h =>
-        obtain ⟨E, hE, rfl⟩ := h
-        exact horth E hE
-      | zero => simp
-      | add _ _ _ _ h₁ h₂ => rw [conjTranspose_add, Matrix.add_mul, trace_add, h₁, h₂, add_zero]
-      | smul a _ _ h => rw [conjTranspose_smul, Matrix.smul_mul, trace_smul, h, smul_zero]
-    exact hA0 (trace_conjTranspose_mul_self_eq_zero_iff.1 (hself A hA))
+    exact hv ((mul_eq_zero.1 htr0).resolve_right hdim)
   · rintro ⟨E, hE, F, hF, hne, hhat⟩
     obtain ⟨a, ha⟩ := toSymp_mem_hat_iff.1 hhat
     refine ⟨toMatrix E - Complex.I ^ a.val • toMatrix F, ?_, ?_, ?_⟩

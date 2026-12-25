@@ -134,19 +134,6 @@ theorem exists_clean [DecidableEq ι] {W H : LinearCode K ι} (hHW : H ≤ W.dua
 
 end LinearCode
 
-/-- For `U ≤ V`, the count `dim (V ∩ A) - dim (U ∩ A)` vanishes exactly when `V ∩ A ≤ U`. -/
-theorem Submodule.finrank_inf_sub_finrank_inf_eq_zero_iff {K M : Type*} [Field K]
-    [AddCommGroup M] [Module K M] [FiniteDimensional K M] {U V : Submodule K M} (h : U ≤ V)
-    (A : Submodule K M) :
-    Module.finrank K (V ⊓ A : Submodule K M) - Module.finrank K (U ⊓ A : Submodule K M) = 0 ↔
-      V ⊓ A ≤ U := by
-  rw [Nat.sub_eq_zero_iff_le]
-  constructor
-  · intro h'
-    rw [← Submodule.eq_of_le_of_finrank_le (inf_le_inf_right A h) h']
-    exact inf_le_left
-  · exact fun h' => Submodule.finrank_mono fun v hv => ⟨h' hv, hv.2⟩
-
 namespace CSSCode
 
 open LinearCode
@@ -188,14 +175,30 @@ theorem zCount_add_xCount_compl (A : Finset ι) :
 omit [DecidableEq ι] in
 /-- No nontrivial `X`-type logical operator is supported on `A` exactly when `xCount A = 0`. -/
 theorem xCount_eq_zero_iff (A : Finset ι) :
-    C.xCount A = 0 ↔ C.C_Z.dual ⊓ supp (A : Set ι) ≤ C.C_X :=
-  Submodule.finrank_inf_sub_finrank_inf_eq_zero_iff C.orth _
+    C.xCount A = 0 ↔ C.C_Z.dual ⊓ supp (A : Set ι) ≤ C.C_X := by
+  rw [xCount, Nat.sub_eq_zero_iff_le]
+  have hle : C.C_X ⊓ supp (A : Set ι) ≤ C.C_Z.dual ⊓ supp (A : Set ι) :=
+    inf_le_inf_right _ C.orth
+  constructor
+  · intro h
+    rw [← Submodule.eq_of_le_of_finrank_le hle h]
+    exact inf_le_left
+  · intro h
+    exact Submodule.finrank_mono fun v hv => ⟨h hv, hv.2⟩
 
 omit [DecidableEq ι] in
 /-- No nontrivial `Z`-type logical operator is supported on `A` exactly when `zCount A = 0`. -/
 theorem zCount_eq_zero_iff (A : Finset ι) :
-    C.zCount A = 0 ↔ C.C_X.dual ⊓ supp (A : Set ι) ≤ C.C_Z :=
-  Submodule.finrank_inf_sub_finrank_inf_eq_zero_iff C.C_Z_le_C_X_dual _
+    C.zCount A = 0 ↔ C.C_X.dual ⊓ supp (A : Set ι) ≤ C.C_Z := by
+  rw [zCount, Nat.sub_eq_zero_iff_le]
+  have hle : C.C_Z ⊓ supp (A : Set ι) ≤ C.C_X.dual ⊓ supp (A : Set ι) :=
+    inf_le_inf_right _ C.C_Z_le_C_X_dual
+  constructor
+  · intro h
+    rw [← Submodule.eq_of_le_of_finrank_le hle h]
+    exact inf_le_left
+  · intro h
+    exact Submodule.finrank_mono fun v hv => ⟨h hv, hv.2⟩
 
 /-- If no nontrivial `X`-type logical operator is supported on `A`, all `k` `Z`-type logical
 operators are supported on `Aᶜ`. -/
@@ -231,15 +234,29 @@ omit [DecidableEq ι] in
 /-- A region of fewer qubits than the `X`-distance supports no nontrivial `X`-type logical
 operator. -/
 theorem dual_inf_supp_le_of_xDistGE {d : ℕ} (hd : C.XDistGE d) {A : Finset ι}
-    (hA : A.card < d) : C.C_Z.dual ⊓ supp (A : Set ι) ≤ C.C_X :=
-  fun x ⟨hx, hxA⟩ => hd x hx ((hammingNorm_le_card_of_forall_notMem hxA).trans_lt hA)
+    (hA : A.card < d) : C.C_Z.dual ⊓ supp (A : Set ι) ≤ C.C_X := by
+  classical
+  intro x ⟨hx, hxA⟩
+  refine hd x hx (lt_of_le_of_lt ?_ hA)
+  rw [hammingNorm]
+  refine Finset.card_le_card fun i hi => ?_
+  rw [Finset.mem_filter] at hi
+  by_contra h
+  exact hi.2 (hxA i h)
 
 omit [DecidableEq ι] in
 /-- A region of fewer qubits than the `Z`-distance supports no nontrivial `Z`-type logical
 operator. -/
 theorem dual_inf_supp_le_of_zDistGE {d : ℕ} (hd : C.ZDistGE d) {A : Finset ι}
-    (hA : A.card < d) : C.C_X.dual ⊓ supp (A : Set ι) ≤ C.C_Z :=
-  fun z ⟨hz, hzA⟩ => hd z hz ((hammingNorm_le_card_of_forall_notMem hzA).trans_lt hA)
+    (hA : A.card < d) : C.C_X.dual ⊓ supp (A : Set ι) ≤ C.C_Z := by
+  classical
+  intro z ⟨hz, hzA⟩
+  refine hd z hz (lt_of_le_of_lt ?_ hA)
+  rw [hammingNorm]
+  refine Finset.card_le_card fun i hi => ?_
+  rw [Finset.mem_filter] at hi
+  by_contra h
+  exact hi.2 (hzA i h)
 
 /-- `Z`-type logical operators avoid any region of fewer qubits than the `X`-distance. -/
 theorem exists_z_clean_of_card_lt {d : ℕ} (hd : C.XDistGE d) {A : Finset ι} (hA : A.card < d)

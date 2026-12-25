@@ -27,11 +27,9 @@ variable {Circ : Type x} {Out : Circ → Type v} [∀ C, Fintype (Out C)]
   {L : Circ → ℕ → Type u} [∀ C k, Fintype (L C k)] [∀ C k, DecidableEq (L C k)]
 
 /-- The protocol family with the circuits `base C` at the level `0` and their simulations `sim C k`
-at the levels `k + 1`, all of which can run without faults. -/
+at the levels `k + 1`. -/
 abbrev ofAccurate (base : ∀ C, NoisyCircuit.{u, v, w} (L₀ C) (Out C))
-    (sim : ∀ C k, NoisyCircuit.{u, v, w} (L C k) (Out C))
-    (hbase : ∀ C, Nonempty ((base C).Real ∅)) (hsim : ∀ C k, Nonempty ((sim C k).Real ∅)) :
-    ProtocolFamily.{u, v, w, x} where
+    (sim : ∀ C k, NoisyCircuit.{u, v, w} (L C k) (Out C)) : ProtocolFamily.{u, v, w, x} where
   Circ := Circ
   Out := Out
   Loc C
@@ -46,13 +44,9 @@ abbrev ofAccurate (base : ∀ C, NoisyCircuit.{u, v, w} (L₀ C) (Out C))
   tower C
     | 0 => base C
     | k + 1 => sim C k
-  nonempty_real C
-    | 0 => hbase C
-    | k + 1 => hsim C k
 
 variable {base : ∀ C, NoisyCircuit.{u, v, w} (L₀ C) (Out C)}
   {sim : ∀ C k, NoisyCircuit.{u, v, w} (L C k) (Out C)}
-  {hbase : ∀ C, Nonempty ((base C).Real ∅)} {hsim : ∀ C k, Nonempty ((sim C k).Real ∅)}
 
 /-- If the simulation `sim C k` of a circuit with `T` locations has at most
 `T * (c * log (T / 2 ^ (-(k + 1))) ^ d)` locations, and its error is at most `2 ^ (-(k + 1))` for
@@ -63,11 +57,10 @@ theorem tolerates_ofAccurate {c p : ℝ} {d : ℕ} (hc : 0 ≤ c)
       (c * Real.log (Fintype.card (L₀ C) / (1 / 2) ^ (k + 1)) ^ d))
     (ha : ∀ C k (I : Type) [Fintype I] (ν : AdvNoise (sim C k) I), (∀ l, ν.rate l ≤ p) →
       statDist ν.out (base C).ideal ≤ (1 / 2) ^ (k + 1)) :
-    (ofAccurate base sim hbase hsim).Tolerates p := by
+    (ofAccurate base sim).Tolerates p := by
   have he (k : ℕ) : (0 : ℝ) < (1 / 2) ^ (k + 1) := by positivity
   refine ⟨max 1 (c * 2 ^ d), d, fun (C : Circ) ε hε => ?_⟩
-  have h₀ : (Fintype.card ((ofAccurate base sim hbase hsim).Loc C 0) : ℝ) =
-      Fintype.card (L₀ C) := rfl
+  have h₀ : (Fintype.card ((ofAccurate base sim).Loc C 0) : ℝ) = Fintype.card (L₀ C) := rfl
   rw [h₀, Real.rpow_natCast]
   have hv : (0 : ℝ) < Fintype.card (L₀ C) := Nat.cast_pos.mpr (hT C)
   set T := (Fintype.card (L₀ C) : ℝ)

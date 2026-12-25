@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.Combinatorics.PermMap
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Logic.Equiv.Fintype
@@ -59,12 +58,23 @@ def fiber (S T : Finset α) : Finset (Perm α) :=
   univ.filter fun σ => S.map σ.toEmbedding = T
 
 omit [Fintype α] [DecidableEq α] in
+theorem exists_perm_map_eq [Finite α] {S T : Finset α} (h : #S = #T) :
+    ∃ τ : Perm α, S.map τ.toEmbedding = T := by
+  classical
+  have := Fintype.ofFinite α
+  have e : {x // x ∈ S} ≃ {x // x ∈ T} := Fintype.equivOfCardEq (by simp [h])
+  refine ⟨Equiv.extendSubtype e, Finset.eq_of_subset_of_card_le ?_ (by simp [h])⟩
+  intro y hy
+  obtain ⟨x, hx, rfl⟩ := Finset.mem_map.1 hy
+  exact Equiv.extendSubtype_mem e x hx
+
+omit [Fintype α] [DecidableEq α] in
 theorem map_mul (S : Finset α) (τ σ : Perm α) :
     S.map (τ * σ).toEmbedding = (S.map σ.toEmbedding).map τ.toEmbedding := by
   rw [Finset.map_map]; rfl
 
 theorem card_fiber_eq {S T : Finset α} (h : #S = #T) : #(fiber S T) = #(fiber S S) := by
-  obtain ⟨τ, hτ⟩ := Finset.exists_perm_map_eq h
+  obtain ⟨τ, hτ⟩ := exists_perm_map_eq h
   symm
   refine Finset.card_nbij' (fun σ => τ * σ) (fun σ => τ⁻¹ * σ) ?_ ?_ ?_ ?_
   · intro σ hσ

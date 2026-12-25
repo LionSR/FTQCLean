@@ -68,12 +68,6 @@ theorem card_roZSet (b : Fin S.sh.nZ) (R : Finset (Fin (T + 1))) :
   card_image_of_injective _ (roZ_injective b)
 
 omit [Fintype V] in
-/-- The readout errors of a check in the rounds `m0, …, m1` are `m1 + 1 - m0` faults. -/
-theorem card_roZSet_window (b : Fin S.sh.nZ) {m0 m1 : ℕ} (hm1 : m1 ≤ T) :
-    (roZSet S b (window T m0 m1)).card = m1 + 1 - m0 := by
-  rw [card_roZSet, card_window hm1]
-
-omit [Fintype V] in
 theorem mechLoc_injOn_roZSet (b : Fin S.sh.nZ) (R : Finset (Fin (T + 1))) :
     Set.InjOn (mechLoc (S := S.sh) (T := T))
       (roZSet S b R : Set (Mech V S.sh.nX S.sh.nZ S.sh.W T)) := by
@@ -186,7 +180,20 @@ theorem tvR_depol_logical_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode
         (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
           (zeroInput (S := S.sh) (T := T) B hB))) := by
   rw [zBornLaw_zeroInput]
-  have hdet' := cleanDetObsProb_zeroInput B hB E W hWz hWX hz
+  have hdet' : ∀ x, cleanDetObsProb (circT S) (detectorsTM S E W)
+      (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
+        (star (zeroInput (S := S.sh) (T := T) B hB))) x = if x = (d₀, 0) then 1 else 0 := by
+    rintro ⟨d, o⟩
+    by_cases hdd : d = d₀
+    · subst hdd
+      have hsum := sum_cleanDetObsProb_circT ⊥ B hB (zeroInput_mem (S := S.sh) (T := T) B hB) E
+        W hWz hWX o
+      rw [Finset.sum_eq_single d (fun d' _ hd' => hz d' o hd')
+        (fun h => absurd (mem_univ _) h), zBornLaw_zeroInput] at hsum
+      rw [hsum]
+      simp [delta, Prod.ext_iff]
+    · rw [hz d o hdd]
+      simp [Prod.ext_iff, hdd]
   exact le_tvDist_mixedDecodedOutLaw_exclusive _ _ _ dec _ d₀ 0 hdet' hG hlog hk hkG
     (r := p / 16) (p := p) (by positivity) (by linarith) hp0 hp1 (sum_fiber_mechLoc_le hp0)
 
@@ -234,10 +241,22 @@ theorem tvR_threshold_depol_logical (B : LinearCode F2 V) (hB : B ≤ (⊥ : Lin
                   (star (zeroInput (S := S.sh) (T := T) B hB))) (depolWeight S.sh T p))
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (zeroInput (S := S.sh) (T := T) B hB))) := by
-  obtain ⟨d₀, hz, hup⟩ := exists_reference_tvR_le ⊥ B hB hsub E hconst hdet W hWz
-    hWX hX hZ hN1 hd hmin.isClusterHalving
-  exact ⟨d₀, hup, fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
+  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
+    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) ⊥ B hB)
+    (detectorsTM_isDeterministic_B ⊥ B hB E W hdet)
+    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
+  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
     tvR_depol_logical_ge B hB E W hWz hWX dec' d₀
       (hz (zeroInput_mem (S := S.sh) (T := T) B hB)) hG hlog hk hkG hp0' hp1'⟩
+  have hlaw : cleanObsLaw (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) d₀ =
+      zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
+    funext o
+    rw [← sum_cleanDetObsProb_circT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
+      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
+  rw [← hlaw]
+  exact qicCircuit_decoded_tv_le_random_of_ldpc (circT S) (detectorsTM S E W) (faultModelT S)
+    hmin.isClusterHalving (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hd
+    hN1 _ d₀ (hz hψ) (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ))
+    hw hp0 hp
 
 end TVExtraction

@@ -135,7 +135,7 @@ theorem hammingNorm_flip (c : ι → ZMod 2) (i : ι) :
       ext j
       by_cases hj : j = i
       · subst hj
-        have h2 : c j + 1 = 0 := by rw [F2.eq_one_of_ne_zero hci]; rfl
+        have h2 : c j + 1 = 0 := by rw [LinearCode.eq_one_of_ne_zero hci]; rfl
         simp [flip_apply_self, h2]
       · simp [flip_apply_ne c hj, hj]
     rw [this, card_erase_of_mem (by simp [hci])]
@@ -284,7 +284,7 @@ theorem six_mul_card_weight_three (hC : IsPerfect C) (h0 : (0 : ι → ZMod 2) �
   obtain ⟨h1, h2⟩ := A_one_two hC h0
   have e := choose_succ hC 1
   rw [h1, h2, mul_zero, zero_add, zero_add] at e
-  have h := LinearCode.QaryLloyd.two_mul_choose_two (Fintype.card ι)
+  have h := LinearCode.Lloyd.two_mul_choose_two (Fintype.card ι)
   rw [show (1 + 1 : ℕ) = 2 from rfl, show (1 + 2 : ℕ) = 3 from rfl] at e
   rw [e] at h
   push_cast at h

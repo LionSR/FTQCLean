@@ -105,7 +105,7 @@ private theorem coe_inv_unitary (U : Matrix.unitaryGroup (ι → F2) ℂ) :
   rw [← Matrix.star_eq_conjTranspose]
   rfl
 
-theorem coe_conj_toUnitary (U : Matrix.unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
+private theorem coe_conj_toUnitary (U : Matrix.unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
     ((U * Pauli.toUnitary P * U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
       Matrix (ι → F2) (ι → F2) ℂ) =
       (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P *

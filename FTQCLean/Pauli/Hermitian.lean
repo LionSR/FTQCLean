@@ -145,12 +145,6 @@ theorem isHermitian_iff_eq_herm {P : Pauli ι} :
   revert k m
   decide
 
-/-- Every Pauli operator is a phase times the Hermitian operator above its vector. -/
-theorem eq_scalar_mul_herm (P : Pauli ι) :
-    P = scalar (P.phase - (numY P.toSymp : ZMod 4)) * herm P.toSymp := by
-  rw [GenPauli.scalar_mul_eq]
-  exact GenPauli.ext rfl rfl (by simp)
-
 /-- Every element of the Pauli group is Hermitian or `i` times a Hermitian element, that is,
 Hermitian or anti-Hermitian. -/
 theorem isHermitian_or (P : Pauli ι) : P.IsHermitian ∨ (scalar 1 * P).IsHermitian := by

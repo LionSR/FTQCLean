@@ -237,7 +237,7 @@ initial state, the last frame fixes the run. -/
 theorem act_runC_of_chain {M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ} {P : List (L × Op Q)}
     {U V : PFrame L Q} (h : Chain M P U V) (h0 : U.act cfg0 = cfg0) :
     V.act (runC P M) = runC P M := by
-  unfold runC runF
+  unfold runC
   rw [← foldl_slotC_act M P U V cfg0 h, h0]
 
 omit [Fintype L] in

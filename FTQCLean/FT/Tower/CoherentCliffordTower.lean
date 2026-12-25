@@ -32,9 +32,8 @@ threshold only for stochastic Pauli noise (`STower.towerS_born_statDist_le`).
    probability in the ideal circuit. The fault path is expanded into Pauli faults
    (`QCoh.mem_span_skraus`), and each Pauli-fault circuit is handled by the Born-rule level
    reduction `STower.levelReductionS` (Lemma 14.5 and Theorem 14.6 for the Steane tower).
-4. **Theorem 15.5** (`QCoh.wrongProbQ_le_of_cover`, `QCoh.wrongProbQ_tower_le`,
-   `QCoh.exists_level_wrongProbQ_le`): the probability of an outcome that the ideal circuit never
-   produces is at most
+4. **Theorem 15.5** (`QCoh.wrongProbQ_tower_le`, `QCoh.exists_level_wrongProbQ_le`): the
+   probability of an outcome that the ideal circuit never produces is at most
    `(((1 + p_L) ^ T - 1) ‖h₀‖) ^ 2`, `p_L = p_th (q / p_th) ^ (2 ^ L)`, `p_th = 1 / 10484640`; it
    tends to `0` with the level below threshold, and the accuracy `δ` is reached with
    `450 x ^ (log₂ 450) T` locations, `x = O(log (T / δ))` (`QCoh.exists_level_polylog`).
@@ -51,9 +50,7 @@ threshold only for stochastic Pauli noise (`STower.towerS_born_statDist_le`).
   good part of the final state is a coherent superposition of Pauli-fault circuits sharing the
   bath, and only its support is controlled; a statistical-distance bound for random ideal outcomes
   would need the decoded good part to be the ideal state tensored with junk (the book's ideal
-  decoder), which is not proved here. The statistical-distance bound, for isometric noise with
-  outcome-independent ideal bath dynamics, is `QCoh.exists_level_polylog_statDist_clifford`
-  (`FTQCLean.FT.Tower.CoherentCliffordPolylog`).
+  decoder), which is not proved here.
 * The Steane code (`t = 1`), Clifford circuits whose locations act on prepared qubits
   (`HTower.PrepFirstH`), all qubits starting in `|0⟩`, a pure initial bath state `h₀`; the tower is
   `STower.towerS` (waits on unprepared qubits turned into preparations).
@@ -249,39 +246,35 @@ theorem norm_initVec (L Q : Type) [Fintype L] [DecidableEq L] [Fintype Q] [Decid
 
 variable [Nontrivial H]
 
-omit [Nontrivial H] in
-/-- **Theorem 15.5 on the quantum Clifford tower, for any fault-path expansion.** Let the
-evolution `U` of the level-`L` simulation of `C` be a sum of operators `W_Φ` over the sets `Φ` of
-its locations, locally bounded with the rate `q₀` (below the threshold), each mapping the initial
-state only to registers whose outcome has positive Born probability for some Pauli fault pattern
-confined to `Φ`. Then the final state gives an outcome that the ideal circuit never produces with
-probability at most `(((1 + p_L) ^ T - 1) ‖h₀‖) ^ 2`. -/
-theorem wrongProbQ_le_of_cover (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
-    (L : ℕ) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2)
-    (hth : q₀ ≤ thresholdRate cohS 1)
-    (W : Finset (towerS C L).L → CoherentTower.Op (Cfg (towerS C L).L (towerS C L).Q) H)
-    (U : CoherentTower.Op (Cfg (towerS C L).L (towerS C L).Q) H) (hsum : ∑ Φ, W Φ = U)
-    (hW : IsLocallyBounded W fun _ => q₀) (h₀ : H)
-    (hsupp : ∀ Φ p, W Φ (initVec _ _ h₀) p ≠ 0 → ∃ F : (towerS C L).L → Fault,
-      (∀ l, l ∉ Φ → F l = 0) ∧
-        0 < (towerS C L).bornLaw F ((towerS C L).readout (regRec (towerS C L).prog p.1))) :
-    wrongProbQ C (towerS C L) (U (initVec _ _ h₀)) ≤
+/-- **Theorem 15.5 for the quantum Clifford tower, the bound** (Gottesman, Theorem 15.5 with
+Lemmas 15.6, 15.7, Procedure 14.1 and eqs. (15.97)-(15.104)). Let `C` be a Clifford circuit with
+`T` locations acting on prepared qubits, `L` a level of its Steane tower, and let the level-`L`
+circuit undergo coherent non-Markovian noise with a shared bath (`QNoise`) with amplitude `q₀` per
+location, `(1 + 4 q₀) ^ 810 ≤ 2` and `q₀ ≤ p_th = 1 / 10484640` (`thresholdRate cohS 1`). From
+`|0⟩ ⊗ |0…0⟩ ⊗ h₀`, the final state gives an outcome that the ideal circuit `C` never produces
+with probability at most `(((1 + p_L) ^ T - 1) ‖h₀‖) ^ 2`, `p_L = p_th (q₀ / p_th) ^ (2 ^ L)`.
+Nothing is assumed of the levels. -/
+theorem wrongProbQ_tower_le (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog) (L : ℕ)
+    {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2)
+    (hth : q₀ ≤ thresholdRate cohS 1) (N : QNoise (towerS C L) H q₀) (h₀ : H) :
+    wrongProbQ C (towerS C L) (N.evolution (initVec _ _ h₀)) ≤
       (((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1) * ‖h₀‖) ^ 2 := by
+  obtain ⟨hsum, hW⟩ := N.sum_pathOp_and_isLocallyBounded
   set ψ₀ := initVec (towerS C L).L (towerS C L).Q h₀
-  set good := ∑ Φ with cbadS C L Φ = ∅, W Φ with hgooddef
-  set bad := ∑ Φ with ¬ cbadS C L Φ = ∅, W Φ with hbaddef
-  have hev : U = good + bad := by
+  set good := ∑ Φ with cbadS C L Φ = ∅, N.pathOp Φ with hgooddef
+  set bad := ∑ Φ with ¬ cbadS C L Φ = ∅, N.pathOp Φ with hbaddef
+  have hev : N.evolution = good + bad := by
     rw [← hsum]
     exact (sum_filter_add_sum_filter_not _ _ _).symm
   have hbad : ‖bad‖ ≤ (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1 :=
-    norm_sum_cbadS_ne_le C hq₀ hsmall hth L W hW
+    norm_sum_cbadS_ne_le C hq₀ hsmall hth L N.pathOp hW
   have hgood : ∀ p, C.bornLaw 0 ((towerS C L).readout (regRec (towerS C L).prog p.1)) = 0 →
       good ψ₀ p = 0 := by
     intro p hp
-    rw [hgooddef, FunLike.coe_sum, Finset.sum_apply, QCoh.sum_apply']
+    rw [hgooddef, FunLike.coe_sum, Finset.sum_apply, sum_apply']
     refine sum_eq_zero fun Φ hΦ => ?_
     by_contra hne
-    obtain ⟨F, hF, hpos⟩ := hsupp Φ p hne
+    obtain ⟨F, hF, hpos⟩ := N.bornLaw_pos_of_pathOp_ne_zero Φ h₀ p hne
     rw [bornLaw_eq_of_cbadS_eq_empty C hC L Φ F hF (mem_filter.mp hΦ).2, hp] at hpos
     exact lt_irrefl _ hpos
   rw [hev]
@@ -301,22 +294,6 @@ theorem wrongProbQ_le_of_cover (C : STower.Circuit Out) (hC : PrepFirstH C.gates
     _ ≤ _ := by
         rw [norm_initVec]
         gcongr
-
-/-- **Theorem 15.5 for the quantum Clifford tower, the bound** (Gottesman, Theorem 15.5 with
-Lemmas 15.6, 15.7, Procedure 14.1 and eqs. (15.97)-(15.104)). Let `C` be a Clifford circuit with
-`T` locations acting on prepared qubits, `L` a level of its Steane tower, and let the level-`L`
-circuit undergo coherent non-Markovian noise with a shared bath (`QNoise`) with amplitude `q₀` per
-location, `(1 + 4 q₀) ^ 810 ≤ 2` and `q₀ ≤ p_th = 1 / 10484640` (`thresholdRate cohS 1`). From
-`|0⟩ ⊗ |0…0⟩ ⊗ h₀`, the final state gives an outcome that the ideal circuit `C` never produces
-with probability at most `(((1 + p_L) ^ T - 1) ‖h₀‖) ^ 2`, `p_L = p_th (q₀ / p_th) ^ (2 ^ L)`.
-Nothing is assumed of the levels. -/
-theorem wrongProbQ_tower_le (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog) (L : ℕ)
-    {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2)
-    (hth : q₀ ≤ thresholdRate cohS 1) (N : QNoise (towerS C L) H q₀) (h₀ : H) :
-    wrongProbQ C (towerS C L) (N.evolution (initVec _ _ h₀)) ≤
-      (((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ Fintype.card C.L - 1) * ‖h₀‖) ^ 2 :=
-  wrongProbQ_le_of_cover C hC L hq₀ hsmall hth _ _ N.sum_pathOp_and_isLocallyBounded.1
-    N.sum_pathOp_and_isLocallyBounded.2 h₀ fun Φ p => N.bornLaw_pos_of_pathOp_ne_zero Φ h₀ p
 
 /-- **Theorem 15.5 for the quantum Clifford tower, the threshold**: below the threshold, for every
 `ε > 0` there is a level from which on every simulation of `C` under every coherent non-Markovian
@@ -384,18 +361,6 @@ theorem exists_level_wrongProbQ (C : STower.Circuit Out) (hC : PrepFirstH C.gate
   exists_level_wrongProbQ_le C hC hq₀ (small_cohS hq₀ hlt.le)
     (by rw [thresholdRate_cohS]; exact hlt) hε
 
-/-- **The arithmetic of the polylogarithmic overhead**: at the level `L = ⌈log₂ x⌉₊`,
-`x = max 1 (log (e T / (c δ)) / log (1 / (c q)))`, `c = 10484640`, the bad part of the tower is at
-most `δ`. -/
-theorem polylog_level_le (T : ℕ) {q : ℝ} (hq : 0 < q) (hq1 : q < 1 / 10484640) {δ : ℝ}
-    (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
-    (1 + NonMarkovianLevel.towerRate cohS 1 q
-      ⌈Real.logb 2 (max 1 (Real.log (Real.exp 1 * T / (10484640 * δ)) /
-        Real.log (1 / (10484640 * q))))⌉₊) ^ T - 1 ≤ δ := by
-  have h := CoherentTower.one_add_towerRate_pow_sub_one_le cohS_pos T hq
-    (by rw [cohS_eq]; linarith) hδ hδ1
-  simpa only [cohS_eq] using h
-
 /-- **Theorem 15.5 with its overhead, for the quantum Clifford tower** (Gottesman, Theorem 15.5:
 "the overhead is polylogarithmic in `T / ε`"). For every coherent amplitude
 `0 < q < 1 / 10484640` and every accuracy `0 < δ ≤ 1` there is a level `L` such that every
@@ -410,19 +375,61 @@ theorem exists_level_polylog (C : STower.Circuit Out) (hC : PrepFirstH C.gates �
       (Fintype.card (towerS C L).L : ℝ) ≤ 450 *
         max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (10484640 * δ)) /
           Real.log (1 / (10484640 * q))) ^ Real.logb 2 450 * Fintype.card C.L := by
+  set c : ℝ := 10484640 with hcdef
   set T := Fintype.card C.L with hT
+  have hc : 0 < c := by norm_num [hcdef]
+  have hcq : c * q < 1 := by
+    calc c * q < c * (1 / 10484640) := by gcongr
+      _ = 1 := by norm_num [hcdef]
+  have hcq0 : 0 < c * q := mul_pos hc hq
   have hth : q ≤ thresholdRate cohS 1 := by rw [thresholdRate_cohS]; exact hq1.le
-  set x := max 1 (Real.log (Real.exp 1 * T / (10484640 * δ)) /
-    Real.log (1 / (10484640 * q))) with hx
+  set x := max 1 (Real.log (Real.exp 1 * T / (c * δ)) / Real.log (1 / (c * q))) with hx
   have hx1 : 1 ≤ x := le_max_left _ _
+  have hx0 : 0 < x := lt_of_lt_of_le one_pos hx1
   set L := ⌈Real.logb 2 x⌉₊ with hL
+  have h2L : x ≤ ((2 ^ L : ℕ) : ℝ) := by
+    calc x = (2 : ℝ) ^ Real.logb 2 x := (Real.rpow_logb two_pos (by norm_num) hx0).symm
+      _ ≤ (2 : ℝ) ^ ((L : ℕ) : ℝ) := Real.rpow_le_rpow_of_exponent_le one_le_two (Nat.le_ceil _)
+      _ = ((2 ^ L : ℕ) : ℝ) := by rw [Real.rpow_natCast]; push_cast; rfl
   refine ⟨L, fun N h₀ => ?_, ?_⟩
   · refine (wrongProbQ_tower_le C hC L hq.le (small_cohS hq.le hq1.le) hth N h₀).trans ?_
-    have h0 : 0 ≤ (1 + NonMarkovianLevel.towerRate cohS 1 q L) ^ T - 1 :=
-      sub_nonneg.2 (one_le_pow₀ (by
-        linarith [NonMarkovianLevel.towerRate_nonneg (t := 1) cohS_pos hq.le L]))
+    rw [CoherentTower.towerRate_eq_iterate cohS_pos le_rfl, cohS_eq,
+      iterate_sq_eq (by norm_num : (10484640 : ℝ) ≠ 0)]
+    have hrate0 : 0 ≤ (c * q) ^ 2 ^ L / c := by positivity
+    have hbound : (1 + (c * q) ^ 2 ^ L / c) ^ T - 1 ≤ δ := by
+      rcases Nat.eq_zero_or_pos T with hT0 | hTpos
+      · rw [hT0, pow_zero, sub_self]
+        exact hδ.le
+      have hT0 : (0 : ℝ) < T := by exact_mod_cast hTpos
+      have he := Real.exp_pos 1
+      have hδ' : 0 < c * δ / (Real.exp 1 * T) := by positivity
+      have hlog : Real.log (c * δ / (Real.exp 1 * T)) / Real.log (c * q) ≤ ((2 ^ L : ℕ) : ℝ) := by
+        refine le_trans (le_of_eq ?_) ((le_max_right _ _).trans h2L)
+        have h1 : Real.log (c * δ / (Real.exp 1 * T)) = -Real.log (Real.exp 1 * T / (c * δ)) := by
+          rw [← Real.log_inv, inv_div]
+        have h2 : Real.log (c * q) = -Real.log (1 / (c * q)) := by
+          rw [← Real.log_inv, one_div, inv_inv]
+        rw [h1, h2, neg_div_neg_eq]
+      have hpow := pow_le_of_log_div_log_le hcq0 hcq hδ' hlog
+      have hp : (c * q) ^ 2 ^ L / c ≤ δ / (Real.exp 1 * T) := by
+        rw [div_le_iff₀ hc]
+        calc (c * q) ^ 2 ^ L ≤ c * δ / (Real.exp 1 * T) := hpow
+          _ = δ / (Real.exp 1 * T) * c := by ring
+      have hTp : (T : ℝ) * ((c * q) ^ 2 ^ L / c) ≤ δ / Real.exp 1 := by
+        calc (T : ℝ) * ((c * q) ^ 2 ^ L / c) ≤ T * (δ / (Real.exp 1 * T)) :=
+              mul_le_mul_of_nonneg_left hp hT0.le
+          _ = δ / Real.exp 1 := by field_simp
+      have he1 : 1 ≤ Real.exp 1 := Real.one_le_exp zero_le_one
+      have hTp1 : (T : ℝ) * ((c * q) ^ 2 ^ L / c) ≤ 1 :=
+        hTp.trans ((div_le_one he).mpr (hδ1.trans he1))
+      refine (NonMarkovianOverhead.one_add_pow_sub_one_le hrate0 hTp1).trans ?_
+      calc Real.exp 1 * (T * ((c * q) ^ 2 ^ L / c)) ≤ Real.exp 1 * (δ / Real.exp 1) :=
+            mul_le_mul_of_nonneg_left hTp he.le
+        _ = δ := by field_simp
+    have h0 : 0 ≤ (1 + (c * q) ^ 2 ^ L / c) ^ T - 1 := by
+      have : (1 : ℝ) ≤ (1 + (c * q) ^ 2 ^ L / c) ^ T := one_le_pow₀ (by linarith)
+      linarith
     gcongr
-    exact polylog_level_le T hq hq1 hδ hδ1
   · have h1 : (Fintype.card (towerS C L).L : ℝ) ≤ ((450 ^ L : ℕ) : ℝ) * T := by
       exact_mod_cast card_towerS_le C L
     refine h1.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))

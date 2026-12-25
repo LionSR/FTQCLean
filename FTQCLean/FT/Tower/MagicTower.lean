@@ -523,6 +523,9 @@ theorem trace_rhoA_pmat (a b : Fin 2 → F2) :
   · simp
   · simp
 
+theorem sqrt2_ne : (Real.sqrt 2 : ℂ) ≠ 0 := by
+  exact_mod_cast (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)).ne'
+
 theorem sqrt2_sq : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
   exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
 

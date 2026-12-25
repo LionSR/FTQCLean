@@ -40,8 +40,8 @@ of the edge weights.
   is tight, the weight grows by exactly `x₁ + xₙ`; when `vₙ` is unmatched the number of
   edges grows by one.
 * `berge`, `isMaxCard_iff_no_augPath`: Berge's theorem. A matching has maximum cardinality
-  if and only if it has no augmenting path between two unmatched vertices. The proof is
-  by induction: it removes an edge of each matching and lifts the path of the smaller ones.
+  if and only if it has no augmenting path between two unmatched vertices. The proof removes
+  common edges and balanced alternating paths and follows a longest alternating path.
 * `PlantedTree`, `PlantedTree.grow`: Definition 17.4 and case 2 of Subroutine 17.5. Growing
   the tree by a tight edge and a matched edge keeps it a planted tree.
 * `collapse_feasible`, `collapse_tight_of_tight`, `collapse_exists_tight`: Eqs. (17.8)–(17.9)
@@ -611,34 +611,6 @@ theorem card_reverse (hM : IsMatching E M) (hlast : P.p (P.n - 1) ∉ cover M) :
 def mono {E' : Finset (Sym2 V)} (h : E ⊆ E') : AugPath E' M x :=
   { P with adj := fun i hi => h (P.adj i hi) }
 
-/-- The reverse path of an augmenting path that ends at an unmatched vertex. -/
-def flip (hlast : P.p (P.n - 1) ∉ cover M) : AugPath E M x :=
-  have hedge : ∀ i, i + 1 < P.n → s(P.p (P.n - 1 - i), P.p (P.n - 1 - (i + 1))) =
-      s(P.p (P.n - 2 - i), P.p (P.n - 2 - i + 1)) := fun i hi => by
-    rw [Sym2.eq_swap, show P.n - 1 - (i + 1) = P.n - 2 - i by omega,
-      show P.n - 1 - i = P.n - 2 - i + 1 by omega]
-  have hl : P.p (P.n - 1 - (P.n - 1)) ∉ cover M := by simpa using P.start
-  { n := P.n
-    p := fun i => P.p (P.n - 1 - i)
-    two_le := P.two_le
-    inj := fun i j hi hj h => by have := P.inj _ _ (by omega) (by omega) h; omega
-    adj := fun i hi => hedge i hi ▸ P.adj _ (by omega)
-    start := hlast
-    last := Or.inl hl
-    odd_mem := fun i hi ho => hedge i hi ▸ P.odd_mem _ (by omega) (by
-      obtain ⟨k, hk⟩ := P.even_n hlast
-      obtain ⟨j, hj⟩ := ho
-      exact ⟨k - j - 2, by omega⟩)
-    last_mate := fun e he hv => absurd (mem_cover.mpr ⟨e, he, hv⟩) hl }
-
-theorem mem_cover_of_lt {i : ℕ} (hi : i < P.n) : P.p i ∈ cover E := by
-  have hn := P.two_le
-  rcases Nat.lt_or_ge (i + 1) P.n with h | h
-  · exact mem_cover.mpr ⟨_, P.adj i h, Sym2.mem_mk_left _ _⟩
-  · refine mem_cover.mpr ⟨_, P.adj (i - 1) (by omega), ?_⟩
-    rw [Nat.sub_add_cancel (by omega)]
-    exact Sym2.mem_mk_right _ _
-
 end AugPath
 
 end Augmenting
@@ -647,127 +619,331 @@ end Augmenting
 
 section Berge
 
-theorem IsMatching.notMem_cover_erase {E M : Finset (Sym2 V)} (hM : IsMatching E M) {e : Sym2 V}
-    (he : e ∈ M) {v : V} (hv : v ∈ e) : v ∉ cover (M.erase e) := fun h => by
-  obtain ⟨f, hf, hvf⟩ := mem_cover.mp h
-  exact (mem_erase.mp hf).1 (hM.disjoint f (mem_erase.mp hf).2 e he v hvf hv)
+/-- An alternating path from `u` with `n` vertices: its edges `0, 2, 4, …` lie in `M'` and
+its edges `1, 3, 5, …` lie in `M`. -/
+structure AltPath (M M' : Finset (Sym2 V)) (u : V) (n : ℕ) where
+  /-- The vertices. -/
+  p : ℕ → V
+  zero : p 0 = u
+  inj : ∀ i j, i < n → j < n → p i = p j → i = j
+  even_mem : ∀ i, i + 1 < n → Even i → s(p i, p (i + 1)) ∈ M'
+  odd_mem : ∀ i, i + 1 < n → Odd i → s(p i, p (i + 1)) ∈ M
 
+namespace AltPath
+
+variable {M M' : Finset (Sym2 V)} {u : V} {n : ℕ}
+
+/-- The path consisting of `u` alone. -/
+def single (M M' : Finset (Sym2 V)) (u : V) : AltPath M M' u 1 where
+  p _ := u
+  zero := rfl
+  inj i j hi hj _ := by omega
+  even_mem i hi _ := by omega
+  odd_mem i hi _ := by omega
+
+omit [DecidableEq V] in
+theorem n_le_card [Fintype V] (W : AltPath M M' u n) : n ≤ Fintype.card V := by
+  have h := Finset.card_le_card_of_injOn W.p (s := range n) (t := univ)
+    (fun i _ => mem_coe.mpr (mem_univ _))
+    (fun i hi j hj h => W.inj i j (mem_range.mp hi) (mem_range.mp hj) h)
+  simpa using h
+
+/-- Extend an alternating path by a new vertex `y` along an edge of the right matching. -/
+def extend (W : AltPath M M' u n) (hn : 1 ≤ n) {y : V} (hy : ∀ i < n, W.p i ≠ y)
+    (hedge : s(W.p (n - 1), y) ∈ (if Even (n - 1) then M' else M)) :
+    AltPath M M' u (n + 1) where
+  p i := if i = n then y else W.p i
+  zero := by simp only [show (0 : ℕ) ≠ n by omega, ite_false]; exact W.zero
+  inj i j hi hj h := by
+    by_cases hin : i = n <;> by_cases hjn : j = n
+    · omega
+    · simp only [hin, hjn, ite_true, ite_false] at h
+      exact absurd h.symm (hy j (by omega))
+    · simp only [hin, hjn, ite_true, ite_false] at h
+      exact absurd h (hy i (by omega))
+    · simp only [hin, hjn, ite_false] at h
+      exact W.inj i j (by omega) (by omega) h
+  even_mem i hi he := by
+    by_cases h : i + 1 = n
+    · have hi' : i = n - 1 := by omega
+      simp only [h, show i ≠ n by omega, ite_true, ite_false]
+      subst hi'
+      simpa [he] using hedge
+    · simp only [show i ≠ n by omega, h, ite_false]
+      exact W.even_mem i (by omega) he
+  odd_mem i hi ho := by
+    by_cases h : i + 1 = n
+    · have hi' : i = n - 1 := by omega
+      simp only [h, show i ≠ n by omega, ite_true, ite_false]
+      subst hi'
+      simpa [Nat.not_even_iff_odd.mpr ho] using hedge
+    · simp only [show i ≠ n by omega, h, ite_false]
+      exact W.odd_mem i (by omega) ho
+
+end AltPath
+
+/-- **Lifting an augmenting path.** Let `N ⊆ M` and `N' ⊆ M'` be matchings, with no vertex
+of an edge in `M \ N` covered by `N'`. An augmenting path for `N` in `N ∪ N'` that ends at an
+unmatched vertex is an augmenting path for `M` in `M ∪ M'`. -/
+theorem AugPath.lift {M M' N N' : Finset (Sym2 V)} {x : V → ℚ} (hNm : IsMatching (N ∪ N') N)
+    (hN : N ⊆ M) (hN' : N' ⊆ M') (hdisj : Disjoint (cover (M \ N)) (cover N'))
+    (P : AugPath (N ∪ N') N x) (hlast : P.p (P.n - 1) ∉ cover N) :
+    ∃ Q : AugPath (M ∪ M') M x, Q.p (Q.n - 1) ∉ cover M := by
+  have hn := P.two_le
+  have notM : ∀ {v}, v ∉ cover N → v ∈ cover N' → v ∉ cover M := by
+    intro v hvN hvN' hvM
+    obtain ⟨f, hf, hvf⟩ := mem_cover.mp hvM
+    by_cases hfN : f ∈ N
+    · exact hvN (mem_cover.mpr ⟨f, hfN, hvf⟩)
+    · exact Finset.disjoint_left.mp hdisj (mem_cover.mpr ⟨f, mem_sdiff.mpr ⟨hf, hfN⟩, hvf⟩) hvN'
+  have inN' : ∀ i, i + 1 < P.n → Even i → P.edge i ∈ N' := by
+    intro i hi he
+    rcases mem_union.mp (P.adj i hi) with h | h
+    · exact absurd h (P.edge_notMem_of_even hNm hi he)
+    · exact h
+  have h0 : P.p 0 ∉ cover M := notM P.start
+    (mem_cover.mpr ⟨_, inN' 0 (by omega) ⟨0, rfl⟩, Sym2.mem_mk_left _ _⟩)
+  have heven := P.even_n hlast
+  have hl : P.p (P.n - 1) ∉ cover M := by
+    have h2 : P.n - 2 + 1 = P.n - 1 := by omega
+    refine notM hlast (mem_cover.mpr ⟨_, inN' (P.n - 2) (by omega) ?_, ?_⟩)
+    · rcases heven with ⟨k, hk⟩
+      exact ⟨k - 1, by omega⟩
+    · rw [AugPath.mem_edge_iff, h2]; right; rfl
+  exact ⟨
+    { n := P.n
+      p := P.p
+      two_le := P.two_le
+      inj := P.inj
+      adj := fun i hi => union_subset_union hN hN' (P.adj i hi)
+      start := h0
+      last := Or.inl hl
+      odd_mem := fun i hi ho => hN (P.odd_mem i hi ho)
+      last_mate := fun e he hv => absurd (mem_cover.mpr ⟨e, he, hv⟩) hl }, hl⟩
+
+private theorem isMatching_union_left {E M M' : Finset (Sym2 V)} (h : IsMatching E M) :
+    IsMatching (M ∪ M') M :=
+  ⟨subset_union_left, h.disjoint⟩
+
+set_option linter.longDeclaration false in
 /-- **The hard half of Berge's theorem.** If a matching `M'` is larger than `M`, there is an
 augmenting path for `M`, alternating between edges of `M'` and of `M`, from an unmatched
-vertex to an unmatched vertex.
-
-Take a vertex `u` that `M'` matches, to `v`, and `M` does not. If `M` does not match `v`, the path
-is `u, v`. Otherwise let `M` match `v` to `w`, and take by induction an augmenting path for
-`M \ {vw}` and `M' \ {uv}`. It avoids `u` and `v`. If it does not end at `w`, it is augmenting for
-`M`; if it does, then `u, v` followed by it is. -/
+vertex to an unmatched vertex. -/
 theorem exists_augPath_of_card_lt [Finite V] {E : Finset (Sym2 V)} (hE : Loopless E)
     (x : V → ℚ) : ∀ (k : ℕ) (M M' : Finset (Sym2 V)), M.card + M'.card = k →
       IsMatching E M → IsMatching E M' → M.card < M'.card →
       ∃ P : AugPath (M ∪ M') M x, P.p (P.n - 1) ∉ cover M := by
+  have := Fintype.ofFinite V
   intro k
   induction k using Nat.strong_induction_on with
   | _ k ih =>
   intro M M' hk hM hM' hlt
-  obtain ⟨u, huM', huM⟩ := exists_mem_notMem_of_card_lt_card
-    (show (cover M).card < (cover M').card by rw [card_cover hE hM, card_cover hE hM']; omega)
-  obtain ⟨e, he, hue⟩ := mem_cover.mp huM'
-  obtain ⟨v, rfl⟩ := Sym2.mem_iff_exists.mp hue
-  have huv : u ≠ v := fun h => hE _ (hM'.subset he) (Sym2.mk_isDiag_iff.mpr h)
-  by_cases hvM : v ∉ cover M
-  · refine ⟨
-      { n := 2
-        p := fun | 0 => u | _ => v
-        two_le := le_rfl
-        inj := fun i j hi hj h => by
-          match i, j with
-          | 0, 0 | 1, 1 => rfl
-          | 0, 1 => exact absurd h huv
-          | 1, 0 => exact absurd h.symm huv
-        adj := fun i hi => by
-          obtain rfl : i = 0 := by omega
-          exact mem_union_right _ he
-        start := huM
-        last := Or.inl hvM
-        odd_mem := fun i hi ho => by
-          obtain rfl : i = 0 := by omega
-          exact absurd ho (by decide)
-        last_mate := fun f hf hv => absurd (mem_cover.mpr ⟨f, hf, hv⟩) hvM }, hvM⟩
-  obtain ⟨f, hf, hvf⟩ := mem_cover.mp (not_not.mp hvM)
-  obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.mp hvf
-  have hN := card_erase_of_mem hf
-  have hN' := card_erase_of_mem he
-  have hpos := card_pos.mpr ⟨_, hf⟩
-  have hsub : M.erase s(v, w) ∪ M'.erase s(u, v) ⊆ M ∪ M' :=
-    union_subset_union (erase_subset _ _) (erase_subset _ _)
-  obtain ⟨P, hP⟩ := ih _ (by omega) _ _ rfl (hM.mono (erase_subset s(v, w) _))
-    (hM'.mono (erase_subset s(u, v) _)) (by omega)
-  -- The path avoids `u` and `v`; only its end points can be `w`.
-  have hne : ∀ (P : AugPath (M.erase s(v, w) ∪ M'.erase s(u, v)) (M.erase s(v, w)) x) i, i < P.n →
-      P.p i ≠ u ∧ P.p i ≠ v := fun P i hi => by
-    obtain ⟨g, hg, hig⟩ := mem_cover.mp (P.mem_cover_of_lt hi)
-    refine ⟨fun h => ?_, fun h => ?_⟩ <;> rw [h] at hig <;> rcases mem_union.mp hg with hg | hg
-    · exact huM (mem_cover.mpr ⟨g, mem_of_mem_erase hg, hig⟩)
-    · exact hM'.notMem_cover_erase he hue (mem_cover.mpr ⟨g, hg, hig⟩)
-    · exact hM.notMem_cover_erase hf hvf (mem_cover.mpr ⟨g, hg, hig⟩)
-    · exact hM'.notMem_cover_erase he (Sym2.mem_mk_right _ _) (mem_cover.mpr ⟨g, hg, hig⟩)
-  have hcov : ∀ a, a ∉ cover (M.erase s(v, w)) → a ≠ v → a ≠ w → a ∉ cover M :=
-    fun a ha hv hw h => by
-      obtain ⟨g, hg, hag⟩ := mem_cover.mp h
-      refine ha (mem_cover.mpr ⟨g, mem_erase.mpr ⟨?_, hg⟩, hag⟩)
-      rintro rfl
-      exact (Sym2.mem_iff.mp hag).elim hv hw
-  have hn := P.two_le
-  by_cases hw : P.p 0 ≠ w ∧ P.p (P.n - 1) ≠ w
-  · have hl := hcov _ hP (hne P _ (by omega)).2 hw.2
-    exact ⟨{ P with
-      adj := fun i hi => hsub (P.adj i hi)
-      start := hcov _ P.start (hne P 0 (by omega)).2 hw.1
-      last := Or.inl hl
-      odd_mem := fun i hi ho => mem_of_mem_erase (P.odd_mem i hi ho)
-      last_mate := fun g hg hv => absurd (mem_cover.mpr ⟨g, hg, hv⟩) hl }, hl⟩
-  -- Reverse the path if necessary, so that it starts at `w`.
-  obtain ⟨P, hP, hPw⟩ : ∃ P : AugPath (M.erase s(v, w) ∪ M'.erase s(u, v)) (M.erase s(v, w)) x,
-      P.p (P.n - 1) ∉ cover (M.erase s(v, w)) ∧ P.p 0 = w := by
-    by_cases h0 : P.p 0 = w
-    · exact ⟨P, hP, h0⟩
-    · exact ⟨P.flip hP, by simpa [AugPath.flip] using P.start,
-        by simpa [AugPath.flip] using not_not.mp fun h => hw ⟨h0, h⟩⟩
-  have hn := P.two_le
-  have hl : P.p (P.n - 1) ∉ cover M := hcov _ hP (hne P _ (by omega)).2 fun h => by
-    have := P.inj _ _ (by omega) (by omega) (h.trans hPw.symm)
+  by_cases hcommon : ∃ e, e ∈ M ∧ e ∈ M'
+  · -- remove an edge common to both matchings
+    obtain ⟨e, heM, heM'⟩ := hcommon
+    have hcN := card_erase_of_mem heM
+    have hcN' := card_erase_of_mem heM'
+    have hpos : 0 < M.card := card_pos.mpr ⟨e, heM⟩
+    have hlt' : (M.erase e).card < (M'.erase e).card := by omega
+    have hsum : (M.erase e).card + (M'.erase e).card < k := by omega
+    obtain ⟨P, hP⟩ := ih _ hsum (M.erase e) (M'.erase e) rfl (hM.mono (erase_subset _ _))
+      (hM'.mono (erase_subset _ _)) hlt'
+    refine AugPath.lift (isMatching_union_left (hM.mono (erase_subset _ _))) (erase_subset _ _)
+      (erase_subset _ _) ?_ P hP
+    rw [Finset.disjoint_left]
+    intro v hv hv'
+    obtain ⟨f, hf, hvf⟩ := mem_cover.mp hv
+    obtain ⟨g, hg, hvg⟩ := mem_cover.mp hv'
+    have hfe : f = e := by
+      obtain ⟨hfM, hfN⟩ := mem_sdiff.mp hf
+      by_contra hne
+      exact hfN (mem_erase.mpr ⟨hne, hfM⟩)
+    subst hfe
+    exact (mem_erase.mp hg).1 (hM'.disjoint g (mem_erase.mp hg).2 f heM' v hvg hvf)
+  push Not at hcommon
+  -- a vertex matched by `M'` but not by `M`
+  have hcov : (cover M).card < (cover M').card := by
+    rw [card_cover hE hM, card_cover hE hM']
     omega
-  have hvw : s(v, P.p 0) ∈ M := by rwa [hPw]
-  let q : ℕ → V := fun | 0 => u | 1 => v | i + 2 => P.p i
-  have hql : q (P.n + 2 - 1) ∉ cover M := by
-    rwa [show P.n + 2 - 1 = P.n - 1 + 2 by omega]
-  exact ⟨
-    { n := P.n + 2
-      p := q
-      two_le := by omega
-      inj := fun i j hi hj h => by
-        match i, j with
-        | 0, 0 | 1, 1 => rfl
-        | 0, 1 => exact absurd h huv
-        | 1, 0 => exact absurd h.symm huv
-        | 0, j + 2 => exact absurd h.symm (hne P j (by omega)).1
-        | 1, j + 2 => exact absurd h.symm (hne P j (by omega)).2
-        | i + 2, 0 => exact absurd h (hne P i (by omega)).1
-        | i + 2, 1 => exact absurd h (hne P i (by omega)).2
-        | i + 2, j + 2 => rw [P.inj i j (by omega) (by omega) h]
-      adj := fun i hi => by
-        match i with
-        | 0 => exact mem_union_right _ he
-        | 1 => exact mem_union_left _ hvw
-        | i + 2 => exact hsub (P.adj i (by omega))
-      start := huM
-      last := Or.inl hql
-      odd_mem := fun i hi ho => by
-        match i with
-        | 0 => exact absurd ho (by decide)
-        | 1 => exact hvw
-        | i + 2 => exact mem_of_mem_erase (P.odd_mem i (by omega) (by
-            rcases ho with ⟨t, ht⟩; exact ⟨t - 1, by omega⟩))
-      last_mate := fun g hg hv => absurd (mem_cover.mpr ⟨g, hg, hv⟩) hql }, hql⟩
+  obtain ⟨u, huM', huM⟩ := exists_mem_notMem_of_card_lt_card hcov
+  obtain ⟨g₀, hg₀, hug₀⟩ := mem_cover.mp huM'
+  have hloop : ∀ {a b : V}, s(a, b) ∈ M ∪ M' → a ≠ b := by
+    intro a b h hab
+    rcases mem_union.mp h with h | h
+    · exact hE _ (hM.subset h) (Sym2.mk_isDiag_iff.mpr hab)
+    · exact hE _ (hM'.subset h) (Sym2.mk_isDiag_iff.mpr hab)
+  -- the longest alternating path from `u`
+  classical
+  let Q : ℕ → Prop := fun n => Nonempty (AltPath M M' u n)
+  have hQ2 : Q 2 := by
+    have hg₀' : s(u, Sym2.Mem.other hug₀) ∈ M' := (Sym2.other_spec hug₀).symm ▸ hg₀
+    refine ⟨(AltPath.single M M' u).extend le_rfl (y := Sym2.Mem.other hug₀) ?_ ?_⟩
+    · intro i hi
+      have : i = 0 := by omega
+      subst this
+      exact hloop (mem_union_right _ hg₀')
+    · simpa [AltPath.single] using hg₀'
+  have hbound : ∀ n, Q n → n ≤ Fintype.card V := fun n ⟨W⟩ => W.n_le_card
+  set N := Nat.findGreatest Q (Fintype.card V) with hNdef
+  have hQN : Q N := Nat.findGreatest_spec (hbound 2 hQ2) hQ2
+  have hN2 : 2 ≤ N := Nat.le_findGreatest (hbound 2 hQ2) hQ2
+  have hmax : ∀ {m}, Q m → m ≤ N := fun {m} hm => Nat.le_findGreatest (hbound m hm) hm
+  obtain ⟨W⟩ := hQN
+  have hz : N - 1 < N := by omega
+  -- the matched edge of `M` at an interior vertex lies on the path
+  have mEdge : ∀ j, 1 ≤ j → j + 1 < N → ∃ i, Odd i ∧ i + 1 < N ∧ (i = j ∨ i + 1 = j) := by
+    intro j hj1 hj
+    rcases Nat.even_or_odd j with he | ho
+    · refine ⟨j - 1, ?_, by omega, .inr (by omega)⟩
+      rcases he with ⟨r, rfl⟩
+      exact ⟨r - 1, by omega⟩
+    · exact ⟨j, ho, hj, .inl rfl⟩
+  have m'Edge : ∀ j, j + 1 < N → ∃ i, Even i ∧ i + 1 < N ∧ (i = j ∨ i + 1 = j) := by
+    intro j hj
+    rcases Nat.even_or_odd j with he | ho
+    · exact ⟨j, he, hj, .inl rfl⟩
+    · refine ⟨j - 1, ?_, by omega, .inr (by rcases ho with ⟨r, rfl⟩; omega)⟩
+      rcases ho with ⟨r, rfl⟩
+      exact ⟨r, by omega⟩
+  have memEdge : ∀ {i j}, (i = j ∨ i + 1 = j) → W.p j ∈ s(W.p i, W.p (i + 1)) := by
+    rintro i j (rfl | rfl)
+    · exact Sym2.mem_mk_left _ _
+    · exact Sym2.mem_mk_right _ _
+  have endIdx : ∀ {i}, i + 1 < N → W.p (N - 1) ∈ s(W.p i, W.p (i + 1)) → i + 1 = N - 1 := by
+    intro i hi h
+    rcases Sym2.mem_iff.mp h with h | h
+    · have := W.inj (N - 1) i hz (by omega) h; omega
+    · exact (W.inj (N - 1) (i + 1) hz hi h).symm
+  rcases Nat.even_or_odd N with hNe | hNo
+  · -- the path ends with an edge of `M'`
+    by_cases hzM : W.p (N - 1) ∈ cover M
+    · exfalso
+      obtain ⟨f, hf, hzf⟩ := mem_cover.mp hzM
+      set y := Sym2.Mem.other hzf
+      have hfy : s(W.p (N - 1), y) = f := Sym2.other_spec hzf
+      have hy : ∀ i < N, W.p i ≠ y := by
+        intro j hj hjy
+        have hyf : W.p j ∈ f := by rw [hjy, ← hfy]; exact Sym2.mem_mk_right _ _
+        by_cases hjz : j = N - 1
+        · subst hjz
+          exact hloop (mem_union_left _ (hfy ▸ hf)) hjy
+        rcases Nat.eq_zero_or_pos j with rfl | hj0
+        · exact huM (mem_cover.mpr ⟨f, hf, W.zero ▸ hyf⟩)
+        obtain ⟨i, hio, hi, hij⟩ := mEdge j hj0 (by omega)
+        have hfe := hM.disjoint f hf _ (W.odd_mem i hi hio) (W.p j) hyf (memEdge hij)
+        have := endIdx hi (hfe ▸ hzf)
+        rcases hNe with ⟨r, hr⟩
+        rcases hio with ⟨t, ht⟩
+        omega
+      have hedge : s(W.p (N - 1), y) ∈ (if Even (N - 1) then M' else M) := by
+        have hodd : ¬ Even (N - 1) := by
+          rcases hNe with ⟨r, hr⟩; rw [Nat.not_even_iff_odd]; exact ⟨r - 1, by omega⟩
+        simpa [hodd, hfy] using hf
+      have := hmax ⟨W.extend (by omega) hy hedge⟩
+      omega
+    · have hadj : ∀ i, i + 1 < N → s(W.p i, W.p (i + 1)) ∈ M ∪ M' := by
+        intro i hi
+        rcases Nat.even_or_odd i with he | ho
+        · exact mem_union_right _ (W.even_mem i hi he)
+        · exact mem_union_left _ (W.odd_mem i hi ho)
+      exact ⟨
+        { n := N
+          p := W.p
+          two_le := hN2
+          inj := W.inj
+          adj := hadj
+          start := by rw [W.zero]; exact huM
+          last := Or.inl hzM
+          odd_mem := W.odd_mem
+          last_mate := fun e he hv => absurd (mem_cover.mpr ⟨e, he, hv⟩) hzM }, hzM⟩
+  · -- the path ends with an edge of `M`
+    have hN3 : 3 ≤ N := by rcases hNo with ⟨r, hr⟩; omega
+    by_cases hzM' : W.p (N - 1) ∈ cover M'
+    · exfalso
+      obtain ⟨g, hg, hzg⟩ := mem_cover.mp hzM'
+      set y := Sym2.Mem.other hzg
+      have hgy : s(W.p (N - 1), y) = g := Sym2.other_spec hzg
+      have hy : ∀ i < N, W.p i ≠ y := by
+        intro j hj hjy
+        have hyg : W.p j ∈ g := by rw [hjy, ← hgy]; exact Sym2.mem_mk_right _ _
+        by_cases hjz : j = N - 1
+        · subst hjz
+          exact hloop (mem_union_right _ (hgy ▸ hg)) hjy
+        obtain ⟨i, hie, hi, hij⟩ := m'Edge j (by omega)
+        have hge := hM'.disjoint g hg _ (W.even_mem i hi hie) (W.p j) hyg (memEdge hij)
+        have := endIdx hi (hge ▸ hzg)
+        rcases hNo with ⟨r, hr⟩
+        rcases hie with ⟨t, ht⟩
+        omega
+      have hedge : s(W.p (N - 1), y) ∈ (if Even (N - 1) then M' else M) := by
+        have hev : Even (N - 1) := by rcases hNo with ⟨r, hr⟩; exact ⟨r, by omega⟩
+        simpa [hev, hgy] using hg
+      have := hmax ⟨W.extend (by omega) hy hedge⟩
+      omega
+    · -- a balanced alternating path: remove it and recurse
+      let edge : ℕ → Sym2 V := fun i => s(W.p i, W.p (i + 1))
+      have hinj : ∀ (q : ℕ → Prop) [DecidablePred q],
+          Set.InjOn edge ((range (N - 1)).filter q : Set ℕ) := by
+        intro q _ i hi j hj h
+        have hi := mem_range.mp (mem_filter.mp hi).1
+        have hj := mem_range.mp (mem_filter.mp hj).1
+        rcases Sym2.eq_iff.mp h with ⟨h1, -⟩ | ⟨h1, h2⟩
+        · exact W.inj i j (by omega) (by omega) h1
+        · have := W.inj i (j + 1) (by omega) (by omega) h1
+          have := W.inj (i + 1) j (by omega) (by omega) h2
+          omega
+      let PM := ((range (N - 1)).filter Odd).image edge
+      let PM' := ((range (N - 1)).filter Even).image edge
+      have hPM : PM ⊆ M := by
+        intro f hf
+        obtain ⟨i, hi, rfl⟩ := mem_image.mp hf
+        exact W.odd_mem i (by have := mem_range.mp (mem_filter.mp hi).1; omega)
+          (mem_filter.mp hi).2
+      have hPM' : PM' ⊆ M' := by
+        intro f hf
+        obtain ⟨i, hi, rfl⟩ := mem_image.mp hf
+        exact W.even_mem i (by have := mem_range.mp (mem_filter.mp hi).1; omega)
+          (mem_filter.mp hi).2
+      have hPMc : PM.card = ((range (N - 1)).filter Odd).card := card_image_of_injOn (hinj _)
+      have hPMc' : PM'.card = ((range (N - 1)).filter Even).card :=
+        card_image_of_injOn (hinj _)
+      rw [AugPath.card_filter_odd] at hPMc
+      rw [AugPath.card_filter_even] at hPMc'
+      have hcard : PM.card = PM'.card := by
+        rw [hPMc, hPMc']
+        rcases hNo with ⟨r, hr⟩
+        omega
+      have hpos : 1 ≤ PM'.card := by
+        rw [hPMc']
+        omega
+      have c1 := card_sdiff_of_subset hPM
+      have c2 := card_sdiff_of_subset hPM'
+      have c3 := card_le_card hPM
+      have c4 := card_le_card hPM'
+      obtain ⟨P, hP⟩ := ih ((M \ PM).card + (M' \ PM').card) (by omega) (M \ PM) (M' \ PM')
+        rfl (hM.mono sdiff_subset) (hM'.mono sdiff_subset) (by omega)
+      refine AugPath.lift (isMatching_union_left (hM.mono sdiff_subset)) sdiff_subset
+        sdiff_subset ?_ P hP
+      rw [sdiff_sdiff_right_self, inter_eq_right.mpr hPM, Finset.disjoint_left]
+      intro v hv hv'
+      obtain ⟨f, hf, hvf⟩ := mem_cover.mp hv
+      obtain ⟨g, hg, hvg⟩ := mem_cover.mp hv'
+      obtain ⟨i, hi, rfl⟩ := mem_image.mp hf
+      have hi' := mem_range.mp (mem_filter.mp hi).1
+      have hio := (mem_filter.mp hi).2
+      -- `v` is a path vertex other than `u`
+      obtain ⟨j, hj, hj1, rfl⟩ : ∃ j, j < N ∧ 1 ≤ j ∧ W.p j = v := by
+        rcases Sym2.mem_iff.mp hvf with rfl | rfl
+        · exact ⟨i, by omega, by rcases hio with ⟨t, rfl⟩; omega, rfl⟩
+        · exact ⟨i + 1, by omega, by omega, rfl⟩
+      by_cases hjz : j = N - 1
+      · subst hjz
+        exact hzM' (mem_cover.mpr ⟨g, (mem_sdiff.mp hg).1, hvg⟩)
+      obtain ⟨i', hie, hi'', hij⟩ := m'Edge j (by omega)
+      have hge := hM'.disjoint g (mem_sdiff.mp hg).1 _ (W.even_mem i' hi'' hie) (W.p j) hvg
+        (memEdge hij)
+      exact (mem_sdiff.mp hg).2 (hge ▸ mem_image.mpr ⟨i', mem_filter.mpr
+        ⟨mem_range.mpr (by omega), hie⟩, rfl⟩)
 
 /-- **Berge's theorem.** A matching is not of maximum cardinality exactly when it has an
 augmenting path between two unmatched vertices. -/

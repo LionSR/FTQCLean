@@ -803,8 +803,13 @@ theorem sum_negMulLog_depolarizing (p : ℝ) :
 theorem chanMutualInfo_depolarizingChannel {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     chanMutualInfo (depolarizingChannel p) =
       2 * Real.log 2 - (Real.binEntropy p + p * Real.log 3) := by
-  rw [depolarizingChannel, chanMutualInfo_pauliChannel (depolarizing_weight_nonneg hp0 hp1)
-    (sum_depolarizing_weight p), sum_negMulLog_depolarizing]
+  have hw : ∀ i, 0 ≤ (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i := fun i ↦ by
+    fin_cases i <;> simp <;> linarith
+  have hs : ∑ i, (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i = 1 := by
+    simp only [Fin.sum_univ_four]
+    simp
+    ring
+  rw [depolarizingChannel, chanMutualInfo_pauliChannel hw hs, sum_negMulLog_depolarizing]
 
 /-- **The EA capacity of the depolarizing channel** is at most `1 - (h(p) + p log₂ 3)/2`, the
 rate that `EAQECC.ea_hashing_bound_depolarizing` achieves with maximal assistance. -/

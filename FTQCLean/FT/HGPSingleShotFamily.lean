@@ -121,29 +121,6 @@ theorem famN_rpow_le {c r : ℕ} (hr : 1 ≤ r) (m : ℕ) :
   calc (famN c r m : ℝ) ^ ((1 : ℝ) / 2) ≤ ((K * (m + 1) : ℕ) : ℝ) := hsq
     _ = ((m + 1 : ℕ) : ℝ) * K := by push_cast; ring
 
-/-- The number of data qubits and checks of one block, with the constant of the failure bounds. -/
-theorem card_noise_div_le (c : ℕ) {r : ℕ} (hr : 1 ≤ r) (m : ℕ) :
-    2 * (Fintype.card (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) ⊕
-        ((Fin c × Fin (famB r m)) × (Fin (famB r m) × Fin r))) : ℝ) /
-      (Real.exp 1 * (degG r : ℝ)) ≤ 4 * famN c r m := by
-  have hdeg : (1 : ℝ) ≤ Real.exp 1 * (degG r : ℝ) :=
-    one_le_mul_of_one_le_of_one_le (Real.one_le_exp zero_le_one) (by exact_mod_cast degG_pos hr)
-  refine (div_le_self (by positivity) hdeg).trans ?_
-  rw [card_noise]
-  simp only [famN]
-  push_cast
-  nlinarith [sq_nonneg ((famB r m : ℝ) * r - c * famB r m)]
-
-/-- `card_noise_div_le` for `B` blocks. -/
-theorem card_noise_blocks_div_le (B c : ℕ) {r : ℕ} (hr : 1 ≤ r) (m : ℕ) :
-    2 * (Fintype.card (Fin B × Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) ⊕
-        Fin B × ((Fin c × Fin (famB r m)) × (Fin (famB r m) × Fin r))) : ℝ) /
-      (Real.exp 1 * (degG r : ℝ)) ≤ B * (4 * famN c r m) := by
-  refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left (card_noise_div_le c hr m) B.cast_nonneg)
-  simp only [Fintype.card_sum, Fintype.card_prod (Fin B), Fintype.card_fin B]
-  push_cast
-  ring
-
 /-- The failure bound tends to `0` along the family, for polynomially many rounds. -/
 theorem tendsto_fam_bound {c r : ℕ} (hr : 1 ≤ r) {A β : ℝ} (hA : 0 ≤ A) :
     Tendsto (fun m : ℕ => 4 * (A + 1) * (famN c r m : ℝ) ^ (β + 1) * (1 / 2 : ℝ) ^ (m + 1))
@@ -159,15 +136,15 @@ theorem tendsto_fam_bound {c r : ℕ} (hr : 1 ≤ r) {A β : ℝ} (hA : 0 ≤ A)
 -- The location space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 1024 in
 /-- **A constant-overhead quantum memory with single-shot decoding under circuit noise**
-(a step toward Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes
-`H m` (bit degree `c`, check degree `r`, length `b_m r`) whose hypergraph products have the
-following properties. Block `m` has `N_m` qubits, a number of logical qubits at least `R N_m` with
-`R = (r - c)² / (r² + c²) > 0`, and both distances greater than `A_m`; and `N_m → ∞`. Fix a
-schedule depth `S`, a rate `0 ≤ p ≤ p_circ(r, S)`, a polynomial `A N^β` and a target `ε > 0`. Then
-for all large `m`, every number `T ≤ A N_m^β` of rounds, every extraction schedule `τ`, every
-stopped small-set-flip decoder `decS`, every local stochastic law `w` of rate `p` of the faulty
-locations and every adversary `ad`, the circuit with Pauli-frame single-shot decoding and a final
-perfect round has logical-error probability at most `ε`. -/
+(Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes `H m`
+(bit degree `c`, check degree `r`, length `b_m r`) whose hypergraph products have the following
+properties. Block `m` has `N_m` qubits, a number of logical qubits at least
+`R N_m` with `R = (r - c)² / (r² + c²) > 0`, and both distances greater than `A_m`; and
+`N_m → ∞`. Fix a schedule depth `S`, a rate `0 ≤ p ≤ p_circ(r, S)`, a polynomial `A N^β` and a
+target `ε > 0`. Then for all large `m`, every number `T ≤ A N_m^β` of rounds, every extraction
+schedule `τ`, every stopped small-set-flip decoder `decS`, every local stochastic law `w` of
+rate `p` of the faulty locations and every adversary `ad`, the circuit with Pauli-frame
+single-shot decoding and a final perfect round has logical-error probability at most `ε`. -/
 theorem exists_single_shot_memory_family {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
     ∃ H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2,
       (∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
@@ -226,6 +203,20 @@ theorem exists_single_shot_memory_family {c r : ℕ} (hc121 : 121 ≤ c) (hcr : 
       simp only [N]
       exact_mod_cast this
     have hN0 : (0 : ℝ) < N := by linarith
+    have hcard : (Fintype.card (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) ⊕
+        ((Fin c × Fin (famB r m)) × (Fin (famB r m) × Fin r))) : ℝ) ≤ 2 * N := by
+      rw [card_noise]
+      simp only [N, famN]
+      push_cast
+      -- `hb`, `hm₀` and `hp` involve `pcirc`, which `nlinarith` would unfold.
+      clear hb hm₀ hp
+      nlinarith [sq_nonneg ((famB r m : ℝ) * r - c * famB r m)]
+    have hdeg : (1 : ℝ) ≤ Real.exp 1 * (degG r : ℝ) := by
+      have h1 : (1 : ℝ) ≤ degG r := by exact_mod_cast degG_pos hr
+      have h2 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp (by norm_num)
+      -- `hb`, `hm₀` and `hp` involve `pcirc`, which `nlinarith` would unfold.
+      clear hb hm₀ hp
+      nlinarith
     have hT1 : (T : ℝ) + 1 ≤ (A + 1) * N ^ β := by
       have hNβ : (1 : ℝ) ≤ N ^ β := Real.one_le_rpow hN1 hβ
       -- `hb`, `hm₀` and `hp` involve `pcirc`, which `nlinarith` would unfold.
@@ -233,7 +224,8 @@ theorem exists_single_shot_memory_family {c r : ℕ} (hc121 : 121 ≤ c) (hcr : 
       nlinarith
     have hC : 2 * (Fintype.card (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) ⊕
         ((Fin c × Fin (famB r m)) × (Fin (famB r m) × Fin r))) : ℝ) /
-          (Real.exp 1 * (degG r : ℝ)) ≤ 4 * N := card_noise_div_le c hr m
+          (Real.exp 1 * (degG r : ℝ)) ≤ 4 * N :=
+      (div_le_self (by positivity) hdeg).trans (by linarith)
     have hh : (0 : ℝ) ≤ (1 / 2) ^ (m + 1) := by positivity
     calc ((T : ℝ) + 1) * (2 * (Fintype.card (Qb (Fin c × Fin (famB r m))
             (Fin (famB r m) × Fin r) ⊕ ((Fin c × Fin (famB r m)) × (Fin (famB r m) × Fin r))) : ℝ) /

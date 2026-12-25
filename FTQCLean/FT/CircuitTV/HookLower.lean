@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.GenericDistance
+import FTQCLean.FT.CircuitTV.GenericColumns
 
 /-!
 # Lower bounds from hook faults
@@ -16,7 +16,7 @@ of that round on the data of the slots after `k` (`flip_hookX`).
 A set of hooks and idle faults of one round whose data errors add up to a logical bit-flip pattern
 is therefore an undetectable logical fault, and the parity lower bound applies: every decoder errs
 on the logical `|0⟩` input with probability of order `(T + 1) p^⌈N/2⌉`, where `N` is the number of
-faults (`tvR_depol_hooks_ge`). A bad order of the `CNOT`s of a check thus
+faults (`tvR_depol_hooks_ge`, `ofSched_hook_lower`). A bad order of the `CNOT`s of a check thus
 caps the circuit distance by the number of hooks needed to build a logical, whatever the code
 distance.
 
@@ -24,10 +24,9 @@ distance.
 
 * `TVExtraction.flip_hookX`: the parities flipped by a hook.
 * `TVExtraction.tvR_depol_hooks_ge`: the lower bound for every decoder from hooks and idle faults.
-* `TVExtraction.tvR_threshold_depol_hooks`: the cluster upper bound and the hook lower bound for one
-  reference syndrome.
-* `TVExtraction.ofSched_rounds`: **the same for every CSS code and fixed check schedule**, in terms
-  of its circuit distance.
+* `TVExtraction.ofSched_hook_lower`: the same for a fixed schedule of a CSS code.
+* `TVExtraction.tvR_threshold_depol_hooks`, `TVExtraction.ofSched_hook_rounds`: the cluster upper
+  bound and the hook lower bound for one reference syndrome.
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction MinWeightConverse
@@ -37,9 +36,6 @@ namespace TVExtraction
 variable {V : Type} {T : ℕ} {S : TSched V T} [DecidableEq V] [Fintype V]
 
 /-! ### The flips of a hook -/
-
-/-- The upper slots `k' ≥ j` of a check. -/
-def upSlots (W j : ℕ) : Finset (Fin W) := univ.filter fun k' => j ≤ k'.val
 
 theorem region_eq_sum_rho (w : Fin (circT S).numMeas → F2) (s : ℕ) (j : Qb V S.sh T) :
     region w s j = ∑ ℓ : MLabel V S.sh T, w (mIdx ℓ) * rho ℓ s j := by
@@ -258,7 +254,7 @@ theorem H_faultSetAt (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
   change ∑ μ ∈ faultSetAt S r H Y, detRowE E d ⬝ᵥ (faultModelT S).flipVec μ = 0
   rw [sum_flip_faultSetAt (zSupp_detRowE E d)]
   by_cases hd : d ∈ E
-  · simp only [detRowE, hd, ↓reduceIte, dReg_zero, zero_dotProduct]
+  · simp only [detRowE, hd, ↓reduceIte, dReg_zero_mask, zero_dotProduct]
   · simp only [detRowE, hd, ↓reduceIte]
     exact dReg_detRow_dotProduct hxZ d r.val
 
@@ -285,6 +281,14 @@ theorem isLogical_faultSetAt (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
   rw [L_faultSetAt E W hWz r H Y] at h
   exact (hWr o).symm.trans (congrFun h o)
 
+omit [Fintype V] [DecidableEq V] in
+theorem hammingNorm_F2_indicator {ι : Type*} [Fintype ι] [DecidableEq ι] (F : Finset ι) :
+    hammingNorm (F2.indicator F) = F.card := by
+  unfold hammingNorm
+  congr 1
+  ext i
+  simp [F2.indicator_apply]
+
 /-- **The circuit distance is at most the number of hooks and idle faults** adding up to a logical
 bit flip. -/
 theorem not_distGE_faultSetAt (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
@@ -294,7 +298,7 @@ theorem not_distGE_faultSetAt (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     (hWr : ∀ o, dReg (W o) r.val ⬝ᵥ (hookVec S r H + F2.indicator Y) = v o) :
     ¬ (memDemTM S E W).DistGE (H.card + Y.card + 1) := fun hd => by
   have h := hd _ (isLogical_faultSetAt E W hWz r H Y hxZ hv hWr)
-  rw [F2.hammingNorm_indicator, card_faultSetAt] at h
+  rw [hammingNorm_F2_indicator, card_faultSetAt] at h
   omega
 
 variable [DecidableEq O]
@@ -326,14 +330,27 @@ theorem tvR_depol_hooks_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F
         (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
           (zeroInput (S := S.sh) (T := T) B hB))) := by
   rw [zBornLaw_zeroInput]
-  have hdet' := cleanDetObsProb_zeroInput B hB E W hWz hWX hz
+  have hdet' : ∀ x, cleanDetObsProb (circT S) (detectorsTM S E W)
+      (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
+        (star (zeroInput (S := S.sh) (T := T) B hB))) x = if x = (d₀, 0) then 1 else 0 := by
+    rintro ⟨d, o⟩
+    by_cases hdd : d = d₀
+    · subst hdd
+      have hsum := sum_cleanDetObsProb_circT ⊥ B hB (zeroInput_mem (S := S.sh) (T := T) B hB) E
+        W hWz hWX o
+      rw [Finset.sum_eq_single d (fun d' _ hd' => hz d' o hd')
+        (fun h => absurd (mem_univ _) h), zBornLaw_zeroInput] at hsum
+      rw [hsum]
+      simp [delta, Prod.ext_iff]
+    · rw [hz d o hdd]
+      simp [Prod.ext_iff, hdd]
   have hL : ∀ r ∈ (univ : Finset (Fin (T + 1))),
       (memDemTM S E W).L *ᵥ F2.indicator (faultSetAt S r H Y) = v := by
     intro r _
     rw [L_faultSetAt E W hWz r H Y]
     funext o
     exact hWr o r
-  have h := le_tvDist_mixedDecodedOutLaw_parity_pow _ _ _ dec _ d₀ 0 hdet'
+  have h := le_tvDist_mixedDecodedOutLaw_parity_pow_of_le _ _ _ dec _ d₀ 0 hdet'
     (σ := mechLoc (S := S.sh) (T := T)) (fun r => faultSetAt S r H Y) univ
     (fun r _ => mechLoc_injOn_faultSetAt r H Y) (fun r _ r' _ h => disjoint_faultSetAt h H Y) hv
     (fun r _ => H_faultSetAt E W r H Y (hxZ r)) hL (fun r _ => card_faultSetAt r H Y) hk hkN
@@ -381,68 +398,92 @@ theorem tvR_threshold_depol_hooks (B : LinearCode F2 V) (hB : B ≤ (⊥ : Linea
                   (star (zeroInput (S := S.sh) (T := T) B hB))) (depolWeight S.sh T p))
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (zeroInput (S := S.sh) (T := T) B hB))) := by
-  obtain ⟨d₀, hz, hup⟩ := exists_reference_tvR_le_ceil ⊥ B hB hsub E hconst hdet W hWz
-    hWX hX hZ hN1 hd hmin.isClusterHalving
-  exact ⟨d₀, hup,
+  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
+    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) ⊥ B hB)
+    (detectorsTM_isDeterministic_B ⊥ B hB E W hdet)
+    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
+  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_,
     fun dec' H Y hxZ _ hv hWr _ hk hkN _ hp0' hp1' =>
     tvR_depol_hooks_ge B hB E W hWz hWX dec' d₀
       (hz (zeroInput_mem (S := S.sh) (T := T) B hB)) H Y hxZ hv hWr hk hkN hp0' hp1'⟩
+  have hlaw : cleanObsLaw (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) d₀ =
+      zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
+    funext o
+    rw [← sum_cleanDetObsProb_circT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
+      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
+  rw [← hlaw]
+  exact qicCircuit_decoded_tv_le_random_ceil (circT S) (detectorsTM S E W) (faultModelT S)
+    hmin.isClusterHalving (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hd
+    hN1 _ d₀ (hz hψ) (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ))
+    hw hp0 hp
 
 /-! ### Fixed schedules -/
-
-/-- The data qubits of a set `P` of slots of `X`-check `a` of a fixed schedule, counted mod 2. -/
-def sSlotVec (sh : Sched V) (a : Fin sh.nX) (P : Finset (Fin sh.W)) : V → F2 :=
-  fun q => ∑ k ∈ P, if sh.sX a k = some q then 1 else 0
 
 /-- The data error of the hooks `H` of a fixed schedule `sh`. -/
 def sHookVec (sh : Sched V) (H : Finset (Fin sh.nX × Fin sh.W)) : V → F2 :=
   ∑ p ∈ H, sSlotVec sh p.1 (upSlots sh.W (p.2.val + 1))
 
-omit [Fintype V] in
-theorem sHookVec_empty (sh : Sched V) : sHookVec sh ∅ = 0 := sum_empty
+/-- **Hooks cap the circuit distance of a fixed schedule.** Let the checks of the schedule `sh` of
+a CSS code be orthogonal, let `zL` commute with the `X`-checks, and let the hooks `H` (an `X` fault
+on the ancilla of `X`-check `a` right after slot `k`, for `(a, k) ∈ H`) together with idle `X`
+faults on `Y` leave a data error commuting with the `Z`-checks and with odd overlap with `zL`.
+There is one reference syndrome `d₀` of the logical `|0⟩` input for which, under depolarizing
+noise of strength `p ∈ [0, 1]`, no decoder is closer to the Born law than
+`(1 - (1 - C(N, k) (p/16)^k (1 - p)^k)^(T+1)) / 2`, with `N = |H| + |Y|` and `N ≤ 2k ≤ 2N`. -/
+theorem ofSched_hook_lower (sh : Sched V) (T : ℕ) (zL : V → F2)
+    (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ a, sh.hX a ⬝ᵥ zL = 0)
+    (H : Finset (Fin sh.nX × Fin sh.W)) (Y : Finset V)
+    (hxZ : ∀ b, sh.hZ b ⬝ᵥ (sHookVec sh H + F2.indicator Y) = 0)
+    (hxo : zL ⬝ᵥ (sHookVec sh H + F2.indicator Y) ≠ 0) :
+    ∃ d₀ : Fin (T + 2) × Fin sh.nZ → F2,
+      ∀ (dec : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)) {k : ℕ},
+        H.card + Y.card ≤ 2 * k → k ≤ H.card + Y.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
+          (1 - (1 - ((H.card + Y.card).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) /
+              2 ≤
+            tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+                (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
+                (faultModelT (TSched.ofSched sh T)) dec d₀
+                (vecMulVec (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))
+                  (star (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))))
+                (depolWeight sh T p))
+              (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL)
+                (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh)))) := by
+  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := Unit)
+    (circT (TSched.ofSched sh T)) measHermitian_circT
+    (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
+    (stateCodeB (S := sh) (T := T) ⊥ (zSpan sh) (zSpan_le_dual_bot sh))
+    (detectorsTM_isDeterministic_B ⊥ (zSpan sh) (zSpan_le_dual_bot sh) ∅ _
+      fun d _ => detCond_ofSched sh horth d)
+    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE ∅ d))
+  refine ⟨d₀, fun dec k hk hkN p hp0 hp1 => ?_⟩
+  have h := tvR_depol_hooks_ge (S := TSched.ofSched sh T) (zSpan sh) (zSpan_le_dual_bot sh) ∅
+    (fun _ : Unit => obsRow zL) (fun _ => zSupp_obsRow zL)
+    (fun _ _ a => by rw [dReg_obsRow]; erw [ofSched_hX]; exact hzL a) dec d₀
+    (hz (zeroInput_mem (S := sh) (T := T) _ _)) H Y
+    (fun _ _ b => by erw [ofSched_hZ]; exact hxZ b) (v := fun _ => zL ⬝ᵥ (sHookVec sh H +
+      F2.indicator Y)) (fun h => hxo (congrFun h ())) (fun _ _ => by rw [dReg_obsRow]; rfl) hk
+    hkN hp0 hp1
+  simp only [dReg_obsRow] at h
+  exact h
 
-/-- The logical `|0⟩` input of the memory of a fixed schedule. -/
-noncomputable abbrev zeroIn (sh : Sched V) (T : ℕ) : (Qb V sh T → F2) → ℂ :=
-  zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh)
-
-/-- **The decoded error of a `Z`-memory**: the distance of the decoded joint law of the readouts
-`zL o` from their Born law, for the `(T + 1)`-round memory of the fixed schedule `sh` with every
-comparison kept, on the input `ψ` under the noise `wt`, decoded by `dec` with the reference syndrome
-`d₀`. -/
-noncomputable def memErr (sh : Sched V) (T : ℕ) (zL : O → V → F2)
-    (dec : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o)))
-    (d₀ : Fin (T + 2) × Fin sh.nZ → F2) (ψ : (Qb V sh T → F2) → ℂ)
-    (wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ) : ℝ :=
-  tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
-      (detectorsTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o))
-      (faultModelT (TSched.ofSched sh T)) dec d₀ (vecMulVec ψ (star ψ)) wt)
-    (liftIdeal (zBornLaw (fun o => dataZ (S := sh) (T := T) (zL o)) ψ))
-
-/-- **Threshold and lower bound for every CSS code and fixed check schedule.** Let the checks of
-the schedule `sh` be orthogonal, let every qubit lie in at most `cX` `X`-check slots and `cZ`
-`Z`-check slots, and let the `Z`-logicals `zL o` commute with the `X`-checks. The `(T + 1)`-round
-`Z`-memory keeps every comparison and reads out all `zL o`; let the distance of its detector error
-model be at least `D ≥ 1`. Then there is one reference syndrome `d₀` for both of the following.
-* Upper bound for minimum-weight decoding: below threshold, on every input stabilized by the
-  `Z`-checks, the decoded joint law is the Born law of the `zL o` up to
-  `|faults| / (e Δ) · (2 e Δ)^D p^⌈D/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`.
-* Lower bound for every decoder: let the hooks `H` of `X`-checks and the idle faults on `Y` add up
-  to a bit flip that commutes with the `Z`-checks and flips some `zL o₁`. On the logical `|0⟩`
-  input, under depolarizing noise of strength `p ∈ [0, 1]`, the decoded law is at least
-  `(1 - (1 - C(N, k) (p/16)^k (1 - p)^k)^(T + 1)) / 2` away from the Born law, for `N = |H| + |Y|`
-  and `N ≤ 2k ≤ 2N`.
-
-The distance comes from `distGE_ofSched` for every code and order, and from `distGE_ofSched_cuts`
-for disjoint cuts. -/
-theorem ofSched_rounds (sh : Sched V) (T : ℕ) (zL : O → V → F2)
-    (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ o a, sh.hX a ⬝ᵥ zL o = 0) {cX cZ : ℕ}
+/-- **The sharp threshold and the hook lower bound for a fixed schedule.** As `ofSched_rounds`,
+with one reference syndrome `d₀` that also gives the lower bound of `ofSched_hook_lower`: if the
+hooks `H` and the idle faults on `Y` add up to a logical bit flip, then on the logical `|0⟩` input
+under depolarizing noise of strength `p ∈ [0, 1]` no decoder is closer to the Born law than
+`(1 - (1 - C(N', k) (p/16)^k (1 - p)^k)^(T+1)) / 2`, with `N' = |H| + |Y|` and
+`N' ≤ 2k ≤ 2N'`. -/
+theorem ofSched_hook_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
+    (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0) (hzL : ∀ a, sh.hX a ⬝ᵥ zL = 0) {D : ℕ}
+    (hD : ∀ x : V → F2, (∀ b, sh.hZ b ⬝ᵥ x = 0) → zL ⬝ᵥ x ≠ 0 → D ≤ hammingNorm x) {cX cZ : ℕ}
     (hX : ∀ q, (Finset.univ.filter fun p : Fin sh.nX × Fin sh.W =>
       sh.sX p.1 p.2 = some q).card ≤ cX)
     (hZ : ∀ q, (Finset.univ.filter fun p : Fin sh.nZ × Fin sh.W =>
       sh.sZ p.1 p.2 = some q).card ≤ cZ)
-    {D : ℕ} (hD1 : 1 ≤ D)
-    (hdist : (memDemTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o)).DistGE D)
-    {dec : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o))}
+    {N : ℕ} (hN1 : 1 ≤ N) (hN : (N - 1) * max 1 (sh.W / 2) < D)
+    (H : Finset (Fin sh.nX × Fin sh.W)) (Y : Finset V)
+    (hxZ : ∀ b, sh.hZ b ⬝ᵥ (sHookVec sh H + F2.indicator Y) = 0)
+    (hxo : zL ⬝ᵥ (sHookVec sh H + F2.indicator Y) ≠ 0)
+    {dec : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)}
     (hmin : dec.IsMinWeight) :
     ∃ d₀ : Fin (T + 2) × Fin sh.nZ → F2,
       (∀ {ψ : (Qb V sh T → F2) → ℂ},
@@ -451,24 +492,49 @@ theorem ofSched_rounds (sh : Sched V) (T : ℕ) (zL : O → V → F2)
         ∀ {wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          memErr sh T zL dec d₀ ψ wt ≤ clusterBound (Fintype.card (Mech V sh.nX sh.nZ sh.W T))
-            (memDelta sh.W cX cZ) D p) ∧
-      ∀ (dec' : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o)))
-        (H : Finset (Fin sh.nX × Fin sh.W)) (Y : Finset V),
-        (∀ b, sh.hZ b ⬝ᵥ (sHookVec sh H + F2.indicator Y) = 0) →
-        ∀ {o₁ : O}, zL o₁ ⬝ᵥ (sHookVec sh H + F2.indicator Y) ≠ 0 →
-        ∀ {k : ℕ}, H.card + Y.card ≤ 2 * k → k ≤ H.card + Y.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
-          (1 - (1 - depolTerm (H.card + Y.card) k p) ^ (T + 1)) / 2 ≤
-            memErr sh T zL dec' d₀ (zeroIn sh T) (depolWeight sh T p) := by
+          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+              (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
+              (faultModelT (TSched.ofSched sh T)) dec d₀
+              (vecMulVec ψ (star ψ)) wt)
+            (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL) ψ)) ≤
+            (Fintype.card (Mech V sh.nX sh.nZ sh.W T) : ℝ) /
+                (Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) *
+              (2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ N * p ^ ((N + 1) / 2) *
+                (1 + 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) /
+              (1 - 2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ) * Real.sqrt p)) ∧
+      ∀ (dec' : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)) {k : ℕ},
+        H.card + Y.card ≤ 2 * k → k ≤ H.card + Y.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
+          (1 - (1 - ((H.card + Y.card).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) /
+              2 ≤
+            tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+                (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
+                (faultModelT (TSched.ofSched sh T)) dec' d₀
+                (vecMulVec (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))
+                  (star (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))))
+                (depolWeight sh T p))
+              (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL)
+                (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh)))) := by
+  have hdist : (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).DistGE N :=
+    distGE_hook ∅ _ univ (fun _ _ _ => Finset.notMem_empty _)
+      (fun _ => ⟨zL, rfl, fun _ a => by rw [dotProduct_comm]; exact hzL a,
+        fun x hx hz => hD x (fun b => by
+          have h := hx b (mem_univ _)
+          erw [ofSched_hZ] at h
+          exact h) hz⟩) (fun _ a b _ => by rw [dotProduct_comm]; exact horth a b) hN
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_hooks (S := TSched.ofSched sh T)
     (zSpan sh) (zSpan_le_dual_bot sh) ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩ ∅
-    (fun _ _ _ _ => rfl) (fun d _ => detCond_ofSched sh horth d) (fun o => obsRow (zL o))
-    (fun o => zSupp_obsRow (zL o))
-    (fun o _ a => by rw [dReg_obsRow]; erw [ofSched_hX]; exact hzL o a) hX hZ hD1 hdist hmin
-  simp only [dReg_obsRow] at hup hlow
-  exact ⟨d₀, hup, fun dec' H Y hxZ o₁ hxo _ hk hkN _ hp0 hp1 => hlow dec' H Y (fun _ _ => hxZ)
-    (v := fun o => zL o ⬝ᵥ (sHookVec sh H + F2.indicator Y)) (fun h => hxo (congrFun h o₁))
-    (fun _ _ => rfl) hk hkN hp0 hp1⟩
+    (fun _ _ _ _ => rfl) (fun d _ => detCond_ofSched sh horth d) (fun _ : Unit => obsRow zL)
+    (fun _ => zSupp_obsRow zL) (fun _ _ a => by rw [dReg_obsRow]; erw [ofSched_hX]; exact hzL a)
+    hX hZ hN1 hdist hmin
+  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' k hk hkN p hp0 hp1 => ?_⟩
+  · have h := hup hψ hnorm hw hp0 hp
+    simp only [dReg_obsRow] at h
+    exact h
+  · have h := hlow dec' H Y (fun _ _ b => by erw [ofSched_hZ]; exact hxZ b)
+      (v := fun _ => zL ⬝ᵥ (sHookVec sh H + F2.indicator Y)) (fun h => hxo (congrFun h ()))
+      (fun _ _ => by rw [dReg_obsRow]; rfl) hk hkN hp0 hp1
+    simp only [dReg_obsRow] at h
+    exact h
 
 /-- **The circuit distance of a fixed schedule is at most the number of hooks and idle faults**
 adding up to a logical bit flip. -/
@@ -482,20 +548,5 @@ theorem ofSched_not_distGE (sh : Sched V) (T : ℕ) (zL : V → F2)
     (fun _ => zSupp_obsRow zL) 0 H Y (fun _ b => by erw [ofSched_hZ]; exact hxZ b)
     (v := fun _ => zL ⬝ᵥ (sHookVec sh H + F2.indicator Y)) (fun h => hxo (congrFun h ()))
     (fun _ => by rw [dReg_obsRow]; rfl)
-
-/-- Idle faults on the support of `x` have the data error `x`. -/
-theorem sHookVec_empty_add_support (sh : Sched V) (x : V → F2) :
-    sHookVec sh ∅ + F2.indicator (F2.support x) = x := by
-  rw [sHookVec_empty, zero_add, F2.indicator_support]
-
-/-- **The circuit distance of a fixed schedule is at most the code distance**: idle faults on a
-logical bit flip `x`. -/
-theorem ofSched_not_distGE_logical (sh : Sched V) (T : ℕ) (zL x : V → F2)
-    (hxZ : ∀ b, sh.hZ b ⬝ᵥ x = 0) (hxo : zL ⬝ᵥ x ≠ 0) :
-    ¬ (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).DistGE (hammingNorm x + 1) := by
-  have h := ofSched_not_distGE sh T zL ∅ (F2.support x)
-    (by simpa only [sHookVec_empty_add_support] using hxZ)
-    (by simpa only [sHookVec_empty_add_support] using hxo)
-  rwa [card_empty, zero_add, F2.card_support] at h
 
 end TVExtraction

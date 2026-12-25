@@ -112,7 +112,7 @@ theorem shorten {n d : ℕ} {C : Finset (Fin (n + 1) → ZMod 2)} (hC : IsCode d
     ∃ S : Finset (Fin n → ZMod 2), #C ≤ 2 * #S ∧ IsCode d S := by
   have hsplit := card_filter_add_card_filter_not (s := C) fun x => x (Fin.last n) = 0
   have h1 : (C.filter fun x => ¬ x (Fin.last n) = 0) = C.filter fun x => x (Fin.last n) = 1 :=
-    filter_congr fun x _ => ⟨F2.eq_one_of_ne_zero, fun h => by rw [h]; decide⟩
+    filter_congr fun x _ => ⟨eq_one_of_ne_zero, fun h => by rw [h]; decide⟩
   rw [h1] at hsplit
   obtain ⟨c0, i0⟩ := shorten_fixed hC 0
   obtain ⟨c1, i1⟩ := shorten_fixed hC 1

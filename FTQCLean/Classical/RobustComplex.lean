@@ -288,19 +288,6 @@ theorem card_filter_prod {α β : Type*} [Fintype α] [Fintype β] (P : α → �
   rw [Finset.card_filter, Fintype.sum_prod_type]
   simp only [Finset.card_filter]
 
-omit [Fintype V₁] [DecidableEq V₀] in
-/-- If every `v` is the neighbor along the line `a` of some `t`, then counting lines with a property
-at the vertices `t` counts every vertex of `N` that has such a line. -/
-private theorem card_filter_exists_le {α : Type*} [Fintype α] {f : V₀ → α → V₁} (g : V₁ → α → V₀)
-    (hfg : ∀ v a, f (g v a) a = v) (N : Finset V₁) (P : V₁ → α → Prop) [∀ v a, Decidable (P v a)] :
-    #{v ∈ N | ∃ a, P v a} ≤ ∑ t, #{a | f t a ∈ N ∧ P (f t a) a} := by
-  classical
-  rw [← card_filter_prod (fun t a => f t a ∈ N ∧ P (f t a) a)]
-  refine (Finset.card_le_card fun v hv => ?_).trans
-    (Finset.card_image_le (f := fun p : V₀ × α => f p.1 p.2))
-  obtain ⟨hvN, a, ha⟩ := Finset.mem_filter.1 hv
-  exact Finset.mem_image.2 ⟨(g v a, a), by simp [hfg, hvN, ha], hfg v a⟩
-
 omit [DecidableEq A] [DecidableEq B] [Fintype V₁] [DecidableEq V₀] in
 /-- **Every light nonzero check view has a heavy line at some generator vertex**: the heavy lines
 outnumber the check vertices that carry one. -/
@@ -308,16 +295,59 @@ theorem card_le_sum_hv (hXY : L.Compatible X Y) {N : Finset V₁} {τ : ℕ}
     (hN : ∀ v ∈ N, (∃ a, τ ≤ hammingNorm (row (Y v) a)) ∨ ∃ b, τ ≤ hammingNorm (col (Y v) b)) :
     N.card ≤ ∑ t, L.hv X N τ t := by
   classical
-  have hr : ∀ t a, row (X t) a = row (Y (L.rN t a)) a := fun t a => funext fun b => hXY.1 t a b
-  have hc : ∀ t b, col (X t) b = col (Y (L.cN t b)) b := fun t b => funext fun a => hXY.2 t a b
+  set Nr := N.filter fun v => ∃ a, τ ≤ hammingNorm (row (Y v) a)
+  set Nc := N.filter fun v => ∃ b, τ ≤ hammingNorm (col (Y v) b)
+  have hsub : N ⊆ Nr ∪ Nc := fun v hv => by
+    rcases hN v hv with h | h
+    · exact Finset.mem_union_left _ (Finset.mem_filter.2 ⟨hv, h⟩)
+    · exact Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hv, h⟩)
+  have hr : Nr.card ≤ #{p : V₀ × A | L.rN p.1 p.2 ∈ N ∧ τ ≤ hammingNorm (row (X p.1) p.2)} := by
+    have : ∀ v ∈ Nr, ∃ a, τ ≤ hammingNorm (row (Y v) a) := fun v hv => (Finset.mem_filter.1 hv).2
+    rcases isEmpty_or_nonempty A with hA | hA
+    · have : Nr = ∅ := Finset.eq_empty_of_forall_notMem fun v hv => by
+        obtain ⟨a, _⟩ := this v hv
+        exact IsEmpty.false a
+      rw [this, Finset.card_empty]
+      exact Nat.zero_le _
+    choose! fa hfa using this
+    refine Finset.card_le_card_of_injOn (fun v => (L.rB v (fa v), fa v)) (fun v hv => ?_)
+      (fun v hv v' hv' h => ?_)
+    · refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩
+      simp only [L.rN_rB]
+      refine ⟨(Finset.mem_filter.1 hv).1, ?_⟩
+      have : row (X (L.rB v (fa v))) (fa v) = row (Y v) (fa v) := by
+        funext b; simp only [row]; rw [hXY.1, L.rN_rB]
+      rw [this]
+      exact hfa v hv
+    · simp only [Prod.mk.injEq] at h
+      rw [← L.rN_rB v (fa v), ← L.rN_rB v' (fa v'), h.1, h.2]
+  have hc : Nc.card ≤ #{p : V₀ × B | L.cN p.1 p.2 ∈ N ∧ τ ≤ hammingNorm (col (X p.1) p.2)} := by
+    have : ∀ v ∈ Nc, ∃ b, τ ≤ hammingNorm (col (Y v) b) := fun v hv => (Finset.mem_filter.1 hv).2
+    rcases isEmpty_or_nonempty B with hB | hB
+    · have : Nc = ∅ := Finset.eq_empty_of_forall_notMem fun v hv => by
+        obtain ⟨b, _⟩ := this v hv
+        exact IsEmpty.false b
+      rw [this, Finset.card_empty]
+      exact Nat.zero_le _
+    choose! fb hfb using this
+    refine Finset.card_le_card_of_injOn (fun v => (L.cB v (fb v), fb v)) (fun v hv => ?_)
+      (fun v hv v' hv' h => ?_)
+    · refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩
+      simp only [L.cN_cB]
+      refine ⟨(Finset.mem_filter.1 hv).1, ?_⟩
+      have : col (X (L.cB v (fb v))) (fb v) = col (Y v) (fb v) := by
+        funext a; simp only [col]; rw [hXY.2, L.cN_cB]
+      rw [this]
+      exact hfb v hv
+    · simp only [Prod.mk.injEq] at h
+      rw [← L.cN_cB v (fb v), ← L.cN_cB v' (fb v'), h.1, h.2]
+  rw [card_filter_prod (fun t a => L.rN t a ∈ N ∧ τ ≤ hammingNorm (row (X t) a))] at hr
+  rw [card_filter_prod (fun t b => L.cN t b ∈ N ∧ τ ≤ hammingNorm (col (X t) b))] at hc
   unfold hv
-  simp only [Finset.sum_add_distrib, hr, hc]
-  calc N.card = #{v ∈ N | (∃ a, τ ≤ hammingNorm (row (Y v) a)) ∨
-        ∃ b, τ ≤ hammingNorm (col (Y v) b)} := by rw [Finset.filter_true_of_mem hN]
-    _ ≤ _ := (congrArg Finset.card (Finset.filter_or ..)).trans_le (Finset.card_union_le _ _)
-    _ ≤ _ := add_le_add
-      (card_filter_exists_le L.rB L.rN_rB N fun v a => τ ≤ hammingNorm (row (Y v) a))
-      (card_filter_exists_le L.cB L.cN_cB N fun v b => τ ≤ hammingNorm (col (Y v) b))
+  rw [Finset.sum_add_distrib]
+  calc N.card ≤ (Nr ∪ Nc).card := Finset.card_le_card hsub
+    _ ≤ Nr.card + Nc.card := Finset.card_union_le _ _
+    _ ≤ _ := add_le_add hr hc
 
 omit [Fintype V₀] [DecidableEq V₀] in
 /-- **Weight reduction** (Leverrier–Zémor, Theorem 1, on an abstract square complex). Let the

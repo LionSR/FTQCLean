@@ -107,9 +107,11 @@ theorem distGE_iff (h : S.IsEquivalent T) (d : ℕ) : T.DistGE d ↔ S.DistGE d 
   ⟨h.distGE_of_distGE d, h.symm.distGE_of_distGE d⟩
 
 /-- Equivalent stabilizers have the same distance. -/
-theorem distance_eq (h : S.IsEquivalent T) : T.distance = S.distance :=
-  ENat.eq_of_forall_natCast_le_iff fun d => by
-    rw [le_distance_iff, le_distance_iff, h.distGE_iff]
+theorem distance_eq (h : S.IsEquivalent T) : T.distance = S.distance := by
+  refine le_antisymm (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
+    (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
+  · exact le_distance_iff.2 ((h.distGE_iff d).1 (le_distance_iff.1 hd))
+  · exact le_distance_iff.2 ((h.distGE_iff d).2 (le_distance_iff.1 hd))
 
 end IsEquivalent
 

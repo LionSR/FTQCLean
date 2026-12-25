@@ -191,6 +191,10 @@ theorem SuppOn.comp [Fintype B] [DecidableEq B] [∀ b, Fintype (Xb b)]
     (hG : SuppOn G S) : SuppOn (F.comp G) S :=
   fun a => (hF a.2).mul (hG a.1)
 
+theorem suppOn_one [Fintype B] [∀ b, DecidableEq (Xb b)] (S : Finset B) :
+    SuppOn (KFam.one : KFam (∀ b, Xb b)) S :=
+  fun _ => Matrix.isSupportedOn_one S
+
 theorem suppOn_listComp [Fintype B] [DecidableEq B] [∀ b, Fintype (Xb b)]
     [∀ b, DecidableEq (Xb b)] {L : List (KFam (∀ b, Xb b))} {S : Finset B}
     (h : ∀ F ∈ L, SuppOn F S) : SuppOn (KFam.listComp L) S :=
@@ -1410,6 +1414,27 @@ def tCnotBlk : Fin 4 → Finset (Fin 2) :=
 /-- The layout of `tCnot`. -/
 def tCnotLayout : Layout 2 (Fin 2) (Layout.BLink tCnotBlk) :=
   Layout.ofBlocks tCnotBlk fun b => by simp [tCnotBlk, Fin.last]
+
+theorem tCnot_gate_supp (j : Fin 4) : (tCnot.gate j).IsSupportedOn (tCnotLayout.blk j) := by
+  change (tCnot.gate j).IsSupportedOn (tCnotBlk j)
+  by_cases h1 : j.val = 1
+  · have hT : tCnot.gate j = Qubit.onSite (0 : Fin 2) (Qubit.rot (Real.pi / 8)) := by
+      simp [tCnot, h1, Clifford.tGate, Clifford.rot]
+    rw [hT, show tCnotBlk j = {0} by simp [tCnotBlk, h1]]
+    have heq : Qubit.onSite (0 : Fin 2) (Qubit.rot (Real.pi / 8)) =
+        Matrix.piKron fun i => if i ∈ ({0} : Finset (Fin 2)) then Qubit.rot (Real.pi / 8)
+          else 1 := by
+      unfold Qubit.onSite
+      congr 1
+      funext i
+      by_cases hi : i = 0
+      · subst hi
+        simp
+      · simp [hi]
+    rw [heq]
+    exact Matrix.isSupportedOn_piKron_ite {0} fun _ => Qubit.rot (Real.pi / 8)
+  · rw [show tCnotBlk j = univ by simp [tCnotBlk, h1]]
+    exact Matrix.isSupportedOn_univ _
 
 /-- **Theorem 14.6 for a multi-block circuit with `T` and `CNOT` gates** (non-vacuity of the
 hypotheses): for the bare multi-block simulation of `tCnot`, adversarial local stochastic noise of

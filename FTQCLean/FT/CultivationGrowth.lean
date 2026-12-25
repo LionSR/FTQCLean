@@ -153,7 +153,7 @@ theorem op_true_grownInput {v : Fin 17 → F2} (hv0 : ∀ q ∈ zPrep, v q = 0)
     op true v *ᵥ grownInput ψ = grownInput ψ := by
   funext x
   change (Pauli.toMatrix (Pauli.ofX v) *ᵥ grownInput ψ) x = grownInput ψ x
-  rw [Pauli.toMatrix_ofX_mulVec_apply, grownInput, grownInput,
+  rw [CSSCode.toMatrix_ofX_mulVec_apply, grownInput, grownInput,
     prod_zPrep_congr fun q hq => by rw [Pi.add_apply, hv0 q hq, add_zero]]
   congr 1
   exact CSSCode.apply_add_of_mem_codeSpace tri7.toCSSCode hψ hvC (x ∘ emb)
@@ -164,7 +164,7 @@ theorem op_false_grownInput {v : Fin 17 → F2}
     op false v *ᵥ grownInput ψ = grownInput ψ := by
   funext x
   change (Pauli.toMatrix (Pauli.ofZ v) *ᵥ grownInput ψ) x = grownInput ψ x
-  rw [Pauli.toMatrix_ofZ_mulVec_apply, grownInput]
+  rw [CSSCode.toMatrix_ofZ_mulVec_apply, grownInput]
   by_cases hx : ∀ q ∈ zPrep, x q = 0
   · by_cases hψx : ψ (x ∘ emb) = 0
     · rw [hψx, mul_zero, mul_zero]
@@ -235,9 +235,9 @@ theorem op_corner_true :
       grownInput (Pauli.toMatrix (Pauli.ofX 1) *ᵥ ψ) := by
   funext x
   change (Pauli.toMatrix (Pauli.ofX _) *ᵥ grownInput ψ) x = _
-  rw [Pauli.toMatrix_ofX_mulVec_apply, grownInput, grownInput,
+  rw [CSSCode.toMatrix_ofX_mulVec_apply, grownInput, grownInput,
     prod_zPrep_congr fun q hq => by rw [Pi.add_apply, corner_zPrep q hq, add_zero],
-    Pauli.toMatrix_ofX_mulVec_apply, ← corner_comp]
+    CSSCode.toMatrix_ofX_mulVec_apply, ← corner_comp]
   rfl
 
 /-- The initial `Z̄` acts on the prepared input as the logical `Z̄ = Z^{⊗7}` of `tri7`. -/
@@ -246,8 +246,8 @@ theorem op_corner_false :
       grownInput (Pauli.toMatrix (Pauli.ofZ 1) *ᵥ ψ) := by
   funext x
   change (Pauli.toMatrix (Pauli.ofZ _) *ᵥ grownInput ψ) x = _
-  rw [Pauli.toMatrix_ofZ_mulVec_apply, grownInput, grownInput,
-    Pauli.toMatrix_ofZ_mulVec_apply, dotProduct_eq_comp fun q hq => by
+  rw [CSSCode.toMatrix_ofZ_mulVec_apply, grownInput, grownInput,
+    CSSCode.toMatrix_ofZ_mulVec_apply, dotProduct_eq_comp fun q hq => by
       rw [corner_out q hq, zero_mul], corner_comp]
   ring
 

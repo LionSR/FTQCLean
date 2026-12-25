@@ -66,38 +66,30 @@ theorem small_error_hyps {ε ρ α δ E : ℝ} {Δ : ℕ} (hε : 0 < ε) (hε1 :
     have h4 : 0 ≤ E * ε := by positivity
     nlinarith
 
-/-! The regime of `distGE_linear`, with the parameters `ε, ρ, α` of the decoder. -/
-
-variable {s D d Δ : ℕ} {lam ε ρ α : ℝ}
-  (hD : 1 ≤ D)
-  (hs : 32768 * D ^ 3 ≤ s) (hΔ : s ^ 8 ≤ Δ) (hΔ' : Δ ≤ 2 * s ^ 8) (hd : Δ ≤ D * d)
-  (hΔA : A.card = Δ) (hΔB : B.card = Δ) (hlam : 0 ≤ lam) (hlamS : lam ^ 2 ≤ 4 * Δ)
-  (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-  (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-  (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
-  (hdA' : ∀ a ∈ CA.dual, a ≠ 0 → d ≤ hammingNorm a)
-  (hdB' : ∀ b ∈ CB.dual, b ≠ 0 → d ≤ hammingNorm b)
-  (hrob : IsRobust CA CB d d (s ^ 10)) (hrob' : IsRobust CA.dual CB.dual d d (s ^ 10))
-  (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
-    IsRobust (CA.puncture A') (CB.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
-  (hpunct' : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
-    IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
-  (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α)
-
-include hD hs hΔ hΔ' hd hΔA hΔB hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob' hpunct hpunct' hε hε1
-  hρ hα
-
 /-- **The phase-flip decoder corrects errors of linear weight** in the regime of
 `distGE_linear`, with product-expanding dual local codes. -/
-theorem decoder_correct_Z_regime
+theorem decoder_correct_Z_regime {s D d : ℕ} {lam ε ρ α : ℝ} (hD : 1 ≤ D)
+    (hs : 32768 * D ^ 3 ≤ s) (hd : s ^ 8 ≤ D * d) (hΔA : A.card = s ^ 8) (hΔB : B.card = s ^ 8)
+    (hlam : 0 ≤ lam) (hlamS : lam ≤ 2 * s ^ 4)
+    (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
+    (hdA' : ∀ a ∈ CA.dual, a ≠ 0 → d ≤ hammingNorm a)
+    (hdB' : ∀ b ∈ CB.dual, b ≠ 0 → d ≤ hammingNorm b)
+    (hrob : IsRobust CA CB d d (s ^ 10)) (hrob' : IsRobust CA.dual CB.dual d d (s ^ 10))
+    (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
+      IsRobust (CA.puncture A') (CB.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
+    (hpunct' : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
+      IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
+    (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α)
     (hpe' : IsProductExpanding CA.dual CB.dual ρ)
     (hαL : 2048 * α ≤ (ε / D) ^ 2) (hαδ : 4 * α ≤ ε / D)
-    (hbig : 1024 < (ε * ρ * α) ^ 2 * (Δ : ℕ))
+    (hbig : 1024 < (ε * ρ * α) ^ 2 * (s ^ 8 : ℕ))
     (e : Sq A B → F2)
-    (he1 : 32 * hammingNorm e ≤ ε * (1 - ε) * ρ ^ 2 * α * (Δ : ℕ) * Fintype.card G)
-    (he2 : 64 * D * hammingNorm e ≤ ε * (1 - ε) * ρ * (Δ : ℕ) * Fintype.card G)
+    (he1 : 32 * hammingNorm e ≤ ε * (1 - ε) * ρ ^ 2 * α * (s ^ 8 : ℕ) * Fintype.card G)
+    (he2 : 64 * D * hammingNorm e ≤ ε * (1 - ε) * ρ * (s ^ 8 : ℕ) * Fintype.card G)
     (hX : 2 * hammingNorm e + 8 * hammingNorm e / ((1 - ε) * ρ) <
-      ((s ^ 10 * Fintype.card G / (4 * D * Δ) + 1 : ℕ) : ℝ)) :
+      ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ)) :
     (∃ L, Relation.ReflTransGen (Step CA.dual CB.dual
         (mismatchU CA.dual CB.dual (false, false) (locSynU CA.dual CB.dual (false, false) e))
         ε ρ) (Lines.zero CA.dual CB.dual) L ∧
@@ -112,25 +104,41 @@ theorem decoder_correct_Z_regime
         ε ρ L L') →
       e + outputU CA.dual CB.dual (false, false)
         (locSynU CA.dual CB.dual (false, false) e) L ∈ (code CA CB).C_Z := by
-  obtain ⟨hDr, -, hΔ0, hδd⟩ := regime_bounds hD hs hΔ hd
-  have hΔr : (0 : ℝ) < Δ := by exact_mod_cast hΔ0
+  have hDr : (0 : ℝ) < D := by exact_mod_cast hD
+  have hs0 : 0 < s := by
+    have : 0 < 32768 * D ^ 3 := by positivity
+    omega
+  have hΔ : 0 < s ^ 8 := pow_pos hs0 8
+  have hΔr : (0 : ℝ) < (s ^ 8 : ℕ) := by exact_mod_cast hΔ
   -- the `Z`-distance
-  have hdist' := (mem_of_hammingNorm_lt
-    (distGE_linear hD hs hΔ hΔ' hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob'
-      hpunct hpunct')).2
+  have hdist := (CSSCode.distGE_toStabCode_iff.1
+    (distGE_linear hD hs hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob' hpunct
+      hpunct')).2
+  have hdist' : ∀ z ∈ (code CA CB).C_X.dual,
+      (hammingNorm z : ℝ) < ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ) →
+      z ∈ (code CA CB).C_Z := fun z hz hlt => hdist z hz (by exact_mod_cast hlt)
+  have hl2 : lam ^ 2 ≤ 4 * ((s ^ 8 : ℕ) : ℝ) := by
+    push_cast
+    have : lam ^ 2 ≤ (2 * (s : ℝ) ^ 4) ^ 2 := pow_le_pow_left₀ hlam hlamS 2
+    linarith [show (2 * (s : ℝ) ^ 4) ^ 2 = 4 * (s : ℝ) ^ 8 by ring]
+  have hδd : 1 / (D : ℝ) * ((s ^ 8 : ℕ) : ℝ) ≤ d := by
+    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ hDr]
+    have : ((s ^ 8 : ℕ) : ℝ) ≤ (D * d : ℕ) := by exact_mod_cast hd
+    push_cast at this ⊢
+    linarith
   have he2' : 64 * (hammingNorm e : ℝ) ≤
-      ε * (1 - ε) * ρ * (1 / (D : ℝ)) * (Δ : ℕ) * Fintype.card G := by
+      ε * (1 - ε) * ρ * (1 / (D : ℝ)) * (s ^ 8 : ℕ) * Fintype.card G := by
     rw [mul_one_div, div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hDr]
     linarith
-  obtain ⟨hNw, hNm⟩ := small_error_hyps hε hε1 hρ hΔ0 (Nat.cast_nonneg _) he1 he2'
-  have hK := hK_of_large_degree (δ := 1 / (D : ℝ)) (L := 4) hε hρ hα (by positivity) hΔ0
-    (by norm_num) hlamS hlamS (by rw [mul_one_div]; linarith)
+  obtain ⟨hNw, hNm⟩ := small_error_hyps hε hε1 hρ hΔ (Nat.cast_nonneg _) he1 he2'
+  have hK := hK_of_large_degree (δ := 1 / (D : ℝ)) (L := 4) hε hρ hα (by positivity) hΔ
+    (by norm_num) hl2 hl2 (by rw [mul_one_div]; linarith)
     (by have : (64 : ℝ) * 4 ^ 2 = 1024 := by norm_num
         linarith)
-  refine decoder_correct_Z (m := ε * (1 / (D : ℝ)) * (Δ : ℕ) / 4) hε hε1 hρ hα hpe' hΔA
-    hΔB hΔ0 hdA' hdB' hlam hlam hA hB (by positivity) ?_ hK hdist' e hNw hNm hX
-  have h1 : ε * (1 / (D : ℝ) * (Δ : ℕ)) ≤ ε * d := mul_le_mul_of_nonneg_left hδd hε.le
-  have h2 : 4 * α * (Δ : ℕ) ≤ ε * (1 / (D : ℝ)) * (Δ : ℕ) :=
+  refine decoder_correct_Z (m := ε * (1 / (D : ℝ)) * (s ^ 8 : ℕ) / 4) hε hε1 hρ hα hpe' hΔA
+    hΔB hΔ hdA' hdB' hlam hlam hA hB (by positivity) ?_ hK hdist' e hNw hNm hX
+  have h1 : ε * (1 / (D : ℝ) * (s ^ 8 : ℕ)) ≤ ε * d := mul_le_mul_of_nonneg_left hδd hε.le
+  have h2 : 4 * α * (s ^ 8 : ℕ) ≤ ε * (1 / (D : ℝ)) * (s ^ 8 : ℕ) :=
     mul_le_mul_of_nonneg_right (by rw [mul_one_div]; exact hαδ) hΔr.le
   nlinarith
 
@@ -139,19 +147,32 @@ theorem decoder_correct_Z_regime
 `(e_X, e_Z)` whose two parts each satisfy the smallness conditions is corrected: both decoders
 stop, and at any states where they stop, `e_X + ê_X ∈ C_X` and `e_Z + ê_Z ∈ C_Z`, so the residual
 error is a stabilizer. -/
-theorem pauli_decoding_regime
+theorem pauli_decoding_regime {s D d : ℕ} {lam ε ρ α : ℝ} (hD : 1 ≤ D)
+    (hs : 32768 * D ^ 3 ≤ s) (hd : s ^ 8 ≤ D * d) (hΔA : A.card = s ^ 8) (hΔB : B.card = s ^ 8)
+    (hlam : 0 ≤ lam) (hlamS : lam ≤ 2 * s ^ 4)
+    (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
+    (hdA' : ∀ a ∈ CA.dual, a ≠ 0 → d ≤ hammingNorm a)
+    (hdB' : ∀ b ∈ CB.dual, b ≠ 0 → d ≤ hammingNorm b)
+    (hrob : IsRobust CA CB d d (s ^ 10)) (hrob' : IsRobust CA.dual CB.dual d d (s ^ 10))
+    (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
+      IsRobust (CA.puncture A') (CB.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
+    (hpunct' : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
+      IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
+    (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α)
     (hpe : IsProductExpanding CA CB ρ) (hpe' : IsProductExpanding CA.dual CB.dual ρ)
     (hαL : 2048 * α ≤ (ε / D) ^ 2) (hαδ : 4 * α ≤ ε / D)
-    (hbig : 1024 < (ε * ρ * α) ^ 2 * (Δ : ℕ))
+    (hbig : 1024 < (ε * ρ * α) ^ 2 * (s ^ 8 : ℕ))
     (eX eZ : Sq A B → F2)
-    (hX1 : 32 * hammingNorm eX ≤ ε * (1 - ε) * ρ ^ 2 * α * (Δ : ℕ) * Fintype.card G)
-    (hX2 : 64 * D * hammingNorm eX ≤ ε * (1 - ε) * ρ * (Δ : ℕ) * Fintype.card G)
+    (hX1 : 32 * hammingNorm eX ≤ ε * (1 - ε) * ρ ^ 2 * α * (s ^ 8 : ℕ) * Fintype.card G)
+    (hX2 : 64 * D * hammingNorm eX ≤ ε * (1 - ε) * ρ * (s ^ 8 : ℕ) * Fintype.card G)
     (hX3 : 2 * hammingNorm eX + 8 * hammingNorm eX / ((1 - ε) * ρ) <
-      ((s ^ 10 * Fintype.card G / (4 * D * Δ) + 1 : ℕ) : ℝ))
-    (hZ1 : 32 * hammingNorm eZ ≤ ε * (1 - ε) * ρ ^ 2 * α * (Δ : ℕ) * Fintype.card G)
-    (hZ2 : 64 * D * hammingNorm eZ ≤ ε * (1 - ε) * ρ * (Δ : ℕ) * Fintype.card G)
+      ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ))
+    (hZ1 : 32 * hammingNorm eZ ≤ ε * (1 - ε) * ρ ^ 2 * α * (s ^ 8 : ℕ) * Fintype.card G)
+    (hZ2 : 64 * D * hammingNorm eZ ≤ ε * (1 - ε) * ρ * (s ^ 8 : ℕ) * Fintype.card G)
     (hZ3 : 2 * hammingNorm eZ + 8 * hammingNorm eZ / ((1 - ε) * ρ) <
-      ((s ^ 10 * Fintype.card G / (4 * D * Δ) + 1 : ℕ) : ℝ)) :
+      ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ)) :
     ((∃ L, Relation.ReflTransGen (Step CA CB (mismatch CA CB (locSyn CA CB eX)) ε ρ)
         (Lines.zero CA CB) L ∧
       ∀ L', ¬ Step CA CB (mismatch CA CB (locSyn CA CB eX)) ε ρ L L') ∧
@@ -173,10 +194,9 @@ theorem pauli_decoding_regime
         ε ρ L L') →
       eZ + outputU CA.dual CB.dual (false, false)
         (locSynU CA.dual CB.dual (false, false) eZ) L ∈ (code CA CB).C_Z) :=
-  ⟨decoder_correct_regime hD hs hΔ hΔ' hd hΔA hΔB hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob'
-      hpunct
+  ⟨decoder_correct_regime hD hs hd hΔA hΔB hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob' hpunct
       hpunct' hε hε1 hρ hα hpe hαL hαδ hbig eX hX1 hX2 hX3,
-    decoder_correct_Z_regime hD hs hΔ hΔ' hd hΔA hΔB hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob'
+    decoder_correct_Z_regime hD hs hd hΔA hΔB hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob'
       hpunct hpunct' hε hε1 hρ hα hpe' hαL hαδ hbig eZ hZ1 hZ2 hZ3⟩
 
 end QuantumTanner

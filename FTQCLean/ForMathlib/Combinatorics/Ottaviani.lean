@@ -54,11 +54,16 @@ omit [Fintype α] in
 /-- The first-passage events are disjoint. -/
 theorem sum_first_le_one (φ : Fin n → α → ℝ) (t : ℝ) (m : ℕ) (x : Fin n → α) :
     ∑ k ∈ range m, (if first φ t k x then (1 : ℝ) else 0) ≤ 1 := by
-  rcases m with _ | m
-  · simp
-  · calc _ = (if ∃ k ≤ m, t ≤ |S φ k x| then (1 : ℝ) else 0) :=
-          sum_firstTime m (fun k => t ≤ |S φ k x|) fun _ => not_le
-      _ ≤ 1 := by split_ifs <;> norm_num
+  by_contra hgt
+  push Not at hgt
+  have : 1 < #((range m).filter fun k => first φ t k x) := by
+    rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_one] at hgt
+    exact_mod_cast hgt
+  obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp this
+  simp only [mem_filter] at hu hv
+  rcases lt_or_gt_of_ne huv with h | h
+  · exact absurd hu.2.1 (not_le.mpr (hv.2.2 u h))
+  · exact absurd hv.2.1 (not_le.mpr (hu.2.2 v h))
 
 open Classical in
 omit [Fintype α] in
@@ -75,8 +80,14 @@ omit [Fintype α] in
 /-- The first-passage indicators cover the maximal event. -/
 theorem one_le_sum_first (φ : Fin n → α → ℝ) (t : ℝ) (x : Fin n → α) :
     (if ∃ k ≤ n, t ≤ |S φ k x| then (1 : ℝ) else 0) ≤
-      ∑ k ∈ range (n + 1), (if first φ t k x then (1 : ℝ) else 0) :=
-  (sum_firstTime n (fun k => t ≤ |S φ k x|) fun _ => not_le).ge
+      ∑ k ∈ range (n + 1), (if first φ t k x then (1 : ℝ) else 0) := by
+  split_ifs with h
+  · obtain ⟨k, hk, hf⟩ := exists_first φ t x h
+    have := single_le_sum (f := fun j => if first φ t j x then (1 : ℝ) else 0)
+      (fun j _ => by split_ifs <;> norm_num) (mem_range.mpr (Nat.lt_succ_of_le hk))
+    simp only [hf, ↓reduceIte] at this
+    exact this
+  · exact sum_nonneg fun j _ => by split_ifs <;> norm_num
 
 open Classical in
 /-- **The Ottaviani–Skorokhod inequality.** -/

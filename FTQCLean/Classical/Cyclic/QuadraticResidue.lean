@@ -303,6 +303,10 @@ theorem aeval_one_toPoly (c : ZMod p → F2) :
   rw [aeval_toPoly, map_sum]
   simp
 
+theorem eq_one_of_ne_zero {x : F2} (hx : x ≠ 0) : x = 1 := by
+  revert x
+  decide
+
 /-- Permuting the positions by `i ↦ u i` does not change the weight. -/
 theorem hammingNorm_comp_mul (c : ZMod p → F2) {u : ZMod p} (hu : u ≠ 0) :
     hammingNorm (fun i => c (u⁻¹ * i)) = hammingNorm c :=
@@ -340,7 +344,7 @@ theorem fold_mul_comp_eq_one (hα : IsPrimitiveRoot α p) (hp2 : p ≠ 2)
   have hαp : α ^ p = 1 := hα.pow_eq_one
   have h1 : ∀ v : ZMod p → F2, ∑ i, v i ≠ 0 → aeval (1 : L) (toPoly F2 v) = 1 := by
     intro v hv
-    rw [aeval_one_toPoly, F2.eq_one_of_ne_zero hv, map_one]
+    rw [aeval_one_toPoly, eq_one_of_ne_zero hv, map_one]
   have hval : ∀ s : ZMod p, aeval (α ^ s.val) (toPoly F2 (fold F2 p (toPoly F2 c * toPoly F2 c')))
       = aeval (α ^ s.val) (toPoly F2 (1 : ZMod p → F2)) := by
     intro s
@@ -400,11 +404,11 @@ omit [Fact p.Prime] in
 theorem odd_of_sum_ne_zero [NeZero p] {c : ZMod p → F2} (h : ∑ i, c i ≠ 0) :
     Odd (hammingNorm c) := by
   have hs : ∑ i, c i = (hammingNorm c : F2) := by
-    rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => F2.eq_one_of_ne_zero (mem_filter.1 hi).2,
+    rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => eq_one_of_ne_zero (mem_filter.1 hi).2,
       sum_const, nsmul_eq_mul, mul_one]
     rfl
   rw [hs] at h
-  exact ZMod.natCast_eq_one_iff_odd.1 (F2.eq_one_of_ne_zero h)
+  exact ZMod.natCast_eq_one_iff_odd.1 (eq_one_of_ne_zero h)
 
 /-- For `p ≡ 7 mod 8` the quadratic residue code contains its dual: `-1` is a non-square, so no
 two quadratic residues sum to zero. -/

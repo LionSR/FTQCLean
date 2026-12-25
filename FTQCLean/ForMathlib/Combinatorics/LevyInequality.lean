@@ -115,23 +115,50 @@ theorem levy (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1)
     E_mul_of_disjoint hr1 {i | (i : ℕ) < k} _ _
       (fun x y hxy => by simp only [A, first_up_congr φ t k x y hxy])
       (fun x y hxy => by simp only [C, sub_congr φ k x y hxy])
-  have hsum : ∀ x, ∑ k ∈ range (n + 1), A k x = if ∃ k ≤ n, t ≤ S φ k x then 1 else 0 :=
-    fun x => sum_firstTime n (fun k => t ≤ S φ k x) fun _ => not_le
+  -- covering by first-passage events
+  have hcover : ∀ x, (if ∃ k ≤ n, t ≤ S φ k x then (1 : ℝ) else 0) ≤
+      ∑ k ∈ range (n + 1), A k x := by
+    intro x
+    split_ifs with h
+    · have hk : Nat.find h ≤ n ∧ t ≤ S φ (Nat.find h) x := Nat.find_spec h
+      have hf : t ≤ S φ (Nat.find h) x ∧ ∀ j < Nat.find h, S φ j x < t :=
+        ⟨hk.2, fun j hj => by
+          have := Nat.find_min h hj
+          push Not at this
+          exact this (by omega)⟩
+      have := single_le_sum (f := fun j => A j x) (fun j _ => hA0 j x)
+        (mem_range.mpr (Nat.lt_succ_of_le hk.1))
+      have hAk : A (Nat.find h) x = 1 := by
+        simp only [A]; rw [ite_eq_left_of_eq_true _ _ (eq_true hf)]
+      calc (1 : ℝ) = A (Nat.find h) x := hAk.symm
+        _ ≤ _ := this
+    · exact sum_nonneg fun j _ => hA0 j x
   -- disjointness, and on `A_k ∩ C_k` we have `S_n ≥ t`
   have hpt : ∀ x, ∑ k ∈ range (n + 1), A k x * C k x ≤ if t ≤ S φ n x then 1 else 0 := by
     intro x
     split_ifs with h
-    · calc ∑ k ∈ range (n + 1), A k x * C k x ≤ ∑ k ∈ range (n + 1), A k x :=
-            sum_le_sum fun k _ => by
-              have : C k x ≤ 1 := by simp only [C]; split_ifs <;> norm_num
-              nlinarith [hA0 k x]
-        _ ≤ 1 := by rw [hsum x]; split_ifs <;> norm_num
+    · by_contra hgt
+      push Not at hgt
+      have hle : ∀ k ∈ range (n + 1), A k x * C k x ≤ A k x := fun k _ => by
+        have : C k x ≤ 1 := by simp only [C]; split_ifs <;> norm_num
+        nlinarith [hA0 k x]
+      have hgt' : 1 < ∑ k ∈ range (n + 1), A k x := hgt.trans_le (sum_le_sum hle)
+      have : 1 < #((range (n + 1)).filter fun k =>
+          t ≤ S φ k x ∧ ∀ j < k, S φ j x < t) := by
+        simp only [A] at hgt'
+        rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_one] at hgt'
+        exact_mod_cast hgt'
+      obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp this
+      simp only [mem_filter] at hu hv
+      rcases lt_or_gt_of_ne huv with h' | h'
+      · exact absurd hu.2.1 (not_le.mpr (hv.2.2 u h'))
+      · exact absurd hv.2.1 (not_le.mpr (hu.2.2 v h'))
     · refine (sum_eq_zero fun k _ => ?_).le
       simp only [A, C]
       split_ifs with h1 h2 <;> norm_num
       exact h (by linarith [h1.1])
   calc E r (fun x => if ∃ k ≤ n, t ≤ S φ k x then 1 else 0)
-      ≤ ∑ k ∈ range (n + 1), E r (A k) := by rw [← E_sum]; simp only [hsum, le_refl]
+      ≤ ∑ k ∈ range (n + 1), E r (A k) := by rw [← E_sum]; exact E_mono hr0 hcover
     _ = 2 * ∑ k ∈ range (n + 1), E r (A k) * (1 / 2) := by
         rw [mul_sum]; exact sum_congr rfl fun k _ => by ring
     _ ≤ 2 * ∑ k ∈ range (n + 1), E r (A k) * E r (C k) := by
@@ -147,21 +174,6 @@ theorem S_neg (φ : Fin n → α → ℝ) (k : ℕ) (x : Fin n → α) :
     S (fun i c => -φ i c) k x = -S φ k x := by
   simp only [S, sum_neg_distrib]
 
-omit [Fintype α] in
-open Classical in
-/-- If some `|S_k|` reaches `t`, some `S_k` or some `-S_k` does. -/
-theorem ite_exists_le_abs_le (φ : Fin n → α → ℝ) (t : ℝ) (x : Fin n → α) :
-    (if ∃ k ≤ n, t ≤ |S φ k x| then (1 : ℝ) else 0) ≤
-      (if ∃ k ≤ n, t ≤ S φ k x then 1 else 0) + (if ∃ k ≤ n, t ≤ -S φ k x then 1 else 0) := by
-  by_cases h : ∃ k ≤ n, t ≤ |S φ k x|
-  · obtain ⟨k, hk, habs⟩ := h
-    rcases le_abs'.mp habs with hl | hl
-    · have h' : ∃ k ≤ n, t ≤ -S φ k x := ⟨k, hk, by linarith⟩
-      simp only [h', ↓reduceIte]; split_ifs <;> norm_num
-    · have h' : ∃ k ≤ n, t ≤ S φ k x := ⟨k, hk, hl⟩
-      simp only [h', ↓reduceIte]; split_ifs <;> norm_num
-  · simp only [h, ↓reduceIte]; split_ifs <;> norm_num
-
 open Classical in
 /-- **Lévy's inequality, two-sided**: `Pr[max_{k ≤ n} |S_k| ≥ t] ≤ 2 Pr[|S_n| ≥ t]`. -/
 theorem levy_abs (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1)
@@ -172,6 +184,17 @@ theorem levy_abs (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1)
   have h1 := levy hr0 hr1 σ hσ hrσ φ hφ t
   have h2 := levy hr0 hr1 σ hσ hrσ (fun i c => -φ i c) (fun i c => by rw [hφ]) t
   simp only [S_neg] at h2
+  have hcov : ∀ x, (if ∃ k ≤ n, t ≤ |S φ k x| then (1 : ℝ) else 0) ≤
+      (if ∃ k ≤ n, t ≤ S φ k x then 1 else 0) + (if ∃ k ≤ n, t ≤ -S φ k x then 1 else 0) := by
+    intro x
+    by_cases h : ∃ k ≤ n, t ≤ |S φ k x|
+    · obtain ⟨k, hk, habs⟩ := h
+      rcases le_abs'.mp habs with hl | hl
+      · have h' : ∃ k ≤ n, t ≤ -S φ k x := ⟨k, hk, by linarith⟩
+        simp only [h', ↓reduceIte]; split_ifs <;> norm_num
+      · have h' : ∃ k ≤ n, t ≤ S φ k x := ⟨k, hk, hl⟩
+        simp only [h', ↓reduceIte]; split_ifs <;> norm_num
+    · simp only [h, ↓reduceIte]; split_ifs <;> norm_num
   have hsplit : ∀ x, (if t ≤ S φ n x then (1 : ℝ) else 0) + (if t ≤ -S φ n x then 1 else 0) =
       if t ≤ |S φ n x| then 1 else 0 := by
     intro x
@@ -185,7 +208,7 @@ theorem levy_abs (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1)
       · have h'' : ¬ t ≤ |S φ n x| := by
           rw [le_abs]; push Not; exact ⟨h, not_le.mp h'⟩
         norm_num [not_le.mpr h, h', h'']
-  have := E_mono hr0 (ite_exists_le_abs_le φ t)
+  have := E_mono hr0 hcov
   rw [E_add] at this
   have e := congrArg (E r) (funext hsplit)
   rw [E_add] at e

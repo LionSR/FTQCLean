@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Pauli.Generated
 import FTQCLean.Stabilizer.Basic
 import Mathlib.FieldTheory.Finiteness
 
@@ -117,11 +116,14 @@ theorem finrank_dual_hat (S : StabCode ι) :
 elements (Gottesman, Proposition 3.9, p. 53). -/
 theorem card_normalizer (S : StabCode ι) :
     Nat.card S.normalizer = 4 * 2 ^ (Fintype.card ι + S.numLogical) := by
-  rw [GenPauli.card_of_mem_iff_toSymp (V := Symp.dual S.hat) fun _ => mem_normalizer_iff_toSymp,
-    Nat.card_zmod, mul_comm]
-  exact congrArg _ (by
-    rw [SetLike.coe_sort_coe, Module.natCard_eq_pow_finrank (K := F2), finrank_dual_hat,
-      Nat.card_zmod])
+  let e : S.normalizer ≃ Symp.dual S.hat × ZMod 4 :=
+    { toFun := fun P => (⟨P.val.toSymp, mem_normalizer_iff_toSymp.1 P.property⟩, P.val.phase)
+      invFun := fun p => ⟨GenPauli.scalar p.2 * GenPauli.ofSymp p.1.val,
+        mem_normalizer_iff_toSymp.2 (by simp [p.1.property])⟩
+      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.val).symm
+      right_inv := fun p => Prod.ext (Subtype.ext (by simp)) (by simp [GenPauli.scalar_mul_eq]) }
+  rw [Nat.card_congr e, Nat.card_prod, Module.natCard_eq_pow_finrank (K := F2),
+    finrank_dual_hat, Nat.card_zmod, Nat.card_zmod, mul_comm]
 
 /-- A stabilizer encodes no qubit exactly when its normalizer consists of its elements up to
 phases, that is, when its classes form a self-dual subspace (Gottesman, Definition 3.13, p. 57). -/

@@ -109,6 +109,13 @@ theorem eq_place1_res {N : Matrix (B → W) (B → W) ℂ} {b : B}
     obtain ⟨c, hcb, hne⟩ := hc
     exact h.1 σ τ ⟨c, by simpa using hcb, hne⟩
 
+theorem place1_injective (b : B) {N N' : Matrix W W ℂ} (h : place1 b N = place1 b N') :
+    N = N' := by
+  ext z z'
+  have h' := congrArg (res b fun _ => z) h
+  rw [res_place1, res_place1] at h'
+  rw [h']
+
 omit [DecidableEq W] in
 /-- **The restriction of a product of operators on the block `b`** is the product of the
 restrictions. -/
@@ -272,6 +279,10 @@ def wsOf (σ : Reg2) : (Fin 7 → F2) × (Fin 7 → F2) × Rg × (XQ → F2) :=
 
 variable {Eb : Type}
 
+theorem blkEquiv2_dq (d : Fin 7 → F2) (w : EnvE2 Eb) (i : Fin 7) :
+    (blkEquiv2 Eb (d, w)).1 (dq i) = d i :=
+  rfl
+
 theorem wsOf_blkEquiv2 (d : Fin 7 → F2) (w : EnvE2 Eb) : wsOf (blkEquiv2 Eb (d, w)).1 = w.1 :=
   rfl
 
@@ -327,6 +338,10 @@ def datEq : (B → Fin 7 → F2) × (B → EnvE2 Eb) ≃ (B × ECQ2 → F2) × (
 
 variable {B Eb}
 
+theorem datEq_fst (y : B → Fin 7 → F2) (u : B → EnvE2 Eb) (x : B × ECQ2) :
+    (datEq B Eb (y, u)).1 x = (blkEquiv2 Eb (y x.1, u x.1)).1 x.2 :=
+  rfl
+
 theorem datEq_snd (y : B → Fin 7 → F2) (u : B → EnvE2 Eb) (x : B × ECQ2) :
     (datEq B Eb (y, u)).2 x = (u x.1).2 x.2 :=
   rfl
@@ -343,6 +358,11 @@ blocks between the configurations `u`, `u'` of the workspaces and the environmen
 def dslice (u u' : B → EnvE2 Eb) (M : Matrix (L1 B Eb) (L1 B Eb) ℂ) :
     Matrix (B → Fin 7 → F2) (B → Fin 7 → F2) ℂ :=
   Matrix.of fun y y' => M (datEq B Eb (y, u)) (datEq B Eb (y', u'))
+
+theorem dslice_eq (u u' : B → EnvE2 Eb) (M : Matrix (L1 B Eb) (L1 B Eb) ℂ) :
+    dslice u u' M = esl u u' ((M.submatrix (blkEq B Eb) (blkEq B Eb)).submatrix
+      (eP B (Fin 7 → F2) (EnvE2 Eb)).symm (eP B (Fin 7 → F2) (EnvE2 Eb)).symm) :=
+  rfl
 
 variable [Fintype B] [DecidableEq B] [Fintype Eb] [DecidableEq Eb]
 
@@ -574,7 +594,7 @@ theorem dslice_chain_mem (g : DGate B) (Fs : Finset (Fin 7)) (f : ℕ → KFam (
   | 0, _, _, u, u' => by
     change dslice u u' 1 ∈ _
     rw [dslice_one]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (one_mem_partG _ _ Fs))
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (one_mem_partGad g Fs))
   | m + 1, hm, p, u, u' => by
     change dslice u u' ((f (a0 + m)).op p.2 * (KFam.chain f a0 m).op p.1) ∈ _
     rw [dslice_mul]
@@ -582,7 +602,7 @@ theorem dslice_chain_mem (g : DGate B) (Fs : Finset (Fin 7)) (f : ℕ → KFam (
     have h := Submodule.mul_mem_mul (hf ⟨m, by omega⟩ p.2 u u'')
       (dslice_chain_mem g Fs f a0 hf m (by omega) p.1 u'' u')
     rw [Submodule.span_mul_span] at h
-    exact Submodule.span_mono (colG_mul_partG _ _ Fs ⟨m, by omega⟩) h
+    exact Submodule.span_mono (colOps_mul_partGad g Fs ⟨m, by omega⟩) h
 
 end Column
 

@@ -296,6 +296,14 @@ theorem swapV_cnotV_swapV (b : Bool) {a p q : Q} (hap : a ≠ p) (haq : a ≠ q)
   cases b <;> simp only [cnotV, swapV, Function.update_apply, Equiv.swap_apply_def,
     Bool.false_eq_true, ↓reduceIte] <;> split_ifs <;> simp_all
 
+theorem swapV_apply_of_ne {p q z : Q} (hp : z ≠ p) (hq : z ≠ q) (v : Q → Bool) :
+    swapV p q v z = v z := by
+  simp [swapV, Equiv.swap_apply_of_ne_of_ne hp hq]
+
+theorem cnotV_apply_of_ne (b : Bool) {a p z : Q} (ha : z ≠ a) (hp : z ≠ p) (v : Q → Bool) :
+    cnotV b a p v z = v z := by
+  cases b <;> simp [cnotV, ha, hp]
+
 theorem occ_mem_routed {a : Q} : ∀ {qs : List Q} {p : Q} {o : Op Q} {w : Q},
     (o, some w) ∈ routed a p qs → w ∈ qs
   | [], p, o, w, h => by simp [routed] at h
@@ -469,6 +477,9 @@ theorem labB_swap (l : L) {p q : Q} (h : p ≠ q) (n : ℕ) :
     labB l ((swapOps p q).map fun o => (o, some q)) n =
       [((l, some (n, q)), .cnot p q h), ((l, some (n + 1, q)), .cnot q p (Ne.symm h)),
         ((l, some (n + 2, q)), .cnot p q h)] := by
+  simp [swapOps, h]
+
+theorem length_swapOps {p q : Q} (h : p ≠ q) : (swapOps p q).length = 3 := by
   simp [swapOps, h]
 
 theorem noMeas_of_mem_labB_routed {l : L} {a p : Q} {qs : List Q} {n : ℕ} {x : RL L Q × Op Q}

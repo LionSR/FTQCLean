@@ -283,6 +283,11 @@ noncomputable def qbiased (C : Circuit Out) : NoisyCircuit (C.L ⊕ C.L) Out whe
     change C.bornLaw F.val = _
     rw [this]
 
+theorem qbiased_out (C : Circuit Out) {Φ : Finset (C.L ⊕ C.L)} (F : (qbiased C).Real Φ) :
+    (qbiased C).out F = C.bornLaw F.val := rfl
+
+theorem qbiased_ideal (C : Circuit Out) : (qbiased C).ideal = C.bornLaw 0 := rfl
+
 /-- On a circuit whose `CNOT`s and measurements act on prepared qubits, the quantum biased noisy
 circuit has the outcome distributions of the two-bit one. -/
 theorem qbiased_out_eq (C : Circuit Out) (hC : PrepFirst ∅ C.prog) {Φ : Finset (C.L ⊕ C.L)}

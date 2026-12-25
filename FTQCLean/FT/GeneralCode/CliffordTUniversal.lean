@@ -133,6 +133,23 @@ theorem tGate_pow_sixteen {ι : Type*} [Fintype ι] [DecidableEq ι] (j : ι) :
     rw [h, Complex.exp_int_mul_two_pi_mul_I]
   · rfl
 
+theorem cnot_mul_self' {ι : Type*} [Fintype ι] [DecidableEq ι] {s t : ι} (hst : s ≠ t) :
+    Clifford.cnot s t * Clifford.cnot s t = 1 := by
+  have hC := Clifford.cnot_mem_unitaryGroup hst
+  have hCH : (Clifford.cnot s t)ᴴ = Clifford.cnot s t := by
+    ext x y
+    rw [Matrix.conjTranspose_apply, Clifford.cnot, Matrix.of_apply, Matrix.of_apply]
+    have hiff : y = Function.update x t (x t + x s) ↔
+        x = Function.update y t (y t + y s) := by
+      constructor <;> intro h <;> funext i <;> by_cases hi : i = t
+      · subst hi; simp [h, Function.update_of_ne hst, add_assoc, F2.add_self]
+      · simp [h, hi]
+      · subst hi; simp [h, Function.update_of_ne hst, add_assoc, F2.add_self]
+      · simp [h, hi]
+    simp only [hiff]; split_ifs <;> simp
+  have := Unitary.star_mul_self_of_mem hC
+  rwa [Matrix.star_eq_conjTranspose, hCH] at this
+
 /-- The single-block gates `H` (`false`) and `T` (`true`) on one logical qubit. -/
 noncomputable def hadamardOrT (b : Bool) : Matrix F2 F2 ℂ :=
   if b then Qubit.rot (Real.pi / 8) else Qubit.hadamard
@@ -182,7 +199,7 @@ theorem isUniversal_hadamard_tGate_cnot :
       · exact hinv (n := 15) (hT j) (Subtype.ext (by
           rw [SubmonoidClass.coe_pow]; exact tGate_pow_sixteen j))
       · exact hinv (n := 1) (hCX c t h) (Subtype.ext (by
-          rw [SubmonoidClass.coe_pow, pow_two]; exact Clifford.cnot_mul_cnot h))
+          rw [SubmonoidClass.coe_pow, pow_two]; exact cnot_mul_self' h))
     | one => exact Submonoid.one_mem _
     | mul x y _ _ hx hy => exact Submonoid.mul_mem _ hx hy
   exact ⟨V.val, hmem V hV, hnorm⟩

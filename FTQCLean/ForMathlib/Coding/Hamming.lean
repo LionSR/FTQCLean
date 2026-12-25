@@ -7,7 +7,6 @@ import Mathlib.InformationTheory.Hamming
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Data.ZMod.Basic
 
 /-!
 # Hamming weight and Hamming distance: supplements
@@ -75,13 +74,6 @@ theorem hammingNorm_le_card_of_forall_notMem {x : ι → α} {S : Finset ι}
   by_contra hiS
   exact (mem_filter.1 hi).2 (h i hiS)
 
-/-- A word has weight at most `#S` if an index map sends its support injectively into `S`. -/
-theorem hammingNorm_le_card_of_injOn {β : Type*} {x : ι → α} {S : Finset β} (f : ι → β)
-    (h : ∀ i, x i ≠ 0 → f i ∈ S) (hf : ∀ i j, x i ≠ 0 → x j ≠ 0 → f i = f j → i = j) :
-    hammingNorm x ≤ #S :=
-  card_le_card_of_injOn f (fun i hi => h i (mem_filter.1 hi).2) fun i hi j hj =>
-    hf i j (mem_filter.1 hi).2 (mem_filter.1 hj).2
-
 /-- A word has Hamming weight at most `w` if and only if it vanishes outside some set of at
 most `w` coordinates. This is the fact behind the enumeration of low-weight words by their
 supports. -/
@@ -129,58 +121,13 @@ theorem hammingNorm_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι) (x :
   simp only [hammingNorm]
   exact Finset.card_equiv e fun i => by simp
 
-/-- Restricting a word along an injection does not increase its weight. -/
-theorem hammingNorm_comp_embedding_le {ι' : Type*} [Fintype ι'] (e : ι' ↪ ι) (x : ι → α) :
-    hammingNorm (x ∘ e) ≤ hammingNorm x :=
-  card_le_card_of_injOn e (fun i hi => by simpa using hi) e.injective.injOn
-
-/-- The weight of a word on a disjoint union is the sum of the weights of its two parts. -/
-theorem hammingNorm_sum_elim {ι' : Type*} [Fintype ι'] (f : ι → α) (g : ι' → α) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
-
 /-- The weight of a word of length `n + 1` is the weight of its tail, plus one if its first
 letter is nonzero. -/
 theorem hammingNorm_fin_succ {n : ℕ} (x : Fin (n + 1) → α) :
     hammingNorm x = (if x 0 = 0 then 0 else 1) + hammingNorm fun i : Fin n => x i.succ := by
   simp only [hammingNorm, Finset.card_filter, Fin.sum_univ_succ, ne_eq, ite_not]
 
-/-- A word with at most one nonzero entry has weight at most one. -/
-theorem hammingNorm_single_le [DecidableEq ι] (i : ι) (a : α) :
-    hammingNorm (Pi.single i a : ι → α) ≤ 1 :=
-  hammingNorm_le_card_of_forall_notMem (S := {i}) fun _ hj =>
-    Pi.single_eq_of_ne (fun h => hj (mem_singleton.2 h)) _
-
 end Zero
-
-section ZModTwo
-
-variable {ι : Type*} [Fintype ι]
-
-/-- The parity of the weight of a binary word is the sum of its entries. -/
-theorem sum_zmod_two_eq_hammingNorm (x : ι → ZMod 2) : ∑ i, x i = (hammingNorm x : ZMod 2) := by
-  classical
-  rw [hammingNorm, ← sum_boole]
-  refine sum_congr rfl fun i _ => ?_
-  generalize x i = a
-  revert a
-  decide
-
-/-- The weight of a sum of binary words: each common entry of the supports is lost twice. -/
-theorem hammingNorm_add_add_two_mul (x y : ι → ZMod 2) :
-    hammingNorm (x + y) + 2 * hammingNorm (fun i => x i * y i) =
-      hammingNorm x + hammingNorm y := by
-  simp only [hammingNorm, card_filter, mul_sum, ← sum_add_distrib]
-  refine sum_congr rfl fun i _ => ?_
-  change (if x i + y i ≠ 0 then 1 else 0) + 2 * (if x i * y i ≠ 0 then 1 else 0) =
-    (if x i ≠ 0 then 1 else 0) + (if y i ≠ 0 then 1 else 0)
-  generalize x i = a
-  generalize y i = b
-  revert a b
-  decide
-
-end ZModTwo
 
 /-! ### Spheres and balls -/
 

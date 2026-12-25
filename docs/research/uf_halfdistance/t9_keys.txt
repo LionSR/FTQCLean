@@ -1,2 +1,0 @@
-toric d=9 bverts all: checked 1378483 errors (weight <= 4, up to translation); failures 0 []
-toric d=9 size all: checked 1378483 errors (weight <= 4, up to translation); failures 0 []

@@ -144,7 +144,7 @@ theorem sum_radical (f : (Fin m → ZMod 2) → ZMod 2) (a : Fin m → ZMod 2) :
   · right
     push Not at h
     obtain ⟨b₀, hb₀, h1⟩ := h
-    have h1 := F2.eq_one_of_ne_zero h1
+    have h1 := LinearCode.eq_one_of_ne_zero h1
     set T := ∑ b ∈ radical f, χ (a ⬝ᵥ b + f b + f 0)
     have hT : T = ∑ b ∈ radical f, χ (a ⬝ᵥ (b + b₀) + f (b + b₀) + f 0) := by
       refine sum_nbij' (· + b₀) (· + b₀) (fun b hb => add_mem_radical hb hb₀)

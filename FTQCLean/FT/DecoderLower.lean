@@ -20,8 +20,6 @@ pair, summed over disjoint pairs.
 * `MinWeightConverse.le_tvDist_mixedLaw_delta_pairs`: a mixture of point masses with one wrong
   point in each pair is far from the right point mass.
 * `MinWeightConverse.le_tvDist_mixedDecodedOutLaw_pairs`: **the lower bound for every decoder**.
-* `MinWeightConverse.le_tvDist_mixedDecodedOutLaw_splits`: the case of the splits of one logical
-  operator into two parts.
 -/
 
 open Finset Matrix
@@ -123,40 +121,5 @@ theorem le_tvDist_mixedDecodedOutLaw_pairs {Q D O : Type} [Fintype Q] [Decidable
   rw [hfun]
   exact le_tvDist_mixedLaw_delta_pairs hw0 hw1 _ _ B π hπ hπB fun E hE =>
     decodeDetObs_ne_or_ne _ dec d₀ o₀ (hB E hE)
-
-/-- **The lower bound from the splits of a logical operator.** If the faults at the distinct
-mechanisms `f x`, `x ∈ X`, are together a nontrivial logical and `|X| < 2k`, every decoder confuses
-the faults on a `k`-subset `Y` of `X` with those on `X \ Y`. -/
-theorem le_tvDist_mixedDecodedOutLaw_splits {Q D O V : Type} [Fintype Q] [DecidableEq Q]
-    [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O] [DecidableEq V]
-    (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c) (dec : Decoder (dem c δ Λ))
-    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
-    (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
-    {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1) {f : V → Λ.Mech}
-    (hf : Function.Injective f) {X : Finset V} {k : ℕ} (hk : X.card < 2 * k)
-    (hX : (dem c δ Λ).IsLogical (F2.indicator (X.image f))) :
-    ∑ Y ∈ X.powersetCard k, min (w (Y.image f)) (w ((X \ Y).image f)) ≤
-      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (delta o₀)) := by
-  have hsub : ∀ Y ∈ X.powersetCard k, Y.image f ⊆ X.image f ∧ (Y.image f).card = k :=
-    fun Y hY => ⟨image_subset_image (mem_powersetCard.1 hY).1,
-      (card_image_of_injective _ hf).trans (mem_powersetCard.1 hY).2⟩
-  have hlow := le_tvDist_mixedDecodedOutLaw_pairs c δ Λ dec ρ d₀ o₀ hdet hw0 hw1
-    ((X.powersetCard k).image (·.image f)) (fun F => X.image f \ F) ?_ ?_ ?_
-  · rw [sum_image (image_injective hf).injOn] at hlow
-    refine (sum_congr rfl fun Y hY => ?_).trans_le hlow
-    rw [image_sdiff_of_injOn hf.injOn (mem_powersetCard.1 hY).1]
-  · simp only [Set.InjOn, coe_image, Set.mem_image, mem_coe]
-    rintro _ ⟨Y₁, h₁, rfl⟩ _ ⟨Y₂, h₂, rfl⟩ h
-    have e := congrArg (X.image f \ ·) h
-    simpa only [Finset.sdiff_sdiff_eq_self (hsub _ h₁).1,
-      Finset.sdiff_sdiff_eq_self (hsub _ h₂).1] using e
-  · simp only [mem_image, forall_exists_index, and_imp]
-    rintro _ Y hY rfl ⟨Y', hY', h⟩
-    have h1 := (hsub Y' hY').2
-    rw [h, card_sdiff_of_subset (hsub Y hY).1, (hsub Y hY).2, card_image_of_injective _ hf] at h1
-    omega
-  · simp only [mem_image, forall_exists_index, and_imp]
-    rintro _ Y hY rfl
-    rwa [F2.indicator_add_indicator disjoint_sdiff, union_sdiff_of_subset (hsub Y hY).1]
 
 end MinWeightConverse

@@ -254,6 +254,16 @@ theorem reedMuller_hasParams (r s : ℕ) :
 
 /-! ### Duality -/
 
+/-- The sum of the entries of a binary word is its weight modulo `2`. -/
+theorem sum_zmod_two_eq_hammingNorm {α : Type*} [Fintype α] (g : α → ZMod 2) :
+    ∑ x, g x = (hammingNorm g : ZMod 2) := by
+  classical
+  rw [hammingNorm, ← sum_boole]
+  refine sum_congr rfl fun x _ => ?_
+  split_ifs with h
+  · exact (ZMod.two_ne_zero_iff_eq_one _).1 h
+  · exact not_not.1 h
+
 /-- A monomial is the indicator of the points where all its variables are `1`. -/
 theorem reedMullerMonomial_eq_ite {m : ℕ} (S : Finset (Fin m)) (x : Fin m → ZMod 2) :
     reedMullerMonomial S x = if ∀ i ∈ S, x i = 1 then 1 else 0 := by

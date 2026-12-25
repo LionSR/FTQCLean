@@ -571,6 +571,20 @@ theorem csl_apply (c c' : γ → F2) (M : Matrix (β → F2) (β → F2) ℂ) (�
     csl e c c' M σ τ = M (glueE e σ c) (glueE e τ c') :=
   rfl
 
+theorem csl_add (c c' : γ → F2) (M N : Matrix (β → F2) (β → F2) ℂ) :
+    csl e c c' (M + N) = csl e c c' M + csl e c c' N := by
+  ext
+  rfl
+
+theorem csl_smul (c c' : γ → F2) (k : ℂ) (M : Matrix (β → F2) (β → F2) ℂ) :
+    csl e c c' (k • M) = k • csl e c c' M := by
+  ext
+  rfl
+
+theorem csl_zero (c c' : γ → F2) : csl e c c' (0 : Matrix (β → F2) (β → F2) ℂ) = 0 := by
+  ext
+  rfl
+
 /-- **Slices of a product**: a sum over the intermediate configurations. -/
 theorem csl_mul [Fintype α] [DecidableEq α] [Fintype γ] [DecidableEq γ] [Fintype β] [DecidableEq β]
     (c c'' : γ → F2) (M N : Matrix (β → F2) (β → F2) ℂ) :
@@ -1307,6 +1321,9 @@ theorem hadM_mul_ket0bra_apply (b a c : F2) :
 
 /-- The normalization of the encoder. -/
 noncomputable def encK : ℂ := (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) ^ 3
+
+theorem encK_ne_zero : encK ≠ 0 :=
+  pow_ne_zero _ (inv_ne_zero (Complex.ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (by norm_num))))
 
 /-- The preparations and Hadamards of the encoder, factor by factor. -/
 noncomputable def encFac (x : Fin 7 → F2) (i : Fin 7) : Matrix F2 F2 ℂ :=

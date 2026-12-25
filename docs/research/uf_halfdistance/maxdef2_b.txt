@@ -1,4 +1,0 @@
-bverts ring60 max deficiency in one final cluster found: 6
-bverts toric10 max deficiency in one final cluster found: 3
-bverts ring60 max deficiency in one final cluster found: 7
-bverts toric10 max deficiency in one final cluster found: 2

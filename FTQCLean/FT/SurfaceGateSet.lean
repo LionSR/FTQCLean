@@ -214,6 +214,16 @@ theorem encoder_mulVec_sum (l : List (κ × (κ → F2))) (hctrl : ∀ p ∈ l, 
   refine Finset.sum_congr rfl fun x hx => ?_
   rw [Matrix.mulVec_smul, encoder_mulVec_ket_of_support l hctrl hpw x (hX x hx)]
 
+/-- The encoder is undone by the reversed circuit: every `CNOT` is an involution. -/
+theorem cnot_mul_self {c t : κ} (h : c ≠ t) : Clifford.cnot c t * Clifford.cnot c t = 1 := by
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun Φ => ?_)
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.one_mulVec]
+  funext s
+  rw [AncillaMeas.cnot_mulVec_apply h, AncillaMeas.cnot_mulVec_apply h]
+  congr 1
+  have : (s + Pi.single t (s c) : κ → F2) c = s c := by simp [Pi.single_eq_of_ne h]
+  rw [this, add_assoc, F2.vec_add_self, add_zero]
+
 theorem matrix_eq_of_ket {M N : Matrix (κ → F2) (κ → F2) ℂ}
     (h : ∀ x, M *ᵥ ket x = N *ᵥ ket x) : M = N := by
   ext i x

@@ -22,9 +22,6 @@ decoding theorem `HGPSSF.decodes` this gives `exists_hgp_ssf`: **for `14 ≤ c �
 product has `Z`-distance greater than `A`, and on which small-set-flip corrects every `X`-error
 `e` with `(1 + r)|e| ≤ A`.**
 
-This is a special case of Leverrier–Tillich–Zémor, Theorem 2. The bit degree is at least `14`,
-only `X`-errors are corrected, and the running time of the decoder is not bounded.
-
 Sources: A. Leverrier, J.-P. Tillich, G. Zémor, *Quantum expander codes*, arXiv:1504.00822,
 Theorem 2; M. Sipser and D. A. Spielman, *Expander codes* (1996).
 -/
@@ -53,28 +50,6 @@ theorem uniq_subset_biUnion (S : Finset ι) :
   exact ha'.1 this
 
 omit [Fintype ι] in
-/-- If every bit has degree `c ≥ 4` and every nonempty set `S` of fewer than `W` bits has more than
-`(c - 2)|S|` checks, some bit of every such `S` has at least `c - 3` unique neighbours: the unique
-neighbours of `S` number more than `(c - 4)|S|`. -/
-theorem exists_lt_card_uA {c W : ℕ} (hdeg : ∀ a, #(cn H a) = c) (hc : 4 ≤ c)
-    (hexp : ∀ S : Finset ι, S.Nonempty → #S < W → (c - 2) * #S < #(FlipDecoder.nbhd H S))
-    {S : Finset ι} (hS : S.Nonempty) (hW : #S < W) : ∃ a ∈ S, c - 4 < #(uA H S a) := by
-  by_contra! h
-  have hU : #(FlipDecoder.uniq H S) ≤ #S * (c - 4) :=
-    (card_le_card (uniq_subset_biUnion S)).trans (card_biUnion_le.trans
-      (sum_le_card_nsmul _ _ _ h))
-  have h2 := FlipDecoder.two_mul_card_nbhd_le (H := H) S
-  have hsum : ∑ q ∈ S, #(FlipDecoder.nbr H q) = #S * c := by
-    change ∑ q ∈ S, #(cn H q) = _
-    rw [sum_congr rfl fun q _ => hdeg q, sum_const, smul_eq_mul]
-  have h3 := hexp S hS hW
-  rw [hsum] at h2
-  obtain ⟨d, rfl⟩ : ∃ d, c = d + 4 := ⟨c - 4, by omega⟩
-  rw [Nat.add_sub_cancel] at hU
-  rw [show d + 4 - 2 = d + 2 by omega] at h3
-  nlinarith
-
-omit [Fintype ι] in
 /-- **Unique-neighbour expansion from expansion.** If every bit has degree `c ≥ 14` and every
 nonempty set `S` of fewer than `W` bits has more than `(c - 2)|S|` checks, some bit of every such
 `S` has more than three quarters of its checks as unique neighbours. -/
@@ -82,8 +57,28 @@ theorem uniqA_of_expansion {c W : ℕ} (hdeg : ∀ a, #(cn H a) = c) (hc : 14 �
     (hexp : ∀ S : Finset ι, S.Nonempty → #S < W → (c - 2) * #S < #(FlipDecoder.nbhd H S)) :
     UniqA H W := by
   intro S hS hW
-  obtain ⟨a, ha, h⟩ := exists_lt_card_uA hdeg (by omega) hexp hS hW
-  exact ⟨a, ha, by rw [hdeg a]; omega⟩
+  by_contra h
+  push Not at h
+  have hle : ∀ a ∈ S, #(uA H S a) ≤ c - 4 := by
+    intro a ha
+    have := h a ha
+    rw [hdeg a] at this
+    omega
+  have hU : #(FlipDecoder.uniq H S) ≤ #S * (c - 4) :=
+    (card_le_card (uniq_subset_biUnion S)).trans (card_biUnion_le.trans
+      (sum_le_card_nsmul _ _ _ hle))
+  have h2 := FlipDecoder.two_mul_card_nbhd_le (H := H) S
+  have hsum : ∑ q ∈ S, #(FlipDecoder.nbr H q) = #S * c := by
+    change ∑ q ∈ S, #(cn H q) = _
+    rw [sum_congr rfl fun q _ => hdeg q, sum_const, smul_eq_mul]
+  have h3 := hexp S hS hW
+  rw [hsum] at h2
+  obtain ⟨d, rfl⟩ : ∃ d, c = d + 14 := ⟨c - 14, by omega⟩
+  have e1 : d + 14 - 4 = d + 10 := by omega
+  have e2 : d + 14 - 2 = d + 12 := by omega
+  rw [e1] at hU
+  rw [e2] at h3
+  nlinarith
 
 omit [Fintype κ] in
 /-- Unique-neighbour expansion of the checks is unique-neighbour expansion of the bits of the
@@ -114,29 +109,6 @@ theorem lt_hammingNorm_of_uniqA {W : ℕ} (hA : UniqA H W) {x : ι → F2} (hx :
         rw [this, zero_mul]
     · simp
   exact hxa (by rw [← hsum, hHx, Pi.zero_apply])
-
-/-- Unique-neighbour expansion of the bits and the checks below `A + 1` makes both
-distances of the hypergraph product `hgp H H` greater than `A`. -/
-theorem distGE_hgp_of_uniq {A : ℕ} (hA : UniqA H (A + 1)) (hB : UniqB H (A + 1)) :
-    (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) := by
-  have hd1 := HGPGallager.le_minDist_of fun x hx hHx => lt_hammingNorm_of_uniqA hA hx hHx
-  have hd2 := HGPGallager.le_minDist_of fun x hx hHx =>
-    lt_hammingNorm_of_uniqA (H := Hᵀ) hB hx hHx
-  rw [← CSSCode.le_xDistance_iff, ← CSSCode.le_zDistance_iff]
-  exact ⟨(le_min hd1 hd2).trans (CSSCode.min_minDist_le_xDistance_hgp H H),
-    (le_min hd1 hd2).trans (CSSCode.min_minDist_le_zDistance_hgp H H)⟩
-
-/-- The hypergraph product of a Gallager code with `n = b r` bits and `m = c b` checks has at
-least `(n - m)²` logical qubits. -/
-theorem sq_le_numLogical_hgp_gallager {b r c : ℕ} (σ : Fin c → Equiv.Perm (Fin b × Fin r)) :
-    (b * r - c * b) ^ 2 ≤
-      (CSSCode.hgp (Gallager.checkMatrix σ) (Gallager.checkMatrix σ)).toStabCode.numLogical := by
-  have hk : b * r - c * b ≤ Module.finrank F2 (LinearCode.ofCheck (Gallager.checkMatrix σ)) := by
-    have h := Gallager.finrank_ker_add σ
-    change _ ≤ Module.finrank F2 (LinearMap.ker (Gallager.checkMatrix σ).mulVecLin)
-    omega
-  rw [CSSCode.numLogical_hgp, sq]
-  exact (Nat.mul_le_mul hk hk).trans (Nat.le_add_right _ _)
 
 /-- **Small-set-flip decoding of hypergraph products of Gallager codes.** For `14 ≤ c ≤ r` and
 `n = b r` large enough (`4 (2 c A² r)^c ≤ n` and `4 (r A)^r ≤ n`), some Gallager code `H` (bit
@@ -169,14 +141,18 @@ theorem exists_hgp_ssf {b r c A : ℕ} (hc14 : 14 ≤ c) (hc : c ≤ r)
   have hUB : UniqB H (A + 1) :=
     uniqB_of_uniqA_transpose (uniqA_of_expansion (H := Hᵀ) (c := r) hrn (by omega)
       fun T hT hW => hR T hT (by omega))
-  have hdist := (distGE_hgp_of_uniq hUA hUB).2
+  have hdist : (CSSCode.hgp H H).ZDistGE (A + 1) := by
+    rw [← CSSCode.le_zDistance_iff]
+    refine le_trans (le_min ?_ ?_) (CSSCode.min_minDist_le_zDistance_hgp H H)
+    · exact HGPGallager.le_minDist_of fun x hx hHx => lt_hammingNorm_of_uniqA hUA hx hHx
+    · exact HGPGallager.le_minDist_of fun x hx hHx =>
+        lt_hammingNorm_of_uniqA (H := Hᵀ) hUB hx hHx
   refine ⟨H, hcn, hrn, hdist, fun e he => ?_⟩
   exact decodes hUA hUB (fun q => (hcn q).trans_le hc) (fun i => (hrn i).le) hdist
     (by omega)
 
 /-- **Quantum expander codes: small-set-flip corrects errors of weight linear in `n`**
-(a special case of Leverrier–Tillich–Zémor, Theorem 2: random Gallager codes of bit degree at
-least `14`, `X`-errors only, and no bound on the running time). For
+(Leverrier–Tillich–Zémor, Theorem 2, for hypergraph products of random Gallager codes). For
 `14 ≤ c ≤ r` and `4 · 36^r r² A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree
 `r`, `n` bits) has the following property. The hypergraph product `hgp H H`, on `n² + (c b)²`
 qubits, has `Z`-distance greater than `A`, and small-set-flip corrects every `X`-error `e` with
@@ -203,8 +179,23 @@ theorem exists_hgp_ssf_linear {b r c A : ℕ} (hc14 : 14 ≤ c) (hc : c ≤ r)
   have hUB : UniqB H (A + 1) :=
     uniqB_of_uniqA_transpose (uniqA_of_expansion (H := Hᵀ) (c := r) hrn (by omega)
       fun T hT hW => hR T hT (by omega))
-  obtain ⟨hdistX, hdist⟩ := distGE_hgp_of_uniq hUA hUB
-  refine ⟨H, hcn, hrn, sq_le_numLogical_hgp_gallager σ, hdistX, hdist, fun e he => ?_⟩
+  have hd1 := HGPGallager.le_minDist_of fun x hx hHx => lt_hammingNorm_of_uniqA hUA hx hHx
+  have hd2 := HGPGallager.le_minDist_of fun x hx hHx =>
+    lt_hammingNorm_of_uniqA (H := Hᵀ) hUB hx hHx
+  have hdist : (CSSCode.hgp H H).ZDistGE (A + 1) := by
+    rw [← CSSCode.le_zDistance_iff]
+    exact le_trans (le_min hd1 hd2) (CSSCode.min_minDist_le_zDistance_hgp H H)
+  have hdistX : (CSSCode.hgp H H).XDistGE (A + 1) := by
+    rw [← CSSCode.le_xDistance_iff]
+    exact le_trans (le_min hd1 hd2) (CSSCode.min_minDist_le_xDistance_hgp H H)
+  have hk : b * r - c * b ≤ Module.finrank F2 (LinearCode.ofCheck H) := by
+    have h := Gallager.finrank_ker_add σ
+    change _ ≤ Module.finrank F2 (LinearMap.ker (Gallager.checkMatrix σ).mulVecLin)
+    omega
+  have hrate : (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical := by
+    rw [CSSCode.numLogical_hgp, sq]
+    exact (Nat.mul_le_mul hk hk).trans (Nat.le_add_right _ _)
+  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun e he => ?_⟩
   exact decodes hUA hUB (fun q => (hcn q).trans_le hc) (fun i => (hrn i).le) hdist
     (by omega)
 

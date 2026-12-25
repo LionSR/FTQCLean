@@ -313,12 +313,17 @@ theorem exists_good_set {ε R η : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : R 
     have hg' : (2 : ℝ) ^ (2 * m) * g = 2 ^ (2 * m) * (1 - ε - R) := by rw [hg]
     linarith only [hA, hs, h1', h2', hg']
   -- the good set
-  have hinj : Set.InjOn (fun p : (Fin n₁ → Bool) × (Fin (2 * m) → Bool) => combine p.1 p.2)
-      (Vg ×ˢ U : Finset _) := fun p _ q _ h => Prod.ext
-    (by simpa only [first_combine] using congrArg first h)
-    (by simpa only [last_combine] using congrArg last h)
   refine ⟨2 * m + n₁, (Vg ×ˢ U).image fun p => combine p.1 p.2, ?_, ?_⟩
-  · rw [Finset.card_image_of_injOn hinj, Finset.card_product, Nat.cast_mul, pow_add]
+  · have hinj : Set.InjOn (fun p : (Fin n₁ → Bool) × (Fin (2 * m) → Bool) => combine p.1 p.2)
+        (Vg ×ˢ U : Finset _) := by
+      rintro ⟨v, u⟩ _ ⟨v', u'⟩ _ h
+      simp only at h
+      have h1 := congrArg first h
+      have h2 := congrArg last h
+      rw [first_combine, first_combine] at h1
+      rw [last_combine, last_combine] at h2
+      rw [h1, h2]
+    rw [Finset.card_image_of_injOn hinj, Finset.card_product, Nat.cast_mul, pow_add]
     have hR1 : R ≤ 1 := by linarith only [hR, h0]
     have hfac : R ≤ (1 - g / 4) * (R + g / 2) := by
       linarith only [hg0, mul_le_mul_of_nonneg_left hR1 hg0.le,
@@ -328,7 +333,16 @@ theorem exists_good_set {ε R η : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : R 
       _ = ((1 - g / 4) * 2 ^ n₁) * ((R + g / 2) * 2 ^ (2 * m)) := by ring
       _ ≤ #Vg * #U := mul_le_mul hVg hU (mul_nonneg (by linarith only [hR0, hg0]) (by positivity))
           (Nat.cast_nonneg _)
-  · rw [Finset.sum_image hinj]
+  · have hinj : Set.InjOn (fun p : (Fin n₁ → Bool) × (Fin (2 * m) → Bool) => combine p.1 p.2)
+        (Vg ×ˢ U : Finset _) := by
+      rintro ⟨v, u⟩ _ ⟨v', u'⟩ _ h
+      simp only at h
+      have h1 := congrArg first h
+      have h2 := congrArg last h
+      rw [first_combine, first_combine] at h1
+      rw [last_combine, last_combine] at h2
+      rw [h1, h2]
+    rw [Finset.sum_image hinj]
     set B : ℝ := 2 ^ n₁ * τ
     have hB0 : 0 ≤ B := by positivity
     have hBρ : B ≤ ρ ^ m := by

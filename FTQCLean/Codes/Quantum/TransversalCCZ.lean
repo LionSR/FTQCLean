@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.ReedMuller
-import FTQCLean.Codes.Quantum.TransversalRotation
 import FTQCLean.FT.Transversal
 
 /-!
@@ -785,6 +784,21 @@ theorem SatisfiesTrilinear.map_codeSpace_transversalCCZ {C₀ C₁ C₂ : CSSCod
     have hsmul := Submodule.smul_mem _ c hmem
     rwa [smul_smul, hc, one_smul] at hsmul
 
+private theorem toMatrix_ofX_mulVec_apply {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (a : κ → F2) (φ : (κ → F2) → ℂ) (t : κ → F2) :
+    (Pauli.toMatrix (Pauli.ofX a) *ᵥ φ) t = φ (t - a) := by
+  simp only [Matrix.mulVec, dotProduct]
+  rw [Finset.sum_eq_single (t - a)]
+  · rw [Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase,
+      sub_add_cancel, ite_eq_left rfl, zero_dotProduct, show (0 : ZMod 4).val = 0 from rfl,
+      show (0 : F2).val = 0 from rfl, pow_zero, pow_zero, mul_one, one_mul]
+  · intro s _ hs
+    rw [Pauli.toMatrix_apply, GenPauli.ofX_x, ite_eq_right, zero_mul]
+    intro hts
+    exact hs (eq_sub_of_add_eq hts.symm)
+  · intro habs
+    exact absurd (Finset.mem_univ _) habs
+
 /-- **Complete code-space equivalence for the trilinear-form criterion**:
 `Clifford.transversalCCZ ι` preserves the three-block code space
 `(threeBlock C₀ C₁ C₂).toStabCode.codeSpace` if and only if `SatisfiesTrilinear C₀ C₁ C₂` holds. -/
@@ -804,7 +818,7 @@ theorem map_codeSpace_transversalCCZ_iff (C₀ C₁ C₂ : CSSCode ι) :
       ∀ {a : Fin 3 × ι → F2}, a ∈ (threeBlock C₀ C₁ C₂).C_X →
       ∀ t : Fin 3 × ι → F2, φ (t - a) = φ t := fun {_} hφ {a} ha t => by
     have hfix := congrFun (hφ (Pauli.ofX a) (ofX_mem_toStabCode ha)) t
-    rwa [Pauli.toMatrix_ofX_mulVec_apply, ← F2.vec_sub_eq_add] at hfix
+    rwa [toMatrix_ofX_mulVec_apply] at hfix
   refine ⟨fun x hx v hv w hw => ?_, fun u hu y hy w hw => ?_, fun u hu v hv z hz => ?_⟩
   · have hφ := hmem_code (pack3_mem_threeBlock_dual_C_Z.2 ⟨C₀.C_Z.dual.zero_mem, hv, hw⟩)
     have hsh := hshift hφ (pack3_mem_threeBlock_C_X.2 ⟨hx, C₁.C_X.zero_mem, C₂.C_X.zero_mem⟩)
@@ -1010,6 +1024,17 @@ end QRM15
 
 namespace Cube832
 
+/-- Helper: every one-qubit `Z`-rotation `Qubit.rot θ` is unitary. -/
+private theorem qubit_rot_mem_unitaryGroup (θ : ℝ) :
+    Qubit.rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Qubit.rot,
+    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+  convert Matrix.diagonal_one with a
+  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
+      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
+  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
+  simp [Complex.conj_ofReal, Complex.conj_I]
+
 /-- The alternating `T / T†` transversal diagonal gate on the 8 vertices `Fin 3 → ZMod 2` of the
 3D cube (`T = R_{π/8}` on the 4 even-parity vertices and `T† = R_{-π/8}` on the 4 odd-parity
 vertices), implementing intra-block transversal logical `CCZ` on the `[[8, 3, 2]]` 3D cube code
@@ -1022,14 +1047,14 @@ noncomputable def transversalAltT :
 /-- `Cube832.transversalAltT` is unitary. -/
 theorem transversalAltT_mem_unitaryGroup :
     transversalAltT ∈ Matrix.unitaryGroup ((Fin 3 → ZMod 2) → F2) ℂ :=
-  FT.transversal1_mem_unitaryGroup fun _ => Clifford.qubit_rot_mem_unitaryGroup _
+  FT.transversal1_mem_unitaryGroup fun _ => qubit_rot_mem_unitaryGroup _
 
 /-- `Cube832.transversalAltT` is a single-block transversal unitary and therefore preserves the
 weight of every error operator (zero error spread). -/
 theorem opWeight_conj_transversalAltT
     (E : Matrix ((Fin 3 → ZMod 2) → F2) ((Fin 3 → ZMod 2) → F2) ℂ) :
     Matrix.opWeight (transversalAltT * E * transversalAltTᴴ) = Matrix.opWeight E :=
-  FT.opWeight_conj_transversal1 (fun _ => Clifford.qubit_rot_mem_unitaryGroup _) E
+  FT.opWeight_conj_transversal1 (fun _ => qubit_rot_mem_unitaryGroup _) E
 
 /-- The parity-signed Hamming weight on the 8 vertices of the 3-cube: the number of `1`-bits on
 even-parity vertices minus the number of `1`-bits on odd-parity vertices. -/
@@ -1046,31 +1071,160 @@ exact phase `e^{i (signedWeight f) π/4}` on each computational basis state `|f�
 theorem transversalAltT_eq_diagonal :
     transversalAltT = Matrix.diagonal fun f =>
       Complex.exp ((signedWeight f : ℂ) * (Real.pi / 4) * Complex.I) := by
-  rw [transversalAltT, Clifford.piKron_rot_eq_diagonal]
-  congr 1
-  funext s
-  have h0 : ∑ x : Fin 3 → ZMod 2,
-      ((if x 0 + x 1 + x 2 = 0 then Real.pi / 8 else -(Real.pi / 8) : ℝ) : ℂ) = 0 := by
-    have h : ∀ x : Fin 3 → ZMod 2,
-        ((if x 0 + x 1 + x 2 = 0 then Real.pi / 8 else -(Real.pi / 8) : ℝ) : ℂ) =
-          ((if x 0 + x 1 + x 2 = 0 then (-1 : ℤ) else 1 : ℤ) : ℂ) * (-(Real.pi / 8)) := fun x => by
-      split_ifs <;> push_cast <;> ring
-    simp only [h, ← Finset.sum_mul, ← Int.cast_sum, sum_parity_sign_eq_zero, Int.cast_zero,
-      zero_mul]
-  have h1 : ∑ x : Fin 3 → ZMod 2,
-      2 * ((if x 0 + x 1 + x 2 = 0 then Real.pi / 8 else -(Real.pi / 8) : ℝ) : ℂ) * (s x).val =
-        (signedWeight s : ℂ) * (Real.pi / 4) := by
-    rw [signedWeight, Int.cast_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    split_ifs <;> push_cast <;> ring
-  rw [h0, h1, neg_zero, zero_mul, Complex.exp_zero, one_mul]
+  ext t s
+  rw [transversalAltT, Matrix.piKron_apply, Matrix.diagonal_apply]
+  by_cases hts : t = s
+  · subst hts
+    simp only [↓reduceIte, Qubit.rot, Matrix.diagonal_apply_eq]
+    have hfac : ∀ x : Fin 3 → ZMod 2,
+        Complex.exp ((-1 : ℂ) ^ ((t x).val + 1) *
+            ((if x 0 + x 1 + x 2 = 0 then Real.pi / 8 else -(Real.pi / 8) : ℝ) : ℂ) *
+            Complex.I) =
+          Complex.exp (((if x 0 + x 1 + x 2 = 0 then (-1 : ℤ) else 1 : ℤ) : ℂ) *
+              ((Real.pi : ℂ) / 8) * Complex.I +
+            ((if x 0 + x 1 + x 2 = 0 then ((t x).val : ℤ) else -((t x).val : ℤ) : ℤ) : ℂ) *
+              ((Real.pi : ℂ) / 4) * Complex.I) := by
+      intro x
+      congr 1
+      by_cases hp : x 0 + x 1 + x 2 = 0 <;>
+        rcases F2.eq_zero_or_eq_one (t x) with ht | ht <;>
+        simp only [hp, ht, ↓reduceIte, show (0 : F2).val = 0 from rfl,
+          show (1 : F2).val = 1 from rfl, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num] <;>
+        push_cast <;> ring
+    simp_rw [hfac, ← Complex.exp_sum, Finset.sum_add_distrib, ← Finset.sum_mul, ← Int.cast_sum,
+      sum_parity_sign_eq_zero, Int.cast_zero, zero_mul, zero_add]
+    rfl
+  · simp only [hts, ↓reduceIte]
+    have hex : ∃ x : Fin 3 → ZMod 2, t x ≠ s x := by
+      by_contra h
+      push Not at h
+      exact hts (funext h)
+    obtain ⟨x, hx⟩ := hex
+    exact Finset.prod_eq_zero (Finset.mem_univ x) (by simp [Qubit.rot, hx])
+
+private theorem piKron_rot_eq_diagonal {κ : Type*} [Fintype κ] (θ : κ → ℝ) :
+    Matrix.piKron (fun i => Qubit.rot (θ i)) =
+      Matrix.diagonal fun s : κ → F2 =>
+        ∏ i : κ, Complex.exp ((-1 : ℂ) ^ ((s i).val + 1) * (θ i : ℂ) * Complex.I) := by
+  classical
+  ext t s
+  rw [Matrix.piKron_apply, Matrix.diagonal_apply]
+  by_cases hts : t = s
+  · subst hts
+    simp [Qubit.rot]
+  · simp only [hts, ↓reduceIte]
+    have hex : ∃ i : κ, t i ≠ s i := by
+      by_contra h
+      push Not at h
+      exact hts (funext h)
+    obtain ⟨i, hi⟩ := hex
+    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [Qubit.rot, hi])
+
+private theorem piKron_rot_mul_toMatrix_Z {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (θ : κ → ℝ) (j : κ) :
+    Matrix.piKron (fun i => Qubit.rot (θ i)) * Pauli.toMatrix (Pauli.Z j) =
+      Pauli.toMatrix (Pauli.Z j) * Matrix.piKron (fun i => Qubit.rot (θ i)) := by
+  ext t s
+  rw [piKron_rot_eq_diagonal, Matrix.diagonal_mul, Matrix.mul_diagonal, Pauli.toMatrix_Z_apply]
+  split_ifs with hts
+  · subst hts; exact mul_comm _ _
+  · simp
+
+private theorem piKron_rot_mul_toMatrix_X {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (θ : κ → ℝ) (j : κ) :
+    Matrix.piKron (fun i => Qubit.rot (θ i)) * Pauli.toMatrix (Pauli.X j) =
+      (Clifford.rot (2 * θ j) j * Pauli.toMatrix (Pauli.X j)) *
+        Matrix.piKron (fun i => Qubit.rot (θ i)) := by
+  ext t s
+  rw [piKron_rot_eq_diagonal, Clifford.rot_eq_diagonal, Matrix.diagonal_mul, Matrix.mul_diagonal,
+    Matrix.diagonal_mul, Pauli.toMatrix_X_apply]
+  split_ifs with hts
+  · subst hts
+    simp only [mul_one, Pi.add_apply, Pi.single_eq_same]
+    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ j),
+      ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), ← mul_assoc]
+    simp only [Pi.single_eq_same]
+    have hrest :
+        ∏ i ∈ Finset.univ.erase j,
+            Complex.exp ((-1 : ℂ) ^ ((s i + (Pi.single j 1 : κ → F2) i).val + 1) *
+              (θ i : ℂ) * Complex.I) =
+          ∏ i ∈ Finset.univ.erase j,
+            Complex.exp ((-1 : ℂ) ^ ((s i).val + 1) * (θ i : ℂ) * Complex.I) := by
+      refine Finset.prod_congr rfl fun i hi => ?_
+      simp [Pi.single_eq_of_ne (Finset.ne_of_mem_erase hi)]
+    rw [hrest]
+    congr 1
+    rw [← Complex.exp_add]
+    congr 1
+    rcases F2.eq_zero_or_eq_one (s j) with hs | hs <;> rw [hs]
+    · simp only [zero_add, show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl,
+        pow_one, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num]
+      push_cast; ring
+    · simp only [show (1 : F2) + 1 = 0 by decide, show (0 : F2).val = 0 from rfl,
+        show (1 : F2).val = 1 from rfl, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num]
+      push_cast; ring
+  · simp
+
+private theorem rot_neg_pi_div_four_mem_clifford {κ : Type*} [Fintype κ] [DecidableEq κ] (j : κ) :
+    (⟨Clifford.rot (-(Real.pi / 4)) j, Clifford.rot_mem_unitaryGroup (-(Real.pi / 4)) j⟩ :
+      Matrix.unitaryGroup (κ → F2) ℂ) ∈ Clifford κ := by
+  let S : Matrix.unitaryGroup (κ → F2) ℂ :=
+    ⟨Clifford.phaseGate j, Clifford.rot_mem_unitaryGroup (Real.pi / 4) j⟩
+  let Sinv : Matrix.unitaryGroup (κ → F2) ℂ :=
+    ⟨Clifford.rot (-(Real.pi / 4)) j, Clifford.rot_mem_unitaryGroup (-(Real.pi / 4)) j⟩
+  have hmul : Sinv * S = 1 := by
+    apply Subtype.ext
+    change Clifford.rot (-(Real.pi / 4)) j * Clifford.phaseGate j = 1
+    rw [Clifford.phaseGate, Clifford.rot_mul_rot, neg_add_cancel, Clifford.rot_eq_diagonal]
+    convert Matrix.diagonal_one with s
+    simp
+  have heq : Sinv = S⁻¹ := eq_inv_of_mul_eq_one_left hmul
+  change Sinv ∈ Clifford κ
+  rw [heq]
+  exact inv_mem (Clifford.phaseGate_mem_clifford j)
 
 /-- `Cube832.transversalAltT` belongs to the third level `C_3` of the Clifford hierarchy. -/
 theorem transversalAltT_mem_hierarchy_three :
     (⟨transversalAltT, transversalAltT_mem_unitaryGroup⟩ :
       Matrix.unitaryGroup ((Fin 3 → ZMod 2) → F2) ℂ) ∈
-        Clifford.hierarchy (Fin 3 → ZMod 2) 3 :=
-  Clifford.piKron_rot_mem_hierarchy_three (fun x => by split_ifs <;> simp) _
+        Clifford.hierarchy (Fin 3 → ZMod 2) 3 := by
+  rw [Clifford.mem_hierarchy_three_iff_generators]
+  let θ : (Fin 3 → ZMod 2) → ℝ :=
+    fun x => if x 0 + x 1 + x 2 = 0 then Real.pi / 8 else -(Real.pi / 8)
+  let U : Matrix.unitaryGroup ((Fin 3 → ZMod 2) → F2) ℂ :=
+    ⟨transversalAltT, transversalAltT_mem_unitaryGroup⟩
+  refine ⟨fun j => ?_, fun j => ?_⟩
+  · let R : Matrix.unitaryGroup ((Fin 3 → ZMod 2) → F2) ℂ :=
+      ⟨Clifford.rot (2 * θ j) j, Clifford.rot_mem_unitaryGroup (2 * θ j) j⟩
+    have hX : transversalAltT * Pauli.toMatrix (Pauli.X j) =
+        (Clifford.rot (2 * θ j) j * Pauli.toMatrix (Pauli.X j)) * transversalAltT :=
+      piKron_rot_mul_toMatrix_X θ j
+    have hconj : U * Pauli.toUnitary (Pauli.X j) * U⁻¹ = R * Pauli.toUnitary (Pauli.X j) := by
+      apply Subtype.ext
+      change transversalAltT * Pauli.toMatrix (Pauli.X j) * transversalAltTᴴ =
+        Clifford.rot (2 * θ j) j * Pauli.toMatrix (Pauli.X j)
+      rw [hX, Matrix.mul_assoc, Clifford.mul_conjTranspose_self U, Matrix.mul_one]
+    change U * Pauli.toUnitary (Pauli.X j) * U⁻¹ ∈ Clifford (Fin 3 → ZMod 2)
+    rw [hconj]
+    have hR : R ∈ Clifford (Fin 3 → ZMod 2) := by
+      dsimp only [R, θ]
+      by_cases hj : j 0 + j 1 + j 2 = 0
+      · simp only [hj, ↓reduceIte, show (2 : ℝ) * (Real.pi / 8) = Real.pi / 4 by ring]
+        exact Clifford.phaseGate_mem_clifford j
+      · simp only [hj, ↓reduceIte, show (2 : ℝ) * (-(Real.pi / 8)) = -(Real.pi / 4) by ring]
+        exact rot_neg_pi_div_four_mem_clifford j
+    exact mul_mem hR (Clifford.ofPauli (Pauli.X j)).property
+  · have hZ : transversalAltT * Pauli.toMatrix (Pauli.Z j) =
+        Pauli.toMatrix (Pauli.Z j) * transversalAltT :=
+      piKron_rot_mul_toMatrix_Z θ j
+    have hconj : U * Pauli.toUnitary (Pauli.Z j) * U⁻¹ = Pauli.toUnitary (Pauli.Z j) := by
+      apply Subtype.ext
+      change transversalAltT * Pauli.toMatrix (Pauli.Z j) * transversalAltTᴴ =
+        Pauli.toMatrix (Pauli.Z j)
+      rw [hZ, Matrix.mul_assoc, Clifford.mul_conjTranspose_self U, Matrix.mul_one]
+    change U * Pauli.toUnitary (Pauli.Z j) * U⁻¹ ∈ Clifford (Fin 3 → ZMod 2)
+    rw [hconj]
+    exact (Clifford.ofPauli (Pauli.Z j)).property
 
 /-- The linear Boolean function `x ↦ a₀ x₀ + a₁ x₁ + a₂ x₂` on the 3-cube, serving as the
 coset representative of the logical basis state `|a₀, a₁, a₂⟩` of `[[8, 3, 2]]`. -/

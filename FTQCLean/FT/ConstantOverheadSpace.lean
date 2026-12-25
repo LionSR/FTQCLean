@@ -33,9 +33,8 @@ the memory is `k / R`. This file proves this space accounting.
 * `eventually_rpow_mul_log_rpow_le`: `x ^ α (c log x) ^ a ≤ η x` eventually, for `α < 1`.
 * `teleported_constant_overhead` (**Gottesman's constant-overhead theorem with teleported gates
   and factories**, the space and failure accounting of Section 7): for every `GoodLDPCFamily`
-  `F`, every `0 < α < 1`, every factory size `C_f n ^ b (log (n / ε₀)) ^ a` with
-  `α b < 1`, physical error rate below the Peierls threshold, polynomial depth `D ≤ A W ^ β`,
-  target `ε ∈ (0, 1]` and `η > 0`,
+  `F`, every `0 < α < 1`, every factory size `C_f n (log (n / ε₀)) ^ a`, physical error rate
+  below the Peierls threshold, polynomial depth `D ≤ A W ^ β`, target `ε ∈ (0, 1]` and `η > 0`,
   all sufficiently wide sequential circuits of width `W` have a block size `m` with
   `W ^ α < n_m ≤ γ W ^ α` (Gottesman's choice, the smallest block above `W ^ α`) such that
   - the memory (`κ ⌈W / k_m⌉ n_m` qubits) and two factories (for the two ancillas of a gate, each
@@ -50,9 +49,8 @@ the memory is `k / R`. This file proves this space accounting.
   the record decoding of every teleportation (`ConstantOverheadTeleport.prob_badRun_le`, at the
   rate `pM + pF + pK + 2 ε`, for codes whose phase and bit problems have degree `≤ Δ` and
   distance `≥ d_m` on at most `C_v n_m` bits); the rate `p` here is the one below the threshold.
-* The factory size `C_f n ^ b (log (n / ε₀)) ^ a` is for `b = 1` the model of
-  `concat_factory_le` with `w ≤ 2 n` (Gottesman: the ancillas have encoding circuits of size
-  polynomial in `n` and width
+* The factory size `C_f n (log (n / ε₀)) ^ a` is the model of `concat_factory_le` with
+  `w ≤ 2 n` (Gottesman: the ancillas have encoding circuits of size polynomial in `n` and width
   less than `2 n`); the factory itself is not built here from the tower of
   `FTQCLean.FT.Tower`, whose theorems concern output distributions of measured circuits, not
   quantum states handed to another code.
@@ -169,10 +167,9 @@ end Asymptotics
 section Accounting
 
 /-- The qubits of a factory delivering an ancilla of `n` qubits with failure probability `ε₀`,
-`C_f n ^ b (log (n / ε₀)) ^ a`. For `b = 1` this is the model of `concat_factory_le`; an encoding
-circuit whose locations act one after another on fresh qubits has a larger power `b`. -/
-noncomputable def facQubits (Cf b a : ℝ) (n : ℕ) (ε₀ : ℝ) : ℝ :=
-  Cf * (n : ℝ) ^ b * Real.log (n / ε₀) ^ a
+`C_f n (log (n / ε₀)) ^ a` (the model of `concat_factory_le`). -/
+noncomputable def facQubits (Cf a : ℝ) (n : ℕ) (ε₀ : ℝ) : ℝ :=
+  Cf * n * Real.log (n / ε₀) ^ a
 
 /-- The failure target of each ancilla of a computation of depth `D`: `ε / (4 (D + 1))`, so that
 the `2 D` ancillas fail with total probability at most `ε / 2`. -/
@@ -187,15 +184,14 @@ theorem peierlsBlockFail_le_blockFail (F : GoodLDPCFamily) (m : ℕ) {V r : ℝ}
   peierlsBlockFail_mono_vol hV F.hΔ_pos hr0 hr
 
 /-- The space bound of `teleported_constant_overhead` for one width `W` and block `m`. -/
-theorem space_le (F : GoodLDPCFamily) (κ m W D : ℕ) {α β A Cf b a ε η : ℝ} (hβ : 0 ≤ β)
-    (hCf : 0 ≤ Cf) (hb : 0 ≤ b) (ha : 0 ≤ a) (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η)
+theorem space_le (F : GoodLDPCFamily) (κ m W D : ℕ) {α β A Cf a ε η : ℝ} (hβ : 0 ≤ β)
+    (hCf : 0 ≤ Cf) (ha : 0 ≤ a) (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η)
     (hW1 : 1 ≤ W) (hD : (D : ℝ) ≤ A * (W : ℝ) ^ β)
     (hnγ : (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α)
     (h3 : (W : ℝ) ^ α ≤ η / (2 * ((κ : ℝ) * F.γ + 1)) * W)
-    (h4 : (W : ℝ) ^ (α * b) * ((α + β + 1) * Real.log W) ^ a ≤
-      η / (4 * (Cf * (F.γ : ℝ) ^ b + 1)) * W)
+    (h4 : (W : ℝ) ^ α * ((α + β + 1) * Real.log W) ^ a ≤ η / (4 * (Cf * F.γ + 1)) * W)
     (h5 : 4 * F.γ * (A + 1) / ε ≤ (W : ℝ)) :
-    (F.physQubits κ m W : ℝ) + 2 * facQubits Cf b a (F.n m) (ancTarget ε D) ≤
+    (F.physQubits κ m W : ℝ) + 2 * facQubits Cf a (F.n m) (ancTarget ε D) ≤
       ((κ : ℝ) / F.R + η) * W := by
   have hγ0 : (0 : ℝ) < F.γ := lt_of_lt_of_le one_pos F.hγ_ge
   have hW0 : (0 : ℝ) < W := by exact_mod_cast hW1
@@ -257,29 +253,25 @@ theorem space_le (F : GoodLDPCFamily) (κ m W D : ℕ) {α β A Cf b a ε η : �
     calc Real.log ((F.n m : ℝ) / ancTarget ε D) ≤ Real.log ((W : ℝ) ^ (α + β + 1)) :=
           Real.log_le_log (div_pos (by linarith) hε₀) hnε
       _ = (α + β + 1) * Real.log W := Real.log_rpow hW0 _
-  have hγb : (0 : ℝ) ≤ (F.γ : ℝ) ^ b := Real.rpow_nonneg hγ0.le b
-  have hnb : (F.n m : ℝ) ^ b ≤ (F.γ : ℝ) ^ b * (W : ℝ) ^ (α * b) := by
-    rw [Real.rpow_mul hW0.le, ← Real.mul_rpow hγ0.le (Real.rpow_nonneg hW0.le _)]
-    exact Real.rpow_le_rpow (by linarith) hnγ hb
-  have hfac : facQubits Cf b a (F.n m) (ancTarget ε D) ≤
-      Cf * (F.γ : ℝ) ^ b * ((W : ℝ) ^ (α * b) * ((α + β + 1) * Real.log W) ^ a) := by
+  have hfac : facQubits Cf a (F.n m) (ancTarget ε D) ≤
+      Cf * F.γ * ((W : ℝ) ^ α * ((α + β + 1) * Real.log W) ^ a) := by
     unfold facQubits
-    calc Cf * (F.n m : ℝ) ^ b * Real.log ((F.n m : ℝ) / ancTarget ε D) ^ a
-        ≤ Cf * ((F.γ : ℝ) ^ b * (W : ℝ) ^ (α * b)) * ((α + β + 1) * Real.log W) ^ a :=
-          mul_le_mul (mul_le_mul_of_nonneg_left hnb hCf)
+    calc Cf * (F.n m : ℝ) * Real.log ((F.n m : ℝ) / ancTarget ε D) ^ a
+        ≤ Cf * (F.γ * (W : ℝ) ^ α) * ((α + β + 1) * Real.log W) ^ a :=
+          mul_le_mul (mul_le_mul_of_nonneg_left hnγ hCf)
             (Real.rpow_le_rpow hlog0 hlogle ha) (Real.rpow_nonneg hlog0 a) (by positivity)
-      _ = Cf * (F.γ : ℝ) ^ b * ((W : ℝ) ^ (α * b) * ((α + β + 1) * Real.log W) ^ a) := by ring
-  have hfac' : 2 * facQubits Cf b a (F.n m) (ancTarget ε D) ≤ η / 2 * W := by
-    have h4' := mul_le_mul_of_nonneg_left h4 (mul_nonneg hCf hγb)
-    calc 2 * facQubits Cf b a (F.n m) (ancTarget ε D)
-        ≤ 2 * (Cf * (F.γ : ℝ) ^ b * (η / (4 * (Cf * (F.γ : ℝ) ^ b + 1)) * W)) :=
+      _ = Cf * F.γ * ((W : ℝ) ^ α * ((α + β + 1) * Real.log W) ^ a) := by ring
+  have hfac' : 2 * facQubits Cf a (F.n m) (ancTarget ε D) ≤ η / 2 * W := by
+    have h4' := mul_le_mul_of_nonneg_left h4 (by positivity : (0 : ℝ) ≤ Cf * F.γ)
+    calc 2 * facQubits Cf a (F.n m) (ancTarget ε D)
+        ≤ 2 * (Cf * F.γ * (η / (4 * (Cf * F.γ + 1)) * W)) :=
           mul_le_mul_of_nonneg_left (hfac.trans h4') two_pos.le
-      _ = (2 * (Cf * (F.γ : ℝ) ^ b) * η / (4 * (Cf * (F.γ : ℝ) ^ b + 1))) * W := by ring
+      _ = (2 * (Cf * F.γ) * η / (4 * (Cf * F.γ + 1))) * W := by ring
       _ ≤ η / 2 * W := by
           refine mul_le_mul_of_nonneg_right ?_ hW0.le
           rw [div_le_div_iff₀ (by positivity) two_pos]
-          nlinarith [hη, mul_nonneg hCf hγb]
-  calc (F.physQubits κ m W : ℝ) + 2 * facQubits Cf b a (F.n m) (ancTarget ε D)
+          nlinarith [hη, show (0 : ℝ) ≤ Cf * F.γ by positivity]
+  calc (F.physQubits κ m W : ℝ) + 2 * facQubits Cf a (F.n m) (ancTarget ε D)
       ≤ ((κ : ℝ) / F.R * W + κ * F.γ * (W : ℝ) ^ α) + η / 2 * W := add_le_add hmem hfac'
     _ ≤ ((κ : ℝ) / F.R * W + η / 2 * W) + η / 2 * W :=
         add_le_add_left (add_le_add_right hmem' _) _
@@ -324,20 +316,18 @@ theorem fail_le (F : GoodLDPCFamily) (m W D : ℕ) {α β A ε p : ℝ} (hα0 : 
 /-- **Gottesman's constant-overhead theorem with teleported gates and ancilla factories**
 (`arXiv:1310.2984v3`, Theorem 1 and its proof in Section 7: the space and failure accounting).
 Let `F` be a constant-rate LDPC family of super-logarithmic distance, `0 < α < 1`, let the
-factories use `C_f n ^ b (log (n / ε₀)) ^ a` qubits for an ancilla of `n` qubits and failure `ε₀`
-with `α b < 1`, and let `p` be below the Peierls threshold. For every polynomial depth
-`D ≤ A W ^ β`, accuracy `ε ∈ (0, 1]` and `η > 0`, every sufficiently wide sequential circuit of
-width `W` has a block
+factories use `C_f n (log (n / ε₀)) ^ a` qubits for an ancilla of `n` qubits and failure `ε₀`,
+and let `p` be below the Peierls threshold. For every polynomial depth `D ≤ A W ^ β`, accuracy
+`ε ∈ (0, 1]` and `η > 0`, every sufficiently wide sequential circuit of width `W` has a block
 size `m` with `W ^ α < n_m ≤ γ W ^ α` such that the memory and two factories use at most
 `(κ / R + η) W` qubits, and the union bound over the block-rounds of the memory, the
 teleportation records of the `D` gates and their `2 D` ancillas is at most `ε`. -/
-theorem teleported_constant_overhead (F : GoodLDPCFamily) (κ : ℕ) {α β A Cf b a ε η p : ℝ}
-    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (hb : 0 ≤ b)
-    (hαb : α * b < 1) (ha : 0 ≤ a)
+theorem teleported_constant_overhead (F : GoodLDPCFamily) (κ : ℕ) {α β A Cf a ε η p : ℝ}
+    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a)
     (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < peierlsThreshold F.Δ) :
     ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
       ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
-        (F.physQubits κ m W : ℝ) + 2 * facQubits Cf b a (F.n m) (ancTarget ε D) ≤
+        (F.physQubits κ m W : ℝ) + 2 * facQubits Cf a (F.n m) (ancTarget ε D) ≤
           ((κ : ℝ) / F.R + η) * W ∧
         ((F.numBlocks m W : ℝ) + 2) * D * F.blockFail m p + 2 * D * ancTarget ε D ≤ ε := by
   -- the Peierls ratio and the per-block failure
@@ -368,8 +358,8 @@ theorem teleported_constant_overhead (F : GoodLDPCFamily) (κ : ℕ) {α β A Cf
     (show (0 : ℝ) < 1 / F.γ by positivity)
   have hE3 := eventually_nat_rpow_mul_log_rpow_le (a := 0) hα1 hc
     (show (0 : ℝ) < η / (2 * ((κ : ℝ) * F.γ + 1)) by positivity)
-  have hE4 := eventually_nat_rpow_mul_log_rpow_le (a := a) hαb hc
-    (show (0 : ℝ) < η / (4 * (Cf * (F.γ : ℝ) ^ b + 1)) by positivity)
+  have hE4 := eventually_nat_rpow_mul_log_rpow_le (a := a) hα1 hc
+    (show (0 : ℝ) < η / (4 * (Cf * F.γ + 1)) by positivity)
   have hE5 : ∀ᶠ W : ℕ in atTop, 4 * F.γ * (A + 1) / ε ≤ (W : ℝ) ∧ 1 ≤ W :=
     (tendsto_natCast_atTop_atTop.eventually_ge_atTop _).and (eventually_ge_atTop 1)
   obtain ⟨W₀, hW₀⟩ := eventually_atTop.1 ((((hE1.and hE2).and hE3).and hE4).and hE5)
@@ -401,7 +391,7 @@ theorem teleported_constant_overhead (F : GoodLDPCFamily) (κ : ℕ) {α β A Cf
   have hkW : F.k m ≤ W := by
     have : (F.k m : ℝ) ≤ W := le_trans (by exact_mod_cast F.hk_le_n m) (hnγ.trans hγW)
     exact_mod_cast this
-  refine ⟨m, hkW, hm, hnγ, space_le F κ m W D hβ hCf hb ha hε0 hε1 hη hW1 hD hnγ h3 h4 h5,
+  refine ⟨m, hkW, hm, hnγ, space_le F κ m W D hβ hCf ha hε0 hε1 hη hW1 hD hnγ h3 h4 h5,
     fail_le F m W D hα0 hβ hA hε0 hW1 hD hm (by rw [hbf]; positivity) ?_⟩
   have hn0 : (0 : ℝ) < F.n m := by exact_mod_cast hn_pos m
   have hpow : (F.n m : ℝ) ^ ((1 + β) / α) * F.n m = (F.n m : ℝ) ^ ((1 + β) / α + 1) := by

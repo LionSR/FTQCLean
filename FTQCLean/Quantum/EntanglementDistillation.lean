@@ -382,6 +382,16 @@ theorem symp_sub_eq_add (v w : Symp ι F2) : v - w = v + w := by
   funext i
   simp [sub_eq_add_neg, ZMod.neg_eq_self_mod_two]
 
+omit [DecidableEq ι] in
+/-- Every Pauli operator is a phase times the Hermitian Pauli operator of its class. -/
+theorem eq_scalar_mul_herm (P : Pauli ι) :
+    P = GenPauli.scalar (P.phase - (Pauli.numY P.toSymp : ZMod 4)) * Pauli.herm P.toSymp := by
+  rw [GenPauli.scalar_mul_eq]
+  refine GenPauli.ext ?_ ?_ ?_
+  · simp [GenPauli.toSymp]
+  · simp [GenPauli.toSymp]
+  · simp
+
 /-- The product of two Hermitian Pauli matrices is a phase `i^k` times the Hermitian Pauli matrix
 of the sum of the classes. -/
 theorem exists_toMatrix_herm_mul_herm (w v : Symp ι F2) : ∃ k : ZMod 4,
@@ -394,7 +404,7 @@ theorem exists_toMatrix_herm_mul_herm (w v : Symp ι F2) : ∃ k : ZMod 4,
   calc Pauli.toMatrix (Pauli.herm w) * Pauli.toMatrix (Pauli.herm v) = Pauli.toMatrix P :=
         (map_mul _ _ _).symm
     _ = Pauli.toMatrix (GenPauli.scalar (P.phase - (Pauli.numY P.toSymp : ZMod 4)) *
-          Pauli.herm P.toSymp) := congrArg Pauli.toMatrix (Pauli.eq_scalar_mul_herm P)
+          Pauli.herm P.toSymp) := congrArg Pauli.toMatrix (eq_scalar_mul_herm P)
     _ = _ := by
         rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, hP]
 
@@ -704,6 +714,17 @@ theorem transpose_cnot {c t : ι} (h : c ≠ t) : (Clifford.cnot c t)ᵀ = Cliff
       simp [hi, h, add_assoc, F2.add_self]
   simp only [hiff]
 
+/-- The controlled-NOT is an involution. -/
+theorem cnot_mul_cnot {c t : ι} (h : c ≠ t) : Clifford.cnot c t * Clifford.cnot c t = 1 := by
+  have hu := Clifford.cnot_mem_unitaryGroup h
+  rw [Matrix.mem_unitaryGroup_iff] at hu
+  have hstar : star (Clifford.cnot c t) = Clifford.cnot c t := by
+    rw [star_eq_conjTranspose, conjTranspose, transpose_cnot h]
+    ext s' s
+    simp only [map_apply, Clifford.cnot, of_apply]
+    split_ifs <;> simp
+  rwa [hstar] at hu
+
 /-- **The bilateral CNOT on Bell pairs** (Bennett-Brassard-Popescu-Schumacher-Smolin-Wootters
 1996; Deutsch et al. 1996): applying the controlled-NOT from pair `c` to pair `t` on both sides
 maps the Bell state of label `v` to the Bell state of label `cnotSymp c t v` (up to a phase): the
@@ -715,13 +736,12 @@ theorem exists_cnot_kronecker_mulVec_pauliBell {c t : ι} (h : c ≠ t) (v : Sym
   refine ⟨(P.phase - (Pauli.numY P.toSymp : ZMod 4)).val, ?_⟩
   have hP : Pauli.toMatrix P = Complex.I ^ (P.phase - (Pauli.numY P.toSymp : ZMod 4)).val •
       Pauli.toMatrix (Pauli.herm (cnotSymp c t v)) := by
-    conv_lhs => rw [Pauli.eq_scalar_mul_herm P]
+    conv_lhs => rw [eq_scalar_mul_herm P]
     rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, toSymp_cnotFun,
       Pauli.toSymp_herm]
   rw [pauliBell, bellVec, kronecker_mulVec_bellOf, transpose_cnot h, Pauli.hermBasis_op,
-    Clifford.cnot_mul_toMatrix c t h, PauliAut.cnot_apply, Matrix.mul_assoc,
-    Clifford.cnot_mul_cnot h, Matrix.mul_one, hP, bellOf_smul, pauliBell, bellVec,
-    Pauli.hermBasis_op]
+    Clifford.cnot_mul_toMatrix c t h, PauliAut.cnot_apply, Matrix.mul_assoc, cnot_mul_cnot h,
+    Matrix.mul_one, hP, bellOf_smul, pauliBell, bellVec, Pauli.hermBasis_op]
 
 /-- The class of `Z` on qubit `t`. -/
 def zClass (t : ι) : Symp ι F2 :=
@@ -815,14 +835,14 @@ theorem sum_cnotLabel_eq_recurrenceOut (p₁ p₂ : F2 × F2 → ℝ) (a : F2 ×
   have h1 : (1 : F2) + 1 = 0 := rfl
   rcases F2.eq_zero_or_eq_one a₁ with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one a₂ with rfl | rfl <;>
-    simp [recurrenceOut, cnotLabel, Fintype.sum_prod_type, F2.sum_eq, h1] <;> ring
+    simp [recurrenceOut, cnotLabel, Fintype.sum_prod_type, sum_F2, h1] <;> ring
 
 /-- The probability that a round of the recurrence protocol succeeds:
 `∑_x (∑_z p₁(x, z)) (∑_z p₂(x, z))`. -/
 theorem sum_recurrenceOut (p₁ p₂ : F2 × F2 → ℝ) :
     ∑ a, recurrenceOut p₁ p₂ a = ∑ x : F2, (∑ z : F2, p₁ (x, z)) * (∑ z : F2, p₂ (x, z)) := by
   have h1 : (1 : F2) + 1 = 0 := rfl
-  simp [recurrenceOut, Fintype.sum_prod_type, F2.sum_eq, h1]
+  simp [recurrenceOut, Fintype.sum_prod_type, sum_F2, h1]
   ring
 
 /-- The Werner (isotropic) label distribution of fidelity `F`: the pair is `|Φ⁺⟩` with probability
@@ -841,14 +861,14 @@ noncomputable def bbpsswMap (F : ℝ) : ℝ :=
 theorem recurrenceOut_werner_zero (F : ℝ) :
     recurrenceOut (werner F) (werner F) 0 = F ^ 2 + ((1 - F) / 3) ^ 2 := by
   have h1 : (1 : F2) + 1 = 0 := rfl
-  simp [recurrenceOut, werner, depolarizingDist, F2.sum_eq, Prod.ext_iff]
+  simp [recurrenceOut, werner, depolarizingDist, sum_F2, Prod.ext_iff]
   ring
 
 theorem sum_recurrenceOut_werner (F : ℝ) :
     ∑ a, recurrenceOut (werner F) (werner F) a =
       F ^ 2 + 2 * F * (1 - F) / 3 + 5 * ((1 - F) / 3) ^ 2 := by
   rw [sum_recurrenceOut]
-  simp [werner, depolarizingDist, F2.sum_eq, Prod.ext_iff]
+  simp [werner, depolarizingDist, sum_F2, Prod.ext_iff]
   ring
 
 /-- **The BBPSSW fidelity map** is the fidelity of the kept pair conditioned on success. -/
@@ -984,16 +1004,16 @@ theorem recurrenceOut_self (p : F2 × F2 → ℝ) :
       ∑ a, recurrenceOut p p a = (p (0, 0) + p (0, 1)) ^ 2 + (p (1, 0) + p (1, 1)) ^ 2 := by
   have h1 : (1 : F2) + 1 = 0 := rfl
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · simp [recurrenceOut, F2.sum_eq]
+  · simp [recurrenceOut, sum_F2]
     ring
-  · simp [recurrenceOut, F2.sum_eq, h1]
+  · simp [recurrenceOut, sum_F2, h1]
     ring
-  · simp [recurrenceOut, F2.sum_eq]
+  · simp [recurrenceOut, sum_F2]
     ring
-  · simp [recurrenceOut, F2.sum_eq, h1]
+  · simp [recurrenceOut, sum_F2, h1]
     ring
   · rw [sum_recurrenceOut]
-    simp [F2.sum_eq]
+    simp [sum_F2]
     ring
 
 /-- The label marginal behind the recurrence step on two pairs: reindexing by the involution
@@ -1088,7 +1108,7 @@ theorem transpose_toMatrix (P : Pauli ι) :
     constructor <;> rintro rfl <;> rw [add_assoc, ← two_nsmul, two_nsmul] <;>
       funext i <;> simp [F2.add_self]
   by_cases h : t = s + P.x
-  · rw [ite_eq_left (hiff.2 h), ite_eq_left h, h, dotProduct_add, F2.neg_one_pow_val_add]
+  · rw [ite_eq_left (hiff.2 h), ite_eq_left h, h, dotProduct_add, Pauli.neg_one_pow_val_add]
     ring
   · rw [ite_eq_right (fun h' => h (hiff.1 h')), ite_eq_right h, mul_zero]
 
@@ -1156,7 +1176,7 @@ theorem swapConv_werner (F₁ F₂ : ℝ) :
   obtain ⟨a, b⟩ := x
   have h1 : (1 : F2) + 1 = 0 := rfl
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [swapConv, werner, depolarizingDist, swapFidelity, Fintype.sum_prod_type, F2.sum_eq, h1,
+    simp [swapConv, werner, depolarizingDist, swapFidelity, Fintype.sum_prod_type, sum_F2, h1,
       Prod.ext_iff] <;> ring
 
 /-- In terms of the Werner parameter `(4F - 1)/3`, swapping multiplies the parameters. -/

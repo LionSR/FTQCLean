@@ -29,6 +29,12 @@ open Finset
 
 variable {Loc Out : Type*} [Fintype Out] [Fintype Loc] [DecidableEq Loc]
 
+omit [Fintype Out] in
+/-- The probability of a fault path under independent faults with one rate `η`. -/
+theorem faultWeight_eq_pow (η : ℝ) (Φ : Finset Loc) :
+    faultWeight (fun _ => η) Φ = η ^ Φ.card * (1 - η) ^ (Fintype.card Loc - Φ.card) := by
+  rw [faultWeight, prod_const, prod_const, card_compl]
+
 /-- Noise on the circuit `N` with a hidden variable `I`, under which a fault path has probability at
 most `c` times its probability under independent faults with rates `p`. -/
 structure CorrelatedNoise (N : NoisyCircuit Loc Out) (I : Type*) [Fintype I] (c : ℝ)

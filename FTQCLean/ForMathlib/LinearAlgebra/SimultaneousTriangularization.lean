@@ -240,6 +240,27 @@ theorem toEuclideanLin_mul {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℂ) :
   simp only [Matrix.toEuclideanLin_eq_toLin_orthonormal, Module.End.mul_eq_comp]
   exact Matrix.toLin_mul _ _ _ A B
 
+theorem conj_eq_toMatrix {n : ℕ} (b : OrthonormalBasis (Fin n) ℂ (EuclideanSpace ℂ (Fin n)))
+    (M : Matrix (Fin n) (Fin n) ℂ) :
+    star ((EuclideanSpace.basisFun (Fin n) ℂ).toBasis.toMatrix b.toBasis) * M *
+        (EuclideanSpace.basisFun (Fin n) ℂ).toBasis.toMatrix b.toBasis =
+      LinearMap.toMatrix b.toBasis b.toBasis (Matrix.toEuclideanLin M) := by
+  set e := EuclideanSpace.basisFun (Fin n) ℂ
+  have hU := e.toMatrix_orthonormalBasis_mem_unitary b
+  have hstar : star (e.toBasis.toMatrix b.toBasis) = b.toBasis.toMatrix e.toBasis := by
+    have h1 : star (e.toBasis.toMatrix b.toBasis) * e.toBasis.toMatrix b.toBasis = 1 :=
+      Matrix.mem_unitaryGroup_iff'.mp hU
+    have h2 : e.toBasis.toMatrix b.toBasis * b.toBasis.toMatrix e.toBasis = 1 :=
+      e.toBasis.toMatrix_mul_toMatrix_flip b.toBasis
+    calc star (e.toBasis.toMatrix b.toBasis)
+        = star (e.toBasis.toMatrix b.toBasis) * (e.toBasis.toMatrix b.toBasis *
+            b.toBasis.toMatrix e.toBasis) := by rw [h2, Matrix.mul_one]
+      _ = b.toBasis.toMatrix e.toBasis := by rw [← Matrix.mul_assoc, h1, Matrix.one_mul]
+  have key := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b.toBasis)
+    (c := b.toBasis) (b' := e.toBasis) (c' := e.toBasis) (Matrix.toEuclideanLin M)
+  rw [Matrix.toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin] at key
+  rw [hstar, key, Matrix.toEuclideanLin_eq_toLin_orthonormal]
+
 /-- **Simultaneous Schur form**: commuting complex matrices are simultaneously unitarily
 triangularizable. -/
 theorem schur {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℂ} (hAB : Commute A B) :
@@ -251,9 +272,9 @@ theorem schur {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℂ} (hAB : Commute A B) :
   obtain ⟨b, hbA, hbB⟩ := exists_orthonormalBasis_triangular hc finrank_euclideanSpace_fin
   set e := EuclideanSpace.basisFun (Fin n) ℂ
   refine ⟨e.toBasis.toMatrix b.toBasis, e.toMatrix_orthonormalBasis_mem_unitary b, ?_, ?_⟩
-  · rw [Triangularization.conj_eq_toMatrix]
+  · rw [conj_eq_toMatrix]
     exact Triangularization.toMatrix_blockTriangular fun j => by simpa using hbA j
-  · rw [Triangularization.conj_eq_toMatrix]
+  · rw [conj_eq_toMatrix]
     exact Triangularization.toMatrix_blockTriangular fun j => by simpa using hbB j
 
 theorem normal_conj {n : ℕ} {A U : Matrix (Fin n) (Fin n) ℂ} (hU : U ∈ unitaryGroup (Fin n) ℂ)

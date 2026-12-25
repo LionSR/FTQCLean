@@ -168,21 +168,148 @@ theorem blocks_memory_gates_noisy_meas [Finite ι] [DecidableRel (clusterGraph H
       #Meas * ((Fintype.card (Q ⊕ κ) : ℝ) / (Real.exp 1 * (ΔG : ℝ)) *
         (2 * Real.exp 1 * (ΔG : ℝ) * q₀) ^ t / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q₀)) := by
   classical
-  have hflip : ∀ m ∈ Meas, ∀ v : Finset ((Fin T × ((β × Q) ⊕ (β × κ))) ⊕
-        (Fin (T + 1) × (β × Q))) → Q → F2,
-      (∀ A : Finset Q, ∑ Φ with ∀ x ∈ A, v Φ x ≠ 0, w Φ ≤ ((a : ℝ) * σ) ^ #A) →
-      ∀ A : Finset Q, ∑ Φ with ∀ x ∈ A, (v Φ + readout m Φ) x ≠ 0, w Φ ≤
-        (Real.sqrt ((a : ℝ) * σ) + Real.sqrt pR) ^ #A := fun m _ v hv A => by
+  set L : ℕ → (β × Q → F2) → β × Q → F2 := fun s => blin (Ms s)
+  have h' := isLocalStochastic_toLeft h
+  obtain ⟨rep, htrack, hfail, hLS⟩ := single_shot_rounds_gates
+    (fun _ hz => bdiag_mulVec_of_mem hS0 hz) (fun _ hx hW => mem_bstab_of_dist hdist hx hW)
+    (key_bdiag hkey) (card_nbr_bdiag_le hcol) ht ht1 (card_neighborFinset_bdiag_le hΔG) hΔG1
+    decS hdecS L (fun s => blin_add (Ms s)) (fun s _ hz => blin_mem_bstab (Ms s) hz)
+    (fun s => blinNbr (Ms s)) (fun s => blin_local (Ms s))
+    (fun s => card_blinNbr_le (Ms s) (ha s)) (fun s => card_fanout_blin_le (Ms s) (hb s)) h'
+    hpQ0 hpD0 (fun s x => hpQ s x) (fun s k => hpD s k) hq₀0 hq₀1 hr₀ hq0 hq1 hr hσ0 hσ1 hρσ
+    hρQ hρD hqD
+  set M := (1 + 2 * K) * (1 + Δ)
+  have hM1 : 1 ≤ M := Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))
+  set failB := (Fintype.card ((β × Q) ⊕ (β × κ)) : ℝ) / (Real.exp 1 * (ΔG : ℝ)) *
+    (2 * Real.exp 1 * (ΔG : ℝ) * q₀) ^ t / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q₀)
+  set fail1 := (Fintype.card (Q ⊕ κ) : ℝ) / (Real.exp 1 * (ΔG : ℝ)) *
+    (2 * Real.exp 1 * (ΔG : ℝ) * q₀) ^ t / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q₀)
+  set ρ := 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q) with hρdef
+  have hr0 : 0 ≤ 2 * Real.exp 1 * (ΔG : ℝ) * q := by positivity
+  have hρ0 : 0 ≤ ρ := div_nonneg (by positivity) (by linarith)
+  have hqM0 : 0 ≤ q₀ ^ M := pow_nonneg hq₀0 _
+  have hqM1 : q₀ ^ M ≤ 1 := pow_le_one₀ hq₀0 hq₀1
+  have haσ0 : 0 ≤ (a : ℝ) * σ := by positivity
+  have hρaσ : ρ ≤ (a : ℝ) * σ :=
+    calc ρ ≤ σ ^ b := hρσ
+      _ ≤ σ ^ 1 := pow_le_pow_of_le_one hσ0 hσ1 hb1
+      _ = σ := pow_one σ
+      _ ≤ (a : ℝ) * σ := le_mul_of_one_le_left hσ0 (by exact_mod_cast ha1)
+  have haσM : (a : ℝ) * σ ≤ q₀ ^ M := by
+    have hs : Real.sqrt ((a : ℝ) * σ) ≤ q₀ ^ M :=
+      le_trans (le_add_of_nonneg_right (Real.sqrt_nonneg _)) hρQ
+    calc (a : ℝ) * σ = Real.sqrt ((a : ℝ) * σ) * Real.sqrt ((a : ℝ) * σ) :=
+          (Real.mul_self_sqrt haσ0).symm
+      _ ≤ Real.sqrt ((a : ℝ) * σ) * 1 :=
+          mul_le_mul_of_nonneg_left (hs.trans hqM1) (Real.sqrt_nonneg _)
+      _ = Real.sqrt ((a : ℝ) * σ) := mul_one _
+      _ ≤ q₀ ^ M := hs
+  have hρM : ρ ≤ q₀ ^ M := hρaσ.trans haσM
+  -- The parameter of a read-out residual.
+  set ρR := Real.sqrt ρ + Real.sqrt pR
+  have hρR0 : 0 ≤ ρR := by positivity
+  have hρRM : ρR ≤ q₀ ^ M := le_trans (add_le_add_left (Real.sqrt_le_sqrt hρaσ) _) hρR
+  -- The rounds and the final round fail rarely.
+  have hround : ∀ s < T,
+      ∑ Φ with ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ.toLeft), w Φ ≤ failB := by
+    intro s hs
+    rw [← sum_push_filter w Finset.toLeft
+      (fun Φ => ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ))]
+    exact hfail s hs
+  have hfin : ∑ Φ with ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ.toLeft) ∅),
+      w Φ ≤ failB := by
+    rw [← sum_push_filter w Finset.toLeft
+      (fun Φ => ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ) ∅))]
+    exact sum_not_noFrac_mk_le hM1 (card_neighborFinset_bdiag_le hΔG) hΔG1 ht1 h'
+      (residG rep L T) hρ0 hρM hq₀0 hq₀1 hr₀ (hLS T le_rfl)
+  -- The measurements fail rarely.
+  have hmeas : ∀ m ∈ Meas, ∑ Φ with ¬ NoFrac HX G M t
+      (mk (blk (residG rep L m.1 Φ.toLeft) m.2 + readout m Φ) ∅), w Φ ≤ fail1 := by
+    intro m _
+    refine sum_not_noFrac_mk_le hM1 hΔG hΔG1 ht1 h
+      (fun Φ => blk (residG rep L m.1 Φ.toLeft) m.2 + readout m Φ) hρR0 hρRM hq₀0 hq₀1 hr₀
+      fun A => ?_
     have he : Function.Injective fun x : Q =>
         (Sum.inr (m.1, (m.2, x)) : (Fin T × ((β × Q) ⊕ (β × κ))) ⊕ (Fin (T + 1) × (β × Q))) :=
       fun x y hxy => by simpa using hxy
-    convert sum_add_readF_le h he (ρ := (a : ℝ) * σ) (by positivity) hpR0 (fun x => hpR _ _) v
-      (fun A => by convert hv A) A using 2
-    ext Φ; simp only [mem_filter]; rfl
-  exact blocks_memory_gates_flips hS0 hdist hkey hcol ht ht1 hΔG hΔG1 decS hdecS decS₁ hdecS₁ Ms ha1
-    hb1 ha hb Meas (fun m => (m.1, m.2)) (fun m _ => Nat.lt_succ_iff.mp m.1.isLt) h Finset.toLeft
-    readout (isLocalStochastic_toLeft h) hpQ0 hpD0 hpQ hpD hq₀0 hq₀1 hr₀ hq0 hq1 hr hσ0 hσ1 hρσ hρQ
-    hρD hqD (by positivity) hρR hflip _ fun Φ hΦ => hΦ
+    have hres : ∀ A' : Finset Q,
+        ∑ Φ with ∀ x ∈ A', blk (residG rep L m.1 Φ.toLeft) m.2 x ≠ 0, w Φ ≤ ρ ^ #A' := by
+      intro A'
+      rw [← sum_push_filter w Finset.toLeft
+          (fun Φ => ∀ x ∈ A', blk (residG rep L m.1 Φ) m.2 x ≠ 0)]
+      refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => mem_filter.2 ⟨mem_univ _,
+        fun y hy => ?_⟩) fun _ _ _ => h'.nonneg _)
+        ((hLS m.1 (Nat.lt_succ_iff.mp m.1.isLt)
+          (A'.map (Function.Embedding.sectR m.2 Q))).trans_eq (by rw [card_map]))
+      obtain ⟨x, hx, rfl⟩ := mem_map.1 hy
+      exact (mem_filter.1 hΦ).2 x hx
+    have key := sum_add_readF_le h he hρ0 hpR0 (fun x => hpR _ _)
+      (fun Φ => blk (residG rep L m.1 Φ.toLeft) m.2)
+      (fun A' => by convert hres A' using 2; ext Φ; simp only [mem_filter]) A
+    convert key using 2
+    ext Φ
+    simp only [mem_filter]
+    rfl
+  -- The union bound.
+  have hsub : ∀ Φ, (LogicalErrorG (bdiag HX) (bstab S) decS L Φ.toLeft ∨
+      ∃ m ∈ Meas, NoisyMeasError HX S decS L decS₁ m Φ) →
+      ((∃ s ∈ range T, ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ.toLeft)) ∨
+        ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ.toLeft) ∅)) ∨
+      ∃ m ∈ Meas, ¬ NoFrac HX G M t
+        (mk (blk (residG rep L m.1 Φ.toLeft) m.2 + readout m Φ) ∅) := by
+    intro Φ hΦ
+    by_contra hcon
+    push Not at hcon
+    obtain ⟨⟨hgood, hgfin⟩, hgmeas⟩ := hcon
+    rcases hΦ with hΦ | ⟨m, hm, hΦ⟩
+    · exact hΦ (add_corr_mem_of_noFrac (fun _ hz => bdiag_mulVec_of_mem hS0 hz)
+        (fun _ hx hW => mem_bstab_of_dist hdist hx hW) (key_bdiag hkey) (card_nbr_bdiag_le hcol)
+        ht decS hdecS (htrack Φ.toLeft T fun s hs => hgood s (mem_range.2 hs)) hgfin)
+    · have hmem := htrack Φ.toLeft m.1 fun s hs =>
+        hgood s (mem_range.2 (lt_of_lt_of_le hs (Nat.lt_succ_iff.mp m.1.isLt)))
+      have hmem' : (blk (physG (bdiag HX) decS L m.1 Φ.toLeft) m.2 + readout m Φ) +
+          (blk (residG rep L m.1 Φ.toLeft) m.2 + readout m Φ) ∈ S := by
+        have h2 := hmem m.2
+        rw [blk_add] at h2
+        convert h2 using 1
+        funext x
+        simp only [Pi.add_apply]
+        rw [add_add_add_comm, CharTwo.add_self_eq_zero, add_zero]
+      exact hΦ (add_corr_mem_of_noFrac hS0 hdist hkey hcol ht decS₁ hdecS₁ hmem'
+        (hgmeas m hm))
+  have hw0 : ∀ Φ, 0 ≤ w Φ := h.nonneg
+  calc ∑ Φ with (LogicalErrorG (bdiag HX) (bstab S) decS L Φ.toLeft ∨
+        ∃ m ∈ Meas, NoisyMeasError HX S decS L decS₁ m Φ), w Φ
+      ≤ ∑ Φ with (((∃ s ∈ range T, ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ.toLeft)) ∨
+          ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ.toLeft) ∅)) ∨
+          ∃ m ∈ Meas, ¬ NoFrac HX G M t
+            (mk (blk (residG rep L m.1 Φ.toLeft) m.2 + readout m Φ) ∅)), w Φ :=
+        sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => mem_filter.2 ⟨mem_univ _,
+          hsub Φ (mem_filter.1 hΦ).2⟩) fun Φ _ _ => hw0 Φ
+    _ ≤ (∑ Φ with ∃ s ∈ range T, ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ.toLeft), w Φ +
+          ∑ Φ with ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ.toLeft) ∅), w Φ) +
+          ∑ Φ with ∃ m ∈ Meas, ¬ NoFrac HX G M t
+            (mk (blk (residG rep L m.1 Φ.toLeft) m.2 + readout m Φ) ∅), w Φ := by
+        have h1 := sum_or_le hw0
+          (fun Φ => (∃ s ∈ range T, ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ.toLeft)) ∨
+            ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ.toLeft) ∅))
+          (fun Φ => ∃ m ∈ Meas, ¬ NoFrac HX G M t
+            (mk (blk (residG rep L m.1 Φ.toLeft) m.2 + readout m Φ) ∅))
+        have h2 := sum_or_le hw0
+          (fun Φ => ∃ s ∈ range T, ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ.toLeft))
+          (fun Φ => ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ.toLeft) ∅))
+        linarith
+    _ ≤ (∑ s ∈ range T, ∑ Φ with ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ.toLeft),
+            w Φ + failB) +
+          ∑ m ∈ Meas, ∑ Φ with ¬ NoFrac HX G M t
+            (mk (blk (residG rep L m.1 Φ.toLeft) m.2 + readout m Φ) ∅), w Φ :=
+        add_le_add (add_le_add (sum_exists_le hw0 (range T) _) hfin) (sum_exists_le hw0 Meas _)
+    _ ≤ (∑ _s ∈ range T, failB + failB) + ∑ _m ∈ Meas, fail1 :=
+        add_le_add (add_le_add (sum_le_sum fun s hs => hround s (mem_range.1 hs)) le_rfl)
+          (sum_le_sum hmeas)
+    _ = ((T : ℝ) + 1) * failB + #Meas * fail1 := by
+        rw [sum_const, sum_const, card_range, nsmul_eq_mul, nsmul_eq_mul]
+        ring
 
 end SingleShotBlocks
 
@@ -257,23 +384,68 @@ theorem exists_hgp_blocks_gates_noisy_meas_threshold {b r c A : ℕ} (hc121 : 12
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist'
   have hcn' : ∀ j, #(cn H j) ≤ r := fun j => (hcn j).trans_le hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
-  have B := gateBounds (d := d) hr ha1
+  set q₀ := thrQ₀ r
+  set σ := gateSigma r a
+  set q := gateQ r a d
+  have hq₀0 : 0 < q₀ := thrQ₀_pos hr
+  have hq₀1 : q₀ ≤ 1 := thrQ₀_le_one hr
+  have hσ0 : 0 < σ := gateSigma_pos hr ha1
+  have hσ1 : σ ≤ 1 := gateSigma_le_one hr ha1
+  have hq0 : 0 < q := gateQ_pos hr ha1
+  have hqq₀ : q ≤ q₀ := min_le_left _ _
+  have hq1 : q ≤ 1 := hqq₀.trans hq₀1
+  have hx₀ : 2 * Real.exp 1 * (degG r : ℝ) * q₀ = 1 / 2 := two_e_deg_thrQ₀ hr
+  have hx : 2 * Real.exp 1 * (degG r : ℝ) * q ≤ 1 / 2 := by
+    rw [← hx₀]
+    gcongr
+  have hx0 : 0 ≤ 2 * Real.exp 1 * (degG r : ℝ) * q := by positivity
+  have hpth0 : 0 < pthGate r a d := pthGate_pos hr ha1
+  have hqM : 0 ≤ q₀ ^ expM r / 2 := by positivity
   have hpQ : ∀ s x, p (.inl (s, .inl x)) ≤ pthGate r a d := fun s x => hp _
   have hpD : ∀ s k, p (.inl (s, .inr k)) ≤ pthGate r a d := fun s k => hp _
   have hpR : ∀ s x, p (.inr (s, x)) ≤ pthGate r a d := fun s x => hp _
+  have hsq : q₀ ^ (2 * expM r) / 4 = (q₀ ^ expM r / 2) ^ 2 := by ring
+  have hpthQ : Real.sqrt (pthGate r a d) ≤ q₀ ^ expM r / 2 :=
+    sqrt_le_of_le_sq hqM (hsq ▸ min_le_left _ _)
+  have hpthD : Real.sqrt (pthGate r a d) ≤ q ^ 101 := by
+    refine sqrt_le_of_le_sq (by positivity) ?_
+    rw [← pow_mul]
+    exact min_le_right _ _
+  have haσ : Real.sqrt ((a : ℝ) * σ) ≤ q₀ ^ expM r / 2 := by
+    refine sqrt_le_of_le_sq hqM (le_of_eq ?_)
+    have : (0 : ℝ) < a := by exact_mod_cast ha1
+    simp only [σ, gateSigma]
+    field_simp
+    ring
+  have hρσ : 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (degG r : ℝ) * q) ≤ σ ^ d := by
+    have hden : 1 / 2 ≤ 1 - 2 * Real.exp 1 * (degG r : ℝ) * q := by linarith
+    have hq' : q ≤ σ ^ d / (4 * Real.exp 1) := min_le_right _ _
+    have he : 0 < Real.exp 1 := Real.exp_pos 1
+    calc 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (degG r : ℝ) * q)
+        ≤ 2 * Real.exp 1 * q / (1 / 2) := by gcongr
+      _ = 4 * Real.exp 1 * q := by ring
+      _ ≤ 4 * Real.exp 1 * (σ ^ d / (4 * Real.exp 1)) := by gcongr
+      _ = σ ^ d := by field_simp
+  have eD : degG r = r * (r + r) + r * (r + r) + r + (r + r) := rfl
+  have eM : expM r = (1 + 2 * 5) * (1 + r) := by unfold expM; ring
+  rw [eD] at hx₀ hx hρσ
+  rw [eM] at haσ hpthQ
+  have hq₀M : 0 ≤ q₀ ^ ((1 + 2 * 5) * (1 + r)) := by positivity
   have ht' : (1 + 2 * 5 * (r + 1)) * t ≤ A + 1 := by
     have : 1 + 2 * 5 * (r + 1) = 11 + 10 * r := by ring
     rw [this]
     exact ht
-  have hbound := blocks_memory_gates_noisy_meas (K := 5) (Δ := r) (ΔG := degG r)
+  have hG1 : 1 ≤ r * (r + r) + r * (r + r) + r + (r + r) := by
+    have := degG_pos hr
+    rwa [eD] at this
+  have hbound := blocks_memory_gates_noisy_meas (K := 5) (Δ := r)
     (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist' (key40 hUA40 hUB40)
-    (card_nbr_hgpHX_le hcn' hrn') ht' ht1 (card_neighborFinset_hgp_le hcn' hrn')
-    (degG_pos hr) decS hdecS
-    decS₁ hdecS₁ Ms ha1 hd1 ha hd Meas h B.p_nonneg B.p_nonneg B.p_nonneg hpQ hpD hpR
-    B.q₀_nonneg B.q₀_le B.q₀_lt B.q_nonneg B.q_le B.q_lt B.σ_nonneg B.σ_le B.residual
-    B.gate_add B.gate_add B.sqrt_p_le B.sqrt_p_le_q
+    (card_nbr_hgpHX_le hcn' hrn') ht' ht1 (card_neighborFinset_hgp_le hcn' hrn') hG1 decS hdecS
+    decS₁ hdecS₁ Ms ha1 hd1 ha hd Meas h hpth0.le hpth0.le hpth0.le hpQ hpD hpR hq₀0.le hq₀1
+    (by linarith) hq0.le hq1 (by linarith) hσ0.le hσ1 hρσ (by linarith) (by linarith)
+    (by linarith) hpthD
   refine hbound.trans_eq ?_
-  rw [two_e_deg_thrQ₀ hr]
+  rw [eD, hx₀]
   ring
 
 end HGPSSF

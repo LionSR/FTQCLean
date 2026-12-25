@@ -105,8 +105,15 @@ variable {p : ℕ} [Fact p.Prime] {F : Type*} [Field F] [Fintype F] [DecidableEq
   [Algebra (ZMod p) F] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The space of states fixed by every Pauli operator over `F` in the set `T`. -/
-def fixedSpace (T : Set (FieldPauli p F ι)) : QCode (ι → F) :=
-  GenPauli.fixedSpace (QuditPauli.phaseChar p) T
+def fixedSpace (T : Set (FieldPauli p F ι)) : QCode (ι → F) where
+  carrier := {ψ | ∀ P ∈ T, toMatrix P *ᵥ ψ = ψ}
+  add_mem' := by
+    intro a b ha hb P hP
+    rw [Matrix.mulVec_add, ha P hP, hb P hP]
+  zero_mem' := fun P _ => Matrix.mulVec_zero _
+  smul_mem' := by
+    intro c a ha P hP
+    rw [Matrix.mulVec_smul, ha P hP]
 
 theorem mem_fixedSpace {T : Set (FieldPauli p F ι)} {ψ : (ι → F) → ℂ} :
     ψ ∈ fixedSpace T ↔ ∀ P ∈ T, toMatrix P *ᵥ ψ = ψ :=
@@ -114,7 +121,7 @@ theorem mem_fixedSpace {T : Set (FieldPauli p F ι)} {ψ : (ι → F) → ℂ} :
 
 theorem fixedSpace_anti {T T' : Set (FieldPauli p F ι)} (h : T ⊆ T') :
     fixedSpace T' ≤ fixedSpace T :=
-  GenPauli.fixedSpace_anti h
+  fun _ hψ P hP => hψ P (h hP)
 
 /-- The matrix of a phase `ω^a`. -/
 theorem toMatrix_scalar (a : ZMod p) :
@@ -128,10 +135,16 @@ theorem conjTranspose_toMatrix (P : FieldPauli p F ι) : (toMatrix P)ᴴ = toMat
 
 /-- No nonzero state is fixed by a nontrivial phase `ω^a I`. -/
 theorem fixedSpace_eq_bot_of_scalar_mem {T : Set (FieldPauli p F ι)} {a : ZMod p} (ha : a ≠ 0)
-    (h : (GenPauli.scalar a : FieldPauli p F ι) ∈ T) : fixedSpace T = ⊥ :=
-  GenPauli.fixedSpace_eq_bot_of_scalar_mem
-    (fun h1 => ha (QuditPauli.phaseChar_injective p
-      (h1.trans (AddChar.map_zero_eq_one _).symm))) h
+    (h : (GenPauli.scalar a : FieldPauli p F ι) ∈ T) : fixedSpace T = ⊥ := by
+  refine eq_bot_iff.2 fun ψ hψ => ?_
+  have h1 := hψ (GenPauli.scalar a) h
+  rw [toMatrix_scalar, Matrix.smul_mulVec, Matrix.one_mulVec] at h1
+  have hne : QuditPauli.phaseChar p a ≠ 1 := fun h' =>
+    ha (QuditPauli.phaseChar_injective p
+      (h'.trans (AddChar.map_zero_eq_one (QuditPauli.phaseChar p)).symm))
+  have hsub : (QuditPauli.phaseChar p a - 1) • ψ = 0 := by
+    rw [sub_smul, one_smul, h1, sub_self]
+  exact (Submodule.mem_bot ℂ).2 ((smul_eq_zero.1 hsub).resolve_left (sub_ne_zero.2 hne))
 
 /-- The Pauli matrices over `F` of weight at most `t` span the operators on at most `t`
 registers. -/
@@ -151,14 +164,34 @@ variable {p : ℕ} [Fact p.Prime] {F : Type*} [Field F] [Fintype F] [DecidableEq
 `F` of weight less than `d` is detectable; weights count `q`-dimensional registers. -/
 theorem distGE_iff_fieldPauli {Q : QCode (ι → F)} {d : ℕ} :
     DistGE (X := fun _ : ι => F) Q d ↔
-      ∀ P : FieldPauli p F ι, P.weight < d → FieldPauli.toMatrix P ∈ detectable Q :=
-  distGE_iff_genPauli (QuditPauli.phaseChar p) (FieldPauli.isPrimitive_phaseChar_trace p F)
+      ∀ P : FieldPauli p F ι, P.weight < d → FieldPauli.toMatrix P ∈ detectable Q := by
+  cases d with
+  | zero => exact ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ => distGE_zero Q⟩
+  | succ d =>
+    rw [distGE_succ_iff_siteErrors_le, ← FieldPauli.span_toMatrix_weight_le (p := p),
+      Submodule.span_le]
+    constructor
+    · intro h P hP
+      exact h ⟨P, Nat.le_of_lt_succ hP, rfl⟩
+    · rintro h _ ⟨P, hP, rfl⟩
+      exact h P (Nat.lt_succ_of_le hP)
 
 variable (p) in
 /-- The `GF(q)` stabilizer `S(Q)` of a subspace `Q`: the Pauli operators over `F` fixing every
 state of `Q` (Gottesman, Definition 8.6, eq. (8.50), p. 132). -/
-def fieldPauliStabilizer (Q : QCode (ι → F)) : Subgroup (FieldPauli p F ι) :=
-  GenPauli.stabilizer (QuditPauli.phaseChar p) _ Q
+def fieldPauliStabilizer (Q : QCode (ι → F)) : Subgroup (FieldPauli p F ι) where
+  carrier := {P | ∀ ψ ∈ Q, FieldPauli.toMatrix P *ᵥ ψ = ψ}
+  mul_mem' := by
+    intro P P' hP hP' ψ hψ
+    rw [map_mul, ← Matrix.mulVec_mulVec, hP' ψ hψ, hP ψ hψ]
+  one_mem' := by
+    intro ψ _
+    rw [map_one, Matrix.one_mulVec]
+  inv_mem' := by
+    intro P hP ψ hψ
+    have h : FieldPauli.toMatrix P⁻¹ *ᵥ (FieldPauli.toMatrix P *ᵥ ψ) = ψ := by
+      rw [Matrix.mulVec_mulVec, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mulVec]
+    rwa [hP ψ hψ] at h
 
 theorem mem_fieldPauliStabilizer {Q : QCode (ι → F)} {P : FieldPauli p F ι} :
     P ∈ fieldPauliStabilizer p Q ↔ ∀ ψ ∈ Q, FieldPauli.toMatrix P *ᵥ ψ = ψ :=
@@ -170,9 +203,13 @@ theorem le_fixedSpace_fieldPauliStabilizer (Q : QCode (ι → F)) :
 
 /-- A nontrivial phase stabilizes `Q` only if `Q = ⊥`. -/
 theorem scalar_mem_fieldPauliStabilizer_iff {Q : QCode (ι → F)} {a : ZMod p} (ha : a ≠ 0) :
-    (GenPauli.scalar a : FieldPauli p F ι) ∈ fieldPauliStabilizer p Q ↔ Q = ⊥ :=
-  GenPauli.scalar_mem_stabilizer_iff fun h1 =>
-    ha (QuditPauli.phaseChar_injective p (h1.trans (AddChar.map_zero_eq_one _).symm))
+    (GenPauli.scalar a : FieldPauli p F ι) ∈ fieldPauliStabilizer p Q ↔ Q = ⊥ := by
+  constructor
+  · intro h
+    exact eq_bot_iff.2 ((le_fixedSpace_fieldPauliStabilizer Q).trans
+      (FieldPauli.fixedSpace_eq_bot_of_scalar_mem ha h).le)
+  · rintro rfl ψ hψ
+    rw [(Submodule.mem_bot ℂ).1 hψ, Matrix.mulVec_zero]
 
 end QCode
 
@@ -198,7 +235,9 @@ variable (p) in
 nonzero subspace is a `GF(q)` stabilizer. -/
 def fieldStabCode (Q : QCode (ι → F)) (hQ : Q ≠ ⊥) : FieldStabCode p F ι where
   toSubgroup := fieldPauliStabilizer p Q
-  trivial_scalar := GenPauli.phaseFree_stabilizer (QuditPauli.phaseChar_injective p) hQ
+  trivial_scalar a ha := by
+    by_contra h0
+    exact hQ ((scalar_mem_fieldPauliStabilizer_iff h0).1 ha)
 
 end QCode
 
@@ -241,20 +280,31 @@ instance : Bot (FieldStabCode p F ι) :=
 
 /-- The only element of a `GF(q)` stabilizer with trivial symplectic vector is the identity. -/
 theorem eq_one_of_toSymp_eq_zero (S : FieldStabCode p F ι) {P : FieldPauli p F ι} (hP : P ∈ S)
-    (h : P.toSymp = 0) : P = 1 :=
-  GenPauli.PhaseFree.eq_one_of_toSymp_eq_zero S.trivial_scalar hP h
+    (h : P.toSymp = 0) : P = 1 := by
+  have hsc := GenPauli.toSymp_eq_zero_iff.1 h
+  have ha : P.phase = 0 := S.trivial_scalar P.phase (hsc ▸ hP)
+  rw [hsc, ha, GenPauli.scalar_zero]
 
 /-- A `GF(q)` stabilizer is abelian: the commutator of two of its elements is the phase
 `ω^(tr (form P Q))`, which must be trivial (Gottesman, Definition 8.6 and Proposition 8.5,
 pp. 132-133). -/
 theorem commute (S : FieldStabCode p F ι) {P Q : FieldPauli p F ι} (hP : P ∈ S) (hQ : Q ∈ S) :
-    Commute P Q :=
-  GenPauli.PhaseFree.commute S.trivial_scalar hP hQ
+    Commute P Q := by
+  rw [FieldPauli.commute_iff]
+  apply S.trivial_scalar
+  have hcomm : (GenPauli.scalar (Algebra.trace (ZMod p) F (Symp.form P.toSymp Q.toSymp)) :
+      FieldPauli p F ι) = P * Q * (Q * P)⁻¹ := by
+    rw [GenPauli.mul_eq_scalar_mul_mul P Q, mul_inv_cancel_right]
+    rfl
+  rw [hcomm]
+  exact mul_mem (mul_mem hP hQ) (inv_mem (mul_mem hQ hP))
 
 /-- Two elements of a `GF(q)` stabilizer with the same symplectic vector are equal. -/
 theorem eq_of_toSymp_eq (S : FieldStabCode p F ι) {P Q : FieldPauli p F ι} (hP : P ∈ S)
-    (hQ : Q ∈ S) (h : P.toSymp = Q.toSymp) : P = Q :=
-  GenPauli.PhaseFree.eq_of_toSymp_eq S.trivial_scalar hP hQ h
+    (hQ : Q ∈ S) (h : P.toSymp = Q.toSymp) : P = Q := by
+  have h1 : (P⁻¹ * Q).toSymp = 0 := by
+    rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, h, neg_add_cancel]
+  exact inv_mul_eq_one.1 (S.eq_one_of_toSymp_eq_zero (mul_mem (inv_mem hP) hQ) h1)
 
 /-! #### The symplectic image -/
 
@@ -272,8 +322,14 @@ theorem toSymp_mem_hat {S : FieldStabCode p F ι} {P : FieldPauli p F ι} (hP : 
 
 /-- A Pauli operator has symplectic vector in `S.hat` iff it lies in `S` up to a phase. -/
 theorem toSymp_mem_hat_iff {S : FieldStabCode p F ι} {P : FieldPauli p F ι} :
-    P.toSymp ∈ S.hat ↔ ∃ a : ZMod p, GenPauli.scalar a * P ∈ S :=
-  GenPauli.toSymp_mem_toSympAddSubgroup_iff
+    P.toSymp ∈ S.hat ↔ ∃ a : ZMod p, GenPauli.scalar a * P ∈ S := by
+  constructor
+  · rintro ⟨Q, hQ, h⟩
+    obtain ⟨a, rfl⟩ := GenPauli.toSymp_eq_iff.1 h.symm
+    exact ⟨a, hQ⟩
+  · rintro ⟨a, ha⟩
+    have h := toSymp_mem_hat ha
+    rwa [GenPauli.toSymp_mul, GenPauli.toSymp_scalar, zero_add] at h
 
 /-- The symplectic image of a `GF(q)` stabilizer is isotropic for the trace form
 (Gottesman, eq. (8.39), p. 130). -/
@@ -289,8 +345,10 @@ theorem hat_mono {S T : FieldStabCode p F ι} (h : S ≤ T) : S.hat ≤ T.hat :=
 
 /-- A stabilizer contained in another with the same symplectic image is equal to it. -/
 theorem eq_of_le_of_hat_le {S T : FieldStabCode p F ι} (h : S ≤ T) (h' : T.hat ≤ S.hat) :
-    S = T :=
-  toSubgroup_injective (GenPauli.PhaseFree.eq_of_le_of_toSymp_le T.trivial_scalar h h')
+    S = T := by
+  refine le_antisymm h fun P hP => ?_
+  obtain ⟨Q, hQ, hQP⟩ := h' (toSymp_mem_hat hP)
+  rwa [← T.eq_of_toSymp_eq (h hQ) hP hQP]
 
 @[simp] theorem hat_bot : (⊥ : FieldStabCode p F ι).hat = ⊥ := by
   ext v
@@ -318,10 +376,12 @@ theorem mem_normalizer {S : FieldStabCode p F ι} {P : FieldPauli p F ι} :
 variable [Finite F]
 
 /-- A `GF(q)` stabilizer with `r` independent generators over `GF(p)` has `p ^ r` elements. -/
-theorem card_eq (S : FieldStabCode p F ι) : Nat.card S = p ^ S.rank :=
-  (GenPauli.PhaseFree.card_toSympAddSubgroup S.trivial_scalar).symm.trans <|
-    (Module.natCard_eq_pow_finrank (K := ZMod p) (V := S.hat)).trans (by
-    rw [Nat.card_zmod, rank])
+theorem card_eq (S : FieldStabCode p F ι) : Nat.card S = p ^ S.rank := by
+  classical
+  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.val.toSymp, toSymp_mem_hat P.property⟩)
+    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.property Q.property (congrArg Subtype.val h)),
+      fun ⟨_, P, hP, h⟩ => ⟨⟨P, hP⟩, Subtype.ext h⟩⟩
+  rw [Nat.card_congr e, Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod, rank]
 
 end FieldStabCode
 
@@ -382,6 +442,10 @@ namespace FieldStabCode
 variable {p : ℕ} [Fact p.Prime] {F : Type*} [Field F] [Algebra (ZMod p) F] {ι : Type*}
   [Fintype ι]
 
+theorem card_ne_zero [Finite F] (S : FieldStabCode p F ι) : (Nat.card S : ℂ) ≠ 0 := by
+  rw [S.card_eq]
+  exact_mod_cast (pow_pos (Fact.out : p.Prime).pos S.rank).ne'
+
 /-- `N(S)` corresponds to the orthogonal of `S.hat` for the trace form. -/
 theorem mem_normalizer_iff_toSymp {S : FieldStabCode p F ι} {P : FieldPauli p F ι} :
     P ∈ S.normalizer ↔ P.toSymp ∈ Symp.traceDual p S.hat := by
@@ -416,13 +480,25 @@ def distance (S : FieldStabCode p F ι) : ℕ∞ :=
   ⨅ v : {v : Symp ι F // v ∈ Symp.traceDual p S.hat ∧ v ∉ S.hat}, (Symp.weight v.val : ℕ∞)
 
 theorem distGE_iff_symp {S : FieldStabCode p F ι} {d : ℕ} :
-    S.DistGE d ↔ ∀ v ∈ Symp.traceDual p S.hat, Symp.weight v < d → v ∈ S.hat :=
-  (forall_congr' fun _ => imp_congr_left mem_normalizer_iff_toSymp).trans
-    GenPauli.forall_weight_lt_iff_symp
+    S.DistGE d ↔ ∀ v ∈ Symp.traceDual p S.hat, Symp.weight v < d → v ∈ S.hat := by
+  constructor
+  · intro h v hv hw
+    have h1 := h (GenPauli.ofSymp v)
+      (mem_normalizer_iff_toSymp.2 (by rwa [GenPauli.toSymp_ofSymp]))
+      (by rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp])
+    rwa [GenPauli.toSymp_ofSymp] at h1
+  · intro h P hP hw
+    exact h _ (mem_normalizer_iff_toSymp.1 hP) hw
 
 theorem le_distance_iff {S : FieldStabCode p F ι} {d : ℕ} :
-    (d : ℕ∞) ≤ S.distance ↔ S.DistGE d :=
-  ENat.natCast_le_iInf_and_not_iff.trans distGE_iff_symp.symm
+    (d : ℕ∞) ≤ S.distance ↔ S.DistGE d := by
+  rw [distance, le_iInf_iff, distGE_iff_symp]
+  constructor
+  · intro h v hv hw
+    by_contra hn
+    exact absurd (Nat.cast_le.1 (h ⟨v, hv, hn⟩)) (not_le.2 hw)
+  · rintro h ⟨v, hv, hn⟩
+    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h v hv hw))
 
 /-- The distance is at most the weight of every element of the trace dual outside `S.hat`. -/
 theorem distance_le_weight {S : FieldStabCode p F ι} {v : Symp ι F}
@@ -451,32 +527,103 @@ theorem mem_codeSpace {S : FieldStabCode p F ι} {ψ : (ι → F) → ℂ} :
 theorem codeSpace_anti {S T : FieldStabCode p F ι} (h : S ≤ T) : T.codeSpace ≤ S.codeSpace :=
   FieldPauli.fixedSpace_anti h
 
-@[simp] theorem codeSpace_bot : (⊥ : FieldStabCode p F ι).codeSpace = ⊤ := GenPauli.fixedSpace_bot
+@[simp] theorem codeSpace_bot : (⊥ : FieldStabCode p F ι).codeSpace = ⊤ := by
+  refine eq_top_iff.2 fun ψ _ P hP => ?_
+  rw [mem_bot.1 hP, map_one, Matrix.one_mulVec]
 
 open Classical in
 /-- The group average of the matrices of a `GF(q)` stabilizer. -/
 def projector (S : FieldStabCode p F ι) : Matrix (ι → F) (ι → F) ℂ :=
   (Nat.card S : ℂ)⁻¹ • ∑ P ∈ Finset.univ.filter (· ∈ S), FieldPauli.toMatrix P
 
+private theorem eq_projMatrix_of_isHermitian {n : Type*} [Fintype n] [DecidableEq n]
+    {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ} (hH : P.IsHermitian)
+    (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
+    P = Q.projMatrix := by
+  apply Matrix.mulVecLin_injective
+  refine LinearMap.ext fun φ => ?_
+  simp only [Matrix.mulVecLin_apply]
+  refine Matrix.eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ => ?_
+  rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
+
 /-- The group average of a `GF(q)` stabilizer is the orthogonal projector onto its code
 space. -/
 theorem projector_eq_projMatrix (S : FieldStabCode p F ι) :
     S.projector = S.codeSpace.projMatrix := by
   classical
-  exact Matrix.groupAverage_eq_projMatrix (S := S.toSubgroup) FieldPauli.conjTranspose_toMatrix
-    fun _ => Iff.rfl
+  have hcard_eq : (Finset.univ.filter (· ∈ S)).card = Nat.card S := by
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  refine eq_projMatrix_of_isHermitian ?_ ?_ ?_
+  · rw [projector, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
+    have hstar : star ((Nat.card S : ℂ)⁻¹) = (Nat.card S : ℂ)⁻¹ := by simp
+    rw [hstar]
+    refine congrArg _ (Finset.sum_bij (fun P _ => P⁻¹) ?_ ?_ ?_ ?_)
+    · intro P hP
+      exact Finset.mem_filter.2 ⟨Finset.mem_univ _, inv_mem (Finset.mem_filter.1 hP).2⟩
+    · intro _ _ _ _ h
+      exact inv_injective h
+    · intro R hR
+      exact ⟨R⁻¹, Finset.mem_filter.2 ⟨Finset.mem_univ _, inv_mem (Finset.mem_filter.1 hR).2⟩,
+        inv_inv R⟩
+    · intro P _
+      exact FieldPauli.conjTranspose_toMatrix P
+  · intro ψ Q hQ
+    have hmul : FieldPauli.toMatrix Q * S.projector = S.projector := by
+      rw [projector, Matrix.mul_smul, Matrix.mul_sum]
+      congr 1
+      refine Finset.sum_bij (fun P _ => Q * P) ?_ ?_ ?_ ?_
+      · intro P hP
+        exact Finset.mem_filter.2 ⟨Finset.mem_univ _, mul_mem hQ (Finset.mem_filter.1 hP).2⟩
+      · intro _ _ _ _ h
+        exact mul_left_cancel h
+      · intro R hR
+        exact ⟨Q⁻¹ * R, Finset.mem_filter.2
+          ⟨Finset.mem_univ _, mul_mem (inv_mem hQ) (Finset.mem_filter.1 hR).2⟩, by simp⟩
+      · intro P _
+        rw [map_mul]
+    rw [Matrix.mulVec_mulVec, hmul]
+  · intro ψ hψ
+    rw [projector, Matrix.smul_mulVec, Matrix.sum_mulVec]
+    have hsum : ∑ P ∈ Finset.univ.filter (· ∈ S), FieldPauli.toMatrix P *ᵥ ψ =
+        (Nat.card S : ℂ) • ψ := by
+      calc ∑ P ∈ Finset.univ.filter (· ∈ S), FieldPauli.toMatrix P *ᵥ ψ
+          = ∑ _P ∈ Finset.univ.filter (· ∈ S), ψ :=
+            Finset.sum_congr rfl fun P hP => hψ P (Finset.mem_filter.1 hP).2
+        _ = (Finset.univ.filter (· ∈ S)).card • ψ := Finset.sum_const _
+        _ = (Nat.card S : ℂ) • ψ := by rw [hcard_eq, Nat.cast_smul_eq_nsmul]
+    rw [hsum, smul_smul, inv_mul_cancel₀ S.card_ne_zero, one_smul]
 
 /-- **Dimension of the code space**: `dim T(S) * |S| = q ^ n` (Gottesman, Proposition 8.5 and
 the remark after Definition 8.6, p. 132). -/
 theorem finrank_codeSpace_mul_card (S : FieldStabCode p F ι) :
-    Module.finrank ℂ S.codeSpace * Nat.card S = Fintype.card F ^ Fintype.card ι :=
-  GenPauli.PhaseFree.finrank_fixedSpace_mul_card S.trivial_scalar
-    (FieldPauli.isPrimitive_phaseChar_trace p F)
+    Module.finrank ℂ S.codeSpace * Nat.card S = Fintype.card F ^ Fintype.card ι := by
+  classical
+  have htr := congrArg Matrix.trace S.projector_eq_projMatrix
+  rw [Submodule.trace_projMatrix, projector, Matrix.trace_smul, smul_eq_mul, Matrix.trace_sum]
+    at htr
+  have hsum : ∑ P ∈ Finset.univ.filter (· ∈ S), (FieldPauli.toMatrix P).trace =
+      (Fintype.card F : ℂ) ^ Fintype.card ι := by
+    rw [Finset.sum_eq_single (1 : FieldPauli p F ι)]
+    · rw [map_one, Matrix.trace_one, Fintype.card_fun, Nat.cast_pow]
+    · intro P hP hP1
+      rw [FieldPauli.trace_toMatrix, ite_eq_right]
+      intro h0
+      exact hP1 (S.eq_one_of_toSymp_eq_zero (Finset.mem_filter.1 hP).2 h0)
+    · intro h1
+      exact absurd (Finset.mem_filter.2 ⟨Finset.mem_univ _, one_mem S⟩) h1
+  rw [hsum] at htr
+  have hmul : (Module.finrank ℂ S.codeSpace : ℂ) * (Nat.card S : ℂ) =
+      (Fintype.card F : ℂ) ^ Fintype.card ι := by
+    rw [← htr, mul_comm ((Nat.card S : ℂ)⁻¹), mul_assoc, inv_mul_cancel₀ S.card_ne_zero,
+      mul_one]
+  exact_mod_cast hmul
 
 /-- The code space of a `GF(q)` stabilizer is nonzero. -/
-theorem codeSpace_ne_bot (S : FieldStabCode p F ι) : S.codeSpace ≠ ⊥ :=
-  GenPauli.PhaseFree.fixedSpace_ne_bot S.trivial_scalar
-    (FieldPauli.isPrimitive_phaseChar_trace p F)
+theorem codeSpace_ne_bot (S : FieldStabCode p F ι) : S.codeSpace ≠ ⊥ := by
+  intro h
+  have h1 := S.finrank_codeSpace_mul_card
+  rw [h, finrank_bot, zero_mul] at h1
+  exact (pow_pos Fintype.card_pos _).ne h1
 
 /-- The dimension of the code space in units of `p`: if `|F| = p ^ m`, then
 `dim T(S) = p ^ (m n - r)` and `r ≤ m n`. -/
@@ -499,9 +646,20 @@ theorem finrank_codeSpace (S : FieldStabCode p F ι) :
 /-- **Gottesman Proposition 8.5, second part** (p. 133): the `GF(q)` stabilizer of the code
 space of a `GF(q)` stabilizer is the stabilizer itself, `S(T(S)) = S`. -/
 theorem fieldPauliStabilizer_codeSpace (S : FieldStabCode p F ι) :
-    QCode.fieldPauliStabilizer p S.codeSpace = S.toSubgroup :=
-  GenPauli.PhaseFree.stabilizer_fixedSpace S.trivial_scalar
-    (FieldPauli.isPrimitive_phaseChar_trace p F) (QuditPauli.phaseChar_injective p)
+    QCode.fieldPauliStabilizer p S.codeSpace = S.toSubgroup := by
+  classical
+  let S' : FieldStabCode p F ι := QCode.fieldStabCode p S.codeSpace S.codeSpace_ne_bot
+  have hle : S.toSubgroup ≤ S'.toSubgroup := fun P hP ψ hψ => hψ P hP
+  have hcs : S'.codeSpace = S.codeSpace :=
+    le_antisymm (codeSpace_anti hle) (QCode.le_fixedSpace_fieldPauliStabilizer S.codeSpace)
+  have hcard : Nat.card S'.toSubgroup = Nat.card S.toSubgroup := by
+    have h1 := S.finrank_codeSpace_mul_card
+    have h2 := S'.finrank_codeSpace_mul_card
+    rw [hcs] at h2
+    have hpos : 0 < Module.finrank ℂ S.codeSpace :=
+      Nat.pos_of_ne_zero fun h0 => S.codeSpace_ne_bot (Submodule.finrank_eq_zero.1 h0)
+    exact Nat.eq_of_mul_eq_mul_left hpos (h2.trans h1.symm)
+  exact (Subgroup.eq_of_le_of_card_ge hle hcard.le).symm
 
 /-- A `GF(q)` stabilizer is determined by its code space. -/
 theorem codeSpace_injective :
@@ -512,8 +670,10 @@ theorem codeSpace_injective :
 /-- Elements of the normalizer preserve the code space. -/
 theorem toMatrix_mulVec_mem_codeSpace {S : FieldStabCode p F ι} {N : FieldPauli p F ι}
     (hN : N ∈ S.normalizer) {ψ : (ι → F) → ℂ} (hψ : ψ ∈ S.codeSpace) :
-    FieldPauli.toMatrix N *ᵥ ψ ∈ S.codeSpace :=
-  GenPauli.toMatrix_mulVec_mem_fixedSpace hN hψ
+    FieldPauli.toMatrix N *ᵥ ψ ∈ S.codeSpace := by
+  intro Q hQ
+  rw [Matrix.mulVec_mulVec, (GenPauli.toMatrix_commute (QuditPauli.phaseChar p) (hN Q hQ)).eq,
+    ← Matrix.mulVec_mulVec, hψ Q hQ]
 
 /-- **Detectable Pauli errors** of a `GF(q)` stabilizer code: a Pauli operator over `F` is
 detectable by `T(S)` exactly when it lies outside `N(S)` or in `S` up to phase (Gottesman,
@@ -521,23 +681,109 @@ Theorem 8.6 and the remark before it that `GF(q)` stabilizer codes have the same
 pp. 132-133). -/
 theorem toMatrix_mem_detectable_iff {S : FieldStabCode p F ι} {P : FieldPauli p F ι} :
     FieldPauli.toMatrix P ∈ QCode.detectable S.codeSpace ↔
-      (P ∈ S.normalizer → P.toSymp ∈ S.hat) :=
-  GenPauli.PhaseFree.toMatrix_mem_detectable_iff S.trivial_scalar
-    (FieldPauli.isPrimitive_phaseChar_trace p F) (QuditPauli.phaseChar_injective p)
+      (P ∈ S.normalizer → P.toSymp ∈ S.hat) := by
+  classical
+  constructor
+  · rintro ⟨c, hc⟩ hP
+    have hact : ∀ φ ∈ S.codeSpace, FieldPauli.toMatrix P *ᵥ φ = c • φ := fun φ hφ =>
+      Matrix.eq_of_forall_star_dotProduct_eq (toMatrix_mulVec_mem_codeSpace hP hφ)
+        (S.codeSpace.smul_mem c hφ) fun ψ hψ => by
+          rw [hc ψ hψ φ hφ, dotProduct_smul, smul_eq_mul]
+    have hc_ne : c ≠ 0 := by
+      intro hc0
+      obtain ⟨ψ₀, hψ₀, hψ₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot S.codeSpace_ne_bot
+      have h0 : FieldPauli.toMatrix P *ᵥ ψ₀ = 0 := by rw [hact ψ₀ hψ₀, hc0, zero_smul]
+      have h1 : ψ₀ = 0 := by
+        calc ψ₀ = FieldPauli.toMatrix (P⁻¹ * P) *ᵥ ψ₀ := by
+              rw [inv_mul_cancel, map_one, one_mulVec]
+          _ = FieldPauli.toMatrix P⁻¹ *ᵥ (FieldPauli.toMatrix P *ᵥ ψ₀) := by
+              rw [map_mul, ← Matrix.mulVec_mulVec]
+          _ = 0 := by rw [h0, Matrix.mulVec_zero]
+      exact hψ₀_ne h1
+    have hmul : FieldPauli.toMatrix P * S.projector = c • S.projector := by
+      apply Matrix.mulVecLin_injective
+      refine LinearMap.ext fun ψ => ?_
+      simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
+      exact hact _ (S.projector_eq_projMatrix ▸ S.codeSpace.projMatrix_mulVec_mem ψ)
+    by_contra hnot
+    have htr := congrArg Matrix.trace hmul
+    rw [Matrix.trace_smul, smul_eq_mul] at htr
+    conv_rhs at htr => rw [S.projector_eq_projMatrix, Submodule.trace_projMatrix]
+    have htr0 : (FieldPauli.toMatrix P * S.projector).trace = 0 := by
+      rw [projector, Matrix.mul_smul, Matrix.mul_sum, Matrix.trace_smul, smul_eq_mul,
+        Matrix.trace_sum]
+      have hsum0 : ∑ Q ∈ Finset.univ.filter (· ∈ S),
+          (FieldPauli.toMatrix P * FieldPauli.toMatrix Q).trace = 0 := by
+        refine Finset.sum_eq_zero fun Q hQ => ?_
+        rw [← map_mul, FieldPauli.trace_toMatrix, ite_eq_right]
+        intro hsymp
+        have hP_eq : P.toSymp = Q⁻¹.toSymp := by
+          rw [GenPauli.toSymp_mul] at hsymp
+          rw [GenPauli.toSymp_inv]
+          exact eq_neg_of_add_eq_zero_left hsymp
+        exact hnot (hP_eq ▸ toSymp_mem_hat (inv_mem (Finset.mem_filter.1 hQ).2))
+      rw [hsum0, mul_zero]
+    rw [htr0] at htr
+    have hdim : (Module.finrank ℂ S.codeSpace : ℂ) ≠ 0 := by
+      rw [Nat.cast_ne_zero]
+      exact fun h0 => S.codeSpace_ne_bot (Submodule.finrank_eq_zero.1 h0)
+    exact mul_ne_zero hc_ne hdim htr.symm
+  · intro h
+    by_cases hP : P ∈ S.normalizer
+    · obtain ⟨a, ha⟩ := toSymp_mem_hat_iff.1 (h hP)
+      refine ⟨QuditPauli.phaseChar p (-a), fun ψ _ φ hφ => ?_⟩
+      have hPa : P = GenPauli.scalar (-a) * (GenPauli.scalar a * P) := by
+        rw [← mul_assoc, ← GenPauli.scalar_add, neg_add_cancel, GenPauli.scalar_zero, one_mul]
+      rw [hPa, map_mul, FieldPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul,
+        Matrix.smul_mulVec, hφ _ ha, dotProduct_smul, smul_eq_mul]
+    · rw [mem_normalizer] at hP
+      push Not at hP
+      obtain ⟨Q, hQ, hnc⟩ := hP
+      have hform : Algebra.trace (ZMod p) F (Symp.form Q.toSymp P.toSymp) ≠ 0 :=
+        mt FieldPauli.commute_iff.2 hnc
+      set ω : ℂ := QuditPauli.phaseChar p (Algebra.trace (ZMod p) F (Symp.form Q.toSymp P.toSymp))
+      have hω_ne : ω ≠ 1 := fun h1 =>
+        hform (QuditPauli.phaseChar_injective p
+          (h1.trans (AddChar.map_zero_eq_one (QuditPauli.phaseChar p)).symm))
+      refine ⟨0, fun ψ hψ φ hφ => ?_⟩
+      rw [zero_mul]
+      have hQpsi : (FieldPauli.toMatrix Q)ᴴ *ᵥ ψ = ψ := by
+        rw [FieldPauli.conjTranspose_toMatrix]
+        exact hψ Q⁻¹ (inv_mem hQ)
+      have heq : star ψ ⬝ᵥ (FieldPauli.toMatrix P *ᵥ φ) =
+          ω * (star ψ ⬝ᵥ (FieldPauli.toMatrix P *ᵥ φ)) := by
+        calc star ψ ⬝ᵥ (FieldPauli.toMatrix P *ᵥ φ)
+            = star ((FieldPauli.toMatrix Q)ᴴ *ᵥ ψ) ⬝ᵥ (FieldPauli.toMatrix P *ᵥ φ) := by
+                rw [hQpsi]
+          _ = star ψ ⬝ᵥ (FieldPauli.toMatrix Q *ᵥ (FieldPauli.toMatrix P *ᵥ φ)) :=
+                (Matrix.star_dotProduct_mulVec _ _ _).symm
+          _ = star ψ ⬝ᵥ ((FieldPauli.toMatrix Q * FieldPauli.toMatrix P) *ᵥ φ) := by
+                rw [Matrix.mulVec_mulVec]
+          _ = star ψ ⬝ᵥ ((ω • (FieldPauli.toMatrix P * FieldPauli.toMatrix Q)) *ᵥ φ) := by
+                rw [GenPauli.toMatrix_mul_comm]; rfl
+          _ = ω * (star ψ ⬝ᵥ (FieldPauli.toMatrix P *ᵥ (FieldPauli.toMatrix Q *ᵥ φ))) := by
+                rw [Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, dotProduct_smul, smul_eq_mul]
+          _ = ω * (star ψ ⬝ᵥ (FieldPauli.toMatrix P *ᵥ φ)) := by rw [hφ Q hQ]
+      have hsub : (ω - 1) * (star ψ ⬝ᵥ (FieldPauli.toMatrix P *ᵥ φ)) = 0 := by
+        rw [sub_mul, one_mul, ← heq, sub_self]
+      exact (mul_eq_zero.1 hsub).resolve_left (sub_ne_zero.2 hω_ne)
 
 /-- The Hilbert-space distance predicate of `T(S)` agrees with `S.DistGE`. -/
 theorem distGE_codeSpace_iff {S : FieldStabCode p F ι} {d : ℕ} :
-    QCode.DistGE (X := fun _ : ι => F) S.codeSpace d ↔ S.DistGE d :=
-  GenPauli.PhaseFree.distGE_fixedSpace_iff S.trivial_scalar
-    (FieldPauli.isPrimitive_phaseChar_trace p F) (QuditPauli.phaseChar_injective p)
+    QCode.DistGE (X := fun _ : ι => F) S.codeSpace d ↔ S.DistGE d := by
+  rw [QCode.distGE_iff_fieldPauli (p := p)]
+  exact forall_congr' fun _ => ⟨fun h hP hw => toMatrix_mem_detectable_iff.1 (h hw) hP,
+    fun h hw => toMatrix_mem_detectable_iff.2 fun hP => h hP hw⟩
 
 /-- **The distance of a `GF(q)` stabilizer code** (Gottesman, Theorem 8.6 for `GF(q)`,
 pp. 132-133): the Hilbert-space distance of `T(S)` on `q`-dimensional registers is the least
 weight of an element of `N(S)` outside `S` up to phase. -/
 theorem distance_codeSpace (S : FieldStabCode p F ι) :
-    QCode.distance (X := fun _ : ι => F) S.codeSpace = S.distance :=
-  ENat.eq_of_forall_natCast_le_iff fun _ => by
-    rw [QCode.le_distance_iff, distGE_codeSpace_iff, le_distance_iff]
+    QCode.distance (X := fun _ : ι => F) S.codeSpace = S.distance := by
+  refine le_antisymm (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
+    (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
+  · exact le_distance_iff.2 (distGE_codeSpace_iff.1 (QCode.le_distance_iff.1 hd))
+  · exact QCode.le_distance_iff.2 (distGE_codeSpace_iff.2 (le_distance_iff.1 hd))
 
 end Hilbert
 
@@ -645,6 +891,13 @@ namespace FieldStabCode
 variable {p : ℕ} [Fact p.Prime] {F : Type*} [Field F] [Algebra (ZMod p) F] {ι : Type*}
   [Fintype ι]
 
+theorem two_ne_zero_of_odd (hp : Odd p) : (2 : ZMod p) ≠ 0 := by
+  intro h
+  have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).1 (by simpa using h)
+  have hp2 : p = 2 := (Nat.prime_dvd_prime_iff_eq (Fact.out : p.Prime) Nat.prime_two).1 hdvd
+  subst hp2
+  exact (by decide : ¬ Odd 2) hp
+
 variable (p) in
 /-- The Pauli operator `ω^(tr (z · x) / 2) X^x Z^z` attached to a symplectic vector `(x | z)`,
 the symmetric (Weyl) choice of phase, for odd `p`. -/
@@ -662,7 +915,7 @@ the Weyl operator of the sum. -/
 theorem weyl_mul_weyl (hp : Odd p) {v w : Symp ι F}
     (h : Algebra.trace (ZMod p) F (Symp.form v w) = 0) :
     weyl p v * weyl p w = weyl p (v + w) := by
-  have h2 : (2 : ZMod p) * (2 : ZMod p)⁻¹ = 1 := mul_inv_cancel₀ (ZMod.two_ne_zero_of_odd hp)
+  have h2 : (2 : ZMod p) * (2 : ZMod p)⁻¹ = 1 := mul_inv_cancel₀ (two_ne_zero_of_odd hp)
   rw [Symp.form_apply, map_sub, sub_eq_zero] at h
   ext1
   · rfl
@@ -884,6 +1137,30 @@ theorem mem_traceDual_hat_ofCSS {C₁ C₂ : LinearCode F ι} (h : C₁.dual ≤
 
 variable [DecidableEq F]
 
+omit [Finite F] in
+private theorem hammingNorm_x_le_weight (v : Symp ι F) :
+    hammingNorm (Symp.x v) ≤ Symp.weight v := by
+  refine Finset.card_le_card fun i hi => ?_
+  rw [Finset.mem_filter] at hi
+  exact Symp.mem_support.2 (Or.inl hi.2)
+
+omit [Finite F] in
+private theorem hammingNorm_z_le_weight (v : Symp ι F) :
+    hammingNorm (Symp.z v) ≤ Symp.weight v := by
+  refine Finset.card_le_card fun i hi => ?_
+  rw [Finset.mem_filter] at hi
+  exact Symp.mem_support.2 (Or.inr hi.2)
+
+omit [Finite F] in
+theorem weight_mk_zero_right (x : ι → F) : Symp.weight (Symp.mk x 0) = hammingNorm x := by
+  rw [Symp.weight, Symp.support_mk, hammingNorm]
+  exact congrArg Finset.card (Finset.ext fun i => by simp)
+
+omit [Finite F] in
+theorem weight_mk_zero_left (z : ι → F) : Symp.weight (Symp.mk 0 z) = hammingNorm z := by
+  rw [Symp.weight, Symp.support_mk, hammingNorm]
+  exact congrArg Finset.card (Finset.ext fun i => by simp)
+
 /-- **Gottesman Theorem 8.7, distance** (p. 136): the `GF(q)` CSS code has distance at least `d`
 as soon as every word of `C₁` outside `C₂^⊥` and every word of `C₂` outside `C₁^⊥` has weight at
 least `d`; this is the case for `d = min d₁ d₂`. -/
@@ -897,8 +1174,8 @@ theorem distGE_ofCSS {C₁ C₂ : LinearCode F ι} (h : C₁.dual ≤ C₂) {d :
   by_contra hn
   rw [not_and_or] at hn
   rcases hn with hn | hn
-  · exact absurd ((hX _ hv.1 hn).trans (Symp.hammingNorm_x_le_weight v)) (not_le.2 hw)
-  · exact absurd ((hZ _ hv.2 hn).trans (Symp.hammingNorm_z_le_weight v)) (not_le.2 hw)
+  · exact absurd ((hX _ hv.1 hn).trans (hammingNorm_x_le_weight v)) (not_le.2 hw)
+  · exact absurd ((hZ _ hv.2 hn).trans (hammingNorm_z_le_weight v)) (not_le.2 hw)
 
 /-- **Gottesman Theorem 8.7** (p. 135): the distance of the `GF(q)` CSS code of an
 `[n, k₁, d₁]_q` code and an `[n, k₂, d₂]_q` code is at least `min d₁ d₂`. -/
@@ -911,12 +1188,12 @@ theorem min_minDist_le_distance_ofCSS {C₁ C₂ : LinearCode F ι} (h : C₁.du
   rcases hn with hn | hn
   · refine (min_le_left _ _).trans
       ((LinearCode.minDist_le_hammingNorm C₁ hv.1 fun h0 => hn ?_).trans
-        (Nat.cast_le.2 (Symp.hammingNorm_x_le_weight v)))
+        (Nat.cast_le.2 (hammingNorm_x_le_weight v)))
     rw [h0]
     exact C₂.dual.zero_mem
   · refine (min_le_right _ _).trans
       ((LinearCode.minDist_le_hammingNorm C₂ hv.2 fun h0 => hn ?_).trans
-        (Nat.cast_le.2 (Symp.hammingNorm_z_le_weight v)))
+        (Nat.cast_le.2 (hammingNorm_z_le_weight v)))
     rw [h0]
     exact C₁.dual.zero_mem
 
@@ -1287,7 +1564,7 @@ theorem distance_polynomialCode [Finite F] [DecidableEq F] (hinj : Function.Inje
   rcases le_total (Fintype.card ι - k₁ + 1) (k₁ - k₂ + 1) with h | h
   · rw [min_eq_left h]
     obtain ⟨x, hx, hxn, hxw⟩ := exists_X_logical (h0 := h0) hinj hk2 hk hn
-    rw [← hxw, ← Symp.weight_mk_zero_right]
+    rw [← hxw, ← weight_mk_zero_right]
     refine distance_le_weight ?_ ?_
     · rw [mem_traceDual_hat_polynomialCode]
       exact ⟨by simpa using hx, by simp⟩
@@ -1295,7 +1572,7 @@ theorem distance_polynomialCode [Finite F] [DecidableEq F] (hinj : Function.Inje
       exact fun h' => hxn (by simpa using h'.1)
   · rw [min_eq_right h]
     obtain ⟨z, hz, hzn, hzw⟩ := exists_Z_logical (h0 := h0) hinj hk2 hk hn
-    rw [← hzw, ← Symp.weight_mk_zero_left]
+    rw [← hzw, ← weight_mk_zero_left]
     refine distance_le_weight ?_ ?_
     · rw [mem_traceDual_hat_polynomialCode]
       exact ⟨by simp, by simpa using hz⟩
@@ -1316,11 +1593,11 @@ theorem not_isDegenerate_polynomialCode [Finite F] [DecidableEq F]
   by_cases hx : Symp.x P.toSymp = 0
   · have hz : Symp.z P.toSymp ≠ 0 := fun hz => hsupp (Symp.eq_zero_iff.2 ⟨hx, hz⟩)
     have h1 := le_hammingNorm_of_mem_dual_reedSolomon hinj h0 hPS.2 hz
-    have h2 := Symp.hammingNorm_z_le_weight P.toSymp
+    have h2 := hammingNorm_z_le_weight P.toSymp
     omega
   · have h1 := card_lt_hammingNorm_add_of_mem_reedSolomon hinj
       (lowVanishingCode_le_reedSolomon α h0 hk hPS.1) hx
-    have h2 := Symp.hammingNorm_x_le_weight P.toSymp
+    have h2 := hammingNorm_x_le_weight P.toSymp
     omega
 
 /-- **Gottesman Theorem 8.8** (p. 137), as a statement about quantum codes: the polynomial code

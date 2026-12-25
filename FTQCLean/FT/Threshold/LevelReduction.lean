@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.NoisyCircuit
 import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.FieldSimp
 
 /-!
@@ -45,7 +44,6 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 
 ## Main statements
 
-* `sum_pow_card_le_sum_choose`: the enumerator of a family of sets with more than `t` elements.
 * `LevelReduction.bad_empty`: without faults nothing is bad.
 * `LevelReduction.reduce_out`, `LevelReduction.reduce_rate`: level reduction (Theorem 14.6).
 * `LevelReduction.levelReduces`: level reduction with uniform rates.
@@ -55,26 +53,6 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Secti
 -/
 
 open Finset
-
-/-- **The enumerator of a family of large subsets**: if every member of `𝓜` is a subset of `R`
-with more than `t` elements, then `∑_{M ∈ 𝓜} q ^ #M ≤ ∑_{r > t} (#R).choose r * q ^ r`. -/
-theorem sum_pow_card_le_sum_choose {α : Type*} {𝓜 : Finset (Finset α)} {R : Finset α}
-    {t : ℕ} (hsub : ∀ M ∈ 𝓜, M ⊆ R) (hcard : ∀ M ∈ 𝓜, t < M.card) {q : ℝ}
-    (hq : 0 ≤ q) :
-    ∑ M ∈ 𝓜, q ^ M.card ≤ ∑ r ∈ Icc (t + 1) R.card, (R.card.choose r : ℝ) * q ^ r := by
-  classical
-  calc ∑ M ∈ 𝓜, q ^ M.card
-      ≤ ∑ M ∈ (Icc (t + 1) R.card).biUnion fun r => R.powersetCard r, q ^ M.card :=
-        sum_le_sum_of_subset_of_nonneg (fun M hM => mem_biUnion.mpr ⟨M.card, mem_Icc.mpr
-          ⟨hcard M hM, card_le_card (hsub M hM)⟩, mem_powersetCard.mpr ⟨hsub M hM, rfl⟩⟩)
-          fun _ _ _ => pow_nonneg hq _
-    _ = ∑ r ∈ Icc (t + 1) R.card, ∑ M ∈ R.powersetCard r, q ^ M.card :=
-        sum_biUnion fun r _ r' _ hrr' => disjoint_left.mpr fun M hM hM' =>
-          hrr' ((mem_powersetCard.mp hM).2.symm.trans (mem_powersetCard.mp hM').2)
-    _ = _ := by
-        refine sum_congr rfl fun r _ => ?_
-        rw [sum_congr rfl fun M hM => by rw [(mem_powersetCard.mp hM).2], sum_const,
-          card_powersetCard, nsmul_eq_mul]
 
 variable {Loc₁ Loc₀ Out : Type*} [Fintype Out]
 

@@ -286,15 +286,17 @@ theorem fhat_recDistI_conv (hs : SafeWalks σ path) (o₀ : P → Option D.Q) (h
   · simp [pmatO]
   · exact congrArg Complex.re (trace_transport_pmat4 hWF ρ w (h2 w hW))
 
-/-- The Born rule of the converted circuit with the faults `F'` is that of `D` with the faults `G`,
-if `G` has the frame of `F'` on the records of `D`. -/
-theorem bornLawI_conv_of_frec [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → Option D.Q)
+/-- **The Born rule of the converted circuit on the transported input**: with the faults `F'`,
+it is the Born rule of `D` on its input with faults `G` confined to the locations whose blocks
+have faults. -/
+theorem bornLawI_conv [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → Option D.Q)
     (hWF : WF σ o₀) (hocc : OccOK σ o₀ D.prog) (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ)
-    {F' : (conv D σ path).L → Fault} {G : D.L → Fault}
-    (hfr : ∀ l, STower.Circuit.frec (conv D σ path) F' (mainLab D σ path l) =
-      STower.Circuit.frec D G l) :
-    bornLawI (conv D σ path) (transport σ o₀ ρ) F' = bornLawI D ρ G := by
+    (F' : (conv D σ path).L → Fault) :
+    ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.val.1 = l ∧ F' y ≠ 0) ∧
+      bornLawI (conv D σ path) (transport σ o₀ ρ) F' = bornLawI D ρ G := by
   classical
+  obtain ⟨G, hG, hfr⟩ := exists_frec_conv D σ path F' hs o₀ hocc
+  refine ⟨G, hG, ?_⟩
   set g : (Lab D σ path → Bool) → D.L → Bool := fun r' l => r' (mainLab D σ path l)
   set f : (Lab D σ path → Bool) → ℝ := recDistI (conv D σ path) (transport σ o₀ ρ) F'
   let μ : (D.L → Bool) → ℝ := fun r => ∑ r' with g r' = r, f r'
@@ -335,17 +337,6 @@ theorem bornLawI_conv_of_frec [DecidableEq Out] (hs : SafeWalks σ path) (o₀ :
       rw [(Finset.mem_filter.mp hr').2]
       exact hx
     simp [this]
-
-/-- **The Born rule of the converted circuit on the transported input**: with the faults `F'`,
-it is the Born rule of `D` on its input with faults `G` confined to the locations whose blocks
-have faults. -/
-theorem bornLawI_conv [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → Option D.Q)
-    (hWF : WF σ o₀) (hocc : OccOK σ o₀ D.prog) (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ)
-    (F' : (conv D σ path).L → Fault) :
-    ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.val.1 = l ∧ F' y ≠ 0) ∧
-      bornLawI (conv D σ path) (transport σ o₀ ρ) F' = bornLawI D ρ G := by
-  obtain ⟨G, hG, hfr⟩ := exists_frec_conv D σ path F' hs o₀ hocc
-  exact ⟨G, hG, bornLawI_conv_of_frec D σ path hs o₀ hWF hocc ρ hfr⟩
 
 end ConvInput
 

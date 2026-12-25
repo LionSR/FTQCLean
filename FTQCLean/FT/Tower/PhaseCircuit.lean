@@ -913,31 +913,24 @@ variable [DecidableEq L]
 
 omit [DecidableEq L] in
 /-- **Turning the waits on unprepared qubits into preparations does not change the Heisenberg
-evolution** of an operator `w₀` on the prepared qubits, which moreover acts only on the qubits
-prepared before, if the Hadamard and phase gates act on prepared qubits. -/
-theorem sback_fixP_apply (β had ph dg a : L → Bool) (F : L → Fault) (w₀ : PV Q) :
+evolution** of the identity, which moreover acts only on the prepared qubits, if the Hadamard and
+phase gates act on prepared qubits. -/
+theorem sback_fixP (β had ph dg a : L → Bool) (F : L → Fault) :
     ∀ (P : List (L × Op Q)) (S : Set Q) (T : Finset Q), S ⊆ ↑T →
       PrepFirstH (fun l => had l || ph l) S P →
-      (∀ q ∉ S, q ∉ prepSet P → w₀.2.1 q = false ∧ w₀.2.2 q = false) →
-      sback β had ph dg a F (fixP T P) (some w₀) =
-        sback β had ph dg a F P (some w₀) ∧
-      ∀ w, sback β had ph dg a F P (some w₀) = some w → ∀ q ∉ S,
+      sback β had ph dg a F (fixP T P) (some (0, 0, 0)) =
+        sback β had ph dg a F P (some (0, 0, 0)) ∧
+      ∀ w, sback β had ph dg a F P (some (0, 0, 0)) = some w → ∀ q ∉ S,
         w.2.1 q = false ∧ w.2.2 q = false
-  | [], S, T, _, _, hz => ⟨rfl, fun w hw q hq => by
-      cases hw; exact hz q hq fun ⟨_, h⟩ => List.not_mem_nil h⟩
-  | (l, op) :: P, S, T, hST, hP, hz => by
-    have hz' : (∀ q, op ≠ .prep q) → ∀ q ∉ S, q ∉ prepSet P →
-        w₀.2.1 q = false ∧ w₀.2.2 q = false := fun hop q h1 h2 => hz q h1 fun h =>
-      (mem_prepSet_cons h).elim (hop q) h2
+  | [], S, T, _, _ => ⟨rfl, fun w hw q _ => by cases hw; exact ⟨rfl, rfl⟩⟩
+  | (l, op) :: P, S, T, hST, hP => by
     cases op with
     | prep q =>
-      obtain ⟨e, z⟩ := sback_fixP_apply β had ph dg a F w₀ P (insert q S) (insert q T)
-        (by rw [Finset.coe_insert]; exact Set.insert_subset_insert hST) hP fun q' h1 h2 =>
-          hz q' (fun h => h1 (Set.mem_insert_of_mem _ h)) fun h => (mem_prepSet_cons h).elim
-            (fun h => h1 (by cases h; exact Set.mem_insert _ _)) h2
+      obtain ⟨e, z⟩ := sback_fixP β had ph dg a F P (insert q S) (insert q T)
+        (by rw [Finset.coe_insert]; exact Set.insert_subset_insert hST) hP
       refine ⟨by simp only [fixP, sback_cons, e], fun w' hw' q' hq' => ?_⟩
       rw [sback_cons] at hw'
-      cases hW : sback β had ph dg a F P (some w₀) with
+      cases hW : sback β had ph dg a F P (some (0, 0, 0)) with
       | none => rw [hW] at hw'; cases hw'
       | some w =>
         rw [hW, Option.bind_some] at hw'
@@ -948,10 +941,10 @@ theorem sback_fixP_apply (β had ph dg a : L → Bool) (F : L → Fault) (w₀ :
           exact ⟨h1.trans z1, h2.trans z2⟩
     | cnot x y hxy =>
       obtain ⟨hx, hy, hP⟩ := hP
-      obtain ⟨e, z⟩ := sback_fixP_apply β had ph dg a F w₀ P S T hST hP (hz' (by simp))
+      obtain ⟨e, z⟩ := sback_fixP β had ph dg a F P S T hST hP
       refine ⟨by simp only [fixP, sback_cons, e], fun w' hw' q' hq' => ?_⟩
       rw [sback_cons] at hw'
-      cases hW : sback β had ph dg a F P (some w₀) with
+      cases hW : sback β had ph dg a F P (some (0, 0, 0)) with
       | none => rw [hW] at hw'; cases hw'
       | some w =>
         rw [hW, Option.bind_some] at hw'
@@ -963,10 +956,10 @@ theorem sback_fixP_apply (β had ph dg a : L → Bool) (F : L → Fault) (w₀ :
         exact ⟨h1.trans z1, h2.trans z2⟩
     | meas q =>
       obtain ⟨hq, hP⟩ := hP
-      obtain ⟨e, z⟩ := sback_fixP_apply β had ph dg a F w₀ P S T hST hP (hz' (by simp))
+      obtain ⟨e, z⟩ := sback_fixP β had ph dg a F P S T hST hP
       refine ⟨by simp only [fixP, sback_cons, e], fun w' hw' q' hq' => ?_⟩
       rw [sback_cons] at hw'
-      cases hW : sback β had ph dg a F P (some w₀) with
+      cases hW : sback β had ph dg a F P (some (0, 0, 0)) with
       | none => rw [hW] at hw'; cases hw'
       | some w =>
         rw [hW, Option.bind_some] at hw'
@@ -976,12 +969,12 @@ theorem sback_fixP_apply (β had ph dg a : L → Bool) (F : L → Fault) (w₀ :
         exact ⟨h1.trans z1, h2.trans z2⟩
     | wait q =>
       obtain ⟨hH, hP⟩ := hP
-      have zW : ∀ w, sback β had ph dg a F ((l, Op.wait q) :: P) (some w₀) = some w →
+      have zW : ∀ w, sback β had ph dg a F ((l, Op.wait q) :: P) (some (0, 0, 0)) = some w →
           ∀ q ∉ S, w.2.1 q = false ∧ w.2.2 q = false := by
-        obtain ⟨-, z⟩ := sback_fixP_apply β had ph dg a F w₀ P S T hST hP (hz' (by simp))
+        obtain ⟨-, z⟩ := sback_fixP β had ph dg a F P S T hST hP
         intro w' hw' q' hq'
         rw [sback_cons] at hw'
-        cases hW : sback β had ph dg a F P (some w₀) with
+        cases hW : sback β had ph dg a F P (some (0, 0, 0)) with
         | none => rw [hW] at hw'; cases hw'
         | some w =>
           rw [hW, Option.bind_some] at hw'
@@ -998,10 +991,10 @@ theorem sback_fixP_apply (β had ph dg a : L → Bool) (F : L → Fault) (w₀ :
       refine ⟨?_, zW⟩
       simp only [fixP]
       split_ifs with hqT
-      · obtain ⟨e, -⟩ := sback_fixP_apply β had ph dg a F w₀ P S T hST hP (hz' (by simp))
+      · obtain ⟨e, -⟩ := sback_fixP β had ph dg a F P S T hST hP
         simp only [sback_cons, e]
-      · obtain ⟨e, z⟩ := sback_fixP_apply β had ph dg a F w₀ P S (insert q T)
-          (hST.trans (by simp)) hP (hz' (by simp))
+      · obtain ⟨e, z⟩ := sback_fixP β had ph dg a F P S (insert q T)
+          (hST.trans (by simp)) hP
         have hqS : q ∉ S := fun h => hqT (hST h)
         have hh : (had l || ph l) = false := by
           cases hh : (had l || ph l)
@@ -1009,22 +1002,12 @@ theorem sback_fixP_apply (β had ph dg a : L → Bool) (F : L → Fault) (w₀ :
           · exact absurd (hH hh) hqS
         simp only [Bool.or_eq_false_iff] at hh
         simp only [sback_cons, e]
-        cases hW : sback β had ph dg a F P (some w₀) with
+        cases hW : sback β had ph dg a F P (some (0, 0, 0)) with
         | none => rfl
         | some w =>
           simp only [Option.bind_some, hh.1, hh.2]
           obtain ⟨z1, z2⟩ := z w hW q hqS
           exact (sstep_wait_eq_prep z1 z2).symm
-
-omit [DecidableEq L] in
-/-- `sback_fixP_apply` for the identity. -/
-theorem sback_fixP (β had ph dg a : L → Bool) (F : L → Fault) (P : List (L × Op Q)) (S : Set Q)
-    (T : Finset Q) (hST : S ⊆ ↑T) (hP : PrepFirstH (fun l => had l || ph l) S P) :
-    sback β had ph dg a F (fixP T P) (some (0, 0, 0)) =
-        sback β had ph dg a F P (some (0, 0, 0)) ∧
-      ∀ w, sback β had ph dg a F P (some (0, 0, 0)) = some w → ∀ q ∉ S,
-        w.2.1 q = false ∧ w.2.2 q = false :=
-  sback_fixP_apply β had ph dg a F (0, 0, 0) P S T hST hP fun _ _ _ => ⟨rfl, rfl⟩
 
 end Fix
 

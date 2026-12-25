@@ -278,6 +278,9 @@ instance (pol : Bool) (x : W7) : Decidable (okX pol x) := by unfold okX; infer_i
 
 instance (pol : Bool) (z : W7) : Decidable (okZ pol z) := by unfold okZ; infer_instance
 
+theorem okX_iff_okZ_not (pol : Bool) (x : W7) : okX pol x ↔ okZ (!pol) x := by
+  cases pol <;> rfl
+
 set_option maxRecDepth 20000 in
 theorem encX (pol : Bool) : ∀ x : Fin 7 → Bool,
     hback (fun e => pol + encBasis e) (fun _ => false) (fun _ => false) 0 encProgL

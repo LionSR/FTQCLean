@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.F2
 import FTQCLean.FT.Assumptions.NonMarkovian
 import FTQCLean.ForMathlib.Probability.RateRecursion
 import QICLean.Analysis.TraceNorm.Variational
@@ -305,6 +304,10 @@ section Pauli
 
 variable {E : Type*} [Fintype E] [DecidableEq E]
 
+/-- A sum over the two values of a bit. -/
+theorem sum_zmod2 {M : Type*} [AddCommMonoid M] (f : ZMod 2 → M) : ∑ c, f c = f 0 + f 1 :=
+  Fin.sum_univ_two f
+
 /-- The four Pauli matrices `I, X, Y, Z` of one qubit. -/
 noncomputable def pauli4 : Fin 4 → Matrix (ZMod 2) (ZMod 2) ℂ := ![1, pauliX, pauliY, pauliZ]
 
@@ -317,7 +320,7 @@ theorem sum_pauli4_mul_star (a b c d : ZMod 2) :
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   rcases h01 a with rfl | rfl <;> rcases h01 b with rfl | rfl <;> rcases h01 c with rfl | rfl <;>
     rcases h01 d with rfl | rfl <;>
-    simp [pauli4, Fin.sum_univ_four, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_eq,
+    simp [pauli4, Fin.sum_univ_four, pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod2,
       hne, hne.symm, h11, Complex.conj_I] <;> ring_nf
 
 /-- The Pauli traces: `tr P = 0` for `P ≠ I`. -/
@@ -326,7 +329,7 @@ theorem trace_pauli4 {k : Fin 4} (hk : k ≠ 0) : (pauli4 k)ᴴ.trace = 0 := by
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   fin_cases k
   · exact absurd rfl hk
-  all_goals simp [pauli4, trace, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_eq, hne,
+  all_goals simp [pauli4, trace, pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod2, hne,
     hne.symm, h11]
 
 /-- The environment operator multiplying the Pauli `P` in the expansion of an operator `M` on a
@@ -388,7 +391,7 @@ theorem pauli4_unitary (k : Fin 4) : (pauli4 k)ᴴ * pauli4 k = 1 := by
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   ext a b
   rcases h01 a with rfl | rfl <;> rcases h01 b with rfl | rfl <;> fin_cases k <;>
-    simp [pauli4, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_eq, hne, hne.symm, h11,
+    simp [pauli4, pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod2, hne, hne.symm, h11,
       Matrix.one_apply, Complex.conj_I]
 
 theorem norm_pauli4_kronecker_one_le (k : Fin 4) :

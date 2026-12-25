@@ -1139,6 +1139,24 @@ theorem circOp_rot_inv (j : ι) (θ : ℝ) :
     ← Matrix.mul_assoc hadamard hadamard, hadamard_mul_hadamard, Matrix.one_mul, rz_neg_mul_rz,
     toF2_one, Qubit.onSite_one]
 
+/-- The controlled-`NOT` is its own inverse. -/
+theorem cnot_mul_cnot {c t : ι} (hct : c ≠ t) : Clifford.cnot c t * Clifford.cnot c t = 1 := by
+  apply Matrix.mulVecLin_injective
+  refine LinearMap.ext fun v => ?_
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, Matrix.one_mulVec, ← Matrix.mulVec_mulVec]
+  erw [cnot_mulVec hct, cnot_mulVec hct]
+  funext y
+  simp only [cnotAct, Function.update_self, Function.update_of_ne hct, Function.update_idem]
+  congr 1
+  funext i
+  by_cases hi : i = t
+  · subst hi
+    simp only [Function.update_self]
+    generalize y i = u, y c = w
+    revert u w
+    decide
+  · rw [Function.update_of_ne hi]
+
 private theorem star_eq_of_mul_eq_one {U : Matrix.unitaryGroup (ι → F2) ℂ}
     {M : Matrix (ι → F2) (ι → F2) ℂ} (h : M * U.val = 1) : star U.val = M := by
   calc star U.val = (M * U.val) * star U.val := by rw [h, Matrix.one_mul]
@@ -1172,7 +1190,7 @@ theorem exists_circuit (U : Matrix.unitaryGroup (ι → F2) ℂ) :
       rw [one_smul]
       refine star_eq_of_mul_eq_one ?_
       rw [h]
-      simpa [circOp, MGate.toMatrix] using Clifford.cnot_mul_cnot hct
+      simpa [circOp, MGate.toMatrix] using cnot_mul_cnot hct
   | one => exact ⟨[], by simp, 1, by simp, by simp [circOp]⟩
   | mul x y _ _ hx hy =>
     obtain ⟨C, hC, μ, hμ, hxC⟩ := hx

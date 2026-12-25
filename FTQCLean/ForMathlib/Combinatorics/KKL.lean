@@ -28,11 +28,11 @@ We set up Fourier analysis on the cube with the Walsh characters of
 `Lᵢf(x) = (f(x) - f(x ⊕ eᵢ))/2 = ∑_{S ∋ i} f̂(S) χ_S(x)`. Then
 `Infᵢ f = 𝔼[(Lᵢf)²] = ∑_{S ∋ i} f̂(S)²`.
 
-* **Low-degree influence** (`KKL.lowInf_sq_le`, from `Level.weight_sq_le`). For Boolean `f`, `Lᵢf`
-  takes values in `{-1, 0, 1}` and `Infᵢ = P(Lᵢf ≠ 0)`. Let `g` be the degree-`≤ d` truncation of
-  `Lᵢf`. Then `𝔼 g² = 𝔼[g Lᵢf]`. Two applications of Cauchy–Schwarz on the support of `Lᵢf`,
-  together with Bonami's lemma `𝔼 g⁴ ≤ 9^d (𝔼 g²)²`, give `(𝔼 g²)² ≤ 9^d Infᵢ³`. That is, `∑_{S ∋
-  i, |S| ≤ d} f̂(S)² ≤ 3^d Infᵢ^{3/2}`.
+* **Low-degree influence** (`KKL.lowInf_sq_le`). For Boolean `f`, `Lᵢf` takes values in
+  `{-1, 0, 1}` and `Infᵢ = P(Lᵢf ≠ 0)`. Let `g` be the degree-`≤ d` truncation of `Lᵢf`. Then
+  `𝔼 g² = 𝔼[g Lᵢf]`. Two applications of Cauchy–Schwarz on the support of `Lᵢf`, together with
+  Bonami's lemma `𝔼 g⁴ ≤ 9^d (𝔼 g²)²`, give `(𝔼 g²)² ≤ 9^d Infᵢ³`. That is,
+  `∑_{S ∋ i, |S| ≤ d} f̂(S)² ≤ 3^d Infᵢ^{3/2}`.
 * **Splitting the spectrum** (`KKL.var_le`). If every influence is at most `δ`, then for each
   `d`, `Var f ≤ 3^d √δ · I[f] + I[f]/(d+1)`. The high levels cost `I[f]/(d+1)`.
 * **Total influence** (`KKL.totalInf_ge`). Choosing `d ≈ log(1/δ)/(4 log 3)` gives
@@ -271,32 +271,29 @@ theorem fhat_trunc (d : ℕ) (h : (Fin n → Bool) → ℝ) (y : Fin n → Bool)
     fhat (trunc d h) y = if wt y ≤ d then fhat h y else 0 :=
   fhat_expand _ y
 
-end KKL
+/-- The low-degree part of the influence: `∑_{S ∋ i, |S| ≤ d} f̂(S)²`. -/
+noncomputable def lowInf (i : Fin n) (d : ℕ) (f : (Fin n → Bool) → ℝ) : ℝ :=
+  ∑ y, if y i = true ∧ wt y ≤ d then fhat f y ^ 2 else 0
 
-namespace Level
-
-open KKL
-
-variable {n : ℕ}
-
-/-- The Fourier weight up to degree `d`. -/
-noncomputable def weight (d : ℕ) (f : (Fin n → Bool) → ℝ) : ℝ :=
-  ∑ y, if wt y ≤ d then fhat f y ^ 2 else 0
-
-theorem weight_nonneg (d : ℕ) (f : (Fin n → Bool) → ℝ) : 0 ≤ weight d f :=
+theorem lowInf_nonneg (i : Fin n) (d : ℕ) (f : (Fin n → Bool) → ℝ) : 0 ≤ lowInf i d f :=
   sum_nonneg fun y _ => by split_ifs <;> simp [sq_nonneg]
 
-/-- **Low-degree weight of a `{0, ±1}`-valued function**: `W^{≤d}[f]² ≤ 9^d 𝔼[f²]³`. -/
-theorem weight_sq_le {f : (Fin n → Bool) → ℝ} (hf : ∀ x, f x = 0 ∨ f x = 1 ∨ f x = -1)
-    (d : ℕ) : weight d f ^ 2 ≤ 9 ^ d * expect (fun x => f x ^ 2) ^ 3 := by
-  set L := f
+theorem inf_nonneg (i : Fin n) (f : (Fin n → Bool) → ℝ) : 0 ≤ inf i f :=
+  div_nonneg (sum_nonneg fun x _ => sq_nonneg _) (by positivity)
+
+/-- **Low-degree influences are small** (via Bonami's lemma): for `±1`-valued `f`,
+`(∑_{S ∋ i, |S| ≤ d} f̂(S)²)² ≤ 9^d Infᵢ(f)³`. -/
+theorem lowInf_sq_le {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (i : Fin n) (d : ℕ) :
+    lowInf i d f ^ 2 ≤ 9 ^ d * inf i f ^ 3 := by
+  set L := lap i f
   set g := trunc d L
   set N : ℝ := 2 ^ n
   have hN : 0 < N := by positivity
-  set W := weight d f
-  set I := expect (fun x => f x ^ 2)
-  have hfg : ∀ y, fhat g y = if wt y ≤ d then fhat f y else 0 := fun y => by
-    simp only [g, fhat_trunc, L]
+  set W := lowInf i d f
+  set I := inf i f
+  have hfg : ∀ y, fhat g y = if y i = true ∧ wt y ≤ d then fhat f y else 0 := fun y => by
+    simp only [g, fhat_trunc, L, fhat_lap]
+    by_cases h1 : y i = true <;> by_cases h2 : wt y ≤ d <;> simp [h1, h2]
   have hS : ∑ x, g x ^ 2 = N * W := by
     rw [sum_sq_eq]
     congr 1
@@ -305,20 +302,20 @@ theorem weight_sq_le {f : (Fin n → Bool) → ℝ} (hf : ∀ x, f x = 0 ∨ f x
     rw [parseval]
     congr 1
     refine sum_congr rfl fun y _ => ?_
-    rw [hfg]
-    by_cases h2 : wt y ≤ d <;> simp [h2, sq, L]
-  have hV : ∑ x, L x ^ 2 = N * I := by
-    simp only [I, Bonami.expect, L]
-    rw [mul_div_cancel₀ _ hN.ne']
+    rw [hfg, fhat_lap]
+    by_cases h1 : y i = true <;> by_cases h2 : wt y ≤ d <;> simp [h1, h2, sq]
+  have hV : ∑ x, L x ^ 2 = N * I := (mul_div_cancel₀ _ hN.ne').symm
   have hL4 : ∀ x, L x ^ 4 = L x ^ 2 := fun x => by
-    rcases hf x with h | h | h <;> simp only [L, h] <;> norm_num
+    rcases lap_cases hf i x with h | h | h <;> simp only [L, h] <;> norm_num
   have hLabs : ∀ x, |L x| = L x ^ 2 := fun x => by
-    rcases hf x with h | h | h <;> simp [L, h]
+    rcases lap_cases hf i x with h | h | h <;> simp [L, h]
+  -- `S ≤ ∑ |g| L²`
   have h1 : N * W ≤ ∑ x, |g x| * L x ^ 2 := by
     rw [← hgL]
     refine sum_le_sum fun x _ => ?_
     rw [← hLabs, ← abs_mul]
     exact le_abs_self _
+  -- Cauchy–Schwarz twice
   have h2 : (∑ x, |g x| * L x ^ 2) ^ 2 ≤ (∑ x, g x ^ 2 * L x ^ 2) * ∑ x, L x ^ 2 := by
     have := sum_mul_sq_le_sq_mul_sq univ (fun x => |g x| * L x) L
     simp only [mul_pow, sq_abs] at this
@@ -334,9 +331,11 @@ theorem weight_sq_le {f : (Fin n → Bool) → ℝ} (hf : ∀ x, f x = 0 ∨ f x
   rw [hS] at h4
   change N * ∑ x, g x ^ 4 ≤ 9 ^ d * (N * W) ^ 2 at h4
   rw [hV] at h2 h3
-  have hW0 : 0 ≤ W := weight_nonneg d f
-  have hI0 : 0 ≤ I := div_nonneg (sum_nonneg fun x _ => sq_nonneg _) hN.le
+  have hW0 : 0 ≤ W := lowInf_nonneg i d f
+  have hI0 : 0 ≤ I := inf_nonneg i f
+  have hG0 : 0 ≤ ∑ x, g x ^ 4 := sum_nonneg fun x _ => by positivity
   have hU0 : 0 ≤ ∑ x, g x ^ 2 * L x ^ 2 := sum_nonneg fun x _ => by positivity
+  -- `S⁴ ≤ (∑ g⁴) V³`
   have h5 : (N * W) ^ 4 ≤ (∑ x, g x ^ 4) * (N * I) ^ 3 := by
     have hS2 : (N * W) ^ 2 ≤ (∑ x, g x ^ 2 * L x ^ 2) * (N * I) :=
       (pow_le_pow_left₀ (by positivity) h1 2).trans h2
@@ -347,6 +346,7 @@ theorem weight_sq_le {f : (Fin n → Bool) → ℝ} (hf : ∀ x, f x = 0 ∨ f x
       _ ≤ ((∑ x, g x ^ 4) * (N * I)) * (N * I) ^ 2 :=
           mul_le_mul_of_nonneg_right h3 (by positivity)
       _ = _ := by ring
+  -- combine with Bonami
   have h6 : N * (N * W) ^ 4 ≤ 9 ^ d * (N * W) ^ 2 * (N * I) ^ 3 := by
     calc N * (N * W) ^ 4 ≤ N * ((∑ x, g x ^ 4) * (N * I) ^ 3) :=
           mul_le_mul_of_nonneg_left h5 hN.le
@@ -362,32 +362,6 @@ theorem weight_sq_le {f : (Fin n → Bool) → ℝ} (hf : ∀ x, f x = 0 ∨ f x
       ring_nf at this ⊢
       linarith
     exact le_of_mul_le_mul_left this hpos
-
-end Level
-
-namespace KKL
-
-variable {n : ℕ}
-
-/-- The low-degree part of the influence: `∑_{S ∋ i, |S| ≤ d} f̂(S)²`. -/
-noncomputable def lowInf (i : Fin n) (d : ℕ) (f : (Fin n → Bool) → ℝ) : ℝ :=
-  ∑ y, if y i = true ∧ wt y ≤ d then fhat f y ^ 2 else 0
-
-theorem lowInf_nonneg (i : Fin n) (d : ℕ) (f : (Fin n → Bool) → ℝ) : 0 ≤ lowInf i d f :=
-  sum_nonneg fun y _ => by split_ifs <;> simp [sq_nonneg]
-
-theorem inf_nonneg (i : Fin n) (f : (Fin n → Bool) → ℝ) : 0 ≤ inf i f :=
-  div_nonneg (sum_nonneg fun x _ => sq_nonneg _) (by positivity)
-
-/-- **Low-degree influences are small** (via Bonami's lemma): for `±1`-valued `f`,
-`(∑_{S ∋ i, |S| ≤ d} f̂(S)²)² ≤ 9^d Infᵢ(f)³`. -/
-theorem lowInf_sq_le {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (i : Fin n) (d : ℕ) :
-    lowInf i d f ^ 2 ≤ 9 ^ d * inf i f ^ 3 := by
-  have h := Level.weight_sq_le (lap_cases hf i) d
-  have hW : Level.weight d (lap i f) = lowInf i d f := sum_congr rfl fun y _ => by
-    rw [fhat_lap]
-    by_cases h1 : y i = true <;> by_cases h2 : wt y ≤ d <;> simp [h1, h2]
-  rwa [hW] at h
 
 theorem lowInf_le {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (i : Fin n) (d : ℕ) {δ : ℝ}
     (hδ : inf i f ≤ δ) : lowInf i d f ≤ 3 ^ d * √δ * inf i f := by
@@ -460,15 +434,20 @@ theorem log_three_le : log 3 ≤ 5 / 4 := by
   have := quadratic_le_exp_of_nonneg (show (0 : ℝ) ≤ 5 / 4 by norm_num)
   linarith
 
-/-- The level choice of KKL: for `δ ∈ (0, 1)` with `L = log(1/δ)`, some level `d` has
-`3^d √δ ≤ 3/L` and `1/(d+1) ≤ 5/L`. -/
-theorem exists_level {δ : ℝ} (hδ0 : 0 < δ) (hL : 0 < log (1 / δ)) :
-    ∃ d : ℕ, 3 ^ d * √δ ≤ 3 / log (1 / δ) ∧ 1 / ((d : ℝ) + 1) ≤ 5 / log (1 / δ) := by
+/-- **KKL, total influence form**: if every influence of a `±1`-valued `f` is at most
+`δ ∈ (0, 1]`, then `Var f · log(1/δ) ≤ 8 I[f]`. -/
+theorem totalInf_ge {f : (Fin n → Bool) → ℝ} (hf : IsBool f) {δ : ℝ} (hδ0 : 0 < δ)
+    (hδ1 : δ ≤ 1) (hδ : ∀ i, inf i f ≤ δ) : var f * log (1 / δ) ≤ 8 * totalInf f := by
   set L := log (1 / δ)
+  have hL0 : 0 ≤ L := log_nonneg (by rw [le_div_iff₀ hδ0]; linarith)
+  have hI := totalInf_nonneg f
+  rcases hL0.eq_or_lt with hL | hL
+  · rw [← hL, mul_zero]; positivity
   have hl3 : 0 < log 3 := log_pos (by norm_num)
   set d := ⌊L / (4 * log 3)⌋₊
   have hd : (d : ℝ) ≤ L / (4 * log 3) := Nat.floor_le (by positivity)
   have hd1 : L / (4 * log 3) < d + 1 := Nat.lt_floor_add_one _
+  -- `3^d √δ ≤ 3 / L`
   have hδL : δ = exp (-L) := by
     rw [show -L = log δ by simp [L], exp_log hδ0]
   have h9 : (9 : ℝ) ^ d ≤ exp (L / 2) := by
@@ -482,8 +461,8 @@ theorem exists_level {δ : ℝ} (hδ0 : 0 < δ) (hL : 0 < log (1 / δ)) :
   have hexp : L ^ 2 / 8 ≤ exp (L / 2) := by
     have := quadratic_le_exp_of_nonneg (show 0 ≤ L / 2 by positivity)
     nlinarith
-  refine ⟨d, ?_, ?_⟩
-  · have hsq : (3 ^ d * √δ) ^ 2 ≤ (3 / L) ^ 2 := by
+  have hA : 3 ^ d * √δ ≤ 3 / L := by
+    have hsq : (3 ^ d * √δ) ^ 2 ≤ (3 / L) ^ 2 := by
       rw [mul_pow, sq_sqrt hδ0.le, ← pow_mul, mul_comm d 2, pow_mul, div_pow]
       norm_num
       calc (9 : ℝ) ^ d * δ ≤ exp (L / 2) * exp (-L) := by
@@ -494,20 +473,11 @@ theorem exists_level {δ : ℝ} (hδ0 : 0 < δ) (hL : 0 < log (1 / δ)) :
         _ ≤ 1 / (L ^ 2 / 8) := one_div_le_one_div_of_le (by positivity) hexp
         _ ≤ 9 / L ^ 2 := by rw [one_div_div]; gcongr; norm_num
     exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 hsq
-  · rw [div_le_div_iff₀ (by positivity) hL]
+  -- `1/(d+1) ≤ 5 / L`
+  have hB : 1 / ((d : ℝ) + 1) ≤ 5 / L := by
+    rw [div_le_div_iff₀ (by positivity) hL]
     have := (div_lt_iff₀ (by positivity : (0 : ℝ) < 4 * log 3)).1 hd1
     nlinarith [log_three_le]
-
-/-- **KKL, total influence form**: if every influence of a `±1`-valued `f` is at most
-`δ ∈ (0, 1]`, then `Var f · log(1/δ) ≤ 8 I[f]`. -/
-theorem totalInf_ge {f : (Fin n → Bool) → ℝ} (hf : IsBool f) {δ : ℝ} (hδ0 : 0 < δ)
-    (hδ1 : δ ≤ 1) (hδ : ∀ i, inf i f ≤ δ) : var f * log (1 / δ) ≤ 8 * totalInf f := by
-  set L := log (1 / δ)
-  have hL0 : 0 ≤ L := log_nonneg (by rw [le_div_iff₀ hδ0]; linarith)
-  have hI := totalInf_nonneg f
-  rcases hL0.eq_or_lt with hL | hL
-  · rw [← hL, mul_zero]; positivity
-  obtain ⟨d, hA, hB⟩ := exists_level hδ0 hL
   have hv := var_le hf hδ d
   have : var f ≤ 8 / L * totalInf f := by
     calc var f ≤ 3 ^ d * √δ * totalInf f + totalInf f / (d + 1) := hv

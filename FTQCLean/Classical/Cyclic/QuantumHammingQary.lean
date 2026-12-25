@@ -285,17 +285,19 @@ theorem perfect {q m n k : ℕ} (hq : 1 ≤ q) (hn : ∑ a ∈ range m, (q ^ 2) 
   rw [hn] at h
   rw [add_comm 1, h, ← pow_mul, ← pow_add, ← hk, add_comm]
 
-omit [Finite L] in
-/-- The Hermitian pair of the quantum Hamming codes: an `L`-linear code `A ⊆ A^{⊥h}` of length
-`n = (q^{2m} - 1)/(q² - 1)` and dimension `m` whose Hermitian dual has minimum weight at least
-`3`. -/
-theorem exists_code [Fintype L] [DecidableEq L] (hL : finrank K L = 2) {m n : ℕ} [NeZero n]
-    (hm : 2 ≤ m) (hcop : Nat.Coprime m (Fintype.card K ^ 2 - 1))
+/-- **Perfect quantum Hamming codes over `GF(q)`, `q` odd**: for `m ≥ 2` with
+`gcd(m, q² - 1) = 1` and `n = (q^{2m} - 1)/(q² - 1)` there is a `[[n, n - 2m, ≥ 3]]_q` stabilizer
+code, meeting the quantum Hamming bound with equality. -/
+theorem exists_fieldStabCode {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : Odd p)
+    [DecidableEq K] (hL : finrank K L = 2) {m n : ℕ} [NeZero n] (hm : 2 ≤ m)
+    (hcop : Nat.Coprime m (Fintype.card K ^ 2 - 1))
     (hn : ∑ a ∈ range m, (Fintype.card K ^ 2) ^ a = n) :
-    ∃ A : LinearCode L (ZMod n),
-      A ≤ A.hermitianDual (ReedSolomon.frob (K := K) (L := L) : L →+* L) ∧ finrank L A = m ∧
-      ∀ y ∈ A.hermitianDual (ReedSolomon.frob (K := K) (L := L) : L →+* L), y ≠ 0 →
-        3 ≤ hammingNorm y := by
+    ∃ (S : FieldStabCode p K (ZMod n)) (hS : S.IsTrue),
+      S.numLogicalF hS + 2 * m = n ∧ S.DistGE 3 ∧
+      (1 + n * (Fintype.card K ^ 2 - 1)) * Fintype.card K ^ S.numLogicalF hS =
+        Fintype.card K ^ n := by
+  classical
+  cases nonempty_fintype L
   have hq : 2 ≤ Fintype.card K := Fintype.one_lt_card
   have hQ : Fintype.card L = Fintype.card K ^ 2 := ReedSolomon.card_eq_sq hL
   have hnK : ((n : ℕ) : K) ≠ 0 := hn ▸ natCast_geom_ne_zero (by omega)
@@ -315,30 +317,14 @@ theorem exists_code [Fintype L] [DecidableEq L] (hL : finrank K L = 2) {m n : �
   have hcopn : Nat.Coprime n (Fintype.card L - 1) := by
     rw [hQ, ← hn]
     exact coprime_of_coprime hcop
-  obtain ⟨A, hA, hdim, -, hroots⟩ := exists_code_roots (M := M) (L := L) hL (lam := 1)
-    one_ne_zero hα (β := 1) (by rw [one_pow, map_one]) (s := 0) (by rw [one_pow, pow_zero]) Z
-    (by rw [hQ]; exact hfrob) hdisj
-  refine ⟨A, hA, hdim.trans hcard, fun y hy hy0 => three_le_hammingNorm hα hcopn hy0 ?_⟩
-  have := hroots y hy 1 h1Z
-  rwa [zeta, one_mul, ZMod.val_one'' hn1, pow_one] at this
-
-/-- **Perfect quantum Hamming codes over `GF(q)`, `q` odd**: for `m ≥ 2` with
-`gcd(m, q² - 1) = 1` and `n = (q^{2m} - 1)/(q² - 1)` there is a `[[n, n - 2m, ≥ 3]]_q` stabilizer
-code, meeting the quantum Hamming bound with equality. -/
-theorem exists_fieldStabCode {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : Odd p)
-    [DecidableEq K] (hL : finrank K L = 2) {m n : ℕ} [NeZero n] (hm : 2 ≤ m)
-    (hcop : Nat.Coprime m (Fintype.card K ^ 2 - 1))
-    (hn : ∑ a ∈ range m, (Fintype.card K ^ 2) ^ a = n) :
-    ∃ (S : FieldStabCode p K (ZMod n)) (hS : S.IsTrue),
-      S.numLogicalF hS + 2 * m = n ∧ S.DistGE 3 ∧
-      (1 + n * (Fintype.card K ^ 2 - 1)) * Fintype.card K ^ S.numLogicalF hS =
-        Fintype.card K ^ n := by
-  classical
-  cases nonempty_fintype L
-  obtain ⟨A, hA, hdim, hd⟩ := exists_code hL hm hcop hn
-  obtain ⟨S, hS, h1, h2⟩ := ReedSolomon.exists_fieldStabCode_of_hermitianDual hp hL A hA hd
-  rw [hdim, ZMod.card] at h1
-  exact ⟨S, hS, h1, h2, perfect Fintype.card_pos hn h1⟩
+  obtain ⟨S, hS, h1, h2⟩ := ConstacyclicCode.Quantum.exists_fieldStabCode_of_roots (M := M)
+    (L := L) hp hL (lam := 1) one_ne_zero hα (β := 1) (by rw [one_pow, map_one]) (s := 0)
+    (by rw [one_pow, pow_zero]) Z (by rw [hQ]; exact hfrob) hdisj (δ := 3)
+    fun y hy hroots => three_le_hammingNorm hα hcopn hy (by
+      have := hroots 1 h1Z
+      rwa [zeta, one_mul, ZMod.val_one'' hn1, pow_one] at this)
+  rw [hcard] at h1
+  exact ⟨S, hS, h1, h2, perfect (by omega) hn h1⟩
 
 /-- **Perfect quantum Hamming codes over `GF(2^r)`**: for `m ≥ 2` with `gcd(m, q² - 1) = 1` there
 is a `[[n, n - 2m, ≥ 3]]_q` code, `n = (q^{2m} - 1)/(q² - 1)`, meeting the quantum Hamming bound
@@ -352,10 +338,33 @@ theorem exists_evenFieldStabCode [Algebra (ZMod 2) K] [DecidableEq K] (hL : finr
         Fintype.card K ^ n := by
   classical
   cases nonempty_fintype L
-  obtain ⟨A, hA, hdim, hd⟩ := exists_code hL hm hcop hn
-  obtain ⟨S, hS, h1, h2⟩ := ReedSolomon.exists_evenFieldStabCode_of_hermitianDual hL A hA hd
-  rw [hdim, ZMod.card] at h1
-  exact ⟨S, hS, h1, h2, perfect Fintype.card_pos hn h1⟩
+  have hq : 2 ≤ Fintype.card K := Fintype.one_lt_card
+  have hQ : Fintype.card L = Fintype.card K ^ 2 := ReedSolomon.card_eq_sq hL
+  have hnK : ((n : ℕ) : K) ≠ 0 := hn ▸ natCast_geom_ne_zero (by omega)
+  have : NeZero ((n : ℕ) : L) :=
+    ⟨by rw [← map_natCast (algebraMap K L)]; exact (_root_.map_ne_zero _).2 hnK⟩
+  let M := CyclotomicField n L
+  have : FiniteDimensional L M := IsCyclotomicExtension.finiteDimensional {n} L M
+  have : Finite M := Module.finite_of_finite L
+  have hα := IsCyclotomicExtension.zeta_spec n L M
+  obtain ⟨Z, hcard, hfrob, hdisj, h1Z⟩ := exists_defSet hq hm hn hα
+  have hn1 : n ≠ 1 := by
+    have h4 := hn ▸ pow_lt_geom (Q := Fintype.card K ^ 2) (Nat.one_le_pow _ _ (by omega)) hm
+      (show 1 < m by omega)
+    have : 1 ≤ Fintype.card K ^ 2 := Nat.one_le_pow _ _ (by omega)
+    rw [pow_one] at h4
+    omega
+  have hcopn : Nat.Coprime n (Fintype.card L - 1) := by
+    rw [hQ, ← hn]
+    exact coprime_of_coprime hcop
+  obtain ⟨S, hS, h1, h2⟩ := ConstacyclicCode.Quantum.exists_evenFieldStabCode_of_roots (M := M)
+    (L := L) hL (lam := 1) one_ne_zero hα (β := 1) (by rw [one_pow, map_one]) (s := 0)
+    (by rw [one_pow, pow_zero]) Z (by rw [hQ]; exact hfrob) hdisj (δ := 3)
+    fun y hy hroots => three_le_hammingNorm hα hcopn hy (by
+      have := hroots 1 h1Z
+      rwa [zeta, one_mul, ZMod.val_one'' hn1, pow_one] at this)
+  rw [hcard] at h1
+  exact ⟨S, hS, h1, h2, perfect (by omega) hn h1⟩
 
 end Codes
 

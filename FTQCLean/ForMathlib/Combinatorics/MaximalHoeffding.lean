@@ -35,7 +35,12 @@ theorem E_exp_S (hr1 : ∑ c, r c = 1) (φ : Fin n → α → ℝ) (θ : ℝ) (j
   | zero => simp [S_zero, E_const hr1]
   | succ j ih =>
     have hjn : j < n := by omega
-    rw [filter_val_lt_succ hjn, prod_insert (by simp), ← ih (by omega)]
+    have hfil : univ.filter (fun i : Fin n => (i : ℕ) < j + 1) =
+        insert ⟨j, hjn⟩ (univ.filter fun i : Fin n => (i : ℕ) < j) := by
+      ext i
+      simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
+      omega
+    rw [hfil, prod_insert (by simp), ← ih (by omega)]
     have e : (fun x => Real.exp (θ * S φ (j + 1) x)) = fun x =>
         Real.exp (θ * S φ j x) * (fun c => Real.exp (θ * φ ⟨j, hjn⟩ c)) (x ⟨j, hjn⟩) := by
       funext x; rw [S_succ φ hjn, mul_add, Real.exp_add]
@@ -87,7 +92,18 @@ theorem maximal_hoeffding_abs (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (�
     (fun i => by simp only [mul_neg, sum_neg_distrib, hφ i, neg_zero]) c
     (fun i a => by rw [abs_neg]; exact hc i a) hV ht
   simp only [LevyInequality.S_neg] at h2
-  have := E_mono hr0 (LevyInequality.ite_exists_le_abs_le φ t)
+  have hcov : ∀ x, (if ∃ k ≤ n, t ≤ |S φ k x| then (1 : ℝ) else 0) ≤
+      (if ∃ k ≤ n, t ≤ S φ k x then 1 else 0) + (if ∃ k ≤ n, t ≤ -S φ k x then 1 else 0) := by
+    intro x
+    by_cases h : ∃ k ≤ n, t ≤ |S φ k x|
+    · obtain ⟨k, hk, habs⟩ := h
+      rcases le_abs'.mp habs with hl | hl
+      · have h' : ∃ k ≤ n, t ≤ -S φ k x := ⟨k, hk, by linarith⟩
+        simp only [h', ↓reduceIte]; split_ifs <;> norm_num
+      · have h' : ∃ k ≤ n, t ≤ S φ k x := ⟨k, hk, hl⟩
+        simp only [h', ↓reduceIte]; split_ifs <;> norm_num
+    · simp only [h, ↓reduceIte]; split_ifs <;> norm_num
+  have := E_mono hr0 hcov
   rw [E_add] at this
   linarith
 

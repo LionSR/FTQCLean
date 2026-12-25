@@ -86,14 +86,13 @@ theorem sqrt_le_of_le_sq {x y : ℝ} (hy : 0 ≤ y) (h : x ≤ y ^ 2) : Real.sqr
 -- The noise space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 1024 in
 /-- **A threshold for the single-shot memory on hypergraph products of Gallager codes**
-(a step toward Fawzi–Grospellier–Leverrier, Theorem 1). For `121 ≤ c ≤ r` and
-`4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has a
-hypergraph product with at least `(n - c b)²` logical qubits and both distances greater than `A`,
-such that the following holds. For every `t ≥ 1` with `(11 + 10 r) t ≤ A + 1`, every number `T` of
-rounds, every choice `decS` of stopped decoder states, and every local stochastic distribution of
-spacetime faults whose qubit and syndrome-error rates are at most `p_th(r) > 0`, a logical error
-after `T` noisy rounds and a final perfect round has probability at most
-`(T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`. -/
+(Fawzi–Grospellier–Leverrier, Theorem 1). For `121 ≤ c ≤ r` and `4 · 36^r · r² · A ≤ n = b r`,
+some Gallager code `H` (bit degree `c`, check degree `r`) has a hypergraph product with at least
+`(n - c b)²` logical qubits and both distances greater than `A`, such that the following holds.
+For every `t ≥ 1` with `(11 + 10 r) t ≤ A + 1`, every number `T` of rounds, every choice `decS`
+of stopped decoder states, and every local stochastic distribution of spacetime faults whose
+qubit and syndrome-error rates are at most `p_th(r) > 0`, a logical error after `T` noisy rounds
+and a final perfect round has probability at most `(T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`. -/
 theorem exists_hgp_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,

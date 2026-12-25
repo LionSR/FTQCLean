@@ -239,12 +239,30 @@ contains at most `ℓ` codewords of the Reed–Solomon code of dimension `κ + 1
 theorem card_codeword_list_le (hα : Injective α) {D ℓ κ r : ℕ}
     (hM : Fintype.card ι * #(low r) < #(monomials D ℓ κ)) (y : ι → K) (L : Finset (ι → K))
     (hL : ∀ x ∈ L, x ∈ reedSolomon α (κ + 1) ∧ D < (Fintype.card ι - hammingDist x y) * r) :
-    #L ≤ ℓ :=
-  Sudan.card_list_le_of_polynomials y L (fun x hx => (hL x hx).1) fun P hP =>
-    card_list_le hα hM y P fun f hf => ⟨(hP f hf).1, by
-      obtain ⟨x, hx, hf⟩ := (hP f hf).2
-      have := (hL x hx).2
-      rwa [← hf, Nat.add_sub_cancel_right] at this⟩
+    #L ≤ ℓ := by
+  classical
+  choose! F hFdeg hFx using fun x (hx : x ∈ L) => mem_reedSolomon.1 (hL x hx).1
+  have hinj : Set.InjOn F L := by
+    intro x hx x' hx' h
+    funext i
+    rw [← hFx x hx i, ← hFx x' hx' i, h]
+  rw [← card_image_of_injOn hinj]
+  refine card_list_le hα hM y _ fun f hf => ?_
+  obtain ⟨x, hx, rfl⟩ := mem_image.1 hf
+  refine ⟨?_, ?_⟩
+  · by_cases h0 : F x = 0
+    · simp [h0]
+    · have := (natDegree_lt_iff_degree_lt h0).2 (hFdeg x hx)
+      omega
+  · have hd := (hL x hx).2
+    have hsplit := card_filter_add_card_filter_not (s := (univ : Finset ι))
+      (fun i => (F x).eval (α i) = y i)
+    rw [card_univ] at hsplit
+    have hdist : #{i | ¬ (F x).eval (α i) = y i} = hammingDist x y := by
+      simp only [hammingDist, hFx x hx]
+    have : Fintype.card ι - hammingDist x y = #{i | (F x).eval (α i) = y i} := by omega
+    rw [this] at hd
+    exact hd
 
 /-- **The Guruswami–Sudan bound with explicit parameters.** If `ℓ κ ≤ D` and
 `n r (r + 1) + ℓ (ℓ + 1) κ < (ℓ + 1)(2 D + 2)`, every Hamming ball of radius `e` with

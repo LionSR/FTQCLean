@@ -3,9 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.AssmusMattson
-import FTQCLean.Classical.CoveringRadius
-import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
+import FTQCLean.Classical.PerfectParameters
 import FTQCLean.Classical.QaryMacWilliams
 
 /-!
@@ -16,8 +14,8 @@ import FTQCLean.Classical.QaryMacWilliams
 `L_e(w) = ∑_{j ≤ e} K_j(w)`, with the `p`-ary Krawtchouk polynomials `K_j`, has `e` distinct
 zeros among `1, …, n`.
 
-**Proof.** Let `ψ(a) = ζ^a` with `ζ` a primitive `p`-th root of unity, and write
-`Ĉ(u) = ∑_{c ∈ C} ψ(c · u)`.
+**Proof.** The binary proof (`LinearCode.Lloyd.lloyd`) carries over with the additive character
+`ψ(a) = ζ^a` in place of `(-1)^a`. Write `Ĉ(u) = ∑_{c ∈ C} ψ(c · u)`.
 
 * Every word is uniquely `c + y` with `c ∈ C` and `wt y ≤ e`, so for `u ≠ 0`,
   `0 = ∑_x ψ(x · u) = Ĉ(u) ∑_{wt y ≤ e} ψ(y · u) = Ĉ(u) L_e(wt u)`
@@ -27,11 +25,7 @@ zeros among `1, …, n`.
   `p^{|S|} [S ⊆ supp u] = ∏_{i ∈ S} (p - ∑_a ψ(a u_i))`, which expands into a combination of the
   characters `ψ(r · u)` with `supp r ⊆ S` (`QaryLloyd.sum_indic_mul_ψ`). So if `z` is at distance
   `> j` from `C`, the twisted moment `∑_u Ĉ(u) C(wt u, j) ψ(-z · u)` vanishes
-  (`QaryLloyd.sum_fourier_choose`). Take `z` at distance `e` from one codeword, hence `≥ e` from
-  all. If there were fewer than `e` such weights, the function
-  `w ↦ ∑_{wt u = w} Ĉ(u) ψ(-z · u)` would have vanishing binomial moments of all orders up to its
-  support size, so it would vanish, while its value at `0` is `|C|`. This is Delsarte's covering
-  argument for nonlinear codes.
+  (`QaryLloyd.sum_fourier_choose`), and Delsarte's argument applies as in the binary case.
 
 **Corollary** (`QaryLloyd.ternary_perfect_two`). A ternary perfect `2`-error-correcting code of
 length `n ≥ 2` has `n = 2` (the zero code) or `n = 11` (the ternary Golay code). Here
@@ -427,24 +421,14 @@ theorem card_mul_ball (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 ≤ 
 
 /-! ### Ternary perfect `2`-error-correcting codes -/
 
-/-- `2 k.choose 2 = k (k - 1)`. -/
-theorem two_mul_choose_two (k : ℕ) : 2 * (k.choose 2 : ℤ) = k * ((k : ℤ) - 1) := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · simp
-  · have h := Nat.choose_succ_right_eq k 1
-    rw [Nat.choose_one_right] at h
-    have h' : ((k.choose 2 * 2 : ℕ) : ℤ) = ((k * (k - 1) : ℕ) : ℤ) := congrArg _ h
-    push_cast [Nat.cast_sub hk] at h'
-    linear_combination h'
-
 /-- `2 L_2(w) = 9 w² - (12 n + 3) w + 4 n² + 2` for ternary codes. -/
 theorem two_mul_lloydPoly_two {n w : ℕ} (hw : w ≤ n) :
     2 * lloydPoly 2 n 2 w = 9 * (w : ℤ) ^ 2 - (12 * n + 3) * w + 4 * n ^ 2 + 2 := by
   simp only [lloydPoly, krawtchouk, sum_range_succ, sum_range_zero, Nat.choose_zero_right,
     Nat.choose_one_right, pow_zero, pow_one, Nat.cast_one, one_mul, mul_one, zero_add,
     Nat.sub_zero, Nat.sub_self]
-  have h1 := two_mul_choose_two (n - w)
-  have h2 := two_mul_choose_two w
+  have h1 := Lloyd.two_mul_choose_two (n - w)
+  have h2 := Lloyd.two_mul_choose_two w
   have h3 : (((n - w).choose 1 : ℕ) : ℤ) = n - w := by
     rw [Nat.choose_one_right, Nat.cast_sub hw]
   push_cast [Nat.cast_sub hw] at h1 h2 ⊢
@@ -452,7 +436,7 @@ theorem two_mul_lloydPoly_two {n w : ℕ} (hw : w ≤ n) :
 
 /-- The ball of radius `2` in `𝔽_3^n` has `2 n² + 1` words. -/
 theorem ball_two (n : ℕ) : (hammingBallCard 3 n 2 : ℤ) = 2 * n ^ 2 + 1 := by
-  have h := two_mul_choose_two n
+  have h := Lloyd.two_mul_choose_two n
   simp only [hammingBallCard, sum_range_succ, sum_range_zero, Nat.choose_zero_right,
     Nat.choose_one_right]
   push_cast at h ⊢

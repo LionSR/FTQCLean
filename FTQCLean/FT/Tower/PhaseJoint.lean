@@ -72,6 +72,10 @@ theorem js_of_sing {σ τ : Fin 3 → Bool} {i : Fin 7} {a b : Bool}
       · right; right
         rw [hx, hz]
 
+theorem jn_of_sing {x z : W7} {i : Fin 7} {a b : Bool} (hx : syn x = 0 ∨ syn x = syn (sing i a))
+    (hz : syn z = syn (sing i b)) : JN x z :=
+  js_of_sing hx hz
+
 theorem JN.symm {x z : W7} (h : JN x z) : JN z x := by
   rcases h with h | h | h
   · exact Or.inr (Or.inl h)
@@ -94,6 +98,9 @@ theorem near_add_jn {x z : W7} {a b : Bool} (h : JN x z) (hx : Near x a) (hz : N
 theorem exact_add_jn {x z : W7} {a b : Bool} (hx : Exact x a) (hz : Exact z b) :
     Exact (x + z) (a + b) :=
   hx.add hz
+
+theorem jn_of_exact {x z : W7} {a : Bool} (hx : Exact x a) : JN x z :=
+  Or.inl hx.1
 
 end JN
 

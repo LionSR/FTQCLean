@@ -96,7 +96,7 @@ def Core (t : ℕ) : Prop :=
 theorem ind_support {α : Type*} [Fintype α] [DecidableEq α] (f : α → F2) :
     ind (univ.filter fun k => f k ≠ 0) = f := by
   funext k
-  obtain h | h := F2.eq_zero_or_eq_one (f k) <;> simp [ind, h]
+  obtain h | h := FlagCircuit.f2_zero_or_one (f k) <;> simp [ind, h]
 
 theorem nzc_eq (cA cF : Fin nc → F2) :
     nzc cA cF = ((univ.filter fun c => cA c ≠ 0) ∪ univ.filter fun c => cF c ≠ 0).card := by

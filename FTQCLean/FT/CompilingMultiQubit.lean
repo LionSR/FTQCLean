@@ -143,6 +143,29 @@ def cnotSingleGates (ι : Type*) [Fintype ι] [DecidableEq ι] :
       Qubit.onSite j (u : Matrix F2 F2 ℂ)} ∪
     {U | ∃ c t : ι, c ≠ t ∧ (U : Matrix (ι → F2) (ι → F2) ℂ) = Clifford.cnot c t}
 
+omit [Fintype ι] in
+private theorem cnotMap_invol' {c t : ι} (h : c ≠ t) (s : ι → F2) :
+    Function.update (Function.update s t (s t + s c)) t
+      (Function.update s t (s t + s c) t + Function.update s t (s t + s c) c) = s := by
+  funext i
+  by_cases hi : i = t
+  · subst hi
+    simp [Function.update_of_ne h, add_assoc, F2.add_self]
+  · simp [Function.update_of_ne hi]
+
+/-- The CNOT is self-adjoint. -/
+theorem conjTranspose_cnot {c t : ι} (h : c ≠ t) :
+    (Clifford.cnot c t)ᴴ = Clifford.cnot c t := by
+  ext s' s
+  simp only [conjTranspose_apply, Clifford.cnot, of_apply]
+  have hiff : s = Function.update s' t (s' t + s' c) ↔
+      s' = Function.update s t (s t + s c) := by
+    constructor
+    · rintro rfl; exact (cnotMap_invol' h s').symm
+    · rintro rfl; exact (cnotMap_invol' h s).symm
+  simp only [hiff]
+  split_ifs <;> simp
+
 theorem one_mem_cnotSingleGates [Nonempty ι] : (1 : Matrix.unitaryGroup (ι → F2) ℂ) ∈
     cnotSingleGates ι :=
   Or.inl ⟨Classical.arbitrary ι, 1, by simp⟩
@@ -157,8 +180,7 @@ theorem inv_cnotSingleGates_subset : (cnotSingleGates ι)⁻¹ ⊆ cnotSingleGat
   · refine Or.inl ⟨j, u⁻¹, ?_⟩
     rw [hstar, hu, star_eq_conjTranspose, Qubit.onSite_conjTranspose]
     rfl
-  · exact Or.inr ⟨c, t, hct, by rw [hstar, hU', star_eq_conjTranspose,
-      Clifford.conjTranspose_cnot hct]⟩
+  · exact Or.inr ⟨c, t, hct, by rw [hstar, hU', star_eq_conjTranspose, conjTranspose_cnot hct]⟩
 
 theorem isCompact_cnotSingleGates : IsCompact (cnotSingleGates ι) := by
   have := EastinKnill.compactSpace_unitaryGroup F2
@@ -244,10 +266,17 @@ open scoped Matrix.Norms.L2Operator
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+private theorem onSite_apply_entry (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
+    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
+  unfold Qubit.onSite
+  rw [Matrix.piKron_update_apply]
+  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
+    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
+
 theorem onSite_add (j : ι) (A B : Matrix F2 F2 ℂ) :
     Qubit.onSite j (A + B) = Qubit.onSite j A + Qubit.onSite j B := by
   ext t s
-  rw [Matrix.add_apply, Qubit.onSite_apply, Qubit.onSite_apply, Qubit.onSite_apply]
+  rw [Matrix.add_apply, onSite_apply_entry, onSite_apply_entry, onSite_apply_entry]
   split_ifs <;> simp
 
 /-- `Qubit.onSite j` as a star algebra homomorphism `M₂(ℂ) → M_{2^n}(ℂ)`. -/

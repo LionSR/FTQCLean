@@ -74,15 +74,96 @@ variable {V : Type*} [DecidableEq V]
 
 section Exchange
 
+/-- A maximal alternating path from `c`: it starts with an edge of `A` and alternates with
+edges of `B`, and no edge of the next type meets its last vertex. -/
+theorem exists_maximal_altPath [Finite V] {E A B : Finset (Sym2 V)} (hE : Loopless E)
+    (hA : IsMatching E A) (hB : IsMatching E B) {c : V} (hcA : c ∈ cover A)
+    (hcB : c ∉ cover B) :
+    ∃ n, ∃ W : AltPath B A c n, 2 ≤ n ∧
+      ∀ e ∈ (if Even (n - 1) then A else B), W.p (n - 1) ∉ e := by
+  classical
+  have := Fintype.ofFinite V
+  have hloop : ∀ {a b : V}, s(a, b) ∈ A ∪ B → a ≠ b := by
+    intro a b h hab
+    rcases mem_union.mp h with h | h
+    · exact hE _ (hA.subset h) (Sym2.mk_isDiag_iff.mpr hab)
+    · exact hE _ (hB.subset h) (Sym2.mk_isDiag_iff.mpr hab)
+  obtain ⟨g₀, hg₀, hcg₀⟩ := mem_cover.mp hcA
+  let Q : ℕ → Prop := fun n => Nonempty (AltPath B A c n)
+  have hQ2 : Q 2 := by
+    have hg₀' : s(c, Sym2.Mem.other hcg₀) ∈ A := (Sym2.other_spec hcg₀).symm ▸ hg₀
+    refine ⟨(AltPath.single B A c).extend le_rfl (y := Sym2.Mem.other hcg₀) ?_ ?_⟩
+    · intro i hi
+      have : i = 0 := by omega
+      subst this
+      exact hloop (mem_union_left _ hg₀')
+    · simpa [AltPath.single] using hg₀'
+  have hbound : ∀ n, Q n → n ≤ Fintype.card V := fun n ⟨W⟩ => W.n_le_card
+  set N := Nat.findGreatest Q (Fintype.card V) with hNdef
+  have hQN : Q N := Nat.findGreatest_spec (hbound 2 hQ2) hQ2
+  have hN2 : 2 ≤ N := Nat.le_findGreatest (hbound 2 hQ2) hQ2
+  have hmax : ∀ {m}, Q m → m ≤ N := fun {m} hm => Nat.le_findGreatest (hbound m hm) hm
+  obtain ⟨W⟩ := hQN
+  have hz : N - 1 < N := by omega
+  have memEdge : ∀ {i j}, (i = j ∨ i + 1 = j) → W.p j ∈ s(W.p i, W.p (i + 1)) := by
+    rintro i j (rfl | rfl)
+    · exact Sym2.mem_mk_left _ _
+    · exact Sym2.mem_mk_right _ _
+  have endIdx : ∀ {i}, i + 1 < N → W.p (N - 1) ∈ s(W.p i, W.p (i + 1)) → i + 1 = N - 1 := by
+    intro i hi h
+    rcases Sym2.mem_iff.mp h with h | h
+    · have := W.inj (N - 1) i hz (by omega) h; omega
+    · exact (W.inj (N - 1) (i + 1) hz hi h).symm
+  refine ⟨N, W, hN2, fun e he hte => ?_⟩
+  set y := Sym2.Mem.other hte
+  have hey : s(W.p (N - 1), y) = e := Sym2.other_spec hte
+  by_cases hy : ∀ i < N, W.p i ≠ y
+  · have := hmax ⟨W.extend (by omega) hy (hey ▸ he)⟩
+    omega
+  push Not at hy
+  obtain ⟨j, hj, hjy⟩ := hy
+  have hje : W.p j ∈ e := by rw [hjy, ← hey]; exact Sym2.mem_mk_right _ _
+  by_cases hjz : j = N - 1
+  · subst hjz
+    have hmem : s(W.p (N - 1), y) ∈ A ∪ B := by
+      split_ifs at he
+      · exact mem_union_left _ (hey ▸ he)
+      · exact mem_union_right _ (hey ▸ he)
+    exact hloop hmem hjy
+  by_cases hev : Even (N - 1)
+  · simp only [hev, ↓reduceIte] at he
+    -- the edge of `A` at `W.p j` lies on the path
+    obtain ⟨i, hie, hi, hij⟩ : ∃ i, Even i ∧ i + 1 < N ∧ (i = j ∨ i + 1 = j) := by
+      rcases Nat.even_or_odd j with hje' | hjo
+      · exact ⟨j, hje', by omega, .inl rfl⟩
+      · refine ⟨j - 1, ?_, by omega, .inr ?_⟩
+        · rcases hjo with ⟨r, rfl⟩; exact ⟨r, by omega⟩
+        · rcases hjo with ⟨r, rfl⟩; omega
+    have hge := hA.disjoint e he _ (W.even_mem i hi hie) (W.p j) hje (memEdge hij)
+    have := endIdx hi (hge ▸ hte)
+    rcases hev with ⟨r, hr⟩
+    rcases hie with ⟨t, ht⟩
+    omega
+  · simp only [hev, ↓reduceIte] at he
+    rcases Nat.eq_zero_or_pos j with rfl | hj0
+    · exact hcB (mem_cover.mpr ⟨e, he, W.zero ▸ hje⟩)
+    obtain ⟨i, hio, hi, hij⟩ : ∃ i, Odd i ∧ i + 1 < N ∧ (i = j ∨ i + 1 = j) := by
+      rcases Nat.even_or_odd j with hje' | hjo
+      · refine ⟨j - 1, ?_, by omega, .inr (by omega)⟩
+        rcases hje' with ⟨r, rfl⟩; exact ⟨r - 1, by omega⟩
+      · exact ⟨j, hjo, by omega, .inl rfl⟩
+    have hge := hB.disjoint e he _ (W.odd_mem i hi hio) (W.p j) hje (memEdge hij)
+    have := endIdx hi (hge ▸ hte)
+    rw [Nat.not_even_iff_odd] at hev
+    rcases hev with ⟨r, hr⟩
+    rcases hio with ⟨t, ht⟩
+    omega
+
 /-- **Exchange along a maximal alternating path.** Let `A` and `B` be matchings and `c` a
 vertex matched by `A` but not by `B`. There are `CA ⊆ A` and `CB ⊆ B` (the two halves of a
 maximal alternating path from `c`) and a vertex `t` (its last vertex) such that exchanging
 `CA` for `CB` turns `A` and `B` into matchings, with disjoint unions so that the total weight
-is preserved, and the new `A` misses `c` and every vertex missed by `A` other than `t`.
-
-By induction: let `A` match `c` to `v`. If `B` misses `v`, exchange the edge `cv` for nothing.
-Otherwise let `B` match `v` to `w`; exchange `cv` for `vw`, and if `A` matches `w`, go on from `w`
-in `A \ {cv}` and `B \ {vw}`. -/
+is preserved, and the new `A` misses `c` and every vertex missed by `A` other than `t`. -/
 theorem exists_exchange [Finite V] {E A B : Finset (Sym2 V)} (hE : Loopless E)
     (hA : IsMatching E A) (hB : IsMatching E B) {c : V} (hcA : c ∈ cover A)
     (hcB : c ∉ cover B) :
@@ -90,82 +171,129 @@ theorem exists_exchange [Finite V] {E A B : Finset (Sym2 V)} (hE : Loopless E)
       IsMatching E (A \ CA ∪ CB) ∧ IsMatching E (B \ CB ∪ CA) ∧
       Disjoint (A \ CA) CB ∧ Disjoint (B \ CB) CA ∧ c ∉ cover (A \ CA ∪ CB) ∧
       ∀ v, v ∉ cover A → v ≠ t → v ∉ cover (A \ CA ∪ CB) := by
-  induction hk : A.card using Nat.strong_induction_on generalizing A B c with
-  | _ k ih =>
-  obtain ⟨e, he, hce⟩ := mem_cover.mp hcA
-  obtain ⟨v, rfl⟩ := Sym2.mem_iff_exists.mp hce
-  have hcv : c ≠ v := fun h => hE _ (hA.subset he) (Sym2.mk_isDiag_iff.mpr h)
-  have hA₁ := hA.mono (erase_subset s(c, v) A)
-  have hcA₁ := hA.notMem_cover_erase he hce
-  have hvA₁ := hA.notMem_cover_erase he (Sym2.mem_mk_right c v)
-  have hins : insert s(c, v) (A.erase s(c, v)) = A := insert_erase he
-  have hcov : ∀ x, x ∈ cover (A.erase s(c, v)) → x ∈ cover A := fun x hx => by
-    rw [← hins, cover_insert]; simp [hx]
-  have hvA : v ∈ cover A := mem_cover.mpr ⟨_, he, Sym2.mem_mk_right _ _⟩
-  have hnot : ∀ {a b : V} {M : Finset (Sym2 V)}, a ∉ cover M → s(a, b) ∉ M := fun h h' =>
-    h (mem_cover.mpr ⟨_, h', Sym2.mem_mk_left _ _⟩)
-  by_cases hvB : v ∉ cover B
-  · refine ⟨{s(c, v)}, ∅, v, singleton_subset_iff.mpr he, empty_subset _, ?_, ?_,
-      disjoint_empty_right _, ?_, ?_, fun x hx _ => ?_⟩
-    · simpa [sdiff_singleton_eq_erase] using hA₁
-    · simpa [union_comm, ← insert_eq] using hB.insert hcB hvB (hA.subset he)
-    · simpa using hnot hcB
-    · simpa [sdiff_singleton_eq_erase] using hcA₁
-    · simpa [sdiff_singleton_eq_erase] using mt (hcov x) hx
-  obtain ⟨g, hg, hvg⟩ := mem_cover.mp (not_not.mp hvB)
-  obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.mp hvg
-  have hvw : v ≠ w := fun h => hE _ (hB.subset hg) (Sym2.mk_isDiag_iff.mpr h)
-  have hcw : c ≠ w := fun h => hcB (mem_cover.mpr ⟨_, hg, h ▸ Sym2.mem_mk_right _ _⟩)
-  have hB₁ := hB.mono (erase_subset s(v, w) B)
-  have hvB₁ := hB.notMem_cover_erase hg hvg
-  have hwB₁ := hB.notMem_cover_erase hg (Sym2.mem_mk_right v w)
-  have hcB₁ : c ∉ cover (B.erase s(v, w)) := fun h => hcB <| by
-    rw [← insert_erase hg, cover_insert]; simp [h]
-  -- Exchange in `A \ {cv}` and `B \ {vw}` from `w`, or nothing if `A` misses `w`.
-  obtain ⟨CA, CB, t, hCA, hCB, hA', hB', hdA, hdB, hw', hrest⟩ : ∃ CA CB : Finset (Sym2 V), ∃ t : V,
-      CA ⊆ A.erase s(c, v) ∧ CB ⊆ B.erase s(v, w) ∧
-      IsMatching E (A.erase s(c, v) \ CA ∪ CB) ∧ IsMatching E (B.erase s(v, w) \ CB ∪ CA) ∧
-      Disjoint (A.erase s(c, v) \ CA) CB ∧ Disjoint (B.erase s(v, w) \ CB) CA ∧
-      w ∉ cover (A.erase s(c, v) \ CA ∪ CB) ∧
-      ∀ x, x ∉ cover A → x ≠ t → x ∉ cover (A.erase s(c, v) \ CA ∪ CB) ∧ x ≠ w := by
-    by_cases hwA : w ∈ cover A
-    · have hwA₁ : w ∈ cover (A.erase s(c, v)) := by
-        rw [← hins, cover_insert] at hwA
-        simpa [hcw.symm, hvw.symm] using hwA
-      obtain ⟨CA, CB, t, h1, h2, h3, h4, h5, h6, h7, h8⟩ := ih _
-        (hk ▸ card_erase_lt_of_mem he) hA₁ hB₁ hwA₁ hwB₁ rfl
-      exact ⟨CA, CB, t, h1, h2, h3, h4, h5, h6, h7, fun x hx hxt =>
-        ⟨h8 x (mt (hcov x) hx) hxt, fun h => hx (h ▸ hwA)⟩⟩
-    · exact ⟨∅, ∅, w, empty_subset _, empty_subset _, by simpa using hA₁, by simpa using hB₁,
-        disjoint_empty_right _, disjoint_empty_right _, by simpa using mt (hcov w) hwA,
-        fun x hx hxw => ⟨by simpa using mt (hcov x) hx, hxw⟩⟩
-  have hsub : ∀ {x}, x ∉ cover (A.erase s(c, v)) → x ∉ cover (B.erase s(v, w)) →
-      x ∉ cover (A.erase s(c, v) \ CA ∪ CB) ∧ x ∉ cover (B.erase s(v, w) \ CB ∪ CA) := by
-    refine fun {x} h1 h2 => ⟨fun h => ?_, fun h => ?_⟩ <;>
-      obtain ⟨f, hf, hxf⟩ := mem_cover.mp h <;> rcases mem_union.mp hf with hf | hf
-    · exact h1 (mem_cover.mpr ⟨f, (mem_sdiff.mp hf).1, hxf⟩)
-    · exact h2 (mem_cover.mpr ⟨f, hCB hf, hxf⟩)
-    · exact h2 (mem_cover.mpr ⟨f, (mem_sdiff.mp hf).1, hxf⟩)
-    · exact h1 (mem_cover.mpr ⟨f, hCA hf, hxf⟩)
-  have hv := hsub hvA₁ hvB₁
-  have hc := hsub hcA₁ hcB₁
-  have eA : A \ insert s(c, v) CA = A.erase s(c, v) \ CA := by
-    ext f; simp only [mem_sdiff, mem_insert, mem_erase]; tauto
-  have eB : B \ insert s(v, w) CB = B.erase s(v, w) \ CB := by
-    ext f; simp only [mem_sdiff, mem_insert, mem_erase]; tauto
-  refine ⟨insert s(c, v) CA, insert s(v, w) CB, t,
-    insert_subset he (hCA.trans (erase_subset _ _)),
-    insert_subset hg (hCB.trans (erase_subset _ _)), ?_, ?_, ?_, ?_, ?_, fun x hx hxt => ?_⟩
-  all_goals simp only [eA, eB, union_insert]
-  · exact hA'.insert hv.1 hw' (hB.subset hg)
-  · exact hB'.insert hc.2 hv.2 (hA.subset he)
-  · exact disjoint_insert_right.mpr ⟨fun h => hnot hvA₁ (mem_sdiff.mp h).1, hdA⟩
-  · exact disjoint_insert_right.mpr ⟨fun h => hnot hcB₁ (mem_sdiff.mp h).1, hdB⟩
-  · rw [cover_insert]
-    simp [hc.1, hcv, hcw]
-  · obtain ⟨h1, h2⟩ := hrest x hx hxt
-    rw [cover_insert]
-    simp [h1, h2, show x ≠ v from fun h => hx (h ▸ hvA)]
+  classical
+  obtain ⟨n, W, hn, hmax⟩ := exists_maximal_altPath hE hA hB hcA hcB
+  let edge : ℕ → Sym2 V := fun i => s(W.p i, W.p (i + 1))
+  let CA := ((range (n - 1)).filter Even).image edge
+  let CB := ((range (n - 1)).filter Odd).image edge
+  have memA : ∀ i, i + 1 < n → Even i → edge i ∈ CA := fun i hi he =>
+    mem_image.mpr ⟨i, mem_filter.mpr ⟨mem_range.mpr (by omega), he⟩, rfl⟩
+  have memB : ∀ i, i + 1 < n → Odd i → edge i ∈ CB := fun i hi ho =>
+    mem_image.mpr ⟨i, mem_filter.mpr ⟨mem_range.mpr (by omega), ho⟩, rfl⟩
+  have hCA : CA ⊆ A := by
+    intro g hg
+    obtain ⟨i, hi, rfl⟩ := mem_image.mp hg
+    exact W.even_mem i (by have := mem_range.mp (mem_filter.mp hi).1; omega)
+      (mem_filter.mp hi).2
+  have hCB : CB ⊆ B := by
+    intro g hg
+    obtain ⟨i, hi, rfl⟩ := mem_image.mp hg
+    exact W.odd_mem i (by have := mem_range.mp (mem_filter.mp hi).1; omega)
+      (mem_filter.mp hi).2
+  have memL : ∀ i, W.p i ∈ edge i := fun i => Sym2.mem_mk_left _ _
+  have memR : ∀ i, W.p (i + 1) ∈ edge i := fun i => Sym2.mem_mk_right _ _
+  have memR' : ∀ i, 1 ≤ i → W.p i ∈ edge (i - 1) := fun i hi => by
+    have := memR (i - 1)
+    rwa [show i - 1 + 1 = i by omega] at this
+  -- every edge of `A` at a path vertex is a path edge
+  have F2 : ∀ g ∈ A, ∀ j < n, W.p j ∈ g → g ∈ CA := by
+    intro g hg j hj hjg
+    rcases Nat.even_or_odd j with he | ho
+    · by_cases hjl : j + 1 < n
+      · rw [hA.disjoint g hg _ (W.even_mem j hjl he) _ hjg (memL j)]
+        exact memA j hjl he
+      · have hjn : j = n - 1 := by omega
+        subst hjn
+        exact absurd hjg (hmax g (by simp only [he, ↓reduceIte]; exact hg))
+    · have hj1 : 1 ≤ j := by rcases ho with ⟨r, rfl⟩; omega
+      have he' : Even (j - 1) := by rcases ho with ⟨r, rfl⟩; exact ⟨r, by omega⟩
+      rw [hA.disjoint g hg _ (W.even_mem (j - 1) (by omega) he') _ hjg (memR' j hj1)]
+      exact memA (j - 1) (by omega) he'
+  -- every edge of `B` at a path vertex is a path edge
+  have F3 : ∀ g ∈ B, ∀ j < n, W.p j ∈ g → g ∈ CB := by
+    intro g hg j hj hjg
+    rcases Nat.eq_zero_or_pos j with rfl | hj0
+    · exact absurd (mem_cover.mpr ⟨g, hg, W.zero ▸ hjg⟩) hcB
+    rcases Nat.even_or_odd j with he | ho
+    · have ho' : Odd (j - 1) := by rcases he with ⟨r, rfl⟩; exact ⟨r - 1, by omega⟩
+      rw [hB.disjoint g hg _ (W.odd_mem (j - 1) (by omega) ho') _ hjg (memR' j hj0)]
+      exact memB (j - 1) (by omega) ho'
+    · by_cases hjl : j + 1 < n
+      · rw [hB.disjoint g hg _ (W.odd_mem j hjl ho) _ hjg (memL j)]
+        exact memB j hjl ho
+      · have hjn : j = n - 1 := by omega
+        subst hjn
+        exact absurd hjg (hmax g (by
+          simp only [Nat.not_even_iff_odd.mpr ho, ↓reduceIte]; exact hg))
+  -- the vertices of path edges are path vertices
+  have onPath : ∀ g ∈ CA ∪ CB, ∀ v ∈ g, ∃ j < n, W.p j = v := by
+    intro g hg v hv
+    have : ∃ i, i + 1 < n ∧ g = edge i := by
+      rcases mem_union.mp hg with hg | hg <;>
+      · obtain ⟨i, hi, rfl⟩ := mem_image.mp hg
+        exact ⟨i, by have := mem_range.mp (mem_filter.mp hi).1; omega, rfl⟩
+    obtain ⟨i, hi, rfl⟩ := this
+    rcases Sym2.mem_iff.mp hv with rfl | rfl
+    · exact ⟨i, by omega, rfl⟩
+    · exact ⟨i + 1, hi, rfl⟩
+  have crossA : ∀ e ∈ A \ CA, ∀ g ∈ CB, ∀ v, v ∈ e → v ∈ g → False := by
+    intro e he g hg v hve hvg
+    obtain ⟨j, hj, rfl⟩ := onPath g (mem_union_right _ hg) v hvg
+    exact (mem_sdiff.mp he).2 (F2 e (mem_sdiff.mp he).1 j hj hve)
+  have crossB : ∀ e ∈ B \ CB, ∀ g ∈ CA, ∀ v, v ∈ e → v ∈ g → False := by
+    intro e he g hg v hve hvg
+    obtain ⟨j, hj, rfl⟩ := onPath g (mem_union_left _ hg) v hvg
+    exact (mem_sdiff.mp he).2 (F3 e (mem_sdiff.mp he).1 j hj hve)
+  have hdA : Disjoint (A \ CA) CB := by
+    rw [Finset.disjoint_left]
+    intro g hg hg'
+    obtain ⟨i, hi, rfl⟩ := mem_image.mp hg'
+    exact crossA _ hg _ hg' _ (memL i) (memL i)
+  have hdB : Disjoint (B \ CB) CA := by
+    rw [Finset.disjoint_left]
+    intro g hg hg'
+    obtain ⟨i, hi, rfl⟩ := mem_image.mp hg'
+    exact crossB _ hg _ hg' _ (memL i) (memL i)
+  refine ⟨CA, CB, W.p (n - 1), hCA, hCB, ⟨union_subset (sdiff_subset.trans hA.subset)
+    (hCB.trans hB.subset), ?_⟩, ⟨union_subset (sdiff_subset.trans hB.subset)
+    (hCA.trans hA.subset), ?_⟩, hdA, hdB, ?_, ?_⟩
+  · intro e he g hg v hve hvg
+    rcases mem_union.mp he with he | he <;> rcases mem_union.mp hg with hg | hg
+    · exact hA.disjoint e (mem_sdiff.mp he).1 g (mem_sdiff.mp hg).1 v hve hvg
+    · exact (crossA e he g hg v hve hvg).elim
+    · exact (crossA g hg e he v hvg hve).elim
+    · exact hB.disjoint e (hCB he) g (hCB hg) v hve hvg
+  · intro e he g hg v hve hvg
+    rcases mem_union.mp he with he | he <;> rcases mem_union.mp hg with hg | hg
+    · exact hB.disjoint e (mem_sdiff.mp he).1 g (mem_sdiff.mp hg).1 v hve hvg
+    · exact (crossB e he g hg v hve hvg).elim
+    · exact (crossB g hg e he v hvg hve).elim
+    · exact hA.disjoint e (hCA he) g (hCA hg) v hve hvg
+  · intro h
+    obtain ⟨g, hg, hcg⟩ := mem_cover.mp h
+    rcases mem_union.mp hg with hg | hg
+    · exact (mem_sdiff.mp hg).2 (F2 g (mem_sdiff.mp hg).1 0 (by omega) (by rw [W.zero]; exact hcg))
+    · obtain ⟨i, hi, rfl⟩ := mem_image.mp hg
+      obtain ⟨hi, ho⟩ := mem_filter.mp hi
+      have := mem_range.mp hi
+      rw [← W.zero] at hcg
+      rcases Sym2.mem_iff.mp hcg with h | h
+      · have := W.inj 0 i (by omega) (by omega) h
+        subst this
+        exact Nat.not_odd_zero ho
+      · have := W.inj 0 (i + 1) (by omega) (by omega) h
+        omega
+  · intro v hv hvt h
+    obtain ⟨g, hg, hvg⟩ := mem_cover.mp h
+    rcases mem_union.mp hg with hg | hg
+    · exact hv (mem_cover.mpr ⟨g, (mem_sdiff.mp hg).1, hvg⟩)
+    · obtain ⟨j, hj, rfl⟩ := onPath g (mem_union_right _ hg) v hvg
+      have hjn : j ≠ n - 1 := fun h => hvt (h ▸ rfl)
+      rcases Nat.even_or_odd j with he | ho
+      · exact hv (mem_cover.mpr ⟨_, hCA (memA j (by omega) he), memL j⟩)
+      · have hj1 : 1 ≤ j := by rcases ho with ⟨r, rfl⟩; omega
+        have he' : Even (j - 1) := by rcases ho with ⟨r, rfl⟩; exact ⟨r, by omega⟩
+        exact hv (mem_cover.mpr ⟨_, hCA (memA (j - 1) (by omega) he'), memR' j hj1⟩)
 
 end Exchange
 

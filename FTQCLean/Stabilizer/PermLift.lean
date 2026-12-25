@@ -106,6 +106,12 @@ open Finset Function Matrix Module
 
 /-! ### Auxiliary lemmas -/
 
+private theorem hammingNorm_sum_elim {α β γ : Type*} [Fintype α] [Fintype β]
+    [Zero γ] [DecidableEq γ] (f : α → γ) (g : β → γ) :
+    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
+  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+  rfl
+
 private theorem hammingNorm_prod {α β γ : Type*} [Fintype α] [Fintype β]
     [Zero γ] [DecidableEq γ] (f : α × β → γ) :
     hammingNorm f = ∑ a : α, hammingNorm fun b : β => f (a, b) := by
@@ -113,6 +119,17 @@ private theorem hammingNorm_prod {α β γ : Type*} [Fintype α] [Fintype β]
 
 private theorem f2_natCast_eq_zero_iff (n : ℕ) : (n : F2) = 0 ↔ Even n := by
   rw [ZMod.natCast_eq_zero_iff, even_iff_two_dvd]
+
+private theorem f2_add_eq_zero_iff (a b : F2) : a + b = 0 ↔ a = b := by
+  revert a b; decide
+
+private theorem rank_submatrix_equiv {K m n m' n' : Type*} [Field K] [Finite n] [Finite n']
+    (H : Matrix m n K) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
+    (H.submatrix e₁ e₂).rank = H.rank := by
+  refine le_antisymm (Matrix.rank_submatrix_le H e₁ e₂) ?_
+  have h := Matrix.rank_submatrix_le (H.submatrix e₁ e₂) e₁.symm e₂.symm
+  simp only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] at h
+  exact h
 
 /-- Upper-bounding the `Z`-distance of `CSSCode.ofCheck HX HZ h` by exhibiting a `Z`-logical
 candidate `z ∈ ker HX` and an anticommuting `X`-logical candidate `x ∈ ker HZ` with
@@ -132,7 +149,8 @@ theorem CSSCode.zDistance_le_of_anticomm {ρX ρZ ι : Type*} [Fintype ρX] [Fin
     have h0 : z ⬝ᵥ x = 0 := LinearCode.mem_dual.1 hxdual z hmem
     rw [dotProduct_comm, hdot] at h0
     exact one_ne_zero h0
-  exact CSSCode.zDistance_le hzmem hznot
+  exact iInf_le (fun y : {y : ι → F2 // y ∈ (CSSCode.ofCheck HX HZ h).C_X.dual ∧
+      y ∉ (CSSCode.ofCheck HX HZ h).C_Z} => (hammingNorm y.val : ℕ∞)) ⟨z, hzmem, hznot⟩
 
 /-! ### Panteleev–Kalachev lifted product CSS codes (`2012.04068v2`) -/
 
@@ -523,10 +541,10 @@ theorem CSSCode.numLogical_liftedProduct_unit {r₁ n₁ r₂ n₂ : Type*}
     (hgpHX H₁ H₂) (hgpHZ H₁ H₂) (hgpHX_mul_hgpHZ_transpose H₁ H₂)
   have hrX : (lpHX (unitLiftMatrix H₁) (unitLiftMatrix H₂ᵀ)).rank = (hgpHX H₁ H₂).rank := by
     rw [lpHX_unit_eq_submatrix_hgpHX]
-    exact Matrix.rank_submatrix (hgpHX H₁ H₂) (dropUnitEquiv r₁ n₂) (lpUnitQubitEquiv r₁ n₁ r₂ n₂)
+    exact rank_submatrix_equiv (hgpHX H₁ H₂) (dropUnitEquiv r₁ n₂) (lpUnitQubitEquiv r₁ n₁ r₂ n₂)
   have hrZ : (lpHZ (unitLiftMatrix H₁) (unitLiftMatrix H₂ᵀ)).rank = (hgpHZ H₁ H₂).rank := by
     rw [lpHZ_unit_eq_submatrix_hgpHZ]
-    exact Matrix.rank_submatrix (hgpHZ H₁ H₂) (dropUnitEquiv n₁ r₂) (lpUnitQubitEquiv r₁ n₁ r₂ n₂)
+    exact rank_submatrix_equiv (hgpHZ H₁ H₂) (dropUnitEquiv n₁ r₂) (lpUnitQubitEquiv r₁ n₁ r₂ n₂)
   have hcard : Fintype.card ((n₁ × n₂ × Unit) ⊕ (r₁ × r₂ × Unit)) =
       Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)) :=
     Fintype.card_congr (lpUnitQubitEquiv r₁ n₁ r₂ n₂)
@@ -1046,7 +1064,7 @@ theorem add_toMatrix_mul_transpose_eq_zero_iff {L : ℕ} [NeZero L]
   · intro h
     apply AffinePerm.toMatrix_injective
     ext x y
-    exact CharTwo.add_eq_zero.1 (congrFun (congrFun h x) y)
+    exact (f2_add_eq_zero_iff _ _).1 (congrFun (congrFun h x) y)
   · intro h
     rw [h]
     ext x y
@@ -1405,7 +1423,7 @@ theorem kasaiApmHX_mul_transpose_ne_zero_of_unique_noncommute {M P : ℕ} [NeZer
   apply AffinePerm.toMatrix_injective
   rw [AffinePerm.toMatrix_mul, AffinePerm.toMatrix_mul]
   ext x y
-  exact CharTwo.add_eq_zero.1 (congrFun (congrFun hik x) y)
+  exact (f2_add_eq_zero_iff _ _).1 (congrFun (congrFun hik x) y)
 
 end KasaiActiveOrthogonality
 
@@ -1870,23 +1888,37 @@ private theorem allApm_mulVec_apply {J P : ℕ} [NeZero P] {κ : Type*} [Fintype
   refine Finset.sum_congr rfl fun j _ => ?_
   exact AffinePerm.toMatrix_mulVec_apply (A i j) (fun y => v (j, y)) x
 
-private theorem allApm_mulVec_eq_zero {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
-    {A : Fin J → κ → AffinePerm P} {v : κ × ZMod P → F2}
-    (h : ∀ i x, ∑ j, v (j, (A i j).eval x) = 0) :
-    blockMatrix (fun i j => (A i j).toMatrix) *ᵥ v = 0 :=
-  funext fun ⟨i, x⟩ => (allApm_mulVec_apply A v i x).trans (h i x)
+private theorem logicalX_mem_ker_HZ : kasaiApmHZ 2 F G *ᵥ logicalX = 0 := by
+  have hcheck : ∀ (k : Fin 2) (x : ZMod 8),
+      (∑ j : ZMod 4 ⊕ ZMod 4, logicalX (j, (kasaiApmBlockHZ 2 F G k j).eval x)) = 0 := by
+    decide
+  funext ⟨k, x⟩
+  rw [kasaiApmHZ, allApm_mulVec_apply]
+  exact hcheck k x
 
-private theorem logicalX_mem_ker_HZ : kasaiApmHZ 2 F G *ᵥ logicalX = 0 :=
-  allApm_mulVec_eq_zero (by decide)
+private theorem anticommZ_mem_ker_HX : kasaiApmHX 2 F G *ᵥ anticommZ = 0 := by
+  have hcheck : ∀ (i : Fin 2) (x : ZMod 8),
+      (∑ j : ZMod 4 ⊕ ZMod 4, anticommZ (j, (kasaiApmBlockHX 2 F G i j).eval x)) = 0 := by
+    decide
+  funext ⟨i, x⟩
+  rw [kasaiApmHX, allApm_mulVec_apply]
+  exact hcheck i x
 
-private theorem anticommZ_mem_ker_HX : kasaiApmHX 2 F G *ᵥ anticommZ = 0 :=
-  allApm_mulVec_eq_zero (by decide)
+private theorem logicalZ_mem_ker_HX : kasaiApmHX 2 F G *ᵥ logicalZ = 0 := by
+  have hcheck : ∀ (i : Fin 2) (x : ZMod 8),
+      (∑ j : ZMod 4 ⊕ ZMod 4, logicalZ (j, (kasaiApmBlockHX 2 F G i j).eval x)) = 0 := by
+    decide
+  funext ⟨i, x⟩
+  rw [kasaiApmHX, allApm_mulVec_apply]
+  exact hcheck i x
 
-private theorem logicalZ_mem_ker_HX : kasaiApmHX 2 F G *ᵥ logicalZ = 0 :=
-  allApm_mulVec_eq_zero (by decide)
-
-private theorem anticommX_mem_ker_HZ : kasaiApmHZ 2 F G *ᵥ anticommX = 0 :=
-  allApm_mulVec_eq_zero (by decide)
+private theorem anticommX_mem_ker_HZ : kasaiApmHZ 2 F G *ᵥ anticommX = 0 := by
+  have hcheck : ∀ (k : Fin 2) (x : ZMod 8),
+      (∑ j : ZMod 4 ⊕ ZMod 4, anticommX (j, (kasaiApmBlockHZ 2 F G k j).eval x)) = 0 := by
+    decide
+  funext ⟨k, x⟩
+  rw [kasaiApmHZ, allApm_mulVec_apply]
+  exact hcheck k x
 
 /-- The `X`-distance of `ApmSmall64` is exactly `4`. -/
 theorem xDistance : css.xDistance = 4 := by

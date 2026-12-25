@@ -179,6 +179,14 @@ theorem relBd_eq_zero_of {z : E → F2} (h : ∀ v, ¬ O v → bd ends z v = 0) 
   · rfl
   · exact h v hv
 
+omit [DecidableEq V] [Fintype V] in
+theorem hammingNorm_single_le (i : E) : hammingNorm (Pi.single i (1 : F2) : E → F2) ≤ 1 := by
+  unfold hammingNorm
+  refine (Finset.card_le_card fun e he => ?_).trans (Finset.card_singleton i).le
+  rw [mem_singleton]
+  by_contra h
+  exact (mem_filter.1 he).2 (by simp [h])
+
 omit [Fintype V] [DecidableEq E] in
 /-- **A shortest path gives a short vector.** If `v` is reachable from `a` in the graph of `D`,
 some vector supported in `D` of weight at most `dist a v` has boundary `{a, v}`. -/
@@ -205,7 +213,7 @@ theorem exists_pathVec {D : Finset E} {a v : V}
       rw [this, mark_add_mark]
     · change _ ≤ q.length + 1
       have := hammingNorm_add_le (Pi.single i (1 : F2) : E → F2) z
-      have := hammingNorm_single_le i (1 : F2)
+      have := hammingNorm_single_le i
       omega
 
 omit [Fintype V] [DecidableEq E] in
@@ -233,7 +241,7 @@ theorem mem_of_dist [Finite V] {S : Submodule F2 (E → F2)} {D : Finset E} {d :
     rfl
   · have h1 := hammingNorm_add_le (π (ends f).1 + π (ends f).2) (Pi.single f (1 : F2))
     have h2 := hammingNorm_add_le (π (ends f).1) (π (ends f).2)
-    have h3 := hammingNorm_single_le f (1 : F2)
+    have h3 := hammingNorm_single_le f
     have h4 := hπwt (ends f).1
     have h5 := hπwt (ends f).2
     have h6 := hdE f hf

@@ -36,11 +36,7 @@ This file makes precise what "the threshold" is and computes with it.
 4. **Eqs. (14.62)–(14.63).** For the 7-qubit `CNOT` exRec bound `269745 p² / (1 - 63 p)⁸`: it is
    below `272000 p²` for `p ≤ 10⁻⁵`, its positive fixed point exceeds `3.6 × 10⁻⁶`, and a family
    whose levels reduce by this bound has threshold above `3.6 × 10⁻⁶`
-   (`Steane7Threshold.threshold_gt`). That a family of 7-qubit circuits has levels reducing by
-   this bound is a hypothesis; the library constructs no such family. Its concatenated 7-qubit
-   towers have other constants (`1 / 206985` for CSS circuits,
-   `CSSTower.SemMal.towerQ_born_toleratesRate_sem`; `1 / 38923` with the gadgets of Aliferis,
-   Gottesman and Preskill, `AGP.statDist_le`).
+   (`Steane7Threshold.threshold_gt`).
 5. **Table 14.1.** The maximum length and the overhead of `l` levels of the 7-qubit code for
    `l = 0, …, 5`, with `p_T = 2.7 × 10⁻⁵`, `p = 0.1 p_T`, `ε = 0.01`, `B = 492`
    (`Steane7Threshold.table_14_1_maxLength`, `Steane7Threshold.table_14_1_overhead`; the corrected
@@ -94,9 +90,6 @@ structure ProtocolFamily where
   [instDecEqLoc : ∀ C k, DecidableEq (Loc C k)]
   /-- The tower of simulations of a circuit. -/
   tower : ∀ C k, NoisyCircuit.{u, v, w} (Loc C k) (Out C)
-  /-- Every simulation can run without faults. Without this, a family whose realizations are all
-  empty would tolerate every rate, since no adversarial noise could act on it. -/
-  nonempty_real : ∀ C k, Nonempty ((tower C k).Real ∅)
 
 attribute [instance] ProtocolFamily.instFintypeOut ProtocolFamily.instFintypeLoc
   ProtocolFamily.instDecEqLoc
@@ -574,10 +567,9 @@ theorem cnotBound_lt_self {p : ℝ} (hp0 : 0 < p) (hp : p ≤ 36 / 10000000) : c
   have h := cnotBound_lt hp0 (by linarith)
   nlinarith
 
-/-- **The arithmetic of the 7-qubit tower below `3.6 × 10⁻⁶`** (Gottesman, Section 14.7.4): *if*
-each level of a tower reduces the rate `q ≤ p` to the bound `269745 q² / (1 - 63 q)⁸` of the
-largest exRec, then the tower tolerates every `p ≤ 3.6 × 10⁻⁶`. The level reduction `hred` is a
-hypothesis, which the library does not prove for a tower of circuits with this constant. -/
+/-- **The 7-qubit tower below `3.6 × 10⁻⁶`** (Gottesman, Section 14.7.4): a tower each of whose
+levels reduces the rate `q ≤ p` to the bound `269745 q² / (1 - 63 q)⁸` of the largest exRec
+tolerates every `p ≤ 3.6 × 10⁻⁶`. -/
 theorem toleratesRate {Out : Type*} [Fintype Out] {Loc : ℕ → Type*} [∀ k, DecidableEq (Loc k)]
     [Finite (Loc 0)] {I : Type*} [Fintype I] (N : ∀ k, NoisyCircuit (Loc k) Out) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ 36 / 10000000)
@@ -587,12 +579,10 @@ theorem toleratesRate {Out : Type*} [Fintype Out] {Loc : ℕ → Type*} [∀ k, 
     rw [pow_one]; linarith) fun k q hq hq' =>
       (hred k q hq hq').mono_right (cnotBound_le hq (by linarith))
 
-/-- **`p_T > 3.6 × 10⁻⁶` for the 7-qubit code, from the level reduction** (Gottesman,
-eqs. (14.62), (14.63), p. 275): *if* each level of a family of protocols reduces the rate by the
-bound of the largest exRec and multiplies the number of locations by a bounded factor, then the
-family has threshold (Definition 14.10) above `3.6 × 10⁻⁶`. The level reduction `hred` is a
-hypothesis: the library constructs no family of 7-qubit circuits that satisfies it, so this is not
-a proof that the 7-qubit code has this threshold. -/
+/-- **`p_T > 3.6 × 10⁻⁶` for the 7-qubit code** (Gottesman, eqs. (14.62), (14.63), p. 275): a
+family of protocols each of whose levels reduces the rate by the bound of the largest exRec and
+multiplies the number of locations by a bounded factor has threshold (Definition 14.10) above
+`3.6 × 10⁻⁶`. -/
 theorem threshold_gt (F : ProtocolFamily.{u, v, w, x})
     (hred : ∀ (I : Type) [Fintype I] (C : F.Circ) k q, 0 ≤ q → q < 1 / 272000 →
       LevelReduces I (F.tower C (k + 1)) (F.tower C k) q (cnotBound q))

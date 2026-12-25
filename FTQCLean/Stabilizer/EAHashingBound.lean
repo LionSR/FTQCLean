@@ -487,14 +487,17 @@ theorem ea_hashing_bound {q : F2 × F2 → ℝ} (hq : ∀ a, 0 ≤ q a) (hq1 : �
         (∀ u v, σ u = σ v ↔ u - v ∈ (Symp.dual C.V).toAddSubgroup) →
         ∀ Q : Syn → Symp (Fin n) F2, IsMaxLikelihood C.radical.toAddSubgroup σ (iidPauli q) Q →
           1 - ε ≤ succProb C.radical.toAddSubgroup σ (iidPauli q) Q := by
-  have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
   set H := entropy q with hHdef
-  set δ := ((1 + E - R) * Real.log 2 - H) / 2 with hδdef
-  have hδ : 0 < δ := by rw [hδdef]; linarith
+  set g := (1 + E - R) * Real.log 2 - H with hg
+  have hg0 : 0 < g := by rw [hg]; linarith
+  set δ := g / 2 with hδdef
+  have hδ : 0 < δ := by positivity
   set V := surprisalVar q
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 (eventually_div_add_mul_exp_le V 4 hδ hδ hε)
-  refine ⟨N + 1, fun n hn => ?_⟩
+  have hV : 0 ≤ V := surprisalVar_nonneg hq
+  have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  refine ⟨⌈16 / (g * ε) + 2 * V / (ε * δ ^ 2)⌉₊ + 1, fun n hn => ?_⟩
   have hn1 : 0 < n := by omega
+  have hnR : 16 / (g * ε) + 2 * V / (ε * δ ^ 2) < n := Nat.lt_of_ceil_lt (by omega)
   have hnpos : (0 : ℝ) < n := Nat.cast_pos.2 hn1
   have hRn : 0 ≤ R * n := mul_nonneg hR0 hnpos.le
   have hEn : 0 ≤ E * n := mul_nonneg hE0 hnpos.le
@@ -519,23 +522,44 @@ theorem ea_hashing_bound {q : F2 × F2 → ℝ} (hq : ∀ a, 0 ≤ q a) (hq1 : �
   · rw [hCc]
     exact hc1
   simp only [Fintype.card_fin]
-  have hd : ((s + 2 * c : ℕ) : ℝ) = n - k + c := by
-    have : s + 2 * c + k = n + c := by omega
-    have h' : ((s + 2 * c : ℕ) : ℝ) + k = n + c := by exact_mod_cast this
-    linarith
+  -- the atypical errors
+  have h1 : V / (n * δ ^ 2) ≤ ε / 2 := by
+    have h8 : 0 ≤ 16 / (g * ε) := by positivity
+    have hn' : 2 * V / (ε * δ ^ 2) < n := by linarith
+    rw [div_lt_iff₀ (by positivity)] at hn'
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith
   -- the confusable errors
-  have h : Real.exp (n * (H + δ)) / 2 ^ (s + 2 * c) ≤ 4 * Real.exp (-(n * δ)) := by
-    rw [two_pow_eq_exp, ← Real.exp_sub, hd]
-    calc Real.exp (n * (H + δ) - (n - k + c) * Real.log 2)
-        ≤ Real.exp (n * (H + δ) - (n - (R * n + 1) + (E * n - 1)) * Real.log 2) := by
-          gcongr
-          · linarith
-      _ = 4 * Real.exp (-(n * δ)) := by
-          rw [show n * (H + δ) - (n - (R * n + 1) + (E * n - 1)) * Real.log 2 =
-            Real.log 4 + -(n * δ) by
-              rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow, hδdef]; push_cast; ring,
-            Real.exp_add, Real.exp_log (by norm_num)]
-  linarith [hN n (by omega)]
+  have h2 : Real.exp (n * (H + δ)) / 2 ^ (s + 2 * c) ≤ ε / 2 := by
+    have hd : ((s + 2 * c : ℕ) : ℝ) = n - k + c := by
+      have : s + 2 * c + k = n + c := by omega
+      have h' : ((s + 2 * c : ℕ) : ℝ) + k = n + c := by exact_mod_cast this
+      linarith
+    have e1 : Real.exp (n * (H + δ)) / 2 ^ (s + 2 * c) ≤ 4 * Real.exp (-(n * g / 2)) := by
+      rw [two_pow_eq_exp, ← Real.exp_sub, hd]
+      calc Real.exp (n * (H + δ) - (n - k + c) * Real.log 2)
+          ≤ Real.exp (n * (H + δ) - (n - (R * n + 1) + (E * n - 1)) * Real.log 2) := by
+            gcongr
+            · linarith
+        _ = 4 * Real.exp (-(n * g / 2)) := by
+            rw [show n * (H + δ) - (n - (R * n + 1) + (E * n - 1)) * Real.log 2 =
+              Real.log 4 + -(n * g / 2) by
+                rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow, hδdef, hg]; push_cast; ring,
+              Real.exp_add, Real.exp_log (by norm_num)]
+    have e2 : 4 * Real.exp (-(n * g / 2)) ≤ 8 / (n * g) := by
+      have hx : 0 < (n : ℝ) * g / 2 := by positivity
+      have hexp : (n : ℝ) * g / 2 + 1 ≤ Real.exp (n * g / 2) := Real.add_one_le_exp _
+      rw [Real.exp_neg, ← div_eq_mul_inv, div_le_div_iff₀ (Real.exp_pos _) (by positivity)]
+      nlinarith
+    have e3 : 8 / (n * g) ≤ ε / 2 := by
+      have hn' : 16 / (g * ε) < n := by
+        have : 0 ≤ 2 * V / (ε * δ ^ 2) := by positivity
+        linarith
+      rw [div_lt_iff₀ (by positivity)] at hn'
+      rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+      nlinarith
+    linarith
+  linarith
 
 /-- **Maximal entanglement assistance.** With `E = 1 - R` ebits per channel use, EA stabilizer
 codes achieve every rate `R < 1 - H₂(q)/2` on the independent Pauli channel `q` (the
