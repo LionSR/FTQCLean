@@ -265,6 +265,23 @@ different argument is needed; qubits in three or more `X` checks; non-CSS codes.
 certificate of `d_X = 2` for `K₄ × I` was not made: it needs a proof that a weight-2 operator lies
 outside the span of the stabilizer generators of a 16-qubit code.
 
+### D2: the HKS condition is not necessary (proved in Lean)
+
+Question (Zhou, Liu, Jiang, arXiv:2005.11918, Conclusion): is the HKS condition `H_S ∈ span{K_iᴴ K_j}`,
+sufficient for the non-existence of perfect covariant codes, also necessary? Direction tested: does
+`H_S ∉ span{K_iᴴ K_j}` imply that a perfect covariant code exists? No. For one qubit with dephasing
+`ρ ↦ (1 - p) ρ + p ZρZ` and `H = Z + X`, the HKS condition fails, yet no perfectly correctable
+isometric code with any noiseless ancilla is covariant for a non-scalar logical Hamiltonian
+(`CovariantHKS.no_perfect_covariant_code`, `CovariantHKS.hS_notMem_krausSpan`,
+`FTQCLean/FT/NoGo/CovariantHKS.lean`, standard axioms only). Reason: `Z = H/2 + (Z - X)/2` with
+`Z - X` anticommuting with `H`, so every eigenvector of `H` has `⟨Z⟩ = λ/2`, which differs between
+eigenvalues and breaks the Knill–Laflamme condition. On paper the same holds for `n` independent
+copies with `H = ∑ (Zᵢ + Xᵢ)`. The follow-ups arXiv:2111.06355 and arXiv:2111.06360 only remark that
+codes exist in some examples where HKS fails. Novelty check: those two papers, a quick web search and
+an arXiv search. The counterexample is elementary, so the question may have been meant in a narrower
+sense (for example for particular Hamiltonian–noise classes); a sharper characterization (a compressed
+operator of the Kraus span separating eigenspaces) is suggested by the proof but not formalized.
+
 ### Limits of A1
 
 For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi (2202.00119)
