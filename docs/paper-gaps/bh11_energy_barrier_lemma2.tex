@@ -1,0 +1,88 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{The localization lemma in the energy-barrier proof of Bravyi--Haah}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\section{The statement}
+
+Bravyi and Haah, \emph{On the energy landscape of 3D spin Hamiltonians with topological order},
+arXiv:1105.4159v1, Theorem~1: for a stabilizer Hamiltonian with topological order at the scale
+$L_{tqo}\ge L^\beta$ and no logical string segments of aspect ratio more than $\alpha$, every
+sequence of single-qubit errors implementing a logical operator passes through a state with at
+least $c\log L$ defects. The proof rests on Lemma~2 (Appendix~A): consecutive syndromes
+$S',S''$ of the level-$p$ history are joined, up to a stabilizer, by an operator supported on
+$B_{\xi(p)}(S'\cup S'')$, if $4m(2+\xi(p))<L_{tqo}$, where $m$ is the largest number of defects in
+the history and $\xi(p)=(10\alpha)^p$.
+
+\section{The gaps}
+
+\begin{enumerate}
+\item \emph{Pieces of a level-$p$ error.} The proof splits each level-$p$ error $E_t$ into
+$E_t^c\cdot E_t^n$, its restrictions to the $\xi(p)$-neighbourhoods of the charged and of the
+neutral clusters, and asserts that a cluster moves by at most $\xi(p)$ per step (Eq.~(4)) and that
+the number of charged clusters is constant. Neither is argued. The restriction of an operator to a
+region has the restricted syndrome only if the rest of the support is at distance at least $3$;
+this holds here because a cluster of $S(t)$ and a cluster of $S(t+1)$ either come within
+$2\xi(p)+2$ of each other or have neighbourhoods at distance at least $3$, and each cluster comes
+that close to at most one cluster of the other syndrome. The motion per step is then up to
+$2\xi(p)+2$, not $\xi(p)$.
+\item \emph{The operator $E_{close}$.} To show that a charged cluster stays within $\alpha\xi(p)$ of
+its initial position (Eq.~(5)), the proof takes the product of the level-$p$ errors restricted to
+a ball of radius $(2+\alpha)\xi(p)$ around the initial cluster and claims that its syndrome is the
+initial and the final cluster. This needs that no other cluster, in particular no neutral cluster
+(neutral clusters are not constrained), enters that ball during the time considered, and that the
+restrictions to the ball cut no level-$p$ error. Neither is shown.
+\item \emph{Proposition~1 and the hypothesis on $m$.} The neutral part is removed by
+Proposition~1, whose hypothesis that all operators fit in $n$ cubes of side $R$ with $4nR<L_{tqo}$
+is the reason for the condition $4m(2+\xi(p))<L_{tqo}$; the final count then needs $m\ll\log L$.
+The proof that a connected support fits in one cube of side $3nR$ is one sentence.
+\item \emph{The constant $\alpha$.} The no-strings rule for Haah's code~1 with $\alpha=15$ is
+quoted from arXiv:1101.1962 without proof.
+\item \emph{The top level.} $p_{max}$ is called both ``the highest RG level'' and ``the smallest
+integer $p$ such that a single level-$p$ error maps the vacuum to itself''; the argument needs the
+first reading.
+\end{enumerate}
+
+\section{The proof in the library}
+
+The theorem holds with explicit constants, and the bound does not depend on $m$.
+
+\begin{itemize}
+\item The clusters of consecutive sparse syndromes are matched explicitly (\leanid{LogBarrier.Code.Linked}),
+which gives the decomposition of item~1 with motion $2\xi(p)+2$.
+\item Each charged cluster carries an operator $W$ whose syndrome is the cluster plus its initial
+position and whose support stays within $(\alpha+6)\xi(p)+2$ of the initial position; the no-strings
+rule is applied to $W$, not to a restriction to a ball (\leanid{LogBarrier.Code.inv_mid}). Neutral
+clusters are carried by their local creators, and every leftover piece has no syndrome and small
+diameter, so it is a stabilizer by the first topological-order condition. Proposition~1 is not
+needed, and neither is the hypothesis on $m$.
+\item With $\xi(p)=b^p$, $b\ge\alpha+13$, Lemma~2 holds when $(2\alpha+13)b^{q}+4\le\Lambda$ for the
+levels $q<p$ (\leanid{LogBarrier.Code.localize}), and Theorem~1 follows in the form: if
+$(2\alpha+13)b^P+4\le\Lambda$, some syndrome has at least $P+2$ defects
+(\leanid{LogBarrier.Code.barrier}).
+\item For the cubic code the no-strings rule is proved with $\alpha=7$ by a new algebraic argument
+(\leanid{FTQCLean/FT/RG/CubicCharge.lean}): the substitution $x\mapsto\omega^2+\omega t$,
+$y\mapsto\omega+\omega^2t$, $z\mapsto t$ into $\mathbb F_4[t]$ kills both generators, the order of
+vanishing at $t=0$ separates cancelling charges, and a polynomial of charge $0$ is $fU+gV$ with
+$U,V$ of no larger degree. The resulting statement is
+\leanid{RGDecoder.Cubic.cubic_barrier}: if $27\cdot 20^P+4\le\lfloor L/3\rfloor-1$, every walk of
+single-qubit Pauli errors to a nontrivial logical operator violates at least $P+2$ generators at
+some time; \leanid{RGDecoder.Cubic.cubic_barrier_log}: more than $\log_{20}L-1$ for $L\ge 100$.
+\end{itemize}
+
+Theorem~2 of the source follows from the same Lemma~2: if $(2\alpha+13)b^P+4\le\Lambda$,
+$2b^{P+1}+r\le\Lambda$ and $2b^{P+1}+2<R$, creating a non-neutral cluster of diameter $r$ with no
+other defect within $R$ passes through $P+2$ defects (\leanid{LogBarrier.Code.barrier_isolated};
+the source's ``minor modifications'' are this choice of scales). For the cubic code every single
+defect is charged (\leanid{RGDecoder.Cubic.not_neutral_single}), and isolating one at distance
+$R$ with $1000\le R\le L$ costs more than $\log_{20}R-2$ defects
+(\leanid{RGDecoder.Cubic.cubic_barrier_isolated_log}). The matching upper bound of the source's
+optimality section is \leanid{RGDecoder.Cubic.cubic_upper}, with $12n+4$ defects for $L=2^n$.
+Theorem~3 (the weight bound) is not formalized.
+
+\end{document}

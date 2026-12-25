@@ -1,0 +1,4 @@
+toric d=5 uniform all: mixed (t + 2s = d-1) checked 236425; failures 0 []
+toric d=5 weighted all: mixed (t + 2s = d-1) checked 236425; failures 0 []
+planar d=5 uniform all: mixed (t + 2s = d-1) checked 128740; failures 0 []
+planar d=5 weighted all: mixed (t + 2s = d-1) checked 128740; failures 0 []

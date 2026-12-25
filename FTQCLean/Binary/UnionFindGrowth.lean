@@ -14,15 +14,18 @@ The half-edges after `t` rounds of growth (`UnionFind.halves`), the edges grown 
 and an odd number of vertices of the syndrome; these are the clusters that grow in the next round.
 
 For an edge `e`, `UnionFind.activity t e` is the number of active clusters with exactly one end
-of `e` inside. Every completed edge that joins different clusters until it is completed collects
-activity at least `2` (`two_le_sum_activity`), one unit for each half; and every edge outside the
-erasure collects activity at most `3` over all rounds (`sum_activity_le`). These are the two sides
-of the accounting of a uniform moat growth (Goemans–Williamson), here with half-edges in discrete
-rounds.
+of `e` inside. An edge collects at most one unit of activity for each of its halves that is grown,
+hence at most `2` (`sum_activity_le`), and a completed edge that joins different clusters until it
+is completed collects exactly `2` (`two_le_sum_activity`). These are the two sides of the
+accounting of a uniform moat growth (Goemans–Williamson). In discrete rounds the upper bound needs
+an argument, because two active clusters could grow towards each other over a single remaining
+half-edge. This never happens: the number of rounds in which the cluster of `v` was active has
+the parity of the time, for every vertex `v` of an active cluster (`growth_parity`).
 
 ## Main results
 
 * `exists_growthForest`: a relative forest that spans the grown edges after *every* round.
+* `growth_parity`: the parity invariant of the growth.
 * `two_le_sum_activity`, `sum_activity_le`: the accounting per edge.
 -/
 
@@ -404,81 +407,216 @@ theorem mem_halves_succ {t : ℕ} {e : E} {b : Bool} :
 
 open Classical in
 /-- The number of halves of `e` grown after `t` rounds. -/
-private noncomputable def nHalves (ends : E → V × V) (O : V → Prop) (σ : V → F2) (ε : Finset E)
+noncomputable def halfCount (ends : E → V × V) (O : V → Prop) (σ : V → F2) (ε : Finset E)
     (t : ℕ) (e : E) : ℕ :=
   (if (e, false) ∈ halves ends O σ ε t then 1 else 0) +
     (if (e, true) ∈ halves ends O σ ε t then 1 else 0)
 
-/-- What is left of the activity of an edge with `n` halves grown. -/
-private def budget (n : ℕ) : ℕ := if n = 0 then 3 else if n = 1 then 2 else 0
+theorem halfCount_le_two (t : ℕ) (e : E) : halfCount ends O σ ε t e ≤ 2 := by
+  unfold halfCount; split_ifs <;> omega
 
-private theorem nHalves_step {t : ℕ} {e : E}
-    (he : (ends e).2 ∉ cluster ends (grownAt ends O σ ε t) (ends e).1) :
-    nHalves ends O σ ε (t + 1) e ≤ nHalves ends O σ ε t e + activity ends O σ ε t e := by
-  classical
+theorem halfCount_eq_two_iff {t : ℕ} {e : E} :
+    halfCount ends O σ ε t e = 2 ↔ e ∈ grownAt ends O σ ε t := by
+  rw [mem_grownAt]; unfold halfCount
+  split_ifs <;> simp_all
+
+theorem halfCount_zero_of_notMem {e : E} (he : e ∉ ε) : halfCount ends O σ ε 0 e = 0 := by
+  simp [halfCount, halves_zero, initHalves, he]
+
+open Classical in
+/-- The **age** of a vertex after `t` rounds: the number of rounds in which its cluster was
+active. -/
+noncomputable def age (ends : E → V × V) (O : V → Prop) (σ : V → F2) (ε : Finset E)
+    (t : ℕ) (v : V) : ℕ :=
+  #((range t).filter fun s => IsActive O σ (cluster ends (grownAt ends O σ ε s) v))
+
+open Classical in
+theorem age_succ (t : ℕ) (v : V) : age ends O σ ε (t + 1) v = age ends O σ ε t v +
+    if IsActive O σ (cluster ends (grownAt ends O σ ε t) v) then 1 else 0 := by
+  unfold age
+  rw [range_add_one, filter_insert]
+  split_ifs with h
+  · rw [card_insert_of_notMem (by simp)]
+  · rfl
+
+open Classical in
+/-- One round on an edge between different clusters, not both active with one half grown: each
+active cluster grows one half. -/
+private theorem halfCount_succ_of_even {t : ℕ} {e : E} (hmem : e ∉ grownAt ends O σ ε t)
+    (hpar : IsActive O σ (cluster ends (grownAt ends O σ ε t) (ends e).1) →
+      IsActive O σ (cluster ends (grownAt ends O σ ε t) (ends e).2) →
+      halfCount ends O σ ε t e ≠ 1) :
+    halfCount ends O σ ε (t + 1) e = halfCount ends O σ ε t e +
+      ((if IsActive O σ (cluster ends (grownAt ends O σ ε t) (ends e).1) then 1 else 0) +
+      (if IsActive O σ (cluster ends (grownAt ends O σ ε t) (ends e).2) then 1 else 0)) := by
   have h1 := mem_halves_succ (ends := ends) (O := O) (σ := σ) (ε := ε) (t := t) (e := e)
     (b := false)
   have h2 := mem_halves_succ (ends := ends) (O := O) (σ := σ) (ε := ε) (t := t) (e := e)
     (b := true)
   simp only [endOf_false, endOf_true, Bool.not_false, Bool.not_true] at h1 h2
-  rw [activity_eq he]
-  unfold nHalves
+  rw [mem_grownAt] at hmem
+  unfold halfCount at hpar ⊢
   simp only [h1, h2]
   by_cases a1 : (e, false) ∈ halves ends O σ ε t <;>
   by_cases a2 : (e, true) ∈ halves ends O σ ε t <;>
   by_cases a3 : IsActive O σ (cluster ends (grownAt ends O σ ε t) (ends e).1) <;>
   by_cases a4 : IsActive O σ (cluster ends (grownAt ends O σ ε t) (ends e).2) <;>
-  simp [a1, a2, a3, a4]
+  simp [a1, a2, a3, a4] at hmem hpar ⊢
 
-private theorem budget_step (t : ℕ) (e : E) :
-    activity ends O σ ε t e + budget (nHalves ends O σ ε (t + 1) e) ≤
-      budget (nHalves ends O σ ε t e) := by
+theorem notMem_cluster_of_le {s t : ℕ} (h : s ≤ t) {u v : V}
+    (hv : v ∉ cluster ends (grownAt ends O σ ε t) u) :
+    v ∉ cluster ends (grownAt ends O σ ε s) u := fun h' =>
+  hv (cluster_mono (grownAt_mono h) u h')
+
+theorem notMem_grownAt_of_notMem_cluster {t : ℕ} {e : E}
+    (h : (ends e).2 ∉ cluster ends (grownAt ends O σ ε t) (ends e).1) :
+    e ∉ grownAt ends O σ ε t := fun h' => h (mem_cluster.2 (reachable_ends h'))
+
+/-- **Parity of the growth.** After `t` rounds: (i) the vertices of one cluster have ages of the
+same parity; (ii) in an active cluster this is the parity of `t`; (iii) on an edge between
+different clusters the number of grown halves is the sum of the ages of its ends. So two active
+clusters never grow towards each other over a single remaining half-edge. -/
+theorem growth_parity (t : ℕ) :
+    (∀ u, ∀ v ∈ cluster ends (grownAt ends O σ ε t) u,
+      Even (age ends O σ ε t u + age ends O σ ε t v)) ∧
+    (∀ v, IsActive O σ (cluster ends (grownAt ends O σ ε t) v) →
+      Even (age ends O σ ε t v + t)) ∧
+    (∀ e, (ends e).2 ∉ cluster ends (grownAt ends O σ ε t) (ends e).1 →
+      halfCount ends O σ ε t e = age ends O σ ε t (ends e).1 + age ends O σ ε t (ends e).2) := by
+  classical
+  induction t with
+  | zero =>
+    have h0 : ∀ v, age ends O σ ε 0 v = 0 := fun v => by simp [age]
+    refine ⟨fun u v _ => by simp [h0], fun v _ => by simp [h0], fun e he => ?_⟩
+    rw [h0, h0, halfCount_zero_of_notMem]
+    have := notMem_grownAt_of_notMem_cluster he
+    rwa [grownAt_zero] at this
+  | succ t ih =>
+    obtain ⟨ih1, ih2, ih3⟩ := ih
+    -- the sum of the ages counts the grown halves, also when the round completes the edge
+    have h3 : ∀ e, (ends e).2 ∉ cluster ends (grownAt ends O σ ε t) (ends e).1 →
+        halfCount ends O σ ε (t + 1) e =
+          age ends O σ ε (t + 1) (ends e).1 + age ends O σ ε (t + 1) (ends e).2 := by
+      intro e he
+      rw [halfCount_succ_of_even (notMem_grownAt_of_notMem_cluster he), ih3 e he, age_succ,
+        age_succ]
+      · omega
+      · intro h1 h2 h
+        have h4 := ih2 _ h1
+        have h5 := ih2 _ h2
+        have h6 := ih3 e he
+        rw [Nat.even_iff] at h4 h5
+        omega
+    have h1 : ∀ u, ∀ v ∈ cluster ends (grownAt ends O σ ε (t + 1)) u,
+        Even (age ends O σ ε (t + 1) u + age ends O σ ε (t + 1) v) := by
+      intro u v hv
+      obtain ⟨w⟩ := mem_cluster.1 hv
+      clear hv
+      induction w with
+      | nil => exact ⟨_, rfl⟩
+      | @cons a b c hadj w ih =>
+        have hab : Even (age ends O σ ε (t + 1) a + age ends O σ ε (t + 1) b) := by
+          obtain ⟨-, e, he, hfp⟩ := hadj
+          have key : Even (age ends O σ ε (t + 1) (ends e).1 +
+              age ends O σ ε (t + 1) (ends e).2) := by
+            by_cases hcl : (ends e).2 ∈ cluster ends (grownAt ends O σ ε t) (ends e).1
+            · have h4 := ih1 _ _ hcl
+              rw [age_succ, age_succ, cluster_eq_of_mem hcl]
+              rw [Nat.even_iff] at h4 ⊢
+              split_ifs <;> omega
+            · rw [← h3 e hcl, halfCount_eq_two_iff.2 he]
+              exact even_two
+          unfold LabelledCycles.footprint at hfp
+          rcases Sym2.eq_iff.1 hfp with ⟨h4, h5⟩ | ⟨h4, h5⟩
+          · rwa [h4, h5] at key
+          · rwa [h4, h5, add_comm] at key
+        rw [Nat.even_iff] at hab ih ⊢
+        omega
+    refine ⟨h1, fun v hv => ?_, fun e he => h3 e (notMem_cluster_of_le (Nat.le_succ t) he)⟩
+    -- an active cluster contains a cluster that was active in the round before
+    have hsub : ∀ u ∈ cluster ends (grownAt ends O σ ε (t + 1)) v,
+        cluster ends (grownAt ends O σ ε t) u ⊆ cluster ends (grownAt ends O σ ε (t + 1)) v :=
+      fun u hu => cluster_eq_of_mem hu ▸ cluster_mono (grownAt_mono (Nat.le_succ t)) u
+    obtain ⟨u, hu, hne⟩ : ∃ u ∈ cluster ends (grownAt ends O σ ε (t + 1)) v,
+        ∑ w ∈ cluster ends (grownAt ends O σ ε t) u, σ w ≠ 0 := by
+      by_contra h
+      push Not at h
+      have h4 := hv.2
+      rw [sum_eq_zero_of_clusters hsub h] at h4
+      exact zero_ne_one h4
+    have hact : IsActive O σ (cluster ends (grownAt ends O σ ε t) u) :=
+      ⟨fun w hw => hv.1 w (hsub u hu hw), F2.eq_one_of_ne_zero hne⟩
+    have h4 := ih2 u hact
+    have h5 := h1 v u hu
+    have h6 := age_succ (ends := ends) (O := O) (σ := σ) (ε := ε) t u
+    simp only [hact, ite_true] at h6
+    rw [Nat.even_iff] at h4 h5 ⊢
+    omega
+
+/-- **The activity of an edge between different clusters is the number of halves grown in the
+round.** -/
+theorem halfCount_succ {t : ℕ} {e : E}
+    (he : (ends e).2 ∉ cluster ends (grownAt ends O σ ε t) (ends e).1) :
+    halfCount ends O σ ε (t + 1) e = halfCount ends O σ ε t e + activity ends O σ ε t e := by
+  classical
+  obtain ⟨-, h2, h3⟩ := growth_parity (ends := ends) (O := O) (σ := σ) (ε := ε) t
+  rw [halfCount_succ_of_even (notMem_grownAt_of_notMem_cluster he), activity_eq he]
+  intro h4 h5 h
+  have h4 := h2 _ h4
+  have h5 := h2 _ h5
+  have h6 := h3 e he
+  rw [Nat.even_iff] at h4 h5
+  omega
+
+theorem halfCount_mono (e : E) : Monotone fun t => halfCount ends O σ ε t e :=
+  monotone_nat_of_le_succ fun t => by
+    have h1 : (e, false) ∈ halves ends O σ ε t → (e, false) ∈ halves ends O σ ε (t + 1) :=
+      fun h => halves_mono (Nat.le_succ t) h
+    have h2 : (e, true) ∈ halves ends O σ ε t → (e, true) ∈ halves ends O σ ε (t + 1) :=
+      fun h => halves_mono (Nat.le_succ t) h
+    unfold halfCount
+    split_ifs <;> simp_all
+
+/-- An edge inside a cluster has no activity. -/
+theorem activity_eq_zero_of_mem_cluster {t : ℕ} {e : E}
+    (he : (ends e).2 ∈ cluster ends (grownAt ends O σ ε t) (ends e).1) :
+    activity ends O σ ε t e = 0 := by
+  classical
+  refine card_eq_zero.2 (filter_eq_empty_iff.2 fun S hS h => ?_)
+  obtain ⟨v, rfl⟩ := mem_clusters.1 hS
+  exact notMem_cluster_of_crosses h.2 he
+
+/-- An edge inside a cluster grows no half unless the cluster is active. -/
+theorem halfCount_succ_of_not_isActive {t : ℕ} {e : E}
+    (he : (ends e).2 ∈ cluster ends (grownAt ends O σ ε t) (ends e).1)
+    (h : ¬ IsActive O σ (cluster ends (grownAt ends O σ ε t) (ends e).1)) :
+    halfCount ends O σ ε (t + 1) e = halfCount ends O σ ε t e := by
   classical
   have h1 := mem_halves_succ (ends := ends) (O := O) (σ := σ) (ε := ε) (t := t) (e := e)
     (b := false)
   have h2 := mem_halves_succ (ends := ends) (O := O) (σ := σ) (ε := ε) (t := t) (e := e)
     (b := true)
-  simp only [endOf_false, endOf_true, Bool.not_false, Bool.not_true] at h1 h2
-  by_cases hcl : (ends e).2 ∈ cluster ends (grownAt ends O σ ε t) (ends e).1
-  · have h0 : activity ends O σ ε t e = 0 := by
-      refine card_eq_zero.2 (filter_eq_empty_iff.2 fun S hS h => ?_)
-      obtain ⟨v, rfl⟩ := mem_clusters.1 hS
-      exact notMem_cluster_of_crosses h.2 hcl
-    rw [h0]
-    unfold nHalves budget
-    simp only [h1, h2]
-    by_cases a1 : (e, false) ∈ halves ends O σ ε t <;>
-    by_cases a2 : (e, true) ∈ halves ends O σ ε t <;>
-    by_cases a3 : IsActive O σ (cluster ends (grownAt ends O σ ε t) (ends e).1) <;>
-    by_cases a4 : IsActive O σ (cluster ends (grownAt ends O σ ε t) (ends e).2) <;>
-    simp [a1, a2, a3, a4]
-  · by_cases hmem : e ∈ grownAt ends O σ ε t
-    · exact absurd (mem_cluster.2 (reachable_ends hmem)) hcl
-    rw [mem_grownAt] at hmem
-    rw [activity_eq hcl]
-    unfold nHalves budget
-    simp only [h1, h2]
-    by_cases a1 : (e, false) ∈ halves ends O σ ε t <;>
-    by_cases a2 : (e, true) ∈ halves ends O σ ε t <;>
-    by_cases a3 : IsActive O σ (cluster ends (grownAt ends O σ ε t) (ends e).1) <;>
-    by_cases a4 : IsActive O σ (cluster ends (grownAt ends O σ ε t) (ends e).2) <;>
-    simp [a1, a2, a3, a4] at hmem ⊢
+  simp only [endOf_false, endOf_true, Bool.not_false, Bool.not_true, cluster_eq_of_mem he, h,
+    and_false, or_false] at h1 h2
+  unfold halfCount
+  simp only [h1, h2]
 
-/-- **An edge collects activity at most `3`.** Each round in which an active cluster has exactly
-one end of `e` grows a new half of `e`, and if both clusters of `e` are active the round completes
-`e`. -/
-theorem sum_activity_le (T : ℕ) (e : E) : ∑ t ∈ range T, activity ends O σ ε t e ≤ 3 := by
-  have key : ∑ t ∈ range T, activity ends O σ ε t e + budget (nHalves ends O σ ε T e) ≤
-      budget (nHalves ends O σ ε 0 e) := by
-    induction T with
-    | zero => simp
-    | succ T ih =>
-      rw [sum_range_succ]
-      have := budget_step (ends := ends) (O := O) (σ := σ) (ε := ε) T e
-      omega
-  have : budget (nHalves ends O σ ε 0 e) ≤ 3 := by
-    unfold budget; split_ifs <;> omega
-  omega
+theorem halfCount_add_activity_le (t : ℕ) (e : E) :
+    halfCount ends O σ ε t e + activity ends O σ ε t e ≤ halfCount ends O σ ε (t + 1) e := by
+  by_cases he : (ends e).2 ∈ cluster ends (grownAt ends O σ ε t) (ends e).1
+  · rw [activity_eq_zero_of_mem_cluster he, add_zero]
+    exact halfCount_mono e (Nat.le_succ t)
+  · exact (halfCount_succ he).ge
+
+/-- **An edge collects at most one unit of activity for each half grown**, hence at most `2`. -/
+theorem sum_activity_le (T : ℕ) (e : E) :
+    ∑ t ∈ range T, activity ends O σ ε t e ≤ halfCount ends O σ ε T e := by
+  induction T with
+  | zero => simp
+  | succ T ih =>
+    rw [sum_range_succ]
+    have := halfCount_add_activity_le (ends := ends) (O := O) (σ := σ) (ε := ε) T e
+    omega
 
 /-- An erased edge collects no activity. -/
 theorem sum_activity_eq_zero (T : ℕ) {e : E} (he : e ∈ ε) :
@@ -486,35 +624,25 @@ theorem sum_activity_eq_zero (T : ℕ) {e : E} (he : e ∈ ε) :
   sum_eq_zero fun t _ => activity_eq_zero_of_mem
     (grownAt_mono (Nat.zero_le t) (by rwa [grownAt_zero]))
 
-/-- **A completed forest edge collects activity at least `2`**, one unit for each half. -/
+/-- **A completed forest edge collects activity `2`**, one unit for each half. -/
 theorem two_le_sum_activity [DecidableEq V] [DecidablePred O] {F : Finset E}
     (hF : IsForest ends O F)
     (hs : ∀ t, Spans ends O (grownAt ends O σ ε t) (F ∩ grownAt ends O σ ε t)) {T : ℕ} {e : E}
     (heF : e ∈ F) (heε : e ∉ ε) (heT : e ∈ grownAt ends O σ ε T) :
     2 ≤ ∑ t ∈ range T, activity ends O σ ε t e := by
-  classical
-  have hle : ∀ t, nHalves ends O σ ε t e ≤ 2 := fun t => by
-    unfold nHalves; split_ifs <;> omega
-  have key : ∀ T, nHalves ends O σ ε T e ≤
-      nHalves ends O σ ε 0 e + ∑ t ∈ range T, activity ends O σ ε t e := by
+  have key : ∀ T, halfCount ends O σ ε T e ≤ ∑ t ∈ range T, activity ends O σ ε t e := by
     intro T
     induction T with
-    | zero => simp
+    | zero => simp [halfCount_zero_of_notMem heε]
     | succ T ih =>
       rw [sum_range_succ]
       by_cases hmem : e ∈ grownAt ends O σ ε T
-      · have h2 : nHalves ends O σ ε T e = 2 := by
-          rw [mem_grownAt] at hmem; simp [nHalves, hmem.1, hmem.2]
-        have := hle (T + 1)
+      · have h2 := halfCount_eq_two_iff.2 hmem
+        have := halfCount_le_two (ends := ends) (O := O) (σ := σ) (ε := ε) (T + 1) e
         omega
-      · have := nHalves_step (notMem_cluster_of_forest hF (hs T) heF hmem)
+      · rw [halfCount_succ (notMem_cluster_of_forest hF (hs T) heF hmem)]
         omega
-  have h0 : nHalves ends O σ ε 0 e = 0 := by
-    simp [nHalves, halves_zero, initHalves, heε]
-  have hT : nHalves ends O σ ε T e = 2 := by
-    rw [mem_grownAt] at heT; simp [nHalves, heT.1, heT.2]
-  have := key T
-  omega
+  exact (halfCount_eq_two_iff.2 heT).ge.trans (key T)
 
 end Activity
 

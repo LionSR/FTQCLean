@@ -1,0 +1,10 @@
+31 worst ratio 0.6140 at (n,s)=(185, 2) all coeffs >= 0 
+32 worst ratio 0.6138 at (n,s)=(191, 2) all coeffs >= 0 
+33 worst ratio 0.6136 at (n,s)=(197, 2) all coeffs >= 0 
+34 worst ratio 0.6134 at (n,s)=(203, 2) all coeffs >= 0 
+35 worst ratio 0.6132 at (n,s)=(209, 2) all coeffs >= 0 
+36 worst ratio 0.6131 at (n,s)=(215, 2) all coeffs >= 0 
+37 worst ratio 0.6129 at (n,s)=(221, 2) all coeffs >= 0 
+38 worst ratio 0.6128 at (n,s)=(227, 2) all coeffs >= 0 
+39 worst ratio 0.6126 at (n,s)=(233, 2) all coeffs >= 0 
+40 worst ratio 0.6125 at (n,s)=(239, 2) all coeffs >= 0 

@@ -534,7 +534,8 @@ private theorem bond_weight {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (x : F2) :
     rw [mul_pow, inv_pow, hs, he]
     field_simp
 
-private theorem errorProb_eq {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (c : Edge L → F2) :
+/-- On the Nishimori line the error probability is a Boltzmann weight of the couplings. -/
+theorem errorProb_eq {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (c : Edge L → F2) :
     errorProb p c = Real.sqrt (p * (1 - p)) ^ (2 * L ^ 2) *
       Real.exp (nishimoriBeta p * ∑ q, (-1 : ℝ) ^ (c q).val) := by
   rw [errorProb, Finset.prod_congr rfl fun q _ => bond_weight hp0 hp1 (c q),
