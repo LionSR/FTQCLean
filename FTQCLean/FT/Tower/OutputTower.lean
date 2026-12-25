@@ -73,6 +73,32 @@ theorem sgnI_add (e f : (I → Bool) × (I → Bool)) (a a' : I → Bool) :
 
 end Ops
 
+/-- The operator on the decoded outputs, for words on the outputs. -/
+theorem outOp_extend {Out I : Type} [Fintype I] [DecidableEq I] {C : Circuit Out} {o : I → C.Q}
+    (ho : Function.Injective o) (a a' : I → Bool) :
+    outOp C (Function.extend o a fun _ => false) (Function.extend o a' fun _ => false) =
+      opI (outN C o) a a' := by
+  have hN : Function.Injective (outN C o) := fun _ _ h =>
+    ho (Sum.inl_injective (congrArg Prod.fst h))
+  have h : ∀ a : I → Bool, lay at2 (dbl (Function.extend o a fun _ => false)) =
+      Function.extend (outN C o) a fun _ => false := fun a => by
+    funext ⟨b, n⟩
+    by_cases hb : ∃ i, outN C o i = (b, n)
+    · obtain ⟨i, hi⟩ := hb
+      rw [← hi, hN.extend_apply]
+      change (Function.extend o a (fun _ => false) (o i) && true) = _
+      rw [ho.extend_apply, Bool.and_true]
+    · rw [Function.extend_apply' _ _ _ hb]
+      rcases b with q | b
+      · by_cases hn : n = 2
+        · have h1 : ¬ ∃ i, o i = q := fun ⟨i, hi⟩ => hb ⟨i, by rw [hn, ← hi]; rfl⟩
+          change (Function.extend o a (fun _ => false) q && _) = _
+          rw [Function.extend_apply' _ _ _ h1, Bool.false_and]
+        · have h1 : ∀ n : Fin 7, n ≠ 2 → at2 n = false := by decide
+          exact (congrArg (_ && ·) (h1 n hn)).trans (Bool.and_false _)
+      · rfl
+  exact Prod.ext rfl (Prod.ext (h a) (h a'))
+
 /-! ### One step -/
 
 /-- **A circuit with outputs** `o i`: distinct qubits with regions, every location acting on
@@ -270,28 +296,6 @@ def decN₀ (T : OutCircuit Out I) (r : T.core.C.L → Bool) : T.C.L → Bool :=
 def corN₀ (T : OutCircuit Out I) (r : T.core.C.L → Bool) : (I → Bool) × (I → Bool) :=
   ((outCor T.C.fixC (r ∘ Sum.inl)).1 ∘ T.o, (outCor T.C.fixC (r ∘ Sum.inl)).2 ∘ T.o)
 
-theorem lay_extend (T : OutCircuit Out I) (a a' : I → Bool) :
-    outOp T.C.fixC (Function.extend T.o a fun _ => false) (Function.extend T.o a' fun _ => false) =
-      opI T.core.o a a' := by
-  have h : ∀ a : I → Bool, lay at2 (dbl (Function.extend T.o a fun _ => false)) =
-      Function.extend T.core.o a fun _ => false := fun a => by
-    funext ⟨b, n⟩
-    by_cases hb : ∃ i, T.core.o i = (b, n)
-    · obtain ⟨i, hi⟩ := hb
-      rw [← hi, T.core.inj.extend_apply]
-      change (Function.extend T.o a (fun _ => false) (T.o i) && true) = _
-      rw [T.inj.extend_apply, Bool.and_true]
-    · rw [Function.extend_apply' _ _ _ hb]
-      rcases b with q | b
-      · by_cases hn : n = 2
-        · have h1 : ¬ ∃ i, T.o i = q := fun ⟨i, hi⟩ => hb ⟨i, by rw [hn, ← hi]; rfl⟩
-          change (Function.extend T.o a (fun _ => false) q && _) = _
-          rw [Function.extend_apply' _ _ _ h1, Bool.false_and]
-        · have h1 : ∀ n : Fin 7, n ≠ 2 → at2 n = false := by decide
-          exact (congrArg (_ && ·) (h1 n hn)).trans (Bool.and_false _)
-      · rfl
-  exact Prod.ext rfl (Prod.ext (h a) (h a'))
-
 omit [Fintype I] [DecidableEq I] in
 theorem mem_prepSet (T : OutCircuit Out I) (i : I) : T.o i ∈ prepSet T.C.prog := by
   obtain ⟨A, B, h1, -, h3⟩ := T.regs.last_spec i
@@ -323,7 +327,7 @@ theorem step₀ (T : OutCircuit Out I) {Φ : Finset T.core.C.L} {F : T.core.C.L 
       have : ¬ ∃ i, T.o i = q := fun ⟨i, hi⟩ => hq (hi ▸ T.mem_prepSet i)
       exact ⟨Function.extend_apply' a (fun _ => false) q this,
         Function.extend_apply' a' (fun _ => false) q this⟩
-  rw [T.lay_extend] at h4
+  rw [outOp_extend (C := T.C.fixC) T.inj] at h4
   refine Eq.trans (sum_congr rfl fun r _ => ?_) (h4.trans
     (congrArg₂ (· * ·) (congrArg (fun x => (sg (bf x) : ℂ)) (h5 e)) (congrFun h6 s)))
   exact congrArg (· * _) (congrArg (fun x => if T.decN₀ r = s then (sg (bf x) : ℂ) else 0)

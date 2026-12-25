@@ -1203,14 +1203,15 @@ theorem injF2_eq_zero {ι : R → C.Q} (hι : Function.Injective ι) {wl : R →
     simp only [this.1, this.2, mkF_ff]
   · exact Pi.single_eq_of_ne hk _
 
-/-- **The encoder errors act as faults of `FT(C)`**: `FT(C)` after the injection prefix with the
-faults `F` has the Born law of `FT(C)` with the faults `injF2 C ι wl F` on the encoded register. -/
-theorem bornLawI_injF2 [DecidableEq Out] {ι : R → C.Q} (hι : Function.Injective ι) {wl : R → C.L}
+/-- **The encoder errors act as faults of `FT(C)`**, for every operator `W` after `FT(C)`. -/
+theorem trace_injF2 {ι : R → C.Q} (hι : Function.Injective ι) {wl : R → C.L}
     (hwl : ∀ r, FirstOn (ι r) (wl r) C.prog) (hh : ∀ r, C.had (wl r) = false)
-    (hp : ∀ r, C.ph (wl r) = false) (σ : Matrix (R → F2) (R → F2) ℂ)
-    (F : (preCat (sft C) (injPre C ι)).L → Fault) :
-    bornLawI (preCat (sft C) (injPre C ι)) (embed (injQ C ι) σ) F =
-      bornLawI (sft C) ((injPre C ι).out (embed (injQ C ι) σ)) (injF2 C ι wl F) := by
+    (hp : ∀ r, C.ph (wl r) = false) (ρ : Matrix ((sft C).Q → F2) ((sft C).Q → F2) ℂ)
+    (F : (preCat (sft C) (injPre C ι)).L → Fault) (W : PW (sft C).Q) (c : (sft C).L → Bool) :
+    trace (ρ * pmatO ((injPre C ι).back (F ∘ Sum.inl) (sback (sft C).basis (sft C).had (sft C).ph
+      (sft C).dg c (F ∘ Sum.inr) (sft C).prog W))) =
+    trace ((injPre C ι).out ρ * pmatO (sback (sft C).basis (sft C).had (sft C).ph
+      (sft C).dg c (injF2 C ι wl F) (sft C).prog W)) := by
   classical
   obtain ⟨Fr, hFr⟩ : ∃ Fr, Fr = frun (injPre C ι).basis (fun _ => false) (fun _ => false)
       (F ∘ Sum.inl) (injPre C ι).prog 0 := ⟨injFr C ι F, rfl⟩
@@ -1241,19 +1242,30 @@ theorem bornLawI_injF2 [DecidableEq Out] {ι : R → C.Q} (hι : Function.Inject
   have hph : ∀ k, (sft C).ph (site k) = false := fun k => by
     change isHAt C.prog C.ph (wl k.1) = false
     simp [isHAt, hp]
-  have hheis : ∀ c, (sft C).heis F2 c = ((sft C).heis (F ∘ Sum.inr) c).map
-      fun w => (w.1 + sgn4 (∑ k, eterm (e k) (qb k) w), w.2) := fun c =>
+  have hheis : ∀ c, sback (sft C).basis (sft C).had (sft C).ph (sft C).dg c F2 (sft C).prog W =
+      (sback (sft C).basis (sft C).had (sft C).ph (sft C).dg c (F ∘ Sum.inr) (sft C).prog W).map
+        fun w => (w.1 + sgn4 (∑ k, eterm (e k) (qb k) w), w.2) := fun c =>
     sback_addWaits (sft C).nodup site qb (fun k => firstOn_ft (hwl k.1) k.2) _ _ _ _ c hhad
       hph _ e Finset.univ _
   have hF2 : injF2 C ι wl F = F2 := by rw [injF2, injFr, ← hFr]
   rw [hF2]
-  refine bornLawI_preCat _ _ _ F _ F2 fun c => ?_
-  congr 1
   rw [hheis c]
-  rcases (sft C).heis (F ∘ Sum.inr) c with _ | w
+  rcases sback (sft C).basis (sft C).had (sft C).ph (sft C).dg c (F ∘ Sum.inr) (sft C).prog W
+    with _ | w
   · simp [Pre.back, sback_none, pmatO]
   · rw [Pre.back_frame, ← hFr, Pre.back, ← sback_addPh, ← Pre.back, ← Pre.trace_out, hpair]
     simp only [addPh, Option.map_some]
+
+/-- **The encoder errors act as faults of `FT(C)`**: `FT(C)` after the injection prefix with the
+faults `F` has the Born law of `FT(C)` with the faults `injF2 C ι wl F` on the encoded register. -/
+theorem bornLawI_injF2 [DecidableEq Out] {ι : R → C.Q} (hι : Function.Injective ι) {wl : R → C.L}
+    (hwl : ∀ r, FirstOn (ι r) (wl r) C.prog) (hh : ∀ r, C.had (wl r) = false)
+    (hp : ∀ r, C.ph (wl r) = false) (σ : Matrix (R → F2) (R → F2) ℂ)
+    (F : (preCat (sft C) (injPre C ι)).L → Fault) :
+    bornLawI (preCat (sft C) (injPre C ι)) (embed (injQ C ι) σ) F =
+      bornLawI (sft C) ((injPre C ι).out (embed (injQ C ι) σ)) (injF2 C ι wl F) :=
+  bornLawI_preCat _ _ _ F _ (injF2 C ι wl F) fun c =>
+    congrArg Complex.re (trace_injF2 hι hwl hh hp _ F _ c)
 
 /-- **Level reduction of a slice with an injection prefix** (Section 13.2 with Lemma 14.5 and
 Theorem 14.6): run on the register `σ` at the input qubits of the encoders, `FT(C)` preceded by

@@ -504,12 +504,12 @@ theorem prepFirst_dblock {R B : Type} (ι : R → B) (r : R) {S : Set (B × Fin 
   simp [PrepFirst, h]
 
 /-- **`FT(C)` with decoded outputs acts on prepared qubits.** -/
-theorem prepFirstH_dft [Fintype I] [DecidableEq I] (R : OutRegions C o)
-    (hC : PrepFirstH (sft C).gates ∅ (sft C).prog) :
-    PrepFirstH (dft C o).gates ∅ (dft C o).prog := by
+theorem prepFirstH_dft [Fintype I] [DecidableEq I] (R : OutRegions C o) {S : Set (sft C).Q}
+    (hC : PrepFirstH (sft C).gates S (sft C).prog) :
+    PrepFirstH (dft C o).gates S (dft C o).prog := by
   refine PrepFirstH.append (prepFirstH_map Sum.inl _ hC) (prepFirstH_map Sum.inr _ ?_)
   refine PrepFirstH.of_prepFirst (PrepFirst.flatMap fun i _ => ?_) fun x _ q _ hh => ?_
-  · have h : ∀ n : Fin 7, ((Sum.inl (o i), n) : FQ C.prog) ∈ (∅ : Set (FQ C.prog)) ∪
+  · have h : ∀ n : Fin 7, ((Sum.inl (o i), n) : FQ C.prog) ∈ (S : Set (FQ C.prog)) ∪
         prepSet ((C.prog.flatMap (blockProg C.prog)).map fun x =>
           ((Sum.inl x.1 : Site C.prog ⊕ (I × Fin 12)), x.2)) := fun n => by
       obtain ⟨A, B, h1, -, h3⟩ := R.last_spec i

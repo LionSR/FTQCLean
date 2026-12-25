@@ -269,6 +269,23 @@ theorem firstOn_epre {ι : R → B} (hι : Function.Injective ι) (r : R) :
   have := hι (supp_mapOp7 _ _ hm)
   exact hn (this ▸ hr')
 
+/-- The simulation acts on qubits that the injection has prepared. -/
+theorem prepFirstH_sft_inj {Out : Type} (C : STower.Circuit Out) (ι : R → C.Q)
+    (hS : PrepFirstS (Set.range ι) C.prog) :
+    PrepFirstH (sft C).gates (Set.range (injQ C ι) ∪ prepSet (injPre C ι).prog)
+      (sft C).prog := by
+  have e : (sft C).gates = ftHad C.prog C.gates := funext fun s => ftHad_or C.prog C.had C.ph s
+  rw [e]
+  refine (prepFirstH_flatMap C.nodup C.gates C.prog _ hS fun _ h => h).mono fun y hy => ?_
+  obtain ⟨q, ⟨r, rfl⟩, hq⟩ := hy
+  obtain ⟨b, i⟩ := y
+  simp only at hq
+  subst hq
+  by_cases hi : i = 2
+  · subst hi
+    exact Or.inl ⟨r, rfl⟩
+  · exact Or.inr (mem_prepSet_epre (fun r => dB C (ι r)) r i hi)
+
 end InjFacts
 
 /-! ### The levels -/
@@ -390,27 +407,12 @@ theorem pf_next (hg : JGood A lv) (κ : A.C.L → Bool) :
   have hS : PrepFirstS (Set.range lv.ι) lv.fP := by
     rw [← lv.coe_regT]
     exact prepFirstS_fixP lv.range_subset_regT (hg.pf κ).prepFirst
-  have h2 := prepFirstH_flatMap (fixT lv.B lv.regT).nodup
-    (fun l => lv.hadK κ l || lv.phK κ l) lv.fP _ hS fun _ h => h
   refine PrepFirstH.append ?_ ?_
   · refine prepFirstH_map Sum.inl _ (PrepFirstH.of_prepFirst ?_ fun x _ q _ hh => ?_)
     · exact prepFirst_epre _ fun r => ⟨r, rfl⟩
     · rcases hh with hh | hh
-  · refine prepFirstH_map Sum.inr _ ?_
-    have e : (fun s => lv.next.hadK κ (Sum.inr s) || lv.next.phK κ (Sum.inr s)) =
-        ftHad lv.fP (fun l => lv.hadK κ l || lv.phK κ l) :=
-      funext fun s => ftHad_or lv.fP (lv.hadK κ) (lv.phK κ) s
-    rw [e]
-    refine h2.mono fun y hy => ?_
-    obtain ⟨q, ⟨r, rfl⟩, hq⟩ := hy
-    obtain ⟨b, i⟩ := y
-    simp only at hq
-    subst hq
-    by_cases hi : i = 2
-    · subst hi
-      exact Or.inl ⟨r, rfl⟩
-    · exact Or.inr (prepSet_map _ (mem_prepSet_epre (fun r => dB (fixT lv.B lv.regT) (lv.ι r))
-        r i hi))
+  · exact prepFirstH_map Sum.inr _ ((prepFirstH_sft_inj (reflag (fixT lv.B lv.regT) (lv.hadK κ)
+      (lv.phK κ) (lv.roK κ)) lv.ι hS).mono (Set.union_subset_union_right _ (prepSet_map _)))
 
 /-- **The invariants pass to the next level.** -/
 theorem next (hg : JGood A lv) : JGood A lv.next where
