@@ -19,6 +19,10 @@ all locations in the set `supp a`, for example of two distant locations, and on 
   time step; here it is proved for the limit of continuous time, with a different bound for every
   term.
 * `amplitudes_pairs`: the case of pairs of locations.
+* `amplitudes_gates`, `amplitudes_pairs_gates`: the same during gates of finite duration. The gates
+  have a Hamiltonian `∑ s, G s t`, where `G s t` acts on the qubits of the location `s` only. The
+  evolution of gates and noise together is the ideal evolution of the gates, followed by an operator
+  with locally bounded amplitudes.
 * `amplitudes_events`: **the evolution is a sum over fault paths with locally bounded amplitudes**,
   with the rate `ρ`.
 
@@ -164,6 +168,64 @@ theorem norm_sum_cover_limitW_le (e : Ev ≃ Fin (r + 1)) (supp : Ev → Finset 
 
 end Cover
 
+/-! ### Evolutions with commuting parts -/
+
+section Factor
+
+variable {A : Type*} [CStarAlgebra A] [Nontrivial A] {𝒜 : Subalgebra ℂ A} {a b H : ℝ → A}
+
+omit [Nontrivial A] in
+theorem tprod_mul_of_commute {f g : ℕ → A} (h : ∀ j k, Commute (f j) (g k)) (N : ℕ) :
+    tprod (fun k => f k * g k) N = tprod f N * tprod g N := by
+  have h1 : ∀ n k, Commute (tprod f n) (g k) := by
+    intro n k
+    induction n with
+    | zero => exact Commute.one_left _
+    | succ n ih => exact (h n k).mul_left ih
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [tprod_succ, tprod_succ, tprod_succ, ih, mul_assoc, mul_assoc, ← mul_assoc (g N),
+      ← (h1 N N).eq, mul_assoc]
+
+/-- **Two parts of a Hamiltonian that commute at all times** evolve separately. -/
+theorem timeOrderedExp_add (ha : Continuous a) (hb : Continuous b)
+    (hc : ∀ s t, Commute (a s) (b t)) :
+    timeOrderedExp (fun t => a t + b t) 1 = timeOrderedExp a 1 * timeOrderedExp b 1 := by
+  refine tendsto_nhds_unique (tendsto_riemann zero_le_one (ha.add hb).continuousOn)
+    (((tendsto_riemann zero_le_one ha.continuousOn).mul
+      (tendsto_riemann zero_le_one hb.continuousOn)).congr fun N => ?_)
+  unfold riemann
+  rw [← tprod_mul_of_commute fun j k => ?_]
+  · refine tprod_congr fun k _ => ?_
+    unfold stepExp
+    let _ : NormedAlgebra ℚ A := NormedAlgebra.restrictScalars ℚ ℂ A
+    rw [smul_add, NormedSpace.exp_add_of_commute]
+    exact ((hc _ _).smul_left _).smul_right _
+  · exact (((hc _ _).smul_left _).smul_right _).exp
+
+/-- The adjoint of an evolution in a closed algebra is in the algebra. -/
+theorem star_timeOrderedExp_mem (h𝒜 : IsClosed (𝒜 : Set A)) (hH : Continuous H)
+    (hs : ∀ t, IsSelfAdjoint (H t)) (hm : ∀ t, H t ∈ 𝒜) : star (timeOrderedExp H 1) ∈ 𝒜 := by
+  refine h𝒜.mem_of_tendsto (tendsto_riemann zero_le_one hH.continuousOn).star
+    (Filter.Eventually.of_forall fun N => ?_)
+  have h1 : ∀ (f : ℕ → A) (n : ℕ), (∀ k, star (f k) ∈ 𝒜) → star (tprod f n) ∈ 𝒜 := by
+    intro f n hf
+    induction n with
+    | zero => rw [NonMarkovianModel.tprod_zero, star_one]; exact 𝒜.one_mem
+    | succ n ih => rw [tprod_succ, star_mul]; exact 𝒜.mul_mem ih (hf n)
+  refine h1 _ N fun k => ?_
+  have h2 : ∀ (h : A) (Δ : ℝ), IsSelfAdjoint h → star (stepExp h Δ) = stepExp h (-Δ) := by
+    intro h Δ hh
+    unfold stepExp
+    rw [NormedSpace.star_exp, star_smul, hh.star_eq]
+    congr 2
+    simp
+  rw [h2 _ _ (hs _)]
+  exact stepExp_mem h𝒜 (hm _) _
+
+end Factor
+
 /-! ### The amplitudes of a period -/
 
 variable {S X ι E Ev : Type} [DecidableEq S] [Fintype X] [DecidableEq X] [AddCommGroup X]
@@ -200,36 +262,114 @@ theorem faultSpan_mono {f : (S → X → ℂ) → Matrix (ι → F2) (ι → F2)
     (h : Φ ⊆ Φ') : faultSpan E f Φ ≤ faultSpan E f Φ' :=
   Submodule.span_mono fun _ ⟨ω, B, hω, e⟩ => ⟨ω, B, fun s hs => hω s fun h' => hs (h h'), e⟩
 
+/-- The Hamiltonian of the gates, on qubits and environment. -/
+noncomputable def gateHamiltonian (E : Type) [Fintype E] [DecidableEq E] (A : Finset S)
+    (G : S → ℝ → Matrix (ι → F2) (ι → F2) ℂ) (t : ℝ) :
+    Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ := ∑ s ∈ A, G s t ⊗ₖ (1 : Matrix E E ℂ)
+
+/-- **The conditions for the Hamiltonians of the gates of a period.** `G s t` is a sum of the Pauli
+operators of the location `s`, and commutes with those of the other locations. Its norm is not
+bounded. -/
+structure IsGatePeriod (P : S → X → Pauli ι) (A : Finset S)
+    (G : S → ℝ → Matrix (ι → F2) (ι → F2) ℂ) : Prop where
+  isHermitian : ∀ s ∈ A, ∀ t, (G s t).IsHermitian
+  continuous : ∀ s ∈ A, Continuous (G s)
+  mem : ∀ s ∈ A, ∀ t, G s t ∈ Submodule.span ℂ (Set.range fun x => Pauli.toMatrix (P s x))
+  commute : ∀ s ∈ A, ∀ t, ∀ s' ∈ A, s' ≠ s → ∀ x, Commute (G s t) (Pauli.toMatrix (P s' x))
+
+namespace IsGatePeriod
+
+variable {G : S → ℝ → Matrix (ι → F2) (ι → F2) ℂ}
+
+omit [DecidableEq S] in
+theorem gate_mem (hP : IsLabelling P) (hl : ls.Nodup) {s : S} (hs : s ∈ ls) (hq : q s)
+    {M : Matrix (ι → F2) (ι → F2) ℂ}
+    (hM : M ∈ Submodule.span ℂ (Set.range fun x => Pauli.toMatrix (P s x))) {Φ : Finset S}
+    (hΦ : s ∈ Φ) : M ⊗ₖ (1 : Matrix E E ℂ) ∈ spanAlgebra E hP q ls Φ := by
+  induction hM using Submodule.span_induction with
+  | mem M hM =>
+    obtain ⟨x, rfl⟩ := hM
+    have h := term_mem (E := E) (q := q) hP hl hs hq hΦ fun y => if y = x then 1 else 0
+    rwa [sum_eq_single_of_mem x (mem_univ _) fun y _ hy => by
+      rw [ite_eq_right hy, kronecker_zero], ite_eq_left rfl] at h
+  | zero => rw [zero_kronecker]; exact Subalgebra.zero_mem _
+  | add M N _ _ h h' => rw [add_kronecker]; exact Subalgebra.add_mem _ h h'
+  | smul c M _ h => rw [smul_kronecker]; exact Subalgebra.smul_mem _ h c
+
+/-- A gate commutes with all errors at other locations. -/
+theorem commute_of_notMem (hP : IsLabelling P) (hG : IsGatePeriod P (ls.toFinset.filter q) G)
+    {s : S} (hs : s ∈ ls.toFinset.filter q) (t : ℝ) {Φ : Finset S} (hΦ : s ∉ Φ)
+    {M : Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ} (hM : M ∈ spanAlgebra E hP q ls Φ) :
+    Commute (G s t ⊗ₖ (1 : Matrix E E ℂ)) M := by
+  change M ∈ faultSpan E (listOp P q ls) Φ at hM
+  induction hM using Submodule.span_induction with
+  | mem M hM =>
+    obtain ⟨ω, B, hω, rfl⟩ := hM
+    have h : Commute (G s t) (listOp P q ls (basis ω)) := by
+      rw [listOp_basis, listPauli, map_list_prod, List.map_map]
+      refine Commute.list_prod_right _ _ fun y hy => ?_
+      obtain ⟨s', hs', rfl⟩ := List.mem_map.1 hy
+      rw [Function.comp_apply]
+      split_ifs with hq
+      · rcases eq_or_ne s' s with rfl | hne
+        · rw [hω s' hΦ, hP.zero, map_one]; exact Commute.one_right _
+        · exact hG.commute s hs t s' (mem_filter.2 ⟨List.mem_toFinset.2 hs', hq⟩) hne _
+      · rw [map_one]; exact Commute.one_right _
+    change _ * _ = _ * _
+    rw [← mul_kronecker_mul, ← mul_kronecker_mul, h.eq, Matrix.one_mul, Matrix.mul_one]
+  | zero => exact Commute.zero_right _
+  | add M N _ _ h h' => exact h.add_right h'
+  | smul c M _ h => exact h.smul_right c
+
+end IsGatePeriod
+
 variable [Nonempty E] [Nonempty Ev]
 
-/-- **The evolution of a period with interactions of several locations is a sum over fault paths
-with locally bounded amplitudes.** -/
-theorem amplitudes_events [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
+/-- **Noise during gates of finite duration.** The evolution with the Hamiltonian of the gates and
+the noise, after the inverse of the evolution of the gates alone, is a sum over fault paths with
+locally bounded amplitudes. The strength of the gates is arbitrary. -/
+theorem amplitudes_gates [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
     {HB : ℝ → Matrix E E ℂ} {H : Ev → ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ}
     {supp : Ev → Finset S} {g : Ev → ℝ} {m : ℕ} {ρ : ℝ}
-    (hH : IsEventPeriod (listOp P q ls) (ls.toFinset.filter q) HB H supp g m ρ) :
+    (hH : IsEventPeriod (listOp P q ls) (ls.toFinset.filter q) HB H supp g m ρ)
+    {G : S → ℝ → Matrix (ι → F2) (ι → F2) ℂ} (hG : IsGatePeriod P (ls.toFinset.filter q) G) :
     ∃ K : Finset S → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ,
       Amplitudes (R := Unit) (ls.toFinset.filter q) ρ (fun Φ _ => K Φ)
-        (fun _ => timeOrderedExp (eventHamiltonian ι HB H) 1) fun _ => listOp P q ls := by
+        (fun _ => timeOrderedExp (fun t => gateHamiltonian E (ls.toFinset.filter q) G t +
+            eventHamiltonian ι HB H t) 1 *
+          star (timeOrderedExp (gateHamiltonian E (ls.toFinset.filter q) G) 1))
+        fun _ => listOp P q ls := by
   classical
   have := Fintype.ofFinite S
   set A := ls.toFinset.filter q with hA
   obtain ⟨r, hr⟩ : ∃ r, Fintype.card Ev = r + 1 :=
     ⟨Fintype.card Ev - 1, by have := Fintype.card_pos (α := Ev); omega⟩
   let e : Ev ≃ Fin (r + 1) := (Fintype.equivFin Ev).trans (finCongr hr)
-  let HS' : ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ := fun _ => 0
+  let HS' : ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ := gateHamiltonian E A G
   let HB' : ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ := fun t =>
     (1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ HB t
   let h' : Fin (r + 1) → ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ := fun a => H (e.symm a)
   let cloc : ℕ → Fin (r + 1) → Ev := fun _ a => e.symm a
-  have hcS : Continuous HS' := continuous_const
+  have hcG : ∀ s ∈ A, Continuous fun t => G s t ⊗ₖ (1 : Matrix E E ℂ) := fun s hs =>
+    continuous_matrix fun _ _ => ((hG.continuous s hs).matrix_elem _ _).mul continuous_const
+  have hsG : ∀ s ∈ A, ∀ t, IsSelfAdjoint (G s t ⊗ₖ (1 : Matrix E E ℂ)) := fun s hs t => by
+    change (_ ⊗ₖ _)ᴴ = _
+    rw [conjTranspose_kronecker, conjTranspose_one, (hG.isHermitian s hs t).eq]
+  have hcS : Continuous HS' := continuous_finsetSum _ hcG
   have hcB : Continuous HB' := continuous_kronecker 1 hH.continuous_bath
   have hch : ∀ a, Continuous (h' a) := fun a => hH.continuous_term _
-  have hsS : ∀ t, IsSelfAdjoint (HS' t) := fun _ => IsSelfAdjoint.zero _
+  have hsS : ∀ t, IsSelfAdjoint (HS' t) := fun t => isSelfAdjoint_sum _ fun s hs => hsG s hs t
   have hsB : ∀ t, IsSelfAdjoint (HB' t) := fun t => by
     change (_ ⊗ₖ _)ᴴ = _
     rw [conjTranspose_kronecker, conjTranspose_one, (hH.isHermitian_bath t).eq]
   have hsh : ∀ a t, IsSelfAdjoint (h' a t) := fun a t => hH.isHermitian_term _ t
+  -- the ideal gates
+  set C := timeOrderedExp HS' 1 with hC
+  have hCC : star C * C = 1 := timeOrderedExp_star_mul hcS.continuousOn hsS
+  have hCn : ‖star C‖ ≤ 1 := by
+    refine (CStarRing.norm_of_mem_unitary (Unitary.mem_iff.2 ⟨?_, ?_⟩)).le
+    · rw [star_star]; exact mul_eq_one_comm.1 hCC
+    · rw [star_star]; exact hCC
   let W := limitW HS' HB' h' cloc 1
   have hbound : ∀ Q : Finset S, ‖∑ F with Q ⊆ F.biUnion supp, W F‖ ≤ ρ ^ #Q :=
     norm_sum_cover_limitW_le e supp hsS hsB hsh hcS hcB hch (g := g) (fun a t ht => by
@@ -243,7 +383,7 @@ theorem amplitudes_events [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
     rw [e.symm.sum_comp fun a => if a ∈ Ξ then H a t else 0, ← sum_filter]
     refine sum_congr ?_ fun _ _ => rfl
     ext a; simp
-  have htotal : ∑ F, W F = timeOrderedExp (eventHamiltonian ι HB H) 1 := by
+  have htotal : ∑ F, W F = timeOrderedExp (fun t => HS' t + eventHamiltonian ι HB H t) 1 := by
     have h1 := sum_limitW (cloc := cloc) le_rfl hcS.continuousOn hcB.continuousOn
       fun a => (hch a).continuousOn
     rw [Nat.cast_one] at h1
@@ -251,28 +391,51 @@ theorem amplitudes_events [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
     have h2 := hsumh univ t
     simp only [mem_univ, ite_true] at h2
     rw [h2]
-    change 0 + HB' t + _ = _
-    rw [zero_add]; rfl
+    exact add_assoc _ _ _
   have hswitch : ∀ (Ξ : Finset Ev) (Φ : Finset S), Ξ.biUnion supp ⊆ Φ →
-      switchedEvolution HS' HB' h' cloc 1 Ξ ∈ spanAlgebra E hP q ls Φ := by
+      switchedEvolution HS' HB' h' cloc 1 Ξ * star C ∈ spanAlgebra E hP q ls Φ := by
     intro Ξ Φ hΞ
-    have h3 : (fun t => ∑ i, blockTerms HS' HB' h' cloc Ξ 0 i t) = fun t =>
-        HB' (((0 : ℕ) : ℝ) + t) + ∑ a ∈ Ξ, H a (((0 : ℕ) : ℝ) + t) := by
+    -- the gates in `Φ` and the other gates
+    set a₀ := fun t => ∑ s ∈ A with s ∈ Φ, G s t ⊗ₖ (1 : Matrix E E ℂ) with ha₀
+    set b := fun t => ∑ s ∈ A with s ∉ Φ, G s t ⊗ₖ (1 : Matrix E E ℂ) with hb
+    set a := fun t => a₀ t + (HB' t + ∑ a ∈ Ξ, H a t) with ha
+    have hS : ∀ t, HS' t = a₀ t + b t := fun t => (sum_filter_add_sum_filter_not _ _ _).symm
+    have hca₀ : Continuous a₀ := continuous_finsetSum _ fun s hs => hcG s (mem_filter.1 hs).1
+    have hcb : Continuous b := continuous_finsetSum _ fun s hs => hcG s (mem_filter.1 hs).1
+    have hca : Continuous a :=
+      hca₀.add (hcB.add (continuous_finsetSum _ fun a _ => hH.continuous_term a))
+    have hma₀ : ∀ t, a₀ t ∈ spanAlgebra E hP q ls Φ := fun t =>
+      Subalgebra.sum_mem _ fun s hs => by
+        obtain ⟨h4, h5⟩ := mem_filter.1 hs
+        obtain ⟨h6, h7⟩ := mem_filter.1 h4
+        exact IsGatePeriod.gate_mem hP hl (List.mem_toFinset.1 h6) h7 (hG.mem s h4 t) h5
+    have hma : ∀ t, a t ∈ spanAlgebra E hP q ls Φ := fun t => by
+      refine Subalgebra.add_mem _ (hma₀ t) (Subalgebra.add_mem _ (bath_mem hP Φ _)
+        (Subalgebra.sum_mem _ fun a ha => ?_))
+      exact faultSpan_mono ((subset_biUnion_of_mem supp ha).trans hΞ) (hH.mem_term a _)
+    have hcomm : ∀ M ∈ spanAlgebra E hP q ls Φ, ∀ t, Commute M (b t) := fun M hM t =>
+      Commute.sum_right _ _ _ fun s hs =>
+        (hG.commute_of_notMem hP (mem_filter.1 hs).1 t (mem_filter.1 hs).2 hM).symm
+    have h3 : (fun t => ∑ i, blockTerms HS' HB' h' cloc Ξ 0 i t) = fun t => a t + b t := by
       funext t
       unfold blockTerms
-      rw [sum_fullTerms, hsumh]
-      change 0 + _ + _ = _
-      rw [zero_add]
-    unfold switchedEvolution
-    refine tprod_mem 1 fun k hk => ?_
-    obtain rfl : k = 0 := by omega
-    rw [h3]
-    have hadd : Continuous fun t : ℝ => ((0 : ℕ) : ℝ) + t := continuous_const.add continuous_id
-    refine timeOrderedExp_mem (isClosed_spanAlgebra hP Φ) (Continuous.continuousOn ?_) fun t => ?_
-    · exact (hcB.comp hadd).add (continuous_finsetSum _ fun a _ =>
-        (hH.continuous_term a).comp hadd)
-    · refine Subalgebra.add_mem _ (bath_mem hP Φ _) (Subalgebra.sum_mem _ fun a ha => ?_)
-      exact faultSpan_mono ((subset_biUnion_of_mem supp ha).trans hΞ) (hH.mem_term a _)
+      rw [sum_fullTerms, hsumh, Nat.cast_zero, zero_add, hS]
+      simp only [ha]
+      abel
+    have h4 : switchedEvolution HS' HB' h' cloc 1 Ξ = timeOrderedExp a 1 * timeOrderedExp b 1 := by
+      unfold switchedEvolution
+      rw [tprod_succ, NonMarkovianModel.tprod_zero, mul_one, h3]
+      exact timeOrderedExp_add hca hcb fun s t => hcomm _ (hma s) t
+    have h5 : C = timeOrderedExp a₀ 1 * timeOrderedExp b 1 := by
+      rw [hC, funext hS]
+      exact timeOrderedExp_add hca₀ hcb fun s t => hcomm _ (hma₀ s) t
+    have h6 : timeOrderedExp b 1 * star (timeOrderedExp b 1) = 1 :=
+      mul_eq_one_comm.1 (timeOrderedExp_star_mul hcb.continuousOn fun t =>
+        isSelfAdjoint_sum _ fun s hs => hsG s (mem_filter.1 hs).1 t)
+    rw [h4, h5, star_mul, mul_assoc, ← mul_assoc (timeOrderedExp b 1), h6, one_mul]
+    refine Subalgebra.mul_mem _ (timeOrderedExp_mem (isClosed_spanAlgebra hP Φ)
+      hca.continuousOn hma) (star_timeOrderedExp_mem (isClosed_spanAlgebra hP Φ) hca₀
+        (fun t => isSelfAdjoint_sum _ fun s hs => hsG s (mem_filter.1 hs).1 t) hma₀)
   have hcover : ∀ F : Finset Ev, F.biUnion supp ⊆ A := fun F =>
     biUnion_subset.2 fun a _ => hH.supp_subset a
   have hsumW : ∀ Q ⊆ A, ∑ Φ ∈ A.powerset with Q ⊆ Φ, ∑ F with F.biUnion supp = Φ ∩ A, W F =
@@ -287,27 +450,71 @@ theorem amplitudes_events [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
     simp only [mem_filter, mem_univ, true_and]
     rw [inter_eq_left.2 (mem_powerset.1 h4)]
     exact ⟨fun h6 => ⟨h6 ▸ h5, h6⟩, fun h6 => h6.2⟩
-  refine ⟨fun Φ => ∑ F with F.biUnion supp = Φ ∩ A, W F, fun _ => ?_, fun Φ => ?_, fun Φ _ => ?_,
+  refine ⟨fun Φ => (∑ F with F.biUnion supp = Φ ∩ A, W F) * star C, fun _ => ?_, fun Φ => ?_,
+    fun Φ _ => ?_,
     fun Q hQ => ?_, fun _ => ?_, ?_⟩
   · exact (expansion_list (0 : X) (fun s x => Pauli.toMatrix (P s x)) q hl).depends
   · funext _
     simp only [inter_assoc, inter_self]
-  · refine Submodule.sum_mem _ fun F hF => ?_
+  · dsimp only
+    rw [sum_mul]
+    refine Submodule.sum_mem _ fun F hF => ?_
     have h4 := (mem_filter.1 hF).2
-    change limitW HS' HB' h' cloc 1 F ∈ spanAlgebra E hP q ls (Φ ∩ A)
+    change limitW HS' HB' h' cloc 1 F * star C ∈ spanAlgebra E hP q ls (Φ ∩ A)
     unfold limitW
-    refine Subalgebra.sum_mem _ fun Ξ hΞ => Subalgebra.zsmul_mem _ (hswitch Ξ _ ?_) _
+    rw [sum_mul]
+    refine Subalgebra.sum_mem _ fun Ξ hΞ => ?_
+    rw [smul_mul_assoc]
+    refine Subalgebra.zsmul_mem _ (hswitch Ξ _ ?_) _
     rw [← h4]
     exact biUnion_subset_biUnion_of_subset_left _ (mem_powerset.1 hΞ)
-  · rw [funext fun _ : Unit => hsumW Q hQ]
-    exact bounded_of_norm_le (hbound Q)
+  · rw [funext fun _ : Unit => (sum_mul _ _ _).symm.trans (congrArg (· * star C) (hsumW Q hQ))]
+    exact bounded_of_norm_le ((norm_mul_le _ _).trans
+      ((mul_le_of_le_one_right (norm_nonneg _) hCn).trans (hbound Q)))
   · have h4 := hsumW ∅ (empty_subset _)
     simp only [empty_subset, filter_true] at h4
-    rw [h4, htotal]
+    rw [← sum_mul, h4, htotal]
   · refine preserves_of_isometry ?_
-    refine timeOrderedExp_star_mul (Continuous.continuousOn ?_) fun t => ?_
-    · exact hcB.add (continuous_finsetSum _ fun a _ => hH.continuous_term a)
-    · exact (hsB t).add (isSelfAdjoint_sum _ fun a _ => hH.isHermitian_term a t)
+    have h5 : ∀ V : Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ, star V * V = 1 →
+        star (V * star C) * (V * star C) = 1 := fun V hV => by
+      rw [star_mul, star_star, mul_assoc, ← mul_assoc (star V), hV, one_mul]
+      exact mul_eq_one_comm.1 hCC
+    refine h5 _ (timeOrderedExp_star_mul (Continuous.continuousOn ?_) fun t => ?_)
+    · exact hcS.add (hcB.add (continuous_finsetSum _ fun a _ => hH.continuous_term a))
+    · exact (hsS t).add ((hsB t).add (isSelfAdjoint_sum _ fun a _ => hH.isHermitian_term a t))
+
+omit [Nonempty Ev] [Fintype Ev] [DecidableEq X] [AddCommGroup X] [DecidableEq S] [Fintype X] in
+theorem isGatePeriod_zero (P : S → X → Pauli ι) (A : Finset S) :
+    IsGatePeriod P A fun _ _ => 0 where
+  isHermitian _ _ _ := conjTranspose_zero
+  continuous _ _ := continuous_const
+  mem _ _ _ := Submodule.zero_mem _
+  commute _ _ _ _ _ _ _ := Commute.zero_left _
+
+omit [Nonempty Ev] [Fintype Ev] [DecidableEq S] in
+/-- Without gates the ideal evolution is trivial. -/
+theorem timeOrderedExp_gate_zero (A : Finset S)
+    (V : ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ) :
+    timeOrderedExp (fun t => gateHamiltonian E A (fun _ _ => 0) t + V t) 1 *
+      star (timeOrderedExp (gateHamiltonian (ι := ι) E A fun _ _ => 0) 1) =
+        timeOrderedExp V 1 := by
+  have h : gateHamiltonian (ι := ι) E A (fun _ _ => 0) = fun _ => 0 := by
+    funext t; simp [gateHamiltonian]
+  rw [h, timeOrderedExp_const _ zero_le_one]
+  simp [stepExp]
+
+/-- **The evolution of a period with interactions of several locations is a sum over fault paths
+with locally bounded amplitudes.** -/
+theorem amplitudes_events [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
+    {HB : ℝ → Matrix E E ℂ} {H : Ev → ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ}
+    {supp : Ev → Finset S} {g : Ev → ℝ} {m : ℕ} {ρ : ℝ}
+    (hH : IsEventPeriod (listOp P q ls) (ls.toFinset.filter q) HB H supp g m ρ) :
+    ∃ K : Finset S → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ,
+      Amplitudes (R := Unit) (ls.toFinset.filter q) ρ (fun Φ _ => K Φ)
+        (fun _ => timeOrderedExp (eventHamiltonian ι HB H) 1) fun _ => listOp P q ls := by
+  obtain ⟨K, hK⟩ := amplitudes_gates hP hl hH (isGatePeriod_zero P _)
+  simp only [timeOrderedExp_gate_zero] at hK
+  exact ⟨K, hK⟩
 
 /-! ### Pairs of locations -/
 
@@ -331,16 +538,19 @@ noncomputable def pairHamiltonian (ι : Type) [Fintype ι] [DecidableEq ι] (A :
   (1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ HB t + ∑ s ∈ A, ∑ s' ∈ A, H s s' t
 
 omit [Nonempty Ev] [Fintype Ev] in
-/-- **A period with interactions of pairs** has locally bounded amplitudes. The rate `ρ` is the
-square root of the total strength of the terms at a location. -/
-theorem amplitudes_pairs [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
+/-- **Noise with interactions of pairs during gates of finite duration** has locally bounded
+amplitudes. The rate `ρ` is the square root of the total strength of the terms at a location. -/
+theorem amplitudes_pairs_gates [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
     (hne : (ls.toFinset.filter q).Nonempty) {HB : ℝ → Matrix E E ℂ}
     {H : S → S → ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ} {g : S → S → ℝ}
     (hH : IsPairPeriod (listOp P q ls) (ls.toFinset.filter q) HB H g) {ρ : ℝ} (hρ0 : 0 ≤ ρ)
-    (hρ1 : ρ ≤ 1) (hsum : ∀ l, ∑ s ∈ ls.toFinset.filter q, (g l s + g s l) ≤ ρ ^ 2) :
+    (hρ1 : ρ ≤ 1) (hsum : ∀ l, ∑ s ∈ ls.toFinset.filter q, (g l s + g s l) ≤ ρ ^ 2)
+    {G : S → ℝ → Matrix (ι → F2) (ι → F2) ℂ} (hG : IsGatePeriod P (ls.toFinset.filter q) G) :
     ∃ K : Finset S → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ,
       Amplitudes (R := Unit) (ls.toFinset.filter q) ρ (fun Φ _ => K Φ)
-        (fun _ => timeOrderedExp (pairHamiltonian ι (ls.toFinset.filter q) HB H) 1)
+        (fun _ => timeOrderedExp (fun t => gateHamiltonian E (ls.toFinset.filter q) G t +
+            pairHamiltonian ι (ls.toFinset.filter q) HB H t) 1 *
+          star (timeOrderedExp (gateHamiltonian E (ls.toFinset.filter q) G) 1))
         fun _ => listOp P q ls := by
   classical
   set A := ls.toFinset.filter q with hA
@@ -384,12 +594,28 @@ theorem amplitudes_pairs [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
           rcases mem_insert.1 h with h | h
           · exact hlA (h ▸ a.1.property)
           · exact hlA (mem_singleton.1 h ▸ a.2.property)
-  obtain ⟨K, hK⟩ := amplitudes_events hP hl hev
+  obtain ⟨K, hK⟩ := amplitudes_gates hP hl hev hG
   have hE : eventHamiltonian ι HB (fun a : A × A => H a.1 a.2) = pairHamiltonian ι A HB H := by
     funext t
     unfold eventHamiltonian pairHamiltonian
     rw [Fintype.sum_prod_type, ← sum_coe_sort A]
     exact congrArg _ (sum_congr rfl fun s _ => sum_coe_sort A fun s' => H s s' t)
   exact ⟨K, hE ▸ hK⟩
+
+omit [Nonempty Ev] [Fintype Ev] in
+/-- **A period with interactions of pairs** has locally bounded amplitudes. The rate `ρ` is the
+square root of the total strength of the terms at a location. -/
+theorem amplitudes_pairs [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
+    (hne : (ls.toFinset.filter q).Nonempty) {HB : ℝ → Matrix E E ℂ}
+    {H : S → S → ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ} {g : S → S → ℝ}
+    (hH : IsPairPeriod (listOp P q ls) (ls.toFinset.filter q) HB H g) {ρ : ℝ} (hρ0 : 0 ≤ ρ)
+    (hρ1 : ρ ≤ 1) (hsum : ∀ l, ∑ s ∈ ls.toFinset.filter q, (g l s + g s l) ≤ ρ ^ 2) :
+    ∃ K : Finset S → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ,
+      Amplitudes (R := Unit) (ls.toFinset.filter q) ρ (fun Φ _ => K Φ)
+        (fun _ => timeOrderedExp (pairHamiltonian ι (ls.toFinset.filter q) HB H) 1)
+        fun _ => listOp P q ls := by
+  obtain ⟨K, hK⟩ := amplitudes_pairs_gates hP hl hne hH hρ0 hρ1 hsum (isGatePeriod_zero P _)
+  simp only [timeOrderedExp_gate_zero] at hK
+  exact ⟨K, hK⟩
 
 end PeriodEvents

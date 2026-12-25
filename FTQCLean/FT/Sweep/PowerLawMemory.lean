@@ -239,6 +239,16 @@ theorem sum_powerLaw_le {α : ℝ} (hα : 2 < α) (l : Slot L) :
         refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
         exact (summable_shell hα).sum_le_tsum _ fun r _ => Real.rpow_nonneg (by positivity) _
 
+/-- The total strength of all pairs at one location. -/
+theorem sum_pair_powerLaw_le {α lam : ℝ} (hα : 2 < α) (hlam : 0 ≤ lam) (l : Slot L) :
+    ∑ s, (lam * (1 + (siteDist l s : ℝ)) ^ (-α) + lam * (1 + (siteDist s l : ℝ)) ^ (-α)) ≤
+      512 * lam * shellSum α := by
+  calc _ = 2 * (lam * ∑ s, (1 + (siteDist l s : ℝ)) ^ (-α)) := by
+        rw [mul_sum, mul_sum]
+        exact sum_congr rfl fun s _ => by rw [siteDist_comm s l]; ring
+    _ ≤ 2 * (lam * (256 * shellSum α)) := by gcongr; exact sum_powerLaw_le hα l
+    _ = 512 * lam * shellSum α := by ring
+
 end Distance
 
 /-- **A translation-invariant local memory for the toric code with long-range interactions.** For
@@ -271,13 +281,6 @@ theorem power_law_memory [NeZero L] (hL : 5000 ≤ L) :
               192 * (T * (L : ℝ) ^ 2 * Real.exp (-(A * (L : ℝ) ^ ((1 : ℝ) / 7) / 8))) := by
   obtain ⟨B, hB, M, ℓ, h1, h2, h3⟩ := pair_memory hL
   refine ⟨B, hB, M, ℓ, h1, h2, fun T A hA α lam hα hlam hle E _ _ H => ?_⟩
-  refine h3 T A hA _ (fun s s' => mul_nonneg hlam (Real.rpow_nonneg (by positivity) _))
-    (fun l => ?_) E H
-  calc _ = 2 * (lam * ∑ s, (1 + (siteDist l s : ℝ)) ^ (-α)) := by
-        rw [mul_sum, mul_sum]
-        exact sum_congr rfl fun s _ => by rw [siteDist_comm s l]; ring
-    _ ≤ 2 * (lam * (256 * shellSum α)) := by gcongr; exact sum_powerLaw_le hα l
-    _ = 512 * lam * shellSum α := by ring
-    _ ≤ _ := hle
-
+  exact h3 T A hA _ (fun s s' => mul_nonneg hlam (Real.rpow_nonneg (by positivity) _))
+    (fun l => (sum_pair_powerLaw_le hα hlam l).trans hle) E H
 end LocalDecoder.Sweep.Circuit

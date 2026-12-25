@@ -665,10 +665,8 @@ amplitude of `Φ` contains only errors on `Φ`: it is a combination of evolution
 *Literature.* As for Statement 23. The model is the local non-Markovian noise of Aliferis, Gottesman
 and Preskill, quant-ph/0504218. We found no earlier proof for a topological code, in a short search.
 
-*Limits.* The ideal operations are instantaneous, between the noise periods. For gates of finite
-duration one passes to the interaction picture, where `H_l` stays an operator on the qubits of `l`,
-because the gates of a layer act on disjoint pairs; this is on paper only. A finite-dimensional
-environment. No direct interaction of distant qubits. A pure input state without correlation with the
+*Limits.* The ideal operations are instantaneous, between the noise periods. Gates of finite
+duration are in Statement 26. A finite-dimensional environment. No direct interaction of distant qubits. A pure input state without correlation with the
 environment, a perfect last measurement, a decoder without faults, and records that the environment
 does not change.
 
@@ -701,11 +699,44 @@ a topological code and a power law of the Hamiltonian, in a short search.
 *Limits.* Those of Statement 24, without the restriction on distant qubits. Only locations of the same
 period interact directly. The bound for `λ` is not optimized. For `α ≤ 2` nothing is proved.
 
+## Statement 26 (gates of finite duration)
+
+The setting is that of Statement 25, but the four layers of gates are not instantaneous. In the layer
+`d` the gates are made by a Hamiltonian `∑_s G_s(t)`, `0 ≤ t ≤ 1`, where `G_s` acts on the two qubits
+of the gate `s`, and whose evolution is the layer `C_d` of ideal `CNOT` gates. The noise acts at the same
+time: qubits and environment evolve with `∑_s G_s(t) ⊗ 1 + 1 ⊗ H_B(t) + ∑_{s,s'} H_{s,s'}(t)`. The norm
+of `G_s` is not bounded. The bound is that of Statement 25, with the same condition for the noise:
+`gate_pair_memory` for any strengths of the pairs and `gate_power_law_memory` for a power law
+(`FTQCLean/FT/Sweep/GateDurationMemory.lean`).
+
+*Proof.* No interaction picture is necessary. Let `V` be the evolution of the layer.
+
+1. The covering bound of Statement 25 allows any self-adjoint Hamiltonian of the system. So
+   `V = ∑_F W_F`, where `F` runs over the sets of noise terms, and the `W_F` whose terms touch every
+   location in `Q` have a sum of norm at most `ρ^|Q|`. This does not change if all `W_F` are
+   multiplied by the unitary `C_d†` from the right.
+2. `W_F` is a combination of evolutions `V_Ξ` with the noise terms in `Ξ ⊆ F` only. Let `Φ` contain all
+   locations that `F` touches. The gates outside `Φ` commute with the gates in `Φ`, with the noise terms
+   in `Ξ` and with `H_B`. So `V_Ξ = V' R` and `C_d = C' R`, where `R` is the evolution of the gates
+   outside `Φ`, and `V'`, `C'` are in the algebra of `Φ`. Then `V_Ξ C_d† = V' C'†` is in this algebra.
+3. So `V C_d†` has amplitudes on fault paths with the rate `ρ`, and `V = (V C_d†) C_d` is an ideal
+   layer followed by a noise period. `period_memory` applies.
+
+Steps 1 and 2 are `amplitudes_gates` in `FTQCLean/FT/PeriodEvents.lean`, for any commuting gates.
+Hamiltonians for the gates exist: `G_s = π (1 - CNOT_s) / 2`, constant in time (`cnotPulses` in
+`FTQCLean/FT/Sweep/GatePulses.lean`).
+
+*Literature.* Noise during the gates is part of the models of Aliferis, Gottesman and Preskill,
+quant-ph/0504218, and of Aharonov, Kitaev and Preskill, quant-ph/0510231, for concatenated codes. For
+topological codes the remarks of Statement 25 apply; there was no new search for this statement.
+
+*Limits.* Those of Statement 25, but only preparations and readouts are instantaneous.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
-memory; noise during gates of finite duration; unbounded couplings to the environment;
+memory; preparations and readouts of finite duration; unbounded couplings to the environment;
 faulty classical processors; an order of activation that depends on the
 faults; invariant machines with polylogarithmic memory and an explicit
 exponent in dimension `D ≥ 3` (Statements 15 and 16 have `D = 1, 2`); memory lower bounds;
