@@ -23,11 +23,22 @@ rule, on every level of the tower:
 The hypothesis is that every qubit of `C` is prepared before it is used, whatever the record
 (`AGP.PrepFirstA ∅ C.prog`); it passes to every level of the tower (`AGP.prepFirstA_tower`).
 
-**Differences from Theorem 3 of the paper.** Those of `FTQCLean.FT.Tower.AGP.Threshold`: the
-constant `1 / 38923`, CSS circuits of preparations, `CNOT`s, measurements, rests and classical
-control, without the gates by injection of Section 9, and Pauli faults fixed in advance of the
-outcomes. In addition the Born rule is that of the initial state `|0…0⟩` and of Kraus operators
-of the outcomes of the locations (`AGP.arecDist`); a qubit is used only after its preparation.
+**Differences from Theorem 3 of the paper.**
+
+* Those of `FTQCLean.FT.Tower.AGP.Threshold`: the constant `1 / 38923`; CSS circuits of
+  preparations, `CNOT`s, measurements, rests and classical control, without the gates by
+  injection of Section 9.
+* The noise consists of Pauli faults, fixed in advance of the outcomes.
+* The classical control (the choice of an accepted ancilla, the Pauli corrections) is free of
+  faults. The paper makes the same assumption ("classical computation is reliable", Section 4,
+  after Theorem 1).
+* The circuit `C` uses every qubit only after its preparation (`AGP.PrepFirstA ∅ C.prog`). The
+  paper does not state this as a hypothesis; it is the convention of its circuits: a
+  0-preparation prepares a qubit in a standard state, a 0-measurement measures it destructively
+  (Section 2), and qubits are discarded and replaced by fresh qubits (Section 1). The two-bit
+  version `AGP.toleratesRate` does not need it.
+* The Born rule is that of the initial state `|0…0⟩` and of the Kraus operators of the outcomes
+  of the locations (`AGP.arecDist`).
 
 Source: P. Aliferis, D. Gottesman, J. Preskill, *Quantum accuracy threshold for concatenated
 distance-3 codes*, arXiv:quant-ph/0504218v3, Theorem 3.

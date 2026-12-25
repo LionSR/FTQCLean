@@ -224,7 +224,12 @@ def nextS (S : Set Q) : Op Q → Set Q
 /-- **Every qubit is prepared before it is used**, whatever the record: `PrepFirstA S P` says
 that in the program `P`, run after the qubits of `S` are prepared, every location other than a
 preparation acts on qubits prepared before and not measured since. An exchange
-of wires carries the prepared qubits along, for every wire that the record may choose. -/
+of wires carries the prepared qubits along, for every wire that the record may choose.
+
+The Born rule (`AGP.arecDist_eq_lawOf`) needs this only for `CNOT`s and measurements. A rest is
+included, since a rest of an unprepared qubit has no physical meaning, and the simulation
+`AGP.ft` replaces a rest by an error correction, which needs the block prepared: so `AGP.ft`
+keeps the condition (`AGP.prepFirstA_ft`). -/
 def PrepFirstA : Set Q → List (AStep Q L) → Prop
   | _, [] => True
   | S, .loc _ op :: P => Req S op ∧ PrepFirstA (nextS S op) P

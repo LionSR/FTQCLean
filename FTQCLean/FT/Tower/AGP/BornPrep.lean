@@ -23,8 +23,8 @@ decided by computation (`AGP.reqAll_iff`, `AGP.finS_eq`) and moved to other wire
 ## The gadgets
 
 * An attempt prepares its ancilla and keeps the other qubits, from any prepared qubits
-  (`AGP.then_attS`, by computation on the 57 locations); so do the three attempts
-  (`AGP.then_ancS`).
+  (`AGP.then_attS`, by `decide +kernel` on the 57 locations; the file compiles in about 20 s);
+  so do the three attempts (`AGP.then_ancS`).
 * An error correction keeps the prepared data blocks, if its data block is prepared
   (`AGP.then_ecS`).
 * **The simulation** (`AGP.prepFirstA_ft`): if every qubit of `P` is prepared before it is used,
