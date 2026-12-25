@@ -8,7 +8,7 @@ import FTQCLean.Codes.Bosonic.Binomial
 /-!
 # Binomial codes correct photon loss and dephasing
 
-Michael, Silveri, Brierley, Albert, Salmilehto, Jiang and Girvin (arXiv:1602.00008v2, §II) state
+Michael, Silveri, Brierley, Albert, Salmilehto, Jiang and Girvin (arXiv:1602.00008v3, §II) state
 that the binomial code with spacing `S + 1`, `S = L + G`, and `N = max(L, G, 2D)` corrects up to
 `L` photon losses, `G` photon gains and `D` dephasing errors. We prove the case without gains,
 with the losses taken as the operators `a^ℓ` and the dephasing errors as `n̂^d`: for `L ≤ S`,
@@ -127,7 +127,7 @@ theorem paritySum_zero_eq_one (g : ℕ → ℝ) (P : Polynomial ℝ) (hdeg : P.n
   rw [sum_even_choose_eval_eq_sum_odd N P hdeg]
 
 /-- **Mean photon number.** For `N ≥ 1` both binomial codewords have mean photon number
-`⟨W_i| n̂ |W_i⟩ = (N+1)(S+1)/2` (arXiv:1602.00008v2, §II). -/
+`⟨W_i| n̂ |W_i⟩ = (N+1)(S+1)/2` (arXiv:1602.00008v3, §II). -/
 theorem mean_photon (hN : 1 ≤ N) (i : Fin 2) :
     ∑ n ∈ range (dim N S), (n : ℝ) * (amp N S i n * amp N S i n) = (N + 1) * (S + 1) / 2 := by
   set g : ℕ → ℝ := fun n => (n : ℝ)
@@ -255,7 +255,7 @@ theorem corrects_loss_dephasing (L : ℕ) (hLS : L ≤ S) :
     simp only [this, Finset.sum_const_zero, Complex.ofReal_zero]
     split_ifs <;> rfl
 
-/-- **Binomial codes correct loss or dephasing** (arXiv:1602.00008v2, §II, without gains): for
+/-- **Binomial codes correct loss or dephasing** (arXiv:1602.00008v3, §II, without gains): for
 `L ≤ S`, `L ≤ N` and `2D ≤ N` the binomial code corrects the losses `a^ℓ`, `ℓ ≤ L`, and the
 dephasing errors `n̂^d`, `d ≤ D`. -/
 theorem corrects_loss_or_dephasing (L D : ℕ) (hLS : L ≤ S) (hLN : L ≤ N) (hDN : 2 * D ≤ N) :

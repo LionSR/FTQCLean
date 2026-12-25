@@ -100,6 +100,8 @@ it can act at that time.
 
 * For every `Φ` and every strategy, the sums of `circuitProb` over all records are a probability law
   on the outputs, also if a factory fails. The theorem proves this. It is not a hypothesis.
+  `circuitProb` has complex values. A sum is nonnegative in the order of `ℂ`, so it is real and at
+  least `0`, and the next bound uses the real parts.
 * The mean law of the outputs differs from that of `L` by at most `2 ε` in the sum of the absolute
   differences, so by at most `ε` in total variation distance.
 

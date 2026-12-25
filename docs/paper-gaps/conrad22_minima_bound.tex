@@ -1,0 +1,49 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\providecommand{\gapnote}[2]{}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\Lat}{\mathcal L}
+\title{The distance of a GKP code and the successive minima}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{false-source}{resolved}
+
+\section{The statement and the printed argument}
+
+Theorem 3 of J.~Conrad, J.~Eisert and F.~Arzani, \emph{Gottesman--Kitaev--Preskill codes: A lattice perspective}, arXiv:2109.14645v3, Quantum 6, 648 (2022), states for the distance \(\Delta\) of a GKP code with stabilizer lattice
+\(\Lat\subset\mathbb R^{2n}\)
+\begin{equation*}
+  \Delta\le\lambda_{2n}(\Lat^\perp)\le\frac{2n}{\lambda_1(\Lat)}, \tag{69}
+\end{equation*}
+where \(\Delta\) is the length of the shortest vector of \(\Lat^\perp\setminus\Lat\). The proof of
+the lower bound (68) uses Lemma 1 and the transference bound (66). For (69) it says only that
+the second bound is similar.
+
+\section{The error}
+
+By definition of \(\lambda_{2n}\), the lattice \(\Lat^\perp\) has \(2n\) independent vectors of
+length at most \(\lambda_{2n}(\Lat^\perp)\). They bound \(\Delta\) only if one of them is outside
+\(\Lat\). They span \(\mathbb R^{2n}\) but need not generate \(\Lat^\perp\), so all of them can lie
+in \(\Lat\).
+
+This happens for the concatenation of an \([[n,k,d]]\) qubit code, \(k\ge1\), with the square code.
+Its lattice contains the vectors \(\sqrt2\,e_i\), so \(\lambda_{2n}(\Lat^\perp)\le\sqrt2\), while
+\(\Delta\ge\sqrt{d/2}\) by (65). For \(d\ge5\) the first inequality of (69) fails. In the library:
+\leanid{StabCode.sqrt_two_lt_of_logical} for every qubit code with distance at least \(5\), and
+\leanid{GKP.exists_minima_lt_distance} with a punctured Reed--Muller code on \(127\) qubits, of
+distance at least \(7\), as the example.
+
+\section{What remains true}
+
+The outer inequality \(\Delta\le 2n/\lambda_1(\Lat)\) holds. The Voronoi-relevant vectors of
+\(\Lat^\perp\) generate \(\Lat^\perp\), so if \(\Lat\ne\Lat^\perp\) one of them, \(v\), is outside
+\(\Lat\). The point \(v/2\) has distance \(\|v\|/2\) from \(\Lat^\perp\), hence
+\(\Delta\le\|v\|\le2\mu(\Lat^\perp)\) with the covering radius \(\mu\). Banaszczyk's bound
+\(\mu(\Lat^*)\,\lambda_1(\Lat)\le n\) in dimension \(2n\) gives the claim. This argument is not in
+the library. The bounds (68) are not affected.
+
+\end{document}

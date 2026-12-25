@@ -8,7 +8,7 @@ import FTQCLean.Codes.Bosonic.BinomialDephasing
 /-!
 # Binomial codes correct photon loss, gain and dephasing
 
-Michael, Silveri, Brierley, Albert, Salmilehto, Jiang and Girvin (arXiv:1602.00008v2, §II) state
+Michael, Silveri, Brierley, Albert, Salmilehto, Jiang and Girvin (arXiv:1602.00008v3, §II) state
 that the binomial code with spacing `S + 1`, `S = L + G`, and `N = max(L, G, 2D)` corrects up to
 `L` photon losses, `G` photon gains and `D` dephasing errors. We prove this with the errors taken
 as the operators `a^ℓ` (`ℓ ≤ L`), `(a†)^g` (`g ≤ G`) and `n̂^d` (`d ≤ D`), for any `S ≥ L + G` and
@@ -344,7 +344,7 @@ theorem corrects_shift_dephasing {D : ℕ} (L G : ℕ) (hD : dim N S + G ≤ D) 
       split_ifs <;> rfl
   · exact kl_gain_gain N S (by omega) (by omega) (by omega) (by omega) (fun _ => by omega)
 
-/-- **Binomial codes correct loss, gain and dephasing** (arXiv:1602.00008v2, §II): if
+/-- **Binomial codes correct loss, gain and dephasing** (arXiv:1602.00008v3, §II): if
 `L + G ≤ S`, `max(L, G, 2D) ≤ N` and the Fock space holds `G` photons above the code, the
 binomial code corrects the losses `a^ℓ` (`ℓ ≤ L`), the gains `(a†)^g` (`g ≤ G`) and the
 dephasing errors `n̂^d` (`d ≤ D`). -/
