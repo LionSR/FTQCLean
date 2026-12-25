@@ -742,6 +742,13 @@ theorem isStabilizerBalanced_true_of_dvd (T : TriorthogonalMatrix κ σ ι)
     rw [hd, Nat.cast_mul, Nat.cast_ofNat, ← mul_assoc, show (2 : ZMod 8) * 4 = 0 by decide,
       zero_mul]
 
+/-- Over `𝔽₂` a combination of rows is the sum of the rows with coefficient `1`. -/
+theorem _root_.Matrix.vecMul_eq_sum_filter {m n : Type*} [Fintype m] (a : m → F2)
+    (G : Matrix m n F2) : a ᵥ* G = ∑ j ∈ univ.filter fun j => a j = 1, G.row j := by
+  rw [Matrix.vecMul_eq_sum, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rcases F2.eq_zero_or_eq_one (a j) with h | h <;> simp [h, Matrix.row]
+
 omit [DecidableEq ι] in
 /-- **Master coset-weight formula for a stabilizer-balanced triorthogonal code**: for every logical
 bitstring `a : κ → F2` and every `X`-stabilizer `x ∈ T.toCSSCode.C_X`, the signed weight of
@@ -757,131 +764,58 @@ theorem signedWeight_add_zmod8 (T : TriorthogonalMatrix κ σ ι)
   classical
   rw [toCSSCode_C_X, LinearCode.mem_ofGenerator] at hx
   obtain ⟨b, rfl⟩ := hx
-  let Sa : Finset κ := univ.filter fun j => a j = 1
-  let Sb : Finset σ := univ.filter fun i => b i = 1
-  let S₁ : Finset (κ ⊕ σ) := Sa.map ⟨Sum.inl, Sum.inl_injective⟩
-  let S₀ : Finset (κ ⊕ σ) := Sb.map ⟨Sum.inr, Sum.inr_injective⟩
-  let S : Finset (κ ⊕ σ) := S₁ ∪ S₀
-  have hdisj : Disjoint S₁ S₀ := by
-    rw [Finset.disjoint_left]
-    intro u h1 h0
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.1 h1
-    obtain ⟨i, _, hi⟩ := Finset.mem_map.1 h0
-    exact Sum.inl_ne_inr hi.symm
-  have hvec : a ᵥ* T.G₁ + b ᵥ* T.G₀ = ∑ u ∈ S, Sum.elim T.G₁.row T.G₀.row u := by
-    ext q
-    rw [Finset.sum_apply, Finset.sum_union hdisj, Finset.sum_map, Finset.sum_map]
-    simp only [Pi.add_apply, Matrix.vecMul, dotProduct, Function.Embedding.coeFn_mk,
-      Sum.elim_inl, Sum.elim_inr, Matrix.row_apply]
-    congr 1
-    · rw [← Finset.sum_filter_add_sum_filter_not univ (fun j : κ => a j = 1)]
-      have h1 : ∑ j ∈ Sa, a j * T.G₁ j q = ∑ j ∈ Sa, T.G₁ j q :=
-        Finset.sum_congr rfl fun j hj => by rw [(Finset.mem_filter.1 hj).2, one_mul]
-      have h0 : ∑ j ∈ univ.filter (fun j : κ => ¬ a j = 1), a j * T.G₁ j q = 0 :=
-        Finset.sum_eq_zero fun j hj => by
-          have := (F2.eq_zero_or_eq_one (a j)).resolve_right (Finset.mem_filter.1 hj).2
-          rw [this, zero_mul]
-      rw [h1, h0, add_zero]
-    · rw [← Finset.sum_filter_add_sum_filter_not univ (fun i : σ => b i = 1)]
-      have h1 : ∑ i ∈ Sb, b i * T.G₀ i q = ∑ i ∈ Sb, T.G₀ i q :=
-        Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.1 hi).2, one_mul]
-      have h0 : ∑ i ∈ univ.filter (fun i : σ => ¬ b i = 1), b i * T.G₀ i q = 0 :=
-        Finset.sum_eq_zero fun i hi => by
-          have := (F2.eq_zero_or_eq_one (b i)).resolve_right (Finset.mem_filter.1 hi).2
-          rw [this, zero_mul]
-      rw [h1, h0, add_zero]
+  set Sa : Finset κ := univ.filter fun j => a j = 1
+  set Sb : Finset σ := univ.filter fun i => b i = 1
+  set row : κ ⊕ σ → ι → F2 := Sum.elim T.G₁.row T.G₀.row
+  have hvec : a ᵥ* T.G₁ + b ᵥ* T.G₀ = ∑ u ∈ Sa.disjSum Sb, row u := by
+    rw [vecMul_eq_sum_filter, vecMul_eq_sum_filter, Finset.sum_disjSum]
+    rfl
   rw [hvec, signedWeight, weightedSum_sum_zmod8]
-  have htriple :
-      (4 : ZMod 8) *
-        (∑ t ∈ S.powersetCard 3,
-          (weightedSum (fun q => signOfBool (sgn q))
-            (fun q => ∏ u ∈ t, Sum.elim T.G₁.row T.G₀.row u q) : ZMod 8)) = 0 := by
+  change (∑ u ∈ Sa.disjSum Sb, (signedWeight sgn (row u) : ZMod 8)) -
+    2 * (∑ p ∈ (Sa.disjSum Sb).powersetCard 2, (signedWeight sgn (fun q => ∏ u ∈ p, row u q) :
+      ZMod 8)) + 4 * (∑ t ∈ (Sa.disjSum Sb).powersetCard 3,
+        (signedWeight sgn (fun q => ∏ u ∈ t, row u q) : ZMod 8)) = _
+  have htriple : (4 : ZMod 8) * (∑ t ∈ (Sa.disjSum Sb).powersetCard 3,
+      (signedWeight sgn (fun q => ∏ u ∈ t, row u q) : ZMod 8)) = 0 := by
     rw [Finset.mul_sum]
     refine Finset.sum_eq_zero fun t ht => ?_
     obtain ⟨u₁, u₂, u₃, h12, h13, h23, rfl⟩ :=
       Finset.card_eq_three.1 (Finset.mem_powersetCard.1 ht).2
-    have hprod : (fun q => ∏ u ∈ ({u₁, u₂, u₃} : Finset (κ ⊕ σ)),
-        Sum.elim T.G₁.row T.G₀.row u q) =
-        fun q => Sum.elim T.G₁.row T.G₀.row u₁ q * Sum.elim T.G₁.row T.G₀.row u₂ q *
-          Sum.elim T.G₁.row T.G₀.row u₃ q := by
-      funext q
-      rw [Finset.prod_insert (by simp [h12, h13]), Finset.prod_insert (by simp [h23]),
-        Finset.prod_singleton, mul_assoc]
-    change (4 : ZMod 8) * (signedWeight sgn _ : ZMod 8) = 0
-    rw [hprod, four_mul_signedWeight_zmod8]
+    simp only [Finset.prod_insert (show u₁ ∉ {u₂, u₃} by simp [h12, h13]), Finset.prod_pair h23,
+      ← mul_assoc]
+    rw [four_mul_signedWeight_zmod8]
     obtain ⟨d, hd⟩ := T.even_triple_overlap u₁ u₂ u₃ h12 h13 h23
     rw [hd, Nat.cast_mul, Nat.cast_ofNat, ← mul_assoc, show (4 : ZMod 8) * 2 = 0 by decide,
       zero_mul]
-  rw [htriple, add_zero]
-  have hsingle :
-      (∑ u ∈ S, (weightedSum (fun q => signOfBool (sgn q)) (Sum.elim T.G₁.row T.G₀.row u) :
-        ZMod 8)) =
-        ∑ j ∈ Sa, (signedWeight sgn (T.G₁.row j) : ZMod 8) := by
-    rw [Finset.sum_union hdisj, Finset.sum_map, Finset.sum_map]
-    have h0 : ∑ i ∈ Sb,
-        (weightedSum (fun q => signOfBool (sgn q)) (T.G₀.row i) : ZMod 8) = 0 :=
-      Finset.sum_eq_zero fun i _ => hbal.stab_zero i
-    simp only [Function.Embedding.coeFn_mk, Sum.elim_inl, Sum.elim_inr]
-    rw [h0, add_zero]
-    rfl
-  have hpair :
-      (2 : ZMod 8) *
-        (∑ p ∈ S.powersetCard 2,
-          (weightedSum (fun q => signOfBool (sgn q))
-            (fun q => ∏ u ∈ p, Sum.elim T.G₁.row T.G₀.row u q) : ZMod 8)) =
+  have hsingle : (∑ u ∈ Sa.disjSum Sb, (signedWeight sgn (row u) : ZMod 8)) =
+      ∑ j ∈ Sa, (signedWeight sgn (T.G₁.row j) : ZMod 8) := by
+    rw [Finset.sum_disjSum]
+    exact (congrArg _ (Finset.sum_eq_zero fun i _ => hbal.stab_zero i)).trans (add_zero _)
+  -- only pairs of logical rows contribute
+  have hpair : (2 : ZMod 8) * (∑ p ∈ (Sa.disjSum Sb).powersetCard 2,
+        (signedWeight sgn (fun q => ∏ u ∈ p, row u q) : ZMod 8)) =
       2 * (∑ p ∈ Sa.powersetCard 2,
         (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8)) := by
-    rw [Finset.mul_sum, Finset.mul_sum]
-    have hsub : S₁.powersetCard 2 ⊆ S.powersetCard 2 :=
-      Finset.powersetCard_mono Finset.subset_union_left
-    rw [← Finset.sum_subset hsub]
-    · rw [show S₁ = Sa.map ⟨Sum.inl, Sum.inl_injective⟩ from rfl, Finset.powersetCard_map,
-        Finset.sum_map]
-      refine Finset.sum_congr rfl fun p _ => ?_
-      change (2 : ZMod 8) * (weightedSum (fun q => signOfBool (sgn q))
-          (fun q => ∏ u ∈ p.map ⟨Sum.inl, Sum.inl_injective⟩,
-            Sum.elim T.G₁.row T.G₀.row u q) : ZMod 8) =
-        2 * (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8)
-      simp only [signedWeight, Finset.prod_map, Function.Embedding.coeFn_mk, Sum.elim_inl]
+    have hsub : (Sa.map Function.Embedding.inl).powersetCard 2 ⊆ (Sa.disjSum Sb).powersetCard 2 :=
+      Finset.powersetCard_mono fun u hu => by
+        obtain ⟨j, hj, rfl⟩ := Finset.mem_map.1 hu
+        exact Finset.inl_mem_disjSum.2 hj
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_subset hsub, Finset.powersetCard_map,
+      Finset.sum_map]
+    · refine Finset.sum_congr rfl fun p _ => ?_
+      simp [Finset.mapEmbedding_apply, Finset.prod_map, row]
     · intro p hpS hp1
-      obtain ⟨u₁, u₂, h12, rfl⟩ := Finset.card_eq_two.1 (Finset.mem_powersetCard.1 hpS).2
-      have hprod : (fun q => ∏ u ∈ ({u₁, u₂} : Finset (κ ⊕ σ)),
-          Sum.elim T.G₁.row T.G₀.row u q) =
-          fun q => Sum.elim T.G₁.row T.G₀.row u₁ q * Sum.elim T.G₁.row T.G₀.row u₂ q := by
-        funext q
-        rw [Finset.prod_insert (by simp [h12]), Finset.prod_singleton]
-      change (2 : ZMod 8) * (signedWeight sgn _ : ZMod 8) = 0
-      rw [hprod]
-      cases u₁ with
-      | inl j₁ =>
-        cases u₂ with
-        | inl j₂ =>
-          exfalso
-          apply hp1
-          rw [Finset.mem_powersetCard]
-          refine ⟨?_, (Finset.mem_powersetCard.1 hpS).2⟩
-          intro u hu
-          have huS := (Finset.mem_powersetCard.1 hpS).1 hu
-          rcases Finset.mem_union.1 huS with h1 | h0
-          · exact h1
-          · exfalso
-            obtain ⟨i, _, hi⟩ := Finset.mem_map.1 h0
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hu
-            rcases hu with rfl | rfl <;> exact Sum.inl_ne_inr hi.symm
-        | inr i₂ => exact hbal.cross_pair_zero j₁ i₂
-      | inr i₁ =>
-        cases u₂ with
-        | inl j₂ =>
-          have hcomm : (fun q => T.G₀.row i₁ q * T.G₁.row j₂ q) =
-              fun q => T.G₁.row j₂ q * T.G₀.row i₁ q := by
-            funext q; exact mul_comm _ _
-          have h := hbal.cross_pair_zero j₂ i₁
-          rw [← hcomm] at h
-          exact h
-        | inr i₂ =>
-          have hne : i₁ ≠ i₂ := fun h => h12 (congrArg Sum.inr h)
-          exact hbal.stab_pair_zero i₁ i₂ hne
-  rw [hsingle, hpair]
+      obtain ⟨hpS, hp2⟩ := Finset.mem_powersetCard.1 hpS
+      obtain ⟨u₁, u₂, h12, rfl⟩ := Finset.card_eq_two.1 hp2
+      simp only [Finset.prod_pair h12]
+      rcases u₁ with j₁ | i₁ <;> rcases u₂ with j₂ | i₂
+      · refine absurd (Finset.mem_powersetCard.2 ⟨?_, hp2⟩) hp1
+        simpa [Finset.insert_subset_iff] using hpS
+      · exact hbal.cross_pair_zero j₁ i₂
+      · simp only [mul_comm (row (Sum.inr i₁) _)]
+        exact hbal.cross_pair_zero j₂ i₁
+      · exact hbal.stab_pair_zero i₁ i₂ fun h => h12 (congrArg Sum.inr h)
+  rw [hsingle, hpair, htriple, add_zero]
 
 omit [DecidableEq ι] in
 /-- Every logical row of a triorthogonal matrix has odd signed weight, so
