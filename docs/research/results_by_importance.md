@@ -120,9 +120,19 @@ and none of this has been refereed.
    `d ≥ n^α`, for any choice of solutions inside the clusters; `ClusterGrowth.prob_active_le`:
    `O(log n)` rounds. Delfosse–Londe–Beverland (arXiv:2103.08049) leave the threshold open.
    `ClusterGrowth.Limit.limit`: the exponent `log d` cannot be improved in general, shown by a
-   classical code.
-   Not proved: only unsolvable clusters grow, unlike the printed Algorithm 1; the corresponding
-   limit for quantum codes is in progress.
+   classical code (item 7 gives the quantum limit).
+   `ClusterGrowth.prob_spacetime_fail_le`: the same with noisy syndrome measurement.
+   `ClusterGrowth.prob_logicalFail_of_spread_le_cluster`, `ClusterGrowth.gallager_bitFail_le_cluster`,
+   `ClusterGrowth.gallager_phaseFail_le_cluster`: under circuit noise (depth-bounded extraction
+   circuits with any schedule, hook errors included, from the library's formalization of Gottesman's
+   arXiv:1310.2984), a positive-rate family of hypergraph products of Gallager codes has a threshold
+   for the cluster decoder, which is efficient. Gottesman uses minimum-weight decoding, which he
+   notes is not necessarily efficient; Fawzi–Grospellier–Leverrier (arXiv:1808.03821) have an
+   efficient decoder that needs expansion; Kovalev–Pryadko (arXiv:1208.2317) treat code capacity
+   with maximum-likelihood decoding.
+   Not proved: only unsolvable clusters grow, unlike the printed Algorithm 1; the threshold is
+   astronomically small; polynomial running time of the decoder is not formalized; that the
+   noiseless circuit measures the stabilizers is not formalized.
 
 10. **Real-time local decoding with measurement errors, exponent `1` in `L`.**
    `LocalDecoder.Memory.prob_memory_fail_le`: a cellular automaton with one update per round and no
