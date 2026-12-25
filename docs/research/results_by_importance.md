@@ -282,7 +282,9 @@ and none of this has been refereed.
    coherent bit-flip noise `I + β_i I + α_i X_i` per qubit and round, each check `Z_jZ_{j+1}`
    measured by a fresh ancilla and postselected on `+1`, with misreports `m_j Π_odd`, all
    amplitudes `≤ q`, varying from round to round; for `2(2N+1)q ≤ 1/128` and `D ≤ 1/4` the
-   accepted state from `|0…0⟩` has junk at most `4D` times its no-syndrome norm (`η = ρ = 8(2N+1)q`,
+   accepted state from `|0…0⟩` has its logical-1 part (as a minimum-weight decoder reads it, summed
+   in `ℓ¹` over the syndrome sectors; an amplitude ratio, not a probability) at most `4D` times its
+   no-syndrome norm; junk with logical bit 0 is not bounded (audit round 6) (`η = ρ = 8(2N+1)q`,
    `ν = 1`). Junk survives in this model, so the bound is not vacuous. `RepetitionCircuit
    .repetition_circuit_bound` (312 lines) states it for the circuit: data gates, fresh ancillas,
    two CNOTs per check, an ancilla fault `(1+c_j)I + m_jX` before readout (the misreport),
@@ -1486,7 +1488,10 @@ and none of this has been refereed.
   `noncommuting_bath_memory` for abstract Weyl systems with a linear quasi-free functional (no
   non-trivial instance built, positivity not used). Not covered: a Fock thermal bath as such
   (only through the realization hypothesis), noise in the idle data period, thermal excess
-  outside the scale form.
+  outside the scale form. Audited (round 6): nonvacuous but only for astronomically weak noise
+  (the constants give `A ≳ 2^423`, couplings `≲ e^{−A}`), so it shows that a threshold exists,
+  nothing about its value; dephasing couplings only; every Lean instance of
+  `noncommuting_bath_memory` has `f = 0`.
 
 * The sweep rule on the cubic lattice with rough boundaries (arXiv:2004.07247, Supplementary
   Note 2) has no threshold for local stochastic noise once the period `τ ≥ C log(1/p)/p`
