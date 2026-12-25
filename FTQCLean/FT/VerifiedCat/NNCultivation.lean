@@ -20,8 +20,19 @@ multiple of the magic state.
 ## Main statements
 
 * `VerifiedCat.rounds_reach`: the data after checks with more rounds than faults.
-* `VerifiedCat.IsExt`, `VerifiedCat.Rounds.isExt`: the bridges stay in `|0⟩`.
-* `VerifiedCat.octagon_grid_cultivation`.
+* `VerifiedCat.ext_rounds_distance`: checks on the data and the bridges keep the full distance.
+* `VerifiedCat.Rounds.isExt`: checks that touch no data qubit of a bridge keep it in `|0⟩`.
+* `VerifiedCat.Rounds.ext_fixed`: checks without faults leave a common eigenvector.
+* `VerifiedCat.pattern_cultivation_nn`: the round from an encoded input.
+* `VerifiedCat.pattern_cultivation_nn_noisy`: at least `d` rounds from any input.
+* `VerifiedCat.octagon_grid_cultivation`: the octagon codes at every distance.
+
+## What is not proved
+
+The data qubits sit in a row (`VerifiedCat.nnPos`), not in the plane of the code, and every check,
+even that of a face of weight `8`, has a cat along all the columns: the gates are local, the
+layout is not. The `2 k + 1` rounds of parities per check are the count of the fault-free round
+argument, not an optimized one. The acceptance probability is not bounded here.
 -/
 
 open Matrix Cultivation
@@ -137,6 +148,16 @@ theorem Check.Run.isExt {c : Check (ι ⊕ κ) E}
   split_ifs
   · exact hv
   · intro _ _; rfl
+
+/-- Checks whose locations avoid the data qubits of the bridges keep them in `|0⟩`. -/
+theorem Rounds.isExt {cs : List (AnyCheck (ι ⊕ κ))}
+    (hcs : ∀ c ∈ cs, ∀ ℓ ∈ c.check.circuit, ∀ b, data (Sum.inr b) ∉ c.check.support ℓ)
+    {s : ℕ} {v w : (ι ⊕ κ → F2) → ℂ} (h : Rounds cs s v w) (hv : IsExt v) : IsExt w := by
+  induction h with
+  | nil => exact hv
+  | @cons c cs s s' K v w m hK _ ih =>
+    exact ih (fun c' h => hcs c' (List.mem_cons_of_mem _ h))
+      (Check.Run.isExt (hcs c List.mem_cons_self) hK hv m)
 
 end Ext
 
@@ -353,6 +374,203 @@ theorem pattern_cultivation_nn (h : H * Hᵀ = 0) {D : Finset κ} {d R : ℕ}
     simp only [Finset.mem_univ, ↓reduceIte]
     exact hψM
 
+omit [Fintype κ] in
+theorem nnCheck_avoids (U : κ → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset κ)
+    (R : ℕ) : ∀ ℓ ∈ (nnCheck e hn U hU T R).circuit, ∀ b,
+      data (Sum.inr b) ∉ (nnCheck e hn U hU T R).support ℓ := by
+  intro ℓ hℓ b hb
+  change ℓ ∈ (Loc.root (site e hn 0) :: (growth e hn).map fun pq => Loc.grow pq.1 pq.2) ++
+    ((gridRounds R (n - 1)).flatten.flatMap verifyLocs ++
+      ((site e hn 0 :: (growth e hn).map Prod.snd).filter (· ∈ nnSupp T)).flatMap coupleLocs) ++
+    (site e hn 0 :: (growth e hn).map Prod.snd).map Loc.read at hℓ
+  simp only [List.mem_append, List.mem_cons, List.mem_map, List.mem_flatMap] at hℓ
+  rcases hℓ with ((rfl | ⟨pq, -, rfl⟩) | (⟨p, -, hp⟩ | ⟨q, hq, hql⟩)) | ⟨q, -, rfl⟩
+  · simp [Check.support] at hb
+  · simp [Check.support] at hb
+  · simp only [verifyLocs, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl | rfl <;> simp [Check.support] at hb
+  · obtain ⟨q', -, rfl⟩ := mem_nnSupp.1 (of_decide_eq_true (List.mem_filter.1 hq).2)
+    simp only [coupleLocs, List.mem_cons, List.not_mem_nil, or_false] at hql
+    rcases hql with rfl | rfl | rfl <;> simp [Check.support] at hb
+  · simp [Check.support] at hb
+
+theorem nnAny_ideal (U : κ → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset κ)
+    (R : ℕ) : (nnAny e hn U hU T R).Ideal := by
+  intro K v m hK
+  obtain ⟨a, -, ha⟩ := nnCheck_ideal e hn U hU T R
+  have hK' : K = (nnCheck e hn U hU T R).ideal (nnCheck e hn U hU T R).circuit := hK.eq_ideal
+  rw [hK']
+  exact ⟨_, ha v m⟩
+
+theorem compress_nnAny_measured (U : κ → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1)
+    (T : Finset κ) (R : ℕ) : compress (κ := Fin (2 * n - 1)) (nnAny e hn U hU T R).check.measured =
+      piKron (fun q => if q ∈ T then U q * xpow 1 * (U q)ᴴ else 1) := by
+  have hf : (fun q => (nnCheck e hn U hU T R).factor (Sum.inl q)) =
+      fun q => if q ∈ T then U q * xpow 1 * (U q)ᴴ else 1 := by
+    funext q
+    have : (Sum.inl q : NNQ κ n) ∈ (nnCheck e hn U hU T R).supp ↔ q ∈ T := by
+      change _ ∈ nnSupp T ↔ _
+      rw [mem_nnSupp]
+      simp
+    simp only [Check.factor, this]
+    rfl
+  have hb : ∀ b, (nnCheck e hn U hU T R).factor (Sum.inr b) = 1 := by
+    intro b
+    have : (Sum.inr b : NNQ κ n) ∉ (nnCheck e hn U hU T R).supp := fun h => by
+      obtain ⟨q, -, hq⟩ := mem_nnSupp.1 h
+      exact Sum.inr_ne_inl hq
+    simp only [Check.factor, this, ↓reduceIte]
+  change compress (Check.measured (nnCheck e hn U hU T R)) = _
+  rw [Check.measured, compress_piKron _ hb, hf]
+
+theorem nnAny_onData (U : κ → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset κ)
+    (R : ℕ) : (nnAny e hn U hU T R).OnData := by
+  intro v
+  rw [compress_nnAny_measured]
+  exact nnCheck_measured_ext e hn U hU T R v
+
+/-- **A round of cultivation with nearest-neighbour gates, from any input.** Let `D` be a pattern
+of `T` and `T†` on a self-dual CSS code with one logical qubit, an odd number of qubits and
+distance at least `d`, and `ψ ≠ 0` its magic state. Run at least `d` rounds `nnRound`, every check
+with `R ≥ d` rounds of parities, on any state `v` of the data (the bridges, whose data qubits no
+gate touches, in `|0⟩`), with fewer than `d` faulty locations in all, each an arbitrary operator
+on its qubits. Then for every outcome the state, projected onto the code with the bridges in
+`|0⟩`, is a multiple of `ψ`. -/
+theorem pattern_cultivation_nn_noisy (h : H * Hᵀ = 0) {D : Finset κ} (hD : IsPattern H D)
+    (hodd : Odd (Fintype.card κ)) (hk : (CSSCode.ofCheck H H h).toStabCode.numLogical = 1)
+    {d R : ℕ} (hd : (CSSCode.ofCheck H H h).toStabCode.DistGE d) (hR : d ≤ R)
+    {ψ : (κ → F2) → ℂ} (hψ : ψ ∈ (CSSCode.ofCheck H H h).toStabCode.codeSpace) (hψ0 : ψ ≠ 0)
+    (hψM : patM D *ᵥ ψ = ψ) {r s : ℕ} (hr : d ≤ r) (hs : s < d) {v : (κ → F2) → ℂ}
+    {w : (NNQ κ n → F2) → ℂ}
+    (hrun : Rounds (List.replicate r (nnRound H e hn D R)).flatten s (ext v) w) :
+    ∃ y : ℂ, ∀ φ ∈ (CSSCode.ofCheck H H h).toStabCode.codeSpace,
+      star (ext (κ := Fin (2 * n - 1)) φ) ⬝ᵥ w = y * (star φ ⬝ᵥ ψ) := by
+  set S := (CSSCode.ofCheck H H h).toStabCode with hS
+  have hline : ∀ v ∈ S.codeSpace, patM D *ᵥ v = v → ∃ z : ℂ, v = z • ψ := by
+    obtain ⟨χ, -, -, -, hall⟩ := exists_magic h hD hodd hk
+    obtain ⟨y, hy⟩ := hall ψ hψ hψM
+    have hy0 : y ≠ 0 := by
+      rintro rfl
+      exact hψ0 (by rw [hy, zero_smul])
+    intro v hv hMv
+    obtain ⟨z, hz⟩ := hall v hv hMv
+    exact ⟨z * y⁻¹, by rw [hz, hy, smul_smul, inv_mul_cancel_right₀ hy0]⟩
+  have hgenby := CSSCode.ofCheck_isGeneratedBy H H h
+  let st : List (AnyCheck (NNQ κ n)) :=
+    (Finset.univ.toList.map fun f =>
+      nnAny e hn (fun _ => 1) (fun _ => by simp) (faceSupp H f) R) ++
+    (Finset.univ.toList.map fun f =>
+      nnAny e hn (fun _ => hadamard) (fun _ => hadamard_unitary) (faceSupp H f) R)
+  have hst : ∀ c ∈ st, ∃ i, compress (κ := Fin (2 * n - 1)) c.check.measured =
+      Pauli.toMatrix (CSSCode.checkGenerators H H i) := by
+    intro c hc
+    rcases List.mem_append.1 hc with hc | hc <;> obtain ⟨f, -, rfl⟩ := List.mem_map.1 hc
+    · refine ⟨.inl f, ?_⟩
+      rw [compress_nnAny_measured, piKron_X, colorIndicator_faceSupp]
+      rfl
+    · refine ⟨.inr f, ?_⟩
+      rw [compress_nnAny_measured, piKron_Z, colorIndicator_faceSupp]
+      rfl
+  have hTm : compress (κ := Fin (2 * n - 1))
+      (nnAny e hn (patGate D) (patGate_unitary D) Finset.univ R).check.measured = patM D := by
+    rw [compress_nnAny_measured, patM]
+    congr 1
+    funext q
+    rw [ite_eq_left (Finset.mem_univ q)]
+    rfl
+  have hproj : ∀ v w, IsExt v → Rounds (nnRound H e hn D R) 0 v w → ∃ z : ℂ, w = z • ext ψ := by
+    intro v w hv hr
+    obtain ⟨s₁, s₂, u, h0, h1, h2⟩ := Rounds.exists_append (cs := st) hr
+    obtain ⟨rfl, rfl⟩ : s₁ = 0 ∧ s₂ = 0 := by omega
+    have hmem : ∀ c ∈ st, ∃ (U : κ → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1)
+        (T : Finset κ), c = nnAny e hn U hU T R := fun c hc =>
+      mem_nnRound H e hn (D := D) (List.mem_append_left [nnAny e hn (patGate D)
+        (patGate_unitary D) Finset.univ R] hc)
+    obtain ⟨u', rfl, hfix⟩ := Rounds.ext_fixed h1 rfl
+      (fun c hc => by obtain ⟨U, hU, T, rfl⟩ := hmem c hc; exact nnAny_ideal e hn U hU T R)
+      (fun c hc => by obtain ⟨U, hU, T, rfl⟩ := hmem c hc; exact nnAny_onData e hn U hU T R)
+      (fun c hc c' hc' => by
+        obtain ⟨i, hi⟩ := hst c hc
+        obtain ⟨j, hj⟩ := hst c' hc'
+        rw [hi, hj]
+        exact (hgenby.commute i j).map Pauli.toMatrix) _ hv.eq_ext
+    have hu : u' ∈ S.codeSpace := by
+      refine hgenby.mem_codeSpace_iff.2 ?_
+      rintro (f | f)
+      · have := hfix _ (List.mem_append_left _ (List.mem_map_of_mem
+          (Finset.mem_toList.2 (Finset.mem_univ f))))
+        rw [compress_nnAny_measured, piKron_X, colorIndicator_faceSupp] at this
+        exact this
+      · have := hfix _ (List.mem_append_right _ (List.mem_map_of_mem
+          (Finset.mem_toList.2 (Finset.mem_univ f))))
+        rw [compress_nnAny_measured, piKron_Z, colorIndicator_faceSupp] at this
+        exact this
+    generalize hs2 : 0 = s₂ at h2
+    cases h2 with
+    | @cons _ _ s s' K' _ _ m hK h3 =>
+      obtain ⟨rfl, rfl⟩ : s = 0 ∧ s' = 0 := by omega
+      cases h3
+      obtain ⟨a, ha⟩ := nnAny_ideal e hn (patGate D) (patGate_unitary D) Finset.univ R K'
+        (ext u') m hK
+      rw [nnAny_onData, hTm] at ha
+      have hMM : patM D *ᵥ (patM D *ᵥ u') = u' := by
+        rw [Matrix.mulVec_mulVec, patM_mul_self, Matrix.one_mulVec]
+      obtain ⟨z, hz⟩ := hline (u' + patM D *ᵥ u')
+        (Submodule.add_mem _ hu (patM_mem h hD hu)) (by rw [Matrix.mulVec_add, hMM, add_comm])
+      exact ⟨a * z, by rw [ha, ← ext_add, hz, ext_smul, smul_smul]⟩
+  have hP : ∀ s v w, Rounds (nnRound H e hn D R) s v w → IsExt v → IsExt w :=
+    fun s v w hr hv => Rounds.isExt (fun c hc => by
+      obtain ⟨U, hU, T, rfl⟩ := mem_nnRound H e hn hc
+      exact nnCheck_avoids e hn U hU T R) hr hv
+  obtain ⟨r', s', z, hs', h'⟩ :=
+    exists_clean_round_of IsExt hP hproj (hs.trans_le hr) (isExt_ext v) hrun
+  rw [← ext_smul] at h'
+  obtain ⟨y, hy⟩ := pattern_cultivation_nn H e hn h hd hR (S.codeSpace.smul_mem z hψ)
+    (by rw [Matrix.mulVec_smul, hψM]) (hs'.trans_lt hs) h'
+  exact ⟨y * z, fun φ hφ => by rw [hy φ hφ, dotProduct_smul, smul_eq_mul, mul_assoc]⟩
+
 end Cultivation
+
+/-! ### The octagon codes -/
+
+section Octagon
+
+open OctagonCode
+
+/-- A shortcut for the equality of qubits, which keeps the search for instances short. -/
+local instance (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
+
+/-- **A round of cultivation with nearest-neighbour gates on the octagon codes, at every
+distance.** For every `k` there are a pattern `D` of `T` and `T†` and a magic state `ψ` of the
+octagon code of distance `2 k + 1` such that, for every number `R ≥ 2 k + 1` of rounds of parities,
+
+* every check of the round `nnRound` (the `X` and the `Z` check of every face, then the check of
+  `M`) is an `nnCheck`, so that its two-qubit gates act on neighbours of the square grid
+  (`VerifiedCat.nnCheck_adj`);
+* at least `2 k + 1` rounds, on any state of the data with the bridges in `|0⟩`, with fewer than
+  `2 k + 1` faulty locations in all, each an arbitrary operator on its qubits, leave for every
+  outcome a state whose projection onto the code, with the bridges in `|0⟩`, is a multiple of
+  `ψ`. -/
+theorem octagon_grid_cultivation (k : ℕ) :
+    ∃ (D : Finset (Qubit k)) (ψ : (Qubit k → F2) → ℂ), ψ ∈ (code k).toStabCode.codeSpace ∧
+      ψ ≠ 0 ∧ patM D *ᵥ ψ = ψ ∧ ∀ R : ℕ, 2 * k + 1 ≤ R →
+        (∀ c ∈ nnRound (check k) (Fintype.equivFin (Qubit k)) (card_qubit_pos k) D R,
+          ∃ (U : Qubit k → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset (Qubit k)),
+            c = nnAny (Fintype.equivFin (Qubit k)) (card_qubit_pos k) U hU T R) ∧
+        ∀ (r s : ℕ) (v : (Qubit k → F2) → ℂ)
+          (w : (NNQ (Qubit k) (Fintype.card (Qubit k)) → F2) → ℂ),
+          2 * k + 1 ≤ r → s < 2 * k + 1 →
+          Rounds (List.replicate r (nnRound (check k) (Fintype.equivFin (Qubit k))
+            (card_qubit_pos k) D R)).flatten s (ext v) w →
+          ∃ y : ℂ, ∀ φ ∈ (code k).toStabCode.codeSpace,
+            star (ext (κ := Fin (2 * Fintype.card (Qubit k) - 1)) φ) ⬝ᵥ w =
+              y * (star φ ⬝ᵥ ψ) := by
+  obtain ⟨D, hD⟩ := exists_pattern (check k) check_mul_transpose linearIndependent_check
+  obtain ⟨ψ, h1, h2, h3, -⟩ := exists_magic check_mul_transpose hD odd_card numLogical_code
+  exact ⟨D, ψ, h1, h2, h3, fun R hR => ⟨fun c hc => mem_nnRound _ _ _ hc,
+    fun r s v w hr hs hrun => pattern_cultivation_nn_noisy (check k) _ _ check_mul_transpose hD
+      odd_card numLogical_code distGE_code hR h1 h2 h3 hr hs hrun⟩⟩
+
+end Octagon
 
 end VerifiedCat
