@@ -1,0 +1,110 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.Sweep.KickPairPeriods
+
+/-!
+# Dephasing periods: kicks and Ising couplings as Hamiltonian periods
+
+For pure dephasing each location `s` couples through the operator `Z_s := P(s, z)`, the Pauli
+operator of the label `zLabel` (`Z` on the first qubit of the location). These operators are
+diagonal, with the signs `zsign s b = ±1` (`toMatrix_zLabel`). For a classical field `φ` and Ising
+couplings `J`, a period is the kicks `exp(-i ∑ φ_s Z_s)` and the Ising unitary
+`exp(-i ∑_{s ≠ s'} J_{ss'} Z_s Z_{s'})`; here it is written as a `KickPairRound` period: first the
+kicks at the forced slots, then the Ising couplings and the other kicks. Since all the terms are
+diagonal, the period is the diagonal matrix of the phases (`dephasingU_eq`).
+
+* `dephasingRound`: the `KickPairRound` of one round, with no noise in the last period.
+* `dephasingU_eq`: **its operator of the period `k < 6` is the diagonal matrix
+  `exp(-i (∑_s φ_s z_s(b) + ∑_{s ≠ s'} J_{ss'} z_s(b) z_{s'}(b)))`.**
+-/
+
+open Finset Matrix LocalFamilies BathAmplitudes BathFamilies PeriodAmplitudes NonMarkovianModel
+  PeriodHamiltonian PeriodEvents
+open scoped Kronecker Matrix.Norms.L2Operator
+
+namespace LocalDecoder.Sweep.Circuit
+
+open Torus Memory Memory.Invariant
+open Toric.Extraction (Anc Bits Slot Wire dataPauli)
+
+variable {L : ℕ}
+
+/-- The label of `Z` on the first qubit of a location. -/
+def zLabel : Label := (0, Pi.single false 1)
+
+theorem wirePauli_zLabel (s : Slot L) :
+    (wirePauli s zLabel).x = 0 ∧ (wirePauli s zLabel).phase = 0 := by
+  rcases s with w | ⟨d, b⟩ | b | e | e <;>
+    refine ⟨?_, rfl⟩ <;> funext v <;> simp [wirePauli, zLabel, flipPauli]
+
+/-- The sign of the coupling operator of `s` on the basis state `b`. -/
+noncomputable def zsign (s : Slot L) (b : Bits L) : ℝ := (-1) ^ ((wirePauli s zLabel).z ⬝ᵥ b).val
+
+theorem toMatrix_zLabel (s : Slot L) :
+    Pauli.toMatrix (wirePauli s zLabel) = diagonal fun b => (zsign s b : ℂ) := by
+  ext t u
+  obtain ⟨hx, hp⟩ := wirePauli_zLabel s
+  rw [Pauli.toMatrix_apply, hx, hp, add_zero, diagonal_apply]
+  split_ifs with h
+  · subst h; simp [zsign]
+  · rfl
+
+theorem zsign_sq (s : Slot L) (b : Bits L) : zsign s b ^ 2 = 1 := by
+  rw [zsign, ← pow_mul, mul_comm, pow_mul]; norm_num
+
+theorem abs_zsign (s : Slot L) (b : Bits L) : |zsign s b| = 1 :=
+  (pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero).1 (by rw [sq_abs, zsign_sq])
+
+/-- The coupling operator of `s`, on qubits and a trivial environment. -/
+noncomputable def zop (s : Slot L) : Matrix (Bits L × Unit) (Bits L × Unit) ℂ :=
+  diagonal fun q => (zsign s q.1 : ℂ)
+
+theorem onSystem_zLabel (s : Slot L) :
+    onSystem Unit (Pauli.toMatrix (wirePauli s zLabel)) = zop s := by
+  rw [toMatrix_zLabel]
+  ext ⟨b, u⟩ ⟨b', u'⟩
+  simp [zop, kroneckerMap_apply, diagonal_apply, Prod.ext_iff]
+
+/-- A diagonal matrix with real entries of modulus at most `c` has norm at most `c`. -/
+theorem norm_diagonal_real_le {n : Type} [Fintype n] [DecidableEq n] {v : n → ℝ} {c : ℝ}
+    (hc : 0 ≤ c) (hv : ∀ i, |v i| ≤ c) : ‖(diagonal fun i => (v i : ℂ))‖ ≤ c := by
+  rw [l2_opNorm_diagonal, pi_norm_le_iff_of_nonneg hc]
+  intro i
+  rw [Complex.norm_real, Real.norm_eq_abs]
+  exact hv i
+
+theorem isHermitian_diagonal_real {n : Type} [DecidableEq n] (v : n → ℝ) :
+    (diagonal fun i => (v i : ℂ)).IsHermitian :=
+  isHermitian_diagonal_of_self_adjoint _ (by ext i; simp)
+
+theorem listPauli_single {S X ι : Type} [DecidableEq S] [AddCommGroup X] [Fintype ι]
+    {P : S → X → Pauli ι} (hP : IsLabelling P) {q : S → Prop} [DecidablePred q] :
+    ∀ {ls : List S}, ls.Nodup → ∀ {s : S}, s ∈ ls → q s → ∀ a : X,
+      listPauli P q ls (Pi.single s a : S → X) = P s a
+  | [], _, _, h, _, _ => absurd h (List.not_mem_nil)
+  | s' :: ls, hl, s, hs, hq, a => by
+    obtain ⟨hs', hl'⟩ := List.nodup_cons.1 hl
+    unfold listPauli at *
+    simp only [List.map_cons, List.prod_cons]
+    by_cases h : s' = s
+    · subst h
+      have h1 : (ls.map fun s'' =>
+          if q s'' then P s'' ((Pi.single s' a : S → X) s'') else 1).prod = 1 :=
+        List.prod_eq_one fun x hx => by
+          obtain ⟨s'', hs'', rfl⟩ := List.mem_map.1 hx
+          have hne : s'' ≠ s' := fun e => hs' (e ▸ hs'')
+          split_ifs
+          · rw [Pi.single_eq_of_ne hne, hP.zero]
+          · rfl
+      rw [h1, mul_one, ite_eq_left hq, Pi.single_eq_same]
+    · have h2 := listPauli_single hP hl' (List.mem_of_ne_of_mem (Ne.symm h) hs) hq a
+      unfold listPauli at h2
+      rw [h2]
+      split_ifs
+      · rw [Pi.single_eq_of_ne h, hP.zero, one_mul]
+      · rw [one_mul]
+
+end LocalDecoder.Sweep.Circuit
