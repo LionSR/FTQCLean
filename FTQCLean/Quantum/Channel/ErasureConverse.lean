@@ -801,78 +801,38 @@ theorem le_div_log_two_of_code_bound {L R : ℝ} (hL : 0 ≤ L)
       ∃ F : ℝ, 1 - ε ≤ F ∧ (0 < M → (1 - 2 * √(1 - F)) * Real.log M ≤ n * L + 3)) :
     R ≤ L / Real.log 2 := by
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  set c := L / Real.log 2 with hc
-  have hc0 : 0 ≤ c := div_nonneg hL hlog2.le
-  have hclog : c * Real.log 2 = L := by rw [hc, div_mul_cancel₀ _ hlog2.ne']
-  by_contra hRc
-  push Not at hRc
-  set gap := R - c with hgap
-  have hgap0 : 0 < gap := by linarith
-  set s := min (1 / 4) (gap / (4 * (|R| + 1))) with hs
-  have hs0 : 0 < s := lt_min (by norm_num) (by positivity)
-  have hs14 : s ≤ 1 / 4 := min_le_left _ _
-  have hsg : s * (4 * (|R| + 1)) ≤ gap := by
-    have := min_le_right (1 / 4 : ℝ) (gap / (4 * (|R| + 1)))
-    rw [← hs, le_div_iff₀ (by positivity)] at this
-    exact this
-  set ε := s ^ 2 with hε
-  have hε0 : 0 < ε := by positivity
-  have hsmall : ¬ R ≤ ε := by
-    intro h
-    have hR0 : 0 ≤ R := by linarith
-    have : ε ≤ s := by nlinarith
-    have habs : |R| = R := abs_of_nonneg hR0
-    rw [habs] at hsg
-    nlinarith
-  obtain ⟨n₀, hn₀⟩ := hR ε hε0
-  set n := n₀ + ⌈3 / (ε * Real.log 2)⌉₊ + 1 with hn
-  obtain ⟨M, hrate, F, hF, hcode⟩ := hn₀ n (by omega)
-  have hnpos : (0 : ℝ) < n := by positivity
-  have hn3 : 3 ≤ ε * Real.log 2 * n := by
-    have h1 : 3 / (ε * Real.log 2) ≤ n := by
-      have := Nat.le_ceil (3 / (ε * Real.log 2))
-      have : (⌈3 / (ε * Real.log 2)⌉₊ : ℝ) ≤ n := by
-        rw [hn]
-        push_cast
-        linarith [(Nat.cast_nonneg n₀ : (0 : ℝ) ≤ n₀)]
+  -- first `n → ∞` for a fixed `ε`
+  have key : ∀ ε, 0 < ε → ε ≤ 1 / 4 → (1 - 2 * √ε) * (R - ε) * Real.log 2 ≤ L := by
+    intro ε hε hε4
+    obtain ⟨n₀, hn₀⟩ := hR ε hε
+    have hs : 0 ≤ 1 - 2 * √ε := by
+      have : √ε ≤ 1 / 2 := Real.sqrt_le_iff.2 ⟨by norm_num, by linarith⟩
       linarith
-    rw [div_le_iff₀ (by positivity)] at h1
-    linarith
-  rcases Nat.eq_zero_or_pos M with hM | hM
-  · subst hM
-    simp only [Nat.cast_zero, Real.logb_zero, zero_div, sub_nonpos] at hrate
-    exact hsmall hrate
-  · have hcode' := hcode hM
-    have hlogM : 0 ≤ Real.log M := Real.log_nonneg (by exact_mod_cast hM)
-    have hsqrt : √(1 - F) ≤ s := by
-      rw [show s = √ε by rw [hε, Real.sqrt_sq hs0.le]]
-      exact Real.sqrt_le_sqrt (by linarith)
-    have hlogM2 : (R - ε) * n * Real.log 2 ≤ Real.log M := by
-      have h := (le_div_iff₀ hnpos).1 hrate
-      rw [Real.logb, le_div_iff₀ hlog2] at h
-      linarith
-    have hRε : 0 < R - ε := by
-      by_contra h
-      push Not at h
-      exact hsmall (by linarith)
-    have hkey : (1 - 2 * s) * ((R - ε) * n * Real.log 2) ≤ c * n * Real.log 2 + 3 := by
-      have h1 : (1 - 2 * s) * Real.log M ≤ (1 - 2 * √(1 - F)) * Real.log M := by
-        gcongr
-      have h2 : (1 - 2 * s) * ((R - ε) * n * Real.log 2) ≤ (1 - 2 * s) * Real.log M := by
-        gcongr
-        linarith
-      have h3 : c * n * Real.log 2 = n * L := by
-        rw [mul_right_comm, hclog]
-        ring
-      linarith
-    have hkey2 : (1 - 2 * s) * (R - ε) ≤ c + ε := by
-      have hpos : 0 < n * Real.log 2 := by positivity
-      have : (1 - 2 * s) * (R - ε) * (n * Real.log 2) ≤ (c + ε) * (n * Real.log 2) := by
-        nlinarith
-      exact le_of_mul_le_mul_right this hpos
-    have hRabs : -|R| ≤ R := neg_abs_le R
-    have hss : s ^ 2 ≤ s := by nlinarith
-    nlinarith [abs_nonneg R, le_abs_self R]
+    have hlim : Filter.Tendsto (fun n : ℕ => L + 3 / (n : ℝ)) Filter.atTop (nhds L) := by
+      simpa using (tendsto_const_div_atTop_nhds_zero_nat (3 : ℝ)).const_add L
+    refine ge_of_tendsto hlim ((Filter.eventually_ge_atTop (n₀ + 1)).mono fun n hn => ?_)
+    obtain ⟨M, hrate, F, hF, hcode⟩ := hn₀ n (by omega)
+    have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+    rcases Nat.eq_zero_or_pos M with rfl | hM
+    · have hneg : R - ε ≤ 0 := by simpa using hrate
+      exact (mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hs hneg)
+        hlog2.le).trans (by positivity)
+    · rw [le_div_iff₀ hn0, Real.logb, le_div_iff₀ hlog2] at hrate
+      rw [show L + 3 / (n : ℝ) = (L * n + 3) / n by field_simp, le_div_iff₀ hn0]
+      calc (1 - 2 * √ε) * (R - ε) * Real.log 2 * n
+          = (1 - 2 * √ε) * ((R - ε) * n * Real.log 2) := by ring
+        _ ≤ (1 - 2 * √ε) * Real.log M := mul_le_mul_of_nonneg_left hrate hs
+        _ ≤ (1 - 2 * √(1 - F)) * Real.log M := by
+            have := Real.log_natCast_nonneg M
+            gcongr
+            linarith
+        _ ≤ L * n + 3 := (hcode hM).trans_eq (by ring)
+  -- then `ε → 0`
+  have hcont : Continuous fun ε : ℝ => (1 - 2 * √ε) * (R - ε) * Real.log 2 := by fun_prop
+  have hlim := (hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
+  rw [Real.sqrt_zero, mul_zero, sub_zero, sub_zero, one_mul] at hlim
+  refine (le_div_iff₀ hlog2).2 (le_of_tendsto hlim ?_)
+  filter_upwards [Ioc_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 4)] with ε h using key ε h.1 h.2
 
 /-- **The converse for the erasure channel** (Bennett–DiVincenzo–Smolin 1997): for
 `0 ≤ p ≤ 1/2` every achievable rate of `E_p` on a `d`-dimensional system is at most
