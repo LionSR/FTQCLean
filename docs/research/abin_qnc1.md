@@ -76,35 +76,308 @@ needs `N ≥ (1−p)^{−t}·Ω(1)`. Hence a simulation of total depth `D'` cost
 The direction ⟸ is ABIN's gadget. The direction ⟹ is the same statement read backwards, with
 the noisy circuit as the simulation.
 
-## 3. A new angle: an improved lower bound (inference, to be checked)
+## 3. Theorem: `QNC¹ ⊆ Noisy[n^{O(polyloglog n)}]` (new corollary; complete proof below)
 
-Combine Anshu et al. Thm 1.3 (Thm 4.9) with the gadget, applied to a QNC¹ circuit of depth
-`D = c log n` and error `ε = 1/poly(n)`:
-- the simulation depth is `D' = c log n · polyloglog n + O(log n)`;
-- every delayed initialization costs width `2^{O(D')} = n^{O(c·polyloglog n)}`;
-- the final classical decoder (their Lemma 4.1, depth `O(log n_L)` with `n_L = O(log n)`) can
-  run coherently as a noisy reversible circuit of size `2^{O(log log n)}` (ABIN Thm 1 on basis
-  states, where depolarizing acts as bit flips), so it fits ABIN's single-output-bit model.
+This section combines Anshu–Chen–Liu–Nguyen–Pattison (ACLNP), arXiv:2612.27326, with ABIN's
+gadgets. No statement of this form appears in either paper. ACLNP do not mention QNC¹; their
+Theorem 1.1 concerns QNC⁰_f. All quotes are verbatim from the text extracted from the ACLNP PDF
+(`pdftotext`). Mathematical symbols may be rendered slightly differently.
 
-**Claim (not in the literature as far as found):**
-`QNC¹ ⊆ Noisy[n^{O(polyloglog n)}]`. This improves ABIN's `n^{polylog n}`. It is a corollary of a
-Dec 2026 preprint and must be checked against Anshu et al.'s fault model (locally stochastic) and
-the internalized decoder. It does **not** settle (L): polynomial size still needs a constant depth
-blow-up per logical layer. Their layer cost `τ = polylog n_L` comes from gate teleportation and
-error correction on blocks of length `n_L = O(log n)`.
+### 3.1 The model (ABIN), made precise
 
-**What would settle (L):** a logical gate set for Clifford+CCZ with constant-depth gadgets on a
-code family of length `O(log n)`, together with constant-depth error suppression that keeps
-errors below the decoding radius for `O(log n)` layers. Lemma 4.1(2), the `O(1)`-depth error
-suppressor of the good qLTC, already gives the memory part. The missing piece is constant-depth
-universal logical gates (or constant-depth magic-state consumption) without measurement.
-Transversal Clifford+CCZ on a good code with constant-depth EC would do. No such family is known
-to me.
+ABIN's text (§1, "Noisy Quantum Circuits"):
 
-**No-go angles checked:**
-- Clifford-only targets do not help: Nelson–Rajakumar–Gullans arXiv:2510.08451 show noisy
-  Clifford circuits lose their input exponentially fast.
-- Skipping error correction does not help: errors accumulate as `p·c log n` per qubit.
+> "We assume that each wire (qubit) allows an adversary to control its "value" with probability
+> p, each "time unit". … An arbitrary operation on the "controlled" qubit and the state of the
+> environment, represented by m qubits in some arbitrary state, is applied, after which the
+> state of the environment is averaged upon … This type of damage on a qubit occurs with
+> probability p each time step for each qubit. The computation is composed alternately of noise
+> steps and computation steps."
+
+The rest of the model:
+- Wires are noisy per time unit, idle wires included (§1, "Noisy Circuits").
+- All inputs are present at time 0: "the inputs to the circuit can be connected at an arbitrary
+  "level" … as opposed to only at "time 0"" is listed as a variant that makes the model as strong
+  as ordinary circuits.
+- The initial state is the basis state of the input. The output is a measurement of the first
+  qubit.
+- *Worthless* (Def. 3): "if on every fixed input, its first output bit takes both values (0 and
+  1) with probability of at least 49/100 each".
+- The gates come from "some fixed set of gates … finite and "universal"", with no fan-out.
+
+**Model `NoisyQ_p` used here:**
+- **Gates and qubits.** The gates are `H, S, CNOT, CCZ`, all noiseless. The number of qubits `N`
+  is fixed, and all qubits are present from time 0.
+- **Time.** The circuit alternates noise steps with computation steps (layers of gates on
+  disjoint qubits). An idle qubit is simply not acted on, but it still undergoes every noise
+  step.
+- **Noise step.** Each qubit independently is *damaged* with probability `p`. Conditioned on the
+  damaged set `S_t`, an arbitrary CPTP map acts on the qubits of `S_t`, possibly correlated
+  among them. The map is Markovian: ABIN trace the environment out after each step.
+  Non-Markovian adversaries are not covered.
+- **Input convention.** The input `x ∈ {0,1}^n` is supplied at time 0 as `r(n)` copies of each
+  bit, `|x_1^{r} … x_n^{r} 0 … 0⟩`, and `r(n)` counts toward the size.
+- **Output.** The output is a computational-basis measurement of a designated qubit after the
+  last noise step.
+- **Size** is the number of qubits times the depth.
+
+The input convention needs comment. With a single copy of each input bit, every bit is damaged
+with probability `p` before any gate acts. The input then reaches the circuit with independent
+constant-probability corruptions, and for example the parity of `n` bits has advantage
+`(1−2p')^n → 0`. Under the literal Def. 2 (`F(x0…0)`), no polynomial-size noisy circuit computes
+parity, although parity is in NC¹. ABIN's proof of Thm 1 does "replace each bit in R by 3^d
+bits", input bits included, so their Cor 1 needs this convention. It is recorded as a paper gap
+below.
+
+`Noisy_p[s(n)]` is the set of `f : {0,1}^n → {0,1}` such that some family of size `s(n)` outputs
+`f(x)` with probability at least `2/3` for every `x`.
+
+**QNC¹** (Moore–Nilsson) consists of uniform or non-uniform families over `{H, S, CNOT, CCZ}`
+with:
+- width `W = poly(n)` and depth `D ≤ c log n`;
+- input `|x 0…0⟩` and output given by measuring one qubit;
+- error at most `1/3`.
+
+`{H, S, CNOT, CCZ}` is a finite universal set. Other finite gate sets cost a constant factor in
+depth, or use ACLNP Lemma 5.4 for arbitrary single-qubit gates (depth `polyloglog`), which does
+not change the result.
+
+**Theorem 3.1** (new). There is a constant `p₀ > 0` such that for every `p ≤ p₀`:
+
+> `QNC¹ ⊆ Noisy_p[n^{O(polyloglog n)}]`.
+
+More precisely, a QNC¹ family of width `W` and depth `D = c log n` is simulated in `NoisyQ_p`
+with error at most `1/3 + 1/50`, depth `D·polyloglog n + O(log n)` and size
+`n^{O(c·polyloglog n)}`. The general form, for any depth `D ≤ poly(W)`, is size
+`2^{O(D·polyloglog(WD) + log(WD))}`. ABIN's Thm 4 has `2^{O(D·polylog D)}`.
+
+Error at most `0.36` is not worthless. Amplification to `1/3` costs a constant number of parallel
+copies and one fault-tolerant majority (ACLNP Prop. 3.11 with `f = MAJ`, which they call robust).
+
+### 3.2 Imported results (verbatim) and hypothesis check
+
+**(I1) ACLNP Theorem 4.9** ("Low-depth fault tolerance"):
+
+> "There is a constant ϵ∗ > 0 such that, for every ϵL ∈ (0, 1) and classical-input/classical-output
+> Clifford+CCZ circuit C of width W and depth D, there is an efficiently constructible static
+> circuit C̃ with W̃ ≤ W polylog(WD/ϵL) + (WD/ϵL)^{o(1)}, D̃ ≤ D · polyloglog(WD/ϵL) + O(log(WD/ϵL)).
+> For arbitrary ϵ-locally stochastic physical faults with ϵ < ϵ∗, its decoded output distribution
+> is ϵL-close in total variation distance to that of C. The circuit permits no mid-circuit
+> measurements or noiseless classical computation."
+
+The circuit model (Def. 2.5):
+
+> "A static quantum circuit has a fixed sequence of bounded-arity gates from a discrete gate set
+> G, together with INIT (preparation of |0⟩). We may take G to be one- and two-qubit Clifford
+> gates and CCZ. … The circuit has no auxiliary classical control and permits measurements only at
+> the end of the computation. The connectivity of the circuit is unrestricted, and idle live
+> qubits undergo identity gates. Initialization after the first layer is mid-circuit
+> initialization."
+
+The noise model (Def. 2.9):
+
+> "For a circuit with location set L, a random physical fault f is ϵ-locally stochastic if
+> Pr(S ⊆ supp f) ≤ ϵ^{|S|} (S ⊆ L) … Conditional on the fault support, the CPTP errors can be
+> arbitrary, including correlations between faulty locations in a layer."
+
+From the proof of Thm 4.9: "For a fixed classical input, we include the Pauli X gates preparing
+it from |0^W⟩ in C. At the end we measure each output block in the computational basis. Given the
+measured word v, we apply the log-depth decoder of Lemma 4.1 to H_Z v to obtain the X correction
+f_X and return f(v) = ⟨ℓ, v + f_X⟩ mod 2".
+
+*Hypothesis check of (I1) against `NoisyQ_p`:*
+
+- **Measurement.** There are no mid-circuit measurements and no feed-forward, but the output
+  blocks are measured at the end and decoded by a noiseless classical decoder. ABIN have no
+  classical post-processing. **Replaced by in-circuit decoding: step (S4).**
+- **Fresh qubits.** INIT is used mid-circuit. **Replaced by (I2): step (S3).**
+- **Hardwired input.** The input is prepared by Pauli X gates that depend on `x`, whereas ABIN
+  supply it as a state. **Replaced: step (S2).**
+- **Noise.** ABIN noise is `3p`-locally stochastic on the location set of `C̃`:
+  - A location is a gate or an idle identity gate on at most 3 qubits in one layer. ACLNP's
+    fault `f_t` after layer `t` is ABIN's noise step after computation step `t`.
+  - Location `(t,q)` is faulty iff some qubit of `q` is damaged in noise step `t`, which has
+    probability at most `3p`.
+  - Different locations in one layer act on disjoint qubits, and damage is independent across
+    qubits and steps. Hence `Pr(S ⊆ supp f) ≤ (3p)^{|S|}`.
+  - Conditional on the damaged set the maps are arbitrary CPTP, possibly correlated within a
+    step. That is exactly ACLNP's "conditional on the fault support … arbitrary".
+  - The noise step before the first layer is a fault on the time-0 INIT locations. The noise
+    step before the final measurement is a fault on the measurement locations.
+  - ABIN's gates are noiseless, which is a special case.
+  - Hence (I1) applies for `3p < ϵ∗`.
+- **Gates.** `C̃` uses one- and two-qubit Clifford gates and CCZ (Def. 2.5). Each is a constant
+  product of `H, S, CNOT, CCZ`. ACLNP: "Each physical gate can be implemented by O(1) one- and
+  two-qubit gates … increases the local stochastic error rate by at most a constant factor."
+
+**(I2) ACLNP Lemma 5.1** ("Delayed initialization gadget"), adapted from ABIN:
+
+> "There are constants c_init ≥ 1 and ϵ∗,init > 0 such that for every integer t > 0 there is a
+> static gadget Gad_t with the following properties. • It has depth t, width 2^{O(t)}. • It takes
+> no input and returns one unencoded qubit at time t. After initializing all qubits to |0⟩ at
+> time zero, it uses only Clifford+CCZ gates (and discards). • It is (INIT, F_t)-fault-tolerant,
+> with exact output |0⟩⟨0| for every physical fault with F_t avoiding support. Its bad family
+> satisfies W(F_t; x) ≤ c_init x (0 ≤ x ≤ ϵ∗,init)."
+
+The construction: 3^j time-0 qubits, j = ⌊t/5⌋ levels of `M : (a,b,c) ↦ (MAJ(a,b,c), a⊕b, a⊕c)`.
+
+*Check:*
+- It uses only time-0 qubits, Clifford+CCZ, and "discards". In `NoisyQ_p` a discarded qubit stays
+  idle and is never measured, which is allowed.
+- No measurement.
+- Its noise model is the same locally stochastic one.
+
+**(I2′) Delayed bit `Gad_t^{(b)}`** (new, a trivial variant). Start the same tree from `3^j` copies
+of a classical bit `b`, which are input wires under the input convention. The proof of Lemma 5.1
+goes through verbatim with `0` replaced by `b`. It uses only `MAJ(b,b,c) = b` ("Since MAJ(0,0,c) =
+0 in any ordering, the first output of M is again |0⟩⟨0| for any operator on the remaining
+input") and the same weight enumerator. So under an `F_t`-avoiding fault the output is exactly
+`|b⟩⟨b|`, and `W(F_t; x) ≤ c_init x`.
+
+**(I3) ACLNP Proposition 3.11** ("Computing a robust function from promised inputs"):
+
+> "Let f : {0,1}^n → {0,1} be δ-robust with respect to S0, S1, where δ > 0 is constant, and have a
+> Boolean circuit of polynomial size and depth at most d. For all sufficiently large n, there is a
+> Boolean circuit of depth O(d + log n), width poly(n, d), satisfying: • it has n bare input bits
+> v, promised to satisfy d_H(v, s) ≤ δn/2 for some u ∈ {0,1} and s ∈ S_u, and one output block of
+> type (C_n, B^C_{t/10}), intended to encode u = f(s). • there is a bad set family F^C_rob and some
+> constant ϵ∗ > 0 for which W(F^C_rob; x) ≤ 2^{−Ω(n)} (0 ≤ x ≤ ϵ∗), • Subject to an
+> F^C_rob-avoiding fault, the output differs from f(s)^n on at most tn/10 coordinates."
+
+Robustness (Def. 3.10): "f(w) = u if s ∈ S_u and d_H(w, s) ≤ δn". ACLNP note: "Further use cases
+include decoding logical values from a CSS codeword string in Section 4."
+
+**(I4) ACLNP Lemma 3.6** ("Repetition code ejection gadget"):
+
+> "There are constants ϵ^C∗,EJECT, c^C_EJECT > 0 and a gadget EJECT^C of depth O(log n) and width
+> O(n) such that: • Its input code type is (C_n, B^C_{t/10}) and its output code type is
+> (C_1, B^C_0). • It is (Id, F^C_EJECT)-classically-fault-tolerant, with W(F^C_EJECT; x) ≤
+> c^C_EJECT x (0 ≤ x ≤ ϵ^C∗,EJECT)."
+
+*Check of (I3) and (I4):*
+- Their §3 model is "Boolean circuits … Id, Toffoli, INIT … no noiseless classical processing",
+  with faults "restricted to classical bit-flip errors".
+- They embed these gadgets in quantum circuits in §4.2: "As we will use the classical
+  fault-tolerant gadgets from Section 3 that only tolerates Pauli X errors, we will call a
+  register B-classically-deviated…". They use (I3) exactly for in-circuit logical readout: "The
+  auxiliary classical computation within them computes the logical value on destructive readout
+  of quantum code states. This is precisely the setting of robust functions on promised input of
+  Proposition 3.11."
+- The embedding argument is ACLNP Lemma 2.18 ("it suffices to check the output" on Pauli
+  faults). Under Pauli faults, X and Y flip bits. Z faults commute with the final Z-basis
+  measurement up to phases, and Toffoli/CNOT/Id map Z-type operators to diagonal operators, which
+  leave every computational-basis outcome unchanged.
+- The INIT used inside (I3) and (I4) is mid-circuit. It is replaced by `Gad_t` as in (S3).
+
+**(I5) ACLNP Lemma 4.1(1)**: "An O(log n)-depth algorithm computes a correction f_P such that
+|e_P + f_P|_R = 0", for errors with `|e_P|_R ≤ δn`. Together with `⟨ℓ,·⟩ mod 2` this is a
+Boolean circuit of depth `O(log n_L)` and size `poly(n_L)` computing the logical value. It is
+`δ'`-robust for the sets `S_u` = {codewords with logical value `u`}, with `δ' > 0` from the
+decoding radius. This is the use ACLNP make of it in Thm 4.9.
+
+**(I6) ABIN Thm 1** is not needed: (I3)+(I4) replace it inside the quantum circuit.
+
+### 3.3 Proof of Theorem 3.1
+
+Let `C` be the QNC¹ circuit: width `W = poly(n)`, depth `D = c log n`, output qubit `o`. Write
+`C_0` for `C` preceded by an input layer `X^{x}` on the input qubits; `C_0` is a
+classical-input/classical-output Clifford+CCZ circuit.
+
+**(S1) Compile.**
+- Apply (I1) to `C_0` with `ϵ_L = 1/100`. This gives `C̃`, width `W̃ = poly(n)`, and
+  `D̃ ≤ c log n·polyloglog(n) + O(log n)`.
+- The code length is `n_L = Θ(log(WD/ϵ_L)) = Θ(log n)` (ACLNP: "Choose n_L = Θ(log n)" in Thm
+  5.5; in Thm 4.9 the factory depth is `T = O(n_L)`).
+- In `C̃`, the input layer becomes, on each input block `i`, logical `X̄^{x_i}`: transversal X on
+  the support `ℓ_i`, `|ℓ_i| ≤ n_L`, applied at a fixed time `T_0 = O(n_L)` after the factories
+  have prepared `|0̄⟩`.
+- *If ACLNP implement the input differently (an `x`-dependent factory), the same substitution
+  applies to those physical X gates; only "a layer of physical X gates depending on `x`" is used.*
+
+**(S2) Input.**
+- Replace each physical gate `X^{x_i}` on qubit `q ∈ ℓ_i` by `CNOT(c → q)`, whose control `c`
+  is the output of a fresh `Gad_{T_0}^{(x_i)}` (I2′).
+- Under an `F_{T_0}`-avoiding fault, `c` is exactly `|x_i⟩⟨x_i|`, a product with everything
+  else, so the CNOT acts exactly as `X^{x_i}` on `q`.
+- Otherwise, count the CNOT location as faulty. This is ACLNP's substitution rule in the proof
+  of Thm 5.5: "Count such an initialization as faulty if the fault support in Gad_t contains a
+  member of F_t", followed by Claim 2.13, `W(F′; x) ≤ W(F; c_init x)`.
+- Copies used: at most `n·n_L·3^{⌊T_0/5⌋} = poly(n)` input wires, so `r(n) = n_L·3^{O(T_0)}`.
+
+**(S3) Mid-circuit initializations.**
+- Replace every INIT at time `t > 0` in `C̃`, and in (S4) below, by `Gad_t` (I2). This is
+  verbatim ACLNP's step in Thm 5.5: "Replace each initialization at time t > 0 by Gad_t of Lemma
+  5.1 running from time zero to t."
+- Their fault argument carries over unchanged: "an F_fanout-avoiding support then gives an
+  F-avoiding support in the original fault tolerant simulation. Every gadget Gad_t outputs a
+  multiple of |0⟩⟨0| by Lemma 5.1."
+
+**(S4) In-circuit readout.**
+- Do not measure the output block `B` of `o` (length `n_L`). Treat its `n_L` qubits as the bare
+  inputs `v` of (I3), with `f` the logical-value decoder (I5): `d = O(log n_L)` and
+  `δ = min(δ', the output-block tolerance of Thm 4.9)`.
+- The promise holds on (I1)'s good event. In Thm 4.9 the output-block bad family is "all
+  ⌈cn_L/10⌉-subsets of the measurement locations of each output block". So a good event leaves
+  `v` within `cn_L/10` positions of a codeword. Choose ACLNP's constants so that this is
+  `≤ δn_L/2`, which is how their Thm 4.9 proof concludes "decoded output … ϵ_L-close".
+- Then apply EJECT (I4) to the output repetition block. Its single output bit is the
+  designated output qubit.
+- Depth `O(log n_L) + O(log n_L) = O(log log n)`.
+- The sets `S_u` cover only the *logical* outcome `u` of a computational-basis readout. The
+  classical gadget commutes with the Z-basis measurement, so the outcome distribution equals that
+  of "measure `B`, then run (I3)+(I4) classically with bit-flip faults". The Pauli reduction
+  (Lemma 2.18) handles arbitrary faults, as in §4.2.
+
+**(S5) Correctness.**
+- Let `F_tot` be the bad family of `C̃` with the substitutions (S2), (S3), together with
+  `F^C_rob` and `F^C_EJECT`. By Claims 2.12–2.13 and (I1)–(I4):
+  `W(F_tot; 3p) ≤ ϵ_L + poly(n)·e^{−Ω(n_L)} + 2^{−Ω(n_L)} + c^C_EJECT·3p`.
+- With `n_L = Θ(log n)` and a large enough constant, this is at most
+  `1/100 + 1/200 + 1/200 + c·p ≤ 1/50` for `p ≤ p₀`.
+- On an `F_tot`-avoiding fault the output bit equals the logical Z-measurement of `C`'s output
+  qubit. So `Pr[out = f(x)] ≥ 2/3 − 1/50`.
+
+**(S6) Bookkeeping.**
+- **Depth:** `D_tot = D̃ + O(log log n) = c log n·polyloglog n + O(log n)`.
+- **Initializations:** the number of mid-circuit INITs and input-copy sites is at most
+  `W̃·D_tot = poly(n)`. Each costs width `2^{O(t)} ≤ 2^{O(D_tot)} = n^{O(c·polyloglog n)}`.
+- **Width:** `N ≤ W̃ + W̃·D_tot·2^{O(D_tot)} = n^{O(c·polyloglog n)}`.
+- **Size:** `N·D_tot = n^{O(c·polyloglog n)}`. ∎
+
+### 3.4 What is new, what is imported, what to check
+
+- **Imported:**
+  - everything in (I1)–(I5) (ACLNP, unrefereed, Dec 2026);
+  - the delayed-initialization idea (ABIN §5 / AB [1], as ACLNP Lemma 5.1).
+- **New:**
+  - the statement of Theorem 3.1 and its comparison with ABIN Thm 4;
+  - the delayed *bit* gadget (I2′) for ABIN's time-0 input;
+  - the in-circuit readout (S4), which assembles ACLNP's own §3 gadgets into ABIN's
+    single-output-qubit model;
+  - the input-convention gap.
+- **Points for the referee:**
+  1. **(S1) input placement.** Whether `C̃` realizes the input as a layer of physical X gates
+     at a fixed time (ACLNP say they "include the Pauli X gates preparing it … in C", which
+     compiles as a transversal logical Pauli). If it is instead folded into factories, (S2)
+     applies to those X gates wherever they sit, and the copy count is unchanged up to `poly`.
+  2. **(S4) constants.** Matching the output-block tolerance of Thm 4.9 with the promise radius
+     of Prop. 3.11 (both are constant fractions of `n_L` chosen in ACLNP).
+  3. **Markovian noise.** ABIN's adversary is taken to act afresh each step; ACLNP's faults are
+     superoperators per layer.
+  4. **o(1) width term.** The `(WD/ϵ_L)^{o(1)}` term of (I1) is `n^{o(1)}`, which is harmless.
+- **What remains open:** `QNC¹ ⊆ Noisy[poly]`. That needs `D̃ = O(D + log n)`, i.e. a
+  teleported-gate layer of constant depth instead of ACLNP's `τ = polylog n_L` ("We use the
+  factories and gate gadgets of Proposition 4.8 at code block length n_L … τ = polylog n_L the
+  depth of a gate teleportation layer").
+
+### 3.5 Paper gap (ABIN input convention)
+
+Read literally, ABIN Def. 2 (`F(x0…0)`, one wire per input bit) together with wire noise at every
+time step makes Thm 1 / Cor 1 false for parity. Each input bit is damaged with probability `p`
+before it can be copied, so the noisy circuit's output on parity has advantage at most
+`(1−2p)^{Ω(n)}`. ABIN's proof of Thm 1 implicitly supplies `3^d` copies of each input bit
+("replace each bit in R by 3^d bits"). With that convention, Thm 1 and Cor 1 hold, and the same
+convention is used in Theorem 3.1 above.
 
 ## 4. Lean outlook (line estimates)
 
@@ -113,7 +386,7 @@ to me.
 | ABIN Lemma 1 + Thm 2 (classical: `I(Y) ≤ (1−2p)² I(X)`, size `2^{Ω(d)}`) | known; would formalize Cor 1 ⊆ direction | 800–1200 lines |
 | ABIN Lemma 8 + Thm 3 (quantum: `n − S` contracts by `(1−p)`; useful depth `O(log s)`) | known; the upper bound (U) | 1500–2500 lines, using QICLean entropy (concavity, relative entropy) |
 | ABIN Thm 1 (classical `3^d` majority simulation) | known | 600–900 lines |
-| The `n^{polyloglog}` lower bound of §3 | new corollary, not formalizable soon | ≫ 10⁴ lines (all of Anshu et al.) |
+| Theorem 3.1 (`n^{polyloglog}` lower bound) | new corollary, proof on paper in §3 | ≫ 10⁴ lines (all of ACLNP) |
 | Settling (L) | open | — |
 
 **Recommendation.** Formalize (U) in the classical form first: Lemma 1 plus Thm 2 plus Thm 1
