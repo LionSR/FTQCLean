@@ -48,7 +48,7 @@ model needs `η` below the rate `q`.
 * The state averaged over the field is treated in `KickMemoryMean.lean`
   (`field_kick_memory_mean`), under measurability of the entries of the state in the field.
 * The choice of the scale `K` as a function of `L`, which gives a bound `exp(-c L^κ)` with
-  `κ = log₂ β / 7`.
+  `κ = log₁₂₈ β`, is in `KickMemoryScale.lean` (`field_kick_memory_scaled`).
 * The construction of a `ForcedPeriodNoise` from the kicks and a period Hamiltonian, round by
   round: `forcedAmplitudes_of_periods` gives the amplitudes of one period, but they are not put
   into the structure here.
