@@ -2019,3 +2019,4 @@ import FTQCLean.FT.SweepRule.Isotropic.Schedule
 import FTQCLean.FT.SweepRule.Unitary.Threshold
 import FTQCLean.FT.Postselection.CheckSteane
 import FTQCLean.FT.SweepRule.Unitary.Gates
+import FTQCLean.Quantum.Code.Qudit.HammingBound

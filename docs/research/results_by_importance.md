@@ -1401,7 +1401,11 @@ and none of this has been refereed.
   the qudit case, unrefereed. **Our proof for every `q ≥ 5`, uniform in `q`**
   (`qhb_qudit_uniform.md`, paper; **refereed: correct**, `referee_qhb_qudit_uniform.md`, margins
   recomputed independently in 50-digit arithmetic; the Li–Xing LP and two-centre identity for
-  `q`-ary codes are standard steps not re-proved; Lean infrastructure under way): the crude count `V·B_q(n,s) ≤ L(s)²` for
+  `q`-ary codes are standard steps not re-proved; **in Lean conditionally**:
+  `QCode.quditHammingBound_of_crude`, Quantum/Code/Qudit/{LiXing,Crude,Lloyd,HammingBound}, 874
+  lines, proves the Li–Xing bound and the two-centre identity for qudits, the crude count, Lemma
+  3_c, and that the crude inequality implies `K·V_t(n) ≤ dⁿ` for every qudit code; the crude
+  inequality itself for `d ≥ 5` is not yet in Lean): the crude count `V·B_q(n,s) ≤ L(s)²` for
   every `q ≥ 5`, `t ≥ 1`, `n ≥ 4t+1` (shorter lengths excluded by Singleton); `s = 1` and the
   reduction of every `s` to one step inequality hold for all `c = q² − 1 ≥ 24`; the remaining
   sufficient condition is monotone in `c` and `n`, closed for `q ≥ 8` at `c = 63`, `n = 4t+1` by
