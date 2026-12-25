@@ -386,4 +386,173 @@ theorem gCheck_avoids : ∀ ℓ ∈ (gCheck L t c ht htN U hU T hT R).circuit, �
 
 end Gadget
 
+/-! ### Positions -/
+
+theorem gridAdj_add (c a b : ℤ × ℤ) : GridAdj (c + a) (c + b) ↔ GridAdj a b := by
+  simp only [GridAdj, Prod.fst_add, Prod.snd_add, add_sub_add_left_eq_sub]
+
+/-- A point at most `ρ` from the origin in each coordinate. -/
+def InBox (ρ : ℤ) (p : ℤ × ℤ) : Prop := |p.1| ≤ ρ ∧ |p.2| ≤ ρ
+
+/-- Every qubit of the template lies at most `ρ` from its centre in each coordinate. -/
+structure Tmpl.Box (t : Tmpl) (ρ : ℤ) : Prop where
+  cat : ∀ k < t.N, InBox ρ (t.tpos k)
+  data : ∀ k < t.N, ∀ o, t.sl k = some o → InBox ρ o
+  anc : ∀ p < t.P, InBox ρ (t.apos p)
+
+section Positions
+
+variable {ι B : Type} [Fintype ι] [DecidableEq ι] [Fintype B] [DecidableEq B]
+  (L : Layout ι B) (t : Tmpl) (c : ℤ × ℤ)
+
+/-- The cat qubit of the template that a qubit stands for. -/
+noncomputable def nodeOf (v : ι ⊕ B) : ℕ :=
+  if h : ∃ k, k < t.N ∧ lab L t c k = v then Nat.find h else 0
+
+omit [Fintype ι] [Fintype B] in
+theorem nodeOf_lab {t : Tmpl} (ht : t.Valid) (htN : t.N ≤ L.NB) {k : ℕ} (hk : k < t.N) :
+    nodeOf L t c (lab L t c k) = k := by
+  have h : ∃ k', k' < t.N ∧ lab L t c k' = lab L t c k := ⟨k, hk, rfl⟩
+  simp only [nodeOf, h, ↓reduceDIte]
+  exact lab_injOn L t c ht htN (Nat.find_spec h).1 hk (Nat.find_spec h).2
+
+/-- **The positions of the qubits of the check of the template `t` at `c`.** The data qubits at
+their positions in the layout, the cat qubits and the ancillas at `c` plus their positions in the
+template. The ancilla of a parity has the same position in every round. -/
+noncomputable def gPos (R : ℕ) : Site (ι ⊕ B) (Fin R × Fin t.P) → ℤ × ℤ
+  | .inl (.inl q) => L.dpos q
+  | .inl (.inr _) => c
+  | .inr (.inl v) => c + t.tpos (nodeOf L t c v)
+  | .inr (.inr e) => c + t.apos e.2
+
+variable {t} (ht : t.Valid) (htN : t.N ≤ L.NB) (U : ι → Matrix F2 F2 ℂ)
+  (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset ι) (hT : Fits L t c T) (R : ℕ)
+
+omit [Fintype ι] [Fintype B] in
+/-- The check uses the cat qubits of the template, the ancillas and the data qubits of `T`. -/
+theorem gCheck_support_mem : ∀ ℓ ∈ (gCheck L t c ht htN U hU T hT R).circuit,
+    ∀ a ∈ (gCheck L t c ht htN U hU T hT R).support ℓ,
+      (∃ k < t.N, a = cat (lab L t c k)) ∨ (∃ e, a = anc e) ∨ ∃ q ∈ T, a = data (.inl q) := by
+  have hcat : ∀ v ∈ lab L t c 0 :: (gGrow L t c).map Prod.snd, ∃ k < t.N, v = lab L t c k := by
+    intro v hv
+    rw [gCat_eq L t c ht, List.mem_map] at hv
+    obtain ⟨k, hk, rfl⟩ := hv
+    exact ⟨k, by rw [List.mem_range'_1] at hk; omega, rfl⟩
+  intro ℓ hℓ a ha
+  rw [gCheck_circuit] at hℓ
+  simp only [List.mem_append, List.mem_cons, List.mem_map, List.mem_flatMap] at hℓ
+  rcases hℓ with ((rfl | ⟨pq, hpq, rfl⟩) | (⟨p, -, hp⟩ | ⟨q, hq, hql⟩)) | ⟨q, hq, rfl⟩
+  · simp only [Check.support, Finset.mem_singleton] at ha
+    exact Or.inl ⟨0, ht.pos, ha⟩
+  · obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hpq
+    rw [List.mem_range'_1] at hk
+    simp only [Check.support, Finset.mem_insert, Finset.mem_singleton] at ha
+    rcases ha with rfl | rfl
+    · exact Or.inl ⟨t.par k, (ht.par_lt k (by omega) (by omega)).trans (by omega), rfl⟩
+    · exact Or.inl ⟨k, by omega, rfl⟩
+  · simp only [verifyLocs, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl | rfl <;>
+      simp only [Check.support, Finset.mem_insert, Finset.mem_singleton] at ha
+    · exact Or.inr (Or.inl ⟨p, ha⟩)
+    · rcases ha with rfl | rfl
+      · exact Or.inl ⟨t.pa p.2, ht.pa_lt _ p.2.isLt, rfl⟩
+      · exact Or.inr (Or.inl ⟨p, rfl⟩)
+    · rcases ha with rfl | rfl
+      · exact Or.inl ⟨t.pb p.2, ht.pb_lt _ p.2.isLt, rfl⟩
+      · exact Or.inr (Or.inl ⟨p, rfl⟩)
+    · exact Or.inr (Or.inl ⟨p, ha⟩)
+  · obtain ⟨q', hq', rfl⟩ := mem_gSupp.1 (of_decide_eq_true (List.mem_filter.1 hq).2)
+    obtain ⟨k, hk, -⟩ := hcat _ (List.mem_filter.1 hq).1
+    obtain ⟨k', hk', hl, -⟩ := Fits.exists L t c hT hq'
+    simp only [coupleLocs, List.mem_cons, List.not_mem_nil, or_false] at hql
+    rcases hql with rfl | rfl | rfl <;>
+      simp only [Check.support, Finset.mem_insert, Finset.mem_singleton] at ha
+    · exact Or.inr (Or.inr ⟨q', hq', ha⟩)
+    · rcases ha with rfl | rfl
+      · exact Or.inl ⟨k', hk', by rw [hl]⟩
+      · exact Or.inr (Or.inr ⟨q', hq', rfl⟩)
+    · exact Or.inr (Or.inr ⟨q', hq', ha⟩)
+  · simp only [Check.support, Finset.mem_singleton] at ha
+    obtain ⟨k, hk, rfl⟩ := hcat q (by
+      rcases hq with rfl | ⟨pq, hpq, rfl⟩
+      exacts [List.mem_cons_self, List.mem_cons_of_mem _ (List.mem_map_of_mem hpq)])
+    exact Or.inl ⟨k, hk, ha⟩
+
+omit [Fintype ι] [Fintype B] in
+/-- **The check is local**: every qubit it uses lies at most `ρ` from `c` in each coordinate, if
+the template does. -/
+theorem gCheck_box {ρ : ℤ} (hbox : t.Box ρ) : ∀ ℓ ∈ (gCheck L t c ht htN U hU T hT R).circuit,
+    ∀ a ∈ (gCheck L t c ht htN U hU T hT R).support ℓ, InBox ρ (gPos L t c R a - c) := by
+  intro ℓ hℓ a ha
+  rcases gCheck_support_mem L c ht htN U hU T hT R ℓ hℓ a ha with ⟨k, hk, rfl⟩ | ⟨e, rfl⟩ |
+    ⟨q, hq, rfl⟩
+  · simp only [gPos, nodeOf_lab L c ht htN hk, add_sub_cancel_left]
+    exact hbox.cat k hk
+  · simp only [gPos, add_sub_cancel_left]
+    exact hbox.anc _ e.2.isLt
+  · obtain ⟨k, hk, hs⟩ := hT q hq
+    exact hbox.data k hk _ hs
+
+omit [Fintype ι] [Fintype B] in
+/-- **Every two-qubit gate of the check of a local template acts on neighbours of the grid.** -/
+theorem gCheck_adj (hloc : t.Local) : ∀ ℓ ∈ (gCheck L t c ht htN U hU T hT R).circuit,
+    ∀ a ∈ (gCheck L t c ht htN U hU T hT R).support ℓ,
+      ∀ b ∈ (gCheck L t c ht htN U hU T hT R).support ℓ, a ≠ b →
+        GridAdj (gPos L t c R a) (gPos L t c R b) := by
+  have two : ∀ (x y : Site (ι ⊕ B) (Fin R × Fin t.P)), GridAdj (gPos L t c R x) (gPos L t c R y) →
+      ∀ a ∈ ({x, y} : Finset _), ∀ b ∈ ({x, y} : Finset _), a ≠ b →
+        GridAdj (gPos L t c R a) (gPos L t c R b) := by
+    intro x y h a ha b hb hab
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
+    · exact absurd rfl hab
+    · exact h
+    · exact gridAdj_symm h
+    · exact absurd rfl hab
+  have one : ∀ (x : Site (ι ⊕ B) (Fin R × Fin t.P)), ∀ a ∈ ({x} : Finset _),
+      ∀ b ∈ ({x} : Finset _), a ≠ b → GridAdj (gPos L t c R a) (gPos L t c R b) := by
+    intro x a ha b hb hab
+    rw [Finset.mem_singleton] at ha hb
+    exact absurd (ha.trans hb.symm) hab
+  intro ℓ hℓ
+  rw [gCheck_circuit] at hℓ
+  simp only [List.mem_append, List.mem_cons, List.mem_map, List.mem_flatMap] at hℓ
+  rcases hℓ with ((rfl | ⟨pq, hpq, rfl⟩) | (⟨p, -, hp⟩ | ⟨q, hq, hql⟩)) | ⟨q, -, rfl⟩
+  · exact one _
+  · obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hpq
+    rw [List.mem_range'_1] at hk
+    have hpk := ht.par_lt k (by omega) (by omega)
+    refine two _ _ ?_
+    simp only [gPos, nodeOf_lab L c ht htN (show t.par k < t.N by omega),
+      nodeOf_lab L c ht htN (show k < t.N by omega), gridAdj_add]
+    exact hloc.grow k (by omega) (by omega)
+  · simp only [verifyLocs, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl | rfl
+    · exact one _
+    · refine two _ _ ?_
+      simp only [Check.endpt, gCheck, Check.tree, Check.std, gEnds, Bool.false_eq_true,
+        ↓reduceIte, gPos, nodeOf_lab L c ht htN (ht.pa_lt _ p.2.isLt), gridAdj_add]
+      exact (hloc.anc _ p.2.isLt).1
+    · refine two _ _ ?_
+      simp only [Check.endpt, gCheck, Check.tree, Check.std, gEnds, ↓reduceIte, gPos,
+        nodeOf_lab L c ht htN (ht.pb_lt _ p.2.isLt), gridAdj_add]
+      exact (hloc.anc _ p.2.isLt).2
+    · exact one _
+  · obtain ⟨q', hq', rfl⟩ := mem_gSupp.1 (of_decide_eq_true (List.mem_filter.1 hq).2)
+    obtain ⟨k, hk, hl, hs⟩ := Fits.exists L t c hT hq'
+    simp only [coupleLocs, List.mem_cons, List.not_mem_nil, or_false] at hql
+    rcases hql with rfl | rfl | rfl
+    · exact one _
+    · refine two _ _ ?_
+      have h1 : gPos L t c R (cat (.inl q')) = c + t.tpos k := by
+        simp only [gPos, ← hl, nodeOf_lab L c ht htN hk]
+      have h2 : gPos L t c R (data (.inl q')) = c + (L.dpos q' - c) := by
+        simp only [gPos, add_sub_cancel]
+      rw [h1, h2, gridAdj_add]
+      exact hloc.tooth k hk _ hs
+    · exact one _
+  · exact one _
+
+end Positions
+
 end VerifiedCat
