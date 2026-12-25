@@ -208,4 +208,4 @@ and none of this has been refereed.
   entanglement-breaking appear to map every state into the stabilizer polytope, which would
   explain why the channel method of arXiv:2611.34872 gives no bound magic in two qubits.
 * The general case of the weight-4 conjecture; the exact exponent of the renormalization group
-  decoder; the bivariate bicycle cover conjecture for checks of weight 6.
+  decoder; the bivariate bicycle cover conjecture for checks of weight 6 (no violation among the 2- and 3-covers of the four smallest codes of Bravyi et al., by information-set decoding; see `docs/research/conjectures.md`).
