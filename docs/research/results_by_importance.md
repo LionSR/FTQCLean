@@ -315,8 +315,11 @@ and none of this has been refereed.
    code (the GSJ-type `H_XY` check), coherent single-qubit data faults of any form, misreports and
    faulty syndrome rounds, all coefficients `≤ q`, after any `M` rounds the accepted component of
    the code sector orthogonal to the target magic state is at most `(256/5)(64Tq)³` times its
-   norm, `T = 4n + r`, no factor `M`. Not yet: the `[[7,1,3]]` instance (`H_XY^{⊗7}`), the check as
-   a circuit (hook errors). Not covered: a cultivation stage.
+   norm, `T = 4n + r`, no factor `M`. **The `[[7,1,3]]` instance** (`CheckSteane.steane_check_bound`,
+   250 lines; Steane code, `U = H_XY^{⊗7}`): for coefficients `≤ q ≤ 1/4352` and any `M`, the
+   accepted component orthogonal to the target magic state is at most `(256/5)(2176q)³` times the
+   code-sector norm (frame and basis existential). Not covered: the check as a circuit (hook
+   errors), a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
