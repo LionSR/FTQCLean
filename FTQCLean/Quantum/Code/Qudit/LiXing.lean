@@ -39,7 +39,10 @@ variable {d : ℕ} [NeZero d] {ι : Type*} [Fintype ι] [DecidableEq ι] (Q : QC
 `F j = ∑_{i ≤ n} f i K_i(j)` (Krawtchouk polynomials of `d²` letters): if `f ≥ 0` on
 `{0, …, n}`, `f 0 > 0`, `F j ≤ 0` for `δ ≤ j ≤ n`, and `F j ≤ λ f j` for `j < δ`, `j ≤ n`, then
 a qudit code of positive dimension `K` and distance at least `δ` has `dⁿ K ≤ λ` (the qudit form
-of the Li–Xing theorem quoted by Zhang–Chen, arXiv:2606.15558, before eq. (4)). -/
+of the Li–Xing theorem quoted by Zhang–Chen, arXiv:2606.15558, before eq. (4)). `f` is any
+certificate, not necessarily a Lloyd polynomial; `QCode.quditHammingBound_of_crude` uses
+`f = L_t²` and `λ = d^{2n} / V_t(n)`. The source states the theorem for qubits; this qudit form
+is a generalization, not a quotation. -/
 theorem quditLiXing (hQ : Q ≠ ⊥) {δ : ℕ} (hd : DistGE (X := fun _ : ι => ZMod d) Q δ)
     (f : ℕ → ℝ) (lam : ℝ) (hf : ∀ i ≤ Fintype.card ι, 0 ≤ f i) (hf0 : 0 < f 0)
     (hF : ∀ j ≤ Fintype.card ι, δ ≤ j →

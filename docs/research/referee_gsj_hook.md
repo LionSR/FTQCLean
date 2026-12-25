@@ -8,16 +8,16 @@ Date: 2026-12-25.
 `claude/eager-pasteur-1slsni`, claims the following about the `d = 3` double-cat check of
 Gidney–Shutty–Jones (arXiv:2409.17595), with `T† … T` in place of the repository's
 `S† … S` proxy:
-- a mid-check `X` fault on data 3 becomes `X₀X₃` on the data, invisible to the check and to
+- a mid-check `X` fault on data 3 becomes X₀X₃ on the data, invisible to the check and to
   the flags;
 - a later `X` on data 7 then gives an accepted state with conditional infidelity `1/2`;
 - with `S`, the same pair gives no logical error.
 
 So the `T` circuit has fault distance 2, and the proxy 3.
 
-**Method, independent of the author's scripts.** I fetched `make_chunk_d3_double_cat_check` from
+**Method, independent of the author's scripts.** I fetched `make_chunk_d3_double_cat_check()` from
 github.com/Strilanc/magic-state-cultivation, `src/cultiv/_construction/_cultivation_stage.py`,
-branch `main`, with `curl` from raw.githubusercontent.com, and transcribed it:
+branch `main`, with curl from raw.githubusercontent.com, and transcribed it:
 - data qubits `0,3,5,7,8,10,11`;
 - partners `12,9,4,2,6,1` in `|+⟩`;
 - `S_DAG` on the data;
@@ -52,7 +52,7 @@ I wrote my own 13-qubit state-vector simulation; the scripts are in
 - The `X` on partner 1 is invisible to `MX 1`.
 - The check and flag detectors accept with probability 1.
 - On the output, the fault acts exactly as `(G X G†)₀ (G X G†)₃` on the ideal output; I checked
-  this as an exact identity of state vectors for `G = T`. That is `X₀X₃` in the rotated frame.
+  this as an exact identity of state vectors for `G = T`. That is X₀X₃ in the rotated frame.
 
 If the `X` on data 3 occurs before the first `CX 3 1` layer, it is copied to partner 1 twice and
 cancels there.
@@ -67,13 +67,13 @@ cancels there.
 
 The mechanism:
 - `T X T† = (X+Y)/√2`, so the hook becomes `½(XX + XY + YX + YY)` on qubits `0, 3`.
-- Together with `X₇`, only the `X₀X₃X₇` component passes all stabilizers. Its amplitude is
+- Together with `X₇`, only the X₀X₃X₇ component passes all stabilizers. Its amplitude is
   `1/2`, hence probability `1/4`.
 - `{0,3,7}` is a weight-3 logical `X̄` of this color code: it commutes with all three
   `Z`-plaquettes, and it is not a stabilizer.
 - `|⟨T̄|X̄|T̄⟩|² = 1/2`.
-- In the proxy the hook becomes `Y₀Y₃`, which together with `X₇` anticommutes with the plaquette
-  `X₃X₅X₁₀X₇`, so the pair is rejected.
+- In the proxy the hook becomes Y₀Y₃, which together with `X₇` anticommutes with the plaquette
+  X₃X₅X₁₀X₇, so the pair is rejected.
 
 The author's "code-space component `0.354|m̄⟩ + 0.354|wrong⟩`" is exactly this: `0.354² · 2 = 1/4`.
 
@@ -101,12 +101,12 @@ model:
   remark on this.
 
 **(c) Later steps of the protocol in the repository.**
-* **`d = 3` cultivation** (`make_inject_and_cultivate_chunks_d3`): this check is the last
+* **`d = 3` cultivation** (`make_inject_and_cultivate_chunks_d3()`): this check is the last
   cultivation chunk. Afterwards come stabilizer measurements, in the escape stage or in a
   hardware readout. They do **not** detect the pair: the surviving component `X̄` is an
   undetectable logical. This is case (b).
-* **`d = 5` cultivation** (`make_inject_and_cultivate_chunks_d5`): it continues with the growth
-  to `d = 5`, three superdense cycles and `make_chunk_d5_double_cat_check`. I modelled the
+* **`d = 5` cultivation** (`make_inject_and_cultivate_chunks_d5()`): it continues with the growth
+  to `d = 5`, three superdense cycles and `make_chunk_d5_double_cat_check()`. I modelled the
   later check as an ideal projection onto `M = +1`. It passes with probability `1/2`, and the
   passing state has fidelity **1**. So in the `d = 5` pipeline this pair is erased by the later
   check.

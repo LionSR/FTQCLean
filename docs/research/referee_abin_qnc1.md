@@ -2,7 +2,7 @@
 
 **Referee.** An independent referee in another session. It is an AI session.
 
-**Text read.** `claude/outlook-qldpc-lean` at `7b5fa984`. That is a descendant of `e8d388be`, and the two files read
+**Text read.** `claude/outlook-qldpc-lean` at `7b5fa984`. That is a descendant of e8d388be, and the two files read
 are the version reviewed here.
 
 **Sources read in the arXiv PDFs (pdftotext):**
@@ -11,7 +11,7 @@ are the version reviewed here.
   4.2.3 (Thm 4.9 with its proof) and §5;
 * Aharonov–Ben-Or, quant-ph/9906129: abstract, §8.2–8.3 and the conclusion.
 
-**Not read.** Ahn's 2004 thesis: the host `thesis.library.caltech.edu` is blocked for this session.
+**Not read.** Ahn's 2004 thesis: the host thesis.library.caltech.edu is blocked for this session.
 
 ## Verdict
 
@@ -46,8 +46,8 @@ operates as follows: A unitary operation operates on the qubit and a state of th
 density matrix to the n qubits of the circuit". Three consequences:
 
 * The environment is traced out after each step, so the noise is Markovian per step. The note's reading is right.
-* ABIN's damage acts **per qubit**. The note's `NoisyQ_p` allows an arbitrary CPTP map, correlated across the damaged
-  set. That is a **superset** of ABIN's noise, so a simulation in `NoisyQ_p` is a simulation in ABIN's model.
+* ABIN's damage acts **per qubit**. The note's NoisyQ_p allows an arbitrary CPTP map, correlated across the damaged
+  set. That is a **superset** of ABIN's noise, so a simulation in NoisyQ_p is a simulation in ABIN's model.
   Correct, but say so explicitly.
 * ABIN's gates are noiseless, and idle wires are damaged too (§1: "A wire that connects … will thus have d′ − d time
   units"). The note's model has both.
@@ -86,7 +86,7 @@ final measurement attached to the INIT and measurement locations) is right.
   `t`. (S2) replaces it by `CNOT(c → q)`, with `c` the output of `Gad_t^{(x_i)}`.
 * The delayed-bit gadget (I2′) is correct. ACLNP's proof of Lemma 5.1 uses only `MAJ(0, 0, c) = 0` and the
   factorization of Pauli faults across copies, and both hold with `b` in place of 0.
-* The CNOT location has two qubits, so its fault probability is at most `2p`. Counting a bad `Gad` as a fault at that
+* The CNOT location has two qubits, so its fault probability is at most `2p`. Counting a bad Gad as a fault at that
   location is ACLNP's Thm 5.5 rule.
 * `t ≤ D_tot`, so the copy count is at most `poly(n)·3^{D_tot/5}`, which is within the bound (S6).
 * No error.
@@ -115,7 +115,7 @@ final measurement attached to the INIT and measurement locations) is right.
     `D = c log n`.
   * (S4) adds `O(log n_L) = O(log log n)`.
   * (S2) adds nothing: it replaces gates.
-* **Gadgets.** `Gad_t` uses `3^{⌊t/5⌋}` qubits (ACLNP's proof: `h = 5`, `j = ⌊t/h⌋`, width `3^j`).
+* **Gadgets.** Gad_t uses `3^{⌊t/5⌋}` qubits (ACLNP's proof: `h = 5`, `j = ⌊t/h⌋`, width `3^j`).
   * With `t ≤ D_tot` this is at most `3^{D_tot/5} = 2^{O(log n·polyloglog n)} = n^{O(c·polyloglog n)}`.
   * The `O(log n)` part of `D_tot` contributes only `n^{O(1)}`.
 * **Width.** The number of INIT sites and input sites is at most `W̃·D_tot = poly(n)`, so the width is

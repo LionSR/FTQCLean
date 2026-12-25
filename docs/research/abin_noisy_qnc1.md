@@ -15,7 +15,7 @@ Date: 2026-12-25. Paper only, nothing in Lean. Question 4 of `old_ftqc_open_ques
 **Summary.**
 - **Precise question (§1), and what is known (§2).** The question is still open. The closest
   result is Anshu–Chen–Liu–Nguyen–Pattison (arXiv:2612.27326, December 2026). It simulates
-  constant-depth circuits with unbounded fan-out (`QNC⁰_f`), not `QNC¹`.
+  constant-depth circuits with unbounded fan-out (QNC⁰\_f), not QNC¹.
 - **A reduction (§3, proved from ABIN's results).** The question is equivalent to the existence
   of **measurement-free** fault tolerance *with* fresh qubits, with **constant depth overhead**, and
   with size overhead allowed to be as large as `2^{O(depth)}`.
@@ -30,7 +30,7 @@ Date: 2026-12-25. Paper only, nothing in Lean. Question 4 of `old_ftqc_open_ques
     exponential error suppression.
   - If the lemma of §4 holds with a full fault-path analysis, the answer to ABIN's question is
     **yes** for local stochastic noise (e.g. depolarizing): polynomial-size noisy circuits without
-    fresh qubits compute exactly `QNC¹`.
+    fresh qubits compute exactly QNC¹.
 
 ## 1. The question, precisely
 
@@ -51,7 +51,7 @@ qubit in a fixed pure state, so the noise does not cool. Non-unital noise acts a
 (Ben-Or–Gottesman–Hassidim, arXiv:1301.1995) and changes the question.
 
 **Simulation.** A family of noisy circuits *computes* a language if the final measurement of an
-output qubit gives the answer with probability at least 2/3. `NoisyP` is the class computed by
+output qubit gives the answer with probability at least 2/3. NoisyP is the class computed by
 uniform polynomial-size noisy circuits in this model.
 
 **Known (ABIN).**
@@ -59,7 +59,7 @@ uniform polynomial-size noisy circuits in this model.
   `(1−p)^d · size`. So `NoisyP ⊆ QNC¹`: the effective depth is `O(log size)`.
 - **Lower bound (their Theorem 4).** A circuit of size `s` and depth `d` is simulated with size
   `O(s polylog s) · 2^{O(d polylog d)}` and depth `O(d polylog d)`. Hence quasi-polynomial noisy
-  circuits compute `QNC¹`.
+  circuits compute QNC¹.
 - **Their mechanism.** A qubit needed fresh at time `t` is produced by a tree of majority gates on
   `3^t` qubits initialized at time 0. The `polylog d` in the depth comes from the fault-tolerance
   scheme with fresh qubits that they use (Aharonov–Ben-Or), whose depth overhead is polylog.
@@ -83,8 +83,8 @@ uniform polynomial-size noisy circuits in this model.
   measurement, local stochastic noise. "Any n-qubit quantum circuit in QNC⁰_f can be efficiently
   simulated by a noisy quantum circuit on poly(n) qubits with depth O(log n)." The depth is
   `D · polyloglog(WD) + O(log WD)` for an ideal circuit of depth `D` and width `W`. So for
-  `D = Θ(log n)` it exceeds `O(log n)`, and their scheme does not give `QNC¹`. In the parts I could
-  read, they do not mention `QNC¹`.
+  `D = Θ(log n)` it exceeds `O(log n)`, and their scheme does not give QNC¹. In the parts I could
+  read, they do not mention QNC¹.
 * **Constant time overhead.** Gottesman (arXiv:1310.2984) says the time overhead of concatenated
   codes "can be brought down to just a constant factor" (with polylog space). That uses
   measurements, instantaneous classical decoding and Pauli frames. ABIN's model has none of these:
@@ -172,7 +172,7 @@ with `L_k = log₂(1/p_k)`. With `m_k = k²`,
 `L_k / 2^k ≥ L_0 − Σ_{j ≥ 1} (2j² + 2 log₂(A j²) + log₂ C) / 2^j = L_0 − K`,
 for a constant `K`. So if `p < 2^{−K}` (the threshold), then `L_k ≥ 2^k (L_0 − K)`. The suppression
 is doubly exponential, and `k = log₂ log n + O(1)` levels give per-location logical failure
-`n^{−ω(1)}`. That is enough for the `poly(n)` logical locations of a `QNC¹` circuit.
+`n^{−ω(1)}`. That is enough for the `poly(n)` logical locations of a QNC¹ circuit.
 
 **What a full proof must check.** Each is an adaptation of standard machinery; I did not write it
 out.
@@ -196,16 +196,16 @@ out.
 If the lemma holds, Proposition (a) applies with `λ = O(1)` and polylog size overhead, so
 **`NoisyP = QNC¹`** for local stochastic (e.g. depolarizing) noise below a constant threshold.
 
-## 5. The opposite direction (upper bounds below `QNC¹`)
+## 5. The opposite direction (upper bounds below QNC¹)
 
 Nothing found. ABIN's entropy bound is tight up to the depth overhead (§3). A class strictly
-below `QNC¹` would require proving that **no** measurement-free scheme has constant depth overhead.
-That would contradict §4 if §4 is correct. I do not believe an upper bound strictly below `QNC¹`
+below QNC¹ would require proving that **no** measurement-free scheme has constant depth overhead.
+That would contradict §4 if §4 is correct. I do not believe an upper bound strictly below QNC¹
 holds for stochastic noise.
 
 ## 6. Novelty and status
 
-* **Not new:** ABIN's two bounds; Ben-Or–Gottesman–Hassidim; Anshu et al.'s `QNC⁰_f` result; and
+* **Not new:** ABIN's two bounds; Ben-Or–Gottesman–Hassidim; Anshu et al.'s QNC⁰\_f result; and
   Gottesman's remark that concatenation can have constant time overhead with measurements and
   classical processing.
 * **New as far as I found:**

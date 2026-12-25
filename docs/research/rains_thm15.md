@@ -33,7 +33,7 @@ The natural reduction to Theorem 14 does need purity (§2, checked on Shor's cod
   - **Zhang–Chen**, arXiv:2606.15558: "The Rains shadow bound gives n≥6t−1 for every nontrivial binary code correcting t errors". This is cited, not proved, and their Theorem 1 claims to hold "without assuming either nondegeneracy or additivity".
   - **Grishin–Zabokritskiy**, arXiv:2610.30088 §2.4: "Rains's length bound for binary codes [16, Theorem 15] shows that every binary code satisfies it". This is applied to arbitrary exact codes, without proof.
 
-  Not read: Nebe–Rains–Sloane (the host `neilsloane.com` is not reachable from this session), and the two IEEE papers (paywalled).
+  Not read: Nebe–Rains–Sloane (the host neilsloane.com is not reachable from this session), and the two IEEE papers (paywalled).
 
 ## 2. The Bell-pair reduction needs purity
 
@@ -102,7 +102,7 @@ certificate at length `6t − 2`), its corollary `QCode.le_card_add_one_div_six_
 (`t ≤ ⌊(n+1)/6⌋`), and the even-distance part, `QCode.six_mul_add_four_le_card_of_distGE_even`
 (`FTQCLean/Quantum/Code/RainsEvenFinal.lean`). The "Moreover" statement is proved only in part:
 `QCode.not_distGE_of_card_eq_six_mul_sub_one` (`RainsMoreover.lean`) excludes `K ≥ 3` at
-`n = 6t − 1` for `t ≤ 7`; that the code is the even subcode of a `((6t−1, 1, 2t+1))` is not proved.
+`n = 6t − 1` for every `t` (`RainsMoreoverAll.lean`; first for `t ≤ 7` by kernel certificates); that the code is the even subcode of a `((6t−1, 1, 2t+1))` is not proved.
 
 ## 4. Consequences
 
@@ -119,7 +119,7 @@ certificate at length `6t − 2`), its corollary `QCode.le_card_add_one_div_six_
 
 ## 5. To close the gap
 
-1. **Read the candidate sources.** Rains, IEEE TIT 44 (1998) 134–139 (does it treat impure additive codes with `k > 0`, and how?), the journal version IEEE TIT 45 (1999), and Nebe–Rains–Sloane Theorem 13.4.1. This needs library access; `neilsloane.com` is blocked here.
+1. **Read the candidate sources.** Rains, IEEE TIT 44 (1998) 134–139 (does it treat impure additive codes with `k > 0`, and how?), the journal version IEEE TIT 45 (1999), and Nebe–Rains–Sloane Theorem 13.4.1. This needs library access; neilsloane.com is blocked here.
 2. **Find the certificate family.** Find closed-form shadow-LP certificates for `((6t − 2, 2, 2t + 1))` for all `t`. The exact certificates for `t ≤ 8` are the data to fit.
 3. **Extend Theorem 14 directly.** Prove Theorem 14 for states of the Bell form of §2: an impurity profile `A_{Ψ,w} = A_{C,w}` for `w ≤ d`, where `C` has `A = B` below `d`.
 

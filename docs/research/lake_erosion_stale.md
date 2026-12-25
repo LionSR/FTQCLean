@@ -132,11 +132,11 @@ lock-seeded configurations of `lake_finite_v_turn.md` (4 anyons, stale fields ne
 
 A new module `FiniteVErosionStale.lean`, adapting `FiniteVErosion.lean` without editing it:
 - `Mp, Mm` for `runFrom`;
-- `Stale`;
+- `Stale`†;
 - `hole_mm`/`hole_mp` with stale holes and the drift bound;
 - `mm_genuine`/`mp_genuine` (Lemma 1);
 - the two fronts with the two-phase `f`;
-- `erosion_clear_stale`;
+- `erosion_clear_stale`†;
 - the instance of `ErosionV`.
 
 Estimate: 700–1000 lines, most of them adapted from `FiniteVErosion`. The leak and turn machinery
@@ -199,7 +199,7 @@ Both need a new argument.
   feedback. This reading is ours; the paper does not say it.
 - *Cap (Eq. 13, Sec. 4).* `m± ∈ {0, …, m_max}` with `m_max = ⌈log₂ L⌉`. The overflow rule is not
   stated in the parts read, so both natural ones are tested:
-  - `sat`: `m + 1 > m_max ↦ m_max`;
+  - sat: `m + 1 > m_max ↦ m_max`;
   - `reset`: `m + 1 > m_max ↦ 0`.
 
 **Result** (`lake_erosion_stale/capped.py`, `capped2.py`, `capped3.py`). The Lean counterexample's
@@ -207,15 +207,15 @@ fields, clipped to the cap, with `W = v + 1` fixed, clear at:
 
 | `m_max` | 16 | 32 | 64 | 128 |
 |---|---|---|---|---|
-| `v = 3` (`sat` = `reset`) | 6 | 10 | 18 | 34 |
-| `v = 6` (`sat`; `reset`) | 5 | 6 | 10 | 16 |
+| `v = 3` (sat = `reset`) | 6 | 10 | 18 | 34 |
+| `v = 6` (sat; `reset`) | 5 | 6 | 10 | 16 |
 
 For `v = 6` the two rules agree except at `m_max = 32`, where `reset` gives 7.
 
 So the lock survives the cap, but only for about `m_max / (v + 1)` steps. A stale value `m₀ + (t+1)v`
 can stay below the cap only while `(t+1) v < m_max`. After that:
 - under `reset`, every stale message has become `0`, so the field is trivial;
-- under `sat`, stale messages read `m_max`, which never beats a genuine reading.
+- under sat, stale messages read `m_max`, which never beats a genuine reading.
 
 A short random search with hill climbing (`v = 3`, `m_max = 24`, `W = 3, 4, 6`) found nothing slower
 than the clipped lock, and no configuration that never clears.
@@ -230,4 +230,4 @@ For `m_max < v + 2` the cap is below the island's own reading distance, and the 
 non-clearing or escaping runs occur. Such caps are excluded above.
 
 **Not proved.** The `O(m_max / v)` bound. The step "after `m_max / v` steps the field is
-effectively trivial" is easy under `reset`. Under `sat` it needs an argument about saturated values.
+effectively trivial" is easy under `reset`. Under sat it needs an argument about saturated values.

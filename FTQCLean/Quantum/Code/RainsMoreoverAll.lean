@@ -67,11 +67,11 @@ noncomputable def E (t : ℕ) : ℚ⟦X⟧ := ((1 - X ^ 2 : ℚ⟦X⟧) ^ (2 * t
 
 theorem coeff_E_even (t l : ℕ) :
     coeff (2 * l) (E t) = ((2 * t + 1 + l).choose (2 * t + 1) : ℚ) := by
-  rw [E, show 2 * t + 2 = (2 * t + 1) + 1 by ring, RainsEven.coeff_inv_one_sub_X_sq_pow,
+  rw [E, show 2 * t + 2 = (2 * t + 1) + 1 by ring, PowerSeries.coeff_invOneSubSq,
     ite_eq_left (dvd_mul_right 2 l), Nat.mul_div_cancel_left l two_pos]
 
 theorem coeff_E_odd (t r : ℕ) (h : r % 2 = 1) : coeff r (E t) = 0 := by
-  rw [E, show 2 * t + 2 = (2 * t + 1) + 1 by ring, RainsEven.coeff_inv_one_sub_X_sq_pow,
+  rw [E, show 2 * t + 2 = (2 * t + 1) + 1 by ring, PowerSeries.coeff_invOneSubSq,
     ite_eq_right (by omega)]
 
 /-- The coefficients of a quartic times a power series. -/
@@ -333,8 +333,8 @@ theorem pair_wB (t i : ℕ) (ht : 1 ≤ t) (hi : i ≤ 6 * t - 1) :
     (t : ℚ) * 2 ^ (2 * t) * (2 * t - 1).factorial *
       (pair (6 * t - 1) (wB t) (kgen (6 * t - 1) i) : ℚ) =
       2 ^ (6 * t - 6) * 120 * (Dm t i + Dp t i) := by
-  rw [RainsEven.pair_eq_coeff (M := 2 * t) (by omega) (wB t) 1 (Pv * E t) _ _
-    (fun j => RainsEven.coeff_kser _ _ j) (fun j hj => by rw [wB, ite_eq_right (by omega)])
+  rw [QCode.RainsGeneral.pair_eq_coeff (M := 2 * t) (by omega) (wB t) 1 (Pv * E t) _ _
+    (fun j => QCode.RainsGeneral.coeff_kser _ _ j) (fun j hj => by rw [wB, ite_eq_right (by omega)])
     (fun j hj => by rw [wB, ite_eq_left hj, one_mul, ← pv_coeff]; push_cast; rfl), one_mul,
     show Pv * E t * ((1 + C (3 : ℚ) * X) ^ (6 * t - 1 - i) * (1 - X) ^ i) =
       (C 15 + C 18 * X + C 20 * X ^ 2 + C 46 * X ^ 3 + C 29 * X ^ 4) *
@@ -362,8 +362,8 @@ theorem pair_wS (t i : ℕ) (ht : 1 ≤ t) (hi : i ≤ 6 * t - 1) :
     (t : ℚ) * 2 ^ (2 * t) * (2 * t - 1).factorial *
       (pair (6 * t - 1) (wS t) (kgen (6 * t - 1) i) : ℚ) =
       2 ^ (6 * t - 6) * 120 * (Dp t i - Dm t i) := by
-  rw [RainsEven.pair_eq_coeff (M := 2 * t) (by omega) (wS t) 4 (Pu * E t) _ _
-    (fun j => RainsEven.coeff_kser _ _ j) (fun j hj => by rw [wS, ite_eq_right (by omega)])
+  rw [QCode.RainsGeneral.pair_eq_coeff (M := 2 * t) (by omega) (wS t) 4 (Pu * E t) _ _
+    (fun j => QCode.RainsGeneral.coeff_kser _ _ j) (fun j hj => by rw [wS, ite_eq_right (by omega)])
     (fun j hj => by rw [wS, ite_eq_left hj, ← pu_coeff]; push_cast; rfl),
     show Pu * E t * ((1 + C (3 : ℚ) * X) ^ (6 * t - 1 - i) * (1 - X) ^ i) =
       (C 0 + C 7 * X + C 0 * X ^ 2 + C 9 * X ^ 3 + C 16 * X ^ 4) *

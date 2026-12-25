@@ -82,7 +82,10 @@ def quditVolume (d t n : ℕ) : ℕ := ∑ i ∈ range (t + 1), (d ^ 2 - 1) ^ i 
 
 /-- **The qudit quantum Hamming bound from the crude inequality**: if
 `V_t(n) B_{d²−1}(t, n, s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t` (`s ≤ n`), then every qudit code of
-positive dimension `K` and distance at least `2t + 1` has `K V_t(n) ≤ dⁿ`. -/
+positive dimension `K` and distance at least `2t + 1` has `K V_t(n) ≤ dⁿ`. Any `d ≥ 1`, not
+necessarily prime. The hypothesis `hpoly` is a concrete numerical inequality; it is proved for
+every `d ≥ 5`, `t ≥ 1`, `n ≥ 4t + 1` by `QuditCert.crude` (`Cert.lean`), and it holds, for
+example, for `d = 3`, `t = 1`, `n = 4`, where the bound gives `K ≤ 2`. -/
 theorem quditHammingBound_of_crude (t : ℕ) (hQ : Q ≠ ⊥)
     (hd : DistGE (X := fun _ : ι => ZMod d) Q (2 * t + 1))
     (hpoly : ∀ s, 1 ≤ s → s ≤ 2 * t → s ≤ Fintype.card ι →
@@ -162,5 +165,23 @@ theorem quditHammingBound_of_crude (t : ℕ) (hQ : Q ≠ ⊥)
     · rw [hc0 rfl, hL0]; nlinarith
     · have hcB' : (c : ℝ) ≤ QuditCrude.Bq (d ^ 2 - 1) t n j := by exact_mod_cast hcB hj0
       exact (mul_le_mul_of_nonneg_left hcB' hVpos.le).trans (hpoly j hj0 (by omega) hj)
+
+/-- **One checked instance of the crude inequality: qutrit codes of length 4 with distance 3.**
+For `d = 3`, `t = 1`, `n = 4` the hypothesis `hpoly` of `quditHammingBound_of_crude` holds
+(`33 · 9 ≤ 24²` and `33 · 4 ≤ 15²`, by `decide`), so every qutrit code of length 4, positive
+dimension `K` and distance at least 3 has `33 K ≤ 81`, i.e. `K ≤ 2`. This is a single instance,
+checking that the theorem is usable; `d = 3` is not covered by the general argument for
+`d² − 1 ≥ 20`. -/
+theorem quditHamming_three_one_four (hn : Fintype.card ι = 4) (C : QCode (ι → ZMod 3))
+    (hC : C ≠ ⊥) (hd : DistGE (X := fun _ : ι => ZMod 3) C 3) : finrank ℂ C * 33 ≤ 81 := by
+  have hV : quditVolume 3 1 4 = 33 := by decide
+  have h := C.quditHammingBound_of_crude 1 hC hd fun s h1 h2 h3 => by
+    rw [hn, hV]
+    interval_cases s
+    · rw [show QuditCrude.Bq (3 ^ 2 - 1) 1 4 1 = 9 by decide,
+        show QuditLloyd.lloyd (3 ^ 2 - 1) 1 4 1 = 24 by decide]; norm_num
+    · rw [show QuditCrude.Bq (3 ^ 2 - 1) 1 4 2 = 4 by decide,
+        show QuditLloyd.lloyd (3 ^ 2 - 1) 1 4 2 = 15 by decide]; norm_num
+  rwa [hn, hV] at h
 
 end QCode
