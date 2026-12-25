@@ -1968,3 +1968,4 @@ import FTQCLean.FT.WeylHistory
 import FTQCLean.FT.Postselection.MemorylessPostselection
 import FTQCLean.FT.SweepRule.Async.Zones
 import FTQCLean.Stabilizer.DegenerateHammingTwo
+import FTQCLean.FT.SweepRule.Async.BadBoxes
