@@ -264,6 +264,7 @@ import FTQCLean.Codes.Bosonic.GKPTensor
 import FTQCLean.Codes.Bosonic.SpacedDephasing
 import FTQCLean.Codes.Bosonic.SpacedFock
 import FTQCLean.Codes.Bosonic.SpacedRotation
+import FTQCLean.Codes.Bosonic.Displacement
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Small
