@@ -1036,6 +1036,91 @@ For B we found no earlier proof.
 
 **Cost in Lean**: B has about 1080 lines without the converse. A is not in Lean (estimate 200 lines).
 
+## Statement 29 (quasi-static random signs, on paper only)
+
+The noise of Statement 28 B with one change: every pair keeps its sign `ε_{ss'}` in all rounds. Different
+pairs are independent. Nothing in this section is proved in Lean.
+
+**The question.** Do the amplitudes of the same pair in different rounds add up, or do the syndrome
+measurements between the rounds prevent this?
+
+**Answer in short.**
+
+* If every noisy round is followed by one ideal round, the memory works for every `α > 1` (Proposition 1).
+* With noisy extraction only, the amplitudes of different rounds are kept apart in the examples below, but
+  the error *rates* stay the same in all rounds. For `1 < α ≤ 2` the averaged noise is then not locally
+  stochastic for any rate below one (Proposition 2), so the proof of Statement 28 B cannot be extended.
+  Whether the memory works is **open**.
+* For `α > 2` and small `λ` nothing is new: `pair_memory` holds for all signs, also fixed ones.
+
+**Proposition 1 (ideal rounds in between).** After every noisy round let there be an ideal syndrome
+measurement and the correction by the decoder. Let the signs of each single round be independent and uniform,
+with *any* dependence between the rounds. Let `b = 4 L² exp(-A L^(1/7) / 63)` be the bound of
+`random_sign_memory` for one round. Then for every code state `ψ` the average over the signs of the trace
+distance between `ψ` and the state after `T` rounds is at most `T √b`.
+
+*Proof.* Let `N_t` be the channel of the round `t` with the ideal measurement and the correction, for given
+signs. The infidelity of `N_t(ψ)` has the average at most `b`, because it is linear in the state. The trace
+distance to the pure state `ψ` is at most the square root of the infidelity, so its average is at most `√b`.
+Further
+
+`N_T ⋯ N_1(ψ) - ψ = ∑_t N_T ⋯ N_{t+1}(N_t(ψ) - ψ)`,
+
+and channels do not increase the trace distance. Only the signs of one round occur in each term. ∎
+
+The average is here outside the trace distance, so by Markov's inequality the bound also holds for typical
+signs. The counterexample to equation (80) of Aliferis, Gottesman and Preskill, quant-ph/0504218 (§11.6),
+where superposed syndromes at the input let different error classes interfere, does not apply: the input
+in every term is the code state `ψ` itself. This is also why the proof needs an ideal round. After a noisy
+round the state depends on the signs, and the next round has the same signs.
+
+**Proposition 2 (no local stochastic bound).** Let `1 < α ≤ 2` and `λ > 0`. There are pair terms in the class
+of Statement 28 B with `|g| ≤ λ (1 + d)^(-α)` and one data qubit `a` such that, for all constants `C` and
+`p < 1`, there are `n` and `L₀` with: for all `L ≥ L₀`, with ideal operations between the periods, the
+probability, averaged over quasi-static signs, that `a` has an error in each of the first `n` rounds is
+larger than `C p^n`.
+
+*Proof.* In the period after the preparations take only the terms `ε_u g_u X_a Z_u`,
+`g_u = λ (1 + d(a,u))^(-α)`, for all face ancillas `u`. They commute. The ancillas are in the state `|0⟩`,
+so `Z_u = 1` and the period is `exp(-i h X_a)` with `h = ∑_u ε_u g_u`, the same in every round. The ideal face
+measurement of the round shows if `X_a` has acted. So the rounds do not interfere, and for given signs `a`
+has an error with the probability `sin² h` in every round, independently. The average for `n` rounds is
+`E[sin^(2n) h]`. Choose `δ` with `cos² δ > p`. As `α ≤ 2`, `∑ g_u` diverges with `L`, and `g_u` goes to zero with the
+distance. So the signs in a fixed ball can be chosen such that their part of `h` is within `δ/2` of `π/2`.
+As `α > 1`, `∑ g_u²` converges, so for a large ball the rest has a variance of at most `(δ/4)²`, and is at most `δ/2`
+with probability at least `3/4`. So `|h - π/2| ≤ δ` has a probability `q > 0` that does not depend on `L`,
+and `E[sin^(2n) h] ≥ q cos^(2n) δ`, which is larger than `C p^n` for large `n`. ∎
+
+*Numbers.* For `λ = 0.4`, `L = 512` and 4000 samples of the signs, `E[sin^(2n) h]^(1/n)` for `n = 1, 4, 16, 64` is
+`0.21, 0.45, 0.75, 0.91` for `α = 1.5`, and `0.03, 0.08, 0.17, 0.24` for `α = 2.5`.
+
+*What this means.*
+
+* The sum over the partners `u` in one round is coherent, the sum over the rounds is not. The field `h`
+  has the typical size `λ`, but it is unbounded for `α ≤ 2`. So a small positive density of qubits is bad in
+  all rounds. This is quenched disorder with bad columns in space-time.
+* It is not a failure of the memory. If the terms act on a set of data qubits without closed loops, the syndrome
+  determines the error, and the noise is exactly independent bit flips with fixed random rates
+  `sin² h_a`, independent for different `a`. The bad qubits are rare in space.
+* The present proof fails, not only the bound. In a bad column there are faults at almost all time scales, so
+  for `T` larger than about `L` the sets `rest E j` of `BoxHierarchy.lean` do not become empty. That is only a
+  sufficient condition for the machine. We do not know if the machine itself fails.
+
+*Pairs of data qubits.* For terms `X_a X_b` between data qubits there is no such static field to first order.
+In the code state, for `L ≥ 3`, the field `h_{a,t} = ∑_b ε_{ab} g_{ab} X_b` at the round `t` has the second moment
+`∑_b g_{ab}²` for **every** choice of the signs, because `⟨X_b X_{b'}⟩ = 0` for `b ≠ b'`. With ideal face
+measurements between the rounds the values of the `X_b` are independent for different rounds, up to
+products over closed loops, so `E ∏_t h_{a,t}² = (∑_b g_{ab}²)^n`. So the static fields come from qubits in a
+known product state, the ancillas, as in Statement 27. This is for ideal extraction and first order only.
+
+**What a positive theorem would need.** Boxes that are long in time around the bad columns, and a decoder that
+corrects around a column that is bad at all times. Related results, of which we read only abstracts or
+summaries: A. Klein, Ann. Probab. 22, 1227 (1994), multiscale proof of extinction of percolation and
+contact processes in a random environment; A. Strikis, S. Benjamin and B. Brown, arXiv:2111.06432, a threshold
+for a planar array with a finite density of fabrication defects at known places. Neither is for unknown
+random couplings. One round of searches found no paper on this noise. The simplest open case is
+independent bit flips with fixed random rates and noisy syndromes.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
