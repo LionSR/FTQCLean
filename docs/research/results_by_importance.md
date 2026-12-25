@@ -461,7 +461,12 @@ and none of this has been refereed.
     injection theorem with one joint measurement done by this noisy circuit; composition is at the
     logical level (ideal decoding and re-encoding between operations), the other blocks still use
     the `IsNoisyClifford` model, the factorization of the protocol through this measurement is a
-    hypothesis, and the separate rounds before and after the merge are not modelled; `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
+    hypothesis; `FowlerCircuit.seamFail_le`, `FowlerCircuit.diamondNorm_seamMeasurement_sub_le`,
+    `FowlerCircuit.distilled_injection_seam`: the same for one circuit of separate rounds, merged
+    rounds and separate rounds, with noisy preparation and measurement of the seam qubits and
+    truncated checks beside the seam, decoded at once (threshold `p < 1/1150`); still one merge per
+    circuit, ideal encoding before and ideal checks after, composition only through ideal decoding
+    and re-encoding, an outcome term growing with the rounds before the merge; `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
     every qubit state with the two decoded expectations has fidelity at least `1 - δ` with the magic
     state; logical Y is not measured, the two expectations come from two circuits whose
     postselections are not treated jointly, and the trace-distance `2δ` statement models the decoded
