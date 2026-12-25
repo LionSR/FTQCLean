@@ -1411,7 +1411,11 @@ and none of this has been refereed.
   correlators by a Gaussian hafnian does not suffice for Ng–Preskill's proof, which also uses an
   exact Gaussian resummation (their eq. (48)); proved only the threshold for mixtures of Gaussian
   baths with a uniform NP parameter (elementary convexity; the sup is needed, as the malicious
-  bath shows). Open: a cumulant condition with the Gaussian part resummed.
+  bath shows). Then (`gaussian_domination_question.md`, paper, elementary): for commuting
+  (classical) baths, absolute-moment domination by a hafnian does give NP's local noise condition,
+  with `ε² = 2E` (better than NP's `2eE`), by a per-realization Duhamel bound and
+  `haf(A)² ≤ perm(A) ≤ ∏ row sums`; non-commuting baths under domination remain undecided (no
+  counterexample mechanism besides the malicious one, which violates domination).
 * Not new: the degraded fault distance of magic-state cultivation with real `T` gates
   (Gidney–Shutty–Jones, arXiv:2409.17595). Already published by Chan–Strikis–Sun–Cai,
   arXiv:2609.17706 (Sept. 2026): fault distance 2 (3) for `d = 3` (5) against the `S` proxy's
