@@ -1117,6 +1117,36 @@ and none of this has been refereed.
   obstruction is a multiplicative control of acceptance, section (D)) and baths of bounded memory
   time. The global-bath version is in Lean (`CoherentNoThreshold.exists_accepted_fails`, 17i).
 
+* Postselection with memoryless coherent noise: multiplicative control of acceptance
+  (`docs/research/memoryless_postselection.md`, section (G); complete paper proof, refereeing in
+  progress). Repeated detection rounds of a stabilizer code with deferred ancilla measurements, each
+  round a junk-graded map `S_r ⊗ U_r + B_r`: the accepted output differs from the ideal logical
+  state, relative to its norm, by at most `4.15 Σ`, `Σ = 2Mν(d+1)²(8η)^d + 6ν(τ+2)(8η)^τ`,
+  `τ = ⌈d/2⌉`, for every number `M` of rounds, with no division by the acceptance probability, if
+  `n_r q ≤ 1/(132 e)` per round. The second term is AGP's unprotected final decoding step. The
+  fault-distance hypothesis (FD) is assumed, derived informally only for rounds without hooks.
+  This is the Markovian side of (E): there the bath's memory defeats postselection. Lean: the
+  graded cone lemma is being formalized.
+
+* Non-commuting Gaussian bath, local memory (`docs/research/noncommuting_bath_proof.md`, 9 lemmas;
+  refereed, `referee_noncommuting_bath.md`: no fatal error, two fixable points). At zero
+  temperature the condition coincides with Ng–Preskill's (arXiv:0810.4953, eq. (27)) and with the
+  Novais–Mucciolo–Baranger criterion `D + z < 2δ`; the novelty there is only a geometrically
+  local, translation-invariant memory in place of concatenation. At positive temperature only the
+  vacuum part must be summable and the thermal excess may decay as any power (scale form), where
+  Ng–Preskill's sufficient condition does not apply. Lean: stage 1 of 4 done
+  (`LocalDecoder.Sweep.Circuit.traceDistance_twoSided_le`, FT/Sweep/TwoSidedTrace).
+
+* The sweep rule on the cubic lattice with rough boundaries (arXiv:2004.07247, Supplementary
+  Note 2) has no threshold for local stochastic noise once the period `τ ≥ C log(1/p)/p`
+  (`docs/research/local_decoders.md`, Statement 36; paper proof and simulation, refereeing in
+  progress): an adversarial local stochastic noise of rate `p` builds a wall of columns from a
+  rough boundary that the rule can raise but not lower, and after `L` cycles no noiseless sweeps
+  return the error to a stabilizer, except with probability `2Lδ^L`. In particular no threshold for
+  the period `c log L` that the paper recommends. The paper's evidence is numerical for independent
+  noise (`≈ 1.7%`), which this does not contradict. Open: a constant period. Statement 35 (the
+  rhombic dodecahedral lattice with smooth boundaries) fails for another reason.
+
 * Quenched random error rates for the toric code with noisy syndromes (`docs/research/local_decoders.md`,
   Statements 30–31). Proposition 3 (complete paper proof): if each check is broken for
   all time with probability `q > 0` (outcome a uniform bit), every decoder, even one that knows the
