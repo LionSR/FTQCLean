@@ -1930,3 +1930,4 @@ import FTQCLean.FT.ForcedSplit
 import FTQCLean.FT.WeylDephasing
 import FTQCLean.FT.Tower.CoherentLeakage
 import FTQCLean.FT.Assumptions.DiagonalCircuitMeasLast
+import FTQCLean.FT.Assumptions.DiagonalCircuitMXMeasLast
