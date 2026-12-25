@@ -568,6 +568,49 @@ theorem gCheck_couple_adj (htooth : ∀ k < t.N, ∀ o, t.sl k = some o → Grid
   rw [h1, h2, gridAdj_add]
   exact htooth k hk _ hs
 
+omit [Fintype ι] [Fintype B] in
+/-- **The qubits of the check are at distinct points**, except that the ancilla of a parity is
+reused in every round, if the template has distinct points and the data qubits are away from its
+cat qubits and ancillas. -/
+theorem gCheck_pos_inj
+    (hcat : ∀ j < t.N, ∀ j' < t.N, t.tpos j = t.tpos j' → j = j')
+    (hanc : ∀ p < t.P, ∀ p' < t.P, t.apos p = t.apos p' → p = p')
+    (hca : ∀ j < t.N, ∀ p < t.P, t.tpos j ≠ t.apos p)
+    (hfar : ∀ q, ∀ j < t.N, L.dpos q ≠ c + t.tpos j)
+    (hfar' : ∀ q, ∀ p < t.P, L.dpos q ≠ c + t.apos p) :
+    ∀ ℓ ∈ (gCheck L t c ht htN U hU T hT R).circuit,
+    ∀ ℓ' ∈ (gCheck L t c ht htN U hU T hT R).circuit,
+      ∀ a ∈ (gCheck L t c ht htN U hU T hT R).support ℓ,
+        ∀ b ∈ (gCheck L t c ht htN U hU T hT R).support ℓ', gPos L t c R a = gPos L t c R b →
+          a = b ∨ ∃ e e', a = anc e ∧ b = anc e' ∧ e.2 = e'.2 := by
+  intro ℓ hℓ ℓ' hℓ' a ha b hb h
+  have hc : ∀ j < t.N, gPos L t c R (cat (lab L t c j)) = c + t.tpos j := fun j hj => by
+    simp only [gPos, nodeOf_lab L c ht htN hj]
+  have he : ∀ e : Fin R × Fin t.P, gPos L t c R (anc e) = c + t.apos e.2 := fun e => rfl
+  have hd : ∀ q, gPos L t c R (data (.inl q)) = L.dpos q := fun q => rfl
+  rcases gCheck_support_mem L c ht htN U hU T hT R ℓ hℓ a ha with ⟨j, hj, rfl⟩ | ⟨e, rfl⟩ |
+      ⟨q, -, rfl⟩ <;>
+    rcases gCheck_support_mem L c ht htN U hU T hT R ℓ' hℓ' b hb with ⟨j', hj', rfl⟩ | ⟨e', rfl⟩ |
+      ⟨q', -, rfl⟩
+  · rw [hc j hj, hc j' hj', add_right_inj] at h
+    exact Or.inl (by rw [hcat j hj j' hj' h])
+  · rw [hc j hj, he, add_right_inj] at h
+    exact absurd h (hca j hj _ e'.2.isLt)
+  · rw [hc j hj, hd] at h
+    exact absurd h.symm (hfar q' j hj)
+  · rw [he, hc j' hj', add_right_inj] at h
+    exact absurd h.symm (hca j' hj' _ e.2.isLt)
+  · rw [he, he, add_right_inj] at h
+    exact Or.inr ⟨e, e', rfl, rfl, Fin.ext (hanc _ e.2.isLt _ e'.2.isLt h)⟩
+  · rw [he, hd] at h
+    exact absurd h.symm (hfar' q' _ e.2.isLt)
+  · rw [hd, hc j' hj'] at h
+    exact absurd h (hfar q j' hj')
+  · rw [hd, he] at h
+    exact absurd h (hfar' q _ e'.2.isLt)
+  · rw [hd, hd] at h
+    exact Or.inl (by rw [L.dpos_inj h])
+
 end Positions
 
 /-! ### A round of cultivation from checks with the needed properties -/

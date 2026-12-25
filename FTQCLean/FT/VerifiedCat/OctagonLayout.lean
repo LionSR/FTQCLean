@@ -26,7 +26,17 @@ between the cat qubits of data qubits that are far apart: it is the one non-loca
 
 * `VerifiedCat.octTmpl_valid`, `VerifiedCat.octTmpl_local`, `VerifiedCat.sqTmpl_valid`,
   `VerifiedCat.sqTmpl_local`: the templates, checked by `decide`.
+* `VerifiedCat.octPos_injective`, `VerifiedCat.faceFits`: the layout, and the data qubits of each
+  face at the offsets of its template.
+* `VerifiedCat.faceCheck_sites`: the qubits of a face check are at distinct points.
 * `VerifiedCat.octagon_plane_cultivation`.
+
+## What is not proved
+
+The check of `M` is not local: its cat grows by CNOT gates between the cat qubits of data qubits
+numbered consecutively by `Fintype.equivFin`, and its parities join those cat qubits, which may be
+far apart. Only its coupling gates are between neighbours. The checks use `2 k + 1` rounds of
+parities each, as the fault-free round argument needs. The acceptance probability is not bounded.
 -/
 
 open Matrix OctagonCode Cultivation
@@ -260,6 +270,58 @@ theorem faceFits (f : Face k) :
 
 end Plane
 
+/-! ### The qubits of a face check are at distinct points -/
+
+section Sites
+
+variable {k : ℕ}
+
+/-- The half-width of the box of the cat qubits and ancillas of a face. -/
+def faceR : Face k → ℤ
+  | .inl _ => 2
+  | .inr _ => 3
+
+theorem face_far (f : Face k) (q : Qubit k) : ¬ InBox (faceR f) (octPos q - faceCentre f) := by
+  rcases f with ⟨⟨a, b⟩, hp⟩ | ⟨⟨a, b⟩, ho⟩ <;> rcases q with i | ⟨⟨⟨x, y⟩, hq⟩, m, n⟩
+  · simp only [InBox, octPos, faceCentre, faceR, Prod.fst_sub, Prod.snd_sub, abs_le]; omega
+  · cases m <;> cases n <;>
+      simp only [InBox, octPos, faceCentre, faceR, Prod.fst_sub, Prod.snd_sub, abs_le,
+        Bool.false_eq_true, ↓reduceIte] <;> omega
+  · simp only [InBox, octPos, faceCentre, faceR, Prod.fst_sub, Prod.snd_sub, abs_le]; omega
+  · cases m <;> cases n <;>
+      simp only [InBox, octPos, faceCentre, faceR, Prod.fst_sub, Prod.snd_sub, abs_le,
+        Bool.false_eq_true, ↓reduceIte] <;> omega
+
+theorem octTmpl_inner : (∀ j < octTmpl.N, InBox 3 (octTmpl.tpos j)) ∧
+    ∀ p < octTmpl.P, InBox 3 (octTmpl.apos p) := by decide
+
+theorem sqTmpl_inner : (∀ j < sqTmpl.N, InBox 2 (sqTmpl.tpos j)) ∧
+    ∀ p < sqTmpl.P, InBox 2 (sqTmpl.apos p) := by decide
+
+theorem octTmpl_inj : (∀ j < octTmpl.N, ∀ j' < octTmpl.N, octTmpl.tpos j = octTmpl.tpos j' →
+    j = j') ∧ (∀ p < octTmpl.P, ∀ p' < octTmpl.P, octTmpl.apos p = octTmpl.apos p' → p = p') ∧
+    ∀ j < octTmpl.N, ∀ p < octTmpl.P, octTmpl.tpos j ≠ octTmpl.apos p := by decide
+
+theorem sqTmpl_inj : (∀ j < sqTmpl.N, ∀ j' < sqTmpl.N, sqTmpl.tpos j = sqTmpl.tpos j' →
+    j = j') ∧ (∀ p < sqTmpl.P, ∀ p' < sqTmpl.P, sqTmpl.apos p = sqTmpl.apos p' → p = p') ∧
+    ∀ j < sqTmpl.N, ∀ p < sqTmpl.P, sqTmpl.tpos j ≠ sqTmpl.apos p := by decide
+
+theorem faceTmpl_inner (f : Face k) :
+    (∀ j < (faceTmpl f).N, InBox (faceR f) ((faceTmpl f).tpos j)) ∧
+      ∀ p < (faceTmpl f).P, InBox (faceR f) ((faceTmpl f).apos p) := by
+  cases f
+  exacts [sqTmpl_inner, octTmpl_inner]
+
+theorem faceTmpl_inj (f : Face k) :
+    (∀ j < (faceTmpl f).N, ∀ j' < (faceTmpl f).N, (faceTmpl f).tpos j = (faceTmpl f).tpos j' →
+      j = j') ∧ (∀ p < (faceTmpl f).P, ∀ p' < (faceTmpl f).P,
+        (faceTmpl f).apos p = (faceTmpl f).apos p' → p = p') ∧
+      ∀ j < (faceTmpl f).N, ∀ p < (faceTmpl f).P, (faceTmpl f).tpos j ≠ (faceTmpl f).apos p := by
+  cases f
+  exacts [sqTmpl_inj, octTmpl_inj]
+
+end Sites
+
 /-! ### The check of `M` -/
 
 section Logical
@@ -431,6 +493,22 @@ theorem octagon_plane_cultivation :
     funext q
     rw [ite_eq_left (Finset.mem_univ q)]
     rfl
+
+/-- **The qubits of a face check are at distinct points of the grid**, none of them at the point of
+a data qubit outside the face, except that the ancilla of a parity is reused in every round. -/
+theorem faceCheck_sites (U : Qubit k → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (R : ℕ)
+    (f : Face k) : ∀ ℓ ∈ (faceCheck k U hU R f).circuit, ∀ ℓ' ∈ (faceCheck k U hU R f).circuit,
+      ∀ a ∈ (faceCheck k U hU R f).support ℓ, ∀ b ∈ (faceCheck k U hU R f).support ℓ',
+        gPos (octLayout k) (faceTmpl f) (faceCentre f) R a =
+          gPos (octLayout k) (faceTmpl f) (faceCentre f) R b →
+        a = b ∨ ∃ e e', a = anc e ∧ b = anc e' ∧ e.2 = e'.2 := by
+  obtain ⟨h1, h2, h3⟩ := faceTmpl_inj f
+  have hfar : ∀ x : ℤ × ℤ, InBox (faceR f) x → ∀ q : Qubit k, octPos q ≠ faceCentre f + x := by
+    intro x hx q hq
+    exact face_far f q (by rw [hq, add_sub_cancel_left]; exact hx)
+  exact gCheck_pos_inj _ _ _ _ _ _ _ _ _ h1 h2 h3
+    (fun q j hj => hfar _ ((faceTmpl_inner f).1 j hj) q)
+    (fun q p hp => hfar _ ((faceTmpl_inner f).2 p hp) q)
 
 end Round
 
