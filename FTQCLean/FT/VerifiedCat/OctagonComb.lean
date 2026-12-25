@@ -387,4 +387,149 @@ theorem combTmpl_local : (combTmpl k).Local where
       combTmpl_apos hi]
     exact ⟨combPos_pa hi, combPos_pb hi⟩
 
+/-! ### The data qubits are under the cat qubits -/
+
+theorem octPos_range (q : Qubit k) :
+    ∃ i < 8 * k + 3, ∃ j < 2 * k + 1, octPos q = (2 * (i : ℤ) + 1, 4 * (j : ℤ)) := by
+  rcases q with i | ⟨⟨⟨x, y⟩, hp⟩, m, n⟩
+  · refine ⟨4 * i + 2, by have := i.isLt; omega, 0, by omega, ?_⟩
+    simp only [octPos, Prod.mk.injEq, CharP.cast_eq_zero, mul_zero, and_true]
+    push_cast
+    ring
+  · have h := (mem_sq (k := k)).1 hp
+    cases m <;> cases n
+    · exact ⟨4 * x + 1, by omega, 2 * y, by omega, by simp [octPos]; constructor <;> ring⟩
+    · exact ⟨4 * x, by omega, 2 * y + 1, by omega, by simp [octPos]; constructor <;> ring⟩
+    · exact ⟨4 * x + 3, by omega, 2 * y + 1, by omega, by simp [octPos]; constructor <;> ring⟩
+    · exact ⟨4 * x + 2, by omega, 2 * y + 2, by omega, by simp [octPos]; constructor <;> ring⟩
+
+theorem combTmpl_N_le : (combTmpl k).N ≤ (octLayout k).NB := by
+  change (2 * k + 1) * (24 * k + 16) ≤ (2 * k + 1) * (24 * k + 16) + 37
+  omega
+
+/-- **Every data qubit is under a cat qubit of the comb.** -/
+theorem combFits : Fits (octLayout k) (combTmpl k) 0 Finset.univ := by
+  intro q _
+  obtain ⟨i, hi, j, hj, h⟩ := octPos_range q
+  have hl : 16 * k + 7 + i < cNr k := by simp only [cNr]; omega
+  refine ⟨j * cNr k + (16 * k + 7 + i), enc_lt_mul hl hj, ?_⟩
+  rw [combTmpl_sl hl]
+  simp only [catSlot, octLayout, h, sub_zero, show 16 * k + 7 ≤ 16 * k + 7 + i ∧
+    16 * k + 7 + i < 24 * k + 10 by omega, and_self, ↓reduceIte]
+  congr 2
+  push_cast
+  ring
+
+/-! ### The round -/
+
+section Round
+
+/-- A shortcut for the equality of qubits, which keeps the search for instances short. -/
+local instance (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
+
+variable (k)
+
+/-- The check of a face, with the gates `U` on its data qubits and `R` rounds of parities. -/
+noncomputable def faceCheck (U : Qubit k → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (R : ℕ)
+    (f : Face k) : Check (Qubit k ⊕ Fin (octNB k)) (Fin R × Fin (faceTmpl f).P) :=
+  gCheck (octLayout k) (faceTmpl f) (faceCentre f) (faceTmpl_valid f) (faceTmpl_N_le f) U hU
+    (faceSupp (check k) f) (faceFits f) R
+
+noncomputable def faceAny (U : Qubit k → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (R : ℕ)
+    (f : Face k) : AnyCheck (Qubit k ⊕ Fin (octNB k)) :=
+  gAny (octLayout k) (faceTmpl f) (faceCentre f) (faceTmpl_valid f) (faceTmpl_N_le f) U hU
+    (faceSupp (check k) f) (faceFits f) R
+
+/-- The check of `M` with the gates `T` or `T†` of the pattern `D`, on the comb. -/
+noncomputable def combCheck (D : Finset (Qubit k)) (R : ℕ) :
+    Check (Qubit k ⊕ Fin (octNB k)) (Fin R × Fin (combTmpl k).P) :=
+  gCheck (octLayout k) (combTmpl k) 0 combTmpl_valid combTmpl_N_le (patGate D)
+    (patGate_unitary D) Finset.univ combFits R
+
+noncomputable def combAny (D : Finset (Qubit k)) (R : ℕ) : AnyCheck (Qubit k ⊕ Fin (octNB k)) :=
+  gAny (octLayout k) (combTmpl k) 0 combTmpl_valid combTmpl_N_le (patGate D)
+    (patGate_unitary D) Finset.univ combFits R
+
+/-- **One round in the plane**: the `X` and the `Z` check of every face, then the check of `M`. -/
+noncomputable def planeRound (D : Finset (Qubit k)) (R : ℕ) :
+    List (AnyCheck (Qubit k ⊕ Fin (octNB k))) :=
+  checkRound (faceAny k (fun _ => 1) (fun _ => by simp) R)
+    (faceAny k (fun _ => hadamard) (fun _ => hadamard_unitary) R) (combAny k D R)
+
+/-- **Cultivation on the octagon codes with every gate between neighbours of the square grid.**
+For every `k` there are a pattern `D` of `T` and `T†` and a magic state `ψ` of the octagon code of
+distance `2 k + 1` such that, for every number `R ≥ 2 k + 1` of rounds of parities in each check,
+
+* in the check of every face, whatever its gates `U`, every two-qubit gate acts on neighbours of
+  the square grid and every qubit it uses lies within `6` of the centre of the face in each
+  coordinate (`37` cat qubits and `16` ancillas for an octagon, `14` and `7` for a square, the
+  ancillas reused in every round);
+* in the check of `M`, on the comb `VerifiedCat.combTmpl`, every two-qubit gate acts on
+  neighbours of the square grid;
+* the data qubits are at the same points `octPos` in every check;
+* at least `2 k + 1` rounds `planeRound`, on any state of the data with the bridges in `|0⟩`, with
+  fewer than `2 k + 1` faulty locations in all, each an arbitrary operator on its qubits, leave for
+  every outcome a state whose projection onto the code, with the bridges in `|0⟩`, is a multiple
+  of `ψ`. -/
+theorem octagon_local_cultivation :
+    ∃ (D : Finset (Qubit k)) (ψ : (Qubit k → F2) → ℂ), ψ ∈ (code k).toStabCode.codeSpace ∧
+      ψ ≠ 0 ∧ patM D *ᵥ ψ = ψ ∧ ∀ R : ℕ, 2 * k + 1 ≤ R →
+        (∀ (f : Face k) (U : Qubit k → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1),
+          ∀ ℓ ∈ (faceCheck k U hU R f).circuit, ∀ a ∈ (faceCheck k U hU R f).support ℓ,
+            InBox 6 (gPos (octLayout k) (faceTmpl f) (faceCentre f) R a - faceCentre f) ∧
+            ∀ b ∈ (faceCheck k U hU R f).support ℓ, a ≠ b →
+              GridAdj (gPos (octLayout k) (faceTmpl f) (faceCentre f) R a)
+                (gPos (octLayout k) (faceTmpl f) (faceCentre f) R b)) ∧
+        (∀ ℓ ∈ (combCheck k D R).circuit, ∀ a ∈ (combCheck k D R).support ℓ,
+          ∀ b ∈ (combCheck k D R).support ℓ, a ≠ b →
+            GridAdj (gPos (octLayout k) (combTmpl k) 0 R a)
+              (gPos (octLayout k) (combTmpl k) 0 R b)) ∧
+        ∀ (r s : ℕ) (v : (Qubit k → F2) → ℂ) (w : (Qubit k ⊕ Fin (octNB k) → F2) → ℂ),
+          2 * k + 1 ≤ r → s < 2 * k + 1 →
+          Rounds (List.replicate r (planeRound k D R)).flatten s (ext v) w →
+          ∃ y : ℂ, ∀ φ ∈ (code k).toStabCode.codeSpace,
+            star (ext (κ := Fin (octNB k)) φ) ⬝ᵥ w = y * (star φ ⬝ᵥ ψ) := by
+  obtain ⟨D, hD⟩ := exists_pattern (check k) check_mul_transpose linearIndependent_check
+  obtain ⟨ψ, h1, h2, h3, -⟩ := exists_magic check_mul_transpose hD odd_card numLogical_code
+  refine ⟨D, ψ, h1, h2, h3, fun R hR => ⟨fun f U hU ℓ hℓ a ha =>
+    ⟨gCheck_box _ _ _ _ _ _ _ _ _ (faceTmpl_box f) ℓ hℓ a ha,
+      gCheck_adj _ _ _ _ _ _ _ _ _ (faceTmpl_local f) ℓ hℓ a ha⟩,
+    gCheck_adj _ _ _ _ _ _ _ _ _ combTmpl_local, fun r s v w hr hs hrun => ?_⟩⟩
+  refine round_cultivation (check k) check_mul_transpose hD odd_card numLogical_code distGE_code
+    h1 h2 h3 _ _ _ ?_ ?_ ?_ ?_ hr hs hrun
+  · intro c hc
+    rcases List.mem_append.1 hc with hc | hc
+    · rcases List.mem_append.1 hc with hc | hc <;> obtain ⟨f, -, rfl⟩ := List.mem_map.1 hc <;>
+        exact gAny_good _ _ _ _ _ _ hR
+    · obtain rfl := List.mem_singleton.1 hc
+      exact gAny_good _ _ _ _ _ _ hR
+  · intro f
+    rw [faceAny, compress_gAny_measured, piKron_X, colorIndicator_faceSupp]
+    rfl
+  · intro f
+    rw [faceAny, compress_gAny_measured, piKron_Z, colorIndicator_faceSupp]
+    rfl
+  · rw [combAny, compress_gAny_measured, patM]
+    congr 1
+    funext q
+    rw [ite_eq_left (Finset.mem_univ q)]
+    rfl
+
+/-- **The qubits of a face check are at distinct points of the grid**, none of them at the point of
+a data qubit outside the face, except that the ancilla of a parity is reused in every round. -/
+theorem faceCheck_sites (U : Qubit k → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (R : ℕ)
+    (f : Face k) : ∀ ℓ ∈ (faceCheck k U hU R f).circuit, ∀ ℓ' ∈ (faceCheck k U hU R f).circuit,
+      ∀ a ∈ (faceCheck k U hU R f).support ℓ, ∀ b ∈ (faceCheck k U hU R f).support ℓ',
+        gPos (octLayout k) (faceTmpl f) (faceCentre f) R a =
+          gPos (octLayout k) (faceTmpl f) (faceCentre f) R b →
+        a = b ∨ ∃ e e', a = anc e ∧ b = anc e' ∧ e.2 = e'.2 := by
+  obtain ⟨h1, h2, h3⟩ := faceTmpl_inj f
+  have hfar : ∀ x : ℤ × ℤ, Clear f x → ∀ q : Qubit k, octPos q ≠ faceCentre f + x :=
+    fun x hx q => face_far f q hx
+  exact gCheck_pos_inj _ _ _ _ _ _ _ _ _ h1 h2 h3
+    (fun q j hj => hfar _ ((faceTmpl_inner f).1 j hj) q)
+    (fun q p hp => hfar _ ((faceTmpl_inner f).2 p hp) q)
+
+end Round
+
 end VerifiedCat

@@ -7,20 +7,18 @@ import FTQCLean.FT.VerifiedCat.Gadget
 import FTQCLean.Stabilizer.OctagonCode.Distance
 
 /-!
-# Cultivation on the octagon codes with the data in the plane
+# The octagon codes in the plane, and local face checks
 
 The data qubits of the octagon code `OctagonCode.code k` sit in the plane as the vertices of the
-`4.8.8` lattice, scaled by `8`: the octagon `(a, b)` has its centre at `(8 a, 8 b)` and its qubits
-at `(±1, ±4)` and `(±4, ±1)` from it; the square of the unit cell `(x, y)` has its centre at
-`(8 x + 4, 8 y + 4)` and its qubits at `(±3, 0)` and `(0, ±3)` from it
-(`VerifiedCat.octPos`).
+`4.8.8` lattice scaled by `8` (`VerifiedCat.octPos`), drawn so that they all lie on the rows `4 j`
+at odd abscissae: the octagon `(a, b)` has its centre at `(8 a, 8 b)` and its qubits at `(±1, ±4)`,
+`(±3, 0)` and `(±5, 0)` from it; the square of the unit cell `(x, y)` has its centre at
+`(8 x + 4, 8 y + 4)` and its qubits at `(±3, 0)`, `(-1, -4)` and `(1, 4)` from it.
 
-The check of a face is the template `VerifiedCat.octTmpl` (`28` cat qubits, `11` parities a round)
-or `VerifiedCat.sqTmpl` (`13` cat qubits, `7` parities) placed at its centre: every two-qubit gate
-acts on neighbours of the square grid and every qubit it uses lies within `4` of the centre in
-each coordinate. The check of `M = ∏ U_q X_q U_q†` on all the qubits has a cat qubit next to each
-data qubit, so that its coupling gates act on neighbours, but its cat grows and its parities run
-between the cat qubits of data qubits that are far apart: it is the one non-local part.
+The check of a face is the template `VerifiedCat.octTmpl` (`37` cat qubits, `16` parities a round)
+or `VerifiedCat.sqTmpl` (`14` cat qubits, `7` parities) placed at its centre: every two-qubit gate
+acts on neighbours of the square grid, every qubit it uses lies within `6` of the centre in each
+coordinate, and its qubits are at distinct points, away from the data qubits outside the face.
 
 ## Main statements
 
@@ -28,15 +26,7 @@ between the cat qubits of data qubits that are far apart: it is the one non-loca
   `VerifiedCat.sqTmpl_local`: the templates, checked by `decide`.
 * `VerifiedCat.octPos_injective`, `VerifiedCat.faceFits`: the layout, and the data qubits of each
   face at the offsets of its template.
-* `VerifiedCat.faceCheck_sites`: the qubits of a face check are at distinct points.
-* `VerifiedCat.octagon_plane_cultivation`.
-
-## What is not proved
-
-The check of `M` is not local: its cat grows by CNOT gates between the cat qubits of data qubits
-numbered consecutively by `Fintype.equivFin`, and its parities join those cat qubits, which may be
-far apart. Only its coupling gates are between neighbours. The checks use `2 k + 1` rounds of
-parities each, as the fault-free round argument needs. The acceptance probability is not bounded.
+* `VerifiedCat.face_far`, `VerifiedCat.faceTmpl_inj`: what the distinct points need.
 -/
 
 open Matrix OctagonCode Cultivation
@@ -195,7 +185,7 @@ theorem octPos_injective : Function.Injective (octPos (k := k)) := by
          rfl)
 
 /-- The number of bridges: enough for every template. -/
-def octNB (k : ℕ) : ℕ := Fintype.card (Qubit k) + 37
+def octNB (k : ℕ) : ℕ := (2 * k + 1) * (24 * k + 16) + 37
 
 /-- The layout of the octagon code. -/
 def octLayout (k : ℕ) : Layout (Qubit k) (Fin (octNB k)) where
@@ -236,8 +226,8 @@ theorem faceTmpl_box (f : Face k) : (faceTmpl f).Box 6 := by
   · exact octTmpl_box
 
 theorem faceTmpl_N_le (f : Face k) : (faceTmpl f).N ≤ (octLayout k).NB := by
-  change _ ≤ Fintype.card (Qubit k) + 37
-  cases f <;> simp [faceTmpl, sqTmpl, octTmpl]
+  change _ ≤ (2 * k + 1) * (24 * k + 16) + 37
+  cases f <;> simp only [faceTmpl, sqTmpl, octTmpl] <;> omega
 
 theorem sq_slot {p : Sq k} {q : Qubit k} (hq : sqRow p q = 1) :
     octPos q - faceCentre (.inl p : Face k) ∈ sqSlots := by
