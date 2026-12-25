@@ -1381,7 +1381,13 @@ and none of this has been refereed.
   least `p/2` per step at every level, while `⟨B⟩ = 0`, the two-point functions, Ng–Preskill's
   `ε² = O(p)` and the state-dependent norms are all small. So no threshold parameter can be
   continuous in the bath state or built from finitely many moments; the noise is a globally
-  correlated rare event, which is why. Open: Gaussian-dominated baths.
+  correlated rare event, which is why. Open: Gaussian-dominated baths. Refereed
+  (`referee_malicious_bath.md`): correct in substance but folklore in content (cosmic-ray bursts,
+  Clader et al. 2101.11631, Preskill 1207.6131); new only as an explicit instance in TB's
+  framework with their norms and NP's `ε²` computed. Two errors to fix: the swap needs idle
+  steps (the claim "for any `H_S`" is false), and the corollary holds only for parameters
+  continuous and small at `p = 0` (the operator norm on the support is continuous here, `3π/4`).
+  Low priority.
 * A possible defect of the Clifford proxy in magic-state cultivation (Gidney–Shutty–Jones,
   arXiv:2409.17595; `cultivation_coherent_circuit.md` §5, exact state-vector scripts, **under
   independent verification**): in the `d = 3` double-cat check of their repository's circuit
