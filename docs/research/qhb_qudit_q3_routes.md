@@ -189,3 +189,77 @@ Total: about 2400–4000 lines, over several sessions.
 - Meanwhile, the short and long ranges (about 1000–1350 lines) would give a correct partial
   theorem: the qutrit quantum Hamming bound for every code with `n ≤ 72t/17` or
   `n ≥ 1 + 373t/84`. It would be stated as such a special case.
+
+## Short range: done in Lean
+
+`QCode.quditHammingBound_three_short`, in `Qudit/QutritShort.lean`, gives `K V_t(n) ≤ 3ⁿ` for
+every qutrit code with `K ≥ 2` and `17n ≤ 72t`.
+
+## The bridge tail (time box 3 h): verdict
+
+Scripts: `qhb/qutrit_bridge/tail.py`, `tailphi.py`, `signroot.py`, `corelarge.py`,
+`coremid.py`. Zhang–Chen's filter `h` (`A = 0`) throughout; the blended `A > 0` moves the tail
+start right, which is the wrong direction asymptotically.
+
+**Exact intersections and increments.** With `r = 2t − s`, the exact count is
+`C_s = ∑_{e+2j≤r} 7^e 8^j C(n−s, j) C(s, e) ∑_{a=t−r+j}^{t−e−j} C(s−e, a)`. It agrees with
+`9⁻ⁿ∑L²K_i(s)`. Zhang–Chen's balanced increment becomes the single sum
+
+    I_s = C_s − C_{s+1} = ∑_{j ≤ r/2} C(n−s−1, j) 8^j 7^{r−2j} s! / ((t−r+j)!² (r−2j)!).
+
+**The tail inequality in increments.** Using `C_{s+d} = C_{s+2} + ∑ I`,
+`9⁻ⁿΓ_s = k₂C_{s+2} + k₁I_{s+1} + k₀I_s + k₋₁I_{s−1} + k₋₂I_{s−2}`. In the tail every
+coefficient is positive except `k₋₂ ≈ −0.006 h(s)`. So `Γ_s ≤ 0` needs only **lower bounds on the
+consecutive ratios** `I_{s−2}/I_{s−1}`, `I_{s−1}/I_s`, `I_s/I_{s+1}`, which are about 15–1000, and
+upper bounds on the rest. These are `κ`-type bounds. The tolerance is the largest uniform factor
+by which the three ratio lower bounds may undershoot:
+
+| `t`, `n` | `s = 1.83t` | `1.85t` | `1.88t` | `1.90t` | `1.95t` | `2t` |
+|---|---|---|---|---|---|---|
+| 320, 1356 (`ν = 4.237`) | 0.94 | 0.82 | 0.63 | 0.52 | 0.25 | 0.02 |
+| 320, 1421 (`ν = 4.44`) | 0.98 | 0.86 | 0.66 | | | |
+| 640, 2711 | 0.86 (`1.84t`) | 0.80 | 0.74 (`1.86t`) | | | |
+| 100, 424 / 445 | | 0.88 / 0.92 | 0.69 / 0.73 | 0.58 / 0.61 | | |
+
+**A provable ratio bound.** The termwise comparison `j ↦ j` gives
+`I_{s−1}/I_s ≥ 7(t−r)²/(s(r+1))`, the `j = 0` term being the minimum. Its accuracy, lower bound
+over true ratio, is `0.85` at `1.85t` and `0.89` at `1.88t` (`t = 100`–`640`), and it improves with
+`t`, because the dominant `j` is about `0.006t ≪ r`.
+
+**Where to split core and tail.**
+- *Core.* The crude core (positive part, `C ≤ B`) has astronomically large slack away from small
+  `s`: `≈ 10⁻⁷⁴` at `s = 1.82t`, `t = 320`. So the core reaches as far as `L` has a lower bound.
+  - Lemma 3's corner condition `(β−1)(c(ν−σ−1) − βσ) ≥ β + c` at `c = 8`, `ν = 4.237` holds up to
+    `σ = s/t ≈ 1.855` (`β ≈ 3.1`), asymptotically. At finite `t` the root of `L` is further
+    right: `1.96t, 1.93t, 1.91t` at `t = 100, 160, 320`.
+- *Tail.* `Γ_s` turns negative at `1.840t, 1.831t, 1.822t` (`t = 100, 160, 320`), drifting left.
+- *Split.* Take `σ* ≈ 1.88` for moderate `t`: the `j = 0` bound gives `0.89` against tolerance
+  `0.63`–`0.73`, with room. For large `t`, take `σ* ≈ 1.85`, inside Lemma 3's range: `0.856`
+  against `0.80` at `t = 640`, improving with `t`. The thin spot is `t` of a few hundred at
+  `σ* ≈ 1.85`. There the two margins are 5–10%, and `σ*` can be raised while Lemma 3 holds at
+  that finite `t`.
+- *Small `s`.* With `A = 0`, the core needs **exact** `C_s` at `s ≤ 4`. The crude positive part is
+  `1.16, 1.10, 1.02, 0.96` at `t = 320`; the exact value is `≤ 0.66`. For fixed small `s`, `C_s`
+  is a finite combination of truncated volumes `∑_{j≤t−k} 8^j C(n−s, j)`, `k ≤ 4`. Their ratios
+  have two-sided geometric bounds within a few percent.
+- *`s > 2t`.* `Γ_{2t+1}, Γ_{2t+2} ≤ 0` need `C_{2t−1}/C_{2t} ≳ 5`; the truth is about `10³`.
+
+**Verdict: the tail closes**, numerically and with a concrete provable mechanism: termwise
+`κ`-type ratio bounds and a split `σ*(t)`. The margins are comfortable for `t ≲ 300` and thin
+(5–10%) in a band of `t` around a few hundred to a thousand. All of this is measured, not proved;
+no interval certificate has been run.
+
+**Revised estimate for a full `d = 3` proof:**
+
+| piece | lines | risk |
+|---|---|---|
+| short range | done (109) | — |
+| long range (`n ≥ n₀(t)`, crude route, first-step absorption) | 900–1200 | moderate |
+| bridge: the transform `9⁻ⁿΓ = ∑ a_d C_{s+d}` (dual Krawtchouk recurrence) | 150–250 | low |
+| bridge: exact `C_s` and `I_s` as sums (equality, not just `≤ B_q`) | 200–400 | moderate |
+| bridge core: crude for `s ≥ 5`, exact small-`s` expansions, `L`-chain with Lemma 3 to `σ*` | 500–800 | moderate |
+| bridge tail: `j = 0` ratio bounds and the tail inequality | 300–500 | moderate |
+| bridge certificate in `(t, ν, σ)`, exact small-`t` region | 300–600 | moderate–high (thin band) |
+
+Total: about 2400–3700 more lines, over several sessions. Plausibility: perhaps 55–65%, with
+the risk in the thin `t` band at the split.
