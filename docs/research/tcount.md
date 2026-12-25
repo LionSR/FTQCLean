@@ -21,6 +21,14 @@ of the gate matrices (the library's `Clifford.cnot`, the bit flip, `diag(1, ω^k
 | `Circuit.cczLayer_tCount_eq` | `m ≥ 1` disjoint CCZ: some circuit has `6m+1`, all have `≥ 6m+1` | Thm. 1 |
 | `Circuit.cczFanout_tCount_ge` | fan-out of `m` CCZ: `≥ 4m+3` | Thm. 38 (lower bound) |
 | `cczList_terms`, `Circuit.realize_implements` | splicing construction, `6m+1` odd terms | Lemma 39 (i) |
+| `chainTerms_spec` | splicing along a path, `4k+3` odd terms | Lemma 39 (ii) |
+| `Circuit.chainLayer_tCount_eq` | chain of `k` CCZ: exactly `4k+3 = 2n+1` | chain layer after Prop. 39 |
+| `Circuit.tCount_ge_slice` | controlled diagonal Clifford, Gram `Γ ≠ 0`: `t ≥ 2μ + (μ mod 2)` | Campbell–Howard PRA 95 022316, App. C (lower bound; known, short new proof by splitting rows on the control bit, `SliceBound.lean`) |
+| `Circuit.controlledS_tCount_ge` | controlled-`S^{⊗k}`: `t ≥ 2k + (k mod 2)` (`k = 1`: 3) | same |
+
+The slice bound recovers the unit the isotropy floor misses on controlled unitaries with `μ`
+odd (Open Problem "the missing unit on controlled unitaries"), but only for controlled
+diagonal Cliffords; the general question there stays open.
 
 ## Measurement model: stabilizer nullity (known; `Nullity.lean`)
 
@@ -38,6 +46,9 @@ by branch. `stab ψ` is the group of Pauli operators fixing `ψ`.
 | `card_stab_runOps` | `|stab ψ| ≤ 2^t · |stab(final)|` (Beverland et al., arXiv:1904.01124, Thm 3.2 for these operations) |
 | `mem_stab_cczState`, `card_stab_cczState` | `CCZ^{⊗m}|+⟩ ⊗ |0⟩^A` is fixed only by `Z`'s on the ancillas (nullity `3m`) |
 | `cczLayer_numT_ge` | a postselected computation preparing `CCZ^{⊗m}|+⟩ ⊗ |0⟩` uses `≥ 3m` gates `T^k` |
+| `mem_stab_mczState`, `mcz_numT_ge` | `C^{n-1}Z|+⟩ ⊗ |0⟩`, `n ≥ 3`: nullity `n`, so `≥ n` gates `T^k` |
+| `mem_stab_tState`, `tState_numT_ge` | `|T⟩^{⊗n} ⊗ |0⟩`: nullity `n`, so `≥ n` gates `T^k` |
+| `numT_ge_of_stab` | generic: trivial data stabilizers give `≥ |D|` |
 
 So for `m` CCZ gates: `3m` (nullity, measurement + feedforward, formal here), `4m` attained with
 measurement (not formalized), `6m+1` exact without Hadamards (formal), `≈ 3.63m` from stabilizer
@@ -110,6 +121,21 @@ by computer, but no local certificate on the 9 qubits of a fully crossed triangl
   obstruction appears to decide floor attainment exactly (sampled, not exhaustive).
 * `n = 7` linear patterns (all, by SAT): every pattern with a cycle (including the Fano plane)
   misses the floor `2n+1`.
+* Fano plane (row-based SAT): Hadamard-free `T`-count `19 = 2n+5`; the lifting obstruction gives
+  only `≥ 17`.
+* **A lifting hierarchy (paper argument, not formalized).** For `t = 2n+1+s`, write
+  `L^⊥ = L ⊕ W` with `𝟙 ∈ W`, `dim W = s+1`, `W` nondegenerate. With `D` dual to `L`, isotropic
+  and orthogonal to `W`, `c_a c_b = M α^{ab} + ω_{ab} + ∑ T(a,b,h) d_h` with `ω_{ab} ∈ W ∩ 𝟙^⊥`,
+  and the quartic moments are `F(a,b,c,g) + B(ω_{ab}, ω_{cg})`. Removing the radical part of
+  `𝟙`, `ω` lives in a nondegenerate space of dimension `2⌊s/2⌋` (`B` the identity or a sum of
+  hyperbolic planes), and `ω_{aa} = 0`. Level 0 (`s ∈ {0,1}`) is the formal linear system;
+  level 2 (`s ∈ {2,3}`) is a quadratic system. By SAT: level 2 is unsolvable for the Fano plane
+  (so `δ ≥ 19`, matching the exact value) and solvable for the triangle; on random `n = 7`
+  cubics the predicted bound `2n+1 / 2n+3 / 2n+5` agrees with the exact value whenever the
+  exact search finished.
+* Row-based SAT (unknowns: the `t × n` parity matrix, XOR moment constraints) is far faster than
+  the `2^n`-variable coset formulation; the source's 9-block pattern (`n = 19`, `t = 39`) did not
+  finish in 13 CPU-minutes.
 
 ## Dead ends (one line each)
 

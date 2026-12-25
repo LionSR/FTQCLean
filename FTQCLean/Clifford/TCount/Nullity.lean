@@ -547,3 +547,338 @@ theorem cczLayer_numT_ge (L : List (Op ((Fin m × Fin 3) ⊕ A))) {c : ℂ} (hc 
   omega
 
 end TCount
+
+namespace TCount
+
+open Matrix Pauli
+
+open Finset
+
+/-! ### A generic endgame, and the `T` and multi-controlled-`Z` states -/
+
+section Generic
+
+variable {D A : Type*} [Fintype D] [DecidableEq D] [Fintype A] [DecidableEq A]
+
+/-- If every stabilizer of `Ψ` has no `X` part, no `Z` on the data `D` and trivial phase, then
+any postselected Clifford+`T` computation preparing a multiple of `Ψ` from `|0…0⟩` uses at
+least `|D|` gates `T^k`: `Ψ` has stabilizer nullity `|D|`. -/
+theorem numT_ge_of_stab {Ψ : (D ⊕ A → F2) → ℂ} (hΨ : Ψ ≠ 0)
+    (hstab : ∀ P ∈ stab Ψ, P.x = 0 ∧ (∀ d, P.z (Sum.inl d) = 0) ∧ P.phase = 0)
+    (L : List (Op (D ⊕ A))) {c : ℂ} (hc : c ≠ 0) (hL : runOps L (Pi.single 0 1) = c • Ψ) :
+    Fintype.card D ≤ numT L := by
+  have hcard : Nat.card (stab Ψ) ≤ 2 ^ Fintype.card A := by
+    let f : stab Ψ → (A → F2) := fun P a => (P : Pauli (D ⊕ A)).z (Sum.inr a)
+    have hf : Function.Injective f := by
+      intro P P' h
+      obtain ⟨hx, hz, hc⟩ := hstab P P.property
+      obtain ⟨hx', hz', hc'⟩ := hstab P' P'.property
+      apply Subtype.ext
+      apply GenPauli.ext
+      · rw [hx, hx']
+      · funext w
+        rcases w with d | a
+        · rw [hz d, hz' d]
+        · exact congrFun h a
+      · rw [hc, hc']
+    have := Nat.card_le_card_of_injective f hf
+    simpa [Nat.card_eq_fintype_card, Fintype.card_fun, ZMod.card] using this
+  have hne : runOps L (Pi.single 0 1) ≠ 0 := by rw [hL]; exact smul_ne_zero hc hΨ
+  have h1 := card_stab_runOps L _ hne
+  rw [hL, stab_smul hc] at h1
+  have h0 := card_stab_ket0 (ι := D ⊕ A)
+  rw [Fintype.card_sum] at h0
+  have key : 2 ^ Fintype.card D * 2 ^ Fintype.card A ≤ 2 ^ numT L * 2 ^ Fintype.card A := by
+    rw [← pow_add]
+    calc 2 ^ (Fintype.card D + Fintype.card A) ≤ _ := h0
+      _ ≤ _ := h1
+      _ ≤ 2 ^ numT L * 2 ^ Fintype.card A := Nat.mul_le_mul_left _ hcard
+  have key' : 2 ^ Fintype.card D ≤ 2 ^ numT L :=
+    Nat.le_of_mul_le_mul_right key (by positivity)
+  exact (Nat.pow_le_pow_iff_right (by norm_num : 1 < 2)).mp key'
+
+/-- The key equation for a stabilizer `P` of `Ψ`: `i^k (-1)^{z·(t+x)} Ψ(t + x) = Ψ(t)`. -/
+lemma stab_key {Ψ : (D ⊕ A → F2) → ℂ} {P : Pauli (D ⊕ A)} (hP : P ∈ stab Ψ) (t : D ⊕ A → F2) :
+    Complex.I ^ P.phase.val * (-1) ^ (P.z ⬝ᵥ (t + P.x)).val * Ψ (t + P.x) = Ψ t := by
+  rw [← pauli_mulVec_apply, mem_stab.mp hP]
+
+/-- If `Ψ` vanishes off `|·⟩|0⟩` and is nonzero on all of `|·⟩|0⟩`, its stabilizers have no
+`X` on the ancillas. -/
+lemma stab_x_anc {Ψ : (D ⊕ A → F2) → ℂ}
+    (hsupp : ∀ t, Ψ t ≠ 0 ↔ ∀ a, t (Sum.inr a) = 0) {P : Pauli (D ⊕ A)} (hP : P ∈ stab Ψ) :
+    ∀ a, P.x (Sum.inr a) = 0 := by
+  let t0 : D ⊕ A → F2 := Sum.elim 0 (fun a => P.x (Sum.inr a))
+  have h0 : ∀ a, (t0 + P.x) (Sum.inr a) = 0 := by
+    intro a; simp only [Pi.add_apply, t0, Sum.elim_inr]
+    generalize P.x (Sum.inr a) = z; revert z; decide
+  have hne : Ψ t0 ≠ 0 := by
+    rw [← stab_key hP t0]
+    refine mul_ne_zero (mul_ne_zero (pow_ne_zero _ Complex.I_ne_zero) (pow_ne_zero _
+      (by norm_num))) ((hsupp _).mpr h0)
+  intro a
+  have := (hsupp t0).mp hne a
+  simpa [t0] using this
+
+variable (D A) in
+/-- The unnormalized state `C^{n-1}Z |+⟩^{⊗n} ⊗ |0⟩^A` on data `D`. -/
+noncomputable def mczState : (D ⊕ A → F2) → ℂ := fun t =>
+  if ∀ a, t (Sum.inr a) = 0 then sgn (∏ d, t (Sum.inl d)) else 0
+
+omit [DecidableEq D] [DecidableEq A] in
+lemma mczState_supp (t : D ⊕ A → F2) :
+    mczState D A t ≠ 0 ↔ ∀ a, t (Sum.inr a) = 0 := by
+  unfold mczState
+  split_ifs with h
+  · exact ⟨fun _ => h, fun _ => sgn_ne_zero _⟩
+  · exact ⟨fun h' => absurd rfl h', fun h' => absurd h' h⟩
+
+/-- **The multi-controlled-`Z` state has stabilizer nullity `n`** for `n ≥ 3` data qubits
+(arXiv:1904.01124, Section 3). -/
+theorem mem_stab_mczState (h3 : 3 ≤ Fintype.card D) {P : Pauli (D ⊕ A)}
+    (hP : P ∈ stab (mczState D A)) :
+    P.x = 0 ∧ (∀ d, P.z (Sum.inl d) = 0) ∧ P.phase = 0 := by
+  have hxA := stab_x_anc mczState_supp hP
+  set f : (D ⊕ A → F2) → F2 := fun t => ∏ d, t (Sum.inl d)
+  have hval : ∀ t, (∀ a, t (Sum.inr a) = 0) → mczState D A t = sgn (f t) := by
+    intro t ht; simp [mczState, ht, f]
+  set G : (D ⊕ A → F2) → F2 := fun t => f t + P.z ⬝ᵥ (t + P.x) + f (t + P.x)
+  have hG : ∀ t, (∀ a, t (Sum.inr a) = 0) → Complex.I ^ P.phase.val = sgn (G t) := by
+    intro t ht
+    have ht' : ∀ a, (t + P.x) (Sum.inr a) = 0 := by intro a; simp [ht a, hxA a]
+    have e := stab_key hP t
+    rw [hval _ ht', hval _ ht] at e
+    have e2 : Complex.I ^ P.phase.val =
+        sgn (f t) * (sgn (P.z ⬝ᵥ (t + P.x)) * sgn (f (t + P.x))) := by
+      rw [← e]
+      unfold sgn
+      have h1 := sgn_mul_self (P.z ⬝ᵥ (t + P.x))
+      have h2 := sgn_mul_self (f (t + P.x))
+      unfold sgn at h1 h2
+      linear_combination (-(Complex.I ^ P.phase.val)) * ((-1) ^ (P.z ⬝ᵥ (t + P.x)).val *
+        (-1) ^ (P.z ⬝ᵥ (t + P.x)).val) * h2 - (Complex.I ^ P.phase.val) * h1
+    rw [e2, ← sgn_add, ← sgn_add]
+    simp only [G, add_assoc]
+  have hGconst : ∀ t, (∀ a, t (Sum.inr a) = 0) → G t = G 0 :=
+    fun t ht => sgn_injective ((hG t ht).symm.trans (hG 0 (fun _ => rfl)))
+  -- no `X` on the data
+  have hxD : ∀ p, P.x (Sum.inl p) = 0 := by
+    intro p
+    by_contra hxp
+    have hxp1 : P.x (Sum.inl p) = 1 := by
+      generalize P.x (Sum.inl p) = z at hxp ⊢; revert z; decide
+    -- two more data qubits
+    obtain ⟨q, r, hpq, hpr, hqr⟩ : ∃ q r : D, p ≠ q ∧ p ≠ r ∧ q ≠ r := by
+      have : 1 < (univ.erase p).card := by rw [card_erase_of_mem (mem_univ p)]; simp; omega
+      obtain ⟨q, hq, r, hr, hqr⟩ := one_lt_card.mp this
+      exact ⟨q, r, (ne_of_mem_erase hq).symm, (ne_of_mem_erase hr).symm, hqr⟩
+    let b : D ⊕ A → F2 := Sum.elim (fun d => if d = p ∨ d = q ∨ d = r then 0
+      else 1 + P.x (Sum.inl d)) 0
+    let eq : D ⊕ A → F2 := Pi.single (Sum.inl q) 1
+    let er : D ⊕ A → F2 := Pi.single (Sum.inl r) 1
+    have hb0 : ∀ a, b (Sum.inr a) = 0 := fun a => rfl
+    have hT0 : ∀ u : D ⊕ A → F2, (∀ a, u (Sum.inr a) = 0) → ∀ a, (b + u) (Sum.inr a) = 0 := by
+      intro u hu a; simp [hb0 a, hu a]
+    have hq0 : ∀ a, eq (Sum.inr a) = 0 := fun a => by simp [eq]
+    have hr0 : ∀ a, er (Sum.inr a) = 0 := fun a => by simp [er]
+    have hqr0 : ∀ a, (eq + er) (Sum.inr a) = 0 := fun a => by simp [eq, er]
+    have e0 := hGconst b hb0
+    have e1 := hGconst (b + eq) (hT0 _ hq0)
+    have e2 := hGconst (b + er) (hT0 _ hr0)
+    have e3 := hGconst (b + (eq + er)) (hT0 _ hqr0)
+    -- the product restricted to `p, q, r`
+    have hprod : ∀ y : D ⊕ A → F2, (∀ d, d ≠ p → d ≠ q → d ≠ r → y (Sum.inl d) = 1) →
+        f y = y (Sum.inl p) * y (Sum.inl q) * y (Sum.inl r) := by
+      intro y hy
+      simp only [f]
+      rw [← prod_subset (subset_univ ({p, q, r} : Finset D))]
+      · rw [prod_insert (by simp [hpq, hpr]), prod_pair hqr, mul_assoc]
+      · intro d _ hd
+        simp only [mem_insert, mem_singleton, not_or] at hd
+        exact hy d hd.1 hd.2.1 hd.2.2
+    -- `f` vanishes at the points `b + u`, since their coordinate `p` is `0`
+    have hfb : ∀ u : D ⊕ A → F2, u (Sum.inl p) = 0 → f (b + u) = 0 := by
+      intro u hu
+      simp only [f]
+      apply prod_eq_zero (mem_univ p)
+      simp [b, hu]
+    have hfbx : ∀ u : D ⊕ A → F2, u (Sum.inl p) = 0 →
+        (∀ d, d ≠ p → d ≠ q → d ≠ r → u (Sum.inl d) = 0) →
+        f (b + u + P.x) =
+          (u (Sum.inl q) + P.x (Sum.inl q)) * (u (Sum.inl r) + P.x (Sum.inl r)) := by
+      intro u hup hud
+      rw [hprod]
+      · simp only [Pi.add_apply, b, Sum.elim_inl, hup, hxp1, true_or, or_true, ite_true,
+          zero_add, one_mul]
+      · intro d h1 h2 h3
+        simp only [Pi.add_apply, b, Sum.elim_inl, h1, h2, h3, or_self, ite_false, hud d h1 h2 h3,
+          add_zero]
+        generalize P.x (Sum.inl d) = z; revert z; decide
+    have u0 := hfbx 0 rfl (fun _ _ _ _ => rfl)
+    have u1 := hfbx eq (by simp [eq, Ne.symm hpq]) (fun d h1 h2 h3 => by simp [eq, h2])
+    have u2 := hfbx er (by simp [er, Ne.symm hpr]) (fun d h1 h2 h3 => by simp [er, h3])
+    have u3 := hfbx (eq + er) (by simp [eq, er, Ne.symm hpq, Ne.symm hpr])
+      (fun d h1 h2 h3 => by simp [eq, er, h2, h3])
+    have f0 := hfb 0 rfl
+    have f1 := hfb eq (by simp [eq, Ne.symm hpq])
+    have f2 := hfb er (by simp [er, Ne.symm hpr])
+    have f3 := hfb (eq + er) (by simp [eq, er, Ne.symm hpq, Ne.symm hpr])
+    simp only [add_zero] at u0 f0
+    generalize G 0 = g at e0 e1 e2 e3
+    simp only [G, dotProduct_add] at e0 e1 e2 e3
+    rw [f0, u0] at e0
+    rw [f1, u1] at e1
+    rw [f2, u2] at e2
+    rw [f3, u3] at e3
+    simp only [eq, er, Pi.add_apply, Pi.single_eq_same, Pi.single_apply, Sum.inl.injEq,
+      Ne.symm hqr, hqr, ite_false, add_zero, zero_add, Pi.zero_apply] at e0 e1 e2 e3
+    generalize P.z ⬝ᵥ b = zb at e0 e1 e2 e3
+    generalize P.z ⬝ᵥ P.x = zx at e0 e1 e2 e3
+    generalize P.z ⬝ᵥ Pi.single (Sum.inl q) 1 = zq at e1 e3
+    generalize P.z ⬝ᵥ Pi.single (Sum.inl r) 1 = zr at e2 e3
+    generalize P.x (Sum.inl q) = xq at e0 e1 e2 e3
+    generalize P.x (Sum.inl r) = xr at e0 e1 e2 e3
+    revert g zb zx zq zr xq xr
+    decide
+  have hx : P.x = 0 := by
+    funext w
+    rcases w with d | a
+    · exact hxD d
+    · exact hxA a
+  have hGx : ∀ t, G t = P.z ⬝ᵥ t := by
+    intro t
+    simp only [G, hx, add_zero]
+    generalize f t = a; generalize P.z ⬝ᵥ t = c; revert a c; decide
+  have hz : ∀ d, P.z (Sum.inl d) = 0 := by
+    intro d
+    have := hGconst (Pi.single (Sum.inl d) 1) (fun a => by simp)
+    rw [hGx, hGx, dotProduct_single, mul_one, dotProduct_zero] at this
+    exact this
+  refine ⟨hx, hz, I_pow_eq_one ?_⟩
+  rw [hG 0 (fun _ => rfl), hGx, dotProduct_zero, sgn_zero]
+
+/-- **Postselected Clifford+`T` computations need `n` `T` gates for a multi-controlled `Z` on
+`n ≥ 3` qubits** (arXiv:1904.01124, stabilizer nullity of `C^{n-1}Z`), counting gates `T^k`. -/
+theorem mcz_numT_ge (h3 : 3 ≤ Fintype.card D) (L : List (Op (D ⊕ A))) {c : ℂ} (hc : c ≠ 0)
+    (hL : runOps L (Pi.single 0 1) = c • mczState D A) : Fintype.card D ≤ numT L := by
+  have hΨ : mczState D A ≠ 0 := by
+    intro h
+    have := (mczState_supp (D := D) (A := A) 0).mpr (fun _ => rfl)
+    exact this (congrFun h 0)
+  exact numT_ge_of_stab hΨ (fun P hP => mem_stab_mczState h3 hP) L hc hL
+
+lemma omega8_sq : ω8 ^ 2 = Complex.I := by
+  rw [ω8, ← Complex.exp_natCast_mul]
+  have : ((2 : ℕ) : ℂ) * (2 * Real.pi * Complex.I / 8) = Real.pi / 2 * Complex.I := by
+    push_cast; ring
+  rw [this, Complex.exp_mul_I]
+  simp
+
+lemma omega8_four : ω8 ^ 4 = -1 := by
+  rw [show 4 = 2 * 2 from rfl, pow_mul, omega8_sq, Complex.I_sq]
+
+lemma I_pow_eq_omegaPow (c : ZMod 4) : Complex.I ^ c.val = omegaPow (2 * (c.val : ZMod 8)) := by
+  rw [omegaPow, ← omega8_sq, ← pow_mul]
+  rw [← ω8_pow_mod]
+  congr 1
+  fin_cases c <;> rfl
+
+lemma neg_one_pow_eq_omegaPow (a : F2) : (-1 : ℂ) ^ a.val = omegaPow (four a) := by
+  rw [omegaPow, ← omega8_four, ← pow_mul]
+  rw [← ω8_pow_mod (4 * a.val)]
+  congr 1
+  rcases F2_cases a with rfl | rfl <;> rfl
+
+variable (D A) in
+/-- The unnormalized state `T^{⊗n} |+⟩^{⊗n} ⊗ |0⟩^A`: `|x⟩|0⟩ ↦ ω^{|x|}`. -/
+noncomputable def tState : (D ⊕ A → F2) → ℂ := fun t =>
+  if ∀ a, t (Sum.inr a) = 0 then omegaPow (∑ d, bitZ8 (t (Sum.inl d))) else 0
+
+omit [DecidableEq D] [DecidableEq A] in
+lemma tState_supp (t : D ⊕ A → F2) :
+    tState D A t ≠ 0 ↔ ∀ a, t (Sum.inr a) = 0 := by
+  unfold tState
+  split_ifs with h
+  · exact ⟨fun _ => h, fun _ => by simp [omegaPow, ω8, Complex.exp_ne_zero]⟩
+  · exact ⟨fun h' => absurd rfl h', fun h' => absurd h' h⟩
+
+/-- **The state `|T⟩^{⊗n}` has stabilizer nullity `n`.** -/
+theorem mem_stab_tState {P : Pauli (D ⊕ A)} (hP : P ∈ stab (tState D A)) :
+    P.x = 0 ∧ (∀ d, P.z (Sum.inl d) = 0) ∧ P.phase = 0 := by
+  have hxA := stab_x_anc tState_supp hP
+  set wt : (D ⊕ A → F2) → ZMod 8 := fun t => ∑ d, bitZ8 (t (Sum.inl d))
+  have heq : ∀ t, (∀ a, t (Sum.inr a) = 0) →
+      2 * (P.phase.val : ZMod 8) + four (P.z ⬝ᵥ (t + P.x)) + wt (t + P.x) = wt t := by
+    intro t ht
+    have ht' : ∀ a, (t + P.x) (Sum.inr a) = 0 := by intro a; simp [ht a, hxA a]
+    have e := stab_key hP t
+    simp only [tState, ht, ht', implies_true, ite_true] at e
+    rw [I_pow_eq_omegaPow, neg_one_pow_eq_omegaPow, ← omegaPow_add, ← omegaPow_add] at e
+    exact omegaPow_injective e
+  have hxD : ∀ j, P.x (Sum.inl j) = 0 := by
+    intro j
+    by_contra hxj
+    have hxj1 : P.x (Sum.inl j) = 1 := by
+      generalize P.x (Sum.inl j) = z at hxj ⊢; revert z; decide
+    have e0 := heq 0 (fun _ => rfl)
+    have e1 := heq (Pi.single (Sum.inl j) (1 : F2)) (fun a => by simp)
+    have hb1 : bitZ8 1 = 1 := by decide
+    have hb0 : bitZ8 0 = 0 := by decide
+    have hw1 : wt (Pi.single (Sum.inl j) (1 : F2)) = 1 := by
+      change ∑ d, bitZ8 ((Pi.single (Sum.inl j) (1 : F2) : D ⊕ A → F2) (Sum.inl d)) = 1
+      rw [sum_eq_single j]
+      · simp [hb1]
+      · intro d _ hd; simp [hd, hb0]
+      · simp
+    have hwx : wt ((Pi.single (Sum.inl j) (1 : F2) : D ⊕ A → F2) + P.x) = wt P.x - 1 := by
+      change ∑ d, bitZ8 (((Pi.single (Sum.inl j) (1 : F2) : D ⊕ A → F2) + P.x) (Sum.inl d)) =
+        ∑ d, bitZ8 (P.x (Sum.inl d)) - 1
+      rw [← sum_erase_add _ _ (mem_univ j), ← sum_erase_add _ _ (mem_univ j)]
+      have : ∑ d ∈ univ.erase j,
+          bitZ8 (((Pi.single (Sum.inl j) (1 : F2) : D ⊕ A → F2) + P.x) (Sum.inl d)) =
+          ∑ d ∈ univ.erase j, bitZ8 (P.x (Sum.inl d)) := by
+        refine sum_congr rfl fun d hd => ?_
+        simp [ne_of_mem_erase hd]
+      rw [this]
+      simp only [Pi.add_apply, Pi.single_eq_same, hxj1]
+      rw [show (1 : F2) + 1 = 0 from rfl, hb0, hb1]; ring
+    rw [zero_add] at e0
+    rw [hw1, hwx] at e1
+    have hw0 : wt 0 = 0 := by simp [wt, bitZ8]
+    rw [hw0] at e0
+    generalize wt P.x = W at e0 e1
+    generalize P.z ⬝ᵥ P.x = a at e0
+    generalize P.z ⬝ᵥ (Pi.single (Sum.inl j) 1 + P.x) = b at e1
+    generalize (P.phase.val : ZMod 8) = cc at e0 e1
+    revert W a b cc
+    decide
+  have hx : P.x = 0 := by
+    funext w
+    rcases w with d | a
+    · exact hxD d
+    · exact hxA a
+  have hz0 : 2 * (P.phase.val : ZMod 8) = 0 := by
+    have := heq 0 (fun _ => rfl)
+    simpa [hx, four, bitZ8] using this
+  refine ⟨hx, fun d => ?_, ?_⟩
+  · have := heq (Pi.single (Sum.inl d) 1) (fun a => by simp)
+    rw [hx, add_zero, hz0, zero_add, add_eq_right, dotProduct_single, mul_one] at this
+    have h4 : ∀ z : F2, four z = 0 → z = 0 := by decide
+    exact h4 _ this
+  · have hv := P.phase.val_lt
+    have : ∀ v : ℕ, v < 4 → 2 * (v : ZMod 8) = 0 → v = 0 := by decide
+    have := this _ hv hz0
+    exact (ZMod.val_eq_zero _).mp this
+
+/-- **Postselected Clifford+`T` computations need `n` `T` gates to prepare `|T⟩^{⊗n}`**
+(arXiv:1904.01124, stabilizer nullity of `|T⟩`). -/
+theorem tState_numT_ge (L : List (Op (D ⊕ A))) {c : ℂ} (hc : c ≠ 0)
+    (hL : runOps L (Pi.single 0 1) = c • tState D A) : Fintype.card D ≤ numT L := by
+  have hΨ : tState D A ≠ 0 := by
+    intro h
+    have := (tState_supp (D := D) (A := A) 0).mpr (fun _ => rfl)
+    exact this (congrFun h 0)
+  exact numT_ge_of_stab hΨ (fun P hP => mem_stab_tState hP) L hc hL
+
+end Generic
+
+end TCount
