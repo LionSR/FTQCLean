@@ -1814,6 +1814,7 @@ import FTQCLean.FT.MergeSplit.SurgeryDistillation
 import FTQCLean.FT.Lake.InfHBG
 import FTQCLean.Codes.Quantum.TransversalT.DoublingExact
 import FTQCLean.FT.Lake.FiniteV
+import FTQCLean.FT.Lake.FiniteVErosion
 import FTQCLean.FT.VerifiedCat.NNCheck
 import FTQCLean.FT.Sweep.Memory
 import FTQCLean.Codes.Quantum.TransversalT.Diagonal
