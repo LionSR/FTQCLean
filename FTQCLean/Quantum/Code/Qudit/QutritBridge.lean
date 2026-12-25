@@ -380,4 +380,155 @@ theorem coeff_Phi (c : ℤ) (s m A B : ℕ) :
     · rw [ite_eq_right hA, ite_eq_right (fun h => hA h.2)]; simp
   · rw [ite_eq_right hB, ite_eq_right (fun h => hB h.1.symm)]; simp
 
+/-! ### The increments as single sums, and their ratios -/
+
+/-- The increment `I(c, t, s, m) = [U^t V^t] Φ(c, s, m)` as a single sum over `j`:
+`∑_{2j + s ≤ 2t} C(m,j) c^j C(s, t−j) C(t−j, 2t−2j−s) (c−1)^{2t−2j−s}`. -/
+def Isum (c : ℤ) (t s m : ℕ) : ℤ :=
+  ∑ j ∈ range (t + 1), if 2 * j + s ≤ 2 * t then
+    (m.choose j : ℤ) * c ^ j * s.choose (t - j) * ((t - j).choose (2 * t - 2 * j - s) : ℤ) *
+      (c - 1) ^ (2 * t - 2 * j - s) else 0
+
+theorem coeff_Phi_tt (c : ℤ) (t s m : ℕ) :
+    ((Phi c s m).coeff t).coeff t = Isum c t s m := by
+  rw [coeff_Phi, Isum]
+  -- in the double sum only `k = t − j` survives
+  have hj : ∀ j ∈ range (m + 1), (∑ k ∈ range (s + 1),
+      if j + k = t ∧ j + s - k ≤ t then
+        (m.choose j : ℤ) * c ^ j * s.choose k * (k.choose (t - (j + s - k)) : ℤ) *
+          (c - 1) ^ (t - (j + s - k)) else 0) =
+      if j ≤ t ∧ 2 * j + s ≤ 2 * t then
+        (m.choose j : ℤ) * c ^ j * s.choose (t - j) * ((t - j).choose (2 * t - 2 * j - s) : ℤ) *
+          (c - 1) ^ (2 * t - 2 * j - s) else 0 := by
+    intro j _
+    by_cases h : j ≤ t ∧ 2 * j + s ≤ 2 * t
+    · rw [ite_eq_left h]
+      by_cases hk : t - j ≤ s
+      · rw [sum_eq_single (t - j)]
+        · rw [ite_eq_left ⟨by omega, by omega⟩]
+          rw [show t - (j + s - (t - j)) = 2 * t - 2 * j - s by omega]
+        · intro k _ hk'
+          rw [ite_eq_right (fun h' => hk' (by omega))]
+        · intro hk'; simp at hk'; omega
+      · rw [Nat.choose_eq_zero_of_lt (by omega : s < t - j)]
+        simp only [Nat.cast_zero, mul_zero, zero_mul]
+        refine sum_eq_zero fun k hk' => ?_
+        simp only [mem_range] at hk'
+        rw [ite_eq_right (fun h' => by omega)]
+    · rw [ite_eq_right h]
+      refine sum_eq_zero fun k _ => ite_eq_right (fun h' => h ⟨by omega, by omega⟩)
+  rw [sum_congr rfl hj]
+  set g : ℕ → ℤ := fun j => if 2 * j + s ≤ 2 * t then
+    (m.choose j : ℤ) * c ^ j * s.choose (t - j) * ((t - j).choose (2 * t - 2 * j - s) : ℤ) *
+      (c - 1) ^ (2 * t - 2 * j - s) else 0
+  have hcond : ∀ j, (if j ≤ t ∧ 2 * j + s ≤ 2 * t then
+      (m.choose j : ℤ) * c ^ j * s.choose (t - j) * ((t - j).choose (2 * t - 2 * j - s) : ℤ) *
+        (c - 1) ^ (2 * t - 2 * j - s) else 0) = g j := by
+    intro j
+    simp only [g]
+    by_cases h : 2 * j + s ≤ 2 * t
+    · rw [ite_eq_left ⟨by omega, h⟩, ite_eq_left h]
+    · rw [ite_eq_right (fun h' => h h'.2), ite_eq_right h]
+  simp only [hcond]
+  have hg : ∀ j, (m < j ∨ t < j) → g j = 0 := by
+    intro j hj
+    simp only [g]
+    by_cases h : 2 * j + s ≤ 2 * t
+    · rw [ite_eq_left h]
+      rcases hj with hj | hj
+      · rw [Nat.choose_eq_zero_of_lt hj]; simp
+      · omega
+    · rw [ite_eq_right h]
+  have hsub : ∀ a, a ≤ max m t → (∀ j, a < j → g j = 0) →
+      ∑ j ∈ range (a + 1), g j = ∑ j ∈ range (max m t + 1), g j := by
+    intro a hle ha
+    refine sum_subset (range_mono (Nat.succ_le_succ hle)) fun j hj hj' => ?_
+    simp only [mem_range, not_lt] at hj hj'
+    exact ha j (by omega)
+  rw [hsub m (le_max_left _ _) (fun j hj => hg j (Or.inl hj)),
+    hsub t (le_max_right _ _) (fun j hj => hg j (Or.inr hj))]
+
+/-- **The termwise ratio bound for the increments.** For `t ≤ s ≤ 2t`, `r = 2t − s`, `c ≥ 1`:
+`(c − 1)(s − t)² I(s) ≤ s (r + 1) I(s − 1)`, where `I(s) = Isum c t s m` and
+`I(s − 1) = Isum c t (s − 1) (m + 1)` (the same length `n = s + m + 1`). The bound comes from
+comparing the terms with the same `j`. -/
+theorem Isum_ratio (c : ℕ) (hc : 1 ≤ c) (t s m : ℕ) (hts : t ≤ s) (hs2 : s ≤ 2 * t) :
+    ((c : ℤ) - 1) * ((s : ℤ) - t) ^ 2 * Isum c t s m ≤
+      (s : ℤ) * (2 * t - s + 1) * Isum c t (s - 1) (m + 1) := by
+  have hs : 1 ≤ s ∨ t = 0 := by omega
+  rcases hs with hs | ht0
+  swap
+  · subst ht0; have : s = 0 := by omega
+    subst this; simp
+  simp only [Isum, mul_sum]
+  refine sum_le_sum fun j hj => ?_
+  have hj' : j ≤ t := Nat.lt_succ_iff.1 (mem_range.1 hj)
+  have hc1 : (1 : ℤ) ≤ c := by exact_mod_cast hc
+  have hw : (0 : ℤ) ≤ (c : ℤ) - 1 := by linarith
+  by_cases h : 2 * j + s ≤ 2 * t
+  · rw [ite_eq_left h, ite_eq_left (by omega : 2 * j + (s - 1) ≤ 2 * t)]
+    set K := t - j
+    set e := 2 * t - 2 * j - s
+    have he : 2 * t - 2 * j - (s - 1) = e + 1 := by omega
+    rw [he]
+    -- the three binomial facts
+    have hb : (s - 1).choose K * s = s.choose K * (s - K) := by
+      have := Nat.choose_mul_succ_eq (s - 1) K
+      rw [Nat.sub_add_cancel hs] at this; exact this
+    have hcK : K.choose (e + 1) * (e + 1) = K.choose e * (K - e) := Nat.choose_succ_right_eq K e
+    have ha : m.choose j ≤ (m + 1).choose j := Nat.choose_le_choose j (Nat.le_succ m)
+    have hsK : s - K = s - t + j := by omega
+    have hKe : K - e = s - t + j := by omega
+    have hb' : ((s - 1).choose K : ℤ) * s = (s.choose K : ℤ) * ((s : ℤ) - t + j) := by
+      have := congrArg (fun x : ℕ => (x : ℤ)) hb
+      push_cast at this; rw [this, hsK]; push_cast; rw [Nat.cast_sub hts]
+    have hcK' : ((K.choose (e + 1) : ℕ) : ℤ) * (e + 1) = (K.choose e : ℤ) * ((s : ℤ) - t + j) := by
+      have := congrArg (fun x : ℕ => (x : ℤ)) hcK
+      push_cast at this; rw [this, hKe]; push_cast; rw [Nat.cast_sub hts]
+    have ha' : (m.choose j : ℤ) ≤ ((m + 1).choose j : ℤ) := by exact_mod_cast ha
+    have he1 : ((e : ℕ) : ℤ) + 1 ≤ 2 * t - s + 1 := by
+      have : e ≤ 2 * t - s := by omega
+      have : ((e : ℕ) : ℤ) ≤ ((2 * t - s : ℕ) : ℤ) := by exact_mod_cast this
+      rw [Nat.cast_sub hs2] at this; push_cast at this; linarith
+    have hts' : (t : ℤ) ≤ s := by exact_mod_cast hts
+    have hst : (0 : ℤ) ≤ (s : ℤ) - t := by linarith
+    have hj0 : (0 : ℤ) ≤ j := by positivity
+    -- assemble
+    have P0 : (0 : ℤ) ≤ (c : ℤ) ^ j * (s.choose K : ℤ) * (K.choose e : ℤ) * ((c : ℤ) - 1) ^ e :=
+      by positivity
+    have key : ((c : ℤ) - 1) * ((s : ℤ) - t) ^ 2 *
+        ((m.choose j : ℤ) * c ^ j * s.choose K * (K.choose e : ℤ) * ((c : ℤ) - 1) ^ e) ≤
+        (s : ℤ) * (e + 1) * (((m + 1).choose j : ℤ) * c ^ j * (s - 1).choose K *
+          (K.choose (e + 1) : ℤ) * ((c : ℤ) - 1) ^ (e + 1)) := by
+      have eR : (s : ℤ) * (e + 1) * (((m + 1).choose j : ℤ) * c ^ j * (s - 1).choose K *
+          (K.choose (e + 1) : ℤ) * ((c : ℤ) - 1) ^ (e + 1)) =
+          ((m + 1).choose j : ℤ) * ((c : ℤ) - 1) * ((s : ℤ) - t + j) ^ 2 *
+            ((c : ℤ) ^ j * (s.choose K : ℤ) * (K.choose e : ℤ) * ((c : ℤ) - 1) ^ e) := by
+        rw [pow_succ]
+        linear_combination ((m + 1).choose j : ℤ) * c ^ j * ((c : ℤ) - 1) ^ e * ((c : ℤ) - 1) *
+          ((K.choose (e + 1) : ℤ) * (e + 1) * hb' + (s.choose K : ℤ) * ((s : ℤ) - t + j) * hcK')
+      rw [eR]
+      have h1 : ((s : ℤ) - t) ^ 2 ≤ ((s : ℤ) - t + j) ^ 2 := by nlinarith
+      have h2 : (m.choose j : ℤ) * ((s : ℤ) - t) ^ 2 ≤ ((m + 1).choose j : ℤ) * ((s : ℤ) - t + j) ^ 2 :=
+        mul_le_mul ha' h1 (sq_nonneg _) (by positivity)
+      have := mul_le_mul_of_nonneg_left h2 (mul_nonneg hw P0)
+      nlinarith [this]
+    have hT : (0 : ℤ) ≤ ((m + 1).choose j : ℤ) * c ^ j * (s - 1).choose K *
+        (K.choose (e + 1) : ℤ) * ((c : ℤ) - 1) ^ (e + 1) := by positivity
+    calc ((c : ℤ) - 1) * ((s : ℤ) - t) ^ 2 *
+          ((m.choose j : ℤ) * c ^ j * s.choose K * (K.choose e : ℤ) * ((c : ℤ) - 1) ^ e)
+        ≤ (s : ℤ) * (e + 1) * (((m + 1).choose j : ℤ) * c ^ j * (s - 1).choose K *
+          (K.choose (e + 1) : ℤ) * ((c : ℤ) - 1) ^ (e + 1)) := key
+      _ ≤ (s : ℤ) * (2 * t - s + 1) * (((m + 1).choose j : ℤ) * c ^ j * (s - 1).choose K *
+          (K.choose (e + 1) : ℤ) * ((c : ℤ) - 1) ^ (e + 1)) := by
+          apply mul_le_mul_of_nonneg_right _ hT
+          exact mul_le_mul_of_nonneg_left he1 (by positivity)
+  · rw [ite_eq_right h, mul_zero]
+    split_ifs
+    · have : (0 : ℤ) ≤ (2 * t - s + 1 : ℤ) := by
+        have : (s : ℤ) ≤ 2 * t := by exact_mod_cast hs2
+        linarith
+      positivity
+    · simp
+
 end QuditBridge
