@@ -311,44 +311,48 @@ theorem sum_ch_mul_ch (z z' : ι → F2) :
     have h2 : ∀ x y : F2, x ≠ y → (x = 0 ∧ y ≠ 0) ∨ (x ≠ 0 ∧ y = 0) := by decide
     rcases h2 _ _ ha with h3 | h3 <;> simp [sg, h3.1, h3.2]
 
-/-- **Parseval's identity.** -/
-theorem sum_norm_sq_expect (f : (ι → F2) → ℂ) :
-    ∑ E : Finset ι, ‖𝔼 z, f z * (ch E z : ℂ)‖ ^ 2 = 𝔼 z, ‖f z‖ ^ 2 := by
+/-- **Parseval's identity** for two functions. -/
+theorem sum_expect_mul_star (f g : (ι → F2) → ℂ) :
+    ∑ E : Finset ι, (𝔼 z, f z * (ch E z : ℂ)) * star (𝔼 z, g z * (ch E z : ℂ)) =
+      𝔼 z, f z * star (g z) := by
   have hN : (Fintype.card (ι → F2) : ℂ) = 2 ^ Fintype.card ι := by
     simp [ZMod.card]
   have h0 : (2 : ℂ) ^ Fintype.card ι ≠ 0 := by positivity
-  have key : ∑ E : Finset ι, (𝔼 z, f z * (ch E z : ℂ)) * star (𝔼 z, f z * (ch E z : ℂ)) =
-      𝔼 z, f z * star (f z) := by
-    simp only [Fintype.expect_eq_sum_div_card, hN, star_div₀, star_sum, star_mul', star_pow,
-      Complex.star_def, Complex.conj_ofReal, map_ofNat]
-    calc _ = ∑ E : Finset ι, ∑ z, ∑ z', f z * (starRingEnd ℂ) (f z') *
-          ((ch E z * ch E z' : ℝ) : ℂ) / (2 ^ Fintype.card ι * 2 ^ Fintype.card ι) := by
-          refine sum_congr rfl fun E _ => ?_
-          rw [div_mul_div_comm, sum_mul_sum, sum_div]
-          refine sum_congr rfl fun z _ => ?_
-          rw [sum_div]
-          exact sum_congr rfl fun z' _ => by push_cast; ring
-      _ = ∑ z, ∑ z', f z * (starRingEnd ℂ) (f z') *
-          ((∑ E : Finset ι, ch E z * ch E z' : ℝ) : ℂ) /
-            (2 ^ Fintype.card ι * 2 ^ Fintype.card ι) := by
-          rw [sum_comm]
-          refine sum_congr rfl fun z _ => ?_
-          rw [sum_comm]
-          refine sum_congr rfl fun z' _ => ?_
-          rw [Complex.ofReal_sum, mul_sum, sum_div]
-      _ = _ := by
-          rw [sum_div]
-          refine sum_congr rfl fun z _ => ?_
-          rw [sum_eq_single_of_mem z (mem_univ z) fun z' _ hz => by
-            rw [sum_ch_mul_ch, ite_eq_right hz.symm]; simp]
-          rw [sum_ch_mul_ch, ite_eq_left rfl]
-          push_cast
-          field_simp
+  simp only [Fintype.expect_eq_sum_div_card, hN, star_div₀, star_sum, star_mul', star_pow,
+    Complex.star_def, Complex.conj_ofReal, map_ofNat]
+  calc _ = ∑ E : Finset ι, ∑ z, ∑ z', f z * (starRingEnd ℂ) (g z') *
+        ((ch E z * ch E z' : ℝ) : ℂ) / (2 ^ Fintype.card ι * 2 ^ Fintype.card ι) := by
+        refine sum_congr rfl fun E _ => ?_
+        rw [div_mul_div_comm, sum_mul_sum, sum_div]
+        refine sum_congr rfl fun z _ => ?_
+        rw [sum_div]
+        exact sum_congr rfl fun z' _ => by push_cast; ring
+    _ = ∑ z, ∑ z', f z * (starRingEnd ℂ) (g z') *
+        ((∑ E : Finset ι, ch E z * ch E z' : ℝ) : ℂ) /
+          (2 ^ Fintype.card ι * 2 ^ Fintype.card ι) := by
+        rw [sum_comm]
+        refine sum_congr rfl fun z _ => ?_
+        rw [sum_comm]
+        refine sum_congr rfl fun z' _ => ?_
+        rw [Complex.ofReal_sum, mul_sum, sum_div]
+    _ = _ := by
+        rw [sum_div]
+        refine sum_congr rfl fun z _ => ?_
+        rw [sum_eq_single_of_mem z (mem_univ z) fun z' _ hz => by
+          rw [sum_ch_mul_ch, ite_eq_right hz.symm]; simp]
+        rw [sum_ch_mul_ch, ite_eq_left rfl]
+        push_cast
+        field_simp
+
+/-- **Parseval's identity.** -/
+theorem sum_norm_sq_expect (f : (ι → F2) → ℂ) :
+    ∑ E : Finset ι, ‖𝔼 z, f z * (ch E z : ℂ)‖ ^ 2 = 𝔼 z, ‖f z‖ ^ 2 := by
   have h1 : ∀ w : ℂ, ((‖w‖ ^ 2 : ℝ) : ℂ) = w * star w := fun w => by
     rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
   have h2 : ((∑ E : Finset ι, ‖𝔼 z, f z * (ch E z : ℂ)‖ ^ 2 : ℝ) : ℂ) =
       ((𝔼 z, ‖f z‖ ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.ofReal_sum, sum_congr rfl fun E _ => h1 _, key, Fintype.expect_eq_sum_div_card,
+    rw [Complex.ofReal_sum, sum_congr rfl fun E _ => h1 _, sum_expect_mul_star,
+      Fintype.expect_eq_sum_div_card,
       Fintype.expect_eq_sum_div_card, Complex.ofReal_div, Complex.ofReal_sum,
       sum_congr rfl fun z _ => h1 _, Complex.ofReal_natCast]
   exact_mod_cast h2
