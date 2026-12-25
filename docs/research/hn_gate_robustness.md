@@ -1,0 +1,83 @@
+# Harrow–Nielsen: gate robustness versus state robustness
+
+## Source
+
+Harrow and Nielsen, arXiv:quant-ph/0301108, §V.B. Quotes are verbatim from the arXiv PDF.
+
+Definitions:
+
+> The separable robustness, Rs (E), is defined to be the minimum relative robustness R(E‖F) over
+> all separable, trace-preserving quantum operations F. […] The global robustness, Rg (E), is
+> defined to be the minimum relative robustness R(E‖F) over all trace-preserving quantum
+> operations F.
+
+> R(ρ(E)) ≤ Rs (E),   (73)
+> R(ρ(U)) ≤ Rg (U).   (74)
+
+> Do the inequalities (73) and (74) hold with equality? We do not know the answer to this
+> question, but suspect that the answer is, in general, "no", in both cases.
+
+Other conventions used here:
+
+- `R(ρ‖σ)` is the least `t ≥ 0` such that `ρ + tσ` is separable (§IV).
+- `R(ρ)` is the minimum of `R(ρ‖σ)` over separable `σ`.
+- `R(E‖F) = R_{R_A A : B R_B}(ρ(E)‖ρ(F))` (eq. (51)).
+- HN's Theorem 5 gives equality when `U` has a Schmidt decomposition with operators proportional
+  to unitaries; this covers every two-qubit gate.
+
+## Literature
+
+No answer after 2003 was found. A search (Dec 2026) turned up only the paper itself and slides
+of the talk.
+
+## Result (numerical, with an analytic upper bound)
+
+Take the qubit–qutrit gate `U = I − 2|1,2⟩⟨1,2|` on `ℂ² ⊗ ℂ³`: a qubit-controlled
+`diag(1, 1, −1)`.
+
+### State robustness
+
+The Choi vector has Schmidt coefficients `√(2/3)`, `√(1/3)` across `R_A A : R_B B`. The
+Vidal–Tarrach formula then gives
+
+`R(ρ(U)) = (√(2/3) + √(1/3))² − 1 = 2√2/3 ≈ 0.9428`.
+
+### Global robustness, lower bound
+
+The PPT relaxation (SDP, SCS, eps 1e-9) of `min t` subject to
+
+- `ρ(U) + tσ` separable,
+- `σ ⪰ 0`,
+- `tr_out σ = I/6` (trace preservation)
+
+gives `1.0000000`. Without the trace-preservation constraint the relaxation returns
+`2√2/3`, as it should.
+
+The dual certificate has a decomposable witness `W = Q^Γ + R` with `Q, R ⪰ 0`, and
+`Y ⊗ I − W ⪰ 0` with `Y = diag(3/4, 3/4, 3/2, 3/4, 3/4, 3/2)`, `tr Y = 6`. It shows
+`R_g(U) ≥ 1`.
+
+### Separable robustness, upper bound (analytic)
+
+Write `√6·ψ = g⊗e + h⊗f`, with `g = |00⟩+|11⟩`, `h = |00⟩−|11⟩` on `R_A A`, and `e = |00⟩+|11⟩`,
+`f = |22⟩` on `R_B B`.
+
+Averaging `(u₀ + φu₁) ⊗ (v₀ + φ̄v₁)` over `φ ∈ {±1, ±i}`, with `u_a = |aa⟩`, `v₀ = e + f`,
+`v₁ = e − f`, gives
+
+`ρ(U) + 1·ρ(F)` separable, with `ρ(F) = (u₀u₀† ⊗ v₁v₁† + u₁u₁† ⊗ v₀v₀†)/6`.
+
+Here `ρ(F)` is a product mixture with reference marginal `I/6`. So `F` is a separable
+trace-preserving operation, and `R_s(U) ≤ 1`.
+
+### Conclusion
+
+`R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)`.
+
+Both inequalities (73) and (74) are strict for this `U`, as HN suspected. Random qubit–qutrit
+unitaries also give gaps of 0.08 to 0.23 (PPT lower bound for `R_g` against the exact `R(ρ(U))`).
+The qubit-controlled qutrit shift and `Z₃`, and the qutrit SUM gate, give equality; they satisfy
+the hypothesis of Theorem 5.
+
+Status: numerical lower bound `R_g ≥ 1` (SDP dual); not yet an exact rational certificate. Not
+in Lean.
