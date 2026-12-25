@@ -279,3 +279,34 @@ actions are dominated by independent rings. It is not yet written:
 * **What it proves.** `p_c(r) = Θ(r)`, which improves STT's `p ≤ c r²` (Theorem 5(ii)) to
   `p ≤ c r`. It does not prove `p_c(r) ∼ cr`, and the note says so.
 * **Novelty is open.** STT point to Gray's methods; Gray (1999) was not read.
+
+## Addendum 2: the revised §5 (current `claude/eager-pasteur-1slsni`)
+
+**Verdict: no error found. The §5 locality gap is closed.**
+
+* **Locality.** A cube is now bad when one of the **local events** of Lemmas C and D happens for a
+  vertex within `K₁ s`, or an error occurs at that distance.
+  * Lemma C's event is that, for some fixed sequence of `< g` corners and pairs, the composed
+    alone-times reach the block start. It depends only on the activities at those corners.
+  * Lemma D's event is that some fixed path of `R` moves has its faces active at distinct steps.
+    It depends only on the activities on that path.
+  * Both are measurable with respect to the activity in a bounded neighbourhood within the block,
+    independent of the marks. They contain the dynamic slow and fast traces, as the lemmas' proofs
+    show. So good cubes keep their excuses, and cubes with disjoint neighbourhoods are
+    independent. ✓
+* **Cubes of side between `s` and `2s`.**
+  * The interval map `c` is monotone, `z − z' ≥ 2s ⇒ c(z) − c(z') ≥ 1` (an interval of length
+    `≤ 2s` contains differences `≤ 2s − 1`), and `|c(z) − c(z')| ≤ |z − z'|/s + 1`. ✓
+  * **The new gain argument.**
+    * Every descending move (`x − e_k` or `x − e_k − e_l`) and every staying move (`y − e_i` or
+      `y − e_j`) lowers coordinates and never raises one.
+    * `g` descending moves lower the coordinates by `≥ g ≥ 2ds` in total, so by pigeonhole some
+      coordinate drops by `≥ 2s`.
+    * Monotonicity then gives `c(y_k) ≤ c(x_k)` for all `k`, with strict inequality for one `k`. So
+      `Σ c(y_k) ≤ Σ c(x_k) − 1`: a gain of 1 for `−Σ c_k`.
+    * The coordinate excuses `y_k ≥ x_k` give `c(y_k) ≥ c(x_k)`: no loss.
+    * The functions `c_1, …, c_d, −Σ c_k` sum to 0, and a gain of 1 is what `System.reg_cluster`
+      needs. ✓
+  * Displacements are at most `(2g + R)/s + 1 ≤ K₁`. `s = ⌊g/(2d)⌋` gives `2ds ≤ g`. The periodic
+    lift satisfies `c(z + L) = c(z) + ⌊L/s⌋`, a torus of cubes. ✓
+* **The other fixes.** `e^{1/8}`, the distance `2g + R` and the no-jump part are as requested.
