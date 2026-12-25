@@ -43,33 +43,6 @@ namespace BoundMagicQudit
 
 variable {d : ℕ} [NeZero d]
 
-/-- The conjugation of a matrix by a Weyl operator, entrywise. -/
-theorem weyl_conj_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (v : Lab d ι) (M : Op d ι)
-    (t s : ι → ZMod d) :
-    (weyl v * M * (weyl v)ᴴ) t s = chi (v.2 ⬝ᵥ (t - s)) * M (t - v.1) (s - v.1) := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single (s - v.1)]
-  · rw [Matrix.mul_apply, Finset.sum_eq_single (t - v.1)]
-    · simp only [weyl_apply, conjTranspose_apply, sub_add_cancel, ite_true, star_chi]
-      rw [mul_comm (chi _) (M _ _), mul_assoc, ← chi_add, mul_comm]
-      congr 2
-      simp only [dotProduct_sub]
-      ring
-    · intro b _ hb
-      rw [weyl_apply, ite_eq_right_of_eq_false _ _
-        (eq_false fun h => hb (by rw [h, add_sub_cancel_right])), zero_mul]
-    · simp
-  · intro b _ hb
-    rw [conjTranspose_apply, weyl_apply,
-      ite_eq_right_of_eq_false _ _ (eq_false fun h => hb (by rw [h, add_sub_cancel_right])),
-      star_zero, mul_zero]
-  · simp
-
-
-/-- The character sum `∑_b χ(b c) = d [c = 0]`. -/
-theorem sum_chi_mul (c : ZMod d) : ∑ b : ZMod d, chi (b * c) = if c = 0 then (d : ℂ) else 0 := by
-  have := AddChar.sum_mulShift (ψ := ZMod.stdAddChar) c (ZMod.isPrimitive_stdAddChar d)
-  simpa [chi, ZMod.card] using this
-
 /-! ### One qudit -/
 
 /-- The computational-basis label `x` of one qudit. -/

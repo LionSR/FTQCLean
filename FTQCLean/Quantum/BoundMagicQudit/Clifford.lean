@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.BoundMagicQudit.Basic
+import FTQCLean.Quantum.BoundMagic.Clifford
 
 /-!
 # `B_n` on qudits is closed under Clifford unitaries and contains `|0…0⟩`
@@ -119,5 +120,96 @@ theorem conj_mem_boundSet {U : Op d ι} (hU : IsClifford U) {ρ : Op d ι}
   have : conjLin U ρ ∈ conjLin U '' boundSet d ι := ⟨ρ, hρ, rfl⟩
   rw [boundSet, LinearMap.image_convexHull] at this
   exact convexHull_mono himg this
+
+/-! ### The fully dephasing channel and the all-zero state -/
+
+theorem IsKraus.of_fintype {α β R : Type*} [Fintype α] [Fintype β] [Fintype R]
+    {f : Matrix α α ℂ → Matrix β β ℂ} (K : R → Matrix β α ℂ)
+    (h : ∀ X, f X = ∑ r, K r * X * (K r)ᴴ) : BoundMagic.IsKraus f :=
+  BoundMagic.IsKraus.of_fintype K h
+
+variable (d ι) in
+/-- The error rates of the fully dephasing channel: uniform on the `Z`-type Weyl operators. -/
+noncomputable def dephasing (v : Lab d ι) : ℝ :=
+  if v.1 = 0 then ((d : ℝ) ^ Fintype.card ι)⁻¹ else 0
+
+/-- The fully dephasing channel keeps the diagonal of its input. -/
+theorem weylChannel_dephasing (X : Op d ι) :
+    weylChannel (dephasing d ι) X = diagonal fun s => X s s := by
+  have hd : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
+  ext t s
+  simp only [weylChannel, Matrix.sum_apply, Matrix.smul_apply, weyl_conj_apply, smul_eq_mul]
+  rw [Fintype.sum_prod_type, Finset.sum_eq_single 0]
+  · simp only [dephasing, ite_true, sub_zero]
+    push_cast
+    simp only [← mul_assoc, ← Finset.sum_mul, ← Finset.mul_sum, sum_chi_dotProduct,
+      diagonal_apply, sub_eq_zero]
+    split_ifs with h
+    · subst h; field_simp
+    · simp
+  · intro a _ ha
+    simp [dephasing, ha]
+  · simp
+
+theorem isPPTWeyl_dephasing : IsPPTWeyl (dephasing d ι) where
+  nonneg v := by unfold dephasing; split_ifs <;> positivity
+  sum_eq_one := by
+    rw [Fintype.sum_prod_type, Finset.sum_eq_single 0]
+    · simp only [dephasing, ite_true, Finset.sum_const, Finset.card_univ, Fintype.card_fun,
+        ZMod.card, nsmul_eq_mul]
+      push_cast
+      exact mul_inv_cancel₀ (by have := NeZero.ne d; positivity)
+    · intro a _ ha; simp [dephasing, ha]
+    · simp
+  ppt := by
+    refine IsKraus.of_fintype (fun s : ι → ZMod d => Matrix.single s s (1 : ℂ)) fun X => ?_
+    rw [weylChannel_dephasing, diagonal_transpose]
+    simp only [conjTranspose_single, star_one, single_mul_mul_single, one_mul, mul_one]
+    ext t u
+    rw [Matrix.sum_apply, diagonal_apply, Finset.sum_eq_single t]
+    · by_cases h : t = u <;> simp [h]
+    · intro b _ hb; simp only [Matrix.single_apply]; split_ifs with h1
+      · exact absurd h1.1 hb
+      · rfl
+    · simp
+
+variable (d ι) in
+/-- The all-zero state `|0…0⟩⟨0…0|`. -/
+noncomputable def zeroState : Op d ι := Matrix.single 0 0 1
+
+theorem isState_zeroState : IsState (zeroState d ι) := by
+  refine ⟨?_, by simp [zeroState]⟩
+  have : zeroState d ι = vecMulVec (Pi.single 0 1) (star (Pi.single 0 1)) := by
+    ext t s
+    simp [zeroState, vecMulVec_apply, Matrix.single_apply, Pi.single_apply]
+    by_cases h : t = 0 <;> by_cases h' : s = 0 <;> simp [h, h', eq_comm]
+  rw [this]
+  exact posSemidef_vecMulVec_self_star _
+
+/-- `|0…0⟩⟨0…0| ∈ B_n`: it is the output of the fully dephasing channel on itself. -/
+theorem zeroState_mem_pptOutputs : zeroState d ι ∈ pptOutputs d ι := by
+  refine ⟨dephasing d ι, zeroState d ι, isPPTWeyl_dephasing, isState_zeroState, ?_⟩
+  rw [weylChannel_dephasing]
+  ext t s
+  by_cases h : t = s
+  · subst h; rw [diagonal_apply_eq]
+  · rw [diagonal_apply_ne _ h]; simp only [zeroState, Matrix.single_apply]
+    split_ifs with h1
+    · exact absurd (h1.1.symm.trans h1.2) h
+    · rfl
+
+variable (d ι) in
+/-- The pure stabilizer states: Clifford images of the all-zero state. -/
+def pureStab : Set (Op d ι) := {ρ | ∃ U, IsClifford U ∧ ρ = U * zeroState d ι * Uᴴ}
+
+variable (d ι) in
+/-- The stabilizer polytope `STAB_n`: the convex hull of the pure stabilizer states. -/
+noncomputable def stabSet : Set (Op d ι) := convexHull ℝ (pureStab d ι)
+
+/-- `STAB_n ⊆ B_n` (arXiv:2611.41046, Lemma 2). -/
+theorem stabSet_subset_boundSet : stabSet d ι ⊆ boundSet d ι := by
+  refine convexHull_min ?_ convex_boundSet
+  rintro _ ⟨U, hU, rfl⟩
+  exact conj_mem_boundSet hU (subset_boundSet zeroState_mem_pptOutputs)
 
 end BoundMagicQudit
