@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ConstantOverheadCorrection
+import Mathlib.Data.List.ReduceOption
 
 /-!
 # Compiling logical circuits into teleported gates
@@ -71,23 +72,23 @@ section Compile
 
 variable {β Q κ : Type} [Fintype β] [DecidableEq β] [Fintype Q] [DecidableEq Q] {n : ℕ}
 
-/-- The gates of the `j`-th step of the logical circuit: one gate, or none after the end. -/
-def seg (L : List (RGate (Fin n))) (j : ℕ) : List (RGate (Fin n)) := L[j]?.toList
+/-- The gates of the `j`-th layer of the logical circuit: one gate, or none, as after the end. -/
+def seg (L : List (Option (RGate (Fin n)))) (j : ℕ) : List (RGate (Fin n)) := L[j]?.join.toList
 
 /-- The logical gates of the step `t`. In an even step it is the gate of the circuit, in an odd step
 its correction (`i = 1`) or nothing. -/
-def core (L : List (RGate (Fin n))) (t : ℕ) (i : Fin 2) : List (RGate (Fin n)) :=
+def core (L : List (Option (RGate (Fin n)))) (t : ℕ) (i : Fin 2) : List (RGate (Fin n)) :=
   if t % 2 = 0 then seg L (t / 2) else if i = 0 then [] else (seg L (t / 2)).flatMap fixW
 
 /-- The blocks of the step `t`: those of the gate. -/
-def actOf (s : Fin n → β × κ) (L : List (RGate (Fin n))) (t : ℕ) (b : β) : Prop :=
+def actOf (s : Fin n → β × κ) (L : List (Option (RGate (Fin n)))) (t : ℕ) (b : β) : Prop :=
   ∃ g ∈ seg L (t / 2), ∃ a ∈ g.sites, (s a).1 = b
 
 omit [DecidableEq β] in
-theorem card_actOf_le (s : Fin n → β × κ) (L : List (RGate (Fin n))) (t : ℕ)
+theorem card_actOf_le (s : Fin n → β × κ) (L : List (Option (RGate (Fin n)))) (t : ℕ)
     [DecidablePred (actOf s L t)] : #(univ.filter (actOf s L t)) ≤ 2 := by
   classical
-  rcases h : L[t / 2]? with - | g
+  rcases h : L[t / 2]?.join with - | g
   · rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun b _ => ?_)]
     · exact Nat.zero_le _
     · rintro ⟨g, hg, -⟩
@@ -101,14 +102,14 @@ theorem card_actOf_le (s : Fin n → β × κ) (L : List (RGate (Fin n))) (t : �
     exact mem_image_of_mem _ ha
 
 omit [Fintype β] [DecidableEq β] in
-theorem not_actOf (s : Fin n → β × κ) (L : List (RGate (Fin n))) {t : ℕ} (h : L.length ≤ t / 2)
-    (b : β) : ¬ actOf s L t b := by
+theorem not_actOf (s : Fin n → β × κ) (L : List (Option (RGate (Fin n)))) {t : ℕ}
+    (h : L.length ≤ t / 2) (b : β) : ¬ actOf s L t b := by
   rintro ⟨g, hg, -⟩
-  rw [seg, List.getElem?_eq_none h] at hg
+  rw [seg, List.getElem?_eq_none h, Option.join_none] at hg
   exact absurd hg List.not_mem_nil
 
 omit [Fintype β] [DecidableEq β] in
-theorem mem_core {s : Fin n → β × κ} {L : List (RGate (Fin n))} {t : ℕ} {i : Fin 2}
+theorem mem_core {s : Fin n → β × κ} {L : List (Option (RGate (Fin n)))} {t : ℕ} {i : Fin 2}
     {g : RGate (Fin n)} (hg : g ∈ core L t i) {a : Fin n} (ha : a ∈ g.sites) :
     actOf s L t (s a).1 := by
   rw [core] at hg
@@ -129,17 +130,17 @@ theorem length_encAll {β' : Type} [Fintype β'] (W : List (RGate Q)) :
   rw [encAll, encW, List.length_flatMap]
   simp
 
-theorem length_core_le (L : List (RGate (Fin n))) (t : ℕ) (i : Fin 2) :
+theorem length_core_le (L : List (Option (RGate (Fin n)))) (t : ℕ) (i : Fin 2) :
     (core L t i).length ≤ 2 := by
   have h : (seg L (t / 2)).length ≤ 1 := by
     rw [seg]
-    cases L[t / 2]? <;> simp
+    cases L[t / 2]?.join <;> simp
   rw [core]
   split_ifs
   · omega
   · exact Nat.zero_le _
   · rw [seg]
-    rcases L[t / 2]? with - | g
+    rcases L[t / 2]?.join with - | g
     · exact Nat.zero_le _
     · cases g <;> simp [fixW]
 
@@ -148,7 +149,7 @@ variable {C : CSSCode Q} {W : List (RGate Q)} {l : κ → Q} {g : κ → Q → F
 /-- **The words of the steps.** The word of step `t` acts on the active blocks, preserves the code,
 and is the encoded version of the logical gates `core L t i`. -/
 theorem IsEncoder.exists_step (hE : IsEncoder C W l g) (s : Fin n ↪ β × κ)
-    (L : List (RGate (Fin n))) (t : ℕ) (i : Fin 2) [DecidablePred (actOf s L t)] :
+    (L : List (Option (RGate (Fin n)))) (t : ℕ) (i : Fin 2) [DecidablePred (actOf s L t)] :
     ∃ G : List (RGate ({b // actOf s L t b} × Q)),
       G.length ≤ 2 * (2 * W.length) + 2 ∧
       (∀ χ ∈ (blockCSS {b // actOf s L t b} C).toStabCode.codeSpace,
@@ -212,20 +213,20 @@ theorem exists_of_mul_eq {M N : Matrix (Q → F2) (Q → F2) ℂ} {f : Symp Q F2
   exact ⟨f', c, hc, fun Ψ => by
     rw [pauliOn, Matrix.mulVec_mulVec, h, ← Matrix.mulVec_mulVec, h']⟩
 
-theorem isCliff_core {n : ℕ} (j : Fin n ↪ Q) (L : List (RGate (Fin n))) (t : ℕ) (i : Fin 2) :
-    IsCliff (wordMat ((core L (2 * t + 1) i).map (RGate.map j))) := by
+theorem isCliff_core {n : ℕ} (j : Fin n ↪ Q) (L : List (Option (RGate (Fin n)))) (t : ℕ)
+    (i : Fin 2) : IsCliff (wordMat ((core L (2 * t + 1) i).map (RGate.map j))) := by
   rw [core, ite_eq_right (by omega)]
   split_ifs
   · rw [List.map_nil, wordMat_nil]; exact .one
   · rw [seg]
-    rcases L[(2 * t + 1) / 2]? with - | g
+    rcases L[(2 * t + 1) / 2]?.join with - | g
     · simpa [wordMat_nil] using IsCliff.one (Q := Q)
     · have h := isCliff_fixW (g.map j)
       have e : fixW (g.map j) = (fixW g).map (RGate.map j) := by cases g <;> rfl
       rw [e] at h
       simpa using h
 
-theorem exists_core_correction {n : ℕ} (j : Fin n ↪ Q) (L : List (RGate (Fin n))) (t : ℕ)
+theorem exists_core_correction {n : ℕ} (j : Fin n ↪ Q) (L : List (Option (RGate (Fin n)))) (t : ℕ)
     (P : Pauli Q) : ∃ (i : Fin 2) (P' : Pauli Q),
       wordMat ((core L (2 * t + 1) i).map (RGate.map j)) *
         wordMat ((core L (2 * t) 0).map (RGate.map j)) * Pauli.toMatrix P =
@@ -233,7 +234,7 @@ theorem exists_core_correction {n : ℕ} (j : Fin n ↪ Q) (L : List (RGate (Fin
   simp only [core, show (2 * t) % 2 = 0 by omega, show ¬ (2 * t + 1) % 2 = 0 by omega,
     show 2 * t / 2 = t by omega, show (2 * t + 1) / 2 = t by omega,
     seg, ↓reduceIte]
-  rcases L[t]? with - | g
+  rcases L[t]?.join with - | g
   · exact ⟨0, P, by simp [wordMat_nil]⟩
   · obtain ⟨i, P', h⟩ := exists_correction (g.map j) P
     have e : fixW (g.map j) = (fixW g).map (RGate.map j) := by cases g <;> rfl
@@ -249,9 +250,10 @@ variable {β Q κ : Type} [Fintype β] [DecidableEq β] [Fintype Q] [DecidableEq
   {C : CSSCode Q} {V : List (Gate Q)} {l : κ → Q} {g : κ → Q → F2}
 
 /-- **Every circuit of Hadamard, `T`, `T†` and controlled-NOT gates on encoded qubits compiles**
-into teleported gates with corrections: two steps for a gate, with two possible words in a step. -/
+into teleported gates with corrections: two steps for a gate, with two possible words in a step. A
+layer `none` of the circuit has no gate and also takes two steps. -/
 theorem IsEncoder.exists_compiled (hE : IsEncoder C (V.flatMap ofGate) l g) (s : Fin n ↪ β × κ)
-    (L : List (RGate (Fin n))) [∀ t, DecidablePred (actOf s L t)] :
+    (L : List (Option (RGate (Fin n)))) [∀ t, DecidablePred (actOf s L t)] :
     ∃ G : ∀ t, Fin 2 → List (RGate ({b // actOf s L t b} × Q)),
       (∀ t i, (G t i).length ≤ 4 * (V.flatMap ofGate).length + 2) ∧
       (∀ t i, ∀ χ ∈ (blockCSS {b // actOf s L t b} C).toStabCode.codeSpace,
@@ -264,7 +266,7 @@ theorem IsEncoder.exists_compiled (hE : IsEncoder C (V.flatMap ofGate) l g) (s :
         ∀ N, L.length ≤ N →
           R.target (wordMat (encAll (V.flatMap ofGate)) *ᵥ Pi.single 0 1) N =
             wordMat (encAll (V.flatMap ofGate)) *ᵥ
-              (wordMat (L.map (RGate.map (site s l hE.inj))) *ᵥ Pi.single 0 1) := by
+              (wordMat (L.reduceOption.map (RGate.map (site s l hE.inj))) *ᵥ Pi.single 0 1) := by
   choose G hG1 hG2 hG3 using fun t i => hE.exists_step s L t i
   set E := wordMat (encAll (β := β) (V.flatMap ofGate)) with hEdef
   set K : ℕ → Fin 2 → Matrix (β × Q → F2) (β × Q → F2) ℂ := fun t i =>
@@ -315,17 +317,22 @@ theorem IsEncoder.exists_compiled (hE : IsEncoder C (V.flatMap ofGate) l g) (s :
   refine ⟨G, fun t i => (hG1 t i).trans (by omega), hG2, R, fun _ => rfl, fun _ _ => rfl, hG3,
     fun N hN => ?_⟩
   have key : ∀ j, R.target (E *ᵥ Pi.single 0 1) j =
-      E *ᵥ (wordMat ((L.take j).map (RGate.map (site s l hE.inj))) *ᵥ Pi.single 0 1) := by
+      E *ᵥ (wordMat ((L.take j).reduceOption.map (RGate.map (site s l hE.inj))) *ᵥ
+        Pi.single 0 1) := by
     intro j
     induction j with
-    | zero => rw [List.take_zero, List.map_nil, wordMat_nil, Matrix.one_mulVec]; rfl
+    | zero =>
+      rw [List.take_zero, List.reduceOption_nil, List.map_nil, wordMat_nil, Matrix.one_mulVec]
+      rfl
     | succ j ih =>
       refine (hop (2 * j) 0 _).trans ?_
-      rw [ih, List.take_add_one, List.map_append, wordMat_append, Matrix.mulVec_mulVec,
+      rw [ih, List.take_add_one, List.reduceOption_append, List.map_append, wordMat_append,
+        Matrix.mulVec_mulVec,
         Matrix.mul_assoc, Matrix.mul_assoc, h1, Matrix.mul_one, ← Matrix.mulVec_mulVec,
         ← Matrix.mulVec_mulVec]
-      have e : core L (2 * j) 0 = L[j]?.toList := by
+      have e : core L (2 * j) 0 = L[j]?.toList.reduceOption := by
         rw [core, ite_eq_left (by omega), seg, show 2 * j / 2 = j by omega]
+        rcases L[j]? with - | (- | g) <;> rfl
       simp only [hK, e]
   rw [key, List.take_of_length_le hN]
 
@@ -354,6 +361,67 @@ theorem sqNorm_ket0 {W : List (RGate Q)} :
   rw [sqNorm_wordMat, sqNorm, sum_eq_single 0 (fun y _ h => by
     rw [Pi.single_eq_of_ne h, norm_zero, zero_pow two_ne_zero]) fun h => (h (mem_univ _)).elim,
     Pi.single_eq_same, norm_one, one_pow]
+
+/-- A word on some blocks maps a product of states of the blocks to a product. -/
+theorem wordMat_encW_prod (W : List (RGate Q)) (φ : (Q → F2) → ℂ) : ∀ (L : List β), L.Nodup →
+    ∀ y, (wordMat (encW W L) *ᵥ fun x => ∏ b, φ fun q => x (b, q)) y =
+      ∏ b, (if b ∈ L then wordMat W *ᵥ φ else φ) fun q => y (b, q) := by
+  suffices h : ∀ (L : List β), L.Nodup → ∀ f : β → (Q → F2) → ℂ, (∀ b ∈ L, f b = φ) → ∀ y,
+      (wordMat (encW W L) *ᵥ fun x => ∏ b, f b fun q => x (b, q)) y =
+        ∏ b, (if b ∈ L then wordMat W *ᵥ φ else f b) fun q => y (b, q) from
+    fun L hL y => h L hL (fun _ => φ) (fun _ _ => rfl) y
+  intro L
+  induction L with
+  | nil =>
+    intro _ f _ y
+    rw [encW, List.flatMap_nil, wordMat_nil, Matrix.one_mulVec]
+    simp
+  | cons b L ih =>
+    intro hL f hf y
+    obtain ⟨hb, hL⟩ := List.nodup_cons.1 hL
+    have h1 : (liftMat (blk b) (wordMat W) *ᵥ fun x => ∏ b, f b fun q => x (b, q)) =
+        fun x => ∏ b', Function.update f b (wordMat W *ᵥ φ) b' fun q => x (b', q) := by
+      funext x
+      rw [liftMat_mulVec (blk b).injective, ← mul_prod_erase univ _ (mem_univ b),
+        Function.update_self]
+      have h2 : ∀ a : Q → F2, (∏ b', f b' fun q => Function.extend (blk b) a x (b', q)) =
+          φ a * ∏ b' ∈ univ.erase b, f b' fun q => x (b', q) := fun a => by
+        rw [← mul_prod_erase univ _ (mem_univ b), hf b List.mem_cons_self]
+        refine congrArg₂ _ (congrArg φ (funext fun q => (blk b).injective.extend_apply a x q))
+          (prod_congr rfl fun b' hb' => congrArg _ (funext fun q => ?_))
+        exact Function.extend_apply' _ _ _ fun ⟨q', h⟩ =>
+          (mem_erase.1 hb').1 (congrArg Prod.fst h).symm
+      simp only [h2]
+      rw [Matrix.mulVec, dotProduct, sum_mul]
+      refine sum_congr rfl fun a _ => ?_
+      rw [mul_assoc]
+      refine congrArg₂ _ rfl (congrArg _ (prod_congr rfl fun b' hb' => ?_))
+      rw [Function.update_of_ne (mem_erase.1 hb').1]
+    rw [wordMat_encW_cons, ← Matrix.mulVec_mulVec, h1, ih hL _ fun b' hb' => ?_]
+    · refine prod_congr rfl fun b' _ => ?_
+      by_cases h : b' = b
+      · subst h
+        simp [hb]
+      · simp [h]
+    · have h2 : b' ≠ b := fun h => hb (h ▸ hb')
+      rw [Function.update_of_ne h2, hf b' (List.mem_cons_of_mem _ hb')]
+
+/-- **The encoded state of `|0…0⟩` is a product**: every block has the output of the word `W`. -/
+theorem encAll_ket0_eq_prod (W : List (RGate Q)) (y : β × Q → F2) :
+    (wordMat (encAll W) *ᵥ Pi.single 0 1) y =
+      ∏ b, (wordMat W *ᵥ Pi.single 0 1) fun q => y (b, q) := by
+  have h : (Pi.single 0 1 : (β × Q → F2) → ℂ) =
+      fun x => ∏ b, (Pi.single 0 1 : (Q → F2) → ℂ) fun q => x (b, q) := by
+    funext x
+    by_cases hx : x = 0
+    · subst hx
+      simp only [Pi.single_eq_same, Pi.zero_apply]
+      exact (prod_eq_one fun b _ => Pi.single_eq_same (M := fun _ : Q → F2 => ℂ) 0 1).symm
+    · obtain ⟨⟨b, q⟩, hq⟩ := Function.ne_iff.1 hx
+      rw [Pi.single_eq_of_ne hx, prod_eq_zero (mem_univ b)]
+      exact Pi.single_eq_of_ne (fun h => hq (congrFun h q)) _
+  rw [h, encAll, wordMat_encW_prod W _ _ (nodup_toList _)]
+  simp
 
 end Compile
 
