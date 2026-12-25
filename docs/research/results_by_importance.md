@@ -341,7 +341,12 @@ and none of this has been refereed.
    relative to the accepted one is `≤ e(606q)²/(1 − e·606q)`. Next: the Z-flagged version
    (Chan et al. 2609.17706 Fig. 8; `cultivation_coherent_circuit.md` §11) numerically restores
    `q³` (all 218 surviving single faults and all 33 674 surviving pairs give no wrong component;
-   90 pairs need the finer T-expansion test); Lean under way. Not covered: a cultivation stage.
+   90 pairs need the finer T-expansion test). In Lean so far (722 lines): the transcription of
+   Fig. 8 cross-checked against the Crumble string and the figure; every single fault and every
+   pair of distinct faults is accepted by the finer test (`FlaggedCertificate.pair_ok`, 415 416
+   pairs in seven kernel chunks), the finer test is sound (`CheckFine`), and accepted fault sets
+   leave no wrong magic (`CheckFlagged.wrong_eq_zero_accept`). The `q³` theorem itself and a
+   three-fault witness are not yet proved. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
@@ -1429,8 +1434,19 @@ and none of this has been refereed.
   `t = ⌊(δ−1)/2⌋`), Quantum/Code/Qudit/{Step,Chain,Cert}, 1068 lines, one kernel certificate at
   `c₀ = 24` (67 s) transferred to every `c ≥ 24` by monotonicity, using a sharper closed-form
   pairing bound (§10 of the note, margins 0.0087 / 0.0027; §10 refereed correct, margins and
-  interval coverage recomputed independently); not covered: `d = 3, 4`, `K = 1` (`qhb_qudit_q34.md`: `d = 4` looks feasible with a
-  per-target neighbour-sum pairing, margin 0.022 numerically; `d = 3` is blocked by the length
+  interval coverage recomputed independently). **Extended to `d = 4`**:
+  `QCode.quditHammingBound_four` (and `_four'` for any distance), every `d ≥ 4`, via Lemma 3 with
+  `β = 3`, a per-target neighbour-sum pairing (`QuditStep.N_le_nb`) and a certificate at `c = 15`
+  with per-cell bounds (Qudit/Cert4, 622 lines; 7 kernel chunks, 31 s; float margins 0.020 and
+  0.043; about 900 lines with the generalized Lloyd, chain and step lemmas; refereed correct:
+  pairing lemma, per-cell bounds and coverage checked, margins 0.02041 / 0.04276 recomputed).
+  For `d = 3` only the short range is in Lean: `QCode.quditHammingBound_three_short`
+  (`17n ≤ 72t`, from the Singleton bound and `V_t(n) ≤ 81^t`; Zhang–Chen eq. (8), 109 lines). The
+  long range `n ≥ 1 + 373t/84` looks feasible (`qhb_qudit_q3_routes.md`); for the bridge between,
+  the tail reduces to lower bounds on consecutive ratios of exact intersection increments, which a
+  termwise bound meets numerically (thin margins for `t` of a few hundred to a thousand). A full
+  `d = 3` proof is estimated at 2400–3700 more lines; under way in stages.
+  Not covered: `d = 3` outside the short range, `K = 1` (`qhb_qudit_q34.md`: `d = 3` is blocked by the length
   bound, since the exact qutrit shadow LP for `t ≤ 10` shows no closed-form certificate pattern,
   `qhb_qutrit_certificates.md`). Before that, **in Lean
   conditionally**:
@@ -1645,7 +1661,17 @@ and none of this has been refereed.
   environment (any continuous self-adjoint `H_B`, `‖H_l‖ ≤ η`), the trace distance from the
   encoded state is `≤ 3(exp(352·T·L⁴(η/p₀)^{n₀}) − 1)`. Restrictions, in the docstring: discarded
   ancillas leave cleanly, the environment starts in a product state, steps are instantaneous,
-  perfect start and noiseless final rounds. Statement refereed faithful
+  perfect start and noiseless final rounds. The product-state restriction is removed by
+  `hamiltonian_threshold_correlated` (Unitary/Correlated, 344 lines): any initial state of
+  data ⊗ environment ⊗ reference with every component encoded, arbitrarily entangled, with the
+  constant 4 instead of 3. **Long-range correlated noise** (Aharonov–Kitaev–Preskill,
+  quant-ph/0510231, condition (5); Unitary/LongRange, 434 lines): `many_body_threshold` (terms on
+  at most `m` qubits with total strength `≤ ρ^m` at each qubit), `long_range_threshold` (AKP's
+  pairs, `∑_{q'} g_{qq'} ≤ η ≤ p₀²`, bound with `√η`) and `power_law_threshold` (couplings
+  `λ(1+d)^{−α}`, `α > 4` on the 4D lattice). AKP's noise model for a measurement-free memory, not a
+  new answer to an open question; the hypothesis is AKP's (5) at each time (time unit `t₀ = 1`);
+  `α ≤ 4` not treated; LongRange refereed faithful to
+  AKP (addendum in `referee_dklp_hamiltonian.md`). Statement refereed faithful
   (`referee_dklp_hamiltonian.md`: no hidden triviality, `η` is exactly the AGP/AKP noise strength
   with `t₀ = 1`). Prior art
   (`dklp_nonmarkovian_prior_art.md`): no paper combines the 4D code, no measurement,

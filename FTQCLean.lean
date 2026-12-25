@@ -2028,3 +2028,8 @@ import FTQCLean.FT.Postselection.CheckGSJWitness
 import FTQCLean.FT.Postselection.CheckGSJAccepted
 import FTQCLean.FT.SweepRule.Unitary.Linked
 import FTQCLean.FT.SweepRule.Unitary.Hamiltonian
+import FTQCLean.FT.SweepRule.Unitary.Correlated
+import FTQCLean.Quantum.Code.Qudit.Cert4
+import FTQCLean.FT.Postselection.CheckFlagged
+import FTQCLean.FT.SweepRule.Unitary.LongRange
+import FTQCLean.Quantum.Code.Qudit.QutritShort

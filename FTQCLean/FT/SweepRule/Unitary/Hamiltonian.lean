@@ -161,6 +161,30 @@ theorem amplitudes_evolution [Nonempty E] [Nonempty (CLoc T L)] {HB : ℕ → �
   rw [h1, hA] at hK
   exact ⟨K, hK⟩
 
+/-- **Locally bounded noise**: the operator `U i` after every step `i` is a sum over the sets of
+locations of this step, with locally bounded amplitudes of the rate `ρ`. -/
+def IsLocallyBounded (T : ℕ)
+    (U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ) (ρ : ℝ) : Prop :=
+  ∀ i, ∃ K : Finset (CLoc T L) → _, Amplitudes (R := Unit)
+    (between T L i (i + 1)) ρ (fun Φ _ => K Φ) (fun _ => U i) fun _ => errOp T L i
+
+/-- The amplitudes of all fault sets of the circuit. -/
+theorem exists_circuit_amplitudes {η : ℝ}
+    {U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ}
+    (hU : IsLocallyBounded T U η) :
+    ∃ K : Finset (CLoc T L) → (Fin (2 * (T + L) + 1 + 1) → Anc L → F2) → _,
+      Amplitudes univ η K (fun k => envFull U (ext k) (2 * (T + L) + 1 + 1))
+        fun k v => sysFull (fun i => errOp T L i v) (ext k) (2 * (T + L) + 1 + 1) := by
+  set n := 2 * (T + L) + 1 + 1 with hn
+  obtain ⟨K, hK⟩ := exists_amplitudes hU n
+  have huniv : between T L 0 (11 * n) = univ := by
+    refine eq_univ_of_forall fun l => mem_filter.2 ⟨mem_univ _, Nat.zero_le _, ?_⟩
+    have h1 := l.1.1.isLt
+    have h2 := l.1.2.isLt
+    unfold idx
+    omega
+  exact ⟨K, huniv ▸ hK⟩
+
 /-! ### Harmless fault sets -/
 
 omit [DecidableEq E] in
@@ -306,14 +330,7 @@ theorem hamiltonian_threshold (hL : 8 ≤ L) (hT : 0 < T) {η : ℝ} (hη : η �
     simp [dotProduct] at he
   have : Nonempty (CLoc T L) := ⟨((⟨0, by omega⟩, 0), (0, ∅))⟩
   set n := 2 * (T + L) + 1 + 1 with hn
-  obtain ⟨K, hK⟩ := exists_amplitudes (amplitudes_evolution hN) n
-  have huniv : between T L 0 (11 * n) = univ := by
-    refine eq_univ_of_forall fun l => mem_filter.2 ⟨mem_univ _, Nat.zero_le _, ?_⟩
-    have h1 := l.1.1.isLt
-    have h2 := l.1.2.isLt
-    unfold idx
-    omega
-  rw [huniv] at hK
+  obtain ⟨K, hK⟩ := exists_circuit_amplitudes (amplitudes_evolution hN)
   -- the norm of the state, by slices of the reference system
   have hslice : ∑ r, (star (withBath (fun y => ψ (y, r)) e) ⬝ᵥ
       withBath (fun y => ψ (y, r)) e).re = 1 := by

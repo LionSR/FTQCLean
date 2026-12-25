@@ -16,8 +16,8 @@ all locations in the set `supp a`, for example of two distant locations, and on 
   most `m` locations, and the norms of the terms that touch any one location have a sum of at most
   `ρ ^ m`, the sum over all sets of terms that touch every location in `Q` has norm at most
   `ρ ^ #Q`. In the library this is `PowerLawThreshold.isLocallyBounded_coverWeight` for a finite
-  time step; here it is proved for the limit of continuous time, with a different bound for every
-  term.
+  time step; here it is proved for the limit of continuous time, with a different norm for every
+  term. The condition on the sum is one for each time, as in eq. (5) of the source.
 * `amplitudes_pairs`: the case of pairs of locations.
 * `amplitudes_gates`, `amplitudes_pairs_gates`: the same during gates of finite duration. The gates
   have a Hamiltonian `∑ s, G s t`, where `G s t` acts on the qubits of the location `s` only. The
@@ -59,10 +59,10 @@ theorem norm_stepExp_sub_one_le' {k : A} (hk : IsSelfAdjoint k) {Δ : ℝ} (hΔ 
 /-- The bound for a fine time step. -/
 theorem norm_sum_cover_fineW_le (e : Ev ≃ Fin (r + 1)) (supp : Ev → Finset S)
     (hsS : ∀ t, IsSelfAdjoint (HS t)) (hsB : ∀ t, IsSelfAdjoint (HB t))
-    (hsh : ∀ a t, IsSelfAdjoint (h a t)) {g : Ev → ℝ}
-    (hg : ∀ a, ∀ t ∈ Set.Icc (0 : ℝ) ((1 : ℕ) : ℝ), ‖h (e a) t‖ ≤ g a) {m : ℕ} (hm0 : 0 < m)
+    (hsh : ∀ a t, IsSelfAdjoint (h a t)) {m : ℕ} (hm0 : 0 < m)
     (hm : ∀ a, #(supp a) ≤ m) {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
-    (hsum : ∀ l, ∑ a with l ∈ supp a, g a ≤ ρ ^ m) (Q : Finset S) {K : ℕ} (hK : 1 ≤ K) :
+    (hsum : ∀ l, ∀ t ∈ Set.Icc (0 : ℝ) ((1 : ℕ) : ℝ),
+      ∑ a with l ∈ supp a, ‖h (e a) t‖ ≤ ρ ^ m) (Q : Finset S) {K : ℕ} (hK : 1 ≤ K) :
     ‖∑ F with Q ⊆ F.biUnion supp, fineW HS HB h (fun _ a => e.symm a) 1 K F‖ ≤ ρ ^ #Q := by
   classical
   have := Fintype.ofFinite S
@@ -72,47 +72,52 @@ theorem norm_sum_cover_fineW_le (e : Ev ≃ Fin (r + 1)) (supp : Ev → Finset S
   have hM : ∀ y, ‖M y‖ ≤ ∏ k, ‖y k‖ :=
     norm_interleavedProduct_le fun k => norm_fineG_le HS HB hsS hsB k
   have hX : ∀ k, ‖X k‖ ≤ 1 := fun k => norm_stepExp_le_one (hsh _ _) _
-  have hg0 : ∀ a, 0 ≤ g a := fun a => (norm_nonneg _).trans (hg a 0 ⟨le_rfl, by simp⟩)
   have hKpos : (0 : ℝ) < K := by exact_mod_cast hK
-  have hstep : ∀ k, ‖X k - 1‖ ≤ 1 / K * g (loc k) := by
-    intro k
-    have h1 : e (loc k) = slot r k := by rw [hloc]; simp [fineLoc]
-    refine (norm_stepExp_sub_one_le' (hsh _ _) ?_).trans ?_
-    · rw [fineΔ_eq le_rfl]; positivity
-    · rw [fineΔ_eq le_rfl]
-      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-      rw [← h1]
-      exact hg _ _ (ftime_mem le_rfl hK k)
-  have hblock : ∀ a, ∑ k with loc k = a, ‖X k - 1‖ ≤ g a := by
-    intro a
-    have h1 : #(univ.filter fun k => loc k = a) ≤ K := by
-      have h2 := card_block_fineLoc_le (r := r) (fun _ a => e.symm a) (D := 1) (K := K)
-        (by omega) a
-      have h3 : locCount (r := r) (fun _ a => e.symm a) 1 a = 1 := by
-        unfold locCount
-        rw [card_eq_one]
-        refine ⟨(0, e a), ext fun ⟨j, b⟩ => ?_⟩
-        simp only [mem_filter, mem_product, mem_range, mem_univ, and_true, mem_singleton,
-          Prod.mk.injEq, Nat.lt_one_iff, Equiv.symm_apply_eq]
-      rw [h3, mul_one] at h2
-      exact h2
-    calc _ ≤ ∑ _k ∈ univ.filter fun k => loc k = a, 1 / (K : ℝ) * g a :=
-          sum_le_sum fun k hk => (mem_filter.1 hk).2 ▸ hstep k
-      _ = #(univ.filter fun k => loc k = a) * (1 / (K : ℝ) * g a) := by
-          rw [sum_const, nsmul_eq_mul]
-      _ ≤ K * (1 / (K : ℝ) * g a) := by
-          refine mul_le_mul_of_nonneg_right (by exact_mod_cast h1) ?_
-          exact mul_nonneg (by positivity) (hg0 a)
-      _ = g a := by field_simp
+  have hloc' : ∀ k, e (loc k) = slot r k := fun k => by rw [hloc]; simp [fineLoc]
+  have hstep : ∀ k, ‖X k - 1‖ ≤ 1 / K * ‖h (e (loc k)) (ftime r 1 K k)‖ := fun k => by
+    rw [hloc' k, ← fineΔ_eq (D := 1) le_rfl]
+    exact norm_stepExp_sub_one_le' (hsh _ _) (by rw [fineΔ_eq le_rfl]; positivity)
+  -- the terms of one fine time step
   have hR : ∀ l, ∑ k with l ∈ supp (loc k), ‖X k - 1‖ ≤ ρ ^ m := by
     intro l
-    refine le_trans (le_of_eq ?_) ((sum_le_sum fun a _ => hblock a).trans (hsum l))
     rw [← sum_fiberwise_of_maps_to (s := univ.filter fun k => l ∈ supp (loc k))
-      (t := univ.filter fun a => l ∈ supp a) (g := loc) fun k hk => by simpa using hk]
-    refine sum_congr rfl fun a ha => sum_congr ?_ fun _ _ => rfl
-    ext k
-    simp only [mem_filter, mem_univ, true_and]
-    exact ⟨fun h1 => h1.2, fun h1 => ⟨h1 ▸ (mem_filter.1 ha).2, h1⟩⟩
+      (t := range (1 * K)) (g := fun k : Fin (1 * K * (r + 1)) => fstep r (1 * K) k)
+      fun k _ => mem_range.2 (fstep_lt k (by omega))]
+    have h1 : ∀ n ∈ range (1 * K), ∑ k ∈ (univ.filter fun k => l ∈ supp (loc k)).filter
+        fun k : Fin (1 * K * (r + 1)) => fstep r (1 * K) k = n, ‖X k - 1‖ ≤ 1 / K * ρ ^ m := by
+      intro n _
+      set s := (univ.filter fun k => l ∈ supp (loc k)).filter
+        fun k : Fin (1 * K * (r + 1)) => fstep r (1 * K) k = n
+      have hinj : Set.InjOn loc s := fun k hk k' hk' h2 => by
+        have h3 := (mem_filter.1 hk).2.trans (mem_filter.1 hk').2.symm
+        have h4 := congrArg Fin.val ((hloc' k).symm.trans ((congrArg e h2).trans (hloc' k')))
+        have h5 := fstep_lt k (by omega : 1 ≤ 1 * K)
+        have h6 := Nat.div_lt_of_lt_mul (k.isLt.trans_eq (mul_comm _ _))
+        have h7 := Nat.div_lt_of_lt_mul (k'.isLt.trans_eq (mul_comm _ _))
+        unfold fstep at h3
+        change (k : ℕ) % (r + 1) = k' % (r + 1) at h4
+        have h8 : (k : ℕ) / (r + 1) = k' / (r + 1) := by omega
+        exact Fin.ext (by rw [← Nat.div_add_mod k (r + 1), h8, h4, Nat.div_add_mod])
+      by_cases hs : s.Nonempty
+      · obtain ⟨k₀, hk₀⟩ := hs
+        have ht : ∀ k ∈ s, ftime r 1 K k = ftime r 1 K k₀ := fun k hk => by
+          unfold ftime
+          rw [(mem_filter.1 hk).2, (mem_filter.1 hk₀).2]
+        calc _ ≤ ∑ k ∈ s, 1 / K * ‖h (e (loc k)) (ftime r 1 K k₀)‖ :=
+              sum_le_sum fun k hk => ht k hk ▸ hstep k
+          _ = 1 / K * ∑ a ∈ s.image loc, ‖h (e a) (ftime r 1 K k₀)‖ := by
+              rw [sum_image hinj, mul_sum]
+          _ ≤ 1 / K * ρ ^ m := by
+              refine mul_le_mul_of_nonneg_left (le_trans ?_
+                (hsum l _ (ftime_mem le_rfl hK k₀))) (by positivity)
+              refine sum_le_sum_of_subset_of_nonneg (fun a ha => ?_) fun _ _ _ => norm_nonneg _
+              obtain ⟨k, hk, rfl⟩ := mem_image.1 ha
+              exact mem_filter.2 ⟨mem_univ _, (mem_filter.1 (mem_filter.1 hk).1).2⟩
+      · rw [not_nonempty_iff_eq_empty.1 hs, sum_empty]
+        positivity
+    refine (sum_le_sum h1).trans (le_of_eq ?_)
+    rw [sum_const, card_range, one_mul, nsmul_eq_mul]
+    field_simp
   have hcov := isLocallyBounded_coverWeight M hM (fun k => supp (loc k)) X hX hm0
     (fun k => hm _) (by positivity) hR hρ0 hρ1 le_rfl Q
   rw [prod_const] at hcov
@@ -153,10 +158,10 @@ theorem norm_sum_cover_fineW_le (e : Ev ≃ Fin (r + 1)) (supp : Ev → Finset S
 theorem norm_sum_cover_limitW_le (e : Ev ≃ Fin (r + 1)) (supp : Ev → Finset S)
     (hsS : ∀ t, IsSelfAdjoint (HS t)) (hsB : ∀ t, IsSelfAdjoint (HB t))
     (hsh : ∀ a t, IsSelfAdjoint (h a t)) (hcS : Continuous HS) (hcB : Continuous HB)
-    (hch : ∀ a, Continuous (h a)) {g : Ev → ℝ}
-    (hg : ∀ a, ∀ t ∈ Set.Icc (0 : ℝ) ((1 : ℕ) : ℝ), ‖h (e a) t‖ ≤ g a) {m : ℕ} (hm0 : 0 < m)
+    (hch : ∀ a, Continuous (h a)) {m : ℕ} (hm0 : 0 < m)
     (hm : ∀ a, #(supp a) ≤ m) {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
-    (hsum : ∀ l, ∑ a with l ∈ supp a, g a ≤ ρ ^ m) (Q : Finset S) :
+    (hsum : ∀ l, ∀ t ∈ Set.Icc (0 : ℝ) ((1 : ℕ) : ℝ),
+      ∑ a with l ∈ supp a, ‖h (e a) t‖ ≤ ρ ^ m) (Q : Finset S) :
     ‖∑ F with Q ⊆ F.biUnion supp, limitW HS HB h (fun _ a => e.symm a) 1 F‖ ≤ ρ ^ #Q := by
   have hlim : Filter.Tendsto (fun K : ℕ => ‖∑ F with Q ⊆ F.biUnion supp,
       fineW HS HB h (fun _ a => e.symm a) 1 K F‖) Filter.atTop
@@ -164,7 +169,7 @@ theorem norm_sum_cover_limitW_le (e : Ev ≃ Fin (r + 1)) (supp : Ev → Finset 
     (tendsto_finsetSum _ fun F _ => tendsto_fineW le_rfl hcS.continuousOn hcB.continuousOn
       (fun a => (hch a).continuousOn) F).norm
   refine le_of_tendsto hlim (Filter.eventually_atTop.2 ⟨1, fun K hK => ?_⟩)
-  exact norm_sum_cover_fineW_le e supp hsS hsB hsh hg hm0 hm hρ0 hρ1 hsum Q hK
+  exact norm_sum_cover_fineW_le e supp hsS hsB hsh hm0 hm hρ0 hρ1 hsum Q hK
 
 end Cover
 
@@ -239,11 +244,11 @@ noncomputable def eventHamiltonian (ι : Type) [Fintype ι] [DecidableEq ι] (HB
   (1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ HB t + ∑ a, H a t
 
 /-- **The conditions for a period with interactions of several locations.** The term `H a t` is a
-sum of Pauli errors at the locations in `supp a` times operators on the environment, and has norm at
-most `g a`. The terms that touch any one location have a total strength of at most `ρ ^ m`. -/
+sum of Pauli errors at the locations in `supp a` times operators on the environment. At each time
+the norms of the terms that touch any one location have a sum of at most `ρ ^ m`. -/
 structure IsEventPeriod (f : (S → X → ℂ) → Matrix (ι → F2) (ι → F2) ℂ) (A : Finset S)
     (HB : ℝ → Matrix E E ℂ) (H : Ev → ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ)
-    (supp : Ev → Finset S) (g : Ev → ℝ) (m : ℕ) (ρ : ℝ) : Prop where
+    (supp : Ev → Finset S) (m : ℕ) (ρ : ℝ) : Prop where
   nonneg : 0 ≤ ρ
   le_one : ρ ≤ 1
   pos : 0 < m
@@ -254,8 +259,7 @@ structure IsEventPeriod (f : (S → X → ℂ) → Matrix (ι → F2) (ι → F2
   mem_term : ∀ a t, H a t ∈ faultSpan E f (supp a)
   supp_subset : ∀ a, supp a ⊆ A
   card_supp : ∀ a, #(supp a) ≤ m
-  norm_term_le : ∀ a, ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖H a t‖ ≤ g a
-  sum_le : ∀ l, ∑ a with l ∈ supp a, g a ≤ ρ ^ m
+  sum_le : ∀ l, ∀ t ∈ Set.Icc (0 : ℝ) 1, ∑ a with l ∈ supp a, ‖H a t‖ ≤ ρ ^ m
 
 omit [DecidableEq S] [Fintype X] [Fintype ι] [DecidableEq ι] [Fintype E] [DecidableEq E] in
 theorem faultSpan_mono {f : (S → X → ℂ) → Matrix (ι → F2) (ι → F2) ℂ} {Φ Φ' : Finset S}
@@ -330,8 +334,8 @@ the noise, after the inverse of the evolution of the gates alone, is a sum over 
 locally bounded amplitudes. The strength of the gates is arbitrary. -/
 theorem amplitudes_gates [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
     {HB : ℝ → Matrix E E ℂ} {H : Ev → ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ}
-    {supp : Ev → Finset S} {g : Ev → ℝ} {m : ℕ} {ρ : ℝ}
-    (hH : IsEventPeriod (listOp P q ls) (ls.toFinset.filter q) HB H supp g m ρ)
+    {supp : Ev → Finset S} {m : ℕ} {ρ : ℝ}
+    (hH : IsEventPeriod (listOp P q ls) (ls.toFinset.filter q) HB H supp m ρ)
     {G : S → ℝ → Matrix (ι → F2) (ι → F2) ℂ} (hG : IsGatePeriod P (ls.toFinset.filter q) G) :
     ∃ K : Finset S → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ,
       Amplitudes (R := Unit) (ls.toFinset.filter q) ρ (fun Φ _ => K Φ)
@@ -372,11 +376,11 @@ theorem amplitudes_gates [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
     · rw [star_star]; exact hCC
   let W := limitW HS' HB' h' cloc 1
   have hbound : ∀ Q : Finset S, ‖∑ F with Q ⊆ F.biUnion supp, W F‖ ≤ ρ ^ #Q :=
-    norm_sum_cover_limitW_le e supp hsS hsB hsh hcS hcB hch (g := g) (fun a t ht => by
-      have h1 : h' (e a) = H a := congrArg H (e.symm_apply_apply a)
-      rw [h1]
-      exact hH.norm_term_le a t (by simpa using ht))
-      hH.pos hH.card_supp hH.nonneg hH.le_one hH.sum_le
+    norm_sum_cover_limitW_le e supp hsS hsB hsh hcS hcB hch hH.pos hH.card_supp hH.nonneg
+      hH.le_one fun l t ht => by
+        have h1 : ∀ a, h' (e a) = H a := fun a => congrArg H (e.symm_apply_apply a)
+        simp only [h1]
+        exact hH.sum_le l t (by simpa using ht)
   have hsumh : ∀ (Ξ : Finset Ev) t, ∑ a, (if e.symm a ∈ Ξ then h' a t else 0) =
       ∑ a ∈ Ξ, H a t := by
     intro Ξ t
@@ -507,8 +511,8 @@ theorem timeOrderedExp_gate_zero (A : Finset S)
 with locally bounded amplitudes.** -/
 theorem amplitudes_events [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
     {HB : ℝ → Matrix E E ℂ} {H : Ev → ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ}
-    {supp : Ev → Finset S} {g : Ev → ℝ} {m : ℕ} {ρ : ℝ}
-    (hH : IsEventPeriod (listOp P q ls) (ls.toFinset.filter q) HB H supp g m ρ) :
+    {supp : Ev → Finset S} {m : ℕ} {ρ : ℝ}
+    (hH : IsEventPeriod (listOp P q ls) (ls.toFinset.filter q) HB H supp m ρ) :
     ∃ K : Finset S → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ,
       Amplitudes (R := Unit) (ls.toFinset.filter q) ρ (fun Φ _ => K Φ)
         (fun _ => timeOrderedExp (eventHamiltonian ι HB H) 1) fun _ => listOp P q ls := by
@@ -558,12 +562,13 @@ theorem amplitudes_pairs_gates [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
   have hg0 : ∀ a : A × A, 0 ≤ g a.1 a.2 := fun a =>
     (norm_nonneg _).trans (hH.norm_term_le _ a.1.property _ a.2.property 0 ⟨le_rfl, zero_le_one⟩)
   have hev : IsEventPeriod (listOp P q ls) A HB (fun a : A × A => H a.1 a.2)
-      (fun a => {(a.1 : S), (a.2 : S)}) (fun a => g a.1 a.2) 2 ρ := by
+      (fun a => {(a.1 : S), (a.2 : S)}) 2 ρ := by
     refine ⟨hρ0, hρ1, two_pos, hH.isHermitian_bath, hH.continuous_bath,
       fun a => hH.isHermitian_term _ a.1.property _ a.2.property,
       fun a => hH.continuous_term _ a.1.property _ a.2.property,
       fun a => hH.mem_term _ a.1.property _ a.2.property, fun a => ?_, fun a => card_le_two,
-      fun a => hH.norm_term_le _ a.1.property _ a.2.property, fun l => ?_⟩
+      fun l t ht => (sum_le_sum fun a _ =>
+        hH.norm_term_le _ a.1.property _ a.2.property t ht).trans ?_⟩
     · exact insert_subset a.1.property (singleton_subset_iff.2 a.2.property)
     · by_cases hlA : l ∈ A
       · refine le_trans ?_ (hsum l)
