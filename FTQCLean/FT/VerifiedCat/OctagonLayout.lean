@@ -47,62 +47,74 @@ instance (p q : ℤ × ℤ) : Decidable (GridAdj p q) := inferInstanceAs (Decida
 
 instance (ρ : ℤ) (p : ℤ × ℤ) : Decidable (InBox ρ p) := inferInstanceAs (Decidable (_ ∧ _))
 
-/-! ### The templates -/
+/-! ### The templates
 
-/-- The cat qubits of the octagon template: a ring of `16` around the centre, the `8` cat qubits
-next to the data qubits, and `4` at the corners. -/
+Found by a small search and checked here by `decide`. -/
+
+/-- The cat qubits of the octagon template. -/
 def octCat : List (ℤ × ℤ) :=
-  [(2, 0), (2, 1), (1, 1), (1, 2), (0, 2), (-1, 2), (-1, 1), (-2, 1), (-2, 0), (-2, -1), (-1, -1),
-    (-1, -2), (0, -2), (1, -2), (1, -1), (2, -1),
-    (1, 3), (-1, 3), (-3, 1), (-3, -1), (-1, -3), (1, -3), (3, -1), (3, 1),
-    (2, 2), (-2, 2), (-2, -2), (2, -2)]
+  [(-2, 0), (-2, 1), (-2, 2), (-2, 3), (-1, 3), (-1, 0), (-1, -1), (-1, -2), (-1, -3), (0, 3),
+    (1, 3), (0, -2), (1, -2), (2, -2), (3, -2), (4, -2), (5, -2), (5, -1), (-3, 1), (-4, 1),
+    (-4, 0), (-4, -1), (-5, -1), (1, -3), (-3, -1), (3, -1), (6, -2), (-2, -2), (1, -1), (-5, 1),
+    (3, -3), (-3, 3), (5, -3), (0, 2), (-4, 2), (0, 0), (-4, -2)]
 
 /-- The parents in the growth of the cat. -/
 def octPar : List ℕ :=
-  [0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 3, 5, 7, 9, 11, 13, 15, 1, 1, 7, 9, 15]
+  [0, 0, 1, 2, 3, 0, 5, 6, 7, 4, 9, 7, 11, 12, 13, 14, 15, 16, 1, 18, 19, 20, 21, 12, 21, 14, 16,
+    7, 12, 19, 14, 3, 16, 9, 19, 5, 21]
+
+/-- The offsets of the data qubits coupled to the cat qubits. -/
+def octSl : List (Option (ℤ × ℤ)) :=
+  [none, none, none, none, some (-1, 4), none, none, none, some (-1, -4), none, some (1, 4), none,
+    none, none, none, none, none, some (5, 0), none, none, none, none, some (-5, 0), some (1, -4),
+    some (-3, 0), some (3, 0), none, none, none, none, none, none, none, none, none, none, none]
 
 /-- The offsets of the data qubits of an octagon. -/
 def octSlots : List (ℤ × ℤ) :=
-  [(1, 4), (-1, 4), (-4, 1), (-4, -1), (-1, -4), (1, -4), (4, -1), (4, 1)]
+  [(1, 4), (-1, 4), (1, -4), (-1, -4), (3, 0), (-3, 0), (5, 0), (-5, 0)]
 
 /-- The parities: their ends and their ancillas. -/
-def octPA : List ℕ := [16, 17, 25, 18, 19, 26, 20, 21, 27, 22, 23]
-def octPB : List ℕ := [17, 25, 18, 19, 26, 20, 21, 27, 22, 23, 24]
+def octPA : List ℕ := [10, 33, 33, 35, 6, 35, 28, 25, 17, 24, 36, 26, 32, 30, 23, 8]
+def octPB : List ℕ := [33, 4, 35, 6, 24, 28, 25, 17, 26, 36, 22, 32, 30, 23, 8, 27]
 def octAnc : List (ℤ × ℤ) :=
-  [(0, 3), (-2, 3), (-3, 2), (-3, 0), (-3, -2), (-2, -3), (0, -3), (2, -3), (3, -2), (3, 0), (3, 2)]
+  [(1, 2), (-1, 2), (0, 1), (0, -1), (-2, -1), (1, 0), (2, -1), (4, -1), (6, -1), (-3, -2),
+    (-5, -2), (6, -3), (4, -3), (2, -3), (0, -3), (-2, -3)]
 
-/-- The template of the check of an octagon. -/
+/-- The template of the check of an octagon: `37` cat qubits, `16` parities a round. -/
 def octTmpl : Tmpl where
-  N := 28
+  N := 37
   tpos k := octCat.getD k 0
   par k := octPar.getD k 0
-  sl k := if 16 ≤ k ∧ k < 24 then some (octSlots.getD (k - 16) 0) else none
-  P := 11
+  sl k := octSl.getD k none
+  P := 16
   pa p := octPA.getD p 0
   pb p := octPB.getD p 0
   apos p := octAnc.getD p 0
 
-/-- The cat qubits of the square template: the centre, its four neighbours, the four cat qubits
-next to the data qubits and four at the corners. -/
+/-- The cat qubits of the square template. -/
 def sqCat : List (ℤ × ℤ) :=
-  [(0, 0), (1, 0), (0, 1), (-1, 0), (0, -1), (2, 0), (0, 2), (-2, 0), (0, -2),
-    (1, 1), (-1, 1), (-1, -1), (1, -1)]
+  [(-1, 0), (0, 0), (1, 0), (1, 1), (1, 2), (1, 3), (-1, -1), (-1, -2), (-1, -3), (2, 0),
+    (-2, 0), (0, -2), (2, 2), (1, -1)]
 
-def sqPar : List ℕ := [0, 0, 0, 0, 0, 1, 2, 3, 4, 1, 2, 3, 4]
+def sqPar : List ℕ := [0, 0, 1, 2, 3, 4, 0, 6, 7, 2, 0, 7, 4, 2]
+
+def sqSl : List (Option (ℤ × ℤ)) :=
+  [none, none, none, none, none, some (1, 4), none, none, some (-1, -4), some (3, 0),
+    some (-3, 0), none, none, none]
 
 /-- The offsets of the data qubits of a square. -/
-def sqSlots : List (ℤ × ℤ) := [(3, 0), (0, 3), (-3, 0), (0, -3)]
+def sqSlots : List (ℤ × ℤ) := [(-3, 0), (3, 0), (-1, -4), (1, 4)]
 
-def sqPA : List ℕ := [5, 9, 6, 10, 7, 11, 8]
-def sqPB : List ℕ := [9, 6, 10, 7, 11, 8, 12]
-def sqAnc : List (ℤ × ℤ) := [(2, 1), (1, 2), (-1, 2), (-2, 1), (-2, -1), (-1, -2), (1, -2)]
+def sqPA : List ℕ := [10, 6, 11, 11, 13, 9, 12]
+def sqPB : List ℕ := [6, 11, 8, 13, 9, 12, 5]
+def sqAnc : List (ℤ × ℤ) := [(-2, -1), (0, -1), (0, -3), (1, -2), (2, -1), (2, 1), (2, 3)]
 
-/-- The template of the check of a square. -/
+/-- The template of the check of a square: `14` cat qubits, `7` parities a round. -/
 def sqTmpl : Tmpl where
-  N := 13
+  N := 14
   tpos k := sqCat.getD k 0
   par k := sqPar.getD k 0
-  sl k := if 5 ≤ k ∧ k < 9 then some (sqSlots.getD (k - 5) 0) else none
+  sl k := sqSl.getD k none
   P := 7
   pa p := sqPA.getD p 0
   pb p := sqPB.getD p 0
@@ -122,7 +134,7 @@ theorem octTmpl_local : octTmpl.Local where
   tooth := by decide
   anc := by decide
 
-theorem octTmpl_box : octTmpl.Box 4 where
+theorem octTmpl_box : octTmpl.Box 6 where
   cat := by decide
   data := by decide
   anc := by decide
@@ -141,7 +153,7 @@ theorem sqTmpl_local : sqTmpl.Local where
   tooth := by decide
   anc := by decide
 
-theorem sqTmpl_box : sqTmpl.Box 3 where
+theorem sqTmpl_box : sqTmpl.Box 4 where
   cat := by decide
   data := by decide
   anc := by decide
@@ -156,14 +168,16 @@ section Plane
 
 variable {k : ℕ}
 
-/-- **The position of a data qubit**: the qubit on the side of the unit cell `p` between its corners
-`diag p m` and `anti p n` lies inside the cell next to the middle of that side; the qubit `i` of the
-base lies below the base, between the octagons `(i, 0)` and `(i + 1, 0)`. -/
+/-- **The position of a data qubit.** The qubit on the side of the unit cell `p = (x, y)` between
+its corners `diag p m` and `anti p n`: the left side at `(8 x + 1, 8 y + 4)`, the right side at
+`(8 x + 7, 8 y + 4)`, the bottom at `(8 x + 3, 8 y)`, the top at `(8 x + 5, 8 y + 8)`; the qubit
+`i` of the base at `(8 i + 5, 0)`. All the data qubits are on the rows `4 j`, at odd abscissae,
+which is what the check of `M` uses. -/
 def octPos : Qubit k → ℤ × ℤ
-  | .inl i => (8 * (i : ℤ) + 4, -1)
+  | .inl i => (8 * (i : ℤ) + 5, 0)
   | .inr (p, m, n) =>
-    (8 * (p.val.1 : ℤ) + (if m then (if n then 4 else 7) else (if n then 1 else 4)),
-      8 * (p.val.2 : ℤ) + (if m then (if n then 7 else 4) else (if n then 4 else 1)))
+    (8 * (p.val.1 : ℤ) + (if m then (if n then 5 else 7) else (if n then 1 else 3)),
+      8 * (p.val.2 : ℤ) + (if m then (if n then 8 else 4) else (if n then 4 else 0)))
 
 theorem octPos_injective : Function.Injective (octPos (k := k)) := by
   rintro (i | ⟨⟨⟨a, b⟩, hp⟩, m, n⟩) (i' | ⟨⟨⟨a', b'⟩, hp'⟩, m', n'⟩) h <;>
@@ -181,7 +195,7 @@ theorem octPos_injective : Function.Injective (octPos (k := k)) := by
          rfl)
 
 /-- The number of bridges: enough for every template. -/
-def octNB (k : ℕ) : ℕ := Fintype.card (Qubit k) + 28
+def octNB (k : ℕ) : ℕ := Fintype.card (Qubit k) + 37
 
 /-- The layout of the octagon code. -/
 def octLayout (k : ℕ) : Layout (Qubit k) (Fin (octNB k)) where
@@ -211,7 +225,7 @@ theorem faceTmpl_local (f : Face k) : (faceTmpl f).Local := by
   cases f
   exacts [sqTmpl_local, octTmpl_local]
 
-theorem faceTmpl_box (f : Face k) : (faceTmpl f).Box 4 := by
+theorem faceTmpl_box (f : Face k) : (faceTmpl f).Box 6 := by
   cases f
   · exact ⟨fun j hj => ⟨(sqTmpl_box.cat j hj).1.trans (by norm_num),
       (sqTmpl_box.cat j hj).2.trans (by norm_num)⟩,
@@ -222,7 +236,7 @@ theorem faceTmpl_box (f : Face k) : (faceTmpl f).Box 4 := by
   · exact octTmpl_box
 
 theorem faceTmpl_N_le (f : Face k) : (faceTmpl f).N ≤ (octLayout k).NB := by
-  change _ ≤ Fintype.card (Qubit k) + 28
+  change _ ≤ Fintype.card (Qubit k) + 37
   cases f <;> simp [faceTmpl, sqTmpl, octTmpl]
 
 theorem sq_slot {p : Sq k} {q : Qubit k} (hq : sqRow p q = 1) :
@@ -276,27 +290,38 @@ section Sites
 
 variable {k : ℕ}
 
-/-- The half-width of the box of the cat qubits and ancillas of a face. -/
-def faceR : Face k → ℤ
-  | .inl _ => 2
-  | .inr _ => 3
+/-- The points near the centre of a square where no data qubit is. -/
+abbrev ClearSq (x : ℤ × ℤ) : Prop := |x.1| ≤ 2 ∧ |x.2| ≤ 3
 
-theorem face_far (f : Face k) (q : Qubit k) : ¬ InBox (faceR f) (octPos q - faceCentre f) := by
-  rcases f with ⟨⟨a, b⟩, hp⟩ | ⟨⟨a, b⟩, ho⟩ <;> rcases q with i | ⟨⟨⟨x, y⟩, hq⟩, m, n⟩
-  · simp only [InBox, octPos, faceCentre, faceR, Prod.fst_sub, Prod.snd_sub, abs_le]; omega
+/-- The points near the centre of an octagon where no data qubit is. -/
+abbrev ClearOct (x : ℤ × ℤ) : Prop :=
+  |x.1| ≤ 6 ∧ |x.2| ≤ 3 ∧ ¬ (x.2 = 0 ∧ (x.1 = 3 ∨ x.1 = -3 ∨ x.1 = 5 ∨ x.1 = -5))
+
+/-- The points near the centre of a face where no data qubit is. -/
+def Clear : Face k → ℤ × ℤ → Prop
+  | .inl _ => ClearSq
+  | .inr _ => ClearOct
+
+theorem face_far (f : Face k) (q : Qubit k) {x : ℤ × ℤ} (hx : Clear f x) :
+    octPos q ≠ faceCentre f + x := by
+  obtain ⟨x1, x2⟩ := x
+  intro h
+  rcases f with ⟨⟨a, b⟩, hp⟩ | ⟨⟨a, b⟩, ho⟩ <;> rcases q with i | ⟨⟨⟨x, y⟩, hq⟩, m, n⟩ <;>
+    simp only [Clear, ClearSq, ClearOct, abs_le] at hx
+  · simp only [octPos, faceCentre, Prod.mk_add_mk, Prod.mk.injEq] at h; omega
   · cases m <;> cases n <;>
-      simp only [InBox, octPos, faceCentre, faceR, Prod.fst_sub, Prod.snd_sub, abs_le,
-        Bool.false_eq_true, ↓reduceIte] <;> omega
-  · simp only [InBox, octPos, faceCentre, faceR, Prod.fst_sub, Prod.snd_sub, abs_le]; omega
+      simp only [octPos, faceCentre, Prod.mk_add_mk, Prod.mk.injEq, Bool.false_eq_true,
+        ↓reduceIte] at h <;> omega
+  · simp only [octPos, faceCentre, Prod.mk_add_mk, Prod.mk.injEq] at h; omega
   · cases m <;> cases n <;>
-      simp only [InBox, octPos, faceCentre, faceR, Prod.fst_sub, Prod.snd_sub, abs_le,
-        Bool.false_eq_true, ↓reduceIte] <;> omega
+      simp only [octPos, faceCentre, Prod.mk_add_mk, Prod.mk.injEq, Bool.false_eq_true,
+        ↓reduceIte] at h <;> omega
 
-theorem octTmpl_inner : (∀ j < octTmpl.N, InBox 3 (octTmpl.tpos j)) ∧
-    ∀ p < octTmpl.P, InBox 3 (octTmpl.apos p) := by decide
+theorem octTmpl_inner : (∀ j < octTmpl.N, ClearOct (octTmpl.tpos j)) ∧
+    ∀ p < octTmpl.P, ClearOct (octTmpl.apos p) := by decide
 
-theorem sqTmpl_inner : (∀ j < sqTmpl.N, InBox 2 (sqTmpl.tpos j)) ∧
-    ∀ p < sqTmpl.P, InBox 2 (sqTmpl.apos p) := by decide
+theorem sqTmpl_inner : (∀ j < sqTmpl.N, ClearSq (sqTmpl.tpos j)) ∧
+    ∀ p < sqTmpl.P, ClearSq (sqTmpl.apos p) := by decide
 
 theorem octTmpl_inj : (∀ j < octTmpl.N, ∀ j' < octTmpl.N, octTmpl.tpos j = octTmpl.tpos j' →
     j = j') ∧ (∀ p < octTmpl.P, ∀ p' < octTmpl.P, octTmpl.apos p = octTmpl.apos p' → p = p') ∧
@@ -307,8 +332,8 @@ theorem sqTmpl_inj : (∀ j < sqTmpl.N, ∀ j' < sqTmpl.N, sqTmpl.tpos j = sqTmp
     ∀ j < sqTmpl.N, ∀ p < sqTmpl.P, sqTmpl.tpos j ≠ sqTmpl.apos p := by decide
 
 theorem faceTmpl_inner (f : Face k) :
-    (∀ j < (faceTmpl f).N, InBox (faceR f) ((faceTmpl f).tpos j)) ∧
-      ∀ p < (faceTmpl f).P, InBox (faceR f) ((faceTmpl f).apos p) := by
+    (∀ j < (faceTmpl f).N, Clear f ((faceTmpl f).tpos j)) ∧
+      ∀ p < (faceTmpl f).P, Clear f ((faceTmpl f).apos p) := by
   cases f
   exacts [sqTmpl_inner, octTmpl_inner]
 
@@ -382,7 +407,7 @@ theorem logTmpl_valid : (logTmpl k).Valid where
         by simp only [logTmpl]; omega⟩
 
 theorem logTmpl_N_le : (logTmpl k).N ≤ (octLayout k).NB := by
-  change _ ≤ Fintype.card (Qubit k) + 28
+  change _ ≤ Fintype.card (Qubit k) + 37
   simp [logTmpl]
 
 theorem logTmpl_tooth : ∀ j < (logTmpl k).N, ∀ o, (logTmpl k).sl j = some o →
@@ -456,7 +481,7 @@ theorem octagon_plane_cultivation :
       ψ ≠ 0 ∧ patM D *ᵥ ψ = ψ ∧ ∀ R : ℕ, 2 * k + 1 ≤ R →
         (∀ (f : Face k) (U : Qubit k → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1),
           ∀ ℓ ∈ (faceCheck k U hU R f).circuit, ∀ a ∈ (faceCheck k U hU R f).support ℓ,
-            InBox 4 (gPos (octLayout k) (faceTmpl f) (faceCentre f) R a - faceCentre f) ∧
+            InBox 6 (gPos (octLayout k) (faceTmpl f) (faceCentre f) R a - faceCentre f) ∧
             ∀ b ∈ (faceCheck k U hU R f).support ℓ, a ≠ b →
               GridAdj (gPos (octLayout k) (faceTmpl f) (faceCentre f) R a)
                 (gPos (octLayout k) (faceTmpl f) (faceCentre f) R b)) ∧
@@ -503,9 +528,8 @@ theorem faceCheck_sites (U : Qubit k → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U
           gPos (octLayout k) (faceTmpl f) (faceCentre f) R b →
         a = b ∨ ∃ e e', a = anc e ∧ b = anc e' ∧ e.2 = e'.2 := by
   obtain ⟨h1, h2, h3⟩ := faceTmpl_inj f
-  have hfar : ∀ x : ℤ × ℤ, InBox (faceR f) x → ∀ q : Qubit k, octPos q ≠ faceCentre f + x := by
-    intro x hx q hq
-    exact face_far f q (by rw [hq, add_sub_cancel_left]; exact hx)
+  have hfar : ∀ x : ℤ × ℤ, Clear f x → ∀ q : Qubit k, octPos q ≠ faceCentre f + x :=
+    fun x hx q => face_far f q hx
   exact gCheck_pos_inj _ _ _ _ _ _ _ _ _ h1 h2 h3
     (fun q j hj => hfar _ ((faceTmpl_inner f).1 j hj) q)
     (fun q p hp => hfar _ ((faceTmpl_inner f).2 p hp) q)
