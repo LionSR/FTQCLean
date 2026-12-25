@@ -1790,3 +1790,5 @@ import FTQCLean.FT.UniformMachine
 import FTQCLean.FT.Lake.InfSpeed
 import FTQCLean.Codes.Quantum.TransversalT177
 import FTQCLean.Clifford.TCount.TwoPencils
+import FTQCLean.Codes.Quantum.TransversalT.SplitProjLength7
+import FTQCLean.FT.MergeSplit.Input

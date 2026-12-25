@@ -262,7 +262,9 @@ and none of this has been refereed.
     condition of the computer classification of Wills–Jain–Singh, arXiv:2609.30860, whose smallest
     distance-5 entry has `n = 49`; a weight-2 Z stabilizer lets `T ⊗ T` act as `S` on a pair, so the
     condition is not free); without it the bound stays 33. That a 49-qubit code meets these exact
-    hypotheses was not checked. `TransversalT.two_pow_succ_le_of_transversalRot`: a CSS code (any number of logical
+    hypotheses was not checked. `TransversalT.seventySeven_le_card_of_transversalT`: under the same
+    condition, `n ≥ 77` at distance 7 (certificates for every length 50 to 76); the linear program
+    is feasible at 77, so this method stops there. `TransversalT.two_pow_succ_le_of_transversalRot`: a CSS code (any number of logical
     qubits) with Z distance at least 3 on which `R_{π/2^l}^{⊗n}` preserves the code space and its
     `2^(l-1)`-th power is not a scalar there has `n ≥ 2^(l+1) - 1`, for every `l`, by one argument
     (character orthogonality and a Plotkin average, `TransversalT.Level.two_pow_succ_le`). This is
@@ -371,7 +373,12 @@ and none of this has been refereed.
     sectors are two experiments, so this is not a statement about the output state;
     `FowlerCircuit.tvDist_jointLaw_le`: the conjugate product and the outcome have the right joint
     law in one experiment, so the conjugate product is right given the outcome; no logical Y-type
-    operator is measured, so there is still no trace-distance bound on the post-measurement state); `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
+    operator is measured); `FowlerCircuit.traceDistance_decodedOutput_le`: for the merged rounds
+    without data preparation or final data measurement, the decoded state of the outcome register
+    and the two logical qubits is within the same space-like, time-like and conjugate terms of the
+    ideal measurement of `L1 L2`, in trace distance, Y-type logical operators included; the input is
+    error-free (seam qubits included), the split checks are ideal, and the output is a decoded
+    logical state, so it does not yet compose with a next noisy operation; `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
     every qubit state with the two decoded expectations has fidelity at least `1 - δ` with the magic
     state; logical Y is not measured, the two expectations come from two circuits whose
     postselections are not treated jointly, and the trace-distance `2δ` statement models the decoded
