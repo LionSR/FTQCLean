@@ -12,7 +12,8 @@ Rows `(c, q, p, wx, wz)`: for the element `a = combN c` of the field `e₁ R`, `
 polynomial with `q a = u` (if `c ≠ 0`); for `λ = a`, the word `(wx | wz)` (bit masks on 24
 sites) has weight at most 8 and equals `act p (u | λ) + v` with `v` in the image of `e₂` and
 orthogonal to every shift of `(u | λ)`. The rows were found by a computer search
-(`docs/research/sd24/p23lean.py`) and are checked in `FTQCLean.Stabilizer.SelfDual24Order23`.
+(`docs/research/sd24/lean_tab.py`, `dump.py`, `wit.c`, `mkdata.py`) and are checked in
+`FTQCLean.Stabilizer.SelfDual24Order23Check`.
 -/
 
 namespace SelfDual24

@@ -6,9 +6,49 @@ Authors: FTQCLean contributors
 import FTQCLean.Stabilizer.SelfDual24Order23Check
 
 /-!
-# Self-dual additive codes of length 24 with a cyclic symmetry of order 23
+# Self-dual additive codes of length 24 with a permutation automorphism of order 23
 
-(main theorem; docstring to be written)
+Calderbank, Rains, Shor and Sloane (quant-ph/9608006, Section 6 and Table III) ask whether there
+is a self-dual additive `(24, 2^24, 10)` code over `GF(4)`, that is a qubit `[[24,0,10]]`
+stabilizer state. The question is still open. This file proves that no such code, and no
+self-dual one of minimum weight at least 9, has a permutation of the coordinates of order 23 as
+an automorphism.
+
+## Main statements
+
+* `SelfDual24.exists_weight_le_eight`: a self-dual subspace of `Symp (Fin 24) F2` invariant under
+  the shift `Sh 1` of the first 23 sites contains a nonzero vector of weight at most 8.
+* `SelfDual24.exists_weight_le_eight_of_perm`: the same for invariance under relabelling the sites
+  along any permutation of order 23.
+
+## Method
+
+Write `R = F2[x]/(x^23 - 1)`, acting on `C` through the shifts (`act`). The idempotents `e₁`
+(`e1N`) and `e₂` (`e2N`) of the two 11-dimensional components of `R` are swapped by `x ↦ x⁻¹`, so
+`act e2N` is adjoint to `act e1N` (`form_act_e2N`). Hence a vector `v` with `act e2N v = v` lies
+in the self-dual code `C` as soon as it is orthogonal to `K = act e1N C` (`mem_of_perp`). The
+image of `act e1N` is `F × F` with `F` a field of 2048 elements (`Good`, `good_act`), and `K` is
+an `F`-subspace. There are three cases.
+
+* `K = 0`: a fixed word of weight 8 with `act e2N v = v` lies in `C`.
+* `K` contains `(0 | a)` with `a ≠ 0`: multiplying by `a⁻¹` and by a fixed polynomial gives a
+  word `(0 | c₈)` of weight 8 in `C`.
+* Otherwise `K` is the graph `{(b | b λ)}` of multiplication by some `λ ∈ F` (`hgraph`). The row
+  of `witnessTable` for `λ` gives a word of weight at most 8 of the form `act p (u | λ) + v` with
+  `v` orthogonal to `K`.
+
+The kernel checks all 2048 rows (`SelfDual24Order23Check`). The permutation case follows by
+conjugating to the standard 23-cycle (`Equiv.Perm.isConj_iff_cycleType_eq`).
+
+## Not proved here
+
+* The general automorphisms of an additive code also act on each coordinate by an element of
+  `GL(2, F2)` (the permutations of `{1, ω, ω²}` combined with conjugation). The standard
+  reduction of an automorphism of odd prime order `p` to a pure permutation, by conjugating with
+  local maps (`docs/research/selfdual24-automorphisms.md`), is not formalized here.
+* Automorphisms of the other prime orders. Orders 5, 7, 11 are excluded only by computer
+  (`docs/research/selfdual24-automorphisms.md`); orders 2 and 3 are open here.
+* The existence question itself.
 -/
 
 namespace SelfDual24
