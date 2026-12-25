@@ -304,3 +304,74 @@ With my code and the order `itertools.product((1,-1), repeat=3)`:
 So "the wall does not form, and the state is corrected" is not what happens in general. The outcome depends on the run,
 and perhaps on the order of the directions. This does not affect the theorem. Reword the remark or give the order and the
 number of runs.
+
+## 6. Re-reading of the corrected Statement 35 and extension (2)
+
+Read from commit `0635c0b` ("Corrections to Statements 34 and 35 after the referee report") on
+`claude/eager-pasteur-1slsni`.
+
+| Step | Verdict |
+|---|---|
+| Statement 35, new step 3 (witness argument with disjoint tiles) | **no error found** |
+| Statement 35, new step 4 (chunk count replacing van den Berg–Kesten) | **no error found** (one point to check against the source, below) |
+| Extension (2), new Step 4 (components at a larger distance) | **no error found** (two sentences to add, below) |
+| the new restriction of the claim about schedules, and the status of the tile check | the fixes asked for in sections 3 and 1 are made |
+
+### Step 3
+
+1. Missing means W or a missing neighbour. A tile of family k that is missing at the end either had all its faces as
+   candidates in no round of the k-th third (W_t), or was not eligible in such a round. If it was not eligible, a tile of
+   an earlier family within two cells is missing; that tile is fixed during the k-th third. By induction over the
+   families, a missing tile has a tile with W within 2 + 2 = 4 cells.
+2. W_t depends only on candidate bits. It is about the faces of t in the rounds of its own third. `P(W_t) ≤ (1 − p^24)^⌊τ/3⌋`
+   because a tile has at most 24 faces.
+3. Choosing the witnesses. Each face of H is in at least one missing tile, since H is the sum of the missing tiles. So r
+   faces need at least r/24 missing tiles. Each of these has a witness within 4 cells, and a witness serves boundedly
+   many of them. So there are at least c r distinct witnesses. A greedy choice keeps c' r of them with pairwise disjoint
+   faces.
+4. Independence. Witnesses with disjoint faces have independent W events. So do witnesses of different families, even if
+   their faces overlap, because they use different rounds.
+5. The union bound. The witnesses lie within a bounded distance of the r faces, so there are at most C^r choices. This
+   gives `(C ε^{c'})^r`. The step is correct.
+
+### Step 4
+
+* *The count.* The half that contains the given face f has A_{n−1} choices. The order of the two halves gives a
+  factor 2. The other half has a face within distance Q^n/2 of f: at most c Q^{3n} faces, then A_{n−1} choices. So
+  `A_n ≤ c Q^{3n} A_{n−1}²`.
+* *The solution.* `a_n = log A_n / 2^n` satisfies `a_n ≤ a_{n−1} + (log c + 3n log Q)/2^n`, so `A_n ≤ C₁^{2^n}` with
+  `log C₁ = Σ (log c + 3n log Q)/2^n < ∞`.
+* *The probability.* A union bound over at most O(L³) faces and C₁^{2^n} chunks, each a fixed set of 2^n faces, gives
+  `O(L³)(C₁ε')^{2^n}`. This uses only the local stochastic property.
+* *The limit.* `2^{m*} = Θ(L^{log 2/log Q})`, so the bound tends to 0 for `C₁ε' < 1`. The step is correct.
+* *To check.* The definition of a chunk used here (a face; or the disjoint union of two chunks of level n−1, with
+  diameter at most Q^n/2) is the Bravyi–Haah form. The text should say that this is the definition used in the
+  deterministic part of VBK's and Kubica–Preskill's proof (their "level-n chunk"), and cite where. I could not read the
+  part of Kubica–Preskill App. D.3 where it is used verbatim. If their definition has a different factor in the
+  diameter, only Q and c change.
+* The text now says that the deterministic part with boundaries is taken from VBK as published. That is the right status.
+
+### Extension (2), Step 4
+
+1. Every face in the change X has a vertex in U = A_t ∪ A_{t+1}. For a face flipped by the rule, the base v is in A_t.
+   For a face of the noise, the corners are noise points.
+2. If b ≥ the diameter of a face, all vertices of a face that lie in U are in one component. So each face of X belongs to
+   exactly one component.
+3. If b > 2·diam(face), two faces with a common edge have their U-vertices within b of each other, so they are in the
+   same component. This is the new fact the step needs.
+4. So an edge of `∂(X_Q)` is not cancelled by faces of other components. It is therefore in `∂X = σ_t + σ_{t+1}`: both
+   its ends are in U, and they are within b of Q, so they are in Q. The boundaries `∂Z_Q` of different components are
+   disjoint, their sum is 0, and Lemma 5 goes through.
+
+Two sentences to add:
+
+* The Proposition has to be redone with links of displacement at most b instead of 2. The spans of links and the number
+  of steps per link grow with b. "Only the constants change" is right, but say that this includes Lemma 3, the count of
+  the steps of a walk.
+* The components D_K of A_t are taken for the same relation, as in point 4.
+
+### Still open (unchanged from sections 1–5)
+
+* That the tiles are frozen for all L.
+* The deterministic part of VBK's Theorem 1 on the lattice with boundaries.
+* Failure at reading times after later blocks; the text now says this is not proved.
