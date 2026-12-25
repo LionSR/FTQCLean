@@ -1,0 +1,258 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.Quantum.Code.Qudit.Cert4
+
+/-!
+# The qutrit quantum Hamming bound for long codes
+
+The crude route at `c = 8` (qutrits, `d = 3`) on the range `84(n − 1) ≥ 373t` of Zhang–Chen
+(arXiv:2606.22538v2, eq. (8)):
+
+* `QuditLong.crude`: `V_t(n) B_8(t, n, s) ≤ L_t(s)²` for `t ≥ 1`, `373t + 84 ≤ 84n`,
+  `1 ≤ s ≤ 2t`;
+* `QCode.quditHammingBound_three_long`: every qutrit code `((n, K ≥ 2, 2t+1))₃` with
+  `84(n − 1) ≥ 373t` has `K V_t(n) ≤ 3ⁿ`.
+
+The proof follows `Cert4.lean` (`d = 4`), with three changes:
+* Lemma 3_c with `β = 3` holds at `c = 8` from `n ≥ 1 + 373t/84` (`hyps8`), not from `4t + 1`;
+* the step (S) fails at `s = 1`, so the chain starts from `V B(1) ≤ (3/5) L(1)²`
+  (`QuditChain.vol_mul_Bq_one_le`) and its first step is `B(2) ≤ (5/3) fac(1)² B(1)`
+  (`crude_of_factors_gamma`);
+* the certificate is checked at `n₀(t) = ⌈1 + 373t/84⌉`, and every bound is monotone from there.
+
+Survey of the margins: `docs/research/qhb/qutrit_long/survey.py`. Not covered: the lengths
+`n < 1 + 373t/84`.
+-/
+
+open Finset QuditStep QuditChain QuditCert4
+
+namespace QuditLong
+
+/-! ### Lemma 3_c at `c = 8`, `β = 3`, from `n₀(t)` -/
+
+/-- The hypotheses of Lemma 3_c with `β = 3` at `c = 8` for `373t + 84 ≤ 84n`. -/
+theorem hyps8 (t n s : ℕ) (ht : 1 ≤ t) (hn : 373 * t + 84 ≤ 84 * n) (hs : 1 ≤ s)
+    (hst : s ≤ 2 * t) :
+    QuditLloyd.HB 6 8 (n - 1 - s) (s - 1) t + 2 * 8 * t = 2 * (8 : ℤ) * n - (2 * 8 + 6) * s + 6 ∧
+      0 < QuditLloyd.HB 6 8 (n - 1 - s) (s - 1) t ∧
+      2 * ((t : ℤ) - 1) * (2 * (8 : ℕ) + (6 : ℕ)) ≤
+        ((6 : ℕ) - 2) * QuditLloyd.HB 6 8 (n - 1 - s) (s - 1) (t - 1) ∧
+      t ≤ n - 1 - s + (s - 1) + 1 := by
+  have hn4 : 4 * t + 1 ≤ n := by omega
+  have e1 : ((n - 1 - s : ℕ) : ℤ) = n - 1 - s := by omega
+  have e2 : ((s - 1 : ℕ) : ℤ) = s - 1 := by omega
+  have e3 : ((t - 1 : ℕ) : ℤ) = t - 1 := by omega
+  simp only [QuditLloyd.HB, e1, e2, e3]
+  push_cast
+  have hn' : (373 : ℤ) * t + 84 ≤ 84 * n := by exact_mod_cast hn
+  have hst' : (s : ℤ) ≤ 2 * t := by exact_mod_cast hst
+  have ht' : (1 : ℤ) ≤ t := by exact_mod_cast ht
+  refine ⟨by ring, by nlinarith, by nlinarith, by omega⟩
+
+/-- **Lemma 3_c at `c = 8`** (the ratio bound): `(16n − 22s + 6) M(s) ≤ 2t L_t(s)`. -/
+theorem M_mul_le8 (t n s : ℕ) (ht : 1 ≤ t) (hn : 373 * t + 84 ≤ 84 * n) (hs : 1 ≤ s)
+    (hst : s ≤ 2 * t) :
+    (2 * (8 : ℤ) * n - (2 * 8 + 6) * s + 6) * QuditLloyd.kpc 8 (n - 1 - s) (s - 1) (t - 1) ≤
+      2 * t * QuditLloyd.lloyd 8 t n s := by
+  obtain ⟨he, h1, h2, h3⟩ := hyps8 t n s ht hn hs hst
+  obtain ⟨hP, hP1, hr⟩ := QuditLloyd.kpc_ratioB 6 8 _ _ t (by norm_num) h1 h2 h3 t ht le_rfl
+  rw [QuditLloyd.lloyd_eq_P 8 t n s ht hs (by omega), ← he]
+  push_cast at hr ⊢
+  nlinarith [hr]
+
+theorem den8_pos (t n s : ℕ) (hn : 373 * t + 84 ≤ 84 * n) (hs : s ≤ 2 * t) :
+    (0 : ℚ) < 2 * 8 * n - (2 * 8 + 6) * s + 6 := by
+  have hn' : (373 * t + 84 : ℚ) ≤ 84 * n := by exact_mod_cast hn
+  have hs' : (s : ℚ) ≤ 2 * t := by exact_mod_cast hs
+  nlinarith
+
+theorem fac8_nonneg (t n s : ℕ) (hn : 373 * t + 84 ≤ 84 * n) (hs : s + 1 ≤ 2 * t) :
+    0 ≤ fac6 8 t n s := by
+  have hD := den8_pos t n s hn (by omega)
+  have hn' : (373 * t + 84 : ℚ) ≤ 84 * n := by exact_mod_cast hn
+  have hs' : (s : ℚ) + 1 ≤ 2 * t := by exact_mod_cast hs
+  rw [fac6, sub_nonneg, div_le_one (by push_cast; linarith)]
+  push_cast; nlinarith
+
+theorem fac8_le_one (t n s : ℕ) (hn : 373 * t + 84 ≤ 84 * n) (hs : s ≤ 2 * t) :
+    fac6 8 t n s ≤ 1 := by
+  have hD := den8_pos t n s hn hs
+  rw [fac6, sub_le_self_iff]; push_cast at hD ⊢; positivity
+
+/-- One step of Corollary 3 at `c = 8`: `L(s+1) ≥ fac(s) L(s)`. -/
+theorem lloyd_succ_ge8 (t n s : ℕ) (ht : 1 ≤ t) (hn : 373 * t + 84 ≤ 84 * n) (hs : 1 ≤ s)
+    (hs2 : s + 1 ≤ 2 * t) :
+    fac6 8 t n s * QuditLloyd.lloyd 8 t n s ≤ QuditLloyd.lloyd 8 t n (s + 1) := by
+  have hsub := QuditLloyd.lloyd_sub_lloyd_succ 8 t n s ht hs (by omega)
+  have hM := M_mul_le8 t n s ht hn hs (by omega)
+  have hD := den8_pos t n s hn (by omega)
+  set M := QuditLloyd.kpc 8 (n - 1 - s) (s - 1) (t - 1)
+  have hsub' : (QuditLloyd.lloyd 8 t n s : ℚ) - QuditLloyd.lloyd 8 t n (s + 1) = (8 + 1) * M := by
+    exact_mod_cast hsub
+  have hM' : (2 * (8 : ℚ) * n - (2 * 8 + 6) * s + 6) * M ≤ 2 * t * QuditLloyd.lloyd 8 t n s := by
+    exact_mod_cast hM
+  have hM'' : (M : ℚ) ≤ 2 * t * QuditLloyd.lloyd 8 t n s / (2 * 8 * n - (2 * 8 + 6) * s + 6) := by
+    rw [le_div_iff₀ hD]; linarith
+  have e : fac6 8 t n s * QuditLloyd.lloyd 8 t n s = QuditLloyd.lloyd 8 t n s - (8 + 1) *
+      (2 * t * QuditLloyd.lloyd 8 t n s / (2 * 8 * n - (2 * 8 + 6) * s + 6)) := by
+    rw [fac6]; push_cast; field_simp
+  rw [e]
+  nlinarith [mul_le_mul_of_nonneg_left hM'' (by norm_num : (0 : ℚ) ≤ 8 + 1)]
+
+/-- `fac(s)` increases in `n`. -/
+theorem fac8_mono (t m n s : ℕ) (hm : 373 * t + 84 ≤ 84 * m) (hmn : m ≤ n) (hs : s ≤ 2 * t) :
+    fac6 8 t m s ≤ fac6 8 t n s := by
+  have hD0 := den8_pos t m s hm hs
+  have hD := den8_pos t n s (by omega) hs
+  have hn' : (m : ℚ) ≤ n := by exact_mod_cast hmn
+  rw [fac6, fac6, sub_le_sub_iff_left]
+  push_cast at hD0 hD ⊢
+  exact div_le_div_of_nonneg_left (by positivity) hD0 (by nlinarith)
+
+theorem Aq_mono' (t m n s : ℕ) (hmn : m ≤ n) (hs : s + 1 ≤ 2 * t) :
+    QuditCert.Aq t m s ≤ QuditCert.Aq t n s := by
+  have hn' : (m : ℚ) ≤ n := by exact_mod_cast hmn
+  have hd : (0 : ℚ) < 2 * t - s := by
+    have : (s : ℚ) + 1 ≤ 2 * t := by exact_mod_cast hs
+    linarith
+  rw [QuditCert.Aq, QuditCert.Aq]
+  exact div_le_div_of_nonneg_right (by linarith) hd.le
+
+/-! ### The chain with a constant at `s = 1` -/
+
+/-- **The chain with a constant.** If `V B(1) ≤ γ L(1)²` with `0 < γ ≤ 1`, `γ B(2) ≤ f(1)² B(1)`,
+and `B(s+1) ≤ f(s)² B(s)` for `2 ≤ s ≤ 2t − 1`, with `0 ≤ f(s)` and `f(s) L(s) ≤ L(s+1)`, then
+`V_t(n) B(s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t`. -/
+theorem crude_of_factors_gamma (c t n : ℕ) (hc : 2 ≤ c) (γ : ℚ) (hγ0 : 0 < γ)
+    (hγ1 : γ ≤ 1)
+    (hbase : vol c t n * QuditCrude.Bq c t n 1 ≤ γ * ((c : ℚ) ^ t * (n - 1).choose t) ^ 2)
+    (f : ℕ → ℚ) (hf0 : ∀ s, 1 ≤ s → s + 1 ≤ 2 * t → 0 ≤ f s)
+    (hfL : ∀ s, 1 ≤ s → s + 1 ≤ 2 * t →
+      f s * QuditLloyd.lloyd c t n s ≤ QuditLloyd.lloyd c t n (s + 1))
+    (hstep1 : γ * QuditCrude.Bq c t n 2 ≤ f 1 ^ 2 * QuditCrude.Bq c t n 1)
+    (hstep : ∀ s, 2 ≤ s → s + 1 ≤ 2 * t →
+      (QuditCrude.Bq c t n (s + 1) : ℚ) ≤ f s ^ 2 * QuditCrude.Bq c t n s)
+    (hn : 1 ≤ n) (s : ℕ) (hs : 1 ≤ s) (hs2 : s ≤ 2 * t) :
+    vol c t n * QuditCrude.Bq c t n s ≤ (QuditLloyd.lloyd c t n s : ℚ) ^ 2 := by
+  set L1 : ℚ := (c : ℚ) ^ t * (n - 1).choose t
+  have hL1 : (QuditLloyd.lloyd c t n 1 : ℚ) = L1 := by
+    rw [QuditLloyd.lloyd_one c t n hn]; push_cast; rfl
+  have hV0 : 0 ≤ vol c t n := sum_nonneg fun i _ => by positivity
+  have hL1p : 0 ≤ L1 := by positivity
+  have key : ∀ s, 2 ≤ s → s ≤ 2 * t → ∃ Λ : ℚ, 0 ≤ Λ ∧ L1 * Λ ≤ QuditLloyd.lloyd c t n s ∧
+      vol c t n * QuditCrude.Bq c t n s ≤ (L1 * Λ) ^ 2 := by
+    intro s hs hs2
+    induction s, hs using Nat.le_induction with
+    | base =>
+      have hf := hf0 1 le_rfl hs2
+      refine ⟨f 1, hf, ?_, ?_⟩
+      · have := hfL 1 le_rfl hs2
+        rw [hL1] at this; linarith
+      · have h1 := mul_le_mul_of_nonneg_left hstep1 hV0
+        have h2 := mul_le_mul_of_nonneg_left hbase (sq_nonneg (f 1))
+        have : γ * (vol c t n * QuditCrude.Bq c t n 2) ≤ γ * (L1 * f 1) ^ 2 := by nlinarith
+        exact le_of_mul_le_mul_left this hγ0
+    | succ s hs ih =>
+      obtain ⟨Λ, hΛ0, hΛL, hΛB⟩ := ih (by omega)
+      have hf := hf0 s (by omega) hs2
+      refine ⟨Λ * f s, mul_nonneg hΛ0 hf, ?_, ?_⟩
+      · have := hfL s (by omega) hs2
+        nlinarith [mul_le_mul_of_nonneg_left hΛL hf]
+      · have h1 := hstep s hs hs2
+        have h2 := mul_le_mul_of_nonneg_left h1 hV0
+        have h3 := mul_le_mul_of_nonneg_left hΛB (sq_nonneg (f s))
+        nlinarith
+  rcases Nat.eq_or_lt_of_le hs with rfl | hs1
+  · rw [hL1]; nlinarith [sq_nonneg L1]
+  obtain ⟨Λ, hΛ0, hΛL, hΛB⟩ := key s hs1 hs2
+  have h0 : 0 ≤ L1 * Λ := mul_nonneg hL1p hΛ0
+  exact hΛB.trans (pow_le_pow_left₀ h0 hΛL 2)
+
+/-! ### The condition (*) at `c = 8` and the step -/
+
+/-- The condition (*) at `c = 8`, with `κ = 8A`. -/
+def Good8 (ρ A θ : ℚ) : Prop :=
+  0 ≤ ρ ∧ ρ ≤ 1 ∧ 1 < 8 * A ∧ 0 ≤ θ ∧ 9 * (1 - ρ) * (1 + θ) / (8 * A - 1) + (2 - ρ) * θ ≤ ρ
+
+/-- The Boolean form of `Good8`. -/
+def goodB8 (ρ A θ : ℚ) : Bool :=
+  decide (0 ≤ ρ) && decide (ρ ≤ 1) && decide (1 < 8 * A) && decide (0 ≤ θ) &&
+    decide (9 * (1 - ρ) * (1 + θ) / (8 * A - 1) + (2 - ρ) * θ ≤ ρ)
+
+theorem good8_of_goodB8 {ρ A θ : ℚ} (h : goodB8 ρ A θ = true) : Good8 ρ A θ := by
+  simp only [goodB8, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
+  exact ⟨h1, h2, h3, h4, h5⟩
+
+/-- (*) passes to larger `ρ ≤ 1` and `A`. -/
+theorem good8_mono {ρ₀ ρ A₀ A θ : ℚ} (h : Good8 ρ₀ A₀ θ) (hρ : ρ₀ ≤ ρ) (hρ1 : ρ ≤ 1)
+    (hA : A₀ ≤ A) : Good8 ρ A θ := by
+  obtain ⟨h1, -, h3, h5, h8⟩ := h
+  have hk0 : 0 < 8 * A₀ - 1 := by linarith
+  refine ⟨by linarith, hρ1, by linarith, h5, ?_⟩
+  have hfrac : (9 : ℚ) / (8 * A - 1) ≤ 9 / (8 * A₀ - 1) :=
+    div_le_div_of_nonneg_left (by norm_num) hk0 (by linarith)
+  have e1 : 9 * (1 - ρ) * (1 + θ) / (8 * A - 1) = 9 / (8 * A - 1) * ((1 - ρ) * (1 + θ)) := by
+    ring
+  have e0 : 9 * (1 - ρ₀) * (1 + θ) / (8 * A₀ - 1) = 9 / (8 * A₀ - 1) * ((1 - ρ₀) * (1 + θ)) := by
+    ring
+  rw [e0] at h8
+  rw [e1]
+  have hpos : (0 : ℚ) ≤ 9 / (8 * A - 1) := div_nonneg (by norm_num) (by linarith)
+  have : (1 - ρ) * (1 + θ) ≤ (1 - ρ₀) * (1 + θ) :=
+    mul_le_mul_of_nonneg_right (by linarith) (by linarith)
+  calc 9 / (8 * A - 1) * ((1 - ρ) * (1 + θ)) + (2 - ρ) * θ
+      ≤ 9 / (8 * A₀ - 1) * ((1 - ρ₀) * (1 + θ)) + (2 - ρ₀) * θ :=
+        add_le_add (le_trans (mul_le_mul_of_nonneg_left this hpos)
+          (mul_le_mul_of_nonneg_right hfrac (by nlinarith)))
+          (mul_le_mul_of_nonneg_right (by linarith) h5)
+    _ ≤ ρ₀ := h8
+    _ ≤ ρ := hρ
+
+/-- **The step at `c = 8`.** If `μ r (2t − s + 1 − r) ≤ 2n − 2t − s − 1 + r` (so `μ r` bounds
+`(a − j)/(j + 1)` for the source `r`), every neighbour sum of the loads is at most `θ`, and (*)
+holds at `(ρ₀, A₀, θ)` with `ρ₀ ≤ ρ ≤ 1` and `A₀ ≤ A(n)`, then `B(s+1) ≤ ρ B(s)`. -/
+theorem step8 (t n s : ℕ) (hs2 : s + 1 ≤ 2 * t) (hn2 : 2 * t + 1 ≤ n)
+    (μ : ℕ → ℚ) (hμ0 : ∀ r, 0 ≤ μ r)
+    (hμ : ∀ r, r + 1 ≤ s → r + 1 ≤ 2 * t - s →
+      μ r * (2 * t - s + 1 - r) ≤ 2 * n - 2 * t - s - 1 + r)
+    (θ ρ₀ A₀ ρ : ℚ)
+    (hθ : ∀ k, (if k = 0 then 0 else ell 8 μ s (k - 1)) + ell 8 μ s (k + 1) ≤ θ)
+    (hg : Good8 ρ₀ A₀ θ) (hρ : ρ₀ ≤ ρ) (hρ1 : ρ ≤ 1) (hA : A₀ ≤ QuditCert.Aq t n s) :
+    (QuditCrude.Bq 8 t n (s + 1) : ℚ) ≤ ρ * QuditCrude.Bq 8 t n s := by
+  obtain ⟨-, h2, h3, h5, h8⟩ := good8_mono hg hρ hρ1 hA
+  have hd : (0 : ℚ) < 2 * t - s := by
+    have : (s : ℚ) + 1 ≤ 2 * t := by exact_mod_cast hs2
+    linarith
+  refine step_core 8 t n s (by norm_num) hs2 (by omega) _ θ (8 * QuditCert.Aq t n s) h2 h3
+    ?_ (fun j hj => ?_) (by push_cast; norm_num; exact h8)
+  · have := N_le_nb 8 (n - s - 1) s (2 * t - s - 1) (by norm_num) (by omega) μ hμ0
+      (fun j r hjr hrs => ?_) θ hθ
+    · rwa [show 2 * t - s - 1 + 1 = 2 * t - s by omega] at this
+    have h := hμ r hrs (by omega)
+    have e : ((n - s - 1 - j : ℕ) : ℚ) = n - s - 1 - j := by
+      rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_sub (by omega)]; simp
+    have hr : (2 * (t : ℚ) + 1) = s + r + 2 * j + 2 := by
+      have h' : ((2 * t + 1 : ℕ) : ℚ) = ((s + r + 2 * j + 2 : ℕ) : ℚ) := by
+        exact_mod_cast (by omega : 2 * t + 1 = s + r + 2 * j + 2)
+      push_cast at h'; linarith
+    rw [e]
+    have e3 : (2 * (t : ℚ) - s + 1 - r) = 2 * j + 2 := by linarith
+    rw [e3] at h
+    nlinarith
+  · have e : ((n - s - 1 - j : ℕ) : ℚ) = n - s - 1 - j := by
+      rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_sub (by omega)]; simp
+    rw [e, QuditCert.Aq]
+    have hj' : (2 : ℚ) * j + 2 ≤ 2 * t - s := by
+      have h' : ((2 * j + 2 : ℕ) : ℚ) ≤ ((2 * t - s : ℕ) : ℚ) := by exact_mod_cast hj
+      rw [Nat.cast_sub (by omega)] at h'; push_cast at h'; linarith
+    push_cast
+    rw [mul_assoc, div_mul_eq_mul_div]
+    refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+    rw [div_le_iff₀ hd]
+    nlinarith
+
+end QuditLong
