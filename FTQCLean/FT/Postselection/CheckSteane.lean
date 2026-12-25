@@ -105,4 +105,74 @@ theorem hxyN_mul_toMatrix (P : Pauli ι) :
     · rw [mul_zero, zero_mul]
   · simp
 
+omit [Fintype ι] [DecidableEq ι] in
+theorem weight_hxyConj [Fintype ι] (P : Pauli ι) : (hxyConj P).weight = P.weight := by
+  refine congrArg card (filter_congr fun i _ => ?_)
+  change (P.x i ≠ 0 ∨ P.x i + P.z i ≠ 0) ↔ (P.x i ≠ 0 ∨ P.z i ≠ 0)
+  rcases F2.eq_zero_or_eq_one (P.x i) with h | h <;> simp [h]
+
+open ColorCode2D CheckFrame
+
+/-- **`H_XY^{⊗ 7}` is a weight-preserving Clifford check of the `[[7,1,3]]` code.** -/
+noncomputable def steaneCheck : CliffordCheck tri7.toStabCode (hxyN (Fin 7)) where
+  σ := hxyConj
+  conj := hxyN_mul_toMatrix
+  weight := weight_hxyConj
+  sq := isTransversalCheck_hxyN.sq
+  herm := isTransversalCheck_hxyN.herm
+  code _ hψ := hxyN_mulVec_mem tri7.toCSSCode tri7.isSelfDual tri7_isDoublyEven ⟨3, rfl⟩
+    tri7_numLogical hψ
+
+/-! ### The code block has rank one -/
+
+/-- A Hermitian idempotent on a two-dimensional space that is not a scalar is a rank-one
+projector in some unitary basis. -/
+theorem exists_rankOne {n : Type*} [Fintype n] [DecidableEq n] (hn : Fintype.card n = 2)
+    {A : Matrix n n ℂ} (hAA : A * A = A) (hH : Aᴴ = A) (hA1 : ∀ c : ℂ, A ≠ c • 1) :
+    ∃ W : Matrix n n ℂ, ∃ i₀, Wᴴ * W = 1 ∧ W * Wᴴ = 1 ∧
+      A = W * diagonal (fun i => if i = i₀ then 1 else 0) * Wᴴ := by
+  have hA : A.IsHermitian := hH
+  set W : Matrix n n ℂ := (hA.eigenvectorUnitary : Matrix n n ℂ)
+  have hW1 : Wᴴ * W = 1 := Unitary.coe_star_mul_self _
+  have hW2 : W * Wᴴ = 1 := Unitary.coe_mul_star_self _
+  set d : n → ℂ := RCLike.ofReal ∘ hA.eigenvalues
+  have hs : A = W * diagonal d * Wᴴ := hA.spectral_theorem
+  have hD : diagonal d * diagonal d = diagonal d := by
+    have h1 : diagonal d = Wᴴ * A * W := by
+      rw [hs]
+      calc diagonal d = Wᴴ * W * diagonal d * (Wᴴ * W) := by
+            rw [hW1, Matrix.one_mul, Matrix.mul_one]
+        _ = _ := by simp only [Matrix.mul_assoc]
+    rw [h1]
+    calc Wᴴ * A * W * (Wᴴ * A * W) = Wᴴ * A * (W * Wᴴ) * A * W := by simp only [Matrix.mul_assoc]
+      _ = Wᴴ * (A * A) * W := by rw [hW2, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+      _ = _ := by rw [hAA]
+  have hd : ∀ i, d i = 0 ∨ d i = 1 := fun i => by
+    have := congrFun (congrFun hD i) i
+    rw [diagonal_mul_diagonal, diagonal_apply_eq, diagonal_apply_eq] at this
+    rcases mul_eq_zero.1 (show d i * (d i - 1) = 0 by linear_combination this) with h | h
+    · exact Or.inl h
+    · exact Or.inr (sub_eq_zero.1 h)
+  obtain ⟨i₀, hi₀⟩ : ∃ i, d i ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hA1 0 (by rw [hs, show d = fun _ => 0 from funext h, diagonal_zero]; simp)
+  obtain ⟨j, hj⟩ : ∃ i, d i ≠ 1 := by
+    by_contra h
+    push Not at h
+    exact hA1 1 (by
+      rw [hs, show d = fun _ => 1 from funext h, diagonal_one, Matrix.mul_one, hW2, one_smul])
+  have hij : j ≠ i₀ := fun h => by rcases hd j with h' | h' <;> simp_all
+  have hall : ∀ i, i = i₀ ∨ i = j := fun i => by
+    by_contra h
+    push Not at h
+    have := card_le_univ ({i, i₀, j} : Finset n)
+    rw [card_insert_of_notMem (by simp [h.1, h.2]), card_pair hij.symm, hn] at this
+    omega
+  have hdf : d = fun i => if i = i₀ then 1 else 0 := funext fun i => by
+    rcases hall i with rfl | rfl
+    · simpa using (hd i).resolve_left hi₀
+    · simpa [hij] using (hd i).resolve_right hj
+  exact ⟨W, i₀, hW1, hW2, hdf ▸ hs⟩
+
 end CheckSteane
