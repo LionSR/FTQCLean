@@ -159,8 +159,13 @@ and none of this has been refereed.
    `LogBarrier.Code.barrier`: Bravyi–Haah's logarithmic energy barrier (arXiv:1105.4159,
    Theorem 1) for one CSS half on a finite space, from the topological-order conditions and the
    no-strings rule with diameters at most `Λ`, with an explicit cluster matching in place of the
-   source's Proposition 1, so the bound does not depend on the maximal number of defects; the
-   no-strings rule for the cubic code, hence its barrier, is in progress.
+   source's Proposition 1, so the bound does not depend on the maximal number of defects.
+   `RGDecoder.Cubic.cubic_barrier`, `RGDecoder.Cubic.cubic_barrier_log`: the logarithmic energy
+   barrier of Haah's cubic code (the source's main application, known): every walk of single-qubit
+   Pauli steps to a nontrivial logical operator passes an energy above `log₂₀ L − 1` (`L ≥ 100`),
+   for X and Z errors; the no-strings rule is proved with `α = 7` (the source cites `α = 15`) by a
+   new argument, a charge map into `F₄[t]` whose order at `t = 0` separates cancelling charges.
+   Not done: the source's Theorems 2 and 3.
    Not proved: the exact exponent; the source assumes `Lt ≤ L/2`, here
    `3 Lt ≤ L`; windowed decoding for longer memories; noise is per space-time site.
 
