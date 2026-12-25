@@ -1,11 +1,14 @@
-# Lake's Conjecture 2 is likely false: numerical evidence
+# Lake's decoding-time conjecture (Conjecture 1 of arXiv:2506.03266v4)
 
-**Status: numerical evidence and a heuristic argument. Nothing here is proved in Lean.**
+**Status.** The sections up to "A route to a proof" are numerical evidence and a heuristic
+argument. The section "What is proved in Lean" says what is now proved, for the decoder with
+instantaneous messages (`v = ∞`) only. The file name keeps the old numbering; in v4 the conjecture
+is Conjecture 1.
 
 ## The conjecture
 
 E. Lake, *Fast offline decoding with local message-passing automata*, arXiv:2506.03266v4,
-Conjecture 2 (section "Threshold theorems and decoding times"): "If `E` is a `p`-bounded error
+Conjecture 1, eq. (104), Sec. 5.3: "If `E` is a `p`-bounded error
 model with local correlations, then for `p < p_c`, `t_dec = O(log L)`." Here `t_dec` is the expected
 number of steps until no anyon is left, and "local correlations" means exponentially decaying
 connected correlations (section 2.2). Lake proves `t_dec = O((log L)^η)` with `η < log_2 13`, and
@@ -79,3 +82,35 @@ the robustness assumption with `ρ → 1`, and the lower bound above with expone
 `1/(log_6 5 + ε)` for every `ε > 0`. Neither 2510.08056 nor Selub–Bhardwaj–Lake, arXiv:2609.11457 (who
 write that Lake's decoding time "appears to grow as log L") draw this consequence for the decoding
 time.
+
+## What is proved in Lean, and how it compares with the conjecture
+
+**Proved** (`FTQCLean/FT/Lake/InfAsymp.lean`, `LakeInf.exists_log_rpow_le_mean_time`):
+- **Setting.** The chain has `N` edges, and each edge is an error independently with probability
+  `p`, for some `0 < p ≤ 1/416`. The decoder is `LakeInf.step`: every anyon moves one site
+  towards the strictly nearer anyon, does not move on a tie, and edges are flipped by OR.
+- **Statement.** For `N ≥ N₀(p)` and every stopping time `τ` at which no anyon is left,
+  `(log N)^(21/20) ≤ E τ`.
+
+The comparison below was checked against the v4 text. The quotes are from arXiv:2506.03266v4.
+
+| Point | Lake, v4 | Lean statement | Match |
+|---|---|---|---|
+| Quantity | `T_dec` is "the expected number of times 𝒟 must act on an input state with definite syndrome sampled from ℰ(ρ_log) in order to obtain an anyon-free output" (Def. 5.1, eqs. (68)–(70)) | mean over the noise of the first time with no anyon (`E τ` bounds it for every valid `τ`) | yes |
+| Noise | Conjecture 1: "a `p`-bounded error model with local correlations"; `p`-bounded means `P(A ⊂ R) ≤ p^{|A|}` (Def. 2.2, eq. (10)) | i.i.d. edges: `P(A ⊂ R) = p^{|A|}`, no correlations | yes (i.i.d. is both) |
+| Rate | `p < p_c`; for `v ≥ 10`, `p_c > 1/29^D` (eq. (73)) | `p ≤ 1/416 < 1/29` | yes, for `v ≥ 10`, `D = 1` |
+| Decoder | Def. 3.1 at speed `v`, message cap `m_max`; Thm 5.1 allows `m_max = L` with `⌈2D log₂ L⌉` control bits, "for any update velocity v > 2" | `v = ∞`: messages reach every anyon within one step | **no**: equals Def. 3.1 only for `v ≥ L` |
+| Geometry | torus `Z_L^D`, periodic (Sec. 2.1) | open chain `Fin N ⊂ ℤ` | **no** |
+
+**What this means.**
+- The Lean theorem refutes the analogue of Conjecture 1 for the instantaneous-message automaton on
+  an open chain. It does not refute Conjecture 1 as stated, which is about fixed `v`, independent
+  of `L`, on a torus.
+- Closing that gap needs two things: the finite-`v` dynamics (work in progress, planned for
+  `v > 2n − 2 = 10`), and the ring.
+- The ring is expected to be routine: the windows already sit inside `[0, N)` with margins, and the
+  decoupling is local. It is not done.
+- The light-cone decoupling needs `v > 2n − 2`: in phase `k` of the pattern, the run length per
+  unit time `(A_k + C_k)/A_k` tends to `2n − 2 = 10` for `n = 6`.
+- For `3 ≤ v ≤ 10`, the effect of stale background messages is open. The numerics at `v = 3` (the
+  experiment above) suggest that it is harmless.
