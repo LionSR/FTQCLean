@@ -31,6 +31,10 @@ its near reading is the retarded distance `≤ D + R`, smaller than its far read
 * `LakeFin.Turn.merge_turn`, **the turn at a merge**: suppose the far readings emitted while
   receding are at most `F`, the gap is at most `D`, and the far sides are clear beyond
   `D + Q + F` from `t₁` on. Then both ends approach at every step from `t₁` on.
+* `LakeFin.Turn.leak_of_not_moveRF`, `LakeFin.Turn.link_unique`: a wrong step of an end whose far
+  side is clear is a leak of a recession of the other end within the lookback window. Each such
+  recession is read by at most one step (`v ≥ 2`). So wrong steps map injectively to earlier
+  recessions of the other end.
 * `LakeFin.Turn.dvd_of_leak_receding`, `LakeFin.Turn.not_dvd_both`: while the near neighbour
   recedes at unit speed, a leak needs `v + 1 ∣ D`. Under mutual recession `D` grows by `2` per step,
   so for `v ≥ 2` no two consecutive steps leak.
@@ -539,5 +543,35 @@ theorem merge_turn (hv : 1 ≤ v) {X Y : ℕ → ℤ} {a t₁ T₁ Q j' K F D : 
     have := hFX (t - (q + 1)) (by omega) (by omega)
       (by rw [show t - (q + 1) + 1 = t - q by omega]; linarith)
     exact this
+
+
+/-! ### Wrong steps are links of leak chains -/
+
+/-- **Every wrong step is a leak.** If the end `x` does not move towards its right neighbour `Y`,
+although its far side is clear beyond `(Y t - x) + Q`, then its ray leaks: `Y` moved away from `x`
+at the step `t - (q + 1)` for some `q < Q`, exactly as the ray passed. -/
+theorem leak_of_not_moveRF (hv : 1 ≤ v) {t Q j' K : ℕ} (hQ : Q ≤ t) {x : ℤ} {Y : ℕ → ℤ}
+    (hY : ∀ i ≤ Q, Y (t - i) ∈ An v E (t - i)) (hL : Leak.Lip t Q Y)
+    (hlt : x < Y t) (hreach : Y (t - Q) ≤ x + (Q + 1) * v)
+    (hK : Y t - x + Q < K) (hKv : K ≤ (j' + 1) * v)
+    (hclear : ∀ i ≤ j', ∀ z ∈ An v E (t - i), ¬ (x - K ≤ z ∧ z < x))
+    (hnot : ¬ MoveRF (Mp v E t) (Mm v E t) x) :
+    ∃ q < Q, Y (t - q) = x + (q + 1) * v + 1 ∧ Y (t - (q + 1)) = Y (t - q) - 1 := by
+  by_contra h
+  exact hnot (moveRF_of_noLeak hv hQ hY hL hlt hreach h hK hKv hclear)
+
+/-- **Each emission is read at most once.** Suppose two readings of `X`, at steps `t` and `t'`,
+both leak through the same step `e` at which `Y` moved away: `Y (e + 1) = X t + (t - e) v + 1` and
+`Y (e + 1) = X t' + (t' - e) v + 1`. If `X` moves at most one site per step and `v ≥ 2`, then
+`t = t'`. -/
+theorem link_unique (hv : 2 ≤ v) {X : ℕ → ℤ} {t t' e : ℕ} (c : ℤ)
+    (hX : |X t' - X t| ≤ |(t' : ℤ) - t|)
+    (h1 : c = X t + ((t : ℤ) - e) * v + 1) (h2 : c = X t' + ((t' : ℤ) - e) * v + 1) : t = t' := by
+  by_contra hne
+  have hd : X t' - X t = -(((t' : ℤ) - t) * v) := by linarith
+  rw [hd, abs_neg, abs_mul, abs_of_nonneg (by positivity : (0 : ℤ) ≤ v)] at hX
+  have hpos : 0 < |(t' : ℤ) - t| := abs_pos.2 (by omega)
+  have : (2 : ℤ) ≤ v := by exact_mod_cast hv
+  nlinarith
 
 end LakeFin.Turn
