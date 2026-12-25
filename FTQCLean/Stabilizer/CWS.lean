@@ -205,49 +205,15 @@ theorem star_cwsVec_dotProduct (G : SimpleGraph ι) [DecidableRel G.Adj] (w₁ w
   · subst h
     simp [F2.vec_add_self, StabCode.star_graphState_dotProduct_self]
   · simp only [h, ↓reduceIte]
-    have hne : ∃ v : ι, w₁ v ≠ w₂ v := by
-      by_contra hall
-      push Not at hall
-      exact h (funext hall)
-    obtain ⟨v, hv⟩ := hne
+    obtain ⟨v, hv⟩ := Function.ne_iff.1 h
     have hv1 : w₁ v + w₂ v = 1 := by
-      rcases F2.eq_zero_or_eq_one (w₁ v) with h1 | h1 <;>
-        rcases F2.eq_zero_or_eq_one (w₂ v) with h2 | h2 <;>
-        simp_all
-    have hanti : Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) * Pauli.toMatrix (Pauli.graphGen G v) =
-        -(Pauli.toMatrix (Pauli.graphGen G v) * Pauli.toMatrix (Pauli.ofZ (w₁ + w₂))) := by
-      rw [Pauli.toMatrix_mul_eq_neg_iff, Symp.form_eq_add]
-      simp [GenPauli.x_toSymp, GenPauli.z_toSymp, dotProduct_comm, hv1]
-    have hKv_fix := toMatrix_graphGen_mulVec_graphState G v
-    have hKv_herm : (Pauli.toMatrix (Pauli.graphGen G v))ᴴ =
-        Pauli.toMatrix (Pauli.graphGen G v) :=
-      (Pauli.isHermitian_toMatrix_iff.2 (Pauli.isHermitian_graphGen G v)).eq
-    have hKv_sq : Pauli.toMatrix (Pauli.graphGen G v) * Pauli.toMatrix (Pauli.graphGen G v) = 1 :=
-      Pauli.toMatrix_mul_self_of_isHermitian (Pauli.isHermitian_graphGen G v)
-    have hneg : star (StabCode.graphState G) ⬝ᵥ
-        (Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) *ᵥ StabCode.graphState G) =
-        -(star (StabCode.graphState G) ⬝ᵥ
-          (Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) *ᵥ StabCode.graphState G)) := by
-      calc star (StabCode.graphState G) ⬝ᵥ
-            (Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) *ᵥ StabCode.graphState G)
-          = star (Pauli.toMatrix (Pauli.graphGen G v) *ᵥ StabCode.graphState G) ⬝ᵥ
-              (Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) *ᵥ
-                (Pauli.toMatrix (Pauli.graphGen G v) *ᵥ StabCode.graphState G)) := by
-            rw [hKv_fix]
-        _ = star (StabCode.graphState G) ⬝ᵥ
-              ((Pauli.toMatrix (Pauli.graphGen G v) *
-                (Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) *
-                  Pauli.toMatrix (Pauli.graphGen G v))) *ᵥ StabCode.graphState G) := by
-            rw [Matrix.mulVec_mulVec, Matrix.star_mulVec_dotProduct_mulVec, hKv_herm]
-        _ = star (StabCode.graphState G) ⬝ᵥ
-              ((-(Pauli.toMatrix (Pauli.graphGen G v) *
-                (Pauli.toMatrix (Pauli.graphGen G v) *
-                  Pauli.toMatrix (Pauli.ofZ (w₁ + w₂))))) *ᵥ StabCode.graphState G) := by
-            rw [hanti, Matrix.mul_neg]
-        _ = -(star (StabCode.graphState G) ⬝ᵥ
-              (Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) *ᵥ StabCode.graphState G)) := by
-            rw [← Matrix.mul_assoc, hKv_sq, Matrix.one_mul, Matrix.neg_mulVec, dotProduct_neg]
-    exact CharZero.eq_neg_self_iff.1 hneg
+      generalize w₁ v = a at hv ⊢
+      generalize w₂ v = b at hv ⊢
+      decide +revert
+    refine Pauli.star_dotProduct_toMatrix_mulVec_eq_zero (M := Pauli.graphGen G v) ?_
+      (toMatrix_graphGen_mulVec_graphState G v)
+    rw [Pauli.commute_iff, Symp.form_eq_add]
+    simp [GenPauli.x_toSymp, GenPauli.z_toSymp, dotProduct_comm, hv1]
 
 /-- The full family of CWS basis vectors `|w⟩_G` is linearly independent over `ℂ`. -/
 theorem linearIndependent_cwsVec (G : SimpleGraph ι) [DecidableRel G.Adj] :
