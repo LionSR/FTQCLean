@@ -1148,7 +1148,7 @@ late partner p₁ and late second partner p₂ = Ψ(u), n is the number of same-
 
 | v | N = 120 | N = 250 |
 |---|---|---|
-| 3 | lagdur 0 (max n = 7) | **lagdur 12, max n 12, W = 16, κ = 1.88** |
+| 3 | lagdur 0 (max n = 7) | **lagdur 12, max n 12, κ = 1.88** (W = 34 at τ = 17) |
 | 4 | lagdur 0 (max n = 5) | lagdur 2 (max n 4) |
 | 6 | lagdur 0 | — |
 
