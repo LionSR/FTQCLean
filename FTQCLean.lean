@@ -1990,3 +1990,6 @@ import FTQCLean.FT.SweepRule.Async.Lindblad
 import FTQCLean.FT.Postselection.StabilizerSectors
 import FTQCLean.FT.SweepRule.Async.CodeSpace
 import FTQCLean.FT.Postselection.SlicedRounds
+import FTQCLean.FT.Sweep.FiniteBathMemory
+import FTQCLean.ForMathlib.PowerSeries.ChangeOfVariables
+import FTQCLean.Quantum.Code.QHBLarge
