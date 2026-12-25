@@ -86,3 +86,40 @@ tie, combined with a ring of even length. These events have probability exponent
 They also make any statement that quantifies over stopping times decoding every error set
 vacuous. `LakeRing.exists_log_rpow_le_mean_time_cap` (`FT/Lake/RingMeanCap.lean`) states the ring
 bound for decoding times capped at `N`, so it holds non-vacuously for every `N`.
+
+## Where finite `v` deviates in the pattern, and how the deviation depends on `v`
+
+Setting: the isolated pattern, `n = 6`, trivial start (`lake_finite_v_turn/gaps.py`, `birth2.py`,
+`wrongmoves.py`, `wrongage.py`).
+
+- **Gaps.** No gap between runs is born after `t = 0`. Every recession at a gap end happens while
+  the end's other neighbour is strictly nearer, so it is the correct `v = ∞` move. The "turn of
+  facing ends" is therefore not a transient after merges.
+- **Deviations.** The real deviations are moves opposite to the `v = ∞` rule at the current
+  positions.
+- **Their age.** For each deviation, `age` is the number of steps since the anyon's left or right
+  neighbour (by identity) last changed, and `d` is the distance to its `v = ∞` target. The table
+  gives the number of deviations and `max (age + 1) / (d / v)`:
+
+| `l` | `v = 3` | `v = 6` | `v = 11` | `v = 20` |
+|---|---|---|---|---|
+| 3 | 8 | 0 | 0 | 0 |
+| 4 | 160 | 24; 0.31 | 16; 0.39 | 8; 0.36 |
+| 5 | — | 544; **1.39** | 184; 0.40 | 96; 0.41 |
+
+- **For `v ≥ 11`** every deviation happens within `0.41 d / v` steps of a neighbourhood change,
+  before a message from the new target can have arrived. It is pure retardation, with no leak.
+- **At `v = 6`, `l = 5`** some deviations happen later (ratio `1.39`). Those are leaks, so the
+  argument below needs `v ≥ v₀`, with `v₀ ≤ 11` on this evidence.
+
+**Proved** (`FiniteVTurn.lean`):
+- `moveRF_of_margin` and `moveLF_of_margin`. The anyon makes the `v = ∞` move if the near
+  neighbour did not move away over the ray window and the far side was clear within
+  `K > D + j` over its own window.
+- `Mm_le_of_receding`. A receding near neighbour is read at most at its current distance unless
+  the ray leaks (`LakeFin.Leak.leak_of_misses`).
+
+**Open.** A receding near neighbour that leaks. The leaked value is
+`(q + 1) v` plus the neighbour's own far reading at emission. A wrong decision needs that value to
+exceed the anyon's far reading. Bounding this needs the far readings along the pattern's phase
+structure, which is cubic-barrier's induction.

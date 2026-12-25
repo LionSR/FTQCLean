@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Lake.FiniteVRetard
+import FTQCLean.FT.Lake.FiniteVLeak
 
 /-!
 # Two facing ends approach each other after a quiet window
@@ -143,5 +144,80 @@ theorem approach (hv : 1 ≤ v) {X Y : ℕ → ℤ} {T₀ T₁ R : ℕ} (hRT : R
         rw [show s - (i + 1) + 1 = s - i by omega] at h
         exact ⟨h.1, h.2⟩
       · linarith
+
+
+/-! ### Decisions with a margin -/
+
+/-- **The decision with a margin.** The right neighbour has not moved away over the last `j`
+steps and its ray is reached. On the left, no anyon lay within `K` during the last `j'` steps, with
+`D + j < K ≤ (j' + 1) v`. Then the anyon moves right, as at `v = ∞`. -/
+theorem moveRF_of_margin (hv : 1 ≤ v) {t j j' K : ℕ} (hj : j ≤ t) {x : ℤ} {Y : ℕ → ℤ}
+    (hY : ∀ i ≤ j, Y (t - i) ∈ An v E (t - i))
+    (hmono : ∀ i < j, Y (t - i) ≤ Y (t - (i + 1)) ∧ Y (t - (i + 1)) ≤ Y (t - i) + 1)
+    (hlt : x < Y t) (hreach : Y (t - j) ≤ x + ((j + 1) * v : ℕ))
+    (hK : Y t - x + j < K) (hKv : K ≤ (j' + 1) * v)
+    (hclear : ∀ i ≤ j', ∀ z ∈ An v E (t - i), ¬ (x - K ≤ z ∧ z < x)) :
+    MoveRF (Mp v E t) (Mm v E t) x := by
+  have hfar := Mp_eq_zero_or_lt (E := E) hv hKv hclear
+  exact moveRF_of_track (X := fun _ => x) hv hj hY hmono hlt hreach
+    (by rcases hfar with h | h
+        · exact Or.inl h
+        · right; omega)
+
+/-- **The decision with a margin**, the mirror of `moveRF_of_margin`. -/
+theorem moveLF_of_margin (hv : 1 ≤ v) {t j j' K : ℕ} (hj : j ≤ t) {X : ℕ → ℤ} {y : ℤ}
+    (hX : ∀ i ≤ j, X (t - i) ∈ An v E (t - i))
+    (hmono : ∀ i < j, X (t - (i + 1)) ≤ X (t - i) ∧ X (t - i) ≤ X (t - (i + 1)) + 1)
+    (hlt : X t < y) (hreach : y - ((j + 1) * v : ℕ) ≤ X (t - j))
+    (hK : y - X t + j < K) (hKv : K ≤ (j' + 1) * v)
+    (hclear : ∀ i ≤ j', ∀ z ∈ An v E (t - i), ¬ (y < z ∧ z ≤ y + K)) :
+    MoveLF (Mp v E t) (Mm v E t) y := by
+  have hfar := Mm_eq_zero_or_lt (E := E) hv hKv hclear
+  exact moveLF_of_track (Y := fun _ => y) hv hj hX hmono hlt hreach
+    (by rcases hfar with h | h
+        · exact Or.inl h
+        · right; omega)
+
+/-! ### A receding neighbour without a leak -/
+
+/-- **A receding neighbour, read without a leak, is read no farther than it is now.** Let the right
+neighbour `Y` move by at most one site per step and never towards `x` over the last `Q` steps
+(`Y (t - (b + 1)) ≤ Y (t - b)`). Suppose the ray of `x` reaches it within `Q` steps
+(`Y (t - Q) ≤ x + (Q + 1) v`) and does not leak (no block boundary `q < Q` with
+`Y (t - q) = x + (q + 1) v + 1` and `Y` moving away exactly then). Then `x` reads
+`0 < m⁻ ≤ Y t - x`. By `LakeFin.Leak.leak_of_misses`, a receding neighbour can be read as farther
+only through a leak. -/
+theorem Mm_le_of_receding (hv : 1 ≤ v) {t Q : ℕ} (hQ : Q ≤ t) {x : ℤ} {Y : ℕ → ℤ}
+    (hY : ∀ i ≤ Q, Y (t - i) ∈ An v E (t - i))
+    (hrec : ∀ b < Q, Y (t - (b + 1)) ≤ Y (t - b) ∧ Y (t - b) ≤ Y (t - (b + 1)) + 1)
+    (hlt : x < Y t) (hreach : Y (t - Q) ≤ x + (Q + 1) * v)
+    (hno : ¬ ∃ q < Q, Y (t - q) = x + (q + 1) * v + 1 ∧ Y (t - (q + 1)) = Y (t - q) - 1) :
+    0 < Mm v E t x ∧ (Mm v E t x : ℤ) ≤ Y t - x := by
+  have hL : Leak.Lip t Q Y := fun b hb => by
+    have := hrec b hb; rw [abs_le]; constructor <;> linarith [this.1, this.2]
+  -- the ray hits `Y`
+  have hhit : ∃ i : ℕ, 1 ≤ i ∧ i ≤ (Q + 1) * v ∧ x + i = Y (t - (i - 1) / v) := by
+    by_contra hc
+    push Not at hc
+    exact hno (Leak.leak_of_misses hv hL hlt hreach fun i h1 h2 => hc i h1 h2)
+  obtain ⟨i, hi1, hi2, hix⟩ := hhit
+  have hτ : i ≤ (t + 1) * v := hi2.trans (Nat.mul_le_mul_right _ (by omega))
+  have hq : (i - 1) / v ≤ Q := div_ray_le hv hi2
+  have hmem : x + i ∈ hist v E ((t + 1) * v - i) := by
+    unfold hist
+    rw [(div_ray hv hi1 hτ).1, hix]
+    exact hY _ hq
+  have h := msgM_pos_le hi1 hτ hmem
+  rw [← Mm_eq_msgM] at h
+  refine ⟨h.1, ?_⟩
+  -- `Y` was not farther in the past
+  have hback : ∀ b ≤ Q, Y (t - b) ≤ Y t := by
+    intro b hb
+    induction b with
+    | zero => simp
+    | succ b ih => have := hrec b (by omega); have := ih (by omega); linarith [this]
+  have h2 : (Mm v E t x : ℤ) ≤ i := by exact_mod_cast h.2
+  have := hback _ hq
+  linarith
 
 end LakeFin.Turn
