@@ -246,3 +246,56 @@ a fault-tolerant computer with a constant number of control lines (cited as to a
 
 **Recommendation.** Do not choose this as the next large target. The old question is answered, what remains is a combination that
 others have announced as their next step, and our tools have no advantage.
+
+## Next targets: a ranked proposal (December 2026)
+
+Nothing here is proved. Targets of other sessions are left out.
+
+*Preskill, arXiv:1207.6131, Theorem 1 (`k`-body noise)* is not on the list. `isLocallyBounded_coverWeight` covers events that touch
+at most `m` locations, with the rate `R^(1/m)`, `R` the total norm at a location. So for noise with one fixed `k` the qualitative
+content is in the library. Not covered: all `k` at the same time without a largest one, with the rate `2 m α exp(∑ g_k/(2 k!))` that is linear in `α`
+if the `k`-body strength is at most `f_k α^k`. With a largest `k` the library gives a rate too, but a weaker one. This is a refinement and not
+a new target.
+
+**1. A uniform interaction `λ ∑ d(a,b)^(-α) Z_a Z_b` between the data qubits.**
+
+* *Origin.* Aharonov, Kitaev and Preskill, quant-ph/0510231, need `α > D` for all Hamiltonians. `power_law_no_memory`
+  shows that `α > 2` is necessary for couplings chosen by an adversary, which use the ancillas in a product state. The physical
+  case, all signs equal and only data qubits, is not decided by either. For dipoles, `α = 3` in `D = 2` is
+  inside the theorem; `α = 2` and `1 < α < 2` (ions) are not.
+* *New angle.* The code itself gives random signs. A product `g` of vertex operators does not change the encoded state, and `g U g`
+  has the couplings `ε_a ε_b J_{ab}` with signs `ε` that depend on `g`. So the average over the stabilizer group is free, and no
+  randomness of the couplings is needed. The field `h_a = ∑_b J_{ab} Z_b` has mean zero and the variance `∑_b J_{ab}²`, finite for `α > 1`. Its
+  correlations decay as `r^(-2(α-1))`. This is the situation of `gaussian_memory` with `δ = α - 1`. So we expect that the
+  toric code tolerates this noise for every `α > D/2`, on average and also for the given couplings.
+* *First theorem.* One round of noise, then an ideal syndrome measurement and a global decoder.
+* *Risk.* The errors are coherent, and the field and the flipped qubits are the same spins. A large deviation of the field gives an error on a whole ball of radius `r` with
+  probability about `exp(-c r^(2α-2)/λ²)`, so the noise is not locally stochastic for `α < 2`. A multiscale argument for amplitudes is necessary. This is the
+  difficulty of the mixed recursion that the session on the quantum dephasing bath studies. In noisy extraction the ancillas have a definite sign and give a
+  static field; this needs echo pulses or a separate treatment.
+* *Literature.* Two searches found no proof and no numerical study of a critical `α` for this noise. Found: nearest-neighbour coherent
+  crosstalk (arXiv:2609.40279, 2503.04642) and bosonic baths (arXiv:2604.18968). Fowler and Martinis, arXiv:1401.2466, treat stochastic pairs.
+* *Why it matters.* It would say that the condition `α > D` is too strict for natural crosstalk.
+
+**2. Computation with anyons of nilpotent groups.**
+
+* *Origin.* C. Mochon, quant-ph/0306063 (then at Caltech): solvable groups that are not nilpotent are universal by braiding,
+  fusion and measurement; the nilpotent case is left open. It is still called open in arXiv:2611.18237 (search excerpt).
+* *New angle.* A limited statement for groups of class 2, for example `D₄`: describe all operations with flux and charge measurements as operations in a
+  fixed level of the Clifford hierarchy for the prime `p`, and decide if adaptive measurements leave this level.
+* *Risk.* High. The answer may depend on which measurements and ancillas are allowed. Recent work gets non-Clifford gates from
+  surface codes with an interface to a non-Abelian code (cited in arXiv:2609.11457), so the exact model must be fixed first. No tools for
+  adaptive protocols with anyons are in the library, apart from `FluxToffoli.lean`.
+* *Why it matters.* `D₄` is the non-Abelian order that has been prepared in experiments.
+
+**3. Unknown bad qubits, fixed in time.**
+
+* *Origin.* Statements 29 to 31 of `local_decoders.md`. The question is not from the Preskill era. The model behind it, unmodelled static
+  noise below a threshold, is.
+* *Open.* A threshold if a small fraction of the data qubits is bad for all time and the checks are good, with an unchanged circuit.
+* *New angle.* The scales and the stability lemma of Statement 31. Missing: clusters of very many parts, by a polymer expansion in boxes.
+* *Risk.* High, and long. A formal proof would need several thousand lines.
+* *Why it matters.* It is the difference between a broken check, where the memory is lost in a time of order `log L`
+  (`toric_memory_time`), and a broken data qubit.
+
+*Recommendation:* 1, on paper first: the case of one round, with the exact formula for the probabilities of the syndromes.
