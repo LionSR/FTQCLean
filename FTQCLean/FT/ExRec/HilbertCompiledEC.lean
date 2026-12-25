@@ -574,7 +574,7 @@ theorem dslice_chain_mem (g : DGate B) (Fs : Finset (Fin 7)) (f : ℕ → KFam (
   | 0, _, _, u, u' => by
     change dslice u u' 1 ∈ _
     rw [dslice_one]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (one_mem_partGad g Fs))
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (one_mem_partG _ _ Fs))
   | m + 1, hm, p, u, u' => by
     change dslice u u' ((f (a0 + m)).op p.2 * (KFam.chain f a0 m).op p.1) ∈ _
     rw [dslice_mul]
@@ -582,7 +582,7 @@ theorem dslice_chain_mem (g : DGate B) (Fs : Finset (Fin 7)) (f : ℕ → KFam (
     have h := Submodule.mul_mem_mul (hf ⟨m, by omega⟩ p.2 u u'')
       (dslice_chain_mem g Fs f a0 hf m (by omega) p.1 u'' u')
     rw [Submodule.span_mul_span] at h
-    exact Submodule.span_mono (colOps_mul_partGad g Fs ⟨m, by omega⟩) h
+    exact Submodule.span_mono (colG_mul_partG _ _ Fs ⟨m, by omega⟩) h
 
 end Column
 
