@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Encoding
-import FTQCLean.Clifford.Gate
+import FTQCLean.Clifford.GateProduct
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.Stabilizer.Basic
@@ -187,61 +187,6 @@ namespace PauliAut
 open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The controlled-`Z` automorphism is symmetric in its two qubits. -/
-theorem cz_comm (a b : ι) (h : a ≠ b) : cz a b h = cz b a h.symm := by
-  refine ext fun P => ?_
-  ext i
-  · rfl
-  · by_cases ha : i = a <;> by_cases hb : i = b <;> simp_all [czFun]
-  · simp [czFun, mul_comm]
-
-omit [Fintype ι] in
-private theorem czFun_z_eq {a b : ι} (h : a ≠ b) (P : Pauli ι) :
-    (czFun a b P).z = P.z + Pi.single a (P.x b) + Pi.single b (P.x a) := by
-  funext k
-  by_cases ha : k = a <;> by_cases hb : k = b <;> simp_all [czFun, h.symm]
-
-/-- Any two controlled-`Z` automorphisms commute. -/
-theorem commute_cz (a b c d : ι) (hab : a ≠ b) (hcd : c ≠ d) :
-    Commute (cz a b hab) (cz c d hcd) := by
-  refine ext fun P => ?_
-  ext1
-  · rfl
-  · simp only [mul_apply, cz_apply, czFun_z_eq hab, czFun_z_eq hcd]
-    change P.z + Pi.single c (P.x d) + Pi.single d (P.x c) + Pi.single a (P.x b) +
-        Pi.single b (P.x a) =
-      P.z + Pi.single a (P.x b) + Pi.single b (P.x a) + Pi.single c (P.x d) +
-        Pi.single d (P.x c)
-    abel
-  · simp only [mul_apply, cz_apply, czFun]
-    abel
-
-/-- The controlled-`Z` automorphism associated with an unordered pair of vertices `e : Sym2 ι`
-(and the identity if `e` is a diagonal pair). -/
-def czEdge (e : Sym2 ι) : PauliAut ι :=
-  Sym2.lift ⟨fun a b => if h : a ≠ b then cz a b h else 1, fun a b => by
-    dsimp only
-    split_ifs with h1 h2 h3
-    · exact cz_comm a b h1
-    · exact absurd h1.symm h2
-    · exact absurd h3.symm h1
-    · rfl⟩ e
-
-/-- On an off-diagonal pair `s(a, b)`, `czEdge` is `PauliAut.cz a b`. -/
-@[simp] theorem czEdge_mk_of_ne {a b : ι} (h : a ≠ b) : czEdge s(a, b) = cz a b h := by
-  simp [czEdge, h]
-
-/-- Any two `czEdge` automorphisms commute. -/
-theorem commute_czEdge (e₁ e₂ : Sym2 ι) : Commute (czEdge e₁) (czEdge e₂) := by
-  refine Sym2.ind (fun a b => ?_) e₁
-  refine Sym2.ind (fun c d => ?_) e₂
-  by_cases hab : a = b
-  · subst hab; simp [czEdge]
-  · by_cases hcd : c = d
-    · subst hcd; simp [czEdge]
-    · simp only [czEdge_mk_of_ne hab, czEdge_mk_of_ne hcd]
-      exact commute_cz a b c d hab hcd
 
 /-- The product of controlled-`Z` automorphisms over a finite set of edges. -/
 private def prodCZ (E : Finset (Sym2 ι)) : PauliAut ι :=

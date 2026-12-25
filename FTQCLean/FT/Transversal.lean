@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.CSS
-import FTQCLean.Clifford.Gate
+import FTQCLean.Clifford.GateProduct
 import FTQCLean.Clifford.Encoding
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Clifford.Matrix.Stabilizer
@@ -458,111 +458,20 @@ private theorem pairwise_commute_cnot_block :
     ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
       Commute (cnot (false, i) (true, i) (cnot_block_ne i))
         (cnot (false, j) (true, j) (cnot_block_ne j)) := by
-  intro i _ j _ hij
-  refine ext fun P => ?_
-  ext p
-  · by_cases h1 : p = (true, i) <;> by_cases h2 : p = (true, j) <;>
-      simp [cnotFun, h1, h2, hij, hij.symm]
-  · by_cases h1 : p = (false, i) <;> by_cases h2 : p = (false, j) <;>
-      simp [cnotFun, h1, h2, hij, hij.symm]
-  · rfl
+  exact fun i _ j _ _ => commute_cnot _ _ (by simp) (by simp)
 
 /-- Transversal CNOT equals the commuting product of `cnot (false, i) (true, i)` over `i : ι`. -/
 theorem transversalCNOT_eq_noncommProd :
     transversalCNOT ι =
       Finset.univ.noncommProd (fun i => cnot (false, i) (true, i) (cnot_block_ne i))
         pairwise_commute_cnot_block := by
-  have hX_false : ∀ (s : Finset ι) (hs) (j : ι),
-      (s.noncommProd (fun i => cnot (false, i) (true, i) (cnot_block_ne i)) hs) (X (false, j)) =
-        if j ∈ s then X (false, j) * X (true, j) else X (false, j) := by
-    intro s hs j
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, mul_apply, ih]
-      by_cases hja : j = a
-      · subst hja
-        simp only [Finset.mem_insert, true_or, ↓reduceIte, ha]
-        exact cnot_X_control (false, j) (true, j) (cnot_block_ne j)
-      · simp only [Finset.mem_insert, hja, false_or]
-        split_ifs with hjs
-        · rw [map_mul, cnot_apply_of_eq_zero _ _ _ (by simp [hja]) (by simp),
-            cnot_apply_of_eq_zero _ _ _ (by simp) (by simp)]
-        · exact cnot_apply_of_eq_zero _ _ _ (by simp [hja]) (by simp)
-  have hX_true : ∀ (s : Finset ι) (hs) (j : ι),
-      (s.noncommProd (fun i => cnot (false, i) (true, i) (cnot_block_ne i)) hs) (X (true, j)) =
-        X (true, j) := by
-    intro s hs j
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, mul_apply, ih]
-      exact cnot_apply_of_eq_zero _ _ _ (by simp) (by simp)
-  have hZ_false : ∀ (s : Finset ι) (hs) (j : ι),
-      (s.noncommProd (fun i => cnot (false, i) (true, i) (cnot_block_ne i)) hs) (Z (false, j)) =
-        Z (false, j) := by
-    intro s hs j
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, mul_apply, ih]
-      exact cnot_apply_of_eq_zero _ _ _ (by simp) (by simp)
-  have hZ_true : ∀ (s : Finset ι) (hs) (j : ι),
-      (s.noncommProd (fun i => cnot (false, i) (true, i) (cnot_block_ne i)) hs) (Z (true, j)) =
-        if j ∈ s then Z (false, j) * Z (true, j) else Z (true, j) := by
-    intro s hs j
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, mul_apply, ih]
-      by_cases hja : j = a
-      · subst hja
-        simp only [Finset.mem_insert, true_or, ↓reduceIte, ha]
-        exact cnot_Z_target (false, j) (true, j) (cnot_block_ne j)
-      · simp only [Finset.mem_insert, hja, false_or]
-        split_ifs with hjs
-        · rw [map_mul, cnot_apply_of_eq_zero _ _ _ (by simp) (by simp),
-            cnot_apply_of_eq_zero _ _ _ (by simp) (by simp [hja])]
-        · exact cnot_apply_of_eq_zero _ _ _ (by simp) (by simp [hja])
-  refine ext_gen (fun p => ?_) (fun p => ?_)
-  · cases p with
-    | mk b j =>
-      cases b
-      · rw [hX_false, ite_eq_left (Finset.mem_univ j)]
-        ext q
-        · cases q with
-          | mk b' k =>
-            cases b' <;> by_cases hkj : k = j <;> simp [transversalCNOTFun, hkj]
-        · cases q with
-          | mk b' k => cases b' <;> simp [transversalCNOTFun]
-        · simp [transversalCNOTFun]
-      · rw [hX_true]
-        ext q
-        · cases q with
-          | mk b' k =>
-            cases b' <;> by_cases hkj : k = j <;> simp [transversalCNOTFun, hkj]
-        · cases q with
-          | mk b' k => cases b' <;> simp [transversalCNOTFun]
-        · simp [transversalCNOTFun]
-  · cases p with
-    | mk b j =>
-      cases b
-      · rw [hZ_false]
-        ext q
-        · cases q with
-          | mk b' k => cases b' <;> simp [transversalCNOTFun]
-        · cases q with
-          | mk b' k =>
-            cases b' <;> by_cases hkj : k = j <;> simp [transversalCNOTFun, hkj]
-        · simp [transversalCNOTFun]
-      · rw [hZ_true, ite_eq_left (Finset.mem_univ j)]
-        ext q
-        · cases q with
-          | mk b' k => cases b' <;> simp [transversalCNOTFun]
-        · cases q with
-          | mk b' k =>
-            cases b' <;> by_cases hkj : k = j <;> simp [transversalCNOTFun, hkj]
-        · simp [transversalCNOTFun]
+  refine ext fun P => ?_
+  rw [noncommProd_cnot_apply (fun i : ι => (false, i)) (fun i => (true, i)) (by simp),
+    transversalCNOT_apply]
+  ext ⟨b, i⟩
+  · cases b <;> simp [transversalCNOTFun, Finset.sum_apply, Pi.single_apply]
+  · cases b <;> simp [transversalCNOTFun, Finset.sum_apply, Pi.single_apply]
+  · rfl
 
 end PauliAut
 

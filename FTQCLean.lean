@@ -213,6 +213,7 @@ import FTQCLean.Clifford.Counting
 import FTQCLean.Clifford.Encoding
 import FTQCLean.Clifford.Frame
 import FTQCLean.Clifford.Gate
+import FTQCLean.Clifford.GateProduct
 import FTQCLean.Clifford.Generation
 import FTQCLean.Clifford.Hierarchy
 import FTQCLean.Clifford.Matrix.Encoder
