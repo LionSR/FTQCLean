@@ -76,6 +76,45 @@ The `H` route at `n = 10` (`0.689`) is the best non-`T` route found, still above
   crosses `1` only from `r ≈ 0.717` (even `n`). The outputs approach the edge plane without
   crossing it.
 
+## Repetition codes: a uniform no-go (paper proof, not formalized)
+
+The star graph codes are the repetition codes: stabilizers `X_i X_j` (after the `I`/`H` pattern,
+each qubit measured in its `X` basis or, after `H`, the same up to the sign of `Y`), `n ≥ 2`.
+
+**Claim.** For every `n ≥ 2`, every `I`/`H` pattern and every syndrome, a `T`-axis input of radius
+`r ≤ r₁ = √3 (√2 − 1) ≈ 0.71744` gives an output that does not cross an edge plane of the
+octahedron (`H` route) and whose `T` projection is at most `r` (`T` route). The bound is sharp:
+for even `n` the all-equal syndrome crosses an edge plane for every `r > r₁` (for `n = 2` this is
+Reichardt's `ZZ` code).
+
+**Proof.** Write `a = r/√3` for each Bloch component. In the `X` basis of a qubit, `⟨±|ρ|±⟩ =
+(1 ± a)/2` and `|⟨+|ρ|−⟩| = a/√2`, with phase `±π/4`. A syndrome is a sign pattern `s` up to a
+global flip; let `m = (#plus) − (#minus)`, so `|m| ≤ n`. On the logical basis `|s⟩, |s̄⟩` the
+output has longitudinal component `L = tanh(|m| λ)`, `λ = atanh a`, and transverse component
+`T = γⁿ / cosh(m λ)`, `γ² = 2a²/(1 − a²) = 2r²/(3 − r²)`, along an axis or a diagonal of the
+transverse plane (the phase is a multiple of `π/4`). Put `β = γ e^λ = √2 a/(1 − a)` and
+`β' = γ e^{−λ} = √2 a/(1 + a)`; `r ≤ r₁` is `a ≤ √2 − 1`, that is `β ≤ 1`.
+
+* `H` route. `T + L > 1` is equivalent to `γⁿ > e^{−|m|λ}`; since `|m| ≤ n` this needs `β > 1`.
+  The diagonal case `T/√2 + L > 1` needs `β > 2^{1/(2n)} > 1`, and `√2 T > 1` needs `γ² > 1/2`,
+  that is `r > √(3/5)`. Conversely for even `n`, `m = n` and `β > 1` give `T + L > 1`.
+* `T` route, `r' = (c T + L)/√3` with `c = 1` (axis) or `√2` (diagonal); with `j = |m|` and
+  `γ ≤ 1`, `T ≤ γ^j / cosh(jλ) = 2/(β'^{−j} + β^{−j}) ≤ 2 β'^j`. For `j = 0`, `r' ≤ √2 γ²/√3 ≤ r`.
+  For `j = 1` (`n ≥ 3` odd), `T ≤ γ² · γ/cosh λ` and `(√2 γ/cosh λ + a)/√3 = r`, so `r' < r`. For
+  `j ≥ 2`, `tanh(jλ) = 1 − 2/(e^{2jλ} + 1)` and `β' e^{2λ} = β`, so `r' ≤ r` follows from
+  `√2 (β^j + β'^j) ≤ 1 + (3a − 1)(e^{2jλ} + 1)/2`. The left side decreases in `j` and the right
+  side increases (`3a ≥ 1`), so `j = 2` suffices:
+  `√2 (β² + β'²) ≤ 1 + (3a − 1)(e^{4λ} + 1)/2` on `1/3 ≤ a ≤ √2 − 1`, a one-variable inequality
+  between rational functions, true with margin at least `0.116` (checked on a grid of `10⁵` points;
+  a polynomial proof is routine and not written).
+
+So the repetition codes, at every `n`, neither cross an edge plane nor improve `r` below `r₁`: the
+near misses of the search approach the edge plane only as `n → ∞`. This is uniform in `n`, unlike
+the bound states of Campbell and Browne, but it concerns one family only. Whether it is stated in
+Reichardt or Campbell–Browne: not found in the abstracts and summaries checked; for `n = 2` the
+threshold `r₁` (infidelity `(1 − r₁)/2 ≈ 0.1413`) is presumably in Reichardt's remark on the `ZZ`
+code.
+
 ## Not done
 
 Exhaustive search for `n ≥ 8` (`12 346` data graphs, about `8 · 10⁸` codes); codes with
