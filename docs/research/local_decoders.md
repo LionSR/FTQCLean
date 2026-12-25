@@ -321,10 +321,13 @@ possible, but `exp(-Ω(L^b))` costs `O(L^(b(D+1)))` bits. So neither result impl
 every power of `1/L`, but not of the form `exp(-c L^β)`.
 
 *Limits.* The computation in one round is not bounded, and the output function is obtained by a
-choice, not by an explicit circuit. There is a common clock tick (all sites update together),
-although no site knows the time; Statement 12 applies to machines with counters only. The noise
-ends with the round `T`; the outcomes of the following `6(D+2)R` rounds are correct. An explicit
-`β > 0` with polylogarithmic memory and full invariance is not proved.
+choice, not by an explicit circuit. All sites update together, although no site knows the time; the
+simulation of Statement 12 would add counters. The noise ends with the round `T`, and the outcomes
+of the following `6(D+2)R` rounds are correct. An explicit `β > 0` with polylogarithmic memory and
+full invariance is not proved. A window that stores only a list of the defects left by a first
+decoder of radius `polylog L` is not enough: one cluster of `polylog L` faults can leave more defects
+than the list holds. The blocks of Statements 9–11 solve this by coarse-graining, and an invariant
+substitute for the blocks is missing.
 
 ## Not covered
 
