@@ -1202,6 +1202,7 @@ import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.Codes.Quantum.ToricMatchingReduction
 import FTQCLean.FT.CatPreparation
 import FTQCLean.FT.CausalProduct
+import FTQCLean.FT.ProductState
 import FTQCLean.FT.EncodedDistillation
 import FTQCLean.FT.ExRec.Located
 import FTQCLean.FT.ExRec.Magic
