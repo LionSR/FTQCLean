@@ -333,7 +333,15 @@ and none of this has been refereed.
    `192 T L² exp(-A L^(1/7)/8)`, independent of the environment's dimension. Not the Hamiltonian
    model of Aliferis–Gottesman–Preskill or Aharonov–Kitaev–Preskill (no simultaneous interactions,
    no couplings between distant qubits). Known for concatenated codes (Terhal–Burkard, AGP, AKP,
-   Ng–Preskill); no earlier proof for a topological code was found. `traceDistance_corrected_le_of_linked`
+   Ng–Preskill); no earlier proof for a topological code was found.
+   `LocalDecoder.Sweep.Circuit.hamiltonian_memory`: the same with simultaneous interactions: in each
+   of the 7 noise periods of a round the qubits and one common environment evolve under
+   `1 ⊗ H_B(t) + Σ_l H_l(t)`, continuous in `t`, each `H_l` on the qubits of location `l` and the
+   environment with norm at most `exp(-A)`; same bound. This is the local-coupling Hamiltonian model
+   of Aliferis–Gottesman–Preskill (quant-ph/0504218, for concatenated codes) for the toric code with
+   a local decoder. Not covered: noise during gates of finite duration (ideal operations are
+   instantaneous between the periods), couplings between distant qubits, infinite-dimensional
+   environments, a noisy final measurement, a faulty decoder. `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
    polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
    to the Bravyi–Haah renormalization-group decoder (`RGDecoder.css_channel_le`,
