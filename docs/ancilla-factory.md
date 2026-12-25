@@ -151,12 +151,12 @@ is why every output ends with a wait: the leading error correction of a wait act
   derived from the state of one circuit on all qubits.
   Proved is the case without a handover: under operations that act on one part each, a product state
   stays a product, and the probability of a record is the product of those of the parts
-  (`CausalProduct.trace_run_prodState`). For the handover three steps are missing:
-  1. The Pauli operators span all matrices, so the expectation values in `CDist.Branch` determine
-     the output state of a factory: it is the weight times a pure state.
-  2. If the reduced state on `A` of a positive matrix on `A` and `B` is a multiple of a pure state
-     `ψ`, then the matrix is the product of `ψ` and a matrix on `B`. So the other qubits of a factory
-     are not correlated with its output.
+  (`CausalProduct.trace_run_piKron`). For the handover three steps are missing:
+  1. The output state of a factory on a record is the weight in `CDist.Branch` times a pure state.
+     The expectation values of the Pauli operators determine a matrix (`MTower.eq_of_trace_pmat`),
+     but the output state is not yet written as a reduced state of the factory register.
+  2. The other qubits of a factory are not correlated with its output. The general fact is
+     `Matrix.eq_kronecker_of_partialTraceRight`; it is not yet applied to the factories.
   3. No operation before the step `t` acts on the ancilla of the step `t`. So a computation that has
      all ancillas from the start has the same outcome law as one that gets them one by one.
 * **Classical computation.** It has no faults. In the factories with all waits it has more than

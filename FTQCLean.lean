@@ -1630,6 +1630,7 @@ import FTQCLean.FT.Tower.CoherentCliffordStatDist
 import FTQCLean.Crypto.BB84SiftingPerPosition
 import FTQCLean.Crypto.MultipartyMagicTest
 import FTQCLean.Quantum.ExchangeSubsystemLie
+import FTQCLean.Quantum.PureReducedState
 import FTQCLean.FT.Tower.MagicInject
 import FTQCLean.FT.Tower.MagicInjectTower
 import FTQCLean.FT.ExRec.HilbertSteaneECChannel
