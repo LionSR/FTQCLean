@@ -258,6 +258,9 @@ theorem IsEncoder.exists_compiled (hE : IsEncoder C (V.flatMap ofGate) l g) (s :
         wordMat (G t i) *ᵥ χ ∈ (blockCSS {b // actOf s L t b} C).toStabCode.codeSpace) ∧
       ∃ R : Compiled (Q := Q) (actOf s L) 2, (∀ j, R.U j = wordMat (G (2 * j) 0)) ∧
         (∀ j i, R.W j i = wordMat (G (2 * j + 1) i)) ∧
+        (∀ t i, liftMat (actE Q (actOf s L t)) (wordMat (G t i)) *
+            wordMat (encAll (V.flatMap ofGate)) = wordMat (encAll (V.flatMap ofGate)) *
+              wordMat ((core L t i).map (RGate.map (site s l hE.inj)))) ∧
         ∀ N, L.length ≤ N →
           R.target (wordMat (encAll (V.flatMap ofGate)) *ᵥ Pi.single 0 1) N =
             wordMat (encAll (V.flatMap ofGate)) *ᵥ
@@ -309,7 +312,7 @@ theorem IsEncoder.exists_compiled (hE : IsEncoder C (V.flatMap ofGate) l g) (s :
         rw [hop, hop, hop]; exact hcorr j f Ψ⟩
       conj_spec := fun j i f => ⟨c' j i f, hc' j i f, fun Ψ => by
         rw [hop, hop]; exact hconj j i f Ψ⟩ }
-  refine ⟨G, fun t i => (hG1 t i).trans (by omega), hG2, R, fun _ => rfl, fun _ _ => rfl,
+  refine ⟨G, fun t i => (hG1 t i).trans (by omega), hG2, R, fun _ => rfl, fun _ _ => rfl, hG3,
     fun N hN => ?_⟩
   have key : ∀ j, R.target (E *ᵥ Pi.single 0 1) j =
       E *ᵥ (wordMat ((L.take j).map (RGate.map (site s l hE.inj))) *ᵥ Pi.single 0 1) := by
@@ -326,12 +329,20 @@ theorem IsEncoder.exists_compiled (hE : IsEncoder C (V.flatMap ofGate) l g) (s :
       simp only [hK, e]
   rw [key, List.take_of_length_le hN]
 
-theorem IsEncoder.encAll_ket0_mem {W : List (RGate Q)} (hE : IsEncoder C W l g) :
-    wordMat (encAll W) *ᵥ Pi.single 0 1 ∈ (blockCSS β C).toStabCode.codeSpace := by
+/-- The encoded state of a circuit is in the code space. -/
+theorem IsEncoder.encAll_word_mem {W : List (RGate Q)} (hE : IsEncoder C W l g)
+    (s : Fin n ↪ β × κ) (L : List (RGate (Fin n))) :
+    wordMat (encAll W) *ᵥ (wordMat (L.map (RGate.map (site s l hE.inj))) *ᵥ Pi.single 0 1) ∈
+      (blockCSS β C).toStabCode.codeSpace := by
   refine StabCode.mem_codeSpace.2 fun P hP => ?_
-  obtain ⟨w, -, h⟩ := hE.exists_stab hP
-  rw [Matrix.mulVec_mulVec, h, ← Matrix.mulVec_mulVec]
-  congr 1
+  obtain ⟨w, hw, h⟩ := hE.exists_stab hP
+  have h1 : Commute (wordMat (L.map (RGate.map (site s l hE.inj))))
+      (Pauli.toMatrix (Pauli.ofZ w)) := by
+    rw [wordMat_map]
+    exact commute_ofZ_of_disjoint _ _ fun a => hw _ _
+  rw [Matrix.mulVec_mulVec, h, ← Matrix.mulVec_mulVec, Matrix.mulVec_mulVec _ _ (wordMat _),
+    ← h1.eq, ← Matrix.mulVec_mulVec]
+  congr 2
   funext y
   rw [Pauli.toMatrix_ofZ_mulVec_apply]
   by_cases hy : y = 0
