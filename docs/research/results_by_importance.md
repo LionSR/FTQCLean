@@ -285,7 +285,12 @@ and none of this has been refereed.
     noiseless ancilla; so the HKS condition is not necessary for the nonexistence of perfect
     covariant codes, answering the question of Zhou–Liu–Jiang, arXiv:2005.11918, Conclusion, in
     its literal reading; the example is elementary, and the authors may have meant a narrower
-    question).
+    question); `CovariantHKS.hasPerfectCovariantCode_iff` (for one system with a noiseless ancilla:
+    a perfect covariant code exists if and only if there are density matrices supported in two
+    eigenspaces of `H` with different eigenvalues that no `K_a†K_b` distinguishes; the HKS theorem
+    follows as a corollary; the condition resembles the two-state code construction of Zhou et
+    al. in metrology, and its novelty was not checked) and
+    `CovariantHKS.NCopy.no_perfect_covariant_code_nCopy` (the counterexample for `n` qubits).
 
 ## In progress, nothing proved yet
 
