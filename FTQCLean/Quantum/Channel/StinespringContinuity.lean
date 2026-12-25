@@ -5,6 +5,9 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.DiamondNorm
 import FTQCLean.Quantum.Channel.IndependentNoise
+import QICLean.Channel.KrausMap.KrausFamilyComp
+import QICLean.Channel.KrausMap.KrausFamilyMixture
+import QICLean.ManyBody.Sites.Product.ProductFamily
 import FTQCLean.FT.Assumptions.NonMarkovianModel
 import QICLean.Analysis.Exponential.HermitianDilation
 import QICLean.Analysis.TraceNorm.OptimizedPureStateTraceError
@@ -22,9 +25,9 @@ a hypothesis and treats single-qubit locations. This file supplies both missing 
 ## Stinespring continuity
 
 * **Powers-Størmer** (`sum_norm_sq_sub_le`): `‖a - b‖₂² ≤ ‖a² - b²‖₁` for positive semidefinite
-  `a`, `b`, i.e. `‖√A - √B‖₂² ≤ ‖A - B‖₁`, by the sign of `a - b` in its eigenbasis and the
-  trace-norm duality `|tr (Y S)| ≤ ‖S‖ ‖Y‖₁`.
-* **Choi-Stinespring isometries** (`choi`, `stinespring`): from the normalized Choi matrix
+  `a`, `b`, i.e. `‖√A - √B‖₂² ≤ ‖A - B‖₁`, by the sign of `a - b` and the trace-norm
+  duality `|tr (Y S)| ≤ ‖S‖ ‖Y‖₁`.
+* **Choi-Stinespring isometries** (`stinespring`): from the normalized Choi matrix
   `J = (Φ ⊗ id)(|ω⟩⟨ω|)` of a channel with Kraus operators, `V (o, e) a = √d (√J) (o, a) e` is an
   isometry for a trace-preserving channel (`stinespring_isometry`) and dilates it,
   `Φ (X) = tr_E (V X V†)` (`map_eq_sum_stinespring`).
@@ -63,8 +66,7 @@ anticommutation relations*, Comm. Math. Phys. 16 (1970), Lemma 4.1.
 ## Main definitions
 
 * `StinespringContinuity.idealPart`, `StinespringContinuity.faultPart`.
-* `StinespringContinuity.choi`, `StinespringContinuity.maxEnt`,
-  `StinespringContinuity.stinespring`.
+* `StinespringContinuity.stinespring`.
 
 ## Main statements
 
@@ -77,7 +79,7 @@ anticommutation relations*, Comm. Math. Phys. 16 (1970), Lemma 4.1.
   `StinespringContinuity.exists_unitary_purification_close`: Stinespring continuity.
 -/
 
-open Finset Matrix
+open Finset Matrix IndependentNoise
 open scoped Kronecker Matrix.Norms.L2Operator ComplexOrder MatrixOrder
 
 namespace StinespringContinuity
@@ -201,139 +203,53 @@ section PowersStormer
 
 variable {n : Type} [Fintype n] [DecidableEq n]
 
-theorem trace_diagonal_mul_mul_diagonal (d σ : n → ℂ) (Y : Matrix n n ℂ) :
-    (diagonal d * Y * diagonal σ).trace = ∑ i, d i * Y i i * σ i := by
-  simp [trace, diagonal_mul, mul_diagonal]
-
-theorem trace_mul_diagonal_mul_diagonal (d σ : n → ℂ) (Y : Matrix n n ℂ) :
-    (Y * diagonal d * diagonal σ).trace = ∑ i, Y i i * d i * σ i := by
-  simp [trace, mul_diagonal]
-
 /-- **The Powers-Størmer inequality** in the form `‖a - b‖₂² ≤ ‖a² - b²‖₁` for positive
-semidefinite `a`, `b` (with `a = √A`, `b = √B`: `‖√A - √B‖₂² ≤ ‖A - B‖₁`). In the eigenbasis of
-`X = a - b`, with `S` the sign of `X`, `tr ((a² - b²) S) = ∑ |d_i| (a'_ii + b'_ii) ≥ ∑ d_i²`,
-since `a'_ii - b'_ii = d_i` with `a'_ii, b'_ii ≥ 0`; and `|tr ((a² - b²) S)| ≤ ‖a² - b²‖₁` since
-`S` is unitary. -/
+semidefinite `a`, `b` (with `a = √A`, `b = √B`: `‖√A - √B‖₂² ≤ ‖A - B‖₁`). Let
+`X = a - b = X₊ - X₋` and `S = 2 P - 1` with `P` the projection on the support of `X₊`. As
+`a² - b² = X a + b X` and `P X = X P = X₊`, `tr ((a² - b²) S) = tr ((a + b) (X₊ + X₋))`, which
+exceeds `tr X² = tr ((a - b) (X₊ - X₋))` by `2 tr (a X₋) + 2 tr (b X₊) ≥ 0`; and
+`|tr ((a² - b²) S)| ≤ ‖a² - b²‖₁` since `S` is unitary. -/
 theorem sum_norm_sq_sub_le {a b : Matrix n n ℂ} (ha : a.PosSemidef) (hb : b.PosSemidef) :
     ∑ i, ∑ j, ‖(a - b) i j‖ ^ 2 ≤ rectangularTraceNorm (a * a - b * b) := by
+  have hX : (a - b).IsHermitian := ha.isHermitian.sub hb.isHermitian
   set X := a - b with hXdef
-  have hX : X.IsHermitian := ha.isHermitian.sub hb.isHermitian
-  set Um : Matrix n n ℂ := (hX.eigenvectorUnitary : Matrix n n ℂ) with hUm
-  set d : n → ℝ := hX.eigenvalues with hd
-  have hU : Um ∈ Matrix.unitaryGroup n ℂ := hX.eigenvectorUnitary.property
-  have hUU : star Um * Um = 1 := Unitary.star_mul_self_of_mem hU
-  have hUU' : Um * star Um = 1 := Unitary.mul_star_self_of_mem hU
-  have hspec : X = Um * diagonal (RCLike.ofReal ∘ d) * star Um := by
-    have h := hX.spectral_theorem
-    rw [Unitary.conjStarAlgAut_apply] at h
-    exact h
-  set D : Matrix n n ℂ := diagonal (RCLike.ofReal ∘ d) with hDdef
-  set a' := star Um * a * Um with ha'def
-  set b' := star Um * b * Um with hb'def
-  have ha' : a'.PosSemidef := by
-    rw [ha'def, star_eq_conjTranspose]
-    exact ha.conjTranspose_mul_mul_same Um
-  have hb' : b'.PosSemidef := by
-    rw [hb'def, star_eq_conjTranspose]
-    exact hb.conjTranspose_mul_mul_same Um
-  have hD : a' - b' = D := by
-    rw [ha'def, hb'def, ← Matrix.sub_mul, ← Matrix.mul_sub, ← hXdef, hspec]
-    rw [show star Um * (Um * D * star Um) * Um = (star Um * Um) * D * (star Um * Um) by
-      simp only [Matrix.mul_assoc]]
-    rw [hUU, Matrix.one_mul, Matrix.mul_one]
-  have hdiag : ∀ i, (a' i i).re - (b' i i).re = d i := by
-    intro i
-    have h := congrFun (congrFun hD i) i
-    rw [Matrix.sub_apply, hDdef, diagonal_apply_eq] at h
-    have h2 := congrArg Complex.re h
-    simpa using h2
-  -- the sign of `X`
-  set σ : n → ℂ := fun i => if 0 ≤ d i then 1 else -1 with hσ
-  set Sg := Um * diagonal σ * star Um with hSg
-  have hσU : diagonal σ ∈ Matrix.unitaryGroup n ℂ := by
-    rw [mem_unitaryGroup_iff, star_eq_conjTranspose, diagonal_conjTranspose,
-      diagonal_mul_diagonal]
-    rw [← diagonal_one]
-    congr 1
-    funext i
-    simp only [hσ, Pi.star_apply]
-    split_ifs <;> simp
-  have hSgU : Sg ∈ Matrix.unitaryGroup n ℂ :=
-    mul_mem (mul_mem hU hσU) (Unitary.star_mem hU)
-  have hSg1 : ‖Sg‖ ≤ 1 := l2_opNorm_unitary_le_one hSgU
-  -- the key trace identity
-  have hkey : ((a * a - b * b) * Sg).trace = ∑ i, ((|d i| : ℝ) : ℂ) * (a' i i + b' i i) := by
-    have e1 : a' * a' = star Um * (a * a) * Um := by
-      rw [ha'def, show star Um * a * Um * (star Um * a * Um) =
-        star Um * a * (Um * star Um) * a * Um by simp only [Matrix.mul_assoc], hUU',
-        Matrix.mul_one, Matrix.mul_assoc (star Um) a a]
-    have e2 : b' * b' = star Um * (b * b) * Um := by
-      rw [hb'def, show star Um * b * Um * (star Um * b * Um) =
-        star Um * b * (Um * star Um) * b * Um by simp only [Matrix.mul_assoc], hUU',
-        Matrix.mul_one, Matrix.mul_assoc (star Um) b b]
-    have hconj : star Um * (a * a - b * b) * Um = a' * a' - b' * b' := by
-      rw [e1, e2, Matrix.mul_sub, Matrix.sub_mul]
-    have h1 : ((a * a - b * b) * Sg).trace = ((a' * a' - b' * b') * diagonal σ).trace := by
-      rw [← hconj, hSg]
-      calc ((a * a - b * b) * (Um * diagonal σ * star Um)).trace
-          = ((a * a - b * b) * Um * diagonal σ * star Um).trace := by
-            simp only [Matrix.mul_assoc]
-        _ = (star Um * ((a * a - b * b) * Um * diagonal σ)).trace := trace_mul_comm _ _
-        _ = (star Um * (a * a - b * b) * Um * diagonal σ).trace := by
-            simp only [Matrix.mul_assoc]
-    have h2 : (a' * a' - b' * b') + (a' * a' - b' * b') = D * (a' + b') + (a' + b') * D := by
-      rw [← hD]
-      noncomm_ring
-    have h3 : (2 : ℂ) * ((a' * a' - b' * b') * diagonal σ).trace =
-        2 * ∑ i, ((|d i| : ℝ) : ℂ) * (a' i i + b' i i) := by
-      have h2' : (2 : ℂ) * ((a' * a' - b' * b') * diagonal σ).trace =
-          (((a' * a' - b' * b') + (a' * a' - b' * b')) * diagonal σ).trace := by
-        rw [Matrix.add_mul, trace_add]
-        ring
-      rw [h2', h2, Matrix.add_mul, trace_add, hDdef, trace_diagonal_mul_mul_diagonal,
-        trace_mul_diagonal_mul_diagonal, ← sum_add_distrib, mul_sum]
-      refine sum_congr rfl fun i _ => ?_
-      have hs : ((d i : ℂ)) * σ i = ((|d i| : ℝ) : ℂ) := by
-        simp only [hσ]
-        split_ifs with h
-        · rw [mul_one, abs_of_nonneg h]
-        · rw [mul_neg_one, abs_of_neg (lt_of_not_ge h)]
-          push_cast
-          ring
-      simp only [Function.comp_apply, Matrix.add_apply]
-      rw [show (RCLike.ofReal (d i) : ℂ) = (d i : ℂ) from rfl]
-      linear_combination (2 * (a' i i + b' i i)) * hs
-    rw [h1]
-    exact mul_left_cancel₀ two_ne_zero h3
-  -- the lower bound
+  set P := hX.posPartSupportProj
+  have hPH : Pᴴ = P := hX.posPartSupportProj_posSemidef.isHermitian.eq
+  have hPP : P * P = P := hX.posPartSupportProj_mul_posPartSupportProj
+  have hp : (P * X).PosSemidef := by
+    rw [hX.posPartSupportProj_mul_self]
+    exact nonneg_iff_posSemidef.1 (CFC.posPart_nonneg X)
+  have hm : (P * X - X).PosSemidef := by
+    rw [hX.posPartSupportProj_mul_self, ← nonneg_iff_posSemidef, sub_nonneg]
+    exact CFC.le_posPart hX
+  have hXP : X * P = P * X := by
+    simpa only [conjTranspose_mul, hPH, hX.eq] using hp.isHermitian.eq
+  set Sg : Matrix n n ℂ := (2 : ℂ) • P - 1
+  have hSg1 : ‖Sg‖ ≤ 1 := l2_opNorm_unitary_le_one <| by
+    rw [mem_unitaryGroup_iff, star_eq_conjTranspose]
+    simp only [Sg, conjTranspose_sub, conjTranspose_one, conjTranspose_smul, hPH, sub_mul, mul_sub,
+      Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul, hPP, Complex.star_def,
+      map_ofNat]
+    module
   have hlow : ∑ i, ∑ j, ‖X i j‖ ^ 2 ≤ (((a * a - b * b) * Sg).trace).re := by
-    rw [hkey, Complex.re_sum]
-    have hfro : ∑ i, ∑ j, ‖X i j‖ ^ 2 = ∑ i, d i ^ 2 := by
-      have h1 := IndependentNoise.sum_norm_sq_eq_re_trace X
-      rw [Fintype.sum_prod_type] at h1
-      have h1' : ∑ i, ∑ j, ‖X i j‖ ^ 2 = (Xᴴ * X).trace.re := by
-        rw [← h1, sum_comm]
-      rw [h1', hX.eq, hspec]
-      rw [show Um * D * star Um * (Um * D * star Um) = Um * (D * D) * star Um by
-        rw [show Um * D * star Um * (Um * D * star Um) = Um * D * (star Um * Um) * D * star Um by
-          simp only [Matrix.mul_assoc], hUU, Matrix.mul_one]
-        simp only [Matrix.mul_assoc]]
-      rw [trace_mul_comm, ← Matrix.mul_assoc, hUU, Matrix.one_mul, hDdef, diagonal_mul_diagonal,
-        trace_diagonal, Complex.re_sum]
-      refine sum_congr rfl fun i _ => ?_
-      simp [sq]
-    rw [hfro]
-    refine sum_le_sum fun i _ => ?_
-    have ha0 : 0 ≤ (a' i i).re := (Complex.nonneg_iff.mp ha'.diag_nonneg).1
-    have hb0 : 0 ≤ (b' i i).re := (Complex.nonneg_iff.mp hb'.diag_nonneg).1
-    have hdi := hdiag i
-    have habs : |d i| ≤ (a' i i).re + (b' i i).re := by
-      rw [← hdi]
-      exact (abs_sub _ _).trans (by rw [abs_of_nonneg ha0, abs_of_nonneg hb0])
-    rw [Complex.re_ofReal_mul, Complex.add_re]
-    calc d i ^ 2 = |d i| * |d i| := by rw [← sq, sq_abs]
-      _ ≤ |d i| * ((a' i i).re + (b' i i).re) :=
-          mul_le_mul_of_nonneg_left habs (abs_nonneg _)
+    have hfro := sum_norm_sq_eq_re_trace X
+    rw [Fintype.sum_prod_type, sum_comm, hX.eq] at hfro
+    have hkey : ((a * a - b * b) * Sg).trace =
+        (X * X).trace + 2 * (a * (P * X - X)).trace + 2 * (b * (P * X)).trace := by
+      have e1 : (X * a * P).trace = (a * (P * X)).trace := by
+        rw [Matrix.mul_assoc, trace_mul_comm, Matrix.mul_assoc]
+      have e2 : (X * a).trace = (a * X).trace := trace_mul_comm _ _
+      rw [show a * a - b * b = X * a + b * X by rw [hXdef]; noncomm_ring,
+        show X * X = a * X - b * X by rw [← Matrix.sub_mul]]
+      simp only [Sg, Matrix.mul_sub, Matrix.add_mul, Matrix.mul_smul, Matrix.mul_one, trace_sub,
+        trace_add, trace_smul, smul_eq_mul, Matrix.mul_assoc b, hXP, e1, e2]
+      ring
+    have h1 := ha.re_trace_mul_nonneg hm
+    have h2 := hb.re_trace_mul_nonneg hp
+    rw [hfro, hkey]
+    simp only [Complex.add_re, Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul,
+      sub_zero]
+    linarith
   calc ∑ i, ∑ j, ‖X i j‖ ^ 2 ≤ (((a * a - b * b) * Sg).trace).re := hlow
     _ ≤ ‖((a * a - b * b) * Sg).trace‖ := Complex.re_le_norm _
     _ ≤ ‖Sg‖ * rectangularTraceNorm (a * a - b * b) :=
@@ -350,202 +266,69 @@ section Choi
 
 variable {k l : Type} [Fintype k] [DecidableEq k]
 
-/-- **The normalized Choi matrix** `J(Φ) = (Φ ⊗ id)(|ω⟩⟨ω|)`, `ω` the maximally entangled state
-of the input and a copy of it: `J (o, a) (o', b) = Φ (|a⟩⟨b|) o o' / d`. -/
-noncomputable def choi (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) : Matrix (l × k) (l × k) ℂ :=
-  Matrix.of fun p q => ((Fintype.card k : ℂ))⁻¹ * Φ (single p.2 q.2 1) p.1 q.1
-
-/-- The maximally entangled state `|ω⟩⟨ω|` of the input and a copy of it. -/
-noncomputable def maxEnt (k : Type) [Fintype k] [DecidableEq k] : Matrix (k × k) (k × k) ℂ :=
-  Matrix.of fun p q => if p.1 = p.2 ∧ q.1 = q.2 then ((Fintype.card k : ℂ))⁻¹ else 0
-
-theorem choi_eq_blockExt (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) :
-    choi Φ = IndependentNoise.blockExt Φ k (maxEnt k) := by
-  ext p q
-  rw [IndependentNoise.blockExt_apply]
-  have hblk : IndependentNoise.blk (maxEnt k) p.2 q.2 =
-      ((Fintype.card k : ℂ))⁻¹ • single p.2 q.2 1 := by
-    ext a b
-    simp only [IndependentNoise.blk, maxEnt, of_apply, Matrix.smul_apply, single_apply,
-      smul_eq_mul]
-    by_cases ha : a = p.2 <;> by_cases hb : b = q.2
-    · simp [ha, hb]
-    · simp [ha, hb, Ne.symm hb]
-    · simp [ha, hb, Ne.symm ha]
-    · simp [ha, hb, Ne.symm ha]
-  rw [hblk, map_smul, Matrix.smul_apply, smul_eq_mul]
-  rfl
-
-theorem rectangularTraceNorm_maxEnt [Nonempty k] : rectangularTraceNorm (maxEnt k) = 1 := by
-  set c : ℝ := (Real.sqrt (Fintype.card k))⁻¹ with hc
-  have hk : (0 : ℝ) < Fintype.card k := by exact_mod_cast Fintype.card_pos
-  have hc2 : c * c = ((Fintype.card k : ℝ))⁻¹ := by
-    rw [hc, ← mul_inv, Real.mul_self_sqrt hk.le]
-  set f : k × k → ℂ := fun p => if p.1 = p.2 then (c : ℂ) else 0 with hf
-  have hEq : maxEnt k = euclideanOuterProduct (WithLp.toLp 2 f) (WithLp.toLp 2 f) := by
-    ext p q
-    simp only [maxEnt, of_apply, euclideanOuterProduct, vecMulVec_apply, Pi.star_apply, hf]
-    by_cases hp : p.1 = p.2 <;> by_cases hq : q.1 = q.2
-    · simp only [hp, hq, and_self, ite_true, Complex.star_def, Complex.conj_ofReal]
-      rw [← Complex.ofReal_mul, hc2]
-      push_cast
-      rfl
-    all_goals simp [hp, hq]
-  rw [hEq, Matrix.rectangularTraceNorm_euclideanOuterProduct_self, EuclideanSpace.norm_eq,
-    Real.sq_sqrt (by positivity)]
-  simp only [hf, Fintype.sum_prod_type]
-  have h1 : ∀ a : k, ∑ b : k, ‖(if (a, b).1 = (a, b).2 then (c : ℂ) else 0)‖ ^ 2 = c * c := by
-    intro a
-    rw [Finset.sum_eq_single a (fun b _ hb => by simp [Ne.symm hb]) (by simp)]
-    simp [sq, Complex.norm_real, abs_mul_abs_self]
-  rw [sum_congr rfl fun a _ => h1 a, sum_const, card_univ, nsmul_eq_mul, hc2]
-  field_simp
-
-theorem choi_map_apply (K : KrausFamily k l) (p q : l × k) :
-    choi K.map p q = ((Fintype.card k : ℂ))⁻¹ * ∑ i, K.op i p.1 p.2 * star (K.op i q.1 q.2) := by
-  simp only [choi, of_apply, KrausFamily.map_apply, Matrix.sum_apply]
-  congr 1
-  refine sum_congr rfl fun i _ => ?_
-  simp [Matrix.mul_apply, single_apply, conjTranspose_apply, ite_and, Finset.sum_ite_eq, ite_mul]
-
-/-- The Choi matrix of a completely positive map is positive semidefinite. -/
-theorem choi_posSemidef [Finite l] (K : KrausFamily k l) : (choi K.map).PosSemidef := by
-  have h : choi K.map = ((Fintype.card k : ℝ))⁻¹ • ∑ i, vecMulVec (fun p : l × k => K.op i p.1 p.2)
-      (star fun p : l × k => K.op i p.1 p.2) := by
-    ext p q
-    rw [choi_map_apply, Matrix.smul_apply, Matrix.sum_apply]
-    simp only [vecMulVec_apply, Pi.star_apply]
-    rw [Complex.real_smul]
-    push_cast
-    rfl
-  rw [h]
-  exact (posSemidef_sum _ fun i _ => posSemidef_vecMulVec_self_star _).smul (by positivity)
-
 variable [Fintype l]
 
 open scoped Classical in
 /-- **The Stinespring isometry built from the Choi matrix**:
 `V (o, e) a = √d (√J) (o, a) e`, with the environment `l × k`. -/
 noncomputable def stinespring (K : KrausFamily k l) : Matrix (l × (l × k)) k ℂ :=
-  Matrix.of fun p a => (Real.sqrt (Fintype.card k) : ℂ) * CFC.sqrt (choi K.map) (p.1, a) p.2
+  Matrix.of fun p a => (Real.sqrt (Fintype.card k) : ℂ) * CFC.sqrt (choiState K.map) (p.1, a) p.2
 
 open scoped Classical in
-theorem sqrt_choi_conj (K : KrausFamily k l) (x y : l × k) :
-    star (CFC.sqrt (choi K.map) x y) = CFC.sqrt (choi K.map) y x := by
+theorem sqrt_choiState_conj (K : KrausFamily k l) (x y : l × k) :
+    star (CFC.sqrt (choiState K.map) x y) = CFC.sqrt (choiState K.map) y x := by
   classical
-  have h := Matrix.conjTranspose_cfc_sqrt (choi K.map)
+  have h := Matrix.conjTranspose_cfc_sqrt (choiState K.map)
   have h2 := congrFun (congrFun h y) x
   rw [conjTranspose_apply] at h2
   exact h2
 
 open scoped Classical in
-theorem sqrt_choi_mul_self (K : KrausFamily k l) :
-    CFC.sqrt (choi K.map) * CFC.sqrt (choi K.map) = choi K.map := by
+theorem sqrt_choiState_mul_self (K : KrausFamily k l) :
+    CFC.sqrt (choiState K.map) * CFC.sqrt (choiState K.map) = choiState K.map := by
   classical
-  exact CFC.sqrt_mul_sqrt_self _ (Matrix.nonneg_iff_posSemidef.mpr (choi_posSemidef K))
+  exact CFC.sqrt_mul_sqrt_self _ (Matrix.nonneg_iff_posSemidef.mpr (posSemidef_choiState K))
+
+open scoped Classical in
+/-- The Kraus operators in the Choi-Stinespring map: `stinespring K (o, e) a` is the entry `(o, a)`
+of the operator of the `e`-th column of `√J`. They represent the channel, as `J = √J √J`. -/
+theorem map_eq_sum_sandwich_sqrt (K : KrausFamily k l) :
+    K.map = ∑ e, sandwich (krausOfVec fun p => CFC.sqrt (choiState K.map) p e)
+      (krausOfVec fun p => CFC.sqrt (choiState K.map) p e) := by
+  rcases isEmpty_or_nonempty k with hk | hk
+  · exact LinearMap.ext fun X => by rw [Subsingleton.elim X 0, map_zero, map_zero]
+  · refine map_eq_sum_of_choiState_eq K.map _ ?_
+    ext x y
+    conv_lhs => rw [← sqrt_choiState_mul_self K]
+    simp [Matrix.mul_apply, Matrix.sum_apply, vecMulVec_apply, ← sqrt_choiState_conj K y]
+
+/-- **The Choi-Stinespring map dilates the channel**: `Φ (X) = tr_E (V X V†)`. -/
+theorem map_eq_sum_stinespring (K : KrausFamily k l) (X : Matrix k k ℂ) (o o' : l) :
+    K.map X o o' = ∑ e, (stinespring K * X * (stinespring K)ᴴ) (o, e) (o', e) := by
+  rw [map_eq_sum_sandwich_sqrt K, LinearMap.sum_apply, Matrix.sum_apply]
+  rfl
 
 /-- **The Choi-Stinespring map is an isometry** for a trace-preserving channel. -/
 theorem stinespring_isometry {K : KrausFamily k l} (hK : K.IsTP) :
     (stinespring K)ᴴ * stinespring K = 1 := by
   classical
-  set sq := CFC.sqrt (choi K.map) with hsq
-  have hd : (0 : ℝ) ≤ Fintype.card k := Nat.cast_nonneg _
-  ext a b
-  rw [Matrix.mul_apply, Fintype.sum_prod_type]
-  simp only [conjTranspose_apply, stinespring, of_apply, star_mul', Complex.star_def,
-    Complex.conj_ofReal]
-  have hrow : ∀ o : l, ∑ e : l × k, (Real.sqrt (Fintype.card k) : ℂ) *
-      (starRingEnd ℂ) (sq (o, a) e) * ((Real.sqrt (Fintype.card k) : ℂ) * sq (o, b) e) =
-      (Fintype.card k : ℂ) * choi K.map (o, b) (o, a) := by
-    intro o
-    rw [← sqrt_choi_mul_self K, Matrix.mul_apply, mul_sum]
-    refine sum_congr rfl fun e _ => ?_
-    rw [← hsq, ← Complex.star_def, sqrt_choi_conj K]
-    have hsd : (Real.sqrt (Fintype.card k) : ℂ) * (Real.sqrt (Fintype.card k) : ℂ) =
-        (Fintype.card k : ℂ) := by
-      rw [← Complex.ofReal_mul, Real.mul_self_sqrt hd]
-      push_cast
+  let A : l × k → Matrix l k ℂ := fun e => krausOfVec fun p => CFC.sqrt (choiState K.map) p e
+  have h : KrausFamily.IsTP (⟨l × k, A⟩ : KrausFamily k l) :=
+    KrausFamily.isTP_iff_forall_trace_map.2 fun ρ => by
+      rw [← KrausFamily.trace_map hK ρ, map_eq_sum_sandwich_sqrt K, LinearMap.sum_apply]
       rfl
-    linear_combination (sq (o, b) e * sq e (o, a)) * hsd
-  rw [sum_congr rfl fun o _ => hrow o]
-  simp only [choi, of_apply]
-  have hk0 : (Fintype.card k : ℂ) ≠ 0 := by
-    have : Nonempty k := ⟨a⟩
-    exact_mod_cast Fintype.card_ne_zero
-  have htr := KrausFamily.trace_map hK (single b a (1 : ℂ))
-  rw [trace] at htr
-  simp only [diag_apply] at htr
-  rw [show ∑ o : l, (Fintype.card k : ℂ) * (((Fintype.card k : ℂ))⁻¹ *
-      K.map (single b a 1) o o) = ∑ o, K.map (single b a 1) o o by
-    refine sum_congr rfl fun o _ => ?_
-    field_simp, htr, Matrix.one_apply]
-  by_cases hab : a = b
-  · subst hab
-    simp [trace]
-  · rw [ite_eq_right hab, trace]
-    exact Finset.sum_eq_zero fun x _ => by
-      simp only [diag_apply, single_apply]
-      exact ite_eq_right fun h => hab (h.2.trans h.1.symm)
-
-open scoped Classical in
-/-- **The Choi-Stinespring map dilates the channel**: `Φ (X) = tr_E (V X V†)`. -/
-theorem map_eq_sum_stinespring (K : KrausFamily k l) (X : Matrix k k ℂ) (o o' : l) :
-    K.map X o o' = ∑ e, (stinespring K * X * (stinespring K)ᴴ) (o, e) (o', e) := by
-  set sq := CFC.sqrt (choi K.map) with hsq
-  set c : ℂ := (Real.sqrt (Fintype.card k) : ℂ) with hc
-  have hcc : c * (starRingEnd ℂ) c = (Fintype.card k : ℂ) := by
-    rw [hc, Complex.conj_ofReal, ← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg _)]
-    push_cast
-    rfl
-  have hX : K.map X o o' = ∑ a, ∑ b, X a b * K.map (single a b 1) o o' := by
-    conv_lhs => rw [matrix_eq_sum_single X]
-    simp only [map_sum, Matrix.sum_apply]
-    refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
-    rw [show single a b (X a b) = X a b • single a b (1 : ℂ) by rw [smul_single, smul_eq_mul,
-      mul_one], map_smul, Matrix.smul_apply, smul_eq_mul]
-  have hk : ∀ a b, (Fintype.card k : ℂ) * choi K.map (o, a) (o', b) =
-      K.map (single a b 1) o o' := by
-    intro a b
-    rcases isEmpty_or_nonempty k with hk | hk
-    · exact (IsEmpty.false a).elim
-    have hk0 : (Fintype.card k : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-    simp only [choi, of_apply]
-    field_simp
-  have hR : ∀ e, (stinespring K * X * (stinespring K)ᴴ) (o, e) (o', e) =
-      ∑ b, ∑ a, c * sq (o, a) e * X a b * ((starRingEnd ℂ) c * sq e (o', b)) := by
-    intro e
-    rw [Matrix.mul_apply]
-    refine sum_congr rfl fun b _ => ?_
-    rw [Matrix.mul_apply, sum_mul, conjTranspose_apply]
-    refine sum_congr rfl fun a _ => ?_
-    simp only [stinespring, of_apply, star_mul', ← hsq, ← hc]
-    rw [hsq, sqrt_choi_conj K, ← hsq, Complex.star_def]
-  rw [hX, sum_congr rfl fun e _ => hR e]
-  calc ∑ a, ∑ b, X a b * K.map (single a b 1) o o'
-      = ∑ a, ∑ b, ∑ e : l × k, c * sq (o, a) e * X a b * ((starRingEnd ℂ) c * sq e (o', b)) := by
-        refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
-        rw [← hk a b, ← sqrt_choi_mul_self K, Matrix.mul_apply, ← hsq, mul_sum, mul_sum]
-        refine sum_congr rfl fun e _ => ?_
-        rw [← hcc]
-        ring
-    _ = ∑ b, ∑ a, ∑ e : l × k, c * sq (o, a) e * X a b * ((starRingEnd ℂ) c * sq e (o', b)) :=
-        sum_comm
-    _ = ∑ b, ∑ e : l × k, ∑ a, c * sq (o, a) e * X a b * ((starRingEnd ℂ) c * sq e (o', b)) :=
-        sum_congr rfl fun b _ => sum_comm
-    _ = ∑ e : l × k, ∑ b, ∑ a, c * sq (o, a) e * X a b * ((starRingEnd ℂ) c * sq e (o', b)) :=
-        sum_comm
-
-omit [Fintype l] in
-/-- The Choi matrix is linear in the map. -/
-theorem choi_sub (Φ Ψ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) : choi Φ - choi Ψ = choi (Φ - Ψ) := by
-  rw [choi_eq_blockExt, choi_eq_blockExt, choi_eq_blockExt, IndependentNoise.blockExt_sub_map]
+  have hV : (stinespring K)ᴴ * stinespring K = ∑ e, (A e)ᴴ * A e := by
+    ext a b
+    simp only [Matrix.mul_apply, Matrix.sum_apply]
+    exact (Fintype.sum_prod_type _).trans sum_comm
+  exact hV.trans h
 
 /-- **The Choi matrices of close channels are close**: `‖J(Φ) - J(Ψ)‖₁ ≤ ‖Φ - Ψ‖_◇`. -/
 theorem rectangularTraceNorm_choi_sub_le [DecidableEq l] [Nonempty k]
     (Φ Ψ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) :
-    rectangularTraceNorm (choi Φ - choi Ψ) ≤ IndependentNoise.diamondNorm (Φ - Ψ) := by
-  rw [choi_sub, choi_eq_blockExt]
-  exact IndependentNoise.le_diamondNorm _ rectangularTraceNorm_maxEnt.le
+    rectangularTraceNorm (choiState Φ - choiState Ψ) ≤ diamondNorm (Φ - Ψ) := by
+  rw [choiState, choiState, ← blockExt_sub_map]
+  exact le_diamondNorm _ rectangularTraceNorm_maxEntProj.le
 
 open scoped Classical in
 /-- **Stinespring continuity** (the existence of purifications within `ε`, eq. (15.33)): the
@@ -554,17 +337,17 @@ input dimension. By the Powers-Størmer inequality,
 `‖V₁ - V₂‖² ≤ ‖V₁ - V₂‖₂² = d ‖√J₁ - √J₂‖₂² ≤ d ‖J₁ - J₂‖₁ ≤ d ‖Φ₁ - Φ₂‖_◇`. -/
 theorem norm_stinespring_sub_sq_le (K₁ K₂ : KrausFamily k l) :
     ‖stinespring K₁ - stinespring K₂‖ ^ 2 ≤
-      Fintype.card k * IndependentNoise.diamondNorm (K₁.map - K₂.map) := by
+      Fintype.card k * diamondNorm (K₁.map - K₂.map) := by
   rcases isEmpty_or_nonempty k with hk | hk
   · have h0 : stinespring K₁ - stinespring K₂ = 0 := Subsingleton.elim _ _
     rw [h0, norm_zero]
     simp
-  set s₁ := CFC.sqrt (choi K₁.map) with hs₁
-  set s₂ := CFC.sqrt (choi K₂.map) with hs₂
+  set s₁ := CFC.sqrt (choiState K₁.map) with hs₁
+  set s₂ := CFC.sqrt (choiState K₂.map) with hs₂
   have hp₁ : s₁.PosSemidef := Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg _)
   have hp₂ : s₂.PosSemidef := Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg _)
   have hPS := sum_norm_sq_sub_le hp₁ hp₂
-  rw [hs₁, hs₂, sqrt_choi_mul_self, sqrt_choi_mul_self, ← hs₁, ← hs₂] at hPS
+  rw [hs₁, hs₂, sqrt_choiState_mul_self, sqrt_choiState_mul_self, ← hs₁, ← hs₂] at hPS
   have hd : (0 : ℝ) ≤ Fintype.card k := Nat.cast_nonneg _
   have hent : ∑ p : l × (l × k), ∑ a : k, ‖(stinespring K₁ - stinespring K₂) p a‖ ^ 2 =
       Fintype.card k * ∑ x : l × k, ∑ y : l × k, ‖(s₁ - s₂) x y‖ ^ 2 := by
@@ -581,11 +364,11 @@ theorem norm_stinespring_sub_sq_le (K₁ K₂ : KrausFamily k l) :
     exact sum_comm
   calc ‖stinespring K₁ - stinespring K₂‖ ^ 2
       ≤ ∑ p : l × (l × k), ∑ a : k, ‖(stinespring K₁ - stinespring K₂) p a‖ ^ 2 :=
-        IndependentNoise.sq_l2_opNorm_le_sum_norm_sq _
+        sq_l2_opNorm_le_sum_norm_sq _
     _ = Fintype.card k * ∑ x : l × k, ∑ y : l × k, ‖(s₁ - s₂) x y‖ ^ 2 := hent
-    _ ≤ Fintype.card k * rectangularTraceNorm (choi K₁.map - choi K₂.map) :=
+    _ ≤ Fintype.card k * rectangularTraceNorm (choiState K₁.map - choiState K₂.map) :=
         mul_le_mul_of_nonneg_left hPS hd
-    _ ≤ Fintype.card k * IndependentNoise.diamondNorm (K₁.map - K₂.map) :=
+    _ ≤ Fintype.card k * diamondNorm (K₁.map - K₂.map) :=
         mul_le_mul_of_nonneg_left (rectangularTraceNorm_choi_sub_le _ _) hd
 
 open scoped Classical in
@@ -598,7 +381,7 @@ theorem exists_stinespring_close {K₁ K₂ : KrausFamily k l} (h₁ : K₁.IsTP
     ∃ V₁ V₂ : Matrix (l × (l × k)) k ℂ, V₁ᴴ * V₁ = 1 ∧ V₂ᴴ * V₂ = 1 ∧
       (∀ X o o', K₁.map X o o' = ∑ e, (V₁ * X * V₁ᴴ) (o, e) (o', e)) ∧
       (∀ X o o', K₂.map X o o' = ∑ e, (V₂ * X * V₂ᴴ) (o, e) (o', e)) ∧
-      ‖V₁ - V₂‖ ≤ Real.sqrt (Fintype.card k * IndependentNoise.diamondNorm (K₁.map - K₂.map)) :=
+      ‖V₁ - V₂‖ ≤ Real.sqrt (Fintype.card k * diamondNorm (K₁.map - K₂.map)) :=
   ⟨stinespring K₁, stinespring K₂, stinespring_isometry h₁, stinespring_isometry h₂,
     map_eq_sum_stinespring K₁, map_eq_sum_stinespring K₂,
     Real.le_sqrt_of_sq_le (norm_stinespring_sub_sq_le K₁ K₂)⟩
@@ -609,7 +392,7 @@ norm, they have Stinespring isometries `V`, `V_U` (the latter `U` tensored with 
 environment state) with `‖V - V_U‖ ≤ √(d ε)`. -/
 theorem exists_purification_close {K : KrausFamily k k} (hK : K.IsTP) {U : Matrix k k ℂ}
     (hU : U ∈ Matrix.unitaryGroup k ℂ) {ε : ℝ}
-    (hε : IndependentNoise.diamondNorm (K.map - (KrausFamily.single U).map) ≤ ε) :
+    (hε : diamondNorm (K.map - (KrausFamily.single U).map) ≤ ε) :
     ∃ V V_U : Matrix (k × (k × k)) k ℂ, Vᴴ * V = 1 ∧ V_Uᴴ * V_U = 1 ∧
       (∀ X o o', K.map X o o' = ∑ e, (V * X * Vᴴ) (o, e) (o', e)) ∧
       (∀ (X : Matrix k k ℂ) (o o' : k), (U * X * Uᴴ) o o' =
@@ -717,7 +500,7 @@ the system and one common environment, which starts in the same blank state, and
 `‖W - W_U‖ ≤ 3 √(d ε)`. This gives the unitaries that `isLocallyBounded_purified` takes. -/
 theorem exists_unitary_purification_close {K : KrausFamily k k} (hK : K.IsTP) {U : Matrix k k ℂ}
     (hU : U ∈ Matrix.unitaryGroup k ℂ) {ε : ℝ}
-    (hε : IndependentNoise.diamondNorm (K.map - (KrausFamily.single U).map) ≤ ε) :
+    (hε : diamondNorm (K.map - (KrausFamily.single U).map) ≤ ε) :
     ∃ W W_U : Matrix (k × (Unit ⊕ k × k)) (k × (Unit ⊕ k × k)) ℂ,
       W ∈ Matrix.unitaryGroup _ ℂ ∧ W_U ∈ Matrix.unitaryGroup _ ℂ ∧
       IsPurification (Sum.inl ()) W K.map ∧
@@ -752,7 +535,7 @@ theorem exists_isLocallyBounded_purified {J : Type*} [Fintype J] [DecidableEq J]
     {K : ∀ j, KrausFamily (S j) (S j)} (hK : ∀ j, (K j).IsTP) {U : ∀ j, Matrix (S j) (S j) ℂ}
     (hU : ∀ j, U j ∈ Matrix.unitaryGroup (S j) ℂ) {ε : ℝ} {d : ℕ}
     (hd : ∀ j, Fintype.card (S j) ≤ d) (hε0 : 0 ≤ ε)
-    (hε : ∀ j, IndependentNoise.diamondNorm ((K j).map - (KrausFamily.single (U j)).map) ≤ ε) :
+    (hε : ∀ j, diamondNorm ((K j).map - (KrausFamily.single (U j)).map) ≤ ε) :
     ∃ V W : ∀ j, Matrix (S j × (Unit ⊕ S j × S j)) (S j × (Unit ⊕ S j × S j)) ℂ,
       (∀ j, V j ∈ Matrix.unitaryGroup _ ℂ ∧ IsPurification (Sum.inl ()) (V j) (K j).map) ∧
       (∀ j, W j ∈ Matrix.unitaryGroup _ ℂ ∧

@@ -36,8 +36,6 @@ theorem E_sq_sub (hr1 : ∑ c, r c = 1) (φ : Fin n → α → ℝ) (hφ : ∀ i
   have e : (fun x => S φ n x ^ 2) = fun x =>
       S φ k x ^ 2 + (2 * (S φ k x * (S φ n x - S φ k x)) + (S φ n x - S φ k x) ^ 2) := by
     funext x; ring
-  have E_smul : ∀ (c : ℝ) (g : (Fin n → α) → ℝ), E r (fun x => c * g x) = c * E r g :=
-    fun c g => by simp only [E, mul_sum]; exact sum_congr rfl fun x _ => by ring
   rw [e, E_add, E_add, E_smul, h0]
   ring
 
@@ -51,27 +49,21 @@ theorem converse (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n →
   set B : (Fin n → α) → ℝ := fun x => if ∀ k ≤ n, |S φ k x| < l then 1 else 0
   set A : ℕ → (Fin n → α) → ℝ := fun k x => if first φ l k x then 1 else 0
   set V := E r (fun x => S φ n x ^ 2)
-  have E_smul : ∀ (a : ℝ) (g : (Fin n → α) → ℝ), E r (fun x => a * g x) = a * E r g :=
-    fun a g => by simp only [E, mul_sum]; exact sum_congr rfl fun x _ => by ring
   have hA0 : ∀ k x, 0 ≤ A k x := fun k x => by simp only [A]; split_ifs <;> norm_num
   have hB0 : ∀ x, 0 ≤ B x := fun x => by simp only [B]; split_ifs <;> norm_num
   -- `B + ∑ₖ A_k = 1` pointwise
   have hpart : ∀ x, B x + ∑ k ∈ range (n + 1), A k x = 1 := by
     intro x
-    by_cases h : ∀ k ≤ n, |S φ k x| < l
-    · have : ∑ k ∈ range (n + 1), A k x = 0 := sum_eq_zero fun k hk => by
-        simp only [A]
-        rw [ite_eq_right_iff]
-        intro hf
-        exact absurd hf.1 (not_le.mpr (h k (Nat.lt_succ_iff.mp (mem_range.mp hk))))
-      simp only [B, this, add_zero]; exact ite_eq_left_of_eq_true _ _ (eq_true h)
-    · have hex : ∃ k ≤ n, l ≤ |S φ k x| := by
-        push Not at h; exact h
-      have h1 := one_le_sum_first φ l x
-      simp only [hex, ↓reduceIte] at h1
-      have h2 := sum_first_le_one φ l (n + 1) x
-      simp only [B, h, ↓reduceIte, zero_add]
-      exact le_antisymm h2 h1
+    have h : (∃ k ≤ n, l ≤ |S φ k x|) ↔ ¬∀ k ≤ n, |S φ k x| < l := by push Not; rfl
+    rw [show ∑ k ∈ range (n + 1), A k x = if ∃ k ≤ n, l ≤ |S φ k x| then 1 else 0 from
+      sum_firstTime n (fun k => l ≤ |S φ k x|) fun _ => not_le]
+    simp only [B, h]
+    split_ifs <;> norm_num
+  have hAdep : ∀ k x y, (∀ i : Fin n, (i : ℕ) < k → x i = y i) → A k x = A k y :=
+    fun k x y hxy => by
+      have h : first φ l k x ↔ first φ l k y :=
+        firstTime_congr (fun _ s => l ≤ |s|) (fun _ s => |s| < l) φ k hxy
+      simp only [A, h]
   -- on `A_k`, `S_k² ≤ (l + c)²`
   have hAk : ∀ k x, A k x * S φ k x ^ 2 ≤ A k x * (l + c) ^ 2 := by
     intro k x
@@ -106,14 +98,12 @@ theorem converse (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n →
     have hdep : ∀ i : Fin n, k ≤ i → ∀ x c',
         A k (Function.update x i c') * S φ k (Function.update x i c') = A k x * S φ k x := by
       intro i hi x c'
-      have : first φ l k (Function.update x i c') ↔ first φ l k x :=
-        first_congr φ l k _ _ fun j hj => by
-          rw [Function.update_of_ne (by intro h; subst h; omega)]
-      simp only [A, this, S_update φ hi x c']
+      rw [hAdep k _ x fun j hj => Function.update_of_ne (by intro h; subst h; omega) _ _,
+        S_update φ hi x c']
     have o := E_mul_increment hr1 φ hφ (k := k) (fun x => A k x * S φ k x) hdep
     have hind := E_mul_of_disjoint hr1 {i | (i : ℕ) < k} (A k)
       (fun x => (S φ n x - S φ k x) ^ 2)
-      (fun x y hxy => by simp only [A, first_congr φ l k x y hxy])
+      (hAdep k)
       (fun x y hxy => by simp only [sub_congr φ k x y hxy])
     have hsub : E r (fun x => (S φ n x - S φ k x) ^ 2) ≤ V := by
       rw [E_sq_sub hr1 φ hφ k]

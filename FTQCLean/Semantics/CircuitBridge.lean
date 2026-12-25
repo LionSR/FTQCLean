@@ -841,26 +841,27 @@ private theorem toFaultedQICCircuit_kraus_mul_toMatrix (c : FlatCircuit Q)
     simp [faultsE]
   | cons instr c ih =>
     intro faultsE
+    -- the error enters the rest of the circuit after passing the first instruction
+    let faults' : Fin (c.length + 1) → Pauli Q := fun t => faults t.succ
+    let E' : Pauli Q := instr.toPauliAut (faults 0 * E)
+    let faults'E' : Fin (c.length + 1) → Pauli Q := Function.update faults' 0 (faults' 0 * E')
+    have hcum : ∀ k : Fin (c.length + 1),
+        cumErr (instr :: c) faultsE k.succ = cumErr c faults'E' k := by
+      intro k
+      rw [cumErr_cons_succ]
+      congr 1
+    have hlast : cumErr (instr :: c) faultsE (Fin.last (instr :: c).length) =
+        cumErr c faults'E' (Fin.last c.length) :=
+      hcum (Fin.last c.length)
+    rw [hlast]
     cases instr with
     | gate g =>
       rcases p with ⟨i, j, q⟩
-      let faults' : Fin (c.length + 1) → Pauli Q := fun t => faults t.succ
-      let E' : Pauli Q := g.toPauliAut (faults 0 * E)
-      let faults'E' : Fin (c.length + 1) → Pauli Q := Function.update faults' 0 (faults' 0 * E')
-      have hcum : ∀ k : Fin (c.length + 1),
-          cumErr (CircuitInstr.gate g :: c) faultsE k.succ = cumErr c faults'E' k := by
-        intro k
-        rw [cumErr_cons_succ]
-        congr 1
       have hshift : recordShift (CircuitInstr.gate g :: c) faultsE 0 =
           recordShift c faults'E' 0 := by
         funext (m : Fin (numMeas c))
-        change Symp.form
-            (cumErr (CircuitInstr.gate g :: c) faultsE (measStep c m).castSucc.succ).toSymp
-            (measPauli c m).toSymp + 0 =
-          Symp.form (cumErr c faults'E' (measStep c m).castSucc).toSymp
-            (measPauli c m).toSymp + 0
-        rw [hcum]
+        exact congrArg (fun P : Pauli Q => Symp.form P.toSymp (measPauli c m).toSymp + 0)
+          (hcum (measStep c m).castSucc)
       have hstep :
           (toFaultedQICCircuit (CircuitInstr.gate g :: c) faults).kraus StabGate.ev ⟨i, j, q⟩ *
             Pauli.toMatrix E =
@@ -874,34 +875,11 @@ private theorem toFaultedQICCircuit_kraus_mul_toMatrix (c : FlatCircuit Q)
             Pauli.toMatrix (faults 0) * Pauli.toMatrix E = _
         rw [Matrix.mul_assoc, Matrix.mul_assoc, ← map_mul, g.toMatrix_mul_toMatrix,
           ← CliffordGate.toPauliAut_apply, ← Matrix.mul_assoc]
-      rw [hstep, ih faults' E' q]
-      have hlast : (Fin.last (CircuitInstr.gate g :: c).length) = (Fin.last c.length).succ := rfl
-      rw [hlast, hcum (Fin.last c.length), hshift, Matrix.mul_assoc]
+        rfl
+      rw [hstep, ih faults' E' q, hshift, Matrix.mul_assoc]
       rfl
     | mpp P =>
       rcases p with ⟨i, j, q⟩
-      let faults' : Fin (c.length + 1) → Pauli Q := fun t => faults t.succ
-      let E' : Pauli Q := faults 0 * E
-      let faults'E' : Fin (c.length + 1) → Pauli Q := Function.update faults' 0 (faults' 0 * E')
-      have hcum : ∀ k : Fin (c.length + 1),
-          cumErr (CircuitInstr.mpp P :: c) faultsE k.succ = cumErr c faults'E' k := by
-        intro k
-        rw [cumErr_cons_succ]
-        congr 1
-      have hshift0 : recordShift (CircuitInstr.mpp P :: c) faultsE 0 (0 : Fin (numMeas c + 1)) =
-          Symp.form E'.toSymp P.toSymp := by
-        change Symp.form (cumErr (CircuitInstr.mpp P :: c) faultsE 0).toSymp P.toSymp + 0 = _
-        simp [faultsE, E']
-      have hshiftSucc : ∀ m : Fin (numMeas c),
-          recordShift (CircuitInstr.mpp P :: c) faultsE 0 m.succ =
-            recordShift c faults'E' 0 m := by
-        intro m
-        change Symp.form
-            (cumErr (CircuitInstr.mpp P :: c) faultsE (measStep c m).castSucc.succ).toSymp
-            (measPauli c m).toSymp + 0 =
-          Symp.form (cumErr c faults'E' (measStep c m).castSucc).toSymp
-            (measPauli c m).toSymp + 0
-        rw [hcum]
       have hstep :
           (toFaultedQICCircuit (CircuitInstr.mpp P :: c) faults).kraus StabGate.ev ⟨i, j, q⟩ *
             Pauli.toMatrix E =
@@ -916,36 +894,25 @@ private theorem toFaultedQICCircuit_kraus_mul_toMatrix (c : FlatCircuit Q)
             Pauli.toMatrix (faults 0) * Pauli.toMatrix E = _
         rw [Matrix.mul_assoc, Matrix.mul_assoc, ← map_mul, measProj_mul_toMatrix,
           ← Matrix.mul_assoc]
-      rw [hstep, ih faults' E' q]
-      have hlast : (Fin.last (CircuitInstr.mpp P :: c).length) = (Fin.last c.length).succ := rfl
-      rw [hlast, hcum (Fin.last c.length), Matrix.mul_assoc]
-      let p0 : (toFaultedQICCircuit (CircuitInstr.mpp P :: c) faults).Index :=
-        Sigma.mk i (Sigma.mk j q)
-      have hr0 : (rawFaultedReadout (CircuitInstr.mpp P :: c) faults p0 +
-          recordShift (CircuitInstr.mpp P :: c) faultsE 0) (0 : Fin (numMeas c + 1)) =
-          StabGate.mppOutcome P j + Symp.form E'.toSymp P.toSymp := by
-        change StabGate.mppOutcome P j +
-          recordShift (CircuitInstr.mpp P :: c) faultsE 0 (0 : Fin (numMeas c + 1)) = _
-        rw [hshift0]
-      have hrS : (fun m : Fin (numMeas c) =>
-          (rawFaultedReadout (CircuitInstr.mpp P :: c) faults p0 +
-            recordShift (CircuitInstr.mpp P :: c) faultsE 0) m.succ) =
-          rawFaultedReadout c faults' q + recordShift c faults'E' 0 := by
-        funext m
-        change rawFaultedReadout c faults' q m +
-          recordShift (CircuitInstr.mpp P :: c) faultsE 0 m.succ = _
-        rw [hshiftSucc]
         rfl
-      change Pauli.toMatrix _ *
-          (branchOp c (rawFaultedReadout c faults' q + recordShift c faults'E' 0) *
-            Pauli.measProj P (StabGate.mppOutcome P j + Symp.form E'.toSymp P.toSymp)) =
-        Pauli.toMatrix _ *
-          (branchOp c (fun m : Fin (numMeas c) =>
-              (rawFaultedReadout (CircuitInstr.mpp P :: c) faults p0 +
-                recordShift (CircuitInstr.mpp P :: c) faultsE 0) m.succ) *
-            Pauli.measProj P ((rawFaultedReadout (CircuitInstr.mpp P :: c) faults p0 +
-              recordShift (CircuitInstr.mpp P :: c) faultsE 0) (0 : Fin (numMeas c + 1))))
-      rw [hrS, hr0]
+      -- the record of the first measurement, then those of the rest
+      let p₀ : (toFaultedQICCircuit (CircuitInstr.mpp P :: c) faults).Index :=
+        Sigma.mk i (Sigma.mk j q)
+      have hrec : rawFaultedReadout (CircuitInstr.mpp P :: c) faults p₀ +
+          recordShift (CircuitInstr.mpp P :: c) faultsE 0 =
+            Fin.cons (α := fun _ => F2)
+              (StabGate.mppOutcome P j + Symp.form E'.toSymp P.toSymp)
+              (rawFaultedReadout c faults' q + recordShift c faults'E' 0) := by
+        funext (m : Fin (numMeas c + 1))
+        refine Fin.cases ?_ (fun m => ?_) m
+        · change StabGate.mppOutcome P j + (Symp.form (faultsE 0).toSymp P.toSymp + 0) = _
+          simp [faultsE, E']
+        · exact congrArg (fun R : Pauli Q => rawFaultedReadout c faults' q m +
+            (Symp.form R.toSymp (measPauli c m).toSymp + 0)) (hcum (measStep c m).castSucc)
+      change (toFaultedQICCircuit (CircuitInstr.mpp P :: c) faults).kraus StabGate.ev p₀ * _ =
+        _ * branchOp _ (rawFaultedReadout _ faults p₀ + _)
+      rw [hrec, hstep, ih faults' E' q, Matrix.mul_assoc]
+      rfl
 
 /-- **Exact Pauli-propagation Kraus intertwining**: on every branch `p`, the Kraus operator of a
 fault-injected circuit equals the final cumulative Pauli error `toMatrix (cumErr c faults last)`

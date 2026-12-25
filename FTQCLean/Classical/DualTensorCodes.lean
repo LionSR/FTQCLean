@@ -157,16 +157,6 @@ theorem dualTensor_eq_dual_productCode (C₁ : LinearCode K ι₁) (C₂ : Linea
 
 variable [DecidableEq K]
 
-omit [Fintype ι₂] in
-theorem card_filter_ne_zero_le_sum {α : Type*} [Fintype α] (f : α → ℕ) :
-    #{a | f a ≠ 0} ≤ ∑ a, f a :=
-  calc #{a | f a ≠ 0} = ∑ _a ∈ ({a | f a ≠ 0} : Finset α), 1 := by simp
-    _ ≤ ∑ a ∈ ({a | f a ≠ 0} : Finset α), f a := Finset.sum_le_sum fun a ha => by
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
-        omega
-    _ ≤ ∑ a, f a :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ => Nat.zero_le _
-
 /-- The weight of an array is the sum of the weights of its columns. -/
 theorem hammingNorm_eq_sum_cols (x : ι₁ × ι₂ → K) :
     hammingNorm x = ∑ j, hammingNorm (col x j) := by
@@ -174,6 +164,13 @@ theorem hammingNorm_eq_sum_cols (x : ι₁ × ι₂ → K) :
   rw [Finset.card_filter, Fintype.sum_prod_type_right]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [Finset.card_filter]
+
+/-- `s` columns of weight at least `d` give weight at least `s d`. -/
+theorem card_mul_le_hammingNorm_of_cols {x : ι₁ × ι₂ → K} {s : Finset ι₂} {d : ℕ}
+    (h : ∀ j ∈ s, d ≤ hammingNorm (col x j)) : s.card * d ≤ hammingNorm x := by
+  rw [hammingNorm_eq_sum_cols, ← smul_eq_mul]
+  exact (Finset.card_nsmul_le_sum _ _ _ h).trans
+    (Finset.sum_le_sum_of_subset (Finset.subset_univ _))
 
 /-- **Distance of dual tensor codes**: every nonzero word of `C₁ ⊗ K^ι₂ + K^ι₁ ⊗ C₂` has weight at
 least `min d₁ d₂`. -/
@@ -187,18 +184,10 @@ theorem min_le_hammingNorm_of_mem_dualTensor {C₁ : LinearCode K ι₁} {C₂ :
   -- the rows and columns touched by `x`
   set R : Finset ι₁ := {i | row x i ≠ 0}
   set S : Finset ι₂ := {j | col x j ≠ 0}
-  have hRcard : R.card ≤ hammingNorm x := by
-    rw [hammingNorm_eq_sum_rows]
-    refine le_of_eq_of_le ?_ (card_filter_ne_zero_le_sum _)
-    congr 1
-    ext i
-    simp [R, hammingNorm_eq_zero]
-  have hScard : S.card ≤ hammingNorm x := by
-    rw [hammingNorm_eq_sum_cols]
-    refine le_of_eq_of_le ?_ (card_filter_ne_zero_le_sum _)
-    congr 1
-    ext j
-    simp [S, hammingNorm_eq_zero]
+  have hRcard := card_mul_le_hammingNorm_of_rows (x := x) (s := R) (d := 1)
+    fun i hi => Nat.one_le_iff_ne_zero.2 (hammingNorm_ne_zero_iff.2 (Finset.mem_filter.1 hi).2)
+  have hScard := card_mul_le_hammingNorm_of_cols (x := x) (s := S) (d := 1)
+    fun j hj => Nat.one_le_iff_ne_zero.2 (hammingNorm_ne_zero_iff.2 (Finset.mem_filter.1 hj).2)
   have hR := inf_supp_eq_bot h₁ (R := R) (by omega)
   have hS := inf_supp_eq_bot h₂ (R := S) (by omega)
   apply hx0
@@ -214,21 +203,13 @@ theorem min_le_hammingNorm_of_mem_dualTensor {C₁ : LinearCode K ι₁} {C₂ :
   obtain ⟨v, hv, hv'⟩ := exists_dual_eq_single_on hS j₀
   have h0 := dotProduct_tensor_eq_zero hx hu hv
   have hval : x ⬝ᵥ tensor u v = x (i₀, j₀) := by
-    unfold dotProduct
-    rw [Finset.sum_eq_single (i₀, j₀)]
-    · rw [tensor, hu' _ (hmemR (i₀, j₀) hne), hv' _ (hmemS (i₀, j₀) hne)]
-      simp
-    · intro p _ hp
-      by_cases hxp : x p = 0
-      · simp [hxp]
-      · rw [tensor, hu' _ (hmemR p hxp), hv' _ (hmemS p hxp)]
-        obtain ⟨p₁, p₂⟩ := p
-        by_cases h1 : p₁ = i₀
-        · have h2 : p₂ ≠ j₀ := fun h2 => hp (by rw [h1, h2])
-          simp [Pi.single_apply, h2]
-        · simp [Pi.single_apply, h1]
-    · intro h
-      exact absurd (Finset.mem_univ _) h
+    rw [← mul_one (x (i₀, j₀)), ← dotProduct_single]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    by_cases hxp : x p = 0
+    · simp [hxp]
+    · rw [tensor, hu' _ (hmemR p hxp), hv' _ (hmemS p hxp)]
+      simp only [Pi.single_apply, Prod.ext_iff, ite_and, mul_ite, mul_one, mul_zero]
+      split_ifs <;> rfl
   exact hne (hval ▸ h0)
 
 /-- The distance of `C₁ ⊗ K^ι₂ + K^ι₁ ⊗ C₂` is the smaller of the two distances, for nonzero

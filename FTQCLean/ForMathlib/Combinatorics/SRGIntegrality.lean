@@ -175,39 +175,28 @@ theorem multiplicities [Nonempty V] (h : G.IsSRGWith n k ℓ μ)
   set t := Real.sqrt (a ^ 2 + 4 * c)
   have ht0 : 0 < t := Real.sqrt_pos.2 hΔ
   have ht2 : t ^ 2 = a ^ 2 + 4 * c := Real.sq_sqrt hΔ.le
-  set R : Matrix V V ℝ := t⁻¹ • M
-  have hRR : R * R = F := by
-    simp only [R, Matrix.smul_mul, Matrix.mul_smul, hM2, smul_smul]
-    rw [← ht2, show t⁻¹ * (t⁻¹ * t ^ 2) = 1 by field_simp, one_smul]
-  have hRF : R * F = R := by simp only [R, Matrix.smul_mul, hMF]
-  have hFR : F * R = R := by simp only [R, Matrix.mul_smul, hFM]
-  have hP : ((1 / 2 : ℝ) • (F + R)) * ((1 / 2 : ℝ) • (F + R)) = (1 / 2 : ℝ) • (F + R) := by
-    simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_add, Matrix.add_mul, hFF, hRR,
-      hRF, hFR]
-    module
-  have hQ : ((1 / 2 : ℝ) • (F - R)) * ((1 / 2 : ℝ) • (F - R)) = (1 / 2 : ℝ) • (F - R) := by
-    simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_sub, Matrix.sub_mul, hFF, hRR,
-      hRF, hFR]
-    module
-  obtain ⟨f, hf⟩ := exists_nat_trace_of_idem hP
-  obtain ⟨g, hg⟩ := exists_nat_trace_of_idem hQ
+  -- the projections on the two eigenspaces orthogonal to the constants
+  have hP : ∀ s : ℝ, s ≠ 0 → s ^ 2 = a ^ 2 + 4 * c →
+      ((1 / 2 : ℝ) • F + (1 / (2 * s)) • M) * ((1 / 2 : ℝ) • F + (1 / (2 * s)) • M) =
+        (1 / 2 : ℝ) • F + (1 / (2 * s)) • M := by
+    intro s hs hs2
+    simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_add, Matrix.add_mul, hFF, hM2,
+      hMF, hFM, ← hs2, smul_smul, smul_add]
+    match_scalars <;> field_simp <;> ring
+  obtain ⟨f, hf⟩ := exists_nat_trace_of_idem (hP t ht0.ne' ht2)
+  obtain ⟨g, hg⟩ := exists_nat_trace_of_idem (hP (-t) (neg_ne_zero.2 ht0.ne') (by rw [neg_sq, ht2]))
+  simp only [Matrix.trace_add, Matrix.trace_smul, htrF, htrM, smul_eq_mul] at hf hg
   refine ⟨f, g, ?_, ?_⟩
-  · have : (f : ℝ) + g = n - 1 := by
-      rw [← hf, ← hg, ← htrF]
-      simp only [Matrix.trace_smul, Matrix.trace_add, Matrix.trace_sub, smul_eq_mul]
-      ring
-    have hn1 : 1 ≤ n := by
+  · have hn1 : 1 ≤ n := by
       rw [← h.card]; exact Fintype.card_pos
     have : ((f + g : ℕ) : ℝ) = ((n - 1 : ℕ) : ℝ) := by
-      rw [Nat.cast_sub hn1]; push_cast; linarith
-    exact_mod_cast this
-  · have htrR : R.trace = f - g := by
-      rw [← hf, ← hg]
-      simp only [Matrix.trace_smul, Matrix.trace_add, Matrix.trace_sub, smul_eq_mul]
+      rw [Nat.cast_sub hn1, Nat.cast_add, ← hf, ← hg]
+      field_simp
       ring
-    rw [← htrR, ← htrM]
-    simp only [R, Matrix.trace_smul, smul_eq_mul]
+    exact_mod_cast this
+  · rw [← hf, ← hg]
     field_simp
+    ring
 
 omit [DecidableEq V] in
 /-- **The integrality condition with divisibility.** If `G` is not a conference graph, then

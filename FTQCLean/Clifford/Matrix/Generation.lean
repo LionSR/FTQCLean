@@ -215,43 +215,22 @@ theorem exists_smul_mem_closure_gateSet (U : Clifford ι) :
     ∃ c : ℂ, ∃ V ∈ Subgroup.closure (gateSet ι),
       ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
         c • (V : Matrix (ι → F2) (ι → F2) ℂ) := by
-  have hsurj : ∀ φ ∈ Subgroup.closure (PauliAut.gateSet ι),
-      ∃ V : Matrix.unitaryGroup (ι → F2) ℂ, ∃ hV : V ∈ Subgroup.closure (gateSet ι),
-        conjAut ⟨V, closure_gateSet_le hV⟩ = φ := by
-    intro φ hφ
-    induction hφ using Subgroup.closure_induction with
-    | mem ψ hψ =>
-      rcases hψ with (⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨c, t, hct, rfl⟩
-      · refine ⟨⟨hadamard j, hadamard_mem_unitaryGroup j⟩,
-          Subgroup.subset_closure (Or.inl ⟨j, rfl⟩), ?_⟩
-        exact (exists_conjAut_eq_of_forall_mul_eq (hadamard_mem_unitaryGroup j)
-          (PauliAut.hadamard j) (hadamard_mul_toMatrix j)).2
-      · refine ⟨⟨phaseGate j, rot_mem_unitaryGroup (Real.pi / 4) j⟩,
-          Subgroup.subset_closure (Or.inr (Or.inl ⟨j, rfl⟩)), ?_⟩
-        exact (exists_conjAut_eq_of_forall_mul_eq (rot_mem_unitaryGroup (Real.pi / 4) j)
-          (PauliAut.phaseGate j) (phaseGate_mul_toMatrix j)).2
-      · refine ⟨⟨cnot c t, cnot_mem_unitaryGroup hct⟩,
-          Subgroup.subset_closure (Or.inr (Or.inr ⟨c, t, hct, rfl⟩)), ?_⟩
-        exact (exists_conjAut_eq_of_forall_mul_eq (cnot_mem_unitaryGroup hct)
-          (PauliAut.cnot c t hct) (cnot_mul_toMatrix c t hct)).2
-    | one =>
-      exact ⟨1, one_mem _, map_one conjAut⟩
-    | mul x y _ _ ihx ihy =>
-      obtain ⟨Vx, hVx, hx⟩ := ihx
-      obtain ⟨Vy, hVy, hy⟩ := ihy
-      exact ⟨Vx * Vy, mul_mem hVx hVy, by
-        change conjAut (⟨Vx, closure_gateSet_le hVx⟩ * ⟨Vy, closure_gateSet_le hVy⟩) = x * y
-        rw [map_mul, hx, hy]⟩
-    | inv x _ ihx =>
-      obtain ⟨Vx, hVx, hx⟩ := ihx
-      exact ⟨Vx⁻¹, inv_mem hVx, by
-        change conjAut (⟨Vx, closure_gateSet_le hVx⟩⁻¹) = x⁻¹
-        rw [map_inv, hx]⟩
-  have hmem : conjAut U ∈ Subgroup.closure (PauliAut.gateSet ι) := by
-    rw [PauliAut.closure_gateSet]
-    exact Subgroup.mem_top _
-  obtain ⟨V, hV, hconj⟩ := hsurj (conjAut U) hmem
-  let V' : Clifford ι := ⟨V, closure_gateSet_le hV⟩
+  have hsurj : Subgroup.closure (PauliAut.gateSet ι) ≤
+      ((Subgroup.closure (gateSet ι)).subgroupOf (Clifford ι)).map conjAut := by
+    refine (Subgroup.closure_le _).2 ?_
+    rintro _ ((⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨c, t, hct, rfl⟩)
+    · obtain ⟨h, hφ⟩ := exists_conjAut_eq_of_forall_mul_eq (hadamard_mem_unitaryGroup j)
+        (PauliAut.hadamard j) (hadamard_mul_toMatrix j)
+      exact ⟨_, Subgroup.subset_closure (.inl ⟨j, rfl⟩), hφ⟩
+    · obtain ⟨h, hφ⟩ := exists_conjAut_eq_of_forall_mul_eq (rot_mem_unitaryGroup (Real.pi / 4) j)
+        (PauliAut.phaseGate j) (phaseGate_mul_toMatrix j)
+      exact ⟨_, Subgroup.subset_closure (.inr (.inl ⟨j, rfl⟩)), hφ⟩
+    · obtain ⟨h, hφ⟩ := exists_conjAut_eq_of_forall_mul_eq (cnot_mem_unitaryGroup hct)
+        (PauliAut.cnot c t hct) (cnot_mul_toMatrix c t hct)
+      exact ⟨_, Subgroup.subset_closure (.inr (.inr ⟨c, t, hct, rfl⟩)), hφ⟩
+  obtain ⟨⟨V, hVC⟩, hV, hconj⟩ :=
+    hsurj (PauliAut.closure_gateSet (ι := ι) ▸ Subgroup.mem_top (conjAut U))
+  let V' : Clifford ι := ⟨V, hVC⟩
   have hker : U * V'⁻¹ ∈ (conjAut (ι := ι)).ker := by
     rw [MonoidHom.mem_ker, map_mul, map_inv, hconj, mul_inv_cancel]
   obtain ⟨c, hc⟩ := mem_ker_conjAut.1 hker

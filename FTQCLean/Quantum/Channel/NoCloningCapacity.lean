@@ -130,7 +130,7 @@ theorem ptRight_map_prod {γ δ : Type} [Fintype α] [Fintype β] [DecidableEq �
     (D₁ : KrausFamily α γ) {D₂ : KrausFamily β δ} (hD₂ : D₂.IsTP) :
     ptRightLM ∘ₗ (D₁.prod D₂).map = D₁.map ∘ₗ ptRightLM := by
   classical
-  refine linearMap_ext_single fun ⟨x, y⟩ ⟨x', y'⟩ ↦ ?_
+  refine IndependentNoise.linearMap_ext_single fun ⟨x, y⟩ ⟨x', y'⟩ ↦ ?_
   simp only [LinearMap.comp_apply, ptRightLM_apply, single_prod_eq_kronecker,
     KrausFamily.map_prod, partialTraceRight_kronecker, KrausFamily.trace_map hD₂, map_smul]
 
@@ -140,7 +140,7 @@ theorem ptLeft_map_prod {γ δ : Type} [Fintype α] [DecidableEq α] [Fintype β
     {D₁ : KrausFamily α γ} (hD₁ : D₁.IsTP) (D₂ : KrausFamily β δ) :
     ptLeftLM ∘ₗ (D₁.prod D₂).map = D₂.map ∘ₗ ptLeftLM := by
   classical
-  refine linearMap_ext_single fun ⟨x, y⟩ ⟨x', y'⟩ ↦ ?_
+  refine IndependentNoise.linearMap_ext_single fun ⟨x, y⟩ ⟨x', y'⟩ ↦ ?_
   simp only [LinearMap.comp_apply, ptLeftLM_apply, single_prod_eq_kronecker,
     KrausFamily.map_prod, partialTraceLeft_kronecker, KrausFamily.trace_map hD₁, map_smul]
 
@@ -161,131 +161,52 @@ theorem entFidelity_eq_of_apply {ι : Type} [Fintype ι] (Λ : Matrix k k ℂ �
   simp_rw [h]
   rw [sum_sum_sum_mul_star, Complex.ofReal_re]
 
-/-- An elementary inequality: if `w² ≤ (m - 1) t` then `(u + w)² ≤ (m + 1)/2 u² + (m + 1) t`. -/
-theorem sq_add_le_of_sq_le {u w t m : ℝ} (hm : 1 ≤ m) (ht : 0 ≤ t) (hw : w ^ 2 ≤ (m - 1) * t) :
-    (u + w) ^ 2 ≤ (m + 1) / 2 * u ^ 2 + (m + 1) * t := by
-  rcases eq_or_lt_of_le hm with h | h
-  · subst h
-    have hw0 : w = 0 := by nlinarith [sq_nonneg w]
-    subst hw0
-    nlinarith [sq_nonneg u]
-  · have hm1 : 0 < m - 1 := by linarith
-    have key : 0 ≤ (m - 1) * ((m + 1) / 2 * u ^ 2 + (m + 1) * t - (u + w) ^ 2) := by
-      nlinarith [sq_nonneg ((m - 1) * u - 2 * w)]
-    nlinarith [(mul_nonneg_iff_of_pos_left hm1).mp key]
-
-/-- A sum split off at one point: `∑_x f x = f c + ∑_x [x ≠ c] f x`. -/
-theorem sum_eq_add_sum_ne (f : k → ℂ) (c : k) :
-    ∑ x, f x = f c + ∑ x, if x = c then 0 else f x := by
-  have h : f c = ∑ x, if x = c then f x else 0 := by simp
-  rw [h, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  split_ifs <;> simp
-
-/-- `|∑_x [x ≠ c] f x|² ≤ (M - 1) ∑_x [x ≠ c] |f x|²`. -/
-theorem normSq_sum_ne_le (f : k → ℂ) (c : k) :
-    Complex.normSq (∑ x, if x = c then 0 else f x) ≤
-      ((Fintype.card k : ℝ) - 1) * ∑ x, if x = c then 0 else Complex.normSq (f x) := by
-  have h := normSq_sum_mul_le (fun x ↦ if x = c then (0 : ℂ) else 1)
-    (fun x ↦ if x = c then 0 else f x)
-  have h1 : ∑ x, Complex.normSq (if x = c then (0 : ℂ) else 1) = (Fintype.card k : ℝ) - 1 := by
-    have : ∀ x, Complex.normSq (if x = c then (0 : ℂ) else 1) = 1 - if x = c then 1 else 0 :=
-      fun x ↦ by split_ifs <;> simp
-    simp only [this, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      mul_one, Finset.sum_ite_eq', mem_univ, ite_true]
-  have h2 : ∀ x, (if x = c then (0 : ℂ) else 1) * (if x = c then 0 else f x) =
-      if x = c then 0 else f x := fun x ↦ by split_ifs <;> simp
-  have h3 : ∀ x, Complex.normSq (if x = c then 0 else f x) =
-      if x = c then 0 else Complex.normSq (f x) := fun x ↦ by split_ifs <;> simp
-  simp only [h2, h3, h1] at h
-  exact h
-
 omit [DecidableEq k] in
 /-- **The combinatorial core of quantitative no-cloning.** For any `v : k × k → k → ℂ`, the
 "first-copy" sums `a_c = ∑_x v(x, c, x)` and the "second-copy" sums `b_c = ∑_x v(c, x, x)`
-satisfy `∑_c (|a_c|² + |b_c|²) ≤ (M + 1) ∑ |v|²`. -/
+satisfy `∑_c (|a_c|² + |b_c|²) ≤ (M + 1) ∑ |v|²`.
+
+Cauchy–Schwarz with weight `1/2` on the term `x = c`, which occurs in both sums, and weight `1` on
+the others gives the factor `2 + (M - 1)`. -/
 theorem sum_normSq_first_add_second_le (v : k × k → k → ℂ) :
     ∑ c, Complex.normSq (∑ x, v (x, c) x) + ∑ c, Complex.normSq (∑ x, v (c, x) x) ≤
       ((Fintype.card k : ℝ) + 1) * ∑ y, ∑ x, Complex.normSq (v y x) := by
   classical
-  set m : ℝ := (Fintype.card k : ℝ)
-  rcases isEmpty_or_nonempty k with hk | hk
-  · simp
-  have hm : 1 ≤ m := by
-    have : 1 ≤ Fintype.card k := Fintype.card_pos
-    simp only [m]
-    exact_mod_cast this
-  -- the pieces of the sums
-  set s : k → ℂ := fun c ↦ v (c, c) c
-  set SA : k → ℝ := fun c ↦ ∑ x, if x = c then 0 else Complex.normSq (v (x, c) x)
-  set SB : k → ℝ := fun c ↦ ∑ x, if x = c then 0 else Complex.normSq (v (c, x) x)
-  have hSA : ∀ c, 0 ≤ SA c := fun c ↦ Finset.sum_nonneg fun x _ ↦ by
-    split_ifs <;> simp [Complex.normSq_nonneg]
-  have hSB : ∀ c, 0 ≤ SB c := fun c ↦ Finset.sum_nonneg fun x _ ↦ by
-    split_ifs <;> simp [Complex.normSq_nonneg]
-  have hone : ∀ (c : k) (f : k → ℂ) (S : ℝ), 0 ≤ S →
-      Complex.normSq (∑ x, if x = c then 0 else f x) ≤ (m - 1) * S →
-      Complex.normSq (f c + ∑ x, if x = c then 0 else f x) ≤
-        (m + 1) / 2 * Complex.normSq (f c) + (m + 1) * S := by
-    intro c f S hS hA
-    set A := ∑ x, if x = c then 0 else f x
-    have hn : ‖f c + A‖ ≤ ‖f c‖ + ‖A‖ := norm_add_le _ _
-    rw [Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq] at *
-    calc ‖f c + A‖ ^ 2 ≤ (‖f c‖ + ‖A‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hn 2
-      _ ≤ _ := sq_add_le_of_sq_le hm hS hA
-  have hper : ∀ c, Complex.normSq (∑ x, v (x, c) x) + Complex.normSq (∑ x, v (c, x) x) ≤
-      (m + 1) * (Complex.normSq (s c) + SA c + SB c) := by
-    intro c
-    have h1 := hone c (fun x ↦ v (x, c) x) (SA c) (hSA c)
-      (normSq_sum_ne_le (fun x ↦ v (x, c) x) c)
-    have h2 := hone c (fun x ↦ v (c, x) x) (SB c) (hSB c)
-      (normSq_sum_ne_le (fun x ↦ v (c, x) x) c)
-    rw [sum_eq_add_sum_ne (fun x ↦ v (x, c) x) c, sum_eq_add_sum_ne (fun x ↦ v (c, x) x) c]
-    have := h1.trans_eq rfl
-    nlinarith
-  -- the counting: the pieces are disjoint parts of the total weight
-  have hcount : ∑ c, (Complex.normSq (s c) + SA c + SB c) ≤
-      ∑ y, ∑ x, Complex.normSq (v y x) := by
-    have hswapA : ∑ c, SA c = ∑ x, ∑ c, if c = x then 0 else Complex.normSq (v (x, c) x) := by
-      simp only [SA]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
-      simp only [eq_comm]
-    have hswapB : ∑ c, SB c = ∑ x, ∑ c, if c = x then 0 else Complex.normSq (v (c, x) x) := by
-      simp only [SB]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
-      simp only [eq_comm]
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hswapA, hswapB,
-      ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.sum_comm]
-    refine Finset.sum_le_sum fun x _ ↦ ?_
-    set w : k × k → ℝ := fun y ↦ Complex.normSq (v y x)
-    have hw : ∀ y, 0 ≤ w y := fun y ↦ Complex.normSq_nonneg _
-    have hg : ∀ y : k × k, (if y.1 = x ∧ y.2 = x then w y else 0) +
-        (if y.1 = x ∧ y.2 ≠ x then w y else 0) + (if y.2 = x ∧ y.1 ≠ x then w y else 0) ≤
-        w y := fun y ↦ by
-      by_cases h1 : y.1 = x <;> by_cases h2 : y.2 = x <;> simp [h1, h2, hw y]
-    have e1 : ∑ y : k × k, (if y.1 = x ∧ y.2 = x then w y else 0) = Complex.normSq (s x) := by
-      rw [Fintype.sum_prod_type]
-      simp [ite_and, w, s]
-    have e2 : ∑ y : k × k, (if y.1 = x ∧ y.2 ≠ x then w y else 0) =
-        ∑ c, if c = x then 0 else Complex.normSq (v (x, c) x) := by
-      rw [Fintype.sum_prod_type]
-      simp [ite_and, ite_not, w]
-    have e3 : ∑ y : k × k, (if y.2 = x ∧ y.1 ≠ x then w y else 0) =
-        ∑ c, if c = x then 0 else Complex.normSq (v (c, x) x) := by
-      rw [Fintype.sum_prod_type, Finset.sum_comm]
-      simp [ite_and, ite_not, w]
-    have hT := Finset.sum_le_sum fun (y : k × k) (_ : y ∈ univ) ↦ hg y
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, e1, e2, e3] at hT
-    exact hT
-  calc ∑ c, Complex.normSq (∑ x, v (x, c) x) + ∑ c, Complex.normSq (∑ x, v (c, x) x)
-      = ∑ c, (Complex.normSq (∑ x, v (x, c) x) + Complex.normSq (∑ x, v (c, x) x)) :=
-        (Finset.sum_add_distrib).symm
-    _ ≤ ∑ c, (m + 1) * (Complex.normSq (s c) + SA c + SB c) := Finset.sum_le_sum fun c _ ↦ hper c
-    _ = (m + 1) * ∑ c, (Complex.normSq (s c) + SA c + SB c) := (Finset.mul_sum _ _ _).symm
-    _ ≤ (m + 1) * ∑ y, ∑ x, Complex.normSq (v y x) :=
-        mul_le_mul_of_nonneg_left hcount (by linarith)
+  have hCS : ∀ (c : k) (f : k → ℂ), Complex.normSq (∑ x, f x) ≤
+      ((Fintype.card k : ℝ) + 1) * ∑ x, (if x = c then 1 / 2 else 1) * Complex.normSq (f x) := by
+    intro c f
+    simp only [Complex.normSq_eq_norm_sq]
+    calc ‖∑ x, f x‖ ^ 2 ≤ (∑ x, ‖f x‖) ^ 2 := by gcongr; exact norm_sum_le _ _
+      _ ≤ (∑ x, (1 + if x = c then 1 else 0)) *
+            ∑ x, (if x = c then 1 / 2 else 1) * ‖f x‖ ^ 2 := by
+          refine Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun x _ ↦ ?_) (fun x _ ↦ ?_)
+            fun x _ ↦ ?_
+          · split_ifs <;> norm_num
+          · split_ifs <;> positivity
+          · exact le_of_eq (by split_ifs <;> ring)
+      _ = _ := by simp [Finset.sum_add_distrib]
+  -- for fixed `x` the terms `v(x, c, x)` and `v(c, x, x)` meet only in `v(x, x, x)`
+  have hx : ∀ (x : k) (w : k × k → ℝ), (∀ y, 0 ≤ w y) →
+      ∑ c, (if x = c then 1 / 2 else 1) * w (x, c) + ∑ c, (if x = c then 1 / 2 else 1) * w (c, x) ≤
+        ∑ y, w y := by
+    intro x w hw
+    calc _ = ∑ y : k × k, ((if x = y.1 then (if x = y.2 then 1 / 2 else 1) * w y else 0) +
+          if x = y.2 then (if x = y.1 then 1 / 2 else 1) * w y else 0) := by
+          rw [Finset.sum_add_distrib, Fintype.sum_prod_type, Fintype.sum_prod_type]
+          congr 1
+          · rw [Finset.sum_comm]
+            simp
+          · simp
+      _ ≤ _ := Finset.sum_le_sum fun y _ ↦ by
+          have := hw y
+          split_ifs <;> linarith
+  refine (add_le_add (Finset.sum_le_sum fun c _ ↦ hCS c _)
+    (Finset.sum_le_sum fun c _ ↦ hCS c _)).trans ?_
+  rw [← Finset.mul_sum, ← Finset.mul_sum, ← mul_add, Finset.sum_comm (γ := k),
+    Finset.sum_comm (γ := k) (f := fun c x ↦ _ * Complex.normSq (v (c, x) x)),
+    Finset.sum_comm (γ := k × k), ← Finset.sum_add_distrib]
+  gcongr with x
+  exact hx x (fun y ↦ Complex.normSq (v y x)) fun y ↦ Complex.normSq_nonneg _
 
 /-- **Quantitative no-cloning.** For a channel `Ω` from a system `k` of dimension `M` into two
 copies of `k`, the entanglement fidelities of its two marginals satisfy
@@ -419,20 +340,20 @@ theorem IsSymmExt.pow {Γ : KrausFamily α (β × β)} {N : KrausFamily α β} (
     (n : ℕ) : IsSymmExt (symmExtPow Γ n) (N.tensorPow n) := by
   classical
   refine ⟨isTP_symmExtPow h.isTP n, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
-  · have := linearMap_ext_single (f := ptRightLM ∘ₗ (symmExtPow Γ n).map)
-      (g := (N.tensorPow n).map) fun x x' ↦ by
+  · have := IndependentNoise.linearMap_ext_single (L := ptRightLM ∘ₗ (symmExtPow Γ n).map)
+      (L' := (N.tensorPow n).map) fun x x' ↦ by
         rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPow, Matrix.single_eq_piKronecker,
           KrausFamily.tensorPow, ManyBody.map_prodFamily_piKronecker,
           partialTraceRight_submatrix_piKron, KrausFamily.tensorPow,
-          ManyBody.map_prodFamily_piKronecker]
+              ManyBody.map_prodFamily_piKronecker]
         simp only [h.left]
     exact congrArg (· ρ) this
-  · have := linearMap_ext_single (f := ptLeftLM ∘ₗ (symmExtPow Γ n).map)
-      (g := (N.tensorPow n).map) fun x x' ↦ by
+  · have := IndependentNoise.linearMap_ext_single (L := ptLeftLM ∘ₗ (symmExtPow Γ n).map)
+      (L' := (N.tensorPow n).map) fun x x' ↦ by
         rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPow, Matrix.single_eq_piKronecker,
           KrausFamily.tensorPow, ManyBody.map_prodFamily_piKronecker,
           partialTraceLeft_submatrix_piKron, KrausFamily.tensorPow,
-          ManyBody.map_prodFamily_piKronecker]
+              ManyBody.map_prodFamily_piKronecker]
         simp only [h.right]
     exact congrArg (· ρ) this
 

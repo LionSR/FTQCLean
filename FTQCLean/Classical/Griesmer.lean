@@ -355,30 +355,20 @@ theorem le_card_aux : ∀ (k : ℕ) (C : LinearCode F2 ι) (S : Finset ι) (d : 
       split_ifs with hiD
       · rfl
       · exact hS x hx i (fun h => hi (Finset.mem_sdiff.2 ⟨h, hiD⟩))
+    have hres : ∀ x ∈ C, x ≠ 0 → x ≠ c → w ≤ 2 * hammingNorm (mask D x) := fun x hx hx0 hxc =>
+      le_two_mul_hammingNorm_mask D (fun i => by simp [D]) hDw (hmin x ⟨hx, hx0⟩)
+        (hmin (x + c) ⟨C.add_mem hx hcC, fun h =>
+          hxc (add_right_cancel (h.trans (F2.vec_add_self c).symm))⟩)
+    have hdw : d ≤ w := hd c hcC hc0
     -- its distance is at least `⌈d / 2⌉`
     have hd' : ∀ y ∈ C', y ≠ 0 → (d + 1) / 2 ≤ hammingNorm y := by
       rintro y ⟨x, hx, rfl⟩ hy
-      have hx0 : x ≠ 0 := by rintro rfl; exact hy (map_zero _)
-      have hxc : x + c ≠ 0 := by
-        intro h
-        have : x = c := by
-          ext i
-          have := congrFun h i
-          simp only [Pi.add_apply, Pi.zero_apply] at this
-          revert this; generalize x i = u; generalize c i = v; revert u v; decide
-        apply hy
-        rw [this]
-        ext i
-        simp only [mask_apply, Pi.zero_apply]
-        split_ifs with hi
-        · rfl
-        · simpa [D] using hi
-      have h1 := hmin x ⟨hx, hx0⟩
-      have h2 := hmin (x + c) ⟨C.add_mem hx hcC, hxc⟩
-      have := le_two_mul_hammingNorm_mask D (fun i => by simp [D]) hDw h1 h2
-      have := hd c hcC hc0
+      have := hres x hx (by rintro rfl; exact hy (map_zero _)) (by
+        rintro rfl
+        refine hy (funext fun i => ?_)
+        simp +contextual [mask_apply, D])
       omega
-    -- its dimension is at least `k`
+    -- its dimension is at least `k`, since only `0` and `c` have residue `0`
     have hk' : k ≤ finrank F2 C' := by
       have hrn := LinearMap.finrank_range_add_finrank_ker ((mask D).domRestrict C)
       rw [LinearMap.range_domRestrict] at hrn
@@ -386,33 +376,18 @@ theorem le_card_aux : ∀ (k : ℕ) (C : LinearCode F2 ι) (S : Finset ι) (d : 
       have hker : LinearMap.ker ((mask D).domRestrict C) ≤ Submodule.span F2 {⟨c, hcC⟩} := by
         rintro ⟨x, hx⟩ hxk
         rw [LinearMap.mem_ker, LinearMap.domRestrict_apply] at hxk
-        by_cases hx0 : x = 0
-        · subst hx0; exact Submodule.zero_mem _
-        · have hsupp : ∀ i, x i ≠ 0 → i ∈ D := by
-            intro i hi
-            by_contra h
-            have := congrFun hxk i
-            simp only [mask_apply, h, ite_false, Pi.zero_apply] at this
-            exact hi this
-          have hwx := hmin x ⟨hx, hx0⟩
-          have hsub : ({i | x i ≠ 0} : Finset ι) ⊆ D := fun i hi => hsupp i (by simpa using hi)
-          have heq : ({i | x i ≠ 0} : Finset ι) = D :=
-            Finset.eq_of_subset_of_card_le hsub (by rw [hDw]; exact hwx)
-          have : x = c := by
-            ext i
-            have := congrArg (i ∈ ·) heq
-            simp only [D, Finset.mem_filter, Finset.mem_univ, true_and, eq_iff_iff] at this
-            rw [ne_zero_iff_eq_one, ne_zero_iff_eq_one] at this
-            revert this; generalize x i = u; generalize c i = v; revert u v; decide
-          subst this
-          exact Submodule.mem_span_singleton_self _
+        rw [Submodule.mem_span_singleton]
+        by_contra! h
+        have := hres x hx (by rintro rfl; exact h 0 (by simp; rfl))
+          (by rintro rfl; exact h 1 (one_smul _ _))
+        rw [hxk, hammingNorm_zero] at this
+        exact hc0 (hammingNorm_eq_zero.1 (by omega))
       have h1 := Submodule.finrank_mono hker
       have h2 := finrank_span_le_card (R := F2) ({⟨c, hcC⟩} : Set C)
       simp only [Set.toFinset_singleton, Finset.card_singleton] at h2
       omega
     have ih := le_card_aux k C' (S \ D) ((d + 1) / 2) hk' hS' hd'
     rw [Finset.card_sdiff_of_subset hDS] at ih
-    have hdw : d ≤ w := hd c hcC hc0
     have := Finset.card_le_card hDS
     simp only [g]
     omega

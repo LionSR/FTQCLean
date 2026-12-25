@@ -268,8 +268,12 @@ only Pauli corrections and the choice of the phase gates. For every noise there 
 Restrictions:
 
 * The waits that the factories need are not listed as locations, so they have no faults.
+  `constant_overhead_universal_timed_law` does not have this restriction.
 * The faults of a factory do not depend on its measurement outcomes.
-* The classical computation has no faults and takes no time. Its size is not bounded. -/
+* The classical computation has no faults and takes no time. Its size is not bounded.
+* The time that a factory needs is not compared with the length of a step of the computation. The
+  bound on the space is for the factories of two steps.
+  `constant_overhead_universal_timed_law` has a bound at every time. -/
 theorem constant_overhead_universal_law {C : ∀ m, CSSCode (F.Q m)}
     (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m))
     (hCk : ∀ m, F.k m ≤ (C m).toStabCode.numLogical) (S κ c : ℕ)

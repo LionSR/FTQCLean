@@ -287,8 +287,8 @@ theorem map_pi_split (K : ∀ i, KrausFamily (X i) (Y i)) (ρ : Matrix (∀ i, X
   classical
   set eX := Equiv.piEquivPiSubtypeProd p X
   set eY := Equiv.piEquivPiSubtypeProd p Y
-  have h := linearMap_ext_single (f := (ManyBody.prodFamily K).map)
-    (g := (reindexLinearEquiv ℂ ℂ eY.symm eY.symm).toLinearMap ∘ₗ
+  have h := IndependentNoise.linearMap_ext_single (L := (ManyBody.prodFamily K).map)
+    (L' := (reindexLinearEquiv ℂ ℂ eY.symm eY.symm).toLinearMap ∘ₗ
       ((ManyBody.prodFamily fun i : {i // p i} ↦ K i).prod
           (ManyBody.prodFamily fun i : {i // ¬p i} ↦ K i)).map ∘ₗ
       (reindexLinearEquiv ℂ ℂ eX eX).toLinearMap) fun x x' ↦ by
@@ -346,8 +346,8 @@ theorem IsSymmExt.pi {Γ : ι → KrausFamily α (β × β)} {N : ι → KrausFa
     (h : ∀ i, IsSymmExt (Γ i) (N i)) : IsSymmExt (symmExtPi Γ) (ManyBody.prodFamily N) := by
   classical
   refine ⟨isTP_symmExtPi fun i ↦ (h i).isTP, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
-  · have := linearMap_ext_single (f := ptRightLM ∘ₗ (symmExtPi Γ).map)
-      (g := (ManyBody.prodFamily N).map) fun x x' ↦ by
+  · have := IndependentNoise.linearMap_ext_single (L := ptRightLM ∘ₗ (symmExtPi Γ).map)
+      (L' := (ManyBody.prodFamily N).map) fun x x' ↦ by
         rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPi, Matrix.single_eq_piKronecker,
           ManyBody.map_prodFamily_piKronecker, ManyBody.map_prodFamily_piKronecker]
         ext b b'
@@ -355,8 +355,8 @@ theorem IsSymmExt.pi {Γ : ι → KrausFamily α (β × β)} {N : ι → KrausFa
         exact (Fintype.prod_sum fun i (c : β) ↦
           (Γ i).map (Matrix.single (x i) (x' i) 1) (b i, c) (b' i, c)).symm
     exact congrArg (· ρ) this
-  · have := linearMap_ext_single (f := ptLeftLM ∘ₗ (symmExtPi Γ).map)
-      (g := (ManyBody.prodFamily N).map) fun x x' ↦ by
+  · have := IndependentNoise.linearMap_ext_single (L := ptLeftLM ∘ₗ (symmExtPi Γ).map)
+      (L' := (ManyBody.prodFamily N).map) fun x x' ↦ by
         rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPi, Matrix.single_eq_piKronecker,
           ManyBody.map_prodFamily_piKronecker, ManyBody.map_prodFamily_piKronecker]
         ext b b'
@@ -524,7 +524,7 @@ theorem neg_refCondEntropy_blockExt_pi_ite_le (p : ι → Prop) [DecidablePred p
   have hsplit := fun σ ↦ map_pi_split (X := fun _ ↦ α) (Y := fun _ ↦ α) p F σ
   have hK : ∀ σ, (ManyBody.prodFamily fun i : {i // p i} ↦ F i).map σ = σ := by
     have : (ManyBody.prodFamily fun i : {i // p i} ↦ F i).map = LinearMap.id :=
-      linearMap_ext_single fun x x' ↦ by
+      IndependentNoise.linearMap_ext_single fun x x' ↦ by
         rw [Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker, LinearMap.id_apply]
         congr 1
         funext i
@@ -570,10 +570,10 @@ theorem map_pi_mix2 {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (K L : KrausFamily
     (ManyBody.prodFamily fun _ : ι ↦ mix2 t K L).map =
       ∑ S : Finset ι, (erasureWeight t S : ℂ) • (patternChannel K L S).map := by
   classical
-  refine linearMap_ext_single fun x x' ↦ ?_
+  refine IndependentNoise.linearMap_ext_single fun x x' ↦ ?_
   rw [Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker, LinearMap.sum_apply]
-  simp only [LinearMap.smul_apply, patternChannel, ManyBody.map_prodFamily_piKronecker,
-    map_mix2 ht0 ht1]
+  simp only [LinearMap.smul_apply, patternChannel, ManyBody.map_prodFamily_piKronecker, map_mix2 ht0
+      ht1]
   ext y y'
   simp only [piKronecker_apply, Matrix.sum_apply, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul,
     erasureWeight]
@@ -643,7 +643,7 @@ theorem sum_erasureWeight_mul_card {ι : Type} [Fintype ι] [DecidableEq ι] (t 
   have h := sum_prod_mul_card_compl (ι := ι) ((1 - t) / 2)
   rw [show 2 * ((1 - t) / 2) = 1 - t by ring, show 1 - (1 - t) = t by ring] at h
   rw [← h]
-  refine Fintype.sum_equiv (Equiv.mk compl compl compl_compl compl_compl) _ _ fun S ↦ ?_
+  refine Fintype.sum_equiv (Equiv.mk Compl.compl Compl.compl compl_compl compl_compl) _ _ fun S ↦ ?_
   simp only [Equiv.coe_fn_mk, compl_compl, erasureWeight, Finset.mem_compl, ite_not]
 
 variable {α : Type} [Fintype α] [DecidableEq α]

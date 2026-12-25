@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import Mathlib.InformationTheory.Hamming
-import FTQCLean.Classical.Linear
+import FTQCLean.Classical.TannerCodes
 
 /-!
 # Zémor's decoder for Tanner codes on bipartite expanders
@@ -42,6 +42,7 @@ weight below `(δ / 2) (δ / 2 - 2 λ) |X| |Y| / |E|`, a constant fraction of th
 -/
 
 open Finset
+open ExpanderMixing (ind sum_ind sum_ind_sub sum_ind_sub_sq_le)
 
 namespace Bipartite
 
@@ -88,20 +89,6 @@ theorem card_eq_of_isRegular {f : E → X} {dX : ℕ} (hf : IsRegular f dX) :
   have := sum_comp_of_isRegular hf (fun _ => 1)
   simpa using this
 
-/-- The indicator vector of a vertex set. -/
-def ind {V : Type*} [DecidableEq V] (S : Finset V) (v : V) : ℝ := if v ∈ S then 1 else 0
-
-theorem sum_ind {V : Type*} [Fintype V] [DecidableEq V] (S : Finset V) :
-    ∑ v, ind S v = S.card := by
-  simp [ind, Finset.sum_ite_mem]
-
-theorem sum_ind_sq {V : Type*} [Fintype V] [DecidableEq V] (S : Finset V) :
-    ∑ v, ind S v ^ 2 = S.card := by
-  rw [← sum_ind]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  unfold ind
-  split_ifs <;> norm_num
-
 omit [Fintype X] [Fintype Y] in
 /-- `B(1_S, 1_T)` counts the edges from `S` to `T`. -/
 theorem bil_ind (f : E → X) (g : E → Y) (S : Finset X)
@@ -112,23 +99,6 @@ theorem bil_ind (f : E → X) (g : E → Y) (S : Finset X)
   push_cast
   refine Finset.sum_congr rfl fun e _ => ?_
   by_cases h1 : f e ∈ S <;> by_cases h2 : g e ∈ T <;> simp [h1, h2]
-
-/-- The squared norm of a centred indicator is at most the size of the set. -/
-theorem sum_ind_sub_sq_le {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
-    (S : Finset V) : ∑ v, (ind S v - S.card / Fintype.card V) ^ 2 ≤ S.card := by
-  set n : ℝ := ((Fintype.card V : ℕ) : ℝ)
-  have hn0 : 0 < n := by simp only [n]; exact_mod_cast (Fintype.card_pos (α := V))
-  set c : ℝ := S.card / n
-  have hexp : ∑ v, (ind S v - c) ^ 2 = ∑ v, ind S v ^ 2 - 2 * c * ∑ v, ind S v + n * c ^ 2 := by
-    simp only [sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul,
-      Finset.sum_const, Finset.card_univ, nsmul_eq_mul, n]
-    rw [← Finset.mul_sum]
-    ring
-  rw [hexp, sum_ind_sq, sum_ind]
-  have : (S.card : ℝ) / n * (S.card / n) * n = S.card / n * S.card := by field_simp
-  have h0 : 0 ≤ (S.card : ℝ) / n * S.card := by positivity
-  simp only [c]
-  nlinarith
 
 /-- **The bipartite expander mixing lemma**: for a biregular `λ`-spectral expander,
 `(e(S, T) - |E| |S| |T| / (|X| |Y|))² ≤ λ² |S| |T|`. -/
@@ -146,16 +116,8 @@ theorem mixing [Nonempty X] [Nonempty Y] {f : E → X}
   set b : ℝ := T.card / nY
   set u : X → ℝ := fun x => ind S x - a
   set v : Y → ℝ := fun y => ind T y - b
-  have hsu : ∑ x, u x = 0 := by
-    simp only [u, Finset.sum_sub_distrib, sum_ind, Finset.sum_const, Finset.card_univ,
-      nsmul_eq_mul, a]
-    field_simp
-    ring
-  have hsv : ∑ y, v y = 0 := by
-    simp only [v, Finset.sum_sub_distrib, sum_ind, Finset.sum_const, Finset.card_univ,
-      nsmul_eq_mul, b]
-    field_simp
-    ring
+  have hsu : ∑ x, u x = 0 := sum_ind_sub S
+  have hsv : ∑ y, v y = 0 := sum_ind_sub T
   have hE1 := card_eq_of_isRegular hf
   have hE2 := card_eq_of_isRegular hg
   -- expand `B(u + a, v + b)`
@@ -175,21 +137,10 @@ theorem mixing [Nonempty X] [Nonempty Y] {f : E → X}
     simp only [a, b]
     field_simp
     ring
-  rw [hB]
-  have hu := sum_ind_sub_sq_le S
-  have hv := sum_ind_sub_sq_le T
-  calc (bil f g u v + Fintype.card E * S.card * T.card / (nX * nY) -
-        Fintype.card E * S.card * T.card / (nX * nY)) ^ 2
-      = bil f g u v ^ 2 := by ring
-    _ ≤ lam ^ 2 * (∑ x, u x ^ 2) * ∑ y, v y ^ 2 := hG u v hsu hsv
-    _ ≤ lam ^ 2 * S.card * T.card := by
-        have h3 : 0 ≤ ∑ x, u x ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-        have h4 : 0 ≤ ∑ y, v y ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-        have h5 : 0 ≤ lam ^ 2 := sq_nonneg _
-        have h6 : (0 : ℝ) ≤ S.card := Nat.cast_nonneg _
-        calc lam ^ 2 * (∑ x, u x ^ 2) * ∑ y, v y ^ 2
-            ≤ lam ^ 2 * S.card * ∑ y, v y ^ 2 := by gcongr
-          _ ≤ lam ^ 2 * S.card * T.card := by gcongr
+  rw [hB, add_sub_cancel_right]
+  refine (hG u v hsu hsv).trans ?_
+  gcongr
+  exacts [sum_nonneg fun _ _ => sq_nonneg _, sum_ind_sub_sq_le S, sum_ind_sub_sq_le T]
 
 /-- **Decay**: if every vertex of `T ⊆ Y` has at least `δ / 2` edges into `S ⊆ X` and
 `|E| |S| / (|X| |Y|) < δ / 2 - 2 λ`, then `4 |T| ≤ |S|`. -/

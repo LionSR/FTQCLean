@@ -88,6 +88,10 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 * `Gadget.transversal1_mapsErrorSpace`, `Gadget.toMatrix_mul_transversal1_mapsErrorSpace`,
   `Gadget.siteErrors_mul_transversal1_isGa`, `Gadget.toMatrix_mul_transversal1_isGa`: fault
   tolerance of single-block transversal unitaries.
+* `Gadget.eq_sum_dec_mulVec`, `Gadget.eq_of_forall_mul_dec_mul_encoder`: every state is a sum of
+  Pauli errors `dec s` on codewords; operators are determined by their action on these.
+* `Gadget.idealDecodeCorrect_of_blocks`: ideal-decoder correctness follows from its restriction
+  to the states `dec s · codeword`.
 * `Gadget.exRec_mapsErrorSpace`, `Gadget.exRec_correct`, `Gadget.exRec_locCircuit_satisfies`:
   extended-rectangle composition theorems.
 * `Gadget.steaneEC_X_propagation`, `Gadget.steaneEC_X_outcome_mem`,
@@ -257,6 +261,116 @@ theorem toMatrix_mul_transversal1_mapsErrorSpace {S : StabCode ι} {u : ι → M
     {E_fault : Pauli ι} {r s : ℕ} (hE : E_fault.weight ≤ s) :
     MapsErrorSpace S r (r + s) (Pauli.toMatrix E_fault * FT.transversal1 u) :=
   (transversal1_mapsErrorSpace hu hcode r).comp (mapsErrorSpace_toMatrix hE)
+
+/-! ### The states `dec t · codeword` -/
+
+section Blocks
+
+variable [Fintype lam] [DecidableEq lam] {S : StabCode ι} (F : S.Frame lam κ)
+  (z : F.toLogicalFrame.ZeroState)
+
+theorem mul_submatrix_id {m n o p : Type*} [Fintype n] (A : Matrix m n ℂ) (B : Matrix n o ℂ)
+    (g : p → o) : (A * B).submatrix id g = A * B.submatrix id g := by
+  ext a b
+  simp [Matrix.mul_apply]
+
+/-- The block of columns of `embed` at the syndrome `t` is the coset representative `dec t`
+applied to the encoder: the states `dec t · codeword`. -/
+theorem embed_submatrix_dec (t : κ → F2) :
+    (F.embed z).submatrix id (fun y : lam → F2 => (y, t)) =
+      Pauli.toMatrix (F.dec t) * F.encoderMatrix z := by
+  ext c y
+  rfl
+
+/-- Two operators agree as soon as they agree on the states `dec t · codeword` for every
+syndrome `t`: these blocks of columns make up the unitary `embed`. -/
+theorem eq_of_forall_mul_dec_mul_encoder [Finite κ] {R : Type*} {A B : Matrix R (ι → F2) ℂ}
+    (h : ∀ t : κ → F2, A * (Pauli.toMatrix (F.dec t) * F.encoderMatrix z) =
+      B * (Pauli.toMatrix (F.dec t) * F.encoderMatrix z)) : A = B := by
+  classical
+  have : Fintype κ := Fintype.ofFinite κ
+  have hAB : A * F.embed z = B * F.embed z := by
+    ext r ⟨y, t⟩
+    have h1 := congrFun (congrFun (h t) r) y
+    rw [← embed_submatrix_dec, ← mul_submatrix_id, ← mul_submatrix_id] at h1
+    exact h1
+  calc A = A * (F.embed z * (F.embed z)ᴴ) := by rw [F.embed_mul_conjTranspose z, Matrix.mul_one]
+    _ = B * (F.embed z * (F.embed z)ᴴ) := by rw [← Matrix.mul_assoc, hAB, Matrix.mul_assoc]
+    _ = B := by rw [F.embed_mul_conjTranspose z, Matrix.mul_one]
+
+/-- **Every state is a sum of Pauli errors on codewords**: `ψ` is the sum over the syndromes `t`
+of `dec t` applied to the re-encoded output `decodeKraus t ψ` of the ideal decoder. -/
+theorem eq_sum_dec_mulVec [Fintype κ] [DecidableEq κ] (ψ : (ι → F2) → ℂ) :
+    ψ = ∑ t : κ → F2,
+      Pauli.toMatrix (F.dec t) *ᵥ (F.encoderMatrix z *ᵥ (F.decodeKraus z t *ᵥ ψ)) := by
+  classical
+  have hw : ∀ t : κ → F2, F.decodeKraus z t *ᵥ ψ = fun y => ((F.embed z)ᴴ *ᵥ ψ) (y, t) := by
+    intro t
+    rw [F.decodeKraus_eq_submatrix z t]
+    rfl
+  have hcol : ∀ (t : κ → F2) (w : (lam → F2) → ℂ),
+      Pauli.toMatrix (F.dec t) *ᵥ (F.encoderMatrix z *ᵥ w) =
+        (F.embed z).submatrix id (fun y : lam → F2 => (y, t)) *ᵥ w := by
+    intro t w
+    rw [embed_submatrix_dec, Matrix.mulVec_mulVec]
+  conv_lhs => rw [← Matrix.one_mulVec ψ, ← F.embed_mul_conjTranspose z, ← Matrix.mulVec_mulVec]
+  simp only [hcol, hw]
+  funext c
+  simp only [Matrix.mulVec, dotProduct, Finset.sum_apply, Fintype.sum_prod_type,
+    Matrix.submatrix_apply, id_eq]
+  exact Finset.sum_comm
+
+/-- The ideal decoder on the states `dec t · codeword`: the syndrome branch `s` returns the
+encoded logical state when `s = t` and vanishes otherwise. -/
+theorem decodeKraus_mul_dec_mul_encoder [Fintype κ] (s t : κ → F2) :
+    F.decodeKraus z s * (Pauli.toMatrix (F.dec t) * F.encoderMatrix z) =
+      if s = t then 1 else 0 := by
+  rw [← Matrix.mul_assoc, F.decodeKraus_mul_toMatrix_mul_encoderMatrix z (F.dec t) s]
+  simp only [StabCode.Frame.syndrome, F.syndrome_dec, F.logicalAction_dec, map_one]
+
+/-- The `r`-filter on the states `dec t · codeword`: for a correction table of least weight it
+keeps them when `dec t` has weight at most `r` and removes them otherwise. -/
+theorem projMatrix_mul_dec_mul_encoder [Finite κ] (hMin : F.IsMinWeight) (r : ℕ) (t : κ → F2) :
+    (S.errorSpace r).projMatrix * (Pauli.toMatrix (F.dec t) * F.encoderMatrix z) =
+      (if (F.dec t).weight ≤ r then (1 : ℂ) else 0) •
+        (Pauli.toMatrix (F.dec t) * F.encoderMatrix z) := by
+  classical
+  have : Fintype κ := Fintype.ofFinite κ
+  -- in the coordinates of `embed` the filter is diagonal
+  have h : (S.errorSpace r).projMatrix * F.embed z = F.embed z * Matrix.diagonal fun xs =>
+      if (F.dec xs.2).weight ≤ r then (1 : ℂ) else 0 := by
+    rw [F.projMatrix_errorSpace z r, Matrix.mul_assoc, F.conjTranspose_embed_mul_embed z,
+      Matrix.mul_one, F.syndromeFilter_eq_of_isMinWeight hMin r, ← Matrix.diagonal_one,
+      Matrix.diagonal_kronecker_diagonal]
+    simp only [one_mul]
+  ext c y
+  have hc := congrFun (congrFun h c) (y, t)
+  rw [Matrix.mul_diagonal, mul_comm] at hc
+  exact hc
+
+/-- The ideal decoder after the `r`-filter: a syndrome branch `t` survives exactly when `dec t`
+has weight at most `r` (correction table of least weight). -/
+theorem decodeKraus_mul_projMatrix [Finite κ] (hMin : F.IsMinWeight) (r : ℕ) (t : κ → F2) :
+    F.decodeKraus z t * (S.errorSpace r).projMatrix =
+      (if (F.dec t).weight ≤ r then (1 : ℂ) else 0) • F.decodeKraus z t := by
+  have hdk : F.decodeKraus z t = (Pauli.toMatrix (F.dec t) * F.encoderMatrix z)ᴴ := by
+    rw [StabCode.Frame.decodeKraus, Matrix.conjTranspose_mul, Pauli.conjTranspose_toMatrix]
+  have hH := Submodule.projMatrix_isHermitian (S.errorSpace r)
+  rw [hdk, ← hH.eq, ← Matrix.conjTranspose_mul, projMatrix_mul_dec_mul_encoder F z hMin,
+    Matrix.conjTranspose_smul]
+  congr 1
+  split_ifs <;> simp
+
+/-- The ideal decoder returns zero on the syndrome branch `t` of a state with at most `r` errors
+when `dec t` has weight larger than `r`. -/
+theorem decodeKraus_mulVec_eq_zero_of_mem [Finite κ] (hMin : F.IsMinWeight) {r : ℕ}
+    {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ S.errorSpace r) {t : κ → F2} (ht : ¬ (F.dec t).weight ≤ r) :
+    F.decodeKraus z t *ᵥ ψ = 0 := by
+  rw [← (S.errorSpace r).projMatrix_mulVec_of_mem hψ, Matrix.mulVec_mulVec,
+    decodeKraus_mul_projMatrix F z hMin, ite_eq_right_iff.2 (fun h => absurd h ht), zero_smul,
+    Matrix.zero_mulVec]
+
+end Blocks
 
 section IdealDecoder
 
@@ -456,6 +570,25 @@ structure IsGa {S : StabCode ι} (F : S.Frame lam κ) (z : F.toLogicalFrame.Zero
   `r + s ≤ t`. -/
   correct : ∀ r, r + s ≤ t → IdealDecodeCorrect F z r U_L op
 
+/-- **Ideal-decoder correctness from the blocks** (Gottesman, Definitions 10.11 and 10.18). For
+a correction table of least weight, `op` acts as `U` on the logical state under the ideal decoder
+on `S.errorSpace r` as soon as, on every block `dec t · codeword` with `wt (dec t) ≤ r`, every
+syndrome branch of the ideal decoder after `op` is a multiple of `U`. -/
+theorem idealDecodeCorrect_of_blocks {S : StabCode ι} (F : S.Frame lam κ)
+    (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {r : ℕ}
+    {U : Matrix (lam → F2) (lam → F2) ℂ} {op : Matrix (ι → F2) (ι → F2) ℂ}
+    (h : ∀ t : κ → F2, (F.dec t).weight ≤ r → ∀ s_out : κ → F2, ∃ b : ℂ,
+      F.decodeKraus z s_out * op * (Pauli.toMatrix (F.dec t) * F.encoderMatrix z) = b • U) :
+    IdealDecodeCorrect F z r U op := by
+  choose! b hb using h
+  refine ⟨fun s_out s_in => if (F.dec s_in).weight ≤ r then b s_in s_out else 0,
+    fun s_out => eq_of_forall_mul_dec_mul_encoder F z fun t => ?_⟩
+  rw [Matrix.mul_assoc, projMatrix_mul_dec_mul_encoder F z hMin, Matrix.mul_smul, Matrix.sum_mul]
+  simp only [Matrix.smul_mul, Matrix.mul_assoc _ (F.decodeKraus z _),
+    decodeKraus_mul_dec_mul_encoder]
+  rw [Finset.sum_eq_single t (fun s _ hs => by simp [hs]) (fun h => absurd (mem_univ t) h)]
+  by_cases ht : (F.dec t).weight ≤ r <;> simp [ht, hb t]
+
 omit [Fintype κ] [DecidableEq κ] in
 /-- Helper: on a code of distance at least `2 t + 1` with a minimum-weight frame, any `t`-qubit
 error `B ∈ ManyBody.weightAtMostOperators _ t` sandwiched between `F.decodeKraus z s_out` and
@@ -489,6 +622,23 @@ theorem exists_scalar_decodeKraus_mul_of_mem_siteErrors [Finite κ] {S : StabCod
     rcases hA with ⟨c, hc⟩
     exact ⟨a * c, by rw [Matrix.mul_smul, Matrix.smul_mul, hc, smul_smul]⟩
 
+omit [Fintype κ] [DecidableEq κ] in
+/-- **The ideal decoder removes an error of weight at most `t`**: if `K` maps the states `X v` to
+the codewords of `U v` acted on by such an error, up to a scalar, every branch of the ideal
+decoder after `K` acts on them as a multiple of `U`. -/
+theorem exists_decodeKraus_mul_eq_smul [Finite κ] {R ρ : Type*} [Fintype R] [Fintype ρ]
+    {S : StabCode ι} (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
+    {t : ℕ} (hd : S.DistGE (2 * t + 1)) {E : Pauli ι} (hE : E.weight ≤ t)
+    {K : Matrix (ι → F2) R ℂ} {X : Matrix R ρ ℂ} {U : Matrix (lam → F2) ρ ℂ} {a : ℂ}
+    (h : ∀ v, K *ᵥ (X *ᵥ v) = a • (Pauli.toMatrix E *ᵥ (F.encoderMatrix z *ᵥ (U *ᵥ v))))
+    (s : κ → F2) : ∃ b : ℂ, F.decodeKraus z s * K * X = b • U := by
+  obtain ⟨c, hc⟩ := exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd
+    (Pauli.toMatrix_mem_siteErrors hE) s
+  refine ⟨a * c, Matrix.mulVec_injective (funext fun v => ?_)⟩
+  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, h, Matrix.mulVec_smul, Matrix.mulVec_mulVec,
+    Matrix.mulVec_mulVec, hc, Matrix.smul_mulVec, Matrix.one_mulVec, smul_smul,
+    Matrix.smul_mulVec]
+
 /-- The single-syndrome ideal recovery branch `encoder * decodeKraus s_meas`: projects onto
 syndrome `s_meas` and applies `(F.dec s_meas)⁻¹` back to the code space. -/
 noncomputable def idealECBranch {S : StabCode ι} (F : S.Frame lam κ)
@@ -510,55 +660,16 @@ theorem idealECBranch_isEC {S : StabCode ι} {F : S.Frame lam κ} (z : F.toLogic
       Pauli.toMatrix_mem_siteErrors (hE.trans (by omega))
     choose c hc using fun s_out =>
       exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd hEt s_out
-    have hfilt := F.syndromeFilter_eq_of_isMinWeight hMin r
-    have hDkPr : F.decodeKraus z s_meas * (S.errorSpace r).projMatrix =
-        (if (F.dec s_meas).weight ≤ r then (1 : ℂ) else 0) • F.decodeKraus z s_meas := by
-      ext y d
-      have h1 : (F.decodeKraus z s_meas * (S.errorSpace r).projMatrix) y d =
-          (((1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ Pauli.syndromeFilter F.gen r) *
-            (F.embed z)ᴴ) (y, s_meas) d := by
-        have hE1 : (F.embed z)ᴴ * F.embed z = 1 := F.conjTranspose_embed_mul_embed z
-        calc (F.decodeKraus z s_meas * (S.errorSpace r).projMatrix) y d
-            = ((F.embed z)ᴴ * (S.errorSpace r).projMatrix) (y, s_meas) d := by
-                rw [Matrix.mul_apply, Matrix.mul_apply]
-                refine Finset.sum_congr rfl fun e _ => ?_
-                rw [F.decodeKraus_eq_submatrix z s_meas, Matrix.submatrix_apply, id_eq]
-          _ = (((F.embed z)ᴴ * F.embed z) *
-                ((1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ Pauli.syndromeFilter F.gen r) *
-                (F.embed z)ᴴ) (y, s_meas) d := by
-                rw [F.projMatrix_errorSpace z r]; simp only [Matrix.mul_assoc]
-          _ = (((1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ Pauli.syndromeFilter F.gen r) *
-                (F.embed z)ᴴ) (y, s_meas) d := by rw [hE1, Matrix.one_mul]
-      rw [h1, hfilt, Matrix.mul_apply, Fintype.sum_prod_type]
-      simp only [Matrix.kroneckerMap_apply, Matrix.one_apply, Matrix.diagonal_apply,
-        Matrix.smul_apply, smul_eq_mul, F.decodeKraus_eq_submatrix z s_meas,
-        Matrix.submatrix_apply, id_eq]
-      rw [Finset.sum_eq_single y]
-      · rw [Finset.sum_eq_single s_meas]
-        · simp
-        · intro t' _ ht'; simp [Ne.symm ht']
-        · intro habs; exact absurd (Finset.mem_univ _) habs
-      · intro x _ hx
-        exact Finset.sum_eq_zero fun t' _ => by simp [Ne.symm hx]
-      · intro habs; exact absurd (Finset.mem_univ _) habs
-    refine ⟨fun s_out s_in =>
-      if s_in = s_meas then c s_out * (if (F.dec s_meas).weight ≤ r then 1 else 0) else 0,
-      fun s_out => ?_⟩
-    rw [Finset.sum_eq_single s_meas]
-    · simp only [↓reduceIte, Matrix.one_mul]
-      calc F.decodeKraus z s_out * (Pauli.toMatrix E_out * idealECBranch F z s_meas) *
-              (S.errorSpace r).projMatrix
-          = (F.decodeKraus z s_out * Pauli.toMatrix E_out * F.encoderMatrix z) *
-              (F.decodeKraus z s_meas * (S.errorSpace r).projMatrix) := by
-              rw [idealECBranch]; simp only [Matrix.mul_assoc]
-        _ = (c s_out • (1 : Matrix (lam → F2) (lam → F2) ℂ)) *
-              ((if (F.dec s_meas).weight ≤ r then (1 : ℂ) else 0) • F.decodeKraus z s_meas) := by
-              rw [hc s_out, hDkPr]
-        _ = (c s_out * (if (F.dec s_meas).weight ≤ r then (1 : ℂ) else 0)) •
-              F.decodeKraus z s_meas := by
-              rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul]
-    · intro s_in _ hne; simp [hne]
-    · intro habs; exact absurd (Finset.mem_univ _) habs
+    refine idealDecodeCorrect_of_blocks F z hMin fun s_in _ s_out => ?_
+    refine ⟨if s_meas = s_in then c s_out else 0, ?_⟩
+    calc F.decodeKraus z s_out * (Pauli.toMatrix E_out * idealECBranch F z s_meas) *
+            (Pauli.toMatrix (F.dec s_in) * F.encoderMatrix z)
+        = (F.decodeKraus z s_out * Pauli.toMatrix E_out * F.encoderMatrix z) *
+            (F.decodeKraus z s_meas * (Pauli.toMatrix (F.dec s_in) * F.encoderMatrix z)) := by
+          rw [idealECBranch]; simp only [Matrix.mul_assoc]
+      _ = _ := by
+          rw [hc, decodeKraus_mul_dec_mul_encoder]
+          split_ifs <;> simp
 
 /-- **Transversal 1-block gate fault tolerance (Gottesman, Definition 10.10 & Section 12.1)**:
 any single-block transversal unitary `U = FT.transversal1 u` inducing logical gate `U_L` on
@@ -584,85 +695,25 @@ theorem siteErrors_mul_transversal1_isGa {S : StabCode ι} {F : S.Frame lam κ}
     Unitary.star_mul_self_of_mem (FT.transversal1_mem_unitaryGroup hu)
   refine ⟨fun r _ => (transversal1_mapsErrorSpace hu hcode r).comp (mapsErrorSpace_siteErrors hE),
     fun r hrs => ?_⟩
-  rw [idealDecodeCorrect_iff_starCorrect, mem_starCorrect]
-  have hB : ∀ s_in : κ → F2, (F.dec s_in).weight ≤ r →
-      E_fault * (FT.transversal1 u * Pauli.toMatrix (F.dec s_in) * (FT.transversal1 u)ᴴ) ∈
-        ManyBody.weightAtMostOperators (fun _ : ι => F2) t := fun s_in hs => by
-    have hconj : FT.transversal1 u * Pauli.toMatrix (F.dec s_in) * (FT.transversal1 u)ᴴ ∈
-        ManyBody.weightAtMostOperators (fun _ : ι => F2) r :=
-      FT.conj_transversal1_mem_siteErrors hu (Pauli.toMatrix_mem_siteErrors hs)
-    exact ManyBody.weightAtMostOperators_mono (by omega : s + r ≤ t)
-        (ManyBody.mul_mem_weightAtMostOperators hE hconj)
-  have hex : ∀ (s_out s_in : κ → F2), ∃ c : ℂ,
-      (F.dec s_in).weight ≤ r →
-        F.decodeKraus z s_out *
-          (E_fault * (FT.transversal1 u * Pauli.toMatrix (F.dec s_in) * (FT.transversal1 u)ᴴ)) *
-          F.encoderMatrix z = c • 1 := fun s_out s_in => by
-    by_cases hs : (F.dec s_in).weight ≤ r
-    · obtain ⟨c, hc⟩ :=
-        exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd (hB s_in hs) s_out
-      exact ⟨c, fun _ => hc⟩
-    · exact ⟨0, fun h => absurd h hs⟩
-  choose c hc using hex
-  let A : Matrix (κ → F2) (κ → F2) ℂ :=
-    Matrix.of fun s_out s_in => if (F.dec s_in).weight ≤ r then c s_out s_in else 0
-  refine ⟨A, ?_⟩
-  rw [F.syndromeFilter_eq_of_isMinWeight hMin r]
-  ext ⟨y, s_out⟩ ⟨x, s_in⟩
-  rw [Matrix.mul_apply, Fintype.sum_prod_type]
-  simp only [Matrix.kroneckerMap_apply, Matrix.one_apply, Matrix.diagonal_apply]
-  rw [Finset.sum_eq_single x]
-  · rw [Finset.sum_eq_single s_in]
-    · simp only [↓reduceIte, one_mul, A, Matrix.of_apply]
-      by_cases hs : (F.dec s_in).weight ≤ r
-      · simp only [hs, ↓reduceIte, mul_one]
-        have hcol : ((F.embed z)ᴴ * (E_fault * FT.transversal1 u) * F.embed z)
-            (y, s_out) (x, s_in) =
-            (F.decodeKraus z s_out * (E_fault * FT.transversal1 u) *
-              Pauli.toMatrix (F.dec s_in) * F.encoderMatrix z) y x := by
-          calc ((F.embed z)ᴴ * (E_fault * FT.transversal1 u) * F.embed z) (y, s_out) (x, s_in)
-              = ∑ d, ((F.embed z)ᴴ * (E_fault * FT.transversal1 u)) (y, s_out) d *
-                  F.embed z d (x, s_in) := by rw [Matrix.mul_apply]
-            _ = ∑ d, (F.decodeKraus z s_out * (E_fault * FT.transversal1 u)) y d *
-                  (Pauli.toMatrix (F.dec s_in) * F.encoderMatrix z) d x := by
-                  have hsub : (F.embed z).submatrix id (fun x : lam → F2 => (x, s_in)) =
-                      Pauli.toMatrix (F.dec s_in) * F.encoderMatrix z := by
-                    ext c x
-                    rfl
-                  refine Finset.sum_congr rfl fun d _ => congrArg₂ (· * ·) ?_
-                    (congrFun (congrFun hsub d) x)
-                  rw [Matrix.mul_apply, Matrix.mul_apply]
-                  refine Finset.sum_congr rfl fun e _ => ?_
-                  rw [F.decodeKraus_eq_submatrix z s_out, Matrix.submatrix_apply, id_eq]
-            _ = (F.decodeKraus z s_out * (E_fault * FT.transversal1 u) *
-                  Pauli.toMatrix (F.dec s_in) * F.encoderMatrix z) y x := by
-                  rw [← Matrix.mul_apply, ← Matrix.mul_assoc]
-        have hrew : F.decodeKraus z s_out * (E_fault * FT.transversal1 u) *
-              Pauli.toMatrix (F.dec s_in) * F.encoderMatrix z =
-            c s_out s_in • U_L := by
-          calc F.decodeKraus z s_out * (E_fault * FT.transversal1 u) *
-                Pauli.toMatrix (F.dec s_in) * F.encoderMatrix z
-              = F.decodeKraus z s_out *
-                  (E_fault *
-                    (FT.transversal1 u * Pauli.toMatrix (F.dec s_in) * (FT.transversal1 u)ᴴ)) *
-                  (FT.transversal1 u * F.encoderMatrix z) := by
-                  simp only [Matrix.mul_assoc]
-                  rw [← Matrix.mul_assoc (FT.transversal1 u)ᴴ (FT.transversal1 u), hUunit,
-                    Matrix.one_mul]
-            _ = (F.decodeKraus z s_out *
-                  (E_fault *
-                    (FT.transversal1 u * Pauli.toMatrix (F.dec s_in) * (FT.transversal1 u)ᴴ)) *
-                  F.encoderMatrix z) * U_L := by
-                  rw [hU]; simp only [Matrix.mul_assoc]
-            _ = c s_out s_in • U_L := by
-                  rw [hc s_out s_in hs, Matrix.smul_mul, Matrix.one_mul]
-        rw [hcol, hrew, Matrix.smul_apply, smul_eq_mul, mul_comm]
-      · simp [hs]
-    · intro t' _ ht'; simp [ht']
-    · intro habs; exact absurd (Finset.mem_univ _) habs
-  · intro x' _ hx'
-    exact Finset.sum_eq_zero fun t' _ => by simp [hx']
-  · intro habs; exact absurd (Finset.mem_univ _) habs
+  refine idealDecodeCorrect_of_blocks F z hMin fun s_in hs s_out => ?_
+  have hB : E_fault * (FT.transversal1 u * Pauli.toMatrix (F.dec s_in) * (FT.transversal1 u)ᴴ) ∈
+      ManyBody.weightAtMostOperators (fun _ : ι => F2) t :=
+    ManyBody.weightAtMostOperators_mono (by omega : s + r ≤ t)
+        (ManyBody.mul_mem_weightAtMostOperators hE
+      (FT.conj_transversal1_mem_siteErrors hu (Pauli.toMatrix_mem_siteErrors hs)))
+  obtain ⟨c, hc⟩ := exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd hB s_out
+  refine ⟨c, ?_⟩
+  -- move the gate to the right past the coset representative
+  calc F.decodeKraus z s_out * (E_fault * FT.transversal1 u) *
+        (Pauli.toMatrix (F.dec s_in) * F.encoderMatrix z)
+      = F.decodeKraus z s_out *
+          (E_fault *
+            (FT.transversal1 u * Pauli.toMatrix (F.dec s_in) * (FT.transversal1 u)ᴴ)) *
+          (FT.transversal1 u * F.encoderMatrix z) := by
+        simp only [Matrix.mul_assoc]
+        rw [← Matrix.mul_assoc (FT.transversal1 u)ᴴ (FT.transversal1 u), hUunit, Matrix.one_mul]
+    _ = c • U_L := by
+        rw [hU, ← Matrix.mul_assoc, hc, Matrix.smul_mul, Matrix.one_mul]
 
 /-- A single-block transversal unitary inducing `U_L` followed by a Pauli fault `E_fault` of weight
 at most `s` satisfies `Gadget.IsGa`. -/

@@ -116,55 +116,13 @@ every nonzero vector of `V^⊥` has weight at least `d`, then `n ≤ q² + d - 2
 theorem card_le_of_mds (V : Submodule K (Symp ι K)) {d : ℕ} (hd : 3 ≤ d)
     (hdim : finrank K V = 2 * (d - 1)) (hpure : ∀ x ∈ dual V, x ≠ 0 → d ≤ weight x) :
     Fintype.card ι ≤ Fintype.card K ^ 2 + d - 2 := by
-  classical
-  set n := Fintype.card ι
-  have htop : ∀ P : Submodule K (Symp ι K), finrank K P ≤ 2 * n := fun P => by
-    have := Submodule.finrank_le P
-    rwa [Module.finrank_fintype_fun_eq_card, Fintype.card_sum, ← two_mul] at this
-  have hdn : d - 1 ≤ n := by have := htop V; omega
-  obtain ⟨S, -, hS⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (n := d - 3)
-    (by simp; omega)
-  set W := V ⊓ vanishOn S with hWdef
-  have hW : 4 ≤ finrank K W := by
-    have h1 := Submodule.finrank_sup_add_finrank_inf_eq V (vanishOn (K := K) S)
-    rw [← hWdef] at h1
-    have h2 := finrank_vanishOn (K := K) S
-    have h3 := htop (V ⊔ vanishOn S)
-    omega
-  set U : ι → Submodule K (Symp ι K) := fun i => W ⊓ vanishOn {i}
-  have hU : ∀ i, finrank K W - 2 ≤ finrank K (U i) := by
-    intro i
-    have h1 := Submodule.finrank_sup_add_finrank_inf_eq W (vanishOn (K := K) {i})
-    have h2 := finrank_vanishOn (K := K) ({i} : Finset ι)
-    have h3 := htop (W ⊔ vanishOn {i})
-    rw [card_singleton] at h2
-    simp only [U]
-    omega
-  set T := univ \ S
-  have hT : #T = n - (d - 3) := by
-    rw [card_sdiff_of_subset (subset_univ _), card_univ, hS]
-  have hdisj : ∀ i ∈ T, ∀ j ∈ T, i ≠ j → U i ⊓ U j = ⊥ := by
-    intro i hi j hj hij
-    rw [Submodule.eq_bot_iff]
-    intro x hx
-    simp only [U, W, Submodule.mem_inf] at hx
-    obtain ⟨⟨⟨hxV, hxS⟩, hxi⟩, ⟨-, hxj⟩⟩ := hx
-    have hiS : i ∉ S := (mem_sdiff.1 hi).2
-    have hjS : j ∉ S := (mem_sdiff.1 hj).2
-    refine eq_zero_of_mds V (by omega) hdim hpure (B := insert i (insert j S)) ?_ hxV ?_
-    · rw [card_insert_of_notMem (by simp [hij, hiS]), card_insert_of_notMem hjS, hS]
-      omega
-    · rw [mem_vanishOn]
-      intro l hl
-      rcases mem_insert.1 hl with rfl | hl
-      · exact (mem_vanishOn.1 hxi) l (mem_singleton_self l)
-      rcases mem_insert.1 hl with rfl | hl
-      · exact (mem_vanishOn.1 hxj) l (mem_singleton_self l)
-      · exact (mem_vanishOn.1 hxS) l hl
-  have hcount := LinearCode.card_mul_le W T U (fun i _ => inf_le_left) hdisj (fun i _ => hU i)
-  rw [hT] at hcount
-  have := LinearCode.le_of_mul_le (q := Fintype.card K) (c := 2) (w := finrank K W)
-    Fintype.one_lt_card (by norm_num) (by omega) hcount
+  have := LinearCode.card_le_of_inf_eq_zero V (fun i => vanishOn {i}) one_le_two (by omega) hdim
+    (fun i => by
+      have := finrank_vanishOn (K := K) ({i} : Finset ι)
+      rw [card_singleton] at this
+      rw [finrank_fintype_fun_eq_card, Fintype.card_sum]
+      omega) fun S hS x hxV hxS => eq_zero_of_mds V (by omega) hdim hpure hS hxV
+    (mem_vanishOn.2 fun i hi => mem_vanishOn.1 (hxS i hi) i (mem_singleton_self i))
   omega
 
 end Symp

@@ -1071,7 +1071,9 @@ import FTQCLean.FT.ConstantOverheadTeleport
 import FTQCLean.FT.ConstantOverheadTeleportFactory
 import FTQCLean.FT.ConstantOverheadTeleportNoise
 import FTQCLean.FT.ConstantOverheadTeleportRegister
+import FTQCLean.FT.ConstantOverheadTimed
 import FTQCLean.FT.ConstantOverheadUniversal
+import FTQCLean.FT.ConstantOverheadWaits
 import FTQCLean.FT.ConstantOverheadWord
 import FTQCLean.FT.Counting.AlphaPercolation
 import FTQCLean.FT.Counting.BadFamily
@@ -2033,6 +2035,7 @@ import FTQCLean.FT.Tower.DistilledLocal
 import FTQCLean.FT.Tower.DistilledNoise
 import FTQCLean.FT.Tower.DistilledOutput
 import FTQCLean.FT.Tower.DistilledRecompose
+import FTQCLean.FT.Tower.DistilledWaits
 import FTQCLean.FT.Tower.EffectiveFrame
 import FTQCLean.FT.Tower.EncGateState
 import FTQCLean.FT.Tower.ErrorCorrection
@@ -2099,9 +2102,11 @@ import FTQCLean.FT.Tower.IdlePadding
 import FTQCLean.FT.Tower.IdleSchedule
 import FTQCLean.FT.Tower.InjectedNoise
 import FTQCLean.FT.Tower.InjectedOutput
+import FTQCLean.FT.Tower.InjectedWaits
 import FTQCLean.FT.Tower.InputBorn
 import FTQCLean.FT.Tower.InputSteane
 import FTQCLean.FT.Tower.KrausLayers
+import FTQCLean.FT.Tower.LayeredWaits
 import FTQCLean.FT.Tower.Layers
 import FTQCLean.FT.Tower.LayersInterleave
 import FTQCLean.FT.Tower.LevelTower
@@ -2339,11 +2344,13 @@ import FTQCLean.FT.Tower.Tableau.Target
 import FTQCLean.FT.Tower.Tableau.Threshold
 import FTQCLean.FT.Tower.Tableau.Unique
 import FTQCLean.FT.Tower.Threshold
+import FTQCLean.FT.Tower.TimedTower
 import FTQCLean.FT.Tower.Tower
 import FTQCLean.FT.Tower.TowerDelivers
 import FTQCLean.FT.Tower.TowerDeliversIdeal
 import FTQCLean.FT.Tower.TowerOutCoef
 import FTQCLean.FT.Tower.TowerOutState
+import FTQCLean.FT.Tower.TowerTime
 import FTQCLean.FT.Tower.Tracking
 import FTQCLean.FT.Tower.Transversal
 import FTQCLean.FT.Tower.TruncExRec
@@ -2376,6 +2383,7 @@ import FTQCLean.FT.Tower.WordAncilla
 import FTQCLean.FT.Tower.WordMap
 import FTQCLean.FT.Tower.WordOutput
 import FTQCLean.FT.Tower.WordSize
+import FTQCLean.FT.Tower.WordWaits
 import FTQCLean.FT.Tower.ZInput
 import FTQCLean.FT.Tower.ZInputFault
 import FTQCLean.FT.Transversal

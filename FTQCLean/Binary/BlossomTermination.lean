@@ -187,6 +187,12 @@ theorem measure_lt {σ τ : State V} (hinv : Inv E w σ) (h : Step E w σ τ) :
     intro σ hinv hv
     obtain ⟨X, hX, -⟩ := State.mem_Overt.mp hv.1
     exact mem_unmatchedPos.mpr ⟨hinv.root ⟨X, hX⟩, hv.2⟩
+  -- a step that keeps the root, the matching and `x`, and only adds outer vertices
+  have hgrow : ∀ {τ : State V}, Valid σ → unmatchedPos τ = unmatchedPos σ → Valid τ →
+      outN τ < outN σ ∨ outN τ = outN σ ∧ blN τ < blN σ →
+      Lex5 (measure E w τ) (measure E w σ) := fun hv hU hv' h => by
+    simp only [measure, Lex5, Prod.lex_def, hU, rootFlag_of_valid hv, rootFlag_of_valid hv']
+    exact Or.inr ⟨trivial, Or.inr ⟨trivial, h.imp_right fun h => ⟨h.1, Or.inl h.2⟩⟩⟩
   cases h with
   | augment hv M' hm ht hf hc =>
     refine Prod.Lex.left _ _ (card_lt_card ⟨fun v hv' => ?_, fun hsub => ?_⟩)
@@ -206,15 +212,9 @@ theorem measure_lt {σ τ : State V} (hinv : Inv E w σ) (h : Step E w σ τ) :
         (Ne.symm hYZ)).1 h')
     have hsub : σ.Overt ⊆ (State.Overt { σ with O := insert Z σ.O, I := insert Y σ.I }) :=
       Overt_mono (subset_insert _ _)
-    have h3 := outN_lt hsub (State.mem_Overt.mpr ⟨Z, mem_insert_self _ _, hd⟩)
-      (fun h' => hZO ((hinv.mem_Overt_iff hZ hd).mp h'))
-    have hv' : Valid ({ σ with O := insert Z σ.O, I := insert Y σ.I } : State V) :=
-      ⟨hsub hv.1, hv.2⟩
-    have h2 := rootFlag_of_valid hv'
-    have h2' := rootFlag_of_valid hv
-    simp only [measure, Lex5, Prod.lex_def]
-    right
-    exact ⟨rfl, Or.inr ⟨h2.trans h2'.symm, Or.inl h3⟩⟩
+    exact hgrow hv rfl ⟨hsub hv.1, hv.2⟩ (Or.inl (outN_lt hsub
+      (State.mem_Overt.mpr ⟨Z, mem_insert_self _ _, hd⟩)
+      fun h' => hZO ((hinv.mem_Overt_iff hZ hd).mp h')))
   | shrink hv c hodd h3 hC hC0 hinj ha hb he ht halt p A hp hA hAs =>
     have hd : ShrinkData E w σ c := ⟨hodd, h3, hC, hC0, hinj, ha, hb, he, ht, halt⟩
     have hn := hd.n_pos
@@ -239,17 +239,12 @@ theorem measure_lt {σ τ : State V} (hinv : Inv E w σ) (h : Step E w σ τ) :
       · exact ⟨_, h2, hm.1 h'⟩
       · exact ⟨1, h1, h'⟩
     have hy := ha k hk
-    have h3' := outN_lt hsub (State.mem_Overt.mpr ⟨_, mem_insert_self _ _, hd.C_sub hk hy⟩)
-      (fun h' => hinv.OI _ ((hinv.mem_Overt_iff (hd.C_S hinv hk) hy).mp h') hkI)
-    have h2 := rootFlag_of_valid (show Valid (shrunk σ c) from ⟨hsub hv.1, hv.2⟩)
-    have h2' := rootFlag_of_valid hv
-    simp only [measure, Lex5, Prod.lex_def]
-    right
-    exact ⟨rfl, Or.inr ⟨h2.trans h2'.symm, Or.inl h3'⟩⟩
+    exact hgrow hv rfl ⟨hsub hv.1, hv.2⟩ (Or.inl (outN_lt hsub
+      (State.mem_Overt.mpr ⟨_, mem_insert_self _ _, hd.C_sub hk hy⟩)
+      fun h' => hinv.OI _ ((hinv.mem_Overt_iff (hd.C_S hinv hk) hy).mp h') hkI))
   | expand hv hB hBI hz q W hq hWB hWs m π ps pt hπ hπinj hπ0 hps hpt hpe hptt hpalt hend =>
     rename_i B
     have hsub : σ.Overt ⊆ (expanded σ B m π).Overt := Overt_mono (subset_union_left)
-    have h3 := outN_le hsub
     have hBS := hinv.I_sub hBI
     have h4 : blN (expanded σ B m π) < blN σ := by
       unfold blN
@@ -261,14 +256,7 @@ theorem measure_lt {σ τ : State V} (hinv : Inv E w σ) (h : Step E w σ τ) :
       obtain ⟨h1, h2⟩ := mem_filter.mp hB'
       exact mem_erase.mpr ⟨(mem_erase.mp h1).1, mem_filter.mpr ⟨(mem_erase.mp h1).2,
         fun hs => h2 (hs.trans hsub)⟩⟩
-    have h2 := rootFlag_of_valid (show Valid (expanded σ B m π) from ⟨hsub hv.1, hv.2⟩)
-    have h2' := rootFlag_of_valid hv
-    simp only [measure, Lex5, Prod.lex_def]
-    right
-    refine ⟨rfl, Or.inr ⟨h2.trans h2'.symm, ?_⟩⟩
-    rcases lt_or_eq_of_le h3 with h3 | h3
-    · exact Or.inl h3
-    · exact Or.inr ⟨h3, Or.inl h4⟩
+    exact hgrow hv rfl ⟨hsub hv.1, hv.2⟩ ((outN_le hsub).lt_or_eq.imp_right fun h => ⟨h, h4⟩)
   | adjust hv h1 h2 h3 h4 =>
     have hΔ := delta_nonneg hinv hv
     have hU : unmatchedPos (adjusted E w σ) ⊆ unmatchedPos σ := by
@@ -296,12 +284,8 @@ theorem measure_lt {σ τ : State V} (hinv : Inv E w σ) (h : Step E w σ τ) :
       have hb : blN (adjusted E w σ) = blN σ := rfl
       simp only [measure, Lex5, Prod.lex_def]
       omega
-    · have hlt : (unmatchedPos (adjusted E w σ)).card < (unmatchedPos σ).card := by
-        refine card_lt_card ⟨hU, fun hs => hr ?_⟩
-        exact (mem_unmatchedPos.mp (hs (hroot hinv hv) |> fun h => by
-          have := hroot hinv hv
-          exact (show σ.r ∈ unmatchedPos (adjusted E w σ) from h))).2
-      exact Prod.Lex.left _ _ hlt
+    · exact Prod.Lex.left _ _ (card_lt_card
+        ⟨hU, fun hs => hr (mem_unmatchedPos.mp (hs (hroot hinv hv))).2⟩)
   | reroot hv r' hr' hx X hX hrX =>
     have h2 := rootFlag_of_valid (show Valid ({ σ with r := r', O := {X}, I := ∅ } : State V)
       from ⟨State.mem_Overt.mpr ⟨X, mem_singleton_self _, hrX⟩, hx⟩)

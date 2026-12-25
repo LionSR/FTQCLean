@@ -1296,32 +1296,11 @@ theorem ftSl_mem {F : Finset ℕ} (hF1 : F.card ≤ 1) {Y : ℕ → Matrix Reg2 
     rw [hFEdef, Finset.card_map]
     exact card_preimage_le F 83 35
   have hZ0' : ∀ l < 38, Z0 l ∈ vLocSet F0 l := fun l hl => by
-    have h := hZ0 l hl
-    by_cases hl' : 0 + l ∈ F
-    · rw [ite_eq_left hl'] at h
-      rw [vLocSet, ite_eq_left (Finset.mem_filter.2 ⟨Finset.mem_range.2 hl, hl'⟩)]
-      exact h
-    · rw [ite_eq_right hl'] at h
-      rw [vLocSet, ite_eq_right (show l ∉ F0 from fun h' => hl' (Finset.mem_filter.1 h').2)]
-      exact h
+    simpa [vLocSet, F0, hl] using hZ0 l hl
   have hZ1' : ∀ l < 38, Z1 l ∈ vLocSet F1 l := fun l hl => by
-    have h := hZ1 l hl
-    by_cases hl' : 38 + l ∈ F
-    · rw [ite_eq_left hl'] at h
-      rw [vLocSet, ite_eq_left (Finset.mem_filter.2 ⟨Finset.mem_range.2 hl, hl'⟩)]
-      exact h
-    · rw [ite_eq_right hl'] at h
-      rw [vLocSet, ite_eq_right (show l ∉ F1 from fun h' => hl' (Finset.mem_filter.1 h').2)]
-      exact h
+    simpa [vLocSet, F1, hl] using hZ1 l hl
   have hZE' : ∀ t < 35, ZE t ∈ locSet FE (2 + t) := fun t ht => by
-    have h := hZE t ht
-    by_cases ht' : 83 + t ∈ F
-    · rw [ite_eq_left ht'] at h
-      rw [locSet, ite_eq_left ((hFE t ht).2 ht')]
-      exact h
-    · rw [ite_eq_right ht'] at h
-      rw [locSet, ite_eq_right (fun h' => ht' ((hFE t ht).1 h'))]
-      exact h
+    simpa only [locSet, hFE t ht] using hZE t ht
   obtain ⟨qh, eh, heh, hHst⟩ := h_stage (hcard 76 7) ZH
     (fun t ht hn => by
       have h := hZH t ht
@@ -1366,54 +1345,33 @@ theorem ftSl_mem {F : Finset ℕ} (hF1 : F.card ≤ 1) {Y : ℕ → Matrix Reg2 
     e1 e2 eh y1 y2 ?_ a b a' b' r r'
   -- where the fault is
   have hpos : ∀ l ∈ F, 1 ≤ F.card := fun l hl => Finset.card_pos.2 ⟨l, hl⟩
+  have hnE : ∀ l ∈ F, l < 83 → FE = ∅ := fun l hl hl' => by
+    refine Finset.map_eq_empty.2 (Finset.filter_eq_empty_iff.2 fun t _ h => ?_)
+    have := hone _ _ h hl
+    omega
+  have hnH : ∀ l ∈ F, l < 76 → ∀ t < 7, t ∉ FH := fun l hl hl' t _ h => by
+    have := hone _ _ (Finset.mem_filter.1 h).2 hl
+    omega
   by_cases hf0 : ∃ l < 38, l ∈ F0
-  · obtain ⟨l0, hl0, hF0l⟩ := hf0
-    have hF0l' := (Finset.mem_filter.1 hF0l).2
-    have hn1 : ∀ l < 38, l ∉ F1 := fun l _ h => by
-      have := hone _ _ (Finset.mem_filter.1 h).2 hF0l'
-      omega
-    have hnH : ∀ t < 7, t ∉ FH := fun t _ h => by
-      have := hone _ _ (Finset.mem_filter.1 h).2 hF0l'
-      omega
-    have hnE : FE = ∅ := by
-      rw [Finset.eq_empty_iff_forall_notMem]
-      intro l hl
-      rw [hFEdef] at hl
-      obtain ⟨t, ht, rfl⟩ := Finset.mem_map.1 hl
-      have := hone _ _ (Finset.mem_filter.1 ht).2 hF0l'
-      omega
-    exact Or.inr ⟨hpos _ hF0l', hnE, Or.inl ⟨he2 hn1, heh hnH⟩⟩
+  · obtain ⟨l, hl, hlF⟩ := hf0
+    have hlF := (Finset.mem_filter.1 hlF).2
+    refine Or.inr ⟨hpos _ hlF, hnE _ hlF (by omega), Or.inl ⟨he2 fun t _ h => ?_,
+      heh (hnH _ hlF (by omega))⟩⟩
+    have := hone _ _ (Finset.mem_filter.1 h).2 hlF
+    omega
   push Not at hf0
-  have he1' := he1 hf0
   by_cases hf1 : ∃ l < 38, l ∈ F1
-  · obtain ⟨l0, hl0, hF1l⟩ := hf1
-    have hF1l' := (Finset.mem_filter.1 hF1l).2
-    have hnH : ∀ t < 7, t ∉ FH := fun t _ h => by
-      have := hone _ _ (Finset.mem_filter.1 h).2 hF1l'
-      omega
-    have hnE : FE = ∅ := by
-      rw [Finset.eq_empty_iff_forall_notMem]
-      intro l hl
-      rw [hFEdef] at hl
-      obtain ⟨t, ht, rfl⟩ := Finset.mem_map.1 hl
-      have := hone _ _ (Finset.mem_filter.1 ht).2 hF1l'
-      omega
-    exact Or.inr ⟨hpos _ hF1l', hnE, Or.inr ⟨he1', Or.inl (heh hnH)⟩⟩
+  · obtain ⟨l, hl, hlF⟩ := hf1
+    have hlF := (Finset.mem_filter.1 hlF).2
+    exact Or.inr ⟨hpos _ hlF, hnE _ hlF (by omega), Or.inr ⟨he1 hf0,
+      Or.inl (heh (hnH _ hlF (by omega)))⟩⟩
   push Not at hf1
-  have he2' := he2 hf1
   by_cases hfH : ∃ t < 7, t ∈ FH
-  · obtain ⟨t0, ht0, hFHt⟩ := hfH
-    have hFHt' := (Finset.mem_filter.1 hFHt).2
-    have hnE : FE = ∅ := by
-      rw [Finset.eq_empty_iff_forall_notMem]
-      intro l hl
-      rw [hFEdef] at hl
-      obtain ⟨t, ht, rfl⟩ := Finset.mem_map.1 hl
-      have := hone _ _ (Finset.mem_filter.1 ht).2 hFHt'
-      omega
-    exact Or.inr ⟨hpos _ hFHt', hnE, Or.inr ⟨he1', Or.inr he2'⟩⟩
+  · obtain ⟨t, ht, htF⟩ := hfH
+    have htF := (Finset.mem_filter.1 htF).2
+    exact Or.inr ⟨hpos _ htF, hnE _ htF (by omega), Or.inr ⟨he1 hf0, Or.inr (he2 hf1)⟩⟩
   push Not at hfH
-  exact Or.inl ⟨he1', he2', heh hfH⟩
+  exact Or.inl ⟨he1 hf0, he2 hf1, heh hfH⟩
 
 /-! ### The gadget on the block with its environments -/
 
