@@ -171,31 +171,15 @@ theorem four_mul_card_le [Nonempty X] [Nonempty Y]
   have hsq : (c * t) ^ 2 ≤ lam ^ 2 * s * t := by
     calc (c * t) ^ 2 ≤ (m - D * s * t) ^ 2 := pow_le_pow_left₀ hct0 hct 2
       _ ≤ _ := hmix
-  -- divide by `t`
-  rcases ht0.eq_or_lt with ht | ht
-  · have : T.card = 0 := by
-      have : (T.card : ℝ) = 0 := ht.symm
-      exact_mod_cast this
-    simp [this]
-  · have h1 : c ^ 2 * t ≤ lam ^ 2 * s := by
-      have : (c ^ 2 * t) * t ≤ (lam ^ 2 * s) * t := by nlinarith
-      exact le_of_mul_le_mul_right this ht
-    have h2 : 4 * lam ^ 2 ≤ c ^ 2 := by nlinarith
-    rcases (sq_nonneg lam).eq_or_lt with hl | hl
-    · -- `λ = 0`: then `c > 0` forces `t = 0`
-      have hl' : lam = 0 := by nlinarith
-      have hc0 : 0 < c := by linarith
-      rw [hl'] at h1
-      have : c ^ 2 * t ≤ 0 := by simpa using h1
-      have : 0 < c ^ 2 * t := by positivity
-      exfalso
-      linarith
-    · have : 4 * t ≤ s := by
-        have h3 : (4 * lam ^ 2) * t ≤ c ^ 2 * t := mul_le_mul_of_nonneg_right h2 ht.le
-        have h4 : lam ^ 2 * (4 * t) ≤ lam ^ 2 * s := by linarith
-        exact le_of_mul_le_mul_left h4 hl
-      simp only [s, t] at this
-      exact_mod_cast this
+  -- if `s < 4 t`, then `λ² s t ≤ (2 λ t)² < (c t)²`
+  by_contra hlt
+  have hst : s < 4 * t := by simp only [s, t]; exact_mod_cast not_le.1 hlt
+  have ht : 0 < t := by linarith
+  have h1 : (2 * lam * t) ^ 2 < (c * t) ^ 2 :=
+    pow_lt_pow_left₀ (mul_lt_mul_of_pos_right hc ht) (by positivity) two_ne_zero
+  have h2 : lam ^ 2 * t * s ≤ lam ^ 2 * t * (4 * t) :=
+    mul_le_mul_of_nonneg_left hst.le (by positivity)
+  linarith
 
 /-! ### Local views and the half-step -/
 

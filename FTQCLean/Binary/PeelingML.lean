@@ -27,6 +27,7 @@ graph.
   run of the peeling loop on a spanning relative forest of `ε`, succeeds on at least as many
   errors supported in `ε` as any decoder whatever. `exists_peeling_decoder`: such a decoder
   exists.
+* `peeling_isML_prod`: the same for pairs of errors decoded on two graphs.
 
 Source: N. Delfosse and G. Zémor, arXiv:1703.01517v1, Theorems 1 and 2 (maximum likelihood
 part), Lemma 1.
@@ -56,6 +57,39 @@ theorem peeling_isML {ε F : Finset E} (hF : IsForest ends O F) (hs : Spans ends
   have hz : z ∈ supp ε := by simpa using hz
   obtain ⟨-, hA, hAσ⟩ := (peeling_decoder hF hs hz).2.1 σ' _ hrun
   exact ⟨hA, hAσ⟩
+
+omit [Fintype V] in
+/-- **Maximum likelihood for pairs.** Peeling two graphs with the same edges, one for each half of
+a pair `(x, z)` supported in `ε`, is a maximum-likelihood decoder of the pairs; for a surface code
+these are the Pauli errors on the erasure, with the dual and the primal graph. -/
+theorem peeling_isML_prod [Finite V] {W : Type*} [DecidableEq W] [Finite W]
+    {ends' : E → W × W} {O' : W → Prop} [DecidablePred O'] {ε F F' : Finset E}
+    (hF : IsForest ends O F) (hs : Spans ends O ε F)
+    (hF' : IsForest ends' O' F') (hs' : Spans ends' O' ε F') {S S' : Submodule F2 (E → F2)}
+    (hS : S ≤ LinearMap.ker (relBd ends O)) (hS' : S' ≤ LinearMap.ker (relBd ends' O'))
+    {D₀ : (V → F2) → (E → F2)} {D₀' : (W → F2) → (E → F2)}
+    (hD₀ : ∀ σ, ∃ σ', Run ends O (F, σ, 0) (∅, σ', D₀ σ))
+    (hD₀' : ∀ σ, ∃ σ', Run ends' O' (F', σ, 0) (∅, σ', D₀' σ))
+    (D : (V → F2) × (W → F2) → (E → F2) × (E → F2)) :
+    ErasureML.success ((supp ε).toAddSubgroup.prod (supp ε).toAddSubgroup)
+      (S.toAddSubgroup.prod S'.toAddSubgroup)
+      ((relBd ends O).toAddMonoidHom.prodMap (relBd ends' O').toAddMonoidHom) D ≤
+    ErasureML.success ((supp ε).toAddSubgroup.prod (supp ε).toAddSubgroup)
+      (S.toAddSubgroup.prod S'.toAddSubgroup)
+      ((relBd ends O).toAddMonoidHom.prodMap (relBd ends' O').toAddMonoidHom)
+      (fun σ => (D₀ σ.1, D₀' σ.2)) := by
+  classical
+  refine ErasureML.success_le_success (fun xz hxz => ?_) (fun σ hσ => ?_) D
+  · rw [AddSubgroup.mem_prod] at hxz
+    exact Prod.ext (hS hxz.1) (hS' hxz.2)
+  · unfold ErasureML.realised at hσ
+    obtain ⟨⟨x, z⟩, hxz, rfl⟩ := Finset.mem_image.1 hσ
+    have hxz : x ∈ supp ε ∧ z ∈ supp ε := by simpa [AddSubgroup.mem_prod] using hxz
+    obtain ⟨σx, hrx⟩ := hD₀ (relBd ends O x)
+    obtain ⟨σz, hrz⟩ := hD₀' (relBd ends' O' z)
+    obtain ⟨-, hAx, hσx⟩ := (peeling_decoder hF hs hxz.1).2.1 σx _ hrx
+    obtain ⟨-, hAz, hσz⟩ := (peeling_decoder hF' hs' hxz.2).2.1 σz _ hrz
+    exact ⟨AddSubgroup.mem_prod.2 ⟨hAx, hAz⟩, Prod.ext hσx hσz⟩
 
 omit [Fintype V] in
 /-- A decoder running the peeling loop on every realised syndrome exists. -/

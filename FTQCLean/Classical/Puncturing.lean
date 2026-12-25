@@ -123,15 +123,6 @@ theorem exists_section (C : LinearCode K ι) (T : Finset ι) :
   have := congrArg Subtype.val (LinearMap.congr_fun hg ⟨y, hy⟩)
   exact this
 
-/-- A linear map out of `K^κ` evaluated through its values on basis vectors. -/
-theorem linearMap_apply_eq_sum' {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (lam : (κ → K) →ₗ[K] (ι → K)) (y : κ → K) (i : ι) :
-    lam y i = ∑ k, y k * lam (Pi.single k 1) i := by
-  conv_lhs => rw [show y = ∑ k, y k • Pi.single k 1 from by
-    funext k; simp [Finset.sum_apply, Pi.single_apply]]
-  rw [map_sum]
-  simp [Finset.sum_apply]
-
 /-- **Lifting tensor codewords**: every word of `C₁|_{T₁} ⊗ C₂|_{T₂}` is the restriction of a
 word of `C₁ ⊗ C₂`. -/
 theorem exists_lift_productCode {C₁ : LinearCode K ι₁}
@@ -143,23 +134,10 @@ theorem exists_lift_productCode {C₁ : LinearCode K ι₁}
   obtain ⟨σ₂, hσ₂⟩ := exists_section C₂ T₂
   let q : T₁ × ι₂ → K := fun ij => σ₂ (row c' ij.1) ij.2
   let c : ι₁ × ι₂ → K := fun ij => σ₁ (col q ij.2) ij.1
-  have hqcol : ∀ j, col q j ∈ C₁.puncture T₁ := by
-    intro j
-    have : col q j = ∑ j', σ₂ (Pi.single j' 1) j • col c' j' := by
-      funext i
-      simp only [col, q, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      rw [linearMap_apply_eq_sum']
-      exact Finset.sum_congr rfl fun j' _ => by simp only [row]; ring
-    rw [this]
-    exact Submodule.sum_mem _ fun j' _ => Submodule.smul_mem _ _ (hc'.2 j')
+  have hqcol : ∀ j, col q j ∈ C₁.puncture T₁ := fun j =>
+    LinearCode.functional_rows_mem _ (LinearMap.proj j ∘ₗ σ₂) hc'.2
   refine ⟨c, ⟨fun i => ?_, fun j => (hσ₁ _ (hqcol j)).1⟩, fun i j => ?_⟩
-  · have : row c i = ∑ i', σ₁ (Pi.single i' 1) i • row q i' := by
-      funext j
-      simp only [row, c, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      rw [linearMap_apply_eq_sum']
-      exact Finset.sum_congr rfl fun i' _ => by simp only [col]; ring
-    rw [this]
-    exact C₂.sum_mem fun i' _ => C₂.smul_mem _ (hσ₂ _ (hc'.1 i')).1
+  · exact C₂.functional_rows_mem (LinearMap.proj i ∘ₗ σ₁) fun i' => (hσ₂ _ (hc'.1 i')).1
   · have h1 := congrFun (hσ₁ _ (hqcol j)).2 i
     have h2 := congrFun (hσ₂ _ (hc'.1 i)).2 j
     simp only [restrictWord_apply] at h1 h2

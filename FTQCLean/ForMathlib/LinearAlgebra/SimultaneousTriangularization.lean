@@ -3,7 +3,15 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.LinearAlgebra.SchurTriangulation
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.LinearAlgebra.Matrix.ToLin
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.Basis
+import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
+import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
 # Simultaneous triangularization of commuting operators
@@ -12,6 +20,9 @@ Two commuting endomorphisms `f, g` of a finite-dimensional space over an algebra
 field have a common eigenvector: `g` preserves each eigenspace of `f`. Applying this to the maps
 induced on quotients `V ⧸ W` gives a complete flag invariant under both maps.
 
+The case `f = g` of one operator is in `FTQCLean.ForMathlib.LinearAlgebra.SchurTriangulation`.
+
+* `Triangularization.eq_diagonal_of_normal` : a normal upper triangular matrix is diagonal.
 * `SimultaneousTriangularization.exists_common_eigenvector`
 * `SimultaneousTriangularization.exists_basis_triangular` : a common triangularizing basis.
 * `SimultaneousTriangularization.exists_conj_upperTriangular` : commuting matrices are
@@ -25,11 +36,97 @@ induced on quotients `V ⧸ W` gives a complete flag invariant under both maps.
 
 ## References
 
+* S. Axler, *Linear Algebra Done Right*, 4th ed., Springer (2024), §5.E and §6.B.
 * R. A. Horn, C. R. Johnson, *Matrix Analysis*, 2nd ed., CUP (2013), Theorems 2.3.3, 2.4.8.1 and
   2.5.5.
 -/
 
 open Module Submodule Set InnerProductSpace
+
+namespace Triangularization
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- A family is *triangular* for `f` if each `f (u j)` lies in the span of `u i`, `i ≤ j`. -/
+def IsTriangular {k : ℕ} (f : End K V) (u : Fin k → V) : Prop :=
+  ∀ j, f (u j) ∈ span K (u '' Iic j)
+
+theorem span_le_of_triangular {k : ℕ} {f : End K V} {u : Fin k → V} (h : IsTriangular f u) :
+    ∀ x ∈ span K (range u), f x ∈ span K (range u) := by
+  intro x hx
+  have : (span K (range u)).map f ≤ span K (range u) := by
+    rw [Submodule.map_span, span_le]
+    rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+    exact span_mono (image_subset_range _ _) (h j)
+  exact this (mem_map_of_mem hx)
+
+/-- In a triangularizing basis, the matrix of `f` is upper triangular. -/
+theorem toMatrix_blockTriangular {m : ℕ} {f : End K V} {b : Basis (Fin m) K V}
+    (h : ∀ j, f (b j) ∈ span K (b '' Iic j)) :
+    (LinearMap.toMatrix b b f).IsUpperTriangular := by
+  intro i j hij
+  rw [LinearMap.toMatrix_apply]
+  by_contra hne
+  have hsub := b.mem_span_image.mp (h j)
+  have : i ∈ Iic j := hsub (Finsupp.mem_support_iff.mpr hne)
+  exact absurd (mem_Iic.mp this) (not_le.mpr hij)
+
+/-- Conjugating by the matrix of an orthonormal basis gives the matrix in that basis. -/
+theorem conj_eq_toMatrix {n : ℕ} (b : OrthonormalBasis (Fin n) ℂ (EuclideanSpace ℂ (Fin n)))
+    (M : Matrix (Fin n) (Fin n) ℂ) :
+    star ((EuclideanSpace.basisFun (Fin n) ℂ).toBasis.toMatrix b.toBasis) * M *
+        (EuclideanSpace.basisFun (Fin n) ℂ).toBasis.toMatrix b.toBasis =
+      LinearMap.toMatrix b.toBasis b.toBasis (Matrix.toEuclideanLin M) := by
+  set e := EuclideanSpace.basisFun (Fin n) ℂ
+  have hU := e.toMatrix_orthonormalBasis_mem_unitary b
+  have hstar : star (e.toBasis.toMatrix b.toBasis) = b.toBasis.toMatrix e.toBasis := by
+    have h1 : star (e.toBasis.toMatrix b.toBasis) * e.toBasis.toMatrix b.toBasis = 1 :=
+      Matrix.mem_unitaryGroup_iff'.mp hU
+    have h2 : e.toBasis.toMatrix b.toBasis * b.toBasis.toMatrix e.toBasis = 1 :=
+      e.toBasis.toMatrix_mul_toMatrix_flip b.toBasis
+    calc star (e.toBasis.toMatrix b.toBasis)
+        = star (e.toBasis.toMatrix b.toBasis) * (e.toBasis.toMatrix b.toBasis *
+            b.toBasis.toMatrix e.toBasis) := by rw [h2, Matrix.mul_one]
+      _ = b.toBasis.toMatrix e.toBasis := by rw [← Matrix.mul_assoc, h1, Matrix.one_mul]
+  have key := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b.toBasis)
+    (c := b.toBasis) (b' := e.toBasis) (c' := e.toBasis) (Matrix.toEuclideanLin M)
+  rw [Matrix.toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin] at key
+  rw [hstar, key, Matrix.toEuclideanLin_eq_toLin_orthonormal]
+
+open Matrix in
+/-- A normal upper triangular matrix is diagonal. -/
+theorem eq_diagonal_of_normal {n : ℕ} {T : Matrix (Fin n) (Fin n) ℂ} (hT : T.IsUpperTriangular)
+    (hN : star T * T = T * star T) : T = diagonal fun i => T i i := by
+  have key : ∀ k : ℕ, ∀ i : Fin n, i.val = k → ∀ j, i < j → T i j = 0 := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+      intro i hik j hij
+      have hcol : ∀ l, l ≠ i → T l i = 0 := fun l hl => by
+        rcases lt_or_gt_of_ne hl with h | h
+        · exact ih l.val (hik ▸ h) l rfl i h
+        · exact hT h
+      have h1 : (star T * T) i i = (Complex.normSq (T i i) : ℂ) := by
+        rw [Matrix.mul_apply, Finset.sum_eq_single i (fun l _ hl => by rw [hcol l hl, mul_zero])
+          (by simp), star_apply, RCLike.star_def, Complex.normSq_eq_conj_mul_self]
+      have h2 : (T * star T) i i = ∑ l, (Complex.normSq (T i l) : ℂ) := by
+        rw [Matrix.mul_apply]
+        refine Finset.sum_congr rfl fun l _ => ?_
+        rw [star_apply, RCLike.star_def, Complex.mul_conj]
+      have h3 : ∑ l, Complex.normSq (T i l) = Complex.normSq (T i i) := by
+        have := h2.symm.trans (hN ▸ h1)
+        exact_mod_cast this
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), add_eq_left] at h3
+      have := (Finset.sum_eq_zero_iff_of_nonneg fun l _ => Complex.normSq_nonneg _).mp h3 j
+        (Finset.mem_erase.mpr ⟨(ne_of_lt hij).symm, Finset.mem_univ _⟩)
+      exact Complex.normSq_eq_zero.mp this
+  ext i j
+  rcases lt_trichotomy i j with h | rfl | h
+  · rw [key i.val i rfl j h, diagonal_apply_ne _ (ne_of_lt h)]
+  · rw [diagonal_apply_eq]
+  · rw [hT h, diagonal_apply_ne _ (ne_of_gt h)]
+
+end Triangularization
 
 namespace SimultaneousTriangularization
 
