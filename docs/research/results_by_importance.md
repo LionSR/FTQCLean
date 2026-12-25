@@ -91,6 +91,21 @@ and none of this has been refereed.
    Not claimed: anything about classical simulability below the threshold, which bi-entangling
    does not characterize.
 
+0e. **Harrow–Nielsen's gate robustnesses are not determined by the Choi state: both (73) and (74)
+   are strict.** `GateRobustness.stateRob_lt_globalRob_eq_sepRob` (Quantum/GateRobustness, 588
+   lines): Harrow–Nielsen (quant-ph/0301108, §V.B) prove `R(ρ(E)) ≤ R_s(E)` (73) and
+   `R(ρ(U)) ≤ R_g(U)` (74), ask whether they hold with equality, and "suspect that the answer is,
+   in general, 'no', in both cases"; for two qubits equality holds (their Theorem 5). For the
+   qubit–qutrit gate `U = I − 2|1,2⟩⟨1,2|` (a qubit-controlled `diag(1, 1, −1)`), in Lean:
+   `R(ρ(U)) ≤ 379/400 < 1 = R_g(U) = R_s(U)`; on paper `R(ρ(U)) = 2√2/3` by Vidal–Tarrach. Lower
+   bound: an integer decomposable witness `W`, nonnegative on separable states and at most 16 on
+   Choi states of trace-preserving maps, with `tr(W ρ(U)) = −16`; upper bounds: explicit
+   four-product decompositions. Trace preservation and separability of operations enter through
+   HN's Theorems 2–3 (Choi characterizations), used as definitions. Paper and refereeing:
+   `hn_gate_robustness.md`, `referee_hn_robustness.md` (for a qubit-controlled `V`, the gap closes
+   exactly when `tr V = 0`). Harrow–Lowe (arXiv:2403.01018) relax to Choi states without settling
+   the question; no other answer found.
+
 1. **The time overhead of noisy quantum circuits is logarithmic, and this is tight.**
    `NoisyReads.time_overhead`: computing the parity of `W D` bits with noisy circuits on `O(W)`
    qudits needs depth `Ω(log (W D))` times the noiseless depth `D`.
@@ -1229,13 +1244,6 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
-* **Harrow–Nielsen's gate robustness differs from the robustness of its Choi state** (2003
-  question, quant-ph/0301108 §V.B: "suspect that the answer is, in general, 'no'"). The
-  qubit-controlled `diag(1, 1, −1)` has `R(ρ(U)) = 2√2/3 < 1 = R_g(U) = R_s(U)`, so both (73) and
-  (74) are strict; two-qubit gates give equality (their Theorem 5), so this is the smallest
-  dimension. Paper and exact certificates (`hn_gate_robustness.md`; refereed,
-  `referee_hn_robustness.md`: correct; exact rational dual certificate for `R_g ≥ 1`). For a
-  qubit-controlled `V` the gap closes exactly when `tr V = 0`. Lean under way.
 * **Noisy quantum circuits without fresh qubits (Aharonov–Ben-Or–Impagliazzo–Nisan, 1996): a
   complete proof that QNC¹ ⊆ Noisy_p[n^{O(polyloglog n)}]** (`abin_qnc1.md` §3, paper only;
   refereed, `referee_abin_qnc1.md`: correct modulo the unrefereed arXiv:2612.27326 of
