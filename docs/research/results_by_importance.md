@@ -1453,7 +1453,12 @@ and none of this has been refereed.
   fails for `E_ℓ ≥ 2^ℓ`. Heuristically this gives `Ω(log log n)` overhead, no better than Anshu
   et al., consistent with Aharonov–Ben-Or's negative conjecture. What would rescue it: an open
   "pair-tolerant gadget" lemma (one bad pair corrupts at most `t` sub-blocks and the footprint
-  does not grow through the window; distance-5 codes the candidate).
+  does not grow through the window; distance-5 codes the candidate). Prior art
+  (`abin_prior_art.md` §5): Lemma C (no linear coherent decoder) is folklore, Lemma F (no
+  Hadamard from permutation-and-phase gates with ancillas) is known in substance (Shi
+  quant-ph/0205115; detection-incoherent operations, Theurer et al. 1806.07332); only their
+  combination into the recursive obstruction `E_ℓ ≥ 2^ℓ` appears new, and it is a limit of this
+  proof strategy, not an impossibility theorem.
 * Dennis–Kitaev–Landahl–Preskill's own local rule for the 4D toric code (quant-ph/0110143, compared
   there with a heat bath only through an "effective temperature") has no threshold for local
   stochastic noise (`dklp_no_threshold.md`, paper; refereed, `referee_dklp_no_threshold.md`:
