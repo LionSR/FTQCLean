@@ -19,6 +19,8 @@ consumer and `e = StabKit.adaptErr`.
 
 ## Main definitions
 
+* `Kit.ACircuit.HamTimeClose`: a circuit in time steps is close to a distribution under every
+  Hamiltonian model over its time steps.
 * `CRec.awSteps`: a bound on the number of steps of the consumer of an adaptive word.
 * `StabKit.adaptOut`: the decoded outcome of the simulation, read from its records.
 
@@ -82,11 +84,48 @@ namespace HilbertMB
 open HilbertStrip CMCircuit KitMeas MemEC MemTower FProg Kit CRec CSSTower MTower MInj DistillTower
   CausalLaw QCoh CoherentTower HamNoise
 
+universe w
+
+namespace Kit
+
+namespace ACircuit
+
+variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {n : ℕ} {B Mm Out : Type}
+  [Fintype B] [DecidableEq B]
+
+/-- **A circuit in time steps under Hamiltonian noise is within `ε` of `τ`** (Gottesman,
+Definition 15.2 and Section 15.3): the circuit runs in the time steps `τ₀`, its locations listed in
+their order. For every Hamiltonian model of Definition 15.2 over these time steps, that is, one
+that performs every location in its time step, with terms integrable in time, a bath on any Hilbert
+space, coupling terms of norm at most `η` and at most `m` of them at each location, and for every
+mixed state of the bath, the outcome `f` read from the records and the systems has a distribution
+within `ε` of `τ`. -/
+def HamTimeClose (C : ACircuit A n B Mm Out) (τ₀ : Fin (n + 2) → ℕ) {Out' : Type} [Fintype Out']
+    [DecidableEq Out'] (f : (C.relist (Tuple.sort τ₀)).Rec × (B → Lb) → Out') (η : ℝ) (m : ℕ)
+    (τ : Out' → ℝ) (ε : ℝ) : Prop :=
+  ∀ (H : Type w) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {nH : ℕ}
+    (b : (C.relist (Tuple.sort τ₀)).Rec)
+    (M : HamNoise.HamModel (HamNoise.kitData (C.relist (Tuple.sort τ₀)) b) H nH),
+    M.IsRegular → (∀ j, M.time j = τ₀ (Tuple.sort τ₀ j)) →
+    (∀ a, ∀ x ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a x‖ ≤ η) →
+    (∀ j, NonMarkovianModel.locCount M.cloc M.steps (some j) ≤ m) →
+    ∀ {β : Type} (ρ : QHam.BathMixture (StateSp (B → Lb) H) β),
+      statDist (ρ.law fun h => outDistQ f (M.evolution (blankI b H h))) τ ≤ ε
+
+/-- A looser bound. -/
+theorem HamTimeClose.mono {C : ACircuit A n B Mm Out} {τ₀ : Fin (n + 2) → ℕ} {Out' : Type}
+    [Fintype Out'] [DecidableEq Out'] {f : (C.relist (Tuple.sort τ₀)).Rec × (B → Lb) → Out'}
+    {η : ℝ} {m : ℕ} {τ : Out' → ℝ} {ε ε' : ℝ} (h : HamTimeClose.{w} C τ₀ f η m τ ε)
+    (hε : ε ≤ ε') : HamTimeClose.{w} C τ₀ f η m τ ε' :=
+  fun H _ _ _ _ b M hM ht hη hm _ ρ => (h H b M hM ht hη hm ρ).trans hε
+
+end ACircuit
+
+end Kit
+
 namespace StabKit
 
 open SteaneKit
-
-universe w
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {t : ℕ}
 
@@ -116,12 +155,10 @@ simulation** (Gottesman, Theorem 15.5 with Definitions 10.1 and 15.2 and Section
 record slots, with its intermediate measurements and classical feed-forward, be simulated by
 `L + 1` levels of a stabilizer code, and let the sets of bad faults of the simulation have the
 amplitude `q` at the ordinary locations and `ω` at the preparations of the magic state (`hρ`). Then
-the simulation runs in time steps `τ₀`, and for every Hamiltonian model of Definition 15.2 over
-these time steps (Section 15.3), its locations listed in their order, with integrable terms,
-coupling terms of norm at most `η` and at most `m` of them at each location, and every mixed state
-of the bath, the decoded outcome `StabKit.adaptOut` has a distribution within
-`T (4 e + 3 e ^ 2 / 2)` of the outcome law of the word, `T = CRec.awSteps σ r` and
-`e = StabKit.adaptErr`. -/
+the simulation runs in time steps `τ₀`, and under every Hamiltonian model of Definition 15.2 over
+these time steps (Section 15.3; `Kit.ACircuit.HamTimeClose`) the decoded outcome
+`StabKit.adaptOut` has a distribution within `T (4 e + 3 e ^ 2 / 2)` of the outcome law of the
+word, `T = CRec.awSteps σ r` and `e = StabKit.adaptErr`. -/
 theorem exists_sched_awLaw (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     (hσ : AWSched g σ) (hg : SlotsInj g) (r L : ℕ) (j₀ : Lam S.numLogical L) {η : ℝ} {m : ℕ}
     {q ω : ℝ} (hq0 : 0 ≤ q) (hω0 : 0 ≤ ω)
@@ -135,20 +172,10 @@ theorem exists_sched_awLaw (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     ∃ τ₀ : Fin ((levSeq (towK hk t True) (L + 1) (adaptStretch g rd σ r L j₀)).n + 2) → ℕ,
       (levSeq (towK hk t True) (L + 1) (adaptStretch g rd σ r L j₀)).circ.prog.IsSched id τ₀ ∧
       (levSeq (towK hk t True) (L + 1) (adaptStretch g rd σ r L j₀)).circ.prog.IsFull τ₀ ∧
-      ∀ (H : Type w) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {nH : ℕ}
-        (b : ((levSeq (towK hk t True) (L + 1) (adaptStretch g rd σ r L j₀)).circ.relist
-          (Tuple.sort τ₀)).Rec)
-        (M : HamModel (kitData ((levSeq (towK hk t True) (L + 1)
-          (adaptStretch g rd σ r L j₀)).circ.relist (Tuple.sort τ₀)) b) H nH),
-        M.IsRegular → (∀ j, M.time j = τ₀ (Tuple.sort τ₀ j)) →
-        (∀ a, ∀ x ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a x‖ ≤ η) →
-        (∀ j, NonMarkovianModel.locCount M.cloc M.steps (some j) ≤ m) →
-        ∀ {β : Type} (ρ : QHam.BathMixture (StateSp ((levSeq (towK hk t True) (L + 1)
-          (adaptStretch g rd σ r L j₀)).B → TowLb S.numLogical 0) H) β),
-          statDist (ρ.law fun h => outDistQ (adaptOut g rd σ hk t r L j₀ (Tuple.sort τ₀))
-              (M.evolution (blankI b H h))) (awLaw g rd) ≤
-            awSteps σ r * (4 * adaptErr g rd σ r L j₀ q ω +
-              3 / 2 * adaptErr g rd σ r L j₀ q ω ^ 2) := by
+      ACircuit.HamTimeClose.{w} (levSeq (towK hk t True) (L + 1) (adaptStretch g rd σ r L j₀)).circ
+        τ₀ (adaptOut g rd σ hk t r L j₀ (Tuple.sort τ₀)) η m (awLaw g rd)
+        (awSteps σ r * (4 * adaptErr g rd σ r L j₀ q ω +
+          3 / 2 * adaptErr g rd σ r L j₀ q ω ^ 2)) := by
   obtain ⟨τ₀, T₀, hτ₀, hfull, hT₀, hcut⟩ := exists_sched_levSeq (towK_inTimeSteps hk t True)
     (L + 1) (isSched_adaptStretch rd hσ r L j₀) (isFull_adaptStretch rd hσ r L j₀)
   refine ⟨τ₀, hτ₀, hfull, fun H _ _ _ nH b M hM htime hη hm β ρ => ?_⟩

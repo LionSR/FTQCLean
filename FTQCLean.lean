@@ -1878,6 +1878,7 @@ import FTQCLean.ForMathlib.NumberTheory.ZsqrtdTwo
 import FTQCLean.ForMathlib.NumberTheory.HyperbolaSum
 import FTQCLean.ForMathlib.NumberTheory.AddCharCount
 import FTQCLean.ForMathlib.NumberTheory.SeparatedSum
+import FTQCLean.ForMathlib.NumberTheory.DivisorBound
 import FTQCLean.ForMathlib.RingTheory.IdealDivisors
 import FTQCLean.Machine.AtomArray
 import FTQCLean.Machine.Schedule
@@ -3317,6 +3318,8 @@ import FTQCLean.FT.Synthesis.Kloosterman.PairNorm
 import FTQCLean.FT.Synthesis.Kloosterman.LocalConic
 import FTQCLean.FT.Synthesis.Kloosterman.ConicFourier
 import FTQCLean.FT.Synthesis.Kloosterman.BoxSum
+import FTQCLean.FT.Synthesis.Kloosterman.IdealSums
+import FTQCLean.FT.Synthesis.Kloosterman.ConicCount
 import FTQCLean.FT.Hamiltonian.Uniform157Algebra
 import FTQCLean.FT.ExRec.Meas146
 import FTQCLean.FT.Generic.KitBase
@@ -3585,6 +3588,8 @@ import FTQCLean.FT.Generic.KitStabAdaptStep
 import FTQCLean.FT.Generic.KitStabAdaptHam
 import FTQCLean.FT.Generic.KitStabAdaptLaw
 import FTQCLean.FT.Generic.KitStabAdaptTime
+import FTQCLean.FT.Generic.KitStabAdaptPolylog
+import FTQCLean.FT.Generic.KitStabAdaptInstr
 import FTQCLean.FT.Generic.KitCSS
 import FTQCLean.FT.Generic.KitCSSLoc
 import FTQCLean.FT.ExRec.BlockOperators
