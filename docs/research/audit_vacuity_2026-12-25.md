@@ -1161,3 +1161,174 @@ bound."
 | `no_threshold` module docstring: `0 < p < 1`, probability `1 − ε`, schedule hypothesis | wording |
 | `sliced_bound_code`: drop "final syndrome measurement"; state the constant; drop the unused `Setting` fields or say they are unused; update "No instance" | wording |
 | `repetition_check_bound`: state the inequality and the degeneracy (the wrong slice is reset to 0 every round) | wording |
+
+# Round 9: Unitary Toom thresholds, qudit Hamming/LP, Rains "Moreover", Steane check, isotropic schedules (2026-12-25)
+
+**Source.** `claude/eager-pasteur-1slsni` at `ffc2640e`.
+* I read and checked myself: items (3), (4) and (6), and the key step of (5).
+* Helper agents of this audit session read the definitions behind (1), (2) and (5). I re-derived their central
+  claims, as noted per item.
+* All the modules involved are built, and every theorem listed depends only on `propext`, `Classical.choice`
+  and `Quot.sound`.
+* Docstrings were fixed in eight Lean files: 46 lines added, 12 removed.
+
+**Verdict.**
+* `CheckSteane.steane_check_bound`, and the general `CheckInstance.check_rounds_bound` behind it, are
+  **trivially true**: the bounded quantity is identically `0`.
+* The other eight theorems are faithful and nonvacuous.
+
+## (1) `SweepRule.Unitary.circuit_threshold`, `decouples_threshold`, `memory_threshold`
+
+**Common hypotheses.**
+* `8 ≤ L`, `0 ≤ p ≤ r^7`, `0 < r ≤ 1` and `causes · r ≤ Dim.thresholdRate 4`.
+* A weight `w` that is `IsLocalStochastic` at rate `p`. This includes `sum_eq_one`, so `w` is a genuine
+  probability distribution with `P(S ⊆ Φ) ≤ p^{|S|}`. Independent noise is an instance:
+  `isLocalStochastic_faultWeight`.
+* Faults occur in the first `T` rounds, followed by `L + 1` fault-free rounds.
+
+**The bound.** `B = 2(T+1) L⁴ ε^{⌊L/4⌋/(2 · rate 4 · placeCount 4)}` with `ε = causes · r / thresholdRate 4`.
+* `rate 4 = 82`. The agent gives `placeCount 4 = 352`, which makes the exponent `⌊L/4⌋/57728`.
+* `B < 1` requires `r` below an astronomically small threshold. `thresholdRate 4` is about `10^{−207216}`.
+* For each such `r`, `B → 0` as `L → ∞`.
+* For example, `L = 8`, `T = 0` and `r ≲ 10^{−320212}` give `B < 1`, with `p = r^7 > 0` and every hypothesis
+  satisfied. So the conclusion is not trivial.
+
+**The three statements.**
+* `circuit_threshold`: `P_w(Φ not Harmless) ≤ B`.
+* `decouples_threshold`: `P_w(¬Decouples Φ) ≤ B`.
+  * `Decouples` allows entangling operators from `interactionsOn` the faulty qubits into any finite
+    environment, with a reference system.
+  * It holds for every `Harmless` `Φ` (`decouples_of_harmless`), including nonempty ones. So it is not limited
+    to trivial environments.
+* `memory_threshold`: for every family `U Φ` with `IsAdversary` (in `interactionsOn`, isometric, causal in the
+  discarded ancillas), `TD(Σ_Φ w Φ · output, reduced Ψ) ≤ B`.
+  * Instances: `E = Unit`, with an `X` on a faulty qubit; or `E = F₂`, with a controlled-`X` into `E`.
+  * `sum_envCirc` shows that the operators form a channel.
+
+**Docstrings, fixed.**
+* `Mixture`:
+  * the module item now states the bound;
+  * the theorem docstring now lists `8 ≤ L` and `causes · r ≤ thresholdRate 4`, and says the threshold is
+    astronomically small.
+* `Environment`: "an *arbitrary* operator" now reads "an arbitrary operator in `interactionsOn`".
+
+**Not checked:** that the locations of `faultyAt` cover every qubit a physical location touches. The `Dim`
+combinatorics are those audited in rounds 3 and 4.
+
+## (2) `QCode.quditLiXing`, `QCode.quditHammingBound_of_crude`
+
+**`quditLiXing`.**
+* For any `d ≥ 1`, not necessarily prime, and any certificate `f`, with
+  `F j = Σ_{i≤n} f i K_i(j)` (Krawtchouk polynomials over `d²` letters).
+* Hypotheses: `f ≥ 0`, `f 0 > 0`, `F j ≤ 0` for `δ ≤ j ≤ n`, and `F j ≤ λ f j` for `j < δ`.
+* Conclusion: `dⁿ K ≤ λ`.
+* `f` is an arbitrary linear-programming certificate, not necessarily a Lloyd polynomial. The trivial
+  certificate `f ≡ 1`, `δ = 1` gives `λ = d^{2n}`, that is, `K ≤ dⁿ`.
+
+**`quditHammingBound_of_crude`.**
+* It sets `f = L_t²` and `λ = d^{2n}/V_t(n)`, and discharges the hypotheses on `f` and `F` itself.
+* Its only external hypothesis is `hpoly`: `V_t(n) B_{d²−1}(t, n, s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t`.
+* **Nonvacuous**, checked by hand and in Python. For `d = 3`, `t = 1`, `n = 4`:
+  * `V = 33` and `L_1(s) = 33 − 9s`;
+  * at `s = 1`: `33 · 9 = 297 ≤ 576`;
+  * at `s = 2`: `33 · 4 = 132 ≤ 225`;
+  * the bound gives `33K ≤ 81`, so `K ≤ 2`.
+* The agent's scan finds that `hpoly` holds from `n ≥ 4, 8, 12` for `d = 3` and `t = 1, 2, 3`, and fails below.
+* Nothing in the library applies either theorem yet.
+
+**Docstrings.** Accurate. I added that:
+* `hpoly` is not proved in Lean for any family `(d, t, n)`, together with the `d = 3` example;
+* `f` is any certificate;
+* the source states the theorem for qubits only.
+
+## (3) `QCode.not_distGE_of_card_eq_six_mul_sub_one` (now RainsMoreoverAll, every `t`)
+
+**Statement.** For every `t ≥ 1`, no qubit code has length `6t − 1`, `K ≥ 3` and `DistGE (2t+1)`.
+
+**Proof.**
+* One closed-form certificate of the shadow program with `K = 3`, `not_distGE_of_shadowLPK`, audited in
+  round 8.
+* The weights are the coefficients of `(15 + 18X + 20X² + 46X³ + 29X⁴)(1−X²)^{−2t−2}` and of
+  `4(7X + 9X³ + 16X⁴)(1−X²)^{−2t−2}`.
+* All three hypotheses of the certificate are discharged for every `t`.
+
+**Sharp at `t = 1`.** A `((5, 2, 3))` code exists (the five-qubit code), so the bound `K ≥ 3` cannot be
+lowered there.
+
+**Docstring.** Accurate. The structural part of "Moreover" (the code is an even subcode) is stated as not
+proved. The old `t ≤ 7` version has been removed from `RainsMoreover`, so there is no clash of names.
+
+## (4) `QCode.rains_theorem_fifteen`
+
+**Statement.** For `m ≥ 1`, `l ≤ 5`, `n = 6m − 1 + l`, `K ≥ 2` and `DistGE Q d`:
+`(l < 5 → d ≤ 2m+1) ∧ (l = 5 → d ≤ 2m+2)`. The docstring quotes Rains verbatim.
+
+**Nonvacuous.** The five-qubit code (`m = 1`, `l = 0`, `d = 3`) satisfies the hypotheses, and the conclusion
+excludes `d ≥ 4` at `n = 5`.
+
+The hypothesis `m ≥ 1` only avoids truncated subtraction in `ℕ`.
+
+## (5) `CheckSteane.steane_check_bound` — **trivially true**
+
+**Statement.**
+* The witnesses are chosen existentially: a least-weight frame `F`, a zero state `z`, a unitary `W` and an
+  index `i₀`.
+* They are constrained by `codeBlock F z U = W diag(1_{i₀}) Wᴴ`. The code block is a rank-one projector,
+  so column `i₀` is forced up to a phase; the witnesses are not free.
+* Then, for every round-dependent choice of coherent data faults and misreports, all of modulus `≤ q ≤
+  1/4352`, and every `M`, the claim is
+  `‖qv i₀ (msect W (rounds …)) 0‖ ≤ (256/5)(2176 q)³ ‖sect (rounds …) 0‖`.
+
+**Why the left side is `0`.** I checked this from the definitions.
+* In `roundDec` (CheckRound:103) the order is: data Pauli, then the ideal check, then a scalar syndrome factor
+  `chi`. Nothing acts after the check.
+* On the code sector the check is the code block: `csec 0 0 = rot (codeBlock) 0` (`CheckMagic.csec_zero`).
+* `U` is Clifford and preserves the stabilizer group, so no junk sector feeds the code sector.
+* `xsec` only multiplies by scalars.
+* So after every round, the code-sector state is `W diag(1_{i₀}) Wᴴ` applied to something. In the basis `W`
+  this lies in slice `i₀` alone.
+* At `M = 0` the input is the magic state (`msect_magic_ne`).
+* `qv i₀` removes slice `i₀`, so the left side is `0` for every `q` and every `M`.
+
+**Consequences.**
+* The bound carries no information about logical errors. In this model none can occur in the accepted code
+  sector; all the error weight sits in the junk sectors, which are not bounded.
+* The killed slices are again exactly `0`, as in `RepetitionCheck`.
+* The same holds for the general `CheckInstance.check_rounds_bound`.
+* A nontrivial statement needs faults after the check, or a faulty or circuit-level check (with hooks).
+
+I did not prove `qv … = 0` in Lean. It is a short lemma from `csec_zero` and the hypothesis on `W`.
+
+**Docstrings, fixed.**
+* CheckSteane (module and theorem) and CheckInstance (module and `check_rounds_bound`) now state that the
+  left side vanishes identically, and why.
+* The out-of-date "the `[[7,1,3]]` instance … is not discharged" now points to `steane_check_bound`.
+* Not fixed, because it is not Lean: `docs/research/cultivation_coherent_circuit.md` (around :425 and
+  :459–495) still describes E3 as "not done". It is now done, but only in this degenerate form.
+
+## (6) `SweepRule.Isotropic.exists_schedule`
+
+**Statement.** For every `L ≥ 1` there is a schedule `F` such that:
+* no two cells of a step share an edge;
+* every face lies in `F t` for some `t ∈ [s, s+21)`, for every `s`.
+
+These are exactly the schedule hypotheses of `no_threshold` (round 8), with `w = 21`.
+
+**Proof.**
+* A greedy colouring with 21 colours: a face meets at most `4 · 5 = 20` others in an edge, by `card_edges_le`
+  and `card_cof`.
+* The colour classes are used in turn: `F t` = the faces of colour `t mod 21`.
+
+**Nonvacuous.** Every face really is updated, and the disjointness is genuine. So `no_threshold` with
+`w = 21` is now nonvacuous for every `L`, which closes the caveat of round 8.
+
+**Docstring.** Accurate.
+
+## Recommended further work
+
+| Item | Kind |
+|---|---|
+| Lemma `qv i₀ (msect W (rounds …)) 0 = 0` for `CheckInstance`, and a model with faults after the check | short lemma; new model |
+| `cultivation_coherent_circuit.md` §8: E3 is now formally discharged, but in a degenerate form | doc wording |
+| `no_threshold` with `w = 21`, combined with `exists_schedule` | one-line corollary |
+| A Lean instance of `hpoly`, e.g. `d = 3`, `t = 1`, `n = 4` | short, by `norm_num` |
