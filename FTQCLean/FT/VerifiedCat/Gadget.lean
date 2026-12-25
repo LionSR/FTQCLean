@@ -555,4 +555,128 @@ theorem gCheck_adj (hloc : t.Local) : ∀ ℓ ∈ (gCheck L t c ht htN U hU T hT
 
 end Positions
 
+/-! ### A round of cultivation from checks with the needed properties -/
+
+section Round
+
+open Cultivation
+
+variable {κ B : Type} [Fintype κ] [DecidableEq κ] [Fintype B] [DecidableEq B] {Φ : Type}
+  [Fintype Φ] (H : Matrix Φ κ F2)
+
+/-- One round: the `X` checks `cX f` and the `Z` checks `cZ f` of the faces, then the check `cM`
+of `M`. -/
+noncomputable def checkRound (cX cZ : Φ → AnyCheck (κ ⊕ B)) (cM : AnyCheck (κ ⊕ B)) :
+    List (AnyCheck (κ ⊕ B)) :=
+  Finset.univ.toList.map cX ++ Finset.univ.toList.map cZ ++ [cM]
+
+/-- What a check of the round needs: no fault means a measurement, it acts on the data only,
+it has `d` rounds of parities, and it does not touch the data qubits of the bridges. -/
+def AnyCheck.Good (c : AnyCheck (κ ⊕ B)) (d : ℕ) : Prop :=
+  c.Ideal ∧ c.OnData ∧ c.HasRoundsAtLeast d ∧
+    ∀ ℓ ∈ c.check.circuit, ∀ b, data (Sum.inr b) ∉ c.check.support ℓ
+
+/-- **A round of cultivation, from any checks that measure the right operators.** Let `D` be a
+pattern of `T` and `T†` on a self-dual CSS code with one logical qubit, an odd number of qubits and
+distance at least `d`, and `ψ ≠ 0` its magic state. Let the checks of `checkRound` be `Good` and
+measure the `X` and `Z` generators and `M`. Then at least `d` rounds, on any state of the data
+with the bridges in `|0⟩` and with fewer than `d` faulty locations in all, leave for every outcome
+a state whose projection onto the code, with the bridges in `|0⟩`, is a multiple of `ψ`. -/
+theorem round_cultivation (h : H * Hᵀ = 0) {D : Finset κ} (hD : IsPattern H D)
+    (hodd : Odd (Fintype.card κ)) (hk : (CSSCode.ofCheck H H h).toStabCode.numLogical = 1)
+    {d : ℕ} (hd : (CSSCode.ofCheck H H h).toStabCode.DistGE d)
+    {ψ : (κ → F2) → ℂ} (hψ : ψ ∈ (CSSCode.ofCheck H H h).toStabCode.codeSpace) (hψ0 : ψ ≠ 0)
+    (hψM : patM D *ᵥ ψ = ψ) (cX cZ : Φ → AnyCheck (κ ⊕ B)) (cM : AnyCheck (κ ⊕ B))
+    (hgood : ∀ c ∈ checkRound cX cZ cM, c.Good d)
+    (hX : ∀ f, compress (cX f).check.measured =
+      Pauli.toMatrix (CSSCode.checkGenerators H H (.inl f)))
+    (hZ : ∀ f, compress (cZ f).check.measured =
+      Pauli.toMatrix (CSSCode.checkGenerators H H (.inr f)))
+    (hM : compress cM.check.measured = patM D) {r s : ℕ} (hr : d ≤ r) (hs : s < d)
+    {v : (κ → F2) → ℂ} {w : (κ ⊕ B → F2) → ℂ}
+    (hrun : Rounds (List.replicate r (checkRound cX cZ cM)).flatten s (ext v) w) :
+    ∃ y : ℂ, ∀ φ ∈ (CSSCode.ofCheck H H h).toStabCode.codeSpace,
+      star (ext (κ := B) φ) ⬝ᵥ w = y * (star φ ⬝ᵥ ψ) := by
+  set S := (CSSCode.ofCheck H H h).toStabCode with hS
+  have hgenby := CSSCode.ofCheck_isGeneratedBy H H h
+  have hline : ∀ v ∈ S.codeSpace, patM D *ᵥ v = v → ∃ z : ℂ, v = z • ψ := by
+    obtain ⟨χ, -, -, -, hall⟩ := exists_magic h hD hodd hk
+    obtain ⟨y, hy⟩ := hall ψ hψ hψM
+    have hy0 : y ≠ 0 := by
+      rintro rfl
+      exact hψ0 (by rw [hy, zero_smul])
+    intro v hv hMv
+    obtain ⟨z, hz⟩ := hall v hv hMv
+    exact ⟨z * y⁻¹, by rw [hz, hy, smul_smul, inv_mul_cancel_right₀ hy0]⟩
+  let st : List (AnyCheck (κ ⊕ B)) := Finset.univ.toList.map cX ++ Finset.univ.toList.map cZ
+  have hst' : ∀ c ∈ st, c ∈ checkRound cX cZ cM := fun c hc => List.mem_append_left _ hc
+  have hst : ∀ c ∈ st, ∃ i, compress (κ := B) c.check.measured =
+      Pauli.toMatrix (CSSCode.checkGenerators H H i) := by
+    intro c hc
+    rcases List.mem_append.1 hc with hc | hc <;> obtain ⟨f, -, rfl⟩ := List.mem_map.1 hc
+    exacts [⟨_, hX f⟩, ⟨_, hZ f⟩]
+  -- every check fixes the encoded states that are `+1` eigenstates of what it measures
+  have heig : ∀ c ∈ checkRound cX cZ cM, ∀ u ∈ S.codeSpace, patM D *ᵥ u = u →
+      ∃ z : ℂ, c.check.measured *ᵥ ext (κ := B) u = z • ext u := by
+    intro c hc u hu hMu
+    refine ⟨1, ?_⟩
+    rw [(hgood c hc).2.1, one_smul]
+    congr 1
+    rcases List.mem_append.1 hc with hc | hc
+    · obtain ⟨i, hi⟩ := hst c hc
+      rw [hi]
+      exact hgenby.mem_codeSpace_iff.1 hu i
+    · obtain rfl := List.mem_singleton.1 hc
+      rw [hM, hMu]
+  have hproj : ∀ v w, IsExt v → Rounds (checkRound cX cZ cM) 0 v w →
+      ∃ z : ℂ, w = z • ext (κ := B) ψ := by
+    intro v w hv hr
+    obtain ⟨s₁, s₂, u, h0, h1, h2⟩ := Rounds.exists_append (cs := st) hr
+    obtain ⟨rfl, rfl⟩ : s₁ = 0 ∧ s₂ = 0 := by omega
+    obtain ⟨u', rfl, hfix⟩ := Rounds.ext_fixed h1 rfl (fun c hc => (hgood c (hst' c hc)).1)
+      (fun c hc => (hgood c (hst' c hc)).2.1)
+      (fun c hc c' hc' => by
+        obtain ⟨i, hi⟩ := hst c hc
+        obtain ⟨j, hj⟩ := hst c' hc'
+        rw [hi, hj]
+        exact (hgenby.commute i j).map Pauli.toMatrix) _ hv.eq_ext
+    have hu : u' ∈ S.codeSpace := by
+      refine hgenby.mem_codeSpace_iff.2 ?_
+      rintro (f | f)
+      · have := hfix _ (List.mem_append_left _ (List.mem_map_of_mem
+          (Finset.mem_toList.2 (Finset.mem_univ f))))
+        rwa [hX] at this
+      · have := hfix _ (List.mem_append_right _ (List.mem_map_of_mem
+          (Finset.mem_toList.2 (Finset.mem_univ f))))
+        rwa [hZ] at this
+    have hgM := hgood cM (List.mem_append_right _ List.mem_cons_self)
+    generalize hs2 : 0 = s₂ at h2
+    cases h2 with
+    | @cons _ _ s s' K' _ _ m hK h3 =>
+      obtain ⟨rfl, rfl⟩ : s = 0 ∧ s' = 0 := by omega
+      cases h3
+      obtain ⟨a, ha⟩ := hgM.1 K' (ext u') m hK
+      rw [hgM.2.1, hM] at ha
+      have hMM : patM D *ᵥ (patM D *ᵥ u') = u' := by
+        rw [Matrix.mulVec_mulVec, patM_mul_self, Matrix.one_mulVec]
+      obtain ⟨z, hz⟩ := hline (u' + patM D *ᵥ u')
+        (Submodule.add_mem _ hu (patM_mem h hD hu)) (by rw [Matrix.mulVec_add, hMM, add_comm])
+      exact ⟨a * z, by rw [ha, ← ext_add, hz, ext_smul, smul_smul]⟩
+  have hP : ∀ s v w, Rounds (checkRound cX cZ cM) s v w → IsExt v → IsExt w :=
+    fun s v w hr hv => Rounds.isExt (fun c hc => (hgood c hc).2.2.2) hr hv
+  obtain ⟨r', s', z, hs', h'⟩ :=
+    exists_clean_round_of IsExt hP hproj (hs.trans_le hr) (isExt_ext v) hrun
+  rw [← ext_smul] at h'
+  have hmem : ∀ c ∈ (List.replicate r' (checkRound cX cZ cM)).flatten,
+      c ∈ checkRound cX cZ cM := by
+    intro c hc
+    obtain ⟨l, hl, hcl⟩ := List.mem_flatten.1 hc
+    rwa [List.eq_of_mem_replicate hl] at hcl
+  obtain ⟨y, hy⟩ := ext_rounds_distance hd (fun c hc => (hgood c (hmem c hc)).2.2.1)
+    (S.codeSpace.smul_mem z hψ) (fun c hc => heig c (hmem c hc) _ (S.codeSpace.smul_mem z hψ)
+      (by rw [Matrix.mulVec_smul, hψM])) (hs'.trans_lt hs) h'
+  exact ⟨y * z, fun φ hφ => by rw [hy φ hφ, dotProduct_smul, smul_eq_mul, mul_assoc]⟩
+
+end Round
+
 end VerifiedCat
