@@ -269,7 +269,7 @@ theorem faults_pair_le {f : ℕ → ℕ} {i j : ℕ} (hi : i < m) (hj : j < m) (
 /-- One flagged measurement, with at most one input error or fault: the data stays within the input
 errors and the faults of the frame `l` if the flag is not raised, and has an error of `H j` if it
 is. -/
-theorem flagTraj_step (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsFlagStep (M j) (H j))
+theorem locationFlagTraj_step (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsFlagStep (M j) (H j))
     {e l : Symp ι F2} {ψ : (j : ℕ) → Ψ j} {j a : ℕ} (hj : j < m)
     (hd : Decodes V a (locationFlagTraj G e ψ j) l) (hs : a + (G j).faults (ψ j) ≤ 1) :
     ∃ g, locationFlagTraj G e ψ (j + 1) + g + l ∈ V ∧
@@ -291,15 +291,15 @@ theorem flagTraj_step (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsFlagStep
 
 /-- As long as no measurement stops the round, the data stays within the input errors and the faults
 so far of the frame `l`. -/
-theorem flagTraj_decodes (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsFlagStep (M j) (H j))
+theorem locationFlagTraj_decodes (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsFlagStep (M j) (H j))
     {e l : Symp ι F2} {ψ : (j : ℕ) → Ψ j} {r : ℕ} (hd : Decodes V r e l) :
     ∀ k ≤ m, (∀ j < k, ¬ Trig G e ψ j) → r + ∑ j ∈ range k, (G j).faults (ψ j) ≤ 1 →
       Decodes V (r + ∑ j ∈ range k, (G j).faults (ψ j)) (locationFlagTraj G e ψ k) l
   | 0, _, _, _ => by rwa [sum_range_zero, add_zero]
   | k + 1, hk, hnt, hs => by
     rw [sum_range_succ, ← add_assoc] at hs ⊢
-    obtain ⟨g, hm, hg, -⟩ := flagTraj_step hMV hG hk
-      (flagTraj_decodes hMV hG hd k (by omega) (fun j hj => hnt j (by omega)) (by omega)) hs
+    obtain ⟨g, hm, hg, -⟩ := locationFlagTraj_step hMV hG hk
+      (locationFlagTraj_decodes hMV hG hd k (by omega) (fun j hj => hnt j (by omega)) (by omega)) hs
     exact ⟨g, hg (not_not.1 fun h => hnt k k.lt_succ_self (Or.inr h)), hm⟩
 
 /-- **Flag error correction, sharp form.** With `r` input errors and `s` faults, `r + s ≤ 1`, the
@@ -322,20 +322,20 @@ theorem flagEC_decodes (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
   cases hst : flagStop G m e φ.flagged with
   | none =>
     simp only [flagCore, hst]
-    exact flagTraj_decodes hMV hG hd m le_rfl (flagStop_eq_none hst) (by omega)
+    exact locationFlagTraj_decodes hMV hG hd m le_rfl (flagStop_eq_none hst) (by omega)
   | some j =>
     obtain ⟨hj, ht, hmin⟩ := flagStop_eq_some hst
     have hle := sum_le_sum_of_subset (f := fun j => (G j).faults (φ.flagged j))
       (range_subset_range.2 (Nat.succ_le_of_lt hj))
     rw [sum_range_succ] at hle
-    have hdj := flagTraj_decodes hMV hG hd j hj.le hmin (by omega)
+    have hdj := locationFlagTraj_decodes hMV hG hd j hj.le hmin (by omega)
     -- the round is stopped only by an input error or a fault, so the second round has none
     have h1 : r + (∑ i ∈ range j, (G i).faults (φ.flagged i) + (G j).faults (φ.flagged j)) ≠ 0 :=
       fun h => by
         rw [show r + ∑ i ∈ range j, (G i).faults (φ.flagged i) = 0 by omega] at hdj
         exact (trig_clean hV hMV hG hj (by omega) (decodes_zero_iff.1 hdj)).1.1 ht
           (Symp.mem_dual'.1 hl _ (hMV j hj))
-    obtain ⟨g, hm, hg0, hgH⟩ := flagTraj_step hMV hG hj hdj (by omega)
+    obtain ⟨g, hm, hg0, hgH⟩ := locationFlagTraj_step hMV hG hj hdj (by omega)
     obtain ⟨hb, hr⟩ := round_clean hV hMV hB (locationFlagTraj G e φ.flagged (j + 1)) φ.bare
       (by omega)
     have hsyn : roundBits B m (locationFlagTraj G e φ.flagged (j + 1)) φ.bare =
