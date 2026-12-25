@@ -22,6 +22,9 @@ output has no component along any code vector orthogonal to the magic state. So 
 wrong-magic amplitude has no term of order `q` (fault distance at least 2). Two faults can
 give one: the exponent 2 is tight, by Chan, Strikis, Sun, Cai (arXiv:2609.17706); not proved.
 
+The `T` layers are uniform (`T^{†⊗7}` before, `T^{⊗7}` after), as in the GSJ circuit, whose
+first layer is `S_DAG` on all data qubits; so here there is no difference of convention.
+
 The `O(q²)` bound for coherent faults at all locations is `CheckGSJBound.gsj_bound`. Faults on
 the `T` gates themselves are covered only as faults just after `T†` or just before `T`, with
 other coefficients.
@@ -129,15 +132,19 @@ theorem readout_kill (P : Pauli (Fin 13)) {i₀ : Fin 6} (h : P.z (pq i₀) = 1)
 
 /-! ### The circuit with one fault -/
 
-theorem toMatrix_append (C D : CliffordCircuit (Fin 13)) : CliffordCircuit.toMatrix (C ++ D) =
+section General
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+theorem toMatrix_append (C D : CliffordCircuit ι) : CliffordCircuit.toMatrix (C ++ D) =
     CliffordCircuit.toMatrix D * CliffordCircuit.toMatrix C := by
   induction C with
   | nil => simp [CliffordCircuit.toMatrix]
   | cons g C ih => simp [CliffordCircuit.toMatrix, ih, Matrix.mul_assoc]
 
-theorem cnot_conjTranspose (c t : Fin 13) (h : c ≠ t) :
+theorem cnot_conjTranspose (c t : ι) (h : c ≠ t) :
     (Clifford.cnot c t)ᴴ = Clifford.cnot c t := by
-  have inv : ∀ a : Fin 13 → F2, Function.update (Function.update a t (a t + a c)) t
+  have inv : ∀ a : ι → F2, Function.update (Function.update a t (a t + a c)) t
       (Function.update a t (a t + a c) t + Function.update a t (a t + a c) c) = a := fun a => by
     funext i
     by_cases hi : i = t
@@ -150,9 +157,10 @@ theorem cnot_conjTranspose (c t : Fin 13) (h : c ≠ t) :
   simp only [this]
   split_ifs <;> simp
 
-/-- **The backward half undoes the forward half.** -/
-theorem gB_mul_gA : CliffordCircuit.toMatrix gB * CliffordCircuit.toMatrix gA = 1 := by
-  have hrev : ∀ C : CliffordCircuit (Fin 13), (∀ g ∈ C, g.toMatrixᴴ = g.toMatrix) →
+/-- **A circuit of self-adjoint gates is undone by its reverse.** -/
+theorem reverse_mul_self (C : CliffordCircuit ι) (hC : ∀ g ∈ C, g.toMatrixᴴ = g.toMatrix) :
+    CliffordCircuit.toMatrix C.reverse * CliffordCircuit.toMatrix C = 1 := by
+  have hrev : ∀ C : CliffordCircuit ι, (∀ g ∈ C, g.toMatrixᴴ = g.toMatrix) →
       CliffordCircuit.toMatrix C.reverse = (CliffordCircuit.toMatrix C)ᴴ := fun C hC => by
     induction C with
     | nil => simp [CliffordCircuit.toMatrix]
@@ -161,14 +169,19 @@ theorem gB_mul_gA : CliffordCircuit.toMatrix gB * CliffordCircuit.toMatrix gA = 
         show CliffordCircuit.toMatrix [g] = g.toMatrix by simp [CliffordCircuit.toMatrix],
         show CliffordCircuit.toMatrix (g :: C) = CliffordCircuit.toMatrix C * g.toMatrix from rfl,
         conjTranspose_mul, hC g List.mem_cons_self]
-  have hg : ∀ g ∈ gA, g.toMatrixᴴ = g.toMatrix := fun g hg => by
+  rw [hrev C hC]
+  exact (Matrix.mem_unitaryGroup_iff').1 (CliffordCircuit.toMatrix_mem_unitaryGroup C)
+
+end General
+
+/-- **The backward half undoes the forward half.** -/
+theorem gB_mul_gA : CliffordCircuit.toMatrix gB * CliffordCircuit.toMatrix gA = 1 :=
+  reverse_mul_self gA fun g hg => by
     obtain ⟨⟨c, t⟩, _, rfl⟩ := List.mem_map.1 hg
     dsimp only
     split_ifs with h
     · exact cnot_conjTranspose c t h
     · simp [CliffordGate.toMatrix]
-  rw [gB, hrev gA hg]
-  exact (Matrix.mem_unitaryGroup_iff').1 (CliffordCircuit.toMatrix_mem_unitaryGroup gA)
 
 /-- The root postselected on the sign `s` of `X` (`s = 1`: outcome `+`, then reset to `|+⟩`). -/
 noncomputable def p5 (s : ℂ) : Matrix (Fin 13 → F2) (Fin 13 → F2) ℂ :=

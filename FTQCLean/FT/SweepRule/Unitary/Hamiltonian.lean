@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.PeriodHamiltonian
-import FTQCLean.FT.SweepRule.Unitary.Periods
+import FTQCLean.FT.SweepRule.Unitary.Register
 
 /-!
 # The measurement-free 4D memory with Hamiltonian noise and one environment
@@ -77,21 +77,10 @@ def restrict (Q : Finset (Anc L ⊕ Dat L)) (v : Symp (Anc L ⊕ Dat L) F2) :
 def label (l : CLoc T L) (v : Symp (Anc L ⊕ Dat L) F2) : Pauli (Anc L ⊕ Dat L) :=
   Pauli.herm (restrict (qubits l) v)
 
-theorem isLabelling_label : IsLabelling (label (T := T) (L := L)) where
-  zero l := by
-    have h : restrict (qubits l) 0 = 0 := funext fun q => by simp [restrict]
-    rw [label, h, Pauli.herm_zero]
-  add l a b := by
-    simp only [label, Pauli.toSymp_herm]
-    funext q
-    simp only [restrict, Pi.add_apply]
-    split_ifs <;> simp
+theorem isLabelling_label : IsLabelling (label (T := T) (L := L)) := isLabelling_regLabel qubits
 
 theorem support_label (l : CLoc T L) (v : Symp (Anc L ⊕ Dat L) F2) :
-    (label l v).support ⊆ qubits l := fun q hq => by
-  by_contra h
-  rw [GenPauli.support_def, label, Pauli.toSymp_herm, Symp.mem_support] at hq
-  simp [restrict, h] at hq
+    (label l v).support ⊆ qubits l := support_regLabel qubits l v
 
 /-- The coefficients of a coupling: every operator has one label. -/
 noncomputable def coeff
@@ -99,25 +88,16 @@ noncomputable def coeff
     (l : CLoc T L) (t : ℝ) (v : Symp (Anc L ⊕ Dat L) F2) : Matrix E E ℂ :=
   if Symp.support v ⊆ qubits l then envCoeff (H l t) v else 0
 
+theorem IsNoise.coupled {HB : ℕ → ℝ → Matrix E E ℂ}
+    {H : CLoc T L → ℝ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ} {η : ℝ}
+    (hN : IsNoise HB H η) : IsCoupled qubits HB H η :=
+  ⟨hN.nonneg, hN.isHermitian_bath, hN.continuous_bath, hN.mem, hN.isHermitian, hN.continuous,
+    hN.norm_le⟩
+
 theorem term_coeff {HB : ℕ → ℝ → Matrix E E ℂ}
     {H : CLoc T L → ℝ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ} {η : ℝ}
-    (hN : IsNoise HB H η) (l : CLoc T L) (t : ℝ) : term label (coeff H) l t = H l t := by
-  conv_rhs => rw [eq_sum_envCoeff_of_mem (hN.mem l t)]
-  rw [term, sum_filter]
-  refine sum_congr rfl fun v _ => ?_
-  rw [coeff]
-  split_ifs with h
-  · have h1 : restrict (qubits l) v = v := funext fun q => by
-      by_contra h2
-      have h3 : Sum.elim id id q ∉ qubits l := fun h3 => h2 (by rw [restrict, ite_eq_left h3])
-      refine h2 ?_
-      rw [restrict, ite_eq_right h3]
-      by_contra h4
-      refine h3 (h (Symp.mem_support.2 ?_))
-      rcases q with q | q
-      exacts [.inl (Ne.symm h4), .inr (Ne.symm h4)]
-    rw [label, h1]
-  · rw [kronecker_zero]
+    (hN : IsNoise HB H η) (l : CLoc T L) (t : ℝ) : term label (coeff H) l t = H l t :=
+  term_regCoeff hN.coupled l t
 
 /-- The error operators of a step. -/
 noncomputable def errOp (T L : ℕ) [NeZero L] (i : ℕ)
@@ -130,36 +110,8 @@ theorem amplitudes_evolution [Nonempty E] [Nonempty (CLoc T L)] {HB : ℕ → �
     {H : CLoc T L → ℝ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ} {η : ℝ}
     (hN : IsNoise HB H η) (i : ℕ) : ∃ K : Finset (CLoc T L) → _, Amplitudes (R := Unit)
       (between T L i (i + 1)) η (fun Φ _ => K Φ) (fun _ => evolution HB H i)
-        fun _ => errOp T L i := by
-  have hA : ((univ : Finset (CLoc T L)).toList.toFinset.filter
-      fun l => i ≤ idx l ∧ idx l < i + 1) = between T L i (i + 1) := by
-    rw [toList_toFinset]
-    rfl
-  have hterm : ∀ l, term label (coeff H) l = H l := fun l => funext fun t => term_coeff hN l t
-  have hP : IsPeriod label ((univ : Finset (CLoc T L)).toList.toFinset.filter
-      fun l => i ≤ idx l ∧ idx l < i + 1) (HB i) (coeff H) η :=
-    { nonneg := hN.nonneg
-      isHermitian_bath := hN.isHermitian_bath i
-      continuous_bath := hN.continuous_bath i
-      isHermitian_term := fun l _ t => by rw [hterm]; exact hN.isHermitian l t
-      continuous_term := fun l _ v => by
-        unfold coeff
-        split_ifs
-        · refine continuous_matrix fun a b => ?_
-          simp only [envCoeff_apply, Matrix.trace, Matrix.diag, Matrix.mul_apply, envBlock,
-            Matrix.of_apply]
-          exact continuous_const.mul (continuous_finsetSum _ fun _ _ => continuous_finsetSum _
-            fun _ _ => continuous_const.mul ((hN.continuous l).matrix_elem _ _))
-        · exact continuous_const
-      norm_term_le := fun l _ t ht => by rw [hterm]; exact hN.norm_le l t ht }
-  obtain ⟨K, hK⟩ := amplitudes_hamiltonian isLabelling_label (nodup_toList _) hP
-  have h1 : hamiltonian label ((univ : Finset (CLoc T L)).toList.toFinset.filter
-      fun l => i ≤ idx l ∧ idx l < i + 1) (HB i) (coeff H) = fun t =>
-        (1 : Matrix (Anc L ⊕ Dat L → F2) (Anc L ⊕ Dat L → F2) ℂ) ⊗ₖ HB i t +
-          ∑ l ∈ between T L i (i + 1), H l t := funext fun t => by
-    simp only [hamiltonian, hterm, hA]
-  rw [h1, hA] at hK
-  exact ⟨K, hK⟩
+        fun _ => errOp T L i :=
+  amplitudes_regEvolution hN.coupled i
 
 /-- **Locally bounded noise**: the operator `U i` after every step `i` is a sum over the sets of
 locations of this step, with locally bounded amplitudes of the rate `ρ`. -/
@@ -187,6 +139,29 @@ theorem exists_circuit_amplitudes {η : ℝ}
 
 /-! ### Harmless fault sets -/
 
+/-- Pauli errors on a harmless fault set multiply encoded states by a scalar. -/
+theorem exists_smul_of_harmless {Φ : Finset (CLoc T L)} (hΦ : Harmless Φ)
+    {P : ℕ → Pauli (Anc L ⊕ Dat L)}
+    (hP : ∀ i, ∀ q ∈ (P i).support, ∃ l ∈ Φ, idx l = i ∧ q ∈ qubits l) (ks : ℕ → Anc L → F2)
+    {ψ : Vec (Dat L)} (hψ : IsCode ψ) : ∃ c : ℂ,
+      sysFull (fun i => Pauli.toMatrix (P i)) ks (2 * (T + L) + 1 + 1) *ᵥ ψ = c • ψ := by
+  have h2 : ∀ i, (P i).support ⊆ faultyAt Φ i := fun i q hq => by
+    obtain ⟨l, hl, h5, h6⟩ := hP i q hq
+    have h4 := (mem_filter.1 h6).2
+    have h6 := l.1.2.isLt
+    unfold idx at h5
+    have h7 : i % 11 = l.1.2 := by omega
+    exact mem_filter.2 ⟨mem_univ _, l, hl, by omega, h7.symm, h7.symm ▸ h4⟩
+  obtain ⟨κ, hκ⟩ := hΦ _ (compat_frames h2)
+  obtain ⟨s, -, hs⟩ := hκ ks
+  obtain ⟨c, hc⟩ := fullOp_pauli P ks ψ (2 * (T + L) + 1)
+  have h3 := hs ψ hψ
+  rw [show 2 * (T + 1 + L) = 2 * (T + L) + 1 + 1 by ring] at h3
+  rw [hc, h3]
+  split_ifs
+  · exact ⟨c * s, smul_smul _ _ _⟩
+  · exact ⟨0, by rw [smul_zero, zero_smul]⟩
+
 omit [DecidableEq E] in
 /-- **The operators of a harmless fault set** act on encoded data as an operator on the
 environment. -/
@@ -195,63 +170,12 @@ theorem exists_scalar_env {Φ : Finset (CLoc T L)} (hΦ : Harmless Φ) {ks : ℕ
     (hM : M ∈ faultSpan E (fun v => sysFull (fun i => errOp T L i v) ks (2 * (T + L) + 1 + 1)) Φ) :
     ∃ V : Matrix E E ℂ, ∀ ψ : Vec (Dat L), IsCode ψ → ∀ e : E → ℂ,
       M *ᵥ withBath ψ e = withBath ψ (V *ᵥ e) := by
-  induction hM using Submodule.span_induction with
-  | mem M hM =>
-    obtain ⟨ω, B, hω, rfl⟩ := hM
-    let P : ℕ → Pauli (Anc L ⊕ Dat L) := fun i =>
-      listPauli label (fun l : CLoc T L => i ≤ idx l ∧ idx l < i + 1) univ.toList ω
-    have h1 : (fun i => errOp T L i (basis ω)) = fun i => Pauli.toMatrix (P i) :=
-      funext fun i => listOp_basis ω
-    have h2 : ∀ i, (P i).support ⊆ faultyAt Φ i := fun i => by
-      have h3 : P i ∈ GenPauli.supportedOn (φ := F2.toPhase) (faultyAt Φ i : Set _) := by
-        refine Subgroup.list_prod_mem _ fun x hx => ?_
-        obtain ⟨l, -, rfl⟩ := List.mem_map.1 hx
-        split_ifs with hl
-        · by_cases hlΦ : l ∈ Φ
-          · refine GenPauli.mem_supportedOn_iff_support.2 fun q hq => ?_
-            have h4 := (mem_filter.1 (support_label l _ hq)).2
-            have h5 : 11 * (l.1.1 : ℕ) + l.1.2 = i := by unfold idx at hl; omega
-            have h6 := l.1.2.isLt
-            have h7 : i % 11 = l.1.2 := by omega
-            exact mem_coe.2 (mem_filter.2 ⟨mem_univ _, l, hlΦ, by omega, h7.symm, h7.symm ▸ h4⟩)
-          · rw [hω l hlΦ, isLabelling_label.zero]
-            exact Subgroup.one_mem _
-        · exact Subgroup.one_mem _
-      exact coe_subset.1 (GenPauli.mem_supportedOn_iff_support.1 h3)
-    obtain ⟨κ, hκ⟩ := hΦ _ (compat_frames h2)
-    obtain ⟨s, -, hs⟩ := hκ ks
-    have h4 : ∀ ψ ∈ codeSp L, ∃ c : ℂ, (sysFull (fun i => Pauli.toMatrix (P i)) ks
-        (2 * (T + L) + 1 + 1)).mulVecLin ψ = c • ψ := fun ψ hψ => by
-      obtain ⟨c, hc⟩ := fullOp_pauli P ks ψ (2 * (T + L) + 1)
-      have h3 := hs ψ hψ
-      rw [show 2 * (T + 1 + L) = 2 * (T + L) + 1 + 1 by ring] at h3
-      rw [mulVecLin_apply, hc, h3]
-      split_ifs
-      · exact ⟨c * s, smul_smul _ _ _⟩
-      · exact ⟨0, by rw [smul_zero, zero_smul]⟩
-    obtain ⟨c, hc⟩ := exists_scalar h4
-    refine ⟨c • B, fun ψ hψ e => funext fun ⟨y, x⟩ => ?_⟩
-    rw [kronecker_mulVec_withBath]
-    dsimp only
-    rw [h1, ← mulVecLin_apply, hc ψ hψ, smul_mulVec]
-    simp only [withBath, Pi.smul_apply, smul_eq_mul]
-    ring
-  | zero => exact ⟨0, fun ψ _ e => by funext x; simp [withBath]⟩
-  | add M M' _ _ h h' =>
-    obtain ⟨V, hV⟩ := h
-    obtain ⟨V', hV'⟩ := h'
-    refine ⟨V + V', fun ψ hψ e => ?_⟩
-    rw [add_mulVec, hV ψ hψ, hV' ψ hψ, add_mulVec]
-    funext x
-    simp only [withBath, Pi.add_apply]
-    ring
-  | smul a M _ h =>
-    obtain ⟨V, hV⟩ := h
-    refine ⟨a • V, fun ψ hψ e => ?_⟩
-    rw [smul_mulVec, hV ψ hψ, smul_mulVec]
-    funext x
-    simp only [withBath, Pi.smul_apply, smul_eq_mul]
-    ring
+  simp only [sysFull, fullOp_eq_clockOp] at hM
+  obtain ⟨V, hV⟩ := exists_scalar_env_of (Q := qubits) (V := 1) (code := codeSp L) (by simp)
+    (fun P hP ψ hψ => by
+      rw [one_mulVec, ← fullOp_eq_clockOp]
+      exact exists_smul_of_harmless hΦ hP ks hψ) hM
+  exact ⟨V, fun ψ hψ e => by simpa only [one_mulVec] using hV ψ hψ e⟩
 
 /-! ### The theorem -/
 
@@ -274,13 +198,8 @@ omit [DecidableEq E] [DecidableEq R] in
 /-- The norm of a family of vectors, by slices of the reference system. -/
 theorem nsq_ref {J : Type} [Fintype J] (u : J → R → (Dat L → F2) × E → ℂ) :
     nsq (fun (q : J × E) (p : (Dat L → F2) × R) => u q.1 p.2 (p.1, q.2)) =
-      ∑ r, nsq fun k => u k r := by
-  simp only [nsq_eq, Fintype.sum_prod_type]
-  rw [sum_comm (s := (univ : Finset R))]
-  refine sum_congr rfl fun k _ => ?_
-  rw [sum_comm]
-  refine (sum_congr rfl fun y _ => sum_comm).trans ?_
-  rw [sum_comm]
+      ∑ r, nsq fun k => u k r :=
+  nsq_slices u
 
 open scoped ComplexOrder in
 /-- **The measurement-free 4D memory with Hamiltonian noise and one environment that is never

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Postselection.CheckFine
+import FTQCLean.FT.Postselection.FlaggedPairs
 import FTQCLean.FT.Postselection.CheckGSJBound
 
 /-!
@@ -128,46 +129,14 @@ theorem readout_kill_x (P : Pauli (Fin 15)) (h : P.x ∘ fq ≠ 0) (w : (Fin 7 �
 
 /-! ### The circuit -/
 
-theorem cnot_conjTranspose {ι : Type*} [Fintype ι] [DecidableEq ι] (c t : ι) (h : c ≠ t) :
-    (Clifford.cnot c t)ᴴ = Clifford.cnot c t := by
-  have inv : ∀ a : ι → F2, Function.update (Function.update a t (a t + a c)) t
-      (Function.update a t (a t + a c) t + Function.update a t (a t + a c) c) = a := fun a => by
-    funext i
-    by_cases hi : i = t
-    · subst hi; simp [Function.update_of_ne h, add_assoc, CharTwo.add_self_eq_zero]
-    · simp [hi]
-  ext a b
-  simp only [conjTranspose_apply, Clifford.cnot, of_apply]
-  have : b = Function.update a t (a t + a c) ↔ a = Function.update b t (b t + b c) :=
-    ⟨fun h1 => by rw [h1, inv], fun h1 => by rw [h1, inv]⟩
-  simp only [this]
-  split_ifs <;> simp
-
-theorem toMatrix_append (C D : CliffordCircuit (Fin 15)) : CliffordCircuit.toMatrix (C ++ D) =
-    CliffordCircuit.toMatrix D * CliffordCircuit.toMatrix C := by
-  induction C with
-  | nil => simp [CliffordCircuit.toMatrix]
-  | cons g C ih => simp [CliffordCircuit.toMatrix, ih, Matrix.mul_assoc]
-
 /-- **The backward half undoes the forward half.** -/
-theorem gB_mul_gA : CliffordCircuit.toMatrix gB * CliffordCircuit.toMatrix gA = 1 := by
-  have hrev : ∀ C : CliffordCircuit (Fin 15), (∀ g ∈ C, g.toMatrixᴴ = g.toMatrix) →
-      CliffordCircuit.toMatrix C.reverse = (CliffordCircuit.toMatrix C)ᴴ := fun C hC => by
-    induction C with
-    | nil => simp [CliffordCircuit.toMatrix]
-    | cons g C ih =>
-      rw [List.reverse_cons, toMatrix_append, ih fun g' hg' => hC g' (List.mem_cons_of_mem _ hg'),
-        show CliffordCircuit.toMatrix [g] = g.toMatrix by simp [CliffordCircuit.toMatrix],
-        show CliffordCircuit.toMatrix (g :: C) = CliffordCircuit.toMatrix C * g.toMatrix from rfl,
-        conjTranspose_mul, hC g List.mem_cons_self]
-  have hg : ∀ g ∈ gA, g.toMatrixᴴ = g.toMatrix := fun g hg => by
+theorem gB_mul_gA : CliffordCircuit.toMatrix gB * CliffordCircuit.toMatrix gA = 1 :=
+  CheckGSJ.reverse_mul_self gA fun g hg => by
     obtain ⟨⟨c, t⟩, _, rfl⟩ := List.mem_map.1 hg
     unfold gate
     split_ifs with h
-    · exact cnot_conjTranspose _ _ h
+    · exact CheckGSJ.cnot_conjTranspose _ _ h
     · simp [CliffordGate.toMatrix]
-  rw [gB, hrev gA hg]
-  exact (Matrix.mem_unitaryGroup_iff').1 (CliffordCircuit.toMatrix_mem_unitaryGroup gA)
 
 /-- `X` on the root. -/
 def x6 : Pauli (Fin 15) := ⟨Pi.single 6 1, 0, 0⟩
@@ -227,30 +196,28 @@ theorem ideal_lift (s : ℂ) :
 
 /-! ### Many faults -/
 
-/-- A gate list with an insertion before the first gate and after every gate. -/
-noncomputable def run : CliffordCircuit (Fin 15) → (ℕ → Op) → Op
-  | [], ins => ins 0
-  | g :: L, ins => run L (fun n => ins (n + 1)) * g.toMatrix * ins 0
-
 /-- The Pauli insertions moved to the end. -/
 def frun : CliffordCircuit (Fin 15) → (ℕ → Pauli (Fin 15)) → Pauli (Fin 15)
   | [], e => e 0
   | g :: L, e => frun L (fun n => e (n + 1)) * CliffordCircuit.apply (g :: L) (e 0)
 
 theorem run_toMatrix (L : CliffordCircuit (Fin 15)) (e : ℕ → Pauli (Fin 15)) :
-    run L (fun n => toMatrix (e n)) = toMatrix (frun L e) * CliffordCircuit.toMatrix L := by
+    CheckGSJBound.run L (fun n => toMatrix (e n)) =
+      toMatrix (frun L e) * CliffordCircuit.toMatrix L := by
   induction L generalizing e with
-  | nil => simp [run, frun, CliffordCircuit.toMatrix]
+  | nil => simp [CheckGSJBound.run, frun, CliffordCircuit.toMatrix]
   | cons g L ih =>
     have h : CliffordCircuit.toMatrix L * (g.toMatrix * toMatrix (e 0)) =
         toMatrix (CliffordCircuit.apply (g :: L) (e 0)) * CliffordCircuit.toMatrix (g :: L) := by
       rw [← CliffordCircuit.toMatrix_mul_toMatrix, ← Matrix.mul_assoc]; rfl
-    rw [run, frun, ih, map_mul, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc, h]
+    rw [CheckGSJBound.run, frun, ih, map_mul, Matrix.mul_assoc, Matrix.mul_assoc,
+      Matrix.mul_assoc, h]
 
 /-- **The circuit with the Pauli insertions `eB` (backward half) and `eA` (forward half).** The
 faults move to the end; a `Z` on the root at the measurement rejects them. -/
 theorem full_lift (eA eB : ℕ → Pauli (Fin 15)) :
-    (run gB (fun n => toMatrix (eB n)) * p6 1 * run gA (fun n => toMatrix (eA n))) *ᵥ
+    (CheckGSJBound.run gB (fun n => toMatrix (eB n)) * p6 1 *
+      CheckGSJBound.run gA (fun n => toMatrix (eA n))) *ᵥ
       lift (tNᴴ *ᵥ mag) = if (frun gA eA).z 6 = 1 then 0 else
       toMatrix (frun gB eB * CliffordCircuit.apply gB (clr (frun gA eA))) *ᵥ lift (tNᴴ *ᵥ mag) := by
   rw [run_toMatrix, run_toMatrix]

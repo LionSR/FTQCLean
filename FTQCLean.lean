@@ -2015,6 +2015,7 @@ import FTQCLean.Codes.Quantum.CyclicTransversalClifford
 import FTQCLean.FT.Postselection.CheckInstance
 import FTQCLean.Quantum.Code.RainsMoreoverAll
 import FTQCLean.FT.SweepRule.Isotropic.Schedule
+import FTQCLean.FT.SweepRule.Unitary.Register
 import FTQCLean.FT.SweepRule.Unitary.Threshold
 import FTQCLean.FT.Postselection.CheckSteane
 import FTQCLean.FT.SweepRule.Unitary.Gates
@@ -2033,3 +2034,14 @@ import FTQCLean.Quantum.Code.Qudit.Cert4
 import FTQCLean.FT.Postselection.CheckFlagged
 import FTQCLean.FT.SweepRule.Unitary.LongRange
 import FTQCLean.Quantum.Code.Qudit.QutritShort
+import FTQCLean.FT.SweepRule.Unitary.LongRangeFailure
+import FTQCLean.FT.Postselection.CheckFlaggedBound
+import FTQCLean.Quantum.Code.Qudit.QutritBridge
+import FTQCLean.FT.SweepRule.Unitary.CnotCircuit
+import FTQCLean.FT.SweepRule.Unitary.CnotFrame
+import FTQCLean.FT.SweepRule.Unitary.CnotHamiltonian
+import FTQCLean.FT.Postselection.CheckFlaggedWitness
+import FTQCLean.FT.Postselection.CheckOverRotation
+import FTQCLean.FT.Postselection.CheckCoherent
+import FTQCLean.Quantum.Code.Qudit.QutritLong
+import FTQCLean.FT.Postselection.CheckCoherentPhys

@@ -172,19 +172,230 @@ namespace SweepRule.Unitary
 
 variable {L T : ℕ} [NeZero L] {E : Type} [Fintype E] [DecidableEq E]
 
+/-! ### Any clocked circuit -/
+
+section Register
+
+variable {ι D A : Type} [Fintype ι] [DecidableEq ι] [Fintype D] [DecidableEq D] [Fintype A]
+  {Q : CLoc T L → Finset ι}
+
+omit [DecidableEq E] [DecidableEq D] in
+/-- An operator that acts on product states as `V ⊗ W`. -/
+theorem mulVec_of_product_of {M : Matrix (D × E) (D × E) ℂ} {V : Matrix D D ℂ} {W : Matrix E E ℂ}
+    {code : Submodule ℂ (D → ℂ)}
+    (h : ∀ ψ ∈ code, ∀ e : E → ℂ, M *ᵥ withBath ψ e = withBath (V *ᵥ ψ) (W *ᵥ e))
+    {Ψ : D × E → ℂ} (hΨ : ∀ e, (fun y => Ψ (y, e)) ∈ code) :
+    M *ᵥ Ψ = fun s => (W *ᵥ fun e => (V *ᵥ fun y => Ψ (y, e)) s.1) s.2 := by
+  classical
+  have h1 : Ψ = ∑ e, withBath (fun y => Ψ (y, e)) (Pi.single e 1) := funext fun ⟨y, x⟩ => by
+    simp [Finset.sum_apply, withBath, Pi.single_apply]
+  conv_lhs => rw [h1, mulVec_sum, sum_congr rfl fun e _ => h _ (hΨ e) _]
+  funext s
+  simp only [Finset.sum_apply, withBath, mulVec_single_one, Matrix.col_apply]
+  exact sum_congr rfl fun _ _ => mul_comm _ _
+
+omit [NeZero L] in
+theorem linkedBound_nonneg_of {η : ℝ} (h : 0 ≤ η) : 0 ≤ linkedBound T L η := by
+  have h1 : 0 < linkedRate := linkThreshold_pos (by norm_num)
+  unfold linkedBound
+  exact sub_nonneg.2 (Real.one_le_exp (by positivity))
+
+omit [DecidableEq E] in
+/-- The lower bound for the `W k` of `exists_parts`, from product states. -/
+theorem lower_of_parts_of {V : Matrix D D ℂ} (hV1 : Vᴴ * V = 1) {code : Submodule ℂ (D → ℂ)}
+    (hcode : ∃ ψ ∈ code, ψ ≠ 0) {J : Type} [Fintype J] {W : J → Matrix E E ℂ} {ε B : ℝ}
+    (hε0 : 0 < ε) (hε1 : ε < 1) (hB : B ^ 2 ≤ ε ^ 2)
+    {u : ((D × E) × Unit → ℂ) → J × E → D × Unit → ℂ}
+    (hW : ∀ Ψ : (D × E) × Unit → ℂ, (∀ e r, (fun y => Ψ ((y, e), r)) ∈ code) →
+      nsq (u Ψ) = (star Ψ ⬝ᵥ Ψ).re ∧ nsq (fun q p => u Ψ q p -
+        (W q.1 *ᵥ fun e => (V *ᵥ fun y => Ψ ((y, e), p.2)) p.1) q.2) ≤ B ^ 2 * (star Ψ ⬝ᵥ Ψ).re)
+    (a : E → ℂ) : (1 - ε) ^ 2 * (star a ⬝ᵥ a).re ≤ nsq fun k => W k *ᵥ a := by
+  obtain ⟨ψ, hψ, hψ0⟩ := hcode
+  obtain ⟨h4, h5⟩ := hW (fun q => ψ q.1.1 * a q.1.2) fun e _ => by
+    have h : (fun y => ψ y * a e) = a e • ψ := funext fun y => mul_comm _ _
+    exact h ▸ code.smul_mem (a e) hψ
+  have hV : nsq (fun (_ : Unit) (p : D × Unit) => (V *ᵥ ψ) p.1) =
+      nsq (fun (_ : Unit) (p : D × Unit) => ψ p.1) := by
+    have h := dotProduct_isometry hV1 ψ ψ
+    simpa [nsq, dotProduct, Fintype.sum_prod_type] using congrArg Complex.re h
+  have h6 : (star (fun q : (D × E) × Unit => ψ q.1.1 * a q.1.2) ⬝ᵥ
+      fun q => ψ q.1.1 * a q.1.2).re =
+        nsq (fun (_ : Unit) (p : D × Unit) => (V *ᵥ ψ) p.1) * (star a ⬝ᵥ a).re := by
+    rw [hV, ← nsq_unit, ← nsq_unit]
+    simp only [nsq_eq, univ_unique, sum_singleton, Fintype.sum_prod_type, norm_mul, mul_pow,
+      sum_mul_sum]
+  have h8 : ∀ k x (y : D), (W k *ᵥ fun e => (V *ᵥ fun y => ψ y * a e) y) x =
+      (V *ᵥ ψ) y * (W k *ᵥ a) x := fun k x y => by
+    have h9 : (fun e => (V *ᵥ fun y => ψ y * a e) y) = (V *ᵥ ψ) y • a := funext fun e => by
+      rw [show (fun y => ψ y * a e) = a e • ψ from funext fun y => mul_comm _ _, mulVec_smul]
+      exact mul_comm _ _
+    rw [h9, mulVec_smul]
+    rfl
+  rw [h6] at h4 h5
+  simp only [h8] at h5
+  refine lower_of_product hε0 hε1 ((nsq_nonneg _).lt_of_ne' fun h => hψ0 (funext fun y => ?_)) h4
+    (h5.trans (mul_le_mul_of_nonneg_right hB (h4 ▸ nsq_nonneg _)))
+  rw [hV] at h
+  simp only [nsq_eq, univ_unique, sum_singleton, Fintype.sum_prod_type] at h
+  simpa using (sum_eq_zero_iff_of_nonneg fun _ _ => sq_nonneg _).1 h y (mem_univ y)
+
+namespace ClockedCircuit
+
+variable [Zero A] (C : ClockedCircuit Q D A)
+
+/-- The vectors of the output, for the outcomes `q.1` and the final environment `q.2`. -/
+noncomputable def outVec (U : ℕ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ) {R : Type}
+    (Ψ : (D × E) × R → ℂ) (q : (Fin (2 * (T + L) + 1 + 1) → A) × E) (p : D × R) : ℂ :=
+  (C.env U (extZ q.1) (2 * (T + L) + 1 + 1) *ᵥ fun s => Ψ (s, p.2)) (p.1, q.2)
+
+/-- The ideal action on the data. -/
+def ideal {R : Type} (Ψ : (D × E) × R → ℂ) : (D × E) × R → ℂ :=
+  fun s => (C.V *ᵥ fun y => Ψ ((y, s.1.2), s.2)) s.1.1
+
+omit [Zero A] [DecidableEq E] [NeZero L] in
+/-- The ideal action preserves the norm. -/
+theorem sum_ideal {R : Type} [Fintype R] (Ψ : (D × E) × R → ℂ) :
+    ∑ e, star (fun p : D × R => C.ideal Ψ ((p.1, e), p.2)) ⬝ᵥ
+      (fun p => C.ideal Ψ ((p.1, e), p.2)) = star Ψ ⬝ᵥ Ψ := by
+  have h1 : ∀ φ : D → ℂ, ∑ y, star ((C.V *ᵥ φ) y) * (C.V *ᵥ φ) y = ∑ y, star (φ y) * φ y :=
+    fun φ => dotProduct_isometry C.isometry_V φ φ
+  simp only [dotProduct, Pi.star_apply, ideal, Fintype.sum_prod_type_right (α₂ := R), h1]
+  rw [sum_comm]
+  exact sum_congr rfl fun r _ =>
+    (Fintype.sum_prod_type_right fun s : D × E => star (Ψ (s, r)) * Ψ (s, r)).symm
+
+/-- **The circuit is `V ⊗ W k` up to a small part**, on all states with encoded data. -/
+theorem exists_parts {η : ℝ} (hη : η ≤ linkedRate)
+    {U : ℕ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ} (hη0 : 0 ≤ η)
+    (hU : IsLocallyBoundedOn Q U η) : ∃ W : (Fin (2 * (T + L) + 1 + 1) → A) → Matrix E E ℂ,
+      ∀ (R : Type) [Fintype R] (Ψ : (D × E) × R → ℂ),
+        (∀ e r, (fun y => Ψ ((y, e), r)) ∈ C.code) →
+        nsq (C.outVec U Ψ) = (star Ψ ⬝ᵥ Ψ).re ∧
+        nsq (fun q p => C.outVec U Ψ q p - (W q.1 *ᵥ fun e => C.ideal Ψ ((p.1, e), p.2)) q.2) ≤
+          linkedBound T L η ^ 2 * (star Ψ ⬝ᵥ Ψ).re := by
+  classical
+  obtain ⟨K, hK⟩ := C.exists_amplitudes hU
+  have hV : ∀ Φ k, ∃ V : Matrix E E ℂ, ¬ LinkedFaults Φ → ∀ ψ ∈ C.code,
+      ∀ e : E → ℂ, K Φ k *ᵥ withBath ψ e = withBath (C.V *ᵥ ψ) (V *ᵥ e) := fun Φ k => by
+    by_cases h : LinkedFaults Φ
+    · exact ⟨0, fun h' => absurd h h'⟩
+    · have h5 := hK.mem Φ k
+      rw [inter_univ] at h5
+      obtain ⟨V, hV⟩ := exists_scalar_env_of C.isometry_V (C.restores Φ h · · _) h5
+      exact ⟨V, fun _ => hV⟩
+  choose V hV using hV
+  refine ⟨fun k => ∑ Φ with ¬ LinkedFaults Φ, V Φ k, fun R _ Ψ hΨ => ?_⟩
+  have hslice : (star Ψ ⬝ᵥ Ψ).re = ∑ r, (star (fun s => Ψ (s, r)) ⬝ᵥ fun s => Ψ (s, r)).re := by
+    simp only [dotProduct, Complex.re_sum, Fintype.sum_prod_type_right, Pi.star_apply]
+  have hpos : 0 ≤ (star Ψ ⬝ᵥ Ψ).re := by simpa [nsq] using nsq_nonneg fun _ : Unit => Ψ
+  refine ⟨?_, ?_⟩
+  · rw [hslice]
+    exact (nsq_slices fun k r => C.env U (extZ k) _ *ᵥ fun s => Ψ (s, r)).trans
+      (sum_congr rfl fun r _ => hK.preserves _)
+  let y : Finset (CLoc T L) → (Fin (2 * (T + L) + 1 + 1) → A) × E →
+    D × R → ℂ := fun Φ q p => (K Φ q.1 *ᵥ fun s => Ψ (s, p.2)) (p.1, q.2)
+  have hy : ∀ Q, nsq (fun q => ∑ Φ with Q ⊆ Φ, y Φ q) ≤
+      (√(star Ψ ⬝ᵥ Ψ).re * η ^ #Q) ^ 2 := fun Q => by
+    have h1 : (fun q => ∑ Φ with Q ⊆ Φ, y Φ q) = fun q p =>
+        ((∑ Φ with Q ⊆ Φ, K Φ q.1) *ᵥ fun s => Ψ (s, p.2)) (p.1, q.2) := funext fun q =>
+      funext fun p => by rw [sum_mulVec, Finset.sum_apply, Finset.sum_apply]
+    have hb := (hK.bounded Q (subset_univ Q)).2
+    rw [powerset_univ] at hb
+    rw [h1, nsq_slices fun k r => (∑ Φ with Q ⊆ Φ, K Φ k) *ᵥ fun s => Ψ (s, r), mul_pow,
+      Real.sq_sqrt hpos, hslice, sum_mul]
+    exact sum_le_sum fun r _ => (hb _).trans_eq (mul_comm _ _)
+  obtain ⟨ε, hε, hexp⟩ := expands_linkedFaults (T := T) (L := L) hη0 hη
+  have hε0 : 0 ≤ ε := by
+    obtain ⟨ι, _, a, S, -, -, h⟩ := hexp
+    exact (sum_nonneg fun i _ => mul_nonneg (abs_nonneg _) (pow_nonneg hη0 _)).trans h
+  have h3 : (fun q p => C.outVec U Ψ q p -
+      ((∑ Φ with ¬ LinkedFaults Φ, V Φ q.1) *ᵥ fun e => C.ideal Ψ ((p.1, e), p.2)) q.2) =
+        fun q => ∑ Φ, (ind (LinkedFaults Φ) : ℂ) • y Φ q := funext fun q => funext fun p => by
+    rw [outVec, ← hK.total, powerset_univ, sum_mulVec, sum_mulVec, Finset.sum_apply,
+      Finset.sum_apply, Finset.sum_apply, sum_filter, ← sum_sub_distrib]
+    refine sum_congr rfl fun Φ _ => ?_
+    by_cases h : LinkedFaults Φ
+    · rw [ite_eq_right (not_not.2 h), sub_zero, ind_true h, Complex.ofReal_one, one_smul]
+    · rw [ite_eq_left h, mulVec_of_product_of (hV Φ q.1 h) fun e => hΨ e p.2]
+      simp [ind_false h, ideal]
+  rw [h3]
+  refine (nsq_bad_le (Real.sqrt_nonneg _) hη0 hy hexp).trans ?_
+  rw [mul_pow, Real.sq_sqrt hpos, mul_comm]
+  gcongr
+
+/-- **A clocked circuit with locally bounded noise acts as the ideal one**, `V`, up to
+`4 * linkedBound T L η` in the trace distance, on every unit vector `Ψ` of data, environment and
+reference system with encoded data. -/
+theorem threshold {η : ℝ} (hη : η ≤ linkedRate)
+    {U : ℕ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ} (hη0 : 0 ≤ η)
+    (hU : IsLocallyBoundedOn Q U η) {R : Type} [Fintype R] [DecidableEq R] {Ψ : (D × E) × R → ℂ}
+    (hΨ : ∀ e r, (fun y => Ψ ((y, e), r)) ∈ C.code) (h1 : star Ψ ⬝ᵥ Ψ = 1) :
+    traceDistance
+      (∑ e, vecMulVec (fun p : D × R => C.ideal Ψ ((p.1, e), p.2))
+        (star fun p => C.ideal Ψ ((p.1, e), p.2)))
+      (∑ q, vecMulVec (C.outVec U Ψ q) (star (C.outVec U Ψ q))) ≤ 4 * linkedBound T L η := by
+  obtain ⟨W, hW⟩ := C.exists_parts hη hη0 hU
+  have hB := linkedBound_nonneg_of (T := T) (L := L) hη0
+  refine le_of_forall_pos_le_add fun d hd => ?_
+  set ε := linkedBound T L η + d / 4 with hε
+  have hε0 : 0 < ε := by linarith
+  have hBε : linkedBound T L η ^ 2 ≤ ε ^ 2 := pow_le_pow_left₀ hB (by linarith) 2
+  obtain ⟨h2, h3⟩ := hW R Ψ hΨ
+  rw [h1, Complex.one_re] at h2 h3
+  rw [mul_one] at h3
+  have h4 := (C.sum_ideal Ψ).trans h1
+  have h5 := traceDistance_le_of_env (Ψ := fun e (p : D × R) => C.ideal Ψ ((p.1, e), p.2)) hε0
+    h4 (sum_eq_one_of_nsq h2) (h3.trans hBε)
+    fun hε1 a => lower_of_parts_of C.isometry_V C.exists_code hε0 hε1 hBε
+      (fun Ψ hΨ => hW Unit Ψ hΨ) a
+  refine le_trans h5 (le_of_eq ?_)
+  rw [hε]
+  ring
+
+end ClockedCircuit
+
+end Register
+
+/-! ### One block -/
+
+/-- **One block of `Circuit.lean`** as a clocked circuit. -/
+noncomputable def oneBlock (hL : 8 ≤ L) :
+    ClockedCircuit (qubits (T := T) (L := L)) (Dat L → F2) (Anc L → F2) where
+  J _ := injLin.toMatrix'
+  g := gateMat
+  O k := (outLin k).toMatrix'
+  V := 1
+  code := codeSp L
+  isometry_J _ := inj_isometry
+  isometry_g := gateMat_isometry
+  complete_O := out_complete
+  isometry_V := by simp
+  exists_code := exists_isCode L
+  restores Φ hΦ P hP ks ψ hψ := by
+    rw [one_mulVec, ← fullOp_eq_clockOp]
+    exact exists_smul_of_harmless (not_not.1 fun h => hΦ (linked_of_not_harmless hL h)) hP ks hψ
+
+omit [Fintype E] [DecidableEq E] in
+theorem oneBlock_ideal (hL : 8 ≤ L) {R : Type} (Ψ : ((Dat L → F2) × E) × R → ℂ) :
+    (oneBlock (T := T) hL).ideal Ψ = Ψ :=
+  funext fun s => congrFun (one_mulVec _) s.1.1
+
+theorem oneBlock_outVec (hL : 8 ≤ L)
+    (U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ) {R : Type}
+    (Ψ : ((Dat L → F2) × E) × R → ℂ) (q : (Fin (2 * (T + L) + 1 + 1) → Anc L → F2) × E)
+    (p : (Dat L → F2) × R) : (oneBlock hL).outVec U Ψ q p =
+      (envFull U (ext q.1) (2 * (T + L) + 1 + 1) *ᵥ fun s => Ψ (s, p.2)) (p.1, q.2) := by
+  rw [envFull, fullOp_eq_clockOp]
+  rfl
+
 omit [DecidableEq E] in
 /-- An operator that acts on product states as `1 ⊗ V`. -/
 theorem mulVec_of_product {M : Matrix ((Dat L → F2) × E) ((Dat L → F2) × E) ℂ} {V : Matrix E E ℂ}
     (h : ∀ ψ : Vec (Dat L), IsCode ψ → ∀ e : E → ℂ, M *ᵥ withBath ψ e = withBath ψ (V *ᵥ e))
     {Ψ : (Dat L → F2) × E → ℂ} (hΨ : ∀ e, IsCode fun y => Ψ (y, e)) :
     M *ᵥ Ψ = fun s => (V *ᵥ fun e => Ψ (s.1, e)) s.2 := by
-  classical
-  have h1 : Ψ = ∑ e, withBath (fun y => Ψ (y, e)) (Pi.single e 1) := funext fun ⟨y, x⟩ => by
-    simp [Finset.sum_apply, withBath, Pi.single_apply]
-  conv_lhs => rw [h1, mulVec_sum, sum_congr rfl fun e _ => h _ (hΨ e) _]
-  funext s
-  simp only [Finset.sum_apply, withBath, mulVec_single_one, Matrix.col_apply, mulVec, dotProduct]
-  exact sum_congr rfl fun _ _ => mul_comm _ _
+  simpa only [one_mulVec] using mulVec_of_product_of (V := 1) (code := codeSp L)
+    (fun ψ hψ e => by rw [one_mulVec]; exact h ψ hψ e) hΨ
 
 /-- The vectors of the output, for the ancillas `q.1` and the final environment `q.2`. -/
 noncomputable def outVec (U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ)
@@ -202,55 +413,13 @@ theorem exists_parts (hL : 8 ≤ L) {η : ℝ} (hη : η ≤ linkedRate)
         nsq (fun q p => outVec U Ψ q p -
           (W q.1 *ᵥ fun e => Ψ ((p.1, e), p.2)) q.2) ≤
             linkedBound T L η ^ 2 * (star Ψ ⬝ᵥ Ψ).re := by
-  classical
-  obtain ⟨K, hK⟩ := exists_circuit_amplitudes hU
-  have hV : ∀ Φ k, ∃ V : Matrix E E ℂ, ¬ LinkedFaults Φ → ∀ ψ : Vec (Dat L), IsCode ψ →
-      ∀ e : E → ℂ, K Φ k *ᵥ withBath ψ e = withBath ψ (V *ᵥ e) := fun Φ k => by
-    by_cases h : LinkedFaults Φ
-    · exact ⟨0, fun h' => absurd h h'⟩
-    · have h5 := hK.mem Φ k
-      rw [inter_univ] at h5
-      obtain ⟨V, hV⟩ := exists_scalar_env (not_not.1 fun h' => h (linked_of_not_harmless hL h')) h5
-      exact ⟨V, fun _ => hV⟩
-  choose V hV using hV
-  refine ⟨fun k => ∑ Φ with ¬ LinkedFaults Φ, V Φ k, fun R _ Ψ hΨ => ?_⟩
-  have hslice : (star Ψ ⬝ᵥ Ψ).re = ∑ r, (star (fun s => Ψ (s, r)) ⬝ᵥ fun s => Ψ (s, r)).re := by
-    simp only [dotProduct, Complex.re_sum, Fintype.sum_prod_type_right, Pi.star_apply]
-  have hpos : 0 ≤ (star Ψ ⬝ᵥ Ψ).re := by simpa [nsq] using nsq_nonneg fun _ : Unit => Ψ
-  refine ⟨?_, ?_⟩
-  · rw [hslice]
-    exact (nsq_ref fun k r => envFull U (ext k) _ *ᵥ fun s => Ψ (s, r)).trans
-      (sum_congr rfl fun r _ => hK.preserves _)
-  let y : Finset (CLoc T L) → (Fin (2 * (T + L) + 1 + 1) → Anc L → F2) × E →
-    (Dat L → F2) × R → ℂ := fun Φ q p => (K Φ q.1 *ᵥ fun s => Ψ (s, p.2)) (p.1, q.2)
-  have hy : ∀ Q, nsq (fun q => ∑ Φ with Q ⊆ Φ, y Φ q) ≤
-      (√(star Ψ ⬝ᵥ Ψ).re * η ^ #Q) ^ 2 := fun Q => by
-    have h1 : (fun q => ∑ Φ with Q ⊆ Φ, y Φ q) = fun q p =>
-        ((∑ Φ with Q ⊆ Φ, K Φ q.1) *ᵥ fun s => Ψ (s, p.2)) (p.1, q.2) := funext fun q =>
-      funext fun p => by rw [sum_mulVec, Finset.sum_apply, Finset.sum_apply]
-    have hb := (hK.bounded Q (subset_univ Q)).2
-    rw [powerset_univ] at hb
-    rw [h1, nsq_ref fun k r => (∑ Φ with Q ⊆ Φ, K Φ k) *ᵥ fun s => Ψ (s, r), mul_pow,
-      Real.sq_sqrt hpos, hslice, sum_mul]
-    exact sum_le_sum fun r _ => (hb _).trans_eq (mul_comm _ _)
-  obtain ⟨ε, hε, hexp⟩ := expands_linkedFaults (T := T) (L := L) hη0 hη
-  have hε0 : 0 ≤ ε := by
-    obtain ⟨ι, _, a, S, -, -, h⟩ := hexp
-    exact (sum_nonneg fun i _ => mul_nonneg (abs_nonneg _) (pow_nonneg hη0 _)).trans h
-  have h3 : (fun q p => outVec (n := 2 * (T + L) + 1 + 1) U Ψ q p -
-      ((∑ Φ with ¬ LinkedFaults Φ, V Φ q.1) *ᵥ fun e => Ψ ((p.1, e), p.2)) q.2) =
-        fun q => ∑ Φ, (ind (LinkedFaults Φ) : ℂ) • y Φ q := funext fun q => funext fun p => by
-    rw [outVec, ← hK.total, powerset_univ, sum_mulVec, sum_mulVec, Finset.sum_apply,
-      Finset.sum_apply, Finset.sum_apply, sum_filter, ← sum_sub_distrib]
-    refine sum_congr rfl fun Φ _ => ?_
-    by_cases h : LinkedFaults Φ
-    · rw [ite_eq_right (not_not.2 h), sub_zero, ind_true h, Complex.ofReal_one, one_smul]
-    · rw [ite_eq_left h, mulVec_of_product (hV Φ q.1 h) fun e => hΨ e p.2]
-      simp [ind_false h]
-  rw [h3]
-  refine (nsq_bad_le (Real.sqrt_nonneg _) hη0 hy hexp).trans ?_
-  rw [mul_pow, Real.sq_sqrt hpos, mul_comm]
-  gcongr
+  obtain ⟨W, hW⟩ := (oneBlock (T := T) hL).exists_parts hη hη0 hU
+  refine ⟨W, fun R _ Ψ hΨ => ?_⟩
+  have h := hW R Ψ hΨ
+  simp only [oneBlock_ideal] at h
+  have h1 : (oneBlock (T := T) hL).outVec U Ψ = outVec U Ψ :=
+    funext fun q => funext fun p => oneBlock_outVec hL U Ψ q p
+  rwa [h1] at h
 
 /-- The output as a sum over the ancillas and the final environment. -/
 theorem output_eq_sum (U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ)
@@ -268,10 +437,7 @@ theorem output_eq_sum (U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc 
   rfl
 
 omit [NeZero L] in
-theorem linkedBound_nonneg {η : ℝ} (h : 0 ≤ η) : 0 ≤ linkedBound T L η := by
-  have h1 : 0 < linkedRate := linkThreshold_pos (by norm_num)
-  unfold linkedBound
-  exact sub_nonneg.2 (Real.one_le_exp (by positivity))
+theorem linkedBound_nonneg {η : ℝ} (h : 0 ≤ η) : 0 ≤ linkedBound T L η := linkedBound_nonneg_of h
 
 omit [DecidableEq E] in
 /-- The lower bound for the `W k` of `exists_parts`, from product states. -/
@@ -282,24 +448,10 @@ theorem lower_of_parts {J : Type} [Fintype J] {W : J → Matrix E E ℂ} {ε B :
       nsq (u Ψ) = (star Ψ ⬝ᵥ Ψ).re ∧ nsq (fun q p => u Ψ q p -
         (W q.1 *ᵥ fun e => Ψ ((p.1, e), p.2)) q.2) ≤ B ^ 2 * (star Ψ ⬝ᵥ Ψ).re) (a : E → ℂ) :
     (1 - ε) ^ 2 * (star a ⬝ᵥ a).re ≤ nsq fun k => W k *ᵥ a := by
-  obtain ⟨ψ, hψ, hψ0⟩ := exists_isCode L
-  obtain ⟨h4, h5⟩ := hW (fun q => ψ q.1.1 * a q.1.2) fun e _ => by
-    have h : (fun y => ψ y * a e) = a e • ψ := funext fun y => mul_comm _ _
-    exact h ▸ (codeSp L).smul_mem (a e) hψ
-  have h6 : (star (fun q : ((Dat L → F2) × E) × Unit => ψ q.1.1 * a q.1.2) ⬝ᵥ
-      fun q => ψ q.1.1 * a q.1.2).re =
-        nsq (fun (_ : Unit) (p : (Dat L → F2) × Unit) => ψ p.1) * (star a ⬝ᵥ a).re := by
-    rw [← nsq_unit, ← nsq_unit]
-    simp only [nsq_eq, univ_unique, sum_singleton, Fintype.sum_prod_type, norm_mul, mul_pow,
-      sum_mul_sum]
-  have h8 : ∀ k x (y : Dat L → F2), (W k *ᵥ fun e => ψ y * a e) x = ψ y * (W k *ᵥ a) x :=
-    fun k x y => congrFun (mulVec_smul (W k) (ψ y) a) x
-  rw [h6] at h4 h5
-  simp only [h8] at h5
-  refine lower_of_product hε0 hε1 ((nsq_nonneg _).lt_of_ne' fun h => hψ0 (funext fun y => ?_)) h4
-    (h5.trans (mul_le_mul_of_nonneg_right hB (h4 ▸ nsq_nonneg _)))
-  simp only [nsq_eq, univ_unique, sum_singleton, Fintype.sum_prod_type] at h
-  simpa using (sum_eq_zero_iff_of_nonneg fun _ _ => sq_nonneg _).1 h y (mem_univ y)
+  refine lower_of_parts_of (V := 1) (code := codeSp L) (by simp) (exists_isCode L) hε0 hε1 hB
+    (u := u) (fun Ψ hΨ => ⟨(hW Ψ hΨ).1, ?_⟩) a
+  simp only [one_mulVec]
+  exact (hW Ψ hΨ).2
 
 /-- **The memory with locally bounded noise**, for an environment that can be correlated with the
 data. `Ψ` is any unit vector of data, environment and reference system with encoded data. The noise
@@ -311,27 +463,13 @@ theorem threshold_of_locallyBounded (hL : 8 ≤ L) {η : ℝ} (hη : η ≤ link
     (h1 : star Ψ ⬝ᵥ Ψ = 1) :
     traceDistance (reduced Ψ) (output (∅ : Finset (CLoc T L)) (fun _ => U) Ψ) ≤
       4 * linkedBound T L η := by
-  obtain ⟨W, hW⟩ := exists_parts hL hη hη0 hU
-  have hB := linkedBound_nonneg (T := T) (L := L) hη0
-  refine le_of_forall_pos_le_add fun d hd => ?_
-  set ε := linkedBound T L η + d / 4 with hε
-  have hε0 : 0 < ε := by linarith
-  have hBε : linkedBound T L η ^ 2 ≤ ε ^ 2 := pow_le_pow_left₀ hB (by linarith) 2
-  obtain ⟨h2, h3⟩ := hW R Ψ hΨ
-  rw [h1, Complex.one_re] at h2 h3
-  rw [mul_one] at h3
-  have h4 : ∑ e, star (fun p : (Dat L → F2) × R => Ψ ((p.1, e), p.2)) ⬝ᵥ
-      (fun p => Ψ ((p.1, e), p.2)) = 1 := by
-    rw [← h1]
-    simp only [dotProduct, Fintype.sum_prod_type, Pi.star_apply]
-    rw [sum_comm]
-  have h5 := traceDistance_le_of_env (Ψ := fun e (p : (Dat L → F2) × R) => Ψ ((p.1, e), p.2)) hε0
-    h4 (sum_eq_one_of_nsq h2) (h3.trans hBε)
-    fun hε1 a => lower_of_parts hε0 hε1 hBε (fun Ψ hΨ => hW Unit Ψ hΨ) a
+  have h := (oneBlock (T := T) hL).threshold hη hη0 hU hΨ h1
+  simp only [oneBlock_ideal] at h
+  have h2 : (oneBlock (T := T) hL).outVec U Ψ = outVec U Ψ :=
+    funext fun q => funext fun p => oneBlock_outVec hL U Ψ q p
+  rw [h2] at h
   rw [output_eq_sum]
-  refine le_trans h5 (le_of_eq ?_)
-  rw [hε]
-  ring
+  exact h
 
 /-- **`hamiltonian_threshold` for an environment that is correlated with the data.** The noise, the
 circuit and the limits are those of `hamiltonian_threshold`, except that `Ψ` is any unit vector of

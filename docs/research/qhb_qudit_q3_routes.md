@@ -301,8 +301,9 @@ With it, `quditHammingBound_of_crude` gives `K V_t(n) ≤ 3ⁿ` on the long rang
   `QuditChain.vol_mul_Bq_one` gives only `γ = 1`, and `crude_of_factors` has no slot for `γ`.
 
 **Condition (*) for `s ≥ 2`**, with the fractional neighbour-sum `θ` of `qhb_qudit_uniform.md` §8,
-**exact** `R₂`, `κ = c(2n − 2t − s − 1)/(2t − s)`, `β = 25/8` in the script, `β = 3` gives about the same: minimum margin
-`ρ − rhs = 0.084, 0.065, 0.065, 0.064` at `t = 10, 20, 40, 60`, `n = n₀(t)`. Not measured:
+**exact** `R₂`, `κ = c(2n − 2t − s − 1)/(2t − s)` and `β = 3`: minimum margin
+`ρ − rhs = 0.085, 0.066, 0.065, 0.064` at `t = 10, 20, 40, 60`, `n = n₀(t)`. With `β = 25/8`
+the values are `0.084, 0.065, 0.065, 0.064`. Not measured:
 - the uniform-`μ` and per-cell versions used in `Cert4.lean` (at `d = 4` these cost
   `0.088 → 0.022 → 0.043`);
 - a `t`-uniform interval survey;
@@ -314,3 +315,166 @@ or `2`.
 
 **Small `t`.** Zhang–Chen treat `t = 1` separately: `n ≥ 6`,
 `(8n − 17)² − 2(8n + 1) > 0` (SM, after (S159)).
+
+## Bridge interval survey: go
+
+Scripts: `qhb/qutrit_bridge/survey_tail.py`, `survey_all.py` (log `survey_all.log`),
+`survey_core.py`. Zhang–Chen's filter (`A = 0`). The tail check is exact rational arithmetic
+with only **provable** ingredients:
+- the exact coefficients `a_d(s)` of `9⁻ⁿΓ_s = ∑ a_d C_{s+d}`;
+- the termwise ratio bounds `I_{k−1}/I_k ≥ ℓ_k = 7(t − r_k)²/(k(r_k + 1))`;
+- the geometric tail bound `C_{s+2}/I_{s+1} ≤ (1/ℓ_{s+2})/(1 − 1/ℓ_{s+2})`;
+- the sign structure, checked at each point: every increment coefficient except `k₋₂` is `≥ 0`.
+
+**Thresholds.**
+- `s_F(t, n)` is the least `s` such that the provable tail inequality holds for every
+  `s ≤ s' ≤ 2t + 2`. This includes `s' = 2t + 1, 2t + 2`, where it reads `Γ ≤ 0`.
+- `s_L3(t, n)` is the largest `s` at which Lemma 3's corner hypothesis
+  `(B − 2)H^B_{t−1} ≥ 2(t − 1)(2c + B)`, `H^B_t > 0` holds, for some `B ∈ {5, 6, 7, 8}`. It is
+  then valid for every smaller `s`.
+
+**Result: the split works whenever `s_F ≤ s_L3`.**
+
+| `t` range | `n` | failures | worst `s_L3 − s_F` |
+|---|---|---|---|
+| 21–120 | every `n` in the bridge | 3: `(t, n) = (25, 106), (33, 140), (38, 161)`, each by one | `−1` |
+| 121–400 | every `n` | 0 | `0` (`t = 127`, `n = 538`) |
+| 401–5000, step 37 | `lo`, `lo + 1`, mid, `hi` | 0 | `0.0102t` (`t = 586`) |
+| samples `t = 300`–`2000` | `lo`/mid/`hi` | 0 | `0.0115t` / `0.083t` / `0.15t` |
+
+So the gap is about `0.0115t` at the lower end of the bridge, stable as `t` grows, and larger
+for larger `n/t`. The thin band is the lower end, `ν ≈ 4.236`. For `t ≲ 200` the integer gap is
+`0`–`2` steps, so a certificate should check `t ≤ T₀ ≈ 200`–`400` pointwise. That is cheap: the
+tail check involves no binomials, only `a_d(s)`, the `ℓ_k`, and the polynomial Lemma 3 condition.
+For `t > T₀` it should use cells in `(ν, σ = s/t, 1/t)`, with `σ`-width well below the gap
+`0.01`.
+
+**Core** (`survey_core.py`). Bound `L(s) ≥ L(1)∏ fac6(σ)` with the `β = 3` factor, and
+`V · ∑_{a_d>0} a_d B(s+d) ≤ h(s) L(1)² Λ(s)²`. The maximum over `5 ≤ s ≤ s_F` is `0.862` at
+`t = 100` and `0.897` at `t = 320`, both at `s = 5`. It decreases fast in `s`, to `10⁻¹⁹` and
+`10⁻⁵⁶` near the split. So the chain lower bound on `L` costs nothing that matters. `s ≤ 4` needs
+the exact small-`s` expansions (exact ratio `≤ 0.66`). The `s = 5` value creeps up with `t`
+(`0.86 → 0.90`). Its limit, about `0.91` by extrapolation, must be checked in the certificate;
+otherwise include `s = 5, 6` among the exact small `s`.
+
+**Verdict: GO for the bridge.** The provable tail bound meets the Lemma 3 range at every `t` from
+121 to 400 and every `n`, and at sampled `t` up to 5000. The integer gap is `≥ 0`, and the
+continuous gap is about `0.01t`. Small `t` (`≤ 120`) has three off-by-one points and belongs in
+the pointwise region anyway. Remaining risk: a `t`-uniform cell certificate must resolve
+`σ`-cells of width well below `0.01` near the split; this is a matter of size, not of truth.
+
+## Bridge core: the step chain is too weak at the lower end (survey, after the Lean tail)
+
+Scripts: `qhb/qutrit_bridge/bridge_star.py`, `bridge_star2.py`, exact.
+
+The core inequality `V·Qq(s) ≤ 81 h(s) L(s)²` for `s` up to the split was planned like
+`Cert4`:
+- the `L`-chain from Lemma 3, `L(s) ≥ L(1)∏ fac`;
+- the crude step `(S)` `B(s+1) ≤ fac(s)² B(s)` through condition (*), giving
+  `V B(s) ≤ Ẽ L(1)²Λ(s)²` with `Ẽ ≈ 0.45`–`0.49`;
+- the positive filter coefficients.
+
+On the bridge (*) is thin or fails:
+
+| `t`, `n` (lower end) | (*), `β = 3`, exact `R₂` | (*), best `β` per `s`, exact `R₂` | (*), best `β`, uniform `μ` (Lean form) |
+|---|---|---|---|
+| 20, 85 | `−0.0063` (`s = 29`) | `+0.0085` | `−0.0435` (`s = 35`) |
+| 40, 170 | `+0.0011` | `+0.0100` | `−0.0387` (`s = 67`) |
+| 100, 424 | `+0.0039` | `+0.0066` | `−0.0520` (`s = 182`) |
+
+At the upper end (`n ≈ 1 + 373t/84`) the exact margins are about `0.06`. The step (S) itself holds
+exactly for `s ≥ 2`; only the sufficient condition (*) is too weak.
+
+**Why the chain cannot use the large true slack.** The chain bound
+`Ẽ(s) = V B(s)/(L(1)Λ(s))²` stays near `0.45`, because Lemma 3's factor `fac(σ)` underestimates
+the true ratio `L(σ+1)/L(σ)`. Meanwhile the true `V B(s)/L(s)²` is `≈ 10⁻⁴³` at `s = 1.5t`
+(`t = 320`). So the core needs either a sharper lower bound for `L(σ+1)/L(σ)` in the bridge, or
+two-sided estimates of the exact `C_s` and `L(s)` in the style of Zhang–Chen's Jacobi
+comparisons. Neither is available.
+
+**Status.** The bridge bound is proved in Lean conditional on `BridgeCore t n`
+(`QCode.quditHammingBound_three_of_core`). The tail half of `BridgeCore` is proved
+(`QuditBridge.core_of_tail`, under the computable `TailOK`). The core half (`1 ≤ s ≤` split) is
+**open for every `(t, n)` in the bridge with `t ≥ 2`**.
+
+## Bridge core: Zhang–Chen's route, read and re-surveyed (paper, about 2 h)
+
+Source: arXiv:2606.22538v2, Supplemental Material §S5 (Lloyd contiguous step, (S188)–(S208))
+and §S6 (Lemmas 4–5, (S266)–(S285)). Scripts: `qhb/qutrit_bridge/exactchain*.py`,
+`zcjacobi.py`, `lemma5.py`.
+
+**How they bound the core.** The core is `200(2t − s) ≥ 29t`, i.e. `s ≲ 1.855t`. It uses two
+lemmas, then combines them as `VΓ_s ≤ 2H_s V C_s < H_s L_s²`.
+- **Lemma 4 (core half-gap), `L_s² > 2V C_s`, `t ≥ 10`.** It propagates the **exact** ratio
+  `R(s) = V C_s / L_s²`:
+  - `R(s+1)/R(s) = (1 − I_s/C_s)/(1 − Δ_s)²` with `Δ_s = 9M_s/L_s` (S190);
+  - so `R` decreases once `C_s/I_s ≤ T = 1/(2Δ − Δ²)` (S192);
+  - `Δ_s ≤ 9t/D_n(t,s)` comes from a ratio bound for the coefficients `P_j`, the degree
+    recurrence under (S273); it is about as strong as our Lemma 3 (`D_n ≈ 8n − 11.2s`
+    against `8n − 11s`);
+  - `C_s/I_s ≤ A(q*) + B(q*) max_c (z_{c−1} + z_{c+1})` (S271) comes from the exact node
+    decomposition of `C_s` and `I_s` (S61)–(S70) and shell-tail bounds (S46): a "Jacobi"
+    charging bound;
+  - the endpoints are explicit: `R(1) ≤ 1088/2209`, and `R(2) < 1/2` for `t ≥ 10`.
+- **Lemma 5, `Γ_s ≤ 2H_s C_s`, `t ≥ 100`.** A local node residual `U ≤ 0` (S280)–(S284),
+  certified by Bernstein polynomials, plus exact checks for smaller `t`.
+
+**Why our attempt failed and theirs does not.** Our chain used the crude `B` and the step (S)
+`B(s+1) ≤ fac² B(s)`, through (*). Theirs uses exact `C` with a lower bound on `I_s/C_s`. The
+`L` side is the same in both.
+
+**Re-survey with our Lemma 3** (best `β` per `s`) and their bounds, exact rational arithmetic,
+core `2 ≤ s ≤ s_F − 1`:
+
+| `(t, n)` | `R(1)`, `R(2)` | node bound `× (2Δ − Δ²)`, must be `< 1` | node bound accuracy (exact / bound) | `max Γ/(HC)`, must be `≤ 2` |
+|---|---|---|---|---|
+| (20, 85) | 0.488, 0.382 | **0.970** (`s = 22`) | ≥ 0.895 | 1.26 |
+| (40, 170) | 0.489, 0.385 | **0.968** (`s = 67`) | ≥ 0.904 | 1.30 |
+| (100, 424) | 0.491, 0.389 | **0.986** (`s = 182`) | ≥ 0.910 | 1.33 |
+| (100, 445) | 0.453, 0.339 | 0.896 (`s = 101`) | ≥ 0.918 | 1.35 |
+
+- Their node bound is valid at every point checked: it is never below the exact `C_s/I_s`.
+- With the exact `C_s/I_s` in place of the node bound, the product is at most `0.93`.
+- Our own provable bound `C_s/I_s ≤ ℓ_{s+1}/(ℓ_{s+1} − 1)` (`geom_tail`) is useless for
+  `t < s ≲ 1.6t`: the product reaches 3–27 there. The node bound is necessary.
+
+**Verdict.**
+- Zhang–Chen's core argument can be followed as stated. Its ingredients are explicit, and the
+  numbers reproduce.
+- It is certificate-friendly in kind: rational functions of `(t, n, s)` and local node
+  residuals. But **Lemma 4's margin is thin**: 1.5–3% at the lower end of the bridge, near the
+  split. The cells in `(ν, σ, 1/t)` must be fine there, or the split must move left. That is
+  possible, because our tail holds from `s_F` with room once `s ≥ s_F + 0.02t`.
+- Lemma 5 has a comfortable margin, about 33%.
+
+**Go, as a separate multi-session stage. Line estimate on top of the present 1141:**
+
+| piece | lines |
+|---|---|
+| Lemma 3 with the corner at `s` and a per-`s` `β` | 60 |
+| exact-`C` chain, `R(s+1)/R(s)` and the monotonicity step | 80 |
+| node decomposition and the node bound for `C_s/I_s` (S61)–(S70), (S46), (S271) | 400–600 |
+| endpoints `R(1)`, `R(2)` (volume estimates) | 120 |
+| Lemma 5 local residual (charging on nodes) | 250–400 |
+| certificates (cells and pointwise small `t`) | 400–700 |
+
+Total: about 1300–2000 more lines. That is beyond this stage's 2100 cap, which leaves about 950.
+Risk: moderate. The node-bound identities are the largest piece, and Lemma 4's thin margin is the
+main risk.
+
+### The split and the `Δ` bound (20-minute survey before stage B1)
+
+Scripts: `qhb/qutrit_bridge/split.py`, `zcdelta.py`.
+- **The split cannot move left.** `TailOK` holds only from `s_F` on. Moving the core end right
+  to `s_F + 0.02t` makes Lemma 3 fail at `t = 20`, `n = 85`, and does not lower the worst Lemma 4
+  product.
+- **The worst Lemma 4 product sits inside the core**, not at the split: `0.970` at `s = 22`
+  (`t = 20`), `0.968` at `s = 67` (`t = 40`), `0.986` at `s = 182` (`t = 100`), `0.979` at
+  `s = 111` (`t = 60`). Jumps such as `0.954 → 0.985` come from the per-`s` integer `B = 2β`
+  switching.
+- **Zhang–Chen's own `D_n` bound for `Δ` is slightly weaker** than our per-`s` Lemma 3: worst
+  `0.981, 0.985, 0.990, 0.985`. Taking the better of the two at each `s` gains nothing.
+- **So the margin is 1.5–3%, whatever the split.** As in Zhang–Chen, the certificate should use
+  monotonicity in `n` and check at the endpoint `n = 72t/17` with fine cells in `σ = s/t`.
+  Their monotonicity argument is in the text after (S276). A finer, non-integer `β` (for example
+  `B/4`) is a possible source of extra room; not tried.

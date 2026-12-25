@@ -8,6 +8,75 @@ the check stage with an abstract transversal check and a bath; neither is change
 * **(argued)** marks a short paper argument given here.
 * **(to check)** marks an open point.
 
+## Summary (Dec. 2026): what is proved for the `d = 3` checks
+
+All theorems below are in `FTQCLean/FT/Postselection/`, with no `sorry` and only the axioms
+`propext`, `Classical.choice`, `Quot.sound`. "Wrong component" means `|⟨φ, out⟩|` for a code
+vector `φ` of `tri7` orthogonal to the magic state `m̄`. The bounds are normalized against `‖m̄‖`
+(the output with no fault), not against the accepted norm, except `flagged_relative`.
+
+**Common limits.** One round of the check; exact magic input; the Clifford gates, root `MX` with
+reset, partner `MX` and flag `M` are modelled as matrices and postselection; noise acts at fixed
+positions after the gate layers (a measurement error is a Pauli just before the measurement);
+the `T` layers are uniform `T^{⊗7}`. For Fig. 8 of Chan et al. the `T`/`T†` pattern differs by `S`
+on three qubits; the referee's argument that this changes nothing is written down, not proved
+(`FlaggedCertificate`, "The `T` convention"). The input preparation and the final stabilizer
+measurements are not modelled.
+
+**GSJ double-cat check** (Gidney, Shutty, Jones, arXiv:2409.17595; 13 qubits, 606 fault terms).
+* `CheckGSJ.single_fault`: no single fault term leaves a wrong component.
+* `CheckGSJBound.gsj_bound`: coherent faults `∑_S c_S out_S`, `‖c_S‖ ≤ q^{#S}`, `606 q ≤ 1`:
+  wrong component `≤ e (606 q)² ‖φ‖ ‖m̄‖`.
+* `CheckGSJWitness.wrong_pair`: two faults give the wrong component `8 = ‖m̄‖²/2`, so `q²` is
+  attained (the double check has fault distance 2 for `T`, as Chan et al. found).
+* `CheckGSJAccepted.accepted_close` (an instance of `accepted_close_of`, any number of terms):
+  the accepted magic component is within `e (606 q) ‖m̄‖²` of `‖m̄‖²`.
+
+**Z-flagged check** (Chan, Strikis, Sun, Cai, arXiv:2609.17706 v3, Sec. 6, Fig. 8; 15 qubits,
+912 fault terms, 6 of them extra flag locations).
+* `FlaggedPairs.pair_ok` (with `FlaggedCertificate.singles_ok`): kernel certificates that every
+  single fault and every pair of distinct faults is rejected or harmless (finer `T`-expansion
+  test, `CheckFine.wrong_eq_zero_fine`).
+* `CheckFlaggedBound.flagged_bound`: same expansion, `912 q ≤ 1`: wrong component
+  `≤ e (912 q)³ ‖φ‖ ‖m̄‖`.
+* `CheckFlaggedWitness.wrong_triple`: three faults give `8`, so `q³` is attained;
+  `out_empty`: with no fault the output is `m̄`; `flagged_relative`: with `c_∅ = 1`,
+  `|⟨φ, out⟩| (1 - e·912 q) ‖m̄‖² ≤ e (912 q)³ ‖φ‖ ‖m̄‖ |⟨m̄, out⟩|`.
+
+**Over-rotated `T` gates** (`T ↦ T e^{iεZ}`, ideal Clifford part).
+* `CheckOverRotation.rot_bound`: `|sin ε_j| ≤ s`, `14 s ≤ 1`: wrong component
+  `≤ e (14 s)³ ‖φ‖ ‖m̄‖`.
+* `CheckOverRotation.wrong_Z`: three rotations (two after the first `T` layer, one before the last)
+  give `16 = ‖m̄‖²`, so `sin³ ε` is attained. Numerically 28 of the 364 triples are harmful, no
+  pair is.
+
+**Coherent noise at every location.**
+* `CheckCoherent.coherent_bound`: any locations at the fault positions with operators
+  `a_ℓ 1 + ∑_{k ∈ tm_ℓ} b_{ℓk} P_k`, `‖a_ℓ‖ ≤ 1`, `‖b_{ℓk}‖ ≤ q`, `M = ∑ #tm_ℓ`, `M q ≤ 1`:
+  wrong component `≤ e (M q)³ ‖φ‖ ‖m̄‖`.
+* `CheckCoherentPhys.coherent_phys`: the instance with one location per CNOT (15 two-qubit Paulis),
+  per idle live qubit (`X`, `Y`, `Z`) and the 14 `T` over-rotations (`Z`), `M = 926`; every
+  location operator unitary, coefficients `≤ q` (`q ≥ |sin ε|` for the rotations), `926 q ≤ 1`:
+  wrong component `≤ e (926 q)³ ‖φ‖ ‖m̄‖`. `‖a_ℓ‖ ≤ 1` is proved from unitarity (`norm_a_le`).
+  Limit: each location operator is assumed given in the span of the identity and its Pauli terms.
+  The library has the global Pauli expansion (`Pauli.eq_sum_trace_smul_toMatrix_herm`), but not
+  the statement that an operator on a set of qubits has no Pauli coefficient outside it, nor the
+  matching of those Paulis to the fault terms; this was estimated above 80 lines and left open.
+
+**Constants.** The factors `606`, `912`, `926` count all fault terms; they make the bounds
+useless at realistic `q` (e.g. `912·10⁻³ ≈ 0.9`). A sharp constant needs the number of harmful
+triples, which is not computed. For the over-rotations alone the constant is `e·14³ ≈ 7.5·10³`.
+
+**Prior work.** Chan et al. (2609.17706) and Gidney–Shutty–Jones (2409.17595) simulate uniform
+depolarizing Pauli noise (GSJ with the `T → S` proxy); Chan et al. propagate Pauli faults through
+the real `T` layer and found the degraded fault distance 2 of the double check and its repair by
+`Z` flags, which the Lean theorems confirm for coherent expansions. Hines et al. (2603.18457)
+simulate coherent `Z`-type gate errors in the `S` proxy. Balada Gaggioli–Mareček (2611.24852,
+App. B.2, Prop. 16) give a harmlessness criterion for coherent Kraus operators but state that
+their fault distances assume Pauli noise. We found no earlier bound of the wrong-magic amplitude
+by a power of the coherent error tied to the fault distance (§12; three follow-ups were only
+keyword-searched).
+
 ## 0. Question and answer
 
 **Question.** In cultivation, the check `M = H_XY^{⊗n}` is measured by a circuit:
@@ -712,3 +781,41 @@ the fifth Crumble link on the page (the one in the Figure 8 caption), and the fi
   detected individually. Partner 5's detector is `MX 5 ⊕ MX 6`, the others individually. With
   every detector postselected to 0 this is the same as requiring root, flags and each partner
   to read 0, which is what the script does.
+
+## 12. Phase 3: over-rotated `T` gates (`CheckOverRotation.lean`)
+
+**Literature (checked Dec. 2026, HTML of each paper).**
+* Chan, Strikis, Sun, Cai (arXiv:2609.17706 v3): uniform depolarizing Pauli noise (App. G). The
+  T layer is treated as it is: Pauli faults are propagated through it, giving coherent
+  *Clifford* errors (App. D, Eq. 5); `T` is not replaced by `S`. App. F handles a fault given as
+  a superposition of Paulis, but is not applied to rotation errors. No statement in `ε`.
+* Gidney, Shutty, Jones (arXiv:2409.17595): uniform depolarizing noise (App. A); the `T → S`
+  proxy (Assumption 3.1); §4 notes that digitized noise "may not be reasonable for low fault
+  distance processes". No `T` over-rotation.
+* Hines et al. (arXiv:2603.18457): coherent `Z`-type errors on CZ and single-qubit gates for
+  the injection and double check, but in the `S` proxy, and found them more harmful than Pauli
+  noise early on; no `T` over-rotation, no fault-distance scaling.
+* Balada Gaggioli, Mareček (arXiv:2611.24852, App. B.2, Prop. 16): a harmlessness criterion
+  for a fault with Kraus operator `∑ α_P P` ("such as a coherent rotation"), with the remark
+  that their fault distances "assume stochastic Pauli noise"; §IX: coherent errors not covered.
+* Rosenfeld et al. (arXiv:2512.13908, experiment) simulate quasi-static detunings numerically;
+  Bravyi–Englbrecht–König–Peard, Beale et al., Iverson–Preskill treat coherent errors in
+  memories, not postselected magic states.
+* We found no earlier bound of the wrong-magic amplitude by `sin^k ε` tied to fault distance.
+  (A subagent did the search; three follow-ups were only searched by keyword.)
+
+**Numerics** (`postselection-scripts/overrotation_check.py`). The 14 over-rotation terms are
+`Z` on each data qubit after the first `T` layer and before the last. No single term or pair is
+harmful. 28 of the 364 triples are: 21 with two early rotations and one late one (the two early
+`Z`s each flip the root, together they pass), and the 7 weight-3 `Z` logicals among the late
+rotations, which act after the check. No 4-set is harmful.
+
+**Lean.**
+* `rot_eq`: `e^{iε Z}` on the data, `= ∑_T (∏_{T} i sin ε)(∏_{∉T} cos ε) Z_T` (the rotations
+  are diagonal, so the expansion is commutative; the ordered-product lemma of the plan is not
+  needed here and is left for the general case (c)).
+* `outR_eq`: the over-rotated check's accepted output is `∑_{TA,TB} c • out (sof TA TB)`, with
+  the fault terms of `FlaggedCertificate`.
+* `rot_bound`: `|⟨φ, out⟩| ≤ e (14 s)³ ‖φ‖ ‖m̄‖` for `|sin ε| ≤ s`, `14 s ≤ 1`, `φ ⊥ m̄`.
+* `wrong_Z`: the rotations on labels 3, 1 (early) and 5 (late) give the component 16 = `‖m̄‖²`.
+* Limits: only the `T` gates noisy; one round; normalized against `‖m̄‖`.
