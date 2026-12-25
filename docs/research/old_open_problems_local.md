@@ -385,3 +385,23 @@ The paper imports this and does not prove it. Ponarovsky writes "we discuss gaps
 About 1650 lines; with the usual factor 1.5 up to 2500. The three-dimensional theorem would become a special case, and the present modules could be replaced.
 
 **Is it worth it?** The theorem for `d = 4` would not be new as a statement about some sweep rule. New would be: the rule that the literature attributes to Ahn, measurement errors in the model, and a checked proof of an input that one paper uses and another one calls incomplete.
+
+### Specification for the formal proof (before the Lean code)
+
+*Rules.* The lattice is `(Z/L)^d`, `d ≥ 3`, qubits on 2-faces, checks on edges. A face belongs to its first corner `v`; its forward edges are the two edges at `v`. In every round a rule decides from the record which faces are flipped. It is in the class if at every vertex `v` with an even number of marked edges
+
+1. a face at `v` is flipped only if both of its forward edges are marked;
+2. if only forward edges are marked at `v`, then after the flips of the faces at `v` no edge at `v` is marked.
+
+At vertices with an odd number, which exist only because of measurement errors, the rule is arbitrary.
+
+*Ahn's rule, as quoted.* **Ahn's thesis itself was not read.** Drechsler, Oreg and Aharonov, arXiv:2610.05589, Definition 6.2: "Fix the standard coordinate orientation of Λ. If a plaquette i lies in the coordinate plane spanned by (û_µ, û_ν), let e⁺_{i,µ} and e⁺_{i,ν} be its two positively oriented boundary edges.
+For s ∈ Σ_X, define the X-sector Toom predicate by a_i^(X)(s) = s_{e⁺_{i,µ}} s_{e⁺_{i,ν}}. Equivalently, a_i^(X)(s) = 1 if and only if both positively oriented boundary edges of i carry syndrome. The Z-sector predicate a_i^(Z) is defined by the same construction on the dual lattice."
+
+*Check.* Condition 1 is the definition. Condition 2: with marks `s_i` the edge `i` has after the flips `s_i + ∑_{j≠i} s_i s_j = s_i (1 + s_i + ∑_j s_j) = s_i (1 + s_i) = 0` modulo 2, as `∑_j s_j = 0`.
+
+The text does not say which two of the four edges are "positively oriented". We take the two at the corner with the smallest coordinates. For the two at the opposite corner the same holds after reversing all coordinates.
+
+*Not in the class:* the isotropic random rule of Dennis, Kitaev, Landahl and Preskill. The method needs walls that move in a fixed direction, so that rule is out of reach.
+
+*Theorem to prove.* For every `d ≥ 3` there are explicit constants such that with jointly local stochastic new errors and measurement errors in `T` rounds, followed by `L` rounds without faults, the probability that the errors are not a boundary of 3-cells decreases exponentially with `L`. For `d = 4` the same for the dual sector (syndrome on 3-cells) and for both sectors together.
