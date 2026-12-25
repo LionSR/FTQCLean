@@ -209,7 +209,12 @@ and none of this has been refereed.
     identities. `TransversalT.thirtyThree_le_card_of_transversalT`,
     `TransversalT.fifty_le_card_of_transversalT`: `n ≥ 33` at distance 5 and `n ≥ 50` at distance 7,
     from a MacWilliams identity split along the support of a lightest logical operator (the
-    smallest known codes have `n = 49` at distance 5). `TransversalT.two_pow_succ_le_of_transversalRot`: a CSS code (any number of logical
+    smallest known codes have `n = 49` at distance 5). `TransversalT.fortyNine_le_card_of_transversalT`:
+    `n ≥ 49` at distance 5 if every nonzero Z stabilizer has weight at least 3 (the projective
+    condition of the computer classification of Wills–Jain–Singh, arXiv:2609.30860, whose smallest
+    distance-5 entry has `n = 49`; a weight-2 Z stabilizer lets `T ⊗ T` act as `S` on a pair, so the
+    condition is not free); without it the bound stays 33. That a 49-qubit code meets these exact
+    hypotheses was not checked. `TransversalT.two_pow_succ_le_of_transversalRot`: a CSS code (any number of logical
     qubits) with Z distance at least 3 on which `R_{π/2^l}^{⊗n}` preserves the code space and its
     `2^(l-1)`-th power is not a scalar there has `n ≥ 2^(l+1) - 1`, for every `l`, by one argument
     (character orthogonality and a Plotkin average, `TransversalT.Level.two_pow_succ_le`). This is
