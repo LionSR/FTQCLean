@@ -25,17 +25,21 @@ of the gate matrices (the library's `Clifford.cnot`, the bit flip, `diag(1, ω^k
 ## New results
 
 **Quartic lifting obstruction** (`QuarticLift.lean`). If a phase polynomial for a pure-cubic
-gate with zero cubic radical has exactly `2n+1` odd terms, then the linear system over `𝔽₂`
+gate with zero cubic radical has exactly `2n+1` or `2n+2` odd terms, then the linear system
+over `𝔽₂`
 
 * unknowns `αᵃᵇ ∈ 𝔽₂ⁿ`, `αᵃᵃ = e_a`, `αᵃᵇ = αᵇᵃ`,
 * `F(a,b,c,g) = ∑ₑ αᵃᵇₑ T(e,c,g) + ∑_f T(a,b,f) α^{cg}_f` invariant under `b ↔ c`
 
 has a solution (`quarticLiftable_of_tight`). Proof: at `t = 2n+1` the column space `L`
-satisfies `L^⊥ = L ⊕ ⟨𝟙⟩`; choose a totally isotropic complement dual to the columns, expand
-each product of two columns in it, and pair two such products: the quartic moments
-`∑ⱼ c_a c_b c_c c_g` equal `F(a,b,c,g)` and are symmetric. Consequence
+satisfies `L^⊥ = L ⊕ ⟨𝟙⟩`; at `t = 2n+2`, `L^⊥ = L ⊕ ⟨𝟙⟩ ⊕ ⟨z⟩` with `⟨z,𝟙⟩ = 1` and `𝟙`
+isotropic (a rank argument with the extra column `𝟙`). Choose a totally isotropic complement
+dual to the columns and orthogonal to `𝟙`, expand each product of two columns in it, and pair
+two such products: the `𝟙`-components drop out, and the quartic moments
+`∑ⱼ c_a c_b c_c c_g` equal `F(a,b,c,g)`, which is therefore symmetric. Consequence
 (`Circuit.tCount_ge_of_not_liftable`): if the system is unsolvable, every Hadamard-free circuit
-needs `≥ 2n+2` `T` gates. The test is Gaussian elimination in `n·C(n,2)` unknowns.
+needs `≥ 2n+3` `T` gates (the floor plus two). The test is Gaussian elimination in `n·C(n,2)`
+unknowns.
 
 **Cycles do not attain the sharing floor** (`CycleObstruction.lean`): explicit certificates
 (sums of 6, 9 and `≈ 2k` equations) show the system is unsolvable for
@@ -48,9 +52,11 @@ needs `≥ 2n+2` `T` gates. The test is Gaussian elimination in `n·C(n,2)` unkn
 * `not_liftable_of_triangle`: three blocks `{a,b,c},{a,d,e},{b,d,f}` with `a` not adjacent to
   `f`; all other pairs may be adjacent through further blocks.
 
-Circuit corollaries: `Circuit.cycle_tCount_ge`, `Circuit.square_tCount_ge`,
-`Circuit.triangle_tCount_ge`, and `Circuit.triangle_tCount_ge_fourteen` (the triangle of
-Remark 41 needs `≥ 14`; the source reports `15` by exact decoding, not proved here).
+Circuit corollaries (`≥ 2n+3`): `Circuit.cycle_tCount_ge`, `Circuit.square_tCount_ge`,
+`Circuit.triangle_tCount_ge`, and `Circuit.triangle_tCount_eq_fifteen`: the triangle of
+Remark 41 has Hadamard-free `T`-count exactly `15` (lower bound from the obstruction, upper
+bound from an explicit 15-gate circuit checked on all 64 inputs). The source obtained `15` by
+exact Reed–Muller decoding; this is a decoding-free proof.
 
 This proves the "only if" direction of Conjecture 40 (dichotomy for the sharing floor) for
 every linear pattern whose cyclic component has a shortest cycle of length `≥ 4`, or contains
@@ -62,8 +68,7 @@ is **not** formalized.
 **Not proved.** (i) Patterns in which every triangle is fully crossed (e.g. Steiner triple
 systems with trees attached). The system is unsolvable for STS(7), STS(9), STS(13), STS(15)
 by computer, but no local certificate on the 9 qubits of a fully crossed triangle exists
-(checked with free "chord" variables). (ii) The "if" direction. (iii) The value 15 for the
-triangle.
+(checked with free "chord" variables). (ii) The "if" direction.
 
 ## Computational evidence (not formal)
 
@@ -83,6 +88,8 @@ triangle.
 * Plain SAT/CP-SAT coset decoding stalls already at `n = 8`, `w = 17` (4-cycle).
 * Counting rows per block projection: every block needs its 7 nonzero projections, but the
   counts do not add up to a contradiction for cycles.
+* Closure search for fully crossed triangles (add the forced cross blocks until a robust
+  certificate appears): diverges, new vertices keep being forced.
 * Restricting to the variety `{x : x_b x_c = ℓ_bc(x)}` for non-adjacent pairs: its size (up to
   19 points for the triangle) does not by itself exclude 13 points.
 * Internal Hadamards (Open Problem "internal Hadamards"): compute–uncompute of ANDs costs `8m`;

@@ -52,24 +52,25 @@ def QuarticLiftable (T : D → D → D → ZMod 2) : Prop :=
 omit [Fintype D] [DecidableEq D] in
 lemma zmod2_sq (z : ZMod 2) : z * z = z := by revert z; decide
 
+section Structure
+
+variable (Y : J → D → ZMod 2) (T : D → D → D → ZMod 2)
+
 omit [DecidableEq D] in
-/-- The column space of a tight matrix: `L^⊥ = L ⊕ ⟨𝟙⟩`, the columns are independent, and
-their pairings with vectors of `𝔽₂^J` are onto. -/
-lemma tight_structure (Y : J → D → ZMod 2) (T : D → D → D → ZMod 2)
-    (hA : ∀ a b, ∑ j, Y j a * Y j b = 0)
+/-- Basic facts about the columns of a matrix of odd rows of a non-degenerate pure-cubic gate:
+they are independent and self-orthogonal, `𝟙` is orthogonal to them and not in their span,
+and pairing with them is onto `𝔽₂^D`. -/
+lemma column_facts (hJ : Nonempty J) (hA : ∀ a b, ∑ j, Y j a * Y j b = 0)
     (hT : ∀ a b c, ∑ j, Y j a * Y j b * Y j c = T a b c)
-    (hrad : ∀ w : D → ZMod 2, (∀ b c, ∑ a, w a * T a b c = 0) → w = 0)
-    (hcard : Fintype.card J = 2 * Fintype.card D + 1) :
-    Function.Injective (Matrix.of Y).mulVecLin ∧
+    (hrad : ∀ w : D → ZMod 2, (∀ b c, ∑ a, w a * T a b c = 0) → w = 0) :
+    Function.Injective (Matrix.of Y).mulVecLin ∧ (Matrix.of Y)ᵀ * Matrix.of Y = 0 ∧
     (∀ e : D → ZMod 2, ∃ d, (Matrix.of Y)ᵀ *ᵥ d = e) ∧
-    (∀ v : J → ZMod 2, (Matrix.of Y)ᵀ *ᵥ v = 0 → ∑ j, v j = 0 →
-      ∃ w, Matrix.of Y *ᵥ w = v) ∧
-    (Fintype.card J : ZMod 2) = 1 := by
+    (Matrix.of Y)ᵀ *ᵥ (fun _ => (1 : ZMod 2)) = 0 ∧
+    (∀ w, Matrix.of Y *ᵥ w ≠ fun _ => 1) := by
   classical
   set M : Matrix J D (ZMod 2) := Matrix.of Y with hM
   have hMv : ∀ w j, (M *ᵥ w) j = ∑ a, Y j a * w a := fun w j => rfl
   have hMtv : ∀ v a, (Mᵀ *ᵥ v) a = ∑ j, Y j a * v j := fun v a => rfl
-  -- a combination of columns paired against two columns is a slice of `T`
   have slice : ∀ (w : D → ZMod 2) b c, ∑ a, w a * T a b c = ∑ j, (M *ᵥ w) j * Y j b * Y j c := by
     intro w b c
     simp only [← hT, Finset.mul_sum, hMv, Finset.sum_mul]
@@ -84,14 +85,10 @@ lemma tight_structure (Y : J → D → ZMod 2) (T : D → D → D → ZMod 2)
     rw [slice]
     have : M *ᵥ w = 0 := hw
     simp [this]
-  have hinj' : ∀ w w', M *ᵥ w = M *ᵥ w' → w = w' := fun w w' h => hinj h
   have hMtM : Mᵀ * M = 0 := by
     ext a b
     simp only [Matrix.mul_apply, Matrix.transpose_apply, hM, Matrix.of_apply, Matrix.zero_apply]
     exact hA a b
-  have htrM : ∀ w, Mᵀ *ᵥ (M *ᵥ w) = 0 := by
-    intro w; rw [Matrix.mulVec_mulVec, hMtM, Matrix.zero_mulVec]
-  -- ranks
   have hrange : finrank (ZMod 2) (LinearMap.range M.mulVecLin) = Fintype.card D := by
     rw [LinearMap.finrank_range_of_inj hinj, finrank_fintype_fun_eq_card]
   have hrankT : finrank (ZMod 2) (LinearMap.range Mᵀ.mulVecLin) = Fintype.card D := by
@@ -106,84 +103,205 @@ lemma tight_structure (Y : J → D → ZMod 2) (T : D → D → D → ZMod 2)
     have he : e ∈ LinearMap.range Mᵀ.mulVecLin := by rw [this]; trivial
     obtain ⟨d, hd⟩ := he
     exact ⟨d, hd⟩
-  have hker : finrank (ZMod 2) (LinearMap.ker Mᵀ.mulVecLin) = Fintype.card D + 1 := by
-    have := LinearMap.finrank_range_add_finrank_ker Mᵀ.mulVecLin
-    rw [hrankT, finrank_fintype_fun_eq_card] at this
-    omega
-  -- the all-ones vector
-  set one : J → ZMod 2 := fun _ => 1 with hone
   have hsumY : ∀ a, ∑ j, Y j a = 0 := by
     intro a; rw [← hA a a]; exact Finset.sum_congr rfl fun j _ => (zmod2_sq _).symm
-  have hone_ker : Mᵀ *ᵥ one = 0 := by
-    funext a; rw [hMtv]; simpa [hone] using hsumY a
-  have hone_nr : ∀ w, M *ᵥ w ≠ one := by
+  have hone_ker : Mᵀ *ᵥ (fun _ => (1 : ZMod 2)) = 0 := by
+    funext a; rw [hMtv]; simpa using hsumY a
+  have hone_nr : ∀ w, M *ᵥ w ≠ fun _ => 1 := by
     intro w hw
     have hw0 : w = 0 := by
       apply hrad
       intro b c
       rw [slice, hw]
-      simpa [hone] using hA b c
-    have hJ : Nonempty J := by
-      rw [← Fintype.card_pos_iff]; omega
+      simpa using hA b c
     obtain ⟨j⟩ := hJ
     have := congrFun hw j
-    simp [hw0, hone] at this
-  have hcardJ : (Fintype.card J : ZMod 2) = 1 := by
-    rw [hcard]; push_cast
-    have : (2 : ZMod 2) = 0 := rfl
-    rw [this]; ring
-  have hsum_one : ∀ r0 : ZMod 2, ∑ _j : J, r0 = r0 := by
-    intro r0; rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcardJ, one_mul]
-  have hsumMw : ∀ w, ∑ j, (M *ᵥ w) j = 0 := by
-    intro w
-    simp only [hMv]
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun a _ => ?_
-    rw [← Finset.sum_mul, hsumY, zero_mul]
-  -- `ker Mᵀ = range M ⊕ ⟨1⟩`: an element of `ker Mᵀ` orthogonal to `1` lies in `range M`
-  have hK : ∀ v, Mᵀ *ᵥ v = 0 → ∑ j, v j = 0 → ∃ w, M *ᵥ w = v := by
-    intro v hv hs
-    set S := LinearMap.range M.mulVecLin ⊔ Submodule.span (ZMod 2) {one}
-    have hSle : S ≤ LinearMap.ker Mᵀ.mulVecLin := by
-      apply sup_le
-      · rintro _ ⟨w, rfl⟩
-        rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVecLin_apply]
-        exact htrM w
-      · rw [Submodule.span_le, Set.singleton_subset_iff]
-        exact hone_ker
-    have hinf : LinearMap.range M.mulVecLin ⊓ Submodule.span (ZMod 2) {one} = ⊥ := by
-      rw [eq_bot_iff]
-      rintro x ⟨⟨w, rfl⟩, hx⟩
-      obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp hx
-      have hr' : r = 0 ∨ r = 1 := by clear hr; revert r; decide
-      rcases hr' with rfl | rfl
-      · simp only [zero_smul] at hr
-        rw [Submodule.mem_bot, ← hr]
-      · exfalso; apply hone_nr w; rw [Matrix.mulVecLin_apply] at hr; rw [← hr]; simp
-    have hone0 : one ≠ 0 := by
-      intro h
-      have hJ : Nonempty J := by rw [← Fintype.card_pos_iff]; omega
-      obtain ⟨j⟩ := hJ
-      have := congrFun h j; simp [hone] at this
-    have hSdim : finrank (ZMod 2) S = Fintype.card D + 1 := by
-      have := Submodule.finrank_sup_add_finrank_inf_eq (LinearMap.range M.mulVecLin)
-        (Submodule.span (ZMod 2) {one})
-      rw [hinf, finrank_bot, hrange, finrank_span_singleton hone0] at this
-      omega
-    have hSeq : S = LinearMap.ker Mᵀ.mulVecLin :=
-      Submodule.eq_of_le_of_finrank_eq hSle (by rw [hSdim, hker])
-    have hvS : v ∈ S := by rw [hSeq, LinearMap.mem_ker, Matrix.mulVecLin_apply]; exact hv
-    obtain ⟨y, ⟨w, rfl⟩, z, hz, hyz⟩ := Submodule.mem_sup.mp hvS
+    simp [hw0] at this
+  exact ⟨hinj, hMtM, hsurjT, hone_ker, hone_nr⟩
+
+omit [DecidableEq D] in
+/-- `⟨·, 𝟙⟩` cannot vanish on `L^⊥`: otherwise appending the column `𝟙` would keep `L^⊥` and
+raise the rank. -/
+lemma rank_contradiction (M : Matrix J D (ZMod 2)) (hinj : Function.Injective M.mulVecLin)
+    (hone_nr : ∀ w, M *ᵥ w ≠ fun _ => 1)
+    (hker : finrank (ZMod 2) (LinearMap.ker Mᵀ.mulVecLin) + Fintype.card D = Fintype.card J)
+    (hno : ∀ z, Mᵀ *ᵥ z = 0 → z ⬝ᵥ (fun _ => (1 : ZMod 2)) = 0) : False := by
+  classical
+  let M' : Matrix J (Option D) (ZMod 2) := Matrix.of fun j x => x.elim 1 (M j)
+  have hM'v : ∀ u : Option D → ZMod 2,
+      M' *ᵥ u = M *ᵥ (fun a => u (some a)) + u none • (fun _ => (1 : ZMod 2)) := by
+    intro u; funext j
+    simp only [Matrix.mulVec, dotProduct, Fintype.sum_option, M', Matrix.of_apply, Option.elim,
+      Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  have hinj' : Function.Injective M'.mulVecLin := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro u hu
+    have hu' : M' *ᵥ u = 0 := hu
+    rw [hM'v] at hu'
+    have hnone : u none = 0 := by
+      by_contra h
+      have h1 : u none = 1 := by generalize u none = z at h ⊢; revert z; decide
+      apply hone_nr (fun a => u (some a))
+      rw [h1, one_smul] at hu'
+      funext j
+      have := congrFun hu' j
+      simp only [Pi.add_apply, Pi.zero_apply] at this
+      generalize (M *ᵥ fun a => u (some a)) j = z at this ⊢; revert z; decide
+    rw [hnone, zero_smul, add_zero] at hu'
+    have hs : (fun a => u (some a)) = 0 := hinj (by
+      rw [Matrix.mulVecLin_apply, hu', map_zero])
+    funext x; cases x with
+    | none => exact hnone
+    | some a => exact congrFun hs a
+  have hker' : LinearMap.ker M'ᵀ.mulVecLin = LinearMap.ker Mᵀ.mulVecLin := by
+    ext v
+    simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply]
+    constructor
+    · intro h; funext a
+      have := congrFun h (some a)
+      simpa [Matrix.mulVec, dotProduct, M', Matrix.transpose_apply] using this
+    · intro h; funext x
+      cases x with
+      | none =>
+        have := hno v h
+        simpa [Matrix.mulVec, dotProduct, M', Matrix.transpose_apply, mul_comm] using this
+      | some a =>
+        have := congrFun h a
+        simpa [Matrix.mulVec, dotProduct, M', Matrix.transpose_apply] using this
+  have hr' : finrank (ZMod 2) (LinearMap.range M'.mulVecLin) = Fintype.card D + 1 := by
+    rw [LinearMap.finrank_range_of_inj hinj', finrank_fintype_fun_eq_card, Fintype.card_option]
+  have hrT' : finrank (ZMod 2) (LinearMap.range M'ᵀ.mulVecLin) = Fintype.card D + 1 := by
+    have h1 : M'ᵀ.rank = M'.rank := Matrix.rank_transpose M'
+    rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin] at h1
+    rw [h1, hr']
+  have := LinearMap.finrank_range_add_finrank_ker M'ᵀ.mulVecLin
+  rw [hrT', finrank_fintype_fun_eq_card, hker'] at this
+  omega
+
+omit [DecidableEq D] in
+/-- At `2|D| + 1` or `2|D| + 2` rows: some `z₀ ⊥ L` has `⟨z₀, 𝟙⟩ = 1`, and every vector of
+`L^⊥` orthogonal to `𝟙` lies in `L + ⟨𝟙⟩`. -/
+lemma kernel_decomp (M : Matrix J D (ZMod 2)) (hinj : Function.Injective M.mulVecLin)
+    (hMtM : Mᵀ * M = 0) (hone_ker : Mᵀ *ᵥ (fun _ => (1 : ZMod 2)) = 0)
+    (hone_nr : ∀ w, M *ᵥ w ≠ fun _ => 1)
+    (hcard : Fintype.card J = 2 * Fintype.card D + 1 ∨
+      Fintype.card J = 2 * Fintype.card D + 2) :
+    (∃ z0 : J → ZMod 2, Mᵀ *ᵥ z0 = 0 ∧ z0 ⬝ᵥ (fun _ => (1 : ZMod 2)) = 1) ∧
+    ∀ v : J → ZMod 2, Mᵀ *ᵥ v = 0 → v ⬝ᵥ (fun _ => (1 : ZMod 2)) = 0 →
+      ∃ (w : D → ZMod 2) (r : ZMod 2), M *ᵥ w + r • (fun _ => (1 : ZMod 2)) = v := by
+  classical
+  set one : J → ZMod 2 := fun _ => 1 with hone
+  have htrM : ∀ w, Mᵀ *ᵥ (M *ᵥ w) = 0 := by
+    intro w; rw [Matrix.mulVec_mulVec, hMtM, Matrix.zero_mulVec]
+  have hrange : finrank (ZMod 2) (LinearMap.range M.mulVecLin) = Fintype.card D := by
+    rw [LinearMap.finrank_range_of_inj hinj, finrank_fintype_fun_eq_card]
+  have hrankT : finrank (ZMod 2) (LinearMap.range Mᵀ.mulVecLin) = Fintype.card D := by
+    have h1 : Mᵀ.rank = M.rank := Matrix.rank_transpose M
+    rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin] at h1
+    rw [h1, hrange]
+  have hker : finrank (ZMod 2) (LinearMap.ker Mᵀ.mulVecLin) + Fintype.card D =
+      Fintype.card J := by
+    have := LinearMap.finrank_range_add_finrank_ker Mᵀ.mulVecLin
+    rw [hrankT, finrank_fintype_fun_eq_card] at this
+    omega
+  have hone_one : one ⬝ᵥ one = (Fintype.card J : ZMod 2) := by
+    simp [dotProduct, hone]
+  have hdotM1 : ∀ w, (M *ᵥ w) ⬝ᵥ one = 0 := by
+    intro w; rw [dotProduct_comm, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
+      hone_ker, zero_dotProduct]
+  have hone0 : one ≠ 0 := by
+    intro h; exact hone_nr 0 (by rw [Matrix.mulVec_zero, h])
+  set S := LinearMap.range M.mulVecLin ⊔ Submodule.span (ZMod 2) {one}
+  have hSle : S ≤ LinearMap.ker Mᵀ.mulVecLin := by
+    apply sup_le
+    · rintro _ ⟨w, rfl⟩
+      rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVecLin_apply]
+      exact htrM w
+    · rw [Submodule.span_le, Set.singleton_subset_iff]
+      exact hone_ker
+  have hinf : LinearMap.range M.mulVecLin ⊓ Submodule.span (ZMod 2) {one} = ⊥ := by
+    rw [eq_bot_iff]
+    rintro x ⟨⟨w, rfl⟩, hx⟩
+    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp hx
+    have hr' : r = 0 ∨ r = 1 := by clear hr; revert r; decide
+    rcases hr' with rfl | rfl
+    · simp only [zero_smul] at hr
+      rw [Submodule.mem_bot, ← hr]
+    · exfalso; apply hone_nr w; rw [Matrix.mulVecLin_apply] at hr; rw [← hr]; simp [hone]
+  have hSdim : finrank (ZMod 2) S = Fintype.card D + 1 := by
+    have := Submodule.finrank_sup_add_finrank_inf_eq (LinearMap.range M.mulVecLin)
+      (Submodule.span (ZMod 2) {one})
+    rw [hinf, finrank_bot, hrange, finrank_span_singleton hone0] at this
+    omega
+  have hmemS : ∀ v ∈ S, ∃ (w : D → ZMod 2) (r : ZMod 2), M *ᵥ w + r • one = v := by
+    intro v hv
+    obtain ⟨y, ⟨w, rfl⟩, z, hz, hyz⟩ := Submodule.mem_sup.mp hv
     obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hz
-    have hr : r = 0 := by
-      have := hs
-      rw [← hyz] at this
-      simp only [Matrix.mulVecLin_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hone,
-        mul_one, Finset.sum_add_distrib, hsumMw, zero_add] at this
-      rwa [hsum_one] at this
-    refine ⟨w, ?_⟩
-    rw [← hyz, hr, zero_smul, add_zero, Matrix.mulVecLin_apply]
-  exact ⟨hinj, hsurjT, hK, hcardJ⟩
+    exact ⟨w, r, hyz⟩
+  rcases hcard with hodd | heven
+  · -- `2|D| + 1` rows: `L^⊥ = L ⊕ ⟨𝟙⟩`
+    have hSeq : S = LinearMap.ker Mᵀ.mulVecLin :=
+      Submodule.eq_of_le_of_finrank_eq hSle (by omega)
+    refine ⟨⟨one, hone_ker, by
+      rw [hone_one, hodd]; push_cast; rw [show (2 : ZMod 2) = 0 from rfl]; ring⟩,
+      fun v hv _ => ?_⟩
+    apply hmemS
+    rw [hSeq, LinearMap.mem_ker, Matrix.mulVecLin_apply]; exact hv
+  · -- `2|D| + 2` rows
+    have hone1 : one ⬝ᵥ one = 0 := by
+      rw [hone_one, heven]; push_cast; rw [show (2 : ZMod 2) = 0 from rfl]; ring
+    have hz : ∃ z0 : J → ZMod 2, Mᵀ *ᵥ z0 = 0 ∧ z0 ⬝ᵥ one = 1 := by
+      by_contra hno
+      have hno' : ∀ z, Mᵀ *ᵥ z = 0 → z ⬝ᵥ one = 0 := by
+        intro z hz
+        by_contra h
+        apply hno
+        refine ⟨z, hz, ?_⟩
+        generalize z ⬝ᵥ one = t at h ⊢; revert t; decide
+      exact rank_contradiction M hinj hone_nr hker hno'
+    obtain ⟨z0, hz0, hz01⟩ := hz
+    refine ⟨⟨z0, hz0, hz01⟩, fun v hv hv1 => ?_⟩
+    have hz0S : z0 ∉ S := by
+      intro h
+      obtain ⟨w, r, hwr⟩ := hmemS z0 h
+      have := congrArg (· ⬝ᵥ one) hwr
+      simp only [add_dotProduct, hdotM1, smul_dotProduct, hone1, smul_zero, add_zero] at this
+      rw [← this] at hz01
+      exact zero_ne_one hz01
+    set S' := S ⊔ Submodule.span (ZMod 2) {z0}
+    have hS'le : S' ≤ LinearMap.ker Mᵀ.mulVecLin := by
+      apply sup_le hSle
+      rw [Submodule.span_le, Set.singleton_subset_iff]
+      exact hz0
+    have hinf' : S ⊓ Submodule.span (ZMod 2) {z0} = ⊥ := by
+      rw [eq_bot_iff]
+      rintro x ⟨hxS, hx⟩
+      obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hx
+      have key : ∀ t : ZMod 2, t = 0 ∨ t = 1 := by decide
+      rcases key r with rfl | rfl
+      · simp
+      · simp only [one_smul] at hxS; exact absurd hxS hz0S
+    have hz00 : z0 ≠ 0 := by intro h; rw [h] at hz01; simp at hz01
+    have hS'dim : finrank (ZMod 2) S' = Fintype.card D + 2 := by
+      have := Submodule.finrank_sup_add_finrank_inf_eq S (Submodule.span (ZMod 2) {z0})
+      rw [hinf', finrank_bot, hSdim, finrank_span_singleton hz00] at this
+      omega
+    have hS'eq : S' = LinearMap.ker Mᵀ.mulVecLin :=
+      Submodule.eq_of_le_of_finrank_eq hS'le (by omega)
+    have hvS' : v ∈ S' := by rw [hS'eq, LinearMap.mem_ker, Matrix.mulVecLin_apply]; exact hv
+    obtain ⟨y, hy, z, hzz, hyz⟩ := Submodule.mem_sup.mp hvS'
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hzz
+    obtain ⟨w, r, hwr⟩ := hmemS y hy
+    have hc : c = 0 := by
+      have := congrArg (· ⬝ᵥ one) hyz
+      simp only [← hwr, add_dotProduct, hdotM1, smul_dotProduct, hone1, hz01, smul_eq_mul,
+        mul_zero, mul_one, zero_add] at this
+      rw [this]; exact hv1
+    refine ⟨w, r, ?_⟩
+    rw [← hyz, hc, zero_smul, add_zero, hwr]
+
+end Structure
 
 omit [Fintype D] in
 /-- A totally isotropic complement dual to the columns: vectors `d_f` with `⟨d_f, c_g⟩ = δ_fg`,
@@ -191,7 +309,7 @@ omit [Fintype D] in
 lemma exists_isotropic_dual [Finite D] (M : Matrix J D (ZMod 2)) (hMtM : Mᵀ * M = 0)
     (hsurjT : ∀ e : D → ZMod 2, ∃ d, Mᵀ *ᵥ d = e)
     (hone_ker : Mᵀ *ᵥ (fun _ => (1 : ZMod 2)) = 0)
-    (hcardJ : (Fintype.card J : ZMod 2) = 1) :
+    (z0 : J → ZMod 2) (hz0 : Mᵀ *ᵥ z0 = 0) (hz01 : z0 ⬝ᵥ (fun _ => (1 : ZMod 2)) = 1) :
     ∃ d : D → J → ZMod 2, (∀ f, Mᵀ *ᵥ d f = Pi.single f 1) ∧
       (∀ f, d f ⬝ᵥ (fun _ => (1 : ZMod 2)) = 0) ∧ ∀ f h, d f ⬝ᵥ d h = 0 := by
   classical
@@ -199,8 +317,6 @@ lemma exists_isotropic_dual [Finite D] (M : Matrix J D (ZMod 2)) (hMtM : Mᵀ * 
   set one : J → ZMod 2 := fun _ => 1 with hone
   have htrM : ∀ w, Mᵀ *ᵥ (M *ᵥ w) = 0 := by
     intro w; rw [Matrix.mulVec_mulVec, hMtM, Matrix.zero_mulVec]
-  have hsum_one : ∀ r0 : ZMod 2, ∑ _j : J, r0 = r0 := by
-    intro r0; rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcardJ, one_mul]
   -- bilinear identities
   have hdotM : ∀ (v : J → ZMod 2) (w : D → ZMod 2), v ⬝ᵥ (M *ᵥ w) = (Mᵀ *ᵥ v) ⬝ᵥ w := by
     intro v w
@@ -211,13 +327,12 @@ lemma exists_isotropic_dual [Finite D] (M : Matrix J D (ZMod 2)) (hMtM : Mᵀ * 
     intro v; simp [dotProduct, hone]
   -- dual vectors, orthogonal to `1`
   choose d0 hd0 using fun f : D => hsurjT (Pi.single f 1)
-  set d1 : D → J → ZMod 2 := fun f => d0 f + (d0 f ⬝ᵥ one) • one with hd1def
+  set d1 : D → J → ZMod 2 := fun f => d0 f + (d0 f ⬝ᵥ one) • z0 with hd1def
   have hd1 : ∀ f, Mᵀ *ᵥ d1 f = Pi.single f 1 := by
-    intro f; simp [hd1def, Matrix.mulVec_add, Matrix.mulVec_smul, hone_ker, hd0]
-  have hone_one : one ⬝ᵥ one = 1 := by rw [← hsum_dot]; exact hsum_one 1
+    intro f; simp [hd1def, Matrix.mulVec_add, Matrix.mulVec_smul, hz0, hd0]
   have hd1s : ∀ f, d1 f ⬝ᵥ one = 0 := by
     intro f
-    simp only [hd1def, add_dotProduct, smul_dotProduct, hone_one, smul_eq_mul, mul_one]
+    simp only [hd1def, add_dotProduct, smul_dotProduct, hz01, smul_eq_mul, mul_one]
     generalize d0 f ⬝ᵥ one = z; revert z; decide
   -- make them totally isotropic
   set G : D → D → ZMod 2 := fun f h => d1 f ⬝ᵥ d1 h with hG
@@ -252,48 +367,59 @@ lemma exists_isotropic_dual [Finite D] (M : Matrix J D (ZMod 2)) (hMtM : Mᵀ * 
     intro f w; rw [hdotM, hd, single_dotProduct, one_mul]
   exact ⟨d, hd, hds, hdd⟩
 
-/-- **Quartic lifting** (new). If `Y` has `2|D| + 1` rows, its columns are self-orthogonal, its
-triple products are the cubic form `T`, and `T` has zero radical, then the quartic lifting
-system of `T` is solvable. -/
+/-- **Quartic lifting** (new). If `Y` has `2|D| + 1` or `2|D| + 2` rows, its columns are
+self-orthogonal, its triple products are the cubic form `T`, and `T` has zero radical, then the
+quartic lifting system of `T` is solvable. -/
 theorem quarticLiftable_of_tight (Y : J → D → ZMod 2) (T : D → D → D → ZMod 2)
     (hA : ∀ a b, ∑ j, Y j a * Y j b = 0)
     (hT : ∀ a b c, ∑ j, Y j a * Y j b * Y j c = T a b c)
     (hrad : ∀ w : D → ZMod 2, (∀ b c, ∑ a, w a * T a b c = 0) → w = 0)
-    (hcard : Fintype.card J = 2 * Fintype.card D + 1) : QuarticLiftable T := by
+    (hcard : Fintype.card J = 2 * Fintype.card D + 1 ∨
+      Fintype.card J = 2 * Fintype.card D + 2) : QuarticLiftable T := by
   classical
-  obtain ⟨hinj, hsurjT, hK, hcardJ⟩ := tight_structure Y T hA hT hrad hcard
+  have hJ : Nonempty J := by
+    rw [← Fintype.card_pos_iff]; omega
+  obtain ⟨hinj, hMtM, hsurjT, hone_ker, hone_nr⟩ := column_facts Y T hJ hA hT hrad
+  obtain ⟨⟨z0, hz0, hz01⟩, hK⟩ := kernel_decomp _ hinj hMtM hone_ker hone_nr hcard
+  obtain ⟨d, hd, hds, hdd⟩ := exists_isotropic_dual _ hMtM hsurjT hone_ker z0 hz0 hz01
   set M : Matrix J D (ZMod 2) := Matrix.of Y with hM
+  set one : J → ZMod 2 := fun _ => 1 with hone
   have hMv : ∀ w j, (M *ᵥ w) j = ∑ a, Y j a * w a := fun w j => rfl
   have hMtv : ∀ v a, (Mᵀ *ᵥ v) a = ∑ j, Y j a * v j := fun v a => rfl
-  have hinj' : ∀ w w', M *ᵥ w = M *ᵥ w' → w = w' := fun w w' h => hinj h
-  have hMtM : Mᵀ * M = 0 := by
-    ext a b
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, hM, Matrix.of_apply, Matrix.zero_apply]
-    exact hA a b
   have htrM : ∀ w, Mᵀ *ᵥ (M *ᵥ w) = 0 := by
     intro w; rw [Matrix.mulVec_mulVec, hMtM, Matrix.zero_mulVec]
-  have hsumY : ∀ a, ∑ j, Y j a = 0 := by
-    intro a; rw [← hA a a]; exact Finset.sum_congr rfl fun j _ => (zmod2_sq _).symm
-  have hone_ker : Mᵀ *ᵥ (fun _ => (1 : ZMod 2)) = 0 := by
-    funext a; rw [hMtv]; simpa using hsumY a
-  obtain ⟨d, hd, hds, hdd⟩ := exists_isotropic_dual M hMtM hsurjT hone_ker hcardJ
-  set one : J → ZMod 2 := fun _ => 1 with hone
-  -- bilinear identities
   have hdotM : ∀ (v : J → ZMod 2) (w : D → ZMod 2), v ⬝ᵥ (M *ᵥ w) = (Mᵀ *ᵥ v) ⬝ᵥ w := by
     intro v w
     rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose]
   have hdotMM : ∀ w w' : D → ZMod 2, (M *ᵥ w) ⬝ᵥ (M *ᵥ w') = 0 := by
     intro w w'; rw [hdotM, htrM, zero_dotProduct]
+  have hdotM1 : ∀ w, (M *ᵥ w) ⬝ᵥ one = 0 := by
+    intro w; rw [dotProduct_comm, hdotM, hone_ker, zero_dotProduct]
   have hsum_dot : ∀ v : J → ZMod 2, ∑ j, v j = v ⬝ᵥ one := by
     intro v; simp [dotProduct, hone]
   have hdM : ∀ f (w : D → ZMod 2), d f ⬝ᵥ (M *ᵥ w) = w f := by
     intro f w; rw [hdotM, hd, single_dotProduct, one_mul]
+  -- uniqueness of the decomposition `M w + r 𝟙`
+  have huniq : ∀ (w w' : D → ZMod 2) (r r' : ZMod 2),
+      M *ᵥ w + r • one = M *ᵥ w' + r' • one → w = w' ∧ r = r' := by
+    intro w w' r r' h
+    have hrr : r = r' := by
+      by_contra hne
+      have h1 : r - r' = 1 := by
+        generalize r = x at hne ⊢; generalize r' = y at hne ⊢; revert x y; decide
+      apply hone_nr (w' - w)
+      rw [Matrix.mulVec_sub]
+      funext j
+      have := congrFun h j
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hone, mul_one] at this
+      simp only [Pi.sub_apply]
+      linear_combination -this + h1
+    subst hrr
+    exact ⟨hinj (by rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply]; simpa using h), rfl⟩
   -- symmetry of `T`
   have hT12 : ∀ a b c, T a b c = T b a c := by
     intro a b c; rw [← hT, ← hT]; exact Finset.sum_congr rfl fun j _ => by ring
   have hT13 : ∀ a b c, T a b c = T c b a := by
-    intro a b c; rw [← hT, ← hT]; exact Finset.sum_congr rfl fun j _ => by ring
-  have hT23 : ∀ a b c, T a b c = T a c b := by
     intro a b c; rw [← hT, ← hT]; exact Finset.sum_congr rfl fun j _ => by ring
   -- products of two columns
   set r : D → D → J → ZMod 2 := fun a b j => Y j a * Y j b with hr
@@ -311,81 +437,96 @@ theorem quarticLiftable_of_tight (Y : J → D → ZMod 2) (T : D → D → D →
     simp only [Pi.sub_apply, Pi.zero_apply, hMtv, hr]
     rw [← hT a b g, sub_eq_zero]
     exact Finset.sum_congr rfl fun j _ => by ring
-  have hv2 : ∀ a b, ∑ j, v a b j = 0 := by
+  have hv2 : ∀ a b, v a b ⬝ᵥ one = 0 := by
     intro a b
-    rw [hsum_dot]
     simp only [hv, sub_dotProduct, sum_dotProduct, smul_dotProduct, hds, smul_zero,
       Finset.sum_const_zero, sub_zero]
     rw [← hsum_dot]
     exact hA a b
-  choose α hα using fun a b => hK (v a b) (hv1 a b) (hv2 a b)
-  have hrdec : ∀ a b, r a b = M *ᵥ α a b + ∑ h, T a b h • d h := by
+  choose α ρ hα using fun a b => hK (v a b) (hv1 a b) (hv2 a b)
+  have hρ : ∀ a b, ρ a b * (one ⬝ᵥ one) = 0 := by
+    intro a b
+    have := hv2 a b
+    rw [← hα, add_dotProduct, hdotM1, zero_add, smul_dotProduct, smul_eq_mul] at this
+    exact this
+  have hrdec : ∀ a b, r a b = M *ᵥ α a b + ρ a b • one + ∑ h, T a b h • d h := by
     intro a b; rw [hα]; simp only [hv, sub_add_cancel]
   refine ⟨α, ?_, ?_, ?_⟩
   · intro a
-    apply hinj'
-    rw [hα]
     have hTaa : ∀ h, T a a h = 0 := by
       intro h
       rw [← hT, ← hA a h]
       exact Finset.sum_congr rfl fun j _ => by rw [zmod2_sq]
-    simp only [hv, hTaa, zero_smul, Finset.sum_const_zero, sub_zero]
-    funext j
-    simp [hr, hMv, Pi.single_apply, zmod2_sq]
+    have e : M *ᵥ α a a + ρ a a • one = M *ᵥ Pi.single a 1 + (0 : ZMod 2) • one := by
+      rw [hα]
+      simp only [hv, hTaa, zero_smul, Finset.sum_const_zero, sub_zero, add_zero]
+      funext j
+      simp [hr, hMv, Pi.single_apply, zmod2_sq]
+    exact (huniq _ _ _ _ e).1
   · intro a b
-    apply hinj'
-    rw [hα, hα]
-    simp only [hv, hr, hT12 a b]
-    congr 1
-    funext j; ring
+    have e : M *ᵥ α a b + ρ a b • one = M *ᵥ α b a + ρ b a • one := by
+      rw [hα, hα]
+      simp only [hv, hr, hT12 a b]
+      congr 1
+      funext j; ring
+    exact (huniq _ _ _ _ e).1
   · -- the quartic moments
+    have hS : ∀ (t : D → ZMod 2) (u : J → ZMod 2),
+        (∑ h, t h • d h) ⬝ᵥ u = ∑ h, t h * (d h ⬝ᵥ u) := by
+      intro t u; rw [sum_dotProduct]; simp only [smul_dotProduct, smul_eq_mul]
+    have hSS : ∀ t t' : D → ZMod 2, (∑ h, t h • d h) ⬝ᵥ (∑ h, t' h • d h) = 0 := by
+      intro t t'
+      rw [hS]
+      refine Finset.sum_eq_zero fun h _ => ?_
+      rw [dotProduct_comm, hS]
+      simp [dotProduct_comm _ (d h), hdd]
+    have hS1 : ∀ t : D → ZMod 2, (∑ h, t h • d h) ⬝ᵥ one = 0 := by
+      intro t; rw [hS]; simp [hds]
     have hquart : ∀ a b c g, ∑ j, Y j a * Y j b * Y j c * Y j g = liftForm T α a b c g := by
       intro a b c g
       have : ∑ j, Y j a * Y j b * Y j c * Y j g = r a b ⬝ᵥ r c g := by
         simp only [dotProduct, hr]; exact Finset.sum_congr rfl fun j _ => by ring
       rw [this, hrdec, hrdec]
-      have hS : ∀ (t : D → ZMod 2) (u : J → ZMod 2),
-          (∑ h, t h • d h) ⬝ᵥ u = ∑ h, t h * (d h ⬝ᵥ u) := by
-        intro t u; rw [sum_dotProduct]; simp only [smul_dotProduct, smul_eq_mul]
-      have hSS : ∀ t t' : D → ZMod 2, (∑ h, t h • d h) ⬝ᵥ (∑ h, t' h • d h) = 0 := by
-        intro t t'
-        rw [hS]
-        refine Finset.sum_eq_zero fun h _ => ?_
-        rw [dotProduct_comm, hS]
-        simp [dotProduct_comm _ (d h), hdd]
-      rw [add_dotProduct, dotProduct_add, dotProduct_add, hdotMM, hSS, zero_add, add_zero,
+      simp only [add_dotProduct, dotProduct_add, hdotMM, hSS, smul_dotProduct, dotProduct_smul,
+        hdotM1, hS1, smul_eq_mul, zero_add, add_zero]
+      rw [dotProduct_comm one (M *ᵥ _), hdotM1, mul_zero, zero_add,
+        dotProduct_comm one (∑ h, T c g h • d h), hS1, mul_zero, add_zero,
         dotProduct_comm (M *ᵥ α a b), hS, hS]
+      have h11 : ρ c g * (ρ a b * (one ⬝ᵥ one)) = 0 := by rw [hρ, mul_zero]
+      rw [h11, add_zero]
       simp only [hdM, liftForm]
+      rw [add_comm]
       congr 1
       exact Finset.sum_congr rfl fun e _ => by rw [hT13 e c g, hT12 g c e]; ring
     intro a b c g
     rw [← hquart, ← hquart]
     exact Finset.sum_congr rfl fun j _ => by ring
 
-/-- **The floor plus one** (new). If `∑ⱼ kⱼ [ℓⱼ(x)] = φ x + c`, where `φ` is pure-cubic with a
+/-- **The floor plus two** (new). If `∑ⱼ kⱼ [ℓⱼ(x)] = φ x + c`, where `φ` is pure-cubic with a
 non-degenerate cubic form `T` on `n ≥ 1` qubits whose quartic lifting system has no solution,
-then at least `2n + 2` coefficients are odd. -/
+then at least `2n + 3` coefficients are odd. -/
 theorem oddCount_ge_of_not_liftable {L : List (Term D)} {φ : (D → ZMod 2) → ZMod 8}
     {T : D → D → D → ZMod 2} {c : ZMod 8} (hL : ∀ x, evalTerms L x = φ x + c)
     (hφ : IsPureCubic φ T) (hT : Nondegenerate T) (hlift : ¬ QuarticLiftable (cubicForm T))
-    [Nonempty D] : 2 * Fintype.card D + 2 ≤ oddCount L := by
+    [Nonempty D] : 2 * Fintype.card D + 3 ≤ oddCount L := by
   obtain ⟨Y, hA, hT3⟩ := exists_oddRows_of_pureCubic hL hφ
   have h1 := oddCount_ge_of_pureCubic hL hφ hT
   by_contra hlt
-  have hcard : Fintype.card (Fin (oddCount L)) = 2 * Fintype.card D + 1 := by
+  have hcard : Fintype.card (Fin (oddCount L)) = 2 * Fintype.card D + 1 ∨
+      Fintype.card (Fin (oddCount L)) = 2 * Fintype.card D + 2 := by
     simp only [Fintype.card_fin]; omega
   exact hlift (quarticLiftable_of_tight Y (cubicForm T) hA hT3 hT hcard)
 
 namespace Circuit
 
-/-- **The floor plus one for Hadamard-free circuits** (new). Every Hadamard-free
+/-- **The floor plus two for Hadamard-free circuits** (new). Every Hadamard-free
 `{CNOT, X, T}` circuit with clean ancillas implementing a pure-cubic gate on `n ≥ 1` qubits,
 whose cubic form is non-degenerate and has an unsolvable quartic lifting system, has `T`-count
-at least `2n + 2`: the isotropy floor of arXiv:2610.01024v3 is not attained. -/
+at least `2n + 3`: the isotropy floor `2n + 1` of arXiv:2610.01024v3 is missed by two. -/
 theorem tCount_ge_of_not_liftable {A : Type*} [DecidableEq A] [Nonempty D]
     {C : List (Gate (D ⊕ A))} {φ : (D → ZMod 2) → ZMod 8} {T : D → D → D → ZMod 2}
     (h : Implements C φ) (hφ : IsPureCubic φ T) (hT : Nondegenerate T)
-    (hlift : ¬ QuarticLiftable (cubicForm T)) : 2 * Fintype.card D + 2 ≤ tCount C := by
+    (hlift : ¬ QuarticLiftable (cubicForm T)) : 2 * Fintype.card D + 3 ≤ tCount C := by
   obtain ⟨L, c, hcount, hL⟩ := implements_terms h
   rw [← hcount]
   exact oddCount_ge_of_not_liftable hL hφ hT hlift

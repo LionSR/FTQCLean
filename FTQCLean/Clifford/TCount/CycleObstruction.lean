@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.TCount.QuarticLift
-import FTQCLean.Clifford.TCount.CCZBlocks
+import FTQCLean.Clifford.TCount.Construction
 
 /-!
 # Cycles of `CCZ` blocks do not attain the sharing floor
@@ -433,7 +433,7 @@ variable {A : Type*} [DecidableEq A] [Nonempty D] {blocks : Finset (Finset D)}
 /-- **A chordless cycle of at least five `CCZ` blocks: the sharing floor is not attained**
 (new; the "only if" direction of arXiv:2610.01024v3, Conjecture 40, for such patterns).
 Every Hadamard-free `{CNOT, X, T}` circuit with clean ancillas implementing `∏_B CCZ_B` needs
-at least `2n + 2` `T` gates. -/
+at least `2n + 3` `T` gates. -/
 theorem cycle_tCount_ge (h3 : ∀ B ∈ blocks, B.card = 3)
     (hlin : ∀ B ∈ blocks, ∀ B' ∈ blocks, B ≠ B' → (B ∩ B').card ≤ 1)
     (hcov : ∀ p : D, ∃ B ∈ blocks, p ∈ B) (hC : Implements C (cczPhase blocks))
@@ -446,7 +446,7 @@ theorem cycle_tCount_ge (h3 : ∀ B ∈ blocks, B.card = 3)
     (hd3 : ∀ i, 1 ≤ i → i ≤ r → u i ≠ w i)
     (hpu : ∀ i, 1 ≤ i → i ≤ r - 1 → ¬ Adjacent blocks p (u i))
     (hww : ¬ Adjacent blocks (w 1) (w r)) (huu : ¬ Adjacent blocks (u 1) (u (r - 1))) :
-    2 * Fintype.card D + 2 ≤ tCount C :=
+    2 * Fintype.card D + 3 ≤ tCount C :=
   tCount_ge_of_not_liftable hC (cczPhase_isPureCubic h3) (nondegenerate_of_linear h3 hlin hcov)
     (not_liftable_of_cycle hlin u w p r hr hC0 hCi hp0 hpr h0r hd1 hd2 hd3 hpu hww huu)
 
@@ -460,7 +460,7 @@ theorem triangle_tCount_ge (h3 : ∀ B ∈ blocks, B.card = 3)
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (had : a ≠ d) (hae : a ≠ e) (hde : d ≠ e)
     (hbd : b ≠ d) (hbf : b ≠ f) (hdf : d ≠ f) (hce : c ≠ e) (heb : e ≠ b)
     (haf : ¬ Adjacent blocks a f) :
-    2 * Fintype.card D + 2 ≤ tCount C :=
+    2 * Fintype.card D + 3 ≤ tCount C :=
   tCount_ge_of_not_liftable hC (cczPhase_isPureCubic h3) (nondegenerate_of_linear h3 hlin hcov)
     (not_liftable_of_triangle hlin h1 h2 h3' hab hac hbc had hae hde hbd hbf hdf hce heb haf)
 
@@ -477,7 +477,7 @@ theorem square_tCount_ge (h3 : ∀ B ∈ blocks, B.card = 3)
     (n1 : ¬ Adjacent blocks w0 w3) (n2 : ¬ Adjacent blocks v2 w0) (n3 : ¬ Adjacent blocks w0 w1)
     (n4 : ¬ Adjacent blocks v1 w0) (n5 : ¬ Adjacent blocks v2 w1)
     (n6 : ¬ Adjacent blocks v1 w3) :
-    2 * Fintype.card D + 2 ≤ tCount C :=
+    2 * Fintype.card D + 3 ≤ tCount C :=
   tCount_ge_of_not_liftable hC (cczPhase_isPureCubic h3) (nondegenerate_of_linear h3 hlin hcov)
     (not_liftable_of_square hlin h0 h1 h2 h3' d30 d3w d0w d01 d0w1 d1w1 d12 d1w2 d2w2 d23 d2w3
       d3w3 n1 n2 n3 n4 n5 n6)
@@ -487,18 +487,55 @@ end Circuit
 /-- The triangle of blocks `{0,1,2}, {0,3,4}, {1,3,5}` (arXiv:2610.01024v3, Remark 41). -/
 def triangleBlocks : Finset (Finset (Fin 6)) := {{0, 1, 2}, {0, 3, 4}, {1, 3, 5}}
 
-/-- **The triangle of `CCZ` gates** (arXiv:2610.01024v3, Remark 41: floor `13`, exact decoding
-gives `15`). Every Hadamard-free `{CNOT, X, T}` circuit with clean ancillas implementing
-`CCZ_{012} CCZ_{034} CCZ_{135}` uses at least `14` `T` gates: the floor `13` is not attained.
-The value `15` of the source is not proved here. -/
-theorem Circuit.triangle_tCount_ge_fourteen {A : Type*} [DecidableEq A]
-    {C : List (Gate (Fin 6 ⊕ A))} (hC : Circuit.Implements C (cczPhase triangleBlocks)) :
-    14 ≤ Circuit.tCount C := by
-  have hnadj : ¬ Adjacent triangleBlocks 0 5 := by unfold Adjacent; decide
-  have := Circuit.triangle_tCount_ge (blocks := triangleBlocks) (by decide) (by decide)
-    (by decide) hC (a := 0) (b := 1) (c := 2) (d := 3) (e := 4) (f := 5) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) hnadj
-  simpa using this
+/-- A phase polynomial for the triangle with `15` odd terms (found by computer search). -/
+def triangleTerms : List (Term (Fin 6)) :=
+  let v := fun i : Fin 6 => Aff.var (D := Fin 6) i
+  [⟨7, v 0 + v 1⟩, ⟨1, v 2⟩, ⟨7, v 0 + v 2⟩, ⟨7, v 1 + v 2⟩, ⟨1, v 0 + v 1 + v 2⟩,
+    ⟨7, v 0 + v 3⟩, ⟨7, v 1 + v 3⟩, ⟨1, v 4⟩, ⟨7, v 0 + v 4⟩, ⟨7, v 3 + v 4⟩,
+    ⟨1, v 0 + v 3 + v 4⟩, ⟨1, v 5⟩, ⟨7, v 1 + v 5⟩, ⟨7, v 3 + v 5⟩, ⟨1, v 1 + v 3 + v 5⟩,
+    ⟨2, v 0⟩, ⟨2, v 1⟩, ⟨2, v 3⟩]
+
+lemma triangleTerms_eval (x : Fin 6 → ZMod 2) :
+    evalTerms triangleTerms x = cczPhase triangleBlocks x + 0 := by
+  have hb : cczPhase triangleBlocks x =
+      four (x 0 * x 1 * x 2) + four (x 0 * x 3 * x 4) + four (x 1 * x 3 * x 5) := by
+    simp only [cczPhase, triangleBlocks]
+    rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
+    simp only [Finset.prod_insert (show (0 : Fin 6) ∉ ({1, 2} : Finset (Fin 6)) by decide),
+      Finset.prod_insert (show (1 : Fin 6) ∉ ({2} : Finset (Fin 6)) by decide),
+      Finset.prod_insert (show (0 : Fin 6) ∉ ({3, 4} : Finset (Fin 6)) by decide),
+      Finset.prod_insert (show (3 : Fin 6) ∉ ({4} : Finset (Fin 6)) by decide),
+      Finset.prod_insert (show (1 : Fin 6) ∉ ({3, 5} : Finset (Fin 6)) by decide),
+      Finset.prod_insert (show (3 : Fin 6) ∉ ({5} : Finset (Fin 6)) by decide),
+      Finset.prod_singleton, mul_assoc]
+    ring
+  rw [hb, add_zero]
+  simp only [triangleTerms, evalTerms_cons, evalTerms_nil, Term.eval, Aff.eval_add,
+    Aff.eval_var, add_zero]
+  generalize x 0 = a; generalize x 1 = b; generalize x 2 = c; generalize x 3 = d
+  generalize x 4 = e; generalize x 5 = f
+  revert a b c d e f; decide
+
+/-- **The triangle of `CCZ` gates has `T`-count exactly `15`** (new formal proof; the value is
+reported in arXiv:2610.01024v3, Remark 41, from exact Reed–Muller decoding). The floor is `13`.
+A Hadamard-free circuit with one clean ancilla implements `CCZ_{012} CCZ_{034} CCZ_{135}` with
+`15` `T` gates, and every Hadamard-free `{CNOT, X, T}` circuit with clean ancillas implementing
+it uses at least `15`. -/
+theorem Circuit.triangle_tCount_eq_fifteen :
+    (∃ C : List (Gate (Fin 6 ⊕ Unit)),
+      Circuit.Implements C (cczPhase triangleBlocks) ∧ Circuit.tCount C = 15) ∧
+    ∀ {A : Type} [DecidableEq A] (C : List (Gate (Fin 6 ⊕ A))),
+      Circuit.Implements C (cczPhase triangleBlocks) → 15 ≤ Circuit.tCount C := by
+  refine ⟨?_, fun C hC => ?_⟩
+  · obtain ⟨himpl, hcount⟩ := Circuit.realize_implements triangleTerms_eval
+    refine ⟨_, himpl, ?_⟩
+    rw [hcount]
+    decide
+  · have hnadj : ¬ Adjacent triangleBlocks 0 5 := by unfold Adjacent; decide
+    have := Circuit.triangle_tCount_ge (blocks := triangleBlocks) (by decide) (by decide)
+      (by decide) hC (a := 0) (b := 1) (c := 2) (d := 3) (e := 4) (f := 5) (by decide)
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) hnadj
+    simpa using this
 
 end TCount
