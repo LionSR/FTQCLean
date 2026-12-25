@@ -1537,7 +1537,8 @@ and none of this has been refereed.
   Lean: independent noise, other final decoders, the dual (`X`) errors. Audited (round 8 of
   `audit_vacuity_2026-12-25.md`): nonvacuous; the noise is genuinely local stochastic at rate `p`,
   `Fails` is satisfiable and not automatic; Lean does not yet prove that an admissible schedule
-  exists (a lemma for `w = 21` is recommended).
+  exists (a lemma for `w = 21` is recommended); now proved, `SweepRule.Isotropic.exists_schedule`
+  (every `L`, edge-disjoint classes, every face in every window of 21 steps).
 * DKLP's "we can dispense with measurement" (§X.A) for Toom's rule, both sectors
   (`dklp_measurement_free.md`, paper, not refereed): a local measurement-free circuit (CNOT
   extraction into fresh ancillas, CCZ/CCX updates, ancillas discarded and refreshed; 21 steps per
@@ -1549,7 +1550,15 @@ and none of this has been refereed.
   (state-vector test, 255/255 runs equal the frame prediction); sharper constants from the same
   cause sets, `κ = 203`, `β = 24`; channel-level antecedent Drechsler–Oreg–Aharonov 2610.05589
   (Toom in 4D under Pauli faults, without gate-level hooks); novelty of the circuit-level proof
-  stands.
+  stands. Revised after the referee: late faults charged to the next round and sectors reduced
+  separately give `κ = 55`, `β = 6` on paper. **In Lean for Pauli frames**
+  (`SweepRule.Unitary.frame_threshold`, FT/SweepRule/Unitary/{Frame,Reduction,Threshold}, 946
+  lines, with `β = 7` and a crude cause count): for local stochastic faults of rate `p ≤ r^7` on
+  the locations of `T` rounds, except with probability `2(T+1)L⁴(causes·r/θ)^{⌊L/4⌋/c}`, after
+  `L + 1` clean rounds the `Z` errors are a boundary and the `X` errors a coboundary, for every
+  choice of Pauli errors on the faulty locations. The gate action on frames (CCZ included) is a
+  definition in Lean; that it is the Hilbert-space action is the note's Lemma 1, on paper and
+  refereed (part B, to come).
 * A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
   only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
   bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with

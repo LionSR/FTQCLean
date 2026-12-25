@@ -36,7 +36,7 @@ lemma's. With `v = 2ⁿ wB` and `u = 2ⁿ (K · wS_lemma)`, both read `w_i = 2^{
 The conditions are homogeneous, so the rational certificate may be multiplied by a positive integer to get the
 integer weights the lemma takes. ✓
 
-**Scaling, against the Lean certificates.** I parsed `k3BList` and `k3SList` for `t ≤ 7`. In each case
+**Scaling, against the Lean certificates.** I parsed k3BList (since removed) and k3SList (since removed) for `t ≤ 7`. In each case
 `k3B = λ_t v` and `k3S = λ_t u/K` for a single `λ_t > 0`, and the zero patterns agree. So the family, the weights
 and the `K`-scaling are the same as in the Lean proofs for `t ≤ 7`. ✓
 
@@ -110,7 +110,7 @@ All pass, in about 16 s in total.
 
 | Claim | Verdict |
 |---|---|
-| (1) Same LP, weights, conditions, `K`-scaling as `not_distGE_of_shadowLPK` | ✓ (and matches `k3BList`/`k3SList` for `t ≤ 7`) |
+| (1) Same LP, weights, conditions, `K`-scaling as `not_distGE_of_shadowLPK` | ✓ (and matches k3BList (since removed)/k3SList (since removed) for `t ≤ 7`) |
 | (2) Closed forms of `v, u, w`; positivity (concave quadratic, endpoints) | ✓ |
 | (3) Series, substitution constants, `R_v`, `R_u`, step-5 identities | ✓, by independent symbolic computation |
 | (4) Exact numeric checks, `t = 61, 64, 75, 90` | ✓ |
