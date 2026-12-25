@@ -183,6 +183,35 @@ short cats for the faces is not done. The paper's ring and ladders use one round
 growth, certified by computer at `δ ≤ 9`; here `d` rounds of `n - 1` parities per check. Not new
 as mathematics: the content is that the whole round, with gate-level faults, is checked in Lean.
 
+The data in the plane (`FTQCLean/FT/VerifiedCat/Gadget.lean`, `OctagonLayout.lean`). A check
+may be drawn once as a template (`VerifiedCat.Tmpl`): cat qubits at points of the grid, grown along
+a tree, some coupled to the data qubit at an offset, and parities with their ancillas. Placed at a
+point, it gives a check (`VerifiedCat.gCheck`); a cat qubit with no data qubit at its offset is a
+bridge. Validity and locality of a template are finite statements, checked by `decide`.
+
+* `VerifiedCat.round_cultivation`: the round theorem for any checks that measure the face
+  generators and `M`, need no fault to measure, act on the data only, have `d` rounds of parities,
+  and leave the bridges alone. `VerifiedCat.pattern_cultivation_nn_noisy` is an instance in
+  substance.
+* `VerifiedCat.octPos`: the octagon code drawn as the `4.8.8` lattice scaled by `8`; octagon
+  `(a, b)` centred at `(8 a, 8 b)` with its qubits at `(±1, ±4)`, `(±4, ±1)`; square of cell `(x, y)`
+  centred at `(8 x + 4, 8 y + 4)` with its qubits at `(±3, 0)`, `(0, ±3)`; base qubits at
+  `(8 i + 4, -1)`. `VerifiedCat.faceFits`: the qubits of every face, boundary faces included, are
+  at offsets of its template.
+* `VerifiedCat.octTmpl` (`28` cat qubits on a ring with `8` teeth and `4` corners, `11` parities
+  a round) and `VerifiedCat.sqTmpl` (`13` cat qubits, `7` parities). A missing qubit of a
+  boundary octagon leaves its tooth as a bridge, so one template serves all octagons.
+* `VerifiedCat.octagon_plane_cultivation`: for every `k` and `R ≥ 2 k + 1`, every two-qubit gate
+  of every face check acts on neighbours, every qubit of a face check lies within `4` of the face
+  centre, and at least `2 k + 1` rounds from any input with fewer than `2 k + 1` faults leave a
+  multiple of the magic state. `VerifiedCat.faceCheck_sites`: the qubits of a face check are at
+  distinct points, away from all data qubits outside the face.
+
+Limits. The check of `M` is the one non-local part: its cat qubits sit next to the data, so its
+coupling gates are local, but its cat grows and its parities run between cat qubits of data qubits
+numbered consecutively, which can be far apart. Every check has `2 k + 1` rounds of parities. Not
+new as mathematics; the content is the checked layout.
+
 ## Without verification
 
 `VerifiedCat.unverified_two_faults` (`FTQCLean/FT/VerifiedCat/Unverified.lean`): the same circuit
