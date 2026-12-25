@@ -875,44 +875,6 @@ section NoiseRuns
 
 variable {Out : Type} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
-/-- **Isometric coherent noise preserves the norm of every input with a clear register.** -/
-theorem norm_evolution_of_clear {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q)
-    (hN : N.IsIsometric) {v : StateSp (Cfg D.L D.Q) H} (hv : ClearOff (fun _ => False) v) :
-    ‖N.evolution v‖ = ‖v‖ := by
-  have key : ∀ P : List (D.L × Op D.Q), (P.map Prod.fst).Nodup → (∀ x ∈ P, x ∈ D.prog) →
-      ClearOff (fun l => l ∈ P.map Prod.fst) ((P.map fun x => N.V x.1).reverse.prod v) ∧
-        ‖(P.map fun x => N.V x.1).reverse.prod v‖ = ‖v‖ := by
-    intro P
-    induction P using List.reverseRecOn with
-    | nil =>
-      intro _ _
-      refine ⟨fun p l' _ hp => hv p l' id hp, ?_⟩
-      rw [List.map_nil, List.reverse_nil, List.prod_nil, one_apply_eq_self]
-    | append_singleton P x ih =>
-      intro hnd hsub
-      have hnd' : (P.map Prod.fst).Nodup := by
-        rw [List.map_append] at hnd
-        exact (List.nodup_append.mp hnd).1
-      have hx : x.1 ∉ P.map Prod.fst := by
-        rw [List.map_append] at hnd
-        intro h
-        exact (List.nodup_append.mp hnd).2.2 _ h _ (List.mem_singleton_self _) rfl
-      obtain ⟨hc, hn⟩ := ih hnd' fun y hy => hsub y (List.mem_append_left _ hy)
-      have hxp : x ∈ D.prog := hsub x (List.mem_append_right _ (List.mem_singleton_self _))
-      have e : ((P ++ [x]).map fun x => N.V x.1).reverse.prod =
-          N.V x.1 * (P.map fun x => N.V x.1).reverse.prod := by simp
-      rw [e]
-      change ClearOff _ (N.V x.1 _) ∧ ‖N.V x.1 _‖ = _
-      refine ⟨fun p l' hl hp => ?_, ?_⟩
-      · refine N.clearOff_V hxp hc p l' (fun h => hl ?_) hp
-        rcases h with h | h
-        · exact List.mem_map.mpr (by obtain ⟨y, hy, rfl⟩ := List.mem_map.mp h
-                                     exact ⟨y, List.mem_append_left _ hy, rfl⟩)
-        · exact List.mem_map.mpr ⟨x, List.mem_append_right _ (List.mem_singleton_self _), h.symm⟩
-      · exact (hN x.1 _ fun p hp => hc p x.1 hx hp).trans hn
-  have h := (key D.prog D.nodup fun _ h => h).2
-  rwa [QNoise.evolution, evolS_apply]
-
 /-- The span of the fault runs on `Φ` from the input `ξ₀`, tensored with bath vectors. -/
 def runSpanF (D : STower.Circuit Out) (Φ : Finset D.L) (ξ₀ : Cfg D.L D.Q → ℂ)
     (P : List (D.L × Op D.Q)) : Submodule ℂ (StateSp (Cfg D.L D.Q) H) :=
