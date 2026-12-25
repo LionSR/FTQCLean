@@ -277,6 +277,15 @@ and none of this has been refereed.
    stated in the interaction picture; constants are coarser than the paper's (`16η` for `8η`).
    Paper proof refereed (`referee_postselection_G.md`: no fatal error). Contrast: with a bath of
    unbounded memory, postselection has no threshold (In progress, section (E)).
+   **An instance, so the hypotheses can be met:** `RepetitionInstance.repetition_memory_bound`
+   (FT/Postselection/Repetition*, 1115 lines): the repetition memory of `d = N + 1` qubits under
+   coherent bit-flip noise `I + β_i I + α_i X_i` per qubit and round, each check `Z_jZ_{j+1}`
+   measured by a fresh ancilla and postselected on `+1`, with misreports `m_j Π_odd`, all
+   amplitudes `≤ q`, varying from round to round; for `2(2N+1)q ≤ 1/128` and `D ≤ 1/4` the
+   accepted state from `|0…0⟩` has junk at most `4D` times its no-syndrome norm (`η = ρ = 8(2N+1)q`,
+   `ν = 1`). Junk survives in this model, so the bound is not vacuous. Not covered: phase faults
+   (the code does not detect them), inputs other than `|0…0⟩`, and the step from gates to the
+   configuration expansion of a round.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
