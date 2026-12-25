@@ -15,14 +15,17 @@ not shrink, and an adversary with local stochastic noise of any rate destroys th
 
 * `no_threshold`: any sequence of directions for which the displacements `disp` and `disp'` are at
   most `m`. After `T` rounds the errors are a complete plane with a probability of at least
-  `1 - L² (1 - p^((4 m + 2)²))^T`, for a suitable local stochastic noise of rate `p`.
+  `1 - L² (1 - p^(16 m + 8))^T`, for a suitable local stochastic noise of rate `p`.
 * `no_threshold_periodic`: **the eight directions in any fixed order, each for `τ` rounds**. The
-  life time is at most `p^(-(8 τ + 2)²) (2 log L + log (1/ε))`, logarithmic in `L` for constant `τ`.
+  life time is at most `p^(-(32 τ + 8)) (2 log L + log (1/ε))`, logarithmic in `L` for constant `τ`.
+* `no_threshold_sublog`: so for periods `τ = o(log L)` the life time is less than every power of
+  `L`, at every rate `p`. **A period of order `log L` is necessary.**
 
 ## The proof
 
-The noise uses independent candidates of rate `p`, but only complete octagonal tiles of them in one
-plane. By `Covers.step` a complete tile stays forever. So after a time of order `log L` the tiles
+The noise uses independent candidates of rate `p`, but only complete tiles of them in one plane.
+A tile is the *boundary* of an octagon, one or two faces thick, so it has only `16 m + 8` faces.
+By `Covers.step` a complete tile stays forever. So after a time of order `log L` the tiles
 cover the plane.
 
 ## Sources and comparison
@@ -35,9 +38,9 @@ cover the plane.
 * `SweepRule.sweep_threshold` is a threshold theorem for one *fixed* direction and all local
   stochastic noise. So the change of directions matters.
 * `SweepRule.slow_threshold`: if every direction is used for at least `τ` rounds, with `τ` of order
-  `log (L T)`, there is a threshold. The bound here is `p^(-O(τ²)) log L`, so it still allows long
-  life times for periods that grow with `L`, for example a life time polynomial in `L` for `τ` of
-  order `√(log L)`. What happens for periods that grow, but more slowly than `log L`, is open.
+  `log (L T)`, there is a threshold, for a life time `T` that is a power of `L`. Here the life time
+  is at most `p^(-(32 τ + 8)) (2 log L + log (1/ε))`. So the order `log L` of the period is optimal
+  for the eight directions in turn; the constants in front of `log L` are far apart.
 * The lattice is periodic. Lattices with boundaries are not treated here.
 -/
 
@@ -127,10 +130,111 @@ theorem mem_tile {m d d' x y : ℤ} (h : Oct m d d' x y) (u : Site L) :
   exact mem_image.2 ⟨(x, y), mem_filter.2 ⟨mem_product.2 ⟨mem_Icc.2 ⟨h.1.1, h.1.2.1⟩,
     mem_Icc.2 ⟨h.1.2.2.1, h.1.2.2.2⟩⟩, h⟩, rfl⟩
 
-theorem card_tile_le (m : ℕ) (d d' : ℤ) (u : Site L) : #(tile m d d' u) ≤ (4 * m + 2) ^ 2 := by
+/-- A vertical segment of the plane. -/
+def col (a b c : ℤ) : Finset (ℤ × ℤ) := (Icc a b).image fun z => (c, z)
+
+/-- The graph of a function over a segment. -/
+def row (a b : ℤ) (g : ℤ → ℤ) : Finset (ℤ × ℤ) := (Icc a b).image fun z => (z, g z)
+
+theorem mem_col {a b c x y : ℤ} : (x, y) ∈ col a b c ↔ x = c ∧ a ≤ y ∧ y ≤ b := by
+  simp only [col, mem_image, mem_Icc, Prod.mk.injEq]
+  exact ⟨fun ⟨z, h, h1, h2⟩ => h2 ▸ ⟨h1.symm, h⟩, fun ⟨h1, h⟩ => ⟨y, h, h1.symm, rfl⟩⟩
+
+theorem mem_row {a b x y : ℤ} {g : ℤ → ℤ} :
+    (x, y) ∈ row a b g ↔ y = g x ∧ a ≤ x ∧ x ≤ b := by
+  simp only [row, mem_image, mem_Icc, Prod.mk.injEq]
+  exact ⟨fun ⟨z, h, h1, h2⟩ => h1 ▸ ⟨h2.symm, h⟩, fun ⟨h1, h⟩ => ⟨x, h, rfl, h1.symm⟩⟩
+
+theorem card_col_le (a b c : ℤ) : #(col a b c) ≤ (b + 1 - a).toNat :=
+  card_image_le.trans (Int.card_Icc a b).le
+
+theorem card_row_le (a b : ℤ) (g : ℤ → ℤ) : #(row a b g) ≤ (b + 1 - a).toNat :=
+  card_image_le.trans (Int.card_Icc a b).le
+
+open Classical in
+/-- The faces of a tile lie on twelve segments. -/
+theorem tile_subset (m d d' : ℤ) : ((Icc (0 : ℤ) (4 * m + 1) ×ˢ Icc (0 : ℤ) (4 * m + 1)).filter
+      fun q => Oct m d d' q.1 q.2) ⊆
+      col (m + d) (3 * m + 1 - d') 0 ∪ (
+      col (m - d') (3 * m + 1 + d) (4 * m + 1) ∪ (
+      (row (m + d) (3 * m + 1 + d') fun _ => 0) ∪ (
+      (row (m + d') (3 * m + 1 + d) fun _ => 4 * m + 1) ∪ (
+      (row 1 (m + d - 1) fun x => m + d - x) ∪ (
+      (row 1 (m + d) fun x => m + d + 1 - x) ∪ (
+      (row (3 * m + 2 + d) (4 * m) fun x => 7 * m + 2 + d - x) ∪ (
+      (row (3 * m + 1 + d) (4 * m) fun x => 7 * m + 1 + d - x) ∪ (
+      (row 1 (m + d' - 1) fun x => x - d' + 3 * m + 1) ∪ (
+      (row 1 (m + d') fun x => x - d' + 3 * m) ∪ (
+      (row (3 * m + 2 + d') (4 * m) fun x => x - 3 * m - 1 - d') ∪ (
+      (row (3 * m + 1 + d') (4 * m) fun x => x - 3 * m - d')))))))))))) := by
+  rintro ⟨x, y⟩ hq
+  have h := (mem_filter.1 hq).2
+  simp only [mem_union, mem_col, mem_row]
+  obtain ⟨⟨a1, a2, a3, a4⟩, ⟨b1, b2⟩, ⟨c1, c2⟩, h⟩ := h
+  by_cases h1 : x = 0
+  · exact .inl (by omega)
+  refine .inr ?_
+  by_cases h2 : x = 4 * m + 1
+  · exact .inl (by omega)
+  refine .inr ?_
+  by_cases h3 : y = 0
+  · exact .inl (by omega)
+  refine .inr ?_
+  by_cases h4 : y = 4 * m + 1
+  · exact .inl (by omega)
+  refine .inr ?_
+  replace h := ((h.resolve_left h1).resolve_left h2 |>.resolve_left h3).resolve_left h4
+  rcases h with h | h | h | h
+  · by_cases h5 : x + y = m + d
+    · exact .inl (by omega)
+    · exact .inr (.inl (by omega))
+  · refine .inr (.inr ?_)
+    by_cases h5 : x + y = 7 * m + 2 + d
+    · exact .inl (by omega)
+    · exact .inr (.inl (by omega))
+  · refine .inr (.inr (.inr (.inr ?_)))
+    by_cases h5 : x - y = d' - 3 * m - 1
+    · exact .inl (by omega)
+    · exact .inr (.inl (by omega))
+  · refine .inr (.inr (.inr (.inr (.inr (.inr ?_)))))
+    by_cases h5 : x - y = 3 * m + 1 + d'
+    · exact .inl (by omega)
+    · exact .inr (by omega)
+
+theorem card_union_le_add {A B : Finset (ℤ × ℤ)} {a b : ℕ} (h : #A ≤ a) (h' : #B ≤ b) :
+    #(A ∪ B) ≤ a + b := (card_union_le _ _).trans (add_le_add h h')
+
+/-- **A tile has at most `16 m + 8` faces.** -/
+theorem card_tile_le {m : ℕ} {d d' : ℤ} (hd : |d| ≤ m) (hd' : |d'| ≤ m) (u : Site L) :
+    #(tile m d d' u) ≤ 16 * m + 8 := by
   classical
-  refine card_image_le.trans ((card_filter_le _ _).trans (le_of_eq ?_))
-  rw [card_product, Int.card_Icc, sq, show (4 * (m : ℤ) + 1 + 1 - 0).toNat = 4 * m + 2 by omega]
+  rw [abs_le] at hd hd'
+  refine card_image_le.trans ((card_le_card (tile_subset m d d')).trans (le_trans (
+    card_union_le_add (card_col_le _ _ _) (
+    card_union_le_add (card_col_le _ _ _) (
+    card_union_le_add (card_row_le _ _ _) (
+    card_union_le_add (card_row_le _ _ _) (
+    card_union_le_add (card_row_le _ _ _) (
+    card_union_le_add (card_row_le _ _ _) (
+    card_union_le_add (card_row_le _ _ _) (
+    card_union_le_add (card_row_le _ _ _) (
+    card_union_le_add (card_row_le _ _ _) (
+    card_union_le_add (card_row_le _ _ _) (
+    card_union_le_add (card_row_le _ _ _) (
+    card_row_le _ _ _)))))))))))) ?_))
+  have h1 : (3 * m + 1 - d' + 1 - (m + d)).toNat +
+      (3 * m + 1 + d + 1 - (m - d')).toNat ≤ 4 * m + 4 := by omega
+  have h2 : (3 * m + 1 + d' + 1 - (m + d)).toNat +
+      (3 * m + 1 + d + 1 - (m + d')).toNat ≤ 4 * m + 4 := by omega
+  have h3 : (m + d - 1 + 1 - 1).toNat +
+      (m + d + 1 - 1).toNat +
+      (4 * m + 1 - (3 * m + 2 + d)).toNat +
+      (4 * m + 1 - (3 * m + 1 + d)).toNat ≤ 4 * m := by omega
+  have h4 : (m + d' - 1 + 1 - 1).toNat +
+      (m + d' + 1 - 1).toNat +
+      (4 * m + 1 - (3 * m + 2 + d')).toNat +
+      (4 * m + 1 - (3 * m + 1 + d')).toNat ≤ 4 * m := by omega
+  linarith
 
 /-- A face of the plane in the round `t` as a location of a fault. -/
 def loc (t : Fin T) (f : Site L) : Loc T L := (t, false, (![f.1, f.2, 0], 2))
@@ -266,8 +370,8 @@ theorem covers_state (hd : ∀ t, |disp ω t| ≤ m) (hd' : ∀ t, |disp' ω t| 
     split_ifs
     exacts [rfl, ih x y h]
 
-/-- The center of a displaced octagon. -/
-theorem oct_center {d d' : ℤ} (hd : |d| ≤ m) (hd' : |d'| ≤ m) : Oct m d d' (2 * m) (2 * m) := by
+/-- The middle of one side is always a face of the tile. -/
+theorem oct_side {d d' : ℤ} (hd : |d| ≤ m) (hd' : |d'| ≤ m) : Oct m d d' 0 (2 * m) := by
   rw [abs_le] at *
   unfold Oct
   omega
@@ -279,9 +383,9 @@ theorem state_eq_one (hd : ∀ t, |disp ω t| ≤ m) (hd' : ∀ t, |disp' ω t| 
     (h : ∀ u : Site L, ∃ t : Fin T, ∀ g ∈ tile m (disp ω t) (disp' ω t) u, loc t g ∈ Φ) (R : ℕ) :
     state ω m Φ (T + R) = 1 := by
   funext f
-  obtain ⟨t, ht⟩ := h (f.1 - ((2 * m : ℤ) : ZMod L), f.2 - ((2 * m : ℤ) : ZMod L))
+  obtain ⟨t, ht⟩ := h (f.1 - ((0 : ℤ) : ZMod L), f.2 - ((2 * m : ℤ) : ZMod L))
   have := covers_state hd hd' t.isLt ht (show (t : ℕ) < T + R by omega) _ _
-    (oct_center (hd _) (hd' _))
+    (oct_side (hd _) (hd' _))
   rw [sub_add_cancel, sub_add_cancel] at this
   exact this
 
@@ -328,7 +432,7 @@ theorem no_threshold (hd : ∀ t, |disp ω t| ≤ m) (hd' : ∀ t, |disp' ω t| 
     ∃ P : Finset (Loc T L) → ℝ, IsLocalStochastic P (fun _ => p) ∧
       (∀ Φ, P Φ ≠ 0 → ∀ t, measurementErrors Φ t = 0) ∧
       ∀ φ : ℕ → (Cell L → F2) → Vertex L → Fin 3 → F2, (∀ t, IsSweep (ω t) (φ t)) →
-        1 - L ^ 2 * (1 - p ^ (4 * m + 2) ^ 2) ^ T ≤
+        1 - L ^ 2 * (1 - p ^ (16 * m + 8)) ^ T ≤
           ∑ Φ with ∀ R, errors ω φ (newErrors Φ) (measurementErrors Φ) (T + R) = plane 1, P Φ := by
   have hw := isLocalStochastic_faultWeight (Loc := Loc T L) (p := fun _ => p)
     (fun _ => hp) (fun _ => hp1)
@@ -341,14 +445,14 @@ theorem no_threshold (hd : ∀ t, |disp ω t| ≤ m) (hd' : ∀ t, |disp' ω t| 
     let A : Site L → Fin T → Finset (Loc T L) := fun u t =>
       (tile m (disp ω t) (disp' ω t) u).image (loc t)
     have h1 : ∀ u, ∑ Φ with ∀ t ∈ (univ : Finset (Fin T)), ¬ A u t ⊆ Φ,
-        faultWeight (fun _ => p) Φ ≤ (1 - p ^ (4 * m + 2) ^ 2) ^ T := by
+        faultWeight (fun _ => p) Φ ≤ (1 - p ^ (16 * m + 8)) ^ T := by
       intro u
       rw [sum_faultWeight_forall_not]
-      · calc _ ≤ ∏ _t : Fin T, (1 - p ^ (4 * m + 2) ^ 2) := by
+      · calc _ ≤ ∏ _t : Fin T, (1 - p ^ (16 * m + 8)) := by
               refine prod_le_prod₀ (fun t _ => sub_nonneg.2 (pow_le_one₀ hp hp1)) fun t _ => ?_
               refine sub_le_sub_left (pow_le_pow_of_le_one hp hp1 ?_) _
               rw [card_image_of_injective _ (loc_injective t)]
-              exact card_tile_le m _ _ u
+              exact card_tile_le (hd _) (hd' _) u
           _ = _ := by rw [prod_const, card_univ, Fintype.card_fin]
       · intro t _ t' _ h
         refine disjoint_left.2 fun l hl hl' => h ?_
@@ -356,14 +460,14 @@ theorem no_threshold (hd : ∀ t, |disp ω t| ≤ m) (hd' : ∀ t, |disp' ω t| 
         obtain ⟨g, -, h⟩ := mem_image.1 hl'
         exact (congrArg Prod.fst h).symm
     have h2 : ∑ Φ with ∃ u, ∀ t ∈ (univ : Finset (Fin T)), ¬ A u t ⊆ Φ,
-        faultWeight (fun _ => p) Φ ≤ L ^ 2 * (1 - p ^ (4 * m + 2) ^ 2) ^ T := by
+        faultWeight (fun _ => p) Φ ≤ L ^ 2 * (1 - p ^ (16 * m + 8)) ^ T := by
       calc _ ≤ ∑ Φ ∈ univ.biUnion fun u => univ.filter fun Φ =>
               ∀ t ∈ (univ : Finset (Fin T)), ¬ A u t ⊆ Φ, faultWeight (fun _ => p) Φ := by
             refine sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ
             obtain ⟨u, hu⟩ := (mem_filter.1 hΦ).2
             exact mem_biUnion.2 ⟨u, mem_univ _, mem_filter.2 ⟨mem_univ _, hu⟩⟩
         _ ≤ ∑ u, _ := sum_biUnion_le_sum_of_nonneg _ _ _ hw.nonneg
-        _ ≤ ∑ _u : Site L, (1 - p ^ (4 * m + 2) ^ 2) ^ T := sum_le_sum fun u _ => h1 u
+        _ ≤ ∑ _u : Site L, (1 - p ^ (16 * m + 8)) ^ T := sum_le_sum fun u _ => h1 u
         _ = _ := by
           rw [sum_const, card_univ, Fintype.card_prod, ZMod.card, nsmul_eq_mul, Nat.cast_mul, ← sq]
     have h3 := hw.sum_eq_one
@@ -437,7 +541,7 @@ open Classical in
 /-- **A constant period has no threshold.** On the torus the eight sweep directions are used in any
 fixed order `σ`, each for `τ` rounds, periodically. For every rate `p > 0` there is a local
 stochastic noise of rate `p`, without measurement errors, such that after
-`T ≥ p^(-(8 τ + 2)²) (2 log L + log (1/ε))` noisy rounds, with a probability of at least `1 - ε`,
+`T ≥ p^(-(32 τ + 8)) (2 log L + log (1/ε))` noisy rounds, with a probability of at least `1 - ε`,
 the errors are not a stabilizer, and remain so in all later rounds without noise. In fact they are a
 logical operator without syndrome (`no_threshold`). The noise does not depend on the rules `φ`, and
 these may do anything at vertices with an odd number of marked edges.
@@ -446,7 +550,7 @@ Compare `SweepRule.sweep_threshold`: for one fixed direction the same rule has a
 failure probability that decreases exponentially with `L`. -/
 theorem no_threshold_periodic (σ : Fin 8 ≃ (Fin 3 → Bool)) {τ : ℕ} (hτ : 0 < τ) {p ε : ℝ}
     (hp : 0 < p) (hp1 : p ≤ 1) (hε : 0 < ε) {T : ℕ}
-    (hT : (2 * Real.log L + Real.log (1 / ε)) / p ^ (8 * τ + 2) ^ 2 ≤ T) :
+    (hT : (2 * Real.log L + Real.log (1 / ε)) / p ^ (32 * τ + 8) ≤ T) :
     ∃ P : Finset (Loc T L) → ℝ, IsLocalStochastic P (fun _ => p) ∧
       (∀ Φ, P Φ ≠ 0 → ∀ t, measurementErrors Φ t = 0) ∧
       ∀ φ : ℕ → (Cell L → F2) → Vertex L → Fin 3 → F2,
@@ -463,8 +567,8 @@ theorem no_threshold_periodic (σ : Fin 8 ≃ (Fin 3 → Bool)) {τ : ℕ} (hτ 
   refine ⟨P, hP, hM, fun φ hφ => le_trans ?_ ((h φ hφ).trans
     (sum_le_sum_of_subset_of_nonneg (monotone_filter_right _ fun Φ _ h R ⟨C, hC⟩ =>
       plane_one_ne_cubeBoundary C ((h R).symm.trans hC)) fun Φ _ _ => hP.nonneg Φ))⟩
-  rw [show 4 * (2 * τ) + 2 = 8 * τ + 2 by ring]
-  set q := p ^ (8 * τ + 2) ^ 2 with hq
+  rw [show 16 * (2 * τ) + 8 = 32 * τ + 8 by ring]
+  set q := p ^ (32 * τ + 8) with hq
   have hq0 : 0 < q := by positivity
   have hq1 : q ≤ 1 := pow_le_one₀ hp.le hp1
   have hL : (0 : ℝ) < L := by exact_mod_cast NeZero.pos L
@@ -478,5 +582,32 @@ theorem no_threshold_periodic (σ : Fin 8 ≃ (Fin 3 → Bool)) {τ : ℕ} (hτ 
           Real.exp_log hL, sq, mul_neg]
     _ ≤ Real.exp (-Real.log (1 / ε)) := Real.exp_le_exp.2 (by linarith)
     _ = ε := by rw [one_div, Real.log_inv, neg_neg, Real.exp_log hε]
+
+open Classical in
+/-- **A period of order `log L` is necessary.** If `(32 τ + 8) log (1/p) ≤ a log L`, for example for
+fixed `p` and `a` and any `τ = o(log L)` with `L` large, the memory is lost after
+`T ≥ L^a (2 log L + log (1/ε))` rounds, for some local stochastic noise of rate `p`. By
+`SweepRule.slow_threshold_log` a period of order `log L` is sufficient for a life time that is any
+given power of `L`. -/
+theorem no_threshold_sublog (σ : Fin 8 ≃ (Fin 3 → Bool)) {τ : ℕ} (hτ : 0 < τ) {p ε a : ℝ}
+    (hp : 0 < p) (hp1 : p ≤ 1) (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (ha : (32 * τ + 8 : ℕ) * Real.log (1 / p) ≤ a * Real.log L) {T : ℕ}
+    (hT : (L : ℝ) ^ a * (2 * Real.log L + Real.log (1 / ε)) ≤ T) :
+    ∃ P : Finset (Loc T L) → ℝ, IsLocalStochastic P (fun _ => p) ∧
+      (∀ Φ, P Φ ≠ 0 → ∀ t, measurementErrors Φ t = 0) ∧
+      ∀ φ : ℕ → (Cell L → F2) → Vertex L → Fin 3 → F2,
+        (∀ t, IsSweep (periodic σ τ t) (φ t)) →
+          1 - ε ≤ ∑ Φ with ∀ R, ¬ ∃ C, errors (periodic σ τ) φ (newErrors Φ)
+            (measurementErrors Φ) (T + R) = cubeBoundary C, P Φ := by
+  refine no_threshold_periodic σ hτ hp hp1 hε (le_trans ?_ hT)
+  have hL : (1 : ℝ) ≤ L := by exact_mod_cast NeZero.pos L
+  have h0 : 0 ≤ 2 * Real.log L + Real.log (1 / ε) :=
+    add_nonneg (mul_nonneg zero_le_two (Real.log_nonneg hL))
+      (Real.log_nonneg ((one_le_div hε).2 hε1))
+  rw [div_eq_mul_inv, mul_comm]
+  refine mul_le_mul_of_nonneg_right ?_ h0
+  rw [← inv_pow, ← one_div, ← Real.rpow_natCast, Real.rpow_def_of_pos (by positivity),
+    Real.rpow_def_of_pos (by linarith)]
+  exact Real.exp_le_exp.2 (by linarith)
 
 end SweepRule.Balanced
