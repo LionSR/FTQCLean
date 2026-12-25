@@ -1875,3 +1875,4 @@ import FTQCLean.FT.Sweep.GateDurationMemory
 import FTQCLean.FT.Lake.FiniteVErosionFalse
 import FTQCLean.FT.Sweep.LongRangeFailure
 import FTQCLean.FT.Sweep.GaussianMemory
+import FTQCLean.FT.Sweep.FieldCorrelation

@@ -369,7 +369,24 @@ and none of this has been refereed.
    chosen by an adversary; nothing is claimed for a natural interaction such as `Σ d^(-α) Z_i Z_j`;
    asymptotic only (at `α = 2`, `L` must grow exponentially in `1/λ`). Aharonov–Kitaev–Preskill
    prove `α > D` sufficient and do not pose `α ≤ D`; Fowler–Martinis, arXiv:1401.2466, give the
-   heuristic for stochastic noise; no earlier proof was found in a short search. `traceDistance_corrected_le_of_linked`
+   heuristic for stochastic noise; no earlier proof was found in a short search.
+   `LocalDecoder.Sweep.Circuit.gaussian_memory`, `ball_covariance_ge` (FT/Sweep/GaussianMemory,
+   FieldCorrelation, ScaleEvents): an example of fault tolerance below the criterion `D + z < 2δ`
+   of Novais–Mucciolo–Baranger (arXiv:0710.1624, who ask for "any example" either way). The noise
+   is a classical Gaussian field on space-time, a sum of independent fields of range `128^i/4` and
+   standard deviation at most `λ 128^(-δ i)`; given the field, each location independently has a
+   Pauli error of any type with probability `sin² φ`. For every `δ > 0` and `A ≥ 2` there is a
+   threshold for `λ`, independent of `L`, `T` and the number of scales, below which the same local
+   machine keeps the encoded state within `(T+1) L² exp(-A (L/5000)^κ)`, `κ = min(δ, 1/12)`,
+   averaged over the field. For averages over balls the correlation at space-time distance `d` is
+   at least `λ² (1024(d+1))^(-2δ)/2048`, so for `2δ ≤ 3` the field violates the criterion. A
+   memory, not computation; a classical field with random Pauli errors, not their quantum bosonic
+   bath (no commutator, so no bath-mediated interactions; `power_law_no_memory` shows those can
+   destroy a memory); correlations must decay in time; ideal last measurement and decoder; tiny
+   threshold; only a lower bound on the correlations. Related: rare-region work (Sriram et al.,
+   arXiv:2409.03325); no earlier proof found in a short search. The multiscale recursion
+   (`ScaleEvents`) applies to any noise whose faults have finite-range causes on scales `128^i` of
+   small probability. `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
    polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
    to the Bravyi–Haah renormalization-group decoder (`RGDecoder.css_channel_le`,
