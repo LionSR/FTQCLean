@@ -149,3 +149,6 @@ by computer, but no local certificate on the 9 qubits of a fully crossed triangl
 * Internal Hadamards (Open Problem "internal Hadamards"): compute–uncompute of ANDs costs `8m`;
   the AND state needs `≥ 4` by stabilizer extent, so single-ancilla AND strategies cannot beat
   `7` for one CCZ. No counterexample to the floor found; no proof.
+* Item 4, superlinear exact stabilizer rank: not attempted beyond a literature check. The
+  best exact lower bound known is `Ω(n)` (Peleg–Shpilka–Volk), and a superlinear bound is a
+  recognized open problem. No elementary idea was found, so no budget was spent on it.
