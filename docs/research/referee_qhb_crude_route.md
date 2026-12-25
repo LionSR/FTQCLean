@@ -64,7 +64,7 @@ The exact check agrees: for every `t, n, s` in my range, `P_k > 0`, `k P_k ≥ G
   *Monotonicity.* The log-derivative is `3/(ρ+3) + 1/(ρ+1) − 2/ρ − 2/(ρ−1) − 2/(ρ−2)`. The note's sufficient condition, `3/(ρ+3) + 1/(ρ+1) < 2/ρ + 2/(ρ−1)`, drops the last term, which only helps. It holds because the left side is below `4/ρ`. Correct.
 
 **Two remarks.**
-1. **Coverage of `s = 3, t = 2`.** `s = 3 ≤ 2t` needs `t ≥ 2`, and the closed form needs `t ≥ 3` (for `ρ ≥ 12`). The case `t = 2, s = 3` is not given in closed form. It is covered by the exact check of §6 and by `QCode.hamming_bound_five`. The note should say so. For `t = 2`, `ρ = 3(n−4)/2 ≥ 21/2` at `n = 11`, and the closed-form bound there is `≈ 1.17 > 1`. So the closed form genuinely does not cover this case.
+1. **Coverage of `s = 3, t = 2`.** `s = 3 ≤ 2t` needs `t ≥ 2`, and the closed form needs `t ≥ 3` (for `ρ ≥ 12`). The case `t = 2, s = 3` is not given in closed form. It is covered by the exact check of §6 and by `QCode.hamming_bound_five`. The note should say so. For `t = 2`, `ρ = 3(n−4)/2 ≥ 21/2` at `n = 11`, and the closed-form bound there is `≈ 1.26 > 1`. So the closed form genuinely does not cover this case.
 2. **"Tends to … as `ρ → 15`".** `ρ` grows without bound in `n`. The limit `ρ → 15` is the limit `t → ∞` at `n = 6t − 1`. The bounds decrease in `ρ`, so the statements are true, but the wording should say this.
 
 ## 5. The two bounds on `B(s)` for `s ≥ 4` (§5)
