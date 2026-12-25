@@ -33,6 +33,15 @@ fault tolerance may be possible for `δ < (D + z) / 2`, and that it "would be ve
 show in any example that such is, or is not, the case". Here is an example for which it is: a
 classical field, for a memory.
 
+## Related work
+
+A. Sriram et al., arXiv:2409.03325, argue that rare events with a high error rate on the whole code,
+which have a fixed rate in time, destroy the threshold of the toric code. Here a large fluctuation
+is much less probable than a small one. B. Clader et al., arXiv:2101.11631, find for classical
+rotation angles that are the same for all qubits that there is no threshold, also for Gaussian
+angles, and that codes fail for distributions with heavy tails. So the decay of the correlations and
+the Gaussian tail are both used here. We found no earlier proof of the theorem.
+
 ## Limits
 
 * The field is classical. A quantum bath also has a commutator, which gives interactions of the
