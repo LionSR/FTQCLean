@@ -186,7 +186,7 @@ the field (the kicks `exp(-i φ Z)` and the Ising unitary, for pure dephasing) f
 `ForcedPeriodNoise` with the forced slots `|φ| > η` and the rate `q` (`hNU`, `hND`).
 `KickPairRound.exists_forcedPeriodNoise` gives such noise for Hamiltonian periods (the large kicks,
 then the interactions of pairs with `∑_s |J_{ls}| ≤ q²`, which needs `J` to decay faster than
-`r^(-2)`); that the evaluated periods are these Hamiltonian evolutions is not proved here.
+`r^(-2)`); for pure dephasing this is proved in `commuting_bath_dephasing_memory`.
 
 *The bound.* For every `L ≥ 5000 · 128^19` one machine decodes the state of the data qubits with
 the bath traced out (`commutingBathState`) to trace distance at most

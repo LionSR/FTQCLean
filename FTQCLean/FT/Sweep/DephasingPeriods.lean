@@ -24,9 +24,9 @@ diagonal, the period is the diagonal matrix of the phases (`dephasingU_eq`).
 * `timeOrderedExp_diagonal`: the evolution of a constant diagonal Hamiltonian is the diagonal of
   the phases.
 
-Not yet done: the identification of the operators `(dephasingRound φ J F).U k` with the diagonal
-matrix of the phases (from `timeOrderedExp_diagonal` and `sum_diagonal`), and the use of
-`dephasingRound` in place of the hypothesis on `N` in `commuting_bath_memory`.
+* `dephasingU_eq`, `dephasingD_eq`: the operators of `dephasingRound` are the diagonal matrices of
+  the phases `e^{-i dephasingPhase}` and `1`. They are used in `DephasingBathMemory.lean` in place
+  of the hypothesis on `N` in `commuting_bath_memory`.
 -/
 
 open Finset Matrix LocalFamilies BathAmplitudes BathFamilies PeriodAmplitudes NonMarkovianModel
@@ -156,13 +156,13 @@ theorem zop_mul_mem_faultSpan {k : ℕ} {s s' : Slot L} (hs : stepOf s = k)
 /-- The Ising couplings and the kicks at the slots outside `F`, as interactions of pairs. -/
 noncomputable def isingTerm (φ : Slot L → ℝ) (J : Slot L → Slot L → ℝ) (F : Finset (Slot L))
     (s s' : Slot L) (_ : ℝ) : Matrix (Bits L × Unit) (Bits L × Unit) ℂ :=
-  diagonal fun q => ((if s = s' then (if s ∈ F then 0 else φ s * zsign s q.1)
+  diagonal fun q => ((if s = s' then (if s ∈ F ∨ 6 ≤ stepOf s then 0 else φ s * zsign s q.1)
     else J s s' * zsign s q.1 * zsign s' q.1 : ℝ) : ℂ)
 
 /-- The strengths of the pairs. -/
 noncomputable def isingBound (φ : Slot L → ℝ) (J : Slot L → Slot L → ℝ) (F : Finset (Slot L))
     (s s' : Slot L) : ℝ :=
-  if s = s' then (if s ∈ F then 0 else |φ s|) else |J s s'|
+  if s = s' then (if s ∈ F ∨ 6 ≤ stepOf s then 0 else |φ s|) else |J s s'|
 
 theorem isPairPeriod_ising (φ : Slot L → ℝ) (J : Slot L → Slot L → ℝ) (F : Finset (Slot L))
     (k : ℕ) : IsPairPeriod (layerOp k) (stepSet L k) (fun _ => (0 : Matrix Unit Unit ℂ))
@@ -176,7 +176,8 @@ theorem isPairPeriod_ising (φ : Slot L → ℝ) (J : Slot L → Slot L → ℝ)
     have hk' := (mem_filter.1 hs').2
     by_cases h : s = s'
     · subst h
-      have e : isingTerm φ J F s s 0 = ((if s ∈ F then 0 else φ s : ℝ) : ℂ) • zop s := by
+      have e : isingTerm φ J F s s 0 =
+          ((if s ∈ F ∨ 6 ≤ stepOf s then 0 else φ s : ℝ) : ℂ) • zop s := by
         rw [isingTerm, zop, ← diagonal_smul]
         congr 1
         funext q
@@ -280,5 +281,86 @@ noncomputable def dephasingRound (φ : Slot L → ℝ) (J : Slot L → Slot L �
     isPairPeriod_zero _ fun s s' => by unfold isingBound; split_ifs <;> simp [abs_nonneg]⟩
   periodF _ _ := isPeriod_kicks φ _
   dataF := isPeriod_kicks_data φ _ fun s hs => (mem_filter.1 hs).2.1
+
+/-- The phase of the round on the basis state `b` in the period `k`. -/
+noncomputable def dephasingPhase (φ : Slot L → ℝ) (J : Slot L → Slot L → ℝ) (k : ℕ)
+    (b : Bits L) : ℝ :=
+  ∑ s ∈ stepSet L k, (if k < 6 then φ s else 0) * zsign s b +
+    ∑ s ∈ stepSet L k, ∑ s' ∈ stepSet L k, (if s = s' then 0 else J s s' * zsign s b * zsign s' b)
+
+/-- **The operators of the dephasing round are diagonal**: the phases `exp(-i ∑ φ_s z_s -
+i ∑_{s ≠ s'} J_{ss'} z_s z_{s'})`. -/
+theorem dephasingU_eq (φ : Slot L → ℝ) (J : Slot L → Slot L → ℝ) (F : Finset (Slot L))
+    (k : ℕ) : (dephasingRound φ J F).U k =
+      diagonal fun q => Complex.exp (-Complex.I * dephasingPhase φ J k q.1) := by
+  have hF : (fun t => hamiltonian wirePauli (periodPart L k (· ∈ F))
+      (fun _ => (0 : Matrix Unit Unit ℂ)) (kickCoef φ) t) = fun _ => diagonal fun q =>
+        ((∑ s ∈ periodPart L k (· ∈ F), (if stepOf s < 6 then φ s else 0) * zsign s q.1 : ℝ) :
+          ℂ) := by
+    funext t
+    simp only [hamiltonian, kronecker_zero, zero_add, term_kickCoef_wire, sum_diagonal,
+      Complex.ofReal_sum]
+  have hP : (fun t => pairHamiltonian (Wire L) (stepSet L k) (fun _ => (0 : Matrix Unit Unit ℂ))
+      (isingTerm φ J F) t) = fun _ => diagonal fun q =>
+        ((∑ s ∈ stepSet L k, ∑ s' ∈ stepSet L k, (if s = s' then (if s ∈ F ∨ 6 ≤ stepOf s
+            then 0 else
+          φ s * zsign s q.1) else J s s' * zsign s q.1 * zsign s' q.1) : ℝ) : ℂ) := by
+    funext t
+    simp only [pairHamiltonian, kronecker_zero, zero_add, isingTerm, sum_diagonal,
+      Complex.ofReal_sum]
+  change timeOrderedExp (fun t => hamiltonian wirePauli (periodPart L k (· ∈ F))
+      (fun _ => (0 : Matrix Unit Unit ℂ)) (kickCoef φ) t) 1 *
+    timeOrderedExp (fun t => pairHamiltonian (Wire L) (stepSet L k)
+      (fun _ => (0 : Matrix Unit Unit ℂ)) (isingTerm φ J F) t) 1 = _
+  rw [hF, hP, timeOrderedExp_diagonal, timeOrderedExp_diagonal, diagonal_mul_diagonal]
+  congr 1
+  funext q
+  rw [← Complex.exp_add, ← mul_add, ← Complex.ofReal_add]
+  congr 3
+  have e1 : periodPart L k (· ∈ F) = (stepSet L k).filter (· ∈ F) := by
+    ext s; simp only [periodPart, stepSet, mem_filter]; tauto
+  have e2 : ∀ s ∈ stepSet L k, (if stepOf s < 6 then φ s else 0) =
+      (if k < 6 then φ s else 0) := fun s hs => by rw [(mem_filter.1 hs).2]
+  rw [e1, sum_filter, dephasingPhase]
+  simp only [ite_mul, zero_mul]
+  have e3 : ∀ s ∈ stepSet L k, ∑ s' ∈ stepSet L k, (if s = s' then (if s ∈ F ∨ 6 ≤ stepOf s
+      then 0 else
+      φ s * zsign s q.1) else J s s' * zsign s q.1 * zsign s' q.1) =
+      (if s ∈ F ∨ 6 ≤ stepOf s then 0 else φ s * zsign s q.1) +
+        ∑ s' ∈ stepSet L k, (if s = s' then 0 else J s s' * zsign s q.1 * zsign s' q.1) :=
+    fun s hs => by
+      have h1 := sum_ite_eq (stepSet L k) s (fun _ => if s ∈ F ∨ 6 ≤ stepOf s then 0
+          else φ s * zsign s q.1)
+      rw [ite_eq_left hs] at h1
+      rw [← h1, ← sum_add_distrib]
+      exact sum_congr rfl fun s' _ => by split_ifs <;> simp_all
+  rw [sum_congr rfl e3, sum_add_distrib, ← add_assoc, ← sum_add_distrib]
+  congr 1
+  refine sum_congr rfl fun s hs => ?_
+  have hk : stepOf s = k := (mem_filter.1 hs).2
+  by_cases h6 : k < 6 <;> by_cases hsF : s ∈ F <;> simp [h6, hsF, hk]
+
+/-- The last period of the dephasing round has no noise. -/
+theorem dephasingD_eq (φ : Slot L → ℝ) (J : Slot L → Slot L → ℝ) (F : Finset (Slot L)) :
+    (dephasingRound φ J F).D = 1 := by
+  have h0 : ∀ {n : Type} [Fintype n] [DecidableEq n] [Nonempty n],
+      timeOrderedExp (fun _ => (0 : Matrix n n ℂ)) 1 = 1 := fun {n} _ _ _ => by
+    have h := timeOrderedExp_diagonal (n := n) fun _ => 0
+    simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero, diagonal_zero] at h
+    rw [h, diagonal_one]
+  have hF : (fun t => hamiltonian slotData (periodPart L 6 (· ∈ F))
+      (fun _ => (0 : Matrix Unit Unit ℂ)) (kickCoef φ) t) = fun _ => 0 := by
+    funext t
+    simp only [hamiltonian, kronecker_zero, zero_add]
+    exact sum_eq_zero fun s hs => term_kickCoef_data φ (mem_filter.1 hs).2.1 t
+  have hP : (fun t => pairHamiltonian (Toric.Edge L) (stepSet L 6)
+      (fun _ => (0 : Matrix Unit Unit ℂ)) (fun _ _ _ => 0) t) = fun _ => 0 := by
+    funext t
+    simp [pairHamiltonian]
+  change timeOrderedExp (fun t => hamiltonian slotData (periodPart L 6 (· ∈ F))
+      (fun _ => (0 : Matrix Unit Unit ℂ)) (kickCoef φ) t) 1 *
+    timeOrderedExp (fun t => pairHamiltonian (Toric.Edge L) (stepSet L 6)
+      (fun _ => (0 : Matrix Unit Unit ℂ)) (fun _ _ _ => 0) t) 1 = 1
+  rw [hF, hP, h0, Matrix.one_mul]
 
 end LocalDecoder.Sweep.Circuit
