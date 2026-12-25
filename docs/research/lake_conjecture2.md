@@ -1,6 +1,10 @@
-# Lake's Conjecture 1 (decoding time `O(log L)`) is likely false: numerical evidence
+# Lake's Conjecture 1 (decoding time `O(log L)`): evidence, and what is proved
 
-**Status: numerical evidence and a heuristic argument. Nothing here is proved in Lean.**
+**Status.** The sections up to "A route to a proof" are numerical evidence and a heuristic
+argument. The finite-`v` sections are notes from the outlook-nogo session. The section "What is
+proved in Lean" says what is now proved, for the decoder with
+instantaneous messages (`v = ∞`) only. The file name keeps the old numbering; in v4 the conjecture
+is Conjecture 1.
 
 ## The conjecture
 
@@ -171,3 +175,49 @@ So in 1D the start-up time `t₀ = ⌈w / v⌉` suffices, and clearing takes at 
   version needs an extra argument, for instance that some inside trail has no gap at the relevant
   site. No counterexample was found up to width 14. Whether this is a gap in Lake's proof or only in
   its exposition is open here.
+
+## What is proved in Lean, and how it compares with the conjecture
+
+**Proved** (`FTQCLean/FT/Lake/InfAsymp.lean`, `LakeInf.exists_log_rpow_le_mean_time`):
+- **Setting.** The chain has `N` edges, and each edge is an error independently with probability
+  `p`, for some `0 < p ≤ 1/416`. The decoder is `LakeInf.step`: every anyon moves one site
+  towards the strictly nearer anyon, does not move on a tie, and edges are flipped by OR.
+- **Statement.** For `N ≥ N₀(p)` and every stopping time `τ` at which no anyon is left,
+  `(log N)^(21/20) ≤ E τ`.
+
+The comparison below was checked against the v4 text. The quotes are from arXiv:2506.03266v4.
+
+| Point | Lake, v4 | Lean statement | Match |
+|---|---|---|---|
+| Quantity | `T_dec` is "the expected number of times 𝒟 must act on an input state with definite syndrome sampled from ℰ(ρ_log) in order to obtain an anyon-free output" (Def. 5.1, eqs. (68)–(70)) | mean over the noise of the first time with no anyon (`E τ` bounds it for every valid `τ`) | yes |
+| Noise | Conjecture 1: "a `p`-bounded error model with local correlations"; `p`-bounded means `P(A ⊂ R) ≤ p^{|A|}` (Def. 2.2, eq. (10)) | i.i.d. edges: `P(A ⊂ R) = p^{|A|}`, no correlations | yes (i.i.d. is both) |
+| Rate | `p < p_c`; for `v ≥ 10`, `p_c > 1/29^D` (eq. (73)) | `p ≤ 1/416 < 1/29` | yes, for `v ≥ 10`, `D = 1` |
+| Decoder | Def. 3.1 at speed `v`, message cap `m_max`; Thm 5.1 allows `m_max = L` with `⌈2D log₂ L⌉` control bits, "for any update velocity v > 2" | `v = ∞`: messages reach every anyon within one step | **no**: equals Def. 3.1 only for `v ≥ L` |
+| Geometry | torus `Z_L^D`, periodic (Sec. 2.1) | open chain `Fin N ⊂ ℤ` (`LakeInf`); also the ring `ℤ_N` (`LakeRing.exists_log_rpow_le_mean_time`) | yes on the ring, `D = 1` |
+
+**What this means.**
+- The Lean theorems refute the analogue of Conjecture 1 for the instantaneous-message automaton,
+  on an open chain and on the ring `ℤ_N`. They do not refute Conjecture 1 as stated, which is about
+  a fixed `v`, independent of `L`.
+- The ring version is proved (`FTQCLean/FT/Lake/Ring*.lean`):
+  - `LakeRing.step` is Lake's `v = ∞` rule on `ℤ_N` with cyclic distances.
+  - `LakeRing.step_eq_lift` shows that it is the line step of a five-fold periodic lift,
+    restricted to one period.
+  - The window argument is redone on the ring with periodic separation.
+  - `LakeRing.exists_log_rpow_le_mean_time` gives `(log N)^(21/20) ≤ E τ` on the ring.
+- What separates the Lean results from Conjecture 1 as stated is now only the finite-`v`
+  dynamics (work in progress).
+- **Exact decoupling of pattern and background fails at every finite `v`.** An earlier version of
+  this note planned it for `v > 2n − 2 = 10`. That plan bounded the smaller own message of each
+  pattern anyon by the run lengths at `v = ∞`. At finite `v`, an anyon whose live neighbours are
+  far sees ghost messages, from pattern anyons annihilated early, with value about `v·t`. The
+  measured maximum of the smaller own message per step is `v` at `v = 3` and `0.98 v` at `v = 6`. A
+  stale background message, of value at least `v (t − T_bg)`, can then change a move. In all
+  simulations such pulls occur but do not shorten the decoding time.
+- The planned route at finite `v` is approximate:
+  - Prove that the pattern collapses to one pair of anyons within `w = ε·6^l` of the `v = ∞` pair
+    `{a_l, n^l − c_l}`, for any message history of bounded staleness. This would cover the
+    background too.
+  - `LakeFin.pattern_slow_of_perturb` (`FT/Lake/FiniteVGerry.lean`) turns this into a lower bound
+    on the decoding time.
+  - The collapse lemma is not proved; it is expected to need `v ≥ v₀` for an explicit `v₀`.

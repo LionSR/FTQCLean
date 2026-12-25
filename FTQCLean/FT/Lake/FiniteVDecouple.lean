@@ -99,7 +99,7 @@ theorem msgM_compare' {A B : ℕ → Finset ℤ} {τ K : ℕ} {r : ℤ}
 
 theorem near_of_mem_flipsF {X : Finset ℤ} {mp mm : ℤ → ℕ} {e : ℤ}
     (he : e ∈ flipsF (anyons X) mp mm) : ∃ x ∈ X, e - 1 ≤ x ∧ x ≤ e + 1 := by
-  rcases mem_flipsF.1 he with ⟨hx, -⟩ | ⟨hx, -⟩
+  rcases mem_flipsF_iff.1 he with ⟨hx, -⟩ | ⟨hx, -⟩
   · rw [mem_anyons] at hx
     by_cases h : e ∈ X
     · exact ⟨e, h, by omega, by omega⟩
@@ -191,13 +191,13 @@ theorem decouple {v : ℕ} {P G : Finset ℤ} {T : ℕ}
       have eJ : ∀ (Q : Finset ℤ),
           (substepP (anyons (run v Q t).E))^[v] (run v Q t).mp = (run v Q (t + 1)).mp ∧
           (substepM (anyons (run v Q t).E))^[v] (run v Q t).mm = (run v Q (t + 1)).mm :=
-        fun Q => ⟨by rw [run_succ]; rfl, by rw [run_succ]; rfl⟩
+        fun Q => ⟨by rw [run_succ_eq]; rfl, by rw [run_succ_eq]; rfl⟩
       have hflips : ∀ e, e ∈ flipsF (anyons (run v (P ∪ G) t).E) (run v (P ∪ G) (t + 1)).mp
             (run v (P ∪ G) (t + 1)).mm ↔
           e ∈ flipsF (anyons (run v P t).E) (run v P (t + 1)).mp (run v P (t + 1)).mm ∨
           e ∈ flipsF (anyons (run v G t).E) (run v G (t + 1)).mp (run v G (t + 1)).mm := by
         intro e
-        rw [mem_flipsF, mem_flipsF, mem_flipsF, hAj, mem_union, mem_union]
+        rw [mem_flipsF_iff, mem_flipsF_iff, mem_flipsF_iff, hAj, mem_union, mem_union]
         constructor
         · rintro (⟨hx | hx, hm⟩ | ⟨hx | hx, hm⟩)
           · exact Or.inl (Or.inl ⟨hx, ((domP e (hP t (by omega) e hx)).1).1 hm⟩)
@@ -211,9 +211,9 @@ theorem decouple {v : ℕ} {P G : Finset ℤ} {T : ℕ}
           · exact Or.inr ⟨Or.inr hx, ((domG _ (hG t (by omega) _ hx)).2).2 hm⟩
       have hap := hsep t (by omega)
       ext e
-      have hP1 : run v P (t + 1) = stepF v (run v P t) := run_succ v P t
-      have hG1 : run v G (t + 1) = stepF v (run v G t) := run_succ v G t
-      have hJ1 : run v (P ∪ G) (t + 1) = stepF v (run v (P ∪ G) t) := run_succ v (P ∪ G) t
+      have hP1 : run v P (t + 1) = stepF v (run v P t) := run_succ_eq v P t
+      have hG1 : run v G (t + 1) = stepF v (run v G t) := run_succ_eq v G t
+      have hJ1 : run v (P ∪ G) (t + 1) = stepF v (run v (P ∪ G) t) := run_succ_eq v (P ∪ G) t
       have mJ : (run v (P ∪ G) (t + 1)).E = (( (run v (P ∪ G) t).E \
             flipsF (anyons (run v (P ∪ G) t).E) (run v (P ∪ G) (t + 1)).mp
               (run v (P ∪ G) (t + 1)).mm) ∪
