@@ -108,8 +108,8 @@ the winding number of `c`, and `z` are independent errors of rate `p`; `D ≥ 2`
 * *Upper bound.* For `n` adaptive logical measurements windows of radius `6R` give all outcomes right
   except with probability `n (T+1) L^D (r^L + r^(R+1))`. This is a union bound over Statement 4.
 
-So with free parities the reaction time is `Θ(log L)` for fixed `n` and error `1/poly(L)`, set by
-decoding; with nearest-neighbour signals it is at least `(L-2)/2`, set by communication.
+So with free parities the reaction time is `Θ(log L)`, also for `n` polynomial in `L` and error
+`1/poly(L)`, set by decoding (`reaction_time_theta` states both sides in one theorem); with nearest-neighbour signals it is at least `(L-2)/2`, set by communication.
 
 ## Statement 6 (latency and failure probability)
 
@@ -119,9 +119,43 @@ probability for latency `ℓ` is `exp(-Θ(min(ℓ, L)))` up to the factor `N`, f
 `exp(-Ω(L))` with polylogarithmic latency is impossible. Open: `exp(-Ω(L))` with polylogarithmic
 *memory* and latency of order `L`, or with an ideal decoder at the end.
 
+## Statement 7 (mean time `O(log L · log log L)` with `O(log L)` bits)
+
+The automaton of Statement 2 finds the parities of all clusters after every round of growth. With
+*doubling growth* the parities are found only at the beginning of the stages `j = 0, 1, …`, and the
+stage `j` has `2^j` rounds of growth, in which a cluster grows as long as it contains a cluster that
+was odd at the beginning of the stage.
+
+* Clusters may be even and still grow, up to the end of the stage. Accounting: let `k_j` be the
+  number of odd clusters (inside a connected set) at the start of the stage `j`, and `u_j` the number
+  of them that take part in no merger. Then `3 k_{j+1} ≤ k_j + 2 u_j` and `Σ 2^j u_j ≤ 2 #faults`, so
+  `Σ 2^j k_j ≤ 14 #faults`. The growth paths have total length at most a constant times `#faults`.
+* So failure is still `exp(-Ω(d))` for every local stochastic noise, and a cluster that is odd at
+  the stage `j` needs at least `2^j / 14` faults. For parameter `R` there are `log₂ R + O(1)` stages.
+* All rounds of a stage are done by a single wave of `R` steps, with a counter at every site: an edge
+  is grown if its end has distance less than `2^j` from an odd cluster, where grown edges have length
+  `0`. So a stage takes `4R + 6` steps, and the first epoch `O(R log R)`.
+* Rate `p ≤ q^58` (a crude count), no open vertices, a common clock.
+
+A related result: Yoshida–Lake–Yamasaki, arXiv:2602.20238, bound the mean *parallel* time of
+union-find with nonlocal communication. Here signals travel one site per step.
+
+Simulation (ring, `L = 4, …, 24`, all errors): the least weight of an uncorrectable error grows
+linearly, `L / weight` between 2 and 3.
+
+## Next: the memory question
+
+Plan. Let a level with parameter `R` leave a residual error in a block of side `b = C R` only if a
+window of radius `O(R)` around the block contains a dense connected set of more than `R` edges. Then
+the bad blocks are again local stochastic, with rate `exp(-c R)`, and a cycle needs `L/b` of them. So
+the exponent stays linear in `L` with a constant factor lost for every level. A processor of a block
+has the memory of `b^D` sites. A fixed number `m` of levels would give failure `exp(-c_m L)` with
+`L^(ε_m)` bits per site, `ε_m → 0`, and `O(log log L)` levels `exp(-L / polylog L)` with
+polylogarithmic memory. None of this is proved.
+
 ## Not covered
 
-An automaton with `O(log L)` bits and mean time `o(log² L)`; circuit-level noise; faulty or
+An automaton with `O(log L)` bits and mean time `O(log L)`; circuit-level noise; faulty or
 asynchronous classical processors; decoders invariant under translations; optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.
 
@@ -148,3 +182,9 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
   `prob_transcript_ne_log_le`).
 * Statement 6: proved. `FTQCLean/FT/LocalMemoryLower.lean` (`prob_stream_valid_le`,
   `prob_stream_not_valid_ge`).
+* Statement 5 in one theorem: proved. `FTQCLean/FT/ReactionTimeTheta.lean` (`reaction_time_theta`).
+* Statement 7: proved. `FTQCLean/Binary/DoublingGrowth.lean` (`sum_stage_le`),
+  `FTQCLean/FT/Counting/DoublingWitness.lean`, `FTQCLean/FT/Counting/DoublingPath.lean`,
+  `FTQCLean/FT/Counting/DoublingAutomaton.lean` (`run_out_early`, `run_out_final`, `run_same`),
+  `FTQCLean/FT/Counting/DoublingTail.lean`, `FTQCLean/FT/LocalDecoderTorusDoubling.lean`
+  (`doublingDecoder_isLocal`, `doublingDecoder_memory`, `doublingDecoder_bounds`).
