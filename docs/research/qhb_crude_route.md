@@ -677,3 +677,72 @@ E t n s   := w n t * ρ₀/(ρ₀-1) * Bb t n s / (w (n-1) t * Λ t n s)^2
 
 In Lean, the half-power pairing is easiest after squaring, or by grouping two factors of the
 product with one factor `R`.
+
+## 14. Stage 4: a log-free Step 3 within each parity class, for `t ≥ 60`
+
+The target is the Lean `E = QHBStage2.E` at `n₀ = 6t − 1` (by Stage 3's `QHBStep1.E_le_E_n0`,
+`n₀` suffices). The plan: show `E(s+2) ≤ E(s)` for `4 ≤ s ≤ 2t − 2` and `t ≥ 60`, together
+with `E(4), E(5) < 1`. The script is `qhb/crude_step3_parity_arb.py` (arb balls, certified).
+
+**Exact data at `n₀`.** Put `x = s/t`, `e = 1/t`, `δ = s mod 2` and `b = (s + δ)/2` (the `F`
+exponent). Then:
+- `N = n₀ − s = t(6 − x − e)`;
+- **`R = 3(N − t + 1) = 3t(5 − x)` exactly**, and `R' = R − 6`;
+- `q = (t − b)/R`.
+
+**Factor bounds for `E(s+2)/E(s)`.** Each has an elementary proof.
+1. `w(N−2, t)/w(N, t) = (N−t)(N−t−1)/(N(N−1)) ≤ (1 − t/N)² ≤ f₁ := (1 − 1/(6−x))²`.
+2. `R'/(R'−t) · (R−t)/R ≤ 1 + 6/(R'(ρ−1)) ≤ f₂ := 1 + e/12`. This uses `R' ≥ 9t`.
+3. The factor `2² = 4`.
+4. `F_{s+2}(b+1)/F_s(b) = (t−b)/R' · (R/R')^b`. Use `(1 + y)^b ≤ 1/(1 − by)` for
+   `y = 6/R'`, `by < 1`. Then
+   `f₄ := (1 − x/2)/(3(5 − x − 2e)) · 1/(1 − (x + e)/(5 − x − 2e))`.
+5. *The `P` ratio.* First, `q' ≤ q` (since `R ≥ 6(t − b)`), and `P` increases in `q`. So
+   `P(s+2, q') ≤ P(s+2, q)`. From `C(s+3, k) = C(s+1, k) + 2C(s+1, k−1) + C(s+1, k−2)`:
+   - even: `Pe(s+2) = (1+q) Pe(s) + 2q Po*(s)` with `Po* = ∑_j C(s+1, 2j+1) q^j`. Also
+     `q Po* ≤ √q Pe`, since `Pe − √q Po* = (1−√q)^{s+1} ≥ 0`;
+   - odd: `Po(s+2) = (1+q) Po(s) + 2 Pe*(s)` with `Pe* = √q Po + (1−√q)^{s+1}`, and
+     `Po ≥ s + 1`.
+   So `f₅ := 1 + q₀ + 2 min(1, √q₀ + [odd] (1 − a_low)^{s+1}/(s+1))`, where
+   `q₀ = (1 − x/2)/(3(5 − x)) ≥ q` and `a_low` is a lower bound of `√q` on the interval.
+   The `min(1, ·)` is justified by `Pe* ≤ Po`.
+6. `Λ(s+2)/Λ(s) = (1 − 4ū_s)(1 − 4ū_{s+1})`, with `ū_{s+1} = t/(18t − 5s − 6)`. This gives
+   `f₆ := (1 − 4/(18 − 5x − 6e))^{−4}`.
+
+**Monotonicity.**
+- `f₂`, `f₄` and `f₆` increase in `e`; `f₁` and `f₅` do not depend on `e`. So `e = 1/60` covers
+  every `t ≥ 60`.
+- In `x`: `f₁`, the first part of `f₄`, and `f₅` decrease; the second part of `f₄` and `f₆`
+  increase.
+- These are elementary from the formulas, and were also checked numerically on a grid. So on
+  `[x_a, x_b]` the product is at most `dec(x_a) · inc(x_b)`.
+- For odd `s ≥ x_a T`, the exponent `s + 1 ≥ max(6, ⌊x_a T⌋ + 1)` is fixed per interval.
+
+**Certified results (arb):**
+- `E(s+2)/E(s) ≤ 0.96808` (4000 intervals per parity), `≤ 0.97572` (400), `≤ 0.98443` (200),
+  for every `t ≥ 60` and `4 ≤ s ≤ 2t − 2`.
+- *Sanity check.* The pointwise bound is `≥` the exact rational ratio for every
+  `60 ≤ t ≤ 90` (step 5) and every `s`.
+- *Bases.* By the same factor-wise bounds, `E(4) ≤ 0.44533` and `E(5) ≤ 0.35702` for every
+  `t ≥ 60`. Exact values at `t = 60`: `0.4393` and `0.3518`. For `s = 4`:
+  - `F(2) = t(t−1)/R²` decreases in `t`;
+  - `Pe(4, q) = 1 + 10q + 5q²` with `q < 1/15`.
+  For `s = 5`:
+  - `F(3) = t(t−2)/(3375(t−1)²) ≤ 1/3375`;
+  - `Po(5, q) = 6 + 20q + 6q²`.
+  The other factors are monotone in `t`, as in §7 Step 2.
+
+**Conclusion for `t ≥ 60`.** `E(s) ≤ max(E(4), E(5)) < 1` for every `4 ≤ s ≤ 2t`. With Stage 5
+(`4 ≤ t ≤ 59` by `decide`), the bases `s ≤ 3` and Steps 1–2, this gives (★) for every `t ≥ 4`
+in a form that Lean can check.
+
+**Lean estimate for Stage 4** (≤ 800 lines if split as follows):
+- The `P` recurrences and the bounds `q Po* ≤ √q Pe`, `Pe* = √q Po + (1−√q)^{s+1}` in Lean's
+  `P` form. This needs Stage 2's parity identity, `P = Pe` or `Po`. About 200 lines.
+- Factor bounds 1–6 at `n₀`, including `(1 + y)^b ≤ 1/(1 − by)` and `q' ≤ q`. About 250 lines.
+- The interval split: 200 intervals per parity. Each step needs rational bounds for `√q₀` and
+  `(1 − a_low)^{s+1}`, then `norm_num`. As a single generated file that is 400 `norm_num`
+  goals. About 200 lines of driver plus generated data; compile time is the risk.
+- Bases `E(4)`, `E(5)` for `t ≥ 60`. About 100 lines.
+
+Total about 750 lines plus generated data.
