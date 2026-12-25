@@ -381,3 +381,93 @@ windows. At the top level this gives the hypotheses of the `c`-family `pattern_s
   `decoupleMin` between the pattern and the background islands.
 - That step is not covered by this plan. It should be stated as a separate open item until a paper
   proof exists.
+
+## Paper attempt: cubic-barrier's criterion on the c-family (negative)
+
+Scripts: `lake_finite_v_turn/runsev.py` (runs and gaps over time at v = ∞), `turns.py` (for
+every end that recedes and then turns: the facing gap D, the far-neighbour distance F1 while
+receding, and F2 at the turn).
+
+**What makes the c-family slow.** At v = ∞ the pattern *coalesces*. For n = 6, c = 0.5, l = 5
+(length 5473):
+
+| t | runs | spans | gaps |
+|---|---|---|---|
+| 0 | 625 | 5 | 1, 4, 20, 110 |
+| 1 | 125 | 29–31 | 2, 22, 112 |
+| 2 | 25 | 159–161 | 20, 114 |
+| 12 | 5 | 881–901 | 94 |
+| 59 | 1 | 4747 | — |
+
+The run counts change only at these times. After t = 59 a single pair at distance 4747 decodes
+by t = 2433. Lake's c = 1 pattern behaves the same way, with T ≈ 0.4·n^l. The growth exponent is
+log(n−1+c)/log(n−1).
+
+So the finite-v target can be weakened. It is enough to show that some error edge is at distance
+≥ ε·|O_l| from every anyon at some time; `LocalRule.anyons_ne_empty_of_far` (FiniteVGerry) then
+gives the lower bound. Exact tracking of the v = ∞ run is not needed.
+
+**The criterion fails in this geometry.** The turning ends and their ghost ladders at v = ∞:
+
+| c | l | D | F1 | F2 | rung spacing (≈ F2/5) | D / spacing |
+|---|---|---|---|---|---|---|
+| 0.5 | 5 | 114 | 29 | 159 | 33 | 3.5 |
+| 0.5 | 6 | 632 | 159 | 881 | ≈ 180 | 3.5 |
+| 0.6 | 6 | 807 | 163 | 917 | ≈ 180 | 4.5 |
+| 0.3 | 5 | 68 | 29 | 155 | 33 | 2.1 |
+
+An end faces a tail gap D. It recedes while its run's span is below D and turns when the run
+merges into one whose span exceeds D. The rungs are the merge points, spaced by the previous span
+plus the inner gap. Recession means D > previous span, so D + 3Q < P₂ − P₁ needs D inside the
+narrow window (s_prev, s_prev + g_prev − 3Q). In the c-family D lies several rungs out. At finite
+v, every rung below D keeps the end receding while it is visible: this is the transient of length
+≈ D/v. After that, a leak from the receding partner carries up to D + (a rung < D). This exceeds
+the next rung beyond D, so first-generation leaks can cause wrong steps. The time induction of
+lake_finite_v_collapse.md does not close. **No paper proof results**, and the accounting fallback
+(v ≳ k/log v) stands.
+
+Numerically these leak-caused wrong steps do occur, but all within ~2.5 light crossings
+(previous section); no chain extends beyond. Two routes remain, neither checked:
+
+1. *A tuned pattern* whose tail gaps sit inside the window (s_prev, s_prev + g_prev − 3Q) at
+   every level. This needs inner gaps g_prev of order the margin, and tail gaps ≈ s_prev + g_prev/2.
+   A numerical search over (copies, inner-gap ratio, tail ratio) would decide whether such a
+   family also coalesces and keeps exponent > 1.
+2. *Coalescence without counting.* Show only that each gap eventually closes and spans never
+   shrink by more than a fixed fraction. The number of wrong steps per gap then needs to be
+   O(gap/v) rather than O(1). This is weaker than (a), but it still requires excluding
+   arbitrarily long leak chains, which is the open core.
+
+## Open lemma: no late wrong move (status after the paper attempt)
+
+**Lemma (open).** Fix the isolated pattern (Lake's `c = 1`, or the `c`-family) and `v ≥ v₀`.
+Then every move of the finite-`v` run opposite to the `v = ∞` rule at the current positions happens
+within `C · dist / v` steps of the moving anyon's last neighbourhood change. Here `dist` is the
+distance to its `v = ∞` target, and `C` is independent of `l`. Equivalently: after the transient
+of a merge, no recession is caused by a leak.
+
+**Evidence** (previous sections). There are no late wrong moves (ratio > 3) anywhere:
+- `n = 6`, `l = 4..6`, `c ∈ {0.5, 0.6, 0.7}` at `v ∈ {3, 6, 11, 12, 20}`, and `c = 1` at
+  `v ∈ {3, 6, 11}`;
+- the maximal ratio does not grow with `l`: 0.4–1.5 for `v ≥ 6`, and at most 2.55 at
+  `c = 0.5, v = 3`;
+- for `v ≥ 6` the decoding time equals the `v = ∞` time exactly.
+
+**Why the paper proofs fail.**
+- *Value bounds.* A leak carries the distance plus the emitter's far reading, which is a rung below
+  `D`. That can exceed the receiver's next rung beyond `D`.
+- *The time induction* closes only if `D + 3Q < P₂ − P₁`, and the `c`-family has `D` at 2–4.5
+  rungs.
+- *Clear-ray refinement (verdict: does not help).* The leak's continued ray reaches the emitter's
+  ghost earlier in time than the emitter's own ray did, so the ghost is at least as visible to it.
+  The clear stretch on the emitter's far side is exactly the stretch the leak already crosses, so a
+  clear ray adds no constraint. Symmetric clearing is borderline: a leak arriving at time `τ` after
+  the merge has value `≥ vτ`, while the receiver's far reading is `≤ vτ +` one rung spacing.
+- *Arithmetic* (chain length and seed congruence) gives the lemma only for `v ≳ k / log v`.
+
+**What would settle it.**
+- A pattern with `D` inside the window at every level: matching-growth's search.
+- Or an argument that uses the exact resonance structure *together with* the geometry: leaks need
+  `Y(t−q) = X(t) + (q+1)v + 1` at a receding step. In the pattern, emitter and receiver are
+  translates of each other's environment, shifted by one block. That might pin the resonance
+  times.
