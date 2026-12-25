@@ -216,3 +216,16 @@ So the remaining open input is a bound on `c₁`, the excess of the stale outer 
 first X-event: `O(v)`, or `O(W^b)` with `b < 1/2`. On the HC lock, `c₁ ≈ 10` with `W = 13` and
 `v = 4`. `c₁` measures pre-τ debris beyond the island; it is an environmental quantity and needs a
 reachability argument.
+
+**Update (matching-growth, lake_window_proof.md §12–§13).**
+* **Lemma C3 is false.** Hill-climbing finds length-3 chains at `v = 3` and `v = 4` (120–250 edges).
+  At `v = 3` there are late X-events at lateness 1.4, 1.8 and 2.2 (`τ = 4`, span 10). Exhaustive
+  search on 22–24 edges finds none.
+* **The `c₁` route of Step 5 fails.** `c₁` grows like `vτ` (the trivial bound `(τ+1)v` is nearly
+  attained) and is not controlled by `W`. Step 5 then gives lateness `O(τ²W)`, which is too weak.
+* **Data:** chains have `≤ 3` links, and κ stays `≈ 2.2`, still creeping up slowly at `v = 4` and
+  `v = 6`. So the per-link drop of `c` is large in practice.
+* **Remaining targets:**
+  * **Lk:** chain length `≤ L₀`, a constant. With Steps 1–2 it gives linear erosion.
+  * **Lemma C:** a geometric decay of `c` every two links. It gives `ℓ = O(log W)`, i.e.
+    `O(W log W)` erosion, which §11 tolerates.
