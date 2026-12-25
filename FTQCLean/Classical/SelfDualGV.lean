@@ -228,18 +228,12 @@ theorem exists_selfDual_le_hammingNorm [DecidableEq ι] {m d : ℕ} (hn : Fintyp
       prod_range_succ]
   set bad := univ.filter fun x : ι → ZMod 2 => 0 < hammingNorm x ∧ hammingNorm x < d
   -- every self-dual code contains a bad word
-  have h1 : Fintype.card {C : LinearCode (ZMod 2) ι // C.IsSelfDual} ≤
-      ∑ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, #(bad.filter (· ∈ C.val)) := by
-    rw [← card_univ, card_eq_sum_ones]
-    refine sum_le_sum fun C _ => ?_
+  have h1 : Fintype.card {C : LinearCode (ZMod 2) ι // C.IsSelfDual} ≤ ∑ x ∈ bad,
+      #(univ.filter fun C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual} => x ∈ C.val) := by
+    refine (card_le_card fun C _ => ?_).trans card_biUnion_le
     obtain ⟨x, hxC, hx0, hxd⟩ := hne C.val C.property
-    exact card_pos.2 ⟨x, mem_filter.2 ⟨mem_filter.2 ⟨mem_univ x,
-      hammingNorm_pos_iff.2 hx0, hxd⟩, hxC⟩⟩
-  have h2 : ∑ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, #(bad.filter (· ∈ C.val)) =
-      ∑ x ∈ bad,
-        #(univ.filter fun C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual} => x ∈ C.val) := by
-    simp only [card_filter]
-    exact sum_comm
+    exact mem_biUnion.2 ⟨x, mem_filter.2 ⟨mem_univ x, hammingNorm_pos_iff.2 hx0, hxd⟩,
+      mem_filter.2 ⟨mem_univ C, hxC⟩⟩
   have h3 : ∀ x ∈ bad,
       #(univ.filter fun C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual} => x ∈ C.val) =
         if Even (hammingNorm x) then Nv else 0 := by
@@ -261,14 +255,13 @@ theorem exists_selfDual_le_hammingNorm [DecidableEq ι] {m d : ℕ} (hn : Fintyp
       have := C.property
       rw [← this] at hxC
       exact mem_dual.1 hxC 1 (IsSelfDual.one_mem C.property)
-  rw [sum_congr rfl h3, ← sum_filter, sum_const, smul_eq_mul, filter_filter] at h2
+  rw [sum_congr rfl h3, ← sum_filter, sum_const, smul_eq_mul, filter_filter] at h1
   have h4 : #(univ.filter fun x : ι → ZMod 2 =>
       (0 < hammingNorm x ∧ hammingNorm x < d) ∧ Even (hammingNorm x)) ≤ 2 ^ (m - 1) := by
     simpa only [and_assoc] using hcount
   have hNv : 0 < Nv := prod_pos fun i _ => by positivity
-  have := h1.trans_eq h2
-  rw [hN] at this
-  have := this.trans (Nat.mul_le_mul_right Nv h4)
+  rw [hN] at h1
+  have := h1.trans (Nat.mul_le_mul_right Nv h4)
   nlinarith
 
 /-- **The Gilbert–Varshamov bound for self-dual codes, entropy form.** -/
