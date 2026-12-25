@@ -756,9 +756,14 @@ and none of this has been refereed.
    `1/ε` locations where one fault is surely rejected and an undetected failing fault set after
    the last check, some local stochastic law of rate `ε` gives `P(fail | accept) = 1`. AGP
    (0703264, §2–3) say informally that their i.i.d. restriction is needed; we did not find this
-   construction written. Paper only (`docs/research/coherent_postselection.md`): a coherent version
-   with a shared bath, so that unbounded postselection has no threshold in Gottesman's model without
-   a further assumption.
+   construction written. `CoherentNoThreshold.exists_accepted_fails`, a coherent version in the
+   same model (ideal resting locations, contractions, rate `q`, a shared bath holding a fault
+   counter): for every `w ≥ 1` and `q > 0`, after `w + ⌈π/(2q)⌉ + 1` locations the accepted part is
+   nonzero (amplitude `sin^w θ`) and orthogonal to the correct outputs, so unbounded postselection
+   has no threshold in Gottesman's model without a further assumption. Not proved: that the
+   hypothesis of the acceptance bound on paths with fewer than `w` faults holds for this gadget;
+   code checks are not modelled (the ideal circuit is the identity); locality is described in the
+   docstring, not checked.
 
 17h. **Every decoder of the 2D toric code fails with probability at least 1/4 at phase-flip rate
    `p ∈ [1/4, 3/4]`, at every size `L ≥ 2`.** `Toric.one_fourth_le_one_sub_succProb`
