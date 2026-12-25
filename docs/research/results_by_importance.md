@@ -1738,9 +1738,11 @@ and none of this has been refereed.
   FT/MeasurementFreeNoGo.lean, 427 lines; folklore after Jozsa–Van den Nest 1305.6190, not
   claimed new): without measurement, no Clifford unitary with any ancilla state, nor a random
   mixture of them, comes within `(1/√2)/2` (resp. `(1 − 1/√2)/2`) of a `T` gate on some input, and
-  no monomial unitary within `1/2` of a Hadamard. So magic-state injection needs a decoded value
-  to control gates; the unrefereed sketch (Part 8 of `dklp_logical_gates_theorem_a.md`) uses the
-  4D rule itself as the decoder, estimated at 2300–4300 lines. arXiv:2601.20818 has measurement-free universal computation in 2D
+  no monomial unitary within `1/2` of a Hadamard (refereed correct, constants in the usual
+  trace distance, `referee_measurement_free_nogo.md`). So magic-state injection needs a decoded
+  value to control gates; the unrefereed sketch (Part 8 of `dklp_logical_gates_theorem_a.md`)
+  now uses the library's measurement-free classical tower for it, estimated at 1750–3100 lines
+  for that gadget. arXiv:2601.20818 has measurement-free universal computation in 2D
   with a concatenated code under a fault-path bound; new here are the topological code without
   hierarchy, the bound derived from a Hamiltonian, and the formal proof. Ponarovsky
   2610.38847 claims more with measured syndromes, new here are the measurement-free circuit and
