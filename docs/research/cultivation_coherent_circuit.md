@@ -58,10 +58,13 @@ measurements are not modelled.
   per idle live qubit (`X`, `Y`, `Z`) and the 14 `T` over-rotations (`Z`), `M = 926`; every
   location operator unitary, coefficients `≤ q` (`q ≥ |sin ε|` for the rotations), `926 q ≤ 1`:
   wrong component `≤ e (926 q)³ ‖φ‖ ‖m̄‖`. `‖a_ℓ‖ ≤ 1` is proved from unitarity (`norm_a_le`).
-  Limit: each location operator is assumed given in the span of the identity and its Pauli terms.
-  The library has the global Pauli expansion (`Pauli.eq_sum_trace_smul_toMatrix_herm`), but not
-  the statement that an operator on a set of qubits has no Pauli coefficient outside it, nor the
-  matching of those Paulis to the fault terms; this was estimated above 80 lines and left open.
+* `CheckCoherentUnitary.coherent_unitary`: arbitrary unitaries `U_ℓ`, each supported on the
+  qubits of its location (the 14 over-rotation locations carry an arbitrary one-qubit unitary,
+  e.g. `e^{iεZ}`), every Pauli coefficient `tr(σ_v U_ℓ)/2^15`, `v ≠ 0`, of modulus `≤ q`,
+  `954 q ≤ 1`: wrong component `≤ e (954 q)³ ‖φ‖ ‖m̄‖`. The Pauli expansion of `U_ℓ` is derived:
+  coefficients outside the location vanish (`coef_zero`, from the span of supported Paulis), and
+  the nonzero Paulis on the location are exactly its fault terms up to phase (`exists_fault`,
+  `symp_inj`). So no expansion is assumed any more.
 
 **Constants.** The factors `606`, `912`, `926` count all fault terms; they make the bounds
 useless at realistic `q` (e.g. `912·10⁻³ ≈ 0.9`). A sharp constant needs the number of harmful
