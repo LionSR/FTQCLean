@@ -1,6 +1,8 @@
 # Fault tolerance under power-law correlated noise: the exponent α ≤ D
 
-Status: paper only, nothing in Lean. Quotes were read through a fetch tool, from the arXiv HTML of
+Status: the proposition of §3.1 is formalized in `FTQCLean/FT/LongRangeMeanField.lean`
+(`exists_meanField_rotation`, `exp_pi_div_two_onSite`, `pow_le_card_shell`; 404 lines). The rest is paper.
+A referee check (a separate reviewing agent) found the errors corrected below; its labels E1–E4, G1–G2 are cited. Quotes were read through a fetch tool, from the arXiv HTML of
 the versions named, not from the journal versions; a referee should check them. Quotes cut for
 length are joined with "…".
 
@@ -63,6 +65,11 @@ the traditional proof of this threshold theorem does not hold."
 * van Venrooij–Flatté, 2611.13156 (abstract only): diffuson-mediated dephasing with a `1/r²`
   kernel in 2D, "worst-case" noise growing logarithmically.
 
+* Fellous-Asiani, Chai, Whitney, Auffèves, Ng, arXiv:2007.01966, PRX Quantum 2, 040335 (2021),
+  §IV B and App. B (found by the referee, not re-read by me): couplings `‖H_ij‖ ∝ r^{−z}` with
+  `z ≤ d` make `Σ_j ‖H_ij‖` grow like `N^{1−z/d}`, "noise that is too long-ranged to have a
+  fault-tolerance threshold". Their basis is the AKP/Preskill upper bound, not a construction.
+
 **Summary of the literature.** The rigorous results are sufficient conditions (`z > D`,
 `D + z < 2δ`), and their authors say so. I found no rigorous no-go for Hamiltonian noise with
 `z ≤ D`; the negative results are scaling arguments, mean-field mappings, numerics, or counting
@@ -82,72 +89,74 @@ for stochastic noise.
 
 Nothing in the library or the notes addresses whether `z ≤ D` can be tolerated.
 
-## 3. A new angle: the condition z > D is necessary in the worst-case model
+## 3. A new angle, and what it is worth
 
-The threshold theorems quantify over **all** Hamiltonians obeying the norm bounds. In that class
-the answer for `z ≤ D` is negative, by an exact construction that uses the fresh ancillas the
-schemes assume ("'pretty good' fresh ancillas can be prepared at any time").
+### 3.0 AKP's literal class: the necessity of z > D is trivial
 
-### 3.1 Direct couplings (AKP's class)
+AKP allow any `H_ij` that "acts collectively on the pair of qubits <ij> and on the bath". So
+`H_ij = J_ij X_i ⊗ 1_j` is admissible. These terms sum to a one-body field `h_i X_i`, with
+`h_i = Σ_j J_ij`, which is unbounded for `z ≤ D`. So in the literal class AKP's hypothesis (5),
+`Σ_j ‖H_ij‖ t_0 < η_0`, cannot be weakened to `‖H_ij‖ ≤ δ r^{−z}` with `z ≤ D`. This is folklore,
+implicit in (5) itself, and Fellous-Asiani et al. say as much. (Referee E1: an earlier version
+of this note presented the ancilla construction as if it were needed here; it is not.)
 
-**Lemma (exact mean field).** Let `S` be a set of qubits and `A` a disjoint set. Let each
-`j ∈ A` be in a known pure state `|a_j⟩`, with `P_j = 2|a_j⟩⟨a_j| − 1`, so `‖P_j‖ = 1` and
-`P_j |a_j⟩ = |a_j⟩`. Let `H = Σ_{i∈S} Σ_{j∈A} J_ij X_i ⊗ P_j` with real `J_ij`. The terms
-commute, because the supports of `X_i` and `P_j` are disjoint and `X_i` commutes with `X_{i'}`.
-Then for every state `|ψ⟩` of the other qubits,
-`e^{−iτH} (|ψ⟩ ⊗ ⊗_j |a_j⟩) = (Π_{i∈S} e^{−iτ h_i X_i} |ψ⟩) ⊗ ⊗_j |a_j⟩`,
-with `h_i = Σ_j J_ij`. With `τ h_i = π/2` this applies `Π_{i∈S} (−i X_i)` and leaves the ancillas
-unchanged.
+### 3.1 Genuinely two-body couplings: mean fields from fresh ancillas
 
-**Proposition (no threshold for z ≤ D, worst case).** Fix any `δ > 0` and `z ≤ D`, and qubits on
-`ℤ^D`. Suppose a scheme has, at some time step of length `t_0`:
+The content begins in the refined class where every `H_ij` is **genuinely two-body**: traceless
+on each of the two qubits, with no bath operator that could supply a one-body field.
 
-* a set `S` that supports a logical Pauli `⊗_{i∈S} σ_i` (replace `X_i` by `σ_i` in the lemma),
-  with the qubits of `S` idle during that step;
-* a set `A` of idle qubits in known pure states with
-  `Σ_{j∈A} δ |i − j|^{−z} t_0 ≥ π/2` for every `i ∈ S`.
+**Lemma (exact mean field).** Let `S` and `A` be disjoint sets of qubits. Let every `j ∈ A` be in
+a known pure state `|a_j⟩`, with `P_j = 2|a_j⟩⟨a_j| − 1`, which is traceless and Hermitian with
+`‖P_j‖ = 1`. For `i ∈ S` let `σ_i` be a traceless Hermitian involution, for instance a Pauli. Set
+`H = Σ_{i∈S} Σ_{j∈A} J_ij σ_i ⊗ P_j` with real `J_ij`. For every vector `w` with `P_j w = w` for
+all `j ∈ A` (the ancillas in their states, the rest arbitrary, possibly entangled),
+`e^{−iτH} w = e^{−iτ Σ_i h_i σ_i} w = Π_{i∈S} (cos(τh_i) − i sin(τh_i) σ_i) w`, with
+`h_i = Σ_j J_ij`. With `τ h_i = π/2` this is `(−i)^{|S|} ⊗_{i∈S} σ_i`. A Hamiltonian `K` that
+commutes with all the terms can be added; the ideal `H_S` acting on qubits outside `S ∪ A` is
+one such.
 
-Then the Hamiltonian `H_ij = J_ij X_i ⊗ P_j` with `0 ≤ J_ij ≤ δ|i−j|^{−z}`, scaled so that
-`t_0 h_i = π/2`, is admissible in AKP's model (each `H_ij` acts on the pair `ij` only, and
-`‖H_ij‖ ≤ δ/|i−j|^z`). It applies the logical Pauli exactly, without any syndrome.
+**Proposition (two-body class, worst case).** Let `z ≤ D`, `δ > 0`, and qubits at distinct sites
+of `ℤ^D` (sup-norm distance). Suppose that during one step of length `t_0`:
 
-If fresh ancillas occupy a positive density `ρ` of sites around every qubit, the sum over a ball
-of radius `R` is at least `c ρ δ t_0 Σ_{r ≤ R} r^{D−1−z}`. This is `≈ R^{D−z}` for `z < D` and
-`≈ log R` for `z = D`. So the second condition holds once the system is larger than a constant
-`R_0(δ, ρ, t_0)` for `z < D`, or `exp(O(1/(ρδ t_0)))` for `z = D`. Hence no `δ_0 > 0` works for
-all system sizes: AKP's condition `z > D` is **sharp** for their worst-case class. For mixed
-ancillas of fidelity `1 − ε`, the same Hamiltonian errs by `O(√ε)` per qubit of `S` (a standard
-perturbation bound), so the conclusion is robust.
+* a set `S` supports a logical Pauli `⊗_{i∈S} σ_i`, and the qubits of `S ∪ A` are idle (the ideal
+  Hamiltonian acts elsewhere);
+* fresh ancillas in known pure states fill a fraction `ρ` of every sup-norm shell of radius
+  `k ≤ R` around every `i ∈ S`, and `R ≥ exp(θ/(ρδ t_0))` (any `z ≤ D`), or `R ≥ θ/(ρδ t_0)`
+  (`z ≤ D − 1`).
 
-What this does **not** say: nothing about noise that is fixed in advance (not tailored to the
-circuit), nor about schemes that never keep a dense set of qubits in known states. Removing
-entropy needs fresh qubits (Aharonov–Ben-Or–Impagliazzo–Nisan), but their density near the data
-could vanish, and the construction needs `Σ_j r^{−z}` over them to diverge.
+Then there are couplings `0 ≤ J_ij ≤ δ |i−j|^{−z}` with `t_0 h_i = θ` for all `i ∈ S`. So a
+genuinely two-body Hamiltonian, with every `‖H_ij‖ ≤ δ r^{−z}`, rotates each `σ_i` by the
+prescribed angle `θ`. At `θ = π/2` it applies the logical Pauli, up to a global phase, and leaves
+the ancillas unchanged. The size bound comes from the shells: a shell of radius `k` has at least
+`k^{D−1}` sites, so `Σ_j r^{−z} ≥ ρ Σ_{k≤R} k^{D−1−z} ≥ ρ Σ_{k≤R} 1/k ≥ ρ log(R+1)`. The
+balls of radius `R` must lie inside the system.
 
-### 3.2 A Gaussian bath at zero temperature (Ng–Preskill's class)
+**What it shows.** The condition `z > D` cannot be dropped even if one-body terms are
+excluded, in the worst-case class. It does **not** show that fault tolerance fails for noise
+fixed in advance, or for noise without coherent mean fields. Nor does it cover schemes that
+never keep a data support idle next to a dense set of known-state ancillas. Referee G1: single-
+qubit gates on `S ∪ A` can be absorbed with time-dependent `P_j(t)`, and an attack spread over
+several steps relaxes the idle hypothesis. Neither is formalized.
 
-In the dephasing Weyl model of `noncommuting_bath_proof.md`, location `l` with system sign `z_l`
-acts as `W(z_l f_l)`, and `W(f)W(g) = e^{−i Im⟨f,g⟩/2} W(f+g)`. Take orthonormal bath modes
-`e_i`, `i ∈ S`. Set `f_i = √ε e_i` at the data locations and, at the ancilla locations,
-`f_j = i √ε Σ_i c_ij e_i`, with the ancilla locations after the data locations in time. Then:
+**Mixed ancillas** (referee E2 corrects the earlier `O(√ε)` claim). Take `|a_j⟩` to be the
+dominant eigenvector of `ρ_j`. Then `ρ_j` is a mixture of `P_j` eigenstates, each branch is an
+exact product rotation, the mean angle error is `O(ε)` (removable by rescaling), and the
+fluctuation is about `(ε Σ_j J_ij²)^{1/2} t_0`. Not formalized.
 
-* `Re⟨f_i, f_j⟩ = 0`, `Im⟨f_i, f_j⟩ = ε c_ij`, and `⟨f_i, f_{i'}⟩ = ε δ_{ii'}`.
-* Ancillas in `Z` eigenstates have the same sign on ket and bra. So their displacement is common
-  to both, and decoheres nothing.
-* What remains on the data is the dephasing of strength `ε` at each location, times the
-  coherent rotation `Π_i e^{−iθ_i Z_i}`, with `θ_i = (ε/2) Σ_j c_ij z_j`.
+### 3.2 A Gaussian bath at zero temperature (sketch, corrected)
 
-Every location is weak: `‖f_l‖² ≤ ε max(1, Σ_i c_ij²)`. But with `c_ij ∝ |i−j|^{−α}` and
-`α ≤ D`, `θ_i` reaches `π/2` on large systems, and a logical `Z` is applied. So a zero-temperature
-Gaussian bath whose two-point function has a non-summable **imaginary (commutator) part** defeats
-any scheme with fresh ancillas, although each location is arbitrarily weak.
-
-This matches the known conditions: Ng–Preskill's `ε²` and (Q) of the library note both sum
-`|Δ|`, including the commutator, and are violated here. It also explains why the classical
-(thermal-excess) part can be any power in the library note: a classical field has no commutator.
-So the slow-decay obstruction is **coherent**. For the worst-case Gaussian class, the honest
-condition is summability of the commutator part. The symmetric part may decay as any power
-under the hypotheses of `gaussian_memory`.
+In the dephasing Weyl model of `noncommuting_bath_proof.md`, a path acts by `W(F_n) ⋯ W(F_1)`,
+latest on the left, with `W(f)W(g) = e^{−i Im⟨f,g⟩/2} W(f+g)`. An ancilla location whose sign is
+the same on ket and bra cancels if it comes **after** the data (referee E3). It contributes the
+full commutator phase if it comes **before**: conjugating the data displacement gives
+`e^{−i Im⟨g,h⟩}`, so `θ_i = ε Σ_j c_ij z_j`, without the factor `1/2` of the earlier version
+(referee E4). With orthonormal modes `e_i`, `f_i = √ε e_i` at the data and
+`f_j = i √ε Σ_i c_ij e_i` at earlier ancilla locations, the data see dephasing of strength `ε`
+and the coherent rotation `Π_i e^{−iθ_i Z_i}`. With `c_ij ∝ |i−j|^{−α}`, `α ≤ D`, `θ_i` is
+unbounded. Each location is weak only while `ε Σ_i c_ij² ≤ ε'`, which with dense `S` needs
+`2α > D` unless the ancilla coupling is split over several locations (referee G2). So: a
+non-summable **commutator** part of the two-point function defeats the worst-case Gaussian class
+with arbitrarily weak data locations, at least for `D/2 < α ≤ D`. Not formalized; deferred.
 
 ## 4. What remains open (as I understand it)
 
@@ -168,7 +177,7 @@ under the hypotheses of `gaussian_memory`.
 
 ## 5. What can be proved, and a Lean estimate
 
-* **Lemma of §3.1** (exact mean field for commuting `X_i ⊗ P_j` terms on a product with ancilla
+* **Lemma of §3.1** (exact mean field for `σ_i ⊗ P_j` terms on a product with ancilla
   eigenstates): matrix exponentials of commuting sums, the action on a Kronecker product,
   `exp(−iθX) = cos θ − i sin θ X`. About 250 lines.
 * **Lattice divergence**: `Σ_{j ∈ ℤ^D, 0 < |j|_∞ ≤ R} |j|_∞^{−z} ≥ c Σ_{k ≤ R} k^{D−1−z}`,
