@@ -154,3 +154,74 @@ Its scaling, amplitude `q^{d_f}`, is the expected one; the content is the rigoro
 size-independent, circuit-level form. The hook observation of §0 is a statement about how to
 count, not a claim about a defect in the published circuit. It becomes a finding only if (E4)
 fails for that circuit.
+
+## 5. The published `d = 3` check: exact single-fault enumeration
+
+**The circuit.** It is `make_chunk_d3_double_cat_check` in
+`src/cultiv/_construction/_cultivation_stage.py` of github.com/Strilanc/magic-state-cultivation,
+read verbatim. The repository version uses `S_DAG … S` (the Clifford proxy). The `T` version is
+the same circuit with `T† … T`, as the caption of Figure 7 of arXiv:2409.17595 prescribes.
+* Data qubits `0,3,5,7,8,10,11`. Partners `1,2,4,6,9,12`, prepared in `|+⟩`. Data `10` has no
+  partner.
+* Forward half: `CX 1 0 9 8 6 7 4 5 2 3 12 11`, `CX 3 1 5 6 9 12`, `CX 5 3 9 10`, `CX 5 9`,
+  `MX 5`.
+* Then `RX 5` and the time-reversed half. The partners are measured in `X`.
+* The double check is the forward half followed by its time reverse. The partners act as
+  flags. Every outcome is postselected on `+1`.
+
+**The computation.** `postselection-scripts/gsj_d3_check.py` and `gsj_d3_twofault.py` do an
+exact state-vector computation on 13 qubits.
+* **Input:** the encoded magic state, the `+1` eigenvector of `(G X G†)^{⊗7}` in the code,
+  for `G = T` or `S`.
+* **Ideal circuit:** it accepts with amplitude 1 and returns the input.
+* **Faults:** every single Pauli fault is injected, 702 in all. These are `X, Y, Z` on every
+  qubit after every layer (which covers idles), and all 15 two-qubit Paulis after every CNOT.
+  Faults on a qubit just measured are skipped.
+* **Analysis:** the accepted output is decomposed by syndrome. Each syndrome component is
+  decoded with the least-weight representative, which has weight at most 1 per Pauli type.
+  The script flags a wrong logical state in a sector of junk weight at most 1.
+
+**Result.**
+* **S proxy:** 0 of 702 single faults leave a wrong logical state in a sector of junk weight
+  `≤ 1`.
+* **`T` circuit:** 32 do. All are `X` faults in the middle of the check on data `3`, data `5`
+  or partner `9`, including on the two-qubit gates (e.g. `X3` after `CX 3 1 5 6 9 12`).
+* **Mechanism:** the fault spreads through a partner. For example, `X3` mid-check propagates
+  as `CX 3→1` then `CX 1→0` to `X_0 X_3` on the data. In the `X`-frame it is invisible to
+  the check and to the flags. The final `T` layer turns it into `H_XY,0 H_XY,3`, a weight-2
+  non-Pauli operator. The proxy instead turns it into `Y_0 Y_3`. With the least-weight
+  correction, `Y_0 Y_3` completes to a `Ȳ`-type logical, which fixes the proxy's state
+  `S|+⟩`. The `T` circuit also produces `X_0 X_3`, which completes to `X̄`, and that does
+  not fix `T|+⟩`.
+* **Explicit two-fault failure** (`gsj_d3_twofault.py`): an `X` on data `3` after the second
+  CNOT layer of the forward half, then an `X` on data `7` after the check. The ideal
+  stabilizer round accepts this with code-space component `0.354 |m̄⟩ + 0.354 |wrong⟩`, so
+  the accepted infidelity is `1/2`. With `S` in place of `T`, no Pauli on any data qubit after
+  the check gives any wrong-logical component.
+
+**What this means.** In `checkSpan` counting each of these single faults costs 2 sites. That
+is allowed **before** a later check, since `run_postselect` needs `|S| < d = 3`, and the next
+check would erase the error. But when this double check is the **last** check, one more fault
+after it completes a logical. So:
+* **A stage that ends with this `d = 3` check has fault distance 2** for the magic state in
+  the `T` circuit. Examples are the `d = 3` cultivation of hardware experiments, followed by
+  stabilizer rounds or escape.
+* **The `S` proxy shows 3.** The proxy's distance depends on the specific Pauli `Y_0 Y_3`,
+  which the `T` gate does not produce.
+* **The mechanism is not specific to coherent noise.** A stochastic `X` fault followed by the
+  real `T` layer gives the same superposition, so the `p²` term exists under depolarizing
+  noise with real `T` gates.
+
+**Caveats.**
+* **The `d = 5` protocol.** There, the last check is `make_chunk_d5_double_cat_check`. Errors
+  before it are erased (§0, point 3). Whether the `d = 5` check has the analogous defect
+  (single faults acting as weight `≥ 2` operators that a further 2 or 3 faults complete to
+  a logical) is not checked. It needs 30+ qubits, so a Pauli-frame computation with the
+  final `T`-layer expansion is needed rather than a state vector.
+* **Consistency with GSJ's numerics.** At `p = 10⁻³` a `p²` term with a small coefficient can
+  coexist with their Figure 13 ratio `T ≈ 2 × S` at `d = 3`. Their Assumption 3.1 warns that
+  the proxy "will clearly break if the noise strength is made substantially lower". The
+  finding is consistent with that warning and gives a concrete mechanism. It is not a claim
+  that their reported numbers are wrong.
+* **What the experiments ran.** I have not checked whether hardware experiments used exactly
+  this circuit with `T` gates.
