@@ -1124,14 +1124,15 @@ independent bit flips with fixed random rates and noisy syndromes, see Statement
 ## Statement 30 (fixed random error rates with noisy syndromes, on paper only)
 
 The classical question left open in Statement 29. Every location of the circuit has an error rate that is
-random, but the same in all rounds. Nothing in this section is proved in Lean.
+random, but the same in all rounds. In Lean: Proposition 3 for a given chain of broken checks
+(`FTQCLean/FT/BrokenChecks.lean`). The rest is on paper.
 
 **Answer in short.** It depends on *which* rates are random.
 
 * **Checks:** if a positive density of checks has outcomes without information (rate `1/2` in all rounds), the
   memory time is at most of order `log L`, for every decoder, also one that knows all rates
   (Proposition 3). So no threshold theorem holds for arbitrary fixed random rates.
-* **Data qubits only:** if all checks are good, we expect a memory. Statement 31 has a proof outline.
+* **Data qubits only:** if all checks are good, we expect a memory. Statement 31 has an outline with a gap.
 
 **Proposition 3 (broken checks destroy the memory).** Take the toric code on the `L × L` torus. Let every vertex
 be broken with probability `q > 0`, independently, for all time. In each of `T` rounds every edge has a bit
@@ -1163,6 +1164,14 @@ most `1/2 + ε` for all `T ≥ C(p, q) log(L/ε)`, `0 < ε < 1/2`. The decoder m
    noncontractible cycle: they need different corrections. The ratio of their probabilities is between
    `((1-δ)/(1+δ))^n` and its inverse. For `δ ≤ 1/2` the better guess is right with probability at most
    `1/2 + nδ`. With `n ≤ L²` this is at most `1/2 + ε` for `T` of order `log(L/ε)/η`. ∎
+
+*Proved in Lean* (`FTQCLean/FT/BrokenChecks.lean`). `successProb_le`: for any code, if `n` sets of at most `K` edges have
+boundaries in the broken checks, and their sum is closed and not trivial, every decoder succeeds with probability at most
+`1/2 + n/2 (1 - r^K)^T`, `r = p/(1-p)`. `toric_successProb_le` and `toric_memory_time`: for the toric code, if every piece of `K` sites
+of one row has a broken vertex, the success probability is at most `(1+ε)/2` for `T ≥ r^(-2K) log(L/ε)`. The proof is simpler than the
+steps 3 and 4 above: every hop may act in every round, no classes modulo 3 are needed. If one path is added in any round, the
+outcomes and the sum of all errors change in the same way, so these changes cancel each other. *Not in Lean:* step 1, the
+chain for broken checks at random places.
 
 *Comments.*
 
@@ -1212,8 +1221,8 @@ Citation indexes could not be reached.
 
 ## Statement 31 (fixed bad data qubits: a multiscale proof outline)
 
-**Status: a detailed outline of a proof on paper, not a checked proof.** What is missing is listed
-below under "What is still missing". Nothing is in Lean. It replaces the attempt at the end of Statement 30.
+**Status: an outline with a known gap, not a proof.** The gap is clusters with very many parts ("Dense clusters" below).
+The claim is open. Nothing is in Lean. It replaces the attempt at the end of Statement 30.
 
 *Model.* The toric code on the `L × L` torus for `T` rounds, one type of errors. Every edge is bad with probability `r`,
 independently, for all time. Bad edges have any errors in any round, chosen without knowledge of the
@@ -1221,7 +1230,7 @@ measurement errors. A good edge has an error with probability `p` in every round
 wrong with probability `p`, all independent. One ideal measurement at the end. The decoder knows the bad
 edges.
 
-*Claim.* There are `p₀, r₀ > 0` such that for `p < p₀`, `r < r₀`, with probability at least `1 - C/L` over the bad edges, a
+*Claim (open).* There are `p₀, r₀ > 0` such that for `p < p₀`, `r < r₀`, with probability at least `1 - C/L` over the bad edges, a
 decoder fails with probability at most `C T L² exp(-L / (log L)^C)`.
 
 **Scales.** `λ_{j+1} = λ_j^(3/2)`. Bad edges are grouped into clusters: a cluster of level `j` has a diameter of order `λ_j`
@@ -1316,12 +1325,8 @@ near many disjoint windows.
   majorities are separated by the Cauchy-Schwarz inequality: at most `∏ exp(-m_j R_i / 4)` times the number of
   paths. Every step costs at least `m_j λ_{j+1} / 4` or `λ_j / 4`, and has `(θ_j λ_j r)^C` choices for a hop of
   length `r`. So `m_{j+1} = m_j / 8` is enough, instead of `m_j / 4` above, for `λ_0` large. This changes only the power of `log L`.
-  *Short hops need a separate rate:* the bound for lengths between `λ_k` and `λ_{k+1}` is `exp(-m_k R)`, with the
-  larger `m_k`, and not `exp(-m_j R)`. The sums over all scales have not been written out.
-* *Clusters of many parts.* A group of `n` clusters of level `j`, linked by distances below `λ_{j+1}`, has probability at most
-  `λ_j^(-13 n)` in a box of side `λ_{j+1}`. If `4^(i-1) < n ≤ 4^i`, `i ≥ 2`, give it the level `j+i`. This is consistent, because
-  `13 · 4^(i-1) ≥ 14 · (3/2)^i`. Then a cluster of level `j` has at most `4^j` elementary parts, and
-  `β_j ≥ exp(-C 4^j)`, still much larger than `η_j`.
+  The sums over all scales are below.
+* *Clusters of many parts: OPEN, see "Dense clusters" below.* An earlier version said that this point was done. That was wrong.
 * *Boxes.* Clusters that are not grouped at the level `j-1` have distance at least `λ_{j-1}`. So boxes of radius
   `λ_{j-1} / 3` are disjoint and contain no other cluster of level `≥ j-1`. A smaller cluster that meets the side of a box
   is made part of its free boundary.
@@ -1329,9 +1334,47 @@ near many disjoint windows.
   this parity or anything outside the cluster. So all estimates are functions of the errors on good edges and
   of the measurement errors. The errors on bad edges may depend on everything.
 
-**What is still missing.** (1) The sums over all scales in C_j, with constants. This is needed for the Lemma and for the unused times
-too. (2) The first and last block and the start of the induction in time. (3) A second reader. Until then this
-is an outline. We know of no step that fails.
+**The sums over all scales.** Suppose for now that every cluster has at most `N₀` parts, with a constant `N₀`. Then the sums converge.
+
+1. *Creation stages.* A chain of `Z_k` is created at a stage `i ≤ k`. A chain created at the stage `i ≥ 1` passes a cluster of level
+   `i-1`, so all its steps in the coarse graph have length at least `λ_i`. The hops that are used at the stage `k+1` end at a
+   cluster of level `k`, so they have length at least `λ_{k+1}`, whatever their creation stage. So short hops do not occur in
+   the coarse graphs, and one rate `m_k` for each stage is enough.
+2. *One stage.* A coarse path with the steps `r_1, …, r_n` has probability at most `∏ 2 exp(-m_k r_s / 4)`, after the Cauchy-Schwarz inequality for
+   hops and majorities. The end of a step has at most `C r_s² θ_k` positions. If `m_k λ_{k+1} ≥ C (log λ_{k+1} + log θ_k)`, half of the exponent pays
+   for the positions, and the sum over `n` is geometric. A hop of duration `τ > θ_k` is counted as a hop and `τ/θ_k`
+   wrong majorities. This costs another factor 2. So `m_{k+1} = m_k / 20`.
+3. *Connected sets* (stability). If `∑ √z_e ≤ 1/2` over the edges `e` at every vertex, the sum of `∏ z_e` over the connected sets at a
+   vertex is at most 1, because a closed walk visits every edge twice.
+4. *Different stages together.* A component of the difference of two runs consists of parts from the stages `k, k-1, …, 0`. The same
+   true event can be used at several stages, so the probabilities do not multiply. The Hölder inequality with the
+   exponents `2^(-l-1)` for the stage `l` separates them. The stage 0 loses only a factor 2, and the stage `l` loses
+   `2^(l+1)`. This is small compared with `λ_l`. (Equal exponents `1/k` are not enough: the entropy at the stage 0
+   would win for large `k`.)
+5. *Unused times.* In a block, a fraction `β_k / 8` of the times must be unused. The number of choices costs `log(8e/β_k)` for each
+   unused time, of order `4^k`, and each unused time has a cost of order `2^(-k) m_k λ_{k-1}`.
+6. *Time scales.* `w_k = λ_k² θ_{k-1}`, `θ_k = C w_k β_k^(-2) λ_k`. So `log θ_k` is of order `4^k + log λ_k`.
+
+The conditions are `m_k λ_{k+1} ≫ log λ_k + log θ_k`, `2^(-k) m_k λ_{k-1} ≫ 4^k + log θ_k` and `m_k θ_k / θ_{k-1} ≥ λ_k`. With
+`m_0 = 4`, `β_k = 2^(-4^k)` and the constant 20 for every `C` they hold numerically for all levels up to
+`log λ_k = 10^9` for `λ_0 = 10^8`, and not for `λ_0 = 10^5`. With `m_k = m_0 20^(-k)` the exponent at the end is `L / (log L)^C`, `C < 8`.
+
+**Dense clusters: the gap.** The estimate `β(K) ≥ ∏ β(K_i) - 2 n η_j` for a cluster of `n` parts of level `j` is useful only if `η_j` is
+smaller than the product, so about for `n 4^j < λ_j^(1-o(1))`. A cluster of level 0 with `n > λ_0` parts at distances of about
+`λ_0` has a probability of about `λ_0^(-13 n)` at a given place. This is tiny, but it does not depend on `L`, so for large `L` such clusters
+exist. Moving them to a higher level gives them a large isolation, but no bound for the bias: at every time some part is
+near a long chain, and we do not control the *sign* of the correlation between this and the error of the estimator.
+
+*What this means for the claim.* The outline is **not** a proof of a threshold. It covers only bad sets without dense clusters. For
+`p, r ≤ (log L)^(-C)` there are none, with high probability, but this is not a constant threshold.
+
+*A possible way.* For parts of equal size: divide space-time into boxes of side `λ_j / 10`. Call a box calm if the result of the decoder in it does
+not depend on the noise far away. The decoder near a part then depends only on the connected set of boxes that are not calm. An
+expansion in these sets (polymers) has the weight `exp(-c m_j λ_j)` for each box, against a factor `1/β` for each part that is
+touched. This would give `β(K) ≥ ∏ β(K_i)/2` for every `n`, also with the right sign. It is not enough if a part is itself a dense
+cluster of a larger size: then `1/β` of this part is much larger than the weight of one box. A multiscale expansion would be necessary.
+
+**What is missing.** (1) Dense clusters. (2) The first and last block and the start of the induction in time. (3) A second reader, after (1).
 
 *Constants at the stage 0.* There are no resolved clusters. A connected set of `n` edges of the space-time lattice at a
 given vertex can be chosen in at most `30^n` ways, and a true error on a quarter of it has probability at most
