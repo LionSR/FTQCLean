@@ -35,7 +35,8 @@ The parts have disjoint qubits, and a factory gives its outputs to the main comp
 ended. So the probability of a joint record is **defined** as a product: for every factory the
 probability of its record under its errors (`CDist.Branch.weight`), and for the main computation the
 probability of its record under the errors `jointErr`. The errors are those that the adversary
-chooses on the joint record. This product is not derived from a circuit on all qubits.
+chooses on the joint record. `circuitProb_eq_mul` (`FT/ConstantOverheadBornLaw.lean`) proves that
+this product is the Born probability in one circuit on all qubits.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Sections 2, 6 and 7.

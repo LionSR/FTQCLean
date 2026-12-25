@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSSUnfold
 import FTQCLean.FT.Tower.SchedOrder
+import FTQCLean.ForMathlib.Combinatorics.ListReorder
 
 /-!
 # Reordering a CSS program
@@ -28,28 +29,6 @@ disjoint qubits change their relative order.
 open CSSLine
 
 open scoped List
-
-namespace List
-
-/-- In a list without duplicates, no pair of entries occurs as a sublist in both orders. -/
-theorem Nodup.not_pair_sublist_swap {α : Type*} {l : List α} (hl : l.Nodup) {x y : α}
-    (hxy : [x, y] <+ l) : ¬ [y, x] <+ l := by
-  induction l with
-  | nil => exact fun h => by simpa using h.length_le
-  | cons a t ih =>
-    have hat : a ∉ t := (nodup_cons.1 hl).1
-    intro hyx
-    cases hxy with
-    | cons _ hxy =>
-      cases hyx with
-      | cons _ hyx => exact ih (nodup_cons.1 hl).2 hxy hyx
-      | cons_cons _ hyx => exact hat (singleton_sublist.1 (((sublist_cons_self _ _).trans hxy)))
-    | cons_cons _ hxy =>
-      cases hyx with
-      | cons _ hyx => exact hat (singleton_sublist.1 ((sublist_cons_self _ _).trans hyx))
-      | cons_cons _ hyx => exact hat (singleton_sublist.1 hxy)
-
-end List
 
 namespace CSSTower
 

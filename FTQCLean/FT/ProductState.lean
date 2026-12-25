@@ -21,6 +21,7 @@ probability of the record is the product of the probabilities of the parts.
 
 The product form of `ConstantOverheadProtocol.JointRun.law` does not follow from this file alone:
 there a factory gives its outputs to the main computation, so its qubits belong to two parts.
+`ConstantOverheadProtocol.circuitProb_eq_mul` (`FT/ConstantOverheadBornLaw.lean`) proves it.
 -/
 
 open Finset Matrix
