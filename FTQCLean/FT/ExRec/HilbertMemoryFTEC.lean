@@ -335,18 +335,6 @@ def eSupp (t : ℕ) : Finset ECQ :=
 noncomputable def eLocSet (F : Finset ℕ) (t : ℕ) : Set (Matrix Reg Reg ℂ) :=
   if 76 + t ∈ F then faultSet (eSupp t) else Set.range (eGate t).op
 
-theorem measOp_eq_of_lt {s : ℕ} (hs : s < 7) (m : F2) (r0 : Fin 7 → F2) :
-    measOp s m r0 = kr (place1 (sV s) (hX m))
-      (piKron fun q => if idxR q = s then wrF m (r0 q.2.2) else 1) := by
-  rw [measOp, mF, ite_eq_left hs]
-  rfl
-
-theorem measOp_eq_of_ge {s : ℕ} (hs : ¬s < 7) (m : F2) (r0 : Fin 7 → F2) :
-    measOp s m r0 = kr (place1 (sV s) (hZ m))
-      (piKron fun q => if idxR q = s then wrF m (r0 q.2.2) else 1) := by
-  rw [measOp, mF, ite_eq_right hs]
-  rfl
-
 /-- **A location of the syndrome extraction of the memory gadget** is, between the record
 configurations before and after it, the slice of an operator allowed at the corresponding location
 of the channel gadget. -/
@@ -354,151 +342,54 @@ theorem eKey {F F' : Finset ℕ} (t : ℕ) (ht : t < 42) (hFF : t ∈ F → 76 +
     (r r' : R1) (Y' : Matrix V V ℂ) (hY : Y' ∈ mLocSet eTail F t r r') :
     ∃ Z, Z ∈ Submodule.span ℂ (eLocSet F' t) ∧
       ∀ c, rslR c (enc1 r) Z = if c = enc1 r' then Y' else 0 := by
-  have hF' : 76 + t ∉ F' → t ∉ F := fun h h' => h (hFF h')
-  -- a location acting on the qubits `S` without records, ideal operator `U`
-  have hunit : ∀ (a : QOp (Fin 3 × Fin 7) R1) (S : Finset (Fin 3 × Fin 7)) (U : Matrix V V ℂ),
-      eTail t = a → a.supp = S → (∀ r o, a.upd r o = r) → (∀ r o, a.gate r o = U) →
-      eSupp t = S.disjSum ∅ → (76 + t ∉ F' → eGate t = KFam.unitFam (kr U 1)) →
-      ∃ Z, Z ∈ Submodule.span ℂ (eLocSet F' t) ∧
-        ∀ c, rslR c (enc1 r) Z = if c = enc1 r' then Y' else 0 := by
-    intro a S U ha hS hu hg hsupp hgate
-    rw [mLocSet_eq' ha] at hY
-    have hr : r' = r := by
-      split_ifs at hY
-      · obtain ⟨-, o, ho⟩ := hY
-        rw [ho, hu]
-      · obtain ⟨o, ho, -⟩ := hY
-        rw [ho, hu]
-    by_cases hl : 76 + t ∈ F'
-    · refine ⟨kr Y' 1, ?_, fun c => by rw [rslR_kr_one, hr]⟩
-      rw [eLocSet, ite_eq_left hl, hsupp]
-      have hs : Y'.IsSupportedOn S := by
-        split_ifs at hY
-        · exact hS ▸ hY.1
-        · obtain ⟨o, -, rfl⟩ := hY
-          exact hS ▸ QOp.isSupportedOn_gate a r o
-      exact kr_mem_span_faultSet hs (Matrix.isSupportedOn_one (∅ : Finset RIdx))
-        (fun a ha => by simpa using ha) (fun b hb => absurd hb (Finset.notMem_empty b))
-    · rw [ite_eq_right (hF' hl)] at hY
-      obtain ⟨o, -, rfl⟩ := hY
-      refine ⟨kr U 1, ?_, fun c => by rw [rslR_kr_one, hr, hg]⟩
-      rw [eLocSet, ite_eq_right hl, hgate hl]
-      exact Submodule.subset_span ⟨(), rfl⟩
+  have hop : eTail t = eTail t := rfl
+  conv_rhs at hop => rw [eTail]
+  rw [eLocSet, eGate, eSupp]
   by_cases h1 : t < 7
   · -- the Hadamards on the ancilla `2`
-    exact hunit (.had (2, fin7 t)) {(2, fin7 t)} (place1 (2, fin7 t) hadM)
-      (by rw [eTail, ite_eq_left h1]) rfl (fun _ _ => rfl) (fun _ _ => rfl)
-      (by rw [eSupp, ite_eq_left h1]) (fun _ => by rw [eGate, ite_eq_left h1]; rfl)
-  by_cases h2 : t < 14
-  · obtain ⟨s, rfl⟩ : ∃ s, t = 7 + s := ⟨t - 7, by omega⟩
-    exact hunit (.cx (1, fin7 s) (0, fin7 s)) {(1, fin7 s), (0, fin7 s)}
-      (cxQ (1, fin7 s) (0, fin7 s))
-      (by rw [eTail, ite_eq_right h1, ite_eq_left h2, Nat.add_sub_cancel_left])
-      rfl (fun _ _ => rfl) (fun _ _ => rfl)
-      (by rw [eSupp, ite_eq_right h1, Nat.add_sub_cancel_left, ecSupp_cx1 (by omega)])
-      (fun _ => by
-        rw [eGate, ite_eq_right h1, Nat.add_sub_cancel_left, ecGate_cx1 (by omega), cxOp,
-          cx1_eq_cxQ])
-  by_cases h3 : t < 21
-  · obtain ⟨s, rfl⟩ : ∃ s, t = 14 + s := ⟨t - 14, by omega⟩
-    exact hunit (.cx (0, fin7 s) (2, fin7 s)) {(0, fin7 s), (2, fin7 s)}
-      (cxQ (0, fin7 s) (2, fin7 s)) (by rw [eTail, ite_eq_right h1, ite_eq_right h2,
-      ite_eq_left h3, Nat.add_sub_cancel_left]) rfl (fun _ _ => rfl) (fun _ _ => rfl)
-      (by rw [eSupp, ite_eq_right h1, show 2 + (14 + s - 7) = 9 + s by omega,
-        ecSupp_cx2 (by omega)])
-      (fun _ => by
-        rw [eGate, ite_eq_right h1, show 2 + (14 + s - 7) = 9 + s by omega,
-          ecGate_cx2 (by omega), cxOp, cx1_eq_cxQ])
-  by_cases h5 : t < 35
-  · -- the measurements of the ancillas
+    rw [ite_eq_left h1] at hop
+    rw [ite_eq_left h1, ite_eq_left h1]
+    exact lift_unitary hop hFF hY (fun _ => rfl) subset_rfl fun _ c => by
+      rw [hOp, rslR_kr_one]; rfl
+  rw [ite_eq_right h1] at hop
+  rw [ite_eq_right h1, ite_eq_right h1]
+  split_ifs at hop with h2 h3 h4 h5
+  · -- the `CNOT`s from the ancilla `1` to the data
+    obtain ⟨s, rfl⟩ : ∃ s, t = 7 + s := ⟨t - 7, by omega⟩
+    rw [Nat.add_sub_cancel_left] at hop ⊢
+    rw [ecSupp_cx1 (by omega), ecGate_cx1 (by omega)]
+    exact lift_unitary hop hFF hY (fun _ => rfl) subset_rfl fun _ c => by
+      rw [cxOp, rslR_kr_one, cx1_eq_cxQ]; rfl
+  · -- the `CNOT`s from the data to the ancilla `2`
+    obtain ⟨s, rfl⟩ : ∃ s, t = 14 + s := ⟨t - 14, by omega⟩
+    rw [Nat.add_sub_cancel_left] at hop
+    rw [show 2 + (14 + s - 7) = 9 + s by omega, ecSupp_cx2 (by omega), ecGate_cx2 (by omega)]
+    exact lift_unitary hop hFF hY (fun _ => rfl) subset_rfl fun _ c => by
+      rw [cxOp, rslR_kr_one, cx1_eq_cxQ]; rfl
+  -- the `X` measurements of the ancilla `1` and the `Z` measurements of the ancilla `2`
+  iterate 2
     obtain ⟨s, rfl⟩ : ∃ s, t = 21 + s := ⟨t - 21, by omega⟩
     have hs : s < 14 := by omega
-    have hidx : 2 + (21 + s - 7) = 16 + s := by omega
-    have hsupp : eSupp (21 + s) = ({sV s} : Finset (Fin 3 × Fin 7)).disjSum
-        (univ.filter fun q : RIdx => idxR q = s) := by
-      rw [eSupp, ite_eq_right h1, hidx, ecSupp_meas hs]
-    have hgate : eGate (21 + s) = ⟨F2 × (Fin 7 → F2), fun p => measOp s p.1 p.2⟩ := by
-      rw [eGate, ite_eq_right h1, hidx, ecGate_meas hs]
-    -- the ideal Kraus operator on the measured qubit
-    set K : F2 → Matrix F2 F2 ℂ := fun o => if s < 7 then hX o else hZ o with hK
-    have hop : ∃ a : QOp (Fin 3 × Fin 7) R1, eTail (21 + s) = a ∧ a.supp = {sV s} ∧
-        (∀ r (o : a.O), ∃ o' : F2, a.upd r o = Function.update r (vSlot s) o' ∧
-          a.gate r o = place1 (sV s) (K o')) := by
-      by_cases hs7 : s < 7
-      · refine ⟨.measX (sV s) (fun r o => Function.update r (vSlot s) o), ?_, rfl,
-          fun r o => ⟨o, rfl, by simp [QOp.gate, hK, hs7]⟩⟩
-        rw [eTail, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_left (by omega),
-          Nat.add_sub_cancel_left]
-      · refine ⟨.meas (sV s) (fun r o => Function.update r (vSlot s) o), ?_, rfl,
-          fun r o => ⟨o, rfl, by simp [QOp.gate, hK, hs7]⟩⟩
-        rw [eTail, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right (by omega),
-          ite_eq_left h5, Nat.add_sub_cancel_left]
-    obtain ⟨a, ha, haS, hag⟩ := hop
-    have hmeas : ∀ (o : F2) (r0 : Fin 7 → F2), measOp s o r0 = kr (place1 (sV s) (K o))
-        (piKron fun q => if idxR q = s then wrF o (r0 q.2.2) else 1) := by
-      intro o r0
-      by_cases hs7 : s < 7
-      · rw [measOp_eq_of_lt hs7]
-        simp [hK, hs7]
-      · rw [measOp_eq_of_ge hs7]
-        simp [hK, hs7]
-    rw [mLocSet_eq' ha] at hY
-    by_cases hl : 76 + (21 + s) ∈ F'
-    · have hYs : Y'.IsSupportedOn {sV s} ∧ ∃ o : F2, r' = Function.update r (vSlot s) o := by
-        split_ifs at hY
-        · obtain ⟨hY1, o, ho⟩ := hY
-          obtain ⟨o', ho', -⟩ := hag r o
-          exact ⟨haS ▸ hY1, o', by rw [ho, ho']⟩
-        · obtain ⟨o, ho, rfl⟩ := hY
-          obtain ⟨o', ho', hg'⟩ := hag r o
-          exact ⟨by rw [hg']; exact isSupportedOn_place1 _ _, o', by rw [ho, ho']⟩
-      obtain ⟨hY1, o, hr⟩ := hYs
-      refine ⟨kr Y' (piKron fun q : RIdx => if idxR q = s then wrF o (r (vSlot s)) else 1),
-        ?_, fun c => ?_⟩
-      · rw [eLocSet, ite_eq_left hl, hsupp]
-        exact kr_mem_span_faultSet hY1 (isSupportedOn_wz s _)
-          (fun a ha => by simpa using ha) (fun b hb => by simpa using hb)
-      · rw [rslR_kr, wz_apply hs, hr]
-        split_ifs <;> simp
-    · rw [ite_eq_right (hF' hl)] at hY
-      obtain ⟨o, ho, rfl⟩ := hY
-      obtain ⟨o', ho', hg'⟩ := hag r o
-      refine ⟨measOp s o' (fun _ => r (vSlot s)), ?_, fun c => ?_⟩
-      · rw [eLocSet, ite_eq_right hl, hgate]
-        exact Submodule.subset_span ⟨(o', fun _ => r (vSlot s)), rfl⟩
-      · rw [hmeas, rslR_kr, wz_apply hs o' r c, ho, ho', hg']
-        split_ifs <;> simp
+    rw [Nat.add_sub_cancel_left] at hop
+    rw [show 2 + (21 + s - 7) = 16 + s by omega, ecSupp_meas hs, ecGate_meas hs]
+    exact lift_loc hop hFF hY _ _ (fun _ => isSupportedOn_wz s _) (fun o c => wz_apply hs o r c)
+      subset_rfl fun o => ⟨(o, fun _ => r (vSlot s)), fun c => by
+        unfold measOp mF
+        rw [rslR_kr]
+        rw [wz_apply hs o r c, ite_smul, one_smul, zero_smul]
+        first
+          | rw [ite_eq_left (show s < 7 by omega)]; rfl
+          | rw [ite_eq_right (show ¬s < 7 by omega)]; rfl⟩
   · -- the corrections of the data
     obtain ⟨s, rfl⟩ : ∃ s, t = 35 + s := ⟨t - 35, by omega⟩
-    have hs : s < 7 := by omega
-    have hidx : 2 + (35 + s - 7) = 30 + s := by omega
-    have ha : eTail (35 + s) = .pauli (0, fin7 s)
-        (fun r => (corrX (enc1 r) (fin7 s), corrZ (enc1 r) (fin7 s))) := by
-      rw [eTail, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right (by omega),
-        ite_eq_right h5, Nat.add_sub_cancel_left]
-    rw [mLocSet_eq' ha] at hY
-    by_cases hl : 76 + (35 + s) ∈ F'
-    · have hYs : Y'.IsSupportedOn {((0 : Fin 3), fin7 s)} ∧ r' = r := by
-        split_ifs at hY
-        · exact ⟨hY.1, hY.2.choose_spec⟩
-        · obtain ⟨o, hr, rfl⟩ := hY
-          exact ⟨isSupportedOn_place1 _ _, hr⟩
-      obtain ⟨hY1, hr⟩ := hYs
-      refine ⟨kr Y' 1, ?_, fun c => by rw [rslR_kr_one, hr]⟩
-      rw [eLocSet, ite_eq_left hl, eSupp, ite_eq_right h1, hidx, ecSupp_corr hs]
-      exact kr_mem_span_faultSet hY1 (Matrix.isSupportedOn_one (∅ : Finset RIdx))
-        (fun a ha => by simpa using ha) (fun b hb => absurd hb (Finset.notMem_empty b))
-    · rw [ite_eq_right (hF' hl)] at hY
-      obtain ⟨o, hr, rfl⟩ := hY
-      refine ⟨corrOp (fin7 s), ?_, fun c => ?_⟩
-      · rw [eLocSet, ite_eq_right hl, eGate, ite_eq_right h1, hidx, ecGate_corr hs]
-        exact Submodule.subset_span ⟨(), rfl⟩
-      · rw [corrOp, rslR_ctrl, hr]
-        change _ = if c = enc1 r then place1 ((0 : Fin 3), fin7 s)
-          (pauliM (corrX (enc1 r) (fin7 s)) (corrZ (enc1 r) (fin7 s))) else 0
-        split_ifs with hc
-        · rw [hc, lift0_cpS]
-        · rfl
+    rw [Nat.add_sub_cancel_left] at hop
+    rw [show 2 + (35 + s - 7) = 30 + s by omega, ecSupp_corr (by omega), ecGate_corr (by omega)]
+    refine lift_unitary hop hFF hY (fun _ => rfl)
+      (Finset.disjSum_mono subset_rfl (Finset.empty_subset _)) fun _ c => ?_
+    rw [corrOp, rslR_ctrl]
+    refine ite_congr rfl (fun hc => ?_) fun _ => rfl
+    rw [hc, lift0_cpS]
+    rfl
 
 /-! ### The gadget -/
 
