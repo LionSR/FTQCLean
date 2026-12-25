@@ -26,8 +26,8 @@ its near reading is the retarded distance `≤ D + R`, smaller than its far read
   the distance to the emitter's position at emission plus the emitter's far reading there. So if
   the far readings emitted while receding are at most `F` and the reader's far side is clear
   beyond `D + Q + F`, the reader approaches even when its ray leaks.
-* `LakeFin.Turn.Mp_le_of_lip`, `LakeFin.Turn.Mp_le_of_leak_bound`, `LakeFin.Turn.moveLF_of_leak_bound`:
-  the mirrors for the left neighbour.
+* `LakeFin.Turn.Mp_le_of_lip`, `LakeFin.Turn.Mp_le_of_leak_bound`,
+  `LakeFin.Turn.moveLF_of_leak_bound`: the mirrors for the left neighbour.
 * `LakeFin.Turn.merge_turn`, **the turn at a merge**: suppose the far readings emitted while
   receding are at most `F`, the gap is at most `D`, and the far sides are clear beyond
   `D + Q + F` from `t₁` on. Then both ends approach at every step from `t₁` on.
