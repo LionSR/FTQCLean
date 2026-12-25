@@ -18,8 +18,6 @@ words of a block (`HTower.getU`, `HTower.getV`) are those of `FTQCLean.FT.Tower.
 
 ## Main statements
 
-* `HTower.hback_add`: without faults and without Hadamard gates the backward evolution is additive
-  in the operator and in the character.
 * `HTower.hback_split`: on programs of preparations and `CNOT`s the `X` and `Z` parts of the
   backward evolution are independent.
 * `HTower.hback_blk`: a program moved to a block of a larger register.
@@ -901,96 +899,5 @@ theorem hback_hList (pol b : Bool) (d : B) (blk : Fin 3 → B) (hblk : Function.
     rw [pst, st3_zero hblk u' hu', st3_zero hblk v hv]
 
 end P
-
-section Additive
-
-variable {Q L : Type} [Fintype Q] [DecidableEq Q]
-
-/-- The product of two signed Pauli operators, up to the sign of the commutator: the signs and
-the words add. -/
-def vadd (w w' : HV Q) : HV Q := (w.1 ^^ w'.1, w.2.1 + w'.2.1, w.2.2 + w'.2.2)
-
-omit [Fintype Q] in
-theorem update_add (f g : Q → Bool) (q : Q) (b b' : Bool) :
-    Function.update f q b + Function.update g q b' = Function.update (f + g) q (b + b') := by
-  funext x
-  by_cases hx : x = q
-  · subst hx; simp
-  · simp [Function.update_of_ne hx]
-
-omit [Fintype Q] [DecidableEq Q] in
-theorem bool_add_eq (a b : Bool) : a + b = (a ^^ b) := by cases a <;> cases b <;> rfl
-
-omit [Fintype Q] in
-/-- **One location without a Hadamard gate is additive**. -/
-theorem hbase_add (β c c' : Bool) (op : Op Q) {w w' r r' : HV Q}
-    (h : hbase β false c op w = some r) (h' : hbase β false c' op w' = some r') :
-    hbase β false (c ^^ c') op (vadd w w') = some (vadd r r') := by
-  obtain ⟨s, u, v⟩ := w
-  obtain ⟨s', u', v'⟩ := w'
-  cases op with
-  | prep q =>
-    cases β
-    · simp only [hbase, Bool.false_eq_true, ↓reduceIte] at h h' ⊢
-      split_ifs at h with hu
-      split_ifs at h' with hu'
-      cases h; cases h'
-      simp only [vadd, Pi.add_apply, hu, hu', bool_add_eq, Bool.xor_false, Bool.false_eq_true,
-        ↓reduceIte, update_add]
-    · simp only [hbase, ↓reduceIte] at h h' ⊢
-      split_ifs at h with hu
-      split_ifs at h' with hu'
-      cases h; cases h'
-      simp only [vadd, Pi.add_apply, hu, hu', bool_add_eq, Bool.xor_false, Bool.false_eq_true,
-        ↓reduceIte, update_add]
-  | cnot a t hat =>
-    cases β <;> simp only [hbase, Bool.false_eq_true, ↓reduceIte, Option.some.injEq] at h h' ⊢ <;>
-      cases h <;> cases h' <;>
-      simp only [vadd, update_add, Pi.add_apply, Prod.mk.injEq, true_and] <;>
-      constructor <;> congr 1 <;> abel
-  | meas q =>
-    cases β
-    · simp only [hbase, Bool.false_eq_true, ↓reduceIte] at h h' ⊢
-      split_ifs at h with hu
-      split_ifs at h' with hu'
-      cases h; cases h'
-      simp only [vadd, Pi.add_apply, hu, hu', bool_add_eq, Bool.xor_false, Bool.false_eq_true,
-        ↓reduceIte, update_add, Option.some.injEq, Prod.mk.injEq, true_and]
-      congr 1
-      cases v q <;> cases v' q <;> cases c <;> cases c' <;> rfl
-    · simp only [hbase, ↓reduceIte] at h h' ⊢
-      split_ifs at h with hu
-      split_ifs at h' with hu'
-      cases h; cases h'
-      simp only [vadd, Pi.add_apply, hu, hu', bool_add_eq, Bool.xor_false, Bool.false_eq_true,
-        ↓reduceIte, update_add, Option.some.injEq, Prod.mk.injEq, true_and]
-      cases u q <;> cases u' q <;> cases c <;> cases c' <;> simp
-  | wait q =>
-    simp only [hbase, Bool.false_eq_true, ↓reduceIte, Option.some.injEq] at h h' ⊢
-    cases h; cases h'; rfl
-
-/-- **The backward evolution without faults and without Hadamard gates is additive** in the
-operator and in the character. -/
-theorem hback_add (β a a' : L → Bool) (P : List (L × Op Q)) {w w' r r' : HV Q}
-    (h : hback β (fun _ => false) a 0 P (some w) = some r)
-    (h' : hback β (fun _ => false) a' 0 P (some w') = some r') :
-    hback β (fun _ => false) (fun x => a x ^^ a' x) 0 P (some (vadd w w')) = some (vadd r r') := by
-  induction P generalizing r r' with
-  | nil =>
-    cases h; cases h'; rfl
-  | cons x P ih =>
-    rw [hback_zero_cons] at h h' ⊢
-    cases e : hback β (fun _ => false) a 0 P (some w) with
-    | none => rw [e] at h; cases h
-    | some m =>
-      cases e' : hback β (fun _ => false) a' 0 P (some w') with
-      | none => rw [e'] at h'; cases h'
-      | some m' =>
-        rw [e, Option.bind_some] at h
-        rw [e', Option.bind_some] at h'
-        rw [ih e e', Option.bind_some]
-        exact hbase_add _ _ _ _ h h'
-
-end Additive
 
 end HTower
