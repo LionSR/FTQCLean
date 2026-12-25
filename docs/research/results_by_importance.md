@@ -63,7 +63,7 @@ and none of this has been refereed.
    paper arXiv:2611.24852 certifies one verification only up to distance 9 by an integer program
    and proves every distance with `d - 1` verifications. `VerifiedCat.unverified_two_faults`: without
    verification two faults can suffice at every distance. `FoldCheck.exists_half_distance`: some
-   fold fails with `(d+1)/2` faults (arXiv:2611.24852, Corollary 6 and Proposition 25, formalized for
+   fold fails with `(d+1)/2` faults (arXiv:2611.24852, Corollary 6 and Proposition 34, formalized for
    folds on the data qubits, without the partner qubits of the published circuits).
    `VerifiedCat.rounds_necessary`: for an arbitrary input, `d` rounds are also necessary.
    Prior art: Chamberland and Noh, arXiv:2003.03049, already verify the cat once per check on
@@ -75,8 +75,13 @@ and none of this has been refereed.
    lattice with `n = d² - d + 1` and distance at least `d` for every odd `d`, so cultivation with
    one verification per cat holds at every odd distance with no distance hypothesis
    (`VerifiedCat.pattern_cultivation`: a pattern of `T` and `T†` replaces uniform `T`, since some
-   faces have weight 6). The cut of the lattice differs from the usual triangle (`n = (d²-1)/2 + d`);
-   whether this cut or its distance proof is known was not searched.
+   faces have weight 6). This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
+   member) and its distance is regarded as known; no written proof of the lower bound at every
+   distance was found in a short search. `FaultCriterion.one_code_decides`: Theorem 1 of
+   arXiv:2611.24852 (whether a fault in a postselected Clifford circuit with diagonal one-qubit
+   gates is harmless is decided by one stabilizer code on the gates), formalized by a different
+   proof (a Lagrangian subspace of Pauli pairs followed through the circuit); its consequence
+   `FaultCriterion.card_gates_ge` (`k + 2(d-1)` gates) is weaker than the paper's Theorem 3.
    Not proved: the usual triangular 4.8.8 family at every distance; no layout on the square grid;
    the growth stage is not analysed (the input is arbitrary instead).
 
@@ -318,6 +323,12 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
+* Lake's Conjecture 2 (arXiv:2506.03266: his message-passing decoder takes time `O(log L)`):
+  numerical evidence that it fails even for independent noise. A Gerrymandered pattern of extent
+  `r = 6^l` with `5^l` errors, placed in independent background noise, takes at least `0.4 r` steps
+  in every trial up to `r = 46656`; if this holds at all scales, the expected decoding time is at
+  least `c (log L)^(log_5 6)`. The robustness step follows Lake's own argument in arXiv:2510.08056
+  at his level of rigor; nothing is in Lean (`docs/research/lake_conjecture2.md`).
 * Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
   (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact

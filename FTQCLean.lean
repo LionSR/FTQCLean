@@ -1771,3 +1771,4 @@ import FTQCLean.FT.Injection.ExactCoefficient
 import FTQCLean.FT.RG.CubicCode
 import FTQCLean.FT.RG.CubicMemory
 import FTQCLean.Codes.Quantum.TransversalT.SplitProjLength
+import FTQCLean.FT.FaultCriterion.TCount
