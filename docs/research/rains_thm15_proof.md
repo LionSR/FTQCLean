@@ -337,15 +337,61 @@ full length bound: `d ≤ 2m + 1` for `n = 6m − 1 + l`, `l < 5`, and `d ≤ 2m
 Both hold for every qubit code with `K ≥ 2`. The "Moreover" statement (codes at `n = 6m − 1`,
 `d = 2m + 1`, are even subcodes of self-dual codes, so `K = 2`) is not treated.
 
-## 10. The "Moreover" part: a first look
+## 10. The "Moreover" part
 
-Rains: "any ((6m−1, K, 2m+1)) is the even subcode of a ((6m−1, 1, 2m+1)) (in particular,
-K = 2)". Its numerical consequence `K ≤ 2` at `n = 6t − 1`, `d = 2t + 1` is tested here.
-- The `K`-scaled shadow LP, with `2ⁿ B_j = K ∑_i A_i K_j(i)` (`qhb/qudit_shadow_lp.py` at
-  `q = 2`), is **infeasible for `K = 3`** and feasible for `K = 2`, for `t = 1, 2, 3, 4`. A
-  3-dimensional subcode exists whenever `K ≥ 3`, so this excludes `K ≥ 3` for these `t`.
-- For Lean, `QCode.not_distGE_of_shadowLP_le` needs `K ≥ 2^{n−r}` with `r` natural, so it
-  reaches `K ≥ 4`, not `K = 3`. A `K`-general version of the dual-certificate lemma would be
-  needed.
-- Not done: a closed-form `K = 3` certificate for every `t`, and the structural "even subcode"
-  statement.
+**Statement**, verbatim from the arXiv PDF of quant-ph/9611001 (v2; the identifier
+quant-ph/9703002 in an earlier request appears to be a slip): *"Moreover, any
+((6m − 1, K, 2m + 1)) is the even subcode of a ((6m − 1, 1, 2m + 1)) (in particular, K = 2)."*
+
+It has two parts:
+- (a) the dimension statement: `K ≤ 2` at `n = 6t − 1`, `d = 2t + 1`, i.e. no
+  `((6t − 1, 3, 2t + 1))` code. A 3-dimensional subcode exists whenever `K ≥ 3`.
+- (b) the structural statement: the code is the even subcode of a self-dual code.
+
+Only (a) is treated here.
+
+**The `K`-general certificate lemma** (needed in Lean; the library version requires
+`K ≥ 2^{n−r}`). Let `C` be a code of dimension `K ≥ 1` and distance `≥ d` on `n` qubits. In the
+normalisation of §1, with `K` in place of `2^{n−r}`:
+- `2ⁿ B_j = K ∑_i A_i K_j(i)`, `2ⁿ S_j = K ∑_i A_i (−1)^i K_j(i)`;
+- `S_j ≥ 0`;
+- `B_j = A_j` for `j < d`, and `B_j ≥ A_j`.
+
+Let `wB, wS` satisfy:
+- (L1) `wB_j ≤ 0` for `j ≥ d`;
+- (L2) `wS ≥ 0`;
+- (L3)–(L4) `w_0 > 0` and `w_i ≥ 0`, where
+  `w_i = ∑_j wB_j (K K_j(i) − 2ⁿ [i = j]) − K ∑_j wS_j (−1)^i K_j(i)`.
+
+Then no such code exists. The proof is the same pairing:
+`∑_i A_i w_i = 2ⁿ ∑_j wB_j (B_j − A_j) − 2ⁿ ∑_j wS_j S_j`.
+Since a `K`-dimensional code has subcodes of every dimension `≤ K`, the lemma for `K = 3`
+excludes all `K ≥ 3`. The script uses `wS` scaled by `K`, which does not change signs.
+
+**A certificate family for (a)** (`qhb/rains_K3_scan.py`). With `n = 6t − 1`, `d = 2t + 1`,
+`K = 3`, take the odd-case ansatz
+
+    g − h = (2i − a) ∏_{k=t+1}^{3t−1} (i − 2k),     g + h = (2i − b) ∏_{k=t+1}^{3t−1} (i − 2k − 1),
+
+with `K wB = 4^{−n} K·g` (Krawtchouk transform), `wS = 4^{−n} K·h`, and
+`w_i = g(i) − (−1)^i h(i) − 2ⁿ wB_i`.
+- **`a` is forced.** `w_{2t} = 0` gives `a − 4t = 2^{n+2−6t}·2t/K`, i.e. `a = 4t(1 + 1/K)`. This
+  is `a = 5t` for `K = 2`, `n = 6t − 2` (the odd case), and `a = 16t/3` here. Proof: the leading
+  coefficient of `K_j` is `(−4)^j/j!`, as in §7 of `qhb_crude_route.md`.
+- **`b` ranges over an interval.** For each `t` there is an interval `[b_lo, b_hi)` of valid
+  `b`. At `b_lo = (76t + 30)/15`, `wS_{2t−2} = 0`; at `b_hi`, `w_0 = 0`.
+- **With `b = (76t + 30)/15`, (L1)–(L4) hold exactly for every `t ≤ 25`.** So no
+  `((6t−1, K ≥ 3, 2t+1))` code exists for `t ≤ 25`, impure included. This is checked exactly,
+  not proved for every `t`.
+- The exact LP (§10 data, `qhb/qudit_shadow_lp.py` at `q = 2`) independently gives `K = 3`
+  infeasible for `t ≤ 4`.
+
+**Not done.**
+- *Every `t`.* Unlike `K = 2`, the weights of this family are not two-step hypergeometric with
+  simple ratios. For example, at `t = 6` the even `w`-ratios are `33/85, 41/132, 49/205, …`,
+  with numerators in arithmetic progression. A different canonical `b`, or a higher-degree
+  factor, might give clean closed forms. The residue proof would then follow as in §4–5. Not
+  attempted further.
+- *The structural part (b).*
+- *Necessity of the extra rows.* The certificate needs `A_{2t+1} ≥ 0`: `w_{2t+1} > 0`, and the
+  choice making `w_{2t+1} = 0` (`b = 4t + 2`) is outside the valid interval.

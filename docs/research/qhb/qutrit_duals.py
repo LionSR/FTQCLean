@@ -15,10 +15,11 @@ def kraw(c, n, j, i):
     return sum((-1) ** m * c ** (j - m) * comb(i, m) * comb(n - i, j - m) for m in range(j + 1))
 
 
-def solve(q, K, n, d, relaxed=True):
+def solve(q, K, n, d, relaxed=True, free_from=None):
     c = q * q - 1
     Q = q ** n
-    free = list(range(d, n + 1)) if relaxed else []
+    ff = d if free_from is None else free_from
+    free = list(range(ff, n + 1)) if relaxed else []
     Brows = range(d) if relaxed else range(n + 1)
     us = [] if relaxed else list(range(d, n + 1))
     nv = n + len(free) + len(us) + (n + 1)
