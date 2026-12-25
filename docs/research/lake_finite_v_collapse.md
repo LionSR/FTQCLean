@@ -191,3 +191,62 @@ a separate step (see `LakeFin.ErosionV`, `FiniteVDecoupleMin` and `docs/research
   separated anyons.
 - Collapse lemma: not proved. Next steps: one clean phase (all ends move as at `v = ∞` while the
   near neighbours approach), then the transitions with leaks.
+
+## State (paused)
+
+**Decision.** Paused for Lean on the coordinator's decision. The open question is kept on paper for a
+bounded time.
+
+**Proved in Lean** (standard axioms only):
+- `FTQCLean/FT/Lake/FiniteVRetard.lean` (this branch):
+  - retarded distance to an approaching track: `Mp/Mm_pos_le_of_track`, with bound
+    `min ((j+1) v) (distance + j)`;
+  - clear back-cones and clear rays: `Mp/Mm_eq_zero_or_lt(_of_ray)`;
+  - ray continuation and leaks: `msgP/msgM_continue`, `Mp/Mm_continue`;
+  - separated anyons move independently: `mem_An_succ_iff_of_sep`, `An_succ_eq_image`;
+  - clean decisions in a linear history: `moveRF/LF_of_linear`;
+  - clean evolution of a certified configuration: `LinCert`, `linear_step`, `linear_iter`.
+- `FiniteVLeak.lean` and `FiniteVTurn.lean` (matching-growth):
+  - the exact leak condition, its uniqueness and spacing;
+  - decisions from a margin with general tracks: `moveRF/LF_of_margin`;
+  - bounded leaks: `moveRF/LF_of_leak_bound`;
+  - the quiet-window turn `approach` and the merge step `merge_turn`;
+  - the chain-length bound `chain_length_le`.
+
+**Not proved: the collapse lemma.** The missing lemma is a count of wrong steps at a merge.
+- A wrong step costs `O(1)` (one step of delay), so what matters is how many wrong steps a merge of
+  level `k` produces.
+- A chain of leak-caused recessions has at most `m ≤ 1 + log_{(v+1)/2}(D/v)` links, from the
+  recursion `u_{k+1}(v+1) = u_k (v−1)` with integrality. That grows like `k / log v`.
+- The leaked seeds per end obey `S ≤ 1 + 2 W / (v+1)`: the congruence of the leak equation under
+  unit-speed recession is broken by each wrong step and restored only after `(v+1)/2` of them.
+- Together with `W ≤ S·m`, this closes only if `m < (v+1)/2`, i.e. for `v ≳ k / log v`. That gives
+  the lemma for `v` growing slowly with `l`, not for a fixed `v₀`, and it does not refute the
+  conjecture at fixed speed.
+- Needed instead: either **`O(1)` leaked seeds per end** (then `W = O(k)` per merge and `O(l²)` in
+  total), or a **chain bound independent of `k`**.
+
+**Why patterns without turning fail.** An end recedes before the turn because its outer gap exceeds
+its current span. Sparsity requires empty stretches longer than the initial spans, so the outer ends
+of every block must contract before its merges (matching-growth's `v = ∞` count of gap recessions
+grows geometrically with the level for every gap ratio `c` tried). Patterns in which every gap is
+shorter than the adjacent spans never turn, but they have weight `Θ(r)`. Dust placed in the gaps
+costs linear weight, and ties are fragile at finite `v`.
+
+**A candidate that avoids the count** (not checked). In the family `S(O) = O^{n−1} 0^{c|O|}`:
+- *Claim:* first-generation leaks cannot cause a wrong step after the transient if
+  `D + 3Q < |O_{k−1}|`, where `D` is the gap at the merge and `|O_{k−1}|` is the spacing of the
+  ghost ladder.
+- *Why:* a receding emitter's far reading is at most its first ghost plus `Q`, while the receiver's
+  far reading after its first ghost vanishes is at least the second rung.
+- *Consequence:* a time induction then excludes every wrong step after the transient, so there are
+  no chains, and a fixed `v₀` would follow.
+- *Values:* Lake's `c = 1` violates the condition (`D ≈ 1.5 |O|`). `c ≈ 0.5` satisfies it with margin
+  `≈ 0.25 |O|` for `v ≳ 12`, and keeps slow decoding (growth exponent `≈ 1.058` per level at `n = 6`).
+- *Unchecked:* both the claim and a numerical test for late wrong moves.
+
+**Numerics at `v ≥ 11`** (`n = 6`, pattern alone). No leak that lands on the deciding side changes a
+decision: none land at `v = 11` (`l = 5, 6`); at `v = 20`, `l = 6`, 8 land and change nothing. For
+`v ≥ 11`, every move opposite to the `v = ∞` rule happens within `0.41 · d / v` steps of a
+neighbourhood change (matching-growth), i.e. pure retardation. So the fixed-`v₀` statement is very
+likely true.
