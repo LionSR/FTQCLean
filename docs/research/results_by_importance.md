@@ -1324,7 +1324,8 @@ and none of this has been refereed.
   Not readable from here: Rains, IEEE TIT 44 (1998), and Nebe–Rains–Sloane Thm 13.4.1. So the
   quantum Hamming bound is unconditional for `n ≥ 6t − 1` (every `t`), for pure codes, and for every
   `n` when `t ≤ 9` (exact Farkas certificates of the general-code shadow LP at `n = 6t − 2`, checked
-  in integers, `qhb/rains_certs/`; in Lean for `t ≤ 3`); impure codes with `t ≥ 10` and
+  in integers, `qhb/rains_certs/`; in Lean for `t ≤ 7`, `QCode.six_mul_sub_one_le_card`,
+  Quantum/Code/RainsGeneral); impure codes with `t ≥ 10` and
   `n < 6t − 1` rest on the citation. The reduction to Thm 14 cannot cover impure codes: the
   Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
