@@ -639,7 +639,8 @@ and none of this has been refereed.
   independent noise of rate `0 < p ≤ 1/416` on an open chain of `N` edges and all large `N`, every
   stopping time at which the rule has cleared every fault pattern has mean at least
   `(log N)^(21/20)`, the form of `LocalDecoder.Torus.exists_log_le_mean_time`; so Lake's rule at
-  infinite speed is not `O(log N)`. Not proved: an exponent above `21/20` (the heuristic one is
+  infinite speed is not `O(log N)`; `LakeInf.exists_decoding_time`: on the line every pattern is
+  decoded (the leftmost anyon always moves right), so this bound is not vacuous. Not proved: an exponent above `21/20` (the heuristic one is
   `log 6 / log 5 ≈ 1.11`), larger `p`. `LakeRing.exists_log_rpow_le_mean_time_cap`: the same on the ring
   `ℤ_N`, Lake's geometry in one dimension, with the rule defined natively by cyclic distances
   (`LakeRing.step_eq_lift` relates it to the line), for the decoding time capped at `N`:
