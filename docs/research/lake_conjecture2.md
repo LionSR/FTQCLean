@@ -193,15 +193,20 @@ The comparison below was checked against the v4 text. The quotes are from arXiv:
 | Noise | Conjecture 1: "a `p`-bounded error model with local correlations"; `p`-bounded means `P(A ⊂ R) ≤ p^{|A|}` (Def. 2.2, eq. (10)) | i.i.d. edges: `P(A ⊂ R) = p^{|A|}`, no correlations | yes (i.i.d. is both) |
 | Rate | `p < p_c`; for `v ≥ 10`, `p_c > 1/29^D` (eq. (73)) | `p ≤ 1/416 < 1/29` | yes, for `v ≥ 10`, `D = 1` |
 | Decoder | Def. 3.1 at speed `v`, message cap `m_max`; Thm 5.1 allows `m_max = L` with `⌈2D log₂ L⌉` control bits, "for any update velocity v > 2" | `v = ∞`: messages reach every anyon within one step | **no**: equals Def. 3.1 only for `v ≥ L` |
-| Geometry | torus `Z_L^D`, periodic (Sec. 2.1) | open chain `Fin N ⊂ ℤ` | **no** |
+| Geometry | torus `Z_L^D`, periodic (Sec. 2.1) | open chain `Fin N ⊂ ℤ` (`LakeInf`); also the ring `ℤ_N` (`LakeRing.exists_log_rpow_le_mean_time`) | yes on the ring, `D = 1` |
 
 **What this means.**
-- The Lean theorem refutes the analogue of Conjecture 1 for the instantaneous-message automaton on
-  an open chain. It does not refute Conjecture 1 as stated, which is about fixed `v`, independent
-  of `L`, on a torus.
-- Closing that gap needs two things: the finite-`v` dynamics (work in progress), and the ring.
-- The ring is expected to be routine: the windows already sit inside `[0, N)` with margins, and the
-  decoupling is local. It is not done.
+- The Lean theorems refute the analogue of Conjecture 1 for the instantaneous-message automaton,
+  on an open chain and on the ring `ℤ_N`. They do not refute Conjecture 1 as stated, which is about
+  a fixed `v`, independent of `L`.
+- The ring version is proved (`FTQCLean/FT/Lake/Ring*.lean`):
+  - `LakeRing.step` is Lake's `v = ∞` rule on `ℤ_N` with cyclic distances.
+  - `LakeRing.step_eq_lift` shows that it is the line step of a five-fold periodic lift,
+    restricted to one period.
+  - The window argument is redone on the ring with periodic separation.
+  - `LakeRing.exists_log_rpow_le_mean_time` gives `(log N)^(21/20) ≤ E τ` on the ring.
+- What separates the Lean results from Conjecture 1 as stated is now only the finite-`v`
+  dynamics (work in progress).
 - **Exact decoupling of pattern and background fails at every finite `v`.** An earlier version of
   this note planned it for `v > 2n − 2 = 10`. That plan bounded the smaller own message of each
   pattern anyon by the run lengths at `v = ∞`. At finite `v`, an anyon whose live neighbours are
