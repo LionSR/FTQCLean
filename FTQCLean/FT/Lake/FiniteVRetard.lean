@@ -40,6 +40,11 @@ anyon reads, in terms of anyon world-lines.
   towards an approaching anyon at distance `D` if everything on its other side is farther than
   `B + (B - 1) / v` with `B = D + j`, `D + j ≤ (j + 1) v`, `j ≤ L`.
 * `LakeFin.An_succ_eq_image`: one step of an indexed separated configuration.
+* `LakeFin.linear_step`, `LakeFin.linear_iter`, **clean evolution**: if every anyon carries a
+  certificate (`LakeFin.LinCert`) at every step and the anyons stay separated, a linear history
+  stays linear. This is the clean part of a phase. Phase transitions, where an end turns, are not
+  covered: see `docs/research/lake_finite_v_collapse.md` and the matching-growth branch
+  (`LakeFin.Turn.approach`).
 
 ## Scope
 
@@ -608,5 +613,69 @@ theorem An_succ_eq_image {t M : ℕ} {z δ : ℕ → ℤ} (hA : An v E t = (rang
     exact ⟨i, hi, by rw [hδ i (mem_range.1 hi)]⟩
   · rintro ⟨i, hi, rfl⟩
     exact ⟨z i, by rw [hA]; exact mem_image_of_mem z hi, by rw [hδ i (mem_range.1 hi)]⟩
+
+/-- A certificate that anyon `i` of a linear history moves in its direction `d i`: an approaching
+anyon `n` on that side, and a clear far side (the hypotheses of `moveRF_of_linear` and
+`moveLF_of_linear`). -/
+def LinCert (v t L M : ℕ) (z d : ℕ → ℤ) (i : ℕ) : Prop :=
+  (d i = 1 ∧ ∃ n < M, d n = -1 ∧ z i < z n ∧ ∃ j ≤ L, j ≤ t ∧
+      z n - z i + j ≤ ((j + 1) * v : ℕ) ∧ ((z n - z i).toNat + j - 1) / v ≤ L ∧
+      ∀ k < M, z k < z i →
+        z k + ((z n - z i).toNat + j : ℕ) + (((z n - z i).toNat + j - 1) / v : ℕ) < z i) ∨
+  (d i = -1 ∧ ∃ n < M, d n = 1 ∧ z n < z i ∧ ∃ j ≤ L, j ≤ t ∧
+      z i - z n + j ≤ ((j + 1) * v : ℕ) ∧ ((z i - z n).toNat + j - 1) / v ≤ L ∧
+      ∀ k < M, z i < z k →
+        z i + ((z i - z n).toNat + j : ℕ) + (((z i - z n).toNat + j - 1) / v : ℕ) < z k)
+
+/-- **A clean step.** In a linear history over the last `L` steps, if every anyon has a certificate
+and the anyons are pairwise at distance at least `3`, each anyon moves one site in its direction. -/
+theorem linear_step (hv : 1 ≤ v) {t L M : ℕ} {z d : ℕ → ℤ}
+    (hhist : ∀ q ≤ L, q ≤ t → An v E (t - q) = (range M).image (fun k => z k - d k * q))
+    (hd : ∀ k < M, d k = 1 ∨ d k = -1)
+    (hsep : ∀ i < M, ∀ j < M, i ≠ j → 3 ≤ |z i - z j|)
+    (hcert : ∀ i < M, LinCert v t L M z d i) :
+    An v E (t + 1) = (range M).image (fun k => z k + d k) := by
+  have h0 : An v E t = (range M).image z := by
+    have := hhist 0 (Nat.zero_le _) (Nat.zero_le _)
+    simpa using this
+  apply An_succ_eq_image h0 hsep
+  intro i hi
+  rcases hcert i hi with ⟨hdi, n, hn, hdn, hlt, j, hjL, hjt, hreach, hBL, hfar⟩ |
+      ⟨hdi, n, hn, hdn, hlt, j, hjL, hjt, hreach, hBL, hfar⟩
+  · rw [hdi]; exact dlt_of_moveRF
+      (moveRF_of_linear hv hhist hd hn hdn hlt hjL hjt hreach hBL hfar)
+  · rw [hdi]; exact dlt_of_moveLF
+      (moveLF_of_linear hv hhist hd hn hdn hlt hjL hjt hreach hBL hfar)
+
+/-- **Clean evolution.** If the history is linear over the `L` steps before `t₀`, and at every
+`s < T` the configuration `z + s d` is separated and certified, then the anyons at step `t₀ + s` are
+`z k + s d k` for all `s ≤ T`. -/
+theorem linear_iter (hv : 1 ≤ v) {t₀ L M T : ℕ} {z d : ℕ → ℤ}
+    (hhist : ∀ q ≤ L, q ≤ t₀ → An v E (t₀ - q) = (range M).image (fun k => z k - d k * q))
+    (hd : ∀ k < M, d k = 1 ∨ d k = -1)
+    (hsep : ∀ s < T, ∀ i < M, ∀ j < M, i ≠ j → 3 ≤ |(z i + d i * s) - (z j + d j * s)|)
+    (hcert : ∀ s < T, ∀ i < M, LinCert v (t₀ + s) L M (fun k => z k + d k * s) d i) :
+    ∀ s ≤ T, ∀ q ≤ L, q ≤ t₀ + s →
+      An v E (t₀ + s - q) = (range M).image (fun k => z k + d k * s - d k * q) := by
+  intro s hs
+  induction s with
+  | zero =>
+    intro q hq hqt
+    simpa using hhist q hq (by omega)
+  | succ s ih =>
+    have ih' := ih (by omega)
+    have hstep := linear_step (E := E) hv (t := t₀ + s) (L := L) (M := M)
+      (z := fun k => z k + d k * s) (d := d) (fun q hq hqt => ih' q hq hqt) hd
+      (hsep s (by omega)) (hcert s (by omega))
+    intro q hq hqt
+    rcases Nat.eq_zero_or_pos q with rfl | hqpos
+    · rw [show t₀ + (s + 1) - 0 = t₀ + s + 1 by omega, hstep]
+      apply Finset.image_congr
+      intro k _
+      simp only; push_cast; ring
+    · rw [show t₀ + (s + 1) - q = t₀ + s - (q - 1) by omega, ih' (q - 1) (by omega) (by omega)]
+      apply Finset.image_congr
+      intro k _
+      simp only; push_cast [Nat.cast_sub (show 1 ≤ q by omega)]; ring
 
 end LakeFin
