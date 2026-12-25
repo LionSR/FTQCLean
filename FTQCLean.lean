@@ -1761,3 +1761,4 @@ import FTQCLean.FT.NoGo.CovariantHKS
 import FTQCLean.FT.SmallMemory
 import FTQCLean.FT.VerifiedCat.Pattern
 import FTQCLean.FT.Injection.DecodedQubit
+import FTQCLean.Codes.Quantum.TransversalT.SplitLength

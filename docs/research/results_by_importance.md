@@ -195,7 +195,10 @@ and none of this has been refereed.
     `T^{⊗n}` acts as a non-Clifford gate has `n ≥ 29` at distance 5 and `n ≥ 39` at distance 7
     (quantum Hamming bound: 11 at distance 5); `n ≥ 15` at distance 3 recovers Koutsioumpas–
     Banfield–Kay (arXiv:2210.14066). Certificates of linear programs from the MacWilliams
-    identities. `TransversalT.two_pow_succ_le_of_transversalRot`: a CSS code (any number of logical
+    identities. `TransversalT.thirtyThree_le_card_of_transversalT`,
+    `TransversalT.fifty_le_card_of_transversalT`: `n ≥ 33` at distance 5 and `n ≥ 50` at distance 7,
+    from a MacWilliams identity split along the support of a lightest logical operator (the
+    smallest known codes have `n = 49` at distance 5). `TransversalT.two_pow_succ_le_of_transversalRot`: a CSS code (any number of logical
     qubits) with Z distance at least 3 on which `R_{π/2^l}^{⊗n}` preserves the code space and its
     `2^(l-1)`-th power is not a scalar there has `n ≥ 2^(l+1) - 1`, for every `l`, by one argument
     (character orthogonality and a Plotkin average, `TransversalT.Level.two_pow_succ_le`). This is
