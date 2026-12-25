@@ -174,3 +174,28 @@ g_{k-1}/2`, and the far partner is at `≈ s_k ≈ 3 g_k`. With `Q ≈ D / (v - 
 
 **Not proved:** that the pattern supplies these readings and clear sides. That is cubic-barrier's
 induction.
+
+## Counting wrong steps after the turn (towards `merge_turn_chain`)
+
+The ghost ladder makes `merge_turn`'s single bound `F` too coarse. The ladder is in
+`lake_finite_v_collapse.md`, "Geometry at a merge": `D ≈ 1.5N`, far-side ghosts at
+`(i - 1/4) N`. A leak adds about `D`, more than one rung, so values alone allow a chain to climb.
+The level accounting pays per wrong step: each wrong step costs a delay of 1.
+
+**Proved:**
+- `leak_of_not_moveRF`: every wrong step after `t₁` is a leak of a recession of the other end
+  within the lookback `Q`.
+- `link_unique`: each recession feeds at most one reading (`v ≥ 2`).
+- `Leak.chain_length_le`: for a single ping-pong chain, in which the other end approaches between
+  links, the delays obey `u_{k+1} (v + 1) = u_k (v - 1)`. So the chain has at most
+  `log u₁ / log ((v + 1) / 2)` links unless `u₁ = 0`, which is the lock at gap `v + 1`.
+
+**Open:**
+1. *Seeds.* Each recession before `t₁` inside the lookback can seed a chain, and there can be up
+   to `Q ≈ D / v` of them. I expect `O(1)` of them to actually leak, by the exact-equation and
+   `not_dvd_both` arguments, but this is not proved.
+2. *Interleaving.* With `r` other wrong steps of the emitter between two links, the recursion
+   becomes `δ' (v + 1) = δ (v - 1) + 2 + 2r`. This needs a potential argument rather than a
+   recursion per chain.
+3. *Extracting the recursion.* Deriving the per-link recursion from `Leak.leak_identity` on
+   consecutive links.
