@@ -101,7 +101,7 @@ theorem exists_walk_of_path (hφ : ∀ t, IsSweep (ω t) (φ t)) {t : ℕ} {lam 
   have hy : y ∈ active ω φ N M t := by
     rcases Relation.ReflTransGen.cases_tail h with h' | ⟨c, -, hc⟩
     exacts [h' ▸ hx, hc.2.1]
-  obtain ⟨X, h1, h2⟩ := System.exists_cover_path (Y := Y) (G := nearGraph) (ℓ := height (ω t))
+  obtain ⟨X, h1, h2, -⟩ := System.exists_cover_path (Y := Y) (G := nearGraph) (ℓ := height (ω t))
     (φ := 6) (α := α) (β := β) (s := t) hβ hα
     (fun x => (sum_height _ x).le) hreg (r := Next (active ω φ N M t))
     (fun x hx => ⟨hx, hx, fun i => by simp⟩) (fun a b hab => ⟨hab.1, hab.2.1, fun k k' => by

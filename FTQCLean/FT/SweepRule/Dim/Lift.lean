@@ -241,7 +241,7 @@ theorem exists_walk_of_path (hφ : ∀ t, IsEroding (φ t)) {t : ℕ} {x y : Fin
   have hy : y ∈ active φ N M t := by
     rcases Relation.ReflTransGen.cases_tail h with h' | ⟨c, -, hc⟩
     exacts [h' ▸ hx, hc.2.1]
-  obtain ⟨X, h1, h2⟩ := System.exists_cover_path (Y := Y) (G := nearGraph d) (ℓ := height)
+  obtain ⟨X, h1, h2, -⟩ := System.exists_cover_path (Y := Y) (G := nearGraph d) (ℓ := height)
     (φ := 2 * d) (lam := 1) (α := rate d) (β := 2 * (d + 1)) (s := t) hβ hα
     (fun x => (sum_height x).le) hreg (r := Next (active φ N M t))
     (fun x hx => ⟨hx, hx, fun i => by simp⟩) (fun a b hab => ⟨hab.1, hab.2.1, fun k k' => by

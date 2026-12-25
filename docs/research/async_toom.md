@@ -1,6 +1,6 @@
 # Toom's rule for the four-dimensional toric code in continuous time
 
-Date: 2026-12-25. A proof on paper. **The theorem is not in Lean yet**; Lemmas A to D and the excuses of the cubes are, in `FTQCLean/FT/SweepRule/Async/`. Another session refereed the note (`referee_async_toom.md`) and found no fatal error. After its reports the definition of a bad cube, one constant, one distance and several citations were corrected. Section 3.2 was only a sketch then; the version below was written after the reports and is **not refereed**. The trace rules of Section 4 were tested by simulation.
+Date: 2026-12-25. A proof on paper. **The theorem of Section 3 for small steps is in Lean for one sector**: `SweepRule.Dim.async_threshold` in `FTQCLean/FT/SweepRule/Async/Threshold.lean`, uniform in `q`, for `d ≥ 2` and for times that are multiples of the length of a block. Not in Lean: other times, the second sector, the limit `q → 0` and the master equation (3.1), 3.2, and Section 9. Another session refereed the note (`referee_async_toom.md`) and found no fatal error. After its reports the definition of a bad cube, one constant, one distance and several citations were corrected. Section 3.2 was only a sketch then; the version below was written after the reports and is **not refereed**. The trace rules of Section 4 were tested by simulation.
 
 ## 1. The question
 
