@@ -986,8 +986,12 @@ and none of this has been refereed.
    `21% ≈ (1−1/√3)/2 ≤ θ̃ ≤ 34%` and leave its value open. Here `θ̃ ≥ (5−2√2)/8 ≈ 27.1%`, attained at
    the rotation by `2π/3` about `(√2,0,−1)/√3` (`le_pU_U₀`), for every completely positive `E`, by a
    Choi functional nonnegative on CP maps that equals 4 on `U₀` and at most `3/2 + √2` on every
-   Clifford unitary. Numerics (`docs/research/bcllsu06-worst-case-noise.md`) suggest the bound is
-   exact; the matching upper bound is not proved. Their Clifford operations are unitary; mixtures of
+   Clifford unitary. The matching upper bound has a complete paper proof
+   (`docs/research/bcllsu06-upper-bound.md`, not yet in Lean, not refereed), so `θ̃ = (5−2√2)/8`
+   exactly: with `h = cos²(π/8)`, `h·q` lies in the convex hull of the 48 binary-octahedral unit
+   quaternions (the 288-cell, inradius `h`) for every unit quaternion `q`, by an explicit
+   two-cell certificate; Jensen's inequality then gives a CPTP `E` with
+   `(1−p)Ad_q + pE` a mixture of Clifford rotations at `p = 1 − h²`. Lean is under way. Their Clifford operations are unitary; mixtures of
    non-unitary stabilizer operations are not covered. Printed typo: `docs/paper-gaps/bcllsu06_theta_tilde.md`.
 
 17e. **The cubic code's generalized energy barrier (Temme): logarithmic lower bound, and
