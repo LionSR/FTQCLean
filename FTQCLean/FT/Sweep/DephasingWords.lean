@@ -11,9 +11,9 @@ import FTQCLean.FT.WeylClassical
 /-!
 # Pure dephasing on histories
 
-A letter `(t, k, b)` records that the path is in the basis state `b` in the noise period `k` of the
-round `t`. Its pattern is the vector of the signs `z_s(b) = ±1` at the slots of the period
-(`pat`); its coupling is `∑_s z_s(b) f_(t,s)` (`letterCoupling`). A word has the sum of the
+A letter `(t, k, τ)` records that the path has the signs `τ` (`true` is `−1`) of `Z` at the slots
+of the noise period `k` of the round `t` (`patBits`). Its pattern is the vector of these signs
+`z_s = ±1` (`pat`); its coupling is `∑_s z_s f_(t,s)` (`letterCoupling`). A word has the sum of the
 patterns of its letters (`signs`), and its coupling is the combination of the `f_l` with these
 signs (`wordSum_eq`).
 
@@ -33,15 +33,19 @@ open Toric.Extraction (Anc Bits Slot)
 
 variable {L T : ℕ}
 
-/-- A letter: the round, the period and the basis state of the qubits. -/
-abbrev Letter (L T : ℕ) := Fin T × ℕ × Bits L
+/-- A letter: the round, the period and the signs of `Z` at its slots. -/
+abbrev Letter (L T : ℕ) := Fin T × ℕ × (Slot L → Bool)
+
+/-- **The signs of the basis state `b` at the slots of the period `k`** (`true` is `−1`). -/
+noncomputable def patBits (k : ℕ) (b : Bits L) (s : Slot L) : Bool :=
+  decide (stepOf s = k ∧ zsign s b < 0)
 
 /-- The period of a letter. -/
 def letterPer (a : Letter L T) : Fin T × ℕ := (a.1, a.2.1)
 
-/-- **The pattern of a letter**: the signs `z_s(b)` at the slots of its period `k < 6`. -/
+/-- **The pattern of a letter**: the signs `z_s = ±1` at the slots of its period `k < 6`. -/
 noncomputable def pat (a : Letter L T) (l : Fin T × Slot L) : ℝ :=
-  if l.1 = a.1 ∧ stepOf l.2 = a.2.1 ∧ a.2.1 < 6 then zsign l.2 a.2.2 else 0
+  if l.1 = a.1 ∧ stepOf l.2 = a.2.1 ∧ a.2.1 < 6 then (if a.2.2 l.2 then -1 else 1) else 0
 
 /-- **The signs of a word**: the sum of the patterns of its letters. -/
 noncomputable def signs : FreeMonoid (Letter L T) →* Multiplicative (Fin T × Slot L → ℝ) :=
@@ -64,7 +68,7 @@ theorem wordSum_eq (f : Fin T × Slot L → H) (w : FreeMonoid (Letter L T)) :
 /-- The diagonal matrix of the letters of the period `(t, k)`. -/
 noncomputable def letterMat (t : Fin T) (k : ℕ) :
     Matrix (Bits L × Unit) (Bits L × Unit) (Hist (Letter L T)) :=
-  diagonal fun q => MonoidAlgebra.of ℂ _ (FreeMonoid.of (t, k, q.1))
+  diagonal fun q => MonoidAlgebra.of ℂ _ (FreeMonoid.of (t, k, patBits k q.1))
 
 /-- **The noise period of the circuit of histories**: the system operator, then the letters. -/
 noncomputable def histU (U : Fin T → ℕ → Matrix (Bits L × Unit) (Bits L × Unit) ℂ) (t : Fin T)
@@ -77,7 +81,8 @@ theorem msupp_letterMat (t : Fin T) (k : ℕ) :
   intro i j w hw
   by_cases hij : i = j
   · subst hij
-    have h1 : (letterMat (L := L) t k i i).coeff = Finsupp.single (FreeMonoid.of (t, k, i.1)) 1 :=
+    have h1 : (letterMat (L := L) t k i i).coeff =
+        Finsupp.single (FreeMonoid.of (t, k, patBits k i.1)) 1 :=
       by simp [letterMat]
     rw [h1] at hw
     rw [Finset.mem_singleton.1 (Finsupp.support_single_subset hw)]
