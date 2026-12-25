@@ -59,7 +59,8 @@ theorem exists_biased_path_end [DecidableEq ι] [DecidableEq V] {steps : Finset 
     {δ : ℝ} {Φ : Finset ι} {n : ι → F2}
     (hn : P.IsBiased (G.linkCost ε) δ (F2.indicator Φ) n) :
     ∃ a ∈ G.A, (∃ μ e, G.lab μ = some e ∧ a ∈ e) ∧ ∃ l : List V, (∀ x ∈ l, x ∈ steps) ∧
-      a + l.sum ∈ G.B ∧ 0 < l.length ∧ l.length ≤ Fintype.card ι ∧
+      a + l.sum ∈ G.B ∧ (∀ e ∈ stepEdges a l, ∀ v ∈ e, v ∈ G.A ∪ G.B → v = a ∨ v = a + l.sum) ∧
+      0 < l.length ∧ l.length ≤ Fintype.card ι ∧
       (∀ e ∈ stepEdges a l, ∃ μ, G.lab μ = some e) ∧ (stepEdges a l).Nodup ∧
       ((stepEdges a l).toFinset.filter fun e => ∃ v ∈ e, v ∈ G.A ∪ G.B).card ≤ 2 ∧
       ∃ C ⊆ (stepEdges a l).toFinset, (∀ e ∈ C, ∃ μ ∈ Φ, G.lab μ = some e) ∧
@@ -111,13 +112,17 @@ theorem exists_biased_path_end [DecidableEq ι] [DecidableEq V] {steps : Finset 
     rw [ne_eq, ← List.length_eq_zero_iff, length_stepEdges]
     omega
   obtain ⟨e₀, he₀⟩ := List.exists_mem_of_ne_nil _ hne
-  refine ⟨a, ha, ?_, l, hlsteps, hlb ▸ hb, hlen, ?_, fun e he => ?_, hnodup, ?_, ?_⟩
+  refine ⟨a, ha, ?_, l, hlsteps, hlb ▸ hb, fun e he v hv hvAB => ?_,
+    hlen, ?_, fun e he => ?_, hnodup, ?_, ?_⟩
   · have hpos := hlen
     cases l with
     | nil => simp at hpos
     | cons x l =>
       obtain ⟨μ, -, hμ⟩ := hR _ (hsubR (List.mem_toFinset.2 (List.mem_cons_self)))
       exact ⟨μ, _, hμ, Sym2.mem_mk_left _ _⟩
+  · rw [hl] at he
+    rw [hlb]
+    exact hends v (p.mem_support_of_mem_edges he hv) hvAB
   · rw [← length_stepEdges a l, ← List.toFinset_card_of_nodup hnodup]
     exact (card_le_card hsubR).trans hRcard
   · obtain ⟨μ, -, hμ⟩ := hR _ (hsubR (List.mem_toFinset.2 he))
@@ -192,7 +197,7 @@ theorem exists_biased_path [DecidableEq ι] [DecidableEq V] {steps : Finset V}
     have h3 := hA v h1
     have h4 := hB v h2
     omega
-  obtain ⟨a, ha, h1, l, hl, hb, -, h2⟩ := G.exists_biased_path_end hsteps hAB hn
+  obtain ⟨a, ha, h1, l, hl, hb, -, -, h2⟩ := G.exists_biased_path_end hsteps hAB hn
   refine ⟨a, ha, h1, l, hl, ?_, h2⟩
   have h3 := map_sum_le_length fun x hx => hh x (hl x hx)
   have h4 := hA a ha
