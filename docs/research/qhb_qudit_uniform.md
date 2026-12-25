@@ -103,6 +103,16 @@ counted by `N`.
     `θ ≤ 2/√(c μ g_s)`, with `μ = (n − t − (s+1)/2)/(t − (s−1)/2)` and `g_s = (s−1)/(2s)`.
     For `s = 1` the bound is `θ ≤ 2/(c−1)` (a single source), and for `s = 2` it is
     `θ ≤ 4/(c−1)`.
+  - *The source `r = 0` (odd `s ≥ 3`).* It has no `R₂`; its target `(1, j)` receives
+    `1/R₁(0) = 2/(s(c−1)) ≤ 2/(3(c−1))`, besides at most one other source. So the closed form
+    used everywhere below (§§4, 7, and `qudit_uniform_proof.py`) is
+    `θ ≤ max(2/√(c μ g_s), 2/(c−1))` for `s ≥ 3`. The second term covers the target of `r = 0`,
+    since `2/(3(c−1)) + max(...) ≤ 2·max(...)`. It does not depend on `n`, so the bound still
+    decreases in `n` (referee, `referee_qhb_qudit_uniform.md` §3). The first version of this
+    section stated only `2/√(c μ g_s)`.
+  - *(κ), safe direction.* The injection gives `κ ≥ c(2n − 2t − s)/(2t − s)`; the value used,
+    `c(2n − 2t − s − 1)/(2t − s)`, is smaller, so every use is safe. It also bounds the odd
+    chain `N(M−1) ≥ κ N(M−3)`.
 
 **Sufficient condition.**
 
@@ -185,6 +195,12 @@ by rationals.
 
   On each of 2000 intervals `[x₀, x₁]`, bound the right side of (*) above using `x₀` for `κ`,
   `μ` and `θ`, and the left side below using `x₁` for `ρ`. Worst margin `0.00085`.
+
+  The thin margin is structural, not an artefact of the interval width. As `t → ∞` with fixed
+  `s = 3` (`x → 0`), the margin of (*) tends to about `0.004`. That is the binding case
+  (referee, `referee_qhb_qudit_uniform.md` §4); the interval bounds lose the rest, down to
+  `0.00085`. Independent 50-digit recomputation by the referee: `0.0043023` (Region I) and
+  `0.00085425` (Region II).
 
 So (*) holds for every `c ≥ 63`, `t`, `n ≥ 4t + 1` and `s`. By §§1–3, **the crude inequality
 holds for every `q ≥ 8`.** The margins are thin but positive in exact arithmetic.

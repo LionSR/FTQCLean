@@ -1,12 +1,19 @@
 """Rigorous check of (*) for one fixed c (q = 5, 6, 7: c = 24, 35, 48) with a sharper pairing
 constant (docs/research/qhb_qudit_uniform.md, section 8).  Exact rationals; sqrt-free.
 
-theta_semi(c, s, mu): sources r (r = s+1 mod 2, 0 <= r <= s-1) with
-  R1(r) = (s-r)(c-1)/(2(r+1)),  R2(r) >= 2 r c mu / ((c-1)(s-r+1));
-each source is sent to the target of its larger (bounded) ratio; theta is the largest total
-contribution 1/R that a target receives.  For s > S2 a threshold r_a = y s is used:
-  theta <= 2 / min(R1(r_a), R2(r_a)),  R1 >= (1-y)(c-1)/(2(y+1/S2)),
-  R2 >= 2 y c mu/((c-1)(1-y+1/S2)),  y on a grid (any y is valid).
+Two valid bounds on theta = N(M-1)/N(M) are computed, and the smaller is used.  Sources are the
+r = s+1 mod 2, 0 <= r <= s-1, with R1(r) = (s-r)(c-1)/(2(r+1)) and
+R2(r) >= 2 r c mu_r / ((c-1)(s-r+1)), where mu_r = (m - j_r)/(j_r + 1) is exact in region I and
+bounded below uniformly in t in region II.
+  theta_semi   (better ratio): each source goes to the target of its larger ratio; theta is the
+               largest total contribution 1/R that a target receives.
+  theta_split  (fractional split, section 8): source r sends the fraction R1/(R1+R2) to r+1 and
+               R2/(R1+R2) to r-1, loading each with 1/(R1+R2) (r = 0: all to r+1, load 1/R1);
+               theta is the largest load of a target.
+For s > S2 (region II) the analogues use r = y s, y on a grid:
+  theta_big        theta <= 2/min(R1(r_a), R2(r_a)) at a threshold r_a = y s (any y is valid);
+  theta_big_split  theta <= 2/min_r(R1 + R2), with R1 >= R1(y_b) and R2 >= R2(y_a) on each
+                   [y_a, y_b].
 Regions as in qudit_uniform_proof.py.  Usage: python3 qudit_uniform_sharp.py c T S2 intervals
 """
 import sys
