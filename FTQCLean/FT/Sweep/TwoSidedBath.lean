@@ -468,4 +468,111 @@ theorem traceNorm_cover_le {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p 
   rw [mul_assoc]
   nlinarith
 
+theorem msupp_paths {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
+    {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
+    (Φ : Finset (Fin T × Slot L)) (rs : Fin (T + 1) → Anc L → F2) :
+    MSupp letterPer (canon fun t => t) (paths M ℓ N Φ rs) :=
+  msupp_mul (ps := []) (msupp_ideal _) (msupp_histPaths N Φ rs)
+
+theorem letterEv_one_of {α : Type*} (w : FreeMonoid α) :
+    letterEv (fun _ => (1 : Matrix Unit Unit ℂ)) (MonoidAlgebra.of ℂ _ w) = 1 := by
+  induction w using FreeMonoid.inductionOn' with
+  | one => rw [map_one, map_one]
+  | of_mul a w ih => rw [map_mul, map_mul, ih, letterEv_of, mul_one]
+
+/-- The term of a pair of sign monomials is a state of pairs of noisy circuits with `Z` inserted
+at the locations of the monomials. -/
+theorem red_monoPairs {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
+    {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
+    (D D' Φ Φ' : Finset (Fin T × Slot L)) (ψ : (Toric.Edge L → F2) → ℂ) :
+    red (pairHist (fun w w' => FreeMonoid.lift (monoChar D') w' * FreeMonoid.lift (monoChar D) w)
+      (paths M ℓ N Φ) (paths M ℓ N Φ') (withBath ψ fun _ => 1)) =
+    pairState (recVec M ℓ ψ (fun _ : Unit => 1)
+        fun rs => flat ((histPaths N Φ rs).map (letterEv fun a => monoChar D a • 1)))
+      (recVec M ℓ ψ (fun _ : Unit => 1)
+        fun rs => flat ((histPaths N Φ' rs).map (letterEv fun a => monoChar D' a • 1))) := by
+  set φ : Letter L T → Matrix Unit Unit ℂ := fun a => monoChar D a • 1
+  set φ' : Letter L T → Matrix Unit Unit ℂ := fun a => monoChar D' a • 1
+  have hk : ∀ w w' : FreeMonoid (Letter L T),
+      w.toList.map letterPer = canon (fun t : Fin T => t) →
+      w'.toList.map letterPer = canon (fun t : Fin T => t) →
+      FreeMonoid.lift (monoChar D') w' * FreeMonoid.lift (monoChar D) w =
+        star (letterEv φ' (MonoidAlgebra.of ℂ _ w') *ᵥ fun _ => 1) ⬝ᵥ
+          (letterEv φ (MonoidAlgebra.of ℂ _ w) *ᵥ fun _ => 1) := by
+    intro w w' _ hw'
+    simp only [φ, φ', letterEv_smul_of, letterEv_one_of, smul_mulVec, one_mulVec, star_smul,
+      smul_dotProduct, dotProduct_smul, smul_eq_mul, star_lift_monoChar hw']
+    simp [dotProduct, mul_comm]
+  rw [pairHist_congr (fun rs => msupp_paths M ℓ N Φ rs) (fun rs => msupp_paths M ℓ N Φ' rs) hk,
+    pairHist_realized₂]
+  have hf : ∀ (C : Finset (Fin T × Slot L)) (Ψ : Finset (Fin T × Slot L)) rs,
+      flat ((paths M ℓ N Ψ rs).map (letterEv fun a => monoChar C a • 1)) =
+        onSystem Unit (Pauli.toMatrix (correction M ℓ T (List.ofFn rs))) *
+          flat ((histPaths N Ψ rs).map (letterEv fun a => monoChar C a • 1)) := by
+    intro C Ψ rs
+    rw [paths, map_mul_hom, flat_mul, map_ideal_hom, flat_ideal]
+  ext y y'
+  simp only [red, pairState, Matrix.sum_apply, vecMulVec_apply, Pi.star_apply]
+  refine sum_congr rfl fun q _ => ?_
+  rw [realVec_eq, realVec_eq, hf, hf]
+  rfl
+
+omit [NeZero L] in
+/-- The circuit with `Z` inserted at the locations of `D` has its faults in `Φ`, `D` and the
+forced locations. -/
+theorem faultFamily_mono {p : ℝ} {F G : Fin T → Finset (Slot L)}
+    (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t)) (D Φ : Finset (Fin T × Slot L)) :
+    FaultFamily Unit (Φ ∪ D ∪ forcedLocs G)
+      fun rs => flat ((histPaths N Φ rs).map (letterEv fun a => monoChar D a • 1)) := by
+  intro rs
+  beta_reduce
+  rw [flat_histPaths_mono]
+  refine PeriodAmplitudes.faultSpan_mono ?_ ((insPaths_amplitudes _).mem Φ rs)
+  intro l hl
+  rcases mem_union.1 hl with h | h
+  · exact mem_union_left _ (mem_union_left _ (mem_inter.1 h).1)
+  · have h1 := (mem_filter.1 h).2
+    rcases mem_union.1 h1 with h2 | h2
+    · exact mem_union_right _ (mem_filter.2 ⟨mem_univ _, h2⟩)
+    · exact mem_union_left _ (mem_union_right _ (mem_filter.1 h2).2.1)
+
+/-- **Every term of the two-sided expansion is a combination of pairs of noisy circuits with
+their faults in its locations and the forced locations** (`docs/research/
+noncommuting_bath_proof.md`, Lemma 4). -/
+theorem Yterm_mem {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
+    {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
+    (f : Fin T × Slot L → H) (ψ : (Toric.Edge L → F2) → ℂ)
+    (i : Finset (Finset (Fin T × Slot L)) × Finset (Fin T × Slot L) × Finset (Fin T × Slot L)) :
+    Yterm M ℓ N f ψ i ∈
+      twoSpan M ℓ ψ (fun _ : Unit => 1) (univ.biUnion (locs i) ∪ forcedLocs G) := by
+  unfold Yterm
+  split_ifs with hi
+  swap
+  · exact Submodule.zero_mem _
+  obtain ⟨ι, _, t, D, D', hD, -, hKe⟩ := charBounded_edgeProd f i.1
+  have hk : ∀ w w' : FreeMonoid (Letter L T),
+      w.toList.map letterPer = canon (fun t : Fin T => t) →
+      w'.toList.map letterPer = canon (fun t : Fin T => t) →
+      ∏ e ∈ i.1, edgeK f e w w' = ∑ j, t j * (FreeMonoid.lift (monoChar (D' j)) w' *
+        FreeMonoid.lift (monoChar (D j)) w) := by
+    intro w w' hw hw'
+    exact (hKe w w' hw hw').trans (sum_congr rfl fun j _ => by ring)
+  rw [pairHist_congr (fun rs => msupp_paths M ℓ N i.2.1 rs)
+    (fun rs => msupp_paths M ℓ N i.2.2 rs) hk, pairHist_kernel_sum]
+  simp only [pairHist_kernel_smul]
+  rw [red_sum_smul]
+  refine Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ ?_
+  rw [red_monoPairs]
+  have hsub : ∀ (C Φ : Finset (Fin T × Slot L)), C ⊆ i.1.biUnion id →
+      Φ ⊆ univ.biUnion (locs i) → Φ ∪ C ∪ forcedLocs G ⊆ univ.biUnion (locs i) ∪ forcedLocs G := by
+    intro C Φ hC hΦ
+    refine union_subset_union (union_subset hΦ (hC.trans ?_)) subset_rfl
+    exact subset_biUnion_of_mem (locs i) (mem_univ (0 : Fin 3))
+  refine Submodule.subset_span ⟨_, _, fun rs => PeriodAmplitudes.faultSpan_mono
+    (hsub _ _ (hD j).1 ?_) (faultFamily_mono N (D j) i.2.1 rs), fun rs =>
+    PeriodAmplitudes.faultSpan_mono (hsub _ _ (hD j).2 ?_) (faultFamily_mono N (D' j) i.2.2 rs),
+    rfl⟩
+  · exact subset_biUnion_of_mem (locs i) (mem_univ (1 : Fin 3))
+  · exact subset_biUnion_of_mem (locs i) (mem_univ (2 : Fin 3))
+
 end LocalDecoder.Sweep.Circuit
