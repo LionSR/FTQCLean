@@ -91,6 +91,34 @@ Lake (arXiv:2510.08056) and Selub–Bhardwaj–Lake (arXiv:2609.11457) have `exp
 unspecified, with polylogarithmic and smaller memory. Whether `exp(-Ω(L))` is possible with
 polylogarithmic memory is open here.
 
+## Statement 5 (reaction time of logical measurements)
+
+A block is read out qubit by qubit: `b = c + z`, `c` a uniformly random cycle, the logical outcome is
+the winding number of `c`, and `z` are independent errors of rate `p`; `D ≥ 2`.
+
+* *Communication.* If the announcement depends on a ball of radius `t`, `2t + 2 ≤ L`, it is wrong with
+  probability exactly `1/2`, also without noise: a straight loop avoids the ball.
+* *Decoding.* Let parities be free: the announcement is any sum modulo 2 of functions of balls of
+  radius `t`. For `t ≤ c log L` it is wrong with probability at least `(1 - exp(-√L))/2`. Proof: take
+  `K ~ L/t` parallel rings and average over their logical bits. On one ring a sum `F` of local
+  functions that is right for `y` and for `y + 1` changes under the flip of all bits, so (by
+  inclusion–exclusion) under the flip of one or two neighbouring blocks. Hence the error on one ring
+  is at least `η = (λ/2)^(8w)/4`, `w = 2t+1`, *independently of the length of the ring*. Rings are
+  independent given the other bits, so the correlation is at most `(1-η)^K`.
+* *Upper bound.* For `n` adaptive logical measurements windows of radius `6R` give all outcomes right
+  except with probability `n (T+1) L^D (r^L + r^(R+1))`. This is a union bound over Statement 4.
+
+So with free parities the reaction time is `Θ(log L)` for fixed `n` and error `1/poly(L)`, set by
+decoding; with nearest-neighbour signals it is at least `(L-2)/2`, set by communication.
+
+## Statement 6 (latency and failure probability)
+
+For every machine with nearest-neighbour signals, whatever its memory, whose corrections are complete
+`ℓ` rounds after the last measurement: failure at least `λ^(2ℓ+3)/2`. With Statement 4 the failure
+probability for latency `ℓ` is `exp(-Θ(min(ℓ, L)))` up to the factor `N`, for small `p`. So
+`exp(-Ω(L))` with polylogarithmic latency is impossible. Open: `exp(-Ω(L))` with polylogarithmic
+*memory* and latency of order `L`, or with an ideal decoder at the end.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `o(log² L)`; circuit-level noise; faulty or
@@ -114,3 +142,9 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
   `FTQCLean/Binary/UnionFindAutomatonRule.lean`, `FTQCLean/FT/LocalMemory.lean`
   (`prob_memory_fail_le`, `correction_congr`, `card_site_le`), `FTQCLean/FT/LocalMemoryWindow.lean`
   (`prob_memory_fail_log_le`, `prob_window_memory_fail_le`).
+* Statement 5: proved. `FTQCLean/FT/RingParity.lean`, `FTQCLean/FT/ParityReadout.lean`,
+  `FTQCLean/FT/ReactionTime.lean` (`errorProb_eq_half_of_ball`, `errorProb_ge`,
+  `exists_errorProb_ge_of_le_log`), `FTQCLean/FT/ReactionTimeUpper.lean` (`prob_transcript_ne_le`,
+  `prob_transcript_ne_log_le`).
+* Statement 6: proved. `FTQCLean/FT/LocalMemoryLower.lean` (`prob_stream_valid_le`,
+  `prob_stream_not_valid_ge`).
