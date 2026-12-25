@@ -199,6 +199,16 @@ search in which single-parent vertices have at most one single-parent child, so 
 Not covered: edges linked to fewer than two others (the merging reduction), qubits in one or in three
 or more `X` checks, `Z` generators that are two disjoint `2`-cycles, disconnected graphs.
 
+### Gaps found in the proposed extensions (paper check only)
+
+* Merging an edge `e` with link degree `≤ 1` (partner `f`) needs `e` and `f` to be each other's only
+  partner: a `Z` check containing `f` but not `e` anticommutes with `X_e X_f`. One-sided cases are
+  open and may break linear growth.
+* The class of Wang et al. contains degree-2 vertices, whose edges have one partner each, so it is
+  covered only after the symmetric merge.
+* Half-edges with `Z` checks that are open paths between boundary half-edges (rough boundaries) break
+  the key step; planar geometry, not the combinatorics, bounds their effect.
+
 ### Limits of A1
 
 For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi (2202.00119)
