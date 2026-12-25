@@ -1419,7 +1419,9 @@ and none of this has been refereed.
   Quantum/Code/RainsMoreover, with the shadow LP for codes of any dimension `K`,
   `QCode.not_distGE_of_shadowLPK`), **on paper for every `t`** (`rains_moreover_every_t.md`, not
   refereed: the same family has closed-form weights, quadratic in `m` times a falling factorial,
-  and a residue proof with `z = −s/(4+3s)`; exact checks for `t ≤ 60`); reduced by averaging over Haar-random 2-dim subcodes
+  and a residue proof with `z = −s/(4+3s)`; exact checks for `t ≤ 60`; refereed,
+  `referee_rains_moreover.md`: correct for every `t`, by independent sympy and exact checks up to
+  `t = 90`; Lean in progress); reduced by averaging over Haar-random 2-dim subcodes
   (Weingarten) to the `K = 2` LP at `6t−1` with one extra row `10A_d ≥ B_d` (exact for `t ≤ 4`;
   the `K = 2` feasible set there is the single extremal enumerator for `t ≤ 3`, the
   enumerator-level form of the structural part); the structural part is not treated. An explicit dual certificate of the general-code shadow LP at

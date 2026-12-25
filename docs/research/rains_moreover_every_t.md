@@ -13,8 +13,9 @@ This note continues `rains_thm15_proof.md` §10, and its notation is that of §1
 any ((6m − 1, K, 2m + 1)) is the even subcode of a ((6m − 1, 1, 2m + 1)) (in particular, K = 2)."
 
 **Proved here:** the dimension statement only, i.e. no qubit code `((6t − 1, K, 2t + 1))` with
-`K ≥ 3` exists, impure and nonadditive codes included. Since the case `K ≤ 1` is trivial and
-`K = 2` codes exist, this is exactly "in particular, K = 2".
+`K ≥ 3` exists, impure and nonadditive codes included. So every such code with `K > 1`
+has `K = 2`, which is the count in "in particular, K = 2" (that `K = 2` codes exist is neither
+proved nor needed here).
 
 **Not proved:** the structural statement, that the code is the even subcode of a
 `((6t − 1, 1, 2t + 1))` code.
