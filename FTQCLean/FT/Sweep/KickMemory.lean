@@ -45,10 +45,8 @@ model needs `η` below the rate `q`.
 
 ## What is not proved
 
-* The trace distance of the state averaged over the field: the theorem bounds the mean of a
-  function `g` that dominates the trace distance for every realization. With measurability of the
-  noise in `x`, convexity of the trace distance gives the bound for the average state; this is not
-  done here.
+* The state averaged over the field is treated in `KickMemoryMean.lean`
+  (`field_kick_memory_mean`), under measurability of the entries of the state in the field.
 * The choice of the scale `K` as a function of `L`, which gives a bound `exp(-c L^κ)` with
   `κ = log₂ β / 7`.
 * The construction of a `ForcedPeriodNoise` from the kicks and a period Hamiltonian, round by
@@ -196,7 +194,7 @@ theorem field_kick_memory (h2 : 2 ≤ L) {Kt m : ℕ} (hm : m + 1 = 20 * Kt)
     ∃ g : (Var L T J → ℝ) → ℝ,
       (∀ x, traceDistance (vecMulVec ψ (star ψ))
         (periodState (planeSweeper m) (2000 * 128 ^ m + 30) (fun t => (N x t).U)
-          (fun t => (N x t).D) ψ e) ≤ g x) ∧
+          (fun t => (N x t).D) ψ e) ≤ g x) ∧ Integrable g (fieldLaw L T J) ∧
       ∫ x, g x ∂(fieldLaw L T J) ≤
         Fintype.card (Fin T × Slot L) * Real.exp (-(A * β ^ (20 * Kt + 1))) +
           18 * ((T + 1) * (L : ℝ) ^ 2 * Real.exp (-(A / (2 * β ^ 19)) * (β ^ 20) ^ Kt)) := by
@@ -206,7 +204,17 @@ theorem field_kick_memory (h2 : 2 ≤ L) {Kt m : ℕ} (hm : m + 1 = 20 * Kt)
   have hmem := fun x b => fieldWeight_mem (kids := kidsOf) (adj := boxAdj (L := L))
     (HC := K.boxCause R θ) hτ1 ⟨hc₀, hqA.trans (Real.exp_le_one_iff.2 (by linarith))⟩ x Kt b
   set H := K.highCause R θ Kt
-  refine ⟨fun x => H.indicator 1 x + 18 * ∑ b ∈ topBoxes L T, w x b, fun x => ?_, ?_⟩
+  have hwm : ∀ b, Measurable fun x => w x b := fun b =>
+    measurable_fieldWeight (K.measurableSet_boxCause R θ) Kt b
+  have hwi : ∀ b, Integrable (fun x => w x b) (fieldLaw L T J) := fun b =>
+    Integrable.of_bound (hwm b).aestronglyMeasurable 1 (Filter.Eventually.of_forall fun x => by
+      exact (le_of_eq (Real.norm_of_nonneg (hmem x b).1)).trans (hmem x b).2)
+  have hHi : Integrable (H.indicator (1 : (Var L T J → ℝ) → ℝ)) (fieldLaw L T J) :=
+    (integrable_const (1 : ℝ)).indicator (K.measurableSet_highCause R θ Kt)
+  have hsumi : Integrable (fun x => ∑ b ∈ topBoxes L T, w x b) (fieldLaw L T J) :=
+    integrable_finsetSum _ fun b _ => hwi b
+  refine ⟨fun x => H.indicator 1 x + 18 * ∑ b ∈ topBoxes L T, w x b, fun x => ?_,
+    hHi.add (hsumi.const_mul 18), ?_⟩
   · -- the bound for a fixed field
     change _ ≤ H.indicator 1 x + 18 * ∑ b ∈ topBoxes L T, w x b
     set D := K.boxDeclared R θ τ c₀ x
@@ -229,15 +237,6 @@ theorem field_kick_memory (h2 : 2 ≤ L) {Kt m : ℕ} (hm : m + 1 = 20 * Kt)
       exact (h1.trans (min_le_min_left 1 (mul_le_mul_of_nonneg_left h3 (by norm_num)))).trans
         (min_exp_le hS)
   · -- the mean
-    have hwm : ∀ b, Measurable fun x => w x b := fun b =>
-      measurable_fieldWeight (K.measurableSet_boxCause R θ) Kt b
-    have hwi : ∀ b, Integrable (fun x => w x b) (fieldLaw L T J) := fun b =>
-      Integrable.of_bound (hwm b).aestronglyMeasurable 1 (Filter.Eventually.of_forall fun x => by
-        exact (le_of_eq (Real.norm_of_nonneg (hmem x b).1)).trans (hmem x b).2)
-    have hHi : Integrable (H.indicator (1 : (Var L T J → ℝ) → ℝ)) (fieldLaw L T J) :=
-      (integrable_const (1 : ℝ)).indicator (K.measurableSet_highCause R θ Kt)
-    have hsumi : Integrable (fun x => ∑ b ∈ topBoxes L T, w x b) (fieldLaw L T J) :=
-      integrable_finsetSum _ fun b _ => hwi b
     rw [integral_add hHi (hsumi.const_mul 18), integral_indicator_one
       (K.measurableSet_highCause R θ Kt), integral_const_mul, integral_finsetSum _ fun b _ => hwi b]
     have hC1 : 1 ≤ boxConst τ := by
