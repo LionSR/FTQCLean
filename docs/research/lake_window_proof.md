@@ -962,3 +962,68 @@ the sizes we can test, is not enough. Testing Δ against W needs minimal weights
 growing width. The present greedy minima (W ≈ 10–25) cannot resolve a scaling. **Status: open.**
 The deterministic target remains a chain-length bound (§13, Lemma Lk). A probabilistic version
 would need "Δ ≥ c·(weight of the island)".
+
+## 15. Chains lengthen but their links shrink: Lemma LS, and XB with a λτ term
+
+**Chain length grows with the history** (`nl_chainlen.c`, hill-climb on 10·maxlen + Xratio; the
+chain length counts events, the terminal early one included):
+
+| v | N = 80 | N = 160 | N = 250 | W |
+|---|---|---|---|---|
+| 3 | 3 (c = 34) | 4 (c = 63) | **5** (c = 105) | 6–10 |
+| 4 | 2 | 3 | 3 | — |
+| 6 | 2 | 2 | — | — |
+
+So **Lemma Lk (chain length ≤ an absolute L₀) looks false at v = 3**: the length grows with the
+available pre-τ excess c, not with W. Yet κ stays ≈ 1.9 on these sets.
+
+**The mechanism: geometric link shrinkage.** The length-5 chain at v = 3
+(`long_chain_v3.txt`, τ = 10) has X-events L(25) → R(34) → L(39) → R(42) → L(44). The excesses
+chain as (c_out → next c_in) = 24 → 21 → 15 → 7 → 6, decreasing as Step 3 says, and the link
+durations are 9, 5, 3, 2.
+
+**Lemma LS (link shrinkage; paper proof from Step 1 and Lemma R).** Let u″ < u′ < u be
+consecutive events of one chain, all ≥ t₀ = τ + ⌈W/(v−2)⌉, with u″, u on the right and u′ on the
+left (or mirrored). Let A = u − u′ and B = u′ − u″, and let n be the number of X-events of the
+right frontier strictly between u″ and u. Then
+
+  A(v + 1) ≤ B(v − 1) + 2 + 2n.
+
+*Proof.*
+- Lemma R gives F_R(u) = F_L(u′) + Av and F_R(u″) = F_L(u′) + Bv, so F_R(u) − F_R(u″) = v(A − B).
+- Frontier drift (Step 1) gives F_R(u) ≤ F_R(u″) + 1 − (u − u″ − 1) + 2n, i.e.
+  F_R(u) − F_R(u″) ≤ 2 + 2n − (A + B).
+- Combining: v(A − B) ≤ 2 + 2n − A − B. ∎
+
+On the length-5 chain the lemma holds **with equality at every link**:
+- 5·4 = 9·2 + 2;
+- 3·4 = 5·2 + 2;
+- 2·4 = 3·2 + 2.
+
+Here n = 0: the frontier moves inward at every step between the chain's own X-events.
+
+**Consequence (chains without interleaving, n = 0).** The links shrink like
+A_{i+1} ≤ ((v−1)A_i + 2)/(v+1), towards the fixed point A* = 1. The geometric part sums to
+≤ (v+1)/2·A₀ + O(log A₀). After that only unit links remain. A unit link has span ≈ v, which is
+the lock at gap v + 1, and it can repeat only while c keeps decreasing (Step 3), i.e. at most
+c ≤ (τ+1)v times. Hence
+
+  lateness ≤ W/(v−1) + (v+1)/2·S_max/(v−1) + O(log W) + (τ + 1)v,
+
+which is **XB(κ = O(v), λ = v)**.
+
+**This form is enough.** By §5(3), a λτ term is tolerated in the multi-scale recursion
+(τ_k ≤ (1+λ)τ_{k−1} + 2CQ^k + C₀) whenever 1 + λ < Q. Q is free, so take Q > v + 1. The widths
+stay linear (a = 1 in §11), because the λτ term enters the time recursion, not the width
+recursion. So the gate becomes:
+
+**Remaining open: interleaving.** Lemma LS carries +2n, where n counts the frontier's X-events
+between the chain's own events (other chains, by the order-preserving partner map, Step 4).
+- The numerics have n = 0 on the longest chains found.
+- A proof must bound Σn over a chain, e.g. by ≤ the number of chains crossing the window, which
+  the early window bounds by ≤ 2⌈W/(v−1)⌉ (Step 2). That gives an additive O(W) per link, which
+  breaks the geometric shrinkage unless it is shared out.
+- This is the last gap: **bound the interleaving in Lemma LS** (paper; open).
+
+Status: XB(κ, λ) for non-interleaved chains is proved on paper from Steps 1–4 plus Lemma LS.
+Interleaved chains are open.
