@@ -252,7 +252,8 @@ of `‖H i S t‖` over the sets with `q ∈ S` is at most `ρ ^ m`, `ρ ≤ lin
 data and reference system changes by at most `4 * linkedBound T L ρ` in trace distance.
 
 This is the noise of Aharonov, Kitaev and Preskill, arXiv:quant-ph/0510231, who treat `m = 2` and
-mention `m = 3` with the same root of the strength; see also Preskill, arXiv:1207.6131, Theorem 1.
+mention `m = 3`, where the rate is the cube root of the strength (here `ρ = η ^ (1 / m)`); see
+also Preskill, arXiv:1207.6131, Theorem 1.
 It is their noise model for another scheme, not an answer to an open question. -/
 theorem many_body_threshold (hL : 8 ≤ L) (hm : 0 < m) (hN : IsCoupling HB H)
     {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ linkedRate)
@@ -323,7 +324,9 @@ theorem long_range_threshold (hL : 8 ≤ L) (hN : IsCoupling HB H)
 /-! ### Power laws -/
 
 /-- The distance of the cells of two qubits on the torus, in the maximum norm. In odd half rounds
-the positions are those on the dual lattice, `-x` for `x`, which has the same distances. -/
+the positions are those on the dual lattice, `-x` for `x`, which has the same distances. Distances
+are between the base vertices of the cells, so a power law in the physical distance of the qubits
+gives one in `qdist` up to a constant factor of order `2 ^ α`. -/
 def qdist (q q' : Anc L ⊕ Dat L) : ℕ := circ' ((cellOf q').1 - (cellOf q).1)
 
 /-- At the distance `r` there are at most `1024 (r + 1) ^ 3` qubits. -/

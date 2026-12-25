@@ -1667,8 +1667,8 @@ and none of this has been refereed.
   at most `m` qubits with total strength `≤ ρ^m` at each qubit), `long_range_threshold` (AKP's
   pairs, `∑_{q'} g_{qq'} ≤ η ≤ p₀²`, bound with `√η`) and `power_law_threshold` (couplings
   `λ(1+d)^{−α}`, `α > 4` on the 4D lattice). AKP's noise model for a measurement-free memory, not a
-  new answer to an open question; the coupling bound is per step, not pointwise in time (stronger
-  than AKP's (5) for time-dependent couplings); `α ≤ 4` not treated; LongRange refereed faithful to
+  new answer to an open question; the hypothesis is AKP's (5) at each time (time unit `t₀ = 1`);
+  `α ≤ 4` not treated; LongRange refereed faithful to
   AKP (addendum in `referee_dklp_hamiltonian.md`). Statement refereed faithful
   (`referee_dklp_hamiltonian.md`: no hidden triviality, `η` is exactly the AGP/AKP noise strength
   with `t₀ = 1`). Prior art
