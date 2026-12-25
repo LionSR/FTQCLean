@@ -1840,3 +1840,4 @@ import FTQCLean.FT.Lake.FiniteVIsland
 import FTQCLean.FT.MergeSplit.LayoutDecoding
 import FTQCLean.FT.Sweep.ChannelMemory
 import FTQCLean.FT.VerifiedCat.AcceptRound
+import FTQCLean.FT.VerifiedCat.OctagonFew

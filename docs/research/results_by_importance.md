@@ -96,7 +96,10 @@ and none of this has been refereed.
    every face check uses only qubits within distance 6 of its face and nearest-neighbour gates, the
    logical check is a comb along the data rows with nearest-neighbour gates only, and the same
    fault tolerance holds; the comb has `O(n)` qubits and grows in linear depth, faces are checked
-   one after another. `VerifiedCat.octagon_round_accept`: fault-free rounds accept the magic state
+   one after another. `VerifiedCat.octagon_local_cultivation_few`: 8 rounds per face check suffice
+   at every distance (a check touching at most `R` data qubits needs no more than `R` rounds); the
+   logical check still uses `2k + 1` rounds, and a single path-grown cat cannot do with fewer (an
+   informal obstruction, not proved). `VerifiedCat.octagon_round_accept`: fault-free rounds accept the magic state
    with certainty (summed over all accepted readout strings), and noisy rounds whose branches
    contain the fault-free ones scaled by `√cᵢ` accept with probability at least `∏ cᵢ`; with the
    exact location counts this gives the standard `(1-p)^{O(k³)}` per round, not derived from a
