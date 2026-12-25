@@ -672,7 +672,8 @@ and none of this has been refereed.
    whether `T`-direction states with `r < √(3/7)` are distillable; since `r₁ > √(3/7)`, it rules
    out one family used once and says nothing about the threshold itself. `n = 2` is presumably
    known (Reichardt). Computer searches (C, not Lean; `docs/research/bk_tdirection.md`): no
-   one-logical-qubit code with `n ≤ 7`, used once, improves `r = 0.654`, nor do two-step protocols
+   one-logical-qubit code with `n ≤ 8` (for `n = 8`: all 12346 graphs, about `8 × 10⁸` codes), used
+   once, improves `r = 0.654`, nor do two-step protocols
    with both codes of length `≤ 5`.
 
 17c. **No bias-preserving continuous evolution of `n` qubits reaches a non-diagonal gate.**
