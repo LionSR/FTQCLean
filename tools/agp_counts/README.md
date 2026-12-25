@@ -88,6 +88,12 @@ space rather than by enumeration:
 - pairs with exactly one location in the second error correction and the other before it;
 - pairs that contain a `T` or `T†` gate.
 
+`betacnt.py` prints how many pairs each kind removes:
+
+- the first kind removes 73;
+- the third removes 12, all with both locations in the first half, so among the 73;
+- the second removes none.
+
 With those pairs removed, 2330 remain, and the matrix by types of location agrees in every
 entry with the paper's `β`:
 
@@ -102,4 +108,4 @@ entry with the paper's `β`:
 ```
 
 The 73 pairs that the enumeration alone does not remove all have both locations in the first
-half.
+half. What a theorem would need is in `docs/paper-gaps/agp_aprep_count.tex`.
