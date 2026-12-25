@@ -156,3 +156,37 @@ formalization of Lemmas 1–2 can proceed. §5's parameters follow. (FD) needs:
 * fault-unit weights and fault distance, which covers hooks;
 * a scope restriction on the round's logical gate, or a spread-aware exponent;
 * the full-generating-set-per-round assumption stated as such.
+
+## Addendum: the version at 2936b9bf (§8, the response to the preliminary notes)
+
+**(1) Can high-weight junk with a logical error contribute more than once over the `M` rounds?
+No: the claim holds.**
+
+* **Bad events before the last round.** The exponent `τ` enters only through `‖y'_k‖` in
+  Lemma 4, the junk output of a bad event at round `k`. By Lemma 3 this term is propagated
+  through the later good rounds with the factor `θ₂^{j−k}`. Junk survives a round only through a
+  hiding fault, `ρ = η`, and `θ₂ ≤ 0.318` is a crude bound on that.
+* **Summing over `k`.** The sum over `k` is geometric, `Σ_k θ₂^{j−k} ≤ 1.47`. So the end term
+  `6(τ+2)(8η)^τ` counts once, not `M` times.
+* **Junk that returns to no junk.**
+  * Junk carrying a logical error that returns to `e₀` through good rounds keeps its logical error
+    in `ξ`, the `φ^⊥` part, because `S ⊗ U` preserves `φ^⊥`.
+  * It is charged by `N(y')`, with weight `(4η)^{w'}` on top of `(8η)^{w+e(w,w')}`. The total
+    exponent is `≥ w + w' + e ≥ d`, which is the bulk term.
+* **Several bad events.** These are covered because Lemma 1's cone is on the full `x ∈ 𝒱 ⊗ L`.
+  Junk of weight `w` has amplitude `≤ (8η)^w X₀` whatever its logical content. The bootstrap then
+  controls `X₀`.
+
+**(2) Blocks with a complete generating set.** Accepted as stated: `n_block q ≤ 1/(132e)`.
+
+**(3) Weights in faults: fixable, as worded.**
+
+* "`w(s)` = the least number of faults that produce `s`" does not obviously satisfy (FD1) when
+  the junk came from earlier rounds. (FD1) needs `w(s') ≤ w(s) + k` and `w(s) ≤ w(s') + k`, a
+  triangle inequality.
+* The word metric does satisfy it. Take `c(E)` = word length in the set of single-fault data
+  errors (hooks included), `w(s) = min_{syn E = s} c(E)`, and `d` = least `c` of a nontrivial
+  logical. With this metric both (FD1) and (FD2) follow.
+* My earlier point (ii) is not yet addressed. (FD1) needs that set of errors to be invariant under
+  the round's logical circuit. A transversal CNOT between two blocks spreads junk. The scope
+  should be restricted, or the exponent made spread-aware.
