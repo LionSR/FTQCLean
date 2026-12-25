@@ -397,3 +397,41 @@ lower bound for this window is known to me.
   correctable by Lemma 3.5 and pairwise disconnected. The open point is whether the boundary minus
   `O(n/r)` "corner" vertices splits into pairwise disconnected pieces of size `< d`. This is the
   step that the grid geometry gives for free in the Bravyi–Poulin–Terhal argument. No result yet.
+
+### C1, planar case: the r-division route (not completed)
+
+Literature: `k d² = O(n)` for codes with planar (or `c = 1/2`) connectivity graphs is not proved. The
+known results are `k d = O(n)` (Baspin–Krishna 2106.00765, Cor. 24; their Sec. 3.2: "we cannot
+rederive the Bravyi-Poulin-Terhal bound") and `k d^{3/2} = O(n)` (2307.03283, Thm 1.1). Keyword
+searches of arXiv found nothing later.
+
+The route, for a planar graph `G` of maximum degree `Δ`:
+
+* Take an `r`-division with `r = ε² d²`. Region interiors have size `≤ r` and outer boundary
+  `O(√r) ≤ d/4`, so they are d-correctable (2307.03283, Lemma 3.5). Interiors of different regions
+  are not adjacent, so their union `A` is d-correctable (Union Lemma).
+* The boundary vertices number `O(n/√r)`. The BPT-type step would need a set `C` of `O(n/r)`
+  boundary vertices whose removal splits the rest into pairwise non-adjacent d-correctable pieces.
+
+Where it fails:
+
+* The natural pieces, vertices in exactly the regions `R, R'`, are not pairwise non-adjacent. An
+  interior edge of a region `R` (a chord) can join a vertex of the piece `{R, R'}` to a vertex of
+  the piece `{R, R''}` without passing through a vertex of three regions. An `r`-division does not
+  bound the number of such chords below `O(n/√r)`.
+* Breaking the boundary graph into pieces of size `< d` with planar separators costs
+  `O((n/√r)/√d)` vertices. With `r ≍ d²` this is `n/d^{3/2}`, which only recovers Thm 1.1 of
+  2307.03283.
+* Pieces of size up to `d²` would be needed. Lemma 3.5 makes those correctable only if their outer
+  boundary is `≤ d/4`, and a piece of the boundary graph has its interior neighbours in its outer
+  boundary. That is the same obstruction as their Remark 3.7.
+
+Candidate counterexamples considered:
+
+* Hyperbolic closed surfaces give `k ≍ n`, `d ≍ log n`, so `k d² ≫ n`. Their connectivity
+  graphs are expanders, not `O(√r)`.
+* Abelian covers have `O(√r)` separators but bounded systole.
+* Whether a surface family has `O(√r)` separators and systole `→ ∞` with `k ≍ n` is the question.
+  Such a family would refute the conjecture for codes at `c = 1/2`.
+
+No result either way. Nothing to formalize yet.
