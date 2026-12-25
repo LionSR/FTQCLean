@@ -50,14 +50,6 @@ def Good (U : LinearCode (ZMod 2) ι) {j : ℕ} (s : Fin j → ι → ZMod 2) : 
   LinearIndependent (ZMod 2) (Fin.cons 1 s : Fin (j + 1) → ι → ZMod 2) ∧ span1 s ≤ U ∧
     span1 s ≤ (span1 s).dual
 
-/-- Over `𝔽₂`, `v · v = v · 𝟙`. -/
-theorem dotProduct_self (v : ι → ZMod 2) : v ⬝ᵥ v = v ⬝ᵥ 1 := by
-  simp only [dotProduct, Pi.one_apply, mul_one]
-  refine sum_congr rfl fun i _ => ?_
-  generalize v i = a
-  revert a
-  decide
-
 theorem one_dotProduct_one (hn : Even (Fintype.card ι)) : (1 : ι → ZMod 2) ⬝ᵥ 1 = 0 := by
   simp only [dotProduct, Pi.one_apply, mul_one, sum_const, card_univ, nsmul_eq_mul]
   exact (ZMod.natCast_eq_zero_iff_even).2 hn
@@ -198,15 +190,6 @@ theorem card_good_top (hn : Fintype.card ι = 2 * m) (r : ℕ) :
     omega
 
 omit [Nonempty ι] in
-theorem one_mem_of_isSelfDual {C : LinearCode (ZMod 2) ι} (hC : C.IsSelfDual) :
-    (1 : ι → ZMod 2) ∈ C := by
-  rw [← hC, mem_dual]
-  intro x hx
-  rw [← dotProduct_self]
-  rw [← hC] at hx
-  exact mem_dual.1 hx x (hC.symm ▸ hx)
-
-omit [Nonempty ι] in
 theorem finrank_of_isSelfDual (hn : Fintype.card ι = 2 * m) {C : LinearCode (ZMod 2) ι}
     (hC : C.IsSelfDual) : finrank (ZMod 2) C = m := by
   have := finrank_dual_add_finrank C
@@ -220,7 +203,7 @@ theorem card_good_selfDual (hn : Fintype.card ι = 2 * m) {C : LinearCode (ZMod 
     #(univ.filter fun s : Fin r → ι → ZMod 2 => Good C s) =
       ∏ j ∈ range r, (2 ^ m - 2 ^ (j + 1)) := by
   induction r with
-  | zero => exact card_good_zero C (one_mem_of_isSelfDual hC) ⟨m, by omega⟩
+  | zero => exact card_good_zero C hC.one_mem ⟨m, by omega⟩
   | succ r ih =>
     rw [card_good_succ C _ fun s hs => ?_, ih, prod_range_succ]
     have hle : C ≤ (span1 s).dual := by

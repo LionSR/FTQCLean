@@ -80,9 +80,6 @@ omit [Fintype ι] in
 theorem mask_apply [DecidableEq ι] (D : Finset ι) (x : ι → F2) (i : ι) :
     mask D x i = if i ∈ D then 0 else x i := rfl
 
-omit [Fintype ι] in
-theorem ne_zero_iff_eq_one (u : F2) : u ≠ 0 ↔ u = 1 := by revert u; decide
-
 /-- Residues of codewords other than `0, c` have weight at least `⌈w / 2⌉`. -/
 theorem le_two_mul_hammingNorm_mask [DecidableEq ι] {c x : ι → F2} {w : ℕ} (D : Finset ι)
     (hDc : ∀ i, i ∈ D ↔ c i ≠ 0) (hD : #D = w)

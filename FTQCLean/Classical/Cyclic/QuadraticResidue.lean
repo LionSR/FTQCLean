@@ -39,17 +39,10 @@ theorem exists_lift [CharP L 2] (hα : α ^ p = 1) (hp2 : p ≠ 2) (h2 : IsSquar
     ∃ g : F2[X], g.map (algebraMap F2 L) = qrPoly p α :=
   QuditQR.exists_lift hα hp2.symm (by exact_mod_cast h2)
 
-/-- The coordinate sum of a binary word is the parity of its weight. -/
-theorem sum_eq_natCast_hammingNorm {ι : Type*} [Fintype ι] (c : ι → F2) :
-    ∑ i, c i = (hammingNorm c : F2) := by
-  rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => F2.eq_one_of_ne_zero (mem_filter.1 hi).2,
-    sum_const, nsmul_eq_mul, mul_one]
-  rfl
-
 /-- A binary word with nonzero coordinate sum has odd weight. -/
 theorem odd_of_sum_ne_zero {ι : Type*} [Fintype ι] {c : ι → F2} (h : ∑ i, c i ≠ 0) :
     Odd (hammingNorm c) :=
-  ZMod.natCast_eq_one_iff_odd.1 (F2.eq_one_of_ne_zero (sum_eq_natCast_hammingNorm c ▸ h))
+  ZMod.natCast_eq_one_iff_odd.1 (F2.eq_one_of_ne_zero (sum_zmod_two_eq_hammingNorm c ▸ h))
 
 open QuditStabCode
 

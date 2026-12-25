@@ -137,7 +137,7 @@ theorem four_dvd_hammingNorm (hα : IsPrimitiveRoot α p) (hneg : ¬IsSquare (-1
   have hN0 : N 0 = #S := by simp [N]
   obtain ⟨b, hb⟩ : 2 ∣ ∑ k ∈ Q p, N k := dvd_sum fun k _ => (hN k).two_dvd
   obtain ⟨a, ha⟩ : 2 ∣ #S := by
-    have h := sum_eq_natCast_hammingNorm c
+    have h := sum_zmod_two_eq_hammingNorm c
     rwa [hsum, eq_comm, ZMod.natCast_eq_zero_iff, hw] at h
   rw [hsumN, hN0, hb, ha] at hsplit
   rw [hw, ha]
@@ -272,7 +272,7 @@ theorem le_dual_of_four_dvd {ι : Type*} [Fintype ι] {C : LinearCode F2 ι}
   have h3 := h _ (C.add_mem hx hy)
   have heven : 2 ∣ hammingNorm (fun i => x i * y i) := by omega
   have : x ⬝ᵥ y = (hammingNorm (fun i => x i * y i) : F2) := by
-    rw [dotProduct, ← sum_eq_natCast_hammingNorm (fun i => x i * y i)]
+    rw [dotProduct, ← sum_zmod_two_eq_hammingNorm (fun i => x i * y i)]
   rw [this, ZMod.natCast_eq_zero_iff]
   exact heven
 

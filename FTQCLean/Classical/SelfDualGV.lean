@@ -119,10 +119,10 @@ theorem card_cons_selfDual {m : ℕ} [Nonempty ι] (hn : Fintype.card ι = 2 * m
       ∏ j ∈ range r, (2 ^ m - 2 ^ (j + 2)) := by
   have hve : (1 : ι → ZMod 2) ⬝ᵥ v = 0 := by
     rw [← hC] at hvC
-    exact mem_dual.1 hvC 1 (one_mem_of_isSelfDual hC)
+    exact mem_dual.1 hvC 1 hC.one_mem
   induction r with
   | zero =>
-    rw [filter_true_of_mem fun t _ => good_cons_zero C (one_mem_of_isSelfDual hC) ⟨m, by omega⟩
+    rw [filter_true_of_mem fun t _ => good_cons_zero C hC.one_mem ⟨m, by omega⟩
       hvC hv0 hv1 hve t, card_univ, Fintype.card_unique, prod_range_zero]
   | succ r ih =>
     rw [card_succ_of_snoc _ _ (fun t w => w ∈ C ∧
@@ -260,7 +260,7 @@ theorem exists_selfDual_le_hammingNorm [DecidableEq ι] {m d : ℕ} (hn : Fintyp
       rw [← one_dotProduct_eq_zero_iff]
       have := C.property
       rw [← this] at hxC
-      exact mem_dual.1 hxC 1 (one_mem_of_isSelfDual C.property)
+      exact mem_dual.1 hxC 1 (IsSelfDual.one_mem C.property)
   rw [sum_congr rfl h3, ← sum_filter, sum_const, smul_eq_mul, filter_filter] at h2
   have h4 : #(univ.filter fun x : ι → ZMod 2 =>
       (0 < hammingNorm x ∧ hammingNorm x < d) ∧ Even (hammingNorm x)) ≤ 2 ^ (m - 1) := by

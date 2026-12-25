@@ -75,7 +75,7 @@ theorem A_compl (hα : IsPrimitiveRoot α 23) (hg : g.map (algebraMap F2 L) = qr
   have h1 : (1 : ZMod 23 → F2) ∈ gen 23 g := QuditQR.one_mem hα hg
   unfold A
   refine card_nbij' (· + 1) (· + 1) (fun c hc => ?_) (fun c hc => ?_)
-    (fun c _ => add_one_add_one c) (fun c _ => add_one_add_one c)
+    (fun c _ => F2.vec_add_add_cancel c 1) (fun c _ => F2.vec_add_add_cancel c 1)
   · simp only [coe_filter, Set.mem_ofPred_eq, mem_words] at hc ⊢
     refine ⟨add_mem hc.1 h1, ?_⟩
     rw [hammingNorm_add_one, ZMod.card, hc.2]
