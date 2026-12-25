@@ -27,7 +27,12 @@ Other conventions used here:
 
 ## Literature
 
-No answer after 2003 was found. A search (Dec 2026) turned up only the paper itself and slides
+Harrow and Lowe, "Optimal quantum circuit cuts with application to clustered Hamiltonian
+simulation" (arXiv:2403.01018, PRX Quantum 6, 010316 (2025)), eq. (31), use the same
+`Z₄`-phase averaging identity and define `R_c(U) = 1 + 2R(J_U)`, without settling HN's question
+(per the referee; not rechecked here).
+
+No other answer after 2003 was found. A search (Dec 2026) turned up only the paper itself and slides
 of the talk.
 
 ## Result (numerical, with an analytic upper bound)
@@ -76,8 +81,16 @@ trace-preserving operation, and `R_s(U) ≤ 1`.
 
 Both inequalities (73) and (74) are strict for this `U`, as HN suspected. Random qubit–qutrit
 unitaries also give gaps of 0.08 to 0.23 (PPT lower bound for `R_g` against the exact `R(ρ(U))`).
-The qubit-controlled qutrit shift and `Z₃`, and the qutrit SUM gate, give equality; they satisfy
-the hypothesis of Theorem 5.
+The qubit-controlled qutrit shift and `Z₃`, and the qutrit SUM gate, give equality numerically.
+Correction (from the referee's review): the controlled shift and controlled `Z₃` do not satisfy
+the hypothesis of Theorem 5. In the operator Schmidt decomposition
+`U = I ⊗ (I+V)/2 + Z ⊗ (I−V)/2` the operators `(I±V)/2` are not proportional to unitaries. For a
+qubit-controlled `V` on `ℂ^d`, the Choi vector has Schmidt coefficients `(1 ± |c|)/2` with
+`c = tr V/d`. So `R(ρ(U)) = √(1 − |c|²)`, and the four-phase construction above gives
+`R_s(U) ≤ 1`. The two agree, so equality holds, exactly when `tr V = 0`. For
+`V = diag(1, 1, −1)` this gives `c = 1/3` and `R(ρ(U)) = 2√2/3`. The referee states that the gap
+is positive whenever `tr V ≠ 0`; this note checks only `V = diag(1, 1, −1)`. Whether the SUM gate
+satisfies Theorem 5 was not checked here.
 
 Status: proved in Lean in `FTQCLean/Quantum/GateRobustness.lean`
 (`stateRob_lt_globalRob_eq_sepRob`): `R(ρ(U)) ≤ 379/400`, `R(ρ(U)) < R_g(U)`, `R_g(U) = 1`,
