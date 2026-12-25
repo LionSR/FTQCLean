@@ -190,3 +190,44 @@ small `W`. Lake's statement may still hold for the modified rules, or with `C₀
   what the light-cone restriction actually supplies.
 
 Both need a new argument.
+
+## Does the lock survive Lake's cap and modified rules? (numerical check)
+
+**Rules.**
+- *Modified feedback (Def. 4.3, Eq. 38).* The extra motion along `-x̂` is triggered only by moves
+  along axes `a ≠ 1`, normal to `x̂`. In 1D there are none, so the rule reduces to the original
+  feedback. This reading is ours; the paper does not say it.
+- *Cap (Eq. 13, Sec. 4).* `m± ∈ {0, …, m_max}` with `m_max = ⌈log₂ L⌉`. The overflow rule is not
+  stated in the parts read, so both natural ones are tested:
+  - `sat`: `m + 1 > m_max ↦ m_max`;
+  - `reset`: `m + 1 > m_max ↦ 0`.
+
+**Result** (`lake_erosion_stale/capped.py`, `capped2.py`, `capped3.py`). The Lean counterexample's
+fields, clipped to the cap, with `W = v + 1` fixed, clear at:
+
+| `m_max` | 16 | 32 | 64 | 128 |
+|---|---|---|---|---|
+| `v = 3` (`sat` = `reset`) | 6 | 10 | 18 | 34 |
+| `v = 6` (`sat`; `reset`) | 5 | 6 | 10 | 16 |
+
+For `v = 6` the two rules agree except at `m_max = 32`, where `reset` gives 7.
+
+So the lock survives the cap, but only for about `m_max / (v + 1)` steps. A stale value `m₀ + (t+1)v`
+can stay below the cap only while `(t+1) v < m_max`. After that:
+- under `reset`, every stale message has become `0`, so the field is trivial;
+- under `sat`, stale messages read `m_max`, which never beats a genuine reading.
+
+A short random search with hill climbing (`v = 3`, `m_max = 24`, `W = 3, 4, 6`) found nothing slower
+than the clipped lock, and no configuration that never clears.
+
+**Consequence for Lake's Cor. 4.6.** The clearing time `c_v W` has no `m_max` term. With `v = 3`,
+`W = 4` gives `c_v W = 14`, but the clipped lock at `m_max = 128` clears at `34`. So for islands with
+`W ≲ m_max / (c_v (v + 1))` the stated time fails. The bound found numerically is
+`c_v W + O(m_max / v)`, which is `c_v W + O(log L / v)`. This is a small correction, but it is not
+in the statement.
+
+For `m_max < v + 2` the cap is below the island's own reading distance, and the runs are degenerate:
+non-clearing or escaping runs occur. Such caps are excluded above.
+
+**Not proved.** The `O(m_max / v)` bound. The step "after `m_max / v` steps the field is
+effectively trivial" is easy under `reset`. Under `sat` it needs an argument about saturated values.
