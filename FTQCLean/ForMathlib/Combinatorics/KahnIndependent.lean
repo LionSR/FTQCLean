@@ -24,7 +24,8 @@ random independent set. Then
 ## Main results
 
 * `DiscreteEntropy.ent_pair_le_of_mem`: `H(Z, Y) ≤ H(Z) + E log |T(Z)|` if `Y ∈ T(Z)` a.s.
-* `DiscreteEntropy.ent_add_mul_le_log`: a weighted Gibbs bound.
+* `DiscreteEntropy.ent_add_mul_le_log`: a weighted Gibbs bound, for weights that are positive
+  almost surely.
 * `DiscreteEntropy.ent_pair_pi_le`: `H(K, Y) ≤ H(K) + ∑_b H(Y_b | K)`.
 * `Kahn.card_indep_pow_le`: **Kahn's theorem**.
 -/
@@ -84,24 +85,33 @@ theorem ent_pair_le_of_mem (hr : ∀ ω, 0 ≤ r ω) (hr1 : ∑ ω, r ω = 1) (Z
   simp only [mul_neg, sum_neg_distrib] at key ⊢
   linarith
 
-/-- Weighted Gibbs bound: `H(Z) + d · E[log c(Z)] ≤ log ∑_u c(u)^d` for `c > 0`. -/
+/-- Weighted Gibbs bound with `c ≥ 0` and `c(Z) > 0` almost surely:
+`H(Z) + d · E[log c(Z)] ≤ log ∑_u c(u)^d`. -/
 theorem ent_add_mul_le_log (hr : ∀ ω, 0 ≤ r ω) (hr1 : ∑ ω, r ω = 1) (Z : Ω → U)
-    (c : U → ℝ) (hc : ∀ u, 0 < c u) (d : ℕ) :
+    (c : U → ℝ) (hc0 : ∀ u, 0 ≤ c u) (hc : ∀ ω, 0 < r ω → 0 < c (Z ω)) (d : ℕ) :
     ent r Z + d * ∑ ω, r ω * log (c (Z ω)) ≤ log (∑ u, c u ^ d) := by
-  obtain ⟨ω₀⟩ : Nonempty Ω := by
+  obtain ⟨ω₀, hω₀⟩ : ∃ ω, 0 < r ω := by
     by_contra h
-    rw [not_nonempty_iff] at h
-    simp at hr1
+    push Not at h
+    have : ∑ ω, r ω ≤ 0 := sum_nonpos fun ω _ => h ω
+    linarith
   set M := ∑ u, c u ^ d with hMdef
-  have hM : 0 < M := sum_pos (fun u _ => pow_pos (hc u) d) ⟨Z ω₀, mem_univ _⟩
+  have hM : 0 < M := lt_of_lt_of_le (pow_pos (hc ω₀ hω₀) d)
+    (single_le_sum (fun u _ => pow_nonneg (hc0 u) d) (mem_univ (Z ω₀)))
   have key := gibbs (law_nonneg hr Z) (by rw [sum_law, hr1]) (q := fun u => c u ^ d / M)
-    (fun u => div_nonneg (pow_pos (hc u) d).le hM.le)
-    (le_of_eq (by rw [← sum_div, div_self hM.ne'])) (fun u _ => div_pos (pow_pos (hc u) d) hM)
+    (fun u => div_nonneg (pow_nonneg (hc0 u) d) hM.le)
+    (le_of_eq (by rw [← sum_div, div_self hM.ne']))
+    (fun u hu => by
+      obtain ⟨ω, rfl, hω⟩ := exists_of_law_pos hu
+      exact div_pos (pow_pos (hc ω hω) d) hM)
   rw [sum_law_mul r Z (fun u => log (c u ^ d / M))] at key
   have : ∀ ω, r ω * log (c (Z ω) ^ d / M) = d * (r ω * log (c (Z ω))) - r ω * log M := by
     intro ω
-    rw [log_div (pow_pos (hc _) d).ne' hM.ne', log_pow]
-    ring
+    rcases (hr ω).eq_or_lt with h | h
+    · rw [← h]
+      ring
+    · rw [log_div (pow_pos (hc ω h) d).ne' hM.ne', log_pow]
+      ring
   simp_rw [this] at key
   rw [sum_sub_distrib, ← mul_sum, ← sum_mul, hr1] at key
   change H (law r Z) + _ ≤ _
@@ -234,7 +244,7 @@ theorem card_indep_pow_le (N : B → Finset A) (d : ℕ) (hN : ∀ b, #(N b) = d
       exact_mod_cast card_pos.2 (by unfold T; split_ifs <;> simp)
     have hL1 := ent_pair_le_of_mem hr hr1 (fun ω => res (N b) ω.1) (fun ω => ω.2 b) T hT
     have hL2 := ent_add_mul_le_log hr hr1 (fun ω => res (N b) ω.1) (fun z => (#(T z) : ℝ))
-      hTpos d
+      (fun z => (hTpos z).le) (fun _ _ => hTpos _) d
     have hsum : ∑ z, ((#(T z) : ℕ) : ℝ) ^ d = 2 ^ (d + 1) - 1 := by
       have hT' : ∀ z, ((#(T z) : ℕ) : ℝ) ^ d = 1 + if z = z0 then (2 : ℝ) ^ d - 1 else 0 := by
         intro z
