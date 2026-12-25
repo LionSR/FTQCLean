@@ -1,6 +1,6 @@
 # Logical gates with Toom's rule: orientation of the Hadamard gate, and Theorem A for CNOT
 
-**Status, 2026-12-25.** Paper only, nothing in Lean. Parts 1 and 2 are refereed: *correct* (`referee_dklp_theorem_a.md`), and the three requested changes are made. Part 3 is a sketch and Part 4 a plan for Lean; both are not refereed. It follows `dklp_logical_gates_proposal.md` and `dklp_logical_gates_prior_art.md`. `CZ` is dropped. Names in `code` are in `FTQCLean/FT/SweepRule/`.
+**Status, 2026-12-25.** Paper only, nothing in Lean. Parts 1 and 2 are refereed: *correct* (`referee_dklp_theorem_a.md`), and the three requested changes are made. Part 3 is a sketch and Part 4 a plan for Lean; both are not refereed. Part 5 has the union argument of Part 4 in full, for the referee. It follows `dklp_logical_gates_proposal.md` and `dklp_logical_gates_prior_art.md`. `CZ` is dropped. Names in `code` are in `FTQCLean/FT/SweepRule/`.
 
 **Notation.** Faces `c = (v, S)`, `v ∈ (ℤ/L)^4`, `#S = 2`; the centre of `c` is `v + e_S / 2`, `e_S = ∑_{i ∈ S} e_i`. `u = (1, 1, 1, 1)`. `∂` is the boundary (`boundary`). Toom's rule flips `(v, S)` if both edges `(v, {i})`, `i ∈ S`, are marked.
 As in `Unitary/`, a `Z` error on the face `c` is stored at `c`, and an `X` error on the face `c` is stored at `π(c) = (−v, Sᶜ)` (`dualCell`). In both sectors the rule is Toom's rule for the stored chain.
@@ -381,7 +381,79 @@ My estimates have been too low more often than too high. Suggested limits: 850 f
 **Go, in steps with stops.** (0) The enumeration script for the causes, about 30 minutes; stop if the claim of 4.2 on causes fails. (1) Target 1, limit 850. (2) Target 2, limit 1400 in all. The union argument removes the most expensive part of the old plan (walks with labels, 2.7) and the change of constants, and this is why I now recommend what I did not recommend in 3.8.
 Target 1 alone is a statement on Pauli frames, where the action of the gates is a definition, so I would not stop there. If fewer than about 900 lines are available, then no-go: Theorem A in the reduced model alone would be cheaper (parts 1 and 2 and about 100 lines), but it is close to what is already in the literature.
 
+## Part 5. The union argument, in full
+
+**Status, 2026-12-25.** For the referee, written before the Lean. Not refereed.
+
+### 5.1 The network
+
+`Λ` is a finite set of labels. `A_t` is any matrix over `F₂` with rows and columns in `Λ`. For 2-chains `N_t(j)` and 1-chains `M_t(j)` let
+
+    E_0(j) = 0,   G_t(j) = ∑_k A_t(j, k) E_t(k),   E_{t+1}(j) = next(G_t(j), N_t(j), M_t(j)),
+
+`next(G, N, M) = G + N + correction(∂(G + N) + M)`, with a rule of the class `IsEroding`. This is the model of 2.1, with any `A_t`.
+
+    Z_0 = ∅,   Z_{t+1} = ⋃_j {w : w is a noise point of N_t(j), M_t(j)},   O_t = ⋃_j {w : w is marked for ∂E_t(j)} ∪ Z_t.
+
+These are sets of vertices of the torus, without labels.
+
+**Lemma 10 (excuses of the union).** Let `w ∈ O_{t+1} \ Z_{t+1}`. For every direction `i` there is `I ∌ i` with `w − e_I ∈ O_t`, and there is `I ≠ ∅` with `w − e_I ∈ O_t`. And `O_0 ⊆ Z_0`.
+
+*Proof.* `w` is marked for `∂E_{t+1}(j)` for some `j`. As `w ∉ Z_{t+1}`, it is not a noise point of `N_t(j), M_t(j)`. `exists_excuses` holds for any chain before the round, so also for `G_t(j)`. It gives `I` with `I ∌ i` (or `I ≠ ∅`), such that `w − e_I` is marked for `∂G_t(j)`: an edge at `w − e_I` has `∂G_t(j) ≠ 0`. As `∂G_t(j) = ∑_k A_t(j, k) ∂E_t(k)`, there is a `k` with `∂E_t(k) ≠ 0` at
+this edge. So `w − e_I ∈ O_t`. For `t = 0` nothing is marked, since `E_0 = 0`. ∎
+
+The label `j` for `w` can be chosen freely, and `k` depends on `i`. This does no harm: the argument on `ℤ⁴` only needs that all excuses are in `O_t`.
+
+**Lemma 11 (walks).** Lemma 10 is all that `Dim/Lift.lean` uses of the process. So `exists_walk_of_path` and `exists_short_walk` hold for `O`, `Z` in place of `occSet`, `noiseSet`, with the same graph on `ℕ × ℤ⁴` and the same `rate 4 = 82`: if there is no crowded walk for `Z` with `m` steps, `2m ≤ L`, then two vertices that are connected in `O_t ∪ O_{t+1}` have `2|x_i − y_i| < m`, and there is a
+noise point at a time `s > t − m`.
+
+*Proof.* The file uses: `occSet 0 ⊆ noiseSet 0` (`occ_zero`); an excuse for each point of `occSet (t+1)` outside `noiseSet (t+1)` (`exc_mem`); `i ∉ I` or `I ≠ ∅` (`progress`, `height_le_rep`). The links and their cost involve only the displacements `e_I`. ∎
+
+**Lemma 12 (sums).** For a fixed set `A`: if `Trivial A s E` and `Trivial A s E'`, then `Trivial A s (E + E')`; and `Trivial A s 0`. So `Trivial A s (E(k))` for all `k` implies it for `∑_k a_k E(k)`.
+
+*Proof.* Lemma 8. ∎
+
+**Proposition 13.** Let there be no crowded walk for `Z` with `m` steps, `4m ≤ L`, `L ≥ 8`, `s = ⌊m/2⌋`. Then `Trivial O_t s (E_t(j))` for all `t`, `j`.
+
+*Proof.* Induction on `t`. `E_0(j) = 0`. Step: by Lemma 12 with `A = O_t`, `Trivial O_t s (G_t(j))`. **Here the set is the same for all labels, so no coarsening is needed.** Now `Trivial.step` for `G_t(j)`, `X = N_t(j) + correction(…)`, `A = O_t`, `A' = O_{t+1}`, `U = O_t ∪ O_{t+1}`:
+- `Spread U s` by Lemma 11.
+- The ends of the edges of `∂G_t(j)` are in `O_t`: such an edge is one of some `∂E_t(k)`. Those of `∂E_{t+1}(j)` are in `O_{t+1}`.
+- The faces `(v, S)` of `X`: if `v` is touched by `N_t(j), M_t(j)`, then `v` and `v + e_i`, `i ∈ S`, are noise points, in `Z_{t+1}`. If not, `N_t(j)` is 0 there, the rule flips the face, and the edges `(v, {i})`, `i ∈ S`, are marked in the record, which is `∂G_t(j)` there. So `v`, `v + e_i` are ends of edges of `∂G_t(j)`, in `O_t`. ∎
+
+**Corollary 14.** If moreover `N_t(j) = 0`, `M_t(j) = 0` for `t ≥ T` and all `j`, then `E_{T+R}(j)` is a boundary for all `j` and `R ≥ m`.
+
+*Proof.* As at the end of 2.4: `Z_t = ∅` for `t > T`, so `O_{T+R} = ∅` by Lemma 11, and `Trivial.isBoundary`. ∎
+
+### 5.2 The causes across a CNOT gate
+
+`st_j(h)` is the frame of the block `j` before the half round `h`; for even `h = 2t` let `st'_j(2t)` be the frame *after* the gate of the round `t`, and `st'_j(h) = st_j(h)` for odd `h`. `half` acts on `st'`. Let `obs_j(h)` be the `Z` part of `st'_j(h)` on faces, `rec_j(h)` the record. For the sector `s` and `h = 2t + s`:
+
+    E^s_{t+1}(j) = obs_j(h) + correction(rec_j(h)),     N^s_{t+1}(j) = obs_j(h + 2) + ∑_k A^s_{t+1}(j, k) E^s_{t+1}(k),     N^s_0(j) = obs_j(s),
+    M^s_t(j) = rec_j(h) + ∂obs_j(h).
+
+`A^0_t` is the action of the gate on `Z` errors and `A^1_t` that on `X` errors. The index of `A` in 5.1 is the same: `G^s_t = A^s_t E^s_t` is the state after the gate of the round `t`.
+
+**Lemma 15.** If `N^s_t(j)` or `M^s_t(j)` is not 0 at the cell `d`, there are a block `k`, a half round `h'`, a step `m` and a cell `q` with a nonzero Pauli error of the block `k` at `(h', m, q)`, and `Rel s h' m q t d`. The relation is the one for a single memory.
+
+*Proof.* `M`: only the half round `h` of the block `j` is involved, for the frame `st'_j(h)`. `run_record` holds for any frame before the half round.
+`N` for `t + 1`. Write `corrected_j` for the `Z` part of `half(st'_j(h))` on faces. By `run_correct` it is `E^s_{t+1}(j)`, unless there is a cause of the second kind in `Rel` (`nearW`) in the block `j`. Then comes the half round `h + 1` of the other sector. By `run_spread` it does not change these errors, unless there is a cause of the third kind (`nearU`) in the block `j`, at the dual cell of `d`.
+- *Sector 0:* the gate of the round `t + 1` comes after both half rounds. So `obs_j(h + 2) = ∑_k A^0(j, k) (what the block k has at d)`. If no block `k` has a cause for `d`, this is `∑_k A^0(j, k) E^0_{t+1}(k)`, and `N = 0`.
+- *Sector 1:* the gate comes between the half rounds `h = 2t + 1` and `h + 1 = 2t + 2`. So first the sum over `k`, then the half round `h + 1` of the block `j`. Again `N = 0` if no block has a cause for `d`.
+
+The gate is transversal and acts at the same cell in both blocks, and `conj` maps cells in the same way in both. So `d` is the same for all `k`, and the times in `Rel` are those of a single memory. For `N^1_0`: `obs_j(1)` has only errors from the half round 0 (`nearU`), since the gate of the round 0 acts on the zero frame. ∎
+
+**So for the union over the blocks nothing changes:** a pair of locations at the same place causes at most 7 faults `(t, d)` of the reduced model for each sector, and `near_of_causes` holds. `linked_of_crowded` and `linkedRate` can be used as they are.
+
+*Rates.* If the faults of single locations are local stochastic on `Bool × CLoc` with the rate `p`, the set of places with a fault in at least one block is local stochastic with the rate `2p`: `P(S ⊆ Φ̄) ≤ ∑_{f : S → Bool} P({(f(l), l)} ⊆ Φ) ≤ 2^{#S} p^{#S}`. For `K` blocks `K p`.
+
+**Check by computer** (`scripts/cnot_causes_check.py`, `L = 4`, 8 half rounds): Lemma 15 for 14080 single Pauli errors (both blocks, half rounds 1 to 4, all steps, 20 cells, `X` and `Z`, 4 schedules) and for 1500 random sets of 2 to 100 errors with random schedules. No exception. As a control, the claim fails if the reduced model leaves out the gates.
+
+### 5.3 For the Hamiltonian version
+
+The gate is a part of step 0. So a round still has 22 steps, each an ideal operation followed by one noise period, and `Periods.lean` needs only another operator for step 0 of an even half round. A location of a period is a place `l`, and its coupling acts on the qubits of `l` in both blocks.
+
 ## Checks by computer
 
 - `scripts/hadamard_orientation_check.py`: Lemmas 1 and 2 for all faces for `L = 5`; both dualities map the `X` checks to `Z` checks; the islands under a fixed and an alternating direction.
+- `scripts/cnot_causes_check.py`: the causes of the faults of the reduced model with CNOT gates (5.2).
 - `scripts/toom_network_check.py`: Toom's rule with random additions between labels in every round (table in the proposal). It works at `p = 0.001`.

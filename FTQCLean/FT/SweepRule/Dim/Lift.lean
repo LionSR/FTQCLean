@@ -88,69 +88,71 @@ theorem linkCost_height (a b : ℕ × (Fin d → ℤ)) (h : ∀ i, |a.2 i - b.2 
 
 /-! ### The system -/
 
-variable (φ : ℕ → (Cell d L → F2) → Vertex d L → Finset (Fin d) → F2) (N M : ℕ → Cell d L → F2)
+/-- **Sets of vertices with excuses.** `Z t` are the noise points at the time `t`, and `O t` all
+points. A point that is not a noise point has excuses at the time before. This is all that the
+argument on the infinite lattice uses. -/
+structure Excused (O Z : ℕ → Set (Vertex d L)) : Prop where
+  zero : O 0 ⊆ Z 0
+  excuse : ∀ t, ∀ w ∈ O (t + 1), w ∉ Z (t + 1) →
+    (∀ i, ∃ I : Finset (Fin d), i ∉ I ∧ w - shift I ∈ O t) ∧
+      ∃ I : Finset (Fin d), I ≠ ∅ ∧ w - shift I ∈ O t
 
-/-- The vertices near a fault of the round before. -/
-def noiseSet : ℕ → Set (Vertex d L)
-  | 0 => ∅
-  | t + 1 => {w | noisy (N t) (M t) w}
-
-/-- The vertices with a syndrome or near a fault. -/
-def occSet (t : ℕ) : Set (Vertex d L) :=
-  {w | Marked (boundary (errors φ N M t)) w} ∪ noiseSet N M t
-
-variable {φ N M}
-
-/-- The excuses for the whole process. -/
-theorem exists_excuse_set (hφ : ∀ t, IsEroding (φ t)) (t : ℕ) (x : Fin d → ℤ)
-    (k : Option (Fin d)) : ∃ I : Finset (Fin d),
-      (proj L x ∈ occSet φ N M (t + 1) → proj L x ∉ noiseSet N M (t + 1) →
-        proj L (x - shiftZ I) ∈ occSet φ N M t ∧ (k.elim (I ≠ ∅) fun i => i ∉ I)) := by
-  by_cases h : proj L x ∈ occSet φ N M (t + 1) ∧ proj L x ∉ noiseSet N M (t + 1)
-  · have hm := h.1.resolve_right h.2
-    obtain ⟨h1, h2⟩ := exists_excuses (hφ t) (E := errors φ N M t) (N := N t) (M := M t) hm h.2
-    cases k with
-    | none =>
-      obtain ⟨I, -, hne, hI'⟩ := h2
-      exact ⟨I, fun _ _ => ⟨.inl (by rw [proj_sub_shiftZ]; exact hI'), hne⟩⟩
-    | some i =>
-      obtain ⟨I, -, hne, hI'⟩ := h1 i
-      exact ⟨I, fun _ _ => ⟨.inl (by rw [proj_sub_shiftZ]; exact hI'), hne⟩⟩
-  · exact ⟨∅, fun h1 h2 => absurd ⟨h1, h2⟩ h⟩
-
-/-- The directions of a chosen excuse. -/
-noncomputable def excuseSet (hφ : ∀ t, IsEroding (φ t)) (t : ℕ) (x : Fin d → ℤ)
-    (k : Option (Fin d)) : Finset (Fin d) :=
-  (exists_excuse_set (N := N) (M := M) hφ t x k).choose
-
-variable (N M) in
-/-- **The system of syndromes and faults on the infinite lattice.** -/
-noncomputable def sweepSystem (hφ : ∀ t, IsEroding (φ t)) :
-    System (Fin d → ℤ) (Option (Fin d)) where
-  occ t := {x | proj L x ∈ occSet φ N M t}
-  noise t := {x | proj L x ∈ noiseSet N M t}
-  exc t x k := x - shiftZ (excuseSet (N := N) (M := M) hφ t x k)
-  occ_zero x hx := by
-    refine hx.resolve_left ?_
-    rintro ⟨i, hi⟩
-    rw [show errors φ N M 0 = 0 from rfl, boundary_zero] at hi
-    simp at hi
-  exc_mem t x k h h' := ((exists_excuse_set (N := N) (M := M) hφ t x k).choose_spec h h').1
+/-- The vertices of the infinite lattice over a point at the time `t` or `t + 1`. -/
+def activeOf (O : ℕ → Set (Vertex d L)) (t : ℕ) : Set (Fin d → ℤ) :=
+  {x | proj L x ∈ O t ∪ O (t + 1)}
 
 theorem abs_shiftZ_sub_le (I J : Finset (Fin d)) (i : Fin d) :
     |shiftZ I i - shiftZ J i| ≤ 1 := by
   unfold shiftZ
   split_ifs <;> simp
 
-/-- **The conditions for explanations.** -/
-theorem explains (hφ : ∀ t, IsEroding (φ t)) (t : ℕ) :
-    (sweepSystem N M hφ).Explains (nearGraph d) height (2 * d) t where
+/-- Two active vertices that are neighbours, also across a diagonal, or equal. -/
+def Next (S : Set (Fin d → ℤ)) (x y : Fin d → ℤ) : Prop :=
+  x ∈ S ∧ y ∈ S ∧ ∀ i, |x i - y i| ≤ 1
+
+/-- The factor in the count of noise points. -/
+def rate (d : ℕ) : ℕ := 2 + 4 * d * (d + 1)
+
+namespace Excused
+
+variable {O Z : ℕ → Set (Vertex d L)} (hE : Excused O Z)
+
+include hE in
+theorem exists_set (t : ℕ) (x : Fin d → ℤ) (k : Option (Fin d)) : ∃ I : Finset (Fin d),
+    (proj L x ∈ O (t + 1) → proj L x ∉ Z (t + 1) →
+      proj L (x - shiftZ I) ∈ O t ∧ (k.elim (I ≠ ∅) fun i => i ∉ I)) := by
+  by_cases h : proj L x ∈ O (t + 1) ∧ proj L x ∉ Z (t + 1)
+  · obtain ⟨h1, h2⟩ := hE.excuse t _ h.1 h.2
+    cases k with
+    | none =>
+      obtain ⟨I, hne, hI⟩ := h2
+      exact ⟨I, fun _ _ => ⟨by rwa [proj_sub_shiftZ], hne⟩⟩
+    | some i =>
+      obtain ⟨I, hne, hI⟩ := h1 i
+      exact ⟨I, fun _ _ => ⟨by rwa [proj_sub_shiftZ], hne⟩⟩
+  · exact ⟨∅, fun h1 h2 => absurd ⟨h1, h2⟩ h⟩
+
+/-- The directions of a chosen excuse. -/
+noncomputable def excuseSet (t : ℕ) (x : Fin d → ℤ) (k : Option (Fin d)) : Finset (Fin d) :=
+  (hE.exists_set t x k).choose
+
+/-- The system on the infinite lattice. -/
+noncomputable def system : System (Fin d → ℤ) (Option (Fin d)) where
+  occ t := {x | proj L x ∈ O t}
+  noise t := {x | proj L x ∈ Z t}
+  exc t x k := x - shiftZ (hE.excuseSet t x k)
+  occ_zero _ hx := hE.zero hx
+  exc_mem t x k h h' := ((hE.exists_set t x k).choose_spec h h').1
+
+/-- The conditions for explanations. -/
+theorem explains (t : ℕ) :
+    hE.system.Explains (nearGraph d) height (2 * d) t where
   sum_nonpos x := (sum_height x).le
   arrow x k _ := by
     refine ⟨fun h => by simpa using congrArg Prod.fst h, ⟨by simp only; omega, le_rfl⟩,
       fun i => ?_⟩
     change |(x - shiftZ _ : Fin d → ℤ) i - x i| ≤ 2
-    have := abs_shiftZ_sub_le (excuseSet (N := N) (M := M) hφ t x k) ∅ i
+    have := abs_shiftZ_sub_le (hE.excuseSet t x k) ∅ i
     rw [show shiftZ (∅ : Finset (Fin d)) i = 0 by simp [shiftZ], sub_zero] at this
     rw [Pi.sub_apply, sub_sub_cancel_left, abs_neg]
     linarith
@@ -164,40 +166,29 @@ theorem explains (hφ : ∀ t, IsEroding (φ t)) (t : ℕ) :
     rw [Pi.sub_apply, Pi.sub_apply, sub_sub_sub_cancel_left]
     exact (abs_shiftZ_sub_le _ _ _).trans (by norm_num)
   progress u hu := by
-    have hs := fun k => ((exists_excuse_set (N := N) (M := M) hφ t (u k) k).choose_spec
+    have hs := fun k => ((hE.exists_set t (u k) k).choose_spec
       (hu k).1 (hu k).2).2
     rw [Fintype.sum_option, Fintype.sum_option]
     have h1 : height none (u none) + 1 ≤ height none
-        ((sweepSystem N M hφ).exc t (u none) none) := by
+        (hE.system.exc t (u none) none) := by
       change _ ≤ height none (u none - shiftZ _)
       rw [(height_sub _ _).1]
       have := card_pos.2 (ne_empty_iff_nonempty.1 (hs none))
-      have : (1 : ℤ) ≤ #(excuseSet (N := N) (M := M) hφ t (u none) none) := by exact_mod_cast this
+      have : (1 : ℤ) ≤ #(hE.excuseSet t (u none) none) := by exact_mod_cast this
       linarith
     have h2 : ∀ i, height (some i) (u (some i)) = height (some i)
-        ((sweepSystem N M hφ).exc t (u (some i)) (some i)) := fun i => by
+        (hE.system.exc t (u (some i)) (some i)) := fun i => by
       change _ = height (some i) (u (some i) - shiftZ _)
       rw [(height_sub _ _).2]
-      have : i ∉ excuseSet (N := N) (M := M) hφ t (u (some i)) (some i) := hs (some i)
+      have : i ∉ hE.excuseSet t (u (some i)) (some i) := hs (some i)
       simp [this]
     rw [sum_congr rfl fun i _ => h2 i]
     linarith
 
-/-! ### Paths -/
-
-/-- The vertices of the infinite lattice with a syndrome, or near a fault, before or after the round
-`t`. -/
-def active (φ : ℕ → (Cell d L → F2) → Vertex d L → Finset (Fin d) → F2) (N M : ℕ → Cell d L → F2)
-    (t : ℕ) : Set (Fin d → ℤ) := {x | proj L x ∈ occSet φ N M t ∪ occSet φ N M (t + 1)}
-
-/-- Two active vertices that are neighbours, also across a diagonal, or equal. -/
-def Next (S : Set (Fin d → ℤ)) (x y : Fin d → ℤ) : Prop :=
-  x ∈ S ∧ y ∈ S ∧ ∀ i, |x i - y i| ≤ 1
-
 /-- The representatives of an active vertex. -/
-theorem rep_sub (hφ : ∀ t, IsEroding (φ t)) (t : ℕ) (x : Fin d → ℤ) (k : Option (Fin d)) :
-    ∃ I : Finset (Fin d), ((sweepSystem N M hφ).rep t x k).2 = x - shiftZ I ∧
-      (((sweepSystem N M hφ).rep t x k).1 = t ∨ ((sweepSystem N M hφ).rep t x k).1 = t + 1) := by
+theorem rep_sub (t : ℕ) (x : Fin d → ℤ) (k : Option (Fin d)) :
+    ∃ I : Finset (Fin d), (hE.system.rep t x k).2 = x - shiftZ I ∧
+      ((hE.system.rep t x k).1 = t ∨ (hE.system.rep t x k).1 = t + 1) := by
   unfold System.rep
   split_ifs
   · exact ⟨∅, by funext i; simp [shiftZ], .inl rfl⟩
@@ -205,48 +196,46 @@ theorem rep_sub (hφ : ∀ t, IsEroding (φ t)) (t : ℕ) (x : Fin d → ℤ) (k
   · exact ⟨_, rfl, .inl rfl⟩
 
 /-- A representative is at least as high as the vertex, for its function. -/
-theorem height_le_rep (hφ : ∀ t, IsEroding (φ t)) {t : ℕ} {x : Fin d → ℤ}
-    (hx : x ∈ active φ N M t) (k : Option (Fin d)) :
-    height k x ≤ height k ((sweepSystem N M hφ).rep t x k).2 := by
-  rcases (System.rep_cases (sweepSystem N M hφ) t x k hx).2 with h | h | ⟨ha, h⟩ <;> rw [h]
-  have hI := ((exists_excuse_set (N := N) (M := M) hφ t x k).choose_spec ha.1 ha.2).2
-  change _ ≤ height k (x - shiftZ (excuseSet (N := N) (M := M) hφ t x k))
+theorem height_le_rep {t : ℕ} {x : Fin d → ℤ}
+    (hx : x ∈ activeOf O t) (k : Option (Fin d)) :
+    height k x ≤ height k (hE.system.rep t x k).2 := by
+  rcases (System.rep_cases hE.system t x k hx).2 with h | h | ⟨ha, h⟩ <;> rw [h]
+  have hI := ((hE.exists_set t x k).choose_spec ha.1 ha.2).2
+  change _ ≤ height k (x - shiftZ (hE.excuseSet t x k))
   cases k with
   | none =>
     rw [(height_sub _ _).1]
     simp
   | some i =>
     rw [(height_sub _ _).2]
-    have : i ∉ excuseSet (N := N) (M := M) hφ t x (some i) := hI
+    have : i ∉ hE.excuseSet t x (some i) := hI
     simp [this]
 
-/-- The factor in the count of noise points. -/
-def rate (d : ℕ) : ℕ := 2 + 4 * d * (d + 1)
-
-/-- **A large connected set has many noise points.** -/
-theorem exists_walk_of_path (hφ : ∀ t, IsEroding (φ t)) {t : ℕ} {x y : Fin d → ℤ}
-    (hx : x ∈ active φ N M t) (h : Relation.ReflTransGen (Next (active φ N M t)) x y)
+include hE in
+/-- **A large connected set has many noise points**, for sets with excuses. -/
+theorem exists_walk_of_path {t : ℕ} {x y : Fin d → ℤ}
+    (hx : x ∈ activeOf O t) (h : Relation.ReflTransGen (Next (activeOf O t)) x y)
     (i : Fin d) :
     ∃ (a : ℕ × (Fin d → ℤ)) (w : (nearGraph d).Walk a a) (F : Finset (ℕ × (Fin d → ℤ))),
       (∃ p ∈ w.support, t ≤ p.1) ∧
-      (∀ p ∈ F, p ∈ w.support ∧ proj L p.2 ∈ noiseSet N M p.1) ∧ F.Nonempty ∧
+      (∀ p ∈ F, p ∈ w.support ∧ proj L p.2 ∈ Z p.1) ∧ F.Nonempty ∧
         (w.length : ℤ) + 2 * (d + 1) * |x i - y i| ≤ rate d * (#F - 1) := by
   classical
-  set Y := sweepSystem N M hφ
+  set Y := hE.system
   have hβ : (0 : ℤ) ≤ 2 * (d + 1) := by positivity
   have hα : (2 : ℤ) * 1 + 2 * (d + 1) * (2 * d) ≤ rate d := le_of_eq (by
     simp only [rate]; push_cast; ring)
   have hreg := System.reg_cluster (Y := Y) (G := nearGraph d) (ℓ := height) (φ := 2 * d)
-    (lam := 1) (α := rate d) (β := 2 * (d + 1)) (fun s => explains hφ s) (by simp) (by simp) hα t
-  have hy : y ∈ active φ N M t := by
+    (lam := 1) (α := rate d) (β := 2 * (d + 1)) (fun s => hE.explains s) (by simp) (by simp) hα t
+  have hy : y ∈ activeOf O t := by
     rcases Relation.ReflTransGen.cases_tail h with h' | ⟨c, -, hc⟩
     exacts [h' ▸ hx, hc.2.1]
   obtain ⟨X, h1, h2, -⟩ := System.exists_cover_path (Y := Y) (G := nearGraph d) (ℓ := height)
     (φ := 2 * d) (lam := 1) (α := rate d) (β := 2 * (d + 1)) (s := t) hβ hα
-    (fun x => (sum_height x).le) hreg (r := Next (active φ N M t))
+    (fun x => (sum_height x).le) hreg (r := Next (activeOf O t))
     (fun x hx => ⟨hx, hx, fun i => by simp⟩) (fun a b hab => ⟨hab.1, hab.2.1, fun k k' => by
-      obtain ⟨I, hI, hI'⟩ := rep_sub (N := N) (M := M) hφ t a k
-      obtain ⟨J, hJ, hJ'⟩ := rep_sub (N := N) (M := M) hφ t b k'
+      obtain ⟨I, hI, hI'⟩ := hE.rep_sub t a k
+      obtain ⟨J, hJ, hJ'⟩ := hE.rep_sub t b k'
       have hd : ∀ i, |(Y.rep t a k).2 i - (Y.rep t b k').2 i| ≤ 2 := fun i => by
         rw [hI, hJ, Pi.sub_apply, Pi.sub_apply, sub_sub_sub_comm]
         exact (abs_sub _ _).trans (by
@@ -256,11 +245,11 @@ theorem exists_walk_of_path (hφ : ∀ t, IsEroding (φ t)) {t : ℕ} {x y : Fin
       · exact .inl he
       · refine .inr ⟨⟨he, ?_, hd⟩, linkCost_height _ _ hd⟩
         rcases hI' with h | h <;> rcases hJ' with h' | h' <;> rw [h, h'] <;> omega⟩) hx h
-  have key : ∀ a b : Fin d → ℤ, a ∈ active φ N M t → b ∈ active φ N M t →
+  have key : ∀ a b : Fin d → ℤ, a ∈ activeOf O t → b ∈ activeOf O t →
       (∀ k, Y.rep t a k ∈ X ∧ Y.rep t b k ∈ X) →
       ∃ (c : ℕ × (Fin d → ℤ)) (w : (nearGraph d).Walk c c) (F : Finset (ℕ × (Fin d → ℤ))),
         (∃ p ∈ w.support, t ≤ p.1) ∧
-        (∀ p ∈ F, p ∈ w.support ∧ proj L p.2 ∈ noiseSet N M p.1) ∧ F.Nonempty ∧
+        (∀ p ∈ F, p ∈ w.support ∧ proj L p.2 ∈ Z p.1) ∧ F.Nonempty ∧
           (w.length : ℤ) + 2 * (d + 1) * (a i - b i) ≤ rate d * (#F - 1) := by
     intro a b ha hb hab
     obtain ⟨c, w, F, e1, e2, e3, e4⟩ := h1
@@ -269,7 +258,7 @@ theorem exists_walk_of_path (hφ : ∀ t, IsEroding (φ t)) {t : ℕ} {x y : Fin
         exacts [Set.mem_biUnion (hab k).1 (System.mem_cluster_self _ _),
           Set.mem_biUnion (hab k).2 (System.mem_cluster_self _ _)]
     refine ⟨c, w, F, ⟨_, e1 none, ?_⟩, fun p hp => ⟨(e2 p hp).1, ?_⟩, e3, ?_⟩
-    · obtain ⟨-, -, h | h⟩ := rep_sub (N := N) (M := M) hφ t b none <;> simp [Y, h]
+    · obtain ⟨-, -, h | h⟩ := hE.rep_sub t b none <;> simp [Y, h]
     · obtain ⟨j, -, hj⟩ := Set.mem_iUnion₂.1 (e2 p hp).2
       exact hj.2
     · have h3 : a i - b i ≤
@@ -286,7 +275,7 @@ theorem exists_walk_of_path (hφ : ∀ t, IsEroding (φ t)) {t : ℕ} {x y : Fin
               simp [height]
           _ ≤ _ := sum_le_sum fun k _ => by
               split_ifs
-              exacts [height_le_rep hφ ha k, height_le_rep hφ hb k]
+              exacts [hE.height_le_rep ha k, hE.height_le_rep hb k]
       have := mul_le_mul_of_nonneg_left h3 hβ
       rw [one_mul] at e4
       linarith
@@ -295,5 +284,86 @@ theorem exists_walk_of_path (hφ : ∀ t, IsEroding (φ t)) {t : ℕ} {x y : Fin
     rwa [← abs_of_nonneg (sub_nonneg.2 h0)] at this
   · have := key y x hy hx fun k => (h2 k).symm
     rwa [← abs_of_nonneg (sub_nonneg.2 h0), abs_sub_comm] at this
+
+end Excused
+
+/-! ### One process -/
+
+variable (φ : ℕ → (Cell d L → F2) → Vertex d L → Finset (Fin d) → F2) (N M : ℕ → Cell d L → F2)
+
+/-- The vertices near a fault of the round before. -/
+def noiseSet : ℕ → Set (Vertex d L)
+  | 0 => ∅
+  | t + 1 => {w | noisy (N t) (M t) w}
+
+/-- The vertices with a syndrome or near a fault. -/
+def occSet (t : ℕ) : Set (Vertex d L) :=
+  {w | Marked (boundary (errors φ N M t)) w} ∪ noiseSet N M t
+
+variable {φ N M}
+
+/-- The excuses for the whole process. -/
+theorem excused (hφ : ∀ t, IsEroding (φ t)) : Excused (occSet φ N M) (noiseSet N M) where
+  zero := by
+    refine Set.union_subset ?_ subset_rfl
+    rintro _ ⟨i, hi⟩
+    rw [show errors φ N M 0 = 0 from rfl, boundary_zero] at hi
+    simp at hi
+  excuse t w hw hz := by
+    obtain ⟨h1, I, -, h2, h3⟩ := exists_excuses (hφ t) (E := errors φ N M t) (N := N t) (M := M t)
+      (hw.resolve_right hz) hz
+    exact ⟨fun i => (h1 i).imp fun _ h => ⟨h.2.1, .inl h.2.2⟩, I, h2, .inl h3⟩
+
+/-- The excuses for the whole process, on the infinite lattice. -/
+theorem exists_excuse_set (hφ : ∀ t, IsEroding (φ t)) (t : ℕ) (x : Fin d → ℤ)
+    (k : Option (Fin d)) : ∃ I : Finset (Fin d),
+      (proj L x ∈ occSet φ N M (t + 1) → proj L x ∉ noiseSet N M (t + 1) →
+        proj L (x - shiftZ I) ∈ occSet φ N M t ∧ (k.elim (I ≠ ∅) fun i => i ∉ I)) :=
+  (excused hφ).exists_set t x k
+
+/-- The directions of a chosen excuse. -/
+noncomputable def excuseSet (hφ : ∀ t, IsEroding (φ t)) (t : ℕ) (x : Fin d → ℤ)
+    (k : Option (Fin d)) : Finset (Fin d) :=
+  (exists_excuse_set (N := N) (M := M) hφ t x k).choose
+
+variable (N M) in
+/-- **The system of syndromes and faults on the infinite lattice.** -/
+noncomputable def sweepSystem (hφ : ∀ t, IsEroding (φ t)) :
+    System (Fin d → ℤ) (Option (Fin d)) :=
+  (excused (N := N) (M := M) hφ).system
+
+/-- **The conditions for explanations.** -/
+theorem explains (hφ : ∀ t, IsEroding (φ t)) (t : ℕ) :
+    (sweepSystem N M hφ).Explains (nearGraph d) height (2 * d) t :=
+  (excused hφ).explains t
+
+/-! ### Paths -/
+
+/-- The vertices of the infinite lattice with a syndrome, or near a fault, before or after the round
+`t`. -/
+def active (φ : ℕ → (Cell d L → F2) → Vertex d L → Finset (Fin d) → F2) (N M : ℕ → Cell d L → F2)
+    (t : ℕ) : Set (Fin d → ℤ) := {x | proj L x ∈ occSet φ N M t ∪ occSet φ N M (t + 1)}
+
+/-- The representatives of an active vertex. -/
+theorem rep_sub (hφ : ∀ t, IsEroding (φ t)) (t : ℕ) (x : Fin d → ℤ) (k : Option (Fin d)) :
+    ∃ I : Finset (Fin d), ((sweepSystem N M hφ).rep t x k).2 = x - shiftZ I ∧
+      (((sweepSystem N M hφ).rep t x k).1 = t ∨ ((sweepSystem N M hφ).rep t x k).1 = t + 1) :=
+  (excused hφ).rep_sub t x k
+
+/-- A representative is at least as high as the vertex, for its function. -/
+theorem height_le_rep (hφ : ∀ t, IsEroding (φ t)) {t : ℕ} {x : Fin d → ℤ}
+    (hx : x ∈ active φ N M t) (k : Option (Fin d)) :
+    height k x ≤ height k ((sweepSystem N M hφ).rep t x k).2 :=
+  (excused hφ).height_le_rep hx k
+
+/-- **A large connected set has many noise points.** -/
+theorem exists_walk_of_path (hφ : ∀ t, IsEroding (φ t)) {t : ℕ} {x y : Fin d → ℤ}
+    (hx : x ∈ active φ N M t) (h : Relation.ReflTransGen (Next (active φ N M t)) x y)
+    (i : Fin d) :
+    ∃ (a : ℕ × (Fin d → ℤ)) (w : (nearGraph d).Walk a a) (F : Finset (ℕ × (Fin d → ℤ))),
+      (∃ p ∈ w.support, t ≤ p.1) ∧
+      (∀ p ∈ F, p ∈ w.support ∧ proj L p.2 ∈ noiseSet N M p.1) ∧ F.Nonempty ∧
+        (w.length : ℤ) + 2 * (d + 1) * |x i - y i| ≤ rate d * (#F - 1) :=
+  (excused hφ).exists_walk_of_path hx h i
 
 end SweepRule.Dim
