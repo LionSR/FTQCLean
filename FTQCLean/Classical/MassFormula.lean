@@ -50,33 +50,6 @@ def Good (U : LinearCode (ZMod 2) ι) {j : ℕ} (s : Fin j → ι → ZMod 2) : 
   LinearIndependent (ZMod 2) (Fin.cons 1 s : Fin (j + 1) → ι → ZMod 2) ∧ span1 s ≤ U ∧
     span1 s ≤ (span1 s).dual
 
-theorem mem_dual_span {S : Set (ι → ZMod 2)} {y : ι → ZMod 2} :
-    y ∈ dual (Submodule.span (ZMod 2) S) ↔ ∀ x ∈ S, x ⬝ᵥ y = 0 := by
-  constructor
-  · intro h x hx
-    exact mem_dual.1 h x (Submodule.subset_span hx)
-  · intro h
-    rw [mem_dual]
-    intro x hx
-    exact Submodule.span_induction (p := fun x _ => x ⬝ᵥ y = 0) (fun w hw => h w hw) (by simp)
-      (fun a b _ _ ha hb => by rw [add_dotProduct, ha, hb, add_zero])
-      (fun a b _ hb => by rw [smul_dotProduct, hb, smul_zero]) hx
-
-theorem span_le_dual_iff {S : Set (ι → ZMod 2)} :
-    Submodule.span (ZMod 2) S ≤ dual (Submodule.span (ZMod 2) S) ↔
-      ∀ x ∈ S, ∀ y ∈ S, x ⬝ᵥ y = 0 := by
-  rw [Submodule.span_le]
-  exact ⟨fun h x hx y hy => mem_dual_span.1 (h hy) x hx,
-    fun h y hy => mem_dual_span.2 fun x hx => h x hx y hy⟩
-
-/-- Over `𝔽₂`, `v · v = v · 𝟙`. -/
-theorem dotProduct_self (v : ι → ZMod 2) : v ⬝ᵥ v = v ⬝ᵥ 1 := by
-  simp only [dotProduct, Pi.one_apply, mul_one]
-  refine sum_congr rfl fun i _ => ?_
-  generalize v i = a
-  revert a
-  decide
-
 theorem one_dotProduct_one (hn : Even (Fintype.card ι)) : (1 : ι → ZMod 2) ⬝ᵥ 1 = 0 := by
   simp only [dotProduct, Pi.one_apply, mul_one, sum_const, card_univ, nsmul_eq_mul]
   exact (ZMod.natCast_eq_zero_iff_even).2 hn
@@ -217,15 +190,6 @@ theorem card_good_top (hn : Fintype.card ι = 2 * m) (r : ℕ) :
     omega
 
 omit [Nonempty ι] in
-theorem one_mem_of_isSelfDual {C : LinearCode (ZMod 2) ι} (hC : C.IsSelfDual) :
-    (1 : ι → ZMod 2) ∈ C := by
-  rw [← hC, mem_dual]
-  intro x hx
-  rw [← dotProduct_self]
-  rw [← hC] at hx
-  exact mem_dual.1 hx x (hC.symm ▸ hx)
-
-omit [Nonempty ι] in
 theorem finrank_of_isSelfDual (hn : Fintype.card ι = 2 * m) {C : LinearCode (ZMod 2) ι}
     (hC : C.IsSelfDual) : finrank (ZMod 2) C = m := by
   have := finrank_dual_add_finrank C
@@ -239,7 +203,7 @@ theorem card_good_selfDual (hn : Fintype.card ι = 2 * m) {C : LinearCode (ZMod 
     #(univ.filter fun s : Fin r → ι → ZMod 2 => Good C s) =
       ∏ j ∈ range r, (2 ^ m - 2 ^ (j + 1)) := by
   induction r with
-  | zero => exact card_good_zero C (one_mem_of_isSelfDual hC) ⟨m, by omega⟩
+  | zero => exact card_good_zero C hC.one_mem ⟨m, by omega⟩
   | succ r ih =>
     rw [card_good_succ C _ fun s hs => ?_, ih, prod_range_succ]
     have hle : C ≤ (span1 s).dual := by
@@ -248,16 +212,47 @@ theorem card_good_selfDual (hn : Fintype.card ι = 2 * m) {C : LinearCode (ZMod 
     rw [card_ext (W := C) hs (fun v => ⟨fun h => h.1, fun h => ⟨h, hle h⟩⟩) hs.2.1,
       finrank_of_isSelfDual hn hC]
 
-theorem factor_eq {j : ℕ} (hj : j + 1 < m) :
-    (2 ^ m - 2 ^ (j + 1)) * (2 ^ (m - 1 - j) + 1) = 2 ^ (2 * m - (j + 1)) - 2 ^ (j + 1) := by
-  obtain ⟨b, rfl⟩ : ∃ b, m = j + 1 + b := ⟨m - (j + 1), by omega⟩
-  have e1 : j + 1 + b - 1 - j = b := by omega
-  have e2 : 2 * (j + 1 + b) - (j + 1) = j + 1 + 2 * b := by omega
-  rw [e1, e2]
-  have h1 : 2 ^ (j + 1) ≤ 2 ^ (j + 1 + b) := Nat.pow_le_pow_right two_pos (by omega)
-  have h2 : 2 ^ (j + 1) ≤ 2 ^ (j + 1 + 2 * b) := Nat.pow_le_pow_right two_pos (by omega)
-  zify [h1, h2]
+/-- The last step of both counts: divide by the number of sequences in one self-dual code. -/
+theorem eq_prod_of_mul_eq {k N : ℕ}
+    (h : N * ∏ j ∈ range (m - k), (2 ^ m - 2 ^ (j + k)) =
+      ∏ j ∈ range (m - k), (2 ^ (2 * m - (j + k)) - 2 ^ (j + k))) :
+    N = ∏ i ∈ range (m - k), (2 ^ (i + 1) + 1) := by
+  have hlt : ∀ j ∈ range (m - k), 2 ^ (j + k) < 2 ^ m := fun j hj =>
+    Nat.pow_lt_pow_right one_lt_two (by rw [mem_range] at hj; omega)
+  refine Nat.eq_of_mul_eq_mul_right (prod_pos fun j hj => Nat.sub_pos_of_lt (hlt j hj)) ?_
+  rw [h, ← prod_range_reflect (fun i => 2 ^ (i + 1) + 1), ← prod_mul_distrib]
+  refine prod_congr rfl fun j hj => ?_
+  have hj' := hlt j hj
+  rw [mem_range] at hj
+  obtain ⟨b, rfl⟩ : ∃ b, m = j + k + b := ⟨m - (j + k), by omega⟩
+  rw [show j + k + b - k - 1 - j + 1 = b by omega,
+    show 2 * (j + k + b) - (j + k) = j + k + 2 * b by omega]
+  have h2 : 2 ^ (j + k) ≤ 2 ^ (j + k + 2 * b) := Nat.pow_le_pow_right two_pos (by omega)
+  zify [hj'.le, h2]
   ring
+
+omit [Nonempty ι] in
+open scoped Classical in
+/-- **The double count.** A good sequence of `m - 1` words lies in exactly one self-dual code of
+length `2m`, namely its span with `𝟙`. -/
+theorem card_good_top_eq_sum (hn : Fintype.card ι = 2 * m) {r : ℕ} (hr : r + 1 = m)
+    [Fintype {C : LinearCode (ZMod 2) ι // C.IsSelfDual}] {T : Type*} [Fintype T]
+    (f : T → Fin r → ι → ZMod 2) :
+    #(univ.filter fun t => Good ⊤ (f t)) =
+      ∑ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual},
+        #(univ.filter fun t => Good C.val (f t)) := by
+  simp only [card_filter]
+  rw [sum_comm]
+  refine sum_congr rfl fun t _ => ?_
+  by_cases ht : Good ⊤ (f t)
+  · have hsd : (span1 (f t)).IsSelfDual :=
+      isSelfDual_of_le_dual ht.2.2 (by rw [finrank_span1 ht, hn, hr])
+    rw [ite_eq_left ht, sum_eq_single_of_mem ⟨_, hsd⟩ (mem_univ _) fun C _ hC =>
+      ite_eq_right fun h => hC (Subtype.ext (Submodule.eq_of_le_of_finrank_eq h.2.1
+        (by rw [finrank_span1 h, finrank_of_isSelfDual hn C.property, hr])).symm),
+      ite_eq_left ⟨ht.1, le_rfl, ht.2.2⟩]
+  · rw [ite_eq_right ht]
+    exact (sum_eq_zero fun C _ => ite_eq_right fun h => ht ⟨h.1, le_top, h.2.2⟩).symm
 
 /-- **The mass formula.** The number of binary self-dual codes of length `2m ≥ 2` is
 `∏_{i=1}^{m-1} (2^i + 1)`. -/
@@ -273,57 +268,11 @@ theorem card_selfDual (hn : Fintype.card ι = 2 * m) :
       SetLike.coe_injective
   let := Fintype.ofFinite {C : LinearCode (ZMod 2) ι // C.IsSelfDual}
   rw [Nat.card_eq_fintype_card]
-  have hsum : #(univ.filter fun s : Fin (m - 1) → ι → ZMod 2 => Good ⊤ s) =
-      ∑ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual},
-        #(univ.filter fun s : Fin (m - 1) → ι → ZMod 2 => Good C.val s) := by
-    rw [← card_sigma]
-    symm
-    have hspan : ∀ s : Fin (m - 1) → ι → ZMod 2, Good ⊤ s → (span1 s).IsSelfDual := by
-      intro s hs
-      refine isSelfDual_of_le_dual hs.2.2 ?_
-      rw [finrank_span1 hs, hn]
-      omega
-    refine card_bij (fun p _ => p.2) ?_ ?_ ?_
-    · rintro ⟨C, s⟩ hp
-      simp only [mem_sigma, mem_univ, mem_filter, true_and] at hp ⊢
-      exact ⟨hp.1, le_top, hp.2.2⟩
-    · rintro ⟨C, s⟩ hp ⟨C', s'⟩ hp' (h : s = s')
-      subst h
-      simp only [mem_sigma, mem_univ, mem_filter, true_and] at hp hp'
-      have key : ∀ D : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, Good D.val s →
-          span1 s = D.val :=
-        fun D hD => Submodule.eq_of_le_of_finrank_eq hD.2.1 (by
-          rw [finrank_span1 hD, finrank_of_isSelfDual hn D.property]
-          omega)
-      have : C = C' := Subtype.ext ((key C hp).symm.trans (key C' hp'))
-      subst this
-      rfl
-    · intro s hs
-      simp only [mem_filter, mem_univ, true_and] at hs
-      exact ⟨⟨⟨span1 s, hspan s hs⟩, s⟩, by
-        simp only [mem_sigma, mem_univ, mem_filter, true_and]
-        exact ⟨hs.1, le_rfl, hs.2.2⟩, rfl⟩
+  have hsum := card_good_top_eq_sum hn (Nat.sub_add_cancel hm)
+    fun s : Fin (m - 1) → ι → ZMod 2 => s
   rw [sum_congr rfl fun C _ => card_good_selfDual hn C.property (m - 1), sum_const, card_univ,
     smul_eq_mul, card_good_top hn] at hsum
-  have hfac : ∏ j ∈ range (m - 1), (2 ^ (2 * m - (j + 1)) - 2 ^ (j + 1)) =
-      (∏ j ∈ range (m - 1), (2 ^ m - 2 ^ (j + 1))) *
-        ∏ j ∈ range (m - 1), (2 ^ (m - 1 - j) + 1) := by
-    rw [← prod_mul_distrib]
-    refine prod_congr rfl fun j hj => (factor_eq ?_).symm
-    rw [mem_range] at hj
-    omega
-  have hpos : 0 < ∏ j ∈ range (m - 1), (2 ^ m - 2 ^ (j + 1)) := by
-    refine prod_pos fun j hj => ?_
-    rw [mem_range] at hj
-    have : 2 ^ (j + 1) < 2 ^ m := Nat.pow_lt_pow_right (by norm_num) (by omega)
-    omega
-  rw [hfac, mul_comm] at hsum
-  have := Nat.eq_of_mul_eq_mul_right hpos hsum
-  rw [← this, ← prod_range_reflect (fun i => 2 ^ (i + 1) + 1) (m - 1)]
-  refine prod_congr rfl fun j hj => ?_
-  rw [mem_range] at hj
-  congr 2
-  omega
+  exact eq_prod_of_mul_eq hsum.symm
 
 /-- Length `8`: there are `135` binary self-dual codes. -/
 theorem card_selfDual_eight :
