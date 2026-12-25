@@ -444,3 +444,53 @@ with `K wB = 4^{−n} K·g` (Krawtchouk transform), `wS = 4^{−n} K·h`, and
 - Reduced, by the averaging identity, to the `K = 2` statement (★★), which is checked exactly for
   `t ≤ 4`.
 - Not proved for every `t`.
+
+### 10.2 Uniqueness of the `K = 2` point at `n = 6t − 1` (time-boxed; not proved for every `t`)
+
+**Exact results for `t ≤ 4`** (`qhb/rains_unique_dual.py`).
+- *A zero-objective dual.* There is a dual vector with:
+  - `wB_j` free for `j < d` and `wB_j ≤ 0` for `j ≥ d`;
+  - `wS ≥ 0`;
+  - `w_0 = 0`;
+  - `w_i ≥ 0` for all `i`, and `w_i ≥ 1` on `Z = {i ≥ 1 : i odd or i ≤ 2t}`.
+
+  For any feasible `A`, `∑_{i ≥ 1} A_i w_i = 2^r(∑ wB (B − A) − ∑ wS S) ≤ 0`, so `A_i = 0` on
+  `Z`. Hence every feasible `A` is pure (`A_1 = … = A_{2t} = 0`) and **even** (`A_odd = 0`).
+- *Uniqueness.* The `2t + 1` equations `B_j = A_j` (`j ≤ 2t`), in the `2t − 1` remaining unknowns
+  `A_i` (even `i ≥ 2t + 2`), have a unique solution: the extremal enumerator
+  - `t = 1`: `A* = 1 + 15 y⁴` (`n = 5`);
+  - `t = 2`: `1 + 198 y⁶ + 495 y⁸ + 330 y¹⁰` (`n = 11`);
+  - `t = 3`: `1 + 1530 y⁸ + 8160 y¹⁰ + 25704 y¹² + 24480 y¹⁴ + 5661 y¹⁶` (`n = 17`);
+  - `t = 4`: `1 + 10626 y¹⁰ + 78246 y¹² + 478170 y¹⁴ + 1245519 y¹⁶ + 1562022 y¹⁸ + 733194 y²⁰ + 86526 y²²`
+    (`n = 23`).
+
+  So the feasible set is a single point, exactly, for `t ≤ 4`.
+- *Shadow.* Since `A*` is even, `(−1)^i = 1` on its support, so `S* = B*`: the shadow equals the
+  dual enumerator. This is the enumerator form of "even subcode of a self-dual code" (part (b)).
+- *(★★) and part (a).* `A*_d = 0` (`d` is odd), and `B*_d = 30, 198, 1224` for `t = 1, 2, 3`. So
+  `10 A_d − B_d < 0` on the feasible set, which is (★★); with §10.1 this gives (a) for these `t`.
+
+**Toward every `t`.**
+- *Which constraints a dual may use.* By complementary slackness, only rows tight at `A*`:
+  - `B_j = A_j` for `j < d`;
+  - `S_j ≥ 0` where `S*_j = B*_j = 0`, i.e. `j ≤ 2t`;
+  - `B_j ≥ A_j` at even `j ≥ d`, where `B*_j = A*_j`.
+- *A restricted dual exists.* A zero-objective dual with `wB`, `wS` both supported on `j ≤ 2t`
+  (no rows above `d`) exists for `t = 2, 3, 4` (floating LP). For it:
+  - `w_i = 0` at even `i ≥ 2t + 2` forces `g − h = (αi + β) ∏_{k=t+1}^{3t−1}(i − 2k)`;
+  - `g + h` is a degree-`2t` polynomial that must be positive at the odd integers of
+    `[2t+3, 6t−1]`.
+
+  I did not find a closed form for `g + h` that makes all `wS ≥ 0`, nor one for `A*`.
+- *A restricted dual for (★★) does not suffice.* A dual for (★★) restricted to the same supports
+  is infeasible: (★★) needs wider supports.
+
+**What would finish it.** Either of:
+- a closed-form zero-objective dual (product form) with `w > 0` on `Z`, together with a closed
+  form for `A*` and `B*_d > 0`;
+- a structural argument: Rains' Theorem 14 at `n + 1 = 6t`, via the Bell-state enumerator
+  `A' = xA + y(B − A)`. Once `A` is known to be pure (`A_1 = … = A_{2t} = 0`), the Bell route of
+  §12 (5) in `qhb_crude_route.md` applies, and purity is exactly what the dual above gives
+  (for `t ≤ 4`).
+
+**Status.** Uniqueness and evenness are proved exactly for `t ≤ 4`, not for every `t`.
