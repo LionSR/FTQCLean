@@ -42,6 +42,7 @@ import FTQCLean.Classical.LDPC.Gallager
 import FTQCLean.Classical.LDPC.GallagerCode
 import FTQCLean.Classical.LDPC.FullRank
 import FTQCLean.Classical.LDPC.FlipDecoder
+import FTQCLean.Classical.LDPC.FlipDecoderTime
 import FTQCLean.Classical.LDPC.GallagerExpansion
 import FTQCLean.Classical.LDPC.GallagerLinear
 import FTQCLean.Classical.LDPC.SingleShot
@@ -904,6 +905,7 @@ import FTQCLean.ForMathlib.Combinatorics.GalvinTetali
 import FTQCLean.ForMathlib.Computability.PolyTimeBinary
 import FTQCLean.ForMathlib.Computability.PolyTimeLists
 import FTQCLean.ForMathlib.Computability.StackMachine
+import FTQCLean.ForMathlib.Computability.Worklist
 import FTQCLean.ForMathlib.NumberTheory.SqSubOne
 import FTQCLean.ForMathlib.Numerics.LUUnique
 import FTQCLean.ForMathlib.Numerics.Cholesky
