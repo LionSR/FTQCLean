@@ -188,8 +188,23 @@ The number of gates (`TCount.lean`), from `Z` faults after gates only:
 * `FaultCriterion.card_gates_ge`: at least `k + 2 (d - 1)` gates, by the quantum Singleton bound.
 * `FaultCriterion.card_gates_ge_five`: at least `11` gates for `d = 5`.
 
-For the `T` gate these are weaker than Theorem 3 of the paper, `max (2 d) (d + 7)` and `3 d - 4` for
-odd `d`, which uses results on distillation and the bound of Rains. Neither is formalized here.
+* `FaultCriterion.card_gates_ge_rains`: at least `3 d - 4` gates for odd `d ≤ 15` and `3 d - 6`
+  for even `d ≤ 16`, the bound of Theorem 3 that comes from Rains.
+
+The bound of Rains (`FTQCLean/Stabilizer/RainsSmall.lean`, `StabCode.rains_odd`,
+`StabCode.rains_even`): a stabilizer code with `k ≥ 1` and distance `2 t + 1` has at least `6 t - 1`
+qubits, and with distance `2 t + 2` at least `6 t`, for `1 ≤ t ≤ 7`, degenerate codes included. This
+is Theorem 15 of Rains, arXiv:quant-ph/9611001, for small `t`; the bound itself is known. The proof
+here: an exact rational simplex method finds a certificate of the shadow linear program at `n = 6 t - 2`
+and `n = 6 t - 1`, `decide` checks it (the whole file takes about a minute), and lengthening by a
+qubit in `|0⟩` covers shorter codes. Certificates exist for every `t ≤ 8`; those for `t = 8` exceed
+the default limits of the elaborator. A proof for all `t` would need a formula for the certificates,
+which was not found; Rains' own proof goes through invariant theory of self-dual codes.
+
+Of the other bounds of Theorem 3, `d + 7` rests on an exhaustive search of about `10^11` codes
+(arXiv:2610.31115) and is not formalized. `2 d` has a short written proof there; it would add one
+gate at `d = 3` and is not formalized.
+
 
 Theorem 22, the fault distance of a circuit and of its code on the gates:
 
@@ -213,9 +228,6 @@ verified cats for each part.
 
 Not formalized: gates that are not diagonal or act on several qubits (Proposition 16), feedforward
 (Proposition 14), uniqueness of `E`, and that the least number of gates equals that of distillation.
-The bound `d + 7` of Theorem 3 rests on an exhaustive search over about `10^11` codes with eight
-inputs (arXiv:2610.31115), which is out of reach here. The bound `2 d` has a written proof there, and
-`3 d - 4` follows from the bound of Rains on the distance of codes; neither is formalized.
 
 ## Distance of the triangular `6.6.6` family: a partial argument, not formalized
 
