@@ -177,7 +177,7 @@ attribute [local instance] Classical.propDecidable
 noise.** The circuit of `ForcedMemory.lean` has forced slots `F t` in the round `t` and the rate
 `p` elsewhere. If every forced location lies in a declared box of a level at most `K`, the state
 decoded by the machine of `period_memory` has trace distance at most
-`3 ∑_{∅ ≠ T' ⊆ top boxes} 2^#T' ∏_{b ∈ T'} w_K(b)` to `ψ`, where `w` are the weights of
+`min(1, 3 ∑_{∅ ≠ T' ⊆ top boxes} 2^#T' ∏_{b ∈ T'} w_K(b))` to `ψ`, where `w` are the weights of
 `SignedNoise.Declared.weight` for the declared boxes `D`. -/
 theorem traceDistance_forced_le (h2 : 2 ≤ L) {K m : ℕ} (hm : m + 1 = 20 * K)
     (hL : 5000 * 128 ^ m ≤ L) (hK : boxRatio ^ K ≤ L) {p : ℝ} (hp : 0 ≤ p)
@@ -188,8 +188,8 @@ theorem traceDistance_forced_le (h2 : 2 ≤ L) {K m : ℕ} (hm : m + 1 = 20 * K)
     traceDistance (vecMulVec ψ (star ψ))
       (periodState (planeSweeper m) (2000 * 128 ^ m + 30) (fun t => (N t).U)
         (fun t => (N t).D) ψ e) ≤
-      3 * ∑ U ∈ (topBoxes L T).powerset with U.Nonempty,
-        2 ^ #U * ∏ b ∈ U, weight kidsOf (boxAdj (L := L)) D p (boxRatio ^ 3) K b := by
+      min 1 (3 * ∑ U ∈ (topBoxes L T).powerset with U.Nonempty,
+        2 ^ #U * ∏ b ∈ U, weight kidsOf (boxAdj (L := L)) D p (boxRatio ^ 3) K b) := by
   set M := planeSweeper m
   set ℓ := 2000 * 128 ^ m + 30
   set A := univ \ forcedLocs F with hA
@@ -286,8 +286,17 @@ theorem traceDistance_forced_le (h2 : 2 ≤ L) {K m : ℕ} (hm : m + 1 = 20 * K)
       exact good_span (restores_of_no_declaredBad h2 hm hL hK D hno) hψ e k.1 k.2 (hKm.mem Φ k.1)
     · exact ⟨0, by simp only [y, hΦA, ↓reduceIte, zero_smul]; rfl⟩
   rw [hstate]
-  exact traceDistance_le_of_amplitudes_on hψ1 hy hp (hexp1.mono Set.inter_subset_right le_rfl)
-    hgood htotal
+  refine le_min ?_ (traceDistance_le_of_amplitudes_on hψ1 hy hp
+    (hexp1.mono Set.inter_subset_right le_rfl) hgood htotal)
+  -- the trace distance of two states is at most `1`
+  have htr : (vecMulVec ψ (star ψ)).trace = 1 := by rw [trace_vecMulVec, dotProduct_comm, hψ1]
+  have htr' : (∑ k, vecMulVec (∑ Φ, y Φ k) (star (∑ Φ, y Φ k))).trace = 1 := by
+    rw [trace_sum, ← htotal]
+    exact sum_congr rfl fun k _ => by rw [trace_vecMulVec, dotProduct_comm]
+  refine (IndependentNoise.traceDistance_le_re_trace (posSemidef_vecMulVec_self_star ψ)
+    (posSemidef_sum _ fun k _ => posSemidef_vecMulVec_self_star _)
+    (htr.trans htr'.symm)).trans ?_
+  rw [htr, Complex.one_re]
 
 end Trace
 
