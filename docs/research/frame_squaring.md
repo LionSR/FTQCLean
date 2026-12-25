@@ -95,3 +95,17 @@ That file proves `P(E⊇S) ≤ (e ε)^{2#S}` for `Z`-type `H` with random `X` fr
 `∑_{T∋a} |J_T| ε^{-#(T∩S)} ≤ 1`, which charges only `T ∩ S`. It has no bath and no general
 coupling. The new bound has the better constant `3/2` but needs the amplitude rate `ε` of all fault
 paths, which charges `#supp`. Neither contains the other, so no `KBodyPhases` corollary is derived.
+
+## Lean
+
+* `FTQCLean/FT/FrameSquaring.lean`: the abstract C*-algebra part. `norm_D_le` (`‖D_a‖ ≤ 3/2`) and
+  `norm_piS_sum_le` (`‖Π_S U‖ ≤ ((3/2) ε)^{#S}`).
+* `FTQCLean/FT/FrameSquaringMatrix.lean`: qubits `ι` and a finite bath `B`, as matrices with the
+  operator norm.
+  * `pauli_mul_lift_sum_coef`: the Pauli expansion `U = ∑_E P_E ⊗ K_E`.
+  * `sum_coef_sq_eq_one`: for unitary `U`, `∑_E ‖K_E ψ‖² = 1`.
+  * `twirled_errorProb_le`: `∑_{supp E ⊇ S} ‖K_E ψ‖² ≤ ((3/2) ε)^{2#S}`, for a pure bath state `ψ`.
+    A mixed bath state follows by convexity, but this is not in Lean.
+* Not in Lean:
+  * the twirl identity (the frame average is the Pauli channel with `p(E) = ‖K_E ψ‖²`);
+  * the many-period version.
