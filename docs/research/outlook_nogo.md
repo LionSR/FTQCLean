@@ -288,3 +288,23 @@ For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi
 already exclude `q > 1/3` for all fan-ins, even with free classical computation. A1 concerns the
 stronger conclusion of Razborov and of Kempe et al., that the output forgets its input altogether,
 classical information included. That conclusion needs noise on classical information too.
+
+### D2 follow-up: a criterion, and the n-qubit case
+
+`FTQCLean/FT/NoGo/CovariantCriterion.lean`, `CovariantHKS.hasPerfectCovariantCode_iff`: for one
+finite-dimensional system `S` with Hamiltonian `H`, Kraus operators `K_a`, and a noiseless ancilla
+of any finite dimension, a perfectly correctable covariant code (logical Hamiltonian not a multiple
+of the identity) exists **iff** there are states `ρ`, `σ` supported in eigenspaces of `H` with
+different eigenvalues such that `Tr(K_aᴴ K_b ρ) = Tr(K_aᴴ K_b σ)` for all `a, b`. The construction
+for (⇐) purifies `ρ` and `σ` into orthogonal parts of the ancilla `S ⊕ S` and encodes a qubit with
+`H_L = diag(l, m)`. The HKS theorem is recovered (`not_hasPerfectCovariantCode_of_mem_span`).
+
+`FTQCLean/FT/NoGo/CovariantNCopy.lean`, `CovariantHKS.NCopy.no_perfect_covariant_code_nCopy`: for
+`n` qubits with independent dephasing (`0 < p < 1`) and `H = ∑ᵢ (Zᵢ + Xᵢ)`, no perfect covariant
+code exists, by the criterion: `∑ᵢ Zᵢ` is in the Kraus span and has expectation `l / 2` in every
+state of the eigenspace of eigenvalue `l`. That the HKS condition fails for this family is argued
+on paper (the Kraus span contains no `X` component), not formalized for `n > 1`.
+
+Not done: the criterion when the ancilla is also noisy, or for approximate correction; whether the
+criterion can be checked efficiently (it is a feasibility question over pairs of eigenspaces, a
+semidefinite program for each pair).
