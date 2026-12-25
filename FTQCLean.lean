@@ -1602,6 +1602,7 @@ import FTQCLean.ForMathlib.Matrix.OMPSelection
 import FTQCLean.ForMathlib.Matrix.SparkUniqueness
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.FiniteField.Kloosterman
+import FTQCLean.ForMathlib.FiniteField.CircleSum
 import FTQCLean.ForMathlib.LinearAlgebra.FourierMotzkin
 import FTQCLean.ForMathlib.LinearAlgebra.LPDuality
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
@@ -3035,6 +3036,13 @@ import FTQCLean.FT.Threshold.AGP.GridCount
 import FTQCLean.FT.Threshold.AGP.GridPlaces
 import FTQCLean.FT.Threshold.AGP.GridLoads
 import FTQCLean.FT.Threshold.AGP.GridRate
+import FTQCLean.FT.Threshold.AGP.GridFlow
+import FTQCLean.FT.Threshold.AGP.GridWalk
+import FTQCLean.FT.Threshold.AGP.GridWalkLift
+import FTQCLean.FT.Threshold.AGP.GridCells
+import FTQCLean.FT.Threshold.AGP.GridApart
+import FTQCLean.FT.Threshold.AGP.GridTower
+import FTQCLean.FT.Threshold.AGP.GridThreshold
 import FTQCLean.FT.Threshold.PostSelectExRec
 import FTQCLean.FT.Threshold.PostSelectWiring
 import FTQCLean.FT.Threshold.PostSelectDag
@@ -3060,6 +3068,7 @@ import FTQCLean.FT.Threshold.PostSelC4.ExRec
 import FTQCLean.FT.Threshold.PostSelC4.Count
 import FTQCLean.FT.Threshold.PostSelC4.Recursion
 import FTQCLean.FT.Threshold.PostSelC4.Threshold
+import FTQCLean.FT.Threshold.PostSelC4.Compile
 import FTQCLean.FT.Threshold.PairsByPlace
 import FTQCLean.FT.Threshold.PostselectedClusters
 import FTQCLean.FT.Universal.FinalState
@@ -3272,6 +3281,8 @@ import FTQCLean.FT.Synthesis.Kloosterman.Embedding
 import FTQCLean.FT.Synthesis.Kloosterman.DivisorSum
 import FTQCLean.FT.Synthesis.Kloosterman.SplittingLaw
 import FTQCLean.FT.Synthesis.Kloosterman.LValue
+import FTQCLean.FT.Synthesis.Kloosterman.PairNorm
+import FTQCLean.FT.Synthesis.Kloosterman.LocalConic
 import FTQCLean.FT.Hamiltonian.Uniform157Algebra
 import FTQCLean.FT.ExRec.Meas146
 import FTQCLean.FT.Generic.KitBase
@@ -3536,6 +3547,8 @@ import FTQCLean.FT.Generic.KitStabCollective
 import FTQCLean.FT.Generic.KitStabAdaptCut
 import FTQCLean.FT.Generic.KitStabAdaptPure
 import FTQCLean.FT.Generic.KitStabAdaptSupp
+import FTQCLean.FT.Generic.KitStabAdaptStep
+import FTQCLean.FT.Generic.KitStabAdaptHam
 import FTQCLean.FT.ExRec.BlockOperators
 import FTQCLean.FT.ExRec.LayoutFaults
 import FTQCLean.FT.ExRec.CodeBlocks
