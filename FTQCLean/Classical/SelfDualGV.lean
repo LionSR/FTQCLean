@@ -142,17 +142,6 @@ theorem mem_span1_cons {j : ℕ} (v : ι → ZMod 2) (t : Fin j → ι → ZMod 
     v ∈ span1 (Fin.cons v t) :=
   Submodule.subset_span ⟨1, rfl⟩
 
-theorem factor_eq' {m j : ℕ} (hj : j + 2 < m) :
-    (2 ^ m - 2 ^ (j + 2)) * (2 ^ (m - 2 - j) + 1) = 2 ^ (2 * m - (j + 2)) - 2 ^ (j + 2) := by
-  obtain ⟨b, rfl⟩ : ∃ b, m = j + 2 + b := ⟨m - (j + 2), by omega⟩
-  have e1 : j + 2 + b - 2 - j = b := by omega
-  have e2 : 2 * (j + 2 + b) - (j + 2) = j + 2 + 2 * b := by omega
-  rw [e1, e2]
-  have h1 : 2 ^ (j + 2) ≤ 2 ^ (j + 2 + b) := Nat.pow_le_pow_right two_pos (by omega)
-  have h2 : 2 ^ (j + 2) ≤ 2 ^ (j + 2 + 2 * b) := Nat.pow_le_pow_right two_pos (by omega)
-  zify [h1, h2]
-  ring
-
 /-- **Self-dual codes through a given word.** An even word `v ∉ {0, 𝟙}` lies in exactly
 `∏_{i=1}^{m-2} (2^i + 1)` binary self-dual codes of length `2m`. -/
 theorem card_selfDual_mem {m : ℕ} (hn : Fintype.card ι = 2 * m) {v : ι → ZMod 2}
@@ -176,37 +165,8 @@ theorem card_selfDual_mem {m : ℕ} (hn : Fintype.card ι = 2 * m) {v : ι → Z
   let := Fintype.ofFinite {C : LinearCode (ZMod 2) ι // C.IsSelfDual}
   let := Fintype.ofFinite {C : LinearCode (ZMod 2) ι // C.IsSelfDual ∧ v ∈ C}
   -- double count the sequences starting with `v` of length `m - 1`
-  have hsum : #(univ.filter fun t : Fin (m - 2) → ι → ZMod 2 => Good ⊤ (Fin.cons v t)) =
-      ∑ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual},
-        #(univ.filter fun t : Fin (m - 2) → ι → ZMod 2 => Good C.val (Fin.cons v t)) := by
-    rw [← card_sigma]
-    symm
-    have hspan : ∀ t : Fin (m - 2) → ι → ZMod 2, Good ⊤ (Fin.cons v t) →
-        (span1 (Fin.cons v t)).IsSelfDual := by
-      intro t ht
-      refine isSelfDual_of_le_dual ht.2.2 ?_
-      rw [finrank_span1 ht, hn]
-      omega
-    refine card_bij (fun p _ => p.2) ?_ ?_ ?_
-    · rintro ⟨C, t⟩ hp
-      simp only [mem_sigma, mem_univ, mem_filter, true_and] at hp ⊢
-      exact ⟨hp.1, le_top, hp.2.2⟩
-    · rintro ⟨C, t⟩ hp ⟨C', t'⟩ hp' (h : t = t')
-      subst h
-      simp only [mem_sigma, mem_univ, mem_filter, true_and] at hp hp'
-      have key : ∀ D : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, Good D.val (Fin.cons v t) →
-          span1 (Fin.cons v t) = D.val :=
-        fun D hD => Submodule.eq_of_le_of_finrank_eq hD.2.1 (by
-          rw [finrank_span1 hD, finrank_of_isSelfDual hn D.property]
-          omega)
-      have : C = C' := Subtype.ext ((key C hp).symm.trans (key C' hp'))
-      subst this
-      rfl
-    · intro t ht
-      simp only [mem_filter, mem_univ, true_and] at ht
-      exact ⟨⟨⟨span1 (Fin.cons v t), hspan t ht⟩, t⟩, by
-        simp only [mem_sigma, mem_univ, mem_filter, true_and]
-        exact ⟨ht.1, le_rfl, ht.2.2⟩, rfl⟩
+  have hsum := card_good_top_eq_sum hn (by omega : m - 2 + 1 + 1 = m)
+    fun t : Fin (m - 2) → ι → ZMod 2 => (Fin.cons v t : Fin (m - 2 + 1) → ι → ZMod 2)
   -- the codes not containing `v` contribute nothing
   have hterm : ∀ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual},
       #(univ.filter fun t : Fin (m - 2) → ι → ZMod 2 => Good C.val (Fin.cons v t)) =
@@ -224,25 +184,7 @@ theorem card_selfDual_mem {m : ℕ} (hn : Fintype.card ι = 2 * m) {v : ι → Z
     rw [← Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter _ _), Nat.card_eq_fintype_card,
       Fintype.card_subtype]
   rw [hcard]
-  have hfac : ∏ j ∈ range (m - 2), (2 ^ (2 * m - (j + 2)) - 2 ^ (j + 2)) =
-      (∏ j ∈ range (m - 2), (2 ^ m - 2 ^ (j + 2))) *
-        ∏ j ∈ range (m - 2), (2 ^ (m - 2 - j) + 1) := by
-    rw [← prod_mul_distrib]
-    refine prod_congr rfl fun j hj => (factor_eq' ?_).symm
-    rw [mem_range] at hj
-    omega
-  have hpos : 0 < ∏ j ∈ range (m - 2), (2 ^ m - 2 ^ (j + 2)) := by
-    refine prod_pos fun j hj => ?_
-    rw [mem_range] at hj
-    have : 2 ^ (j + 2) < 2 ^ m := Nat.pow_lt_pow_right (by norm_num) (by omega)
-    omega
-  rw [hfac, mul_comm] at hsum
-  have := Nat.eq_of_mul_eq_mul_right hpos hsum
-  rw [← this, ← prod_range_reflect (fun i => 2 ^ (i + 1) + 1) (m - 2)]
-  refine prod_congr rfl fun j hj => ?_
-  rw [mem_range] at hj
-  congr 2
-  omega
+  exact eq_prod_of_mul_eq hsum.symm
 
 /-- Self-dual codes through a fixed word are the fraction `1 / (2^{m-1} + 1)` of all. -/
 theorem card_selfDual_eq_mul {m : ℕ} (hn : Fintype.card ι = 2 * m) {v : ι → ZMod 2}
