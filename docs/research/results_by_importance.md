@@ -241,6 +241,10 @@ and none of this has been refereed.
     `TCount.Circuit.cycleLayer_tCount_eq`: for every `k ≥ 3`, the cycle of `k` `CCZ` gates on
     `n = 2k` qubits has Hadamard-free `T`-count exactly `2n + 3`, with an explicit circuit (one clean
     ancilla) and a matching lower bound; the source has only `k = 3`.
+    `TCount.Circuit.tCount_ge_of_not_isAcyclic`: every linear pattern of `CCZ` gates covering the
+    qubits whose qubit–block incidence graph has a cycle needs at least `2n + 3`, unless all its
+    triangles of blocks are fully crossed: the "only if" direction of Conjecture 40 of the source
+    outside that case (proof through a shortest cycle).
     `TCount.Circuit.chainLayer_tCount_eq` (the chain of `CCZ` gates, `2n + 1`, as in the source) and
     `TCount.Circuit.tCount_ge_slice` (the lower bound of Campbell–Howard, Appendix C, for
     controlled diagonal Cliffords, with a short new proof; controlled-`S^{⊗k}` needs
