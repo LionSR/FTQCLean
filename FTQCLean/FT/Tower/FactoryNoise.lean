@@ -13,6 +13,8 @@ A protocol uses many factories, and one noise acts on all of them and on the res
 
 ## Main statements
 
+* `STower.isNearLS_parts`: one noise on several parts of a protocol, stated for families of sets of
+  faults.
 * `STower.OutCircuit.isNearLS_factories`: under one local stochastic law of rate `p` on all
   locations, the places of the protocol with an error are local stochastic of rate
   `(c + 2 nears w) p`, up to the sum of the failure weights of the factories. The factories need
@@ -31,6 +33,104 @@ open Finset ConstantOverheadTeleport DecodingNoise
 
 namespace STower
 
+section Families
+
+variable {τ X R : Type} {L J : τ → Type} [Fintype τ] [DecidableEq τ] [Fintype X] [DecidableEq X]
+  [Fintype R] [DecidableEq R] [∀ t, Fintype (L t)] [∀ t, DecidableEq (L t)]
+
+/-- The faults of `Φ` in the part `t` of a protocol. -/
+noncomputable def inPart (Φ : Finset (X ⊕ Σ t, L t)) (t : τ) : Finset (L t) :=
+  univ.filter fun s => Sum.inr ⟨t, s⟩ ∈ Φ
+
+omit [Fintype τ] [Fintype X] in
+theorem image_subset_iff_inPart {Φ : Finset (X ⊕ Σ t, L t)} {t : τ} {M : Finset (L t)} :
+    (M.image fun s => (Sum.inr ⟨t, s⟩ : X ⊕ Σ t, L t)) ⊆ Φ ↔ M ⊆ inPart Φ t := by
+  rw [image_subset_iff]
+  exact ⟨fun h s hs => mem_filter.2 ⟨mem_univ _, h s hs⟩, fun h s hs => (mem_filter.1 (h hs)).2⟩
+
+open Classical in
+/-- **One noise on several parts of a protocol**, for example factories, **and on the rest `X`**.
+The noise `μ` is one local stochastic law of rate `p`. The errors of the protocol sit at places `R`.
+A place `r` has an error only if one of the at most `c` locations `x` with `d x = r` is faulty, or
+if it holds the output `j` of a part (`f j = r`) and the faults of that part contain a set of
+`wit j`, unless some part fails (`com`). The sets of `wit t j` are in the region `reg t j`, and the
+regions of different outputs are disjoint. Then the places with an error are local stochastic of
+rate `c p + ρ`, up to the sum of the masses `ε t` of the failures. The parts need not be
+independent. -/
+theorem isNearLS_parts [∀ t, Finite (J t)]
+    (com : ∀ t, Finset (Finset (L t))) (wit : ∀ t, J t → Finset (Finset (L t)))
+    (reg : ∀ t, J t → Set (L t)) (hdis : ∀ t j j', j ≠ j' → Disjoint (reg t j) (reg t j'))
+    (hsub : ∀ t j, ∀ M ∈ wit t j, ∀ s ∈ M, s ∈ reg t j)
+    {μ : Finset (X ⊕ Σ t, L t) → ℝ} {p ρ : ℝ} {ε : τ → ℝ} (hw : IsLocalStochastic μ fun _ => p)
+    (hp0 : 0 ≤ p) (hρ : 0 ≤ ρ) (hcom : ∀ t, mass (fun _ => p) (com t) ≤ ε t)
+    (hwit : ∀ t j, mass (fun _ => p) (wit t j) ≤ ρ)
+    (d : X → R) {c : ℕ} (hd : ∀ r, #{x | d x = r} ≤ c) {f : (Σ t, J t) → R}
+    (hf : Function.Injective f) (out : Finset (X ⊕ Σ t, L t) → Finset R)
+    (hout : ∀ Φ, (∀ t, ∀ M ∈ com t, ¬ M ⊆ inPart Φ t) → ∀ r ∈ out Φ,
+      (∃ x, d x = r ∧ Sum.inl x ∈ Φ) ∨
+        ∃ j, f j = r ∧ ∃ M ∈ wit j.1 j.2, M ⊆ inPart Φ j.1) :
+    IsNearLS (mapLaw out μ) (fun _ => c * p + ρ) (∑ t, ε t) := by
+  have := fun t => Fintype.ofFinite (J t)
+  let emb : ∀ t, L t → X ⊕ Σ t, L t := fun t s => Sum.inr ⟨t, s⟩
+  have hemb : ∀ t, Function.Injective (emb t) := fun t =>
+    Sum.inr_injective.comp (sigma_mk_injective (i := t))
+  let com' : Finset (Finset (X ⊕ Σ t, L t)) :=
+    univ.biUnion fun t => (com t).image fun M => M.image (emb t)
+  let W : R → Finset (Finset (X ⊕ Σ t, L t)) := fun r =>
+    (univ.filter fun x => d x = r).image (fun x => {Sum.inl x}) ∪
+      (univ.filter fun j => f j = r).biUnion fun j =>
+        (wit j.1 j.2).image fun M => M.image (emb j.1)
+  let Reg : R → Finset (X ⊕ Σ t, L t) := fun r => univ.filter fun s =>
+    Sum.elim (fun x => d x = r)
+      (fun s => ∃ j : J s.1, f ⟨s.1, j⟩ = r ∧ s.2 ∈ reg s.1 j) s
+  have hE : ∑ Φ with ∃ M ∈ com', M ⊆ Φ, μ Φ ≤
+      ∑ t, ε t := by
+    refine (hw.sum_exists_le com').trans ((mass_biUnion_le (fun _ => hp0) _ _).trans
+      (sum_le_sum fun t _ => ?_))
+    rw [mass_image (hemb t)]
+    exact hcom t
+  refine (isNearLS_of_region hw out W Reg (fun r r' hr => ?_) (fun r M hM s hs => ?_)
+    (fun Φ => ∃ M ∈ com', M ⊆ Φ) hE fun Φ hΦ r hr => ?_).mono (fun r => ?_) le_rfl
+  · refine disjoint_left.2 fun s hs hs' => ?_
+    have h1 := (mem_filter.1 hs).2
+    have h2 := (mem_filter.1 hs').2
+    rcases s with x | ⟨t, s⟩
+    · exact hr ((show d x = r from h1).symm.trans h2)
+    · obtain ⟨j, rfl, h1⟩ := h1
+      obtain ⟨j', rfl, h2⟩ := h2
+      refine Set.disjoint_left.1 (hdis t j j' fun h => hr ?_) h1 h2
+      rw [h]
+  · refine mem_filter.2 ⟨mem_univ _, ?_⟩
+    rcases mem_union.1 hM with hM | hM
+    · obtain ⟨x, hx, rfl⟩ := mem_image.1 hM
+      rw [mem_singleton.1 hs]
+      exact (mem_filter.1 hx).2
+    · obtain ⟨⟨t, j⟩, hj, hM⟩ := mem_biUnion.1 hM
+      obtain ⟨N, hN, rfl⟩ := mem_image.1 hM
+      obtain ⟨s', hs', rfl⟩ := mem_image.1 hs
+      exact ⟨j, (mem_filter.1 hj).2, hsub t j N hN s' hs'⟩
+  · rcases hout Φ (fun t M hM hs => hΦ ⟨M.image (emb t), mem_biUnion.2 ⟨t, mem_univ _,
+      mem_image_of_mem _ hM⟩, image_subset_iff_inPart.2 hs⟩) r hr with
+      ⟨x, hx, hs⟩ | ⟨j, hj, M, hM, hs⟩
+    · exact ⟨{Sum.inl x}, mem_union_left _ (mem_image_of_mem _ (mem_filter.2 ⟨mem_univ _, hx⟩)),
+        singleton_subset_iff.2 hs⟩
+    · exact ⟨M.image (emb j.1), mem_union_right _ (mem_biUnion.2 ⟨j, mem_filter.2 ⟨mem_univ _, hj⟩,
+        mem_image_of_mem _ hM⟩), image_subset_iff_inPart.2 hs⟩
+  · refine (mass_union_le hp0 _ _).trans ((add_le_add ?_ ?_).trans le_rfl)
+    · refine (sum_image_le_of_nonneg fun _ _ => prod_nonneg fun _ _ => hp0).trans ?_
+      simp only [prod_singleton, sum_const, nsmul_eq_mul]
+      exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (hd r)) hp0
+    · refine (mass_biUnion_le (fun _ => hp0) _ _).trans ?_
+      refine (sum_le_card_nsmul _ _ ρ fun j _ => ?_).trans ?_
+      · rw [mass_image (hemb j.1)]
+        exact hwit j.1 j.2
+      · rw [nsmul_eq_mul]
+        refine mul_le_of_le_one_left hρ ?_
+        exact_mod_cast card_le_one.2 fun j hj j' hj' =>
+          hf (Eq.trans (mem_filter.1 hj).2 (mem_filter.1 hj').2.symm)
+
+end Families
+
 namespace OutCircuit
 
 variable {Out τ X R : Type} {J : τ → Type} [Fintype τ] [DecidableEq τ] [Fintype X] [DecidableEq X]
@@ -41,21 +141,8 @@ abbrev FacLoc (T : ∀ t, OutCircuit Out (J t)) (w k : ℕ) (X : Type) : Type :=
   X ⊕ Σ t, ((T t).tower w k).C.L
 
 /-- The faults of `Φ` in the factory `t`. -/
-noncomputable def inFac {T : ∀ t, OutCircuit Out (J t)} {w k : ℕ} (Φ : Finset (FacLoc T w k X))
-    (t : τ) : Finset ((T t).tower w k).C.L :=
-  univ.filter fun s => Sum.inr ⟨t, s⟩ ∈ Φ
-
-omit [Fintype τ] [DecidableEq τ] [Fintype X] [DecidableEq X] in
-theorem facEmb_injective (T : ∀ t, OutCircuit Out (J t)) (w k : ℕ) (t : τ) :
-    Function.Injective fun s : ((T t).tower w k).C.L => (Sum.inr ⟨t, s⟩ : FacLoc T w k X) :=
-  Sum.inr_injective.comp (sigma_mk_injective (i := t))
-
-omit [Fintype τ] [Fintype X] in
-theorem image_subset_iff_inFac {T : ∀ t, OutCircuit Out (J t)} {w k : ℕ}
-    {Φ : Finset (FacLoc T w k X)} {t : τ} {M : Finset ((T t).tower w k).C.L} :
-    (M.image fun s => (Sum.inr ⟨t, s⟩ : FacLoc T w k X)) ⊆ Φ ↔ M ⊆ inFac Φ t := by
-  rw [image_subset_iff]
-  exact ⟨fun h s hs => mem_filter.2 ⟨mem_univ _, h s hs⟩, fun h s hs => (mem_filter.1 (h hs)).2⟩
+noncomputable abbrev inFac {T : ∀ t, OutCircuit Out (J t)} {w k : ℕ} (Φ : Finset (FacLoc T w k X))
+    (t : τ) : Finset ((T t).tower w k).C.L := inPart Φ t
 
 open Classical in
 /-- **One noise on several factories and on the rest of a protocol** (Gottesman `1310.2984v3`,
@@ -76,61 +163,11 @@ theorem isNearLS_factories (T : ∀ t, OutCircuit Out (J t)) (w k : ℕ)
         ∃ j, f j = r ∧ ∃ M ∈ (T j.1).wit w j.2 k, M ⊆ inFac Φ j.1) :
     IsNearLS (mapLaw out μ) (fun _ => (c + 2 * nears w) * p)
       (∑ t, Fintype.card (T t).C.L * ((pairs w * p) ^ 2 ^ k / pairs w)) := by
-  let emb : ∀ t, ((T t).tower w k).C.L → FacLoc T w k X := fun t s => Sum.inr ⟨t, s⟩
-  let com : Finset (Finset (FacLoc T w k X)) :=
-    univ.biUnion fun t => ((T t).common w k).image fun M => M.image (emb t)
-  let W : R → Finset (Finset (FacLoc T w k X)) := fun r =>
-    (univ.filter fun x => d x = r).image (fun x => {Sum.inl x}) ∪
-      (univ.filter fun j => f j = r).biUnion fun j =>
-        ((T j.1).wit w j.2 k).image fun M => M.image (emb j.1)
-  let Reg : R → Finset (FacLoc T w k X) := fun r => univ.filter fun s =>
-    Sum.elim (fun x => d x = r)
-      (fun s => ∃ j : J s.1, f ⟨s.1, j⟩ = r ∧ s.2 ∈ ((T s.1).tower w k).regs.reg j) s
-  have hE : ∑ Φ with ∃ M ∈ com, M ⊆ Φ, μ Φ ≤
-      ∑ t, Fintype.card (T t).C.L * ((pairs w * p) ^ 2 ^ k / pairs w) := by
-    refine (hw.sum_exists_le com).trans ((mass_biUnion_le (fun _ => hp0) _ _).trans
-      (sum_le_sum fun t _ => ?_))
-    rw [mass_image (facEmb_injective T w k t)]
-    exact (T t).mass_common_le w k hp0
-  refine (isNearLS_of_region hw out W Reg (fun r r' hr => ?_) (fun r M hM s hs => ?_)
-    (fun Φ => ∃ M ∈ com, M ⊆ Φ) hE fun Φ hΦ r hr => ?_).mono (fun r => ?_) le_rfl
-  · refine disjoint_left.2 fun s hs hs' => ?_
-    have h1 := (mem_filter.1 hs).2
-    have h2 := (mem_filter.1 hs').2
-    rcases s with x | ⟨t, s⟩
-    · exact hr ((show d x = r from h1).symm.trans h2)
-    · obtain ⟨j, rfl, h1⟩ := h1
-      obtain ⟨j', rfl, h2⟩ := h2
-      refine Set.disjoint_left.1 (((T t).tower w k).regs.disjoint j j' fun h => hr ?_) h1 h2
-      rw [h]
-  · refine mem_filter.2 ⟨mem_univ _, ?_⟩
-    rcases mem_union.1 hM with hM | hM
-    · obtain ⟨x, hx, rfl⟩ := mem_image.1 hM
-      rw [mem_singleton.1 hs]
-      exact (mem_filter.1 hx).2
-    · obtain ⟨⟨t, j⟩, hj, hM⟩ := mem_biUnion.1 hM
-      obtain ⟨N, hN, rfl⟩ := mem_image.1 hM
-      obtain ⟨s', hs', rfl⟩ := mem_image.1 hs
-      exact ⟨j, (mem_filter.1 hj).2, (T t).wit_subset w j k N hN s' hs'⟩
-  · rcases hout Φ (fun t M hM hs => hΦ ⟨M.image (emb t), mem_biUnion.2 ⟨t, mem_univ _,
-      mem_image_of_mem _ hM⟩, image_subset_iff_inFac.2 hs⟩) r hr with
-      ⟨x, hx, hs⟩ | ⟨j, hj, M, hM, hs⟩
-    · exact ⟨{Sum.inl x}, mem_union_left _ (mem_image_of_mem _ (mem_filter.2 ⟨mem_univ _, hx⟩)),
-        singleton_subset_iff.2 hs⟩
-    · exact ⟨M.image (emb j.1), mem_union_right _ (mem_biUnion.2 ⟨j, mem_filter.2 ⟨mem_univ _, hj⟩,
-        mem_image_of_mem _ hM⟩), image_subset_iff_inFac.2 hs⟩
-  · refine (mass_union_le hp0 _ _).trans ((add_le_add ?_ ?_).trans (add_mul _ _ _).ge)
-    · refine (sum_image_le_of_nonneg fun _ _ => prod_nonneg fun _ _ => hp0).trans ?_
-      simp only [prod_singleton, sum_const, nsmul_eq_mul]
-      exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (hd r)) hp0
-    · refine (mass_biUnion_le (fun _ => hp0) _ _).trans ?_
-      refine (sum_le_card_nsmul _ _ (2 * nears w * p) fun j _ => ?_).trans ?_
-      · rw [mass_image (facEmb_injective T w k j.1)]
-        exact (T j.1).mass_wit_le w j.2 k hp0 hp
-      · rw [nsmul_eq_mul]
-        refine mul_le_of_le_one_left (by positivity) ?_
-        exact_mod_cast card_le_one.2 fun j hj j' hj' =>
-          hf (Eq.trans (mem_filter.1 hj).2 (mem_filter.1 hj').2.symm)
+  exact (isNearLS_parts (fun t => (T t).common w k) (fun t j => (T t).wit w j k)
+    (fun t j => ((T t).tower w k).regs.reg j) (fun t => ((T t).tower w k).regs.disjoint)
+    (fun t j => (T t).wit_subset w j k) (ρ := 2 * nears w * p) hw hp0 (by positivity)
+    (fun t => (T t).mass_common_le w k hp0) (fun t j => (T t).mass_wit_le w j k hp0 hp) d hd hf out
+    hout).mono (fun _ => (add_mul _ _ _).ge) le_rfl
 
 open Classical in
 /-- **The places that can have an error**, for the faults `Φ`: those charged with a faulty location
