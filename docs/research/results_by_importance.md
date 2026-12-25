@@ -357,7 +357,15 @@ and none of this has been refereed.
    as the GSJ bound (one round, exact magic input, faults on `T` and on measurements only as
    Pauli faults next to them). Refereed correct (`referee_flagged_check.md`; the Lean `T` layers
    are uniform `T^{⊗7}`, the paper mixes `T` and `T†`, which changes nothing in the bound or the
-   witness). Not covered: a cultivation stage.
+   witness). **Over-rotated `T` gates** (`CheckOverRotation`, 284 lines): with `T·e^{iε_j Z}` on
+   every data qubit in both `T` layers (ideal CNOTs, measurements and resets), the accepted output
+   is an exact expansion over the 14 rotation terms, so the flagged certificates apply, and the
+   wrong-magic amplitude is at most `e(14s)³‖φ‖‖m̄‖` for `|sin ε_j| ≤ s`, `14s ≤ 1`
+   (`rot_bound`); the order `sin³ε` is attained (`wrong_Z`: two early and one late rotation;
+   numerically 28 of the 364 triples are harmful and no pair). Closest prior work: Balada
+   Gaggioli–Mareček 2611.24852 (a harmlessness criterion for coherent Kraus operators, with
+   fault distances for stochastic noise only); no bound in `sin ε` tied to the fault distance was
+   found. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
@@ -1696,7 +1704,11 @@ and none of this has been refereed.
   local stochastic Pauli faults of rate `p ≤ linkedRate`; except with probability
   `≤ linkedBound T L p` every joint Pauli error on the faulty locations is corrected in both
   blocks; same threshold and bound as one memory (rate `2p` if the blocks fail separately).
-  Pauli frames only (state vectors next), perfect encoded start, two blocks; Ponarovsky
+  **on state vectors too** (`cnot_circuit_threshold`, Unitary/CnotCircuit, 499 lines): the CNOT
+  acts on the vectors (`cnotVec`), the frame rule is derived from it (`circ2_eq`), and except with
+  the same probability the faulty circuit maps every encoded two-block state `ψ` (entangled
+  allowed) to `± Vψ`, `V` the ideal CNOTs, with one sign for all `ψ`. Pauli faults, perfect
+  encoded start, two blocks, at most one CNOT per round; Ponarovsky
   2610.38847 claims more with measured syndromes, new here are the measurement-free circuit and
   the formal proof; refereed correct (`referee_dklp_cnot.md`: Part 5 as mathematics, the Lean
   statements faithful, the in-place generalizations keep every earlier statement);

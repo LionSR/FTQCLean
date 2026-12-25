@@ -461,3 +461,20 @@ core `2 ≤ s ≤ s_F − 1`:
 Total: about 1300–2000 more lines. That is beyond this stage's 2100 cap, which leaves about 950.
 Risk: moderate. The node-bound identities are the largest piece, and Lemma 4's thin margin is the
 main risk.
+
+### The split and the `Δ` bound (20-minute survey before stage B1)
+
+Scripts: `qhb/qutrit_bridge/split.py`, `zcdelta.py`.
+- **The split cannot move left.** `TailOK` holds only from `s_F` on. Moving the core end right
+  to `s_F + 0.02t` makes Lemma 3 fail at `t = 20`, `n = 85`, and does not lower the worst Lemma 4
+  product.
+- **The worst Lemma 4 product sits inside the core**, not at the split: `0.970` at `s = 22`
+  (`t = 20`), `0.968` at `s = 67` (`t = 40`), `0.986` at `s = 182` (`t = 100`), `0.979` at
+  `s = 111` (`t = 60`). Jumps such as `0.954 → 0.985` come from the per-`s` integer `B = 2β`
+  switching.
+- **Zhang–Chen's own `D_n` bound for `Δ` is slightly weaker** than our per-`s` Lemma 3: worst
+  `0.981, 0.985, 0.990, 0.985`. Taking the better of the two at each `s` gains nothing.
+- **So the margin is 1.5–3%, whatever the split.** As in Zhang–Chen, the certificate should use
+  monotonicity in `n` and check at the endpoint `n = 72t/17` with fine cells in `σ = s/t`.
+  Their monotonicity argument is in the text after (S276). A finer, non-integer `β` (for example
+  `B/4`) is a possible source of extra room; not tried.
