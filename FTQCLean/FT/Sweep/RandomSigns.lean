@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Injection.DecodedQubit
 import FTQCLean.FT.SignExpansion
 import FTQCLean.FT.Sweep.LongRangeFailure
 
@@ -14,7 +15,13 @@ environment, the terms of a period commute with each other, and every term has a
 Hamiltonian of a period is `∑ s s', ε s s' g s s' O s s'`, where `O s s'` is a product of Pauli
 operators at `s` and `s'`. The signs `ε s s' = ±1` are independent, uniform and new in every period.
 
-* `exists_signExpansion_round`: the expansion of a round in the sets of terms that act.
+* `random_sign_memory`: **the translation-invariant local memory for the toric code works on average
+  over the signs**, if the sum of `sin² (g s s')` over all terms at any one location is at most
+  `exp(-2A)`, `A ≥ 828`. In `pair_memory` this is the sum of the strengths, not of their squares.
+* `random_sign_power_law_memory`: strengths `lam (1 + d)^(-α)` for every `α > 1`. For noise that an
+  adversary chooses the condition is `α > 2`, and this is sharp (`power_law_no_memory`; the noise
+  there also has an environment of one qubit).
+* `flipErrors`: an example of the operators `O s s'`, the products of any two bit flips.
 
 ## Proof
 
@@ -44,7 +51,7 @@ average noise here, with numerical data. We found no earlier proof of the theore
 
 open Finset Matrix SignedNoise LocalFamilies BathFamilies BathAmplitudes PeriodAmplitudes
   PeriodHamiltonian PeriodEvents NonMarkovianModel SignExpansions
-open scoped Kronecker Matrix.Norms.L2Operator
+open scoped Kronecker Matrix.Norms.L2Operator ComplexOrder
 
 namespace LocalDecoder.Sweep.Circuit
 
@@ -76,6 +83,66 @@ structure PairErrors (L : ℕ) where
   isHermitian_data : ∀ p ∈ stepPairs L 6, (pairPauli slotData label p).IsHermitian
   commute_data : ∀ p ∈ stepPairs L 6, ∀ p' ∈ stepPairs L 6,
     Commute (pairPauli slotData label p) (pairPauli slotData label p')
+
+/-- A bit flip at a location; nothing at a readout. -/
+def flipLabel (s : Slot L) (u : Bool → F2) : Label :=
+  match s with
+  | .read _ => 0
+  | _ => (u, 0)
+
+theorem flip_wirePauli (s : Slot L) (v : Bool → F2) :
+    (wirePauli s (flipLabel s v)).z = 0 ∧ (wirePauli s (flipLabel s v)).phase = 0 := by
+  cases s <;> refine ⟨?_, rfl⟩ <;> funext w <;> rcases w with (w | w) | w <;>
+    simp [wirePauli, flipLabel, flipPauli]
+
+theorem flip_slotData (s : Slot L) (v : Bool → F2) :
+    (slotData s (flipLabel s v)).z = 0 ∧ (slotData s (flipLabel s v)).phase = 0 :=
+  ⟨funext fun e => congrFun (flip_wirePauli s v).1 (Sum.inr e), (flip_wirePauli s v).2⟩
+
+section Flips
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {P Q : Pauli ι}
+
+omit [DecidableEq ι] in
+theorem flip_mul (hP : P.z = 0 ∧ P.phase = 0) (hQ : Q.z = 0 ∧ Q.phase = 0) :
+    (P * Q).z = 0 ∧ (P * Q).phase = 0 := by
+  rw [GenPauli.mul_z, GenPauli.mul_phase, hP.1, hQ.1, hP.2, hQ.2]; simp
+
+theorem flip_commute (hP : P.z = 0 ∧ P.phase = 0) (hQ : Q.z = 0 ∧ Q.phase = 0) :
+    Commute (Pauli.toMatrix P) (Pauli.toMatrix Q) := by
+  rw [Commute, SemiconjBy, ← map_mul, ← map_mul]
+  congr 1
+  exact GenPauli.ext (add_comm _ _) (add_comm _ _)
+    ((flip_mul hP hQ).2.trans (flip_mul hQ hP).2.symm)
+
+theorem flip_isHermitian (hP : P.z = 0 ∧ P.phase = 0) : (Pauli.toMatrix P).IsHermitian := by
+  rw [IsHermitian, Pauli.conjTranspose_toMatrix]
+  congr 1
+  refine GenPauli.ext (funext fun i => ZModModule.neg_eq_self _)
+    (funext fun i => ZModModule.neg_eq_self _) ?_
+  rw [GenPauli.inv_phase, hP.1, hP.2]; simp
+
+end Flips
+
+/-- **An example:** the products of any two bit flips. The flips `u s s'` are arbitrary for all
+pairs of locations that are not readouts. -/
+noncomputable def flipErrors (u : Slot L → Slot L → (Bool → F2) × (Bool → F2)) :
+    PairErrors L where
+  label s s' := (flipLabel s (u s s').1, flipLabel s' (u s s').2)
+  isHermitian _ _ _ _ := by
+    rw [pairPauli, ← map_mul]
+    exact flip_isHermitian (flip_mul (flip_wirePauli _ _) (flip_wirePauli _ _))
+  commute _ _ _ _ _ _ := by
+    rw [pairPauli, pairPauli, ← map_mul, ← map_mul]
+    exact flip_commute (flip_mul (flip_wirePauli _ _) (flip_wirePauli _ _))
+      (flip_mul (flip_wirePauli _ _) (flip_wirePauli _ _))
+  isHermitian_data _ _ := by
+    rw [pairPauli, ← map_mul]
+    exact flip_isHermitian (flip_mul (flip_slotData _ _) (flip_slotData _ _))
+  commute_data _ _ _ _ := by
+    rw [pairPauli, pairPauli, ← map_mul, ← map_mul]
+    exact flip_commute (flip_mul (flip_slotData _ _) (flip_slotData _ _))
+      (flip_mul (flip_slotData _ _) (flip_slotData _ _))
 
 /-- The evolution of the period `k` for the signs `ε`: the time-ordered exponential of
 `∑ s s', ε s s' g s s' O s s'`. The factor `Unit` stands for the absent environment. -/
@@ -367,5 +434,330 @@ theorem exists_signExpansion_round (O : PairErrors L) {g : Slot L → Slot L →
   exact ⟨_, h3⟩
 
 end Expansion
+
+/-! ### All rounds -/
+
+/-- **The expansion of the circuit.** `i` and `j` are the names of the locations and of the pairs.
+-/
+theorem exists_signExpansion_memory {S₀ Ev₀ : Type} [DecidableEq S₀] [DecidableEq Ev₀]
+    {supp : Ev₀ → Finset S₀} {π : Ev₀ → ℝ} (O : PairErrors L) {g : Slot L → Slot L → ℝ} :
+    ∀ {T : ℕ} {i : Fin T × Slot L → S₀} {j : Fin T × (Slot L × Slot L) → Ev₀}
+      (_ : Function.Injective i) (_ : Function.Injective j)
+      (_ : ∀ t p, supp (j (t, p)) = {i (t, p.1), i (t, p.2)})
+      (_ : ∀ t p, stepOf p.1 = stepOf p.2 → π (j (t, p)) = Real.sin (g p.1 p.2) ^ 2),
+      ∃ K : Finset Ev₀ → (Fin (T + 1) → Anc L → F2) →
+          Matrix ((Toric.Edge L → F2) × Unit) ((Toric.Edge L → F2) × Unit) ℂ,
+        SignExpansion supp π (univ.image i) ((univ ×ˢ pairsBefore L 7).image j) K
+          (fun ε => periodMemory
+            (fun t k => signEvolution wirePauli O.label g k fun p => ε (j (t, p)))
+            fun t => signEvolution slotData O.label g 6 fun p => ε (j (t, p)))
+          fun rs v => noisyMemory (List.ofFn fun t s => v (i (t, s))) (List.ofFn rs) := by
+  intro T
+  induction T with
+  | zero =>
+    intro i j _ _ _ _
+    have h := (signExpansion_const (X := Label) (E := Unit) supp π
+      (complete_dataOperator (L := L))).reindex (Equiv.funUnique (Fin 1) (Anc L → F2))
+    have h1 : (univ : Finset (Fin 0 × Slot L)).image i = ∅ := by simp
+    have h2 : ((univ : Finset (Fin 0)) ×ˢ pairsBefore L 7).image j = ∅ := by simp
+    rw [h1, h2]
+    exact ⟨_, h⟩
+  | succ T ih =>
+    intro i j hi hj hsupp hπ
+    obtain ⟨K, hK⟩ := ih (i := fun l => i (l.1.succ, l.2)) (j := fun e => j (e.1.succ, e.2))
+      (fun a b h => by
+        obtain ⟨h1, h2⟩ := Prod.mk.inj (hi h)
+        exact Prod.ext (Fin.succ_injective _ h1) h2)
+      (fun a b h => by
+        obtain ⟨h1, h2⟩ := Prod.mk.inj (hj h)
+        exact Prod.ext (Fin.succ_injective _ h1) h2)
+      (fun t p => hsupp _ p) fun t p hp => hπ _ p hp
+    obtain ⟨K₀, h₀⟩ := exists_signExpansion_round O (g := g) (a := fun s => i (0, s))
+      (b := fun p => j (0, p)) (fun a b h => (Prod.mk.inj (hi h)).2)
+      (fun a b h => (Prod.mk.inj (hj h)).2) (fun p => hsupp 0 p) fun p hp => hπ 0 p hp
+    have hd1 : Disjoint ((univ : Finset (Fin T × Slot L)).image fun l => i (l.1.succ, l.2))
+        (univ.image fun s => i (0, s)) := by
+      refine Finset.disjoint_left.2 fun x h h' => ?_
+      obtain ⟨l, -, rfl⟩ := mem_image.1 h
+      obtain ⟨s, -, e⟩ := mem_image.1 h'
+      exact Fin.succ_ne_zero _ (Prod.mk.inj (hi e)).1.symm
+    have hd2 : Disjoint (((univ : Finset (Fin T)) ×ˢ pairsBefore L 7).image
+        fun e => j (e.1.succ, e.2)) ((pairsBefore L 7).image fun p => j (0, p)) := by
+      refine Finset.disjoint_left.2 fun x h h' => ?_
+      obtain ⟨l, -, rfl⟩ := mem_image.1 h
+      obtain ⟨s, -, e⟩ := mem_image.1 h'
+      exact Fin.succ_ne_zero _ (Prod.mk.inj (hj e)).1.symm
+    have hu1 : ((univ : Finset (Fin T × Slot L)).image fun l => i (l.1.succ, l.2)) ∪
+        (univ.image fun s => i (0, s)) = univ.image i := by
+      ext x
+      simp only [mem_union, mem_image, mem_univ, true_and, Prod.exists]
+      constructor
+      · rintro (⟨t, s, e⟩ | ⟨s, e⟩)
+        · exact ⟨_, _, e⟩
+        · exact ⟨_, _, e⟩
+      · rintro ⟨t, s, e⟩
+        refine Fin.cases (fun e => .inr ⟨s, e⟩) (fun t e => .inl ⟨t, s, e⟩) t e
+    have hu2 : (((univ : Finset (Fin T)) ×ˢ pairsBefore L 7).image fun e => j (e.1.succ, e.2)) ∪
+        ((pairsBefore L 7).image fun p => j (0, p)) = (univ ×ˢ pairsBefore L 7).image j := by
+      ext x
+      simp only [mem_union, mem_image, mem_product, mem_univ, true_and]
+      constructor
+      · rintro (⟨q, hq, e⟩ | ⟨p, hp, e⟩)
+        · exact ⟨_, hq, e⟩
+        · exact ⟨(0, p), hp, e⟩
+      · rintro ⟨⟨t, p⟩, hp, e⟩
+        refine Fin.cases (fun e => .inr ⟨p, hp, e⟩) (fun t e => .inl ⟨(t, p), hp, e⟩) t e
+    have h := (hK.mul hd1 hd2 h₀).reindex
+      ((Fin.consEquiv fun _ => Anc L → F2).symm.trans (Equiv.prodComm _ _))
+    rw [hu1, hu2] at h
+    have hf : (fun (rs : Fin (T + 2) → Anc L → F2) (v : S₀ → Coef) =>
+        noisyMemory (List.ofFn fun t s => v (i (t, s))) (List.ofFn rs)) = fun rs v =>
+          noisyMemory (List.ofFn fun t s => v (i (t.succ, s))) (List.ofFn fun t => rs t.succ) *
+            noisyRound (v ∘ fun s => i (0, s)) (rs 0) := by
+      funext rs v
+      rw [List.ofFn_succ, show List.ofFn rs = rs 0 :: List.ofFn fun t => rs t.succ from
+        List.ofFn_succ]
+      rfl
+    rw [hf]
+    exact ⟨_, h⟩
+
+/-! ### The average state is that of stochastic noise -/
+
+/-- The trace distance for a sum over sets of terms, which restore the state if they are not bad. -/
+theorem traceDistance_le_of_weights {N 𝓕 Q : Type} [Fintype N] [DecidableEq N] [Fintype 𝓕]
+    [Fintype Q] {ψ : N → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) {y : 𝓕 → Q → N → ℂ} {w : 𝓕 → ℝ}
+    (hw : ∀ F, nsq (y F) = w F) (hw1 : ∑ F, w F = 1) {Bad : 𝓕 → Prop} [DecidablePred Bad]
+    (hgood : ∀ F, ¬ Bad F → ∀ q, ∃ c : ℂ, y F q = c • ψ) :
+    traceDistance (vecMulVec ψ (star ψ)) (∑ F, ∑ q, vecMulVec (y F q) (star (y F q))) ≤
+      ∑ F with Bad F, w F := by
+  let ρ : 𝓕 → Matrix N N ℂ := fun F => ∑ q, vecMulVec (y F q) (star (y F q))
+  have htr1 : (vecMulVec ψ (star ψ)).trace = 1 := by rw [trace_vecMulVec, dotProduct_comm, hψ]
+  have htr : ∀ F, (ρ F).trace = (w F : ℂ) := fun F => by
+    rw [← hw F, trace_sum]
+    refine Complex.ext ?_ ?_
+    · rw [Complex.re_sum, Complex.ofReal_re, nsq]
+      exact sum_congr rfl fun q _ => by rw [trace_vecMulVec, dotProduct_comm]
+    · rw [Complex.im_sum, Complex.ofReal_im]
+      exact sum_eq_zero fun q _ => by
+        rw [trace_vecMulVec, dotProduct_comm]
+        exact (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg (y F q))).2.symm
+  have hρ : ∀ F, ¬ Bad F → ρ F = (w F : ℂ) • vecMulVec ψ (star ψ) := fun F hF => by
+    choose c hc using hgood F hF
+    have h1 : ρ F = (∑ q, c q * star (c q)) • vecMulVec ψ (star ψ) := by
+      rw [sum_smul]
+      refine sum_congr rfl fun q _ => ?_
+      rw [hc q, star_smul, smul_vecMulVec, vecMulVec_smul, smul_smul]
+    have h2 := htr F
+    rw [h1, trace_smul, htr1, smul_eq_mul, mul_one] at h2
+    rw [h1, h2]
+  have hpos : ∀ F, (ρ F).PosSemidef := fun F =>
+    posSemidef_sum _ fun q _ => posSemidef_vecMulVec_self_star _
+  have hw0 : ∀ F, 0 ≤ w F := fun F => by
+    rw [← hw F]
+    exact sum_nonneg fun q _ => (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg (y F q))).1
+  have hdiff : vecMulVec ψ (star ψ) - ∑ F, ρ F =
+      (∑ F with Bad F, (w F : ℂ) • vecMulVec ψ (star ψ)) - ∑ F with Bad F, ρ F := by
+    have h1 : vecMulVec ψ (star ψ) = ∑ F, (w F : ℂ) • vecMulVec ψ (star ψ) := by
+      rw [← sum_smul, ← Complex.ofReal_sum, hw1, Complex.ofReal_one, one_smul]
+    conv_lhs => rw [h1]
+    rw [← sum_filter_add_sum_filter_not univ Bad fun F => (w F : ℂ) • vecMulVec ψ (star ψ),
+      ← sum_filter_add_sum_filter_not univ Bad ρ,
+      sum_congr rfl fun F hF => hρ F (mem_filter.1 hF).2]
+    abel
+  rw [traceDistance_congr_sub hdiff]
+  refine (IndependentNoise.traceDistance_le_re_trace (posSemidef_sum _ fun F _ =>
+    (posSemidef_vecMulVec_self_star ψ).smul (Complex.zero_le_real.2 (hw0 F)))
+    (posSemidef_sum _ fun F _ => hpos F) ?_).trans (le_of_eq ?_)
+  · rw [trace_sum, trace_sum]
+    exact sum_congr rfl fun F _ => by rw [trace_smul, htr1, smul_eq_mul, mul_one, htr]
+  · rw [trace_sum, Complex.re_sum]
+    exact sum_congr rfl fun F _ => by
+      rw [trace_smul, htr1, smul_eq_mul, mul_one, Complex.ofReal_re]
+
+variable [NeZero L]
+
+open Classical in
+/-- **The bound for the average state**, by the probability of bad sets of pairs. -/
+theorem traceDistance_randomSign_le (h2 : 2 ≤ L) {B : Type} (M : InvariantMachine 2 B) (ℓ T : ℕ)
+    (O : PairErrors L) (g : Slot L → Slot L → ℝ) {ψ : (Toric.Edge L → F2) → ℂ}
+    (hψ : ψ ∈ (toricCode L h2).toStabCode.codeSpace) (hψ1 : star ψ ⬝ᵥ ψ = 1) :
+    traceDistance (vecMulVec ψ (star ψ)) (randomSignState M ℓ T O g ψ) ≤
+      ∑ Φ with PhysicalFails h2 M ℓ Φ, eventPathWeight
+        (fun e : Fin T × (Slot L × Slot L) => {(e.1, e.2.1), (e.1, e.2.2)})
+        (faultWeight fun e => if stepOf e.2.1 = stepOf e.2.2 then
+          Real.sin (g e.2.1 e.2.2) ^ 2 else 0) Φ := by
+  set supp : Fin T × (Slot L × Slot L) → Finset (Fin T × Slot L) :=
+    fun e => {(e.1, e.2.1), (e.1, e.2.2)}
+  set π : Fin T × (Slot L × Slot L) → ℝ := fun e =>
+    if stepOf e.2.1 = stepOf e.2.2 then Real.sin (g e.2.1 e.2.2) ^ 2 else 0
+  obtain ⟨K, hK⟩ := exists_signExpansion_memory (supp := supp) (π := π) O (g := g)
+    (T := T) (i := fun l => l) (j := fun e => e) (fun _ _ h => h) (fun _ _ h => h)
+    (fun _ _ => rfl) fun _ _ h => ite_eq_left h
+  rw [image_id', image_id'] at hK
+  set A : Finset (Fin T × (Slot L × Slot L)) := univ ×ˢ pairsBefore L 7
+  have hA : ∀ e ∉ A, π e = 0 := fun e he => by
+    refine ite_eq_right fun h => he (mem_product.2 ⟨mem_univ _, mem_filter.2 ⟨mem_univ _, h, ?_⟩⟩)
+    exact Nat.lt_succ_of_le (stepOf_le _)
+  let Ψ : (Toric.Edge L → F2) × Unit → ℂ := withBath ψ fun _ => 1
+  have hΨ : star Ψ ⬝ᵥ Ψ = 1 := withBath_dotProduct hψ1 (by simp [dotProduct])
+  let C : (Fin (T + 1) → Anc L → F2) → Matrix ((Toric.Edge L → F2) × Unit)
+    ((Toric.Edge L → F2) × Unit) ℂ := fun rs =>
+      onSystem Unit (Pauli.toMatrix (correction M ℓ T (List.ofFn rs)))
+  let y : Finset (Fin T × (Slot L × Slot L)) → (Fin (T + 1) → Anc L → F2) × Unit →
+      (Toric.Edge L → F2) → ℂ := fun F q x =>
+    if F ⊆ A then ((C q.1 * K F q.1) *ᵥ Ψ) (x, q.2) else 0
+  -- the average over the signs
+  have hstate : randomSignState M ℓ T O g ψ =
+      ∑ F, ∑ q, vecMulVec (y F q) (star (y F q)) := by
+    have h1 : ∀ (ε : Fin T × (Slot L × Slot L) → Bool) q, (fun x => (periodKraus M ℓ
+        (fun t k => signEvolution wirePauli O.label g k fun p => ε (t, p))
+        (fun t => signEvolution slotData O.label g 6 fun p => ε (t, p)) q.1 *ᵥ Ψ) (x, q.2)) =
+          ∑ F, signs F ε • y F q := by
+      intro ε q
+      funext x
+      have h2 := hK.total ε q.1
+      rw [periodKraus, h2, Matrix.mul_sum, sum_mulVec, Finset.sum_apply, Finset.sum_apply,
+        ← sum_subset (subset_univ A.powerset) fun F _ hF => by
+          have : ¬ F ⊆ A := fun h => hF (mem_powerset.2 h)
+          simp only [y, Pi.smul_apply, this, ite_false, smul_zero]]
+      refine sum_congr rfl fun F hF => ?_
+      simp only [y, Pi.smul_apply, mem_powerset.1 hF, ite_true, C]
+      rw [Matrix.mul_smul, smul_mulVec, Pi.smul_apply]
+    have h3 : randomSignState M ℓ T O g ψ =
+        ((2 : ℂ) ^ Fintype.card (Fin T × (Slot L × Slot L)))⁻¹ •
+          ∑ ε : Fin T × (Slot L × Slot L) → Bool, ∑ q, vecMulVec (∑ F, signs F ε • y F q)
+            (star (∑ F, signs F ε • y F q)) := by
+      unfold randomSignState periodState
+      simp only [← h1]
+      rfl
+    rw [h3, sum_comm, smul_sum, sum_comm (s := univ) (t := univ)
+      (f := fun F q => vecMulVec (y F q) (star (y F q)))]
+    exact sum_congr rfl fun q _ => average_sign fun F => y F q
+  have hw : ∀ F, nsq (y F) = faultWeight π F := by
+    intro F
+    by_cases hF : F ⊆ A
+    · have h1 : y F = fun q x => ((C q.1 * K F q.1) *ᵥ Ψ) (x, q.2) := by
+        funext q x; simp only [y, hF, ite_true]
+      rw [h1, nsq_slice fun rs => (C rs * K F rs) *ᵥ Ψ, nsq_correction M ℓ fun rs => K F rs,
+        hK.norm, hΨ, Complex.one_re, mul_one, ← weight_univ, weight, weight]
+      refine prod_subset (subset_univ A) fun e _ he => ?_
+      rw [ite_eq_right fun h => he (hF h), hA e he, sub_zero]
+    · obtain ⟨e, heF, heA⟩ := not_subset.1 hF
+      have h1 : y F = 0 := by funext q x; simp only [y, hF, ite_false]; rfl
+      rw [h1, faultWeight, prod_eq_zero heF (hA e heA), zero_mul]
+      simp [nsq]
+  rw [hstate, sum_eventPathWeight_filter]
+  refine traceDistance_le_of_weights hψ1 hw (sum_faultWeight π) fun F hF q => ?_
+  by_cases hFA : F ⊆ A
+  · obtain ⟨c, hc⟩ := good_span hF hψ (fun _ : Unit => 1) q.1 q.2 (K := K F q.1) (by
+      have h1 := hK.mem F q.1
+      rwa [inter_univ] at h1)
+    exact ⟨c, by rw [← hc]; funext x; simp only [y, hFA, ite_true]; rfl⟩
+  · exact ⟨0, by funext x; simp only [y, hFA, ite_false]; simp⟩
+
+omit [NeZero L] in
+/-- The probability of the pairs at one location. -/
+theorem sum_pair_prob_le {g : Slot L → Slot L → ℝ} {P : ℝ}
+    (hsum : ∀ l, ∑ s, (Real.sin (g l s) ^ 2 + Real.sin (g s l) ^ 2) ≤ P) (l : Fin T × Slot L)
+    [DecidablePred fun e : Fin T × (Slot L × Slot L) =>
+      l ∈ ({(e.1, e.2.1), (e.1, e.2.2)} : Finset (Fin T × Slot L))] :
+    ∑ e : Fin T × (Slot L × Slot L) with l ∈ ({(e.1, e.2.1), (e.1, e.2.2)} : Finset _),
+      (if stepOf e.2.1 = stepOf e.2.2 then Real.sin (g e.2.1 e.2.2) ^ 2 else 0) ≤ P := by
+  classical
+  refine le_trans ?_ (hsum l.2)
+  rw [sum_filter]
+  calc _ ≤ ∑ e : Fin T × (Slot L × Slot L),
+        ((if e.1 = l.1 ∧ e.2.1 = l.2 then Real.sin (g e.2.1 e.2.2) ^ 2 else 0) +
+          if e.1 = l.1 ∧ e.2.2 = l.2 then Real.sin (g e.2.1 e.2.2) ^ 2 else 0) := by
+        refine sum_le_sum fun e _ => ?_
+        have h0 : 0 ≤ Real.sin (g e.2.1 e.2.2) ^ 2 := sq_nonneg _
+        by_cases h3 : l ∈ ({(e.1, e.2.1), (e.1, e.2.2)} : Finset (Fin T × Slot L))
+        · rw [ite_eq_left h3]
+          have h4 : (if stepOf e.2.1 = stepOf e.2.2 then Real.sin (g e.2.1 e.2.2) ^ 2 else 0) ≤
+              Real.sin (g e.2.1 e.2.2) ^ 2 := by split_ifs <;> linarith
+          rcases mem_insert.1 h3 with h5 | h5
+          · rw [ite_eq_left (show e.1 = l.1 ∧ e.2.1 = l.2 by rw [h5]; exact ⟨rfl, rfl⟩)]
+            split_ifs at h4 ⊢ <;> linarith
+          · rw [ite_eq_left (show e.1 = l.1 ∧ e.2.2 = l.2 by
+              rw [mem_singleton.1 h5]; exact ⟨rfl, rfl⟩)]
+            split_ifs at h4 ⊢ <;> linarith
+        · rw [ite_eq_right h3]; split_ifs <;> linarith
+    _ = _ := by
+        rw [sum_add_distrib, sum_add_distrib]
+        congr 1
+        · rw [Fintype.sum_prod_type, sum_eq_single_of_mem l.1 (mem_univ _) fun t _ ht =>
+            sum_eq_zero fun p _ => ite_eq_right fun h => ht h.1, Fintype.sum_prod_type,
+            sum_eq_single_of_mem l.2 (mem_univ _) fun s _ hs =>
+              sum_eq_zero fun p _ => ite_eq_right fun h => hs h.2]
+          simp
+        · rw [Fintype.sum_prod_type, sum_eq_single_of_mem l.1 (mem_univ _) fun t _ ht =>
+            sum_eq_zero fun p _ => ite_eq_right fun h => ht h.1, Fintype.sum_prod_type_right,
+            sum_eq_single_of_mem l.2 (mem_univ _) fun s _ hs =>
+              sum_eq_zero fun p _ => ite_eq_right fun h => hs h.2]
+          simp
+
+/-! ### The memory -/
+
+/-- **A translation-invariant local memory for the toric code with interactions of random sign.**
+For every `L ≥ 5000` there is one machine without positions and without a clock, with at most
+`2 (log₂ L)²` bits for every site and latency at most `L`, such that the following holds for every
+number `T` of rounds. In each of the seven noise periods of a round the qubits evolve for the time
+`1` with `∑ s s', ε s s' g s s' O s s'`, where the `O s s'` are products of Pauli operators at the
+locations `s` and `s'` of the period, which commute with each other. If the sum of `sin² (g s s')`
+over all terms at one location is at most `exp(-2A)`, `A ≥ 828`, the state decoded by two copies of
+the machine, averaged over independent uniform signs `ε s s' = ±1` for all periods and pairs, has
+trace distance at most `2 (T+1) L² exp(-A L^(1/7) / 63)` to the encoded pure state `ψ`. The other
+operations are ideal and instantaneous. -/
+theorem random_sign_memory (hL : 5000 ≤ L) :
+    ∃ (B : Type) (_ : Fintype B) (M : InvariantMachine 2 B) (ℓ : ℕ),
+      Fintype.card B ≤ 2 ^ (2 * Nat.log 2 L ^ 2) ∧ ℓ ≤ L ∧
+      ∀ (T : ℕ) (A : ℝ), 828 ≤ A → ∀ (O : PairErrors L) (g : Slot L → Slot L → ℝ),
+        (∀ l, ∑ s, (Real.sin (g l s) ^ 2 + Real.sin (g s l) ^ 2) ≤ Real.exp (-(2 * A))) →
+        ∀ ψ ∈ (toricCode L (le_trans (by norm_num) hL)).toStabCode.codeSpace, star ψ ⬝ᵥ ψ = 1 →
+          traceDistance (vecMulVec ψ (star ψ)) (randomSignState M ℓ T O g ψ) ≤
+            2 * ((T + 1) * (L : ℝ) ^ 2 * Real.exp (-(A * (L : ℝ) ^ ((1 : ℝ) / 7) / 63))) := by
+  classical
+  obtain ⟨B, hB, M, ℓ, h1, h2, h3⟩ := physical_invariant_memory hL
+  refine ⟨B, hB, M, ℓ, h1, h2, fun T A hA O g hsum ψ hψ hψ1 => ?_⟩
+  refine (traceDistance_randomSign_le _ M ℓ T O g hψ hψ1).trans ?_
+  have hρ : Real.exp (-(2 * A)) ≤ Real.exp (-A) ^ 2 := by
+    rw [← Real.exp_natCast_mul]; exact le_of_eq (by congr 1; push_cast; ring)
+  have hw : IsLocalStochastic (faultWeight fun e : Fin T × (Slot L × Slot L) =>
+      if stepOf e.2.1 = stepOf e.2.2 then Real.sin (g e.2.1 e.2.2) ^ 2 else 0) _ :=
+    isLocalStochastic_faultWeight (fun e => by split_ifs <;> positivity)
+      fun e => by split_ifs <;> [exact Real.sin_sq_le_one _; exact zero_le_one]
+  have hw' := hw.pathWeight (fun e => {(e.1, e.2.1), (e.1, e.2.2)}) two_pos
+    (fun _ => card_le_two) (Real.exp_nonneg _) (fun l => sum_pair_prob_le hsum l)
+    (Real.exp_nonneg (-A)) (Real.exp_le_one_iff.2 (by linarith)) hρ
+  exact le_trans (le_of_eq (sum_congr (by congr) fun _ _ => rfl)) (h3 T A hA _ hw')
+
+/-- **Long-range interactions of random sign.** The strengths are at most a power
+`lam (1 + d(s, s'))^(-α)` of the distance on the torus. The memory works on average over the signs
+for every `α > 1`, if `512 lam² Z(2α) ≤ exp(-2A)`, `A ≥ 828`, where `Z(2α) = ∑ r ≥ 0, (r + 1)^(1 -
+2α)` does not depend on `L`. For couplings that an adversary chooses, with an environment of one
+qubit, `α > 2` is necessary (`power_law_no_memory`). -/
+theorem random_sign_power_law_memory (hL : 5000 ≤ L) :
+    ∃ (B : Type) (_ : Fintype B) (M : InvariantMachine 2 B) (ℓ : ℕ),
+      Fintype.card B ≤ 2 ^ (2 * Nat.log 2 L ^ 2) ∧ ℓ ≤ L ∧
+      ∀ (T : ℕ) (A : ℝ), 828 ≤ A → ∀ α lam : ℝ, 1 < α →
+        512 * lam ^ 2 * shellSum (2 * α) ≤ Real.exp (-(2 * A)) →
+        ∀ (O : PairErrors L) (g : Slot L → Slot L → ℝ),
+        (∀ s s', |g s s'| ≤ lam * (1 + (siteDist s s' : ℝ)) ^ (-α)) →
+        ∀ ψ ∈ (toricCode L (le_trans (by norm_num) hL)).toStabCode.codeSpace, star ψ ⬝ᵥ ψ = 1 →
+          traceDistance (vecMulVec ψ (star ψ)) (randomSignState M ℓ T O g ψ) ≤
+            2 * ((T + 1) * (L : ℝ) ^ 2 * Real.exp (-(A * (L : ℝ) ^ ((1 : ℝ) / 7) / 63))) := by
+  obtain ⟨B, hB, M, ℓ, h1, h2, h3⟩ := random_sign_memory hL
+  refine ⟨B, hB, M, ℓ, h1, h2, fun T A hA α lam hα hlam O g hg => h3 T A hA O g fun l => ?_⟩
+  have hsin : ∀ s s', Real.sin (g s s') ^ 2 ≤
+      lam ^ 2 * (1 + (siteDist s s' : ℝ)) ^ (-(2 * α)) := fun s s' => by
+    have h4 : (lam * (1 + (siteDist s s' : ℝ)) ^ (-α)) ^ 2 =
+        lam ^ 2 * (1 + (siteDist s s' : ℝ)) ^ (-(2 * α)) := by
+      rw [mul_pow, ← Real.rpow_natCast ((1 + (siteDist s s' : ℝ)) ^ (-α)),
+        ← Real.rpow_mul (by positivity)]
+      congr 2; push_cast; ring
+    rw [← h4, ← sq_abs (Real.sin _)]
+    exact pow_le_pow_left₀ (abs_nonneg _) (Real.abs_sin_le_abs.trans (hg s s')) 2
+  exact (sum_le_sum fun s _ => add_le_add (hsin l s) (hsin s l)).trans
+    ((sum_pair_powerLaw_le (by linarith) (sq_nonneg lam) l).trans hlam)
 
 end LocalDecoder.Sweep.Circuit

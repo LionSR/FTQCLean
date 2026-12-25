@@ -823,7 +823,8 @@ correlations decay as `r^(-2δ)`, in `D` dimensions with the dynamical exponent 
 * Novais and Castro Neto, arXiv:2604.18968, argue with a renormalization group, not a proof, that the
   surface code with a quantum bosonic bath has a threshold only for short-range environments.
 
-Three examples are below the criterion. C is proved in Lean (`gaussian_memory`), A and B are on paper only.
+Three examples are below the criterion. B (`random_sign_power_law_memory`) and C (`gaussian_memory`) are
+proved in Lean, A is on paper only.
 
 **A. A bounded field with constant correlations** (`δ = 0`). Couple all qubits in all periods to the same
 operator of the environment: `H_s = λ X_s ⊗ σ_z`, with the environment in `(|0⟩ + |1⟩)/√2`. The
@@ -845,6 +846,16 @@ relation `α = 2δ`, `z = 0` of Novais et al., quant-ph/0607155, this is below t
 `α < D/2` a Fourier argument indicates failure, so `D/2` should be the boundary. For terms that do not
 commute, the identity holds for products of exponentials but not for the exponential of the sum
 (checked numerically). Signs that stay the same in all rounds are not covered.
+
+*Proved in Lean:* `random_sign_memory` and `random_sign_power_law_memory`
+(`FTQCLean/FT/Sweep/RandomSigns.lean`, with `FTQCLean/FT/SignExpansion.lean`), with the machine of
+Statement 19. The first has the condition `∑ s', (sin² g_{ss'} + sin² g_{s's}) ≤ exp(-2A)` at every
+location, `A ≥ 828`. The second has `|g_{ss'}| ≤ λ (1 + d)^(-α)` for every `α > 1` and
+`512 λ² Z(2α) ≤ exp(-2A)`. In both the state averaged over the signs has trace distance at most
+`2 (T+1) L² exp(-A L^(1/7) / 63)` to the encoded state. The terms are products of two Pauli operators that
+commute within a period, without an environment, and the ideal operations are instantaneous.
+`flipErrors` gives examples of such terms. Not in Lean: the statement for most signs, and the failure
+for `α < 1`.
 
 **C. A classical Gaussian field with any power law** (`δ > 0`). Let the error probability of a location be
 `sin² φ_s`, independent for given `φ`, where `φ = ∑_k φ_k` is a Gaussian field on space-time. The parts
@@ -980,7 +991,7 @@ Halperin) we found no application to error correction.
 
 For B we found no earlier proof.
 
-**Cost in Lean**, estimated: A 200 lines, B 750 lines without the converse.
+**Cost in Lean**: B has about 1080 lines without the converse. A is not in Lean (estimate 200 lines).
 
 ## Not covered
 
