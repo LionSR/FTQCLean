@@ -396,3 +396,68 @@ comparisons. Neither is available.
 (`QCode.quditHammingBound_three_of_core`). The tail half of `BridgeCore` is proved
 (`QuditBridge.core_of_tail`, under the computable `TailOK`). The core half (`1 ≤ s ≤` split) is
 **open for every `(t, n)` in the bridge with `t ≥ 2`**.
+
+## Bridge core: Zhang–Chen's route, read and re-surveyed (paper, about 2 h)
+
+Source: arXiv:2606.22538v2, Supplemental Material §S5 (Lloyd contiguous step, (S188)–(S208))
+and §S6 (Lemmas 4–5, (S266)–(S285)). Scripts: `qhb/qutrit_bridge/exactchain*.py`,
+`zcjacobi.py`, `lemma5.py`.
+
+**How they bound the core.** The core is `200(2t − s) ≥ 29t`, i.e. `s ≲ 1.855t`. It uses two
+lemmas, then combines them as `VΓ_s ≤ 2H_s V C_s < H_s L_s²`.
+- **Lemma 4 (core half-gap), `L_s² > 2V C_s`, `t ≥ 10`.** It propagates the **exact** ratio
+  `R(s) = V C_s / L_s²`:
+  - `R(s+1)/R(s) = (1 − I_s/C_s)/(1 − Δ_s)²` with `Δ_s = 9M_s/L_s` (S190);
+  - so `R` decreases once `C_s/I_s ≤ T = 1/(2Δ − Δ²)` (S192);
+  - `Δ_s ≤ 9t/D_n(t,s)` comes from a ratio bound for the coefficients `P_j`, the degree
+    recurrence under (S273); it is about as strong as our Lemma 3 (`D_n ≈ 8n − 11.2s`
+    against `8n − 11s`);
+  - `C_s/I_s ≤ A(q*) + B(q*) max_c (z_{c−1} + z_{c+1})` (S271) comes from the exact node
+    decomposition of `C_s` and `I_s` (S61)–(S70) and shell-tail bounds (S46): a "Jacobi"
+    charging bound;
+  - the endpoints are explicit: `R(1) ≤ 1088/2209`, and `R(2) < 1/2` for `t ≥ 10`.
+- **Lemma 5, `Γ_s ≤ 2H_s C_s`, `t ≥ 100`.** A local node residual `U ≤ 0` (S280)–(S284),
+  certified by Bernstein polynomials, plus exact checks for smaller `t`.
+
+**Why our attempt failed and theirs does not.** Our chain used the crude `B` and the step (S)
+`B(s+1) ≤ fac² B(s)`, through (*). Theirs uses exact `C` with a lower bound on `I_s/C_s`. The
+`L` side is the same in both.
+
+**Re-survey with our Lemma 3** (best `β` per `s`) and their bounds, exact rational arithmetic,
+core `2 ≤ s ≤ s_F − 1`:
+
+| `(t, n)` | `R(1)`, `R(2)` | node bound `× (2Δ − Δ²)`, must be `< 1` | node bound accuracy (exact / bound) | `max Γ/(HC)`, must be `≤ 2` |
+|---|---|---|---|---|
+| (20, 85) | 0.488, 0.382 | **0.970** (`s = 22`) | ≥ 0.895 | 1.26 |
+| (40, 170) | 0.489, 0.385 | **0.968** (`s = 67`) | ≥ 0.904 | 1.30 |
+| (100, 424) | 0.491, 0.389 | **0.986** (`s = 182`) | ≥ 0.910 | 1.33 |
+| (100, 445) | 0.453, 0.339 | 0.896 (`s = 101`) | ≥ 0.918 | 1.35 |
+
+- Their node bound is valid at every point checked: it is never below the exact `C_s/I_s`.
+- With the exact `C_s/I_s` in place of the node bound, the product is at most `0.93`.
+- Our own provable bound `C_s/I_s ≤ ℓ_{s+1}/(ℓ_{s+1} − 1)` (`geom_tail`) is useless for
+  `t < s ≲ 1.6t`: the product reaches 3–27 there. The node bound is necessary.
+
+**Verdict.**
+- Zhang–Chen's core argument can be followed as stated. Its ingredients are explicit, and the
+  numbers reproduce.
+- It is certificate-friendly in kind: rational functions of `(t, n, s)` and local node
+  residuals. But **Lemma 4's margin is thin**: 1.5–3% at the lower end of the bridge, near the
+  split. The cells in `(ν, σ, 1/t)` must be fine there, or the split must move left. That is
+  possible, because our tail holds from `s_F` with room once `s ≥ s_F + 0.02t`.
+- Lemma 5 has a comfortable margin, about 33%.
+
+**Go, as a separate multi-session stage. Line estimate on top of the present 1141:**
+
+| piece | lines |
+|---|---|
+| Lemma 3 with the corner at `s` and a per-`s` `β` | 60 |
+| exact-`C` chain, `R(s+1)/R(s)` and the monotonicity step | 80 |
+| node decomposition and the node bound for `C_s/I_s` (S61)–(S70), (S46), (S271) | 400–600 |
+| endpoints `R(1)`, `R(2)` (volume estimates) | 120 |
+| Lemma 5 local residual (charging on nodes) | 250–400 |
+| certificates (cells and pointwise small `t`) | 400–700 |
+
+Total: about 1300–2000 more lines. That is beyond this stage's 2100 cap, which leaves about 950.
+Risk: moderate. The node-bound identities are the largest piece, and Lemma 4's thin margin is the
+main risk.
