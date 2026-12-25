@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.VerifiedCat.TreeCheck
+
+/-!
+# The probability that a check without faults accepts
+
+The readout of a check (`VerifiedCat.Check.circuit`) projects every cat qubit `q` onto `|+⟩` or
+`|-⟩` as `sign q` says: one string of outcomes. A run of the check measures the cat qubits in the
+`X` basis and gets one of these strings, with the probability of the squared norm of the branch; it
+accepts if the ancillas give `0` (built into the circuit) and the product of the outcomes is `+1`.
+
+## Main statements
+
+* `VerifiedCat.tree_outcome`: without faults, the probability of the string `sign` is
+  `2^{-(|C| + 1)} ‖v + ε M v‖²`, `C` the cat qubits and `ε = ∏ (-1)^{sign}`.
+* `VerifiedCat.tree_accept`: summed over the `2^{|C| - 1}` strings with `ε = +1`, the probability
+  of acceptance is `‖(v + M v) / 2‖²`; it is `‖v‖²` if `M v = v`.
+-/
+
+open Matrix
+
+namespace VerifiedCat
+
+section
+
+variable {ι E : Type*} [Fintype ι] [DecidableEq ι] [Fintype E] [DecidableEq E]
+
+/-- The squared norm of a data state. -/
+noncomputable def nsq (w : (ι → F2) → ℂ) : ℝ := ∑ d, Complex.normSq (w d)
+
+theorem nsq_smul (a : ℂ) (w : (ι → F2) → ℂ) : nsq (a • w) = Complex.normSq a * nsq w := by
+  simp [nsq, Complex.normSq_mul, Finset.mul_sum]
+
+theorem normSq_projX (s b : F2) : Complex.normSq (projX s b 0) = 1 / 4 := by
+  rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [projX, Complex.normSq] <;> norm_num
+
+theorem card_vanish (l : List ι) :
+    (Finset.univ.filter fun m : ι ⊕ E → F2 => ∀ j, (∀ q ∈ l, j ≠ Sum.inl q) → m j = 0).card =
+      2 ^ l.toFinset.card := by
+  classical
+  set S : Finset (ι ⊕ E) := l.toFinset.map Function.Embedding.inl with hS
+  have hmem : ∀ j, (∀ q ∈ l, j ≠ Sum.inl q) ↔ j ∉ S := by
+    intro j
+    simp only [hS, Finset.mem_map, List.mem_toFinset, Function.Embedding.inl_apply, not_exists,
+      not_and]
+    exact ⟨fun h q hq hj => h q hq hj.symm, fun h q hq hj => h q hq hj.symm⟩
+  have h1 : (Finset.univ.filter fun m : ι ⊕ E → F2 => ∀ j, (∀ q ∈ l, j ≠ Sum.inl q) → m j = 0) =
+      Fintype.piFinset fun j => if j ∈ S then Finset.univ else {0} := by
+    ext m
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset, hmem]
+    refine ⟨fun h j => ?_, fun h j hj => ?_⟩
+    · split_ifs with hj
+      · exact Finset.mem_univ _
+      · exact Finset.mem_singleton.2 (h j hj)
+    · have := h j
+      simp only [hj, ↓reduceIte, Finset.mem_singleton] at this
+      exact this
+  have h2 : ∀ j, (if j ∈ S then (Finset.univ : Finset F2) else {0}).card =
+      if j ∈ S then 2 else 1 := fun j => by split_ifs <;> rfl
+  rw [h1, Fintype.card_piFinset, Finset.prod_congr rfl fun j _ => h2 j, Finset.prod_ite,
+    Finset.prod_const, Finset.prod_const_one, mul_one, Finset.filter_mem_eq_inter,
+    Finset.univ_inter, hS, Finset.card_map]
+
+theorem normSq_inv_sqrt_two : Complex.normSq ((√2 : ℂ)⁻¹) = 1 / 2 := by
+  rw [Complex.normSq_inv, Complex.normSq_ofReal, Real.mul_self_sqrt (by norm_num)]
+  norm_num
+
+/-- **The probability of one string of outcomes of a check without faults.** -/
+theorem tree_outcome (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (ends : E → ι × ι)
+    (sign : ι → F2) (r : ι) (gs : List (ι × ι)) (hl : (r :: gs.map Prod.snd).Nodup)
+    (supp : Finset ι) (hsupp : ∀ q ∈ supp, q ∈ r :: gs.map Prod.snd) (es : List E)
+    (hes : es.Nodup) (hall : ∀ e, e ∈ es)
+    (hends : ∀ e, (ends e).1 ∈ r :: gs.map Prod.snd ∧ (ends e).2 ∈ r :: gs.map Prod.snd)
+    (htree : IsTreeFrom {r} gs) (v : (ι → F2) → ℂ) :
+    ∑ m, nsq (slice ((Check.tree U hU ends sign r gs hl supp hsupp es hes hall).ideal
+        (Check.tree U hU ends sign r gs hl supp hsupp es hes hall).circuit *ᵥ input v) m) =
+      (1 / 2) ^ ((r :: gs.map Prod.snd).toFinset.card + 1) *
+        nsq (v + (∏ q ∈ (r :: gs.map Prod.snd).toFinset, if sign q = 0 then (1 : ℂ) else -1) •
+          ((Check.tree U hU ends sign r gs hl supp hsupp es hes hall).measured *ᵥ v)) := by
+  simp_rw [Check.tree_ideal_eq U hU ends sign r gs hl supp hsupp es hes hall hends htree v,
+    nsq_smul]
+  rw [← Finset.sum_mul]
+  congr 1
+  set n := (r :: gs.map Prod.snd).toFinset.card
+  have h1 : ∀ m : ι ⊕ E → F2, Complex.normSq (if ∀ j, (∀ q ∈ r :: gs.map Prod.snd,
+      j ≠ Sum.inl q) → m j = 0 then (√2 : ℂ)⁻¹ *
+        ∏ q ∈ (r :: gs.map Prod.snd).toFinset, projX (sign q) (m (Sum.inl q)) 0 else 0) =
+      if ∀ j, (∀ q ∈ r :: gs.map Prod.snd, j ≠ Sum.inl q) → m j = 0 then
+        1 / 2 * (1 / 4) ^ n else 0 := by
+    intro m
+    split_ifs
+    · rw [map_mul, map_prod, normSq_inv_sqrt_two]
+      simp only [normSq_projX, Finset.prod_const]
+      rfl
+    · simp
+  simp_rw [h1]
+  rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, card_vanish,
+    nsmul_eq_mul]
+  push_cast
+  rw [pow_succ, show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, ← pow_mul]
+  rw [show (1 / 2 : ℝ) ^ (2 * n) = ((1 / 2) ^ n) ^ 2 by ring]
+  field_simp
+  change (2 : ℝ) ^ n * (1 / 2) ^ n = 1
+  rw [← mul_pow]
+  norm_num
+
+end
+
+end VerifiedCat
