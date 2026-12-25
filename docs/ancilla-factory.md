@@ -161,8 +161,12 @@ is why every output ends with a wait: the leading error correction of a wait act
   1. The main computation as Kraus operators on one register that has all ancillas from the start.
      For linear maps in general, the state is the same as with ancillas that come one by one
      (`AncillaFromStart.runAll_eq`). It is not yet applied to the main computation.
-  2. The exchange of the operations of a factory with those of the main computation before the
-     delivery. They act on different qubits.
+  2. The equality with the product form. `ConstantOverheadProtocol.circuitProb` is the Born
+     probability in one circuit on the qubits of all factories, with the events in the order of a
+     common clock. Such an order exists (`exists_isOrder`), the probabilities are not negative
+     (`circuitProb_nonneg`), and they do not depend on the order (`circuitProb_eq`), so the factories
+     can act before the main computation. It is not proved that they are those of `JointRun.law`, or
+     that they sum to one.
 * **Outcomes inside one round.** All check outcomes of a round become known at one time. If the
   blocks are measured one after the other, an adversary could use the first outcomes in the same
   round. The theorems do not cover this. The source does not ask for it: its adversary chooses the

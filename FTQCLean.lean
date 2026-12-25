@@ -1713,6 +1713,9 @@ import FTQCLean.FT.ExRec.HilbertMemoryViewNoise
 import FTQCLean.FT.CodeGrowthStep
 import FTQCLean.FT.ConstantOverheadCompile
 import FTQCLean.FT.ConstantOverheadDelivery
+import FTQCLean.FT.ConstantOverheadBorn
+import FTQCLean.FT.ConstantOverheadBornOrder
+import FTQCLean.ForMathlib.Combinatorics.ListReorder
 import FTQCLean.FT.ConstantOverheadCorrection
 import FTQCLean.FT.ConstantOverheadEncoder
 import FTQCLean.FT.ConstantOverheadProgram
