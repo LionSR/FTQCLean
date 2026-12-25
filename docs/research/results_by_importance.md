@@ -1297,6 +1297,16 @@ and none of this has been refereed.
    operator lies outside their span, though a direct walk is cheap), so no uniform proof method
    is known; the line is stopped there.
 
+17b. **Measurement-free classical computation under coherent non-Markovian noise.**
+   `MFTower.wrongProb_tower_le`, `MFTower.exists_level_wrongProb` (FT/MeasurementFree/
+   CoherentNoise.lean, 299 lines): the measurement-free classical tower, with any bath and every
+   coherent amplitude `q < 1/532896`, gives a wrong final bit at level `m` with probability
+   `≤ (((1+p_m)^T − 1)‖ψ₀‖)²`, `p_m = (532896q)^(2^m)/532896`. The constant is about 47 times
+   below the measured tower's `1/11232` because the majority votes are coherent. Limits: the
+   final register is read without faults, gates have long range, all bits start at 0, resets
+   need a bath that takes up the old values. Not refereed. Prior work on measurement-free
+   classical towers: arXiv:2601.20818 (Toom-corrected registers in a self-simulating hierarchy).
+
 18. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
     `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`;
     numerics with a side system of dimension 3 put the best one-qubit step coefficient at
@@ -1743,8 +1753,9 @@ and none of this has been refereed.
   value to control gates; the unrefereed sketch (Part 8 of `dklp_logical_gates_theorem_a.md`)
   now uses the library's measurement-free classical tower for it, estimated at 1750–3100 lines
   for that gadget. arXiv:2601.20818 has measurement-free universal computation in 2D
-  with a concatenated code under a fault-path bound; new here are the topological code without
-  hierarchy, the bound derived from a Hamiltonian, and the formal proof. Ponarovsky
+  with a concatenated code under a fault-path bound, and notes that the bound holds for weak local
+  system-bath couplings (the argument of Aliferis–Gottesman–Preskill); new here are the
+  topological code without hierarchy and the formal proof. Ponarovsky
   2610.38847 claims more with measured syndromes, new here are the measurement-free circuit and
   the formal proof; refereed correct (`referee_dklp_cnot.md`: Part 5 as mathematics, the Lean
   statements faithful, the in-place generalizations keep every earlier statement);
