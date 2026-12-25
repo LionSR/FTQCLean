@@ -6,14 +6,15 @@ with w = (2+X)^{-2t-1}, as rational functions in X with symbolic t (hR_plus, hR_
 """
 import sympy as sp
 
-X, t = sp.symbols('X t')
-W = (2 + X) ** (-2 * t)
-w = (2 + X) ** (-2 * t - 1)
+X, t, y = sp.symbols('X t y')   # y stands for (2+X)^(-2t-1)
+W = (2 + X) * y                     # (2+X)^(-2t)
+dW = -2 * t * y                     # derivative of (2+X)^(-2t)
 Rp = 64 * t + (64 * t + 48) * X + (72 - 8 * t) * X ** 2 + (24 - 12 * t) * X ** 3
 Rm = (48 - 48 * t) * X + (72 - 64 * t) * X ** 2 + (24 - 12 * t) * X ** 3
 for eps, R in ((1, Rp), (-1, Rm)):
     k1, k2 = 10 - 11 * t, 2 - t
-    G = X * (1 + X) * (1 + X + eps) * W
+    P = X * (1 + X) * (1 + X + eps)
+    dG = sp.diff(P, X) * W + P * dW
     rhs = 4 * (k1 * X * (1 + X) * W + eps * k2 * X * W
-               + 2 * ((2 * t + 1) * (1 + X) * (1 + X + eps) * W - sp.diff(G, X)))
-    print(eps, sp.simplify(sp.expand(sp.powsimp(R * w - rhs) * (2 + X) ** (2 * t + 1))))
+               + 2 * ((2 * t + 1) * (1 + X) * (1 + X + eps) * W - dG))
+    print(eps, sp.expand(R * y - rhs))
