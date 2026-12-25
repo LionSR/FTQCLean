@@ -111,7 +111,34 @@ second path between two cycle vertices, and two distinct paths of total length b
 would close a shorter cycle (`SCycle.twostep/threestep/fourstep`). A cycle of two blocks
 contradicts linearity. The only patterns not covered are those that contain triangles, all of
 them fully crossed (for example Fano). The "if" direction (constructions for forests) is proved
-only for chains and disjoint layers.
+for leaf-ordered forests in which every qubit lies in at most two blocks (below).
+
+**Fano and `AG(2,3)` configurations** (`Steiner.lean`). Certificates with 8 and 12 equations,
+found by Gaussian elimination and minimized by computer, evaluate only pairs inside blocks of
+the configuration, so they hold in every linear pattern containing it:
+`Circuit.tCount_ge_of_fano_or_ag33` (`≥ 2n+3`), `Circuit.fano_tCount_ge` (`≥ 17`; exact value
+19 by SAT, not formal), `Circuit.ag33_tCount_ge` (`≥ 21`). The cyclic `STS(13)` (no Fano or
+`AG(2,3)` subsystem) also has a 12-equation certificate (computer only). No uniform certificate
+for all Steiner systems was found; restricting to equations anchored at two points works for
+`AG(2,3)` and `STS(13)` but not for Fano.
+
+**Forests with qubit degree at most two** (`ForestConstruction.lean`, `DegreeTwo.lean`).
+`Circuit.leafOrder_tCount_eq`: for blocks in a leaf order (each new block brings two new
+qubits, and its third qubit is new or in exactly one earlier block) covering the qubits, the
+Hadamard-free `T`-count is exactly `2n + 1` (known: arXiv:2610.01024v3, Proposition 39, covers
+this case; the proof here tracks two "port" terms per free qubit, so no global collision
+argument is needed). `Circuit.degreeTwo_tCount_ge`: with qubit degree at most two, no triangle
+is fully crossed, so a cycle forces `≥ 2n + 3`. Together: for linear patterns with qubit degree
+at most two, the floor is attained iff the pattern is a forest, modulo the standard (not
+formalized) fact that such a forest admits a leaf order.
+
+**Splicing as a sum of flats** (computer, not formal). Lifting each block's seven-term
+polynomial by a form `y_B` and correcting by `−[y_B]` represents `∑ 4·B` exactly for every
+choice of the `y_B`; after merging equal parities, the `T`-count is the number of nonzero points
+of odd multiplicity in the union of the 3-flats `y_B + ⟨e_i : i ∈ B⟩`. Annealing over the `y_B`
+reproduces the optimum for layers, chains, fans and the triangle (15), but reaches only
+`41 = 2n + 3` on the 9-block star (`n = 19`), where the lifting system is solvable and the
+floor `39` is open.
 
 **Not proved.** (i) Patterns in which every triangle is fully crossed (e.g. Steiner triple
 systems with trees attached). The system is unsolvable for STS(7), STS(9), STS(13), STS(15)
