@@ -496,6 +496,30 @@ theorem le_xDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.xDistan
 theorem le_zDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.zDistance ↔ C.ZDistGE d :=
   ENat.natCast_le_iInf_and_not_iff
 
+/-- A nontrivial `X`-type logical operator bounds the `X`-distance by its weight. -/
+theorem xDistance_le {C : CSSCode ι} {x : ι → F2} (hx : x ∈ C.C_Z.dual) (hn : x ∉ C.C_X) :
+    C.xDistance ≤ hammingNorm x :=
+  iInf_le (fun y : {y : ι → F2 // y ∈ C.C_Z.dual ∧ y ∉ C.C_X} => (hammingNorm y.val : ℕ∞))
+    ⟨x, hx, hn⟩
+
+/-- The `X`-distance is `d` when it is at least `d` and some nontrivial `X`-type logical
+operator has weight `d`. -/
+theorem XDistGE.xDistance_eq {C : CSSCode ι} {d : ℕ} (h : C.XDistGE d) {x : ι → F2}
+    (hx : x ∈ C.C_Z.dual) (hn : x ∉ C.C_X) (hw : hammingNorm x = d) : C.xDistance = d :=
+  le_antisymm (hw ▸ xDistance_le hx hn) (le_xDistance_iff.2 h)
+
+/-- A nontrivial `Z`-type logical operator bounds the `Z`-distance by its weight. -/
+theorem zDistance_le {C : CSSCode ι} {z : ι → F2} (hz : z ∈ C.C_X.dual) (hn : z ∉ C.C_Z) :
+    C.zDistance ≤ hammingNorm z :=
+  iInf_le (fun y : {y : ι → F2 // y ∈ C.C_X.dual ∧ y ∉ C.C_Z} => (hammingNorm y.val : ℕ∞))
+    ⟨z, hz, hn⟩
+
+/-- The `Z`-distance is `d` when it is at least `d` and some nontrivial `Z`-type logical
+operator has weight `d`. -/
+theorem ZDistGE.zDistance_eq {C : CSSCode ι} {d : ℕ} (h : C.ZDistGE d) {z : ι → F2}
+    (hz : z ∈ C.C_X.dual) (hn : z ∉ C.C_Z) (hw : hammingNorm z = d) : C.zDistance = d :=
+  le_antisymm (hw ▸ zDistance_le hz hn) (le_zDistance_iff.2 h)
+
 /-- Relabeling checks and qubits does not change the `X`-distance. -/
 theorem xDistance_ofCheck_of_submatrix {ι' ρX ρX' ρZ ρZ' : Type*} [Fintype ι'] [Fintype ρX]
     [Fintype ρX'] [Fintype ρZ] [Fintype ρZ'] {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2}

@@ -670,7 +670,6 @@ theorem rotatedSurfaceCode_xDistGE (m : ℕ) : (rotatedSurfaceCode m).XDistGE (2
 /-- Exact `X`-distance of `rotatedSurfaceCode m`: `d_X = 2m + 1`. -/
 theorem rotatedSurfaceCode_xDistance (m : ℕ) :
     (rotatedSurfaceCode m).xDistance = 2 * m + 1 := by
-  refine le_antisymm ?_ (CSSCode.le_xDistance_iff.2 (rotatedSurfaceCode_xDistGE m))
   have hXmem : rotXLog m ∈ (rotatedSurfaceCode m).C_Z.dual := by
     rw [rotatedSurfaceCode, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
       LinearCode.mem_ofCheck]
@@ -684,11 +683,7 @@ theorem rotatedSurfaceCode_xDistance (m : ℕ) :
     have h0 := LinearCode.mem_dual.1 hz (rotXLog m) hin
     rw [rotXLog_dotProduct_rotZLog] at h0
     exact one_ne_zero h0
-  calc (rotatedSurfaceCode m).xDistance
-      ≤ (hammingNorm (rotXLog m) : ℕ∞) :=
-        iInf_le (fun x : {x // x ∈ (rotatedSurfaceCode m).C_Z.dual ∧
-          x ∉ (rotatedSurfaceCode m).C_X} => (hammingNorm x.val : ℕ∞)) ⟨rotXLog m, hXmem, hXnot⟩
-    _ = 2 * m + 1 := by rw [hammingNorm_rotXLog]; norm_cast
+  exact_mod_cast (rotatedSurfaceCode_xDistGE m).xDistance_eq hXmem hXnot (hammingNorm_rotXLog m)
 
 /-- `90°` rotation symmetry between `ZDistGE` and `XDistGE` of `rotatedSurfaceCode m`. -/
 theorem rotatedSurfaceCode_zDistGE_iff_xDistGE (m d : ℕ) :

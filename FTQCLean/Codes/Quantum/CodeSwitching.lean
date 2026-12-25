@@ -763,26 +763,18 @@ theorem faceLogical_notMem : faceLogical ∉ faceSpan := by
 
 /-- `faceCode` has `Z`-distance `3`. -/
 theorem zDistance_faceCode : faceCode.zDistance = 3 := by
-  refine le_antisymm ?_ ?_
-  · have hle : faceCode.zDistance ≤ (hammingNorm faceLogical : ℕ∞) :=
-      iInf_le (fun w : {w : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 //
-        w ∈ faceCode.C_X.dual ∧ w ∉ faceCode.C_Z} => (hammingNorm w.val : ℕ∞))
-        ⟨faceLogical, faceLogical_mem_dual, faceLogical_notMem⟩
-    simpa [hammingNorm_faceLogical] using hle
-  · rw [show (3 : ℕ∞) = ((3 : ℕ) : ℕ∞) from rfl, CSSCode.le_zDistance_iff]
-    intro z hz hw
-    by_cases hz0 : z = 0
-    · rw [hz0]
-      exact Submodule.zero_mem _
-    exfalso
-    have hparams : (binaryHammingCode (Fin 4)).HasParams 15 11 3 :=
-      binaryHammingCode_hasParams (κ := Fin 4) (by simp) (by decide) (by simp)
-    have hzH : z ∈ binaryHammingCode (Fin 4) := by
-      rw [← QRM15.dual_C_X_eq_binaryHammingCode]
-      exact LinearCode.dual_anti gaugeFixable_C_X_le hz
-    have h3 := LinearCode.minDist_le_hammingNorm _ hzH hz0
-    rw [hparams.minDist_eq] at h3
-    exact absurd (Nat.cast_le.1 h3) (by omega)
+  refine CSSCode.ZDistGE.zDistance_eq (d := 3) (fun z hz hw => ?_) faceLogical_mem_dual
+    faceLogical_notMem hammingNorm_faceLogical
+  by_contra hzn
+  have hz0 : z ≠ 0 := fun h => hzn (h ▸ Submodule.zero_mem _)
+  have hparams : (binaryHammingCode (Fin 4)).HasParams 15 11 3 :=
+    binaryHammingCode_hasParams (κ := Fin 4) (by simp) (by decide) (by simp)
+  have hzH : z ∈ binaryHammingCode (Fin 4) := by
+    rw [← QRM15.dual_C_X_eq_binaryHammingCode]
+    exact LinearCode.dual_anti gaugeFixable_C_X_le hz
+  have h3 := LinearCode.minDist_le_hammingNorm _ hzH hz0
+  rw [hparams.minDist_eq] at h3
+  exact absurd (Nat.cast_le.1 h3) (by omega)
 
 /-- `faceCode` has `X`-distance `3`. -/
 theorem xDistance_faceCode : faceCode.xDistance = 3 :=

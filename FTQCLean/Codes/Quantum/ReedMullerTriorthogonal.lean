@@ -487,7 +487,6 @@ theorem exists_card_eq {k : ℕ} (hk : k ≤ m) : ∃ S : Finset (Fin m), #S = k
 
 /-- The `X`-distance is exactly `2^{m-r} - 1`. -/
 theorem xDistance_eq : (triorthogonal hr hm).toCSSCode.xDistance = (2 ^ (m - r) - 1 : ℕ) := by
-  refine le_antisymm ?_ (CSSCode.le_xDistance_iff.2 (xDistGE' hr hm))
   obtain ⟨S, hS⟩ := exists_card_eq (m := m) (k := r) (by omega)
   have hmem : (fun x : Qubit m => coMonomial S x.val) ∈
       (triorthogonal hr hm).toCSSCode.C_Z.dual := by
@@ -496,14 +495,10 @@ theorem xDistance_eq : (triorthogonal hr hm).toCSSCode.xDistance = (2 ^ (m - r) 
   have hnot : (fun x : Qubit m => coMonomial S x.val) ∉ (triorthogonal hr hm).toCSSCode.C_X := by
     rw [C_X_eq]
     exact puncture_coMonomial_notMem (by omega) hS.le
-  have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (triorthogonal hr hm).toCSSCode.C_Z.dual ∧
-      u ∉ (triorthogonal hr hm).toCSSCode.C_X} => (hammingNorm u.val : ℕ∞)) ⟨_, hmem, hnot⟩
-  rw [hammingNorm_puncture_coMonomial, hS] at hle
-  exact hle
+  exact (xDistGE' hr hm).xDistance_eq hmem hnot (by rw [hammingNorm_puncture_coMonomial, hS])
 
 /-- The `Z`-distance is exactly `2^{r+1} - 1`. -/
 theorem zDistance_eq : (triorthogonal hr hm).toCSSCode.zDistance = (2 ^ (r + 1) - 1 : ℕ) := by
-  refine le_antisymm ?_ (CSSCode.le_zDistance_iff.2 (zDistGE hr hm))
   obtain ⟨S, hS⟩ := exists_card_eq (m := m) (k := m - r - 1) (by omega)
   have hmem : (fun x : Qubit m => coMonomial S x.val) ∈
       (triorthogonal hr hm).toCSSCode.C_X.dual := by
@@ -519,10 +514,8 @@ theorem zDistance_eq : (triorthogonal hr hm).toCSSCode.zDistance = (2 ^ (r + 1) 
         LinearCode.dual_dual]
     rw [hd] at h
     exact puncture_coMonomial_notMem (by omega) hS.le h
-  have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (triorthogonal hr hm).toCSSCode.C_X.dual ∧
-      u ∉ (triorthogonal hr hm).toCSSCode.C_Z} => (hammingNorm u.val : ℕ∞)) ⟨_, hmem, hnot⟩
-  rw [hammingNorm_puncture_coMonomial, hS, show m - (m - r - 1) = r + 1 by omega] at hle
-  exact hle
+  exact (zDistGE hr hm).zDistance_eq hmem hnot
+    (by rw [hammingNorm_puncture_coMonomial, hS, show m - (m - r - 1) = r + 1 by omega])
 
 /-- **The punctured Reed–Muller triorthogonal code has distance exactly `2^{r+1} - 1`.** -/
 theorem distance_eq :

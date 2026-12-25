@@ -454,8 +454,6 @@ theorem zDistance_holeCode_le (a b : ℕ) {F : Finset (Fin a × Fin b)} (hF : F.
     (holeCode a b F).zDistance ≤ 4 := by
   obtain ⟨f, hf⟩ := hF
   obtain ⟨h1, h2, h3⟩ := hole_loop_logical a b F hf
-  refine (iInf_le (fun x : {x // x ∈ (holeCode a b F).C_X.dual ∧ x ∉ (holeCode a b F).C_Z} =>
-    (hammingNorm x.val : ℕ∞)) ⟨_, h1, h2⟩).trans ?_
-  exact_mod_cast h3
+  exact (CSSCode.zDistance_le h1 h2).trans (by exact_mod_cast h3)
 
 end Planar

@@ -791,8 +791,7 @@ theorem CSSCode.xDistance_hgp_le_right {r₁ n₁ r₂ n₂ : Type*}
   have hv_wt : hammingNorm v = hammingNorm c₂ := by
     simp only [v, hammingNorm_sum_elim, hammingNorm_prod_ite_left, hammingNorm_zero, add_zero]
   rw [hdist, ← hv_wt]
-  exact iInf_le (fun x : {x // x ∈ (CSSCode.hgp H₁ H₂).C_Z.dual ∧ x ∉ (CSSCode.hgp H₁ H₂).C_X} =>
-    (hammingNorm x.val : ℕ∞)) ⟨v, hv_ker, hv_not⟩
+  exact CSSCode.xDistance_le hv_ker hv_not
 
 /-- Exchanging the two blocks of qubits exchanges `(H₁, H₂)` with `(H₂ᵀ, H₁ᵀ)`. -/
 theorem CSSCode.xDistance_hgp_transpose {r₁ n₁ r₂ n₂ : Type*}

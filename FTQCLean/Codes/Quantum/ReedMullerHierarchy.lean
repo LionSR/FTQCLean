@@ -229,8 +229,7 @@ theorem xDistance_R (hr : 1 ≤ r) (hrm : r < m) :
       exact puncture_coMonomial_mem hS.le
     have hnot : (fun x : Qubit m => coMonomial S x.val) ∉ (codeR hr hrm).C_X :=
       puncture_coMonomial_notMem hrm hS.le
-    have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (codeR hr hrm).C_Z.dual ∧
-        u ∉ (codeR hr hrm).C_X} => (hammingNorm u.val : ℕ∞)) ⟨_, hmem, hnot⟩
+    have hle := CSSCode.xDistance_le hmem hnot
     rw [hammingNorm_puncture_coMonomial, hS] at hle
     exact hle
   · rw [dual_C_Z_R] at hx
@@ -249,8 +248,7 @@ theorem zDistance_R (hr : 1 ≤ r) (hrm : r < m) :
       exact puncture_coMonomial_mem hS.le
     have hnot : (fun x : Qubit m => coMonomial S x.val) ∉ (codeR hr hrm).C_Z :=
       puncture_coMonomial_notMem (by omega) hS.le
-    have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (codeR hr hrm).C_X.dual ∧
-        u ∉ (codeR hr hrm).C_Z} => (hammingNorm u.val : ℕ∞)) ⟨_, hmem, hnot⟩
+    have hle := CSSCode.zDistance_le hmem hnot
     rw [hammingNorm_puncture_coMonomial, hS, show m - (m - r - 1) = r + 1 by omega] at hle
     exact hle
   · rw [dual_C_X_R] at hz

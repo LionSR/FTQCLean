@@ -220,18 +220,12 @@ theorem logicalVec1_notMem : logicalVec1 ∉ classicalCode := by
 
 /-- The `X`-distance of the `[[4, 2, 2]]` code is `2`. -/
 theorem xDistance_eq : css.xDistance = 2 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le (fun x : {x : Fin 4 → F2 // x ∈ css.C_Z.dual ∧ x ∉ css.C_X} =>
-      (hammingNorm x.val : ℕ∞)) ⟨logicalVec0, logicalVec0_mem_dual, logicalVec0_notMem⟩
-    have h2 : hammingNorm logicalVec0 = 2 := by decide
-    simpa [CSSCode.xDistance, h2] using hle
-  · exact (CSSCode.le_xDistance_iff (d := 2)).2 fun x hx hw => by
-      rw [css, CSSCode.ofWeaklySelfDual_C_Z, classicalCode, LinearCode.dual_ofGenerator,
-        LinearCode.mem_ofCheck] at hx
-      have hx0 : x = 0 := (by decide : ∀ y : Fin 4 → F2,
-        checkMatrix *ᵥ y = 0 → hammingNorm y < 2 → y = 0) x hx hw
-      rw [hx0]
-      exact css.C_X.zero_mem
+  refine CSSCode.XDistGE.xDistance_eq (d := 2) (fun x hx hw => ?_) logicalVec0_mem_dual
+    logicalVec0_notMem (by decide)
+  rw [css, CSSCode.ofWeaklySelfDual_C_Z, classicalCode, LinearCode.dual_ofGenerator,
+    LinearCode.mem_ofCheck] at hx
+  rw [(by decide : ∀ y : Fin 4 → F2, checkMatrix *ᵥ y = 0 → hammingNorm y < 2 → y = 0) x hx hw]
+  exact css.C_X.zero_mem
 
 /-- The `Z`-distance of the `[[4, 2, 2]]` code is `2`. -/
 theorem zDistance_eq : css.zDistance = 2 := by
@@ -361,16 +355,12 @@ theorem lightWord_notMem_dual : Hamming743.lightWord ∉ Hamming743.code.dual :=
 
 /-- The `X`-distance of the Steane code is `3`. -/
 theorem xDistance_eq : css.xDistance = 3 := by
-  refine le_antisymm ?_ ?_
-  · have hmem : Hamming743.lightWord ∈ css.C_Z.dual := by
-      rw [css, CSSCode.ofWeaklySelfDual_C_Z, LinearCode.dual_dual]
-      exact Hamming743.lightWord_mem
-    have hle := iInf_le (fun x : {x : Fin 7 → F2 // x ∈ css.C_Z.dual ∧ x ∉ css.C_X} =>
-      (hammingNorm x.val : ℕ∞)) ⟨Hamming743.lightWord, hmem, lightWord_notMem_dual⟩
-    have h3 : hammingNorm Hamming743.lightWord = 3 := by decide
-    simpa [CSSCode.xDistance, h3] using hle
+  refine CSSCode.XDistGE.xDistance_eq (d := 3) (CSSCode.le_xDistance_iff.1 ?_)
+    (x := Hamming743.lightWord) ?_ lightWord_notMem_dual (by decide)
   · have h := css.minDist_dual_le_xDistance
     simpa [css, LinearCode.dual_dual, Hamming743.minDist_code] using h
+  · rw [css, CSSCode.ofWeaklySelfDual_C_Z, LinearCode.dual_dual]
+    exact Hamming743.lightWord_mem
 
 /-- The `Z`-distance of the Steane code is `3`. -/
 theorem zDistance_eq : css.zDistance = 3 := by
@@ -672,34 +662,28 @@ private theorem block_const_of_HZ_mulVec_eq_zero {x : Fin 3 × Fin 3 → F2} (hx
 
 /-- The `X`-distance of Shor's code is `3`. -/
 theorem xDistance_eq : css.xDistance = 3 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le
-      (fun x : {x : Fin 3 × Fin 3 → F2 // x ∈ css.C_Z.dual ∧ x ∉ css.C_X} =>
-        (hammingNorm x.val : ℕ∞))
-      ⟨logicalXVec, logicalXVec_mem_C_Z_dual, logicalXVec_notMem_C_X⟩
-    have h3 : hammingNorm logicalXVec = 3 := by decide
-    simpa [CSSCode.xDistance, h3] using hle
-  · refine (CSSCode.le_xDistance_iff (d := 3)).2 ?_
-    rw [css, CSSCode.xDistGE_ofCheck_iff]
-    intro x hx hw
-    have hx0 : x = 0 := by
-      funext ⟨b, q⟩
-      rw [block_const_of_HZ_mulVec_eq_zero hx b q]
-      by_contra hne
-      have hsub : (Finset.univ.image fun r : Fin 3 => (b, r)) ⊆
-          Finset.univ.filter fun p : Fin 3 × Fin 3 => x p ≠ 0 := by
-        intro p hp
-        rcases Finset.mem_image.1 hp with ⟨r, _, rfl⟩
-        rw [Finset.mem_filter]
-        exact ⟨Finset.mem_univ _, by rwa [block_const_of_HZ_mulVec_eq_zero hx b r]⟩
-      have hcard : 3 ≤ hammingNorm x := by
-        calc 3 = (Finset.univ.image fun r : Fin 3 => (b, r)).card := by
-              rw [Finset.card_image_of_injective _ fun _ _ h => (Prod.mk.inj h).2,
-                Finset.card_univ, Fintype.card_fin]
-          _ ≤ hammingNorm x := Finset.card_le_card hsub
-      omega
-    rw [hx0]
-    exact (LinearCode.ofGenerator HX).zero_mem
+  refine CSSCode.XDistGE.xDistance_eq (d := 3) ?_ logicalXVec_mem_C_Z_dual
+    logicalXVec_notMem_C_X (by decide)
+  rw [css, CSSCode.xDistGE_ofCheck_iff]
+  intro x hx hw
+  have hx0 : x = 0 := by
+    funext ⟨b, q⟩
+    rw [block_const_of_HZ_mulVec_eq_zero hx b q]
+    by_contra hne
+    have hsub : (Finset.univ.image fun r : Fin 3 => (b, r)) ⊆
+        Finset.univ.filter fun p : Fin 3 × Fin 3 => x p ≠ 0 := by
+      intro p hp
+      rcases Finset.mem_image.1 hp with ⟨r, _, rfl⟩
+      rw [Finset.mem_filter]
+      exact ⟨Finset.mem_univ _, by rwa [block_const_of_HZ_mulVec_eq_zero hx b r]⟩
+    have hcard : 3 ≤ hammingNorm x := by
+      calc 3 = (Finset.univ.image fun r : Fin 3 => (b, r)).card := by
+            rw [Finset.card_image_of_injective _ fun _ _ h => (Prod.mk.inj h).2,
+              Finset.card_univ, Fintype.card_fin]
+        _ ≤ hammingNorm x := Finset.card_le_card hsub
+    omega
+  rw [hx0]
+  exact (LinearCode.ofGenerator HX).zero_mem
 
 private theorem block_parity_eq_of_HX_mulVec_eq_zero {z : Fin 3 × Fin 3 → F2}
     (hz : HX *ᵥ z = 0) (b : Fin 3) :
@@ -723,53 +707,47 @@ private theorem block_parity_eq_of_HX_mulVec_eq_zero {z : Fin 3 × Fin 3 → F2}
 
 /-- The `Z`-distance of Shor's code is `3`. -/
 theorem zDistance_eq : css.zDistance = 3 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le
-      (fun z : {z : Fin 3 × Fin 3 → F2 // z ∈ css.C_X.dual ∧ z ∉ css.C_Z} =>
-        (hammingNorm z.val : ℕ∞))
-      ⟨logicalZVec, logicalZVec_mem_C_X_dual, logicalZVec_notMem_C_Z⟩
-    have h3 : hammingNorm logicalZVec = 3 := by decide
-    simpa [CSSCode.zDistance, h3] using hle
-  · refine (CSSCode.le_zDistance_iff (d := 3)).2 ?_
-    rw [css, CSSCode.zDistGE_ofCheck_iff]
-    intro z hz hw
-    have hpar0 : z (0, 0) + z (0, 1) + z (0, 2) = 0 := by
-      by_contra hne
-      have hex : ∀ b : Fin 3, ∃ q : Fin 3, z (b, q) ≠ 0 := by
-        intro b
-        have hb : z (b, 0) + z (b, 1) + z (b, 2) ≠ 0 := by
-          rwa [block_parity_eq_of_HX_mulVec_eq_zero hz b]
-        by_contra hall
-        push Not at hall
-        exact hb (by simp [hall 0, hall 1, hall 2])
-      choose q hq using hex
-      have hsub : (Finset.univ.image fun b : Fin 3 => (b, q b)) ⊆
-          Finset.univ.filter fun p : Fin 3 × Fin 3 => z p ≠ 0 := by
-        intro p hp
-        rcases Finset.mem_image.1 hp with ⟨b, _, rfl⟩
-        exact Finset.mem_filter.2 ⟨Finset.mem_univ _, hq b⟩
-      have hcard : 3 ≤ hammingNorm z := by
-        calc 3 = (Finset.univ.image fun b : Fin 3 => (b, q b)).card := by
-              rw [Finset.card_image_of_injective _ fun _ _ h => (Prod.mk.inj h).1,
-                Finset.card_univ, Fintype.card_fin]
-          _ ≤ hammingNorm z := Finset.card_le_card hsub
-      omega
-    have hpar : ∀ b : Fin 3, z (b, 0) + z (b, 1) + z (b, 2) = 0 := fun b =>
-      (block_parity_eq_of_HX_mulVec_eq_zero hz b).trans hpar0
-    have hmid : ∀ b : Fin 3, z (b, 0) + z (b, 2) = z (b, 1) := fun b => by
-      have := congrArg (· + z (b, 1)) (hpar b)
-      have heq : z (b, 0) + z (b, 1) + z (b, 2) + z (b, 1) = z (b, 0) + z (b, 2) := by
-        calc z (b, 0) + z (b, 1) + z (b, 2) + z (b, 1)
-            = z (b, 0) + z (b, 2) + (z (b, 1) + z (b, 1)) := by abel
-          _ = z (b, 0) + z (b, 2) := by rw [CharTwo.add_self_eq_zero, add_zero]
-      rw [heq, zero_add] at this
-      exact this
-    rw [LinearCode.mem_ofGenerator]
-    refine ⟨fun r => match r.2 with | 0 => z (r.1, 0) | 1 => z (r.1, 2), ?_⟩
-    funext ⟨b, q⟩
-    fin_cases b <;> fin_cases q <;>
-      simp [Matrix.vecMul, dotProduct, HZ, Fin.sum_univ_three, Fin.sum_univ_two,
-        Fintype.sum_prod_type, hmid]
+  refine CSSCode.ZDistGE.zDistance_eq (d := 3) ?_ logicalZVec_mem_C_X_dual
+    logicalZVec_notMem_C_Z (by decide)
+  rw [css, CSSCode.zDistGE_ofCheck_iff]
+  intro z hz hw
+  have hpar0 : z (0, 0) + z (0, 1) + z (0, 2) = 0 := by
+    by_contra hne
+    have hex : ∀ b : Fin 3, ∃ q : Fin 3, z (b, q) ≠ 0 := by
+      intro b
+      have hb : z (b, 0) + z (b, 1) + z (b, 2) ≠ 0 := by
+        rwa [block_parity_eq_of_HX_mulVec_eq_zero hz b]
+      by_contra hall
+      push Not at hall
+      exact hb (by simp [hall 0, hall 1, hall 2])
+    choose q hq using hex
+    have hsub : (Finset.univ.image fun b : Fin 3 => (b, q b)) ⊆
+        Finset.univ.filter fun p : Fin 3 × Fin 3 => z p ≠ 0 := by
+      intro p hp
+      rcases Finset.mem_image.1 hp with ⟨b, _, rfl⟩
+      exact Finset.mem_filter.2 ⟨Finset.mem_univ _, hq b⟩
+    have hcard : 3 ≤ hammingNorm z := by
+      calc 3 = (Finset.univ.image fun b : Fin 3 => (b, q b)).card := by
+            rw [Finset.card_image_of_injective _ fun _ _ h => (Prod.mk.inj h).1,
+              Finset.card_univ, Fintype.card_fin]
+        _ ≤ hammingNorm z := Finset.card_le_card hsub
+    omega
+  have hpar : ∀ b : Fin 3, z (b, 0) + z (b, 1) + z (b, 2) = 0 := fun b =>
+    (block_parity_eq_of_HX_mulVec_eq_zero hz b).trans hpar0
+  have hmid : ∀ b : Fin 3, z (b, 0) + z (b, 2) = z (b, 1) := fun b => by
+    have := congrArg (· + z (b, 1)) (hpar b)
+    have heq : z (b, 0) + z (b, 1) + z (b, 2) + z (b, 1) = z (b, 0) + z (b, 2) := by
+      calc z (b, 0) + z (b, 1) + z (b, 2) + z (b, 1)
+          = z (b, 0) + z (b, 2) + (z (b, 1) + z (b, 1)) := by abel
+        _ = z (b, 0) + z (b, 2) := by rw [CharTwo.add_self_eq_zero, add_zero]
+    rw [heq, zero_add] at this
+    exact this
+  rw [LinearCode.mem_ofGenerator]
+  refine ⟨fun r => match r.2 with | 0 => z (r.1, 0) | 1 => z (r.1, 2), ?_⟩
+  funext ⟨b, q⟩
+  fin_cases b <;> fin_cases q <;>
+    simp [Matrix.vecMul, dotProduct, HZ, Fin.sum_univ_three, Fin.sum_univ_two,
+      Fintype.sum_prod_type, hmid]
 
 /-- The quantum distance of Shor's code is `3`. -/
 theorem distance_code : code.distance = 3 := by

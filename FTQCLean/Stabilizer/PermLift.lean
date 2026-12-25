@@ -132,8 +132,7 @@ theorem CSSCode.zDistance_le_of_anticomm {ρX ρZ ι : Type*} [Fintype ρX] [Fin
     have h0 : z ⬝ᵥ x = 0 := LinearCode.mem_dual.1 hxdual z hmem
     rw [dotProduct_comm, hdot] at h0
     exact one_ne_zero h0
-  exact iInf_le (fun y : {y : ι → F2 // y ∈ (CSSCode.ofCheck HX HZ h).C_X.dual ∧
-      y ∉ (CSSCode.ofCheck HX HZ h).C_Z} => (hammingNorm y.val : ℕ∞)) ⟨z, hzmem, hznot⟩
+  exact CSSCode.zDistance_le hzmem hznot
 
 /-! ### Panteleev–Kalachev lifted product CSS codes (`2012.04068v2`) -/
 
