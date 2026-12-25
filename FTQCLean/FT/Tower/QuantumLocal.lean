@@ -1772,8 +1772,8 @@ theorem bfr_v_notMem (F' : (conv D σ path).L → Fault) {x : D.L × Op D.Q} (hx
   exact this
 
 /-- **A block on the Pauli frame, moved to the sites, with its explicit fault**: the faults of
-the converted circuit in the block of `x` act as the fault `blkG` of `x` (`frame_blockD` with
-the fault made explicit, by the additivity of the frame, `frun_add`). -/
+the converted circuit in the block of `x` act as the fault `blkG` of `x`, by the additivity of the
+frame (`frun_add`). -/
 theorem frame_blockC (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path)
     {x : D.L × Op D.Q} (hx : x ∈ D.prog) {o : P → Option D.Q}
     (hok : OpOK σ o x.2) (s' : PSt P (conv D σ path).L × PSt P (conv D σ path).L)
