@@ -245,22 +245,26 @@ theorem sum_envState (hU : IsAdversary Φ U) (v w : (Anc L ⊕ Dat L → F2) × 
       ← Matrix.one_mul (1 : Matrix E E ℂ), mul_kronecker_mul, Matrix.one_mul, ← mulVec_mulVec,
       ← mulVec_mulVec, dotProduct_isometry (kronecker_isometry inj_isometry E)]
 
+/-- The circuit is the last measurement after `11 * (2 * (T + L) + 1) + 11` steps. -/
+theorem envCirc_mulVec (Φ : Finset (CLoc T L)) (U : (ℕ → Anc L → F2) → ℕ →
+    Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ) (ks : ℕ → Anc L → F2)
+    (v : (Dat L → F2) × E → ℂ) : envCirc Φ ks (U ks) *ᵥ v =
+      ((outLin (ks (2 * (T + L) + 1))).toMatrix' ⊗ₖ (1 : Matrix E E ℂ)) *ᵥ
+        envState U ks (injLin.toMatrix' ⊗ₖ (1 : Matrix E E ℂ) *ᵥ v)
+          (11 * (2 * (T + L) + 1) + 11) := by
+  simp only [envCirc, SeqGadget.envEval, LinearMap.compMultilinearMap_apply, stepProd_apply,
+    sandwich, LinearMap.coe_mk, AddHom.coe_mk, gadget]
+  rw [← mulVec_mulVec, ← mulVec_mulVec,
+    prod_mulVec (fun i => (stepLin ks i).toMatrix' ⊗ₖ (1 : Matrix E E ℂ)) (U ks)]
+  rfl
+
 /-- **The circuit with an adversary is a channel**: the operators `envCirc`, over the states of all
 discarded ancillas, satisfy `∑ Kᴴ K = 1`. -/
 theorem sum_envCirc (hU : IsAdversary Φ U) :
     ∑ k : Fin (2 * (T + L) + 1 + 1) → Anc L → F2,
       (envCirc Φ (ext k) (U (ext k)))ᴴ * envCirc Φ (ext k) (U (ext k)) = 1 := by
   refine sum_eq_one fun v w => ?_
-  have h : ∀ ks v, envCirc Φ ks (U ks) *ᵥ v =
-      ((outLin (ks (2 * (T + L) + 1))).toMatrix' ⊗ₖ (1 : Matrix E E ℂ)) *ᵥ
-        envState U ks (injLin.toMatrix' ⊗ₖ (1 : Matrix E E ℂ) *ᵥ v) (11 * (2 * (T + L) + 1) + 11) :=
-    fun ks v => by
-      simp only [envCirc, SeqGadget.envEval, LinearMap.compMultilinearMap_apply, stepProd_apply,
-        sandwich, LinearMap.coe_mk, AddHom.coe_mk, gadget]
-      rw [← mulVec_mulVec, ← mulVec_mulVec,
-        prod_mulVec (fun i => (stepLin ks i).toMatrix' ⊗ₖ (1 : Matrix E E ℂ)) (U ks)]
-      rfl
-  simp only [h]
+  simp only [envCirc_mulVec]
   rw [sum_snoc fun ks => star ((outLin (ks (2 * (T + L) + 1))).toMatrix' ⊗ₖ (1 : Matrix E E ℂ) *ᵥ
     envState U ks _ _) ⬝ᵥ ((outLin (ks _)).toMatrix' ⊗ₖ (1 : Matrix E E ℂ) *ᵥ envState U ks _ _),
     ← dotProduct_isometry (kronecker_isometry inj_isometry E) v w, ← sum_envState hU]
