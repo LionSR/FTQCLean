@@ -275,4 +275,110 @@ theorem prob_not_decoded (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K < l)
     _ ≤ ∑ Φ with ∃ i < m, A i Φ, w Φ := hbon
     _ ≤ _ := hmono
 
+theorem card_toLoc {N : ℕ} {X : Finset ℤ} (hX : ∀ e ∈ X, 0 ≤ e ∧ e < N) :
+    (toLoc N X).card = X.card := by
+  refine card_bij (s := toLoc N X) (t := X) (fun (x : Fin N) _ => ((x : ℕ) : ℤ)) ?_ ?_ ?_
+  · intro x hx; exact mem_toLoc.1 hx
+  · intro a _ b _ h; exact Fin.ext (Int.ofNat_inj.1 h)
+  · intro e he
+    obtain ⟨x, hx⟩ := exists_fin (hX e he).1 (hX e he).2
+    exact ⟨x, mem_toLoc.2 (hx ▸ he), hx⟩
+
+theorem card_shift (c : ℤ) (X : Finset ℤ) : (shift c X).card = X.card := card_map _
+
+theorem off_eq {l R B i : ℕ} : off n l R B i = wl n l R B i + off n l R B 0 := by
+  unfold off wl; push_cast; ring
+
+theorem patt_eq_shift {K l R B i : ℕ} :
+    patt n K l R B i = shift (wl n l R B i) (patt n K l R B 0) := by
+  rw [patt, patt, shift_shift, off_eq]
+
+theorem zone_eq_shift {K l R B D i : ℕ} :
+    zone n K l R B D i = shift (wl n l R B i) (zone n K l R B D 0) := by
+  have hwl : wl n l R B 0 = 0 := by simp [wl]
+  have hwr : wr n l R B i = wl n l R B i + wr n l R B 0 := by unfold wr wl; push_cast; ring
+  ext e
+  rw [mem_shift]
+  simp only [zone, mem_filter, mem_Ico, hwr, hwl, patt_eq_shift (i := i), mem_shift]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, h3, h4⟩
+    refine ⟨⟨by omega, by omega⟩, h3, ?_⟩
+    rcases h4 with ⟨g, hg, hge⟩ | h4 | h4
+    · refine Or.inl ⟨g - wl n l R B i, hg, ?_⟩
+      rwa [show e - wl n l R B i - (g - wl n l R B i) = e - g by ring]
+    · right; left; omega
+    · right; right; omega
+  · rintro ⟨⟨h1, h2⟩, h3, h4⟩
+    refine ⟨⟨by omega, by omega⟩, h3, ?_⟩
+    rcases h4 with ⟨g, hg, hge⟩ | h4 | h4
+    · refine Or.inl ⟨g + wl n l R B i, by simpa using hg, ?_⟩
+      rwa [show e - (g + wl n l R B i) = e - wl n l R B i - g by ring]
+    · right; left; omega
+    · right; right; omega
+
+theorem card_Sw (hn : 5 ≤ n) {N K l R B i : ℕ} (hK : 1 ≤ K) (hKl : K ≤ l)
+    (hN : (i + 1) * width n l R B ≤ N) : (Sw N n K l R B i).card = (coarse n K l).card := by
+  have hwl := wl_nonneg (n := n) (l := l) (R := R) (B := B) (i := i)
+  have hwr := wr_le (n := n) hN
+  rw [Sw, card_toLoc (fun e he => by have := patt_bounds hn hK hKl he; constructor <;> omega),
+    patt, card_shift]
+
+theorem card_Zw {N K l R B D i : ℕ} (hN : (i + 1) * width n l R B ≤ N) :
+    (Zw N n K l R B D i).card = (zone n K l R B D 0).card := by
+  have hwl := wl_nonneg (n := n) (l := l) (R := R) (B := B) (i := i)
+  have hwr := wr_le (n := n) hN
+  rw [Zw, card_toLoc (fun e he => by
+    simp only [zone, mem_filter, mem_Ico] at he; constructor <;> omega), zone_eq_shift,
+    card_shift]
+
+/-- **The decoder is slow with probability at least `1/4`** when the expected number `m f` of
+windows holding the pattern lies in `[1/2, 1]` and the background event fails with probability at
+most `1/4`. Here `f = p^{|coarse|} (1-p)^{|zone|}`. -/
+theorem prob_not_decoded_ge (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K < l)
+    {N R B D T m : ℕ} {s : ℤ} (hmN : m * width n l R B ≤ N) (hTK : T ≤ tau n K) (hs0 : 0 ≤ s)
+    (hD1 : (n : ℤ) ^ K + 2 * T + 3 ≤ D + 1) (hD2 : s + 2 * T + 3 ≤ D + 1)
+    (hB : s + 2 * T + 3 ≤ B + 1) (hR : 4 * (n : ℤ) ^ l + 2 * T + 3 ≤ R + B)
+    {t : ℕ} (ht : 4 * t + 2 * n ^ K + 8 ≤ n ^ l) {p ε : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    [∀ i, DecidablePred (BGw (N := N) n K l R B T i s)]
+    (hBG : ∀ i < m, 1 - ε ≤ ∑ Φ with BGw n K l R B T i s Φ,
+      faultWeight (force (fun _ : Fin N => p) (Sw N n K l R B i) (Zw N n K l R B D i)) Φ)
+    (hε : ε ≤ 1 / 4)
+    (hmf : 1 / 2 ≤ m * (p ^ (coarse n K l).card * (1 - p) ^ (zone n K l R B D 0).card) ∧
+      m * (p ^ (coarse n K l).card * (1 - p) ^ (zone n K l R B D 0).card) ≤ 1) :
+    1 / 4 ≤ ∑ Φ with anyons (step^[t] (emb Φ)) ≠ ∅, faultWeight (fun _ : Fin N => p) Φ := by
+  refine le_trans ?_ (prob_not_decoded hn hK hKl hmN hTK hs0 hD1 hD2 hB hR ht hp0 hp1 hBG)
+  set f := p ^ (coarse n K l).card * (1 - p) ^ (zone n K l R B D 0).card
+  have hfi : ∀ i < m, (∏ _x ∈ Sw N n K l R B i, p) * (∏ _x ∈ Zw N n K l R B D i, (1 - p)) = f := by
+    intro i hi
+    have hN : (i + 1) * width n l R B ≤ N := (Nat.mul_le_mul_right _ hi).trans hmN
+    rw [prod_const, prod_const, card_Sw hn hK hKl.le hN, card_Zw hN]
+  have h1 : ∑ i ∈ range m, (∏ _x ∈ Sw N n K l R B i, p) * (∏ _x ∈ Zw N n K l R B D i, (1 - p)) *
+      (1 - ε) = m * f * (1 - ε) := by
+    rw [sum_congr rfl fun i hi => by rw [hfi i (mem_range.1 hi)], sum_const, card_range,
+      nsmul_eq_mul]
+    ring
+  have h2 : ∑ j ∈ range m, ∑ i ∈ range j,
+      ((∏ _x ∈ Sw N n K l R B i, p) * (∏ _x ∈ Zw N n K l R B D i, (1 - p))) *
+        ((∏ _x ∈ Sw N n K l R B j, p) * (∏ _x ∈ Zw N n K l R B D j, (1 - p))) =
+      (∑ j ∈ range m, (j : ℝ)) * f ^ 2 := by
+    rw [sum_mul]
+    refine sum_congr rfl fun j hj => ?_
+    rw [sum_congr rfl fun i hi => by
+      rw [hfi i (by have := mem_range.1 hi; have := mem_range.1 hj; omega),
+        hfi j (mem_range.1 hj)], sum_const, card_range, nsmul_eq_mul]
+    ring
+  have hgauss : ∀ m : ℕ, (∑ j ∈ range m, (j : ℝ)) * 2 = m * (m - 1) := by
+    intro m
+    induction m with
+    | zero => simp
+    | succ m ih => rw [sum_range_succ, add_mul, ih]; push_cast; ring
+  rw [h1, h2]
+  have hf0 : 0 ≤ f := mul_nonneg (pow_nonneg hp0 _) (pow_nonneg (sub_nonneg.2 hp1) _)
+  set x := (m : ℝ) * f
+  have hsum : (∑ j ∈ range m, (j : ℝ)) * f ^ 2 ≤ x ^ 2 / 2 := by
+    have : (∑ j ∈ range m, (j : ℝ)) = (m : ℝ) * (m - 1) / 2 := by linarith [hgauss m]
+    rw [this]
+    nlinarith [sq_nonneg f, hf0]
+  nlinarith [hmf.1, hmf.2]
+
 end LakeInf
