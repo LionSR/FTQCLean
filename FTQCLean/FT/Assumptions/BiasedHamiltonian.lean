@@ -44,6 +44,9 @@ input of a coherent version of their threshold. A `CNOT` location cannot have th
 * `BiasedHam.isBlockDiag_exp`: the exponential of a block-diagonal matrix is block diagonal.
 * `BiasedHam.exists_mul_plusProj`, `BiasedHam.exists_plusProj_mul`: faults at `|+⟩` preparations
   and `X` measurements are of dephasing type.
+* `BiasedHam.location_decomposition`: a location evolving under `H_id + H_D + H_O` (ideal and
+  dephasing parts block diagonal) is `V = G + D + O` with `D` block diagonal, `‖D‖ ≤ T ‖H_D‖`,
+  `‖O‖ ≤ T ‖H_O‖` and `‖V‖ ≤ 1`: the hypotheses of `BiasedCoherent.isLocallyBounded_pathOp`.
 
 ## Not proved here
 
@@ -202,6 +205,69 @@ theorem exists_plusProj_mul [Fintype β] [DecidableEq β] (M : Matrix (β × Boo
   simp only [Matrix.mul_apply, Fintype.sum_prod_type, plusProj, dephOp, blockDiagonal_apply]
   simpa [← Finset.mul_sum] using this.symm
 
+theorem IsBlockDiag.sub {M N : Matrix (β × ι) (β × ι) ℂ} (hM : IsBlockDiag M)
+    (hN : IsBlockDiag N) : IsBlockDiag (M - N) := fun b i b' i' h => by
+  simp [hM b i b' i' h, hN b i b' i' h]
+
+theorem IsBlockDiag.add {M N : Matrix (β × ι) (β × ι) ℂ} (hM : IsBlockDiag M)
+    (hN : IsBlockDiag N) : IsBlockDiag (M + N) := fun b i b' i' h => by
+  simp [hM b i b' i' h, hN b i b' i' h]
+
+theorem IsBlockDiag.smul {M : Matrix (β × ι) (β × ι) ℂ} (hM : IsBlockDiag M) {𝕜 : Type*}
+    [SMulZeroClass 𝕜 ℂ] (c : 𝕜) : IsBlockDiag (c • M) := fun b i b' i' h => by
+  simp [hM b i b' i' h]
+
 end Block
+
+section Location
+
+open Matrix
+open scoped Matrix.Norms.L2Operator
+
+variable {β ι : Type*} [Fintype β] [DecidableEq β] [Nonempty β] [Fintype ι] [DecidableEq ι]
+  [Nonempty ι]
+
+/-- The evolution `exp(-i T H)` for the time `T`. -/
+noncomputable def evol (T : ℝ) (H : Matrix (β × ι) (β × ι) ℂ) : Matrix (β × ι) (β × ι) ℂ :=
+  exp (T • ((-Complex.I) • H))
+
+theorem norm_evol_le {T : ℝ} {H : Matrix (β × ι) (β × ι) ℂ} (hH : H.IsHermitian) :
+    ‖evol T H‖ ≤ 1 := by
+  let : NormedAlgebra ℚ (Matrix (β × ι) (β × ι) ℂ) := .restrictScalars ℚ ℂ _
+  have hsk : (-Complex.I) • H ∈ skewAdjoint (Matrix (β × ι) (β × ι) ℂ) :=
+    hH.isSelfAdjoint.smul_mem_skewAdjoint (skewAdjoint.mem_iff.mpr (by simp))
+  exact (norm_exp_skew hsk T).le
+
+/-- **A location under Hamiltonian biased noise** (the location model of the coherent version of
+the Aliferis–Preskill threshold). Over the time `T`, the qubits of a location and the bath
+evolve under `H_id + H_D + H_O`, all Hermitian, where `H_id` (the ideal gate together with the
+bath's own Hamiltonian) and the dephasing coupling `H_D` are block diagonal in the computational
+basis of the location (a `CZ`, a wait, a `Z` rotation; any bath operators), and `H_O` is the
+rest of the coupling. Then the evolution is `V = G + D + O` with
+
+* `G = exp(-i T H_id)`, the ideal evolution, block diagonal;
+* `D = exp(-i T (H_id + H_D)) - G`, block diagonal (a dephasing fault: `Z`-strings tensored with
+  bath operators), `‖D‖ ≤ T ‖H_D‖`;
+* `O = V - exp(-i T (H_id + H_D))`, `‖O‖ ≤ T ‖H_O‖`;
+* `‖V‖ ≤ 1`;
+
+in the operator norm. These are the hypotheses of `BiasedCoherent.isLocallyBounded_pathOp` with
+`q_Z = T ‖H_D‖` and `q_X = T ‖H_O‖`. -/
+theorem location_decomposition {Hid HD HO : Matrix (β × ι) (β × ι) ℂ} (hid : Hid.IsHermitian)
+    (hD : HD.IsHermitian) (hO : HO.IsHermitian) (bid : IsBlockDiag Hid) (bD : IsBlockDiag HD)
+    {T : ℝ} (hT : 0 ≤ T) :
+    evol T (Hid + HD + HO) = evol T Hid + (evol T (Hid + HD) - evol T Hid) +
+        (evol T (Hid + HD + HO) - evol T (Hid + HD)) ∧
+      IsBlockDiag (evol T Hid) ∧ IsBlockDiag (evol T (Hid + HD) - evol T Hid) ∧
+      ‖evol T (Hid + HD) - evol T Hid‖ ≤ T * ‖HD‖ ∧
+      ‖evol T (Hid + HD + HO) - evol T (Hid + HD)‖ ≤ T * ‖HO‖ ∧
+      ‖evol T (Hid + HD + HO)‖ ≤ 1 := by
+  have bG : IsBlockDiag (evol T Hid) := isBlockDiag_exp ((bid.smul _).smul _)
+  have bGD : IsBlockDiag (evol T (Hid + HD)) := isBlockDiag_exp (((bid.add bD).smul _).smul _)
+  refine ⟨by abel, bG, bGD.sub bG, ?_, ?_, norm_evol_le ((hid.add hD).add hO)⟩
+  · exact norm_matrix_exp_sub_exp_le hid hD hT
+  · exact norm_matrix_exp_sub_exp_le (hid.add hD) hO hT
+
+end Location
 
 end BiasedHam
