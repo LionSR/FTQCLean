@@ -154,8 +154,8 @@ with both readings old.
   to the first pre-τ world-line. This is at most `(u_last + 1)v`, i.e. `O(v·W/(v−1))` for the early
   window, **if** the first event lies in the early window.
 
-  Hmm: this gives `ℓ = O(W)` and an erosion time `O(W²/v)`. That is **too weak** for ErosionHC,
-  which needs linear time.
+  This gives `ℓ = O(W)` and an erosion time `O(W²/v)`, which is **too weak** for ErosionHC: it
+  needs linear time.
 
 **What is missing (the precise open lemma).**
 * **Lemma C:** along a chain the excess decreases by a fixed fraction of the link length,
