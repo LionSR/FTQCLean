@@ -26,8 +26,9 @@ to circuits with classical control.
   operators of the two-bit run in both pictures. An exchange of wires and a Pauli correction act
   on phase-point operators as on points (`AGP.swapM_conj_ppoB`, `CSSTower.pmat_conj_ppoB`).
 * **Erasure** (`AGP.rel_run`). The two-bit model starts at `(0, 0)` and discards measured qubits;
-  the invariant starts at `(0, z₀)` and keeps them. If every `CNOT` and every measurement acts on
-  qubits prepared before and not measured since (`AGP.PrepFirstA`), the two give the same record.
+  the invariant starts at `(0, z₀)` and keeps them. If every location other than a preparation
+  acts on qubits prepared before and not measured since (`AGP.PrepFirstA`), the two give the same
+  record.
 
 ## Main statements
 
@@ -38,8 +39,8 @@ to circuits with classical control.
 ## Restrictions
 
 * The faults are Pauli faults fixed in advance, as in `CSSTower.Circuit.bornLaw_eq_lawOf`.
-* The initial state is `|0…0⟩`, and every `CNOT` and every measurement acts on prepared qubits
-  (`AGP.PrepFirstA`), whatever wire the record chooses.
+* The initial state is `|0…0⟩`, and every location other than a preparation acts on prepared
+  qubits (`AGP.PrepFirstA`), whatever wire the record chooses.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Sections 2.3 (the Born rule) and 12.3 (CSS circuits); P. Aliferis,
@@ -206,11 +207,12 @@ section Erase
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
 
-/-- What a location needs to be prepared: the qubits a `CNOT` or a measurement acts on. -/
+/-- What a location needs to be prepared: the qubits it acts on, unless it is a preparation. -/
 def Req (S : Set Q) : Op Q → Prop
+  | .prep _ => True
   | .cnot a c _ => a ∈ S ∧ c ∈ S
   | .meas q => q ∈ S
-  | _ => True
+  | .wait q => q ∈ S
 
 /-- The prepared qubits after a location: a preparation adds its qubit, a measurement
 discards its qubit. -/
@@ -219,9 +221,9 @@ def nextS (S : Set Q) : Op Q → Set Q
   | .meas q => S \ {q}
   | _ => S
 
-/-- **Every `CNOT` and every measurement acts on prepared qubits**, whatever the record:
-`PrepFirstA S P` says that in the program `P`, run after the qubits of `S` are prepared, every
-`CNOT` and every measurement acts on qubits prepared before and not measured since. An exchange
+/-- **Every qubit is prepared before it is used**, whatever the record: `PrepFirstA S P` says
+that in the program `P`, run after the qubits of `S` are prepared, every location other than a
+preparation acts on qubits prepared before and not measured since. An exchange
 of wires carries the prepared qubits along, for every wire that the record may choose. -/
 def PrepFirstA : Set Q → List (AStep Q L) → Prop
   | _, [] => True
@@ -316,9 +318,9 @@ theorem rel_loc {S : Set Q} {s : PSt Q L × PSt Q L} {t : St Q L K} (h : Rel β 
           Bool.false_eq_true, Function.update_of_ne e] <;> exact e1
     | _ => exact e1
 
-/-- **The erasure**: if every `CNOT` and every measurement acts on prepared qubits, the record of
-the two-bit run in both pictures, without discarding the measured qubits, is that of the run of
-`AGP.exec`. -/
+/-- **The erasure**: if every location other than a preparation acts on prepared qubits, the
+record of the two-bit run in both pictures, without discarding the measured qubits, is that of
+the run of `AGP.exec`. -/
 theorem rel_run : ∀ (S : Set Q) (P : List (AStep Q L)) (s : PSt Q L × PSt Q L) (t : St Q L K),
     PrepFirstA S P → ConstCtl P → Rel β S s t →
     ∀ l, (arun mk β F ω P t).r l = if β l then (P.foldl (pexec β F ω) s).2.r l
@@ -376,9 +378,9 @@ theorem precA_eq_arun {P : List (AStep Q L)} (hp : PrepFirstA ∅ P) (hc : Const
     fun _ => by simp only [St.init]; split_ifs <;> rfl⟩ l).symm
 
 /-- **The Born rule of a circuit with classical control is its two-bit model**: if distinct
-locations have distinct labels and every `CNOT` and every measurement acts on prepared qubits,
-the Born probability of every record, on `|0…0⟩` with the Pauli faults `F`, is the probability
-that the run of `AGP.exec` over a uniform tape ends with this record.
+locations have distinct labels and every location other than a preparation acts on prepared
+qubits, the Born probability of every record, on `|0…0⟩` with the Pauli faults `F`, is the
+probability that the run of `AGP.exec` over a uniform tape ends with this record.
 
 The hypothesis `AGP.PrepFirstA ∅ P` is the convention of the circuits of the source: every qubit
 is prepared before it is used, and a measured qubit is discarded. The two-bit model starts every
