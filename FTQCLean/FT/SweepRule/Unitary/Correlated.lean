@@ -192,18 +192,18 @@ noncomputable def outVec (U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((A
     (p : (Dat L → F2) × R) : ℂ := (envFull U (ext q.1) n *ᵥ fun s => Ψ (s, p.2)) (p.1, q.2)
 
 /-- **The circuit is `1 ⊗ W k` up to a small part**, on all states with encoded data. -/
-theorem exists_parts (hL : 8 ≤ L) (hT : 0 < T) [Nonempty E] {η : ℝ} (hη : η ≤ linkedRate)
-    {HB : ℕ → ℝ → Matrix E E ℂ}
-    {H : CLoc T L → ℝ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ}
-    (hN : IsNoise HB H η) : ∃ W : (Fin (2 * (T + L) + 1 + 1) → Anc L → F2) → Matrix E E ℂ,
+theorem exists_parts (hL : 8 ≤ L) {η : ℝ} (hη : η ≤ linkedRate)
+    {U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ}
+    (hη0 : 0 ≤ η) (hU : IsLocallyBounded T U η) :
+    ∃ W : (Fin (2 * (T + L) + 1 + 1) → Anc L → F2) → Matrix E E ℂ,
       ∀ (R : Type) [Fintype R] (Ψ : ((Dat L → F2) × E) × R → ℂ),
         (∀ e r, IsCode fun y => Ψ ((y, e), r)) →
-        nsq (outVec (n := 2 * (T + L) + 1 + 1) (evolution HB H) Ψ) = (star Ψ ⬝ᵥ Ψ).re ∧
-        nsq (fun q p => outVec (evolution HB H) Ψ q p -
+        nsq (outVec (n := 2 * (T + L) + 1 + 1) U Ψ) = (star Ψ ⬝ᵥ Ψ).re ∧
+        nsq (fun q p => outVec U Ψ q p -
           (W q.1 *ᵥ fun e => Ψ ((p.1, e), p.2)) q.2) ≤
             linkedBound T L η ^ 2 * (star Ψ ⬝ᵥ Ψ).re := by
   classical
-  obtain ⟨K, hK⟩ := exists_circuit_amplitudes hT hN
+  obtain ⟨K, hK⟩ := exists_circuit_amplitudes hU
   have hV : ∀ Φ k, ∃ V : Matrix E E ℂ, ¬ LinkedFaults Φ → ∀ ψ : Vec (Dat L), IsCode ψ →
       ∀ e : E → ℂ, K Φ k *ᵥ withBath ψ e = withBath ψ (V *ᵥ e) := fun Φ k => by
     by_cases h : LinkedFaults Φ
@@ -219,7 +219,7 @@ theorem exists_parts (hL : 8 ≤ L) (hT : 0 < T) [Nonempty E] {η : ℝ} (hη : 
   have hpos : 0 ≤ (star Ψ ⬝ᵥ Ψ).re := by simpa [nsq] using nsq_nonneg fun _ : Unit => Ψ
   refine ⟨?_, ?_⟩
   · rw [hslice]
-    exact (nsq_ref fun k r => envFull (evolution HB H) (ext k) _ *ᵥ fun s => Ψ (s, r)).trans
+    exact (nsq_ref fun k r => envFull U (ext k) _ *ᵥ fun s => Ψ (s, r)).trans
       (sum_congr rfl fun r _ => hK.preserves _)
   let y : Finset (CLoc T L) → (Fin (2 * (T + L) + 1 + 1) → Anc L → F2) × E →
     (Dat L → F2) × R → ℂ := fun Φ q p => (K Φ q.1 *ᵥ fun s => Ψ (s, p.2)) (p.1, q.2)
@@ -233,11 +233,11 @@ theorem exists_parts (hL : 8 ≤ L) (hT : 0 < T) [Nonempty E] {η : ℝ} (hη : 
     rw [h1, nsq_ref fun k r => (∑ Φ with Q ⊆ Φ, K Φ k) *ᵥ fun s => Ψ (s, r), mul_pow,
       Real.sq_sqrt hpos, hslice, sum_mul]
     exact sum_le_sum fun r _ => (hb _).trans_eq (mul_comm _ _)
-  obtain ⟨ε, hε, hexp⟩ := expands_linkedFaults (T := T) (L := L) hN.nonneg hη
+  obtain ⟨ε, hε, hexp⟩ := expands_linkedFaults (T := T) (L := L) hη0 hη
   have hε0 : 0 ≤ ε := by
     obtain ⟨ι, _, a, S, -, -, h⟩ := hexp
-    exact (sum_nonneg fun i _ => mul_nonneg (abs_nonneg _) (pow_nonneg hN.nonneg _)).trans h
-  have h3 : (fun q p => outVec (n := 2 * (T + L) + 1 + 1) (evolution HB H) Ψ q p -
+    exact (sum_nonneg fun i _ => mul_nonneg (abs_nonneg _) (pow_nonneg hη0 _)).trans h
+  have h3 : (fun q p => outVec (n := 2 * (T + L) + 1 + 1) U Ψ q p -
       ((∑ Φ with ¬ LinkedFaults Φ, V Φ q.1) *ᵥ fun e => Ψ ((p.1, e), p.2)) q.2) =
         fun q => ∑ Φ, (ind (LinkedFaults Φ) : ℂ) • y Φ q := funext fun q => funext fun p => by
     rw [outVec, ← hK.total, powerset_univ, sum_mulVec, sum_mulVec, Finset.sum_apply,
@@ -248,7 +248,7 @@ theorem exists_parts (hL : 8 ≤ L) (hT : 0 < T) [Nonempty E] {η : ℝ} (hη : 
     · rw [ite_eq_left h, mulVec_of_product (hV Φ q.1 h) fun e => hΨ e p.2]
       simp [ind_false h]
   rw [h3]
-  refine (nsq_bad_le (Real.sqrt_nonneg _) hN.nonneg hy hexp).trans ?_
+  refine (nsq_bad_le (Real.sqrt_nonneg _) hη0 hy hexp).trans ?_
   rw [mul_pow, Real.sq_sqrt hpos, mul_comm]
   gcongr
 
@@ -301,26 +301,18 @@ theorem lower_of_parts {J : Type} [Fintype J] {W : J → Matrix E E ℂ} {ε B :
   simp only [nsq_eq, univ_unique, sum_singleton, Fintype.sum_prod_type] at h
   simpa using (sum_eq_zero_iff_of_nonneg fun _ _ => sq_nonneg _).1 h y (mem_univ y)
 
-/-- **`hamiltonian_threshold` for an environment that is correlated with the data.** The noise, the
-circuit and the limits are those of `hamiltonian_threshold`, except that `Ψ` is any unit vector of
-data, environment and reference system for which the data are encoded: all its components
-`Ψ (·, e, r)` are in the code space. The three may be entangled in any way. The state of data and
-reference system after the circuit has trace distance at most `4 * linkedBound T L η` from the one
-before it. The discarded ancillas are still removed cleanly. -/
-theorem hamiltonian_threshold_correlated (hL : 8 ≤ L) (hT : 0 < T) {η : ℝ} (hη : η ≤ linkedRate)
-    {HB : ℕ → ℝ → Matrix E E ℂ}
-    {H : CLoc T L → ℝ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ}
-    (hN : IsNoise HB H η) {R : Type} [Fintype R] [DecidableEq R]
+/-- **The memory with locally bounded noise**, for an environment that can be correlated with the
+data. `Ψ` is any unit vector of data, environment and reference system with encoded data. The noise
+is used only through its amplitudes. -/
+theorem threshold_of_locallyBounded (hL : 8 ≤ L) {η : ℝ} (hη : η ≤ linkedRate)
+    {U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ}
+    (hη0 : 0 ≤ η) (hU : IsLocallyBounded T U η) {R : Type} [Fintype R] [DecidableEq R]
     {Ψ : ((Dat L → F2) × E) × R → ℂ} (hΨ : ∀ e r, IsCode fun y => Ψ ((y, e), r))
     (h1 : star Ψ ⬝ᵥ Ψ = 1) :
-    traceDistance (reduced Ψ) (output (∅ : Finset (CLoc T L)) (fun _ => evolution HB H) Ψ) ≤
+    traceDistance (reduced Ψ) (output (∅ : Finset (CLoc T L)) (fun _ => U) Ψ) ≤
       4 * linkedBound T L η := by
-  have : Nonempty E := by
-    by_contra hno
-    rw [not_nonempty_iff] at hno
-    simp [dotProduct] at h1
-  obtain ⟨W, hW⟩ := exists_parts hL hT hη hN
-  have hB := linkedBound_nonneg (T := T) (L := L) hN.nonneg
+  obtain ⟨W, hW⟩ := exists_parts hL hη hη0 hU
+  have hB := linkedBound_nonneg (T := T) (L := L) hη0
   refine le_of_forall_pos_le_add fun d hd => ?_
   set ε := linkedBound T L η + d / 4 with hε
   have hε0 : 0 < ε := by linarith
@@ -340,5 +332,26 @@ theorem hamiltonian_threshold_correlated (hL : 8 ≤ L) (hT : 0 < T) {η : ℝ} 
   refine le_trans h5 (le_of_eq ?_)
   rw [hε]
   ring
+
+/-- **`hamiltonian_threshold` for an environment that is correlated with the data.** The noise, the
+circuit and the limits are those of `hamiltonian_threshold`, except that `Ψ` is any unit vector of
+data, environment and reference system for which the data are encoded: all its components
+`Ψ (·, e, r)` are in the code space. The three may be entangled in any way. The state of data and
+reference system after the circuit has trace distance at most `4 * linkedBound T L η` from the one
+before it. The discarded ancillas are still removed cleanly. -/
+theorem hamiltonian_threshold_correlated (hL : 8 ≤ L) (hT : 0 < T) {η : ℝ} (hη : η ≤ linkedRate)
+    {HB : ℕ → ℝ → Matrix E E ℂ}
+    {H : CLoc T L → ℝ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ}
+    (hN : IsNoise HB H η) {R : Type} [Fintype R] [DecidableEq R]
+    {Ψ : ((Dat L → F2) × E) × R → ℂ} (hΨ : ∀ e r, IsCode fun y => Ψ ((y, e), r))
+    (h1 : star Ψ ⬝ᵥ Ψ = 1) :
+    traceDistance (reduced Ψ) (output (∅ : Finset (CLoc T L)) (fun _ => evolution HB H) Ψ) ≤
+      4 * linkedBound T L η := by
+  have : Nonempty E := by
+    by_contra hno
+    rw [not_nonempty_iff] at hno
+    simp [dotProduct] at h1
+  have : Nonempty (CLoc T L) := ⟨((⟨0, by omega⟩, 0), (0, ∅))⟩
+  exact threshold_of_locallyBounded hL hη hN.nonneg (amplitudes_evolution hN) hΨ h1
 
 end SweepRule.Unitary
