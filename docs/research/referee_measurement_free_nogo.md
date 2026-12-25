@@ -41,9 +41,9 @@ with one nuance on what their paper actually states.
   trace distance, through `|tr(Q(ρ − ρ′))| ≤ 2 δ(ρ, ρ′)`. Its normalization `δ · 2^n` is the usual
   one for `M/2^n`.
 - **`clifford_ne_tGate`.** The `T` gate maps `X` to `(X ± Y)/√2`, which is not a multiple of one
-  Pauli. A short computation confirms that the bound is plausible: the best a single `μ P_w` can
-  do leaves a distance of at least about 0.38 for the worst `P_w`. The proved `1/(2√2)` is
-  consistent with that and is stated for an explicit state. Correct.
+  Pauli. The best single `μ P_w` is `P_w = X` with `μ = 1/√2`. It leaves `Y/√2`, of norm `1/√2`, and
+  so a distance of `1/(2√2)` through this observable. So the proved constant is exactly what this
+  argument can give. Correct.
 - **`mixture_ne_tGate`.** Any convex combination `Σ_k p_k anc(U_k, σ_k)`, with Clifford `U_k`,
   ancilla states `σ_k` and probabilities independent of the data, keeps a distance of at least
   `(1 − 1/√2)/2`.
