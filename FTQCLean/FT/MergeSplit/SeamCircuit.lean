@@ -279,11 +279,11 @@ structure IsSeamFun (b : CheckBasis) (m T k t₁ t₂ : ℕ) (a : CheckBasis) (f
   /-- The function is constant on the second side. -/
   right : ∃ c, ∀ t Y, f (t, (m : ℤ) + 1, Y) = c
   /-- An absent target in the frame `Z`. -/
-  target : a = .Z → ∀ n (c t : Qubit m T), HasCNOT n c t → Absent b k t₁ t₂ n t →
-    potential a f (n + 1) (t.role a) = 0
+  target : a = .Z → ∀ n (c t : Qubit m T), HasCNOT n c t → ¬ Absent b k t₁ t₂ n c →
+    Absent b k t₁ t₂ n t → potential a f (n + 1) (t.role a) = 0
   /-- An absent control in the frame `X`. -/
   control : a = .X → ∀ n (c t : Qubit m T), HasCNOT n c t → Absent b k t₁ t₂ n c →
-    potential a f (n + 1) (c.role a) = 0
+    ¬ Absent b k t₁ t₂ n t → potential a f (n + 1) (c.role a) = 0
   /-- The measurement of the seam in the other basis. -/
   meas : a ≠ b → ∀ q : Qubit m T, IsSeamQubit b k q → potential a f (8 * t₂ - 1) (q.role a) = 0
 
@@ -432,7 +432,7 @@ theorem isRegionT_seam (ht : t₁ < t₂) (ht₂ : t₂ ≤ T + 1) (hf : IsSeamF
           refine p5.trans ?_
           cases a
           · rw [ite_eq_right (by decide)]
-            exact (congrArg (_ + ·) (hf.control rfl n c t hop hAc)).trans (add_zero _)
+            exact (congrArg (_ + ·) (hf.control rfl n c t hop hAc hAt)).trans (add_zero _)
           · rw [ite_eq_left rfl, add_zero]
       · by_cases hAt : Absent b k t₁ t₂ n t
         · simp only [convert, ite_eq_right hAc, ite_eq_left hAt] at hc
@@ -443,7 +443,7 @@ theorem isRegionT_seam (ht : t₁ < t₂) (ht₂ : t₂ ≤ T + 1) (hf : IsSeamF
           cases a
           · rw [ite_eq_right (by decide), add_zero]
           · rw [ite_eq_left rfl]
-            exact (congrArg (_ + ·) (hf.target rfl n c t hop hAt)).trans (add_zero _)
+            exact (congrArg (_ + ·) (hf.target rfl n c t hop hAc hAt)).trans (add_zero _)
         · simp only [convert, ite_eq_right hAc, ite_eq_right hAt] at hc
           cases hc
           refine (hcnot n hn c t hop).congr fun q' hq' => ?_
@@ -611,5 +611,83 @@ theorem faultSign_seam {f : ℤ × ℤ × ℤ → F2} (ht : t₁ < t₂) (ht₂ 
     · rw [hn]
       obtain ⟨h1, h2⟩ := lt_of_mem_seam h hm hq
       exact seamRegion_succ_eq (hA _ hq) h1 h2
+
+/-! ### Functions on the vertices with regions -/
+
+/-- In the preserved basis every function on the vertices that is constant on the two sides has
+regions. -/
+theorem isSeamFun_preserved {f : ℤ × ℤ × ℤ → F2} {c c' : F2} (hl : ∀ t Y, f (t, 0, Y) = c)
+    (hr : ∀ t Y, f (t, (m : ℤ) + 1, Y) = c') : IsSeamFun b m T k t₁ t₂ b f where
+  left := ⟨c, hl⟩
+  right := ⟨c', hr⟩
+  target := by
+    rintro rfl n c t h hc ht
+    exfalso
+    cases c <;> cases t <;> simp only [HasCNOT] at h <;>
+      first
+      | (simp only [Absent, IsSeamQubit, IsIdleSeamAncilla, Qubit.role, false_and, false_or,
+          or_false, not_false_eq_true] at hc ht; done)
+      | (simp only [Absent, IsSeamQubit, IsIdleSeamAncilla, Qubit.role, false_and, false_or,
+          or_false] at hc ht; omega)
+  control := by
+    rintro rfl n c t h hc ht
+    exfalso
+    cases c <;> cases t <;> simp only [HasCNOT] at h <;>
+      first
+      | (simp only [Absent, IsSeamQubit, IsIdleSeamAncilla, Qubit.role, Qubit.transpose, false_and,
+          false_or, or_false] at hc ht; done)
+      | (simp only [Absent, IsSeamQubit, IsIdleSeamAncilla, Qubit.role, Qubit.transpose, false_and,
+          false_or, or_false] at hc ht; omega)
+  meas h := absurd rfl h
+
+/-- The region of an absent qubit in the measured basis, if the function is constant on the past and
+on the future of the seam. -/
+theorem potential_absent (hab : a ≠ b) {f : ℤ × ℤ × ℤ → F2} {c c' : F2}
+    (hp : ∀ t Y, t ≤ (t₁ : ℤ) → f (t, (k : ℤ) + 1, Y) = c)
+    (hq : ∀ t Y, (t₂ : ℤ) ≤ t → f (t, (k : ℤ) + 1, Y) = c') {n : ℕ} {q : Qubit m T}
+    (h : (IsSeamQubit b k q ∧ (n ≤ 8 * t₁ ∨ 8 * t₂ ≤ n + 1)) ∨ IsIdleSeamAncilla b k t₁ t₂ q) :
+    potential a f n (q.role a) = 0 := by
+  have hl := lag_mem a
+  have hcc : ∀ x : F2, x + x = 0 := CharTwo.add_self_eq_zero
+  -- the role in the measured basis
+  have hrole : (∃ i Y, q.role a = .v i Y ∧ i.val = k ∧ (n ≤ 8 * t₁ ∨ 8 * t₂ ≤ n + 1)) ∨
+      ∃ r i Y, q.role a = .za r i Y ∧ i.val = k ∧ ¬ (t₁ ≤ r.val ∧ r.val < t₂) := by
+    cases a <;> cases b <;> try exact absurd rfl hab
+    all_goals
+      cases q <;> simp only [IsSeamQubit, IsIdleSeamAncilla, Qubit.role, Qubit.transpose,
+        false_and, false_or, or_false] at h <;>
+        first
+        | exact Or.inl ⟨_, _, rfl, h⟩
+        | exact Or.inr ⟨_, _, _, rfl, h⟩
+  rcases hrole with ⟨i, Y, hr, hi, hn⟩ | ⟨r, i, Y, hr, hi, hr2⟩
+  · rw [hr]
+    by_cases hT : n ≤ 8 * T + 7
+    · rw [potential_v f hT rfl rfl, hi]
+      rcases hn with hn | hn
+      · rw [hp _ _ (by omega), hp _ _ (by omega), hcc]
+      · rw [hq _ _ (by omega), hq _ _ (by omega), hcc]
+    · exact potential_data_last f (by omega)
+  · rw [hr]
+    by_cases hT : n ≤ 8 * r + 7
+    · rw [potential_za f hT, hi]
+      by_cases h1 : t₁ ≤ r.val
+      · rw [hq _ _ (by omega), hq _ _ (by omega), hcc]
+      · rw [hp _ _ (by omega), hp _ _ (by omega), hcc]
+    · exact potential_za_eq_zero f (by omega) _ _
+
+/-- In the measured basis a function on the vertices has regions if it is constant on the two sides,
+on the past, and on the future of the seam. -/
+theorem isSeamFun_measured (hab : a ≠ b) {f : ℤ × ℤ × ℤ → F2} {c₀ c₁ c c' : F2}
+    (hl : ∀ t Y, f (t, 0, Y) = c₀) (hr : ∀ t Y, f (t, (m : ℤ) + 1, Y) = c₁)
+    (hp : ∀ t Y, t ≤ (t₁ : ℤ) → f (t, (k : ℤ) + 1, Y) = c)
+    (hq : ∀ t Y, (t₂ : ℤ) ≤ t → f (t, (k : ℤ) + 1, Y) = c') :
+    IsSeamFun b m T k t₁ t₂ a f where
+  left := ⟨c₀, hl⟩
+  right := ⟨c₁, hr⟩
+  target _ n c t _ _ h := potential_absent hab hp hq
+    (h.imp (fun h => ⟨h.1, by have := h.2; omega⟩) id)
+  control _ n c t _ h _ := potential_absent hab hp hq
+    (h.imp (fun h => ⟨h.1, by have := h.2; omega⟩) id)
+  meas _ q h := potential_absent hab hp hq (Or.inl ⟨h, by omega⟩)
 
 end FowlerCircuit
