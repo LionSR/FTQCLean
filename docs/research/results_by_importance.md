@@ -206,6 +206,12 @@ and none of this has been refereed.
      on which `H^{⊗41}` and `S^{⊗41}` act as logical `H` and `S`; that their construction gives
      nothing at `d = 9` below 47 uses a cited classical bound (Mallows–Sloane). Whether a
      `[[41,1,9]]` code with transversal Clifford group appears elsewhere was not checked.
+     `TransversalCliffordLength.seventeen_le_card`, `TransversalCliffordLength.twentyThree_le_card`:
+     a self-dual doubly-even CSS code with one logical qubit (uniform transversal `H` and `S`) needs
+     `n ≥ 17` at distance 5 and `n ≥ 23` at distance 7, so the `[[17,1,5]]` color code and the
+     Golay `[[23,1,7]]` code are the smallest of this class; no prior statement was found, but they
+     may follow from classifications of short self-dual codes, which were not checked; `n ≥ 41` at
+     distance 9 is suggested by a floating-point linear program only.
    The refutations are complete, but these conjectures were side remarks of their papers.
 
 12. **Reaction time of logical measurements.** `LocalDecoder.Reaction.reaction_time_theta`: if
@@ -255,7 +261,9 @@ and none of this has been refereed.
     `TCount.Circuit.tCount_ge_of_not_isAcyclic`: every linear pattern of `CCZ` gates covering the
     qubits whose qubit–block incidence graph has a cycle needs at least `2n + 3`, unless all its
     triangles of blocks are fully crossed: the "only if" direction of Conjecture 40 of the source
-    outside that case (proof through a shortest cycle).
+    outside that case (proof through a shortest cycle); `TCount.Circuit.tCount_ge_of_fano_or_ag33`:
+    the same bound for every linear pattern containing a Fano plane or `AG(2,3)` (Fano at least 17,
+    `AG(2,3)` at least 21), by certificates of lifting equations summing to `0 = 1`.
     `TCount.Circuit.chainLayer_tCount_eq` (the chain of `CCZ` gates, `2n + 1`, as in the source) and
     `TCount.Circuit.tCount_ge_slice` (the lower bound of Campbell–Howard, Appendix C, for
     controlled diagonal Cliffords, with a short new proof; controlled-`S^{⊗k}` needs

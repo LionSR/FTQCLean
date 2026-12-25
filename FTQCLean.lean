@@ -1779,3 +1779,5 @@ import FTQCLean.Codes.Quantum.DoublyEven41
 import FTQCLean.FT.FaultCriterion.Converse
 import FTQCLean.FT.FaultCriterion.Cultivation
 import FTQCLean.FT.MergeSplit.Joint
+import FTQCLean.Clifford.TCount.Steiner
+import FTQCLean.Codes.Quantum.TransversalCliffordLength
