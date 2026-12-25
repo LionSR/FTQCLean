@@ -1855,3 +1855,5 @@ import FTQCLean.FT.Lake.FiniteVTurn
 import FTQCLean.FT.ClusterRotation
 import FTQCLean.Quantum.BoundMagicQudit.Gap
 import FTQCLean.FT.Counting.SpacetimeDKLP
+import FTQCLean.FT.Lake.RingMeanCap
+import FTQCLean.FT.VerifiedCat.CutHarmless

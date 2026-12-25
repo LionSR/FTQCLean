@@ -116,7 +116,11 @@ and none of this has been refereed.
    with `R` rounds there are `R + 1` faults leaving `U X U†` on a nonempty proper part of the data,
    so the check of `M` alone has fault distance at most `R + 1` in the operator sense; but
    `VerifiedCat.comb_cut_detected`: that error anticommutes with a `Z` check of the code, so it is
-   detected by the next round, and the bound says nothing about the whole protocol. Whether a round
+   detected by the next round, and the bound says nothing about the whole protocol.
+   `VerifiedCat.cut_harmless`: more generally, for one logical qubit, any error made of the
+   operators `U X U†` on any set of data qubits commutes with `M`, so its projection onto the code
+   is a multiple of the magic state; every attack made only of growth faults and masked parities
+   (tree cuts of any shape) is harmless. Whether a round
    with a constant number of repetitions of the check of `M` keeps fault distance `2k + 1` is open. `VerifiedCat.octagon_round_accept`: fault-free rounds accept the magic state
    with certainty (summed over all accepted readout strings), and noisy rounds whose branches
    contain the fault-free ones scaled by `√cᵢ` accept with probability at least `∏ cᵢ`; with the
@@ -625,10 +629,15 @@ and none of this has been refereed.
   stopping time at which the rule has cleared every fault pattern has mean at least
   `(log N)^(21/20)`, the form of `LocalDecoder.Torus.exists_log_le_mean_time`; so Lake's rule at
   infinite speed is not `O(log N)`. Not proved: an exponent above `21/20` (the heuristic one is
-  `log 6 / log 5 ≈ 1.11`), larger `p`. `LakeRing.exists_log_rpow_le_mean_time`: the same on the ring
+  `log 6 / log 5 ≈ 1.11`), larger `p`. `LakeRing.exists_log_rpow_le_mean_time_cap`: the same on the ring
   `ℤ_N`, Lake's geometry in one dimension, with the rule defined natively by cyclic distances
-  (`LakeRing.step_eq_lift` relates it to the line); so at infinite speed the only gap to Conjecture 1
-  as stated is the finite speed. At finite speed `v` (Lake's Definition 3.1 exactly,
+  (`LakeRing.step_eq_lift` relates it to the line), for the decoding time capped at `N`:
+  `E[min(T_dec, N)] ≥ (log N)^(21/20)`. The cap matters: on rings of even length some fault
+  patterns are never decoded (two anyons at distance `N/2` are frozen by the no-move-on-tie rule;
+  found by exhaustive search, not in Lean), so the mean decoding time is infinite there and the
+  uncapped `LakeRing.exists_log_rpow_le_mean_time` is vacuous for even `N`. This is an artefact of
+  the tie rule, not a refutation worth claiming. So at infinite speed the only gap to Conjecture 1
+  is the finite speed. At finite speed `v` (Lake's Definition 3.1 exactly,
   namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
   `W + T + 1` evolves as if alone for `T + 1` steps, provided every anyon of the isolated run
   receives some message; stale messages from outside are covered; `LakeFin.island_clear`: an
