@@ -58,7 +58,7 @@ Suggested limits: 650 for part A, then a report; 1400 in all. Part A is useful a
 **Risks.**
 1. B1. Checked: overlapping locations are **not** an obstruction, see the last section. What remains is bookkeeping, a product of `22 (T + 1 + L)` periods.
 2. A1 has bookkeeping of a dyadic sum. No hard step is known to me. The proof below is not refereed.
-3. Novelty. One web search and two searches of an index found no such theorem for a 4D code or a measurement-free circuit. The nearest paper is Zhao, Han, Liu, arXiv:2612.22323 (searched, not read in full): independent
+3. Novelty. **See now `dklp_nonmarkovian_prior_art.md`, which finds the target new and names arXiv:2601.20818 as the closest result.** Before that: one web search and two searches of an index found no such theorem for a 4D code or a measurement-free circuit. The nearest paper is Zhao, Han, Liu, arXiv:2612.22323 (searched, not read in full): independent
    general channels at all locations of a circuit with measurement, noiseless classical decoding and an ideal final recovery, for qLDPC codes with *linear confinement* `|E|_σ ≤ κ |σ(E)|` up to a scale that grows with the code.
    The 4D toric code does not have this: an `ℓ × ℓ` square of faces has a syndrome of `4 ℓ` edges and no equivalent error with fewer than `ℓ²` faces. For a common environment they write: "establishing sustainable
    single-shot thresholds in non-Markovian settings remains an important future direction." So the Hamiltonian version would be new as far as this search goes, for a code outside their class.
@@ -207,11 +207,38 @@ Pauli branch of `gadget`, and `pauliBranch_mem` makes it a scalar on the code sp
 The ideal steps enter with `amplitudes_const`: gates are isometries (`step_isometry`), the reset is a complete family (`out_complete`, `inj_isometry`). The steps without faults are periods with an empty set of locations, in which the
 environment evolves freely. `ψ` may be a state of data and reference; the environment starts in a product with it. `S` must not be empty, so `T ≥ 1`.
 
-The environment does not act on the discarded ancillas, and in this version it does not read them either: the Hamiltonians do not depend on `ks`.
+The environment does not act on the discarded ancillas, and in this version it does not read them either: the Hamiltonians do not depend on `ks`. See Section 6.
 
 **So part B is work and not risk.** `Sweep/PeriodMemory.lean` (378 lines) and `HamiltonianMemory.lean` (159 lines) do the same for the 2D memory and serve as a pattern. Estimate for part B: 350–550 lines.
 
-### 6. Checks by computer
+### 6. The three needs named in the prior-art note
+
+`dklp_nonmarkovian_prior_art.md` lists what the proof needs beyond the library.
+
+| Need | In this plan? |
+|---|---|
+| 1. Amplitudes with discarded ancillas | **Yes, for ancillas that nobody touches afterwards.** With an open extension, see below |
+| 2. The cause-set reduction for amplitudes | **Yes, and it is not needed in the form feared there.** No rate `κ p^(1/β)` appears |
+| 3. A reference system | **Yes**, about 20–30 lines that the estimate of part B did not name |
+
+**1. Discarded ancillas.** `traceDistance_le_of_amplitudes` has an index `k` over which the output is summed. Take `k = (ks, i)`: the basis states of all discarded ancillas and the final basis state of the environment. This is the partial trace over
+both. The reset is the family `|+⟩⟨k|`, complete by `out_complete`, and `amplitudes_const` accepts it. So the ancillas are a part of the environment in the sense that they are traced out.
+*Not covered:* the environment acts again on ancillas that were discarded. In an `Amplitudes` family the operators on `E` do not see the index `ks`. To include it, the reset must become one isometry
+`∑_k |+⟩⟨k| ⊗ |k⟩` into a larger environment. The scalars on the code space are a linear space, so sums over `k` do no harm and the claim should stay true. But `Amplitudes` fixes one Pauli circuit for each index, and would have to be generalized. I
+have not estimated this carefully; it is not in the 350–550 lines. **This is a real restriction of the model** and has to be in the docstring. `memory_threshold` lets the adversary read the discarded ancillas; the Hamiltonian version would not.
+
+**2. Cause sets.** Amplitudes are only ever attached to sets `Φ` of circuit locations, never to sets of faults of the reduced model. The reduction is used for a statement about one fixed `Φ`: if `Φ` is not `Harmless`, it contains a large linked set
+(Proposition 5). There the worst Pauli errors for this `Φ` are chosen, which is allowed, since no weights are involved. The bad event is then a property of `Φ` alone, and `expands_linked` handles its signed weights. `β' = 2464` enters the constants `G` and
+`n₀`, not the power of the rate. The reduction is local in the sense asked for: Lemma 3 bounds the distance between a noise point and its cause.
+
+**3. Reference system.** Take the pure state `ψ` on data and reference `R` as the state of `traceDistance_le_of_amplitudes`, and `K ⊗ 1_R` for the operators. Two small facts are needed: `Bounded` and `Preserves` survive `⊗ 1_R` (sum over the basis
+states of `R`), and a good fault path gives `c • ψ` with one `c` for all components of `R`. The second is why `pauliBranch_mem` was proved as one scalar on the whole code space. Mixed inputs follow by purification.
+*Not covered:* data entangled with the *environment* at the start. `memory_threshold` allows this, the Hamiltonian version would not.
+
+**The nearest result** is Dünnweber, Styliaris, Trivedi, arXiv:2601.20818 (known to me only from the prior-art note): measurement-free, two-dimensional, a concatenated code, with the bound `‖E(F)‖ ≤ η^|F|` on fault paths as the definition of the noise. Here it
+would be the 4D toric code, and the bound would be derived from `‖H_l‖ ≤ η`, by `amplitudes_hamiltonian`. It has to be cited in the docstring of the final theorem.
+
+### 7. Checks by computer
 
 `scripts/crowded_walk_check.py`:
 
