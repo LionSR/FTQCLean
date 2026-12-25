@@ -342,7 +342,7 @@ theorem ft_fresh (hG : G.WF Ws.bit dom) (hdom : ∀ j, Ws.kind j ∈ dom) (p : F
     rw [ftKind_pos]
     rcases s with i' | ⟨m', l'⟩
     · simp only [FTIx.slotE_inl] at hs₁ hs₂
-      exact hmid i' hs₁ hs₂
+      exact fun hc => absurd hc (hmid i' hs₁ hs₂)
     · simp only [FTIx.slotE_inl, FTIx.slotE_inr] at hs₂
       omega
   · obtain ⟨q₀, c₀, hk, -, rfl⟩ := WLoc.exists_eq_copy_of_map_eq_copy h
@@ -371,7 +371,7 @@ theorem ft_fresh (hG : G.WF Ws.bit dom) (hdom : ∀ j, Ws.kind j ∈ dom) (p : F
       · have := key hlt
         omega
     rw [slotKind, WLoc.supp_map, Finset.mem_map']
-    exact hmid l' (by omega) (by omega)
+    exact fun hc => absurd hc (hmid l' (by omega) (by omega))
 
 /-- The encoded input is normalized. -/
 theorem ftInput_norm : star (Ws.ftInput Cc) ⬝ᵥ Ws.ftInput Cc = 1 := by

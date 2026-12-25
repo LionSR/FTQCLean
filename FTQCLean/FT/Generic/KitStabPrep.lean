@@ -114,6 +114,12 @@ theorem map_initQ (j : Fin (3 * Fintype.card B)) :
   · rw [initQ_pauli h]
     exact map_unary _
 
+/-- The Pauli location with the operator `1`. -/
+theorem gate_pauli_one (o) : (alph u rdL).gate SSh.pauli ((0 : F2), (0 : F2)) o =
+    (1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) := by
+  change BlockCode.place1 (0 : Fin 1) (pauliM 0 0) = _
+  rw [pauliM_zero, BlockCode.place1_one]
+
 /-- **A Pauli location that applies the identity does nothing.** -/
 theorem locSp_pauli_le_one [DecidableEq B] (b : B) (w) :
     (locSp (A := alph u rdL) SSh.pauli False ((0 : F2), (0 : F2)) w).map
@@ -121,13 +127,9 @@ theorem locSp_pauli_le_one [DecidableEq B] (b : B) (w) :
   refine Submodule.map_le_iff_le_comap.2 (Submodule.span_le.2 ?_)
   rintro N (h | ⟨o, -, rfl⟩)
   · exact h.elim
-  · have h1 : (alph u rdL).gate SSh.pauli ((0 : F2), (0 : F2)) o =
-        (1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) := by
-      change BlockCode.place1 (0 : Fin 1) (pauliM 0 0) = _
-      rw [pauliM_zero, BlockCode.place1_one]
-    have h2 : liftA (Lb := F2) (unary b)
+  · have h2 : liftA (Lb := F2) (unary b)
         ((alph u rdL).gate SSh.pauli ((0 : F2), (0 : F2)) o) = 1 :=
-      (congrArg (liftA (Lb := F2) (unary b)) h1).trans (map_one _)
+      (congrArg (liftA (Lb := F2) (unary b)) (gate_pauli_one o)).trans (map_one _)
     have h3 : (1 : Matrix (B → F2) (B → F2) ℂ) ∈
         (1 : Submodule ℂ (Matrix (B → F2) (B → F2) ℂ)) := Submodule.one_le.1 le_rfl
     rw [← h2] at h3

@@ -60,13 +60,13 @@ their diamond distance from the ideal locations is at most `q ^ 2 / 4` (eq. (15.
 def PrepNoisyClose (hk : 0 < S.numLogical) (t : ℕ) (gl : List (RGate κ)) (r L : ℕ) {V : Type}
     [Fintype V] [DecidableEq V] (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L) (q : ℝ)
     (τ : (κ → F2) → ℝ) (ε : ℝ) : Prop :=
-  ∀ (ψ : ((levSeq (towK hk t True) (L + 1) (towPlace (prepSpec gl r) L e)).B →
+  ∀ (ψ : ((levSeq (towK hk t True) (L + 1) (waitPlace (prepSpec gl r) e)).B →
       TowLb S.numLogical 0) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1)
-    (T : ((levSeq (towK hk t True) (L + 1) (towPlace (prepSpec gl r) L e)).circ.withInput
+    (T : ((levSeq (towK hk t True) (L + 1) (waitPlace (prepSpec gl r) e)).circ.withInput
       ψ hψ).Chans) (hT : ∀ i m, (T i m).IsTP),
     (T.AmpClose q ∨ ∀ i m, IndependentNoise.diamondNorm ((T i m).map -
       (instrFamily ((towA S.numLogical True 0).gate _ (((levSeq (towK hk t True) (L + 1)
-        (towPlace (prepSpec gl r) L e)).circ.withInput ψ hψ).prog.sel i m))).map) ≤ q ^ 2 / 4) →
+        (waitPlace (prepSpec gl r) e)).circ.withInput ψ hψ).prog.sel i m))).map) ≤ q ^ 2 / 4) →
       statDist (ACircuit.noisy T hT).out τ ≤ ε
 
 /-- A physical location acts on at most two qubits. -/
@@ -82,8 +82,7 @@ theorem PrepCohClose.noisyClose {hk : 0 < S.numLogical} {gl : List (RGate κ)} {
     {τ : (κ → F2) → ℝ} {ε : ℝ} (h : PrepCohClose.{0} hk t gl r L e q τ ε) (hq : 0 ≤ q) :
     PrepNoisyClose hk t gl r L e q τ ε := by
   intro ψ hψ T hT hc
-  have hcut := cutSeq_le (towK hk t True) (L + 1) (towPlace (prepSpec gl r) L e)
-    (two_mul_card_le gl r L e)
+  have hcut := prepCut_le hk t gl r L e
   have h1 := h.withInput ψ hψ
   refine hc.elim (fun hc => h1.statDist_noisy_of_ampClose hcut hq hT hc hT fun _ _ _ _ => rfl)
     fun hc => h1.statDist_noisy hcut hq hT fun i m => ?_

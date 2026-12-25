@@ -422,10 +422,10 @@ theorem CTSpec.comp_fresh (X : CTSpec W n Out) (p : Fin (slotN n 5 + 2)) (q c : 
         have hs'5 := s'.isLt
         rw [slotKind_slotIx]
         rcases Nat.lt_or_ge i.val j'.val with hij | hij
-        · exact fun hm => hil j' hij (by omega) (fst_mem_supp_of_mem_ctSeg hm)
+        · exact fun hm => absurd (fst_mem_supp_of_mem_ctSeg hm) (hil j' hij (by omega))
         · obtain rfl : j' = i := Fin.ext (by omega)
           rw [hik, ctSeg, ite_eq_right (by omega)]
-          exact Finset.notMem_empty _
+          exact fun hm => absurd hm (Finset.notMem_empty _)
     · rw [ctSeg, ite_eq_right hs] at h
       exact absurd h (by simp)
   · rw [hk] at h
@@ -442,7 +442,7 @@ theorem CTSpec.comp_fresh (X : CTSpec W n Out) (p : Fin (slotN n 5 + 2)) (q c : 
       change i + 5 * j.val < s'.val + 5 * j'.val at h1
       obtain rfl : j' = j := Fin.ext (by omega)
       rw [slotKind_slotIx, hk]
-      exact him s'.val (by omega) (by omega)
+      exact fun hm => absurd hm (him s'.val (by omega) (by omega))
 
 /-- **The compilation of a Clifford+`T` circuit to magic state injections**, as a circuit
 with classical wires: the ancillas start in `|0⟩` and are not read. -/

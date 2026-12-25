@@ -223,7 +223,7 @@ theorem LvlT.dist_fresh (X : LvlT Out) (p : Fin (slotN X.n facK + 2)) (q c : X.W
       obtain rfl : j' = j := Fin.ext (by omega)
       rw [slotKind_slotIx, ← ha, distSeg_prepT, getD_map_wlocMap, WLoc.supp_map,
         Finset.mem_map']
-      exact hm s'.val (by omega) (by omega)
+      exact fun hc => absurd hc (hm s'.val (by omega) (by omega))
   · rw [distSeg_of_notMem hf] at h
     split_ifs at h with hs0
     obtain ⟨q₀, c₀, hk, rfl⟩ := WLoc.eq_copy_of_map_eq_copy _ h
@@ -243,9 +243,18 @@ theorem LvlT.dist_fresh (X : LvlT Out) (p : Fin (slotN X.n facK + 2)) (q c : X.W
       rw [slotKind_slotIx]
       rcases eq_or_ne j' i with rfl | hj
       · rw [distSeg_of_notMem hr', ite_eq_right (by omega)]
-        exact Finset.notMem_empty _
+        exact fun hc => absurd hc (Finset.notMem_empty _)
       · have hj' : j'.val ≠ i.val := fun e => hj (Fin.ext e)
-        exact fun hc => hm j' (by omega) (by omega) (mem_supp_of_mem_supp_distSeg hc)
+        intro hc
+        obtain ⟨S, hS⟩ := hm j' (by omega) (by omega) (mem_supp_of_mem_supp_distSeg hc)
+        have hS' : X.Ws.kind j' ∉ (tFr : Set (WLoc X.W)) := by
+          rintro ⟨b, hb⟩
+          rw [hS] at hb
+          simp [prepT] at hb
+        rw [distSeg_of_notMem hS'] at hc ⊢
+        split_ifs at hc ⊢
+        · exact ⟨_, (congrArg _ hS).trans rfl⟩
+        · exact absurd hc (Finset.notMem_empty _)
 
 /-- **The circuit with every magic state made by a factory**, as a circuit with classical
 wires: the ancillas start in `|0⟩` and are not read. -/

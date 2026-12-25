@@ -29,17 +29,16 @@ that the simulation works for every non-unital `K` within `δ₀` of the identit
 fixed state has a Bloch vector of length at least `r`. As in the source, the threshold depends on
 the fixed state, and the waiting time depends on `K`.
 
-**Scope restriction (measurements).** The gadgets measure qubits, and the classical computer is
-without error. In the source the control is only unitary, which is not treated here.
+**Scope restriction (measurements, registers).** The gadgets of this file measure qubits, and the
+classical computer is without error. Every preparation has its own register for the cooling, whose
+state before the waiting is arbitrary and may depend on the used qubit, but not on the rest of the
+computer. In the source the control is only unitary and the used qubits are cooled and used again.
+That theorem, with a common pool of registers, is `StabKit.threshold_nonUnital_stabCode` of
+`FTQCLean.FT.MFGeneral.NonUnitalThreshold`.
 
-**Scope restriction (registers).** Every preparation has its own register for the cooling. Its state
-before the waiting is arbitrary and may depend on the used qubit, but not on the rest of the
-computer. A register that has waited in advance is the case in which this state does not depend on
-the used qubit.
-
-**Scope restriction (waiting qubits).** The gadgets have a location on every qubit in every time
-step. The simulated circuit is a sequence of gates, and a block that a gate does not touch has no
-location during this gate.
+The simulation runs in time steps with a wait location on every idle qubit
+(`StabKit.prep_inTimeSteps`), those of the blocks that no gate of the simulated circuit touches
+included. Every wait location is followed by `K`.
 
 ## Main definitions
 
@@ -333,15 +332,15 @@ def NonUnitalClose (hk : 0 < S.numLogical) (t : ℕ) (gl : List (RGate κ)) (r L
     [Fintype V] [DecidableEq V] (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L)
     {K : KrausFamily F2 F2} (hK : K.IsTP) {W : M2} (hW : Wᴴ * W = 1) (Lc k₀ : ℕ)
     (τ : (κ → F2) → ℝ) (ε : ℝ) : Prop :=
-  ∀ (ψ : ((levSeq (towK hk t True) (L + 1) (towPlace (prepSpec gl r) L e)).B →
+  ∀ (ψ : ((levSeq (towK hk t True) (L + 1) (waitPlace (prepSpec gl r) e)).B →
       TowLb S.numLogical 0) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1)
-    (w : Fin ((levSeq (towK hk t True) (L + 1) (towPlace (prepSpec gl r) L e)).n + 2) →
-      (levSeq (towK hk t True) (L + 1) (towPlace (prepSpec gl r) L e)).M → ℕ)
+    (w : Fin ((levSeq (towK hk t True) (L + 1) (waitPlace (prepSpec gl r) e)).n + 2) →
+      (levSeq (towK hk t True) (L + 1) (waitPlace (prepSpec gl r) e)).M → ℕ)
     (In : ∀ i, _ → KrausFamily (((levSeq (towK hk t True) (L + 1)
-      (towPlace (prepSpec gl r) L e)).circ.withInput ψ hψ).LocY i) (Bits Lc))
+      (waitPlace (prepSpec gl r) e)).circ.withInput ψ hψ).LocY i) (Bits Lc))
     (hIn : ∀ i m, (In i m).IsTP), (∀ i m, k₀ ≤ w i m) →
       statDist (ACircuit.noisy _ (nonUnitalChans_isTP (C := (levSeq (towK hk t True) (L + 1)
-        (towPlace (prepSpec gl r) L e)).circ.withInput ψ hψ) hK hW w hIn)).out τ ≤ ε
+        (waitPlace (prepSpec gl r) e)).circ.withInput ψ hψ) hK hW w hIn)).out τ ≤ ε
 
 /-- **The threshold theorem for non-unital noise without fresh ancillas** (Gottesman, Section
 15.4.3). Let `S` be a stabilizer code with a logical qubit and distance at least `2 t + 1`, `t ≥ 1`.
@@ -389,8 +388,7 @@ theorem threshold_nonUnital_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * 
     rw [Nat.cast_ofNat]
     ring
   refine ⟨gl, r, L₀, fun L hL V _ _ e he ψ hψ w In hIn hw => ?_⟩
-  have hcut := cutSeq_le (towK hk t True) (L + 1) (towPlace (prepSpec gl r) L e)
-    (two_mul_card_le gl r L e)
+  have hcut := prepCut_le hk t gl r L e
   exact ((h L hL V e he).withInput ψ hψ).statDist_visChans hcut hq0.le (fun i m =>
     nonUnitalLoc_isTP (u := True) hK hW _ _ (hIn i m)) fun i m =>
       hloc _ _ (In i m) (w i m) (hIn i m) (hw i m)

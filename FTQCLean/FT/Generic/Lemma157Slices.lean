@@ -30,7 +30,8 @@ an operator in it maps a product vector to a vector whose slices are images unde
 
 * `QHam.isSpanDecoder_embDec`: the isometry of an injective map is a decoder.
 * `Kit.LocData.ops_flatMap_le`: the runs through a list of blocks, block by block.
-* `Kit.ACircuit.exists_isSpanDecoder_of_ops_le`: a decoder from a comparison of the runs.
+* `Kit.ACircuit.exists_isSpanDecoder_of_slice`, `Kit.ACircuit.exists_isSpanDecoder_of_ops_le`:
+  decoders from a comparison of the slices of the states, and from a comparison of the runs.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Lemma 15.7, eqs. (15.62), (15.63).
@@ -354,6 +355,43 @@ namespace ACircuit
 variable {n₁ n₂ : ℕ} {B₁ B₂ M₁ M₂ Out Z : Type} [Fintype B₁] [DecidableEq B₁] [Fintype B₂]
   [DecidableEq B₂] [Fintype Z] (C₁ : ACircuit A n₁ B₁ M₁ Out) (C₂ : ACircuit A n₂ B₂ M₂ Out)
 
+/-- **The isometry that writes the decoded record beside the record and splits the register** (Lemma
+15.7, eqs. (15.62), (15.63)). Let the register of `C₁` be that of `C₂` with further systems `Z`, and
+let `ρ` read a record of `C₂` off a record of `C₁` such that the readouts agree. Then this isometry
+is a decoder for all families of spaces of states such that, for every record of `C₁` and every
+configuration of the further systems, the slice of a state is a state with the decoded record. -/
+theorem exists_isSpanDecoder_of_slice (E : (B₁ → Lb) ≃ (B₂ → Lb) × Z) (ρ : C₁.Rec → C₂.Rec)
+    (bad : Finset (Fin (n₁ + 2)) → Finset (Fin (n₂ + 2)))
+    (hread : ∀ o σ, C₂.readR (ρ o, (E σ).1) = C₁.readR (o, σ)) :
+    ∃ Dec : (C₁.Rec × (B₁ → Lb) → ℂ) →ₗ[ℂ] ((C₂.Rec × (B₂ → Lb)) × (C₁.Rec × Z) → ℂ),
+      ∀ {S₁ : Finset (Fin (n₁ + 2)) → Submodule ℂ (C₁.Rec × (B₁ → Lb) → ℂ)}
+        {S₂ : Finset (Fin (n₂ + 2)) → Submodule ℂ (C₂.Rec × (B₂ → Lb) → ℂ)},
+        (∀ Φ, ∀ ξ ∈ S₁ Φ, ∀ o z, (fun y : C₂.Rec × (B₂ → Lb) =>
+          if y.1 = ρ o then ξ (o, E.symm (y.2, z)) else 0) ∈ S₂ (bad Φ)) →
+        IsSpanDecoder S₁ S₂ bad C₁.readR C₂.readR (C₁.Rec × Z) Dec := by
+  classical
+  let φ : C₁.Rec × (B₁ → Lb) ↪ (C₂.Rec × (B₂ → Lb)) × (C₁.Rec × Z) :=
+    ⟨fun x => ((ρ x.1, (E x.2).1), (x.1, (E x.2).2)), fun x y h => by
+      have h1 : x.1 = y.1 := congrArg (fun q => q.2.1) h
+      have h2 : E x.2 = E y.2 := Prod.ext (congrArg (fun q => q.1.2) h)
+        (congrArg (fun q => q.2.2) h)
+      exact Prod.ext h1 (E.injective h2)⟩
+  refine ⟨embDec φ, fun h => isSpanDecoder_embDec φ (fun x => hread x.1 x.2) fun Φ ξ hξ j => ?_⟩
+  obtain ⟨o, z⟩ := j
+  convert h Φ ξ hξ o z using 1
+  funext ⟨o₂, q⟩
+  by_cases ho : o₂ = ρ o
+  · subst ho
+    have h1 : φ (o, E.symm (q, z)) = ((ρ o, q), (o, z)) := by
+      change ((ρ o, (E (E.symm (q, z))).1), (o, (E (E.symm (q, z))).2)) = _
+      rw [E.apply_symm_apply]
+    rw [← h1, embDec_apply]
+    exact (ite_eq_left rfl).symm
+  · refine (embDec_apply_of_ne φ ξ fun x hx => ho ?_).trans (ite_eq_right ho).symm
+    have h1 : ρ x.1 = o₂ := congrArg (fun q => q.1.1) hx
+    have h2 : x.1 = o := congrArg (fun q => q.2.1) hx
+    rw [← h1, h2]
+
 /-- **A decoder from a comparison of the runs** (Lemma 15.7, eqs. (15.62), (15.63)). Let the
 register of `C₁` be that of `C₂` with further systems `Z`, let `ρ` read a record of `C₂` off a
 record of `C₁` and `π` the memory of `C₂` off that of `C₁`, and let the operators of the runs of
@@ -372,42 +410,21 @@ theorem exists_isSpanDecoder_of_ops_le (E : (B₁ → Lb) ≃ (B₂ → Lb) × Z
       IsSpanDecoder C₁.runSpan C₂.runSpan bad C₁.readR C₂.readR (C₁.Rec × Z) Dec := by
   classical
   obtain ⟨c, hc⟩ := hin
-  let φ : C₁.Rec × (B₁ → Lb) ↪ (C₂.Rec × (B₂ → Lb)) × (C₁.Rec × Z) :=
-    ⟨fun x => ((ρ x.1, (E x.2).1), (x.1, (E x.2).2)), fun x y h => by
-      have h1 : x.1 = y.1 := congrArg (fun q => q.2.1) h
-      have h2 : E x.2 = E y.2 := Prod.ext (congrArg (fun q => q.1.2) h)
-        (congrArg (fun q => q.2.2) h)
-      exact Prod.ext h1 (E.injective h2)⟩
-  refine ⟨embDec φ, isSpanDecoder_embDec φ (fun x => ?_) fun Φ ξ hξ j o₂ => ?_⟩
-  · change C₂.read (C₂.prog.data.memL (C₂.visR (ρ x.1)) _ C₂.m0) (A.rdL ∘ (E x.2).1) = _
+  obtain ⟨Dec, hDec⟩ := C₁.exists_isSpanDecoder_of_slice C₂ E ρ bad fun o σ => by
+    change C₂.read (C₂.prog.data.memL (C₂.visR (ρ o)) _ C₂.m0) (A.rdL ∘ (E σ).1) = _
     rw [← hmem, hread]
     rfl
-  · obtain ⟨o, z⟩ := j
-    by_cases ho : o₂ = ρ o
-    · subst ho
-      have h : (fun q => embDec φ ξ ((ρ o, q), (o, z))) = fun q => ξ (o, E.symm (q, z)) := by
-        funext q
-        have h1 : φ (o, E.symm (q, z)) = ((ρ o, q), (o, z)) := by
-          change ((ρ o, (E (E.symm (q, z))).1), (o, (E (E.symm (q, z))).2)) = _
-          rw [E.apply_symm_apply]
-        rw [← h1, embDec_apply]
-      rw [h]
-      obtain ⟨N, hN, hNξ⟩ := hξ o
-      have h2 := mulVec_slice_mem E (hops Φ o hN) hc z
-      have h3 : (fun q => ξ (o, E.symm (q, z))) =
-          fun q => (N *ᵥ C₁.input) (E.symm (q, z)) := by
-        funext q
-        exact (congrFun hNξ (E.symm (q, z))).symm
-      rw [h3]
-      exact h2
-    · have h : (fun q => embDec φ ξ ((o₂, q), (o, z))) = 0 := by
-        funext q
-        refine embDec_apply_of_ne φ ξ fun x hx => ho ?_
-        have h1 : ρ x.1 = o₂ := congrArg (fun q => q.1.1) hx
-        have h2 : x.1 = o := congrArg (fun q => q.2.1) hx
-        rw [← h1, h2]
-      rw [h]
-      exact Submodule.zero_mem _
+  refine ⟨Dec, hDec fun Φ ξ hξ o z o₂ => ?_⟩
+  by_cases ho : o₂ = ρ o
+  · subst ho
+    simp only [ite_true]
+    obtain ⟨N, hN, hNξ⟩ := hξ o
+    have h3 : (fun q => ξ (o, E.symm (q, z))) = fun q => (N *ᵥ C₁.input) (E.symm (q, z)) :=
+      funext fun q => (congrFun hNξ (E.symm (q, z))).symm
+    rw [h3]
+    exact mulVec_slice_mem E (hops Φ o hN) hc z
+  · simp only [ho, ite_false]
+    exact Submodule.zero_mem _
 
 end ACircuit
 

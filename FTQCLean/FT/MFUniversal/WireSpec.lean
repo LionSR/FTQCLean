@@ -51,11 +51,11 @@ def bcfg (bit : W → Bool) (σ : W → F2) : W → F2 :=
   fun w => if bit w then σ w else 0
 
 omit [Fintype W] in
-/-- **The bit `c` is fresh before the location `m`**: an earlier location is its reset and no
-location in between acts on it. -/
+/-- **The bit `c` is fresh before the location `m`**: an earlier location is its reset, and it only
+waits in between. -/
 def FreshAt {n : ℕ} (kind : Fin (n + 2) → WLoc W) (m : ℕ) (c : W) : Prop :=
   ∃ i : Fin (n + 2), i.val < m ∧ kind i = WLoc.reset c ∧
-    ∀ l : Fin (n + 2), i.val < l.val → l.val < m → c ∉ (kind l).supp
+    ∀ l : Fin (n + 2), i.val < l.val → l.val < m → c ∈ (kind l).supp → ∃ S, kind l = WLoc.hold S
 
 /-- An entry of the Kraus operator `U P_s` of a gate reading the wires of `D` vanishes unless
 its column has the value `s` on `D`; it is then the entry of `U`. -/
@@ -288,6 +288,12 @@ theorem cfg_sep (h : k.Ok bit) {a b : k.fam.idx} (hab : a ≠ b)
     refine bcfg_ne_of hb ?_
     rwa [eq_of_ctl1_ne_zero hya w hwq, eq_of_ctl1_ne_zero hyb w hwq]
 
+/-- Bits that wait keep their values. -/
+theorem hold_out (S : Finset W) (a : (WLoc.hold S).fam.idx) {x y : W → F2}
+    (h : (WLoc.hold S).fam.op a y x ≠ 0) : y = x := by
+  by_contra hne
+  exact (labFam_op_ne_zero h).2 (Matrix.one_apply_ne hne)
+
 /-- A reset leaves its bit in `0`. -/
 theorem reset_out (c : W) (a : (WLoc.reset c).fam.idx) {x y : W → F2}
     (h : (WLoc.reset c).fam.op a y x ≠ 0) : y c = 0 := by
@@ -348,7 +354,16 @@ theorem inv_step (j : Fin (n + 2)) (a : (Ws.kind j).fam.idx) {x y : W → F2}
   simp only [bcfg]
   split_ifs with hb
   · rcases lt_or_eq_of_le (Nat.lt_add_one_iff.1 hi) with hij | hij
-    · rw [WLoc.apply_off_supp (Ws.kind j) a h (hl j hij (Nat.lt_add_one _))]
+    · have hyx : y c = x c := by
+        by_cases hcs : c ∈ (Ws.kind j).supp
+        · obtain ⟨S, hS⟩ := hl j hij (Nat.lt_add_one _) hcs
+          have key : ∀ (k : WLoc W) (a : k.fam.idx), k = WLoc.hold S → k.fam.op a y x ≠ 0 →
+              y = x := by
+            rintro k a rfl h
+            exact WLoc.hold_out S a h
+          rw [key _ a hS h]
+        · exact WLoc.apply_off_supp (Ws.kind j) a h hcs
+      rw [hyx]
       have := hx c ⟨i, hij, hk, fun l h1 h2 => hl l h1 (h2.trans (Nat.lt_add_one _))⟩
       simpa [bcfg, hb] using this
     · obtain rfl : i = j := Fin.ext hij

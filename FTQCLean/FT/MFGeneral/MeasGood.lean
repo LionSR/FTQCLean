@@ -9,10 +9,10 @@ import FTQCLean.FT.MFGeneral.MeasWF
 # The gadgets without measurement of a kit are well formed (Section 15.3.1)
 
 Gottesman, Section 15.3.1 (pp. 286–291). For every kit with measurements the gadgets
-`MeasKit.gadL` are made of locations that have gadgets themselves, act on the blocks of their
+`MeasKit.gadBody` are made of locations that have gadgets themselves, act on the blocks of their
 wires, write the outcomes onto bits that were reset before, prepare a magic state only for the
 preparation of a magic state, and have bounded length and bounded locations
-(`MeasKit.goodL_gadL`, `MeasKit.length_gadL_le`).
+(`MeasKit.goodL_gadBody`, `MeasKit.length_gadBody_le`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–291).
@@ -144,8 +144,8 @@ theorem length_runs_le (qs ps : Finset W) (w₀ : W) (k : MLoc {w // w ∈ qs} {
   exact h.trans (Nat.mul_le_mul_right _ (K.prog_length k))
 
 /-- **The gadget of every location is well formed** (Gottesman, Section 15.3.1). -/
-theorem goodL_gadL {k : WLoc W} (hk : k ∈ mfDomT bit) :
-    K.GoodL bit k.supp k.supp.card (k ∈ (tFr : Set (WLoc W))) (K.gadL k) := by
+theorem goodL_gadBody {k : WLoc W} (hk : k ∈ mfDomT bit) :
+    K.GoodL bit k.supp k.supp.card (k ∈ (tFr : Set (WLoc W))) (K.gadBody k) := by
   have h0 : ∀ {p : Prop}, (∅ : Finset W).card ≤ 1 ∨ p := Or.inl (Nat.zero_le _)
   have hw : ∀ {x : K.X} {S : Finset W}, ∀ v ∈ S.map (wx x), v.1 ∈ S ∧ v.2 = x := by
     intro x S v hv
@@ -198,7 +198,8 @@ theorem goodL_gadL {k : WLoc W} (hk : k ∈ mfDomT bit) :
       obtain ⟨q, rfl, hζ⟩ := hp S ζ rfl
       have he := prep_eq_prep0 rfl hζ
       have hq : MFGad.prep0 q ∈ mfDom bit := he ▸ ⟨hk, hp⟩
-      rw [show K.gadL (WLoc.prep {q} ζ) = _ from (congrArg K.gadL he).trans (K.gadL_prep0 hq)]
+      rw [show K.gadBody (WLoc.prep {q} ζ) = _ from
+        (congrArg K.gadBody he).trans (K.gadBody_prep0 hq)]
       exact (K.goodL_runs subset_rfl (empty_subset _) (mem_singleton_self _) hk.1
         (k := .prep0 ⟨q, _⟩) trivial h0).imp K fun ⟨_, h⟩ => nomatch h
     | copy q c =>
@@ -238,16 +239,16 @@ theorem goodL_gadL {k : WLoc W} (hk : k ∈ mfDomT bit) :
         exact (K.goodL_runs (singleton_subset_iff.2 (mem_insert_self _ _)) (subset_insert _ _)
           (mem_insert_self _ _) (hs hk.2) (k := .cphase ⟨c, _⟩ ⟨q, _⟩ j) trivial
             (Or.inl (card_singleton c).le)).imp K fun ⟨_, h⟩ => nomatch h
-  · rw [K.gadL_prepT]
+  · rw [K.gadBody_prepT]
     exact (K.goodL_runs subset_rfl (empty_subset _) (mem_singleton_self _) (hs ha)
       (k := .prepT ⟨a, _⟩) trivial h0).imp K fun _ => prepT_mem_tFr a
 
 omit [Fintype W] in
 /-- The gadget of the preparation of a magic state prepares at most one magic state. -/
-theorem pairwise_gadL_prepT [Finite W] (a : W) : (K.gadL (MFGad.prepT a)).Pairwise fun k k' =>
+theorem pairwise_gadBody_prepT [Finite W] (a : W) : (K.gadBody (MFGad.prepT a)).Pairwise fun k k' =>
     k ∈ (tFr : Set (WLoc (W × K.X))) → k' ∉ (tFr : Set (WLoc (W × K.X))) := by
   have := Fintype.ofFinite W
-  rw [K.gadL_prepT]
+  rw [K.gadBody_prepT]
   refine Prog.pairwise_compileP (K.typed_emb (bit := fun _ => false) fun _ _ => rfl)
     (K.prog_ne trivial) ?_
   rw [List.pairwise_iff_getElem]
@@ -258,21 +259,21 @@ theorem pairwise_gadL_prepT [Finite W] (a : W) : (K.gadL (MFGad.prepT a)).Pairwi
   · rw [List.getElem?_eq_getElem hj, hb']
 
 /-- **A bound of the number of locations of the gadgets.** -/
-def gadM : ℕ :=
+def bodyM : ℕ :=
   Fintype.card K.A + K.L + K.L * (1 + 2 * (K.L + K.L) + (t + 1) *
     ((K.L + K.L) * (K.L + K.L) + 3 * (K.L + K.L)))
 
 omit [Fintype W] in
 /-- **The number of locations of a gadget is bounded.** -/
-theorem length_gadL_le (k : WLoc W) : (K.gadL k).length ≤ K.gadM := by
+theorem length_gadBody_le (k : WLoc W) : (K.gadBody k).length ≤ K.bodyM := by
   have hr := K.length_runs_le (W := W)
   have hA : (univ : Finset K.A).toList.length = Fintype.card K.A := length_toList _
   have hL : (univ : Finset (Fin K.L)).toList.length = K.L :=
     (length_toList _).trans (Fintype.card_fin _)
   have h1 : ∀ {n}, n ≤ K.L * (1 + 2 * (K.L + K.L) + (t + 1) *
-    ((K.L + K.L) * (K.L + K.L) + 3 * (K.L + K.L))) → n ≤ K.gadM := fun h =>
+    ((K.L + K.L) * (K.L + K.L) + 3 * (K.L + K.L))) → n ≤ K.bodyM := fun h =>
       h.trans (Nat.le_add_left _ _)
-  have h2 : K.L ≤ K.gadM := (Nat.le_add_left _ _).trans (Nat.le_add_right _ _)
+  have h2 : K.L ≤ K.bodyM := (Nat.le_add_left _ _).trans (Nat.le_add_right _ _)
   cases k with
   | idle S =>
     exact (List.length_map _).le.trans (hA.le.trans ((Nat.le_add_right _ _).trans
@@ -283,15 +284,15 @@ theorem length_gadL_le (k : WLoc W) : (K.gadL k).length ≤ K.gadM := by
   | cnot a b => exact h1 (hr _ _ _ _)
   | had a => exact h1 (hr _ _ _ _)
   | prep S ζ =>
-    rw [gadL]
+    rw [gadBody]
     split_ifs
     · exact h1 (hr _ _ _ _)
     · exact h1 (hr _ _ _ _)
     · exact Nat.zero_le _
   | copy q c =>
-    rw [gadL, List.length_append, List.length_map, hL]
+    rw [gadBody, List.length_append, List.length_map, hL]
     have h3 := hr {q} ∅ q (.meas ⟨q, mem_singleton_self _⟩)
-    rw [gadM]
+    rw [bodyM]
     omega
   | cpauli S q a b => exact h1 (hr _ _ _ _)
   | cphase c q j => cases c <;> exact h1 (hr _ _ _ _)

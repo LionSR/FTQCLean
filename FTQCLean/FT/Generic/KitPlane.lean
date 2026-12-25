@@ -30,6 +30,7 @@ placed, so every level of a tower is placed.
 * `Kit.KSpec.Placed`, `Kit.Placed`: placed circuits and kits.
 * `Kit.KSpec.OnGrid`: the systems of a circuit are on different sites of the square grid and every
   location acts on neighbours.
+* `Kit.KSpec.OnTwoLines`: the same with the first two rows of the grid.
 
 ## Main statements
 
@@ -174,6 +175,13 @@ def KSpec.Placed (bs : ∀ σ, Fin (A.ar σ) → ℕ × ℕ) (s : KSpec A Out) (
 systems are at different sites, and any two systems of a location are neighbours. -/
 def KSpec.OnGrid (s : KSpec A Out) : Prop :=
   ∃ site : s.B → ℕ × ℕ, Function.Injective site ∧
+    ∀ i c c', c ≠ c' → Geometry.GridAdj (site (s.circ.prog.pos i c)) (site (s.circ.prog.pos i c'))
+
+/-- **A circuit on two parallel lines with gates between neighbours** (Gottesman, Section 15.2.2,
+Figure 15.3): the systems are at different sites of the first two rows of the square grid, and any
+two systems of a location are neighbours. -/
+def KSpec.OnTwoLines (s : KSpec A Out) : Prop :=
+  ∃ site : s.B → ℕ × ℕ, Function.Injective site ∧ (∀ b, (site b).2 < 2) ∧
     ∀ i c c', c ≠ c' → Geometry.GridAdj (site (s.circ.prog.pos i c)) (site (s.circ.prog.pos i c'))
 
 /-- **The locations of a placed circuit with directions as labels act on neighbours.** -/

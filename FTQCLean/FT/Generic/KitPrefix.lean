@@ -23,6 +23,7 @@ The initial state is arbitrary.
 
 ## Main definitions
 
+* `Kit.KSpec.mix`: a circuit with fixed locations between its own.
 * `Kit.LocData.before`, `Kit.KSpec.after`: the circuit after fixed locations.
 * `Kit.KSpec.tail`: the part of a fault path in the given circuit.
 
@@ -195,22 +196,27 @@ theorem map_locE_drop (a n : ℕ) :
   rw [h, List.map_map]
   exact List.map_congr_left fun i _ => (locE a n).apply_symm_apply _
 
-/-- **The circuit `s` after the fixed locations `q`.** -/
-def after (s : KSpec A Out) {a : ℕ} (q : Fin a → Σ σ : A.Sh, (Fin (A.ar σ) ↪ s.B) × A.P σ) :
-    KSpec A Out where
-  n := a + s.n
+/-- **The circuit `s` with the fixed locations `q`**, in the order `E`. -/
+def mix (s : KSpec A Out) {J : Type} (q : J → Σ σ : A.Sh, (Fin (A.ar σ) ↪ s.B) × A.P σ) {n' : ℕ}
+    (E : Fin (n' + 2) ≃ J ⊕ Fin (s.n + 2)) : KSpec A Out where
+  n := n'
   B := s.B
   M := s.M
   circ :=
     { prog :=
-        { sh := fun i => (s.circ.prog.data.before q).sh (locE a s.n i)
-          pos := fun i => (s.circ.prog.data.before q).pos (locE a s.n i)
-          sel := fun i => (s.circ.prog.data.before q).sel (locE a s.n i)
-          upd := fun i => (s.circ.prog.data.before q).upd (locE a s.n i) }
+        { sh := fun i => (s.circ.prog.data.before q).sh (E i)
+          pos := fun i => (s.circ.prog.data.before q).pos (E i)
+          sel := fun i => (s.circ.prog.data.before q).sel (E i)
+          upd := fun i => (s.circ.prog.data.before q).upd (E i) }
       input := s.circ.input
       input_norm := s.circ.input_norm
       m0 := s.circ.m0
       read := s.circ.read }
+
+/-- **The circuit `s` after the fixed locations `q`.** -/
+def after (s : KSpec A Out) {a : ℕ} (q : Fin a → Σ σ : A.Sh, (Fin (A.ar σ) ↪ s.B) × A.P σ) :
+    KSpec A Out :=
+  s.mix q (locE a s.n)
 
 /-- **The part of a fault path in the given circuit.** -/
 def tail {a n : ℕ} (Φ : Finset (Fin (a + n + 2))) : Finset (Fin (n + 2)) :=

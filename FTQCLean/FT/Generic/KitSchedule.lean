@@ -25,7 +25,8 @@ has such a schedule.
 ## Main definitions
 
 * `Kit.Prog.IsSched`, `Kit.Prog.IsFull`: valid schedules; schedules without idle systems.
-* `Kit.KSpec.InTimeSteps`: a circuit in time steps with a wait location on every idle system.
+* `Kit.KSpec.InTimeSteps`: a circuit in time steps with a wait location on every idle system;
+  `Kit.KSpec.InTimeStepsCut`: with a position between two time steps.
 * `Kit.InTimeSteps`: a gadget table whose gadgets run in time steps with every system in a location.
 
 ## Main statements
@@ -75,6 +76,16 @@ Definition 10.1): it has a valid schedule in which between its first and its las
 system has a location in every time step. -/
 def KSpec.InTimeSteps (s : KSpec A Out) : Prop :=
   ∃ τ : Fin (s.n + 2) → ℕ, s.circ.prog.IsSched id τ ∧ s.circ.prog.IsFull τ
+
+/-- **A circuit in time steps with the position `k` between two time steps** (Gottesman,
+Definition 10.1): the locations before the position `k` are those before a time. -/
+def KSpec.InTimeStepsCut (s : KSpec A Out) (k : ℕ) : Prop :=
+  ∃ (τ : Fin (s.n + 2) → ℕ) (c : ℕ), s.circ.prog.IsSched id τ ∧ s.circ.prog.IsFull τ ∧
+    ∀ i, i.val < k ↔ τ i < c
+
+theorem KSpec.InTimeStepsCut.inTimeSteps {s : KSpec A Out} {k : ℕ} (h : s.InTimeStepsCut k) :
+    s.InTimeSteps :=
+  h.imp fun _ ⟨_, h1, h2, _⟩ => ⟨h1, h2⟩
 
 variable {Lb' : Type} [Fintype Lb'] [DecidableEq Lb'] {A' : Alphabet Lb'} {W Sc Rb : Type}
   [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
@@ -364,10 +375,12 @@ theorem exists_ec_step (hc : ∀ c : W, ∀ q < D, ∃ i, te i = q ∧ id c ∈ 
   exact Prod.ext hx.symm ha
 
 /-- **The compiled circuit of a circuit in time steps runs in time steps**, wait locations
-included (Gottesman, Definitions 10.1, 10.6). -/
+included (Gottesman, Definitions 10.1, 10.6). The gadgets of a time step of the circuit and the
+error corrections after them take `T` time steps. -/
 theorem InTimeSteps.compile (hK : K.InTimeSteps id) {τ : Fin (n + 2) → ℕ}
     (hs : C.prog.IsSched id τ) (hf : C.prog.IsFull τ) :
-    ∃ τ', (K.compile C).prog.IsSched id τ' ∧ (K.compile C).prog.IsFull τ' := by
+    ∃ τ' T, (K.compile C).prog.IsSched id τ' ∧ (K.compile C).prog.IsFull τ' ∧
+      0 < T ∧ ∀ x, τ' x / T = τ (K.csrc C (K.locE C x)) := by
   obtain ⟨D, te, tg, ⟨he1, he2, he3⟩, hg⟩ := hK
   have hD : 0 < D := (Nat.zero_le _).trans_lt (he1 0)
   have hph : ∀ l, K.cphase C D te tg l < 2 * D := by
@@ -382,8 +395,11 @@ theorem InTimeSteps.compile (hK : K.InTimeSteps id) {τ : Fin (n + 2) → ℕ}
     have := Nat.mul_le_mul_right (2 * D) (Nat.succ_le_of_lt (not_le.1 hab))
     rw [Nat.succ_mul] at this
     omega
-  refine ⟨fun x => τ (K.csrc C (K.locE C x)) * (2 * D) + K.cphase C D te tg (K.locE C x),
-    fun x y hxy hle => ?_, fun x y z hx hy hxy => ?_⟩
+  refine ⟨fun x => τ (K.csrc C (K.locE C x)) * (2 * D) + K.cphase C D te tg (K.locE C x), 2 * D,
+    fun x y hxy hle => ?_, fun x y z hx hy hxy => ?_, by omega, fun x => by
+      dsimp only
+      rw [Nat.mul_comm _ (2 * D), Nat.mul_add_div (by omega), Nat.div_eq_of_lt (hph _),
+        Nat.add_zero]⟩
   · rw [image_id, image_id]
     suffices key : ∀ l l' : K.CLoc C, K.ckey C l < K.ckey C l' →
         τ (K.csrc C l') * (2 * D) + K.cphase C D te tg l' ≤
@@ -511,7 +527,8 @@ included (Gottesman, Definitions 10.1, 10.6), if the gadgets run in time steps. 
 theorem InTimeSteps.ftSpec {K : Kit A' A W Sc Rb} (hK : K.InTimeSteps id) {s : KSpec A' Out}
     (hs : s.InTimeSteps) : (K.ftSpec s).InTimeSteps := by
   obtain ⟨τ, h1, h2⟩ := hs
-  exact hK.compile h1 h2
+  obtain ⟨τ', _, h3, h4, -⟩ := hK.compile h1 h2
+  exact ⟨τ', h3, h4⟩
 
 /-- **Every level of the concatenation runs in time steps**, wait locations included. -/
 theorem InTimeSteps.towerF [Inhabited Lb] {K : Kit A A W Sc Rb} (hK : K.InTimeSteps id)

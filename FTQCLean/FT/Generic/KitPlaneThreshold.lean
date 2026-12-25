@@ -240,8 +240,9 @@ the simulations of a word, with enough rounds of distillation, at all high level
 concatenation of the code.
 
 **Scope restriction:** ideal circuits without intermediate measurements; the grid has two
-dimensions. The protocol on two lines of Figure 15.3 is proved for the 7-qubit code, and the
-protocol on one line for the code `[[25, 1, 5]]`. -/
+dimensions. The theorem on two parallel lines (Figure 15.3) is `StabKit.threshold_twoLines_gateSet`
+of `FTQCLean.FT.Generic.KitTwoLines`; the protocol on one line is proved for the code
+`[[25, 1, 5]]`. -/
 theorem exists_plane_threshold (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) :
     ∃ p₀ : ℝ, 0 < p₀ ∧ ∀ p, 0 ≤ p → p < p₀ → ∀ {κ : Type} [Fintype κ] [DecidableEq κ] {G : Type}
       [Finite G] {η : G → Type} [∀ g, Fintype (η g)] [∀ g, DecidableEq (η g)]

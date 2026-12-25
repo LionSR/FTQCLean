@@ -207,7 +207,7 @@ theorem singleton_eq_univ {W : Type} (q : W) :
 (Gottesman, Section 15.3.1). -/
 theorem runsOK_copy {q c : W} (hk : (WLoc.copy q c).Ok bit) {m : ℕ} :
     RunsOK (cpB K.L) K.code bit K.pass t m (WLoc.copy q c)
-      (singleton_subset_iff.2 (mem_insert_self _ _)) (K.gadL (WLoc.copy q c)) := by
+      (singleton_subset_iff.2 (mem_insert_self _ _)) (K.gadBody (WLoc.copy q c)) := by
   classical
   intro r s hs hsum l z z' hz hwr ρ hρ B hB
   obtain ⟨s₁, s₂, z₁, B₁, B₂, rfl, h₁, h₂, rfl⟩ := WRun.of_append hB

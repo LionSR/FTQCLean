@@ -8,8 +8,8 @@ import FTQCLean.FT.MFGeneral.KitGad
 # Every location of a circuit without measurement has a gadget (Section 15.3.1)
 
 Gottesman, Section 15.3.1 (pp. 286–291). For every kit with measurements the gadgets
-`MeasKit.gadL` without measurement satisfy the GPP and the GCP on runs, for every location of a
-circuit with classical wires (`MeasKit.runsOK_gadL`): `CNOT`, `H`, powers of the phase gate,
+`MeasKit.gadBody` without measurement satisfy the GPP and the GCP on runs, for every location of a
+circuit with classical wires (`MeasKit.runsOK_gadBody`): `CNOT`, `H`, powers of the phase gate,
 preparations of `|0⟩` and of the magic state `T|+⟩`, Pauli and phase gates controlled by bits,
 copies of qubits onto bits, reversible gates on bits, resets, and waiting qubits and bits.
 
@@ -49,7 +49,7 @@ theorem pair_eq_univ (a b : W) :
 
 omit [Fintype W] in
 /-- The gadget of the preparation of a magic state. -/
-theorem gadL_prepT (q : W) : K.gadL (MFGad.prepT q) =
+theorem gadBody_prepT (q : W) : K.gadBody (MFGad.prepT q) =
     K.runs {q} ∅ q (.prepT ⟨q, mem_singleton_self _⟩) := by
   have h : ∃ a, WLoc.prep {q} (MFGad.tState q) = MFGad.prepT a := ⟨q, rfl⟩
   have h1 : ∀ a, a = q → K.runs {a} ∅ a (.prepT ⟨a, mem_singleton_self _⟩) =
@@ -65,7 +65,7 @@ theorem prep_eq_prep0 {W : Type} {S : Finset W} {ζ : Lab S → ℂ} {q : W} (hS
   exact congrArg (WLoc.prep {q}) (funext hζ)
 
 /-- The gadget of the preparation of `|0⟩`. -/
-theorem gadL_prep0 {q : W} (hq : MFGad.prep0 q ∈ mfDom bit) : K.gadL (MFGad.prep0 q) =
+theorem gadBody_prep0 {q : W} (hq : MFGad.prep0 q ∈ mfDom bit) : K.gadBody (MFGad.prep0 q) =
     K.runs {q} ∅ q (.prep0 ⟨q, mem_singleton_self _⟩) := by
   have h : ¬∃ a, MFGad.prep0 q = MFGad.prepT a := fun ⟨a, ha⟩ =>
     prepT_notMem_mfDom bit a (ha ▸ hq)
@@ -80,10 +80,10 @@ theorem gadL_prep0 {q : W} (hq : MFGad.prep0 q ∈ mfDom bit) : K.gadL (MFGad.pr
 /-- **The gadget of every location satisfies the GPP and the GCP on runs** with at most `t`
 faults, that of the preparation of a magic state without fault (Gottesman, Section 15.3.1,
 Definitions 10.10, 10.11). -/
-theorem runsOK_gadL {k : WLoc W} (hk : k ∈ mfDomT bit) {m : ℕ}
+theorem runsOK_gadBody {k : WLoc W} (hk : k ∈ mfDomT bit) {m : ℕ}
     (hT : k ∈ (tFr : Set (WLoc W)) → m = 0) :
     ∃ (qs : Finset W) (hqs : qs ⊆ k.supp), (∀ w ∈ k.supp, bit w = false ↔ w ∈ qs) ∧
-      RunsOK (cpB K.L) K.code bit K.pass t m k hqs (K.gadL k) := by
+      RunsOK (cpB K.L) K.code bit K.pass t m k hqs (K.gadBody k) := by
   have hft : true ≠ false := Bool.false_ne_true.symm
   rcases hk with ⟨hk, hp⟩ | ⟨a, ha, rfl⟩
   · cases k with
@@ -121,7 +121,8 @@ theorem runsOK_gadL {k : WLoc W} (hk : k ∈ mfDomT bit) {m : ℕ}
       have hb : ∀ w ∈ (WLoc.prep {q} ζ).supp, bit w = false := hk.1
       have hq : MFGad.prep0 q ∈ mfDom bit := he ▸ ⟨hk, hp⟩
       refine ⟨{q}, subset_rfl, fun w hw => iff_of_true (hb w hw) hw, ?_⟩
-      rw [show K.gadL (WLoc.prep {q} ζ) = _ from (congrArg K.gadL he).trans (K.gadL_prep0 hq)]
+      rw [show K.gadBody (WLoc.prep {q} ζ) = _ from
+        (congrArg K.gadBody he).trans (K.gadBody_prep0 hq)]
       refine K.runsOK_runs (k₀ := .prep {q} ζ) subset_rfl (empty_subset _)
           (disjoint_empty_right _) (fun w hw h => absurd ((hb w hw).symm.trans h) hft.symm)
           (fun w hw => absurd hw (notMem_empty _))
@@ -213,7 +214,7 @@ theorem runsOK_gadL {k : WLoc W} (hk : k ∈ mfDomT bit) {m : ℕ}
   · have hb : ∀ w ∈ (MFGad.prepT a).supp, bit w = false := fun w hw => by
       rw [mem_singleton.1 hw]; exact ha
     refine ⟨{a}, subset_rfl, fun w hw => iff_of_true (hb w hw) hw, ?_⟩
-    rw [K.gadL_prepT]
+    rw [K.gadBody_prepT]
     refine K.runsOK_runs (k₀ := MFGad.prepT a) subset_rfl (empty_subset _)
         (disjoint_empty_right _) (fun w hw h => absurd ((hb w hw).symm.trans h) hft.symm)
         (fun w hw => absurd hw (notMem_empty _))

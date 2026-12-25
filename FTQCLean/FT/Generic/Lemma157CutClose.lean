@@ -29,10 +29,13 @@ and locally bounded. Hamiltonian noise (Definition 15.2) and independent coheren
 * `Kit.ACircuit.IsCutFamily`: **the fault-path operators with an operator between two locations.**
 * `Kit.ACircuit.CutClose`: the outcome distributions of all these families of the rate `p`, from all
   initial states, are within `ε` of a distribution.
+* `Kit.KSpec.CutSim`: **a circuit that simulates another one with an operator between two
+  locations.**
 
 ## Main statements
 
-* `Kit.cutClose_levSeq`: **the outcome distribution for a computation on a prepared input.**
+* `Kit.KSpec.CutSim.cutClose`: **the outcome distribution for a computation on a prepared input.**
+* `Kit.cutSim_levSeq`: the simulation by the levels of a concatenation.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Theorem 15.5, Lemma 15.7, Sections 15.8.2 and 15.8.3, eqs. (15.97)-(15.104).
@@ -87,63 +90,121 @@ theorem CutClose.of_statDist_le (h : CutClose.{w} C k p τ ε)
 
 end ACircuit
 
-variable {Lb : ℕ → Type} [∀ m, Fintype (Lb m)] [∀ m, DecidableEq (Lb m)] [∀ m, Inhabited (Lb m)]
-  {A : ∀ m, Alphabet (Lb m)} {W Sc Rb : ℕ → Type} [∀ m, Fintype (W m)] [∀ m, DecidableEq (W m)]
-  [∀ m, Fintype (Rb m)] [∀ m, DecidableEq (Rb m)] [∀ m, Nonempty (W m)] [∀ m, Fintype (Sc m)]
-  [∀ m, DecidableEq (Sc m)] {Out : Type} [Fintype Out] [DecidableEq Out]
-  {K : ∀ m, Kit (A (m + 1)) (A m) (W m) (Sc m) (Rb m)} {fr : ∀ m, (A m).Sh → Bool} {t : ℕ}
-  {L : ℕ} {s : KSpec (A L) Out}
+/-! ### Simulations with an operator between two locations -/
+
+section CutSim
+
+variable {Lb Lb' Lb'' : Type} [Fintype Lb] [DecidableEq Lb] [Fintype Lb'] [DecidableEq Lb']
+  [Fintype Lb''] [DecidableEq Lb''] {A : Alphabet Lb} {A' : Alphabet Lb'} {A'' : Alphabet Lb''}
+  {Out : Type}
+
+/-- **A circuit `s'` simulates `s`, with an operator before the location `k'` of `s'` for an
+operator before the location `k` of `s`** (Gottesman, Lemma 15.7 with eqs. (15.62)-(15.69)). There
+are a linear map `Lg` of the inserted operators that keeps the identity and isometries, and one
+decoder that maps the fault runs of `s'` on `Φ` with the operator `Lg U` to fault runs of `s` on
+`bad Φ` with the operator `U`. For locally bounded families with the rates `ρ'` the sums over the
+fault paths with the same bad locations are locally bounded with the rates `ρ`. -/
+def KSpec.CutSim (s' : KSpec A' Out) (k' : ℕ) (ρ' : Fin (s'.n + 2) → ℝ) (s : KSpec A Out) (k : ℕ)
+    (ρ : Fin (s.n + 2) → ℝ) : Prop :=
+  ∃ (bad : Finset (Fin (s'.n + 2)) → Finset (Fin (s.n + 2)))
+    (Lg : Matrix (s.B → Lb) (s.B → Lb) ℂ →ₗ[ℂ] Matrix (s'.B → Lb') (s'.B → Lb') ℂ)
+    (J : Type) (_ : Fintype J) (Dec : (s'.circ.Rec × (s'.B → Lb') → ℂ) →ₗ[ℂ]
+      ((s.circ.Rec × (s.B → Lb)) × J → ℂ)),
+    Lg 1 = 1 ∧ (∀ U, Uᴴ * U = 1 → (Lg U)ᴴ * Lg U = 1) ∧
+    (∀ U, IsSpanDecoder (s'.circ.cutSpan (Lg U) k') (s.circ.cutSpan U k) bad s'.circ.readR
+      s.circ.readR J Dec) ∧
+    ∀ (E : Type w) [NormedAddCommGroup E] [NormedSpace ℝ E] (Wt : Finset (Fin (s'.n + 2)) → E),
+      IsLocallyBounded Wt ρ' → IsLocallyBounded (fun Ω => ∑ Φ with bad Φ = Ω, Wt Φ) ρ
+
+theorem KSpec.CutSim.refl (s : KSpec A Out) (k : ℕ) (ρ : Fin (s.n + 2) → ℝ) :
+    s.CutSim.{w} k ρ s k ρ := by
+  refine ⟨fun Φ => Φ, LinearMap.id, Unit, inferInstance, idDec _, rfl, fun _ h => h,
+    fun _ => IsSpanDecoder.refl _ _, fun E _ _ Wt hW => ?_⟩
+  have h : (fun Ω => ∑ Φ with Φ = Ω, Wt Φ) = Wt := by
+    funext Ω
+    rw [filter_eq', ite_eq_left (mem_univ _)]
+    exact sum_singleton _ _
+  rw [h]
+  exact hW
+
+/-- **Simulations compose.** -/
+theorem KSpec.CutSim.trans {s'' : KSpec A'' Out} {s' : KSpec A' Out} {s : KSpec A Out}
+    {k'' k' k : ℕ} {ρ'' : Fin (s''.n + 2) → ℝ} {ρ' : Fin (s'.n + 2) → ℝ} {ρ : Fin (s.n + 2) → ℝ}
+    (h₁ : s''.CutSim.{w} k'' ρ'' s' k' ρ') (h₂ : s'.CutSim.{w} k' ρ' s k ρ) :
+    s''.CutSim.{w} k'' ρ'' s k ρ := by
+  obtain ⟨bad₁, Lg₁, J₁, _, D₁, h1, h2, h3, h4⟩ := h₁
+  obtain ⟨bad₂, Lg₂, J₂, _, D₂, h5, h6, h7, h8⟩ := h₂
+  refine ⟨fun Φ => bad₂ (bad₁ Φ), Lg₁ ∘ₗ Lg₂, J₂ × J₁, inferInstance, compDec D₁ D₂,
+    (congrArg Lg₁ h5).trans h1, fun U hU => h2 _ (h6 U hU), fun U => (h3 (Lg₂ U)).comp (h7 U),
+    fun E _ _ Wt hW => ?_⟩
+  exact (congrArg (IsLocallyBounded · _) (funext fun Ω => sum_filter_comp_eq bad₁ bad₂ Wt Ω)).mpr
+    (h8 E _ (h4 E Wt hW))
+
+variable [Fintype Out] [DecidableEq Out]
 
 /-- **The outcome distribution for a computation on a prepared input** (Gottesman, Theorem 15.5,
-eqs. (15.97)-(15.104)): let the shapes `Q` idle at every level, and let the first location on every
-system of `s`, from the beginning and from the location `k` on, have a shape in `Q`. Let the runs of
-`s` on the good fault paths `𝒢` with the unitary operator `U o` before the location `k` give the
-outcome `o`, and let those with the operator `1 - ∑ o, c o • U o` vanish. Then for a coherent family
-of the simulation by `L` levels with the rate `p`, the outcome distribution from every initial state
-is within `e (2 + 3 e)` of `‖c o‖ ^ 2`, `e` the total amplitude of the fault paths outside `𝒢` at
-the rates `ρ` of the sums over the fault paths with the same bad locations. -/
-theorem cutClose_levSeq (hK : ∀ m, (K m).IsFTF t (fr (m + 1)))
-    (hsz : ∀ m σ, fr (m + 1) σ = true → t + 1 ≤ (K m).ng σ + 2) {Q : ∀ m, (A m).Sh → Prop}
-    (hQ : ∀ m σ, Q (m + 1) σ → (K m).Idle (Q m) σ) {k : ℕ} (hk : k ≤ s.n + 2)
-    (hf : s.circ.FirstIn (Q L) 0) (hf' : s.circ.FirstIn (Q L) k) {p : ℝ} {ρ : Fin (s.n + 2) → ℝ}
-    (hq : ∀ (E : Type w) [NormedAddCommGroup E] [NormedSpace ℝ E]
-      (Wt : Finset (Fin ((levSeq K L s).n + 2)) → E), IsLocallyBounded Wt (fun _ => p) →
-        IsLocallyBounded (fun Ω => ∑ Φ with badSeqF K fr t L s Φ = Ω, Wt Φ) ρ)
+eqs. (15.97)-(15.104)): let the circuit `s'` simulate `s`. Let the runs of `s` on the good fault
+paths `𝒢` with the unitary operator `U o` before the location `k` give the outcome `o`, and let
+those with the operator `1 - ∑ o, c o • U o` vanish. Then for a coherent family of `s'` with the
+rate `p`, the outcome distribution from every initial state is within `e (2 + 3 e)` of
+`‖c o‖ ^ 2`, `e` the total amplitude of the fault paths outside `𝒢` at the rates `ρ`. -/
+theorem KSpec.CutSim.cutClose {s' : KSpec A' Out} {s : KSpec A Out} {k' k : ℕ} {p : ℝ}
+    {ρ : Fin (s.n + 2) → ℝ} (h : s'.CutSim.{w} k' (fun _ => p) s k ρ)
     {𝒢 : Set (Finset (Fin (s.n + 2)))} {e : ℝ} (he : AmpLE.{w} 𝒢 ρ e)
-    {U : Out → Matrix (s.B → Lb L) (s.B → Lb L) ℂ} (hU : ∀ o, (U o)ᴴ * U o = 1) {c : Out → ℂ}
+    {U : Out → Matrix (s.B → Lb) (s.B → Lb) ℂ} (hU : ∀ o, (U o)ᴴ * U o = 1) {c : Out → ℂ}
     (hc : ∑ o, ‖c o‖ ^ 2 = 1)
     (h0 : ∀ Φ ∈ 𝒢, ∀ ξ ∈ s.circ.cutSpan (1 - ∑ o, c o • U o) k Φ, ξ = 0)
     (hG : ∀ o, ∀ Φ ∈ 𝒢, ∀ ξ ∈ s.circ.cutSpan (U o) k Φ, ∀ p, s.circ.readR p ≠ o → ξ p = 0) :
-    (levSeq K L s).circ.CutClose.{w} (cutSeq K L s k) p (fun o => ‖c o‖ ^ 2)
-      (e * (2 + 3 * e)) := by
+    s'.circ.CutClose.{w} k' p (fun o => ‖c o‖ ^ 2) (e * (2 + 3 * e)) := by
   intro H₀ H _ _ _ _ Wt hW h₀ h1
-  obtain ⟨J, hJ, Dec, hDec⟩ := exists_seqDec_cut (Q := Q) hK hsz hQ L s
-  have hDec' := fun U => hDec U k hk hf hf'
-  have hV : ∀ {U : Matrix (s.B → Lb L) (s.B → Lb L) ℂ}, Uᴴ * U = 1 →
-      (logSeq K L s U)ᴴ * logSeq K L s U = 1 := fun hU => logSeq_isometry K L s hU
-  have h := statDist_le_of_dec_of_sum (E := {U : Matrix (s.B → Lb L) (s.B → Lb L) ℂ // Uᴴ * U = 1})
-    (S₁ := fun U => s.circ.cutSpan U.val k) (g := s.circ.readR) (fun U => hDec' U.val)
-    (Wt := fun U Φ => Wt Φ (logSeq K L s U.val)) (fun U Φ h => hW.mem _ Φ h) (ρ := ρ)
-    (fun U => hq _ _ (hW.bound _ (hV U.property))) he (u := fun o => ⟨U o, hU o⟩) hc
+  obtain ⟨bad, Lg, J, hJ, Dec, hLg1, hLg, hDec, hq⟩ := h
+  have h := statDist_le_of_dec_of_sum (E := {U : Matrix (s.B → Lb) (s.B → Lb) ℂ // Uᴴ * U = 1})
+    (S₁ := fun U => s.circ.cutSpan U.val k) (g := s.circ.readR) (fun U => hDec U.val)
+    (Wt := fun U Φ => Wt Φ (Lg U.val)) (fun U Φ h => hW.mem _ Φ h) (ρ := ρ)
+    (fun U => hq _ _ (hW.bound _ (hLg _ U.property))) he (u := fun o => ⟨U o, hU o⟩) hc
     (v := ⟨1, by rw [conjTranspose_one, one_mul]⟩) (h₀ := h₀) (fun Φ hΦ => ?_) hG h1.le
-    fun U => (hW.norm _ (hV U.property) h₀).trans h1
-  · simp only [logSeq_one] at h
+    fun U => (hW.norm _ (hLg _ U.property) h₀).trans h1
+  · simp only [hLg1] at h
     exact h
   · -- the operator that vanishes on the prepared state
-    have h2 : decI Dec (hDec' 1).isRec.1 (Wt Φ (logSeq K L s (1 - ∑ o, c o • U o)) h₀) = 0 := by
-      have h3 := (hDec' (1 - ∑ o, c o • U o)).decI_mem (hW.mem _ Φ h₀)
+    have h2 : decI Dec (hDec 1).isRec.1 (Wt Φ (Lg (1 - ∑ o, c o • U o)) h₀) = 0 := by
+      have h3 := (hDec (1 - ∑ o, c o • U o)).decI_mem (hW.mem _ Φ h₀)
       refine Submodule.span_induction (p := fun Ψ _ => Ψ = 0) ?_ rfl
         (fun Ψ Ψ' _ _ h h' => by rw [h, h', add_zero]) (fun c Ψ _ h => by rw [h, smul_zero]) h3
       rintro _ ⟨ξ, hξ, h, rfl⟩
       rw [h0 _ hΦ ξ hξ]
       exact PiLp.ext fun p => (tensV_apply _ h p).trans (zero_smul ℂ h)
-    let Lg : Matrix (s.B → Lb L) (s.B → Lb L) ℂ →ₗ[ℂ] _ :=
-      ⟨⟨logSeq K L s, logSeq_add K L s⟩, logSeq_smul K L s⟩
-    change decI Dec (hDec' 1).isRec.1 ((Wt Φ ∘ₗ Lg) (1 - ∑ o, c o • U o) h₀) = 0 at h2
+    change decI Dec (hDec 1).isRec.1 ((Wt Φ ∘ₗ Lg) (1 - ∑ o, c o • U o) h₀) = 0 at h2
     rw [map_sub, map_sum, _root_.sub_apply, _root_.sum_apply, map_sub, sub_eq_zero, map_sum] at h2
     refine h2.trans (sum_congr rfl fun o _ => ?_)
     rw [map_smul, _root_.smul_apply, map_smul]
     rfl
+
+end CutSim
+
+variable {Lb : ℕ → Type} [∀ m, Fintype (Lb m)] [∀ m, DecidableEq (Lb m)] [∀ m, Inhabited (Lb m)]
+  {A : ∀ m, Alphabet (Lb m)} {W Sc Rb : ℕ → Type} [∀ m, Fintype (W m)] [∀ m, DecidableEq (W m)]
+  [∀ m, Fintype (Rb m)] [∀ m, DecidableEq (Rb m)] [∀ m, Nonempty (W m)] [∀ m, Fintype (Sc m)]
+  [∀ m, DecidableEq (Sc m)] {Out : Type}
+  {K : ∀ m, Kit (A (m + 1)) (A m) (W m) (Sc m) (Rb m)} {fr : ∀ m, (A m).Sh → Bool} {t : ℕ}
+  {L : ℕ} {s : KSpec (A L) Out}
+
+/-- **The simulation by `L` levels with an operator between two locations** (Gottesman, Lemma 15.7,
+eqs. (15.62)-(15.69)): let the shapes `Q` idle at every level, and let the first location on every
+system of `s`, from the beginning and from the location `k` on, have a shape in `Q`. Then the
+simulation by `L` levels simulates `s` with an operator before the location `k`, for the rates `ρ`
+of the sums over the fault paths with the same bad locations. -/
+theorem cutSim_levSeq (hK : ∀ m, (K m).IsFTF t (fr (m + 1)))
+    (hsz : ∀ m σ, fr (m + 1) σ = true → t + 1 ≤ (K m).ng σ + 2) {Q : ∀ m, (A m).Sh → Prop}
+    (hQ : ∀ m σ, Q (m + 1) σ → (K m).Idle (Q m) σ) {k : ℕ} (hk : k ≤ s.n + 2)
+    (hf : s.circ.FirstIn (Q L) 0) (hf' : s.circ.FirstIn (Q L) k) {p : ℝ} {ρ : Fin (s.n + 2) → ℝ}
+    (hq : ∀ (E : Type w) [NormedAddCommGroup E] [NormedSpace ℝ E]
+      (Wt : Finset (Fin ((levSeq K L s).n + 2)) → E), IsLocallyBounded Wt (fun _ => p) →
+        IsLocallyBounded (fun Ω => ∑ Φ with badSeqF K fr t L s Φ = Ω, Wt Φ) ρ) :
+    (levSeq K L s).CutSim.{w} (cutSeq K L s k) (fun _ => p) s k ρ := by
+  obtain ⟨J, hJ, Dec, hDec⟩ := exists_seqDec_cut (Q := Q) hK hsz hQ L s
+  exact ⟨badSeqF K fr t L s, ⟨⟨logSeq K L s, logSeq_add K L s⟩, logSeq_smul K L s⟩, J, hJ, Dec,
+    logSeq_one K L s, fun U hU => logSeq_isometry K L s hU, fun U => hDec U k hk hf hf', hq⟩
 
 end Kit
 

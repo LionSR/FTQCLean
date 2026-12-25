@@ -20,9 +20,11 @@ statistics … The probability that we will need more than `N` steps to succeed 
 group `ℤ_q`. In this case, the probability that we will need more than `N` steps decreases
 exponentially with `N`."
 
-The outcome sequences of `N` steps are the `2^N` maps `Fin N → Bool`, all equally likely; the
-probability that the walk started at `x` has not reached the target `t` by step `N` is
-`#{s | ∀ k ≤ N, x + p_k(s) ≠ t} / 2^N`.
+The outcome sequences of `N` steps are the `2^N` maps `Fin N → Bool`, all equally likely: each
+outcome of one gadget has probability `1/2` whatever its input state
+(`FaceStateConversion.zz_teleportation_prob`), so the outcomes of successive gadgets are
+independent fair bits. The probability that the walk started at `x` has not reached the target
+`t` by step `N` is `#{s | ∀ k ≤ N, x + p_k(s) ≠ t} / 2^N`.
 
 ## Main statements
 

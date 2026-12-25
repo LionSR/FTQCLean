@@ -947,7 +947,7 @@ theorem exists_wspec_compileMF : ∃ Ws : WSpec (B × ECQ2) (D.n1G ECGad.mf) Out
       omega
     rw [e]
     simp only [Equiv.apply_symm_apply, slotK, WLoc.supp_map, Finset.mem_map']
-    exact hn _ (by omega) (by omega)
+    exact fun hc => absurd hc (hn _ (by omega) (by omega))
   exact ⟨{ bit := fun x => mfBit x.2
            kind := fun p => D.slotK κ kc (D.locEqG ECGad.mf p)
            ok := fun p => (hK _).1

@@ -92,9 +92,10 @@ the accuracy `ε` of the fresh-ancilla circuit as its input. Waiting ancillas ar
 time of their use (`k` damping steps on the reused qubit just before the preparation): their
 waiting runs in parallel with the rest of the computation, on qubits that the other steps do not
 touch, and the commutation of these steps is not formalized. Algorithmic cooling for general
-non-unital channels (the book omits the analysis; the three-bit step is in `NonUnitalCooling`),
-and the optimality of polynomial overhead for dephasing (stated in the book without proof), are
-not formalized.
+non-unital channels (the book omits the analysis; the three-bit step is in `NonUnitalCooling`)
+is not formalized. The optimality of polynomial overhead for dephasing, stated in the book
+without proof, is `FTQCLean.FT.Assumptions.DephasingStorage` (storage of one qubit, after
+arXiv:1301.1995).
 -/
 
 open Matrix Finset IndependentNoise NonUnital

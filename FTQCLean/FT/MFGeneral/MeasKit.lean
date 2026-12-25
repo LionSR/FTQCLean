@@ -22,7 +22,7 @@ This file defines these kits and the gadgets without measurement made of them.
 
 * `MLoc.logSet`: the ideal logical operators of a location with a given outcome.
 * `MeasKit t`: a fault-tolerant kit with measurements.
-* `MeasKit.gadL`, `MeasKit.ecL`: the gadgets without measurement.
+* `MeasKit.gadBody`, `MeasKit.ecL`: the gadgets without measurement.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–291), Definitions 10.10, 10.11, 10.17, 10.18.
@@ -269,7 +269,7 @@ open Classical in
 bits act transversally, the gates on the copies `i` of the bits; the other gadgets are
 translations of the programs of the kit; the outcome of a measurement is added to the copies of
 a bit by independent processors. -/
-noncomputable def gadL : WLoc W → List (WLoc (W × K.X))
+noncomputable def gadBody : WLoc W → List (WLoc (W × K.X))
   | .idle S => (univ : Finset K.A).toList.map fun a => (WLoc.idle S).map (wx (.inl a))
   | .hold S => (univ : Finset (Fin K.L)).toList.map fun i =>
       (WLoc.hold S).map (wx (.inr (.inl i)))
