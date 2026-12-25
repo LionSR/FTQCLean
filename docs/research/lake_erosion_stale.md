@@ -166,7 +166,7 @@ Here `τ = (t + 1) v`.
 
 The compared stale values `2N - t` decrease. Comparing two stale values compares `m₀` at the two
 far ends of the rays, so the oscillation cannot last forever. It lasts about as long as the initial
-messages are large. The simulation (`scratch osc3.py`/`osc4.py`) clears at `2N + O(v)` for
+messages are large. The simulation (`lake_erosion_stale/osc4.py`) clears at `2N + O(v)` for
 `v = 2 … 20`.
 
 **Lean.** `LakeFin.not_erosionV (hv : 2 ≤ v) (C C₀ : ℕ) : ¬ ErosionV v C C₀`.
