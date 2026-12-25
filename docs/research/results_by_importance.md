@@ -1313,8 +1313,10 @@ and none of this has been refereed.
   Thm 14 via `(|0⟩|c₀⟩ + |1⟩|c₁⟩)/√2` works exactly for pure codes (`A_Ψ = x A_C + y (B_C − A_C)`).
   Not readable from here: Rains, IEEE TIT 44 (1998), and Nebe–Rains–Sloane Thm 13.4.1. So the
   quantum Hamming bound is unconditional for `n ≥ 6t − 1` (every `t`), for pure codes, and for every
-  `n` when `t ≤ 7` (shadow certificates valid for general codes; in Lean for `t ≤ 3`); impure codes
-  with `t ≥ 8` and `n < 6t − 1` rest on the citation.
+  `n` when `t ≤ 9` (exact Farkas certificates of the general-code shadow LP at `n = 6t − 2`, checked
+  in integers, `qhb/rains_certs/`; in Lean for `t ≤ 3`); impure codes with `t ≥ 10` and
+  `n < 6t − 1` rest on the citation. The reduction to Thm 14 cannot cover impure codes: the
+  Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
