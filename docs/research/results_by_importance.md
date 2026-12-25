@@ -165,7 +165,9 @@ and none of this has been refereed.
    Pauli steps to a nontrivial logical operator passes an energy above `log₂₀ L − 1` (`L ≥ 100`),
    for X and Z errors; the no-strings rule is proved with `α = 7` (the source cites `α = 15`) by a
    new argument, a charge map into `F₄[t]` whose order at `t = 0` separates cancelling charges.
-   Not done: the source's Theorems 2 and 3.
+   The source's Lemma 2 and Proposition 1 have gaps, recorded in
+   `docs/paper-gaps/bh11_energy_barrier_lemma2.tex`. Not done: the source's Theorems 2 and 3, and
+   the matching upper bound.
    Not proved: the exact exponent; the source assumes `Lt ≤ L/2`, here
    `3 Lt ≤ L`; windowed decoding for longer memories; noise is per space-time site.
 
