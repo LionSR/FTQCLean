@@ -328,4 +328,129 @@ theorem IsExtraWire.unique (ht : t₁ < t₂) {n n' : ℕ} {q q' : Qubit m T}
       simp only [Qubit.h.injEq, Qubit.v.injEq, Qubit.xa.injEq, Qubit.za.injEq, reduceCtorEq,
         Fin.ext_iff, and_false] <;> omega
 
+/-- The additional rate of a wire, in units of `1/15`. -/
+def wireBoost (a b : CheckBasis) : Qubit m T → ℝ
+  | .v _ _ => if a = b then 5 else 6
+  | _ => 6
+
+theorem extraRate_le {n : ℕ} {e : Sym2 (ℤ × ℤ × ℤ)} {op : TimedOp (Qubit m T)}
+    (hop : HasOp b n op) (h : extraRate a b k t₁ t₂ n e op ≠ 0) :
+    ∃ q ∈ op.support, IsExtraWire a b k t₁ t₂ n (q.role a) ∧
+      link a (n + 1) (q.role a) = some e ∧
+        extraRate a b k t₁ t₂ n e op ≤ wireBoost a b (q.role a) := by
+  obtain ⟨q, hq, hw, hl⟩ := isExtraWire_of_extraRate hop h
+  refine ⟨q, hq, hw, hl, ?_⟩
+  cases op with
+  | cnot c t =>
+    have h6 : extraRate a b k t₁ t₂ n e (.cnot c t) ≤ 6 := by
+      simp only [extraRate]
+      split_ifs <;> norm_num
+    refine h6.trans (le_of_eq ?_)
+    cases hr : q.role a with
+    | v i Y =>
+      rw [hr] at hw
+      by_cases hab : a = b
+      · simp only [IsExtraWire, ite_eq_left hab] at hw
+        exfalso
+        cases c <;> cases t <;> simp only [HasOp, HasCNOT] at hop <;> omega
+      · simp only [IsExtraWire, ite_eq_right hab] at hw
+    | _ => rfl
+  | idle q' =>
+    simp only [extraRate] at h ⊢
+    split_ifs at h ⊢
+    · unfold wireBoost
+      split <;> (try split_ifs) <;> norm_num
+    · exact absurd rfl h
+  | _ => exact absurd rfl h
+
+/-- **The additional rate of a link** is that of its only wire with an additional rate. -/
+theorem sum_extraRate_le (ht : t₁ < t₂) {e : Sym2 (ℤ × ℤ × ℤ)} {x : ℝ} (hx0 : 0 ≤ x)
+    (hx : ∀ n (q : Qubit m T), IsExtraWire a b k t₁ t₂ n q → link a (n + 1) q = some e →
+      wireBoost a b q ≤ x) :
+    ∑ n : Fin (8 * T + 8), ∑ op ∈ (circuit b m T).ops n, extraRate a b k t₁ t₂ n e op ≤ x := by
+  by_cases h : ∃ n : Fin (8 * T + 8), ∃ op ∈ (circuit b m T).ops n,
+      extraRate a b k t₁ t₂ n e op ≠ 0
+  · obtain ⟨n, op, hop, hne⟩ := h
+    obtain ⟨q, hq, hw, hl, hle⟩ := extraRate_le (mem_ops.1 hop) hne
+    have huniq : ∀ n' : Fin (8 * T + 8), ∀ op' ∈ (circuit b m T).ops n',
+        extraRate a b k t₁ t₂ n' e op' ≠ 0 → n' = n ∧ op' = op := by
+      intro n' op' hop' hne'
+      obtain ⟨q', hq', hw', hl', -⟩ := extraRate_le (mem_ops.1 hop') hne'
+      obtain ⟨h1, h2⟩ := hw'.unique ht hw hl' hl
+      obtain rfl : n' = n := Fin.ext h1
+      have h3 : q' = q := by rw [← Qubit.role_role a q', h2, Qubit.role_role]
+      exact ⟨rfl, (mem_ops.1 hop').eq_of_mem_support (mem_ops.1 hop) hq' (h3 ▸ hq)⟩
+    rw [sum_eq_single n, sum_eq_single op]
+    · exact hle.trans (hx n _ hw hl)
+    · intro op' hop' hne'
+      by_contra h
+      exact hne' (huniq n op' hop' h).2
+    · exact fun h => absurd hop h
+    · intro n' _ hne'
+      refine sum_eq_zero fun op' hop' => ?_
+      by_contra h
+      exact hne' (huniq n' op' hop' h).1
+    · exact fun h => absurd (mem_univ _) h
+  · push Not at h
+    rw [sum_eq_zero fun n _ => sum_eq_zero fun op hop => h n op hop]
+    exact hx0
+
+theorem rebase_rebase {n : ℕ} {op : TimedOp (Qubit m T)} (h : HasOp b n op) :
+    rebase b (rebase a op) = op := by
+  cases op with
+  | prep b' q => cases q <;> simp only [HasOp] at h <;> simp only [rebase, h.1]
+  | meas b' q => cases q <;> simp only [HasOp] at h <;> simp only [rebase, h.1]
+  | _ => rfl
+
+theorem sum_seam_ops {n : ℕ} (g : TimedOp (Qubit m T) → ℝ) :
+    ∑ op ∈ (seamCircuit b m T k t₁ t₂).ops n, g op =
+      ∑ op ∈ (circuit b m T).ops n, (convert b k t₁ t₂ n op).elim 0 g := by
+  classical
+  refine (sum_biUnion fun op hop op' hop' hne => ?_).trans (sum_congr rfl fun op _ => ?_)
+  · refine disjoint_left.2 fun x hx hx' => hne ?_
+    rw [Option.mem_toFinset, Option.mem_def] at hx hx'
+    obtain ⟨q, hq⟩ : x.support.Nonempty := by cases x <;> simp [TimedOp.support]
+    exact (mem_ops.1 hop).eq_of_mem_support (mem_ops.1 hop') (support_convert hx hq)
+      (support_convert hx' hq)
+  · cases convert b k t₁ t₂ n op <;> simp
+
+/-- **The rate of a link** in the circuit with separate rounds, merge, and separate rounds: at most
+the rate in the memory experiment of the basis `a`, plus the additional rate of one wire. -/
+theorem linkRate_seamLab_le (ht : t₁ < t₂) {p : ℝ} (hp : 0 ≤ p) {e : Sym2 (ℤ × ℤ × ℤ)} {x : ℝ}
+    (hx0 : 0 ≤ x) (hx : ∀ n (q : Qubit m T), IsExtraWire a b k t₁ t₂ n q →
+      link a (n + 1) q = some e → wireBoost a b q ≤ x) :
+    linkRate (seamLab b m T k t₁ t₂ a) ((seamCircuit b m T k t₁ t₂).faultRate (strength p p)) e ≤
+      rate a m T p p e + x * p / 15 := by
+  have hs : strength p p = fun _ => p := funext fun n => by unfold strength; split_ifs <;> rfl
+  have h1 := linkRate_eq_sum_opRate (a := a) (seamCircuit b m T k t₁ t₂) p e
+  have h2 := linkRate_eq_sum_opRate (a := a) (circuit a m T) p e
+  have h3 : rate a m T p p e = ∑ n : Fin (8 * T + 8), ∑ op ∈ (circuit b m T).ops n,
+      p * opRate a n e (rebase a op) := by
+    unfold rate
+    rw [hs]
+    refine Eq.trans h2 (sum_congr rfl fun n _ => ?_)
+    refine (sum_bij' (fun op _ => rebase a op) (fun op _ => rebase b op) ?_ ?_ ?_ ?_ ?_).symm
+    · exact fun op h => mem_ops.2 ((mem_ops.1 h).rebase a)
+    · exact fun op h => mem_ops.2 ((mem_ops.1 h).rebase b)
+    · exact fun op h => rebase_rebase (mem_ops.1 h)
+    · exact fun op h => rebase_rebase (mem_ops.1 h)
+    · exact fun _ _ => rfl
+  rw [h3, hs]
+  refine (le_of_eq h1).trans ?_
+  have h4 := mul_le_mul_of_nonneg_left (sum_extraRate_le (m := m) (T := T) ht hx0 hx)
+    (div_nonneg hp (by norm_num : (0 : ℝ) ≤ 15))
+  refine le_trans ?_ (add_le_add_right (h4.trans_eq (by ring)) _)
+  rw [mul_sum, ← sum_add_distrib]
+  refine sum_le_sum fun n _ => ?_
+  rw [sum_seam_ops, mul_sum, ← sum_add_distrib]
+  refine sum_le_sum fun op hop => ?_
+  have h5 := mul_le_mul_of_nonneg_left (opRate_convert_le (a := a) (k := k) (t₁ := t₁) (t₂ := t₂)
+    e (mem_ops.1 hop)) hp
+  have h6 : ((convert b k t₁ t₂ n op).elim 0 fun op => p * opRate a n e op) =
+      p * (convert b k t₁ t₂ n op).elim 0 (opRate a n e) := by
+    cases convert b k t₁ t₂ n op <;> simp
+  rw [h6]
+  refine h5.trans_eq ?_
+  ring
+
 end FowlerCircuit
