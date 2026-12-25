@@ -53,11 +53,12 @@ theorem exists_finset_generators {dist : ι → ι → ℕ} {r : ℕ} {S : StabC
   choose! f hfG hfv using hpre
   set bF : Finset (Symp ι F2) := (Set.toFinite b).toFinset
   have hbF : ∀ {v}, v ∈ bF ↔ v ∈ b := fun {v} => Set.Finite.mem_toFinset _
-  refine ⟨bF.image f, le_antisymm ?_ ?_, ?_, fun q => ?_⟩
-  · rw [Subgroup.closure_le]
+  have hcl : Subgroup.closure ((bF.image f : Finset _) : Set (Pauli ι)) ≤ S.toSubgroup := by
+    rw [Subgroup.closure_le]
     intro g hg
     obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hg
     exact hGS _ (hfG v (hbF.mp hv))
+  refine ⟨bF.image f, le_antisymm hcl ?_, ?_, fun q => ?_⟩
   · intro P hP
     have hPhat : P.toSymp ∈ S.hat := StabCode.toSymp_mem_hat hP
     rw [hspan, ← hbspan] at hPhat
@@ -68,14 +69,7 @@ theorem exists_finset_generators {dist : ι → ι → ℕ} {r : ℕ} {S : StabC
       exact ⟨f v, Subgroup.subset_closure (Finset.mem_coe.mpr
         (Finset.mem_image.mpr ⟨v, hbF.mpr hv, rfl⟩)), hfv v hv⟩
     obtain ⟨Q, hQ, hQP⟩ := hle hPhat
-    have hQS : Q ∈ S := by
-      have : Subgroup.closure ((bF.image f : Finset _) : Set (Pauli ι)) ≤ S.toSubgroup := by
-        rw [Subgroup.closure_le]
-        intro g hg
-        obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hg
-        exact hGS _ (hfG v (hbF.mp hv))
-      exact this hQ
-    rwa [S.eq_of_toSymp_eq hP hQS hQP.symm]
+    rwa [S.eq_of_toSymp_eq hP (hcl hQ) hQP.symm]
   · intro g hg
     obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hg
     exact hfG v (hbF.mp hv)
