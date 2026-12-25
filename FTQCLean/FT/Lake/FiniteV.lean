@@ -31,6 +31,9 @@ E. Lake, arXiv:2506.03266 (v4), Definition 3.1. Every site `r` carries two messa
   `r - k` holds an anyon during substep `τ - k`, or `0` if there is none.
 * `LakeFin.Confined.iterate`, **confinement**: an error set inside `[c, d)` with no messages
   entering from outside stays inside `[c, d)` forever.
+* `LakeFin.LocalRule.hasPartner`, `LakeFin.localRule_run`, **partners from decoding**: for the
+  decoder at any speed (any rule flipping edges only next to anyons), if no anyon is left at time
+  `T`, every anyon at time `t ≤ T` has another within `2 (T - t) + 1`.
 * `LakeFin.stepF_E_eq`, **agreement with infinite speed**: every anyon has its nearest anyon on each
   side within distance `v`, or no anyon at all on that side and no stale message arriving from it
   (`LakeFin.Fresh`). Then one step at speed `v` moves the errors exactly as `LakeInf.step`.
@@ -524,5 +527,155 @@ theorem run_msg (v : ℕ) (E : Finset ℤ) (t : ℕ) :
     rw [hrun, Nat.succ_mul]
     exact ⟨by rw [msgP_add_of_const v hB, ← ih.1]; rfl,
       by rw [msgM_add_of_const v hB, ← ih.2]; rfl⟩
+
+/-! ### Partners from decoding, for any rule that flips edges only next to anyons -/
+
+section Local
+
+/-- A sequence of error sets in which an edge changes only next to an anyon. -/
+def LocalRule (Es : ℕ → Finset ℤ) : Prop :=
+  ∀ t e, (e ∈ Es (t + 1) ↔ e ∈ Es t) ∨ e ∈ anyons (Es t) ∨ e + 1 ∈ anyons (Es t)
+
+variable {Es : ℕ → Finset ℤ}
+
+theorem LocalRule.near (h : LocalRule Es) {t : ℕ} {y : ℤ} (hy : y ∈ anyons (Es (t + 1))) :
+    ∃ x ∈ anyons (Es t), |x - y| ≤ 1 := by
+  by_contra hc
+  push Not at hc
+  have hno : ∀ x, y - 1 ≤ x → x ≤ y + 1 → x ∉ anyons (Es t) := fun x h1 h2 hx => by
+    have := hc x hx
+    rw [lt_abs] at this
+    omega
+  have hsame : ∀ e, y - 1 ≤ e → e ≤ y → (e ∈ Es (t + 1) ↔ e ∈ Es t) := by
+    intro e h1 h2
+    rcases h t e with h' | h' | h'
+    · exact h'
+    · exact absurd h' (hno e (by omega) (by omega))
+    · exact absurd h' (hno (e + 1) (by omega) (by omega))
+  have hyE : y ∉ anyons (Es t) := hno y (by omega) (by omega)
+  rw [mem_anyons] at hy hyE
+  have h1 := hsame (y - 1) (by omega) (by omega)
+  have h2 := hsame y (by omega) (by omega)
+  simp only [ne_eq, decide_eq_decide, not_not] at hy hyE
+  exact hy (h1.trans (hyE.trans h2.symm))
+
+/-- Without anyons at the sites `a + 1, …, b`, the edges `a` and `b` agree. -/
+theorem mem_iff_of_no_anyons' {E : Finset ℤ} {a b : ℤ} (hab : a ≤ b)
+    (h : ∀ y, a + 1 ≤ y → y ≤ b → y ∉ anyons E) : (a ∈ E ↔ b ∈ E) := by
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, b = a + n := ⟨(b - a).toNat, by omega⟩
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h1 := ih (by omega) fun y h1 h2 => h y h1 (by push_cast; omega)
+    have h2 := h (a + n + 1) (by omega) (by push_cast; omega)
+    rw [mem_anyons] at h2
+    push_cast
+    rw [h1, ← add_assoc]
+    have : a + n + 1 - 1 = a + n := by ring
+    rw [this] at h2
+    simpa [decide_eq_decide] using h2
+
+/-- **An isolated anyon survives**, for any rule flipping edges only next to anyons. -/
+theorem LocalRule.anyons_nonempty (h : LocalRule Es) {t : ℕ} {x : ℤ}
+    (hx : x ∈ anyons (Es t)) (u : ℕ)
+    (hiso : ∀ y ∈ anyons (Es t), y ≠ x → 2 * (u : ℤ) + 1 < |x - y|) :
+    (anyons (Es (t + u))).Nonempty := by
+  set s : ℤ := 2 * u + 1 with hs
+  set pL : ℤ := x - u - 1
+  set pR : ℤ := x + u
+  have inv : ∀ u' : ℕ, u' ≤ u →
+      (∀ y ∈ anyons (Es (t + u')), x - s + u' ≤ y → y ≤ x + s - u' → |y - x| ≤ u') ∧
+      (pL ∈ Es (t + u') ↔ pL ∈ Es t) ∧ (pR ∈ Es (t + u') ↔ pR ∈ Es t) := by
+    intro u' hu'
+    induction u' with
+    | zero =>
+      refine ⟨fun y hy h1 h2 => ?_, Iff.rfl, Iff.rfl⟩
+      by_cases hyx : y = x
+      · simp [hyx]
+      · have := hiso y hy hyx
+        rw [abs_sub_comm, lt_abs] at this
+        push_cast at h1 h2
+        omega
+    | succ u' ih =>
+      obtain ⟨i1, i2, i3⟩ := ih (by omega)
+      have hu'' : (u' : ℤ) < u := by exact_mod_cast hu'
+      have hkeep : ∀ p, (p = pL ∨ p = pR) → (p ∈ Es (t + (u' + 1)) ↔ p ∈ Es (t + u')) := by
+        intro p hp
+        rcases h (t + u') p with h' | h' | h'
+        · exact h'
+        · exfalso
+          have := i1 _ h' (by rcases hp with rfl | rfl <;> omega)
+            (by rcases hp with rfl | rfl <;> omega)
+          rw [abs_le] at this
+          rcases hp with rfl | rfl <;> omega
+        · exfalso
+          have := i1 _ h' (by rcases hp with rfl | rfl <;> omega)
+            (by rcases hp with rfl | rfl <;> omega)
+          rw [abs_le] at this
+          rcases hp with rfl | rfl <;> omega
+      refine ⟨fun y hy h1 h2 => ?_, ?_, ?_⟩
+      · rw [← add_assoc] at hy
+        obtain ⟨y', hy', hyy⟩ := h.near hy
+        rw [abs_le] at hyy
+        push_cast at h1 h2 ⊢
+        have := i1 y' hy' (by omega) (by omega)
+        rw [abs_le] at this ⊢
+        omega
+      · rw [hkeep pL (Or.inl rfl), i2]
+      · rw [hkeep pR (Or.inr rfl), i3]
+  obtain ⟨-, hL, hR⟩ := inv u le_rfl
+  have hnoL : ∀ y, pL + 1 ≤ y → y ≤ x - 1 → y ∉ anyons (Es t) := fun y h1 h2 hy => by
+    have := hiso y hy (by omega)
+    rw [lt_abs] at this
+    omega
+  have hnoR : ∀ y, x + 1 ≤ y → y ≤ pR → y ∉ anyons (Es t) := fun y h1 h2 hy => by
+    have := hiso y hy (by omega)
+    rw [lt_abs] at this
+    omega
+  have e1 := mem_iff_of_no_anyons' (E := Es t) (a := pL) (b := x - 1) (by omega) hnoL
+  have e2 := mem_iff_of_no_anyons' (E := Es t) (a := x) (b := pR) (by omega) hnoR
+  rw [mem_anyons] at hx
+  have hdiff : ¬ (pL ∈ Es t ↔ pR ∈ Es t) := by
+    rw [e1, ← e2]
+    intro h
+    exact hx (by simp [h])
+  by_contra hne
+  rw [not_nonempty_iff_eq_empty] at hne
+  apply hdiff
+  rw [← hL, ← hR]
+  exact mem_iff_of_no_anyons' (by omega) fun y _ _ hy => by rw [hne] at hy; exact notMem_empty y hy
+
+/-- **Partners from decoding.** If the sequence has no anyon at time `T`, then at every time
+`t ≤ T` every anyon has another anyon within distance `2 (T - t) + 1`. -/
+theorem LocalRule.hasPartner (h : LocalRule Es) {T : ℕ} (hT : anyons (Es T) = ∅) {t : ℕ}
+    (ht : t ≤ T) : ∀ x ∈ anyons (Es t), ∃ y ∈ anyons (Es t), y ≠ x ∧
+      |x - y| ≤ 2 * ((T - t : ℕ) : ℤ) + 1 := by
+  intro x hx
+  by_contra hc
+  push Not at hc
+  have := h.anyons_nonempty hx (T - t) fun y hy hyx => hc y hy hyx
+  rw [Nat.add_sub_cancel' ht, hT] at this
+  exact not_nonempty_empty this
+
+end Local
+
+/-- The decoder at speed `v` flips edges only next to anyons. -/
+theorem localRule_run (v : ℕ) (E : Finset ℤ) : LocalRule fun t => (run v E t).E := by
+  intro t e
+  have hrun : run v E (t + 1) = stepF v (run v E t) := by
+    simp only [run]; rw [Function.iterate_succ_apply']
+  simp only [hrun, stepF]
+  by_cases hf : e ∈ flipsF (anyons (run v E t).E)
+      ((substepP (anyons (run v E t).E))^[v] (run v E t).mp)
+      ((substepM (anyons (run v E t).E))^[v] (run v E t).mm)
+  · right
+    unfold flipsF at hf
+    rw [mem_union, mem_filter, mem_image] at hf
+    rcases hf with ⟨hx, -⟩ | ⟨x, hx, rfl⟩
+    · exact Or.inl hx
+    · right; simpa using (mem_filter.1 hx).1
+  · left
+    simp only [mem_union, mem_sdiff]
+    tauto
 
 end LakeFin
