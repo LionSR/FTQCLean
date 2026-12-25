@@ -24,7 +24,7 @@ be simulated with total failure probability `ε` using patches of distance `d = 
 A level-`0` slot is an injected magic state: a small patch encoded by a non-fault-tolerant circuit
 and grown by `Z̄ Z̄` merges (Protocol 17.7, §17.3.4). It is bad if the encoding has a fault or a
 growth merge fails (`witnessed_injection`, weight `(N₀ + 3 V (2 e · 10)² / (e · 10)) p = O(p)`,
-from `SurfaceGateSet.growth_error_le`). A level-`k + 1` slot has `K` candidate rounds of
+from `ComposableFT.growth_error_le`). A level-`k + 1` slot has `K` candidate rounds of
 distillation; each round runs the code `C` (here `QRM15`) on `|ι| = 15` level-`k` slots with
 Clifford gadgets made of surface-code operations, and the slot outputs the first accepted
 candidate (`firstAccepted`; rejected candidates are discarded, as in "take the surviving magic
@@ -79,7 +79,7 @@ failure probability is at most `G β + nT u_r` (`Computation.prob_wrong_le`).
 Imported, with the library's cluster witnesses (`FTQCLean.FT.SurfaceComputation`): the failure
 bounds of idle planar memory (`witnessed_surfaceMemory`), toric circuit memory
 (`witnessed_toricMemory`), the `Z̄ Z̄` merge (`witnessed_mergeZZ`), and through them the injection
-growth bound (`SurfaceGateSet.growth_error_le`); the distillation round logic
+growth bound (`ComposableFT.growth_error_le`); the distillation round logic
 (`Distillation.combine`) and the `QRM15` distance. Assumed, as explicit hypotheses: the cluster
 witness of the `X̄ X̄` merge, splits and patch rotation (through `Witnessed.ofCluster`), the
 decoders being cluster-halving (e.g. minimum weight), and the deterministic soundness statements
@@ -94,6 +94,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Distillation
+open ComposableFT (clusterBound)
 
 namespace SurfaceComputation
 
@@ -402,10 +403,10 @@ theorem witnessed_injection {p : ℝ} (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * 10 *
     witnessed_mergeZZ (path := path) alg (m k) (T k) (emb k) hp hr' (loc k) (hloc k)
   refine (h1.or (fun _ => hp) h2).mono subset_rfl hbad ?_
   rw [sum_const, nsmul_eq_mul]
-  have hg := SurfaceGateSet.growth_error_le stages (N₀ := N₀)
-    (fun k => clusterBound (Fintype.card (Slot (m k) (T k))) 10 (distance (m k) (T k)) p)
-    (fun k => (Fintype.card (Slot (m k) (T k)) : ℝ)) (fun k => distance (m k) (T k)) hp hV0 hr
-    hcard hd fun k => by simp only [clusterBound, Nat.cast_ofNat]; exact le_rfl
+  have hg := ComposableFT.sum_clusterBound_le stages 10 (by norm_num) (N₀ := N₀)
+    (fun k => (Fintype.card (Slot (m k) (T k)) : ℝ)) (fun k => distance (m k) (T k)) hp hV0
+    (by exact_mod_cast hr) (fun _ _ => by positivity) (fun k _ => hcard k) fun k _ => hd k
+  push_cast at hg
   have : (#Renc : ℝ) * p ≤ N₀ * p := mul_le_mul_of_nonneg_right hN₀ hp
   linarith
 
@@ -519,7 +520,7 @@ theorem uniformBound_eq (c : ℝ) {Δ : ℕ} (hΔ : 1 ≤ Δ) {p : ℝ} (d : ℕ
       (d : ℝ) ^ 3 * (2 * Real.exp 1 * Δ * Real.sqrt p) ^ d := by
   have hΔ' : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
   have h1 : 0 < 1 - 2 * Real.exp 1 * Δ * Real.sqrt p := by linarith
-  unfold uniformBound clusterBound
+  unfold uniformBound
   field_simp
 
 /-- `exists_distance_le_log` with `d ≥ 2` (so that a grown patch of size `d - 1 ≥ 1` exists). -/

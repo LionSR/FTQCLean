@@ -34,7 +34,6 @@ merge. This file proves it for `K` stages and derives the `O(p)` bound uniformly
 * `SurfaceComputation.witnessed_growth`: the finite-family variant of `witnessed_injection`
   (hypotheses only for `k < K`): weight `(N₀ + 6 V (2 e · 10)² / (e · 10)) p`, uniformly in `K`.
   `isFactorySlot_growth`: the result is a level-`0` factory slot.
-* `growth_error_le_of_lt`: `SurfaceGateSet.growth_error_le` for finitely many stages.
 * `linearGrowth_hyps`: the hypotheses are satisfiable for every `K`: stage `k` on patches of size
   `k + 1` over `k + 2` rounds has distance `k + 2` and at most `324 · 2^k` locations.
 
@@ -52,6 +51,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 namespace SurfaceComputation
 
@@ -203,32 +203,6 @@ theorem bad_imp (K : ℕ) (input : Ω → Early.Word (G.m 0) → ℂ) (α β : �
 
 end Growth
 
-/-- `SurfaceGateSet.growth_error_le` with hypotheses only on the stages `k < K`. -/
-theorem growth_error_le_of_lt (K : ℕ) {N₀ V p : ℝ} (q vol : ℕ → ℝ) (d : ℕ → ℕ) (hp : 0 ≤ p)
-    (hV0 : 0 ≤ V) (hr : 2 * Real.exp 1 * 10 * Real.sqrt p ≤ 1 / 4)
-    (hV : ∀ k < K, vol k ≤ V * 2 ^ k) (hd : ∀ k < K, k + 2 ≤ d k)
-    (hq : ∀ k < K, q k ≤ vol k / (Real.exp 1 * 10) * (2 * Real.exp 1 * 10 * Real.sqrt p) ^ d k /
-      (1 - 2 * Real.exp 1 * 10 * Real.sqrt p)) :
-    N₀ * p + ∑ k ∈ range K, q k ≤
-      (N₀ + 3 * V * (2 * Real.exp 1 * 10) ^ 2 / (Real.exp 1 * 10)) * p := by
-  have h := SurfaceGateSet.growth_error_le K (N₀ := N₀) (fun k => if k < K then q k else 0)
-    (fun k => if k < K then vol k else 0) (fun k => if k < K then d k else k + 2) hp hV0 hr
-    (fun k => by
-      split_ifs with hk
-      · exact hV k hk
-      · positivity)
-    (fun k => by
-      split_ifs with hk
-      · exact hd k hk
-      · exact le_rfl)
-    (fun k => by
-      split_ifs with hk
-      · exact hq k hk
-      · simp)
-  have hs : ∑ k ∈ range K, (if k < K then q k else 0) = ∑ k ∈ range K, q k :=
-    sum_congr rfl fun k hk => by simp [mem_range.mp hk]
-  rwa [hs] at h
-
 /-- **A magic state grown by `K` fault-tolerant merges is bad with weight `O(p)`, uniformly in
 `K`** (§17.3.4, Protocol 17.7, steps 1-2). The encoding is on `Renc` (`#Renc ≤ N₀`); stage
 `k < K` has at most `V 2^k` locations, distance at least `k + 2`, and a cluster-halving frame
@@ -258,14 +232,12 @@ theorem witnessed_growth [DecidableEq Loc] (alg : Selection) (G : Growth Ω) (K 
     have := hd k hk
     unfold distance at this
     omega
-  have ha := growth_error_le_of_lt K (N₀ := N₀)
-    (fun k => clusterBound (Fintype.card (Slot (G.m k) (G.T k))) 10 (distance (G.m k) (G.T k)) p)
-    (fun k => (Fintype.card (Slot (G.m k) (G.T k)) : ℝ)) (fun k => distance (G.m k) (G.T k)) hp
-    hV0 hr hcard hd fun k _ => by simp only [clusterBound, Nat.cast_ofNat]; exact le_rfl
-  have hb := growth_error_le_of_lt K (N₀ := 0)
-    (fun k => clusterBound (Fintype.card (Slot (G.m k) (G.T k))) 10 (G.m k + 1) p)
-    (fun k => (Fintype.card (Slot (G.m k) (G.T k)) : ℝ)) (fun k => G.m k + 1) hp hV0 hr hcard hm
-    fun k _ => by simp only [clusterBound, Nat.cast_ofNat]; exact le_rfl
+  have sum := fun (N : ℝ) (d : ℕ → ℕ) => ComposableFT.sum_clusterBound_le K 10 (by norm_num)
+    (N₀ := N) (fun k => (Fintype.card (Slot (G.m k) (G.T k)) : ℝ)) d hp hV0
+    (by exact_mod_cast hr) (fun _ _ => by positivity) hcard
+  have ha := sum N₀ _ hd
+  have hb := sum 0 _ hm
+  push_cast at ha hb
   have : (#Renc : ℝ) * p ≤ N₀ * p := mul_le_mul_of_nonneg_right hN₀ hp
   have e : (N₀ + 6 * V * (2 * Real.exp 1 * 10) ^ 2 / (Real.exp 1 * 10)) * p =
       (N₀ + 3 * V * (2 * Real.exp 1 * 10) ^ 2 / (Real.exp 1 * 10)) * p +
