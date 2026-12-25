@@ -1065,3 +1065,77 @@ Status of gate XB, summarized:
 - **proved on paper:** Steps 1–4, Lemma LS, and the lag lemma; they give XB(κ = O(v), λ = v)
   when the lag is 1;
 - **open:** the decay of the lag (no sustained multi-lock).
+
+## 17. The complete XB argument (for referee), with the two requested checks
+
+**Setting.**
+- A run from trivial messages.
+- At time τ the anyons of an island lie in a window of span W, and everything else within the
+  light-cone isolation radius has cleared.
+- A reading at time s is *old* if it is 0 or > (s−τ+1)v, i.e. a hit before τ.
+- t₀ = τ + ⌈W/(v−2)⌉.
+- F_L, F_R are the frontier anyons.
+- An *X-event* X_R(u) means F_R moves outward at u with both readings old (mirror for X_L).
+
+**The chain of lemmas** (paper; Steps 1–4 are cubic-barrier's, in `lake_nl.md` §§3, 5):
+1. **Step 1 (frontier drift).** For s ≥ t₀, F_R(s+1) ≤ F_R(s) − 1 + 2·[X_R(s)], and mirror. A
+   frontier with a fresh inner reading moves inward.
+2. **Lemma R.** Let x have a late old reading on a side holding island anyons (s − τ ≥ W/(v−1)).
+   Then there is an X-event of the extreme anyon on that side, at u < s, whose outer ray coincides
+   with x's ray. Readings are exact: m_x(s) = (s−u)v + m_Z(u).
+3. **Step 2 (injective partner map).** Late X-events map to earlier X-events of the opposite side;
+   the map is injective.
+4. **Step 3 (c-monotonicity).** Write the old outer reading as (u−τ+1)v + c(u). Along a chain
+   u₀ > u₁ > u₂ > …, the c-values strictly increase backwards (c_R(u₀) < c_L(u₁) < …). Since
+   every nonzero message is ≤ (u+1)v (§5(1)), c ≤ (τ+1)v.
+5. **Step 4 (order).** The partner map is order-preserving.
+6. **Lemma LS (§15).** For consecutive chain events u″ < u′ < u with A = u − u′ and B = u′ − u″:
+   A(v+1) ≤ B(v−1) + 2 + 2n, where n counts the same-side X-events strictly between u″ and u.
+   It holds with equality on the longest chain found.
+7. **Lag lemma (§16).** With Ψ = π∘π, the lag d_j = j − σ(j) is non-increasing, and n = d − 1.
+8. **Open: lag decay.** The lag reaches 1 within O(W/(v−1)) steps; no sustained multi-lock.
+
+**XB given 8.**
+- While the lag is ≥ 2, the time spent is O(W/(v−1)) by 8.
+- After that, n = 0 and Lemma LS gives A_{i+1} ≤ ((v−1)A_i + 2)/(v+1). The geometric phase
+  lasts ≤ (v+1)/2·A₀ + O(log A₀), with A₀ ≤ S_max/(v−1).
+- Then come the unit links.
+- **Check (ii), unit links.** The phase of unit links repeats at most (τ+1)v times. Each unit link
+  is one chain event, the c-values along a chain are distinct integers in [1, (τ+1)v] (Step 3 with
+  the bound from §5(1)), and with lag 1 only one chain is active at a time.
+- So X-events stop by τ + κW/(v−1) + λ(τ+1), with κ = O(v) and λ = v. By Step 1 the island is
+  gone S_max/2 steps after that, with S_max = O(W).
+- This gives **ErosionHC with time C·W + C₀ + λτ, λ = v**.
+
+**Check (i): the λτ term in the recursion.** The multi-scale clearing (§5(3)) gives
+
+  τ_k ≤ (1 + λ)·τ_{k−1} + 2CQ^k + C₀.
+
+For **Q > v + 1 = 1 + λ** this gives τ_k ≤ C′Q^k with C′ = 2C/(1 − (v+1)/Q) + O(1).
+- The isolation at level k must exceed (v+2)·(CW + λτ_{k−1}) ≤ (v+2)(2C + λC′/Q)·Q^k, a constant
+  multiple of Q^k, so μ stays constant. The width recursion is unchanged (a = 1 in §11).
+- As in `InfAsymp`, the needed level is K′ = log₂(Θ(l)), so the background is cleared by
+  T = C′Q^{K′} = Θ(l)^{log₂ Q}: **polynomial in l** for every fixed Q.
+- The pattern lives ≥ c·4.70^{l/2}, exponential in l. So no relation between Q, v and 4.70 is
+  needed beyond Q > v + 1 (and the existing Q ≥ 2μ + 3, Q ≥ 2C + 2).
+- The coarsening level K (with S_K ≥ c(v+2)T) is then O(log l) with a Q-dependent constant. The
+  forced region is 2^l·poly(l) and the lifetime c·4.70^{l/2}.
+- **The exponent is unchanged:** any κ < log √4.70 / log 2 = 1.1165, in particular
+  (log N)^{21/20} ≤ E[min(τ, N)], at fixed v ≥ v₀ ≈ 92–95 and p ≤ p₀(v, Q).
+
+**Long-chain search** (requested by cubic-barrier):
+
+| v | N = 80 | N = 160 | N = 250 |
+|---|---|---|---|
+| 3 | 3 | 4 | 5 |
+| 4 | 2 | 3 | 3 |
+| 6 | 2 | 2 | — |
+
+So chains grow beyond 3–4 at v = 3, and Lk is not the target. Lemma C (geometric c-decay) is
+replaced by Lemma LS: geometric decay of the *link durations*, which the data show is tight. κ at
+v = 6 keeps creeping slowly (1.43 → 1.85 over 60–200 edges).
+
+**Not done:**
+- lemma 8 (lag decay);
+- the coordinator's request (a): minimum-weight scaling for W ≈ 10–80, with the death times of the
+  supporting debris.
