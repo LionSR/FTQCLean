@@ -66,7 +66,8 @@ def InRange (L : ℤ) (E : Finset ℤ) : Prop := ∀ e ∈ E, 0 ≤ e ∧ e < L
 
 theorem emod_decomp (hL : 0 < L) (e : ℤ) :
     e = e % L + L * (e / L) ∧ 0 ≤ e % L ∧ e % L < L :=
-  ⟨by have := Int.emod_add_ediv_mul e L; linarith, Int.emod_nonneg _ hL.ne', Int.emod_lt_of_pos _ hL⟩
+  ⟨by have := Int.emod_add_ediv_mul e L; linarith, Int.emod_nonneg _ hL.ne',
+    Int.emod_lt_of_pos _ hL⟩
 
 theorem mem_lift (hL : 0 < L) {E : Finset ℤ} (hE : InRange L E) {e : ℤ} :
     e ∈ lift L E ↔ -2 * L ≤ e ∧ e < 3 * L ∧ e % L ∈ E := by
