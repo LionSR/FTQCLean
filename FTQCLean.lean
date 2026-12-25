@@ -245,6 +245,8 @@ import FTQCLean.Codes.Bosonic.BinomialDephasing
 import FTQCLean.Codes.Bosonic.BinomialGain
 import FTQCLean.Codes.Bosonic.GKPConcat
 import FTQCLean.Codes.Bosonic.GKPDistance
+import FTQCLean.Codes.Bosonic.GKPDualBounds
+import FTQCLean.Codes.Bosonic.GKPEquivalence
 import FTQCLean.Codes.Bosonic.GKPExamples
 import FTQCLean.Codes.Bosonic.GKPHexagonal
 import FTQCLean.Codes.Bosonic.GKPLevels
@@ -930,6 +932,7 @@ import FTQCLean.ForMathlib.Combinatorics.FourthMoment
 import FTQCLean.ForMathlib.Combinatorics.MarcinkiewiczZygmund
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
+import FTQCLean.ForMathlib.Symplectic.IntegralStandardForm
 import FTQCLean.ForMathlib.Symplectic.Counting
 import FTQCLean.Machine.AtomArray
 import FTQCLean.Machine.Schedule

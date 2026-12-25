@@ -82,7 +82,7 @@
 | Resource（代价） | 1808.02892v3，Litinski，A Game of Surface Codes，Quantum 3, 128 (2019)（CC BY 4.0） | parallelproducts.tex 95–117 行 | 0 |
 | Resource（时间） | 2308.08648v1，Xu 等，Constant-Overhead Fault-Tolerant Quantum Computation with Reconfigurable Atom Arrays | Main2.tex 1581–1615 行 | 1 |
 | Codes/Bosonic/GKPLattice、GKPLevels、GKPDistance、GKPHexagonal、GKPOptimal、GKPSingleMode | quant-ph/0008040v3，Gottesman–Kitaev–Preskill，Encoding a qubit in an oscillator，Phys. Rev. A 64, 012310 (2001) | 第 IV、VI 节 | 行内 |
-| Codes/Bosonic/GKPLattice、GKPLevels、GKPDistance、GKPStabilizer、GKPQudit、GKPExamples、GKPConcat、GKPMinimaBound、GKPTensor、GKPStandardForm | 2109.14645v3，Conrad–Eisert–Arzani，Gottesman-Kitaev-Preskill codes: A lattice perspective，Quantum 6, 648 (2022) | 第 2、3.1、4、5、7.2 节，式 (14)、(29)–(33)、(43)、(59)、(65)、(69)，定理 3、6 | 用式 (33)、(43)、(59) |
+| Codes/Bosonic/GKPLattice、GKPLevels、GKPDistance、GKPStabilizer、GKPQudit、GKPExamples、GKPConcat、GKPMinimaBound、GKPTensor、GKPStandardForm、GKPEquivalence、GKPDualBounds | 2109.14645v3，Conrad–Eisert–Arzani，Gottesman-Kitaev-Preskill codes: A lattice perspective，Quantum 6, 648 (2022) | 第 2、3.1、4、5、7.2 节，式 (14)、(29)–(33)、(43)、(50)、(56)、(59)、(65)、(68)、(69)，定理 1–4、6，推论 1、2 | 用式 (33)、(43)、(59) |
 | Codes/Bosonic/Fock、Binomial、BinomialDephasing、BinomialGain、SpacedFock、SpacedDephasing、SpacedRotation | 1602.00008v3，Michael 等，New class of quantum error-correcting codes for a bosonic mode，Phys. Rev. X 6, 031006 (2016) | 第 I–III 节，式 (2)、(6)、(7)、(15)，附录 B | 用式 (2)、(6)、(7) |
 | Codes/Bosonic/SpacedRotation | 1901.08071（版本〔未〕），Grimsmo–Combes–Baragiola，Quantum computing with rotation-symmetric bosonic codes，Phys. Rev. X 10, 011058 (2020) | 旋转对称码的定义（行号〔未〕） | 0 |
 
