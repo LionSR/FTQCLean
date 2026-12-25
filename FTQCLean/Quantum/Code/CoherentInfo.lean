@@ -146,7 +146,9 @@ theorem kronecker_eq_partialTrace_kronecker (X : Matrix A A ℂ) (Y : Matrix C C
 open scoped MatrixOrder in
 /-- **Equality in Klein's inequality**, for a reference state `σ` that may be singular: if
 `ker σ ⊆ ker ρ` and `D(ρ‖σ) = 0`, then `ρ = σ`. From `tr ρ - tr √ρ √σ ≤ D(ρ‖σ) / 2` one gets
-`‖√ρ - √σ‖₂² = 2 - 2 tr √ρ √σ ≤ 0`. -/
+`‖√ρ - √σ‖₂² = 2 - 2 tr √ρ √σ ≤ 0`.
+This is a general fact about the relative entropy: once the pinned version of QICLean contains it,
+use that theorem instead. -/
 theorem eq_of_quantumRelativeEntropy_eq_zero {ρ σ : Matrix A A ℂ} (hρ : ρ.PosSemidef)
     (hρ1 : ρ.trace = 1) (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1)
     (hker : ∀ v : A → ℂ, σ *ᵥ v = 0 → ρ *ᵥ v = 0) (h : quantumRelativeEntropy ρ σ = 0) :
