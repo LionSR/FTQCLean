@@ -25,8 +25,8 @@ of the number of Aliferis and Terhal, which bounds a probability in a different 
 Computer and bath evolve as in `QCoh.QNoise`; the leakage spaces of the qubits are part of the
 bath. A qubit is leaked when the bath is outside the range of the projection `P l` of its
 location. (The direct-sum model of Aliferis and Terhal, each qubit in `ℂ² ⊕ ℂ^ℓ`, embeds into this
-one isometrically by `|b⟩ ↦ |b⟩ ⊗ |∗⟩`, `|λ⟩ ↦ |0⟩ ⊗ |λ⟩` with a leakage flag in the bath; this
-embedding is not formalized here.) Every location of the circuit is an LRU-0-Rec (Definition 1 of
+one isometrically by `|b⟩ ↦ |b⟩ ⊗ |∗⟩`, `|λ⟩ ↦ |0⟩ ⊗ |λ⟩` with a leakage flag in the bath:
+`QCoh.norm_leakEmbed`.) Every location of the circuit is an LRU-0-Rec (Definition 1 of
 Aliferis and Terhal): `n l ≤ α` fine operations, each a contraction within `ε` of its ideal part,
 such that
 * fault-free, the LRU-0-Rec applies the ideal LRUs, an operator `Λ l` on the bath, and then the
@@ -54,8 +54,9 @@ the threshold of `QCoh.exists_level_wrongProbQ_exact` applies.
 ## Not covered
 
 The stretched LRU-0-Recs of Aliferis and Terhal (Section 4) and their graph-state scheme
-(Section 5); the embedding of the direct-sum model above; a concrete LRU circuit (teleportation)
-shown to satisfy the hypotheses. The constant is for the Steane-based Clifford tower of the
+(Section 5), and a physical LRU circuit (teleportation) built from gates. An explicit instance of
+the hypotheses, the flag model, together with the isometric embedding of the direct-sum qubit,
+is in `FTQCLean.FT.Tower.CoherentLeakageFlags`. The constant is for the Steane-based Clifford tower of the
 library (`A = 810` locations per exRec), not for the [[7,1,3]] gadgets of Aliferis and Terhal.
 
 Sources: P. Aliferis and B. M. Terhal, *Fault-tolerant quantum computation for local leakage
