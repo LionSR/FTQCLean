@@ -395,3 +395,52 @@ with `K wB = 4^{−n} K·g` (Krawtchouk transform), `wS = 4^{−n} K·h`, and
 - *The structural part (b).*
 - *Necessity of the extra rows.* The certificate needs `A_{2t+1} ≥ 0`: `w_{2t+1} > 0`, and the
   choice making `w_{2t+1} = 0` (`b = 4t + 2`) is outside the valid interval.
+
+### 10.1 Toward every `t`: what was tried
+
+1. **Other choices of `b`**, i.e. another weight vanishing inside the valid interval. Among all
+   roots of `wS_j` and `w_i` that lie inside `[b_lo, b_hi)` for `t = 3, …, 6`, only
+   `wS_{2t−2} = 0` (`b_lo`) is linear in `t`. The choice `w_{2t+1} = 0` (`b = 4t + 2`) lies
+   outside. No cleaner choice exists in this family.
+2. **Other zero structures** (`/tmp` scans, summarised):
+   - `g − h = ∏_{k=t}^{3t−1}(i − 2k)` (putting `w_{2t} = 0` into the product) with
+     `g + h = −(i − b)·∏_odd`;
+   - the mirror variant with `g + h` vanishing at `2t + 1`.
+
+   Neither has any valid `b` for `t ≤ 4`.
+3. **Averaging over 2-dimensional subcodes: a clean reduction** (`qhb/rains_moreover_avg.py`).
+   - *The averaging identity.* For a 3-dimensional code `C` with projector `P`, a Haar-random
+     2-dimensional subcode `P'` has `E[P' ⊗ P'] = (5/12) P ⊗ P + (1/12)(P ⊗ P)·SWAP`. This is the
+     Weingarten formula for a rank-2 projector inside dimension 3:
+     - `k² = 9a + 3b` and `k = 3a + 9b` with `k = 2`, so `a = 5/12` and `b = 1/12`.
+
+     Hence, per weight, the unnormalised enumerators satisfy
+     `E[A'_u] = (5A_u + B_u)/12` and `E[B'_u] = (5B_u + A_u)/12`. Inverting,
+     `A_u(C) = (5 E[A'_u] − E[B'_u])/2`.
+   - *Consequence.* In the normalisation of §1 (`A'_u = 4A'`, `B'_u = 2B'`), `A_u(C)_j ≥ 0`
+     forces some 2-dimensional subcode, itself an `((6t−1, 2, ≥ 2t+1))` code, to satisfy
+     `10 A'_j ≥ B'_j`.
+   - *So (a) follows from:*
+
+         (★★)  the K = 2 shadow LP at n = 6t−1, d = 2t+1, plus the row 10 A_d ≥ B_d, is infeasible.
+
+   - Exact check: (★★) holds for `t = 1, …, 4`, with dual multipliers of the extra row `1/32`,
+     `1/400`, `1/2048`, `3/44000`.
+   - Numerically (floating LP), the `K = 2` feasible set at `n = 6t − 1` is a **single point** for
+     `t ≤ 3`: the extremal enumerator, supported on even weights for `A`, while `B_{2t+1} > 0`
+     (`30, 198, 1224`). This is the numerical content of "even subcode of a self-dual code". In
+     particular `10 A_d − B_d = −B_d < 0` there.
+   - *Dual form.* (★★) is a `K = 2` certificate at `n = 6t − 1` that uses `wB_d < 0` (allowed by
+     (L1)) and the relaxed condition `w_d ≥ 9·2^{n−1}·wB_d` in place of `w_d ≥ 0`.
+   - A product ansatz `g − h = (i − 2t)(i + p)∏_even`, `g + h = (i² + qi + r)∏_odd`, which is linear
+     in `(p, q, r)` (`qhb/rains_moreover_ansatz.py`), has no feasible point for `t ≤ 4`.
+4. **Not tried:**
+   - convex combinations with the lifted `K = 2` certificate at `6t − 2`;
+   - a proof that the `K = 2` feasible set at `6t − 1` is a single point for every `t` (with
+     `A_odd = 0`). That would give (★★) directly, and also part (b) at the level of enumerators.
+
+**Status of (a).**
+- Certified for `t ≤ 25`, by the direct `K = 3` family.
+- Reduced, by the averaging identity, to the `K = 2` statement (★★), which is checked exactly for
+  `t ≤ 4`.
+- Not proved for every `t`.
