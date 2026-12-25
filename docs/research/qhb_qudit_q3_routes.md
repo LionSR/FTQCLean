@@ -167,7 +167,7 @@ About 900–1200 lines. Risk: moderate, because the Lemma 3 coefficient is thin.
 distance `δ + 1`. With `δ = 2t`, `K ≤ 3^{n−4t}`. The short range then needs only
 `V_t(n) ≤ 81^t` for `n ≤ 72t/17`. Monotonicity in `n` and the `λ`-trick with the fixed
 `λ = 17/440` reduce it to one exact integer inequality,
-`(440/17)^{17} (72/55)^{72} ≤ 81^{17}`, which holds with ratio `0.99986`.
+`(440/17)^{17} (72/55)^{72} ≤ 81^{17}`, which holds: the ratio of the two sides is `0.99688` (checked exactly).
 
 **Verdict on item 3: go.** About 100–150 lines, low risk.
 
