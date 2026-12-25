@@ -1453,10 +1453,14 @@ and none of this has been refereed.
   pairing lemma, per-cell bounds and coverage checked, margins 0.02041 / 0.04276 recomputed).
   For `d = 3` only the short range is in Lean: `QCode.quditHammingBound_three_short`
   (`17n ≤ 72t`, from the Singleton bound and `V_t(n) ≤ 81^t`; Zhang–Chen eq. (8), 109 lines). The
-  long range `n ≥ 1 + 373t/84` looks feasible (`qhb_qudit_q3_routes.md`); for the bridge between,
-  the tail reduces to lower bounds on consecutive ratios of exact intersection increments, which a
-  termwise bound meets numerically (thin margins for `t` of a few hundred to a thousand). A full
-  `d = 3` proof is estimated at 2400–3700 more lines; under way in stages.
+  long range `n ≥ 1 + 373t/84` is being written (`QutritLong`, not yet merged). For the bridge
+  between, in Lean (`QutritBridge`, 1141 lines): the exact two-ball count by its generating
+  function, Zhang–Chen eq. (12), the termwise ratio bound, the moment identity, `F ≤ 0` beyond
+  `2t`, and the reduction `QCode.quditHammingBound_three_of_core` of the bridge bound to an
+  explicit inequality `BridgeCore t n`, whose tail half is proved (`core_of_tail`). Open: the
+  core half (`1 ≤ s ≤` the split, about `1.85t`); the Lemma 3 chain is too weak at the lower end
+  of the bridge (margins down to `−0.05`), so it needs a sharper lower bound on the ratios of
+  `L`, not certificate work.
   Not covered: `d = 3` outside the short range, `K = 1` (`qhb_qudit_q34.md`: `d = 3` is blocked by the length
   bound, since the exact qutrit shadow LP for `t ≤ 10` shows no closed-form certificate pattern,
   `qhb_qutrit_certificates.md`). Before that, **in Lean
