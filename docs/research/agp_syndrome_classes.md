@@ -111,3 +111,131 @@ operator norm of Y0 + Y1          : 0.2     (quadrature bound 0.1414)
 on (|00>+|01>)/sqrt2              : 0.2     (quadrature 0.1414)
 on |00>                           : 0.1414  (quadrature 0.1414)
 ```
+
+## Numbers for a Steane CNOT exRec (`agp_syndrome_classes/steane_classes.py`)
+
+**Model** (simplified, stated in the script).
+- Blocks `A, B`. The exRec is: leading ECs, transversal `CNOT A → B`, trailing ECs.
+- Steane EC once per type, with ideal ancilla preparation and Pauli-frame correction.
+- Faults at every data–ancilla CNOT (15 Paulis), every ancilla measurement (an outcome flip) and
+  every gadget CNOT (15 Paulis). There are no storage faults: 119 locations, 1001 single Pauli
+  faults.
+- Codeword input. No single fault is malignant (checked).
+- The class of a pair is the shift of the 8 recorded 3-bit syndromes.
+
+| quantity | value |
+|---|---|
+| malignant location pairs | 3633 |
+| malignant Pauli pairs `T` | 138747 |
+| `B_lead` (a fault in a leading EC) | 95424 (68.8 %) |
+| remaining pairs | 43323, in 1576 classes |
+| `M₀` (no trailing-syndrome shift) | 2016, the largest class |
+| `(Σ_c M_c²)^{1/2}` over the remaining pairs | 3994 |
+| gain of the valid form, `T / (B_lead + (Σ M_c²)^{1/2})` | **1.40** |
+| gain of the invalid form of (80) (all pairs, all records), `T / (Σ M_c²)^{1/2}` | 29.4 |
+
+**Reading.**
+- The valid form improves the amplitude threshold `η₀` of the Lemma 10 bound by a factor
+  `1.4`, which is `≈ 2` in `ε = η²`.
+- Even the invalid form gains only `29`, capped by the invisible class (`M₀ = 2016`, against
+  `T / M₀ ≈ 69`).
+- Under the same simplifications the stochastic threshold `1/T` and the coherent threshold
+  `≈ 1/(e · 1.4⁻¹ T)²` in `ε` are still separated by a factor of order `T`.
+
+**Not modelled.**
+- Ancilla preparation and verification faults, storage faults, and inputs with errors in the
+  leading EC. All of them make `B_lead` larger.
+- So `1.40` is an upper estimate of the gain in this model.
+
+## (C) Thresholds for coherent noise that are linear in `θ²`: what is known, and the simplest case
+
+### Literature
+
+Abstracts were read for all seven papers, and parts of the HTML for 1912.04319 and 1805.08802. **No
+rigorous circuit-level threshold with the condition on `θ²` was found.**
+
+- **Beale et al., 1805.08802.**
+  - Proves for stabilizer codes that ideal syndrome measurement alone "decoheres" the noise: the
+    off-diagonal logical noise is `O(r^{d/2})` (Theorem 2), where `r` is the infidelity.
+  - Code capacity. No threshold.
+- **Iverson–Preskill, 1912.04319.**
+  - Rigorous for the toric code with minimum-weight decoding, but only "provided the noise
+    strength decays inversely with the code distance" (`θ ~ 1/L`).
+  - It does not prove that coherence is suppressed at fixed `θ`.
+- **Bravyi–Englbrecht–König–Peard, 1710.02270.**
+  - Numerical threshold estimates for the surface code under rotations (Majorana simulation in
+    `O(n²)`).
+  - At large distance the logical noise is approximately Pauli.
+- **Huang–Doherty–Flammia, 1805.08227.**
+  - Proves `D'_◇ ≤ c D_◇^d` (diamond norm) for unitary noise on a single code level.
+  - The bound is in the amplitude, not in `θ²`.
+- **Venn–Behrends–Béri, 2211.00655.**
+  - Numerical: a complex-coupling Ising model mapped to a Majorana network gives `φ_th ≈ 0.14π`
+    for the surface code in code capacity.
+  - `sin²φ_th ≈ 0.18`, which is above the incoherent `0.11`.
+- **Kueng–Long–Doherty–Flammia, 1510.05653.** The average-to-worst-case mismatch is driven by
+  coherent errors: infidelity `~θ²`, diamond norm `~θ`. No threshold.
+- **Greenbaum–Dutton** (QST 3, 015007, 2018): not read; its arXiv ID was not found.
+
+So the rigorous coherent thresholds that exist are amplitude thresholds, as in AGP §11 and
+Gottesman Ch. 15 (the library's `CoherentTower`). The `θ²` thresholds are numerical, and they are
+code capacity for the surface code.
+
+### The simplest case, where a global record argument works
+(`agp_syndrome_classes/repetition_coherent.py`)
+
+**Setting.** Repetition code of length `n`, an independent rotation `exp(-iθX)` on every qubit,
+ideal syndrome extraction into kept records, majority correction.
+
+**One round.**
+- The class of a syndrome `s` contains exactly two error patterns: `E` and its complement
+  `E ⊕ 1ⁿ`. They differ by the logical `X`.
+- After correction, the logical Kraus operator of the class is `a_s I + b_s X_L`, with
+  `a_s = cos^{n-|E|}θ (−i sin θ)^{|E|}` and `b_s = cos^{|E|}θ (−i sin θ)^{n-|E|}`.
+- So the failure probability is `Σ_s |b_s|²`, which is **exactly** the stochastic failure
+  probability at `p = sin²θ`. The threshold is linear in `θ²` (`p < 1/2` in code capacity).
+- Checked numerically for `n = 3, 5, 7` to all printed digits.
+
+**`T` rounds (memory).**
+- The record history separates the classes. Within a class the logical operator is the product
+  `Π_t (a_{s_t} I + b_{s_t} X_L)`, so flip amplitudes **accumulate coherently**.
+- The dominant trivial-syndrome class turns the failure probability from `~T q` into up to
+  `~(T b₀)²`.
+- Numerically, at `n = 3`, `θ = 0.15`, the ratio to stochastic is `1.00, 1.03, 1.08, 1.14, 1.20` for
+  `T = 1, 2, 4, 6, 8`.
+- The condition per round is still on `p = sin²θ`. The cost is a `T²` against `T` dependence once
+  `T |b₀/a₀| ≳ 1`.
+
+**Why this does not extend directly.**
+1. **Degenerate codes (surface code).**
+   - The class of a syndrome contains exponentially many patterns `E S`, with `S` a stabilizer.
+     Their amplitudes `(−i sin θ)^{|ES|} cos^{…}` add coherently.
+   - The triangle inequality gives a partition function in `sin θ`, not `sin²θ`, so the condition
+     is quadratic again.
+   - Recovering `θ²` needs the sign cancellations, `(−1)^{(|ES|−|E|)/2}`. That is the Majorana and
+     complex-Ising structure of Bravyi et al. and Venn et al., which no one has controlled
+     rigorously.
+2. **Circuit-level faults.**
+   - Fault paths that differ by moving a fault across a location without changing records or the
+     final error (spacetime-equivalent paths) are in the same global class and add coherently.
+   - A global argument would bound `Σ_r (Σ_{paths ∈ r, failing} |amp|)²`. Each minimal path
+     carries its `c` equivalent placements, giving roughly `(c sin θ)^{2w}`. That would still be
+     linear in `θ²`, with constant `c²`, if the classes contained only such local
+     equivalences.
+   - But with a degenerate code, classes again contain stabilizer-equivalent paths, as in 1.
+3. **Concatenated distance-3 codes**, the setting of AGP.
+   - Degeneracy is small at level 1: Steane stabilizers have weight 4 and the code is
+     non-degenerate for weight-1 errors.
+   - **Bounded candidate for a rigorous `θ²` statement.** One level of a non-degenerate code
+     with ideal extraction. At level 1, class sizes are bounded by the number of patterns of
+     weight ≤ 2 with a given syndrome.
+   - The step to a tower needs the level-1 noise in a form the next level accepts. A coherent
+     logical rotation per class is not stochastic, so this reintroduces the amplitude recursion
+     of §11, unless the per-class logical channels are shown to be decohered by the next level's
+     records (Beale et al.'s mechanism) with quantitative control. Not attempted.
+
+**Assessment.**
+- The global state-based argument works for the repetition code with ideal extraction, which is
+  elementary and essentially known.
+- A rigorous `θ²` threshold for any degenerate code, or at circuit level, would need control of
+  coherent sign cancellations. That is open research and not a bounded task.
