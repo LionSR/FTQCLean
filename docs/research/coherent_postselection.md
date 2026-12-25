@@ -172,3 +172,88 @@ accepted with a conditional failure probability that does not grow with `k`.
    instance from the library's verified gadgets. About 300 lines.
 2. **B1** for an abstract postselected circuit with `IsLocalStochastic`. About 200 lines.
 3. **B2** on paper first; Lean only if the construction closes.
+
+## (C) Markovian coherent noise without a bath (AGP 0703264, §14): paper and numerics
+
+Status: paper and numerics only, 2026-12-25. Nothing in this section is in Lean. The scripts
+are in `docs/research/postselection-scripts/`.
+
+### The model
+
+* **Circuit.** A stabilizer code with its actual syndrome-extraction circuit:
+  * one ancilla per check, prepared ideally;
+  * CNOTs from the data to the ancilla (Z checks) or from the ancilla to the data (X checks,
+    with Hadamards on the ancilla);
+  * an ideal measurement of the ancilla;
+  * `R` rounds, postselecting on every trivial syndrome.
+* **Noise.** After every CNOT, a fixed unitary `U_g` on the CNOT's two qubits, with
+  `‖U_g − 1‖ ≤ q`. The same `U_g` is used in every round, or one per gate.
+  * Nothing else is noisy: data idles, preparations and measurements are ideal.
+  * There is no bath, so the noise is Markovian.
+  * This is the weakest setting for a counterexample.
+* **What a counterexample must be.** A threshold statement is uniform over postselected circuits.
+  So a counterexample must be a family with `q` fixed and the size growing, with the distance
+  growing too. A fixed distance fails over long times under any noise.
+* **The quantity computed.**
+  * Write `V` for the map from the logical input to the unnormalized accepted output.
+  * `M = V†V` on the logical space is the acceptance POVM element.
+  * The *logical bias* is `β = (λ_max − λ_min)/(λ_max + λ_min)`.
+  * Over `R` rounds, postselection can multiply the odds between two logical states by up to
+    about `((1 + β)/(1 − β))^R`. This is a weak measurement of a logical operator.
+
+### Results
+
+1. **Repetition code (bit flip), distance `d`.** Take the error `exp(−iθ |0⟩⟨0|_data ⊗ Y_anc)`
+   after each CNOT; its deviation is `θ`.
+   * The per-round ratio `P(acc | 0̄)/P(acc | 1̄)` is exactly `cos^{2(d−1)}(2θ)`. This was checked
+     numerically for `d = 3, 5, 7`, to `10⁻¹⁵`.
+   * Start from `|0̄⟩` with coherent preparation errors that give `|1̄⟩` an amplitude of order
+     `q^d`. The posterior odds of `|1̄⟩` reach `1` after about
+     `R ≈ d log(1/q) / (2(d − 1) θ²) ≈ log(1/q)/(2q²)` rounds, *for every* `d`.
+   * So the postselected repetition memory has no threshold under Markovian coherent noise.
+   * The reason is that `Z̄ = Z_i` can be seen locally: the code is classical. The same failure
+     occurs for *i.i.d. stochastic* noise whose faulty CNOT flips the ancilla only when the data
+     bit is `0`. This is not a coherent effect.
+2. **Genuine quantum codes, single-ancilla extraction**, with one shared two-qubit error optimized
+   by L-BFGS from three random starts. The values are lower bounds on the largest bias:
+
+   | code | `q = 0.01` | `0.02` | `0.04` | `0.08` |
+   |---|---|---|---|---|
+   | `[[4,2,2]]`, `d = 2` | | `0.0040` | `0.0139` | `0.064` |
+   | Steane, `d = 3` | `0.0012` | `0.0047` | `0.0183` | |
+
+   The bias is of order `q²` for both codes.
+   * For Steane one might expect `q³`. With a single ancilla per check, one fault on the ancilla
+     spreads to a weight-2 data error (a hook). Paired with one more fault, it makes a weight-3
+     logical operator, so the bias appears at `q · q`.
+   * Fault-tolerant extraction (Shor or flag) should give `q³`. I have not computed it.
+3. **Why: the logical bias needs a logical operator.** This is on paper and not proved.
+   * Expand `U = Σ_Φ W_Φ`. Then `P(acc | ψ̄) = Σ_{Φ,Φ'} ⟨W_Φ ψ̄, Π W_{Φ'} ψ̄⟩`.
+   * Suppose the propagated data errors `E_Φ, E_{Φ'}` combine to something that is not a logical
+     operator. By the Knill–Laflamme conditions (local indistinguishability), the term is then
+     the same for every code state.
+   * So `|P(acc | ψ̄) − P(acc | φ̄)| ≲ 2 Σ_{m ≥ d_eff} C(2L, m) q^m (1 + q)^{2L}`. Here `d_eff`
+     is the least `|Φ| + |Φ'|` whose propagated errors combine to a nontrivial logical operator.
+     It is `d` for fault-tolerant extraction and `2` for the Steane circuit above.
+
+### Consequence and proposal
+
+* With a bath (B2) the bias is of order `q` for every `d`, because the bath carries the record.
+  Without a bath and with a genuine quantum code it is of order `q^{d_eff}`.
+* A Markovian counterexample family would need `R q^{d_eff} ≳ d log(1/q)`, which means
+  exponentially many rounds in `d`.
+* For schemes whose distance grows like the logarithm of the size (concatenated codes, the
+  surface code), `R q^{d}` tends to `0`. So this mechanism gives no counterexample. It points to
+  a *positive* answer to AGP's §14 question for Markovian coherent noise with genuine quantum
+  codes and fault-tolerant extraction.
+* **Proposed Lean target, in the model of `CoherentAcceptance`:** a logical-bias bound for one
+  gadget.
+  * Hypothesis, the abstract Knill–Laflamme condition: for `|Φ| + |Φ'| < d_eff`, the pairing
+    `⟨W_Φ ψ̄, Π W_{Φ'} ψ̄⟩` does not depend on the code state.
+  * Conclusion: `|P(acc | ψ̄) − P(acc | φ̄)| ≤ 2 Σ_{m ≥ d_eff} C(2L, m) q^m (1 + q)^{2L}`-type
+    bound.
+  * Combined with A1 (`p_acc ≥ 1 − ((1 + q)^L − 1)²`), the posterior odds move by at most a
+    factor `1 + O((2Lq)^{d_eff})` per gadget.
+  * This is the coherent counterpart of the Bayes step in AGP's Lemma 4.
+  * A full postselected threshold for Markovian coherent noise, carried through the
+    concatenation, stays open and large.
