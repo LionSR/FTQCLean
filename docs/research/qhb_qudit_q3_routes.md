@@ -362,3 +362,37 @@ otherwise include `s = 5, 6` among the exact small `s`.
 continuous gap is about `0.01t`. Small `t` (`≤ 120`) has three off-by-one points and belongs in
 the pointwise region anyway. Remaining risk: a `t`-uniform cell certificate must resolve
 `σ`-cells of width well below `0.01` near the split; this is a matter of size, not of truth.
+
+## Bridge core: the step chain is too weak at the lower end (survey, after the Lean tail)
+
+Scripts: `qhb/qutrit_bridge/bridge_star.py`, `bridge_star2.py`, exact.
+
+The core inequality `V·Qq(s) ≤ 81 h(s) L(s)²` for `s` up to the split was planned like
+`Cert4`:
+- the `L`-chain from Lemma 3, `L(s) ≥ L(1)∏ fac`;
+- the crude step `(S)` `B(s+1) ≤ fac(s)² B(s)` through condition (*), giving
+  `V B(s) ≤ Ẽ L(1)²Λ(s)²` with `Ẽ ≈ 0.45`–`0.49`;
+- the positive filter coefficients.
+
+On the bridge (*) is thin or fails:
+
+| `t`, `n` (lower end) | (*), `β = 3`, exact `R₂` | (*), best `β` per `s`, exact `R₂` | (*), best `β`, uniform `μ` (Lean form) |
+|---|---|---|---|
+| 20, 85 | `−0.0063` (`s = 29`) | `+0.0085` | `−0.0435` (`s = 35`) |
+| 40, 170 | `+0.0011` | `+0.0100` | `−0.0387` (`s = 67`) |
+| 100, 424 | `+0.0039` | `+0.0066` | `−0.0520` (`s = 182`) |
+
+At the upper end (`n ≈ 1 + 373t/84`) the exact margins are about `0.06`. The step (S) itself holds
+exactly for `s ≥ 2`; only the sufficient condition (*) is too weak.
+
+**Why the chain cannot use the large true slack.** The chain bound
+`Ẽ(s) = V B(s)/(L(1)Λ(s))²` stays near `0.45`, because Lemma 3's factor `fac(σ)` underestimates
+the true ratio `L(σ+1)/L(σ)`. Meanwhile the true `V B(s)/L(s)²` is `≈ 10⁻⁴³` at `s = 1.5t`
+(`t = 320`). So the core needs either a sharper lower bound for `L(σ+1)/L(σ)` in the bridge, or
+two-sided estimates of the exact `C_s` and `L(s)` in the style of Zhang–Chen's Jacobi
+comparisons. Neither is available.
+
+**Status.** The bridge bound is proved in Lean conditional on `BridgeCore t n`
+(`QCode.quditHammingBound_three_of_core`). The tail half of `BridgeCore` is proved
+(`QuditBridge.core_of_tail`, under the computable `TailOK`). The core half (`1 ≤ s ≤` split) is
+**open for every `(t, n)` in the bridge with `t ≥ 2`**.
