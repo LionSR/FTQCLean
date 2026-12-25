@@ -277,8 +277,8 @@ the other never.
 So an invariant deterministic machine on an even torus cannot always reach a state without
 syndrome, as the decoders of Statements 9–12 do. This is not an obstruction to a failure
 probability `exp(-Ω(L))`, because the error has weight `L/2`. For smaller errors, the blocks of
-Statements 9–11 break the invariance through their positions. We have no proof for an invariant
-machine with exponent close to `1`, and no argument that excludes one.
+Statements 9–11 break the invariance through their positions. Statement 14 has an invariant machine
+with exponent `1`, but with a memory polynomial in `L`.
 
 *Comparison with Paletta, arXiv:2603.02328.* That paper has one processor for every check of the 2D
 toric code, a synchronous rule invariant under translations (signals and anti-signals in four
@@ -294,12 +294,45 @@ rates. Neither result implies the other.
 
 *Memory.* We have no lower bound on the memory of a site that grows with `L`.
 
+## Statement 14 (a translation-invariant memory with exponent 1)
+
+*Machine.* One initial state, one rule and one output function for all sites and all rounds. The
+rule sees the outcome of the site, its state and the states of its `2D` neighbours; it does not see
+a position or the number of the round (`InvariantMachine`).
+
+*Decoder.* The growth of the union-find decoder commutes with translations; only the choice of a
+correction in a grown cluster does not. Choose it once for every orbit of clusters with their
+syndromes. This is consistent if no translation fixes the cluster. A cluster fixed by `g ≠ 0`
+contains `v + k g` for all `k`, so it has diameter at least `L/3`, and then there is a dense
+connected set of faults of that size. The correction at an edge depends on the syndrome within
+distance `6R`, as in Statement 3. Every site keeps the recent changes of the outcomes around it by
+relative position and age, and applies the decoder to its own window.
+
+*Result.* Let `1 ≤ R`, `3R < L`. There is one machine such that for every number `T` of rounds and
+all local stochastic noise of rate `exp(-A)`, `A ≥ 960 (D+1)`, on errors and outcomes the memory
+fails with probability at most `(T+1) L^D exp(-A (R+1) / 20)`. It has `(12R+1)^D (6(D+2)R+1) + 1`
+bits for every site and latency `6(D+2)R`. With `R = ⌊(L-1)/3⌋` the failure probability is at most
+`(T+1) L^D exp(-A L / 60)`: exponent `β = 1`, with `O(L^(D+1))` bits.
+
+*Comparison.* Selub–Bhardwaj–Lake (arXiv:2609.11457) have translation-invariant decoders with
+`exp(-c L^β)`, `β > 0` unspecified, and much smaller memory. Here `β` is explicit and as large as
+possible, but `exp(-Ω(L^b))` costs `O(L^(b(D+1)))` bits. So neither result implies the other. With
+`R` of order `(log L)²` the memory is polylogarithmic and the failure probability is smaller than
+every power of `1/L`, but not of the form `exp(-c L^β)`.
+
+*Limits.* The computation in one round is not bounded, and the output function is obtained by a
+choice, not by an explicit circuit. There is a common clock tick (all sites update together),
+although no site knows the time; Statement 12 applies to machines with counters only. The noise
+ends with the round `T`; the outcomes of the following `6(D+2)R` rounds are correct. An explicit
+`β > 0` with polylogarithmic memory and full invariance is not proved.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
 memory; circuit-level noise; faulty classical processors; an order of activation that depends on the
-faults; invariant machines (Statement 13); memory lower bounds; optimized constants;
+faults; invariant machines with polylogarithmic memory and an explicit
+exponent (Statement 14); memory lower bounds; optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.
 
 ## Status
@@ -351,3 +384,8 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
   `FTQCLean/FT/AsyncNoise.lean` (`outcome_of_events`, `outcome_toFault`, `isLocalStochastic_toFault`),
   `FTQCLean/FT/AsyncMemory.lean` (`asyncFails_iff`, `count_eq_of_fair`, `async_memory`).
 * Statement 13: proved. `FTQCLean/FT/UniformMachine.lean` (`uniform_fails`, `card_halfChain_le`).
+* Statement 14: proved. `FTQCLean/Binary/EquivariantUnionFind.lean` (`eqCorr_shift`, `eqCorr_congr`,
+  `relBd_eqCorr`), `FTQCLean/FT/InvariantDecoder.lean` (`free_of_near`, `timeSum_mem_of_sparse`),
+  `FTQCLean/FT/InvariantMachine.lean` (`run_floodMachine`, `not_runFails`),
+  `FTQCLean/FT/InvariantMemory.lean` (`invariant_memory`, `invariant_memory_exp`,
+  `invariant_memory_linear`).
