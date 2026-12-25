@@ -1434,6 +1434,14 @@ and none of this has been refereed.
   quantum Hamming bound unconditional on paper for every `t` and every `n`, with no citation
   left. The reduction to Thm 14 cannot cover impure codes: the
   Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
+* **Steane's 1998 conjecture on BCH codes, proved on paper** (`old_ftqc_open_questions_2.md`,
+  outlook-nogo session, not refereed; quant-ph/9809054 §4: "I conjecture that the dual of a BCH
+  code of length 2^m −1 is doubly even whenever the code contains its dual", checked there for
+  `n ≤ 127` and used for transversal gates of `[[255,143,15]]`). Stronger, five-line proof: every
+  self-orthogonal binary cyclic code of odd length is doubly even (the overlaps `c_k` of a word
+  with its cyclic shifts sum to `wt²`, are even for `k ≠ 0` and pair up as `c_k = c_{−k}` since
+  `n` is odd, so `wt² ≡ wt mod 4`). Probably folklore (it also follows from McEliece's 1972
+  divisibility theorem); no source found that makes the connection. Lean in progress.
 * An attempt at Aharonov–Ben-Or–Impagliazzo–Nisan's 1996 question "is the power of noisy quantum
   circuit exactly QNC¹?" (quant-ph/9611028 §7; `abin_noisy_qnc1.md`, paper, not refereed).
   Proved from ABIN's theorems: `NoisyP = QNC¹` (local stochastic noise, no fresh qubits,
