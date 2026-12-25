@@ -218,6 +218,32 @@ Limits. The comb has `O(k²)` qubits and grows in time linear in its size; every
 different checks reusing points in time; faces are checked one after the other. Not new as
 mathematics; the content is a checked local layout of the whole round.
 
+## The probability of acceptance
+
+`FTQCLean/FT/VerifiedCat/Acceptance.lean`, `AcceptRound.lean`. The readout of a check in the
+circuit model projects the cat qubits on one string of `X` outcomes; a run gets one string with the
+probability of its branch and accepts if the product of the outcomes is `+1`.
+
+* `VerifiedCat.tree_outcome`: without faults, the probability of the string `s` is
+  `2^{-(|C| + 1)} ‖v + ε_s M v‖²`. `VerifiedCat.card_accSigns`: `2^{|C| - 1}` strings are accepted.
+  `VerifiedCat.tree_accept`: the probability of acceptance is `‖(v + M v)/2‖²`, which is `‖v‖²` for
+  `M v = v`. `VerifiedCat.gCheck_accept` for template checks.
+* `VerifiedCat.accProb`: the probability that a sequence of checks, each a finite family of
+  branches, accepts. `VerifiedCat.accProb_line`: checks that keep a state on its line and accept it
+  with certainty do so together. `VerifiedCat.accProb_mono`: if a noisy check's branches contain
+  those without faults scaled by `√c`, the probability of acceptance is at least `∏ c` times.
+* `VerifiedCat.octagon_round_accept`: any number of rounds without faults accept the magic state of
+  the octagon code with certainty; noisy checks as above at least `∏ c_i`.
+* `VerifiedCat.gCheck_length`: a template check has `2 N + 4 R P + 3 |T|` locations. With
+  independent faults of rate `p` per location, the branch without fault gives `c = (1 - p)^L`, so
+  the acceptance probability is at least `(1 - p)^{L_total}`, with `L_total = O(k² R)` a round and
+  `R = 2 k + 1`, i.e. `(1 - p)^{O(k³)}` a round, `(1 - p)^{O(k⁴)}` for `2 k + 1` rounds.
+
+Not proved: that a given Kraus noise model of rate `p` yields families with `Dom ((1 - p)^L)` (this
+is the definition of the fault-free branch, not formalized as a channel); any bound better than the
+fault-free branch. The bound `(1 - p)^L` is standard and weak; the formal content is that the
+fault-free round accepts with certainty, summed over the accepted readout strings.
+
 ## Without verification
 
 `VerifiedCat.unverified_two_faults` (`FTQCLean/FT/VerifiedCat/Unverified.lean`): the same circuit
