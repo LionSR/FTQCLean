@@ -440,9 +440,11 @@ state of data and reference system after the circuit has trace distance at most 
 threshold is that of one memory and does not depend on the schedule.
 
 *What is new.* Dünnweber, Styliaris and Trivedi, arXiv:2601.20818, have measurement-free universal
-computation in two dimensions, with a concatenated code, and with a bound for fault paths as the
-definition of the noise. New here: a topological code without a hierarchy, a bound for the fault
-paths that is derived from a Hamiltonian, and the formal proof.
+computation in two dimensions, with a concatenated code. A bound for fault paths is the definition
+of their noise, and they remark that it holds for weak local couplings to a bath; the argument goes
+back to Aliferis, Gottesman and Preskill, arXiv:quant-ph/0504218. New here: a topological code
+without a hierarchy, and the formal proof, in which the bound for the fault paths is derived from
+the Hamiltonian.
 
 *Limits.*
 * The gates are logical CNOT gates between two blocks only. They are not universal.
