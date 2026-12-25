@@ -99,10 +99,19 @@ identified. For `k = 3` the value is the source's 15; for `k ≥ 4` it is new.
 
 This proves the "only if" direction of Conjecture 40 (dichotomy for the sharing floor) for
 every linear pattern whose cyclic component has a shortest cycle of length `≥ 4`, or contains
-a triangle with an uncrossed vertex–opposite-leaf pair. The reduction from `η_C ≥ m_C` to a
-shortest Berge cycle (incidence graph not a forest; a shortest cycle of length `≥ 5` has no
-chords, and one of length 4 has chords only between opposite leaves) is a paper argument and
-is **not** formalized.
+a triangle with an uncrossed vertex–opposite-leaf pair.
+
+**The shortest-cycle reduction is formalized** (`ShortestCycle.lean`, `GirthObstruction.lean`).
+`not_liftable_of_not_isAcyclic` and `Circuit.tCount_ge_of_not_isAcyclic` (`≥ 2n+3`) need only
+two hypotheses: the incidence graph of qubits and blocks (`incGraph`) is not a forest, and the
+pattern is not one whose triangles of blocks are all fully crossed (`TrianglesFullyCrossed`).
+The proof takes a shortest cycle (Mathlib's girth), labels it `v₀ B₀ v₁ B₁ …`, and derives
+every non-adjacency the square and cycle certificates need. A violated non-adjacency gives a
+second path between two cycle vertices, and two distinct paths of total length below the girth
+would close a shorter cycle (`SCycle.twostep/threestep/fourstep`). A cycle of two blocks
+contradicts linearity. The only patterns not covered are those that contain triangles, all of
+them fully crossed (for example Fano). The "if" direction (constructions for forests) is proved
+only for chains and disjoint layers.
 
 **Not proved.** (i) Patterns in which every triangle is fully crossed (e.g. Steiner triple
 systems with trees attached). The system is unsolvable for STS(7), STS(9), STS(13), STS(15)
