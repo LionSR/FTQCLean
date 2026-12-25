@@ -485,7 +485,7 @@ theorem flagDistinguishable_three_of_codesW {V : Submodule F2 (Symp ι F2)} (hS 
   refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
   · exact code_ne_of_flagErr_threeW (π := Symp.x) hammingNorm_x_le_weight hεx hFx hUx hWx hCx
       hx hy
-  · exact code_ne_of_flagErr_threeW (π := Symp.z) hammingNorm_z_le_weight' hεz hFz hUz hWz hCz
+  · exact code_ne_of_flagErr_threeW (π := Symp.z) hammingNorm_z_le_weight hεz hFz hUz hWz hCz
       hx hy
 
 /-- **Flag distinguishability for three faults from codes.** On a CSS-split code, if the codes

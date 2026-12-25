@@ -179,7 +179,7 @@ theorem flagEC_isFTEC {Φ : ℕ → Type*} {P : (j : ℕ) → StepGadget (Fin 5)
       (fun i => flagDecoder (fun j : Fin 4 => (circuit j).pauli) (circuit i).hooks)).IsFTEC
         cyclic.hat 1 :=
   PauliFrame.flagEC_isFTEC (M := fun j => (circuit j).pauli) (H := fun j => (circuit j).hooks)
-    (hat_le_dual_hat _) span_pauli distGE passesFilter_one
+    (StabCode.hat_le_dual _) span_pauli distGE passesFilter_one
     (fun j => (circuit j).gadget_isFlagStep) hP (isSympDecoder_minWeightSympDecoder _ 1)
     fun i hi _ hh => flagDecoder_spec (distinguishable ⟨i, hi⟩) hh
 

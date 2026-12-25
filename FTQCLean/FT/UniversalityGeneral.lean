@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import FTQCLean.FT.Universality
 import FTQCLean.FT.GateTeleportation
 import FTQCLean.Clifford.Matrix.Generation
@@ -1120,35 +1121,6 @@ theorem swapUnitary_mem_clifford {a b : ι} (h : a ≠ b) : swapUnitary h ∈ Cl
   (Clifford ι).mul_mem ((Clifford ι).mul_mem (GateTeleportation.cnot_mem_clifford h)
     (GateTeleportation.cnot_mem_clifford h.symm)) (GateTeleportation.cnot_mem_clifford h)
 
-/-- Every unitary is a phase times a special unitary. -/
-theorem exists_phase_root {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
-    (U : Matrix.unitaryGroup n ℂ) :
-    ∃ μ : ℂ, ‖μ‖ = 1 ∧ μ⁻¹ • (U : Matrix n n ℂ) ∈ Matrix.specialUnitaryGroup n ℂ := by
-  have hpos : 0 < Fintype.card n := Fintype.card_pos
-  have hdet_norm : ‖U.val.det‖ = 1 := by
-    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.property)
-    rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
-      Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
-    exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
-      (by exact_mod_cast h)
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq U.val.det hpos
-  have hμn : ‖μ‖ = 1 := by
-    have h : ‖μ‖ ^ Fintype.card n = 1 := by rw [← norm_pow, hμ, hdet_norm]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hpos.ne').mp h
-  refine ⟨μ, hμn, ?_⟩
-  rw [Matrix.mem_specialUnitaryGroup_iff]
-  refine ⟨?_, ?_⟩
-  · rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-      Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      show star μ⁻¹ * μ⁻¹ = 1 by
-        rw [star_inv₀, ← mul_inv, Complex.star_def, Complex.conj_mul', hμn]; simp,
-      one_smul]
-    exact Matrix.mem_unitaryGroup_iff'.mp U.property
-  · rw [Matrix.det_smul, inv_pow, hμ, inv_mul_cancel₀]
-    intro h
-    rw [h] at hdet_norm
-    simp at hdet_norm
-
 /-- A phase multiple of a unitary matrix is unitary. -/
 theorem smul_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
     {μ : ℂ} (hμ : ‖μ‖ = 1) (hA : A ∈ Matrix.unitaryGroup n ℂ) :
@@ -1183,7 +1155,7 @@ theorem clifford_le_phaseExt {K : Subgroup (Matrix.specialUnitaryGroup (ι → F
     (hC : ∀ U : Matrix.specialUnitaryGroup (ι → F2) ℂ,
       specialUnitaryToUnitary ι U ∈ Clifford ι → U ∈ K) : Clifford ι ≤ phaseExt K := by
   intro C hCmem
-  obtain ⟨μ, hμ, hsu⟩ := exists_phase_root C
+  obtain ⟨μ, hμ, hsu⟩ := exists_phase_mem_specialUnitaryGroup C
   have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
   refine ⟨μ, hμ, ⟨μ⁻¹ • C.val, hsu⟩, hC _ ?_, ?_⟩
   · exact smul_mem_clifford hCmem rfl
@@ -1319,7 +1291,7 @@ theorem dense_unitary_of_clifford_le_of_onSite
       Matrix.unitaryGroup (ι → F2) ℂ) ∈ G) :
     Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) := by
   set G' := G.comap (specialUnitaryToUnitary ι)
-  obtain ⟨μ, hμ, hsu⟩ := exists_phase_root V
+  obtain ⟨μ, hμ, hsu⟩ := exists_phase_mem_specialUnitaryGroup V
   have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
   set V' : Matrix.specialUnitaryGroup F2 ℂ := ⟨μ⁻¹ • V.val, hsu⟩
   have hμinv : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμ, inv_one]
@@ -1346,7 +1318,7 @@ theorem dense_unitary_of_clifford_le_of_onSite
     exact G.mul_mem (hCG hphase) hVG
   rw [dense_iff_closure_eq, Set.eq_univ_iff_forall]
   intro X
-  obtain ⟨ν, hν, hXsu⟩ := exists_phase_root X
+  obtain ⟨ν, hν, hXsu⟩ := exists_phase_mem_specialUnitaryGroup X
   have hν0 : ν ≠ 0 := by rintro rfl; simp at hν
   let ψ : Matrix.specialUnitaryGroup (ι → F2) ℂ → Matrix.unitaryGroup (ι → F2) ℂ :=
     fun g => ⟨ν • g.val, smul_mem_unitaryGroup hν g.property.1⟩

@@ -192,8 +192,8 @@ theorem ofX_mul_ofX (u v : ι → F2) :
   rw [Matrix.ext_iff_mulVec]
   intro ψ
   funext x
-  rw [← Matrix.mulVec_mulVec, toMatrix_ofX_mulVec_apply, toMatrix_ofX_mulVec_apply,
-    toMatrix_ofX_mulVec_apply, add_assoc]
+  rw [← Matrix.mulVec_mulVec, CSSCode.toMatrix_ofX_mulVec_apply, CSSCode.toMatrix_ofX_mulVec_apply,
+    CSSCode.toMatrix_ofX_mulVec_apply, add_assoc]
 
 theorem ofZ_mul_ofZ (u v : ι → F2) :
     Pauli.toMatrix (Pauli.ofZ u) * Pauli.toMatrix (Pauli.ofZ v) =
@@ -214,7 +214,7 @@ theorem ofX_zero_toMatrix : Pauli.toMatrix (Pauli.ofX (0 : ι → F2)) = 1 := by
   rw [Matrix.ext_iff_mulVec]
   intro ψ
   funext x
-  rw [toMatrix_ofX_mulVec_apply, add_zero, Matrix.one_mulVec]
+  rw [CSSCode.toMatrix_ofX_mulVec_apply, add_zero, Matrix.one_mulVec]
 
 theorem ofZ_mul_ofX (z v : ι → F2) :
     Pauli.toMatrix (Pauli.ofZ z) * Pauli.toMatrix (Pauli.ofX v) =
@@ -223,8 +223,9 @@ theorem ofZ_mul_ofX (z v : ι → F2) :
   intro ψ
   funext x
   rw [← Matrix.mulVec_mulVec, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec,
-    toMatrix_ofZ_mulVec_apply, toMatrix_ofX_mulVec_apply, Pi.smul_apply,
-    toMatrix_ofX_mulVec_apply, toMatrix_ofZ_mulVec_apply, smul_eq_mul, dotProduct_add, sgn_add]
+    toMatrix_ofZ_mulVec_apply, CSSCode.toMatrix_ofX_mulVec_apply, Pi.smul_apply,
+    CSSCode.toMatrix_ofX_mulVec_apply, toMatrix_ofZ_mulVec_apply, smul_eq_mul, dotProduct_add,
+    sgn_add]
   have hs := sgn_mul_self (z ⬝ᵥ v)
   linear_combination (-(sgn (z ⬝ᵥ x) * ψ (x + v))) * hs
 

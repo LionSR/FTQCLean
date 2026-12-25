@@ -358,7 +358,7 @@ theorem map_pi_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   refine linearMap_ext_single fun x x' ↦ ?_
   have hL : (KrausFamily.pi fun _ : ι ↦ erasureChannel α p).map (Matrix.single x x' 1) =
       piKron fun i ↦ (erasureChannel α p).map (Matrix.single (x i) (x' i) 1) := by
-    rw [single_eq_piKron, KrausFamily.map_pi_piKron]
+    rw [Matrix.single_one_eq_piKron, KrausFamily.map_pi_piKron]
   rw [hL]
   ext y y'
   simp only [piKron_apply, erasureChannel_map_single_apply hp hp1, LinearMap.sum_apply,

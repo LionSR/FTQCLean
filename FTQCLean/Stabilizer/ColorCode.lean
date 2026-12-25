@@ -150,20 +150,6 @@ theorem dotProduct_colorIndicator_eq_zero_iff (s t : Finset V) :
     colorIndicator s ⬝ᵥ colorIndicator t = 0 ↔ 2 ∣ (s ∩ t).card := by
   rw [dotProduct_colorIndicator, ZMod.natCast_eq_zero_iff]
 
-/-- Exact binary Hamming-weight addition law:
-`|x + y| + 2 |x * y| = |x| + |y|`. -/
-theorem hammingNorm_add_add_two_mul {ι : Type*} [Fintype ι] (x y : ι → F2) :
-    hammingNorm (x + y) + 2 * hammingNorm (fun i => x i * y i) =
-      hammingNorm x + hammingNorm y := by
-  simp only [hammingNorm, Finset.card_filter, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change (if x i + y i ≠ 0 then 1 else 0) + 2 * (if x i * y i ≠ 0 then 1 else 0) =
-    (if x i ≠ 0 then 1 else 0) + (if y i ≠ 0 then 1 else 0)
-  generalize x i = a
-  generalize y i = b
-  revert a b
-  decide
-
 /-- The binary dot product equals the Hamming weight of the entrywise product modulo `2`. -/
 theorem dotProduct_eq_hammingNorm_mul {ι : Type*} [Fintype ι] (x y : ι → F2) :
     x ⬝ᵥ y = (hammingNorm (fun i => x i * y i) : F2) :=
@@ -2141,10 +2127,6 @@ def cube8 : ColorComplex3D (Fin 3 → ZMod 2) (Fin 1) (Fin 3 × F2) where
   four_dvd_cell_inter := by decide
   two_dvd_cell_triple := by decide
   even_cell_face_inter := by decide
-
-/-- `cube8` has `8` physical qubits. -/
-theorem cube8_card_qubits : Fintype.card (Fin 3 → ZMod 2) = 8 :=
-  card_quantumReedMuller_0_1_3
 
 /-- The single 3-cell of `cube8` has exact weight `8`. -/
 theorem cube8_card_cell (c : Fin 1) : (cube8.cell c).card = 8 := by

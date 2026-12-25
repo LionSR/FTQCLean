@@ -305,16 +305,6 @@ noncomputable def measure [DecidableEq Cp] (mX : Cp → F2) (mZ : Cb → F2)
     (Ψ : (Wire Q Cp Cb → F2) → ℂ) : (Q → F2) → ℂ :=
   fun d => ∑ a, hadRow mX a * Ψ (Sum.elim d (Sum.elim a mZ))
 
-omit [Fintype Cp] in
-/-- A code state is invariant under shifts by words of `C_X` and vanishes off the kernel of the
-`Z`-type checks. -/
-theorem codeState_shift [DecidableEq Q] {C : CSSCode Q} {χ : (Q → F2) → ℂ}
-    (hχ : χ ∈ C.toStabCode.codeSpace) {x : Q → F2} (hx : x ∈ C.C_X) (d : Q → F2) :
-    χ (d + x) = χ d := by
-  have h := congrFun (hχ (GenPauli.ofSymp (Symp.mk x 0)) ⟨hx, C.C_Z.zero_mem, rfl⟩) d
-  rw [toMatrix_mulVec_apply] at h
-  simpa using h
-
 theorem codeState_syndrome [DecidableEq Q] {C : CSSCode Q} (hZ : ∀ j, HZ j ∈ C.C_Z)
     {χ : (Q → F2) → ℂ} (hχ : χ ∈ C.toStabCode.codeSpace) {d : Q → F2} (hd : χ d ≠ 0) :
     HZ *ᵥ d = 0 := by
@@ -340,7 +330,7 @@ theorem prepare_comp_layersMap [DecidableEq Q] [Fintype Cb] (h : IsMeasuringCSS 
   have hx : (fun i => s (.inr (.inl i))) ᵥ* HX ∈ C.C_X := by
     rw [vecMul_eq_sum]
     exact C.C_X.sum_mem fun i _ => C.C_X.smul_mem _ (hX i)
-  have h1 := codeState_shift hχ hx fun q => s (.inl q)
+  have h1 := PauliFrame.ECCircuit.cssCodeword_add hχ hx fun q => s (.inl q)
   change (if (fun j => s (.inr (.inr j))) + HZ *ᵥ ((fun q => s (.inl q)) + _) = 0 then
     χ ((fun q => s (.inl q)) + _) else 0) = _
   by_cases h0 : χ (fun q => s (.inl q)) = 0

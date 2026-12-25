@@ -302,26 +302,13 @@ theorem four_dvd_hammingNorm_extend (hα : IsPrimitiveRoot α p) (hp8 : p % 8 = 
     have := hammingNorm_mod_four_of_odd hα hp8 hg hc hs
     omega
 
-/-- The binary weight law `wt(x + y) + 2 wt(x ∗ y) = wt(x) + wt(y)`. -/
-theorem hammingNorm_add_add_two_mul' {ι : Type*} [Fintype ι] (x y : ι → F2) :
-    hammingNorm (x + y) + 2 * hammingNorm (fun i => x i * y i) =
-      hammingNorm x + hammingNorm y := by
-  simp only [hammingNorm, Finset.card_filter, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change (if x i + y i ≠ 0 then 1 else 0) + 2 * (if x i * y i ≠ 0 then 1 else 0) =
-    (if x i ≠ 0 then 1 else 0) + (if y i ≠ 0 then 1 else 0)
-  generalize x i = a
-  generalize y i = b
-  revert a b
-  decide
-
 /-- A doubly-even binary code is self-orthogonal. -/
 theorem le_dual_of_four_dvd {ι : Type*} [Fintype ι] {C : LinearCode F2 ι}
     (h : ∀ x ∈ C, 4 ∣ hammingNorm x) : C ≤ C.dual := by
   intro y hy
   rw [LinearCode.mem_dual]
   intro x hx
-  have hsum := hammingNorm_add_add_two_mul' x y
+  have hsum := hammingNorm_add_add_two_mul x y
   have h1 := h x hx
   have h2 := h y hy
   have h3 := h _ (C.add_mem hx hy)

@@ -183,7 +183,7 @@ theorem H_idleSetAt_of (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
   change ∑ μ ∈ idleSetAt S r X, detRowE E d ⬝ᵥ (faultModelT S).flipVec μ = 0
   rw [sum_flip_idleSetAt (zSupp_detRowE E d), F2.sum_eq_dotProduct_indicator]
   by_cases hd : d ∈ E
-  · simp only [detRowE, hd, ↓reduceIte, dReg_zero_mask, zero_dotProduct]
+  · simp only [detRowE, hd, ↓reduceIte, dReg_zero, zero_dotProduct]
   · simp only [detRowE, hd, ↓reduceIte]
     exact hH d hd
 

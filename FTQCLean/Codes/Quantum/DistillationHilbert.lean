@@ -793,14 +793,6 @@ theorem zCoeff_eq_zero {d : (ι → F2) → ℂ} {E : Finset ι}
   change ((2 : ℂ) ^ Fintype.card ι)⁻¹ * ∑ y, g y = 0
   rw [h0, mul_zero]
 
-omit [DecidableEq ι] in
-theorem hammingNorm_le_card {f : ι → F2} {E : Finset ι} (hf : ∀ j ∉ E, f j = 0) :
-    hammingNorm f ≤ E.card := by
-  rw [hammingNorm]
-  refine Finset.card_le_card fun j hj => ?_
-  by_contra h
-  exact (Finset.mem_filter.1 hj).2 (hf j h)
-
 end DistillationHilbert
 
 /-! ### Part 6: Protocol 13.2 in Hilbert space -/
@@ -975,7 +967,7 @@ theorem protocol132Kraus_mulVec_of_local (b : Q15 → F2) {E : Finset Q15} (hE :
       · have hfZ : f ∈ QRM15.C_Z := by
           by_contra hfZ
           have h3 := three_le_hammingNorm_logicalZ hf hfZ
-          have h2 := hammingNorm_le_card hsupp
+          have h2 := hammingNorm_le_card_of_forall_notMem hsupp
           omega
         rw [ite_eq_left hf, ite_eq_left ⟨hsupp, hf⟩, (mem_C_Z_iff.1 hfZ).2, xzMat_zero_zero,
           Matrix.one_mulVec]

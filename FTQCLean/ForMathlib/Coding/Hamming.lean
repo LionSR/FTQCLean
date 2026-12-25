@@ -7,6 +7,7 @@ import Mathlib.InformationTheory.Hamming
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.Data.ZMod.Basic
 
 /-!
 # Hamming weight and Hamming distance: supplements
@@ -140,7 +141,41 @@ theorem hammingNorm_fin_succ {n : ℕ} (x : Fin (n + 1) → α) :
     hammingNorm x = (if x 0 = 0 then 0 else 1) + hammingNorm fun i : Fin n => x i.succ := by
   simp only [hammingNorm, Finset.card_filter, Fin.sum_univ_succ, ne_eq, ite_not]
 
+/-- A word with at most one nonzero entry has weight at most one. -/
+theorem hammingNorm_single_le [DecidableEq ι] (i : ι) (a : α) :
+    hammingNorm (Pi.single i a : ι → α) ≤ 1 :=
+  hammingNorm_le_card_of_forall_notMem (S := {i}) fun _ hj =>
+    Pi.single_eq_of_ne (fun h => hj (mem_singleton.2 h)) _
+
 end Zero
+
+section ZModTwo
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The parity of the weight of a binary word is the sum of its entries. -/
+theorem sum_zmod_two_eq_hammingNorm (x : ι → ZMod 2) : ∑ i, x i = (hammingNorm x : ZMod 2) := by
+  classical
+  rw [hammingNorm, ← sum_boole]
+  refine sum_congr rfl fun i _ => ?_
+  generalize x i = a
+  revert a
+  decide
+
+/-- The weight of a sum of binary words: each common entry of the supports is lost twice. -/
+theorem hammingNorm_add_add_two_mul (x y : ι → ZMod 2) :
+    hammingNorm (x + y) + 2 * hammingNorm (fun i => x i * y i) =
+      hammingNorm x + hammingNorm y := by
+  simp only [hammingNorm, card_filter, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ => ?_
+  change (if x i + y i ≠ 0 then 1 else 0) + 2 * (if x i * y i ≠ 0 then 1 else 0) =
+    (if x i ≠ 0 then 1 else 0) + (if y i ≠ 0 then 1 else 0)
+  generalize x i = a
+  generalize y i = b
+  revert a b
+  decide
+
+end ZModTwo
 
 /-! ### Spheres and balls -/
 

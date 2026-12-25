@@ -663,12 +663,6 @@ theorem conj_mulVec_eigen {U : Matrix (ι → F2) (ι → F2) ℂ} (hU : U ∈ u
   have hU' : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hU
   rw [mulVec_mulVec, Matrix.mul_assoc, hU', Matrix.mul_one, ← mulVec_mulVec, hψ M hM]
 
-/-- The operators `U M U†` of Proposition 13.4 lie one level lower in the hierarchy than `U`. -/
-theorem conj_mem_hierarchy {k : ℕ} {U : unitaryGroup (ι → F2) ℂ}
-    (hU : U ∈ Clifford.hierarchy ι (k + 2)) (M : Pauli ι) :
-    teleportCorr U M ∈ Clifford.hierarchy ι (k + 1) :=
-  teleportCorr_mem_hierarchy hU M
-
 /-- A state is fixed by every `U M U†` exactly when `U† φ` lies in the code space. -/
 theorem mem_conjFixedSpace_iff {U : Matrix (ι → F2) (ι → F2) ℂ}
     (hU : U ∈ unitaryGroup (ι → F2) ℂ) {S : StabCode ι} {φ : (ι → F2) → ℂ} :

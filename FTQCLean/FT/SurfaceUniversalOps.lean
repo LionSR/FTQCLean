@@ -81,15 +81,6 @@ section CodeStates
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem toMatrix_ofX_mulVec_apply (v : ι → F2) (ψ : (ι → F2) → ℂ) (x : ι → F2) :
-    (Pauli.toMatrix (Pauli.ofX v) *ᵥ ψ) x = ψ (x + v) := by
-  simp only [mulVec, dotProduct, CodeDeformation.toMatrix_ofX_apply, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (x + v)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro y _ hy
-    rw [ite_eq_right (fun h => hy (by rw [h, add_assoc, F2.vec_add_self, add_zero]))]
-  · simp
-
 theorem toMatrix_ofZ_mulVec_apply (v : ι → F2) (ψ : (ι → F2) → ℂ) (x : ι → F2) :
     (Pauli.toMatrix (Pauli.ofZ v) *ᵥ ψ) x = CodeDeformation.sgn (v ⬝ᵥ x) * ψ x := by
   simp only [mulVec, dotProduct, CodeDeformation.toMatrix_ofZ_apply, ite_mul, zero_mul]
@@ -105,18 +96,7 @@ variable {C : CSSCode ι} {ψ : (ι → F2) → ℂ}
 theorem apply_add_of_mem (hψ : ψ ∈ C.toStabCode.codeSpace) (y : ι → F2) {x : ι → F2}
     (hx : x ∈ C.C_X) : ψ (y + x) = ψ y := by
   have h := congrFun (hψ (Pauli.ofX x) (CSSCode.ofX_mem_toStabCode hx)) y
-  rwa [toMatrix_ofX_mulVec_apply] at h
-
-/-- A code state vanishes outside `C_Z^⊥`. -/
-theorem apply_eq_zero_of_not_mem (hψ : ψ ∈ C.toStabCode.codeSpace) {y : ι → F2}
-    (hy : y ∉ C.C_Z.dual) : ψ y = 0 := by
-  rw [LinearCode.mem_dual] at hy
-  push Not at hy
-  obtain ⟨z, hz, hzy⟩ := hy
-  have h := congrFun (hψ (Pauli.ofZ z) (CSSCode.ofZ_mem_toStabCode hz)) y
-  rw [toMatrix_ofZ_mulVec_apply, F2.eq_one_of_ne_zero hzy, CodeDeformation.sgn_one,
-    neg_one_mul] at h
-  exact CharZero.neg_eq_self_iff.1 h
+  rwa [CSSCode.toMatrix_ofX_mulVec_apply] at h
 
 omit [DecidableEq ι] in
 /-- **`X`-type version of `CSSCode.mem_C_Z_of_numLogical_one`.** In a CSS code with one logical
@@ -296,7 +276,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {C : CSSCode ι} {ψ : (ι �
 theorem ofX_mulVec_eq (hψ : ψ ∈ C.toStabCode.codeSpace) {a b : ι → F2} (hab : a + b ∈ C.C_X) :
     Pauli.toMatrix (Pauli.ofX a) *ᵥ ψ = Pauli.toMatrix (Pauli.ofX b) *ᵥ ψ := by
   funext x
-  rw [toMatrix_ofX_mulVec_apply, toMatrix_ofX_mulVec_apply]
+  rw [CSSCode.toMatrix_ofX_mulVec_apply, CSSCode.toMatrix_ofX_mulVec_apply]
   have e : x + a = x + b + (a + b) := by
     rw [add_assoc, ← add_assoc b, add_comm b a, add_assoc, F2.vec_add_self, add_zero]
   rw [e, apply_add_of_mem hψ _ hab]
@@ -312,7 +292,7 @@ theorem ofZ_mulVec_eq (hψ : ψ ∈ C.toStabCode.codeSpace) {a b : ι → F2} (h
       rw [add_dotProduct] at h0
       exact CharTwo.add_eq_zero.mp h0
     rw [e]
-  · rw [apply_eq_zero_of_not_mem hψ hx, mul_zero, mul_zero]
+  · rw [CSSCode.apply_eq_zero_of_mem_codeSpace _ hψ hx, mul_zero, mul_zero]
 
 end Equivalent
 
@@ -600,13 +580,13 @@ noncomputable def readStep (dec : Decoder (readProblem m)) (hdec : dec.IsConsist
     funext u
     have hχ := (mem_sumBlock_iff.1 hψ).1 (u ∘ Sum.inr)
     rw [Pi.smul_apply, onL_mulVec, onL_mulVec, ← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
-      vecMulVec_single_mulVec, toMatrix_ofX_mulVec_apply, hκ]
+      vecMulVec_single_mulVec, CSSCode.toMatrix_ofX_mulVec_apply, hκ]
     simp only [Pi.smul_apply, smul_eq_mul]
     split_ifs with hs
     · rw [read_apply hdec hχ (y ω) e hgood hs]
       ring
     · have h0 : lslice ψ (u ∘ Sum.inr) (y ω + e) = 0 :=
-        apply_eq_zero_of_not_mem hχ (fun h => hs ((mem_dual_iff_hgpHZ _).1 h))
+        CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ (fun h => hs ((mem_dual_iff_hgpHZ _).1 h))
       rw [h0]
       ring
   maps ω ψ hψ := by

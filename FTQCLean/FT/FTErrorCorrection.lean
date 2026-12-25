@@ -630,13 +630,13 @@ theorem steaneEC_isFTEC {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2} {t : ℕ
           (mem_plusHat.1 hmb).1) hl'.1) (C.orth hm'.1)) (C.orth (mem_zeroHat.1 hma).1)
       have hw : hammingNorm (Symp.x f + Symp.x a' + Symp.x φ.gate1Data + Symp.x b' +
           Symp.x φ.gate2Anc + φ.flip2) ≤ t := by
-        have := hammingNorm_add_le' (Symp.x f + Symp.x a' + Symp.x φ.gate1Data + Symp.x b' +
+        have := hammingNorm_add_le (Symp.x f + Symp.x a' + Symp.x φ.gate1Data + Symp.x b' +
           Symp.x φ.gate2Anc) φ.flip2
-        have := hammingNorm_add_le' (Symp.x f + Symp.x a' + Symp.x φ.gate1Data + Symp.x b')
+        have := hammingNorm_add_le (Symp.x f + Symp.x a' + Symp.x φ.gate1Data + Symp.x b')
           (Symp.x φ.gate2Anc)
-        have := hammingNorm_add_le' (Symp.x f + Symp.x a' + Symp.x φ.gate1Data) (Symp.x b')
-        have := hammingNorm_add_le' (Symp.x f + Symp.x a') (Symp.x φ.gate1Data)
-        have := hammingNorm_add_le' (Symp.x f) (Symp.x a')
+        have := hammingNorm_add_le (Symp.x f + Symp.x a' + Symp.x φ.gate1Data) (Symp.x b')
+        have := hammingNorm_add_le (Symp.x f + Symp.x a') (Symp.x φ.gate1Data)
+        have := hammingNorm_add_le (Symp.x f) (Symp.x a')
         have := hammingNorm_x_le_weight f
         have := hammingNorm_x_le_weight a'
         have := hammingNorm_x_le_weight b'
@@ -658,9 +658,9 @@ theorem steaneEC_isFTEC {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2} {t : ℕ
         C.C_X.dual.add_mem (C.C_X.dual.add_mem (C.C_X.dual.add_mem φ.z₀.property
           (mem_zeroHat.1 hma).2) hl'.2) (C.C_Z_le_C_X_dual hm'.2)
       have hw : hammingNorm (Symp.z a' + Symp.z f + Symp.z φ.gate1Anc + φ.flip1) ≤ t := by
-        have := hammingNorm_add_le' (Symp.z a' + Symp.z f + Symp.z φ.gate1Anc) φ.flip1
-        have := hammingNorm_add_le' (Symp.z a' + Symp.z f) (Symp.z φ.gate1Anc)
-        have := hammingNorm_add_le' (Symp.z a') (Symp.z f)
+        have := hammingNorm_add_le (Symp.z a' + Symp.z f + Symp.z φ.gate1Anc) φ.flip1
+        have := hammingNorm_add_le (Symp.z a' + Symp.z f) (Symp.z φ.gate1Anc)
+        have := hammingNorm_add_le (Symp.z a') (Symp.z f)
         have := hammingNorm_z_le_weight f
         have := hammingNorm_z_le_weight a'
         have := hammingNorm_z_le_weight φ.gate1Anc

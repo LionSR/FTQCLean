@@ -12,7 +12,7 @@ import FTQCLean.FT.SingleShotCSS
 A transversal CNOT from block `c` to block `t` copies `X` errors from the control to the target
 and `Z` errors from the target to the control. On the blocks, `X` errors propagate by the
 block-linear map of a matrix `M` and `Z` errors by that of its transpose `Mᵀ`
-(`cnotMat_transpose`: the transpose of `cnotMat c t` is `cnotMat t c`).
+(`X`: the transpose of `cnotMat c t` is `cnotMat t c`).
 
 The `Z`-check sector of `hgp H H` is the `X`-check sector relabelled (`SingleShotCSS`). The
 relabelling acts inside each block and commutes with block-linear gates
@@ -127,15 +127,6 @@ theorem bstab_stabR (S : Submodule F2 (Q → F2)) (eQ : Q' ≃ Q) :
 theorem blin_comp_prodCongr [Fintype β] (M : Matrix β β F2) (eQ : Q' ≃ Q) (u : β × Q → F2) :
     blin M (u ∘ Equiv.prodCongr (Equiv.refl β) eQ) =
       blin M u ∘ Equiv.prodCongr (Equiv.refl β) eQ := rfl
-
-theorem cnotMat_transpose [DecidableEq β] (c t : β) : (cnotMat c t)ᵀ = cnotMat t c := by
-  funext i j
-  simp only [transpose_apply, cnotMat]
-  by_cases h : j = i
-  · subst h
-    simp
-  · simp only [h, Ne.symm h, ↓reduceIte]
-    split_ifs <;> first | rfl | (exfalso; tauto)
 
 end Blocks
 
