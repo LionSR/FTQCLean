@@ -254,7 +254,13 @@ and none of this has been refereed.
     depolarizing noise: the logical X and Z laws are those of the raw state up to
     `430 p + O(p^(3/2)) + O(T d ρ^d)`, uniformly in `d`; linear injection error is well known from
     fault counting and simulation, Li arXiv:1410.7808; no trace-distance statement, no logical Y,
-    and the constants are useful only for very small `p`).
+    and the constants are useful only for very small `p`); `CovariantHKS.no_perfect_covariant_code`
+    with `CovariantHKS.hS_notMem_krausSpan` (one qubit with dephasing and `H = Z + X`: the
+    Hamiltonian is not in the Kraus span, yet no perfect covariant code exists, even with a
+    noiseless ancilla; so the HKS condition is not necessary for the nonexistence of perfect
+    covariant codes, answering the question of Zhou–Liu–Jiang, arXiv:2005.11918, Conclusion, in
+    its literal reading; the example is elementary, and the authors may have meant a narrower
+    question).
 
 ## In progress, nothing proved yet
 
