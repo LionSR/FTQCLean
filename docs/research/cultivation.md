@@ -166,8 +166,13 @@ Formalized in `FTQCLean/FT/FaultCriterion/`. The results are those of the paper;
   `D F ≠ 0` the run is discarded. `Z` faults after gates have `D = 0` and `E = Z`. The code `C`
   encodes as many qubits as the output code. `one_code_decides_t` is the case of `T` and `T†`.
 * Hypotheses: the run without faults is kept and gives `τ`, and every Pauli operator that fixes `τ`
-  is a stabilizer of the decoder. They are those of the paper. They are not checked here for a
-  published circuit.
+  is a stabilizer of the decoder. They are those of the paper.
+* Instance (`Cultivation.lean`): `round_one_code_decides` proves the hypotheses for one round on every
+  self-dual CSS code with one logical qubit, an odd number of qubits and a pattern of `T` and `T†`:
+  from `|0⟩`, the `X` checks of the faces, `U†`, the measurement of `X^{⊗ n}`, `U`, and the ideal
+  decoder. `octagon_one_code_decides` is the case of the octagon codes at every distance, with a
+  `[[7, 1, 3]]` code first. Each measurement is one operation, so this is not a circuit of two-qubit
+  gates, and its fault distance is not computed.
 * Faults: at every operation an arbitrary Pauli error on any qubits after it, and a wrong outcome of
   a measurement. The decoder has no faults.
 * Proof. No normal form of stabilizer states and no injection of gates is used. A gate is
