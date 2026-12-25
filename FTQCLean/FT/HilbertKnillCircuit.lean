@@ -412,7 +412,7 @@ theorem exists_layers_of_isPauliFault {Φb : Type*} {Gb : TwoPrepGadget ι Φb}
     rintro ⟨a, i⟩ ⟨b, j⟩ h
     simp only [Prod.mk.injEq, Fin.succ_inj] at h
     rw [h.1, h.2]
-  obtain ⟨hFb, hrb⟩ := prep_restrict_of_injective Pb he (Pf := fun l => Pf (Sum.inl l))
+  obtain ⟨hFb, hrb⟩ := restrict_pauli Pb he (Pf := fun l => Pf (Sum.inl l))
     (Φ' := Φ.toLeft) (fun l hl => hPf1 _ (by simpa using hl))
     (fun l hl => hPf2 _ (by simpa using hl))
   obtain ⟨φb, hφb, cb, hb⟩ := hPb _ _ hFb

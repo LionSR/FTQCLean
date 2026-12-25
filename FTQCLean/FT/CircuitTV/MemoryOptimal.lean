@@ -72,41 +72,9 @@ theorem tvR_any_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dua
       simp [delta, Prod.ext_iff]
     · rw [hz d o hdd]
       simp [Prod.ext_iff, hdd]
-  have hsub : ∀ F ∈ (X.powersetCard k).image (idleSet S), F ⊆ idleSet S X := by
-    intro F hF
-    obtain ⟨Y, hY, rfl⟩ := mem_image.1 hF
-    exact image_subset_image (mem_powersetCard.1 hY).1
-  have hcardB : ∀ F ∈ (X.powersetCard k).image (idleSet S), F.card = k := by
-    intro F hF
-    obtain ⟨Y, hY, rfl⟩ := mem_image.1 hF
-    rw [card_idleSet, (mem_powersetCard.1 hY).2]
-  have hcardX := card_idleSet (S := S) X
-  have hπ : ∀ F₁ ∈ (X.powersetCard k).image (idleSet S), ∀ F₂ ∈ (X.powersetCard k).image
-      (idleSet S), idleSet S X \ F₁ = idleSet S X \ F₂ → F₁ = F₂ := by
-    intro F₁ h₁ F₂ h₂ h
-    have e := congrArg (idleSet S X \ ·) h
-    rwa [Finset.sdiff_sdiff_eq_self (hsub F₁ h₁), Finset.sdiff_sdiff_eq_self (hsub F₂ h₂)] at e
-  have hπB : ∀ F ∈ (X.powersetCard k).image (idleSet S),
-      idleSet S X \ F ∉ (X.powersetCard k).image (idleSet S) := by
-    intro F hF hF'
-    have h1 := hcardB _ hF'
-    rw [card_sdiff_of_subset (hsub F hF), hcardB F hF, hcardX] at h1
-    omega
-  have hlog : ∀ F ∈ (X.powersetCard k).image (idleSet S), (memDemTM S E W).IsLogical
-      (F2.indicator F + F2.indicator (idleSet S X \ F)) := by
-    intro F hF
-    rw [F2.indicator_add_indicator disjoint_sdiff, union_sdiff_of_subset (hsub F hF)]
-    exact isLogical_idleSet B E hdet W hWz hXB ho
-  have hlow := le_tvDist_mixedDecodedOutLaw_pairs _ _ _ dec _ d₀ 0 hdet' hw.nonneg
-    hw.sum_eq_one ((X.powersetCard k).image (idleSet S)) (fun F => idleSet S X \ F)
-    (fun F₁ h₁ F₂ h₂ h => hπ F₁ h₁ F₂ h₂ h) hπB hlog
-  have hEq : ∑ Y ∈ X.powersetCard k, min (w (idleSet S Y)) (w (idleSet S (X \ Y))) =
-      ∑ F ∈ (X.powersetCard k).image (idleSet S), min (w F) (w (idleSet S X \ F)) := by
-    rw [sum_image fun a _ b _ h => idleSet_injective h]
-    refine sum_congr rfl fun Y hY => ?_
-    rw [idleSet, idleSet, idleSet, image_sdiff_of_injOn (idle_injective (S := S)).injOn
-      (mem_powersetCard.1 hY).1]
-  exact hEq.trans_le hlow
+  refine le_tvDist_mixedDecodedOutLaw_splits _ _ _ dec _ d₀ 0 hdet' hw.nonneg hw.sum_eq_one
+    idle_injective hk ?_
+  exact isLogical_idleSet B E hdet W hWz hXB ho
 
 /-- **Order-optimality of minimum-weight decoding.** There is one reference syndrome `d₀` for
 which both of the following hold.

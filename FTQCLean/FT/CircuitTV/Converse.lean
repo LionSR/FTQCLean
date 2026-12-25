@@ -54,15 +54,6 @@ theorem F2.sum_eq_dotProduct_indicator {ι : Type*} [Fintype ι] [DecidableEq ι
   ext
   simp
 
-theorem F2.indicator_add_indicator {ι : Type*} [DecidableEq ι] {A B : Finset ι}
-    (h : Disjoint A B) : F2.indicator A + F2.indicator B = F2.indicator (A ∪ B) := by
-  funext i
-  simp only [Pi.add_apply, F2.indicator_apply, mem_union]
-  by_cases hA : i ∈ A
-  · have hB : i ∉ B := Finset.disjoint_left.1 h hA
-    simp [hA, hB]
-  · simp [hA]
-
 namespace CSSExtraction
 
 variable {V : Type} {S : Sched V} {T : ℕ} [DecidableEq V] [Fintype V]

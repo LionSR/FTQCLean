@@ -867,10 +867,13 @@ theorem IsLayer.gateCount_le {P : ι → Pauli (Fin 3 × ι)} {Φ' : Finset ι} 
   Finset.card_le_card (Finset.union_subset (hL.support_blkSymp_subset b)
     (hL.support_blkSymp_subset b'))
 
-/-- **A preparation sub-circuit on a sub-register** `e (Q')` (general form of `prep_restrict`). -/
-theorem prep_restrict_of_injective {Q' L W : Type*} [Fintype Q'] [DecidableEq Q']
-    [AddCommMonoid W] [Module ℂ W] (P : LocGadget Q' L W) {e : Q' → Fin 3 × ι}
-    (he : Function.Injective e) {Pf : L → Pauli (Fin 3 × ι)} {Φ' : Finset L}
+omit [Fintype ι] [DecidableEq ι] in
+/-- **A sub-circuit on a sub-register.** Pauli faults of a big circuit at the locations of a
+circuit `P` placed on the sub-register `e (Q₁)` restrict to a Pauli branch of `P`, and the
+restricted operators are the matrices of these Pauli operators. -/
+theorem restrict_pauli {Q Q₁ L W : Type*} [Fintype Q] [DecidableEq Q] [Fintype Q₁]
+    [DecidableEq Q₁] [AddCommMonoid W] [Module ℂ W] (P : LocGadget Q₁ L W) {e : Q₁ → Q}
+    (he : Function.Injective e) {Pf : L → Pauli Q} {Φ' : Finset L}
     (h1 : ∀ l ∈ Φ', (Pf l).support ⊆ (P.supp l).image e) (h2 : ∀ l ∉ Φ', Pf l = 1) :
     P.IsPauliFault Φ' (fun l => pullP e (Pf l)) ∧
       (fun l => restrictLin e (Pauli.toMatrix (Pf l))) =
@@ -905,7 +908,7 @@ theorem prep_restrict {L W : Type*} [AddCommMonoid W] [Module ℂ W] (P : LocGad
     P.IsPauliFault Φ' (fun l => pullP (fun i => (b, i)) (Pf l)) ∧
       (fun l => restrictLin (fun i : ι => (b, i)) (Pauli.toMatrix (Pf l))) =
         fun l => Pauli.toMatrix (pullP (fun i => (b, i)) (Pf l)) :=
-  prep_restrict_of_injective P (fun _ _ h => (Prod.mk.inj h).2) h1 h2
+  restrict_pauli P (fun _ _ h => (Prod.mk.inj h).2) h1 h2
 
 end LayerFacts
 

@@ -188,22 +188,7 @@ theorem blocks_memory_gates_noisy_meas [Finite ι] [DecidableRel (clusterGraph H
   have hr0 : 0 ≤ 2 * Real.exp 1 * (ΔG : ℝ) * q := by positivity
   have hρ0 : 0 ≤ ρ := div_nonneg (by positivity) (by linarith)
   have hqM0 : 0 ≤ q₀ ^ M := pow_nonneg hq₀0 _
-  have hqM1 : q₀ ^ M ≤ 1 := pow_le_one₀ hq₀0 hq₀1
-  have haσ0 : 0 ≤ (a : ℝ) * σ := by positivity
-  have hρaσ : ρ ≤ (a : ℝ) * σ :=
-    calc ρ ≤ σ ^ b := hρσ
-      _ ≤ σ ^ 1 := pow_le_pow_of_le_one hσ0 hσ1 hb1
-      _ = σ := pow_one σ
-      _ ≤ (a : ℝ) * σ := le_mul_of_one_le_left hσ0 (by exact_mod_cast ha1)
-  have haσM : (a : ℝ) * σ ≤ q₀ ^ M := by
-    have hs : Real.sqrt ((a : ℝ) * σ) ≤ q₀ ^ M :=
-      le_trans (le_add_of_nonneg_right (Real.sqrt_nonneg _)) hρQ
-    calc (a : ℝ) * σ = Real.sqrt ((a : ℝ) * σ) * Real.sqrt ((a : ℝ) * σ) :=
-          (Real.mul_self_sqrt haσ0).symm
-      _ ≤ Real.sqrt ((a : ℝ) * σ) * 1 :=
-          mul_le_mul_of_nonneg_left (hs.trans hqM1) (Real.sqrt_nonneg _)
-      _ = Real.sqrt ((a : ℝ) * σ) := mul_one _
-      _ ≤ q₀ ^ M := hs
+  obtain ⟨hρaσ, haσM⟩ := residual_rate_le ha1 hb1 hσ0 hσ1 hq₀0 hq₀1 hρσ hρQ
   have hρM : ρ ≤ q₀ ^ M := hρaσ.trans haσM
   -- The parameter of a read-out residual.
   set ρR := Real.sqrt ρ + Real.sqrt pR

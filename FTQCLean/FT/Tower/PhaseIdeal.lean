@@ -439,31 +439,7 @@ theorem lift_suffixS (hP : (P.map Prod.fst).Nodup) (β had ph dg : L → Bool) (
   | (l, op) :: rest, pre, S, hpre, hS => by
     have hmem : (l, op) ∈ P := by rw [← hpre]; simp
     have hpre' : (pre ++ [(l, op)]) ++ rest = P := by simpa using hpre
-    obtain ⟨S', hS', hsub, hsupp, hnew⟩ : ∃ S' : Set Q, PrepFirstS S' rest ∧ S ⊆ S' ∧
-        (∀ q ∈ op.supp, q ∈ S ∨ op = .prep q) ∧ ∀ q, q ∈ S' → q ∉ S → op = .prep q := by
-      cases op with
-      | prep q =>
-        refine ⟨insert q S, hS, Set.subset_insert _ _, fun q' hq' => Or.inr ?_,
-          fun q' h1 h2 => ?_⟩
-        · simp only [Op.supp, List.mem_singleton] at hq'; rw [hq']
-        · rcases h1 with rfl | h1
-          · rfl
-          · exact absurd h1 h2
-      | cnot a b h =>
-        obtain ⟨ha, hb, hS⟩ := hS
-        refine ⟨S, hS, subset_rfl, fun q hq => Or.inl ?_, fun q h1 h2 => absurd h1 h2⟩
-        simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl
-        · exact ha
-        · exact hb
-      | meas q =>
-        obtain ⟨hq, hS⟩ := hS
-        refine ⟨S, hS, subset_rfl, fun q' hq' => Or.inl ?_, fun q h1 h2 => absurd h1 h2⟩
-        simp only [Op.supp, List.mem_singleton] at hq'; rw [hq']; exact hq
-      | wait q =>
-        obtain ⟨hq, hS⟩ := hS
-        refine ⟨S, hS, subset_rfl, fun q' hq' => Or.inl ?_, fun q h1 h2 => absurd h1 h2⟩
-        simp only [Op.supp, List.mem_singleton] at hq'; rw [hq']; exact hq
+    obtain ⟨S', hS', hsupp, hnew⟩ := PrepFirstS.exists_tail hS
     obtain ⟨L1, Z1, D1⟩ := lift_suffixS hP β had ph dg c hc rest (pre ++ [(l, op)]) S' hpre' hS'
     rw [sback_cons, List.flatMap_cons, sback_append]
     cases hW : sback β had ph dg (aOf P c) 0 rest (some (0, 0, 0)) with
