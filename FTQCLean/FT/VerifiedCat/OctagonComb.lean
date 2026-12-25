@@ -129,8 +129,9 @@ variable {k}
 
 theorem cParB_snd_lt {j l : ℕ} (hl : l < cNr k) : (cParB k j l).2 < cNr k := by
   unfold cParB
-  simp only [cNr] at hl ⊢
-  split_ifs <;> simp only <;> omega
+  change l < 24 * k + 16 at hl
+  change _ < 24 * k + 16
+  split_ifs <;> dsimp only <;> omega
 
 theorem combTmpl_tpos {j l : ℕ} (hl : l < cNr k) :
     (combTmpl k).tpos (j * cNr k + l) = combPos k j l := by
@@ -144,5 +145,83 @@ theorem combPos_par {j l : ℕ} (h0 : j = 0 → l ≠ 0) :
     GridAdj (combPos k (cParB k j l).1 (cParB k j l).2) (combPos k j l) := by
   unfold cParB
   split_ifs with h1 h2 h3 <;> simp only [combPos] <;> split_ifs <;> apply gridAdj_of_eq <;> omega
+
+theorem cParB_lt {j l : ℕ} (h0 : j = 0 → l ≠ 0) :
+    (cParB k j l).1 < j ∨ ((cParB k j l).1 = j ∧ (cParB k j l).2 < l) := by
+  unfold cParB
+  split_ifs <;> dsimp only <;> omega
+
+theorem catSlot_inj {j l j' l' : ℕ} {o : ℤ × ℤ} (h : catSlot k j l = some o)
+    (h' : catSlot k j' l' = some o) : j = j' ∧ l = l' := by
+  unfold catSlot at h h'
+  split_ifs at h h'
+  obtain rfl := Option.some.inj h
+  simp only [Option.some.injEq, Prod.mk.injEq] at h'
+  omega
+
+theorem catSlot_adj {j l : ℕ} {o : ℤ × ℤ} (h : catSlot k j l = some o) :
+    GridAdj (combPos k j l) o := by
+  unfold catSlot at h
+  split_ifs at h with h1
+  obtain rfl := Option.some.inj h
+  simp only [combPos]
+  split_ifs <;> apply gridAdj_of_eq <;> omega
+
+theorem cPAB_snd_lt {j i : ℕ} : (cPAB k j i).2 < cNr k := by
+  change _ < 24 * k + 16
+  unfold cPAB
+  split_ifs <;> dsimp only <;> omega
+
+theorem cPBB_snd_lt {j i : ℕ} : (cPBB k j i).2 < cNr k := by
+  change _ < 24 * k + 16
+  unfold cPBB
+  split_ifs <;> dsimp only <;> omega
+
+theorem cPAB_fst {j i : ℕ} : (cPAB k j i).1 = j := by
+  unfold cPAB
+  split_ifs <;> rfl
+
+theorem cPBB_fst {j i : ℕ} (hi : i < 8 * k + 4) : (cPBB k j i).1 = j := by
+  unfold cPBB
+  split_ifs <;> first | rfl | omega
+
+theorem cPBB_fst_le {j i : ℕ} : (cPBB k j i).1 ≤ j + 1 := by
+  unfold cPBB
+  split_ifs <;> dsimp only <;> omega
+
+theorem combPos_pa {j i : ℕ} (hi : i < cPr k) :
+    GridAdj (combPos k (cPAB k j i).1 (cPAB k j i).2) (combAnc k j i) := by
+  change i < 8 * k + 5 at hi
+  unfold cPAB
+  split_ifs <;> simp only [combPos, combAnc] <;> split_ifs <;> apply gridAdj_of_eq <;> omega
+
+theorem combPos_pb {j i : ℕ} (hi : i < cPr k) :
+    GridAdj (combPos k (cPBB k j i).1 (cPBB k j i).2) (combAnc k j i) := by
+  change i < 8 * k + 5 at hi
+  unfold cPBB
+  split_ifs <;> simp only [combPos, combAnc] <;> split_ifs <;> push_cast <;>
+    apply gridAdj_of_eq <;> omega
+
+theorem cPBB_inj {j i j' i' : ℕ} (hi : i < cPr k) (hi' : i' < cPr k)
+    (h : cPBB k j i = cPBB k j' i') : j = j' ∧ i = i' := by
+  change i < 8 * k + 5 at hi
+  change i' < 8 * k + 5 at hi'
+  unfold cPBB at h
+  split_ifs at h <;> simp only [Prod.mk.injEq] at h <;> omega
+
+theorem cPBB_ne {j i : ℕ} (hi : i < cPr k) : cPBB k j i ≠ (0, 16 * k + 7) := by
+  change i < 8 * k + 5 at hi
+  unfold cPBB
+  split_ifs <;> simp only [ne_eq, Prod.mk.injEq] <;> omega
+
+/-- The parity that brought in the first end of a parity. -/
+def cPrev (j i : ℕ) : ℕ × ℕ := if i = 0 then (j - 1, 8 * k + 4) else (j, i - 1)
+
+theorem cPAB_prev {j i : ℕ} (hi : i < cPr k) (h0 : ¬ (j = 0 ∧ (i = 0 ∨ i = 8 * k + 2))) :
+    cPBB k (@cPrev k j i).1 (@cPrev k j i).2 = cPAB k j i := by
+  change i < 8 * k + 5 at hi
+  unfold cPrev
+  split_ifs with hi0 <;> dsimp only <;> unfold cPBB cPAB <;>
+    split_ifs <;> simp only [Prod.mk.injEq, true_and, and_true] <;> omega
 
 end VerifiedCat
