@@ -97,9 +97,7 @@ theorem eq_mul_of_keySolution (hα : Injective α) {f : K[X]} {k e : ℕ} (hf : 
   have h2 := card_filter_eval_eq_zero_le_natDegree hα hR0
   have h3 := card_filter_add_card_filter_not (s := (univ : Finset ι))
     (fun i => y i = f.eval (α i))
-  rw [card_univ] at h3
-  have h4 : #{i | ¬ y i = f.eval (α i)} ≤ e := herr
-  omega
+  grind
 
 open scoped Classical in
 /-- **The Berlekamp–Welch decoder**: `Q / E` for any solution `(E, Q)` of the key equations

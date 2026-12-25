@@ -134,11 +134,7 @@ theorem card_le_of_injOn {α M : Type*} [Fintype α] (f : M → P → α)
   have hcard : Fintype.card {p // E p = false} = Fintype.card P - erased E := by
     rw [Fintype.card_subtype, erased]
     have := Finset.card_filter_add_card_filter_not (s := (univ : Finset P)) (fun p => E p = true)
-    rw [Finset.card_univ] at this
-    have heq : ({p | ¬ E p = true} : Finset P) = ({p | E p = false} : Finset P) := by
-      ext; simp
-    rw [heq] at this
-    omega
+    grind
   rw [← Finset.card_image_of_injOn h, ← hcard, ← Fintype.card_fun]
   exact Finset.card_le_univ _
 
@@ -177,9 +173,7 @@ theorem prob_injOn_le {α M : Type*} [Fintype α] (hq : 2 ≤ Fintype.card α)
       linarith
     · norm_num
     · exact le_rfl
-  · have hε : 0 < ε - (1 - R) := by linarith
-    rw [div_eq_div_iff (by positivity) (by positivity)]
-    ring
+  grind
 
 end BEC
 

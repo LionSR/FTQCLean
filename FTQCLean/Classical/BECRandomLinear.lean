@@ -66,11 +66,7 @@ theorem card_unerased (E : P → Bool) :
   classical
   rw [Fintype.card_subtype, erased]
   have := Finset.card_filter_add_card_filter_not (s := (univ : Finset P)) (fun p => E p = true)
-  rw [Finset.card_univ] at this
-  have heq : ({p | ¬ E p = true} : Finset P) = ({p | E p = false} : Finset P) := by
-    ext; simp
-  rw [heq] at this
-  omega
+  grind
 
 omit [DecidableEq P] in
 theorem erased_le (E : P → Bool) : erased E ≤ Fintype.card P := by

@@ -278,10 +278,7 @@ theorem card_pow_mul_card_filter_hammingNorm_vecMul_le [Fintype K] [DecidableEq 
     intro x hx
     rw [filter_filter, ← card_filter_vecMul_eq hc x]
     congr 1
-    ext G
-    simp only [mem_filter, mem_univ, true_and, and_iff_right_iff_imp] at hx ⊢
-    rintro rfl
-    exact hx
+    grind
   have hball := card_hammingDist_le (0 : ι → K) d
   simp only [hammingDist_zero_left] at hball
   rw [card_eq_sum_card_fiberwise (f := fun G => c ᵥ* G) (t := {x : ι → K | hammingNorm x ≤ d})

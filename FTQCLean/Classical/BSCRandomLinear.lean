@@ -70,10 +70,7 @@ theorem card_pow_mul_card_filter_dist_le {k : ℕ} {c : Fin k → K} (hc : c ≠
     intro x hx
     rw [filter_filter, ← LinearCode.card_filter_vecMul_eq hc x]
     congr 1
-    ext G
-    simp only [mem_filter, mem_univ, true_and, and_iff_right_iff_imp] at hx ⊢
-    rintro rfl
-    exact hx
+    grind
   rw [card_eq_sum_card_fiberwise (f := fun G => c ᵥ* G) (t := {x : P → K | hammingDist e x ≤ r})
     (fun G hG => by simpa using hG), sum_congr rfl hfib, sum_const, smul_eq_mul,
     card_hammingDist_le, ← LinearCode.card_pow_mul_card_filter_vecMul_eq_zero hc]

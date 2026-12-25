@@ -93,9 +93,7 @@ theorem two_pow_mul_card_col_eq (G : Matrix κ ι (ZMod 2)) {w : ℕ}
           rw [← pow_succ', Nat.sub_add_cancel hk]
         rw [this]
         ring
-      · have : ¬ y + G.col i = 0 := fun h => hc (hiff.1 h)
-        simp only [this, hc, ↓reduceIte]
-        ring
+      grind
     rw [sum_congr rfl fun i _ => hterm i, ← mul_sum, sum_boole]
     ring
   -- the same sum from the hypothesis
@@ -111,10 +109,7 @@ theorem two_pow_mul_card_col_eq (G : Matrix κ ι (ZMod 2)) {w : ℕ}
       sum_ite_eq' univ (0 : κ → ZMod 2)]
     simp only [mem_univ, ↓reduceIte]
     have := sum_sgn_univ (ι := κ) y
-    simp_rw [dotProduct_comm _ y] at this ⊢
-    rw [this]
-    simp only [hy, ↓reduceIte]
-    ring
+    grind
   have := hcols.symm.trans hhyp
   have : ((2 ^ (Fintype.card κ - 1) * #(univ.filter fun i => G.col i = y) : ℕ) : ℂ) = w := by
     push_cast
@@ -136,12 +131,7 @@ theorem card_nonzero_cols (G : Matrix κ ι (ZMod 2)) {w : ℕ}
     rw [mem_filter] at hy
     rw [← two_pow_mul_card_col_eq G hw hy.2, filter_filter]
     congr 2
-    ext i
-    simp only [mem_filter, mem_univ, true_and]
-    constructor
-    · exact fun h => h.2
-    · intro h
-      exact ⟨h ▸ hy.2, h⟩
+    grind
   rw [sum_congr rfl this, sum_const, smul_eq_mul, filter_ne', card_erase_of_mem (mem_univ _),
     card_univ, Fintype.card_fun, ZMod.card]
 
@@ -173,10 +163,7 @@ theorem constantWeight (C : LinearCode (ZMod 2) ι) {k w : ℕ} (hk : finrank (Z
   obtain ⟨G, hG⟩ := exists_generator C hk
   have hwG : ∀ u : Fin k → ZMod 2, u ≠ 0 → hammingNorm (u ᵥ* G) = w :=
     fun u hu => hw _ (hG u).1 ((hG u).2 hu)
-  have hy : (Pi.single ⟨0, hk1⟩ 1 : Fin k → ZMod 2) ≠ 0 := by
-    intro h
-    have := congrFun h ⟨0, hk1⟩
-    simp at this
+  have hy : (Pi.single ⟨0, hk1⟩ 1 : Fin k → ZMod 2) ≠ 0 := by simp
   constructor
   · have := two_pow_mul_card_col_eq G hwG hy
     rw [Fintype.card_fin] at this
