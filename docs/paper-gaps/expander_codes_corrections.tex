@@ -1,0 +1,51 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\providecommand{\gapnote}[2]{}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{Local corrections to two papers on quantum expander codes}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{open}
+
+\section{Scope}
+
+We compared two papers with the library; see \texttt{docs/coverage/quantum\_expander\_codes.md}:
+\begin{itemize}
+\item A.~Leverrier, J.-P.~Tillich and G.~Z\'emor, \emph{Quantum expander codes}, arXiv:1504.00822;
+\item O.~Fawzi, A.~Grospellier and A.~Leverrier, \emph{Constant overhead quantum fault-tolerance with
+  quantum expander codes}, arXiv:1808.03821v1.
+\end{itemize}
+The points below were found by hand. None is refuted in Lean, and none affects a theorem of the
+papers. The second part of Lemma~8 of the first paper has a gap for unequal degrees, which is not
+treated here.
+
+In Lemma~8 a critical generator has \(\Delta_B\) qubits in \(A^2\) and \(\Delta_A\) in \(B^2\). Of these,
+\(z\Delta_B\) and \(t\Delta_A\) are in the sets \(\chi_a\) and \(\chi_b\), where the proof has no control.
+
+\section{Leverrier, Tillich, Z\'emor: misprints in the proof of Lemma 8}
+
+\begin{enumerate}
+\item The bounds before the four cases should read \(3z\Delta_B\le\Delta_B-1\) and
+  \(3t\Delta_A\le\Delta_A-1\). The print has \(3\Delta_B-1\) and \(3\Delta_A-1\). The integers are
+  \(z\Delta_B\) and \(t\Delta_A\).
+\item The formal equality in case~4 should be
+  \((1-z)(1-t)-t(1-z)-z(1-t)=3(\tfrac23-z)(\tfrac23-t)-\tfrac13\). The print has \(z(1-z)\) and
+  \(t(1-t)\) on the left. The next line uses the right form.
+\end{enumerate}
+
+\section{Fawzi, Grospellier, Leverrier: the proof of Theorem 13}
+
+\begin{enumerate}
+\item The function \(n\mapsto n\,h(k/n)\), with the binary entropy \(h\), is increasing for \(n\ge k\),
+  not decreasing. The bound that follows needs that it is increasing, since
+  \(n=d_B|W|\le d_Bc_0|T|\).
+\item The conditional probability of \(S\subseteq E_{\mathrm{ls}}\) is at most, not equal to, twice the
+  joint probability. The library bounds the joint probability
+  (\leanid{HGPSSF.hgp_residual_localStochastic}).
+\end{enumerate}
+
+\end{document}

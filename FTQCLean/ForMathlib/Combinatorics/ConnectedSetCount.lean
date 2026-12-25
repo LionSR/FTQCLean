@@ -295,96 +295,41 @@ private lemma cast_mul_choose_le_mul_exp_pow {Δ t s : ℕ} (ht : 1 ≤ t) (hts 
       (s : ℝ) * (Real.exp ((t : ℝ) - 1) * (Real.exp 1 * (Δ : ℝ)) ^ (s - t)) := by
   obtain ⟨m, rfl⟩ : ∃ m, s = t + m := ⟨s - t, by omega⟩
   rw [Nat.add_sub_cancel_left]
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp only [add_zero, Nat.choose_zero_right, Nat.cast_one, mul_one, pow_zero]
-    have ht1 : (0 : ℝ) ≤ (t : ℝ) - 1 := by
-      have : (1 : ℝ) ≤ t := by exact_mod_cast ht
-      linarith
-    have hexp : (1 : ℝ) ≤ Real.exp ((t : ℝ) - 1) := Real.one_le_exp ht1
-    nlinarith [Nat.cast_nonneg (α := ℝ) t]
-  have hm_pos : (0 : ℝ) < m := Nat.cast_pos.2 hm
-  have ht_pos : (0 : ℝ) < t := Nat.cast_pos.2 (by omega)
-  have hs_pos : (0 : ℝ) < ((t + m : ℕ) : ℝ) := by positivity
-  have hfact_pos : (0 : ℝ) < (m.factorial : ℝ) := Nat.cast_pos.2 (Nat.factorial_pos m)
-  have hchoose_nat : m.factorial * (Δ * (t + m)).choose m ≤ (Δ * (t + m)) ^ m := by
-    rw [← Nat.descFactorial_eq_factorial_mul_choose]
-    exact Nat.descFactorial_le_pow _ _
-  have hchoose : ((Δ * (t + m)).choose m : ℝ) ≤
-      ((Δ : ℝ) * ((t + m : ℕ) : ℝ)) ^ m / (m.factorial : ℝ) := by
-    rw [le_div_iff₀ hfact_pos, mul_comm]
-    exact_mod_cast hchoose_nat
-  -- Step 1: `m ^ m / m! ≤ exp m` (single term of the Taylor series of `exp m`).
-  have hpow_fact : (m : ℝ) ^ m / (m.factorial : ℝ) ≤ Real.exp (m : ℝ) := by
-    have hsum := Real.sum_le_exp_of_nonneg hm_pos.le (m + 1)
-    have hterm := single_le_sum (f := fun i => (m : ℝ) ^ i / (i.factorial : ℝ))
-      (fun i _ => by positivity) (self_mem_range_succ m)
-    exact hterm.trans hsum
-  -- Step 2: `(t + m) ^ (m - 1) ≤ m ^ (m - 1) * exp (t - t / m)` with `u = t / m`.
-  set u : ℝ := (t : ℝ) / (m : ℝ)
-  have hu_pos : 0 < u := by positivity
-  have htm_eq : ((t + m : ℕ) : ℝ) = (m : ℝ) * (1 + u) := by
-    push_cast
-    simp only [u]
-    field_simp
-    ring
-  have hm1_cast : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
-    rw [Nat.cast_sub hm, Nat.cast_one]
-  have hpow_tm : ((t + m : ℕ) : ℝ) ^ (m - 1) ≤
-      (m : ℝ) ^ (m - 1) * Real.exp ((t : ℝ) - u) := by
-    rw [htm_eq, mul_pow]
-    have h1u : (1 + u) ^ (m - 1) ≤ Real.exp u ^ (m - 1) := by
-      gcongr
-      linarith [Real.add_one_le_exp u]
-    have hexp_eq : Real.exp u ^ (m - 1) = Real.exp ((t : ℝ) - u) := by
-      rw [← Real.exp_natCast_mul, hm1_cast]
-      congr 1
-      simp only [u]
-      field_simp
-    rw [hexp_eq] at h1u
-    gcongr
-  -- Step 3: `u * exp (1 - u) ≤ 1` from `u = (u - 1) + 1 ≤ exp (u - 1)`.
-  have hu_exp : u * Real.exp (1 - u) ≤ 1 := by
-    have h1 : u ≤ Real.exp (u - 1) := by
-      linarith [Real.add_one_le_exp (u - 1)]
-    calc u * Real.exp (1 - u)
-        ≤ Real.exp (u - 1) * Real.exp (1 - u) := by gcongr
-      _ = Real.exp ((u - 1) + (1 - u)) := (Real.exp_add _ _).symm
-      _ = 1 := by ring_nf; exact Real.exp_zero
-  -- Step 4: combine `t * (t + m) ^ (m - 1) / m! ≤ exp (m + t - 1)`.
-  have hkey : (t : ℝ) * ((t + m : ℕ) : ℝ) ^ (m - 1) / (m.factorial : ℝ) ≤
-      Real.exp ((m : ℝ) + (t : ℝ) - 1) := by
-    have hpow_m : (m : ℝ) * (m : ℝ) ^ (m - 1) = (m : ℝ) ^ m := by
-      rw [← pow_succ', Nat.sub_add_cancel hm]
-    calc (t : ℝ) * ((t + m : ℕ) : ℝ) ^ (m - 1) / (m.factorial : ℝ)
-        = u * ((m : ℝ) * ((t + m : ℕ) : ℝ) ^ (m - 1) / (m.factorial : ℝ)) := by
-          simp only [u]; field_simp
-      _ ≤ u * ((m : ℝ) * ((m : ℝ) ^ (m - 1) * Real.exp ((t : ℝ) - u)) / (m.factorial : ℝ)) := by
-          gcongr
-      _ = u * ((m : ℝ) ^ m / (m.factorial : ℝ)) * Real.exp ((t : ℝ) - u) := by
-          rw [← mul_assoc (m : ℝ), hpow_m]; ring
-      _ ≤ u * Real.exp (m : ℝ) * Real.exp ((t : ℝ) - u) := by gcongr
-      _ = (u * Real.exp (1 - u)) * Real.exp ((m : ℝ) + (t : ℝ) - 1) := by
-          rw [mul_assoc, ← Real.exp_add, mul_assoc, ← Real.exp_add]
-          congr 2; ring
-      _ ≤ 1 * Real.exp ((m : ℝ) + (t : ℝ) - 1) := by gcongr
-      _ = Real.exp ((m : ℝ) + (t : ℝ) - 1) := one_mul _
-  -- Step 5: assemble the full inequality with the `(t + m)` and `Δ ^ m` factors.
-  have hpow_s : ((t + m : ℕ) : ℝ) ^ m = ((t + m : ℕ) : ℝ) * ((t + m : ℕ) : ℝ) ^ (m - 1) := by
-    rw [← pow_succ', Nat.sub_add_cancel hm]
-  have hrhs : Real.exp ((t : ℝ) - 1) * (Real.exp 1 * (Δ : ℝ)) ^ m =
-      (Δ : ℝ) ^ m * Real.exp ((m : ℝ) + (t : ℝ) - 1) := by
-    rw [mul_pow, ← Real.exp_natCast_mul, mul_one]
-    calc Real.exp ((t : ℝ) - 1) * (Real.exp (m : ℝ) * (Δ : ℝ) ^ m)
-        = (Δ : ℝ) ^ m * (Real.exp ((t : ℝ) - 1) * Real.exp (m : ℝ)) := by ring
-      _ = (Δ : ℝ) ^ m * Real.exp ((m : ℝ) + (t : ℝ) - 1) := by
-          rw [← Real.exp_add]; congr 2; ring
-  rw [hrhs]
+  -- multiply `x ≤ e ^ (x - 1)` for `x = t / m` and, `m - 1` times, for `x = (t + m) / m`
+  have key : (t : ℝ) * ((t + m : ℕ) : ℝ) ^ m ≤
+      ((t + m : ℕ) : ℝ) * ((m : ℝ) ^ m * Real.exp ((t : ℝ) - 1)) := by
+    rcases m with _ | n
+    · have : (1 : ℝ) ≤ t := by exact_mod_cast ht
+      simpa using le_mul_of_one_le_right (Nat.cast_nonneg t) (Real.one_le_exp (sub_nonneg.2 this))
+    · set u : ℝ := (t : ℝ) / ((n + 1 : ℕ) : ℝ)
+      have hu : (t : ℝ) = ((n + 1 : ℕ) : ℝ) * u := by simp only [u]; field_simp
+      have hs : ((t + (n + 1) : ℕ) : ℝ) = ((n + 1 : ℕ) : ℝ) * (1 + u) := by
+        rw [Nat.cast_add, hu]; ring
+      have h1 : u ≤ Real.exp (u - 1) := by linarith [Real.add_one_le_exp (u - 1)]
+      have h2 : 1 + u ≤ Real.exp u := by linarith [Real.add_one_le_exp u]
+      have h3 : Real.exp (u - 1) * Real.exp u ^ n = Real.exp ((t : ℝ) - 1) := by
+        rw [← Real.exp_natCast_mul, ← Real.exp_add, hu]
+        congr 1
+        push_cast
+        ring
+      calc (t : ℝ) * ((t + (n + 1) : ℕ) : ℝ) ^ (n + 1)
+          = ((t + (n + 1) : ℕ) : ℝ) * (((n + 1 : ℕ) : ℝ) ^ (n + 1) * (u * (1 + u) ^ n)) := by
+            rw [hs, mul_pow, hu]; ring
+        _ ≤ ((t + (n + 1) : ℕ) : ℝ) *
+              (((n + 1 : ℕ) : ℝ) ^ (n + 1) * (Real.exp (u - 1) * Real.exp u ^ n)) := by gcongr
+        _ = _ := by rw [h3]
   calc (t : ℝ) * ((Δ * (t + m)).choose m : ℝ)
-      ≤ (t : ℝ) * (((Δ : ℝ) * ((t + m : ℕ) : ℝ)) ^ m / (m.factorial : ℝ)) := by gcongr
-    _ = ((t + m : ℕ) : ℝ) * ((Δ : ℝ) ^ m *
-          ((t : ℝ) * ((t + m : ℕ) : ℝ) ^ (m - 1) / (m.factorial : ℝ))) := by
-        rw [mul_pow, hpow_s]; ring
-    _ ≤ ((t + m : ℕ) : ℝ) * ((Δ : ℝ) ^ m * Real.exp ((m : ℝ) + (t : ℝ) - 1)) := by gcongr
+      ≤ (t : ℝ) * (((Δ * (t + m) : ℕ) : ℝ) ^ m / (m.factorial : ℝ)) := by
+        gcongr; exact Nat.choose_le_pow_div _ _
+    _ = (Δ : ℝ) ^ m / m.factorial * ((t : ℝ) * ((t + m : ℕ) : ℝ) ^ m) := by
+        rw [Nat.cast_mul, mul_pow]; ring
+    _ ≤ (Δ : ℝ) ^ m / m.factorial *
+          (((t + m : ℕ) : ℝ) * ((m : ℝ) ^ m * Real.exp ((t : ℝ) - 1))) := by gcongr
+    _ = ((t + m : ℕ) : ℝ) * (Real.exp ((t : ℝ) - 1) *
+          ((m : ℝ) ^ m / m.factorial * (Δ : ℝ) ^ m)) := by ring
+    _ ≤ ((t + m : ℕ) : ℝ) * (Real.exp ((t : ℝ) - 1) * (Real.exp m * (Δ : ℝ) ^ m)) := by
+        gcongr; exact Real.pow_div_factorial_le_exp _ m.cast_nonneg _
+    _ = _ := by rw [mul_pow, ← Real.exp_natCast_mul, mul_one]
 
 /-! ### Auxiliary list and walk lemmas for the DFS encoding -/
 

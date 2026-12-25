@@ -247,6 +247,7 @@ import FTQCLean.Codes.Bosonic.GKPDistance
 import FTQCLean.Codes.Bosonic.GKPDualBounds
 import FTQCLean.Codes.Bosonic.GKPEquivalence
 import FTQCLean.Codes.Bosonic.GKPClifford
+import FTQCLean.Codes.Bosonic.GKPCodeSpace
 import FTQCLean.Codes.Bosonic.GKPExamples
 import FTQCLean.Codes.Bosonic.GKPHexagonal
 import FTQCLean.Codes.Bosonic.GKPLevels
@@ -261,6 +262,7 @@ import FTQCLean.Codes.Bosonic.GKPTensor
 import FTQCLean.Codes.Bosonic.SpacedDephasing
 import FTQCLean.Codes.Bosonic.SpacedFock
 import FTQCLean.Codes.Bosonic.SpacedRotation
+import FTQCLean.Codes.Bosonic.Displacement
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Small
@@ -919,6 +921,8 @@ import FTQCLean.ForMathlib.LinearAlgebra.MatrixValuation
 import FTQCLean.ForMathlib.Coding.TypeClassLowerBound
 import FTQCLean.ForMathlib.LinearAlgebra.MinkowskiDet
 import FTQCLean.ForMathlib.LinearAlgebra.LogDetConcave
+import FTQCLean.ForMathlib.LinearAlgebra.TriangularIndependence
+import FTQCLean.ForMathlib.LinearAlgebra.FinrankMap
 import FTQCLean.ForMathlib.Combinatorics.Etemadi
 import FTQCLean.ForMathlib.Combinatorics.Ottaviani
 import FTQCLean.ForMathlib.Combinatorics.PermMap

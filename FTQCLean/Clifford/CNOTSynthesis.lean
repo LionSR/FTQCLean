@@ -206,6 +206,17 @@ theorem IsLowerUnitri.rowAdd {A : Matrix (Fin n) (Fin n) F2} (hA : IsLowerUnitri
     simp [hr, hA (s r) c hsc.le, hsc.ne]
   · simp [hr]
 
+/-- Adding rows `s r ≥ k` does not change the columns `c < k` in upper unitriangular form. -/
+theorem IsUpperUnitriOn.rowAdd {k : ℕ} {A : Matrix (Fin n) (Fin n) F2} (hU : IsUpperUnitriOn k A)
+    {T : Finset (Fin n)} {s : Fin n → Fin n} (hs : ∀ r ∈ T, k ≤ (s r).val) :
+    IsUpperUnitriOn k (rowAdd T s A) := by
+  have h : ∀ c : Fin n, c.val < k → ∀ r, BinaryMatrix.rowAdd T s A r c = A r c := fun c hc r => by
+    by_cases hr : r ∈ T
+    · have := hs r hr
+      simp [rowAdd_apply, hr, (hU c hc).2 (s r) (Fin.lt_def.2 (by omega))]
+    · simp [rowAdd_apply, hr]
+  exact fun c hc => ⟨(h c hc c).trans (hU c hc).1, fun r hr => (h c hc r).trans ((hU c hc).2 r hr)⟩
+
 /-- A matrix that is both upper and lower unitriangular is the identity. -/
 theorem eq_one_of_isUpperUnitriOn {A : Matrix (Fin n) (Fin n) F2} (hU : IsUpperUnitriOn n A)
     (hL : IsLowerUnitri A) : A = 1 := by
@@ -272,6 +283,13 @@ theorem exists_pivot {A : Matrix (Fin n) (Fin n) F2} (hA : A.det ≠ 0) {c : Fin
 def ZeroOff (k b : ℕ) (S : Finset (Fin n)) (A : Matrix (Fin n) (Fin n) F2) : Prop :=
   ∀ r : Fin n, k + b ≤ r.val → r ∉ S → ∀ c : Fin n, k ≤ c.val → c.val < k + b → A r c = 0
 
+/-- Row additions into rows of the section or of `S` keep `ZeroOff`. -/
+theorem ZeroOff.rowAdd {k b : ℕ} {S T : Finset (Fin n)} {A : Matrix (Fin n) (Fin n) F2}
+    (hZ : ZeroOff k b S A) {s : Fin n → Fin n} (hT : ∀ r ∈ T, r.val < k + b ∨ r ∈ S) :
+    ZeroOff k b S (rowAdd T s A) := fun r hr hrS c h1 h2 => by
+  have hrT : r ∉ T := fun h => (hT r h).elim (by omega) hrS
+  simp [rowAdd_apply, hrT, hZ r hr hrS c h1 h2]
+
 /-- **Elimination of one column.** In the column `c` of the section `[k, k + b)`, at most
 `1 + b + |S|` row additions put a one on the diagonal and clear the entries below it, when only
 the rows of the section and the rows of `S` can have nonzero entries there. -/
@@ -280,6 +298,7 @@ theorem column_step {A : Matrix (Fin n) (Fin n) F2} (hA : A.det ≠ 0) {k b : �
     (hU : IsUpperUnitriOn c.val A) (hZ : ZeroOff k b S A) :
     ∃ L, IsCNOTProduct (1 + (b + S.card)) L ∧ IsUpperUnitriOn (c.val + 1) (L * A) ∧
       ZeroOff k b S (L * A) ∧ (IsLowerUnitri A → IsLowerUnitri (L * A)) := by
+  -- one addition of a later row puts a one on the diagonal
   obtain ⟨L₁, hL₁, h₁c, h₁U, h₁Z, h₁L⟩ : ∃ L₁, IsCNOTProduct 1 L₁ ∧ (L₁ * A) c c = 1 ∧
       IsUpperUnitriOn c.val (L₁ * A) ∧ ZeroOff k b S (L₁ * A) ∧
       (IsLowerUnitri A → IsLowerUnitri (L₁ * A)) := by
@@ -287,184 +306,85 @@ theorem column_step {A : Matrix (Fin n) (Fin n) F2} (hA : A.det ≠ 0) {k b : �
     · exact ⟨1, IsCNOTProduct.one.mono (by norm_num), by simpa using hcc, by simpa using hU,
         by simpa using hZ, by simp⟩
     · obtain ⟨r, hcr, hr⟩ := exists_pivot hA hU
-      have hcr' : c < r := lt_of_le_of_ne hcr (by rintro rfl; exact hcc hr)
-      obtain ⟨L, hL, hLA⟩ := exists_rowAdd (fun _ => r) {c} (by simp [hcr'.ne'])
-      have hcc0 : A c c = 0 := (F2.eq_zero_or_eq_one _).resolve_right hcc
-      refine ⟨L, by simpa using hL, ?_, ?_, ?_, fun hLow => absurd (by simpa using hLow c c le_rfl)
-        hcc⟩
-      · simp [hLA, rowAdd_apply, hcc0, hr]
-      · intro c' hc'
-        have hc'c : c' < c := Fin.lt_def.2 hc'
-        refine ⟨?_, fun r' hr' => ?_⟩
-        · simp [hLA, rowAdd_apply, hc'c.ne, (hU c' hc').1]
-        · by_cases h : r' = c
-          · subst h
-            simp [hLA, rowAdd_apply, (hU c' hc').2 _ hr', (hU c' hc').2 r (hc'c.trans hcr')]
-          · simp [hLA, rowAdd_apply, h, (hU c' hc').2 _ hr']
-      · intro r' hr' hr'S c' hc'1 hc'2
-        have h : r' ≠ c := fun h => by rw [h] at hr'; omega
-        simp [hLA, rowAdd_apply, h, hZ r' hr' hr'S c' hc'1 hc'2]
+      have hrc : r ≠ c := by rintro rfl; exact hcc hr
+      obtain ⟨L, hL, hLA⟩ := exists_rowAdd (fun _ => r) {c} (by simp [hrc])
+      refine ⟨L, by simpa using hL, ?_, hLA A ▸ hU.rowAdd (by simpa using hcr),
+        hLA A ▸ hZ.rowAdd (by simp [hcb]), fun h => absurd (by simpa using h c c le_rfl) hcc⟩
+      simp [hLA, rowAdd_apply, (F2.eq_zero_or_eq_one _).resolve_right hcc, hr]
   generalize hA₁ : L₁ * A = A₁ at h₁c h₁U h₁Z h₁L
-  set T := univ.filter fun r => c < r ∧ A₁ r c = 1 with hT
+  -- the row `c` clears the ones below the diagonal
+  set T : Finset (Fin n) := {r | c < r ∧ A₁ r c = 1} with hT
   have hcT : c ∉ T := by simp [hT]
-  obtain ⟨L₂, hL₂, hL₂A⟩ := exists_rowAdd (fun _ => c) T fun r hr => ⟨by
-    rintro rfl; exact hcT hr, hcT⟩
-  have hTcard : T.card ≤ b + S.card := by
-    have hsub : T ⊆ (univ.filter fun r : Fin n => c < r ∧ r.val < k + b) ∪ S := by
-      intro r hr
-      simp only [hT, mem_filter, mem_univ, true_and] at hr
-      by_cases hrb : r.val < k + b
-      · exact mem_union_left _ (by simp [hr.1, hrb])
-      · by_contra hrS
-        have := h₁Z r (by omega) (fun h => hrS (mem_union_right _ h)) c hkc hcb
-        rw [hr.2] at this
-        exact one_ne_zero this
-    refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add_right ?_ _))
-    calc (univ.filter fun r : Fin n => c < r ∧ r.val < k + b).card
-        ≤ (Ico (c.val + 1) (k + b)).card := by
-          refine card_le_card_of_injOn (fun r => r.val) (fun r hr => ?_) Fin.val_injective.injOn
-          simp only [coe_filter, mem_univ, true_and] at hr
-          simp only [coe_Ico, Set.mem_Ico]
-          exact ⟨Fin.lt_def.1 hr.1, hr.2⟩
-      _ ≤ b := by simp; omega
-  refine ⟨L₂ * L₁, (hL₂.mul hL₁).mono (by omega), ?_, ?_, ?_⟩
-  · rw [Matrix.mul_assoc, hA₁, hL₂A]
-    intro c' hc'
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hc' with hc' | hc'
-    · have hc'c : c' < c := Fin.lt_def.2 hc'
-      have hc'T : c' ∉ T := by simp [hT, not_lt.2 hc'c.le]
-      refine ⟨by simp [rowAdd_apply, hc'T, (h₁U c' hc').1], fun r hr => ?_⟩
-      by_cases hrT : r ∈ T
-      · simp [rowAdd_apply, hrT, (h₁U c' hc').2 r hr, (h₁U c' hc').2 c hc'c]
-      · simp [rowAdd_apply, hrT, (h₁U c' hc').2 r hr]
-    · have hc'c : c' = c := Fin.ext hc'
-      subst hc'c
-      refine ⟨by simp [rowAdd_apply, hcT, h₁c], fun r hr => ?_⟩
-      by_cases hrT : r ∈ T
-      · have h1 : A₁ r c' = 1 := (mem_filter.1 hrT).2.2
-        simp [rowAdd_apply, hrT, h1, h₁c, CharTwo.add_self_eq_zero]
-      · have h0 : A₁ r c' = 0 := (F2.eq_zero_or_eq_one _).resolve_right fun h =>
-          hrT (by simp [hT, hr, h])
-        simp [rowAdd_apply, hrT, h0]
-  · rw [Matrix.mul_assoc, hA₁, hL₂A]
-    intro r hr hrS c' hc'1 hc'2
-    have hrT : r ∉ T := by
-      simp [hT, h₁Z r hr hrS c hkc hcb]
-    simp [rowAdd_apply, hrT, h₁Z r hr hrS c' hc'1 hc'2]
-  · intro hLow
-    rw [Matrix.mul_assoc, hA₁, hL₂A]
-    exact (h₁L hLow).rowAdd fun r hr => (mem_filter.1 hr).2.1
+  have hTS : ∀ r ∈ T, r.val < k + b ∨ r ∈ S := fun r hr => by
+    by_contra! h
+    simp [hT, h₁Z r h.1 h.2 c hkc hcb] at hr
+  obtain ⟨L₂, hL₂, hL₂A⟩ := exists_rowAdd (fun _ => c) T
+    fun r hr => ⟨(mem_filter.1 hr).2.1.ne, hcT⟩
+  have hTcard : T.card ≤ b + S.card := calc
+    T.card ≤ (T.filter (·.val < k + b) ∪ S).card := card_le_card fun r hr => by
+      simpa [hr] using hTS r hr
+    _ ≤ (Ico k (k + b)).card + S.card := (card_union_le _ _).trans <| Nat.add_le_add_right
+      (card_le_card_of_injOn _ (fun r hr => by
+        have h := mem_filter.1 hr
+        have := Fin.lt_def.1 (mem_filter.1 h.1).2.1
+        simp only [coe_Ico, Set.mem_Ico]
+        exact ⟨by omega, h.2⟩) Fin.val_injective.injOn) _
+    _ = b + S.card := by simp
+  refine ⟨L₂ * L₁, (hL₂.mul hL₁).mono (by omega), ?_⟩
+  rw [Matrix.mul_assoc, hA₁, hL₂A]
+  refine ⟨fun c' hc' => ?_, h₁Z.rowAdd hTS,
+    fun h => (h₁L h).rowAdd fun r hr => (mem_filter.1 hr).2.1⟩
+  rcases Nat.lt_succ_iff_lt_or_eq.1 hc' with hc' | hc'
+  · exact h₁U.rowAdd (T := T) (fun _ _ => le_rfl) c' hc'
+  · obtain rfl : c' = c := Fin.ext hc'
+    refine ⟨by simp [rowAdd_apply, hcT, h₁c], fun r hr => ?_⟩
+    rcases F2.eq_zero_or_eq_one (A₁ r c') with h | h <;>
+      simp [rowAdd_apply, hT, hr, h, h₁c, CharTwo.add_self_eq_zero]
 
 /-- **Removal of duplicate sub-rows.** For the section of columns `[k, k + b)`, at most `n` row
 additions leave at most `2^b` rows `r ≥ k` with a nonzero sub-row on the section: whenever the
-sub-row of a row `r ≥ k` repeats the sub-row of an earlier row `r' ≥ k`, the row `r'` is added
-to `r`. The rows `r ≥ k` vanish on the columns `< k`, so these additions do not disturb the
-columns already eliminated. -/
+sub-row of a row `r ≥ k` repeats the sub-row of an earlier row, the first row `r' ≥ k` with this
+sub-row is added to `r`. The rows `r ≥ k` vanish on the columns `< k`, so these additions do not
+disturb the columns already eliminated. -/
 theorem dedupe {A : Matrix (Fin n) (Fin n) F2} (k b : ℕ) (hkb : k + b ≤ n)
     (hU : IsUpperUnitriOn k A) :
     ∃ L S, IsCNOTProduct n L ∧ S.card ≤ 2 ^ b ∧ IsUpperUnitriOn k (L * A) ∧
       ZeroOff k b S (L * A) ∧ (IsLowerUnitri A → IsLowerUnitri (L * A)) := by
-  let pat : Matrix (Fin n) (Fin n) F2 → Fin n → Fin n → F2 := fun M r c =>
-    if k ≤ c.val ∧ c.val < k + b then M r c else 0
-  let cls : Fin n → Finset (Fin n) := fun r =>
-    univ.filter fun r' => (k ≤ r'.val ∧ pat A r' = pat A r) ∨ r' = r
-  have hcls : ∀ r, (cls r).Nonempty := fun r => ⟨r, by simp [cls]⟩
-  let rep : Fin n → Fin n := fun r => (cls r).min' (hcls r)
-  have rep_le : ∀ r, rep r ≤ r := fun r => min'_le _ _ (by simp [cls])
-  have rep_mem : ∀ r, k ≤ r.val → k ≤ (rep r).val ∧ pat A (rep r) = pat A r := by
-    intro r hr
-    have h := min'_mem (cls r) (hcls r)
-    simp only [cls, mem_filter, mem_univ, true_and] at h
-    rcases h with h | h
-    · exact h
-    · have h' : rep r = r := h
-      rw [h']
-      exact ⟨hr, rfl⟩
-  have hsub : ∀ r r', k ≤ r.val → pat A r = pat A r' → cls r ⊆ cls r' := by
-    intro r r' hr h x hx
-    simp only [cls, mem_filter, mem_univ, true_and] at hx ⊢
-    rcases hx with ⟨hx1, hx2⟩ | rfl
-    · exact Or.inl ⟨hx1, hx2.trans h⟩
-    · exact Or.inl ⟨hr, h⟩
-  have rep_eq : ∀ r r', k ≤ r.val → k ≤ r'.val → pat A r = pat A r' → rep r = rep r' :=
+  let pat : Fin n → Fin b → F2 := fun r i => A r ⟨k + i, by omega⟩
+  -- `rep r` is the first row `≥ k` with the sub-row of `r`
+  have hex : ∀ r : Fin n, ∃ r₀ : Fin n, k ≤ r.val → (k ≤ r₀.val ∧ pat r₀ = pat r) ∧
+      ∀ r' : Fin n, k ≤ r'.val ∧ pat r' = pat r → r₀ ≤ r' := fun r => by
+    by_cases hr : k ≤ r.val
+    · obtain ⟨r₀, h, hmin⟩ := exists_min_image {r' : Fin n | k ≤ r'.val ∧ pat r' = pat r} id
+        ⟨r, by simp [hr]⟩
+      exact ⟨r₀, fun _ => ⟨by simpa using h, by simpa using hmin⟩⟩
+    · exact ⟨r, fun h => absurd h hr⟩
+  choose rep hrep using hex
+  have rep_eq : ∀ r r' : Fin n, k ≤ r.val → k ≤ r'.val → pat r = pat r' → rep r = rep r' :=
     fun r r' hr hr' h => le_antisymm
-      (le_min' _ _ _ fun y hy => min'_le _ _ (hsub r' r hr' h.symm hy))
-      (le_min' _ _ _ fun y hy => min'_le _ _ (hsub r r' hr h hy))
-  set T := univ.filter fun r => k ≤ r.val ∧ pat A r ≠ 0 ∧ rep r ≠ r with hT
-  have hTrep : ∀ r ∈ T, rep r ≠ r ∧ rep r ∉ T := by
-    intro r hr
-    simp only [hT, mem_filter, mem_univ, true_and] at hr
-    refine ⟨hr.2.2, fun h => ?_⟩
-    simp only [hT, mem_filter, mem_univ, true_and] at h
-    exact h.2.2 (rep_eq _ _ (rep_mem r hr.1).1 hr.1 (rep_mem r hr.1).2)
-  obtain ⟨L, hL, hLA⟩ := exists_rowAdd rep T hTrep
-  set A₁ := rowAdd T rep A with hA₁
-  have hpat : ∀ r, pat A₁ r = if r ∈ T then 0 else pat A r := by
-    intro r
-    by_cases hr : r ∈ T
-    · rw [ite_eq_left hr]
-      funext c
-      have hc := congrFun (rep_mem r (mem_filter.1 hr).2.1).2 c
-      simp only [pat] at hc
-      simp only [pat, hA₁, rowAdd_apply, ite_eq_left hr, Pi.zero_apply]
-      split_ifs with h
-      · rw [ite_eq_left h, ite_eq_left h] at hc
-        rw [hc, CharTwo.add_self_eq_zero]
-      · rfl
-    · rw [ite_eq_right hr]
-      funext c
-      simp [pat, hA₁, rowAdd_apply, hr]
-  set S := univ.filter fun r => k ≤ r.val ∧ pat A₁ r ≠ 0 with hS
-  have hSrep : ∀ r ∈ S, rep r = r ∧ pat A₁ r = pat A r := by
-    intro r hr
-    simp only [hS, mem_filter, mem_univ, true_and] at hr
-    have hrT : r ∉ T := fun h => hr.2 (by rw [hpat, ite_eq_left h])
-    have hpr : pat A₁ r = pat A r := by rw [hpat, ite_eq_right hrT]
-    refine ⟨by_contra fun h => hrT ?_, hpr⟩
-    simp only [hT, mem_filter, mem_univ, true_and]
-    exact ⟨hr.1, hpr ▸ hr.2, h⟩
-  have hScard : S.card ≤ 2 ^ b := by
-    let g : Fin n → Fin b → F2 := fun r i => A₁ r ⟨k + i.val, by omega⟩
-    have hinj : (S : Set (Fin n)).InjOn g := by
-      intro r hr r' hr' hg
-      have hpe : pat A₁ r = pat A₁ r' := by
-        funext c
-        simp only [pat]
-        split_ifs with hc
-        · have := congrFun hg ⟨c.val - k, by omega⟩
-          simp only [g] at this
-          convert this using 2 <;> exact Fin.ext (by simp; omega)
-        · rfl
-      have h1 := hSrep r hr
-      have h2 := hSrep r' hr'
-      have hrk : k ≤ r.val := (mem_filter.1 (mem_coe.1 hr)).2.1
-      have hrk' : k ≤ r'.val := (mem_filter.1 (mem_coe.1 hr')).2.1
-      rw [← h1.1, ← h2.1]
-      exact rep_eq r r' hrk hrk' (by rw [← h1.2, ← h2.2, hpe])
-    exact (card_le_card_of_injOn g (fun _ _ => mem_coe.2 (mem_univ _)) hinj).trans (by simp)
-  have hcol : ∀ c : Fin n, c.val < k → ∀ r, A₁ r c = A r c := by
-    intro c hc r
-    by_cases hr : r ∈ T
-    · have hk := (rep_mem r (mem_filter.1 hr).2.1).1
-      simp [hA₁, rowAdd_apply, hr, (hU c hc).2 (rep r) (Fin.lt_def.2 (by omega))]
-    · simp [hA₁, rowAdd_apply, hr]
-  refine ⟨L, S, hL.mono (by simpa using card_le_univ T), hScard, ?_, ?_, ?_⟩
-  · rw [hLA, ← hA₁]
-    intro c hc
-    refine ⟨by rw [hcol c hc]; exact (hU c hc).1, fun r hr => ?_⟩
-    rw [hcol c hc]
-    exact (hU c hc).2 r hr
-  · rw [hLA, ← hA₁]
-    intro r hr hrS c hc1 hc2
-    have h0 : pat A₁ r = 0 := by
-      by_contra h
-      exact hrS (by simp [hS, h]; omega)
-    have := congrFun h0 c
-    simp only [pat, ite_eq_left (And.intro hc1 hc2)] at this
-    exact this
-  · intro hLow
-    rw [hLA]
-    exact hLow.rowAdd fun r hr => lt_of_le_of_ne (rep_le r) (hTrep r hr).1
+      ((hrep r hr).2 _ (h ▸ (hrep r' hr').1)) ((hrep r' hr').2 _ (h ▸ (hrep r hr).1))
+  set T : Finset (Fin n) := {r | k ≤ r.val ∧ rep r ≠ r} with hT
+  have hTk : ∀ r ∈ T, k ≤ r.val := fun r hr => (mem_filter.1 hr).2.1
+  have hTr : ∀ r ∈ T, rep r ≠ r := fun r hr => (mem_filter.1 hr).2.2
+  obtain ⟨L, hL, hLA⟩ := exists_rowAdd rep T fun r hr => ⟨hTr r hr, fun h =>
+    have hr' := (hrep r (hTk r hr)).1
+    hTr _ h (rep_eq _ _ hr'.1 (hTk r hr) hr'.2)⟩
+  refine ⟨L, ({r | k ≤ r.val ∧ rep r = r} : Finset (Fin n)),
+    hL.mono (by simpa using card_le_univ T), ?_,
+    hLA A ▸ hU.rowAdd fun r hr => (hrep r (hTk r hr)).1.1, fun r hr hrS c hc1 hc2 => ?_,
+    fun h => hLA A ▸ h.rowAdd fun r hr =>
+      lt_of_le_of_ne ((hrep r (hTk r hr)).2 r ⟨hTk r hr, rfl⟩) (hTr r hr)⟩
+  · refine (card_le_card_of_injOn pat (fun _ _ => mem_coe.2 (mem_univ _))
+      fun r hr r' hr' h => ?_).trans (by simp)
+    have hr := (mem_filter.1 (mem_coe.1 hr)).2
+    have hr' := (mem_filter.1 (mem_coe.1 hr')).2
+    rw [← hr.2, ← hr'.2, rep_eq r r' hr.1 hr'.1 h]
+  · have hrk : k ≤ r.val := by omega
+    have hrT : r ∈ T := by simpa [hT, hrk] using hrS
+    have h : A (rep r) c = A r c := by
+      simpa [pat, Nat.add_sub_cancel' hc1] using
+        congrFun (hrep r hrk).1.2 ⟨c.val - k, by omega⟩
+    rw [hLA, rowAdd_apply, ite_eq_left hrT, h, CharTwo.add_self_eq_zero]
 
 /-- **One section.** For a section of `b` columns starting at `k`, at most
 `n + b (1 + b + 2^b)` row additions extend the upper unitriangular form from the first `k`

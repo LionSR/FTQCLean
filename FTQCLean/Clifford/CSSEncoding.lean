@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.LinearAlgebra.FinrankMap
 import FTQCLean.Clifford.Encoding
 import FTQCLean.Stabilizer.CSS
 
@@ -33,14 +34,9 @@ theorem exists_logicalZ (C : CSSCode Q) {k : ℕ} (hk : k ≤ C.toStabCode.numLo
   have h1 := (C.C_X.dual.map C.C_Z.mkQ).finrank_quotient_add_finrank
   have h2 := C.numLogical_toStabCode_add
   have h3 := LinearCode.finrank_dual_add_finrank C.C_X
-  have h4 := LinearMap.finrank_range_add_finrank_ker (C.C_Z.mkQ.domRestrict C.C_X.dual)
-  rw [LinearMap.range_domRestrict, LinearMap.ker_domRestrict, Submodule.ker_mkQ] at h4
-  have h5 : Module.finrank F2 (C.C_Z.comap C.C_X.dual.subtype) ≤ Module.finrank F2 C.C_Z :=
-    LinearMap.finrank_le_finrank_of_injective
-      (f := (C.C_X.dual.subtype).restrict (p := C.C_Z.comap C.C_X.dual.subtype) (q := C.C_Z)
-        fun _ h => h) fun a b h => by
-      have h := congrArg Subtype.val h
-      exact Subtype.ext (Subtype.ext h)
+  have h4 := C.C_X.dual.finrank_map_add_finrank_inf_ker C.C_Z.mkQ
+  rw [Submodule.ker_mkQ] at h4
+  have h5 := Submodule.finrank_mono (inf_le_right : C.C_X.dual ⊓ C.C_Z ≤ C.C_Z)
   obtain ⟨f, hf⟩ := exists_linearIndependent_of_le_finrank
     (R := F2) (M := C.C_X.dual.map C.C_Z.mkQ) (n := k) (by omega)
   choose g hg hfg using fun i => Submodule.mem_map.1 (f i).property

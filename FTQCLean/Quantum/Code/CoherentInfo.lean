@@ -4,8 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.InfoTheoretic
+import QICLean.Entropy.MutualInformation.ProductMarginals
+import QICLean.Entropy.Relative.Relations
 import QICLean.Entropy.StrongSubadditivity.MutualInformationDataProcessing
-import QICLean.Entropy.StrongSubadditivity.EqualitySeparability
 import QICLean.Entropy.VonNeumann.Bipartite
 import QICLean.Entropy.VonNeumann.EntropyDecomposition
 import QICLean.Entropy.VonNeumann.MaximallyMixedSubspace
@@ -28,8 +29,8 @@ consequence of strong subadditivity): for a state of `R ⊗ L`,
 Theorem 9.5 follows the book's proof: purify `F` by its Stinespring isometry, use the equality
 of the entropies of the two halves of a pure state to turn `I_c(F, ρ) = S(ρ_L)` into
 `S(ρ_{RE}) = S(ρ_R) + S(ρ_E)` (equations (9.40), (9.41)), conclude that `ρ_{RE}` is a product
-state (the equality case of subadditivity, from the Hayashi–Hayden–Jozsa–Petz–Winter structure
-theorem for equality in strong subadditivity), and invoke the decoupling criterion of
+state (the equality case of subadditivity, from the equality case of Klein's inequality for the
+relative entropy), and invoke the decoupling criterion of
 `FTQCLean.Quantum.Code.InfoTheoretic`.
 
 The systems are `R = Fin dR`, `L = Fin dL`, `Q = Fin dQ`, as in QICLean's entropy library; the
@@ -53,6 +54,7 @@ equations (9.40), (9.41)).
   `I_c(T, ρ) ≤ I_c(ρ)` (Theorem 9.4, (9.34)).
 * `channelCoherentInfo_comp_le`: its second form `I_c(G ∘ T, ρ) ≤ I_c(T, ρ)` (9.35).
 * `coherentInfo_vecMulVec`: `I_c(ρ) = S(ρ_L)` for a pure state.
+* `eq_of_quantumRelativeEntropy_eq_zero`: `D(ρ‖σ) = 0` only for `ρ = σ`, also for singular `σ`.
 * `eq_kronecker_iff_stateEntropy_eq_add`: equality in subadditivity,
   `S(ρ_{AB}) = S(ρ_A) + S(ρ_B)`, holds exactly for product states.
 * `KrausFamily.channelCoherentInfo_eq_refEnv`: equation (9.40),
@@ -141,92 +143,51 @@ theorem kronecker_eq_partialTrace_kronecker (X : Matrix A A ℂ) (Y : Matrix C C
   rw [partialTraceRight_kronecker, partialTraceLeft_kronecker, smul_kronecker, kronecker_smul,
     smul_smul, mul_comm, ← trace_kronecker, h, one_smul]
 
+open scoped MatrixOrder in
+/-- **Equality in Klein's inequality**, for a reference state `σ` that may be singular: if
+`ker σ ⊆ ker ρ` and `D(ρ‖σ) = 0`, then `ρ = σ`. From `tr ρ - tr √ρ √σ ≤ D(ρ‖σ) / 2` one gets
+`‖√ρ - √σ‖₂² = 2 - 2 tr √ρ √σ ≤ 0`.
+This is a general fact about the relative entropy: once the pinned version of QICLean contains it,
+use that theorem instead. -/
+theorem eq_of_quantumRelativeEntropy_eq_zero {ρ σ : Matrix A A ℂ} (hρ : ρ.PosSemidef)
+    (hρ1 : ρ.trace = 1) (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1)
+    (hker : ∀ v : A → ℂ, σ *ᵥ v = 0 → ρ *ᵥ v = 0) (h : quantumRelativeEntropy ρ σ = 0) :
+    ρ = σ := by
+  have h1 := re_trace_sub_le_mul_quantumRelativeEntropy hρ hσ hker (1 / 2)
+  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, h, mul_zero, ← CFC.sqrt_eq_rpow,
+    ← CFC.sqrt_eq_rpow, trace_sub, hρ1, Complex.sub_re, Complex.one_re] at h1
+  have hR : CFC.sqrt ρ * CFC.sqrt ρ = ρ := CFC.sqrt_mul_sqrt_self ρ hρ.nonneg
+  have hT : CFC.sqrt σ * CFC.sqrt σ = σ := CFC.sqrt_mul_sqrt_self σ hσ.nonneg
+  have hRh : (CFC.sqrt ρ)ᴴ = CFC.sqrt ρ := (nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg ρ)).1
+  have hTh : (CFC.sqrt σ)ᴴ = CFC.sqrt σ := (nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg σ)).1
+  set R := CFC.sqrt ρ
+  set T := CFC.sqrt σ
+  have h2 : ((R - T)ᴴ * (R - T)).trace = 2 - 2 * (R * T).trace := by
+    rw [conjTranspose_sub, hRh, hTh, sub_mul, mul_sub, mul_sub, hR, hT, trace_sub, trace_sub,
+      trace_sub, hρ1, hσ1, trace_mul_comm T R]
+    ring
+  have h3 := (posSemidef_conjTranspose_mul_self (R - T)).trace_nonneg
+  have h4 : ((R - T)ᴴ * (R - T)).trace = 0 := by
+    refine le_antisymm (Complex.le_def.2 ⟨?_, (Complex.le_def.1 h3).2.symm⟩) h3
+    simp only [h2, Complex.sub_re, Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul,
+      sub_zero, Complex.zero_re]
+    linarith
+  rw [← hR, ← hT, sub_eq_zero.1 (trace_conjTranspose_mul_self_eq_zero_iff.1 h4)]
+
 /-- **The equality case of subadditivity**: a bipartite density matrix whose entropy is the
 sum of the entropies of its reduced states is the product of its reduced states. This is the
 step "which is true only when `σ_{RE} = σ_R ⊗ σ_E`" of Gottesman's proof of Theorem 9.5
-(p. 155, equation (9.41)). It is derived from the structure theorem for equality in strong
-subadditivity (Hayashi, Theorem 5.24; Hayden–Jozsa–Petz–Winter), with a trivial middle system:
-the middle system has a single block, so the state is a single product. -/
+(p. 155, equation (9.41)). The difference of the two sides is the relative entropy
+`D(σ_{RE} ‖ σ_R ⊗ σ_E)`, which vanishes only when the states agree. -/
 theorem eq_kronecker_of_stateEntropy_eq_add {σ : Matrix (A × C) (A × C) ℂ}
     (hσ : σ.PosSemidef) (htr : σ.trace = 1)
     (h : stateEntropy σ = stateEntropy (partialTraceRight σ) + stateEntropy (partialTraceLeft σ)) :
     σ = partialTraceRight σ ⊗ₖ partialTraceLeft σ := by
-  let a := (Fintype.equivFin A).symm
-  let b := (Fintype.equivFin C).symm
-  let e := a.prodCongr ((Equiv.uniqueProd (Fin (Fintype.card C)) (Fin 1)).trans b)
-  let eA := (Equiv.prodUnique (Fin (Fintype.card A)) (Fin 1)).trans a
-  let eB := (Equiv.uniqueProd (Fin (Fintype.card C)) (Fin 1)).trans b
-  let τ := σ.submatrix e e
-  have hτ : τ.PosSemidef := hσ.submatrix e
-  have hτtr : τ.trace = 1 := by
-    rw [Matrix.trace_submatrix_equiv]
-    exact htr
-  have hA : Matrix.traceC_ABC τ = (partialTraceRight σ).submatrix eA eA := by
-    ext i j
-    change (∑ c, σ (a i.1, b c) (a j.1, b c)) = ∑ c, σ (a i.1, c) (a j.1, c)
-    exact b.sum_comp (fun c ↦ σ (a i.1, c) (a j.1, c))
-  have hB : Matrix.traceA_ABC τ = (partialTraceLeft σ).submatrix eB eB := by
-    ext i j
-    change (∑ c, σ (a c, b i.2) (a c, b j.2)) = ∑ c, σ (c, b i.2) (c, b j.2)
-    exact a.sum_comp (fun c ↦ σ (c, b i.2) (c, b j.2))
-  have hmid : vonNeumannEntropy (Matrix.traceAC_ABC τ)
-      (Matrix.traceAC_ABC_isHermitian hτ.isHermitian) = 0 :=
-    Entropy.vonNeumannEntropy_eq_zero_of_fin_one _ _
-      (by rw [← Matrix.trace_eq_trace_traceAC_ABC τ]; exact hτtr)
-  have hEq : IsSSAEquality τ hτ.isHermitian := by
-    rw [IsSSAEquality, hmid, add_zero, ← stateEntropy_eq, ← stateEntropy_eq, ← stateEntropy_eq,
-      hA, hB, stateEntropy_submatrix_equiv _ hσ.isHermitian,
-      stateEntropy_submatrix_equiv _ hσ.partialTraceRight.isHermitian,
-      stateEntropy_submatrix_equiv _ hσ.partialTraceLeft.isHermitian]
-    exact h
-  obtain ⟨H⟩ := Entropy.exists_quantumMarkovDecomposition_of_ssaEquality τ ⟨hτ, hτtr⟩ hEq
-  have hsum := Entropy.traceB_ABC_eq_sum_of_quantumMarkovDecomposition H
-  -- At most one block of the decomposition contributes: the middle system is `Fin 1`.
-  set f : Fin H.m → Matrix (Fin (Fintype.card A) × Fin (Fintype.card C))
-      (Fin (Fintype.card A) × Fin (Fintype.card C)) ℂ := fun j ↦
-    ((H.p j : ℂ) • partialTraceRight (H.ρ_left j)) ⊗ₖ partialTraceLeft (H.ρ_right j) with hf
-  have hne : ∀ j, f j ≠ 0 → Nonempty (Fin (H.dL j) × Fin (H.dR j)) := by
-    intro j hj
-    have hL : Nonempty (Fin (H.dL j)) := by
-      by_contra hL
-      rw [not_nonempty_iff] at hL
-      refine hj ?_
-      simp only [hf]
-      rw [show partialTraceRight (H.ρ_left j) = 0 from by
-        ext i i'
-        simp [partialTraceRight_apply], smul_zero, zero_kronecker]
-    have hR : Nonempty (Fin (H.dR j)) := by
-      by_contra hR
-      rw [not_nonempty_iff] at hR
-      refine hj ?_
-      simp only [hf]
-      rw [show partialTraceLeft (H.ρ_right j) = 0 from by
-        ext i i'
-        simp [partialTraceLeft_apply], kronecker_zero]
-    exact ⟨(hL.some, hR.some)⟩
-  have huniq : ∀ j j', f j ≠ 0 → f j' ≠ 0 → j = j' := by
-    intro j j' hj hj'
-    obtain ⟨p⟩ := hne j hj
-    obtain ⟨p'⟩ := hne j' hj'
-    have h1 : H.decompB.symm ⟨j, p⟩ = H.decompB.symm ⟨j', p'⟩ := Subsingleton.elim _ _
-    exact congrArg Sigma.fst (H.decompB.symm.injective h1)
-  obtain ⟨X, Y, hXY⟩ : ∃ X Y, Matrix.traceB_ABC τ = X ⊗ₖ Y := by
-    rw [hsum]
-    by_cases hex : ∃ j, f j ≠ 0
-    · obtain ⟨j₀, hj₀⟩ := hex
-      refine ⟨_, _, Finset.sum_eq_single j₀ (fun j _ hj ↦ ?_) (by simp)⟩
-      by_contra hfj
-      exact hj (huniq j j₀ hfj hj₀)
-    · push Not at hex
-      exact ⟨0, 0, by simp only [hex, Finset.sum_const_zero, zero_kronecker]⟩
-  have hσXY : σ = X.submatrix a.symm a.symm ⊗ₖ Y.submatrix b.symm b.symm := by
-    ext ⟨x, c⟩ ⟨x', c'⟩
-    have := congrFun (congrFun hXY (a.symm x, b.symm c)) (a.symm x', b.symm c')
-    rw [Matrix.traceB_ABC_apply, Fin.sum_univ_one, kroneckerMap_apply] at this
-    rw [kroneckerMap_apply, submatrix_apply, submatrix_apply, ← this]
-    simp [τ, e]
-  rw [hσXY] at htr ⊢
-  exact kronecker_eq_partialTrace_kronecker _ _ htr
+  refine eq_of_quantumRelativeEntropy_eq_zero hσ htr
+    (hσ.partialTraceRight.kronecker hσ.partialTraceLeft) ?_ hσ.productMarginals_kernel_le ?_
+  · rw [trace_kronecker, trace_partialTraceRight, trace_partialTraceLeft, htr, one_mul]
+  · rw [quantumRelativeEntropy_product_marginals hσ, ← stateEntropy_eq, ← stateEntropy_eq,
+      ← stateEntropy_eq, h, sub_self]
 
 /-- **Equality in subadditivity** (Gottesman, proof of Theorem 9.5, p. 155): for a bipartite
 density matrix, `S(ρ_{AB}) = S(ρ_A) + S(ρ_B)` exactly when `ρ_{AB} = ρ_A ⊗ ρ_B`. -/

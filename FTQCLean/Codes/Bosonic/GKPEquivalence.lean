@@ -444,19 +444,11 @@ theorem boxCode_single_mem {D : ι → ℕ} (hD : ∀ i, 0 < D i) {j : ι} (hj :
   have hl : ∀ i, (boxCode D hD).gen (Sum.inl i) = Pi.single (Sum.inr i) (Real.sqrt (D i)) := by
     intro i
     funext k
-    rcases k with k | k
-    · simp [boxCode]
-    · by_cases h : i = k
-      · subst h; simp [boxCode]
-      · simp [boxCode, h, Ne.symm h]
+    rcases k with k | k <;> simp [boxCode, diagonal_apply, Pi.single_apply, eq_comm (a := i)]
   have hr : ∀ i, (boxCode D hD).gen (Sum.inr i) = Pi.single (Sum.inl i) (Real.sqrt (D i)) := by
     intro i
     funext k
-    rcases k with k | k
-    · by_cases h : i = k
-      · subst h; simp [boxCode]
-      · simp [boxCode, h, Ne.symm h]
-    · simp [boxCode]
+    rcases k with k | k <;> simp [boxCode, diagonal_apply, Pi.single_apply, eq_comm (a := i)]
   constructor
   · rw [Code.carrier, Lattice.mem_symplecticDual_carrier]
     rintro (i | i)

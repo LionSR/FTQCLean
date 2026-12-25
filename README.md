@@ -140,6 +140,7 @@ The first four documents are in Chinese. They were rewritten or checked against 
 | [`docs/assumptions.md`](docs/assumptions.md) | Theorems that keep a declared assumption |
 | [`docs/open-gaps.md`](docs/open-gaps.md) | Open paper gaps, written by `tools/gaps.py` |
 | [`docs/coverage/`](docs/coverage/) | Theorem-by-theorem coverage of single papers |
+| [`docs/audits/`](docs/audits/) | Records of reviews of the library, such as long proofs that were read and left |
 
 ## References
 

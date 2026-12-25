@@ -14,32 +14,42 @@ disproves the assertion. Several sentences that make one assertion have one row.
 estimates, motivations and definitions have no row. "By hand" means that the assertion was checked
 on paper or numerically, not in Lean.
 
-**Setting.** The library treats a GKP code as a lattice in phase space. It has no displacement
-operators, code space or channel for these codes. So "proved" below is about the lattice; an
-assertion about operators or states is *missing* or *narrower*. The codes in a qudit of Section II of
-[GKP] are the exception: they are subspaces of a finite-dimensional space, `ShiftResistant.code`.
+**Setting.** The library treats a GKP code as a lattice in phase space. So "proved" below is about the
+lattice, if the row does not say otherwise. There are three exceptions:
+
+- The displacement operators act on `L²(ℝᵐ)`: `GKP.displace`. By `GKP.eq_zero_of_displace_eq_smul` a
+  displacement by a nonzero vector has no eigenvector there. So the fixed space of the stabilizer in
+  the Hilbert space, (1) of [CEA], is zero, and an ideal code state has to be a distribution.
+- The code space is defined for one mode and a rectangular lattice, as a space of tempered
+  distributions: `GKP.codeSpace`. For several modes or other lattices it is missing.
+- The codes in a qudit of Section II of [GKP] are subspaces of a finite-dimensional space,
+  `ShiftResistant.code`.
+
+No channel is defined for the codes in oscillators.
 
 ## Gottesman, Kitaev, Preskill
 
 | Assertion | Status | Lean, or what is missing |
 |---|---|---|
 | **II.** The qudit code with stabilizer `X^6`, `Z^6`, `d = 18` corrects shifts of size 1 | proved | `ShiftResistant.corrects_shifts_eighteen` |
-| `X^{r₁n}`, `Z^{r₂n}` with `d = r₁r₂n` stabilize an `n`-dimensional code that corrects `|a| < r₁/2`, `|b| < r₂/2` | proved | `ShiftResistant.corrects_shifts`, `ShiftResistant.finrank_code`, `ShiftResistant.span_word`, `ShiftResistant.logicalX_word`, `ShiftResistant.logicalZ_word` |
+| `X^{r₁n}`, `Z^{r₂n}` with `d = r₁r₂n` stabilize an `n`-dimensional code that corrects `\|a\| < r₁/2`, `\|b\| < r₂/2` | proved | `ShiftResistant.corrects_shifts`, `ShiftResistant.finrank_code`, `ShiftResistant.span_word`, `ShiftResistant.logicalX_word`, `ShiftResistant.logicalZ_word` |
 | The codes for a rotor | missing | Infinite-dimensional |
 | **III.** The code in a Landau level | missing | Infinite-dimensional |
-| **IV.** The code with `n` levels in one oscillator | narrower | The lattice: `GKP.squareCode`, `GKP.squareCode_numLevels`, `GKP.Code.logicalEquiv`. The code space is missing |
-| It corrects shifts `|Δq| < α/2`, `|Δp| < π/nα` | narrower | `GKP.squareCode_distGE`, `GKP.sub_mem_of_distGE`, for `α = √(2π/n)` and the Euclidean norm |
-| Codewords as sums of position or momentum eigenstates; Wigner function; coherent states | missing | Distributions |
+| **IV.** The code with `n` levels in one oscillator, (21) | proved | The code space: `GKP.codeSpace`, `GKP.finrank_codeSpace`. The lattice: `GKP.squareCode`, `GKP.squareCode_numLevels`, `GKP.Code.logicalEquiv` |
+| The logical operators `Z̄`, `X̄`, (22) | proved | `GKP.codeWord_logicalZ`, `GKP.codeWord_logicalX` |
+| It corrects shifts `\|Δq\| < α/2`, `\|Δp\| < π/nα` | narrower | `GKP.squareCode_distGE`, `GKP.sub_mem_of_distGE`, for `α = √(2π/n)` and the Euclidean norm |
+| Codewords as sums of position eigenstates, (27) | proved | `GKP.codeWord`, `GKP.codeBasis`, `GKP.coe_codeBasis` |
+| Codewords as sums of momentum eigenstates, (27); Wigner function; coherent states | missing | Distributions |
 | **V.** The approximate codewords and their wave functions | missing | Checked by hand |
 | Error probability at most `(2Δ/π) e^{-π/4Δ²}`; 1% at `Δ = 0.5`, below `10⁻⁶` at `Δ = 0.25` | missing | Checked numerically |
 | `⟨a†a⟩ + 1/2 ≈ Δ⁻²` | source | It is `1/(2Δ²)`: at `Δ = 0.25` the sum is `8.0`, not `16`. Section XI.A repeats the value |
-| **VI.** Displacements by a lattice commute if and only if the form is integral on it | narrower | The lattice condition: `GKP.Code`, `GKP.Code.form_mem_int` |
+| **VI.** Displacements by a lattice commute if and only if the form is integral on it | proved | `GKP.displace_commute_iff`; the lattice condition: `GKP.Code`, `GKP.Code.form_mem_int` |
 | The displacements `U(k)` form a group | source | Up to signs, if the Gram matrix has odd entries; see [CEA], §2 |
 | `A = MωMᵀ` is integral and antisymmetric | proved | `GKP.Lattice.gram_transpose`, `GKP.Code.gramInt_transpose` |
 | A change of basis takes `A` to `R A Rᵀ` | narrower | For equal lattices and unimodular `R`: `GKP.Code.sympEquiv_iff`, which has it up to a symplectic map |
 | Standard form of an antisymmetric integer matrix | proved | `Matrix.exists_mul_mul_transpose_eq_altDiagonal`; unique for a divisor chain: `Matrix.altDiagonal_unique` |
 | Dual basis; `M = AM^⊥`; the dual lattice has Gram matrix `(A⁻¹)ᵀ` | narrower | `GKP.Lattice.form_dualGen`, `GKP.Lattice.symplecticDual_eq`, `GKP.Code.gen_eq_sum`. The Gram matrix of the dual is missing (20 lines) |
-| The code has dimension `n = |Pf A|` | narrower | `GKP.Code.relIndex_isSquare`, `GKP.Code.numLevels_sq`, `GKP.Code.numLevels_eq_abs_det`: `n² = |det A| = |L^⊥/L|`, `n = |det M|`. Pfaffian and code space are missing |
+| The code has dimension `n = \|Pf A\|` | narrower | `GKP.Code.relIndex_isSquare`, `GKP.Code.numLevels_sq`, `GKP.Code.numLevels_eq_abs_det`: `n² = \|det A\| = \|L^⊥/L\|`, `n = \|det M\|`. The Pfaffian is missing, and the code space except for one mode and a rectangular lattice: `GKP.finrank_codeSpace` |
 | A self-dual lattice has standard form `ω` | proved | `GKP.Code.divisors_of_numLevels_eq_one` |
 | CSS lattices `M_q ⊕ M_p` | missing | 60 lines |
 | The square lattice for one oscillator | proved | `GKP.squareCode`, `GKP.mem_symplecticDual_squareCode` |
@@ -56,8 +66,8 @@ assertion about operators or states is *missing* or *narrower*. The codes in a q
 | Every encoded Clifford gate of a code in a qudit is a Clifford gate of the qudit | refuted | `ShiftResistant.not_exists_clifford_fourier`, for `d = 4`, `r₁ = 2`, `r₂ = 1`. By hand: true for `r₁ = r₂` |
 | The signs in the action of `F` and SUM on embedded errors | source | They are those of the inverse maps, relative to the convention for the gates |
 | **X.** Recovery with an encoded ancilla | missing | |
-| **XI.** Measuring `H` gives its eigenstate; `|ψ_{π/8}⟩` by a phase gate | missing | For qubits: `FTQCLean.FT.HilbertMagicInjection` |
-| The circuit for the gate `S` with `|ψ_{π/8}⟩` | source | The outcomes 0 and 1 are exchanged: outcome 0 gives `S|ψ⟩`. The conclusion is right |
+| **XI.** Measuring `H` gives its eigenstate; `\|ψ_{π/8}⟩` by a phase gate | missing | For qubits: `FTQCLean.FT.HilbertMagicInjection` |
+| The circuit for the gate `S` with `\|ψ_{π/8}⟩` | source | The outcomes 0 and 1 are exchanged: outcome 0 gives `S\|ψ⟩`. The conclusion is right |
 | `2x³ + x² - 2x ≡ 0, 1 (mod 8)` for even and odd `x`, (122), and the gate `W` | missing | 30 lines for the congruence |
 | Cubic phase gate from a cubic phase state; accuracy estimates | missing | Checked by hand |
 | `Λ²(Z)` with 5 gates `S`, 4 gates `S⁻¹` and 8 CNOT | missing | Checked by hand |
@@ -73,11 +83,12 @@ of the Clifford group with `S`. They are not counted.
 
 | Assertion | Status | Lean, or what is missing |
 |---|---|---|
-| **2.** Displacement algebra (4) to (10), phases (15) to (18), sensor state (19) | missing | The library has only the symplectic form |
+| **2.** Displacements commute up to a phase (5) and compose up to a phase (6) | proved | `GKP.displace_comm`, `GKP.displace_displace`; the form of the library is `-ξᵀJη` |
+| Shift of the quadratures (4), metaplectic representation (7), (8), orthogonality and completeness (9), (10), phases (15) to (18), sensor state (19) | missing | (4) needs unbounded operators, (9) is formal |
 | Gram matrix (14) of a stabilizer lattice is integral | proved | `GKP.Code`, `GKP.Code.form_mem_int` |
-| `|det L| = √|det A|`, (27) | proved | `GKP.Lattice.det_gram`, `GKP.Lattice.abs_det_gram` |
+| `\|det L\| = √\|det A\|`, (27) | proved | `GKP.Lattice.det_gram`, `GKP.Lattice.abs_det_gram` |
 | Symplectic dual, canonical dual basis, `M = AM^⊥`, (29) to (32) | proved | `GKP.symplecticDual`, `GKP.Lattice.symplecticDual_eq`, `GKP.Code.gen_eq_sum` |
-| `d² = |L^⊥/L| = |det A| = |det M|²`, (33) | proved | `GKP.Code.relIndex_eq`, `GKP.Code.relIndex_eq_det_sq`, `GKP.Code.numLevels_eq_abs_det` |
+| `d² = \|L^⊥/L\| = \|det A\| = \|det M\|²`, (33) | proved | `GKP.Code.relIndex_eq`, `GKP.Code.relIndex_eq_det_sq`, `GKP.Code.numLevels_eq_abs_det` |
 | `A^⊥ = A⁻¹`, (36) | source | `A^⊥ = A^{-T} = -A⁻¹` |
 | Scaled codes `√λ M₀`, (39), with `d = λⁿ` | missing | 60 lines; `λ > 0` is needed |
 | Square and hexagonal codes, (41), (42) | proved | `GKP.squareCode`, `GKP.hexCode` |
@@ -113,7 +124,7 @@ of the Clifford group with `S`. They are not counted.
 | Theorem 6, lower bound `Δ₂/λ₂(L₁) ≤ Δ_⊗` | refuted | `GKP.TensorExample.tensor_lower_bound_false`. Corrected: `GKP.distGE_tensorLattice_right`, `λ₁(L₂*)/λ₂(L₁)` |
 | **A.** Projector, Dirac comb (Lemma 2), Wigner function, Poisson formula (Lemma 3) | missing | Distributions |
 | The regularized Wigner function | source | A factor `π` is missing in `B`, and with the factor `(ε/π)ⁿ` the limit `ε → 0` is not the delta comb |
-| **B.** Codes from degenerate lattices | missing | Checked by hand. `D(s)|A⟩ = |A⟩` holds up to the sign `(-1)^{s₁s₂}` |
+| **B.** Codes from degenerate lattices | missing | Checked by hand. `D(s)\|A⟩ = \|A⟩` holds up to the sign `(-1)^{s₁s₂}` |
 
 Quoted from others: the transference theorem (66), uniqueness of the Hermite normal form, lattice
 reduction, the functional equation of the theta function, hardness of the closest vector problem,
