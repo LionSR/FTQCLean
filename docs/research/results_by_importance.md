@@ -689,6 +689,16 @@ and none of this has been refereed.
    `T‖H_O‖`. The threshold itself (two-type amplitude count, coherent tower over a `CZ`-only code)
    is not done.
 
+17d. **Ogburn–Preskill's question on solvable groups, in the flux-braiding model (formalization,
+   not new).** `FluxToffoli.no_toffoli_of_solvable` (Quantum/FluxToffoli): for a solvable group no
+   product of control fluxes, their inverses and fixed ancilla fluxes conjugates the target as
+   Toffoli on the encoding `{b, aba⁻¹}`; Mochon (quant-ph/0306063, §V.A) argues this in prose
+   (`docs/paper-gaps/mochon04_solvable_toffoli.md`). `FluxToffoli.a5_toffoli`: an explicit Toffoli
+   in `A5` on Ogburn–Preskill's basis (quant-ph/9712048, §7.4), 35 pull-throughs (theirs has 16,
+   not read here). Not covered: conjugating elements differing by the centralizer, the target used
+   as a source, Kuperberg–Samperton's link-complement model, and quantum universality for
+   nilpotent groups (open).
+
 18. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
     `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`;
     numerics with a side system of dimension 3 put the best one-qubit step coefficient at

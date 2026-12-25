@@ -1883,3 +1883,4 @@ import FTQCLean.FT.Sweep.RandomSigns
 import FTQCLean.Quantum.RepetitionMagic
 import FTQCLean.FT.Assumptions.BiasPreservingNoGo
 import FTQCLean.FT.Assumptions.BiasedHamiltonian
+import FTQCLean.Quantum.FluxToffoli
