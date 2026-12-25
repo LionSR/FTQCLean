@@ -644,6 +644,13 @@ and none of this has been refereed.
   operations, and its pure states are Weyl eigenvectors: `Pure.exists_weyl_eigen_of_mem_boundSet`).
   Not yet proved: fidelity bounded away from 1 (approximate distillation, needs the set closed);
   Luo's reduction of general targets to one qudit; the case `d = 3`.
+* The extremal self-dual additive `(24, 2^24, 10)` code over GF(4), i.e. `[[24,0,10]]`, open since
+  Calderbank–Rains–Shor–Sloane 1996. Exhaustive computer searches in C, nothing in Lean: no
+  self-dual additive `(24, 2^24, d ≥ 9)` code has an automorphism of prime order 7, 11 or 23
+  (all invariant subspaces enumerated: 195,118,127 for order 7, 1,081,377 for order 11, 30,765
+  codes for order 23); the Delsarte LP excludes the other cycle types for odd primes except those
+  of orders 5 and 3. Possibly already in Huffman, Adv. Math. Commun. 1 (2007), which could not be
+  read here. Open: orders 5, 3 and 2, and a Lean certificate.
 * Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
   (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact
