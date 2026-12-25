@@ -89,9 +89,11 @@ noncomputable def toField (w : Loc → κ → ℝ) (x : κ → ℝ) :
     AddMonoidAlgebra ℂ (Loc → ℝ) →ₐ[ℂ] ℂ :=
   AddMonoidAlgebra.lift ℂ ℂ (Loc → ℝ) (fieldChar w x)
 
-/-- The law of the independent standard Gaussian variables. -/
-noncomputable abbrev gauss (κ : Type*) [Fintype κ] : Measure (κ → ℝ) :=
-  Measure.pi fun _ : κ => gaussianReal 0 1
+variable {ν : κ → Measure ℝ} [∀ c, IsProbabilityMeasure (ν c)]
+
+/-- The variables with a weight are standard Gaussian; the others may have any law. -/
+def GaussianWhereUsed (w : Loc → κ → ℝ) (ν : κ → Measure ℝ) : Prop :=
+  ∀ c, (∃ l, w l c ≠ 0) → ν c = gaussianReal 0 1
 
 theorem norm_fieldChar (w : Loc → κ → ℝ) (x : κ → ℝ) (a : Multiplicative (Loc → ℝ)) :
     ‖fieldChar w x a‖ = 1 := by
@@ -106,12 +108,12 @@ theorem continuous_fieldChar (w : Loc → κ → ℝ) (a : Multiplicative (Loc �
   fun_prop
 
 theorem integrable_fieldChar (w : Loc → κ → ℝ) (a : Multiplicative (Loc → ℝ)) :
-    Integrable (fun x => fieldChar w x a) (gauss κ) :=
+    Integrable (fun x => fieldChar w x a) (Measure.pi ν) :=
   Integrable.of_bound (continuous_fieldChar w a).aestronglyMeasurable 1
     (Filter.Eventually.of_forall fun x => (norm_fieldChar w x a).le)
 
 theorem integrable_toField (w : Loc → κ → ℝ) (p : AddMonoidAlgebra ℂ (Loc → ℝ)) :
-    Integrable (fun x => toField w x p) (gauss κ) := by
+    Integrable (fun x => toField w x p) (Measure.pi ν) := by
   induction p using AddMonoidAlgebra.induction_linear with
   | zero => simp
   | add p q hp hq =>
@@ -125,8 +127,9 @@ theorem integrable_toField (w : Loc → κ → ℝ) (p : AddMonoidAlgebra ℂ (L
 omit [StarModule ℂ 𝒜] in
 /-- **The quasi-free state of one Weyl operator is the mean of the character of the field.** -/
 theorem omega_weyl {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (f : Loc → H) (w : Loc → κ → ℝ)
-    (hw : ∀ l m, ∑ c, w l c * w m c = (⟪f l, Q.T (f m)⟫_ℂ).re / 2) (a : Loc → ℝ) :
-    Q.ω (S.W (comb f a)) = ∫ x, fieldChar w x (Multiplicative.ofAdd a) ∂(gauss κ) := by
+    (hw : ∀ l m, ∑ c, w l c * w m c = (⟪f l, Q.T (f m)⟫_ℂ).re / 2) (hν : GaussianWhereUsed w ν)
+    (a : Loc → ℝ) :
+    Q.ω (S.W (comb f a)) = ∫ x, fieldChar w x (Multiplicative.ofAdd a) ∂(Measure.pi ν) := by
   have hq : (⟪comb f a, Q.T (comb f a)⟫_ℂ).re =
       ∑ l, ∑ m, a l * a m * (⟪f l, Q.T (f m)⟫_ℂ).re := by
     simp only [comb, map_sum, map_smul, sum_inner, inner_sum, inner_smul_left, inner_smul_right,
@@ -145,7 +148,10 @@ theorem omega_weyl {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (f : Loc → H) (w 
     rw [sum_comm]
     exact sum_congr rfl fun l _ => sum_congr rfl fun c _ => by ring
   simp only [hchar]
-  rw [GaussianCharFun.integral_cexp_sum_mul_I _ fun _ _ => rfl, Q.apply_W, hq]
+  rw [GaussianCharFun.integral_cexp_sum_mul_I _ fun c hc => hν c (by
+    by_contra h
+    push Not at h
+    exact hc (by simp [h])), Q.apply_W, hq]
   have h2 : ∑ c, (-∑ l, a l * w l c) ^ 2 = ∑ l, ∑ m, a l * a m * ((⟪f l, Q.T (f m)⟫_ℂ).re / 2) := by
     simp only [neg_sq, sum_sq_kick, hw]
   have key : (-(∑ c, (-∑ l, a l * w l c) ^ 2) / 2 : ℝ) =
@@ -176,7 +182,7 @@ theorem fieldChar_neg_mul (w : Loc → κ → ℝ) (x : κ → ℝ) (a b : Loc �
   ring
 
 theorem integrable_conj_mul (w : Loc → κ → ℝ) (p q : AddMonoidAlgebra ℂ (Loc → ℝ)) :
-    Integrable (fun x => starRingEnd ℂ (toField w x p) * toField w x q) (gauss κ) := by
+    Integrable (fun x => starRingEnd ℂ (toField w x p) * toField w x q) (Measure.pi ν) := by
   induction p using AddMonoidAlgebra.induction_linear with
   | zero => simp
   | add p p' hp hp' =>
@@ -197,7 +203,7 @@ theorem integrable_conj_mul (w : Loc → κ → ℝ) (p q : AddMonoidAlgebra ℂ
       exact hq.add hq'
     | single b d =>
       simp only [toField, AddMonoidAlgebra.lift_single, smul_eq_mul, map_mul]
-      have h := (integrable_fieldChar w (Multiplicative.ofAdd (-a + b))).const_mul
+      have h := (integrable_fieldChar (ν := ν) w (Multiplicative.ofAdd (-a + b))).const_mul
         (starRingEnd ℂ c * d)
       refine h.congr (Filter.Eventually.of_forall fun x => ?_)
       simp only
@@ -207,10 +213,10 @@ theorem integrable_conj_mul (w : Loc → κ → ℝ) (p q : AddMonoidAlgebra ℂ
 /-- **The quasi-free state of products of the Weyl operators is the mean over the field.** -/
 theorem omega_star_mul {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (f : Loc → H)
     (hf : ∀ l m, (⟪f l, f m⟫_ℂ).im = 0) (w : Loc → κ → ℝ)
-    (hw : ∀ l m, ∑ c, w l c * w m c = (⟪f l, Q.T (f m)⟫_ℂ).re / 2)
+    (hw : ∀ l m, ∑ c, w l c * w m c = (⟪f l, Q.T (f m)⟫_ℂ).re / 2) (hν : GaussianWhereUsed w ν)
     (p q : AddMonoidAlgebra ℂ (Loc → ℝ)) :
     Q.ω (star (toBath S f hf p) * toBath S f hf q) =
-      ∫ x, starRingEnd ℂ (toField w x p) * toField w x q ∂(gauss κ) := by
+      ∫ x, starRingEnd ℂ (toField w x p) * toField w x q ∂(Measure.pi ν) := by
   induction p using AddMonoidAlgebra.induction_linear with
   | zero => simp
   | add p p' hp hp' =>
@@ -232,7 +238,7 @@ theorem omega_star_mul {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (f : Loc → H)
       rw [star_smul, smul_mul_smul_comm, S.star_W, ← comb_neg, S.mul_W, im_inner_comb f hf,
         ← comb_add]
       simp only [Complex.ofReal_zero, zero_mul, neg_zero, zero_div, Complex.exp_zero, one_smul]
-      rw [map_smul, omega_weyl Q f w hw, smul_eq_mul]
+      rw [map_smul, omega_weyl Q f w hw hν, smul_eq_mul]
       rw [← integral_const_mul]
       refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
       simp only
@@ -251,10 +257,11 @@ noncomputable def reducedState {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (f : Lo
 /-- **Tracing out a commuting Gaussian bath is the mean over a classical Gaussian field.** -/
 theorem reducedState_eq_mean {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (f : Loc → H)
     (hf : ∀ l m, (⟪f l, f m⟫_ℂ).im = 0) (w : Loc → κ → ℝ)
-    (hw : ∀ l m, ∑ c, w l c * w m c = (⟪f l, Q.T (f m)⟫_ℂ).re / 2) {m n : Type*} [Fintype n]
+    (hw : ∀ l m, ∑ c, w l c * w m c = (⟪f l, Q.T (f m)⟫_ℂ).re / 2) (hν : GaussianWhereUsed w ν)
+    {m n : Type*} [Fintype n]
     (T : Matrix m n (AddMonoidAlgebra ℂ (Loc → ℝ)))
     (ρ : Matrix n n ℂ) :
-    reducedState Q f hf T ρ = Matrix.meanMatrix (gauss κ)
+    reducedState Q f hf T ρ = Matrix.meanMatrix (Measure.pi ν)
       fun x => T.map (toField w x) * ρ * (T.map (toField w x))ᴴ := by
   ext y y'
   have hent : ∀ z, (T.map (toField w z) * ρ * (T.map (toField w z))ᴴ) y y' =
@@ -265,12 +272,28 @@ theorem reducedState_eq_mean {S : WeylSystem 𝒜 H} (Q : QuasiFree S) (f : Loc 
     rw [sum_comm]
     exact sum_congr rfl fun x _ => sum_congr rfl fun x' _ => by ring
   have hint : ∀ x x', Integrable (fun z => ρ x x' *
-      (starRingEnd ℂ (toField w z (T y' x')) * toField w z (T y x))) (gauss κ) := fun x x' =>
-    (integrable_conj_mul w (T y' x') (T y x)).const_mul (ρ x x')
-  simp only [reducedState, Matrix.meanMatrix, of_apply, omega_star_mul Q f hf w hw, hent]
+      (starRingEnd ℂ (toField w z (T y' x')) * toField w z (T y x))) (Measure.pi ν) := fun x x' =>
+    (integrable_conj_mul (ν := ν) w (T y' x') (T y x)).const_mul (ρ x x')
+  simp only [reducedState, Matrix.meanMatrix, of_apply, omega_star_mul Q f hf w hw hν, hent]
   rw [integral_finsetSum _ fun x _ => integrable_finsetSum _ fun x' _ => hint x x']
   refine sum_congr rfl fun x _ => ?_
   rw [integral_finsetSum _ fun x' _ => hint x x']
   exact sum_congr rfl fun x' _ => (integral_const_mul _ _).symm
+
+/-- The entries of `T(x) ρ T(x)^*` are integrable functions of the field. -/
+theorem integrable_entry (w : Loc → κ → ℝ) {m n : Type*} [Fintype n]
+    (T : Matrix m n (AddMonoidAlgebra ℂ (Loc → ℝ))) (ρ : Matrix n n ℂ) (y y' : m) :
+    Integrable (fun x => (T.map (toField w x) * ρ * (T.map (toField w x))ᴴ) y y')
+      (Measure.pi ν) := by
+  have hent : (fun x => (T.map (toField w x) * ρ * (T.map (toField w x))ᴴ) y y') = fun z =>
+      ∑ x, ∑ x', ρ x x' * (starRingEnd ℂ (toField w z (T y' x')) * toField w z (T y x)) := by
+    funext z
+    rw [Matrix.mul_apply]
+    simp only [Matrix.mul_apply, conjTranspose_apply, map_apply, sum_mul, Complex.star_def]
+    rw [sum_comm]
+    exact sum_congr rfl fun x _ => sum_congr rfl fun x' _ => by ring
+  rw [hent]
+  exact integrable_finsetSum _ fun x _ => integrable_finsetSum _ fun x' _ =>
+    (integrable_conj_mul (ν := ν) w (T y' x') (T y x)).const_mul (ρ x x')
 
 end WeylDephasing
