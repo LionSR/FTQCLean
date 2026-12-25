@@ -226,7 +226,7 @@ As a further, independent check, the *actual* `Φ(t, s)`, not `Φ_∞`, is negat
 
   It tests `s = 1, …, 2t` and requires every coefficient of `(t!)²(L² − VB)` to be `≥ 0`. That suffices for all integers `x ≥ 0`.
 - **Is the polynomial right?** I evaluated it at `x = 0, …, 11` for all `t ≤ 8` and all `s`. It equals `(t!)²(L² − VB)` computed directly from the definitions (my independent `L`, `V` and the Lean-form `B`), with no mismatch.
-- **Rerun.** `t = 1, …, 20` and `t = 57, 58, 59`: all report "all coefficients >= 0". This is consistent with `uniform_t_int_out.txt`. I did not rerun `21 ≤ t ≤ 56`.
+- **Rerun.** I reran every `t` from 1 to 59. All report "all coefficients >= 0", consistent with `uniform_t_int_out.txt`. The whole range takes under a minute.
 
 ## 13. The combination covers all `n`
 
@@ -249,6 +249,5 @@ So no `((n, K ≥ 2, 2t+1))` code exists with `n < 6t − 1`, and Zhang–Chen's
 5. **For Lean**, the weak point is unchanged: `t ≤ 59` by degree-`2t` polynomial sign checks. The analytic part (§§5, 7) is standard real analysis plus finitely many rational bounds on `log` and `√`.
 
 **Not checked:**
-- the exact check for `21 ≤ t ≤ 56`, which I did not rerun (I did check that the script is correct and reran 23 values of `t`);
 - `crude_closing.py`'s sanity test;
 - Zhang–Chen's own supplement.
