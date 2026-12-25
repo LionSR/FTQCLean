@@ -123,7 +123,13 @@ and none of this has been refereed.
    exponent of this decoder lies in `[0.613, 0.667]`. `RGDecoder.SpaceTime.spaceTime_prob_fail_le`:
    with noisy syndrome measurement (toric code memory, up to about `2L/3` noisy rounds and a perfect
    final readout, the decoder run on the space-time history) the same exponent `log₆ 3`; the source
-   assumes perfect syndromes. Not proved: the exact exponent; the source assumes `Lt ≤ L/2`, here
+   assumes perfect syndromes. `RGDecoder.Cubic.cubic_prob_fail_le`: Haah's cubic code, for every
+   `L ≥ 6`, with failure `L³ (K p)^(((L/3 - 2)/6)^(log₆ 3))` for X errors; the topological-order
+   conditions (`RGDecoder.Cubic.tqo_one`, `RGDecoder.Cubic.tqo_two`), which the source only cites,
+   are proved by a polynomial version of the broom argument; this is the first model without
+   string-like logical operators that the source's theorem is about. Not proved there: Z errors
+   (the mirror image), the number of encoded qubits.
+   Not proved: the exact exponent; the source assumes `Lt ≤ L/2`, here
    `3 Lt ≤ L`; windowed decoding for longer memories; noise is per space-time site.
 
 9. **Cluster decoders of general LDPC codes have a threshold when the distance is polynomial.**
