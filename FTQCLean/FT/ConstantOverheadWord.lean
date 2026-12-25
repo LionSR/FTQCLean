@@ -216,8 +216,11 @@ the correction and without it.
 
 Restrictions:
 
-* The waits that the towers need are not listed as locations, so they have no faults. The waits of
-  the outputs before their use can be put in `X`.
+* The waits that the towers need are not listed as locations, so they have no faults
+  (`constant_overhead_waits_output` has them). The waits of the outputs before their use can be put
+  in `X`.
+* The time that a factory needs is not compared with the length of a step of the computation. The
+  bound on the space is for the factories of two steps.
 * The faults of a factory do not depend on its measurement outcomes.
 * The classical computation has no faults and takes no time.
 * The active blocks of a step do not depend on the outcomes.
