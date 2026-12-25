@@ -1760,3 +1760,4 @@ import FTQCLean.FT.Counting.ClusterDecoderComposable
 import FTQCLean.FT.NoGo.CovariantHKS
 import FTQCLean.FT.SmallMemory
 import FTQCLean.FT.VerifiedCat.Pattern
+import FTQCLean.FT.Injection.DecodedQubit

@@ -264,8 +264,15 @@ and none of this has been refereed.
     injection of a magic state into a surface-code patch with the printed Fowler circuit under
     depolarizing noise: the logical X and Z laws are those of the raw state up to
     `430 p + O(p^(3/2)) + O(T d ρ^d)`, uniformly in `d`; linear injection error is well known from
-    fault counting and simulation, Li arXiv:1410.7808; no trace-distance statement, no logical Y,
-    and the constants are useful only for very small `p`); `CovariantHKS.no_perfect_covariant_code`
+    fault counting and simulation, Li arXiv:1410.7808; the constants are useful only for very small
+    `p`; `FowlerCircuit.postselectedFail_le`: discarding the shots in which a check near the corner
+    fires in the first two rounds lowers the leading term to `22 p`, which comes only from single
+    faults on the direct lines at the corner (`directLinks_undetected`), at a rejection rate
+    `231 r(r+1) p`; `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
+    every qubit state with the two decoded expectations has fidelity at least `1 - δ` with the magic
+    state; logical Y is not measured, the two expectations come from two circuits whose
+    postselections are not treated jointly, and the trace-distance `2δ` statement models the decoded
+    qubit as the input after random logical flips); `CovariantHKS.no_perfect_covariant_code`
     with `CovariantHKS.hS_notMem_krausSpan` (one qubit with dephasing and `H = Z + X`: the
     Hamiltonian is not in the Kraus span, yet no perfect covariant code exists, even with a
     noiseless ancilla; so the HKS condition is not necessary for the nonexistence of perfect
