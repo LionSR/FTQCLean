@@ -200,7 +200,7 @@ theorem coherent_mx (ls : ℕ → List (Loc t)) (hnd : ∀ k, (ls k).Nodup)
     · have := M.E₁.lpos_lt l; simp only [pos, Sum.elim_inl]; omega
     · have := roundX_lt r rl; simp only [pos, Sum.elim_inl, Sum.elim_inr]; omega
     · have := M.E₂.lpos_lt l; simp only [pos, Sum.elim_inr]; omega
-  obtain ⟨ρ, hc, h, hp⟩ := exists_rho_of_placement M.steps M.pos ls hnd hmem hpos M.q₁ M.q₂
+  obtain ⟨ρ, -, hc, h, hp⟩ := exists_rho_of_placement M.steps M.pos ls hnd hmem hpos M.q₁ M.q₂
     (two t) M.lq_ne M.lq_eq M.Z M.toF2_Z_eq_sum T hloc Φ hid m Ψ hne
   have hxh : SuppPar (univ.image M.E₁.D) x fun y => h (Ψ y) :=
     fun y hy => hx y fun h0 => hy (by simp only [h0, map_zero])

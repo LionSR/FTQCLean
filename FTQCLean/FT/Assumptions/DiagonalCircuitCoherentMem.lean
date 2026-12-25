@@ -70,7 +70,8 @@ of the location (`hloc`), and act on the bath only outside `Φ` (`hid`); and let
 `Zρ ρ` be the sums of the `Z` strings of the phase patterns of the locations (`hZ`). If the
 coherent run does not vanish on the record `m`, then for some phase pattern `ρ` with at most
 `#Φ` faulty locations and some linear functional `h` of the bath, the scalar circuit with the
-phase faults `Zρ ρ` on the input `h ∘ Ψ` gives the record `m` with positive probability. -/
+phase faults `Zρ ρ` on the input `h ∘ Ψ` gives the record `m` with positive probability; the
+faulty locations of `ρ` are in `Φ`. -/
 theorem exists_rho_of_placement (ss : List (Step Q)) (pos : L → ℕ) (ls : ℕ → List L)
     (hnd : ∀ k, (ls k).Nodup) (hmem : ∀ l k, l ∈ ls k ↔ pos l = k)
     (hpos : ∀ l, pos l < ss.length) (q₁ q₂ : L → Q) (two : L → Bool)
@@ -82,7 +83,7 @@ theorem exists_rho_of_placement (ss : List (Step Q)) (pos : L → ℕ) (ls : ℕ
     (hloc : ∀ l x y, x (q₁ l) = y (q₁ l) → x (q₂ l) = y (q₂ l) → T l x = T l y)
     (Φ : Finset L) (hid : ∀ l ∉ Φ, ∀ x y, T l x = T l y) (m : ℕ → Bool) (Ψ : HVec Q H)
     (hne : evolveH ss (fun k => prodL T (ls k)) m Ψ ≠ 0) :
-    ∃ ρ : L → Pat, count ρ ≤ Φ.card ∧
+    ∃ ρ : L → Pat, (∀ l, ρ l ≠ 0 → l ∈ Φ) ∧ count ρ ≤ Φ.card ∧
       ∃ h : H →ₗ[ℂ] ℂ, prob ss (Zρ ρ) m (fun x => h (Ψ x)) ≠ 0 := by
   classical
   -- the expansion of each location
@@ -115,7 +116,7 @@ theorem exists_rho_of_placement (ss : List (Step Q)) (pos : L → ℕ) (ls : ℕ
       exact hid l hl x _
   choose Bl hT hBl using hexp
   obtain ⟨ρ, hρ, h, hp⟩ := exists_rho ss pos ls hnd hmem hpos T (zcOf q₁ q₂ two) Bl hT Φ hBl m Ψ hne
-  refine ⟨ρ, count_le_of_supp hρ, h, ?_⟩
+  refine ⟨ρ, hρ, count_le_of_supp hρ, h, ?_⟩
   convert hp using 2
   funext k q
   apply toF2_injective
@@ -231,7 +232,7 @@ theorem coherent_mem (ls : ℕ → List (ECLoc t ⊕ ECLoc t)) (hnd : ∀ k, (ls
     rcases l with l | l
     · have := M.E₁.lpos_lt l; simp only [pos, Sum.elim_inl]; omega
     · have := M.E₂.lpos_lt l; simp only [pos, Sum.elim_inr]; omega
-  obtain ⟨ρ, hc, h, hp⟩ := exists_rho_of_placement M.steps M.pos ls hnd hmem hpos M.q₁ M.q₂
+  obtain ⟨ρ, -, hc, h, hp⟩ := exists_rho_of_placement M.steps M.pos ls hnd hmem hpos M.q₁ M.q₂
     (two t) (fun l hl => by rcases l with l | l <;> [exact M.E₁.lq_ne l hl; exact M.E₂.lq_ne l hl])
     (fun l hl => by rcases l with l | l <;> [exact M.E₁.lq_eq l hl; exact M.E₂.lq_eq l hl])
     M.Z M.toF2_Z_eq_sum T hloc Φ hid m Ψ hne
