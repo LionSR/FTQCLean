@@ -1696,7 +1696,11 @@ and none of this has been refereed.
   local stochastic Pauli faults of rate `p ≤ linkedRate`; except with probability
   `≤ linkedBound T L p` every joint Pauli error on the faulty locations is corrected in both
   blocks; same threshold and bound as one memory (rate `2p` if the blocks fail separately).
-  Pauli frames only (state vectors next), perfect encoded start, two blocks; Ponarovsky
+  **on state vectors too** (`cnot_circuit_threshold`, Unitary/CnotCircuit, 499 lines): the CNOT
+  acts on the vectors (`cnotVec`), the frame rule is derived from it (`circ2_eq`), and except with
+  the same probability the faulty circuit maps every encoded two-block state `ψ` (entangled
+  allowed) to `± Vψ`, `V` the ideal CNOTs, with one sign for all `ψ`. Pauli faults, perfect
+  encoded start, two blocks, at most one CNOT per round; Ponarovsky
   2610.38847 claims more with measured syndromes, new here are the measurement-free circuit and
   the formal proof; refereed correct (`referee_dklp_cnot.md`: Part 5 as mathematics, the Lean
   statements faithful, the in-place generalizations keep every earlier statement);
