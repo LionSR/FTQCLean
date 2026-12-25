@@ -48,7 +48,7 @@ def onBlkWire (j : γ → β) (s : Wire (β × Q) (β × A) (β × B) → F2) :
     (Sum.elim (onBlk j fun i => s (.inr (.inl i))) (onBlk j fun i => s (.inr (.inr i))))
 
 /-- The part of a Pauli operator on the blocks `j c`, with the phase `a`. -/
-def pauliOn (j : γ → β) (a : ZMod 4) (P : Pauli (Wire (β × Q) (β × A) (β × B))) :
+def blkPauli (j : γ → β) (a : ZMod 4) (P : Pauli (Wire (β × Q) (β × A) (β × B))) :
     Pauli (Wire (γ × Q) (γ × A) (γ × B)) :=
   ⟨onBlkWire j P.x, onBlkWire j P.z, a⟩
 
@@ -69,7 +69,7 @@ theorem onBlkWire_add (j : γ → β) (s t : Wire (β × Q) (β × A) (β × B) 
 
 variable [Fintype β] [Fintype γ] [Fintype δ] [Fintype A]
 
-theorem sum_blk {M : Type*} [AddCommMonoid M] (e : γ ⊕ δ ≃ β) (f : β × A → M) :
+theorem sum_splitBlk {M : Type*} [AddCommMonoid M] (e : γ ⊕ δ ≃ β) (f : β × A → M) :
     ∑ x, f x = ∑ x : γ × A, f (e (.inl x.1), x.2) + ∑ x : δ × A, f (e (.inr x.1), x.2) := by
   rw [Fintype.sum_prod_type, ← e.sum_comp, Fintype.sum_sum_type, Fintype.sum_prod_type,
     Fintype.sum_prod_type]
@@ -77,7 +77,7 @@ theorem sum_blk {M : Type*} [AddCommMonoid M] (e : γ ⊕ δ ≃ β) (f : β × 
 theorem dotProduct_onBlk (e : γ ⊕ δ ≃ β) (x y : β × A → F2) :
     x ⬝ᵥ y = onBlk (e ∘ .inl) x ⬝ᵥ onBlk (e ∘ .inl) y +
       onBlk (e ∘ .inr) x ⬝ᵥ onBlk (e ∘ .inr) y :=
-  sum_blk e _
+  sum_splitBlk e _
 
 variable [Fintype Q] [Fintype B]
 
@@ -85,7 +85,7 @@ theorem dotProduct_onBlkWire (e : γ ⊕ δ ≃ β) (x y : Wire (β × Q) (β ×
     x ⬝ᵥ y = onBlkWire (e ∘ .inl) x ⬝ᵥ onBlkWire (e ∘ .inl) y +
       onBlkWire (e ∘ .inr) x ⬝ᵥ onBlkWire (e ∘ .inr) y := by
   simp only [dotProduct, Fintype.sum_sum_type, onBlkWire, Sum.elim_inl, Sum.elim_inr]
-  rw [sum_blk e, sum_blk e (A := A), sum_blk e (A := B)]
+  rw [sum_splitBlk e, sum_splitBlk e (A := A), sum_splitBlk e (A := B)]
   simp only [onBlk, Function.comp_apply]
   abel
 
@@ -110,12 +110,12 @@ theorem toMatrix_mulVec_wireTensor (e : γ ⊕ δ ≃ β) (P : Pauli (Wire (β �
     (Ψ : (Wire (γ × Q) (γ × A) (γ × B) → F2) → ℂ)
     (Θ : (Wire (δ × Q) (δ × A) (δ × B) → F2) → ℂ) :
     Pauli.toMatrix P *ᵥ wireTensor e Ψ Θ =
-      wireTensor e (Pauli.toMatrix (pauliOn (e ∘ .inl) P.phase P) *ᵥ Ψ)
-        (Pauli.toMatrix (pauliOn (e ∘ .inr) 0 P) *ᵥ Θ) := by
+      wireTensor e (Pauli.toMatrix (blkPauli (e ∘ .inl) P.phase P) *ᵥ Ψ)
+        (Pauli.toMatrix (blkPauli (e ∘ .inr) 0 P) *ᵥ Θ) := by
   funext s
   rw [wireTensor, toMatrix_mulVec_apply, toMatrix_mulVec_apply, toMatrix_mulVec_apply,
     dotProduct_onBlkWire e, sgn_add, wireTensor, onBlkWire_add, onBlkWire_add]
-  simp only [pauliOn, AddChar.map_zero_eq_one]
+  simp only [blkPauli, AddChar.map_zero_eq_one]
   ring
 
 /-- **The gates and the faults of a round keep a product of two sets of blocks.** -/
@@ -127,10 +127,10 @@ theorem roundState_wireTensor (e : γ ⊕ δ ≃ β) (HA : Matrix A Q F2) (τA :
         (wireTensor e Ψ Θ) n =
       wireTensor e
         (roundState (blockMat γ HA) (blockSched γ τA) (blockMat γ HB) (blockSched γ τB)
-          (fun k => pauliOn (e ∘ .inl) (F k).phase (F k))
-          (fun k => pauliOn (e ∘ .inl) (G k).phase (G k)) Ψ n)
+          (fun k => blkPauli (e ∘ .inl) (F k).phase (F k))
+          (fun k => blkPauli (e ∘ .inl) (G k).phase (G k)) Ψ n)
         (roundState (blockMat δ HA) (blockSched δ τA) (blockMat δ HB) (blockSched δ τB)
-          (fun k => pauliOn (e ∘ .inr) 0 (F k)) (fun k => pauliOn (e ∘ .inr) 0 (G k)) Θ n) := by
+          (fun k => blkPauli (e ∘ .inr) 0 (F k)) (fun k => blkPauli (e ∘ .inr) 0 (G k)) Θ n) := by
   induction n with
   | zero => exact toMatrix_mulVec_wireTensor e _ _ _
   | succ n ih =>
@@ -166,11 +166,11 @@ theorem extractionRound_blkTensor (e : γ ⊕ δ ≃ β) (HA : Matrix A Q F2) (�
         (blkTensor e χ ψ) =
       blkTensor e
         (extractionRound (blockMat γ HA) (blockSched γ τA) (blockMat γ HB) (blockSched γ τB)
-          (fun k => pauliOn (e ∘ .inl) (F k).phase (F k))
-          (fun k => pauliOn (e ∘ .inl) (G k).phase (G k))
+          (fun k => blkPauli (e ∘ .inl) (F k).phase (F k))
+          (fun k => blkPauli (e ∘ .inl) (G k).phase (G k))
           (onBlk (e ∘ .inl) mA) (onBlk (e ∘ .inl) mB) χ)
         (extractionRound (blockMat δ HA) (blockSched δ τA) (blockMat δ HB) (blockSched δ τB)
-          (fun k => pauliOn (e ∘ .inr) 0 (F k)) (fun k => pauliOn (e ∘ .inr) 0 (G k))
+          (fun k => blkPauli (e ∘ .inr) 0 (F k)) (fun k => blkPauli (e ∘ .inr) 0 (G k))
           (onBlk (e ∘ .inr) mA) (onBlk (e ∘ .inr) mB) ψ) := by
   have h0 : prepare (Cp := β × A) (Cb := β × B) (blkTensor e χ ψ) =
       wireTensor e (prepare χ) (prepare ψ) := by
@@ -235,7 +235,7 @@ theorem roundFaults_onBlk {HX : Matrix Cp Q F2} {τX : Cp → Q → Fin S} {HZ :
       (regErr e) t F G) (j : γ → β) (a b : ℕ → ZMod 4)
     (he : ∀ c l, roundOf l = t → e (.inl (j c, l)) = 0) :
     RoundFaults (blockMat γ HX) (blockSched γ τX) (blockMat γ HZ) (blockSched γ τZ) 0 t
-      (fun k => pauliOn j (a k) (F k)) (fun k => pauliOn j (b k) (G k)) := by
+      (fun k => blkPauli j (a k) (F k)) (fun k => blkPauli j (b k) (G k)) := by
   have h1 : ∀ c q (k : Fin (S + 1)), e (.inl (j c, .inl (q, k, t))) = 0 :=
     fun c q k => he c _ rfl
   have h2 : ∀ c i (k : Fin (S + 1)), e (.inl (j c, .inr (.inl (i, k, t)))) = 0 :=
@@ -297,8 +297,8 @@ theorem extractionRound_idle (r : γ ⊕ δ ≃ β) {Op Ob : Type} [Fintype Op] 
           mP mB (blkTensor r χ ψ) =
         if onBlk (r ∘ .inl) mP = 0 ∧ onBlk (r ∘ .inl) mB = 0 then
           c • blkTensor r χ (extractionRound (blockMat δ Pp.H) (blockSched δ τp) (blockMat δ Pb.H)
-            (blockSched δ τb) (fun k => pauliOn (r ∘ .inr) 0 (F k))
-            (fun k => pauliOn (r ∘ .inr) 0 (G k)) (onBlk (r ∘ .inr) mP) (onBlk (r ∘ .inr) mB) ψ)
+            (blockSched δ τb) (fun k => blkPauli (r ∘ .inr) 0 (F k))
+            (fun k => blkPauli (r ∘ .inr) 0 (G k)) (onBlk (r ∘ .inr) mP) (onBlk (r ∘ .inr) mB) ψ)
         else 0 := by
   obtain ⟨c, hc, h⟩ := extractionRound_eq (isMeasuringCSS_block (β := γ) hτ)
     (C := blockCSS γ C) (fun i => mem_blockCSS_X.2 fun b => blockRow_mem hC.rowp i.1 b i.2)
@@ -314,8 +314,8 @@ theorem extractionRound_idle (r : γ ⊕ δ ≃ β) {Op Ob : Type} [Fintype Op] 
     rintro _ _ rfl rfl
     exact map_one _
   have h1 : extractionRound (blockMat γ Pp.H) (blockSched γ τp) (blockMat γ Pb.H)
-      (blockSched γ τb) (fun k => pauliOn (r ∘ .inl) (F k).phase (F k))
-      (fun k => pauliOn (r ∘ .inl) (G k).phase (G k)) (onBlk (r ∘ .inl) mP) (onBlk (r ∘ .inl) mB)
+      (blockSched γ τb) (fun k => blkPauli (r ∘ .inl) (F k).phase (F k))
+      (fun k => blkPauli (r ∘ .inl) (G k).phase (G k)) (onBlk (r ∘ .inl) mP) (onBlk (r ∘ .inl) mB)
       χ = if onBlk (r ∘ .inl) mP = 0 ∧ onBlk (r ∘ .inl) mB = 0 then c • χ else 0 := by
     have h2 := h (onBlk (r ∘ .inl) mP) (onBlk (r ∘ .inl) mB)
     have h3 : Pauli.toMatrix (GenPauli.ofSymp (0 : Symp (γ × Q) F2)) *ᵥ χ = χ :=
