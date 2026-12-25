@@ -252,10 +252,9 @@ as faults just after `T†` or just before `T` (and before a measurement), with 
 coefficients.
 
 For every code vector `φ` orthogonal to the magic state:
-`|⟨φ, out⟩| ≤ e (912 q)³ ‖φ‖ ‖m̄‖`, normalized against `‖m̄‖`, not against the accepted norm.
-The exponent 3 is the fault distance 3 that Chan et al. state for this circuit (Section 6.1);
-that it is tight is shown numerically (random fault triples give a wrong component `‖m̄‖/2`,
-`postselection-scripts/flagged_d3_check.py`), not here. -/
+`|⟨φ, out⟩| ≤ e (912 q)³ ‖φ‖ ‖m̄‖`, normalized against `‖m̄‖` (the output with no fault,
+`CheckFlaggedWitness.out_empty`), not against the accepted norm. The exponent 3 is attained:
+three faults give a wrong component of modulus `8` (`CheckFlaggedWitness.wrong_triple`). -/
 theorem flagged_bound (c : Finset (Fin N) → ℂ) {q : ℝ} (hc : ∀ S, ‖c S‖ ≤ q ^ S.card)
     (hq0 : 0 ≤ q) (hq : 912 * q ≤ 1) {φ : (Fin 7 → F2) → ℂ}
     (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
