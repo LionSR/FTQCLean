@@ -57,12 +57,14 @@ theorem sum_inv_sq_le (n : ℕ) : ∑ r ∈ range n, 1 / ((r : ℝ) + 1) ^ 2 ≤
   · have h : (0 : ℝ) ≤ 1 / ((n : ℝ) + 1) := by positivity
     linarith [sum_inv_sq_succ_le n]
 
-/-- **Polynomial growth is enough to count clusters.** -/
-theorem growth_of_ball {δ : V → V → ℕ} (hδ : ∀ x y, δ x y = δ y x) {c D : ℕ}
-    (hball : ∀ x r, #{y | δ x y ≤ r} ≤ c * (r + 1) ^ D) :
-    Growth δ gap (fun x y => (((δ x y : ℝ) + 1) ^ (D + 2))⁻¹) (2 * c) (18 * (D + 2)) where
+/-- **Polynomial growth is enough to count clusters**, for every distance `g` of clusters that is at
+most an exponential of the root of the size, for example a polynomial. -/
+theorem growth_of_ball_of_le {δ : V → V → ℕ} (hδ : ∀ x y, δ x y = δ y x) {c D : ℕ}
+    (hball : ∀ x r, #{y | δ x y ≤ r} ≤ c * (r + 1) ^ D) {g : ℕ → ℕ} (hmono : Monotone g) {a : ℕ}
+    (hg : ∀ s, (g s : ℝ) + 1 ≤ Real.exp (a * √s)) :
+    Growth δ g (fun x y => (((δ x y : ℝ) + 1) ^ (D + 2))⁻¹) (2 * c) (2 * a * (D + 2)) where
   symm := hδ
-  mono := gap_mono
+  mono := hmono
   weight_symm x y := by rw [hδ]
   nonneg x y := by positivity
   M_nonneg := by positivity
@@ -90,14 +92,23 @@ theorem growth_of_ball {δ : V → V → ℕ} (hδ : ∀ x y, δ x y = δ y x) {
       _ ≤ (c : ℝ) * 2 := by gcongr; exact sum_inv_sq_le n
       _ = _ := mul_comm _ _
   le_weight s x y h := by
-    have h1 : (δ x y : ℝ) + 1 ≤ Real.exp (9 * √s) :=
-      le_trans (by have : (δ x y : ℝ) ≤ gap s := by exact_mod_cast h
-                   linarith) (gap_add_one_le s)
-    have h2 : ((δ x y : ℝ) + 1) ^ (D + 2) ≤ Real.exp (18 * (D + 2) * √s / 2) := by
+    have h1 : (δ x y : ℝ) + 1 ≤ Real.exp (a * √s) :=
+      le_trans (by have : (δ x y : ℝ) ≤ g s := by exact_mod_cast h
+                   linarith) (hg s)
+    have h2 : ((δ x y : ℝ) + 1) ^ (D + 2) ≤ Real.exp (2 * a * (D + 2) * √s / 2) := by
       refine (pow_le_pow_left₀ (by positivity) h1 _).trans (le_of_eq ?_)
       rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     rw [Real.exp_neg]
     exact inv_anti₀ (by positivity) h2
+
+/-- The clusters of `ClusterDensity.lean` can be counted. -/
+theorem growth_of_ball {δ : V → V → ℕ} (hδ : ∀ x y, δ x y = δ y x) {c D : ℕ}
+    (hball : ∀ x r, #{y | δ x y ≤ r} ≤ c * (r + 1) ^ D) :
+    Growth δ gap (fun x y => (((δ x y : ℝ) + 1) ^ (D + 2))⁻¹) (2 * c) (18 * (D + 2)) := by
+  have h := growth_of_ball_of_le hδ hball gap_mono (a := 9) fun s => by
+    exact_mod_cast gap_add_one_le s
+  convert h using 1
+  norm_num
 
 /-- The threshold for balls of radius `r` with at most `c (r + 1) ^ D` points. -/
 noncomputable def threshold (c D : ℕ) : ℝ := Real.exp (-(36 * D + 73)) / (8 * c)

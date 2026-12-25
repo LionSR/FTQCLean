@@ -542,6 +542,36 @@ without errors. The last syndrome measurement is perfect, and its outcome is rep
 rounds. The correction is applied once, at the end, without faults, and the processors have no
 faults. The numbers `5000 · 128^20` and `exp(-2526)` are only a proof that there is a threshold.
 
+## Statement 21 (general noise channels with the exponent of stochastic noise)
+
+`cluster_channel_memory` (`FTQCLean/FT/Sweep/ClusterMemory.lean`) improves Statement 20, with the same
+machine and the same circuit. For `L ≥ 5000` and channels at distance at most `exp(-A)`, `A ≥ 578`,
+from the identity, the trace distance is at most `128 T L² exp(-A L^(1/7) / 8)`. The exponent `1/7` is
+that of Statements 16, 17 and 19 for local stochastic noise. Statement 20 has `1/140`,
+`L ≥ 5000 · 128^20` and `A ≥ 2526`.
+
+*Proof.* For stochastic noise a failure needs a tree of `2^(m+1)` faults: a point that remains after
+`j` levels has another one at a distance between `64 · 128^j` and `4032 · 128^j`. For signed weights
+the trees cannot be added. Instead decompose the faults into clusters, where clusters with at least
+`s` faults have distance larger than `4096 s^7`. By induction a point that remains after `j` levels
+has `2^j` faults of a single cluster near it (`exists_cluster_of_rest`): the faults of the two points
+are different, and their distance is at most `4096 (2^j)^7`, so that they belong to the same cluster.
+Hence a failure needs a cluster with `2^(m+1)` faults. The sum over clusters with signed weights is
+`ClusterBound.expands_cluster`; clusters can be counted for every polynomial distance
+(`ClusterGrowth.growth_of_ball_of_le`).
+
+The argument uses only that the tree has two branches at every level and that its size grows as a
+power of the scale. So it should apply to other decoders with a proof of this type (sparse sets of
+Gács). This is not proved in general.
+
+*Literature.* Balasubramanian, Davydova and Lake, arXiv:2412.19803 (after Definition A.11), and Selub,
+Bhardwaj and Lake, arXiv:2609.11457 (before Definition 2.2), say without a proof that their methods
+extend to coherent noise. We found no theorem for a local decoder of the toric code with coherent
+noise in the circuit. The search consisted of a few queries, and these two papers were searched for
+words only, not read completely.
+
+*Limits.* Those of Statement 20.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
