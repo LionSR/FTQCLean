@@ -1,6 +1,6 @@
 # Toom's rule for the four-dimensional toric code in continuous time
 
-Date: 2026-12-25. A proof on paper. **The theorem of Section 3 for small steps is in Lean for one sector**: `SweepRule.Dim.async_threshold` in `FTQCLean/FT/SweepRule/Async/Threshold.lean`, uniform in `q`, for `d ≥ 2` and for times that are multiples of the length of a block. Not in Lean: other times, the second sector, the limit `q → 0` and the master equation (3.1), 3.2, and Section 9. Another session refereed the note (`referee_async_toom.md`) and found no fatal error. After its reports the definition of a bad cube, one constant, one distance and several citations were corrected. Section 3.2 was only a sketch then; the version below was written after the reports and is **not refereed**. The trace rules of Section 4 were tested by simulation.
+Date: 2026-12-25. A proof on paper. **The theorem of Section 3 for small steps is in Lean for one sector**: `SweepRule.Dim.async_threshold` in `FTQCLean/FT/SweepRule/Async/Threshold.lean`, uniform in `q`, for `d ≥ 2` and for times that are multiples of the length of a block. Not in Lean: other times, the second sector, the limit `q → 0` and the master equation (3.1), 3.2, and Section 9. Another session refereed the note (`referee_async_toom.md`) and found no fatal error. After its reports the definition of a bad cube, one constant, one distance and several citations were corrected. Section 3.2 was only a sketch then; the version below was written after the first reports and then refereed: correct, with changes of the wording. The trace rules of Section 4 were tested by simulation.
 
 ## 1. The question
 
@@ -11,6 +11,7 @@ F. Pastawski, L. Clemente and J. I. Cirac, arXiv:1010.2901, wrote down a local m
 ## 2. Earlier work, and why it does not settle the question
 
 * **L. Gray (1999), "Toom's stability theorem in continuous time".** *Not read; no copy is accessible from here.* According to Swart, Szabó and Toninelli (arXiv:2202.10999, Section 1), Gray "proved a stability theorem for monotone interacting particle systems", and "has given convincing arguments that show that the addition of the identity map can make eroders unstable and conversely, make non-eroders stable" (Examples 18.3.5 and 18.3.6). According to P. Gács (arXiv:2306.13226, Section 5) he "gave a sufficient condition, and proved […] that transition rates corresponding to the Toom rule with a small noise in continuous time are non-ergodic".
+  arXiv:1010.2901 also cites this chapter, as its reference [13], for Toom's rule in two dimensions.
   **So the stability of Toom's classical rule in continuous time is not new, and we do not claim it.** We do not know the exact form of the condition. The theorem is for monotone systems; the rule here acts on closed loops of edges and flips faces. It is not monotone as a system of syndromes, since two loops can cancel.
 * **Swart, Szabó, Toninelli, arXiv:2202.10999.** Theorem 9: a monotone automaton with random local maps `φ_1, …, φ_m` is stable if there are linear functions `L_s` with sum 0 such that `∑_s inf_k ε_{φ_k}(L_s) > 0`, with the edge speeds `ε`. The authors say that this "excludes many interesting cases such as cellular automata that apply the identity map with a positive probability". So it does not give continuous time. For the identity all speeds are 0.
 * **The same authors, arXiv:2501.09660,** treat random contours, among them cooperative branching with the identity map. They work with monotone maps, and say that in continuous time stability of this example is due to Gray. No loops, no codes. We read only the introduction. See Section 9 for a conjecture there.
@@ -66,9 +67,9 @@ where `g_f, g'_f, h_(f,A)` are functions of the syndrome, not necessarily local,
 
 They may depend on time, piecewise continuously.
 
-**Proposition.** The theorem of 3.1 holds for this generator, with constants that depend also on `κ`.
+**Proposition.** The theorem of 3.1 holds for this generator, with constants that depend also on `κ`. In particular the bound `γ₀` on `|h_(f,A)|²` above has to be at most a threshold `γ₀(d, κ)`.
 
-*Remarks.* If the rates of the correction are only at least `κ_min > 0`, divide the time by `κ_min`: then `κ_max/κ_min` and `γ₀/κ_min` count. This covers missed corrections with a probability bounded away from 1. A face whose correction never acts is excluded. Wrong readings of the syndrome that lead to a wrong flip at a small rate are jumps `A_f h(s)`. Since `h` may depend on both sectors, this class is larger than the one of arXiv:2610.05589: their rate condition (Definition 2.22) forbids this, and the errors of one sector alone are then not a Markov chain.
+*Remarks.* If the rates of the correction are only at least `κ_min > 0`, divide the time by `κ_min`: then `κ_max/κ_min` and `γ₀/κ_min` count. This covers missed corrections with a probability bounded away from 1. A face whose correction never acts is excluded. Wrong readings of the syndrome that lead to a wrong flip at a small rate are jumps `A_f h(s)`. Since `h` may depend on both sectors, this class is not contained in the one of arXiv:2610.05589: their rate condition (Definition 2.22, equation (33)) forbids this. (Nor does it contain theirs, since they do not require a rate of the correction of at least 1.) With such an `h` the errors of one sector alone are not a Markov chain.
 
 *Proof.*
 
@@ -77,7 +78,7 @@ They may depend on time, piecewise continuously.
    * for each sector and face a *first* ring with probability `q` and a *second* ring with probability `(κ - 1) q`;
    * for each face `f` and each `A = X, Y, Z` a *noise* ring with probability `γ₀ q`.
 
-   For `κ = 1` there are no second rings. A first ring is always accepted. A second ring is accepted with probability `(|g_f(s)|² - 1)/(κ - 1)`, and a noise ring with probability `|h_(f,A)(s)|²/γ₀`, where `s` is the syndrome before the step. A face is active if one of its rings is accepted. For `q = δ → 0` the transition matrix is `1 + δ G + O(δ²)` with the generator `G` of step 1. (For rates that depend on time use the product of these matrices.)
+   For `κ = 1` there are no second rings. A first ring is always accepted. A second ring is accepted with probability `(|g_f(s)|² - 1)/(κ - 1)`, and a noise ring with probability `|h_(f,A)(s)|²/γ₀`, where `s` is the syndrome before the step. A face is active in a sector if its first ring or its accepted second ring occurs there; then Toom's rule is applied to it. An accepted noise ring is not a Toom flip: it applies `A_f`, whatever the marks are. For `q = δ → 0` the transition matrix is `1 + δ G + O(δ²)` with the generator `G` of step 1. (For rates that depend on time use the product of these matrices.)
 3. *Lemmas A and B* hold for every choice of the active faces. In Lemma B call a face *alone* if its first ring occurs and no first or second ring of another face with the same corner in the same sector does. Then exactly this face is active at the corner, whatever is accepted.
 4. *Lemma C.* A face is alone with probability at least `q ((1 - q)(1 - (κ - 1) q))^(D-1) ≥ q (1 - κq)^(D-1)`. This is at least `q 2^(-D)` for `q ≤ 1/(2κ)`. The rest is unchanged.
 5. *Lemma D* is applied to all rings instead of the active faces. A face has a ring with probability at most `κq`, so the bound is `(2D)^R (e κ q N / R)^R`, and `R = ⌈C₁ κ Δ⌉` is enough.
