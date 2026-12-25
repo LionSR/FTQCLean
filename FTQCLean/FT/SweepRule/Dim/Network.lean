@@ -125,7 +125,10 @@ theorem Trivial.gateMix {S : Set (Vertex d L)} {s : ℕ} {E : Λ → Cell d L �
   · rw [h0, one_smul]; exact h k
 
 /-- **Without a crowded walk for the noise of all labels, all blocks are protected.** There are no
-faults after `T` rounds, and `R` more rounds, in which there may be gates. -/
+faults after `T` rounds, and `R` more rounds, in which there may be gates.
+
+The set `Λ` of labels is any finite set and `A t` any matrix over `F₂`, so this covers any number
+of blocks and any layers of CNOT gates. The noise of all labels is counted together. -/
 theorem mem_boundaries_network (hφ : ∀ t, IsEroding (φ t)) (hN : ∀ t j, IsChain 2 (N t j))
     (hd : 0 < d) {m T R : ℕ} (hm : 0 < m) (hL : 4 * m ≤ L) (hL' : 7 < L) (hR : m ≤ R)
     (hT : ∀ t ≥ T, ∀ j, N t j = 0 ∧ M t j = 0) (hB : ¬ Crowded (netNoise N M) (rate d) m) (j : Λ) :
