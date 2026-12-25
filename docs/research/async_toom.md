@@ -1,6 +1,6 @@
 # Toom's rule for the four-dimensional toric code in continuous time
 
-Date: 2026-12-25. A proof on paper. **The theorem of Section 3 for small steps is in Lean for one sector**: `SweepRule.Dim.async_threshold` in `FTQCLean/FT/SweepRule/Async/Threshold.lean`, uniform in `q`, for `d ≥ 2` and for times that are multiples of the length of a block. Not in Lean: other times, the second sector, the limit `q → 0` and the master equation (3.1), 3.2, and Section 9. Another session refereed the note (`referee_async_toom.md`) and found no fatal error. After its reports the definition of a bad cube, one constant, one distance and several citations were corrected. Section 3.2 was only a sketch then; the version below was written after the first reports and then refereed: correct, with changes of the wording. The trace rules of Section 4 were tested by simulation.
+Date: 2026-12-25. A proof on paper. **The theorem of Section 3 for small steps is in Lean**, uniform in `q`, in `FTQCLean/FT/SweepRule/Async/`: `SweepRule.Dim.async_threshold` for one sector and every `d ≥ 2`, and `SweepRule.Dim.async_threshold_both` for both sectors in `d = 4`, where the errors of the two sectors may be correlated in any way (so `Y` errors are included). Both are for times that are multiples of the length of a block. **The master equation of Section 3.1 is in Lean too**: `SweepRule.Dim.toom_memory` in `Async/Lindblad.lean`, for `exp(t 𝓛) ρ`, every `t > 0`, every state `ρ` of the code space (without a reference system), and rates of the noise that may differ from face to face. Not in Lean: 3.2 and Section 9. Another session refereed the note (`referee_async_toom.md`) and found no fatal error. After its reports the definition of a bad cube, one constant, one distance and several citations were corrected. Section 3.2 was only a sketch then; the version below was written after the first reports and then refereed: correct, with changes of the wording. The trace rules of Section 4 were tested by simulation.
 
 ## 1. The question
 
@@ -25,7 +25,7 @@ F. Pastawski, L. Clemente and J. I. Cirac, arXiv:1010.2901, wrote down a local m
 
 Let `d ≥ 3`, `(ℤ/L)^d`, qubits on 2-faces, checks on edges. The face `(v; i, j)` has the corner `v` with the smallest coordinates; its *forward* edges are `(v, i)` and `(v, j)`. An edge is marked if it is in the boundary of the errors.
 
-*Small steps.* Let `0 < q ≤ 1/2`. In every step every face is active independently with probability `q`. All active faces with both forward edges marked are flipped at once. Then there are new errors, independent of the activity and local stochastic with the rate `p`. (Errors that depend on the activity are not covered.)
+*Small steps.* Let `0 < q ≤ 1/2`. In every step every face is active independently with probability `q`. All active faces with both forward edges marked are flipped at once. Then there are new errors, independent of the activity and local stochastic with the rate `p`. (Errors that depend on the activity are not covered.) In the Lean theorem the new errors of a step come before the flips. This is the same process, except for the start and the end.
 
 *Failure at a time.* A decoder gets the exact syndrome at this time. It fails if the errors plus its correction are not a boundary of 3-cells.
 

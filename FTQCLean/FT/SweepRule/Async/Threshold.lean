@@ -11,8 +11,8 @@ import Mathlib.Analysis.SpecificLimits.Normed
 # A threshold for Toom's rule with asynchronous updates, uniform in the rate of the updates
 
 The toric code on `(ℤ/L)^d` with qubits on the 2-faces and checks on the edges. In every small step
-every face is active with probability `q`, independently, and Toom's rule is applied to the active
-faces only. Then there are new errors with the rate `p`.
+there are first new errors with the rate `p`. Then every face is active with probability `q`,
+independently, and Toom's rule is applied to the active faces only.
 
 * `exists_constants`: the sizes of the boxes and of the blocks, uniform in `q`.
 * `async_threshold`: **the memory works for `p ≤ p₀ q`, with constants that do not depend on `q`.**
@@ -79,9 +79,10 @@ theorem fast_const {z : ℝ} (hz : 0 ≤ z) {B R : ℕ} (h : 6 * (z * B) ≤ R) 
 /-- **The constants.** `K` depends only on `d`. The sizes `s`, `g`, `R`, the number `Δ` of actions
 of a face in one block, and the rate `p₀` depend on `d` and `ε`, and not on `q`. -/
 theorem exists_constants (hd : 0 < d) : ∃ K : ℕ, ∀ ε > (0 : ℝ), ∃ s g R Δ : ℕ, ∃ p₀ > (0 : ℝ),
-    2 ≤ s ∧ d * s ≤ g ∧ (g + R + 2) * 2 + s ≤ K * s ∧ ∀ q > (0 : ℝ), q ≤ 1 / 2 → ∀ p ≤ p₀ * q,
+    0 < Δ ∧ 2 ≤ s ∧ d * s ≤ g ∧ (g + R + 2) * 2 + s ≤ K * s ∧
+    ∀ q > (0 : ℝ), q ≤ 1 / 2 → ∀ p ≤ p₀ * q,
       clockBound d s g R ⌈Δ / q⌉₊ q + errorBound d s g R ⌈Δ / q⌉₊ p ≤ ε := by
-  set Λ := 2 ^ (#(pairs d) - 1 + 1) * (2 * slowCount d ^ d) with hΛ
+  set Λ := 2 ^ (#(pairs d) - 1 + 1) * (2 * slowCount d ^ d) + 1 with hΛ
   set ρ := 6 * (d ^ 2 * (Λ + 1)) with hρ
   have hρ1 : 0 < ρ := by positivity
   refine ⟨2 * d + 2 * ρ + 5, fun ε hε => ?_⟩
@@ -93,8 +94,8 @@ theorem exists_constants (hd : 0 < d) : ∃ K : ℕ, ∀ ε > (0 : ℝ), ∃ s g
     (Filter.eventually_ge_atTop 2)).exists.imp fun _ h => h.symm
   have hs1 : (1 : ℝ) ≤ s := by exact_mod_cast (by omega : 1 ≤ s)
   set W : ℕ := (s + (d * s + ρ * s + 2)) ^ d * 2 ^ d
-  refine ⟨s, d * s, ρ * s, Λ * s, ε / 2 / (W * ((Λ + 1) * s) + 1), by positivity, hs2, le_rfl,
-    by nlinarith, fun q hq hq1 p hp => ?_⟩
+  refine ⟨s, d * s, ρ * s, Λ * s, ε / 2 / (W * ((Λ + 1) * s) + 1), by positivity, by positivity,
+    hs2, le_rfl, by nlinarith, fun q hq hq1 p hp => ?_⟩
   set B := ⌈((Λ * s : ℕ) : ℝ) / q⌉₊
   have hB1 : (Λ : ℝ) * s ≤ q * B := by
     rw [mul_comm q, ← Nat.cast_mul]
@@ -104,7 +105,8 @@ theorem exists_constants (hd : 0 < d) : ∃ K : ℕ, ∀ ε > (0 : ℝ), ∃ s g
       (show 0 ≤ ((Λ * s : ℕ) : ℝ) / q by positivity)).le hq.le
     rw [mul_add, mul_div_cancel₀ _ hq.ne'] at this
     exact this.trans (by push_cast; linarith)
-  have h1 := slow_const (d := d) hq hq1 (s := s) (B := B) hB1
+  have h1 := slow_const (d := d) hq hq1 (s := s) (B := B)
+    (le_trans (by rw [hΛ]; push_cast; linarith) hB1)
   have h2 : ((d : ℝ) ^ 2 * q) ^ (ρ * s) * B.choose (ρ * s) ≤ (1 / 2) ^ s := by
     refine (fast_const (by positivity) ?_).trans
       (pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.le_mul_of_pos_left s hρ1))
@@ -142,8 +144,9 @@ After `T` small steps, for multiples `T` of the length `⌈Δ / q⌉` of a block
 sees the exact syndrome fails with exponentially small probability. The faces are active with the
 probability `q`, independently of each other and of the local stochastic errors `P` of the rate
 `p ≤ p₀ q`. The updates see the exact syndrome. The other sector and other `T` are not included. -/
-theorem async_threshold (hd : 2 ≤ d) : ∃ p₀ > (0 : ℝ), ∃ Δ b L₀ : ℕ, 0 < b ∧ ∀ (L : ℕ) [NeZero L],
-    L₀ ≤ L → ∀ q > (0 : ℝ), q ≤ 1 / 2 → ∀ p ≥ (0 : ℝ), p ≤ p₀ * q → ∀ (M T : ℕ),
+theorem async_threshold (hd : 2 ≤ d) : ∃ p₀ > (0 : ℝ), ∃ Δ b L₀ : ℕ, 0 < Δ ∧ 0 < b ∧
+    ∀ (L : ℕ) [NeZero L], L₀ ≤ L → ∀ q > (0 : ℝ), q ≤ 1 / 2 → ∀ p ≥ (0 : ℝ), p ≤ p₀ * q →
+      ∀ (M T : ℕ),
       T = M * ⌈Δ / q⌉₊ → ∀ P : Finset (Loc T d L) → ℝ, IsLocalStochastic P (fun _ => p) →
         ∑ ω : Finset (Act T d L) × Finset (Loc T d L) with
           ¬ ∃ C, IsChain 3 C ∧ boundary C = asyncErrors (active' ω.1) (newErrors ω.2) T +
@@ -155,8 +158,8 @@ theorem async_threshold (hd : 2 ≤ d) : ∃ p₀ > (0 : ℝ), ∃ Δ b L₀ : �
   have hx0 : 0 < x := by positivity
   have hx1 : x ≤ 1 := by rw [hx, div_le_one (by positivity)]; linarith
   set η := x ^ (2 * boxRate d K) with hη
-  obtain ⟨s, g, R, Δ, p₀, hp₀, hs2, hg, hR, hbound⟩ := hK (η ^ (2 * K + 1) ^ d) (by positivity)
-  refine ⟨p₀, hp₀, Δ, 10 * s, 10 * s * (2 * K + 2) + g + 16, by omega, ?_⟩
+  obtain ⟨s, g, R, Δ, p₀, hp₀, hΔ, hs2, hg, hR, hbound⟩ := hK (η ^ (2 * K + 1) ^ d) (by positivity)
+  refine ⟨p₀, hp₀, Δ, 10 * s, 10 * s * (2 * K + 2) + g + 16, hΔ, by omega, ?_⟩
   intro L _ hL q hq hq1 p hp hpq M T hT P hP
   have hrate : 0 < boxRate d K := by unfold boxRate; omega
   -- the number of boxes, and the length of the walks
