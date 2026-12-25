@@ -154,4 +154,31 @@ Ingredients:
   for `n ≤ 9` (`qhb/rains2.json`), plus the library's `n = 10`.
 
 Zhang–Chen's general proof of `R_{n,t}(s) ≤ 1` (supplementary sections S2–S8) is not used and not
-formalized. Nor is any other `d`.
+formalized. For `d = 3, 4, 6, 7, 8` see §7.
+
+## 7. Zhang–Chen at d = 3, 4, 6, 7, 8, in Lean
+
+`FTQCLean/Quantum/Code/HammingSmall.lean`. Every qubit code with `K ≥ 2`, degenerate or not and
+stabilizer or not:
+- `QCode.hamming_bound_three`, `hamming_bound_four`: `K (1 + 3n) ≤ 2ⁿ` at `d = 3, 4`.
+- `QCode.hamming_bound_six`: `K V₂(n) ≤ 2ⁿ` at `d = 6` (from `hamming_bound_five`).
+- `QCode.hamming_bound_seven`, `hamming_bound_eight`:
+  `K (1 + 3n + 9 C(n, 2) + 27 C(n, 3)) ≤ 2ⁿ` at `d = 7, 8`.
+
+The even distances follow from `DistGE.mono`, as in the source. No puncturing is used.
+
+Ingredients:
+- `QCode.hamming_bound_of_lloyd` works for every `t`. It reduces the bound to
+  `V_t(n) B_t(n, s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t`.
+- `B_t(n, s)` is a uniform bound on `c(s)`. It sums `2^s 3^#Q` over sets `Q` off the support and
+  `R` on it with `s + #R + 2#Q ≤ 2t` (`QHBGen.card_inter_le_B`).
+- For `t = 1, 3` and `n ≥ 6t − 1`, `L_t(s)² − V_t B_t` is a polynomial in `n − (6t − 1)` with
+  nonnegative coefficients (`qhb/genpoly.py`). It is checked by `ring_nf; positivity`.
+- Rains at `t = 1, 3` for every code: `QCode.not_distGE_three_of_card_le_four` and
+  `not_distGE_seven_of_card_le_sixteen`. These use shadow certificates with `r = n − 1`
+  (`qhb/rains_d.py`, `qhb/rains1.json`, `qhb/rains3.json`), with at most 20 digits, checked by
+  `decide`.
+
+For `t = 2`, `B₂` also works (worst ratio 0.744), but `HammingFive` already proves that case.
+Numerically, the worst ratio `V B / L²` is 1.0 at `t = 1` (`n = 5`, `s = 2`) and 0.69 at `t = 3`
+(`n = 17`, `s = 2`). `t ≥ 4` is not proved; the uniform bound `B_t` has not been checked there.
