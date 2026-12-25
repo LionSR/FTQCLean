@@ -208,4 +208,142 @@ theorem sum_cover_eq (f : Fin T × Slot L → H) (Q : Finset (Fin T × Slot L))
   · rfl
   · simp
 
+theorem canon_length {P₀ : Type*} : ∀ {T : ℕ} (φ : Fin T → P₀), (canon φ).length = 6 * T
+  | 0, _ => rfl
+  | _ + 1, φ => by
+    rw [canon, List.length_append, canon_length]
+    simp [roundSeq]
+    ring
+
+/-- A word of the circuit, as a list of letters of periods `k < 6`. -/
+def finLetter (a : Fin T × Fin 6 × (Slot L → Bool)) : Letter L T := (a.1, a.2.1.val, a.2.2)
+
+theorem finLetter_injective : Function.Injective (finLetter (L := L) (T := T)) := by
+  rintro ⟨t, k, τ⟩ ⟨t', k', τ'⟩ h
+  simp only [finLetter, Prod.mk.injEq] at h
+  obtain ⟨rfl, h, rfl⟩ := h
+  rw [Fin.ext h]
+
+theorem exists_list_of_canon {w : FreeMonoid (Letter L T)} (hw : IsCanon w) :
+    ∃ ls : List (Fin T × Fin 6 × (Slot L → Bool)), ls.length ≤ 6 * T ∧
+      w = FreeMonoid.ofList (ls.map finLetter) := by
+  refine ⟨w.toList.attach.map fun a => (a.val.1, ⟨a.val.2.1, canon_lt hw a.property⟩,
+    a.val.2.2), ?_, ?_⟩
+  · rw [List.length_map, List.length_attach]
+    have h := congrArg List.length hw
+    rw [List.length_map, canon_length] at h
+    exact h.le
+  · rw [List.map_map]
+    have e : (finLetter ∘ fun a : {x // x ∈ w.toList} => ((a.val.1, ⟨a.val.2.1,
+        canon_lt hw a.property⟩, a.val.2.2) : Fin T × Fin 6 × (Slot L → Bool))) = Subtype.val :=
+      funext fun a => rfl
+    rw [e, List.attach_map_subtype_val, FreeMonoid.ofList_toList]
+
+theorem vacKernel_one (g : Letter L T → H) : vacKernel g 1 1 = 1 := by
+  simp [vacKernel, wordPhase, wordSum]
+
+/-- **A realization of the vacuum kernel on the words of the circuit** by unitary letters on a
+finite-dimensional space and a unit vector (`VacuumRealization.lean`). -/
+theorem exists_realization (g : Letter L T → H) :
+    ∃ (d : ℕ) (ρ : Letter L T → Matrix (Fin d) (Fin d) ℂ) (Ω : Fin d → ℂ),
+      (∀ a, ρ a ∈ unitary (Matrix (Fin d) (Fin d) ℂ)) ∧ star Ω ⬝ᵥ Ω = 1 ∧
+      ∀ w w', IsCanon w → IsCanon w' → vacKernel g w w' =
+        star (letterEv ρ (MonoidAlgebra.of ℂ _ w') *ᵥ Ω) ⬝ᵥ
+          (letterEv ρ (MonoidAlgebra.of ℂ _ w) *ᵥ Ω) := by
+  obtain ⟨d, ρ, Ω, hρ, h⟩ := exists_vac_realization finLetter finLetter_injective g (6 * T)
+  refine ⟨d, ρ, Ω, hρ, ?_, fun w w' hw hw' => ?_⟩
+  · have h0 := h [] [] (Nat.zero_le _) (Nat.zero_le _)
+    simp only [List.map_nil, FreeMonoid.ofList_nil, vacKernel_one] at h0
+    rw [← h0, realKernel, map_one, map_one, one_mulVec]
+  · obtain ⟨ls, hls, rfl⟩ := exists_list_of_canon hw
+    obtain ⟨ls', hls', rfl⟩ := exists_list_of_canon hw'
+    exact (h ls ls' hls hls').symm
+
+theorem letterEv_smul_of {α : Type*} {E : Type} [Fintype E] [DecidableEq E] (c : α → ℂ)
+    (ρ : α → Matrix E E ℂ) (w : FreeMonoid α) :
+    letterEv (fun a => c a • ρ a) (MonoidAlgebra.of ℂ _ w) =
+      FreeMonoid.lift c w • letterEv ρ (MonoidAlgebra.of ℂ _ w) := by
+  induction w using FreeMonoid.inductionOn' with
+  | one => rw [map_one, map_one, map_one, map_one, one_smul]
+  | of_mul a w ih =>
+    rw [map_mul, map_mul, map_mul, map_mul, ih, letterEv_of, letterEv_of, FreeMonoid.lift_eval_of,
+      smul_mul_smul_comm]
+
+theorem smul_mem_unitary {E : Type} [Fintype E] [DecidableEq E] {c : ℂ}
+    (hc : star c * c = 1) {U : Matrix E E ℂ} (hU : U ∈ unitary (Matrix E E ℂ)) :
+    c • U ∈ unitary (Matrix E E ℂ) := by
+  have h1 := (Unitary.mem_iff.1 hU).1
+  have h2 := (Unitary.mem_iff.1 hU).2
+  have hc' : c * star c = 1 := by rw [mul_comm]; exact hc
+  refine Unitary.mem_iff.2 ⟨?_, ?_⟩
+  · rw [star_smul, smul_mul_smul_comm, h1, hc, one_smul]
+  · rw [star_smul, smul_mul_smul_comm, h2, hc', one_smul]
+
+theorem star_lift_monoChar {w : FreeMonoid (Letter L T)} (hw : IsCanon w)
+    (D : Finset (Fin T × Slot L)) :
+    star (FreeMonoid.lift (monoChar D) w) = FreeMonoid.lift (monoChar D) w := by
+  rw [lift_monoChar (canon_distinct hw), star_prod]
+  exact prod_congr rfl fun l _ => by cases bitsOf w l <;> simp [SignExpansion.sgn]
+
+theorem red_sum_smul {N ι : Type} (s : Finset ι) (c : ι → ℂ)
+    (X : ι → Matrix (N × Unit) (N × Unit) ℂ) :
+    red (∑ i ∈ s, c i • X i) = ∑ i ∈ s, c i • red (X i) := by
+  ext y y'
+  simp [red, Matrix.sum_apply]
+
+theorem monoChar_real (C : Finset (Fin T × Slot L)) (a : Letter L T) :
+    star (monoChar C a) = monoChar C a ∧ monoChar C a * monoChar C a = 1 := by
+  refine ⟨?_, monoChar_mul_self C a⟩
+  rw [monoChar, star_prod]
+  exact prod_congr rfl fun s _ => by cases a.2.2 s <;> simp [SignExpansion.sgn]
+
+variable [NeZero L]
+
+/-- **The sums over the paths containing `Q₂` and `Q₃`, with a combination of sign characters
+times the vacuum kernel of the couplings with those of `Q₁` set to `0`, have trace norm at most
+`τ p^#Q₂ p^#Q₃`** (`docs/research/noncommuting_bath_proof.md`, Lemmas 5 and 7). -/
+theorem traceNorm_charPairs_le {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
+    {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
+    {U : Finset (Fin T × Slot L)} {τ : ℝ}
+    {K : FreeMonoid (Letter L T) → FreeMonoid (Letter L T) → ℂ} (hK : CharBounded U τ K)
+    (f : Fin T × Slot L → H) (Q₁ : Finset (Fin T × Slot L)) {Q₂ Q₃ : Finset (Fin T × Slot L)}
+    (hQ₂ : Q₂ ⊆ univ \ forcedLocs F) (hQ₃ : Q₃ ⊆ univ \ forcedLocs F)
+    (ψ : (Toric.Edge L → F2) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) :
+    rectangularTraceNorm (red (pairHist (fun w w' => K w w' *
+      vacKernel (letterCoupling (restrictTo f Q₁)) w w') (corrPaths M ℓ N Q₂)
+        (corrPaths M ℓ N Q₃) (withBath ψ fun _ => 1))) ≤ τ * (p ^ #Q₂ * p ^ #Q₃) := by
+  obtain ⟨d, ρ, Ω, hρ, hΩ, hreal⟩ := exists_realization (letterCoupling (restrictTo f Q₁))
+  obtain ⟨ι, _, t, D, D', -, ht, hKe⟩ := hK
+  set φ : ι → Letter L T → Matrix (Fin d) (Fin d) ℂ := fun i a => monoChar (D i) a • ρ a
+  set φ' : ι → Letter L T → Matrix (Fin d) (Fin d) ℂ := fun i a => monoChar (D' i) a • ρ a
+  have hφ : ∀ (C : Finset (Fin T × Slot L)) a, monoChar C a • ρ a ∈
+      unitary (Matrix (Fin d) (Fin d) ℂ) := fun C a =>
+    smul_mem_unitary (by rw [(monoChar_real C a).1]; exact (monoChar_real C a).2) (hρ a)
+  set Γ : ι → FreeMonoid (Letter L T) → FreeMonoid (Letter L T) → ℂ := fun i w w' =>
+    star (letterEv (φ' i) (MonoidAlgebra.of ℂ _ w') *ᵥ Ω) ⬝ᵥ
+      (letterEv (φ i) (MonoidAlgebra.of ℂ _ w) *ᵥ Ω)
+  have hker : ∀ w w', w.toList.map letterPer = canon (fun t : Fin T => t) →
+      w'.toList.map letterPer = canon (fun t : Fin T => t) →
+      K w w' * vacKernel (letterCoupling (restrictTo f Q₁)) w w' = ∑ i, t i * Γ i w w' := by
+    intro w w' hw hw'
+    rw [hKe w w' hw hw', hreal w w' hw hw', sum_mul]
+    refine sum_congr rfl fun i _ => ?_
+    simp only [Γ, φ, φ', letterEv_smul_of, smul_mulVec, star_smul, smul_dotProduct,
+      dotProduct_smul, smul_eq_mul, star_lift_monoChar hw']
+    ring
+  rw [pairHist_congr (fun rs => msupp_corrPaths M ℓ N Q₂ rs)
+    (fun rs => msupp_corrPaths M ℓ N Q₃ rs) hker, pairHist_kernel_sum]
+  simp only [pairHist_kernel_smul]
+  rw [red_sum_smul]
+  refine (rectangularTraceNorm_sum_smul_le _ _ _).trans ?_
+  have hb : ∀ i, rectangularTraceNorm (red (pairHist (Γ i) (corrPaths M ℓ N Q₂)
+      (corrPaths M ℓ N Q₃) (withBath ψ fun _ => 1))) ≤ p ^ #Q₂ * p ^ #Q₃ := fun i =>
+    traceNorm_corrPairs_le M ℓ N (φ i) (φ' i) (fun a => hφ _ a) (fun a => hφ _ a) Ω hΩ
+      (fun _ _ _ _ => rfl) hQ₂ hQ₃ ψ hψ
+  have h0 : 0 ≤ p ^ #Q₂ * p ^ #Q₃ := mul_nonneg (nsq_realVec_le M ℓ N ρ hρ Ω hΩ hQ₂ ψ hψ).1
+    (nsq_realVec_le M ℓ N ρ hρ Ω hΩ hQ₃ ψ hψ).1
+  refine (sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hb i) (norm_nonneg _)).trans ?_
+  rw [← sum_mul]
+  exact mul_le_mul_of_nonneg_right ht h0
+
 end LocalDecoder.Sweep.Circuit
