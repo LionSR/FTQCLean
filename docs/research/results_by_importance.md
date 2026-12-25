@@ -1417,7 +1417,11 @@ and none of this has been refereed.
   certified exactly for `t ≤ 25` by a two-parameter certificate (§10, constants `16t/3` and
   `(76t+30)/15`), in Lean for `t ≤ 7` (`QCode.not_distGE_of_card_eq_six_mul_sub_one`,
   Quantum/Code/RainsMoreover, with the shadow LP for codes of any dimension `K`,
-  `QCode.not_distGE_of_shadowLPK`), not yet for every `t`; reduced by averaging over Haar-random 2-dim subcodes
+  `QCode.not_distGE_of_shadowLPK`), **on paper for every `t`** (`rains_moreover_every_t.md`, not
+  refereed: the same family has closed-form weights, quadratic in `m` times a falling factorial,
+  and a residue proof with `z = −s/(4+3s)`; exact checks for `t ≤ 60`; refereed,
+  `referee_rains_moreover.md`: correct for every `t`, by independent sympy and exact checks up to
+  `t = 90`; Lean in progress); reduced by averaging over Haar-random 2-dim subcodes
   (Weingarten) to the `K = 2` LP at `6t−1` with one extra row `10A_d ≥ B_d` (exact for `t ≤ 4`;
   the `K = 2` feasible set there is the single extremal enumerator for `t ≤ 3`, the
   enumerator-level form of the structural part); the structural part is not treated. An explicit dual certificate of the general-code shadow LP at
@@ -1432,6 +1436,21 @@ and none of this has been refereed.
   quantum Hamming bound unconditional on paper for every `t` and every `n`, with no citation
   left. The reduction to Thm 14 cannot cover impure codes: the
   Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
+* **Steane's 1998 conjecture on BCH codes, proved on paper** (`old_ftqc_open_questions_2.md`,
+  outlook-nogo session, not refereed; quant-ph/9809054 §4: "I conjecture that the dual of a BCH
+  code of length 2^m −1 is doubly even whenever the code contains its dual", checked there for
+  `n ≤ 127` and used for transversal gates of `[[255,143,15]]`). Stronger, five-line proof: every
+  self-orthogonal binary cyclic code of odd length is doubly even (the overlaps `c_k` of a word
+  with its cyclic shifts sum to `wt²`, are even for `k ≠ 0` and pair up as `c_k = c_{−k}` since
+  `n` is odd, so `wt² ≡ wt mod 4`). Probably folklore (it also follows from McEliece's 1972
+  divisibility theorem); no source found that makes the connection. **In Lean**
+  (`CyclicCode.steane_conjecture`, `CyclicCode.four_dvd_hammingNorm`,
+  `CyclicCode.four_dvd_hammingNorm_dual`, Classical/Cyclic/DoublyEvenDual, 200 lines), with the
+  use Steane made of it: every CSS code `C_X = C_Z = C⊥` from a dual-containing binary cyclic code
+  of odd length is preserved by transversal `H` and `S`, in particular every quantum BCH code of
+  his construction (`CyclicCode.dualCSS_transversalS`, `CyclicCode.steane_bch_transversalS`,
+  Codes/Quantum/CyclicTransversalClifford, from the library's Gottesman §12.1 theorems). Not
+  done: which logical gate they perform; the parameters of Steane's `[[255,143,15]]`.
 * An attempt at Aharonov–Ben-Or–Impagliazzo–Nisan's 1996 question "is the power of noisy quantum
   circuit exactly QNC¹?" (quant-ph/9611028 §7; `abin_noisy_qnc1.md`, paper, not refereed).
   Proved from ABIN's theorems: `NoisyP = QNC¹` (local stochastic noise, no fresh qubits,
@@ -1502,7 +1521,10 @@ and none of this has been refereed.
   schedule), and every `T ≥ T₀`, some noise, local stochastic of rate `p` for every value of the
   coins (it may depend on the schedule), makes every minimum-weight correction leave a logical
   error (odd parity across every position of the plane) with probability `≥ 1 − ε`. Not in
-  Lean: independent noise, other final decoders, the dual (`X`) errors.
+  Lean: independent noise, other final decoders, the dual (`X`) errors. Audited (round 8 of
+  `audit_vacuity_2026-12-25.md`): nonvacuous; the noise is genuinely local stochastic at rate `p`,
+  `Fails` is satisfiable and not automatic; Lean does not yet prove that an admissible schedule
+  exists (a lemma for `w = 21` is recommended).
 * DKLP's "we can dispense with measurement" (§X.A) for Toom's rule, both sectors
   (`dklp_measurement_free.md`, paper, not refereed): a local measurement-free circuit (CNOT
   extraction into fresh ancillas, CCZ/CCX updates, ancillas discarded and refreshed; 21 steps per
@@ -1510,7 +1532,11 @@ and none of this has been refereed.
   reduction to the library's `threshold_toomRule`; the CCZ step gives no kickback into the other
   sector. Crude: the reduced rate is `κ p^{1/β}` (`κ = 338`, `β = 102`). The circuit is the one
   simulated by Park–Maskara–Kalinowski–Lukin (2408.09524); no proof found. Not covered: non-Pauli
-  noise, DKLP's coin rule.
+  noise, DKLP's coin rule. Refereed (`referee_dklp_measurement_free.md`): correct in all parts
+  (state-vector test, 255/255 runs equal the frame prediction); sharper constants from the same
+  cause sets, `κ = 203`, `β = 24`; channel-level antecedent Drechsler–Oreg–Aharonov 2610.05589
+  (Toom in 4D under Pauli faults, without gate-level hooks); novelty of the circuit-level proof
+  stands.
 * A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
   only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
   bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with
