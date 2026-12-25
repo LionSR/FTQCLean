@@ -48,8 +48,7 @@ locally bounded noise. Each `N x` sits inside a fresh uniformly random Pauli fra
   frame is propagated and the outcomes flipped, is a remark only.
 * Noise acts only after locations, on their qubits. Idle qubits are noisy at their wait
   locations.
-* Clifford circuits only. Magic-state towers use other circuit classes, and the bridge
-  `FrameSquaringCircuit` is not done for them.
+* Clifford circuits here. Injected magic states are in `FrameSquaringMagic`.
 -/
 
 open Finset Matrix STower HTower CSSTower TwirlS
