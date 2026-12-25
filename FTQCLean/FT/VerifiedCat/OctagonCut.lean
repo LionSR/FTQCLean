@@ -63,4 +63,81 @@ theorem cut_cross {j i : ℕ} (hi : i < cPr k) :
     simp only [hA, hB, ↓reduceIte, show ¬ (j = 0 ∧ i = 8 * k + 3) by omega]
     rfl
 
+section Cut
+
+/-- A shortcut for the equality of qubits, which keeps the search for instances short. -/
+local instance instDecEqQubitOctagonCut (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
+
+variable (k)
+
+/-- The cat qubits after the cut: those of the comb from the start of the first connector on. -/
+noncomputable def cutSet : Finset (Qubit k ⊕ Fin (octNB k)) :=
+  (Finset.Ico (24 * k + 10) (combTmpl k).N).image (lab (octLayout k) (combTmpl k) 0)
+
+variable {k}
+
+theorem ind_cutSet {n : ℕ} (hn : n < (combTmpl k).N) :
+    ind (cutSet k) (lab (octLayout k) (combTmpl k) 0 n) = if 24 * k + 10 ≤ n then 1 else 0 := by
+  unfold ind cutSet
+  congr 1
+  apply propext
+  constructor
+  · intro h
+    obtain ⟨n', hn', h'⟩ := Finset.mem_image.1 h
+    rw [Finset.mem_Ico] at hn'
+    have := lab_injOn (octLayout k) (combTmpl k) 0 combTmpl_valid combTmpl_N_le
+      (Set.mem_Iio.2 hn'.2) (Set.mem_Iio.2 hn) h'
+    omega
+  · intro h
+    exact Finset.mem_image.2 ⟨n, Finset.mem_Ico.2 ⟨h, hn⟩, rfl⟩
+
+theorem combTmpl_par_cut : (combTmpl k).par (24 * k + 10) = 0 := by
+  have hl : 24 * k + 10 < cNr k := by simp only [cNr]; omega
+  have := combTmpl_par (k := k) (j := 0) hl
+  rw [zero_mul, zero_add] at this
+  rw [this]
+  have h1 : ¬ 24 * k + 10 < 16 * k + 7 := by omega
+  simp [cParB, h1]
+
+theorem combTmpl_N_gt : 24 * k + 10 < (combTmpl k).N := by
+  change 24 * k + 10 < (2 * k + 1) * (24 * k + 16)
+  nlinarith
+
+/-- **Every data qubit off the row `0` is after the cut, and every data qubit on it before.** -/
+theorem mem_cutSet (q : Qubit k) : Sum.inl q ∈ cutSet k ↔ (octPos q).2 ≠ 0 := by
+  have e : cNr k = 24 * k + 16 := rfl
+  constructor
+  · intro h
+    obtain ⟨n, hn, hq⟩ := Finset.mem_image.1 h
+    rw [Finset.mem_Ico] at hn
+    obtain ⟨o, ho, hdq⟩ := lab_eq_inl _ _ _ hq
+    obtain ⟨j, l, hl, rfl, -⟩ := combN_dec hn.2
+    rw [combTmpl_sl hl] at ho
+    unfold catSlot at ho
+    split_ifs at ho with h1
+    obtain rfl := Option.some.inj ho
+    change octPos q = 0 + _ at hdq
+    rw [zero_add] at hdq
+    rw [hdq]
+    simp only [ne_eq, mul_eq_zero, OfNat.ofNat_ne_zero, Nat.cast_eq_zero, false_or]
+    rintro rfl
+    simp only [zero_mul, zero_add] at hn
+    omega
+  · intro h
+    obtain ⟨i, hi, j, hj, hq⟩ := octPos_range q
+    have hj0 : j ≠ 0 := by rintro rfl; simp [hq] at h
+    have hl : 16 * k + 7 + i < cNr k := by omega
+    refine Finset.mem_image.2 ⟨j * cNr k + (16 * k + 7 + i), Finset.mem_Ico.2 ⟨?_,
+      enc_lt_mul hl hj⟩, ?_⟩
+    · have := Nat.le_mul_of_pos_left (cNr k) (Nat.pos_of_ne_zero hj0)
+      omega
+    · refine lab_of_dpos _ _ _ (o := octPos q) ?_ (by simp [octLayout])
+      rw [combTmpl_sl hl, hq]
+      simp only [catSlot, show 16 * k + 7 ≤ 16 * k + 7 + i ∧ 16 * k + 7 + i < 24 * k + 10 by omega,
+        and_self, ↓reduceIte, Option.some.injEq, Prod.mk.injEq, and_true]
+      push_cast
+      ring
+
+end Cut
+
 end VerifiedCat
