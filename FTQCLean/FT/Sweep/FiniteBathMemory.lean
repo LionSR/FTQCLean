@@ -23,6 +23,16 @@ correlations are those of the quasi-free state with `T = 1 + (T − 1)` whose ex
 covariance of the field (`ncBathState_eq_mean`). For every such bath, `finite_bath_memory` bounds
 the trace distance of the decoded state to the encoded state
 (`docs/research/noncommuting_bath_proof.md`, with the constant `160` in condition (Q)).
+
+The bath is a finite-dimensional unitary realization of the vacuum (zero-temperature, Gaussian)
+correlations, with dephasing couplings only; no bath Hamiltonian is modelled, and a temperature
+enters only through the classical field. The couplings are bounded by (Q): `‖f_l‖ ≤ q_v / √160`.
+
+**Scale.** `boxRatio = 128^20` and `boxConst τ` contains `exp(4 (1 + boxRatio³))`, with
+`boxRatio³ = 2^420`. So the condition `4 · 2^308 · boxConst τ ≤ e^{A/2}` forces
+`A ≳ 2^423 ≈ 10^127`, and then `(1 + P)^(boxRatio³) − 1 ≤ e^{−A}` forces
+`q, q_v ≲ e^{−A} / 2^420`: the noise strengths are of order `exp(−10^127)`. The theorem asserts
+that a threshold exists; it gives no physical value of it (compare `KickMemory.lean`).
 -/
 
 open Finset Matrix MeasureTheory Complex HistoryState WeylDephasing SignedNoise
@@ -131,7 +141,8 @@ The noise period `k < 6` of the round `t` acts on the qubits by the Ising phases
 `Jc` and the kick of the field `x` of `gaussian_memory`, then on a bath `ℂ^d` by the unitary
 `ρ(t, k, τ(b))`, controlled by the signs of the qubits at the slots of the period
 (`finitePeriod`). The bath starts in `Ω`, and `(ρ, Ω)` reproduces the vacuum correlations of
-arbitrary couplings `f_l` on the words of the circuit (`RealizesVacuum`; such a bath exists for
+couplings `f_l` (any vectors subject to (Q), hence `‖f_l‖ ≤ q_v / √160`) on the words of the
+circuit (`RealizesVacuum`; such a bath exists for
 every `f`, `exists_realizesVacuum`). The couplings need not commute: `Im⟨f_l, f_m⟩` is arbitrary.
 Assume
 
@@ -148,7 +159,13 @@ the encoded state.
 The field and the vacuum together are the quasi-free bath with `T = 1 + (T − 1)`, the excess
 `T − 1` having the covariance of the field (`ncBathState_eq_mean`, `noncommuting_bath_memory`).
 Not covered: baths violating (Q); a thermal excess not of the scale form of the field; noise in the
-idle period of the data; couplings other than pure dephasing. -/
+idle period of the data; couplings other than pure dephasing; a bath Hamiltonian.
+
+**Scale.** `boxRatio = 128^20` and `boxConst τ` contains `exp(4 (1 + boxRatio³))`, with
+`boxRatio³ = 2^420`. So the condition `4 · 2^308 · boxConst τ ≤ e^{A/2}` forces
+`A ≳ 2^423 ≈ 10^127`, and then `(1 + P)^(boxRatio³) − 1 ≤ e^{−A}` forces
+`q, q_v ≲ e^{−A} / 2^420`: the noise strengths are of order `exp(−10^127)`. The theorem asserts
+that a threshold exists; it gives no physical value of it (compare `KickMemory.lean`). -/
 theorem finite_bath_memory {L : ℕ} [NeZero L] (hL : 5000 * 128 ^ 19 ≤ L) :
     ∃ (B : Type) (_ : Fintype B) (M : InvariantMachine 2 B) (ℓ : ℕ),
       Fintype.card B ≤ 2 ^ (2 * Nat.log 2 L ^ 2) ∧ ℓ ≤ L ∧

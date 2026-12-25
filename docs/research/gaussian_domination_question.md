@@ -3,12 +3,19 @@
 Date: 2026-12-25. Paper only. This continues `gaussian_dominated_bath.md`, whose §2 shows that
 Ng–Preskill's proof (arXiv:0810.4953) needs the exact Gaussian factorization of their eq. (48).
 
+**Refereed** in `referee_gaussian_domination.md`. The fixes asked there are applied: (D_abs) is
+assumed only for the tuples the proof uses, the comparison with Gaussian fields and with NP's
+constant is withdrawn, and the static-spin remark has the missing step and the independence
+hypothesis.
+
 **Answer.**
 - **Classical baths: yes, by a route that avoids eq. (48).** This covers classical random fields
   and quantum baths whose coupled operators all commute.
-  - The hypothesis is domination of the *absolute* moments, (D_abs) below.
-  - The threshold parameter is Ng–Preskill's `E`, and the constant is better than theirs:
-    `ε = √(2E)` instead of `√(2eE)`.
+  - The hypothesis is domination of the *absolute* moments, for tuples with two points in each
+    of a set of locations: (D_abs) below.
+  - The threshold parameter has Ng–Preskill's form `E`, with the dominating kernel `D` in place
+    of `|Δ|`, and `ε = √(2E)`. This `E` is not comparable with NP's: `D` dominates absolute
+    moments, NP's `|Δ|` signed ones.
   - The proof replaces the resummation of eq. (48) by an operator-norm bound for each realization
     and the inequality `haf(A)² ≤ perm(A)`.
 - **Quantum baths that do not commute: undecided.** I found neither a proof under (D) nor a
@@ -57,16 +64,24 @@ The terms with at least one insertion in `l` are exactly `Bad_l`. So
 
 `‖U_ξ^bad(I_r)‖ ≤ Π_{l∈I_r} θ_l(ξ)`.  (2)
 
-**Hypothesis (D_abs).** There is a kernel `D ≥ 0` on (label, qubit, time) such that, for all `n`
-and all points,
+**Hypothesis (D_abs).** There is a kernel `D ≥ 0` on (label, qubit, time) such that, for every
+set `I_r` of `r` locations and all points `1, …, 2r` with exactly two points in each location of
+`I_r`,
 
-`∫ μ(dξ) Π_{i=1}^n |ξ(i)| ≤ Haf_n(D) = Σ_{pairings π of {1..n}} Π_{{i,j}∈π} D(i,j)`.
+`∫ μ(dξ) Π_{i=1}^{2r} |ξ(i)| ≤ Haf_{2r}(D) = Σ_{pairings π of {1..2r}} Π_{{i,j}∈π} D(i,j)`.
+
+*Why only these tuples.* For all `n` and all points, (D_abs) at `n = 2` would force
+`D(1,2) ≥ E|ξ(1)| E|ξ(2)| > 0` for independent points, so `E` would grow with the volume of the
+whole computation. With the restriction, `D` may vanish between locations where the field is
+independent. The proof below uses only these tuples.
 
 Let `D̄(1,2) = Σ_{α₁,α₂} D(α₁x₁t₁; α₂x₂t₂)` and `E = max_Loc ∫_{1,Loc} ∫_{2,All} D̄(1,2)`.
 These are Ng–Preskill's definitions, with `D` in place of `|Δ|`.
 
 **Lemma (hafnian).** For a nonnegative symmetric matrix `A` of even order `2r`,
-`haf(A)² ≤ perm(A) ≤ Π_i (Σ_j A_ij)`.
+`haf(A)² ≤ perm(A) ≤ Π_i (Σ_j A_ij)`. Both inequalities need `A ≥ 0`; for the second,
+`A = [[1,−1],[−1,1]]` has `perm = 2 > 0`. The first is folklore (pairs of perfect matchings give
+permutations with even cycles); the proof is given here.
 
 *Proof.* The second inequality is clear. For the first, map a pair of perfect matchings
 `(π₁, π₂)` to a permutation `σ`:
@@ -96,17 +111,22 @@ with `ε² = 2E`.
 **Remarks.**
 - **No resummation.** The proof never resums dressings. Unitarity enters through (2), for each
   realization, and that is possible only because the bath operators commute.
-- **The constant.** `ε = √(2E)`, compared with Ng–Preskill's `√(2eE)` for Gaussian baths. For a
-  Gaussian *classical* field, `E|ξ(1)…ξ(n)|` is bounded by the hafnian of `|Δ|` only up to
-  constants, because absolute moments of Gaussian vectors are not hafnians of `|Δ|`. So this does
-  not reprove NP; it complements it.
+- **Not a comparison with NP.** Absolute moments are not bounded by hafnians of `|Δ|`: two
+  independent standard Gaussians have `E|x₁x₂| = 2/π` and `Δ₁₂ = 0`. So `D` cannot be taken as
+  `|Δ|`, and `ε = √(2E)` here is not comparable with NP's `√(2eE)`. This does not reprove NP; it
+  complements it. For a field independent between locations the theorem reduces to
+  `ε² ≈ max_l E θ_l²`, which is elementary; the hafnian bound matters for correlations between
+  locations.
 - **The bath of `gaussian_dominated_bath.md` §4.** The static spin bath `B(i) = Σ_k a_{ik} s_k`
   satisfies (D_abs) only in the `L²` sense. A pointwise absolute moment of a Rademacher sum is not
   bounded by a hafnian of `Σ_k|a_{ik}||a_{jk}|` in general. For time-independent `B`, however,
   `θ_l = t₀ Σ|B|`, and one can work with `θ_l² ≤ t₀² m_l Σ_{x,α} B_α(x)²` instead
   (`m_l` = number of terms). Then only *signed* moments of the squares enter, and those are
   bounded by the hafnian of the doubled kernel, by the counting argument of
-  `gaussian_dominated_bath.md` §4. So static spin baths satisfy the local noise condition with
+  `gaussian_dominated_bath.md` §4, which needs independent spins `s_k` of zero mean. The two
+  legs of a location carry the same point `x_l`; since every term is nonnegative,
+  `Σ_x f(x, x) ≤ Σ_{x, x′} f(x, x′)` decouples them, and the sum is at most `haf(M)` with
+  `M_ab = t₀² m Σ_{x∈l(a), y∈l(b)} D(x, y)`. So static spin baths with independent spins satisfy the local noise condition with
   `ε² = 2 t₀² m E'`, where `E' = max_l Σ_{x∈l, y∈All} Σ_k |a_{xk}||a_{yk}|`.
 - **The malicious bath of `malicious_bath.md`.** A commuting version (flag `⊗ σ^z`) violates
   (D_abs) by the factor `1/p` at order four, as it must.
@@ -154,11 +174,11 @@ no other mechanism, and I do not believe one exists with bounded `E`, but I have
 ## 4. Status
 
 - **Proved:** the threshold (local noise condition with `ε² = 2E`) for commuting or classical
-  baths under absolute-moment Gaussian domination (D_abs), and for static spin baths. The
-  hafnian–permanent lemma replaces Ng–Preskill's eqs. (62)–(66) and gives a better constant.
+  baths under absolute-moment Gaussian domination (D_abs) for tuples with two points in each
+  location, and for static spin baths with independent spins. The hafnian–permanent lemma
+  replaces Ng–Preskill's eqs. (62)–(66); the constants are not comparable with theirs.
 - **Open:** (D) for baths that do not commute, and the cumulant version.
 - **Literature:** I know of no threshold for non-Gaussian classical random fields stated with
   moment domination; the argument is elementary. The inequality `haf² ≤ perm` for nonnegative
-  matrices is classical (used, for example, by Alon and Friedland in their work on perfect
-  matchings). I proved it above rather than rely on the citation. Novelty is not claimed beyond
+  matrices is folklore; it is proved above, and no citation is relied on. Novelty is not claimed beyond
   that.
