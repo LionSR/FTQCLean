@@ -287,8 +287,10 @@ probability. The bound for fault paths is derived from the norm of the couplings
 
 *Nearest results.* Dünnweber, Styliaris and Trivedi, arXiv:2601.20818: measurement-free, in two
 dimensions, with a concatenated code, and with the bound for fault paths as the definition of the
-noise. Zhao, Han and Liu, arXiv:2612.22323, and Drechsler, Oreg and Aharonov, arXiv:2610.05589, name
-such noise as open for single-shot decoders and for autonomous memories. -/
+noise. Zhao, Han and Liu, arXiv:2612.22323, name non-Markovian noise as open for single-shot
+decoders. Drechsler, Oreg and Aharonov, arXiv:2610.05589, name general (coherent, non-Pauli)
+Markovian noise as open for autonomous memories; the circuit here is clocked, with ideal steps, so
+it is not an autonomous memory in their sense. -/
 theorem hamiltonian_threshold (hL : 8 ≤ L) (hT : 0 < T) {η : ℝ} (hη : η ≤ linkedRate)
     {HB : ℕ → ℝ → Matrix E E ℂ}
     {H : CLoc T L → ℝ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ}

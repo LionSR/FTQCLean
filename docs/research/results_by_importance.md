@@ -1645,7 +1645,9 @@ and none of this has been refereed.
   environment (any continuous self-adjoint `H_B`, `‖H_l‖ ≤ η`), the trace distance from the
   encoded state is `≤ 3(exp(352·T·L⁴(η/p₀)^{n₀}) − 1)`. Restrictions, in the docstring: discarded
   ancillas leave cleanly, the environment starts in a product state, steps are instantaneous,
-  perfect start and noiseless final rounds. Statement under referee review. Prior art
+  perfect start and noiseless final rounds. Statement refereed faithful
+  (`referee_dklp_hamiltonian.md`: no hidden triviality, `η` is exactly the AGP/AKP noise strength
+  with `t₀ = 1`). Prior art
   (`dklp_nonmarkovian_prior_art.md`): no paper combines the 4D code, no measurement,
   non-Markovian bath noise and a trace-distance conclusion; closest is Dünnweber–Styliaris–Trivedi
   2601.20818 (2D concatenated, fault-path bound assumed), and 2610.05589 and 2612.22323 name this
