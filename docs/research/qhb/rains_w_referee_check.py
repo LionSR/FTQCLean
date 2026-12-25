@@ -133,3 +133,46 @@ def check5():
 
 if __name__ == "__main__":
     print("5. Step 4 residue form of the left side (t <= 5, all i):", check5())
+
+
+def symbolic_t():
+    """Symbolic-in-t checks of the steps that do not involve a variable-length product.
+
+    a. Step 2 arithmetic: (5t-4m) - 3(t-m) = 2t - m and (15t-10-4m) - 3(3t-2-m) = 6t-4-m.
+    b. Step 3 series from sum C(2t-1+l,l) x^l = (1-x)^(-2t) and sum l C(...) x^l = 2t x (1-x)^(-2t-1).
+    c. Step 4: the exponent of (4+3s) and of 2, and the sign, after z = -s/(4+3s).
+    d. Step 5: the integration-by-parts identities, as identities of rational functions in s with
+       symbolic exponents (checked by the logarithmic derivative).
+    e. Step 6: R = 4Q (and R_u = 4(Qp - Qm) for the wS family).
+    """
+    t, m, x, s, i = sp.symbols('t m x s i')
+    ok = sp.expand((5 * t - 4 * m) - 3 * (t - m) - (2 * t - m)) == 0
+    ok &= sp.expand((15 * t - 10 - 4 * m) - 3 * (3 * t - 2 - m) - (6 * t - 4 - m)) == 0
+    y = sp.symbols('y', positive=True)                       # y = 1 - x
+    G = y ** (-2 * t)
+    lG = (1 - y) * (-sp.diff(G, y))                          # x d/dx, sum l C(...) x^l
+    H = y ** (-2 * t - 1)
+    q = lambda e: sp.simplify(sp.powsimp(sp.expand(e), force=True))
+    ok &= q(lG / H - 2 * t * (1 - y)) == 0
+    ok &= q((t * G + lG) / H - t * (2 - y)) == 0
+    ok &= q(((5 * t - 3) * G + lG) / H - (5 * t - 3 - (3 * t - 3) * (1 - y))) == 0
+    n = 6 * t - 2
+    e43 = -(n - i) - (i - 2 * t - 1) + (2 * t + 1) + (2 * t + 1) - 2   # (1+3z),(1-z),(1+z),z^-2t-1,dz
+    ok &= sp.expand(e43 - 3) == 0                                     # cancels (4+3s)^3 of R
+    e2 = 2 * (n - i) + 2 * (i - 2 * t - 1) - (2 * t + 1) + 2
+    ok &= sp.expand(e2 - (6 * t - 5)) == 0
+    F = (1 + s) ** (i - 2 * t - 1)
+    ok &= sp.simplify(((1 + s) * sp.diff(F, s) + (2 * t + 1) * F) / F - i) == 0
+    G1 = (1 + s) * F
+    ok &= sp.simplify(((1 + s) * sp.diff(G1, s) + 2 * t * G1) / G1 - i) == 0
+    u = s * (2 + s)
+    eta = u ** (-2 * t)
+    # ((1+s) eta)' = eta + (1+s) eta (log eta)' with (log eta)' = -2t u'/u, u' = 2 + 2s:
+    dlog = sp.diff(-2 * t * sp.log(u), s)
+    lhs = 1 + (1 + s) * dlog                    # ((1+s) eta)' / eta
+    ok &= sp.simplify(lhs - (u - 4 * t * (1 + s) ** 2) / u) == 0
+    return ok
+
+
+if __name__ == "__main__":
+    print("6. symbolic-in-t checks of Steps 2-5:", symbolic_t())

@@ -1,132 +1,244 @@
-# Rains' Theorem 15 for every qubit code, impure and nonadditive included: a proof
+# Rains' length bound for every qubit code, impure and nonadditive included
 
-Status: **a complete proof on paper, not yet refereed as a whole.** The parts have separate
-exact checks, listed below. In Lean, the per-`t` instances `t ≤ 9` are in `RainsGeneral.lean`
-(referee session); see the end.
+Status: **a complete proof on paper.** The parts were found and checked across three sessions:
+- the certificate: `qhb_crude_route.md` §12 (6)–(7);
+- the `w` and `wB` family: tcount session, `rains_w_family.md`, 63973b46;
+- the `wS` family: proved independently in `qhb_crude_route.md` §12 (8) (e555e679) and in
+  `rains_w_family.md` (52883609);
+- the padding lift: referee session, `RainsGeneral.lean`.
 
-## Statement
+The `w` family proof has been refereed independently (§7). The note as a whole has not yet been
+refereed.
 
-**Theorem.** Let `t ≥ 1`. No qubit code `((n, K, 2t + 1))` with `K ≥ 2` and `n ≤ 6t − 2` exists.
-This holds for impure and nonadditive codes alike. Equivalently, every `((n, K ≥ 2, 2t + 1))`
-has `n ≥ 6t − 1`, i.e. `t ≤ ⌊(n + 1)/6⌋`.
+## Theorem
 
-This is the case `d = 2t + 1` of E. M. Rains, *Quantum shadow enumerators*, quant-ph/9611001
-v2, Theorem 15. The impure case is stated there without a written proof ("Also from [6]"); see
-`qhb_crude_route.md` §10 and `docs/paper-gaps/rains99_thm15_impure.md`. Zhang–Chen
-(arXiv:2606.15558), Huber–Grassl and Grishin–Zabokritskiy all use it.
+Let `t ≥ 1`. **No qubit code `((n, K, 2t+1))` with `K ≥ 2` and `n ≤ 6t − 2` exists.** This holds
+for impure and nonadditive codes alike. Equivalently, every `((n, K ≥ 2, d))` code with
+`d = 2t + 1` has `n ≥ 6t − 1`. Since distance `2t + 2` implies distance `2t + 1`, every code of
+length `n` with `K ≥ 2` corrects at most `⌊(n+1)/6⌋` errors.
 
-## 1. Reduction to `K = 2` and the linear program
+### Literature
 
-- A code with `K ≥ 2` has a subcode of dimension 2, and its distance is at least that of the code
-  (`DistGE.anti`). `QCode.not_distGE_of_shadowLP_le` does this step internally: it takes a
-  subcode of dimension `2^{n−r}`.
-- For a `K = 2` code (`r = n − 1`), the library proves the following, for every code, impure
-  and nonadditive included:
-  - `A_i ≥ 0`;
-  - `2^r B_j = ∑_i A_i K_j(i)`;
-  - `2^r S_j = ∑_i A_i (−1)^i K_j(i)`;
-  - `S_j ≥ 0` (`QCode.shadowCoeff_nonneg`, `QCode.shadow_macWilliams`, `WeightEnumerator.lean`);
-  - `B_j = A_j` for `j < d`, and `B_j ≥ A_j` for all `j`.
-- **`QCode.not_distGE_of_shadowLP_le`** (`LinearProgramming.lean`) excludes distance `≥ d` once
-  integer weights `wB`, `wS` satisfy four conditions:
-  - (L1) `wB_j ≤ 0` for `j ≥ d`;
-  - (L2) `wS_j ≥ 0`;
-  - (L3) `w_0 > 0`;
-  - (L4) `w_i ≥ 0` for `i ≥ 1`.
+The statement is Theorem 15 of E. M. Rains, *Quantum shadow enumerators* (quant-ph/9611001 v2;
+IEEE Trans. Inf. Theory 45 (1999) 2361–2366).
+- The paper gives no proof. Theorem 15 is introduced with "Also from [6], we get the following",
+  where [6] is "E. M. Rains, Shadow bounds for self-dual codes, manuscript in preparation".
+- For the pure self-dual Theorem 14, the paper says the proof in [6] "is stated in terms of
+  additive codes; however, the proof makes no assumptions of integrality, so carries over
+  directly".
+- v1 stated the corollary for pure codes only ("it seems likely that this corollary holds for
+  impure codes as well"). v2 says it was strengthened "to impure codes".
+- A paper titled *Shadow bounds for self-dual codes* appeared in IEEE Trans. Inf. Theory 44
+  (1998) 134–139. Nebe–Rains–Sloane, *Self-Dual Codes and Invariant Theory* (Springer 2006),
+  treats shadow bounds for many families. **We could not read either.** We therefore do not know
+  whether a written argument for impure codes with `K > 1` exists there.
+- The natural reduction, via the Bell state on `n + 1` qubits, works only for pure codes. Its
+  linear program is feasible for impure profiles (`qhb_crude_route.md` §12 (5)).
+- Zhang–Chen (arXiv:2606.15558), Huber–Grassl and Grishin–Zabokritskiy cite the bound.
 
-  Here `w_i = ∑_j wB_j (K_j(i) − 2^r [i = j]) − ∑_j wS_j (−1)^i K_j(i)`. Rational weights are
-  fine after scaling.
+The proof below is new as far as we know. It is a single explicit dual certificate of the shadow
+linear program, in closed form for every `t`.
 
-## 2. The certificate at `n = 6t − 2` (`d = 2t + 1`, `r = n − 1`)
+## 1. The shadow linear program for general codes
 
-From `qhb_crude_route.md` §12 (6), the dual polynomials are
+Let `C ⊆ (ℂ²)^{⊗n}` be a code with projector `P`, dimension `K` and distance `≥ d`; it may be
+impure and nonadditive. Use the library normalisation (`WeightEnumerator.lean`,
+`LinearProgramming.lean`) with `K · 2^r = 2^n`, and the quaternary Krawtchouk polynomials
+
+    ∑_j K_j(i) z^j = (1+3z)^{n−i} (1−z)^i,     ∑_j K_i(j) K_j(l) = 4ⁿ δ_{il}.
+
+The weight, dual and shadow enumerators satisfy, for every code:
+- `A_i ≥ 0` and `A_0 = 1`;
+- `2^r B_j = ∑_i A_i K_j(i)`;
+- `2^r S_j = ∑_i A_i (−1)^i K_j(i)`, with `S_j ≥ 0` (`QCode.shadowCoeff_nonneg`,
+  `QCode.shadow_macWilliams`);
+- `B_j = A_j` for `j < d` (Knill–Laflamme), and `B_j ≥ A_j`.
+
+**Dual certificate** (`QCode.not_distGE_of_shadowLP_le`). Suppose `wB, wS : {0..n} → ℚ` satisfy:
+- (L1) `wB_j ≤ 0` for `j ≥ d`;
+- (L2) `wS_j ≥ 0`;
+- (L3) `w_0 > 0`;
+- (L4) `w_i ≥ 0` for `i ≥ 1`.
+
+Here `w_i = ∑_j wB_j (K_j(i) − 2^r [i=j]) − ∑_j wS_j (−1)^i K_j(i)`. Then no code with
+`K ≥ 2^{n−r}` and distance `≥ d` exists.
+
+*Reason.* Pairing gives
+`∑_i A_i w_i = 2^r ∑_j wB_j (B_j − A_j) − 2^r ∑_j wS_j S_j`.
+- The left side is `≥ w_0 > 0`.
+- The right side is `≤ 0`: in the first sum, `B_j − A_j = 0` for `j < d`, and `wB_j ≤ 0`,
+  `B_j − A_j ≥ 0` for `j ≥ d`; the second sum is subtracted, with `wS_j ≥ 0` and `S_j ≥ 0`.
+
+For `K > 2^{n−r}`, the library passes to a subcode of dimension exactly `2^{n−r}`, whose distance
+is at least `d` (`DistGE.anti`).
+
+We use `r = n − 1`, i.e. `K = 2`. **Every code with `K ≥ 2` has a 2-dimensional subcode, so it
+suffices to exclude `K = 2`.**
+
+## 2. The certificate at `n = 6t − 2`
+
+Fix `t ≥ 1`, `n = 6t − 2`, `r = n − 1` and `d = 2t + 1`. Define the polynomials
 
     Dm(i) = (2i − 5t)      ∏_{k=t+1}^{3t−1} (i − 2k),
     Dp(i) = (2i − 15t + 8) ∏_{k=t}^{3t−2}   (i − 2k − 1),
-    g_B = (Dp + Dm)/2,   h = (Dp − Dm)/2.
+    g(i)  = (Dp + Dm)(i)/2,     h(i) = (Dp − Dm)(i)/2,
 
-The weights are `wB_j = 4^{−n} ∑_i g_B(i) K_i(j)` and `wS_j = 4^{−n} ∑_i h(i) K_i(j)`.
-Equivalently, `g_B = ∑ wB_j K_j` and `h = ∑ wS_j K_j`, by `∑_j K_i(j) K_j(l) = 4ⁿ δ_{il}`. In
-closed form:
+and the weights
 
-| Quantity | Closed form | Where proved |
-|---|---|---|
-| `2^r wB_j` | `v_{2m} = 2^{2t−1}(2t−m)(3t−1−m)!/(t−m)!`, `v_{2m+1} = 2^{2t−1}(6t−4−m)(3t−2−m)!/(t−1−m)!`, `0` for `j > 2t` | `rains_w_family.md` (tcount, 63973b46) |
-| `2^r wS_j` | `u_{2k} = 2^{2t−1}(3t−1−k)!/(t−1−k)!`, `u_{2k+1} = 2^{2t−1}·3k(3t−2−k)!/(t−1−k)!`, `0` for `j ≥ 2t` | `qhb_crude_route.md` §12 (8) (e555e679); independently `rains_w_family.md`, "The wS family" (tcount, 52883609) |
-| `w_i` | `w_{2m} = 3·2^{2t−1}(3t−1−m)!/(t−1−m)!`, `w_{2m+1} = 3·2^{2t−1}(3t−2−m)(3t−2−m)!/(t−1−m)!` (`m ≤ t−1`), `0` for `i ≥ 2t` | `rains_w_family.md` |
+    wB_j = 4^{−n} ∑_i g(i) K_i(j),     wS_j = 4^{−n} ∑_i h(i) K_i(j).
 
-Both closed-form proofs use the same method:
-- Krawtchouk inversion reduces each to one identity, `∑_j v_j K_j(i) = 2^{n−2}(Dp + Dm)(i)` and
-  `∑_j u_j K_j(i) = 2^{n−2}(Dp − Dm)(i)`.
-- Each side is written as a residue in `s`, after `z = −s/(4+3s)` (so `(1−z)/(1+3z) = 1+s`) and
-  `y = s(2+s)`.
-- The integrands then agree through the cubic identities `R = 4(Q_p + Q_m)` and
-  `R_u = 4(Q_p − Q_m)`.
+So `g = ∑_j wB_j K_j` and `h = ∑_j wS_j K_j`. Then
+`w_i = g(i) − (−1)^i h(i) − 2^r wB_i = E_i − 2^r wB_i`, where `E_i = Dm(i)` for even `i` and
+`E_i = Dp(i)` for odd `i`.
 
-**The conditions:**
-- **(L1)** holds: `wB_j = 0` for `j > 2t`, i.e. for all `j ≥ d`, because `deg g_B ≤ 2t`.
-- **(L2)** holds: every `u_j ≥ 0` (§12 (8)).
-- **(L3)** holds: `w_0 = 3·2^{2t−1}(3t−1)!/(t−1)! > 0`.
-- **(L4)** holds: every `w_i ≥ 0`.
-- `w_i = 0` for `i > 2t` is also immediate, since there `g_B − (−1)^i h` is `Dm` or `Dp`, and
-  both vanish (§12 (7)).
-- `w_{2t} = 0` is what fixes the constant `5t`, and (L2) fixes the constant `15t − 8`
-  (§12 (7), (8)).
+How the certificate was found: exact rational LPs for `t ≤ 9` showed that `w_i = 0` exactly for
+`i ≥ 2t`. That forces the product forms; the two constants were then read off and verified
+(§7).
 
-So **no `((6t − 2, 2, 2t + 1))` code exists, hence none with `K ≥ 2`.**
+## 3. Lemma A (support and values of `E`)
 
-## 3. Shorter lengths `n < 6t − 2`: the padding lift
+*Statement.*
+- (a) `wB_j = 0` for `j > 2t`, and `wS_j = 0` for `j ≥ 2t`.
+- (b) For even `i = 2m`: `E_{2m} = 2^{2t−1} (5t − 4m) (3t−1−m)!/(t−m)!` if `m ≤ t`, and `0` if
+  `t < m ≤ 3t − 1`.
+- (c) For odd `i = 2m + 1`: `E_{2m+1} = 2^{2t−1} (15t − 10 − 4m) (3t−2−m)!/(t−1−m)!` if
+  `m ≤ t − 1`, and `0` if `t ≤ m ≤ 3t − 2`.
 
-This is the referee session's argument, `RainsGeneral.lean`, `qhb/rains_lift.py` on
-`claude/cubic-barrier-lean`.
-- A code `C` of length `N − m` with `K ≥ 2` and distance `≥ d` gives `C ⊗ |0⟩^{⊗m}` of length
-  `N`, with the same `K` and distance `≥ d`.
-- Its enumerators are `A' = A (x+y)^m`, `B' = B (x+y)^m` and `S' = S (2y)^m`.
-- So a certificate at length `N` yields one at `N − m`:
+*Proof.*
+- (a) `K_j` has degree `j` in `i`, with leading coefficient `(−4)^j/j!`. `Dp` and `Dm` both have
+  degree `2t` with leading term `2 i^{2t}`. So `deg g ≤ 2t` and `deg h ≤ 2t − 1`.
+- (b), (c) Factor `2` out of each linear factor. For `m ≤ t`, all `2t − 1` factors `m − k` of
+  `∏_{k=t+1}^{3t−1}` are negative. Otherwise the product contains `0`. ∎
+
+## 4. Lemma B (`wB` and `w`; tcount session)
+
+*Statement.* `2^r wB_j = v_j`, where
+- `v_{2m} = 2^{2t−1} (2t − m) (3t−1−m)!/(t−m)!` for `m ≤ t`;
+- `v_{2m+1} = 2^{2t−1} (6t−4−m) (3t−2−m)!/(t−1−m)!` for `m ≤ t − 1`;
+- `v_j = 0` for `j > 2t`.
+
+*Consequence.* By Lemma A, `w = E − v` is:
+- `w_{2m} = 3·2^{2t−1} (3t−1−m)!/(t−1−m)!` for `m ≤ t − 1`;
+- `w_{2m+1} = 3·2^{2t−1} (3t−2−m)·(3t−2−m)!/(t−1−m)!` for `m ≤ t − 1`;
+- `w_i = 0` for `i ≥ 2t`.
+
+The arithmetic: `(5t−4m) − (2t−m) = 3(t−m)` and `(15t−10−4m) − (6t−4−m) = 3(3t−2−m)`.
+
+*Proof.* By inversion, the statement is equivalent to
+
+    (I)   ∑_j v_j K_j(i) = 2^r g(i) = 2^{n−2} (Dp + Dm)(i)   (0 ≤ i ≤ n).
+
+1. *Left side as a coefficient.* Write `v_j = 2^{2t−1} (2t−1)! b_{2t−j}`, with
+   `b_{2l} = (t+l) C(2t−1+l, l)` and `b_{2l+1} = (5t−3+l) C(2t−1+l, l)`.
+   - Use `∑_l C(2t−1+l, l) x^l = (1−x)^{−2t}` and `∑_l l C(2t−1+l, l) x^l = 2t x (1−x)^{−2t−1}`.
+     These give `∑_r b_r z^r = P(z) (1−z²)^{−2t−1}`, with
+     `P(z) = t(1+z²) + (5t−3) z − (3t−3) z³`.
+   - Only `r ≤ 2t` contributes, so
+     `LHS/2^{2t−1} = (2t−1)! [z^{2t}] P(z) (1+3z)^{n−i} (1−z)^{i−2t−1} (1+z)^{−2t−1}`.
+2. *Substitution.* Write the coefficient as `Res_z (·) z^{−2t−1} dz`, and put `z = −s/(4+3s)`.
+   This is invertible near `0`, with `dz = −4(4+3s)^{−2} ds`.
+   - `1 + 3z = 4/(4+3s)`, `1 − z = 4(1+s)/(4+3s)` and `1 + z = 2(2+s)/(4+3s)`.
+   - The exponent of `4+3s` totals `3`. So `R(s) := P(z)(4+3s)³` is a cubic polynomial.
+   - The power of `2` is `2^{6t−5}`, and the sign is `+`.
+   - So `LHS/2^{2t−1} = (2t−1)! 2^{6t−5} Res_s R(s) F(s) u^{−2t−1}`, where
+     `F = (1+s)^{i−2t−1}` and `u = s(2+s)`.
+3. *Right side as a residue.*
+   - Write `∏_{k=t+1}^{3t−1} (i−2k) = 2^{2t−1}(2t−1)! C(i/2−t−1, 2t−1)`.
+   - Put `y = s(2+s)`, so `1 + y = (1+s)²` and `dy = 2(1+s) ds`. Then
+     `[y^m](1+y)^α = 2 Res_s (1+s)^{2α+1} (s(2+s))^{−m−1}`.
+   - Hence, with `η = u^{−2t}`:
+     - `Dm(i) = 2^{2t}(2t−1)! Res_s (2i − 5t) F η`;
+     - `Dp(i) = 2^{2t}(2t−1)! Res_s (2i − 15t + 8)(1+s) F η`.
+4. *Removing `i`.* Use `iF = (1+s)F' + (2t+1)F` and `i(1+s)F = (1+s)((1+s)F)' + 2t(1+s)F`.
+   Integrate by parts (`Res F'G = −Res F G'`), with `((1+s)η)' = u^{−2t−1}(u − 4t(1+s)²)`. This
+   gives
+
+       Dm = 2^{2t}(2t−1)! Res F u^{−2t−1} Q_m,    Q_m = −2(u − 4t(1+s)²) + (2 − t) u,
+       Dp = 2^{2t}(2t−1)! Res F u^{−2t−1} Q_p,    Q_p = (1+s)(−2(u − 4t(1+s)²) + (8 − 11t) u).
+
+5. *Conclusion.* (I) becomes `Res F u^{−2t−1} (R − 4(Q_p + Q_m)) = 0`. Expanding,
+   `R = 4(Q_p + Q_m) = 64t + (64t+48) s + (72−8t) s² + (24−12t) s³` identically. ∎
+
+## 5. Lemma C (`wS`)
+
+*Statement.* `u_j := 2^r wS_j` is given by:
+- `u_{2k} = 2^{2t−1} (3t−1−k)!/(t−1−k)!` and `u_{2k+1} = 2^{2t−1}·3k·(3t−2−k)!/(t−1−k)!`, for
+  `0 ≤ k ≤ t − 1`;
+- `u_j = 0` for `j ≥ 2t`.
+
+In particular **`wS ≥ 0`**, and `wS_1 = 0`. Equivalently,
+`wS_{2k} = (wB_0/2) C(t−1, k)/C(3t−1, k)` and
+`wS_{2k+1} = (wB_0/2)·3k (t−1)_k↓/((3t−1)(3t−2)_k↓)`.
+
+*Proof.* As for Lemma B, with `h` in place of `g`. The identity is
+
+    (II)   ∑_j u_j K_j(i) = 2^{n−2} (Dp − Dm)(i).
+
+- Write `u_j = 2^{2t−1}(2t−1)! c_{2t−j}`, with `c_{2l} = l C(2t−1+l, l)` and
+  `c_{2l+1} = 3(t−1−l) C(2t−1+l, l)`.
+- Then `∑_r c_r z^r = P_u(z)(1−z²)^{−2t−1}`, where `P_u = 2t z² + 3(t−1) z − 3(3t−1) z³`.
+  This uses the two series of Lemma B, and
+  `∑ (t−1−l) C(2t−1+l, l) x^l = ((t−1) − (3t−1)x)(1−x)^{−2t−1}`.
+- Steps 2–4 of Lemma B apply unchanged. (II) becomes
+  `Res F u^{−2t−1} (R_u − 4(Q_p − Q_m)) = 0`, with `R_u = P_u(z)(4+3s)³`.
+- Expanding, `R_u = 4(Q_p − Q_m) = (48 − 48t) s + (72 − 64t) s² + (24 − 12t) s³`
+  identically. ∎
+
+## 6. Proof of the theorem
+
+**Length `n = 6t − 2`.** Check the four certificate conditions:
+- (L1): `wB_j = 0` for all `j ≥ d = 2t + 1` (Lemma A).
+- (L2): `wS ≥ 0` (Lemma C).
+- (L3): `w_0 = 3·2^{2t−1}(3t−1)!/(t−1)! > 0`.
+- (L4): every `w_i ≥ 0` (Lemma B).
+
+So no `((6t − 2, 2, 2t + 1))` code exists, hence none with `K ≥ 2`.
+
+**Shorter lengths: the padding lift** (referee session, `RainsGeneral.lean`).
+- Let `C` have length `N − m` and `K ≥ 2`. Then `C ⊗ |0⟩^{⊗m}` has length `N`, the same `K`,
+  and distance at least that of `C`.
+- Its enumerators are `A(x+y)^m`, `B(x+y)^m` and `S(2y)^m`.
+- So a certificate `(wB, wS, w)` at length `N` gives one at length `N − m`:
   - `wB'_l = 2^m ∑_k C(m, k) wB_{l+k}`;
   - `wS'_l = 4^m wS_{l+m}`;
-  - weights `ω_l = ∑_k C(m, k) w_{l+k}`.
-- It satisfies (L1)–(L4) whenever the original does, for every `m`:
-  - `ω ≥ 0`, and `ω_0 ≥ w_0 > 0`;
-  - `wS' ≥ 0`;
-  - for `l ≥ d`, every `wB_{l+k}` has index `≥ d`, so it is `0` and `wB'_l = 0`.
+  - `w'_l = ∑_k C(m, k) w_{l+k}`.
+- The conditions carry over:
+  - (L1): for `l ≥ d`, all `wB_{l+k} = 0` by Lemma A;
+  - (L2): `wS' ≥ 0`;
+  - (L4): `w' ≥ 0`;
+  - (L3): `w'_0 ≥ w_0 > 0`.
 
-Applied with `N = 6t − 2` and every `1 ≤ m ≤ 6t − 3`, this excludes every
-`n = 6t − 2 − m ≥ 1`. (The case `n = 0` is trivial: `K ≤ 1`.) ∎
+With `N = 6t − 2` and `1 ≤ m ≤ 6t − 3`, this covers every length `1 ≤ n ≤ 6t − 3`. Length `0`
+has `K ≤ 1`. ∎
 
-## 4. Checks
+## 7. Checks
 
-**Certificate.**
-- Exact validity of the certificate (L1)–(L4) for every `t ≤ 80`: `qhb/rains_closed_form.py`.
-- Exact LP infeasibility at `n = 6t − 2` for `t ≤ 9`, independently: `qhb/rains_exact_lp.py`.
+| Claim | Check | Range |
+|---|---|---|
+| (L1)–(L4) for the certificate | `qhb/rains_closed_form.py` (exact) | `t ≤ 80` |
+| LP infeasibility at `n = 6t − 2`, independently | `qhb/rains_exact_lp.py` (exact simplex) | `t ≤ 9` |
+| Lemma A | `qhb/rains_w_referee_check.py` | exact, `t ≤ 25` |
+| Lemma B: closed forms | `qhb/rains_w_referee_check.py`; `rains_w_proof_check.py` (author) | exact, `t ≤ 25`; `t ≤ 4` |
+| Lemma B step 1: series | `qhb/rains_w_referee_check.py` | symbolic in `t` |
+| Lemma B step 2: exponents of `4+3s`, of `2`, and sign | `qhb/rains_w_referee_check.py` | symbolic in `t`; residue form exact for `t ≤ 5`, all `i` |
+| Lemma B step 3: residue forms of `Dm`, `Dp` | `qhb/rains_w_referee_check.py` | exact, `t ≤ 6`, all `i` |
+| Lemma B step 4: IBP identities | `qhb/rains_w_referee_check.py` | symbolic in `t` |
+| Lemma B step 5: cubic identity | `qhb/rains_w_referee_check.py` | symbolic |
+| Lemma C: closed form | `qhb/rains_wS_proof_check.py` | exact, `t ≤ 20` |
+| Lemma C: series | `qhb/rains_wS_proof_check.py` | exact |
+| Lemma C: cubic identity | `qhb/rains_wS_proof_check.py` | symbolic |
+| Padding lift | `qhb/rains_lift.py` (referee session) | `t = 7, 8, 9`, `m ≤ 5` |
+| Padding lift | `RainsGeneral.lean` | Lean, `t ≤ 9` |
 
-**`w` family.**
-- Proof checked step by step for `t ≤ 4` by its author (`qhb/rains_w_proof_check.py`).
-- Independently, here (`qhb/rains_w_referee_check.py`):
-  - the theorem's closed forms for `v` and `w`, exactly, for `t ≤ 25`;
-  - Step 1 for `t ≤ 25`;
-  - the Step 3 series, exactly;
-  - the Step 4 residue form of the left side, exactly, for `t ≤ 5` and every `i`;
-  - the Step 5 residue forms of `Dm` and `Dp` for `t ≤ 6` and every `i`;
-  - the cubic identity `R = 4Q`, symbolically.
+The independent referee of Lemma B, as an outsider, re-derived each step and checked every
+identity, symbolically where the step involves no product of variable length. It found no error.
+The products of variable length (Lemma A, step 3) are checked exactly for `t ≤ 25` and are
+elementary by hand.
 
-  All pass. I found no error in the proof.
+## 8. Lean
 
-**`wS` family** (`qhb/rains_wS_proof_check.py`):
-- the closed form, exactly, for `t ≤ 20`;
-- the series, exactly;
-- `R_u = 4(Q_p − Q_m)`, symbolically.
-
-**Lift.** The referee session's check is `qhb/rains_lift.py`.
-
-## 5. Lean
-
-- Per `t`: `RainsGeneral.lean` (referee session) checks the certificates and lifts by
-  `decide +kernel` for `t ≤ 9`. The closed form gives integer certificates for any `t` in
-  seconds.
-- For every `t`, two routes:
-  - the residue method through `PowerSeries`: composition with `z = −s/(4+3s)`, and coefficient
-    extraction for the residue;
-  - verifying the two inversion identities as polynomial identities in `i`.
-
-  Neither is started.
+- Per `t`: `RainsGeneral.lean` covers `t ≤ 9` (certificates and lifts by `decide +kernel`). The
+  closed forms give integer certificates for any `t` instantly.
+- For every `t`, Lemmas B and C can be done with `PowerSeries`: composition with
+  `z = −s/(4+3s)`, and residues as coefficient extraction. The cubic identities are then
+  `ring`. Not started.
