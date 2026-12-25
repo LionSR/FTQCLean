@@ -418,20 +418,25 @@ theorem sum_norm_sq_eq_dotProduct {n : Type} [Fintype n] (w : n → ℂ) :
     ((∑ i, ‖w i‖ ^ 2 : ℝ) : ℂ) = star w ⬝ᵥ w := by
   simp [dotProduct, Complex.conj_mul']
 
-/-- For a unitary `U` and a unit vector `ψ` the probabilities `∑_b ‖(coef U x z ψ) b‖²` sum to `1`.
--/
-theorem sum_coef_sq_eq_one {U : Matrix ((ι → F2) × B) ((ι → F2) × B) ℂ} (hU : U ∈ unitary _)
-    {ψ : B → ℂ} (hψ : ∑ b, ‖ψ b‖ ^ 2 = 1) : ∑ x, ∑ z, ∑ b, ‖(coef U x z *ᵥ ψ) b‖ ^ 2 = 1 := by
-  have hv : ∀ s : ι → F2, ∑ p, ‖(U *ᵥ vec s ψ) p‖ ^ 2 = 1 := fun s => by
+/-- For a unitary `U`, `∑_{x,z} ‖coef U x z ψ‖² = ‖ψ‖²`. -/
+theorem sum_coef_sq_eq {U : Matrix ((ι → F2) × B) ((ι → F2) × B) ℂ} (hU : U ∈ unitary _)
+    (ψ : B → ℂ) : ∑ x, ∑ z, ∑ b, ‖(coef U x z *ᵥ ψ) b‖ ^ 2 = ∑ b, ‖ψ b‖ ^ 2 := by
+  have hv : ∀ s : ι → F2, ∑ p, ‖(U *ᵥ vec s ψ) p‖ ^ 2 = ∑ b, ‖ψ b‖ ^ 2 := fun s => by
     have h : ∑ p, ‖(U *ᵥ vec s ψ) p‖ ^ 2 = ∑ p, ‖vec s ψ p‖ ^ 2 := by
       apply Complex.ofReal_injective
       rw [sum_norm_sq_eq_dotProduct, sum_norm_sq_eq_dotProduct, star_mulVec, ← dotProduct_mulVec,
         mulVec_mulVec, ← star_eq_conjTranspose, (Unitary.mem_iff.1 hU).1, one_mulVec]
     rw [h, Fintype.sum_prod_type, sum_eq_single s (fun t _ ht => by simp [vec, ht]) (by simp)]
-    simpa [vec] using hψ
+    simp [vec]
   rw [sum_coef_sq]
   simp only [hv, sum_const, card_univ, Fintype.card_fun, ZMod.card, nsmul_eq_mul]
   push_cast
   field_simp
+
+/-- For a unitary `U` and a unit vector `ψ` the probabilities `∑_b ‖(coef U x z ψ) b‖²` sum to `1`.
+-/
+theorem sum_coef_sq_eq_one {U : Matrix ((ι → F2) × B) ((ι → F2) × B) ℂ} (hU : U ∈ unitary _)
+    {ψ : B → ℂ} (hψ : ∑ b, ‖ψ b‖ ^ 2 = 1) : ∑ x, ∑ z, ∑ b, ‖(coef U x z *ᵥ ψ) b‖ ^ 2 = 1 := by
+  rw [sum_coef_sq_eq hU, hψ]
 
 end FrameSquaring
