@@ -1,0 +1,6 @@
+size L 21 failures at s = half-1: 0 / 4000  at s = half: 41 / 4000
+size L 23 failures at s = half-1: 0 / 4000  at s = half: 63 / 4000
+size L 25 failures at s = half-1: 0 / 4000  at s = half: 43 / 4000
+size L 27 failures at s = half-1: 0 / 4000  at s = half: 87 / 4000
+size L 29 failures at s = half-1: 0 / 4000  at s = half: 50 / 4000
+size L 31 failures at s = half-1: 0 / 4000  at s = half: 90 / 4000

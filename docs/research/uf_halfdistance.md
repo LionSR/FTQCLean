@@ -205,8 +205,10 @@ per key):
 | frontier | 979 | 0 |
 | nodes | 29797 | 2, both vacuous: no cycle longer than 2s |
 
-**Open lemma:** a run of weighted growth with tie "all", for the keys size, bedges and frontier,
-has total deficiency δ ≤ 1. By (b), this lemma would prove Theorem 1 for these rules.
+**Lemma needed (corrected in §7):** a run of weighted growth with tie "all" has deficiency
+δ ≤ 1 within each final cluster. By (b), this would prove Theorem 1 for the rule. The original
+statement, "total deficiency per run ≤ 1", is false: two disjoint gadgets give δ = 2 with no
+failure. For the keys `bverts` (DN's) and `size`, even the per-cluster lemma fails; see §7.
 
 **Lean counterexample** (`FTQCLean/Binary/UnionFindRingCounterexample.lean`,
 `UnionFind.Ring.ring_counterexample`). Weighted growth with adversarial ties, where a round grows
@@ -277,3 +279,43 @@ cluster, and the counterexamples above have δ = 2 within one cluster.
 | grow one cluster of smallest boundary size | Theorem 1 holds (`UnionFind.uf_corrects_sequential`) |
 | grow every cluster of smallest boundary size | Theorem 1 fails (13-ring above) |
 | grow any nonempty subset of them | Theorem 1 fails (5-ring, `UnionFind.Ring.ring_counterexample`) |
+
+## 8. What DN claim, and how far below d/2 the weighted rule fails
+
+**What DN claim** (arXiv:1709.06218v3, pdftotext of the arXiv PDF):
+- **Theorem 1** is stated for Algorithm 1: "If t + 2s < d, Algorithm 1 can correct …". Its proof
+  is for uniform growth.
+- **§5** states only that weighted growth "improves the threshold of the 2d toric code from 9.2%
+  to 9.9% for phase-flip errors and from 2.4% to 2.6% with faulty-syndrome measurements", and that
+  it "can also be implemented in almost-linear time". It never says that weighted growth keeps
+  Theorem 1.
+- **The abstract** says "We prove that our algorithm performs optimally for errors of weight up to
+  (d − 1)/2 and for loss of up to d − 1 qubits", and then "Numerically, we obtain a threshold of
+  9.9% for the 2d-toric code with perfect syndrome measurements and 2.6% with faulty measurements".
+  The introduction repeats the 9.9% and 2.6%. These are the weighted-growth thresholds, so the
+  abstract's "our algorithm" refers to two variants: the guarantee is proved for uniform growth,
+  and the thresholds are for weighted growth.
+- **The conclusion** makes no claim about correction radius.
+
+So this is a caveat on an ambiguous abstract, not a refutation of a stated theorem. The weighted
+version, which gives the headline thresholds, does not have the guarantee of Theorem 1 when ties
+are grown together.
+
+**Effective distance on rings** (S = 0, d = L, t = 0, key `bverts`, tie "all"):
+
+| d | Smallest failing s | Method |
+|---|---|---|
+| ≤ 11 | none (Theorem 1 holds) | exhaustive (`ringmin.py`) |
+| 13, 15, 17, 19, 21 | (d − 1)/2 | exhaustive (`effdist.py`) |
+| 21–31 | none found at (d − 1)/2 − 1 | 4000 random errors per d; at s = (d − 1)/2, 6–11% of random errors fail |
+| 21–41 | none found at (d − 1)/2 − 1 or − 2 | hill-climbing on the largest fully grown run (`effclimb.py`) |
+
+For the hill-climbing rows, the largest fully grown run of the ring is d − 1 at s = (d − 1)/2 − 1,
+and d − 3 at s = (d − 1)/2 − 2 for every d except d = 29 (where it is d − 4). It never reaches d.
+The key `size` behaves the same: no failure at (d − 1)/2 − 1 for d = 21–31, and 1–2% failures at
+(d − 1)/2.
+
+So on rings the failure is a boundary effect. The grown erasure exceeds 2s by a bounded amount
+(about 2 edges), so only the last step s = (d − 1)/2 is lost: the guaranteed radius of the
+weighted rule is (d − 1)/2 − 1. Rings of length 23 and the toric and planar codes beyond d = 9
+were not searched exhaustively.
