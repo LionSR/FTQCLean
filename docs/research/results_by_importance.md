@@ -1692,7 +1692,8 @@ and none of this has been refereed.
   blocks; same threshold and bound as one memory (rate `2p` if the blocks fail separately).
   Pauli frames only (state vectors next), perfect encoded start, two blocks; Ponarovsky
   2610.38847 claims more with measured syndromes, new here are the measurement-free circuit and
-  the formal proof; not yet refereed;
+  the formal proof; refereed correct (`referee_dklp_cnot.md`: Part 5 as mathematics, the Lean
+  statements faithful, the in-place generalizations keep every earlier statement);
   LongRange refereed faithful to
   AKP (addendum in `referee_dklp_hamiltonian.md`). Statement refereed faithful
   (`referee_dklp_hamiltonian.md`: no hidden triviality, `η` is exactly the AGP/AKP noise strength
