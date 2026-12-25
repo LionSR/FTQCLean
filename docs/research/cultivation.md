@@ -231,10 +231,14 @@ common generator (`VerifiedCat.colorCode_check`, `VerifiedCat.octagon_cultivatio
 `VerifiedCat.Check.VerifiedFor`), at every distance; those parities are not nearest-neighbour. The
 `2 k + 1` repetitions of the round there are for an unencoded input only.
 
-Not proved: fewer than `2 k + 1` rounds for the local check of `M`. Its parities follow one path
-through the qubits; a fault in the growth of the cat flips all cat qubits beyond one point, which
-one parity a round sees, and one ancilla fault a round hides it: `R + 1` faults leave an operator on
-about half the qubits. For any planar layout of one cat with bounded degree, a region of `~d` qubits
+The obstruction for the local check of `M` (`FTQCLean/FT/VerifiedCat/CutFault.lean`,
+`OctagonCut.lean`). `VerifiedCat.Check.tree_cut_state`, `Check.tree_cut_run`: for any check whose
+cat grows along a tree, a flip after one CNOT gate of the growth and a flip before each measurement
+of a parity that crosses the cut are `1 + |X|` faults after which the data are left in a multiple of
+`E₀ v + E₁ v`, `E₀` and `E₁` applying `U X U†` on the two sides of the cut. `VerifiedCat.comb_cut`:
+for the comb, `k ≥ 1`, exactly one parity a round crosses the cut at the first connector, so `R + 1`
+faults leave `E₀ (v + M v)`, with `E₀` on the data off the row `0` (`VerifiedCat.mem_cutSet`).
+Not proved: that the projection of `E₀ ψ` onto the code is not a multiple of `ψ`. For any planar layout of one cat with bounded degree, a region of `~d` qubits
 has a boundary of `O(√d)` parities, which suggests `R = Ω(√d)` for a single cat; not proved.
 
 ## The probability of acceptance
