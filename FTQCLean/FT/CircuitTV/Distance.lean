@@ -54,6 +54,12 @@ noncomputable def rMask (τ : Fin (T + 1)) (U : Finset (Fin S.sh.nZ)) :
 theorem zSupp_rMask (τ : Fin (T + 1)) (U : Finset (Fin S.sh.nZ)) : ZSupp (rMask τ U) :=
   ZSupp.sum _ fun b _ => zSupp_mZ τ b
 
+theorem dReg_rMask (τ : Fin (T + 1)) (U : Finset (Fin S.sh.nZ)) (r : ℕ) :
+    dReg (rMask τ U) r = if r ≤ τ.val then zU τ U else 0 := by
+  rw [rMask, dReg_sum]
+  simp only [dReg_mZ]
+  split_ifs <;> simp [zU]
+
 omit [DecidableEq V] [Fintype V] in
 theorem zAt_sum {ι : Type*} (U : Finset ι) (f : ι → V → F2) (o : Option V) :
     zAt (∑ i ∈ U, f i) o = ∑ i ∈ U, zAt (f i) o := by
