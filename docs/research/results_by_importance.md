@@ -1260,8 +1260,11 @@ and none of this has been refereed.
   (`constant_depth_overhead.md`, paper only, not refereed). In their model (no mid-circuit
   measurement, fresh qubits, block-wise decoding of each output from `r ≤ log^(2−δ)(1/ε)` qubits),
   simulating a depth-2 Bell-sampling circuit to error `ε` needs depth `≥ c δ log log(1/ε)`, so
-  constant overhead uniform in `ε` fails there; one imported concentration step for shallow
-  quantum circuits (arXiv:2204.03455) is still to be checked. The same holds for classical
+  constant overhead uniform in `ε` fails there. Refereed (`referee_constant_depth.md`): three
+  fixable errors (Le Cam instead of the Hellinger step; the Poincaré inequality of
+  arXiv:2204.03455, Prop. III.2 and eq. (12), instead of a sub-Gaussian bound they do not prove;
+  Efron–Stein instead of McDiarmid), after which the bound is unconditional; it covers
+  `Θ(log)`-size blocks but not AB's own recursive scheme (blocks of about `(log 1/ε)^2.8`). The same holds for classical
   circuits, so this does not address the fixed-`ε` reading ABO meant; that stays open. Also: with
   noiseless polynomial-time post-processing, any depth lower bound for a no-input task implies a
   classical sampling lower bound (a barrier).
