@@ -69,7 +69,19 @@ The `H` route at `n = 10` (`0.689`) is the best non-`T` route found, still above
   isomorphism from the `networkx` atlas, every set of neighbours of the reference, every `H`
   pattern: `33 728`, `628 992` and `16 971 264` codes for `n = 5, 6, 7`): at `r = 0.654` no code
   has `r' > r` on the `T` route or crosses the edge plane on the `H` route. This repeats Rall's
-  `n = 5` result and extends it to `n = 6, 7`, for one round with one accepted syndrome.
+  `n = 5` result and extends it to `n = 6, 7`, for one round with one accepted syndrome. For
+  `n = 5, 6` the same holds at each of `41` points `r = 0.578, 0.5799, …, 0.654` (step `0.0019`),
+  so no such code improves anywhere on that grid, by either route; for `n = 7` only `r = 0.654`
+  was run.
+
+Exact statement of the null result: no `[[n, 1]]` stabilizer code with `n ≤ 7`, used once with one
+accepted syndrome and a Clifford correction, takes a `T`-axis state of radius `0.654` to a state
+of larger `T` projection or across an edge plane of the octahedron (for `n ≤ 6`, the same on the
+grid above). Since beating `√(3/7)` on the `T` route needs an improving step at every radius up to
+`√(3/7)`, in particular at `0.654`, no iteration of such single-round protocols with `n ≤ 7` beats
+`√(3/7)`; on the `H` route, starting from `0.654` (or a grid point for `n ≤ 6`) does not reach
+Reichardt's region in one step. Not excluded: multi-round schemes whose intermediate states are
+off the `T` axis, codes with more logical qubits, `n ≥ 8`.
 * The nearest misses on the `H` route are the star graphs (repetition codes, Reichardt's `ZZ` code
   for `n = 2`): with the best syndrome, `max(|v_a| + |v_b|)` tends to `1` from below as `n` grows,
   at every `r` (`0.9886, 0.9942` at `r = 0.6, 0.654` for `n = 7`; `0.9999` for `n = 14`), but
