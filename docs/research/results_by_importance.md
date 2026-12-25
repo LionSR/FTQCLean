@@ -369,7 +369,8 @@ and none of this has been refereed.
      odd weights are needed. `TwoBlockDiagonalGates.four_mul_eq_zero`: for any CSS code whose X
      checks cover every qubit and whose `C_Z^⊥` has full Schur square, every such gate uses only
      powers of `S`, hence is Clifford; a computer scan finds the Schur square full for every
-     weight-6 bivariate bicycle code with `k > 0` and `ℓm ≤ 30` (about 25,000 codes; not in Lean).
+     weight-6 bivariate bicycle code with `k > 0` for the eight pairs `(ℓ, m)` listed in
+     `docs/research/bbt/README.md`, up to `(5, 6)` (25,832 codes; not in Lean).
      Not proved: non-diagonal gates, levels above 3, `CCZ` for general odd weights. Fu–Zheng–Li–Liu,
      arXiv:2507.16797, prove the analogue for hypergraph products; arXiv:2611.31953 uses the same
      Schur-square mechanism for qudit codes with `p ≥ 5`; no such statement for these qubit codes
