@@ -102,15 +102,16 @@ The note's count multiplies worst cases that do not occur together:
 Per location type, the counts are at most 30 (`CCZ`/`CCX`) and at most 36 (CNOT), before using
 overlaps. With the note's own cause sets, the exact maxima computed by the script's counting code
 are **`κ = 203`** (the `M` sets; the `N` sets have 49) and **`β = 24`**, the same for `L = 3, 4, 5`.
-The cause sets have radius at most 2, so `L = 5` has no wrap-around and the values hold for every
-`L ≥ 5`. The threshold improves:
+The cause sets are local and translation-invariant, and the counts do not change from `L = 3` to
+`L = 5`. I expect them to hold for every larger `L`; a short locality argument should be written
+out. The threshold improves:
 
 | | Rate | Threshold |
 |---|---|---|
 | Note | `338 p^{1/102}` | `(θ/338)^{102}` |
 | Sharpened | `203 p^{1/24}` | `(θ/203)^{24}` |
 
-That is still tiny, but about 80 orders of magnitude better in the exponent. Further gains are
+That is still tiny, but the exponent drops from 102 to 24. Further gains are
 possible from smaller cause sets (for example a CNOT order that shortens copy paths), or from a
 Lemma 3 that counts distinct locations rather than `|A|/β`. The note should state `κ = 203`,
 `β = 24` with this justification, or keep 338/102 explicitly as crude bounds.
