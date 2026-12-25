@@ -65,9 +65,20 @@ a pattern of `H`.
 
 The `H` route at `n = 10` (`0.689`) is the best non-`T` route found, still above `√(3/7)`.
 
+* Exhaustive over all graph codes with `H` patterns for `n ≤ 7` (`exh.c`; data graphs up to
+  isomorphism from the `networkx` atlas, every set of neighbours of the reference, every `H`
+  pattern: `33 728`, `628 992` and `16 971 264` codes for `n = 5, 6, 7`): at `r = 0.654` no code
+  has `r' > r` on the `T` route or crosses the edge plane on the `H` route. This repeats Rall's
+  `n = 5` result and extends it to `n = 6, 7`, for one round with one accepted syndrome.
+* The nearest misses on the `H` route are the star graphs (repetition codes, Reichardt's `ZZ` code
+  for `n = 2`): with the best syndrome, `max(|v_a| + |v_b|)` tends to `1` from below as `n` grows,
+  at every `r` (`0.9886, 0.9942` at `r = 0.6, 0.654` for `n = 7`; `0.9999` for `n = 14`), but
+  crosses `1` only from `r ≈ 0.717` (even `n`). The outputs approach the edge plane without
+  crossing it.
+
 ## Not done
 
-Exhaustive search over graph codes with `H` patterns up to isomorphism for `n ≥ 6`; codes with
+Exhaustive search for `n ≥ 8` (`12 346` data graphs, about `8 · 10⁸` codes); codes with
 more than one logical qubit; acceptance of several syndromes with different corrections (cannot
 help the threshold of one round, but can in multi-round schemes mixing protocols); exact rational
 fixed points (the thresholds above are by bisection to `10⁻⁷`).
