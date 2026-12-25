@@ -40,21 +40,21 @@ theorem E_S (hr1 : ∑ c, r c = 1) (φ : Fin n → α → ℝ) (hφ : ∀ i, ∑
   simp only [one_mul] at this
   rw [this, hφ, mul_zero]
 
+/-- A power of the partial sum `S_j` is independent of a function of the `j`-th coordinate. -/
+theorem E_S_pow_mul (hr1 : ∑ c, r c = 1) (φ : Fin n → α → ℝ) {j : ℕ} (hjn : j < n) (a : ℝ)
+    (m : ℕ) (g : α → ℝ) :
+    E r (fun x => a * S φ j x ^ m * g (x ⟨j, hjn⟩)) =
+      a * E r (fun x => S φ j x ^ m) * ∑ c, r c * g c := by
+  rw [KolmogorovMaximal.E_mul_coord hr1 ⟨j, hjn⟩ (fun x => a * S φ j x ^ m)
+    (fun x c => by simp only [S_update φ (i := ⟨j, hjn⟩) le_rfl x c]) g, E_smul]
+
 /-- The fourth-moment recursion. -/
 theorem E_pow_four_succ (hr1 : ∑ c, r c = 1) (φ : Fin n → α → ℝ)
     (hφ : ∀ i, ∑ c, r c * φ i c = 0) {j : ℕ} (hjn : j < n) :
     E r (fun x => S φ (j + 1) x ^ 4) = E r (fun x => S φ j x ^ 4) +
       6 * E r (fun x => S φ j x ^ 2) * v r φ ⟨j, hjn⟩ + μ r φ ⟨j, hjn⟩ := by
   set i : Fin n := ⟨j, hjn⟩
-  have hinv : ∀ (m : ℕ) (x : Fin n → α) (c : α),
-      S φ j (Function.update x i c) ^ m = S φ j x ^ m := fun m x c => by
-    rw [S_update φ (show j ≤ (i : ℕ) from le_rfl) x c]
-  have key : ∀ (a : ℝ) (m p : ℕ), E r (fun x => a * S φ j x ^ m * φ i (x i) ^ p) =
-      a * E r (fun x => S φ j x ^ m) * ∑ c, r c * φ i c ^ p := by
-    intro a m p
-    have := KolmogorovMaximal.E_mul_coord hr1 i (fun x => a * S φ j x ^ m)
-      (fun x c => by simp only [hinv]) (fun c => φ i c ^ p)
-    rw [this, E_smul]
+  have key := fun (a : ℝ) (m p : ℕ) => E_S_pow_mul hr1 φ hjn a m fun c => φ i c ^ p
   have e : (fun x => S φ (j + 1) x ^ 4) = fun x =>
       1 * S φ j x ^ 4 * φ i (x i) ^ 0 + (4 * S φ j x ^ 3 * φ i (x i) ^ 1 +
         (6 * S φ j x ^ 2 * φ i (x i) ^ 2 + (4 * S φ j x ^ 1 * φ i (x i) ^ 3 +

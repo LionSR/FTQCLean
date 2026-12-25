@@ -50,21 +50,15 @@ theorem E_Q_sq_succ (hr1 : ∑ c, r c = 1) (φ : Fin n → α → ℝ) {j : ℕ}
     E r (fun x => Q φ (j + 1) x ^ 2) = E r (fun x => Q φ j x ^ 2) +
       2 * E r (fun x => Q φ j x) * v r φ ⟨j, hjn⟩ + μ r φ ⟨j, hjn⟩ := by
   set i : Fin n := ⟨j, hjn⟩
-  have hinv : ∀ (m : ℕ) (x : Fin n → α) (c : α),
-      Q φ j (Function.update x i c) ^ m = Q φ j x ^ m := fun m x c => by
-    simp only [Q]
-    rw [S_update _ (show j ≤ (i : ℕ) from le_rfl) x c]
-  have key : ∀ (a : ℝ) (m p : ℕ), E r (fun x => a * Q φ j x ^ m * φ i (x i) ^ p) =
-      a * E r (fun x => Q φ j x ^ m) * ∑ c, r c * φ i c ^ p := by
-    intro a m p
-    have := KolmogorovMaximal.E_mul_coord hr1 i (fun x => a * Q φ j x ^ m)
-      (fun x c => by simp only [hinv]) (fun c => φ i c ^ p)
-    rw [this, E_smul]
+  have key := fun (a : ℝ) (m p : ℕ) =>
+    E_S_pow_mul hr1 (fun i c => φ i c ^ 2) hjn a m fun c => φ i c ^ p
   have e : (fun x => Q φ (j + 1) x ^ 2) = fun x =>
       1 * Q φ j x ^ 2 * φ i (x i) ^ 0 + (2 * Q φ j x ^ 1 * φ i (x i) ^ 2 +
         1 * Q φ j x ^ 0 * φ i (x i) ^ 4) := by
     funext x; rw [Q_succ φ hjn]; ring
-  rw [e, E_add, E_add, key, key, key]
+  rw [e, E_add, E_add]
+  simp only [Q]
+  rw [key, key, key]
   simp only [pow_zero, mul_one, pow_one, one_mul]
   rw [E_const hr1, hr1]
   simp only [v, μ, i]

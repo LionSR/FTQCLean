@@ -137,6 +137,12 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Joint computation | Components with a common clock, each of which may use the earlier outcomes of all others: if every component has total probability one for all causal answers of the others, then the products of their weights sum to one | `CausalProduct.sum_prod` |
 | Joint computation | All factories and the main computation with one clock and one adversary, whose errors may depend on the earlier outcomes of all parts: the joint outcome law is a probability law, and it is the ideal one if no factory fails and the output is exact | `ConstantOverheadProtocol.JointStrategy`, `ConstantOverheadProtocol.JointRun.sum_law`, `ConstantOverheadProtocol.JointRun.law_eq` |
 | Joint computation | Under local stochastic noise the mean joint law is within `ε` of the ideal one. It is the last part of the main theorem | `ConstantOverheadProtocol.sum_abs_mean_joint_le`, `ConstantOverheadProtocol.constant_overhead_universal_timed_law` |
+| Joint computation | An extraction round on two sets of blocks is the product of two rounds. Blocks without errors keep their state | `ConstantOverheadProtocol.extractionRound_blkTensor`, `ConstantOverheadProtocol.extractionRound_idle` |
+| Joint computation | In the main computation all blocks are in the encoded state from the step 0. In a real circuit the block `b` exists only from the round `pt b` on. If the errors on `b` before that round are zero, as in a circuit without locations there, the outcome law is the same | `ConstantOverheadProtocol.bornRun`, `ConstantOverheadProtocol.circRun_eq_bornRun`, `ConstantOverheadProtocol.AdaptiveRun.recLaw_eq_bornRun` |
+| Joint computation | One circuit on the qubits of all factories, with the events in the order of a common clock. The probabilities do not depend on the order, so the factories can act first. Their outputs are then in a product state on every record | `ConstantOverheadProtocol.circuitProb`, `ConstantOverheadProtocol.circuitProb_eq`, `ConstantOverheadProtocol.sum_facState` |
+| Joint computation | Every event of this circuit is a complete measurement that depends only on earlier outcomes. So the Born probabilities have the sum one on every fault path, also if a factory fails | `CausalProduct.sum_trace_foldl`, `ConstantOverheadProtocol.sum_cellOp`, `ConstantOverheadProtocol.sum_circuitProb_eq_one` |
+| Joint computation | If no factory fails, the Born probabilities of this circuit are the product form of the joint law. The main theorem holds with the law of this circuit on every fault path | `ConstantOverheadProtocol.circuitProb_eq_mul`, `ConstantOverheadProtocol.constant_overhead_universal_circuit_law` |
+| Joint computation | A computation that gets each ancilla just before its step, and one that has all ancillas from the start, have the same state | `AncillaFromStart.runAll_eq` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
@@ -145,25 +151,10 @@ is why every output ends with a wait: the leading error correction of a wait act
 
 * **Places that depend on outcomes.** The set of the faulty locations has a law that does not depend
   on the outcomes. Only the Pauli error at each of them can depend on earlier outcomes.
-* **The product form of the joint law.** The factories and the main computation run at the same time
-  on disjoint qubits, and the outputs of a factory go to the main computation when it has ended. The
-  probability of a joint record is defined as the product of the probabilities of the parts, each
-  with the errors chosen on the joint record (`ConstantOverheadProtocol.JointRun.law`). It is not
-  derived from the state of one circuit on all qubits.
-  Proved is the case without a handover: under operations that act on one part each, a product state
-  stays a product, and the probability of a record is the product of those of the parts
-  (`CausalProduct.trace_run_piKron`). For the handover the state of a factory is known: on every
-  record its output is the weight times a pure state (`CDist.Branch.trace_physState`), without
-  correlation with the other qubits (`CDist.Branch.trace_physState_mul`). Missing are:
-  1. The main computation as Kraus operators on one register that has all ancillas from the start.
-     No operation before the step `t` acts on the ancilla of the step `t`, so the outcome law should
-     be the same as with ancillas that come one by one.
-  2. The blocks before their preparation, see the next item.
-* **Blocks before their preparation.** In the main computation all blocks are in the encoded state
-  from the step 0, and every step has a noisy extraction round on every block. But the factory of the
-  block `b` delivers only at the round `pt b`. A real circuit has no locations on `b` before. If the
-  errors of the model there are zero, then these rounds should have the outcome 0 and leave the block
-  unchanged. This is not proved.
+* **Parts of the circuit that are one operator.** An extraction round with its fresh check qubits is
+  one operator on the blocks. The known corrections of the outputs of the factories have no faults
+  and take no time, and the faults of the gates and measurements of a teleportation are errors at
+  the two halves of the ancilla.
 * **Outcomes inside one round.** All check outcomes of a round become known at one time. If the
   blocks are measured one after the other, an adversary could use the first outcomes in the same
   round. The theorems do not cover this. The source does not ask for it: its adversary chooses the
@@ -209,7 +200,8 @@ The source allows adversarial local stochastic noise. Here the faults are Pauli 
 do not depend on the measurement outcomes. The Pauli errors can depend on earlier outcomes, with the
 restriction on the factories under "Not proved".
 
-The proved theorem `constant_overhead_universal_timed_law` differs from this goal in three points.
+The proved theorems `constant_overhead_universal_timed_law` and
+`constant_overhead_universal_circuit_law` differ from this goal in three points.
 The circuit `L` consists of `H`, `T`, `T†` and `CNOT` gates and is measured at the end only. The
 noise is as described above. The computation is longer than `L` by a factor of
 about `(κ / R + η) W`, the distance between the gates.
