@@ -283,6 +283,28 @@ theorem eq_zero_of_sum_choose {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
       simpa using h0
     · exact hzW w hw
 
+/-- **Delsarte's moment argument.** Let `c` be a function on a finite set with a weight `N` that
+vanishes only at `u₀`. If `c` is supported on `u₀` and on the points with weight in `W`, and its
+binomial moments of order at most `|W|` vanish, then `c u₀ = 0`. -/
+theorem eq_zero_of_sum_mul_choose {R U : Type*} [CommRing R] [IsDomain R] [CharZero R] [Fintype U]
+    {N : U → ℕ} {u₀ : U} (h₀ : ∀ u, N u = 0 ↔ u = u₀) (c : U → R) {W : Finset ℕ} (hW : 0 ∉ W)
+    (hc : ∀ u, u ≠ u₀ → c u ≠ 0 → N u ∈ W)
+    (h : ∀ i ≤ #W, ∑ u, c u * ((N u).choose i : R) = 0) : c u₀ = 0 := by
+  classical
+  have := eq_zero_of_sum_choose (insert 0 W) (fun w => ∑ u with N u = w, c u) (fun i hi => ?_) 0
+    (mem_insert_self _ _)
+  · rwa [show (univ.filter fun u => N u = 0) = {u₀} by ext; simp [h₀], sum_singleton] at this
+  · rw [card_insert_of_notMem hW] at hi
+    rw [← h i (Nat.lt_succ_iff.1 hi)]
+    simp only [sum_filter, sum_mul, ite_mul, zero_mul]
+    rw [sum_comm]
+    refine sum_congr rfl fun u _ => ?_
+    rw [sum_ite_eq]
+    split_ifs with hu
+    · rfl
+    · rw [mem_insert, not_or, h₀] at hu
+      rw [not_not.1 fun h => hu.2 (hc u hu.1 h), zero_mul]
+
 /-! ### The Assmus–Mattson theorem -/
 
 /-- The weight distribution of the words of `D` vanishing on `T`. -/
