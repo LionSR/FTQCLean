@@ -1508,26 +1508,21 @@ theorem cleanDetObsProb_deterministic_of_isStateDeterministic {D O : Type}
   · rw [ite_eq_right hx]
     exact hprob_zero x hx
 
-/-- **Detector determinism on code states**: if every detector of `δ` is a deterministic commuting
-check for `S`, there is a reference syndrome `d₀` such that, on every code state of `S`, the clean
-detector-observable distribution vanishes off the syndrome `d₀`, whatever the observables are. -/
-theorem cleanDetObsProb_eq_zero_of_isDeterministic {D O : Type}
+/-- **Detector determinism on code states**: if the back-propagated operator of every detector is
+a stabilizer of `S`, then on every code state of `S` the noiseless detectors are `0`, whatever the
+observables are. -/
+theorem cleanDetObsProb_eq_zero_of_mem {D O : Type}
     [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
-    (c : FlatCircuit Q) (hc : MeasHermitian c) (δ : DetectorData c D O) (S : StabCode Q)
-    (hdet : δ.IsDeterministic S)
-    (hcommD : ∀ d : D, IsCommutingCheck c (δ.det.row d)) :
-    ∃ d₀ : D → F2,
-      ∀ {ψ : (Q → F2) → ℂ}, ψ ∈ S.codeSpace →
-        ∀ (d : D → F2) (o : O → F2), d ≠ d₀ →
-          cleanDetObsProb c δ (Matrix.vecMulVec ψ (star ψ)) (d, o) = 0 := by
-  have hd_ex : ∀ d : D, ∃ b : F2, Pauli.signed b (backPropPauli c (δ.det.row d)) ∈ S :=
-    fun d => exists_signed_backPropPauli_mem c hc (hcommD d) (hdet d)
-  choose d₀ hd₀ using hd_ex
-  refine ⟨d₀, fun {ψ} hψ d o hne => ?_⟩
+    (c : FlatCircuit Q) (hc : MeasHermitian c) (δ : DetectorData c D O) {S : StabCode Q}
+    (hcommD : ∀ d : D, IsCommutingCheck c (δ.det.row d))
+    (hdet : ∀ d : D, backPropPauli c (δ.det.row d) ∈ S) {ψ : (Q → F2) → ℂ}
+    (hψ : ψ ∈ S.codeSpace) (d : D → F2) (o : O → F2) (hne : d ≠ 0) :
+    cleanDetObsProb c δ (Matrix.vecMulVec ψ (star ψ)) (d, o) = 0 := by
   refine cleanDetObsProb_eq_zero c δ fun r hr => ?_
-  obtain ⟨k, hk⟩ := Function.ne_iff.1 fun h : δ.det *ᵥ r = d₀ =>
+  obtain ⟨k, hk⟩ := Function.ne_iff.1 fun h : δ.det *ᵥ r = 0 =>
     hne ((congrArg Prod.fst hr).symm.trans h)
-  exact branchOp_mulVec_eq_zero c hc hψ (hcommD k) (hd₀ k) hk
+  exact branchOp_mulVec_eq_zero c hc hψ (hcommD k) (b := 0)
+    (by rw [Pauli.signed_zero]; exact hdet k) hk
 
 /-- End-to-end `dem_sound_law` specialized directly to any normalized stabilizer code state
 `ψ ∈ S.codeSpace` with `DetectorData.IsStateDeterministic` and commuting checks. -/

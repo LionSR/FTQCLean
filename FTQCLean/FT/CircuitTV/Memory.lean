@@ -187,15 +187,6 @@ theorem sum_zAt_tX (z : V → F2) (r : Fin (T + 1)) (a : Fin S.sh.nX) :
   · simp [zAt]
   · simp [zAt]
 
-theorem sum_zAt_tZ (z : V → F2) (r : Fin (T + 1)) (b : Fin S.sh.nZ) :
-    ∑ k, zAt z (S.tZ r b k) = S.hZ r b ⬝ᵥ z := by
-  simp only [TSched.hZ, dotProduct, Finset.sum_mul, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rcases S.tZ r b k with _ | q
-  · simp [zAt]
-  · simp [zAt]
-
 /-- The pull-back of the final readout parity `Σ_q z q · M_q` to step `s`. -/
 noncomputable def readoutRegion (z : V → F2) (s : ℕ) : Qb V S.sh T → F2 :=
   ∑ q, z q • (circT S).zR s (code (Sum.inr q : Slot V S.sh T) - s) (Pi.single (dq q) 1)

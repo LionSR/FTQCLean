@@ -343,22 +343,6 @@ theorem threshold_le_one_memDelta (W cX cZ : ℕ) :
   have h1 : (1 : ℝ) ≤ 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) := by nlinarith
   exact inv_le_one_of_one_le₀ (one_le_pow₀ h1)
 
-/-- Below the circuit threshold, `2 e Δ √p < 1`. -/
-theorem one_sub_sqrt_pos_memDelta {W cX cZ : ℕ} {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < ((2 * Real.exp 1 * (memDelta W cX cZ : ℝ)) ^ 2)⁻¹) :
-    0 < 1 - 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * Real.sqrt p := by
-  have hΔ := memDelta_pos W cX cZ
-  have hA : 0 < 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) := by positivity
-  have hs : Real.sqrt p < (2 * Real.exp 1 * (memDelta W cX cZ : ℝ))⁻¹ := by
-    have := Real.sqrt_lt_sqrt hp0 hp
-    rwa [Real.sqrt_inv, Real.sqrt_sq hA.le] at this
-  have : 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * Real.sqrt p < 1 :=
-    calc 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * Real.sqrt p
-        < 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * (2 * Real.exp 1 * (memDelta W cX cZ : ℝ))⁻¹ :=
-          mul_lt_mul_of_pos_left hs hA
-      _ = 1 := mul_inv_cancel₀ hA.ne'
-  linarith
-
 /-- **The degree bound of a detector error model with the footprint relation of the layout**: every
 detector flipped by a mechanism is related to its location by `Rel`. -/
 theorem degree_le_memDelta {R : Type*} [Fintype R]

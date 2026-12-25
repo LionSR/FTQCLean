@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitMemory.Degree
-import FTQCLean.FT.Noise.Exclusive
+import FTQCLean.FT.ParityLower
 
 /-!
 # Location-wise depolarizing noise on the memory circuit
@@ -20,14 +20,11 @@ rate `p` per mechanism.
 ## Main definitions
 
 * `CSSExtraction.depolWeight`: the location-wise depolarizing noise of strength `p`.
-* `CSSExtraction.clusterBound`: the upper bound of cluster decoding.
-* `CSSExtraction.depolTerm`: the weight `C(N, k) (p / 16)^k (1 - p)^k` of the lower bounds.
+* `CSSExtraction.depolTerm`: the weight `splitCount N k (p / 16)^k (1 - p)^k` of the lower bounds.
 
 ## Main results
 
 * `CSSExtraction.isLocalStochastic_depolWeight`: it is local stochastic with rate `p`.
-* `CSSExtraction.eventually_cubic_bound_le`: below threshold the cluster bound with at most
-  `K (d + 1)^3` mechanisms tends to zero with `d`.
 -/
 
 open Finset
@@ -55,52 +52,55 @@ theorem isLocalStochastic_depolWeight {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) 
       ≤ 16 * (p / 16) := mul_le_mul_of_nonneg_right h' (by positivity)
     _ ≤ 1 := by linarith
 
-/-- **The asymptotic tail bound**: below threshold, the cluster bound with at most `K (d + 1)^3`
-fault mechanisms tends to zero with the distance. -/
-theorem eventually_cubic_bound_le {K : ℝ} (hK : 0 ≤ K) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ d ≥ D, 1 ≤ d ∧ ∀ N : ℝ, N ≤ K * ((d : ℝ) + 1) ^ 3 →
-      N / (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
-          (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
-          (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ≤ ε := by
-  have hΔ := memDelta_pos 4 4 4
-  have hE : 0 < Real.exp 1 * (memDelta 4 4 4 : ℝ) := by positivity
-  set r := 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p with hr
-  have hr0 : 0 ≤ r := by positivity
-  have h1r : 0 < 1 - r := one_sub_sqrt_pos_memDelta hp0 hp
-  have hr1 : r < 1 := by linarith
-  have hlim := tendsto_pow_const_mul_const_pow_of_abs_lt_one 3
-    (by rw [abs_of_nonneg hr0]; exact hr1)
-  set δ := ε * (1 - r) * (Real.exp 1 * (memDelta 4 4 4 : ℝ)) / (8 * K + 1) with hδdef
-  have hδ : 0 < δ := by positivity
-  obtain ⟨D, hD⟩ := Filter.eventually_atTop.1 ((tendsto_order.1 hlim).2 δ hδ)
-  refine ⟨max D 1, fun d hd => ⟨by omega, fun N hc => ?_⟩⟩
-  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast (by omega : 1 ≤ d)
-  have hd3 : ((d : ℝ) + 1) ^ 3 ≤ 8 * (d : ℝ) ^ 3 :=
-    calc ((d : ℝ) + 1) ^ 3 ≤ (2 * (d : ℝ)) ^ 3 := pow_le_pow_left₀ (by positivity) (by linarith) 3
-      _ = 8 * (d : ℝ) ^ 3 := by ring
-  have hf : (d : ℝ) ^ 3 * r ^ d < δ := hD d (le_of_max_le_left hd)
-  rw [div_le_iff₀ h1r, div_mul_eq_mul_div, div_le_iff₀ hE]
-  have hd0 : 0 ≤ (d : ℝ) ^ 3 * r ^ d := by positivity
-  calc N * r ^ d
-      ≤ (8 * K + 1) * (d : ℝ) ^ 3 * r ^ d :=
-        mul_le_mul_of_nonneg_right (by nlinarith) (pow_nonneg hr0 d)
-    _ = (8 * K + 1) * ((d : ℝ) ^ 3 * r ^ d) := by ring
-    _ ≤ (8 * K + 1) * δ := mul_le_mul_of_nonneg_left hf.le (by positivity)
-    _ = ε * (1 - r) * (Real.exp 1 * (memDelta 4 4 4 : ℝ)) := by
-        rw [hδdef]; field_simp
-
-/-- **The cluster bound** `M / (e Δ) · (2 e Δ)^D p^⌈D/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)` on the
-decoded error of a circuit with `M` fault mechanisms, decoding-graph degree at most `Δ` and circuit
-distance at least `D` under local-stochastic noise of strength `p`. -/
-noncomputable def clusterBound (M : ℝ) (Δ D : ℕ) (p : ℝ) : ℝ :=
-  M / (Real.exp 1 * (Δ : ℝ)) * (2 * Real.exp 1 * (Δ : ℝ)) ^ D * p ^ ((D + 1) / 2) *
-    (1 + 2 * Real.exp 1 * (Δ : ℝ)) / (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p)
-
-/-- `C(N, k) (p / 16)^k (1 - p)^k`: up to this factor depolarizing noise of strength `p` puts the
-same weight on a set of `N` faults at different locations and on the empty set, split into `k` and
-`N - k` faults. -/
+/-- `a_N(k) = splitCount N k (p / 16)^k (1 - p)^k`: under depolarizing noise of strength `p`, the
+weight of the splits of `N` faults at different locations into two parts of at most `k` faults. -/
 noncomputable def depolTerm (N k : ℕ) (p : ℝ) : ℝ :=
-  (N.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)
+  (splitCount N k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)
+
+theorem depolTerm_nonneg (N k : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) : 0 ≤ depolTerm N k p :=
+  mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (by positivity) (pow_nonneg (by linarith) k))
+
+/-- `(p (1 - p) / 16)^k ≤ depolTerm N k p`, with a factor `2` if `N < 2k`. -/
+theorem pow_le_depolTerm {N k : ℕ} (h : N ≤ 2 * k) (hk : k ≤ N) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp1 : p ≤ 1) :
+    (if N < 2 * k then 2 else 1) * (p * (1 - p) / 16) ^ k ≤ depolTerm N k p := by
+  have hs : ((if N < 2 * k then 2 else 1 : ℕ) : ℝ) ≤ splitCount N k := by
+    exact_mod_cast (Nat.le_mul_of_pos_right _ (Nat.choose_pos hk)).trans (choose_le_splitCount h hk)
+  rw [depolTerm, ← mul_pow, show p / 16 * (1 - p) = p * (1 - p) / 16 by ring]
+  push_cast at hs
+  exact mul_le_mul_of_nonneg_right hs (pow_nonneg (by nlinarith) k)
+
+theorem depolTerm_le_one (N k : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) : depolTerm N k p ≤ 1 := by
+  rcases lt_or_ge (2 * k) N with h | h
+  · rw [depolTerm, splitCount, Icc_eq_empty (by omega), sum_empty, Nat.cast_zero, zero_mul]
+    exact zero_le_one
+  · have hs : (splitCount N k : ℝ) ≤ 4 ^ k := by
+      have h1 : splitCount N k ≤ 2 ^ N := by
+        have h2 := splitCount_eq_card (range N) k
+        rw [card_range] at h2
+        exact h2.symm.trans_le ((card_filter_le _ _).trans_eq (by rw [card_powerset, card_range]))
+      calc (splitCount N k : ℝ) ≤ 2 ^ N := by exact_mod_cast h1
+        _ ≤ 2 ^ (2 * k) := pow_le_pow_right₀ one_le_two h
+        _ = 4 ^ k := by rw [pow_mul]; norm_num
+    have hq : p / 16 * (1 - p) ≤ 1 / 4 := by nlinarith
+    have h0 : 0 ≤ p / 16 * (1 - p) := mul_nonneg (by positivity) (by linarith)
+    calc depolTerm N k p ≤ 4 ^ k * (p / 16 * (1 - p)) ^ k := by
+          rw [depolTerm, ← mul_pow (p / 16)]
+          exact mul_le_mul_of_nonneg_right hs (pow_nonneg h0 k)
+      _ = (4 * (p / 16 * (1 - p))) ^ k := (mul_pow _ _ _).symm
+      _ ≤ 1 := pow_le_one₀ (by positivity) (by linarith)
+
+/-- `n a / (1 + n a) ≤ 1 - (1 - a)^n` for `a ∈ [0, 1]`: the lower bound over `n` rounds is linear in
+`n` while `n a` is small. -/
+theorem frac_le_one_sub_pow {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (n : ℕ) :
+    n * a / (1 + n * a) ≤ 1 - (1 - a) ^ n := by
+  have h2 : 1 + n * a ≤ (1 + a) ^ n := one_add_mul_le_pow (by linarith) n
+  have h3 : (1 - a) ^ n * (1 + n * a) ≤ 1 :=
+    calc (1 - a) ^ n * (1 + n * a) ≤ (1 - a) ^ n * (1 + a) ^ n :=
+          mul_le_mul_of_nonneg_left h2 (pow_nonneg (by linarith) n)
+      _ = ((1 - a) * (1 + a)) ^ n := (mul_pow _ _ _).symm
+      _ ≤ 1 := pow_le_one₀ (by nlinarith) (by nlinarith)
+  rw [div_le_iff₀ (by positivity)]
+  nlinarith
 
 end CSSExtraction
