@@ -102,7 +102,7 @@ certificate at length `6t − 2`), its corollary `QCode.le_card_add_one_div_six_
 (`t ≤ ⌊(n+1)/6⌋`), and the even-distance part, `QCode.six_mul_add_four_le_card_of_distGE_even`
 (`FTQCLean/Quantum/Code/RainsEvenFinal.lean`). The "Moreover" statement is proved only in part:
 `QCode.not_distGE_of_card_eq_six_mul_sub_one` (`RainsMoreover.lean`) excludes `K ≥ 3` at
-`n = 6t − 1` for `t ≤ 7`; that the code is the even subcode of a `((6t−1, 1, 2t+1))` is not proved.
+`n = 6t − 1` for every `t` (`RainsMoreoverAll.lean`; first for `t ≤ 7` by kernel certificates); that the code is the even subcode of a `((6t−1, 1, 2t+1))` is not proved.
 
 ## 4. Consequences
 

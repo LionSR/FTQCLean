@@ -1423,13 +1423,15 @@ and none of this has been refereed.
   of Rains's Thm 15 holds for impure codes. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
   `((6m−1, 1, 2m+1))`, in particular `K = 2`"): its count part, no `((6t−1, K ≥ 3, 2t+1))`, is
   certified exactly for `t ≤ 25` by a two-parameter certificate (§10, constants `16t/3` and
-  `(76t+30)/15`), in Lean for `t ≤ 7` (`QCode.not_distGE_of_card_eq_six_mul_sub_one`,
+  `(76t+30)/15`), first in Lean for `t ≤ 7` (`QCode.not_distGE_of_card_eq_six_mul_sub_one`,
   Quantum/Code/RainsMoreover, with the shadow LP for codes of any dimension `K`,
   `QCode.not_distGE_of_shadowLPK`), **on paper for every `t`** (`rains_moreover_every_t.md`, not
   refereed: the same family has closed-form weights, quadratic in `m` times a falling factorial,
   and a residue proof with `z = −s/(4+3s)`; exact checks for `t ≤ 60`; refereed,
   `referee_rains_moreover.md`: correct for every `t`, by independent sympy and exact checks up to
-  `t = 90`; Lean in progress); reduced by averaging over Haar-random 2-dim subcodes
+  `t = 90`; **in Lean for every `t`**, `QCode.not_distGE_of_card_eq_six_mul_sub_one`,
+  Quantum/Code/RainsMoreoverAll with RainsK3LHS, 744 lines, the `t ≤ 7` kernel certificates
+  removed); reduced by averaging over Haar-random 2-dim subcodes
   (Weingarten) to the `K = 2` LP at `6t−1` with one extra row `10A_d ≥ B_d` (exact for `t ≤ 4`;
   the `K = 2` feasible set there is the single extremal enumerator for `t ≤ 3`, the
   enumerator-level form of the structural part); the structural part is not treated. An explicit dual certificate of the general-code shadow LP at
