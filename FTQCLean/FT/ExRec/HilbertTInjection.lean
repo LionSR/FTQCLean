@@ -502,18 +502,6 @@ theorem idealPrep_realizesMagic (A : (ι → F2) → ℂ) : RealizesMagic (ideal
   rw [prodML_toMatrix_lprod, one_smul]
   rfl
 
-/-- The restriction of a Pauli operator supported on the block `b` to that block. -/
-theorem restrictLin_toMatrix_block (b : Fin 2) {P : Pauli (Fin 2 × ι)}
-    (h : ∀ q ∈ P.support, q.1 = b) :
-    restrictLin (fun i : ι => (b, i)) (Pauli.toMatrix P) =
-      Pauli.toMatrix (pullP (fun i : ι => (b, i)) P) := by
-  refine restrictLin_toMatrix (fun _ _ h => (Prod.mk.inj h).2) fun q hq => ?_
-  by_contra hne
-  have hq' : q ∈ P.support := by
-    rw [GenPauli.mem_support]
-    tauto
-  exact hq ⟨q.2, by rw [← h q hq']⟩
-
 /-- **A Pauli branch of the injection circuit.** Let the preparation realize the magic state `A`.
 For Pauli faults on the fault path `Ψ` and an input error `E`, the circuit maps `E ψ`, for every
 state `ψ` of the data, to a multiple of `E' C (ψ · A(m + a + ·))`: the ideal injection with the
@@ -541,12 +529,10 @@ theorem tCircuit_chain {PA : LocGadget ι LA ((ι → F2) → ℂ)} {A : (ι →
     have h3 : ΨM.card + ΨR.card = Ψ.toRight.toRight.card := Finset.card_toLeft_add_card_toRight
     omega
   -- the magic ancilla
-  have hA1 : ∀ l ∈ ΨA, (Pf (Sum.inl l)).support ⊆ (PA.supp l).image fun i => ((1 : Fin 2), i) :=
-    fun l hl => hP1 _ (Finset.mem_toLeft.1 hl)
-  have hA2 : ∀ l ∉ ΨA, Pf (Sum.inl l) = 1 :=
-    fun l hl => hP2 _ fun h => hl (Finset.mem_toLeft.2 h)
   obtain ⟨hAf, hAeq⟩ := restrict_pauli PA (e := fun i : ι => ((1 : Fin 2), i))
-    (fun _ _ h => (Prod.mk.inj h).2) hA1 hA2
+    (Prod.mk_right_injective _) (Pf := fun l => Pf (Sum.inl l)) (Φ' := ΨA)
+    (fun l hl => hP1 _ (Finset.mem_toLeft.1 hl))
+    (fun l hl => hP2 _ fun h => hl (Finset.mem_toLeft.2 h))
   obtain ⟨Pa, cA, hPa, hPaeq⟩ := hPA ΨA _ hAf
   have hanc : ancPrep PA (fun l => Pauli.toMatrix (Pf (Sum.inl l))) =
       cA • (Pauli.toMatrix Pa *ᵥ A) := by
@@ -573,37 +559,15 @@ theorem tCircuit_chain {PA : LocGadget ι LA ((ι → F2) → ℂ)} {A : (ι →
   -- the correction layer, on the data block
   set PR : ι → Pauli ι := fun i => pullP (fun j : ι => ((0 : Fin 2), j))
     (Pf (Sum.inr (Sum.inr (Sum.inr i))))
-  have hRblock : ∀ i, ∀ q ∈ (Pf (Sum.inr (Sum.inr (Sum.inr i)))).support,
-      q.1 = 0 ∧ q.2 = i := by
-    intro i q hq
-    by_cases hi : Sum.inr (Sum.inr (Sum.inr i)) ∈ Ψ
-    · have := Finset.mem_singleton.1 (hP1 _ hi hq)
-      subst this
-      exact ⟨rfl, rfl⟩
-    · rw [hP2 _ hi] at hq
-      simp [GenPauli.mem_support] at hq
+  obtain ⟨hRf, hReq⟩ := restrict_pauli (idealPrep A) (e := fun i : ι => ((0 : Fin 2), i))
+    (Prod.mk_right_injective _) (Pf := fun i => Pf (Sum.inr (Sum.inr (Sum.inr i)))) (Φ' := ΨR)
+    (fun i hi => (hP1 _ (by simpa [ΨR] using hi)).trans (Finset.image_singleton _ _).ge)
+    (fun i hi => hP2 _ (by simpa [ΨR] using hi))
   have hcorr : corrLayer (fun i => Pauli.toMatrix (Pf (Sum.inr (Sum.inr (Sum.inr i))))) =
       Pauli.toMatrix (lprod PR) := by
-    rw [corrLayer, MultilinearMap.compLinearMap_apply]
-    have : (fun i => restrictLin (fun j : ι => ((0 : Fin 2), j))
-        (Pauli.toMatrix (Pf (Sum.inr (Sum.inr (Sum.inr i)))))) =
-        fun i => Pauli.toMatrix (PR i) :=
-      funext fun i => restrictLin_toMatrix_block 0 fun q hq => (hRblock i q hq).1
-    rw [this, prodML_toMatrix_lprod]
-  have hR : (lprod PR).support ⊆ ΨR := by
-    intro i hi
-    obtain ⟨l, hl, hil⟩ := mem_support_lprod (supp := fun i => {i}) (Φ := ΨR)
-      (fun l _ j hj => by
-        rw [Finset.mem_singleton]
-        have hj' : ((0 : Fin 2), j) ∈ (Pf (Sum.inr (Sum.inr (Sum.inr l)))).support := by
-          simpa [PR, pullP, GenPauli.mem_support] using hj
-        exact (hRblock l _ hj').2)
-      (fun l hl => by
-        have : Pf (Sum.inr (Sum.inr (Sum.inr l))) = 1 := hP2 _ (by simpa [ΨR] using hl)
-        simp only [PR, this]
-        rfl) hi
-    rw [Finset.mem_singleton.1 hil]
-    exact hl
+    rw [corrLayer, MultilinearMap.compLinearMap_apply, ← prodML_toMatrix_lprod]
+    exact congrArg _ hReq
+  have hR : (lprod PR).support ⊆ ΨR := idealPrep_support hRf
   -- the total Pauli operator before the measurement
   set G := lprod fun i => Pf (Sum.inr (Sum.inl i))
   set M := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inl i)))
@@ -1257,8 +1221,8 @@ theorem prodML_one {Q L : Type*} [Fintype Q] [DecidableEq Q] [Fintype L] :
 theorem restrictLin_one_block (b : Fin 2) :
     restrictLin (fun i : Fin 7 => (b, i)) (1 : Matrix (Fin 2 × Fin 7 → F2) (Fin 2 × Fin 7 → F2) ℂ) =
       1 := by
-  have h := restrictLin_toMatrix_block (ι := Fin 7) b (P := 1)
-    (fun q hq => by simp [GenPauli.mem_support] at hq)
+  have h := restrictLin_toMatrix_of_subset (Prod.mk_right_injective (β := Fin 7) b) (P := 1)
+    (T := ∅) (fun q hq => by simp [GenPauli.mem_support] at hq)
   rw [pullP_one] at h
   simpa using h
 
