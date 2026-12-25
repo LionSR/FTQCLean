@@ -329,4 +329,64 @@ theorem Check.tree_cut_state (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U
   · simp only [eq_true h, ↓reduceIte, smul_smul, smul_add]
   · simp only [eq_false h, ↓reduceIte, zero_smul, smul_zero, add_zero]
 
+/-- **The cut and its masked parities are `1 + |X|` faults.** -/
+theorem Check.tree_cut_run (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1)
+    (ends : E → ι × ι) (r : ι) (gs : List (ι × ι)) (hl : (r :: gs.map Prod.snd).Nodup)
+    (supp : Finset ι) (hsupp : ∀ q ∈ supp, q ∈ r :: gs.map Prod.snd) (es : List E)
+    (hes : es.Nodup) (hall : ∀ e, e ∈ es) (pq₀ : ι × ι) (hpq₀ : pq₀ ∈ gs) (X : Finset E) :
+    (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).Run
+      (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).circuit (1 + X.card)
+      ((Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).faulty (cutFaults pq₀ X)
+        (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).circuit) := by
+  set c := Check.tree U hU ends 0 r gs hl supp hsupp es hes hall with hc
+  have h := c.run_faulty (cutFaults_supported (c := c) pq₀ X) c.circuit
+  convert h using 1
+  have hgs : gs.Nodup := (List.nodup_cons.1 hl).2.of_map _
+  have h1 : (gs.map fun pq => (Loc.grow pq.1 pq.2 : Loc ι E)).countP
+      (fun ℓ => (cutFaults pq₀ X ℓ).isSome) = 1 := by
+    rw [List.countP_map]
+    have : (gs.countP ((fun ℓ => (cutFaults pq₀ X ℓ).isSome) ∘
+        fun pq => (Loc.grow pq.1 pq.2 : Loc ι E))) = gs.count pq₀ := by
+      rw [List.count]
+      congr 1
+      funext pq
+      by_cases hp : pq = pq₀ <;> simp [cutFaults, hp]
+    rw [this, List.count_eq_one_of_mem hgs hpq₀]
+  have h2 : (es.flatMap (verifyLocs (ι := ι))).countP (fun ℓ => (cutFaults pq₀ X ℓ).isSome) =
+      X.card := by
+    have : ∀ e, (verifyLocs (ι := ι) e).countP (fun ℓ => (cutFaults pq₀ X ℓ).isSome) =
+        if e ∈ X then 1 else 0 := fun e => by
+      by_cases he : e ∈ X <;> simp [verifyLocs, cutFaults, he]
+    have hind : ∀ l : List E, (l.flatMap (verifyLocs (ι := ι))).countP
+        (fun ℓ => (cutFaults pq₀ X ℓ).isSome) = l.countP (· ∈ X) := by
+      intro l
+      induction l with
+      | nil => rfl
+      | cons e l ih =>
+        rw [List.flatMap_cons, List.countP_append, ih, this, List.countP_cons]
+        by_cases he : e ∈ X <;> simp [he, add_comm]
+    rw [hind, List.countP_eq_length_filter, ← List.toFinset_card_of_nodup (hes.filter _)]
+    congr 1
+    ext e
+    simp [hall e]
+  have h3 : (((r :: gs.map Prod.snd).filter (· ∈ supp)).flatMap (coupleLocs (E := E))).countP
+      (fun ℓ => (cutFaults pq₀ X ℓ).isSome) = 0 := by
+    rw [List.countP_eq_zero]
+    intro ℓ hℓ
+    obtain ⟨q, -, hq⟩ := List.mem_flatMap.1 hℓ
+    simp only [coupleLocs, List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl | rfl | rfl <;> simp [cutFaults]
+  have h4 : ((r :: gs.map Prod.snd).map (Loc.read (E := E))).countP
+      (fun ℓ => (cutFaults pq₀ X ℓ).isSome) = 0 := by
+    rw [List.countP_eq_zero]
+    intro ℓ hℓ
+    obtain ⟨q, -, rfl⟩ := List.mem_map.1 hℓ
+    simp [cutFaults]
+  change 1 + X.card = ((Loc.root r :: gs.map fun pq : ι × ι => Loc.grow pq.1 pq.2) ++
+    (es.flatMap verifyLocs ++ ((r :: gs.map Prod.snd).filter (· ∈ supp)).flatMap coupleLocs) ++
+    (r :: gs.map Prod.snd).map Loc.read).countP (fun ℓ => (cutFaults pq₀ X ℓ).isSome)
+  rw [List.countP_append, List.countP_append, List.countP_append, List.countP_cons_of_neg
+    (by simp [cutFaults]), h1, h2, h3, h4]
+  ring
+
 end VerifiedCat
