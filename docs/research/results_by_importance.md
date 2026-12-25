@@ -1418,7 +1418,13 @@ and none of this has been refereed.
   the qudit case, unrefereed. **Our proof for every `q ≥ 5`, uniform in `q`**
   (`qhb_qudit_uniform.md`, paper; **refereed: correct**, `referee_qhb_qudit_uniform.md`, margins
   recomputed independently in 50-digit arithmetic; the Li–Xing LP and two-centre identity for
-  `q`-ary codes are standard steps not re-proved; **in Lean conditionally**:
+  `q`-ary codes are standard steps not re-proved; **now in Lean unconditionally for every
+  `d ≥ 5`**: `QCode.quditHammingBound` (`K·V_t(n) ≤ dⁿ` for every `((n, K ≥ 2, 2t+1))_d` code,
+  degenerate and impure codes included) and `QCode.quditHammingBound'` (any distance `δ`,
+  `t = ⌊(δ−1)/2⌋`), Quantum/Code/Qudit/{Step,Chain,Cert}, 1068 lines, one kernel certificate at
+  `c₀ = 24` (67 s) transferred to every `c ≥ 24` by monotonicity, using a sharper closed-form
+  pairing bound than the paper's; not covered: `d = 3, 4`, `K = 1`. Before that, **in Lean
+  conditionally**:
   `QCode.quditHammingBound_of_crude`, Quantum/Code/Qudit/{LiXing,Crude,Lloyd,HammingBound}, 874
   lines, proves the Li–Xing bound and the two-centre identity for qudits, the crude count, Lemma
   3_c, and that the crude inequality implies `K·V_t(n) ≤ dⁿ` for every qudit code; the crude
