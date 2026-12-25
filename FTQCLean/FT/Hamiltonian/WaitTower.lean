@@ -34,8 +34,7 @@ gives a weight on the fault paths of `C` that is locally bounded with rate
 * `QHam.isLocallyBounded_image`: a locally bounded weight pushed along a map with fibres of at
   most `n` elements is locally bounded with rate `(1 + q) ^ n - 1`.
 * `QHam.card_wattr_fibre_le`: the bound `1800` on the attribution.
-* `QHam.isLocallyBounded_pushW`, `QHam.norm_sum_cbadW_ne_le`: Lemma 15.7 for the amplitudes,
-  concatenated, and the bound on the bad part.
+* `QHam.isLocallyBounded_pushW`: Lemma 15.7 for the amplitudes, concatenated.
 * `QHam.card_towerW_le`: the level `k` has at most `810000 ^ k` times the locations of `C`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
@@ -748,6 +747,16 @@ noncomputable def cbadW (C : STower.Circuit Out) (τ : C.L → ℕ) :
       (Φ.image (wattr (sft (towerW C τ m).fixC).prog
         (sftTime (towerW C τ m).fixC (timeW C τ m)))))
 
+/-- The bound `e (2 + 3 e)` on a statistical distance, `e = (1 + p) ^ T - 1`, is at most `5 e` for
+`0 ≤ e ≤ 1`. -/
+theorem mul_two_add_three_mul_le {e : ℝ} (he : 0 ≤ e) (he1 : e ≤ 1) : e * (2 + 3 * e) ≤ 5 * e := by
+  nlinarith
+
+/-- `(1 + p) ^ T - 1` is nonnegative for `p ≥ 0`. -/
+theorem one_add_pow_sub_one_nonneg {p : ℝ} (hp : 0 ≤ p) (T : ℕ) : 0 ≤ (1 + p) ^ T - 1 := by
+  have : (1 : ℝ) ≤ (1 + p) ^ T := one_le_pow₀ (by linarith)
+  linarith
+
 /-- `(1 + q) ^ n - 1 ≤ 2 n q` when `n q ≤ 1 / 2`. -/
 theorem one_add_pow_sub_one_le {q : ℝ} (n : ℕ) (hq : 0 ≤ q) (h : n * q ≤ 1 / 2) :
     (1 + q) ^ n - 1 ≤ 2 * n * q := by
@@ -913,31 +922,6 @@ theorem isLocallyBounded_pushW (C : STower.Circuit Out) (τ : C.L → ℕ) (hτ 
     congr 1
     rw [BitTower.towerRate_eq_iterate' 1 hc le_rfl,
       BitTower.towerRate_eq_iterate' 1 hc le_rfl, Function.iterate_succ_apply]
-
-/-- **The bad part of the tower with its waiting steps**: the sum of the fault-path operators
-over the fault paths with a nonempty level-`0` fault path has norm at most `(1 + p_m) ^ T - 1`,
-`T` the number of locations of `C`. -/
-theorem norm_sum_cbadW_ne_le (C : STower.Circuit Out) (τ : C.L → ℕ) (hτ : IsSched C.prog τ)
-    (hfull : IsFull C.prog τ) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hth : q₀ ≤ 1 / cohW) (m : ℕ)
-    (Wt : Finset (towerW C τ m).L → E) (hW : IsLocallyBounded Wt fun _ => q₀) :
-    ‖∑ Φ with cbadW C τ m Φ ≠ ∅, Wt Φ‖ ≤
-      (1 + NonMarkovianLevel.towerRate cohW 1 q₀ m) ^ Fintype.card C.L - 1 := by
-  have h := NonMarkovianThreshold.norm_sum_nonempty_le
-    (isLocallyBounded_pushW C τ hτ hfull hth m Wt q₀ hq₀ le_rfl hW)
-  rw [prod_const, card_univ] at h
-  refine le_trans (le_of_eq ?_) h
-  congr 1
-  unfold pushW
-  rw [sum_filter, sum_filter, ← sum_fiberwise univ (cbadW C τ m)
-    (fun Φ => if cbadW C τ m Φ ≠ ∅ then Wt Φ else 0)]
-  refine sum_congr rfl fun Ω _ => ?_
-  by_cases h : Ω.Nonempty
-  · rw [ite_eq_left h]
-    refine sum_congr rfl fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_left (ne_empty_iff_nonempty.mpr h)]
-  · rw [ite_eq_right h]
-    refine sum_eq_zero fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (ne_empty_iff_nonempty.mp h')]
 
 end Weights
 

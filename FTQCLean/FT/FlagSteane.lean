@@ -117,7 +117,7 @@ theorem flagEC_isECCP {Φ : ℕ → Type*} {P : (j : ℕ) → StepGadget (Fin 7)
       (minWeightSympDecoder fun j : Fin 6 => (circuit j).pauli)
       (fun i => flagDecoder (fun j : Fin 6 => (circuit j).pauli) (circuit i).hooks)).IsECCP
         Steane713.code.hat 1 :=
-  flagCircuitEC_isECCP_css (hat_le_dual_hat _) Steane713.css.isCSSSplit circuit span_pauli
+  flagCircuitEC_isECCP_css (hat_le_dual_hat _) Steane713.css.isCSS_hat circuit span_pauli
     distGE (fun _ _ => le_refl _ |>.trans (by norm_num))
     (fun j _ => by unfold circuit; split_ifs <;> simp) hP
     (isSympDecoder_minWeightSympDecoder _ 1)

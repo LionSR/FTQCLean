@@ -24,7 +24,7 @@ touches included, has error correction and a location on every physical qubit in
 
 ## Main statements
 
-* `StabKit.inTimeStepsCut_waitPlace`: **a program on registers with a wait location on every idle
+* `StabKit.inStepsCut_waitPlace`: **a program on registers with a wait location on every idle
   register in every time step.**
 * `StabKit.card_waits_towPlace_le`: the number of wait locations.
 * `StabKit.ampLE_waitPlace`: the total amplitude of the bad fault paths with the wait locations.
@@ -92,9 +92,9 @@ noncomputable def waitPlace : KSpec (towA k u (L + 1)) Out :=
 
 /-- **The circuit on registers runs in time steps with a wait location on every idle register**, and
 the time step `c` of the circuit begins at the position `wcut c`. -/
-theorem inTimeStepsCut_waitPlace (c : ℕ) :
-    (waitPlace s e).InTimeStepsCut ((towPlace s L e).wcut c) :=
-  KSpec.inTimeStepsCut_withWaits (map_regWait _) c
+theorem inStepsCut_waitPlace (c : ℕ) :
+    (waitPlace s e).InStepsCut ((towPlace s L e).wcut c) (s.n + 2) :=
+  KSpec.inStepsCut_withWaits (map_regWait _) c
 
 /-- The number of wait locations. -/
 theorem card_waits_towPlace_le [Fintype (towPlace s L e).Waits] :

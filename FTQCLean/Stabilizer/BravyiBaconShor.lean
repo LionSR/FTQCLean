@@ -550,7 +550,7 @@ theorem yoder_max_le_card_qubits (hG₁ : G₁.rank = Fintype.card k)
 
 omit [DecidableEq k] [DecidableEq n₁] [DecidableEq n₂] in
 /-- **The printed qubit bound for codes of full support** (Breuckmann–Eberhardt,
-arXiv:2103.06309v2, §5.2, L659; Yoder, arXiv:1901.06319). **Scope restriction:** the bound
+arXiv:2103.06309v2, §5.2, L659; Yoder, arXiv:1901.06319). **Correction:** the bound
 `min {n₁ d₂, d₁ n₂} ≤ n` holds when no coordinate vanishes on every codeword of `C₁` or `C₂`;
 without this it fails (`printed_qubit_bound_false`). -/
 theorem yoder_min_le_card_qubits (hG₁ : G₁.rank = Fintype.card k)

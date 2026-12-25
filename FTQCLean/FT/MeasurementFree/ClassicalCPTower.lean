@@ -36,10 +36,12 @@ CP faults is adversarial noise of the classical model with the same rates
 (`exists_advNoise_of_cp`) and the threshold `1 / 16653` and the bound of
 `MFTower.tower_statDist_le` hold (`tower_statDist_le_cp`, `cpTower_toleratesRate`).
 
-**Scope restriction (relative to Section 15.3.1):** this is the classical part alone: a
-circuit of classical gates on bits that start in `|0⟩`. The conversion of the outcomes of the
-quantum gadgets to the repetition code and the control of quantum gates by encoded bits
-(Figures 15.4 and 15.5 inside a concatenated quantum protocol) are not part of this statement.
+This is the classical part of Section 15.3.1 alone: a circuit of classical gates on bits that start
+in `|0⟩`. With the conversion of the outcomes of the quantum gadgets to the repetition code and the
+control of quantum gates by encoded bits (Figures 15.4 and 15.5) inside a concatenated quantum
+protocol, the measurement-free threshold is `MeasKit.threshold_gateSet`
+(`FTQCLean.FT.MFGeneral.MeasToMF`) and `MFKit.threshold_adaptive`
+(`FTQCLean.FT.MFGeneral.KitAdaptive`).
 
 ## Main definitions
 

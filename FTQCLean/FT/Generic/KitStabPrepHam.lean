@@ -16,7 +16,8 @@ preceded by the preparation of its qubits (`StabKit.prepSpec`), and the whole pr
 by the concatenation of a stabilizer code: the encoded state `|0…0⟩` is prepared by the gadgets of
 the code, which are subject to the noise. The simulation starts in an arbitrary mixed state of the
 physical qubits and the bath. The outcome distribution is within `ε` of the measurement
-distribution of the word on `|0…0⟩` below the thresholds of `StabKit.threshold_hamiltonian_tower_*`.
+distribution of the word on `|0…0⟩` below the thresholds `StabKit.towThreshold` and
+`StabKit.shareThreshold`.
 
 For an outcome `o` let `U o` be a unitary operator that maps `|0…0⟩` to the input that the word maps
 to `|o⟩`. The logical operator of `U o` is inserted in the evolution after the preparation. The
@@ -364,7 +365,7 @@ theorem prep_inTimeSteps (hk : 0 < S.numLogical) (t : ℕ) (gl : List (RGate κ)
     [Fintype V] [DecidableEq V] (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L) :
     (levSeq (towK hk t True) (L + 1) (waitPlace (prepSpec gl r) e)).InTimeSteps :=
   inTimeSteps_levSeq (towK_inTimeSteps hk t True) (L + 1)
-    (inTimeStepsCut_waitPlace (prepSpec gl r) e 0).inTimeSteps
+    (inStepsCut_waitPlace (prepSpec gl r) e 0).inTimeStepsCut.inTimeSteps
 
 /-- **From the coherent families to Hamiltonian noise.** -/
 theorem PrepCohClose.prepClose {hk : 0 < S.numLogical} {gl : List (RGate κ)} {r L : ℕ} {V : Type}
@@ -465,9 +466,8 @@ theorem threshold_prep_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t +
 
 /-- **The threshold theorem for coherent families and Clifford + `T` words with an input prepared by
 noisy gadgets and raw magic states that share registers**: the statement of
-`StabKit.threshold_prep_cliffordT` for the placements and the threshold of
-`StabKit.threshold_hamiltonian_tower_shared_cliffordT`, with at most `a` raw magic states in one
-block. -/
+`StabKit.threshold_prep_cliffordT` for the placements of `StabKit.threshold_tower_shared_cliffordT`
+and the threshold `StabKit.shareThreshold S t a`, with at most `a` raw magic states in one block. -/
 theorem threshold_prep_shared_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) {a : ℕ} (hle : p ≤ shareThreshold S t a)
     (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
@@ -536,9 +536,9 @@ theorem threshold_hamiltonian_prep_cliffordT (hk : 0 < S.numLogical) (hd : S.Dis
 
 /-- **The threshold theorem for Hamiltonian noise and Clifford + `T` words with an input prepared by
 noisy gadgets and raw magic states that share registers** (Gottesman, Theorem 15.5 with Sections
-13.3-13.5): the statement of `StabKit.threshold_hamiltonian_prep_cliffordT` for the placements and
-the threshold of `StabKit.threshold_hamiltonian_tower_shared_cliffordT`, with at most `a` raw magic
-states in one block. -/
+13.3-13.5): the statement of `StabKit.threshold_hamiltonian_prep_cliffordT` for the placements of
+`StabKit.threshold_tower_shared_cliffordT` and the threshold `StabKit.shareThreshold S t a`, with at
+most `a` raw magic states in one block. -/
 theorem threshold_hamiltonian_prep_shared_cliffordT (hk : 0 < S.numLogical)
     (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) {η : ℝ} (hη0 : 0 ≤ η) {m a : ℕ}
     (hle : m * η ≤ shareThreshold S t a) (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MFGeneral.MeasToMF
-import FTQCLean.FT.MFUniversal.Schedule
+import FTQCLean.FT.MFUniversal.InitialLocations
 
 /-!
 # The compiled circuit in time steps (Sections 10.1.1, 10.2, 15.3.1)
@@ -25,6 +25,8 @@ fills the idle time steps.
 
 * `MFKit.inTimeSteps_next`: **the compiled circuit of a circuit in time steps**.
 * `MeasKit.endsInWaits`: the gadgets made of gadgets with measurements end in waits.
+* `MFKit.isInitial_next`: the locations of the compiled circuit whose extended rectangles belong to
+  an initial set of locations of the circuit are an initial set.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.1, 10.6, Section 15.3.1.
@@ -142,6 +144,27 @@ theorem fst_eq_of_mem_supp_next_inr {v : Fin (L.n + 2)} {m : Fin (FTIx.cnt L.Ws.
   obtain ⟨y, -, rfl⟩ := mem_map.1 h1
   rfl
 
+/-- The locations of the compiled circuit for a location act on the blocks of the location. -/
+theorem fst_mem_supp_of_mem_supp_next {v : Fin (L.n + 2)} {s : FTIx.Slot L.Ws.supp K.N K.M v}
+    {x : L.W × K.X} (hx : x ∈ (K.next L).Ws.supp (FTIx.pos L.Ws.supp K.N K.M v s)) :
+    x.1 ∈ L.Ws.supp v := by
+  rcases s with i | ⟨m, l⟩
+  · rw [supp_next_inl] at hx
+    exact (mem_product.1 ((K.wf L.Ws.bit).gad_supp _ (L.hdom v) i hx)).1
+  · rw [fst_eq_of_mem_supp_next_inr hx]
+    have hs := (FTIx.seg L.Ws.supp v m).property.1
+    rwa [show (FTIx.seg L.Ws.supp v m).val.1 = v from FTIx.prod_seg L.Ws.supp v m] at hs
+
+/-- Of two locations of EC gadgets after the same location that act on the same block, both belong
+to the same EC gadget. -/
+theorem eq_of_mem_supp_next_inr {v : Fin (L.n + 2)} {m m' : Fin (FTIx.cnt L.Ws.supp v)}
+    {l l' : Fin K.N} {x : L.W × K.X}
+    (hx : x ∈ (K.next L).Ws.supp (FTIx.pos L.Ws.supp K.N K.M v (Sum.inr (m, l))))
+    (hx' : x ∈ (K.next L).Ws.supp (FTIx.pos L.Ws.supp K.N K.M v (Sum.inr (m', l')))) : m = m' := by
+  refine FTIx.seg_injective L.Ws.supp v (Subtype.ext (Prod.ext ?_ ?_))
+  · exact (FTIx.prod_seg L.Ws.supp v m).trans (FTIx.prod_seg L.Ws.supp v m').symm
+  · exact (fst_eq_of_mem_supp_next_inr hx).symm.trans (fst_eq_of_mem_supp_next_inr hx')
+
 /-- **The compiled circuit in time steps** (Gottesman, Definitions 10.1, 10.6): if every wire of the
 circuit is in one location in every one of its `T + 1` time steps, and the gadgets end in waits of
 all their wires, the compiled circuit is a circuit in `T P + M + 1` time steps in which every wire
@@ -156,23 +179,14 @@ theorem inTimeSteps_next (hK : K.EndsInWaits) {τ : Fin (L.n + 2) → ℕ} {T : 
       (if i.val < N₀ v then i.val else K.M) ≤ K.M :=
     fun v i => by split_ifs; exacts [Nat.lt_succ_iff.1 i.isLt, le_rfl]
   -- a location with a later location on one of its wires is not in the last time step
-  have hseg : ∀ v (m : Fin (FTIx.cnt L.Ws.supp v)), τ v < T ∧
-      (FTIx.seg L.Ws.supp v m).val.2 ∈ L.Ws.supp v := by
+  have hseg : ∀ v (m : Fin (FTIx.cnt L.Ws.supp v)), τ v < T := by
     intro v m
     have hv : (FTIx.seg L.Ws.supp v m).val.1 = v := FTIx.prod_seg L.Ws.supp v m
     obtain ⟨hs, u, hu, hsu⟩ := (FTIx.seg L.Ws.supp v m).property
     rw [hv] at hs hu
-    exact ⟨(h2 v u _ (Fin.lt_def.2 hu) hs hsu).trans_le (Nat.lt_succ_iff.1 (h1 u)), hs⟩
+    exact (h2 v u _ (Fin.lt_def.2 hu) hs hsu).trans_le (Nat.lt_succ_iff.1 (h1 u))
   have hsucc : ∀ {a b : ℕ}, a < b → a * K.period + K.period ≤ b * K.period := fun hab =>
     (Nat.succ_mul _ _).symm.trans_le (Nat.mul_le_mul_right _ hab)
-  -- the wires of the locations for `v`
-  have hsupp : ∀ v (s : FTIx.Slot L.Ws.supp K.N K.M v) (x : L.W × K.X),
-      x ∈ (K.next L).Ws.supp (FTIx.pos L.Ws.supp K.N K.M v s) → x.1 ∈ L.Ws.supp v := by
-    rintro v (i | ⟨m, l⟩) x hx
-    · rw [supp_next_inl] at hx
-      exact (mem_product.1 ((K.wf L.Ws.bit).gad_supp _ (L.hdom v) i hx)).1
-    · rw [fst_eq_of_mem_supp_next_inr hx]
-      exact (hseg v m).2
   -- the locations for `v` are in the period of `v`
   have hper : ∀ v (s : FTIx.Slot L.Ws.supp K.N K.M v), τ v * K.period ≤
       K.nextTime L τ N₀ (FTIx.pos L.Ws.supp K.N K.M v s) ∧
@@ -194,12 +208,13 @@ theorem inTimeSteps_next (hK : K.EndsInWaits) {τ : Fin (L.n + 2) → ℕ} {T : 
       have h5 := Nat.mul_le_mul_right K.period (Nat.lt_succ_iff.1 (h1 v))
       omega
     · have h4 := (hper v (Sum.inr (m, l))).2
-      have h5 := hsucc (hseg v m).1
+      have h5 := hsucc (hseg v m)
       omega
   · obtain ⟨v, s, rfl⟩ := hpos p
     obtain ⟨v', s', rfl⟩ := hpos p'
     rcases (FTIx.lt_or_eq_of_pos_lt L.Ws.supp K.N K.M hpp).lt_or_eq with hv | rfl
-    · have h4 := hsucc (h2 v v' x.1 hv (hsupp v s x hx) (hsupp v' s' x hx'))
+    · have h4 := hsucc (h2 v v' x.1 hv (fst_mem_supp_of_mem_supp_next hx)
+        (fst_mem_supp_of_mem_supp_next hx'))
       have h5 := (hper v s).2
       have h6 := (hper v' s').1
       omega
@@ -224,11 +239,7 @@ theorem inTimeSteps_next (hK : K.EndsInWaits) {τ : Fin (L.n + 2) → ℕ} {T : 
         have := i'.isLt
         omega
       · rw [nextTime_inr, nextTime_inr]
-        have hm : m = m' := by
-          refine FTIx.seg_injective L.Ws.supp v (Subtype.ext (Prod.ext ?_ ?_))
-          · exact (FTIx.prod_seg L.Ws.supp v m).trans (FTIx.prod_seg L.Ws.supp v m').symm
-          · exact (fst_eq_of_mem_supp_next_inr hx).symm.trans (fst_eq_of_mem_supp_next_inr hx')
-        subst hm
+        obtain rfl := eq_of_mem_supp_next_inr hx hx'
         simp only [FTIx.slotE_inr] at hpp
         dsimp only
         omega
@@ -261,6 +272,93 @@ theorem inTimeSteps_next (hK : K.EndsInWaits) {τ : Fin (L.n + 2) → ℕ} {T : 
         omega
       have h4 := Nat.succ_mul (s / K.period) K.period
       exact key _ hq' (by omega) (by omega)
+
+/-- The links of an initial set of locations: with the location at the end of a link the set
+contains the location at its beginning. -/
+theorem _root_.HilbertMB.WSpec.IsInitial.prod_mem {I : Finset (Fin (L.n + 2))}
+    (h : L.Ws.IsInitial I) (k : L.Ws.Lk) (hk : L.Ws.lay.W.cons k ∈ I) : L.Ws.lay.W.prod k ∈ I :=
+  h.1 _ _ _ (Fin.lt_def.2 (L.Ws.lay.W.rk_lt k)) (L.Ws.lay.lblk_prod k) (L.Ws.lay.lblk_cons k) hk
+
+/-- **The locations of the compiled circuit whose extended rectangles belong to an initial set of
+locations are an initial set**, for gadgets that act on all wires of their blocks. -/
+theorem isInitial_next (hK : K.EndsInWaits) (hb : L.Ws.ReadsOn K.code.Read)
+    {I : Finset (Fin (L.n + 2))} (h : L.Ws.IsInitial I) :
+    (K.next L).Ws.IsInitial ((K.level L hb).freePre I) := by
+  have he := FTIx.emb_pos L.Ws.supp (K.gadget L.W).N (K.gadget L.W).M
+  have hgad : ∀ v i, FTIx.pos L.Ws.supp K.N K.M v (Sum.inl i) ∈ (K.level L hb).freePre I ↔
+      v ∈ I := by
+    intro v i
+    refine (K.level L hb).mem_freePre.trans ?_
+    have key : ∀ j, FTIx.pos L.Ws.supp K.N K.M v (Sum.inl i) ∈ (K.level L hb).exRecPre j ↔
+        v = j := by
+      intro j
+      refine FragLevel.mem_exRecPre_iff.trans ?_
+      change FTIx.emb _ _ _ _ ∈ _ ↔ _
+      erw [he]
+      exact L.Ws.lay.W.mem_exRec.trans (L.Ws.lay.W.inExRec_gad
+        (Lg := fun _ => Fin (K.M + 1)) j _ v i)
+    exact (forall_congr' fun j => imp_congr_left (key j)).trans forall_eq'
+  have hec : ∀ v x, FTIx.pos L.Ws.supp K.N K.M v (Sum.inr x) ∈ (K.level L hb).freePre I ↔
+      L.Ws.lay.W.cons (FTIx.seg L.Ws.supp v x.1) ∈ I := by
+    intro v x
+    refine (K.level L hb).mem_freePre.trans ?_
+    have key : ∀ j, FTIx.pos L.Ws.supp K.N K.M v (Sum.inr x) ∈ (K.level L hb).exRecPre j ↔
+        L.Ws.lay.W.cons (FTIx.seg L.Ws.supp v x.1) = j ∨
+          L.Ws.lay.W.prod (FTIx.seg L.Ws.supp v x.1) = j := by
+      intro j
+      refine FragLevel.mem_exRecPre_iff.trans ?_
+      change FTIx.emb _ _ _ _ ∈ _ ↔ _
+      erw [he]
+      exact L.Ws.lay.W.mem_exRec.trans ((L.Ws.lay.W.inExRec_ec j _ _ x.2).trans (by simp))
+    refine (forall_congr' fun j => imp_congr_left (key j)).trans ⟨fun h => h _ (Or.inl rfl),
+      fun h1 j hj => ?_⟩
+    rcases hj with rfl | rfl
+    exacts [h1, h.prod_mem _ h1]
+  have hpos : ∀ p : Fin ((K.next L).n + 2), ∃ v s, FTIx.pos L.Ws.supp K.N K.M v s = p := fun p =>
+    (FTIx.exists_pos L.Ws.supp K.N K.M p).elim fun x hx => ⟨x.1, x.2, hx⟩
+  refine ⟨fun p p' x hpp hx hx' hp' => ?_, fun x => ?_⟩
+  · obtain ⟨v, s, rfl⟩ := hpos p
+    obtain ⟨v', s', rfl⟩ := hpos p'
+    have hv' : v' ∈ I := by
+      rcases s' with i' | ⟨m', l'⟩
+      · exact (hgad v' i').1 hp'
+      · have h1 := h.prod_mem _ ((hec v' _).1 hp')
+        rwa [show L.Ws.lay.W.prod (FTIx.seg L.Ws.supp v' m') = v' from
+          FTIx.prod_seg L.Ws.supp v' m'] at h1
+    have hw := fst_mem_supp_of_mem_supp_next hx
+    have hw' := fst_mem_supp_of_mem_supp_next hx'
+    rcases (FTIx.lt_or_eq_of_pos_lt L.Ws.supp K.N K.M hpp).lt_or_eq with hv | rfl
+    · rcases s with i | ⟨m, l⟩
+      · exact (hgad v i).2 (h.1 v v' x.1 hv hw hw' hv')
+      · refine (hec v _).2 ?_
+        -- the next location on the block is not after `v'`
+        have h1 : (FTIx.seg L.Ws.supp v m).val.1 = v := FTIx.prod_seg L.Ws.supp v m
+        have h2 := fst_eq_of_mem_supp_next_inr hx
+        have h3 : L.Ws.lay.W.cons (FTIx.seg L.Ws.supp v m) ≤ v' := by
+          by_contra hcon
+          refine L.Ws.lay.lblk_between (FTIx.seg L.Ws.supp v m) v' ?_ (Fin.lt_def.1 (not_le.1 hcon))
+            ?_
+          · exact Fin.lt_def.1 (h1.trans_lt hv)
+          · exact (h2 ▸ hw' :)
+        rcases h3.lt_or_eq with h3 | h3
+        · exact h.1 _ v' x.1 h3 (h2 ▸ L.Ws.lay.lblk_cons (FTIx.seg L.Ws.supp v m)) hw' hv'
+        · exact h3 ▸ hv'
+    · rcases s with i | ⟨m, l⟩
+      · exact (hgad v i).2 hv'
+      · rcases s' with i' | ⟨m', l'⟩
+        · have h1 := Fin.lt_def.1 hpp
+          rw [FTIx.pos_val, FTIx.pos_val] at h1
+          simp only [FTIx.slotE_inl, FTIx.slotE_inr] at h1
+          have := i'.isLt
+          omega
+        · obtain rfl := eq_of_mem_supp_next_inr hx hx'
+          exact (hec v _).2 ((hec v (m, l')).1 hp')
+  · obtain ⟨v, hv, hw⟩ := h.2 x.1
+    obtain ⟨N₀, h1, -⟩ := hK (L.hdom v)
+    obtain ⟨l, -, hl, hx⟩ := h1 x hw
+    exact ⟨FTIx.pos L.Ws.supp K.N K.M v (Sum.inl ⟨l, Nat.lt_succ_of_le hl⟩), (hgad v _).2 hv, by
+      rw [supp_next_inl]
+      exact hx⟩
 
 end MFKit
 

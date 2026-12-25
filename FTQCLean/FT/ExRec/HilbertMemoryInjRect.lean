@@ -18,10 +18,12 @@ correction. Its encoder locations are fragile: one fault there makes the injecti
 no fault in the encoder and at most one fault in the extended rectangle, the decoded rectangle
 is the ideal injection.
 
-**Scope restriction:** Steane code, `t = 1`, the memory model of the Clifford chain
-(block-local CP faults seeing the selected gate, noiseless classical memory). The definitions
-`QSpec.injKind`, with the decidability of `QK.IsInj`, `QSpec.fragSites` and `QSpec.badSetI` apply
-to any circuit of the memory model and carry no such restriction.
+The rectangle is that of the Steane code with `t = 1` in the memory model of the Clifford chain
+(block-local CP faults seeing the selected gate, noiseless classical memory), a step for the
+family of Theorem 10.4, which is `CRec.threshold_instrument`; Theorem 14.1 for general codes and
+gadgets is `HilbertMB.BlockCode.mbSim_correct`. The definitions `QSpec.injKind`, with the
+decidability of `QK.IsInj`, `QSpec.fragSites` and `QSpec.badSetI` apply to any circuit of the
+memory model.
 
 ## Main declarations
 

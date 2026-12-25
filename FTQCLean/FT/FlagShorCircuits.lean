@@ -137,7 +137,7 @@ theorem flagCircuitShorEC_isFTEC (hV : V ≤ Symp.dual V) (C : (j : ℕ) → Fla
 
 /-- **CSS version**: for checks of weight at most five, each of `X` or `Z` type, the hooks are
 distinguishable, and the flag protocol is fault tolerant for one fault. -/
-theorem flagCircuitShorEC_isFTEC_css (hV : V ≤ Symp.dual V) (hS : IsCSSSplit V)
+theorem flagCircuitShorEC_isFTEC_css (hV : V ≤ Symp.dual V) (hS : Symp.IsCSS V)
     (C : (j : ℕ) → FlagCircuit ι (wd j))
     (hM : Submodule.span F2 (Set.range fun j : Fin m => (C j).pauli) = V) (hd : DistGE V 3)
     (hw : ∀ j < m, wd j ≤ 5)
@@ -163,7 +163,7 @@ blocks. -/
 theorem flagShorEC_isFTEC :
     (flagShorEC (fun j => (circuit j).flagGadget) 6 (fun j => (circuit j).pauli)
       (circuitHooks 6 circuit) 1 4 2).IsFTEC Steane713.code.hat 1 :=
-  flagCircuitShorEC_isFTEC_css (hat_le_dual_hat _) Steane713.css.isCSSSplit circuit span_pauli
+  flagCircuitShorEC_isFTEC_css (hat_le_dual_hat _) Steane713.css.isCSS_hat circuit span_pauli
     distGE (fun _ _ => by norm_num) (fun j _ => by unfold circuit; split_ifs <;> simp)
     le_rfl le_rfl
 

@@ -24,9 +24,9 @@ This file relates the two through the shared `NoisyCircuit`:
   outcomes; `CSSTower.noisy_out_eq_average`: the outcome law of the CSS circuit is the average
   of its point masses over the tape.
 
-**Scope restriction (tape-dependent faults):** a realization of the average may choose its faults
-as a function of the tape, so a reduction onto the average of the circuits at fixed tapes is onto
-noise at least as strong as that of `CSSTower.noisy`, whose faults do not depend on the tape.
+A realization of the average may choose its faults as a function of the tape, so a reduction onto
+the average of the circuits at fixed tapes is onto noise at least as strong as that of
+`CSSTower.noisy`, whose faults do not depend on the tape.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March
 2026), Lemma 14.5, Theorem 14.6; P. Aliferis, D. Gottesman and J. Preskill,

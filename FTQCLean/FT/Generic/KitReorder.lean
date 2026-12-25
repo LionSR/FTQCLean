@@ -32,7 +32,7 @@ run in any order.
 
 * `Kit.LocData.memL_ops_eq_of_perm`, `Kit.LocData.nxt_eq_of_perm`: **the runs and the first
   locations on the systems do not depend on the order of independent locations.**
-* `Kit.KSpec.inTimeStepsCut_timed`: the circuit of a family of locations runs in time steps.
+* `Kit.KSpec.inStepsCut_timed`: the circuit of a family of locations runs in time steps.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.1, Section 15.8.3, eqs. (15.59), (15.60).
@@ -275,12 +275,12 @@ variable {D T}
 
 /-- **The circuit of a family of locations runs in time steps**, wait locations included, if the
 locations of one time are independent and every system in use has a location at every time. -/
-theorem inTimeStepsCut_timed (h : ∀ x y, x ≠ y → T x = T y → D.Indep x y)
+theorem inStepsCut_timed (h : ∀ x y, x ≠ y → T x = T y → D.Indep x y)
     (hf : ∀ x y b, b ∈ univ.map (D.pos x) → b ∈ univ.map (D.pos y) → T x < T y →
-      ∃ z, b ∈ univ.map (D.pos z) ∧ T z + 1 = T y) (c : ℕ) :
-    (timed D T h2 m0 read).InTimeStepsCut (timeCut T h2 c) := by
+      ∃ z, b ∈ univ.map (D.pos z) ∧ T z + 1 = T y) (c : ℕ) {l : ℕ} (hl : ∀ x, T x < l) :
+    (timed D T h2 m0 read).InStepsCut (timeCut T h2 c) l := by
   refine ⟨T ∘ timeEnum T h2, c, fun i j hij hle => ?_, fun i j b hi hj hij => ?_,
-    fun i => lt_timeCut_iff T h2⟩
+    fun i => lt_timeCut_iff T h2, fun _ => hl _⟩
   · rw [image_id, image_id]
     exact h _ _ (fun h => absurd ((timeEnum T h2).injective h) hij.ne)
       (le_antisymm (monotone_timeEnum T h2 hij.le) hle)

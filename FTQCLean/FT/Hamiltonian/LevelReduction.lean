@@ -3,7 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.WaitThreshold
+import FTQCLean.FT.Assumptions.NonMarkovianLimit
+import FTQCLean.FT.Hamiltonian.WaitGram
 
 /-!
 # Lemma 15.7 for one level of multi-block circuits

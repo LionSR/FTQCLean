@@ -55,6 +55,69 @@ theorem nprod_update [DecidableEq L] (N : L → Bool → Matrix (Q → F2) (Q �
     nprod N P (Function.update s l c) = nprod N P s :=
   foldl_congr_mem (fun x hx _ => by rw [Function.update_of_ne (ne_of_not_mem_fst hl hx)]) 1
 
+/-- The product of the location operators along a concatenation of two programs. -/
+theorem nprod_append (N : L → Bool → Matrix (Q → F2) (Q → F2) ℂ)
+    (P₁ P₂ : List (L × CSSTower.Op Q)) (s : L → Bool) :
+    nprod N (P₁ ++ P₂) s = nprod N P₂ s * nprod N P₁ s := by
+  induction P₂ using List.reverseRecOn with
+  | nil => simp [nprod]
+  | append_singleton P₂ x ih =>
+    rw [← List.append_assoc, nprod_snoc, nprod_snoc, ih, Matrix.mul_assoc]
+
+/-- The product of the location operators along a program with a first location. -/
+theorem nprod_cons (N : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) (x : L × CSSTower.Op Q)
+    (P : List (L × CSSTower.Op Q)) (s : L → Bool) :
+    nprod N (x :: P) s = nprod N P s * N x.1 (s x.1) := by
+  rw [← List.singleton_append, nprod_append]
+  simp [nprod]
+
+/-- A product of location operators that preserve the vectors vanishing off `q = 0` preserves
+them. -/
+theorem zeroAt_nprod_mulVec {N : L → Bool → Matrix (Q → F2) (Q → F2) ℂ}
+    {P : List (L × CSSTower.Op Q)} {q : Q}
+    (h : ∀ x ∈ P, ∀ t v, ZeroAt v q → ZeroAt (N x.1 t *ᵥ v) q) (s : L → Bool)
+    {v : (Q → F2) → ℂ} (hv : ZeroAt v q) : ZeroAt (nprod N P s *ᵥ v) q := by
+  induction P using List.reverseRecOn with
+  | nil => simpa [nprod] using hv
+  | append_singleton P x ih =>
+    rw [nprod_snoc, ← mulVec_mulVec]
+    exact h x (by simp) _ _ (ih fun y hy => h y (by simp [hy]))
+
+/-- A local matrix off `q` preserves the vectors vanishing off `q = 0`. -/
+theorem zeroAt_mulVec_of_isLocalMat {S : Finset Q} {M : Matrix (Q → F2) (Q → F2) ℂ}
+    (hM : IsLocalMat S M) {q : Q} (hq : q ∉ S) {v : (Q → F2) → ℂ} (hv : ZeroAt v q) :
+    ZeroAt (M *ᵥ v) q := by
+  intro τ hτ
+  simp only [mulVec, dotProduct]
+  refine Finset.sum_eq_zero fun y _ => ?_
+  by_cases hy : y q = 0
+  · rw [hM.1 τ y ⟨q, hq, by rw [hy]; exact hτ⟩, zero_mul]
+  · rw [hv y hy, mul_zero]
+
+/-- The product of the location operators along a program depends on the register only at the
+cells of the program. -/
+theorem nprod_congr_reg (N : L → Bool → Matrix (Q → F2) (Q → F2) ℂ)
+    {P : List (L × CSSTower.Op Q)}
+    {s s' : L → Bool} (h : ∀ x ∈ P, s x.1 = s' x.1) : nprod N P s = nprod N P s' :=
+  foldl_congr_mem (fun x hx _ => by rw [h x hx]) 1
+
+/-- The product of local location operators is local. -/
+theorem isLocalMat_nprod {N : L → Bool → Matrix (Q → F2) (Q → F2) ℂ}
+    {P : List (L × CSSTower.Op Q)} {S : Finset Q} (h : ∀ x ∈ P, ∀ b, IsLocalMat S (N x.1 b))
+    (s : L → Bool) : IsLocalMat S (nprod N P s) := by
+  induction P using List.reverseRecOn with
+  | nil => exact isLocalMat_one S
+  | append_singleton P x ih =>
+    rw [nprod_snoc]
+    exact (h x (by simp) _).mul (ih fun y hy => h y (by simp [hy]))
+
+/-- The product of the location operators along relabelled locations is the product with the
+relabelled operators and register. -/
+theorem nprod_map {L' : Type} (f : L → L') (N : L' → Bool → Matrix (Q → F2) (Q → F2) ℂ)
+    (P : List (L × CSSTower.Op Q)) (s : L' → Bool) :
+    nprod N (P.map fun x => (f x.1, x.2)) s = nprod (fun l => N (f l)) P fun l => s (f l) := by
+  simp only [nprod, List.foldl_map]
+
 /-- **A fault run from a clear register in closed form**: the amplitude of the configuration
 `p` is that of the product of the location operators on the register `p.1` applied to the
 input, provided the register is clear outside the program. -/
@@ -125,18 +188,6 @@ theorem nprod_eq_zero {N : L → Bool → Matrix (Q → F2) (Q → F2) ℂ} {P :
     · rw [ih hx, mul_zero]
     · rw [List.mem_singleton.mp hx] at h
       rw [h, zero_mul]
-
-omit [Fintype Q] [DecidableEq Q] in
-/-- The record read from the register ignores the cells of the locations other than
-measurements. -/
-theorem regRec_congr [DecidableEq L] {P : List (L × CSSTower.Op Q)} {s s' : L → Bool}
-    (h : ∀ x ∈ P, (∀ q, x.2 ≠ .meas q) ∨ s x.1 = s' x.1) : regRec P s = regRec P s' :=
-  foldl_congr_mem (fun x hx r => by
-    rcases h x hx with h | h
-    · cases hop : x.2 with
-      | meas q => exact absurd hop (h q)
-      | _ => simp [qupd]
-    · rw [h]) 0
 
 variable {Out : Type}
 

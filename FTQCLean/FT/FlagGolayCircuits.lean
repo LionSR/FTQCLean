@@ -957,7 +957,7 @@ theorem Q_closed2 (j : ℕ) (c : Fin 4 → F2) :
 /-- **The flagged errors of the circuits are distinguishable for three faults** on the
 `[[23, 1, 7]]` Golay code. -/
 theorem flagDistinguishable : FlagDistinguishable css.toStabCode.hat flagged 3 :=
-  flagDistinguishable_three_of_codesW css.isCSSSplit code_add code_add
+  flagDistinguishable_three_of_codesW css.isCSS_hat code_add code_add
     (fun _ _ _ _ _ _ hh hh' => (face_mem hh hh').1)
     (fun j c _ _ hh hh' => (Q_closed1 j c).1 _ (codes_mem (Or.inl rfl) hh).1 _
       (codes_mem (Or.inl rfl) hh').1)

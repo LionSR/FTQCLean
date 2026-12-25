@@ -12,40 +12,35 @@ import FTQCLean.FT.Generic.RegisterPlacement
 
 The distillation programs of a Clifford + `T` word (`SteaneKit.distillsWord`) read the classical
 memory only, so they are distillation programs over the qubit alphabet that shows nothing in the
-final readout (`StabKit.distillsWordMem`), and each of their qubits can be placed in a register of
-its own (`StabKit.distillsWordReg`). This gives Theorem 14.7 for universal computation with a
-stabilizer code with `k ≥ 1` logical qubits, with no hypothesis on distillation: for one level of
-registers above the tower of a code with one logical qubit, and for the concatenation of the code
-with itself with all its logical qubits at every level.
+final readout (`StabKit.wordSpec`), and each of their qubits can be placed in a register of its own
+(`StabKit.towSpec`). This gives Theorem 14.7 for the concatenation of a stabilizer code with
+`k ≥ 1` logical qubits with itself, with all its logical qubits at every level, given distillation
+programs. Theorem 10.4 for this concatenation, for every finite family of instruments chosen by
+the records, is `StabKit.threshold_tower_regs_instrument`, and for one level of registers above the
+tower of a code with one logical qubit `StabKit.threshold_regs_stabCode_instrument`
+(`FTQCLean.FT.Generic.KitStabAdaptive`).
 
 ## Main definitions
 
 * `Kit.KSpec.withRd`: a circuit whose readout uses another part of the final readout.
-* `StabKit.wordSpec`, `StabKit.distillsWordMem`, `StabKit.distillsWordReg`: the distillation
-  programs of a word over the qubit alphabet with nothing shown in the final readout, and on
-  registers.
+* `StabKit.wordSpec`: the distillation programs of a word over the qubit alphabet with nothing
+  shown in the final readout.
 * `StabKit.towSpec`: a circuit on qubits as a circuit on the systems of the highest level.
 
 ## Main statements
 
-* `StabKit.threshold_regs_stabCode_cliffordT`, `StabKit.threshold_regs_stabCode_gateSet`: **Theorem
-  14.7 for all logical qubits of a stabilizer code** above the tower of a code with one logical
-  qubit, for Clifford + `T` words and for circuits over a finite gate set.
-* `StabKit.threshold_tower_regs_cliffordT`, `StabKit.threshold_tower_regs_gateSet`: **Theorem 14.7
-  for the concatenation of a stabilizer code with all its logical qubits at every level**, below
-  `StabKit.towThreshold`.
-* `StabKit.threshold_tower_regs_of_distills`: the same given distillation programs on qubits.
+* `StabKit.exists_sharedTol_wordSpec`: enough rounds of distillation make the error of a word small
+  for noise with one environment shared by the locations of the program.
+* `StabKit.threshold_tower_regs_of_distills`: **Theorem 14.7 for the concatenation of a stabilizer
+  code with all its logical qubits at every level**, given distillation programs on qubits.
 * `StabKit.exists_level_statDist_tower_qubits`: the same for a circuit of Clifford gates on qubits.
 
 **Scope restriction (idle qubits of the program):** the gadgets have a wait location on every idle
 physical qubit, but the program of a word `StabKit.wordSpec` lists one location after another and
-has no wait locations between them. This restricts `StabKit.exists_sharedTol_wordSpec`,
-`StabKit.threshold_regs_stabCode_cliffordT`, `StabKit.threshold_regs_stabCode_gateSet`,
-`StabKit.threshold_tower_regs_cliffordT` and `StabKit.threshold_tower_regs_gateSet`. The readout
-`Kit.KSpec.withRd`, the circuit `StabKit.towSpec`, `StabKit.exists_level_mul_le` and the theorems
-for a given circuit or given distillation programs carry no such restriction.
-`StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps with a wait
-location on every idle qubit, for block-local noise.
+has no wait locations between them. This restricts `StabKit.exists_sharedTol_wordSpec`, which the
+theorems with one environment shared by the locations use (`FTQCLean.FT.Generic.KitSharedUniv`);
+for block-local noise and for noise with a shared environment, the programs in time steps with a
+wait location on every idle qubit are those of `StabKit.threshold_tower_regs_instrument`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Theorems 10.4, 13.3, 14.7 and 15.1, eq. (14.61), Sections 13.3–13.5 and 14.3.
@@ -122,15 +117,6 @@ noncomputable def wordSpec (gl : List (RGate κ)) (r : ℕ) :
     KSpec (alph True fun _ => ()) (κ → F2) :=
   (cliffordTSpec gl r).withRd (fun _ => ()) fun m _ => (uProg gl r).read m 0
 
-/-- **The distillation programs of a Clifford + `T` word over the qubit alphabet that shows nothing
-in the final readout** (Gottesman, Sections 13.3–13.5), for every injection rate below `1 / 105`. -/
-noncomputable def distillsWordMem (gl : List (RGate κ)) {x : ℝ} (hx : 105 * x < 1) :
-    Distills (alph True fun _ => ()) isInj (wordLaw gl) x where
-  spec := wordSpec gl
-  err := (distillsWord gl hx).err
-  tol r := ((distillsWord gl hx).tol r).withRd _ _ fun _ _ => rfl
-  err_lim := (distillsWord gl hx).err_lim
-
 /-- **Enough rounds of distillation make the error of a Clifford + `T` word small** over the qubit
 alphabet that shows nothing in the final readout, with one environment shared by all locations
 (Gottesman, Sections 13.3–13.5 and Definition 14.1). -/
@@ -139,60 +125,10 @@ theorem exists_sharedTol_wordSpec (gl : List (RGate κ)) {x : ℝ} (hx : 105 * x
   obtain ⟨r, hr⟩ := exists_sharedTol_cliffordTSpec gl hx hε
   exact ⟨r, hr.withRd _ _ fun _ _ => rfl⟩
 
-/-- **The distillation programs of a Clifford + `T` word on registers** (Gottesman,
-Sections 13.3–13.5), every qubit being the place `j₀` of its own register. -/
-noncomputable def distillsWordReg {lam : Type} [Fintype lam] [DecidableEq lam] (j₀ : lam)
-    (gl : List (RGate κ)) {x : ℝ} (hx : 105 * x < 1) :
-    Distills ((alph True fun _ => ()).reg lam) (fun σ => isInj σ.1) (wordLaw gl) x :=
-  (distillsWordMem gl hx).toReg j₀
-
 variable {ι ι' : Type} [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] {S : StabCode ι}
   {S' : StabCode ι'} {t t' : ℕ}
 
 /-! ### One level of registers -/
-
-/-- **Theorem 14.7 for all logical qubits of a stabilizer code, Clifford + `T` words** (Gottesman,
-Theorems 10.4, 13.3 and 14.7 with Sections 13.3–13.5): the code `S` with `k ≥ 1` logical qubits and
-distance at least `2 t + 1` is encoded in the concatenation of a code `S'` with one logical qubit
-and distance at least `2 t' + 1`, `t' ≥ 1`. For every rate `p` below the threshold of the table of
-`S'` for distillation tolerating the injection rates below `1 / 105`, every word over `H`, `T`, `T†`
-and `CNOT` and every `ε > 0` there are a number `r` of rounds of distillation and a level from which
-on the simulation of the program, each of whose qubits is the logical qubit `j₀` of its own block of
-`S`, has an outcome distribution within `ε` of the measurement distribution of the word on
-`|0…0⟩`. -/
-theorem threshold_regs_stabCode_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
-    (hk' : S'.numLogical = 1) (ht : 1 ≤ t') (hd' : S'.DistGE (2 * t' + 1)) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < (stabTable hk' hd' True).univThreshold t' (1 / 105)) (j₀ : Fin S.numLogical)
-    (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ r l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I]
-    (ν : AdvNoise ((stabTable hk' hd' True).towerF
-      ((stabRegTable hk t True).ftSpec ((wordSpec gl r).toReg j₀)) l).noisy I),
-      (∀ L, ν.rate L ≤ p) → statDist ν.out (wordLaw gl) ≤ ε := by
-  obtain ⟨h1, h2⟩ := (stabTable hk' hd' True).lt_univThreshold ht hp0 hp
-  obtain ⟨x, hx1, hx2⟩ := exists_between h2
-  exact threshold_regs_stabCode_of_distills hk hd hk' ht hd' hp0 h1 hx1
-    (distillsWordReg j₀ gl (x := x) (by linarith)) hε
-
-/-- **Theorem 14.7 for all logical qubits of a stabilizer code, circuits over a finite gate set**
-(Gottesman, Theorems 10.4, 13.3 and 14.7 with Sections 13.3–13.5, Section 15.1.1 and Theorem 15.1):
-under the hypotheses of `StabKit.threshold_regs_stabCode_cliffordT`, for every finite family of
-unitary gates, every circuit `c` of gates of the family and every `ε > 0` there are a word over `H`,
-`T`, `T†` and `CNOT`, a number `r` of rounds and a level from which on the simulation of the program
-of the word has an outcome distribution within `ε` of the measurement distribution of `c` on
-`|0…0⟩`. -/
-theorem threshold_regs_stabCode_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
-    (hk' : S'.numLogical = 1) (ht : 1 ≤ t') (hd' : S'.DistGE (2 * t' + 1)) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < (stabTable hk' hd' True).univThreshold t' (1 / 105)) (j₀ : Fin S.numLogical)
-    {G : Type} [Finite G] {η : G → Type} [∀ g, Fintype (η g)] [∀ g, DecidableEq (η g)]
-    [∀ g, Nonempty (η g)] (U : ∀ g, Matrix.unitaryGroup (η g → F2) ℂ)
-    (c : List (Σ g, η g ↪ κ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (gl : List (RGate κ)) (r l₀ : ℕ), ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I]
-      (ν : AdvNoise ((stabTable hk' hd' True).towerF
-        ((stabRegTable hk t True).ftSpec ((wordSpec gl r).toReg j₀)) l).noisy I),
-      (∀ L, ν.rate L ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε := by
-  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
-  obtain ⟨r, l₀, h⟩ := threshold_regs_stabCode_cliffordT hk hd hk' ht hd' hp0 hp j₀ gl (half_pos hε)
-  exact ⟨gl, r, l₀, fun l hl I _ ν hν => hgl _ (h l hl I ν hν)⟩
 
 /-! ### Registers at every level -/
 
@@ -278,43 +214,6 @@ theorem threshold_tower_regs_of_distills {Out : Type} [Fintype Out] [DecidableEq
   have h1 := statDist_tower_regs_le_of_fragTol hk hd ht (s := towSpec (D.spec r) L j₀)
     ((D.tol r).toReg j₀) hp0 hp le_rfl ν hν
   exact (h1.trans (add_le_add (h L hL) hr)).trans (add_halves ε).le
-
-/-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level, Clifford + `T`
-words** (Gottesman, Theorems 10.4, 13.3 and 14.7 with Sections 13.3–13.5 and 14.3). Let `S` have
-`k ≥ 1` logical qubits and distance at least `2 t + 1`, `t ≥ 1`, and let `p` be at most
-`StabKit.towThreshold S t`. For every word over `H`, `T`, `T†` and `CNOT` and every `ε > 0` there
-are a number `r` of rounds of distillation and a number of levels from which on the simulation of
-the program of the word by the concatenation of `S` with itself, each qubit of the program being the
-logical qubit `j₀` of its own block of the highest level, has an outcome distribution within `ε` of
-the measurement distribution of the word on `|0…0⟩`, for noise of rate at most `p` that acts on the
-blocks of the faulty locations and an environment. -/
-theorem threshold_tower_regs_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
-    (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towThreshold S t) (gl : List (RGate κ)) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (j₀ : Lam S.numLogical L) (I : Type) [Fintype I]
-      (ν : AdvNoise (levSeq (towK hk t True) (L + 1) (towSpec (wordSpec gl r) L j₀)).noisy I),
-      (∀ l, ν.rate l ≤ p) → statDist ν.out (wordLaw gl) ≤ ε :=
-  threshold_tower_regs_of_distills hk hd ht hp0 hp (distillsWordMem gl (injRate_tower_lt hk ht hp))
-    hε
-
-/-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level, circuits over a
-finite gate set** (Gottesman, Theorems 10.4, 13.3 and 14.7 with Sections 13.3–13.5 and 14.3,
-Section 15.1.1 and Theorem 15.1): under the hypotheses of `StabKit.threshold_tower_regs_cliffordT`,
-for every finite family of unitary gates, every circuit `c` of gates of the family and every `ε > 0`
-there are a word over `H`, `T`, `T†` and `CNOT`, a number `r` of rounds and a number of levels from
-which on the simulation of the program of the word has an outcome distribution within `ε` of the
-measurement distribution of `c` on `|0…0⟩`. -/
-theorem threshold_tower_regs_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
-    (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towThreshold S t)
-    {G : Type} [Finite G] {η : G → Type} [∀ g, Fintype (η g)] [∀ g, DecidableEq (η g)]
-    [∀ g, Nonempty (η g)] (U : ∀ g, Matrix.unitaryGroup (η g → F2) ℂ)
-    (c : List (Σ g, η g ↪ κ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (j₀ : Lam S.numLogical L) (I : Type) [Fintype I]
-      (ν : AdvNoise (levSeq (towK hk t True) (L + 1) (towSpec (wordSpec gl r) L j₀)).noisy I),
-      (∀ l, ν.rate l ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε := by
-  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
-  obtain ⟨r, L₀, h⟩ := threshold_tower_regs_cliffordT hk hd ht hp0 hp gl (half_pos hε)
-  exact ⟨gl, r, L₀, fun L hL j₀ I _ ν hν => hgl _ (h L hL j₀ I ν hν)⟩
 
 end StabKit
 

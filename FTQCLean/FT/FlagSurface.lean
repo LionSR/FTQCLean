@@ -183,7 +183,7 @@ theorem flagCircuitShorEC_isFTEC_rotatedSurface {t : ℕ} (ht : t ≤ m) {M : �
     (flagShorEC (fun j => (C j).flagGadget) M (fun j => (C j).pauli) (circuitFlagged M C)
       t N B).IsFTEC (rotatedSurfaceCode m).toStabCode.hat t := by
   refine flagCircuitShorEC_isFTEC_weightFour (hat_le_dual_hat _) C hM hw ?_ hN hB
-  refine flagDistinguishable_of_grid (rotatedSurfaceCode m).isCSSSplit Prod.fst Prod.snd
+  refine flagDistinguishable_of_grid (rotatedSurfaceCode m).isCSS_hat Prod.fst Prod.snd
     (N := 2 * m + 1) (by omega) rotatedSurface_hX rotatedSurface_hZ
     (fun j => if j < M then univ.image (C j).pos else ∅) ?_ ?_ ?_
   · intro j c v h hh

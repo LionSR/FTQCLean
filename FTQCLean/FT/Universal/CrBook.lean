@@ -8,7 +8,7 @@ import FTQCLean.FT.Universal.CrSched
 import FTQCLean.FT.Universal.LinBook
 
 /-!
-# The threshold theorem for adaptive words in time steps
+# The fault-tolerant circuit of an adaptive word in time steps
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 10.4 (L8775) in the
 model of Definition 10.1 (time steps, wait locations, measurements at any time, free and flawless
@@ -32,7 +32,9 @@ locations as the feed-forward of an injection.
 ## Main statements
 
 * `CRec.statDist_ftNoisyA_le`, `CRec.ftSizeA_le`: error and size at `r` rounds and the level `l`.
-* `CRec.threshold_aword_lin`: Theorem 10.4 for adaptive words in time steps.
+
+Theorem 10.4 itself, for every finite family of instruments chosen by the records, is
+`CRec.threshold_instrument` (`FTQCLean.FT.Universal.CrInstrumentFinal`).
 -/
 
 open Finset
@@ -236,8 +238,35 @@ noncomputable def ftNoisyA (σ : Fin k → ℕ) (r l : ℕ) :
 
 variable [Fintype R]
 
-/-- **The program of an adaptive word in time steps with noise of two rates**: as
-`FProg.statDist_linSched_le`, for the outcome law of the word. -/
+/-- **The program of an adaptive word in time steps with noise of two rates and one environment
+shared by all locations** (Gottesman, Definition 14.1): as `FProg.statDist_linSched_le`, for the
+outcome law of the word. -/
+theorem statDist_alinSched_le_shared [Nonempty ι] (hg : SlotsInj g) (σ : Fin k → ℕ) (r : ℕ)
+    {q δ : ℝ} (hq : 0 ≤ q) (hδ : 0 ≤ δ) {I : Type} [Fintype I]
+    (ν : AdvNoise ((alinSched g rd σ r).spec.circuit.noisySharedAny
+      (alinSched g rd σ r).spec.layout.blk) I)
+    (hν : ∀ L, ν.rate L ≤ if (alinSched g rd σ r).spec.injKind L = true then q else δ) :
+    statDist ν.out (awLaw g rd) ≤ (linN r (awsize g σ) : ℝ) ^ 2 * δ +
+      (√(k * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r)) + k * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r) / 2) := by
+  have hx : (0 : Bool → ℝ) ≤ fun b => if b then q else δ := fun b => by
+    cases b <;> simp [hq, hδ]
+  obtain ⟨ν₁, ho, hr⟩ := QSpec.profileReduces_wfill_shared (auProg g rd r) (awordTime g rd σ r)
+    (wlen_awordTime_le g rd σ r) I hx ν hν
+  have h : ∀ b : Bool, (if b then if true then q else δ else
+      (linN r (awsize g σ) : ℝ) * if false then q else δ) =
+        if b then q else (linN r (awsize g σ) : ℝ) * δ := fun b => by cases b <;> simp
+  refine le_of_eq_of_le (congrArg (statDist · (awLaw g rd)) ho.symm) ?_
+  refine (statDist_prog_depth_le_shared (accirc g rd) (amag g rd) r (plain_awCirc g rd r)
+    (adaptLaw_accirc g hg rd) (card_TIdx_le (sh g)) hq
+    (mul_nonneg (linN r (awsize g σ)).cast_nonneg hδ) ν₁ fun L =>
+      (hr L).trans_eq (h ((auProg g rd r).injKind L))).trans (add_le_add ?_ le_rfl)
+  rw [← mul_assoc, sq]
+  refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _)) hδ
+  exact_mod_cast (length_auProg_le g rd r).trans
+    ((Nat.le_add_right _ _).trans (locA_add_span_le g rd σ r))
+
+/-- **The program of an adaptive word in time steps with noise of two rates**, for block-local
+noise. -/
 theorem statDist_alinSched_le [Nonempty ι] (hg : SlotsInj g) (σ : Fin k → ℕ) (r : ℕ) {q δ : ℝ}
     (hq : 0 ≤ q) (hδ : 0 ≤ δ) {I : Type} [Fintype I]
     (ν : AdvNoise ((alinSched g rd σ r).spec.circuit.noisyViewAny
@@ -245,13 +274,9 @@ theorem statDist_alinSched_le [Nonempty ι] (hg : SlotsInj g) (σ : Fin k → �
     (hν : ∀ L, ν.rate L ≤ if (alinSched g rd σ r).spec.injKind L = true then q else δ) :
     statDist ν.out (awLaw g rd) ≤ (linN r (awsize g σ) : ℝ) ^ 2 * δ +
       (√(k * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r)) + k * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r) / 2) := by
-  refine statDist_prog_of_profileReduces (accirc g rd) (amag g rd) r (plain_awCirc g rd r)
-    (adaptLaw_accirc g hg rd) (card_TIdx_le (sh g))
-    (fun hx => QSpec.profileReduces_wfill (auProg g rd r) (awordTime g rd σ r)
-      (wlen_awordTime_le g rd σ r) I hx) ?_ hq hδ ν hν
-  rw [sq]
-  exact_mod_cast Nat.mul_le_mul_right _ ((length_auProg_le g rd r).trans
-    ((Nat.le_add_right _ _).trans (locA_add_span_le g rd σ r)))
+  obtain ⟨ν', ho, hr⟩ := (CMCircuit.noisyViewAny_realizedIn_noisySharedAny _ _).exists_advNoise ν
+  rw [← ho]
+  exact statDist_alinSched_le_shared g rd hg σ r hq hδ ν' fun L => (congrFun hr L).trans_le (hν L)
 
 /-- **The error at `r` rounds and the level `l`**: below the threshold rate, adversarial noise of
 rate at most `p` on the fault-tolerant circuit of an adaptive word in time steps, wait locations
@@ -301,43 +326,5 @@ theorem nodup_slot_wordB (hg : SlotsInj g) : ((wordB g).filterMap BStep.slot).No
 is written at most once. -/
 theorem isProbDist_awLaw (hg : SlotsInj g) : IsProbDist (awLaw g rd) :=
   isProbDist_brLaw rd (bUnitary_wordB g) (nodup_slot_wordB g hg)
-
-/-- **The threshold theorem for adaptive words in time steps** (Theorem 10.4 in the model of
-Definition 10.1). There is a constant `K` such that, for every rate `p` below
-`p_T = 1 / (2 C(1363, 2) · 1836 ^ 2)`, every adaptive word `g` (gates `H`, `T`, `T†`, `CNOT`,
-measurements into record slots written once, phase gates `S` controlled by arbitrary functions
-of the records) on a nonempty register with time steps `σ`, every classical readout `rd` and
-every `ε > 0`, there are `r` and `l` such that the fault-tolerant circuit `ftA g rd σ r l` is a
-circuit in time steps without idle qubits, gives under every adversarial noise of rate at most
-`p` at every location, wait locations included, an outcome distribution within `ε` of the outcome
-law of the word, and has at most `K W log (2 + W / ε) ^ 24` locations, `W = awsize g σ`. The
-records cost nothing.
-
-**Scope restriction:** the concatenated Steane code with `t = 1` and distilled magic states,
-indexed by two numbers `r` and `l` (the book indexes its family by one); block-local CP faults
-seeing the gate selected by the noiseless classical controller (Definition 10.1, item 5); no
-wait location on a qubit before its first location or after its last one. -/
-theorem threshold_aword_lin :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ {p : ℝ}, 0 ≤ p → p < wThreshold →
-      ∀ {ι R Out : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
-        [Fintype Out] [DecidableEq Out] {k : ℕ} (g : Fin k → ALetter ι R)
-        (rd : (ι → F2) → (R → F2) → Out) (σ : Fin k → ℕ), SlotsInj g → AWSched g σ →
-        ∀ {ε : ℝ}, 0 < ε → ∃ r l : ℕ,
-          (ftA g rd σ r l).spec.IsSched (ftA g rd σ r l).time ∧
-          (ftA g rd σ r l).spec.IsFull (ftA g rd σ r l).time ∧
-          (∀ {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyA g rd σ r l) I),
-            (∀ L, ν.rate L ≤ p) → statDist ν.out (awLaw g rd) ≤ ε) ∧
-          (ftSizeA g rd σ r l : ℝ) ≤ polyBound K 24 (awsize g σ) ε := by
-  obtain ⟨K, hK0, hK⟩ := exists_rl_linBound
-  refine ⟨K, hK0, ?_⟩
-  intro p hp0 hp ι R Out _ _ _ _ _ _ _ k g rd σ hg hσ ε hε
-  have hm := Fintype.card_pos (α := ι)
-  obtain ⟨r, l, hb, hs⟩ := hK hp0 hp k (awsize g σ) (by unfold awsize; omega)
-    (by unfold awsize; omega) hε
-  refine ⟨r, l, isSched_ftA g rd hσ r l, isFull_ftA g rd hσ r l, fun ν hν => ?_,
-    (ftSizeA_le g rd hσ r l).trans hs⟩
-  rcases lt_or_ge ε 1 with h | h
-  · exact (statDist_ftNoisyA_le g rd hg hσ r l hp0 hp ν hν).trans (hb h)
-  · exact (statDist_le_one ν.isProbDist_out (isProbDist_awLaw g rd hg)).trans h
 
 end CRec

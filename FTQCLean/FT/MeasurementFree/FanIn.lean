@@ -27,9 +27,8 @@ of the tower is taken to be the composite of the factories and the consumer *wit
 described at all: the noisy circuit `MFU.junk N W` adds to `N`, for every set of locations not
 inside `W`, all probability distributions as realizations. A fault path inside the input waits
 is a causal Pauli realization of the level `0` of main (`DistillTower.cn`), for which
-`DistillTower.level0_good` holds. The hypothesis `FanInReduction c a` gives two rates, as
-`HilbertMB.MemTower.exists_advNoise_towerSpec` does: `a p` on the input waits and
-`c⁻¹ (c p) ^ 2 ^ k` elsewhere.
+`DistillTower.level0_good` holds. The hypothesis `FanInReduction c a` gives two rates: `a p` on
+the input waits and `c⁻¹ (c p) ^ 2 ^ k` elsewhere.
 
 ## Main statements
 

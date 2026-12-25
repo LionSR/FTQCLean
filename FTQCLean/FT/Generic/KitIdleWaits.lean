@@ -23,7 +23,7 @@ circuit in time steps with a wait location on every idle system.
 
 ## Main statements
 
-* `Kit.KSpec.inTimeStepsCut_withWaits`: **it is a circuit in time steps with a wait location on
+* `Kit.KSpec.inStepsCut_withWaits`: **it is a circuit in time steps with a wait location on
   every idle system.**
 * `Kit.KSpec.card_waits_le`: the number of wait locations.
 
@@ -215,8 +215,8 @@ theorem card_waits_le [Fintype s.Waits] {T : Finset s.B} (hT : ∀ i, s.circ.blk
 /-- **The circuit with the wait locations is a circuit in time steps with a wait location on every
 idle system** (Gottesman, Definition 10.1), and the time step `k` begins at the position
 `wcut k`. -/
-theorem inTimeStepsCut_withWaits (hw : ∀ b, univ.map (w b).2.1 = {b}) (k : ℕ) :
-    (s.withWaits w).InTimeStepsCut (s.wcut k) := by
+theorem inStepsCut_withWaits (hw : ∀ b, univ.map (w b).2.1 = {b}) (k : ℕ) :
+    (s.withWaits w).InStepsCut (s.wcut k) (s.n + 2) := by
   classical
   let D := s.circ.prog.data.before fun x : s.Waits => w x.val.2
   have hD : ∀ x : s.Waits, univ.map (D.pos (.inl x)) = {x.val.2} := fun x => hw _
@@ -259,7 +259,7 @@ theorem inTimeStepsCut_withWaits (hw : ∀ b, univ.map (w b).2.1 = {b}) (k : ℕ
       exact ⟨i, hi.le, hb ▸ h⟩
     · exact ⟨i, le_rfl, hb⟩
   refine ⟨fun i => s.wstep (s.word i), k, fun i j hij hle => ?_, fun i j b hi hj hij => ?_,
-    s.lt_wcut_iff k⟩
+    s.lt_wcut_iff k, fun _ => wstep_lt _⟩
   · rw [image_id, image_id]
     exact key _ _ (s.word_lt_iff.1 hij) hle
   · obtain ⟨i₀, h1, h2⟩ := hused _ b hi

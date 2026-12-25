@@ -8,7 +8,7 @@ import FTQCLean.FT.FlagCodeCertificateThree
 /-!
 # Flag distinguishability for four faults from codes of the error parts
 
-The four-fault analogue of `FTQCLean.FT.FlagCodeCertificateThree`. On a CSS-split code, the `X`
+The four-fault analogue of `FTQCLean.FT.FlagCodeCertificateThree`. On a CSS code, the `X`
 parts and the `Z` parts are handled separately with a *code* `ε` that turns sums into exclusive
 or, such that a part with trivial syndrome lies in the stabilizer unless its code is `T`.
 
@@ -177,12 +177,12 @@ theorem lowW_zero {ε : (ι → F2) → ℕ} (hε0 : ε 0 = 0) {c : ℕ} (hc : c
   rw [hammingNorm_eq_zero.1 (Nat.le_zero.1 hu), hε0] at heq
   exact hc heq.symm
 
-/-- **Flag distinguishability for four faults from codes.** On a CSS-split code, if the codes of
+/-- **Flag distinguishability for four faults from codes.** On a CSS code, if the codes of
 the sums of the `X` parts and of the `Z` parts of two flagged errors of the same event are
 sorted into classes satisfying the finite conditions for four faults, and a part with trivial
 syndrome whose code is not `T` lies in the stabilizer, then two errors compatible with the
 same flag events and the same syndrome differ by a stabilizer. -/
-theorem flagDistinguishable_four_of_codes {V : Submodule F2 (Symp ι F2)} (hS : IsCSSSplit V)
+theorem flagDistinguishable_four_of_codes {V : Submodule F2 (Symp ι F2)} (hS : Symp.IsCSS V)
     {H : ℕ → Λ → ℕ → Set (Symp ι F2)} {εx εz : (ι → F2) → ℕ} {Tx Tz : ℕ}
     {clx clz : ℕ → List ℕ}
     (hεx : ∀ u v, εx (u + v) = εx u ^^^ εx v) (hεz : ∀ u v, εz (u + v) = εz u ^^^ εz v)
@@ -195,8 +195,8 @@ theorem flagDistinguishable_four_of_codes {V : Submodule F2 (Symp ι F2)} (hS : 
     (hlogz : ∀ u, Symp.mk 0 u ∈ Symp.dual V → εz u ≠ Tz → Symp.mk 0 u ∈ V) :
     FlagDistinguishable V H 4 := by
   intro L x y hx hy hxy
-  obtain ⟨hdx, hdz⟩ := hS.mem_dual _ hxy
-  refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
+  obtain ⟨hdx, hdz⟩ := (hS.dual.mem_iff _).1 hxy
+  refine (hS.mem_iff _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
   · exact code_ne_of_flagErr_four (π := Symp.x) Symp.hammingNorm_x_le_weight hεx hclx hCx hx hy
   · exact code_ne_of_flagErr_four (π := Symp.z) Symp.hammingNorm_z_le_weight hεz hclz hCz hx hy
 

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Coherent.InjectThreshold
-import FTQCLean.FT.Hamiltonian.WordOverhead
+import FTQCLean.FT.Hamiltonian.WordLevel
 
 /-!
 # The threshold for independent coherent noise with injected magic states: an explicit size

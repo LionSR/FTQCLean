@@ -3,7 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.UnivThreshold
+import FTQCLean.FT.Hamiltonian.UnivSupport
+import FTQCLean.FT.Hamiltonian.WaitStab
 import FTQCLean.FT.Tower.CoherentInputGram
 import FTQCLean.FT.Tower.CoherentInputLift
 

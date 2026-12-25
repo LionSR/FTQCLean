@@ -16,16 +16,15 @@ runs in time steps, every wire `v` has `N + 1` registers of `3 ^ L` qubits, wher
 of steps of a cycle, the steps of waiting included. The register `p` is at the disposal of the
 location that acts on `v` in a time step `t ≡ p` modulo `N + 1`, and goes through a cycle in the `N`
 time steps between two such time steps. So in every time step one register of every wire has just
-completed a cycle, whether or not the location uses it, and all registers are used again and again.
-In the first `P` time steps there are only the registers: "We prepare ancillas at the beginning of
-the computation".
+completed a cycle, whether or not the location uses it, and all registers are used again and again,
+except in the first `N` time steps, in which the registers are cooled for the first time.
 
 The circuit is a list of layers of gates with disjoint supports, one layer in every time step. Every
-qubit is subject to the noise `K` in every time step: the wires, the registers that wait or are
-cooled, and those that are not used. This file shows that its channel is the product, in the order
-of the locations, of one channel for every location: the steps of the registers of its wires since
-their last use, then the gate of the location, all with their noise
-(`NonUnitalQubit.prod_coolOps`).
+qubit `q` is subject to its noise `K q` in every time step: the wires, the registers that wait or
+are cooled, and those that are not used. The gates of a cycle may differ from register to register.
+This file shows that its channel is the product, in the order of the locations, of one channel for
+every location: the steps of the registers of its wires since their last use, then the gate of the
+location, all with their noise (`NonUnitalQubit.prod_coolOps`).
 
 ## Main definitions
 
@@ -94,84 +93,70 @@ abbrev CoolQ (W : Type) (N L : ℕ) : Type := W ⊕ (W × Fin (N + 1) × CIdx L)
 /-- The register at the disposal of the locations of the time step `t`. -/
 def phase (N t : ℕ) : Fin (N + 1) := ⟨t % (N + 1), Nat.mod_lt _ (Nat.succ_pos N)⟩
 
-/-- **The time step `t` is a step of the register `p`**: the register is not at the disposal of a
-location. In the first `P` time steps there is no location. -/
-def IsStep (N P : ℕ) (p : Fin (N + 1)) (t : ℕ) : Prop := phase N t ≠ p ∨ t < P
-
 /-- **The time step `s` is the first one from `t` on in which the register `p` is at the disposal of
 a location**, or the last time step of the circuit, if there is no such time step. -/
-def FirstUse (N P T : ℕ) (p : Fin (N + 1)) (t s : ℕ) : Prop :=
-  t ≤ s ∧ P ≤ s ∧ (phase N s = p ∨ s + 1 = T) ∧ ∀ s' < s, t ≤ s' → P ≤ s' → phase N s' ≠ p
+def FirstUse (N T : ℕ) (p : Fin (N + 1)) (t s : ℕ) : Prop :=
+  t ≤ s ∧ (phase N s = p ∨ s + 1 = T) ∧ ∀ s' < s, t ≤ s' → phase N s' ≠ p
 
-instance (N P : ℕ) (p : Fin (N + 1)) (t : ℕ) : Decidable (IsStep N P p t) := by
-  unfold IsStep
-  infer_instance
-
-instance (N P T : ℕ) (p : Fin (N + 1)) (t s : ℕ) : Decidable (FirstUse N P T p t s) := by
+instance (N T : ℕ) (p : Fin (N + 1)) (t s : ℕ) : Decidable (FirstUse N T p t s) := by
   unfold FirstUse
   infer_instance
 
 section Times
 
-variable {N P T : ℕ} {p : Fin (N + 1)} {t t' s s' : ℕ}
+variable {N T : ℕ} {p : Fin (N + 1)} {t t' s s' : ℕ}
 
-theorem exists_firstUse (p : Fin (N + 1)) (hP : P < T) (ht : t < T) :
-    ∃ s < T, FirstUse N P T p t s := by
+theorem exists_firstUse (p : Fin (N + 1)) (ht : t < T) : ∃ s < T, FirstUse N T p t s := by
   classical
-  have h : ∃ s, t ≤ s ∧ P ≤ s ∧ (phase N s = p ∨ s + 1 = T) :=
-    ⟨T - 1, by omega, by omega, Or.inr (by omega)⟩
-  obtain ⟨h1, h2, h3⟩ := Nat.find_spec h
-  refine ⟨Nat.find h, ?_, h1, h2, h3, fun s' hs' ht' hP' hp => ?_⟩
-  · have := Nat.find_min' h ⟨show t ≤ T - 1 by omega, by omega, Or.inr (by omega)⟩
+  have h : ∃ s, t ≤ s ∧ (phase N s = p ∨ s + 1 = T) := ⟨T - 1, by omega, Or.inr (by omega)⟩
+  obtain ⟨h1, h3⟩ := Nat.find_spec h
+  refine ⟨Nat.find h, ?_, h1, h3, fun s' hs' ht' hp => ?_⟩
+  · have := Nat.find_min' h ⟨show t ≤ T - 1 by omega, Or.inr (by omega)⟩
     omega
-  · exact Nat.find_min h hs' ⟨ht', hP', Or.inl hp⟩
+  · exact Nat.find_min h hs' ⟨ht', Or.inl hp⟩
 
 /-- The steps of a register for an earlier use are earlier. -/
-theorem FirstUse.lt_of_lt (h : FirstUse N P T p t s) (h' : FirstUse N P T p t' s') (hs' : s' < T)
+theorem FirstUse.lt_of_lt (h : FirstUse N T p t s) (h' : FirstUse N T p t' s') (hs' : s' < T)
     (hss : s < s') : t < t' := by
-  obtain ⟨h1, h2, h3, -⟩ := h
+  obtain ⟨h1, h3, -⟩ := h
   by_contra hcon
   rcases h3 with h3 | h3
-  · exact h'.2.2.2 s hss ((not_lt.1 hcon).trans h1) h2 h3
+  · exact h'.2.2 s hss ((not_lt.1 hcon).trans h1) h3
   · omega
 
 /-- A use of a register is earlier than its steps for a later use. -/
-theorem FirstUse.lt_of_use (h : FirstUse N P T p t s) (hp : phase N s' = p) (hP : P ≤ s')
-    (hss : s' < s) : s' < t := by
+theorem FirstUse.lt_of_use (h : FirstUse N T p t s) (hp : phase N s' = p) (hss : s' < s) :
+    s' < t := by
   by_contra hcon
-  exact h.2.2.2 s' hss (not_lt.1 hcon) hP hp
+  exact h.2.2 s' hss (not_lt.1 hcon) hp
 
 /-- The steps of a register for a use are before the use. -/
-theorem FirstUse.lt_use (h : FirstUse N P T p t s) (hp : phase N s = p) (ht : IsStep N P p t) :
-    t < s := by
-  refine h.1.lt_of_ne fun e => ?_
-  rcases ht with ht | ht
-  · exact ht (e ▸ hp)
-  · exact absurd h.2.1 (by omega)
+theorem FirstUse.lt_use (h : FirstUse N T p t s) (hp : phase N s = p) (ht : phase N t ≠ p) :
+    t < s :=
+  h.1.lt_of_ne fun e => ht (e ▸ hp)
 
-variable (N P T) in
+variable (N T) in
 /-- **The time steps of the register `p` in which it is prepared for the time step `s`**, the last
 one first. -/
 def runTimes (p : Fin (N + 1)) (s : ℕ) : List ℕ :=
-  (List.range T).reverse.filter fun t => decide (IsStep N P p t ∧ FirstUse N P T p t s)
+  (List.range T).reverse.filter fun t => decide (phase N t ≠ p ∧ FirstUse N T p t s)
 
-theorem mem_runTimes : t ∈ runTimes N P T p s ↔ t < T ∧ IsStep N P p t ∧ FirstUse N P T p t s := by
+theorem mem_runTimes : t ∈ runTimes N T p s ↔ t < T ∧ phase N t ≠ p ∧ FirstUse N T p t s := by
   rw [runTimes, List.mem_filter, List.mem_reverse, List.mem_range, decide_eq_true_eq]
 
-theorem pairwise_runTimes : (runTimes N P T p s).Pairwise fun a b => b < a :=
+theorem pairwise_runTimes : (runTimes N T p s).Pairwise fun a b => b < a :=
   (List.pairwise_reverse.2 List.pairwise_lt_range).filter _
 
-/-- **A register completes a cycle before every use**, if the first `N` time steps are without
-locations. -/
-theorem runTimes_phase (hN : N ≤ P) (hP : P ≤ s) (hs : s < T) :
-    ∃ l, runTimes N P T (phase N s) s = ((List.range N).map fun i => s - N + i).reverse ++ l := by
+/-- **A register completes a cycle before every use** after the first `N` time steps. -/
+theorem runTimes_phase (hN : N ≤ s) (hs : s < T) :
+    ∃ l, runTimes N T (phase N s) s = ((List.range N).map fun i => s - N + i).reverse ++ l := by
   have hmod : ∀ {t}, s - N ≤ t → t < s → phase N t ≠ phase N s := by
     intro t h1 h2 h
     have h3 : t % (N + 1) = s % (N + 1) := Fin.ext_iff.1 h
     have h4 := (Nat.modEq_iff_dvd' h2.le).1 h3
     have h5 := Nat.le_of_dvd (by omega) h4
     omega
-  refine ⟨(runTimes N P T (phase N s) s).filter fun t => decide (t < s - N),
+  refine ⟨(runTimes N T (phase N s) s).filter fun t => decide (t < s - N),
     pairwise_runTimes.eq_of_mem_iff (List.pairwise_append.2 ⟨List.pairwise_reverse.2
       (List.pairwise_map.2 (List.pairwise_lt_range.imp fun h => Nat.add_lt_add_left h _)),
       pairwise_runTimes.filter _, fun a ha b hb => ?_⟩) fun t => ?_⟩
@@ -187,8 +172,8 @@ theorem runTimes_phase (hN : N ≤ P) (hP : P ≤ s) (hs : s < T) :
     · exact Or.inl ⟨t - (s - N), List.mem_range.2 (by omega), by omega⟩
   · rintro (⟨i, hi, rfl⟩ | h)
     · have hi' := List.mem_range.1 hi
-      exact mem_runTimes.2 ⟨by omega, Or.inl (hmod (by omega) (by omega)), by omega, hP, Or.inl rfl,
-        fun s' h1 h2 _ => hmod (by omega) h1⟩
+      exact mem_runTimes.2 ⟨by omega, hmod (by omega) (by omega), by omega, Or.inl rfl,
+        fun s' h1 h2 => hmod (by omega) h1⟩
     · exact h.1
 
 end Times
@@ -224,6 +209,13 @@ theorem card_useSites (A : Finset W) (t : ℕ) :
     obtain ⟨y, -, hy⟩ := mem_map.1 hx'
     exact Sum.inr_ne_inl hy
 
+omit [DecidableEq W] in
+/-- **The number of qubits**: one for every wire, and `N + 1` registers of `3 ^ L` qubits. -/
+theorem card_coolQ [Fintype W] :
+    Fintype.card (CoolQ W N L) = Fintype.card W * (1 + (N + 1) * 3 ^ L) := by
+  rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_prod, Fintype.card_fin, card_cIdx]
+  ring
+
 /-- The qubits of the register `p` of the wire `v`. -/
 def regEmb (v : W) (p : Fin (N + 1)) : CIdx L ↪ CoolQ W N L :=
   ⟨fun c => Sum.inr (v, p, c), fun c c' h => by simpa using h⟩
@@ -247,10 +239,11 @@ noncomputable def placeGate {C ι : Type} [Fintype C] [DecidableEq C] [Fintype �
 /-- **A noisy circuit placed on some qubits** is the product of its placed gates with their noise.
 -/
 theorem map_placeFam_noisyRun {C ι : Type} [Fintype C] [DecidableEq C] [Fintype ι] [DecidableEq ι]
-    (κ : C ↪ ι) (K : KrausFamily (ZMod 2) (ZMod 2)) :
+    (κ : C ↪ ι) (K : ι → KrausFamily (ZMod 2) (ZMod 2)) :
     ∀ us : List (Matrix.unitaryGroup (C → ZMod 2) ℂ),
-      (placeFam κ (noisyRun K (us.map fun U => U.val))).map = (us.reverse.map fun U =>
-        ((gateNoise K (placeGate κ U)).map : Module.End ℂ (Op ι))).prod
+      (placeFam κ (noisyRun (fun c => K (κ c)) (us.map fun U => U.val))).map =
+        (us.reverse.map fun U =>
+          ((gateNoise K (placeGate κ U)).map : Module.End ℂ (Op ι))).prod
   | [] => by
     have h : placeFam κ (KrausFamily.single 1) = KrausFamily.single (1 : Op ι) :=
       congrArg KrausFamily.single (liftI_one κ)
@@ -262,14 +255,14 @@ theorem map_placeFam_noisyRun {C ι : Type} [Fintype C] [DecidableEq C] [Fintype
       List.map_singleton, List.prod_singleton, map_gateNoise]
     rfl
 
-variable [Fintype W] {m : ℕ} (P T : ℕ) (S : Fin m → Finset W) (τ : Fin m → ℕ)
+variable [Fintype W] {m : ℕ} (T : ℕ) (S : Fin m → Finset W) (τ : Fin m → ℕ)
   (lg : Fin m → BravyiKoenig.Gate (CoolQ W N L))
-  (u : ℕ → Matrix.unitaryGroup (Bits L) ℂ)
+  (u : W → Fin (N + 1) → ℕ → Matrix.unitaryGroup (Bits L) ℂ)
 
 /-- **The gate of the register `p` of the wire `v` in the time step `t`** between two uses: the step
 number `t - (p + 1)` modulo `N + 1` of the cycle. -/
 noncomputable def regGate (v : W) (p : Fin (N + 1)) (t : ℕ) : BravyiKoenig.Gate (CoolQ W N L) :=
-  placeGate (regEmb v p) (u ((t + (N - p)) % (N + 1)))
+  placeGate (regEmb v p) (u v p ((t + (N - p)) % (N + 1)))
 
 /-- The operations: a location `j`, or the time step `t` of the register `p` of the wire `v`. -/
 abbrev CoolE (W : Type) (N m : ℕ) : Type := Fin m ⊕ (W × Fin (N + 1) × ℕ)
@@ -286,17 +279,17 @@ disposal of `j` first. -/
 noncomputable def regSeg (j : Fin m) : List (CoolE W N m) :=
   (phase N (τ j) :: (List.finRange (N + 1)).filter fun p => decide (p ≠ phase N (τ j))).flatMap
     fun p => (S j).toList.flatMap fun v =>
-      (runTimes N P T p (τ j)).map fun t => Sum.inr (v, p, t)
+      (runTimes N T p (τ j)).map fun t => Sum.inr (v, p, t)
 
 /-- **The operations in the order of the locations**, the last one first. -/
 noncomputable def coolOps : List (CoolE W N m) :=
-  (List.finRange m).reverse.flatMap fun j => Sum.inl j :: regSeg P T S τ j
+  (List.finRange m).reverse.flatMap fun j => Sum.inl j :: regSeg T S τ j
 
-variable {P T S τ lg u}
+variable {T S τ lg u}
 
 omit [Fintype W] [DecidableEq W] in
-theorem mem_regSeg {j : Fin m} {e : CoolE W N m} : e ∈ regSeg P T S τ j ↔
-    ∃ v ∈ S j, ∃ p t, t < T ∧ IsStep N P p t ∧ FirstUse N P T p t (τ j) ∧
+theorem mem_regSeg {j : Fin m} {e : CoolE W N m} : e ∈ regSeg T S τ j ↔
+    ∃ v ∈ S j, ∃ p t, t < T ∧ phase N t ≠ p ∧ FirstUse N T p t (τ j) ∧
       e = Sum.inr (v, p, t) := by
   rw [regSeg, List.mem_flatMap]
   constructor
@@ -328,10 +321,10 @@ theorem disjoint_regGate {v v' : W} {p p' : Fin (N + 1)} (h : v ≠ v' ∨ p ≠
   exact h.elim (fun h => h hc.1) fun h => h hc.2.1
 
 /-- **Operations on a common qubit are in the order of their time steps.** -/
-theorem pairwise_coolOps (h0 : ∀ j, P ≤ τ j) (h1 : ∀ j, τ j < T)
+theorem pairwise_coolOps (h1 : ∀ j, τ j < T)
     (h2 : ∀ j j' w, j < j' → w ∈ S j → w ∈ S j' → τ j < τ j')
     (hlg : ∀ j, (lg j).supp = useSites (S j) (τ j)) :
-    (coolOps P T S τ).Pairwise fun a b => Disjoint (elGate lg u a).supp (elGate lg u b).supp ∨
+    (coolOps T S τ).Pairwise fun a b => Disjoint (elGate lg u a).supp (elGate lg u b).supp ∨
       elTime τ b < elTime τ a := by
   rw [coolOps, List.pairwise_flatMap]
   refine ⟨fun j _ => ?_, ?_⟩
@@ -388,7 +381,7 @@ theorem pairwise_coolOps (h0 : ∀ j, P ≤ τ j) (h1 : ∀ j, τ j < T)
       obtain ⟨c, rfl⟩ := mem_supp_regGate.1 hx
       have hx2 : (Sum.inr (v, p, c) : CoolQ W N L) ∈ (lg j').supp := hx'
       rw [hlg, inr_mem_useSites] at hx2
-      exact h5.lt_of_use hx2.2.symm (h0 j') (h2 j' j v hjj hx2.1 hv)
+      exact h5.lt_of_use hx2.2.symm (h2 j' j v hjj hx2.1 hv)
     · obtain ⟨v, hv, p, t, h3, h4, h5, rfl⟩ := mem_regSeg.1 he
       obtain ⟨v', hv', p', t', h3', h4', h5', rfl⟩ := mem_regSeg.1 he'
       obtain ⟨c, rfl⟩ := mem_supp_regGate.1 hx
@@ -399,7 +392,7 @@ theorem pairwise_coolOps (h0 : ∀ j, P ≤ τ j) (h1 : ∀ j, τ j < T)
 
 omit [Fintype W] [DecidableEq W] in
 /-- The time steps of the operations are those of the circuit. -/
-theorem elTime_lt (h1 : ∀ j, τ j < T) : ∀ e ∈ (coolOps P T S τ : List (CoolE W N m)),
+theorem elTime_lt (h1 : ∀ j, τ j < T) : ∀ e ∈ (coolOps T S τ : List (CoolE W N m)),
     elTime τ e < T := by
   intro e he
   obtain ⟨j, -, he⟩ := List.mem_flatMap.1 he
@@ -408,30 +401,26 @@ theorem elTime_lt (h1 : ∀ j, τ j < T) : ∀ e ∈ (coolOps P T S τ : List (C
   · obtain ⟨v, -, p, t, h3, -, -, rfl⟩ := mem_regSeg.1 he
     exact h3
 
-/-- **Every qubit is in an operation in every time step**, except the wires in the first `P` time
-steps. -/
-theorem exists_mem_coolOps (hPT : P < T) (h3 : ∀ w, ∀ s < T, P ≤ s → ∃ j, w ∈ S j ∧ τ j = s)
-    (hlg : ∀ j, (lg j).supp = useSites (S j) (τ j)) {t : ℕ} (ht : t < T) (x : CoolQ W N L)
-    (hx : ∀ v, x = Sum.inl v → P ≤ t) :
-    ∃ e ∈ (coolOps P T S τ : List (CoolE W N m)), elTime τ e = t ∧ x ∈ (elGate lg u e).supp := by
+/-- **Every qubit is in an operation in every time step.** -/
+theorem exists_mem_coolOps (h3 : ∀ w, ∀ s < T, ∃ j, w ∈ S j ∧ τ j = s)
+    (hlg : ∀ j, (lg j).supp = useSites (S j) (τ j)) {t : ℕ} (ht : t < T) (x : CoolQ W N L) :
+    ∃ e ∈ (coolOps T S τ : List (CoolE W N m)), elTime τ e = t ∧ x ∈ (elGate lg u e).supp := by
   have hj : ∀ j, j ∈ (List.finRange m).reverse := fun j =>
     List.mem_reverse.2 (List.mem_finRange j)
   rcases x with v | ⟨v, p, c⟩
-  · obtain ⟨j, hv, hjt⟩ := h3 v t ht (hx v rfl)
+  · obtain ⟨j, hv, hjt⟩ := h3 v t ht
     refine ⟨Sum.inl j, List.mem_flatMap.2 ⟨j, hj j, List.mem_cons_self⟩, hjt, ?_⟩
     change _ ∈ (lg j).supp
     rw [hlg]
     exact inl_mem_useSites.2 hv
-  · by_cases hp : IsStep N P p t
-    swap
-    · have hp1 : phase N t = p := not_not.1 fun h => hp (Or.inl h)
-      obtain ⟨j, hv, hjt⟩ := h3 v t ht (not_lt.1 fun h => hp (Or.inr h))
+  · by_cases hp : phase N t = p
+    · obtain ⟨j, hv, hjt⟩ := h3 v t ht
       refine ⟨Sum.inl j, List.mem_flatMap.2 ⟨j, hj j, List.mem_cons_self⟩, hjt, ?_⟩
       change _ ∈ (lg j).supp
       rw [hlg]
-      exact inr_mem_useSites.2 ⟨hv, by rw [hjt, hp1]⟩
-    · obtain ⟨s, hs, hf⟩ := exists_firstUse p hPT ht
-      obtain ⟨j, hv, hjs⟩ := h3 v s hs hf.2.1
+      exact inr_mem_useSites.2 ⟨hv, by rw [hjt, hp]⟩
+    · obtain ⟨s, hs, hf⟩ := exists_firstUse p ht
+      obtain ⟨j, hv, hjs⟩ := h3 v s hs
       refine ⟨Sum.inr (v, p, t), List.mem_flatMap.2 ⟨j, hj j, List.mem_cons_of_mem _
         (mem_regSeg.2 ⟨v, hv, p, t, ht, hp, hjs ▸ hf, rfl⟩)⟩, rfl, ?_⟩
       exact mem_supp_regGate.2 ⟨c, rfl⟩
@@ -448,26 +437,26 @@ theorem card_supp_elGate_le {k : ℕ} (hk : 1 ≤ k) (hS : ∀ j, (S j).card ≤
     rw [card_map, card_univ, card_cIdx]
     exact (Nat.le_add_left _ 1).trans (Nat.le_mul_of_pos_left _ hk)
 
-variable (P T S τ lg u) (K : KrausFamily (ZMod 2) (ZMod 2))
+variable (T S τ lg u) (K : CoolQ W N L → KrausFamily (ZMod 2) (ZMod 2))
 
 /-- The channels of the steps of the registers of the wires of the location `j` before `j`. -/
 noncomputable def regFams (j : Fin m) : List (KrausFamily (CoolQ W N L → ZMod 2)
     (CoolQ W N L → ZMod 2)) :=
-  (regSeg P T S τ j).map fun e => gateNoise K (elGate lg u e)
+  (regSeg T S τ j).map fun e => gateNoise K (elGate lg u e)
 
 /-- **The channel of the location `j`**: the steps of the registers of its wires since their last
 use, then the gate of the location, with their noise. -/
 noncomputable def segFam (j : Fin m) :
     KrausFamily (CoolQ W N L → ZMod 2) (CoolQ W N L → ZMod 2) :=
-  seqFam (gateNoise K (lg j) :: regFams P T S τ lg u K j)
+  seqFam (gateNoise K (lg j) :: regFams T S τ lg u K j)
 
-variable {P T S τ lg u K}
+variable {T S τ lg u K}
 
 /-- **The product of the operations is the product of the channels of the locations.** -/
-theorem prod_coolOps : ((coolOps P T S τ).map fun e =>
+theorem prod_coolOps : ((coolOps T S τ).map fun e =>
     ((gateNoise K (elGate lg u e)).map : Module.End ℂ (Op (CoolQ W N L)))).prod =
       (List.ofFn fun i : Fin m =>
-        ((segFam P T S τ lg u K i.rev).map : Module.End ℂ (Op (CoolQ W N L)))).prod := by
+        ((segFam T S τ lg u K i.rev).map : Module.End ℂ (Op (CoolQ W N L)))).prod := by
   rw [coolOps, List.map_flatMap, List.flatMap_def, List.prod_flatten, List.map_map,
     List.finRange_reverse, List.map_map, List.ofFn_eq_map]
   refine congrArg List.prod (List.map_congr_left fun i _ => ?_)

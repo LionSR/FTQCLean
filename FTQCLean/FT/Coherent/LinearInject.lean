@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Coherent.InjectOverhead
-import FTQCLean.FT.Hamiltonian.LinearWord
+import FTQCLean.FT.Hamiltonian.LinearCells
 
 /-!
 # Independent coherent noise with injected magic states: a size linear in the size of the circuit
@@ -24,8 +24,8 @@ locations.
 ## Restrictions
 
 Those of `FTQCLean.FT.Coherent.InjectOverhead`; `T` is the size of one arrangement of the word,
-of the order of `(k + 2 m)²` for `k` gates on `m` qubits (see
-`QHam.thm155WordDistance_linear`).
+of the order of `(k + 2 m)²` for `k` gates on `m` qubits (`QHam.sq_le_wordSize`,
+`QHam.wordSize_le`).
 -/
 
 open Matrix Finset

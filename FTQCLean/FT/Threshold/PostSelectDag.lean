@@ -37,11 +37,12 @@ outcome is the readout of the decoded records for the faults `ψ` of the attempt
   `P / (1 - C q)^K + K (C q)^N` on `C`, where `P` bounds the enumerators of the malignant sets,
   attempts have at most `C` locations and exRecs at most `K` ancillas (eq. (14.33)).
 
-**Scope restriction (one level, decoded semantics):** the simulation is given through its decoded
-semantics and the correctness of its exRecs, not built from gadgets; and the statement is one level
-of the concatenation. At level two the exRec of a location of a level-one EC gadget contains the
-EC of the ancilla selected by level-one records, so its exRec depends on the faults, which this
-wiring does not express.
+The simulation is given through its decoded semantics and the correctness of its exRecs, not built
+from gadgets, and the statement is one level of the concatenation. At level two the exRec of a
+location of a level-one EC gadget contains the EC of the ancilla selected by level-one records, so
+its exRec depends on the faults, which this wiring does not express. The tower built from gadgets,
+with every exRec type of the AGP protocol at every level, is `AGP.Compile.towerSel`, and
+`AGP.Compile.threshold_ge` bounds its threshold.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Theorem 14.1, Lemma 14.5, Procedure 14.1, Theorem 14.6, Section 14.5.2

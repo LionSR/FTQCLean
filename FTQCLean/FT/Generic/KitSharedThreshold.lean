@@ -33,8 +33,10 @@ tolerate its fragile faults with one environment shared by all its locations (`K
 * `Kit.exists_advNoise_elevSeq`, `Kit.exists_advNoise_zero_elevel`: the level reductions.
 * `Kit.statDist_elevSeq_le`, `Kit.statDist_elevSeq_le_of_isFT`: **Theorem 14.7 for a sequence of
   gadget tables with a shared environment**.
-* `Kit.exists_level_statDist_elevel_le`: the same for one table, below `Kit.fragThreshold`.
-* `Kit.exists_level_statDist_etop_le`: the same for one level of a table above another one.
+* `Kit.statDist_elevel_le`, `Kit.exists_level_statDist_elevel_le`: the same for one table, below
+  `Kit.fragThreshold`.
+* `Kit.statDist_etop_le`, `Kit.exists_level_statDist_etop_le`: the same for one level of a table
+  above another one.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.5, 14.1, Section 13.5, Theorems 14.6, 14.7, eq. (14.61).
@@ -149,6 +151,21 @@ theorem exists_advNoise_zero_elevel (hK : K.IsFTF t fr) (hF : K.FragLocal fr fr)
       rw [← fragStep_eq_twoStep]
       exact K.profileReducesF_env hK hF (K.elevel e k) I hr) hp0 hp l ν hν
 
+/-- **The error of the level `l` of a tower with a shared environment** (Gottesman, Theorem 14.7
+with Definition 14.1 and Section 13.5): the bound of `Kit.statDist_towerF_le` for a circuit with
+environment blocks that tolerates fragile faults of the rate `Kit.injRate` with one shared
+environment. -/
+theorem statDist_elevel_le (hK : K.IsFTF t fr) (hF : K.FragLocal fr fr) (ht : 1 ≤ t)
+    {e : ESpec A Out} {η : ℝ} {τ : Out → ℝ} (hp0 : 0 ≤ p) (hp : p < K.fragThreshold t)
+    (hs : e.spec.SharedTol fr (K.injRate t p) η τ) (l : ℕ) {I : Type} [Fintype I]
+    (ν : AdvNoise (K.elevel e l).noisy I) (hν : ∀ L, ν.rate L ≤ p) :
+    statDist ν.out τ ≤
+      ((e.spec.n + 2 : ℕ) : ℝ) * (p * K.fragRatio t p ^ ∑ j ∈ range l, (t + 1) ^ j) + η := by
+  obtain ⟨ν₀, ho, hr⟩ := K.exists_advNoise_zero_elevel hK hF ht e hp0 hp l ν hν
+  rw [← ho]
+  exact ESpec.kindTol_of_sharedTol hs I _
+    (mul_nonneg hp0 (pow_nonneg (K.fragRatio_nonneg t hp0) _)) ν₀ hr
+
 /-- **Theorem 14.7 for a kit with fragile shapes and a shared environment** (Gottesman, Theorem 14.7
 with Definition 14.1 and Section 13.5): let the circuit `s` tolerate fragile faults of the rate
 `Kit.injRate` up to the error `η` for `τ` with one shared environment. Below the threshold of the
@@ -165,6 +182,25 @@ theorem exists_level_statDist_elevel_le (hK : K.IsFTF t fr) (hF : K.FragLocal fr
   obtain ⟨ν₀, ho, hr⟩ := K.exists_advNoise_zero_elevel hK hF ht e hp0 hp l ν hν
   rw [← ho]
   exact h l hl _ _ (ESpec.kindTol_of_sharedTol hs) I ν₀ hr
+
+/-- **The error with registers at the top level and a shared environment** (Gottesman, Theorem 14.7
+with Definition 14.1 and Section 13.5): the bound of `Kit.statDist_top_le_mul` for a circuit with
+environment blocks that tolerates fragile faults with one shared environment. -/
+theorem statDist_etop_le {Lb' : Type} [Fintype Lb'] [DecidableEq Lb'] {A' : Alphabet Lb'}
+    {W₁ Sc₁ Rb₁ : Type} [Fintype W₁] [DecidableEq W₁] [Fintype Rb₁] [DecidableEq Rb₁] [Nonempty W₁]
+    [Fintype Sc₁] [DecidableEq Sc₁] (K₁ : Kit A' A W₁ Sc₁ Rb₁) {t₁ : ℕ} {fr' : A'.Sh → Bool}
+    (hK₁ : K₁.IsFTF t₁ fr') (hF₁ : K₁.FragLocal fr' fr) (hK : K.IsFTF t fr)
+    (hF : K.FragLocal fr fr) (ht : 1 ≤ t) {x : ℝ} (hp0 : 0 ≤ p) (hp : p < K.fragThreshold t)
+    {l : ℕ} (hx : K.injRate t p + K₁.glen * (p * K.fragRatio t p ^ ∑ j ∈ range l, (t + 1) ^ j) +
+      K₁.exC t₁ * (p * K.fragRatio t p ^ ∑ j ∈ range l, (t + 1) ^ j) ^ (t₁ + 1) ≤ x)
+    {e : ESpec A' Out} {η : ℝ} {τ : Out → ℝ} (hs : e.spec.SharedTol fr' x η τ) (I : Type)
+    [Fintype I] (ν : AdvNoise (K.elevel (K₁.eft e) l).noisy I) (hν : ∀ L, ν.rate L ≤ p) :
+    statDist ν.out τ ≤ η + ((e.spec.n + 2 : ℕ) : ℝ) *
+      (K₁.exC t₁ * (p * K.fragRatio t p ^ ∑ j ∈ range l, (t + 1) ^ j) ^ (t₁ + 1)) := by
+  obtain ⟨ν₀, ho, hr⟩ := K.exists_advNoise_zero_elevel hK hF ht (K₁.eft e) hp0 hp l ν hν
+  rw [← ho]
+  exact statDist_top_le_of_kindTol K₁ K t₁ ht hp0 hp hx _ _ (ESpec.kindTol_of_sharedTol hs) _ _ I
+    (fun r hr => K₁.profileReducesF_env hK₁ hF₁ e I hr) ν₀ hr
 
 /-- **Theorem 14.7 with registers at the top level and a shared environment** (Gottesman,
 Theorem 14.7 with Definition 14.1 and Section 13.5): `Kit.exists_level_statDist_top_le` for a

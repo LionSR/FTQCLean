@@ -23,6 +23,7 @@ the gadgets and on the rate.
 
 * `Kit.exists_level_pow_le`: the choice of the level.
 * `Kit.exists_level_statDist_le_and_card_le_polyBound`: **the overhead of the tower of a kit**.
+* `Kit.exists_rounds_distErr_le`: the choice of the number of rounds of distillation.
 * `Kit.exists_family_level_kit`: the choice of one number for the words, the rounds of distillation
   and the level together.
 * `Kit.exists_family_level_tower`: the same for an error that decreases exponentially in the level.
@@ -109,6 +110,16 @@ theorem lt_one_of_lt_fragThreshold {t : ℕ} (ht : 1 ≤ t) {p : ℝ} (hp : p < 
     p < 1 :=
   hp.trans_le (MalignantEnumerator.fixedThreshold_le_one (fun _ => K.exC_nonneg t) ht)
 
+omit [Inhabited Lb] [Nonempty W] [Fintype Sc] [DecidableEq Sc] in
+/-- The rate of the ordinary locations at the level `l` of a tower, in the form used for the
+overhead. -/
+theorem mul_fragRatio_pow_sum_le {t : ℕ} (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < K.fragThreshold t) (l : ℕ) :
+    p * K.fragRatio t p ^ ∑ j ∈ range l, (t + 1) ^ j ≤ K.fragRatio t p ^ (2 ^ l - 1) := by
+  have h0 := K.fragRatio_nonneg t hp0
+  exact (mul_le_of_le_one_left (pow_nonneg h0 _) (K.lt_one_of_lt_fragThreshold ht hp).le).trans
+    (pow_le_pow_of_le_one h0 (K.fragRatio_lt_one ht hp0 hp).le (two_pow_sub_one_le_sum ht l))
+
 /-- **The error of the level `l` of the tower** in the form used for the overhead. -/
 theorem statDist_towerF_le_two_pow {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr)
     (hF : K.FragLocal fr fr) (ht : 1 ≤ t) {s : KSpec A Out} {p η : ℝ} {τ : Out → ℝ}
@@ -117,16 +128,8 @@ theorem statDist_towerF_le_two_pow {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF 
     (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out τ ≤ ((s.n + 2 : ℕ) : ℝ) * K.fragRatio t p ^ (2 ^ l - 1) + η := by
   refine (K.statDist_towerF_le hK hF ht hp0 hp hs l ν hν).trans ?_
-  gcongr ?_ * ?_ + _
-  have h0 := K.fragRatio_nonneg t hp0
-  have h1 := (K.fragRatio_lt_one ht hp0 hp).le
-  calc p * K.fragRatio t p ^ ∑ j ∈ range l, (t + 1) ^ j
-      ≤ 1 * K.fragRatio t p ^ ∑ j ∈ range l, (t + 1) ^ j := by
-        gcongr
-        exact (K.lt_one_of_lt_fragThreshold ht hp).le
-    _ ≤ K.fragRatio t p ^ (2 ^ l - 1) := by
-        rw [one_mul]
-        exact pow_le_pow_of_le_one h0 h1 (two_pow_sub_one_le_sum ht l)
+  gcongr
+  exact K.mul_fragRatio_pow_sum_le ht hp0 hp l
 
 /-- **The overhead of the tower of a kit** (Gottesman, Theorem 10.4 with Section 14.7.2): for a
 fault-tolerant kit for a code correcting `t ≥ 1` errors and a rate `p` below its threshold there
@@ -136,14 +139,14 @@ error at most `ε + η` and with at most `B N log (2 + N / ε) ^ a` locations. -
 theorem exists_level_statDist_le_and_card_le_polyBound {t : ℕ} {fr : A.Sh → Bool}
     (hK : K.IsFTF t fr) (hF : K.FragLocal fr fr) (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < K.fragThreshold t) :
-    ∃ (B : ℝ) (a : ℕ), 0 ≤ B ∧ ∀ (s : KSpec A Out) {η : ℝ} {τ : Out → ℝ},
-      s.FragTol fr (K.injRate t p) η τ → ∀ {ε : ℝ}, 0 < ε → ∃ l : ℕ,
+    ∃ (B : ℝ) (a : ℕ), 0 ≤ B ∧ ∀ {Out : Type} [Fintype Out] [DecidableEq Out] (s : KSpec A Out)
+      {η : ℝ} {τ : Out → ℝ}, s.FragTol fr (K.injRate t p) η τ → ∀ {ε : ℝ}, 0 < ε → ∃ l : ℕ,
         (∀ (I : Type) [Fintype I] (ν : AdvNoise (K.towerF s l).noisy I), (∀ L, ν.rate L ≤ p) →
           statDist ν.out τ ≤ ε + η) ∧
         (((K.towerF s l).n + 2 : ℕ) : ℝ) ≤ polyBound B a (s.n + 2) ε := by
   obtain ⟨B, hB, h⟩ := exists_level_pow_le (K.fragRatio_nonneg t hp0)
     (K.fragRatio_lt_one ht hp0 hp) (Nat.lt_two_pow_self (n := K.growth)).le
-  refine ⟨B, K.growth, hB, fun s η τ hs ε hε => ?_⟩
+  refine ⟨B, K.growth, hB, fun {Out} _ _ s η τ hs ε hε => ?_⟩
   obtain ⟨l, h1, h2⟩ := h (((s.n + 2 : ℕ) : ℝ) / ε) (by positivity)
   refine ⟨l, fun I _ ν hν => ?_, ?_⟩
   · refine (K.statDist_towerF_le_two_pow hK hF ht hp0 hp hs l ν hν).trans ?_
@@ -166,6 +169,47 @@ theorem pow_two_pow_sub_one_mul_le {x q : ℝ} (hx0 : 0 ≤ x) (hx : 105 * x ≤
         · exact Nat.sub_le _ _
     _ = (105 * x) ^ 2 ^ r := (mul_pow _ _ _).symm
     _ ≤ q ^ 2 ^ r := pow_le_pow_left₀ (by positivity) hx _
+
+/-- **The choice of the number of rounds of distillation** (Theorem 10.4 with Section 14.7.2): for
+an injection rate `x < 1 / 105` there is a constant `B` such that for all `k ≤ V`, `V ≥ 1`, and
+`ε > 0` a number `r` of rounds with `15 ^ r ≤ B log (2 + V / ε) ^ 4` leaves the error `ε`. -/
+theorem exists_rounds_distErr_le {x : ℝ} (hx0 : 0 ≤ x) (hx : 105 * x < 1) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ {k V : ℕ}, k ≤ V → 0 < V → ∀ {ε : ℝ}, 0 < ε → ∃ r : ℕ,
+      (ε ≤ 1 → distErr k x r ≤ ε) ∧ (15 : ℝ) ^ r ≤ B * Real.log (2 + V / ε) ^ 4 := by
+  obtain ⟨B, hB, h⟩ := exists_level_pow_le (by positivity) hx (G := 15) (a := 4) (by norm_num)
+  refine ⟨B * 4 ^ 4, by positivity, fun {k V} hk hV {ε} hε => ?_⟩
+  have hV1 : (1 : ℝ) ≤ V := by exact_mod_cast hV
+  obtain ⟨r, h1, h2⟩ := h (4 * V / ε ^ 2) (by positivity)
+  refine ⟨r, fun hε1 => ?_, ?_⟩
+  · set X : ℝ := k * (105 ^ (2 ^ r - 1) * x ^ 2 ^ r) with hX
+    have hXε : X ≤ ε ^ 2 / 4 := by
+      have h3 : X ≤ V * (105 * x) ^ (2 ^ r - 1) := by
+        refine mul_le_mul (by exact_mod_cast hk) ((pow_two_pow_sub_one_mul_le hx0 le_rfl r).trans
+          (pow_le_pow_of_le_one (by positivity) hx.le (Nat.sub_le _ _))) (by positivity)
+          (by positivity)
+      rw [div_mul_eq_mul_div, div_le_one (by positivity)] at h1
+      linarith
+    have h4 : √X ≤ ε / 2 := Real.sqrt_le_iff.2 ⟨by positivity, hXε.trans_eq (by ring)⟩
+    unfold distErr
+    rw [← hX]
+    nlinarith
+  · refine (h2.trans_eq rfl).trans ?_
+    rw [mul_assoc, ← mul_pow]
+    have hy : 0 ≤ (V : ℝ) / ε := by positivity
+    have h5 : 4 * (V : ℝ) / ε ^ 2 ≤ 4 * (V / ε + (V / ε) ^ 2) := by
+      have e : 4 * (V : ℝ) / ε ^ 2 = 4 * (V / ε * (1 / ε)) := by field_simp
+      rw [e]
+      rcases le_total ε 1 with hε1 | hε1
+      · have : 1 / ε ≤ V / ε := div_le_div_of_nonneg_right hV1 hε.le
+        nlinarith
+      · have : 1 / ε ≤ 1 := by rwa [div_le_one hε]
+        nlinarith [sq_nonneg ((V : ℝ) / ε)]
+    gcongr
+    · exact Real.log_nonneg (by linarith [show 0 ≤ 4 * (V : ℝ) / ε ^ 2 by positivity])
+    calc Real.log (2 + 4 * V / ε ^ 2) ≤ Real.log ((2 + V / ε) ^ 4) := by
+          refine Real.log_le_log (by positivity) ?_
+          nlinarith [pow_nonneg hy 3, pow_nonneg hy 4, sq_nonneg ((V : ℝ) / ε)]
+      _ = 4 * Real.log (2 + V / ε) := by rw [Real.log_pow]; norm_num
 
 /-- **The choice of the member of the family of protocols** (Theorem 10.4 with Section 14.7.2,
 eqs. (14.58) to (14.60)): for an injection rate `x < 1 / 105`, a contraction ratio `θ < 1` and a

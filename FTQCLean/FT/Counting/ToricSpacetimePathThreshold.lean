@@ -149,12 +149,12 @@ eq. (threshold_iso_2): `p < 0.0286` here, `0.0373` in DKLP with eq. (saw_2)). Fo
 stochastic data faults with rate `p` and odds-matched spatial cost, minimum-weight decoding
 fails with probability at most `(4/3) L² (6 √(p (1 - p))) ^ L / (1 - 6 √(p (1 - p)))`.
 
-**Scope restriction (perfect measurement as one round):** the perfect-measurement memory is
-the spacetime model with `T = 1`: data faults, one readout, then the perfect readout. The
-readout-flip rate `q` and cost `v` are arbitrary (`q = 0` is perfect measurement), and the
-bound does not depend on them, because no closed set of links contains a readout flip
-(`subset_spatialLinks_of_closed`). The bound for the decoder `Toric.minCorrection` on the code
-itself is `Toric.prob_minCorrection_failure_le` (`FTQCLean.FT.Counting.ToricPlaneThreshold`). -/
+The perfect-measurement memory is the spacetime model with `T = 1`: data faults, one readout, then
+the perfect readout. The readout-flip rate `q` and cost `v` are arbitrary (`q = 0` is perfect
+measurement), and the bound does not depend on them, because no closed set of links contains a
+readout flip (`subset_spatialLinks_of_closed`). The bound for the decoder `Toric.minCorrection` on
+the code itself is `Toric.prob_minCorrection_failure_le`
+(`FTQCLean.FT.Counting.ToricPlaneThreshold`). -/
 theorem prob_logicalFailure_le_planeTail {w : Finset (Location L 1) → ℝ} {p q : ℝ}
     (noise : IsLocalStochastic w (Sum.elim (fun _ => p) (fun _ => q)))
     (hL : 2 ≤ L) (cut : Site L) (h v : ℕ) {b : ℝ} (hb : 1 ≤ b)

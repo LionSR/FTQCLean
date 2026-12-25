@@ -1,0 +1,77 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Theorem 15.2 (i): Clifford$+T$ words of length $O(\log 1/\delta)$\\
+rest on the Ramanujan property}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The statement}
+Gottesman, \emph{Surviving as a Quantum Computer in a Classical World} (draft of
+31 March 2026), Theorem~15.2, clause (i) (line 14140): every $U\in SU(2)$ is within
+$\delta$ of a word of length $O(\log 1/\delta)$ in the one-qubit Clifford gates and
+$R_{\pi/8}$. The book gives no proof. The library states the clause as
+\leanid{CliffordTExact.CliffordTLogApprox}.
+
+\section{What the library proves}
+Write $\omega=e^{i\pi/4}$. By exact synthesis (\leanid{CliffordTExact.exists_word_of_hasDenom}),
+the words of length $O(k)$ realize, up to phase, exactly the unitaries
+$2^{-k/2}\left(\begin{smallmatrix}u&-t^\dagger\\ t&u^\dagger\end{smallmatrix}\right)$ with
+$u,t\in\mathbb Z[\omega]$ and $|u|^2+|t|^2=2^k$. The theorem
+\leanid{CliffordTExact.cliffordTLogApprox_iff} shows that clause (i) is
+\emph{equivalent} to \leanid{CliffordTExact.NormEquationHyp}: for every angle $\theta$ and
+$0<\varepsilon\le 1/2$ some $k\le A\log(1/\varepsilon)+B$ admits $u,t$ as above with
+$2^{-k/2}u$ in the $\varepsilon$-region of $e^{i\theta}$. Equivalently, these unitaries
+meet every ball of $SU(2)$ of radius $2^{-ck}$, for some $c>0$. The consequences of clause
+(i) are proved from it as a hypothesis
+(\leanid{CliffordTExact.cliffordTLogApprox_of_normEquationHyp},
+\leanid{CliffordTExact.cliffordTLogApprox_of_primeCandidateHyp},
+\leanid{CliffordTExact.exists_register_approx_log_of_cliffordTLogApprox}).
+
+\section{The deep input}
+The unitaries above are the Hecke points, at the prime $\sqrt2$, of the quaternion algebra
+$(-1,-1)$ over $\mathbb Q(\sqrt2)$. Parzanchevski and Sarnak, \emph{Super-Golden-Gates for
+PU(2)}, Adv.\ Math.\ 327 (2018), arXiv:1704.02106, Proposition~3.1, show that the points
+with at most $t$ letters $T$ leave uncovered a set of measure $O(t^2 2^{-t}\varepsilon^{-3})$
+at radius $\varepsilon$. The proof uses the Ramanujan bound for the Hecke operator at
+$\sqrt2$, which comes from Deligne's theorem through the Jacquet--Langlands correspondence.
+From Proposition~3.1 clause (i) follows in a few lines: once the uncovered measure is below
+the volume of an $\varepsilon$-ball, every ball of radius $\varepsilon$ contains a covered
+point, so every $U$ is within $2\varepsilon$ of a word with $t=6\log_2(1/\varepsilon)+
+O(\log\log 1/\varepsilon)$ letters $T$. Bourgain and Gamburd (Invent.\ Math.\ 171 (2008)),
+with Harrow, Recht and Chuang (J.\ Math.\ Phys.\ 43 (2002)), give another proof, through a
+spectral gap obtained by additive combinatorics.
+
+No elementary route is known. Ross--Selinger-type constructions with a worse constant need a
+candidate $u$ whose remainder $2^k-|u|^2$ is a relative norm $|t|^2$, and no family of
+candidates makes it one automatically. The exact rotations about a fixed axis have angles
+$m\alpha$ with denominator exponent linear in $m$, so they give length $1/\varepsilon$.
+
+\section{The Deligne-free route and its size}
+Kloosterman's method (Acta Math.\ 49 (1926)) counts representations by positive quaternary
+forms with a power saving, using his elementary bound $S(m,n;c)\ll c^{3/4+\epsilon}$ for
+Kloosterman sums. Here it would count the representations of $2^k$ by the quaternary form
+$|u|^2+|t|^2$ over $\mathbb Z[\sqrt2]$, with $(u,t)$ in a cap of radius $2^{-ck}$ at the
+first real place. The ingredients are:
+\begin{itemize}
+\item the circle method with Kloosterman's refinement, or the delta method, over
+  $\mathbb Q(\sqrt2)$;
+\item Kloosterman sums over $\mathbb Z[\sqrt2]/\mathfrak c$ and their bound;
+\item the singular series, including the factor at $\sqrt2$ for powers of $\sqrt2$;
+\item singular integrals for caps at both real places.
+\end{itemize}
+Mathlib has none of these. We estimate 15\,000 to 30\,000 lines of Lean, a project in its own
+right.
+
+\section{Status in the library}
+Clause (i) is not formalized; the ledger row of Theorem~15.2 stays restricted. The
+consequences of clause (i) take it, or the norm-equation hypothesis, as a hypothesis. The
+gap closes as soon as either Proposition~3.1 of Parzanchevski--Sarnak is available, after
+which the step above gives clause (i), or the Kloosterman route is carried out.
+
+\end{document}

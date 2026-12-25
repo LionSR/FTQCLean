@@ -28,7 +28,8 @@ differs from the computation without resets by this distance for every cycle.
 * `NonUnitalQubit.diamondNorm_cycle_sub_reset_le`: the distance of a cycle from a cycle with a reset
   of the root.
 * `NonUnitalQubit.exists_cycle_close`: **the distance is as small as desired** for every weak
-  non-unital noise whose fixed state has a bias at least `r`.
+  non-unital noise whose fixed states have a bias at least `r`, with channels that may differ from
+  qubit to qubit.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.4.3.
@@ -106,18 +107,18 @@ theorem map_discardPrep_single {α l : Type} [Fintype α] [DecidableEq α] [Deci
 
 /-- **The root of the cooled register is near `|0⟩`**: for a register in the fixed state, the reset
 of the root after the cooling circuit changes the state by at most `1 - b_L`. -/
-theorem diamondNorm_cooled_sub_reset_le {b : ℝ} (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
+theorem diamondNorm_cooled_sub_reset_le {b : CIdx L → ℝ} (hb0 : ∀ i, 0 ≤ b i) (hb1 : ∀ i, b i ≤ 1)
     {Φ : Op (CIdx L) →ₗ[ℂ] Op (CIdx L)}
-    (hΦ : ∀ X, Φ X = X.trace • (circU L 0 * inState L b * (circU L 0)ᴴ)) :
-    diamondNorm (Φ - (resetRoot L).map ∘ₗ Φ) ≤ 1 - coolBias^[L] b := by
+    (hΦ : ∀ X, Φ X = X.trace • (circU L 0 * inState b * (circU L 0)ᴴ)) :
+    diamondNorm (Φ - (resetRoot L).map ∘ₗ Φ) ≤ 1 - treeBias 0 b := by
   set q : Bits L → ℝ := fun z => ∑ x, if runC (gates L) 0 x = z then wIn b x else 0 with hq
   have hq0 : ∀ z, 0 ≤ q z := fun z => sum_nonneg fun x _ => by
     split_ifs
     · exact prod_nonneg fun i _ => by
         unfold prR
-        split_ifs <;> linarith
+        split_ifs <;> linarith [hb0 i, hb1 i]
     · exact le_rfl
-  have hdiag : ∀ z z', (circU L 0 * inState L b * (circU L 0)ᴴ) z z' =
+  have hdiag : ∀ z z', (circU L 0 * inState b * (circU L 0)ᴴ) z z' =
       if z = z' then (q z : ℂ) else 0 := by
     intro z z'
     rw [inState, circU_conj_diagonal_apply]
@@ -127,20 +128,20 @@ theorem diamondNorm_cooled_sub_reset_le {b : ℝ} (hb0 : 0 ≤ b) (hb1 : b ≤ 1
       refine sum_congr rfl fun x _ => ?_
       by_cases hx : runC (gates L) 0 x = z
       · rw [ite_eq_left ⟨hx, hx⟩, ite_eq_left hx, wIn, Complex.ofReal_prod]
-        exact prod_congr rfl fun i _ => pr_eq_prR b (x i)
+        exact prod_congr rfl fun i _ => pr_eq_prR (b i) (x i)
       · rw [ite_eq_right fun h => hx h.1, ite_eq_right hx, Complex.ofReal_zero]
     · rw [ite_eq_right h]
       exact sum_eq_zero fun x _ => ite_eq_right fun hx => h (hx.1.symm.trans hx.2)
-  have hσ : circU L 0 * inState L b * (circU L 0)ᴴ = ∑ z, (q z : ℂ) • single z z 1 := by
+  have hσ : circU L 0 * inState b * (circU L 0)ᴴ = ∑ z, (q z : ℂ) • single z z 1 := by
     ext z z'
     rw [hdiag, Matrix.sum_apply, sum_eq_single z (fun y _ hy => by
       rw [Matrix.smul_apply, single_apply, ite_eq_right fun h => hy h.1, smul_zero])
       fun h => absurd (mem_univ _) h, Matrix.smul_apply, single_apply, smul_eq_mul]
     by_cases h : z = z' <;> simp [h]
   -- the sum of the weights with a root in `|1⟩`
-  have hroot : 2 * ∑ z, (if z (root L) = 1 then q z else 0) = 1 - coolBias^[L] b := by
-    have h1 := congrFun (congrFun (margRoot_cool L b) 1) 1
-    have h2 : margRoot (circU L 0 * inState L b * (circU L 0)ᴴ) 1 1 =
+  have hroot : 2 * ∑ z, (if z (root L) = 1 then q z else 0) = 1 - treeBias 0 b := by
+    have h1 := congrFun (congrFun (margRoot_cool b) 1) 1
+    have h2 : margRoot (circU L 0 * inState b * (circU L 0)ᴴ) 1 1 =
         ((∑ z, if z (root L) = 1 then q z else 0 : ℝ) : ℂ) := by
       rw [margRoot, Complex.ofReal_sum]
       refine sum_congr rfl fun z _ => ?_
@@ -173,25 +174,27 @@ theorem diamondNorm_cooled_sub_reset_le {b : ℝ} (hb0 : 0 ≤ b) (hb1 : b ≤ 1
     rw [ite_eq_right hz, mul_zero, ← hz0, Function.update_eq_self, sub_self, smul_zero,
       diamondNorm_zero]
 
-variable {K : KrausFamily (ZMod 2) (ZMod 2)} {W ρ : M2}
+variable {K : CIdx L → KrausFamily (ZMod 2) (ZMod 2)} {W ρ : CIdx L → M2}
 
 /-- **A cycle of the register, and a cycle with a reset of the root** (Gottesman, Section 15.4.3):
 they differ by twice the errors of the waiting and of the noise in the cooling circuit and by the
 entropy left in the root. -/
-theorem diamondNorm_cycle_sub_reset_le (hK : K.IsTP) (hμ : factor K.map < 1) (hρ : ρ.PosSemidef)
-    (hρ1 : ρ.trace = 1) (hρK : K.map ρ = ρ) (hW : Wᴴ * W = 1) {b : ℝ} (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
-    (hb : W * ρ * Wᴴ = biasState b) (k : ℕ) :
-    diamondNorm ((noisyRun K (List.replicate k 1 ++ coolSteps W L)).map -
-        (resetRoot L).map ∘ₗ (noisyRun K (List.replicate k 1 ++ coolSteps W L)).map) ≤
-      2 * (((gates L).length + 1) * (3 ^ L * diamondNorm (K.map - LinearMap.id)) +
-        3 ^ L * (32 * √(factor K.map) ^ k)) + (1 - coolBias^[L] b) := by
-  have h1 := diamondNorm_wait_cool_sub_le (L := L) hK hμ hρ hρ1 hρK hW k
-  have h2 := diamondNorm_cooled_sub_reset_le (L := L) hb0 hb1
-    (Φ := (KrausFamily.single (runOp (coolSteps W L))).map ∘ₗ piMap fun _ : CIdx L => prepMap ρ)
+theorem diamondNorm_cycle_sub_reset_le (hK : ∀ i, (K i).IsTP) {δ μ : ℝ}
+    (hδ : ∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ δ) (hμ : ∀ i, factor (K i).map ≤ μ)
+    (hμ1 : μ < 1) (hρ : ∀ i, (ρ i).PosSemidef) (hρ1 : ∀ i, (ρ i).trace = 1)
+    (hρK : ∀ i, (K i).map (ρ i) = ρ i) (hW : ∀ i, (W i)ᴴ * W i = 1) {b : CIdx L → ℝ}
+    (hb0 : ∀ i, 0 ≤ b i) (hb1 : ∀ i, b i ≤ 1) (hb : ∀ i, W i * ρ i * (W i)ᴴ = biasState (b i))
+    (k : ℕ) :
+    diamondNorm ((noisyRun K (List.replicate k 1 ++ coolSteps W)).map -
+        (resetRoot L).map ∘ₗ (noisyRun K (List.replicate k 1 ++ coolSteps W)).map) ≤
+      2 * (((gates L).length + 1) * (3 ^ L * δ) + 3 ^ L * (32 * √μ ^ k)) +
+        (1 - treeBias 0 b) := by
+  have h1 := diamondNorm_wait_cool_sub_le hK hδ hμ hμ1 hρ hρ1 hρK hW k
+  have h2 := diamondNorm_cooled_sub_reset_le hb0 hb1
+    (Φ := (KrausFamily.single (runOp (coolSteps W))).map ∘ₗ piMap fun i => prepMap (ρ i))
     fun X => map_cool_prepMap hb X
-  set C := (noisyRun K (List.replicate k 1 ++ coolSteps W L)).map
-  set C₀ := (KrausFamily.single (runOp (coolSteps W L))).map ∘ₗ
-    piMap fun _ : CIdx L => prepMap ρ
+  set C := (noisyRun K (List.replicate k 1 ++ coolSteps W)).map
+  set C₀ := (KrausFamily.single (runOp (coolSteps W))).map ∘ₗ piMap fun i => prepMap (ρ i)
   have hR : diamondNorm (resetRoot L).map ≤ 1 := diamondNorm_map_le_one resetRoot_isTP
   have h3 : C - (resetRoot L).map ∘ₗ C = ((C - C₀) - (resetRoot L).map ∘ₗ (C - C₀)) +
       (C₀ - (resetRoot L).map ∘ₗ C₀) := by
@@ -206,20 +209,28 @@ theorem diamondNorm_cycle_sub_reset_le (hK : K.IsTP) (hμ : factor K.map < 1) (h
 
 /-- **A cycle prepares the root as well as desired** (Gottesman, Section 15.4.3): for every bias
 `r > 0` and every error `η > 0` there are a number `L` of levels of cooling and a strength `δ₀ > 0`
-of the noise such that, for every non-unital channel `K` within `δ₀` of the identity in diamond norm
-that fixes a state with bias at least `r`, a cycle with enough steps of waiting is within `η` of the
-cycle followed by a reset of the root. -/
+of the noise, and for every `s > 0` a number `k` of steps of waiting, such that a cycle of a
+register is within `η` of the cycle followed by a reset of the root, whenever the qubits `i` of the
+register have channels `K i` within `δ₀` of the identity in diamond norm that move the maximally
+mixed state by at least `s` in the squared Hilbert-Schmidt norm and fix states with a bias at least
+`r`. The rotations `W i` before the cooling depend on the channels, the number of time steps does
+not. -/
 theorem exists_cycle_close {r η : ℝ} (hr : 0 < r) (hη : 0 < η) :
-    ∃ (L : ℕ) (δ₀ : ℝ), 0 < δ₀ ∧ ∀ K : KrausFamily (ZMod 2) (ZMod 2), K.IsTP →
-      K.map half ≠ half → diamondNorm (K.map - LinearMap.id) ≤ δ₀ →
-      ∀ ρ : M2, ρ.trace = 1 → K.map ρ = ρ → r ^ 2 ≤ 2 * hsNormSq (ρ - half) →
-      ∃ (W : M2) (k : ℕ), Wᴴ * W = 1 ∧
-        diamondNorm ((noisyRun K (List.replicate k 1 ++ coolSteps W L)).map -
-          (resetRoot L).map ∘ₗ (noisyRun K (List.replicate k 1 ++ coolSteps W L)).map) ≤ η := by
+    ∃ (L : ℕ) (δ₀ : ℝ), 0 < δ₀ ∧ ∀ s : ℝ, 0 < s → ∃ k : ℕ,
+      ∀ K : CIdx L → KrausFamily (ZMod 2) (ZMod 2), (∀ i, (K i).IsTP) →
+        (∀ i, diamondNorm ((K i).map - LinearMap.id) ≤ δ₀) →
+        (∀ i, s ≤ hsNormSq ((K i).map half - half)) →
+        (∀ i, ∃ ρ : M2, ρ.trace = 1 ∧ (K i).map ρ = ρ ∧ r ^ 2 ≤ 2 * hsNormSq (ρ - half)) →
+        ∃ W : CIdx L → M2, (∀ i, (W i)ᴴ * W i = 1) ∧
+          diamondNorm ((noisyRun K (List.replicate k 1 ++ coolSteps W)).map -
+            (resetRoot L).map ∘ₗ (noisyRun K (List.replicate k 1 ++ coolSteps W)).map) ≤ η := by
   obtain ⟨L, δ₀, hδ₀, h⟩ := exists_cool_error_le hr (half_pos hη)
-  refine ⟨L, δ₀, hδ₀, fun K hK hnon hδ ρ hρ1 hρK hrρ => ?_⟩
-  obtain ⟨hμ, hρ, W, b, k, hW, hb0, hb1, hb, hk⟩ := h K hK hnon hδ ρ hρ1 hρK hrρ
-  refine ⟨W, k, hW, (diamondNorm_cycle_sub_reset_le hK hμ hρ hρ1 hρK hW hb0 hb1 hb k).trans ?_⟩
-  linarith [hk k le_rfl, (iterate_coolBias_mono hb0 le_rfl hb1 L).2.2]
+  refine ⟨L, δ₀, hδ₀, fun s hs => ?_⟩
+  obtain ⟨k, μ, hμ1, h⟩ := h s hs
+  refine ⟨k, fun K hK hδ hKs hKr => ?_⟩
+  choose ρ hρ1 hρK hrρ using hKr
+  obtain ⟨hμ, hρ, W, b, hW, hb0, hb1, hb, hk⟩ := h K hK hKs ρ hρ1 hρK hrρ
+  refine ⟨W, hW, (diamondNorm_cycle_sub_reset_le hK hδ hμ hμ1 hρ hρ1 hρK hW hb0 hb1 hb k).trans ?_⟩
+  linarith [hk k le_rfl, (coolBias_iterate_le_treeBias le_rfl hb0 hb1).2.2]
 
 end NonUnitalQubit

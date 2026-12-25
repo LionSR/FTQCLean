@@ -31,11 +31,12 @@ adversarial local stochastic noise.
    the rate `36600 q²` of the `CNOT` exRec (`AGP.levelReduces_three`). This is AGP's assumption
    that the `CNOT` exRec dominates (§8.3), for CSS circuits.
 
-**Scope restriction (one exRec, CSS gadgets):** each level reduction is proved for one exRec and
-the one location it simulates, in the Pauli-frame model, for the gadgets of CSS circuits; the
-ancillas have `N` fixed attempt slots, the rests of an ancilla during its verification are
-performed once, after its selection, and there is no tower (no overlapping exRecs). See
-`FTQCLean.FT.Threshold.AGP.PostSelectReduction` for the attempt model.
+Each level reduction is proved for one exRec and the one location it simulates, in the Pauli-frame
+model, for the gadgets of CSS circuits; the ancillas have `N` fixed attempt slots, and the rests of
+an ancilla during its verification are performed once, after its selection. See
+`FTQCLean.FT.Threshold.AGP.PostSelectReduction` for the attempt model. These are steps of the
+tower `AGP.Compile.towerSel`, with every exRec type at every level, whose threshold
+`AGP.Compile.threshold_ge` bounds.
 
 ## Main statements
 

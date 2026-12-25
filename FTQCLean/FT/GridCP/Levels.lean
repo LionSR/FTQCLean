@@ -24,9 +24,9 @@ This is the layout `gridLayout` of a level of the tower of `FTQCLean.FT.RoutedCP
 * The segments of one step act on disjoint blocks of qubits in use, hence at distinct sites, and use
   disjoint squares, so they run at the same time in windows of `459` steps, as without geometry.
 
-**Scope restriction (class of noise):** block-local CP faults seeing the selected gate, every
-qubit with its own environment, the ancillas of a path those of the moved qubit (see
-`FTQCLean.FT.RoutedCP.Realize`).
+The noise is the class of block-local CP faults seeing the selected gate, every qubit with its own
+environment, the ancillas of a path those of the moved qubit (see `FTQCLean.FT.RoutedCP.Realize`);
+it contains the independent noise of Definitions 10.2 and 10.3.
 
 ## Main definitions
 

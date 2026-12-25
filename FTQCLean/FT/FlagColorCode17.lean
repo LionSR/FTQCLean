@@ -627,7 +627,7 @@ theorem codeConditions_Z : CodeConditions 256 yOne yTwo PZ where
 /-- **The flagged errors of the circuits are distinguishable for two faults** on the
 `[[17, 1, 5]]` color code. -/
 theorem flagDistinguishable : FlagDistinguishable tri17.toStabCode.hat flagged 2 :=
-  flagDistinguishable_two_of_codes tri17.toCSSCode.isCSSSplit code_add code_add
+  flagDistinguishable_two_of_codes tri17.toCSSCode.isCSS_hat code_add code_add
     (fun _ => code_mem_yOne) (fun _ => code_mem_yTwo) (fun _ => code_mem_yOne)
     (fun _ => code_mem_yTwo) (fun _ _ _ _ hh => (codes_mem hh).1)
     (fun _ _ _ _ hh => (codes_mem hh).2) codeConditions_X codeConditions_Z mem_x_of_code_ne

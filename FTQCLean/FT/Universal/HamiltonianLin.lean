@@ -329,9 +329,7 @@ starts with a preparation of every qubit, for every Hamiltonian model of the cir
 terms of norm at most `η` and at most `m` of them at each location, wait locations included, and
 every mixed state of the bath, the outcome distribution is within `ε` of the measurement
 distribution of the word on `|0…0⟩`, and the circuit has at most `C W log (2 + W / ε) ^ 24`
-locations, `W = wsize gl σ`.
-
-**Scope restriction:** as the module docstring. -/
+locations, `W = wsize gl σ`. -/
 theorem threshold_hamiltonian_cliffordT_lin : ∃ C : ℝ, 0 ≤ C ∧ ∀ {η : ℝ}, 0 ≤ η →
     ∀ {m : ℕ}, m * η ≤ cohThreshold → ∀ {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
       {gl : List (RGate ι)} {σ : Fin gl.length → ℕ}, WSched gl.get σ → ∀ {ε : ℝ}, 0 < ε → ε ≤ 1 →
@@ -362,10 +360,8 @@ theorem threshold_hamiltonian_cliffordT_lin : ∃ C : ℝ, 0 ≤ C ∧ ∀ {η :
 (with Section 15.1.1). As `threshold_hamiltonian_cliffordT_lin`, for every circuit in time steps `c`
 of gates of a finite family applied to `|0…0⟩` and followed by the measurement of every qubit, with
 at most `C T log (2 + T / ε) ^ 28` locations, `T = sizeT gFoot c` the number of locations of `c`,
-wait locations included.
-
-**Scope restriction:** as the module docstring; the ideal circuit has no intermediate measurements,
-which `threshold_hamiltonian_lin` has. -/
+wait locations included. The ideal circuit has no intermediate measurements, which
+`threshold_hamiltonian_lin` has. -/
 theorem threshold_hamiltonian_gateSet_lin {G : Type} [Finite G] {κ : G → Type}
     [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)]
     (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) : ∃ C : ℝ, 0 ≤ C ∧ ∀ {η : ℝ}, 0 ≤ η →
@@ -408,9 +404,7 @@ of rounds of distillation and a level `l` such that the fault-tolerant circuit `
   each location, preparations and wait locations included, and every mixed state of the bath, gives
   an outcome distribution within `ε` of the outcome law of `c` (final measurement and records);
 * has at most `C T log (2 + T / ε) ^ 28` locations, wait locations included, where `T = c.size` is
-  the number of locations of `c`, wait locations included.
-
-**Scope restriction:** as the module docstring. -/
+  the number of locations of `c`, wait locations included. -/
 theorem threshold_hamiltonian_lin {G : Type} [Finite G] {κ lam : G → Type} [∀ g, Fintype (κ g)]
     [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)] [∀ g, Fintype (lam g)]
     (V : ∀ g, (lam g → F2) → Matrix.unitaryGroup (κ g → F2) ℂ) : ∃ C : ℝ, 0 ≤ C ∧

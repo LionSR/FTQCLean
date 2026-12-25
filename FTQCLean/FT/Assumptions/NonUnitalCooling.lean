@@ -63,12 +63,14 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 * `LeakageDetection.detect_eq`, `LeakageDetection.detectU_apply`,
   `LeakageDetection.detectReplace_comp_loss`.
 
-## Not formalized
+## Related files
 
-The weakened threshold for dephasing with polynomial overhead. Its optimality, which the book
-states without proof, is `FTQCLean.FT.Assumptions.DephasingStorage`. The threshold theorem for
-non-unital noise with waiting and cooling is in `FTQCLean.FT.Generic.KitNonUnital`; the cooling
-of `3 ^ L` qubits is treated here as the recursion of the bias and as one circuit in
+The threshold theorem for dephasing noise with polynomial overhead is in
+`FTQCLean.FT.MFGeneral.DephasingThreshold`, and the necessity of this overhead in
+`FTQCLean.FT.Assumptions.DephasingStorage`. The threshold theorem for non-unital noise with waiting
+and cooling is in `FTQCLean.FT.MFGeneral.NonUnitalThreshold` for unitary control, and in
+`FTQCLean.FT.Generic.KitNonUnital` for gadgets with measurements. The cooling of `3 ^ L` qubits is
+treated here as the recursion of the bias, and as one circuit in
 `FTQCLean.FT.Assumptions.NonUnitalQubit`.
 -/
 

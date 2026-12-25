@@ -10,7 +10,7 @@ import FTQCLean.FT.FlagShorEC
 # Flag distinguishability for two faults from codes of the error parts
 
 `FlagDistinguishable V H 2` asks that two errors compatible with the same flag events and with
-the same syndrome differ by a stabilizer. On a CSS-split code this splits into the `X` parts and
+the same syndrome differ by a stabilizer. On a CSS code this splits into the `X` parts and
 the `Z` parts. For each part we use a *code*: a map `ε` from the part to natural numbers that
 turns sums into exclusive or (for instance the syndrome and a parity, packed in binary), such
 that a part with trivial syndrome lies in the stabilizer unless its code is a fixed value `T`.
@@ -164,11 +164,11 @@ theorem code_ne_of_flagErr_two (hπ : ∀ v, hammingNorm (π v) ≤ Symp.weight 
 
 end Codes
 
-/-- **Flag distinguishability for two faults from codes.** On a CSS-split code, if the codes of
+/-- **Flag distinguishability for two faults from codes.** On a CSS code, if the codes of
 the `X` parts and of the `Z` parts satisfy the finite conditions, and a part with trivial
 syndrome whose code is not `T` lies in the stabilizer, then two errors compatible with the same
 flag events and the same syndrome differ by a stabilizer. -/
-theorem flagDistinguishable_two_of_codes {V : Submodule F2 (Symp ι F2)} (hS : IsCSSSplit V)
+theorem flagDistinguishable_two_of_codes {V : Submodule F2 (Symp ι F2)} (hS : Symp.IsCSS V)
     {H : ℕ → Λ → ℕ → Set (Symp ι F2)} {εx εz : (ι → F2) → ℕ} {Tx Tz : ℕ}
     {Y₁x Y₂x Y₁z Y₂z : List ℕ} {PX PZ : ℕ → Λ → ℕ → List ℕ}
     (hεx : ∀ u v, εx (u + v) = εx u ^^^ εx v) (hεz : ∀ u v, εz (u + v) = εz u ^^^ εz v)
@@ -181,8 +181,8 @@ theorem flagDistinguishable_two_of_codes {V : Submodule F2 (Symp ι F2)} (hS : I
     (hlogz : ∀ u, Symp.mk 0 u ∈ Symp.dual V → εz u ≠ Tz → Symp.mk 0 u ∈ V) :
     FlagDistinguishable V H 2 := by
   intro L x y hx hy hxy
-  obtain ⟨hdx, hdz⟩ := hS.mem_dual _ hxy
-  refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
+  obtain ⟨hdx, hdz⟩ := (hS.dual.mem_iff _).1 hxy
+  refine (hS.mem_iff _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
   · exact code_ne_of_flagErr_two (π := Symp.x) Symp.hammingNorm_x_le_weight hεx hY₁x hY₂x hPX hCx
       hx hy
   · exact code_ne_of_flagErr_two (π := Symp.z) Symp.hammingNorm_z_le_weight hεz hY₁z hY₂z hPZ hCz

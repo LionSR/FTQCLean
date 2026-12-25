@@ -83,8 +83,8 @@ theorem SharpOn.wfill {𝒢 : Set (Finset (Fin (n + 2)))} (h : S.SharpOn 𝒢 ν
     (S.wfill τ).SharpOn {Φ | Φ.image (S.wattr τ) ∈ 𝒢} ν := by
   obtain ⟨E, hE, h⟩ := h
   refine ⟨E, hE, fun Φ hΦ r m e z => ?_⟩
-  have h1 := h _ hΦ ⟨r.Eb, wReal r.real⟩ m e z
-  have h2 := congrFun (state_wReal r.real) m
+  have h1 := h _ hΦ ⟨r.Eb, wRealLocal r.real⟩ m e z
+  have h2 := congrFun (state_wReal r.real.toViewRealization) m
   exact (congrArg (fun ρ => (fun x => ρ (x, e) z) ∈ E m) h2).mp h1
 
 /-- **The step for wait locations** with two rates. -/

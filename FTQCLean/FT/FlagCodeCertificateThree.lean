@@ -8,7 +8,7 @@ import FTQCLean.FT.FlagCodeCertificate
 /-!
 # Flag distinguishability for three faults from codes of the error parts
 
-The three-fault analogue of `FTQCLean.FT.FlagCodeCertificate`. On a CSS-split code, the `X`
+The three-fault analogue of `FTQCLean.FT.FlagCodeCertificate`. On a CSS code, the `X`
 parts and the `Z` parts are handled separately with a *code* `ε` that turns sums into exclusive
 or, such that a part with trivial syndrome lies in the stabilizer unless its code is `T`.
 
@@ -471,11 +471,11 @@ theorem lowW_six (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v)
 
 end Low
 
-/-- **Flag distinguishability for three faults from codes.** On a CSS-split code, if the codes
+/-- **Flag distinguishability for three faults from codes.** On a CSS code, if the codes
 of the `X` parts and of the `Z` parts satisfy the finite conditions for three faults, and a part
 with trivial syndrome whose code is not `T` lies in the stabilizer, then two errors compatible
 with the same flag events and the same syndrome differ by a stabilizer. -/
-theorem flagDistinguishable_three_of_codes {V : Submodule F2 (Symp ι F2)} (hS : IsCSSSplit V)
+theorem flagDistinguishable_three_of_codes {V : Submodule F2 (Symp ι F2)} (hS : Symp.IsCSS V)
     {H : ℕ → Λ → ℕ → Set (Symp ι F2)} {εx εz : (ι → F2) → ℕ} {Tx Tz : ℕ}
     {Fx Ux Fz Uz : List ℕ}
     (hεx : ∀ u v, εx (u + v) = εx u ^^^ εx v) (hεz : ∀ u v, εz (u + v) = εz u ^^^ εz v)
@@ -490,14 +490,14 @@ theorem flagDistinguishable_three_of_codes {V : Submodule F2 (Symp ι F2)} (hS :
     (hlogz : ∀ u, Symp.mk 0 u ∈ Symp.dual V → εz u ≠ Tz → Symp.mk 0 u ∈ V) :
     FlagDistinguishable V H 3 := by
   intro L x y hx hy hxy
-  obtain ⟨hdx, hdz⟩ := hS.mem_dual _ hxy
-  refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
+  obtain ⟨hdx, hdz⟩ := (hS.dual.mem_iff _).1 hxy
+  refine (hS.mem_iff _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
   · exact code_ne_of_flagErr_three (π := Symp.x) Symp.hammingNorm_x_le_weight hεx hFx hUx hCx hx hy
   · exact code_ne_of_flagErr_three (π := Symp.z) Symp.hammingNorm_z_le_weight hεz hFz hUz hCz hx hy
 
 /-- **Flag distinguishability for three faults from codes**, with lists `W` for the sums of the
 parts of a flagged error of one fault and one of two faults of the same event. -/
-theorem flagDistinguishable_three_of_codesW {V : Submodule F2 (Symp ι F2)} (hS : IsCSSSplit V)
+theorem flagDistinguishable_three_of_codesW {V : Submodule F2 (Symp ι F2)} (hS : Symp.IsCSS V)
     {H : ℕ → Λ → ℕ → Set (Symp ι F2)} {εx εz : (ι → F2) → ℕ} {Tx Tz : ℕ}
     {Fx Ux Wx Fz Uz Wz : List ℕ}
     (hεx : ∀ u v, εx (u + v) = εx u ^^^ εx v) (hεz : ∀ u v, εz (u + v) = εz u ^^^ εz v)
@@ -514,8 +514,8 @@ theorem flagDistinguishable_three_of_codesW {V : Submodule F2 (Symp ι F2)} (hS 
     (hlogz : ∀ u, Symp.mk 0 u ∈ Symp.dual V → εz u ≠ Tz → Symp.mk 0 u ∈ V) :
     FlagDistinguishable V H 3 := by
   intro L x y hx hy hxy
-  obtain ⟨hdx, hdz⟩ := hS.mem_dual _ hxy
-  refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
+  obtain ⟨hdx, hdz⟩ := (hS.dual.mem_iff _).1 hxy
+  refine (hS.mem_iff _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
   · exact code_ne_of_flagErr_threeW (π := Symp.x) Symp.hammingNorm_x_le_weight hεx hFx hUx hWx hCx
       hx hy
   · exact code_ne_of_flagErr_threeW (π := Symp.z) Symp.hammingNorm_z_le_weight hεz hFz hUz hWz hCz

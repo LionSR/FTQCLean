@@ -26,7 +26,7 @@ that the two steps can be alternated at the levels of a concatenation.
 
 ## Main statements
 
-* `Kit.Strip.inTimeStepsCut`: it runs in time steps.
+* `Kit.Strip.inStepsCut`: it runs in time steps.
 * `Kit.Strip.cutSim`: **it simulates the circuit.**
 * `Kit.InTimeSteps.ftSpecCut`, `Kit.cutSim_ftSpec`: the compilation by a gadget table.
 
@@ -94,10 +94,11 @@ theorem cut_zero : S.cut 0 = 0 := by
 
 /-- **The circuit on two lines runs in time steps with a wait location on every idle system**
 (Gottesman, Definition 10.1). -/
-theorem inTimeStepsCut (c : ℕ) : S.spec.InTimeStepsCut (S.cut c) := by
+theorem inStepsCut (c : ℕ) : S.spec.InStepsCut (S.cut c) S.len := by
   have := S.nonempty_lines
-  refine KSpec.inTimeStepsCut_timed S.two_le_card _ _
+  refine KSpec.inStepsCut_timed S.two_le_card _ _
     (fun x y hne h => S.refines.indep x y hne h.le (.inl h.ge)) (fun x y z hx hy hxy => ?_) _
+    S.time_lt_len
   have hlen := S.time_lt_len y
   have hz : z.2 = true ∨ ∃ i, S.Reg i (S.time y - 1) z := by
     cases hoy : S.own y with
@@ -245,12 +246,14 @@ theorem lt_cutPos_iff {n : ℕ} {B M : Type} [Fintype B] [DecidableEq B]
     exact ⟨j, mem_take_finRange.2 (h2 j _ hl ▸ h), hl⟩
 
 /-- **The compiled circuit of a circuit in time steps runs in time steps**, with a position between
-two time steps. -/
-theorem InTimeSteps.ftSpecCut (hK : K.InTimeSteps id) (h : s.InTimeStepsCut k) :
-    (K.ftSpec s).InTimeStepsCut (K.cutPos s.circ k) := by
-  obtain ⟨τ, c, h1, h2, h3⟩ := h
-  obtain ⟨τ', T, h4, h5, hT, h6⟩ := hK.compile h1 h2
-  refine ⟨τ', c * T, h4, h5, fun x => (lt_cutPos_iff s.circ x).trans ?_⟩
+two time steps. A time step of the circuit takes at most twice as many steps as the error correction
+has locations. -/
+theorem InTimeSteps.ftSpecCut {D : ℕ} (hK : K.InTimeSteps id) (h : s.InStepsCut k D) :
+    (K.ftSpec s).InStepsCut (K.cutPos s.circ k) (D * (2 * (K.ne + 2))) := by
+  obtain ⟨τ, c, h1, h2, h3, h7⟩ := h
+  obtain ⟨τ', T, h4, h5, ⟨hT, hT'⟩, h6⟩ := hK.compile h1 h2
+  refine ⟨τ', c * T, h4, h5, fun x => (lt_cutPos_iff s.circ x).trans ?_, fun x =>
+    ((Nat.div_lt_iff_lt_mul hT).1 (h6 x ▸ h7 _)).trans_le (Nat.mul_le_mul_left _ (hT' ‹_›))⟩
   exact (h3 _).trans ((iff_of_eq (congrArg (· < c) (h6 x).symm)).trans
     (Nat.div_lt_iff_lt_mul hT))
 

@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.MagicThreshold
 import FTQCLean.FT.Hamiltonian.UnivTower
 
 /-!
@@ -13,18 +12,15 @@ The support side of Lemma 15.7 for the tower `QHam.jlevelW`. For one logical rec
 circuit of the record at a level with its waits, with Pauli faults, has the outcome distribution
 of the circuit without the waits with the faults attributed to the locations
 (`QHam.exists_bornLawI_fillW`); with `QHam.exists_bornLawI_jbad` this gives the reduction of
-every level, down to the circuit. A Hamiltonian model on a level then gives an outcome of
-ideal-probability zero only through fault paths whose bad set in the circuit is not good.
+every level, down to the circuit.
 
 ## Main statements
 
 * `QHam.recDistI_wfill`, `QHam.bornLawI_wfill`: the waits of a circuit, removed, on any input.
 * `QHam.exists_bornLawI_fillW`: the waits of a level, removed.
-* `QHam.exists_bornLawI_jbadToW`, `QHam.exists_level0_of_recDistI_posW`: level reduction of one
-  record, down the tower.
-* `QHam.wrongProbFF_le_of_goodW`, `QHam.wrongProbFF_le_of_badW`: the probability of an
-  impossible outcome is at most the squared norm of the fault paths with a bad set in the
-  circuit that is not good.
+* `QHam.exists_bornLawI_jbadToW`: level reduction of one record, down the tower.
+* `QHam.norm_vec_isoM`, `QHam.norm_vec_isoM_tT`: the initial states have the norm of the bath
+  state.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Lemma 14.5, Theorem 14.6, and the proof of Theorem 15.5 (p. 309).
@@ -148,124 +144,39 @@ theorem exists_bornLawI_jbadToW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) {σ :
     obtain ⟨G, hG, e⟩ := ih (Φ := jbadW (jlevelW M n) (jtimeW M n) Φ) hG₂
     exact ⟨G, hG, e.trans (e₂.trans e₁)⟩
 
-/-- **From a record of the level `n` to the circuit.** If the circuit of the logical record
-decoded from a physical record `ρ` gives `ρ` positive probability with Pauli faults confined to
-`Φ`, then the circuit of this logical record, with Pauli faults confined to `jbadToW M n Φ`,
-gives the logical record positive probability. -/
-theorem exists_level0_of_recDistI_posW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜)
-    {σ : Matrix (R → F2) (R → F2) ℂ} (hσ : IsDensity σ) (n : ℕ)
-    {Φ : Finset (jlevelW M n).B.L} {F : (jlevelW M n).B.L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0)
-    (ρ : (jlevelW M n).B.L → Bool)
-    (h : 0 < recDistI (((jlevelW M n).toI σ).slice (((jlevelW M n).toI σ).dec ρ))
-      ((jlevelW M n).toI σ).inp F ρ) :
-    ∃ G : (jlev0 M).B.L → Fault, (∀ l, l ∉ jbadToW M n Φ → G l = 0) ∧
-      0 < bornLawI (((jlev0 M).toI σ).slice (((jlevelW M n).toI σ).dec ρ))
-        ((jlev0 M).toI σ).inp G (((jlevelW M n).toI σ).dec ρ) := by
-  set lv := (jlevelW M n).toI σ
-  have hg : IGood A lv := (SMagic.jgood_levelW M n).igood hσ
-  obtain ⟨G, hG, e⟩ := exists_bornLawI_jbadToW M hσ (lv.dec ρ) n hF
-  refine ⟨G, hG, ?_⟩
-  rw [e]
-  unfold bornLawI
-  refine Finset.sum_pos' (fun r _ => ?_) ⟨ρ, Finset.mem_univ ρ, ?_⟩
-  · exact ite_nonneg (recDistI_nonneg (lv.slice (lv.dec ρ)) hg.inp.psd F r) le_rfl
-  · rwa [ite_eq_left (ILevel.roK_dec hg ρ)]
+section Initial
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+open DistillTower
 
-/-- **The impossible outcomes come from the fault paths with a bad set in the circuit that is
-not good.** Let the register of magic states be in a unit vector `ψ`, and let `good` be a
-property of the sets of locations of the circuit such that Pauli faults confined to a good set
-give a logical record positive probability only if its outcome has nonzero probability in
-`ideal`. Then the probability of an outcome of `ideal`-probability zero is at most the squared
-norm of the sum of the fault-path operators of the level `n` whose bad set in the circuit is not
-good, times `‖h₀‖ ^ 2`. -/
-theorem wrongProbFF_le_of_goodW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (n : ℕ) {ψ : (R → F2) → ℂ}
-    (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1) {r : ℕ}
-    (Mh : FFHamModel ((jlevelW M n).toI (vecMulVec ψ (star ψ))) H r) (ideal : Out → ℝ)
-    (good : Finset (jlev0 M).B.L → Prop) [DecidablePred good]
-    (hgood : ∀ (κ : A.C.L → Bool) (Ω₀ : Finset (jlev0 M).B.L)
-      (G : (jlev0 M).B.L → Fault), good Ω₀ → (∀ l, l ∉ Ω₀ → G l = 0) →
-      0 < bornLawI (((jlev0 M).toI (vecMulVec ψ (star ψ))).slice κ)
-        ((jlev0 M).toI (vecMulVec ψ (star ψ))).inp G κ → ideal (A.C.readout κ) ≠ 0)
-    (h₀ : H) :
-    wrongProbFF ideal ((jlevelW M n).toI (vecMulVec ψ (star ψ)))
-        (Mh.evolution (vec 0 (isoM (jlevelW M n).ι *ᵥ ψ) h₀)) ≤
-      (‖∑ Ω with ¬ good (jbadToW M n Ω), Mh.W Ω‖ * ‖h₀‖) ^ 2 := by
-  have hσ := isDensity_pure hψ
-  have hg : IGood A ((jlevelW M n).toI (vecMulVec ψ (star ψ))) := (SMagic.jgood_levelW M n).igood hσ
-  have hzero : ∀ p : Cfg ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.L
-        ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.Q,
-      ideal (A.C.readout (((jlevelW M n).toI (vecMulVec ψ (star ψ))).dec
-        (regRec (jlevelW M n).B.prog p.1))) = 0 →
-        ∀ Ω, good (jbadToW M n Ω) → Mh.W Ω (vec 0 (isoM (jlevelW M n).ι *ᵥ ψ) h₀) p = 0 := by
-    intro p hp Ω hΩ
-    by_contra hne
-    rw [Mh.W_apply hg Ω _ p] at hne
-    obtain ⟨F, hF, hpos⟩ := (Mh.slice _).recDistI_pos_of_W _ Ω h₀ p hne
-    have e2 : ((jlevelW M n).toI (vecMulVec ψ (star ψ))).inp =
-        vecMulVec (isoM (jlevelW M n).ι *ᵥ ψ) (star (isoM (jlevelW M n).ι *ᵥ ψ)) :=
-      embed_vecMulVec _ _
-    have hpos' : 0 < recDistI (((jlevelW M n).toI (vecMulVec ψ (star ψ))).slice
-        (((jlevelW M n).toI (vecMulVec ψ (star ψ))).dec (regRec (jlevelW M n).B.prog p.1)))
-        ((jlevelW M n).toI (vecMulVec ψ (star ψ))).inp F (regRec (jlevelW M n).B.prog p.1) := by
-      rw [e2]
-      exact hpos
-    obtain ⟨G, hG, hG0⟩ := exists_level0_of_recDistI_posW M hσ n hF _ hpos'
-    exact hgood _ _ G hΩ hG hG0 hp
-  have hev : ∀ p : Cfg ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.L
-        ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.Q,
-      ideal (A.C.readout (((jlevelW M n).toI (vecMulVec ψ (star ψ))).dec
-        (regRec (jlevelW M n).B.prog p.1))) = 0 →
-        Mh.evolution (vec 0 (isoM (jlevelW M n).ι *ᵥ ψ) h₀) p =
-          (∑ Ω with ¬ good (jbadToW M n Ω), Mh.W Ω)
-            (vec 0 (isoM (jlevelW M n).ι *ᵥ ψ) h₀) p := by
-    intro p hp
-    have hsplit : Mh.evolution = (∑ Ω with ¬ good (jbadToW M n Ω), Mh.W Ω) +
-        ∑ Ω with good (jbadToW M n Ω), Mh.W Ω := by
-      let : DecidablePred fun Ω : Finset ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.L =>
-          good (jbadToW M n Ω) := fun Ω => ‹DecidablePred good› (jbadToW M n Ω)
-      rw [← Mh.sum_W]
-      exact (sum_filter_not_add_sum_filter _ _ _).symm
-    rw [hsplit, _root_.add_apply, PiLp.add_apply, add_eq_left]
-    have e : (∑ Ω with good (jbadToW M n Ω), Mh.W Ω) (vec 0 (isoM (jlevelW M n).ι *ᵥ ψ) h₀) =
-        ∑ Ω with good (jbadToW M n Ω), Mh.W Ω (vec 0 (isoM (jlevelW M n).ι *ᵥ ψ) h₀) :=
-      _root_.sum_apply _ _ _
-    rw [e, QCoh.sum_apply']
-    exact sum_eq_zero fun Ω hΩ => hzero p hp Ω (mem_filter.mp hΩ).2
-  have hnorm : ‖(vec 0 (isoM (jlevelW M n).ι *ᵥ ψ) h₀ :
-      StateSp (Cfg ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.L
-        ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.Q) H)‖ ≤ ‖h₀‖ :=
-    (norm_vec_isoM (SMagic.jgood_levelW M n).inj hσ h₀).le
-  unfold wrongProbFF
-  refine (sum_congr rfl fun p hp => by rw [hev p (mem_filter.mp hp).2]).trans_le ?_
-  refine (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => by positivity).trans ?_
-  rw [← PiLp.norm_sq_eq_of_L2]
-  gcongr
-  exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
+/-- A normalized register state `ψ` placed on the qubits `ι`, with `|0⟩` on every other qubit, is
+normalized. -/
+theorem sum_norm_isoM {Q R : Type} [Fintype Q] [DecidableEq Q] [Fintype R] [DecidableEq R]
+    {ι : R → Q} (hι : Function.Injective ι) {ψ : (R → F2) → ℂ}
+    (hψ : IsDensity (vecMulVec ψ (star ψ))) : ∑ y, ‖(isoM ι *ᵥ ψ) y‖ ^ 2 = 1 := by
+  have h := (isDensity_embed hι hψ).trace_eq
+  rw [embed_vecMulVec, Matrix.trace_vecMulVec] at h
+  rw [← re_dotProduct_star', h, Complex.one_re]
 
-/-- **The impossible outcomes come from the fault paths with a bad set that is not good.** Let
-the register of magic states be in a unit vector `ψ`, and let `q` be a property of the sets of
-locations of the circuit such that Pauli faults confined to a set without `q` give a logical
-record positive probability in its own circuit only when its outcome has nonzero probability in
-`ideal`. If the grouped fault-path operators with a bad set in `q` sum to an operator of norm at
-most `b`, the probability of an outcome of `ideal`-probability zero is at most `(b ‖h₀‖) ^ 2`. -/
-theorem wrongProbFF_le_of_badW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (n : ℕ) {ψ : (R → F2) → ℂ}
-    (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1) {r : ℕ}
-    (Mh : FFHamModel ((jlevelW M n).toI (vecMulVec ψ (star ψ))) H r) (ideal : Out → ℝ)
-    (q : Finset (jlev0 M).B.L → Prop) [DecidablePred q]
-    (hgood : ∀ (κ : A.C.L → Bool) (Ω₀ : Finset (jlev0 M).B.L)
-      (G : (jlev0 M).B.L → Fault), ¬ q Ω₀ → (∀ l, l ∉ Ω₀ → G l = 0) →
-      0 < bornLawI (((jlev0 M).toI (vecMulVec ψ (star ψ))).slice κ)
-        ((jlev0 M).toI (vecMulVec ψ (star ψ))).inp G κ → ideal (A.C.readout κ) ≠ 0)
-    (h₀ : H) {b : ℝ} (hb : ‖∑ Ω₀ with q Ω₀, jpushW M n Mh.W Ω₀‖ ≤ b) :
-    wrongProbFF ideal ((jlevelW M n).toI (vecMulVec ψ (star ψ)))
-        (Mh.evolution (vec 0 (isoM (jlevelW M n).ι *ᵥ ψ) h₀)) ≤ (b * ‖h₀‖) ^ 2 := by
-  refine (wrongProbFF_le_of_goodW M n hψ Mh ideal (fun Ω₀ => ¬ q Ω₀) hgood h₀).trans ?_
-  have e : ∑ Ω with ¬ ¬ q (jbadToW M n Ω), Mh.W Ω = ∑ Ω₀ with q Ω₀, jpushW M n Mh.W Ω₀ := by
-    refine Eq.trans ?_ (SMagic.sum_jpushW M n Mh.W q).symm
-    exact sum_congr (filter_congr fun Ω _ => not_not) fun _ _ => rfl
-  rw [e]
-  exact pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_right hb (norm_nonneg _)) 2
+/-- **The initial state has the norm of the bath state**: a normalized register state `ψ` placed
+on the qubits `ι`, with `|0⟩` on every other qubit, the empty record and the bath state `h₀`. -/
+theorem norm_vec_isoM {L Q R : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
+    [Fintype R] [DecidableEq R] {ι : R → Q} (hι : Function.Injective ι) {ψ : (R → F2) → ℂ}
+    (hψ : IsDensity (vecMulVec ψ (star ψ))) {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (h₀ : H) :
+    ‖(vec 0 (isoM ι *ᵥ ψ) h₀ : StateSp (Cfg L Q) H)‖ = ‖h₀‖ := by
+  have h1 := QRead.norm_vec_zero (L := L) (isoM ι *ᵥ ψ) h₀
+  rw [sum_norm_isoM hι hψ, one_mul] at h1
+  exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h1
+
+/-- **The initial state of a level of the scheduled tower has norm one**: the encoded perfect
+magic states, the register `|0⟩` on every other cell and a normalized state `h₀` of the bath. -/
+theorem norm_vec_isoM_tT {Out : Type} {R : Type} [Fintype R] [DecidableEq R]
+    {A : FCircuit Out} {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (n : ℕ) {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] {h₀ : H} (hh₀ : ‖h₀‖ = 1) :
+    ‖(vec 0 (isoM (jlevelW M n).ι *ᵥ tT) h₀ :
+      StateSp (Cfg ((jlevelW M n).toI sigmaT).B.L ((jlevelW M n).toI sigmaT).B.Q) H)‖ = 1 :=
+  (norm_vec_isoM (SMagic.jgood_levelW M n).inj isDensity_sigmaT h₀).trans hh₀
+
+end Initial
 
 end QHam

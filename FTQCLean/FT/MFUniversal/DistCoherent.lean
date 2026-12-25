@@ -19,8 +19,8 @@ reduction in the sense of `CohReduces`.
 
 * `MFGad.LvlT.cohReduces_dist`, `MFGad.LvlT.cohReduces_distN`: one round and `k` rounds of
   distillation.
-* `MFGad.exists_dStepC_iterate_le`: the rates after `k` rounds are as small as desired, for magic
-  states of rate `1 / 250` and other locations of a rate that depends on `k`.
+* `MFGad.dStepC_iterate_le`: after `k` rounds the rates are of the order `(1 / 2) ^ (2 ^ k)`, for
+  magic states of rate `1 / 250` and other locations of a rate that depends on `k`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Sections 13.5, 15.3.1, 15.8.3.
@@ -29,6 +29,17 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 open Finset AmplitudeRep
 
 namespace HilbertMB
+
+/-- `(1 + e) ^ n ≤ 1 + 2 n e` for `n e ≤ 1`. -/
+theorem one_add_pow_le_one_add_two_mul {e : ℝ} (he : 0 ≤ e) {n : ℕ} (hn : n * e ≤ 1) :
+    (1 + e) ^ n ≤ 1 + 2 * (n * e) := by
+  have h0 : 0 ≤ n * e := by positivity
+  have h1 : (1 + e) ^ n ≤ Real.exp (n * e) := by
+    rw [Real.exp_natCast_mul]
+    exact pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp e]) n
+  have h2 := (abs_le.1 (Real.abs_exp_sub_one_sub_id_le (x := n * e)
+    (by rwa [abs_of_nonneg h0]))).2
+  nlinarith
 
 namespace MFGad
 
@@ -62,7 +73,7 @@ theorem dStepC_iterate_nonneg {r : Bool → ℝ} (hr : ∀ b, 0 ≤ r b) :
 /-- **One round of distillation reduces noise close to the ideal circuit** (Gottesman,
 Sections 13.5, 15.8.3). -/
 theorem LvlT.cohReduces_dist (X : LvlT Out) {r : Bool → ℝ} (hr : ∀ b, 0 ≤ r b) :
-    CohReduces X.dist.Ws.noisy X.Ws.noisy (fun x => r (X.dist.isT x))
+    CohReduces X.dist.Ws.noisy X.Ws.noisy ∅ ∅ (fun x => r (X.dist.isT x))
       fun j => dStepC r (X.isT j) := by
   classical
   set ρ : Fin (slotN X.n facK + 2) → ℝ := fun x => r (X.dist.isT x) with hρdef
@@ -102,7 +113,8 @@ theorem LvlT.cohReduces_dist (X : LvlT Out) {r : Bool → ℝ} (hr : ∀ b, 0 �
     · obtain ⟨s, -, h⟩ := mem_biUnion.1 hx
       exact ⟨s, mem_singleton.1 h⟩
   refine cohReduces_of_disjoint X.distBad (fun r => X.exists_sim_dist r) hρ (fun j => A j ∪ B j)
-    (fun j j' hne => disjoint_left.2 fun x hx hx' => ?_) fun j => ?_
+    (fun j j' hne => disjoint_left.2 fun x hx hx' => ?_) (fun j => ?_) fun _ _ =>
+      disjoint_empty_right _
   · obtain ⟨s, rfl⟩ := hseg j x hx
     obtain ⟨s', hs'⟩ := hseg j' _ hx'
     exact hne (congrArg Prod.fst ((slotIx X.n facK).injective hs'))
@@ -172,78 +184,85 @@ theorem LvlT.cohReduces_dist (X : LvlT Out) {r : Bool → ℝ} (hr : ∀ b, 0 �
 /-- **`k` rounds of distillation reduce noise close to the ideal circuit** (Gottesman,
 Sections 13.5, 15.8.3). -/
 theorem LvlT.cohClose_distN (X : LvlT Out) {τ : Out → ℝ} {κ : (Bool → ℝ) → ℝ}
-    (h : ∀ r : Bool → ℝ, (∀ b, 0 ≤ r b) → CohClose X.Ws.noisy τ (fun j => r (X.isT j)) (κ r)) :
+    (h : ∀ r : Bool → ℝ, (∀ b, 0 ≤ r b) → CohClose X.Ws.noisy ∅ τ (fun j => r (X.isT j)) (κ r)) :
     ∀ (k : ℕ) {r : Bool → ℝ}, (∀ b, 0 ≤ r b) →
-      CohClose (distN X k).Ws.noisy τ (fun x => r ((distN X k).isT x)) (κ (dStepC^[k] r))
+      CohClose (distN X k).Ws.noisy ∅ τ (fun x => r ((distN X k).isT x)) (κ (dStepC^[k] r))
   | 0, _, hr => h _ hr
   | k + 1, _, hr => ((distN X k).cohReduces_dist hr).cohClose (fun _ => hr _)
       (cohClose_distN X h k (dStepC_nonneg hr))
 
-/-- **The rates after sufficiently many rounds are small**: magic states of rate `1 / 250` are
-purified to any given rate, if the rate of the other locations is small enough for the number of
-rounds. -/
-theorem exists_dStepC_iterate_le {ε : ℝ} (hε : 0 < ε) : ∃ k : ℕ, ∃ e₀ : ℝ, 0 < e₀ ∧
-    ∀ e, 0 ≤ e → e ≤ e₀ → ∀ b, dStepC^[k] (fun b => if b then 1 / 250 else e) b ≤ ε := by
-  -- without faults at the other locations
-  have h0 : ∀ k : ℕ, dStepC^[k] (fun b => if b then 1 / 250 else 0) false = 0 ∧
-      0 ≤ dStepC^[k] (fun b => if b then 1 / 250 else 0) true ∧
-      dStepC^[k] (fun b => if b then 1 / 250 else 0) true ≤ 1 / 250 * (1 / 2) ^ k := by
-    intro k
-    induction k with
-    | zero => norm_num
-    | succ k ih =>
-      obtain ⟨h1, h2, h3⟩ := ih
-      rw [Function.iterate_succ_apply']
-      set r := dStepC^[k] fun b => if b then (1 / 250 : ℝ) else 0
-      have h4 : r true ≤ 1 / 250 := h3.trans (mul_le_of_le_one_right (by norm_num)
-        (pow_le_one₀ (by norm_num) (by norm_num)))
-      have h5 : (1 + r true) ^ 13 ≤ 11 / 10 :=
-        (pow_le_pow_left₀ (by linarith) (by linarith : 1 + r true ≤ 1 + 1 / 250) 13).trans
-          (by norm_num)
-      refine ⟨by simp [dStepC, h1], ?_, ?_⟩
-      · simp only [dStepC, h1]
-        have : 0 ≤ 105 * r true ^ 2 * (1 + r true) ^ 13 := by positivity
-        simpa using this
-      · simp only [dStepC, h1, add_zero, one_pow, one_mul, add_sub_cancel_left]
-        calc 105 * r true ^ 2 * (1 + r true) ^ 13 ≤ 105 * r true ^ 2 * (11 / 10) :=
-              mul_le_mul_of_nonneg_left h5 (by positivity)
-          _ ≤ r true * (1 / 2) := by nlinarith
-          _ ≤ 1 / 250 * (1 / 2) ^ (k + 1) := by
-              rw [pow_succ, ← mul_assoc]
-              exact mul_le_mul_of_nonneg_right h3 (by norm_num)
-  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
-  have hc : ∀ (k : ℕ) (b : Bool),
-      Continuous fun e : ℝ => dStepC^[k] (fun b => if b then 1 / 250 else e) b := by
-    intro k
-    induction k with
-    | zero =>
-      intro b
-      cases b
-      · exact continuous_id
-      · exact continuous_const
-    | succ k ih =>
-      intro b
-      simp only [Function.iterate_succ_apply']
-      have h1 := ih true
-      have h2 := ih false
-      cases b
-      · exact ((continuous_const.add h2).pow 193).sub continuous_const
-      · exact (((continuous_const.add h2).pow 178).mul (continuous_const.add
-          ((continuous_const.mul (h1.pow 2)).mul ((continuous_const.add h1).pow 13)))).sub
-            continuous_const
-  have hlt : ∀ b, dStepC^[k] (fun b => if b then 1 / 250 else 0) b < ε := by
-    intro b
-    obtain ⟨h1, -, h3⟩ := h0 k
+/-- **The rates after `k` rounds** (Gottesman, Section 13.5): magic states of rate `1 / 250` are
+purified to a rate of the order `(1 / 2) ^ (2 ^ k)`, if the rate `e` of the other locations is of
+the order `193 ^ (- k) (1 / 2) ^ (2 ^ k)`. -/
+theorem dStepC_iterate_le (k : ℕ) {e : ℝ} (he : 0 ≤ e)
+    (h : 10 ^ 7 * (193 ^ k * e) ≤ (1 / 2) ^ 2 ^ k) (b : Bool) :
+    dStepC^[k] (fun b => if b then 1 / 250 else e) b ≤ (1 / 2) ^ 2 ^ k / 120 := by
+  have hr : ∀ b, 0 ≤ (fun b : Bool => if b then (1 / 250 : ℝ) else e) b := fun b => by
     cases b
-    · rwa [h1]
-    · refine h3.trans_lt (lt_of_le_of_lt ?_ hk)
-      exact mul_le_of_le_one_left (by positivity) (by norm_num)
-  have hev : ∀ᶠ e : ℝ in nhds 0, ∀ b, dStepC^[k] (fun b => if b then 1 / 250 else e) b < ε :=
-    Filter.eventually_all.2 fun b => (hc k b).continuousAt.eventually_lt continuousAt_const (hlt b)
-  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 hev
-  refine ⟨k, δ / 2, half_pos hδ, fun e he he' b => (h ?_ b).le⟩
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg he]
-  linarith
+    exacts [he, by norm_num]
+  have hx1 : ∀ j : ℕ, ((1 : ℝ) / 2) ^ 2 ^ j ≤ 1 / 2 := fun j =>
+    (pow_le_pow_of_le_one (by norm_num) (by norm_num) Nat.one_le_two_pow).trans_eq (pow_one _)
+  have hf : ∀ j ≤ k, dStepC^[j] (fun b => if b then 1 / 250 else e) false ≤
+      2 / 10 ^ 7 * (1 / 2) ^ 2 ^ k := by
+    intro j hj
+    have h1 : dStepC^[j] (fun b => if b then 1 / 250 else e) false = (1 + e) ^ 193 ^ j - 1 := by
+      clear hj
+      induction j with
+      | zero => simp
+      | succ j ih =>
+        rw [Function.iterate_succ_apply', dStepC, ih, add_sub_cancel, ← pow_mul, pow_succ]
+    have h2 : (193 : ℝ) ^ j * e ≤ 193 ^ k * e :=
+      mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) hj) he
+    have h3 := one_add_pow_le_one_add_two_mul he (n := 193 ^ j) (by
+      push_cast
+      linarith [hx1 k])
+    push_cast at h3
+    rw [h1]
+    linarith
+  have hq : ∀ j ≤ k, 120 * dStepC^[j] (fun b => if b then 1 / 250 else e) true ≤
+      (1 / 2) ^ 2 ^ j := by
+    intro j
+    induction j with
+    | zero => norm_num
+    | succ j ih =>
+      intro hj
+      have h1 := ih (by omega)
+      have h2 := hf j (by omega)
+      have h3 := dStepC_iterate_nonneg hr j true
+      have h4 := dStepC_iterate_nonneg hr j false
+      have h5 := hx1 j
+      have h6 : ((1 : ℝ) / 2) ^ 2 ^ k ≤ ((1 / 2) ^ 2 ^ j) ^ 2 := by
+        rw [← pow_mul, ← pow_succ]
+        exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.pow_le_pow_right two_pos hj)
+      rw [Function.iterate_succ_apply', pow_succ, pow_mul]
+      set r := dStepC^[j] fun b => if b then (1 / 250 : ℝ) else e
+      set y : ℝ := (1 / 2) ^ 2 ^ j
+      have h7 : 0 ≤ y := by positivity
+      have h8 : y ^ 2 ≤ 1 / 4 := by nlinarith
+      have h9 : (1 + r false) ^ 178 ≤ 1 + 1 / 10 ^ 4 * y ^ 2 := by
+        have := one_add_pow_le_one_add_two_mul h4 (n := 178) (by push_cast; linarith)
+        push_cast at this
+        linarith
+      have h10 : (1 + r true) ^ 13 ≤ 53 / 50 :=
+        (pow_le_pow_left₀ (by linarith) (by linarith : 1 + r true ≤ 1 + 1 / 240) 13).trans
+          (by norm_num)
+      have h11 : r true ^ 2 ≤ (y / 120) ^ 2 := pow_le_pow_left₀ h3 (by linarith) 2
+      have h12 : 105 * r true ^ 2 * (1 + r true) ^ 13 ≤ 1 / 125 * y ^ 2 := by
+        calc 105 * r true ^ 2 * (1 + r true) ^ 13 ≤ 105 * (y / 120) ^ 2 * (53 / 50) := by gcongr
+          _ = 371 / 48000 * y ^ 2 := by ring
+          _ ≤ 1 / 125 * y ^ 2 := mul_le_mul_of_nonneg_right (by norm_num) (sq_nonneg y)
+      have h13 : (1 + r false) ^ 178 * (1 + 105 * r true ^ 2 * (1 + r true) ^ 13) ≤
+          (1 + 1 / 10 ^ 4 * y ^ 2) * (1 + 1 / 125 * y ^ 2) :=
+        mul_le_mul h9 (add_le_add_right h12 1)
+          (add_nonneg zero_le_one (mul_nonneg (by positivity) (pow_nonneg (by linarith) 13)))
+          (by positivity)
+      rw [dStepC]
+      generalize (1 + r false) ^ 178 * (1 + 105 * r true ^ 2 * (1 + r true) ^ 13) = z at h13 ⊢
+      clear * - h7 h8 h13
+      nlinarith
+  cases b
+  · linarith [hf k le_rfl, show (0 : ℝ) ≤ (1 / 2) ^ 2 ^ k by positivity]
+  · linarith [hq k le_rfl]
 
 end MFGad
 

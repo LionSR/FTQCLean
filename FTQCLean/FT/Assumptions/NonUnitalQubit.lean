@@ -36,10 +36,12 @@ each of three blocks and then applies the three-qubit compression (`NonUnital.co
 `(3 ^ L - 1) / 2` gates (`length_gates`) on three distinct qubits each (`gates_distinct`). With
 every gate followed by a flip of its output with probability `ε` (a fault per gate, `Coins`),
 the circuit is the mixture of the permutation unitaries `circU L e`
-(`circU_conjTranspose_mul`). Starting from `3 ^ L` qubits of bias `δ`, the reduced state of the
-root (`margRoot`, the partial trace over all other qubits) is exactly the diagonal state of bias
-`f^[L] δ`, `f δ = (1 - 2 ε) (3 δ - δ ^ 3) / 2` (`margRoot_outState`; without faults
-`margRoot_cool`, bias `coolBias^[L] δ → 1`). The proof is the probability computation
+(`circU_conjTranspose_mul`). Starting from `3 ^ L` qubits, `q` of bias `δ q`, the reduced state of
+the root (`margRoot`, the partial trace over all other qubits) is exactly the diagonal state of the
+bias `treeBias ε δ` (`margRoot_outState`; without faults `margRoot_cool`), where three qubits of the
+biases `a`, `b`, `c` are compressed to one of bias `(1 - 2 ε) (a + b + c - a b c) / 2`. For qubits
+of the same bias `δ` this is `f^[L] δ`, `f δ = (1 - 2 ε) (3 δ - δ ^ 3) / 2` (`treeBias_const`), and
+`coolBias^[L] δ → 1` without faults. The proof is the probability computation
 `rootProb_eq`: the root is the noisy majority of three independent roots (`runC_succ_root`).
 
 **Noisy cooling.** For `0 ≤ ε < 1 / 6` and every `0 < δ ≤ 1` the bias tends to
@@ -61,14 +63,15 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 * `NonUnitalQubit.CIdx`, `NonUnitalQubit.Node`, `NonUnitalQubit.gates`, `NonUnitalQubit.gateFun`,
   `NonUnitalQubit.runC`, `NonUnitalQubit.circU`, `NonUnitalQubit.margRoot`,
   `NonUnitalQubit.inState`, `NonUnitalQubit.outState`, `NonUnitalQubit.noisyBias`,
-  `NonUnitalQubit.fixedBias`.
+  `NonUnitalQubit.treeBias`, `NonUnitalQubit.fixedBias`.
 
 ## Main statements
 
 * `NonUnitalQubit.IsPosTP.isContraction`, `NonUnitalQubit.factor_lt_one_iff`,
   `NonUnitalQubit.IsPosTP.relax`, `NonUnitalQubit.nonUnital_relax`.
 * `NonUnitalQubit.length_gates`, `NonUnitalQubit.runC_succ_root`, `NonUnitalQubit.rootProb_eq`,
-  `NonUnitalQubit.margRoot_outState`, `NonUnitalQubit.margRoot_cool`.
+  `NonUnitalQubit.margRoot_outState`, `NonUnitalQubit.margRoot_cool`,
+  `NonUnitalQubit.treeBias_const`, `NonUnitalQubit.coolBias_iterate_le_treeBias`.
 * `NonUnitalQubit.tendsto_noisyBias`, `NonUnitalQubit.fixedBias_error_le`,
   `NonUnitalQubit.noisyBias_le`, `NonUnitalQubit.tendsto_margRoot_outState`.
 
@@ -655,8 +658,8 @@ theorem pr_eq_prR (δ : ℝ) (a : ZMod 2) : pr δ a = (prR δ a : ℂ) := by
 /-- The probability of the fault bit `b` of a gate faulty with probability `ε`. -/
 noncomputable def flipW (ε : ℝ) (b : ZMod 2) : ℝ := if b = 0 then 1 - ε else ε
 
-/-- The probability of the input `x`: independent qubits of bias `δ`. -/
-noncomputable def wIn {L : ℕ} (δ : ℝ) (x : Bits L) : ℝ := ∏ q, prR δ (x q)
+/-- The probability of the input `x`: independent qubits, `q` of bias `δ q`. -/
+noncomputable def wIn {L : ℕ} (δ : CIdx L → ℝ) (x : Bits L) : ℝ := ∏ q, prR (δ q) (x q)
 
 /-- The probability of the faults `e`: every gate independently faulty with probability `ε`. -/
 noncomputable def wFault {L : ℕ} (ε : ℝ) (e : Coins L) : ℝ := ∏ n, flipW ε (e n)
@@ -665,9 +668,63 @@ noncomputable def wFault {L : ℕ} (ε : ℝ) (e : Coins L) : ℝ := ∏ n, flip
 with probability `ε` multiplies the bias by `1 - 2 ε`. -/
 noncomputable def noisyBias (ε δ : ℝ) : ℝ := (1 - 2 * ε) * coolBias δ
 
-/-- The probability that the output qubit of the `L`-level circuit is `a`, for inputs of bias `δ`
+/-- The bias after one noisy compression of three qubits of the biases `a`, `b`, `c`. -/
+noncomputable def mergeBias (ε a b c : ℝ) : ℝ := (1 - 2 * ε) * ((a + b + c - a * b * c) / 2)
+
+theorem mergeBias_self (ε δ : ℝ) : mergeBias ε δ δ δ = noisyBias ε δ := by
+  unfold mergeBias noisyBias coolBias
+  ring
+
+/-- **The bias of the output qubit of the `L`-level circuit**, for inputs `q` of the biases `δ q`
 and gates faulty with probability `ε`. -/
-noncomputable def rootProb (L : ℕ) (δ ε : ℝ) (a : ZMod 2) : ℝ :=
+noncomputable def treeBias (ε : ℝ) : ∀ {L : ℕ}, (CIdx L → ℝ) → ℝ
+  | 0, δ => δ (root 0)
+  | _ + 1, δ => mergeBias ε (treeBias ε fun i => δ (pair 0 i)) (treeBias ε fun i => δ (pair 1 i))
+      (treeBias ε fun i => δ (pair 2 i))
+
+/-- For inputs of the same bias the output has the bias of the `L`-fold recursion. -/
+theorem treeBias_const (ε δ : ℝ) : ∀ L : ℕ,
+    treeBias ε (fun _ : CIdx L => δ) = (noisyBias ε)^[L] δ
+  | 0 => rfl
+  | L + 1 => by rw [treeBias, treeBias_const ε δ L, mergeBias_self, Function.iterate_succ_apply']
+
+/-- **Purer inputs give a purer output**: for inputs of biases between `r` and `1` the output of the
+circuit without faults has at least the bias that it has for inputs of bias `r`. -/
+theorem coolBias_iterate_le_treeBias {r : ℝ} (hr : 0 ≤ r) : ∀ {L : ℕ} {δ : CIdx L → ℝ},
+    (∀ i, r ≤ δ i) → (∀ i, δ i ≤ 1) →
+      0 ≤ coolBias^[L] r ∧ coolBias^[L] r ≤ treeBias 0 δ ∧ treeBias 0 δ ≤ 1
+  | 0, _, h, h' => ⟨hr, h _, h' _⟩
+  | L + 1, δ, h, h' => by
+    obtain ⟨h0, a1, a2⟩ := coolBias_iterate_le_treeBias hr (δ := fun i => δ (pair 0 i))
+      (fun i => h _) fun i => h' _
+    obtain ⟨-, b1, b2⟩ := coolBias_iterate_le_treeBias hr (δ := fun i => δ (pair 1 i))
+      (fun i => h _) fun i => h' _
+    obtain ⟨-, c1, c2⟩ := coolBias_iterate_le_treeBias hr (δ := fun i => δ (pair 2 i))
+      (fun i => h _) fun i => h' _
+    rw [Function.iterate_succ_apply', treeBias]
+    generalize treeBias 0 (fun i => δ (pair 0 i)) = a at a1 a2
+    generalize treeBias 0 (fun i => δ (pair 1 i)) = b at b1 b2
+    generalize treeBias 0 (fun i => δ (pair 2 i)) = c at c1 c2
+    generalize coolBias^[L] r = x at h0 a1 b1 c1
+    unfold coolBias mergeBias
+    have hx : x ≤ 1 := a1.trans a2
+    have hbc : b * c ≤ 1 := (mul_le_of_le_one_left (h0.trans c1) b2).trans c2
+    have hxc : x * c ≤ 1 := (mul_le_of_le_one_left (h0.trans c1) hx).trans c2
+    have hxx : x * x ≤ 1 := (mul_le_of_le_one_left h0 hx).trans hx
+    refine ⟨?_, ?_, ?_⟩
+    · linarith [mul_nonneg h0 (sub_nonneg.2 hxx), show x ^ 3 = x * (x * x) by ring]
+    · linarith [mul_nonneg (sub_nonneg.2 a1) (sub_nonneg.2 hbc),
+        mul_nonneg (sub_nonneg.2 b1) (sub_nonneg.2 hxc),
+        mul_nonneg (sub_nonneg.2 c1) (sub_nonneg.2 hxx),
+        show (a - x) * (1 - b * c) + (b - x) * (1 - x * c) + (c - x) * (1 - x * x) =
+          a + b + c - a * b * c - (3 * x - x ^ 3) by ring]
+    · linarith [mul_nonneg (sub_nonneg.2 a2) (sub_nonneg.2 hbc),
+        mul_nonneg (sub_nonneg.2 b2) (sub_nonneg.2 c2),
+        show (1 - a) * (1 - b * c) + (1 - b) * (1 - c) = 2 - (a + b + c - a * b * c) by ring]
+
+/-- The probability that the output qubit of the `L`-level circuit is `a`, for inputs `q` of the
+biases `δ q` and gates faulty with probability `ε`. -/
+noncomputable def rootProb {L : ℕ} (δ : CIdx L → ℝ) (ε : ℝ) (a : ZMod 2) : ℝ :=
   ∑ x : Bits L, ∑ e : Coins L, wIn δ x * wFault ε e *
     if runC (gates L) e x (root L) = a then 1 else 0
 
@@ -678,19 +735,21 @@ theorem sum_push {Y : Type} [Fintype Y] (w : Y → ℝ) (r : Y → ZMod 2) (G : 
   refine sum_congr rfl fun y _ => ?_
   simp [mul_ite, ite_mul]
 
-/-- The one-step identity: three independent qubits of bias `δ`, compressed, and the output
-flipped with probability `ε`, give a qubit of bias `(1 - 2 ε) (3 δ - δ ^ 3) / 2`. -/
-theorem sum_compress (ε δ : ℝ) (a : ZMod 2) :
-    ∑ t, flipW ε t * ∑ b₀, prR δ b₀ * ∑ b₁, prR δ b₁ * ∑ b₂, prR δ b₂ *
-      (if (compPerm (b₀, b₁, b₂)).1 + t = a then 1 else 0) = prR (noisyBias ε δ) a := by
+/-- The one-step identity: three independent qubits of the biases `δ₀`, `δ₁`, `δ₂`, compressed, and
+the output flipped with probability `ε`, give a qubit of bias
+`(1 - 2 ε) (δ₀ + δ₁ + δ₂ - δ₀ δ₁ δ₂) / 2`. -/
+theorem sum_compress (ε δ₀ δ₁ δ₂ : ℝ) (a : ZMod 2) :
+    ∑ t, flipW ε t * ∑ b₀, prR δ₀ b₀ * ∑ b₁, prR δ₁ b₁ * ∑ b₂, prR δ₂ b₂ *
+      (if (compPerm (b₀, b₁, b₂)).1 + t = a then 1 else 0) = prR (mergeBias ε δ₀ δ₁ δ₂) a := by
   have h01 : (0 : ZMod 2) ≠ 1 := by decide
   have h11 : (1 : ZMod 2) + 1 = 0 := by decide
   rcases zmod_two_cases a with rfl | rfl <;>
-    simp [sum_zmod2, flipW, prR, compPerm, Equiv.swap_apply_def, noisyBias, coolBias, h01,
+    simp [sum_zmod2, flipW, prR, compPerm, Equiv.swap_apply_def, mergeBias, h01,
       h01.symm, h11] <;> ring
 
-theorem wIn_succ {L : ℕ} (δ : ℝ) (x : Bits (L + 1)) :
-    wIn δ x = wIn δ (block 0 x) * wIn δ (block 1 x) * wIn δ (block 2 x) := by
+theorem wIn_succ {L : ℕ} (δ : CIdx (L + 1) → ℝ) (x : Bits (L + 1)) :
+    wIn δ x = wIn (fun i => δ (pair 0 i)) (block 0 x) * wIn (fun i => δ (pair 1 i)) (block 1 x) *
+      wIn (fun i => δ (pair 2 i)) (block 2 x) := by
   rw [wIn, prod_cIdx_succ, Fin.prod_univ_three]
   rfl
 
@@ -749,66 +808,71 @@ theorem split_bijective (L : ℕ) :
     rfl
 
 /-- **The noisy cooling circuit computes the noisy bias recursion** (Gottesman, Section 15.4.3,
-p. 295). For inputs of `3 ^ L` independent qubits of bias `δ` and each compression gate followed
-by a flip of its output with probability `ε`, the output qubit of the `L`-level circuit has bias
-`f^[L] δ`, `f δ = (1 - 2 ε) (3 δ - δ ^ 3) / 2`. -/
-theorem rootProb_eq (δ ε : ℝ) : ∀ (L : ℕ) (a : ZMod 2),
-    rootProb L δ ε a = prR ((noisyBias ε)^[L] δ) a
-  | 0, a => by
+p. 295). For inputs of `3 ^ L` independent qubits, `q` of bias `δ q`, and each compression gate
+followed by a flip of its output with probability `ε`, the output qubit of the `L`-level circuit has
+the bias `treeBias ε δ`. For qubits of the same bias `δ` this is `f^[L] δ`,
+`f δ = (1 - 2 ε) (3 δ - δ ^ 3) / 2` (`treeBias_const`). -/
+theorem rootProb_eq (ε : ℝ) : ∀ {L : ℕ} (δ : CIdx L → ℝ) (a : ZMod 2),
+    rootProb δ ε a = prR (treeBias ε δ) a
+  | 0, δ, a => by
     have : IsEmpty (Node 0) := inferInstanceAs (IsEmpty Empty)
     have : Unique (CIdx 0) := inferInstanceAs (Unique Unit)
     have hr : ∀ (e : Coins 0) (x : Bits 0), runC (gates 0) e x = x := fun _ _ => rfl
     have hw : ∀ e : Coins 0, wFault ε e = 1 := fun e => by simp [wFault]
-    have hx : ∀ x : Bits 0, wIn δ x = prR δ (x (root 0)) := fun x => by
+    have hx : ∀ x : Bits 0, wIn δ x = prR (δ (root 0)) (x (root 0)) := fun x => by
       rw [wIn, Fintype.prod_unique]
       rfl
-    simp only [rootProb, hw, mul_one, Fintype.sum_unique, hr, hx, Function.iterate_zero, id]
+    simp only [rootProb, hw, mul_one, Fintype.sum_unique, hr, hx, treeBias]
     refine (Fintype.sum_bijective (fun x : Bits 0 => x (root 0))
       ⟨fun x x' h => funext fun q => by rwa [Subsingleton.elim q (root 0)],
-        fun b => ⟨fun _ => b, rfl⟩⟩ _ (fun b => prR δ b * if b = a then 1 else 0)
+        fun b => ⟨fun _ => b, rfl⟩⟩ _ (fun b => prR (δ (root 0)) b * if b = a then 1 else 0)
       fun x => rfl).trans ?_
     simp [mul_ite]
-  | L + 1, a => by
-    set w : Bits L × Coins L → ℝ := fun y => wIn δ y.1 * wFault ε y.2
+  | L + 1, δ, a => by
+    set w : Fin 3 → Bits L × Coins L → ℝ := fun j y =>
+      wIn (fun i => δ (pair j i)) y.1 * wFault ε y.2 with hw
     set r : Bits L × Coins L → ZMod 2 := fun y => runC (gates L) y.2 y.1 (root L)
-    have hP : ∀ b, (∑ y, w y * if r y = b then 1 else 0) = prR ((noisyBias ε)^[L] δ) b := by
-      intro b
-      rw [← rootProb_eq δ ε L b, rootProb, ← Fintype.sum_prod_type']
-    have hsplit : rootProb (L + 1) δ ε a = ∑ t, ∑ y₀, ∑ y₁, ∑ y₂, w y₀ * (w y₁ * (w y₂ *
+    set P : Fin 3 → ZMod 2 → ℝ := fun j => prR (treeBias ε fun i => δ (pair j i)) with hPdef
+    have hP : ∀ j b, (∑ y, w j y * if r y = b then 1 else 0) = P j b := by
+      intro j b
+      rw [hPdef]
+      beta_reduce
+      rw [← rootProb_eq ε (fun i => δ (pair j i)) b, rootProb, ← Fintype.sum_prod_type']
+    have hsplit : rootProb δ ε a = ∑ t, ∑ y₀, ∑ y₁, ∑ y₂, w 0 y₀ * (w 1 y₁ * (w 2 y₂ *
         (flipW ε t * if (compPerm (r y₀, r y₁, r y₂)).1 + t = a then 1 else 0))) := by
       rw [rootProb, ← Fintype.sum_prod_type']
       rw [Fintype.sum_bijective _ (split_bijective L) _
         (fun z : ZMod 2 × (Bits L × Coins L) × (Bits L × Coins L) × (Bits L × Coins L) =>
-          w z.2.1 * (w z.2.2.1 * (w z.2.2.2 * (flipW ε z.1 *
+          w 0 z.2.1 * (w 1 z.2.2.1 * (w 2 z.2.2.2 * (flipW ε z.1 *
             if (compPerm (r z.2.1, r z.2.2.1, r z.2.2.2)).1 + z.1 = a then 1 else 0))))
         fun p => ?_]
       · simp only [Fintype.sum_prod_type]
       · simp only [w, r, runC_succ_root, wIn_succ, wFault_succ]
         ring
-    rw [hsplit, Function.iterate_succ_apply', ← sum_compress]
+    rw [hsplit, treeBias, ← sum_compress]
     refine sum_congr rfl fun t _ => ?_
-    set P := prR ((noisyBias ε)^[L] δ)
-    calc ∑ y₀, ∑ y₁, ∑ y₂, w y₀ * (w y₁ * (w y₂ *
+    change _ = flipW ε t * ∑ b₀, P 0 b₀ * ∑ b₁, P 1 b₁ * ∑ b₂, P 2 b₂ * _
+    calc ∑ y₀, ∑ y₁, ∑ y₂, w 0 y₀ * (w 1 y₁ * (w 2 y₂ *
           (flipW ε t * if (compPerm (r y₀, r y₁, r y₂)).1 + t = a then 1 else 0)))
-        = ∑ y₀, ∑ y₁, w y₀ * (w y₁ * ∑ b₂, P b₂ *
+        = ∑ y₀, ∑ y₁, w 0 y₀ * (w 1 y₁ * ∑ b₂, P 2 b₂ *
           (flipW ε t * if (compPerm (r y₀, r y₁, b₂)).1 + t = a then 1 else 0)) := by
           refine sum_congr rfl fun y₀ _ => sum_congr rfl fun y₁ _ => ?_
           rw [← Finset.mul_sum, ← Finset.mul_sum]
           congr 2
-          refine (sum_push w r (fun c =>
+          refine (sum_push (w 2) r (fun c =>
             flipW ε t * if (compPerm (r y₀, r y₁, c)).1 + t = a then 1 else 0)).trans ?_
           simp only [hP]
-      _ = ∑ y₀, w y₀ * ∑ b₁, P b₁ * ∑ b₂, P b₂ *
+      _ = ∑ y₀, w 0 y₀ * ∑ b₁, P 1 b₁ * ∑ b₂, P 2 b₂ *
           (flipW ε t * if (compPerm (r y₀, b₁, b₂)).1 + t = a then 1 else 0) := by
           refine sum_congr rfl fun y₀ _ => ?_
           rw [← Finset.mul_sum]
           congr 1
-          refine (sum_push w r (fun c => ∑ b₂, P b₂ *
+          refine (sum_push (w 1) r (fun c => ∑ b₂, P 2 b₂ *
             (flipW ε t * if (compPerm (r y₀, c, b₂)).1 + t = a then 1 else 0))).trans ?_
           simp only [hP]
-      _ = ∑ b₀, P b₀ * ∑ b₁, P b₁ * ∑ b₂, P b₂ *
+      _ = ∑ b₀, P 0 b₀ * ∑ b₁, P 1 b₁ * ∑ b₂, P 2 b₂ *
           (flipW ε t * if (compPerm (b₀, b₁, b₂)).1 + t = a then 1 else 0) := by
-          refine (sum_push w r (fun c => ∑ b₁, P b₁ * ∑ b₂, P b₂ *
+          refine (sum_push (w 0) r (fun c => ∑ b₁, P 1 b₁ * ∑ b₂, P 2 b₂ *
             (flipW ε t * if (compPerm (c, b₁, b₂)).1 + t = a then 1 else 0))).trans ?_
           simp only [hP]
       _ = _ := by
@@ -905,25 +969,26 @@ theorem circU_conj_diagonal_apply (L : ℕ) (e : Coins L) (d : Bits L → ℂ) (
 def margRoot {L : ℕ} (M : Matrix (Bits L) (Bits L) ℂ) : M2 :=
   fun a a' => ∑ z : Bits L, if z (root L) = a then M z (Function.update z (root L) a') else 0
 
-/-- The input: `3 ^ L` independent qubits of bias `δ`. -/
-noncomputable def inState (L : ℕ) (δ : ℝ) : Matrix (Bits L) (Bits L) ℂ :=
-  diagonal fun x => ∏ q, pr δ (x q)
+/-- The input: `3 ^ L` independent qubits, `q` of bias `δ q`. -/
+noncomputable def inState {L : ℕ} (δ : CIdx L → ℝ) : Matrix (Bits L) (Bits L) ℂ :=
+  diagonal fun x => ∏ q, pr (δ q) (x q)
 
 /-- The output of the noisy circuit: the mixture, over the faults, of the faulty circuits. -/
-noncomputable def outState (L : ℕ) (δ ε : ℝ) : Matrix (Bits L) (Bits L) ℂ :=
-  ∑ e : Coins L, (wFault ε e : ℂ) • (circU L e * inState L δ * (circU L e)ᴴ)
+noncomputable def outState {L : ℕ} (δ : CIdx L → ℝ) (ε : ℝ) : Matrix (Bits L) (Bits L) ℂ :=
+  ∑ e : Coins L, (wFault ε e : ℂ) • (circU L e * inState δ * (circU L e)ᴴ)
 
 /-- **Algorithmic cooling on `3 ^ L` qubits, in Hilbert space** (Gottesman, Section 15.4.3,
 p. 295: "There is a technique known as algorithmic cooling which uses unitary operators to
 rearrange the entropy in a system, shuffling most of it into a smaller number of qubits and
-producing a few nearly pure qubits in the process"). Start from `3 ^ L` independent qubits of
-bias `δ` (the fixed point of the non-unital channel, populations `(1 ± δ) / 2`), apply the
-`(3 ^ L - 1) / 2` compression gates of the recursive circuit, each followed by a flip of its
-output with probability `ε`. The output qubit is exactly in the diagonal state of bias `f^[L] δ`,
+producing a few nearly pure qubits in the process"). Start from `3 ^ L` independent qubits, `q` of
+bias `δ q` (the fixed point of the non-unital channel of the qubit, populations `(1 ± δ q) / 2`),
+apply the `(3 ^ L - 1) / 2` compression gates of the recursive circuit, each followed by a flip of
+its output with probability `ε`. The output qubit is exactly in the diagonal state of bias
+`treeBias ε δ`; for qubits of the same bias `δ` this is `f^[L] δ`,
 `f δ = (1 - 2 ε) (3 δ - δ ^ 3) / 2`. -/
-theorem margRoot_outState (L : ℕ) (δ ε : ℝ) :
-    margRoot (outState L δ ε) = biasState ((noisyBias ε)^[L] δ) := by
-  have hin : inState L δ = diagonal fun x => ((wIn δ x : ℝ) : ℂ) := by
+theorem margRoot_outState {L : ℕ} (δ : CIdx L → ℝ) (ε : ℝ) :
+    margRoot (outState δ ε) = biasState (treeBias ε δ) := by
+  have hin : inState δ = diagonal fun x => ((wIn δ x : ℝ) : ℂ) := by
     simp [inState, wIn, pr_eq_prR]
   set g := fun (e : Coins L) (x : Bits L) => runC (gates L) e x
   have key : ∀ (a a' : ZMod 2) (e : Coins L) (x z : Bits L), z (root L) = a →
@@ -987,19 +1052,18 @@ theorem wFault_zero {L : ℕ} (e : Coins L) : wFault 0 e = if e = 0 then 1 else 
   exact propext ⟨fun h => funext h, fun h n => congrFun h n⟩
 
 /-- Without faults the mixture is the single circuit `C_0`. -/
-theorem outState_zero (L : ℕ) (δ : ℝ) :
-    outState L δ 0 = circU L 0 * inState L δ * (circU L 0)ᴴ := by
+theorem outState_zero {L : ℕ} (δ : CIdx L → ℝ) :
+    outState δ 0 = circU L 0 * inState δ * (circU L 0)ᴴ := by
   rw [outState, Fintype.sum_eq_single 0 fun e he => by simp [wFault_zero, he]]
   simp [wFault_zero]
 
-/-- **The noiseless cooling circuit on `3 ^ L` qubits**: its output qubit has bias
-`coolBias^[L] δ`, which tends to `1` for every `δ > 0` (`NonUnital.tendsto_iterate_coolBias`). -/
-theorem margRoot_cool (L : ℕ) (δ : ℝ) :
-    margRoot (circU L 0 * inState L δ * (circU L 0)ᴴ) = biasState (coolBias^[L] δ) := by
+/-- **The noiseless cooling circuit on `3 ^ L` qubits**: its output qubit has the bias
+`treeBias 0 δ`. If all qubits have the same bias `δ > 0`, this is `coolBias^[L] δ`, which tends to
+`1` (`NonUnital.tendsto_iterate_coolBias`); if the biases are at least `r`, it is at least
+`coolBias^[L] r` (`coolBias_iterate_le_treeBias`). -/
+theorem margRoot_cool {L : ℕ} (δ : CIdx L → ℝ) :
+    margRoot (circU L 0 * inState δ * (circU L 0)ᴴ) = biasState (treeBias 0 δ) := by
   rw [← outState_zero, margRoot_outState]
-  congr 2
-  funext d
-  simp [noisyBias]
 
 end Hilbert
 
@@ -1196,10 +1260,10 @@ theorem noisyBias_le (hε : 1 / 6 ≤ ε) (hε2 : ε ≤ 1 / 2) {δ : ℝ} (hδ0
 output qubit of the noisy `L`-level circuit is `|1⟩` tends to `(1 - δ*) / 2 ≤ 3 ε`. -/
 theorem tendsto_margRoot_outState (hε0 : 0 ≤ ε) (hε : ε < 1 / 6) {δ : ℝ} (hδ0 : 0 < δ)
     (hδ1 : δ ≤ 1) :
-    Filter.Tendsto (fun L => margRoot (outState L δ ε) 1 1) Filter.atTop
+    Filter.Tendsto (fun L => margRoot (outState (fun _ : CIdx L => δ) ε) 1 1) Filter.atTop
       (nhds (((1 - fixedBias ε) / 2 : ℝ) : ℂ)) := by
   have h01 : (1 : ZMod 2) ≠ 0 := by decide
-  simp only [margRoot_outState, biasState, diagonal_apply_eq, pr, h01, ite_false]
+  simp only [margRoot_outState, treeBias_const, biasState, diagonal_apply_eq, pr, h01, ite_false]
   refine (Complex.continuous_ofReal.tendsto _).comp ?_
   exact ((tendsto_noisyBias hε0 hε hδ0 hδ1).const_sub 1).div_const 2
 

@@ -236,12 +236,6 @@ abbrev WCell (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) : Type :=
 def wtime (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) : L ⊕ WCell P τ → ℕ :=
   Sum.elim τ fun c => (c.val.1 : ℕ)
 
-theorem wtime_lt (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (x : L ⊕ WCell P τ) :
-    wtime P τ x < wsteps τ := by
-  rcases x with l | c
-  · exact lt_wsteps τ l
-  · exact c.val.1.isLt
-
 /-- The last location before a waiting cell on its qubit. -/
 noncomputable def wprev (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (c : WCell P τ) : L :=
   haveI : Nonempty L := c.property.1.1.elim fun x _ => ⟨x.1⟩

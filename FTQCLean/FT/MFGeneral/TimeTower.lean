@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MFGeneral.TowerSchedule
+import FTQCLean.FT.MFUniversal.DistCoherent
 
 /-!
 # The tower of a kit in time steps, for noise close to the ideal circuit (Sections 15.3.1, 15.8.3)
@@ -16,7 +17,9 @@ waits in the idle time steps, whose number before a location depends on the kit 
 
 The noise is any noise close to the ideal circuit (`CohReduces`, Section 15.8.3). One level maps the
 rates `(q, e)` of the preparations of magic states and of the other locations to
-`(q + D e, e / 2)`, for `e` below a constant of the kit.
+`(q + D e, E e ^ 2 / 2)` for `E e ≤ 1`, `D` and `E` constants of the kit. So `l` levels take the
+rate `e` to a rate of the order `(1 / 2) ^ (2 ^ l)`, while the numbers of wires and of time steps
+grow by a constant factor at every level.
 
 ## Main definitions
 
@@ -28,7 +31,7 @@ rates `(q, e)` of the preparations of magic states and of the other locations to
 ## Main statements
 
 * `MFKit.exists_timeStep`: one level.
-* `MFKit.exists_timeTower`: **every number of levels**.
+* `MFKit.exists_timeTower`: **every number of levels**, with the numbers of wires and time steps.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.1, 10.6, Sections 10.1.3, 13.5, 15.3.1, 15.8.3.
@@ -40,16 +43,11 @@ namespace HilbertMB
 
 open HilbertStrip SteaneCh Wire MFGad
 
-/-- `(1 + e) ^ n ≤ 1 + 2 n e` for `n e ≤ 1`. -/
-theorem one_add_pow_le_one_add_two_mul {e : ℝ} (he : 0 ≤ e) {n : ℕ} (hn : n * e ≤ 1) :
-    (1 + e) ^ n ≤ 1 + 2 * (n * e) := by
-  have h0 : 0 ≤ n * e := by positivity
-  have h1 : (1 + e) ^ n ≤ Real.exp (n * e) := by
-    rw [Real.exp_natCast_mul]
-    exact pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp e]) n
-  have h2 := (abs_le.1 (Real.abs_exp_sub_one_sub_id_le (x := n * e)
-    (by rwa [abs_of_nonneg h0]))).2
-  nlinarith
+/-- The circuit with waits has as many wires as the circuit. -/
+theorem MFGad.LvlT.card_waited_W {Out : Type} [Fintype Out] [DecidableEq Out] (X : LvlT Out)
+    (k : ℕ) (wt : Fin (X.n + 2) → ℕ → Option X.W) :
+    Fintype.card (X.waited k wt).W = Fintype.card X.W :=
+  (Fintype.card_prod X.W Unit).trans (by rw [Fintype.card_unit, mul_one])
 
 namespace MFKit
 
@@ -98,18 +96,21 @@ theorem wires_wires (m : ℕ) : K.wires (K.wires m) = K.wires m := by
 
 /-- **One level of the tower in time steps** (Gottesman, Sections 10.1.3, 15.3.1, 15.8.3): the
 compilation with the kit, with waits in all idle time steps, is a circuit in time steps with every
-wire in exactly one location in every time step, and maps the rates `(q, e)` to `(q + D e, e / 2)`.
--/
+wire in exactly one location in every time step, and maps the rates `(q, e)` to
+`(q + D e, E e ^ 2 / 2)`. Every wire becomes a block, and every time step a period. Faults at an
+initial set of locations only change what happens at an initial set of locations of the circuit. -/
 theorem exists_timeStep (ht : 1 ≤ t) (hM : t ≤ K.M) (hK : K.EndsInWaits) {m : ℕ} {X : LvlT Out}
     {l : ℕ} (Y : LvlT Out) (hXY : K.WaitTower X l Y)
     (hb : Y.Ws.ReadsOn K.code.Read) (hm : ∀ j, (Y.Ws.supp j).card ≤ K.wires m)
-    {τ : Fin (Y.n + 2) → ℕ} {T : ℕ} (hτ : Y.InTimeSteps τ (T + 1) 0) :
+    {τ : Fin (Y.n + 2) → ℕ} {T : ℕ} (hτ : Y.InTimeSteps τ (T + 1) 0)
+    {I : Finset (Fin (Y.n + 2))} (hI : Y.Ws.IsInitial I) :
     ∃ (Z : LvlT Out) (τ' : Fin (Z.n + 2) → ℕ) (T' : ℕ), K.WaitTower X (l + 1) Z ∧
       Z.Ws.ReadsOn K.code.Read ∧ (∀ j, (Z.Ws.supp j).card ≤ K.wires m) ∧
-      Z.InTimeSteps τ' (T' + 1) 0 ∧
+      Fintype.card Z.W = Fintype.card Y.W * Fintype.card K.X ∧ T' + 1 ≤ (T + 1) * K.period ∧
+      Z.InTimeSteps τ' (T' + 1) 0 ∧ ∃ I' : Finset (Fin (Z.n + 2)), Z.Ws.IsInitial I' ∧
       ∀ q e : ℝ, 0 ≤ q → 0 ≤ e → K.timeE m * e ≤ 1 → 16 * (q + K.timeD m * e) ≤ 1 →
-        CohReduces Z.Ws.noisy Y.Ws.noisy (fun x => if Z.isT x then q else e)
-          fun j => if Y.isT j then q + K.timeD m * e else e / 2 := by
+        CohReduces Z.Ws.noisy Y.Ws.noisy I' I (fun x => if Z.isT x then q else e)
+          fun j => if Y.isT j then q + K.timeD m * e else K.timeE m / 2 * e ^ 2 := by
   obtain ⟨τ₁, hτ₁⟩ := K.inTimeSteps_next hK hτ
   have hw1 : 1 ≤ K.wires m := by
     have : 15 ≤ K.wires m := (le_max_right _ _).trans (le_max_left _ _)
@@ -120,8 +121,13 @@ theorem exists_timeStep (ht : 1 ≤ t) (hM : t ≤ K.M) (hK : K.EndsInWaits) {m 
   have hwt := (K.next Y).mem_supp_of_waitAt (τ := τ₁) (m := K.wires m) (K := K.period)
   refine ⟨(K.next Y).waited (K.waitK m) ((K.next Y).waitAt τ₁ (K.wires m) K.period),
     (K.next Y).waitTime τ₁ (K.wires m) K.period, T * K.period + K.M, hXY.next.waited _ _ hwt,
-    (K.next Y).waited_readsOn _ _ (K.tower_readsOn hb 1), fun j => ?_, hτ₁.waited hcard, ?_⟩
+    (K.next Y).waited_readsOn _ _ (K.tower_readsOn hb 1), fun j => ?_, ?_, ?_, hτ₁.waited hcard, _,
+    (K.isInitial_next hK hb hI).waited (K.waitK m) _ hwt, ?_⟩
   · exact ((K.next Y).card_supp_waited_le _ _ hcard j).trans_eq (max_eq_left hw1)
+  · refine ((K.next Y).card_waited_W _ _).trans ?_
+    exact Fintype.card_prod Y.W K.X
+  · rw [add_one_mul, period]
+    omega
   intro q e hq he hE hD
   -- the constants
   set k : ℝ := (K.waitK m : ℝ) with hk
@@ -147,7 +153,8 @@ theorem exists_timeStep (ht : 1 ≤ t) (hM : t ≤ K.M) (hK : K.EndsInWaits) {m 
     linarith
   -- the waits
   have h1 := (K.next Y).cohReduces_waited (K.waitK m)
-    ((K.next Y).waitAt τ₁ (K.wires m) K.period) hwt (r := fun b => if b then q else e)
+    ((K.next Y).waitAt τ₁ (K.wires m) K.period) hwt ((K.level Y hb).freePre I)
+    (r := fun b => if b then q else e)
     (fun b => by cases b <;> assumption)
   have hr1 : ∀ b, waitStep (K.waitK m) (fun b => if b then q else e) b ≤
       if b then q + 4 * k * e else 2 * (k + 1) * e := by
@@ -164,14 +171,15 @@ theorem exists_timeStep (ht : 1 ≤ t) (hM : t ≤ K.M) (hK : K.EndsInWaits) {m 
       have hke0 := mul_nonneg hk0 he
       nlinarith [mul_le_mul_of_nonneg_right hp (by linarith : 0 ≤ 1 + q)]
   -- the kit
-  have h2 := (K.level Y hb).cohReduces ht (A := K.exSize m) (N := K.encN) (fun j hj => ?_)
+  have h2 := (K.level Y hb).cohReduces hI.prod_mem ht (A := K.exSize m) (N := K.encN)
+    (fun j hj => ?_)
     ((Nat.succ_le_succ (Nat.zero_le t)).trans (le_max_left _ _))
     (fun j => (FragLevel.card_exRecPre_le _ j).trans
       ((Y.Ws.card_exRec_ft_le (K.gadget Y.W) hm j).trans (le_max_right _ _)))
     (K.next Y).isT Y.isT (fun _ h => K.level_frag_of_isT_eq_false _ _ h)
     (K.level_isT_eq_false _ _) (K.card_fragPre_isT_le _ _) (K.card_fragPre_not_isT_le _ _)
-    (e := 2 * (k + 1) * e) (q := q + 4 * k * e) (η := 1 / (4 * (k + 1))) (by positivity)
-    (by positivity) ?_ ?_ hq16
+    (e := 2 * (k + 1) * e) (q := q + 4 * k * e) (η := 32 * A ^ 2 * (k + 1) * e) (by positivity)
+    (by positivity) (le_of_eq (by ring)) ?_ hq16
   · have h3 := (h1.mono_right (fun j => waitStep_nonneg _ (fun b => by cases b <;> assumption) _)
       (ρ' := fun j => if (K.next Y).isT j = true then q + 4 * k * e else 2 * (k + 1) * e)
       fun j => hr1 _).trans h2 fun l => by split_ifs <;> assumption
@@ -181,7 +189,7 @@ theorem exists_timeStep (ht : 1 ≤ t) (hM : t ≤ K.M) (hK : K.EndsInWaits) {m 
       · rw [hDe]
         linarith
       · refine le_of_eq ?_
-        field_simp
+        change _ = 128 * A ^ 2 * (k + 1) ^ 2 / 2 * e ^ 2
         ring
   · have hf : (K.level Y hb).frag j = univ := by
       by_contra hne
@@ -191,49 +199,66 @@ theorem exists_timeStep (ht : 1 ≤ t) (hM : t ≤ K.M) (hK : K.EndsInWaits) {m 
       | true => exact absurd (WSpec.fragOf_of_mem (by simpa [LvlT.isT] using hT)) hne
     rw [hf, card_univ, Fintype.card_fin]
     exact Nat.succ_le_succ hM
-  · rw [le_div_iff₀ (by positivity)]
+  · have h3 : 32 * A ^ 2 * (k + 1) * e * 1 ≤ 32 * A ^ 2 * (k + 1) * e * (k + 1) :=
+      mul_le_mul_of_nonneg_left (by linarith) (by positivity)
     nlinarith
-  · rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-    linarith
 
-/-- **The tower of a kit in time steps** (Gottesman, Sections 10.1.3, 13.5, 15.3.1, 15.8.3): for a
-circuit in time steps with every wire in exactly one location in every time step, `l` levels of the
-kit with waits give such a circuit, and any noise close to it with rates `(q, e)` is noise close to
-the circuit with the rates `(q + 2 D e, e / 2 ^ l)`. -/
+/-- **The tower of a kit in time steps** (Gottesman, Sections 10.1.3, 13.5, 15.3.1, 15.8.3, with
+eq. (14.60)): for a circuit in time steps with every wire in exactly one location in every time
+step, `l` levels of the kit with waits give such a circuit, with `|X| ^ l` times as many wires, `X`
+the wires of a block, and at most `P ^ l` times as many time steps, `P` the number of time steps of
+a period. Any noise close to it with rates `(q, e)` is noise close to the circuit with the rates
+`(q + 2 D e, (2 / E) (E e / 2) ^ (2 ^ l))`. The faults at an initial set of locations do not
+contribute if those at an initial set of locations of the circuit do not. -/
 theorem exists_timeTower (ht : 1 ≤ t) (hM : t ≤ K.M) (hK : K.EndsInWaits) {m : ℕ} {X : LvlT Out}
     (Y : LvlT Out) (hXY : K.WaitTower X 0 Y)
     (hb : Y.Ws.ReadsOn K.code.Read) (hm : ∀ j, (Y.Ws.supp j).card ≤ K.wires m)
-    {τ : Fin (Y.n + 2) → ℕ} {T : ℕ} (hτ : Y.InTimeSteps τ (T + 1) 0) (l : ℕ) :
+    {τ : Fin (Y.n + 2) → ℕ} {T : ℕ} (hτ : Y.InTimeSteps τ (T + 1) 0)
+    {I : Finset (Fin (Y.n + 2))} (hI : Y.Ws.IsInitial I) (l : ℕ) :
     ∃ (Z : LvlT Out) (τ' : Fin (Z.n + 2) → ℕ) (T' : ℕ), K.WaitTower X l Z ∧
       Z.Ws.ReadsOn K.code.Read ∧ (∀ j, (Z.Ws.supp j).card ≤ K.wires m) ∧
-      Z.InTimeSteps τ' (T' + 1) 0 ∧
+      Fintype.card Z.W = Fintype.card Y.W * Fintype.card K.X ^ l ∧
+      T' + 1 ≤ (T + 1) * K.period ^ l ∧
+      Z.InTimeSteps τ' (T' + 1) 0 ∧ ∃ I' : Finset (Fin (Z.n + 2)), Z.Ws.IsInitial I' ∧
       ∀ q e : ℝ, 0 ≤ q → 0 ≤ e → K.timeE m * e ≤ 1 → 16 * (q + 2 * K.timeD m * e) ≤ 1 →
-        CohReduces Z.Ws.noisy Y.Ws.noisy (fun x => if Z.isT x then q else e)
-          fun j => if Y.isT j then q + 2 * K.timeD m * e else e / 2 ^ l := by
+        CohReduces Z.Ws.noisy Y.Ws.noisy I' I (fun x => if Z.isT x then q else e) fun j =>
+          if Y.isT j then q + 2 * K.timeD m * e
+          else 2 / K.timeE m * (K.timeE m / 2 * e) ^ 2 ^ l := by
   have hD := K.timeD_nonneg m
-  have hE := (K.timeE_pos m).le
+  have hE := K.timeE_pos m
   induction l with
   | zero =>
-    refine ⟨Y, τ, T, hXY, hb, hm, hτ, fun q e hq he _ _ => ⟨id, fun r => ⟨r, rfl⟩, fun S => ?_⟩⟩
+    refine ⟨Y, τ, T, hXY, hb, hm, by rw [pow_zero, mul_one], by rw [pow_zero, mul_one], hτ, I, hI,
+      fun q e hq he _ _ =>
+      ⟨id, fun r => ⟨r, rfl⟩, fun _ _ h => h, fun S => ?_⟩⟩
     refine (AmplitudeRep.hasRepW_subset _ S).mono (subset_univ _)
       (prod_le_prod₀ (fun j _ => by split_ifs <;> assumption) fun j _ => ?_)
     split_ifs
     · have := mul_nonneg hD he
       linarith
-    · rw [pow_zero, div_one]
+    · rw [pow_zero, pow_one]
+      refine le_of_eq ?_
+      field_simp
   | succ l ih =>
-    obtain ⟨Z, τ₁, T₁, hX₁, hb₁, hm₁, hτ₁, h₁⟩ := ih
-    obtain ⟨Z', τ', T', hX', hb', hm', hτ', h'⟩ := K.exists_timeStep ht hM hK Z hX₁ hb₁ hm₁ hτ₁
-    refine ⟨Z', τ', T', hX', hb', hm', hτ', fun q e hq he h2 h3 => ?_⟩
+    obtain ⟨Z, τ₁, T₁, hX₁, hb₁, hm₁, hW₁, hT₁, hτ₁, I₁, hI₁, h₁⟩ := ih
+    obtain ⟨Z', τ', T', hX', hb', hm', hW', hT', hτ', I', hI', h'⟩ :=
+      K.exists_timeStep ht hM hK Z hX₁ hb₁ hm₁ hτ₁ hI₁
+    refine ⟨Z', τ', T', hX', hb', hm', by rw [hW', hW₁, pow_succ, mul_assoc],
+      hT'.trans ((Nat.mul_le_mul_right _ hT₁).trans_eq (by rw [pow_succ, mul_assoc])), hτ', I',
+      hI', fun q e hq he h2 h3 => ?_⟩
     have hDe := mul_nonneg hD he
     have h4 := h' q e hq he h2 (by linarith)
-    have h5 := h₁ (q + K.timeD m * e) (e / 2) (by positivity) (by positivity)
+    have h6 : K.timeE m / 2 * e ^ 2 ≤ e / 2 := by nlinarith
+    have h7 := mul_le_mul_of_nonneg_left h6 hD
+    have h5 := h₁ (q + K.timeD m * e) (K.timeE m / 2 * e ^ 2) (by positivity) (by positivity)
       (by nlinarith) (by linarith)
     refine (h4.trans h5 fun x => by split_ifs <;> assumption).mono_right (fun j => ?_) fun j => ?_
     · split_ifs <;> positivity
     · split_ifs
       · linarith
-      · rw [pow_succ, div_div, mul_comm]
+      · rw [show 2 ^ (l + 1) = 2 * 2 ^ l from pow_succ' 2 l, pow_mul]
+        refine le_of_eq (congrArg (fun x => 2 / K.timeE m * x ^ 2 ^ l) ?_)
+        ring
 
 end MFKit
 

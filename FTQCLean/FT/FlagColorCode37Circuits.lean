@@ -394,7 +394,7 @@ theorem QZ_closed (j : ℕ) (c : Fin 3 → F2) : ∀ a ∈ QZ j c, ∀ b ∈ QZ 
 /-- **The flagged errors of the circuits are distinguishable for three faults** on the
 `[[37, 1, 7]]` color code. -/
 theorem flagDistinguishable : FlagDistinguishable tri37.toStabCode.hat flagged 3 :=
-  flagDistinguishable_three_of_codes tri37.toCSSCode.isCSSSplit code_add code_add
+  flagDistinguishable_three_of_codes tri37.toCSSCode.isCSS_hat code_add code_add
     (fun _ _ _ _ _ _ hh hh' => (face_mem hh hh').1)
     (fun j c _ _ hh hh' => QX_closed j c _ (codes1_mem hh).1 _ (codes1_mem hh').1)
     (fun _ _ _ _ _ _ hh hh' => (face_mem hh hh').2)

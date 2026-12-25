@@ -31,15 +31,13 @@ step.
 * `NonMarkovianLimit.IsStepwiseContinuous.of_continuousOn`: continuity on `[0, D]` implies it.
 * `NonMarkovianLimit.tendsto_fineW_of_stepwise`: the limit `W_Ω` of the fault-path operators
   exists along the full sequence of fine steps.
-* `NonMarkovianLimit.sum_subset_limitW_of_stepwise`: `W_Ω` performs the ideal operation outside
-  `Ω`.
-* `NonMarkovianLimit.sum_limitW_of_stepwise`: eq. (15.39), `∑_Ω W_Ω` is the time-ordered product
-  of the evolutions of the time steps.
 * `NonMarkovianLimit.norm_limitW_le_of_stepwise`: eq. (15.40).
 * `NonMarkovianLimit.isLocallyBounded_limitW_of_stepwise`: eq. (15.42).
 
-All of these are restricted to terms continuous on each time step; the book assumes no
-regularity of the time dependence.
+These are steps of the approximation of integrable terms by terms continuous on each time step
+(`FTQCLean.FT.Hamiltonian.RegularityLemma156`). Lemma 15.6 itself, for any unitary dynamics of the
+bath and no continuity of the time dependence, is
+`HamNoise.HamModel.faultPathExpansion_bathEvolution`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Definition 15.2 and Lemma 15.6 (pp. 308-309).
@@ -171,10 +169,7 @@ theorem tendsto_sum_subset_fineW_of_stepwise [Finite Loc] {D : ℕ} (hD : 1 ≤ 
 
 /-- **Lemma 15.6: the limit `Δ → 0` of the fault-path operators exists** (eqs. (15.39),
 (15.49)), for terms continuous on each time step: along the full sequence of fine steps `1 / K`,
-`W_{Ω,1/K} → W_Ω = limitW`.
-
-**Scope restriction:** the terms of the Hamiltonian are continuous on each time step; the book
-assumes no regularity of their time dependence. -/
+`W_{Ω,1/K} → W_Ω = limitW`. -/
 theorem tendsto_fineW_of_stepwise [Finite Loc] {D : ℕ} (hD : 1 ≤ D)
     (hcS : IsStepwiseContinuous HS D) (hcB : IsStepwiseContinuous HB D)
     (hch : ∀ a, IsStepwiseContinuous (h a) D) (Ω : Finset Loc) :
@@ -188,45 +183,9 @@ theorem tendsto_fineW_of_stepwise [Finite Loc] {D : ℕ} (hD : 1 ≤ D)
   exact tendsto_finsetSum _ fun Ξ _ =>
     (tendsto_sum_subset_fineW_of_stepwise hD hcS hcB hch Ξ).const_smul _
 
-/-- **`W_Ω` performs the ideal operation outside `Ω`** (Lemma 15.6), for terms continuous on each
-time step: `∑_{Ξ ⊆ Ω} W_Ξ = U^Ω`, the evolution with the interaction switched off outside `Ω`.
-
-**Scope restriction:** the terms of the Hamiltonian are continuous on each time step; the book
-assumes no regularity of their time dependence. -/
-theorem sum_subset_limitW_of_stepwise [Finite Loc] {D : ℕ} (hD : 1 ≤ D)
-    (hcS : IsStepwiseContinuous HS D) (hcB : IsStepwiseContinuous HB D)
-    (hch : ∀ a, IsStepwiseContinuous (h a) D) (Ω : Finset Loc) :
-    ∑ Ξ ∈ Ω.powerset, limitW HS HB h cloc D Ξ = switchedEvolution HS HB h cloc D Ω :=
-  tendsto_nhds_unique (tendsto_finsetSum _ fun Ξ _ => tendsto_fineW_of_stepwise hD hcS hcB hch Ξ)
-    (tendsto_sum_subset_fineW_of_stepwise hD hcS hcB hch Ω)
-
-/-- **Eq. (15.39) in the limit**, for terms continuous on each time step: `∑_Ω W_Ω` is the
-evolution of the model, the time-ordered product over the `D` time steps of
-`𝒯 exp (-i ∫ (H_S + H_B + ∑_a H_a))` over each step.
-
-**Scope restriction:** the terms of the Hamiltonian are continuous on each time step; the book
-assumes no regularity of their time dependence. -/
-theorem sum_limitW_of_stepwise [Fintype Loc] {D : ℕ} (hD : 1 ≤ D)
-    (hcS : IsStepwiseContinuous HS D) (hcB : IsStepwiseContinuous HB D)
-    (hch : ∀ a, IsStepwiseContinuous (h a) D) :
-    ∑ Ω, limitW HS HB h cloc D Ω =
-      tprod (fun j => timeOrderedExp
-        (fun s => HS (j + s) + HB (j + s) + ∑ a, h a (j + s)) 1) D := by
-  have h1 := sum_subset_limitW_of_stepwise (cloc := cloc) hD hcS hcB hch univ
-  rw [powerset_univ] at h1
-  rw [h1, switchedEvolution]
-  refine tprod_congr fun j _ => ?_
-  congr 1
-  funext s
-  simp only [blockTerms, mem_univ, ite_true]
-  exact sum_fullTerms HS HB h (j + s)
-
 /-- **Eq. (15.42) for the limit operators**, for terms continuous on each time step: the `W_Ω`
 are locally bounded with the rate `m_L η` at the location `L`, `m_L` its number of (time step,
-term) pairs.
-
-**Scope restriction:** the terms of the Hamiltonian are continuous on each time step; the book
-assumes no regularity of their time dependence. -/
+term) pairs. -/
 theorem isLocallyBounded_limitW_of_stepwise [Fintype Loc] {D : ℕ} (hD : 1 ≤ D)
     (hHS : ∀ s, IsSelfAdjoint (HS s)) (hHB : ∀ s, IsSelfAdjoint (HB s))
     (hh : ∀ a s, IsSelfAdjoint (h a s)) (hcS : IsStepwiseContinuous HS D)
@@ -242,10 +201,7 @@ theorem isLocallyBounded_limitW_of_stepwise [Fintype Loc] {D : ℕ} (hD : 1 ≤ 
   exact (isLocallyBounded_fineW HS HB h cloc hD (Nat.succ_pos K) hHS hHB hh hη).2 S
 
 /-- **Eq. (15.40) for the limit operators**, for terms continuous on each time step:
-`‖W_Ω‖ ≤ ∏_{L ∈ Ω} m_L η`.
-
-**Scope restriction:** the terms of the Hamiltonian are continuous on each time step; the book
-assumes no regularity of their time dependence. -/
+`‖W_Ω‖ ≤ ∏_{L ∈ Ω} m_L η`. -/
 theorem norm_limitW_le_of_stepwise [Finite Loc] {D : ℕ} (hD : 1 ≤ D)
     (hHS : ∀ s, IsSelfAdjoint (HS s)) (hHB : ∀ s, IsSelfAdjoint (HB s))
     (hh : ∀ a s, IsSelfAdjoint (h a s)) (hcS : IsStepwiseContinuous HS D)

@@ -11,8 +11,8 @@ import FTQCLean.FT.RoutedCP.Rates
 /-!
 # Universal computation with several qubits of the program in one register
 
-In `StabKit.threshold_tower_regs_cliffordT` every qubit of the distillation program of a
-Clifford + `T` word is one logical qubit of its own block of the highest level. Here the qubits of
+In `StabKit.threshold_tower_regs_instrument` every qubit of the program is one logical qubit of its
+own block of the highest level. Here the qubits of
 the program are placed at arbitrary logical qubits of blocks of the highest level, `e`, with one
 condition: a block that holds raw magic states holds no other qubit of the program and at most `a`
 raw magic states, of the same factory or of different ones (`Kit.KSpec.Apart`). A fault of a
@@ -49,7 +49,8 @@ has no wait locations between them. This restricts `MemTower.FProg.kindTol_uProg
 carry no such restriction. The program with a wait location on every idle qubit is
 `StabKit.magicSpec` of `FTQCLean.FT.Generic.KitStabMagicHam`.
 `StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps with a wait
-location on every idle qubit, for block-local noise.
+location on every idle qubit, for block-local noise and for noise with a shared environment, with
+one qubit of the program in each block of the highest level.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Theorems 10.4, 13.3, 14.7 and 15.1, eq. (14.61), Sections 13.3–13.5 and 14.3.

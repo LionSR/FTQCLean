@@ -27,8 +27,6 @@ the idle time steps, for locations on at most `m` wires.
 
 * `MFGad.LvlT.InTimeSteps.waited`: **the circuit with waits has every wire in exactly one location
   in every time step**.
-* `MFGad.LvlT.inTimeSteps_padded`: a circuit that ends with a wait of every wire, one location after
-  the other.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.1, Sections 10.1.1, 10.1.3.
@@ -208,43 +206,6 @@ theorem LvlT.InTimeSteps.waited {T : ℕ} (h : X.InTimeSteps τ T K)
       · rw [X.waitTime_slotIx, ite_eq_left hs]
         simp only [hdv]
         omega
-
-variable (X) in
-/-- **A circuit followed by a wait of every wire in time steps**: the locations of the circuit one
-after the other, then the waits in one time step. Every wire is used in the last time step. -/
-theorem LvlT.inTimeSteps_padded :
-    X.padded.InTimeSteps (fun l => min l.val (X.n + 2)) (X.n + 2 + 1) (X.n + 2) := by
-  have hsupp : ∀ (l : Fin (X.padded.n + 2)) (h : ¬l.val < X.n + 2) (h' : l.val - (X.n + 2) <
-      Fintype.card X.W), X.padded.Ws.supp l = {(Fintype.equivFin X.W).symm ⟨_, h'⟩} :=
-    fun l h h' => (congrArg WLoc.supp (dite_eq_right h)).trans (WLoc.supp_wait _ _)
-  have hge : ∀ {l : Fin (X.padded.n + 2)} (h : ¬l.val < X.n + 2) {w : X.W}, w ∈ X.padded.Ws.supp l →
-      (Fintype.equivFin X.W w).val = l.val - (X.n + 2) := by
-    intro l h w hw
-    have h' : l.val - (X.n + 2) < Fintype.card X.W := by
-      have h1 : l.val < X.n + Fintype.card X.W + 2 := l.isLt
-      omega
-    have h2 : w = _ := mem_singleton.1 ((hsupp l h h').subset hw)
-    rw [h2]
-    exact congrArg Fin.val ((Fintype.equivFin X.W).apply_symm_apply _)
-  refine ⟨fun l => Nat.lt_succ_of_le (min_le_right _ _), fun l l' w hl hw hw' => ?_,
-    fun w s hs => ?_⟩
-  · have hl' := Fin.lt_def.1 hl
-    dsimp only
-    by_cases h : l.val < X.n + 2
-    · omega
-    · have h1 := hge h hw
-      have h2 := hge (by omega) hw'
-      omega
-  · have hw := (Fintype.equivFin X.W w).isLt
-    have hlt : X.n + 2 + (Fintype.equivFin X.W w).val < X.padded.n + 2 := by
-      change _ < X.n + Fintype.card X.W + 2
-      omega
-    refine ⟨⟨_, hlt⟩, ?_, by dsimp only; omega, by dsimp only; omega⟩
-    have hn : ¬(X.n + 2 + (Fintype.equivFin X.W w).val) < X.n + 2 := by omega
-    refine (hsupp ⟨_, hlt⟩ hn (by dsimp only; omega)).superset (mem_singleton.2 ?_)
-    refine (Fintype.equivFin X.W).injective (Eq.trans ?_ ((Fintype.equivFin X.W).apply_symm_apply
-      _).symm)
-    exact Fin.ext (by dsimp only; omega)
 
 end MFGad
 

@@ -440,52 +440,51 @@ structure Covers (E : Finset (Sym2 V)) (T : Sym2 V → Prop) (Ω : Finset (Finse
 theorem sym2_nonempty (e : Sym2 V) : e.toFinset.Nonempty :=
   ⟨e.out.1, Sym2.mem_toFinset.mpr (Sym2.out_fst_mem e)⟩
 
-/-- **Factor-criticality of blossoms (one step).** If every sub-node of a blossom can be
-covered around any of its vertices, so can the blossom: go around the odd cycle from the sub-node
-containing `s`, alternately using and skipping cycle edges. -/
-theorem exists_cover_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s : V} (hs : s ∈ X)
-    (ih : ∀ i < (cyc X).n, ∀ t ∈ (cyc X).C i, ∃ N, Covers E T Ω cyc ((cyc X).C i) t N) :
-    ∃ N, Covers E T Ω cyc X s N := by
-  obtain ⟨j, hj, hsj⟩ := h.exists_idx hX hs
+/-- The vertex of the sub-node `C i` that the cover of a blossom around `s ∈ C j` leaves to the
+cycle edges: `s` itself in `C j`, the end of the matched cycle edge leaving `C i` at odd
+distance from `j`, and the end of the edge entering it otherwise. -/
+def coverVertex (c : Cyc V) (j : ℕ) (s : V) (i : ℕ) : V :=
+  if i = j then s else if Odd (off c.n j i) then c.a i else c.b (prv c.n i)
+
+/-- The matching of the cover construction of a blossom: the covers `N i` of its sub-nodes and
+the cycle edges at odd distance from the sub-node `j`. -/
+def coverOf (c : Cyc V) (j : ℕ) (N : ℕ → Finset (Sym2 V)) : Finset (Sym2 V) :=
+  (range c.n).biUnion N ∪ ((range c.n).filter fun i => Odd (off c.n j i)).image c.edge
+
+/-- **Factor-criticality of blossoms (one step), with the construction.** If `s ∈ C j` and each
+sub-node `C i` is covered by `N i` around `coverVertex (cyc X) j s i`, then `coverOf (cyc X) j N`
+covers the blossom around `s`: go around the odd cycle from `C j`, alternately using and skipping
+cycle edges. -/
+theorem covers_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s : V} {j : ℕ}
+    (hj : j < (cyc X).n) (hsj : s ∈ (cyc X).C j) (N : ℕ → Finset (Sym2 V))
+    (hN : ∀ i (_ : i < (cyc X).n),
+      Covers E T Ω cyc ((cyc X).C i) (coverVertex (cyc X) j s i) (N i)) :
+    Covers E T Ω cyc X s (coverOf (cyc X) j N) := by
   have hn := h.n_pos hX
   have hodd := h.odd X hX
-  -- the vertex of `C i` left to the cycle edges
-  let t : ℕ → V := fun i => if i = j then s else if Odd (off (cyc X).n j i) then (cyc X).a i
-    else (cyc X).b (prv (cyc X).n i)
-  have ht : ∀ i < (cyc X).n, t i ∈ (cyc X).C i := by
-    intro i hi
-    simp only [t]
-    split_ifs with h1 h2
-    · exact h1 ▸ hsj
-    · exact h.a_mem X hX i hi
-    · have := h.b_mem X hX _ (prv_lt (i := i) hn)
-      rwa [nxt_prv hi] at this
-  have := fun i (hi : i < (cyc X).n) => ih i hi (t i) (ht i hi)
-  choose N hN using this
-  let N' : ℕ → Finset (Sym2 V) := fun i => if hi : i < (cyc X).n then N i hi else ∅
-  have hN' : ∀ i (hi : i < (cyc X).n), N' i = N i hi := fun i hi => by simp [N', hi]
+  set t : ℕ → V := coverVertex (cyc X) j s with ht_def
   let P := (range (cyc X).n).filter fun i => Odd (off (cyc X).n j i)
   have hP : ∀ {i}, i ∈ P ↔ i < (cyc X).n ∧ Odd (off (cyc X).n j i) := by
     intro i; simp [P]
-  refine ⟨(range (cyc X).n).biUnion N' ∪ P.image (cyc X).edge, ?_⟩
-  have memN : ∀ {e}, e ∈ (range (cyc X).n).biUnion N' ∪ P.image (cyc X).edge ↔
-      (∃ i, ∃ hi : i < (cyc X).n, e ∈ N i hi) ∨ ∃ i ∈ P, e = (cyc X).edge i := by
+  unfold coverOf
+  have memN : ∀ {e}, e ∈ (range (cyc X).n).biUnion N ∪ P.image (cyc X).edge ↔
+      (∃ i, ∃ _ : i < (cyc X).n, e ∈ N i) ∨ ∃ i ∈ P, e = (cyc X).edge i := by
     intro e
     simp only [mem_union, mem_biUnion, mem_range, mem_image]
     constructor
     · rintro (⟨i, hi, he⟩ | ⟨i, hi, rfl⟩)
-      · exact Or.inl ⟨i, hi, hN' i hi ▸ he⟩
+      · exact Or.inl ⟨i, hi, he⟩
       · exact Or.inr ⟨i, hi, rfl⟩
     · rintro (⟨i, hi, he⟩ | ⟨i, hi, rfl⟩)
-      · exact Or.inl ⟨i, hi, (hN' i hi).symm ▸ he⟩
+      · exact Or.inl ⟨i, hi, he⟩
       · exact Or.inr ⟨i, hi, rfl⟩
   -- the inside of `C i` meets no other part
   have idx : ∀ {i k} (hi : i < (cyc X).n) (hk : k < (cyc X).n) {v}, v ∈ (cyc X).C i →
       v ∈ (cyc X).C k → i = k := fun hi hk _ h1 h2 => h.disj X hX _ hi _ hk _ h1 h2
-  have cov_i : ∀ i (hi : i < (cyc X).n) {v}, v ∈ cover (N i hi) ↔ v ∈ (cyc X).C i ∧ v ≠ t i := by
+  have cov_i : ∀ i (hi : i < (cyc X).n) {v}, v ∈ cover (N i) ↔ v ∈ (cyc X).C i ∧ v ≠ t i := by
     intro i hi v
     rw [(hN i hi).cover, mem_erase, and_comm]
-  have inN : ∀ i (hi : i < (cyc X).n) {e v}, e ∈ N i hi → v ∈ e → v ∈ (cyc X).C i ∧ v ≠ t i :=
+  have inN : ∀ i (hi : i < (cyc X).n) {e v}, e ∈ N i → v ∈ e → v ∈ (cyc X).C i ∧ v ≠ t i :=
     fun i hi e v he hv => (cov_i i hi).mp (mem_cover.mpr ⟨e, he, hv⟩)
   have Pne : ∀ {p}, p ∈ P → p ≠ j := by
     intro p hp hpj
@@ -494,7 +493,7 @@ theorem exists_cover_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s 
     exact Nat.not_odd_zero this
   have tP : ∀ {p} (hp : p ∈ P), t p = (cyc X).a p := by
     intro p hp
-    simp [t, Pne hp, (hP.mp hp).2]
+    simp [t, coverVertex, Pne hp, (hP.mp hp).2]
   have tPn : ∀ {p} (hp : p ∈ P), t (nxt (cyc X).n p) = (cyc X).b p ∧
       nxt (cyc X).n p ≠ j ∧ ¬ Odd (off (cyc X).n j (nxt (cyc X).n p)) := by
     intro p hp
@@ -505,7 +504,7 @@ theorem exists_cover_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s 
     have hev : ¬ Odd (off (cyc X).n j (nxt (cyc X).n p)) := by
       rw [hoff, Nat.not_odd_iff_even]; exact ho.add_one
     refine ⟨?_, hne, hev⟩
-    simp [t, hne, hev, prv_nxt hp]
+    simp [t, coverVertex, hne, hev, prv_nxt hp]
   have edge_mem : ∀ {p} (hp : p < (cyc X).n) {v}, v ∈ (cyc X).edge p →
       (v ∈ (cyc X).C p ∧ v = (cyc X).a p) ∨
         (v ∈ (cyc X).C (nxt (cyc X).n p) ∧ v = (cyc X).b p) := by
@@ -519,7 +518,7 @@ theorem exists_cover_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s 
     · rcases memN.mp he with ⟨i, hi, he⟩ | ⟨i, hi, rfl⟩
       · exact (hN i hi).matching.subset he
       · exact h.edge_mem X hX i (hP.mp hi).1
-    have key : ∀ i (hi : i < (cyc X).n) p, p ∈ P → ∀ e', e' ∈ N i hi → v ∈ e' →
+    have key : ∀ i (hi : i < (cyc X).n) p, p ∈ P → ∀ e', e' ∈ N i → v ∈ e' →
         v ∈ (cyc X).edge p → False := by
       intro i hi p hp e he hve hvp
       obtain ⟨hvC, hvt⟩ := inN i hi he hve
@@ -568,7 +567,7 @@ theorem exists_cover_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s 
         subst hvs
         have := idx hi hj hvC hsj
         subst this
-        simp [t]
+        simp [t, coverVertex]
       · refine ⟨fun hvs => ?_, h.edge_subset hX (hP.mp hp).1 (Sym2.mem_toFinset.mpr hve)⟩
         subst hvs
         rcases edge_mem (hP.mp hp).1 hve with ⟨hC, -⟩ | ⟨hC, -⟩
@@ -577,10 +576,10 @@ theorem exists_cover_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s 
     · rintro ⟨hvs, hvX⟩
       obtain ⟨i, hi, hvi⟩ := h.exists_idx hX hvX
       by_cases hvt : v = t i
-      · have hij : i ≠ j := fun hij => by subst hij; exact hvs (by simpa [t] using hvt)
+      · have hij : i ≠ j := fun hij => by subst hij; exact hvs (by simpa [t, coverVertex] using hvt)
         by_cases ho : Odd (off (cyc X).n j i)
         · refine ⟨(cyc X).edge i, memN.mpr (Or.inr ⟨i, hP.mpr ⟨hi, ho⟩, rfl⟩), ?_⟩
-          rw [hvt]; simp [t, hij, ho, Cyc.edge]
+          rw [hvt]; simp [t, coverVertex, hij, ho, Cyc.edge]
         · have h0 : off (cyc X).n j i ≠ 0 := fun h0 => hij ((off_eq_zero hi hj).mp h0)
           have hpo : Odd (off (cyc X).n j (prv (cyc X).n i)) := by
             rw [off_prv hi hj h0]
@@ -588,7 +587,7 @@ theorem exists_cover_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s 
             exact ⟨m - 1, by omega⟩
           refine ⟨(cyc X).edge (prv (cyc X).n i),
             memN.mpr (Or.inr ⟨_, hP.mpr ⟨prv_lt hn, hpo⟩, rfl⟩), ?_⟩
-          rw [hvt]; simp [t, hij, ho, Cyc.edge]
+          rw [hvt]; simp [t, coverVertex, hij, ho, Cyc.edge]
       · obtain ⟨e, he, hve⟩ := mem_cover.mp ((cov_i i hi).mpr ⟨hvi, hvt⟩)
         exact ⟨e, memN.mpr (Or.inl ⟨i, hi, he⟩), hve⟩
   · intro B hB hBX
@@ -612,6 +611,28 @@ theorem exists_cover_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s 
           subst this
           exact he
         · exact (h.edge_not_sub hX (hP.mp hp).1 hi (heB.trans hBi)).elim
+
+/-- **Factor-criticality of blossoms (one step).** If every sub-node of a blossom can be
+covered around any of its vertices, so can the blossom: go around the odd cycle from the sub-node
+containing `s`, alternately using and skipping cycle edges. -/
+theorem exists_cover_step (h : WF E T Ω cyc) {X : Finset V} (hX : X ∈ Ω) {s : V} (hs : s ∈ X)
+    (ih : ∀ i < (cyc X).n, ∀ t ∈ (cyc X).C i, ∃ N, Covers E T Ω cyc ((cyc X).C i) t N) :
+    ∃ N, Covers E T Ω cyc X s N := by
+  classical
+  obtain ⟨j, hj, hsj⟩ := h.exists_idx hX hs
+  have hn := h.n_pos hX
+  have ht : ∀ i < (cyc X).n, coverVertex (cyc X) j s i ∈ (cyc X).C i := by
+    intro i hi
+    simp only [coverVertex]
+    split_ifs with h1 h2
+    · exact h1 ▸ hsj
+    · exact h.a_mem X hX i hi
+    · have := h.b_mem X hX _ (prv_lt (i := i) hn)
+      rwa [nxt_prv hi] at this
+  have := fun i (hi : i < (cyc X).n) => ih i hi _ (ht i hi)
+  choose N hN using this
+  exact ⟨_, covers_step h hX hj hsj (fun i => if hi : i < (cyc X).n then N i hi else ∅)
+    fun i hi => by simpa [hi] using hN i hi⟩
 
 /-- **Every node is factor-critical in the tight edges.** For every node `X` and every
 `s ∈ X` there is a matching of tight edges inside `X` that covers exactly `X \ {s}` and fits

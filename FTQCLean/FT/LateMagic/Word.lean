@@ -9,18 +9,22 @@ import FTQCLean.FT.LateMagic.Schedule
 /-!
 # Theorem 15.5 for words with magic states that enter when they are needed
 
-The Hamiltonian word theorem and the injected coherent word theorem (Gottesman, Theorem 15.5,
-p. 309, in the model of Definition 15.2; Section 15.8.2; Theorem 14.7) on the tower
-`QHam.jlevelW` of the word circuit with its factories along the schedule
-`LateMagic.wsched`: a raw magic state is not in the computer before the step of the gate that
-consumes it. The number of locations of the simulation is at most `K V log (2 + V / ε) ^ 29`,
-`V = LateMagic.wordT` the number of locations of the word circuit along its schedule, waiting
-steps included.
+The threshold theorem for independent coherent noise (Gottesman, Section 15.8.2 with Theorem 15.5,
+p. 309, and Theorem 14.7) on the tower `QHam.jlevelW` of the word circuit with its factories along
+the schedule `LateMagic.wsched`: a raw magic state is not in the computer before the step of the
+gate that consumes it. The number of locations of the simulation is at most
+`K V log (2 + V / ε) ^ 29`, `V = LateMagic.wordT` the number of locations of the word circuit along
+its schedule, waiting steps included.
 
 `V` is the size `T` of the circuit in Theorem 15.5 (L15567–15569): a waiting qubit is in a wait
 location at every step (Definition 10.1, item 3, L8071–8072). For `k` gates on `m` qubits, scheduled
-one after the other, `V` is at most `(4 k + 2) (m + 2) + 4 k + 2 m` (`LateMagic.wordT_le`). The
-gate-set forms (`QHam.thm155GateSetDistance_overhead`) are not restated here.
+one after the other, `V` is at most `(4 k + 2) (m + 2) + 4 k + 2 m` (`LateMagic.wordT_le`).
+
+## Main statements
+
+* `LateMagic.exists_rounds_level_word_late`: the number of rounds and the level in closed form.
+* `LateMagic.threshold_word_inject_late`: independent coherent noise of amplitude `q₀`.
+* `LateMagic.threshold_word_rot_inject_late`: systematic over-rotations.
 -/
 
 open Matrix Finset
@@ -45,10 +49,6 @@ noncomputable abbrev wlev (gl : List (RGate ι)) (r n : ℕ) :
     JLevel (compW (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r))
       (TIdx gl.get × (Fac.depth r).Lv) :=
   jlevelW (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) n
-
-/-- The schedule of the level `n` of the scheduled tower of a word. -/
-noncomputable abbrev wtim (gl : List (RGate ι)) (r n : ℕ) : (wlev gl r n).B.L → ℕ :=
-  jtimeW (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) n
 
 /-- The invariants of the level `n` of the scheduled tower of a word on perfect raw `|T⟩`
 states. -/
@@ -94,71 +94,6 @@ theorem exists_rounds_level_word_late {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b) 
   rw [he]
   exact (malBound_le (by linarith) (by linarith) hx h3 hδ.le hδ1 hn1 hn2
     (hr _ (card_TIdx_le gl.get))).2.2
-
-/-- **Theorem 15.5 in the Hamiltonian model for words of Clifford and `T` gates, with the
-statistical distance and a size linear in the size of the scheduled word circuit** (Gottesman,
-Theorem 15.5, p. 309, in the model of Definition 15.2). There are a threshold `pT > 0` and a
-constant `K` with the following property. Take any bath `H`, any word `gl` of Clifford gates and
-`T`, `T†` on the register `|0…0⟩`, any coupling strength `η < pT` and any `ε > 0`. Then there
-are a number `r` of rounds of distillation and a level `n` of the tower of the word with late
-magic states, with at most `K V log (2 + V / ε) ^ 29` locations, `V = LateMagic.wordT` the
-number of locations of the word circuit along its schedule, such that for every continuous
-self-adjoint Hamiltonian of the bath and every continuous self-adjoint coupling of each qubit to
-the bath of norm at most `η`, there is a Hamiltonian model with feed-forward of the level with
-its constructed schedule in which, from every normalized state of the bath, the distribution of
-the outcomes is within statistical distance `ε` of the output distribution of the word.
-
-Restrictions with respect to the book's statement:
-
-* `V` counts the waiting steps of the word circuit scheduled one gate after the other, every
-  preparation and every magic state one step before its first use: `V` is of the order of
-  `k m` for `k` gates on `m` qubits, not of `k + 2 m` (see the module docstring);
-* the others are those of `QHam.thm155WordDistance_rw`, except that a raw magic state is
-  present only from the window of the gate that consumes it. -/
-theorem thm155WordDistance_late : ∃ pT : ℝ, 0 < pT ∧ ∃ K : ℝ, 0 ≤ K ∧
-    ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-      {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {η : ℝ}, 0 ≤ η → η < pT →
-      ∀ {ε : ℝ}, 0 < ε → ∃ r n : ℕ,
-        (Fintype.card (wlev gl r n).B.L : ℝ) ≤
-          HilbertMB.MemTower.FProg.polyBound K 29 (wordT gl.get) ε ∧
-        FFSimulates H ((wlev gl r n).toI sigmaT) (wtim gl r n)
-          (isoM (wlev gl r n).ι *ᵥ tT)
-          (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1)))
-          η ε := by
-  obtain ⟨a, b, ha, hb, hab⟩ := exists_ffSimulates_of_le.{u}
-  obtain ⟨K, hK, hrn⟩ := exists_rounds_level_word_late ha hb
-  refine ⟨1 / (13440 * a * b), by positivity, K, hK,
-    fun H _ _ _ ι _ _ gl η hη0 hηT δ hδ => ?_⟩
-  obtain ⟨r, n, hsz, hacc⟩ := hrn gl hδ
-  refine ⟨r, n, hsz, ?_⟩
-  rcases lt_or_ge 1 δ with hδ1 | hδ1
-  · exact ffSimulates_of_one_le
-      (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) n H
-      (FProg.isProbDist_wordLaw gl) hη0 hδ1.le
-  obtain ⟨h2η, haη, hN, he⟩ := hacc hδ1 (by positivity : 0 ≤ 2 * η) (two_mul_lt_of_lt hηT)
-  rw [← adaptLaw_ccirc_word]
-  exact hab (Λ := (wsched gl.get r).listing)
-    (S := compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) ⟨rfl, rfl⟩ n H
-    hη0 h2η haη hN rfl (he _ rfl)
-
-/-- **Theorem 15.5 for words of Clifford and `T` gates, with the statistical distance, a mixed
-initial state of the bath and a size linear in the size of the scheduled word circuit**
-(Gottesman, Theorem 15.5, p. 309): `LateMagic.thm155WordDistance_late` with the outcome
-distribution from every mixed state of the bath; the same restrictions. -/
-theorem thm155WordDistance_mixed_late : ∃ pT : ℝ, 0 < pT ∧ ∃ K : ℝ, 0 ≤ K ∧
-    ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-      {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {η : ℝ}, 0 ≤ η → η < pT →
-      ∀ {ε : ℝ}, 0 < ε → ∃ r n : ℕ,
-        (Fintype.card (wlev gl r n).B.L : ℝ) ≤
-          HilbertMB.MemTower.FProg.polyBound K 29 (wordT gl.get) ε ∧
-        FFSimulatesMixed H ((wlev gl r n).toI sigmaT) (wtim gl r n)
-          (isoM (wlev gl r n).ι *ᵥ tT)
-          (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1)))
-          η ε := by
-  obtain ⟨pT, hpT, K, hK, h⟩ := thm155WordDistance_late.{u}
-  refine ⟨pT, hpT, K, hK, fun H _ _ _ ι _ _ gl η hη0 hηT ε hε => ?_⟩
-  obtain ⟨r, n, h1, h2⟩ := h H gl hη0 hηT hε
-  exact ⟨r, n, h1, h2.mixed⟩
 
 /-- **The outcome distribution of the level `n` of the scheduled tower** of the consumer `A` fed
 by the factories `F`, listed along the schedule `Ts`, under the coherent noise `N`, from perfect raw

@@ -32,22 +32,17 @@ with a wait location on every idle register (Definition 10.1).
 * `StabKit.towK_inTimeSteps`: the gadgets of every level run in time steps with a wait location on
   every idle register.
 * `StabKit.recSize_towK_le`: the size of the gadgets; `StabKit.towThreshold_pos`.
-* `StabKit.isSpanFamily_tower_regs`: **Lemma 15.7** with all logical qubits at every level.
 * `StabKit.statDist_tower_regs_le`: **Theorem 14.7** with all logical qubits at every level.
 * `StabKit.exists_level_statDist_tower_regs`: **Theorem 15.5** with all logical qubits at every
   level.
 
-**Scope restriction (noiseless encoding of the input):** the input state is arbitrary and encoded
-without noise. In this file Lemma 15.7 and Theorem 15.5 are for circuits without the magic state;
-with the magic state at every level they are `StabKit.exists_dec_family_tower_magic` and
-`StabKit.threshold_hamiltonian_tower_cliffordT`, and with an input `|0…0⟩` prepared by the gadgets
-of the code `StabKit.threshold_hamiltonian_prep_cliffordT`. Theorem 14.7 has it as a fragile
-preparation (`StabKit.statDist_tower_regs_le_of_fragTol`), and the distillation programs are in
-`FTQCLean.FT.Generic.KitStabUniv`. These restrictions concern only the threshold theorems at the end
-of this file, `StabKit.isSpanFamily_tower_regs`, `StabKit.statDist_tower_regs_le`,
-`StabKit.statDist_tower_regs_le_of_fragTol` and `StabKit.exists_level_statDist_tower_regs`; the
-gadget tables `StabKit.towK`, their alphabets, sizes and fault tolerance, and the threshold
-`StabKit.towThreshold` carry none.
+The threshold theorems at the end of this file are the level theorems for any sequence of
+fault-tolerant kits (`FTQCLean.FT.Generic.KitSeqThreshold`) applied to this tower, for a circuit on
+registers whose input is encoded without noise. Lemma 15.7 for this tower is
+`Kit.isSpanFamily_levSeq`, stated for any sequence of fault-tolerant kits. Theorem 10.4 for this
+tower, with the preparations and the magic states made by gadgets with noise, is
+`StabKit.threshold_tower_regs_instrument`, and Theorem 15.5 with the input prepared by gadgets with
+noise is `StabKit.threshold_hamiltonian_prep_cliffordT`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.5, Sections 10.1.4, 12.2.3, 12.4, 13.3, 13.4, 14.3, 15.8.3,
@@ -302,33 +297,6 @@ theorem recSize_towK_le_real (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) (m : �
 /-! ### The threshold theorems -/
 
 variable {Out : Type} [DecidableEq Out]
-
-/-- **Lemma 15.7 with all logical qubits of a stabilizer code at every level** (Gottesman,
-Section 15.8.3, eqs. (15.91)-(15.96)). Let `S` have a logical qubit and distance at least
-`2 t + 1`, `t ≥ 1`. For the simulation of a circuit on registers of `k ^ L` qubits by `L` levels
-there is a decoder such that the decoded family of every family of fault-path operators with the
-rate `p ≤ StabKit.towThreshold S t` is a family of fault-path operators of the circuit with the rate
-`Kit.seqRate`, which is at most `p / 2 ^ L`. -/
-theorem isSpanFamily_tower_regs (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t)
-    {u : Prop} (hu : ¬u) (L : ℕ) (s : KSpec (towA S.numLogical u L) Out) {p : ℝ} (hp : 0 ≤ p)
-    (hle : p ≤ towThreshold S t) :
-    seqRate (towK hk t u) t p L ≤ p / 2 ^ L ∧
-    ∃ (J : Type) (_ : Fintype J)
-      (Dec : ((levSeq (towK hk t u) L s).circ.Rec ×
-        ((levSeq (towK hk t u) L s).B → TowLb S.numLogical 0) → ℂ) →ₗ[ℂ]
-          ((s.circ.Rec × (s.B → TowLb S.numLogical L)) × J → ℂ))
-      (hDec : IsSpanDecoder (levSeq (towK hk t u) L s).circ.runSpan s.circ.runSpan
-        (badSeq (towK hk t u) t L s) (levSeq (towK hk t u) L s).circ.readR s.circ.readR J Dec),
-      ∀ {H₀ : Type*} [NormedAddCommGroup H₀] [NormedSpace ℂ H₀] {H : Type*}
-        [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-        (Wt : Finset (Fin ((levSeq (towK hk t u) L s).n + 2)) → H₀ →L[ℂ]
-          StateSp ((levSeq (towK hk t u) L s).circ.Rec ×
-            ((levSeq (towK hk t u) L s).B → TowLb S.numLogical 0)) H),
-        IsSpanFamily (levSeq (towK hk t u) L s).circ.runSpan Wt p →
-          IsSpanFamily s.circ.runSpan (spanFam hDec Wt) (seqRate (towK hk t u) t p L) :=
-  ⟨seqRate_le ht (one_le_size S t) (one_le_growth hk) (recSize_towK_le_real hk t u) hp hle L,
-    isSpanFamily_levSeq (towK_isFT hk hd hu) L s hp fun m _ => (seqRate_le_and ht (one_le_size S t)
-      (one_le_growth hk) (recSize_towK_le_real hk t u) hp hle m).2⟩
 
 /-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level** (Gottesman,
 Section 14.3). Let `S` have a logical qubit and distance at least `2 t + 1`, `t ≥ 1`. A circuit of

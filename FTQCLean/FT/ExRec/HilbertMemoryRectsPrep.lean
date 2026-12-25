@@ -31,10 +31,10 @@ rectangle is relabelled by it (`QSpec.rectsOKAt_of`).
 * `HilbertMB.MemTower.QSpec.rectsOKAt_prep` (**Theorem 14.1 for the preparation locations of the
   compiler**): the good preparation rectangles are correct.
 
-**Scope restriction (Theorem 14.1, preparation exRec):** the Steane code with `t = 1`, the
-verified preparation of `QSpec.compile` followed by the EC gadget, block-local CP faults seeing
-the selected gate, goodness counting the leading EC gadget of the block (`QSpec.badSet`); the
-theorem of the book is stated for general codes and gadgets.
+The exRec is that of the Steane code with `t = 1`: the verified preparation of `QSpec.compile`
+followed by the EC gadget, block-local CP faults seeing the selected gate, goodness counting the
+leading EC gadget of the block (`QSpec.badSet`). Theorem 14.1 for general codes and gadgets is
+`HilbertMB.BlockCode.mbSim_correct`.
 -/
 
 open Finset Matrix
@@ -191,11 +191,7 @@ preparation exRec, Definition 14.5 eq. (14.3), Definition 14.8 eq. (14.22)): the
 of every preparation location are correct, for every realization of the compiled circuit with
 block-local faults seeing the selected gate. The outcome of each Kraus operator of the rectangle
 is relabelled by the bit `x` its reset columns find, the rectangle acting as the reset branch
-`|0⟩⟨x|` of the ideal preparation.
-
-**Scope restriction (Theorem 14.1, preparation exRec):** the Steane code with `t = 1`, the
-verified preparation of `QSpec.compile` followed by the EC gadget, block-local CP faults seeing
-the selected gate, goodness counting the leading EC gadget of the block (`QSpec.badSet`). -/
+`|0⟩⟨x|` of the ideal preparation. -/
 theorem rectsOKAt_prep (j : Fin (n + 2)) (hk : ∃ q, A.kind j = .prep q) : A.RectsOKAt j := by
   obtain ⟨q, hq⟩ := hk
   obtain ⟨e, he⟩ := exists_prep_label (A.kind j) hq

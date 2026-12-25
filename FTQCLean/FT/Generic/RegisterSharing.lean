@@ -60,26 +60,6 @@ namespace Kit
 
 /-! ### Noise confined to the locations of a kind -/
 
-/-- **It suffices to bound the noise confined to the locations of the kind** (Gottesman,
-eq. (14.59)): faults at the other locations are removed by a union bound. -/
-theorem _root_.NoisyCircuit.KindTol.of_forall_confined {Out : Type} [Fintype Out] {n : ℕ}
-    {N : NoisyCircuit.{0, 0, 1} (Fin n) Out} {kind : Fin n → Bool} {x η : ℝ} {τ : Out → ℝ}
-    (r₀ : N.Real ∅) (h : ∀ (I : Type) [Fintype I] (ν : AdvNoise N I),
-      (∀ i, ∀ L ∈ ν.path i, kind L = true) → (∀ L, kind L = true → ν.rate L ≤ x) →
-        statDist ν.out τ ≤ η) : N.KindTol kind x η τ := by
-  intro I _ q hq ν hν
-  obtain ⟨ν', hpath, hrate, hd⟩ := ν.exists_confined (univ.filter fun L => kind L = true) r₀
-  have h1 := h I ν' (fun i L hL => by simpa using hpath i hL) fun L hL => by
-    simpa [hrate, hL] using hν L
-  have h2 : ∑ L ∈ (univ.filter fun L => kind L = true)ᶜ, ν.rate L ≤ (n : ℝ) * q := by
-    calc ∑ L ∈ (univ.filter fun L => kind L = true)ᶜ, ν.rate L
-        ≤ ∑ _L ∈ (univ.filter fun L => kind L = true)ᶜ, q := sum_le_sum fun L hL => by
-          have hL' : kind L ≠ true := by simpa using hL
-          simpa [hL'] using hν L
-      _ ≤ ∑ _L : Fin n, q := sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => hq
-      _ = _ := by simp
-  exact (statDist_triangle _ ν'.out _).trans (add_le_add (hd.trans h2) h1)
-
 /-- **It suffices to compare the realizations confined to the locations of the kind** (Gottesman,
 eq. (14.59)): if every realization of `N'` whose fault path consists of locations of the kind has
 the outcome distribution of a realization of `N` with the same fault path, `N'` tolerates what `N`
@@ -98,14 +78,7 @@ theorem _root_.NoisyCircuit.KindTol.of_confined {Out : Type} [Fintype Out] {n : 
       path := ν.path
       real := f
       rate := fun L => if kind L = true then ν.rate L else 0
-      sum_superset_le := fun T => by
-        by_cases hT : ∀ L ∈ T, kind L = true
-        · rw [prod_congr rfl fun L hL => ite_eq_left (hT L hL)]
-          exact ν.sum_superset_le T
-        · push Not at hT
-          obtain ⟨L, hL, hk⟩ := hT
-          rw [filter_false_of_mem fun i _ hi => hk (hp i L (hi hL)), sum_empty]
-          exact (prod_eq_zero hL (ite_eq_right hk)).ge }
+      sum_superset_le := ν.sum_superset_le_of_confined hp }
   have ho : ν₁.out = ν.out := funext fun o => sum_congr rfl fun i _ =>
     congrArg (ν.w i * ·) (congrFun (hf i) o)
   have h2 := h I 0 le_rfl ν₁ fun L => by

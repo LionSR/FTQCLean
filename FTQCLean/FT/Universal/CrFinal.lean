@@ -10,7 +10,7 @@ import FTQCLean.FT.Universal.CrCompLaw
 import FTQCLean.FT.Universal.LinMeas
 
 /-!
-# The threshold theorem with classical records and classical control
+# Adaptive words for ideal circuits with classical records and classical control
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 10.4 (L8775) in the
 basic model of Definition 10.1 (L8054–8100): circuits in time steps, wait locations, measurements
@@ -25,18 +25,14 @@ one fixed Clifford + `T` word `w k` for the controlled unitary of the kind. The 
 fault tolerant (`CRec.ftA`): the records are classical cells of the memory model, decoded from
 the records of the blocks at every level of the tower.
 
-## Main definitions
-
-* `CRec.ftC`, `CRec.ftNoisyC`, `CRec.ftSizeC`: the fault-tolerant circuit of an ideal adaptive
-  circuit, under noise, its size.
-
 ## Main statements
 
 * `CRec.exists_cword`: words of the controlled unitaries giving the outcome law within `ε`, of
   polylogarithmic size.
 * `CRec.exists_cword_family`: one sequence of words for all circuits.
-* `CRec.threshold_adaptive`: Theorem 10.4 for ideal adaptive circuits, with a family of protocols
-  indexed by one number.
+
+Theorem 10.4 itself, for every finite family of instruments chosen by the records, is
+`CRec.threshold_instrument` (`FTQCLean.FT.Universal.CrInstrumentFinal`).
 -/
 
 open Finset
@@ -236,83 +232,5 @@ theorem exists_cword_family (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2
       omega
     exact mul_le_mul (Nat.cast_le.mpr hNT) (pow_le_pow_of_le_one (by norm_num) (by norm_num)
       n.le_succ) (by positivity) (Nat.cast_nonneg _)
-
-section FT
-
-variable {ι R : Type} [Fintype ι] [DecidableEq ι] [DecidableEq R]
-
-/-- **The fault-tolerant circuit of an ideal adaptive circuit** with the words `w` of the
-controlled unitaries, `r` rounds of distillation and the level `l`: the fault-tolerant circuit of
-its compiled word in time steps. Its classical control is the controller of the circuit. -/
-noncomputable abbrev ftC (c : ACircuit κ A ι R) (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ) :=
-  ftA (cword c w).get cRd (csched c w) r l
-
-/-- **The number of locations of the fault-tolerant circuit of an ideal adaptive circuit**, wait
-locations included; records are classical and cost nothing. -/
-noncomputable abbrev ftSizeC (c : ACircuit κ A ι R) (w : ∀ k, List (RGate (κ k ⊕ A k)))
-    (r l : ℕ) : ℕ :=
-  ftSizeA (cword c w).get cRd (csched c w) r l
-
-variable [Fintype R]
-
-/-- **The fault-tolerant circuit of an ideal adaptive circuit under noise**: block-local CP
-faults seeing the selected gate at every location, wait locations included. -/
-noncomputable abbrev ftNoisyC (c : ACircuit κ A ι R) (w : ∀ k, List (RGate (κ k ⊕ A k)))
-    (r l : ℕ) :=
-  ftNoisyA (cword c w).get cRd (csched c w) r l
-
-end FT
-
-/-- **The threshold theorem with classical records and classical control** (Theorem 10.4 in the
-basic model of Definition 10.1). Fix a finite set of gate kinds, the kind `k` a family of
-unitaries `V k a` on `κ k` qubits indexed by a finite type `A k`. There is a family of
-fault-tolerant protocols indexed by one number `l`: the fault-tolerant circuit of an ideal adaptive
-circuit `c` is `F_l(c) = ftC c (w l) l l`, the level `l` of the concatenated code with `l` rounds of
-distillation and with words `w l` of the gates that depend on `l` only. For every rate `p` below the
-threshold, every ideal adaptive circuit `c` in time steps of size `T` (quantum locations only; the
-next gate is an arbitrary function of all earlier measurement outcomes, and records cost nothing)
-and every `ε > 0` there is an `l₀` such that
-
-* for every `l ≥ l₀`, `F_l(c)` is a circuit in time steps, wait locations included, with no idle
-  qubit, and adversarial noise of rate at most `p` at every location gives an outcome distribution,
-  final measurements and records, within `ε` of the circuit's;
-* the size of `F_(l₀)(c)` is at most `K T log (2 + T / ε) ^ 28`.
-
-**Scope restriction** (relative to Theorem 10.4 and Definition 10.1): the code family is the
-Steane code with magic-state distillation; the faults are block-local CP maps that may see the gate
-selected by the noiseless classical controller (Definition 10.1, item 5, classical computation is
-flawless); no wait location on a qubit before its first location or after its last one; the qubits
-and the kind (gate or measurement) of every location are fixed in advance, and the records choose
-only the parameter `a` of the gate `V k a` (the book allows the record to choose any gate of the
-set: take one kind per footprint shape with `A k` the whole finite gate set of that shape); a
-preparation in the middle of the circuit is a measurement followed by a controlled `X`; the
-measurements are in the `Z` basis; within one time step the instructions act in the order of the
-list, so a gate may depend on a measurement listed before it in the same step. Preparations, general
-channels and measurements in any basis are locations in `CRec.threshold_instrument`, and
-`StabKit.threshold_stabCode_instrument` is the theorem for any stabilizer code. -/
-theorem threshold_adaptive (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
-    ∃ (w : ℕ → ∀ k, List (RGate (κ k ⊕ A k))) (Kc : ℝ), ∀ {p : ℝ}, 0 ≤ p → p < wThreshold →
-      ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
-        (c : ACircuit κ A ι R) {ε : ℝ}, 0 < ε → ∃ l₀ : ℕ,
-          (∀ l, l₀ ≤ l → (ftC c (w l) l l).spec.IsSched (ftC c (w l) l l).time ∧
-            (ftC c (w l) l l).spec.IsFull (ftC c (w l) l l).time ∧
-            ∀ {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyC c (w l) l l) I),
-              (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-          (ftSizeC c (w l₀) l₀ l₀ : ℝ) ≤ polyBound Kc 28 c.size ε := by
-  obtain ⟨B, w, hB, hw⟩ := exists_cword_family V
-  obtain ⟨Kc, -, hK⟩ := exists_family_level_errL hB
-  refine ⟨fun l => w (2 ^ l), Kc, fun {p} hp0 hp ι R _ _ _ _ _ c ε hε => ?_⟩
-  obtain ⟨l₀, h1, h2⟩ := hK c.size_pos hε
-  refine ⟨l₀, fun l hl => ⟨isSched_ftA _ _ (awSched_csched c _) l l,
-    isFull_ftA _ _ (awSched_csched c _) l l, fun {I} _ ν hν => ?_⟩,
-    (ftSizeA_le _ _ (awSched_csched c _) l₀ l₀).trans (h2 (hw c _).1)⟩
-  rcases le_or_gt ε 1 with hε1 | hε1
-  · refine le_trans ?_ (h1 l hl hε1 hp0 hp (length_le_awsize _ _) (hw c _).1)
-    refine (statDist_triangle ν.out (awLaw (cword c (w (2 ^ l))).get cRd) (aLaw V c)).trans
-      (add_le_add (statDist_ftNoisyA_le _ _ (slotsInj_cword c _) (awSched_csched c _) l l hp0 hp ν
-        hν) ((hw c (2 ^ l)).2.trans ?_))
-    gcongr
-    exact le_mul_of_one_le_left (Nat.cast_nonneg _) hB
-  · exact (statDist_le_one ν.isProbDist_out (isProbDist_aLaw V c)).trans hε1.le
 
 end CRec

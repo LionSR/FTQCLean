@@ -30,6 +30,7 @@ Theorem 10.4.
 ## Main statements
 
 * `CRec.wordLocal_cword`: the compiled word is local on a line of cells.
+* `CRec.cword_size_le_polyBound`: its size on the line.
 * `CRec.threshold_adaptive_layout`: the threshold theorem for circuits local on a line.
 * `CRec.threshold_adaptive_general_layout`: for arbitrary ideal circuits, with the factor `n ^ 3` of
   Proposition 15.3.
@@ -160,6 +161,30 @@ theorem wordLocal_cword [Fintype K] (c : ACircuit κ A ι R)
 
 variable [Fintype K] [DecidableEq K]
 
+/-- **The size of the compiled word on a line of cells**: `b ^ 3 (h + 1) ^ 2 W`, for cells of `b`
+qubits and `W` the size of the word, is at most the factor `(h + 1) ^ 2` times a polylogarithmic
+bound for the circuit. -/
+theorem cword_size_le_polyBound [Fintype ι] (c : ACircuit κ A ι R)
+    (w : ∀ k, List (RGate (κ k ⊕ A k))) (h : ℕ) {K₂ : ℝ} (hK₂ : 0 ≤ K₂) {ε : ℝ} (hε : 0 < ε)
+    (hsz : (awsize (cword c w).get (csched c w) : ℝ) ≤ polyBound K₂ 4 c.size ε) :
+    ((cqB A ^ 3 * (h + 1) ^ 2 * awsize (cword c w).get (csched c w) : ℕ) : ℝ) ≤
+      polyBound ((cqB A : ℝ) ^ 3 * K₂) 4 ((h + 1) ^ 2 * c.size) ε := by
+  unfold polyBound at hsz ⊢
+  have hle : (c.size : ℝ) ≤ ((h + 1) ^ 2 * c.size : ℕ) :=
+    Nat.cast_le.2 (Nat.le_mul_of_pos_left _ (by positivity))
+  have h0 : 0 ≤ (c.size : ℝ) / ε := by positivity
+  have hlog0 : 0 ≤ Real.log (2 + c.size / ε) := Real.log_nonneg (by linarith)
+  have hlog : Real.log (2 + c.size / ε) ≤ Real.log (2 + ((h + 1) ^ 2 * c.size : ℕ) / ε) := by
+    refine Real.log_le_log (by linarith) ?_
+    gcongr
+  calc ((cqB A ^ 3 * (h + 1) ^ 2 * awsize (cword c w).get (csched c w) : ℕ) : ℝ)
+      = (cqB A : ℝ) ^ 3 * (h + 1) ^ 2 * awsize (cword c w).get (csched c w) := by push_cast; rfl
+    _ ≤ (cqB A : ℝ) ^ 3 * (h + 1) ^ 2 * (K₂ * c.size * Real.log (2 + c.size / ε) ^ 4) := by
+        gcongr
+    _ = (cqB A : ℝ) ^ 3 * K₂ * ((h + 1) ^ 2 * c.size : ℕ) * Real.log (2 + c.size / ε) ^ 4 := by
+        push_cast; ring
+    _ ≤ _ := by gcongr
+
 section Threshold
 
 variable [Fintype ι] [DecidableEq R] {S : Type} {R₁ K₁ G₁ : ℕ}
@@ -205,7 +230,7 @@ of the fault-tolerant circuit, the ancillas used to move a qubit included, with 
 the class contains the independent stochastic error model of Definitions 10.2 and 10.3.
 
 **Scope restriction** (relative to Section 15.2.2 and Definition 10.1): the ideal circuits are
-those of `CRec.threshold_adaptive` (unitary gates chosen by the records, measurements in the `Z`
+adaptive circuits `CRec.ACircuit` (unitary gates chosen by the records, measurements in the `Z`
 basis, no preparation location after the start), and they are local on a line; for an arbitrary
 circuit see `threshold_adaptive_general_layout`. The words `w` of the gates are chosen after the
 circuit and `ε`, not fixed with the family as in Theorem 10.4. -/
@@ -233,31 +258,13 @@ theorem threshold_adaptive_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLa
   obtain ⟨r, l, hS, hF, hP, herr, hsize⟩ := h₁ hp0 hp (cword c w).get cRd (csched c w)
     (slotsInj_cword c w) (awSched_csched c w) (pos ∘ cqBase) cqIdx (cqBase_cqIdx_injective hpos)
     (wordLocal_cword c w hc) (half_pos hε)
-  have hT : 0 < c.size := by
-    have := Fintype.card_pos (α := ι)
-    unfold ACircuit.size sizeT
-    omega
+  have hT := c.size_pos
   refine ⟨w, r, l, hS, hF, hP, fun ν hν => ?_,
     hsize.trans (hK ((h + 1) ^ 2 * c.size) _ (by positivity) hε ?_)⟩
   · have h := (statDist_triangle ν.out (awLaw (cword c w).get cRd) (aLaw V c)).trans
       (add_le_add (herr ν hν) hw)
     linarith
-  · unfold polyBound at hsz ⊢
-    have hle : (c.size : ℝ) ≤ ((h + 1) ^ 2 * c.size : ℕ) :=
-      Nat.cast_le.2 (Nat.le_mul_of_pos_left _ (by positivity))
-    have h0 : 0 ≤ (c.size : ℝ) / (ε / 2) := by positivity
-    have hlog0 : 0 ≤ Real.log (2 + c.size / (ε / 2)) := Real.log_nonneg (by linarith)
-    have hlog : Real.log (2 + c.size / (ε / 2)) ≤
-        Real.log (2 + ((h + 1) ^ 2 * c.size : ℕ) / (ε / 2)) := by
-      refine Real.log_le_log (by linarith) ?_
-      gcongr
-    calc ((cqB A ^ 3 * (h + 1) ^ 2 * awsize (cword c w).get (csched c w) : ℕ) : ℝ)
-        = (cqB A : ℝ) ^ 3 * (h + 1) ^ 2 * awsize (cword c w).get (csched c w) := by push_cast; rfl
-      _ ≤ (cqB A : ℝ) ^ 3 * (h + 1) ^ 2 *
-          (K₂ * c.size * Real.log (2 + c.size / (ε / 2)) ^ 4) := by gcongr
-      _ = (cqB A : ℝ) ^ 3 * K₂ * ((h + 1) ^ 2 * c.size : ℕ) *
-          Real.log (2 + c.size / (ε / 2)) ^ 4 := by push_cast; ring
-      _ ≤ _ := by gcongr
+  · exact cword_size_le_polyBound c w h hK₂ (half_pos hε) hsz
 
 /-! ### Arbitrary ideal circuits -/
 
@@ -329,7 +336,7 @@ fault-tolerant circuit has at most `K T' log (2 + T' / ε) ^ (a + 32)` locations
 The code family and the class of noise are those of `threshold_adaptive_layout`, which assume
 nothing beyond Section 15.2.2 and Definitions 10.2 and 10.3.
 
-**Scope restriction:** the ideal circuits are those of `CRec.threshold_adaptive` (unitary gates
+**Scope restriction:** the ideal circuits are adaptive circuits `CRec.ACircuit` (unitary gates
 chosen by the records, measurements in the `Z` basis, no preparation location after the start); the
 words `w` of the gates are chosen after the circuit and `ε`. -/
 theorem threshold_adaptive_general_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLayout S R₁ K₁ G₁)

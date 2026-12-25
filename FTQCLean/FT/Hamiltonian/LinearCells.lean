@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.UnivThreshold
+import FTQCLean.FT.Hamiltonian.WordLevel
 
 /-!
 # The number of locations of the circuit of a word arranged in time steps
@@ -25,6 +25,7 @@ the circuit has at least `(k + 2 m)² / 12` locations.
 
 * `QHam.wcirc gl`: the circuit of a word before its waits are added.
 * `QHam.IsWaitAt D y q`: the location `y` leaves the qubit `q` waiting.
+* `QHam.wordSize gl`: the number of locations of the circuit of a word, waits included.
 
 ## Main statements
 
@@ -34,6 +35,10 @@ the circuit has at least `(k + 2 m)² / 12` locations.
   register.
 * `QHam.card_wcell_wlev_zero_ge`: the waiting cells of the circuit of a word.
 * `QHam.sq_le_card_wlev_zero`: `(k + 2 m)² ≤ 12 |L|` for the circuit of a word.
+* `QHam.sq_le_wordSize`, `QHam.wordSize_le`: the size of the circuit of a word is between
+  `(k + 2 m)² / 12` and `3 (5 k + 2 m)²`.
+* `QHam.quadBound_le_polyBound`: a bound quadratic in `k + 2 m` is linear in the size of the
+  circuit.
 -/
 
 open Finset
@@ -382,5 +387,59 @@ theorem le_card_wlev_zero (gl : List (RGate ι)) :
   omega
 
 end Words
+
+section Size
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+
+/-- **The size of the circuit of a word**: the number of locations, waits included, of the
+Clifford circuit with feed-forward of the word on its register, one ancilla per gate and the
+magic states of its `T` gates, arranged with one location per time step. It is the level `0` of
+the scheduled tower of the word with no round of distillation. -/
+noncomputable def wordSize (gl : List (RGate ι)) : ℕ :=
+  Fintype.card (wlev gl 0 0).B.L
+
+/-- The circuit of a word of `k` gates on `m` qubits has at least `(k + 2 m)² / 12` locations. -/
+theorem sq_le_wordSize (gl : List (RGate ι)) :
+    (gl.length + 2 * Fintype.card ι) ^ 2 ≤ 12 * wordSize gl :=
+  sq_le_card_wlev_zero gl
+
+/-- The circuit of a word of `k` gates on `m` qubits has at least `k + 2 m` locations. -/
+theorem le_wordSize (gl : List (RGate ι)) : gl.length + 2 * Fintype.card ι ≤ wordSize gl :=
+  le_card_wlev_zero gl
+
+/-- The circuit of a word of `k` gates on `m` qubits has at most `3 (5 k + 2 m)²` locations. -/
+theorem wordSize_le (gl : List (RGate ι)) :
+    wordSize gl ≤ 3 * (5 * gl.length + 2 * Fintype.card ι) ^ 2 := by
+  have h := card_jlevelW_le (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth 0)) 0
+  rw [pow_zero, one_mul] at h
+  refine h.trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left ?_ 2))
+  have hL0 : Fintype.card (Fac.depth 0).L = 0 := Fintype.card_eq_zero_iff.mpr ⟨Empty.elim⟩
+  have ht := card_TIdx_le gl.get
+  rw [card_compW, card_ccirc_L, card_Lv_depth, hL0]
+  omega
+
+end Size
+
+open HilbertMB.MemTower in
+/-- **A bound quadratic in `T` is linear in `V`** when `T ≤ V` and `T² ≤ 12 V`. -/
+theorem quadBound_le_polyBound {K : ℝ} (hK : 0 ≤ K) (a : ℕ) {T V : ℕ} (h1 : T ≤ V)
+    (h2 : T ^ 2 ≤ 12 * V) {ε : ℝ} (hε : 0 < ε) :
+    quadBound K a T ε ≤ FProg.polyBound (12 * K) a V ε := by
+  have hT : (1 : ℝ) ≤ 2 + T / ε := by
+    have : (0 : ℝ) ≤ T / ε := by positivity
+    linarith
+  have hlog : Real.log (2 + T / ε) ≤ Real.log (2 + V / ε) :=
+    Real.log_le_log (by linarith) (by
+      have : (T : ℝ) / ε ≤ V / ε := div_le_div_of_nonneg_right (by exact_mod_cast h1) hε.le
+      linarith)
+  have h2' : (T : ℝ) ^ 2 ≤ 12 * V := by exact_mod_cast h2
+  unfold quadBound FProg.polyBound
+  calc K * (T : ℝ) ^ 2 * Real.log (2 + T / ε) ^ a
+      ≤ K * (12 * V) * Real.log (2 + V / ε) ^ a :=
+        mul_le_mul (mul_le_mul_of_nonneg_left h2' hK)
+          (pow_le_pow_left₀ (Real.log_nonneg hT) hlog a)
+          (pow_nonneg (Real.log_nonneg hT) a) (by positivity)
+    _ = 12 * K * V * Real.log (2 + V / ε) ^ a := by ring
 
 end QHam

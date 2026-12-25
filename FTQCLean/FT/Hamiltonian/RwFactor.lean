@@ -34,6 +34,9 @@ records for every family of fault-path operators.
 * `QHam.leaf_factor_pair`: leaf faults on the union do not change the consumer's law on the
   records that the first set can produce.
 * `QHam.gram_pair_rw`: the Gram form of two good fault runs.
+* `QHam.exists_statDist_of_isFFFaultFamily`: the statistical distance of the outcome distribution
+  of a locally bounded family of fault-path operators from the law of the consumer on perfect magic
+  states, at every number of rounds and every level.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Lemma 15.7 (p. 312); Sections 13.4-13.5 (distillation, malignant sets).
@@ -284,5 +287,45 @@ theorem gram_pair_rw (hF : F.OutputPair) (n : ℕ) :
     exact (congrArg (fun z : ℂ => star z * _) h0).trans (by rw [star_zero, zero_mul])
 
 end Good
+
+universe u
+
+/-- **The outcome distribution of a family of fault-path operators, at every number of rounds and
+every level** (Theorem 15.5 in the form given by Lemma 15.7). There are constants `a, b ≥ 1` with
+the following property. Take a circuit `A` consuming magic states, each fed by a factory of `r`
+rounds, the composite circuit with its locations in any order (`QHam.Listing`), a magic register
+`S` consisting of its leaves, and a locally bounded family of fault-path operators with the rate
+`p` of the level `n` of the scheduled tower, from perfect raw magic states, with `p ≤ 1`, `a p ≤ 1`
+and `N₀ (a p) ^ (2 ^ n) ≤ 1`. If the total operators with feed-forward have normalized values at an
+initial state `h₀` of the bath with `‖h₀‖ ≤ 1`, then the outcome distribution is within statistical
+distance `e (2 + 2 e)` of the law of `A` on perfect magic states, `e` the bound `QHam.malBound` on
+the bad fault paths. -/
+theorem exists_statDist_of_isFFFaultFamily : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
+    ∀ {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
+      {A : FCircuit Out} {M : MagicIn A Rm} {r : ℕ} {Λ : Listing (compW A M (Fac.depth r))}
+      {𝓜 : Type} [SMagic 𝓜 (relist (compW A M (Fac.depth r)) Λ) (Rm × (Fac.depth r).Lv)] {S : 𝓜},
+      IsLeafReg A M (Fac.depth r) S → ∀ (n : ℕ) {H₀ : Type u} [NormedAddCommGroup H₀]
+        [NormedSpace ℂ H₀] {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+        {W : ((compW A M (Fac.depth r)).C.L → Bool) → Finset (SMagic.lvn S n).B.L →
+          H₀ →L[ℂ] StateSp (Cfg (SMagic.lvn S n).B.L (SMagic.lvn S n).B.Q) H} {p : ℝ},
+        IsFFFaultFamily (SMagic.lvn S n) (isoM (jlevelW S n).ι *ᵥ tT) W (fun _ => p) →
+        0 ≤ p → p ≤ 1 → a * p ≤ 1 →
+        (Fintype.card (jlevelW S 0).B.L : ℝ) * (a * p) ^ 2 ^ n ≤ 1 →
+        ∀ h₀ : H₀, ‖h₀‖ ≤ 1 →
+          (∀ g, IsCausalMap (relist (compW A M (Fac.depth r)) Λ) g →
+            ‖(∑ Φ, ffFam (SMagic.lvn S n) g W Φ) h₀‖ = 1) →
+          ∀ e : ℝ, e = malBound a b (Fintype.card (jlevelW S 0).B.L)
+              (Fintype.card (comp A M (Fac.depth r)).C.L) (Fintype.card Rm) r n p →
+            statDist (outDistQ (fun q => (compW A M (Fac.depth r)).C.readout
+                ((SMagic.lvn S n).dec (regRec (SMagic.lvn S n).B.prog q.1)))
+                ((∑ Φ, ffFam (SMagic.lvn S n) id W Φ) h₀))
+              (A.adaptLaw (embed M.ι sigmaT)) ≤ e * (2 + 2 * e) := by
+  obtain ⟨a, b, ha, hb, hab⟩ := exists_sum_not_goodW_le.{u}
+  refine ⟨a, b, ha, hb, ?_⟩
+  intro Out Rm _ _ _ _ A M r Λ 𝓜 _ S hS n H₀ _ _ H _ _ W p hW hp hp1 hap hN h₀ h1 hn e he
+  have hg : IGood _ (SMagic.lvn S n) := (SMagic.jgood_levelW S n).igood isDensity_sigmaT
+  exact statDist_ffFam_le hg hW (hd := Classical.decPred _)
+    (gram_pair_rw hS (Fac.outputPair_depth r) n) h1 hn fun g hc =>
+      (hab hS n hp hp1 hap hN (hW.bound g hc)).trans_eq he.symm
 
 end QHam

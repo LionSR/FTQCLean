@@ -4,8 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Listing
-import FTQCLean.FT.Hamiltonian.MagicThreshold
+import FTQCLean.FT.Hamiltonian.MagicDistill
 import FTQCLean.FT.Hamiltonian.UnivRates
+import FTQCLean.FT.Tower.CompiledDistilled
 
 /-!
 # The bad fault paths of the towers with distillation factories
@@ -159,15 +160,6 @@ theorem rates_of_lt {a b x : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b) (hx : 0 ≤ x)
   have h5 : x ≤ a * x := le_mul_of_one_le_left hx ha
   refine ⟨?_, ?_, ?_⟩ <;> nlinarith
 
-/-- A coupling strength `η` below `1 / (13440 a b)` gives the rate `2 η` below
-`1 / (6720 a b)`. -/
-theorem two_mul_lt_of_lt {a b η : ℝ} (h : η < 1 / (13440 * a * b)) :
-    2 * η < 1 / (6720 * a * b) := by
-  have e : 1 / (6720 * a * b) = 2 * (1 / (13440 * a * b)) := by
-    rw [show 13440 * a * b = 2 * (6720 * a * b) by ring, one_div, one_div, mul_inv 2,
-      mul_inv_cancel_left₀ two_ne_zero]
-  linarith
-
 /-- **The bound on the bad fault paths is small** for enough rounds `r` of distillation and a level
 `n` high enough: then `e = malBound` is nonnegative and `e ^ 2` and `e (2 + 2 e)` are at most
 `δ`. -/
@@ -199,6 +191,18 @@ theorem malBound_le {a b x δ : ℝ} {N₀ N K r n : ℕ} (ha : 0 ≤ a) (hb : 0
     nlinarith
   have h0 : 0 ≤ (1 + c) ^ N * (1 + malCost r (b * (2 * x + c))) ^ K - 1 := by nlinarith
   refine ⟨h0, ?_, ?_⟩ <;> nlinarith
+
+/-- For `0 ≤ x < 1`, `(1 + x ^ (2 ^ r) / a) ^ K` is at most `1 + ε` for some `r`: the
+doubly exponential decay of the rate beats any fixed number `K` of locations. -/
+theorem exists_one_add_pow_two_pow_le {x a ε : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) (K : ℕ)
+    (hε : 0 < ε) : ∃ r : ℕ, (1 + x ^ 2 ^ r / a) ^ K ≤ 1 + ε := by
+  have h1 : Filter.Tendsto (fun r : ℕ => x ^ 2 ^ r) Filter.atTop (nhds 0) :=
+    (tendsto_pow_atTop_nhds_zero_of_lt_one hx0 hx1).comp
+      (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℕ) < 2))
+  have h2 : Filter.Tendsto (fun r : ℕ => (1 + x ^ 2 ^ r / a) ^ K) Filter.atTop
+      (nhds ((1 + 0 / a) ^ K)) := ((h1.div_const a).const_add 1).pow K
+  rw [zero_div, add_zero, one_pow] at h2
+  exact (h2.eventually (ge_mem_nhds (by linarith))).exists
 
 /-- **The number of rounds and the levels** below the threshold: for every accuracy `δ > 0` and
 every number `K` of magic states there is a number `r` of rounds of distillation such that, for a

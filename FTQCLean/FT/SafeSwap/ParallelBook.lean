@@ -186,9 +186,7 @@ qubits, local on a line with range `h`, and every `ε > 0`, there is a fault-tol
 steps without idle qubits, every `CNOT` on neighbours, every site holding one qubit, such that
 adversarial noise of rate at most `p` at every location, wait locations included, gives an outcome
 distribution within `ε` of the measurement distribution of `c` on `|0…0⟩`, and which has at most
-`C T log (2 + T / ε) ^ 61` locations, `T = (h + 1) q (D + 1)`, `D` the number of steps of `c`.
-
-**Scope restriction:** as the module docstring. -/
+`C T log (2 + T / ε) ^ 61` locations, `T = (h + 1) q (D + 1)`, `D` the number of steps of `c`. -/
 theorem threshold_layers_safeSwap (hs : IsSwapRule Adj s K) (ha : safeF K ≤ 2 ^ 29)
     (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ}, p < safeThreshold K →
@@ -222,9 +220,7 @@ theorem threshold_layers_safeSwap (hs : IsSwapRule Adj s K) (ha : safeF K ≤ 2 
 `T polylog (T / ε)`** (Theorem 15.5 with Section 15.2.2). As `threshold_layers_safeSwap`, for every
 Hamiltonian model of the fault-tolerant circuit, listed in the order of its time steps, with
 coupling terms of norm at most `η` and at most `m` of them at each location, wait locations and
-SWAPs included, `m η ≤ safeThreshold K`, every mixed state of the bath and `ε ≤ 1`.
-
-**Scope restriction:** as the module docstring. -/
+SWAPs included, `m η ≤ safeThreshold K`, every mixed state of the bath and `ε ≤ 1`. -/
 theorem threshold_hamiltonian_layers_safeSwap (hs : IsSwapRule Adj s K) (ha : safeF K ≤ 2 ^ 29)
     (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {η : ℝ}, 0 ≤ η → ∀ {m : ℕ}, m * η ≤ safeThreshold K →

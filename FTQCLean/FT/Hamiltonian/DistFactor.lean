@@ -28,9 +28,8 @@ perfect magic states times a factor of the factories.
 
 * `QHam.factor_of_gram_on`: vectors whose Gram forms are proportional to one law on a set of
   outcomes span vectors whose outcome distributions are proportional to it there.
-* `QHam.HamModel.switchedEvolution_mem_runSpanF`: the evolution of a Hamiltonian model with the
-  coupling switched off outside a fault path sends an initial state to a combination of fault runs
-  on this path.
+* `QHam.runSpanF_mono`: combinations of fault runs on a fault path are combinations of fault runs on
+  a larger one.
 * `QHam.dot_gR_eq_sum`, `QHam.comp_branch_slice`, `QHam.dot_liftM_inl`: the ideal effects of a
   slice, branch by branch.
 
@@ -78,29 +77,6 @@ end Span
 
 section Runs
 
-variable {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
-
-/-- A fault run from a clear register vanishes at the registers with a set cell outside its
-program. -/
-theorem runF_cfgOf_apply_eq_zero (φ : (Q → F2) → ℂ) (P : List (L × CSSTower.Op Q))
-    (N : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) {c : L} (hc : c ∉ P.map Prod.fst)
-    (p : Cfg L Q) (hp : p.1 c = true) : QRead.runF (QRead.cfgOf φ) P N p = 0 := by
-  induction P using List.reverseRecOn generalizing p with
-  | nil =>
-    have hne : p.1 ≠ 0 := fun he => by simp [he] at hp
-    simp [QRead.runF, QRead.cfgOf, hne]
-  | append_singleton P x ih =>
-    have hcx : c ≠ x.1 := fun he => hc (by simp [he])
-    rw [QRead.runF_snoc, slotC]
-    refine Finset.sum_eq_zero fun y _ => ?_
-    rw [ih (fun h => hc (by simp [h])) _ (by
-      change Function.update p.1 x.1 false c = true
-      rwa [Function.update_of_ne hcx]), mul_zero]
-
-end Runs
-
-section Model
-
 variable {Out : Type} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 /-- The span of the fault runs from an input grows with the fault path. -/
@@ -110,131 +86,7 @@ theorem runSpanF_mono (D : STower.Circuit Out) {Φ Φ' : Finset D.L} (h : Φ ⊆
   Submodule.span_mono fun _ ⟨ξ, ⟨N, hN, hξ⟩, h₀, hw⟩ =>
     ⟨ξ, ⟨N, frames_mono D h hN, hξ⟩, h₀, hw⟩
 
-/-- The combinations of fault runs from a clear register, tensored with bath vectors, vanish at
-the registers with a set cell outside the program. -/
-theorem apply_eq_zero_of_mem_runSpanF (D : STower.Circuit Out) {Φ : Finset D.L}
-    (φ : (D.Q → F2) → ℂ) {P : List (D.L × CSSTower.Op D.Q)} {Ψ : StateSp (Cfg D.L D.Q) H}
-    (hΨ : Ψ ∈ QRead.runSpanF (H := H) D Φ (QRead.cfgOf φ) P) {c : D.L}
-    (hc : c ∉ P.map Prod.fst) (p : Cfg D.L D.Q) (hp : p.1 c = true) : Ψ p = 0 := by
-  induction hΨ using Submodule.span_induction with
-  | mem v hv =>
-    obtain ⟨_, ⟨N, -, rfl⟩, h, rfl⟩ := hv
-    change QRead.runF (QRead.cfgOf φ) P N p • h = 0
-    rw [runF_cfgOf_apply_eq_zero φ P N hc p hp, zero_smul]
-  | zero => rfl
-  | add v w _ _ hv hw => rw [PiLp.add_apply, hv, hw, add_zero]
-  | smul a v _ hv => rw [PiLp.smul_apply, hv, smul_zero]
-
-/-- A bath operator, with the identity on register and qubits, keeps the fault runs from an
-input. -/
-theorem qbOp_one_mem_runSpanF (D : STower.Circuit Out) {Φ : Finset D.L}
-    {ξ₀ : Cfg D.L D.Q → ℂ} {P : List (D.L × CSSTower.Op D.Q)} (E : H →L[ℂ] H)
-    {Ψ : StateSp (Cfg D.L D.Q) H} (hΨ : Ψ ∈ QRead.runSpanF (H := H) D Φ ξ₀ P) :
-    qbOp D.L 1 E Ψ ∈ QRead.runSpanF (H := H) D Φ ξ₀ P := by
-  refine map_mem_span (qbOp D.L 1 E).toLinearMap (fun w hw => ?_) hΨ
-  obtain ⟨ξ, hξ, h, rfl⟩ := hw
-  refine Submodule.subset_span ⟨ξ, hξ, E h, ?_⟩
-  ext p
-  change qbOp D.L 1 E (tensV ξ h) p = _
-  rw [qbOp_one_apply, tensV_apply, tensV_apply, map_smul]
-
-/-- **A product of location operators keeps the fault runs from an input**: if the labels of
-`P ++ ys` are distinct, and every location of `ys` is a location of the circuit carrying its
-ideal operator outside `Φ` and a local operator in `Φ`, the time-ordered product of the
-locations of `ys`, with the identity on the bath, maps the combinations of fault runs of `P` to
-those of `P ++ ys`. -/
-theorem prod_slotOp_mem_runSpanF (D : STower.Circuit Out) {Φ : Finset D.L}
-    (ξ₀ : Cfg D.L D.Q → ℂ) (N : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ) :
-    ∀ (ys P : List (D.L × CSSTower.Op D.Q)), ((P ++ ys).map Prod.fst).Nodup →
-      (∀ x ∈ ys, x ∈ D.prog) →
-      (∀ x ∈ ys, (x.1 ∉ Φ → N x.1 = idealK D x) ∧
-        (x.1 ∈ Φ → ∀ b, IsLocalMat (opSupp x.2) (N x.1 b))) →
-      ∀ Ψ ∈ QRead.runSpanF (H := H) D Φ ξ₀ P,
-        (ys.map fun x =>
-            slotOp x.1 (N x.1) fun _ => ContinuousLinearMap.id ℂ H).reverse.prod Ψ ∈
-          QRead.runSpanF (H := H) D Φ ξ₀ (P ++ ys) := by
-  intro ys
-  induction ys with
-  | nil =>
-    intro P _ _ _ Ψ hΨ
-    simpa using hΨ
-  | cons x ys ih =>
-    intro P hnd hprog hN Ψ hΨ
-    have hx : x.1 ∉ P.map Prod.fst := by
-      intro h
-      rw [List.map_append, List.map_cons] at hnd
-      exact (List.nodup_append.mp hnd).2.2 _ h _ List.mem_cons_self rfl
-    have hxp : x ∈ D.prog := hprog x List.mem_cons_self
-    obtain ⟨hid, hloc⟩ := hN x List.mem_cons_self
-    have hstep : slotOp x.1 (N x.1) (fun _ => ContinuousLinearMap.id ℂ H) Ψ ∈
-        QRead.runSpanF (H := H) D Φ ξ₀ (P ++ [x]) := by
-      by_cases hxΦ : x.1 ∈ Φ
-      · exact QRead.fault_step_runF hxp hx hxΦ _ (hloc hxΦ) _ hΨ
-      · rw [hid hxΦ]
-        exact QRead.ideal_step_runF hxp hxΦ _ hΨ
-    have h := ih (P ++ [x]) (by simpa using hnd) (fun z hz => hprog z (List.mem_cons_of_mem _ hz))
-      (fun z hz => hN z (List.mem_cons_of_mem _ hz)) _ hstep
-    rw [List.append_assoc, List.singleton_append] at h
-    rw [List.map_cons, List.reverse_cons, List.prod_append, List.prod_singleton]
-    exact h
-
-variable [CompleteSpace H]
-
-namespace HamModel
-
-variable {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r)
-
-/-- **One time step keeps the fault runs from a clear register**: the evolution of the step `j`
-with the coupling switched off outside `Ξ` maps the combinations of fault runs of the locations
-before `j` from the register `φ`, on the fault path `Ξ`, to those of the locations before
-`j + 1`. -/
-theorem stepEvol_mem_runSpanF (Ξ : Finset (Option D.L)) (φ : (D.Q → F2) → ℂ) {j : ℕ}
-    (hj : j < M.steps) {Ψ : StateSp (Cfg D.L D.Q) H}
-    (hΨ : Ψ ∈ QRead.runSpanF D Ξ.eraseNone (QRead.cfgOf φ) (M.before j)) :
-    M.stepEvol Ξ j Ψ ∈ QRead.runSpanF D Ξ.eraseNone (QRead.cfgOf φ) (M.before (j + 1)) := by
-  obtain ⟨ι, _, E, N, hid, hloc, hEq⟩ := M.stepEvol_apply_clear Ξ hj
-  have hclear : ∀ p : Cfg D.L D.Q, (∃ x ∈ M.layer j, p.1 x.1 = true) → Ψ p = 0 := by
-    rintro p ⟨x, hx, hpx⟩
-    refine apply_eq_zero_of_mem_runSpanF D φ hΨ (fun hmem => ?_) p hpx
-    obtain ⟨y, hy, hyx⟩ := List.mem_map.mp hmem
-    have h1 := (List.mem_filter.mp hy).2
-    have h2 := (M.mem_layer.mp hx).2
-    rw [hyx, decide_eq_true_eq] at h1
-    omega
-  have hnd : ((M.before j ++ M.layer j).map Prod.fst).Nodup := by
-    rw [← M.before_succ]
-    exact D.nodup.sublist (List.filter_sublist.map _)
-  rw [hEq Ψ hclear, M.before_succ]
-  exact Submodule.sum_mem _ fun i _ => qbOp_one_mem_runSpanF D (E i)
-    (prod_slotOp_mem_runSpanF D _ (N i) (M.layer j) (M.before j) hnd
-      (fun x hx => (M.mem_layer.mp hx).1)
-      (fun x hx => ⟨fun h => hid i x hx (mt Finset.mem_eraseNone.mpr h),
-        fun _ b => hloc i x hx b⟩) Ψ hΨ)
-
-/-- **The evolution with the coupling switched off outside `Ξ`** sends `vec 0 φ h₀` to a
-combination of fault runs of the circuit on `Ξ` from the register `φ`, tensored with bath
-vectors. -/
-theorem switchedEvolution_mem_runSpanF (Ξ : Finset (Option D.L)) (φ : (D.Q → F2) → ℂ)
-    (h₀ : H) :
-    switchedEvolution M.HS M.HB M.hSB M.cloc M.steps Ξ (vec 0 φ h₀) ∈
-      QRead.runSpanF D Ξ.eraseNone (QRead.cfgOf φ) D.prog := by
-  rw [M.switchedEvolution_eq]
-  have key : ∀ j ≤ M.steps, tprod (M.stepEvol Ξ) j (vec 0 φ h₀) ∈
-      QRead.runSpanF (H := H) D Ξ.eraseNone (QRead.cfgOf φ) (M.before j) := by
-    intro j
-    induction j with
-    | zero =>
-      intro _
-      rw [NonMarkovianModel.tprod_zero, one_apply_eq_self, M.before_zero, QRead.vec_eq_tensV]
-      exact Submodule.subset_span ⟨_, ⟨idealM D, idealM_mem_frames D _, rfl⟩, h₀, rfl⟩
-    | succ j ih =>
-      intro hj
-      exact M.stepEvol_mem_runSpanF Ξ φ hj (ih (Nat.le_of_succ_le hj))
-  simpa only [M.before_steps] using key M.steps le_rfl
-
-end HamModel
-
-end Model
+end Runs
 
 section Leaf
 

@@ -26,18 +26,17 @@ classical computer decodes from the register.
 ## Main statements
 
 * `HamNoise.idealK_pastExt`: the ideal location depends on the outcomes before it only.
-* `HamNoise.HamModel.HS_eq_sum_selOp`: the system Hamiltonian of a model on these data.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Definition 15.2 (p. 308); Section 13.2 for gates with corrections that depend on
 measurement outcomes.
 -/
 
-open Matrix Finset MeasureTheory
+open Matrix Finset
 
 namespace HamNoise
 
-open QHam QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLimit MTower QFF
+open QHam QCoh CSSTower HTower STower CoherentTower MTower QFF
 
 variable {Out : Type} {A : FCircuit Out} {lv : ILevel A}
 
@@ -144,39 +143,6 @@ def slice (κ : A.C.L → Bool) : HamModel (cliffordData (lv.slice κ)) H r wher
   cloc := M.cloc
   cloc_some := M.cloc_some
   cloc_none := M.cloc_none
-
-variable {M} in
-/-- The models of the logical records of a model continuous during each step are continuous during
-each step. -/
-theorem IsStepwise.slice (hM : M.IsStepwise) (κ : A.C.L → Bool) : (M.slice κ).IsStepwise where
-  k_continuousOn l _ := hM.k_continuousOn l _
-  HB_stepwise := hM.HB_stepwise
-  hSB_stepwise := hM.hSB_stepwise
-
-/-- **The system Hamiltonian of a level**: at a time of the step `j`, the sum over the locations of
-the step of their terms, each chosen by the decision of the controller read from the register. -/
-theorem HS_eq_sum_selOp (s : ℝ) :
-    M.HS s = ∑ l with M.time l = ⌊s⌋₊,
-      selOp (selClear lv l) fun κ => cellMat l (M.k l (fun i => κ i.val) (Int.fract s)) := by
-  refine sum_congr rfl fun l _ => ?_
-  refine (selOp_cellMat (cellInv_pastSel l) fun p => M.k l p (Int.fract s)).symm.trans ?_
-  ext Ψ p
-  rw [selOp_apply, selOp_apply]
-  rfl
-
-/-- **The terms of a model of a level perform the ideal locations of the circuit of every logical
-record**: on the states whose cell of the location is clear, the evolution of the term over
-the step is the ideal location, written coherently into the cell. -/
-theorem dysonExp_cellMat_apply_slice (hM : M.IsRegular) (κ : A.C.L → Bool)
-    {x : lv.B.L × CSSTower.Op lv.B.Q} (hx : x ∈ lv.B.prog) {Ψ : StateSp (Cfg lv.B.L lv.B.Q) H}
-    (hΨ : ∀ q : Cfg lv.B.L lv.B.Q, q.1 x.1 = true → Ψ q = 0) :
-    dysonExp (fun s => (cellMat x.1 (M.k x.1 (fun i => κ i.val) s) :
-      CoherentTower.Op (Cfg lv.B.L lv.B.Q) H)) 1 Ψ =
-        slotOp x.1 (idealK (lv.slice κ) x) (fun _ => ContinuousLinearMap.id ℂ H) Ψ := by
-  have h : _ = slotOp x.1 (idealK (lv.slice (pastExt x.1 fun i => κ i.val)) (x.1, opOf lv.B x.1))
-      (fun _ => ContinuousLinearMap.id ℂ H) Ψ :=
-    M.dysonExp_cellMat_apply x.1 (fun i => κ i.val) (hM.k_integrable x.1 _) hΨ
-  rwa [idealK_pastExt (M.causal x.1).1, opOf_eq lv.B hx] at h
 
 end HamModel
 

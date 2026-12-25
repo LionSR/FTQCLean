@@ -80,7 +80,7 @@ theorem card_image_residual_le {γ : Type*} [DecidableEq γ] (f : ι → γ) (R 
 
 omit [DecidableEq ι] in
 /-- **Flag distinguishability from geometry.** -/
-theorem flagDistinguishable_of_grid {V : Submodule F2 (Symp ι F2)} (hS : IsCSSSplit V)
+theorem flagDistinguishable_of_grid {V : Submodule F2 (Symp ι F2)} (hS : Symp.IsCSS V)
     (row : ι → α) (col : ι → β) {N t : ℕ} (hN : 2 * t < N)
     (hX : ∀ u : ι → F2, Symp.mk u 0 ∈ Symp.dual V →
       ((univ.filter fun i => u i ≠ 0).image row).card < N → Symp.mk u 0 ∈ V)
@@ -101,8 +101,8 @@ theorem flagDistinguishable_of_grid {V : Submodule F2 (Symp ι F2)} (hS : IsCSSS
     refine (Symp.support_add_subset _ _).trans (Finset.union_subset_union ?_ le_rfl)
     refine (Symp.support_add_subset _ _).trans (Finset.union_subset_union ?_ le_rfl)
     exact (Symp.support_add_subset _ _).trans (Finset.union_subset hsx hsy)
-  obtain ⟨hdx, hdz⟩ := hS.mem_dual _ hxy
-  refine (hS.mem _).2 ⟨hX _ hdx ?_, hZ _ hdz ?_⟩
+  obtain ⟨hdx, hdz⟩ := (hS.dual.mem_iff _).1 hxy
+  refine (hS.mem_iff _).2 ⟨hX _ hdx ?_, hZ _ hdz ?_⟩
   · refine lt_of_le_of_lt (Finset.card_le_card (Finset.image_subset_image fun i hi => ?_))
       (lt_of_le_of_lt (card_image_residual_le row R hRrow L hgx hgy) hN)
     exact hsupp (Symp.mem_support.2 (Or.inl (Finset.mem_filter.1 hi).2))

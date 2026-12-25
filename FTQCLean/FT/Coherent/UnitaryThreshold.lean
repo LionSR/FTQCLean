@@ -21,15 +21,15 @@ independent coherent (pure) noise of amplitude `q₀ < 1 / 10484640` at every lo
 
 ## Why not the stochastic universal theorems
 
-The universal CP-fault theorems (`HilbertMB.MemTower.FProg.threshold_gateSet_wait`,
-`CRec.threshold_adaptive`) assume a noise that is a convex combination of fault paths
-(`AdvNoise`): weights `w_i` with `∑_{i : S ⊆ path i} w_i ≤ ∏_{l ∈ S} rate l`. A deterministic
-unitary error is an extreme point of the channels and is no such mixture: on `n` idle locations
-of a qubit, each followed by `exp (-i θ X)`, the wrong outcome has probability `sin² (n θ)`,
-while a mixture of rate `p` gives at most `n p`; with `n θ ≈ π / 2` this forces `p ≳ 2 θ / π`.
-No rate of order `θ²` exists, and the library has no reduction at rate `O(θ)`. The faithful route
-is the amplitude model of the section, `QFF.FFNoise`, which the coherent towers already handle:
-the rate is the amplitude `q₀ = ‖V_L - c U_L‖`, of order `θ`, not `θ²`.
+The universal CP-fault theorem `CRec.threshold_instrument` assumes a noise that is a convex
+combination of fault paths (`AdvNoise`): weights `w_i` with
+`∑_{i : S ⊆ path i} w_i ≤ ∏_{l ∈ S} rate l`. A deterministic unitary error is an extreme point of
+the channels and is no such mixture: on `n` idle locations of a qubit, each followed by
+`exp (-i θ X)`, the wrong outcome has probability `sin² (n θ)`, while a mixture of rate `p` gives
+at most `n p`; with `n θ ≈ π / 2` this forces `p ≳ 2 θ / π`. No rate of order `θ²` exists, and
+the library has no reduction at rate `O(θ)`. The faithful route is the amplitude model of the
+section, `QFF.FFNoise`, which the coherent towers already handle: the rate is the amplitude
+`q₀ = ‖V_L - c U_L‖`, of order `θ`, not `θ²`.
 
 ## Main definitions
 

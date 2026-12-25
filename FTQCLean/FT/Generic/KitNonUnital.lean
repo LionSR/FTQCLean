@@ -184,11 +184,12 @@ variable {u : Prop}
 /-- **The locations of the qubit alphabet under a noise `K` without fresh ancillas** (Gottesman,
 Section 15.4.3): gates and measurements are followed by `K` on each of their qubits; `|0⟩` is
 prepared by waiting and cooling, and the magic state from it by a gate followed by `K`. -/
-noncomputable def nonUnitalLoc (K : KrausFamily F2 F2) (W : M2) (L k : ℕ) :
+noncomputable def nonUnitalLoc (K : KrausFamily F2 F2) {L : ℕ} (W : CIdx L → M2) (k : ℕ) :
     ∀ σ : SSh u, σ.P → KrausFamily (Fin σ.ar → F2) (Bits L) →
       KrausFamily (Fin σ.ar → F2) ((Fin σ.ar → F2) × σ.Ov)
-  | .prep, _, In => toLoc.comp (coolPrep K W L k In)
-  | .inj _, _, In => toLoc.comp (K.comp ((KrausFamily.single magicU).comp (coolPrep K W L k In)))
+  | .prep, _, In => toLoc.comp (coolPrep (fun _ => K) W k In)
+  | .inj _, _, In =>
+      toLoc.comp (K.comp ((KrausFamily.single magicU).comp (coolPrep (fun _ => K) W k In)))
   | .had, p, _ =>
       ((KrausFamily.pi fun _ => K).ampl _).comp (visFamily (SSh.gate .had p) (SSh.vis _))
   | .cx, p, _ =>
@@ -202,19 +203,19 @@ noncomputable def nonUnitalLoc (K : KrausFamily F2 F2) (W : M2) (L k : ℕ) :
   | .phase, p, _ =>
       ((KrausFamily.pi fun _ => K).ampl _).comp (visFamily (SSh.gate .phase p) (SSh.vis _))
 
-variable {K : KrausFamily F2 F2} {W : M2} {L k : ℕ}
+variable {K : KrausFamily F2 F2} {L k : ℕ} {W : CIdx L → M2}
 
 theorem isTP_visFamily_gate (σ : SSh u) (p : σ.P) : (visFamily (SSh.gate σ p) σ.vis).IsTP :=
   visFamily_isTP _ (SSh.gate_proj σ p).tp
 
-theorem nonUnitalLoc_isTP (hK : K.IsTP) (hW : Wᴴ * W = 1) (σ : SSh u) (p : σ.P)
+theorem nonUnitalLoc_isTP (hK : K.IsTP) (hW : ∀ i, (W i)ᴴ * W i = 1) (σ : SSh u) (p : σ.P)
     {In : KrausFamily (Fin σ.ar → F2) (Bits L)} (hIn : In.IsTP) :
-    (nonUnitalLoc K W L k σ p In).IsTP := by
+    (nonUnitalLoc K W k σ p In).IsTP := by
   have h := isTP_visFamily_gate σ p
   cases σ with
-  | prep => exact toLoc_isTP.comp (coolPrep_isTP hK hW hIn k)
+  | prep => exact toLoc_isTP.comp (coolPrep_isTP (fun _ => hK) hW hIn k)
   | inj _ => exact toLoc_isTP.comp (hK.comp ((isTP_single magicU_isometry).comp
-      (coolPrep_isTP hK hW hIn k)))
+      (coolPrep_isTP (fun _ => hK) hW hIn k)))
   | _ => exact ((KrausFamily.isTP_pi fun _ => hK).ampl _).comp h
 
 /-- A preparation of a qubit as a location is as close to the ideal location as the preparation is
@@ -254,11 +255,11 @@ theorem diamondNorm_magic_sub_le {α : Type} [Fintype α] [DecidableEq α] {ε :
 
 /-- **Every location under the noise is close to the ideal one**, by the strength of the noise on
 its qubits and the error of the preparation by waiting and cooling. -/
-theorem diamondNorm_nonUnitalLoc_sub_le (hK : K.IsTP) (hW : Wᴴ * W = 1) {ε : ℝ}
+theorem diamondNorm_nonUnitalLoc_sub_le (hK : K.IsTP) (hW : ∀ i, (W i)ᴴ * W i = 1) {ε : ℝ}
     (hε : diamondNorm (K.map - LinearMap.id) ≤ ε) (σ : SSh u) (p : σ.P)
     {In : KrausFamily (Fin σ.ar → F2) (Bits L)} (hIn : In.IsTP)
-    (h : diamondNorm ((coolPrep K W L k In).map - (discardPrep _ (ketBit 0)).map) ≤ ε) :
-    diamondNorm ((nonUnitalLoc K W L k σ p In).map - (visFamily (SSh.gate σ p) σ.vis).map) ≤
+    (h : diamondNorm ((coolPrep (fun _ => K) W k In).map - (discardPrep _ (ketBit 0)).map) ≤ ε) :
+    diamondNorm ((nonUnitalLoc K W k σ p In).map - (visFamily (SSh.gate σ p) σ.vis).map) ≤
       2 * ε := by
   have hε0 := (diamondNorm_nonneg _).trans hε
   -- the gates and measurements
@@ -279,7 +280,7 @@ theorem diamondNorm_nonUnitalLoc_sub_le (hK : K.IsTP) (hW : Wᴴ * W = 1) {ε : 
     by_cases ha : a = 0 <;> by_cases hb : b = x <;> simp [ha, hb]
   | inj hu =>
     exact diamondNorm_toLoc_comp_sub_le (ψ := magicAmp) (J := SSh.gate (.inj hu) p) (fun x => rfl)
-      (diamondNorm_magic_sub_le hε (coolPrep_isTP hK hW hIn k) h)
+      (diamondNorm_magic_sub_le hε (coolPrep_isTP (fun _ => hK) hW hIn k) h)
   | cx => exact h1 le_rfl hv
   | _ => exact h1 one_le_two hv
 
@@ -307,12 +308,14 @@ variable {k n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] {u : Prop}
 variable (C) in
 /-- **The noise `K` on a circuit without fresh ancillas**: the location `i` waits for `w i m` steps
 in its preparations, and `In i m` is the state of its register before. -/
-noncomputable def nonUnitalChans (K : KrausFamily F2 F2) (W : M2) (w : Fin (n + 2) → M → ℕ)
+noncomputable def nonUnitalChans (K : KrausFamily F2 F2) (W : CIdx Lc → M2)
+    (w : Fin (n + 2) → M → ℕ)
     (In : ∀ i : Fin (n + 2), M → KrausFamily (C.LocY i) (Bits Lc)) : C.Chans :=
   C.visChans fun i m =>
-    nonUnitalLoc (u := u) K W Lc (w i m) (C.prog.sh i) (C.prog.sel i m) (In i m)
+    nonUnitalLoc (u := u) K W (w i m) (C.prog.sh i) (C.prog.sel i m) (In i m)
 
-theorem nonUnitalChans_isTP {K : KrausFamily F2 F2} (hK : K.IsTP) {W : M2} (hW : Wᴴ * W = 1)
+theorem nonUnitalChans_isTP {K : KrausFamily F2 F2} (hK : K.IsTP) {W : CIdx Lc → M2}
+    (hW : ∀ i, (W i)ᴴ * W i = 1)
     (w : Fin (n + 2) → M → ℕ) {In : ∀ i : Fin (n + 2), M → KrausFamily (C.LocY i) (Bits Lc)}
     (hIn : ∀ i m, (In i m).IsTP) (i : Fin (n + 2)) (m : M) :
     (nonUnitalChans C K W w In i m).IsTP :=
@@ -330,7 +333,8 @@ of the physical qubits, all states of the registers of the preparations and all 
 least `k₀` steps. -/
 def NonUnitalClose (hk : 0 < S.numLogical) (t : ℕ) (gl : List (RGate κ)) (r L : ℕ) {V : Type}
     [Fintype V] [DecidableEq V] (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L)
-    {K : KrausFamily F2 F2} (hK : K.IsTP) {W : M2} (hW : Wᴴ * W = 1) (Lc k₀ : ℕ)
+    {K : KrausFamily F2 F2} (hK : K.IsTP) {Lc : ℕ} {W : CIdx Lc → M2}
+    (hW : ∀ i, (W i)ᴴ * W i = 1) (k₀ : ℕ)
     (τ : (κ → F2) → ℝ) (ε : ℝ) : Prop :=
   ∀ (ψ : ((levSeq (towK hk t True) (L + 1) (waitPlace (prepSpec gl r) e)).B →
       TowLb S.numLogical 0) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1)
@@ -346,7 +350,7 @@ def NonUnitalClose (hk : 0 < S.numLogical) (t : ℕ) (gl : List (RGate κ)) (r L
 15.4.3). Let `S` be a stabilizer code with a logical qubit and distance at least `2 t + 1`, `t ≥ 1`.
 For every `r₀ > 0` there are a number `Lc` of levels of cooling and a strength `δ₀ > 0` of the noise
 with the following property. Let `K` be a non-unital channel on a qubit within `δ₀` of the identity
-in diamond norm, whose fixed state has a Bloch vector of length at least `r₀`. There are a basis `W`
+in diamond norm, whose fixed state has a Bloch vector of length at least `r₀`. There are bases `W`
 and a waiting time `k₀` such that for every finite family of unitary gates, every circuit `c` of
 gates of the family and every `ε > 0` the simulation of `c` with enough levels of concatenation, in
 which every location is followed by `K` on its qubits and all ancillas are used qubits that waited
@@ -357,17 +361,23 @@ theorem threshold_nonUnital_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * 
     ∃ (Lc : ℕ) (δ₀ : ℝ), 0 < δ₀ ∧ ∀ (K : KrausFamily F2 F2) (hK : K.IsTP), K.map half ≠ half →
       diamondNorm (K.map - LinearMap.id) ≤ δ₀ → ∀ ρ : M2, ρ.trace = 1 → K.map ρ = ρ →
       r₀ ^ 2 ≤ 2 * FreshAncilla.hsNormSq (ρ - half) →
-      ∃ (W : M2) (hW : Wᴴ * W = 1) (k₀ : ℕ), ∀ {G : Type} [Finite G] {θ : G → Type}
-        [∀ g, Fintype (θ g)] [∀ g, DecidableEq (θ g)] [∀ g, Nonempty (θ g)]
-        (U : ∀ g, Matrix.unitaryGroup (θ g → F2) ℂ) (c : List (Σ g, θ g ↪ κ)) {ε : ℝ}, 0 < ε →
+      ∃ (W : CIdx Lc → M2) (hW : ∀ i, (W i)ᴴ * W i = 1) (k₀ : ℕ),
+        ∀ {G : Type} [Finite G] {θ : G → Type} [∀ g, Fintype (θ g)] [∀ g, DecidableEq (θ g)]
+        [∀ g, Nonempty (θ g)] (U : ∀ g, Matrix.unitaryGroup (θ g → F2) ℂ)
+        (c : List (Σ g, θ g ↪ κ)) {ε : ℝ}, 0 < ε →
         ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
           (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Alone e isInj →
-            NonUnitalClose hk t gl r L e hK hW Lc k₀ (gateSetLaw U c) ε := by
+            NonUnitalClose hk t gl r L e hK hW k₀ (gateSetLaw U c) ε := by
   set q := towThreshold S t with hq
   have hq0 : 0 < q := towThreshold_pos hk t
   obtain ⟨Lc, δ₁, hδ₁, hcool⟩ := exists_coolPrep_close hr₀ (show 0 < q ^ 2 / 8 by positivity)
   refine ⟨Lc, min δ₁ (q ^ 2 / 8), lt_min hδ₁ (by positivity), fun K hK hnon hδ ρ hρ1 hρK hr => ?_⟩
-  obtain ⟨W, k₀, hW, hP⟩ := hcool K hK hnon (hδ.trans (min_le_left _ _)) ρ hρ1 hρK hr
+  have hs : 0 < FreshAncilla.hsNormSq (K.map half - half) :=
+    (FreshAncilla.hsNormSq_nonneg _).lt_of_ne' fun h =>
+      hnon (sub_eq_zero.1 (NonUnital.eq_zero_of_hsNormSq_eq_zero h))
+  obtain ⟨k₀, hcool⟩ := hcool _ hs
+  obtain ⟨W, hW, hP⟩ := hcool (fun _ => K) (fun _ => hK) (fun _ => hδ.trans (min_le_left _ _))
+    (fun _ => le_rfl) (fun _ => ρ) (fun _ => hρ1) (fun _ => hρK) fun _ => hr
   refine ⟨W, hW, k₀, fun {G} _ {θ} _ _ _ U c {ε} hε => ?_⟩
   obtain ⟨gl, r, L₀, h⟩ := threshold_prep_gateSet.{0} hk hd ht hq0.le le_rfl U c hε
   -- every location has a record close to the ideal one
@@ -375,8 +385,8 @@ theorem threshold_nonUnital_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * 
       In.IsTP → k₀ ≤ k → ∃ T : KrausFamily (Fin σ.ar → F2) ((Fin σ.ar → F2) × σ.O), T.IsTP ∧
         AmpClose T (SSh.gate σ p) q ∧ ∀ v X,
           ∑ a, ∑ o with σ.vis o = v, outcomeOp T a o * X * (outcomeOp T a o)ᴴ =
-            ∑ a, outcomeOp (nonUnitalLoc K W Lc k σ p In) a v * X *
-              (outcomeOp (nonUnitalLoc K W Lc k σ p In) a v)ᴴ := by
+            ∑ a, outcomeOp (nonUnitalLoc K W k σ p In) a v * X *
+              (outcomeOp (nonUnitalLoc K W k σ p In) a v)ᴴ := by
     intro σ p In k hIn hw
     refine exists_recorded σ p (nonUnitalLoc_isTP hK hW σ p hIn) ?_
     have hcard : Fintype.card (Fin σ.ar → F2) ≤ 4 := by

@@ -233,7 +233,7 @@ structures and uses only `IsLocalStochastic` from the shared layer (6 files).
 | frame-model towers: `FCircuit`, `ILevel`, `MagicIn`, `JLevel`, `Fac`, `DistillTower` | `FT/Tower/MagicTower.lean`, `MagicInjectTower.lean:459`, `DistillFactory.lean:208`, `DistillTower.lean` |
 | Hilbert: `HilbertTInjection`, `HilbertMagicInjection`, `TExRecBranch` | `FT/ExRec/HilbertTInjection.lean`, `FT/HilbertMagicInjection.lean`, `FT/ExRec/Magic.lean:104` |
 | `EncodedDistillation`, `SteaneMagicTGadget`, `GateTeleportation` | `FT/EncodedDistillation.lean`, `FT/SteaneMagicTGadget.lean`, `FT/GateTeleportation.lean` |
-| ours: `Magic133.Kit`, `KTree`, `MagicData`; `Magic133Det.*` (24 files); `Distill134.Round`, `Tree`; `Lemma135.*`; `LateMagic.MagicIn`, `Sched`; `Kit.Distills`; `MFUniversal/Dist*` | ours `FT/Magic133`, `FT/Magic133Det`, `FT/Distill134`, `FT/Lemma135`, `FT/LateMagic`, `FT/Generic/KitUnivDistill.lean` |
+| ours: `Magic133Det.*` (22 files); `Distill134.Round`, `Tree`; `Lemma135.*`; `LateMagic.MagicIn`, `Sched`; `Kit.Distills`; `MFUniversal/Dist*` | ours `FT/Magic133`, `FT/Magic133Det`, `FT/Distill134`, `FT/Lemma135`, `FT/LateMagic`, `FT/Generic/KitUnivDistill.lean` |
 | ABO: none (universality by Toffoli/Fourier gates). surface: `SurfaceFactory*` (19 files), `SurfaceCliffordT*` | astra |
 
 Ours' `Magic133*`, `Distill134`, `Lemma135` are stated on main's `StabCode.Frame` + `FTProtocol` +
@@ -355,8 +355,9 @@ verified attempts are an extension of it (`FT/Tower/SelectCircuit`); the AGP tow
 (`PSFT.correct`, the level reduction) is open. C: done; the old realizations are abbreviations of
 `CMCircuit.ViewRealization` with `Meets` (`NoisyCircuit.RealizedIn`); `MFReal` stays, for the reason in
 its docstring. D: done; codes by type through `BlockCode.ofDecoding` and `WCode`; no `Kit.ofMF`, since
-measurement-free kits are a different model (`QSpec.not_realizedIn_mfNoisy`). E: done; the old Hamiltonian models are abbreviations of `HamNoise.HamModel`,
-and the channel, Kraus and diamond-norm noise types are subtypes of the shared noise types;
+measurement-free kits are a different model (`QSpec.not_realizedIn_mfNoisy`). E: done; the only Hamiltonian model is `HamNoise.HamModel`: `QHam.HamModel` and
+`QHam.FFHamModel` are deleted, and the theorems for scheduled Clifford and feed-forward levels are on
+`HamModel (cliffordData D)` and `HamModel (levelData lv)`; the channel, Kraus and diamond-norm noise types are subtypes of the shared noise types;
 `QDDNoise` and `SpanHam` are folded in; `BathMixture` is an initial state, not a noise model.
 Tower levels: `SimLevel`/`FragLevel`, with the older level structures as abbreviations. I: done (`CMCircuit.toCircuit`, `TimedCircuit.toCircuit`, with Kraus operators, map and outcome law preserved). J: left to the ABO session.
 

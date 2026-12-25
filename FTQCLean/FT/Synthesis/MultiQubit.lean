@@ -42,7 +42,12 @@ local notation "SU[" n "]" => Matrix.specialUnitaryGroup n ℂ
 Theorem 15.2): if clause (i) of Theorem 15.2 holds, then on every finite register `ι` there is a
 constant `K` such that every `U ∈ U(2^|ι|)` (for `|ι| = 2, 3` a 2- or 3-qubit gate) is
 approximated within `δ ∈ (0, 1/2]`, up to a global phase, by a circuit of at most `K log (1/δ)`
-single-qubit Clifford + `R_{π/8}` gates and CNOTs. -/
+single-qubit Clifford + `R_{π/8}` gates and CNOTs.
+
+Clause (i) is a hypothesis here. Its known proofs rest on the Ramanujan bound (Parzanchevski–
+Sarnak, arXiv:1704.02106, Proposition 3.1, via Deligne's theorem); the equivalence with the
+norm-equation hypothesis, the deep input and a Deligne-free route through Kloosterman's method
+are recorded in `docs/paper-gaps/thm15_2_clause_i.tex`. -/
 theorem exists_register_approx_log_of_cliffordTLogApprox (h : CliffordTLogApprox) (ι : Type)
     [Fintype ι] [DecidableEq ι] [Nonempty ι] :
     ∃ K : ℝ, ∀ (U : Matrix.unitaryGroup (ι → F2) ℂ) (δ : ℝ), 0 < δ → δ ≤ 1 / 2 →

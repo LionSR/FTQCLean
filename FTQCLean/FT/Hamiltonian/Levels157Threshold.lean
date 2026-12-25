@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Levels157Family
+import FTQCLean.FT.Hamiltonian.WaitModel
 import FTQCLean.FT.Noise.HamiltonianRuns
 
 /-!
@@ -317,6 +318,12 @@ theorem exists_level_polylog_statDist_of_isFaultFamily (C : STower.Circuit Out) 
     refine h3.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))
     push_cast
     exact h2
+
+/-- **The tower over an arbitrary Clifford circuit**: the circuit is performed one location per
+time step with its waiting steps as locations (`QHam.wfill` for `QHam.seqTime`), and simulated
+by the tower `QHam.towerW`. -/
+noncomputable def towerH (C : STower.Circuit Out) (L : ℕ) : STower.Circuit Out :=
+  towerW (wfill C (seqTime C)) (wtime C.prog (seqTime C)) L
 
 /-- **The threshold theorem for families of fault-path operators, for every Clifford circuit, with
 the schedule constructed**: `QHam.exists_level_statDist_of_isFaultFamily` for the simulation

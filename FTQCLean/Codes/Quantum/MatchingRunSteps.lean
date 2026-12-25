@@ -8,28 +8,28 @@ import FTQCLean.Codes.Quantum.BoundedSurfaceMatching
 import FTQCLean.Codes.Quantum.ToricMatchingReduction
 
 /-!
-# Matching decoders with a cubic number of steps of Edmonds' algorithm
+# Matching decoders in `O(L⁶)` elementary operations
 
 Gottesman L16911–16915: Edmonds' algorithm runs in polynomial time, `O(m³)` for `m` defects in
 its best general version; at a constant error rate `m = O(L²)` on a surface of linear size `L`,
 so decoding takes time `O(L⁶)`.
 
-Here the decoders of §17.2.1 run Algorithm 17.6 as the iterated step function
-`Edmonds.Blossom.run` for a fixed number of steps and route the pairs of the matching found.
+Here the decoders of §17.2.1 run Algorithm 17.6 as the computable function
+`Edmonds.Blossom.Impl.run`, which counts its elementary operations under the cost model of
+`FTQCLean.Binary.BlossomRun`, and route the pairs of the matching found. The count is that of the
+matching, given the list of defects and the weights of the graph.
 
 ## Main statements
 
-* `Toric.decode_via_run`: on the `L × L` torus, `48 L⁶` steps suffice for any syndrome: the
-  routed chain has the measured syndrome and minimum weight.
+* `Toric.decode_via_run`: on the `L × L` torus the routed chain has the measured syndrome and
+  minimum weight, and the matching takes at most `5000 L⁶` operations.
 * `BoundedSurface.Cellulation.defects_runDecoder`,
-  `BoundedSurface.Cellulation.hammingNorm_runDecoder_le`: on a surface with rough boundaries,
-  `180 m³` steps on the boundary graph of `2 m` nodes suffice for `m ≥ 1` defects.
-* `BoundedSurface.Cellulation.runSteps_le`: if the surface has at most `c L²` vertices, the step
-  count `180 m³` is at most `180 c³ L⁶`.
-
-**Scope restriction (cost model):** as in `FTQCLean.Binary.BlossomRun`, one unit is one step of
-Algorithm 17.6, not one elementary operation; the book's `O(m³)` and `O(L⁶)` count operations of
-the best implementation of the algorithm, which is not formalized.
+  `BoundedSurface.Cellulation.hammingNorm_runDecoder_le`: on a surface with rough boundaries the
+  decoder removes every defect with a chain of least weight;
+  `BoundedSurface.Cellulation.runDecoder_cost_le`: the matching on the boundary graph of the `2 m`
+  copies of `m` defects takes at most `40000 m³` operations.
+* `BoundedSurface.Cellulation.runCost_le`: if the surface has at most `c L²` vertices, the count
+  `40000 m³` is at most `40000 c³ L⁶`.
 -/
 
 open Finset Edmonds
@@ -38,26 +38,34 @@ namespace Toric
 
 variable {L : ℕ}
 
-/-- **Toric decoding in `48 L⁶` steps of Edmonds' algorithm** (Gottesman L16911–16914). For an
-even syndrome `s` with a defect `r`, run Algorithm 17.6 for `48 L⁶` steps on the complete graph
-of the defects with weights `2 L² + 1 - d` and route the pairs of the matching found: the chain
-has syndrome `s` and minimum Hamming weight. There are at most `L²` defects, so the cubic step
-bound `48 m³` of `Edmonds.Blossom.runBound_le` gives `48 L⁶`. -/
-theorem decode_via_run (hL : 2 ≤ L) {s : Site L → F2} (hs : ∑ v, s v = 0) (r : Defect s) :
-    boundary (correctionOfPairs (pairsOf (Blossom.run completeEdges
-        (fun e ↦ (2 * L ^ 2 + 1 : ℚ) - defectDist hL s e) r (48 * L ^ 6)).M)) = s ∧
-      ∀ e, boundary e = s → hammingNorm (correctionOfPairs (pairsOf (Blossom.run completeEdges
-        (fun e ↦ (2 * L ^ 2 + 1 : ℚ) - defectDist hL s e) r (48 * L ^ 6)).M)) ≤
-          hammingNorm e := by
-  have h1 : 1 ≤ Fintype.card (Defect s) := Fintype.card_pos_iff.mpr ⟨r⟩
+/-- Edmonds' algorithm on the complete graph of the defects of `s`, listed by `vs`, with weights
+`2 L² + 1 - d` and root `r`: the final arrays and the operations taken. -/
+noncomputable def matchRun (hL : 2 ≤ L) (s : Site L → F2) (vs : List (Defect s)) (r : Defect s) :
+    Costed (Blossom.Impl.Conc (Defect s)) :=
+  Blossom.Impl.run completeEdges (fun e ↦ (2 * L ^ 2 + 1 : ℚ) - defectDist hL s e) vs r
+
+/-- **Toric decoding in `5000 L⁶` operations** (Gottesman L16911–16914). For an even syndrome `s`
+with a defect `r` and a list `vs` of its defects, run Algorithm 17.6 on the complete graph of the
+defects with weights `2 L² + 1 - d` and route the pairs of the matching found: the chain has
+syndrome `s` and minimum Hamming weight, and the matching takes at most `5000 L⁶` elementary
+operations. There are at most `L²` defects, so the cubic bound `5000 m³` of
+`Edmonds.Blossom.Impl.run_cost_le` gives `5000 L⁶`. -/
+theorem decode_via_run (hL : 2 ≤ L) {s : Site L → F2} (hs : ∑ v, s v = 0) (r : Defect s)
+    {vs : List (Defect s)} (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) :
+    boundary (correctionOfPairs (pairsOf (matchRun hL s vs r).val.abs.M)) = s ∧
+      (∀ e, boundary e = s →
+        hammingNorm (correctionOfPairs (pairsOf (matchRun hL s vs r).val.abs.M)) ≤
+          hammingNorm e) ∧
+      (matchRun hL s vs r).cost ≤ 5000 * L ^ 6 := by
   have h2 : Fintype.card (Defect s) ≤ L ^ 2 :=
     (Fintype.card_subtype_le _).trans (by simp [Site, sq])
-  have hk : 4 * (Fintype.card (Defect s) + 1) ^ 2 * (2 * Fintype.card (Defect s) + 1) ≤
-      48 * L ^ 6 :=
-    calc _ ≤ 48 * Fintype.card (Defect s) ^ 3 := Blossom.runBound_le h1
-      _ ≤ 48 * (L ^ 2) ^ 3 := by gcongr
-      _ = 48 * L ^ 6 := by ring
-  exact decode_via_maxWeight hL hs (Blossom.run_correct completeEdges_loopless r hk).1
+  have hd := decode_via_maxWeight hL hs (Blossom.Impl.run_isMaxWeight
+    (w := fun e ↦ (2 * L ^ 2 + 1 : ℚ) - defectDist hL s e) completeEdges_loopless hvs hnd r)
+  refine ⟨hd.1, hd.2, ?_⟩
+  calc (matchRun hL s vs r).cost ≤ 5000 * Fintype.card (Defect s) ^ 3 :=
+        Blossom.Impl.run_cost_le completeEdges_loopless hvs hnd r
+    _ ≤ 5000 * (L ^ 2) ^ 3 := by gcongr
+    _ = 5000 * L ^ 6 := by ring
 
 end Toric
 
@@ -75,51 +83,55 @@ noncomputable def boundaryWeight (R D : Finset V) : Sym2 ({v // v ∈ D} ⊕ {v 
   fun e ↦ ((Fintype.card E : ℚ) + 2) -
     boundaryCost (defectDist K.ends 1 D) (defectRoughDist K.ends 1 R D) e
 
-/-- **The matching decoder with a step counter** (Gottesman L16901–16912): run Algorithm 17.6
-with root `r` for `180 m³` steps on the boundary graph of the `m` defects `D`, then route the
-pairs of the matching found and send the other defects to the nearest rough boundary. -/
-noncomputable def runDecoder (R D : Finset V) (r : {v // v ∈ D} ⊕ {v // v ∈ D}) : E → F2 :=
-  routePairing K.ends (1 : E → ℚ) R D
-    (pullPairing (Blossom.run boundaryGraph (K.boundaryWeight R D) r (180 * D.card ^ 3)).M)
-
-omit [Fintype V] [DecidableEq V] in
-/-- `180 m³` steps exceed the step bound `4 (2 m + 1)² (4 m + 1)` on the `2 m` nodes of the
-boundary graph, for `m ≥ 1`. -/
-theorem runBound_boundaryGraph_le {D : Finset V} (r : {v // v ∈ D} ⊕ {v // v ∈ D}) :
-    4 * (Fintype.card ({v // v ∈ D} ⊕ {v // v ∈ D}) + 1) ^ 2 *
-      (2 * Fintype.card ({v // v ∈ D} ⊕ {v // v ∈ D}) + 1) ≤ 180 * D.card ^ 3 := by
-  have hm : 1 ≤ D.card := by
-    rcases r with a | a <;> exact Finset.card_pos.mpr ⟨a.val, a.property⟩
-  rw [Fintype.card_sum, Fintype.card_coe]
-  calc _ ≤ 4 * (3 * D.card) ^ 2 * (5 * D.card) := by gcongr <;> omega
-    _ = 180 * D.card ^ 3 := by ring
+/-- **The matching decoder with Edmonds' algorithm** (Gottesman L16901–16912): run Algorithm
+17.6 with root `r` on the boundary graph of the `m` defects `D`, its nodes listed by `vs`, then
+route the pairs of the matching found and send the other defects to the nearest rough boundary.
+The operations counted are those of the matching. -/
+noncomputable def runDecoder (R D : Finset V) (vs : List ({v // v ∈ D} ⊕ {v // v ∈ D}))
+    (r : {v // v ∈ D} ⊕ {v // v ∈ D}) : Costed (E → F2) :=
+  ⟨routePairing K.ends (1 : E → ℚ) R D
+      (pullPairing (Blossom.Impl.run boundaryGraph (K.boundaryWeight R D) vs r).val.abs.M),
+    (Blossom.Impl.run boundaryGraph (K.boundaryWeight R D) vs r).cost⟩
 
 variable {K} {R : Finset V}
 
-/-- **The step-counted decoder removes every defect** (Gottesman L16908–16912). -/
+/-- **The decoder removes every defect** (Gottesman L16908–16912). -/
 theorem defects_runDecoder {z : E → F2} {D : Finset V} (hz : K.defects R z = D)
-    (r : {v // v ∈ D} ⊕ {v // v ∈ D}) : K.defects R (K.runDecoder R D r) = D :=
+    {vs : List ({v // v ∈ D} ⊕ {v // v ∈ D})} (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup)
+    (r : {v // v ∈ D} ⊕ {v // v ∈ D}) : K.defects R (K.runDecoder R D vs r).val = D :=
   (K.decode_via_boundary_maxWeight_card hz
-    (Blossom.run_correct boundaryGraph_loopless r (runBound_boundaryGraph_le r)).1).1
+    (Blossom.Impl.run_isMaxWeight boundaryGraph_loopless hvs hnd r)).1
 
-/-- **The step-counted decoder finds a lowest-weight correction** (Gottesman L16908–16912):
-after `180 m³` steps of Algorithm 17.6 on the boundary graph, the routed chain has least
-Hamming weight among all chains with the measured defects. -/
+/-- **The decoder finds a lowest-weight correction** (Gottesman L16908–16912): the routed chain
+has least Hamming weight among all chains with the measured defects. -/
 theorem hammingNorm_runDecoder_le {z : E → F2} {D : Finset V} (hz : K.defects R z = D)
+    {vs : List ({v // v ∈ D} ⊕ {v // v ∈ D})} (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup)
     (r : {v // v ∈ D} ⊕ {v // v ∈ D}) {z' : E → F2} (hz' : K.defects R z' = D) :
-    hammingNorm (K.runDecoder R D r) ≤ hammingNorm z' :=
+    hammingNorm (K.runDecoder R D vs r).val ≤ hammingNorm z' :=
   (K.decode_via_boundary_maxWeight_card hz
-    (Blossom.run_correct boundaryGraph_loopless r (runBound_boundaryGraph_le r)).1).2 z' hz'
+    (Blossom.Impl.run_isMaxWeight boundaryGraph_loopless hvs hnd r)).2 z' hz'
+
+omit [Fintype V] in
+/-- **`O(m³)` operations** (Gottesman L16911–16912): the matching of the decoder on the boundary
+graph of the `2 m` copies of `m` defects takes at most `5000 (2 m)³ = 40000 m³` elementary
+operations. -/
+theorem runDecoder_cost_le {D : Finset V} {vs : List ({v // v ∈ D} ⊕ {v // v ∈ D})}
+    (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) (r : {v // v ∈ D} ⊕ {v // v ∈ D}) :
+    (K.runDecoder R D vs r).cost ≤ 40000 * D.card ^ 3 := by
+  calc (K.runDecoder R D vs r).cost
+      ≤ 5000 * Fintype.card ({v // v ∈ D} ⊕ {v // v ∈ D}) ^ 3 :=
+        Blossom.Impl.run_cost_le boundaryGraph_loopless hvs hnd r
+    _ = 40000 * D.card ^ 3 := by rw [Fintype.card_sum, Fintype.card_coe]; ring
 
 omit [DecidableEq V] in
-/-- **`O(L⁶)` steps at linear size `L`** (Gottesman L16912–16914): the defects are vertices, so
-if the surface has at most `c L²` vertices, the `180 m³` steps of `runDecoder` number at most
-`180 c³ L⁶`. -/
-theorem runSteps_le (D : Finset V) {c L : ℕ} (hV : Fintype.card V ≤ c * L ^ 2) :
-    180 * D.card ^ 3 ≤ 180 * c ^ 3 * L ^ 6 := by
+/-- **`O(L⁶)` operations at linear size `L`** (Gottesman L16912–16914): the defects are vertices,
+so if the surface has at most `c L²` vertices, the `40000 m³` operations of the matching number
+at most `40000 c³ L⁶`. -/
+theorem runCost_le (D : Finset V) {c L : ℕ} (hV : Fintype.card V ≤ c * L ^ 2) :
+    40000 * D.card ^ 3 ≤ 40000 * c ^ 3 * L ^ 6 := by
   have h : D.card ≤ c * L ^ 2 := (Finset.card_le_univ D).trans hV
-  calc 180 * D.card ^ 3 ≤ 180 * (c * L ^ 2) ^ 3 := by gcongr
-    _ = 180 * c ^ 3 * L ^ 6 := by ring
+  calc 40000 * D.card ^ 3 ≤ 40000 * (c * L ^ 2) ^ 3 := by gcongr
+    _ = 40000 * c ^ 3 * L ^ 6 := by ring
 
 end Cellulation
 
