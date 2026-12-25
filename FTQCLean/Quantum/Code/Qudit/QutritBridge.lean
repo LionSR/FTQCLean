@@ -650,4 +650,115 @@ theorem Fq_zero (t n : ℕ) (ht : 1 ≤ t) (hn : 2 ≤ n) :
         7 * t * ((n - 1).choose t : ℤ) * h8)
   linarith
 
+/-- The filtered transform in terms of the exact counts:
+`Qq(z) = −9 Top(Top C)(z) + 9(8n − 7t + 1) Top C(z) + 81 n(n + 7t − 1) C(z)`. -/
+noncomputable def Qq (t n z : ℕ) : ℤ :=
+  -9 * Top 8 n (Top 8 n (Cq t n)) z + (8 * n - 7 * t + 1) * 9 * Top 8 n (Cq t n) z +
+    n * (n + 7 * t - 1) * 81 * Cq t n z
+
+/-- **The filtered transform**: `81 ∑_i h(i) L(i)² K_i(z) = 9ⁿ Qq(z)` for `z ≤ n`. -/
+theorem Fq_eq_Qq (t n z : ℕ) (hz : z ≤ n) : 81 * Fq t n z = 9 ^ n * Qq t n z := by
+  have hG : ∀ w, w ≤ n → tr 8 n (fun i => Lq t n i ^ 2) w = 9 ^ n * Cq t n w :=
+    fun w hw => tr_Lq_sq t n w hw
+  have hT : ∀ w, w ≤ n → Top 8 n (tr 8 n fun i => Lq t n i ^ 2) w =
+      9 ^ n * Top 8 n (Cq t n) w := by
+    intro w hw
+    rw [← Top_smul]
+    exact Top_congr' 8 n _ _ w hw (fun v hv => hG v (by omega)) (fun hl => hG _ hl)
+  have hTT : Top 8 n (Top 8 n (tr 8 n fun i => Lq t n i ^ 2)) z =
+      9 ^ n * Top 8 n (Top 8 n (Cq t n)) z := by
+    rw [← Top_smul]
+    exact Top_congr' 8 n _ _ z hz (fun v hv => hT v (by omega)) (fun hl => hT _ hl)
+  rw [Fq_eq t n z hz, hTT, hT z hz, hG z hz, Qq]
+  ring
+
+/-- The coefficients `[U^A V^B] Φ_s` vanish when `A + B < s`. -/
+theorem coeff_Phi_eq_zero (c : ℤ) (s m A B : ℕ) (h : A + B < s) :
+    ((Phi c s m).coeff B).coeff A = 0 := by
+  rw [coeff_Phi]
+  refine sum_eq_zero fun j _ => sum_eq_zero fun k hk => ite_eq_right fun h' => ?_
+  simp only [mem_range] at hk
+  omega
+
+/-- Two balls of radius `t` at distance `z > 2t` are disjoint: `C_z = 0`. -/
+theorem Cq_eq_zero (t n z : ℕ) (hz : 2 * t < z) : Cq t n z = 0 := by
+  rw [Cq, Cnt]
+  refine sum_eq_zero fun p hp => sum_eq_zero fun q hq => coeff_Phi_eq_zero _ _ _ _ _ ?_
+  simp only [mem_range] at hp hq
+  omega
+
+theorem Isum_nonneg (t s m : ℕ) : 0 ≤ Isum 8 t s m := by
+  refine sum_nonneg fun j _ => ?_
+  split_ifs
+  · positivity
+  · rfl
+
+/-- `C_{2t} = I(2t)` and `C_{2t−1} = I(2t − 1) + C_{2t}`. -/
+theorem Cq_two_t (t n : ℕ) (hn : 2 * t + 1 ≤ n) :
+    Cq t n (2 * t) = Isum 8 t (2 * t) (n - 2 * t - 1) := by
+  have h := Cnt_sub 8 t (2 * t) (n - 2 * t - 1)
+  rw [coeff_Phi_tt, show n - 2 * t - 1 + 1 = n - 2 * t by omega] at h
+  have h0 : Cnt 8 t (2 * t + 1) (n - 2 * t - 1) = 0 := by
+    have := Cq_eq_zero t n (2 * t + 1) (by omega)
+    rwa [Cq, show n - (2 * t + 1) = n - 2 * t - 1 by omega] at this
+  rw [Cq, ← h, h0, sub_zero]
+
+theorem Cq_two_t_sub (t n : ℕ) (ht : 1 ≤ t) (hn : 2 * t + 1 ≤ n) :
+    Cq t n (2 * t - 1) - Cq t n (2 * t) = Isum 8 t (2 * t - 1) (n - 2 * t) := by
+  have h := Cnt_sub 8 t (2 * t - 1) (n - 2 * t)
+  rw [coeff_Phi_tt, show 2 * t - 1 + 1 = 2 * t by omega] at h
+  rw [Cq, Cq, ← h, show n - (2 * t - 1) = n - 2 * t + 1 by omega]
+
+/-- **The filtered transform beyond the overlap is nonpositive** (Zhang–Chen, Supplemental
+Material, after (S243)): `Qq(z) ≤ 0` for `z ≥ 2t + 1`, when `8n ≤ 7t² + 23t + 8`. -/
+theorem Qq_nonpos (t n z : ℕ) (ht : 1 ≤ t) (hn : 2 * t + 1 ≤ n) (hz : 2 * t + 1 ≤ z)
+    (hn2 : 8 * n ≤ 7 * t ^ 2 + 23 * t + 8) : Qq t n z ≤ 0 := by
+  have hC : ∀ w, 2 * t < w → Cq t n w = 0 := fun w hw => Cq_eq_zero t n w hw
+  -- `Top C` vanishes from `2t + 2` on
+  have hT : ∀ w, 2 * t + 2 ≤ w → Top 8 n (Cq t n) w = 0 := by
+    intro w hw
+    simp only [Top, hC w (by omega), hC (w + 1) (by omega), hC (w - 1) (by omega)]; ring
+  rcases Nat.lt_or_ge z (2 * t + 3) with hz3 | hz3
+  · set A := Cq t n (2 * t)
+    have hA : 0 ≤ A := by simp only [A]; rw [Cq_two_t t n hn]; exact Isum_nonneg _ _ _
+    have hT1 : Top 8 n (Cq t n) (2 * t + 1) = -((2 * t + 1 : ℕ) : ℤ) * A := by
+      simp only [Top, hC (2 * t + 1) (by omega), hC (2 * t + 1 + 1) (by omega),
+        show 2 * t + 1 - 1 = 2 * t by omega, A]; push_cast; ring
+    rcases Nat.lt_or_ge z (2 * t + 2) with hz2 | hz2
+    · -- `z = 2t + 1`
+      obtain rfl : z = 2 * t + 1 := by omega
+      set B := Cq t n (2 * t - 1)
+      have hR := QuditBridge.Isum_ratio 8 (by norm_num) t (2 * t) (n - 2 * t - 1) (by omega) le_rfl
+      rw [show n - 2 * t - 1 + 1 = n - 2 * t by omega] at hR
+      simp only [Nat.cast_ofNat] at hR
+      rw [← Cq_two_t t n hn, ← Cq_two_t_sub t n ht hn] at hR
+      push_cast at hR
+      have hT0 : Top 8 n (Cq t n) (2 * t) =
+          (8 * ((n : ℤ) - (2 * t : ℕ)) + (2 * t : ℕ)) * A - (2 * t : ℕ) * B := by
+        simp only [Top, hC (2 * t + 1) (by omega), A, B]; ring
+      have hTT : Top 8 n (Top 8 n (Cq t n)) (2 * t + 1) =
+          (8 * ((n : ℤ) - (2 * t + 1 : ℕ)) + (2 * t + 1 : ℕ)) * (-((2 * t + 1 : ℕ) : ℤ) * A) -
+            (2 * t + 1 : ℕ) * ((8 * ((n : ℤ) - (2 * t : ℕ)) + (2 * t : ℕ)) * A -
+              (2 * t : ℕ) * B) := by
+        rw [Top, hT1, hT (2 * t + 1 + 1) (by omega), show 2 * t + 1 - 1 = 2 * t by omega, hT0]
+        ring
+      simp only [Qq, hTT, hT1, hC (2 * t + 1) (by omega)]
+      push_cast at hR ⊢
+      have hn' : (8 : ℤ) * n ≤ 7 * t ^ 2 + 23 * t + 8 := by exact_mod_cast hn2
+      have ht' : (1 : ℤ) ≤ t := by exact_mod_cast ht
+      nlinarith [mul_nonneg hA (by linarith : (0 : ℤ) ≤ 7 * t ^ 2 + 23 * t + 8 - 8 * n)]
+    · -- `z = 2t + 2`
+      obtain rfl : z = 2 * t + 2 := by omega
+      have hTT : Top 8 n (Top 8 n (Cq t n)) (2 * t + 2) =
+          ((2 * t + 2 : ℕ) : ℤ) * ((2 * t + 1 : ℕ) : ℤ) * A := by
+        rw [Top, hT (2 * t + 2) le_rfl, hT (2 * t + 2 + 1) (by omega),
+          show 2 * t + 2 - 1 = 2 * t + 1 by omega, hT1]; ring
+      rw [Qq, hTT, hT (2 * t + 2) le_rfl, hC (2 * t + 2) (by omega)]
+      push_cast
+      nlinarith
+  · -- `z ≥ 2t + 3`
+    have hTT : Top 8 n (Top 8 n (Cq t n)) z = 0 := by
+      rw [Top, hT z (by omega), hT (z + 1) (by omega), hT (z - 1) (by omega)]; ring
+    rw [Qq, hTT, hT z (by omega), hC z (by omega)]; ring_nf; rfl
+
 end QuditBridge
