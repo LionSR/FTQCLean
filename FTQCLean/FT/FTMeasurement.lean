@@ -1074,79 +1074,31 @@ theorem hat_catStab (w : ℕ) : (Gadget.catStab w).hat = catHat (Fin w) := by
       rfl
   · intro c hc
     rcases Nat.eq_zero_or_pos w with rfl | hw
-    · have : c = 0 := by
-        funext j
-        cases j with
-        | inl k => exact Fin.elim0 k
-        | inr k => exact Fin.elim0 k
-      rw [this]
-      exact Submodule.zero_mem _
-    · set k₀ : Fin w := ⟨0, hw⟩
-      have hgen : ∀ i, (Gadget.catGen w i).toSymp ∈
-          Submodule.span F2 (Set.range fun i => (Gadget.catGen w i).toSymp) :=
-        fun i => Submodule.subset_span ⟨i, rfl⟩
-      have hdecomp : c = Symp.x c k₀ • (Gadget.catGen w k₀).toSymp +
-          ∑ i ∈ Finset.univ.filter (fun i : Fin w => i ≠ k₀),
-            Symp.z c i • (Gadget.catGen w i).toSymp := by
-        have hsum : ∑ i ∈ Finset.univ.filter (fun i : Fin w => i ≠ k₀),
-            Symp.z c i • (Gadget.catGen w i).toSymp =
-            Symp.mk 0 (fun j => if j = k₀ then Symp.z c k₀ else Symp.z c j) := by
-          have hterm : ∀ i ∈ Finset.univ.filter (fun i : Fin w => i ≠ k₀),
-              Symp.z c i • (Gadget.catGen w i).toSymp =
-                Symp.mk 0 (Symp.z c i • (Pi.single k₀ 1 + Pi.single i 1)) := by
-            intro i hi
-            have hi0 : i.val ≠ 0 := fun h => (Finset.mem_filter.1 hi).2 (Fin.ext h)
-            rw [Gadget.catGen_of_ne_zero hi0, toSymp_Z_mul_Z, Symp.smul_mk, smul_zero]
-          rw [Finset.sum_congr rfl hterm]
-          apply Symp.ext_xz
-          · funext j
-            simp
-          · funext j
-            rw [map_sum]
-            simp only [Symp.z_mk, Finset.sum_apply, Pi.smul_apply, Pi.add_apply, smul_eq_mul,
-              mul_add]
-            rw [Finset.sum_add_distrib]
-            by_cases hj : j = k₀
-            · subst hj
-              have h0 : ∑ i, Symp.z c i = 0 := hc.2
-              rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i => i ≠ k₀)] at h0
-              simp only [Pi.single_apply, mul_one, ↓reduceIte]
-              have hfilt : (Finset.univ.filter fun i : Fin w => ¬i ≠ k₀) = {k₀} := by
-                ext i; simp
-              rw [hfilt, Finset.sum_singleton] at h0
-              have hz : ∑ i ∈ Finset.univ.filter (fun i : Fin w => i ≠ k₀),
-                  Symp.z c i * (if k₀ = i then 1 else 0) = 0 :=
-                Finset.sum_eq_zero fun i hi => by
-                  have hki : k₀ ≠ i := Ne.symm (Finset.mem_filter.1 hi).2
-                  simp [hki]
-              rw [hz, add_zero]
-              have : Symp.z c k₀ = ∑ i ∈ Finset.univ.filter (fun i : Fin w => i ≠ k₀),
-                  Symp.z c i := by
-                rw [← sub_eq_zero, f2_sub, add_comm]
-                exact h0
-              rw [this]
-            · simp only [Pi.single_apply, hj, mul_zero, Finset.sum_const_zero,
-                zero_add, ↓reduceIte]
-              rw [Finset.sum_eq_single j]
-              · simp
-              · intro i _ hij
-                have hji : j ≠ i := Ne.symm hij
-                simp [hji]
-              · intro hjn
-                exact absurd (Finset.mem_filter.2 ⟨Finset.mem_univ j, hj⟩) hjn
-        rw [hsum]
-        have hc0 : Gadget.catGen w k₀ = Pauli.ofX (fun _ => 1) := Gadget.catGen_zero hw
-        rw [hc0, GenPauli.toSymp_ofX, Symp.smul_mk, smul_zero, Symp.mk_add, zero_add]
-        apply Symp.ext_xz
-        · funext j
-          simp [hc.1 j k₀]
-        · funext j
-          by_cases hj : j = k₀
-          · simp [hj]
-          · simp [hj]
-      rw [hdecomp]
-      exact Submodule.add_mem _ (Submodule.smul_mem _ _ (hgen k₀))
-        (Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (hgen i))
+    · have : IsEmpty (Fin 0 ⊕ Fin 0) := inferInstance
+      exact Subsingleton.elim 0 c ▸ Submodule.zero_mem _
+    set k₀ : Fin w := ⟨0, hw⟩
+    have hgen : ∀ i, (Gadget.catGen w i).toSymp ∈
+        Submodule.span F2 (Set.range fun i => (Gadget.catGen w i).toSymp) :=
+      fun i => Submodule.subset_span ⟨i, rfl⟩
+    -- `Z_{k₀} Z_i` is in the span, also for `i = k₀`, where it is the identity
+    have hZ : ∀ i, Symp.mk 0 (Pi.single k₀ 1 + Pi.single i 1) ∈
+        Submodule.span F2 (Set.range fun i => (Gadget.catGen w i).toSymp) := fun i => by
+      by_cases hi : i.val = 0
+      · rw [show i = k₀ from Fin.ext hi, f2_add_self, Symp.mk_zero]
+        exact Submodule.zero_mem _
+      · rw [← toSymp_Z_mul_Z, ← Gadget.catGen_of_ne_zero hi]
+        exact hgen i
+    -- the terms `z_i Z_{k₀}` cancel, because `z` has even weight
+    have hdecomp : c = Symp.x c k₀ • (Gadget.catGen w k₀).toSymp +
+        ∑ i, Symp.z c i • Symp.mk 0 (Pi.single k₀ 1 + Pi.single i 1) := by
+      rw [Gadget.catGen_zero hw, GenPauli.toSymp_ofX]
+      apply Symp.ext_xz <;> funext j
+      · simp [hc.1 j k₀]
+      · have h0 : ∑ i, c (Sum.inr i) = 0 := hc.2
+        simp [mul_add, Finset.sum_add_distrib, Pi.single_apply, h0]
+    rw [hdecomp]
+    exact Submodule.add_mem _ (Submodule.smul_mem _ _ (hgen k₀))
+      (Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (hZ i))
 
 /-- **The verified cat state of Lemma 12.2 in Hilbert space.** A cat state whose Pauli frame `P`
 is at most `s` errors away from the trivial frame of `catHat` is `F (|0…0⟩ + |1…1⟩)` up to a
