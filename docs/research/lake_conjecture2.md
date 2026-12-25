@@ -1,11 +1,11 @@
-# Lake's Conjecture 2 is likely false: numerical evidence
+# Lake's Conjecture 1 (decoding time `O(log L)`) is likely false: numerical evidence
 
 **Status: numerical evidence and a heuristic argument. Nothing here is proved in Lean.**
 
 ## The conjecture
 
 E. Lake, *Fast offline decoding with local message-passing automata*, arXiv:2506.03266v4,
-Conjecture 2 (section "Threshold theorems and decoding times"): "If `E` is a `p`-bounded error
+Conjecture 1 (eq. (104), end of Sec. 5.3; earlier notes here called it Conjecture 2): "If `E` is a `p`-bounded error
 model with local correlations, then for `p < p_c`, `t_dec = O(log L)`." Here `t_dec` is the expected
 number of steps until no anyon is left, and "local correlations" means exponentially decaying
 connected correlations (section 2.2). Lake proves `t_dec = O((log L)^η)` with `η < log_2 13`, and
