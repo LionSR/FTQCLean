@@ -1430,7 +1430,9 @@ and none of this has been refereed.
   for long windows (five points listed).
 * Dennis–Kitaev–Landahl–Preskill's own local rule for the 4D toric code (quant-ph/0110143, compared
   there with a heat bath only through an "effective temperature") has no threshold for local
-  stochastic noise (`dklp_no_threshold.md`, paper, not refereed; survey of the DKLP, Preskill 1997
+  stochastic noise (`dklp_no_threshold.md`, paper; refereed, `referee_dklp_no_threshold.md`:
+  correct, no gap, rule as in DKLP §X.2, three wording fixes; the class schedule is an added
+  assumption; survey of the DKLP, Preskill 1997
   and Kitaev 1997 open points in `dklp_open_questions.md`): for every `p > 0` and `ε > 0`, a noise
   of rate `p` that only creates errors in one plane makes every minimum-weight correction fail
   with probability `≥ 1 − ε` after `T₀(p, ε)` rounds, independent of `L`; by domination of an
