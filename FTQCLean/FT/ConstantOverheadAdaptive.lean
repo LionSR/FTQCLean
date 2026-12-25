@@ -18,6 +18,10 @@ outcome law of the whole computation.
 * `ConstantOverheadProtocol.AdaptiveRun`: a computation with the noise `e`, whose gates, faults and
   readout may depend on earlier outcomes. `ConstantOverheadProtocol.exists_adaptiveRun`: there is
   one for every causal choice of the gates.
+* `ConstantOverheadProtocol.recOut`, `ConstantOverheadProtocol.recDecode`: the decoded outcomes that
+  the controller computes from the record alone.
+  `ConstantOverheadProtocol.AdaptiveRun.out_eq_recOut` and
+  `ConstantOverheadProtocol.decodeOut_eq_recDecode`: they are those of the model.
 * `ConstantOverheadProtocol.AdaptiveRun.law`: its outcome law.
   `ConstantOverheadProtocol.AdaptiveRun.sum_law`: it is a probability law.
 * `ConstantOverheadProtocol.AdaptiveRun.law_eq`: it is the ideal law, if the output is exact under
@@ -28,8 +32,10 @@ outcome law of the whole computation.
 ## Restrictions
 
 `ConstantOverheadProtocol.AdaptiveRun.HasIdealLaw` is a hypothesis on the choice of the gates: on
-every record they correct the logical Pauli operators of the Bell outcomes, so that the ideal
-readout has the same law. That every circuit has such a choice is not proved here.
+every record that the noise can cause they correct the logical Pauli operators of the Bell outcomes,
+so that the ideal readout has the same law. Every circuit has such a choice, by a controller that
+knows only the outcomes, see `ConstantOverheadProtocol.Compiled.exists_controller` and
+`MagicRealize.IsEncoder.exists_compiled`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Main Theorem and Sections 3–7.
@@ -56,8 +62,88 @@ abbrev RoundRec (β Q Cp Cb : Type) (act : ℕ → β → Prop) (t : ℕ) : Type
 abbrev Record (β Q Cp Cb : Type) (act : ℕ → β → Prop) (D : ℕ) : Type :=
   ∀ t : Fin D, RoundRec β Q Cp Cb act t
 
+/-- The outcomes of the `X`-type checks in a record. -/
+def recP {act : ℕ → β → Prop} (r : Record β Q Cp Cb act D) (t : ℕ) : β × Cp → F2 :=
+  if h : t < D then (r ⟨t, h⟩).1.1 else 0
+
+/-- The outcomes of the `Z`-type checks in a record. -/
+def recB {act : ℕ → β → Prop} (r : Record β Q Cp Cb act D) (t : ℕ) : β × Cb → F2 :=
+  if h : t < D then (r ⟨t, h⟩).1.2 else 0
+
+/-- The first half of the Bell record of a step. -/
+def recX {act : ℕ → β → Prop} (r : Record β Q Cp Cb act D) (t : ℕ) : {b // act t b} × Q → F2 :=
+  if h : t < D then (r ⟨t, h⟩).2.1 else 0
+
+/-- The second half of the Bell record of a step. -/
+def recZ {act : ℕ → β → Prop} (r : Record β Q Cp Cb act D) (t : ℕ) : {b // act t b} × Q → F2 :=
+  if h : t < D then (r ⟨t, h⟩).2.2 else 0
+
 variable (Pp : DistProblem Cp Op Q) (τp : Cp → Q → Fin S) (Pb : DistProblem Cb Ob Q)
   (τb : Cb → Q → Fin S)
+
+/-! ### The controller: only the outcomes are known -/
+
+/-- **The decoded Bell outcome of the step `t`**, computed from the record `r` alone: the Bell
+record, corrected by the decoders on the check outcomes since the last teleportation of every
+block. -/
+def recOut (decP : ∀ T, Decoder (spacetime Pp T)) (decB : ∀ T, Decoder (spacetime Pb T))
+    (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)] (r : Record β Q Cp Cb act D) (t : ℕ) :
+    Symp ({b // act t b} × Q) F2 :=
+  Symp.mk (recX r t) (recZ r t) + if t < D then Symp.mk
+    (fun x => totalData (t + 1 - start act x.1.val t) ((decB _).decode
+      (detOf (fun i j => recB r (start act x.1.val t + i) (x.1.val, j))
+        (Pb.H *ᵥ fun q => recX r t (x.1, q)))) x.2)
+    (fun x => totalData (t + 1 - start act x.1.val t) ((decP _).decode
+      (detOf (fun i j => recP r (start act x.1.val t + i) (x.1.val, j))
+        (Pp.H *ᵥ fun q => recZ r t (x.1, q)))) x.2) else 0
+
+/-- **The corrected outcomes of the final `Z` measurement**, computed from the measured string `y`
+and the record `r` alone. -/
+def recDecode (decB : ∀ T, Decoder (spacetime Pb T)) (act : ℕ → β → Prop)
+    [∀ t, DecidablePred (act t)] (r : Record β Q Cp Cb act D) (y : β × Q → F2) : β × Q → F2 :=
+  fun x => y x + totalData (D - start act x.1 D) ((decB _).decode
+    (detOf (fun i j => recB r (start act x.1 D + i) (x.1, j))
+      (Pb.H *ᵥ fun q => y (x.1, q)))) x.2
+
+/-- The check outcomes in the record `r` are those that the noise `e` causes. All other records
+have probability zero if no decoding fails (`circRun_eq`). -/
+def Caused (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)] (e : RegLoc β Q Cp Cb S D → Pauli2)
+    (r : Record β Q Cp Cb act D) : Prop :=
+  ∀ t : Fin D, ∀ b, (fun j => recP r t (b, j)) = outP Pp τp Pb τb act e t b ∧
+    (fun j => recB r t (b, j)) = outB Pp τp Pb τb act e t b
+
+variable {Pp τp Pb τb} in
+omit [Fintype β] [DecidableEq β] in
+/-- The corrected final outcomes of the model (`decodeOut`) are those that the controller computes
+from the record. -/
+theorem decodeOut_eq_recDecode {decB : ∀ T, Decoder (spacetime Pb T)} {act : ℕ → β → Prop}
+    [∀ t, DecidablePred (act t)] {e : RegLoc β Q Cp Cb S D → Pauli2} {r : Record β Q Cp Cb act D}
+    (hr : Caused Pp τp Pb τb act e r) (y : β × Q → F2) :
+    decodeOut Pp τp Pb τb decB act e y = recDecode Pb decB act r y := by
+  funext x
+  have h1 : (fun (i : Fin (D - start act x.1 D)) j => recB r (start act x.1 D + i) (x.1, j)) =
+      measured Pb.H τb (finalWin Pp τp Pb τb act e x.1) := by
+    funext i
+    rw [measured_finalWin Pp τp Pb τb act e x.1 i]
+    exact (hr ⟨_, _⟩ _).2
+  rw [recDecode, h1]
+  rfl
+
+omit [Fintype β] [DecidableEq β] [DecidableEq Q] in
+/-- The decoded outcomes of a step depend only on the record up to this step. -/
+theorem recOut_congr (decP : ∀ T, Decoder (spacetime Pp T)) (decB : ∀ T, Decoder (spacetime Pb T))
+    (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)] {r r' : Record β Q Cp Cb act D} {t : ℕ}
+    (h : ∀ i : Fin D, i.val ≤ t → r i = r' i) :
+    recOut Pp Pb decP decB act r t = recOut Pp Pb decP decB act r' t := by
+  have h1 : ∀ i ≤ t, recX r i = recX r' i ∧ recZ r i = recZ r' i ∧ recP r i = recP r' i ∧
+      recB r i = recB r' i := fun i hi => by
+    by_cases hD : i < D
+    · simp only [recX, recZ, recP, recB, h ⟨i, hD⟩ hi, and_self]
+    · simp only [recX, recZ, recP, recB, hD, dite_false, and_self]
+  obtain ⟨hx, hz, -, -⟩ := h1 t le_rfl
+  have h2 : ∀ (b : β) (i : Fin (t + 1 - start act b t)), start act b t + i ≤ t := fun b i => by
+    omega
+  simp only [recOut, hx, hz, fun b i => (h1 _ (h2 b i)).2.2]
 
 /-- **An adaptive computation with the noise `e`.** For every record there are teleportations that
 follow `e` and the decoders (`Follows`), with gates that preserve the code space, and Pauli faults
@@ -102,14 +188,6 @@ variable {Pp τp Pb τb} {C : CSSCode Q} {decP : ∀ T, Decoder (spacetime Pp T)
   {e : RegLoc β Q Cp Cb S D → Pauli2} {V : Type}
   (R : AdaptiveRun Pp τp Pb τb C decP decB act e V)
 
-/-- The outcomes of the `X`-type checks in a record. -/
-def recP (r : Record β Q Cp Cb act D) (t : ℕ) : β × Cp → F2 :=
-  if h : t < D then (r ⟨t, h⟩).1.1 else 0
-
-/-- The outcomes of the `Z`-type checks in a record. -/
-def recB (r : Record β Q Cp Cb act D) (t : ℕ) : β × Cb → F2 :=
-  if h : t < D then (r ⟨t, h⟩).1.2 else 0
-
 /-- The unnormalized state of the register after `n` rounds and steps, on the branch of a record. -/
 noncomputable def state (Ψ₀ : (β × Q → F2) → ℂ) (r : Record β Q Cp Cb act D) (n : ℕ) :
     (β × Q → F2) → ℂ :=
@@ -121,9 +199,10 @@ noncomputable def ancNorm (r : Record β Q Cp Cb act D) (n : ℕ) : ℝ :=
     (blockCSS {b // act t b} C).toStabCode.projector))
 
 /-- **The outcome law of an adaptive computation**: the probability of the value `v` of the readout,
-summed over all records, with normalized ancillas. -/
+summed over all records, with normalized ancillas. The final outcomes `y` are corrected from the
+record (`recDecode`). -/
 noncomputable def law [DecidableEq V] (Ψ₀ : (β × Q → F2) → ℂ) (v : V) : ℝ :=
-  ∑ r, (∑ y with R.read r (decodeOut Pp τp Pb τb decB act e y) = v,
+  ∑ r, (∑ y with R.read r (recDecode Pb decB act r y) = v,
     ‖R.state Ψ₀ r D (y + fun x => outErr Pp τp Pb τb e x.1 x.2)‖ ^ 2) / R.ancNorm r D
 
 theorem law_nonneg [DecidableEq V] (Ψ₀ : (β × Q → F2) → ℂ) (v : V) : 0 ≤ R.law Ψ₀ v :=
@@ -233,14 +312,46 @@ theorem sum_law [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS Pp.H Pb.H τp 
   exact Equiv.sum_comp (Equiv.addRight fun x : β × Q => outErr Pp τp Pb τb e x.1 x.2)
     fun y => ‖R.state Ψ₀ r D y‖ ^ 2
 
-/-- **The adaptive computation has the ideal law `l`**: on every record whose decoded Bell outcomes
-are logical operators, the readout of the ideal computation has the law `l`. In the ideal
-computation of a record every gate acts after the logical Pauli operator of the decoded Bell
-outcome (`regIdeal`), and the later gates, which depend on the record, have to correct it. -/
+/-- **The adaptive computation has the ideal law `l`**: on every record that the noise can cause
+(`Caused`) and whose decoded Bell outcomes are logical operators, the readout of the ideal
+computation has the law `l`. In the ideal computation of a record every gate acts after the logical
+Pauli operator of the decoded Bell outcome (`regIdeal`), and the later gates, which depend on the
+record, have to correct it. -/
 def HasIdealLaw [DecidableEq V] (Ψ₀ : (β × Q → F2) → ℂ) (l : V → ℝ) : Prop :=
-  ∀ r, (∀ t < D, (R.steps r t).out ∈ Symp.dual (blockCSS {b // act t b} C).toStabCode.hat) →
+  ∀ r, Caused Pp τp Pb τb act e r →
+    (∀ t < D, (R.steps r t).out ∈ Symp.dual (blockCSS {b // act t b} C).toStabCode.hat) →
     ∀ v, ∑ y with R.read r y = v,
       ‖regIdeal (regSteps C Pp τp Pb τb act e (R.steps r)) Ψ₀ D y‖ ^ 2 = l v
+
+/-- **The decoded Bell outcomes of a computation** are those that the controller computes from the
+record, on every record that the noise can cause. -/
+theorem out_eq_recOut {r : Record β Q Cp Cb act D} (hr : Caused Pp τp Pb τb act e r) {t : ℕ}
+    (ht : t < D) : (R.steps r t).out = recOut Pp Pb decP decB act r t := by
+  have hx : (R.steps r t).mx = recX r t := by
+    rw [recX, dite_eq_left ht]
+    exact (R.bell r ⟨t, ht⟩).1
+  have hz : (R.steps r t).mz = recZ r t := by
+    rw [recZ, dite_eq_left ht]
+    exact (R.bell r ⟨t, ht⟩).2
+  have h1 : ∀ x : {b // act t b} × Q, (fun (i : Fin (t + 1 - start act x.1.val t)) j =>
+      recP r (start act x.1.val t + i) (x.1.val, j)) = measured Pp.H τp (phaseWin Pp.H τp Pb.H τb
+        e x.1.val (start act x.1.val t) _ (start_add_le act x.1.val ht)) := fun x => by
+    funext i
+    rw [measured_phaseWin Pp τp Pb τb act e x.1.val _ i (by omega)]
+    exact (hr ⟨_, _⟩ _).1
+  have h2 : ∀ x : {b // act t b} × Q, (fun (i : Fin (t + 1 - start act x.1.val t)) j =>
+      recB r (start act x.1.val t + i) (x.1.val, j)) = measured Pb.H τb (bitWin Pp.H τp Pb.H τb
+        e x.1.val (start act x.1.val t) _ (start_add_le act x.1.val ht)) := fun x => by
+    funext i
+    rw [measured_bitWin Pp τp Pb τb act e x.1.val _ i (by omega)]
+    exact (hr ⟨_, _⟩ _).2
+  unfold Step.out recOut
+  rw [ite_eq_left ht, hx, hz]
+  refine congrArg _ (sympExt (funext fun x => ?_) (funext fun x => ?_))
+  · rw [(R.follows r).estx t ht x, hx, hz, Symp.x_mk, h2]
+    rfl
+  · rw [(R.follows r).estz t ht x, hx, hz, Symp.z_mk, h1]
+    rfl
 
 /-- **The outcome law of an adaptive computation is the ideal one**, if the output is exact under
 the noise. -/
@@ -250,25 +361,33 @@ theorem law_eq [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS Pp.H Pb.H τp �
     (hex : CircuitExactOutput Pp τp Pb τb C decP decB act e) {Ψ₀ : (β × Q → F2) → ℂ}
     (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) (h1 : sqNorm Ψ₀ = 1) {l : V → ℝ}
     (hl : R.HasIdealLaw Ψ₀ l) (hl1 : ∑ v, l v = 1) : R.law Ψ₀ = l := by
-  have h2 : ∀ r, ∃ w : ℝ, ∀ v, (∑ y with R.read r (decodeOut Pp τp Pb τb decB act e y) = v,
+  have h2 : ∀ r, ∃ w : ℝ, ∀ v, (∑ y with R.read r (recDecode Pb decB act r y) = v,
       ‖R.state Ψ₀ r D (y + fun x => outErr Pp τp Pb τb e x.1 x.2)‖ ^ 2) / R.ancNorm r D =
         w * l v := fun r => by
     obtain ⟨z, hz, h⟩ := hex (R.steps r) (R.follows r) (R.code r) (R.supp r) (R.F r) (R.G r)
       (R.round r) Ψ₀ hΨ₀
-    have h3 := fun v => h (R.read r) (R.logical r) v (recP r) (recB r)
-    by_cases hz0 : z = 0
-    · refine ⟨0, fun v => ?_⟩
-      have h4 := h3 v
-      rw [hz0, norm_zero, zero_pow two_ne_zero, zero_mul, ite_self] at h4
+    by_cases hc : Caused Pp τp Pb τb act e r ∧ z ≠ 0
+    · refine ⟨‖z‖ ^ 2 / R.ancNorm r D, fun v => ?_⟩
+      have h4 := h (R.read r) (R.logical r) v (recP r) (recB r)
+      have h5 := hc.1
+      unfold Caused at h5
+      rw [hl r hc.1 (hz hc.2) v, ite_eq_left h5] at h4
+      simp only [decodeOut_eq_recDecode hc.1] at h4
+      exact (congrArg (· / _) h4).trans (by ring)
+    · -- The record has probability zero
+      have h4 := h (fun _ => ()) (fun _ _ _ => rfl) () (recP r) (recB r)
+      have h5 : (if ∀ t : Fin D, ∀ b, (fun j => recP r t (b, j)) = outP Pp τp Pb τb act e t b ∧
+          (fun j => recB r t (b, j)) = outB Pp τp Pb τb act e t b then
+            ‖z‖ ^ 2 * ∑ y : β × Q → F2 with () = (),
+              ‖regIdeal (regSteps C Pp τp Pb τb act e (R.steps r)) Ψ₀ D y‖ ^ 2 else 0) = 0 := by
+        split_ifs with h6
+        · rw [not_not.1 fun h7 => hc ⟨h6, h7⟩, norm_zero, zero_pow two_ne_zero, zero_mul]
+        · rfl
+      rw [h5, filter_true_of_mem fun _ _ => rfl,
+        sum_eq_zero_iff_of_nonneg fun _ _ => by positivity] at h4
+      refine ⟨0, fun v => ?_⟩
       rw [zero_mul]
-      exact (congrArg (· / _) h4).trans (zero_div _)
-    · refine ⟨(if ∀ t : Fin D, ∀ b, (fun j => recP r t (b, j)) = outP Pp τp Pb τb act e t b ∧
-          (fun j => recB r t (b, j)) = outB Pp τp Pb τb act e t b then ‖z‖ ^ 2 else 0) /
-            R.ancNorm r D, fun v => ?_⟩
-      have h4 := h3 v
-      rw [hl r (hz hz0) v] at h4
-      refine (congrArg (· / _) h4).trans ?_
-      split_ifs <;> ring
+      exact (congrArg (· / _) (sum_eq_zero fun y _ => h4 y (mem_univ y))).trans (zero_div _)
   choose w hw using h2
   have h3 : ∀ v, R.law Ψ₀ v = (∑ r, w r) * l v := fun v => by
     rw [law, sum_mul]
@@ -330,16 +449,12 @@ theorem exists_adaptiveRun (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp 
       (∀ r t, (R.steps r t).U = U r t) ∧ R.read = read := by
   obtain ⟨F, G, hFG⟩ := exists_roundFaults (blockMat β Pp.H) (blockSched β τp) (blockMat β Pb.H)
     (blockSched β τb) (regErr e)
-  let mx : Record β Q Cp Cb act D → ∀ t, {b // act t b} × Q → F2 := fun r t =>
-    if h : t < D then (r ⟨t, h⟩).2.1 else 0
-  let mz : Record β Q Cp Cb act D → ∀ t, {b // act t b} × Q → F2 := fun r t =>
-    if h : t < D then (r ⟨t, h⟩).2.2 else 0
   exact ⟨{
-    steps := fun r t => noisyStep Pp τp Pb τb decP decB act e t (U r t) (mx r t) (mz r t)
+    steps := fun r t => noisyStep Pp τp Pb τb decP decB act e t (U r t) (recX r t) (recZ r t)
     F := fun _ => F
     G := fun _ => G
     read := read
-    follows := fun r => follows_noisyStep decP decB act e (U r) (mx r) (mz r)
+    follows := fun r => follows_noisyStep decP decB act e (U r) (recX r) (recZ r)
     code := hU
     supp := fun _ _ => faultSupports_one
     round := fun _ => hFG
@@ -348,8 +463,8 @@ theorem exists_adaptiveRun (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp 
     round_causal := fun _ _ _ _ => ⟨rfl, rfl⟩
     step_causal := fun t r r' h => by
       have h1 := hc t r r' (fun i hi => h i hi.le) (congrArg _ (h t le_rfl))
-      have h2 : mx r t = mx r' t := by simp only [mx, h t le_rfl]
-      have h3 : mz r t = mz r' t := by simp only [mz, h t le_rfl]
+      have h2 : recX r t = recX r' t := by simp only [recX, h t le_rfl]
+      have h3 : recZ r t = recZ r' t := by simp only [recZ, h t le_rfl]
       rw [h1, h2, h3]
     gate_causal := fun t r r' h h' => ⟨hc t r r' h h', rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ },
     fun _ _ => rfl, rfl⟩
@@ -383,8 +498,9 @@ noise. -/
 theorem AdaptiveRun.sum_abs_mean_law_le {C : CSSCode Q} {decP : ∀ T, Decoder (spacetime Pp T)}
     {decB : ∀ T, Decoder (spacetime Pb T)} {act : ℕ → β → Prop} [∀ t, DecidablePred (act t)]
     (hτ : IsMeasuringCSS Pp.H Pb.H τp τb) {I E : Type*} [Fintype I] [Fintype E] {O : Type}
-    [Fintype O] {er : I → E → RegLoc β Q Cp Cb S D → Pauli2} {μ : I → ℝ} (hμ : ∀ Φ, 0 ≤ μ Φ)
-    (hμ1 : ∑ Φ, μ Φ = 1) {κ : I → E → ℝ} (hκ : ∀ Φ e, 0 ≤ κ Φ e) (hκ1 : ∀ Φ, ∑ e, κ Φ e = 1)
+    [Fintype O] [DecidableEq O] {er : I → E → RegLoc β Q Cp Cb S D → Pauli2} {μ : I → ℝ}
+    (hμ : ∀ Φ, 0 ≤ μ Φ) (hμ1 : ∑ Φ, μ Φ = 1) {κ : I → E → ℝ} (hκ : ∀ Φ e, 0 ≤ κ Φ e)
+    (hκ1 : ∀ Φ, ∑ e, κ Φ e = 1)
     (run : ∀ Φ e, AdaptiveRun Pp τp Pb τb C decP decB act (er Φ e) O)
     (hU : ∀ Φ e r (t : Fin D), ((run Φ e).steps r t).U ∈ Matrix.unitaryGroup _ ℂ)
     {Ψ₀ : (β × Q → F2) → ℂ} (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace)

@@ -1519,6 +1519,7 @@ import FTQCLean.FT.Tower.CoherentCliffordTower
 import FTQCLean.FT.Tower.DelayedFeedForward
 import FTQCLean.FT.Tower.TwirledNoise
 import FTQCLean.Binary.PlantedTreeShape
+import FTQCLean.Clifford.CSSEncoding
 import FTQCLean.Codes.Quantum.SteaneMultiBlockTransversal
 import FTQCLean.FT.ExRec.HilbertPerBlock
 import FTQCLean.FT.ExRec.HilbertPerBlockCode
@@ -1697,6 +1698,11 @@ import FTQCLean.Crypto.VerifiableSharingSchedule
 import FTQCLean.FT.ExRec.HilbertMemoryCompile
 import FTQCLean.FT.ExRec.HilbertMemoryViewNoise
 import FTQCLean.FT.CodeGrowthStep
+import FTQCLean.FT.ConstantOverheadCompile
+import FTQCLean.FT.ConstantOverheadCorrection
+import FTQCLean.FT.ConstantOverheadEncoder
+import FTQCLean.FT.ConstantOverheadProgram
+import FTQCLean.FT.ConstantOverheadUniversal
 import FTQCLean.FT.KnillTopComputation
 import FTQCLean.FT.KnillUniversal
 import FTQCLean.FT.SurfaceGrowthMerge
@@ -1724,3 +1730,4 @@ import FTQCLean.FT.ExRec.HilbertMemoryMPAlgebra
 import FTQCLean.FT.ExRec.HilbertMemoryMPRects
 import FTQCLean.FT.SurfaceFactoryDelivery
 import FTQCLean.FT.SurfaceRegisterCNOT
+import FTQCLean.FT.Tower.WordMap
