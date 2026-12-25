@@ -256,3 +256,82 @@ elementary by hand.
 - For every `t`, Lemmas B and C can be done with `PowerSeries`: composition with
   `z = −s/(4+3s)`, and residues as coefficient extraction. The cubic identities are then
   `ring`. Not started.
+
+## 9. The even-distance part: no `((n, K ≥ 2, 2t + 2))` for `n ≤ 6t + 3`
+
+This is the `l = 5` case of Rains' Theorem 15: `d ≤ 2m + 2` at `n = 6m + 4`, i.e. distance
+`2t + 2` needs `n ≥ 6t + 4`. Exact LPs show infeasibility at `n = 6t + 3` and feasibility at
+`6t + 4` for `t ≤ 4` (`qhb/rains_exact_lp.py`). As in the odd case, the exact duals of the relaxed
+program (for `t ≤ 6`) have:
+- `w_i = 0` exactly for `i ≥ d`;
+- `wB_{2k} = wB_{2k+1}`;
+- `wS` supported on even indices.
+
+This forces a product form, here with no free constants.
+
+**Theorem (even distance).** Let `t ≥ 0`. No qubit code `((n, K, 2t + 2))` with `K ≥ 2` and
+`n ≤ 6t + 3` exists, impure and nonadditive codes included. (`t = 0` is "no `((3, 2, 2))`".)
+
+**The certificate** (`n = 6t + 3`, `d = 2t + 2`, `r = n − 1`). Put
+
+    Dm(i) = ∏_{k=t+1}^{3t+1} (i − 2k),     Dp(i) = ∏_{k=t+1}^{3t+1} (i − 2k − 1) = Dm(i − 1),
+    g = −(Dp + Dm)/2,    h = (Dm − Dp)/2,
+
+and take `wB = 4^{−n} K g` and `wS = 4^{−n} K h`, i.e. `g = ∑ wB_j K_j` and `h = ∑ wS_j K_j`.
+
+**Lemma D.** Write `X_m = 2^{2t} (3t+1−m)!/(t−m)!` for `0 ≤ m ≤ t`. Then:
+- `2^r wB_{2m} = 2^r wB_{2m+1} = X_m`;
+- `2^r wS_{2m} = 2 X_m` and `wS_{2m+1} = 0`;
+- all entries with index `> 2t + 1` vanish;
+- `w_{2m} = w_{2m+1} = X_m > 0`, and `w_i = 0` for `i ≥ 2t + 2`.
+
+*Proof.*
+1. **Vanishing of `w`, and its values.** For `i ≥ d`, `g − (−1)^i h` equals `−Dm(i)` (even `i`) or
+   `−Dp(i)` (odd `i`). Both vanish on `[2t+2, 6t+3]` with the matching parity. For `i = 2m ≤ 2t`,
+   `−Dm(2m) = 2^{2t+1}(3t+1−m)!/(t−m)! = 2X_m`. Likewise `−Dp(2m+1) = −Dm(2m) = 2X_m`. So
+   `w_i = 2X_m − 2^r wB_i = X_m` once the values of `wB` are established.
+2. **`wB` and `wS`.** By inversion it suffices to show
+   `∑_j 2^r wB_j K_j(i) = 2^r g(i)` and `∑_j 2^r wS_j K_j(i) = 2^r h(i)`.
+   - Write `X_m = 2^{2t}(2t+1)!·C(2t+1+l, l)` with `l = t − m`. Indexing from the top,
+     `r' = 2t + 1 − j`, the generating functions are:
+     - for `wB`: `(1+z) ∑_l C(2t+1+l, l) z^{2l} = (1−z)^{−2t−2}(1+z)^{−2t−1}`;
+     - for `wS`: `2z ∑_l C(2t+1+l, l) z^{2l} = 2z (1−z²)^{−2t−2}`.
+   - Hence the left sides, divided by `2^{2t}(2t+1)!`, are
+     - `[z^{2t+1}] (1+3z)^{n−i} (1−z)^{i−2t−2} (1+z)^{−2t−1}`, and
+     - `2[z^{2t+1}] z (1+3z)^{n−i} (1−z)^{i−2t−2} (1+z)^{−2t−2}`.
+   - Substitute `z = −s/(4+3s)`, as in Lemma B. Because `n = 6t + 3`, every power of `4 + 3s`
+     cancels exactly. With `u = s(2+s)`, the left sides become:
+     - `−2^{6t+3} Res_s (1+s)^{i−2t−2} s^{−2t−2} (2+s)^{−2t−1}`, and
+     - `+2^{6t+3} Res_s (1+s)^{i−2t−2} s^{−2t−1} (2+s)^{−2t−2}`.
+3. **Right sides.** `Dm(i) = 2^{2t+1}(2t+1)! C(i/2 − t − 1, 2t + 1)`. With `1 + y = (1+s)²`,
+   `C(α, m) = 2 Res (1+s)^{2α+1} u^{−m−1}`, which gives:
+   - `Dm = 2^{2t+2}(2t+1)! Res (1+s)^{i−2t−1} u^{−2t−2}`;
+   - `Dp = 2^{2t+2}(2t+1)! Res (1+s)^{i−2t−2} u^{−2t−2}`.
+
+   So:
+   - `Dp + Dm = 2^{2t+2}(2t+1)! Res (1+s)^{i−2t−2} (2+s) u^{−2t−2}`
+     `= 2^{2t+2}(2t+1)! Res (1+s)^{i−2t−2} s^{−2t−2}(2+s)^{−2t−1}`;
+   - `Dm − Dp = 2^{2t+2}(2t+1)! Res (1+s)^{i−2t−2} s u^{−2t−2}`
+     `= 2^{2t+2}(2t+1)! Res (1+s)^{i−2t−2} s^{−2t−1}(2+s)^{−2t−2}`.
+
+   These are the same integrands as on the left. The constants agree:
+   `2^r·(1/2)·2^{2t+2}(2t+1)! = 2^{2t}(2t+1)!·2^{6t+3}`, since `2^r = 2^{6t+2}`.
+   No cubic identity is needed. ∎
+
+**Proof of the theorem.**
+- The certificate satisfies (L1)–(L4) at `n = 6t + 3`:
+  - (L1): `wB_j = 0` for `j ≥ 2t + 2 = d`;
+  - (L2): `wS ≥ 0`;
+  - (L3): `w_0 = X_0 > 0`;
+  - (L4): `w ≥ 0`.
+- So no `((6t + 3, 2, 2t + 2))` code exists.
+- The padding lift of §6 excludes every shorter length.
+- `K > 2` reduces to `K = 2` by a subcode. ∎
+
+**Checks** (`qhb/rains_even_closed_form.py`): (L1)–(L4) and the support pattern hold exactly for
+`t ≤ 40`, including `t = 0`. All closed forms of Lemma D hold exactly for `t = 0..30`.
+
+**Status of Rains' Theorem 15.** The odd part (§§1–6) and the even part (§9) together give the
+full length bound: `d ≤ 2m + 1` for `n = 6m − 1 + l`, `l < 5`, and `d ≤ 2m + 2` for `l = 5`.
+Both hold for every qubit code with `K ≥ 2`. The "Moreover" statement (codes at `n = 6m − 1`,
+`d = 2m + 1`, are even subcodes of self-dual codes, so `K = 2`) is not treated.
