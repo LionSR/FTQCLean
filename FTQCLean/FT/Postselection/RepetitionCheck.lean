@@ -125,7 +125,16 @@ theorem sect_physC (Ps : ℕ → Params N) (h0 : ∀ r, alpha (Ps r) ≠ 0)
     rw [physC, sect_round_eq, sect_checkZ, hb, ih, act_smul, act_smul_ops, run_succ_right,
       zero_add, prod_range_succ, smul_smul]
 
-/-- **The repetition memory with a logical check before each round.** -/
+/-- **The repetition memory with a logical check before each round.** With an ideal decoded
+logical check before each noisy round (`X`-type data faults and misreports, all at most `q`;
+no `Z` or `CNOT` faults), and `2 (2N + 1) q ≤ 1/128`,
+`|v(1…1)| ≤ (256/25)(N + 3)(16η)^{N+1} ‖(v(0…0), v(1…1))‖` for every number `M` of rounds,
+where `v` is the accepted vector, `η = 8 (2N + 1) q`, and the norms are those of the
+no-syndrome sector. This is a ratio of amplitudes, not a probability.
+
+The instance is degenerate: the check resets the wrong slice to `0` before every round (the
+killed slices of `sliced_bound_code` are exactly `0`), so this is in effect a one-round bound,
+and the contraction of killed slices is not exercised. -/
 theorem repetition_check_bound (Ps : ℕ → Params N) {q : ℝ} (hP : ∀ r, (Ps r).Bounded q)
     (hx : 2 * (2 * N + 1) * q ≤ 1 / 128) (M : ℕ) :
     ‖qv 0 (sect (physC Ps M zstate)) 0‖ ≤
