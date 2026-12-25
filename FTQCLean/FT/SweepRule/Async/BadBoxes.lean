@@ -8,9 +8,6 @@ import FTQCLean.FT.SweepRule.Async.Zones
 /-!
 # The probability that given boxes are bad
 
-**Work in progress: this file does not compile yet**, and no other file imports it. The statements from
-`exists_separated` on, with `sum_bad_le`, are not proved.
-
 The active faces are independent with the rate `q`. The new errors are local stochastic with the
 rate `p`, and independent of the active faces.
 
@@ -207,8 +204,11 @@ theorem exists_separated (K : ℕ) (R : Finset (Fin T × Vertex d n)) :
       · rw [card_insert_of_notMem hzS] at this
         omega
       · rintro ⟨h1, h2⟩
-        rcases mem_insert.1 ha with rfl | ha <;> rcases mem_insert.1 hb with rfl | hb
-        exacts [hab rfl, hc b hb h1.symm h2.symm, hc a ha h1 h2, hsep a ha b hb hab ⟨h1, h2⟩]
+        rcases mem_insert.1 ha with ha | ha <;> rcases mem_insert.1 hb with hb | hb
+        · exact hab (ha.trans hb.symm)
+        · exact hc b hb (ha ▸ h1.symm) (ha ▸ h2.symm)
+        · exact hc a ha (hb ▸ h1) (hb ▸ h2)
+        · exact hsep a ha b hb hab ⟨h1, h2⟩
     refine mem_biUnion.2 ⟨z', hz', mem_image.2 ⟨fun i => ⟨(w i + K).toNat, ?_⟩, mem_univ _,
       Prod.ext h1 ?_⟩⟩
     · have := abs_le.1 (hw i)
@@ -218,10 +218,11 @@ theorem exists_separated (K : ℕ) (R : Finset (Fin T × Vertex d n)) :
       congr 2
       funext i
       have := abs_le.1 (hw i)
+      change (((w i + K).toNat : ℕ) : ℤ) - K = w i
       omega
   refine ⟨S, mem_powerset.1 hSR, hsep, (card_le_card hcov).trans ?_⟩
-  rw [mul_comm]
-  refine card_biUnion_le_card_mul _ _ _ fun z _ => card_image_le.trans (le_of_eq ?_)
+  refine (card_biUnion_le_card_mul _ _ ((2 * K + 1) ^ d) fun z _ => ?_).trans_eq (mul_comm _ _)
+  refine card_image_le.trans (le_of_eq ?_)
   rw [card_univ, Fintype.card_pi, prod_const, Fintype.card_fin, card_univ, Fintype.card_fin]
 
 section Joint
@@ -244,14 +245,20 @@ theorem sum_errorBad_le (hP : IsLocalStochastic P fun _ => p) (hp : 0 ≤ p) (hs
   let Z : Fin M × Vertex d n → Finset (Loc T d L) := fun z => zone T n B (g + R + 2) (z.1, z.2)
   refine (hP.sum_le_prod_of_disjoint_witness S (fun z => (Z z).image singleton) _
     fun Ψ hΨ => ?_).trans ?_
-  · choose! l hl hl' using fun z hz => exists_fault (hΨ z hz)
-    refine ⟨fun z => {l z}, fun z hz => ⟨mem_image_of_mem _ (hl z hz),
-      singleton_subset_iff.2 (hl' z hz)⟩, fun z hz z' hz' hne => ?_⟩
-    refine disjoint_singleton.2 fun h => ?_
-    exact disjoint_left.1 (disjoint_zone (T := T) (B := B) hL hK
-      (z := ((z.1 : ℕ), z.2)) (z' := ((z'.1 : ℕ), z'.2))
-        fun h => hS z hz z' hz' hne ⟨Fin.ext h.1, h.2⟩) (hl z hz) (h ▸ hl z' hz')
-  · refine prod_le_pow_card _ _ _ fun z _ => ?_
+  · choose l hl hl' using fun z : S => exists_fault (hΨ z.val z.property)
+    refine ⟨fun z => if h : z ∈ S then {l ⟨z, h⟩} else ∅,
+      fun z hz => ?_, fun z hz z' hz' hne => ?_⟩
+    · beta_reduce
+      rw [dite_eq_left hz]
+      exact ⟨mem_image_of_mem _ (hl ⟨z, hz⟩), singleton_subset_iff.2 (hl' ⟨z, hz⟩)⟩
+    · beta_reduce
+      rw [dite_eq_left hz, dite_eq_left hz']
+      refine disjoint_singleton.2 fun h => ?_
+      exact disjoint_left.1 (disjoint_zone (T := T) (B := B) hL hK
+        (z := ((z.1 : ℕ), z.2)) (z' := ((z'.1 : ℕ), z'.2))
+          fun h => hS z hz z' hz' hne ⟨Fin.ext h.1, h.2⟩) (hl ⟨z, hz⟩) (h ▸ hl ⟨z', hz'⟩)
+  · rw [← prod_const]
+    refine prod_le_prod₀ (fun z _ => sum_nonneg fun _ _ => prod_nonneg fun _ _ => hp) fun z _ => ?_
     rw [sum_image fun _ _ _ _ h => singleton_injective h]
     simp only [prod_singleton, sum_const, nsmul_eq_mul]
     exact mul_le_mul_of_nonneg_right (by exact_mod_cast card_zone_le hL hs _) hp
@@ -274,11 +281,14 @@ theorem sum_bad_separated_le (h0 : 0 ≤ q) (h1 : q ≤ 1) (hP : IsLocalStochast
       ClockBad (active' Φ) n B g R ((z.1 : ℕ), z.2) ∨ E z Ψ) ≤
         ∏ z ∈ S, (a + if E z Ψ then 1 else 0) := by
     intro Ψ
-    rw [prob_forall S (U := fun z => zone T n B (g + R + 2) ((z.1 : ℕ), z.2))
+    have hind := prob_forall (r := fun _ : Act T d L => q) S
+      (U := fun z => zone T n B (g + R + 2) ((z.1 : ℕ), z.2))
+      (G := fun z Φ => ClockBad (active' Φ) n B g R ((z.1 : ℕ), z.2) ∨ E z Ψ)
       (fun z hz z' hz' hne => disjoint_zone (NeZero.pos L) hK
         fun h => hS z hz z' hz' hne ⟨Fin.ext h.1, h.2⟩)
-      fun z _ Φ Φ' h => or_congr_left (onlyOn_clockBad _ Φ Φ' h)]
-    refine prod_le_prod (fun z _ => prob_nonneg (fun _ => h0) fun _ => h1) fun z _ => ?_
+      fun z _ Φ Φ' h => or_congr_left (onlyOn_clockBad ((z.1 : ℕ), z.2) Φ Φ' h)
+    refine hind.trans_le ?_
+    refine prod_le_prod₀ (fun z _ => prob_nonneg (fun _ => h0) fun _ => h1) fun z _ => ?_
     refine (prob_or_le (fun _ => h0) fun _ => h1).trans (add_le_add
       (prob_clockBad_le h0 h1 hs hg _ ?_) (le_of_eq ?_))
     · exact (Nat.mul_le_mul_right B z.1.isLt).trans hT
@@ -324,10 +334,10 @@ theorem sum_bad_le (h0 : 0 ≤ q) (h1 : q ≤ 1) (hP : IsLocalStochastic P fun _
       0 ≤ faultWeight (fun _ => q) ω.1 * P ω.2 := fun ω =>
     mul_nonneg (faultWeight_nonneg (fun _ => h0) (fun _ => h1) _) (hP.nonneg _)
   have he : 0 ≤ errorBound d s g R B p := mul_nonneg (Nat.cast_nonneg _) hp
-  calc _ ≤ _ := sum_le_sum_of_subset_of_nonneg (fun ω hω => mem_filter.2 ⟨mem_univ _,
-        fun z hz => (mem_filter.1 hω).2 z (hSV hz)⟩) fun ω _ _ => hW ω
-    _ ≤ _ := sum_bad_separated_le h0 h1 hP hp hs hg hK hT hS
-    _ ≤ (η ^ (2 * K + 1) ^ d) ^ #S :=
+  refine le_trans (sum_le_sum_of_subset_of_nonneg (fun ω hω => ?_) fun ω _ _ => hW ω)
+    ((sum_bad_separated_le h0 h1 hP hp hs hg hK hT hS).trans ?_)
+  · exact mem_filter.2 ⟨mem_univ _, fun z hz => (mem_filter.1 hω).2 z (hSV hz)⟩
+  calc _ ≤ (η ^ (2 * K + 1) ^ d) ^ #S :=
         pow_le_pow_left₀ (add_nonneg (clockBound_nonneg h0 h1) he) hη _
     _ ≤ _ := by
         rw [← pow_mul]
