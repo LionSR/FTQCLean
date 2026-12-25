@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.FT.Transversal
+import FTQCLean.Pauli.Product
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing
 
 /-!
@@ -73,41 +74,24 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Operators fixing a state -/
 
+/-- The Pauli operators that fix the vector `φ`. -/
+private def fixing (φ : (ι → F2) → ℂ) : Subgroup (Pauli ι) where
+  carrier := {P | Pauli.toMatrix P *ᵥ φ = φ}
+  mul_mem' {P Q} hP hQ := by
+    rw [Set.mem_ofPred_eq] at hP hQ ⊢
+    rw [map_mul, ← mulVec_mulVec, hQ, hP]
+  one_mem' := by simp
+  inv_mem' {P} hP := by
+    rw [Set.mem_ofPred_eq] at hP ⊢
+    conv_lhs => rw [← hP, mulVec_mulVec, ← map_mul, inv_mul_cancel, map_one, one_mulVec]
+
 /-- The vectors `x` whose `X`-type operator `X^x` fixes `φ`. -/
-def fixX (φ : (ι → F2) → ℂ) : Submodule F2 (ι → F2) where
-  carrier := {x | Pauli.toMatrix (Pauli.ofX x : Pauli ι) *ᵥ φ = φ}
-  add_mem' {x y} hx hy := by
-    have hx' : Pauli.toMatrix (Pauli.ofX x : Pauli ι) *ᵥ φ = φ := hx
-    have hy' : Pauli.toMatrix (Pauli.ofX y : Pauli ι) *ᵥ φ = φ := hy
-    change Pauli.toMatrix (Pauli.ofX (x + y) : Pauli ι) *ᵥ φ = φ
-    rw [GenPauli.ofX_add, map_mul, ← mulVec_mulVec, hy', hx']
-  zero_mem' := by
-    change Pauli.toMatrix (Pauli.ofX 0 : Pauli ι) *ᵥ φ = φ
-    simp
-  smul_mem' c x hx := by
-    have hx' : Pauli.toMatrix (Pauli.ofX x : Pauli ι) *ᵥ φ = φ := hx
-    change Pauli.toMatrix (Pauli.ofX (c • x) : Pauli ι) *ᵥ φ = φ
-    rcases (by decide : ∀ c : F2, c = 0 ∨ c = 1) c with rfl | rfl
-    · simp
-    · rwa [one_smul]
+def fixX (φ : (ι → F2) → ℂ) : Submodule F2 (ι → F2) :=
+  Pauli.xVectors (fixing φ)
 
 /-- The vectors `z` whose `Z`-type operator `Z^z` fixes `φ`. -/
-def fixZ (φ : (ι → F2) → ℂ) : Submodule F2 (ι → F2) where
-  carrier := {z | Pauli.toMatrix (Pauli.ofZ z : Pauli ι) *ᵥ φ = φ}
-  add_mem' {x y} hx hy := by
-    have hx' : Pauli.toMatrix (Pauli.ofZ x : Pauli ι) *ᵥ φ = φ := hx
-    have hy' : Pauli.toMatrix (Pauli.ofZ y : Pauli ι) *ᵥ φ = φ := hy
-    change Pauli.toMatrix (Pauli.ofZ (x + y) : Pauli ι) *ᵥ φ = φ
-    rw [GenPauli.ofZ_add, map_mul, ← mulVec_mulVec, hy', hx']
-  zero_mem' := by
-    change Pauli.toMatrix (Pauli.ofZ 0 : Pauli ι) *ᵥ φ = φ
-    simp
-  smul_mem' c x hx := by
-    have hx' : Pauli.toMatrix (Pauli.ofZ x : Pauli ι) *ᵥ φ = φ := hx
-    change Pauli.toMatrix (Pauli.ofZ (c • x) : Pauli ι) *ᵥ φ = φ
-    rcases (by decide : ∀ c : F2, c = 0 ∨ c = 1) c with rfl | rfl
-    · simp
-    · rwa [one_smul]
+def fixZ (φ : (ι → F2) → ℂ) : Submodule F2 (ι → F2) :=
+  Pauli.zVectors (fixing φ)
 
 theorem mem_fixX {φ : (ι → F2) → ℂ} {x : ι → F2} :
     x ∈ fixX φ ↔ Pauli.toMatrix (Pauli.ofX x : Pauli ι) *ᵥ φ = φ :=
