@@ -47,7 +47,9 @@ The quantities to compare with the sources:
 * Ng–Preskill, arXiv:0810.4953v1, eq. (27): `ε² = C max_Loc ∫_{1,Loc} ∫_{2,All} |Δ̄(1,2)|`, and for
   critical baths eq. (36), `D + z < 2δ`. "If it is not satisfied, then scalable quantum computing
   might still be possible, but our version of the threshold theorem does not guarantee it."
-* Novais–Mucciolo–Baranger, arXiv:quant-ph/0607155v2, eq. (14), `dλ*/dℓ = (D + z − 2δ) λ*`, and
+* Novais–Mucciolo–Baranger, arXiv:quant-ph/0607155v2, eq. (14), printed as
+  `dλ*_α/dℓ = (D + z − dim[F_α]) λ*_α`, with the critical condition `D + z = 2δ` in the next
+  sentence, and
   "An important question that remains open is if there is also a "lower critical dimension",
   namely a criterion for the impossibility of proving resilience."
 
@@ -101,20 +103,38 @@ So each averaged state is within trace norm `2 TV(N, unif_V) ≤ √η` of
 `n π_min ≥ (4c/π²) λ² d_max^{D−2α}`. So `η ≤ ε'` as soon as
 `2 n π_min ≥ log n + log(1/log(1 + ε'))`, i.e. for
 `d_max^{D−2α} ≳ (π²/(8cλ²)) (D log d_max + log(1/ε'))`. This holds for all large systems when
-`2α < D`, for every `λ > 0`. For the toric code (`D = 2`, `n = 2L²`, `d_max ≤ L`) with `α < 1`,
+`2α < D`, for every `λ ≤ π/4`. For the toric code (`D = 2`, `n = 2L²`, `d_max ≤ L`) with `α < 1`,
 `L^{2−2α} ≥ (π²/(16 λ²)) (log(2L²) + log(1/log(1 + ε')))` suffices.
 
 **Quenched form.** `TD(ψ, E_ε ρ_ε) ≤ E_ε TD(ψ, ρ_ε)` (convexity). So the theorem implies that,
 for every recovery, one of `ψ_±` has expected trace distance at least `(1 − √η)/2` over the signs.
 Hence it is at least `(1 − √η)/4` with probability at least `(1 − √η)/4`.
 
-**What it shows.** For random-sign (zero mean field) pair couplings with fresh signs, the
-threshold side `2α > D` (`random_sign_power_law_memory`) is sharp: for `2α < D` no code with an
-even-weight `Z`-logical, no decoder and no recovery survives even one noise period on large
-systems, for every `λ > 0`. The couplings are the natural uniform-magnitude ones between data
-qubits only; no ancilla and no adversarial choice of magnitudes is used. This answers, for this
-model, the "lower critical dimension" question of Novais–Mucciolo–Baranger: the two critical
-dimensions coincide at `2α = D`, away from the marginal case.
+**The range of `λ`** (referee point 1). The step `(1 − 2π)² ≤ e^{−4π}` needs `π_ij ≤ 1/2` for
+every pair, so the argument as written needs `λ ≤ π/4` for the couplings `g = λ d^{−α}`. For larger
+`λ`, either keep in the cut only the pairs at distance `≥ d₀(λ)` (this costs a constant), or, as
+in the Lean, take the couplings `g = min(λ, 1/2) (1 + d)^{−max(α, 0)}`. These lie in the class
+`|g| ≤ λ (1 + d)^{−α}` of the threshold theorem, so the converse holds for every `λ > 0` in the
+sense of that class.
+
+**Even weight is necessary** (referee). For odd `L`, a `Z̄` along one cycle has odd weight, and
+`Z^𝟙` (all edges) is a logical operator that commutes with every `Z^N`. Its eigenvalue survives the
+noise exactly, so one logical bit is kept. The Lean uses `Z̄` along a loop of both windings, which
+has weight `2L`. The pair of states `ψ, Z̄ψ` it uses is therefore not protected for any `L`.
+
+**What it shows.** For random-sign (zero mean field) pair couplings with fresh signs, for `D = 2`
+the threshold side `2α > D` (`random_sign_power_law_memory`, in Lean only for the 2D toric code) is
+sharp. For `2α < D`, no code with an even-weight `Z`-logical, no decoder and no recovery survives
+even one noise period on large systems. In a simple classical-sign model, this is the analogue of
+the "lower critical dimension" question of Novais–Mucciolo–Baranger; there it coincides with the
+upper critical dimension at `2α = D`, away from the marginal case. NMB ask the question for a
+quantum bath with dynamics (`z`), which this model does not have.
+
+**Prior work** (checked from the abstracts only). J. P. Clemens, S. Siddiqui and
+J. Gea-Banacloche, Phys. Rev. A 69, 062313 (2004), find for concatenated CSS codes a threshold that
+depends on the correlation strength and goes to zero for perfect correlation. R. Klesse and
+S. Frank, arXiv:quant-ph/0505153, find that spin-boson correlations strongly hamper CSS codes. In
+neither abstract did I find a power-law exponent criterion or a converse of this form.
 
 **What it does not show.**
 
@@ -131,14 +151,31 @@ dimensions coincide at `2α = D`, away from the marginal case.
 * Quantum baths with non-commuting couplings (Ng–Preskill's setting). Here the couplings commute
   within a period.
 
-## 3. Lean estimate
+## 3. Lean
 
-About 450 lines on top of `RandomSigns.lean`, `SignExpansion.lean` and the trace-distance tools:
+`FTQCLean/FT/Sweep/RandomSignFailure.lean` (about 850 lines) proves the theorem for the toric code
+(`D = 2`) in the model of `random_sign_power_law_memory`:
 
-* the Fourier bound on `𝔽₂^n` (Parseval on the even-weight subspace, the product formula for the
-  characteristic function of a sum of independent Bernoulli pair vectors, the binomial sum), about
-  200 lines; the library's Walsh–Fourier files under `ForMathlib/Combinatorics` may shorten it;
-* the averaged noise period as `E_N Z^N · Z^N`, reusing `average_sign`, about 80 lines;
-* the two-input indistinguishability and the recovery bound, as in `power_law_no_memory`, about
-  120 lines;
-* the size estimate on the torus, about 50 lines.
+* `random_sign_no_memory`: for every `lam > 0`, `α` and `L ≥ 2`, the terms `Z_s Z_{s'}` with
+  `g = min lam (1/2) (1 + d)^(-max α 0)` (in the class `|g| ≤ lam (1 + d)^(-α)`), and two orthogonal
+  code states `ψ`, `Z̄ψ` (`Z̄` a loop of both windings, weight `2L`): after one averaged data
+  period the trace distance is at most `η_L`. For every positive trace-preserving recovery, one input
+  ends at trace distance at least `(1 - η_L) / 2`.
+* `tendsto_eta_zero`: `η_L → 0` for `α < 1`.
+
+In place of Parseval, the proof bounds the trace norm by the sum of the norms of the entries. That
+gives `η = 2((1 + q)^m - 1)` instead of `√η`. The statement is about one period applied to a code
+state, followed by a recovery. It is not stated for the full circuit of `randomSignState`.
+
+**The full circuit** (referee point 2, not in Lean). In the library's round, extraction, with its
+own averaged noise, comes before the data period. Extraction and the averaged `Z`-type channels
+commute with conjugation by `Z̄ ⊗ 1`. `Z̄` commutes with the measured checks, and the `Z`'s it
+propagates to each check ancilla cancel in pairs. So the joint state of data and records before
+the data period satisfies `σ_− = Z̄ σ_+ Z̄`. The entrywise bound works for any mixed state σ, since
+`|σ_{ab}| ≤ (σ_aa + σ_bb)/2`. The rest of the circuit is a channel, so the bound carries over to
+`randomSignState` with records. In Lean this needs three things:
+- the `Z̄`-covariance of the noisy extraction round at the matrix level, from `layer_pauli`,
+  `readK_pauli` and `faultyOperator_eq` in `ToricPropagation.lean`;
+- the mixed-state form of `traceDistance_periodAverage_le`;
+- the channel form of the later rounds (`Preserves`).
+My estimate is 400–600 more lines.
