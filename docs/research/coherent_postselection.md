@@ -122,7 +122,8 @@ accepted with a conditional failure probability that does not grow with `k`.
   * So no threshold theorem for postselected computation of unbounded size holds under local
     stochastic noise. This makes AGP's i.i.d. restriction necessary, not a convenience. AGP say
     so informally (§3); I know of no written counterexample, and it is likely folklore.
-* **Claim B2 (coherent version, on paper, not in Lean).** The analogue for Gottesman's local
+* **Claim B2 (coherent version; proved in Lean as `CoherentNoThreshold.exists_accepted_fails`,
+  with a bath counter in place of the `w` record qubits).** The analogue for Gottesman's local
   coherent noise with a shared bath. It needs only about `π/(2q)` locations, compared with `1/ε` in
   B1.
   * *Circuit.*
@@ -164,7 +165,8 @@ accepted with a conditional failure probability that does not grow with `k`.
     assumption: a bath without memory across checks (Markovian), a restriction on correlations as
     in AGP 0703264 §4.2, or a cap on the size of each postselected block. Case (A) is the case with
     a cap.
-  * *Lean.* About 400 lines (qubit registers, the rotations, the branch computation). Not approved.
+  * *Lean.* Done: `FTQCLean/FT/Postselection/CoherentNoThreshold.lean`. It uses a global bath
+    counter in place of the `w` record qubits; no checks, code or locality are modelled.
 
 ## Proposed Lean steps
 
@@ -363,8 +365,9 @@ noise … but we will not attempt an analysis of non-stochastic noise in this pa
   qubits, is theirs and not more generous. The construction also works in the stricter model
   (L′).
 
-**AGP's postselection.** Quotes are from quant-ph/0703264v2.
-* Their Theorem 1 (§9) bounds the error of the simulation, with the analysis conditioned on
+**AGP's postselection.** Quotes are from quant-ph/0703264v2. They were checked against the PDF
+text on 2026-12-25: §2, §4, §8, eq. (68), §13 and §14 are word for word.
+* Their threshold theorem (§9) bounds the error of the simulation, with the analysis conditioned on
   acceptance: Lemma 6 bounds "Prob(I_r bad | global acceptance)". It has no hypothesis on the
   acceptance probability.
 * In their scheme only ancilla *preparation* is postselected: "the purpose of the postselected
@@ -378,7 +381,16 @@ noise … but we will not attempt an analysis of non-stochastic noise in this pa
   times *within one postselected unit*. In AGP's architecture every postselected unit has a size
   that depends on `q` but not on the circuit, so `M` is bounded. Then
   `P(accept ∧ not F) ≥ cos^{2M} θ'` per attempt, and the conditional failure stays of order
-  `q^{2w}`. So (E) does not touch AGP's architecture, even with local baths. It concerns
+  `q^{2w}`. So (E) does not touch AGP's architecture, even with local baths.
+  * **The protocol with restarts.** AGP analyse conditioning on *global* acceptance (§3, §12.1.4),
+    while the protocol restarts only the rejected preparation (§2). Under i.i.d. noise the two
+    pictures agree; under a bath with memory they need not. Statements in (E) and (F) about "AGP's
+    architecture" are about the protocol with restarts, analysed attempt by attempt with bounds
+    valid for every bath state, not about AGP's global conditioning as written.
+  * **A caveat on "bounded".** A unit's size `L_k` grows with the level `k`, and `k` grows near
+    AGP's threshold. Inside one unit, (E)'s bias applies once `M q² ≫ 2^{k+1} log(1/q)`. See
+    `coherent_teleportation_scoping.md`, §3.
+* (E) concerns
   **unbounded postselection**, where one postselected unit grows with the computation: a fully
   postselected computation, or a postselected memory or preparation of unbounded duration.
 
@@ -414,22 +426,41 @@ C4) and `F` its support. Let `a` be a physical ancilla that is measured, and pos
     block within `O(k)` rounds: level-1 checks connect qubits inside a level-1 block, and
     transversal gates connect blocks.
   * After those rounds, `B_a` knows whether the fault set is exactly `F`.
-* **The bias.** Before each of its `M` measurements, a location on `a` applies a rotation by
-  `θ' ≤ q` of `a`, controlled on "fault set ≠ F" in `B_a`.
+  * A record may arrive twice, by different paths. A copy by `XOR` would then cancel it. The relay
+    therefore uses a reversible copy that marks what has been received, or keeps a growing log;
+    the baths have no size limit, so this is a permutation of bath basis states.
+* **The bias.** Before each check measurement made after the record has arrived, a location on
+  the measured ancilla `a` applies a rotation by `θ' ≤ q` of `a`, controlled on "fault set ≠ F" in
+  `B_a`.
+  * **Fresh ancillas.** Terhal–Burkard's ancillas are fresh ("prepared off-line in the exact
+    computational state"), and the baths a qubit meets may change over time (their §4). So the
+    construction does not use one ancilla reused `M` times. Each check measurement uses an ancilla
+    whose bath receives the record at its first gate with the data. This uses only the local bath
+    assumption.
+  * **Measurements.** In Terhal–Burkard §1.4 a measurement becomes a coherent copy into a record
+    qubit that then has no bath. The bias acts on the ancilla before that copy, while it still has
+    a bath, so it is allowed.
   * Every branch other than "exactly `F`" then gives a nontrivial outcome with probability
     `sin² θ'` at each measurement, and is rejected.
   * The branch "exactly `F`" is never rotated.
 * **Result.** `P(fail | acc) ≥ sin^{2w}θ / (sin^{2w}θ + cos^{2M}θ')`, which tends to `1` once
   `M θ'² ≫ 2w log(1/θ)`.
-  * The scheme reaches accuracy `δ` on circuits of logical depth `D` only at a level
-    `k = O(log log D)`, so `w = 2^k` grows polylogarithmically in `D`.
-  * `M` grows at least like `D`.
-  * So for every fixed `q > 0` and large enough `D`, accepted runs fail with probability close
-    to `1`: **no threshold for unbounded postselection with local baths.**
-* **Model (L′).** Copying a record bit needs a coherent rotation, built up over about `π/(2q)`
-  repeated interactions of the same pair. Data qubits and their check ancillas interact once per
-  round, so each hop costs about `1/q` rounds of time but no amplitude. The construction still
-  works for long computations.
+  * **Every level `k`.** Bias *every* check measurement of the top-level block after the record has
+    arrived. One logical round at level `k` has at least of order `2^k = w` physical check
+    measurements on the block, so `M ≥ c D w` for a computation of logical depth `D`.
+  * Then `M θ'² ≥ c D w θ'² ≫ 2 w log(1/θ)` as soon as `D ≫ log(1/θ)/θ'²`, whatever the level
+    `k`. A threshold theorem may choose `k` as it likes; this does not help it.
+  * **A circuit family where the failure is visible.** A logical memory of depth `D` that prepares
+    `|0̄⟩` and measures `Z̄`. `X̄` flips its output.
+  * So for every fixed `q > 0` and large enough `D`, accepted runs of this family fail with
+    probability close to `1`: **no threshold for unbounded postselection with local baths.**
+* **Model (L′), restricted.** Copying a record bit needs a coherent rotation, built up over about
+  `π/(2q)` interactions of *the same two baths*.
+  * The construction works in (L′) only for schedules in which a fixed pair of qubits interacts at
+    least `π/(2q)` times: for instance a data qubit meeting the same physical check ancilla in
+    every round. Each hop then costs about `1/q` rounds of time but no amplitude.
+  * It does not apply to schemes in which every ancilla is fresh, such as Knill's and AGP's
+    teleportation schemes, where no pair meets twice. For those, (L′) is open.
 
 ### Answer to the coordinator's question (2)
 
@@ -458,7 +489,10 @@ suffices. Open:
 
 ### Lean
 
-B2 (`CoherentNoThreshold`) already has the abstract mechanism. A local version would need a
+B2 (`CoherentNoThreshold`) already has the abstract mechanism **for the record**. It does not have
+the repeated *measured* bias of (E): in Lean the flag is rotated coherently, unmeasured, and
+rejects the other branches with certainty. If some detector rests unmeasured for `π/(2θ')`
+locations, the Lean mechanism applies directly and gives `P(fail | acc) = 1`. A local version would need a
 circuit model with qubit-indexed baths and the relay through a concrete check schedule. The
 library's coherent model has no per-qubit bath locality, so this is a new model. It is large,
 and I do not propose it.
