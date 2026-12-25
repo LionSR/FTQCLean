@@ -203,6 +203,14 @@ theorem cnot_mulVec_apply {c t : ι} (h : c ≠ t) (v : (ι → F2) → ℂ) (s 
     (cnot c t *ᵥ v) s = v (Function.update s t (s t + s c)) :=
   permMat_mulVec_apply (cnotMap_invol h) v s
 
+/-- The controlled-NOT is its own inverse. -/
+theorem cnot_mul_cnot {c t : ι} (h : c ≠ t) : cnot c t * cnot c t = 1 :=
+  permMat_mul_self_of_involutive (cnotMap_invol h)
+
+/-- The controlled-NOT is Hermitian. -/
+theorem conjTranspose_cnot {c t : ι} (h : c ≠ t) : (cnot c t)ᴴ = cnot c t :=
+  permMat_conjTranspose_of_involutive (cnotMap_invol h)
+
 /-- The controlled-NOT is unitary. -/
 theorem cnot_mem_unitaryGroup {c t : ι} (h : c ≠ t) :
     cnot c t ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
