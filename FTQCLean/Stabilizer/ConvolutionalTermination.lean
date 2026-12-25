@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.LinearAlgebra.TriangularIndependence
 import FTQCLean.Stabilizer.ConvolutionalDecoding
 import FTQCLean.Stabilizer.Distance
 
@@ -751,36 +752,6 @@ theorem eq_and_eq_of_mul_add {R x y x' y' : ℕ} (hy : y < R) (hy' : y' < R)
     rw [mul_add, mul_one] at this
     omega
 
-/-- **Echelon form.** A family of vectors, each with a *pivot* coordinate at which it does not
-vanish and below which (for a ranking of the coordinates) it vanishes, the pivots having
-distinct ranks, is linearly independent. -/
-theorem linearIndependent_of_pivot {I α K : Type*} [Finite I] [Field K] {v : I → α → K}
-    (r : α → ℕ) (p : I → α) (hinj : Function.Injective (r ∘ p)) (hp : ∀ i, v i (p i) ≠ 0)
-    (hlow : ∀ i a, r a < r (p i) → v i a = 0) : LinearIndependent K v := by
-  classical
-  have := Fintype.ofFinite I
-  rw [Fintype.linearIndependent_iff]
-  intro c hc
-  by_contra hne
-  push Not at hne
-  set S := Finset.univ.filter fun i => c i ≠ 0
-  have hS : S.Nonempty := by
-    obtain ⟨i, hi⟩ := hne
-    exact ⟨i, by simp [S, hi]⟩
-  obtain ⟨i0, hi0, hmin⟩ := S.exists_min_image (fun i => r (p i)) hS
-  have hc0 : c i0 ≠ 0 := by simpa [S] using hi0
-  have := congrFun hc (p i0)
-  rw [Finset.sum_apply, Finset.sum_eq_single i0] at this
-  · simp only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at this
-    exact mul_ne_zero hc0 (hp i0) this
-  · intro i _ hi
-    by_cases hci : c i = 0
-    · simp [hci]
-    · have hle := hmin i (by simp [S, hci])
-      have hlt : r (p i0) < r (p i) := lt_of_le_of_ne hle fun h => hi (hinj h.symm)
-      simp [hlow i _ hlt]
-  · simp
-
 /-- **Echelon form of windowed polynomial Paulis.** Let each `P i` vanish before the block
 `s i` of the window `[a, a + W)` and have, on block `s i`, a pivot coordinate `c i` (nonzero,
 with all coordinates of smaller rank zero). If the pairs `(s i, rank (c i))` are distinct, the
@@ -1439,9 +1410,19 @@ theorem linearIndependent_closedGen {W : ℕ} (hW : 0 < W) :
       else (if p.2 = 0 then .inl 0 else .inr 1) := fun p => by
     simp only [pivot]
     split_ifs <;> rfl
+  have hlead : ∀ i, blk (closedPoly W i) (start W i) (pivot W i) ≠ 0 ∧ ∀ c',
+      qrank c' < qrank (pivot W i) → blk (closedPoly W i) (start W i) c' = 0 := by
+    rintro (a | p)
+    · simp only [start, pivot, closedPoly, blk_leftTerm]
+      exact hL a
+    · rw [start, hblk, hpiv]
+      by_cases h : (p.1 : ℕ) < W <;> simp only [h, ite_true, ite_false]
+      · exact hG p.2
+      · exact hR p.2
   refine linearIndependent_windowSymp (R := 6) qrank (fun c => by
     rcases c with q | q <;> simp [qrank] <;> omega) (closedPoly W) (start W) (pivot W)
-    (fun i => ?_) (fun i k hk => ?_) (fun i => ?_) (fun i c' hc' => ?_) ?_
+    (fun i => ?_) (fun i k hk => ?_) (fun i => (hlead i).1)
+    (fun i => (hlead i).2) ?_
   · rcases i with a | p
     · simp only [start]; omega
     · have := p.1.isLt
@@ -1454,25 +1435,6 @@ theorem linearIndependent_closedGen {W : ℕ} (hW : 0 < W) :
       split_ifs
       · exact blk_eq_zero_of_supportedIn (supportedIn_gen p.2) (by omega)
       · exact blk_eq_zero_of_supportedIn (supportedIn_rightTerm p.2) (by omega)
-  · rcases i with a | p
-    · simp only [start, pivot, closedPoly]
-      rw [blk_leftTerm]
-      exact (hL a).1
-    · simp only [start]
-      rw [hblk, hpiv]
-      by_cases h : (p.1 : ℕ) < W <;> simp only [h, ite_true, ite_false]
-      · exact (hG p.2).1
-      · exact (hR p.2).1
-  · rcases i with a | p
-    · simp only [start, pivot, closedPoly] at hc' ⊢
-      rw [blk_leftTerm]
-      exact (hL a).2 c' hc'
-    · simp only [start] at hc' ⊢
-      rw [hpiv] at hc'
-      rw [hblk]
-      by_cases h : (p.1 : ℕ) < W <;> simp only [h, ite_true, ite_false] at hc' ⊢
-      · exact (hG p.2).2 c' hc'
-      · exact (hR p.2).2 c' hc'
   · intro i i' h
     simp only [Prod.mk.injEq] at h
     rcases i with a | ⟨t, j⟩ <;> rcases i' with b | ⟨t', j'⟩

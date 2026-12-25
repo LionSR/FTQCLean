@@ -158,15 +158,11 @@ theorem success_le {p R η : ℝ} (hp0 : 0 < p) (hp : p < 1 / 2)
   have hLpos : 0 < Real.log (1 - p) - Real.log p := by
     have := Real.log_lt_log hp0 hp1
     linarith
-  set γ := min (p / 2) (c / (2 * (Real.log (1 - p) - Real.log p))) with hγ
+  set γ := min (p / 2) (c / 2 / (Real.log (1 - p) - Real.log p)) with hγ
   have hγ0 : 0 < γ := lt_min (by positivity) (by positivity)
   have hγp : γ ≤ p / 2 := min_le_left _ _
-  have hγL : γ * (Real.log (1 - p) - Real.log p) ≤ c / 2 := by
-    have := min_le_right (p / 2) (c / (2 * (Real.log (1 - p) - Real.log p)))
-    calc γ * (Real.log (1 - p) - Real.log p)
-        ≤ c / (2 * (Real.log (1 - p) - Real.log p)) * (Real.log (1 - p) - Real.log p) :=
-          mul_le_mul_of_nonneg_right this hLpos.le
-      _ = c / 2 := by field_simp
+  have hγL : γ * (Real.log (1 - p) - Real.log p) ≤ c / 2 :=
+    (le_div_iff₀ hLpos).1 (min_le_right _ _)
   obtain ⟨N0, hN0⟩ := exists_forall_ge_chebyshev_le (half_pos hcpos) hγ0 hη
   refine ⟨N0, fun N hN M _ _ hM f g => ?_⟩
   obtain ⟨hNpos, hexp, hcheb'⟩ := hN0 N hN

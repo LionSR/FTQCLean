@@ -64,102 +64,61 @@ theorem core {n i j : ℕ} {X X' : ℕ → ℕ} (hij : i ≤ j) (hjn : j ≤ n)
     (hmid : ∀ m, i ≤ m → m < j → X (m + 1) = X' m)
     (hS : ((n + 2 : ℕ) : ℤ) ∣ (T (n + 1) X : ℤ) - T (n + 1) X') :
     ∀ m ≤ n, X m = X' m := by
-  -- split both checksums at `i` and `j`
-  set s := ∑ m ∈ Ico (i + 1) (j + 1), X m with hs_def
-  set M := ∑ m ∈ Ico (i + 1) (j + 1), m * X m with hM_def
-  have hL : ∑ m ∈ range i, (m + 1) * X m = ∑ m ∈ range i, (m + 1) * X' m :=
-    sum_congr rfl fun m hm => by rw [hlo m (mem_range.1 hm)]
-  have hR : ∑ m ∈ Ico (j + 1) (n + 1), (m + 1) * X m =
-      ∑ m ∈ Ico (j + 1) (n + 1), (m + 1) * X' m :=
-    sum_congr rfl fun m hm => by
-      obtain ⟨h1, h2⟩ := mem_Ico.1 hm
-      rw [hhi m (by omega) (by omega)]
-  have hsplit : ∀ Y : ℕ → ℕ, T (n + 1) Y = ∑ m ∈ range i, (m + 1) * Y m +
-      ∑ m ∈ Ico i (j + 1), (m + 1) * Y m + ∑ m ∈ Ico (j + 1) (n + 1), (m + 1) * Y m := by
-    intro Y
-    rw [T, ← sum_range_add_sum_Ico _ (show i ≤ n + 1 by omega),
-      ← sum_Ico_consecutive _ (show i ≤ j + 1 by omega) (show j + 1 ≤ n + 1 by omega),
-      add_assoc]
-  have hT : T (n + 1) X = ∑ m ∈ range i, (m + 1) * X m + ((i + 1) * X i + (M + s)) +
-      ∑ m ∈ Ico (j + 1) (n + 1), (m + 1) * X m := by
-    have hmid : ∑ m ∈ Ico (i + 1) (j + 1), (m + 1) * X m = M + s := by
-      rw [hs_def, hM_def, ← sum_add_distrib]
-      exact sum_congr rfl fun m _ => by ring
-    rw [hsplit, sum_eq_sum_Ico_succ_bot (show i < j + 1 by omega), hmid]
-  have hT' : T (n + 1) X' = ∑ m ∈ range i, (m + 1) * X' m + (M + (j + 1) * X' j) +
-      ∑ m ∈ Ico (j + 1) (n + 1), (m + 1) * X' m := by
-    have hmid : ∑ m ∈ Ico i j, (m + 1) * X' m = M := by
-      have : ∑ m ∈ Ico i j, (m + 1) * X' m = ∑ m ∈ Ico i j, (m + 1) * X (m + 1) :=
-        sum_congr rfl fun m hm => by
-          obtain ⟨h1, h2⟩ := mem_Ico.1 hm
-          rw [hmid m h1 h2]
-      rw [this, hM_def, ← sum_Ico_add' (fun m => m * X m) i j 1]
-    rw [hsplit, sum_Ico_succ_top hij, hmid]
-  have hsle : s ≤ j - i := by
-    have := sum_le_card_nsmul (Ico (i + 1) (j + 1)) X 1 fun m _ => hX m
-    rw [Nat.card_Ico, smul_eq_mul, mul_one, ← hs_def] at this
-    omega
-  -- the difference of checksums is small, hence zero
-  have hD : ((i + 1) * X i + s : ℤ) - (j + 1) * X' j = 0 := by
-    refine Int.eq_zero_of_abs_lt_dvd (m := ((n + 2 : ℕ) : ℤ)) ?_ ?_
-    · convert hS using 1
-      rw [hT, hT', hL, hR]
+  -- for `b = X' j`, the words `X` and `X'` are both `b` on `[i, j]`; `Z m` is `0` or `1`, and
+  -- `0` exactly when `X m = b`
+  set b := X' j with hb
+  let Z : ℕ → ℤ := fun m => (1 - 2 * b) * (X m - b)
+  have hZ : ∀ m, 0 ≤ Z m ∧ Z m ≤ 1 ∧ (Z m = 0 → X m = b) := fun m => by
+    simp only [Z]
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (hX m) with h | h <;>
+      rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (hX' j) with h' | h' <;>
+      simp [hb, h, h']
+  -- up to sign the checksums differ by `W = (i + 1) Z i + ∑_{i < m ≤ j} Z m`
+  have htel : ∀ j ≥ i, ∑ m ∈ Ico i j, ((m : ℤ) + 1) * (X m - X (m + 1)) + (j + 1) * (X j - b) =
+      (i + 1) * (X i - b) + ∑ m ∈ Ico (i + 1) (j + 1), ((X m : ℤ) - b) := fun j hj => by
+    induction j, hj using Nat.le_induction with
+    | base => simp
+    | succ j hj ih =>
+      rw [sum_Ico_succ_top hj, sum_Ico_succ_top (by omega), ← add_assoc, ← ih]
       push_cast
       ring
-    · have ha : (X i : ℤ) ≤ 1 := by exact_mod_cast hX i
-      have hb : (X' j : ℤ) ≤ 1 := by exact_mod_cast hX' j
-      have ha0 : (0 : ℤ) ≤ X i := by positivity
-      have hb0 : (0 : ℤ) ≤ X' j := by positivity
-      have e1 : ((i : ℤ) + 1) * X i ≤ i + 1 := by nlinarith
-      have e2 : ((j : ℤ) + 1) * X' j ≤ j + 1 := by nlinarith
-      have e3 : (0 : ℤ) ≤ ((i : ℤ) + 1) * X i := by positivity
-      have e4 : (0 : ℤ) ≤ ((j : ℤ) + 1) * X' j := by positivity
-      have hs : (s : ℤ) ≤ j - i := by omega
-      have hs0 : (0 : ℤ) ≤ s := by positivity
-      have hjn' : (j : ℤ) ≤ n := by exact_mod_cast hjn
-      rw [abs_lt]
-      constructor <;> push_cast <;> linarith
-  -- the common value on `[i, j]`
-  obtain ⟨c, hc1, hXc, hX'c⟩ : ∃ c, c ≤ 1 ∧ (∀ m, i ≤ m → m ≤ j → X m = c) ∧
-      ∀ m, i ≤ m → m ≤ j → X' m = c := by
-    have hwin : ∀ c, X i = c → X' j = c → (∀ m ∈ Ico (i + 1) (j + 1), X m = c) →
-        ∃ c, c ≤ 1 ∧ (∀ m, i ≤ m → m ≤ j → X m = c) ∧ ∀ m, i ≤ m → m ≤ j → X' m = c := by
-      intro c ha hb hw
-      refine ⟨c, ha ▸ hX i, fun m h1 h2 => ?_, fun m h1 h2 => ?_⟩
-      · rcases Nat.eq_or_lt_of_le h1 with rfl | h
-        · exact ha
-        · exact hw m (mem_Ico.2 ⟨h, by omega⟩)
-      · rcases Nat.eq_or_lt_of_le h2 with rfl | h
-        · exact hb
-        · rw [← hmid m h1 h]
-          exact hw (m + 1) (mem_Ico.2 ⟨by omega, by omega⟩)
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (hX i) with ha | ha <;>
-      rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (hX' j) with hb | hb <;>
-      rw [ha, hb] at hD <;> push_cast at hD
-    · -- `(0, 0)`: `s = 0`
-      have hs0 : s = 0 := by omega
-      exact hwin 0 ha hb fun m hm => (sum_eq_zero_iff.1 hs0) m hm
-    · omega
-    · omega
-    · -- `(1, 1)`: `s = j - i`
-      have hsj : s = j - i := by omega
-      have hcomp : ∑ m ∈ Ico (i + 1) (j + 1), (1 - X m) = 0 := by
-        have h1 : ∑ m ∈ Ico (i + 1) (j + 1), (1 - X m) + s = j - i := by
-          rw [hs_def, ← sum_add_distrib, sum_congr rfl fun m _ =>
-            (show 1 - X m + X m = 1 by have := hX m; omega), sum_const, Nat.card_Ico,
-            smul_eq_mul, mul_one]
-          omega
-        omega
-      exact hwin 1 ha hb fun m hm => by
-        have := (sum_eq_zero_iff.1 hcomp) m hm
-        have := hX m
-        omega
+  have hdiff : (T (n + 1) X : ℤ) - T (n + 1) X' =
+      ∑ m ∈ Ico i j, ((m : ℤ) + 1) * (X m - X (m + 1)) + (j + 1) * (X j - b) := by
+    have h : ∑ m ∈ Ico i j, ((m : ℤ) + 1) * (X m - X (m + 1)) =
+        ∑ m ∈ Ico i j, ((m : ℤ) + 1) * (X m - X' m) := sum_congr rfl fun m hm => by
+      rw [hmid m (mem_Ico.1 hm).1 (mem_Ico.1 hm).2]
+    rw [h, ← sum_Ico_succ_top hij fun m => ((m : ℤ) + 1) * (X m - X' m), T, T]
+    push_cast
+    simp_rw [← sum_sub_distrib, ← mul_sub]
+    refine (sum_subset (fun m hm => ?_) fun m hm hm' => ?_).symm
+    · simp only [mem_Ico, mem_range] at hm ⊢
+      omega
+    · simp only [mem_Ico, mem_range, not_and_or, not_le, not_lt] at hm hm'
+      rw [hm'.elim (hlo m) fun h => hhi m (by omega) (by omega), sub_self, mul_zero]
+  have hdvd : ((n + 2 : ℕ) : ℤ) ∣ (i + 1) * Z i + ∑ m ∈ Ico (i + 1) (j + 1), Z m := by
+    have h := hS.mul_left (1 - 2 * (b : ℤ))
+    rwa [hdiff, htel j hij, mul_add, mul_sum, mul_left_comm] at h
+  -- and `0 ≤ W ≤ j + 1 < n + 2`, so `W = 0` and every `Z m` vanishes
+  have hs0 : 0 ≤ ∑ m ∈ Ico (i + 1) (j + 1), Z m := sum_nonneg fun m _ => (hZ m).1
+  have hs1 : ∑ m ∈ Ico (i + 1) (j + 1), Z m ≤ _ := sum_le_card_nsmul _ _ 1 fun m _ => (hZ m).2.1
+  rw [Nat.card_Ico, nsmul_eq_mul, mul_one] at hs1
+  have hi0 : 0 ≤ (i + 1) * Z i := mul_nonneg (by positivity) (hZ i).1
+  have hi1 : (i + 1) * Z i ≤ i + 1 := mul_le_of_le_one_right (by positivity) (hZ i).2.1
+  have hW := Int.eq_zero_of_abs_lt_dvd hdvd (by rw [abs_of_nonneg (by omega)]; omega)
+  have hXb : ∀ m, i ≤ m → m ≤ j → X m = b := fun m h1 h2 => (hZ m).2.2 <| by
+    rcases h1.eq_or_lt with rfl | h1
+    · exact (mul_eq_zero.1 (by omega : (i + 1 : ℤ) * Z i = 0)).resolve_left (by positivity)
+    · exact (sum_eq_zero_iff_of_nonneg fun m _ => (hZ m).1).1 (by omega :
+        ∑ m ∈ Ico (i + 1) (j + 1), Z m = 0) m (mem_Ico.2 ⟨h1, by omega⟩)
   intro m hm
   by_cases h1 : m < i
   · exact hlo m h1
   by_cases h2 : j < m
   · exact hhi m h2 hm
-  rw [hXc m (by omega) (by omega), hX'c m (by omega) (by omega)]
+  rw [hXb m (by omega) (by omega)]
+  rcases (not_lt.1 h2).eq_or_lt with rfl | h
+  · rfl
+  · rw [← hmid m (by omega) h, hXb (m + 1) (by omega) h]
 
 /-! ### Words -/
 

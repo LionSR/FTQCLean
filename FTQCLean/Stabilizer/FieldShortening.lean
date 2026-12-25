@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.LinearAlgebra.FinrankMap
 import FTQCLean.Stabilizer.QuantumMDSPure
 
 /-!
@@ -40,13 +41,8 @@ omit [DecidableEq K] [Fintype ι] [Fintype κ] in
 theorem finrank_map_of_injOn [Finite ι] [Finite κ] (f : Symp (ι ⊕ κ) K →ₗ[K] Symp ι K)
     (P : Submodule K (Symp (ι ⊕ κ) K)) (hf : ∀ u ∈ P, f u = 0 → u = 0) :
     finrank K (P.map f) = finrank K P := by
-  have h := LinearMap.finrank_range_add_finrank_ker (f.domRestrict P)
-  have hker : LinearMap.ker (f.domRestrict P) = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro x hx
-    exact Subtype.ext (hf x.val x.property hx)
-  rw [hker, finrank_bot, add_zero, LinearMap.range_domRestrict] at h
-  exact h
+  have h : P ⊓ LinearMap.ker f = ⊥ := (Submodule.eq_bot_iff _).2 fun u hu => hf u hu.1 hu.2
+  rw [← P.finrank_map_add_finrank_inf_ker f, h, finrank_bot, add_zero]
 
 /-- **Shortening.** If `V ⊆ Symp (ι ⊕ κ)` is isotropic and every nonzero vector of `V^⊥` has
 weight at least `d > |κ|`, then the restriction to `ι` of the vectors of `V` trivial on `κ` is
@@ -68,19 +64,11 @@ theorem exists_shorten {V : Submodule K (Symp (ι ⊕ κ) K)} (hV : IsIsotropic 
     rw [hfst0 u h0, (LinearMap.mem_ker.1 (Submodule.mem_inf.1 hu).2)]
     funext j
     rcases j with (j | j) | (j | j) <;> rfl
-  have hsnd : finrank K (LinearMap.ker (snd (ι := ι) (κ := κ) (K := K))) = 2 * Fintype.card ι := by
-    have h := LinearMap.finrank_range_add_finrank_ker (snd (ι := ι) (κ := κ) (K := K))
-    rw [LinearMap.range_eq_top.2 fun w => ⟨sumElim 0 w, snd_sumElim 0 w⟩, finrank_top,
-      Module.finrank_fintype_fun_eq_card, Module.finrank_fintype_fun_eq_card, Fintype.card_sum,
-      Fintype.card_sum, Fintype.card_sum] at h
-    omega
-  have hV₀dim : finrank K V + 2 * Fintype.card ι ≤ finrank K V₀ + 2 * (Fintype.card ι +
-      Fintype.card κ) := by
-    have h1 := Submodule.finrank_sup_add_finrank_inf_eq V
-      (LinearMap.ker (snd (ι := ι) (κ := κ) (K := K)))
-    have h2 := Submodule.finrank_le (V ⊔ LinearMap.ker (snd (ι := ι) (κ := κ) (K := K)))
-    rw [Module.finrank_fintype_fun_eq_card, Fintype.card_sum, Fintype.card_sum] at h2
-    rw [← hV₀, hsnd] at h1
+  have hV₀dim : finrank K V ≤ finrank K V₀ + 2 * Fintype.card κ := by
+    have h1 := V.finrank_map_add_finrank_inf_ker (snd (ι := ι) (κ := κ) (K := K))
+    have h2 := Submodule.finrank_le (V.map (snd (ι := ι) (κ := κ) (K := K)))
+    rw [Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at h2
+    rw [← hV₀] at h1
     omega
   -- `fst` maps `V^⊥` injectively into `V'^⊥`
   have hD : (dual V).map (fst (ι := ι) (κ := κ) (K := K)) ≤ dual V' := by
