@@ -19,8 +19,8 @@ correction, which depends on the outcomes.
 * `ConstantOverheadProtocol.Compiled.exists_regIdeal_eq`: on every record, the state is that after
   the gates without teleportations, up to a phase and a known Pauli operator.
 * `ConstantOverheadProtocol.Compiled.exists_controller`: one controller, which knows only the
-  measurement outcomes, chooses the corrections for every noise. The ideal outcome law is the same
-  on every record that the noise can cause, that of the gates.
+  measurement outcomes, chooses the corrections for every noise. The ideal final state is that
+  of the gates, up to a Pauli operator that the controller knows (`AdaptiveRun.HasIdealState`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Sections 6 and 7.
@@ -225,34 +225,66 @@ theorem exists_regIdeal_eq {C : CSSCode Q} {steps : ℕ → RegStep (blockCSS β
 variable {Pp : DistProblem Cp Op Q} {τp : Cp → Q → Fin S} {Pb : DistProblem Cb Ob Q}
   {τb : Cb → Q → Fin S}
 
+section IdealState
+
+variable {C : CSSCode Q} {decP : ∀ T, Decoder (spacetime Pp T)}
+  {decB : ∀ T, Decoder (spacetime Pb T)} {e : RegLoc β Q Cp Cb S D → Pauli2} {V : Type}
+
+/-- **The final state of the ideal computation is `Ξ`** up to a phase and the Pauli operator
+`frame r`, which the controller computes from the record: on every record that the noise can
+cause. -/
+def _root_.ConstantOverheadProtocol.AdaptiveRun.HasIdealState
+    (R : AdaptiveRun Pp τp Pb τb C decP decB act e V) (Ψ₀ : (β × Q → F2) → ℂ)
+    (frame : Record β Q Cp Cb act D → Symp (β × Q) F2) (Ξ : (β × Q → F2) → ℂ) : Prop :=
+  ∀ r, Caused Pp τp Pb τb act e r → ∃ c : ℂ, ‖c‖ = 1 ∧
+    regIdeal (regSteps C Pp τp Pb τb act e (R.steps r)) Ψ₀ D = c • pauliOn (frame r) Ξ
+
+/-- A readout that first corrects the Pauli operator of the final state has the law of `Ξ`. -/
+theorem _root_.ConstantOverheadProtocol.AdaptiveRun.HasIdealState.hasIdealLaw [DecidableEq V]
+    {R : AdaptiveRun Pp τp Pb τb C decP decB act e V} {Ψ₀ Ξ : (β × Q → F2) → ℂ}
+    {frame : Record β Q Cp Cb act D → Symp (β × Q) F2} (h : R.HasIdealState Ψ₀ frame Ξ)
+    {g : (β × Q → F2) → V} (hR : R.read = fun r y => g (y + Symp.x (frame r))) :
+    R.HasIdealLaw Ψ₀ fun v => ∑ y with g y = v, ‖Ξ y‖ ^ 2 := by
+  intro r hr _ v
+  obtain ⟨c, hc, h⟩ := h r hr
+  rw [h, hR]
+  simp only [sum_filter]
+  refine Fintype.sum_equiv (Equiv.addRight (Symp.x (frame r))) _ _ fun y => ?_
+  rw [Pi.smul_apply, norm_smul, hc, one_mul, norm_pauliOn]
+  rfl
+
+end IdealState
+
 /-- **Every compiled circuit has one controller for all noises.** The correction `ctrl r j` of the
-gate `j` is a function of the outcomes before it, and the readout `read` a function of the outcomes.
-For every noise `e` there are computations with the gates `U j` and `W j (ctrl r j)` and this
-readout, and each of them has the ideal law of the readout `g` on the state after all gates. -/
+gate `j` is a function of the outcomes before it, and the Pauli frame `frame` a function of the
+outcomes. For every noise `e` there are computations with the gates `U j` and `W j (ctrl r j)` that
+read `g` after the correction of the frame, and each computation with these gates has as its ideal
+final state that after all gates, up to the frame. -/
 theorem exists_controller {N : ℕ} (hD : D = 2 * N) {C : CSSCode Q}
     (hU : ∀ j, ∀ χ ∈ (blockCSS {b // act (2 * j) b} C).toStabCode.codeSpace,
       G.U j *ᵥ χ ∈ (blockCSS {b // act (2 * j) b} C).toStabCode.codeSpace)
     (hW : ∀ j i, ∀ χ ∈ (blockCSS {b // act (2 * j + 1) b} C).toStabCode.codeSpace,
       G.W j i *ᵥ χ ∈ (blockCSS {b // act (2 * j + 1) b} C).toStabCode.codeSpace)
     (decP : ∀ T, Decoder (spacetime Pp T)) (decB : ∀ T, Decoder (spacetime Pb T))
-    {V : Type} [DecidableEq V] (g : (β × Q → F2) → V)
+    {V : Type} (g : (β × Q → F2) → V)
     (hg : ∀ y, ∀ c ∈ (blockCSS β C).C_X, g (y + c) = g y) (Ψ₀ : (β × Q → F2) → ℂ) :
     ∃ (ctrl : Record β Q Cp Cb act D → ℕ → Fin a)
-      (read : Record β Q Cp Cb act D → (β × Q → F2) → V),
+      (frame : Record β Q Cp Cb act D → Symp (β × Q) F2),
       (∀ (j : ℕ) r r', (∀ i : Fin D, i.val ≤ 2 * j → r i = r' i) → ctrl r j = ctrl r' j) ∧
       ∀ e : RegLoc β Q Cp Cb S D → Pauli2,
         (∃ R : AdaptiveRun Pp τp Pb τb C decP decB act e V,
           (∀ r j, (R.steps r (2 * j)).U = G.U j ∧
-            (R.steps r (2 * j + 1)).U = G.W j (ctrl r j)) ∧ R.read = read) ∧
+            (R.steps r (2 * j + 1)).U = G.W j (ctrl r j)) ∧
+          R.read = fun r y => g (y + Symp.x (frame r))) ∧
         ∀ R : AdaptiveRun Pp τp Pb τb C decP decB act e V,
           (∀ r, ∀ j < N, (R.steps r (2 * j)).U = G.U j ∧
-            (R.steps r (2 * j + 1)).U = G.W j (ctrl r j)) → R.read = read →
-          R.HasIdealLaw Ψ₀ fun v => ∑ y with g y = v, ‖G.target Ψ₀ N y‖ ^ 2 := by
+            (R.steps r (2 * j + 1)).U = G.W j (ctrl r j)) →
+          R.HasIdealState Ψ₀ frame (G.target Ψ₀ N) := by
   let o := recOut (D := D) Pp Pb decP decB act
   have ho : ∀ (t : ℕ) r r', (∀ i : Fin D, i.val < t → r i = r' i) → ∀ i < t, o r i = o r' i :=
     fun t r r' h i hi => recOut_congr Pp Pb decP decB act fun k hk => h k (hk.trans_lt hi)
   refine ⟨fun r j => G.corr j (extS act (2 * j) (o r (2 * j)) + G.frame (o r) j),
-    fun r y => g (y + Symp.x (G.frame (o r) N)), fun j r r' h => ?_, fun e => ⟨?_, ?_⟩⟩
+    fun r => G.frame (o r) N, fun j r r' h => ?_, fun e => ⟨?_, ?_⟩⟩
   · have h1 := ho (2 * j + 1) r r' fun i hi => h i (by omega)
     beta_reduce
     rw [h1 _ (by omega), G.frame_congr fun i hi => h1 i (by omega)]
@@ -268,9 +300,9 @@ theorem exists_controller {N : ℕ} (hD : D = 2 * N) {C : CSSCode Q}
       (fun r y => g (y + Symp.x (G.frame (o r) N)))
       (fun r y c hc => by rw [add_right_comm]; exact hg _ c hc)
     exact ⟨R, fun r j => ⟨(hR _ _).trans (G.gate_even _ j), (hR _ _).trans (G.gate_odd _ j)⟩, hread⟩
-  · intro R hR hread r hr _ v
+  · intro R hR r hr
     subst hD
-    obtain ⟨c, hc, h⟩ := G.exists_regIdeal_eq (o := o r)
+    exact G.exists_regIdeal_eq (o := o r)
       (steps := regSteps C Pp τp Pb τb act e (R.steps r)) (N := N) (fun t ht Ψ => by
         have h1 : (R.steps r t).U = G.gate (o r) t := by
           obtain ⟨j, rfl | rfl⟩ : ∃ j, t = 2 * j ∨ t = 2 * j + 1 := ⟨t / 2, by omega⟩
@@ -279,11 +311,6 @@ theorem exists_controller {N : ℕ} (hD : D = 2 * N) {C : CSSCode Q}
         have h2 : o r t = (R.steps r t).out := (R.out_eq_recOut hr ht).symm
         rw [← onPart_pauli_eq, regIdeal, ← h1, h2]
         rfl) Ψ₀ le_rfl
-    rw [h, hread]
-    simp only [sum_filter]
-    refine Fintype.sum_equiv (Equiv.addRight (Symp.x (G.frame (o r) N))) _ _ fun y => ?_
-    rw [Pi.smul_apply, norm_smul, hc, one_mul, norm_pauliOn]
-    rfl
 
 end Compiled
 

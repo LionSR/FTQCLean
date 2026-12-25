@@ -119,7 +119,8 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Main theorem | The probabilities of all branches of a noisy round and teleportation add up to one | `ConstantOverheadProtocol.sum_sqNorm_extractionRound`, `ConstantOverheadProtocol.sum_sqNorm_teleBranch` |
 | Main theorem | The outcome law of a circuit whose gates depend on outcomes, within `ε` in total variation distance, if the ideal computation has the same law on every record that the noise can cause | `ConstantOverheadProtocol.constant_overhead_word_law` |
 | Section 6 | Every circuit of Hadamard, `T`, `T†` and controlled-NOT gates on encoded qubits compiles into teleported gates with corrections | `MagicRealize.IsEncoder.exists_compiled` |
-| Main theorem | The outcome law of every such circuit with `N + 1 ≤ A W^β` gates on `W` qubits, within `ε` in total variation distance. One controller, which knows only the outcomes, chooses the gates for all noises | `ConstantOverheadProtocol.constant_overhead_universal_law` |
+| Main theorem | The first state of the computation is the product of the outputs of one factory for each block, prepared one after the other | `ConstantOverheadProtocol.Encoding.state_nil_eq_prod`, `ConstantOverheadProtocol.facPlace` |
+| Main theorem | The outcome law of every such circuit with `N + 1 ≤ A W^β` gates on `W` qubits, within `ε` in total variation distance. One controller, which knows only the outcomes, chooses the gates for all noises. The gates are the encoded gates of the circuit, and the ideal final state is its encoded state up to a known Pauli operator | `ConstantOverheadProtocol.constant_overhead_universal_law` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
@@ -129,8 +130,6 @@ is why every output ends with a wait: the leading error correction of a wait act
 * **Waits in the factories with distillation.** `constant_overhead_word_output` is for the case
   `idle = false`: the waits that these towers need are not listed as locations, so they have no
   faults.
-* **The first state.** `constant_overhead_universal_law` starts in the encoded state of `|0…0⟩`. The
-  preparation of this state is not part of the theorem.
 * **Faults that depend on the outcomes of the factory.** `STower.exists_factory_ancilla` is for Pauli
   faults that are fixed before the factory runs, and for the state averaged over its records.
 * **Classical computation.** It has no faults and takes no time.
@@ -168,7 +167,7 @@ The source allows adversarial local stochastic noise. In the factories the fault
 that do not depend on the measurement outcomes of the factory. This is a further restriction.
 
 What the proved theorem `constant_overhead_universal_law` lacks compared with the goal: faults on the
-waits inside the factories, and the preparation of the first encoded state.
+waits inside the factories.
 
 ### What every route needs
 
