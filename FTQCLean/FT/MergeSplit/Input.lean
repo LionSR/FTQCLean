@@ -99,6 +99,21 @@ theorem form_ancilla (r : Fin (T + 1)) (i : Fin m) (Y : Fin (m + 1)) {r' : Qubit
       (mul_eq_zero_of_left (Pi.single_eq_of_ne (by rintro ⟨⟩) _) _)
   | _ => exact ite_eq_right fun h => h
 
+/-- A qubit of the seam commutes with the checks of the measured basis of the two patches. -/
+theorem form_seam_check (i i' Y : Fin m) (Y' : Fin (m + 1)) (hY : Y.val = k) (hi : i'.val ≠ k) :
+    Symp.form (startOp b (Pi.single (Qubit.v i Y) 1 : Qubit m T → F2)).toSymp
+      (startOp b.other (checkSupport i' Y')).toSymp = 0 := by
+  classical
+  rw [form_startOp_transpose (fun _ _ _ => rfl) fun _ _ _ => rfl]
+  refine sum_eq_zero fun q _ => ?_
+  by_cases hq : q = .v i Y
+  · subst hq
+    refine (ite_eq_left trivial).trans (mul_eq_zero_of_right _ (ite_eq_right fun h => hi ?_))
+    rw [← h.1, hY]
+  · split_ifs
+    · exact mul_eq_zero_of_left (Pi.single_eq_of_ne hq _) _
+    · rfl
+
 /-- The product state is an input for the ancillas of the other basis, too. -/
 theorem fixes_ancilla_productKet (r : Fin (T + 1)) (i : Fin m) (Y : Fin (m + 1)) :
     Fixes b.other (productKet (measBasis b)) (Pi.single (Qubit.za r i Y : Qubit m T) 1) :=
@@ -157,10 +172,11 @@ theorem expect_productKet {r : Qubit m T → F2} (hr : ∀ q, ¬ IsData q → r 
         dotProduct_mulVec, h2]
     exact self_eq_neg.1 h1
 
-/-- **There is an input for both sectors**: the checks of both bases of the two patches fix it, and
-all ancillas are in `|0⟩`. -/
-theorem exists_input (b : CheckBasis) (m T k : ℕ) :
-    ∃ ψ : (Qubit m T → F2) → ℂ, IsPreservedInput b m T k ψ ∧ IsSurgeryInput b.other m T k ψ := by
+/-- An input for both sectors in which the qubits of the seam are in the state `|0⟩` of the
+basis `b`. -/
+theorem exists_input_seam (b : CheckBasis) (m T k : ℕ) :
+    ∃ ψ : (Qubit m T → F2) → ℂ, IsPreservedInput b m T k ψ ∧ IsSurgeryInput b.other m T k ψ ∧
+      ∀ i Y : Fin m, Y.val = k → Fixes b ψ (Pi.single (Qubit.v i Y) 1) := by
   classical
   set ψ₀ := productKet (measBasis b : Qubit m T → CheckBasis) with hψ₀
   have hin : IsPreservedInput b m T k ψ₀ := isPreservedInput_productKet
@@ -235,7 +251,7 @@ theorem exists_input (b : CheckBasis) (m T k : ℕ) :
       · simp only [h, one_smul]
         exact hr x
   refine ⟨s • v, ⟨hnorm, fun i Y => ?_, fun r i Y => ?_⟩,
-    ⟨hnorm, fun i Y hi => ?_, fun r i Y => ?_⟩⟩
+    ⟨hnorm, fun i Y hi => ?_, fun r i Y => ?_⟩, fun i Y hY => ?_⟩
   · exact hsmul _ (hcomm _ (fun c => commute_of_form (hform _ (fun x =>
       form_patchCheck i x.val.1 Y x.val.2 x.property) c)) (hin.check i Y))
   · exact hsmul _ (hcomm _ (fun c => commute_of_form (form_ancilla r i Y (hg0 c)))
@@ -244,5 +260,15 @@ theorem exists_input (b : CheckBasis) (m T k : ℕ) :
     rw [hv, mulVec_mulVec]
     exact congrArg (· *ᵥ ψ₀) (hgG ⟨(i, Y), hi⟩)
   · exact hsmul _ (hcomm _ (fun c => startOp_mul_comm _ _ _) (fixes_ancilla_productKet r i Y))
+  · refine hsmul _ (hcomm _ (fun c => commute_of_form (hform _ (fun x =>
+      form_seam_check i x.val.1 Y x.val.2 hY x.property) c)) ?_)
+    exact toMatrix_framed_mulVec_productKet fun q hq => by
+      cases b <;> cases q <;> first | rfl | exact (hq (by simp [Qubit.role, Qubit.transpose])).elim
+
+/-- **There is an input for both sectors**: the checks of both bases of the two patches fix it, and
+all ancillas are in `|0⟩`. -/
+theorem exists_input (b : CheckBasis) (m T k : ℕ) :
+    ∃ ψ : (Qubit m T → F2) → ℂ, IsPreservedInput b m T k ψ ∧ IsSurgeryInput b.other m T k ψ :=
+  (exists_input_seam b m T k).imp fun _ h => ⟨h.1, h.2.1⟩
 
 end FowlerCircuit
