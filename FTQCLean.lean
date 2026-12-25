@@ -1814,3 +1814,4 @@ import FTQCLean.FT.Lake.FiniteV
 import FTQCLean.FT.VerifiedCat.NNCheck
 import FTQCLean.FT.Sweep.Memory
 import FTQCLean.Codes.Quantum.TransversalT.Diagonal
+import FTQCLean.Codes.Quantum.TransversalT.StabLength

@@ -312,7 +312,14 @@ and none of this has been refereed.
     the exact minimum at distance 5 for CSS codes with transversal `T` and no Z stabilizer of weight
     1 or 2. `TransversalT.DoublingExact.seventySeven_le_and_ninetyFive`: at distance 7 the same
     hypotheses give `77 ≤ n`, and the 95-qubit code of the doubling chain meets them, so the minimum
-    lies in `[77, 95]`. `TransversalT.seventySeven_le_card_of_transversalT`: under the same
+    lies in `[77, 95]`. Beyond CSS codes: `TransversalT.transversalT_mem_codeSpace_iff`, for any
+    stabilizer code, `T^{⊗n}` preserves the code space exactly when
+    `wt(s + P_x) ≡ wt(s) (mod 8)` for every stabilizer `P` and every basis string `s` fixed by the
+    Z-type stabilizers; `TransversalT.fifteen_le_card_of_stab`,
+    `TransversalT.four_mul_le_card_of_stab`: any stabilizer code with transversal non-Clifford `T`
+    and distance `d` whose Z-type stabilizers fix `|0…0⟩` has `n ≥ 15` at `d = 3` and
+    `n + 1 ≥ 4(d + 1)`; signed Z stabilizers (a `T/T†` pattern) and the linear-programming bounds
+    are not transferred. `TransversalT.seventySeven_le_card_of_transversalT`: under the same
     condition, `n ≥ 77` at distance 7 (certificates for every length 50 to 76); the linear program
     is feasible at 77, so this method stops there. `TransversalT.two_pow_succ_le_of_transversalRot`: a CSS code (any number of logical
     qubits) with Z distance at least 3 on which `R_{π/2^l}^{⊗n}` preserves the code space and its
