@@ -1140,7 +1140,8 @@ and none of this has been refereed.
 
 * **A time-independent local memory out of equilibrium: the 4D toric code with Toom's rule in
   continuous time** (`docs/research/async_toom.md`; paper only; refereed,
-  `referee_async_toom.md`: no fatal error, one fixable locality gap in §5). On `(ℤ/L)^d`, `d ≥ 3`,
+  `referee_async_toom.md`: no fatal error; the locality gap in §5 is fixed and rechecked; the
+  extension to syndrome-dependent rates, §3.2, is not written out). On `(ℤ/L)^d`, `d ≥ 3`,
   each face is active with probability `q ≤ 1/2` per step and flips if both forward edges are
   marked; local stochastic noise of rate `p ≤ p₀q`, `p₀` independent of `q`: failure after `T/q`
   steps at most `C T L^d e^{−cL}`. For `q → 0` this is a Lindbladian with jumps `X_f Π_f`,
