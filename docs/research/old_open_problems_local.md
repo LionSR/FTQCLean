@@ -108,3 +108,33 @@ and we have no approach.
 
 Not checked: Harrington's thesis (the server was not reachable from here), and the open questions of
 Brown et al., arXiv:1411.6643, beyond a search for the word "open".
+
+## Published theorems that our methods could strengthen
+
+| Theorem | What we could add | Tractability | Impact |
+|---|---|---|---|
+| A. Tamiya and Koashi, arXiv:2609.20708: coherent threshold | see below | medium | very high |
+| B. Selub, Bhardwaj and Lake, arXiv:2609.11457: invariant toric decoders | explicit exponent and threshold, faulty gates, general channels | done (Statements 16, 17, 19 and 20 of `local_decoders.md`) | high |
+| C. Kim and McGinley, arXiv:2607.21706: general local channels on the code state | noise in the syndrome extraction | done for the toric code (Statement 20) | high |
+| D. Marcovici, Sablik and Taati, arXiv:1712.05500: noisy additive automata | finite systems without translation invariance | partly done (`additive_fails`) | low |
+
+*Chosen: A.* The theorem holds for coherent `Z` rotations, ideal syndrome measurement,
+maximum-likelihood recovery and a bounded number of logical qubits (the bound has a factor
+`2^k - 1`). The authors name as future work circuit-level coherent errors, more practical decoders,
+and high-rate codes.
+
+*Goal.* For stabilizer codes with local checks on a graph of polynomial growth, any number of logical
+qubits, a minimum-weight decoder, and independent general channels near the identity: failure at
+most about `n (C p)^m` with `m` of the order `d / log² d`. Later the same for noisy circuits. For
+codes on expanding graphs the counting below fails, so that this would not contain the theorem of
+Tamiya and Koashi for all codes; their exponent `d` is also better.
+
+*Plan.*
+
+1. A union bound over clusters of faults for signed weights. **Proved**
+   (`FTQCLean/FT/ClusterBound.lean`, `expands_cluster`), under a condition of Kotecký and Preiss.
+2. Clusters of size `s` that are farther apart than `K s log² s` satisfy the condition for small
+   `p`: count the clusters by trees. Checked on paper only.
+3. If all clusters have size at most `m`, less than half of every connected set with at least `d`
+   qubits is faulty, so that the minimum-weight decoder corrects. Checked on paper only.
+4. The link to channels: `LocationChannels.traceDistance_le_of_expands`.
