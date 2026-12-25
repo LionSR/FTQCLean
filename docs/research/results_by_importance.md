@@ -287,7 +287,11 @@ and none of this has been refereed.
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact
   arithmetic in the final step is in `docs/research/bound_magic_b2_check.py` (the list of vertices
   comes from floating-point enumeration; not in Lean). The distillation threshold in the T
-  direction beyond `0.173`; T-count lower bounds with internal Hadamard gates (arXiv:2610.01024,
+  direction beyond `0.1727`: Kalra–Prakash (arXiv:2501.10163) searched every code below `n = 20`
+  and gave enumerators for `23 ≤ n ≤ 35` that would beat it; no cyclic Hermitian self-orthogonal
+  code of length 23, 25, 29 or 31 and no shortened double-circulant code found here does, and
+  none of their enumerators is excluded by the integrality, MacWilliams and Gleason tests
+  (`docs/research/bound_magic.md`). T-count lower bounds with internal Hadamard gates (arXiv:2610.01024,
   Open Problem 1).
   Numerically only: two-qubit Pauli channels whose single-qubit stabilizer reductions are
   entanglement-breaking appear to map every state into the stabilizer polytope, which would
