@@ -24,3 +24,11 @@ Not checked: whether [6] as published, the IEEE 1999 version or Nebe–Rains–S
 
 **Lean.** `QCode.six_mul_sub_one_le_card` (`FTQCLean/Quantum/Code/RainsGeneral.lean`) proves the
 bound for every qubit code with `K ≥ 2` and `1 ≤ t ≤ 9`.
+
+**Update (paper, every `t`).** Proved for every `t`: the odd-distance part (no
+`((n, K ≥ 2, 2t+1))` code for `n ≤ 6t−2`), refereed (`referee_rains_thm15.md`), and the
+even-distance part (no `((n, K ≥ 2, 2t+2))` code for `n ≤ 6t+3`), `rains_thm15_proof.md` §9, not
+yet refereed. Hence the full length bound of Theorem 15 and its `⌊(n+1)/6⌋` corollary, for every
+qubit code with `K ≥ 2`, impure and nonadditive included. Not covered: the "Moreover" statement
+(`K ≥ 3` excluded at `n = 6t−1` numerically for `t ≤ 4`, §10). In Lean: `t ≤ 9`; every `t` for odd
+distance is in progress.

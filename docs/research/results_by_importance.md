@@ -282,12 +282,28 @@ and none of this has been refereed.
    coherent bit-flip noise `I + β_i I + α_i X_i` per qubit and round, each check `Z_jZ_{j+1}`
    measured by a fresh ancilla and postselected on `+1`, with misreports `m_j Π_odd`, all
    amplitudes `≤ q`, varying from round to round; for `2(2N+1)q ≤ 1/128` and `D ≤ 1/4` the
-   accepted state from `|0…0⟩` has junk at most `4D` times its no-syndrome norm (`η = ρ = 8(2N+1)q`,
+   accepted state from `|0…0⟩` has its logical-1 part (as a minimum-weight decoder reads it, summed
+   in `ℓ¹` over the syndrome sectors; an amplitude ratio, not a probability) at most `4D` times its
+   no-syndrome norm; junk with logical bit 0 is not bounded (audit round 6) (`η = ρ = 8(2N+1)q`,
    `ν = 1`). Junk survives in this model, so the bound is not vacuous. `RepetitionCircuit
    .repetition_circuit_bound` (312 lines) states it for the circuit: data gates, fresh ancillas,
    two CNOTs per check, an ancilla fault `(1+c_j)I + m_jX` before readout (the misreport),
    postselection on `0` (`roundCircuit_eq`). Not covered: phase faults (the code does not detect
    them), inputs other than `|0…0⟩`, faults between the CNOTs of a check or on the CNOTs.
+   **Rounds that erase wrong logical states, no limit on `M`:** `SlicedRounds.sliced_bound`
+   (FT/Postselection/SlicedRounds, SlicedBound, 435 lines): when the rounds are diagonal in a
+   fixed logical basis, the ideal slice good and every other slice killed (all its blocks small),
+   the wrong-logical part of the accepted output is at most `(192/35)ν(τ+2)(16η)^τ` times the
+   no-syndrome norm, `τ = ⌈d/2⌉`, for every number of rounds `M`; wrong logical states are erased
+   by later rounds and do not accumulate (a single induction on block norms, no bootstrap). It is
+   meant for cultivation-type checks with fault distance `d` counted over supports (so with the
+   real-`T` fault distances of Chan et al.). The full exponent for the code sector:
+   `sliced_bound_code` (same file, 439 lines in all): after an ideal final syndrome measurement,
+   the accepted wrong-logical amplitude is at most `(256/25)ν(d+2)(16η)^d` times the no-syndrome
+   norm, for every `M`, so the accepted infidelity is `O((16η)^{2d})`; the `ℓ¹` bound loses
+   `⌈d/2⌉` only through junk sectors (AGP's final unprotected step). Not covered: any instance
+   (the repetition instance has no erased slice; a cultivation check needs a model of its round
+   and its frame action).
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
@@ -576,13 +592,27 @@ and none of this has been refereed.
    from `ψ` and from `Z̄ψ` (orthogonal code states, `L ≥ 2`) differ by at most `η_L → 0` in trace
    distance, so every positive trace-preserving recovery fails for one of them with probability
    at least `(1 − η_L)/2`. So in `D = 2` the dichotomy is sharp at `2α = D` up to `α = 1`, which is
-   open. Elementary; stated for one data period applied to a code state, not for the full circuit
-   with extraction rounds and records. Audited (`audit_vacuity_2026-12-25.md`, round 5): same
+   open. Elementary. The full circuit and fidelity form are in Lean too
+   (`random_sign_no_memory_circuit`, `random_sign_no_memory_fidelity`, FT/Sweep/RandomSignCircuit,
+   496 lines): a coupling in the class acting in the data period of the sixth step only; for
+   every machine, every number of rounds `T + 1 ≥ 1` and every recovery, the two outputs are
+   within `η` and one input is lost with probability at least `(1 − η)/2`. The dichotomy in one
+   statement, `random_sign_no_uniform_memory`: for `α < 1` no error bound `ε_L → 0` holds
+   uniformly over the class and the code states, even with one round and a machine chosen for
+   each `L`; its docstring states memory for `α > 1` (small `λ`), failure for `α < 1`, and
+   `α = 1` on paper. Audited (`audit_vacuity_2026-12-25.md`, round 5): same
    noise class as the memory theorem, genuine orthogonal code states for every `L ≥ 2`, nothing
    hidden in `min(λ,1/2)`, `max α 0`; the convergence `η_L → 0` is very slow near `α = 1` or for
    small `λ`. The full circuit follows from a witness supported on the data period (then
    extraction is ideal and the rest is a sign-independent channel); "sharp" means sharp for this
-   circuit and noise class, not for every scheme.
+   circuit and noise class, not for every scheme. The critical case `α = 1` (paper only;
+   refereed, `referee_critical_random_sign.md`: correct, no gap, BJR's hypotheses checked in the
+   original; four wording and constant fixes): it fails too, for every `λ > 0` (capped
+   couplings), so for small `λ` the random-sign threshold of the toric code is exactly `α = 1`
+   (for `α > 1` and large `λ` nothing is known); the activated-pair graph is reduced to
+   long-range percolation at `s = D` and a winding open circuit of both classes is built by
+   block clusters (citing Bollobás–Janson–Riordan, math/0504589, Thm 3.1, for a truncated
+   kernel), sprinkling over dyadic scales and planar duality; no rate.
    `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
    polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
@@ -716,9 +746,11 @@ and none of this has been refereed.
    dynamics. Audited (`audit_vacuity_2026-12-25.md`, round 4): not vacuous (the code space has
    rank `2^6`, depolarizing rates `p₀/2` qualify), faithful to PCC up to `X ↔ Z` and
    lower ↔ forward, and `R(σ) ⪰ cρ` gives fidelity at least `c`. Since proved in Lean
-   (Async/CodeSpace): a code state exists (`exists_codeState`), `R` preserves the trace, the
-   generator is a sum over faces (`toomLindbladian_apply`); not in Lean: the code space has
-   dimension `2^6`, `e^{tL}` preserves the trace, translation invariance. PCC's printed eqs. (32), (33), (38) condition a `Z` flip on stabilizers it
+   (Async/CodeSpace, Async/TracePreserving): a code state exists (`exists_codeState`), `R`
+   preserves the trace, the generator is a sum over faces (`toomLindbladian_apply`), `e^{tL}`
+   preserves the trace and maps code states to density matrices for all rates
+   (`posSemidef_evolve_toom`); not in Lean: the code space has dimension `2^6`, translation
+   invariance. PCC's printed eqs. (32), (33), (38) condition a `Z` flip on stabilizers it
    cannot violate, a typo against their text. Not proved: a reference system, coherent or correlated
    noise, noisy measurement in `R`, explicit constants. On paper (`docs/research/async_toom.md`,
    refereed, `referee_async_toom.md`: no error left): also syndrome-dependent and sector-mixing
@@ -1331,9 +1363,22 @@ and none of this has been refereed.
   referee), so with the Li–Xing reduction (`QCode.hamming_bound_of_lloyd`, in Lean) and Rains's
   length bound (quant-ph/9611001, Thm 15: `n ≥ 6t − 1` for every `((n, K > 1, 2t+1))`) it gives Zhang–Chen's
   Theorem 1 without their supplement S2–S8 (the exact intersection count, the length monotonicity,
-  the node–edge charging and the certificates P1–P4). Lean for
-  every `t` is not planned yet (about 2400–3900 lines in stages; certified ball arithmetic now
-  covers every `t ≥ 4`, so no polynomial checks are needed). **Open dependency, shared with
+  the node–edge charging and the certificates P1–P4). **Lean: for every `t ≥ 1` and every
+  `n ≥ 6t − 1`, every qubit code, degenerate or not** (`QCode.hamming_bound_of_six_mul_sub_one_le'`,
+  Quantum/Code/QHBAll, about 2300 lines: QHBStage2, QHBStep1, the bases, QHBParity and QHBStage4
+  for `t ≥ 60` by a purely rational route with the step `E(s+2) ≤ κE(s)` checked on 40 intervals
+  by `norm_num`, QHBStage5 for `2 ≤ t ≤ 59` by exact kernel checks); with Rains's length bound,
+  in Lean for `t ≤ 9`, this gives every `n` for `t ≤ 9` (`QCode.hamming_bound_of_le_nine` and
+  `_even`, Quantum/Code/QHBUpToNine: Zhang–Chen's Theorem 1 in Lean for every distance
+  `3 ≤ d ≤ 20`, no length hypothesis); Rains for every `t` is being formalized (done so far: the
+  change of variables for power series, the binomial substitution, the lift lemma, the kernel and
+  left-side identities, about 780 lines; the combinatorial end remains). For qudits (`qhb_qudit.md`): the route works for `q ≥ 5`
+  with the quantum Singleton bound in place of Rains, is thin for `q = 4` and fails for `q = 3`
+  at `t = 25` without a better length bound, but the exact qutrit shadow LP excludes lengths up
+  to about `4.5t − 1` (first feasible `n` for `t ≤ 10`), enough numerically (the route needs
+  `≈ 4.44t`, a thin asymptotic margin; no all-`t` certificate pattern found, the line is
+  stopped); Zhang–Chen (2606.22538) and Grishin–Zabokritskiy claim
+  the qudit case, unrefereed. **Open dependency, shared with
   Zhang–Chen and Grishin–Zabokritskiy:** Rains states Thm 15 without proof ("Also from [6]", a
   manuscript on shadow bounds for self-dual codes); v1 had it for pure codes only ("it seems likely
   that this corollary holds for impure codes as well"), and v2 extends it to impure codes without a
@@ -1343,9 +1388,24 @@ and none of this has been refereed.
   quantum Hamming bound is unconditional for `n ≥ 6t − 1` (every `t`), for pure codes, and for every
   `n` when `t ≤ 9` (exact Farkas certificates of the general-code shadow LP at `n = 6t − 2`, checked
   in integers, `qhb/rains_certs/`; in Lean for `t ≤ 9`, `QCode.six_mul_sub_one_le_card`,
-  Quantum/Code/RainsGeneral, the shorter lengths by a padding lift of the certificate).
-  **New, on paper for every `t`, not yet refereed:** Rains's Thm 15 for every qubit code, impure
-  and nonadditive included. An explicit dual certificate of the general-code shadow LP at
+  Quantum/Code/RainsGeneral{,Eight,Nine}, the shorter lengths by a padding lift of the
+  certificate).
+  **New, on paper for every `t`, refereed** (`referee_rains_thm15.md`: correct, no gap)**:** the
+  odd-distance part of Rains's Thm 15 for every qubit code, impure and nonadditive included (no
+  `((n, K ≥ 2, 2t+1))` code with `n ≤ 6t − 2`; the Hamming bound needs only the odd part).
+  **The even-distance part too, on paper for every `t`, not yet refereed**
+  (`rains_thm15_proof.md` §9, matching-growth session): no `((n, K ≥ 2, 2t+2))` code with
+  `n ≤ 6t+3`, by a closed-form certificate at `n = 6t+3` simpler than the odd one (product
+  `Dm(i) = ∏_{k=t+1}^{3t+1}(i − 2k)`, `Dp(i) = Dm(i−1)`, weights `2^{2t}(3t+1−m)!/(t−m)!`, no
+  free constants; at `n = 6t+3` every power of `4+3s` cancels and the residue integrands coincide
+  exactly); checks exact for `t ≤ 40`. So the whole length bound of Rains's Thm 15 holds for
+  impure codes. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
+  `((6m−1, 1, 2m+1))`, in particular `K = 2`"): its count part, no `((6t−1, K ≥ 3, 2t+1))`, is
+  certified exactly for `t ≤ 25` by a two-parameter certificate (§10, constants `16t/3` and
+  `(76t+30)/15`), not yet for every `t`; reduced by averaging over Haar-random 2-dim subcodes
+  (Weingarten) to the `K = 2` LP at `6t−1` with one extra row `10A_d ≥ B_d` (exact for `t ≤ 4`;
+  the `K = 2` feasible set there is the single extremal enumerator for `t ≤ 3`, the
+  enumerator-level form of the structural part); the structural part is not treated. An explicit dual certificate of the general-code shadow LP at
   `n = 6t − 2` in closed form (product polynomials `g_B ± h` with constants `−5t/2`,
   `−(15t−8)/2`; weights by Krawtchouk inversion, `w_{2k} = w_0 C(t−1,k)/C(3t−1,k)` and
   hypergeometric companions), proved valid for every `t` by a residue computation (substitution
@@ -1357,6 +1417,62 @@ and none of this has been refereed.
   quantum Hamming bound unconditional on paper for every `t` and every `n`, with no citation
   left. The reduction to Thm 14 cannot cover impure codes: the
   Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
+* A route to Aharonov–Ben-Or–Impagliazzo–Nisan's 1996 question "is the power of noisy quantum
+  circuit exactly QNC¹?" (quant-ph/9611028 §7; `abin_noisy_qnc1.md`, paper, not refereed).
+  Proved from ABIN's theorems: `NoisyP = QNC¹` (local stochastic noise, no fresh qubits,
+  measurement only at the end) iff some measurement-free scheme with fresh qubits has constant
+  depth overhead (size `2^{O(depth)}` allowed); ABIN's quasi-polynomial bound comes exactly from
+  the polylog depth overhead. Candidate (sketch, a lemma to prove): concatenation with
+  measurement-free error correction at level `k` only every `m_k = k²` steps; depth overhead
+  `∏(1 + r/k²) < ∞`, and `L_k ≥ 2L_{k−1} − 2k² − O(log k)` still gives doubly exponential
+  suppression. Closest known: Anshu et al. 2612.27326 (QNC⁰ only). Open: the full ExRec analysis
+  for long windows (five points listed).
+* Dennis–Kitaev–Landahl–Preskill's own local rule for the 4D toric code (quant-ph/0110143, compared
+  there with a heat bath only through an "effective temperature") has no threshold for local
+  stochastic noise (`dklp_no_threshold.md`, paper, not refereed; survey of the DKLP, Preskill 1997
+  and Kitaev 1997 open points in `dklp_open_questions.md`): for every `p > 0` and `ε > 0`, a noise
+  of rate `p` that only creates errors in one plane makes every minimum-weight correction fail
+  with probability `≥ 1 − ε` after `T₀(p, ε)` rounds, independent of `L`; by domination of an
+  Ising heat bath with positive field, invariance of its box Gibbs measure, and a convexity
+  bound on the density. Toom's rule in the same code has a threshold (`threshold_both`), so the
+  anisotropy is essential. A short corollary of known facts in infinite volume (Kozlov–Vasiliev,
+  Lebowitz–Maes–Speer, cited through Gács 2306.13226); new only for DKLP's rule in the 4D code,
+  uniform in `L`. Not covered: independent symmetric noise.
+* A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
+  only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
+  bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with
+  probability `p` and then swaps every qubit with fresh junk; every scheme's logical error is at
+  least `p/2` per step at every level, while `⟨B⟩ = 0`, the two-point functions, Ng–Preskill's
+  `ε² = O(p)` and the state-dependent norms are all small. So no threshold parameter can be
+  continuous in the bath state or built from finitely many moments; the noise is a globally
+  correlated rare event, which is why. Open: Gaussian-dominated baths. Refereed
+  (`referee_malicious_bath.md`): correct in substance but folklore in content (cosmic-ray bursts,
+  Clader et al. 2101.11631, Preskill 1207.6131); new only as an explicit instance in TB's
+  framework with their norms and NP's `ε²` computed. Two errors to fix: the swap needs idle
+  steps (the claim "for any `H_S`" is false), and the corollary holds only for parameters
+  continuous and small at `p = 0` (the operator norm on the support is continuous here, `3π/4`).
+  Low priority.
+  The positive side (`gaussian_dominated_bath.md`, paper, no novelty claimed): domination of all
+  correlators by a Gaussian hafnian does not suffice for Ng–Preskill's proof, which also uses an
+  exact Gaussian resummation (their eq. (48)); proved only the threshold for mixtures of Gaussian
+  baths with a uniform NP parameter (elementary convexity; the sup is needed, as the malicious
+  bath shows). Then (`gaussian_domination_question.md`, paper, elementary): for commuting
+  (classical) baths, absolute-moment domination by a hafnian does give NP's local noise condition,
+  with `ε² = 2E` (better than NP's `2eE`), by a per-realization Duhamel bound and
+  `haf(A)² ≤ perm(A) ≤ ∏ row sums`; non-commuting baths under domination remain undecided (no
+  counterexample mechanism besides the malicious one, which violates domination).
+* Not new: the degraded fault distance of magic-state cultivation with real `T` gates
+  (Gidney–Shutty–Jones, arXiv:2409.17595). Already published by Chan–Strikis–Sun–Cai,
+  arXiv:2609.17706 (Sept. 2026): fault distance 2 (3) for `d = 3` (5) against the `S` proxy's
+  3 (5), by the same mechanism (`X` hook errors through the physical `T` gates become `H_±`
+  errors), with a flagged-check fix; corroborated by Wan–Zapirain; real-`T` simulations
+  (2512.23037, 2604.27058) measure the effect. Our `cultivation_coherent_circuit.md` §§5–7 is an
+  independent re-derivation (exact `d = 3` pair, `d = 5` fault distance at most 4 from single
+  check faults, consistent with their 3; the `p²` coefficient at `d = 3` is 10–30% of the
+  logical error at `p = 10⁻³`), not a finding. Independently confirmed at `d = 3` by the referee
+  session (`referee_gsj_hook.md`, own 13-qubit simulation of the repository circuit, exhaustive
+  over pairs of single-qubit Pauli faults: 50 accepted wrong-logical pairs with `T`, none with
+  `S`).
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
@@ -1381,9 +1497,20 @@ and none of this has been refereed.
   Novais–Mucciolo–Baranger criterion `D + z < 2δ`; the novelty there is only a geometrically
   local, translation-invariant memory in place of concatenation. At positive temperature only the
   vacuum part must be summable and the thermal excess may decay as any power (scale form), where
-  Ng–Preskill's sufficient condition does not apply. Lean: stage 1 of 4 done
-  (`LocalDecoder.Sweep.Circuit.traceDistance_twoSided_le`, FT/Sweep/TwoSidedTrace), and the bath
-  is realized by coherent vectors, constructed, not assumed (`CoherentRealization.exists_weyl_step`).
+  Ng–Preskill's sufficient condition does not apply. Lean, done (about 4150 lines in stages 3b
+  and 4): `LocalDecoder.Sweep.Circuit.finite_bath_memory` (FT/Sweep/FiniteBathMemory): the
+  library's time-ordered circuit on qubits ⊗ `ℂ^d`, each noise period a controlled unitary of the
+  bath driven by the qubit history, averaged over the field of `gaussian_memory`, for any bath
+  `(ρ, Ω)` that reproduces the vacuum correlations of the couplings on the words of the circuit
+  (satisfiable for every coupling, `exists_realizesVacuum`; `Im⟨f_l, f_m⟩` arbitrary), with the
+  bound of the commuting case; constant 160 in place of the paper's 96. Also
+  `noncommuting_bath_memory` for abstract Weyl systems with a linear quasi-free functional (no
+  non-trivial instance built, positivity not used). Not covered: a Fock thermal bath as such
+  (only through the realization hypothesis), noise in the idle data period, thermal excess
+  outside the scale form. Audited (round 6): nonvacuous but only for astronomically weak noise
+  (the constants give `A ≳ 2^423`, couplings `≲ e^{−A}`), so it shows that a threshold exists,
+  nothing about its value; dephasing couplings only; every Lean instance of
+  `noncommuting_bath_memory` has `f = 0`.
 
 * The sweep rule on the cubic lattice with rough boundaries (arXiv:2004.07247, Supplementary
   Note 2) has no threshold for local stochastic noise once the period `τ ≥ C log(1/p)/p`

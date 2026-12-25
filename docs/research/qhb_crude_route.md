@@ -835,6 +835,12 @@ exponent). Then:
 (`4 ≤ t ≤ 59` by `decide`), the bases `s ≤ 3` and Steps 1–2, this gives (★) for every `t ≥ 4`
 in a form that Lean can check.
 
+**Done in Lean** (Stage 4 session, a6d4c91c on `claude/refute-conjectures-lean`:
+`QHBStage4.E_le_one`, `QCode.hamming_bound_of_sixty_le`). It uses a sharper odd-case bound. The
+identities `A ∓ √q B = (1 ∓ √q)^{s+1}` give `A² − qB² = (1−q)^{s+1} ≤ 1`, hence
+`A ≤ uB` whenever `u² ≥ q + 1/(s+1)²` (`QHBParity.P_two_le_odd`). Together with
+`(1 + a)^b ≤ (2 + ab)/(2 − ab)`, 40 intervals suffice, with maximum `0.9675`.
+
 **Lean estimate for Stage 4** (≤ 800 lines if split as follows):
 - The `P` recurrences and the bounds `q Po* ≤ √q Pe`, `Pe* = √q Po + (1−√q)^{s+1}` in Lean's
   `P` form. This needs Stage 2's parity identity, `P = Pe` or `Po`. About 200 lines.

@@ -129,4 +129,57 @@ theorem pairHist_realized {K N M : Type*} [Fintype K] [Fintype M]
 
 end Realized
 
+section Twist
+
+/-- The words weighted by a character. -/
+noncomputable def twistHom (χ : FreeMonoid α →* ℂ) : FreeMonoid α →* Hist α where
+  toFun w := χ w • MonoidAlgebra.of ℂ _ w
+  map_one' := by simp; rfl
+  map_mul' u v := by rw [map_mul, map_mul, smul_mul_smul_comm]
+
+/-- **The twist of the histories by a character**: `w ↦ χ w • w`. -/
+noncomputable def twist (χ : FreeMonoid α →* ℂ) : Hist α →ₐ[ℂ] Hist α :=
+  MonoidAlgebra.lift ℂ (Hist α) (FreeMonoid α) (twistHom χ)
+
+theorem twist_coeff (χ : FreeMonoid α →* ℂ) (a : Hist α) (w : FreeMonoid α) :
+    (twist χ a).coeff w = χ w * a.coeff w := by
+  classical
+  induction a using MonoidAlgebra.induction_on with
+  | of u =>
+    rw [twist, MonoidAlgebra.lift_of]
+    change (χ u • MonoidAlgebra.single u (1 : ℂ)).coeff w = χ w * (MonoidAlgebra.single u 1).coeff w
+    rw [MonoidAlgebra.smul_single', mul_one, MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single,
+      Finsupp.single_apply, Finsupp.single_apply]
+    split_ifs with h
+    · rw [h, mul_one]
+    · rw [mul_zero]
+  | add a b ha hb => rw [map_add, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_add,
+      Finsupp.add_apply, Finsupp.add_apply, ha, hb, mul_add]
+  | smul c a ha => rw [map_smul, MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_smul,
+      Finsupp.smul_apply, Finsupp.smul_apply, ha, smul_eq_mul, smul_eq_mul]; ring
+
+/-- `gammaForm` as a sum over supersets of the supports. -/
+theorem gammaForm_eq_sum {Γ : FreeMonoid α → FreeMonoid α → ℂ} {a' a : Hist α}
+    {s' s : Finset (FreeMonoid α)} (hs' : a'.coeff.support ⊆ s') (hs : a.coeff.support ⊆ s) :
+    gammaForm Γ a' a = ∑ w' ∈ s', ∑ w ∈ s, star (a'.coeff w') * a.coeff w * Γ w w' := by
+  rw [gammaForm, Finsupp.sum_of_support_subset _ hs' _ (fun w' _ => by simp)]
+  refine sum_congr rfl fun w' _ => ?_
+  rw [Finsupp.sum_of_support_subset _ hs _ (fun w _ => by simp)]
+
+/-- **The twist moves into the kernel.** -/
+theorem gammaForm_twist (χ : FreeMonoid α →* ℂ) (Γ : FreeMonoid α → FreeMonoid α → ℂ)
+    (a' a : Hist α) :
+    gammaForm Γ (twist χ a') (twist χ a) =
+      gammaForm (fun w w' => star (χ w') * χ w * Γ w w') a' a := by
+  classical
+  have hsub : ∀ b : Hist α, (twist χ b).coeff.support ⊆ b.coeff.support := fun b w hw => by
+    rw [Finsupp.mem_support_iff, twist_coeff] at hw
+    exact Finsupp.mem_support_iff.2 fun h => hw (by rw [h, mul_zero])
+  rw [gammaForm_eq_sum (hsub a') (hsub a), gammaForm_eq_sum subset_rfl subset_rfl]
+  refine sum_congr rfl fun w' _ => sum_congr rfl fun w _ => ?_
+  rw [twist_coeff, twist_coeff, star_mul']
+  ring
+
+end Twist
+
 end HistoryState

@@ -22,14 +22,8 @@ operator `S i` on the slice `i`, and the estimates for the slices that are erase
   This is the round on an erased slice.
 * `SlicedRounds.l1_act_le_of_killed`: a killed round shrinks the `ℓ¹` sum of the sector norms
   by `1/3`.
-* `SlicedRounds.pow_le_norm_run`: under good rounds the no-syndrome amplitude of `e₀` decays
-  at most like `(15/16)^m`.
 
-These are the two estimates behind the intended bound. A killed slice fed at round `k` has, at
-round `n`, `ℓ¹` size at most `(1/3)^(n-k)` times its input. That is `(16/45)^(n-k)` times the
-decay `(15/16)^(n-k)` allowed for the ideal run, so logical errors on erased slices should
-not accumulate over rounds. The bound itself, with the graded cone under dominance of the
-`i₀` slice, is not proved here.
+The bound itself, built on these, is `SlicedRounds.sliced_bound` (`SlicedBound`).
 -/
 
 open Finset GradedCone GradedContraction GradedLeakage MemorylessPostselection
@@ -148,16 +142,5 @@ theorem l1_act_le_of_killed {E : ι → Type*} [∀ w, NormedAddCommGroup (E w)]
     _ ≤ ∑ w, 1 / 3 * ‖x w‖ := sum_le_sum fun w _ =>
         mul_le_mul_of_nonneg_right (hcol w) (norm_nonneg _)
     _ = _ := by rw [mul_sum]
-
-/-! ### The ideal growth decays slowly -/
-
-
-/-- **Under good rounds the no-syndrome amplitude of `e₀` decays at most like `(15/16)^m`.** -/
-theorem pow_le_norm_run [DecidableEq ι] {wt : ι → ℕ} {w₀ : ι} {η ρ : ℝ} {e₀ : V w₀}
-    {coord : V w₀ →L[ℂ] ℂ} (hs : Setting wt w₀ η ρ e₀ coord) {S : ℕ → ∀ w' w : ι, V w →L[ℂ] V w'}
-    (hS : ∀ r, IsGood wt w₀ η ρ (S r)) (i m : ℕ) :
-    (15 / 16 : ℝ) ^ m ≤ ‖run S i m (e0v e₀) w₀‖ := by
-  have h := (run_inCone hs hS m i (e0v e₀) (e0v_inCone hs)).2.1
-  rwa [show ‖e0v e₀ w₀‖ = 1 by simp [e0v, hs.norm_e₀], mul_one] at h
 
 end SlicedRounds

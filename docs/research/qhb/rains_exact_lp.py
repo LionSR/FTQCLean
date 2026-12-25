@@ -129,3 +129,46 @@ if __name__ == "__main__":
         json.dump({"d": d, "n": n, "wB": wB, "wS": wS}, open(sys.argv[4], "w"))
     print("d=%d n=%d: %s (phase-1 optimum %s, %d pivots)"
           % (d, n, "INFEASIBLE" if val > 0 else "FEASIBLE", float(val), it), flush=True)
+
+
+def phase1_x(rows, rhs, nv):
+    """Phase 1 as above, returning (optimum, x) with x the basic solution (length nv)."""
+    m = len(rows)
+    T = []
+    for k in range(m):
+        sgn = -1 if rhs[k] < 0 else 1
+        T.append([fmpq(sgn * x) for x in rows[k]] + [fmpq(1 if a == k else 0) for a in range(m)]
+                 + [fmpq(sgn * rhs[k])])
+    ncol = nv + m
+    basis = [nv + k for k in range(m)]
+    obj = [fmpq(0)] * (ncol + 1)
+    for k in range(m):
+        for c in range(ncol + 1):
+            obj[c] -= T[k][c]
+    for c in range(nv, ncol):
+        obj[c] += 1
+    while True:
+        ent = next((c for c in range(ncol) if obj[c] < 0), None)
+        if ent is None:
+            break
+        best, lv = None, None
+        for k in range(m):
+            a = T[k][ent]
+            if a > 0:
+                ratio = T[k][-1] / a
+                if best is None or ratio < best or (ratio == best and basis[k] < basis[lv]):
+                    best, lv = ratio, k
+        piv = T[lv][ent]
+        T[lv] = [x / piv for x in T[lv]]
+        for k in range(m):
+            if k != lv and T[k][ent] != 0:
+                f = T[k][ent]
+                T[k] = [x - f * y for x, y in zip(T[k], T[lv])]
+        f = obj[ent]
+        obj = [x - f * y for x, y in zip(obj, T[lv])]
+        basis[lv] = ent
+    x = [fmpq(0)] * nv
+    for k, b in enumerate(basis):
+        if b < nv:
+            x[b] = T[k][-1]
+    return -obj[-1], x
