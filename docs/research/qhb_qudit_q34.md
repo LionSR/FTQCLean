@@ -134,3 +134,19 @@ Two alternatives, not studied:
   before writing it.
 - **`d = 3`:** not before an all-`t` qutrit length bound `n ≥ (4.44 + ε)t` exists. With it, the
   rest is the `d = 4` machinery plus the first-step absorption above.
+
+## 4. Update: `d = 4` is proved in Lean
+
+`FTQCLean/Quantum/Code/Qudit/Cert4.lean` proves `QCode.quditHammingBound_four`: `K V_t(n) ≤ dⁿ`
+for every qudit code `((n, K ≥ 2, 2t+1))_d` with `d ≥ 4`. It follows the plan of §1:
+- Lemma 3 with `β = 3` (`QuditLloyd.M_mul_le6`);
+- the factor `fac6` and the chain with any factors (`QuditChain.crude_of_factors`);
+- the neighbour-sum pairing `QuditStep.N_le_nb`.
+
+The certificate (`T₀ = 30`, `S₁ = 20`, 100 intervals of `x`, 25 cells of `y`) has float margins
+`0.020` (region I) and `0.043` (region II) (`qhb/qudit_q4_survey.py`). Two changes made it cheap
+enough for the kernel, at about 31 s:
+- region II uses a per-cell `μ(y)`, the bound of §8;
+- the loads are compared in natural-number arithmetic.
+
+`d = 3` remains open, for the reason in §2.
