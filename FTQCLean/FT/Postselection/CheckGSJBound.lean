@@ -106,4 +106,24 @@ theorem full_single (k : Fin N) : full {k} = kOp (fault k).1 (fault k).2 := by
     rw [run_single gA _ i (by rw [show gA.length = 12 from rfl]; exact hl)]
     simp [kOp, Matrix.mul_assoc]
 
+theorem tN_mul_conjTranspose : tN * tNᴴ = 1 := by
+  rw [tN, diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
+  congr 1; funext x
+  simp only [Pi.star_apply, star_prod, ← prod_mul_distrib]
+  exact prod_eq_one fun i _ => by rw [mul_comm]; exact star_tb_mul _
+
+/-- **No fault: the output is the magic state.** -/
+theorem out_empty : out ∅ = mag := by
+  have h0 : ins ∅ = fun _ _ => 1 := by funext b n; simp [ins]
+  have h1 := ideal_lift 1
+  norm_num at h1
+  rw [out, full, h0, run_one, run_one, h1, readout_lift, mulVec_smul, smul_smul, mulVec_mulVec,
+    tN_mul_conjTranspose, one_mulVec]
+  norm_num
+
+/-- **One fault: no wrong magic component.** -/
+theorem out_single (k : Fin N) {φ : (Fin 7 → F2) → ℂ} (hφ : φ ∈ tri7.toStabCode.codeSpace)
+    (hφm : star φ ⬝ᵥ mag = 0) : star φ ⬝ᵥ out {k} = 0 := by
+  rw [out, dotProduct_smul, full_single, single_fault (fault_mem k) hφ hφm, smul_zero]
+
 end CheckGSJBound
