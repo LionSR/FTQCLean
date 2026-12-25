@@ -916,3 +916,49 @@ per-link drop of c is in practice large, not 1.
 **Suggested target (replacing C3 and the c₁ route): Lemma Lk.** Chains of late X-events have
 length ≤ L₀ for an absolute constant L₀. The data say L₀ = 3. With Step 2 this gives
 #X ≤ 2L₀⌈W/(v−1)⌉ and, by Step 1, linear erosion.
+
+## 14. The probabilistic route around XB (coordinator's suggestion): weights, and whether the recursion absorbs the defect
+
+**Question.** Do longer chains need more errors near the island? If each extra link costs Δ
+errors, can "an island with a chain of length ≥ ℓ" be treated as one more kind of level-k defect
+in the Gács recursion?
+
+**(1) Weights, numerics.** `minw.py` greedily minimizes the weight subject to a predicate:
+removals, and shift-then-remove moves. Evaluation is exact with `nl_eval.c` (cubic-barrier's
+`nl.c` with a single-set mode, env `SET`). The starting points are the hill-climbed sets of §12.
+These are greedy minima, **not certified minimal**.
+
+| v | start | late X-event (chain ≥ 2) | length-3 chain | κ ≥ 2 |
+|---|---|---|---|---|
+| 3 | 120-edge set | **24** | **29** | 33 |
+| 3 | 200-edge set | 39 | 50 | — |
+| 3 | 250-edge set | 28 | 58 | — |
+| 4 | 200-edge set | **20** | **40** | — |
+| 4 | 250-edge set | 44 | 51 | — |
+
+Over the best starts, the third link costs **Δ ≈ 5 errors at v = 3 and ≈ 20 at v = 4**. Many of
+the minimized length-3 sets keep a few errors far out (for example `1101010000…` at the left end,
+≈ 25 empty edges from the island). That matches the mechanism "an extra pre-τ world-line at a
+specific offset".
+
+**(2) Does the recursion absorb it? Only if Δ grows like the island's weight.**
+- In the Gács recursion, the failure probability of level k is f_{k+1} ≲ C·f_k², doubly
+  exponential: f_k ≈ (Cp)^{2^k}.
+- A level-k island whose chain has length > L₀ erodes in time ≈ L₀·κ·w_k/(v−1). It violates the
+  isolation budget of level k, so it must be promoted to a level-(k+1) defect.
+- Its probability is ≈ f_k·(C μ_k p)^{Δ}, so f_{k+1} ≲ C f_k² + f_k·(C μ_k p)^{Δ}.
+- To keep f_k doubly exponential, the second term must be ≲ f_k², i.e. (C μ_k p)^{Δ} ≲ (Cp)^{2^k}.
+  This needs **Δ ≳ 2^k·log(1/p)/log(1/(C μ_k p))**: extra weight proportional to the island's
+  weight 2^k.
+- With **Δ = O(1) per link**, which is what the small examples suggest, f_{k+1} ≈ ε·f_k with ε
+  constant. The decay degrades to f_k ≈ ε^k. At the needed level K′ = Θ(log l) this gives only
+  l^{−c}, while the window count is ≈ 4.70^{l/2}·poly. **This fails.**
+- Raising L₀ changes only constants. Raising K′ to Θ(l) makes the background time Q^{Θ(l)}, which
+  exceeds the pattern's lifetime.
+
+**Verdict.** The probabilistic route works only if lengthening a chain at level k requires debris
+of weight ∝ 2^k, i.e. structure at the island's own scale. Constant extra weight per link, as at
+the sizes we can test, is not enough. Testing Δ against W needs minimal weights for islands of
+growing width. The present greedy minima (W ≈ 10–25) cannot resolve a scaling. **Status: open.**
+The deterministic target remains a chain-length bound (§13, Lemma Lk). A probabilistic version
+would need "Δ ≥ c·(weight of the island)".
