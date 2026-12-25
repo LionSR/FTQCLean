@@ -41,8 +41,11 @@ grows faster than `log m`, and `η → 0`. The argument is elementary; it is the
 ## What this says and what it does not say
 
 * With `random_sign_power_law_memory` the exponent `D / 2 = 1` is sharp **for this circuit and
-  this noise class** (random signs that are new in every period). `α = 1` is open. Other
-  fault-tolerance schemes are not covered.
+  this noise class** (random signs that are new in every period). Other fault-tolerance schemes
+  are not covered.
+* `α = 1` also fails, for these capped couplings and every `lam > 0`, as `L → ∞`: a refereed paper
+  proof by long-range percolation at `s = D` (`docs/research/critical_random_sign.md`,
+  `referee_critical_random_sign.md`). It is not in Lean.
 * The bound is for the state averaged over the signs. The theorem is about one data period applied
   to a code state, followed by any positive trace-preserving map. The whole circuit of
   `randomSignState` (syndrome rounds before and after the period, the records and the correction)
@@ -734,9 +737,10 @@ of this noise, averaged over the independent uniform signs (`periodAverage`, the
 
 For `α < 1`, `eta lam α L → 0` (`tendsto_eta_zero`), slowly near `α = 1`. With
 `random_sign_power_law_memory` (memory for `α > 1`) this makes `α = D / 2 = 1` the sharp exponent
-for this circuit and this noise class (random signs that are new in every period); the case
-`α = 1` is open. `random_sign_no_memory_circuit` states it for `randomSignState` itself. The
-argument is elementary (`docs/research/zero_mean_field.md` §2). -/
+for this circuit and this noise class (random signs that are new in every period).
+`random_sign_no_memory_circuit` states it for `randomSignState` itself. The case `α = 1` also fails
+(refereed paper proof, `docs/research/critical_random_sign.md`; not in Lean). The argument here is
+elementary (`docs/research/zero_mean_field.md` §2). -/
 theorem random_sign_no_memory [NeZero L] {lam α : ℝ} (hlam : 0 < lam) (hL : 2 ≤ L) :
     (∀ s s' : Slot L, |failCoupling lam α s s'| ≤ lam * (1 + (siteDist s s' : ℝ)) ^ (-α)) ∧
     ∃ ψ φ : (Toric.Edge L → F2) → ℂ,

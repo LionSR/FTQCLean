@@ -24,8 +24,10 @@ import FTQCLean.FT.Sweep.RandomSignFailure
   `(1 - η L) / 2` to its input.
 
 With `random_sign_power_law_memory`, the exponent `α = D / 2 = 1` is therefore sharp **for this
-circuit and this noise class** (random signs that are new in every period); `α = 1` is open. Other
-fault-tolerance schemes are not covered. The convergence `η L → 0` (`tendsto_eta_zero`) is slow
+circuit and this noise class** (random signs that are new in every period). Other fault-tolerance
+schemes are not covered. The critical case `α = 1` also fails, for the capped couplings and every
+`lam > 0`, by a refereed paper proof (`docs/research/critical_random_sign.md`); it is not in
+Lean. The convergence `η L → 0` (`tendsto_eta_zero`) is slow
 near `α = 1` and for small `lam`: with `lam = 1/2`, `η L ≤ 1/2` needs `L ≥ 17` at `α = 1/2` but
 `L ≈ 8 · 10⁹` at `α = 0.9` (`docs/research/audit_vacuity_2026-12-25.md`, round 5).
 -/
