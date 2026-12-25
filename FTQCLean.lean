@@ -1894,3 +1894,4 @@ import FTQCLean.FT.BathAmplitudesOn
 import FTQCLean.FT.ForcedPeriods
 import FTQCLean.FT.Assumptions.DiagonalCircuitRound
 import FTQCLean.FT.Tower.CoherentExactCoeff
+import FTQCLean.FT.Sweep.NoisyProcessors
