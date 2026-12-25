@@ -14,7 +14,7 @@ import FTQCLean.Codes.Quantum.Small
 Instances of Construction A (`FTQCLean.Codes.Bosonic.GKPStabilizer` and
 `FTQCLean.Codes.Bosonic.GKPQudit`) for the small codes of the library. Concatenating a stabilizer
 code of distance `d` on qudits of dimension `p` with the square GKP code on every mode gives a GKP
-code with distance at least `√(d/p)` (arXiv:2109.14645v2, §4.1):
+code with distance at least `√(d/p)` (arXiv:2109.14645v3, §5.1, eq. (65)):
 
 * the five-qubit code `[[5, 1, 3]]`, the Steane code `[[7, 1, 3]]` and the Shor code `[[9, 1, 3]]`
   give GKP qubit codes with distance at least `√(3/2)`;

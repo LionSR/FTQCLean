@@ -13,7 +13,7 @@ itself scaled by `1/Δ`, where `Δ = ω(g₁, g₂)` and `|Δ| = d` is the numbe
 `L^⊥ = Δ⁻¹ L`. This is Cramer's rule on the plane, `Δ y = ω(g₁, y) g₂ - ω(g₂, y) g₁`. The logical
 group `L^⊥ / L` is `ℤ_d × ℤ_d`, the Pauli group of a `d`-level qudit modulo phases: the class of a
 logical vector `y` is read off from the syndromes `ω(g₁, y), ω(g₂, y) mod d`
-(arXiv:quant-ph/0008040v3, §III, where the code with `d` levels has logical operators `X̄, Z̄` of
+(arXiv:quant-ph/0008040v3, §IV, where the code with `d` levels has logical operators `X̄, Z̄` of
 order `d`).
 
 ## Main statements

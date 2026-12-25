@@ -18,7 +18,7 @@ leading terms of a dephasing channel) reduce to moment conditions, as for pure l
 `⟨W_i| (n̂^d a^ℓ)† n̂^{d'} a^{ℓ'} |W_j⟩ = δ_{ℓ ℓ'} δ_{i j} ∑_n (n-ℓ)^{d+d'} desc(n, ℓ) |⟨n|W_i⟩|²`.
 
 We prove, the library's statements generalizing the binomial case
-(`Fock.Binomial.corrects_loss_dephasing`, arXiv:1602.00008v2, §II):
+(`Fock.Binomial.corrects_loss_dephasing`, arXiv:1602.00008v3, §II):
 
 * a spaced code corrects `{n̂^d a^ℓ : ℓ ≤ L, d ≤ M}`, `L ≤ S`, if and only if the weighted moments
   `∑_n (n - ℓ)^K desc(n, ℓ) |⟨n|W_i⟩|²`, `ℓ ≤ L`, `K ≤ 2M`, agree for all codewords
