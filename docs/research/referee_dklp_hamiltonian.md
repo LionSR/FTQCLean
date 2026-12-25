@@ -374,3 +374,77 @@ I did not rebuild these modules.
 1. Fowler–Martinis sentence: mention that they call the absence of a threshold "provable".
 2. `shellSum` docstring: note that the `tsum` is 0 for `α ≤ 4`, so `4 < α` is essential in
    `power_law_threshold`.
+
+---
+
+# Fourth addendum (2026-12-25): the clocked-register refactor
+
+Reviewed: the change since `fa2be96c` on `claude/eager-pasteur-1slsni`. It adds
+`Unitary/Register.lean` (`ClockedCircuit`), `ClockedCircuit.threshold` and `oneBlock` in
+`Correlated.lean`, and `clockOp`/`extZ` in `Periods.lean`, and it replaces proofs in
+`Periods.lean`, `Hamiltonian.lean`, `Correlated.lean` and `CnotCircuit.lean`.
+
+**Verdict: no statement changed, and the abstraction is sound.**
+
+## (1) Declarations unchanged
+
+I compared every theorem header up to `:=` and every `def`/`structure`/`abbrev` in full, at
+`fa2be96c` and at the head. I also checked `LongRange.lean`.
+
+| File | Declarations then / now | Changed | New |
+|---|---|---|---|
+| `Periods.lean` | 14 / 21 | none | `clockOp`, `clockOp_congr`, `clockOp_extZ_succ`, `extZ`, `gateMat_isometry`, `amplitudes_halfOp_of`, `exists_amplitudes_of` |
+| `Hamiltonian.lean` | 19 / 21 | none | `IsNoise.coupled`, `exists_smul_of_harmless` |
+| `Correlated.lean` | 13 / 22 | none | `outVec`, `ideal`, `oneBlock`, `oneBlock_ideal`, `oneBlock_outVec`, `sum_ideal`, `threshold`, `linkedBound_nonneg_of`, `lower_of_parts_of`, `mulVec_of_product_of` |
+| `CnotCircuit.lean` | 38 / 38 | none | — |
+| `LongRange.lean` | 22 / 22 | none | — |
+
+- My header extractor flagged `circ2`, but a direct diff of the full definition shows it identical.
+- No existing definition body changed. That includes `IsNoise`, `evolution`, `envFull`, `output`,
+  `Harmless2` and `cnotVec`.
+- In particular, the statements of `hamiltonian_threshold`, `hamiltonian_threshold_correlated`,
+  `many_body_threshold`, `long_range_threshold`, `power_law_threshold`, `cnot_circuit_threshold`
+  and `threshold_of_locallyBounded` are word for word the same.
+
+## (2) `ClockedCircuit` is a sound abstraction
+
+The structure holds:
+- `J h`, the new ancillas, an isometry;
+- the steps `g m`, isometries for `m < 11`;
+- `O a`, the discard, a complete family;
+- the ideal action `V`, an isometry;
+- a nonzero code subspace;
+- one condition on error correction, `restores`.
+
+`restores` says: for `Φ` without a large linked set, every Pauli path supported on the qubits of
+`Φ`'s locations in each step, every discard sequence `ks` and every code vector `ψ` satisfy
+`clockOp … ψ = c • V ψ` for some `c`.
+
+- **The quantifiers.** `c` may depend on `ψ`, and it may be 0 for a rejected `ks`. This is not
+  weaker than a uniform scalar. The map `ψ ↦ clockOp … ψ` is linear and `V` is an isometry, hence
+  injective. So a linear map under which every code vector goes to a multiple of `V ψ` is `c • V`
+  on the code with one `c`: every vector an eigenvector implies a scalar (cf. `exists_scalar`).
+  The per-`ψ` form is the weaker-looking hypothesis and gives the same conclusion, so the theorem
+  is no less general.
+- **The content.** "No large linked set ⇒ every Pauli branch is a multiple of the ideal output"
+  is exactly what the old proofs used (`decouples_of_harmless`, `pauliBranch_mem`). The noise
+  enters only through `IsLocallyBoundedOn Q U η`. So the abstraction separates the two
+  ingredients, decoding and amplitudes, without changing either.
+- **`oneBlock` is the old circuit.**
+  - It sets `J = injLin`, `g = gateMat`, `O k = outLin k`, `V = 1`, `code = codeSp L` and
+    `Q = qubits`.
+  - `fullOp_eq_clockOp` identifies `clockOp` with the old `fullOp`.
+  - `restores` is proved from `exists_smul_of_harmless` and `linked_of_not_harmless`, the old
+    ingredients.
+  - `threshold_of_locallyBounded`, with its unchanged statement, is now derived from
+    `ClockedCircuit.threshold` through `oneBlock_ideal` and `oneBlock_outVec`, with `V = 1`, so
+    `ideal Ψ = Ψ` and the reduced input.
+- **`ClockedCircuit.threshold`** bounds the trace distance between the reduced state of `V`
+  applied to the input and the output by `4 · linkedBound T L η`. This is the old conclusion
+  with `V` inserted. For the CNOT circuit the natural instance would take `V = idealCnot` and the
+  code `C ⊗ C`.
+
+Nothing became weaker. The old theorems keep their statements, and the generalization only adds a
+reusable interface.
+
+I did not rebuild these modules.
