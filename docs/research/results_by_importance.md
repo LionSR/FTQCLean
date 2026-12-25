@@ -371,8 +371,14 @@ and none of this has been refereed.
    prove `α > D` sufficient and do not pose `α ≤ D`; Fowler–Martinis, arXiv:1401.2466, give the
    heuristic for stochastic noise; no earlier proof was found in a short search.
    `LocalDecoder.Sweep.Circuit.gaussian_memory`, `ball_covariance_ge` (FT/Sweep/GaussianMemory,
-   FieldCorrelation, ScaleEvents): an example of fault tolerance below the criterion `D + z < 2δ`
-   of Novais–Mucciolo–Baranger (arXiv:0710.1624, who ask for "any example" either way). The noise
+   FieldCorrelation, ScaleEvents): a proof, for all distances and noisy syndrome extraction, of a
+   mechanism visible in Klesse–Frank (quant-ph/0505153: one common Gaussian variable, perfect
+   correction, random CSS codes; no threshold at fixed variance, scalable correction when the
+   variance falls as a power of the size); it gives an example of fault tolerance below the
+   criterion `D + z < 2δ` of Novais–Mucciolo–Baranger (arXiv:0710.1624, who ask for "any example"
+   either way), for a classical field and a memory. The renormalization is of the type of
+   Muirhead–Severo (arXiv:2206.10723), whose theorems give no decoder and suggest the exponent
+   `min(δ, 1/12)` is not optimal. The noise
    is a classical Gaussian field on space-time, a sum of independent fields of range `128^i/4` and
    standard deviation at most `λ 128^(-δ i)`; given the field, each location independently has a
    Pauli error of any type with probability `sin² φ`. For every `δ > 0` and `A ≥ 2` there is a
