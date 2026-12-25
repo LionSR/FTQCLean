@@ -23,8 +23,10 @@ the finite checks of Stage 5 (`QHBStage5.E_lt_one_at_n0`, `2 ≤ t ≤ 59`) disc
 follows as in the source (`QCode.hamming_bound_of_six_mul_sub_one_le_even`).
 
 **Not proved here:** the lengths `n < 6t − 1`. Rains' bound (quant-ph/9611001, Theorem 15) says
-that no code `((n, K ≥ 2, 2t + 1))` exists there; it is in the library only for `t ≤ 3`, so for
-`t ≥ 4` the theorem is stated with the hypothesis `n ≥ 6t − 1`.
+that no code `((n, K ≥ 2, 2t + 1))` exists there. It is in the library for `t ≤ 9`
+(`QCode.six_mul_sub_one_le_card`), which gives the bound for every length when `t ≤ 9`
+(`QCode.hamming_bound_of_le_nine`, in `QHBUpToNine`). For `t ≥ 10` the theorem is stated with the
+hypothesis `n ≥ 6t − 1`.
 -/
 
 namespace QCode
