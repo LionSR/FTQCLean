@@ -225,29 +225,12 @@ section Necessity
 `η(T) - η(1 + T) ≤ 2 √T + 2 T` for `0 ≤ T ≤ 1`. -/
 theorem negMulLog_sub_negMulLog_one_add_le_sqrt {T : ℝ} (h0 : 0 ≤ T) (h1 : T ≤ 1) :
     Real.negMulLog T - Real.negMulLog (1 + T) ≤ 2 * √T + 2 * T := by
-  have hA : Real.negMulLog T ≤ 2 * √T := by
-    rcases h0.eq_or_lt with h | h
-    · rw [← h, Real.negMulLog_zero, Real.sqrt_zero, mul_zero]
-    · set u := √T with hu
-      have hu0 : 0 < u := Real.sqrt_pos.2 h
-      have hu1 : u ≤ 1 := Real.sqrt_le_one.2 h1
-      have hTu : T = u ^ 2 := (Real.sq_sqrt h0).symm
-      have hl : 1 - u⁻¹ ≤ Real.log u := Real.one_sub_inv_le_log_of_pos hu0
-      have hlog : Real.log T = 2 * Real.log u := by
-        rw [hTu, Real.log_pow]
-        norm_num
-      have h3 : -u * Real.log u ≤ 1 := by
-        have : -u * Real.log u ≤ -u * (1 - u⁻¹) := by nlinarith
-        have h4 : -u * (1 - u⁻¹) = 1 - u := by field_simp; ring
-        linarith
-      rw [Real.negMulLog, hlog, hTu]
-      nlinarith
-  have hB : -Real.negMulLog (1 + T) ≤ 2 * T := by
-    have hl : Real.log (1 + T) ≤ 1 + T - 1 := Real.log_le_sub_one_of_pos (by linarith)
-    have hl0 : 0 ≤ Real.log (1 + T) := Real.log_nonneg (by linarith)
-    rw [Real.negMulLog]
-    nlinarith
-  linarith
+  -- `η(u²) = 2 u η(u) ≤ 2 u` for `u = √T`
+  have hu := Real.sqrt_nonneg T
+  have hA : Real.negMulLog T = 2 * √T * Real.negMulLog √T := by
+    conv_lhs => rw [← Real.mul_self_sqrt h0, Real.negMulLog_mul]
+    ring
+  nlinarith [Real.negMulLog_le_one_sub_self hu, neg_negMulLog_one_add_le h0 h1]
 
 variable {M : ℕ} {B : Type} [Fintype B] [DecidableEq B]
 

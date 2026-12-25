@@ -271,24 +271,17 @@ theorem refCondEntropy_eq_conditionalEntropy {X : Matrix (m × n) (m × n) ℂ}
     ConditionalMovement.QuantumSSA.entropy_reindexHom _ hX]
   rfl
 
+/-- `(1 + T) log (1 + T) ≤ 2 T` for `0 ≤ T ≤ 1`. -/
+theorem neg_negMulLog_one_add_le {T : ℝ} (h0 : 0 ≤ T) (h1 : T ≤ 1) :
+    -Real.negMulLog (1 + T) ≤ 2 * T := by
+  have hl : Real.log (1 + T) ≤ 1 + T - 1 := Real.log_le_sub_one_of_pos (by linarith)
+  rw [Real.negMulLog]
+  nlinarith [Real.log_nonneg (show 1 ≤ 1 + T by linarith)]
+
 /-- The correction term of the Alicki–Fannes–Winter bound is at most `3` for `0 ≤ T ≤ 1`. -/
 theorem negMulLog_sub_negMulLog_one_add_le {T : ℝ} (h0 : 0 ≤ T) (h1 : T ≤ 1) :
     Real.negMulLog T - Real.negMulLog (1 + T) ≤ 3 := by
-  have hA : Real.negMulLog T ≤ 1 := by
-    rcases h0.eq_or_lt with h | h
-    · rw [← h, Real.negMulLog_zero]
-      norm_num
-    · have hl : 1 - T⁻¹ ≤ Real.log T := Real.one_sub_inv_le_log_of_pos h
-      rw [Real.negMulLog]
-      have : -T * Real.log T ≤ -T * (1 - T⁻¹) := by nlinarith
-      have h2 : -T * (1 - T⁻¹) = 1 - T := by field_simp; ring
-      linarith
-  have hB : -Real.negMulLog (1 + T) ≤ 2 := by
-    have hl : Real.log (1 + T) ≤ 1 + T - 1 := Real.log_le_sub_one_of_pos (by linarith)
-    have hl0 : 0 ≤ Real.log (1 + T) := Real.log_nonneg (by linarith)
-    rw [Real.negMulLog]
-    nlinarith
-  linarith
+  linarith [Real.negMulLog_le_one_sub_self h0, neg_negMulLog_one_add_le h0 h1]
 
 /-- **Continuity of `S(R | B)` near the maximally entangled state, with the trace distance**:
 for a state `σ` with overlap `F` with `Φ_M` there is `0 ≤ T ≤ √(1 - F)`, `T ≤ 1`, with
