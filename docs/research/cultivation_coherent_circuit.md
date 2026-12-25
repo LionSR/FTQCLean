@@ -225,3 +225,75 @@ after it completes a logical. So:
   that their reported numbers are wrong.
 * **What the experiments ran.** I have not checked whether hardware experiments used exactly
   this circuit with `T` gates.
+
+## 6. The `d = 5` double check, and what follows the last check
+
+**What follows the last check.** The source is `_integration.py`, function
+`make_end2end_cultivation_circuit`. For both `dcolor = 3` and `dcolor = 5` the chunk list is
+`[*inject_chunks, *make_color_code_to_big_matchable_code_escape_chunks(...)]`.
+* The injection chunks end with `make_chunk_d3_double_cat_check` for `d = 3`, and with
+  `make_chunk_d5_double_cat_check` for `d = 5`.
+* The escape chunks are, in order:
+  * a reflow;
+  * growth of the color code into a hybrid color/surface code;
+  * one transition round, then `r_growing − 1` hybrid rounds;
+  * a transition to the matchable code, then `r_end` rounds.
+* No further logical check follows, so the last double check is the last projection onto the
+  magic state.
+* The escape stage carries no postselection flags; `_integration.py` asserts that no flow
+  is flagged `postselect`. How shots are discarded after the cultivation detectors (gap
+  postselection) is in decoding code I did not read.
+* An error that is an undetectable logical of the color code just after the last check
+  cannot be detected by any later stabilizer round.
+
+**Method** (`gsj_frame_check.py`). Between the first `S†`/`T†` layer and the last `S`/`T`
+layer the check is Clifford, so the script uses a Pauli frame for it.
+* The root `MX` and the partner `MX` are postselected on `+1`: a frame with `Z` on a
+  measured qubit is rejected.
+* A surviving frame `X^a Z^b` becomes `G X^a Z^b G†` after the final layer. For `G = S` this
+  is one Pauli. For `G = T` it is the superposition of the `2^{|a|}` Paulis `X^a Z^{C⊕b}`.
+* The state before the final layer is fixed by the `Z`-stabilizers and by `X^n`, since
+  `G X^n G† = M` fixes the input. So `a` and its complement act alike, and the script takes
+  the larger of the two bounds.
+* The completion cost `k` is the least number of further single-qubit faults that make a
+  component an undetectable logical in a harmful class. The harmful classes are
+  `{X̄, Z̄}` for `S`, whose state is a `Ȳ` eigenstate, and `{X̄, Ȳ, Z̄}` for `T`.
+* **Validation.** On `d = 3` the method reproduces the exact state-vector result of §5:
+  `T` gives `2`, `S` gives `3`, with the same fault.
+* **Exactness** (`gsj_frame_verify.py`). Since the cost counts components without
+  cancellation, every small completion is checked exactly on the data qubits: 7 qubits, or
+  `2^19` amplitudes for `d = 5`.
+
+**Results.**
+
+| check | `S` proxy: least `1 + k` | `T`: least `1 + k` | verified example (`T`) |
+|---|---|---|---|
+| `d = 3` | 3 | **2** | `X3` mid-check (after `CX 3 1 5 6 9 12`), then `X7` after the check: accepted, wrong amplitude `0.354`, right `0.354` |
+| `d = 5` | 5 | **4** | `X3` after the second forward CNOT layer, then `X` on data `24, 31, 7` after the check: accepted, wrong amplitude `0.478`, right `0.148` |
+
+* For `S` each surviving frame gives a single Pauli, so its cost is exact (given the `X^n`
+  equivalence) and needs no state-vector check. At `d = 3` it agrees with the exact §5 result.
+* For `T`, 27 completions with 3 extra faults are verified at `d = 5`, coming from `X` faults
+  on data `3` or partner `12` after the second CNOT layer, among others.
+
+**Reading.** With real `T` gates, the last double check of each protocol leaves the magic
+state with fault distance one less than the Clifford proxy reports:
+* `d = 3`: 2 instead of 3;
+* `d = 5`: 4 instead of 5, counting faults in the last check and after it.
+
+The mechanism is the same at both distances. An `X` fault in the check's `X`-frame is
+invisible to the root and the flags. The CNOT tree spreads it onto two data qubits. The real
+`T` layer then turns it into the superposition `H_XY^{⊗B}`, whose `X`-type components complete
+to harmful logicals with one fault fewer than the proxy's `Y`-type component.
+
+**Caveats.**
+* **Scope.** These are upper bounds on the fault distance from single check faults. Pairs of
+  check faults were not enumerated. They could lower the distance further, not raise it.
+* **Model.** The fault model is Pauli faults at every location. A coherent fault is a
+  combination of these, and the mechanism needs no coherence.
+* **Consistency with GSJ.** GSJ's headline numbers come from the `S` proxy, under their
+  Assumption 3.1. That assumption is checked against state-vector simulation of `T` only at
+  `d = 3` and `p = 10⁻³`. A distance-4 term at `d = 5` would appear as `p⁴` with a small
+  coefficient. Whether it changes their numbers at `p = 10⁻³` is not computed here.
+* **Independent check.** The circuits were transcribed from the repository source by hand.
+  An independent re-derivation is in progress in another session.
