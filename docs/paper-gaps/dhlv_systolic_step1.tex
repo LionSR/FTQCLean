@@ -8,7 +8,7 @@
 \date{}
 \begin{document}
 \maketitle
-\gapnote{local-correction}{resolved}
+\gapnote{false-source}{open}
 
 \noindent
 This note concerns the first statement of Theorem
@@ -17,7 +17,9 @@ Vidick, arXiv:2206.07750: if \(X(\mathcal G_2,C_A^\perp,C_B^\perp)\)
 has co-systolic distance \(\eta/(2\Delta(k_a+k_b))\), then
 \(X(\mathcal G_2,C_A,C_B)\) has systolic distance
 \(\eta/(2\Delta(m_a+m_b))\). Names in this note are relative to
-\texttt{FTQCLean.Stabilizer.DHLV}.
+\texttt{FTQCLean.Stabilizer.DHLV}. We checked the arXiv source of
+version~1 (15 June 2022), the only version on arXiv; we did not check
+the STOC version.
 
 \section{The step}
 
@@ -51,9 +53,19 @@ But their boundary on the vertical edges must be the nonzero values of
 \(c_1\) there. So no choice of \(s_2\) at \(v\) has both properties.
 The smallest example is \(A=B=\{1,2\}\), \(H_A=H_B=(1\ 1)\), \(w=(1,1)\).
 
-Hence the bound \(\|t_2\|_E\le\|c_1\|_E\) is not justified as written.
-We do not know whether the stated constant
-\(\eta/(2\Delta(m_a+m_b))\) is true.
+Hence the bound \(\|t_2\|_E\le\|c_1\|_E\) of Step~2 is not justified
+as written. The proof of the second statement uses the same property:
+the bound \(\|s_2(V_{00},E_{*0})\|_F\le\Delta\|c_1(E_{*0})\|_E\) in the
+paragraph ``Show \(c_2\) is small'' cites (\texttt{approx1-1}).
+
+\section{What is affected}
+
+The qualitative conclusion, that the codes have linear distance, is not
+affected: the correction below changes the constants by a factor that
+depends only on \(\Delta\), \(k_a\) and \(k_b\). Affected are the
+explicit constants of \texttt{thm:co-expansion-implies-expansion} and
+of the corollary on the distance that follows it. We neither prove nor
+refute the stated constants.
 
 \section{The correction}
 
@@ -61,21 +73,31 @@ Keep only a weaker form of the first property: \(s_2(v,\cdot)=0\) when
 \(c_1\) vanishes on every edge at \(v\). Then the views at a vertex can
 be made to agree whenever \(c_0(v)=0\), by exactness of the local
 complex. The difference \(t_2(e)\) is nonzero only on edges with an end
-\(v\) where \(c_1\) does not vanish near \(v\). Each bit of \(c_1\) has
-two such ends, and each vertex has \(|B|k_a+|A|k_b\) bits of the dual
-complex on its edges. Counting bits,
+\(v\) where \(c_1\) does not vanish near \(v\). There are at most
+\(2\|c_1\|_E\) such vertices, each with \(|A|+|B|=2\Delta\) edges, so
 \[
-  |c^1|\le 2\,(|B|k_a+|A|k_b)\,|c_1|.
+  \|t_2\|_E\le 4\Delta\,\|c_1\|_E .
 \]
-Steps~3 and~4 are as in the source. The result proved is
-\texttt{xDistGE\_code\_of\_zDistGE\_dual}: if the code of
-\(X(\mathcal G_2,C_A^\perp,C_B^\perp)\) has \(Z\)-distance at least
-\(d\), then the code of \(X(\mathcal G_2,C_A,C_B)\) has \(X\)-distance
-at least every \(e\) with \(2(|B|k_a+|A|k_b)\,e\le d\). Both distances
-count bits. Here \(H_A,H_B\) have independent rows, the rows of
-\(K_A,K_B\) span \(C_A,C_B\), and \(k_a,k_b\) are their numbers of rows.
+Counting bits instead, each vertex has \(|B|k_a+|A|k_b\) bits of the
+dual complex on its edges, and \(|c^1|\le 2(|B|k_a+|A|k_b)\,|c_1|\).
+Steps~3 and~4 are as in the source.
 
-The second statement of the theorem, small-set boundary expansion, uses
-the same Step~1 and is not formalized.
+Two forms are proved, both for the first statement only.
+\begin{itemize}
+\item \texttt{mem\_ofGenerator\_of\_edgeSupp} counts edges: if every
+  cocycle of \(X(\mathcal G_2,C_A^\perp,C_B^\perp)\) on fewer than \(D\)
+  edges is a coboundary, every cycle \(x\) of
+  \(X(\mathcal G_2,C_A,C_B)\) with \(2(|A|+|B|)\,\|x\|_E<D\) is a
+  boundary.
+\item \texttt{xDistGE\_code\_of\_zDistGE\_dual} counts bits: if the code
+  of \(X(\mathcal G_2,C_A^\perp,C_B^\perp)\) has \(Z\)-distance at least
+  \(d\), the code of \(X(\mathcal G_2,C_A,C_B)\) has \(X\)-distance at
+  least every \(e\) with \(2(|B|k_a+|A|k_b)\,e\le d\).
+\end{itemize}
+In both, \(H_A,H_B\) have independent rows, the rows of \(K_A,K_B\)
+span \(C_A,C_B\), and \(k_a,k_b\) are their numbers of rows.
+
+The second statement of the theorem, small-set boundary expansion, is
+not formalized. The note stays open until it is.
 
 \end{document}

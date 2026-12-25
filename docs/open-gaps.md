@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 15 of the 179 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 16 of the 179 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -89,6 +89,10 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 ## [agp_cnot_exrec_order](paper-gaps/agp_cnot_exrec_order.tex)
 
 *open-gap.* The order of the syndrome measurements in the threshold of Aliferis, Gottesman and Preskill
+
+## [dhlv_systolic_step1](paper-gaps/dhlv_systolic_step1.tex)
+
+*false-source.* Local preimages in the systolic distance of the DHLV complex
 
 ## [lz22_expander_hypothesis](paper-gaps/lz22_expander_hypothesis.tex)
 

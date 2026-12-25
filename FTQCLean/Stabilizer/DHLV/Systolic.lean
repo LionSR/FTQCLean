@@ -14,8 +14,8 @@ Section 4.1) with `C_A = ker H_A`, `C_B = ker H_B`, and `X^⊥ = X(C_A^⊥, C_B^
 matrices `K_A`, `K_B` whose rows span `C_A`, `C_B`. The first statement of Theorem
 `thm:co-expansion-implies-expansion` says that the co-systolic distance of `X^⊥` gives the
 systolic distance of `X`, that is the `X`-distance of the code of `X`
-(`DHLV.xDistGE_code_of_zDistGE_dual`). We prove it with a weaker constant; the small-set
-expansion in the second statement is not proved.
+(`DHLV.xDistGE_code_of_zDistGE_dual`; `DHLV.mem_ofGenerator_of_edgeSupp` counts edges). We prove
+it with a weaker constant; the small-set expansion in the second statement is not proved.
 
 The proof follows the source. Let `x` be a cycle of `X`.
 
@@ -26,11 +26,12 @@ The proof follows the source. Let `x` be a cycle of `X`.
 2. On each edge the two local arrays at its ends differ by a word of `C_A` or `C_B`
    (`DHLV.mulVec_tH`, `DHLV.mulVec_tV`). Its coordinates in the rows of `K_A`, `K_B` form a
    cocycle of `X^⊥` (`DHLV.faceMat_mulVec_dualCochain`), of weight at most
-   `2 (|B| k_a + |A| k_b)` times that of `x` (`DHLV.hammingNorm_dualCochain_le`).
+   `2 (|B| k_a + |A| k_b)` times that of `x` (`DHLV.hammingNorm_le_of_isNear`), and on at most
+   `2 (|A| + |B|)` times as many edges (`DHLV.card_edgeSupp_le_of_isNear`).
 3. If this cocycle is a coboundary `δ⁰ c⁰`, then `c⁰` gives tensor codewords `w_v` at the
    vertices, and the arrays `σ_v + w_v` agree on every face (`DHLV.tH_eq_wLoc`,
    `DHLV.tV_eq_wLoc`). Their common value is an array of faces whose boundary is `x`
-   (`DHLV.mem_ofGenerator_of_dual`).
+   (`DHLV.mem_ofGenerator_of_dual`). Steps 1 to 3 are `DHLV.exists_dual_of_cycle`.
 
 The source chooses the local arrays so that they vanish on every edge where `x` vanishes, and
 gets the weight bound `‖t₂‖ ≤ ‖c₁‖`. That choice is not possible in general; see
@@ -420,94 +421,97 @@ theorem exists_bit_of_ne {x : Qubit G A B ma mb → F2} {σ : Vx G → A × B �
     refine ⟨_, haj, ?_⟩
     cases r <;> simp [ends, vInv]
 
-omit [DecidableEq G] [Fintype G] in
+/-- Every nonzero bit of `c` lies on an edge at an end of a nonzero bit of `x`. -/
+def IsNear {k l : ℕ} (x : Qubit G A B ma mb → F2) (c : Qubit G A B k l → F2) : Prop :=
+  ∀ p, c p ≠ 0 → ∃ q, x q ≠ 0 ∧ ∃ v ∈ ends q, p ∈ bitsAt k l v
+
+omit [Fintype G] in
 /-- **The dual cochain is supported near `x`.** -/
-theorem hammingNorm_dualCochain_le {ka kb : ℕ} {x : Qubit G A B ma mb → F2}
+theorem isNear_dualCochain {ka kb : ℕ} {x : Qubit G A B ma mb → F2}
     {σ : Vx G → A × B → F2} (hσ0 : ∀ v, vert x v = 0 → horiz x v = 0 → σ v = 0)
     {yH : Bool × G × B → Fin ka → F2} {yV : Bool × G × A → Fin kb → F2}
-    (hyH0 : ∀ e, tH σ e = 0 → yH e = 0) (hyV0 : ∀ e, tV σ e = 0 → yV e = 0) [Fintype G] :
-    hammingNorm (dualCochain yH yV) ≤ 2 * (B.card * ka + A.card * kb) * hammingNorm x := by
+    (hyH0 : ∀ e, tH σ e = 0 → yH e = 0) (hyV0 : ∀ e, tV σ e = 0 → yV e = 0) :
+    IsNear x (dualCochain yH yV) := by
   classical
-  have hsub : (univ.filter fun p => dualCochain yH yV p ≠ 0) ⊆
-      (univ.filter fun q => x q ≠ 0).biUnion fun q => (ends q).biUnion (bitsAt ka kb) := by
+  intro p hp
+  rcases p with ⟨s, h, b, i⟩ | ⟨s, h, a, j⟩
+  · have hy : yH (s, h, b) ≠ 0 := fun h0 => hp (by simp [dualCochain, h0])
+    have ht : tH σ (s, h, b) ≠ 0 := fun h0 => hy (hyH0 _ h0)
+    obtain ⟨a, ha⟩ := Function.ne_iff.1 ht
+    have hv : σ (s, false, h) ≠ 0 ∨ σ (s, true, h * b) ≠ 0 := by
+      by_contra hc
+      simp only [not_or, not_not] at hc
+      exact ha (by
+        rw [show tH σ (s, h, b) a = σ (s, false, h) (a, b) + σ (s, true, h * b) (a, b) from
+          rfl,
+          hc.1, hc.2]
+        simp)
+    rcases hv with hv | hv
+    · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσ0 hv
+      exact ⟨q, hq, _, hvq,
+        mem_union_left _ (mem_image.2 ⟨(b, i), mem_univ _, by simp [hInv]⟩)⟩
+    · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσ0 hv
+      exact ⟨q, hq, _, hvq, mem_union_left _ (mem_image.2 ⟨(b, i), mem_univ _, by simp⟩)⟩
+  · have hy : yV (s, h, a) ≠ 0 := fun h0 => hp (by simp [dualCochain, h0])
+    have ht : tV σ (s, h, a) ≠ 0 := fun h0 => hy (hyV0 _ h0)
+    obtain ⟨b, hb⟩ := Function.ne_iff.1 ht
+    have hv : σ (false, s, h) ≠ 0 ∨ σ (true, s, a * h) ≠ 0 := by
+      by_contra hc
+      simp only [not_or, not_not] at hc
+      exact hb (by
+        rw [show tV σ (s, h, a) b = σ (false, s, h) (a, b) + σ (true, s, a * h) (a, b) from
+          rfl,
+          hc.1, hc.2]
+        simp)
+    rcases hv with hv | hv
+    · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσ0 hv
+      exact ⟨q, hq, _, hvq,
+        mem_union_right _ (mem_image.2 ⟨(a, j), mem_univ _, by simp [vInv]⟩)⟩
+    · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσ0 hv
+      exact ⟨q, hq, _, hvq, mem_union_right _ (mem_image.2 ⟨(a, j), mem_univ _, by simp⟩)⟩
+
+omit [Fintype G] in
+/-- A cochain near `x` has weight at most `2 (|B| k + |A| l)` times that of `x`. -/
+theorem hammingNorm_le_of_isNear {k l : ℕ} {x : Qubit G A B ma mb → F2}
+    {c : Qubit G A B k l → F2} (hc : IsNear x c) [Fintype G] :
+    hammingNorm c ≤ 2 * (B.card * k + A.card * l) * hammingNorm x := by
+  classical
+  have hsub : (univ.filter fun p => c p ≠ 0) ⊆
+      (univ.filter fun q => x q ≠ 0).biUnion fun q => (ends q).biUnion (bitsAt k l) := by
     intro p hp
     simp only [mem_filter, mem_univ, true_and] at hp
+    obtain ⟨q, hq, v, hv, hp⟩ := hc p hp
     simp only [mem_biUnion, mem_filter, mem_univ, true_and]
-    rcases p with ⟨s, h, b, i⟩ | ⟨s, h, a, j⟩
-    · have hy : yH (s, h, b) ≠ 0 := fun h0 => hp (by simp [dualCochain, h0])
-      have ht : tH σ (s, h, b) ≠ 0 := fun h0 => hy (hyH0 _ h0)
-      obtain ⟨a, ha⟩ := Function.ne_iff.1 ht
-      have hv : σ (s, false, h) ≠ 0 ∨ σ (s, true, h * b) ≠ 0 := by
-        by_contra hc
-        simp only [not_or, not_not] at hc
-        exact ha (by
-          rw [show tH σ (s, h, b) a = σ (s, false, h) (a, b) + σ (s, true, h * b) (a, b) from
-            rfl,
-            hc.1, hc.2]
-          simp)
-      rcases hv with hv | hv
-      · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσ0 hv
-        exact ⟨q, hq, _, hvq,
-          mem_union_left _ (mem_image.2 ⟨(b, i), mem_univ _, by simp [hInv]⟩)⟩
-      · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσ0 hv
-        exact ⟨q, hq, _, hvq, mem_union_left _ (mem_image.2 ⟨(b, i), mem_univ _, by simp⟩)⟩
-    · have hy : yV (s, h, a) ≠ 0 := fun h0 => hp (by simp [dualCochain, h0])
-      have ht : tV σ (s, h, a) ≠ 0 := fun h0 => hy (hyV0 _ h0)
-      obtain ⟨b, hb⟩ := Function.ne_iff.1 ht
-      have hv : σ (false, s, h) ≠ 0 ∨ σ (true, s, a * h) ≠ 0 := by
-        by_contra hc
-        simp only [not_or, not_not] at hc
-        exact hb (by
-          rw [show tV σ (s, h, a) b = σ (false, s, h) (a, b) + σ (true, s, a * h) (a, b) from
-            rfl,
-            hc.1, hc.2]
-          simp)
-      rcases hv with hv | hv
-      · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσ0 hv
-        exact ⟨q, hq, _, hvq,
-          mem_union_right _ (mem_image.2 ⟨(a, j), mem_univ _, by simp [vInv]⟩)⟩
-      · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσ0 hv
-        exact ⟨q, hq, _, hvq, mem_union_right _ (mem_image.2 ⟨(a, j), mem_univ _, by simp⟩)⟩
+    exact ⟨q, hq, v, hv, hp⟩
   have hq : ∀ q : Qubit G A B ma mb,
-      ((ends q).biUnion (bitsAt (A := A) (B := B) ka kb)).card ≤
-        2 * (B.card * ka + A.card * kb) := fun q =>
-    card_biUnion_le.trans ((sum_le_card_nsmul _ _ _ fun v _ => card_bitsAt_le ka kb v).trans
+      ((ends q).biUnion (bitsAt (A := A) (B := B) k l)).card ≤
+        2 * (B.card * k + A.card * l) := fun q =>
+    card_biUnion_le.trans ((sum_le_card_nsmul _ _ _ fun v _ => card_bitsAt_le k l v).trans
       (by rw [smul_eq_mul]; exact Nat.mul_le_mul_right _ (card_ends_le q)))
-  calc hammingNorm (dualCochain yH yV)
-      = (univ.filter fun p => dualCochain yH yV p ≠ 0).card := rfl
+  calc hammingNorm c
+      = (univ.filter fun p => c p ≠ 0).card := rfl
     _ ≤ _ := card_le_card hsub
-    _ ≤ ∑ q ∈ univ.filter fun q => x q ≠ 0, ((ends q).biUnion (bitsAt ka kb)).card :=
+    _ ≤ ∑ q ∈ univ.filter fun q => x q ≠ 0, ((ends q).biUnion (bitsAt k l)).card :=
         card_biUnion_le
-    _ ≤ (univ.filter fun q => x q ≠ 0).card * (2 * (B.card * ka + A.card * kb)) := by
+    _ ≤ (univ.filter fun q => x q ≠ 0).card * (2 * (B.card * k + A.card * l)) := by
         rw [← smul_eq_mul]; exact sum_le_card_nsmul _ _ _ fun q _ => hq q
-    _ = 2 * (B.card * ka + A.card * kb) * hammingNorm x := by rw [mul_comm]; rfl
+    _ = 2 * (B.card * k + A.card * l) * hammingNorm x := by rw [mul_comm]; rfl
 
 /-! ### Systolic distance -/
 
-/-- **Systolic distance from the co-systolic distance of the dual complex**, with a weaker
-constant than the first statement of Theorem `thm:co-expansion-implies-expansion` of Dinur,
-Hsieh, Lin and Vidick (arXiv:2206.07750).
-
-Let `C_A = ker H_A` and `C_B = ker H_B` with `H_A`, `H_B` of full row rank, and let the rows of
-`K_A`, `K_B` span `C_A`, `C_B`. Then `X(C_A^⊥, C_B^⊥)` is the complex of `K_A`, `K_B`. If its
-code has `Z`-distance at least `d`, the code of `H_A`, `H_B` has `X`-distance at least `e`
-whenever `2 (|B| k_a + |A| k_b) e ≤ d`. Here `ZDistGE` and `XDistGE` count bits, and `k_a`,
-`k_b` are the numbers of rows of `K_A`, `K_B`.
-
-The source states the distance `η / (2 Δ (m_a + m_b))` for the same `η` in both complexes. Its
-proof chooses local preimages that vanish on every edge where the cycle vanishes, which is not
-possible in general (`docs/paper-gaps/dhlv_systolic_step1.tex`). Here the local preimages vanish
-only at vertices where the cycle vanishes, which costs the factor `2 (|B| k_a + |A| k_b)`. -/
-theorem xDistGE_code_of_zDistGE_dual {ka kb : ℕ} {HA : Matrix (Fin ma) A F2}
+/-- **The reduction to the dual complex.** Every cycle `x` of the complex of `H_A`, `H_B` gives
+a cocycle `c` of the complex of `K_A`, `K_B` near `x`, and `x` is a boundary when `c` is a
+coboundary. -/
+theorem exists_dual_of_cycle {ka kb : ℕ} {HA : Matrix (Fin ma) A F2}
     {HB : Matrix (Fin mb) B F2} {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin kb) B F2}
     (hA : LinearIndependent F2 HA.row) (hB : LinearIndependent F2 HB.row)
     (hKA : HA * KAᵀ = 0) (hKB : HB * KBᵀ = 0)
     (hkerA : ∀ y : A → F2, HA *ᵥ y = 0 → ∃ z, z ᵥ* KA = y)
-    (hkerB : ∀ y : B → F2, HB *ᵥ y = 0 → ∃ z, z ᵥ* KB = y) {d e : ℕ}
-    (hd : (code KA KB).ZDistGE d) (he : 2 * (B.card * ka + A.card * kb) * e ≤ d) :
-    (code HA HB).XDistGE e := by
-  rw [code, CSSCode.xDistGE_ofCheck_iff]
-  intro x hx hxe
+    (hkerB : ∀ y : B → F2, HB *ᵥ y = 0 → ∃ z, z ᵥ* KB = y)
+    {x : Qubit G A B ma mb → F2} (hx : vertMat HA HB *ᵥ x = 0) :
+    ∃ c : Qubit G A B ka kb → F2, faceMat KA KB *ᵥ c = 0 ∧ IsNear x c ∧
+      (c ∈ LinearCode.ofGenerator (vertMat KA KB) →
+        x ∈ LinearCode.ofGenerator (faceMat HA HB)) := by
   have sA : Function.Surjective HA.mulVecLin := fun y => by
     simpa using hA.mulVec_surjective y
   have sB : Function.Surjective HB.mulVecLin := fun y => by
@@ -525,23 +529,141 @@ theorem xDistGE_code_of_zDistGE_dual {ka kb : ℕ} {HA : Matrix (Fin ma) A F2}
       exact ⟨z, hz, fun h => absurd h h0⟩
   choose yH hyH hyH0 using exA
   choose yV hyV hyV0 using exB
-  have hcoc := faceMat_mulVec_dualCochain KA KB σ hyH hyV
-  have hw := hammingNorm_dualCochain_le hσ0 hyH0 hyV0
-  obtain ⟨c0, hc0⟩ : ∃ c0, c0 ᵥ* vertMat KA KB = dualCochain yH yV := by
-    by_cases h0 : dualCochain yH yV = 0
-    · exact ⟨0, by rw [zero_vecMul, h0]⟩
-    · have hpos : 0 < hammingNorm (dualCochain yH yV) := hammingNorm_pos_iff.2 h0
-      have hlt : hammingNorm (dualCochain yH yV) < d := by
-        have hM : 0 < 2 * (B.card * ka + A.card * kb) := by
-          refine Nat.pos_of_ne_zero fun h0 => ?_
-          rw [h0, zero_mul] at hw
-          omega
-        calc hammingNorm (dualCochain yH yV)
-            ≤ 2 * (B.card * ka + A.card * kb) * hammingNorm x := hw
-          _ < 2 * (B.card * ka + A.card * kb) * e := Nat.mul_lt_mul_of_pos_left hxe hM
-          _ ≤ d := he
-      rw [code, CSSCode.zDistGE_ofCheck_iff] at hd
-      exact LinearCode.mem_ofGenerator.1 (hd _ hcoc hlt)
+  refine ⟨dualCochain yH yV, faceMat_mulVec_dualCochain KA KB σ hyH hyV,
+    isNear_dualCochain hσ0 hyH0 hyV0, fun hc => ?_⟩
+  obtain ⟨c0, hc0⟩ := LinearCode.mem_ofGenerator.1 hc
   exact mem_ofGenerator_of_dual hKA hKB hσA hσB hyH hyV hc0
+
+/-- **Systolic distance from the co-systolic distance of the dual complex**, with a weaker
+constant than the first statement of Theorem `thm:co-expansion-implies-expansion` of Dinur,
+Hsieh, Lin and Vidick (arXiv:2206.07750).
+
+Let `C_A = ker H_A` and `C_B = ker H_B` with `H_A`, `H_B` of full row rank, and let the rows of
+`K_A`, `K_B` span `C_A`, `C_B`. Then `X(C_A^⊥, C_B^⊥)` is the complex of `K_A`, `K_B`. If its
+code has `Z`-distance at least `d`, the code of `H_A`, `H_B` has `X`-distance at least `e`
+whenever `2 (|B| k_a + |A| k_b) e ≤ d`. Here `ZDistGE` and `XDistGE` count bits, and `k_a`,
+`k_b` are the numbers of rows of `K_A`, `K_B`. `DHLV.mem_ofGenerator_of_edgeSupp` counts edges.
+
+The source states the distance `η / (2 Δ (m_a + m_b))` for the same `η` in both complexes. Its
+proof chooses local preimages that vanish on every edge where the cycle vanishes, which is not
+possible in general (`docs/paper-gaps/dhlv_systolic_step1.tex`). Here the local preimages vanish
+only at vertices where the cycle vanishes, which costs the factor `2 (|B| k_a + |A| k_b)`. -/
+theorem xDistGE_code_of_zDistGE_dual {ka kb : ℕ} {HA : Matrix (Fin ma) A F2}
+    {HB : Matrix (Fin mb) B F2} {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin kb) B F2}
+    (hA : LinearIndependent F2 HA.row) (hB : LinearIndependent F2 HB.row)
+    (hKA : HA * KAᵀ = 0) (hKB : HB * KBᵀ = 0)
+    (hkerA : ∀ y : A → F2, HA *ᵥ y = 0 → ∃ z, z ᵥ* KA = y)
+    (hkerB : ∀ y : B → F2, HB *ᵥ y = 0 → ∃ z, z ᵥ* KB = y) {d e : ℕ}
+    (hd : (code KA KB).ZDistGE d) (he : 2 * (B.card * ka + A.card * kb) * e ≤ d) :
+    (code HA HB).XDistGE e := by
+  rw [code, CSSCode.xDistGE_ofCheck_iff]
+  intro x hx hxe
+  obtain ⟨c, hcoc, hnear, hc⟩ := exists_dual_of_cycle hA hB hKA hKB hkerA hkerB hx
+  have hw := hammingNorm_le_of_isNear hnear
+  refine hc ?_
+  by_cases h0 : c = 0
+  · rw [h0]; exact zero_mem _
+  · have hpos : 0 < hammingNorm c := hammingNorm_pos_iff.2 h0
+    have hlt : hammingNorm c < d := by
+      have hM : 0 < 2 * (B.card * ka + A.card * kb) := by
+        refine Nat.pos_of_ne_zero fun h0 => ?_
+        rw [h0, zero_mul] at hw
+        omega
+      calc hammingNorm c
+          ≤ 2 * (B.card * ka + A.card * kb) * hammingNorm x := hw
+        _ < 2 * (B.card * ka + A.card * kb) * e := Nat.mul_lt_mul_of_pos_left hxe hM
+        _ ≤ d := he
+    rw [code, CSSCode.zDistGE_ofCheck_iff] at hd
+    exact hd _ hcoc hlt
+
+/-! ### Counting edges -/
+
+/-- The edges: horizontal edges `(s, h, b)` and vertical edges `(s, h, a)`. -/
+abbrev Edge (G : Type*) (A B : GenFamily G) := (Bool × G × B) ⊕ (Bool × G × A)
+
+/-- The edge of a bit. -/
+def edgeOf {k l : ℕ} : Qubit G A B k l → Edge G A B
+  | Sum.inl (s, h, b, _) => Sum.inl (s, h, b)
+  | Sum.inr (s, h, a, _) => Sum.inr (s, h, a)
+
+/-- The two ends of an edge. -/
+def edgeEnds : Edge G A B → Finset (Vx G)
+  | Sum.inl (s, h, b) => {(s, false, h), (s, true, h * b)}
+  | Sum.inr (s, h, a) => {(false, s, h), (true, s, a * h)}
+
+/-- The edges at a vertex. -/
+def edgesAt (v : Vx G) : Finset (Edge G A B) :=
+  (univ : Finset B).image (fun b : B => Sum.inl (v.1, hInv v.2.1 v.2.2 b, b)) ∪
+    (univ : Finset A).image (fun a : A => Sum.inr (v.2.1, vInv v.1 v.2.2 a, a))
+
+/-- The edges on which a chain does not vanish. -/
+def edgeSupp {k l : ℕ} (z : Qubit G A B k l → F2) : Finset (Edge G A B) :=
+  (univ.filter fun p => z p ≠ 0).image edgeOf
+
+omit [Fintype G] in
+theorem ends_eq_edgeEnds {k l : ℕ} (q : Qubit G A B k l) : ends q = edgeEnds (edgeOf q) := by
+  rcases q with ⟨s, h, b, i⟩ | ⟨s, h, a, j⟩ <;> rfl
+
+omit [Fintype G] in
+theorem edgeOf_mem_edgesAt {k l : ℕ} {v : Vx G} {p : Qubit G A B k l}
+    (hp : p ∈ bitsAt k l v) : edgeOf p ∈ edgesAt v := by
+  simp only [bitsAt, mem_union, mem_image, mem_univ, true_and] at hp
+  rcases hp with ⟨⟨b, i⟩, rfl⟩ | ⟨⟨a, j⟩, rfl⟩
+  · exact mem_union_left _ (mem_image.2 ⟨b, mem_univ _, rfl⟩)
+  · exact mem_union_right _ (mem_image.2 ⟨a, mem_univ _, rfl⟩)
+
+omit [Fintype G] in
+theorem card_edgeEnds_le (E : Edge G A B) : (edgeEnds E).card ≤ 2 := by
+  rcases E with ⟨s, h, b⟩ | ⟨s, h, a⟩ <;> exact card_le_two
+
+omit [Fintype G] in
+theorem card_edgesAt_le (v : Vx G) : (edgesAt (A := A) (B := B) v).card ≤ B.card + A.card := by
+  refine (card_union_le _ _).trans (Nat.add_le_add ?_ ?_) <;>
+  refine card_image_le.trans (le_of_eq ?_) <;>
+  simp [GenFamily.card]
+
+/-- A cochain near `x` is nonzero on at most `2 (|A| + |B|)` times as many edges as `x`. -/
+theorem card_edgeSupp_le_of_isNear {k l : ℕ} {x : Qubit G A B ma mb → F2}
+    {c : Qubit G A B k l → F2} (hc : IsNear x c) :
+    (edgeSupp c).card ≤ 2 * (B.card + A.card) * (edgeSupp x).card := by
+  have hsub : edgeSupp c ⊆ (edgeSupp x).biUnion fun E => (edgeEnds E).biUnion edgesAt := by
+    intro E hE
+    simp only [edgeSupp, mem_image, mem_filter, mem_univ, true_and] at hE
+    obtain ⟨p, hp, rfl⟩ := hE
+    obtain ⟨q, hq, v, hv, hpv⟩ := hc p hp
+    rw [ends_eq_edgeEnds] at hv
+    exact mem_biUnion.2 ⟨edgeOf q, mem_image.2 ⟨q, by simpa using hq, rfl⟩,
+      mem_biUnion.2 ⟨v, hv, edgeOf_mem_edgesAt hpv⟩⟩
+  calc (edgeSupp c).card
+      ≤ _ := card_le_card hsub
+    _ ≤ ∑ E ∈ edgeSupp x, ((edgeEnds E).biUnion (edgesAt (A := A) (B := B))).card :=
+        card_biUnion_le
+    _ ≤ (edgeSupp x).card * (2 * (B.card + A.card)) := by
+        rw [← smul_eq_mul]
+        refine sum_le_card_nsmul _ _ _ fun E _ => card_biUnion_le.trans ?_
+        refine (sum_le_card_nsmul _ _ _ fun v _ => card_edgesAt_le v).trans ?_
+        rw [smul_eq_mul]
+        exact Nat.mul_le_mul_right _ (card_edgeEnds_le E)
+    _ = 2 * (B.card + A.card) * (edgeSupp x).card := mul_comm _ _
+
+/-- **Systolic distance from the co-systolic distance of the dual complex, counting edges.**
+If every cocycle of the complex of `K_A`, `K_B` on fewer than `D` edges is a coboundary, every
+cycle `x` of the complex of `H_A`, `H_B` with `2 (|A| + |B|) ‖x‖_E < D` is a boundary. For
+`|A| = |B| = Δ` the factor is `4Δ`; the source has `1` here (Step 2 of the proof of Theorem
+`thm:co-expansion-implies-expansion` of arXiv:2206.07750, `‖t₂‖_E ≤ ‖c₁‖_E`), which is not
+justified (`docs/paper-gaps/dhlv_systolic_step1.tex`). -/
+theorem mem_ofGenerator_of_edgeSupp {ka kb : ℕ} {HA : Matrix (Fin ma) A F2}
+    {HB : Matrix (Fin mb) B F2} {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin kb) B F2}
+    (hA : LinearIndependent F2 HA.row) (hB : LinearIndependent F2 HB.row)
+    (hKA : HA * KAᵀ = 0) (hKB : HB * KBᵀ = 0)
+    (hkerA : ∀ y : A → F2, HA *ᵥ y = 0 → ∃ z, z ᵥ* KA = y)
+    (hkerB : ∀ y : B → F2, HB *ᵥ y = 0 → ∃ z, z ᵥ* KB = y) {D : ℝ}
+    (hd : ∀ z : Qubit G A B ka kb → F2, faceMat KA KB *ᵥ z = 0 → ((edgeSupp z).card : ℝ) < D →
+      z ∈ LinearCode.ofGenerator (vertMat KA KB))
+    {x : Qubit G A B ma mb → F2} (hx : vertMat HA HB *ᵥ x = 0)
+    (hxD : ((2 * (B.card + A.card) * (edgeSupp x).card : ℕ) : ℝ) < D) :
+    x ∈ LinearCode.ofGenerator (faceMat HA HB) := by
+  obtain ⟨c, hcoc, hnear, hc⟩ := exists_dual_of_cycle hA hB hKA hKB hkerA hkerB hx
+  exact hc (hd c hcoc (lt_of_le_of_lt (by exact_mod_cast card_edgeSupp_le_of_isNear hnear) hxD))
 
 end DHLV
