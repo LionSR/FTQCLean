@@ -1821,3 +1821,4 @@ import FTQCLean.Codes.Quantum.TransversalT.StabLength
 import FTQCLean.FT.VerifiedCat.NNCultivation
 import FTQCLean.Codes.Quantum.TransversalT.StabLengthLP
 import FTQCLean.FT.MergeSplit.SeamDistillation
+import FTQCLean.FT.Sweep.PlaneMemory

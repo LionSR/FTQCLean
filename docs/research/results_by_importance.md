@@ -251,8 +251,18 @@ and none of this has been refereed.
    level by level; probability by Bravyi–Haah chunks). Lake (arXiv:2510.08056) and
    Selub–Bhardwaj–Lake cover the toric code with an unspecified exponent; no search for explicit
    exponents of one-dimensional invariant decoders was made.
-   Not proved: `exp(-Ω(L^β))` with polylogarithmic memory and translation invariance for `D ≥ 2`;
-   any memory lower bound; the noise is phenomenological.
+   `LocalDecoder.Sweep.toric_invariant_memory`: the same in two dimensions, for one error type of
+   the toric code with noisy outcomes: for every `L ≥ 5000` one explicit translation-invariant,
+   clock-free machine with at most `2(log₂ L)²` bits per site and latency at most `L` has failure
+   `(T+1) L² exp(-A L^(1/7)/7)` for every `T`, under local stochastic noise of rate `exp(-A)`,
+   `A ≥ 92` (a wave from the first charge gathers each cluster into one column, which the
+   one-dimensional level then removes). Selub–Bhardwaj–Lake prove `exp(-c L^α)` for invariant
+   toric and surface code decoders with memory down to `poly(log log L)` and unspecified `α`;
+   Balasubramanian–Davydova–Lake (arXiv:2412.19803) have an explicit exponent near 0.018 without
+   invariance, under circuit-level noise. What is new here is the explicit exponent with
+   invariance and the formal proof; the literature search was short.
+   Not proved: both error types jointly; circuit-level noise; any memory lower bound; the noise is
+   phenomenological, updates synchronous, and the outcomes after round `T` correct for a while.
    `RingParity.mass_ge`: on a ring, a sum of functions of adjacent blocks is wrong about the logical
    bit with probability bounded below independently of the number of blocks.
 
