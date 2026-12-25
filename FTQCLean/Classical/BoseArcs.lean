@@ -149,15 +149,8 @@ theorem triple_swap (u v w : Fin 3 → K) : u ⬝ᵥ v ⨯₃ w = -(w ⬝ᵥ v �
   norm_num
   ring
 
-theorem exists_third [Fintype ι] (h3 : 3 ≤ Fintype.card ι) (a j : ι) : ∃ k, k ≠ a ∧ k ≠ j := by
-  classical
-  have : 0 < #((univ.erase a).erase j) := by
-    have h1 := card_erase_le (s := univ.erase a) (a := j)
-    have h2 := pred_card_le_card_erase (s := univ.erase a) (a := j)
-    rw [card_erase_of_mem (mem_univ a), card_univ] at h2
-    omega
-  obtain ⟨k, hk⟩ := card_pos.1 this
-  exact ⟨k, (mem_erase.1 (mem_erase.1 hk).2).1, (mem_erase.1 hk).1⟩
+theorem exists_third [Fintype ι] (h3 : 3 ≤ Fintype.card ι) (a j : ι) : ∃ k, k ≠ a ∧ k ≠ j :=
+  Cardinal.exists_ne_ne_of_three_le (by rw [Cardinal.mk_fintype]; exact_mod_cast h3) a j
 
 variable {g : ι → Fin 3 → K}
 

@@ -706,15 +706,10 @@ theorem card_le_two_mul_length (C : CliffordCircuit ι) (A : Set ι)
     apply hMq
     have hcomm : ∀ N ∈ Subgroup.closure ((fun a => toPauliAut C (Z a)) '' A),
         Commute N (toPauliAut C (Z q)) := by
-      intro N hN
-      induction hN using Subgroup.closure_induction with
-      | mem N hN =>
-        obtain ⟨a, -, rfl⟩ := hN
-        rw [PauliAut.commute_apply, Pauli.commute_iff]
-        simp [Symp.form_apply, GenPauli.toSymp]
-      | one => exact Commute.one_left _
-      | mul N N' _ _ h h' => exact h.mul_left h'
-      | inv N _ h => exact h.inv_left
+      refine fun N hN => Subgroup.commute_of_mem_closure ?_ hN
+      rintro _ ⟨a, -, rfl⟩
+      rw [PauliAut.commute_apply, Pauli.commute_iff]
+      simp [Symp.form_apply, GenPauli.toSymp]
     rcases toPauliAut_Z_of_notMem_qubits hq with h | h
     · simpa [h] using hcomm M hM
     · have := hcomm M hM

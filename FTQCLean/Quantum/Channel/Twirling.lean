@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.Quantum.Channel.Noise
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 
@@ -724,34 +725,18 @@ namespace Pauli
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- The sign `(-1)^a` of a bit. -/
-theorem neg_one_pow_val_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : ZMod 2).val = 1 from rfl]
-
 /-- The character sum of the symplectic form: `∑_u (-1)^{⟨u, x⟩} = 4^n` if `x = 0` and `0`
 otherwise. -/
 theorem sum_neg_one_pow_form (x : Symp ι F2) :
     ∑ u : Symp ι F2, (-1 : ℂ) ^ (Symp.form u x).val =
       if x = 0 then (Fintype.card (Symp ι F2) : ℂ) else 0 := by
-  split_ifs with hx
-  · subst hx
-    simp
-  · obtain ⟨u₀, hu₀⟩ : ∃ u₀, Symp.form u₀ x ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hx (Symp.form_nondegenerate.2 x h)
-    have h1 : Symp.form u₀ x = 1 := F2.eq_one_of_ne_zero hu₀
-    set S := ∑ u : Symp ι F2, (-1 : ℂ) ^ (Symp.form u x).val
-    have hS : S = -S := by
-      calc S = ∑ u : Symp ι F2, (-1 : ℂ) ^ (Symp.form (u + u₀) x).val :=
-            (Fintype.sum_equiv (Equiv.addRight u₀) _ _ fun u ↦ rfl).symm
-        _ = -S := by
-          simp only [map_add, LinearMap.add_apply, neg_one_pow_val_add, h1,
-            show (1 : ZMod 2).val = 1 from rfl, pow_one, mul_neg_one, Finset.sum_neg_distrib, S]
-    have : (2 : ℂ) * S = 0 := by linear_combination hS
-    simpa using this
+  classical
+  have hs := F2.sum_neg_one_pow_hom (R := ℂ) (Symp.form.flip x).toAddMonoidHom
+  have hx : (Symp.form.flip x).toAddMonoidHom = 0 ↔ x = 0 :=
+    ⟨fun h => Symp.form_nondegenerate.2 x fun u => DFunLike.congr_fun h u,
+      fun h => by subst h; ext; simp⟩
+  simp only [hx] at hs
+  exact hs
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- In characteristic two, `v + w = 0` exactly when `v = w`. -/
@@ -796,7 +781,7 @@ noncomputable def hermBasis (ι : Type) [Fintype ι] [DecidableEq ι] :
     have h : ∀ u : Symp ι F2,
         (-1 : ℂ) ^ (Symp.form u v).val * star ((-1 : ℂ) ^ (Symp.form u w).val) =
           (-1 : ℂ) ^ (Symp.form u (v + w)).val := fun u ↦ by
-      rw [map_add, neg_one_pow_val_add, star_pow, star_neg, star_one]
+      rw [map_add, F2.neg_one_pow_val_add, star_pow, star_neg, star_one]
     simp_rw [h, sum_neg_one_pow_form, symp_add_eq_zero_iff]
   trace_op_mul_op v w := by
     rw [trace_toMatrix_herm_mul]

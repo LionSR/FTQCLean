@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Combinatorics.PermMap
 import FTQCLean.Classical.Linear
 import FTQCLean.Stabilizer.HGP
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -136,28 +137,6 @@ section Image
 
 variable {P Q : Type*} [Fintype P] [DecidableEq P] [Fintype Q] [DecidableEq Q]
 
-/-- Two subsets of the same size are related by a permutation. -/
-theorem exists_perm_map_eq {Q : Type*} [Finite Q] {T T' : Finset Q} (h : #T = #T') :
-    ∃ τ : Equiv.Perm Q, T.map τ.toEmbedding = T' := by
-  classical
-  cases nonempty_fintype Q
-  have e : { q // q ∈ T } ≃ { q // q ∈ T' } :=
-    Fintype.equivOfCardEq (by simp only [Fintype.card_coe, h])
-  have f : { q // q ∉ T } ≃ { q // q ∉ T' } := Fintype.equivOfCardEq (by
-    rw [Fintype.card_subtype_compl, Fintype.card_subtype_compl, Fintype.card_coe,
-      Fintype.card_coe, h])
-  set τ := Equiv.subtypeCongr e f
-  have hτ : ∀ a, τ a ∈ T' ↔ a ∈ T := by
-    intro a
-    by_cases ha : a ∈ T
-    · have : τ a = e ⟨a, ha⟩ := by simp [τ, Equiv.subtypeCongr, ha]
-      rw [this]; exact iff_of_true (e ⟨a, ha⟩).property ha
-    · have : τ a = f ⟨a, ha⟩ := by simp [τ, Equiv.subtypeCongr, ha]
-      rw [this]; exact iff_of_false (f ⟨a, ha⟩).property ha
-  refine ⟨τ, ?_⟩
-  ext q
-  rw [mem_map_equiv, ← hτ, Equiv.apply_symm_apply]
-
 /-- **Uniform images.** For a fixed `X ⊆ P`, every subset `T ⊆ Q` of size `|X|` is the image of
 `X` under exactly `n! / C(n, |X|)` bijections `P ≃ Q`, where `n = |Q|`. -/
 theorem card_map_eq_mul_choose (hPQ : Fintype.card P = Fintype.card Q) (X : Finset P)
@@ -167,7 +146,7 @@ theorem card_map_eq_mul_choose (hPQ : Fintype.card P = Fintype.card Q) (X : Fins
   set f : Finset Q → ℕ := fun T => #{σ : P ≃ Q | X.map σ.toEmbedding = T}
   have hconst : ∀ T T' : Finset Q, #T = #T' → f T = f T' := by
     intro T T' h
-    obtain ⟨τ, hτ⟩ := exists_perm_map_eq h
+    obtain ⟨τ, hτ⟩ := Finset.exists_perm_map_eq h
     refine card_bij' (fun σ _ => σ.trans τ) (fun σ _ => σ.trans τ.symm) ?_ ?_ ?_ ?_
     · intro σ hσ
       simp only [mem_filter, mem_univ, true_and] at hσ ⊢

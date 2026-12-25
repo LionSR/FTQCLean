@@ -71,11 +71,6 @@ theorem form_ofZ_ofX (z x : ι → F2) :
     Symp.form (Pauli.ofZ z : Pauli ι).toSymp (Pauli.ofX x : Pauli ι).toSymp = z ⬝ᵥ x := by
   simp [GenPauli.toSymp_ofZ, GenPauli.toSymp_ofX]
 
-omit [DecidableEq ι] in
-theorem form_ofX_ofZ (x z : ι → F2) :
-    Symp.form (Pauli.ofX x : Pauli ι).toSymp (Pauli.ofZ z : Pauli ι).toSymp = x ⬝ᵥ z := by
-  simp [GenPauli.toSymp_ofZ, GenPauli.toSymp_ofX]
-
 end Sign
 
 /-! ### Adjoint boundary maps -/
@@ -125,7 +120,7 @@ theorem braiding_dual_around_primal (hL : 2 ≤ L) (a : Site L → F2) (z : Edge
       ((-1 : ℂ) ^ (a ⬝ᵥ boundary z).val) • (Pauli.toMatrix (Pauli.ofZ z) *ᵥ ψ) := by
   rw [mulVec_stabilizer_sign (StabCode.mem_codeSpace.mp hψ _
       (CSSCode.ofX_mem_toStabCode (starChain_mem hL a))),
-    form_ofX_ofZ, starChain_dotProduct hL]
+    CSSCode.form_ofX_ofZ, starChain_dotProduct hL]
 
 /-- A primal defect circling primal defects picks up no phase. -/
 theorem braiding_same_type (hL : 2 ≤ L) (a : Site L → F2) (z : Edge L → F2)
@@ -194,7 +189,7 @@ theorem hamiltonian_mulVec (hL : 2 ≤ L) (x z : Edge L → F2) {ψ : (Edge L �
     rw [mulVec_stabilizer_sign (StabCode.mem_codeSpace.mp hψ _
       (CSSCode.ofX_mem_toStabCode (starChain_mem hL _)))]
     congr 3
-    simp only [E, GenPauli.toSymp_mul, map_add, form_ofX_ofZ]
+    simp only [E, GenPauli.toSymp_mul, map_add, CSSCode.form_ofX_ofZ]
     rw [starChain_dotProduct hL, single_one_dotProduct]
     simp [GenPauli.toSymp_ofX]
   rw [hamiltonian, add_mulVec, sum_mulVec, sum_mulVec]

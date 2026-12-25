@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.GroupTheory.AddCharSum
 import FTQCLean.FT.GeneralCode.CSSProtocol
 import FTQCLean.FT.GeneralCode.CliffordTUniversalBlocks
 import FTQCLean.FT.Lemma135General
@@ -103,16 +104,6 @@ theorem siteHerm_mul_self (a b : F2) : siteHerm a b * siteHerm a b = 1 := by
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- The phase character maps sums to products. -/
-theorem phaseChar_sum (u : Finset ι) (f : ι → ZMod 4) :
-    Pauli.phaseChar (∑ i ∈ u, f i) = ∏ i ∈ u, Pauli.phaseChar (f i) := by
-  classical
-  induction u using Finset.induction_on with
-  | empty => simp
-  | insert a u ha ih =>
-    rw [Finset.sum_insert ha, Finset.prod_insert ha, AddChar.map_add_eq_mul, ih]
-
 /-- **A Hermitian Pauli operator without sign is transversal**: `herm v` is the tensor product
 of the single-qubit Hermitian Pauli matrices `i^{x_i z_i} X^{x_i} Z^{z_i}`. -/
 theorem piKron_siteHerm (v : Symp ι F2) :
@@ -123,7 +114,8 @@ theorem piKron_siteHerm (v : Symp ι F2) :
   simp only [siteHerm, Matrix.of_apply]
   rw [Finset.prod_ite_zero]
   split_ifs with h1 h2 h2
-  · rw [Finset.prod_mul_distrib, ← phaseChar_sum, ← phaseChar_sum, ← map_sum]
+  · rw [Finset.prod_mul_distrib, ← AddChar.map_sum_eq_prod Pauli.phaseChar,
+      ← AddChar.map_sum_eq_prod Pauli.phaseChar, ← map_sum]
     congr 2
     · rw [Finset.sum_boole, Pauli.herm_phase, Pauli.numY]
       rfl

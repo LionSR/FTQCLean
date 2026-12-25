@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.Binary.F2
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Matrix.Mul
@@ -69,23 +70,10 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- Orthogonality of the characters of `𝔽₂ⁿ`. -/
 theorem sum_sigma_dotProduct (x : ι → F2) :
     ∑ a : ι → F2, sigma (a ⬝ᵥ x) = if x = 0 then (Fintype.card (ι → F2) : ℤ) else 0 := by
-  split_ifs with hx
-  · subst hx
-    simp [sigma]
-  · obtain ⟨i, hi⟩ : ∃ i, x i ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hx (funext h)
-    have hxi : x i = 1 := by
-      revert hi; generalize x i = u; revert u; decide
-    have h1 : ∑ a : ι → F2, sigma ((a + Pi.single i 1) ⬝ᵥ x) = ∑ a : ι → F2, sigma (a ⬝ᵥ x) :=
-      Fintype.sum_equiv (Equiv.addRight (Pi.single i 1)) _ _ (fun _ => rfl)
-    have h2 : ∑ a : ι → F2, sigma ((a + Pi.single i 1) ⬝ᵥ x) =
-        - ∑ a : ι → F2, sigma (a ⬝ᵥ x) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [add_dotProduct, single_dotProduct, one_mul, hxi, add_comm, sigma_one_add]
-    omega
+  have h : ∀ u : F2, sigma u = (-1) ^ u.val := by decide
+  simp only [h]
+  rw [F2.sum_neg_one_pow_dotProduct]
+  simp [ZMod.card]
 
 /-- The sign table of `f`. -/
 def sign (f : (ι → F2) → F2) (x : ι → F2) : ℤ := sigma (f x)
@@ -99,19 +87,12 @@ def dist (f : (ι → F2) → F2) (a : ι → F2) : ℕ := #{x | f x ≠ a ⬝�
 /-- The number of pairs `(x, y)` rejected by the BLR test. -/
 def rejections (f : (ι → F2) → F2) : ℕ := #{p : (ι → F2) × (ι → F2) | f p.1 + f p.2 ≠ f (p.1 + p.2)}
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- In characteristic two, `u + v = 0` exactly when `u = v`. -/
-theorem add_eq_zero_iff (u v : ι → F2) : u + v = 0 ↔ u = v := by
-  rw [add_eq_zero_iff_eq_neg]
-  have : -v = v := funext fun i => ZMod.neg_eq_self_mod_two (v i)
-  rw [this]
-
 omit [DecidableEq ι] in
 /-- Orthogonality in the form used below: `∑ₐ σ (a ⬝ (u + v)) = N [u = v]`. -/
 theorem sum_sigma_add [DecidableEq ι] (u v : ι → F2) :
     ∑ a : ι → F2, sigma (a ⬝ᵥ (u + v)) = if u = v then (Fintype.card (ι → F2) : ℤ) else 0 := by
   rw [sum_sigma_dotProduct]
-  simp only [add_eq_zero_iff]
+  simp only [F2.vec_add_eq_zero_iff]
 
 /-- Summing against `σ (a ⬝ (h u + v))` over `a` and `v` evaluates `v` at `h u`. -/
 theorem sum_sum_sum_sigma {α : Type*} [Fintype α] (g : α → (ι → F2) → ℤ) (h : α → ι → F2) :

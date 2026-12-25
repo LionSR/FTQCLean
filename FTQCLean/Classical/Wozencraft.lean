@@ -13,13 +13,13 @@ the family of rate-`1/2` binary codes `C_a = {(x, a x) : x ∈ K}`, one for each
 word `(u, v) ≠ 0` lies in at most one of them (`Justesen.block_injective`). So if the Hamming
 ball of radius `w` in `𝔽₂^{2m}` has fewer than `2^m` points, some `C_a` has no nonzero word of
 weight at most `w` (`Wozencraft.exists_good`): the ensemble meets the Gilbert–Varshamov bound,
-and a good member is found by trying the `2^m` values of `a`, in time polynomial in `2^m`,
-instead of searching all `2^{m²}` generator matrices.
+and a good member is one of `2^m` candidates, instead of one of all `2^{m²}` generator matrices.
 
 With such an inner code the concatenated Reed–Solomon code of the Zyablov construction
-(`FTQCLean.Classical.Concatenated`) is constructed in polynomial time: length `n = 2 m 2^m`,
-dimension `n / 4` and distance at least `(2^{m-1} + 1)(m / 8 + 1) ≥ n / 32`, for `m ≥ 8`
-(`Wozencraft.exists_zyablov`).
+(`FTQCLean.Classical.Concatenated`) has length `n = 2 m 2^m`, dimension `n / 4` and distance at
+least `(2^{m-1} + 1)(m / 8 + 1) ≥ n / 32`, for `m ≥ 8` (`Wozencraft.exists_zyablov`). The theorem
+states that a good `a` exists. The search for it, and so the polynomial running time of the
+construction, is not formalized.
 
 ## References
 
@@ -74,11 +74,11 @@ theorem exists_good [Fintype K] (φ : K ≃ₗ[F2] (Fin m → F2)) {w : ℕ}
   simp only [ZMod.card, Fintype.card_prod, Fintype.card_fin] at hle
   omega
 
-/-- **The Zyablov construction in polynomial time.** Over a field `K` with `2^m` elements,
-`m ≥ 8`, some member `C_a` of the Wozencraft ensemble (found among `2^m` candidates) is a good
-inner code: the concatenation of the Reed–Solomon code of dimension `2^{m-1}` on all of `K` with
-`x ↦ (x, a x)` has length `n = 2 m 2^m`, dimension `n / 4` and distance at least
-`(2^{m-1} + 1)(m / 8 + 1) ≥ n / 32`. -/
+/-- **The Zyablov construction with a Wozencraft inner code.** Over a field `K` with `2^m`
+elements, `m ≥ 8`, some member `C_a` of the Wozencraft ensemble is a good inner code: the
+concatenation of the Reed–Solomon code of dimension `2^{m-1}` on all of `K` with `x ↦ (x, a x)` has
+length `n = 2 m 2^m`, dimension `n / 4` and distance at least `(2^{m-1} + 1)(m / 8 + 1) ≥ n / 32`.
+The search for `a` is not formalized. -/
 theorem exists_zyablov [Fintype K] (φ : K ≃ₗ[F2] (Fin m → F2)) (hK : Fintype.card K = 2 ^ m)
     (hm : 8 ≤ m) :
     ∃ a : K, Fintype.card (K × (Fin 2 × Fin m)) = 2 * m * 2 ^ m ∧

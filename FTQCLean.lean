@@ -31,17 +31,20 @@ import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.ZBack
 import FTQCLean.Circuit.Timed
 import FTQCLean.Circuit.KrausMarginals
+import FTQCLean.Circuit.GateSupport
 import FTQCLean.Circuit.Loss
 import FTQCLean.Circuit.ReversibleArithmetic
 import FTQCLean.Circuit.AddressedFaultSupport
 import FTQCLean.Circuit.AddressedFaultBudget
 import FTQCLean.Classical.Bounds
+import FTQCLean.Classical.CharacterSum
 import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Code
 import FTQCLean.Classical.LDPC.Gallager
 import FTQCLean.Classical.LDPC.GallagerCode
 import FTQCLean.Classical.LDPC.FullRank
 import FTQCLean.Classical.LDPC.FlipDecoder
+import FTQCLean.Classical.LDPC.FlipDecoderTime
 import FTQCLean.Classical.LDPC.GallagerExpansion
 import FTQCLean.Classical.LDPC.GallagerLinear
 import FTQCLean.Classical.LDPC.SingleShot
@@ -184,6 +187,10 @@ import FTQCLean.FT.AharonovBenOr.Lattice.SharedThreshold
 import FTQCLean.FT.Threshold.AccuracyFamily
 import FTQCLean.FT.Threshold.CorrelatedNoise
 import FTQCLean.FT.Threshold.CorrelatedThreshold
+import FTQCLean.ForMathlib.GroupTheory.CayleyFamily
+import FTQCLean.ForMathlib.GroupTheory.SLThreeCard
+import FTQCLean.ForMathlib.GroupTheory.SLThreeFamily
+import FTQCLean.ForMathlib.LinearAlgebra.TensorComplexExact
 import FTQCLean.ForMathlib.Probability.DominatedMixture
 import FTQCLean.Stabilizer.FieldSingleton
 import FTQCLean.Stabilizer.FieldPropagation
@@ -211,9 +218,11 @@ import FTQCLean.Clifford.Counting
 import FTQCLean.Clifford.Encoding
 import FTQCLean.Clifford.Frame
 import FTQCLean.Clifford.Gate
+import FTQCLean.Clifford.GateProduct
 import FTQCLean.Clifford.Generation
 import FTQCLean.Clifford.Hierarchy
 import FTQCLean.Clifford.Matrix.Encoder
+import FTQCLean.Clifford.Matrix.BasisMap
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Clifford.Matrix.Generation
 import FTQCLean.Clifford.Matrix.Group
@@ -866,7 +875,9 @@ import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalHierarchy
 import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Analysis.UnitaryTangent
+import FTQCLean.ForMathlib.Analysis.ExpInvolution
 import FTQCLean.ForMathlib.Coding.Hamming
+import FTQCLean.ForMathlib.Coding.SpacetimeMatrix
 import FTQCLean.ForMathlib.Coding.RankCertificate
 import FTQCLean.ForMathlib.Coding.KraftConverse
 import FTQCLean.ForMathlib.Coding.NoiselessCoding
@@ -904,6 +915,9 @@ import FTQCLean.ForMathlib.Combinatorics.GalvinTetali
 import FTQCLean.ForMathlib.Computability.PolyTimeBinary
 import FTQCLean.ForMathlib.Computability.PolyTimeLists
 import FTQCLean.ForMathlib.Computability.StackMachine
+import FTQCLean.ForMathlib.Computability.Worklist
+import FTQCLean.ForMathlib.GroupTheory.Centralizer
+import FTQCLean.ForMathlib.GroupTheory.AddCharSum
 import FTQCLean.ForMathlib.NumberTheory.SqSubOne
 import FTQCLean.ForMathlib.Numerics.LUUnique
 import FTQCLean.ForMathlib.Numerics.Cholesky
@@ -922,6 +936,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.PerronFrobeniusSymm
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.GroupAverage
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal
@@ -942,6 +957,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.MinkowskiDet
 import FTQCLean.ForMathlib.LinearAlgebra.LogDetConcave
 import FTQCLean.ForMathlib.Combinatorics.Etemadi
 import FTQCLean.ForMathlib.Combinatorics.Ottaviani
+import FTQCLean.ForMathlib.Combinatorics.PermMap
 import FTQCLean.ForMathlib.Combinatorics.LevyInequality
 import FTQCLean.ForMathlib.Combinatorics.HoffmannJorgensen
 import FTQCLean.ForMathlib.Combinatorics.HajekRenyi
@@ -971,6 +987,7 @@ import FTQCLean.Pauli.Matrix.Trace
 import FTQCLean.Pauli.Matrix.Weyl
 import FTQCLean.Pauli.PhaseFree
 import FTQCLean.Pauli.Generated
+import FTQCLean.Pauli.Product
 import FTQCLean.Pauli.Qubit
 import FTQCLean.Pauli.Qudit
 import FTQCLean.Pauli.Tensor
@@ -1028,6 +1045,8 @@ import FTQCLean.Classical.RandomRobust
 import FTQCLean.Classical.RandomRobustPuncture
 import FTQCLean.Classical.RandomSparseGeneric
 import FTQCLean.Classical.RandomProductExpansion
+import FTQCLean.Classical.RandomLinearRobust
+import FTQCLean.Classical.RobustTestability
 import FTQCLean.Classical.RandomLocalCodes
 import FTQCLean.Classical.RandomLocalCodesExist
 import FTQCLean.Classical.RandomLocalCodesPE

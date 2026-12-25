@@ -300,7 +300,7 @@ theorem parity_lower (q : Site → Option Loc → ℝ) (hq0 : ∀ s a, 0 ≤ q s
 /-- **The pair mass under exclusive noise.** With rate `r ≤ 1` per mechanism and total rate at
 most `p ≤ 1` per site, the pair mass of a block `G` at distinct sites is at least
 `C(|G|, k) r^k (1 - p)^k` for every `k` with `|G| ≤ 2k ≤ 2|G|`. -/
-theorem choose_mul_le_pairMass_of_le {G : Finset Loc} (hG : Set.InjOn σ G) {k : ℕ}
+theorem choose_mul_le_pairMass {G : Finset Loc} (hG : Set.InjOn σ G) {k : ℕ}
     (hk : G.card ≤ 2 * k) (hkG : k ≤ G.card) {r p : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
     (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) ≤
@@ -342,14 +342,6 @@ theorem choose_mul_le_pairMass_of_le {G : Finset Loc} (hG : Set.InjOn σ G) {k :
           (wt (siteProb σ fun _ => r) (toggle σ G c)) := sum_le_sum hlow
     _ ≤ pairMass σ (siteProb σ fun _ => r) G :=
         sum_le_sum_of_subset_of_nonneg hsub fun c _ _ => hnn c
-
-/-- **The pair mass under exclusive noise**, for the splits into two unequal parts. -/
-theorem choose_mul_le_pairMass {G : Finset Loc} (hG : Set.InjOn σ G) {k : ℕ}
-    (hk : G.card < 2 * k) (hkG : k ≤ G.card) {r p : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
-    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
-    (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) ≤
-      pairMass σ (siteProb σ fun _ => r) G :=
-  choose_mul_le_pairMass_of_le hG hk.le hkG hr0 hr1 hp0 hp1 hq
 
 end Exclusive
 
@@ -415,42 +407,9 @@ theorem le_tvDist_mixedDecodedOutLaw_parity {Q D O : Type} [Fintype Q] [Decidabl
 
 /-- **The parity lower bound with equal blocks.** If every block `G i`, `i ∈ 𝓑`, has `N`
 mechanisms, then every decoder is at least `(1 - (1 - C(N, k) r^k (1 - p)^k)^|𝓑|) / 2` away from
-the ideal outcome, for every `k` with `N < 2k ≤ 2N`. With one block per round, this grows
+the ideal outcome, for every `k` with `N ≤ 2k ≤ 2N`. With one block per round, this grows
 linearly in the number of rounds as long as it is small. -/
 theorem le_tvDist_mixedDecodedOutLaw_parity_pow {Q D O : Type} [Fintype Q] [DecidableEq Q]
-    [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
-    (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c) (dec : Decoder (dem c δ Λ))
-    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
-    (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
-    {Site : Type*} [Fintype Site] [DecidableEq Site] {σ : Λ.Mech → Site}
-    {ι : Type*} (G : ι → Finset Λ.Mech) (𝓑 : Finset ι) (hinj : ∀ i ∈ 𝓑, Set.InjOn σ (G i))
-    (hdisj : ∀ i ∈ 𝓑, ∀ j ∈ 𝓑, i ≠ j → Disjoint ((G i).image σ) ((G j).image σ))
-    {v : O → F2} (hv : v ≠ 0) (hH : ∀ i ∈ 𝓑, (dem c δ Λ).H *ᵥ F2.indicator (G i) = 0)
-    (hL : ∀ i ∈ 𝓑, (dem c δ Λ).L *ᵥ F2.indicator (G i) = v) {N k : ℕ}
-    (hN : ∀ i ∈ 𝓑, (G i).card = N) (hk : N < 2 * k) (hkN : k ≤ N) {r p : ℝ} (hr0 : 0 ≤ r)
-    (hr1 : r ≤ 1) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
-    (1 - (1 - (N.choose k : ℝ) * (r ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
-      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
-        (liftIdeal (delta o₀)) := by
-  refine le_trans ?_ (le_tvDist_mixedDecodedOutLaw_parity c δ Λ dec ρ d₀ o₀ hdet G 𝓑 hinj
-    hdisj hv hH hL hr0 hp1 hq)
-  have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
-  have hprod : ∏ i ∈ 𝓑, (1 - pairMass σ (siteProb σ fun _ => r) (G i)) ≤
-      (1 - (N.choose k : ℝ) * (r ^ k * (1 - p) ^ k)) ^ 𝓑.card := by
-    rw [← prod_const]
-    refine Finset.prod_le_prod₀ (fun i _ => ?_) fun i hi => ?_
-    · have := pairMass_le_one (σ := σ) (fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a)
-        (fun s => sum_siteProb s) (G i)
-      linarith
-    · have h := choose_mul_le_pairMass (hinj i hi) (k := k) (by rw [hN i hi]; exact hk)
-        (by rw [hN i hi]; exact hkN) hr0 hr1 hp0 hp1 hq
-      rw [hN i hi] at h
-      linarith
-  linarith
-
-/-- **The parity lower bound for every decoder, half-splits included.** As
-`le_tvDist_mixedDecodedOutLaw_parity_pow`, for every `k` with `N ≤ 2k ≤ 2N`. -/
-theorem le_tvDist_mixedDecodedOutLaw_parity_pow_of_le {Q D O : Type} [Fintype Q] [DecidableEq Q]
     [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
     (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c) (dec : Decoder (dem c δ Λ))
     (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
@@ -475,7 +434,7 @@ theorem le_tvDist_mixedDecodedOutLaw_parity_pow_of_le {Q D O : Type} [Fintype Q]
     · have := pairMass_le_one (σ := σ) (fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a)
         (fun s => sum_siteProb s) (G i)
       linarith
-    · have h := choose_mul_le_pairMass_of_le (hinj i hi) (k := k) (by rw [hN i hi]; exact hk)
+    · have h := choose_mul_le_pairMass (hinj i hi) (k := k) (by rw [hN i hi]; exact hk)
         (by rw [hN i hi]; exact hkN) hr0 hr1 hp0 hp1 hq
       rw [hN i hi] at h
       linarith

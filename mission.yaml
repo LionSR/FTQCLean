@@ -38,6 +38,8 @@ tasks:
       harmful pairs of faults. Lean checks the printed count, 35,235, but it holds for one order of the syndrome
       measurements, which cannot be used for every gate (docs/paper-gaps/agp_cnot_exrec_order.tex). With one order for
       all gates the library proves 1/38923 ≈ 2.569 × 10⁻⁵ for circuits of preparations, CNOTs and measurements.
+      Only the listed locations count: an idle qubit is a location only at a listed rest, and, as in the paper, a
+      verified ancilla is ready when it is needed.
       A simpler count, which leaves out some harmless pairs, gives 1/206985, about 4.8 × 10⁻⁶, for the same circuits.
       Open: the H, S and T gates at this constant, and a choice of gadgets which gives 2.73 × 10⁻⁵.
       Done when: Lean proves the theorem for a universal gate set.

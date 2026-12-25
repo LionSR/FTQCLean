@@ -254,24 +254,22 @@ theorem span_pauli :
     have hn : ¬ nX m + (k.1.val * m + k.2.val) < nX m := by omega
     simp only [circuit, hn, ↓reduceIte, Nat.add_sub_cancel_left, checkOf_eq, pauli_zCircuit]
 
+private theorem card_image_le_two {α : Type*} [DecidableEq α] {n : ℕ} {f : Fin n → α}
+    (a b : Fin n) (h : ∀ i, f i = f a ∨ f i = f b) : (univ.image f).card ≤ 2 :=
+  (Finset.card_le_card (t := {f a, f b}) fun r hr => by
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hr
+    simpa using h i).trans Finset.card_le_two
+
 theorem card_rows_le (j : ℕ) :
     ((univ.image (circuit m j).pos).image Prod.fst).card ≤ 2 := by
   rw [Finset.image_image]
   unfold circuit
   split_ifs
-  · refine le_trans (Finset.card_le_card (t := {(xPos m (checkOf m j) 0).1,
-      (xPos m (checkOf m j) 2).1}) ?_) Finset.card_le_two
-    intro r hr
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hr
-    simp only [Finset.mem_insert, Finset.mem_singleton, Function.comp_apply]
+  · refine card_image_le_two 0 2 fun i => ?_
     change (xPos m _ i).1 = (xPos m _ 0).1 ∨ (xPos m _ i).1 = (xPos m _ 2).1
     simp only [xPos, Fin.mk.injEq]
     omega
-  · refine le_trans (Finset.card_le_card (t := {(zPos m (checkOf m (j - nX m)) 0).1,
-      (zPos m (checkOf m (j - nX m)) 2).1}) ?_) Finset.card_le_two
-    intro r hr
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hr
-    simp only [Finset.mem_insert, Finset.mem_singleton, Function.comp_apply]
+  · refine card_image_le_two 0 2 fun i => ?_
     change (zPos m _ i).1 = (zPos m _ 0).1 ∨ (zPos m _ i).1 = (zPos m _ 2).1
     simp only [zPos, Fin.mk.injEq]
     omega
@@ -281,19 +279,11 @@ theorem card_cols_le (j : ℕ) :
   rw [Finset.image_image]
   unfold circuit
   split_ifs
-  · refine le_trans (Finset.card_le_card (t := {(xPos m (checkOf m j) 0).2,
-      (xPos m (checkOf m j) 1).2}) ?_) Finset.card_le_two
-    intro r hr
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hr
-    simp only [Finset.mem_insert, Finset.mem_singleton, Function.comp_apply]
+  · refine card_image_le_two 0 1 fun i => ?_
     change (xPos m _ i).2 = (xPos m _ 0).2 ∨ (xPos m _ i).2 = (xPos m _ 1).2
     simp only [xPos, Fin.mk.injEq]
     omega
-  · refine le_trans (Finset.card_le_card (t := {(zPos m (checkOf m (j - nX m)) 0).2,
-      (zPos m (checkOf m (j - nX m)) 1).2}) ?_) Finset.card_le_two
-    intro r hr
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hr
-    simp only [Finset.mem_insert, Finset.mem_singleton, Function.comp_apply]
+  · refine card_image_le_two 0 1 fun i => ?_
     change (zPos m _ i).2 = (zPos m _ 0).2 ∨ (zPos m _ i).2 = (zPos m _ 1).2
     simp only [zPos, Fin.mk.injEq]
     omega

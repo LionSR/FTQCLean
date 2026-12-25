@@ -26,6 +26,15 @@ noise of rate `1 / 38923 ≈ 2.569 · 10⁻⁵` (`AGP.statDist_le`, `AGP.tolerat
   rests and classical control. Theorem 3 is about universal computation, with the logical phase
   and `T` gates by injection (Section 9 of the paper), which is not covered.
 * The faults are Pauli faults.
+* **Rests.** A circuit is a sequence of locations without time steps, so a qubit has a storage
+  fault only at a rest that the circuit lists; `T` counts the listed locations. A qubit that is idle
+  while other qubits act is a location only if its rest is in the circuit. In the gadgets the rests
+  are those of the count of Section 8.2 of the paper: two in each encoder and the rest of the
+  ancilla `A` while its verifier is measured, so the error correction has `142` locations and the
+  `CNOT` extended rectangle `575`. As in the paper, a verified ancilla is taken to be ready when it
+  is needed. Hence there is no rest of the data block while the ancillas are prepared and verified,
+  none of a verified ancilla before its coupling, and none of the data block while the ancilla is
+  measured. At the level `k + 1`, a block has no rest while the gadget of another block runs.
 
 See `docs/paper-gaps/agp_cnot_exrec_order.tex`.
 

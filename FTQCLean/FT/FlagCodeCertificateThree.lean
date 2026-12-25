@@ -22,7 +22,7 @@ stated as `LowW ε m c`: no part of weight at most `m` has code `c`.
 ## Main statements
 
 * `PauliFrame.flagErr_three_cases`: the errors compatible with flag events for three faults.
-* `PauliFrame.code_ne_of_flagErr_three`: the code of the part of the sum of two such errors is
+* `PauliFrame.code_ne_of_flagErr_threeW`: the code of the part of the sum of two such errors is
   not `T`, under the finite conditions.
 * `PauliFrame.flagDistinguishable_three_of_codes`: flag distinguishability for three faults.
 * `PauliFrame.flagDistinguishable_three_of_codesW`: the same with a third list `W` for the sums
@@ -112,75 +112,6 @@ theorem eq_xor_of_xor_eq {a c T : ℕ} (h : a ^^^ c = T) : c = a ^^^ T := by
   subst h
   rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
 
-/-- **The code of the part of the sum of two errors compatible with the same flag events is not
-`T`**, for three faults. -/
-theorem code_ne_of_flagErr_three (hπ : ∀ v, hammingNorm (π v) ≤ Symp.weight v)
-    (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v)
-    (hF : ∀ j c v v' h h', h ∈ H j c v → h' ∈ H j c v' → ε (π h) ^^^ ε (π h') ∈ F)
-    (hU : ∀ j c h h', h ∈ H j c 1 → h' ∈ H j c 1 → ε (π h) ^^^ ε (π h') ∈ U)
-    (hC : CodeConditionsThree ε T F U)
-    {L : List (ℕ × Λ)} {x y : Symp ι F2} (hx : x ∈ FlagErr H L 3) (hy : y ∈ FlagErr H L 3) :
-    ε (π (x + y)) ≠ T := by
-  have hε0 : ε 0 = 0 := by
-    have h := hε 0 0
-    rw [add_zero] at h
-    have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
-    omega
-  have hres : ∀ r r' : Symp ι F2, ∀ m, Symp.weight r + Symp.weight r' ≤ m →
-      hammingNorm (π (r + r')) ≤ m := fun r r' m h =>
-    (hπ _).trans ((Symp.weight_add_le r r').trans h)
-  rcases flagErr_three_cases hx with ⟨rfl, hxw⟩ | ⟨p, rfl, hxp⟩ | ⟨p, q, rfl, hxpq⟩ |
-      ⟨p, q, s, rfl, hxpqs⟩ <;>
-    rcases flagErr_three_cases hy with ⟨hL, hyw⟩ | ⟨p', hL, hyp⟩ | ⟨p', q', hL, hypq⟩ |
-      ⟨p', q', s', hL, hypqs⟩ <;>
-    simp only [List.cons.injEq, List.cons_ne_nil, List.nil_eq, and_false, and_true,
-      List.ne_cons_self] at hL
-  · exact hC.nil _ (hres x y 6 (by omega))
-  · subst hL
-    obtain ⟨v, h, r, hv, hv3, hh, hr, rfl⟩ := hxp
-    obtain ⟨v', h', r', hv', hv3', hh', hr', rfl⟩ := hyp
-    intro heq
-    rw [show h + r + (h' + r') = (h + h') + (r + r') by abel, map_add, hε, map_add, hε]
-      at heq
-    by_cases h11 : v = 1 ∧ v' = 1
-    · obtain ⟨rfl, rfl⟩ := h11
-      exact hC.one_one _ (hU _ _ _ _ hh hh') _ (hres r r' 4 (by omega))
-        (eq_xor_of_xor_eq heq)
-    · exact hC.one _ (hF _ _ _ _ _ _ hh hh') _ (hres r r' 3 (by omega))
-        (eq_xor_of_xor_eq heq)
-  · obtain ⟨rfl, rfl⟩ := hL
-    obtain ⟨v, w, h, g, r, hv, hw, hvw, hh, hg, hr, rfl⟩ := hxpq
-    obtain ⟨v', w', h', g', r', hv', hw', hvw', hh', hg', hr', rfl⟩ := hypq
-    intro heq
-    rw [show h + g + r + (h' + g' + r') = (h + h') + (g + g') + (r + r') by abel, map_add,
-      hε, map_add, hε, map_add, hε, map_add, hε] at heq
-    have dh := hF _ _ _ _ _ _ hh hh'
-    have dg := hF _ _ _ _ _ _ hg hg'
-    by_cases h11 : v = 1 ∧ v' = 1 <;> by_cases g11 : w = 1 ∧ w' = 1
-    · obtain ⟨rfl, rfl⟩ := h11
-      obtain ⟨rfl, rfl⟩ := g11
-      exact hC.two_one_one _ (hU _ _ _ _ hh hh') _ (hU _ _ _ _ hg hg') _
-        (hres r r' 2 (by omega)) (eq_xor_of_xor_eq heq)
-    · obtain ⟨rfl, rfl⟩ := h11
-      exact hC.two_one _ (hU _ _ _ _ hh hh') _ dg _ (hres r r' 1 (by omega))
-        (eq_xor_of_xor_eq heq)
-    · obtain ⟨rfl, rfl⟩ := g11
-      refine hC.two_one _ (hU _ _ _ _ hg hg') _ dh _ (hres r r' 1 (by omega)) ?_
-      rw [Nat.xor_comm (ε (π g) ^^^ ε (π g'))]
-      exact eq_xor_of_xor_eq heq
-    · have h0 : π (r + r') = 0 := by
-        have := hres r r' 0 (by omega)
-        exact hammingNorm_eq_zero.1 (Nat.le_zero.1 this)
-      rw [h0, hε0, Nat.xor_zero] at heq
-      exact hC.two _ dh _ dg heq
-  · obtain ⟨rfl, rfl, rfl⟩ := hL
-    obtain ⟨h, g, k, hh, hg, hk, rfl⟩ := hxpqs
-    obtain ⟨h', g', k', hh', hg', hk', rfl⟩ := hypqs
-    intro heq
-    rw [show h + g + k + (h' + g' + k') = (h + h') + (g + g') + (k + k') by abel, map_add,
-      hε, map_add, hε, map_add, hε, map_add, hε, map_add, hε] at heq
-    exact hC.three _ (hU _ _ _ _ hh hh') _ (hU _ _ _ _ hg hg') _ (hU _ _ _ _ hk hk') heq
-
 /-- The finite conditions on the codes for three faults, with a list `W` for the sums of the
 parts of a flagged error of one fault and one of two faults of the same event. -/
 structure CodeConditionsThreeW (ε : (ι → F2) → ℕ) (T : ℕ) (F U W : List ℕ) : Prop where
@@ -204,6 +135,19 @@ structure CodeConditionsThreeW (ε : (ι → F2) → ℕ) (T : ℕ) (F U W : Lis
   three : ∀ a ∈ U, ∀ b ∈ U, ∀ c ∈ U, a ^^^ b ^^^ c ≠ T
 
 variable {W : List ℕ}
+
+/-- The conditions without a list `W` are those with `W = F`. -/
+theorem CodeConditionsThree.toW (hε0 : ε 0 = 0) (h : CodeConditionsThree ε T F U) :
+    CodeConditionsThreeW ε T F U F where
+  nil := h.nil
+  one_one := h.one_one
+  one_two := h.one
+  one d hd u hu := h.one d hd u (by omega)
+  two_one_one := h.two_one_one
+  two_one_two := h.two_one
+  two_one a ha b hb hab := h.two_one a ha b hb 0 (by simp) (by rw [hε0, hab, Nat.xor_self])
+  two_two := h.two
+  three := h.three
 
 /-- **The code of the part of the sum of two errors compatible with the same flag events is not
 `T`**, for three faults, with the list `W`. -/
@@ -518,30 +462,6 @@ theorem lowW_six (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v)
 
 end Low
 
-/-- **Flag distinguishability for three faults from codes.** On a CSS-split code, if the codes
-of the `X` parts and of the `Z` parts satisfy the finite conditions for three faults, and a part
-with trivial syndrome whose code is not `T` lies in the stabilizer, then two errors compatible
-with the same flag events and the same syndrome differ by a stabilizer. -/
-theorem flagDistinguishable_three_of_codes {V : Submodule F2 (Symp ι F2)} (hS : IsCSSSplit V)
-    {H : ℕ → Λ → ℕ → Set (Symp ι F2)} {εx εz : (ι → F2) → ℕ} {Tx Tz : ℕ}
-    {Fx Ux Fz Uz : List ℕ}
-    (hεx : ∀ u v, εx (u + v) = εx u ^^^ εx v) (hεz : ∀ u v, εz (u + v) = εz u ^^^ εz v)
-    (hFx : ∀ j c v v' h h', h ∈ H j c v → h' ∈ H j c v' →
-      εx (Symp.x h) ^^^ εx (Symp.x h') ∈ Fx)
-    (hUx : ∀ j c h h', h ∈ H j c 1 → h' ∈ H j c 1 → εx (Symp.x h) ^^^ εx (Symp.x h') ∈ Ux)
-    (hFz : ∀ j c v v' h h', h ∈ H j c v → h' ∈ H j c v' →
-      εz (Symp.z h) ^^^ εz (Symp.z h') ∈ Fz)
-    (hUz : ∀ j c h h', h ∈ H j c 1 → h' ∈ H j c 1 → εz (Symp.z h) ^^^ εz (Symp.z h') ∈ Uz)
-    (hCx : CodeConditionsThree εx Tx Fx Ux) (hCz : CodeConditionsThree εz Tz Fz Uz)
-    (hlogx : ∀ u, Symp.mk u 0 ∈ Symp.dual V → εx u ≠ Tx → Symp.mk u 0 ∈ V)
-    (hlogz : ∀ u, Symp.mk 0 u ∈ Symp.dual V → εz u ≠ Tz → Symp.mk 0 u ∈ V) :
-    FlagDistinguishable V H 3 := by
-  intro L x y hx hy hxy
-  obtain ⟨hdx, hdz⟩ := hS.mem_dual _ hxy
-  refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
-  · exact code_ne_of_flagErr_three (π := Symp.x) hammingNorm_x_le_weight hεx hFx hUx hCx hx hy
-  · exact code_ne_of_flagErr_three (π := Symp.z) hammingNorm_z_le_weight' hεz hFz hUz hCz hx hy
-
 /-- **Flag distinguishability for three faults from codes**, with lists `W` for the sums of the
 parts of a flagged error of one fault and one of two faults of the same event. -/
 theorem flagDistinguishable_three_of_codesW {V : Submodule F2 (Symp ι F2)} (hS : IsCSSSplit V)
@@ -565,7 +485,30 @@ theorem flagDistinguishable_three_of_codesW {V : Submodule F2 (Symp ι F2)} (hS 
   refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
   · exact code_ne_of_flagErr_threeW (π := Symp.x) hammingNorm_x_le_weight hεx hFx hUx hWx hCx
       hx hy
-  · exact code_ne_of_flagErr_threeW (π := Symp.z) hammingNorm_z_le_weight' hεz hFz hUz hWz hCz
+  · exact code_ne_of_flagErr_threeW (π := Symp.z) hammingNorm_z_le_weight hεz hFz hUz hWz hCz
       hx hy
+
+/-- **Flag distinguishability for three faults from codes.** On a CSS-split code, if the codes
+of the `X` parts and of the `Z` parts satisfy the finite conditions for three faults, and a part
+with trivial syndrome whose code is not `T` lies in the stabilizer, then two errors compatible
+with the same flag events and the same syndrome differ by a stabilizer. -/
+theorem flagDistinguishable_three_of_codes {V : Submodule F2 (Symp ι F2)} (hS : IsCSSSplit V)
+    {H : ℕ → Λ → ℕ → Set (Symp ι F2)} {εx εz : (ι → F2) → ℕ} {Tx Tz : ℕ}
+    {Fx Ux Fz Uz : List ℕ}
+    (hεx : ∀ u v, εx (u + v) = εx u ^^^ εx v) (hεz : ∀ u v, εz (u + v) = εz u ^^^ εz v)
+    (hFx : ∀ j c v v' h h', h ∈ H j c v → h' ∈ H j c v' →
+      εx (Symp.x h) ^^^ εx (Symp.x h') ∈ Fx)
+    (hUx : ∀ j c h h', h ∈ H j c 1 → h' ∈ H j c 1 → εx (Symp.x h) ^^^ εx (Symp.x h') ∈ Ux)
+    (hFz : ∀ j c v v' h h', h ∈ H j c v → h' ∈ H j c v' →
+      εz (Symp.z h) ^^^ εz (Symp.z h') ∈ Fz)
+    (hUz : ∀ j c h h', h ∈ H j c 1 → h' ∈ H j c 1 → εz (Symp.z h) ^^^ εz (Symp.z h') ∈ Uz)
+    (hCx : CodeConditionsThree εx Tx Fx Ux) (hCz : CodeConditionsThree εz Tz Fz Uz)
+    (hlogx : ∀ u, Symp.mk u 0 ∈ Symp.dual V → εx u ≠ Tx → Symp.mk u 0 ∈ V)
+    (hlogz : ∀ u, Symp.mk 0 u ∈ Symp.dual V → εz u ≠ Tz → Symp.mk 0 u ∈ V) :
+    FlagDistinguishable V H 3 := by
+  have h0 : ∀ {ε : (ι → F2) → ℕ}, (∀ u v, ε (u + v) = ε u ^^^ ε v) → ε 0 = 0 := fun {ε} hε => by
+    simpa using hε 0 0
+  exact flagDistinguishable_three_of_codesW hS hεx hεz hFx hUx (fun j c => hFx j c 1 2) hFz hUz
+    (fun j c => hFz j c 1 2) (hCx.toW (h0 hεx)) (hCz.toW (h0 hεz)) hlogx hlogz
 
 end PauliFrame

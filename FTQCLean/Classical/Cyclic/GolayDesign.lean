@@ -253,7 +253,7 @@ theorem _root_.BinaryDesign.eq_of_subset {C : LinearCode (ZMod 2) ι} {d w t : �
       have h1 := hTc hiT
       have h2 := hTc' hiT
       simp only [supp, mem_filter, mem_univ, true_and] at h1 h2
-      rw [eq_one_of_ne_zero h1, eq_one_of_ne_zero h2] at hi
+      rw [F2.eq_one_of_ne_zero h1, F2.eq_one_of_ne_zero h2] at hi
       exact hi (by decide)
     · by_cases h1 : c i = 0
       · right

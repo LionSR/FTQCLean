@@ -65,7 +65,7 @@ theorem tvRH_depol_hooks_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode 
     erw [L_faultSetAt E W hWz r H Y]
     funext o
     exact hWr o r
-  have h := le_tvDist_mixedDecodedOutLaw_parity_pow_of_le _ _ _ dec _ d₀ 0 hdet'
+  have h := le_tvDist_mixedDecodedOutLaw_parity_pow _ _ _ dec _ d₀ 0 hdet'
     (σ := mechLoc (S := S.sh) (T := T)) (fun r => faultSetAt S r H Y) univ
     (fun r _ => mechLoc_injOn_faultSetAt r H Y) (fun r _ r' _ h => disjoint_faultSetAt h H Y) hv
     (fun r _ => by rw [dem_circHT (S := S) E W]; exact H_faultSetAt E W r H Y (hxZ r)) hL

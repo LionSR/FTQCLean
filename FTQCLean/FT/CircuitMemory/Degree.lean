@@ -190,56 +190,37 @@ instance (d : Fin (T + 2) × Fin S.nZ) (l : Fin (T + 1) × Loc V S) : Decidable 
 /-! ### Schedule degrees -/
 
 omit [Fintype V] in
-theorem card_checks_X_le {cX : ℕ}
-    (hX : ∀ q, (univ.filter fun p : Fin S.nX × Fin S.W => S.sX p.1 p.2 = some q).card ≤ cX)
-    (q : V) : (univ.filter fun a : Fin S.nX => ∃ k, S.sX a k = some q).card ≤ cX := by
-  refine le_trans ?_ (hX q)
-  calc (univ.filter fun a : Fin S.nX => ∃ k, S.sX a k = some q).card
-      ≤ ((univ.filter fun p : Fin S.nX × Fin S.W => S.sX p.1 p.2 = some q).image
-          Prod.fst).card := by
-        refine card_le_card fun a ha => ?_
-        simp only [mem_filter, mem_univ, true_and] at ha
-        obtain ⟨k, hk⟩ := ha
-        exact mem_image.2 ⟨(a, k), by simpa using hk, rfl⟩
-    _ ≤ _ := card_image_le
+/-- If a qubit fills at most `c` slots of a schedule, it occurs in at most `c` checks. -/
+theorem card_checks_le {n W c : ℕ} {s : Fin n → Fin W → Option V}
+    (hs : ∀ q, (univ.filter fun p : Fin n × Fin W => s p.1 p.2 = some q).card ≤ c)
+    (q : V) : (univ.filter fun a => ∃ k, s a k = some q).card ≤ c :=
+  ((card_le_card (t := (univ.filter fun p : Fin n × Fin W => s p.1 p.2 = some q).image Prod.fst)
+    fun a ha => by simpa using ha).trans card_image_le).trans (hs q)
 
 omit [Fintype V] in
-theorem card_checks_Z_le {cZ : ℕ}
-    (hZ : ∀ q, (univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).card ≤ cZ)
-    (q : V) : (univ.filter fun b : Fin S.nZ => ∃ k, S.sZ b k = some q).card ≤ cZ := by
-  refine le_trans ?_ (hZ q)
-  calc (univ.filter fun b : Fin S.nZ => ∃ k, S.sZ b k = some q).card
-      ≤ ((univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).image
-          Prod.fst).card := by
-        refine card_le_card fun b hb => ?_
-        simp only [mem_filter, mem_univ, true_and] at hb
-        obtain ⟨k, hk⟩ := hb
-        exact mem_image.2 ⟨(b, k), by simpa using hk, rfl⟩
-    _ ≤ _ := card_image_le
+/-- At most `W * c` checks contain a qubit of a row of `W` slots. -/
+theorem card_meet_le {n W c : ℕ} {s : Fin n → Fin W → Option V}
+    (hs : ∀ q, (univ.filter fun p : Fin n × Fin W => s p.1 p.2 = some q).card ≤ c)
+    (r : Fin W → Option V) :
+    (univ.filter fun a => ∃ k k' q, s a k = some q ∧ r k' = some q).card ≤ W * c := by
+  refine (card_le_card fun a ha => ?_).trans
+    ((card_biUnion_elim_le r (fun q => univ.filter fun a => ∃ k, s a k = some q)
+      (card_checks_le hs)).trans_eq (by rw [Fintype.card_fin]))
+  obtain ⟨k, k', q, h1, h2⟩ := (mem_filter.1 ha).2
+  exact mem_biUnion_elim h2 (by simpa using ⟨k, h1⟩)
 
 omit [Fintype V] in
 theorem card_touchX_left_le {cX : ℕ}
     (hX : ∀ q, (univ.filter fun p : Fin S.nX × Fin S.W => S.sX p.1 p.2 = some q).card ≤ cX)
-    (b : Fin S.nZ) : (univ.filter fun a => TouchX S a b).card ≤ S.W * cX := by
-  refine le_trans (card_le_card fun a ha => ?_)
-    ((card_biUnion_elim_le (S.sZ b)
-      (fun q => univ.filter fun a : Fin S.nX => ∃ k, S.sX a k = some q)
-      (card_checks_X_le hX)).trans_eq (by rw [Fintype.card_fin]))
-  simp only [mem_filter, mem_univ, true_and] at ha
-  obtain ⟨k, k', q, h1, h2⟩ := ha
-  exact mem_biUnion_elim h2 (by simp only [mem_filter, mem_univ, true_and]; exact ⟨k, h1⟩)
+    (b : Fin S.nZ) : (univ.filter fun a => TouchX S a b).card ≤ S.W * cX :=
+  (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans (card_meet_le hX (S.sZ b))
 
 omit [Fintype V] in
 theorem card_touchX_right_le {cZ : ℕ}
     (hZ : ∀ q, (univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).card ≤ cZ)
-    (a : Fin S.nX) : (univ.filter fun b => TouchX S a b).card ≤ S.W * cZ := by
-  refine le_trans (card_le_card fun b hb => ?_)
-    ((card_biUnion_elim_le (S.sX a)
-      (fun q => univ.filter fun b : Fin S.nZ => ∃ k, S.sZ b k = some q)
-      (card_checks_Z_le hZ)).trans_eq (by rw [Fintype.card_fin]))
-  simp only [mem_filter, mem_univ, true_and] at hb
-  obtain ⟨k, k', q, h1, h2⟩ := hb
-  exact mem_biUnion_elim h1 (by simp only [mem_filter, mem_univ, true_and]; exact ⟨k', h2⟩)
+    (a : Fin S.nX) : (univ.filter fun b => TouchX S a b).card ≤ S.W * cZ :=
+  (card_le_card (monotone_filter_right _ fun _ _ ⟨k, k', q, h1, h2⟩ => ⟨k', k, q, h2, h1⟩)).trans
+    (card_meet_le hZ (S.sX a))
 
 theorem card_touchZ_left_le {cZ : ℕ}
     (hZ : ∀ q, (univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).card ≤ cZ)
@@ -269,7 +250,7 @@ theorem card_touchZ_right_le {cZ : ℕ}
     simp only [B]
     rcases S.sZ b' k with _ | q
     · simp
-    · exact card_checks_Z_le hZ q
+    · exact card_checks_le hZ q
   refine le_trans (card_le_card (t := {b'} ∪ B) fun b hb => ?_)
     ((card_union_le _ _).trans (Nat.add_le_add (by simp) hB))
   simp only [mem_filter, mem_univ, true_and] at hb
@@ -311,14 +292,11 @@ theorem card_nb_le {cX cZ : ℕ}
     · rw [card_product, card_univ, Fintype.card_fin]
       exact Nat.mul_le_mul_right _ (card_touchX_left_le hX b)
   · -- `Z`-check slots
-    refine le_trans (card_le_card fun p hp => ?_) (card_touchZ_left_le hZ b)
-    obtain ⟨b', k⟩ := p
-    simp only [mem_filter, mem_univ, true_and] at hp ⊢
-    exact hp
+    exact (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans
+      (card_touchZ_left_le hZ b)
   · -- `X`-checks
-    refine le_trans (card_le_card fun a ha => ?_) (card_touchX_left_le hX b)
-    simp only [mem_filter, mem_univ, true_and] at ha ⊢
-    exact ha
+    exact (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans
+      (card_touchX_left_le hX b)
   · -- the check itself
     refine le_trans (card_le_card (t := {b}) fun b' hb' => ?_) (by simp)
     simp only [mem_filter, mem_univ, true_and] at hb'
@@ -331,18 +309,14 @@ theorem card_nb_right_le {cZ : ℕ}
   have h2 : S.W * cZ ≤ nbC S.W cZ := by unfold nbC; omega
   have h3 : 1 + cZ ≤ nbC S.W cZ := by unfold nbC; omega
   rcases g with q | ⟨a, k⟩ | ⟨b', k⟩ | a | b'
-  · refine le_trans (card_le_card fun b hb => ?_) ((card_checks_Z_le hZ q).trans h1)
-    simp only [mem_filter, mem_univ, true_and] at hb ⊢
-    exact hb
-  · refine le_trans (card_le_card fun b hb => ?_) ((card_touchX_right_le hZ a).trans h2)
-    simp only [mem_filter, mem_univ, true_and] at hb ⊢
-    exact hb
-  · refine le_trans (card_le_card fun b hb => ?_) ((card_touchZ_right_le hZ b' k).trans h3)
-    simp only [mem_filter, mem_univ, true_and] at hb ⊢
-    exact hb
-  · refine le_trans (card_le_card fun b hb => ?_) ((card_touchX_right_le hZ a).trans h2)
-    simp only [mem_filter, mem_univ, true_and] at hb ⊢
-    exact hb
+  · exact (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans
+      ((card_checks_le hZ q).trans h1)
+  · exact (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans
+      ((card_touchX_right_le hZ a).trans h2)
+  · exact (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans
+      ((card_touchZ_right_le hZ b' k).trans h3)
+  · exact (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans
+      ((card_touchX_right_le hZ a).trans h2)
   · refine le_trans (card_le_card (t := {b'}) fun b hb => ?_) (by simp; omega)
     simp only [mem_filter, mem_univ, true_and] at hb
     exact mem_singleton.2 hb.symm

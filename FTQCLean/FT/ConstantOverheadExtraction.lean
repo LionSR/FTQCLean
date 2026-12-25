@@ -142,112 +142,50 @@ theorem secVec_data_succ (q : Q) {n : ℕ} (h : n + 1 < S + 1) :
         ancErr HB τB e t i n + (e (.inr (.inr (.inr (.inr (.inl (i, q, t))))))).1 else 0 := by
   have hs : ∀ a : Fin S, a.succ = ⟨n + 1, h⟩ ↔ a.val = n := fun a => by simp [Fin.ext_iff]
   have hs' : ∀ a : Fin S, ⟨n + 1, h⟩ = a.succ ↔ a.val = n := fun a => by rw [eq_comm, hs]
-  have h1 : (∑ x : Q × Fin (S + 1) × Fin T,
-      coef HA τA HB τB (.inl x) (.inl (q, ⟨n + 1, h⟩, t)) (e (.inl x))) =
-      (e (.inl (q, ⟨n + 1, h⟩, t))).1 := by
-    simp [coef]
-  have h2 : (∑ x : A × Fin (S + 1) × Fin T, coef HA τA HB τB (.inr (.inl x))
-      (.inl (q, ⟨n + 1, h⟩, t)) (e (.inr (.inl x)))) = 0 := by
-    simp [coef]
-  have h3 : (∑ x : B × Fin (S + 1) × Fin T, coef HA τA HB τB (.inr (.inr (.inl x)))
-      (.inl (q, ⟨n + 1, h⟩, t)) (e (.inr (.inr (.inl x))))) =
-      ∑ i, if HB i q ≠ 0 ∧ (τB i q).val = n then
-        ∑ k : Fin (S + 1) with k.val ≤ n, (e (.inr (.inr (.inl (i, k, t))))).1 else 0 := by
-    rw [Fintype.sum_prod_type]
-    refine sum_congr rfl fun i _ => ?_
-    rw [Fintype.sum_prod_type]
-    simp only [coef, mem_hookSet_iff, hs]
-    split_ifs with hc
-    · rw [sum_filter]
-      refine sum_congr rfl fun k _ => ?_
-      rw [sum_eq_single t (fun t' _ ht => by simp [ht]) (by simp)]
-      simp [hc.1, hc.2]
-    · refine sum_eq_zero fun k _ => sum_eq_zero fun t' _ => ite_eq_right ?_
-      rintro ⟨-, a, -, b⟩
-      exact hc ⟨a, b⟩
-  have h4 : (∑ x : A × Q × Fin T, coef HA τA HB τB (.inr (.inr (.inr (.inl x))))
-      (.inl (q, ⟨n + 1, h⟩, t)) (e (.inr (.inr (.inr (.inl x)))))) =
-      ∑ j, if HA j q ≠ 0 ∧ (τA j q).val = n then
-        (e (.inr (.inr (.inr (.inl (j, q, t)))))).1 else 0 := by
-    rw [Fintype.sum_prod_type]
-    refine sum_congr rfl fun j _ => ?_
-    rw [Fintype.sum_prod_type]
+  -- the gates of the measured check `j`
+  have hA : ∀ j, (∑ q', ∑ t', coef HA τA HB τB (.inr (.inr (.inr (.inl (j, q', t')))))
+      (.inl (q, ⟨n + 1, h⟩, t)) (e (.inr (.inr (.inr (.inl (j, q', t'))))))) =
+      if HA j q ≠ 0 ∧ (τA j q).val = n then
+        (e (.inr (.inr (.inr (.inl (j, q, t)))))).1 else 0 := fun j => by
     simp only [coef, Sum.inl.injEq, Prod.mk.injEq, reduceCtorEq, ite_false, add_zero, hs']
     rw [sum_eq_single q (fun q' _ hq => by simp [hq.symm]) (by simp),
       sum_eq_single t (fun t' _ ht => by simp [ht.symm]) (by simp)]
-    by_cases a : HA j q = 0 <;> simp [a]
-  have h5 : (∑ x : B × Q × Fin T, coef HA τA HB τB (.inr (.inr (.inr (.inr (.inl x)))))
-      (.inl (q, ⟨n + 1, h⟩, t)) (e (.inr (.inr (.inr (.inr (.inl x))))))) =
-      ∑ i, if HB i q ≠ 0 ∧ (τB i q).val = n then
-        (e (.inr (.inr (.inr (.inr (.inl (i, q, t))))))).1 +
-          ∑ q' with HB i q' ≠ 0 ∧ (τB i q').val < n,
-            (e (.inr (.inr (.inr (.inr (.inl (i, q', t))))))).2 else 0 := by
-    rw [Fintype.sum_prod_type]
-    refine sum_congr rfl fun i _ => ?_
-    rw [Fintype.sum_prod_type]
-    have hsplit : ∀ (q' : Q) (t' : Fin T), coef HA τA HB τB (.inr (.inr (.inr (.inr (.inl
-        (i, q', t')))))) (.inl (q, ⟨n + 1, h⟩, t)) (e (.inr (.inr (.inr (.inr (.inl
-        (i, q', t'))))))) =
-        (if q = q' ∧ t = t' ∧ HB i q ≠ 0 ∧ (τB i q).val = n then
-          (e (.inr (.inr (.inr (.inr (.inl (i, q', t'))))))).1 else 0) +
-        if t = t' ∧ (HB i q ≠ 0 ∧ (τB i q).val = n) ∧ HB i q' ≠ 0 ∧ (τB i q').val < n then
-          (e (.inr (.inr (.inr (.inr (.inl (i, q', t'))))))).2 else 0 := by
-      intro q' t'
+    simp [ite_and]
+  -- the ancilla and the gates of the other check `i`
+  have hB : ∀ i, (∑ k, ∑ t', coef HA τA HB τB (.inr (.inr (.inl (i, k, t'))))
+        (.inl (q, ⟨n + 1, h⟩, t)) (e (.inr (.inr (.inl (i, k, t')))))) +
+      ∑ q', ∑ t', coef HA τA HB τB (.inr (.inr (.inr (.inr (.inl (i, q', t'))))))
+        (.inl (q, ⟨n + 1, h⟩, t)) (e (.inr (.inr (.inr (.inr (.inl (i, q', t'))))))) =
+      if HB i q ≠ 0 ∧ (τB i q).val = n then
+        ancErr HB τB e t i n + (e (.inr (.inr (.inr (.inr (.inl (i, q, t))))))).1 else 0 :=
+    fun i => by
+    have hB1 : ∀ q', (∑ t', coef HA τA HB τB (.inr (.inr (.inr (.inr (.inl (i, q', t'))))))
+        (.inl (q, ⟨n + 1, h⟩, t)) (e (.inr (.inr (.inr (.inr (.inl (i, q', t')))))))) =
+        (if q = q' then if HB i q ≠ 0 ∧ (τB i q).val = n then
+          (e (.inr (.inr (.inr (.inr (.inl (i, q, t))))))).1 else 0 else 0) +
+        if (HB i q ≠ 0 ∧ (τB i q).val = n) ∧ HB i q' ≠ 0 ∧ (τB i q').val < n then
+          (e (.inr (.inr (.inr (.inr (.inl (i, q', t))))))).2 else 0 := fun q' => by
+      rw [sum_eq_single t (fun t' _ ht => by simp [coef, mem_hookSet_iff, ht, ht.symm]) (by simp)]
       simp only [coef, Sum.inl.injEq, Prod.mk.injEq, mem_hookSet_iff, hs, hs', Nat.succ_le_iff]
-      by_cases a : HB i q' = 0
-      · rw [ite_eq_right (not_not.2 a), ite_eq_right (by rintro ⟨rfl, -, b, -⟩; exact b a),
-          ite_eq_right (by rintro ⟨-, -, b, -⟩; exact b a), add_zero]
-      · rw [ite_eq_left a]
-        congr 1
-        · refine if_congr ⟨?_, ?_⟩ rfl rfl
-          · rintro ⟨rfl, b, c⟩
-            exact ⟨rfl, c, a, b⟩
-          · rintro ⟨rfl, c, -, b⟩
-            exact ⟨rfl, b, c⟩
-        · refine if_congr ⟨?_, ?_⟩ rfl rfl
-          · rintro ⟨b, c, d, f⟩
-            exact ⟨b.symm, ⟨c, f⟩, a, f ▸ d⟩
-          · rintro ⟨b, ⟨c, f⟩, -, d⟩
-            exact ⟨b.symm, c, f ▸ d, f⟩
-    simp only [hsplit, sum_add_distrib]
-    have e1 : (∑ q', ∑ t', if q = q' ∧ t = t' ∧ HB i q ≠ 0 ∧ (τB i q).val = n then
-        (e (.inr (.inr (.inr (.inr (.inl (i, q', t'))))))).1 else 0) =
-        if HB i q ≠ 0 ∧ (τB i q).val = n then
-          (e (.inr (.inr (.inr (.inr (.inl (i, q, t))))))).1 else 0 := by
-      rw [sum_eq_single q (fun q' _ hq => by simp [hq.symm]) (by simp),
-        sum_eq_single t (fun t' _ ht => by simp [ht.symm]) (by simp)]
-      simp
-    have e2 : (∑ q', ∑ t', if t = t' ∧ (HB i q ≠ 0 ∧ (τB i q).val = n) ∧ HB i q' ≠ 0 ∧
-        (τB i q').val < n then (e (.inr (.inr (.inr (.inr (.inl (i, q', t'))))))).2 else 0) =
-        if HB i q ≠ 0 ∧ (τB i q).val = n then ∑ q' with HB i q' ≠ 0 ∧ (τB i q').val < n,
-          (e (.inr (.inr (.inr (.inr (.inl (i, q', t))))))).2 else 0 := by
-      split_ifs with hc
-      · rw [sum_filter]
-        refine sum_congr rfl fun q' _ => ?_
-        rw [sum_eq_single t (fun t' _ ht => by simp [ht.symm]) (by simp)]
-        exact if_congr ⟨fun h => h.2.2, fun h => ⟨rfl, hc, h⟩⟩ rfl rfl
-      · exact sum_eq_zero fun q' _ => sum_eq_zero fun t' _ => ite_eq_right fun h => hc h.2.1
-    rw [e1, e2]
-    split_ifs <;> simp
-  have h6 : (∑ x : Q, coef HA τA HB τB (.inr (.inr (.inr (.inr (.inr x)))))
-      (.inl (q, ⟨n + 1, h⟩, t)) (e (.inr (.inr (.inr (.inr (.inr x))))))) = 0 := by
-    simp [coef]
-  simp only [secVec, Fintype.sum_sum_type]
-  have h7 : (∑ i, if HB i q ≠ 0 ∧ (τB i q).val = n then
-      ancErr HB τB e t i n + (e (.inr (.inr (.inr (.inr (.inl (i, q, t))))))).1 else 0) =
-      (∑ i, if HB i q ≠ 0 ∧ (τB i q).val = n then
-        ∑ k : Fin (S + 1) with k.val ≤ n, (e (.inr (.inr (.inl (i, k, t))))).1 else 0) +
-      ∑ i, if HB i q ≠ 0 ∧ (τB i q).val = n then
-        (e (.inr (.inr (.inr (.inr (.inl (i, q, t))))))).1 +
-          ∑ q' with HB i q' ≠ 0 ∧ (τB i q').val < n,
-            (e (.inr (.inr (.inr (.inr (.inl (i, q', t))))))).2 else 0 := by
-    rw [← sum_add_distrib]
-    refine sum_congr rfl fun i _ => ?_
-    unfold ancErr
-    split_ifs
-    · ring
-    · simp
-  rw [h1, h2, h3, h4, h5, h6, h7]
+      grind
+    simp only [hB1, sum_add_distrib, sum_ite_eq, mem_univ, ite_true]
+    rw [sum_congr rfl fun k _ => sum_eq_single t
+      (fun t' _ ht => by simp [coef, mem_hookSet_iff, ht]) (by simp)]
+    simp only [coef, mem_hookSet_iff, hs, true_and]
+    by_cases hc : HB i q ≠ 0 ∧ (τB i q).val = n
+    · simp only [hc, ne_eq, not_false_eq_true, and_self, and_true, true_and, ite_true, ancErr,
+        sum_filter]
+      ring
+    · simp only [hc, false_and, ite_false, sum_const_zero, add_zero]
+      exact sum_eq_zero fun k _ => ite_eq_right fun h' => hc ⟨h'.1, h'.2.2⟩
+  have h1 : (∑ x, coef HA τA HB τB (.inl x) (.inl (q, ⟨n + 1, h⟩, t)) (e (.inl x))) =
+      (e (.inl (q, ⟨n + 1, h⟩, t))).1 := by simp [coef]
+  have h2 : (∑ x, coef HA τA HB τB (.inr (.inl x)) (.inl (q, ⟨n + 1, h⟩, t))
+      (e (.inr (.inl x)))) = 0 := by simp [coef]
+  have h3 : (∑ x, coef HA τA HB τB (.inr (.inr (.inr (.inr (.inr x)))))
+      (.inl (q, ⟨n + 1, h⟩, t)) (e (.inr (.inr (.inr (.inr (.inr x))))))) = 0 := by simp [coef]
+  simp only [secVec, Fintype.sum_sum_type, h1, h2, h3, ← hA, ← hB, sum_add_distrib,
+    Fintype.sum_prod_type]
   ring
 
 theorem filter_le_succ {n : ℕ} (h : n + 1 < S + 1) :

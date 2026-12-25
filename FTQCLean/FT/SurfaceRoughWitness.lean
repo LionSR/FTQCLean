@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Coding.SpacetimeMatrix
 import FTQCLean.FT.SurfaceFactory
 import FTQCLean.FT.LatticeSurgeryXXFaults
 
@@ -412,114 +413,32 @@ theorem distGE {d : ℕ} (hA : Protects A seam d) :
 /-! #### Degree -/
 
 omit [Fintype P] [Fintype Q] in
-private theorem card_times_le (i : Fin (T + 1)) :
-    #(univ.filter fun j : Fin (T + 1) => j = i ∨ j.val + 1 = i.val) ≤ 2 := by
-  have hsub : (univ.filter fun j : Fin (T + 1) => j = i ∨ j.val + 1 = i.val) ⊆
-      (univ.filter fun j : Fin (T + 1) => j = i) ∪
-        univ.filter fun j : Fin (T + 1) => j.val + 1 = i.val := by
-    intro j hj
-    simp only [mem_filter, mem_univ, true_and, mem_union] at hj ⊢
-    exact hj
-  have h1 : #(univ.filter fun j : Fin (T + 1) => j = i) ≤ 1 :=
-    card_le_one.mpr fun a ha b hb => by
-      simp only [mem_filter, mem_univ, true_and] at ha hb
-      rw [ha, hb]
-  have h2 : #(univ.filter fun j : Fin (T + 1) => j.val + 1 = i.val) ≤ 1 :=
-    card_le_one.mpr fun a ha b hb => by
-      simp only [mem_filter, mem_univ, true_and] at ha hb
-      exact Fin.ext (by omega)
-  exact (card_le_card hsub).trans ((card_union_le _ _).trans (by omega))
+private theorem detMat_inl_ne_zero {i : Fin (T + 1)} {c : Q} {j : Fin (T + 1)} {q : P}
+    (h : detMat A seam T (i, c) (.inl (j, q)) ≠ 0) : j = i ∧ A c q ≠ 0 := by
+  simp only [detMat] at h
+  split_ifs at h <;> simp_all
 
-/-- Every detector involves at most `w + 2` fault locations when every check has weight at
-most `w`. -/
+omit [Fintype P] [Fintype Q] in
+private theorem detMat_inr_ne_zero {i : Fin (T + 1)} {c : Q} {j : Fin (T + 1)} {c' : Q}
+    (h : detMat A seam T (i, c) (.inr (j, c')) ≠ 0) :
+    c' = c ∧ (j.val = i.val ∨ j.val + 1 = i.val) := by
+  simp only [detMat] at h
+  split_ifs at h <;> simp_all
+
+/-- Every detector involves at most `w + 2` fault locations when every check has weight at most
+`w`. -/
 theorem row_le {w : ℕ} (hw : A.RowWeightLe w) (k : Fin (T + 1) × Q) :
-    hammingNorm ((detMat A seam T).row k) ≤ w + 2 := by
-  classical
-  obtain ⟨i, c⟩ := k
-  have hsub : (univ.filter fun f => (detMat A seam T).row (i, c) f ≠ 0) ⊆
-      ((univ.filter fun q => A c q ≠ 0).image fun q => (Sum.inl (i, q) : Fault P Q T)) ∪
-        (univ.filter fun j : Fin (T + 1) => j = i ∨ j.val + 1 = i.val).image
-          fun j => (Sum.inr (j, c) : Fault P Q T) := by
-    intro f hf
-    simp only [mem_filter, mem_univ, true_and, Matrix.row, detMat] at hf
-    rcases f with ⟨j, q⟩ | ⟨j, c'⟩
-    · refine mem_union_left _ (mem_image.mpr ⟨q, ?_, ?_⟩)
-      · simp only [mem_filter, mem_univ, true_and]
-        intro hq
-        apply hf
-        split_ifs <;> simp [hq]
-      · by_cases hj : j = i
-        · rw [hj]
-        · simp [hj] at hf
-    · refine mem_union_right _ (mem_image.mpr ⟨j, ?_, ?_⟩)
-      · simp only [mem_filter, mem_univ, true_and]
-        by_contra hn
-        push Not at hn
-        apply hf
-        split_ifs <;> simp_all
-      · by_cases hc : c' = c
-        · rw [hc]
-        · simp [hc] at hf
-  calc hammingNorm ((detMat A seam T).row (i, c))
-      ≤ #(((univ.filter fun q => A c q ≠ 0).image fun q => (Sum.inl (i, q) : Fault P Q T)) ∪
-        (univ.filter fun j : Fin (T + 1) => j = i ∨ j.val + 1 = i.val).image
-          fun j => (Sum.inr (j, c) : Fault P Q T)) := card_le_card hsub
-    _ ≤ #(univ.filter fun q => A c q ≠ 0) +
-        #(univ.filter fun j : Fin (T + 1) => j = i ∨ j.val + 1 = i.val) :=
-      (card_union_le _ _).trans (add_le_add card_image_le card_image_le)
-    _ ≤ w + 2 := add_le_add (hw c) (card_times_le i)
+    hammingNorm ((detMat A seam T).row k) ≤ w + 2 :=
+  SpacetimeMatrix.hammingNorm_row_le (fun _ _ _ _ => detMat_inl_ne_zero)
+    (fun _ _ _ _ => detMat_inr_ne_zero) hw k
 
 omit [Fintype P] in
 /-- Every fault location triggers at most `max c 2` detectors when every site lies in at most
 `c` checks. -/
 theorem col_le {cw : ℕ} (hc : A.ColWeightLe cw) (f : Fault P Q T) :
-    hammingNorm ((detMat A seam T).col f) ≤ max cw 2 := by
-  classical
-  rcases f with ⟨j, q⟩ | ⟨j, c⟩
-  · have hsub : (univ.filter fun k => (detMat A seam T).col (.inl (j, q)) k ≠ 0) ⊆
-        (univ.filter fun c => A c q ≠ 0).image fun c => (j, c) := by
-      intro k hk
-      have hk : detMat A seam T k (.inl (j, q)) ≠ 0 := (mem_filter.mp hk).2
-      simp only [detMat] at hk
-      refine mem_image.mpr ⟨k.2, ?_, ?_⟩
-      · simp only [mem_filter, mem_univ, true_and]
-        intro h0
-        apply hk
-        split_ifs <;> simp [h0]
-      · by_cases hj : j = k.1
-        · rw [hj]
-        · simp [hj] at hk
-    exact (card_le_card hsub).trans (card_image_le.trans ((hc q).trans (le_max_left _ _)))
-  · have hsub : (univ.filter fun k => (detMat A seam T).col (.inr (j, c)) k ≠ 0) ⊆
-        (univ.filter fun i : Fin (T + 1) => i = j ∨ j.val + 1 = i.val).image fun i => (i, c) := by
-      intro k hk
-      have hk : detMat A seam T k (.inr (j, c)) ≠ 0 := (mem_filter.mp hk).2
-      simp only [detMat] at hk
-      refine mem_image.mpr ⟨k.1, ?_, ?_⟩
-      · simp only [mem_filter, mem_univ, true_and]
-        by_contra hn
-        push Not at hn
-        apply hk
-        split_ifs <;> simp_all [eq_comm]
-      · by_cases hc' : c = k.2
-        · rw [hc']
-        · simp [hc'] at hk
-    refine (card_le_card hsub).trans (card_image_le.trans ((?_ : _ ≤ 2).trans (le_max_right _ _)))
-    have hsub2 : (univ.filter fun i : Fin (T + 1) => i = j ∨ j.val + 1 = i.val) ⊆
-        (univ.filter fun i : Fin (T + 1) => i = j) ∪
-          univ.filter fun i : Fin (T + 1) => j.val + 1 = i.val := by
-      intro i hi
-      simp only [mem_filter, mem_univ, true_and, mem_union] at hi ⊢
-      exact hi
-    have h1 : #(univ.filter fun i : Fin (T + 1) => i = j) ≤ 1 :=
-      card_le_one.mpr fun a ha b hb => by
-        simp only [mem_filter, mem_univ, true_and] at ha hb
-        rw [ha, hb]
-    have h2 : #(univ.filter fun i : Fin (T + 1) => j.val + 1 = i.val) ≤ 1 :=
-      card_le_one.mpr fun a ha b hb => by
-        simp only [mem_filter, mem_univ, true_and] at ha hb
-        exact Fin.ext (by omega)
-    exact (card_le_card hsub2).trans ((card_union_le _ _).trans (by omega))
+    hammingNorm ((detMat A seam T).col f) ≤ max cw 2 :=
+  SpacetimeMatrix.hammingNorm_col_le (fun _ _ _ _ => detMat_inl_ne_zero)
+    (fun _ _ _ _ => detMat_inr_ne_zero) hc f
 
 /-- **Degree of the spacetime graph.** Checks of weight `≤ w` with every site in `≤ c` checks
 give a fault-adjacency graph of degree `≤ (w + 1) max c 2`. -/

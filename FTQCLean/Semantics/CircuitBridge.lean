@@ -178,28 +178,17 @@ theorem measProj_mul_toMatrix (P E : Pauli Q) (b : F2) :
     simp only [Pauli.measProj, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add,
       Matrix.one_mul, Matrix.mul_one, hmat]
 
-theorem toMatrix_signed_eq_smul (b : F2) (P : Pauli Q) :
-    Pauli.toMatrix (Pauli.signed b P) = (-1 : ℂ) ^ b.val • Pauli.toMatrix P := by
-  rw [Pauli.signed_eq_scalar_mul, map_mul, GenPauli.toMatrix_scalar, Pauli.phaseChar_toPhase,
-    Matrix.smul_mul, Matrix.one_mul]
-
 /-- Right-multiplying `measProj P b` by `P` pulls out the eigenvalue `(-1)^b`. -/
 theorem measProj_mul_toMatrix_self {P : Pauli Q} (hP : P.IsHermitian) (b : F2) :
     Pauli.measProj P b * Pauli.toMatrix P = (-1 : ℂ) ^ b.val • Pauli.measProj P b := by
   have hP' : Pauli.toMatrix P = (-1 : ℂ) ^ b.val • Pauli.toMatrix (Pauli.signed b P) := by
-    rw [toMatrix_signed_eq_smul, smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
+    rw [Pauli.toMatrix_signed, smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
   conv_lhs => rw [hP']
   rw [Matrix.mul_smul, measProj_mul_toMatrix_signed hP b]
 
 end PauliProjHelpers
 
 section TraceAndOutcomeHelpers
-
-theorem neg_one_pow_add_F2 (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2).val = 1 from rfl, show (1 : F2) + 1 = 0 by decide]
 
 theorem trace_mul_left_unitary {α : Type*} [Fintype α] [DecidableEq α]
     {U : Matrix α α ℂ} (hU : U ∈ Matrix.unitaryGroup α ℂ) (K ρ : Matrix α α ℂ) :
@@ -1406,7 +1395,7 @@ theorem branchOp_mul_toMatrix_backPropPauli (c : FlatCircuit Q) (hc : MeasHermit
               ((-1 : ℂ) ^ (w' ⬝ᵥ r').val • (branchOp c r' * Pauli.measProj P (r z0))) := by
             rw [ih hc.2 hw.2 r', Matrix.smul_mul]
         _ = (-1 : ℂ) ^ (w ⬝ᵥ r).val • branchOp (CircuitInstr.mpp P :: c) r := by
-            rw [smul_smul, ← neg_one_pow_add_F2, ← hdot]
+            rw [smul_smul, ← F2.neg_one_pow_val_add, ← hdot]
             rfl
 
 private theorem exists_signed_backPropPauli_mem (c : FlatCircuit Q) (hc : MeasHermitian c)
@@ -1435,7 +1424,7 @@ private theorem branchOp_mulVec_eq_zero (c : FlatCircuit Q) (hc : MeasHermitian 
     {r : Fin (numMeas c) → F2} (hne : w ⬝ᵥ r ≠ b) : branchOp c r *ᵥ ψ = 0 := by
   have hfix : Pauli.toMatrix (Pauli.signed b (backPropPauli c w)) *ᵥ ψ = ψ := hψ _ hmem
   have heig : Pauli.toMatrix (backPropPauli c w) *ᵥ ψ = (-1 : ℂ) ^ b.val • ψ := by
-    rw [toMatrix_signed_eq_smul, Matrix.smul_mulVec] at hfix
+    rw [Pauli.toMatrix_signed, Matrix.smul_mulVec] at hfix
     have hmul := congrArg (fun v => (-1 : ℂ) ^ b.val • v) hfix
     simpa only [smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul] using hmul
   have h1 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =

@@ -49,6 +49,12 @@ namespace Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- `(-1)^b P` as a matrix. -/
+theorem toMatrix_signed (b : F2) (P : Pauli ι) :
+    Pauli.toMatrix (Pauli.signed b P) = (-1 : ℂ) ^ b.val • Pauli.toMatrix P := by
+  rw [Pauli.signed_eq_scalar_mul, map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul,
+    Matrix.one_mul, Pauli.phaseChar_toPhase]
+
 /-! ### Clifford operations on code spaces -/
 
 /-- A unitary that conjugates the matrix of every Pauli operator `P` to the matrix of `φ P`

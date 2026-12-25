@@ -220,6 +220,23 @@ theorem exists_agreed_eq {N t : ℕ} {σ : ℕ → Fin m → F2} (h : (runStarts
     ∃ j ∈ runStarts N t σ, agreed N t σ = σ j :=
   ⟨_, Finset.max'_mem _ h, by rw [agreed, dite_eq_left h]⟩
 
+/-- The syndrome rule only reads the first `N` rounds. -/
+theorem agreed_congr {N t : ℕ} {σ σ' : ℕ → Fin m → F2} (h : ∀ i < N, σ i = σ' i) :
+    agreed N t σ = agreed N t σ' := by
+  have hR : runStarts N t σ = runStarts N t σ' := by
+    ext i
+    simp only [mem_runStarts]
+    constructor <;> rintro ⟨h1, h2, h3⟩ <;> refine ⟨h1, h2, fun k hk => ?_⟩
+    · rw [← h _ (by omega), ← h _ h1]
+      exact h3 k hk
+    · rw [h _ (by omega), h _ h1]
+      exact h3 k hk
+  unfold agreed
+  simp only [hR]
+  split_ifs with hne
+  · exact h _ (mem_runStarts.1 (Finset.max'_mem _ hne)).1
+  · rfl
+
 end Counting
 
 /-! ### Theorem 12.3: Shor error correction -/
@@ -630,13 +647,13 @@ theorem steaneEC_isFTEC {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2} {t : ℕ
           (mem_plusHat.1 hmb).1) hl'.1) (C.orth hm'.1)) (C.orth (mem_zeroHat.1 hma).1)
       have hw : hammingNorm (Symp.x f + Symp.x a' + Symp.x φ.gate1Data + Symp.x b' +
           Symp.x φ.gate2Anc + φ.flip2) ≤ t := by
-        have := hammingNorm_add_le' (Symp.x f + Symp.x a' + Symp.x φ.gate1Data + Symp.x b' +
+        have := hammingNorm_add_le (Symp.x f + Symp.x a' + Symp.x φ.gate1Data + Symp.x b' +
           Symp.x φ.gate2Anc) φ.flip2
-        have := hammingNorm_add_le' (Symp.x f + Symp.x a' + Symp.x φ.gate1Data + Symp.x b')
+        have := hammingNorm_add_le (Symp.x f + Symp.x a' + Symp.x φ.gate1Data + Symp.x b')
           (Symp.x φ.gate2Anc)
-        have := hammingNorm_add_le' (Symp.x f + Symp.x a' + Symp.x φ.gate1Data) (Symp.x b')
-        have := hammingNorm_add_le' (Symp.x f + Symp.x a') (Symp.x φ.gate1Data)
-        have := hammingNorm_add_le' (Symp.x f) (Symp.x a')
+        have := hammingNorm_add_le (Symp.x f + Symp.x a' + Symp.x φ.gate1Data) (Symp.x b')
+        have := hammingNorm_add_le (Symp.x f + Symp.x a') (Symp.x φ.gate1Data)
+        have := hammingNorm_add_le (Symp.x f) (Symp.x a')
         have := hammingNorm_x_le_weight f
         have := hammingNorm_x_le_weight a'
         have := hammingNorm_x_le_weight b'
@@ -658,9 +675,9 @@ theorem steaneEC_isFTEC {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2} {t : ℕ
         C.C_X.dual.add_mem (C.C_X.dual.add_mem (C.C_X.dual.add_mem φ.z₀.property
           (mem_zeroHat.1 hma).2) hl'.2) (C.C_Z_le_C_X_dual hm'.2)
       have hw : hammingNorm (Symp.z a' + Symp.z f + Symp.z φ.gate1Anc + φ.flip1) ≤ t := by
-        have := hammingNorm_add_le' (Symp.z a' + Symp.z f + Symp.z φ.gate1Anc) φ.flip1
-        have := hammingNorm_add_le' (Symp.z a' + Symp.z f) (Symp.z φ.gate1Anc)
-        have := hammingNorm_add_le' (Symp.z a') (Symp.z f)
+        have := hammingNorm_add_le (Symp.z a' + Symp.z f + Symp.z φ.gate1Anc) φ.flip1
+        have := hammingNorm_add_le (Symp.z a' + Symp.z f) (Symp.z φ.gate1Anc)
+        have := hammingNorm_add_le (Symp.z a') (Symp.z f)
         have := hammingNorm_z_le_weight f
         have := hammingNorm_z_le_weight a'
         have := hammingNorm_z_le_weight φ.gate1Anc
