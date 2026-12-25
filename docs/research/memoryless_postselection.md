@@ -12,6 +12,36 @@ may be exponentially small in `M`. It needs `n_r q ≤ 1/(132e) ≈ 1/360` per r
 Scope: one level (no concatenation), fixed local fault operators (adversarial but fixed in
 advance), no bath. Large per-round amplitude is not covered.
 
+**Assumptions of the instantiation** (§5, §9; the referee's fixes, `referee_postselection_G.md`):
+* **(A1)** Every round, or block of rounds, measures a complete generating set of the stabilizer.
+  Alternating or partial schedules must be grouped into such blocks.
+* **(A2)** The round's logical circuit preserves the fault-unit weight. This holds for memory or
+  detection rounds and for single-block transversal single-qubit gates. Transversal `CNOT`s
+  between blocks and non-transversal gates are out of scope.
+* **(A3)** `d` in the statement is the round's fault distance `d_f` of §9 (word length in
+  single-fault data errors, hooks included), not the code distance.
+  * It is **record-blind**: flags do not raise it. A record-aware version is open.
+* Rounds are Clifford circuits.
+
+**Lean.** `FTQCLean.FT.Postselection.MemorylessPostselection.memoryless_bound` proves the
+abstract theorem of §1, with the Lean constants below. It is stated in the interaction picture:
+the logical unitaries are absorbed into the bad parts, and the ideal logical state is a basis
+vector. The instantiation (§5, §9) stays on paper.
+
+**Lean constants.** The constants in this note are the paper's. The checked ones are coarser:
+* `γ₀ = 1/127`;
+* `G = exp(2/63) ≤ 63/61`;
+* `θ₂ = 1/3`;
+* leak constant `1`;
+* `c₁ = (127/126)(63/61)`;
+* bad parts: `2ν(16η)^{max(d−w', w')}` per sector, so that
+  * `a = 2ν(d+4)(16η)^d` (the bulk term per round),
+  * `b = 2ν(τ+2)(16η)^τ`, with `τ = ⌊(d+1)/2⌋`.
+
+If `D := c₁(Ma + (3/2)b) ≤ 1/4`, the orthogonal component has `ℓ¹`-over-sectors norm at most
+`4D` times the no-syndrome norm. The norm is `ℓ¹` over sectors of the `ℓ²` norm in each sector,
+which is at least the Hilbert norm.
+
 ---
 
 ## 1. The abstract theorem
