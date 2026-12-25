@@ -256,10 +256,16 @@ qubit per data qubit, `H W ≥ 4k² + 2k + 1`), subtrees of data weight `≥ d` 
 but a rectangle of `≥ d` cat qubits is made by growth faults on the tree edges it cuts and hidden by
 masking the grid edges it cuts in every round: `t + R g` faults, with `(t + R g, d)` equal to
 `(12, 17)`, `(17, 33)`, `(23, 65)`, `(33, 129)` for `R = 1` and `(56, 129)` for `R = 2`, that is
-`O(R √d)`. Such a rectangle is a small region of the data, so the error it leaves may well act as a
-scalar on the code: in the sense of the projection onto the code, used by
-`VerifiedCat.round_cultivation`, the question is open, and an answer needs charges that are
-correctable regions rather than sets of fewer than `d` qubits.
+`O(R √d)`.
+
+None of these cut errors is harmful alone (`FTQCLean/FT/VerifiedCat/CutHarmless.lean`,
+`VerifiedCat.cut_harmless`): for every set `P`, the projection onto the code of `E_P ψ`,
+`E_P = ∏_{q ∈ P} U X U†`, is a multiple of `ψ`, because `E_P` commutes with `M`, `M` is hermitian
+and preserves the code, and its `+1` eigenvectors in the code form a line
+(`VerifiedCat.proj_comm_line`, general). A harmful attack has to combine a cut with errors that do
+not commute with `M`; no bound on such combinations is proved, and the charges of
+`VerifiedCat.rounds_reach_few` do not see the commutation, so constant `R` for the check of `M` in
+the plane remains open.
 
 ## The probability of acceptance
 
