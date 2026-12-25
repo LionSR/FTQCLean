@@ -311,7 +311,8 @@ At finite v use `LakeFin.decoupleMin` (`FiniteVDecoupleMin`) with `DomOKMin`:
     its signals are dominated. Then clear the island by `island_clear`. This is new: debris inside
     the island's own range is the hard case.
 - **Recommendation:** (a). It is a statement of Lake's paper, it is needed by every finite-v
-  background argument, and the coordinator noted it is "in progress elsewhere": check that first.
+  background argument, and the docstring of `FiniteVBackground` says its formalization is "in progress elsewhere":
+  check that first.
 
 **(iv) Probability and asymptotics.**
 - **v-independent pieces.** `InfProb` (windows, forced rates, second-order Bonferroni) and
@@ -322,8 +323,8 @@ At finite v use `LakeFin.decoupleMin` (`FiniteVDecoupleMin`) with `DomOKMin`:
   K = smallest with S_K ≥ c·(v+2)·T, so K = O(log l). D = S_K + O((v+2)T). R = O(L_l).
 - **Exponent.** The forced region has 2^l·poly(l) edges, so log G(l+1) ≤ 2^{l+1}·poly(l)·log(1/p),
   while the mean time is ≥ 0.40·L_l/2 ≥ c·4.70^{l/2}.
-  - Since 2^{21}·10 < 4.69^{10}·…, more simply 2^{1.05} = 2.07 < √4.69 = 2.166: any exponent
-    κ < log √4.70 / log 2 = 1.1165 is reachable.
+  - Any exponent κ < log √4.70 / log 2 = 1.1165 is reachable: for κ = 21/20, 2^{21/20} = 2.07 <
+    √4.69 = 2.166, i.e. 2^{21} < 4.69^{10}, and the poly(l) factors are absorbed for large l.
   - Take **κ = 21/20 as in `InfAsymp`**: (log N)^{21/20} ≤ E[min(τ, N)] for large N, at every
     fixed v ≥ v₀ = 43, and 0 < p ≤ p₀(v).
   - **The final exponent stays > 1.**
