@@ -335,3 +335,36 @@ Field causes need no clause in the deterministic part. Forced faults are faults,
 - **Bound:** trace distance `≤ C (T+1) L² exp(−c L^{κ'})` to the encoded state, for small `λ` and
   `q`.
 - **Not derived from a bath:** the split into kicks and periods, and the field statistics.
+
+### Route A: the local-decoders session's answer (on paper, theirs, not checked)
+
+1. **Tuple lemma.** For pairwise far irreducible sets, "every `S ∈ 𝒮` is a cluster of `Φ`" has an
+   expansion of weight `≤ ∏ cw(S)`. The proof is the insert step of `expands_cluster`.
+2. **Möbius over clusters, not over locations.**
+   - Write `f(D)` for the failure indicator as a function of the set `D` of clusters. Then
+     `f = Σ_{𝒮 ⊆ D} g(𝒮)` with `|g| ≤ 2^{|𝒮|}`.
+   - `g(𝒮) = 0` unless every cluster of `𝒮` lies in a minimal witness inside `𝒮`.
+   - This gives `ε_ζ ≤ Σ_𝒮 ∏ 2 cw(S)` over unions of minimal witnesses, with no ζ-dependent
+     super-polymers.
+3. **Open step: convergence.** The extra clusters must complete further witnesses. Their sum per
+   level is about `2^{3(7j+13)} P_j`. They expect it to converge, but have not proved it.
+
+Warnings from them:
+- `exp(Σ ∏ w) - 1` is not the right target when witnesses share clusters.
+- Running the `badAt` recursion on expansions directly loses weight through overlapping supports.
+
+Route A would keep the exponent `1/7`, but it is not cheap: it needs (1) in Lean and the
+convergence step (3). Route B stays the plan.
+
+### Lean progress (route B, parts 1–2)
+
+- `FTQCLean/FT/ForcedAmplitudes.lean`: `ForcedAmplitudes`, `Amplitudes.toForced`, `sumOut`, `mul`.
+- `FTQCLean/FT/BathAmplitudesOn.lean`:
+  - `Expands.norm_sum_le_on`;
+  - `traceDistance_le_of_amplitudes_on`, with the bound only on the subsets of `V` and any `f` with
+    `f = 1` on the failing paths (the local-decoders session's suggestion).
+- `FTQCLean/FT/ForcedPeriods.lean`: `forcedAmplitudes_of_periods` (large terms on `F`, then small
+  terms on `A`) and `ForcedAmplitudes.nsq_le`.
+- Model note: the two periods are a product, which equals the joint period when the terms commute,
+  as for one-qubit kicks without an environment. The closed-form kick and its independence of the
+  split are not in Lean yet.
