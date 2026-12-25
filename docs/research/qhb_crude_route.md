@@ -160,10 +160,12 @@ At an integer `h`, `F(h) = t(t−1)⋯(t−h+1) / R^h`.
 2. *Tail of the volume.* `w_{t−h}(N)/w_t(N) = ∏_{i<h} (t − i)/(3(N − t + 1 + i)) ≤ F(h)`.
    Since `F(h+1)/F(h) = (t − h)/R ≤ 1/ρ`, this gives
    `∑_{h ≥ k} w_{t−h}(N) ≤ w_t(N) F(k) ρ/(ρ − 1)`.
-3. *Interpolate.* `(d/du) log F(u) = ψ(t − u + 1) − log R`, where `ψ(y) < log y` for `y > 0`.
+3. *Interpolate.* `(d/du) log F(u) = ψ(t − u + 1) − log R`, where `ψ = Γ'/Γ`. Two facts
+   about `ψ` are used: `ψ(y) < log y` for `y > 0`, and `ψ` is increasing on `(0, ∞)`.
    - On `[0, t]` the derivative is `< log(t + 1) − log R < 0`, so `F` decreases and
      `F(k_r) ≤ F((s + r)/2)`. Here `(s + r)/2 ≤ k_r ≤ t` whenever the term is nonzero.
-   - On `[s/2, (s + r)/2]` the derivative is `≤ log(t − s/2 + 1) − log R = log q̃`, so
+   - On `[s/2, (s + r)/2]`, `ψ` increasing gives `ψ(t − u + 1) ≤ ψ(t − s/2 + 1)`. So the
+     derivative is `≤ log(t − s/2 + 1) − log R = log q̃`, and
      `F((s + r)/2) ≤ F(s/2) q̃^{r/2}`.
 4. *Sum over `r`.* `∑_r C(s, r) q̃^{r/2} = (1 + √q̃)^s`. ∎
 
@@ -232,8 +234,8 @@ because `(2t − 1)(5t − 4) < 10t(t − 1)` for `t ≥ 2`. So this is at most 
 For `s = 5`: `R = 15(t − 1)`. By Wendel's inequality, `Γ(t − 1)/Γ(t − 3/2) ≤ (t − 3/2)^{1/2}`,
 so `F(5/2) ≤ t(t−1)(t−3/2)^{1/2}/R^{5/2} ≤ t/(15^{5/2}(t − 1))`. The same steps give `G₅(T₀)`.
 
-Computed (`crude_closing.py`): `G₄(60) = 0.6609` and `G₅(60) = 0.6025`. Certified by ball
-arithmetic in `crude_closing_arb.py`.
+Certified enclosures (`crude_closing_arb.py`, arb at 200 bits):
+`G₄(60) ∈ [0.6608022627 ± 4.4·10⁻¹¹]` and `G₅(60) ∈ [0.6024127278 ± 3.4·10⁻¹¹]`.
 
 **Step 3: `E(s+2) ≤ E(s)` at `n₀` for `4 ≤ s ≤ 2t − 2`.**
 
@@ -249,7 +251,7 @@ arithmetic in `crude_closing_arb.py`.
 
 *Bounding each term:*
 - (1) is `≤ 2 log(1 − t/(n − s))`.
-- (2): `ρ ≥ ρ' ≥ 9`, so (2) is `≤ 6/(tρ(ρ'−1)) ≤ 1/(12t)`.
+- (2): `ρ ≥ ρ' ≥ 9`. Here `ρ' = R'/t` and `R' = R_{s+2} ≥ R_{2t} = 3(n₀ − 3t + 1) = 9t`. So (2) is `≤ 6/(tρ(ρ'−1)) ≤ 1/(12t)`.
 - In (4), `(s/2) log(R/R') ≤ 3s/R'`.
 - (5): `q̃' ≤ q̃`, because `6(t − s/2 + 1) ≤ 9t ≤ R`. So (5) is `≤ 2 log(1 + √q̃')`.
 - (6) is `≤ −4 log(1 − 4ū_{s+1})`.
@@ -279,7 +281,8 @@ The total is `≤ 7.367/t`.
 
 *Interval check.* `Φ_∞` is a sum of three terms that decrease in `x` and two that increase. So
 on `[a, b]`, `Φ_∞ ≤ dec(a) + inc(b)`. With 4000 intervals, this gives
-`max_{[0,2]} Φ_∞ ≤ −0.14456`. The certified check is `crude_closing_arb.py` (python-flint
+`max_{[0,2]} Φ_∞ ≤ −0.1445604843`, and `ε(60) ∈ [0.1227762840 ± 4.0·10⁻¹¹]`, so
+`max Φ_∞ + ε(60) < 0`. The certified check is `crude_closing_arb.py` (python-flint
 `arb` balls at 200 bits; each printed `True` holds for every point of the balls). The 60-digit
 decimal version is `crude_closing.py`. Since
 `7.367/60 = 0.12278`, `Φ < 0` for every `t ≥ 60`.
@@ -351,7 +354,11 @@ correct at most ⌊(n+1)/6⌋ errors."
 So every `((n, K, 2t+1))` with `K > 1` has `n ≥ 6t − 1`, which is what the proof uses.
 
 **Where the proof lives.**
-- Theorem 15 has no proof in the paper. Its only justification is "Also from [6]".
+- **Provenance.** Theorem 15 has no proof in the paper. Its only justification is
+  "Also from [6]". Reference [6] is the shadow paper for additive self-dual codes. For
+  Theorem 14, Rains remarks that "the version in [6] is stated in terms of additive codes;
+  however, the proof makes no assumptions of integrality, so carries over directly." So the
+  quantum statements rest on [6] together with this no-integrality remark.
 - Theorem 14, the pure self-dual case `((6m + l, 1, d))`, has the proof note: "The proof is
   outside the scope of this paper; see [6] for more details. (It should be noted that the version
   in [6] is stated in terms of additive codes; however, the proof makes no assumptions of
