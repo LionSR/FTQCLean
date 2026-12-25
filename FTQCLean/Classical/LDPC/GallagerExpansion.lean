@@ -192,11 +192,11 @@ theorem two_pow_mul_expansion_le {s K : ℕ} (hs : 0 < s) (hc : c ≤ r) (hK : K
     omega
   have hn1 : 1 ≤ n := by omega
   have hcb : c * b ≤ n := Nat.mul_le_mul_right b hc |>.trans (le_of_eq (mul_comm r b))
-  have h1 : (b * r).choose s ≤ n ^ s := choose_le_pow' _ _
+  have h1 : (b * r).choose s ≤ n ^ s := Nat.choose_le_pow _ _
   have h2 : (c * b).choose K ≤ n ^ K :=
-    (choose_le_pow' _ _).trans (Nat.pow_le_pow_left hcb K)
+    (Nat.choose_le_pow _ _).trans (Nat.pow_le_pow_left hcb K)
   have h3 : (K * r).choose (c * s) ≤ (c * s * r) ^ (c * s) :=
-    (choose_le_pow' _ _).trans (Nat.pow_le_pow_left (Nat.mul_le_mul_right r hKc) _)
+    (Nat.choose_le_pow _ _).trans (Nat.pow_le_pow_left (Nat.mul_le_mul_right r hKc) _)
   have h4 : n ^ s ≤ (b * r).choose s * (2 * s) ^ s := pow_le_choose_mul (by omega)
   have h5 : 2 * 2 ^ s * x ^ (c * s) ≤ n ^ s := by
     calc 2 * 2 ^ s * x ^ (c * s) ≤ 4 ^ s * x ^ (c * s) :=
@@ -466,8 +466,8 @@ theorem two_pow_mul_expansionT_le {t L : ℕ} (ht : 0 < t) (hc : c ≤ r) (hL : 
   have hn1 : 1 ≤ n := Nat.mul_pos hb hr
   have hcb : c * b ≤ n := (Nat.mul_le_mul_right b hc).trans (le_of_eq (mul_comm r b))
   have h1 : (c * b).choose t ≤ n ^ t :=
-    (choose_le_pow' _ _).trans (Nat.pow_le_pow_left hcb t)
-  have h2 : (b * r).choose L ≤ n ^ L := choose_le_pow' _ _
+    (Nat.choose_le_pow _ _).trans (Nat.pow_le_pow_left hcb t)
+  have h2 : (b * r).choose L ≤ n ^ L := Nat.choose_le_pow _ _
   have h3 : 2 * 2 ^ t * L ^ (t * r) ≤ n ^ t := by
     calc 2 * 2 ^ t * L ^ (t * r) ≤ 4 ^ t * L ^ (t * r) :=
           Nat.mul_le_mul_right _ (two_mul_two_pow_le ht)

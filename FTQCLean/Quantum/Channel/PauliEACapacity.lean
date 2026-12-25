@@ -787,18 +787,6 @@ theorem eaCapacity_pauliChannel_le {p : Fin 4 → ℝ} (hp : ∀ v, 0 ≤ p v) (
   refine h.trans_eq ?_
   field_simp
 
-/-- The Shannon entropy of the depolarizing distribution is `h(p) + p log 3`. -/
-theorem sum_negMulLog_depolarizing (p : ℝ) :
-    ∑ v, Real.negMulLog ((![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) v) =
-      Real.binEntropy p + p * Real.log 3 := by
-  rw [Fin.sum_univ_four, Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp
-  · simp only [Real.negMulLog, Real.log_div hp (by norm_num : (3 : ℝ) ≠ 0)]
-    ring
-
 /-- **`I_max` of the depolarizing channel**: `2 log 2 - h(p) - p log 3`. -/
 theorem chanMutualInfo_depolarizingChannel {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     chanMutualInfo (depolarizingChannel p) =

@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Crypto.BB84Classical
 import FTQCLean.Quantum.EntanglementDistillation
 import FTQCLean.Quantum.Channel.Operations
+import QICLean.Analysis.Norm.MatrixToEuclidean
 import QICLean.Analysis.TraceNorm.PureStateTraceDistance
 
 /-!
@@ -272,23 +273,6 @@ end Distillation
 
 section KeySecurity
 
-/-- `⟨x|x⟩` is the sum of the squared moduli. -/
-theorem star_dotProduct_self_eq {n : Type} [Fintype n] (x : n → ℂ) :
-    star x ⬝ᵥ x = ((∑ i, ‖x i‖ ^ 2 : ℝ) : ℂ) := by
-  simp only [dotProduct, Pi.star_apply, Complex.star_def, Complex.conj_mul', Complex.ofReal_sum,
-    Complex.ofReal_pow]
-
-/-- A vector with `⟨x|x⟩ = 1` is a unit vector of the Euclidean space. -/
-theorem norm_toLp_eq_one {n : Type} [Fintype n] {x : n → ℂ} (hx : star x ⬝ᵥ x = 1) :
-    ‖(WithLp.toLp 2 x : EuclideanSpace ℂ n)‖ = 1 := by
-  have h2 : ‖(WithLp.toLp 2 x : EuclideanSpace ℂ n)‖ ^ 2 = 1 := by
-    rw [EuclideanSpace.norm_sq_eq]
-    have h := congrArg Complex.re ((star_dotProduct_self_eq x).symm.trans hx)
-    rw [Complex.ofReal_re, Complex.one_re] at h
-    exact h
-  have h0 := norm_nonneg (WithLp.toLp 2 x : EuclideanSpace ℂ n)
-  nlinarith [sq_nonneg (‖(WithLp.toLp 2 x : EuclideanSpace ℂ n)‖ - 1)]
-
 variable {κ E : Type} [Fintype κ] [DecidableEq κ] [Fintype E] [DecidableEq E]
 
 /-- The projector onto the outcome `ab` of Alice's and Bob's key registers, with the identity on
@@ -468,7 +452,9 @@ theorem traceDistance_keyMeasurement_le [Nonempty κ] (Ψ : (κ × κ) × E → 
     ((htr Ψ hΨ).trans (htr φ hφ1).symm)
   rw [keyMeasurement_map_phiPlus] at hcontr
   refine hcontr.trans (le_of_eq ?_)
-  have hpure := traceDistance_vecMulVec_eq (norm_toLp_eq_one hΨ) (norm_toLp_eq_one hφ1)
+  have hpure := traceDistance_vecMulVec_eq
+    (EuclideanSpace.norm_toLp_eq_one_of_star_dotProduct hΨ)
+    (EuclideanSpace.norm_toLp_eq_one_of_star_dotProduct hφ1)
   have hov' := star_prod_dotProduct e Ψ
   rw [← hφ] at hov'
   rw [hpure, EuclideanSpace.inner_toLp_toLp, star_phiPlus_partialTraceRight, ← hov,

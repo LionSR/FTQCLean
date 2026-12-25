@@ -54,6 +54,10 @@ theorem vec_add_eq_zero_iff {ι : Type*} {a b : ι → F2} : a + b = 0 ↔ a = b
 theorem vec_add_add_cancel {ι : Type*} (a b : ι → F2) : a + b + b = a := by
   rw [add_assoc, vec_add_self, add_zero]
 
+/-- A summand may change sides in an equation of binary vectors. -/
+theorem vec_add_eq_iff {ι : Type*} (a b c : ι → F2) : a + b = c ↔ a = c + b := by
+  constructor <;> rintro rfl <;> simp only [vec_add_add_cancel]
+
 /-- Subtraction of binary vectors is addition. -/
 theorem vec_sub_eq_add {ι : Type*} (a b : ι → F2) : a - b = a + b := by
   rw [sub_eq_add_neg, show -b = b from funext fun j => neg_eq (b j)]

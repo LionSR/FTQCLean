@@ -65,11 +65,6 @@ theorem translate {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2)
       zero_mul]
   · simp
 
-theorem signZ {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2)
-    (ψ : (Q → F2) → ℂ) (y : Q → F2) :
-    (Pauli.toMatrix (Pauli.ofZ u) *ᵥ ψ) y = (-1 : ℂ) ^ (u ⬝ᵥ y).val * ψ y := by
-  simp [Matrix.mulVec,dotProduct,Pauli.toMatrix_apply,ite_mul]
-
 /-- Every extended boundary or bulk X row fixes the output of every
 branch on the full two-block incoming code space. -/
 theorem merged_X (p : (round m).Index) {ψ : (Patches m → F2) → ℂ}
@@ -99,7 +94,7 @@ theorem merged_Z (p : (round m).Index) {ψ : (Patches m → F2) → ℂ}
     Pauli.toMatrix (Pauli.ofZ ((surfaceMergeHZ m).row r)) *ᵥ (branch p *ᵥ ψ) =
       ((-1 : ℂ) ^ (r.elim (fun _ => 0) (record p)).val) • (branch p *ᵥ ψ) := by
   funext y
-  rw [signZ,Pi.smul_apply,smul_eq_mul,branch_state]
+  rw [Pauli.toMatrix_ofZ_mulVec_apply,Pi.smul_apply,smul_eq_mul,branch_state]
   split
   · rename_i fit
     cases r with
@@ -116,7 +111,7 @@ theorem merged_Z (p : (round m).Index) {ψ : (Patches m → F2) → ℂ}
         simp only [silent,zero_mul,sum_const_zero,add_zero]
         rfl
       have fixed := congrFun (StabCode.mem_codeSpace.mp enc _ (restrict_z r)) (y ∘ Sum.inl)
-      rw [signZ] at fixed
+      rw [Pauli.toMatrix_ofZ_mulVec_apply] at fixed
       change (-1 : ℂ) ^ (u ⬝ᵥ y).val * _ = (-1 : ℂ)^((0 : F2).val) * _
       rw [restrict,mul_left_comm,fixed]
       simp

@@ -196,8 +196,8 @@ theorem raw_Z (p : (Seam.round m).Index) (q : (measure m).Index) (r : OldZ m)
     StabCode.mem_codeSpace.mp (projected_mem _ enc) _ (restrict_z r)
   funext y
   have eq := congrFun fixed y
-  rw [signZ] at eq
-  rw [signZ,raw_state,mul_left_comm]
+  rw [Pauli.toMatrix_ofZ_mulVec_apply] at eq
+  rw [Pauli.toMatrix_ofZ_mulVec_apply,raw_state,mul_left_comm]
   exact congrArg (_ * ·) eq
 
 end LatticeSurgery.Seam.Split

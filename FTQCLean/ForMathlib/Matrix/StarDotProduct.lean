@@ -49,6 +49,12 @@ theorem star_dotProduct_self_nonneg [Fintype n] (ψ : n → ℂ) :
     open ComplexOrder in 0 ≤ star ψ ⬝ᵥ ψ :=
   open ComplexOrder in dotProduct_star_self_nonneg ψ
 
+/-- `⟨ψ|ψ⟩` is the sum of the squared moduli. -/
+theorem star_dotProduct_self_eq [Fintype n] (ψ : n → ℂ) :
+    star ψ ⬝ᵥ ψ = ((∑ i, ‖ψ i‖ ^ 2 : ℝ) : ℂ) := by
+  simp only [dotProduct, Pi.star_apply, Complex.star_def, Complex.conj_mul', Complex.ofReal_sum,
+    Complex.ofReal_pow]
+
 /-- A complex vector has squared length zero only when it is zero. -/
 theorem star_dotProduct_self_eq_zero [Fintype n] {ψ : n → ℂ} : star ψ ⬝ᵥ ψ = 0 ↔ ψ = 0 :=
   open ComplexOrder in dotProduct_star_self_eq_zero

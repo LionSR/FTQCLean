@@ -23,11 +23,6 @@ namespace LatticeSurgery.Seam.Time
 
 variable {m T : ℕ}
 
-theorem xor_iff {Q : Type} (a b c : Q → F2) : a + b = c ↔ a = c + b := by
-  constructor <;> intro h
-  · rw [← h,add_assoc,F2.vec_add_self,add_zero]
-  · rw [h,add_assoc,F2.vec_add_self,add_zero]
-
 private theorem syn_add (x y : DataBits m) : syndrome (x + y) = syndrome x + syndrome y :=
   funext fun _ => dotProduct_add ..
 
@@ -38,7 +33,7 @@ private theorem attach_shift (v : DataBits m) :
   simp only [GenPauli.ofX_x,GenPauli.ofX_z,GenPauli.ofX_phase,zero_dotProduct,bitSign,
     ZMod.val_zero,pow_zero,one_mul,mul_one,attach]
   change (if patch y + patch v = x then _ else _) = _
-  exact if_ctx_congr (xor_iff ..) (fun _ => rfl) (fun _ => rfl)
+  exact if_ctx_congr (F2.vec_add_eq_iff ..) (fun _ => rfl) (fun _ => rfl)
 
 /-- Pull any patch/bridge bit flip through a seam branch. Bridge plus
 preparation absorbs its input translation. No phases have been discarded. -/
@@ -49,7 +44,8 @@ theorem shift_ideal (v : DataBits m) (s : Rows m) :
   simp only [ideal,branch_apply,ideal_record,GenPauli.ofX_x,GenPauli.ofX_z,GenPauli.ofX_phase,
     zero_dotProduct,bitSign,ZMod.val_zero,pow_zero,one_mul,mul_one,syn_add]
   change (if syndrome y + syndrome v = s ∧ patch y + patch v = x then _ else _) = _
-  exact if_ctx_congr (and_congr (xor_iff ..) (xor_iff ..)) (fun _ => rfl) (fun _ => rfl)
+  exact if_ctx_congr (and_congr (F2.vec_add_eq_iff ..) (F2.vec_add_eq_iff ..)) (fun _ => rfl)
+    (fun _ => rfl)
 
 theorem reread_attach (s : Rows m) : reread s * attach m = ideal s := by
   ext y x
@@ -136,7 +132,7 @@ theorem through_apply (h : History m T) (o : Tape m T) (i : Fin (T + 1))
     rw [first,← Matrix.mulVec_mulVec,← Matrix.mulVec_mulVec,
       bulk_apply _ _ _ enc,accumulated_zero,state,seed_first,← Matrix.mulVec_mulVec]
     have cond : (z ∘ Sum.inl = Early.oldWord (patch (h.data 0))) ↔ o 0 = tape h (seed h o) 0 := by
-      rw [tape,accumulated_zero,← xor_iff,eq_expected,seed_first]
+      rw [tape,accumulated_zero,← F2.vec_add_eq_iff,eq_expected,seed_first]
       simp [z]
     apply if_ctx_congr _ (fun _ => rfl) (fun _ => rfl)
     simpa only [nonpos_iff_eq_zero,forall_eq] using cond
@@ -147,7 +143,7 @@ theorem through_apply (h : History m T) (o : Tape m T) (i : Fin (T + 1))
     · rename_i prev
       rw [Matrix.mulVec_mulVec _ (shift _),advance,observe_state _ _ _ enc]
       apply if_ctx_congr _ (fun _ => rfl) (fun _ => rfl)
-      rw [xor_iff,← accumulated_succ h j]
+      rw [F2.vec_add_eq_iff,← accumulated_succ h j]
       change o j.succ = tape h (seed h o) j.succ ↔ _
       constructor
       · intro last k le

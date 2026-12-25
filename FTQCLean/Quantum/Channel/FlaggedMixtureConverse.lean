@@ -414,14 +414,6 @@ theorem reindex_blockExt_idFamily_prod (N : KrausFamily c d)
   rw [Finset.sum_comm]
   rfl
 
-omit [DecidableEq b] [DecidableEq c] [DecidableEq R] in
-/-- A state has a nonempty index type. -/
-theorem nonempty_of_trace_eq_one {m : Type} [Fintype m] {τ : Matrix m m ℂ}
-    (hτ1 : τ.trace = 1) : Nonempty m := by
-  by_contra h
-  rw [not_nonempty_iff] at h
-  simp [Matrix.trace] at hτ1
-
 /-- **The coherent information of `K ⊗ N`, for `K` the identity and `N` with a symmetric
 extension, is at most `log |b|`**: with `B₁` the output of `K` and `B₂` that of `N`,
 `-S(R | B₁B₂) = S(B₁B₂) - S(RB₁B₂) ≤ S(B₁) + S(B₂) - S(RB₁B₂) ≤ S(B₁) ≤ log |b|`, where
@@ -434,7 +426,7 @@ theorem neg_refCondEntropy_blockExt_prod_le {K : KrausFamily b b} (hKid : ∀ ρ
   have hmap : (K.prod N).map = ((idFamily b).prod N).map :=
     map_prod_congr_left (fun ρ ↦ (hKid ρ).trans (map_idFamily ρ).symm) N
   rw [hmap]
-  obtain ⟨⟨⟨b₀, c₀⟩, r₀⟩⟩ := nonempty_of_trace_eq_one hτ1
+  obtain ⟨⟨⟨b₀, c₀⟩, r₀⟩⟩ := Entropy.Matrix.PosSemidef.nonempty_of_trace_eq_one hτ1
   have : Nonempty b := ⟨b₀⟩
   have : Nonempty c := ⟨c₀⟩
   have : Nonempty R := ⟨r₀⟩
