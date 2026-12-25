@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.DiamondBounds
 import FTQCLean.Binary.F2
-import FTQCLean.FT.ThresholdRandom
+import FTQCLean.FT.ThresholdTheorem
 
 /-!
 # Two logical qubits after a joint measurement

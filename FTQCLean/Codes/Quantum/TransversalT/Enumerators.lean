@@ -92,7 +92,7 @@ theorem sum_sgn_eq_P_sub_Q (k : ℕ) :
   have h2 : ∀ u ∈ ((LinearCode.words D.dual).filter (fun u => hammingNorm u = k)).filter
       (fun u => ¬ x ⬝ᵥ u = 0), LinearCode.sgn (x ⬝ᵥ u) = -1 := by
     intro u hu
-    rw [LinearCode.eq_one_of_ne_zero (mem_filter.1 hu).2, LinearCode.sgn_one]
+    rw [F2.eq_one_of_ne_zero (mem_filter.1 hu).2, LinearCode.sgn_one]
   rw [sum_congr rfl h1, sum_congr rfl h2, sum_const, sum_const, filter_filter, filter_filter]
   simp [P, Q, sub_eq_add_neg]
 

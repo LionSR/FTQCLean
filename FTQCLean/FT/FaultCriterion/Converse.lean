@@ -268,7 +268,7 @@ theorem letterGate_conj {x z : F2} (h : ¬(x = 0 ∧ z = 0)) (s : F2) :
     ext i j
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-      simp [letter, xpow, sGate, h2, Matrix.mul_apply, MagicTwirl.sum_F2, conjTranspose_apply,
+      simp [letter, xpow, sGate, h2, Matrix.mul_apply, F2.sum_eq, conjTranspose_apply,
         ZMod.val_one]
   have hsX : xpow 1 * letter 0 1 0 * (xpow 1)ᴴ = letter 0 1 1 := by
     ext i j
@@ -280,7 +280,7 @@ theorem letterGate_conj {x z : F2} (h : ¬(x = 0 ∧ z = 0)) (s : F2) :
     ext i j
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-      simp [letter, zGate, h2, Matrix.mul_apply, MagicTwirl.sum_F2, conjTranspose_apply,
+      simp [letter, zGate, h2, Matrix.mul_apply, F2.sum_eq, conjTranspose_apply,
         ZMod.val_one]
   rw [letterGate, h0]
   rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>

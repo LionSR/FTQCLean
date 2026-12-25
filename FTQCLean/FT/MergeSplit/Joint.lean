@@ -109,33 +109,32 @@ wrong, if the detectors are deterministic without noise. -/
 theorem tvDist_correctedLaw_le (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c)
     (corr : (D → F2) → O → F2) (ρ : Matrix (Q → F2) (Q → F2) ℂ)
     (hz : ∀ d o, d ≠ 0 → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hπ : IsProbDist (cleanObsLaw c δ ρ 0)) {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E)
+    (hπ : IsProbDist (cleanObsLaw c δ ρ)) {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E)
     (hw1 : ∑ E, w E = 1) :
-    tvDist (correctedLaw c δ Λ corr ρ w) (cleanObsLaw c δ ρ 0) ≤
+    tvDist (correctedLaw c δ Λ corr ρ w) (cleanObsLaw c δ ρ) ≤
       eventProb w fun E => corr ((dem c δ Λ).H *ᵥ F2.indicator E) ≠
         (dem c δ Λ).L *ᵥ F2.indicator E := by
   classical
   have hlaw : ∀ (f : Λ.Mech → F2) o, (FlatCircuit.toNoisyQICCircuit c Λ f).outcomeProb StabGate.ev
       (correctedReadout c δ Λ corr f) ρ o =
-      cleanObsLaw c δ ρ 0 (o + (corr ((dem c δ Λ).H *ᵥ f) + (dem c δ Λ).L *ᵥ f)) := by
+      cleanObsLaw c δ ρ (o + (corr ((dem c δ Λ).H *ᵥ f) + (dem c δ Λ).L *ᵥ f)) := by
     intro f o
     rw [correctedReadout, outcomeProb_comp_eq_pushforward]
     unfold pushforward
     rw [sum_filter, Fintype.sum_prod_type, sum_eq_single ((dem c δ Λ).H *ᵥ f)]
     · rw [sum_eq_single (o + corr ((dem c δ Λ).H *ᵥ f))]
-      · rw [ite_eq_left (add_add_cancel_F2 _ _), FlatCircuit.noisyDetObs_outcomeProb_eq,
-          F2.vec_add_self, add_assoc]
-        rfl
+      · rw [ite_eq_left (F2.vec_add_add_cancel _ _), FlatCircuit.noisyDetObs_outcomeProb_eq,
+          F2.vec_add_self, add_assoc, cleanObsLaw_apply hz]
       · intro o' _ hne
         refine ite_eq_right fun h => hne ?_
-        rw [← h, add_add_cancel_F2]
+        rw [← h, F2.vec_add_add_cancel]
       · exact fun h => absurd (mem_univ _) h
     · intro d _ hd
       refine sum_eq_zero fun o' _ => ?_
       rw [FlatCircuit.noisyDetObs_outcomeProb_eq, hz _ _ fun h => hd ?_, ite_self]
-      rw [← add_add_cancel_F2 d ((dem c δ Λ).H *ᵥ f), h, zero_add]
+      rw [← F2.vec_add_add_cancel d ((dem c δ Λ).H *ᵥ f), h, zero_add]
     · exact fun h => absurd (mem_univ _) h
-  have hshift : ∀ v : O → F2, IsProbDist fun o => cleanObsLaw c δ ρ 0 (o + v) := fun v =>
+  have hshift : ∀ v : O → F2, IsProbDist fun o => cleanObsLaw c δ ρ (o + v) := fun v =>
     ⟨fun o => hπ.nonneg _, (Fintype.sum_equiv (Equiv.addRight v) _ _ fun _ => rfl).trans
       hπ.sum_eq_one⟩
   rw [← sum_filter_eq_eventProb]
@@ -182,7 +181,7 @@ noncomputable def jointLaw (p : ℝ) {hk : k < m} (dec : Decoder (pairProblem b 
 /-- The joint law without noise. -/
 noncomputable def idealJointLaw (b : CheckBasis) (m T : ℕ) (hk : k < m)
     (ψ : (Qubit m T → F2) → ℂ) : (Fin 2 → F2) → ℝ :=
-  cleanObsLaw (circuit b m T).flat (jointDetectors b m T hk) (vecMulVec ψ (star ψ)) 0
+  cleanObsLaw (circuit b m T).flat (jointDetectors b m T hk) (vecMulVec ψ (star ψ))
 
 /-- A parity of ancilla outcomes of the other basis is a commuting check, and it measures its region
 at the start. -/
@@ -249,9 +248,8 @@ theorem cleanDetObsProb_joint_eq_zero (hk : k < m) (h : IsPreservedInput b m T k
       exact h'.fixes_det d.val fun h1 => d.property.2 ⟨h1.2, h1.1⟩
 
 theorem isProbDist_idealJointLaw (hk : k < m) (h : IsPreservedInput b m T k ψ)
-    (h' : IsSurgeryInput b.other m T k ψ) : IsProbDist (idealJointLaw b m T hk ψ) :=
-  isProbDist_cleanObsLaw _ (circuit b m T).measHermitian_flat _ h.norm 0
-    (cleanDetObsProb_joint_eq_zero hk h h')
+    (_h' : IsSurgeryInput b.other m T k ψ) : IsProbDist (idealJointLaw b m T hk ψ) :=
+  isProbDist_cleanObsLaw _ (circuit b m T).measHermitian_flat _ h.norm
 
 /-- **The outcome and the preserved operator of a joint measurement by merge and split, in one
 experiment** (circuit-level noise). Two patches of distances `k + 1` and `m - k` are merged for
@@ -352,7 +350,7 @@ theorem idealJointLaw_eq (hk : k < m) (h : IsPreservedInput b m T k ψ)
     (circuit b m T).measHermitian_flat δ hcomm (vecMulVec ψ (star ψ)) o
   rw [sum_eq_single 0 (fun d _ hd => cleanDetObsProb_joint_eq_zero hk h h' d o hd)
     (fun h'' => absurd (mem_univ _) h'')] at hborn
-  refine Eq.trans hborn ?_
+  refine Eq.trans ((cleanObsLaw_apply (cleanDetObsProb_joint_eq_zero hk h h') o).trans hborn) ?_
   have htr : ∀ A : Pauli (Qubit m T), (Pauli.toMatrix A * vecMulVec ψ (star ψ)).trace =
       star ψ ⬝ᵥ (Pauli.toMatrix A *ᵥ ψ) := fun A => by
     rw [mul_vecMulVec, trace_vecMulVec, dotProduct_comm]

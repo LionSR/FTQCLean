@@ -6,23 +6,22 @@ Authors: FTQCLean contributors
 import FTQCLean.Binary.UnionFindWitness
 
 /-!
-# The union-find decoder corrects `t` erasures and `s` errors when `t + 2s < d`
+# A failure of the union-find decoder gives a long cycle with few errors
 
-Theorem 1 of Delfosse–Nickerson, *Almost-linear time decoding algorithm for topological codes*,
-arXiv:1709.06218v3: the union-find decoder corrects every combination of `t` erased qubits and
-`s` errors with `t + 2s < d`. The printed proof bounds the diameter of the grown clusters and
-concludes that they support no nontrivial logical operator; this step does not hold
-(`docs/paper-gaps/dn_cluster_diameter.tex`). Here is a proof of the theorem by a different
-argument, on every finite graph with open vertices (`uf_corrects`).
+Tools for the union-find decoder of Delfosse–Nickerson, *Almost-linear time decoding algorithm for
+topological codes*, arXiv:1709.06218v3. Theorem 1 itself is `UnionFind.uf_corrects` in
+`FTQCLean/Binary/UnionFindRadius.lean`; this file gives the local form of its counting, which the
+witnesses of failure and the tail bounds use.
 
 Take a relative forest `F` that spans the grown edges after every round and also the grown edges
 together with the error (`exists_growthForest_errors`). If the decoder fails, some fundamental
-cycle `G` of `F` is not a stabilizer (`exists_cycle_of_notMem`), so `d ≤ |G|`. After every round
-`G` leaves each cluster without open vertices by at most two edges (`card_crosses_le_two`), so
-its activity in a round is at most twice the number of active clusters it meets, and each of these
-is left by an edge of the error. As an edge collects activity at most `2` over all rounds, and
-exactly `2` if it joins two clusters when it is completed, the cycle has outside the erasure at
-most twice as many edges as the error (`card_cycle_le`). Hence `d ≤ |G| ≤ t + 2s`.
+cycle `G` of `F` is not a stabilizer (`exists_cycle_of_notMem`), so `d ≤ |G|`
+(`exists_cycle_of_fail`). After every round `G` leaves each cluster without open vertices by at
+most two edges (`card_crosses_le_two`), so its activity in a round is at most twice the number of
+active clusters it meets, and each of these is left by an edge of the error. As an edge collects
+activity at most `2` over all rounds, and exactly `2` if it joins two clusters when it is
+completed, the cycle has outside the erasure at most twice as many edges as the errors connected
+with it (`card_cycle_le`).
 
 The bound `card_cycle_le` is local: only the errors connected with the cycle count. This is what
 gives a threshold with the same exponent, see `FTQCLean/FT/Counting/UnionFindTail.lean`.
@@ -449,7 +448,7 @@ theorem card_cycle_le (hF : IsForest ends O F)
 
 end Inequality
 
-/-! ### Delfosse–Nickerson, Theorem 1 -/
+/-! ### A failure gives a long cycle -/
 
 section Correct
 
@@ -503,41 +502,6 @@ theorem exists_cycle_of_fail {F₀ : Finset E} {S : Submodule F2 (E → F2)} {d 
   by_contra h
   refine hne (hd _ (by rw [map_add, hrel, F2.vec_add_self]) (lt_of_le_of_lt ?_ (not_le.1 h)))
   exact card_le_card fun e he => (mem_cycleEdges_iff hp he₀F).2 (mem_filter.1 he).2
-
-/-- **Delfosse–Nickerson, Theorem 1.** Let every relative cycle of weight less than `d` lie in the
-stabilizer space `S`. If `t` edges are erased and the error `z` has `s` edges outside the erasure
-with `t + 2s < d`, the union-find decoder corrects the error: for every spanning relative forest
-of the grown erasure and every complete run of the peeling loop, the residual error `z + C` lies
-in `S`.
-
-Source: arXiv:1709.06218v3, Theorem 1, there for the toric code; here for every finite graph with
-open vertices, where clusters with an open vertex do not grow. The printed proof has a gap
-(`docs/paper-gaps/dn_cluster_diameter.tex`); this proof does not use the diameter of clusters. -/
-theorem uf_corrects {F₀ : Finset E} {S : Submodule F2 (E → F2)} {d : ℕ}
-    (hd : ∀ w, relBd ends O w = 0 → #(univ.filter (w · ≠ 0)) < d → w ∈ S)
-    (hts : #ε + 2 * #(univ.filter (z · ≠ 0) \ ε) < d) (hF₀ : IsForest ends O F₀)
-    (hs₀ : Spans ends O (ufErasure ends O (relBd ends O z) ε) F₀) {σ' : V → F2} {C₀ : E → F2}
-    (hrun : Run ends O (F₀, relBd ends O z, 0) (∅, σ', C₀)) : z + C₀ ∈ S := by
-  classical
-  by_contra hfail
-  obtain ⟨F, hF, hFU, hs, ⟨C, -, hCz⟩, e₀, he₀F, he₀U, p, hp, hrel, hdG⟩ :=
-    exists_cycle_of_fail hd hF₀ hs₀ hrun hfail
-  have h1 := card_cycle_le (P := fun _ => True) (Z := univ) hF hFU hs hCz hp he₀F hrel
-    (fun _ _ _ _ _ _ _ _ _ => mem_univ _) (fun _ _ => trivial) (fun _ _ => trivial)
-    (fun _ _ => mem_univ _) (by
-      by_contra hno
-      push Not at hno
-      obtain ⟨h1, h2, h3, h4⟩ := hno
-      have he₀U := he₀U h2
-      rw [← grownAt_card] at he₀U
-      obtain ⟨t, ht, hcl, hact⟩ := exists_round_of_activity_lt he₀U h1 h3
-      have h5 := hact.2
-      rw [sum_relBd_eq hact.1] at h5
-      obtain ⟨e, he, hze⟩ := exists_ne_zero_of_sum_ne_zero (h5.trans_ne one_ne_zero)
-      exact h4 t ht hcl _ hact e (mem_univ _) hze (mem_filter.1 he).2)
-  have h2 := card_le_card (inter_subset_right (s₁ := cycleEdges p e₀) (s₂ := ε))
-  have h3 := card_inter_add_card_sdiff (cycleEdges p e₀) ε
-  omega
 
 end Correct
 

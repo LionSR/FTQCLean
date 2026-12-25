@@ -93,8 +93,8 @@ theorem patFactor_eq (D : Finset κ) (q : κ) : patFactor D q = Matrix.of fun i 
   have x10 : xpow 1 1 0 = 1 := by simp [xpow, h2]
   have x11 : xpow 1 1 1 = 0 := by simp [xpow, h2]
   ext i j
-  rw [patFactor, patGate, Matrix.mul_apply, MagicTwirl.sum_F2, Matrix.mul_apply, Matrix.mul_apply,
-    MagicTwirl.sum_F2, MagicTwirl.sum_F2]
+  rw [patFactor, patGate, Matrix.mul_apply, F2.sum_eq, Matrix.mul_apply, Matrix.mul_apply,
+    F2.sum_eq, F2.sum_eq]
   by_cases hq : q ∈ D <;> rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
     simp [hq, tGate, conjTranspose_apply, hc, x00, x01, x10, x11, h2]
@@ -111,8 +111,8 @@ theorem patFactor_X (D : Finset κ) (q : κ) : patFactor D q * xpow 1 * patFacto
   have x11 : xpow 1 1 1 = 0 := by simp [xpow, h2]
   rw [patFactor_eq]
   ext i j
-  rw [Matrix.mul_apply, MagicTwirl.sum_F2, Matrix.mul_apply, Matrix.mul_apply, MagicTwirl.sum_F2,
-    MagicTwirl.sum_F2, Matrix.smul_apply, Matrix.mul_apply, MagicTwirl.sum_F2]
+  rw [Matrix.mul_apply, F2.sum_eq, Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq,
+    F2.sum_eq, Matrix.smul_apply, Matrix.mul_apply, F2.sum_eq]
   by_cases hq : q ∈ D <;> rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
     simp [hq, zMat, x00, x01, x10, x11, h2, h, h', ZMod.val_one]
@@ -124,8 +124,8 @@ theorem patFactor_Z (D : Finset κ) (q : κ) :
   have h2 : (1 : F2) + 1 = 0 := rfl
   rw [patFactor_eq]
   ext i j
-  rw [Matrix.mul_apply, MagicTwirl.sum_F2, Matrix.mul_apply, Matrix.mul_apply, MagicTwirl.sum_F2,
-    MagicTwirl.sum_F2, Matrix.smul_apply]
+  rw [Matrix.mul_apply, F2.sum_eq, Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq,
+    F2.sum_eq, Matrix.smul_apply]
   by_cases hq : q ∈ D <;> rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
     simp [hq, zMat, h2, ZMod.val_one, omega_ne_zero]
@@ -325,7 +325,7 @@ theorem exists_magic (hD : IsPattern H D) (hn : Odd (Fintype.card κ))
     intro v
     have h1 : zMat * zMat = 1 := by
       ext i j
-      rw [Matrix.mul_apply, MagicTwirl.sum_F2]
+      rw [Matrix.mul_apply, F2.sum_eq]
       rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one j with rfl | rfl <;> simp [zMat, ZMod.val_one]
     have h2 : zs (Finset.univ : Finset κ) * zs Finset.univ = 1 := by

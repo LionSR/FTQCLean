@@ -120,8 +120,8 @@ theorem tvDist_unionFind_sharp_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
     tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel
         dec 0 (inputState b m T) w) (delta (some 0)) ≤
       150 * (T + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 * √(p * 5700000) ^ m :=
-  (tvDist_mixedDecodedOutLaw_le_of_det _ _ _ hdec.isConsistent _ 0 0 cleanDetObsProb_eq hw.nonneg
-    hw.sum_eq_one).trans (failProb_le_of_forall hdec hw.nonneg fun _ h =>
+  (tvDist_decodedLaw_eq dec hw.nonneg hw.sum_eq_one).trans_le
+    (failProb_le_of_forall hdec hw.nonneg fun _ h =>
       localStochastic_unionFind_sharp_le hm h hw hp0 hp)
 
 /-! ### Depolarizing noise: the rates of the directions -/
@@ -433,7 +433,7 @@ corrected logical operator is within `200 (T + 2) d² √(430000 p) ^ (d - 1)` o
     tvDist (memoryLaw p h dec) (delta (some 0)) ≤
       200 * (T + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 * √(p * 430000) ^ m := by
   have hp1 : p ≤ 1 := hp.trans (by norm_num)
-  exact (tvDist_memoryLaw_le hp0 hp1 hh (hhp.trans hp1) hdec.isConsistent).trans
+  exact (tvDist_memoryLaw_eq hp0 hp1 hh (hhp.trans hp1) dec).trans_le
     (failProb_le_of_forall hdec
       (isLocationStochastic_depolWeight (b := b) (m := m) (T := T) hp0 hp1 hh hhp).nonneg
       fun _ h' => depolarizing_unionFind_sharp_le hm h' hp0 hp hh hhp)

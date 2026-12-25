@@ -111,7 +111,7 @@ theorem move_three {n : Type*} [Fintype n] {L K G F B B' : Matrix n n ℂ} {a b 
     _ = ((-1 : ℂ) ^ a.val * (-1) ^ b.val) • (K * G * (B * F)) := by
         rw [h2]; simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc, smul_smul]
     _ = _ := by
-        rw [h3, neg_one_pow_add_F2, neg_one_pow_add_F2]
+        rw [h3, F2.neg_one_pow_val_add, F2.neg_one_pow_val_add]
         simp only [Matrix.mul_smul, Matrix.mul_assoc, smul_smul]
 
 /-- **An operator at the end of a circuit with faults moves to the start.** -/

@@ -67,7 +67,16 @@ weight below $d$ is a stabilizer. Clusters that contain an open vertex do not gr
 \leanid{ClusterRadius.RadiusLE.of_le}.
 \item \leanid{Toric.toric_uf_corrects_pauli} and
 \leanid{BoundedSurface.Cellulation.surface_uf_corrects_pauli}: the theorem for Pauli errors on the toric
-code and on surface codes with boundaries.
+code and on surface codes with boundaries, with $t+2s<d$ for the support of the Pauli error;
+\leanid{Toric.toric_not_pauliFailsAt} and
+\leanid{BoundedSurface.Cellulation.surface_not_pauliFailsAt} with $s$ counted for the $X$ and $Z$
+parts separately.
+\item \leanid{UnionFind.exists_cycle_of_fail} and \leanid{UnionFind.card_cycle_le}: a second
+argument, local in the error. If the decoder fails, a fundamental cycle $G$ of a forest of the grown
+edges is not a stabilizer, so $d\le|G|$, and $G$ has outside the erasure at most twice as many edges as
+the errors connected with it. It gives Theorem~1 again, and its locality gives the failure witnesses
+\leanid{UnionFind.exists_tight_witness_of_fail} behind the tail bounds of
+\texttt{FTQCLean/FT/Counting/UnionFindTail.lean}.
 \end{itemize}
 The running time $O(n\,\alpha(n))$ of Algorithm~2 is not formalized.
 

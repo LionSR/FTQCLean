@@ -67,6 +67,16 @@ noncomputable def memoryLaw (p h : ℝ) (dec : Decoder (problem b m T)) :
   mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel dec 0
     (inputState b m T) ((circuit b m T).depolWeight (strength p h))
 
+/-- The distance of the decoded output law from the noiseless output is the failure probability of
+the decoder, for every distribution `w` of the fault path. -/
+theorem tvDist_decodedLaw_eq (dec : Decoder (problem b m T)) {w : Finset (circuit b m T).Mech → ℝ}
+    (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1) :
+    tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel
+      dec 0 (inputState b m T) w) (delta (some 0)) = dec.failProb w :=
+  tvDist_mixedDecodedOutLaw_eq _ _ _ dec
+    (fun d o hd => by rw [cleanDetObsProb_eq, ite_eq_right fun h => hd (congrArg Prod.fst h)])
+    (cleanObsLaw_eq_delta _ _ cleanDetObsProb_eq) hw0 hw1
+
 /-- **The distance of the output law of the noisy circuit** from the noiseless output is the failure
 probability of the decoder. -/
 theorem tvDist_memoryLaw_eq {p h : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 ≤ h) (hh1 : h ≤ 1)
@@ -75,9 +85,7 @@ theorem tvDist_memoryLaw_eq {p h : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 �
   have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp hh) fun n => by
     unfold strength
     split_ifs <;> assumption
-  exact tvDist_mixedDecodedOutLaw_eq _ _ _ dec
-    (fun d o hd => by rw [cleanDetObsProb_eq, ite_eq_right fun h => hd (congrArg Prod.fst h)])
-    (cleanObsLaw_eq_delta _ _ cleanDetObsProb_eq) hw.nonneg hw.sum_eq_one
+  exact tvDist_decodedLaw_eq dec hw.nonneg hw.sum_eq_one
 
 /-- **The threshold theorem for Fowler's circuit, for the output of the quantum circuit**
 (`1206.0800v2`): for depolarizing noise of strength `p < 1/980` on every operation and in both bases

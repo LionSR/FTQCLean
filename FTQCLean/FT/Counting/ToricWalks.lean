@@ -74,19 +74,6 @@ theorem exists_edgeOf (e : Edge L) : ∃ v d, edgeOf v d = e := by
   · exact ⟨x, 1, rfl⟩
   · exact ⟨x, 2, rfl⟩
 
-theorem rotate_ne (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
-  intro heq
-  have := i.neZero
-  have h := congrArg Fin.val heq
-  rw [finRotate_apply] at h
-  simp only [Fin.val_add, Fin.val_one', Nat.add_mod_mod] at h
-  by_cases hi : i.val + 1 < L
-  · rw [Nat.mod_eq_of_lt hi] at h
-    omega
-  · have hi' : i.val + 1 = L := by omega
-    rw [hi', Nat.mod_self] at h
-    omega
-
 theorem nb_ne (hL : 2 ≤ L) (v : Site L) (d : Fin 4) : nb v d ≠ v := by
   have h1 := rotate_ne hL v.1
   have h2 := rotate_ne hL v.2

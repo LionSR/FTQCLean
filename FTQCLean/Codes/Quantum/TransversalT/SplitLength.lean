@@ -68,7 +68,7 @@ theorem wtIn_eq (W : Finset ι) (a : ι → ZMod 2) : wtIn W a = #(W.filter fun 
 /-- If `y` is one exactly on `W`, then `wt (y + a) + wt_W a = #W + wt_{W^c} a`. -/
 theorem hammingNorm_add_eq {W : Finset ι} {y : ι → ZMod 2} (hy : ∀ i, y i ≠ 0 ↔ i ∈ W)
     (a : ι → ZMod 2) : hammingNorm (y + a) + wtIn W a = #W + wtOut W a := by
-  have hy1 : ∀ i ∈ W, y i = 1 := fun i hi => LinearCode.eq_one_of_ne_zero ((hy i).2 hi)
+  have hy1 : ∀ i ∈ W, y i = 1 := fun i hi => F2.eq_one_of_ne_zero ((hy i).2 hi)
   have hy0 : ∀ i ∉ W, y i = 0 := fun i hi => by
     by_contra h
     exact hi ((hy i).1 h)
@@ -140,7 +140,7 @@ theorem exists_splitData' (h : IsTransversalTCode D x r d) :
     · rintro ⟨h1, h2⟩
       exact ⟨by rw [h1]; exact one_ne_zero, by rw [h2]; exact one_ne_zero⟩
     · rintro ⟨h1, h2⟩
-      exact ⟨LinearCode.eq_one_of_ne_zero h1, LinearCode.eq_one_of_ne_zero h2⟩
+      exact ⟨F2.eq_one_of_ne_zero h1, F2.eq_one_of_ne_zero h2⟩
   refine ⟨#W, by rw [hW]; have := h.odd; omega, hW ▸ hdw, card_le_univ _, {
     A := fun u v => splitA D W u v
     E := fun s t => #(LinearCode.words D) *

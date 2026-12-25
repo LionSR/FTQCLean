@@ -47,7 +47,7 @@ theorem zMat_mul_xpow (c : F2) : zMat * xpow c = ((-1 : ℂ) ^ c.val) • (xpow 
   rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    simp [zMat, xpow, Matrix.mul_apply, MagicTwirl.sum_F2, h2, ZMod.val_one]
+    simp [zMat, xpow, Matrix.mul_apply, F2.sum_eq, h2, ZMod.val_one]
 
 /-- `Z (W X^c W†) = (-1)^c (W X^c W†) Z` when `W` and `W†` commute with `Z`. -/
 theorem zMat_conj (W : Matrix F2 F2 ℂ) (hW : W * zMat = zMat * W)

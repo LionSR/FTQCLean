@@ -424,12 +424,11 @@ theorem IsEncoded.cleanDetObsProb_eq_zero {ψ : (Qubit m T → F2) → ℂ} (h :
 operator of the basis `b` when no fault occurs. -/
 noncomputable def logicalLaw (b : CheckBasis) (m T : ℕ) (ψ : (Qubit m T → F2) → ℂ) :
     (Fin 1 → F2) → ℝ :=
-  cleanObsLaw (circuit b m T).flat (detectors b m T) (vecMulVec ψ (star ψ)) 0
+  cleanObsLaw (circuit b m T).flat (detectors b m T) (vecMulVec ψ (star ψ))
 
 theorem IsEncoded.isProbDist_logicalLaw {ψ : (Qubit m T → F2) → ℂ} (h : IsEncoded b m T ψ) :
     IsProbDist (logicalLaw b m T ψ) :=
-  isProbDist_cleanObsLaw _ (circuit b m T).measHermitian_flat _ h.norm 0
-    h.cleanDetObsProb_eq_zero
+  isProbDist_cleanObsLaw _ (circuit b m T).measHermitian_flat _ h.norm
 
 /-- **The Born rule for the logical operator**, for any choice of detectors that are deterministic
 on the input `ψ`: the noiseless law of the experiment is the law of the logical operator of the
@@ -439,7 +438,7 @@ theorem cleanObsLaw_obs_eq {D : Type} [Fintype D] [DecidableEq D]
     {ψ : (Qubit m T → F2) → ℂ} (hnorm : star ψ ⬝ᵥ ψ = 1)
     (hz : ∀ (d : D → F2) (o : Fin 1 → F2), d ≠ 0 → FlatCircuit.cleanDetObsProb
       (circuit b m T).flat δ (vecMulVec ψ (star ψ)) (d, o) = 0) (o : Fin 1 → F2) :
-    cleanObsLaw (circuit b m T).flat δ (vecMulVec ψ (star ψ)) 0 o =
+    cleanObsLaw (circuit b m T).flat δ (vecMulVec ψ (star ψ)) o =
       (1 + (-1) ^ (o 0).val * (star ψ ⬝ᵥ (Pauli.toMatrix (startOp b obsParity) *ᵥ ψ)).re) / 2 := by
   classical
   have hreg := (isRegion_obsParity (b := b) (m := m) (T := T)).hasRegion_tail (Nat.zero_le _)
@@ -476,6 +475,7 @@ theorem cleanObsLaw_obs_eq {D : Type} [Fintype D] [DecidableEq D]
   · rw [hobs] at hborn
     rw [sum_eq_single 0 (fun d _ hd => hz d o hd)
       (fun h => absurd (mem_univ _) h)] at hborn
+    rw [cleanObsLaw_apply hz]
     refine Eq.trans hborn ?_
     have htwo : ∀ f : F2 → ℂ, ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two
     rw [← (Equiv.funUnique (Fin 1) F2).symm.sum_comp, htwo]

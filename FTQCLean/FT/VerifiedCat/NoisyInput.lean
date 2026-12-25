@@ -318,7 +318,7 @@ theorem hadamard_conjTranspose : hadamardᴴ = hadamard := by
 theorem hadamard_unitary : hadamard * hadamardᴴ = 1 := by
   rw [hadamard_conjTranspose]
   ext i j
-  rw [Matrix.mul_apply, MagicTwirl.sum_F2]
+  rw [Matrix.mul_apply, F2.sum_eq]
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
     norm_num [hadamard, sqrt_inv_mul_self]
@@ -333,8 +333,8 @@ theorem hadamard_conj : hadamard * xpow 1 * hadamardᴴ =
   have x11 : xpow 1 1 1 = 0 := by simp [xpow, h2]
   rw [hadamard_conjTranspose]
   ext i j
-  rw [Matrix.mul_apply, MagicTwirl.sum_F2, Matrix.mul_apply, Matrix.mul_apply, MagicTwirl.sum_F2,
-    MagicTwirl.sum_F2]
+  rw [Matrix.mul_apply, F2.sum_eq, Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq,
+    F2.sum_eq]
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
     norm_num [hadamard, x00, x01, x10, x11, sqrt_inv_mul_self, ZMod.val_one]

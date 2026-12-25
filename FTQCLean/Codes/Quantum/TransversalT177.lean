@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Codes.Quantum.Doubling
 import FTQCLean.Codes.Quantum.DoublyEven41
 import FTQCLean.Stabilizer.ColorCode
-import FTQCLean.FT.CodeDistances
+import FTQCLean.FT.FlagGolay
 
 /-!
 # A `[[177, 1, 9]]` code with transversal `T`

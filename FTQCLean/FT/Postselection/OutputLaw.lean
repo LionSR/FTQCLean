@@ -71,14 +71,14 @@ open Classical in
 /-- **The postselected law for one fault**: the output is `none` with certainty if the syndrome of
 the fault is rejected, and it has the law of the decoder otherwise. -/
 theorem postselectedLaw_eq (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hπ : IsProbDist (cleanObsLaw c δ ρ d₀)) (f : Λ.Mech → F2) :
+    (hπ : IsProbDist (cleanObsLaw c δ ρ)) (f : Λ.Mech → F2) :
     postselectedLaw c δ Λ dec rej d₀ ρ f =
       if rej ((dem c δ Λ).H *ᵥ f) then delta none else decodedOutLaw c δ Λ dec d₀ ρ f := by
   have hs : (d₀ + (dem c δ Λ).H *ᵥ f) + d₀ = (dem c δ Λ).H *ᵥ f := by
-    rw [add_comm d₀, add_add_cancel_F2]
+    rw [add_comm d₀, F2.vec_add_add_cancel]
   funext y
   have h : postselectedLaw c δ Λ dec rej d₀ ρ f y =
-      ∑ o, cleanObsLaw c δ ρ d₀ (o + (dem c δ Λ).L *ᵥ f) *
+      ∑ o, cleanObsLaw c δ ρ (o + (dem c δ Λ).L *ᵥ f) *
         (if postselectDetObs (dem c δ Λ) dec rej d₀ (d₀ + (dem c δ Λ).H *ᵥ f, o) = y
           then 1 else 0) := by
     rw [postselectedLaw, outcomeProb_comp_eq_pushforward]
@@ -86,14 +86,13 @@ theorem postselectedLaw_eq (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObs
     rw [Finset.sum_filter, Fintype.sum_prod_type,
       Finset.sum_eq_single (d₀ + (dem c δ Λ).H *ᵥ f)]
     · refine Finset.sum_congr rfl fun o _ => ?_
-      rw [FlatCircuit.noisyDetObs_outcomeProb_eq, add_add_cancel_F2]
-      unfold cleanObsLaw
+      rw [FlatCircuit.noisyDetObs_outcomeProb_eq, F2.vec_add_add_cancel, cleanObsLaw_apply hz]
       split_ifs <;> simp
     · intro d _ hd
       refine Finset.sum_eq_zero fun o _ => ?_
       rw [FlatCircuit.noisyDetObs_outcomeProb_eq, hz _ _ fun h => hd ?_]
       · simp
-      · rw [← h, add_add_cancel_F2]
+      · rw [← h, F2.vec_add_add_cancel]
     · intro h
       exact absurd (mem_univ _) h
   rw [h]
@@ -101,13 +100,13 @@ theorem postselectedLaw_eq (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObs
   simp only [hs]
   by_cases hr : rej ((dem c δ Λ).H *ᵥ f)
   · simp only [hr, ite_true]
-    have hshift : ∑ o, cleanObsLaw c δ ρ d₀ (o + (dem c δ Λ).L *ᵥ f) = 1 :=
+    have hshift : ∑ o, cleanObsLaw c δ ρ (o + (dem c δ Λ).L *ᵥ f) = 1 :=
       (Fintype.sum_equiv (Equiv.addRight ((dem c δ Λ).L *ᵥ f)) _ _ fun _ => rfl).trans
         hπ.sum_eq_one
     rw [← sum_mul, hshift, one_mul]
     simp [delta, eq_comm]
   · simp only [hr, ite_false]
-    exact (decodedOutLaw_eq_of_detDet c δ Λ dec ρ d₀ hz f y).symm
+    exact (decodedOutLaw_apply c δ Λ dec hz f y).symm
 
 /-- Without rejections the postselected law is the law of the decoder. -/
 theorem mixedPostselectedLaw_false (w : Finset Λ.Mech → ℝ) :
@@ -127,8 +126,8 @@ theorem decodedOutLaw_none (hdec : dec.IsConsistent)
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0) (f : Λ.Mech → F2) :
     decodedOutLaw c δ Λ dec d₀ ρ f none = 0 := by
   have hs : (d₀ + (dem c δ Λ).H *ᵥ f) + d₀ = (dem c δ Λ).H *ᵥ f := by
-    rw [add_comm d₀, add_add_cancel_F2]
-  rw [decodedOutLaw_eq_of_detDet c δ Λ dec ρ d₀ hz]
+    rw [add_comm d₀, F2.vec_add_add_cancel]
+  rw [decodedOutLaw_apply c δ Λ dec hz]
   refine sum_eq_zero fun o _ => ?_
   have : decodeDetObs (dem c δ Λ) dec d₀ (d₀ + (dem c δ Λ).H *ᵥ f, o) ≠ none := by
     simp only [decodeDetObs, hs]
@@ -139,7 +138,7 @@ theorem decodedOutLaw_none (hdec : dec.IsConsistent)
 /-- **The probability of an abort is the probability that the syndrome is rejected.** -/
 theorem abortProb_mixedPostselectedLaw (hdec : dec.IsConsistent)
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hπ : IsProbDist (cleanObsLaw c δ ρ d₀)) (w : Finset Λ.Mech → ℝ) :
+    (hπ : IsProbDist (cleanObsLaw c δ ρ)) (w : Finset Λ.Mech → ℝ) :
     abortProb (mixedPostselectedLaw c δ Λ dec rej d₀ ρ w) =
       eventProb w fun E => rej ((dem c δ Λ).H *ᵥ F2.indicator E) := by
   classical
@@ -156,10 +155,10 @@ the syndrome is accepted, the law of the decoded observables is within
 `P(accepted and fail) / P(accepted)` of their noiseless law in total variation. -/
 theorem tvDist_acceptedLaw_le (hdec : dec.IsConsistent)
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hπ : IsProbDist (cleanObsLaw c δ ρ d₀)) {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E)
+    (hπ : IsProbDist (cleanObsLaw c δ ρ)) {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E)
     (hw1 : ∑ E, w E = 1)
     (hacc : eventProb w (fun E => rej ((dem c δ Λ).H *ᵥ F2.indicator E)) < 1) :
-    tvDist (acceptedLaw (mixedPostselectedLaw c δ Λ dec rej d₀ ρ w)) (cleanObsLaw c δ ρ d₀) ≤
+    tvDist (acceptedLaw (mixedPostselectedLaw c δ Λ dec rej d₀ ρ w)) (cleanObsLaw c δ ρ) ≤
       eventProb w (fun E => ¬ rej ((dem c δ Λ).H *ᵥ F2.indicator E) ∧
           (dem c δ Λ).L *ᵥ (F2.indicator E +
             dec.decode ((dem c δ Λ).H *ᵥ F2.indicator E)) ≠ 0) /
@@ -193,7 +192,7 @@ theorem tvDist_acceptedLaw_le (hdec : dec.IsConsistent)
   have hdist : ∀ E : Finset Λ.Mech,
       IsProbDist fun o => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E) (some o) := by
     intro E
-    have h := isProbDist_decodedOutLaw_random c δ Λ dec ρ d₀ hz hπ (F2.indicator E)
+    have h := isProbDist_decodedOutLaw_of_clean c δ Λ dec hz hπ (F2.indicator E)
     refine ⟨fun o => h.nonneg _, ?_⟩
     have h1 := h.sum_eq_one
     rwa [Fintype.sum_option, decodedOutLaw_none c δ Λ ρ d₀ hdec hz, zero_add] at h1
@@ -207,7 +206,9 @@ theorem tvDist_acceptedLaw_le (hdec : dec.IsConsistent)
     · exact div_nonneg (hw0 E) hr1.le
   · push Not at hE
     funext o
-    rw [decodedOutLaw_eq_liftIdeal_of_success c δ Λ dec ρ d₀ hz _ (hdec _) hE.2, liftIdeal_some]
+    have hr : (dem c δ Λ).L *ᵥ dec.residual (F2.indicator E) = 0 := hE.2
+    rw [decodedOutLaw_eq c δ Λ dec hz hπ,
+      ite_eq_left ((dec.H_residual_eq_zero_iff _).2 (hdec _)), hr, liftIdeal_some, add_zero]
   · rw [← sum_filter_eq_eventProb, sum_div, sum_filter, sum_filter]
     refine sum_congr rfl fun E _ => ?_
     simp only [w']

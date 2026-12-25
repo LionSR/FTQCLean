@@ -36,8 +36,8 @@ variable {Q D : Type} [Fintype Q] [DecidableEq Q] [Fintype D] [DecidableEq D]
 `P(accepted) - 2 P(accepted and fail)`. -/
 theorem mixedPostselectedLaw_sub_eq (hdec : dec.IsConsistent)
     (hz : ∀ d o, d ≠ 0 → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hπ : IsProbDist (cleanObsLaw c δ ρ 0)) {e : ℝ}
-    (he : ∀ o, cleanObsLaw c δ ρ 0 o = (1 + (-1) ^ (o 0).val * e) / 2) (w : Finset Λ.Mech → ℝ)
+    (hπ : IsProbDist (cleanObsLaw c δ ρ)) {e : ℝ}
+    (he : ∀ o, cleanObsLaw c δ ρ o = (1 + (-1) ^ (o 0).val * e) / 2) (w : Finset Λ.Mech → ℝ)
     (hw1 : ∑ E, w E = 1) :
     mixedPostselectedLaw c δ Λ dec rej 0 ρ w (some 0) -
         mixedPostselectedLaw c δ Λ dec rej 0 ρ w (some 1) =
@@ -56,21 +56,21 @@ theorem mixedPostselectedLaw_sub_eq (hdec : dec.IsConsistent)
     by_cases hr : rej ((dem c δ Λ).H *ᵥ f)
     · simp [hr, delta]
     set v := (dem c δ Λ).L *ᵥ (f + dec.decode ((dem c δ Λ).H *ᵥ f)) with hv
-    have hlaw : ∀ y, decodedOutLaw c δ Λ dec 0 ρ f (some y) = cleanObsLaw c δ ρ 0 (y + v) := by
+    have hlaw : ∀ y, decodedOutLaw c δ Λ dec 0 ρ f (some y) = cleanObsLaw c δ ρ (y + v) := by
       intro y
       have h1 : ∀ o, decodeDetObs (dem c δ Λ) dec 0 (0 + (dem c δ Λ).H *ᵥ f, o) =
           some (o + (dem c δ Λ).L *ᵥ dec.decode ((dem c δ Λ).H *ᵥ f)) := by
         intro o
         simp only [decodeDetObs, zero_add, add_zero]
         rw [ite_eq_left (hdec f)]
-      rw [decodedOutLaw_eq_of_detDet c δ Λ dec ρ 0 hz,
+      rw [decodedOutLaw_apply c δ Λ dec hz,
         sum_eq_single (y + (dem c δ Λ).L *ᵥ dec.decode ((dem c δ Λ).H *ᵥ f))]
-      · rw [h1, add_add_cancel_F2, ite_eq_left rfl, mul_one, hv, mulVec_add, add_assoc,
+      · rw [h1, F2.vec_add_add_cancel, ite_eq_left rfl, mul_one, hv, mulVec_add, add_assoc,
           add_comm ((dem c δ Λ).L *ᵥ dec.decode _)]
       · intro o _ ho
         rw [h1, ite_eq_right, mul_zero]
         intro h2
-        exact ho (by rw [← Option.some.inj h2, add_add_cancel_F2])
+        exact ho (by rw [← Option.some.inj h2, F2.vec_add_add_cancel])
       · exact fun h => absurd (mem_univ _) h
     rw [ite_eq_right hr, hlaw, hlaw, he, he]
     have hv0 : v ≠ 0 ↔ v 0 = 1 := by
@@ -216,7 +216,7 @@ theorem injectedExpectation_eq {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1)
   have h3 : eventProb ((circuit b m T).depolWeight (strength p p)) (fun Φ => ¬ False ∧
       (injProblem b m T).L *ᵥ (F2.indicator Φ +
         dec.decode ((injProblem b m T).H *ᵥ F2.indicator Φ)) ≠ 0) = injectionFail p dec := by
-    unfold injectionFail ComposableFT.failProb
+    unfold injectionFail
     rw [sum_filter_eq_eventProb]
     congr 1
     funext Φ

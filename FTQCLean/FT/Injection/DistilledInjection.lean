@@ -121,7 +121,7 @@ theorem cliffordHT_unitary : cliffordHTᴴ * cliffordHT = (1 : Matrix (Fin 2) (F
   have h10 : (1 : Matrix (Fin 2) (Fin 2) ℂ) 1 0 = 0 := Matrix.one_apply_ne (by decide)
   refine Matrix.ext (Fin.forall_fin_two.2 ⟨Fin.forall_fin_two.2 ⟨?_, ?_⟩,
     Fin.forall_fin_two.2 ⟨?_, ?_⟩⟩) <;>
-    rw [Matrix.mul_apply, sum_F2] <;>
+    rw [Matrix.mul_apply, F2.sum_eq] <;>
     simp only [cliffordHT, Matrix.conjTranspose_apply, Matrix.of_apply, ite_true, one_ne_zero,
       ite_false, star_mul', star_neg, star_one, h01, h10, Matrix.one_apply_eq,
       RCLike.star_def, star_invSqrt2, Complex.conj_I]
@@ -341,7 +341,13 @@ theorem prob_someBlockFails_le {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
       (blockWeight_nonneg hp hp1) |> fun h => le_trans (le_of_eq ?_) h).trans ?_
   · refine sum_congr (filter_congr fun E _ => ?_) fun _ _ => rfl
     simp [SomeBlockFails]
-  refine sum_le_sum fun i _ => le_of_eq ?_
+  have hle : ∀ i, ∑ Φ with (problem (β i) n S).L *ᵥ (F2.indicator Φ +
+      (dec i).decode ((problem (β i) n S).H *ᵥ F2.indicator Φ)) ≠ 0,
+      (circuit (β i) n S).depolWeight (strength p p) Φ ≤ logicalFail p p (dec i) := fun i =>
+    sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => by
+      rw [mem_filter] at hΦ ⊢
+      exact ⟨hΦ.1, fun hf => hΦ.2 hf.2⟩) fun Φ _ _ => (hw i).nonneg Φ
+  refine sum_le_sum fun i _ => (le_of_eq ?_).trans (hle i)
   -- the marginal of the block `i`
   set R : Finset (circuit (β i) n S).Mech → Prop := fun Φ =>
     (problem (β i) n S).L *ᵥ (F2.indicator Φ +
@@ -364,8 +370,7 @@ theorem prob_someBlockFails_le {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
       exact ite_eq_right fun h' => h (h' rfl)
   rw [sum_filter, sum_congr rfl fun E _ => h1 E, ← Fintype.prod_sum g,
     ← mul_prod_erase univ _ (mem_univ i), prod_eq_one fun j hj => ?_, mul_one]
-  · unfold logicalFail ComposableFT.failProb
-    rw [sum_filter]
+  · rw [sum_filter]
     refine sum_congr rfl fun Φ _ => ?_
     rw [hg]
     simp only [forall_const, hR]

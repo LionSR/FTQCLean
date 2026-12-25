@@ -650,7 +650,7 @@ theorem injectionFail_le_sq {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm :
   rw [Fin.sum_univ_two] at h2
   simp only [Matrix.cons_val] at h2
   have h3 : 0 ≤ p ^ 2 := by positivity
-  unfold injectionFail ComposableFT.failProb
+  unfold injectionFail
   rw [sum_filter_eq_eventProb]
   refine (eventProb_mono hw.nonneg fun Φ h => ⟨trivial, h⟩).trans (h1.trans ?_)
   linarith

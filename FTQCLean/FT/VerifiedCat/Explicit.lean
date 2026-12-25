@@ -206,7 +206,7 @@ theorem tGate_conj : tGate * xpow 1 * tGateᴴ = hxy := by
   ext i j
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    simp [tGate, xpow, hxy, Matrix.mul_apply, MagicTwirl.sum_F2, conjTranspose_apply, conj_omega,
+    simp [tGate, xpow, hxy, Matrix.mul_apply, F2.sum_eq, conjTranspose_apply, conj_omega,
       h]
 
 variable {n : ℕ} {Φ : Type} [Fintype Φ] [DecidableEq Φ]

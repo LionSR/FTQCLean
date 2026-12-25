@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.Converse
+import FTQCLean.FT.CircuitTV.FaultSets
 import FTQCLean.FT.Injection.CornerState
 import FTQCLean.FT.MergeSplit.LogicalState
 import FTQCLean.FT.MergeSplit.OpenCircuit

@@ -200,7 +200,7 @@ theorem dot_eq_sum (v f : Fin 49 → ZMod 2) :
   rw [dotProduct, sum_filter]
   refine sum_congr rfl fun j _ => ?_
   split_ifs with h
-  · rw [LinearCode.eq_one_of_ne_zero h, one_mul]
+  · rw [F2.eq_one_of_ne_zero h, one_mul]
   · rw [not_not.1 h, zero_mul]
 
 theorem mem_dual_iff {u : Fin 49 → ZMod 2} :

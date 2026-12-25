@@ -3,7 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.UnionFindDistance
+import FTQCLean.Binary.UnionFindRadius
+import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
+import FTQCLean.Codes.Quantum.ToricErasurePauli
 import FTQCLean.FT.UnionFind.PlanarCode
 import FTQCLean.FT.UnionFind.ToricCode
 
@@ -12,20 +14,21 @@ import FTQCLean.FT.UnionFind.ToricCode
 
 The union-find decoder corrects every combination of `t` erased qubits and `s` errors outside the
 erasure with `t + 2 s < d` (Delfosse–Nickerson, arXiv:1709.06218v3, Theorem 1). The general
-theorem on graphs is `UnionFind.uf_corrects`. Here are its instances for the toric code, for every
-surface code with boundaries and for the planar code. The case `s = 0` is in
-`FTQCLean/Codes/Quantum/ToricErasurePauli.lean` and
-`FTQCLean/Codes/Quantum/BoundedSurfaceErasure.lean`.
+theorem on graphs is `UnionFind.uf_corrects`, and its instances for one part of the error are
+`Toric.toric_uf_corrects`, `Toric.toric_uf_corrects_X`
+(`FTQCLean/Codes/Quantum/ToricErasurePauli.lean`) and `surface_uf_corrects`,
+`surface_uf_corrects_X` (`FTQCLean/Codes/Quantum/BoundedSurfaceErasure.lean`). There the theorem
+for Pauli errors counts `s` once for both parts together.
 
-For a Pauli error `(x, z)` the number `s` is counted for the two parts separately, so a `Y` error
-counts once: the hypotheses are `t + 2 s_x < d` and `t + 2 s_z < d`.
+Here, for a Pauli error `(x, z)`, the number `s` is counted for the two parts separately, so the
+hypotheses are `t + 2 s_x < d` and `t + 2 s_z < d`, which are weaker than `t + 2 s < d` for the
+support of `(x, z)`.
 
 ## Main statements
 
-* `Toric.toric_uf_corrects`, `Toric.toric_uf_corrects_X`, `Toric.toric_uf_corrects_pauli`.
-* `BoundedSurface.Cellulation.surface_uf_corrects`, `surface_uf_corrects_X`,
-  `surface_uf_corrects_pauli`.
-* `SurfaceCode.planar_uf_corrects_pauli`.
+* `UnionFind.not_pauliFailsAt`: on any two graphs.
+* `Toric.toric_not_pauliFailsAt`, `BoundedSurface.Cellulation.surface_not_pauliFailsAt`,
+  `SurfaceCode.planar_uf_corrects_pauli`.
 -/
 
 open Finset Peeling UnionFind
@@ -53,31 +56,9 @@ namespace Toric
 
 variable {L : ℕ}
 
-/-- **Delfosse–Nickerson, Theorem 1, for the toric code, `Z` errors**: union-find corrects `t`
-erased qubits and `s` errors outside the erasure if `t + 2 s < L`. -/
-theorem toric_uf_corrects (hL : 2 ≤ L) {z : Edge L → F2} {ε F : Finset (Edge L)}
-    (hts : #ε + 2 * #(univ.filter (z · ≠ 0) \ ε) < L) (hF : IsForest toricEnds (fun _ => False) F)
-    (hs : Spans toricEnds (fun _ => False)
-      (ufErasure toricEnds (fun _ => False) (relBd toricEnds (fun _ => False) z) ε) F)
-    {σ' : Site L → F2} {C : Edge L → F2}
-    (hrun : Run toricEnds (fun _ => False) (F, relBd toricEnds (fun _ => False) z, 0)
-      (∅, σ', C)) : z + C ∈ (toricCode L hL).C_Z :=
-  uf_corrects (fun w hw0 h => mem_C_Z_of_relBd hL w hw0 h) hts hF hs hrun
-
-/-- **Delfosse–Nickerson, Theorem 1, for the toric code, `X` errors.** -/
-theorem toric_uf_corrects_X (hL : 2 ≤ L) {x : Edge L → F2} {ε F : Finset (Edge L)}
-    (hts : #ε + 2 * #(univ.filter (x · ≠ 0) \ ε) < L)
-    (hF : IsForest plaquetteEnds (fun _ => False) F)
-    (hs : Spans plaquetteEnds (fun _ => False)
-      (ufErasure plaquetteEnds (fun _ => False) (relBd plaquetteEnds (fun _ => False) x) ε) F)
-    {σ' : Site L → F2} {C : Edge L → F2}
-    (hrun : Run plaquetteEnds (fun _ => False) (F, relBd plaquetteEnds (fun _ => False) x, 0)
-      (∅, σ', C)) : x + C ∈ (toricCode L hL).C_X :=
-  uf_corrects (fun w hw0 h => mem_C_X_of_relBd hL w hw0 h) hts hF hs hrun
-
 /-- **Delfosse–Nickerson, Theorem 1, for the toric code, Pauli errors**: no run of the two
 union-find decoders fails if `t + 2 s_x < L` and `t + 2 s_z < L`. -/
-theorem toric_uf_corrects_pauli (hL : 2 ≤ L) {x z : Edge L → F2} {ε : Finset (Edge L)}
+theorem toric_not_pauliFailsAt (hL : 2 ≤ L) {x z : Edge L → F2} {ε : Finset (Edge L)}
     (hx : #ε + 2 * #(univ.filter (x · ≠ 0) \ ε) < L)
     (hz : #ε + 2 * #(univ.filter (z · ≠ 0) \ ε) < L) :
     ¬ PauliFailsAt plaquetteEnds (fun _ => False) toricEnds (fun _ => False)
@@ -92,33 +73,10 @@ namespace BoundedSurface.Cellulation
 variable {V E F : Type*} [Fintype V] [Fintype E] [Fintype F] [DecidableEq V] [DecidableEq F]
   [DecidableEq E] (K : Cellulation V E F) (R : Finset V) (S : Finset F)
 
-/-- **Delfosse–Nickerson, Theorem 1, for every surface code with boundaries, `Z` errors**:
-union-find corrects `t` erased qubits and `s` errors outside the erasure if `t + 2 s < d ≤ d_Z`. -/
-theorem surface_uf_corrects {d : ℕ} (hd : (d : ℕ∞) ≤ (K.code R S).zDistance) {z : E → F2}
-    {ε F₀ : Finset E} (hts : #ε + 2 * #(univ.filter (z · ≠ 0) \ ε) < d)
-    (hF : IsForest K.ends (· ∈ R) F₀)
-    (hs : Spans K.ends (· ∈ R) (ufErasure K.ends (· ∈ R) (relBd K.ends (· ∈ R) z) ε) F₀)
-    {σ' : V → F2} {C : E → F2}
-    (hrun : Run K.ends (· ∈ R) (F₀, relBd K.ends (· ∈ R) z, 0) (∅, σ', C)) :
-    z + C ∈ (K.code R S).C_Z := by
-  have hD := CSSCode.le_zDistance_iff.mp hd
-  exact uf_corrects (fun w hw0 hw => hD w ((K.mem_C_X_dual_iff_relBd R S w).2 hw0) hw) hts hF hs
-    hrun
-
-/-- **Delfosse–Nickerson, Theorem 1, for every surface code with boundaries, `X` errors.** -/
-theorem surface_uf_corrects_X {d : ℕ} (hd : (d : ℕ∞) ≤ (K.code R S).xDistance) {x : E → F2}
-    {ε F₀ : Finset E} (hts : #ε + 2 * #(univ.filter (x · ≠ 0) \ ε) < d)
-    (hF : IsForest K.sides (· ∈ S) F₀)
-    (hs : Spans K.sides (· ∈ S) (ufErasure K.sides (· ∈ S) (relBd K.sides (· ∈ S) x) ε) F₀)
-    {σ' : F → F2} {C : E → F2}
-    (hrun : Run K.sides (· ∈ S) (F₀, relBd K.sides (· ∈ S) x, 0) (∅, σ', C)) :
-    x + C ∈ (K.code R S).C_X :=
-  K.dual.surface_uf_corrects S R hd hts hF hs hrun
-
 /-- **Delfosse–Nickerson, Theorem 1, for every surface code with boundaries, Pauli errors**: no run
 of the two union-find decoders fails if `t + 2 s_x < d` and `t + 2 s_z < d`, where `d` is at most
 the distance of the code. -/
-theorem surface_uf_corrects_pauli {d : ℕ} (hd : (d : ℕ∞) ≤ (K.code R S).toStabCode.distance)
+theorem surface_not_pauliFailsAt {d : ℕ} (hd : (d : ℕ∞) ≤ (K.code R S).toStabCode.distance)
     {x z : E → F2} {ε : Finset E} (hx : #ε + 2 * #(univ.filter (x · ≠ 0) \ ε) < d)
     (hz : #ε + 2 * #(univ.filter (z · ≠ 0) \ ε) < d) :
     ¬ PauliFailsAt K.sides (· ∈ S) K.ends (· ∈ R) (K.code R S).C_X (K.code R S).C_Z x z ε := by

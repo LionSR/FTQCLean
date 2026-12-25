@@ -339,9 +339,9 @@ theorem tvDist_greedy_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
         dec 0 (inputState b m T) w) (delta (some 0)) ≤
       (T + 1) * (p / (1 / (95551488 * (81 * 2 ^ 14)))) ^
         ((((m + 1 : ℕ) : ℝ) / 4) ^ Real.logb 3 2) :=
-  (tvDist_mixedDecodedOutLaw_le_of_det _ _ _ hdec.isConsistent _ 0 0 cleanDetObsProb_eq hw.nonneg
-    hw.sum_eq_one).trans ((failProb_le_eventProb dec hw.nonneg).trans
-      (localStochastic_greedy_fail_le hm hdec hw hp0 hp))
+  (tvDist_decodedLaw_eq dec hw.nonneg hw.sum_eq_one).trans_le
+    (hdec.isConsistent.failProb_eq.trans_le ((failProb_le_eventProb dec hw.nonneg).trans
+      (localStochastic_greedy_fail_le hm hdec hw hp0 hp)))
 
 /-- **The threshold theorem for the greedy decoder with quantifiers**
 (Yoshida–Lake–Yamasaki, arXiv:2602.20238, Theorem 3, for the planar code with the printed circuit):

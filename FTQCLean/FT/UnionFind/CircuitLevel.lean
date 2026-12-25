@@ -149,10 +149,10 @@ theorem failProb_le_of_forall {dec : Decoder (problem b m T)}
       (∀ ε, (matchingGraph b m T).IsUnionFind ε ⟨dec'.decode ε⟩) →
       eventProb w (fun Φ => ∃ f : (circuit b m T).Mech → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧ ∃ ε ⊆ Φ,
         (problem b m T).L *ᵥ (f + dec'.decode ε ((problem b m T).H *ᵥ f)) ≠ 0) ≤ B) :
-    failProb dec w ≤ B := by
+    dec.failProb w ≤ B := by
   obtain ⟨dec', hdec', h0⟩ := exists_erasureDecoder hdec
   refine le_trans ?_ (h dec' hdec')
-  unfold failProb
+  rw [hdec.isConsistent.failProb_eq]
   rw [sum_filter_eq_eventProb]
   refine eventProb_mono hw0 fun Φ hΦ => ⟨F2.indicator Φ, fun μ hμ => ?_, ∅, empty_subset _, ?_⟩
   · by_contra hn
@@ -188,8 +188,8 @@ theorem tvDist_unionFind_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
     tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel
         dec 0 (inputState b m T) w) (delta (some 0)) ≤
       (T + 1) * (p / (1 / (36 * 240 ^ 6))) ^ (((m + 1 : ℕ) : ℝ) / 6) :=
-  (tvDist_mixedDecodedOutLaw_le_of_det _ _ _ hdec.isConsistent _ 0 0 cleanDetObsProb_eq hw.nonneg
-    hw.sum_eq_one).trans (failProb_le_of_forall hdec hw.nonneg fun _ h =>
+  (tvDist_decodedLaw_eq dec hw.nonneg hw.sum_eq_one).trans_le
+    (failProb_le_of_forall hdec hw.nonneg fun _ h =>
       localStochastic_unionFind_fail_le hm h hw hp0 hp)
 
 /-! ### Depolarizing noise -/
@@ -266,7 +266,7 @@ theorem tvDist_memoryLaw_unionFind_le (hm : 1 ≤ m) {dec : Decoder (problem b m
     tvDist (memoryLaw p h dec) (delta (some 0)) ≤
       (T + 1) * (p / (1 / (48 / 5 * 240 ^ 6))) ^ (((m + 1 : ℕ) : ℝ) / 6) := by
   have hp1 : p ≤ 1 := hp.le.trans (by norm_num)
-  refine (tvDist_memoryLaw_le hp0 hp1 hh (hhp.trans hp1) hdec.isConsistent).trans
+  refine (tvDist_memoryLaw_eq hp0 hp1 hh (hhp.trans hp1) dec).trans_le
     (failProb_le_of_forall hdec (fun Φ => ?_) fun _ h' =>
       depolarizing_unionFind_fail_le hm h' hp0 hp hh hhp)
   exact ((circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp0 hh) fun n => by
@@ -314,10 +314,10 @@ theorem prob_unionFind_errors_le_rpow (hm : 1 ≤ m) {dec : Decoder (problem b m
 the fault set. -/
 theorem failProb_le_eventProb (dec : Decoder (problem b m T))
     {w : Finset (circuit b m T).Mech → ℝ} (hw0 : ∀ Φ, 0 ≤ w Φ) :
-    failProb dec w ≤ eventProb w (fun Φ => ∃ f : (circuit b m T).Mech → F2,
+    ∑ E with (problem b m T).L *ᵥ (F2.indicator E + dec.decode ((problem b m T).H *ᵥ
+        F2.indicator E)) ≠ 0, w E ≤ eventProb w (fun Φ => ∃ f : (circuit b m T).Mech → F2,
       (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧
         (problem b m T).L *ᵥ (f + dec.decode ((problem b m T).H *ᵥ f)) ≠ 0) := by
-  unfold failProb
   rw [sum_filter_eq_eventProb]
   refine eventProb_mono hw0 fun Φ hΦ => ⟨F2.indicator Φ, fun μ hμ => ?_, hΦ⟩
   by_contra hn
@@ -347,9 +347,9 @@ theorem tvDist_unionFind_errors_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)
     tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel
         dec 0 (inputState b m T) w) (delta (some 0)) ≤
       (T + 1) * (p / (1 / (36 * (4 * 479 ^ 20)))) ^ (((m + 1 : ℕ) : ℝ) / 2) :=
-  (tvDist_mixedDecodedOutLaw_le_of_det _ _ _ hdec.isConsistent _ 0 0 cleanDetObsProb_eq hw.nonneg
-    hw.sum_eq_one).trans ((failProb_le_eventProb dec hw.nonneg).trans
-      (localStochastic_unionFind_errors_le hm hdec hw hp0 hp))
+  (tvDist_decodedLaw_eq dec hw.nonneg hw.sum_eq_one).trans_le
+    (hdec.isConsistent.failProb_eq.trans_le ((failProb_le_eventProb dec hw.nonneg).trans
+      (localStochastic_unionFind_errors_le hm hdec hw hp0 hp)))
 
 /-- **The threshold theorem with exponent `d / 2` for depolarizing noise**, for the output law of
 the noisy circuit, with `p_th = 5 / (48 · 4 · 479 ^ 20)`. -/
@@ -360,9 +360,10 @@ theorem tvDist_memoryLaw_unionFind_errors_le (hm : 1 ≤ m) {dec : Decoder (prob
       (T + 1) * (p / (1 / (48 / 5 * (4 * 479 ^ 20)))) ^ (((m + 1 : ℕ) : ℝ) / 2) := by
   have hp1 : p ≤ 1 := hp.le.trans (by norm_num)
   have hw0 := (isLocationStochastic_depolWeight (b := b) (m := m) (T := T) hp0 hp1 hh hhp).nonneg
-  exact (tvDist_memoryLaw_le hp0 hp1 hh (hhp.trans hp1) hdec.isConsistent).trans
-    ((failProb_le_eventProb dec hw0).trans (prob_unionFind_errors_le_rpow hm hdec hw0
-      (by norm_num) (isLocalStochastic_pushWeight_depolWeight hm hp0 hp1 hh hhp) rfl hp0 hp))
+  exact (tvDist_memoryLaw_eq hp0 hp1 hh (hhp.trans hp1) dec).trans_le
+    (hdec.isConsistent.failProb_eq.trans_le ((failProb_le_eventProb dec hw0).trans
+      (prob_unionFind_errors_le_rpow hm hdec hw0 (by norm_num)
+        (isLocalStochastic_pushWeight_depolWeight hm hp0 hp1 hh hhp) rfl hp0 hp)))
 
 /-! ### The number of rounds of growth -/
 

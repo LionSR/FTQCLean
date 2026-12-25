@@ -150,12 +150,11 @@ theorem IsInjectionInput.cleanDetObsProb_eq_zero {ψ : (Qubit m T → F2) → �
 /-- The noiseless law of the logical operator in the injection experiment. -/
 noncomputable def injectedIdealLaw (b : CheckBasis) (m T : ℕ) (ψ : (Qubit m T → F2) → ℂ) :
     (Fin 1 → F2) → ℝ :=
-  cleanObsLaw (circuit b m T).flat (injDetectors b m T) (vecMulVec ψ (star ψ)) 0
+  cleanObsLaw (circuit b m T).flat (injDetectors b m T) (vecMulVec ψ (star ψ))
 
 theorem IsInjectionInput.isProbDist {ψ : (Qubit m T → F2) → ℂ} (h : IsInjectionInput b m T ψ) :
     IsProbDist (injectedIdealLaw b m T ψ) :=
-  isProbDist_cleanObsLaw _ (circuit b m T).measHermitian_flat _ h.norm 0
-    h.cleanDetObsProb_eq_zero
+  isProbDist_cleanObsLaw _ (circuit b m T).measHermitian_flat _ h.norm
 
 /-- The Pauli operator of the basis `b` on the corner qubit. -/
 def cornerOp (b : CheckBasis) (m T : ℕ) : Pauli (Qubit m T) := startOp b (Pi.single (.h 0 0) 1)
@@ -371,8 +370,8 @@ theorem tvDist_injectedLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm
       injectionError m T p := by
   have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp.le hp.le)
     fun n => by unfold strength; split_ifs <;> linarith
-  exact (tvDist_mixedDecodedOutLaw_le _ _ _ hdec.1 _ 0 hψ.cleanDetObsProb_eq_zero hψ.isProbDist
-    hw.nonneg hw.sum_eq_one).trans (injectionFail_le hp hp0 hm hdec)
+  exact (tvDist_mixedDecodedOutLaw_le _ _ _ dec hψ.cleanDetObsProb_eq_zero hψ.isProbDist
+    hw.nonneg hw.sum_eq_one).trans (hdec.1.failProb_eq.trans_le (injectionFail_le hp hp0 hm hdec))
 
 /-- **A noisy raw state adds its error**: if the input `σ` is within trace distance `ε` of the
 input state `ψ`, the law of the decoded logical operator is within `ε + injectionError m T p`. -/

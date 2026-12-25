@@ -234,7 +234,8 @@ theorem mem_cornerLinks (hm : 2 ≤ m) {a : ℤ × ℤ × ℤ} (ha : a ∈ start
 /-- The probability that the decoder of the injection experiment flips the logical operator, for
 depolarizing noise of rate `p` on every operation. -/
 noncomputable def injectionFail (p : ℝ) (dec : Decoder (injProblem b m T)) : ℝ :=
-  ComposableFT.failProb dec ((circuit b m T).depolWeight (strength p p))
+  ∑ E with (injProblem b m T).L *ᵥ (F2.indicator E + dec.decode ((injProblem b m T).H *ᵥ
+    F2.indicator E)) ≠ 0, (circuit b m T).depolWeight (strength p p) E
 
 /-- The boundary vertices far from the corner contribute a geometric series. -/
 theorem sum_cornerDist_le {ρ : ℝ} (hρ0 : 0 < ρ) (hρ : ρ ≤ 1 / 8) :
@@ -398,7 +399,7 @@ theorem injectionFail_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 2 
     (fun a ha _ l hl hend hlk h2 => mem_cornerLinks hm ha hl hend hlk h2) hdec hw
     one_le_two (injGraph_rate_le hp (by omega)) hρ0 (by linarith) hsum (by positivity)
     (fun u x _ => hK _)
-  unfold injectionFail ComposableFT.failProb
+  unfold injectionFail
   rw [sum_filter_eq_eventProb]
   refine key.trans ?_
   have hN := sum_cornerLinks_le (b := b) (m := m) (T := T) hp (by omega)

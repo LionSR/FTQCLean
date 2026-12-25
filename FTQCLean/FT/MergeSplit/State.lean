@@ -216,11 +216,11 @@ theorem IsSurgeryInput.cleanDetObsProb_eq_zero (h : IsSurgeryInput b m T k ψ)
 /-- The ideal joint law of the two logical operators and of the outcome. -/
 noncomputable def idealSurgeryLaw (b : CheckBasis) (m T k : ℕ) (ψ : (Qubit m T → F2) → ℂ) :
     (Fin 3 → F2) → ℝ :=
-  cleanObsLaw (circuit b m T).flat (surgeryDetectors b m T k) (vecMulVec ψ (star ψ)) 0
+  cleanObsLaw (circuit b m T).flat (surgeryDetectors b m T k) (vecMulVec ψ (star ψ))
 
 theorem IsSurgeryInput.isProbDist (h : IsSurgeryInput b m T k ψ) :
     IsProbDist (idealSurgeryLaw b m T k ψ) :=
-  isProbDist_cleanObsLaw _ (circuit b m T).measHermitian_flat _ h.norm 0 h.cleanDetObsProb_eq_zero
+  isProbDist_cleanObsLaw _ (circuit b m T).measHermitian_flat _ h.norm
 
 /-- The law of the decoded values of the two logical operators and of the outcome, by the Born rule
 for the noisy circuit. -/
@@ -249,12 +249,11 @@ theorem tvDist_surgeryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hk : k 
   classical
   have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp.le hp.le)
     fun n => by unfold strength; split_ifs <;> linarith
-  refine (tvDist_mixedDecodedOutLaw_le _ _ _ hdec.1 _ 0 hψ.cleanDetObsProb_eq_zero hψ.isProbDist
+  refine (tvDist_mixedDecodedOutLaw_le _ _ _ dec hψ.cleanDetObsProb_eq_zero hψ.isProbDist
     hw.nonneg hw.sum_eq_one).trans ?_
-  have h1 : failProb dec ((circuit b m T).depolWeight (strength p p)) ≤
+  have h1 : dec.failProb ((circuit b m T).depolWeight (strength p p)) ≤
       ∑ j : Fin 3, surgeryFail p dec j := by
-    unfold ComposableFT.failProb
-    rw [sum_filter_eq_eventProb]
+    rw [hdec.1.failProb_eq, sum_filter_eq_eventProb]
     refine eventProb_le_sum hw.nonneg univ (fun j Φ =>
       ((surgeryProblem b m T k).L *ᵥ (F2.indicator Φ +
         dec.decode ((surgeryProblem b m T k).H *ᵥ F2.indicator Φ))) j ≠ 0) (fun Φ h => ?_)
@@ -506,7 +505,7 @@ theorem idealSurgeryLaw_eq (hk : k < m) (h : IsSurgeryInput b m T k ψ) (o : Fin
       show ((-1 : ℂ) ^ (s ⬝ᵥ o).val) = (((-1 : ℝ) ^ (s ⬝ᵥ o).val : ℝ) : ℂ) by push_cast; rfl,
       Complex.re_ofReal_mul]
     rfl
-  refine Eq.trans hborn ?_
+  refine Eq.trans ((cleanObsLaw_apply h.cleanDetObsProb_eq_zero o).trans hborn) ?_
   rw [show ((2 : ℂ) ^ Fintype.card (Fin 3))⁻¹ = (((8 : ℝ)⁻¹ : ℝ) : ℂ) by
     rw [Fintype.card_fin]; push_cast; norm_num, Complex.re_ofReal_mul, Complex.re_sum,
     sum_congr rfl fun s _ => hterm s]
@@ -656,12 +655,11 @@ theorem IsPreservedInput.cleanDetObsProb_eq_zero (hk : k < m) (h : IsPreservedIn
 /-- The ideal law of the preserved logical operator. -/
 noncomputable def idealPreservedLaw (b : CheckBasis) (m T : ℕ) (hk : k < m)
     (ψ : (Qubit m T → F2) → ℂ) : (Fin 1 → F2) → ℝ :=
-  cleanObsLaw (circuit b m T).flat (pairDetectors b m T hk) (vecMulVec ψ (star ψ)) 0
+  cleanObsLaw (circuit b m T).flat (pairDetectors b m T hk) (vecMulVec ψ (star ψ))
 
 theorem IsPreservedInput.isProbDist (hk : k < m) (h : IsPreservedInput b m T k ψ) :
     IsProbDist (idealPreservedLaw b m T hk ψ) :=
-  isProbDist_cleanObsLaw _ (circuit b m T).measHermitian_flat _ h.norm 0
-    (h.cleanDetObsProb_eq_zero hk)
+  isProbDist_cleanObsLaw _ (circuit b m T).measHermitian_flat _ h.norm
 
 /-- **The ideal law of the preserved operator** is its law in the input state `ψ`: the operator is
 the product of the logical operators of the basis `b` of the two patches, with the data qubits of
@@ -690,10 +688,11 @@ theorem tvDist_preservedLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 4900) (hk :
       4 * (T + 2) * (m + 1) * √(p * 4900) ^ (m + 1) / (1 - √(p * 4900)) := by
   have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp.le hp.le)
     fun n => by unfold strength; split_ifs <;> linarith
-  have h1 : failProb dec ((circuit b m T).depolWeight (strength p p)) = preservedFail p dec := by
-    unfold ComposableFT.failProb preservedFail
+  have h1 : dec.failProb ((circuit b m T).depolWeight (strength p p)) = preservedFail p dec := by
+    rw [hdec.1.failProb_eq]
+    unfold preservedFail
     rw [sum_filter_eq_eventProb]
-  exact (tvDist_mixedDecodedOutLaw_le _ _ _ hdec.1 _ 0 (hψ.cleanDetObsProb_eq_zero hk)
+  exact (tvDist_mixedDecodedOutLaw_le _ _ _ dec (hψ.cleanDetObsProb_eq_zero hk)
     (hψ.isProbDist hk) hw.nonneg hw.sum_eq_one).trans
       (h1.le.trans (preservedFail_le hp hp0 hk hdec))
 
