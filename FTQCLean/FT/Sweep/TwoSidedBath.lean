@@ -22,7 +22,7 @@ trace norm at most `((1 + q_v e^{q_v²}) (1 + p)² − 1)^#Q` (Lemma 7).
 -/
 
 open Finset Matrix Complex HistoryState
-open scoped InnerProductSpace
+open scoped InnerProductSpace Matrix.Norms.L2Operator
 
 namespace HistoryState
 
@@ -426,5 +426,46 @@ theorem sum_Yterm {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
     (fun rs => msupp_corrPaths M ℓ N Q₃ rs) hk, pairHist_kernel_sum, hc, hc]
   simp only [pairHist_sum_left, pairHist_sum_right, red_sum]
   exact sum_congr rfl fun S _ => sum_comm
+
+/-- The locations of a term: those of the edges, of the ket and of the bra. -/
+def locs (i : Finset (Finset (Fin T × Slot L)) × Finset (Fin T × Slot L) ×
+    Finset (Fin T × Slot L)) : Fin 3 → Finset (Fin T × Slot L) :=
+  ![i.1.biUnion id, i.2.1, i.2.2]
+
+/-- **The sums of the terms whose locations cover `Q`** have trace norm at most
+`((1 + q_v e^{q_v²}) (1 + p)² − 1)^#Q` (`docs/research/noncommuting_bath_proof.md`, Lemma 7). -/
+theorem traceNorm_cover_le {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
+    {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
+    (f : Fin T × Slot L → H) {qv : ℝ} (hqv0 : 0 ≤ qv) (hqv1 : qv ≤ 1)
+    (hf : ∀ x, 160 * ∑ m, ‖⟪f x, f m⟫_ℂ‖ ≤ qv ^ 2) (ψ : (Toric.Edge L → F2) → ℂ)
+    (hψ : star ψ ⬝ᵥ ψ = 1) {Q : Finset (Fin T × Slot L)} (hQ : Q ⊆ univ \ forcedLocs F) :
+    rectangularTraceNorm (∑ i ∈ univ.filter fun i => Q ⊆ univ.biUnion (locs i),
+      Yterm M ℓ N f ψ i) ≤ ((1 + qv * Real.exp (qv ^ 2)) * (1 + p) * (1 + p) - 1) ^ #Q := by
+  classical
+  apply rectangularTraceNorm_le_of_forall_contraction
+  intro U hU
+  rw [conjTranspose_sum, Matrix.sum_mul, trace_sum]
+  have h := UnionCover.norm_sum_cover_le (fun j i => locs i j)
+    (fun i => ((Yterm M ℓ N f ψ i)ᴴ * U).trace) ![qv * Real.exp (qv ^ 2), p, p]
+    (univ \ forcedLocs F) ?_ hQ
+  · simpa [Fin.prod_univ_three, mul_assoc] using h
+  intro Qs hQs
+  have e1 : (univ.filter fun i : Finset (Finset (Fin T × Slot L)) × Finset (Fin T × Slot L) ×
+      Finset (Fin T × Slot L) => ∀ j, Qs j ⊆ locs i j) = univ.filter fun i =>
+        Qs 0 ⊆ i.1.biUnion id ∧ Qs 1 ⊆ i.2.1 ∧ Qs 2 ⊆ i.2.2 := by
+    refine filter_congr fun i _ => ?_
+    simp [Fin.forall_fin_succ, locs]
+  rw [e1, ← trace_sum, ← Matrix.sum_mul, ← conjTranspose_sum, sum_Yterm]
+  refine (norm_trace_mul_le_l2_opNorm_mul_rectangularTraceNorm _ _).trans ?_
+  rw [rectangularTraceNorm_conjTranspose]
+  have hb := traceNorm_charPairs_le M ℓ N (charBounded_cover f hqv0 hqv1 hf (Qs 0)) f (Qs 0)
+    (hQs 1) (hQs 2) ψ hψ
+  have h0 := rectangularTraceNorm_nonneg (red (pairHist (fun w w' => coverKernel f (Qs 0) w w' *
+      vacKernel (letterCoupling (restrictTo f (Qs 0))) w w') (corrPaths M ℓ N (Qs 1))
+        (corrPaths M ℓ N (Qs 2)) (withBath ψ fun _ => 1)))
+  simp only [Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
+    Matrix.cons_val_two, Matrix.tail_cons]
+  rw [mul_assoc]
+  nlinarith
 
 end LocalDecoder.Sweep.Circuit
