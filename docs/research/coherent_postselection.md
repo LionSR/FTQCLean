@@ -462,3 +462,78 @@ B2 (`CoherentNoThreshold`) already has the abstract mechanism. A local version w
 circuit model with qubit-indexed baths and the relay through a concrete check schedule. The
 library's coherent model has no per-qubit bath locality, so this is a new model. It is large,
 and I do not propose it.
+
+## (F) AGP's architecture (bounded postselection with repeat-until-success) under coherent noise with a bath (paper)
+
+Status: paper only, 2026-12-25. The verdict is a one-level proof sketch. Repeat-until-success
+removes the multiplicative problem of (D).
+
+### (1) The model
+
+* The noise is Gottesman's locally bounded coherent model with one arbitrary bath (`QNoise`), or
+  Terhal–Burkard's, which is a special case.
+* An **ancilla factory** makes at most `N` attempts.
+  * **An attempt** is a postselected circuit of bounded size `L`, for instance a level-`k`
+    `C1`-protected preparation with every detection postselected. Its size depends on `q` and
+    `k`, not on the computation.
+  * The attempt's result is a Kraus pair on system ⊗ bath: `T_acc` (all detections trivial)
+    and `T_rej` (some detection fired). The discarded ancilla qubits and all records go into the
+    bath.
+  * The factory runs attempts until the first acceptance; with no acceptance in `N` attempts it
+    reports a failure.
+  * The circuit is therefore **adaptive**: a Kraus tree branching on the attempt outcomes.
+* Within one factory the records are never read by the rest of the computation. So the whole
+  factory is a single operator into system ⊗ (bath ⊗ record), with the record `j` of the
+  accepting attempt kept coherently in the bath:
+  `V_F = Σ_{j ≤ N} T_acc^{(j)} T_rej^{(j−1)} ⋯ T_rej^{(1)} ⊗ |j⟩ + (failure branch) ⊗ |fail⟩`.
+  `V_F` is a contraction.
+
+### (2) The one-level statement
+
+* **(a) Rejection is bounded in operator norm.** The ideal attempt is accepted with certainty for
+  every bath state. A1, in operator form, gives `‖T_rej‖ ≤ r := (1 + q)^L − 1`, for every input
+  state of the bath. The bound is state-independent, so it holds after any history.
+* **(b) Accepted part.** Suppose fault paths with at most `t` faults give "ideal ancilla ⊗ bath
+  junk" for every bath input (the fault-distance property of the attempt circuit). Then
+  `T_acc = ideal ⊗ c + B` with `‖B‖ ≤ β := C(L, t + 1) (2eq)^{t+1}`, by A2's count, here
+  without division, as an operator bound.
+* **(c) Factory lemma.** With `G_F := ideal ⊗ (Σ_j c_j ⊗ |j⟩)`, where `c_j` absorbs the bath
+  action of the earlier rejected attempts,
+  `‖V_F − G_F‖ ≤ Σ_{j ≥ 1} r^{j−1} β + r^N ≤ β / (1 − r) + r^N`.
+  * The factor `1/√p_acc` of A2 appears here as the geometric factor `1/(1 − r)`.
+  * `p_acc` per attempt is at least `1 − r²`, a constant, for bounded `L`.
+* **(d) Composition.** `V_F` is a contraction whose ideal part is the ideal preparation tensored
+  with a bath operator, and its deviation is at most `q₁ := β/(1 − r) + r^N`. So the factory is a
+  location of the coherent model (`QNoise`) with amplitude `q₁`, and the threshold theorem for
+  coherent towers (`exists_level_wrongProbQ_exact`, any `FaultWeights`) applies to a tower whose
+  preparation locations are such factories, if `q₁ < 1/cohX`.
+* **(e) Locality.** The bath may correlate factories with each other and with the rest. That is
+  allowed by the model, because `QNoise` permits an arbitrary bath with memory.
+
+### (3) Where the multiplicative problem of (D) enters: it does not
+
+* In (D) and (E) one postselected unit grows with the computation, so the computation's own
+  output is conditioned on an exponentially unlikely event. Only multiplicative control would do.
+* With repeat-until-success, every postselected unit is bounded, and the factory as a whole is
+  (up to `r^N`) *not* postselected: it always ends with an accepted ancilla.
+* All bounds in (a)–(c) are additive and in operator norm, valid for every bath state. No
+  normalization by a small acceptance probability occurs. The bath's freedom to bias acceptance
+  costs it amplitude in every attempt (`‖T_rej‖ ≤ r < 1`), so repetition does not help it.
+* The (E) construction fails here, as noted there: `M` is bounded per attempt.
+
+### (4) Verdict
+
+* **One level: proof sketch, plausibly formalizable** in about 250–350 lines.
+  * the abstract factory lemma (c);
+  * the operator forms of A1 and A2;
+  * instantiation of (b) via the fault-distance property (as in `CultivationCoherent`);
+  * the construction of the `QNoise` location (d).
+* AGP's architecture therefore has a threshold under coherent noise with a bath, *provided* two
+  modelling steps hold.
+  * The factory output must be a location type of a library tower.
+  * The teleported `C2` computation must be a coherent tower to which `exists_level_wrongProbQ_exact`
+    applies.
+  * AGP's `C2` layer with teleported gates is not literally the library's Steane–Clifford tower,
+    so that identification is the remaining modelling step. It is not a mathematical obstruction.
+* **No obstruction or counterexample** appears in this architecture.
+* (E) is consistent with this: it needs unbounded postselected units.
