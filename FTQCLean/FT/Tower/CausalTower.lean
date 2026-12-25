@@ -21,7 +21,7 @@ On the logical record `κ`, the faults `G κ` of the level `k + 1` are turned in
 level `k` (`CTower.simJ`) by the two steps of `MInj.bornLawI_inj`, both made explicit:
 
 * the faults of the injection encoders act on their blocks as a Pauli frame, moved to the
-  transversal wait of the first location on the register qubit (`CFrame.injF2`, a function of
+  transversal wait of the first location on the register qubit (`MInj.injF2`, a function of
   `G κ` on the encoders, owned by locations of minimal rank);
 * Lemma 14.5 run in time order (`CFrame.simG` of `FTQCLean.FT.Tower.CausalFrame`), with the
   flags of the slice `κ`, followed by the removal of the trivial faults at the good locations.
@@ -166,21 +166,6 @@ section Inj
 
 variable {Out R : Type} [Fintype R] [DecidableEq R]
 
-/-- The Pauli frame of the faults of the injection encoders. -/
-noncomputable def injFr (C : STower.Circuit Out) (ι : R → C.Q)
-    (F : (preCat (sft C) (injPre C ι)).L → Fault) :=
-  frun (injPre C ι).basis (fun _ => false) (fun _ => false) (F ∘ Sum.inl) (injPre C ι).prog 0
-
-/-- **The faults of `FT(C)` after an injection prefix**: the faults `F` of `FT(C)`, and the Pauli
-frame of the faults of the encoder of every register qubit `r` on the transversal wait of the
-first location `wl r` on it (as in `MInj.bornLawI_inj`). -/
-noncomputable def injF2 (C : STower.Circuit Out) (ι : R → C.Q) (wl : R → C.L)
-    (F : (preCat (sft C) (injPre C ι)).L → Fault) : (sft C).L → Fault :=
-  F ∘ Sum.inr + ∑ k ∈ (Finset.univ : Finset (R × Fin 7)),
-    (Pi.single (gs C.prog (wl k.1) (Sum.inr (false, k.2)))
-      (mkF ((injFr C ι F).1.v (dB C (ι k.1), k.2)) ((injFr C ι F).2.v (dB C (ι k.1), k.2))) :
-        (sft C).L → Fault)
-
 /-- **The faults of `C` simulating the faults `F` of `FT(C)` with an injection prefix**: the
 deterministic Lemma 14.5 (`CFrame.simG`) of `injF2`, confined to the bad locations. -/
 noncomputable def injG (C : STower.Circuit Out) (ι : R → C.Q) (wl : R → C.L)
@@ -202,72 +187,10 @@ theorem bornLawI_injG [DecidableEq Out] {C : STower.Circuit Out} {ι : R → C.Q
     (hF : ∀ s, s ∉ Φ → F s = 0) :
     bornLawI C (embed ι σ) (injG C ι wl Φ F) =
       bornLawI (preCat (sft C) (injPre C ι)) (embed (injQ C ι) σ) F := by
-  classical
-  obtain ⟨Fr, hFr⟩ : ∃ Fr, Fr = frun (injPre C ι).basis (fun _ => false) (fun _ => false)
-      (F ∘ Sum.inl) (injPre C ι).prog 0 := ⟨_, rfl⟩
-  let site : R × Fin 7 → (sft C).L := fun k => gs C.prog (wl k.1) (Sum.inr (false, k.2))
-  let qb : R × Fin 7 → (sft C).Q := fun k => (dB C (ι k.1), k.2)
-  let e : R × Fin 7 → Fault := fun k => mkF (Fr.1.v (qb k)) (Fr.2.v (qb k))
-  let F2 : (sft C).L → Fault := F ∘ Sum.inr + ∑ k ∈ Finset.univ, Pi.single (site k) (e k)
-  have hqb : Function.Injective qb := by
-    intro k k' h
-    have h1 := congrArg Prod.fst h
-    have h2 := congrArg Prod.snd h
-    exact Prod.ext (hι (Sum.inl_injective h1)) h2
-  have hfr : ∀ z, (∀ r, z.1 = dB C (ι r) → ∀ k, F (Sum.inl (r, k)) = 0) →
-      Fr.1.v z = false ∧ Fr.2.v z = false := fun z hz => by
-    rw [hFr]
-    exact epre_frame (dB_injective hι) (F ∘ Sum.inl) z hz
-  have hpair : ∀ w : PV (sft C).Q, spair Fr w = ∑ k, eterm (e k) (qb k) w := by
-    intro w
-    have h0 : spair Fr w = ∑ z, (Fr.1.v z * w.2.2 z + Fr.2.v z * w.2.1 z) := by
-      rw [spair, dotProduct, dotProduct, ← Finset.sum_add_distrib]
-    rw [h0]
-    refine (Fintype.sum_of_injective qb hqb _ _ (fun z hz => ?_) fun k => ?_).symm
-    · have := hfr z fun r hr => absurd ⟨(r, z.2), Prod.ext hr.symm rfl⟩ hz
-      rw [this.1, this.2]
-      rfl
-    · simp only [eterm, e, mkF]
-      ring
-  have hhad : ∀ k, (sft C).had (site k) = false := fun k => by
-    change isHAt C.prog C.had (wl k.1) = false
-    simp [isHAt, hh]
-  have hph : ∀ k, (sft C).ph (site k) = false := fun k => by
-    change isHAt C.prog C.ph (wl k.1) = false
-    simp [isHAt, hp]
-  have hheis : ∀ c, (sft C).heis F2 c = ((sft C).heis (F ∘ Sum.inr) c).map
-      fun w => (w.1 + sgn4 (∑ k, eterm (e k) (qb k) w), w.2) := fun c =>
-    sback_addWaits (sft C).nodup site qb (fun k => firstOn_ft (hwl k.1) k.2) _ _ _ _ c hhad
-      hph _ e Finset.univ _
-  have hlaw : bornLawI (preCat (sft C) (injPre C ι)) (embed (injQ C ι) σ) F =
-      bornLawI (sft C) ((injPre C ι).out (embed (injQ C ι) σ)) F2 := by
-    refine bornLawI_preCat _ _ _ F _ F2 fun c => ?_
-    congr 1
-    rw [hheis c]
-    rcases (sft C).heis (F ∘ Sum.inr) c with _ | w
-    · simp [Pre.back, sback_none, pmatO]
-    · rw [Pre.back_frame, ← hFr, Pre.back, ← sback_addPh, ← Pre.back, ← Pre.trace_out,
-        hpair]
-      simp only [addPh, Option.map_some]
-  have hF2 : ∀ s, s ∉ phiS C wl Φ → F2 s = 0 := by
-    intro s hs
-    have h1 : F (Sum.inr s) = 0 := hF _ fun h => hs (mem_phiS_of_inr h)
-    simp only [F2, Pi.add_apply, Function.comp_apply, h1, zero_add, Finset.sum_apply]
-    refine Finset.sum_eq_zero fun k _ => ?_
-    by_cases hk : s = site k
-    · rw [hk, Pi.single_eq_same]
-      have hz : ∀ k', F (Sum.inl (k.1, k')) = 0 := fun k' =>
-        hF _ fun h => hs (hk ▸ mem_phiS_of_wait h k.2)
-      have := hfr (qb k) fun r hr k' => by
-        rw [← dB_injective hι hr]
-        exact hz k'
-      simp only [e, this.1, this.2, mkF_ff]
-    · exact Pi.single_eq_of_ne hk _
-  subst hFr
-  obtain ⟨hG, hfr⟩ := frame_simG C hF2
+  obtain ⟨hG, hfr⟩ := frame_simG C (injF2_eq_zero hι hF)
   exact (bornLawI_sft_of_G (simIn_inj hι hS σ)
     ((injPre C ι).isDensity_out (isDensity_embed (injQ_injective hι) hσ))
-    (isDensity_embed hι hσ) _ hG hfr).trans hlaw.symm
+    (isDensity_embed hι hσ) _ hG hfr).trans (bornLawI_injF2 hι hwl hh hp σ F).symm
 
 end Inj
 
@@ -291,7 +214,7 @@ noncomputable def simJ (lv : JLevel A R) (Φ : Finset lv.next.B.L)
     (G : (A.C.L → Bool) → lv.next.B.L → Fault) (κ : A.C.L → Bool) (l : lv.B.L) : Fault :=
   if l ∈ badX (fixT lv.B lv.regT).nodup (phiS (fixT lv.B lv.regT) lv.wl Φ) then
     CFrame.simG (fixT lv.B lv.regT).nodup lv.B.basis (lv.hadK κ) (lv.phK κ)
-      (phiS (fixT lv.B lv.regT) lv.wl Φ) (CFrame.injF2 (fixT lv.B lv.regT) lv.ι lv.wl (G κ)) l
+      (phiS (fixT lv.B lv.regT) lv.wl Φ) (MInj.injF2 (fixT lv.B lv.regT) lv.ι lv.wl (G κ)) l
   else 0
 
 omit [Fintype Out] [DecidableEq Out] in
@@ -315,13 +238,13 @@ theorem simJ_causal {lv : JLevel A R} (hg : JGood A lv) {Φ : Finset lv.next.B.L
       (fun l' hl' => hg.flags κ κ' l' fun i hi => h i (lt_of_lt_of_le hi hl')) fun s hs => ?_
     have h1 : G κ (Sum.inr s) = G κ' (Sum.inr s) :=
       hG κ κ' (Sum.inr s) fun i hi => h i (lt_of_lt_of_le hi hs)
-    have h2 : CFrame.injFr (fixT lv.B lv.regT) lv.ι (G κ) =
-        CFrame.injFr (fixT lv.B lv.regT) lv.ι (G κ') := by
-      unfold CFrame.injFr
+    have h2 : MInj.injFr (fixT lv.B lv.regT) lv.ι (G κ) =
+        MInj.injFr (fixT lv.B lv.regT) lv.ι (G κ') := by
+      unfold MInj.injFr
       congr 1
       funext x
       exact hG κ κ' (Sum.inl x) fun i hi => h i (lt_of_lt_of_le hi (hg.minr x.1 l))
-    unfold CFrame.injF2
+    unfold MInj.injF2
     rw [h2]
     change G κ (Sum.inr s) + _ = G κ' (Sum.inr s) + _
     rw [h1]
