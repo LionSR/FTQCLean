@@ -413,6 +413,23 @@ noncomputable def toomLindbladian (γ : Cell 4 L → Bool × Bool → ℝ) :
     Op (Face L) →ₗ[ℂ] Op (Face L) :=
   generatorHom evPauli evCond (evRate γ)
 
+/-- On code states the evolution is the mixture of Pauli errors with the weights `weight γ t`. -/
+theorem evolve_eq_mix (γ : Cell 4 L → Bool × Bool → ℝ) {t : ℝ} (ht : 0 ≤ t) {ρ : Op (Face L)}
+    (hρ : ρᴴ = ρ) (hfix : ∀ z, pauli (check z) * ρ = ρ) :
+    evolve (toomLindbladian γ) t ρ = MasterEquation.mix ρ (weight γ t) := by
+  have hcond : ∀ j : Ev L, Fixed ρ (evCond j) := by
+    rintro (⟨b, c⟩ | z) y hy
+    · simp only [evCond] at hy
+      split_ifs at hy
+      · obtain ⟨i, -, rfl⟩ := List.mem_map.1 hy
+        exact hfix _
+      · exact absurd hy List.not_mem_nil
+    · exact absurd hy List.not_mem_nil
+  have hsol := isSolution_evolve (toomLindbladian γ) ρ
+  have hmix := solution_eq hρ hcond (evRate γ)
+    (fun j a => (evStep_singleton j a).trans (by congr!)) hsol.1 hsol.2 ht
+  exact hmix
+
 /-- **Toom's rule in continuous time makes the four-dimensional toric code a quantum memory with a
 local master equation that does not depend on time.**
 
@@ -424,9 +441,10 @@ the recovery `𝓡 = toomRecovery` is a fixed channel. So the memory time is exp
 
 *Sources.* F. Pastawski, L. Clemente and J. I. Cirac, arXiv:1010.2901, equations (36)–(38), propose
 `dρ/dt = 𝓛 ρ = Γ 𝓛_4DToom ρ + Γ_ε 𝓛_dep ρ` with the jumps `Z_f P_f` and `X_f Q_f`, and find by
-simulation that the memory time grows exponentially below a critical rate. N. Drechsler, Y. Oreg and
-D. Aharonov, arXiv:2610.05589, Section 1.5.3, on this rule: "Proving memory in the asynchronous
-setting for this model is an open problem".
+simulation that the memory time grows exponentially below a critical rate. We follow their text; the
+projector in their (33) has the wrong type, see `docs/paper-gaps/pcc11_toom_projector_typo.md`.
+N. Drechsler, Y. Oreg and D. Aharonov, arXiv:2610.05589, Section 1.5.3, on this rule: "Proving
+memory in the asynchronous setting for this model is an open problem".
 
 *Limits.* The noise is Pauli noise on single qubits with rates constant in time, for example
 depolarizing noise; no coherent errors and no correlated jumps on several qubits. The measurement
@@ -454,19 +472,7 @@ theorem toom_memory : ∃ p₀ > (0 : ℝ), ∃ Δ b L₀ : ℕ, 0 < Δ ∧ 0 < 
   refine ⟨∑ a with Good a, weight γ t a, ?_, fun ρ hρ hfix => ?_⟩
   · have := sum_filter_add_sum_filter_not univ Good (weight γ t)
     linarith
-  · have hcond : ∀ j : Ev L, Fixed ρ (evCond j) := by
-      rintro (⟨b, c⟩ | z) y hy
-      · simp only [evCond] at hy
-        split_ifs at hy
-        · obtain ⟨i, -, rfl⟩ := List.mem_map.1 hy
-          exact hfix _
-        · exact absurd hy List.not_mem_nil
-      · exact absurd hy List.not_mem_nil
-    have hsol := isSolution_evolve (toomLindbladian γ) ρ
-    have hmix := solution_eq hρ.isHermitian.eq hcond (evRate γ)
-      (fun j a => (evStep_singleton j a).trans (by congr!)) hsol.1 hsol.2 ht.le
-    beta_reduce at hmix
-    rw [hmix]
+  · rw [evolve_eq_mix γ ht.le hρ.isHermitian.eq hfix]
     exact recovery_mix hρ hfix _ h1 Good fun a ha => err_good hρ.isHermitian.eq hfix ha
 
 end SweepRule.Dim

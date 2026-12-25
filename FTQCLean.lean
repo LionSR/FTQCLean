@@ -1975,6 +1975,8 @@ import FTQCLean.Quantum.Code.HammingFive
 import FTQCLean.Clifford.NoisyGates.BiEntanglingCNOT
 import FTQCLean.Quantum.Code.HammingSmall
 import FTQCLean.Quantum.Code.RainsGeneral
+import FTQCLean.Quantum.Code.RainsGeneralEight
+import FTQCLean.Quantum.Code.RainsGeneralNine
 import FTQCLean.Quantum.GateRobustness
 import FTQCLean.FT.SweepRule.Async.Dual
 import FTQCLean.Quantum.Code.HammingCrude
@@ -1988,3 +1990,12 @@ import FTQCLean.Quantum.Code.QHBStep1
 import FTQCLean.FT.SweepRule.Async.Lindblad
 import FTQCLean.FT.Postselection.StabilizerSectors
 import FTQCLean.FT.SweepRule.Async.CodeSpace
+import FTQCLean.FT.Postselection.SlicedRounds
+import FTQCLean.FT.Sweep.FiniteBathMemory
+import FTQCLean.ForMathlib.PowerSeries.ChangeOfVariables
+import FTQCLean.Quantum.Code.QHBLarge
+import FTQCLean.Quantum.Code.QHBStage5Final
+import FTQCLean.Quantum.Code.QHBAll
+import FTQCLean.FT.SweepRule.Async.TracePreserving
+import FTQCLean.Quantum.Code.RainsLift
+import FTQCLean.ForMathlib.PowerSeries.BinomialSubst
