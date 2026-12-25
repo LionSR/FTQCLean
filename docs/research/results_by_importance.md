@@ -124,7 +124,9 @@ and none of this has been refereed.
    is a multiple of the magic state; every attack made only of growth faults and masked parities
    (tree cuts of any shape) is harmless; `VerifiedCat.tree_cut_harmless`: the same at circuit
    level, for every check of `M` grown along a tree, every cut and every number of rounds.
-   Numerically (not in Lean) a cut plus data faults costs at least `d` faults for `k ≤ 2`, and
+   Numerically (not in Lean; an effective model on the real growth tree of the path comb, with
+   cuts, cat sign flips and data errors, `R = 1, 2, 3`) a cut plus data faults costs at least `d`
+   faults for `k ≤ 2`, and
    correcting the comb cut's syndrome needs weight `d − 2` for `k ≤ 8`; whether a constant number of
    rounds suffices for the planar check of `M` remains open. Whether a round
    with a constant number of repetitions of the check of `M` keeps fault distance `2k + 1` is open. `VerifiedCat.octagon_round_accept`: fault-free rounds accept the magic state
