@@ -100,7 +100,17 @@ AKP allow any `H_ij` that "acts collectively on the pair of qubits <ij> and on t
 implicit in (5) itself, and Fellous-Asiani et al. say as much. (Referee E1: an earlier version
 of this note presented the ancilla construction as if it were needed here; it is not.)
 
-### 3.1 Genuinely two-body couplings: mean fields from fresh ancillas
+**Remark (second referee, `docs/research/referee_correlated_noise.md`, commit 8e9aacdb on
+`claude/cubic-barrier-lean`).** This is a remark, not a result: eq. (5) is sharp because a
+uniform coherent field saturates it. In AKP's class the field `Π_i e^{−iτ h_i X_i}` already comes
+from `H_ij = J_ij X_i ⊗ I_j`, or from `J_ij X_i ⊗ Z_{b_ij}` with bath qubits in `|0⟩`, with no
+ancillas. The ancilla version below only strengthens it to bath-free, genuinely two-qubit
+couplings. It needs the scheme to have (a) the logical support idle and (b) a dense set of qubits
+in known unentangled pure states in the same step; schemes can avoid both. In Preskill's model
+ancillas are "closed" except inside their own gadget, which limits (b) to preparation locations.
+The real open problems are those of §4.
+
+### 3.1 Genuinely two-body couplings: mean fields from fresh ancillas (a strengthening)
 
 The content begins in the refined class where every `H_ij` is **genuinely two-body**: traceless
 on each of the two qubits, with no bath operator that could supply a one-body field.
