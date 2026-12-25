@@ -428,6 +428,6 @@ For `d ≤ 2` the statement `threshold` is true, but it is not about a quantum m
 * The threshold `p_d` is explicit and extremely small.
 * A `Y` error counts as two faults, one in each sector. Noise with `Y` errors of probability `q` satisfies the hypothesis with `p = √q`.
 * We do not know whether the proof in Ahn's thesis is complete, since we have not read it. Our proof does not depend on it.
-* The bound is for `T` rounds from the state without errors. Proposition 6.4 of arXiv:2610.05589 is about one encoded step, so it is not literally the theorem here.
+* The bound is for `T` rounds from the state without errors. Proposition 6.4 of arXiv:2610.05589 bounds the failure in one round, given that there was none before, and reads the class with a decoder instead of `L` rounds without faults. So it is not literally the theorem here. What that paper needs after it, a bound linear in the number of rounds, has the same form as ours.
 
 The three-dimensional theorem `SweepRule.sweep_threshold` is kept: it allows all eight sweep directions, and `threshold` has only the direction `(1, …, 1)`.

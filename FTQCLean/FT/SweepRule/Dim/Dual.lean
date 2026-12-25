@@ -234,8 +234,9 @@ holds with `p = √q`, not with `p = q`.
 
 Dennis, Kitaev, Landahl and Preskill (arXiv:quant-ph/0110143, Section X) argue for such a
 threshold for another, isotropic rule; that rule is not in the class. For Toom's rule
-(`isEroding_toomRule`) the bound is imported by arXiv:2610.05589, Proposition 6.4, from Ahn's
-thesis, which we have not read. -/
+(`isEroding_toomRule`) arXiv:2610.05589 imports a bound of this kind, Proposition 6.4, from Ahn's
+thesis, which we have not read. That bound is for one round, given that there was no failure before,
+and it reads the class with a decoder and not with `L` rounds without faults. -/
 theorem threshold_both (hL : 8 ≤ L) (hφ : ∀ t, IsEroding (φ t)) (hψ : ∀ t, IsEroding (ψ t))
     (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p) (hp0 : p ≤ thresholdRate 4) :
     ∑ Φ with ¬ (Success₁ φ Φ (T + L) ∧ Success₂ ψ Φ (T + L)), P Φ ≤ 2 * failureBound T L p := by
