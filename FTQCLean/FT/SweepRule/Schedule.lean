@@ -28,11 +28,10 @@ value, and the next change can come (`reg_age`).
 
 ## Comparison
 
-* `SweepRule.Balanced.no_threshold_periodic`: for the eight directions in turn with a *constant*
-  period there is no threshold for local stochastic noise; the life time is at most
-  `p^(-(8 τ + 2)²) (2 log L + log (1/ε))`. So some growth of the period is necessary there, and a
-  logarithmic growth is sufficient. Between the two, for example for `τ` of order `√(log L)`, the
-  question is open.
+* `SweepRule.Balanced.no_threshold_periodic`: for the eight directions in turn with the period `τ`
+  the life time is at most `p^(-(32 τ + 8)) (2 log L + log (1/ε))` for some local stochastic noise.
+  So there a constant period has no threshold, and a period of order `log L` is necessary and
+  sufficient for life times that are powers of `L`.
 * M. Vasmer, D. E. Browne and A. Kubica, arXiv:2004.07247, use the eight directions in turn, change
   the direction after about `log L` rounds, and see a threshold in simulations with independent
   noise. They have no proof for noisy measurements. Their lattices have boundaries or are rhombic

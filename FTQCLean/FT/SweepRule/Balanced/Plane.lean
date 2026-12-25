@@ -15,7 +15,7 @@ in this plane. There it is a monotone cellular automaton in two dimensions: if t
 behind a face, as seen in the sweep direction, agree, the face takes their value (`step`).
 
 * `sweep_plane`: the reduction to the plane.
-* `Oct`: an octagon with sides of length at least `m`, displaced by `d` and `d'`.
+* `Oct`: the boundary of an octagon, displaced by `d` and `d'`.
 * `Covers.step`: **no direction shrinks the octagon, it only displaces its corners**: one round
   moves the diagonal sides by `inc` and `inc'`, and opposite directions undo each other.
 -/
@@ -116,11 +116,13 @@ def inc (ω : Fin 3 → Bool) : ℤ :=
 def inc' (ω : Fin 3 → Bool) : ℤ :=
   if ω 0 = true ∧ ω 1 = false then 1 else if ω 0 = false ∧ ω 1 = true then -1 else 0
 
-/-- A square with side `4 m + 2` without its corners. The diagonal sides are displaced by `d` and
-`d'`. -/
+/-- The boundary of an octagon: a square with side `4 m + 2` without its corners, and of it only the
+faces at the sides. The diagonal sides are displaced by `d` and `d'`; they are two faces thick. -/
 def Oct (m d d' x y : ℤ) : Prop :=
   (0 ≤ x ∧ x ≤ 4 * m + 1 ∧ 0 ≤ y ∧ y ≤ 4 * m + 1) ∧ (m + d ≤ x + y ∧ x + y ≤ 7 * m + 2 + d) ∧
-    d' - 3 * m - 1 ≤ x - y ∧ x - y ≤ 3 * m + 1 + d'
+    (d' - 3 * m - 1 ≤ x - y ∧ x - y ≤ 3 * m + 1 + d') ∧
+      (x = 0 ∨ x = 4 * m + 1 ∨ y = 0 ∨ y = 4 * m + 1 ∨ x + y ≤ m + d + 1 ∨ 7 * m + 1 + d ≤ x + y ∨
+        x - y ≤ d' - 3 * m ∨ 3 * m + d' ≤ x - y)
 
 /-- All faces of the octagon at the place `u` have an error. -/
 def Covers (X : Site L → F2) (u : Site L) (m d d' : ℤ) : Prop :=
