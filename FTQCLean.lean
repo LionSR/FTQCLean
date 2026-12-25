@@ -1455,6 +1455,7 @@ import FTQCLean.FT.Tower.DistilledNoise
 import FTQCLean.FT.Tower.WordOutput
 import FTQCLean.FT.Tower.WordAncilla
 import FTQCLean.FT.Tower.WordSize
+import FTQCLean.FT.Tower.WordWaits
 import FTQCLean.FT.Tower.CliffordPreparation
 import FTQCLean.FT.Tower.CliffordAncilla
 import FTQCLean.FT.Tower.FactoryNoise
@@ -1708,6 +1709,7 @@ import FTQCLean.FT.ConstantOverheadCorrection
 import FTQCLean.FT.ConstantOverheadEncoder
 import FTQCLean.FT.ConstantOverheadProgram
 import FTQCLean.FT.ConstantOverheadUniversal
+import FTQCLean.FT.ConstantOverheadWaits
 import FTQCLean.FT.KnillTopComputation
 import FTQCLean.FT.KnillUniversal
 import FTQCLean.FT.SurfaceGrowthMerge

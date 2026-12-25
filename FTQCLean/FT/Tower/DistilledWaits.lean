@@ -324,7 +324,7 @@ theorem isNearLS_errPlacesW {τ X P : Type} {Rm J : τ → Type} [Fintype τ] [D
 omit [DecidableEq I] in
 /-- **The size of the factories and the consumer with their waits.** -/
 theorem EndWaits.card_timed_le : Fintype.card (W.timed F).X.C.L ≤
-    21 * (Fintype.card (compW D.A D.M F).C.L + 1) ^ 2 := by
+    21 * Fintype.card (compW D.A D.M F).C.L ^ 2 := by
   have h1 : Fintype.card (W.timed F).X.C.L = Fintype.card (compW D.A D.M F).C.L +
       Fintype.card (FillLab (W.layers F).Ls) := Fintype.card_sum
   have h2 := (W.layers F).card_fillLab_le
@@ -333,6 +333,8 @@ theorem EndWaits.card_timed_le : Fintype.card (W.timed F).X.C.L ≤
   replace h2 : Fintype.card (FillLab (W.layers F).Ls) ≤ (W.layers F).Ls.length * 5 *
     (2 * Fintype.card (compW D.A D.M F).C.L) := h2
   have h4 := Nat.mul_le_mul_right (5 * (2 * Fintype.card (compW D.A D.M F).C.L)) h3
+  have h5 : Fintype.card (compW D.A D.M F).C.L ≤ Fintype.card (compW D.A D.M F).C.L ^ 2 :=
+    Nat.le_self_pow two_ne_zero _
   rw [h1]
   nlinarith
 
