@@ -87,6 +87,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 namespace LatticeSurgery.DeformDem
 
@@ -911,7 +912,7 @@ theorem witnessed_rotation_transition (hL : 2 ≤ L) {Ω Loc : Type*} {path : Ω
     SurfaceComputation.Witnessed path (fun _ => p) (univ.map emb)
       (fun ω => (rotSplit1 L T true).L *ᵥ (F2.indicator (loc ω) +
         dec.decode ((rotSplit1 L T true).H *ᵥ F2.indicator (loc ω))) ≠ 0)
-      (SurfaceComputation.clusterBound (Fintype.card (FrameDem.Fault
+      (ComposableFT.clusterBound (Fintype.card (FrameDem.Fault
         (qs (W L) (H L) (merged4 L)) (cs (W L) (H L) (split1 L) true) T)) 40 L p) :=
   witnessed_transition (rotSplit1_distGE hL true) (by omega) hdec emb hp hr loc hloc
 

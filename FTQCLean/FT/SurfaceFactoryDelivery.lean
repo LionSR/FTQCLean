@@ -83,6 +83,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 open LatticeSurgery.Seam.Persistent (shift)
 open ZFrame (zph)
 
@@ -533,7 +534,7 @@ theorem IsQSlot.good_imp {k : ℕ} {R : Finset Loc} {st : Ω → (RQ m m → F2)
       exact hm
 
 /-- **The leaf bound**: a grown patch is not good with weight `injWeight N₀ p`, independent of
-the number of stages (`SurfaceGrowth.NoisyGrowth.bad_imp`, `SurfaceGrowth.growth_sum_le`). -/
+the number of stages (`SurfaceGrowth.NoisyGrowth.bad_imp`, `ComposableFT.sum_clusterBound_le`). -/
 theorem GrownLeaf.witnessed (L : GrownLeaf Ω Loc m) (hL : L.Sound path N₀) (hp : 0 ≤ p)
     (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) :
     Witnessed path (fun _ => p) L.region (fun ω => L.label ω ≠ .good) (injWeight N₀ p) := by
@@ -558,10 +559,10 @@ theorem GrownLeaf.witnessed (L : GrownLeaf Ω Loc m) (hL : L.Sound path N₀) (h
     · obtain ⟨k, hk, hf⟩ := h
       exact Or.inr ⟨⟨k, mem_range.mp hk⟩, mem_univ _, hf⟩
   · rw [sum_const, nsmul_eq_mul]
-    have ha := growth_sum_le L.K (N₀ := N₀) 20 (by norm_num)
+    have ha := ComposableFT.sum_clusterBound_le L.K 20 (by norm_num) (N₀ := N₀)
       (fun k => (Stage.vol (k + 1) (k + 2) (k + 1) : ℝ)) (fun k => k + 1 + 1) hp
-      (by norm_num : (0 : ℝ) ≤ 384) (by exact_mod_cast hr) (fun k _ => vol_linear k)
-      (fun k _ => le_rfl)
+      (by norm_num : (0 : ℝ) ≤ 384) (by exact_mod_cast hr) (fun _ _ => by positivity)
+      (fun k _ => vol_linear k) (fun k _ => le_rfl)
     have hsum : ∑ k : Fin L.K, clusterBound (Stage.vol (k + 1) (k + 2) (k + 1)) 20 (k + 1 + 1) p =
         ∑ k ∈ range L.K, clusterBound (Stage.vol (k + 1) (k + 2) (k + 1)) 20 (k + 1 + 1) p :=
       Fin.sum_univ_eq_sum_range (fun k => clusterBound (Stage.vol (k + 1) (k + 2) (k + 1)) 20

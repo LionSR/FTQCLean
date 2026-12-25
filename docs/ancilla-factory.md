@@ -117,7 +117,10 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Main theorem | Substitution | `ConstantOverheadProtocol.constant_overhead_clifford_output` |
 | Main theorem | Clifford + `T` words of length at most `K n²`, with a factory for each of the `a` possible gates of a step: `α < 1/2` and `(c + 1644 a) p < histThreshold F S` | `ConstantOverheadProtocol.constant_overhead_word_output` |
 | Main theorem | The probabilities of all branches of a noisy round and teleportation add up to one | `ConstantOverheadProtocol.sum_sqNorm_extractionRound`, `ConstantOverheadProtocol.sum_sqNorm_teleBranch` |
-| Main theorem | The outcome law of a circuit whose gates depend on outcomes, within `ε` in total variation distance, if the ideal computation has the same law on every record | `ConstantOverheadProtocol.constant_overhead_word_law` |
+| Main theorem | The outcome law of a circuit whose gates depend on outcomes, within `ε` in total variation distance, if the ideal computation has the same law on every record that the noise can cause | `ConstantOverheadProtocol.constant_overhead_word_law` |
+| Section 6 | Every circuit of Hadamard, `T`, `T†` and controlled-NOT gates on encoded qubits compiles into teleported gates with corrections | `MagicRealize.IsEncoder.exists_compiled` |
+| Main theorem | The first state of the computation is the product of the outputs of one factory for each block, prepared one after the other | `ConstantOverheadProtocol.Encoding.state_nil_eq_prod`, `ConstantOverheadProtocol.facPlace` |
+| Main theorem | The outcome law of every such circuit with `N + 1 ≤ A W^β` gates on `W` qubits, within `ε` in total variation distance. One controller, which knows only the outcomes, chooses the gates for all noises. The gates are the encoded gates of the circuit, and the ideal final state is its encoded state up to a known Pauli operator | `ConstantOverheadProtocol.constant_overhead_universal_law` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
@@ -127,11 +130,6 @@ is why every output ends with a wait: the leading error correction of a wait act
 * **Waits in the factories with distillation.** `constant_overhead_word_output` is for the case
   `idle = false`: the waits that these towers need are not listed as locations, so they have no
   faults.
-* **The choice of the corrections.** `constant_overhead_word_law` gives the outcome law of a circuit
-  whose gates depend on outcomes, if the gates correct the logical Pauli operators of the Bell
-  outcomes on every record (`AdaptiveRun.HasIdealLaw`). That every logical circuit of Clifford and
-  `T` gates has such a program, with a bounded number `a` of possible gates in each step, is not
-  proved.
 * **Faults that depend on the outcomes of the factory.** `STower.exists_factory_ancilla` is for Pauli
   faults that are fixed before the factory runs, and for the state averaged over its records.
 * **Classical computation.** It has no faults and takes no time.
@@ -168,9 +166,8 @@ The source is the Main Theorem of `arXiv:1310.2984v3`. The two compare as follow
 The source allows adversarial local stochastic noise. In the factories the faults are Pauli faults
 that do not depend on the measurement outcomes of the factory. This is a further restriction.
 
-What the proved theorem `constant_overhead_word_law` lacks compared with the goal: faults on the
-waits inside the factories, and a program with corrections for every logical circuit (its existence
-is the hypothesis `AdaptiveRun.HasIdealLaw`).
+What the proved theorem `constant_overhead_universal_law` lacks compared with the goal: faults on the
+waits inside the factories.
 
 ### What every route needs
 
@@ -185,8 +182,9 @@ is the hypothesis `AdaptiveRun.HasIdealLaw`).
   For the noise, each of the `a` possible gates of a step gets a factory and one output is used. This
   multiplies the share of the factories in the rate and in the space by `a`
   (`ConstantOverheadProtocol.constant_overhead_word_output`). The sum over the
-  branches gives the outcome law (`ConstantOverheadProtocol.AdaptiveRun.law_eq`). The program with
-  the corrections for a given logical circuit is missing: about 400 lines, the same for all routes.
+  branches gives the outcome law (`ConstantOverheadProtocol.AdaptiveRun.law_eq`). Every logical
+  circuit has a program with corrections (`MagicRealize.IsEncoder.exists_compiled`), two steps for a
+  gate and two possible gates in a step.
 * **An input.** `STower.OutCircuit.Flags.tower_out` starts from `|0…0⟩`. The version with raw magic
   states that are injected at every level is `STower.InjCircuit.tower_out`. It is needed by (a) and
   (c).
@@ -204,14 +202,23 @@ with feed-forward.
   ancilla (`CDist.wordConsumer`, `MagicRealize.exists_word_ancilla`), its size for given `k` and `r`
   (`CDist.card_word_le`), and `k = r` as a function of the target error (`CDist.exists_level`). The
   main theorem with these factories (`ConstantOverheadProtocol.constant_overhead_word_output`).
-* **To prove.** Waits: `pad` and `Tight` for the injection prefix and the distillation, about 400.
+* **To prove.** Waits, about 1000 to 1500 in all:
+  * `InjCircuit` has no time steps. It needs a schedule, `pad` and `Tight` as for `OutCircuit`, with
+    the injection encoder of a qubit just before the first gadget on its block.
+  * The composite of the distillation and the consumer needs a schedule. Each distillation has to end
+    just before its magic state is used. If all of them ran first, about `n²` magic states would wait
+    for up to `n²` steps, and a factory would have about `n⁴` locations instead of `n³`.
+  * A gate must come later in this schedule than the outcomes on which it depends. The order `rk` of
+    `InjCircuit` does not show this, because the waits of different qubits overlap in time.
+  * The noise bounds and the sizes with `STower.pairs w` and `STower.nears w`. The main theorem then
+    needs `α < 1/3`.
 * **Main risk, now removed.** The Pauli error of the output and the faults on the raw magic states
   could depend on the whole decoded record `κ` of the factory. A fault on a magic state that depends
   on later outcomes would defeat the distillation. `STower.InjCircuit.tower_out` shows that a fault
   depends only on earlier outcomes, that the weights of the slices sum to one, and that the *places*
   that can have an error do not depend on `κ`. So the theorem of the main computation can still be
   used: its adversary may choose the errors at random, given the fault path.
-* **Total.** About 400 lines remain, and 400 for the program of the main computation.
+* **Total.** About 1000 to 1500 lines remain.
 
 ### (b) The adaptive tower of AGP
 
@@ -257,5 +264,5 @@ source, and the causal level reduction with distillation is proved for the outco
 
 Order: the tower with feed-forward, with an input, with distillation, its noise, and the circuit
 that prepares the ancilla, the choice of the levels, and the noise and the size in the main
-computation, and its outcome law (all done); the program with the corrections; the waits, with
+computation, its outcome law and the program with the corrections (all done); the waits, with
 `idle = false` until then.

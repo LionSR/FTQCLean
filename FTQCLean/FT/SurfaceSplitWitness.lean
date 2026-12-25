@@ -54,6 +54,7 @@ patch rotation).
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 /-! ### `Z`-type logical observables of a CSS code -/
 
@@ -278,8 +279,8 @@ theorem witnessed_split_uniform {d : ℕ} (hd : 1 ≤ d) (dec : Decoder (splitPr
   have h := witnessed_split (path := path) dec hdec emb hp
     (by exact_mod_cast rate_le_of_le hΔ hr) loc hloc
   refine h.mono subset_rfl (fun _ h => h) ?_
-  exact clusterBound_mono (by positivity) ((card_splitSlot_le d hd).trans (by gcongr))
-    (by norm_num) hΔ hd (by omega) hr
+  exact clusterBound_le_uniform (by positivity) ((card_splitSlot_le d hd).trans (by gcongr))
+    (by norm_num) hΔ hd (by omega) hp hr
 
 end SurfaceComputation
 

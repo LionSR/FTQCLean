@@ -75,6 +75,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 /-! ### The spacetime decoding problem of a repeated readout -/
 
@@ -594,7 +595,7 @@ theorem witnessed_roughMerge_uniform {d : ℕ} (hd : 1 ≤ d)
   have hmin : min (d - 1 + 1) (d - 1 + 1) = d := by omega
   rw [hmin] at h
   exact h.mono subset_rfl (fun _ h => h) (clusterBound_le_uniform (by positivity)
-    ((card_rough_le d hd).trans (by gcongr)) (by norm_num) hΔ hd hr)
+    ((card_rough_le d hd).trans (by gcongr)) (by norm_num) hΔ hd le_rfl hp hr)
 
 end SurfaceComputation
 

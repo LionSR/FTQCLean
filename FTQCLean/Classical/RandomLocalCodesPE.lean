@@ -167,9 +167,9 @@ theorem term_check_le {c n k t d V : ℕ} (hV : V ≤ 2 ^ c) (hck : 4 * c + 16 �
         have e4 : (4 * c + 16) * j ≤ k * j := Nat.mul_le_mul_right _ hck
         nlinarith
 
-/-- The term estimate for random row spaces. -/
-theorem term_gen_le {c n k t d V : ℕ} (hV : V ≤ 2 ^ c) (hck : 4 * c + 16 ≤ k)
-    (ht : 2 * t ≤ k) (hkn : 4 * k ≤ n) (hd : d ∈ Icc 1 t) :
+/-- The term estimate for random row spaces of `k` rows. -/
+theorem term_gen_le {c n k r t d V : ℕ} (hV : V ≤ 2 ^ c) (hck : 4 * c + 16 ≤ r)
+    (ht : 2 * t ≤ r) (htk : t ≤ k) (hkn : k + r ≤ n) (hd : d ∈ Icc 1 t) :
     V ^ d * ((2 ^ d) ^ ((d + 1) / 2) * ((2 ^ k) ^ ((d + 1) / 2) *
       2 ^ (n * (k - (d + 1) / 2)))) * 2 ^ (d + 6) ≤ 2 ^ (n * k) := by
   rw [mem_Icc] at hd
@@ -187,9 +187,9 @@ theorem term_gen_le {c n k t d V : ℕ} (hV : V ≤ 2 ^ c) (hck : 4 * c + 16 ≤
         have e0 : n * (k - j) + n * j = n * k := by rw [← mul_add, Nat.sub_add_cancel hjk]
         have e1 : c * d ≤ c * (2 * j) := Nat.mul_le_mul_left _ hdj
         have e2 : d * j ≤ t * j := Nat.mul_le_mul_right _ hd.2
-        have e3 : 2 * t * j ≤ k * j := Nat.mul_le_mul_right _ ht
-        have e4 : (4 * c + 16) * j ≤ k * j := Nat.mul_le_mul_right _ hck
-        have e5 : 4 * k * j ≤ n * j := Nat.mul_le_mul_right _ hkn
+        have e3 : 2 * t * j ≤ r * j := Nat.mul_le_mul_right _ ht
+        have e4 : (4 * c + 16) * j ≤ r * j := Nat.mul_le_mul_right _ hck
+        have e5 : (k + r) * j ≤ n * j := Nat.mul_le_mul_right _ hkn
         nlinarith
 
 namespace QtRegime
@@ -311,7 +311,7 @@ theorem card_not_sparseGeneric_ofGenerator_regime_le [DecidableEq A] (h : QtRegi
   refine (Nat.mul_le_mul_right _ hM).trans ?_
   simp only [ZMod.card, Fintype.card_fin, hA]
   refine sum_mul_le_of_term _ _ _ fun d hd => term_gen_le (QtRegime.ball_sparse_le hn')
-    (h.four_mul_le_rows hn) (by unfold peRank; omega) ?_ hd
+    (h.four_mul_le_rows hn) (by unfold peRank; omega) (by unfold peRank; omega) ?_ hd
   unfold qtRows; omega
 
 open scoped Classical in

@@ -27,8 +27,8 @@ measured Pauli, may then come with trivial flags. For `|T| + 2 r ≥ w` there is
   form a sum of single faults.
 * `PauliFrame.FlagSchedule.core_of_check`: a schedule passing the check satisfies `Core t`.
 * `PauliFrame.threeFlagEight_core`: three flags on eight gates satisfy the core for two faults.
-* `PauliFrame.threeFlagSix_core_five`, `PauliFrame.fourFlagSeven_core`: three flags on six gates
-  and four flags on seven gates satisfy the core for one fault less than the number of gates.
+* `PauliFrame.twoFlagSix_core`, `PauliFrame.threeFlagSix_core_five`: two flags on six gates, for two
+  faults, and three flags on six gates, for five faults.
 * `PauliFrame.fourFlagEight_core`: four flags on eight gates, for three faults.
 * `PauliFrame.fiveFlagEight_core`: five flags on eight gates, for four faults.
 -/

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.PatchRotation
+import FTQCLean.FT.SharpExponent
 import FTQCLean.Codes.Quantum.SurfaceSeamOutgoing
 import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
 import FTQCLean.FT.Universality
@@ -31,7 +32,7 @@ basis measurements". §17.3.5 then asserts a threshold for arbitrarily long comp
 * `SurfaceGateSet.xCheck_measurement`: an `X` check is measured with an ancilla in `|+⟩`,
   `CNOT`s from it, and an `X` readout (with `AncillaMeas.cnotList_mulVec_joint_eq_extract` for
   `Z` checks, every CSS syndrome uses only the allowed operations).
-* `SurfaceGateSet.growth_error_le`, `SurfaceGateSet.grown_patch_error` (with
+* `SurfaceGateSet.grown_patch_error` (with
   `SurfaceGateSet.schedule_example`): **a grown magic patch has logical error `O(p)`**: with the
   library's merge failure bound for each growth stage, the total failure probability is at
   most `(N₀ + 3 V (2e · 10)² / (e · 10)) p` for any number of stages.
@@ -388,59 +389,6 @@ section Growth
 
 open LatticeSurgery.Seam.Time LatticeSurgery.Seam.Time.Detector
 
-/-- **Growth accounting.** Suppose the small patch is encoded by a non-fault-tolerant circuit
-that fails with probability at most `N₀ p`, and stage `k` of the growth is a merge whose
-failure probability has the exponential form of the surface-code merge bound
-`vol_k / (e · 10) · r^{d_k} / (1 - r)`, `r = 2 e · 10 · √p`, with volume `vol_k ≤ V 2^k` and
-distance `d_k ≥ k + 2`. Then for `r ≤ 1/4` the total failure probability over any number of
-stages is at most `(N₀ + 3 V (2e · 10)² / (e · 10)) p`: a constant times `p`, independent of
-the final size. -/
-theorem growth_error_le (K : ℕ) {N₀ V p : ℝ} (q vol : ℕ → ℝ) (d : ℕ → ℕ) (hp : 0 ≤ p)
-    (hV0 : 0 ≤ V) (hr : 2 * Real.exp 1 * 10 * Real.sqrt p ≤ 1 / 4)
-    (hV : ∀ k, vol k ≤ V * 2 ^ k) (hd : ∀ k, k + 2 ≤ d k)
-    (hq : ∀ k, q k ≤ vol k / (Real.exp 1 * 10) * (2 * Real.exp 1 * 10 * Real.sqrt p) ^ d k /
-      (1 - 2 * Real.exp 1 * 10 * Real.sqrt p)) :
-    N₀ * p + ∑ k ∈ Finset.range K, q k ≤
-      (N₀ + 3 * V * (2 * Real.exp 1 * 10) ^ 2 / (Real.exp 1 * 10)) * p := by
-  set r := 2 * Real.exp 1 * 10 * Real.sqrt p with hrdef
-  have hr0 : 0 ≤ r := by positivity
-  have he : 0 < Real.exp 1 * 10 := by positivity
-  have hr2 : r ^ 2 = (2 * Real.exp 1 * 10) ^ 2 * p := by
-    rw [hrdef, mul_pow, Real.sq_sqrt hp]
-  have hinv : (1 - r)⁻¹ ≤ 4 / 3 := by
-    rw [inv_le_comm₀ (by linarith) (by norm_num)]
-    linarith
-  have hbound (k : ℕ) : q k ≤ 4 / 3 * (V * r ^ 2 / (Real.exp 1 * 10)) * (2 * r) ^ k := by
-    have hdk : r ^ d k ≤ r ^ (k + 2) := pow_le_pow_of_le_one hr0 (by linarith) (hd k)
-    calc q k ≤ vol k / (Real.exp 1 * 10) * r ^ d k / (1 - r) := hq k
-      _ ≤ V * 2 ^ k / (Real.exp 1 * 10) * r ^ (k + 2) / (1 - r) := by
-          have h1r : 0 < 1 - r := by linarith
-          gcongr
-          exact hV k
-      _ = V * 2 ^ k / (Real.exp 1 * 10) * r ^ (k + 2) * (1 - r)⁻¹ := by rw [div_eq_mul_inv]
-      _ ≤ V * 2 ^ k / (Real.exp 1 * 10) * r ^ (k + 2) * (4 / 3) := by gcongr
-      _ = 4 / 3 * (V * r ^ 2 / (Real.exp 1 * 10)) * (2 * r) ^ k := by ring_nf
-  have hgeom : ∑ k ∈ Finset.range K, (2 * r) ^ k ≤ 2 := by
-    calc ∑ k ∈ Finset.range K, (2 * r) ^ k ≤ ∑ k ∈ Finset.range K, (1 / 2 : ℝ) ^ k :=
-          Finset.sum_le_sum fun k _ => pow_le_pow_left₀ (by positivity) (by linarith) k
-      _ ≤ 2 := sum_geometric_two_le K
-  have hsum : ∑ k ∈ Finset.range K, q k ≤ 4 / 3 * (V * r ^ 2 / (Real.exp 1 * 10)) * 2 := by
-    calc ∑ k ∈ Finset.range K, q k
-        ≤ ∑ k ∈ Finset.range K, 4 / 3 * (V * r ^ 2 / (Real.exp 1 * 10)) * (2 * r) ^ k :=
-          Finset.sum_le_sum fun k _ => hbound k
-      _ = 4 / 3 * (V * r ^ 2 / (Real.exp 1 * 10)) * ∑ k ∈ Finset.range K, (2 * r) ^ k := by
-          rw [Finset.mul_sum]
-      _ ≤ _ := by gcongr
-  have hfin : 4 / 3 * (V * r ^ 2 / (Real.exp 1 * 10)) * 2 ≤
-      3 * V * (2 * Real.exp 1 * 10) ^ 2 / (Real.exp 1 * 10) * p := by
-    rw [hr2]
-    have : 0 ≤ V * ((2 * Real.exp 1 * 10) ^ 2 * p) / (Real.exp 1 * 10) := by positivity
-    have e : 3 * V * (2 * Real.exp 1 * 10) ^ 2 / (Real.exp 1 * 10) * p =
-        3 * (V * ((2 * Real.exp 1 * 10) ^ 2 * p) / (Real.exp 1 * 10)) := by ring
-    rw [e]
-    nlinarith
-  nlinarith
-
 open scoped Classical in
 /-- **A grown magic patch has logical error `O(p)` (§17.3.4, "Magic State Injection").** The
 growth schedule merges with patches of sizes `m k` over `T k` noisy rounds, with volumes at
@@ -460,8 +408,9 @@ theorem grown_patch_error (alg : Selection) (K : ℕ) {N₀ V p : ℝ} (m T : �
     (hd : ∀ k, k + 2 ≤ distance (m k) (T k)) :
     N₀ * p + ∑ k ∈ Finset.range K, failureMass alg (w k) ≤
       (N₀ + 3 * V * (2 * Real.exp 1 * 10) ^ 2 / (Real.exp 1 * 10)) * p :=
-  growth_error_le K _ _ (fun k => distance (m k) (T k)) hp hV0 hr hcard hd
-    fun k => failureMass_le alg (noise k) (by linarith)
+  ComposableFT.growth_error_le K 10 (by norm_num) _ _ (fun k => distance (m k) (T k)) hp hV0
+    (by exact_mod_cast hr) (fun k _ => hcard k) (fun k _ => hd k)
+    fun k _ => by exact_mod_cast failureMass_le alg (noise k) (by linarith)
 
 /-- The schedule `m k = T k = k + 1` satisfies the hypotheses of `grown_patch_error` with
 `V = 192`. -/

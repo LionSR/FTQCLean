@@ -24,7 +24,7 @@ be simulated with total failure probability `ε` using patches of distance `d = 
 A level-`0` slot is an injected magic state: a small patch encoded by a non-fault-tolerant circuit
 and grown by `Z̄ Z̄` merges (Protocol 17.7, §17.3.4). It is bad if the encoding has a fault or a
 growth merge fails (`witnessed_injection`, weight `(N₀ + 3 V (2 e · 10)² / (e · 10)) p = O(p)`,
-from `SurfaceGateSet.growth_error_le`). A level-`k + 1` slot has `K` candidate rounds of
+from `ComposableFT.growth_error_le`). A level-`k + 1` slot has `K` candidate rounds of
 distillation; each round runs the code `C` (here `QRM15`) on `|ι| = 15` level-`k` slots with
 Clifford gadgets made of surface-code operations, and the slot outputs the first accepted
 candidate (`firstAccepted`; rejected candidates are discarded, as in "take the surviving magic
@@ -79,7 +79,7 @@ failure probability is at most `G β + nT u_r` (`Computation.prob_wrong_le`).
 Imported, with the library's cluster witnesses (`FTQCLean.FT.SurfaceComputation`): the failure
 bounds of idle planar memory (`witnessed_surfaceMemory`), toric circuit memory
 (`witnessed_toricMemory`), the `Z̄ Z̄` merge (`witnessed_mergeZZ`), and through them the injection
-growth bound (`SurfaceGateSet.growth_error_le`); the distillation round logic
+growth bound (`ComposableFT.growth_error_le`); the distillation round logic
 (`Distillation.combine`) and the `QRM15` distance. Assumed, as explicit hypotheses: the cluster
 witness of the `X̄ X̄` merge, splits and patch rotation (through `Witnessed.ofCluster`), the
 decoders being cluster-halving (e.g. minimum weight), and the deterministic soundness statements
@@ -94,6 +94,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Distillation
+open ComposableFT (clusterBound)
 
 namespace SurfaceComputation
 
@@ -402,10 +403,10 @@ theorem witnessed_injection {p : ℝ} (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * 10 *
     witnessed_mergeZZ (path := path) alg (m k) (T k) (emb k) hp hr' (loc k) (hloc k)
   refine (h1.or (fun _ => hp) h2).mono subset_rfl hbad ?_
   rw [sum_const, nsmul_eq_mul]
-  have hg := SurfaceGateSet.growth_error_le stages (N₀ := N₀)
-    (fun k => clusterBound (Fintype.card (Slot (m k) (T k))) 10 (distance (m k) (T k)) p)
-    (fun k => (Fintype.card (Slot (m k) (T k)) : ℝ)) (fun k => distance (m k) (T k)) hp hV0 hr
-    hcard hd fun k => by simp only [clusterBound, Nat.cast_ofNat]; exact le_rfl
+  have hg := ComposableFT.sum_clusterBound_le stages 10 (by norm_num) (N₀ := N₀)
+    (fun k => (Fintype.card (Slot (m k) (T k)) : ℝ)) (fun k => distance (m k) (T k)) hp hV0
+    (by exact_mod_cast hr) (fun _ _ => by positivity) (fun k _ => hcard k) fun k _ => hd k
+  push_cast at hg
   have : (#Renc : ℝ) * p ≤ N₀ * p := mul_le_mul_of_nonneg_right hN₀ hp
   linarith
 
@@ -519,7 +520,7 @@ theorem uniformBound_eq (c : ℝ) {Δ : ℕ} (hΔ : 1 ≤ Δ) {p : ℝ} (d : ℕ
       (d : ℝ) ^ 3 * (2 * Real.exp 1 * Δ * Real.sqrt p) ^ d := by
   have hΔ' : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
   have h1 : 0 < 1 - 2 * Real.exp 1 * Δ * Real.sqrt p := by linarith
-  unfold uniformBound clusterBound
+  unfold uniformBound
   field_simp
 
 /-- `exists_distance_le_log` with `d ≥ 2` (so that a grown patch of size `d - 1 ≥ 1` exists). -/
@@ -682,40 +683,22 @@ theorem threshold_choice {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc
   · intro G nT hG hT
     set δ := cR * β with hδdef
     have hδ0 : 0 ≤ δ := by positivity
+    -- `M` is chosen so that `N M η = ε` bounds both the gates and the slots
+    have hNM : N * M * η = ε := by rw [hηdef]; field_simp
+    have hMη : M * η ≤ 1 := by
+      have := mul_le_mul_of_nonneg_right hN1 (mul_pos hM hη).le
+      linarith
+    have hδη : δ ≤ cR * η := mul_le_mul_of_nonneg_left hβ hcR
     have hδs : δ ≤ 1 / 2800 := by
-      have h1 : δ ≤ cR * η := mul_le_mul_of_nonneg_left hβ hcR
-      have h2 : η ≤ 1 / M := by
-        rw [hηdef, div_le_div_iff₀ (by positivity) hM, one_mul]
-        exact mul_le_mul_of_nonneg_right (hε1.trans hN1) hM.le
-      have h3 : cR * (1 / M) ≤ 1 / 2800 := by
-        rw [mul_one_div, div_le_div_iff₀ hM (by norm_num)]
-        linarith
-      calc δ ≤ cR * η := h1
-        _ ≤ cR * (1 / M) := mul_le_mul_of_nonneg_left h2 hcR
-        _ ≤ 1 / 2800 := h3
-    have hD : 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 1 := by
-      have h0 : 0 ≤ 3 * δ + 4 * δ ^ 3 := by positivity
-      have hsq : δ ^ 2 ≤ 1 / 4 := by
-        have := pow_le_pow_left₀ hδ0 hδs 2
-        norm_num at this ⊢
-        linarith
-      have hD4 : 3 * δ + 4 * δ ^ 3 ≤ 4 * δ := by
-        have e : δ ^ 3 = δ * δ ^ 2 := by ring
-        rw [e]
-        linarith [mul_le_mul_of_nonneg_left hsq hδ0]
-      have : (3 * δ + 4 * δ ^ 3) ^ 2 ≤ (4 / 2800) ^ 2 := by
-        apply pow_le_pow_left₀ h0
-        linarith
-      calc 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 32 * 14865 * (4 / 2800) ^ 2 := by gcongr
-        _ ≤ 1 := by norm_num
+      have := mul_le_mul_of_nonneg_right (show 2800 * cR ≤ M by linarith) hη.le
+      linarith
     have hD4 : 3 * δ + 4 * δ ^ 3 ≤ 4 * δ := by
-      have hsq : δ ^ 2 ≤ 1 / 4 := by
-        have := pow_le_pow_left₀ hδ0 hδs 2
-        norm_num at this ⊢
-        linarith
-      have e : δ ^ 3 = δ * δ ^ 2 := by ring
-      rw [e]
-      linarith [mul_le_mul_of_nonneg_left hsq hδ0]
+      have := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hδ0 hδs 2) hδ0
+      linarith
+    have hD : 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 1 := by
+      have := pow_le_pow_left₀ (by positivity)
+        (hD4.trans (mul_le_mul_of_nonneg_left hδs zero_le_four)) 2
+      linarith
     have hfb : factoryBound 15 3 3 ε₀ δ r ≤
         ε₀ * q ^ ((3 ^ r - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3) := factoryBound_le hε₀.le hδ0 hD r
     have hqJ : q ^ ((3 ^ r - 1) / 2) ≤ q ^ j :=
@@ -725,32 +708,14 @@ theorem threshold_choice {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc
         mul_le_mul_of_nonneg_left (hqJ.trans hqj) hε₀.le
       have h2 : ε₀ * x = ε / (2 * N) := by rw [hxdef]; field_simp
       linarith
-    have hu0 : 0 ≤ ε / (2 * N) + 8 * δ := by positivity
-    have hGβ : (G : ℝ) * β ≤ cG * N * β := mul_le_mul_of_nonneg_right hG hβ0
-    have hTu : (nT : ℝ) * factoryBound 15 3 3 ε₀ δ r ≤ N * (ε / (2 * N) + 8 * δ) := by
-      have hT' : (nT : ℝ) ≤ N := by exact_mod_cast hT
-      have hfb0 : 0 ≤ factoryBound 15 3 3 ε₀ δ r := factoryBound_nonneg hε₀.le hδ0 r
-      calc (nT : ℝ) * factoryBound 15 3 3 ε₀ δ r
-          ≤ nT * (ε / (2 * N) + 8 * δ) := mul_le_mul_of_nonneg_left hslotb (by positivity)
-        _ ≤ N * (ε / (2 * N) + 8 * δ) := mul_le_mul_of_nonneg_right hT' hu0
-    have hfin : cG * N * β + N * (ε / (2 * N) + 8 * δ) ≤ ε := by
-      have e1 : (N : ℝ) * (ε / (2 * N)) = ε / 2 := by field_simp
-      have e2 : (cG + 8 * cR) * N * η ≤ ε / 2 := by
-        rw [hηdef]
-        have : (cG + 8 * cR) * N * (ε / (N * M)) = (cG + 8 * cR) / M * ε := by
-          field_simp
-        rw [this]
-        have : (cG + 8 * cR) / M ≤ 1 / 2 := by
-          rw [div_le_iff₀ hM]
-          linarith
-        calc (cG + 8 * cR) / M * ε ≤ 1 / 2 * ε := mul_le_mul_of_nonneg_right this hε.le
-          _ = ε / 2 := by ring
-      have e3 : (cG + 8 * cR) * N * β ≤ (cG + 8 * cR) * N * η :=
-        mul_le_mul_of_nonneg_left hβ (by positivity)
-      calc cG * N * β + N * (ε / (2 * N) + 8 * δ)
-          = (cG + 8 * cR) * N * β + N * (ε / (2 * N)) := by rw [hδdef]; ring
-        _ ≤ (cG + 8 * cR) * N * η + ε / 2 := by rw [e1]; linarith
-        _ ≤ ε := by linarith
+    have h1 : (G : ℝ) * β ≤ cG * N * η :=
+      mul_le_mul hG hβ hβ0 (by positivity)
+    have h2 : (nT : ℝ) * factoryBound 15 3 3 ε₀ δ r ≤ N * (ε / (2 * N) + 8 * (cR * η)) :=
+      mul_le_mul (by exact_mod_cast hT) (hslotb.trans (by linarith))
+        (factoryBound_nonneg hε₀.le hδ0 r) hNpos.le
+    have h3 : N * (ε / (2 * N) + 8 * (cR * η)) = ε / 2 + 8 * cR * (N * η) := by field_simp
+    have h4 : 2 * (cG + 8 * cR) * (N * η) ≤ M * (N * η) :=
+      mul_le_mul_of_nonneg_right (by linarith) (by positivity)
     linarith
 
 open scoped Classical in
