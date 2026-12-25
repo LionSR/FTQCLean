@@ -115,8 +115,11 @@ and none of this has been refereed.
    `RGDecoder.Toric.toric_exists_error_forall_fail_rpow`, `RGDecoder.Toric.toric_prob_fail_ge`: on
    the toric code with `L = 3 · 2^(3m+3)` an error on `Lt^(2/3)` sites defeats every run (the Cantor
    pattern of Hutter–Loss–Wootton, arXiv:1410.4478, who argue heuristically for `2/3`), so the
-   exponent of this decoder lies in `[0.613, 0.667]`. Not proved: the exact exponent; the source
-   assumes `Lt ≤ L/2`, here `3 Lt ≤ L`; measurement errors.
+   exponent of this decoder lies in `[0.613, 0.667]`. `RGDecoder.SpaceTime.spaceTime_prob_fail_le`:
+   with noisy syndrome measurement (toric code memory, up to about `2L/3` noisy rounds and a perfect
+   final readout, the decoder run on the space-time history) the same exponent `log₆ 3`; the source
+   assumes perfect syndromes. Not proved: the exact exponent; the source assumes `Lt ≤ L/2`, here
+   `3 Lt ≤ L`; windowed decoding for longer memories; noise is per space-time site.
 
 9. **Cluster decoders of general LDPC codes have a threshold when the distance is polynomial.**
    `ClusterGrowth.prob_fail_le`: a constant threshold for every family of bounded degree with
