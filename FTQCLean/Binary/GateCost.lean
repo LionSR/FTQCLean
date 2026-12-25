@@ -187,6 +187,27 @@ theorem sum (s : Finset ι) {f : ι → BitFn α} (h : ∀ i ∈ s, Cost I {f i}
     simp only [sum_insert hi]
     exact h1.mono (by rw [card_insert_of_notMem hi, add_mul, one_mul]; omega) subset_rfl
 
+/-- The constant zero may be used as an input. -/
+theorem of_insert_zero (h : Cost (I ∪ {fun _ => 0}) F n) : Cost I F n :=
+  ((zero (n := 0)).comp h).mono (by omega) subset_rfl
+
+/-- A sum with at most one term that does not vanish for a reason that does not depend on `a`. -/
+theorem sum_unique (s : Finset ι) (p : ι → Prop) [DecidablePred p] {f : ι → BitFn α}
+    (hp : ∀ i ∈ s, ∀ j ∈ s, p i → p j → i = j) (h : ∀ i ∈ s, p i → Cost I {f i} n) :
+    Cost I {fun a => ∑ i ∈ s, if p i then f i a else 0} n := by
+  by_cases hex : ∃ i ∈ s, p i
+  · obtain ⟨i, hi, hpi⟩ := hex
+    refine (h i hi hpi).mono le_rfl (subset_of_eq ?_)
+    congr 1
+    funext a
+    rw [sum_eq_single_of_mem i hi fun j hj hne => ?_]
+    · exact ite_eq_left hpi
+    · exact ite_eq_right fun hpj => hne (hp j hj i hi hpj hpi)
+  · refine zero.mono le_rfl (subset_of_eq ?_)
+    congr 1
+    funext a
+    exact sum_eq_zero fun i hi => ite_eq_right fun hpi => hex ⟨i, hi, hpi⟩
+
 end Cost
 
 /-! ### Propositions as bits -/
